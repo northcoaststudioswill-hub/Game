@@ -72,6 +72,7 @@ $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwat
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Tap for a string of four blows; it changes every time. Point the stick at who you want: she steps in to reach them. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
+    ...(SAVE.lamp || FF ? [[KEY.lamp, 'The signal lamp, on Harbor. Tap for a pulse; hold until it narrows to a point, then let go. It weakens with distance, and too much in a hurry shuts it down.']] : []),
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
   ['Moving', [[KEY.sprint, 'Sprint. Too long and she has to stop for breath.'], ['Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
@@ -104,6 +105,7 @@ const VERB = id => !id ? 'USE' : /^go-/.test(id) ? 'GO' : /^talk|^b-(marg|tobias
   : id === 'lantern' ? 'LIGHT' : id === 'seal' ? 'SEAL' : id === 'relay' ? 'POWER' : /logs|charter/.test(id) ? 'READ' : id === 'panel' ? 'DOOR' : id === 'console' ? 'BURN' : /^civ/.test(id) ? 'HELP' : 'TAKE';
 let uiT = 0, uiCh = false, uiRdy = false;
 function uiTick(dt) {
+  lampHud();
   uiT -= dt;
   if (uiT <= 0) { uiT = .12; const ut = useTarget(); $('bUl').textContent = ut ? VERB(ut) : HB && HBS.carried && HBS.carried.length ? 'DROP' : 'USE'; $('bU').classList.toggle('live', !!ut || (HB && HBS.carried && HBS.carried.length > 0)); }
   // the charge shows outside the button, where the thumb isn't: a ring that fills, then turns white and beats when letting go lands the heavy
@@ -250,7 +252,7 @@ function buyCard(f, owned, onBuy) {
   const b = d.querySelector('button'); if (b) b.onclick = () => { if (SAVE.hours < f.cost) return; SAVE.hours -= f.cost; onBuy(); saveGame(); $('cnt').textContent = SAVE.hours; tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05); G.panelRender($('pbody')); };
   return d;
 }
-function gearPanel() { openPanel('Gear bench', body => { body.innerHTML = wallet() + '<div class="cards"></div>'; const c = body.querySelector('.cards'); for (const g of GEAR) c.appendChild(buyCard(g, !!SAVE[g.id], () => { SAVE[g.id] = 1; })); }); }
+function gearPanel() { openPanel('Gear bench', body => { body.innerHTML = wallet() + '<div class="cards"></div>'; const c = body.querySelector('.cards'); for (const g of GEAR) if (!g.lamp || SAVE.lamp) c.appendChild(buyCard(g, !!SAVE[g.id], () => { SAVE[g.id] = 1; })); }); }
 function bookPay(tug) { SAVE.debt = Math.max(0, (SAVE.debt ?? 4000) - Math.round(tug * .5)); saveGame(); }
 const REMIT_YEAR = 600, SENTENCE = 40; // a year off the Drop costs six hundred hours paid to the Concession; life is forty years
 function bookHTML() { const debt = SAVE.debt ?? 4000, yrs = Math.floor((SAVE.remit || 0) / REMIT_YEAR), part = ((SAVE.remit || 0) % REMIT_YEAR) / REMIT_YEAR;

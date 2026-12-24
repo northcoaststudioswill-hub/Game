@@ -354,9 +354,9 @@ function tenderFight(p, s) { const st = s.state, k = s.k || 0, sp = clamp((s.spe
   if (!fight || ['dodge', 'down', 'ragdoll', 'vault', 'skid', 'pant', 'use', 'talk', 'float', 'brace'].includes(st)) return p;
   const still = 1 - clamp(sp * 2.5, 0, 1); // the blade is a standing thing: on the move it mostly squares up, so the legs don't crab
   fStance(p, s, 1); p.hips[1] *= .3 + .7 * still;
-  if (still > .5 || FMOVES[st] || R) { const F = FSTANCE, b = Math.sin((s.t || 0) * 4.6); p.lLeg[0] = F.lLeg[0]; p.rLeg[0] = F.rLeg[0]; p.lLeg[2] = F.lLeg[2]; p.rLeg[2] = F.rLeg[2];
+  const lampy = st === 'lamp' || st === 'lampshot'; if (still > .5 || FMOVES[st] || (R && !lampy)) { const F = FSTANCE, b = Math.sin((s.t || 0) * 4.6); p.lLeg[0] = F.lLeg[0]; p.rLeg[0] = F.rLeg[0]; p.lLeg[2] = F.lLeg[2]; p.rLeg[2] = F.rLeg[2];
     p.lKnee[0] = F.lKnee + b * .02; p.rKnee[0] = F.rKnee - b * .02; p.crouch = F.crouch + Math.abs(b) * .012; }
-  if (R) { fFeetInit(p); R(p, k); p.lGrip = [.97, .12, .95]; p.rGrip = [.97, .12, .95]; p.lWrist = [-.05, 0, 0]; p.rWrist = [-.05, 0, 0]; fPlant(p); }
+  if (R) { fFeetInit(p); R(p, k); p.lGrip = [.97, .12, .95]; p.rGrip = [.97, .12, .95]; p.lWrist = [-.05, 0, 0]; p.rWrist = [-.05, 0, 0]; if (!lampy || still > .5) fPlant(p); }
   const M = (FMOVES[st] && FSPECIAL[spc]) || FMOVES[st]; if (M) { s.moving = sp > .1; const c = FCONTACT[st] || .35; fFeetInit(p);
     if (st === 'charging') M(p, 0, s);
     else { const e = blow(Math.min(k, c + .1), c), base = JSON.parse(JSON.stringify(p)); M(p, e, s);

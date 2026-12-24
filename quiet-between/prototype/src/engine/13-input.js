@@ -5,11 +5,15 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') G.useHeld = true;
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = true;
   if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = true;
+  if (e.code === 'KeyR') LAMP.held = true;
   if (e.code === 'KeyM') setMuted(!MUTED);
-  const map = { KeyJ: 'atk', KeyF: 'atk', KeyK: 'shove', KeyQ: 'shove', Space: 'dodge', KeyE: 'use', Enter: 'skip' };
+  const map = { KeyJ: 'atk', KeyF: 'atk', KeyK: 'shove', KeyQ: 'shove', Space: 'dodge', KeyE: 'use', KeyR: 'lamp', Enter: 'skip' };
   if (map[e.code]) { pressed.add(map[e.code]); e.preventDefault(); }
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.useHeld = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = false; if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.useHeld = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = false; if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = false; if (e.code === 'KeyR') LAMP.held = false; });
+// the other mouse button is the lamp's too
+canvas.addEventListener('contextmenu', e => { if (LAMP.have()) e.preventDefault(); });
+canvas.addEventListener('mousedown', e => { if (e.button === 2 && !COARSE && LAMP.have()) { pressed.add('lamp'); LAMP.held = true; } }); addEventListener('mouseup', e => { if (e.button === 2) LAMP.held = false; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && !COARSE && document.pointerLockElement !== canvas) { } });
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; const look = { id: null, lx: 0, ly: 0 };
 let camYaw = 0, camPitch = .28, lastLook = -99;
@@ -26,13 +30,13 @@ $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprint
 // so moving, looking and charging a blow can all happen with two thumbs.
 const TOUCH = { slop: 14, strikeLook: 18, btns: [] };
 function lookBy(dx, dy) { if (SIDE.on) { SIDE.lookBy(dx, dy); return; } if (ZG.on) { ZG.lookBy(dx, dy); return; } camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
-for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use']]) {
+for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use'], ['bL', 'lamp']]) {
   const el = $(id), b = { el, id: null, x: 0, y: 0, drag: false }; TOUCH.btns.push(b);
-  b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); };
-  b.up = e => { if (e && e.pointerId !== b.id) return; b.id = null; el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; };
+  b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; if (act === 'lamp') LAMP.held = true; el.classList.add('down'); e.preventDefault(); };
+  b.up = e => { if (e && e.pointerId !== b.id) return; b.id = null; el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; if (act === 'lamp') LAMP.held = false; };
   el.addEventListener('pointerdown', b.down); el.addEventListener('pointerup', b.up); el.addEventListener('pointercancel', b.up); el.addEventListener('lostpointercapture', b.up);
   if (act === 'dodge') el.addEventListener('pointermove', e => { if (e.pointerId !== b.id || !ZG.on) return; const dx = e.clientX - b.x; ZG.touchRoll = Math.abs(dx) < 14 ? 0 : clamp(dx / 55, -1, 1); }); // up on the Spine, DODGE slid sideways rolls her
-  if (act === 'atk') el.addEventListener('pointermove', e => { if (e.pointerId !== b.id || !TOUCH.strikeLook) return; const dx = e.clientX - b.x, dy = e.clientY - b.y;
+  if (act === 'atk' || act === 'lamp') el.addEventListener('pointermove', e => { if (e.pointerId !== b.id || !TOUCH.strikeLook) return; const dx = e.clientX - b.x, dy = e.clientY - b.y;
     if (!b.drag && Math.hypot(dx, dy) < TOUCH.strikeLook) return; if (b.drag) lookBy(dx, dy); b.drag = true; b.x = e.clientX; b.y = e.clientY; });
 }
 function nearButton(x, y) { let best = null, bd = TOUCH.slop; for (const b of TOUCH.btns) { if (b.id !== null) continue; const r = b.el.getBoundingClientRect(); if (!r.width) continue; const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; if (d < bd) { bd = d; best = b; } } return best; }
@@ -41,7 +45,7 @@ canvas.addEventListener('pointerdown', e => { if (!COARSE || G.paused || e.point
 // doesn't always say the fingers are gone, and she'd come back running, or stuck winding up a blow.
 function releaseTouch() {
   for (const b of TOUCH.btns) b.up(b.id === null ? null : { pointerId: b.id }); stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; stickEl.style.left = stickEl.style.top = stickEl.style.bottom = stickEl.style.right = ''; look.id = null;
-  for (const k in keys) keys[k] = false; if (!COARSE) G.sprintHeld = false; G.useHeld = G.atkHeld = false; pressed.clear();
+  for (const k in keys) keys[k] = false; if (!COARSE) G.sprintHeld = false; G.useHeld = G.atkHeld = LAMP.held = false; pressed.clear();
 }
 // the page itself never scrolls, zooms, selects or offers a menu under a thumb; menus keep their own scrolling
 if (COARSE) {

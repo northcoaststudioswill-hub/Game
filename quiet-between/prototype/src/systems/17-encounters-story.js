@@ -85,7 +85,7 @@ if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, tr
       L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.'), { fn: () => { G.cookTalking = false; } }); }), 0); }
 // ---- Quill's weld: he cuts, she covers him; the galley's crew; the long way round over the hull
 function weldStart() { if (G.weld) return; G.weld = { p: 0, on: true, last: -1, spark: 0 }; const q = allies.find(a => a.name === 'QUILL'); if (q) { q.script = true; q.x = 0; q.z = -23.1; q.yaw = Math.PI; }
-  objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.')); }
+  objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.'), L('QUILL', 'Can I ask? Why don\'t we carry? They might.'), L('TENDER', 'There\'s a wall behind everybody, Quill. And there\'s nothing behind the wall.'), L('QUILL', '...Right. Hands it is.')); }
 if (OX) {
   const host = [[-11.9, -13.7], [-12.2, -17.7], [-8.4, -18], [-8.8, -13.4]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', wear: [0, 4, 8, 2][i], crowd: [5, 6, 13, 10][i], suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -15.6 - z); return h; });
   const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -15.7); eng.root.rotation.y = Math.PI / 2;
@@ -155,7 +155,7 @@ function quillScene() {
     after(() => {
       q.down = true; q.state = 'down'; rdStart(q.h, 0, 1.5, 2.6, 2); SFX.big(); SFX.loss(); G.musicSilentUntil = G.t + 10; shake(.2);
       say(L('LEDGER', 'Quill\'s down. Quill\'s down.'), 'He\'s nineteen. He falls the way people only fall once.',
-        'I go very quiet.', 'Then I go to work.', L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.');
+        'I go very quiet.', 'Then I go to work.', L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns inside a hull. Not on anybody. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.');
       hint(`Shots telegraph a red line · ${KEY.dg} through them`, 6);
     }, 280);
   }, 900);

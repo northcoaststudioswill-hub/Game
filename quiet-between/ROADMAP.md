@@ -12,6 +12,14 @@ Picked by Will in four rounds of cards (story, gameplay, quality and platforms, 
 3. **Ink dialogue**: move scenes into Ink scripts so dialogue can be written and edited as text.
 4. **The Shift Assembly**: a Meridian hall where the Speakers argue in public; standing decides who cheers. Sets up the Return.
 
+### Added 24 Dec: the weapon and the missing story
+Will's answer on guns: not inside a pressurised hull, and wherever they do make sense, something futuristic that fits this world. And everything the Lore Bible has that the game doesn't goes on the plan. In this order:
+
+- **A. The signal lamp** (done 24 Dec): the voyage ships' signal laser with the limiter out, on Tender's left forearm. Harbor only. Noor gives it to her after the first drop; Quill asks on the Ox why the Cordon doesn't carry. Tap, or hold to draw it in; heat instead of ammunition; two upgrades. Later: use it outside the hull in Acts Three and Four.
+- **B. The thin lore** (done 24 Dec): the Silence, the Asking, the Long Stoppage, Halima Castellanos the Steward. And two facts the ending leans on, which have to be impossible to miss: her father refused to sign the Section Eight survey twenty-two days before his line failed, and her mother traded his line certificate to Tobias for her place in the Cordon.
+- **C. Act Three, The Return** (Bible ch. 14-21): presumed dead and rich, she comes home under an Outworks name. Buying up Lindqvist debt; Okafor and his own files; Idris; Gauge; Anand, who helps and is caught; her mother, who knows her at once; Karaca's price, which is the Spine docks open to his fleet on the night the Charter goes out. Needs the Shift Assembly hall (4, above).
+- **D. Act Four, The Reckoning** (Bible ch. 22-28): Tobias confesses that the whole keel is failing. Releasing the Charter voids every seat, with a fleet at the docks and a second breach starting. Her mother finds her in the Vaults. The ending is the player's: spare the city and pay for it, or win and be emptied.
+
 ## Gameplay and systems
 5. **Enemy variety** (done 30 Nov): each family fights its own way (wardens hold a line with shields, rival convicts grab salvage and run, colony machines don't flinch).
 6. **Rival crew stories** (done 30 Nov): the other tugs get names, captains and grudges, and remember what you did to them.

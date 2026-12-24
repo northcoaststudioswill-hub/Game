@@ -886,3 +886,14 @@ The lift ride up Spoke Seven starts at the Floor's nine tenths of a g and ends a
 - **Harbor goes on without her** (`22l-still-going.js`, `harborLife`): loose sheets bang in the gusts, lamps fail and spark, old machines still try to turn, another crew is at work on most sites (cutting plate, swinging crates off a hoist, or sorting what they've got by a drum fire), and people have left boards, cairns and burnt ground. Other people's skiffs have their own names and paint.
 - **Orbit** has traffic: tugs hauling wreckage, ferries at Meridian's cap, storms on the night side, debris burning up.
 - **The chart in the mess** (`25c-the-chart-on-the-wall.js`) is drawn from the save: where she's been, what she's been paid for, who's cross with her.
+
+### The signal lamp, and what everybody up there knows (24 Dec)
+Will's rule: no guns inside a pressurised hull; where they do make sense, something futuristic that belongs in this world.
+
+- **What it is** (`engine/16g-the-lamp.js`): the voyage ships' signal laser with the limiter out, on her left forearm. Tap for a pulse; hold until the line draws in to a point and let go for a full beam, which breaks guards and balance, can take a gun out of a man's hands and makes a machine vent. Heat instead of ammunition: about five quick ones and it shuts down till it's cold. It weakens past six metres and stops at fifteen; a storm takes a third of that. Shields turn it, walls stop it, low cover doesn't. `LAMPT` holds the numbers.
+- **Where**: Harbor only, and never in the prologue. R or the right mouse button, RT, or the LAMP button on a phone, which only appears when she has it.
+- **Why**: Quill asks on the Ox why the Cordon doesn't carry (17). Day Sixty-Three has it already. Noor straps it on her aboard after the first drop (28), or leaves it in the skiff if she doesn't stop to talk. Two upgrades on the bench, the voyage lens and the heat sink.
+- **The mess** (`systems/28d-what-everybody-knows.js`): six scenes on the Silence, the Asking, the Long Stoppage, Halima Castellanos and the certificate. After a drop there's one scene about the drop and, if she stays, one of these. The certificate one doesn't wait.
+- **The certificate**: Ruth nearly tells her in the cell (21); the crate makes her notice she's never seen it (28); Ruslan says the rest. What it was traded for is for the Return.
+- **Voice**: 21 new Tender lines and five of the lamp's sounds aren't recorded yet, because the ElevenLabs account ran out of credits. They show as text, and the sounds are synthesized. `make.cjs voice <id> lamp`, the same with `lore`, and `make.cjs sfx` make them.
+- **Tests**: `tests/lamp.cjs` (16), `tests/mess-lore.cjs` (3).

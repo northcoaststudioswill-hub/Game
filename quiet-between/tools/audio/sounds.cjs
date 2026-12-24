@@ -212,5 +212,11 @@ module.exports = {
   'ld-lamp': ['Old brass hand lamp picked up, small metal cap unscrewed and screwed tight, then a soft electric click and hum', 2.2, 1, .85],
   'ld-creak': ['Small brass lantern creaking on its handle once as it swings, short', .7, 3, .7],
   'ld-swing': ['Lantern being swung through wind and rain, soft rhythmic airy whooshing, continuous', 6, 1, .6, true],
-  'or-horn': ['Old space tug\'s horn heard through the hull, one deep cheerful brassy blast', 1.6, 1, .7]
+  'or-horn': ['Old space tug\'s horn heard through the hull, one deep cheerful brassy blast', 1.6, 1, .7],
+  'lp-tap': ['Short sharp energy pulse from an old brass signal lamp, electric snap with a bright glassy ping, dry, close, very short', .6, 3, .8],
+  'lp-beam': ['Powerful focused laser beam fired once, tight searing crack then a hissing sizzle through wet air, short tail', 1.2, 2, 1],
+  'lp-draw': ['Old electrical lamp charging up, rising thin glassy whine with a faint relay hum, builds to a tight tone', 1.1, 1, .6],
+  'lp-hit': ['Hot beam striking a heavy canvas and metal suit, quick sizzling crack and small spray of sparks, short', .6, 3, .75],
+  'lp-hot': ['Overheated old brass lamp shutting down, falling electrical whine, relay clunk, long hiss of steam', 1.8, 1, .85],
+  'lp-strap': ['Two heavy leather straps pulled tight and buckled one after the other, brass buckle clinks, close', 1.6, 1, .85]
 };

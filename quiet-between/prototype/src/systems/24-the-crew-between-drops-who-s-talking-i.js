@@ -20,13 +20,15 @@ const SCENES = [
     join: [['Ask Noor her cousin\'s name.', [['NOOR', '...Not to you.'], ['NOOR', 'Maybe one day.']], 'noor'], ['Leave them to it.', [], null]] },
 ];
 function sceneTick() {
-  if (!TG || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || TUGX.scene) return; const d = SAVE.lastDrop; if (!d || SAVE.sceneFor === d.id) return;
+  if (!TG || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || TUGX.scene) return; const d = SAVE.lastDrop, seen = SAVE.scenes || {}; if (!d) return;
+  // one about the drop; then, if she stays a while, one about nothing much (28d). What Ruslan has to say about the crate doesn't wait for either
+  const paper = !!SAVE.crateRead && !SAVE.landing && !seen['t-certificate'], first = SAVE.sceneFor !== d.id; if (!paper && !first && (SAVE.sceneFor2 === d.id || G.t < (TUGX.sceneT || 0) + 45 || captionsBusy())) return; if (paper && captionsBusy()) return;
   if (player.z > 0 || player.z < -8) return; // in the mess
-  const sc = SCENES.find(s => !(SAVE.scenes || {})[s.id] && s.cond(d) && s.who.every(n => CREW[n] && !CREW[n].injured || n === 'RUSLAN' && s.id === 'hurt'));
-  SAVE.sceneFor = d.id; saveGame(); if (!sc) return; TUGX.scene = sc;
+  const sc = SCENES.find(s => !seen[s.id] && (paper ? s.id === 't-certificate' : first || s.lore) && s.cond(d) && s.who.every(n => CREW[n] && !CREW[n].injured || n === 'RUSLAN' && s.id === 'hurt'));
+  if (paper) { if (!sc) return; } else if (first) SAVE.sceneFor = d.id; else SAVE.sceneFor2 = d.id; TUGX.sceneT = G.t; saveGame(); if (!sc) return; TUGX.scene = sc;
   const [a, b] = sc.who.map(n => CREW[n]); for (const [c, x, z] of [[a, -1.1, -3.4], [b, 1.1, -3.4]]) { if (!c || c.injured) continue; c.path = null; c.x = x; c.z = z; c.talking = G.t + 20; c.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; }
   say(...sc.lines.map(([w, t]) => L(w, t)), { fn: () => choose('Put a word in?', sc.join.map(([t, rep, who]) => ({ text: t, fn: () => { SAVE.scenes = { ...(SAVE.scenes || {}), [sc.id]: 1 };
-    if (who && (SAVE.loyal[who] || 0) < 3) SAVE.loyal[who] = (SAVE.loyal[who] || 0) + 1; saveGame(); if (rep.length) say(...rep.map(([w, x]) => L(w, x))); TUGX.scene = null; } }))) });
+    if (who && (SAVE.loyal[who] || 0) < 3) SAVE.loyal[who] = (SAVE.loyal[who] || 0) + 1; saveGame(); if (rep.length) say(...rep.map(([w, x]) => L(w, x))); if (sc.learn) learn(sc.learn); TUGX.sceneT = G.t; TUGX.scene = null; } }))) });
 }
 // the tug's look: paint, the name plate, the posters, what's on the mess table. Saved; the paint shows in orbit and on the skiff
 const LOOKS = { paint: [['Patched grey', 0xa09a84], ['Concession yellow', 0xc8a040], ['Outworks rust', 0x8a4a2a], ['Cordon blue', 0x3a5a86], ['Harbor teal', 0x2f6a6a]],

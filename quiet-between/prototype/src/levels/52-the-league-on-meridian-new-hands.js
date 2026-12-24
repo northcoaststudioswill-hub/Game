@@ -19,7 +19,7 @@ function shieldCheck(e, dmg, from) {
   if (['shove', 'heavy', 'takedown', 'throw', 'grapple'].includes(from)) { e.shieldUp = false; e.shieldM.parent.remove(e.shieldM); const s = e.shieldM; scene.add(s); s.position.set(e.x, 1, e.z); s.rotation.set(-1.2, e.yaw, .3);
     const fr = { m: s, vx: Math.sin(e.yaw) * 4, vy: 3, vz: Math.cos(e.yaw) * 4, life: 6, bounce: true, spin: 6 }; fx.push(fr); SFX.clang(); spark(e.x, 1.1, e.z, 0xffffff, 12, 5);
     if (!G.shieldQuip) { G.shieldQuip = true; say('A hatch door makes a fine shield. It makes a finer thing to take off someone.'); } return dmg; }
-  SFX.clang(); spark(e.x + Math.sin(e.yaw) * .4, 1.1, e.z + Math.cos(e.yaw) * .4, 0xffe0a0, 8, 4); hint(`Shield: ${KEY.sh} knocks it away, or get round him`, 3); return Math.round(dmg * (skillHas('shield') ? .5 : .12));
+  SFX.clang(); spark(e.x + Math.sin(e.yaw) * .4, 1.1, e.z + Math.cos(e.yaw) * .4, 0xffe0a0, 8, 4); hint(from === 'beam' || from === 'lamp' ? `Polished steel. It just bounces · ${KEY.sh} takes the shield away` : `Shield: ${KEY.sh} knocks it away, or get round him`, 3); return Math.round(dmg * (skillHas('shield') ? .5 : .12));
 }
 // a cargo net: rope, knots, weights round the hem. netDrape() is one that's come down over somebody; netBundle(r) is one that's still in the hand
 let NETM = null; const netMats = () => NETM || (NETM = (() => { const t = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const n = 8, s = w / n, L = (a, b, c, d) => { g.strokeStyle = '#3e3324'; g.lineWidth = 6.6; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.strokeStyle = '#a08a62'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#d2bd90'; g.lineWidth = 1.2; g.setLineDash([3, 4]); g.stroke(); g.setLineDash([]); };

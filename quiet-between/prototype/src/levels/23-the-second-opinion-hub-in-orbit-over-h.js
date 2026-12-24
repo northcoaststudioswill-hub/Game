@@ -6,6 +6,8 @@ const GEAR = [
   { id: 'grapple', name: 'Grapple line', desc: 'SHOVE at range pulls an enemy to you', cost: 150, right: true },
   { id: 'scanner', name: 'Site scanner', desc: 'marks salvage, earlier warning on charges', cost: 100, right: true },
   { id: 'boots', name: 'Mag-grip boots', desc: 'longer dodge, charges can\'t knock you down', cost: 90, right: true },
+  { id: 'lens', name: 'Voyage lens', desc: 'the signal lamp reaches 40% further', cost: 140, lamp: true },
+  { id: 'sink', name: 'Heat sink', desc: 'the signal lamp heats slower and cools faster', cost: 110, lamp: true },
   { id: 'filters', name: 'Better filters', desc: 'filters last 40% longer', cost: 60 },
   { id: 'plate', name: 'Plated suit', desc: 'take 25% less damage on Harbor', cost: 90 },
   { id: 'spare', name: 'Spare filter on every drop', desc: 'a yellow canister waits at the pad', cost: 40 },
@@ -38,7 +40,7 @@ if (TG) {
   // the gear bench, three terminals
   box(.7, 1, 4.4, M.dark, -4.1, .5, -6.2, level);
   box(.7, 1, 5.4, M.dark, 4.1, .5, -6.4, level); blockers.push({ x0: 3.75, x1: 4.5, z0: -9.1, z1: -3.7 });
-  GEAR.forEach((g, i) => {
+  GEAR.forEach((g, i) => { if (g.lamp) return; // on the bench's list, not on the bench
     const j = GEAR.filter(o => !!o.right === !!g.right).indexOf(g), z = (g.right ? -4.3 : -4.6) - j * (g.right ? 1.3 : 1.4), sx = g.right ? 1 : -1;
     const scr = box(.05, .45, .9, SAVE[g.id] ? M.stripAmber : M.screen, sx * 3.73, 1.25, z, level);
     USES.push({ id: 'gear-' + g.id, x: sx * 3.2, z, r: 1.1, label: () => SAVE[g.id] ? `${g.name} · owned` : `${KEY.use}: ${g.name} (${g.desc}) · ${g.cost} h`,

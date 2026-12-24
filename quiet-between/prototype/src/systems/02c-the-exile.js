@@ -21,7 +21,7 @@ const exilePrev = k => { const i = EXILE.findIndex(c => c.k === k); return i > 0
 const EXILE_BEATS = {
   harbor: () => [L('NOOR', 'You sealed the door on my cousin\'s street. Don\'t talk to me on the band unless the band is on fire.'),
     'Noor Lampkeeper, nineteen, Sealer\'s niece. She has every right. I\'d hate me too. I mostly do.',
-    L('SEALER', 'Station Six is on the board. Derya Karaca\'s crew has it marked too. Captain Sealer suggests winning.')],
+    ...(SAVE.lamp ? [] : [L('NOOR', 'And come and see me before you go down again. Bring your left arm.')]), L('SEALER', 'Station Six is on the board. Derya Karaca\'s crew has it marked too. Captain Sealer suggests winning.')],
   terra: () => [L('MIRIAM', 'Station Six didn\'t fail. Somebody voted it off. Now ask yourself why there\'s a salvage concession on a planet they\'ve given up on.'),
     L('TENDER', 'Because what\'s down here is worth more than what\'s up there.'), L('MIRIAM', 'Good. Keep asking. Quietly.'),
     L('SEALER', 'And there\'s a site on the scope that isn\'t on any chart. Captain Sealer has never heard of it.')],

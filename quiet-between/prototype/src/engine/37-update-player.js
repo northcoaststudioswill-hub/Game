@@ -58,7 +58,7 @@ function updatePlayer(dt) {
   // a door funnel: heading into an open hatch eases her toward its middle, so brushing the frame slides her in instead of stopping her
   if (OX && m > .2) for (const id in doors) { const d = doors[id]; if (!d.open) continue; const dz = d.z - p.z;
     if (Math.abs(dz) < 1.6 && Math.abs(p.x) < 2.2 && Math.abs(p.x) > .05 && Math.sign(mz) === Math.sign(dz) && Math.abs(mz) > .35) { mx = mx * .4 - Math.sign(p.x) * Math.min(1, Math.abs(p.x)) * .9; const l2 = Math.hypot(mx, mz) || 1; mx /= l2; mz /= l2; } }
-  const busy = !!ACTIONS[p.state] || ['ragdoll', 'getup', 'vault', 'skid', 'dodge', 'hit', 'use', 'down', 'held'].includes(p.state); if (p.state === 'held') heldTick(p, dt); /* 16e */
+  const busy = !!ACTIONS[p.state] || ['ragdoll', 'getup', 'vault', 'skid', 'dodge', 'hit', 'use', 'down', 'held', 'lampshot'].includes(p.state); if (p.state === 'held') heldTick(p, dt); /* 16e */
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // hold STRIKE to charge a heavy blow; release to swing it
   if (G.atkHeld && G.input) G.atkHoldT = (G.atkHoldT || 0) + dt;
@@ -74,7 +74,7 @@ function updatePlayer(dt) {
   for (const a of ['atk', 'shove', 'dodge']) if (pressed.has(a) && busy && !(a === 'atk' && inString(p) && p.link < p.string.length - 1) && !(a === 'dodge' && dodgeNow)) { p.buf = a; p.bufT = G.t; }
   if (p.buf && !busy && G.t - p.bufT < BUF_T && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= BUF_T) p.buf = null;
   if (ACTIONS[p.state] === undefined) p.runHit = false;
-  const face = tenderFace(p, dt), aimYaw = m > .3 ? Math.atan2(mx, mz) : p.yaw; // the one she squares up to (08b); and where she means to go for things her body isn't turned to: the stick first
+  const lampAt = lampTick(p, dt, busy, m), face = lampAt || tenderFace(p, dt), aimYaw = m > .3 ? Math.atan2(mx, mz) : p.yaw; // the one she squares up to (08b); and where she means to go for things her body isn't turned to: the stick first
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
@@ -116,14 +116,14 @@ function updatePlayer(dt) {
     // a jab or cross that landed can be followed as soon as it has struck (about two thirds through); one that missed plays out in full
     if (p.buffer && inString(p) && p.hitDone && p.landed && p.st >= Math.max(A.hit + .09, p.dur * .62)) { p.buffer = false; p.comboT = G.t; if (!stringNext(p) && p.st >= p.dur) p.state = 'idle'; }
     else if (p.st >= p.dur) { const was = inString(p); p.state = 'idle'; p.comboT = G.t; if (p.buffer && was) { p.buffer = false; stringNext(p); } else p.buffer = false; }
-  } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
+  } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup', 'lampshot'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
   if (!ACTIONS[p.state]) p.lunge = 0;
   // locomotion
   const free = !ACTIONS[p.state] && !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'dodge', 'hit', 'use', 'down', 'held'].includes(p.state);
   const brace = G.zeroG || G.burn;
-  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1) * (inCombat && !G.sprintHeld ? TMOVE.guardPace : 1); // in a fight she moves at fight pace: footwork, not a jog
+  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : p.state === 'lamp' || p.state === 'lampshot' ? LAMPT.slow : 1) * (inCombat && !G.sprintHeld ? TMOVE.guardPace : 1); // in a fight she moves at fight pace: footwork, not a jog
   // gaits (from Greybox): jog by default; SPRINT builds speed for two seconds and leans her in; reverse at a sprint and she skids
-  const wantSprint = G.sprintHeld && free && m > .5 && p.state !== 'charging' && !brace && !p.vault;
+  const wantSprint = G.sprintHeld && free && m > .5 && p.state !== 'charging' && p.state !== 'lamp' && !brace && !p.vault;
   p.sprintT = wantSprint ? Math.min(2.5, (p.sprintT || 0) + dt) : Math.max(0, (p.sprintT || 0) - dt * 3);
   p.runAcc = wantSprint ? (p.runAcc || 0) + dt : Math.max(0, (p.runAcc || 0) - dt * .4);
   const sk = clamp(p.sprintT / 2, 0, 1), topSp = wantSprint ? maxSp * lerp(1.3, 1.55, sk) : maxSp * (m > .08 ? tenderFacePace(p, mx, mz) : 1);
@@ -190,7 +190,7 @@ function updatePlayer(dt) {
     if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
   if (G.t - p.lastHurt > 5 && p.hp < 100 && p.state !== 'down') p.hp = Math.min(100, p.hp + (HB && (SAVE.tug || {}).medbay ? 12 : 7) * dt);
   // pose
-  const guard = inCombat;
+  const guard = inCombat || LAMP.on();
   let st = p.state; if (st === 'idle' && brace) st = 'brace'; if (st === 'run') st = 'idle';
   const mv = tenderMoveTick(p, dt, { free, inCombat }); // sprint build, the stop, the turn: her movement layer (08b) reads these
   const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0, mv });

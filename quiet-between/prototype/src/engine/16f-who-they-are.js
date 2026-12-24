@@ -45,7 +45,7 @@ function gunAct(e, d, toP, dt) { if (!e.T0gun || !gunner(e)) { e.ga = null; retu
 // she's at arm's length: the boot, or the other end of the gun
 function gunClose(e) { e.struck = false; if (!gunner(e) || OX || FF) { e.mv = null; return; } moveSet(e, Math.random() < .3 ? 'boot' : 'butt'); }
 // a real blow can have the gun out of his hands
-function gunHit(e, from) { if (!e.T0gun || !gunner(e) || !e.alive || e.gunOff) return; if (e.ga) { if (e.h.gst) e.h.gst = null; e.ga = null; } e.hopT = 1; if (e.gunLost || !['heavy', 'roundhouse', 'counter', 'wall', 'body', 'knee', 'takedown'].includes(from) || Math.random() > GUNS.drop) return;
+function gunHit(e, from) { if (!e.T0gun || !gunner(e) || !e.alive || e.gunOff) return; if (e.ga) { if (e.h.gst) e.h.gst = null; e.ga = null; } e.hopT = 1; if (e.gunLost || !['heavy', 'beam', 'roundhouse', 'counter', 'wall', 'body', 'knee', 'takedown'].includes(from) || Math.random() > GUNS.drop) return;
   const dx = e.x - player.x, dz = e.z - player.z, l = Math.hypot(dx, dz) || 1, s = Math.random() < .5 ? 1 : -1, o = dropHand(e, dx / l * 2.4 + dz / l * s * 1.6, 2.6, dz / l * 2.4 - dx / l * s * 1.6); if (!o) return; o.keep = true; e.gunLost = true; e.gunOff = o; e.T0gun = e.T; e.T = { ...e.T, ranged: false, weapon: 'none', dmg: Math.round(e.T.dmg * .7) }; e.h.wk = null; e.h.cast.atk = 'fist'; SFX.clang(); foeSay(e, 'gun', .4); }
 
 // ---- the ones with names. Each has a habit of his own on top of the maul; early on (the Ox, the prologue, the flash-forwards) they don't

@@ -77,13 +77,13 @@ function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
   const hers = from in HIT_W && from !== 'body' && from !== 'slam'; if (hers) { const c = contactPoint(e, from), w = HIT_W[from]; burst(c.x, c.y, c.z, w); hitFlash(c.x, c.y, c.z, .1 + w * .3); } else if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 40);
   dmg = coverCheck(e, shieldCheck(e, dmg, from), from); e.h.faceHurt = G.t + .5;
-  e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
+  e.hp -= dmg; if (from === 'lamp' || from === 'beam') lampSfx('lp-hit', from === 'beam' ? .9 : .6, () => noise(.18, .1, 2600, 'highpass')); else SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : e.sure > G.t ? .2 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
   hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
   if (e.hp <= 0) { knockOut(e); return; } nerveCheck(e); if (e.yield) return; /* 16e */ gunHit(e, from); /* 16f */
   if (e.T.noFlinch && !(e.vent > G.t) && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
-  if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
+  if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18) && (from !== 'lamp' || lampStuns(e))) { e.state = 'stagger'; e.st = 0; }
 }
 const HPBG = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthTest: false, fog: false }), HPFG = new THREE.MeshBasicMaterial({ color: 0xff8a50, depthTest: false, fog: false });
 const HPBAL = new THREE.MeshBasicMaterial({ color: 0xf4f0e0, depthTest: false, fog: false }); /* a big one's balance, under his health: fill it and he can be finished (16d) */
@@ -117,7 +117,7 @@ function hurtPlayer(dmg, fx_, fz) {
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
   if (player.hp <= 0 && HB && (SAVE.tug || {}).medbay && !G.revived) { G.revived = true; player.hp = 40; say('The med-bay stim hits like a slammed door. I\'m up. I\'m not happy about it.'); hint('Med bay revive used', 3); }
-  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .36; } /* long enough to settle back into guard; a dodge comes out of it after .15 s */
+  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run' || player.state === 'lamp') { player.state = 'hit'; player.st = 0; player.dur = .36; } /* long enough to settle back into guard; a dodge comes out of it after .15 s */
   return true;
 }
 function nearestEnemy(range, arc = Math.PI) {

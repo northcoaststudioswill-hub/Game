@@ -3,10 +3,10 @@
 // drives every menu, so someone with only a controller can do everything: the title and chapter map, pause and the
 // settings in it, the tug's panels, choices, the Record, the death and end screens.
 //   Play:  left stick move · right stick camera · X strike (hold: heavy) · Y shove · B dodge · A use (hold to keep using)
-//          LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
+//          RT the signal lamp (hold to draw it in) · LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
 //   Menus: d-pad or left stick moves between buttons · A selects · B goes back · left/right changes a slider or option · right stick scrolls
 const GP = { on: false, idx: -1, prev: [], focus: null, rep: 0, dir: '', ownStick: false, l3: false, name: '' };
-const PAD_KEY = { atk: 'X', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
+const PAD_KEY = { atk: 'X', lamp: 'RT', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
 function padLabels(on) {
   const pp = $('padPrompt'); if (pp) pp.hidden = on;
   PAD_ON = on; Object.assign(KEY, on ? PAD_KEY : KB_KEY); if (window.onboardRender && $('onboard')) window.onboardRender(); document.documentElement.classList.toggle('pad', on);
@@ -104,6 +104,7 @@ function padTick(now) {
       if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
+      if (HB) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
       if (down(0)) pressed.add('use'); G.useHeld = b(0);
       if (down(10)) GP.l3 = !GP.l3; G.sprintHeld = b(4) || GP.l3; if (!(lx || ly)) GP.l3 = false;
       keys.Space = b(6); // brake, for orbit flight and EVA

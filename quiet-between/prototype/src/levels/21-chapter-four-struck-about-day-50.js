@@ -16,7 +16,7 @@ function stStrike() {
     L('RUTH', 'Struck.'),
     'Being struck from the Roll is nothing, legally. Socially, it is death. My mother is very good at her job.',
     { fn: () => { stFade(() => { STS.phase = 'bell'; G.cut = false; player.x = 30.6; player.z = -3.9; player.yaw = Math.PI * -.15; camYaw = Math.PI * .85; Object.assign(STS.ruthS, { x: 30.2, z: -1, yaw: Math.PI }); G.input = true; objective('The cell'); hint(`${KEY.use} · take what she brought`, 6);
-      say('That night she comes to my cell.', L('RUTH', 'They gave me your father\'s things after. I kept this back.')); }); } });
+      say('That night she comes to my cell.', L('RUTH', 'They gave me your father\'s things after. I kept this back.'), L('TENDER', 'What happened to the rest?'), L('RUTH', '...It went where it would do you some good.'), 'She says it to the wall. I\'m too tired to ask the wall what she means.'); }); } });
 }
 function stBell() {
   STS.phase = 'given'; G.input = false; tone(1320, 1.4, 'sine', .08); tone(1980, 1, 'sine', .03);

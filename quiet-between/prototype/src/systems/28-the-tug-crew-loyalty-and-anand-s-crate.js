@@ -17,6 +17,13 @@ const LOYAL_Q = {
     ['"Read them."', 1, 'MIRIAM', 'Then I\'ll show you the door the wardens don\'t watch. When it\'s time.'],
     ['"Sell them. I\'m a convict."', -1, 'MIRIAM', 'So was I, at first. It wears off.'] ] },
 };
+// Noor and the lamp (16g). Her family kept the ships' signals. She can't stand the word any more, and she's done this anyway
+const lampDue = () => !!(SAVE.drops || {}).harbor && !SAVE.lamp;
+function lampGift(c) { if (!lampDue()) return false; c.talking = G.t + 26; flushStale(0); SAVE.lamp = 1; saveGame(); learn('lamp', true);
+  say(L('NOOR', 'Left arm. Hold it out.'), { fn: () => lampSfx('lp-strap', .9, () => SFX.ui()) }, 'She does the straps up like she\'s angry with them.', L('TENDER', 'What is it?'),
+    L('NOOR', 'A ship\'s signal. Voyage-made. It\'s how the six of them talked, the whole way across. My family kept them lit.'), L('NOOR', 'I\'ve had the limiter out. It isn\'t a light any more. It\'s just rude.'), L('TENDER', 'You hate me, Noor.'),
+    L('NOOR', 'Yes. And a dead convict is paperwork, and I do the paperwork.'), L('NOOR', 'Not in here. Not in anything with air in it. It goes through a person and it doesn\'t stop to think.'), L('TENDER', 'I know that rule. I taught it.'), L('NOOR', 'Then you\'ll be good at it.'),
+    { fn: () => hint(`The signal lamp · on Harbor, ${KEY.lamp}: tap for a pulse, hold to draw it in`, 6) }); return true; }
 function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
@@ -27,7 +34,7 @@ function askLoyalty(name) {
 }
 if (TG) {
   // talking: first the question (once), then the usual lines
-  for (const [name, c] of Object.entries(CREW)) { const u = USES.find(x => x.id === 'talk-' + name), old = u.use; u.use = () => { if (c.i >= 1 && askLoyalty(name)) { c.talking = G.t + 6; return; } old(); }; }
+  for (const [name, c] of Object.entries(CREW)) { const u = USES.find(x => x.id === 'talk-' + name), old = u.use; u.use = () => { if (name === 'NOOR' && lampGift(c)) return; if (c.i >= 1 && askLoyalty(name)) { c.talking = G.t + 6; return; } old(); }; }
   // Anand's crate: arrives with the supply run after Station Fourteen (the Exile's order)
   if (exileOpen('crate') && !SAVE.crateRead) {
     const cr = box(1.2, .9, .9, M.crate, -3.6, .45, -12.6, level, 1); blockers.push({ x0: -4.2, x1: -3, z0: -13.05, z1: -12.15 });
@@ -55,7 +62,8 @@ function tgCrate() {
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',
+    'And a certified line has a certificate, with somebody\'s name on it. When the line fails, the family gets the paper. My mother keeps everything. I\'ve never seen it.',
     L('MIRIAM', 'I\'m sorry. ...There\'s one place that keeps the rest of this story. The Landing\'s archive. They forbid it for a reason.'),
-    { fn: () => { SAVE.crateRead = 1; saveGame(); landingBoard(); G.input = true; hint('The Landing is on the drop board now', 6); objective('The drop board has a new site'); } });
+    { fn: () => { SAVE.crateRead = 1; learn('certificate', true); saveGame(); landingBoard(); G.input = true; hint('The Landing is on the drop board now', 6); objective('The drop board has a new site'); } });
 }
 

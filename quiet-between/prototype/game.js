@@ -129,7 +129,7 @@ const exilePrev = k => { const i = EXILE.findIndex(c => c.k === k); return i > 0
 const EXILE_BEATS = {
   harbor: () => [L('NOOR', 'You sealed the door on my cousin\'s street. Don\'t talk to me on the band unless the band is on fire.'),
     'Noor Lampkeeper, nineteen, Sealer\'s niece. She has every right. I\'d hate me too. I mostly do.',
-    L('SEALER', 'Station Six is on the board. Derya Karaca\'s crew has it marked too. Captain Sealer suggests winning.')],
+    ...(SAVE.lamp ? [] : [L('NOOR', 'And come and see me before you go down again. Bring your left arm.')]), L('SEALER', 'Station Six is on the board. Derya Karaca\'s crew has it marked too. Captain Sealer suggests winning.')],
   terra: () => [L('MIRIAM', 'Station Six didn\'t fail. Somebody voted it off. Now ask yourself why there\'s a salvage concession on a planet they\'ve given up on.'),
     L('TENDER', 'Because what\'s down here is worth more than what\'s up there.'), L('MIRIAM', 'Good. Keep asking. Quietly.'),
     L('SEALER', 'And there\'s a site on the scope that isn\'t on any chart. Captain Sealer has never heard of it.')],
@@ -1489,9 +1489,9 @@ function tenderFight(p, s) { const st = s.state, k = s.k || 0, sp = clamp((s.spe
   if (!fight || ['dodge', 'down', 'ragdoll', 'vault', 'skid', 'pant', 'use', 'talk', 'float', 'brace'].includes(st)) return p;
   const still = 1 - clamp(sp * 2.5, 0, 1); // the blade is a standing thing: on the move it mostly squares up, so the legs don't crab
   fStance(p, s, 1); p.hips[1] *= .3 + .7 * still;
-  if (still > .5 || FMOVES[st] || R) { const F = FSTANCE, b = Math.sin((s.t || 0) * 4.6); p.lLeg[0] = F.lLeg[0]; p.rLeg[0] = F.rLeg[0]; p.lLeg[2] = F.lLeg[2]; p.rLeg[2] = F.rLeg[2];
+  const lampy = st === 'lamp' || st === 'lampshot'; if (still > .5 || FMOVES[st] || (R && !lampy)) { const F = FSTANCE, b = Math.sin((s.t || 0) * 4.6); p.lLeg[0] = F.lLeg[0]; p.rLeg[0] = F.rLeg[0]; p.lLeg[2] = F.lLeg[2]; p.rLeg[2] = F.rLeg[2];
     p.lKnee[0] = F.lKnee + b * .02; p.rKnee[0] = F.rKnee - b * .02; p.crouch = F.crouch + Math.abs(b) * .012; }
-  if (R) { fFeetInit(p); R(p, k); p.lGrip = [.97, .12, .95]; p.rGrip = [.97, .12, .95]; p.lWrist = [-.05, 0, 0]; p.rWrist = [-.05, 0, 0]; fPlant(p); }
+  if (R) { fFeetInit(p); R(p, k); p.lGrip = [.97, .12, .95]; p.rGrip = [.97, .12, .95]; p.lWrist = [-.05, 0, 0]; p.rWrist = [-.05, 0, 0]; if (!lampy || still > .5) fPlant(p); }
   const M = (FMOVES[st] && FSPECIAL[spc]) || FMOVES[st]; if (M) { s.moving = sp > .1; const c = FCONTACT[st] || .35; fFeetInit(p);
     if (st === 'charging') M(p, 0, s);
     else { const e = blow(Math.min(k, c + .1), c), base = JSON.parse(JSON.stringify(p)); M(p, e, s);
@@ -4090,8 +4090,8 @@ function choose(q, opts) {
 addEventListener('keydown', e => { if (!G.choosing) return; const n = parseInt(e.key, 10); if (n >= 1 && n <= G.choosing.length) $('chopts').children[n - 1].click(); });
 let PAD_ON = false; function GP_ON() { return PAD_ON; } // set by the controller module while a pad is in use
 // the names of the controls, for whatever she's being played with; a controller swaps these in (systems/61-controller.js)
-const KEY = COARSE ? { atk: 'STRIKE', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
-  : { atk: 'J', sh: 'K', dg: 'Space', use: 'E', move: 'WASD moves', look: 'drag the mouse to look', sprint: 'Shift', pause: 'Esc', pick: '1–4 picks an answer', lookUp: 'Drag the mouse down to look up' };
+const KEY = COARSE ? { atk: 'STRIKE', lamp: 'LAMP', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
+  : { atk: 'J', lamp: 'R', sh: 'K', dg: 'Space', use: 'E', move: 'WASD moves', look: 'drag the mouse to look', sprint: 'Shift', pause: 'Esc', pick: '1–4 picks an answer', lookUp: 'Drag the mouse down to look up' };
 
 // ---------------------------------------------------------------- Tender's voice in play
 // She talks to herself while she works: fast, dry, hardest on herself, physics in kitchen words (the Lore Bible's voice
@@ -4171,11 +4171,15 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') G.useHeld = true;
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = true;
   if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = true;
+  if (e.code === 'KeyR') LAMP.held = true;
   if (e.code === 'KeyM') setMuted(!MUTED);
-  const map = { KeyJ: 'atk', KeyF: 'atk', KeyK: 'shove', KeyQ: 'shove', Space: 'dodge', KeyE: 'use', Enter: 'skip' };
+  const map = { KeyJ: 'atk', KeyF: 'atk', KeyK: 'shove', KeyQ: 'shove', Space: 'dodge', KeyE: 'use', KeyR: 'lamp', Enter: 'skip' };
   if (map[e.code]) { pressed.add(map[e.code]); e.preventDefault(); }
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.useHeld = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = false; if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.useHeld = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = false; if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = false; if (e.code === 'KeyR') LAMP.held = false; });
+// the other mouse button is the lamp's too
+canvas.addEventListener('contextmenu', e => { if (LAMP.have()) e.preventDefault(); });
+canvas.addEventListener('mousedown', e => { if (e.button === 2 && !COARSE && LAMP.have()) { pressed.add('lamp'); LAMP.held = true; } }); addEventListener('mouseup', e => { if (e.button === 2) LAMP.held = false; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && !COARSE && document.pointerLockElement !== canvas) { } });
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; const look = { id: null, lx: 0, ly: 0 };
 let camYaw = 0, camPitch = .28, lastLook = -99;
@@ -4192,13 +4196,13 @@ $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprint
 // so moving, looking and charging a blow can all happen with two thumbs.
 const TOUCH = { slop: 14, strikeLook: 18, btns: [] };
 function lookBy(dx, dy) { if (SIDE.on) { SIDE.lookBy(dx, dy); return; } if (ZG.on) { ZG.lookBy(dx, dy); return; } camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
-for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use']]) {
+for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use'], ['bL', 'lamp']]) {
   const el = $(id), b = { el, id: null, x: 0, y: 0, drag: false }; TOUCH.btns.push(b);
-  b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); };
-  b.up = e => { if (e && e.pointerId !== b.id) return; b.id = null; el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; };
+  b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; if (act === 'lamp') LAMP.held = true; el.classList.add('down'); e.preventDefault(); };
+  b.up = e => { if (e && e.pointerId !== b.id) return; b.id = null; el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; if (act === 'lamp') LAMP.held = false; };
   el.addEventListener('pointerdown', b.down); el.addEventListener('pointerup', b.up); el.addEventListener('pointercancel', b.up); el.addEventListener('lostpointercapture', b.up);
   if (act === 'dodge') el.addEventListener('pointermove', e => { if (e.pointerId !== b.id || !ZG.on) return; const dx = e.clientX - b.x; ZG.touchRoll = Math.abs(dx) < 14 ? 0 : clamp(dx / 55, -1, 1); }); // up on the Spine, DODGE slid sideways rolls her
-  if (act === 'atk') el.addEventListener('pointermove', e => { if (e.pointerId !== b.id || !TOUCH.strikeLook) return; const dx = e.clientX - b.x, dy = e.clientY - b.y;
+  if (act === 'atk' || act === 'lamp') el.addEventListener('pointermove', e => { if (e.pointerId !== b.id || !TOUCH.strikeLook) return; const dx = e.clientX - b.x, dy = e.clientY - b.y;
     if (!b.drag && Math.hypot(dx, dy) < TOUCH.strikeLook) return; if (b.drag) lookBy(dx, dy); b.drag = true; b.x = e.clientX; b.y = e.clientY; });
 }
 function nearButton(x, y) { let best = null, bd = TOUCH.slop; for (const b of TOUCH.btns) { if (b.id !== null) continue; const r = b.el.getBoundingClientRect(); if (!r.width) continue; const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; if (d < bd) { bd = d; best = b; } } return best; }
@@ -4207,7 +4211,7 @@ canvas.addEventListener('pointerdown', e => { if (!COARSE || G.paused || e.point
 // doesn't always say the fingers are gone, and she'd come back running, or stuck winding up a blow.
 function releaseTouch() {
   for (const b of TOUCH.btns) b.up(b.id === null ? null : { pointerId: b.id }); stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; stickEl.style.left = stickEl.style.top = stickEl.style.bottom = stickEl.style.right = ''; look.id = null;
-  for (const k in keys) keys[k] = false; if (!COARSE) G.sprintHeld = false; G.useHeld = G.atkHeld = false; pressed.clear();
+  for (const k in keys) keys[k] = false; if (!COARSE) G.sprintHeld = false; G.useHeld = G.atkHeld = LAMP.held = false; pressed.clear();
 }
 // the page itself never scrolls, zooms, selects or offers a menu under a thumb; menus keep their own scrolling
 if (COARSE) {
@@ -4353,13 +4357,13 @@ function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
   const hers = from in HIT_W && from !== 'body' && from !== 'slam'; if (hers) { const c = contactPoint(e, from), w = HIT_W[from]; burst(c.x, c.y, c.z, w); hitFlash(c.x, c.y, c.z, .1 + w * .3); } else if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 40);
   dmg = coverCheck(e, shieldCheck(e, dmg, from), from); e.h.faceHurt = G.t + .5;
-  e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
+  e.hp -= dmg; if (from === 'lamp' || from === 'beam') lampSfx('lp-hit', from === 'beam' ? .9 : .6, () => noise(.18, .1, 2600, 'highpass')); else SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : e.sure > G.t ? .2 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
   hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
   if (e.hp <= 0) { knockOut(e); return; } nerveCheck(e); if (e.yield) return; /* 16e */ gunHit(e, from); /* 16f */
   if (e.T.noFlinch && !(e.vent > G.t) && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
-  if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
+  if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18) && (from !== 'lamp' || lampStuns(e))) { e.state = 'stagger'; e.st = 0; }
 }
 const HPBG = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthTest: false, fog: false }), HPFG = new THREE.MeshBasicMaterial({ color: 0xff8a50, depthTest: false, fog: false });
 const HPBAL = new THREE.MeshBasicMaterial({ color: 0xf4f0e0, depthTest: false, fog: false }); /* a big one's balance, under his health: fill it and he can be finished (16d) */
@@ -4393,7 +4397,7 @@ function hurtPlayer(dmg, fx_, fz) {
   $('flash').style.opacity = .28; setTimeout(() => $('flash').style.opacity = 0, 90);
   player.vx += fx_ * 4; player.vz += fz * 4; player.inv = .35;
   if (player.hp <= 0 && HB && (SAVE.tug || {}).medbay && !G.revived) { G.revived = true; player.hp = 40; say('The med-bay stim hits like a slammed door. I\'m up. I\'m not happy about it.'); hint('Med bay revive used', 3); }
-  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run') { player.state = 'hit'; player.st = 0; player.dur = .36; } /* long enough to settle back into guard; a dodge comes out of it after .15 s */
+  if (player.hp <= 0) { player.hp = 0; playerDown(); } else if (player.state === 'idle' || player.state === 'run' || player.state === 'lamp') { player.state = 'hit'; player.st = 0; player.dur = .36; } /* long enough to settle back into guard; a dodge comes out of it after .15 s */
   return true;
 }
 function nearestEnemy(range, arc = Math.PI) {
@@ -4828,7 +4832,7 @@ function finish(p, t) { const big = !!t.T.poise; finishN = (finishN + 1 + ((Math
 // what a finish does as it lands (from specialMove, 16)
 function finishLand(sp, t, f) { if (!(sp in HOLD) || !FINISHES.includes(sp)) return false; const S = { kneeface: [1.5, 2.2, .5], reap: [.6, .2, .4], dropelbow: [1.2, -.5, .5] }[sp]; damageEnemy(t, ACTIONS.takedown.dmg, f[0] * S[0], f[1] * S[0], Math.max(0, S[1]), 'takedown'); t.open = 0; hitstop(.15); shake(S[2]); if (t.alive) { t.state = 'stagger'; t.st = -.8; } return true; }
 // ---- a big one can't be floored by fists, but he can be put off his balance: every blow adds up, and drains when she lets him breathe
-const BAL = { need: 100, of: { jab: 9, cross: 11, hook: 14, bodyhook: 14, elbow: 15, lowkick: 20, headbutt: 18, knee: 22, teep: 20, roundhouse: 26, heavy: 38, counter: 45, body: 40, wall: 40 }, drain: 9, wait: 1.6, open: 2.3 }; window.BAL = BAL;
+const BAL = { need: 100, of: { jab: 9, cross: 11, hook: 14, bodyhook: 14, elbow: 15, lowkick: 20, headbutt: 18, knee: 22, teep: 20, roundhouse: 26, heavy: 38, counter: 45, beam: 24, body: 40, wall: 40 }, drain: 9, wait: 1.6, open: 2.3 }; window.BAL = BAL;
 function balance(e, from) { if (!e.T.poise || !e.alive || e.T.noFlinch || e.open > G.t) return; const n = BAL.of[from] * (e.stuck > G.t ? 1.6 : 1); if (!n) return; e.bal = (e.bal || 0) + n; e.balT = G.t; if (e.bal < BAL.need) return; e.bal = 0; e.open = G.t + BAL.open; e.state = 'stagger'; e.st = .4 - BAL.open; e.charging = false; SFX.clang(); shake(.25); burst(e.x, 1.5 * (e.T.scale || 1), e.z, 1.2, 0xffffff); if (!G.balHint) { G.balHint = true; hint(`Off balance · ${KEY.atk || 'STRIKE'} to finish it`, 4); } }
 function balanceTick(e, dt) { if (!e.T.poise) return; if (e.bal && G.t - (e.balT || 0) > BAL.wait) e.bal = Math.max(0, e.bal - BAL.drain * dt); }
 // ---- knocked off his feet and getting up again, for the last blow of a string: back, over his shoulders, up into a crouch (16b's fall)
@@ -5029,7 +5033,7 @@ function gunAct(e, d, toP, dt) { if (!e.T0gun || !gunner(e)) { e.ga = null; retu
 // she's at arm's length: the boot, or the other end of the gun
 function gunClose(e) { e.struck = false; if (!gunner(e) || OX || FF) { e.mv = null; return; } moveSet(e, Math.random() < .3 ? 'boot' : 'butt'); }
 // a real blow can have the gun out of his hands
-function gunHit(e, from) { if (!e.T0gun || !gunner(e) || !e.alive || e.gunOff) return; if (e.ga) { if (e.h.gst) e.h.gst = null; e.ga = null; } e.hopT = 1; if (e.gunLost || !['heavy', 'roundhouse', 'counter', 'wall', 'body', 'knee', 'takedown'].includes(from) || Math.random() > GUNS.drop) return;
+function gunHit(e, from) { if (!e.T0gun || !gunner(e) || !e.alive || e.gunOff) return; if (e.ga) { if (e.h.gst) e.h.gst = null; e.ga = null; } e.hopT = 1; if (e.gunLost || !['heavy', 'beam', 'roundhouse', 'counter', 'wall', 'body', 'knee', 'takedown'].includes(from) || Math.random() > GUNS.drop) return;
   const dx = e.x - player.x, dz = e.z - player.z, l = Math.hypot(dx, dz) || 1, s = Math.random() < .5 ? 1 : -1, o = dropHand(e, dx / l * 2.4 + dz / l * s * 1.6, 2.6, dz / l * 2.4 - dx / l * s * 1.6); if (!o) return; o.keep = true; e.gunLost = true; e.gunOff = o; e.T0gun = e.T; e.T = { ...e.T, ranged: false, weapon: 'none', dmg: Math.round(e.T.dmg * .7) }; e.h.wk = null; e.h.cast.atk = 'fist'; SFX.clang(); foeSay(e, 'gun', .4); }
 
 // ---- the ones with names. Each has a habit of his own on top of the maul; early on (the Ox, the prologue, the flash-forwards) they don't
@@ -5119,6 +5123,81 @@ function allyDown(a, dt) { if (!HB || !allyCalm() || G.zeroG) return false; cons
   a.satT += dt; a.th = damp(a.th, 0, 3.2, dt); const p = vicCopy(YSIT), s = Math.sin(G.t * 1.9), near = clamp(angDiff(a.yaw, Math.atan2(player.x - a.x, player.z - a.z)), -1, 1); p.spine[0] += .03 * s; p.lArm = [-.6, .7, -.15]; p.lFore[0] = -1.75; p.head[0] = .12; p.head[1] = near * .7; h.root.position.set(a.x, 0, a.z); h.root.rotation.y = a.yaw; h.pose(poseDetail(p, { state: 'hit', t: G.t }), 7, dt); bodyOnFloor(h, a.th, 0); return true; }
 setTimeout(() => TICKS.push(litterTick, shockTick), 0); // TICKS comes later in the build (57)
 Object.assign(FOES.do, { gunDo, gunFire, gunHit, bossPick, machVent, smash, allyKnock, standsDown });
+// ---------------------------------------------------------------- the signal lamp
+// What she has instead of a gun. The six ships talked to each other all the way across with tight beams of light, and the lamps that did it are
+// voyage-made and still work. Noor's family kept them. She's taken the limiter out of one and strapped it to Tender's left forearm.
+//   Where: on Harbor, with nothing behind a man but a planet. Never inside a hull: that's the Cordon's rule, and it's a good one (17, the Ox).
+//   Harbor's air is thick and wet: the beam shows, and the further it goes the less of it arrives. A storm eats a third of the reach.
+//   Tap: a pulse. It hurts, and now and then it stops him for a step. Hold: the beam draws in to a point, and then it goes through things: guards, balance, a
+//   grip on a gun. No magazine, only heat: too much and it shuts itself down till it's cool, and she's back to her hands.
+const LAMPT = { range: 15, near: 6, far: .5, tap: 13, beam: 36, ready: .62, raise: .1, hTap: .2, hBeam: .42, hHold: .22, cool: .17, wait: .5, slow: .5, stun: 1.6, cone: .75 }; window.LAMPT = LAMPT;
+const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, at: 0, stunT: -9, said: {}, have: () => HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
+const LAMP_C = 0xb8ffd8, _l0 = new THREE.Vector3(), _l1 = new THREE.Vector3(), _l2 = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lup = new THREE.Vector3(0, 1, 0);
+function lampSfx(n, v, fall) { if (!(REC.on && REC.sfx(n, v))) fall(); }
+// the thing itself: a brass-ended box the length of her forearm, two straps, a hood, and the glass
+function lampBuild() { const f = player.h && player.h.parts && player.h.parts.lFore; if (!f || LAMP.g) return; const g = LAMP.g = new THREE.Group(), iron = mat(null, 0x3c4448, .55, .6), brass = mat(null, 0xb8894a, .35, .8), strap = mat(null, 0x2a2420, .9, 0), add = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); return o; };
+  add(boxGeo(.074, .17, .056, 1), iron, 0, 0, 0); add(boxGeo(.05, .1, .016, 1), brass, 0, .02, .034); for (let i = 0; i < 4; i++) add(boxGeo(.08, .008, .05, 1), brass, 0, .062 - i * .02, .012); // cooling fins
+  add(new THREE.CylinderGeometry(.034, .03, .05, 14), brass, 0, -.106, .002); add(new THREE.CylinderGeometry(.041, .037, .022, 14, 1, true), iron, 0, -.139, .002); LAMP.glass = new THREE.MeshBasicMaterial({ color: LAMP_C, fog: false }); add(new THREE.CylinderGeometry(.029, .029, .006, 14), LAMP.glass, 0, -.133, .002);
+  for (const y of [-.05, .055]) add(boxGeo(.112, .02, .118, 1), strap, 0, y, -.045); g.position.set(0, -.13, .088); f.add(g); LAMP.fins = iron; }
+function lampLens(o) { const g = LAMP.g; if (g && g.parent) { g.updateWorldMatrix(true, false); return o.set(0, -.15, .002).applyMatrix4(g.matrixWorld); } return o.set(player.x + Math.sin(player.yaw) * .6, 1.35, player.z + Math.cos(player.yaw) * .6); }
+const lampReach = () => LAMPT.range * (SAVE.lens ? 1.4 : 1) * (HB && WXF && WXF.state === 'here' ? .68 : 1), lampY = e => e.y + (e.down ? .4 : 1.15 * (e.T.scale || 1));
+const lampTall = (x, z) => !inWalk(x, z, 0) && !blockers.some(b => b.on !== false && b.y1 && b.y1 < 1.25 && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1); // low cover doesn't stop it
+function lampClear(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .3); for (let i = 1; i < n; i++) if (lampTall(lerp(x0, x1, i / n), lerp(z0, z1, i / n))) return i / n; return 1; }
+// who it's for: the stick says, or else whoever's nearest the middle of the picture
+function lampPick(p) { const aim = (p.wishM || 0) > .3, a0 = aim ? Math.atan2(p.wishX, p.wishZ) : viewYaw() + Math.PI, R = lampReach(); let b = null, bs = 1e9;
+  for (const e of enemies) { if (!e.alive || e.fled || e.yield) continue; const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > R || d < .3) continue; const off = Math.abs(angDiff(a0, Math.atan2(dx, dz))); if (off > (aim ? LAMPT.cone : 1.15) && !(d < 5 && !aim && off < 2)) continue; if (lampClear(p.x, p.z, e.x, e.z) < 1) continue;
+    const s = off * (aim ? 9 : 6) + d * .35 - (e === LAMP.t ? 1.6 : 0) - (!aim && e === p.face ? 1.5 : 0); if (s < bs) { bs = s; b = e; } } return b; }
+// ---- light you can see: a core and a halo, gone in a tenth of a second; the same two, faint, while she's drawing it in
+function lampLine(k, w) { let o = LAMP[k]; if (!o) { const m = (r, c, a) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 7, 1, true).translate(0, .5, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.7), transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true })); q.frustumCulled = false; q.renderOrder = 13; q.userData.soft = true; q.visible = false; scene.add(q); return q; }; o = LAMP[k] = { core: m(.016, 0xf4fff8, 0), halo: m(.052, LAMP_C, 0) }; }
+  _lq.setFromUnitVectors(_lup, _l2.subVectors(_l1, _l0).normalize()); const L = _l0.distanceTo(_l1); for (const [q, r] of [[o.core, w], [o.halo, w]]) { q.position.copy(_l0); q.quaternion.copy(_lq); q.scale.set(r, L, r); q.visible = true; } return o; }
+function lampFx(dt) { const s = LAMP.shot; if (s && s.t > 0) { s.t -= dt; const k = Math.max(0, s.t / s.d); s.core.material.opacity = k; s.halo.material.opacity = .42 * k; s.halo.scale.x = s.halo.scale.z = s.w * (1.7 - .7 * k); if (s.t <= 0) s.core.visible = s.halo.visible = false; }
+  if (LAMP.line && !LAMP.on()) LAMP.line.core.visible = LAMP.line.halo.visible = false; if (LAMP.dot && !(LAMP.on() && LAMP.t)) LAMP.dot.visible = false; }
+function lampFire(p, full) { const e0 = LAMP.t && LAMP.t.alive ? LAMP.t : null, R = lampReach(); lampLens(_l0); let dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), y1 = 1.2;
+  if (e0) { dx = e0.x - _l0.x; dz = e0.z - _l0.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; y1 = lampY(e0); }
+  // the first one in the way of it gets it, whoever she was looking at
+  let hit = null, hd = R; for (const e of enemies) { if (!e.alive || e.fled) continue; const ex = e.x - _l0.x, ez = e.z - _l0.z, al = ex * dx + ez * dz, w = Math.abs(ex * dz - ez * dx); if (al > -.2 && al < hd && w < .36 * (e.T.scale || 1)) { hd = Math.max(.1, al); hit = e; } }
+  const wall = lampClear(_l0.x, _l0.z, _l0.x + dx * hd, _l0.z + dz * hd); if (wall < 1) { hd *= wall; hit = null; } if (hit) y1 = lampY(hit); else if (e0) y1 = lerp(_l0.y, y1, Math.min(1.5, hd / Math.max(.5, Math.hypot(e0.x - _l0.x, e0.z - _l0.z)))); _l1.set(_l0.x + dx * hd, Math.max(.05, y1), _l0.z + dz * hd);
+  const s = lampLine('shot', full ? 2.1 : 1); s.w = full ? 2.1 : 1; s.d = full ? .24 : .13; s.t = s.d; for (let i = 0, n = COARSE ? 2 : full ? 6 : 3; i < n; i++) { const u = (i + rnd(.1, .9)) / n; puff(lerp(_l0.x, _l1.x, u), lerp(_l0.y, _l1.y, u), lerp(_l0.z, _l1.z, u), 0xa8d8b8, 1, full ? .26 : .15, .4, .25, true); } // the air it went through
+  burst(_l0.x, _l0.y, _l0.z, full ? .5 : .25, LAMP_C); lampSfx(full ? 'lp-beam' : 'lp-tap', full ? 1 : .8, () => { tone(full ? 2100 : 2600, full ? .3 : .12, 'sine', .07, full ? -1500 : -900); noise(full ? .3 : .08, .08, 5200, 'highpass'); });
+  if (hit) { const nr = LAMPT.near * (SAVE.lens ? 1.6 : 1), k = hd < nr ? 1 : lerp(1, LAMPT.far, clamp((hd - nr) / (R - nr), 0, 1)); LAMP.hits = (LAMP.hits || 0) + 1; burst(_l1.x, _l1.y, _l1.z, full ? .9 : .45, LAMP_C); spark(_l1.x, _l1.y, _l1.z, 0xe8ffe0, full ? 12 : 5, full ? 5 : 3); if (full) { smoke(_l1.x, _l1.y, _l1.z, COARSE ? 1 : 2, .4, .7, 1); shake(.12); }
+    const was = hit.alive; damageEnemy(hit, Math.round((full ? LAMPT.beam : LAMPT.tap) * k), dx * (full ? 3.4 : .8), dz * (full ? 3.4 : .8), full ? .5 : 0, full ? 'beam' : 'lamp'); if (full && hit.T.noFlinch && hit.alive && G.t - (hit.cooked ?? -99) > 7) { hit.cooked = G.t; machVent(hit, 1.4); }
+    if (was && !hit.alive && !SAVE.lampSaid && !FF && !captionsBusy()) { SAVE.lampSaid = 1; say('Six ships said good night to each other with this, every night, for two hundred years. And then there\'s me.'); } }
+  else if (wall < 1) { spark(_l1.x, _l1.y, _l1.z, 0xe8ffe0, full ? 8 : 4, 3); puff(_l1.x, _l1.y, _l1.z, 0xdfe6e0, 1, .4, .8, .6); }
+  p.state = 'lampshot'; p.st = 0; p.dur = full ? .36 : .2; LAMP.at = G.t; LAMP.full = full; LAMP.n = (LAMP.n || 0) + 1; lampHeat((full ? LAMPT.hBeam : LAMPT.hTap) * (SAVE.sink ? .78 : 1));
+  if (!LAMP.said.first && !FF && !captionsBusy() && Math.random() < .4) { LAMP.said.first = 1; say('No kick. I keep bracing for one. Light doesn\'t push back.'); } }
+function lampHeat(h) { LAMP.heat += h; if (LAMP.heat < 1 || LAMP.hot) return; LAMP.heat = 1; LAMP.hot = true; lampSfx('lp-hot', .9, () => { noise(1.1, .1, 3000, 'highpass'); tone(420, .5, 'triangle', .06, -240); }); lampLens(_l1); smoke(_l1.x, _l1.y + .1, _l1.z, COARSE ? 2 : 4, .4, 1.1, 1.4); if (!SAVE.tLampHot) { SAVE.tLampHot = 1; hint('Too hot · it\'s shut itself down till it cools', 3.5); } else if (!LAMP.said.hot && !captionsBusy()) { LAMP.said.hot = 1; say('And now it\'s a very warm bracelet.'); } }
+// stops him in his tracks now and then, not every time: a tap from fifteen metres isn't a fight
+const lampStuns = e => { if (G.t - (e.lampT ?? -9) < LAMPT.stun) return false; e.lampT = G.t; return true; };
+// one step a frame, from updatePlayer, before she decides which way to face. Returns whoever it's pointed at, so she squares up to them
+function lampTick(p, dt, busy, m) { const L = LAMP, want = pressed.has('lamp'); lampFx(dt);
+  if (!L.have()) { lampHandOver(dt); if (want && !L.no && SAVE.lamp && G.input) { L.no = 1; hint('Not in here · nobody fires inside a hull', 2.5); } const worn = TG && SAVE.lamp; if (worn && !L.g) lampBuild(); if (L.g) L.g.visible = !!worn; return null; }
+  if (!SAVE.tLamp && G.input && G.phase === 'play' && (L.tt = (L.tt || 0) + dt) > (FF ? 14 : 7)) { if (!FF) { SAVE.tLamp = 1; saveGame(); } L.tt = -1e9; hint(`${KEY.lamp}: the signal lamp · tap for a pulse, or hold till it narrows and let go`, 6); }
+  if (!L.g) lampBuild(); if (L.g) L.g.visible = true;
+  if (G.t - L.at > LAMPT.wait && !L.on()) { L.heat = Math.max(0, L.heat - LAMPT.cool * (SAVE.sink ? 1.5 : 1) * dt); if (L.hot && L.heat <= 0) { L.hot = false; tone(1320, .08, 'sine', .05); tone(1760, .12, 'sine', .04); } }
+  if (L.glass) { L.glass.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.on() ? 1 + 1.4 * Math.min(1, p.st / LAMPT.ready) : L.hot ? .5 + .4 * Math.sin(G.t * 9) : .55); L.fins.emissive.setHex(0xff3a10); L.fins.emissiveIntensity = Math.max(0, L.heat - .35) * 1.1; }
+  if (want && G.input && G.phase === 'play') { if (L.hot) { tone(240, .05, 'square', .04); if (!L.on()) L.wantT = -9; } else L.wantT = G.t; }
+  if (G.t - (L.wantT ?? -9) < BUF_T && !busy && !L.on() && !L.hot && p.state !== 'down' && G.input && !p.vault && !G.zeroG) { L.wantT = -9; p.state = 'lamp'; p.st = 0; p.buffer = false; p.string = null; L.rd = 0; L.t = null; p.sprintT = 0; }
+  if (!L.on()) return p.state === 'lampshot' && L.t && L.t.alive ? L.t : null;
+  L.t = lampPick(p); const ready = p.st >= LAMPT.ready; if (!L.t && m < .3) { const to = viewYaw() + Math.PI; p.yaw += angDiff(p.yaw, to) * (1 - Math.exp(-12 * dt)); }
+  // the line she's drawing in: wide and faint, then a thread, and a point of light on whoever's at the end of it
+  if (p.st > .14) { const k = clamp(p.st / LAMPT.ready, 0, 1), R = lampReach(); lampLens(_l0); if (L.t) _l1.set(L.t.x, lampY(L.t), L.t.z); else { const w = lampClear(_l0.x, _l0.z, _l0.x + Math.sin(p.yaw) * R, _l0.z + Math.cos(p.yaw) * R); _l1.set(_l0.x + Math.sin(p.yaw) * R * w, 1.15, _l0.z + Math.cos(p.yaw) * R * w); }
+    const o = lampLine('line', lerp(.62, .3, k)); o.core.material.opacity = .1 + .5 * k; o.halo.material.opacity = .05 + .1 * k + (ready ? .06 * Math.sin(G.t * 40) : 0); if (L.t) { if (!L.dot) { L.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: LAMP_C, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false })); L.dot.renderOrder = 15; scene.add(L.dot); } L.dot.visible = true; L.dot.position.copy(_l1); L.dot.scale.setScalar(lerp(.7, .24, k) * (ready ? 1 + .25 * Math.sin(G.t * 30) : 1)); L.dot.material.opacity = .35 + .6 * k; } }
+  if (p.st > .16 && !L.rd) { L.rd = 1; lampSfx('lp-draw', .6, () => tone(500, .5, 'sine', .035, 1400)); } if (ready && L.rd < 2) { L.rd = 2; tone(1980, .07, 'sine', .06); padRumbleSafe(40); }
+  if (ready) { L.heat += LAMPT.hHold * dt; if (L.heat >= 1) { lampFire(p, true); L.held = false; return L.t; } }
+  if (!L.held && p.st >= LAMPT.raise && (!L.t || Math.abs(angDiff(p.yaw, Math.atan2(L.t.x - p.x, L.t.z - p.z))) < .5 || p.st > .3)) lampFire(p, ready);
+  return L.t; }
+const padRumbleSafe = ms => { try { padRumble(ms, .3); } catch (e) { } };
+// Noor gives it to her aboard, after the first drop (28). If she went straight back down without stopping to talk, it's in the skiff
+function lampHandOver(dt) { const L = LAMP; if (!HB || CO || FF || SAVE.lamp || !(SAVE.drops || {}).harbor || G.phase !== 'play' || !G.input || captionsBusy() || G.enc) return; if ((L.late = (L.late || 0) + dt) < 4) return; SAVE.lamp = 1; saveGame(); lampSfx('lp-strap', .8, () => SFX.ui());
+  say(L_LAMP('There\'s a box under your seat with a strap on it. Left arm. You didn\'t stop long enough for me to be rude about it.'), L_LAMP('It\'s a ship\'s signal. Point it at whoever\'s shouting. Never inside anything with air in it.')); }
+const L_LAMP = t => ({ who: 'NOOR~', text: t });
+// ---- how she holds it: left arm out along the line, the other hand under the wrist, and her cheek down behind it
+Object.assign(TREACT, {
+  lamp: (p, k) => { const b = Math.sin(G.t * 2.1) * .012; p.hips[1] = -.5; p.spine = [.16, -.12, -.03]; p.head = [.2, .56, .1]; p.lArm = [-1.62 + b, 0, .52]; p.lFore[0] = -.12; p.lClav[2] = .12; p.rArm = [-1.12 + b, 0, .42]; p.rFore[0] = -1.12; p.lKnee[0] = .36; p.rKnee[0] = .42; p.crouch = .1; },
+  lampshot: (p, k) => { TREACT.lamp(p, k); const e = (1 - k) * (LAMP.full ? 1 : .45); p.lArm[0] -= .07 * e; p.lFore[0] -= .1 * e; p.head[0] += .05 * e; } });
+// ---- the gauge, under the filter: heat, and what it's doing
+let _lhud = null; function lampHud() { const h = LAMP.have() && G.phase === 'play', el = $('lamp'), b = $('bL'); if (h !== _lhud) { _lhud = h; el.style.display = h ? 'block' : 'none'; b.hidden = !h; document.documentElement.classList.toggle('haslamp', h); } if (!h) return;
+  const w = Math.round(clamp(LAMP.heat, 0, 1) * 100), k = w + (LAMP.hot ? 'h' : '') + (LAMP.on() ? player.st >= LAMPT.ready ? 'r' : 'a' : ''); if (k === LAMP.hk) return; LAMP.hk = k; $('lampbar').style.width = w + '%'; el.classList.toggle('hot', LAMP.hot); b.classList.toggle('hot', LAMP.hot); b.classList.toggle('ready', LAMP.on() && player.st >= LAMPT.ready); b.style.setProperty('--ch', w + '%'); b.lastElementChild.textContent = LAMP.hot ? 'HOT' : LAMP.on() && player.st >= LAMPT.ready ? 'LET GO' : 'LAMP'; }
 // ---------------------------------------------------------------- encounters & story
 const ENC = [];
 function E(def) { ENC.push(def); return def; }
@@ -5206,7 +5285,7 @@ if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, tr
       L('TENDER', 'She?'), L('OX COOK', 'The pilot. Karaca. Derya Karaca. She asked us to stay put. She said please.'), 'Hijackers who say please. I check my line.', L('TENDER', 'Stay down. Stay here.'), { fn: () => { G.cookTalking = false; } }); }), 0); }
 // ---- Quill's weld: he cuts, she covers him; the galley's crew; the long way round over the hull
 function weldStart() { if (G.weld) return; G.weld = { p: 0, on: true, last: -1, spark: 0 }; const q = allies.find(a => a.name === 'QUILL'); if (q) { q.script = true; q.x = 0; q.z = -23.1; q.yaw = Math.PI; }
-  objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.')); }
+  objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.'), L('QUILL', 'Can I ask? Why don\'t we carry? They might.'), L('TENDER', 'There\'s a wall behind everybody, Quill. And there\'s nothing behind the wall.'), L('QUILL', '...Right. Hands it is.')); }
 if (OX) {
   const host = [[-11.9, -13.7], [-12.2, -17.7], [-8.4, -18], [-8.8, -13.4]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', wear: [0, 4, 8, 2][i], crowd: [5, 6, 13, 10][i], suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -15.6 - z); return h; });
   const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -15.7); eng.root.rotation.y = Math.PI / 2;
@@ -5276,7 +5355,7 @@ function quillScene() {
     after(() => {
       q.down = true; q.state = 'down'; rdStart(q.h, 0, 1.5, 2.6, 2); SFX.big(); SFX.loss(); G.musicSilentUntil = G.t + 10; shake(.2);
       say(L('LEDGER', 'Quill\'s down. Quill\'s down.'), 'He\'s nineteen. He falls the way people only fall once.',
-        'I go very quiet.', 'Then I go to work.', L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns on the Cordon. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.');
+        'I go very quiet.', 'Then I go to work.', L('DERYA~', '...That wasn\'t meant to happen. I told them, no guns inside a hull. Not on anybody. I\'m sorry.'), 'Sorry doesn\'t get read at the Roll.');
       hint(`Shots telegraph a red line · ${KEY.dg} through them`, 6);
     }, 280);
   }, 900);
@@ -5976,7 +6055,7 @@ function stStrike() {
     L('RUTH', 'Struck.'),
     'Being struck from the Roll is nothing, legally. Socially, it is death. My mother is very good at her job.',
     { fn: () => { stFade(() => { STS.phase = 'bell'; G.cut = false; player.x = 30.6; player.z = -3.9; player.yaw = Math.PI * -.15; camYaw = Math.PI * .85; Object.assign(STS.ruthS, { x: 30.2, z: -1, yaw: Math.PI }); G.input = true; objective('The cell'); hint(`${KEY.use} · take what she brought`, 6);
-      say('That night she comes to my cell.', L('RUTH', 'They gave me your father\'s things after. I kept this back.')); }); } });
+      say('That night she comes to my cell.', L('RUTH', 'They gave me your father\'s things after. I kept this back.'), L('TENDER', 'What happened to the rest?'), L('RUTH', '...It went where it would do you some good.'), 'She says it to the wall. I\'m too tired to ask the wall what she means.'); }); } });
 }
 function stBell() {
   STS.phase = 'given'; G.input = false; tone(1320, 1.4, 'sine', .08); tone(1980, 1, 'sine', .03);
@@ -6682,6 +6761,8 @@ const GEAR = [
   { id: 'grapple', name: 'Grapple line', desc: 'SHOVE at range pulls an enemy to you', cost: 150, right: true },
   { id: 'scanner', name: 'Site scanner', desc: 'marks salvage, earlier warning on charges', cost: 100, right: true },
   { id: 'boots', name: 'Mag-grip boots', desc: 'longer dodge, charges can\'t knock you down', cost: 90, right: true },
+  { id: 'lens', name: 'Voyage lens', desc: 'the signal lamp reaches 40% further', cost: 140, lamp: true },
+  { id: 'sink', name: 'Heat sink', desc: 'the signal lamp heats slower and cools faster', cost: 110, lamp: true },
   { id: 'filters', name: 'Better filters', desc: 'filters last 40% longer', cost: 60 },
   { id: 'plate', name: 'Plated suit', desc: 'take 25% less damage on Harbor', cost: 90 },
   { id: 'spare', name: 'Spare filter on every drop', desc: 'a yellow canister waits at the pad', cost: 40 },
@@ -6714,7 +6795,7 @@ if (TG) {
   // the gear bench, three terminals
   box(.7, 1, 4.4, M.dark, -4.1, .5, -6.2, level);
   box(.7, 1, 5.4, M.dark, 4.1, .5, -6.4, level); blockers.push({ x0: 3.75, x1: 4.5, z0: -9.1, z1: -3.7 });
-  GEAR.forEach((g, i) => {
+  GEAR.forEach((g, i) => { if (g.lamp) return; // on the bench's list, not on the bench
     const j = GEAR.filter(o => !!o.right === !!g.right).indexOf(g), z = (g.right ? -4.3 : -4.6) - j * (g.right ? 1.3 : 1.4), sx = g.right ? 1 : -1;
     const scr = box(.05, .45, .9, SAVE[g.id] ? M.stripAmber : M.screen, sx * 3.73, 1.25, z, level);
     USES.push({ id: 'gear-' + g.id, x: sx * 3.2, z, r: 1.1, label: () => SAVE[g.id] ? `${g.name} · owned` : `${KEY.use}: ${g.name} (${g.desc}) · ${g.cost} h`,
@@ -6773,13 +6854,15 @@ const SCENES = [
     join: [['Ask Noor her cousin\'s name.', [['NOOR', '...Not to you.'], ['NOOR', 'Maybe one day.']], 'noor'], ['Leave them to it.', [], null]] },
 ];
 function sceneTick() {
-  if (!TG || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || TUGX.scene) return; const d = SAVE.lastDrop; if (!d || SAVE.sceneFor === d.id) return;
+  if (!TG || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || TUGX.scene) return; const d = SAVE.lastDrop, seen = SAVE.scenes || {}; if (!d) return;
+  // one about the drop; then, if she stays a while, one about nothing much (28d). What Ruslan has to say about the crate doesn't wait for either
+  const paper = !!SAVE.crateRead && !SAVE.landing && !seen['t-certificate'], first = SAVE.sceneFor !== d.id; if (!paper && !first && (SAVE.sceneFor2 === d.id || G.t < (TUGX.sceneT || 0) + 45 || captionsBusy())) return; if (paper && captionsBusy()) return;
   if (player.z > 0 || player.z < -8) return; // in the mess
-  const sc = SCENES.find(s => !(SAVE.scenes || {})[s.id] && s.cond(d) && s.who.every(n => CREW[n] && !CREW[n].injured || n === 'RUSLAN' && s.id === 'hurt'));
-  SAVE.sceneFor = d.id; saveGame(); if (!sc) return; TUGX.scene = sc;
+  const sc = SCENES.find(s => !seen[s.id] && (paper ? s.id === 't-certificate' : first || s.lore) && s.cond(d) && s.who.every(n => CREW[n] && !CREW[n].injured || n === 'RUSLAN' && s.id === 'hurt'));
+  if (paper) { if (!sc) return; } else if (first) SAVE.sceneFor = d.id; else SAVE.sceneFor2 = d.id; TUGX.sceneT = G.t; saveGame(); if (!sc) return; TUGX.scene = sc;
   const [a, b] = sc.who.map(n => CREW[n]); for (const [c, x, z] of [[a, -1.1, -3.4], [b, 1.1, -3.4]]) { if (!c || c.injured) continue; c.path = null; c.x = x; c.z = z; c.talking = G.t + 20; c.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; }
   say(...sc.lines.map(([w, t]) => L(w, t)), { fn: () => choose('Put a word in?', sc.join.map(([t, rep, who]) => ({ text: t, fn: () => { SAVE.scenes = { ...(SAVE.scenes || {}), [sc.id]: 1 };
-    if (who && (SAVE.loyal[who] || 0) < 3) SAVE.loyal[who] = (SAVE.loyal[who] || 0) + 1; saveGame(); if (rep.length) say(...rep.map(([w, x]) => L(w, x))); TUGX.scene = null; } }))) });
+    if (who && (SAVE.loyal[who] || 0) < 3) SAVE.loyal[who] = (SAVE.loyal[who] || 0) + 1; saveGame(); if (rep.length) say(...rep.map(([w, x]) => L(w, x))); if (sc.learn) learn(sc.learn); TUGX.sceneT = G.t; TUGX.scene = null; } }))) });
 }
 // the tug's look: paint, the name plate, the posters, what's on the mess table. Saved; the paint shows in orbit and on the skiff
 const LOOKS = { paint: [['Patched grey', 0xa09a84], ['Concession yellow', 0xc8a040], ['Outworks rust', 0x8a4a2a], ['Cordon blue', 0x3a5a86], ['Harbor teal', 0x2f6a6a]],
@@ -6877,7 +6960,7 @@ if (TG) MH.intro = () => {
   say(dropsDone ? 'Back aboard. The tug smells like old filters and older arguments.' : 'The Second Opinion: a salvage tug held together by debt and tape. Home, now.',
     `I have ${SAVE.hours} hours to my name. On Meridian that\'s a month\'s room. Down here it\'s a better filter, if Sealer\'s feeling generous.`);
   hint('Walk up to the crew, the gear bench (left) or the drop board (in the bay)', 7);
-  objective(exileObjective()); after(() => exileBeat(), 6500);
+  objective(exileObjective()); after(() => { if (!exileBeat() && lampDue()) { say(L('NOOR', 'You. Before you go down again. Bring your left arm.')); hint('Talk to Noor', 4); } }, 6500);
 };
 if (TG) MH.update = dt => {
   const t = useTarget(), u = t && USES.find(x => x.id === t);
@@ -7020,6 +7103,13 @@ const LOYAL_Q = {
     ['"Read them."', 1, 'MIRIAM', 'Then I\'ll show you the door the wardens don\'t watch. When it\'s time.'],
     ['"Sell them. I\'m a convict."', -1, 'MIRIAM', 'So was I, at first. It wears off.'] ] },
 };
+// Noor and the lamp (16g). Her family kept the ships' signals. She can't stand the word any more, and she's done this anyway
+const lampDue = () => !!(SAVE.drops || {}).harbor && !SAVE.lamp;
+function lampGift(c) { if (!lampDue()) return false; c.talking = G.t + 26; flushStale(0); SAVE.lamp = 1; saveGame(); learn('lamp', true);
+  say(L('NOOR', 'Left arm. Hold it out.'), { fn: () => lampSfx('lp-strap', .9, () => SFX.ui()) }, 'She does the straps up like she\'s angry with them.', L('TENDER', 'What is it?'),
+    L('NOOR', 'A ship\'s signal. Voyage-made. It\'s how the six of them talked, the whole way across. My family kept them lit.'), L('NOOR', 'I\'ve had the limiter out. It isn\'t a light any more. It\'s just rude.'), L('TENDER', 'You hate me, Noor.'),
+    L('NOOR', 'Yes. And a dead convict is paperwork, and I do the paperwork.'), L('NOOR', 'Not in here. Not in anything with air in it. It goes through a person and it doesn\'t stop to think.'), L('TENDER', 'I know that rule. I taught it.'), L('NOOR', 'Then you\'ll be good at it.'),
+    { fn: () => hint(`The signal lamp · on Harbor, ${KEY.lamp}: tap for a pulse, hold to draw it in`, 6) }); return true; }
 function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
@@ -7030,7 +7120,7 @@ function askLoyalty(name) {
 }
 if (TG) {
   // talking: first the question (once), then the usual lines
-  for (const [name, c] of Object.entries(CREW)) { const u = USES.find(x => x.id === 'talk-' + name), old = u.use; u.use = () => { if (c.i >= 1 && askLoyalty(name)) { c.talking = G.t + 6; return; } old(); }; }
+  for (const [name, c] of Object.entries(CREW)) { const u = USES.find(x => x.id === 'talk-' + name), old = u.use; u.use = () => { if (name === 'NOOR' && lampGift(c)) return; if (c.i >= 1 && askLoyalty(name)) { c.talking = G.t + 6; return; } old(); }; }
   // Anand's crate: arrives with the supply run after Station Fourteen (the Exile's order)
   if (exileOpen('crate') && !SAVE.crateRead) {
     const cr = box(1.2, .9, .9, M.crate, -3.6, .45, -12.6, level, 1); blockers.push({ x0: -4.2, x1: -3, z0: -13.05, z1: -12.15 });
@@ -7058,8 +7148,9 @@ function tgCrate() {
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',
+    'And a certified line has a certificate, with somebody\'s name on it. When the line fails, the family gets the paper. My mother keeps everything. I\'ve never seen it.',
     L('MIRIAM', 'I\'m sorry. ...There\'s one place that keeps the rest of this story. The Landing\'s archive. They forbid it for a reason.'),
-    { fn: () => { SAVE.crateRead = 1; saveGame(); landingBoard(); G.input = true; hint('The Landing is on the drop board now', 6); objective('The drop board has a new site'); } });
+    { fn: () => { SAVE.crateRead = 1; learn('certificate', true); saveGame(); landingBoard(); G.input = true; hint('The Landing is on the drop board now', 6); objective('The drop board has a new site'); } });
 }
 
 // ---------------------------------------------------------------- Miriam's lessons (on the tug)
@@ -7216,6 +7307,25 @@ const plain = afterDrop, AD = {
   MIRIAM: d => d.log ? ['Another log. Read it to me. No, slower. I want to hear where they stopped to think.'] : ['We had that one filed under "weather". I always wondered about that.', 'Nobody had stood in that dust for three hundred years. Don\'t let Noor see your boots.'],
   RUSLAN: d => d.comp === 'RUSLAN' ? ['Good drop. You talk the whole way down. I\'d got used to it by the end.', 'You got hit on the left again. I\'ll stand further left.'] : d.boss ? ['With the floor? ...With the floor. Hm.'] : ['You\'re limping on the other foot. Good. Spread it out.', 'I heard it on the band. I turned it up.'] };
 afterDrop = function (name, d) { const first = plain(name, d), more = AD[name] ? AD[name](d) : [], i = Math.max(0, (SAVE.runs || 1) - 1) % (more.length + 1); return i ? more[i - 1] : first; }; }
+// ---------------------------------------------------------------- the mess: what everybody up here grew up knowing
+// Four things from the Lore Bible that shape Meridian and that nobody aboard had said out loud: the Silence, the Asking, the Long Stoppage, and the
+// Steward, who signs things. And a fifth, which is hers: a line that's certified has a certificate, and she's never seen her father's.
+{ const runs = n => (SAVE.runs || 0) + Object.values(SAVE.drops || {}).reduce((a, b) => a + b, 0) >= n, dead = () => !!SAVE.landing;
+SCENES.push(
+  { lore: 1, id: 't-silence', who: ['NOOR', 'MIRIAM'], cond: () => !dead() && runs(2), learn: 'silence', lines: [['NOOR', 'A hundred and seventeen years. And they\'ve never heard one thing?'], ['MIRIAM', 'One. In the year two hundred and forty. It turned out to be the kettle in the listening room.'], ['NOOR', 'So it\'s just us.'], ['MIRIAM', 'So far as anybody\'s been able to tell, dear. It\'s just us.']],
+    join: [['"Then somebody should be nicer about it."', [['MIRIAM', 'That was more or less my whole objection to the Berth Council.'], ['NOOR', 'If there\'s only us, you\'d think they\'d count us properly.']], 'miriam'], ['"I took one of the dishes off with a hauler."', [['NOOR', 'What if that was the one?'], ['TENDER', 'I think about that more than I\'d like.'], ['MIRIAM', 'It had been jammed for nine years, Commander. It was listening to the foundry. I\'ve seen the work order.']], 'noor']] },
+  { lore: 1, id: 't-kin', who: ['SEALER', 'RUSLAN'], cond: () => runs(5), lines: [['SEALER', 'Nobody out there. Not a voice. Captain Sealer finds it restful. Nobody out there wants paying.'], ['RUSLAN', 'My sister used to say good night to it. Out of the port.'], ['SEALER', '...To what?'], ['RUSLAN', 'In case.']],
+    join: [['Say good night to it.', [['', 'So I do. It doesn\'t answer. All three of us wait a moment longer than we\'d admit to.'], ['RUSLAN', 'Hm. She\'d have liked that.']], 'ruslan'], ['"Did it ever say it back?"', [['RUSLAN', 'She said it was shy.'], ['SEALER', 'Captain Sealer has something in his eye. It\'s the filters.']], 'ruslan']] },
+  { lore: 1, id: 't-asking', who: ['RUSLAN', 'SEALER'], cond: () => runs(3), learn: 'asking', lines: [['RUSLAN', 'They were going to make you Steward.'], ['SEALER', 'He was going to propose her. That\'s different. Captain Sealer has proposed to several people.'], ['RUSLAN', 'You\'d have had to do the Asking. Stand up in the Assembly. Read out what you did. All of it.'], ['SEALER', 'And then they don\'t say anything, for as long as they like. Horrible. Whoever thought of it had met politicians.']],
+    join: [['"I\'d have read out the names."', [['RUSLAN', 'Whose?'], ['TENDER', 'Everybody\'s who isn\'t here because I was clever.'], ['RUSLAN', '...That\'s long.'], ['TENDER', 'Yes. I\'d have needed a chair.']], 'ruslan'], ['"I\'d have made a joke."', [['SEALER', 'And they\'d have loved it.'], ['RUSLAN', 'I wouldn\'t.'], ['', 'He means it kindly. I think that\'s the first kind thing he\'s said to me.']], 'sealer']] },
+  { lore: 1, id: 't-stoppage', who: ['RUSLAN', 'NOOR'], cond: () => runs(6) && (lessonsGiven() >= 5 || dead()), learn: 'stoppage', lines: [['RUSLAN', 'My mother\'s side were on the fans. In the Stoppage. Year ninety-six.'], ['NOOR', 'Everybody\'s family were on the fans in the Stoppage.'], ['RUSLAN', 'They turned them by hand. Forty days. So the machines would be stopped, and nobody\'d choke.'], ['NOOR', '...I didn\'t know that. They don\'t say that bit. They say the Council kept the air on.']],
+    join: [['"Who\'d you have to be, to stop, and still turn the fan?"', [['RUSLAN', 'Tired.'], ['NOOR', 'Shift. That\'s what it means, isn\'t it? That\'s all it means.']], 'ruslan'], ['"Would it work again?"', [['NOOR', 'You\'d need everyone.'], ['RUSLAN', 'You\'d need somebody they\'d all stop for.'], ['', 'Neither of them looks at me. They\'re very careful about it.']], 'noor']] },
+  { lore: 1, id: 't-steward', who: ['MIRIAM', 'SEALER'], cond: () => !dead() && runs(4), learn: 'castellanos', lines: [['MIRIAM', 'She signed mine, you know. Halima Castellanos. She came down to the cells to do it. She didn\'t have to.'], ['SEALER', 'Captain Sealer\'s was signed by a clerk. With a stamp. In the shape of a signature.'], ['MIRIAM', 'She asked if I had a warm coat. Then she signed it, and then she signed a grain allowance, with the same pen.']],
+    join: [['"She asked me to sit down. There wasn\'t a chair."', [['MIRIAM', 'That\'s her exactly. She\'d have been mortified. She\'d have had a chair sent down the week after.'], ['SEALER', 'And who\'d have sat in it?'], ['MIRIAM', 'The next one.']], 'miriam'], ['"Do you hate her?"', [['MIRIAM', 'No. She counts the grain, and it comes out right, and people eat. I only wish she\'d once looked up.'], ['', 'I tried to hate her for a week, in the cell. She\'d been too polite. It wouldn\'t catch.']], 'miriam']] },
+  { lore: 1, id: 't-certificate', who: ['RUSLAN', 'SEALER'], cond: () => !!SAVE.crateRead, learn: 'certificate', lines: [['RUSLAN', 'Your father\'s line. It was certified.'], ['SEALER', 'Ruslan.'], ['RUSLAN', 'Somebody signs a certificate. If the line goes, the family gets it. That\'s the rule. So the family knows whose name to shout.']],
+    join: [['"I\'ve never seen ours."', [['SEALER', 'Lost, I expect. Paper goes missing.'], ['TENDER', 'My mother\'s never lost a piece of paper in her life.'], ['RUSLAN', 'Hm.'], ['', 'He lets it lie there on the table between us, where I can see it.']], 'ruslan'], ['"Leave it, Ruslan."', [['RUSLAN', 'All right.'], ['RUSLAN', '...You\'ve thought it, though.'], ['', 'I\'ve thought it. I\'d been doing quite well at not finishing the thought.']], null]] });
+
+}
 // ================================================================ THE LANDING (forbidden)
 // The drowned first colony. Miriam comes down with her. Lindqvist wardens, thicker the closer you get; the colony's own
 // machines in the forecourt; the founding Charter in the archive, with the clause the Meridian copy lacks; the truth of
@@ -8071,7 +8181,7 @@ function updatePlayer(dt) {
   // a door funnel: heading into an open hatch eases her toward its middle, so brushing the frame slides her in instead of stopping her
   if (OX && m > .2) for (const id in doors) { const d = doors[id]; if (!d.open) continue; const dz = d.z - p.z;
     if (Math.abs(dz) < 1.6 && Math.abs(p.x) < 2.2 && Math.abs(p.x) > .05 && Math.sign(mz) === Math.sign(dz) && Math.abs(mz) > .35) { mx = mx * .4 - Math.sign(p.x) * Math.min(1, Math.abs(p.x)) * .9; const l2 = Math.hypot(mx, mz) || 1; mx /= l2; mz /= l2; } }
-  const busy = !!ACTIONS[p.state] || ['ragdoll', 'getup', 'vault', 'skid', 'dodge', 'hit', 'use', 'down', 'held'].includes(p.state); if (p.state === 'held') heldTick(p, dt); /* 16e */
+  const busy = !!ACTIONS[p.state] || ['ragdoll', 'getup', 'vault', 'skid', 'dodge', 'hit', 'use', 'down', 'held', 'lampshot'].includes(p.state); if (p.state === 'held') heldTick(p, dt); /* 16e */
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // hold STRIKE to charge a heavy blow; release to swing it
   if (G.atkHeld && G.input) G.atkHoldT = (G.atkHoldT || 0) + dt;
@@ -8087,7 +8197,7 @@ function updatePlayer(dt) {
   for (const a of ['atk', 'shove', 'dodge']) if (pressed.has(a) && busy && !(a === 'atk' && inString(p) && p.link < p.string.length - 1) && !(a === 'dodge' && dodgeNow)) { p.buf = a; p.bufT = G.t; }
   if (p.buf && !busy && G.t - p.bufT < BUF_T && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= BUF_T) p.buf = null;
   if (ACTIONS[p.state] === undefined) p.runHit = false;
-  const face = tenderFace(p, dt), aimYaw = m > .3 ? Math.atan2(mx, mz) : p.yaw; // the one she squares up to (08b); and where she means to go for things her body isn't turned to: the stick first
+  const lampAt = lampTick(p, dt, busy, m), face = lampAt || tenderFace(p, dt), aimYaw = m > .3 ? Math.atan2(mx, mz) : p.yaw; // the one she squares up to (08b); and where she means to go for things her body isn't turned to: the stick first
   // actions
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
@@ -8129,14 +8239,14 @@ function updatePlayer(dt) {
     // a jab or cross that landed can be followed as soon as it has struck (about two thirds through); one that missed plays out in full
     if (p.buffer && inString(p) && p.hitDone && p.landed && p.st >= Math.max(A.hit + .09, p.dur * .62)) { p.buffer = false; p.comboT = G.t; if (!stringNext(p) && p.st >= p.dur) p.state = 'idle'; }
     else if (p.st >= p.dur) { const was = inString(p); p.state = 'idle'; p.comboT = G.t; if (p.buffer && was) { p.buffer = false; stringNext(p); } else p.buffer = false; }
-  } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
+  } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup', 'lampshot'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
   if (!ACTIONS[p.state]) p.lunge = 0;
   // locomotion
   const free = !ACTIONS[p.state] && !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'dodge', 'hit', 'use', 'down', 'held'].includes(p.state);
   const brace = G.zeroG || G.burn;
-  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1) * (inCombat && !G.sprintHeld ? TMOVE.guardPace : 1); // in a fight she moves at fight pace: footwork, not a jog
+  const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : p.state === 'lamp' || p.state === 'lampshot' ? LAMPT.slow : 1) * (inCombat && !G.sprintHeld ? TMOVE.guardPace : 1); // in a fight she moves at fight pace: footwork, not a jog
   // gaits (from Greybox): jog by default; SPRINT builds speed for two seconds and leans her in; reverse at a sprint and she skids
-  const wantSprint = G.sprintHeld && free && m > .5 && p.state !== 'charging' && !brace && !p.vault;
+  const wantSprint = G.sprintHeld && free && m > .5 && p.state !== 'charging' && p.state !== 'lamp' && !brace && !p.vault;
   p.sprintT = wantSprint ? Math.min(2.5, (p.sprintT || 0) + dt) : Math.max(0, (p.sprintT || 0) - dt * 3);
   p.runAcc = wantSprint ? (p.runAcc || 0) + dt : Math.max(0, (p.runAcc || 0) - dt * .4);
   const sk = clamp(p.sprintT / 2, 0, 1), topSp = wantSprint ? maxSp * lerp(1.3, 1.55, sk) : maxSp * (m > .08 ? tenderFacePace(p, mx, mz) : 1);
@@ -8203,7 +8313,7 @@ function updatePlayer(dt) {
     if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
   if (G.t - p.lastHurt > 5 && p.hp < 100 && p.state !== 'down') p.hp = Math.min(100, p.hp + (HB && (SAVE.tug || {}).medbay ? 12 : 7) * dt);
   // pose
-  const guard = inCombat;
+  const guard = inCombat || LAMP.on();
   let st = p.state; if (st === 'idle' && brace) st = 'brace'; if (st === 'run') st = 'idle';
   const mv = tenderMoveTick(p, dt, { free, inCombat }); // sprint build, the stop, the turn: her movement layer (08b) reads these
   const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0, mv });
@@ -11025,7 +11135,7 @@ function shieldCheck(e, dmg, from) {
   if (['shove', 'heavy', 'takedown', 'throw', 'grapple'].includes(from)) { e.shieldUp = false; e.shieldM.parent.remove(e.shieldM); const s = e.shieldM; scene.add(s); s.position.set(e.x, 1, e.z); s.rotation.set(-1.2, e.yaw, .3);
     const fr = { m: s, vx: Math.sin(e.yaw) * 4, vy: 3, vz: Math.cos(e.yaw) * 4, life: 6, bounce: true, spin: 6 }; fx.push(fr); SFX.clang(); spark(e.x, 1.1, e.z, 0xffffff, 12, 5);
     if (!G.shieldQuip) { G.shieldQuip = true; say('A hatch door makes a fine shield. It makes a finer thing to take off someone.'); } return dmg; }
-  SFX.clang(); spark(e.x + Math.sin(e.yaw) * .4, 1.1, e.z + Math.cos(e.yaw) * .4, 0xffe0a0, 8, 4); hint(`Shield: ${KEY.sh} knocks it away, or get round him`, 3); return Math.round(dmg * (skillHas('shield') ? .5 : .12));
+  SFX.clang(); spark(e.x + Math.sin(e.yaw) * .4, 1.1, e.z + Math.cos(e.yaw) * .4, 0xffe0a0, 8, 4); hint(from === 'beam' || from === 'lamp' ? `Polished steel. It just bounces · ${KEY.sh} takes the shield away` : `Shield: ${KEY.sh} knocks it away, or get round him`, 3); return Math.round(dmg * (skillHas('shield') ? .5 : .12));
 }
 // a cargo net: rope, knots, weights round the hem. netDrape() is one that's come down over somebody; netBundle(r) is one that's still in the hand
 let NETM = null; const netMats = () => NETM || (NETM = (() => { const t = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const n = 8, s = w / n, L = (a, b, c, d) => { g.strokeStyle = '#3e3324'; g.lineWidth = 6.6; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.strokeStyle = '#a08a62'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#d2bd90'; g.lineWidth = 1.2; g.setLineDash([3, 4]); g.stroke(); g.setLineDash([]); };
@@ -12148,6 +12258,9 @@ const RECORD = {
   silence: ['Culture', 'The Silence', 'The Listening has heard nothing in a hundred and seventeen years, and Harbor is sterile. As far as anyone can tell, we are it. It shapes everything up here, whether people say so or not.'],
   names: ['Culture', 'Names', 'Shift families carry the voyage trades as surnames: Tender, Coldwright, Ledger, Lampkeeper, Sealer, Gauge, Quill, Ferrier. There are about four thousand Tenders. Everybody calls me Tender anyway. It\'s easier than arguing.'],
   drop: ['The Drop', 'The Drop', 'A life sentence to a convict salvage crew on Harbor, under the Lindqvist concession. Everyone knows about it. Nobody knows what the salvage is worth, that about a dozen tugs work it, or that few of us last five years.'],
+  castellanos: ['Power', 'Halima Castellanos', 'The Steward. Sixty, tired, fair. She chaired the inquiry, she signed my sentence, and I think she went back to the grain figures afterwards. She isn\'t cruel. She\'s practical. I\'ve never been sure which of those is harder to argue with.'],
+  certificate: ['History', 'My father\'s certificate', 'A rigger\'s line is tested, and somebody signs for it. If it fails, the certificate goes to the family, so they know whose name was on it. He refused to sign for Section Eight, and twenty-two days later his line went. My mother keeps everything. She has never once mentioned a certificate.'],
+  lamp: ['The Drop', 'The signal lamp', 'The six ships talked by light, lamp to lamp, for two hundred and fourteen years. The Lampkeepers kept them burning. Noor took the limiter out of one and strapped it to my arm. It\'s for outdoors. Inside a hull there\'s a wall behind everybody, and nothing behind the wall.'],
   enemies: ['The Drop', 'Who you meet down there', 'Rival convict crews paid by the haul. Outworks poachers who slip down for a night. Concession wardens, who shoot anyone heading for the Landing. The old colony\'s machines on their old power cells. And the planet, which doesn\'t care about any of us.'],
 };
 const recordHas = k => !!(SAVE.record || {})[k];
@@ -12648,6 +12761,7 @@ $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwat
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Tap for a string of four blows; it changes every time. Point the stick at who you want: she steps in to reach them. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
+    ...(SAVE.lamp || FF ? [[KEY.lamp, 'The signal lamp, on Harbor. Tap for a pulse; hold until it narrows to a point, then let go. It weakens with distance, and too much in a hurry shuts it down.']] : []),
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
   ['Moving', [[KEY.sprint, 'Sprint. Too long and she has to stop for breath.'], ['Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
@@ -12680,6 +12794,7 @@ const VERB = id => !id ? 'USE' : /^go-/.test(id) ? 'GO' : /^talk|^b-(marg|tobias
   : id === 'lantern' ? 'LIGHT' : id === 'seal' ? 'SEAL' : id === 'relay' ? 'POWER' : /logs|charter/.test(id) ? 'READ' : id === 'panel' ? 'DOOR' : id === 'console' ? 'BURN' : /^civ/.test(id) ? 'HELP' : 'TAKE';
 let uiT = 0, uiCh = false, uiRdy = false;
 function uiTick(dt) {
+  lampHud();
   uiT -= dt;
   if (uiT <= 0) { uiT = .12; const ut = useTarget(); $('bUl').textContent = ut ? VERB(ut) : HB && HBS.carried && HBS.carried.length ? 'DROP' : 'USE'; $('bU').classList.toggle('live', !!ut || (HB && HBS.carried && HBS.carried.length > 0)); }
   // the charge shows outside the button, where the thumb isn't: a ring that fills, then turns white and beats when letting go lands the heavy
@@ -12826,7 +12941,7 @@ function buyCard(f, owned, onBuy) {
   const b = d.querySelector('button'); if (b) b.onclick = () => { if (SAVE.hours < f.cost) return; SAVE.hours -= f.cost; onBuy(); saveGame(); $('cnt').textContent = SAVE.hours; tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05); G.panelRender($('pbody')); };
   return d;
 }
-function gearPanel() { openPanel('Gear bench', body => { body.innerHTML = wallet() + '<div class="cards"></div>'; const c = body.querySelector('.cards'); for (const g of GEAR) c.appendChild(buyCard(g, !!SAVE[g.id], () => { SAVE[g.id] = 1; })); }); }
+function gearPanel() { openPanel('Gear bench', body => { body.innerHTML = wallet() + '<div class="cards"></div>'; const c = body.querySelector('.cards'); for (const g of GEAR) if (!g.lamp || SAVE.lamp) c.appendChild(buyCard(g, !!SAVE[g.id], () => { SAVE[g.id] = 1; })); }); }
 function bookPay(tug) { SAVE.debt = Math.max(0, (SAVE.debt ?? 4000) - Math.round(tug * .5)); saveGame(); }
 const REMIT_YEAR = 600, SENTENCE = 40; // a year off the Drop costs six hundred hours paid to the Concession; life is forty years
 function bookHTML() { const debt = SAVE.debt ?? 4000, yrs = Math.floor((SAVE.remit || 0) / REMIT_YEAR), part = ((SAVE.remit || 0) % REMIT_YEAR) / REMIT_YEAR;
@@ -12907,10 +13022,10 @@ window.QB_UIZ = () => UIZ;
 // drives every menu, so someone with only a controller can do everything: the title and chapter map, pause and the
 // settings in it, the tug's panels, choices, the Record, the death and end screens.
 //   Play:  left stick move · right stick camera · X strike (hold: heavy) · Y shove · B dodge · A use (hold to keep using)
-//          LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
+//          RT the signal lamp (hold to draw it in) · LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
 //   Menus: d-pad or left stick moves between buttons · A selects · B goes back · left/right changes a slider or option · right stick scrolls
 const GP = { on: false, idx: -1, prev: [], focus: null, rep: 0, dir: '', ownStick: false, l3: false, name: '' };
-const PAD_KEY = { atk: 'X', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
+const PAD_KEY = { atk: 'X', lamp: 'RT', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
 function padLabels(on) {
   const pp = $('padPrompt'); if (pp) pp.hidden = on;
   PAD_ON = on; Object.assign(KEY, on ? PAD_KEY : KB_KEY); if (window.onboardRender && $('onboard')) window.onboardRender(); document.documentElement.classList.toggle('pad', on);
@@ -13008,6 +13123,7 @@ function padTick(now) {
       if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
+      if (HB) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
       if (down(0)) pressed.add('use'); G.useHeld = b(0);
       if (down(10)) GP.l3 = !GP.l3; G.sprintHeld = b(4) || GP.l3; if (!(lx || ly)) GP.l3 = false;
       keys.Space = b(6); // brake, for orbit flight and EVA
