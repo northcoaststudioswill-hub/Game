@@ -1,7 +1,7 @@
 /**
  * One moment of a strand, played where it happens, by the people it belongs to.
  *
- *   call    a little before its hour they are sent for: on foot if she might see them set off, otherwise they are simply there
+ *   call    a little before its hour they are sent for: on foot if she might see them set off, otherwise they are simply there (an hour early, or she could come round the corner first)
  *   wait    they are there, and so are their things. It begins when she is near and can see it, or as late as it can
  *   play    the steps, one after another. She can walk off, talk to somebody (it waits), or look the other way
  *   over    whatever became of it is written down, and everybody is let go
@@ -118,7 +118,7 @@ export class Run {
       this._start(E.k, { pos: c.home.door.stand, yaw: c.home.door.yaw }); E.on = true; return false;
     }
     if (E.far === undefined || (this.ck2 = (this.ck2 || 0) + 1) % 40 === 0) { let a = c.pos, n = 0; for (const p of away && far ? [] : this.G.world.path(c.pos.clone(), M.pos.clone())) { n += flat(a, p); a = p; } E.far = n; } // (over the canal the way round is half as long again)
-    const slow = c.arch === 'elder', lead = away && far ? 0.35 : Math.min(2.4, E.far / (slow ? 6.5 : 8) + 0.3), late = !slow && (E.far > 15 || h > this.m.hours[0]); if (h < this.m.hours[0] - lead) return false;
+    const slow = c.arch === 'elder', lead = away && far ? 1.2 : Math.min(2.4, E.far / (slow ? 6.5 : 8) + 0.3), late = !slow && (E.far > 15 || h > this.m.hours[0]); if (h < this.m.hours[0] - lead) return false;
     if (M.high || (far && away)) { if (!far || !away) { if (M.high && h >= this.m.hours[0] && !this.faded && G.player.state === 'free' && G.player.pos.distanceTo(M.pos) < 9) { this.faded = true; G.fadeOut(() => { if (!this._free(c, G.hour)) return; if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; if (this.m.arrive) G.toast(val(this.m.arrive, this.T)); }); } return false; } if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; return false; }
     if (c.state === 'inside') { if (c.home && seen(G, c.home.door.outside)) { c._exitHome(); E.up = true; } else { c.body.setVisible(true); if (c.home) c.body.pos.copy(c.home.door.outside); c.state = 'idle'; c.timer = 9; } return false; }
     if (c.state === 'seated') { c._release(); c.state = 'standup'; c.body.play('standUp', { fade: 0.25 }); E.up = true; return false; }
