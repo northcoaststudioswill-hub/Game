@@ -61,6 +61,7 @@ const Q = new URLSearchParams(location.search);
 const touchy = matchMedia('(pointer: coarse)').matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 let qName = Q.get('q') || store.get('gar.quality') || (touchy && Math.min(innerWidth, innerHeight) < 820 ? 'mobile' : 'high');
+if (qName === 'mobile') LOD.from = 1;   // the finest of the lighter lists is as long as the body: a phone has not the room
 setFaceRes(qName === 'mobile' || qName === 'test' ? 512 : 1024);   // see char/face.js
 setFaceCap(qName === 'mobile' ? 10 : Infinity);   // a phone keeps ten painted faces a person (Kael keeps all of his)
 const PRESET = {
@@ -371,7 +372,7 @@ async function boot() {
   if (Q.get('bake')) { window.BAKE = { bodies: bodies(), buildCharacter, Baked, keyOf, kit: { squares, facing, oct, N1, unpack, runs } }; return; }
   G.bootT = bootT; G.bodies = Baked;
   ui.progress(0.1, 'the desk'); await Baked.want(CLERK, { quality: P.char * 0.56 }); mark('fetch');
-  for (const d of [KAEL, CAPTAIN]) Baked.want(d, { quality: P.char });   // on their way while the room is built
+  Promise.all([KAEL, CAPTAIN].map(d => Baked.want(d, { quality: P.char }))).then(sendAhead);   // on their way while the room is built
   ui.progress(0.35, 'the desk'); await yieldFrame();
   G.hub = buildHub(renderer, { quality: P.char, shadow: Math.min(1024, P.shadow), shadows: !P.noShadow }); G.hub.resize(); mark('hub');
   // a cinematographer's key: in a cut, a soft warm light from over the camera's shoulder, so faces read
@@ -484,6 +485,13 @@ const VIOLET_MORE = [
     hair: { style: 'tail', color: '#1e1516', seed: 71 }, gear: { ...VIOLET_CADET.gear, pauldron: { side: 'L', size: 0.95, lames: 1 }, tabard: false, fauld: 2, tassetLen: 0.18 } },
   { ...VIOLET_CADET, name: 'Violet cadet', height: 1.86, skin: '#e6bd9c', lip: '#b4786a', build: { ...VIOLET_CADET.build, shoulders: 0.215, chest: 1.08, waist: 1.04, muscle: 1.05, neckW: 1.12 }, face: { ...VIOLET_CADET.face, jaw: 1.14, chin: 1.08, cheek: 1.06, narrow: 1.05, faceLen: 1.05, eyeSize: 0.92, eyeTilt: 0, nose: 1, noseW: 1.05, browThick: 1.35, browArch: 0.6, freckles: 0.4, iris: '#5f7a86', browCol: '#8a5f34' },
     hair: { style: 'swept', color: '#a8743e', seed: 74 }, gear: { ...VIOLET_CADET.gear, gorget: { high: 0.02 }, pauldron: { size: 1.05, lames: 2 }, tabard: false } }].map(d => ({ ...d, expressive: true, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } }));
+// the files of everybody who is built after the two of them, sent for in that order, one behind another, so that each is here when his turn comes and
+// nobody's building waits on the line. Not on a phone: it has no room to keep them
+async function sendAhead() {
+  if (qName === 'mobile') return; const L = [[{ ...LUCAN, expressive: true }, 0.36], ...(P.watchers ? [[TEAL_CADET, 0.3], [VIOLET_CADET, 0.3]] : []), [DORIAN, 0.85], [ASSAYER, 0.6, 1.3]], all = Math.max(2, KIN);
+  for (let i = 0; i < all; i++) L.push([CADET_DEF(i), P.crowd, 1.45]); for (let i = 0; i < (KIN > 2 ? 3 : 2); i++) L.push([VIOLET_LINE(i), P.crowd, 1.45]); for (const d of VIOLET_MORE) L.push([d, P.crowd, 1.45]);
+  for (const [d, q, coarse] of L) await Baked.want(d, { quality: q * P.char, ...(coarse ? { coarse } : {}) });
+}
 async function buildPool() {
   const [nt, nv] = P.line, pause = () => new Promise(r => setTimeout(r, 90));
   if (!G.dorian) {

@@ -8,7 +8,7 @@ import { createHash } from 'crypto';
 import { shape } from './shape.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const at = new URL('../', import.meta.url), dir = new URL('bodies/', at), ver = shape(), work = new URL(`.bake/${ver}/`, at), [part = '0/1', only] = process.argv.slice(2), [me, of] = part.split('/').map(Number); mkdirSync(dir, { recursive: true }); mkdirSync(work, { recursive: true });
-const js = (await build({ entryPoints: [new URL('src/game/main.js', at).pathname], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', define: { __BODIES__: '{}' } })).outputFiles[0].text;
+const js = (await build({ entryPoints: [new URL('src/game/main.js', at).pathname], bundle: true, loader: { '.txt': 'text' }, minify: true, format: 'iife', write: false, target: 'es2020', define: { __BODIES__: '{}' } })).outputFiles[0].text;
 const html = readFileSync(new URL('src/game/index.html', at), 'utf8').replace('/*BUNDLE*/', () => js.replace(/<\/script/g, '<\\/script'));
 // the encoder, run in the page: see unpack() for the other side of it
 const pack = (recs) => {

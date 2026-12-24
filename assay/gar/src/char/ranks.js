@@ -4,6 +4,7 @@
 // ones in front of them are still the full bodies of crowd.js. They breathe, lean and walk on the same stepped clock as everybody.
 import * as THREE from 'three';
 import { FACE } from './anatomy.js';
+import { lightMany } from './lod.js';
 
 const V = () => new THREE.Vector3(), _v = V(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = V(), _p = V(), _c = new THREE.Color(), PALE = new THREE.Color('#e9e7ec'), FAIR = new THREE.Color('#f9cdbb'), CHALK = new THREE.Color('#b9b2c4');   // plate is painted paler than the colour it is mixed from
 
@@ -125,7 +126,7 @@ export function edgeMat(gilt = '0.56, 0.33, 0.08', sky = 0.8) {
 export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun = null, room = null, also = null } = {}) {
   const mat = edgeMat(), M = {};
   let who = [], t0 = 0, last = -1, now = 0, hit = [-9, 0], mind = null, was = null, since = -9;
-  const put = (k, g) => { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m;
+  const put = (k, g) => { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m; lightMany(m);
     if (g.attributes.posB) { m.idle = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); g.setAttribute('idle', m.idle); } };
   for (const [k, g] of Object.entries(figs)) put(k, g);
   // laid flat, its near end at the feet. Where the real shadows reach (not on a phone) only the dark under the feet is wanted
@@ -140,7 +141,7 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
   const R = {
     // another House, out of the figures of one that is there: the same bodies in other colours (they share every corner; only the paint is new).
     // from, to: the letters the keys begin with; paint(r, g, b, x, y): the new colour of a corner, or null to leave it
-    dye(from, to, paint) { for (const [k, g] of Object.entries(figs)) { if (!k.startsWith(from) || M[to + k.slice(from.length)]) continue; const h = new THREE.BufferGeometry(); for (const a in g.attributes) if (a !== 'color' && a !== 'idle') h.setAttribute(a, g.attributes[a]); h.setIndex(g.index); h.userData = { ...g.userData }; h.boundingSphere = g.boundingSphere;
+    dye(from, to, paint) { for (const [k, g] of Object.entries(figs)) { if (!k.startsWith(from) || M[to + k.slice(from.length)]) continue; const h = new THREE.BufferGeometry(); for (const a in g.attributes) if (a !== 'color' && a !== 'idle') h.setAttribute(a, g.attributes[a]); h.setIndex(g.index); h.userData = { ...g.userData }; if (!h.userData.lod?.near.length) delete h.userData.lod; h.boundingSphere = g.boundingSphere;
       const C = g.attributes.color, P = g.attributes.position, c = new Float32Array(C.array); for (let i = 0; i < C.count; i++) { const q = paint(C.getX(i), C.getY(i), C.getZ(i), P.getX(i), P.getY(i)); if (q) c.set(q, i * 3); } h.setAttribute('color', new THREE.BufferAttribute(c, 3)); put(to + k.slice(from.length), h); } },
     figs, shade, get on() { return who.length; }, who: () => who,
     set(people, t = 0) { who = people; t0 = t; last = -1; R.tick(t); },

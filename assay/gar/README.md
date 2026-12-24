@@ -707,6 +707,13 @@ Measured at phone quality; nothing here is meant to be seen.
 
 - **The next day.** The screen where he picks between two days showed the ground, the hour and the weather, and nobody on it. Now the day is waiting: as many of Teal as the slip says, strung out for a skirmish, in their rows for a line, the trained blade in front of the rest; Kael at the edge of the picture, and his own with him when they are. They are the light figures of `ranks.js` (`waiting` in `main.js`). The health plates are put away while he chooses. OURS: where they stand. A fault found on the way: the arena of the room before still held him, so he was not in the picture at all.
 - **The vent stack.** The opening named the lamps, the pump and the boots over one long shot; each is shown as it is named, and the last line ("BELOW, THAT IS US") is seen from up the stair. At the crown the boots take their breath, and light on the words "Then they burned blue", close to, in a blue that shows on a white floor. No words changed. OURS: the shots.
+- **Lighter bodies** (`src/char/lod.js`). Each body keeps up to five shorter lists of triangles beside the full one, none further from the true shape than 0.2, 0.5, 1.1, 2.4 and 5.2 mm, and
+  draws the shortest that is out by less than half a pixel. They are made on another thread by meshoptimizer's simplifier (`src/lib/simplifier.txt`, MIT), which counts the gilt, the paint, a face's
+  folds and the bones as shape. Nobody waits for them: until they come he is drawn whole. The old way (corners gathered into cubes) is kept for a browser without threads. The ranks use it too, and
+  so do all the shadows. In a battle at 1080 lines the people went from about 1,000,000 triangles to under 200,000; the camp, everything counted, from about 2.75 million to 1.2.
+  Checked: one frozen moment drawn whole and lighter, near to far, differs noticeably in under 0.6% of points.
+- **Grass** changes to its light tuft by how far off it really is, height counted: the fights are seen from eight metres up, and had been drawing the near kind.
+- **The files of the cast** are sent for one behind another while the desk is looked at (`sendAhead` in `main.js`), not each when its turn comes to be built. Not on a phone.
 - **Too small to see.** `lod.js`, `trim`: a buckle, a stud or a pin under three pixels wide on the screen is not drawn, and the small pieces that lie flat on a body (belt, collar, cuffs, straps) stop throwing a shadow of their own once he is under 300 pixels tall. They are back a frame after the lens comes in. In the Valley fight at the size of a phone: 365 draw calls a frame to 310, and 582 to 489 with the shadows.
 
 ## The stair, three kinds of day, the desk first, and the cover (OURS unless quoted; no words changed)

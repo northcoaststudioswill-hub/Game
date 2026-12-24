@@ -415,7 +415,8 @@ export async function buildForest(opts = {}, breathe = () => {}) {
   let high = false;   /* seen from the stack: no blade of grass can be made out, so none is drawn */
   function update(cam) {
     for (const L of lods) { const d = Math.hypot(L.c.x - cam.x, L.c.z - cam.z) - L.r * 0.6; const g = d > LOD ? L.lo : L.hi; if (L.m.geometry !== g) L.m.geometry = g; }
-    for (const G of grassCells) { const d = Math.hypot(G.c.x - cam.x, G.c.z - cam.z) - G.r; G.m.visible = !high && d < GF.value; if (G.lo) { const g = d > 7 ? G.lo : G.hi; if (G.m.geometry !== g) G.m.geometry = g; } }
+    for (const G of grassCells) { const d = Math.hypot(G.c.x - cam.x, G.c.z - cam.z) - G.r; G.m.visible = !high && d < GF.value; if (G.lo) { const g = Math.hypot(Math.max(0, d), cam.y - G.c.y - 1) > 7 ? G.lo : G.hi;   /* as far as it is, up as well as along: a fight is looked down on from eight metres */
+       if (G.m.geometry !== g) G.m.geometry = g; } }
   }
   function light(t, sunDir) {
     LEAF.uSunDir.value.copy(sunDir); LEAF.uSunCol.value.set(t.col).multiplyScalar(Math.min(1.2, t.I / 2.6)); LEAF.uSkyCol.value.set(t.sky).multiplyScalar(0.4 + t.hemi * 0.5);
