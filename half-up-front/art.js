@@ -20,7 +20,7 @@ const Art = (() => {
   const CUT = `
     if(uCut>.5){ float fd=-uSpot.z, d=vViewPosition.z; if(d<fd-.75){ float tt=d/fd; vec2 off=-vViewPosition.xy-uSpot.xy*tt; float rr=mix(.32,1.2,tt);
       float keep=smoothstep(rr*.62,rr,length(off*vec2(1.,.8))); float dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(keep<dth+.02) discard; } if(d<.7) discard; }`;
-  const mats = [];
+  const mats = [], waterT = { value: 0 };
   function seeThrough(m) {
     const old = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => {
       if (old) old(sh, r); Object.assign(sh.uniforms, VIEW);
@@ -52,13 +52,16 @@ const Art = (() => {
     junk: patched({ roughness: .9 }, .26, .16, .06, .7),
     gloss: patched({ roughness: .28, metalness: .08 }, .1, .04, .12, .5),
     glow: new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(1.9, 1.9, 1.9) }),
+    water: seeThrough(new T.MeshStandardMaterial({ vertexColors: true, roughness: .04, metalness: .1 })),
     clear: seeThrough(new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: .5, roughness: .08, depthWrite: false })),
     lawn: patched({ roughness: 1 }, .5, .5, .1, .12),
     metal: patched({ roughness: .32, metalness: .85 }, .16, .08, 0, .5),
     window: new T.MeshBasicMaterial({ vertexColors: true })
   };
+  { const W = MAT.water, cut = W.onBeforeCompile; W.onBeforeCompile = (sh, r) => { cut(sh, r); sh.uniforms.uT = waterT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP=position;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT;\n' + NOISE).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec2 wq=vOP.xz*5.; float w1=vn(vec3(wq+uT*.7,uT*.6)),w2=vn(vec3(wq.yx*1.3-uT*.6,uT*.5+4.)); normal=normalize(normal+vec3(w1-.5,w2-.5,0.)*.55);`).replace('#include <output_fragment>', 'outgoingLight+=vec3(.5,.8,.95)*pow(max(0.,1.-abs(w1-w2)*7.),3.)*.35;\n#include <output_fragment>'); }; W.customProgramCacheKey = () => 'water'; }
   // Fuzz: the same mesh drawn again and again, a hair further out, with most of it missing.
-  const FUZZ = { felt: [.013, 74, .47], hair: [.045, 50, .44], plush: [.034, 58, .45] }, SHELLS = 6, fur = {};
+  const FUZZ = { stuff: [.016, 95, .46], felt: [.013, 74, .47], hair: [.045, 50, .44], plush: [.034, 58, .45] }, SHELLS = 6, fur = {};
   function furMat(kind, i) {
     const key = kind + i; if (fur[key]) return fur[key];
     const [len, freq, thr] = FUZZ[kind], q = (i + 1) / SHELLS, m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
@@ -73,7 +76,7 @@ const Art = (() => {
     };
     m.customProgramCacheKey = () => 'fur'; return fur[key] = seeThrough(m);
   }
-  MAT.hair = patched({ roughness: 1 }, .34, .7, .5, 1.8); MAT.plush = patched({ roughness: 1 }, .16, .6, .6, 1.4);
+  MAT.hair = patched({ roughness: 1 }, .34, .7, .5, 1.8); MAT.stuff = patched({ roughness: 1 }, .1, .5, .55, 3.2); MAT.plush = patched({ roughness: 1 }, .16, .6, .6, 1.4);
   MAT.junk.side = MAT.gloss.side = T.DoubleSide;
 
   // ---------- geometry helpers ----------
@@ -162,7 +165,7 @@ const Art = (() => {
       if (opt.border) { x.strokeStyle = fg; x.lineWidth = c.height * .05; x.strokeRect(c.height * .07, c.height * .07, c.width - c.height * .14, c.height * .86); }
       const lines = text.split('\n');
       let fs = c.height * .74 / lines.length;
-      const face = opt.font || '"Bowlby One",Impact,sans-serif';
+      const face = opt.font || '"Bagel Fat One",Impact,sans-serif';
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = fg;
       x.font = fs + 'px ' + face;
       const widest = Math.max(...lines.map(l => x.measureText(l).width));
@@ -188,7 +191,7 @@ const Art = (() => {
   // `look` holds the wardrobe. The camera is usually behind them, so their backs matter.
   function backPrint(text, fg, y, r, h, wide) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'), ls = text.split('\n'); let fs = 200 / ls.length;
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = fs + 'px "Bowlby One",Impact,sans-serif'; const w = Math.max(...ls.map(l => x.measureText(l).width)); if (w > 480) fs *= 480 / w; x.font = fs + 'px "Bowlby One",Impact,sans-serif'; x.fillStyle = fg;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = fs + 'px "Bagel Fat One",Impact,sans-serif'; const w = Math.max(...ls.map(l => x.measureText(l).width)); if (w > 480) fs *= 480 / w; x.font = fs + 'px "Bagel Fat One",Impact,sans-serif'; x.fillStyle = fg;
     ls.forEach((l, i) => x.fillText(l, 256, 128 + (i - (ls.length - 1) / 2) * fs * 1.02));
     x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 1500; i++) { x.globalAlpha = Math.random() * .7; x.fillRect(Math.random() * 512, Math.random() * 256, 2, 5); }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
@@ -492,7 +495,7 @@ const Art = (() => {
       k.add(G.cyl(.98, .92, .95, 26), '#a8683a', [0, .48, 0]);
       for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; k.add(G.box(.05, .92, .03, .01), '#7a4522', [Math.sin(a) * .97, .48, Math.cos(a) * .97], [0, a, 0]); }
       for (const y of [.2, .75]) k.add(G.torus(.975, .035, 28), '#c4ccd2', [0, y, 0], [1.57, 0, 0], 1, 'gloss');
-      k.add(G.cyl(.86, .86, .04, 24), '#38c4e8', [0, .92, 0], [0, 0, 0], 1, 'gloss');
+      k.add(G.cyl(.86, .86, .04, 30), '#2fb4e0', [0, .92, 0], [0, 0, 0], 1, 'water');
       for (let i = 0; i < 12; i++) k.add(G.ball(.08 + (i % 3) * .035, 8, 6), '#eafaff', [Math.sin(i * 2.4) * .2 * Math.sqrt(i), .95, Math.cos(i * 2.4) * .2 * Math.sqrt(i)], [0, 0, 0], 1, 'gloss');
       k.add(G.ball(.13, 10, 8), '#ffd02e', [.35, 1.03, .3], [0, 0, 0], 1, 'gloss').add(G.ball(.08, 8, 6), '#ffd02e', [.42, 1.16, .36], [0, 0, 0], 1, 'gloss');
     },
@@ -513,7 +516,7 @@ const Art = (() => {
     },
     hibachi(k) {
       k.add(G.box(2.0, .85, 1.0, .06), '#3a3a44', [0, .43, 0], [0, 0, 0], 1, 'gloss').add(G.box(1.8, .08, .8, .03), '#14141a', [0, .88, 0], [0, 0, 0], 1, 'gloss');
-      for (let i = 0; i < 4; i++) k.add(G.cone(.12, .4, 8), i % 2 ? '#ff7a1e' : '#ffc02e', [-.6 + i * .12, 1.08, -.1 + (i % 2) * .15], [0, 0, 0], 1, 'glow');
+      for (let i = 0; i < 9; i++) k.add(G.ball(.06, 8, 6), i % 2 ? '#ff5a14' : '#ff9a2e', [-.72 + (i % 5) * .11, .93, -.12 + Math.floor(i / 5) * .2], [i, 0, 0], [1, .6, 1], 'glow');
       for (let i = 0; i < 4; i++) k.add(G.cyl(.1, .1, .1, 12), '#f8f4ea', [.2 + i * .22, .97, .1], [0, 0, 0], 1, 'felt').add(G.cyl(.05, .05, .11, 8), ['#ff7a5a', '#6fc05a'][i % 2], [.2 + i * .22, .975, .1], [0, 0, 0], 1, 'felt');
       k.add(G.box(2.0, .12, .1, .03), '#c02a2a', [0, .7, .5], [0, 0, 0], 1, 'gloss');
     },
@@ -582,25 +585,16 @@ const Art = (() => {
     g.userData = { inner, fix: F };
     return g;
   }
-  function tapeStrip() {
-    const k = new Kit(), w = .5 + Math.random() * .4;
-    k.add(G.box(w, .22, .02, .005), ['#c2c0ba', '#b2b0ac', '#d0cdc6'][Math.floor(Math.random() * 3)], [0, 0, 0], [0, 0, 0], 1, 'gloss');
-    return k.build();
+  function tapeStrip() { // torn at both ends
+    const w = .36 + Math.random() * .3, h = .19, sh = new T.Shape(), n = 6; sh.moveTo(-w / 2, -h / 2); sh.lineTo(w / 2, -h / 2); for (let i = 1; i <= n; i++) sh.lineTo(w / 2 + (i % 2 ? .028 : 0), -h / 2 + h * i / n); sh.lineTo(-w / 2, h / 2); for (let i = 1; i <= n; i++) sh.lineTo(-w / 2 - (i % 2 ? .028 : 0), h / 2 - h * i / n);
+    const g = new T.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false }), k = new Kit(), c = ['#c6c4be', '#b6b4b0', '#d2d0c8'][Math.floor(Math.random() * 3)]; k.add(g, c, [0, 0, 0], [0, 0, 0], 1, 'gloss'); for (const y of [-.055, 0, .055]) k.add(G.raw(w * .98, .006, .002), '#8e8c88', [0, y, .014], [0, 0, 0], 1, 'junk'); return k.build(false);
   }
   const cone = () => { const k = new Kit(); DRAW.cone(k); return k.build(); };
 
   // ---------- fires, puddles, cash, phone ----------
-  function flame() {
-    const g = new T.Group();
-    for (let i = 0; i < 5; i++) {
-      const k = new Kit(); k.add(G.cone(.24 - i * .02, .75, 7), ['#ff5a14', '#ff8a1e', '#ffc02e', '#ff6a1a', '#ffe07a'][i], [0, .37, 0], [0, 0, 0], 1, 'glow');
-      const f = k.build(false); f.position.set((i - 2) * .32, 0, (i % 2) * .16); g.add(f);
-    }
-    return g;
-  }
   function puddle() {
     const k = new Kit();
-    k.add(G.ball(.7, 20, 8), '#46b8e0', [0, 0, 0], [0, 0, 0], [1, .03, .8], 'gloss').add(G.ball(.4, 16, 8), '#46b8e0', [.55, 0, .25], [0, 0, 0], [1, .04, 1], 'gloss').add(G.ball(.3, 14, 8), '#6fd0f0', [-.2, .02, -.1], [0, 0, 0], [1, .03, .7], 'gloss');
+    k.add(G.ball(.7, 20, 8), '#46b8e0', [0, 0, 0], [0, 0, 0], [1.1, .035, .85], 'water').add(G.ball(.4, 16, 8), '#46b8e0', [.55, 0, .25], [0, 0, 0], [1, .04, 1], 'water').add(G.ball(.3, 14, 8), '#6fd0f0', [-.2, .02, -.1], [0, 0, 0], [1, .03, .7], 'water');
     return k.build(false);
   }
   function cash() {
@@ -676,6 +670,12 @@ const Art = (() => {
     const f = new T.Mesh(new T.PlaneGeometry(22, 11.2), seeThrough(new T.MeshStandardMaterial({ map: ft, bumpMap: ft, bumpScale: .012, roughness: kind === 'pool' || kind === 'kitchen' ? .35 : .92 })));
     f.rotation.x = -Math.PI / 2; f.position.set(0, .012, -.2); f.receiveShadow = true; g.add(f);
     const k = new Kit(); for (const [n, x, z, c] of SETS[kind]) PROPS[n](k, x, z, c);
+    const rz = () => Math.random() * 10.4 - 5.5, rx = () => Math.random() * 21 - 10.5;
+    if (kind === 'grass') for (let i = 0; i < 420; i++) { const x = rx(), z = rz(), c = ['#5f9c38', '#88c454', '#74b04a', '#98d060'][i % 4]; for (let j = 0; j < 3; j++) k.add(G.cone(.035, .2 + (i % 5) * .03, 4), c, [x + (j - 1) * .06, .1, z + (j % 2) * .05], [(j - 1) * .25, i, (j - 1) * -.3]); if (i % 14 === 0) k.add(G.ball(.06, 8, 6), ['#fff', '#ffe45c', '#ff8fb0'][i % 3], [x, .22, z], [0, 0, 0], 1, 'felt'); }
+    if (kind === 'chapel') for (let i = 0; i < 90; i++) k.add(G.ball(.075, 7, 5), ['#ff9fb8', '#fff', '#ffc4d4'][i % 3], [(Math.random() - .5) * 4.4, .03, rz()], [Math.random(), i, 0], [1.2, .18, .8], 'felt');
+    if (kind === 'casino') for (let i = 0; i < 34; i++) k.add(G.cyl(.11, .11, .035, 14), ['#e02a3a', '#2f7fd8', '#fff', '#2fa84a'][i % 4], [rx(), .03 + (i % 6 === 0 ? .03 : 0), rz()], [0, i, 0], 1, 'gloss');
+    if (kind === 'lot') for (let i = 0; i < 26; i++) k.add(G.ball(.05 + Math.random() * .05, 6, 5), ['#8a909a', '#5a606a'][i % 2], [rx(), .03, rz()], [i, i, 0], [1, .6, 1]);
+    if (kind === 'kitchen') for (let i = 0; i < 22; i++) k.add(G.ball(.05, 7, 5), ['#fff', '#ff8a5a', '#6fc05a'][i % 3], [rx(), .03, rz()], [0, i, 0], [1.6, .5, .8], 'felt');
     // kerb stones, laid by somebody in a hurry
     const st = ['#cfc8ba', '#c2baaa', '#d8d2c4']; for (let i = 0; i < 23; i++) for (const z of [-5.95, 5.55]) if (z < 0 || i < 20) k.add(G.box(.92, .2, .3, .05), st[(i * 7) % 3], [(i - 11) * .97, .06, z], [0, (i % 5 - 2) * .012, 0]);
     for (let i = 0; i < 12; i++) for (const x of [-11.15, 11.15]) if (x < 0 || i < 9) k.add(G.box(.3, .2, .92, .05), st[(i * 5) % 3], [x, .06, (i - 5.5) * .97 - .2], [0, (i % 5 - 2) * .012, 0]);
@@ -689,5 +689,5 @@ const Art = (() => {
     return g;
   }
 
-  return { T, MAT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, piccoling, junk, KINDS, tapeStrip, cone, flame, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
+  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, piccoling, junk, KINDS, tapeStrip, cone, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
 })();

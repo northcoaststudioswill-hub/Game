@@ -49,9 +49,9 @@ const UI = (() => {
 
   function title() {
     const sv = HUF.store.get();
-    show(`<h1><span>Half</span><span>Up Front</span></h1><p class="tag">Brick opens a business. You build half of it out of the last one. Try to make rent before it falls down.</p>
+    show(`<h1 aria-label="Half Up Front"></h1><div class="blurb"><p class="tag">Brick opens a business. You build half of it out of the last one. Try to make rent before it falls down.</p>
       <div class="row">${sv ? btn('Continue: ' + esc(BIZ[sv.i].name.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())), 'id="cont"') : ''}${btn(sv ? 'New season' : 'Open for business', 'data-go', sv ? 'alt' : '')}${btn('One job', 'id="one"', 'alt')}</div>
-      <p class="fine">A Mistake Bay game. One to four players on one screen. Crude, loud, and not for kids.${innerHeight > innerWidth ? ' Turn your phone sideways to see the whole mess.' : ''}</p>`, 'title', () => { Sound.wake(); Sound.song('title'); select(null); });
+      <p class="fine">A Mistake Bay game. One to four players on one screen. Crude, loud, and not for kids.</p></div>`, 'title', () => { Sound.wake(); Sound.song('title'); select(null); });
     $('one').onclick = () => { Sound.wake(); Sound.song('title'); jobs(); };
     if (sv) $('cont').onclick = () => { Sound.wake(); Sound.song('title'); select(sv); };
   }
@@ -145,6 +145,6 @@ const UI = (() => {
 })();
 
 (async () => {
-  try { await Promise.race([Promise.all(['40px "Bowlby One"', '20px "Permanent Marker"', '16px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+  try { await Promise.race([Promise.all(['40px "Bagel Fat One"', '600 20px "Grandstander"', '800 16px "Grandstander"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
   await new Promise(r => setTimeout(r, 30)); HUF.start(); HUF.quality(HUF.quality()); UI.title(); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('load').remove()));
 })();

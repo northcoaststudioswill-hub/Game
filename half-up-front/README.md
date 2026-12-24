@@ -15,7 +15,8 @@ Open `index.html` through any static web server. There is no build step.
 - `sound.js` music and effects, all synthesized
 
 Each business has its own rule (`rule` in `BIZ`, text in `RULES`, both in `words.js`). The finale cycles through all six.
-- `three.min.js` three.js 0.149.0 (MIT); fonts are Bowlby One, Permanent Marker and Courier Prime
+- `three.min.js` three.js 0.149.0 (MIT); fonts are Bagel Fat One and Grandstander (SIL OFL)
+- `fx.js` fire, steam, water, contact shadows, stuffed 3D letters (outlines in `letters.js`) and hand tools
 
 New to the lore, so it can be struck: the seven businesses, the salvage tarp, each character's move, the upgrades,
 Gary's seven lines, and all the Hal and Nigel calls.
