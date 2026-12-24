@@ -1103,3 +1103,710 @@ button.setbar:focus-visible {
   max-width: 13em;
   line-height: 1.25;
 }
+/* ================================ in the middle of a hunt. The same paper, cut at the same angle, with the room still there beside it */
+:is(#reward, #doors).panel.panel {
+  --cut: 12.3vh;
+  --leaf: 64vw;
+  background: none;
+  padding: 0;
+  display: none;
+}
+:is(#reward, #doors).panel.on {
+  display: block;
+}
+:is(#reward, #doors)::before,
+:is(#reward, #doors)::after,
+:is(#reward, #doors) > .in.in {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--leaf) + var(--cut) / 2);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  animation: mnleaf 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+:is(#reward, #doors)::before {
+  background: var(--ink);
+  transform: translateX(16px);
+}
+:is(#reward, #doors)::after {
+  background: #fff;
+  transform: translateX(7px);
+}
+:is(#reward, #doors) > .in.in {
+  z-index: 1;
+  zoom: 1;
+  background: var(--cream);
+  color: var(--ink);
+  max-height: none;
+  padding: max(20px, 3.4vh) calc(var(--cut) + 14px) max(18px, 2.6vh) clamp(20px, 3.4vw, 54px);
+  display: grid;
+  grid-template: 'h p' auto 's s' auto 'l l' 1fr / minmax(0, 1fr) auto;
+  gap: 4px 18px;
+  align-content: center;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+:is(#reward, #doors) .in > * {
+  zoom: var(--ts, 1);
+}
+:is(#reward, #doors) h2.h2,
+:is(#reward, #doors) .in > h2 {
+  grid-area: h;
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  font-size: clamp(28px, 5.2vh, 46px) !important;
+  text-wrap: balance;
+}
+#reward .in > #rw-s {
+  grid-area: s;
+  color: var(--ink);
+  font-weight: 600;
+  margin: 0;
+}
+.sethp {
+  grid-area: p;
+  align-self: center;
+  display: grid;
+  gap: 3px;
+  justify-items: end;
+  font-weight: 700;
+  font-size: 15px;
+}
+.sethp i {
+  width: clamp(90px, 11vw, 160px);
+  height: 16px;
+  background:
+    linear-gradient(var(--red) 0 0) 3px 50% / calc((100% - 6px) * var(--v)) 10px no-repeat,
+    var(--ink);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+:is(#reward, #doors) .in > :is(#rw, #dr) {
+  grid-area: l;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+  align-content: center;
+  max-width: none !important;
+  margin-top: 8px;
+}
+/* a strip of it, to be picked */
+:is(#reward, #doors) .pick.pick.pick {
+  --tilt: 0deg;
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(76px, 15vh, 132px) minmax(0, 1fr);
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+  align-content: center;
+  align-items: center;
+  gap: 3px 20px;
+  min-height: 84px;
+  padding: 10px 26px 11px 0;
+  background: color-mix(in srgb, var(--ink) 9%, var(--cream));
+  box-shadow: none;
+  color: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  animation: setdeal 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  transition:
+    translate 0.1s,
+    background 0.08s;
+  transform: none;
+  rotate: none;
+}
+:is(#reward, #doors) .pick.pick.pick:nth-child(2) {
+  animation-delay: 0.04s;
+}
+:is(#reward, #doors) .pick.pick.pick:nth-child(3) {
+  animation-delay: 0.08s;
+}
+@keyframes setdeal {
+  from {
+    translate: -60px 0;
+    opacity: 0;
+  }
+}
+:is(#reward, #doors) .pick.pick.pick svg {
+  position: absolute;
+  grid-area: auto;
+  inset: 0 auto 0 0;
+  width: clamp(76px, 15vh, 132px);
+  height: 100%;
+  min-height: 0;
+  padding: 10px 20px 10px 12px;
+  border: 0;
+  background: var(--pc);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+:is(#reward, #doors) .pick.pick > :is(b, em, span) {
+  grid-column: 2;
+  margin: 0 !important;
+}
+:is(#reward, #doors) .pick.pick > b {
+  font-size: clamp(20px, 3.4vh, 30px);
+  line-height: 1.08;
+}
+:is(#reward, #doors) .pick.pick > span {
+  font-size: 16px;
+  line-height: 1.32;
+  max-width: 46em;
+}
+:is(#reward, #doors) .pick.pick > em {
+  font-size: 15px;
+  padding: 2px 12px 3px 9px;
+  background: var(--gold);
+  color: var(--ink);
+}
+:is(#reward, #doors) .pick.pick > .kin {
+  border: 0;
+  padding: 0;
+  font-size: 15px !important;
+}
+:is(#reward, #doors) .pick.pick > .kin b {
+  font-size: 15px !important;
+}
+:is(#reward, #doors) .pick.pick.fuses > .kin {
+  background: var(--gold);
+  color: var(--ink);
+  padding: 5px 14px 6px 10px;
+  width: max-content;
+  max-width: 100%;
+}
+:is(#reward, #doors) .pick.pick.pick:is(:hover, :focus-visible, .look) {
+  background: var(--ink);
+  color: var(--cream);
+  outline: 0;
+  translate: 12px 0;
+}
+:is(#reward, #doors) .pick.pick.pick:focus-visible {
+  box-shadow: inset 0 -6px 0 var(--red);
+}
+#rw:has(.pick:hover) .pick.pick.pick:not(:hover):focus-visible,
+#dr:has(.pick:hover) .pick.pick.pick:not(:hover):focus-visible {
+  background: color-mix(in srgb, var(--ink) 9%, var(--cream));
+  color: var(--ink);
+  translate: 0;
+}
+/* one of them has been cut. The rest fall off the page */
+.chosen :is(.pick, .opt, .big):not(.halved, .halfword) {
+  opacity: 0 !important;
+  translate: 0 60px !important;
+  transition:
+    translate 0.16s ease-in,
+    opacity 0.16s !important;
+}
+.panel > .halfword.halfword.halfword {
+  max-height: none;
+  z-index: 40;
+  transition: none;
+  translate: 0 0 !important;
+  opacity: 1;
+}
+.panel > .pick.halfword.a.a.a,
+.panel > .opt.halfword.a.a.a,
+.panel > .big.halfword.a.a.a {
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 0 66%);
+  animation: hwa 0.3s cubic-bezier(0.1, 0.7, 0.4, 1) forwards;
+}
+.panel > .pick.halfword.b.b.b,
+.panel > .opt.halfword.b.b.b,
+.panel > .big.halfword.b.b.b {
+  clip-path: polygon(0 66%, 100% 38%, 100% 100%, 0 100%);
+  animation: hwb 0.3s cubic-bezier(0.1, 0.7, 0.4, 1) forwards;
+}
+.panel > .halfword::before {
+  display: none;
+}
+@media (max-aspect-ratio: 9/10) {
+  :is(#reward, #doors).panel.panel {
+    --cut: 7vw;
+    --head: 33vh;
+  }
+  :is(#reward, #doors)::before,
+  :is(#reward, #doors)::after,
+  :is(#reward, #doors) > .in.in {
+    inset: var(--head) 0 0 0;
+    width: auto;
+    clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+    animation-name: setup;
+  }
+  :is(#reward, #doors)::before {
+    transform: translateY(-13px);
+  }
+  :is(#reward, #doors)::after {
+    transform: translateY(-6px);
+  }
+  :is(#reward, #doors) > .in.in {
+    padding: calc(var(--cut) + 4px) 14px max(12px, env(safe-area-inset-bottom)) 18px;
+  }
+  :is(#reward, #doors) .in > h2 {
+    font-size: 25px !important;
+  }
+  :is(#reward, #doors) .pick.pick.pick {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 2px 14px;
+    padding-right: 20px;
+    max-height: none;
+  }
+  :is(#reward, #doors) .pick.pick.pick svg {
+    width: 82px;
+  }
+  :is(#reward, #doors) .pick.pick > b {
+    font-size: 20px;
+  }
+  :is(#reward, #doors) .pick.pick > span {
+    font-size: 15px;
+  }
+}
+@keyframes setup {
+  from {
+    translate: 0 30vh;
+  }
+}
+@media (max-height: 480px) {
+  :is(#reward, #doors).panel.panel {
+    --leaf: 68vw;
+  }
+  :is(#reward, #doors) > .in.in {
+    padding: 8px calc(var(--cut) + 8px) 8px 16px;
+    gap: 0 14px;
+  }
+  :is(#reward, #doors) .in > h2 {
+    font-size: 22px !important;
+  }
+  :is(#reward, #doors) .in > :is(#rw, #dr) {
+    gap: 6px;
+    margin-top: 4px;
+  }
+  :is(#reward, #doors) .pick.pick.pick {
+    grid-template-columns: 70px minmax(0, 1fr);
+    min-height: 62px;
+    max-height: none;
+    gap: 0 14px;
+    padding: 6px 20px 7px 0;
+  }
+  :is(#reward, #doors) .pick.pick.pick svg {
+    width: 70px;
+    padding: 8px 14px 8px 8px;
+  }
+  :is(#reward, #doors) .pick.pick > b {
+    font-size: 17px;
+  }
+  :is(#reward, #doors) .pick.pick > span,
+  :is(#reward, #doors) .pick.pick > .kin,
+  :is(#reward, #doors) .pick.pick > .kin b {
+    font-size: 13.5px !important;
+    line-height: 1.25 !important;
+  }
+  :is(#reward, #doors) .pick.pick > em {
+    font-size: 13.5px;
+    padding: 0 9px 1px 7px;
+  }
+}
+/* ---- somebody is talking to you: a strip right across the bottom, with what you could say cut out of it */
+:is(#meet, #choice).panel.panel {
+  padding: 0;
+}
+:is(#meet, #choice) > .in.in {
+  width: 100%;
+  zoom: 1;
+  gap: 0;
+}
+:is(#meet, #choice) .q.q {
+  position: relative;
+  width: max-content;
+  max-width: min(860px, 100%);
+  margin-left: 0;
+  padding: 16px 64px 18px clamp(18px, 3.4vw, 54px);
+  box-shadow: none;
+  background: var(--ink);
+  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 100%, 0 100%);
+  zoom: var(--ts, 1);
+}
+:is(#ch-n, #mt-n) {
+  font-size: clamp(19px, 3.2vh, 28px) !important;
+}
+#meet #mt-o {
+  background: var(--cream);
+  padding: 14px clamp(14px, 3vw, 50px) max(16px, env(safe-area-inset-bottom));
+  gap: 10px;
+  zoom: var(--ts, 1);
+}
+#meet .opt.opt {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: 76px;
+  padding: 13px 30px 15px 16px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 10%, var(--cream));
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+  transition: background 0.08s;
+  transform: none;
+}
+#meet .opt.opt b {
+  margin: 0;
+  font-size: clamp(18px, 2.7vh, 24px);
+}
+#meet .opt.opt:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--cream);
+  outline: 0;
+  box-shadow: inset 0 -6px 0 var(--red);
+}
+/* ---- eat, or spare. Nothing else in the game is this big */
+#choice .two.two,
+#choice .in.three .two {
+  position: relative;
+  display: flex;
+  gap: 0;
+  height: clamp(230px, 43vh, 460px);
+}
+#choice .big.big.big {
+  --s: 7vh;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 5vh calc(var(--s) + 26px) 20px clamp(18px, 3.4vw, 54px);
+  box-shadow: none;
+  transform: none;
+  outline-offset: -14px;
+  transition: flex-grow 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: setrise 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes setrise {
+  from {
+    translate: 0 40vh;
+  }
+}
+#choice .big .d.d {
+  font-size: min(17vh, 8vw) !important;
+  white-space: nowrap;
+  line-height: 0.86;
+  transition: translate 0.14s;
+  padding: 0 0 0.2em;
+  letter-spacing: -0.02em;
+}
+#choice .big span {
+  font-size: clamp(16px, 2.4vh, 20px);
+  line-height: 1.35;
+  max-width: 32em;
+  zoom: var(--ts, 1);
+}
+/* one side of it has teeth */
+#choice #ch-eat {
+  background: var(--red);
+  color: var(--cream);
+  z-index: 1;
+  margin-right: calc(var(--s) * -0.5);
+  clip-path: polygon(
+    0 5vh,
+    3% 1vh,
+    6% 6vh,
+    10% 0,
+    15% 6vh,
+    20% 1vh,
+    26% 6.5vh,
+    32% 0,
+    38% 6vh,
+    45% 1vh,
+    52% 6.5vh,
+    59% 0.5vh,
+    66% 6vh,
+    73% 0,
+    80% 6vh,
+    87% 1vh,
+    93% 6vh,
+    100% 1vh,
+    calc(100% - var(--s)) 100%,
+    0 100%
+  ); /* prettier-ignore */
+}
+#choice :is(#ch-sp, #ch-3) {
+  margin-left: calc(var(--s) * -0.5 + 12px);
+  padding-left: calc(var(--s) + 34px);
+  color: var(--ink);
+  clip-path: polygon(var(--s) 3vh, 100% 3vh, 100% 100%, 0 100%);
+  animation-delay: 0.05s;
+}
+#choice .three #ch-sp {
+  clip-path: polygon(var(--s) 3vh, 100% 3vh, calc(100% - var(--s)) 100%, 0 100%);
+}
+#choice #ch-sp {
+  background: var(--cream);
+}
+#choice #ch-3 {
+  background: var(--gold);
+}
+#choice .three .big .d.d {
+  font-size: clamp(30px, 6vh, 72px) !important;
+  line-height: 0.98;
+}
+#choice .big.big.big:is(:hover, :focus-visible) {
+  flex-grow: 1.42;
+}
+#choice .two:has(.big:hover) .big.big.big:not(:hover) {
+  flex-grow: 1;
+}
+#choice .big:is(:hover, :focus-visible) .d {
+  translate: 0.12em 0;
+}
+#choice .big:focus-visible {
+  outline: 0;
+  background-image: linear-gradient(var(--gold) 0 0);
+  background-size: 100% 13px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+}
+#choice #ch-3:focus-visible {
+  background-image: linear-gradient(var(--red) 0 0);
+}
+#choice .big:disabled {
+  background: color-mix(in srgb, var(--cream) 35%, var(--ink));
+}
+#choice .big.halfword.halfword {
+  margin: 0 !important;
+  animation-delay: 0s;
+}
+#ch-see {
+  margin-top: 6px;
+}
+@media (max-aspect-ratio: 9/10) {
+  #choice .q p {
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  /* one above the other, as wide as the glass */
+  #choice .two.two {
+    flex-direction: column;
+    height: 47vh;
+  }
+  #choice .big.big.big {
+    width: 100%;
+    margin: 0;
+    padding: 5vh 22px 8px 18px;
+  }
+  #choice .big .d.d {
+    font-size: min(10.5vh, 19vw) !important;
+    padding-bottom: 0.14em;
+  }
+  #choice .big span {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  #choice #ch-eat {
+    margin: 0;
+    clip-path: polygon(
+      0 3vh,
+      5% 0.6vh,
+      11% 3.4vh,
+      18% 0,
+      26% 3.4vh,
+      34% 0.6vh,
+      43% 3.6vh,
+      52% 0,
+      61% 3.4vh,
+      70% 0.6vh,
+      79% 3.6vh,
+      88% 0,
+      95% 3vh,
+      100% 0.6vh,
+      100% calc(100% - 7vw),
+      0 100%
+    ); /* prettier-ignore */
+  }
+  #choice :is(#ch-sp, #ch-3) {
+    margin: calc(-7vw + 8px) 0 0;
+    padding: calc(7vw + 4px) 18px max(8px, env(safe-area-inset-bottom));
+    clip-path: polygon(0 7vw, 100% 0, 100% 100%, 0 100%);
+  }
+  #choice .in.three .two {
+    flex-direction: column;
+    height: 52vh;
+  }
+  #choice .three .big.big.big {
+    margin: 0 !important;
+    padding: 6px 20px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+    justify-content: center;
+  }
+  #choice .three .big .d.d {
+    font-size: 26px !important;
+    padding-top: 0;
+  }
+}
+@media (max-height: 480px) {
+  :is(#meet, #choice) .q.q {
+    padding: 8px 40px 9px 18px;
+  }
+  #choice .two.two,
+  #choice .in.three .two {
+    height: 47vh;
+  }
+  #choice .big.big.big {
+    padding: 6vh calc(var(--s) + 14px) 6px 18px;
+  }
+  #choice .big .d.d {
+    font-size: 15vh !important;
+  }
+  #choice .big span {
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+  #meet #mt-o {
+    padding: 8px 14px 9px;
+    gap: 7px;
+  }
+  #meet .opt.opt {
+    min-height: 56px;
+    padding: 8px 22px 9px 12px;
+  }
+}
+/* ---- a picture with words under it, a master's name, and two things that have become one */
+#cards.panel.panel {
+  padding: 0;
+}
+#cards > .in.in,
+#cards.one > .in.in {
+  width: 100%;
+  zoom: 1;
+  padding: 44px clamp(20px, 10vw, 180px) max(22px, env(safe-area-inset-bottom));
+  box-shadow: none;
+  clip-path: polygon(0 30px, 100% 0, 100% 100%, 0 100%);
+}
+#cards .in > * {
+  zoom: var(--ts, 1);
+}
+#card-b {
+  background: var(--cream);
+  color: var(--ink);
+  padding: 10px 24px 12px 16px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+#mi-n.mi-n,
+#minfo #mi-n {
+  padding: 0.08em 0.5em 0.16em 0.26em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.26em) 100%, 0 100%);
+}
+#minfo #mi-e {
+  padding: 6px 24px 7px 16px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+#minfo #mi-l p {
+  padding: 8px 24px 9px 15px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+#fuse.panel.panel {
+  padding: 0;
+  align-items: flex-end;
+}
+#fuse > .in.in {
+  width: 100%;
+  zoom: 1;
+  outline: 0;
+  box-shadow: none;
+  background: var(--gold);
+  padding: 54px clamp(18px, 7vw, 130px) max(22px, env(safe-area-inset-bottom));
+  clip-path: polygon(0 38px, 100% 0, 100% 100%, 0 100%);
+}
+#fuse .in > * {
+  zoom: var(--ts, 1);
+}
+#fuse .in svg {
+  background: var(--fc);
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+@media (max-height: 480px) {
+  #cards > .in.in,
+  #cards.one > .in.in {
+    padding: 22px 22px 10px;
+    clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 100%);
+  }
+  #fuse > .in.in {
+    padding: 24px 20px 10px;
+    clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%);
+  }
+}
+body[data-still] :is(#reward, #doors, #choice) :is(.in, .pick, .big),
+body[data-still] :is(#reward, #doors)::before,
+body[data-still] :is(#reward, #doors)::after {
+  animation: none !important;
+}
+
+/* it is on the page already */
+body:is([data-panel='reward'], [data-panel='doors']) #vit {
+  visibility: hidden;
+}
+:is(#doors, #reward) .door.ward {
+  --pc: #ffd9a0 !important;
+}
+/* a page is a page: nothing of the fight shows through where there is no paper */
+body[data-panel='menu'] :is(#floats, #hud, #shore),
+body[data-panel='doors'] #floats {
+  visibility: hidden;
+}
+/* ================================ the fight itself. Nothing is anywhere else than it was, or bigger. It is only cut from the same paper */
+#hp {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+#hp-n {
+  right: 11px;
+}
+#boss-n {
+  padding-right: 20px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+#boss .b {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+#boss .s {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 5px 100%);
+}
+#tech-n,
+#tech-k {
+  padding-right: 14px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+#ban-a {
+  padding-right: 0.62em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.28em) 100%, 0 100%);
+}
+#ban-b {
+  padding-right: 20px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+#tip {
+  clip-path: polygon(0 -2px, 100% -2px, calc(100% - 12px) calc(100% + 9px), 0 calc(100% + 9px));
+}
+#tip span {
+  padding-right: 32px;
+}
+#goal {
+  padding-right: 24px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+:is(#skip, #t-pause) {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.eb em {
+  padding: 1px 15px 4px 10px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+#fed {
+  box-shadow: none;
+  padding-right: 28px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+}
+#caps p {
+  padding-right: 18px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}

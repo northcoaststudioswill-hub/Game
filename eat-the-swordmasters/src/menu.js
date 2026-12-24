@@ -276,19 +276,21 @@ export class Menu {
     A.play('heavy');
     this.cutting = 1;
     const st = getComputedStyle(b),
+      z = b.currentCSSZoom || 1, // it may have been made bigger than it says (options.js fit)
+      home = b.closest('.panel:not(#menu)') || document.body, // where whatever makes it look as it does still applies
       L = ['a', 'b'].map((c) => {
         const q = b.cloneNode(true);
         q.className += ' halfword ' + c;
         q.removeAttribute('id');
         q.tabIndex = -1;
         q.setAttribute('aria-hidden', 'true');
-        q.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;font:${st.font};padding:${st.padding}`;
+        q.style.cssText = `left:${r.x / z}px;top:${r.y / z}px;width:${r.width / z}px;height:${r.height / z}px;font:${st.font};padding:${st.padding};zoom:${z}`; // prettier-ignore
         return q;
       }),
       s = el('i', 'slashline');
     s.style.cssText = `left:${r.x - 60}px;top:${r.y + r.height * 0.52 - 6}px;width:${r.width + 170}px;rotate:${(-Math.atan2(r.height * 0.28, r.width) * 180) / Math.PI}deg`;
     b.classList.add('halved');
-    document.body.append(...L, s);
+    home.append(...L, s);
     this.later(() => {
       this.cutting = 0;
       then && then();

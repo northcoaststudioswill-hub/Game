@@ -33,7 +33,7 @@ const ROOMS0 = 3,
     snuff: 1.4,
     pane: 1.7,
   };
-const POOL = [
+export const POOL = [
   ['skit', 'skit', 'spear', 'clam', 'huff'],
   ['skit', 'spear', 'jelly', 'shell', 'clam', 'urchin', 'huff'],
   ['skit', 'spear', 'jelly', 'eel', 'eel', 'bell', 'nurse', 'angler'],

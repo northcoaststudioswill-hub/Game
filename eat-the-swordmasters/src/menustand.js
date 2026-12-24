@@ -53,7 +53,7 @@ export class Stand {
     this.ringM.color.copy(C(line));
     this.sky = C(sky);
   }
-  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, make(group) -> { update(dt, t), dispose() }, tick(o, t, dt, rig) }. Nothing: an empty floor
+  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, sil (only the shape of them: a colour), make(group) -> { update(dt, t), dispose() }, tick(o, t, dt, rig) }. Nothing: an empty floor
   // orbit: 1 walks the camera round them instead of turning them (menubout.js, where a whole fight is going on). near: how close it may come
   look(v) {
     if (typeof v === 'string') v = { who: v };
@@ -66,6 +66,7 @@ export class Stand {
   }
   put(v) {
     this.drop();
+    this.sil = v ? v.sil : null;
     if (!v) return;
     this.t = 0;
     if (v.yaw != null) this.yaw = v.yaw;
@@ -155,13 +156,16 @@ export class Stand {
     const g = [G.uFog.value, G.uOut.value, G.uShCol.value],
       was = g.map((q) => q.clone()),
       mid = G.uMid.value.clone(),
+      sil = this.sil,
       see = G.uSee.value.map((q) => q.w);
     G.uFog.value.copy(this.sky);
     G.uOut.value.copy(C(0x160c26));
     G.uShCol.value.copy(C(0x2a1440));
     G.uMid.value.set(0, 0);
     G.uSee.value.forEach((q) => (q.w = 0));
+    if (sil != null) G.uSil.value.set(...C(sil).toArray(), 1);
     R.render(this.scene, this.cam);
+    if (sil != null) G.uSil.value.w = 0;
     g.forEach((q, i) => q.copy(was[i]));
     G.uMid.value.copy(mid);
     G.uSee.value.forEach((q, i) => (q.w = see[i]));
@@ -169,7 +173,7 @@ export class Stand {
   shut() {
     this.drop();
     this.key = '';
-    this.next = this.v = null;
+    this.sil = this.next = this.v = null;
     this.late = 0;
     this.was = 0;
   }
