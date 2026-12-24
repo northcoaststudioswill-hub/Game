@@ -79,7 +79,7 @@ export class Aim {
     // his shoulder, and the way from it
     const sx = c.pos.x - Math.cos(c.yaw) * 0.2, sy = c.pos.y + 1.43 - 0.42 * c.crouchAmt, sz = c.pos.z + Math.sin(c.yaw) * 0.2, dx = this.at.x - sx, dz = this.at.z - sz, d = Math.hypot(dx, dz);
     c.aimYaw = d > 1 ? Math.atan2(dx, dz) : cam.yaw; c.aimTo = clamp(d > 1 ? Math.atan2(sy - this.at.y, d) : cam.pitch, -1.15, 0.95);
-    if ((this._bT -= dt) <= 0) { this._bT = 0.12; const l = Math.hypot(dx, this.at.y - sy, dz); this.block = !this.target && l > 1.5 && g.world.collision.cameraCast(sx, sy, sz, this.at.x, this.at.y, this.at.z, 0.03) * l < l - 0.7; }
+    if ((this._bT -= dt) <= 0) { this._bT = 0.12; const l = Math.hypot(dx, this.at.y - sy, dz); this.block = l > 1.5 && g.world.collision.cameraCast(sx, sy, sz, this.at.x, this.at.y, this.at.z, 0.03) * l < l - 0.7 - (this.target ? this.target.r ?? 0.36 : 0); }
   }
 
   /** Everything a shot can hit. */
@@ -99,7 +99,7 @@ export class Aim {
       const along = ((t.x - O.x) * D.x + (t.z - O.z) * D.z) / h2; if (along < 0.2 || along > Math.min(REACH, wall + 0.6)) continue;
       const y0 = t.y0 ?? c.pos.y, top = t.top ?? y0 + 1.6, py = O.y + D.y * along;
       const mx = Math.max(0, Math.hypot(O.x + D.x * along - t.x, O.z + D.z * along - t.z) - (t.r ?? 0.36)), my = Math.max(0, y0 - py, py - top), off = Math.hypot(mx, my) / (along + s0);
-      if (off > lim) continue;
+      if (off > lim * (t.ease || 1)) continue;
       const s = off + along * 0.001 + (t.alive === undefined && !t.mark ? 0.02 : 0); if (s >= best) continue;
       best = s; this.target = t; this.at.set(t.x, top - y0 < 0.5 ? (y0 + top) / 2 : clamp(py, y0 + 0.25, top - 0.15), t.z);
     }
@@ -173,7 +173,7 @@ export class Aim {
     const want = 1 + 0.55 * c.recoil + 0.12 * clamp01(c.speed / 3) - 0.42 * (c.rayHold >= 0 ? c.rayCharge : 0); this.spread = damp(this.spread, want, 20, dt);
     this.ring.setAttribute('transform', `scale(${this.spread.toFixed(3)}) rotate(${(90 * (c.rayHold >= 0 ? c.rayCharge : 0)).toFixed(1)})`);
     const h = this.heat; this.gauge.setAttribute('stroke-dasharray', `${(C * 0.5 * h).toFixed(1)} ${C}`); this.gauge.setAttribute('transform', `rotate(${(90 - 90 * h).toFixed(1)})`);
-    const s = this.el.classList; s.toggle('at', !!this.target); s.toggle('block', this.block && !this.target); s.toggle('warm', h > 0.02); s.toggle('hot', this.hot); s.toggle('kill', this.kill);
+    const s = this.el.classList; s.toggle('at', !!this.target && !this.block); s.toggle('block', this.block); s.toggle('warm', h > 0.02); s.toggle('hot', this.hot); s.toggle('kill', this.kill);
     const u = this.hitT / (this.kill ? 0.42 : 0.24); for (const e of this.hits) e.style.opacity = Math.min(1, u * 2);
   }
 }

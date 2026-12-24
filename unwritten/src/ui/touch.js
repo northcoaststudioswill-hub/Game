@@ -165,5 +165,7 @@ export class TouchControls {
     this.bArm.classList.toggle('on', on);
     this.bWrite.classList.toggle('on', writing);
   }
+  /** The Ray and Wave buttons are shown once they are his. */
+  setHas(ray, wave) { if (ray !== this._ray) { this._ray = ray; this.bArm.classList.toggle('hidden', !ray); } if (wave !== this._wave) { this._wave = wave; this.bWave.classList.toggle('hidden', !wave); } }
   setWrite(learned) { if (learned !== this._learned) { this._learned = learned; this.bWrite.classList.toggle('hidden', !learned); } }
 }

@@ -114,6 +114,16 @@ const CSS = `
 .uw-act .s { font: italic 400 15px/1 var(--uw-serif); color: var(--uw-ivory-dim); text-shadow: 0 1px 10px rgba(0,0,0,0.8); }
 .uw-tip { position: absolute; left: 50%; bottom: calc(max(17vh, 92px) + 52px); transform: translate(-50%, 8px); width: min(84vw, 460px); padding: 10px 16px 11px; text-align: center; opacity: 0; transition: opacity .6s, transform .6s var(--uw-ease); font: 400 15px/1.4 var(--uw-serif); }
 .uw-tip.on { opacity: 1; transform: translate(-50%, 0); }
+.uw-lesson { position: absolute; left: var(--uw-safe-l); bottom: var(--uw-safe-b); max-width: min(46vw, 390px); padding: 12px 16px 13px 15px; font: 400 15.5px/1.75 var(--uw-serif); color: var(--uw-ivory); opacity: 0; transform: translateY(8px); transition: opacity .45s, transform .5s var(--uw-ease), color .3s; }
+.uw-lesson.on { opacity: 1; transform: none; }
+.uw-lesson .uw-kc { vertical-align: 2px; margin: 0 1px; height: 23px; }
+.uw-lesson .tick { position: absolute; right: -9px; top: -9px; width: 26px; height: 26px; border-radius: 50%; background: var(--uw-amber); opacity: 0; transform: scale(.3); transition: opacity .2s, transform .35s var(--uw-ease); }
+.uw-lesson .tick::after { content: ''; position: absolute; left: 7px; top: 7px; width: 11px; height: 6px; border-left: 2px solid #2a1c10; border-bottom: 2px solid #2a1c10; transform: rotate(-45deg); }
+.uw-lesson.done { color: var(--uw-amber-hot); } .uw-lesson.done .tick { opacity: 1; transform: none; }
+.touch-ui .uw-lesson { left: 50%; bottom: auto; top: calc(var(--uw-safe-t) + 50px); transform: translate(-50%, -6px); max-width: min(62vw, 420px); padding: 8px 14px 9px; font-size: 14px; text-align: center; }
+.touch-ui .uw-lesson.on { transform: translate(-50%, 0); }
+body.dlg-on:not(.touch-ui) .uw-lesson { bottom: calc(var(--uw-safe-b) + 104px); }
+.uw-lesson.hush { opacity: 0 !important; }
 .uw-tip .uw-label { display: block; margin-bottom: 5px; font-size: 9px; }
 .uw-cine-bars::before, .uw-cine-bars::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #0c0805; z-index: 4; transition: height 1.6s var(--uw-ease); }
 .uw-cine-bars::before { top: 0; } .uw-cine-bars::after { bottom: 0; }
@@ -145,6 +155,7 @@ export class Hud {
       <div class="uw-toast"><span class="uw-label"></span><div class="uw-strata"></div><p></p></div>
       <div class="uw-prompt"><span class="k"></span><span class="uw-prompt-text"></span></div>
       <div class="uw-hints uw-panel"></div>
+      <div class="uw-lesson uw-panel"><span class="x"></span><span class="tick"></span></div>
       <div class="uw-notes"></div>
       <div class="uw-thread"><div class="a"></div><div class="t"></div><div class="h"></div></div>
       <div class="uw-act"><div class="n"></div><div class="t"></div><div class="uw-strata"></div><div class="s"></div></div>
@@ -155,7 +166,7 @@ export class Hud {
     const $ = (s) => root.querySelector(s);
     this.veil = $('.uw-veil'); this.prompt = $('.uw-prompt'); this.promptText = $('.uw-prompt-text'); this.key = $('.uw-prompt .k');
     this.status = $('.uw-status'); this.statusName = $('.uw-status-name'); this.bar = $('.uw-bar i');
-    this.toastEl = $('.uw-toast'); this.hints = $('.uw-hints'); this.notes = $('.uw-notes');
+    this.toastEl = $('.uw-toast'); this.hints = $('.uw-hints'); this.lesson = $('.uw-lesson'); this.notes = $('.uw-notes');
     this.integrity = $('.uw-integrity'); this.ribs = [...root.querySelectorAll('.ribs i')];
     this.place = $('.uw-place'); this.top = $('.uw-top'); this.bJournal = $('.uw-icon.j'); this.bPause = $('.uw-icon.p');
     this.device = ''; this.hintsOn = false; this._toastT = 0; this._placeT = 0; this._promptOn = false; this._hp = -1; this._hotT = 0;
@@ -170,7 +181,7 @@ export class Hud {
   /** Lift the loading veil (the title screen is the menu's). */
   reveal() { this.veil.classList.add('gone'); setTimeout(() => { this.veil.style.display = 'none'; }, 1300); }
   /** Show or hide everything that belongs to play (menus hide it). */
-  setPlaying(on) { for (const el of [this.integrity, this.top, this.notes, this.thread, this.tipEl, this.act]) el.style.visibility = on ? '' : 'hidden'; if (!on) { this.setPrompt(''); this.showHints(false); } }
+  setPlaying(on) { for (const el of [this.integrity, this.top, this.notes, this.thread, this.tipEl, this.act, this.lesson]) el.style.visibility = on ? '' : 'hidden'; if (!on) { this.setPrompt(''); this.showHints(false); } }
 
   setDevice(d) {
     if (d === this.device) return; this.device = d;
@@ -179,6 +190,13 @@ export class Hud {
     const H = HINTS[d] || HINTS.keyboard;
     this.hints.innerHTML = `<div class="uw-label">First steps <em>${d === 'keyboard' ? 'H hides' : ''}</em></div>` + H.map(([ks, v]) => `<div class="r"><span class="k">${ks.map((k) => `<span class="uw-kc${d === 'gamepad' && k.length === 1 ? ' round' : ''}">${esc(k)}</span>`).join('')}</span>${esc(v)}</div>`).join('');
   }
+  /** Text with [X] in it, the X drawn as a button. */
+  caps(text, d = this.device) { return esc(text).replace(/\[([^\]]+)\]/g, (m, k) => (d === 'touch' ? `<b class="uw-kc">${k}</b>` : keycap(d, k))); }
+  /** What to press, and stays until he has done it (gameplay/abilities.js); null takes it away. */
+  setLesson(text) { const L = this.lesson; L.classList.toggle('on', !!text); if (text) { L.classList.remove('done'); L.querySelector('.x').innerHTML = this.caps(text); } }
+  lessonDone() { this.lesson.classList.add('done'); }
+  /** Something is up that wants reading first. */
+  get busy() { return this.toastEl.classList.contains('on') || this.act.classList.contains('on') || this.hintsOn || this.bars.classList.contains('on'); }
   showHints(on) { this.hintsOn = on; this.hints.classList.toggle('on', on); }
 
   /** text: what to say; act: 'interact' (default) or 'attack', for the key shown beside it. */

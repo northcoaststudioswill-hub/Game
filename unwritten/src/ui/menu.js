@@ -11,6 +11,7 @@ import { ARCS } from '../hollowfolk/stories.js';
 import { PLACES } from '../world/places.js';
 
 import { TRY } from '../gameplay/journey.js';
+const STEPS = ACTS.reduce((n, A) => n + A.steps.length, 0);
 
 const CSS = `
 .uw-menu { position: fixed; inset: 0; z-index: 12; display: none; color: var(--uw-ivory); font-family: var(--uw-serif); pointer-events: auto; touch-action: manipulation; }
@@ -22,7 +23,7 @@ const CSS = `
 .uw-strataBg path { fill: none; stroke: #f2c56b; stroke-width: 0.6; }
 .uw-col { position: absolute; left: calc(var(--uw-safe-l) + clamp(8px, 5vw, 64px)); top: 0; bottom: 0; width: min(380px, 86vw); display: flex; flex-direction: column; justify-content: center; gap: 4px; animation: uw-rise .7s var(--uw-ease); }
 .uw-col .eyebrow { font: 600 10px/1 var(--uw-sans); letter-spacing: 0.4em; text-transform: uppercase; color: var(--uw-ivory-dim); margin-bottom: 14px; }
-.uw-col h1 { margin: 0; font: 400 clamp(30px, 5.4vw, 54px)/1.02 var(--uw-serif); letter-spacing: 0.2em; }
+.uw-col h1 { margin: 0; font: 400 clamp(28px, min(5.4vw, 9.6vh), 54px)/1.02 var(--uw-serif); letter-spacing: 0.2em; }
 .uw-col h1 small { display: block; font-size: max(12px, 0.3em); letter-spacing: 0.46em; margin-top: 14px; color: var(--uw-amber); white-space: nowrap; }
 .uw-col .uw-strata { width: 86%; margin: 18px 0 14px; background-position: 0 0, 0 3px, 0 6px; }
 .uw-col .tag { font: italic 400 15px/1.5 var(--uw-serif); color: var(--uw-ivory-dim); margin: 0 0 22px; max-width: 330px; }
@@ -32,6 +33,7 @@ const CSS = `
 .uw-col .foot span { display: inline-flex; gap: 6px; align-items: center; }
 .uw-col h2 { margin: 0 0 4px; font: 400 26px/1.1 var(--uw-serif); letter-spacing: 0.24em; text-transform: uppercase; }
 .uw-col .where { font: italic 400 15px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); }
+@media (max-height: 560px) { .uw-col .tag { display: none; } .uw-col .uw-strata { margin: 12px 0 8px; } .uw-col .uw-btn { min-height: 41px; } }
 @media (max-height: 430px) { .uw-col h2 { font-size: 19px; } .uw-col .where { font-size: 13px; } .uw-col h1 { font-size: 30px; } .uw-col .tag { display: none; } .uw-col .uw-strata { margin: 10px 0 8px; } .uw-col .uw-btn { min-height: 40px; font-size: 16px; } .uw-col .foot { margin-top: 10px; } .uw-col .eyebrow { margin-bottom: 8px; } }
 
 .uw-sheet { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(980px, calc(100vw - 2 * var(--uw-safe-l))); height: min(680px, calc(100vh - var(--uw-safe-t) - var(--uw-safe-b) - 8px));
@@ -105,23 +107,23 @@ const CSS = `
 
 const CONTROLS = {
   keyboard: [
-    ['Moving', [[['W', 'A', 'S', 'D'], 'move'], [['Mouse'], 'look'], [['Wheel'], 'zoom'], [['Shift'], 'sprint (hold)'], [['X'], 'walk / run'], [['Space'], 'jump · climb a ledge'], [['C'], 'crouch'], [['Q', 'RMB'], 'dodge']]],
-    ['Acting', [[['LMB', 'J'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['K'], 'heavy (hold to charge, let go to bring it down)'], [['Z', 'MMB'], 'Focus (hold): lock on · move the mouse to switch · or keep the view on something very large'], [['E'], 'interact · reach · listen'], [['R'], 'become a wave of light · return'], [['G'], 'ray arm on / off · strike fires'], [['T'], 'writing hand (past the Mouth) · strike lays a line'], [['V'], 'the plumb, once you have it: throw · call it back']]],
-    ['Fighting', [[['Shift', 'LMB'], 'at a sprint: a running lunge'], [['Space', 'LMB'], 'in the air: the plunge'], [['Q'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['G', 'hold LMB'], 'the ray, held: a charged shot'], [['hold E'], 'once remembered: hold a pose · the Drafts draw you · strike out of it to ambush']]],
+    ['Moving', [[['W', 'A', 'S', 'D'], 'move'], [['Mouse'], 'look'], [['Wheel'], 'zoom'], [['Shift'], 'sprint (hold)'], [['X'], 'walk / run'], [['Space'], 'jump · climb a ledge'], [['C'], 'crouch'], [['Q'], 'dodge']]],
+    ['Acting', [[['LMB', 'J'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['K'], 'heavy (hold to charge, let go to bring it down)'], [['Z', 'MMB'], 'Focus (hold): lock on · move the mouse to switch · or keep the view on something very large'], [['E'], 'interact · reach · listen'], [['R'], 'become a wave of light · return'], [['RMB'], 'aim the ray arm (hold), LMB fires'], [['G'], 'the arm up, and staying up'], [['T'], 'writing hand (past the Mouth) · strike lays a line'], [['V'], 'the plumb, once you have it: throw · call it back']]],
+    ['Fighting', [[['Shift', 'LMB'], 'at a sprint: a running lunge'], [['Space', 'LMB'], 'in the air: the plunge'], [['Q'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['RMB', 'hold LMB'], 'the ray, gathered: let go to loose it · fire too fast and the arm has to cool'], [['hold E'], 'once remembered: hold a pose · the Drafts draw you · strike out of it to ambush']]],
     ['Talking', [[['1', '2', '3', '4'], 'answer'], [['walk away'], 'leave the conversation']]],
-    ['Menus', [[['Esc'], 'pause'], [['Tab'], 'journal'], [['H'], 'first-steps card'], [['L'], 'laboratory']]],
+    ['Menus', [[['Esc'], 'pause'], [['Tab'], 'journal'], [['H'], 'the first few buttons'], [['L'], 'laboratory']]],
   ],
   gamepad: [
     ['Moving', [[['L'], 'move (push further to run)'], [['R'], 'look'], [['▲'], 'zoom in · with LB, out'], [['LB', 'L3'], 'sprint (hold)'], [['A'], 'jump · climb a ledge'], [['R3'], 'crouch'], [['B'], 'dodge']]],
-    ['Acting', [[['X'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['RT'], 'heavy (hold to charge, let go to bring it down)'], [['LT'], 'Focus (hold): lock on · flick R to switch · or keep the view on something very large'], [['Y'], 'interact · reach · listen'], [['◀', '⧉'], 'become a wave of light · return'], [['▶'], 'ray arm on / off · strike fires'], [['▼'], 'writing hand (past the Mouth) · strike lays a line'], [['RB'], 'the plumb, once you have it: throw · call it back']]],
-    ['Fighting', [[['LB', 'X'], 'at a sprint: a running lunge'], [['A', 'X'], 'in the air: the plunge'], [['B'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['▶', 'hold X'], 'the ray, held: a charged shot'], [['hold Y'], 'once remembered: hold a pose · the Drafts draw you · strike out of it to ambush']]],
+    ['Acting', [[['X'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['LT', 'RT'], 'aim the ray arm (hold LT), and fire'], [['LT'], 'near a Draft: lock on, the arm stays on it · flick R to switch · pull R away to let go of it'], [['RT'], 'arm down: the heavy (hold to charge, let go to bring it down)'], [['Y'], 'interact · reach · listen'], [['◀', '⧉'], 'become a wave of light · return'], [['▶'], 'the arm up, and staying up'], [['▼'], 'writing hand (past the Mouth) · strike lays a line'], [['RB'], 'the plumb, once you have it: throw · call it back']]],
+    ['Fighting', [[['LB', 'X'], 'at a sprint: a running lunge'], [['A', 'X'], 'in the air: the plunge'], [['B'], 'just as a blow comes: untouched · strike at once to riposte (twice as hard)'], [['LT', 'hold RT'], 'the ray, gathered: let go to loose it · fire too fast and the arm has to cool'], [['hold Y'], 'once remembered: hold a pose · the Drafts draw you · strike out of it to ambush']]],
     ['Talking', [[['A', 'X', 'Y', 'B'], 'answer (while choices are open)']]],
     ['Menus', [[['☰'], 'pause · journal · settings'], [['LB', 'RB'], 'change tab'], [['B'], 'back']]],
   ],
   touch: [
     ['Moving', [[['left thumb'], 'move: anywhere on the left, push past the ring to run'], [['right thumb'], 'look: drag anywhere else'], [['pinch'], 'zoom'], [['Jump'], 'jump · climb a ledge'], [['Crouch'], 'crouch'], [['Dodge'], 'dodge']]],
     ['Acting', [[['Strike'], 'strike (three in a row) · turns to the nearest Draft ahead · hold: the heavy'], [['Focus'], 'hold to lock on (shows with a Draft about) · drag to switch'], [['Reach'], 'appears, lit, when something is in reach'], [['Wave'], 'become a wave of light · tap again to return'], [['Ray'], 'ray arm on / off · Strike becomes Fire'], [['Write'], 'writing hand, once learned · Strike becomes Lay'], [['Plumb'], 'once you have it: throw · tap again to call it back']]],
-    ['Fighting', [[['run', 'Strike'], 'at a run: a running lunge'], [['Jump', 'Strike'], 'in the air: the plunge'], [['Dodge'], 'just as a blow comes: untouched · strike at once to riposte'], [['Ray', 'hold Fire'], 'a charged shot'], [['hold Reach'], 'once remembered: hold a pose · strike out of it to ambush']]],
+    ['Fighting', [[['run', 'Strike'], 'at a run: a running lunge'], [['Jump', 'Strike'], 'in the air: the plunge'], [['Dodge'], 'just as a blow comes: untouched · strike at once to riposte'], [['Ray', 'hold Fire'], 'the ray, gathered: let go to loose it'], [['hold Reach'], 'once remembered: hold a pose · strike out of it to ambush']]],
     ['Talking', [[['tap'], 'an answer'], [['walk away'], 'leave the conversation']]],
     ['Menus', [[['❚❚'], 'pause, top right'], [['▤'], 'journal, top right']]],
   ],
@@ -221,7 +223,7 @@ export class Menu {
       <h1>THE<br>UNWRITTEN<small>THE FIRST STRATUM</small></h1>
       <div class="uw-strata"></div>
       <p class="tag">The world is accumulated time. You are accumulated memory.</p>
-      <nav>${this._btn(remembered ? 'Wake again' : 'Wake', 'begin', remembered ? 'the Hollow remembers you' : 'about 30 to 60 minutes')}${this._btn('Sandbox', 'sandbox-start', 'everyone met, everything open, nothing saved')}${this._btn('Saves', 'saves', `slot ${currentSlot()}`)}${this._btn('Controls', 'controls')}${this._btn('Settings', 'settings')}</nav>
+      <nav>${this._btn(remembered ? 'Wake again' : 'Wake', 'begin', remembered ? (this.g.whereabouts.title ? `at ${this.g.whereabouts.title}` : 'the Hollow remembers you') : 'a new telling')}${this._btn('Sandbox', 'sandbox-start', 'everyone met, everything open, nothing saved')}${this._btn('Saves', 'saves', `slot ${currentSlot()}`)}${this._btn('Controls', 'controls')}${this._btn('Settings', 'settings')}</nav>
       <div class="foot">${d === 'touch' ? '<span>Best in landscape, with sound</span>' : d === 'gamepad' ? '<span>Ⓐ choose · ⓑ back</span>' : '<span>Enter choose · Esc back</span><span>Sound on</span>'}</div>
     </div>`;
   }
@@ -263,7 +265,7 @@ export class Menu {
     let rows = '';
     for (let n = 1; n <= SLOTS; n++) {
       const S = summary(n), here = n === cur;
-      const what = S ? `${S.name || 'Not yet named'} \u00b7 ${S.ended ? 'the ending reached' : `${S.steps} of 10 steps`} \u00b7 ${S.mins} min` : 'Empty';
+      const what = S ? `${S.name || 'Not yet named'} \u00b7 ${S.ended ? 'the ending reached' : `${S.steps} of ${STEPS} steps`} \u00b7 ${S.mins} min` : 'Empty';
       const del = this._delSlot === n;
       rows += `<div class="sv${here ? ' cur' : ''}"><h4 class="uw-label">Slot ${n}${here ? ' \u00b7 playing' : ''}</h4><p>${esc(what)}</p><div class="sb-row">`
         + (here ? '' : b(`sv-use:${n}`, S ? 'Play this slot' : 'Start here', 'the page reloads'))

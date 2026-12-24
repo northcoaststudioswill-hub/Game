@@ -31,6 +31,8 @@ import { Meru } from './meru/index.js';
 import { Pits } from './pits/index.js';
 import { LowCountry } from './low/index.js';
 import { RayArm } from './gameplay/rayArm.js';
+import { Abilities } from './gameplay/abilities.js';
+import { Whereabouts } from './gameplay/whereabouts.js';
 import { Aim } from './gameplay/aim.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -151,6 +153,7 @@ class Game {
     this.score = new Score(this.sound);
     this.phase = new Waveform(); this.scene.add(this.phase.group); this.phase.prints = this.contact.prints;
     this.ray = new RayArm(); this.scene.add(this.ray.group); this.aim = new Aim(this); this.rayMarks = [];
+    this.abilities = new Abilities(this); this.whereabouts = new Whereabouts(this);
     this.plumb = new Plumb(this);                 // his once he has found it (gameplay/plumb.js)
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
     this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); if (surface !== 'wet' && this.way && this.way.isGlass(x, z)) surface = 'glass'; else if (this.way && this.way.stairSand(x, y, z)) surface = 'sand'; this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
@@ -494,6 +497,7 @@ class Game {
       k.attention = I.add({ id: 'cairn-' + seed, position: new THREE.Vector3(x, (k.y0 + k.top) / 2, z), radius: 0, attention: true, enabled: false });
     }
 
+    this.abilities.build();
     if (!P.abilities.has('masons-arm')) {
       P.grantAbility({
         id: 'masons-arm', name: 'The Mason’s Arm', duration: 45,
@@ -584,7 +588,15 @@ class Game {
   }
 
   /** What has woken in him (gameplay/abilities.js): 'ray', 'wave'. */
-  can(k) { return true; }
+  can(k) { return this.abilities ? this.abilities.can(k) : true; }
+
+  /** He wakes where he last stood somewhere quiet (gameplay/whereabouts.js), out of a moment of dark. */
+  _wakeThere() {
+    const W = this.whereabouts, p = this.controller.pos; if (!W.at || Math.hypot(W.at.x - p.x, W.at.z - p.z) < 2) return;
+    const f = this.hud.fade; f.style.transition = 'none'; f.classList.add('on'); void f.offsetWidth;
+    W.wake(); this.sound.memory(this.controller.pos);
+    setTimeout(() => { f.style.transition = ''; f.classList.remove('on'); }, 450);
+  }
 
   /** From the title screen into play. */
   begin() {
@@ -592,7 +604,6 @@ class Game {
     this.hud.setPlaying(true);
     this.place = null; this._placeT = 0; this._shownPlace = null;
     const first = !this.sandbox && this.journey.playT < 5 && !this.journey.done.size;
-    const go = () => { if (this.hintsWanted) setTimeout(() => { if (!this.menu.isOpen) this.hud.showHints(true); }, 2600); };
     if (first) {
       // the opening: a few lines on black before the chamber
       this.paused = true;
@@ -601,8 +612,8 @@ class Game {
         'They wrote the world down in layers, and set it out to listen. Then they were gone.',
         'Something in the oldest layer has started to put itself back together.',
         '<b>It is you.</b>',
-      ], () => { this.paused = this.menu.isOpen; go(); });
-    } else go();
+      ], () => { this.paused = this.menu.isOpen; });
+    } else if (!this.sandbox) this._wakeThere();
   }
 
   /** The sandbox: everyone already met, everything open, time and places at hand, and nothing saved. */
@@ -872,7 +883,7 @@ class Game {
     if (this.memoryItem) this.memoryItem.enabled = this.fragment.available;
     if (item && item.onInteract && input.interactPressed) item.onInteract(this);
 
-    if (input.wavePressed && this.phase.toggle(c)) c.armed = false;
+    if (input.wavePressed && this.can('wave') && this.phase.toggle(c)) c.armed = false;
     // the writing hand (gameplay/writing.js): Write raises it, Strike lays the line
     const Wr = this.writing;
     if (Wr && input.writePressed && !this.phase.active && c.state !== 'wave' && !this.cine) {
@@ -971,10 +982,11 @@ class Game {
     if (this.touch) {
       if (input.lastDevice === 'touch') this.touch.setVisible(true);
       this.touch.setInteract(!!(item && item.prompt) || (c.canPose && (!!this.targeting.foeNear || c.posing))); this.touch.setArmed(!!c.armed, !!(this.writing && this.writing.aiming));
-      this.touch.setWrite(!!(this.writing && this.writing.learned)); this.touch.setPlumb(!!(this.plumb && this.plumb.has), !!this.plumb && this.plumb.state !== 'home');
+      this.touch.setHas(this.can('ray'), this.can('wave')); this.touch.setWrite(!!(this.writing && this.writing.learned)); this.touch.setPlumb(!!(this.plumb && this.plumb.has), !!this.plumb && this.plumb.state !== 'home');
       this.touch.setFocus(!!this.targeting.foeNear, !!c.lockTarget);
       if (!this.menu.isOpen) this.touch.setMode(this.encounters && this.encounters.dlg.choosing ? 'talk' : 'play');
     }
+    this.abilities.update(dt); this.whereabouts.update(dt);
     if (this.started) { this._watch(dt); this.journey.update(dt); this._finaleWatch(); this._flags(); }
     if (this.sandbox && this.timeScale !== 1 && this.village) this.village.clockOffset += dt * (this.timeScale - 1);
     if (this.journalNew && !this.menu.isOpen) hud.bJournal.classList.add('new');

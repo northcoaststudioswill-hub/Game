@@ -281,7 +281,7 @@ check('moves', async ({ ev }) => {
     out.plunge = c.state === 'attack' && c.attackIndex === 4; run(1.2, {}); out.plungeDmg = h - hp();
     const t = goNear(1.6); run(0.02, { press: ['dodge'] }); run(0.05, {}); D.hurtPlayer(t, 1);
     out.perfect = c.riposteT > 0 && g.slowMo > 0; run(0.15, {}); run(0.02, { press: ['attack'] }); out.riposte = c.riposte && c.strikeMul >= 2; run(0.8, {});
-    c.armed = true; run(2.3, {}); run(0.02, { press: ['attack'], attackHeld: true }); run(1.2, { attackHeld: true }); out.rayCharge = c.rayCharge; run(0.05, {}); out.rayK = g._rayK; c.armed = false;
+    g.player.setFlag('ray'); c.armed = true; run(2.3, {}); run(0.02, { press: ['attack'], attackHeld: true }); run(2.2, { attackHeld: true }); out.rayCharge = c.rayCharge; run(0.05, {}); out.rayK = g._rayK; c.armed = false;
     return out;
   });
   const j = JSON.stringify(r);

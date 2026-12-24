@@ -57,7 +57,7 @@ export class Hod {
   _take() {
     const g = this.game, P = g.plumb; if (!P || P.has) return; P.give(); this.item.enabled = false;
     const k = { keyboard: 'V', gamepad: 'RB', touch: 'the plumb button' }[g.input.lastDevice] || 'V';
-    g.hud.toast('The plumb', `<i>A mason\u2019s bob, hung up out of the sand by someone who meant to come back to it. Your light runs down the cord and into it, as if it were one more finger.</i><br><small>${k} throws it. ${k} again calls it back. It strikes what it meets, going and coming.</small>`, 11);
+    g.hud.toast('The plumb', `<i>A mason\u2019s bob, hung up out of the sand by someone who meant to come back to it. Your light runs down the cord and into it, as if it were one more finger.</i><br><small>${k} throws it. ${k} again calls it back. It strikes what it meets, going and coming.${g.input.lastDevice === 'gamepad' ? ' (X is the strike.)' : ''}</small>`, 11);
     if (g.sound.memory) g.sound.memory(g.controller.pos); g.post.pulse('memory', 0.6); g.character.surge(3, 1.8, 1); g.journalNew = true;
   }
 

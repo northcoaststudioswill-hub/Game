@@ -162,6 +162,14 @@ export function buildFirstStratum(opts = {}) {
         collision.addBox({ x: 0, z, hx: 3.25, hz: 0.42, y0: F + 4.0, y1: F + 4.62, walkable: false });
       }
     });
+    // the fourth frame's lintel, where it came down: across the way, in two, with what broke off it. Over it is out.
+    const bz = 37.65, bt = F + 1.12;
+    for (const [x0, x1, yaw, top, seed] of [[-1.98, 0.42, 0.05, bt, 56], [0.36, 1.98, -0.09, bt - 0.07, 57]]) {
+      const x = (x0 + x1) / 2, hx = (x1 - x0) / 2;
+      bins.arch.push(prism(strata, { outline: rect(x, bz, hx, 0.46, yaw), y0: F - 0.1, y1: top, rowH: q(0.09), amp: 0.045, erosion: E(0.045), seed, capRow: ROW.FLOOR, capCoord: (p) => Math.abs(p.z - bz) * 1.6 + 0.3, capRings: 2 }));
+      collision.addBox({ x, z: bz, hx, hz: 0.46, yaw, y0: F - 1, y1: top, blocksCamera: false });
+    }
+    [[-1.3, 36.75, 0.26, 0.2, 0.5], [0.95, 38.5, 0.3, 0.24, 1.1], [1.45, 36.8, 0.2, 0.15, 0.2], [-0.4, 38.45, 0.15, 0.12, 0.8]].forEach(([x, z, r, h, yaw], i) => bins.arch.push(prism(strata, { outline: rect(x, z, r, r * 0.7, yaw), y0: F - 0.05, y1: F + h, rowH: 0.05, amp: 0.03, erosion: 0.03, seed: 58 + i, capRow: ROW.FLOOR, capCoord: (p) => p.x + p.z })));
   }
 
   // ------------------------------------------------------------------ plaza bastion and stairs

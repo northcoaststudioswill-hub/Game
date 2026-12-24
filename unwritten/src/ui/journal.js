@@ -59,6 +59,8 @@ const CSS = `
 .jn-quiet p { margin: 0; font: 400 14.5px/1.55 var(--uw-serif); color: rgba(244,232,207,0.86); }
 .jn-way li.done { color: var(--uw-ivory-dim); }
 .jn-way li.done::before { width: 8px; height: 4px; top: 11px; background: none; border-left: 1.5px solid var(--uw-amber); border-bottom: 1.5px solid var(--uw-amber); transform: rotate(-45deg); }
+.jn-can { columns: 2; column-gap: 26px; } .jn-can li { break-inside: avoid; } .jn-can small .uw-kc { height: 20px; min-width: 20px; font-size: 10px; vertical-align: 1px; } .jn-can .not { opacity: .55; font-style: italic; }
+@media (max-width: 640px) { .jn-can { columns: 1; } }
 .jn-way li.now { color: var(--uw-amber-hot); }
 .jn-way li small { display: block; margin: 3px 0 0; }
 .jn-more { margin-top: 16px; font: italic 400 13.5px/1.4 var(--uw-serif); color: var(--uw-ivory-dim); }
@@ -142,6 +144,7 @@ export class Journal {
   tabs() {
     const L = this.lore, t = [];
     if (this.g.journey && !this.g.journey.off) t.push(['way', 'The way']);
+    if (this.g.abilities) t.push(['can', 'Yourself']);
     if (L) t.push(['names', 'Names']);
     if (L && L.customs.length) t.push(['customs', 'Customs']);
     if (L && (L.histories || L.quiet)) t.push(['histories', 'Histories']);
@@ -165,6 +168,7 @@ export class Journal {
     if (tab === 'lives') return this._lives();
     if (tab === 'days') return this._days();
     if (tab === 'way') return this.g.journey.page(this.g.input.lastDevice);
+    if (tab === 'can') { const d = this.g.input.lastDevice; return this.g.abilities.page(d, (t) => this.g.hud.caps(t, d)); }
     if (tab === 'map') return this.map.html();
     return this._memories();
   }

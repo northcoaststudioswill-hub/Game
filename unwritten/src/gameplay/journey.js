@@ -27,7 +27,8 @@ export const ACTS = [
   {
     id: 'waking', n: 'I', title: 'Waking', sub: 'out of the Bright Door, without a sound',
     steps: [
-      { id: 'out', text: 'Find your way out of the Waking Chamber', hint: 'Follow the long passage down and out onto the terrace.', test: (g) => visited(g, 'terrace') || visited(g, 'basin') || visited(g, 'shelf') },
+      { id: 'door', text: 'Find your way out of the Waking Chamber', hint: 'The door is shut, but the stone in the middle of it is lit. Aim the arm at it, and fire.', test: (g) => flag(g, 'doorOpen') },
+      { id: 'out', text: 'Follow the passage out', hint: 'Over the fallen beam, and on down to the terrace.', test: (g) => visited(g, 'terrace') || visited(g, 'basin') || visited(g, 'shelf') },
       { id: 'shelf', text: 'Visit the Clay Shelf, where the smoke rises', hint: 'East of the terrace: two dwellings in the bank, a kiln, a frame of chimes.', test: (g) => visited(g, 'shelf') || named(g) },
       { id: 'oru', text: 'Go down to the Listening Hollow and meet Oru', hint: 'Down the valley, west of the basin: the tall spire. Come close slowly, with the light-arm lowered.', test: named },
     ],
@@ -56,12 +57,15 @@ export const ACTS = [
       { id: 'kolu', text: 'Find the song-stones Kolu set on the road down', hint: 'Small fired stones beside the road, one on each stretch of it. Touch them.', test: (g) => flag(g, 'koluStones'), count: (g) => `${g.way ? g.way.count : 0} / 3` },
       { id: 'down', text: 'Follow Kolu’s Way to the head of the stair', hint: 'Down the shelves, all the way to the end of the valley.', test: (g) => flag(g, 'wayDown') },
       { id: 'fire', text: 'Rest at the fire at the foot of the stair', hint: 'All the way down the Makers’ stair. Kolu rested there every spring: touch his song-stone by the ring of kiln brick.', test: (g) => flag(g, 'koluFire') },
+      { id: 'meru', text: 'Go on down into Ahn-Meru', hint: 'Past the fire, by the Round and the cleft in the rock. The Second Stratum: it is very quiet.', test: (g) => flag(g, 'meruReached') },
+      { id: 'dome', text: 'Find somewhere to rest in Ahn-Meru', hint: 'One of the domes still has a fire laid in it, as if someone had meant to be back by dark.', test: (g) => flag(g, 'brannKiln') },
+      { id: 'pits', text: 'Take the road out to the Clay Pits', hint: 'East, down through the lower hollow, to where the Makers dug.', test: (g) => flag(g, 'pitsReached') },
     ],
   },
   {
     id: 'low', n: 'V', title: 'The Low Country', sub: 'where the roads go on', card: false,      // (low/index.js shows its card, when he comes out onto the land)
     steps: [
-      { id: 'lowroad', text: 'Go on, past Ahn-Meru', hint: 'Down through the lower hollow, and round the Makers\u2019 clay pit. The road goes further than either of them.', test: (g) => flag(g, 'lowReached') },
+      { id: 'lowroad', text: 'Go on, past the pits', hint: 'Round the Makers\u2019 clay pit and out at the far side. The road goes further.', test: (g) => flag(g, 'lowReached') },
       { id: 'lowroof', text: 'Follow the road to the roof over the crossing', hint: 'You can see it from where the road comes out: something takes the sun on top of it.', test: (g) => flag(g, 'lowHouse') },
       { id: 'lowends', text: 'See what the roads go to', hint: 'The floor under the roof is a picture of the country. A tall post stands by each road; strike it as you come to it.', test: (g) => LOW_ENDS.every((f) => flag(g, f)), count: (g) => `${LOW_ENDS.filter((f) => flag(g, f)).length} / ${LOW_ENDS.length}` },
       { id: 'lowsit', text: 'Go back to the roof, and sit down', hint: 'Stand on the floor a while first, and let it show you. Then rest by the hearth.', test: (g) => flag(g, 'lowClosed') },
@@ -77,7 +81,7 @@ export const TRY = [
   { id: 'wave', text: 'Become a wave of light', how: { keyboard: 'R', gamepad: '◀', touch: 'Wave' }, test: (g) => flag(g, 'wave') },
   { id: 'mason', text: 'Reach into the memory on the dais', how: 'the Dais of Memory, north of the stream', test: (g) => g.player.progress.memories.includes('mason') },
   { id: 'stele', text: 'Break the loose stele with the Mason’s Arm', how: 'west of the stream, while the arm remembers', test: (g) => flag(g, 'steleMason') },
-  { id: 'ray', text: 'Raise the ray arm and fire it', how: { keyboard: 'G, then strike', gamepad: '▶, then strike', touch: 'Ray, then Fire' }, test: (g) => flag(g, 'ray') },
+  { id: 'ray', text: 'Raise the ray arm and fire it', how: { keyboard: 'hold the right mouse button, then the left', gamepad: 'hold LT, then RT', touch: 'Ray, then Fire' }, test: (g) => flag(g, 'ray') },
   { id: 'chimes', text: 'Ring Umu’s chimes', how: 'at the Clay Shelf', test: (g) => flag(g, 'chimes') },
   { id: 'kneel', text: 'Greet them the Ouren way', how: 'kneel, when you first meet them', test: (g) => { const L = lore(g); return !!L && L.deeds.includes('greeting'); } },
   { id: 'spire', text: 'Kneel and listen at the spire', how: 'in the Hollow, once they have named you', test: (g) => { const L = lore(g); return !!L && (L.quiet || 0) > 0; } },
@@ -97,24 +101,26 @@ export const TRY = [
   { id: 'pose', text: 'Hold a pose for the Drafts', how: { keyboard: 'once you know how: hold E past the line', gamepad: 'once you know how: hold Y past the line', touch: 'once you know how: hold Reach past the line' }, test: (g) => flag(g, 'drawn') },
   { id: 'plumb', text: 'Throw the plumb, and call it back', how: { keyboard: 'V, once you have found it', gamepad: 'RB, once you have found it', touch: 'Plumb, once you have found it' }, test: (g) => !!(g.plumb && g.plumb.caught) },
   { id: 'hod', text: 'Get up on the hill that walks', how: 'the Low Country, north of the road to the kiln', test: (g) => flag(g, 'hodUp') },
+  { id: 'post', text: 'Travel by a sounding post', how: 'strike the post by a road, once two of them are awake', test: (g) => flag(g, 'lowPost') },
+  { id: 'striker', text: 'Bring the Striker to a stop', how: 'on the ground at the foot of the Makers\u2019 stair', test: (g) => flag(g, 'strikerSettled') },
+  { id: 'setter', text: 'Let the Setter settle', how: 'among the rows in Ahn-Meru', test: (g) => flag(g, 'meruSettled') },
+  { id: 'mill', text: 'Run the pug-mill down', how: 'on the floor of the Clay Pits', test: (g) => flag(g, 'pitsPugged') },
   { id: 'glass', text: 'Look at the glass in the opened row', how: 'down Kolu’s Way, on the lowest shelf', test: (g) => flag(g, 'sawOpenedRow') },
   { id: 'draft', text: 'Tear a Draft', how: 'strike one, or fire on it, past the last line', test: (g) => !!(g.drafts && (g.drafts.seen.has('struck') || g.drafts.seen.has('felled'))) },
 ];
 
 /** The first time something new is in front of him: a short how-to card. when(g) → true to show it. */
 const TIPS = [
-  { id: 'wary', when: (g) => !named(g) && g.village && g.village.people.some((p) => p.ready && !p.inside && dist(g, p) < 16 && ['oru', 'brann'].includes(p.id)), text: 'They are wary of strangers. Come close slowly, with the light-arm lowered.' },
   { id: 'listen', when: (g) => named(g) && !g.encounters.script, delay: 6, text: { keyboard: 'Walk up to any of them and press E to listen. Answer with 1–4.', gamepad: 'Walk up to any of them and press Y to listen. Answer with the face buttons.', touch: 'Walk up to any of them and tap Reach to listen. Tap an answer.' } },
   { id: 'journal', when: (g) => g.journalNew && g.started && g.journey.playT > 50, delay: 2, text: { keyboard: 'Tab opens the journal: names, places, their days, the small lives.', gamepad: '☰ then Journal: names, places, their days.', touch: 'The ▤ button (top right) opens the journal.' } },
   { id: 'finish', when: (g) => flag(g, 'finale') && flag(g, 'bound') && !flag(g, 'finishedDraft') && !g.cine && g.drafts && g.drafts.list.some((s) => s.mode === 'bound' && s.dist < 12), text: 'Since the song, your line holds them differently. Write through the held one again.' },
   { id: 'mason', when: (g) => g.player.isActive('masons-arm'), text: { keyboard: 'Your arm remembers. Strike (click or J) the loose stele west of the stream before it forgets.', gamepad: 'Your arm remembers. Strike (X) the loose stele west of the stream before it forgets.', touch: 'Your arm remembers. Strike the loose stele west of the stream before it forgets.' } },
-  { id: 'line', when: (g) => { const c = g.controller.pos; return c.z < lineZ(c.x) + 7 && Math.abs(c.x) < 40; }, text: { keyboard: 'Past the last line the Drafts wake. Strike them (click), or raise the ray arm (G) and strike to fire.', gamepad: 'Past the last line the Drafts wake. Strike them (X), or raise the ray arm (▶) and strike to fire.', touch: 'Past the last line the Drafts wake. Strike them, or tap Ray and then Fire.' } },
+  { id: 'line', when: (g) => { const c = g.controller.pos; return c.z < lineZ(c.x) + 7 && Math.abs(c.x) < 40; }, text: 'Past the last line the Drafts wake. Strike them, or keep back and use the arm.' },
   { id: 'ladder', when: (g) => !!(g.writing && g.writing.learned && g.sherds && !g.sherds.found.has('high')) && Math.hypot(g.controller.pos.x + 12.5, g.controller.pos.z + 45.5) < 7 && g.controller.pos.y < 6.5, text: 'Something glints up there, too high to climb. Raise the writing hand and look up: the line climbs with your eye.' },
   { id: 'hodjoint', when: (g) => { const H = g.low && g.low.hod; return !!(H && H.on && flag(g, 'plumb') && !flag(g, 'hodKnelt') && H.d < 45 && H.mode === 'walk'); }, delay: 14, text: { keyboard: 'Its joints light up as it lifts each leg. Hold Z to keep your eyes on it, and throw (V) while one is lit.', gamepad: 'Its joints light up as it lifts each leg. Hold LT to keep your eyes on it, and throw (RB) while one is lit.', touch: 'Its joints light up as it lifts each leg. Hold Focus to keep your eyes on it, and throw (Plumb) while one is lit.' } },
   { id: 'hodpin', when: (g) => { const H = g.low && g.low.hod; return !!(H && H.on && H.rider.aboard && H.out < 1 && H.pins.every((p) => p.hp === 3)); }, delay: 14, text: 'The pins that hold the bed down can be broken out. A heavy blow does it quickest.' },
-  { id: 'hurt', when: (g) => g.player.health.current < g.player.health.max * 0.6, text: 'You are coming apart. Step back onto written ground: the Ouren will mend you if you stand near them.' },
+  { id: 'hurt', when: (g) => g.player.health.current < g.player.health.max * 0.6, text: (g) => (g.controller.pos.x > 60 ? 'You are coming apart. Get clear of it for a moment: a fire you have rested at will make you whole.' : 'You are coming apart. Step back onto written ground: the Ouren will mend you if you stand near them.') },
   { id: 'softer', when: (g) => !!(g.journey && g.journey.near3 && g.config.combat.harm === 'full' && !g.cine), delay: 4, text: 'If a fight is more than you want: Pause, Settings, Blows he takes. Softer, or Light. Nothing else changes, and you can put it back.' },
-  { id: 'wave', when: (g) => named(g) && g.journey && g.journey.playT > 300 && !flag(g, 'wave'), text: { keyboard: 'R: become a wave of light. Fast, and quiet. R again to return.', gamepad: '◀: become a wave of light. Fast, and quiet.', touch: 'Wave: become a wave of light. Fast, and quiet.' } },
   { id: 'story', when: (g) => { const S = g.village && g.village.stories; return !!(S && !S.finale && S.cur && S.cur.some((o) => { const p = g.village.person(o.B.lead); return o.st.day < S.day && p && p.ready && !p.inside && dist(g, p) < 14 && p.task && p.task.act.story; })); }, text: 'They are in the middle of something of their own. Stay a while, and watch.' },
 ];
 const dist = (g, p) => Math.hypot(p.pos.x - g.controller.pos.x, p.pos.z - g.controller.pos.z);
@@ -124,7 +130,7 @@ export class Journey {
     this.g = game;
     let s = null; try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { /* none */ }
     this.done = new Set((s && s.done) || []); this.tried = new Set((s && s.tried) || []);
-    this.playT = (s && s.playT) || 0;
+    this.playT = (s && s.playT) || 0; if (this.done.has('out')) this.done.add('door');
     this.times = (s && s.times) || {}; this.falls = (s && s.falls) || 0;      // for the playtest notes
     // three times undone in about the same place, without long between: he is offered the gentler setting (TIPS softer)
     this._undone = []; game.player.on('collapse', () => { this.falls++; this.save(); const c = game.controller.pos, U = this._undone = [...this._undone.filter((u) => this.playT - u.t < 1500 && Math.hypot(u.x - c.x, u.z - c.z) < 45), { x: c.x, z: c.z, t: this.playT }]; this.near3 = this.near3 || U.length >= 3; });
@@ -163,7 +169,11 @@ export class Journey {
     for (const t of TRY) if (!this.tried.has(t.id) && t.test(g)) { this.tried.add(t.id); this.times['try:' + t.id] = Math.round(this.playT); changed = true; g.journalNew = true; }
     if (changed) this.save();
     const W = this.where();
-    if (W.i !== this.curAct) {
+    if (!W.step && !this.off && !g.cine && !this.done.has('all')) {     // the last of it: said once
+      this.done.add('all'); this.save(); setTimeout(() => hud.actCard('\u00b7', 'Written', 'as far as the roads go, and home again'), 2600);
+      setTimeout(() => hud.toast('The roads are open', '<i>Everything you were asked to do is done. The Ouren will go on with their days, and the posts will take you anywhere you have been.</i>', 8), 9000);
+    }
+    if (W.i !== this.curAct && !g.cine) {      // (an act that begins while the ending plays has its card after it)
       const first = this.curAct < 0;
       this.curAct = W.i;
       if (!this.off && !g.cine && ACTS[W.i].card !== false && (!first || W.i === 0 && !this.done.size)) setTimeout(() => hud.actCard(ACTS[W.i].n, ACTS[W.i].title, ACTS[W.i].sub), first ? 3800 : 1600);
@@ -186,7 +196,7 @@ export class Journey {
       this._tipWait[T.id] = (this._tipWait[T.id] || 0) + 0.5;
       if (this._tipWait[T.id] < (T.delay || 0)) continue;
       this.tips.add(T.id); try { localStorage.setItem(TIPS_KEY, JSON.stringify([...this.tips])); } catch (e) { /* */ }
-      const d = g.input.lastDevice, text = typeof T.text === 'string' ? T.text : (T.text[d] || T.text.keyboard);
+      const d = g.input.lastDevice, text = typeof T.text === 'function' ? T.text(g) : typeof T.text === 'string' ? T.text : (T.text[d] || T.text.keyboard);
       g.hud.tip(text);
       this.tipT = 14; return;
     }
