@@ -391,6 +391,8 @@ if (part('shore'))
         if (!used && S.near !== t) o.stuck.push(t.id);
         if (n > 900) o.far.push([t.id, n]);
       }
+      S.goal = null; // the last of them has been walked to, and would be spoken to
+      if (S.say0) S.skip();
       const q = S.about;
       q.open();
       o.list = document.querySelectorAll('#goto .gl button').length;
@@ -409,7 +411,7 @@ if (part('shore'))
       document.querySelector('#sh-up').click();
       let n = 0;
       while (S.on && n < 1500) (adv(5, null, false), (n += 5));
-      o.left = !S.on || G.panel === 'tides' || G.panel === 'talk' ? n : 'still there';
+      o.left = !S.on || ['tides', 'talk', 'shask'].includes(G.panel) ? n : 'still there'; // or somebody has something to say before you go
       return o;
     }); // prettier-ignore
     ok(`${w}x${h}: everybody and everything can be walked to from the list`, r.n > 25 && !r.stuck.length && !r.far.length, r);
