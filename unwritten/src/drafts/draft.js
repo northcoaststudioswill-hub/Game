@@ -125,7 +125,10 @@ export class Draft {
     if (!ray && !this.reaches(point)) return false;      // a blow has to touch it
     // reeling (struck, or a stroke turned aside), it is open; broken (a parry, a heavy), more so
     const open = this.mode === 'stagger' ? (this.broken ? 1.5 : 1.35) : 1;
+    const met = !ray && this.committed && this.told && !this.hurtDone && !this.unparry, whole = this.hp > this.maxHp - 0.01;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * (held ? 1.6 : 1) * open;   // bound in his line, it tears more easily
+    // the slightest of them (a gesture sketch) would come apart at one blow: met in its stroke while still whole, it is turned, not undone
+    if (met && whole && power < 1.75) this.hp = Math.max(this.hp, 0.4);
     this.flash = 1; this._ghostNow = true; this._step = -1;       // drawn again at once: the hit-stop holds on the struck pose
     const pi = this.nearestPart(point), local = point.clone().applyMatrix4(this._inv.copy(this.parts[pi]).invert());
     if (ray) { this.wound.part = pi; this.wound.local.copy(local); this.mats.uniforms.uWound.value.copy(point); }
@@ -134,7 +137,7 @@ export class Draft {
     const l = Math.hypot(dx, dz) || 1;
     if (this.hp <= 0.05) { this.enter('inked'); this.faceBlow(dx, dz); this.fellX = dx / l; this.fellZ = dz / l; this.wound.part = pi; this.wound.local.copy(local); this.jolt(point, dx, dz, 0.5); this.vel.set(dx / l * 2.4, 0, dz / l * 2.4); return true; }
     // met during its tell by a blow that lands first (before its stroke reaches him): read, and turned, the same as a parry
-    if (!ray && this.committed && this.told && !this.hurtDone && !this.unparry) { this.drafts.parry(this); return true; }
+    if (met) { this.drafts.parry(this); return true; }
     const heavy = !ray && power >= 1.75;                 // the heavy, the plunge, a riposte, a run-in third blow
     // committed to a stroke it has not decided yet, or too worked to be moved (poise): a light blow tears it
     // without moving it. A heavy breaks it; so, for the poised, does every few blows.

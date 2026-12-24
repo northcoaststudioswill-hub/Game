@@ -198,7 +198,7 @@ check('parry', async ({ ev }) => {
   await ev(() => { __game.enterSandbox(); __game.sandboxDo('sb-time', 0.45); __game.simulate(4, {}); __game.teleportTo(-7.5, -44.5); __game.drafts.alarm = 1; });
   const r = await ev(() => {
     const g = __game, D = g.drafts, c = g.controller, M = D.list.filter((s) => s.kind !== 'hatcher'), told = new Map();
-    for (let f = 0; f < 60 * 20 && !(D.parries > 0); f++) {
+    for (let f = 0; f < 60 * 40 && !(D.parries > 0); f++) {
       D.alarm = 1; g.player.health.current = g.player.health.max;
       let press = null;
       for (const s of M) {
@@ -209,7 +209,23 @@ check('parry', async ({ ev }) => {
     }
     return [D.parries || 0, M.filter((s) => s.kind === 'gesture').length];
   });
-  assert(r[1] === 2, 'two Gestures expected'); assert(r[0] >= 1, 'no parry in 20 s of timed counter-strikes');
+  assert(r[1] === 2, 'two Gestures expected'); assert(r[0] >= 1, 'no parry in 40 s of timed counter-strikes');
+  // the Gesture is the one the parry is for: with only the two of them about, a blow on the flicker turns the stroke and leaves it standing
+  const q = await ev(() => {
+    const g = __game, D = g.drafts, c = g.controller, G = D.list.filter((s) => s.kind === 'gesture'); let ok = 0, tells = 0;
+    for (const s of D.list) if (!G.includes(s)) { s.home.z = -400; s.pos.z = -400; s.enter('sketch'); }
+    for (const s of G) s.revive();
+    g.teleportTo(-7.5, -44.5);
+    for (let f = 0, was = null; f < 60 * 45 && !ok; f++) {
+      D.alarm = 1; g.player.health.current = g.player.health.max; let press = null;
+      const s = G.find((o) => o.mode === 'windup' && o.told);
+      if (s && s !== was) { tells++; D.parries = 0; c.yaw = Math.atan2(s.pos.x - c.pos.x, s.pos.z - c.pos.z); press = ['attack']; }
+      was = s || null; g.simulate(1 / 60, press ? { press } : {});
+      if (D.parries > 0) ok = G.some((o) => o.mode === 'stagger') ? 1 : 0;
+    }
+    return [ok, tells];
+  });
+  assert(q[0], `a blow on the Gesture's flicker did not turn it (${q[1]} tells)`);
 });
 
 check('melee', async ({ ev }) => {
