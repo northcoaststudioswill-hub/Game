@@ -94,14 +94,16 @@ export function escarpmentGeometry(strata, detail = 1) {
   }
   P.push(line[line.length - 1]);
   const nu = P.length - 1, nv = Math.round(64 * detail);
-  const topY = (z) => lerp(-33.5, 29, smoothstep(42.5, 49, Math.abs(z)));
+  // (its top goes up in behind the valley mesh's own lower edge, and a little in under it: from the stair's foot he looks
+  // up past that edge, and a top line level with it showed the sky through)
+  const topY = (z) => lerp(-28, 29, smoothstep(42.5, 49, Math.abs(z)));
   const g = gridSurface(nu, nv, (u, v, p) => {
     const i = Math.min(nu, Math.round(u * nu)), [x, z] = P[i], a = P[Math.max(0, i - 1)], b = P[Math.min(nu, i + 1)];
     let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
     const nxo = tz, nzo = -tx;                       // outward (east-ish): the path runs north to south... rotate
     const yb = lowY(x + nxo * 14, z + nzo * 14) - 3, yt = topY(z), t = 1 - v;   // t: 0 at the top, 1 at the foot
     const y = lerp(yt, yb, Math.pow(t, 0.92));
-    const off = 1.2 * t + 9.5 * Math.pow(t, 3.2) + 2.2 * (fbm2(x * 0.05 + 4, y * 0.06, 2) - 0.5) * Math.sin(t * Math.PI);
+    const off = 1.2 * t - 1.3 * Math.pow(v, 8) * smoothstep(47, 40, Math.abs(z)) + 9.5 * Math.pow(t, 3.2) + 2.2 * (fbm2(x * 0.05 + 4, y * 0.06, 2) - 0.5) * Math.sin(t * Math.PI);
     p.set(x + nxo * off, y, z + nzo * off);
   });
   // (the grid's u runs north to south along the face, v up it: make sure it faces out, east)

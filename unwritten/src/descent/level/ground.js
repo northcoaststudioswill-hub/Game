@@ -118,7 +118,7 @@ const outside = (x, z) => Math.hypot(Math.max(0, BOUNDS.x0 - 2 - x, x - (BOUNDS.
 /** 0..1: how much the eroded mass stands here (1 inside the level, falling away outside it and toward Ahn-Meru). */
 export function massWeight(x, z) {
   const a = Math.hypot(x - AHN.x, z - AHN.z);
-  return (1 - smoothstep(0, 10, outside(x, z))) * smoothstep(AHN.cut + 1, AHN.cut + 6, a);
+  return (1 - smoothstep(0, 10, outside(x, z) + 7 * (fbm2(x * 0.07 + 11, z * 0.07 + 3, 2) - 0.5) * smoothstep(0, 3, outside(x, z)))) * smoothstep(AHN.cut + 1, AHN.cut + 6, a);
 }
 /** Top of the mass: banks of beds, higher by the narrows and round the fight, a ridge toward Ahn-Meru. */
 function massTop(x, z) {
@@ -133,7 +133,9 @@ function massTop(x, z) {
 /** The analytic height (used once, to fill the table). */
 export function groundField(x, z) {
   const f = floorAt(x, z), fd = f.d;
-  const lo = lowY(x, z) + 0.3;
+  // (off the mass it goes down in under the far low country, along an uneven line, so that from the stair above no
+  // square of it shows lying on the land; not toward Ahn-Meru, whose own ground meets it there)
+  const lo = lowY(x, z) + 0.3 - 1.5 * smoothstep(AHN.cut + 5, AHN.cut + 12, Math.hypot(x - AHN.x, z - AHN.z));
   if (f.flat) return f.y;
   let floor = f.y;
   if (f.d < 2) floor += (fbm2(x * 0.3 + 3, z * 0.3 - 1, 2) - 0.5) * (f.kind === 'road' ? 0.05 : 0.22) * smoothstep(-2.5, 0, f.d);

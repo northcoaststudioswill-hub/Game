@@ -17,6 +17,7 @@ import { glowSprite } from './lightLines.js';
 import { WAY, WAY_END, terrainHeight, wayDist } from '../world/layout.js';
 import { lowY } from '../world/distant.js';
 import { wingGeometry, GLAZE } from '../world/fauna.js';
+import { Underfoot } from '../world/underfoot.js';
 
 const STORE = 'unwritten.kolu';
 const ROW18 = { x0: 88.2, x1: 101.8, z: -7.6 };
@@ -181,6 +182,12 @@ export class KolusWay {
     const C = world.collision, S = world.site, ground = (x, z) => C.groundHeight(x, z, C.terrain(x, z) + 2.2);
     // where the stair begins (needed by the stair's drifts and wear, built before the rest of the lip)
     this.stairTopY = terrainHeight(S.waydown.x, S.waydown.z);
+
+    // what lies loose along the foot of the walls either side: gravel, small blocks off the beds, dry grass where a
+    // night's damp keeps (none on the opened row's glass, or where the stones were sung to)
+    { const o = {}, d = (x, z) => wayDist(x, z, o) - o.hw - 0.6;
+      this.under = new Underfoot(world, this.group, { id: 'way', box: [54, -17, 121, 14], y: terrainHeight, d, coord: (x, y, z) => y + world.strata.warp(x, y, z), pan: 0.35, grow: 0.7, seed: 23,
+        bare: (x, z) => (x > ROW18.x0 - 2 && x < ROW18.x1 + 2 && Math.abs(z - ROW18.z) < 3) || S.kolu.some(([a, b]) => Math.hypot(x - a, z - b) < 1.4) }); }
 
     // the song-stones
     const mat = new THREE.MeshStandardMaterial({ color: '#b0643f', roughness: 0.82 });
@@ -718,7 +725,7 @@ export class KolusWay {
     // cloth; it is gone again when it comes up at dusk
     {
       const geo = new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-      const mat = world.mats ? world.mats.terrain : new THREE.MeshStandardMaterial({ color: '#cdb38e', roughness: 1 });   // the ground's own material, so the heave reads as the sand itself
+      const mat = world.mats ? world.mats.ground : new THREE.MeshStandardMaterial({ color: '#cdb38e', roughness: 1 });   // the ground's own material, so the heave reads as the sand itself
       const hv = new THREE.InstancedMesh(geo, mat, this.beetles.length); hv.instanceMatrix.setUsage(THREE.DynamicDrawUsage); hv.receiveShadow = true; hv.name = 'tally-heaves';
       this.group.add(hv); this.heaves = hv; this._heaveT = -1;
     }
@@ -1069,6 +1076,7 @@ export class KolusWay {
   }
 
   update(dt, player, sound, night = 0) {
+    this.under.update(dt, player);
     this.night = night;
     // from back in the valley none of this can be seen: skip drawing it at all
     this.group.visible = player.x > 12;

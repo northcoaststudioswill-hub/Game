@@ -10,6 +10,7 @@ import { createSedimentShared, sedimentMaterial } from './sedimentMaterial.js';
 import { butte, sweep, superSection, prism, rect, circle, wallStrip, line, arc, revolve, disc, denseLoop } from './sedgen.js';
 import { buildTerrainGeometry, terrainGrid } from './terrain.js';
 import { pieces } from './lod.js';
+import { valleyGround, groundedValley } from './underfoot.js';
 import { CollisionWorld } from '../physics/colliders.js';
 import { SITE, WATER_Y, WAY, WAY_END, terrainHeight, pathMask, pathDist, streamDist, wayDist, stairY, clampToBounds } from './layout.js';
 import { buildFlora } from './flora.js';
@@ -36,6 +37,7 @@ export function buildFirstStratum(opts = {}) {
 
   const mats = {
     terrain: sedimentMaterial(shared, { row: ROW.STONE, dust: 0.16, mask: 0.6, lam: 40, wobble: 5.0, ripple: 1, varnish: 0.9 }),
+    ground: valleyGround(sedimentMaterial(shared, { row: ROW.STONE, dust: 0.16, mask: 0.6, lam: 40, wobble: 5.0, ripple: 1, varnish: 0.9 })),   // the same, under his feet: the near detail
     stone: sedimentMaterial(shared, { row: ROW.STONE, dust: 0.42, lam: 46, varnish: 0.7 }),
     far: sedimentMaterial(shared, { row: ROW.STONE, dust: 0.42, lam: 46, varnish: 0.7, cloud: true }),   // the far country: cloud shadows
     arch: sedimentMaterial(shared, { row: ROW.ARCH, dust: 0.16, glow: 0.32, lam: 90, wobble: 0.22, grain: 0.7 }),
@@ -50,8 +52,10 @@ export function buildFirstStratum(opts = {}) {
   // ------------------------------------------------------------------ terrain
   const n = Math.round(300 * Math.sqrt(detail));
   const grid = { x0: -80, x1: 84, z0: -86, z1: 78, nx: n, nz: n, cx: 2, cz: -4, focus: 0.6 };
-  const terrainGeo = buildTerrainGeometry(strata, T, pathMask, grid);
-  const terrain = new THREE.Mesh(terrainGeo, mats.terrain);
+  const _sw = {}, wet = (x, z) => streamDist(x, z, _sw) - _sw.w;
+  const lived = (x, z) => Math.max(smoothstep(8.5, 6, Math.hypot(x + 12.7, z - 9.3)), smoothstep(8.5, 6, Math.hypot(x - 13, z - 30)));
+  const terrainGeo = groundedValley(buildTerrainGeometry(strata, T, pathMask, grid), pathDist, wet, lived);
+  const terrain = new THREE.Mesh(terrainGeo, mats.ground);
   terrain.receiveShadow = true; terrain.castShadow = false; terrain.name = 'terrain';
   group.add(...pieces(terrain, { size: 48 }));
   // the land east of the valley, down Kolu's Way to the lip: a second patch that shares the first one's eastern
@@ -59,7 +63,7 @@ export function buildFirstStratum(opts = {}) {
   {
     const { zs } = terrainGrid(grid), z = Array.from(zs).filter((v) => v > -46 && v < 46);
     const nE = Math.round(84 * Math.sqrt(detail)), x = []; for (let i = 0; i <= nE; i++) x.push(lerp(84, WAY_END + 11, i / nE));
-    const east = new THREE.Mesh(buildTerrainGeometry(strata, T, pathMask, { xs: x, zs: z }), mats.terrain);
+    const east = new THREE.Mesh(groundedValley(buildTerrainGeometry(strata, T, pathMask, { xs: x, zs: z }), pathDist, wet, lived), mats.ground);
     east.receiveShadow = true; east.castShadow = false; east.name = 'terrain-east';
     group.add(east);
   }
@@ -424,10 +428,11 @@ export function buildFirstStratum(opts = {}) {
       }
     }
 
-    // down the Way: boulders on the shelves, hoodoos against the walls, rubble where the walls let go
+    // down the Way: boulders on the shelves, hoodoos at the foot of the walls (standing on the floor: set any further in,
+    // their feet hang out of the slope), rubble where the walls let go
     const way = [[70, -3.5, 1.4, 1.0, 1.3], [77, 6.5, 1.7, 1.3, 1.1], [84.5, -8.5, 1.3, 0.9, 1.4], [90, 7.5, 1.9, 1.4, 1.2], [99, -6.5, 1.2, 0.8, 1.0], [104, 7, 1.5, 1.1, 1.3], [112, -1.5, 1.1, 0.8, 1.2], [74, -6.5, 1.0, 1.6, 1.0]];
     way.forEach(([x, z, r, h, sx], k) => rock({ x, z, radius: r, height: h, seed: 610 + k, sx, yaw: k * 1.7, profile: BOULDER, amp: 0.16, lobes: 0.2, fracture: 0.1, rowH: q(0.1), segLen: q(0.26), sink: 0.5, capRise: 0.03, walk: true }));
-    for (const [x, z, r, h, s] of [[68.5, 7.5, 1.1, 6.8, 620], [80, -13, 1.3, 8.4, 621], [95, 12.5, 1.2, 7.6, 622], [108, -9.5, 1.0, 6.2, 623], [115, 9.5, 0.9, 5.4, 624]]) {
+    for (const [x, z, r, h, s] of [[68.5, 6.6, 1.1, 6.8, 620], [80, -10.7, 1.3, 8.4, 621], [95, 8.9, 1.2, 7.6, 622], [108, -6.9, 1.0, 6.2, 623], [115, 9.5, 0.9, 5.4, 624]]) {
       rock({ x, z, radius: r, height: h, seed: s, profile: HOODOO, amp: 0.24, lobes: 0.14, fracture: 0.06, rowH: q(0.13), segLen: q(0.3), walk: false, cr: 0.8, leanX: (wr() - 0.5) * 0.06, leanZ: (wr() - 0.5) * 0.06 });
     }
     for (let k = 0; k < 12; k++) {
