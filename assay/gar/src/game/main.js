@@ -1296,20 +1296,24 @@ async function enterRoom(i, resumed = false) {
     const came = !resumed && i > 0 && await comes(room, i, card);   /* he has walked there: the card was up over that */
     Audio.play(room.time === 'dawn' ? 'dawn' : 'horn', room.type === 'battle' ? 0 : 3); if (room.time === 'thunder') setTimeout(() => G.world.lightning({ near: false }), 900);
     G.mode = 'intro'; G.skipShot = false;   /* and a press goes straight in */ ui.setVeil(false); if (!came) card();
+    const found = foundAt(room), held = !found && room.type === 'battle' && stake(room); let cutAt = held ? 2.0 : 1.35;
     {   /* a breath before the day starts: who has come, by what kind of day it is; and then over his shoulder, toward them (OURS). Heights are off the ground under each of them: the banks slope */
       let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
       let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1, H = (x, z) => G.world.height(x, z); dx /= l; dz /= l;
       const from = (ox, oz, b, s, h, low = 0.45) => { const x = ox - dx * b - dz * s, z = oz - dz * b + dx * s; return [x, Math.max(H(ox, oz) + h, H(x, z) + low), z]; };
       const open = (p, q) => { let m = 9; for (const u of [0, 0.35, 0.7]) for (const t of G.world.blockers) if (!t[3]) m = Math.min(m, Math.hypot(t[0] - p[0] - (q[0] - p[0]) * u, t[1] - p[2] - (q[2] - p[2]) * u) - t[2]); return m; };
       const best = (mk, q) => (open(mk(1), q) >= open(mk(-1), q) - 0.3 ? 1 : -1), lead = room.type === 'blade' && G.foes.find(f => f.kind === 'd');
-      if (lead) { const w = best(k => closeUp(lead, 2.9, k * 0.9, 0)[0], lead.pos.toArray()); G.cam.cut(closeUp(lead, 2.9, w * 0.9, -0.05), closeUp(lead, 2.2, w * 0.55, 0), 1.6); cue(lead, { look: () => K.headPos(), face: 'cool' }); }
+      if (found) cutAt = found.shot(lead);
+      else if (held) G.cam.cut(...held, 2.4);
+      else if (lead) { const w = best(k => closeUp(lead, 2.9, k * 0.9, 0)[0], lead.pos.toArray()); G.cam.cut(closeUp(lead, 2.9, w * 0.9, -0.05), closeUp(lead, 2.2, w * 0.55, 0), 1.6); cue(lead, { look: () => K.headPos(), face: 'cool' }); }
       else { const q = [fx, H(fx, fz) + (room.type === 'battle' ? 1.2 : 1.05), fz], mk = room.type === 'battle' ? (k) => from(fx, fz, 2.4, k * 7.4, 2.3, 1.2) : (k) => from(fx, fz, 5.6, k * 1.3, 0.6), w = best(mk, q), a = mk(w); G.cam.cut([a, q], [a.map((v, i) => v + (q[i] - v) * (i === 1 ? 0 : 0.14)), q], 1.6); }
-      for (const f of G.foes) if (f !== lead) f.move.set(-dx * 0.45, -dz * 0.45); K.pose = 'low'; for (const f of G.allies) f.pose = f.after;   /* they are already on their way; the one who has been taught stands */
-      const c = G.cam.shot, ky = H(K.pos.x, K.pos.z), mx = K.pos.x + dx * l * 0.6, mz = K.pos.z + dz * l * 0.6, look = [mx, (ky + H(mx, mz)) / 2 + 1.25, mz];
-      beat(1.35, () => { if (G.cam.shot === c && G.room === room) { const v = (k) => from(K.pos.x, K.pos.z, 5.4, k * 2.0, 2.3, 1.3), w = best(v, look); G.cam.cut([v(w), look], [from(K.pos.x, K.pos.z, 4.4, w * 1.6, 2.05, 1.2), look], 2.0); squareUp(room, dx, dz); } });
+      const onWay = () => { for (const f of G.foes) if (f !== lead) f.move.set(-dx * 0.45, -dz * 0.45);
+        const halt = () => { if (G.room !== room || G.mode !== 'intro') return; for (const f of G.foes) if (f.move.lengthSq() && [K, ...G.allies].some(o => Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < 3.7)) f.move.set(0, 0); setTimeout(halt, 30); }; halt(); };   /* and no nearer than that before it has begun */ if (held) after(cutAt - 1.35, room, onWay); else if (!found) onWay(); K.pose = 'low'; for (const f of G.allies) f.pose = f.after;   /* they are already on their way; the one who has been taught stands */
+      const ky = H(K.pos.x, K.pos.z), mx = K.pos.x + dx * l * 0.6, mz = K.pos.z + dz * l * 0.6, look = [mx, (ky + H(mx, mz)) / 2 + 1.25, mz];
+      after(cutAt, room, () => { { if (found) { found.back(); onWay(); } const v = (k) => from(K.pos.x, K.pos.z, 5.4, k * 2.0, 2.3, 1.3), w = best(v, look); G.cam.cut([v(w), look], [from(K.pos.x, K.pos.z, 4.4, w * 1.6, 2.05, 1.2), look], 2.0); squareUp(room, dx, dz); } });
     }
-    await wait(room.type === 'battle' ? 4.5 : 3.0);
-    for (const f of G.foes) { f.move.set(0, 0); G.cue.delete(f); } for (const f of [K, ...G.allies]) f.pose = null;
+    await wait((room.type === 'battle' ? 3.15 : 1.65) + cutAt); found?.back();
+    for (const f of G.foes) { f.move.set(0, 0); G.cue.delete(f); if (f.kind === 'f') { f.pose = null; f.anim.altRate = 0; } } for (const f of [K, ...G.allies]) f.pose = null;
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
   else if (room.kind === 'pairing') pairingRoom(day, A, i === 0);
@@ -1318,6 +1322,79 @@ async function enterRoom(i, resumed = false) {
   else if (room.kind === 'night') nightRoom(room);
   else if (room.kind === 'stack') stackRoom(room);
   else fordRoom();
+}
+// something a little later in the same opening, unless it has been pressed past
+const after = (s, room, fn) => { const e = G.t + s, k = () => { if (G.room !== room || G.mode !== 'intro' || G.trek) return; if (G.t >= e) fn(); else setTimeout(k, 30); }; k(); };
+// What they were doing there (OURS: staging, no words). A patrol, or a blade and his file, is come upon at something, and what it is goes by the ground: stood round
+// the Assayers' cache that nobody may touch; at the cut wood; down at the water; under their own standard, half asleep; at their bread. Or it is coming over the
+// river, and the one in front puts a hand up. One of them looks round, and then all of them. Where a thing is: world/campsite.js
+const AT_IT = {
+  ribbon:   { at: () => [-9.5, 6.5, 0.95], r: 1.2, do: ['crane', 'fold', 'hug2'], face: ['wonder', 'uneasy', 'worry'] },
+  wood:     { at: () => [31.6, 12.2, 0.4], r: 1.25, do: ['kneel', 'sitKnee', 'hug2'], face: ['strain', 'plain', 'plain'] },
+  bank:     { at: () => shore(), row: true, do: ['kneel', 'sitBack', 'sitKnee'], face: ['plain', 'warm', 'plain'] },
+  farbank:  { at: () => [4.5, -11.5, 1.1], r: 1.05, turns: [0.5, 1.5, -0.7], do: ['sitHug', 'sitBack', 'sitKnee'], face: ['shut', 'plain', 'plain'] },
+  bend:     { at: () => mid(), r: 0.95, do: ['bread', 'breadChew', 'sitKnee'], face: ['plain', 'warm', 'plain'], bread: true },
+  meadow:   { file: true, front: 'order', to: [3.3, 9.6] },
+  shallows: { file: true, front: 'hush' },
+};
+const mid = () => { let x = 0, z = 0; for (const f of G.foes) { x += f.pos.x / G.foes.length; z += f.pos.z / G.foes.length; } return [x, z, 0.3]; };
+// the nearest of the river to where they are, and which way it lies
+function shore() { const [x, z] = mid(), W = G.world; for (let d = 0.4; d < 7; d += 0.3) for (let j = 0; j < 24; j++) { const a = j * 0.262, p = x + Math.sin(a) * d, q = z + Math.cos(a) * d; if (W.waterDepth(p, q) > 0.03) return [p - Math.sin(a) * 0.55, q - Math.cos(a) * 0.55, 0.1, a]; } return null; }
+function foundAt(room) {
+  const S = AT_IT[room.arena], K = G.kael, W = G.world; if (!S || room.type === 'battle' || G.foes.length < 2) return null;
+  const home = G.foes.map(f => [f, f.pos.x, f.pos.z, f.facing]), arena = W.arena, H = (x, z) => W.height(x, z), bits = [];
+  const put = (f, x, z, yaw) => { f.pos.set(x, 0, z); f.facing = yaw; f.vel.set(0, 0, 0); f.place(); f.anim.replant(); f.anim.cape?.teleport(); };
+  const ok = (x, z, w = 0.3) => W.waterDepth(x, z) < w && !W.blockers.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 0.36) && !W.trees.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 0.35) && !home.some(([f]) => f.set1 && Math.hypot(f.pos.x - x, f.pos.z - z) < 0.8);
+  let on = true;
+  const back = () => { if (!on) return; on = false; W.arena = arena; for (const m of bits) m.removeFromParent(); for (const [f, x, z, yaw] of home) { mend(f); f.kit?.show?.(); f.sit = f.kneel = false; f.sitAs = f.sits1; f.pose = null; f.atEase = false; f.anim.altRate = 0; f.move.set(0, 0); cue(f, null); f.c.root.visible = true; put(f, x, z, yaw); settled(f); f.set1 = false; } };
+  for (const [f] of home) { f.sits1 = f.sitAs; f.set1 = false; }
+  W.arena = OPEN;
+  const notice = (f, s, up, face) => { after(s, room, () => { if (on) cue(f, { look: () => K.headPos(), face }); }); after(up, room, () => { if (on) { f.sit = f.kneel = false; f.pose = f.kind === 'd' || f.kind === 'l' ? f.pose : null; f.anim.altRate = 4.5; f.anim.force = true; } }); };
+  const scared = (f, k) => f.kind === 'd' ? 'cool' : f.kind === 'n' ? 'fear' : f.kind === 's' ? 'stern' : ['aghast', 'worry', 'uneasy'][k % 3];
+  const folk = home.map(([f]) => f).sort((a, b) => (a.kind === 'd') - (b.kind === 'd')), kp = [K.pos.x, K.pos.z];
+  if (S.file) {   /* one behind another, over the river toward him */
+    const [x, z] = mid(), l = Math.hypot(kp[0] - x, kp[1] - z), d = [(kp[0] - x) / l, (kp[1] - z) / l], v = 1.15; let n = 0; folk.reverse();
+    folk.forEach((f, k) => { for (const b of [0, 0.6, -0.6]) for (const s of [(k % 2 ? 0.45 : -0.3), 0, 1, -1]) { const p = x - d[0] * (0.7 + k * 1.35 + b) - d[1] * s, q = z - d[1] * (0.7 + k * 1.35 + b) + d[0] * s; if (!f.set1 && ok(p, q, 0.5)) { put(f, p, q, Math.atan2(d[0], d[1])); f.set1 = true; n++; } } });
+    if (n < folk.length) { back(); return null; }
+    strollers(folk, d, v); const F = folk[0];
+    after(1.0, room, () => { if (!on) return; F.move.set(0, 0); F.atEase = false; F.pose = F.kind === 'l' ? 'leanPole' : S.front; F.anim.altRate = 6; if (S.to) F.lockFace = null; cue(F, { look: () => K.headPos(), face: scared(F, 1) }); });
+    folk.slice(1).forEach((f, k) => after(1.3 + k * 0.28, room, () => { if (!on) return; f.move.set(0, 0); f.atEase = false; f.anim.force = true; cue(f, { look: () => K.headPos(), face: scared(f, k) }); }));
+    return { back, shot: (lead) => { const e = [x - d[0] * 0.6, z - d[1] * 0.6]; let best = null, m = -9; for (const t of [0.5, -0.5, 0.8, -0.8, 0.25, -0.25]) { const a = Math.atan2(d[0], d[1]) + t, p = [e[0] + Math.sin(a) * 4.6, 0, e[1] + Math.cos(a) * 4.6], u = Math.min(1, seen(p, [e[0], e[1]])) - Math.abs(Math.abs(t) - 0.5) * 0.3; if (u > m) { m = u; best = p; } }
+      const gy = H(...e), c = [best[0], Math.max(gy + 1.0, H(best[0], best[2]) + 0.7), best[2]], q = [e[0], gy + 1.05, e[1]]; tread(c[0], c[2], 1.2, 1, 0.3); G.cam.cut([c, q], [c.map((o, i) => o + (q[i] - o) * (i === 1 ? 0 : 0.12)), q], 2.8); return 2.35; } };
+  }
+  const A = S.at(); if (!A) { back(); return null; }
+  // the lens first, on his side of it; and they on the far side of the thing, so it is their faces
+  const aK = Math.atan2(kp[0] - A[0], kp[1] - A[1]), D = S.row ? 4.7 : 4.1; let La = aK, m = -9;
+  for (const t of S.row ? [0.75, -0.75, 0.5, -0.5, 1.05, -1.05, 1.4, -1.4] : [0.3, -0.3, 0.7, -0.7, 1.1, -1.1, 1.5, -1.5]) { const a = (S.row ? A[3] : aK) + t, p = [A[0] + Math.sin(a) * D, 0, A[1] + Math.cos(a) * D], q = [A[0] - Math.sin(a) * 0.9, A[1] - Math.cos(a) * 0.9], u = Math.min(1.1, seen(p, q)) - Math.abs(t) * 0.12 - Math.max(0, H(p[0], p[2]) - H(...q) - 0.7) * 0.6;   /* a row at the water is looked at from over the water */ if (u > m) { m = u; La = a; } }
+  let n = 0; folk.forEach((f, k) => { const d = f.kind === 'd';
+    const tries = S.row ? [0, 0.5, -0.5].map(e => { const w = (k - 1) * 1.25 + e, b = d ? 1.5 : 0; return [A[0] + Math.cos(A[3]) * w - Math.sin(A[3]) * b, A[1] - Math.sin(A[3]) * w - Math.cos(A[3]) * b, A[3]]; })
+      : [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95].map(e => { const a = La + Math.PI + (d ? -0.75 : (S.turns || [0.15, 1.15, -0.95])[k % 3]) + e, R = d ? S.r + 1.25 : S.r; return [A[0] + Math.sin(a) * R, A[1] + Math.cos(a) * R, a + Math.PI]; });
+    for (const [x, z, yaw] of tries) if (!f.set1 && ok(x, z)) { put(f, x, z, yaw); f.set1 = true; n++; } });
+  if (n < folk.length) { back(); return null; }
+  const thing = new THREE.Vector3(A[0] + (S.row ? Math.sin(A[3]) * 1.5 : 0), H(A[0], A[1]) + A[2], A[1] + (S.row ? Math.cos(A[3]) * 1.5 : 0));
+  folk.forEach((f, k) => { const w = f.kind === 'l' ? 'leanPole' : f.kind === 'd' ? 'easy' : S.do[k % 3]; f.move.set(0, 0); f.guarding = false;
+    if (w.startsWith('sit') || w.startsWith('bread')) { f.sit = true; f.sitAs = w; } else if (w === 'kneel') { f.kneel = true; f.anim.moves.stances.kneel = f.anim.moves.stances.kneel || K.anim.moves.stances.kneelBy; } else f.pose = w;
+    if (f.kind !== 'l' && f.kind !== 'd') { const u = f.facing; layBlade(f, f.pos.x + Math.sin(u) * 0.25 - Math.cos(u) * 0.6, f.pos.z + Math.cos(u) * 0.25 + Math.sin(u) * 0.6, u + 0.35); }
+    if (S.bread && f.sit && w.startsWith('bread')) for (const h of ['gripR', 'gripL']) { const b = mealThings(G.kael).a.clone(); b.visible = true; b.position.set(0, 0, 0); f.c.sockets[h].add(b); bits.push(b); }
+    settled(f); cue(f, { look: f.kind === 'd' ? null : () => thing, face: f.kind === 'd' ? 'cool' : S.face[k % 3] }); f.anim.replant(); });
+  return { back, shot: (lead) => {
+    const q = [A[0] - Math.sin(La) * 0.5, H(A[0], A[1]) + 0.8, A[1] - Math.cos(La) * 0.5], at = (d, h, t = 0) => { const x = A[0] + Math.sin(La + t) * d, z = A[1] + Math.cos(La + t) * d; return [x, Math.max(q[1] - 0.8 + h, H(x, z) + 0.6), z]; }, a = at(D, 1.25), b = at(D - 0.5, 1.15, 0.05);
+    for (const u of [0, 0.3, 0.6]) tread(a[0] + (q[0] - a[0]) * u, a[2] + (q[2] - a[2]) * u, 1.2, 1, 0.3);
+    G.cam.cut([a, q], [b, q], 3.0);
+    const first = lead || folk[0]; notice(first, 0.95, 1.45, scared(first, 0)); folk.filter(f => f !== first).forEach((f, k) => notice(f, (lead ? 1.5 : 1.25) + k * 0.2, 1.6 + k * 0.22, scared(f, k + 1)));
+    if (!lead) return 2.5;
+    after(2.45, room, () => { if (!on) return; lead.facing = Math.atan2(kp[0] - lead.pos.x, kp[1] - lead.pos.z); lead.place(); lead.anim.replant(); lead.c.root.updateMatrixWorld(true);
+      const [c, l] = closeUp(lead, 2.3, 0.6, -0.04); for (const f of folk) if (f !== lead && offLine(f.pos.x, f.pos.z, [c[0], c[2]], [l[0], l[2]]) < 0.75) f.c.root.visible = false;   /* nobody's hair in front of him */
+      G.cam.cut([c, l], closeUp(lead, 1.9, 0.4, 0), 1.6); });
+    return 3.6; } };
+}
+// What a battle is over (OURS): seen first from beside the thing itself, with the two lines beyond it. Violet's standard, or Teal's, or the wood
+const STAKES = { meadow: [7.6, 11.2, 1.7], farbank: [4.5, -11.5, 1.6], wood: [31.6, 12.2, 0.75] };
+function stake(room) {
+  const S = STAKES[room.arena], K = G.kael; if (!S) return null; const [x, z] = mid(), H = (a, b) => G.world.height(a, b), m = [(x + K.pos.x) / 2, (z + K.pos.z) / 2], l = Math.hypot(S[0] - m[0], S[1] - m[1]) || 1, d = [(S[0] - m[0]) / l, (S[1] - m[1]) / l]; let best = null, u = 0.05;
+  for (const s of [0.8, -0.8, 1.2, -1.2]) { const p = [S[0] + d[0] * 1.9 - d[1] * s, 0, S[1] + d[1] * 1.9 + d[0] * s], e = seen(p, m); if (e > u) { u = e; best = p; } }
+  if (!best) return null; const y = Math.max(H(best[0], best[2]) + 0.9, H(S[0], S[1]) + S[2]), q = [m[0], H(...m) + 1.1, m[1]]; tread(best[0], best[2], 1.2, 1, 0.3);
+  return [[[best[0], y, best[2]], q], [[best[0] - d[0] * 0.5, y - 0.08, best[2] - d[1] * 0.5], q]];
 }
 // drawn up behind the dark: Teal in a file across the way they came, whoever leads them a step back; Violet either side of Kael, with ground between the two
 function formUp() {
@@ -1336,12 +1413,14 @@ function squareUp(room, dx, dz) {
   const K = G.kael, big = room.type === 'battle', c = G.cam.shot, on = (s, fn) => { const e = G.t + s, k = () => { if (G.room !== room || G.mode === 'fight' || G.mode === 'hub') return; if (G.t >= e) fn(); else setTimeout(k, 30); }; k(); };
   G.allies.forEach((f, i) => on(0.2 + i * 0.27, () => { f.pose = null; Audio.play('laid', 0.5); }));
   G.foes.forEach((f, i) => on((big ? 0.95 : 0.8) + ((i * 5) % 7) * 0.08, () => f.move.set(0, 0)));
+  if (big) for (const f of G.foes) if (f.kind === 'f') { on(1.45, () => { f.anim.altRate = 5; f.pose = 'orderUp'; }); on(2.2, () => { f.pose = 'order'; }); on(2.95, () => { f.pose = null; f.anim.altRate = 0; }); }   /* somebody has to tell them to */
   on(big ? 2.35 : 1.0, () => { K.pose = null; Audio.play('laid', 0.9); });
   if (big) beat(1.35, () => { if (G.cam.shot !== c || G.room !== room) return;
     const H = (x, z) => G.world.height(x, z), all = [K, ...G.allies, ...G.foes].filter(f => f.c.root.visible), u = all.map(f => (f.pos.x - K.pos.x) * dx + (f.pos.z - K.pos.z) * dz), lo = Math.min(...u), hi = Math.max(...u), mid = (lo + hi) / 2, half = (hi - lo) / 2, T = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
     const mx = K.pos.x + dx * mid, mz = K.pos.z + dz * mid, far = (s) => all.reduce((m, f, i) => Math.max(m, (Math.abs(u[i] - mid) + 0.75) / T + ((f.pos.x - mx) * -dz + (f.pos.z - mz) * dx) * s), 5), D = { 1: far(1), [-1]: far(-1) }, y0 = Math.max(H(mx, mz), (H(K.pos.x, K.pos.z) + H(mx + dx * half, mz + dz * half)) / 2);
     const at = (s, a, k) => { const c = Math.cos(a), q = Math.sin(a), x = mx + (-dz * c + dx * q) * s * D[s] * k, z = mz + (dx * c + dz * q) * s * D[s] * k; return [x, Math.max(y0 + 1.25, H(x, z) + 0.8), z]; };
     let way = [1, 0], most = -99; for (const s of [1, -1]) for (const a of [0, 0.35, -0.35, 0.65, -0.65]) { const p = at(s, a, 1); let m = 2.5; for (const t of G.world.blockers) if (!t[3]) m = Math.min(m, offLine(t[0], t[1], [p[0], p[2]], [mx, mz]) - t[2] - 0.3); for (const t of G.world.trees) m = Math.min(m, offLine(t[0], t[1], [p[0], p[2]], [mx, mz]) - 0.8); for (const t of G.world.bushes) m = Math.min(m, offLine(t[0], t[1], [p[0], p[2]], [mx, mz]) - t[2]);
+      for (const f of all) m = Math.min(m, Math.hypot(f.pos.x - p[0], f.pos.z - p[2]) - 1.9);   /* nor in among them */
       m -= Math.abs(a) * 1.2 + Math.max(0, H(p[0], p[2]) - y0 - 0.6) * 2; if (m > most) { most = m; way = [s, a]; } }
     const q = [mx, y0 + 1.5, mz]; G.cam.cut([at(...way, 1.1), q], [at(...way, 1.0), q], 1.9); });
 }
