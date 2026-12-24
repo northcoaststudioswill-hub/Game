@@ -16,7 +16,7 @@ export const ROAD_WIDTH = 7, LANE_WIDTH = 4.2;
 
 // Flattened pads: [x, z, radius, height, blend]
 // Ground levelled after the roads have had their say, for buildings close enough to one that its slope would tilt their doorstep: [x, z, r, height, blend]
-export const LEVEL = [[3.2, 84, 7.6, 5.65, 3.6]];
+export const LEVEL = [[3.2, 84, 7.6, 5.65, 3.6], [-132, -184, 21.5, 36.12, 3], [-95.5, -165, 6, 23.6, 4]]; // (…, and the ruins' floor, so the road climbs up to it instead of passing underneath; and the Ridge Overlook's terrace)
 export const PADS = [
   [0, 4, 62, 4, 30], [126, 48, 30, 6, 22], [-132, -188, 26, 36, 14], [84, 136, 12, 3, 10], [-150, 38, 18, 5, 14], [40, 218, 18, 3, 18], [56, 72, 34, 5, 14], [92, 84, 16, 5, 10],
   [3, 84, 8.5, 5.65, 5], // the Tidewater's own level ground (its lane used to climb over the doorstep)
@@ -74,7 +74,7 @@ export const PROPS = [
   ['pier', 30, 112, 0, { length: 22 }], ['lighthouse', 86, 140, 0, {}],
   ['tablet', -150, 34, 0.3, {}], ['column', -158, 40, 0, { h: 3, broken: true }], ['column', -142, 44, 0, { h: 4 }], ['column', -146, 28, 0, { h: 2.4, broken: true }], ['ruinArch', -154, 46, 0.4, {}],
   ['gate', -132, -198, 0, { lit: false }], ['column', -144, -184, 0, { h: 5 }], ['column', -120, -184, 0, { h: 5 }], ['column', -150, -172, 0, { h: 3, broken: true }], ['obelisk', -114, -170, 0.4, {}], ['ruinArch', -132, -170, 0, {}],
-  ['obelisk', 40, 220, 0, { color: 'lilac' }], ['column', 46, 214, 0, { h: 3 }], ['bench', -103, -157, 6.18, {}],
+  ['obelisk', 40, 220, 0, { color: 'lilac' }], ['column', 46, 214, 0, { h: 3 }], ['bench', -93, -161.6, 0.5, {}],
   // quiet corners: a shepherd's rest on the high meadow, lookouts over the ruins and the cliffs, the lighthouse yard,
   // a woodcutter's pile at the forest edge and a picnic spot in the old meadow (spots checked clear of roads, trees and paths)
   ['bench', -169.5, -113, 1.07, { color: 'moss' }], ['picnicTable', -165.5, -112.5, 0.4, {}], ['telescope', -172.5, -108, 5.69, {}], ['signpost', -170.5, -107, 0.3, { arrows: ['moss', 'teal'] }], ['birdbath', -168, -107.5, 0, {}],

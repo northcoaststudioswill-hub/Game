@@ -77,9 +77,9 @@ export class Diner {
   // ------------------------------------------------------------------ room
   buildRoom() {
     const g = this.game, I = this.I, s = I.surf, col = g.world.col, add = (c) => col.add({ ...c, x: c.x + this.o.x, z: c.z + this.o.z, loc: 'diner' });
-    for (const m of s.wall) { const gp = m.geometry.parameters || {}; m.material = patternMat('wall', 'wainscot', 'mint', Math.max(gp.width || 1, gp.depth || 1), gp.height || 4); }
-    for (const m of s.floor) { const gp = m.geometry.parameters || {}; m.material = patternMat('floor', 'checker', 'cream', (gp.width || 1) * 1.8, (gp.depth || 1) * 1.8); }
-    for (const m of s.lines) m.visible = false;
+    for (const m of s.wall) { const gp = m.geometry.parameters || {}; m.material = m.userData.lintel ? M('room', 'mint') : patternMat('wall', 'wainscot', 'mint', Math.max(gp.width || 1, gp.depth || 1), gp.height || 4, !!m.geometry.userData.suv); }
+    for (const m of s.floor) { const gp = m.geometry.parameters || {}; m.material = patternMat('floor', 'checker', 'cream', (gp.width || 1) * 1.8, (gp.depth || 1) * 1.8, !!m.geometry.userData.suv, 1.4); }
+    for (const m of s.posts || []) m.material = M('room', 'mint');
     // stations along the back wall
     this.stations = {};
     for (const [id, S] of Object.entries(STATIONS)) {

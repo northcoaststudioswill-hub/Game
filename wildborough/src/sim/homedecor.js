@@ -287,8 +287,9 @@ export class HomeDecor {
   applySurfaces() {
     const d = this.data, s = this.home.surf; if (!s) return;
     const wp = d.wallPat && d.wallPat !== 'plain' && WALL_PATTERNS[d.wallPat] ? d.wallPat : null, fp = d.floorPat && d.floorPat !== 'plain' && FLOOR_PATTERNS[d.floorPat] ? d.floorPat : null;
-    for (const m of s.wall) { const g = m.geometry.parameters || {}; m.material = wp ? patternMat('wall', wp, d.wall, Math.max(g.width || 1, g.depth || 1), g.height || 4) : M('porcelain', d.wall); }
-    for (const m of s.floor) { const g = m.geometry.parameters || {}; m.material = fp ? patternMat('floor', fp, d.floor, g.width || 1, g.depth || 1) : M('wood', d.floor); }
+    for (const m of s.wall) { const g = m.geometry.parameters || {}; m.material = wp && !(wp === 'wainscot' && m.userData.lintel) ? patternMat('wall', wp, d.wall, Math.max(g.width || 1, g.depth || 1), g.height || 4, !!m.geometry.userData.suv) : M('room', d.wall); }
+    for (const m of s.posts || []) m.material = M('room', d.wall);
+    for (const m of s.floor) { const g = m.geometry.parameters || {}; m.material = fp ? patternMat('floor', fp, d.floor, g.width || 1, g.depth || 1, !!m.geometry.userData.suv) : M('boards', d.floor); }
     for (const m of s.lines || []) m.visible = !fp;
     for (const m of s.trim) m.material = M('enamel', d.trim);
   }

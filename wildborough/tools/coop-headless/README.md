@@ -270,5 +270,6 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 ## Round 60: playtest prep
 
 - `t61.mjs`: both players visible either side of every building, the opening goals and mailbox, befriending a Burrowling start to finish.
+- `t62.mjs`: road edges, lamplight, wet ground, the ruins (floor, road and arch), room corners and floor tiles, footing shade.
 - `mv.mjs`, `reachaudit.mjs`, `saveaudit.mjs`, `framecost.mjs`: see the top of each.
 - Known flake: `t42` (about 1 in 12: whoever's asked to sit on the pier-side bench has other plans).

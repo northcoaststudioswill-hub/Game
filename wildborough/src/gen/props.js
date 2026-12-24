@@ -1,8 +1,8 @@
 // Props: furniture, street furniture, ancient machinery, ruins and equipment.
 // createProp(type, cfg) → Group. Every type is a small recipe over the shared geometry kit.
 import * as THREE from 'three';
-import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, sphere, cyl, torus, cone, capsule, lathe, arch, dome, mergeGeometries } from './geo.js';
+import { M, glowM, seeM } from '../render/materials.js';
+import { part, group, roundedBox, sphere, cyl, torus, cone, capsule, lathe, arch, dome, mergeGeometries, cached } from './geo.js';
 import { rng, TAU } from '../core/util.js';
 import { createTree } from './nature.js';
 import { F } from './furniture.js';
@@ -30,7 +30,7 @@ P.counter = (g, c) => { part(g, roundedBox(2.4, 1.0, 0.7, 0.12), M('wood', c.col
 P.crate = (g, c) => { part(g, roundedBox(0.8, 0.7, 0.8, 0.1), M('wood', c.color || 'clay'), { p: [0, 0.35, 0] }); part(g, roundedBox(0.84, 0.1, 0.84, 0.04), M('brass'), { p: [0, 0.35, 0] }); if (c.label) part(g, cyl(0.15, 0.15, 0.02, 14), M('enamel', c.label), { p: [0, 0.45, 0.41], r: [Math.PI / 2, 0, 0] }); };
 P.barrel = (g, c) => { part(g, lathe([[0.001, 0], [0.32, 0], [0.4, 0.45], [0.32, 0.9], [0.001, 0.9]], 18, 'barrel'), M('wood', c.color || 'rust')); for (const y of [0.15, 0.75]) part(g, torus(0.36, 0.025, 6, 20), M('darkMetal'), { p: [0, y, 0], r: [Math.PI / 2, 0, 0] }); };
 // ---------- street ----------
-P.lamppost = (g) => { part(g, lathe([[0.25, 0], [0.12, 0.2], [0.07, 0.5], [0.06, 3.6]], 14, 'post'), M('enamel', 'midnight')); part(g, torus(0.3, 0.04, 6, 18, Math.PI), M('brass'), { p: [0.3, 3.6, 0], r: [0, 0, 0] }); part(g, sphere(0.26, 16, 12), glowM('butter', 'street'), { p: [0.6, 3.35, 0] }); part(g, dome(0.32, 0, TAU, 0, Math.PI / 2, 16, 6), M('enamel', 'midnight'), { p: [0.6, 3.5, 0] }); };
+P.lamppost = (g) => { part(g, lathe([[0.25, 0], [0.12, 0.2], [0.07, 0.5], [0.06, 3.6]], 14, 'post'), M('enamel', 'midnight', 'see')); part(g, torus(0.3, 0.04, 6, 18, Math.PI), seeM('brass'), { p: [0.3, 3.6, 0], r: [0, 0, 0] }); part(g, sphere(0.26, 16, 12), seeM('glow', 'butter'), { p: [0.6, 3.35, 0] }); part(g, dome(0.32, 0, TAU, 0, Math.PI / 2, 16, 6), M('enamel', 'midnight', 'see'), { p: [0.6, 3.5, 0] }); };
 P.bench = (g, c) => { const m = M('wood', c.color || 'terracotta'); for (let i = 0; i < 3; i++) part(g, roundedBox(1.9, 0.06, 0.16, 0.03), m, { p: [0, 0.48, -0.18 + i * 0.18] }); for (let i = 0; i < 2; i++) part(g, roundedBox(1.9, 0.14, 0.06, 0.03), m, { p: [0, 0.75 + i * 0.2, -0.32], r: [-0.15, 0, 0] }); for (const s of [-1, 1]) part(g, roundedBox(0.08, 0.9, 0.6, 0.04), M('enamel', 'midnight'), { p: [s * 0.85, 0.45, -0.05] }); };
 P.mailbox = (g) => { part(g, cyl(0.05, 0.05, 1.0, 8), M('darkMetal'), { p: [0, 0.5, 0] }); part(g, capsule(0.2, 0.3, 4, 12), M('enamel', 'terracotta'), { p: [0, 1.1, 0], r: [Math.PI / 2, 0, 0] }); };
 P.fountain = (g, c) => { part(g, lathe([[0.001, 0], [3.2, 0], [3.3, 0.6], [3.0, 0.7], [2.9, 0.35], [0.001, 0.35]], 40, 'fountainbase'), M('ceramic', 'ivory')); part(g, torus(3.1, 0.12, 8, 40), M('brass'), { p: [0, 0.65, 0], r: [Math.PI / 2, 0, 0] }); part(g, lathe([[0.001, 0], [0.7, 0], [0.4, 0.5], [0.3, 1.8], [1.2, 2.0], [1.25, 2.2], [0.001, 2.15]], 30, 'fountaincol'), M('enamel', 'teal'), { p: [0, 0.35, 0] }); const core = part(g, sphere(0.45, 20, 14), M('glowGlass', c.active ? 'glow' : 'slate', c.active ? 'on' : 'off'), { p: [0, 3.0, 0], name: 'core' }); core.userData.keep = true; for (let i = 0; i < 6; i++) part(g, roundedBox(0.12, 0.9, 0.12, 0.05), M('brass'), { p: [Math.sin(i * 1.047) * 0.55, 2.8, Math.cos(i * 1.047) * 0.55], r: [Math.cos(i * 1.047) * 0.4, 0, -Math.sin(i * 1.047) * 0.4] }); };
@@ -118,8 +118,8 @@ P.washline = (g, c) => {
   cols.forEach((cc, i) => { const x = -L / 2 + (i + 0.75) * (L / (cols.length + 0.5)), w = 0.45 + (i % 2) * 0.2, h = 0.5 + ((i * 7) % 3) * 0.15; part(g, roundedBox(w, h, 0.02, 0.01), twoSided(M('porcelain', cc)), { p: [x, 1.93 - h / 2, 0], r: [0.05, 0, (i % 2 - 0.5) * 0.06] }); for (const s of [-1, 1]) part(g, roundedBox(0.03, 0.07, 0.04, 0.01), M('wood', 'sand'), { p: [x + s * (w / 2 - 0.05), 1.95, 0], cast: false }); });
 };
 P.mast = (g, c) => {
-  part(g, lathe([[0.16, 0], [0.08, 0.2], [0.05, 0.5], [0.04, 5.2]], 10, 'mast'), M('enamel', 'midnight'));
-  part(g, sphere(0.09, 10, 8), M('brass'), { p: [0, 5.25, 0] });
+  part(g, lathe([[0.16, 0], [0.08, 0.2], [0.05, 0.5], [0.04, 5.2]], 10, 'mast'), M('enamel', 'midnight', 'see'));
+  part(g, sphere(0.09, 10, 8), seeM('brass'), { p: [0, 5.25, 0] });
   const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1.1, -0.25, 0, 0, -0.55, 0], 3)); f.computeVertexNormals();
   part(g, f, twoSided(M('enamel', c.color || 'terracotta')), { p: [0.03, 5.1, 0] });
 };
@@ -148,7 +148,14 @@ const ancientM = () => M('stone', 'stone'), runeM = () => glowM('glow', 'ancient
 P.pylon = (g, c) => { part(g, roundedBox(1.4, 0.4, 1.4, 0.12), ancientM(), { p: [0, 0.2, 0] }); const head = group(g, { p: [0, 0.4, 0], name: 'head' }); head.userData.keep = true; part(head, lathe([[0.5, 0], [0.35, 0.3], [0.3, 1.8], [0.5, 2.1], [0.001, 2.3]], 6, 'pylon'), M('stone', 'lilac')); part(head, roundedBox(0.12, 1.2, 0.7, 0.05), runeM(), { p: [0, 1.1, 0.0] }); part(head, sphere(0.22), runeM(), { p: [0, 2.35, 0] }); part(head, cone(0.15, 0.5, 8), runeM(), { p: [0, 1.6, 0.5], r: [Math.PI / 2, 0, 0] }); };
 P.obelisk = (g, c) => { part(g, roundedBox(2.4, 0.6, 2.4, 0.2), ancientM(), { p: [0, 0.3, 0] }); part(g, lathe([[1.0, 0], [0.8, 6], [0.001, 7.4]], 4, 'obelisk'), M('stone', c.color || 'midnight'), { p: [0, 0.6, 0], r: [0, Math.PI / 4, 0] }); for (let i = 0; i < 4; i++) part(g, roundedBox(0.1, 2.2, 0.1, 0.04), runeM(), { p: [Math.sin(i * Math.PI / 2) * 0.82, 3.4, Math.cos(i * Math.PI / 2) * 0.82] }); };
 P.column = (g, c) => { const h = c.h || 4; part(g, roundedBox(1.2, 0.4, 1.2, 0.1), ancientM(), { p: [0, 0.2, 0] }); part(g, cyl(0.42, 0.5, h, 16), ancientM(), { p: [0, h / 2 + 0.4, 0] }); if (!c.broken) part(g, roundedBox(1.3, 0.4, 1.3, 0.1), ancientM(), { p: [0, h + 0.6, 0] }); else part(g, cyl(0.42, 0.42, 0.3, 8), M('stone', 'slate'), { p: [0.1, h + 0.5, 0], r: [0.3, 0, 0.2] }); part(g, torus(0.46, 0.06, 6, 18), M('brass'), { p: [0, h * 0.6, 0], r: [Math.PI / 2, 0, 0] }); };
-P.ruinArch = (g, c) => { part(g, arch(5, 6, 1.2, 'ruin'), ancientM(), {}); part(g, arch(4, 5.4, 1.3, 'ruinin'), M('stone', 'slate'), { s: [1, 1, 1.0] }); part(g, roundedBox(0.4, 0.4, 0.2, 0.1), runeM(), { p: [0, 5.6, 0.65] }); };
+// (an arch you can walk through: it used to be a solid slab)
+const hollowArch = (R, r, H, depth, key) => cached('ha' + key, () => { const s = new THREE.Shape(); s.moveTo(-R, 0); s.lineTo(-R, H - R); s.absarc(0, H - R, R, Math.PI, 0, true); s.lineTo(R, 0); s.lineTo(r, 0); s.lineTo(r, H - R); s.absarc(0, H - R, r, 0, Math.PI, false); s.lineTo(-r, 0); s.lineTo(-R, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 14 }); g.translate(0, 0, -depth / 2); g.computeVertexNormals(); return g; });
+P.ruinArch = (g, c) => {
+  part(g, hollowArch(2.5, 1.72, 6, 1.1, 'ruin'), ancientM(), {}); part(g, hollowArch(1.98, 1.6, 5.48, 1.26, 'ruinin'), M('stone', 'slate'), {});
+  for (const s of [-1, 1]) { part(g, roundedBox(1.16, 0.42, 1.5, 0.06), ancientM(), { p: [s * 2.1, 0.12, 0] }); part(g, roundedBox(1.06, 0.2, 1.4, 0.05), M('stone', 'slate'), { p: [s * 2.1, 3.5, 0] }); }
+  part(g, roundedBox(0.62, 0.95, 1.44, 0.08), ancientM(), { p: [0, 5.55, 0] }); for (const s of [-1, 1]) part(g, roundedBox(0.3, 0.3, 0.08, 0.04), runeM(), { p: [0, 5.6, s * 0.73], r: [0, 0, Math.PI / 4] });
+};
 P.gate = (g, c) => { part(g, roundedBox(9, 8, 1.5, 0.4), ancientM(), { p: [0, 4, -0.2] }); const door = group(g, { name: 'door', p: [0, 0, 0.45] }); door.userData.keep = true; part(door, arch(4.2, 5.8, 0.4, 'gatedoor'), M('stone', 'midnight')); const ring = part(door, torus(1.0, 0.12, 10, 32), glowM(c.lit ? 'glow' : 'slate', 'gate'), { p: [0, 3.0, 0.25] }); for (let i = 0; i < 6; i++) part(door, roundedBox(0.12, 0.55, 0.1, 0.04), runeM(), { p: [Math.sin(i * 1.047) * 1.5, 3 + Math.cos(i * 1.047) * 1.5, 0.22], r: [0, 0, -i * 1.047] }); for (const s of [-1, 1]) part(g, roundedBox(1.0, 9, 2, 0.3), M('stone', 'lilac'), { p: [s * 4.9, 4.5, 0] }); part(g, roundedBox(11, 1.2, 2.2, 0.35), M('stone', 'lilac'), { p: [0, 8.6, 0] }); };
 P.plate = (g, c) => { part(g, cyl(0.9, 1.0, 0.2, 24), ancientM(), { p: [0, 0.1, 0] }); const top = part(g, cyl(0.7, 0.7, 0.12, 24), runeM(), { p: [0, 0.24, 0], name: 'top' }); top.userData.keep = true; };
 P.lever = (g) => { part(g, roundedBox(0.8, 0.8, 0.6, 0.15), ancientM(), { p: [0, 0.4, 0] }); const arm = group(g, { p: [0, 0.8, 0], name: 'arm' }); arm.userData.keep = true; part(arm, cyl(0.06, 0.06, 0.9, 8), M('brass'), { p: [0, 0.45, 0] }); part(arm, sphere(0.14), runeM(), { p: [0, 0.92, 0] }); arm.rotation.z = 0.6; };

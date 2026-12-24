@@ -26,7 +26,7 @@ export function createRain(scene, count = 2600) {
         p.z = mod(p.z + time * wind.y * (1.0 - snow * 0.6) + sw.y - center.z, box.z) + center.z - box.z * 0.5;
         p.y += center.y - box.y * 0.35;
         vec3 v = normalize(vec3(wind.x, -speed, wind.y));
-        p -= v * tip * mix(0.55 + seed * 0.35, 0.07, snow); vS = snow;
+        p -= v * tip * mix(0.75 + seed * 0.55, 0.07, snow); vS = snow;
         // thin out by amount: drop streaks whose seed is above the current intensity
         vA = step(seed, amount) * mix(1.0 - tip * 0.85, 1.0, snow);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);

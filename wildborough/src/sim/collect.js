@@ -35,8 +35,9 @@ export class Collect {
     const front = { x: CX + Math.sin(Math.PI * 0.9) * 1.1, y, z: CZ + Math.cos(Math.PI * 0.9) * 1.1 };
     game.interactions.add({ id: 'capsule', pos: front, r: 2.0, prio: 0.4, label: () => (this.spin ? null : `🎁 Capsule machine · ${fmtMoney(CAPSULE_PRICE)} a turn`), act: (p) => this.turn(p) });
     // ---- meteor showers
-    const sm = this.starMat = new THREE.MeshBasicMaterial({ color: '#FFF6D8', transparent: true, opacity: 1, depthWrite: false, fog: false });
-    this.streakGeo = new THREE.CylinderGeometry(0.0, 0.75, 32, 6, 1, true); this.streakGeo.rotateZ(Math.PI / 2);
+    const sm = this.starMat = new THREE.MeshBasicMaterial({ color: '#FFF1CC', vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+    this.streakGeo = new THREE.CylinderGeometry(0.0, 0.24, 26, 6, 6, true); this.streakGeo.rotateZ(Math.PI / 2);
+    { const p = this.streakGeo.attributes.position, c = new Float32Array(p.count * 3); let lo = 1e9, hi = -1e9; for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getY(i), p.getZ(i)); if (r > 0.2) hi = p.getX(i); if (r < 0.01) lo = p.getX(i); } for (let i = 0; i < p.count; i++) { const k = Math.max(0, (p.getX(i) - lo) / (hi - lo)); c.fill(k * k, i * 3, i * 3 + 3); } this.streakGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.head = hi; }
     for (const slot of [0, 1]) game.interactions.add({ id: 'wish' + slot, pos: () => { const p = game.players[slot]; return this.active() && p && p.loc === 'world' && !p.vehicle ? p.pos : null; }, r: 2, prio: -4, // only when nothing else is in reach: a shower must never take over doors, people or anything else you press Interact on
       label: (p) => (p.slot === slot && this.active() ? (this.streaks.some((s) => s.t < 1.1) ? '🌠 Make a wish!' : '🌠 Watch the sky…') : null), act: (p) => this.wish(p) });
     game.bus.on('newDay', () => { this.announced = false; });
@@ -106,7 +107,7 @@ export class Collect {
         const mesh = new THREE.Mesh(this.streakGeo, this.starMat.clone()); const dir = side.clone().multiplyScalar(Math.random() < 0.5 ? 1 : -1).add(new THREE.Vector3(0, -0.4, 0)).normalize();
         mesh.position.set(base.x + fwd.x * r + side.x * off, base.y + r * (0.22 + Math.random() * 0.2), base.z + fwd.z * r + side.z * off);
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir); mesh.renderOrder = 2; g.scene.add(mesh);
-        const glow = new THREE.Mesh(new THREE.SphereGeometry(1.7, 10, 8), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, depthWrite: false, fog: false })); mesh.add(glow); glow.position.x = 16;
+        const glow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, depthWrite: false, fog: false })); mesh.add(glow); glow.position.x = this.head;
         this.streaks.push({ mesh, dir, t: 0 }); g.audio.tone(1568, 0.5, { type: 'sine', vol: 0.025, slide: -600 });
       }
     }

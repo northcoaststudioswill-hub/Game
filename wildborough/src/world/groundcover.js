@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { noise2, smoothstep } from '../core/util.js';
 import { col, seasonUniforms, SEASON_GLSL } from '../render/materials.js';
+import { LAMP, LAMP_GLSL } from '../render/groundmaps.js';
 
 const CELL = 0.95, MAX_TUFTS = 12000, MAX_FLOWERS = 900, PUSHERS = 6;
 const FLOWER_COLS = ['coral', 'butter', 'lilac', 'white', 'sky'];
@@ -67,7 +68,7 @@ export class GroundCover {
     this.u = { time: { value: 0 }, wind: { value: 1 }, push: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector3(0, 0, 0)) } };
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, this.u); seasonUniforms(sh.uniforms);
+      Object.assign(sh.uniforms, this.u, LAMP); seasonUniforms(sh.uniforms);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
         uniform float time, wind; uniform vec3 push[${PUSHERS}]; ${SEASON_GLSL}`)
         .replace('#include <project_vertex>', `
@@ -79,6 +80,7 @@ export class GroundCover {
         #else
           vec3 base = vec3(0.0);
         #endif
+        mvPosition.xyz = mix(base, mvPosition.xyz, smoothstep(0.7, 2.4, distance(base, cameraPosition))); // (no blade fills the lens)
         float k = transformed.y * transformed.y * 2.2;
         float gust = sin(time * 0.55 + base.x * 0.045 + base.z * 0.03) * 0.5 + 0.5;
         vec2 sway = vec2(sin(time * 1.9 + base.x * 0.4 + base.z * 0.23), cos(time * 1.5 + base.z * 0.37)) * 0.09
@@ -93,14 +95,14 @@ export class GroundCover {
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;`);
       // lit like the ground: ignore which face of the blade is showing
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SEASON_GLSL)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SEASON_GLSL + LAMP_GLSL)
         .replace('#include <color_fragment>', `#include <color_fragment>
         { vec3 c = diffuseColor.rgb; float gr = clamp((c.g - max(c.r, c.b)) * 5.0, 0.0, 1.0);
           { float lum = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(lum * 1.8, lum * 1.25, lum * 0.45), gr * seasonAutumn * 0.85); }
           c = mix(c, c * vec3(1.15, 1.06, 0.78), gr * seasonDry * 0.5);
           c = mix(c, mix(c, vec3(0.85, 0.9, 0.93), 0.55), seasonSnow);
-          diffuseColor.rgb = c; }`)
-        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+          diffuseColor.rgb = wbMoon(c); }`)
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <opaque_fragment>', 'outgoingLight += wbLit(diffuseColor.rgb, cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz) * 1.6;\n#include <opaque_fragment>');
     };
     mat.customProgramCacheKey = () => 'wbGrass';
     this.mat = mat;
@@ -138,7 +140,7 @@ export class GroundCover {
         const key = i * 100003 + j; if (seen.has(key)) continue; seen.add(key);
         const x = (i + hash2(i, j, 1)) * CELL, z = (j + hash2(i, j, 2)) * CELL;
         const d = Math.hypot(x - pt.x, z - pt.z); if (d > R) continue;
-        const gw = T.grassAt(x, z); if (gw < 0.25) continue;
+        const gw = T.grassAt(x, z); if (gw < 0.45) continue;
         const roll = hash2(i, j, 3);
         if (roll > 0.35 + gw * 0.6) continue;
         const h = T.height(x, z); if (h < 1.0) continue;

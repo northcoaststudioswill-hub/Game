@@ -5,15 +5,16 @@ import { clamp, lerp, smoothstep } from '../core/util.js';
 
 // Key times of day → sky/sun colours. Interpolated through the day.
 const KEYS = [
-  { h: 0, top: '#101A33', hor: '#2A3557', sun: '#5D6FA8', sunI: 0.0, hemi: 0.32, amb: '#5A6CA0', fog: '#1E2A47' },
+  { h: 0, top: '#101A33', hor: '#2A3557', sun: '#5D6FA8', sunI: 0.0, hemi: 0.46, amb: '#5A6CA0', fog: '#1E2A47' },
   { h: 5, top: '#24305A', hor: '#7C6A8A', sun: '#E89A7A', sunI: 0.1, hemi: 0.4, amb: '#8B7FA8', fog: '#5C5878' },
   { h: 6.5, top: '#6F9CC4', hor: '#F2C8A0', sun: '#FFC58F', sunI: 1.3, hemi: 0.62, amb: '#F0C9A8', fog: '#E8CDB0' },
   { h: 9, top: '#5E9CCB', hor: '#D9E6E3', sun: '#FFF0D6', sunI: 2.3, hemi: 0.72, amb: '#DDE6E0', fog: '#CFDDD8' },
   { h: 15, top: '#5899C9', hor: '#DDE7DF', sun: '#FFF2DC', sunI: 2.4, hemi: 0.72, amb: '#E2E8DE', fog: '#D3DFD6' },
-  { h: 18, top: '#5878B0', hor: '#F4B98C', sun: '#FFAE70', sunI: 1.5, hemi: 0.62, amb: '#F2C2A0', fog: '#E9BE9C' },
-  { h: 19.5, top: '#2E3C6E', hor: '#C9788A', sun: '#E07A6A', sunI: 0.35, hemi: 0.45, amb: '#A88CAA', fog: '#7E6680' },
-  { h: 21, top: '#14203E', hor: '#3A4470', sun: '#6C7CB8', sunI: 0.0, hemi: 0.34, amb: '#5E6EA4', fog: '#26314F' },
-  { h: 24, top: '#101A33', hor: '#2A3557', sun: '#5D6FA8', sunI: 0.0, hemi: 0.32, amb: '#5A6CA0', fog: '#1E2A47' },
+  { h: 17, top: '#5689BE', hor: '#EBD6B8', sun: '#FFD9A0', sunI: 2.0, hemi: 0.68, amb: '#EFD6BA', fog: '#DFCDB4' },
+  { h: 18.3, top: '#4E68A6', hor: '#F6AE74', sun: '#FF9A58', sunI: 1.4, hemi: 0.6, amb: '#F2BC98', fog: '#E2A883' },
+  { h: 19.5, top: '#2A3568', hor: '#D9807C', sun: '#E07A6A', sunI: 0.35, hemi: 0.45, amb: '#A88CAA', fog: '#7E6680' },
+  { h: 21, top: '#14203E', hor: '#3A4470', sun: '#6C7CB8', sunI: 0.0, hemi: 0.46, amb: '#5E6EA4', fog: '#26314F' },
+  { h: 24, top: '#101A33', hor: '#2A3557', sun: '#5D6FA8', sunI: 0.0, hemi: 0.46, amb: '#5A6CA0', fog: '#1E2A47' },
 ];
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 function sample(h, key) {
@@ -37,18 +38,34 @@ export function createLighting(renderer, scene) {
   const moonFill = new THREE.DirectionalLight('#7F95D6', 0.0); scene.add(moonFill); moonFill.position.set(-40, 60, 30);
 
   // Sky dome: vertical gradient + soft sun disc + horizon haze bands.
-  const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, night: { value: 0 } };
+  const skyU = { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, night: { value: 0 }, moonDir: { value: new THREE.Vector3(0, 1, 0) }, fogC: { value: new THREE.Color() }, dusk: { value: 0 }, cloud: { value: 0 }, time: { value: 0 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
     uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w*0.9999; }`,
-    fragmentShader: `uniform vec3 top,hor,sunDir,sunCol; uniform float night; varying vec3 vP;
+    fragmentShader: `uniform vec3 top,hor,sunDir,sunCol,moonDir,fogC; uniform float night,dusk,cloud,time; varying vec3 vP;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1)))*43758.5); }
-      void main(){ float y = clamp(vP.y,-0.2,1.); vec3 c = mix(hor, top, pow(max(y,0.),0.55));
-        c = mix(c, hor*0.85, smoothstep(0.,-0.2,vP.y));
-        float d = max(dot(vP, sunDir),0.); c += sunCol*(pow(d,600.)*1.6 + pow(d,12.)*0.22);
-        // stars
-        vec2 g = floor(vec2(atan(vP.z,vP.x)*120., vP.y*120.)); float s = step(0.9965, h21(g)) * night * smoothstep(0.05,0.4,vP.y);
-        c += vec3(s);
+      float h31(vec3 p){ return fract(sin(dot(p, vec3(41.3,289.1,157.7)))*43758.5); }
+      float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+      float fbm(vec2 p){ return vn(p)*.5 + vn(p*2.1+3.1)*.27 + vn(p*4.3+7.7)*.15 + vn(p*8.9+1.3)*.08; }
+      void main(){ vec3 d = normalize(vP); float y = max(d.y, 0.);
+        vec2 az = normalize(d.xz + 1e-4), sz = normalize(sunDir.xz + 1e-4); float toSun = dot(az, sz)*.5+.5, sd = max(dot(d, sunDir), 0.);
+        // three washes: horizon, middle air, zenith; at dusk the side away from the sun goes violet, the sun's side burns
+        vec3 mid = mix(hor, top, .52) * mix(vec3(1.), vec3(1.10,.92,1.06), dusk);
+        vec3 lowC = mix(mix(hor, mix(hor, top, .5)*vec3(1.06,.90,1.12), dusk*.75), hor*mix(vec3(1.), vec3(1.16,1.0,.80), dusk), smoothstep(.15,.95,toSun));
+        vec3 c = mix(lowC, mid, smoothstep(0., .20, y)); c = mix(c, top, smoothstep(.12, .75, y));
+        c += sunCol * exp(-y*7.) * pow(toSun, 5.) * dusk * .42;
+        // high thin cloud, combed out by the wind
+        vec2 q = d.xz/(d.y+.22); q = vec2(q.x*.94+q.y*.34, q.y*.94-q.x*.34); q += vec2(time*.0022, 0.); float w = fbm(q*vec2(.55,1.5)+3.), n = fbm(q*vec2(1.0,3.6)+w*2.2);
+        float ci = smoothstep(.50-cloud*.12, .82, n) * smoothstep(.35,.62,w) * smoothstep(.02,.16,d.y) * (1.-.35*smoothstep(.5,1.,d.y));
+        vec3 cc = mix(mix(vec3(1.), hor, .35)*1.02, mix(hor*1.12, sunCol*1.05, pow(toSun,2.)), dusk); cc = mix(cc, top*1.7+.02, night); c = mix(c, cc, ci*mix(.62,.30,night));
+        c += sunCol*(pow(sd,700.)*2.2 + pow(sd,60.)*.22 + pow(sd,9.)*.17)*(1.-cloud*.7);
+        // stars: round, of different sizes, breathing a little; thicker in one long band
+        if (night > .02) { float band = smoothstep(.42,.0,abs(dot(d, normalize(vec3(.55,.38,-.74))))); float S = 0.;
+          for (int k=0;k<2;k++){ vec3 g = d*(k==0?64.:118.)+float(k)*31.; vec3 id=floor(g), f=fract(g)-.5; float h=h31(id); if (h > (k==0?.972:.982-band*.045)) { vec3 o=(vec3(h31(id+1.7),h31(id+4.1),h31(id+9.3))-.5)*.6; float r=(k==0?.15:.13)*(.6+.8*h31(id+2.9)); S += smoothstep(r,r*.15,length(f-o))*(.45+.55*h31(id+6.6))*(.78+.22*sin(time*(1.+3.*h31(id+5.))+h*90.)); } }
+          c += vec3(.95,.97,1.05)*S*night*smoothstep(.02,.22,d.y)*(1.-ci)*(1.-cloud); c += vec3(.10,.11,.17)*band*fbm(q*2.3+9.)*night*smoothstep(.05,.5,d.y)*(1.-cloud);
+          float md = dot(d, moonDir), disc = smoothstep(.99915,.99935,md); vec3 mx = normalize(cross(moonDir, vec3(0.,1.,0.))), my = cross(mx, moonDir); vec2 mp = vec2(dot(d,mx),dot(d,my))*52.; float mare = smoothstep(.45,.7,vn(mp*1.6+4.))*.16+smoothstep(.55,.8,vn(mp*3.7+1.))*.09;
+          c = mix(c, vec3(1.0,.96,.86)*(1.02-mare), disc*night*(1.-cloud*.85)); c += vec3(.62,.70,.95)*(pow(max(md,0.),420.)*.42+pow(max(md,0.),26.)*.10)*night*(1.-cloud*.8); }
+        c = mix(c, fogC, smoothstep(.035,-.03,d.y)*.92);
         gl_FragColor = vec4(c,1.);
         #include <colorspace_fragment>
       }`,
@@ -79,13 +96,13 @@ export function createLighting(renderer, scene) {
     const sd = new THREE.Vector3(Math.cos(ang) * 0.75, Math.sin(ang), 0.45).normalize();
     // keep a low warm sun at night as "moon" direction for shadows
     const lightDir = sd.y > 0.08 ? sd : new THREE.Vector3(-sd.x, Math.max(0.5, -sd.y), 0.3).normalize();
-    state.sunDir = lightDir;
+    state.sunDir = lightDir; skyU.moonDir.value.set(-sd.x * 0.8, Math.max(0.34, -sd.y * 0.62), -0.62).normalize(); skyU.dusk.value = smoothstep(16.6, 18.4, hour) * (1 - smoothstep(19.4, 20.6, hour)) + smoothstep(4.6, 6, hour) * (1 - smoothstep(6.6, 8, hour));
     skyU.top.value.copy(sample(hour, 'top')); skyU.hor.value.copy(sample(hour, 'hor'));
     skyU.sunDir.value.copy(sd); skyU.sunCol.value.copy(sample(hour, 'sun')).multiplyScalar(sd.y > -0.05 ? 1 : 0);
     const night = 1 - smoothstep(5.5, 7, hour) + smoothstep(18.5, 20.5, hour);
     state.night = clamp(night, 0, 1); skyU.night.value = state.night;
     sun.color.copy(sample(hour, 'sun')); sun.intensity = sample(hour, 'sunI');
-    moonFill.intensity = state.night * 0.55;
+    moonFill.intensity = state.night * 0.72;
     if (sd.y <= 0.08) { sun.color.set('#9DB0E8'); sun.intensity = 0.42 * state.night + sample(hour, 'sunI'); }
     hemi.color.copy(sample(hour, 'amb')); hemi.intensity = sample(hour, 'hemi');
     hemi.groundColor.set(state.night > 0.5 ? '#3A3550' : '#8A7A62');
@@ -99,6 +116,7 @@ export function createLighting(renderer, scene) {
       grey(scene.fog.color, Math.min(1, c * 0.6 + wx.fog * 0.4), 1.0);
     }
     scene.fog.near = lerp(90, 10, f); scene.fog.far = lerp(420, 95, f);
+    skyU.fogC.value.copy(scene.fog.color); skyU.cloud.value = c;
     for (const m of nightGlow) m.emissiveIntensity = lerp(0.05, 1.6, state.night) * (m.userData.lit ?? 1);
     { const n = state.night, d = Math.min(1, n * 2), k = Math.max(0, n * 2 - 1); roomGlass.color.set('#CFE6EC').lerp(gC.set('#E2A183'), d).lerp(gC.set('#22305A'), k); roomGlass.emissive.copy(roomGlass.color); roomGlass.emissiveIntensity = lerp(0.9, 0.35, n); }
   }
@@ -129,7 +147,7 @@ export function createLighting(renderer, scene) {
     }
   }
   setTime(9);
-  return { sun, hemi, sky, state, setTime, focus, setIndoor, setWeather, wx };
+  return { sun, hemi, sky, skyU, state, setTime, focus, setIndoor, setWeather, wx };
 }
 
 export function createRenderer(canvas) {

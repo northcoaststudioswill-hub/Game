@@ -1176,3 +1176,21 @@ Nothing new to play with; everything here came out of measuring, bots and an err
   the game's thinking is about 2 ms a frame.
 * New tools: `mv.mjs` (furniture trips), `reachaudit.mjs`, `saveaudit.mjs old.json`, `framecost.mjs`. The bots (`tools/coop-bots.mjs`) now find their way round corners.
 * `PLAYTEST.md` is up to date. Tests: `t61.mjs`.
+
+## Round 61: the big polish run (Dec 2026)
+
+Nothing new to do; everything that was there, looked at the way a player sees it and made better.
+
+* **Ground** (`src/world/terrain.js`, `src/render/groundmaps.js`). Road edges come from a baked distance map instead of the 2 m grid, so they're smooth curves
+  with a pale kerb of single stones. Cobbles vary, grass has brushed blades and proper daisies, turf gives way to sand in ragged tongues.
+* **Light** (`src/render/lighting.js`, `src/world/glow.js`). Lamps, lit windows, bonfires and anything you put up yourselves throw warm light on the ground, walls and
+  people near them (one shared map, no extra lights). Moonlight takes the colour out of the greens. New sky: layered sunsets, combed cloud, round stars, a moon.
+* **Rain** wets the ground, leaves ringing puddles in the road, and takes a while to dry (`WET`).
+* **Shore.** A foam line the same width on any slope, a second one following it out, and wet sand.
+* **Footing.** A soft patch of shade under people, pets, creatures and cars, so nobody looks pasted on.
+* **Rooms.** Real floorboards, trowelled walls, a panelled door with glass, rails on all four walls, shade along the skirting, no daylight through the corners.
+* **The camera** sees through lampposts, bunting poles and leaves that come between it and you.
+* **Fixed:** the ruins' stone floor hung up to 3 m over the road and you sank into the rest of it; the ruins' arch was a solid slab you could walk through (now an
+  arch); the diner's floor tiles and wallpaper, and those in the bought houses, were drawn at the wrong size; shooting stars looked like searchlights.
+* The Ridge Overlook has a small level terrace, with its bench and gazebo moved onto it.
+* Draw calls are within a few per cent of round 60. Tests: `t62.mjs`.

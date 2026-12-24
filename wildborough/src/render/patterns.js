@@ -47,12 +47,13 @@ function tile(kind, pat) {
 }
 const mats = new Map();
 /** A patterned glaze for a wall or floor mesh, repeated to its size (u, v in metres). */
-export function patternMat(kind, pat, color, u, v) {
+export function patternMat(kind, pat, color, u, v, metres = false, scale = 1) {
   const P = (kind === 'wall' ? WALL_PATTERNS : FLOOR_PATTERNS)[pat];
-  const rep = [u / P.tile[0], P.tile[1] ? v / P.tile[1] : 1].map((n) => Math.max(1, Math.round(n)));
+  // a surface already measured in metres (render/surfaces.js) takes the tile's own size; a plain one is told how often to repeat
+  const rep = metres ? [scale / P.tile[0], P.tile[1] ? scale / P.tile[1] : 1 / v, P.tile[1] ? 0 : 0.5] : [u / P.tile[0], P.tile[1] ? v / P.tile[1] : 1].map((n) => Math.max(1, Math.round(n)));
   const k = [kind, pat, color, ...rep].join('|');
   let m = mats.get(k); if (m) return m;
-  const map = tile(kind, pat).clone(); map.needsUpdate = true; map.repeat.set(rep[0], rep[1]);
+  const map = tile(kind, pat).clone(); map.needsUpdate = true; map.repeat.set(rep[0], rep[1]); if (rep[2]) map.offset.y = rep[2];
   m = new THREE.MeshStandardMaterial({ color: col(color), map, roughness: kind === 'wall' ? 0.62 : pat === 'carpet' ? 0.95 : 0.5, metalness: 0 });
   mats.set(k, m); return m;
 }

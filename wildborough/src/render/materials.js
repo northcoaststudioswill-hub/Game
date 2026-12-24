@@ -2,6 +2,7 @@
 // Every surface in the game comes from M(kind, color). Materials are cached and shared.
 import * as THREE from 'three';
 import { surfaceShader } from './surfaces.js';
+import { LAMP, LAMP_GLSL, SEE, SEE_GLSL } from './groundmaps.js';
 
 export const PALETTE = {
   // Core palette
@@ -55,17 +56,19 @@ function addRim(mat, strength, tint = '#FFF4E0', season = '', surf = '') {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.rimStrength = mat.userData.rim;
     sh.uniforms.rimColor = mat.userData.rimColor;
+    Object.assign(sh.uniforms, LAMP); const see = season === 'veg' || mat.userData.see; if (see) Object.assign(sh.uniforms, SEE);
     if (season) seasonUniforms(sh.uniforms);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float rimStrength; uniform vec3 rimColor;' + (season ? SEASON_GLSL : ''))
+      .replace('#include <common>', '#include <common>\nuniform float rimStrength; uniform vec3 rimColor;' + LAMP_GLSL + (see ? SEE_GLSL : '') + (season ? SEASON_GLSL : ''))
       .replace('#include <opaque_fragment>',
         `float wbFr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
-         outgoingLight += rimColor * wbFr * rimStrength * (0.35 + 0.65 * diffuseColor.rgb);
+         outgoingLight += rimColor * wbFr * rimStrength * (0.35 + 0.65 * diffuseColor.rgb) * (1.0 - lampK * 0.45);
+         { vec3 wbW = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; ${see ? 'wbSee(wbW);' : ''} { vec3 wbU = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float wbD = dot(normal, wbU); outgoingLight *= mix(0.80, 1.03, smoothstep(-0.95, 0.35, wbD)); } outgoingLight += wbLit(diffuseColor.rgb, wbW) * 1.35; }
          #include <opaque_fragment>`);
-    if (season) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (season === 'veg' ? SEASON_VEG : '') + SEASON_SNOW);
+    if (season) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (season === 'veg' ? SEASON_VEG + 'diffuseColor.rgb = wbMoon(diffuseColor.rgb);' : '') + SEASON_SNOW);
     if (surf) surfaceShader(sh, surf); // after the season text is in place, so the pattern is painted first and snow lies on top
   };
-  mat.customProgramCacheKey = () => 'rim' + season + '/' + surf;
+  mat.customProgramCacheKey = () => 'rim' + season + '/' + surf + (mat.userData.see ? 'see' : '');
   return mat;
 }
 
@@ -81,6 +84,8 @@ const KINDS = {
   vegetation: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }), 0.42, '#FFF0C8', 'veg', 'veg'),
   stone: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0 }), 0.18, '#FFF4E0', 'snow', 'stone'),
   wood: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0 }), 0.2, '#FFF4E0', '', 'wood'),
+  boards: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.42, metalness: 0, envMapIntensity: 0.8 }), 0.12, '#FFF4E0', '', 'boards'),
+  room: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0 }), 0.3, '#FFF4E0', '', 'room'),
   // outside walls, plaza paving, mini-golf felt, painted courts and basketwork (patterns in surfaces.js)
   plaster: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0 }), 0.3, '#FFF4E0', '', 'plaster'),
   paving: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0, envMapIntensity: 0.7 }), 0.14, '#FFF4E0', '', 'paving'),
@@ -104,7 +109,7 @@ export function M(kind, color, key = '') {
   if (!m) {
     const make = KINDS[kind] || KINDS.porcelain;
     m = make(color ? col(color) : undefined);
-    m.name = k;
+    m.name = k; if (key === 'see') m.userData.see = true; // (thin things that get in the way of the camera)
     cache.set(k, m);
   }
   return m;
@@ -118,5 +123,10 @@ export function glowM(color, key = 'night') {
   nightGlow.add(m);
   return m;
 }
+/** Let the camera see past a material that isn't one of the glazed ones (a lamp's globe, a brass arm). */
+function seeThrough(m) {
+  if (m.userData.see2) return m; m.userData.see2 = true; m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, SEE); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + SEE_GLSL).replace('#include <opaque_fragment>', 'wbSee(cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'see2'; return m;
+}
+export const seeM = (kind, color) => { const m = kind === 'glow' ? glowM(color, 'seen') : M(kind, color, 'see'); return kind === 'glow' || OWN.has(kind) ? seeThrough(m) : m; };
 export function allMaterials() { return [...cache.values()]; }
 export const MATERIAL_KINDS = Object.keys(KINDS);

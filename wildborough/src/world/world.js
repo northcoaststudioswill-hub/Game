@@ -169,6 +169,7 @@ export function createWorld(scene) {
     const cap = type === 'cafeTable' ? [1.13, 2.3, 2.67] : type === 'streetTree' ? [1.55 * (cfg.size || 0.75), 0.4 + 1.8 * (cfg.size || 0.75), 0.4 + 4.1 * (cfg.size || 0.75)] : null;
     if (cap) col.add({ type: 'circle', x, z, r: cap[0], y0: y + cap[1], y1: y + cap[2], ghost: true, cover: true });
     if (type === 'stall') col.add({ type: 'box', x, z, hx: 1.25, hz: 0.71, rot, y0: y + 1.85, y1: y + 3.07, ghost: true, cover: true });
+    if (type === 'ruinArch') for (const k of [-1, 1]) col.add({ type: 'box', x: x + Math.cos(rot) * 2.1 * k, z: z - Math.sin(rot) * 2.1 * k, hx: 0.55, hz: 0.72, rot, y0: y - 1, y1: y + 5 });
     if (type === 'pier') col.add({ type: 'box', x, z: z + (cfg.length || 16) / 2, hx: 1.5, hz: (cfg.length || 16) / 2 + 0.5, rot: 0, y0: -5, y1: y + 0.08, walkable: true, ghost: true });
     occupied.push([x, z, type === 'lighthouse' ? 6 : type === 'gate' ? 8 : 2]);
   }
@@ -178,7 +179,9 @@ export function createWorld(scene) {
   for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(6 + i * 3.6, 0.18, 6, 64), M('ceramic', ['terracotta', 'teal', 'mustard'][i])); r.rotation.x = Math.PI / 2; r.position.set(6, 4.16, 10); staticG.add(r); }
   col.add({ type: 'circle', x: 6, z: 10, r: 15, y0: 3, y1: 4.15, walkable: true, ghost: true });
   // ruins plateau paving
-  const pave = new THREE.Mesh(new THREE.CylinderGeometry(20, 21, 0.4, 48), M('stone', 'bone')); pave.position.set(-132, 36.05, -184); pave.receiveShadow = true; staticG.add(pave);
+  const pave = new THREE.Mesh(layUV(new THREE.CylinderGeometry(20, 20.6, 0.4, 64), (x, y, z) => [x, z]), M('paving', 'bone')); pave.position.set(-132, 36.05, -184); pave.receiveShadow = true; staticG.add(pave);
+  for (const [r, c] of [[19.6, 'stone'], [12, 'slate'], [5.2, 'slate']]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.16, 6, 72), M('stone', c)); ring.rotation.x = Math.PI / 2; ring.scale.z = 0.5; ring.position.set(-132, 36.25, -184); ring.receiveShadow = true; staticG.add(ring); }
+  col.add({ type: 'circle', x: -132, z: -184, r: 20, y0: 35, y1: 36.25, walkable: true, ghost: true });
   // discovery set-pieces that are static
   const crystal = createCrystal({ seed: 4, size: 1.3 }); crystal.position.set(-66, H(-66, -118), -118); staticG.add(crystal);
   for (let i = 0; i < 4; i++) { const c2 = createCrystal({ seed: 9 + i, size: 0.6 }); const a = i * 1.7; c2.position.set(-66 + Math.cos(a) * 3, H(-66 + Math.cos(a) * 3, -118 + Math.sin(a) * 3), -118 + Math.sin(a) * 3); staticG.add(c2); }

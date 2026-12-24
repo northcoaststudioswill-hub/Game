@@ -22,8 +22,8 @@ ck(bad.length === 0 && g.cozy.benches.length > 10, `every bench seat sits at the
 const pubBad = g.yard.list.filter((it) => it.pub && Math.abs(it.y - (propBaseY(H, 'picnicTable', it.rec.x, it.rec.z, it.rec.rot) + 0.03)) > 1e-6);
 ck(pubBad.length === 0, 'every public picnic table seats people at its own height');
 // 3. both players sit on the overlook bench (moved and turned to face down the valley) at its height, then stand
-const bi = PROPS.findIndex((p) => p[0] === 'bench' && p[1] === -103 && p[2] === -157); const b = g.cozy.benches.find((q) => q.i === bi);
-ck(!!b && Math.abs(b.rot - 6.18) < 1e-6, 'the Ridge Overlook bench faces down the valley');
+const bi = PROPS.findIndex((p) => p[0] === 'bench' && p[1] === -93 && p[2] === -161.6); const b = g.cozy.benches.find((q) => q.i === bi);
+ck(!!b && Math.sin(b.rot) * (6 - b.x) + Math.cos(b.rot) * (10 - b.z) > 0.97 * Math.hypot(6 - b.x, 10 - b.z), 'the Ridge Overlook bench faces down the valley');
 const it = g.interactions.items.get('bench' + bi);
 S.place(0, b.x + Math.sin(b.rot) * 1.0 + 0.5, b.z + Math.cos(b.rot) * 1.0, b.rot + Math.PI); S.place(1, b.x + Math.sin(b.rot) * 1.0 - 0.5, b.z + Math.cos(b.rot) * 1.0, b.rot + Math.PI); S.step(3);
 it.act(P[0]); S.step(5); it.act(P[1]); S.step(10);

@@ -106,7 +106,7 @@ export class Projects {
     } else if (id === 'lamps') {
       for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const x = 30 + s * 1.3, z = 116 + k * 4.5, l = createProp('lamppost', {}); l.position.set(x, 1.0, z); l.scale.setScalar(0.8); root.add(l); part(root, sphere(0.22, 10, 8), glowM('ember', 'pierlamp'), { p: [x, 1.0 + 3.0, z], cast: false }); }
     } else if (id === 'gazebo') {
-      const x = -104, z = -161, y = Math.min(H(x, z), H(x + 2, z), H(x - 2, z), H(x, z + 2), H(x, z - 2));
+      const x = -98, z = -166.5, y = Math.min(H(x, z), H(x + 2, z), H(x - 2, z), H(x, z + 2), H(x, z - 2));
       const gz = group(root, { p: [x, y, z] });
       part(gz, cyl(2.4, 2.6, 1.4, 8), M('stone', 'stone'), { p: [0, -0.3, 0] }); part(gz, cyl(2.3, 2.3, 0.12, 8), M('wood', 'honey'), { p: [0, 0.42, 0] });
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; part(gz, cyl(0.07, 0.09, 2.5, 8), M('wood', 'rust'), { p: [Math.sin(a) * 2.0, 1.7, Math.cos(a) * 2.0] }); }

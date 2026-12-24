@@ -31,7 +31,9 @@ P2.menuOpen = true; const ct = g.park.courts.tennis; ct.menu(P1); const busy = (
 P1.dialog = null; P2.menuOpen = false; ct.menu(P1); const free = (P1.dialog.options || []).some((o) => /Play against/.test(o.label)); P1.dialog = null;
 ck(!busy && free, 'tennis offers "Play against Otis" only when Otis is free');
 // 8-9 moving day for two
-for (let i = 0; i < 40 && (!g.state.moving || g.state.moving.none); i++) { g.state.moving = null; g.moving.roll(); }
+// (this pair walks in a dead straight line, so pick a delivery with no building in the way)
+const across = (J) => Object.values(g.world.buildings).some((b) => { const dx = J.tx - J.x, dz = J.tz - J.z, L = Math.hypot(dx, dz) || 1, r = Math.max(b.def.cfg.w, b.def.cfg.d) / 2 + 2; for (let s = 0; s <= L; s += 1) if (Math.hypot(J.x + dx * s / L - b.def.x, J.z + dz * s / L - b.def.z) < r && s > 7 && s < L - 7) return true; return false; });
+for (let i = 0; i < 200 && (!g.state.moving || g.state.moving.none || across(g.state.moving)); i++) { g.state.moving = null; g.moving.roll(); }
 const J = g.state.moving; S.place(0, J.x + 1.2, J.z); S.place(1, J.x - 1.2, J.z); P1.yaw = -Math.PI / 2; P2.yaw = Math.PI / 2; S.step(5);
 S.press(0, 'x'); S.step(20); S.press(1, 'x'); S.step(20); ck(g.moving.held.length === 2, 'both lift an end');
 S.walk({ 0: { x: J.tx + 0.9, z: J.tz }, 1: { x: J.tx - 0.9, z: J.tz } }, { maxS: 90, stop: 1.6 }); S.step(60);

@@ -22,6 +22,17 @@ const BODY = {
     float w1 = 1.0 - smoothstep(0.012, 0.04, px), w2 = 1.0 - smoothstep(0.004, 0.014, px);
     float g1 = sN(vec2(q.x * 1.4, q.y * 24.0) + sN(q * vec2(0.7, 2.2)) * 1.5), g2 = sN(vec2(q.x * 4.0, q.y * 85.0));
     c *= 1.0 + (sN(q * vec2(0.8, 2.6) + 7.0) - 0.5) * 0.13 + (g1 - 0.5) * 0.26 * w1 + (g2 - 0.5) * 0.14 * w2;`,
+  // a laid floor: boards of a hand and a half, joints staggered, each its own piece of tree, the worn middle a little paler
+  boards: `vec2 q = vSuv; float px = max(max(fwidth(q.x), fwidth(q.y)), 1e-4), BW = 0.30, w1 = 1.0 - smoothstep(0.02, 0.09, px), w2 = 1.0 - smoothstep(0.004, 0.016, px);
+    float row = floor(q.y / BW), off = sH(vec2(row, 5.1)) * 2.6, L = 2.6, bi = floor((q.x + off) / L); vec2 id = vec2(bi, row); float h = sH(id + 2.3), fy = fract(q.y / BW) * BW, fx = fract((q.x + off) / L) * L;
+    float e = min(min(fy, BW - fy), min(fx, L - fx)); vec2 gq = vec2(q.x * 1.1 + h * 31.0, q.y * 15.0 + h * 17.0); float g1 = sN(gq + sN(gq * vec2(1.3, 0.35)) * 1.6), g2 = sN(vec2(q.x * 3.0, q.y * 95.0 + h * 9.0));
+    c *= mix(1.0, 0.90 + h * 0.21, 0.35 + 0.65 * w1); c = mix(c, c * vec3(1.06, 0.98, 0.88), step(0.72, sH(id + 7.7)) * 0.7);
+    c *= 1.0 + (g1 - 0.5) * 0.17 * w1 + (g2 - 0.5) * 0.10 * w2 + (sN(q * 0.35) - 0.5) * 0.10;
+    c *= 1.0 - 0.42 * sLine(e, 0.006, px * 0.9) * w1; c *= 1.0 + 0.07 * sLine(abs(e - 0.016), 0.006, px) * w2;
+    float pg = min(length(vec2(fx - 0.09, abs(fy - BW * 0.5) - BW * 0.26)), length(vec2(L - fx - 0.09, abs(fy - BW * 0.5) - BW * 0.26))); c *= 1.0 - 0.34 * sLine(pg, 0.011, px) * w2;`,
+  // inside walls: a soft hand-trowelled glaze (the shade along the skirting is laid separately, see world/interiors.js)
+  room: `vec2 q = vSuv; float px = max(max(fwidth(q.x), fwidth(q.y)), 1e-4), w1 = 1.0 - smoothstep(0.01, 0.05, px);
+    c *= 1.0 + (sN(q * vec2(1.1, 0.7)) - 0.5) * 0.07 + (sN(q * vec2(9.0, 5.0) + sN(q * 2.0) * 2.0) - 0.5) * 0.045 * w1;`,
   stone: `${LUMP} float w1 = 1.0 - smoothstep(0.03, 0.10, px), w2 = 1.0 - smoothstep(0.008, 0.026, px);
     float s1 = sN3(q * vec3(1.5, 3.4, 1.5)), s2 = sN3(q * 10.0 + s1 * 1.5);
     c *= 1.0 + (s1 - 0.5) * 0.22 + (s2 - 0.5) * 0.20 * w1; c *= 1.0 - smoothstep(0.70, 0.80, sN3(q * 31.0)) * 0.17 * w2;
@@ -52,7 +63,7 @@ const BODY = {
     float bow = 1.0 - 1.7 * pow(abs(mix(f.x, f.y, o)), 2.0), gap = 1.0 - smoothstep(0.34, 0.5, abs(mix(f.y, f.x, o))) * 0.5; c *= mix(0.86, bow * gap * (0.94 + 0.14 * sH(i)) * mix(1.06, 0.94, o), w1);`,
 };
 // how each pattern wants its coordinates: 'long' = along the longest side, 'up' = across and up, 'flat' = plan x and z
-const LAYOUT = { wood: 'long', plaster: 'up', wicker: 'up', felt: 'flat', court: 'flat', paving: 'flat', roof: 'own', stone: 'pos', veg: 'pos' };
+const LAYOUT = { wood: 'long', boards: 'flat', room: 'up', plaster: 'up', wicker: 'up', felt: 'flat', court: 'flat', paving: 'flat', roof: 'own', stone: 'pos', veg: 'pos' };
 
 /** Patch a material's shader source with its pattern. Runs inside onBeforeCompile. */
 export function surfaceShader(sh, kind) {

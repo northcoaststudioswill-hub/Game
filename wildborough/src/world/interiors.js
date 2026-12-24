@@ -11,6 +11,7 @@ import { firstName } from '../core/names.js';
 // hand-tuned colliders [half width, half depth, height]; anything else gets one measured from its shape
 const COLL = { bed: [0.85, 1.15, 0.7], sofa: [1.05, 0.5, 0.9], table: [0.75, 0.75, 0.85], shelf: [0.75, 0.25, 2], stove: [0.55, 0.4, 1], cabinet: [0.65, 0.35, 1.9], counter: [1.25, 0.4, 1.1], workbench: [1.15, 0.55, 1.1], board: [1.1, 0.3, 2.5], crate: [0.45, 0.45, 0.75], barrel: [0.45, 0.45, 0.95], researchDesk: [0.95, 0.5, 1.2], tablet: [0.8, 0.3, 2.3], column: [0.55, 0.55, 3], breadOven: [0.75, 0.48, 1.6], coldCase: [0.7, 0.4, 1.2], teaUrn: [0.55, 0.35, 1.2], fireplace: [0.85, 0.32, 1.6], piano: [0.8, 0.32, 1.4], diningTable: [1.2, 0.55, 0.8], crateShelf: [0.34, 0.24, 1.6], bookcase: [0.68, 0.24, 2], trophyCase: [0.68, 0.24, 1.6], harvestBasket: [0.35, 0.35, 0.6] };
 const _bb = new THREE.Box3();
+const SHADE = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const PI = Math.PI, pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Interior definitions: size, palette and furniture [type, x, z, rot, cfg]. Slots are filled by construction/decor.
@@ -206,15 +207,14 @@ export class Interiors {
     const root = group(g.scene, { p: [ox, 0, oz], name: 'interior_' + id });
     const { w, d, h } = def;
     const surf = { wall: [], floor: [], trim: [], lines: [] };
-    surf.floor.push(part(root, roundedBox(w, 0.4, d, 0.1), M('wood', def.floor), { p: [0, -0.2, 0] }));
+    surf.floor.push(part(root, roundedBox(w, 0.4, d, 0.1), M('boards', def.floor), { p: [0, -0.2, 0] }));
     surf.lines = [];
-    for (let k = 0; k < 6; k++) surf.lines.push(part(root, roundedBox(w - 0.4, 0.02, 0.06, 0.01), M('wood', 'clay'), { p: [0, 0.005, -d / 2 + (k + 0.5) * d / 6], cast: false }));
-    const wallM = M('porcelain', def.wall), trimM = M('enamel', def.trim);
+    const wallM = M('room', def.wall), trimM = M('enamel', def.trim);
     const sides = { back: [], left: [], right: [], front: [], top: [], lamps: [] };
     const wall = (x, z, ww, dd, side) => { const m = part(root, roundedBox(ww, h, dd, 0.12), wallM, { p: [x, h / 2, z] }); m.castShadow = false; surf.wall.push(m); sides[side].push(m); };
     wall(0, -d / 2 - 0.2, w + 0.8, 0.4, 'back'); wall(-w / 2 - 0.2, 0, 0.4, d, 'left'); wall(w / 2 + 0.2, 0, 0.4, d, 'right');
     wall(-w / 4 - 0.6, d / 2 + 0.2, w / 2 - 1.2, 0.4, 'front'); wall(w / 4 + 0.6, d / 2 + 0.2, w / 2 - 1.2, 0.4, 'front');
-    const lintel = part(root, roundedBox(2.6, h - 2.8, 0.4, 0.1), wallM, { p: [0, 2.8 + (h - 2.8) / 2, d / 2 + 0.2] }); lintel.castShadow = false; surf.wall.push(lintel); sides.front.push(lintel);
+    const lintel = part(root, roundedBox(2.6, h - 2.8, 0.4, 0.1), wallM, { p: [0, 2.8 + (h - 2.8) / 2, d / 2 + 0.2] }); lintel.castShadow = false; lintel.userData.lintel = true; surf.wall.push(lintel); sides.front.push(lintel);
     const ceil = part(root, roundedBox(w + 0.8, 0.3, d + 0.8, 0.1), M('porcelain', 'cream'), { p: [0, h + 0.15, 0] }); ceil.castShadow = false; sides.top.push(ceil);
     for (const [x, z, ww, dd] of [[0, -d / 2 + 0.02, w, 0.1], [0, d / 2 - 0.02, w, 0.1], [-w / 2 + 0.02, 0, 0.1, d], [w / 2 - 0.02, 0, 0.1, d]]) surf.trim.push(part(root, roundedBox(ww, 0.3, dd, 0.05), trimM, { p: [x, 0.15, z], cast: false }));
     for (const s of [-1, 1]) for (const z of [-d / 4, d / 4]) { // glowing windows (sky/lamplight)
@@ -258,6 +258,23 @@ export class Interiors {
           });
         }
       });
+    }
+    // the front wall gets its rail and cornice too, and the corners a round post, so no daylight shows where walls meet
+    {
+      const g1 = group(root); for (const s of [-1, 1]) { part(g1, new THREE.BoxGeometry(w / 2 - 1.42, 0.07, 0.07), trimM, { p: [s * (w / 4 + 0.71), 1.0, d / 2 - 0.035] }); } part(g1, new THREE.BoxGeometry(w, 0.16, 0.1), trimM, { p: [0, h - 0.2, d / 2 - 0.05] });
+      for (const s of [-1, 1]) part(g1, roundedBox(0.2, 2.72, 0.12, 0.03), trimM, { p: [s * 1.32, 1.36, d / 2 - 0.02] }); part(g1, roundedBox(3.0, 0.24, 0.16, 0.04), trimM, { p: [0, 2.8, d / 2 - 0.02] });
+      g1.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); bakeStatic(g1, { shadows: false }); sides.front.push(g1); g1.traverse((o) => { if (o.isMesh) surf.trim.push(o); });
+      const g2 = group(root), leaf = M('enamel', def.trim === 'cream' || def.trim === 'ivory' ? 'teal' : 'cream'), inset = M('ceramic', def.trim === 'cream' || def.trim === 'ivory' ? 'mint' : 'sand'), br = M('brass');
+      part(g2, roundedBox(2.44, 2.68, 0.12, 0.04), leaf, { p: [0, 1.36, d / 2 + 0.16] });
+      for (const s of [-1, 1]) { part(g2, roundedBox(0.84, 0.86, 0.06, 0.05), inset, { p: [s * 0.56, 0.68, d / 2 + 0.1] }); part(g2, roundedBox(0.84, 0.5, 0.06, 0.05), inset, { p: [s * 0.56, 1.5, d / 2 + 0.1] }); part(g2, roundedBox(0.84, 0.56, 0.05, 0.05), roomGlass, { p: [s * 0.56, 2.2, d / 2 + 0.105] }); part(g2, roundedBox(0.03, 0.56, 0.05, 0.01), br, { p: [s * 0.56, 2.2, d / 2 + 0.08] }); }
+      part(g2, sphere(0.065, 12, 8), br, { p: [0.0, 1.12, d / 2 + 0.03] }); part(g2, cyl(0.1, 0.1, 0.02, 16), br, { p: [0.0, 1.12, d / 2 + 0.09], r: [PI / 2, 0, 0] }); part(g2, roundedBox(2.4, 0.16, 0.02, 0.01), br, { p: [0, 0.16, d / 2 + 0.09] });
+      g2.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); bakeStatic(g2, { shadows: false }); sides.front.push(g2);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = part(root, cyl(0.13, 0.13, h, 12), wallM, { p: [sx * (w / 2 + 0.05), h / 2, sz * (d / 2 + 0.05)] }); m.castShadow = false; surf.posts = surf.posts || []; surf.posts.push(m); sides[sx < 0 ? 'left' : 'right'].push(m); }
+      // soft shade where the floor meets the walls
+      const L = 1.1, P = [], C = [], I = [], X = w / 2 - 0.05, Z = d / 2 - 0.05; [[-X, -Z, 1, 1], [X, -Z, -1, 1], [X, Z, -1, -1], [-X, Z, 1, -1]].forEach(([x, z, ix, iz]) => { P.push(x, 0.012, z, x + ix * L * 0.35, 0.012, z + iz * L * 0.35, x + ix * L, 0.012, z + iz * L); C.push(0, 0, 0, 0.34, 0, 0, 0, 0.13, 0, 0, 0, 0); });
+      for (let k = 0; k < 4; k++) { const a = k * 3, b = ((k + 1) % 4) * 3; for (const o of [0, 1]) I.push(a + o, a + o + 1, b + o, b + o, a + o + 1, b + o + 1); }
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); sg.setIndex(I);
+      const sh = new THREE.Mesh(sg, SHADE); sh.renderOrder = 1; root.add(sh);
     }
     // door frame
     const frame = part(root, roundedBox(2.6, 2.9, 0.2, 0.08), trimM, { p: [0, 1.45, d / 2 + 0.45], cast: false }); surf.trim.push(frame); sides.front.push(frame);
