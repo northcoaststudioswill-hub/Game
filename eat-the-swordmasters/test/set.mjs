@@ -586,6 +586,7 @@ if (part('books')) {
     $('#b-new').click();
     adv(30, null, false);
     $('#fr-go').click();
+    adv(30, null, false);
     $('#mn-ask').hidden || [...$$('#mn-ask button')].pop().click(); // yes, leave that one
     adv(60, null, false);
     return [by && by.by, G.store.get().led.setrec];
