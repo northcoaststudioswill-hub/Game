@@ -51,7 +51,7 @@ const marks = (L) => {
   return b;
 };
 const CSS = `
-#rg,#bk,#ro,#rt{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 58%,transparent)}
+#rg,#bk,#rt{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 58%,transparent)}
 #rg .in,#bk .in{width:min(1080px,100%);height:min(680px,100%);background:var(--cream);box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 6px var(--ink),7px 7px 0 var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
 .rh{display:flex;gap:6px;align-items:stretch;padding:14px 16px 0;flex-wrap:wrap}.rh button{font:400 19px/1 Dela,Impact;padding:12px 14px 15px;min-height:46px;color:var(--ink)}.rh button[aria-pressed=true]{background:var(--ink);color:var(--cream)}.rh button:hover:not([aria-pressed=true]){background:var(--gold)}.rh .x{margin-left:auto;font:700 17px Familjen;background:none;border:3px solid var(--ink)}.rh button.nu::after{content:'new';font:700 13px Familjen;background:var(--red);color:var(--cream);padding:1px 6px;margin-left:7px;vertical-align:3px}
 .rb{overflow:auto;touch-action:pan-y;padding:16px 20px;border-top:4px solid var(--ink);margin:0 16px;scrollbar-width:thin;overscroll-behavior:contain}
@@ -64,8 +64,6 @@ const CSS = `
 .kv{display:inline-flex;gap:8px;align-items:center;margin-right:18px;min-height:26px}.mks{display:inline-flex;gap:4px}.mks i{width:15px;height:15px;border:3px solid var(--ink);rotate:45deg;background:#fff}.mks .on{background:var(--gold)}
 .tr{display:grid;gap:7px}.tri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-items:center;text-align:left;border:3px solid var(--ink);background:#fff;padding:8px 14px 9px;min-height:48px;width:100%}.tri b{font-size:17px}.tri span:not(.mks){font-size:14.5px;grid-column:1;line-height:1.25}.tri .mks{grid-column:2;grid-row:1/3}.tri[aria-pressed=true]{background:var(--gold)}.tri:hover:not(:disabled):not([aria-pressed=true]){background:color-mix(in srgb,var(--gold) 35%,#fff)}.tri:disabled{opacity:.62;cursor:default;background:none;border-style:dashed}.rb .lock{font-size:15px;font-weight:600;opacity:.8}
 .tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}.tl section+section{margin-top:0}
-.mkl{display:grid;gap:5px;font-weight:600;font-size:15px}.mkl p{display:flex;gap:11px;align-items:center;line-height:1.2}.mkl .mks i{margin:0}.mkl .nu .mks .on{background:var(--red)}.mkl .nu{background:var(--gold);padding:3px 8px 3px 0}
-#ro{align-items:flex-end;background:linear-gradient(to top,color-mix(in srgb,var(--ink) 60%,transparent),transparent 70%)}#ro .in{width:min(880px,100%);background:var(--cream);box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 6px var(--ink),7px 7px 0 var(--ink);padding:22px 26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 26px;align-items:start}#ro h2{font-size:clamp(28px,4.4vw,44px);background:var(--ink);color:var(--cream);width:max-content;max-width:100%;padding:.06em .36em .18em}#ro .ln{font-size:19px;font-weight:600;line-height:1.35}#ro .st{font-size:15px;font-weight:600;opacity:.8}#ro .l{display:grid;gap:10px}#ro .r{display:grid;gap:8px;min-width:210px}#ro .btn{width:100%}#ro .btn:hover,#ro .btn:focus-visible{transform:none}#ro .btn.sm{min-height:44px;font-size:16px;padding:8px 16px;background:none;color:var(--ink);border:3px solid var(--ink)}#ro .btn.sm:hover,#ro .btn.sm:focus-visible{background:var(--gold)}
 #rt{align-items:center;background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--ink) 58%,transparent) 62%)}#rt .in{width:min(1080px,100%);display:grid;gap:14px;max-height:100%;overflow:auto;touch-action:pan-y;grid-template-columns:minmax(0,1fr);padding:2px 10px 10px 2px}#rt .tp{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}#rt h2{background:var(--ink);color:var(--cream);padding:.06em .36em .18em;font-size:clamp(25px,3.8vw,42px)}#rt .tp p{background:var(--cream);padding:6px 12px;font-weight:600;font-size:15px}#rtc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.crs{background:var(--cream);box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 6px var(--ink),7px 7px 0 var(--ink);padding:18px 18px 20px;display:grid;gap:9px;align-content:start;text-align:left;transition:transform .12s,background .12s}.crs:hover,.crs:focus-visible{background:#fff;transform:translateY(-6px)}.crs h3{font:400 21px/1.08 Dela,Impact}.crs .tag{font-size:13px;font-weight:700;text-transform:none;background:var(--ink);color:var(--cream);padding:2px 9px;width:max-content}.crs .tag.odd{background:var(--red)}.crs .tag.gf{background:var(--gold);color:var(--ink)}.crs b{font-size:17px;line-height:1.15}.crs p{font-size:15px;line-height:1.3}.crs .ics{display:flex;gap:8px}.crs .ics span{background:var(--c);width:58px;height:58px;display:grid;place-items:center;border:3px solid var(--ink)}.crs .ics svg{width:42px;height:42px;fill:none;stroke:var(--ink);stroke-width:3.6;stroke-linejoin:round;stroke-linecap:round}
 .fgt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;border-bottom:3px solid var(--ink);padding:9px 0}.fgt b{font-size:17px;line-height:1.2}.fgt span{font-size:14.5px;opacity:.8;grid-column:1}.fgt .bs{grid-column:2;grid-row:1/3;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.sb{border:3px solid var(--ink);background:#fff;padding:6px 12px;min-height:44px;font-weight:700;font-size:15px}.sb:hover,.sb:focus-visible{background:var(--gold)}
 .ths{display:flex;flex-wrap:wrap;gap:14px}.ths figure{display:grid;gap:6px;justify-items:start}.ths img{height:120px;border:3px solid var(--ink);display:block}
@@ -83,8 +81,8 @@ body[data-panel=rt] #vit{visibility:hidden}body[data-drill] :is(#boss,#prog,#vit
 #gst{position:absolute;bottom:0;height:100%;width:4px;background:#fff;top:0}
 #ph{padding:0;background:#120820}#ph .in{width:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 330px}#ph .st{position:relative;display:grid;place-items:center;min-width:0;min-height:0;margin:18px;touch-action:none;cursor:grab}#ph .st canvas,#ph .st img{display:block;max-width:100%;max-height:100%;box-shadow:0 0 0 2px #000}#ph .st img{-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;cursor:default;touch-action:auto;object-fit:contain}
 #ph .opts{background:var(--cream);padding:18px 18px 16px;overflow:auto;touch-action:pan-y;display:grid;gap:13px;align-content:start}#ph h2{font-size:28px}#ph h3{font:400 16px Dela,Impact;margin-bottom:5px}#ph .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#ph .sw button{height:46px;border:3px solid var(--ink);padding:0;display:flex;overflow:hidden}#ph .sw button i{flex:1;height:100%}#ph .sw button[aria-pressed=true]{outline:4px solid var(--red);outline-offset:1px}#ph input[type=text]{font:700 16px Familjen;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:9px 11px;width:100%;min-height:46px;border-radius:0;user-select:text;-webkit-user-select:text}#ph .say{font-size:15px;font-weight:600;line-height:1.35}#ph .row{gap:8px}#ph .btn{font-size:17px;min-height:46px;padding:9px 16px}#ph .btn:hover,#ph .btn:focus-visible{transform:none}
-@media(max-width:760px){.duo2,.tl{grid-template-columns:minmax(0,1fr);gap:16px}.duo2>div+div,.tl section+section{margin-top:0}#rg,#bk{padding:8px}#rg .in,#bk .in{height:100%}.rh{padding:9px 9px 0;gap:3px}.rh button{font-size:15px;padding:10px 9px 13px}.rh .x{font-size:15px}.rb{margin:0 9px;padding:13px 8px}.rf{margin:0 9px;padding:10px 6px 12px;gap:8px}.rf p{font-size:14.5px}.whos{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}#ro{padding:10px 10px 14px}#ro .in{grid-template-columns:minmax(0,1fr);padding:18px 18px;gap:12px}#ro .r{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}#ro .r .btn:first-child{grid-column:1/3}#rtc{grid-template-columns:minmax(0,1fr);gap:11px}.crs{padding:12px 14px;gap:5px 10px}.crs h3{font-size:18px}.crs .ics{display:none}.crs p{font-size:14.5px}.crs b{font-size:16px}.fgt{grid-template-columns:minmax(0,1fr)}.fgt .bs{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:4px}#tape{padding:7px 8px 8px}.tpb{padding:0 9px;font-size:14.5px}.tp-t{font-size:13.5px;padding:0 4px}#ph .in{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,auto)}#ph .st{margin:10px}#ph .opts{max-height:46vh;padding:12px;gap:10px}#ph h2{display:none}#ph .sw{grid-template-columns:repeat(7,1fr)}#dril .mid{min-width:112px;padding:0 6px}#dril button{padding:0 10px;font-size:14.5px}#coach{bottom:auto;top:74px}#coach b{font-size:17px}#coach canvas{height:48px}}
-@media(max-height:480px){#rg,#bk{padding:6px 10px}#rg .in,#bk .in{height:100%}.rh{padding:7px 9px 0}.rh button{font-size:15px;padding:7px 11px 10px;min-height:44px}.rb{padding:10px 8px;margin:0 9px}.rf{margin:0 9px;padding:6px 6px 9px}.rf p{font-size:14.5px}.tl{grid-template-columns:repeat(2,minmax(0,1fr))}.duo2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ro{padding:8px 12px 10px}#ro .in{padding:12px 18px;gap:6px 20px;grid-template-columns:minmax(0,1fr) auto}#ro h2{font-size:24px}#ro .ln{font-size:16px}#ro .r{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#ro .l{gap:6px}#ro .btn{font-size:15px;min-height:44px;padding:6px 12px}#rt .in{gap:8px}#rtc{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.crs{padding:11px 13px 13px;gap:4px}.crs .ics{display:none}.crs h3{font-size:16px}.crs b{font-size:15px}.crs p{font-size:14px;line-height:1.22}#rt h2{font-size:22px}#rt .tp p{font-size:14px;padding:4px 9px}#ph .in{grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr)}#ph .st{margin:8px}#ph .opts{max-height:none;padding:10px;gap:8px}#ph h2{display:none}#ph .sw{grid-template-columns:repeat(4,1fr)}#ph .sw button{height:44px}#coach{top:14px;bottom:auto;left:10px;transform:none;width:max(180px,calc(50vw - 186px))}#coach canvas{height:44px}#coach b{font:700 14.5px/1.2 Familjen;padding:4px 8px}#tape .tp-n{font-size:16px}}
+@media(max-width:760px){.duo2,.tl{grid-template-columns:minmax(0,1fr);gap:16px}.duo2>div+div,.tl section+section{margin-top:0}#rg,#bk{padding:8px}#rg .in,#bk .in{height:100%}.rh{padding:9px 9px 0;gap:3px}.rh button{font-size:15px;padding:10px 9px 13px}.rh .x{font-size:15px}.rb{margin:0 9px;padding:13px 8px}.rf{margin:0 9px;padding:10px 6px 12px;gap:8px}.rf p{font-size:14.5px}.whos{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}#rtc{grid-template-columns:minmax(0,1fr);gap:11px}.crs{padding:12px 14px;gap:5px 10px}.crs h3{font-size:18px}.crs .ics{display:none}.crs p{font-size:14.5px}.crs b{font-size:16px}.fgt{grid-template-columns:minmax(0,1fr)}.fgt .bs{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:4px}#tape{padding:7px 8px 8px}.tpb{padding:0 9px;font-size:14.5px}.tp-t{font-size:13.5px;padding:0 4px}#ph .in{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,auto)}#ph .st{margin:10px}#ph .opts{max-height:46vh;padding:12px;gap:10px}#ph h2{display:none}#ph .sw{grid-template-columns:repeat(7,1fr)}#dril .mid{min-width:112px;padding:0 6px}#dril button{padding:0 10px;font-size:14.5px}#coach{bottom:auto;top:74px}#coach b{font-size:17px}#coach canvas{height:48px}}
+@media(max-height:480px){#rg,#bk{padding:6px 10px}#rg .in,#bk .in{height:100%}.rh{padding:7px 9px 0}.rh button{font-size:15px;padding:7px 11px 10px;min-height:44px}.rb{padding:10px 8px;margin:0 9px}.rf{margin:0 9px;padding:6px 6px 9px}.rf p{font-size:14.5px}.tl{grid-template-columns:repeat(2,minmax(0,1fr))}.duo2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#rt .in{gap:8px}#rtc{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.crs{padding:11px 13px 13px;gap:4px}.crs .ics{display:none}.crs h3{font-size:16px}.crs b{font-size:15px}.crs p{font-size:14px;line-height:1.22}#rt h2{font-size:22px}#rt .tp p{font-size:14px;padding:4px 9px}#ph .in{grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr)}#ph .st{margin:8px}#ph .opts{max-height:none;padding:10px;gap:8px}#ph h2{display:none}#ph .sw{grid-template-columns:repeat(4,1fr)}#ph .sw button{height:44px}#coach{top:14px;bottom:auto;left:10px;transform:none;width:max(180px,calc(50vw - 186px))}#coach canvas{height:44px}#coach b{font:700 14.5px/1.2 Familjen;padding:4px 8px}#tape .tp-n{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.bub{animation:none}}
 `;
 export class Panels {
@@ -96,7 +94,6 @@ export class Panels {
     for (const [id, html] of [
       ['rg', '<div class="in"><div class="rh"></div><div class="rb"></div><div class="rf"></div></div>'],
       ['bk', '<div class="in"><div class="rh"></div><div class="rb"></div><div class="rf"></div></div>'],
-      ['ro', '<div class="in"><div class="l"></div><div class="r"></div></div>'],
       ['rt', '<div class="in"><div class="tp"></div><div id="rtc"></div></div>'],
       ['ph', '<div class="in"><div class="st"></div><div class="opts"></div></div>'],
     ]) {
@@ -418,55 +415,46 @@ export class Panels {
     this.c.show('rt');
   }
   // ------------------------------------------------------------ how it went
+  // the page is the same one a hunt gets (menuover.js), with whoever is left standing in the clear part of it
   result(o) {
-    const L = this.q('ro', '.l'),
-      Q = this.q('ro', '.r'),
-      R = this.R,
+    const R = this.R,
       { f, r } = o;
-    const head = o.table ? (o.table.rec && o.table.n ? 'Your longest yet' : 'You got down') : f.k === 'trial' ? f.name : f.k === 'try' ? (o.won ? (o.beat ? 'Better than they did' : 'You did it too') : 'Not this time') : o.won ? 'Yours' : 'Theirs'; // prettier-ignore
-    const kids = [el('h2', 'd', head)];
-    if (o.table) kids.push(el('p', 'ln', `${cap(num(o.table.n))} ${o.table.n === 1 ? 'course' : 'courses'}.${!o.table.rec ? ` Your best is ${o.table.was}.` : o.table.was ? ` It was ${o.table.was}.` : ''} Somebody puts a cloth over the rest.`)); // prettier-ignore
-    if (o.line) kids.push(el('p', 'ln', o.who ? `“${o.line}”` : o.line));
-    if (f.k === 'trial' && !o.won) kids.push(el('p', 'ln', R.c.sim().why === 'late' ? 'Too long.' : R.c.sim().why === 'short' ? 'They went down, but not the way it asks.' : f.sub)); // prettier-ignore
-    if (o.marks) {
-      const m = el('div', 'mkl');
-      o.marks.forEach((q) => {
-        const p = el('p', q.nu ? 'nu' : '');
-        p.append(marks([q.on]), q.t);
-        m.append(p);
-      });
-      kids.push(m);
-    }
-    const st = [mmss(r.t), r.hurt ? `hurt for ${Math.round(r.hurt)}` : o.won ? 'never hurt' : '', r.parry ? `${r.parry} ${r.parry === 1 ? 'parry' : 'parries'}` : '', r.streak > 2 ? `${r.streak} in a row` : ''].filter(Boolean); // prettier-ignore
-    if (f.k === 'try' && f.best) st.push(`They took ${mmss(f.best.r.t / 60)} and were ${f.best.r.hurt ? `hurt for ${f.best.r.hurt}` : 'never hurt'}`); // prettier-ignore
-    kids.push(el('p', 'st', cap(st.join(', ')) + '.'));
-    if (o.best) kids.push(el('p', 'st', 'Your best at it so far. It will be there next time, making every move.'));
-    if (o.more) kids.push(el('p', 'st', o.more));
-    L.replaceChildren(...kids);
-    const b = [],
+    const name = o.table ? (o.table.rec && o.table.n ? 'Your longest yet' : 'You got down') : f.k === 'trial' ? f.name : f.k === 'try' ? (o.won ? (o.beat ? 'Better than they did' : 'You did it too') : 'Not this time') : o.won ? 'Yours' : 'Theirs'; // prettier-ignore
+    let lead = o.line || '',
+      who = o.line ? o.who : null;
+    if (o.table) lead = `${cap(num(o.table.n))} ${o.table.n === 1 ? 'course' : 'courses'}.${!o.table.rec ? ` Your best is ${o.table.was}.` : o.table.was ? ` It was ${o.table.was}.` : ''} Somebody puts a cloth over the rest.`; // prettier-ignore
+    if (f.k === 'trial' && !o.won) ((lead = R.c.sim().why === 'late' ? 'Too long.' : R.c.sim().why === 'short' ? 'They went down, but not the way it asks.' : f.sub), (who = null)); // prettier-ignore
+    const big = [[mmss(r.t), 'on the clock', o.best ? 'Your best so far. It will be there next time, making every move' : '']];
+    if (o.table) big.unshift([o.table.n, o.table.n === 1 ? 'course' : 'courses']);
+    big.push([r.hurt ? Math.round(r.hurt) : 'Never', r.hurt ? 'hurt for' : 'hurt']);
+    if (r.streak > 2) big.push([r.streak, 'parries in a row']);
+    else if (r.parry) big.push([r.parry, r.parry === 1 ? 'parry' : 'parries']);
+    if (f.k === 'try' && f.best) big.push([mmss(f.best.r.t / 60), 'is what they took', f.best.r.hurt ? `And were hurt for ${f.best.r.hurt}` : 'And were never hurt']); // prettier-ignore
+    const go = [],
+      more = [],
       nx = f.k === 'trial' && o.won ? R.nextTrial(f.id) : null;
-    if (nx) b.push(this.btn('btn', `Next: ${nx.name}`, () => R.trial(nx.id), { first: 1, snd: 'ok' }));
-    if (o.table) b.push(this.btn('btn', 'Sit down again', () => R.sitDown(o.table.T.p.blade), { first: 1, snd: 'ok' }));
-    else b.push(this.btn(nx ? 'btn sm' : 'btn', 'Again', () => R.again(), nx ? {} : { first: 1, snd: 'ok' }));
+    if (nx) go.push(['next', `Next: ${nx.name}`, () => R.trial(nx.id)]);
+    if (o.table) go.push(['again', 'Sit down again', () => R.sitDown(o.table.T.p.blade)]);
+    else go.push(['again', 'Again', () => R.again(), { quick: 1 }]);
+    if (f.k === 'duel') more.push(['other', 'Somebody else, or another sword', () => ((R.reopen = 'duel'), R.leave())]);
     if (o.d && R.has('book')) {
-      b.push(this.btn('btn sm', 'Watch it', () => R.watch(o.d, { name: f.name, back: () => (R.on = f, R.c.wipe(() => R.leave())) }))); // prettier-ignore
-      const k = this.btn('btn sm', 'Keep it', () => {
-        k.disabled = true;
-        k.textContent = this.R.album && keepIt(R, o.d, f.name) ? 'In the book' : 'Until you leave';
-      });
-      b.push(k);
+      more.push(['watch', 'Watch it', () => R.watch(o.d, { name: f.name, back: () => (R.on = f, R.c.wipe(() => R.leave())) })]); // prettier-ignore
+      more.push(['keep', 'Keep it', () => {
+        const b = document.querySelector('#mn-b [data-k=keep]');
+        b.disabled = true;
+        b.textContent = R.album && keepIt(R, o.d, f.name) ? 'In the book' : 'Until you leave';
+      }]); // prettier-ignore
     }
-    b.push(this.btn('btn sm', 'Back', () => R.leave()));
-    Q.replaceChildren(...b);
-    this.c.show('ro');
-    const ln = L.querySelector('.ln');
-    if (o.who && ln) this.c.tale.tell([{ el: ln, who: o.who, text: ln.textContent, wait: 0.25 }], () => 0);
+    go.push(['back', 'Back', () => R.leave()]);
+    this.c.went({ name, sub: o.more || (f.k === 'duel' ? f.name : f.k === 'trial' ? 'A trial' : ''), lead, who, world: 1, big: big.slice(0, 4), marks: o.marks && o.marks.map((q) => [q.t, q.on, q.nu]), go, more, back: () => R.leave() }); // prettier-ignore
+    const ln = document.querySelector('#mn-b .heldsaid');
+    if (who && ln) this.c.tale.tell([{ el: ln, who, text: ln.textContent, wait: 0.25 }], () => 0);
   }
   two(o) {
-    const again = this.btn('btn', 'Again', o.again, { first: 1, snd: 'ok' });
-    this.q('ro', '.l').replaceChildren(el('h2', 'd', o.head), el('p', 'ln', o.line), el('p', 'st', o.score));
-    this.q('ro', '.r').replaceChildren(again, this.btn('btn sm', 'Different swords', () => (this.R.leave(), (this.R.reopen = 'two'))), this.btn('btn sm', 'Back', () => this.R.leave())); // prettier-ignore
-    this.c.show('ro');
+    this.c.went({
+      name: o.head, sub: o.score, lead: o.line, world: 1, back: () => this.R.leave(),
+      go: [['again', 'Again', o.again, { quick: 1 }], ['swords', 'Different swords', () => (this.R.leave(), (this.R.reopen = 'two'))], ['back', 'Back', () => this.R.leave()]],
+    }); // prettier-ignore
   }
   // ------------------------------------------------------------ the book
   openBook(msg) {

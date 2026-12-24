@@ -536,9 +536,9 @@ export class Ringside {
   // keys while there is no panel of the ordinary kind in the way
   keys(i, dt) {
     const P = this.c.panel();
-    if ((i.back || i.pause) && ['rg', 'bk', 'ro'].includes(P)) {
+    if ((i.back || i.pause) && ['rg', 'bk'].includes(P)) {
       i.back = i.pause = false;
-      P === 'ro' ? this.leave() : this.ui.shut();
+      this.ui.shut();
       return true;
     }
     if (this.album.on) return this.album.keys(i, dt);

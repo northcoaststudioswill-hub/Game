@@ -160,6 +160,14 @@ export function bladeCard(b, k, has) {
   if (q.second) w.append(formB(k));
   return w;
 }
+// between the first form of a sword and the second
+export function turnForm(k) {
+  const m = structuredClone(H.led().mast || {});
+  m[k].form = m[k].form ? 0 : 1;
+  H.setLed({ mast: m });
+  H.play('ui');
+  H.armed(k);
+}
 function formB(k) {
   const b = el('button', 'formb'),
     f = () => {
@@ -168,14 +176,7 @@ function formB(k) {
       b.textContent = q.form ? `Second form: ${q.second.name}` : 'First form';
       b.title = q.second.desc;
     };
-  b.onclick = () => {
-    const m = structuredClone(H.led().mast || {});
-    m[k].form = m[k].form ? 0 : 1;
-    H.setLed({ mast: m });
-    H.play('ui');
-    H.armed(k);
-    f();
-  };
+  b.onclick = () => (turnForm(k), f());
   f();
   return b;
 }
@@ -185,23 +186,6 @@ const row = (name, desc, c, col) => {
   d.append(el('b', '', name), el('span', '', desc));
   return d;
 };
-// the pause sheet: your sword and what it knows, then what you have become, then the rest
-export function sheet(p, teach = true) {
-  const L = [],
-    B = BLADES[p.blade],
-    q = teach && F.mastery(H.led().mast, p.blade),
-    s = row(B.name, (q && q.form ? q.second.desc : B.desc) + (p.whet ? ` Sharpened ${p.whet} ${p.whet === 1 ? 'time' : 'times'}.` : ''), 'sw'); // prettier-ignore
-  if (q) {
-    s.append(dots(q.lv));
-    q.known.forEach((m) => s.append(row(m.name, m.desc)));
-    if (q.next) s.append(row('Next', F.tell(H.led().mast, p.blade).replace(/^It has taught you [^.]*\. /, '')));
-    if (q.second) s.append(row(q.second.name, q.second.desc), formB(p.blade));
-  }
-  L.push(s);
-  for (const f of F.FUSIONS)
-    if (p.fus[f.id]) L.push(row(f.name, `${f.desc} (${f.of.map((m) => F.mutation(m).name).join(', ')})`, 'gr', f.col));
-  return L;
-}
 export function artRow(p, k, forks = true) {
   const f = F.forkOf(p, k),
     n = F.RIPE - ((p.fed || {})[k] || 0),
@@ -213,13 +197,6 @@ export function artRow(p, k, forks = true) {
       (d && forks ? (seen('duet_' + d.id) ? ` Straight after ${TECHS[o].name}: ${d.name}.` : ` It hums whenever you think of ${TECHS[o].name}.`) : ''), // prettier-ignore
   );
 }
-export const mutRows = (p, kin = true) =>
-  [...MUTATIONS, ...DEEP]
-    .filter((m) => p.mut[m.id])
-    .map((m) => {
-      const k = !kin || F.spent(p, m.id) ? '' : F.kinship({ ...p, mut: { ...p.mut, [m.id]: 0 } }, m.id).goes;
-      return row(m.name, m.desc + (k ? ` Would go with ${k}.` : ''));
-    });
 // what the larder says about all this
 export function shelves() {
   const d = deeds(),

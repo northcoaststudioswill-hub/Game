@@ -466,17 +466,13 @@ export class Story {
     y.taleP = Sh.onBack(y);
   }
   // ------------------------------------------------------------ in other people's screens
-  pause(to) {
-    const r = this.c.run;
-    if (!r || r.ring || r.kidL || !this.c.has('t_sand') || !this.c.homes()) return;
-    const q = T.read(this.t, { ...this.facts(), run: null }),
-      d = document.createElement('div'),
-      h = document.createElement('h3'),
-      L = this.t.bag.length ? [q.say, P.still(this.t.bag[0], this.t)] : [q.say];
-    h.textContent = q.yours ? 'You wrote' : 'In the sand, it said';
-    d.className = 'pzt';
-    d.append(h, ...L.map((l) => Object.assign(document.createElement('p'), { textContent: l })));
-    to.prepend(d);
+  // for the menus: { head, lines }
+  said() {
+    const q = T.read(this.t, { ...this.facts(), run: null });
+    return {
+      head: q.yours ? 'You wrote' : 'In the sand, it said',
+      lines: this.t.bag.length ? [q.say, P.still(this.t.bag[0], this.t)] : [q.say],
+    };
   }
   larder(sec) {
     const t = this.t,

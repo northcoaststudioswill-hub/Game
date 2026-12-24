@@ -33,10 +33,6 @@ export class Home {
     this.queue = [];
     $('cm-go').onclick = () => this.skip();
     $('came').addEventListener('click', (e) => e.target.id !== 'cm-go' && this.skip());
-    $('wt-b').onclick = $('wr-b').onclick = () => this.shut();
-    $('wr-all').onclick = () => this.setWorn(this.parts().slice());
-    $('wr-none').onclick = () => this.setWorn([]);
-    $('wr-auto').onclick = () => this.setWorn(null);
   }
   // ------------------------------------------------------------ the record
   get g() {
@@ -205,9 +201,12 @@ export class Home {
         return e;
       };
     // what happened, one thing about it, and one thing on the other side: the best of what you got, or what you are after next
+    // the page before this one (menuover.js) has said who, how far and what was new
+    const seen = t.seen;
+    if (seen) t = { ...t, met: [], best: null, title: 'Home', what: [] };
+    [...t.what.slice(0, 1), ...t.well.slice(0, 1)].forEach((s, i) => plate(L, i ? 'say w2' : 'say', el('p', '', s)));
     const M = t.met.filter((m) => !m.old),
       O = t.met.filter((m) => m.old);
-    [...t.what.slice(0, 1), ...t.well.slice(0, 1)].forEach((s, i) => plate(L, i ? 'say w2' : 'say', el('p', '', s)));
     if (M.length) {
       const m = M[0];
       plate(
@@ -313,10 +312,6 @@ export class Home {
   }
   shut() {
     const sh = this.shore();
-    if (this.redraw) {
-      this.redraw = 0;
-      sh.build(); // different charms on the string
-    }
     if (this.panel() === 'came') {
       $('sh-name').className = 'on';
       sh.nameT = 3;
@@ -324,10 +319,6 @@ export class Home {
     this.show(null);
     sh.close = null;
     sh.hold = 0.3;
-    if (this.worn) {
-      this.worn = 0;
-      sh.fresh();
-    }
     // somebody who turned the phone while they were reading
     if (sh.on && sh.tall !== sh.cam.aspect < 0.95) sh.build();
   }
@@ -353,33 +344,14 @@ export class Home {
       lead: LEADS[Grow.WANT[w.id].open.split(':')[0]],
     }));
   }
-  showWants(at) {
-    const c = this.c(null),
-      n = Object.keys(this.g.met).length;
-    $('wt-n').textContent = n ? `${n} of ${WANTS.length} so far` : '';
-    $('wt-l').replaceChildren(
-      ...this.wants(c).map((q, i) => {
-        const e = el('div', 'wn');
-        e.style.setProperty('--w', hex(q.who ? INKCOL[q.who] : 0x7a3bd0));
-        const b = el('button', 'later', 'Not now');
-        b.setAttribute('aria-label', `Not now: ${q.text}`);
-        b.onclick = () => {
-          const got = Grow.letGo(this.g, this.c(null), q.id);
-          this.audio.play('ui');
-          this.save();
-          this.redraw = 1;
-          this.showWants(i);
-          void got;
-        };
-        e.append(el('small', '', q.who ? MASTERS[q.who].name + ' asked' : 'You'), el('b', '', q.text));
-        if (q.n[1] > 1 && q.n[0]) e.append(this.pips(q.n));
-        e.append(el('p', '', q.voice), el('em', '', q.lead), b);
-        return e;
-      }),
-    );
-    if (!this.g.want.length)
-      $('wt-l').replaceChildren(el('p', 'wn', 'Nothing. You look for it, out of habit, and it is not there. You feel tall.'));
-    this.show('wants', at == null ? '#wt-b' : `.wn:nth-child(${at + 1}) .later`);
+  // the page for it is in menushore.js
+  showWants() {
+    this.menu().open('heldwants');
+  }
+  notNow(id) {
+    Grow.letGo(this.g, this.c(null), id);
+    this.save();
+    this.redraw = 1;
   }
   // ------------------------------------------------------------ setting out
   ways() {
@@ -416,81 +388,39 @@ export class Home {
   }
   setWorn(L) {
     this.g.worn = L;
-    this.changed();
-  }
-  changed() {
-    this.g.looked = this.parts().some((k) => MASTERS[k]) ? 1 : this.g.looked;
-    this.undress();
-    this.dress(this.eaten);
-    this.you().kick(3);
-    this.audio.play('ui');
+    this.worn = 1;
+    if (this.parts().some((k) => MASTERS[k])) this.g.looked = 1;
     this.save();
-    this.showWear();
   }
+  // the page for it is in menushore.js. Looking counts as having looked
   showWear() {
-    const g = this.g,
-      P = this.parts(),
-      on = Grow.wearing(g, this.led(), this.eaten),
-      sh = this.shore(),
-      p = this.sim().p;
-    if (this.panel() !== 'wear') {
-      this.worn = 1;
-      const q = sh.things.find((t) => t.id === 'pool');
-      if (q) ((p.x = q.x + 0.1), (p.z = q.z + 1.75));
-      p.a = 0;
-      p.vx = p.vz = 0;
-      sh.close = p;
-      if (P.some((k) => MASTERS[k])) g.looked = 1;
-      const m = Grow.check(g, this.c(null));
-      this.save();
-      if (m.length) {
-        this.queue.push(...m);
-        this.nudge();
-      }
+    const g = this.g;
+    if (this.parts().some((k) => MASTERS[k])) g.looked = 1;
+    const m = Grow.check(g, this.c(null));
+    this.save();
+    this.menu().open('heldwear');
+    if (m.length) {
+      this.queue.push(...m);
+      this.nudge();
     }
-    const was = document.activeElement && document.activeElement.dataset.k;
-    $('wr-l').replaceChildren(
-      ...P.map((k) => {
-        const w = on.includes(k),
-          d = el('div', 'wr'),
-          b = el('button', 'put', Grow.partName(k)),
-          t = el('button', 'turn', ['‹', '·', '›'][(g.turn[k] || 0) + 1]);
-        b.setAttribute('aria-pressed', w);
-        b.dataset.k = k;
-        b.onclick = () => this.setWorn(w ? on.filter((q) => q !== k) : [...on, k]);
-        d.append(b);
-        if (Keep.TURNS(k)) {
-          t.disabled = !w;
-          t.dataset.k = 't_' + k;
-          t.setAttribute('aria-label', `Turn ${Grow.partName(k)}`);
-          t.onclick = () => {
-            g.turn[k] = (((g.turn[k] || 0) + 2) % 3) - 1;
-            g.worn = on;
-            this.changed();
-          };
-          d.append(t);
-        }
-        return d;
-      }),
-    );
-    $('wr-d').textContent = P.length
-      ? g.worn
-        ? 'This is how you look at home, and on the way in.'
-        : 'You are wearing whoever you ate last.'
-      : 'Two eyes, eight arms, and a scarf that was somebody else’s.';
-    [$('wr-all'), $('wr-none'), $('wr-auto')].forEach((b) => (b.hidden = !P.length));
-    if (this.panel() !== 'wear') this.show('wear', P.length ? '.put' : '#wr-b');
-    else {
-      const b = was && $('wr-l').querySelector(`[data-k="${was}"]`);
-      if (b && !b.disabled) b.focus({ preventScroll: true });
+  }
+  // back from either of them: the string has other charms on it, or you have something else on
+  shut2() {
+    const sh = this.shore();
+    if (this.worn) {
+      this.undress();
+      this.dress(this.eaten);
     }
+    if (this.redraw || this.worn) sh.build();
+    this.redraw = this.worn = 0;
+    if (sh.on) sh.fresh();
   }
   // looking at yourself: where the camera points, so that the words have somewhere to be
   frame(f, tall) {
     const p = this.sim().p,
       w = this.panel();
     if (tall) f.set(p.x * 0.7, 0.4, p.z + (w === 'came' ? 13 : 4.4));
-    else f.set(p.x + (w === 'wear' ? 2.6 : 0), 0.7, p.z + (w === 'came' ? 0.2 : 0));
+    else f.set(p.x, 0.7, p.z + (w === 'came' ? 0.2 : 0));
   }
   // ------------------------------------------------------------ the rest of the shore
   plank() {
@@ -521,20 +451,6 @@ export class Home {
     return w ? w.text : '';
   }
   // ------------------------------------------------------------ in other people's screens
-  pause(to) {
-    const L = this.wants(),
-      r = this.run,
-      d = el('div', 'pzw');
-    if (r && r.way && r.way !== 'plain') d.append(el('b', '', WAYS[r.way].name), el('span', '', WAYS[r.way].desc));
-    if (!this.has('wants')) L.length = 0;
-    if (L.length) d.append(el('h3', '', 'You want'));
-    L.forEach((q) => {
-      const p = el('p', '', q.text);
-      if (q.n[1] > 1) p.append(' ', el('u', '', `${q.n[0]} of ${q.n[1]}`));
-      d.append(p);
-    });
-    to.prepend(d);
-  }
   larder(sec) {
     const g = this.g,
       M = WANTS.filter((w) => g.met[w.id] != null);

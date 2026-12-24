@@ -54,6 +54,7 @@ import { Story } from './taleplay.js'; // the shape of the whole, and what is wo
 import { Menu } from './menu.js'; // every full screen that is not the game: DESIGN.md, "Menus"
 import { front } from './menufront.js'; // the words on the title
 import { larderScreen } from './menularder.js';
+import { Held } from './menuheld.js'; // stopping, yourself, the stair, the shore's menu, falling, results, endings
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
 import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
@@ -221,6 +222,7 @@ function show(id, first) {
   if (id !== 'talk') tale.stop();
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === id));
   panel = id;
+  drawn = 0; // a paused picture is only drawn once, and this may be another one
   panelT = performance.now();
   document.body.dataset.panel = id || '';
   if (id) {
@@ -287,7 +289,9 @@ function navUI() {
 }
 // someone still mashing when a choice appears has not chosen anything
 const fresh = () =>
-  ['fuse', 'reward', 'doors', 'choice', 'meet', 'dead', 'cards', 'road'].includes(panel) && performance.now() - panelT < 350;
+  (['fuse', 'reward', 'doors', 'choice', 'meet', 'cards', 'road'].includes(panel) ||
+    (panel === 'menu' && menu.d && menu.d.hold)) &&
+  performance.now() - panelT < 350;
 addEventListener(
   'click',
   (e) => {
@@ -388,6 +392,7 @@ const unfold = new Unfold({
 const newRun = () => ({
   v: 2,
   after: depths.after() ? 1 : 0,
+  held0: heldUI.before(), // how things stood, so that at the end somebody can say what is new
   deeds: { hunt: 1, floor: 1 },
   seats: unfold.pace.homes ? seat(Math.random, led().m) : ['reed', ...seat(Math.random, led().m).slice(1)],
   firstW: unfold.pace.homes ? 0 : 1, // the first of all goes a little at a time (firsthand.js)
@@ -663,6 +668,7 @@ const grow = new Home({
   still,
   air: () => first.air,
   has: (k) => unfold.has(k),
+  menu: () => menu,
 });
 shore.kept = grow;
 shore.shows = (k) => wide.shows(k);
@@ -696,6 +702,7 @@ const depths = new Depths({
   shoreStir: () => (shore.S.stir = 1),
   has: (k) => unfold.has(k),
   over: (r, how) => huntOver(r, how),
+  end: (a) => heldUI.end({ then: home1, ...a }),
   floorId: () => F().id,
   device: () => I.device,
   fighting: () => mode === 'fight',
@@ -725,6 +732,7 @@ const unhold = () => (held = held && held.forEach(([o, t]) => (o.t = t)));
 const ring = new Ringside({
   scene, cam, canvas, R, V, A, fx, world, opt, led, show, later, banner, resize, wipe, home, leaveShore,
   setLed: (p) => setLed(p),
+  went: (a) => heldUI.open(a),
   tale,
   panel: () => panel,
   proj: (...a) => proj(...a),
@@ -1054,6 +1062,7 @@ const pell = new PellPlay({
   cine: (q) => (cine = q),
   getCine: () => cine,
   sit: () => sitDown(),
+  held: () => heldUI,
   panel: () => panel,
   say: (s) => O.say(s),
   tell: (el, who, text) => tale.tell([{ el, who, text, wait: 0.25 }], nod),
@@ -1083,7 +1092,7 @@ const pell = new PellPlay({
   dab: () => {},
   clearMarks: () => fx.marks.forEach((m) => (m.userData.kill = 1)),
 }); // prettier-ignore
-shore.about = new About({ shore: () => shore, show, A });
+shore.about = new About({ shore: () => shore, show, A, menu: () => menu });
 tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
 // the front of the game (ship.js). It is told: title, over, event, home, tick, back
 const ship = new Ship({
@@ -1159,7 +1168,10 @@ function home(o = {}) {
       ship.home(news === 'marks');
       A.music(story.tune(), 0);
     };
-    if (!(plain || o.from === 'lesson' ? o.from === 'new' && story.missed(land) : story.page(news, land))) land();
+    // how it went, then a page of the story if there is one, then the shore
+    const on = () => (plain || o.from === 'lesson' ? o.from === 'new' && story.missed(land) : story.page(news, land)) || land();
+    if (back && heldUI.results(r, back, () => wipe(on))) ((back.seen = 1), stage.stop(), (mode = 'end'));
+    else on();
   });
 }
 function leaveShore() {
@@ -1186,6 +1198,7 @@ function floorIntro() {
 }
 function startRoom() {
   soften();
+  heldUI.room(run);
   first.began(sim);
   live.room();
   if (run.below) return depths.level();
@@ -2253,12 +2266,8 @@ function ending(ate) {
     store.set({ run: null });
     A.play('win');
     mode = 'end';
-    tx($('en-t'), 'Five courses');
-    tx(
-      $('en-s'),
-      `${clockS(run.time)} with ${BLADES[sim.p.blade].name}, ${run.deaths} ${run.deaths === 1 ? 'death' : 'deaths'}. ${best ? 'Your best yet.' : `Your best is ${clockS(L.rush)}.`}`,
-    );
-    return show('ending');
+    // there is no story in it, only how it went, and that is the next page
+    return home({ from: 'end', end: null });
   }
   {
     const L = led();
@@ -2282,17 +2291,17 @@ function ending(ate) {
     stage.start(id, { n: T.length, eaten: run.eaten.slice(), spared: run.spared.filter((k) => k !== 'first') });
     cards(T, () => {
       mode = 'end';
-      tx($('en-t'), E.title);
-      const m = Math.floor(run.time / 60),
-        se = Math.floor(run.time % 60);
-      tx(
-        $('en-s'),
-        `${run.eaten.length} eaten, ${run.spared.length} spared, ${run.deaths} ${run.deaths === 1 ? 'death' : 'deaths'}, ${m}:${String(se).padStart(2, '0')} on ${DIFFS[run.diff].name.toLowerCase()}. Endings found: ${Object.keys(got).filter((k) => k !== 'tide').length} of ${got.supper ? 4 : 3}. ${depths.after2(run)}`,
-      );
-      show('ending');
+      heldUI.end({
+        title: E.title,
+        facts: [[run.eaten.length, 'eaten'], [run.spared.length, 'spared'], [clockS(run.time), `on ${DIFFS[run.diff].name.toLowerCase()}`]],
+        lines: [depths.after2(run)],
+        found: [Object.keys(got).filter((k) => k !== 'tide').length, got.supper ? 4 : 3],
+        then: home1,
+      }); // prettier-ignore
     });
   });
 }
+const home1 = () => home({ from: 'end', end: endId });
 function endText(id, E) {
   const n = run.spared.filter((k) => SCHOOL[k]).map((k) => SCHOOL[k]),
     T = E.text.map((l) =>
@@ -2312,14 +2321,19 @@ function endText(id, E) {
     T.splice(T.length - 1, 0, 'Now and then your arm makes a small mistake, always the same one. You remember whose it was.');
   return T;
 }
-function onDead() {
-  if (ring.over('dead')) return;
-  if (kid.busy) return kid.beaten();
+// written down, whoever's idea it was
+function fell1() {
   wide.dead();
-  mode = 'dead';
+  heldUI.down(run);
   run.deaths++;
   run.fell = (run.fell || 0) + 1;
   if (run.hunt && sim.enemies.some((e) => e.hunter)) run.hunt.fell = (run.hunt.fell || 0) + 1;
+}
+function onDead() {
+  if (ring.over('dead')) return;
+  if (kid.busy) return kid.beaten();
+  mode = 'dead';
+  fell1();
   slow = 0.3;
   slowT = 1;
   A.music(world.id, 0);
@@ -2331,16 +2345,16 @@ function onDead() {
     const easy = run.fell >= 3 && run.diff !== 'tide';
     const died = D.get(led().deeds, 'died') + D.get(run.deeds, 'died'),
       hint = !easy && died > 1 && died < 40 && run.fell > 1 ? first.why() : '';
-    $('dead-p').hidden = !easy && !hint && died > 1;
-    tx(
-      $('dead-p'),
-      easy
+    heldUI.fell({
+      who: run.by || (sim.foe && sim.foe.k),
+      n: run.deaths,
+      easy,
+      why: easy
         ? 'It could be gentler. Nobody up there would know.'
-        : hint || 'It always does. You wake at the edge of the same room, with everything you had.',
-    );
-    $('b-easy').hidden = !easy;
-    coast.dead();
-    show('dead');
+        : hint ||
+          coast.dead() ||
+          (died > 1 ? '' : 'It always does. You wake at the edge of the same room, with everything you had.'),
+    });
   }, 1200);
 }
 // somebody who has a name, and has had the better of you before, is remembered (firstplay.js)
@@ -2423,7 +2437,58 @@ const menu = new Menu({
   has: (k) => unfold.has(k),
   run: () => run,
   sim: () => sim,
-  dress: (q) => dressAs(q, led(), run),
+  // half way between you and whoever is nearest: that is what somebody who has stopped wants to look at
+  aim() {
+    if (shore.on || stage.on || !sim.p || mode === 'climb') return null;
+    const p = sim.p,
+      e = sim.enemies.filter((q) => q.st !== 'dead' && !q.off).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] || p; // prettier-ignore
+    if (cam.view && cam.view.enabled) cam.clearViewOffset();
+    cam.updateMatrixWorld();
+    _pv.set(p.x * 0.5 + e.x * 0.5, 1.1, p.z * 0.5 + e.z * 0.5).project(cam);
+    return [clamp(_pv.x * 0.5 + 0.5, 0, 1), clamp(0.5 - _pv.y * 0.5, 0.2, 0.95)];
+  },
+  dress: (q, v) => heldUI.dress(q, v) || dressAs(q, led(), run),
+}); // prettier-ignore
+// what menuheld.js and the three beside it may touch. It is told: pause, resume, shore, fell, end, results, began
+const heldUI = new Held(menu, {
+  A, I, opt, still, led, store, glyph, show, ring, pell, kid, coast, depths, upper, story, grow, ship, first, shore, home, cam, opts, lesson, toTitle, wipe, unfold,
+  freeze: (v) => freeze(v),
+  setLed: (p) => setLed(p),
+  has: (k) => unfold.has(k),
+  run: () => run,
+  sim: () => sim,
+  mode: () => mode,
+  setMode: (m) => ((mode = m), hud()),
+  panel: () => panel,
+  tut: () => tut,
+  sv: () => sv2(),
+  F: () => F(),
+  gulp: () => ((I.inp.atk = I.inp.dash = I.inp.tech = I.inp.guardP = I.inp.any = I.inp.ok = false), (I.inp.swap = 0)),
+  // the art was changed, or the form of the sword
+  swapped: () => ((lastH = ''), A.play('charge')),
+  form(k) {
+    GU.turnForm(k);
+    lastH = '';
+  },
+  pick: () => pickHere(),
+  leave: () => (freeze(false), pell.on ? pell.back('left') : ring.on ? ring.leave() : home({ from: 'left' })),
+  // from the page you fall on to
+  retry,
+  quit: () => (pell.on ? pell.back('fell') : home({ from: 'left' })),
+  gentler() {
+    run.diff = opt.diff = 'tide';
+    saveOpt();
+    diffUI();
+    retry();
+  },
+  // the same room from its door. On the stair that is a fall
+  again() {
+    if (ring.on) return ring.again();
+    if (pell.on) return pell.restart();
+    D.add(run.deeds, 'died');
+    fell1();
+    retry();
+  },
 }); // prettier-ignore
 front(menu, { title });
 menu.add('larder', larderScreen(menu.c));
@@ -3703,7 +3768,7 @@ let napped = 0, // frames, counted, and the time that went by in the ones that w
 let drawn = 0, // how many frames in a row have left the picture alone
   quietT = 0;
 const worth = () => {
-  if (paused && !ring.on && panel !== 'ph') return drawn++ < 2; // a replay or a picture being made moves by itself
+  if (paused && !(ring.on && ring.on.k === 'watch') && panel !== 'ph') return drawn++ < 2; // a replay or a picture being made moves by itself
   drawn = 0;
   return true;
 };
@@ -3768,13 +3833,14 @@ function step(dt, rest = false) {
   }
   const i = I.poll(aimAt);
   if (i.any) woke();
+  if (mode === 'wipe' && menu.on) ((i.back = i.pause = i.ok = false), (i.nav = null)); // it is on its way out
   menu.frame(dt, i);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (ring.keys(i, dt));
-  else if (i.pause && run && mode === 'fight' && !paused) {
+  else if (i.pause && stoppable()) {
     pause();
     i.pause = i.back = i.ok = false;
-  } else if (paused && panel === 'pause' && (i.pause || i.back)) unpause();
+  }
   if (O.busy()) I.clear();
   if (mode === 'shore') {
     if (panel === 'talk') {
@@ -3783,9 +3849,8 @@ function step(dt, rest = false) {
       } else if (i.ok || i.enter || i.atk || i.dash || i.tech) shore.next();
       if (panel === 'talk' && (i.pause || i.back)) shore.skip();
     } else if (panel === 'shask' && i.pause) shore.askBack();
-    else if (['shmenu', 'goto'].includes(panel) && (i.pause || i.back)) show(null);
     else if (!panel && i.swap && !i.wheel && shore.about.useful) shore.about.open();
-    else if (!panel && i.pause) shoreMenu();
+    else if (!panel && i.pause) heldUI.shore();
     i.pause = false;
   }
   if (panel) {
@@ -3795,7 +3860,6 @@ function step(dt, rest = false) {
       nextCard();
     if (panel === 'came' && (i.ok || i.atk || i.dash || i.back || (i.enter && document.activeElement !== $('cm-go'))))
       grow.skip();
-    if ((panel === 'wants' || panel === 'wear') && (i.back || i.pause)) grow.shut();
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
     if (i.back || i.pause) (ship.back(), pell.shut());
@@ -3803,7 +3867,7 @@ function step(dt, rest = false) {
     if (panel === 'tides' && i.back) depths.back();
     if (panel === 'upage' && i.back) upper.shut();
     if (panel === 'pack' && (i.back || i.pause)) coast.back();
-    if (panel === 'road' && (i.pause || i.back)) pause();
+    if (panel === 'road' && i.back) pause();
   }
   // they finish what they were saying, and you have a moment to take it in
   if (mode === 'intro' && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
@@ -3815,9 +3879,9 @@ function step(dt, rest = false) {
     i.swap = 0;
   }
   sims(dt);
-  if (menu.on) {
+  if (menu.on && !menu.world) {
     // somebody is standing beside the page, and nothing else is drawn
-    menu.draw3(dt);
+    menu.draw3(dt, quietT);
     A.tick();
     return I.clear();
   }
@@ -3828,6 +3892,7 @@ function step(dt, rest = false) {
     draw(paused ? 0.001 : dt);
   }
   camera(dt);
+  menu.aside(cam);
   cam.updateMatrixWorld();
   if (mode === 'fight' || mode === 'wait') seeFight(R, cam, sim, dt);
   else if (shore.on) see(R, cam, sim.p, shore.bulk(), [], dt);
@@ -3841,47 +3906,13 @@ function step(dt, rest = false) {
   A.tick();
   I.clear();
 }
-let pausedAt = null;
+// stopping it. Anywhere on the way up where nothing has just been decided: what has been is not to be done twice
+const stoppable = () =>
+  !!run && !paused && !run.over && (mode === 'fight' ? !panel : ['road', 'reward', 'doors', 'meet', 'choice', 'minfo'].includes(panel) && !run.kidL && mode !== 'wipe' && mode !== 'wait'); // prettier-ignore
 function pause() {
-  if (ring.hold()) return;
-  pausedAt = panel;
-  paused = true;
-  A.hush(true);
-  const p = sim.p;
-  $('pz').replaceChildren(
-    first.keysRow(),
-    ...GU.sheet(p, unfold.has('sword')),
-    ...Object.keys(p.lesson).map((k) => row(LESSONS[k])),
-    ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),
-    ...GU.mutRows(p, unfold.has('kin')),
-  );
-  if (pell.on) (pell.sheet($('pz')), $('pz').prepend(first.keysRow(['Draw', 'Catch gold', 'Hop red', 'Click'])));
-  else if (!ring.on) (grow.pause($('pz')), kid.pause($('pz')), story.pause($('pz')));
-  picture();
-  show('pause');
+  if (!ring.hold()) heldUI.pause();
 }
-// once there is a line to hang them on
-function picture() {
-  let b = $('b-pic');
-  if (!b) {
-    b = el('button', 'btn alt', 'Make a picture');
-    b.id = 'b-pic';
-    b.style.background = 'var(--pink)';
-    b.onclick = () => (A.play('ui'), ring.album.open());
-    $('b-popt').after(b);
-  }
-  b.hidden = !ring.has('album') || !!tut;
-}
-const row = (m) => {
-  const d = el('div');
-  d.append(el('b', '', m.name), el('span', '', m.desc));
-  return d;
-};
-function unpause() {
-  paused = false;
-  A.hush(false);
-  show(pausedAt === 'road' ? 'road' : null);
-}
+const freeze = (v) => ((paused = v), A.hush(v));
 let optFrom = 'title';
 function opts() {
   optFrom = panel;
@@ -3970,50 +4001,22 @@ on('b-lback', goUp);
 on('b-saves', () => ship.saves());
 on('b-marks', () => ship.marks());
 on('b-about', () => ship.about());
-on('sm-ma', () => ship.marks());
 on('b-bback', goUp);
 on('b-cont', () => story.before(cont));
 on('b-opt', opts);
-on('b-popt', opts);
-on('b-res', unpause);
-on('b-quit', () => (pell.on ? (unpause(), pell.back('left')) : ring.on ? (unpause(), ring.leave()) : home({ from: 'left' })));
-on('b-retry', retry);
-on('b-dquit', () => (pell.on ? pell.back('fell') : ring.on ? ring.leave() : home({ from: 'left' })));
-on('b-easy', () => {
-  run.diff = opt.diff = 'tide';
-  saveOpt();
-  diffUI();
-  retry();
-});
 $('b-oback').onclick = () => {
   A.play('ok');
   optBack();
 };
-on('b-end', () => pell.home0() || home({ from: 'end', end: endId }));
-// only what there is some use in
-function shoreMenu() {
-  $('sm-wa').hidden = !unfold.has('wants');
-  $('sm-we').hidden = !unfold.has('wear');
-  $('sm-ma').hidden = !unfold.has('marks');
-  $('sm-bl').hidden = led().blades.length < 2;
-  $('sm-go').hidden = !shore.about.useful;
-  show('shmenu');
-}
-on('sm-back', () => show(null));
-on('sm-bl', () =>
+// a different one, from the menu on the shore
+const pickHere = () =>
   pickBlade(false, (k) => {
     sim.p.blade = k;
     you.setBlade(k);
     Fg.arm(sim.p, led().mast);
     show(null);
     shore.build();
-  }),
-);
-on('sm-wa', () => grow.showWants());
-on('sm-we', () => grow.showWear());
-on('sm-la', larder);
-on('sm-op', opts);
-on('sm-ti', toTitle);
+  });
 // a stray click at the edge of a fight must not throw the lesson away
 let skipT = -9;
 on('skip', () => {
@@ -4023,12 +4026,11 @@ on('skip', () => {
   tx($('skip'), 'Sure? Press again');
   later(() => tx($('skip'), 'Skip lesson'), 3000);
 });
-on('sm-le', lesson);
 on('ch-eat', () => choose(true));
 on('ch-sp', () => choose(false));
 on('t-pause', () => {
-  if (mode === 'fight') pause();
-  if (mode === 'shore') shoreMenu();
+  if (mode === 'shore') heldUI.shore();
+  else if (stoppable()) pause();
 });
 on('tech', () => {
   I.inp.swap = 1;
@@ -4094,6 +4096,11 @@ function self0() {
 }
 window.__ets = {
   menu,
+  held: heldUI,
+  // which screen is up, whichever kind it is
+  get at() {
+    return menu.on ? menu.top.id : panel;
+  },
   wide,
   live,
   first,

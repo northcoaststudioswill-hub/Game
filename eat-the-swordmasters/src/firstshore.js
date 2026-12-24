@@ -20,30 +20,13 @@ const CSS = `
 #shore:has(#sh-go:not([hidden])) #sh-gift{top:calc(clamp(14px,2.4vw,30px) + 56px)!important}
 body[data-dev=touch] #sh-go{right:74px;top:12px!important;min-height:48px;padding:8px 12px}@media(orientation:portrait) and (max-width:760px){body[data-dev=touch] #sh-go{right:14px;top:70px!important}}
 body[data-place=shore] #mk{top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,140%)}body[data-place=shore] #mk.on{transform:translate(-50%,0)}body[data-place=shore][data-dev=touch] #mk{left:14px;transform:translateY(140%);max-width:calc(100vw - 150px)}body[data-place=shore][data-dev=touch] #mk.on{transform:none}
-#goto{background:var(--scrim);align-items:center;justify-content:center}#goto .sheet{width:min(760px,100%);padding-top:0}#goto .top{position:sticky;top:0;z-index:2;background:var(--cream);display:flex;justify-content:space-between;align-items:center;padding:20px 0 8px;gap:10px}
-#goto h3{margin:10px 0 6px}#goto .gl{display:flex;flex-wrap:wrap;gap:7px}#goto .gl button{background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink);min-height:44px;padding:6px 13px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px}#goto .gl button:is(:hover,:focus-visible){background:var(--gold)}
-#goto .gl button.main{background:var(--gold)}#goto .gl button.new::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--red);flex:none}
-@media(max-height:480px){#goto .top{padding:12px 0 6px}#goto h3{margin:6px 0 4px}#sh-go{font-size:15px}}
+@media(max-height:480px){#sh-go{font-size:15px}}
 `;
 export class About {
   // c: { shore, show, panel, A, still }
   constructor(c) {
     this.c = c;
     document.head.append(el('style', '', CSS));
-    const P = el('section', 'panel'),
-      sh = el('div', 'sheet'),
-      top = el('div', 'top'),
-      back = el('button', 'btn', 'Back');
-    P.id = 'goto';
-    P.setAttribute('role', 'dialog');
-    P.setAttribute('aria-label', 'Go to');
-    back.id = 'goto-b';
-    back.onclick = () => (c.A.play('ui'), c.show(null));
-    top.append(el('h2', '', 'Go to'), back);
-    this.list = el('div');
-    sh.append(top, this.list);
-    P.append(sh);
-    document.body.append(P);
     const b = (this.b = el('button'));
     b.id = 'sh-go';
     b.hidden = true;
@@ -51,12 +34,6 @@ export class About {
     b.onclick = () => (c.A.start(), this.open(), b.blur());
     $('shore').append(b);
     $('sh-up').onclick = () => this.walk({ id: 'stair', ...this.stair() });
-    // and first in the menu on the shore, for whoever looks there
-    const m = el('button', 'btn alt', 'Go to');
-    m.id = 'sm-go';
-    m.onclick = () => (c.A.play('ok'), this.open());
-    const row = $('sm-back');
-    if (row) row.after(m);
   }
   get S() {
     return this.c.shore();
@@ -101,25 +78,9 @@ export class About {
   get useful() {
     return this.S.things.filter((t) => !/^(blade_|way_)/.test(t.id)).length + this.S.late.length > 7;
   }
+  // the page for it, with the map, is in menushore.js
   open() {
-    while (this.S.late.length) this.S.tardy(); // everybody, by the time there is a list of them
-    const main = this.main,
-      btn = (n, t, c = '') => {
-        const b = el('button', c, n);
-        b.onclick = () => (this.c.A.play('ok'), this.c.show(null), this.walk(t));
-        return b;
-      };
-    this.list.replaceChildren(
-      ...this.rows().flatMap(([name, L], i) => {
-        const g = el('div', 'gl');
-        if (!i) g.append(btn('Up the stair', { id: 'stair', ...this.stair() }));
-        g.append(...L.map(({ t, name, nu }) => btn(name, t, t.id === main ? 'main' : nu ? 'new' : '')));
-        return [el('h3', '', name), g];
-      }),
-    );
-    this.list.firstElementChild.nextElementSibling.firstElementChild.dataset.first = 1;
-    this.c.show('goto');
-    this.list.parentElement.scrollTop = 0;
+    this.c.menu().open('heldgo');
   }
   walk(t) {
     const S = this.S;

@@ -961,11 +961,12 @@ export class Depths {
       c.stage.start('supper', { n: text.length, cook, spared });
       c.cards(text, () => {
         c.mode('end');
-        $('en-t').textContent = B.SUPPER.title;
-        $('en-s').textContent = T.below
-          ? 'It had been hoping you would.'
-          : `${run.deaths ? 'It took a few goes. ' : ''}There is one more at the water now. From now on you may leave the sword at the foot of the stair, if you like.`;
-        c.show('ending');
+        c.end({
+          title: B.SUPPER.title,
+          lines: T.below
+            ? ['It had been hoping you would.']
+            : [run.deaths ? 'It took a few goes.' : '', 'There is one more at the water now.', 'From now on you may leave the sword at the foot of the stair, if you like.'],
+        }); // prettier-ignore
       });
     });
   }

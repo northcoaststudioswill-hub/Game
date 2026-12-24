@@ -374,7 +374,6 @@ export function mount(opt, saver) {
     meet: 'mt-n',
     doors: 'dr-t',
     opts: 'op-t',
-    ending: 'en-t',
   })) {
     const s = document.getElementById(p);
     if (!s) continue;
@@ -385,8 +384,6 @@ export function mount(opt, saver) {
     l ? s.setAttribute('aria-labelledby', l) : s.setAttribute('aria-label', 'Eat the Swordmasters');
   }
   for (const [p, l] of [
-    ['pause', 'Paused'],
-    ['dead', 'The tide takes you back'],
     ['blades', 'Which sword?'],
     ['larder', 'The larder'],
   ]) {

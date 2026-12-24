@@ -253,11 +253,7 @@ export class Coast {
   }
   // it always took you back. You had never thought of it as somebody
   dead() {
-    if (!this.L.done) return;
-    const p = $('dead-p');
-    if (!$('b-easy').hidden) return;
-    p.hidden = false;
-    p.textContent = 'It is very careful about it now. It has put something over you, in case you are cold.';
+    return this.L.done ? 'It is very careful about it now. It has put something over you, in case you are cold.' : '';
   }
   // ------------------------------------------------------------ setting out
   ask() {
@@ -717,9 +713,11 @@ export class Coast {
         c.mode('end');
         const m = Math.floor(run.time / 60),
           J = run.road;
-        $('en-t').textContent = T.END.title;
-        $('en-s').textContent = `${run.eaten.length} eaten, ${run.spared.length} spared, picked up ${J.taken === 1 ? 'once' : J.taken === 2 ? 'twice' : J.taken + ' times'}, ${m}:${String(Math.floor(run.time % 60)).padStart(2, '0')}. ${T.END.after(again)}`; // prettier-ignore
-        c.show('ending');
+        c.end({
+          title: T.END.title,
+          facts: [[run.eaten.length, 'eaten'], [run.spared.length, 'spared'], [J.taken, J.taken === 1 ? 'time it picked you up' : 'times it picked you up'], [`${m}:${String(Math.floor(run.time % 60)).padStart(2, '0')}`, 'there and back']],
+          lines: [T.END.after(again)],
+        }); // prettier-ignore
       });
     });
   }

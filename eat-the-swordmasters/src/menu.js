@@ -7,6 +7,9 @@
 //   view    f(k, tab, arg) => who stands there (menustand.js). k is data-k of whatever is picked. Return undefined to leave them as they are
 //   foot    f(tab, arg) => [['tech', 'Turn the page', fn], ...]: more than the usual, along the bottom. tech and swap are buttons on everything
 //   out     f(): it has been closed (not only covered)          back    f() => true if it dealt with back itself
+//   world   true, or f(tab, arg): the clear part shows the game as it is, moved over to where there is room, and nobody has to stand in for anybody
+//   stay    true: there is no going back from it, only on
+//   hold    true: for a third of a second it does not listen, because whoever is there was in the middle of hitting something
 // Buttons in a body: give each a data-k that is its own name. Use word(), row(), tile(), fact(), bar(), btn() here before making anything new.
 import { Stand } from './menustand.js';
 import CSS from './menu.css';
@@ -68,6 +71,7 @@ export class Menu {
     if (!this.on) {
       this.from = this.c.panel();
       this.stack = [];
+      this.stand.shut(); // whoever was there last time may have changed since
     } else this.keep();
     this.stack.push({ id, arg, tab: tab || null });
     this.turnTo();
@@ -87,6 +91,7 @@ export class Menu {
   back() {
     if (!this.on) return false;
     if (!$('mn-ask').hidden) return (this.no && this.no(), true);
+    if (this.d.stay) return true;
     if (this.d.back && this.d.back()) return true;
     this.c.A.play('ui');
     const was = this.stack.pop();
@@ -96,6 +101,10 @@ export class Menu {
     if (this.stack.length) this.turnTo();
     else this.shut();
     return true;
+  }
+  // the clear part is the game itself
+  get world() {
+    return this.on && !!this.d && !!val(this.d.world, this.tab, this.top.arg);
   }
   // all of it away, and back to what was there before
   shut(to = this.from) {
@@ -174,7 +183,7 @@ export class Menu {
       L = I.LABEL[dev],
       more = (this.more = val(this.d.foot, this.tab, this.top.arg) || []);
     f.replaceChildren(
-      key(dev === 'kb' ? 'Esc' : dev === 'pad' ? L.back : '', this.stack.length > 1 || this.from ? 'Back' : 'Close', () => this.back()), // prettier-ignore
+      ...(this.d.stay ? [] : [key(dev === 'kb' ? 'Esc' : dev === 'pad' ? L.back : '', this.stack.length > 1 || this.from ? 'Back' : 'Close', () => this.back())]), // prettier-ignore
       ...(dev !== 'touch' && this.tabs().length > 1
         ? [key(dev === 'kb' ? '[ ]' : I.TURN(), 'Turn the page', () => this.turn(1))]
         : []),
@@ -225,7 +234,22 @@ export class Menu {
     if (Math.abs(i.turn || 0) > 0.25) this.stand.turn(i.turn * dt * 26);
     this.fit();
   }
-  draw3(dt) {
+  // the game's own camera, looking a little to one side, so that what matters is not behind the paper
+  aside(cam) {
+    if (!this.world) return void (cam.view && cam.view.enabled && cam.clearViewOffset());
+    const w = innerWidth,
+      h = innerHeight,
+      [x, y, ww, wh] = this.stand.win,
+      z = Math.max(1, Math.min(1.6, Math.max(0.6 / ww, 0.5 / wh))),
+      [ax, ay] = (this.c.aim && this.c.aim()) || [0.5, 0.5]; // where on the screen it would have been, if there were no paper
+    cam.setViewOffset(w * z, h * z, (ax * z - x) * w, (ay * z - y) * h, w, h);
+  }
+  // quiet: how long nobody has touched anything. They hold still in the end, and then there is nothing to draw
+  draw3(dt, quiet = 0) {
+    const k = Math.max(0, Math.min(1, (18 - quiet) / 2));
+    if (!k && this.slept) return;
+    this.slept = !k;
+    dt *= k;
     this.stand.frame(dt, innerWidth, innerHeight);
     this.stand.render(this.c.R);
   }
@@ -257,7 +281,9 @@ export class Menu {
   word(k, t, f, o = {}) {
     const b = el('button', 'word' + (o.c ? ' ' + o.c : ''), t);
     if (o.small) b.append(el('small', '', o.small));
-    return this.bind(b, k, () => this.cut(b, f), { ...o, cut: 1 });
+    if (o.bare) return this.bind(b, k, f, o); // not cut at all: it is gone before you would see it
+    // quick: it does what it does at once, and the halves fall over the top of it. A press by a script does not wait either
+    return this.bind(b, k, (e) => this.cut(b, f, o.quick || !(e.isTrusted || this.real)), { ...o, cut: 1 });
   }
   words(...L) {
     const b = el('div', 'words');
@@ -265,14 +291,15 @@ export class Menu {
     return b;
   }
   // through anything with words on it. Nothing else can be picked until it is done
-  cut(b, then) {
+  cut(b, then, now) {
     if (this.cutting) return;
+    this.real = 0;
     const { A } = this.c,
       r = b.getBoundingClientRect();
     A.play('swing', { w: 'drowned', n: 1 });
     if (this.c.still() || !r.width) return void (A.play('ui'), then && then());
     A.play('heavy');
-    this.cutting = 1;
+    this.cutting = now ? 0 : 1;
     const st = getComputedStyle(b),
       L = ['a', 'b'].map((c) => {
         const q = b.cloneNode(true);
@@ -287,10 +314,12 @@ export class Menu {
     s.style.cssText = `left:${r.x - 60}px;top:${r.y + r.height * 0.52 - 6}px;width:${r.width + 170}px;rotate:${(-Math.atan2(r.height * 0.28, r.width) * 180) / Math.PI}deg`;
     b.classList.add('halved');
     document.body.append(...L, s);
-    this.later(() => {
-      this.cutting = 0;
-      then && then();
-    }, 0.24);
+    if (now) then && then();
+    else
+      this.later(() => {
+        this.cutting = 0;
+        then && then();
+      }, 0.24);
     this.later(() => ([...L, s].forEach((q) => q.remove()), b.classList.remove('halved')), 0.32);
   }
   row(k, name, more, side, f, o = {}) {

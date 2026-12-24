@@ -52,6 +52,7 @@ export class Stand {
     this.sky = C(sky);
   }
   // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, make(group) -> { update(dt, t), dispose() }, tick(o, t, dt, rig) }. Nothing: an empty floor
+  // key: one that changes is somebody else, or the same body with something new on it. bare: no floor under them. low: how far to look down
   look(v) {
     if (typeof v === 'string') v = { who: v };
     const key = v ? [v.who, v.blade, v.key, v.make ? 1 : 0].join() : '';
@@ -63,6 +64,7 @@ export class Stand {
   }
   put(v) {
     this.drop();
+    this.floor.visible = this.rings.visible = !(v && v.bare);
     if (!v) return;
     this.t = 0;
     if (v.yaw != null) this.yaw = v.yaw;
@@ -127,12 +129,12 @@ export class Stand {
     S.y = damp(S.y, my, k, dt);
     S.d = damp(S.d, max(d, 5), k, dt);
     this.cam.aspect = w / h;
-    this.cam.position.set(0, H * 0.5 + S.d * 0.2 + (v.up || 0), S.d * 0.98);
-    this.cam.lookAt(0, H * 0.47, 0);
+    this.cam.position.set(0, H * 0.5 + S.d * 0.2 + (v.up || 0) - (v.low || 0), S.d * 0.98);
+    this.cam.lookAt(0, H * 0.47 - (v.low || 0), 0);
     this.cam.setViewOffset(w, h, (0.5 - S.x) * w, (0.5 - S.y) * h, w, h); // and it puts them where the room is
     // a sun behind them, always the same size on the screen
     const f = 40;
-    this.sun.position.set(S.d * 0.04, H * 0.62, -f);
+    this.sun.position.set(S.d * 0.04, H * 0.62 - (v.low || 0), -f);
     this.sun.quaternion.copy(this.cam.quaternion);
     this.sun.scale.setScalar(((S.d + f) / S.d) * H * 0.52);
     this.cam.updateMatrixWorld();
