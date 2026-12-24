@@ -62,6 +62,7 @@ export function larder(menu, base) {
             dispose: () => {
               st.sun.visible = true;
               st.floor.scale.setScalar(1);
+              st.floor.position.z = 0;
               st.rings.scale.setScalar(1);
               Y.live = null;
               Y.close();
