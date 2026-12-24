@@ -1,5 +1,5 @@
 // Options do what they say and are still there after a reload. Menus by keyboard and by pad alone. Keys can be moved. Touch in both hands.
-import { launch, open, ok, done, freeze, part } from './lib.mjs';
+import { launch, open, ok, done, freeze, part, until } from './lib.mjs';
 const b = await launch();
 const pad = () => {
   window.gp = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
@@ -28,9 +28,17 @@ const count = (p, k) =>
   }, k);
 if (part('set')) {
   const p = await open(b);
+  // each is on one of the pages (menuopts.js). Which one is found by looking
   const set = (id, i) =>
     p.evaluate(
       ([id, i]) => {
+        const G = __ets;
+        if (!G.menu.on) G.menu.open('options');
+        for (const t of ['sound', 'picture', 'fight', 'read', 'keys'])
+          if (!document.getElementById('o-' + id)) {
+            G.menu.to(t);
+            if (t === 'keys') document.querySelector('[data-k=dev_touch]').click();
+          }
         const e = document.getElementById('o-' + id);
         if (e.tagName === 'INPUT') {
           e.value = i;
@@ -136,9 +144,8 @@ if (part('keys')) {
   await p.waitForTimeout(120);
   await p.keyboard.press('Space');
   await p.waitForTimeout(250);
-  ok('Space opens options', await p.evaluate(() => __ets.panel === 'opts'), await at());
-  await p.keyboard.press('ArrowDown');
-  await p.waitForTimeout(120);
+  ok('Space cuts Options in two, and opens it', await until(p, () => __ets.panel === 'menu' && __ets.menu.top.id === 'options'), await at()); // prettier-ignore
+  await p.waitForTimeout(200);
   const m0 = await p.evaluate(() => +document.getElementById('o-music').value),
     f = await at();
   await p.keyboard.press('ArrowLeft');
@@ -147,11 +154,11 @@ if (part('keys')) {
   // options.js listens 120 ms after it says so, and is deaf for 250 ms after it has been told. Counted by the page's own clock,
   // because a busy machine draws four frames a second and fires its timers when it can
   const rebind = async (b, key) => {
-    const q = `[data-bind="kb.${b}"]`,
+    const q = `.setbind[data-bind="kb.${b}"]`,
       page = (ms) => p.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), ms),
       asks = (on) =>
         p
-          .waitForFunction(([q, on]) => /Press a key/.test(document.querySelector(q).textContent) === on, [q, on], {
+          .waitForFunction(([q, on]) => /Press a key/.test(document.querySelector(q)?.textContent) === on, [q, on], {
             timeout: 8000,
           })
           .catch(() => 0);
@@ -163,6 +170,7 @@ if (part('keys')) {
     await asks(false);
     await page(400);
   };
+  await p.evaluate(() => __ets.menu.to('keys'));
   await rebind('atk', 'KeyF');
   await rebind('guard', 'KeyQ');
   const k = await p.evaluate(() => __ets.store.get().opt.keys.kb);
@@ -172,8 +180,7 @@ if (part('keys')) {
     JSON.stringify([k.atk, k.guard, k.tech]),
   );
   await p.keyboard.press('Escape');
-  await p.waitForTimeout(250);
-  ok('Escape goes back', await p.evaluate(() => __ets.panel === 'title'));
+  ok('Escape goes back', await until(p, () => __ets.panel === 'title'));
   await freeze(p);
   const s = await p.evaluate(async () => {
     __ets.goto(0, 0);

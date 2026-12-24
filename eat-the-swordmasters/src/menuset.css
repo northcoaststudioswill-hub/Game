@@ -222,11 +222,11 @@
 /* what they are showing you, under them */
 #setcap {
   position: absolute;
-  left: 63vw;
-  right: 2vw;
+  left: calc(63vw / var(--ts, 1));
+  right: calc(2vw / var(--ts, 1));
   bottom: 62px;
   width: max-content;
-  max-width: 34vw;
+  max-width: calc(34vw / var(--ts, 1));
   margin: 0 auto;
   padding: 8px 18px 10px;
   background: var(--ink);
@@ -485,6 +485,10 @@
 .setpad :is(.b10, .b11) small {
   top: calc(100% + 11px);
 }
+.setpad :is(.b8, .b9) small {
+  top: auto;
+  bottom: calc(100% + 3px);
+}
 .setpad :is(.b4, .b5, .b6, .b7) {
   grid-auto-flow: column;
   gap: 6px;
@@ -496,7 +500,8 @@
   width: 560px;
   height: 262px;
   margin: 0 auto;
-  zoom: calc(min(100cqw, 560px) / 560px);
+  --z: 1;
+  zoom: var(--z);
   border: 7px solid var(--ink);
   border-radius: 34px;
   background: color-mix(in srgb, var(--ink) 9%, var(--paper));
@@ -509,7 +514,7 @@
   background: var(--cream);
   text-align: center;
   font-weight: 700;
-  font-size: 19px;
+  font-size: calc(15px / var(--z));
   padding: 0;
 }
 .setphone .guard {
@@ -532,7 +537,7 @@
   text-align: center;
   text-decoration: none;
   font-weight: 700;
-  font-size: 19px;
+  font-size: calc(15px / var(--z));
 }
 .setphone[data-hand='left'] .walk {
   left: auto;
@@ -556,7 +561,7 @@
     right: 0;
     bottom: auto;
     top: calc((var(--head) - 54px) / var(--ts, 1));
-    max-width: 94vw;
+    max-width: calc(94vw / var(--ts, 1));
     font-size: 16px;
     padding: 5px 13px 7px;
   }
@@ -581,6 +586,15 @@
   #mn-b .setrow > p {
     grid-column: 1;
   }
+  #mn-b .sethow {
+    font-size: 21px;
+  }
+  .setart {
+    zoom: calc(1 / var(--ts, 1));
+  }
+  #menu[data-screen='how'] #mn-b {
+    gap: 13px;
+  }
   .setbinds {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -592,6 +606,26 @@
     margin: 0 auto;
   }
 }
+@container (max-width: 570px) {
+  .setphone {
+    --z: 0.86;
+  }
+}
+@container (max-width: 485px) {
+  .setphone {
+    --z: 0.72;
+  }
+}
+@container (max-width: 410px) {
+  .setphone {
+    --z: 0.61;
+  }
+}
+@container (max-width: 345px) {
+  .setphone {
+    --z: 0.52;
+  }
+}
 @container (max-width: 520px) {
   .setkeys small {
     display: none;
@@ -601,6 +635,9 @@
     padding: 3px;
     align-content: center;
     justify-items: center;
+  }
+  .setpad {
+    width: 84%;
   }
   .setpad i {
     font-size: 17px;
@@ -622,6 +659,33 @@
   }
   .setrow {
     padding: 3px 0 5px;
+    grid-template-columns: minmax(96px, 0.42fr) minmax(0, 1fr);
+  }
+  .setrow > b {
+    font-size: 16px;
+  }
+  .setseg button {
+    font-size: 15px;
+    padding: 6px 11px 7px 8px;
+    min-height: 44px;
+  }
+  #mn-b .sethow {
+    font-size: 17px;
+  }
+  #mn-b .setkey {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 16px;
+  }
+  #mn-b .setkey p {
+    font-size: 15px;
+  }
+  #mn-b .setkey kbd {
+    font-size: 15px;
+    padding: 5px 9px 6px;
+  }
+  #menu[data-screen='how'] #mn-b {
+    gap: 9px;
   }
   .setheard {
     bottom: 50px;
@@ -792,11 +856,15 @@ body[data-dev='touch'] #coach canvas {
   #dril {
     top: 6px;
   }
+  #coach,
   body[data-dev='touch'] #coach {
     top: 58px;
-    left: 40%;
-    width: min(330px, 46vw);
+    bottom: auto;
+    left: 10px;
+    transform: none;
+    width: min(250px, 34vw);
   }
+  #coach canvas,
   body[data-dev='touch'] #coach canvas {
     height: 28px;
   }
@@ -981,6 +1049,10 @@ body[data-dev='touch'] #coach canvas {
   }
 }
 @media (max-height: 480px) {
+  #setbig {
+    left: 79vw;
+    right: 2px;
+  }
   #setbig .stamp {
     width: 24vh;
   }
@@ -1809,4 +1881,19 @@ body[data-panel='doors'] #floats {
 #caps p {
   padding-right: 18px;
   clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+/* an egg that is not there yet is still a place for one, on a dark sea as well */
+#pips b {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cream) 62%, transparent);
+}
+#mn-f {
+  white-space: nowrap;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+#mn-f button {
+  flex: none;
+}
+#mn-b .word {
+  min-height: 44px;
 }

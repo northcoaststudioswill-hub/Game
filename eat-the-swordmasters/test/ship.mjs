@@ -225,12 +225,13 @@ if (part('front')) {
           const r = e.getBoundingClientRect();
           if (e.offsetParent && (r.height < 44 || r.width < 40 || r.left < 0 || r.right > innerWidth + 1)) out.push(id + ' ' + (e.id || e.textContent) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
         });
-    for (const [a, z] of [['b-saves', 'saves'], ['b-marks', 'marks'], ['b-about', 'about']]) {
+    for (const [a, z] of [['b-saves', 'saves'], ['b-marks', 'menu'], ['b-about', 'about']]) {
       document.getElementById(a).click();
       adv(2, null, false);
+      document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish()); // the page has finished sliding in
       see(z);
       if (__ets.panel !== z) out.push('did not open ' + z);
-      document.getElementById(z + '-b').click();
+      z === 'menu' ? __ets.menu.back() : document.getElementById(z + '-b').click();
       if (__ets.panel !== 'title') out.push('did not close ' + z);
     }
     see('title');
@@ -240,8 +241,9 @@ if (part('front')) {
   const mk = await p.evaluate(() => {
     __ets.ship.look();
     document.getElementById('b-marks').click();
-    const L = [...document.querySelectorAll('#mk-l .mkt')];
-    return [L.filter((e) => !e.classList.contains('no')).length, L.length, L.filter((e) => /You will know/.test(e.textContent)).length, document.getElementById('marks').innerText.includes('You were expected')];
+    const L = [...document.querySelectorAll('.setst0')],
+      said = L.map((e) => (e.click(), e.getAttribute('aria-label') + ' ' + document.getElementById('setbig').textContent)); // held up, one after another
+    return [L.filter((e) => e.classList.contains('on')).length, L.length, said.filter((t) => /You will know/.test(t)).length, said.join().includes('You were expected')];
   }); // prettier-ignore
   ok(
     'marks are shown, and the hidden ones give nothing away',
@@ -249,7 +251,7 @@ if (part('front')) {
     mk.join(),
   );
   const lic = await p.evaluate(() => {
-    document.getElementById('marks-b').click();
+    __ets.menu.back();
     document.getElementById('b-about').click();
     document.querySelector('#ab-t').children[2].click();
     return document.getElementById('ab-x').textContent;
@@ -458,13 +460,14 @@ if (part('sizes')) {
     off.push(...(await p.evaluate(([w, h]) => {
       const o = [];
       adv(2, null, false);
-      for (const [a, z] of [[null, 'title'], ['b-saves', 'saves'], ['b-marks', 'marks'], ['b-about', 'about'], ['b-opt', 'opts'], ['b-lard', 'larder']]) {
+      for (const [a, z] of [[null, 'title'], ['b-saves', 'saves'], ['b-marks', 'menu'], ['b-about', 'about'], ['b-opt', 'menu'], ['b-lard', 'menu']]) {
         if (a) document.getElementById(a).click();
+        document.getAnimations().forEach((q) => q.effect.getTiming().iterations !== Infinity && q.finish());
         const P = document.getElementById(z), first = P.querySelector('button:not([hidden])'), r = first.getBoundingClientRect();
         if (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) o.push(`${w}x${h} ${z} ${first.id || first.textContent} at ${Math.round(r.left)},${Math.round(r.top)}`);
-        for (const e of P.querySelectorAll('button')) { const q = e.getBoundingClientRect(); if (e.offsetParent && (q.left < -2 || q.right > innerWidth + 2)) o.push(`${w}x${h} ${z} ${e.id} wide`); }
+        for (const e of P.querySelectorAll('button')) { const q = e.getBoundingClientRect(); if (e.offsetParent && !e.closest('#mn-tabs,#mn-f') /* those two slide */ && (q.left < -2 || q.right > innerWidth + 2)) o.push(`${w}x${h} ${z} ${e.id} wide`); }
         if (z === 'title') { const last = document.getElementById('b-saves').getBoundingClientRect(); if (last.bottom > innerHeight + 1) o.push(`${w}x${h} title goes off the bottom`); }
-        if (a) __ets.panel === 'opts' ? document.getElementById('b-oback').click() : document.getElementById(z === 'larder' ? 'b-lback' : z + '-b').click();
+        if (a) z === 'menu' ? __ets.menu.back() : document.getElementById(z + '-b').click();
       }
       return o;
     }, [w, h])));

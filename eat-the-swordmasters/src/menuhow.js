@@ -90,7 +90,7 @@ export class How {
     menu.add('how', {
       name: 'How to play',
       field: (t) => (PAGES.find((q) => q.id === t) || PAGES[0]).field,
-      leaf: () => 'slim',
+      leaf: () => (innerWidth / innerHeight < 0.9 ? 'half' : 'slim'),
       tabs: () => this.pages().map(({ id, name }) => ({ id, name })),
       body: (box, tab) => this.page(box, tab),
       view: (k, tab) => bout(menu, 'how' + tab, PAGES.find((q) => q.id === tab).show(c)),

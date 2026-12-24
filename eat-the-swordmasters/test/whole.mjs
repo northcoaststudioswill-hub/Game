@@ -234,8 +234,8 @@ function live(cfg) {
     },
     pause: () => click($('#b-res')),
     larder: () => click($('#b-lback')),
-    opts: () => click($('#b-oback')),
-    marks: () => click($('#marks-b')),
+    // any of the pages: look at a few things on it, and go back
+    menu: () => (same < 3 && R() < 0.6 && pick(vis('#mn-b button').filter((b) => !/undo|^all$|^go$/.test(b.dataset.k || ''))), $('#mn-ask').hidden ? G.menu.back() : $('#mn-ask button').click(), 1),
     saves: () => click($('#saves-b')),
     about: () => click($('#about-b')),
     shmenu: () => click($('#sm-back')),

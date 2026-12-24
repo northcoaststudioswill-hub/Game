@@ -101,9 +101,9 @@ export class Bout {
     sim.start();
     sim.assist = o.win || 1;
     const e = (this.e = sim.enemies[0]);
-    if (o.alone) sim.enemies = [];
+    if (o.alone) ((sim.enemies = []), (sim.state = 'alone')); // or somebody would be found for you
     if (o.steps) e.d = { ...e.d, strings: o.steps.length ? [{ range: o.range || 6, steps: o.steps }] : [{ range: 0, steps: [] }], cd: o.cd || [0.6, 0.9] }; // prettier-ignore
-    if (o.steps && !o.steps.length) e.d.speed = 0;
+    if (o.steps && !o.steps.length) ((e.d.speed = 0), (e.postMax = 1e9)); // it is only there to be hit
     Object.assign(e, { spawnT: this.m.c.still() ? 0 : 0.42, cool: 0.9 }, o.e);
     const [a, b] = [o.you || [0, 1.5], o.them || [0, -1.5]];
     Object.assign(sim.p, { x: a[0], z: a[1], a: atan2(b[0] - a[0], b[1] - a[1]) });
@@ -174,7 +174,7 @@ export class Bout {
       // each of you goes back to where you were, on your own feet
       if (o.home !== 0 && p.st === 'free' && e && ['idle', 'dead'].includes(e.st)) {
         const [a, b] = [o.you || [0, 1.5], o.them || [0, -1.5]];
-        [[p, a], [e, b]].forEach(([q, w]) => ((q.x = damp(q.x, w[0], 2.6, DT)), (q.z = damp(q.z, w[1], 2.6, DT)))); // prettier-ignore
+        [[p, a], [e, b]].forEach(([q, w]) => ((q.x = damp(q.x, w[0], 4, DT)), (q.z = damp(q.z, w[1], 4, DT)))); // prettier-ignore
         if (e.st === 'idle') p.a = damp(p.a, p.a + atan2(sin(atan2(e.x - p.x, e.z - p.z) - p.a), cos(atan2(e.x - p.x, e.z - p.z) - p.a)), 6, DT); // prettier-ignore
       }
       const E = sim.ev;

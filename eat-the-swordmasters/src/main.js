@@ -4195,6 +4195,7 @@ function self0() {
 window.__ets = {
   bout,
   sets,
+  options: O,
   menu,
   wide,
   live,
