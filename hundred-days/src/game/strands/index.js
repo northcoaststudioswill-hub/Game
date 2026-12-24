@@ -159,7 +159,7 @@ export class Strands {
   /** Let go of everybody (a new day, a jump, a new life). */
   cancel() { for (const r of this.runs) r.stop(); this.runs = []; for (const e of this.linger) this._drop(e); this.linger = []; }
 
-  /** Is a moment being played where she can see it? The plaza's own small talk waits for it. */
+  /** Is a moment being played where she can see it? The plaza's own small talk waits for it, and the clock goes at a quarter of its pace (game.js). */
   get on() { return this.runs.some((r) => r.phase === 'play' && r.close); }
   /** Is this person at one? Rain, curfew and habit don't send them home; the story does. */
   holds(c) { return !!c.doing?.strand; }
@@ -179,7 +179,7 @@ export class Strands {
     for (const e of this.today) {
       if (D.m[e.key] || this.runs.some((r) => r.e === e) || this._lostOne(e.d)) continue; const [a, b] = e.m.hours;
       if (h >= b) { this._past(e); continue; }
-      if (h > a - 2.6 && ctx.fast < 10 && !G.fadeTo && !G.fight?.busy && this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false)) this.runs.push(new Run(this, e));
+      if (h > a - 2.6 && !G.fadeTo && !G.fight?.busy && this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false)) this.runs.push(new Run(this, e));
     }
     if (ctx.frame % 60 === 0) for (const d of this.defs) if (this._lostOne(d) && !this.runs.some((r) => r.e.d === d)) this._end(d, true);
     // things change, and things go, while she isn't looking

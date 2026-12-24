@@ -185,7 +185,7 @@ export class Courier {
     const G = this.game, r = makeRng(day * 4241 + 7), list = G.events.fallen(day, G.reserveNow(), r), out = [];
     for (const c of list) { const hour = 9 + r.next() * 8; if (hour > 10 && !c.low) out.push({ key: KEY_OF[c.dna.id], hour }); }
     // before the falls begin in earnest: whoever leaks worst is living close to the edge already (see step)
-    if (!out.length) { const weak = G.citizens.filter((c) => !c.stopped && !c.low && !G.campaign.needs(c) && ['elder', 'outcast', 'youth', 'scholar'].includes(c.arch)); if (weak.length) out.push({ key: KEY_OF[r.pick(weak).dna.id], hour: 12.8 + r.next() * 2.5 }); }
+    if (!out.length) { const weak = G.citizens.filter((c) => !c.stopped && !c.low && !G.campaign.needs(c) && !G.strands?.needs(c) && ['elder', 'outcast', 'youth', 'scholar'].includes(c.arch)); if (weak.length) out.push({ key: KEY_OF[r.pick(weak).dna.id], hour: 12.8 + r.next() * 2.5 }); }
     return out.sort((a, b) => a.hour - b.hour)[0] || null;
   }
   /** Days go by in a summary. If they were spent carrying, what was waiting has gone where it was going. */
