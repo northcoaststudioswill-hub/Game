@@ -293,7 +293,7 @@ class Game {
       if (this.sherdlings) this.sherdlings.crackPot(1.45);
       this.sound.whoosh(p, 0.7, true);
     }
-    if (id === 'sang-out') toast('Heard back', '<i>Oru sang across the last line, and something out there stopped to listen.</i>');
+    if (id === 'sang-out') toast('A small song', '<i>Oru sang over the last line again, with no one beside them this time. What is out there stopped for it all the same.</i>');
   }
 
   /** Through the day: where the moths drift (to the kiln while it is hot, the spire while Oru sings, the water at
@@ -477,7 +477,7 @@ class Game {
           this.hud.toast('The Way Down', 'The Makers\' stair goes all the way down to the low country. Far off in the haze: a broken spire, and a ring of low domes. Ahn-Meru, the lower hollow. Kolu\'s road went there.', 9);
           return;
         }
-        if (looked) this.hud.actCard('·', 'Ahn-Meru', 'The Second Stratum · not yet written');
+        if (looked) this.hud.actCard('·', 'Ahn-Meru', 'The lower hollow · where Kolu\'s road goes');
       };
     }
     this.clearFlora(); this._floraClear = false;

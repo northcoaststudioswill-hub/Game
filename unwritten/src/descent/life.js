@@ -98,6 +98,7 @@ export class DescentLife {
   _arenaWon(restored) {
     if (this._won) return; this._won = true;
     if (!restored) this._toast('won');
+    const P = this.game && this.game.player; if (P && P.setFlag && !P.progress.flags.strikerSettled) P.setFlag('strikerSettled');
     for (const f of this.onArenaWon) { try { f({ restored }); } catch (e) { /* one hook failing must not stop the others */ } }
   }
 

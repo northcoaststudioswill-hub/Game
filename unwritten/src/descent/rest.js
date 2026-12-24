@@ -69,7 +69,7 @@ export class RestArea {
       if (g.hud) {
         if (first) {
           g.journalNew = true;
-          g.hud.toast('Kolu\u2019s fire', 'A ring of kiln brick at the foot of the stair, and beside it a song-stone like the ones up the road. It sang Kolu\u2019s two notes, and the old ash took the warmth and kept it.<br><small>His marks are cut in the beam: he rested here every spring, going down. Come apart anywhere below, and you will be drawn again here, by the fire.</small>', 12);
+          g.hud.toast('Kolu\u2019s fire', 'A ring of kiln brick at the foot of the stair, and beside it a song-stone like the ones up the road. It sang Kolu\u2019s two notes, and the old ash took the warmth and kept it.<br><small>Kolu\u2019s marks are cut in the beam: they rested here every spring, going down. Come apart anywhere below, and you will be drawn again here, by the fire.</small>', 12);
         } else g.hud.toast('Rested', 'The note goes out, and comes back.', 3);
       }
     }
