@@ -5,10 +5,10 @@
  *
  * S.aged: Quill has asked how old it is · S.met: 'no' | 'yes' | 'aged'
  */
-import { cap, cushion, glow, ladle, ledgerDown, lampDown, sum } from './props.js';
+import { cap, cushion, glow, ladle, ledgerDown, lampDown, patch, sum } from './props.js';
 
 const LAMP = ['lantern', 'quill', 0, { hand: 'L', over: 'carryLantern' }], LADLE = [ladle, 'jory', 0, { hand: 'R' }];
-const beams = (n, on = 0.22, off = 0.2) => Array.from({ length: n }, () => [{ show: 'light' }, { wait: on }, { hide: 'light' }, { wait: off }]).flat();
+const beams = (n, on = 0.22, off = 0.2) => Array.from({ length: n }, () => [{ show: 'light' }, { show: 'patch' }, { wait: on }, { hide: 'light' }, { hide: 'patch' }, { wait: off }]).flat();
 const WINDOW = [-63.35, 6.95, 2.9]; // Jory's, at the top of the tollhouse: it can be seen over the bridge when the bridge is up
 const WEST = [-14, 1.5]; // that way, from either end
 const E = [-44.8, 0.5], W = [-57.6, -0.5]; // the two ends of the bridge
@@ -22,9 +22,9 @@ export default {
   moments: [
     {
       id: 'lamp', day: 22, hours: [19, 21], where: 'at the end of the west street', at: 'canal',
-      cast: { quill: [-0.2, 0.9] }, props: { light: [glow, null], lamp: LAMP },
+      cast: { quill: [-0.2, 0.9] }, props: { light: [glow, null], patch: [patch, null], lamp: LAMP },
       play: [
-        { put: 'light', at: WINDOW.map((v, i) => v - [-45.1, 0, 0.7][i]) }, { hide: 'light' }, { turn: 'quill', at: WEST }, ...beams(5), { say: 'quill', text: 'Four long, no middle, nine. That’s four hundred and nine.' }, { wait: 0.8 },
+        { put: 'light', at: WINDOW.map((v, i) => v - [-45.1, 0, 0.7][i]) }, { put: 'patch', at: [-0.1, 0.05, -0.7] }, { hide: 'light' }, { hide: 'patch' }, { turn: 'quill', at: WEST }, ...beams(5), { say: 'quill', text: 'Four long, no middle, nine. That’s four hundred and nine.' }, { wait: 0.8 },
         { say: 'quill', text: 'They’ve got more than me.' }, { clip: 'quill', name: 'wave', hold: 2.4 }, ...beams(2),
         { sound: 'pipe', at: [-0.6, 0.4], gain: 0.4, rate: 0.85 }, { wait: 0.34 }, { sound: 'pipe', at: [-0.6, 0.4], gain: 0.4, rate: 0.85 }, { wait: 1 }, { say: 'quill', text: 'And somebody’s knocking, underneath. It isn’t their turn.' },
         { wait: 0.6 }, { say: 'quill', text: 'I think it’s a keeper. Nobody’s that neat who isn’t old.' }, { wait: 0.8 }, { hinge: true },
@@ -99,13 +99,13 @@ export default {
     {
       id: 'sum', day: 70, hours: [14.7, 16.2], at: (T) => (T.low ? [-51.2, 0] : 'canal'), when: (T) => T.here('quill') && (!T.low || T.here('jory')),
       cast: (T) => (T.low && T.S.met ? { quill: [0.35, 1.05], jory: [-0.5, 1.05] } : { quill: T.low ? [5.6, 0.5] : [-0.2, 0.9] }),
-      props: (T) => (T.low && T.S.met ? {} : { light: [glow, null], lamp: LAMP }),
+      props: (T) => (T.low && T.S.met ? {} : { light: [glow, null], patch: [patch, null], lamp: LAMP }),
       play: (T) => (T.low && T.S.met ? [
         { turn: 'quill', at: [0.35, 5] }, { turn: 'jory', at: [-0.5, 5] }, { say: 'quill', text: 'I make it four hundred and sixty-one. People. Both sides.' }, { say: 'jory', text: 'I make it four hundred and sixty-two.' }, { turn: 'quill', at: 'jory' }, { wait: 0.7 },
         { say: 'quill', text: 'You’ve counted the cat.' }, { turn: 'jory', at: 'quill' }, { say: 'jory', text: 'You HAVEN’T counted the CAT?', loud: true }, { wait: 1.6 }, { say: 'quill', text: 'It’s even, with the cat.' }, { wait: 0.8 }, { say: 'jory', text: 'Course it is.' },
       ] : [
-        { put: 'light', at: WINDOW.map((v, i) => v - (T.low ? [-51.2, 0, 0] : [-45.1, 0, 0.7])[i]) }, { hide: 'light' }, { turn: 'quill', at: WEST }, { show: 'light' }, { wait: 1.2 }, { hide: 'light' }, { wait: 0.6 }, { say: 'quill', text: 'One. It’s stopped doing the long ones. It only does one.' },
-        { clip: 'quill', name: 'wave', hold: 2 }, { wait: 0.6 }, { say: 'quill', text: 'So I do one back.' }, { show: 'light' }, { wait: 1.4 }, { hide: 'light' }, { wait: 0.8 }, { say: 'quill', text: 'That’s two. That’s even, if you don’t press it.' },
+        { put: 'light', at: WINDOW.map((v, i) => v - (T.low ? [-51.2, 0, 0] : [-45.1, 0, 0.7])[i]) }, { put: 'patch', at: T.low ? [4.6, 0.05, 0.9] : [-0.1, 0.05, -0.7] }, { hide: 'light' }, { hide: 'patch' }, { turn: 'quill', at: WEST }, { show: 'light' }, { show: 'patch' }, { wait: 1.2 }, { hide: 'light' }, { hide: 'patch' }, { wait: 0.6 }, { say: 'quill', text: 'One. It’s stopped doing the long ones. It only does one.' },
+        { clip: 'quill', name: 'wave', hold: 2 }, { wait: 0.6 }, { say: 'quill', text: 'So I do one back.' }, { show: 'light' }, { show: 'patch' }, { wait: 1.4 }, { hide: 'light' }, { hide: 'patch' }, { wait: 0.8 }, { say: 'quill', text: 'That’s two. That’s even, if you don’t press it.' },
       ]),
       seen: (T) => (T.S.met ? 'Quill and Jory have finished counting everybody. They were out by a cat.' : 'The light over the canal doesn’t send numbers any more. It goes on once, and Quill does one back.'),
     },

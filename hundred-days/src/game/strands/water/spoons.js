@@ -8,7 +8,7 @@
 import { grossOfSpoons, soupPot, spoon, spoonJar } from './props.js';
 
 const QUAY = [-78.4, -5.9]; // before Nettle's stall; she stands behind it, at z -7.55
-const BACK = [0, -1.65], STALL = [5.17, 12.95]; // Perrin's own, on the plaza
+const BACK = [0, -1.65], STALL = [5.17, 12.95], POT = [-0.95, -2.3]; // Perrin's own, on the plaza, and in front of it
 
 export default {
   id: 'spoons', name: 'Guaranteed for life', who: ['perrin', 'nettle'],
@@ -68,14 +68,14 @@ export default {
     },
     {
       id: 'eel', day: 96, hours: [12, 14], where: 'at Perrin’s stall, on the plaza', at: STALL, when: (T) => T.here('perrin') && !!T.S.spoon && (T.S.spoon === 'sold' || T.here('nettle')),
-      cast: (T) => (T.S.spoon === 'sold' ? { perrin: [0, 0] } : { nettle: [0.35, 0.1], perrin: [-1.75, -0.85] }), props: (T) => (T.S.spoon === 'sold' ? {} : { pot: [soupPot, [-0.05, 0.98, -0.72], 0] }),
+      cast: (T) => (T.S.spoon === 'sold' ? { perrin: [0, 0] } : { nettle: POT.map((v, i) => v + [0.3, 0.75][i]), perrin: POT.map((v, i) => v + [-1.15, 0.4][i]) }), props: (T) => (T.S.spoon === 'sold' ? {} : { pot: [soupPot, POT, 22, { block: 0.42 }] }),
       play: (T) => (T.S.spoon === 'sold' ? [
         { turn: 'perrin', at: [-3, -9] }, { clip: 'perrin', name: 'weigh', hold: 2 }, { say: 'perrin', text: 'Spoon, friend? Guaranteed for…' }, { wait: 1.6 }, { say: 'perrin', text: 'It’s a spoon.' }, { wait: 1 }, { clip: 'perrin', name: 'behind', hold: 4 }, { say: 'perrin', text: 'I’m not asking anything for it. I’m only telling you that it’s here.' },
       ] : [
         { turn: 'nettle', at: [-3, -9] }, { turn: 'perrin', at: [-3, -9] }, { clip: 'nettle', name: 'work', hold: true }, { clip: 'perrin', name: 'hawk', hold: true }, { say: 'perrin', text: 'EEL! Lovely eel! It’s only ever eel!', loud: true }, { say: 'nettle', text: 'You needn’t shout. It’s free.' }, { wait: 0.5 },
         { say: 'perrin', text: 'It’s FREE!', loud: true }, { wait: 0.8 }, { clip: 'perrin', name: 'heartfelt', hold: 3 }, { say: 'perrin', text: 'That’s the best line I’ve ever had.' }, { clip: 'nettle', name: 'laugh', hold: 2 },
       ]),
-      seen: (T) => (T.S.spoon === 'sold' ? 'Perrin has one spoon left, and has stopped asking anything for it.' : 'Nettle’s pot is on Perrin’s stall, and Perrin was behind it, shouting that it was free. They’ve never had such a good line.'),
+      seen: (T) => (T.S.spoon === 'sold' ? 'Perrin has one spoon left, and has stopped asking anything for it.' : 'Nettle has set up in front of Perrin’s stall, and Perrin was next to the pot, shouting that it was free. They’ve never had such a good line.'),
     },
   ],
   end: (T) => (!T.S.spoon ? null : T.S.spoon === 'sold' ? 'left' : T.S.spoon),
@@ -86,7 +86,7 @@ export default {
     mine: { line: 'Perrin Fallow has guaranteed something for life, and been asked whose, and answered.', epilogue: 'Perrin Fallow was never not selling, except at one stall, with a pot on it, where they shouted the price all day long, and the price was nothing.' },
   },
   after: (T) => {
-    const { S } = T; if (T.G.day > 96 && ['given', 'mine'].includes(S.spoon)) T.leave('pot', soupPot, [STALL[0] - 0.05, 0.98, STALL[1] - 0.72], 0);
+    const { S } = T; if (T.G.day > 96 && ['given', 'mine'].includes(S.spoon)) T.leave('pot', soupPot, [STALL[0] + POT[0], STALL[1] + POT[1]], 0.38, { block: 0.42 });
     if (T.low && ['given', 'mine'].includes(S.spoon)) { T.leave('jar', spoonJar, [-78.95, -1.7, -6.82], 0.3); if (T.G.day < 78) T.habit('perrin', [13, 15.4], [-76.85, -7.5], { face: [-77, 0], clip: 'hawk' }); }
   },
 };
