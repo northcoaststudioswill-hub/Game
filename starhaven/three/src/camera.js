@@ -7,7 +7,7 @@
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
   let aimEl = null, lockEl = null; window.addEventListener('DOMContentLoaded', () => { aimEl = document.getElementById('aim'); });
   const cam = S.cam = { yaw: 0, pitch: 0.32, dist: 5.4, lift: 0, pivot: v3(), lock: null, mode: 'follow', shakeAmt: 0, qx: 0, qy: 0, sinceLook: 9, combatK: 0, aimK: 0, blend: 0, blendT: 0, fromPos: v3(), fromQ: new THREE.Quaternion() };
-  const _d = v3(), _p = v3(), _l = v3(), _q = new THREE.Quaternion();
+  const _q0 = new THREE.Vector3(), _d = v3(), _p = v3(), _l = v3(), _q = new THREE.Quaternion();
   let reticle;
   cam.init = function () {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#ffd27a'; g.lineWidth = 4;
@@ -99,6 +99,13 @@
       _p.copy(cam.pivot).addScaledVector(_d, cam.dist);
       { const g0 = S.world.height(_p.x, _p.z), need = Math.max(0, g0 + 0.5 - _p.y); cam.gl = S.damp(cam.gl || 0, Math.min(need, 6), need > (cam.gl || 0) ? 14 : 4, dt); _p.y = Math.max(_p.y + cam.gl, g0 + 0.12); }   // over a rise in the ground, eased, not bumped
       { const vp = pitch - 0.125, L = Math.max(3, cam.dist), cv = Math.cos(vp) * L; _l.set(_p.x + Math.sin(cam.yaw) * cv, _p.y - Math.sin(vp) * L, _p.z + Math.cos(cam.yaw) * cv); }   // it looks along its own line, so coming in close never tips the view
+      // in a tight place, close in: over her shoulder, on whichever side there is room, instead of into the back of her head
+      { const near = cam.lock || cam.aimK > 0.2 ? 0 : S.smooth(S.clamp((2.35 - cam.dist) / 1.1, 0, 1)) * (1 - S.smooth(S.clamp((pitch - 0.55) / 0.4, 0, 1))), fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);
+        if (near > 0.02 && !(cam.sideT > 0)) { cam.sideT = 0.5; const free = (s, b) => S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, (-fz * s + fx * b) / Math.hypot(1, b), 0, (fx * s + fz * b) / Math.hypot(1, b), 1.3, true); let r = 0, l = 0; for (const b of [0, 0.75, 1.6]) { r = free(1, b); l = free(-1, b); cam.bend = b; if (Math.max(r, l) >= 0.8) break; }   // (along a round wall: out and a little forward)
+          const was = cam.side || 1; cam.side = (was > 0 ? r : l) > 0.75 ? was : r >= l ? 1 : -1; cam.room = S.clamp((Math.max(r, l) - 0.25) / 0.6, 0, 1); } cam.sideT = (cam.sideT || 0) - dt;
+        // only as far out as nothing comes between them: where there is no room, it stays where it was
+        const sd = cam.side || 1, at = k => { const o = sd * k * 0.72, f = k * (cam.bend || 0) * 0.35; return _q0.set(_p.x - fz * o + fx * f, _p.y + k * 0.25, _p.z + fx * o + fz * f); }, open = k => { at(k).sub(cam.pivot); const L = _q0.length(); return S.world.ray(cam.pivot.x, cam.pivot.y, cam.pivot.z, _q0.x / L, _q0.y / L, _q0.z / L, L + 0.1, true) >= Math.min(L, hit + 0.4); };
+        let to = near * (cam.room || 0); if (to > 0.02) { while (to > 0.05 && !open(to)) to -= 0.2; } const k = ease('sh', Math.max(0, to), 0.4, dt); if (k > 0.004) { const x0 = _p.x, z0 = _p.z; _p.copy(at(k)); _l.x += (_p.x - x0) * 0.9; _l.z += (_p.z - z0) * 0.9; _l.y += k * 0.15; } }
       if (cam.aimK > 0.001) { const k = cam.aimK, rx = -Math.cos(cam.yaw), rz = Math.sin(cam.yaw), fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), sh = S.gfx.portrait ? 0.4 : 0.62;
         _p.x += rx * sh * k; _p.z += rz * sh * k; _p.y += 0.22 * k; const cq = Math.cos(cam.pitch) * 10; _l.x = S.lerp(_l.x, _p.x + fx * cq, k); _l.z = S.lerp(_l.z, _p.z + fz * cq, k); _l.y = S.lerp(_l.y, _p.y - Math.sin(cam.pitch) * 10, k); }   // the view goes exactly where she aims, up into a tree or down off a roof
       { let sx = 0, sz = 0, sw = 0; if (!cam.lock && fight && !aiming) for (const w of S.actors.wolves) { if (w.dead || w.gone || !w.aggro) continue; const wx = w.pos.x - p.pos.x, wz = w.pos.z - p.pos.z, dd = Math.hypot(wx, wz); if (dd > 14) continue; const k = (1 - dd / 14) / (1 + dd * 0.3); sx += wx * k; sz += wz * k; sw += k; }

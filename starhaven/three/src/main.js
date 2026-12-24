@@ -30,7 +30,7 @@
     for (const k of ['sparks', 'errands', 'hubMet', 'found', 'bonds', 'cp', 'hub', 'choices', 'toldSpark', 'puzzles', 'thoughts']) S.save.put(k, null); if (S.wren) S.wren.reset();   // a new story: what she did last time is gone (the chapters she reached stay open)
     if (!S.ui.howtoSeen()) await S.ui.howto();   // the first time: how to play, for whatever she is being played with
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
-    S.voice.ready('begin'); S.story.begin();
+    S.voice.ready('begin'); S.ui.warm(['nessa', 'wren', 'lissa']); S.story.begin();
   }
   S.start = start;
   // start partway through: a chapter from the list, or where you left off

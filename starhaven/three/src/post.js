@@ -98,7 +98,7 @@
   };
   // a portrait taken in a little studio of its own, for someone who is not here to be seen (or whom this machine cannot
   // afford to draw twice): their own head, in the mood of the line, against the dark. look: what they look like (see rig.js)
-  const sitters = new Map(); let room = null, lamp = null;
+  const sitters = new Map(); let room = null, lamp = null; G.hasSat = key => sitters.has(key);
   G.headshot = function (key, look, expr, canvas) {
     if (!room) { room = new THREE.Scene(); lamp = new THREE.DirectionalLight('#fff0dc', 2.6); lamp.position.set(2.4, 3, 4); room.add(lamp, lamp.target); room.add(new THREE.HemisphereLight('#c8c4f0', '#4a3a58', 1.5)); }
     const C = G.camera, was = C.position.clone(), fp = G.fadeP.value.clone(); let f = sitters.get(key), n = 2;

@@ -12,7 +12,7 @@
   // remark, or a line or two while she is still in the middle of something, is left to the camera that follows her.
   // (keep: the scene's own picture stays up while they talk, because the picture is what they are talking about)
   async function lines(list, keep) {
-    S.broll.end(); S.broll.hold = !!keep;
+    S.broll.end(); S.broll.hold = !!keep; U().warm(new Set(list.map(q => q[0])));
     const Dr = S.director, talk = St.convoWith, spoken = list.filter(q => q[0] !== 'narr'), shoot = !keep && St.busy && S.cam.mode !== 'flight' && (talk ? true : S.cam.mode === 'cine' ? spoken.length > 0 : spoken.length > 1 && spoken.some(q => q[0] !== 'wren'));
     if (shoot && !Dr.on()) { Dr.begin(talk ? 'talk' : 'scene', talk); if (talk) { const p = A().player; if (Math.hypot(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z) > 0.3) p.yaw = Math.atan2(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z); } }   // she faces whom she is talking to
     for (const [who, text, ex] of list) { if (who !== 'narr') { S.broll.end(); if (shoot) Dr.line(who, text, ex || U().guessExpr(text)); } await U().say(who, text, ex); }   // (the storyteller has pictures of his own)

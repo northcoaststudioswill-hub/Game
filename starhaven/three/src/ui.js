@@ -108,6 +108,11 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
       if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); return; }   // (the drawn ones, if the studio cannot)
       bg(g, 84); g.fillStyle = '#1a1630'; g.beginPath(); g.ellipse(42, 90, 36, 28, 0, 0, 6.3); g.fill(); g.beginPath(); g.moveTo(42, 12); g.bezierCurveTo(70, 18, 66, 56, 62, 74); g.lineTo(22, 74); g.bezierCurveTo(18, 56, 14, 18, 42, 12); g.fill(); g.fillStyle = '#08060f'; g.beginPath(); g.ellipse(42, 46, 14, 20, 0, 0, 6.3); g.fill(); }   // no one she has ever seen: a hood, and the dark in it
   }
+  // whoever is about to speak sits for a portrait beforehand, one at a time while something else is being said, so that nobody's
+  // first word has to wait for their picture (only where portraits are taken in the studio: see portrait())
+  let warmT = 0, warmQ = [], spare = null;
+  U.warm = function (ids) { if (S.test && S.test.fast || S.gfx.post && S.gfx.post.on && S.gfx.q.shadows) return; for (const id of ids) if (id !== 'narr' && !warmQ.includes(id) && !S.gfx.hasSat(id)) warmQ.push(id); if (warmT || !warmQ.length) return;
+    const next = () => { const id = warmQ.shift(); warmT = 0; if (id == null) return; if (!S.gfx.hasSat(id)) { const n = id === 'wren' ? S.actors.player : S.actors.npcs.find(q => q.id === id) || S.actors.npcs.find(q => q.id === (CAST[id] || id)), L = n && n.fig && n.fig.L || S.rig.LOOKS[CAST[id] || id]; if (L) { if (!spare) { spare = document.createElement('canvas'); spare.width = spare.height = 168; } try { S.gfx.headshot(id, L, 'calm', spare); } catch (e) {} } } if (warmQ.length) warmT = setTimeout(next, 420); }; warmT = setTimeout(next, 260); };
   // the storyteller. No box: one thought at a time, low on the picture, its words coming up one after another, and for each
   // thought a picture of its own (see broll.js). While the game is hers to play, it is only a caption, and asks for nothing
   // each line has the box to itself. One that is overtaken by another (a remark, when a scene begins) stops writing at once, and
