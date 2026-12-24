@@ -331,6 +331,7 @@ export class Animator {
     }
     // whole-body rotation and hips offset
     const rot = lerp3(P ? P.rot : A.rot, A.rot, fw);
+    if (this.env.tilt) { const q = this.env.tilt; rot[0] += q[0]; rot[1] += q[1]; rot[2] += q[2]; } // how the whole of her hangs or leans, whatever she is doing (move/)
     const hp = lerp3(P ? P.hp : A.hp, A.hp, fw);
     B.hips.quaternion.premultiply(quatFromDeg(rot, qb));
     const rest = ch.rig.restOffsets.hips;
@@ -573,7 +574,7 @@ export class Animator {
   /** Hands and feet on real edges: env.reach = { hand_L: { p, w }, foot_R: ... }, in the world (feet: where the sole goes). */
   _reach(R) {
     const ch = this.char, B = ch.rig.bones;
-    if (this.base.name === 'zip' && R.hand_L && R.hand_R) { // hanging by the hands: if the arms are too short for where she is, it is she who goes up
+    if ((this.base.name === 'zip' || R.hung) && R.hand_L && R.hand_R) { // hanging by the hands: if the arms are too short for where she is, it is she who goes up
       for (let k = 0; k < 2; k++) {
         this._arms(R); _off.set(0, 0, 0); for (const sd of ['L', 'R']) _off.add(R['hand_' + sd].p).sub(_tgt.copy(ch.sockets['hand_' + sd].pos).applyMatrix4(B['hand_' + sd].matrixWorld));
         _off.multiplyScalar(0.5); if (_off.lengthSq() > 0.12) break; B.hips.parent.getWorldQuaternion(_q0); B.hips.position.add(_off.applyQuaternion(_q0.invert())); B.root.updateMatrixWorld(true);
