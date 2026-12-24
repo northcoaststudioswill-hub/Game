@@ -30,6 +30,7 @@ const T = [
   ['fuzz3', ['test/fuzz.mjs', String(14 * SLOW), String(seed + 2), 'upper'], 18],
   ['deep', ['test/deep.mjs'], { tides: 18, under: 6 }],
   ['depths', ['test/depths.mjs'], { before: 5, down: 14, rooms: 12 }],
+  ['first', ['test/first.mjs'], { 'help,coach,map': 8, 'lesson,air': 40, touch: 30, shore: 45, fits: 20 }],
   ['names', ['node_modules/eslint/bin/eslint.js', 'src'], 3],
   ['rules', ['test/rules.mjs'], 6],
   ['forge', ['test/forge.mjs'], 9],

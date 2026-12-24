@@ -24,8 +24,10 @@ export const inp = {
   enter: false,
   back: false,
   any: false,
+  smart: false, // one thumb: a tap, which is a cut or a parry depending on what is coming (firstplay.js)
 };
 export let device = 'kb';
+const ARROW = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 // ---- what does what. Every action holds a list; the first is the one the game talks about.
 export const DEFAULT = {
   kb: {
@@ -33,10 +35,11 @@ export const DEFAULT = {
     left: ['KeyA'],
     down: ['KeyS'],
     right: ['KeyD'],
-    atk: ['Mouse0', 'KeyJ'],
-    guard: ['Mouse2', 'KeyK'],
-    dash: ['Space', 'ShiftLeft', 'KeyL'],
-    tech: ['KeyQ', 'KeyE', 'KeyI', 'Mouse1'],
+    // three ways to sit: a mouse; J K L beside the letters that walk; Z X C and V under the other hand from the arrows
+    atk: ['Mouse0', 'KeyJ', 'KeyZ'],
+    guard: ['Mouse2', 'KeyK', 'KeyX'],
+    dash: ['Space', 'ShiftLeft', 'KeyL', 'KeyC'],
+    tech: ['KeyQ', 'KeyE', 'KeyI', 'Mouse1', 'KeyV'],
     swap: ['KeyR', 'Tab'],
     pause: ['KeyP'],
   },
@@ -133,22 +136,34 @@ export const words = (s) =>
 // menus: yes is the bottom button, and no is the one to the right of it. Except on the pads where everybody has learned the opposite
 const OK = [0, 0, 1, 0],
   BACK = [1, 1, 0, 1];
-export const feel = { swipe: true, buzz: true, stick: 0 }; // stick: 1, move with the right one
+export const feel = { swipe: true, buzz: true, stick: 0, one: false }; // stick: 1, move with the right one
 export const LABEL = {
   kb: {},
   pad: {},
   touch: { move: 'Drag on the left', atk: 'Cut', guard: 'Parry', dash: 'Dash', tech: 'Art', swap: 'the art name' },
 };
+const HAND = { m: ['Mouse0', 'Mouse2'], j: ['KeyJ', 'KeyK', 'KeyL', 'KeyI'], z: ['KeyZ', 'KeyX', 'KeyC', 'KeyV'] };
+let hand = ''; // which of the three somebody turned out to use
+const used = (c) => {
+  const h = ARROW[c] ? 'z' : Object.keys(HAND).find((k) => HAND[k].includes(c));
+  if (h && h !== hand) {
+    hand = h;
+    relabel();
+    if (device === 'kb') onDev('kb');
+  }
+};
 function relabel() {
   const two = (L, f = nameOf) => L.slice(0, 2).map(f).join(' or '),
     M = binds.kb;
   const mv = [M.up, M.left, M.down, M.right].map((L) => nameOf(L[0]));
-  LABEL.kb.move = mv.every((s) => s.length === 1) ? mv.join('') : mv.join(', ');
+  // once it is clear which keys somebody uses, only those are named
+  const mine = (a) => HAND[hand] && M[a].find((c) => HAND[hand].includes(c));
+  LABEL.kb.move = hand === 'z' ? 'Arrows' : mv.every((s) => s.length === 1) ? mv.join('') : mv.join(', ');
   LABEL.pad.move = picOf(feel.stick ? 18 : 17);
   LABEL.pad.ok = picOf(OK[madeBy()]);
   LABEL.pad.back = picOf(BACK[madeBy()]);
-  for (const a of ['atk', 'guard']) LABEL.kb[a] = two(M[a]);
-  for (const a of ['dash', 'tech', 'swap']) LABEL.kb[a] = nameOf(M[a][0]);
+  for (const a of ['atk', 'guard']) LABEL.kb[a] = mine(a) ? nameOf(mine(a)) : two(M[a]);
+  for (const a of ['dash', 'tech', 'swap']) LABEL.kb[a] = nameOf((hand === 'z' && mine(a)) || M[a][0]);
   for (const a in binds.pad) LABEL.pad[a] = a === 'guard' ? two(binds.pad[a], picOf) : picOf(binds.pad[a][0]);
 }
 
@@ -214,7 +229,6 @@ export function release() {
   if (nub) nub.style.opacity = 0;
   document.querySelectorAll('.tb.on').forEach((b) => b.classList.remove('on'));
 }
-const ARROW = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 export function init(canvas, game) {
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'TEXTAREA' && e.code !== 'Escape') return;
@@ -237,6 +251,7 @@ export function init(canvas, game) {
       press(a);
       if (a === 'atk') mouseT = -9;
     }
+    if (game()) used(e.code);
     inp.nav = ARROW[e.code] || { up: 'u', down: 'd', left: 'l', right: 'r' }[a] || inp.nav;
     if (e.code === 'Space') inp.ok = true;
     if (e.code === 'Enter') inp.enter = true;
@@ -283,6 +298,7 @@ export function init(canvas, game) {
     const a = act('Mouse' + e.button);
     down.add('Mouse' + e.button);
     if (a) press(a);
+    if (game()) used('Mouse' + e.button);
     if (e.button === 1) e.preventDefault();
   });
   addEventListener('pointerup', (e) => {
@@ -325,6 +341,9 @@ function touch() {
     stick.cx = e.clientX;
     stick.cy = e.clientY;
     stick.x = stick.y = 0;
+    stick.t = e.timeStamp;
+    stick.x0 = e.clientX;
+    stick.y0 = e.clientY;
     seat();
   });
   pad.addEventListener('pointermove', (e) => {
@@ -346,6 +365,15 @@ function touch() {
   });
   const up = (e) => {
     if (e.pointerId !== stick.id) return flickEnd(e);
+    if (feel.one && e.type === 'pointerup') {
+      // a tap does what is wanted just now, and a flick is a dash
+      const dx = e.clientX - stick.x0,
+        dy = e.clientY - stick.y0,
+        t = e.timeStamp - stick.t,
+        l = Math.hypot(dx, dy);
+      if (t < 240 && l < 16) inp.smart = true;
+      else if (t < 260 && l > 26) press('dash', Math.atan2(dx, dy));
+    }
     stick.id = null;
     stick.x = stick.y = 0;
     nub.style.opacity = 0;
@@ -368,9 +396,20 @@ function touch() {
   const flickEnd = (e) => {
     const f = finger.get(e.pointerId);
     finger.delete(e.pointerId);
-    if (f && !f.done && e.type === 'pointerup' && e.timeStamp - f.t < 450) press('atk');
+    if (f && !f.done && e.type === 'pointerup' && e.timeStamp - f.t < 450) feel.one ? (inp.smart = true) : press('atk');
   };
   free.addEventListener('pointerdown', (e) => {
+    // just off the edge of a button is that button: a thumb that is looking at the fight does not look at the glass
+    const near = B.filter((b) => b.offsetParent && getComputedStyle(b).visibility !== 'hidden')
+      .map((b) => {
+        const r = b.getBoundingClientRect();
+        return [Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) - r.width / 2, b];
+      })
+      .sort((a, b) => a[0] - b[0])[0];
+    if (near && near[0] < 26) {
+      e.preventDefault();
+      return set(e.pointerId, near[1]);
+    }
     grabIt(free, e);
     flick(e);
   });
@@ -394,6 +433,9 @@ function touch() {
       } else at.delete(id);
     };
   const B = [...T.querySelectorAll('[data-a]')];
+  // the edge of the glass is where a browser thinks you want to go back
+  for (const q of [pad, free, ...B])
+    q.addEventListener('touchstart', (e) => e.cancelable && e.preventDefault(), { passive: false });
   B.forEach((b) => {
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -513,13 +555,14 @@ export function poll(toWorld) {
 // Menu presses last one frame. Fight presses stay latched until a simulation step reads them: a screen faster than 60 Hz, or a
 // moment of slow motion, draws frames with no step in them, and clearing here used to throw those presses away.
 export function clear() {
-  inp.pause = inp.ok = inp.enter = inp.back = inp.any = false;
+  inp.pause = inp.ok = inp.enter = inp.back = inp.any = inp.smart = false;
   inp.nav = null;
 }
-export function rumble(s, w, ms) {
+// beat: on a phone, how long on, off, on (thousandths of a second), so that a parry and a wound are not the same thing to a thumb
+export function rumble(s, w, ms, beat) {
   if (!feel.buzz) return;
   try {
-    if (device === 'touch') return void (navigator.vibrate && navigator.vibrate(Math.min(60, ms * 0.4)));
+    if (device === 'touch') return void (navigator.vibrate && navigator.vibrate(beat || Math.min(60, ms * 0.4)));
     if (device !== 'pad') return;
     for (const g of padsOf())
       if (g.index === padAt && g.vibrationActuator)

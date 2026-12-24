@@ -32,13 +32,16 @@ body[data-tut="2"] #tip b{background:var(--gold);color:var(--ink)}body[data-tut=
 body[data-dev=touch]:is([data-tut="2"],[data-tut="3"]) #tip{border-left:14px solid var(--gold)}body[data-dev=touch][data-tut="3"] #tip{border-left-color:var(--red)}
 #tip.done{background:#fff}#tip.done span::after{content:'';display:inline-block;width:8px;height:15px;margin:0 3px 1px 14px;border:solid var(--ink);border-width:0 4px 4px 0;transform:rotate(42deg)}#tip.done::after{background:var(--gold)}
 @media(orientation:portrait){body[data-dev=touch] #tip{justify-content:center;text-align:center}body[data-dev=touch][data-tut] #skip{left:14px;right:auto}}
-#tip b:empty{display:none}#tip.told{background:var(--cream)}#tip.told::after{display:none}
+#tip b:empty{display:none}#tip{max-width:calc(94vw/var(--ts,1))}@media(orientation:portrait){body[data-dev=touch] #tip{width:calc(94vw/var(--ts,1))}}@media(orientation:landscape) and (max-height:480px){body[data-dev=touch] #tip{max-width:calc(56vw/var(--ts,1))}}#tip.told{background:var(--cream)}#tip.told::after{display:none}
 body[data-dev=touch] #tip.told{top:auto;bottom:auto}
 @media(orientation:portrait){body[data-dev=touch] #tip.told{top:150px}}@media(orientation:landscape) and (max-height:480px){body[data-dev=touch] #tip.told{bottom:14px}}
 #ghost{position:absolute;left:24%;bottom:112px;width:0;height:0;visibility:hidden}body[data-hand=left] #ghost{left:76%}body[data-tut="0"][data-dev=touch] #ghost.on{visibility:visible}
 #ghost::before{content:'';position:absolute;inset:-52px;border:5px dashed var(--ink);border-radius:50%;opacity:.5}#ghost i{position:absolute;inset:-27px;background:var(--gold);border:5px solid var(--ink);border-radius:50%;animation:ghost 1.7s infinite ease-in-out}
 @keyframes ghost{0%,18%{transform:none}55%,82%{transform:translate(24px,-26px)}100%{transform:none}}
 @media(orientation:landscape) and (max-height:480px){#ghost{left:15%;bottom:86px}body[data-hand=left] #ghost{left:85%}}
+/* one thumb: the whole of the glass walks, and only the art keeps a button */
+body[data-hand=one] #pad{width:100%;top:14%}body[data-hand=one] #free{display:none}body[data-hand=one]:not([data-place=shore]) :is(#t-atk,#t-gd,#t-da){display:none}body[data-hand=one] #t-te{bottom:28px;width:74px;height:74px}
+body[data-hand=one] #ghost{left:50%}
 body[data-still] :is(#now b,#ghost i,.tb){animation:none!important}
 `;
 // ------------------------------------------------------------ one voice
@@ -62,11 +65,9 @@ export class Air {
     this.q.push(m);
     // the more important first, and otherwise in the order they came
     this.q.sort((a, b) => b.pri - a.pri);
-    if (this.q.length > 4)
-      this.q.splice(
-        this.q.findLastIndex((o) => o.kind === 'ban'),
-        1,
-      );
+    // when there is a crowd it is the names of things that can go unsaid
+    const i = this.q.length > 4 ? this.q.findLastIndex((o) => o.kind === 'ban') : -1;
+    if (i >= 0) this.q.splice(i, 1);
     this.tick(0);
   }
   stop() {
@@ -79,7 +80,8 @@ export class Air {
     this.q = kind ? this.q.filter((m) => m.kind !== kind) : [];
     if (this.cur && (!kind || this.cur.kind === kind)) this.stop();
   }
-  tick(dt) {
+  // wait: a panel is open, and nothing new begins over it
+  tick(dt, wait) {
     this.t += dt;
     if (this.cur) {
       if ((this.cur.left -= dt) > 0) return;
@@ -87,7 +89,7 @@ export class Air {
       this.gap = 0.3; // it has to be gone before the next one comes
     }
     if (this.gap > 0) return void (this.gap -= dt);
-    if (this.shut) return;
+    if (this.shut || wait) return;
     this.q = this.q.filter((m) => m.till > this.t);
     const m = this.q.shift();
     if (!m) return;
@@ -176,11 +178,12 @@ export class First {
   }
   // every frame, before the fight has moved. i: what is being pressed. dt: real seconds
   frame(i, dt) {
-    this.air.tick(dt);
-    const h = this.hold;
-    if (!h) return;
-    const sim = this.c.sim(),
+    this.air.tick(dt, !!this.c.panel());
+    const h = this.hold,
+      sim = this.c.sim(),
       p = sim.p;
+    if (this.c.mode() === 'fight' && !this.c.panel()) this.hands(i, sim, dt);
+    if (!h) return;
     h.t += dt;
     if (this.c.panel() || this.c.mode() !== 'fight' || p.st === 'dead' || !this.fits(sim)) return this.end();
     const q = this.c.proj(p.x, 2.5, p.z),
@@ -202,6 +205,42 @@ export class First {
         this.c.A.play('empty');
       }
     if (h.t > (h.hard ? 12 : 1.7)) this.end();
+  }
+  // ---------------------------------------------------------- hands
+  // Nobody with a thumb, a stick or only keys can point, so what they cut at is worked out here: whoever they are pushing towards, and if
+  // that is nobody, whoever is near. Somebody lying on the floor comes first. It is only a direction, so a tape has it like any other
+  hands(i, sim, dt) {
+    const p = sim.p;
+    if (i.smart) this.tapped(i, sim);
+    if (this.wait && (this.wait.t -= dt * (this.hold ? 9 : 1)) <= 0) ((this.wait = null), (i.guardP = true));
+    if (i.aim != null || !(i.atk || i.tech)) return;
+    const to = (e) => Math.atan2(e.x - p.x, e.z - p.z),
+      dir = hyp(i.mx, i.mz) > 0.2 ? Math.atan2(i.mx, i.mz) : p.a,
+      down =
+        i.atk && sim.enemies.find((e) => e.st === 'broken' && !e.bit && sim.alive(e) && hyp(e.x - p.x, e.z - p.z) < 3.4 + e.r),
+      T = down || (i.atk ? sim.target(3.6, dir) || sim.target(3.6) : sim.target(14, dir) || sim.target(14));
+    if (T) i.aim = to(T);
+  }
+  // one thumb. A tap is a parry when something gold is about to land on you, and otherwise a cut
+  tapped(i, sim) {
+    const p = sim.p,
+      win = sim.parryWin;
+    i.smart = false;
+    if (this.hold) return void (i[this.hold.k === 'guard' ? 'guardP' : 'atk'] = true);
+    let left = 9;
+    for (const e of sim.enemies)
+      if (e.st === 'glint' && e.atk && !e.atk.s.red && e.atk.shape && sim.inShape(e.atk.shape, p.x, p.z, p.r + 0.4))
+        left = Math.min(left, sim.glint - e.t);
+    for (const q of sim.after) if (!q.red && sim.inShape(q.shape, p.x, p.z, p.r + 0.2)) left = Math.min(left, q.T - q.t);
+    for (const s of sim.shots) if (!s.own) left = Math.min(left, (hyp(s.x - p.x, s.z - p.z) - p.r - s.r) / s.v);
+    for (const r of sim.rings) {
+      const d = hyp(p.x - r.x, p.z - r.z) - r.R;
+      if (!r.red && d > 0) left = Math.min(left, d / r.v);
+    }
+    if (left > 0.42) return void (i.atk = true);
+    // a little early is still an answer: the sword goes up in time
+    const wait = left - win * 0.75;
+    wait > 0 ? (this.wait = { t: wait }) : (i.guardP = true);
   }
   fits(sim) {
     const h = this.hold;

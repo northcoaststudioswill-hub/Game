@@ -11,7 +11,7 @@ export const NOTES = {
   red: { need: 2, able: 3, now: 1 }, // hit by red, or tries to parry it
   eat: { need: 1, able: 2, now: 1 }, // somebody is on the floor and nobody is biting
   early: { need: 3, able: 6 }, // the sword is up too soon
-  greed: { need: 3, able: 99 }, // cuts at a master who is ready for it
+  greed: { need: 5, able: 99 }, // cuts at a master who is ready for it
   far: { need: 7, able: 99 }, // cuts at nothing
   art: { need: 1, able: 2 }, // full of eggs, and never spends one
   lost: { need: 1, able: 99 }, // standing still in a fight

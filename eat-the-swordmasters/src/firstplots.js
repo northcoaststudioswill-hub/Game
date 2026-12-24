@@ -40,14 +40,14 @@ export const HOMES = {
   moth: ['stage', -14.8, -3.4, -4.2, 11.2],
   puppet: ['stage', -14.6, 5.4, -1.8, 16.0],
   pen: ['harbour', 19.6, 1.8, -5.0, 19.8],
-  horse: ['harbour', 17.6, 8.3, 1.6, 23.0],
+  horse: ['harbour', 17.4, 7.2, 1.6, 23.0],
   house: ['harbour', 23.6, -4.6, 6.8, 20.6],
   raft: ['harbour', 24.4, 5.8, 6.9, 25.2],
   rest: ['harbour', 27.4, -6.2, 11.0, 15.4],
   clay: ['terrace', -20.4, 4.9, -5.0, 25.6],
   grower: ['terrace', -21.4, -2.6, -5.0, 31.2],
   onion: ['terrace', -25.0, 1.4, 4.6, 29.4],
-  joiner: ['terrace', -17.4, -7.9, 5.4, 33.6],
+  joiner: ['terrace', -17.4, -6.1, 5.4, 33.6],
   clock: ['foot', 11.8, -7.7, 6.6, -11.4],
 };
 // everything that is there from the beginning, or was put there on purpose. shore.js reads these as S.L

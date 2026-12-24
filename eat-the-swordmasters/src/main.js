@@ -2509,7 +2509,7 @@ function onEvent(v) {
       const r = rigs.get(e.id);
       r && r.kick(hv ? -5 : -3);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(hv ? 0.35 : 0.14);
-      if (hv) I.rumble(0.3, 0.5, 60);
+      if (hv) I.rumble(0.3, 0.5, 60, 14);
       break;
     }
     case 'ward':
@@ -2530,7 +2530,7 @@ function onEvent(v) {
       sh(0.3);
       you.kick(-4);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(-0.25);
-      I.rumble(0.8, 0.6, 90);
+      I.rumble(0.8, 0.6, 90, 24);
       if (p.mut.streak && p.streak > 1) float(`x${Math.min(5, p.streak)}`, p.x, p.z, 'good');
       break;
     case 'block':
@@ -2545,7 +2545,7 @@ function onEvent(v) {
       sh(0.55);
       you.kick(-6);
       flashA = 0.5 * opt.flash;
-      I.rumble(1, 0.4, 160);
+      I.rumble(1, 0.4, 160, [55, 30, 55]);
       break;
     case 'glint': {
       if (!e.atk) break; // cut short in the same step it began
@@ -2616,6 +2616,7 @@ function onEvent(v) {
     case 'break':
       A.play('break');
       A.sting('break');
+      I.rumble(0.7, 0.9, 120, [12, 26, 12, 26, 30]);
       fx.ring(e.x, e.z, 0.4, 3, 0.4, 0xffffff, 0.5, 0.9);
       fx.burst(e.x, 1.3, e.z, 24, 0, TAU, 9, 0xffe45c, { s: 0.1, up: 5 });
       sh(0.5);
@@ -2630,7 +2631,7 @@ function onEvent(v) {
       fx.burst(e.x, 1.1, e.z, 30, p.a, 4, 8, col, { spl: 1, s: 0.17, up: 6 });
       sh(0.5);
       you.kick(6);
-      I.rumble(1, 1, 140);
+      I.rumble(1, 1, 140, [18, 40, 34]);
       break;
     case 'kill':
       A.play('kill', { k: e.k });
@@ -2931,6 +2932,7 @@ const frm = new Frame(),
     h: innerHeight,
     touch: document.body.dataset.dev === 'touch',
     left: opt.hand === 'left',
+    one: opt.hand === 'one',
     size: opt.btn,
     boss: sim.enemies.some((e) => e.master),
     tip: !!tut,
@@ -3461,6 +3463,7 @@ let acc = 0,
 function sims(dt) {
   if (mode === 'shore') {
     if (!panel) {
+      if (I.inp.smart) I.inp.atk = true;
       ring.shoreStep();
       const E = shore.step(I.inp, dt);
       E.forEach(onEvent);
@@ -3891,6 +3894,8 @@ function self0() {
 }
 window.__ets = {
   wide,
+  first,
+  cam,
   get sim() {
     return sim;
   },
