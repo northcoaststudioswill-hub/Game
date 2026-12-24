@@ -85,7 +85,7 @@ export class Shoreside {
   say(lines, at, then) {
     this.S.speak(
       lines.map((l) => (typeof l === 'string' ? { w: null, t: l.replace(/^\*(.*)\*$/, '$1') } : l)),
-      { x: at.x, z: at.z, S: 1, q: {}, top: () => at.h || 1.2 },
+      { x: at.x, z: at.z, S: 1, q: {}, top: at.top || (() => at.h || 1.2), wide: at.wide },
       null,
       then,
     );
@@ -339,7 +339,7 @@ export class Shoreside {
   rise() {
     const S = this.S,
       { c } = this,
-      sea = { x: S.tall ? -3 : -6, z: -S.L.rz * 1.5, h: 1, S: 1, q: {}, top: () => 0.4 };
+      sea = { x: 0, z: S.L.rz * 0.8, h: 1, S: 1, q: {}, top: () => 0.6, wide: 1 }; // nobody leans in. You would not be able to see it
     this.wind(this.tin.h);
     R.TUNE.forEach(([n], i) => c.A.play('llow', { f: R.pitch(n), at: 1.4 + i * 0.36 }));
     this.hump(S, 1);
@@ -365,7 +365,7 @@ export class Shoreside {
     const { rx, far } = S.L,
       g = new THREE.Group(),
       m = new THREE.MeshBasicMaterial({ color: C(S.P.sea2).lerp(C(S.P.out), 0.45), toneMapped: false }),
-      k = S.tall ? 0.62 : 1,
+      k = (S.tall ? 0.62 : 1) * (now ? 1.2 : 1),
       b = new THREE.Mesh(new THREE.CircleGeometry(1, 48, 0, PI), m),
       lid = new THREE.Mesh(new THREE.CircleGeometry(1.02, 30), m);
     b.scale.set(13 * k, 5.4 * k, 1);

@@ -1282,7 +1282,7 @@ gl_FragColor=vec4(q,1.);}`,
       } else this.fit();
     }
     const v = this.view,
-      s = this.say0 || (this.close && { at: this.close, low: 1 });
+      s = (this.say0 && !(this.say0.at && this.say0.at.wide) && this.say0) || (this.close && { at: this.close, low: 1 });
     this.lean = damp(this.lean, s ? 1 : 0, 3.2, dt);
     if (s) {
       const p = this.sim().p;

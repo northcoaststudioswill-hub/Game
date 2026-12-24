@@ -444,7 +444,8 @@ function large(W, P, id) {
   m.userData.keep = true;
   for (const o of [m, e, p]) ((o.frustumCulled = false), (o.renderOrder = o === m ? 0.29 : 0.31), W.g.add(o));
   m.position.y = -0.67;
-  e.position.y = p.position.y = -0.6;
+  e.position.y = -0.6;
+  p.position.y = -0.57;
   if (W.fish[0]) W.fish[0].visible = false; // it is not that one. It has eaten that one
   const s = { a: 2.4, r: 17, eye: 0, sz: 0.62 };
   W.lives.push({
@@ -821,7 +822,8 @@ ROOMSET.jar = [
     fg: 'shell', sun: [0, 15, 5], floor: `float r=length(v*vec2(1.,1.4));p=L(fract(r*.7)-.5,.03);p=max(p,L(fract(atan(v.x,v.y*1.4)*3.)-.5,.03)*step(5.2,r)*step(r,6.6));s=.35*step(r,2.1);`,
     build(k, f, R, P, W) {
       // the inside of the glaze, a shelf, a stove about so big, a bed made of a sock
-      for (let i = 0; i < 9; i++) f.add(ribbon([[-30, 0], [0, 3.4], [30, 0]], 0.5), mix(P.fog, 0xffffff, 0.16), { p: [0, -2 + i * 4.6, -50], haze: -9 });
+      f.add(poly([[-34, -4], [34, -4], [34, 22], [-34, 22]]), P.fog, { p: [0, 0, -9.4], haze: -9 });
+      for (let i = 0; i < 7; i++) f.add(ribbon([[-26, 0], [-12, 0.7], [0, 0.95], [12, 0.7], [26, 0]], 0.16), mix(P.fog, i % 2 ? 0xffffff : 0x2a3f9c, 0.22), { p: [0, -0.4 + i * 1.5, -9.3], haze: -9 });
       k.add(box(), wood, { p: [-4.6, 2.3, -7.6], s: [4.4, 0.18, 0.9] });
       for (let i = 0; i < 6; i++) k.add(spun('jar', PTS.jar, 12), [0xff7a4a, 0xfff0dc, 0x86e0c0][i % 3], { p: [-6.3 + i * 0.7, 2.4, -7.6], s: 0.42 + 0.1 * (i % 2) });
       k.add(cyl(1, 1, 12), 0x3b3f58, { p: [4.8, -0.1, -7.4], s: [0.9, 1.5, 0.9] });
