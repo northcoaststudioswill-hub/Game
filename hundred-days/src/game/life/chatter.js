@@ -8,7 +8,7 @@ import { ALONE, FALLEN, HAIL, STEADY, TALK } from './lines.js';
 
 const v = new THREE.Vector3(), HEAR = 9.5, READ = (t) => 1.25 + t.length * 0.052;
 const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
-const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:20rem;padding:.7rem 1.4rem;background:radial-gradient(closest-side,#0b141c8c,#0b141c57 48%,#0b141c00);font:500 1.6rem/1.2 var(--serif);color:#fff;text-align:center;text-shadow:0 1px 2px #000b,0 0 .8rem #0009,0 0 1.6rem #0008;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.low{font-style:italic}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}`;
+const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:20rem;padding:.7rem 1.4rem;background:radial-gradient(closest-side,#0b141c8c,#0b141c57 48%,#0b141c00);font:500 1.6rem/1.2 var(--serif);color:#fff;text-align:center;text-shadow:0 1px 2px #000b,0 0 .8rem #0009,0 0 1.6rem #0008;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.own{font-weight:600;padding:1.1rem 2rem;background:radial-gradient(closest-side,#0b141cc4,#0b141c8a 52%,#0b141c00)}.overheard.low{font-style:italic}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}`;
 
 if (typeof location !== 'undefined' && /debug/.test(location.search)) window.T_ALK = TALK;
 export class Chatter {
@@ -69,7 +69,7 @@ export class Chatter {
   /** Words by somebody's head. Returns how long they stay up. */
   bark(c, text, o = {}) {
     const t = o.t || READ(text), tag = this.tags.find((q) => q.c === c) || this.tags.find((q) => !q.c) || this.tags.reduce((x, y) => (x.t < y.t ? x : y));
-    if (tag.c) tag.c.saying = 0; tag.c = c; tag.t = t; tag.text = text; tag.el.textContent = text; tag.el.classList.toggle('low', !!o.low); tag.w = 0; tag.far = o.far || 16; tag.own = !!o.far; c.saying = t;
+    if (tag.c) tag.c.saying = 0; tag.c = c; tag.t = t; tag.text = text; tag.el.textContent = text; tag.el.classList.toggle('low', !!o.low); tag.el.classList.toggle('own', !!o.far); tag.w = 0; tag.far = o.far || 16; tag.own = !!o.far; c.saying = t;
     this.G.sound?.voice(c.dna.seed, Math.min(8, 2 + Math.round(text.length / 13)), o.low ? 0.035 : o.loud ? 0.085 : 0.05, { ask: /\?/.test(text) }); return t;
   }
   /** Two people exchange a few lines. talk: { lines, who: [a, b], laugh, low, id } */
@@ -112,7 +112,7 @@ export class Chatter {
       c.body.headPos(v); const d = v.distanceTo(cam.position); v.y += c.body.char.M.headH * 1.25 + 0.06; v.project(cam);
       const on = q.t > 0 && c.awake && v.z < 1 && Math.abs(v.x) < 1.02 && v.y < 1.1 && v.y > -1 && d < q.far;
       if (!q.w || q.size !== W) { q.size = W; const r = q.el.getBoundingClientRect(); q.w = r.width || 1; q.h = r.height || 1; }
-      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; const h2 = q.w / 2 + 8; x = Math.max(h2, Math.min(W - h2, x)); y = Math.max(q.h + 70, y); if (q.own) y = Math.min(H * (H > W ? 0.6 : 0.68), y); // (clear of the thumbs and the prompt)
+      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; const h2 = q.w / 2 + 8; x = Math.max(h2, Math.min(W - h2, x)); y = Math.max(q.h + 70, y); if (q.own) { const k = H > W ? W / 390 : Math.min(1.6, H / 390); y = Math.min(H * (H > W ? 0.6 : 0.68), y); if (H > W) y = Math.max(210 * k + q.h * 0.5, y); else if (y - q.h < 150 * k) x = Math.max(Math.min(x, W - 200 * k - q.w / 2), Math.min(W / 2, 300 * k + q.w / 2)); } // clear of the thumbs, the prompt, the news and the clock
       if (prev && Math.abs(prev.x - x) < (prev.w + q.w) / 2 && Math.abs(prev.y - y) < q.h + 6) y = prev.y - prev.h - 8;
       if (on) { q.el.style.transform = `translate(${(x - q.w / 2).toFixed(1)}px,${(y - q.h - 8).toFixed(1)}px) scale(${Math.max(0.9, Math.min(1, 1.15 - d * 0.02)).toFixed(3)})`; prev = { x, y, w: q.w, h: q.h }; }
       if (q.on !== on) { q.on = on; q.el.classList.toggle('on', on); }

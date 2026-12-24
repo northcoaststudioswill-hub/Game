@@ -41,6 +41,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Low Water** (`src/game/quarter/`, checks in `tools/quarter.cjs`): the second district, open from day 24. `plan.js` holds its heights.
 - **The post** (`src/game/trade/`, `courier.js`): sorting table, parcels, dead letters, mending.
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
+- **Days of their own** (`src/game/strands/`, contract and notes in `docs/STRANDS.md`, `node tools/strands.cjs`): twelve small stories that go on with or without the courier. `index.js` state, hints, endings, what is left standing; `stage.js` plays one moment; `page.js` the People and Today pages.
 - **Climbing** (`src/game/move/`, docs/PARKOUR.md; `tools/flow.cjs`, `tools/lines.cjs`, `tools/climb.cjs`): the mover and its tricks, `flow`, roof routes, lines, set pieces and the Climbing help setting.
 
 - **Fighting** (`src/game/fight/`, clips in `src/animation/clips-fight.js`, checks in `tools/fight.cjs` and `tools/strip.cjs`): the contract and how to

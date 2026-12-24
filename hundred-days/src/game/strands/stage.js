@@ -282,11 +282,11 @@ export class Run {
     this.tries = (this.tries || 0) + 1; if (this.taken || this.watched > this.len * 0.5 || this.G.hour > this.m.hours[1] - 0.25 || this.tries > 2) return this.finish();
     this._let(); this.phase = 'call'; this.set = this.gone = this.spoke = false; this.stood = this.shy = 0; for (const E of this.cast.values()) { E.on = E.going = false; E.carries = E.mark = null; E.far = undefined; E.up = false; }
   }
-  finish() { if (this.phase === 'over') return; const all = this.i >= this.steps.length ? this.time : Math.max(this.len, this.time), saw = this.phase === 'play' && this.watched > 1 && this.watched > all * 0.5; this.X.settle(this.e, saw ? 'saw' : 'missed'); this.stop(); }
-  stop() { this._let(); this.phase = 'over'; }
+  finish() { if (this.phase === 'over') return; const all = this.i >= this.steps.length ? this.time : Math.max(this.len, this.time), saw = this.phase === 'play' && this.watched > 1 && this.watched > all * 0.5; this.X.settle(this.e, saw ? 'saw' : 'missed'); const mine = new Set(Object.keys(this.props || {})); this.stop(true); if (mine.size) this.X.swap(this.e.d, mine); }
+  stop(done) { this._let(done); this.phase = 'over'; }
   /** Everybody goes back to their day, and the things go when she isn't looking. */
-  _let() {
-    const G = this.G; for (const th of this.things.values()) { const held = !!th.in, e = { m: th.m, o: th.b }; th.b = null; this._loose(th); if (th.m.visible && !held && seen(G, th.m.position)) this.X.linger.push(e); else this.X._drop(e); } for (const id of this.things.keys()) this.X.lend(this.e.d, id, false); this.things.clear(); if (this.mine) { G.player.body.hands = G.player.body.grip = null; this.mine = null; }
+  _let(done) {
+    const G = this.G; for (const th of this.things.values()) { const held = !!th.in, e = { m: th.m, o: th.b, d: this.e.d, id: th.id }; th.b = null; this._loose(th); if (th.m.visible && !held && seen(G, th.m.position)) this.X.linger.push(e); else this.X._drop(e); } if (!done) for (const id of this.things.keys()) this.X.lend(this.e.d, id, false); this.things.clear(); if (this.mine) { G.player.body.hands = G.player.body.grip = null; this.mine = null; }
     for (const E of this.cast.values()) {
       const c = this.c(E.k) || this.G.low.person(E.k); if (!c) continue; c.body.hands = c.body.grip = null; const high = this.up.has(c); if (high) this._down(c); if (c.doing?.strand !== this) continue; if (c.chatWith) { c.doing = null; c.actKey = null; continue; }
       if (high) { c.doing = null; c.placeForHour(G.hour); } else if (c.state === 'inside' || BUSY.includes(c.state)) { c.doing = null; c.actKey = null; } else { G.life._finish(c); c.actKey = null; }
