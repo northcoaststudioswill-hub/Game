@@ -126,15 +126,16 @@ const waterMat = (kind) =>
           b: { value: C(0) },
           c: { value: C(0) },
           uS: { value: new THREE.Vector2(90, 90) },
+          ...AIRS.u,
         },
         vertexShader: FLAT,
-        fragmentShader: `varying vec2 v;uniform float uT,uSurge;uniform vec4 uImp[4];uniform vec3 a,b,c,uFog;float h(vec2 p){return sin(p.x*.55+uT*.5)+sin(p.y*.7-uT*.4+p.x*.2)+sin((p.x+p.y)*.36+uT*.3)+.6*sin(p.x*1.3-p.y*.9+uT*.7);}
+        fragmentShader: `varying vec2 v;uniform float uT,uSurge;uniform vec4 uImp[4];uniform vec3 a,b,c,uFog;${AIRS.ring || ''}float h(vec2 p){return sin(p.x*.55+uT*.5)+sin(p.y*.7-uT*.4+p.x*.2)+sin((p.x+p.y)*.36+uT*.3)+.6*sin(p.x*1.3-p.y*.9+uT*.7);}
 void main(){float e=length(v/vec2(${(ARENA.x + 1.3).toFixed(1)},${(ARENA.z + 1.3).toFixed(1)})),k,l,t,tn,rp=0.;
 for(int i=0;i<4;i++){float A=uT-uImp[i].z;if(A<4.){float L=length(v-uImp[i].xy)-5.-A*13.;rp+=uImp[i].w*exp(-A*1.3-L*L*.45);}}
-{${WATER[kind]}}vec3 q=mix(c,a,tn);q=mix(q,b,max(t,smoothstep(.3,.36,rp)*step(1.,e)));float an=atan(v.x,v.y),f=1.065+uSurge*(.09+.05*sin(an*23.+uT*2.)+.03*sin(an*41.-uT*3.));q=mix(q,b,smoothstep(f+.03,f-.01,e)*.9);q=mix(q,uFog,smoothstep(18.,52.,length(v)));gl_FragColor=vec4(q,1.);}`,
+{${WATER[kind]}}vec3 q=mix(c,a,tn);q=mix(q,b,max(t,smoothstep(.3,.36,rp)*step(1.,e)));float an=atan(v.x,v.y),f=1.065+uSurge*(.09+.05*sin(an*23.+uT*2.)+.03*sin(an*41.-uT*3.));q=mix(q,b,smoothstep(f+.03,f-.01,e)*.9);${airOn('if(uAir.z>0.)q=mix(q,mix(b,vec3(1.),.5),rings(v*.8)*uAir.z*step(1.04,e)*step(length(v),24.));')}q=mix(q,uFog,smoothstep(18.,52.,length(v)));gl_FragColor=vec4(q,1.);}`,
       }),
   );
-const floorMat = (key, art) =>
+const floorMat = (key, art, id) =>
   cache(
     'f' + key,
     () =>
@@ -148,11 +149,12 @@ const floorMat = (key, art) =>
           uDot: G.uDot,
           uPh: WPH,
           uS: { value: new THREE.Vector2(RX, RZ) },
+          ...AIRS.u,
         },
         vertexShader: FLAT,
-        fragmentShader: `varying vec2 v;uniform vec3 a,b,c,d;uniform float uDot,uT,uPh;${GLSL}
+        fragmentShader: `varying vec2 v;uniform vec3 a,b,c,d;uniform float uDot,uT,uPh;${GLSL}${airGL(id)}
 void main(){float e=length(v/vec2(${RX},${RZ}));if(e>1.)discard;float p=0.,s=0.,hl=0.;{${art}}
-vec3 q=mix(a,b,clamp(p,0.,1.));${DOT}q=mix(q,vec3(1.),step(dt,hl*.72)*.5);q*=mix(vec3(1.),d,step(dt,s*.72));q=mix(q,b,step(dt,.42*smoothstep(.62,1.,e)));
+vec3 q=mix(a,b,clamp(p,0.,1.));${DOT}q=mix(q,vec3(1.),step(dt,hl*.72)*.5);q*=mix(vec3(1.),d,step(dt,s*.72));q=mix(q,b,step(dt,.42*smoothstep(.62,1.,e)));${airOn('q=air(q,v,dt);')}
 if(uPh>0.){float an=atan(v.x/${RX},v.y/${RZ})*.159155*26.;float w=abs(fract(an)-.5)*2.;q=mix(q,mix(a,c,.34),step(1.-uPh*(.03+.13*(1.-w)),e));}
 q=mix(q,c,smoothstep(.972,.976,e));gl_FragColor=vec4(q,1.);}`,
       }),
@@ -390,6 +392,10 @@ export const BIRD = {
   deep: [0xffc93d, 0x04121f],
   stair: [0x1c0a26, 0xfff7ee],
 };
+// livesky.js puts here what an hour and a weather do to a place. of(id): { h, w, a }, or nothing for the day it was drawn on
+export const AIRS = { of: null, u: {}, gl: null };
+const airGL = (id) => (AIRS.gl ? AIRS.gl(id) : ''),
+  airOn = (s) => (AIRS.gl ? s : '');
 const _p = new THREE.Vector3();
 // roadlands.js puts its way of laying other shapes of ground here
 export const OWN = { base: null, sea: { reeds: 'back', abbey: 'back', weir: 'deck', deep: 'open' } };
@@ -420,10 +426,16 @@ export class World {
   set(id, room = 0, master = null, g0 = null) {
     const set = ROOMSET[id],
       v = room % set.length,
+      air = AIRS.of ? AIRS.of(id) : null,
       D0 = master ? SEAT[id] : set[v],
-      D = g0 && OWN.base && !D0.base ? { ...D0, base: OWN.base(g0, OWN.sea[id] || 'open') } : D0,
-      key = id + (master || v) + (g0 || '');
-    if (this.key === key) return this.rest();
+      D1 = g0 && OWN.base && !D0.base ? { ...D0, base: OWN.base(g0, OWN.sea[id] || 'open') } : D0,
+      D = air ? { ...D1, sun: AIRS.sun(D1, id, air) } : D1,
+      key = id + (master || v) + (g0 || ''),
+      ak = air ? air.h + air.w + air.a : '';
+    if (this.key === key && this.ak === ak) return this.rest();
+    this.ak = ak;
+    this.air = air;
+    this.v = master ? 'm' : v;
     this.id = id;
     this.key = key;
     if (this.g) {
@@ -432,7 +444,8 @@ export class World {
         if (o.geometry && o.geometry !== QUAD && !o.userData.keep) o.geometry.dispose();
       });
     }
-    const P = (this.P = { ...PAL[id], ...D.pal }),
+    const P0 = { ...PAL[id], ...D.pal },
+      P = (this.P = air ? AIRS.dress(P0, id, air) : P0),
       g = (this.g = new THREE.Group());
     this.D = D;
     this.scene.add(g);
@@ -480,7 +493,7 @@ export class World {
     side.scale.set(RX, 1, RZ);
     side.position.y = -0.385;
     side.material.uniforms.a.value.set(P.edge);
-    const fm = floorMat(own ? 'none' : master ? id + 'm' : key, own ? '' : D.floor),
+    const fm = floorMat(own ? 'none' : master ? id + 'm' : key, own ? '' : D.floor, id),
       fu = fm.uniforms;
     fu.a.value.set(P.floor);
     fu.b.value.set(P.line);
@@ -534,15 +547,16 @@ export class World {
     const mid = new Kit(),
       far = new Kit();
     D.build(mid, far, R, P, this, master);
+    if (AIRS.build) AIRS.build(this, far, R, P, id, air, D);
     this.far = far.flat();
     const near = mid.mesh();
     g.add(this.far, near);
     this.land = own ? [own[0], own[1], near, ...own.slice(2)] : [side, top, near];
-    if (D.wx && !this.calm) {
-      const w = weather(D.wx, D.wxc);
-      w.userData.keep = true;
-      g.add(w);
-    }
+    if (!this.calm)
+      for (const w of air ? AIRS.fall(id, air, D) : D.wx ? [weather(D.wx, D.wxc)] : []) {
+        w.userData.keep = true;
+        g.add(w);
+      }
     if (this.steam.length) this.puffs(g);
     if (this.perch.length) {
       const f = flock(...BIRD[id], this.perch);
@@ -628,7 +642,7 @@ export class World {
     G.uT.value = t;
     this.al = Math.max(0, this.al - dt);
     LIFE.uAl.value = damp(LIFE.uAl.value, this.al > 0.5 ? 1 : 0, this.al > 0.5 ? 14 : 2.2, dt);
-    LIFE.uWind.value = this.calm ? 0 : 0.75 + 0.45 * Math.sin(t * 0.31);
+    LIFE.uWind.value = this.calm ? 0 : (0.75 + 0.45 * Math.sin(t * 0.31)) * (AIRS.wind ? AIRS.wind(t) : 1);
     this.surge = this.D.surge && !this.calm ? Math.pow(Math.max(0, Math.sin(t * 0.7)), 5) : 0;
     LIFE.uSurge.value = this.surge;
     if (FLOCK.uFly.value < 90) FLOCK.uFly.value += dt;

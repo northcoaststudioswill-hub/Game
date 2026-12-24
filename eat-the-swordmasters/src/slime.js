@@ -147,7 +147,7 @@ const depthM = new THREE.ShaderMaterial({ transparent: true, colorWrite: false, 
       stencilFunc: THREE.EqualStencilFunc,
       stencilRef: 0,
       stencilZPass: THREE.IncrementStencilOp,
-      uniforms: { uL: G.uL, uC: G.uShCol, uK: { value: col } },
+      uniforms: { uL: G.uLs, uC: G.uShCol, uK: { value: col } },
       vertexShader: `uniform vec3 uL;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xz-=uL.xz/uL.y*max(w.y,0.);w.y=.02;gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: `uniform vec3 uC,uK;void main(){gl_FragColor=vec4(mix(uC,uK,.45),.42);}`,
     });
@@ -549,7 +549,7 @@ export class Goo {
     this.carry(head);
     this.inside(dt);
     // the bright spot
-    const u = G.uL.value,
+    const u = G.uLs.value,
       p = this.pool,
       r = this.rig,
       hy = r.py + 1.1 * S;

@@ -29,7 +29,7 @@ const REST = {
 }; // prettier-ignore
 // the parts of a hunt that change what happens in a fight (growth.js)
 const RUN = ['way', 'rush', 'student', 'fell', 'diff', 'floor', 'hunt'];
-const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs', 'wriv'];
+const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs', 'wriv', 'livewx'];
 // a promise can hold one of a master's own strings; write down which, not what
 const packBond = (B) => {
     if (!B) return null;

@@ -3,7 +3,7 @@
 // The outline is worked out in the shader from the same numbers roadsim.js uses, so what you see is exactly what you can stand on.
 import * as THREE from 'three';
 import { C, G, QUAD, TAU, clamp, damp } from './gfx.js';
-import { PAL, BIRD, OWN } from './world.js';
+import { PAL, BIRD, OWN, AIRS } from './world.js';
 import { ROOMSET, SEAT, GLSL, PTS, HAT, lantern, boat, stairway } from './rooms.js';
 import { HUSH } from './scenes.js';
 import { LIFE, Kit, cyl, cone, box, orb, hoop, spun, sword, poly, disc, ribbon } from './kit.js';
@@ -39,16 +39,16 @@ const SH = shapeU(),
   DOT = `vec2 gg=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float dt=length(fract(gg)-.5);`;
 const tops = {},
   FLATV = `varying vec2 v;uniform vec2 uS;void main(){v=position.xz*uS;gl_Position=projectionMatrix*modelViewMatrix*vec4(v.x,0.,v.y,1.);}`;
-const topMat = (key, art) =>
+const topMat = (key, art, id) =>
   tops[key] ||
   (tops[key] = new THREE.ShaderMaterial({
-    uniforms: { ...SH, a: { value: C(0) }, b: { value: C(0) }, c: { value: C(0) }, d: { value: C(0) }, w: { value: C(0) }, w2: { value: C(0) }, uT: G.uT, uDot: G.uDot, uS: { value: new THREE.Vector2(16, 11) } }, // prettier-ignore
+    uniforms: { ...SH, a: { value: C(0) }, b: { value: C(0) }, c: { value: C(0) }, d: { value: C(0) }, w: { value: C(0) }, w2: { value: C(0) }, uT: G.uT, uDot: G.uDot, uS: { value: new THREE.Vector2(16, 11) }, ...AIRS.u }, // prettier-ignore
     vertexShader: FLATV,
-    fragmentShader: `varying vec2 v;uniform vec3 a,b,c,d,w,w2;uniform float uDot,uT;${GLSL}${SD}
+    fragmentShader: `varying vec2 v;uniform vec3 a,b,c,d,w,w2;uniform float uDot,uT;${GLSL}${SD}${AIRS.gl ? AIRS.gl(id) : ''}
 float hw(vec2 p){return sin(p.x*.8+uT*.7)+sin(p.y*1.1-uT*.6+p.x*.3)+.7*sin(p.x*1.7-p.y*1.2+uT);}
 void main(){float D=sd(v);if(D>0.)discard;float p=0.,s=0.,hl=0.;{${art}}
 vec3 q=mix(a,b,clamp(p,0.,1.));${DOT}q=mix(q,vec3(1.),step(dt,hl*.72)*.5);q*=mix(vec3(1.),d,step(dt,s*.72));
-q=mix(q,b,step(dt,.44*smoothstep(-2.1,-.1,D)));
+q=mix(q,b,step(dt,.44*smoothstep(-2.1,-.1,D)));${AIRS.gl ? 'q=air(q,v,dt);' : ''}
 if(uM.w>.01){float k=hw(v)*.5+D*.5,l=abs(fract(k)-.5),f=fwidth(k);float t=(1.-smoothstep(.035,.035+f,l))*step(.25,fract(k*.5+v.x*.05));vec3 z=mix(w,w2,.14*step(.5,fract(k*.5)));z=mix(z,mix(w2,vec3(1.),.6),t);q=mix(q,z,uM.w*max(.5,t*.95));}
 q=mix(q,c,smoothstep(-.21,-.19,D));gl_FragColor=vec4(q,1.);}`,
   }));
@@ -105,7 +105,7 @@ function base(id, sea) {
       m.position.y = -0.09 - i * 0.115;
       walls.push(m);
     }
-    const tm = topMat(key, art),
+    const tm = topMat(key, art, id),
       u = tm.uniforms;
     u.a.value.set(P.floor);
     u.b.value.set(P.line);

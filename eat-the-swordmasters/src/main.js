@@ -50,6 +50,7 @@ import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
+import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
 const $ = (id) => document.getElementById(id),
   shell = window.__ship,
   store = shell.saves.store;
@@ -943,6 +944,20 @@ const story = new Story({
   grow: () => grow,
   sim: () => sim,
   you: () => you,
+  get run() {
+    return run;
+  },
+}); // prettier-ignore
+// the weather, and everything that lives somewhere (live*.js)
+const live = new Live({
+  scene, cam, fx, world, A, led, opt, store, still, show, float, banner,
+  has: (k) => unfold.has(k),
+  later: (f, ms) => later(f, ms),
+  setLed: (p) => setLed(p),
+  fighting: () => mode === 'fight',
+  sim: () => sim,
+  you: () => you,
+  shore: () => shore,
   get run() {
     return run;
   },
@@ -3506,6 +3521,7 @@ function draw(dt) {
   wide.draw(dt, clock, sim, mode === 'fight' && !!run);
   kid.draw(dt, clock);
   upper.draw(dt, clock);
+  live.draw(dt, clock);
   field(dt);
   WF.draw(dt, sim);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
@@ -3985,6 +4001,7 @@ function self0() {
 }
 window.__ets = {
   wide,
+  live,
   get sim() {
     return sim;
   },

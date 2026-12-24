@@ -3,7 +3,7 @@
 // scenes.js can go there by name. What moves in them is told by the sim, through follow().
 import * as THREE from 'three';
 import { C, G, QUAD, TAU, clamp, damp } from './gfx.js';
-import { PAL, BIRD } from './world.js';
+import { PAL, BIRD, AIRS } from './world.js';
 import { ROOMSET, SEAT, GLSL, HAT, PTS } from './rooms.js';
 import { HUSH } from './scenes.js';
 import { Kit, LIFE, cyl, cone, box, orb, hoop, spun, sword, poly, disc, ribbon } from './kit.js';
@@ -32,12 +32,12 @@ const tops = {};
 const wheelTop = (key, art) =>
   tops[key] ||
   (tops[key] = new THREE.ShaderMaterial({
-    uniforms: { a: { value: C(0) }, b: { value: C(0) }, c: { value: C(0) }, d: { value: C(0) }, k: { value: C(0) }, uT: G.uT, uDot: G.uDot, uTurn: TURN, uS: { value: R0 } }, // prettier-ignore
+    uniforms: { a: { value: C(0) }, b: { value: C(0) }, c: { value: C(0) }, d: { value: C(0) }, k: { value: C(0) }, uT: G.uT, uDot: G.uDot, uTurn: TURN, uS: { value: R0 }, ...AIRS.u }, // prettier-ignore
     vertexShader: FLAT,
     // q is where this bit of the floor was before any of it started moving, in the same squashed circle the sim turns people round in
-    fragmentShader: `varying vec2 v;uniform vec2 uS;uniform vec3 a,b,c,d,k;uniform float uDot,uT,uTurn;${GLSL}
+    fragmentShader: `varying vec2 v;uniform vec2 uS;uniform vec3 a,b,c,d,k;uniform float uDot,uT,uTurn;${GLSL}${AIRS.gl ? AIRS.gl('wheel') : ''}
 void main(){vec2 n=v/uS;float e=length(n);if(e>1.)discard;float cs=cos(uTurn),sn=sin(uTurn);vec2 q=vec2(n.x*cs-n.y*sn,n.y*cs+n.x*sn);float r=length(q)*10.,an=atan(q.x,q.y);float p=0.,s=0.,hl=0.,bl=0.;{${art}}
-vec3 z=mix(a,b,clamp(p,0.,1.));z=mix(z,k,clamp(bl,0.,1.));${DOT}z=mix(z,vec3(1.),step(dt,hl*.72)*.6);z*=mix(vec3(1.),d,step(dt,s*.72));z=mix(z,b,step(dt,.4*smoothstep(.7,1.,e)));
+vec3 z=mix(a,b,clamp(p,0.,1.));z=mix(z,k,clamp(bl,0.,1.));${DOT}z=mix(z,vec3(1.),step(dt,hl*.72)*.6);z*=mix(vec3(1.),d,step(dt,s*.72));z=mix(z,b,step(dt,.4*smoothstep(.7,1.,e)));${AIRS.gl ? 'z=air(z,v,dt);' : ''}
 z=mix(z,c,smoothstep(.968,.972,e));gl_FragColor=vec4(z,1.);}`,
   }));
 const wheelSide = new THREE.ShaderMaterial({

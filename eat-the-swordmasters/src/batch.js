@@ -57,7 +57,7 @@ uniform float uW;varying float vD;flat varying float vO;void main(){vec4 f=T(3);
   });
 const shadeMat = () => {
   const m = shM.clone();
-  m.uniforms = { uP: { value: null }, uL: G.uL, uC: G.uShCol };
+  m.uniforms = { uP: { value: null }, uL: G.uLs, uC: G.uShCol };
   m.vertexShader = `${READ}
 uniform vec3 uL;void main(){if(T(3).z<.5){gl_Position=AWAY;return;}vec3 w=at(position);w.xz-=uL.xz/uL.y*max(w.y,0.);w.y=.02;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
   return m;

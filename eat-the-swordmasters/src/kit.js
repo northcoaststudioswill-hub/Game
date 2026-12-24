@@ -156,7 +156,7 @@ export const ribbon = (pts, w0, w1 = w0) => {
 };
 
 // ------------------------------------------------------------ weather: one instanced draw, moved entirely on the GPU
-const WX = {
+export const WX = {
   rain: {
     n: 90,
     a: 0.34,
