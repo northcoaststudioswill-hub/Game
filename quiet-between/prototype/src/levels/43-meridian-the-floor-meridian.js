@@ -217,7 +217,8 @@ if (MF || SP || LM || MW || ST) { // Struck: the Floor, seen from the lift as it
       for (let i = 2; i < n - 1; i++) if (WRNG() < .6) { const [x, yy, zz] = pts[i], wdt = wr(.45, 1.1), ht = wr(.55, 1.2); G_.cloth[(WRNG() * 4) | 0].push(bakeGeo(new THREE.PlaneGeometry(wdt, ht), x, yy - ht / 2, zz, wr(-.12, .12), 0, wr(-.05, .05))); } }
     const add = (geos, m) => { if (!geos.length) return null; const mesh = new THREE.Mesh(mergeGeos(geos), m); level.add(mesh); return mesh; };
     add(G_.line, M.beam);
-    const clC = [0xe8e2d4, 0x7a9ab8, 0xc87a5a, 0xd8c890]; G_.cloth.forEach((l, i) => add(l, new THREE.MeshStandardMaterial({ color: clC[i], roughness: 1, side: THREE.DoubleSide })));
+    const clC = [0xe8e2d4, 0x7a9ab8, 0xc87a5a, 0xd8c890]; MER.air = { value: 0 }; G_.cloth.forEach((l, i) => { const m = new THREE.MeshStandardMaterial({ color: clC[i], roughness: 1, side: THREE.DoubleSide }); // pegged at the top, so it's the hem that moves: the spin wind, always from the same side
+      m.onBeforeCompile = s => { s.uniforms.air = MER.air; s.vertexShader = 'uniform float air;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat hang = clamp(6.1 - position.y, 0., 2.4), gust = .6 + .4 * sin(air * .37 + position.z * .05); transformed.z += hang * hang * gust * (.035 + .05 * sin(air * 1.9 + position.x * .8 + position.z)); transformed.x += hang * gust * .02 * sin(air * 2.7 + position.x * 2.1);'); }; add(l, m); });
     add(G_.puddle, new THREE.MeshStandardMaterial({ color: 0x4a4e50, roughness: .05, metalness: .8, envMap: ENV.rt.texture, envMapIntensity: 1.1, transparent: true, opacity: .82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
   }
   // ---- Number Six reservoir, right off the promenade: still water, the Floor rising past it and reflected in it
