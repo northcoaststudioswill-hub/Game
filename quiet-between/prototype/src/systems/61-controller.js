@@ -3,7 +3,7 @@
 // drives every menu, so someone with only a controller can do everything: the title and chapter map, pause and the
 // settings in it, the tug's panels, choices, the Record, the death and end screens.
 //   Play:  left stick move · right stick camera · X strike (hold: heavy) · Y shove · B dodge · A use (hold to keep using)
-//          RT the signal lamp (hold to draw it in) · LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
+//          LT aims the laser, RT fires it (RT on its own: tap a pulse, hold to draw it in) · LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
 //   Menus: d-pad or left stick moves between buttons · A selects · B goes back · left/right changes a slider or option · right stick scrolls
 const GP = { on: false, idx: -1, prev: [], focus: null, rep: 0, dir: '', ownStick: false, l3: false, name: '' };
 const PAD_KEY = { atk: 'X', lamp: 'RT', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
@@ -100,11 +100,11 @@ function padTick(now) {
       const lx = ax(0), ly = ax(1);
       if (stick.id === null) { if (lx || ly) { stick.x = lx; stick.y = -ly; GP.ownStick = true; } else if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } }
       // the right stick is the camera
-      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7) && !LAMP.have(), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (SIDE.on) { SIDE.I.dx += rx * dt * 1.6; SIDE.I.dy += ry * dt * 1.6; } else if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
-      if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
+      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7) && !LAMP.have(), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (SIDE.on) { SIDE.I.dx += rx * dt * 1.6; SIDE.I.dy += ry * dt * 1.6; } else if (rx || ry) { const q = SET.sens * (1 - .55 * LAMP.k); camYaw -= rx * dt * 2.8 * q; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * q, LAMP.on() ? -.5 : MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
+      const las = HB || PR || KL, trig = las && LAMP.on() && GP.lt; if (down(2) || trig && down(7)) pressed.add('atk'); G.atkHeld = b(2) || trig && b(7);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
-      if (HB || PR || KL) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
+      if (las) { if (down(6) && !ZG.on) { pressed.add('lamp'); GP.lt = LAMP.held = true; } if (GP.lt) { if (!b(6)) GP.lt = LAMP.held = false; } else { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); } }
       if (down(0)) pressed.add('use'); G.useHeld = b(0);
       if (down(10)) GP.l3 = !GP.l3; G.sprintHeld = b(4) || GP.l3; if (!(lx || ly)) GP.l3 = false;
       keys.Space = b(6); // brake, for orbit flight and EVA

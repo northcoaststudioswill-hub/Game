@@ -44,7 +44,7 @@ function camStep(dt) {
   const close = COARSE && open && !cut && enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < 3.5);
   CAMF.near = damp(CAMF.near, close ? 1 : 0, close ? 1.4 : .9, dt);
   const F = CROOM.w * (1 - CAMF.cut), foe = CROOM.foe, base = lerp(open ? 4.4 - .55 * CAMF.near : room.corr ? 3.4 : 3.8, CAMR.fightDist, F) * (portrait ? 1.08 : 1);
-  const dist = lerp(base, 2.7, CAMF.cut), ty = lerp(1.45, 1.55, CAMF.cut) + (SP ? player.fy || 0 : 0), vy = viewYaw(); let side = (portrait ? .16 : .38) * (1 - CAMF.cut * .5) * (1 - F);
+  const aim = LAMP.k * (1 - CAMF.cut), dist = lerp(lerp(base, 2.7, CAMF.cut), portrait ? 2.25 : 1.95, aim), ty = lerp(lerp(1.45, 1.55, CAMF.cut), 1.66, aim) + (SP ? player.fy || 0 : 0), vy = viewYaw(); let side = lerp((portrait ? .16 : .38) * (1 - CAMF.cut * .5) * (1 - F), portrait ? .44 : .66, aim); /* the laser's up: in over her right shoulder, so there's a line to look along (16g) */
   const rx = Math.cos(vy), rz = -Math.sin(vy); while (side > .05 && !camFree(player.x + rx * side, ty, player.z + rz * side, .14)) side -= .08; // over her shoulder, unless her shoulder is against a wall
   /* in a fight it looks at the space between the two of them */
   let ax = player.x + rx * side, az = player.z + rz * side; if (foe && F > .01) { const dx = foe.x - player.x, dz = foe.z - player.z, d = Math.hypot(dx, dz) || 1, q = Math.min(CAMR.mid * d, 1.1) * F; if (camFree(ax + dx / d * q, ty, az + dz / d * q, .14)) { ax += dx / d * q; az += dz / d * q; } }

@@ -199,7 +199,7 @@ function updatePlayer(dt) {
   tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt); if (st === 'held') heldPose(p, tgt);
   LITE.pose(tgt, dt); if (LITE.a < .05) tenderPlant(p, tgt, dt); LITE.heels(tgt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] && p.st < ACTIONS[p.state].hit + .05 ? 62 : ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
-  p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
+  p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw; lampTrue(); /* 16g */
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
   else if (p.state === 'dodge' && p.rolling) tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2, p.st / p.dur); // over her hips, the deck under her (08b)
   else if (p.state === 'getup') getupFloor(p); // off her back or her face, never through the deck (16b)

@@ -4132,7 +4132,7 @@ function choose(q, opts) {
 addEventListener('keydown', e => { if (!G.choosing) return; const n = parseInt(e.key, 10); if (n >= 1 && n <= G.choosing.length) $('chopts').children[n - 1].click(); });
 let PAD_ON = false; function GP_ON() { return PAD_ON; } // set by the controller module while a pad is in use
 // the names of the controls, for whatever she's being played with; a controller swaps these in (systems/61-controller.js)
-const KEY = COARSE ? { atk: 'STRIKE', lamp: 'LAMP', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
+const KEY = COARSE ? { atk: 'STRIKE', lamp: 'LASER', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
   : { atk: 'J', lamp: 'R', sh: 'K', dg: 'Space', use: 'E', move: 'WASD moves', look: 'drag the mouse to look', sprint: 'Shift', pause: 'Esc', pick: '1–4 picks an answer', lookUp: 'Drag the mouse down to look up' };
 
 // ---------------------------------------------------------------- Tender's voice in play
@@ -4223,7 +4223,7 @@ addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.
 // the other mouse button is the lamp's too
 canvas.addEventListener('contextmenu', e => { if (LAMP.have()) e.preventDefault(); });
 canvas.addEventListener('mousedown', e => { if (e.button === 2 && !COARSE && LAMP.have()) { pressed.add('lamp'); LAMP.held = true; } }); addEventListener('mouseup', e => { if (e.button === 2) LAMP.held = false; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0 && !COARSE && document.pointerLockElement !== canvas) { } });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && !COARSE && LAMP.on()) { pressed.add('atk'); G.atkHeld = true; LAMP.click = true; } }); addEventListener('mouseup', e => { if (e.button === 0 && LAMP.click) { LAMP.click = false; G.atkHeld = false; } }); // with the laser up, the left button's the trigger
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; const look = { id: null, lx: 0, ly: 0 };
 let camYaw = 0, camPitch = .28, lastLook = -99;
 const stickEl = $('stick'), knob = $('knob');
@@ -4238,7 +4238,7 @@ $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprint
 // Dragging the thumb that holds STRIKE turns the camera once it has clearly moved (TOUCH.strikeLook px; 0 turns that off),
 // so moving, looking and charging a blow can all happen with two thumbs.
 const TOUCH = { slop: 14, strikeLook: 18, btns: [] };
-function lookBy(dx, dy) { if (SIDE.on) { SIDE.lookBy(dx, dy); return; } if (ZG.on) { ZG.lookBy(dx, dy); return; } camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
+function lookBy(dx, dy) { if (SIDE.on) { SIDE.lookBy(dx, dy); return; } if (ZG.on) { ZG.lookBy(dx, dy); return; } const q = SET.sens * (1 - .5 * LAMP.k); camYaw -= dx * .006 * q; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * (LAMP.k > .5 ? .006 : .004) * q, LAMP.on() ? -.5 : MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
 for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use'], ['bL', 'lamp']]) {
   const el = $(id), b = { el, id: null, x: 0, y: 0, drag: false }; TOUCH.btns.push(b);
   b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; if (act === 'lamp') LAMP.held = true; el.classList.add('down'); e.preventDefault(); };
@@ -4394,19 +4394,19 @@ const yGap = e => ZG.on ? ZG.dist(e) : SP ? Math.abs((e.y || 0) - (player.fy || 
 function spawnEnemy(type, x, z, yaw = 0) {
   const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null, cast: type === 'ruslan' ? 'RUSLAN' : type === 'boss' ? RN && BOSSES.rival.name || 'FLETCHER' : undefined, vary: type !== 'boss' && type !== 'ruslan', ...(T.body || {}) });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
-  h.root.position.set(x, 0, z); enemies.push(e); if (T.shield || T.net) leagueDress(e); familyInit(e); gunInit(e); return e;
+  h.root.position.set(x, 0, z); enemies.push(e); if (T.shield || T.net) leagueDress(e); familyInit(e); gunInit(e); if (laserFoe(e)) laserDress(e); /* 16h */ return e;
 }
 function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
-  const hers = from in HIT_W && from !== 'body' && from !== 'slam'; if (hers) { const c = contactPoint(e, from), w = HIT_W[from]; burst(c.x, c.y, c.z, w); hitFlash(c.x, c.y, c.z, .1 + w * .3); } else if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 40);
+  const hers = from in HIT_W && from !== 'body' && from !== 'slam'; if (hers) { const c = contactPoint(e, from), w = HIT_W[from]; burst(c.x, c.y, c.z, w); hitFlash(c.x, c.y, c.z, .1 + w * .3); } else if (from !== 'acid' && from !== 'burn' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 40);
   dmg = coverCheck(e, shieldCheck(e, dmg, from), from); e.h.faceHurt = G.t + .5;
-  e.hp -= dmg; if (from === 'lamp' || from === 'beam') lampSfx('lp-hit', from === 'beam' ? .9 : .6, () => noise(.18, .1, 2600, 'highpass')); else SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
+  e.hp -= dmg; if (from === 'burn') { e.h.reg.flash = Math.max(e.h.reg.flash || 0, .1); if (Math.random() < .3) lampSfx('lp-hit', .35, () => noise(.12, .05, 2600, 'highpass')); } else if (from === 'lamp' || from === 'beam') lampSfx('lp-hit', from === 'beam' ? .9 : .6, () => noise(.18, .1, 2600, 'highpass')); else SFX.hit(clamp(dmg / 40, .1, 1)); if (from !== 'burn' && from !== 'lamp' && from !== 'beam') spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); if (from !== 'burn') e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : e.sure > G.t ? .2 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
-  hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
+  if (from !== 'burn') hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
   if (e.hp <= 0) { knockOut(e); return; } nerveCheck(e); if (e.yield) return; /* 16e */ gunHit(e, from); /* 16f */
   if (e.T.noFlinch && !(e.vent > G.t) && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
-  if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18) && (from !== 'lamp' || lampStuns(e))) { e.state = 'stagger'; e.st = 0; }
+  if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18) && (from !== 'lamp' && from !== 'burn' || lampStuns(e))) { e.state = 'stagger'; e.st = 0; }
 }
 const HPBG = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthTest: false, fog: false }), HPFG = new THREE.MeshBasicMaterial({ color: 0xff8a50, depthTest: false, fog: false });
 const HPBAL = new THREE.MeshBasicMaterial({ color: 0xf4f0e0, depthTest: false, fog: false }); /* a big one's balance, under his health: fill it and he can be finished (16d) */
@@ -5054,7 +5054,7 @@ function gunDo(e, k, t) { e.ga = { k, t: 0, dur: t }; e.cover = k === 'shift' ? 
 function gunSpot(e) { let b = null, bs = -1; for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28, r = rnd(5.5, 9), x = player.x + Math.sin(a) * r, z = player.z + Math.cos(a) * r, q = Math.hypot(x - e.x, z - e.z); if (q < 2.8 || q > 9 || !inWalk(x, z, .5)) continue; let ok = 1; for (let s = .6; s < q; s += .6) { const u = e.x + (x - e.x) * s / q, v = e.z + (z - e.z) * s / q; if (!inWalk(u, v, .36) || Math.hypot(u - player.x, v - player.z) < 2.2) { ok = 0; break; } } if (!ok) continue; const s = 9 - Math.abs(q - 5) + Math.random() * 3; if (s > bs) { bs = s; b = { x, z }; } } return b; }
 const aimT = e => e.shaky ? 1.15 : .8, shakyOff = e => e.shaky ? Math.sin(G.t * 5.3 + e.x) * .55 : 0; // the last of them, and hurt: it takes him longer, and the barrel won't keep still
 // the trigger. False: nothing came out
-function gunFire(e) { if (!gunner(e)) return true; if (e.shot1 && Math.random() < GUNS.jam) { gunDo(e, 'jam', GUNS.jamT); gest(e.h, 'jam', GUNS.jamT); tone(1500, .03, 'square', .05); tone(900, .05, 'square', .04); e.cd = GUNS.jamT + .3; if (!G.jamHint) { G.jamHint = true; hint('It\'s jammed · get to him', 2.5); } else foeSay(e, 'jam'); return false; }
+function gunFire(e) { if (!gunner(e)) return true; if (e.shot1 && Math.random() < GUNS.jam) { gunDo(e, 'jam', GUNS.jamT); gest(e.h, 'jam', GUNS.jamT); tone(1500, .03, 'square', .05); tone(900, .05, 'square', .04); e.cd = GUNS.jamT + .3; if (!G.jamHint) { G.jamHint = true; hint(laserFoe(e) ? 'It\'s overheated · get to him' : 'It\'s jammed · get to him', 2.5); } else foeSay(e, laserFoe(e) ? 'cook' : 'jam'); return false; }
   e.shot1 = true; e.mag--; e.here = (e.here || 0) + 1; e.shaky = e.hp < e.T.hp * .6 && !enemies.some(o => o !== e && o.alive); return true; }
 // a few words from whoever it is, if there's room for them. Not the Ox after Quill: nobody's joking there
 const FOE_SAY = { jam: ['It\'s jammed! It\'s jammed!', 'Not now. Not now, not now.', 'Cheap Concession rubbish!'], gun: ['My gun! Where\'s my gun?', 'Hold on. Hold on, I dropped it.'], headless: ['He\'s down. He\'s actually down.', 'Who\'s in charge now? Is it me? Don\'t let it be me.', 'She put him on the floor. Him.'] };
@@ -5166,82 +5166,150 @@ function allyDown(a, dt) { if (!HB || !allyCalm() || G.zeroG) return false; cons
   a.satT += dt; a.th = damp(a.th, 0, 3.2, dt); const p = vicCopy(YSIT), s = Math.sin(G.t * 1.9), near = clamp(angDiff(a.yaw, Math.atan2(player.x - a.x, player.z - a.z)), -1, 1); p.spine[0] += .03 * s; p.lArm = [-.6, .7, -.15]; p.lFore[0] = -1.75; p.head[0] = .12; p.head[1] = near * .7; h.root.position.set(a.x, 0, a.z); h.root.rotation.y = a.yaw; h.pose(poseDetail(p, { state: 'hit', t: G.t }), 7, dt); bodyOnFloor(h, a.th, 0); return true; }
 setTimeout(() => TICKS.push(litterTick, shockTick), 0); // TICKS comes later in the build (57)
 Object.assign(FOES.do, { gunDo, gunFire, gunHit, bossPick, machVent, smash, allyKnock, standsDown });
-// ---------------------------------------------------------------- the signal lamp
-// What she has instead of a gun. The six ships talked to each other all the way across with tight beams of light, and the lamps that did it are
+// ---------------------------------------------------------------- the signal laser
+// The gun she didn't have. The six ships talked to each other all the way across with tight beams of light, and the lasers that did it are
 // voyage-made and still work. Noor's family kept them. She's taken the limiter out of one and strapped it to Tender's left forearm.
-//   Where: on Harbor, with nothing behind a man but a planet. Never inside a hull: that's the Cordon's rule, and it's a good one (17, the Ox).
+//   Where: on Harbor, with nothing behind a man but a planet, and out on the hull. Never inside one: that's the Cordon's rule, and it's a good one (17, the Ox).
 //   Harbor's air is thick and wet: the beam shows, and the further it goes the less of it arrives. A storm eats a third of the reach.
-//   Tap: a pulse. It hurts, and now and then it stops him for a step. Hold: the beam draws in to a point, and then it goes through things: guards, balance, a
-//   grip on a gun. No magazine, only heat: too much and it shuts itself down till it's cool, and she's back to her hands.
-const LAMPT = { range: 15, near: 6, far: .5, tap: 13, beam: 36, ready: .62, raise: .1, hTap: .2, hBeam: .42, hHold: .22, cool: .17, wait: .5, slow: .5, stun: 1.6, cone: .75 }; window.LAMPT = LAMPT;
-const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, at: 0, stunT: -9, said: {}, marks: [], have: () => PR || KL || HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
-const LAMP_C = 0xb8ffd8, _l0 = new THREE.Vector3(), _l1 = new THREE.Vector3(), _l2 = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lup = new THREE.Vector3(0, 1, 0);
-function lampSfx(n, v, fall) { if (!(REC.on && REC.sfx(n, v))) fall(); }
-// the thing itself: a brass-ended box the length of her forearm, two straps, a hood, and the glass
-function lampBuild() { const f = player.h && player.h.parts && player.h.parts.lFore; if (!f || LAMP.g) return; const g = LAMP.g = new THREE.Group(), iron = mat(null, 0x3c4448, .55, .6), brass = mat(null, 0xb8894a, .35, .8), strap = mat(null, 0x2a2420, .9, 0), add = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); return o; };
-  add(boxGeo(.074, .17, .056, 1), iron, 0, 0, 0); add(boxGeo(.05, .1, .016, 1), brass, 0, .02, .034); for (let i = 0; i < 4; i++) add(boxGeo(.08, .008, .05, 1), brass, 0, .062 - i * .02, .012); // cooling fins
-  add(new THREE.CylinderGeometry(.034, .03, .05, 14), brass, 0, -.106, .002); add(new THREE.CylinderGeometry(.041, .037, .022, 14, 1, true), iron, 0, -.139, .002); LAMP.glass = new THREE.MeshBasicMaterial({ color: LAMP_C, fog: false }); add(new THREE.CylinderGeometry(.029, .029, .006, 14), LAMP.glass, 0, -.133, .002);
-  for (const y of [-.05, .055]) add(boxGeo(.112, .02, .118, 1), strap, 0, y, -.045); g.position.set(0, -.13, .088); f.add(g); LAMP.fins = iron; }
-function lampLens(o) { const g = LAMP.g; if (g && g.parent) { g.updateWorldMatrix(true, false); return o.set(0, -.15, .002).applyMatrix4(g.matrixWorld); } return o.set(player.x + Math.sin(player.yaw) * .6, 1.35, player.z + Math.cos(player.yaw) * .6); }
+//   LASER, tapped      a pulse at whoever's in front of her, from the hip
+//   LASER, held        it folds out, and the picture comes in over her shoulder: a sight, on whoever she's nearest pointing at. Looking moves it. While it's up:
+//     let go           once it's drawn in (.6 s), a full shot: it goes through him, his guard, his balance, and into the one behind
+//     STRIKE, tapped   a pulse, or the full shot if it's had time to draw; the sight stays up
+//     STRIKE, held     it stays lit. Sweep it. (A thumb that just keeps holding LASER on a phone gets the same)
+//     DODGE            puts it away
+//   Where it hits counts: head, body, the thing in his hand, his legs (LZONE). No magazine, only heat: too much and it shuts itself down till it's cool.
+// The code calls it LAMP, which is what the ships called it, and what's in everybody's saves. 16h: what it does to what it hits, and the wardens' own.
+const LAMPT = { range: 22, near: 8, far: .5, tap: 13, beam: 36, burn: 36, ready: .62, raise: .1, snap: .3, gap: .17, hTap: .17, hBeam: .4, hHold: .05, hBurn: .4, cool: .17, wait: .5, slow: .5, stun: 1.6, cone: .75, thru: .6, magnet: .034, thumb: .075 }; window.LAMPT = LAMPT;
+const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, z: 'body', at: 0, stunT: -9, said: {}, marks: [], k: 0, u: 0, el: 0, lit: 0, pt: new THREE.Vector3(), have: () => PR || KL || HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
+// what a hit in each place is worth
+const LZONE = { head: 1.55, body: 1, hand: .7, legs: .8, thing: 1 };
+const LAMP_C = 0x14ff78, _l0 = new THREE.Vector3(), _l1 = new THREE.Vector3(), _l2 = new THREE.Vector3(), _l3 = new THREE.Vector3(), _l4 = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lup = new THREE.Vector3(0, 1, 0), _ldn = new THREE.Vector3(0, -1, 0);
+function lampSfx(n, v, fall, rate = 1) { if (!(REC.on && REC.sfx(n, v, rate))) fall(); }
+// the thing itself. Folded, a block the length of her forearm. Up, the barrel runs out past her fist on two rails, its rings spread along it, the sight
+// stands up and the fins open. The tube down the middle is what lights
+function lampBuild() { const f = player.h && player.h.parts && player.h.parts.lFore; if (!f || LAMP.g) return; const g = LAMP.g = new THREE.Group(), iron = mat(null, 0x2c3338, .5, .65), pale = mat(null, 0x9aa29a, .5, .45), brass = mat(null, 0xc08f45, .32, .85), hot = LAMP.fins = mat(null, 0x3c4448, .5, .6), strap = mat(null, 0x2a2420, .9, 0), A = LAMP.A = {};
+  const add = (to, geo, m, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; to.add(o); return o; }, cyl = (a, b, h, n = 14, open = false) => new THREE.CylinderGeometry(a, b, h, n, 1, open), glow = o => new THREE.MeshBasicMaterial({ color: LAMP_C, fog: false, ...o });
+  add(g, boxGeo(.088, .2, .062, 1), pale, 0, 0, 0); add(g, boxGeo(.094, .05, .068, 1), iron, 0, .085, 0); add(g, boxGeo(.094, .034, .068, 1), iron, 0, -.09, 0); add(g, boxGeo(.03, .13, .012, 1), M.stripAmber || brass, .026, .0, .034); add(g, cyl(.022, .022, .05, 10), brass, -.03, .07, .045, Math.PI / 2);
+  for (const x of [-.05, .05]) add(g, cyl(.007, .007, .25, 6), brass, x, -.06, .018); // the rails
+  A.fin = [-1, 1].map(s => { const h = new THREE.Group(); h.position.set(s * .044, .02, .03); g.add(h); for (let i = 0; i < 4; i++) add(h, boxGeo(.004, .026, .05, 0), hot, s * .004, .045 - i * .034, .02); return h; });
+  const b = A.b = new THREE.Group(); g.add(b); A.tube = glow({ transparent: true }); add(b, cyl(.013, .013, .3, 8), A.tube, 0, -.15, .012); for (const x of [-.026, .026]) add(b, boxGeo(.008, .3, .02, 0), iron, x, -.15, .012); add(b, boxGeo(.03, .28, .008, 0), iron, 0, -.15, .036);
+  A.ring = [0, 1, 2].map(i => { const r = new THREE.Group(); b.add(r); add(r, cyl(.04 - i * .003, .04 - i * .003, .018, 16), brass, 0, 0, .012); add(r, cyl(.032, .032, .026, 12), iron, 0, 0, .012); return r; });
+  add(b, cyl(.036, .03, .05), iron, 0, -.315, .012); add(b, cyl(.043, .038, .02, 16, true), brass, 0, -.345, .012); LAMP.glass = glow(); add(b, cyl(.03, .03, .006), LAMP.glass, 0, -.34, .012);
+  A.sight = new THREE.Group(); A.sight.position.set(0, .06, .036); g.add(A.sight); for (const x of [-.022, .022]) add(A.sight, boxGeo(.005, .005, .05, 0), iron, x, 0, .025); add(A.sight, boxGeo(.049, .005, .005, 0), iron, 0, 0, .05); A.pane = glow({ transparent: true, opacity: .3, side: THREE.DoubleSide }); add(A.sight, boxGeo(.04, .002, .044, 0), A.pane, 0, 0, .026);
+  for (const y of [-.06, .055]) add(g, boxGeo(.112, .024, .118, 1), strap, 0, y, -.05);
+  A.muz = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: LAMP_C, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); A.muz.position.set(0, -.37, .012); A.muz.renderOrder = 14; A.muz.userData.soft = true; b.add(A.muz);
+  g.position.set(0, -.12, .092); g.scale.setScalar(1.12); f.add(g); lampShape(0); }
+// u: 0 folded .. 1 out
+function lampShape(u) { const A = LAMP.A; if (!A) return; const e = u * u * (3 - 2 * u); A.b.position.y = lerp(.17, -.09, e); A.ring.forEach((r, i) => { r.position.y = lerp(-.27 + i * .012, -.09 - i * .085, e); }); A.sight.rotation.x = lerp(Math.PI / 2, 0, clamp(u * 1.6 - .5, 0, 1)); const w = lerp(.06, .5, e) + .45 * LAMP.heat; A.fin[0].rotation.y = -w; A.fin[1].rotation.y = w; }
+function lampLens(o) { const g = LAMP.g; if (g && g.parent) { g.updateWorldMatrix(true, false); return o.set(0, -.36 + (LAMP.A ? LAMP.A.b.position.y : 0), .012).applyMatrix4(g.matrixWorld); } return o.set(player.x + Math.sin(player.yaw) * .6, 1.35, player.z + Math.cos(player.yaw) * .6); }
 const lampReach = () => LAMPT.range * (SAVE.lens ? 1.4 : 1) * (HB && WXF && WXF.state === 'here' ? .68 : 1), lampY = e => e.y + (e.down ? .4 : 1.15 * (e.T.scale || 1));
 const lampTall = (x, z) => !inWalk(x, z, 0) && !blockers.some(b => b.on !== false && b.y1 && b.y1 < 1.25 && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1); // low cover doesn't stop it
 function lampClear(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .3); for (let i = 1; i < n; i++) if (lampTall(lerp(x0, x1, i / n), lerp(z0, z1, i / n))) return i / n; return 1; }
-// who it's for: the stick says, or else whoever's nearest the middle of the picture
+// the same with a height: what's solid at this point, low cover included up to where it stops
+const lampSolid = (x, y, z) => { let low = 0; for (const b of blockers) if (b.on !== false && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) { if (!b.y1 || y < b.y1) return true; low = 1; } return !low && !inWalk(x, z, 0) && !blockers.some(b => b.on !== false && b.y1 && x > b.x0 - .06 && x < b.x1 + .06 && z > b.z0 - .06 && z < b.z1 + .06); };
+// how far along o + d * s before the ground or a wall. n comes back as which way that surface faces
+function lampRun(o, d, L, n) { let a = .15; if (n) n.set(0, 1, 0); for (let s = .15; s < L; s += .22) { const y = o.y + d.y * s; if (y <= .015) { if (n) n.set(0, 1, 0); return Math.min(L, (o.y - .015) / -d.y); } if (lampSolid(o.x + d.x * s, y, o.z + d.z * s)) { let b = s; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (lampSolid(o.x + d.x * m, o.y + d.y * m, o.z + d.z * m)) b = m; else a = m; } if (n) { const x = o.x + d.x * b, z = o.z + d.z * b, yy = o.y + d.y * b; if (!lampSolid(o.x + d.x * a, yy, z)) n.set(-Math.sign(d.x) || 1, 0, 0); else if (!lampSolid(x, yy, o.z + d.z * a)) n.set(0, 0, -Math.sign(d.z) || 1); else if (!lampSolid(x, o.y + d.y * a, z)) n.set(0, 1, 0); else n.set(-d.x, 0, -d.z).normalize(); } return a; } a = s; } return L; }
+// ---- the places on somebody: head, body, whatever he's holding, legs. r is how wide each one is
+const _zv = { head: new THREE.Vector3(), body: new THREE.Vector3(), hand: new THREE.Vector3(), legs: new THREE.Vector3() };
+function lampZone(e, k, o) { const P = e.h && e.h.parts, s = e.T.scale || 1, at = (q, up) => { if (!q) return false; q.getWorldPosition(o); o.y += up * s; return true; };
+  if (k === 'head' && P && at(P.head, .1)) return o; if (k === 'hand' && e.h.hand && at(e.h.hand, 0)) return o; if (k === 'legs' && P && P.lKnee && P.rKnee) { P.lKnee.getWorldPosition(o); P.rKnee.getWorldPosition(_l4); return o.lerp(_l4, .5); } if (k === 'body' && P && at(P.chest, .06)) return o; return o.set(e.x, lampY(e), e.z); }
+const zoneR = (e, k) => ({ head: .17, body: .27, hand: .14, legs: .24 })[k] * (e.T.scale || 1), armed = e => e.T.weapon && e.T.weapon !== 'none' && !e.disarmed && !e.gunOff && !e.T.net;
+const lampOk = e => e.alive && !e.fled && !e.yield && !e.stop;
+// who it's for, before she's looked anywhere: the stick says, or else whoever's nearest the middle of the picture
 function lampPick(p) { const aim = (p.wishM || 0) > .3, a0 = aim ? Math.atan2(p.wishX, p.wishZ) : viewYaw() + Math.PI, R = lampReach(); let b = null, bs = 1e9;
-  for (const e of enemies) { if (!e.alive || e.fled || e.yield) continue; const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > R || d < .3) continue; const off = Math.abs(angDiff(a0, Math.atan2(dx, dz))); if (off > (aim ? LAMPT.cone : 1.15) && !(d < 5 && !aim && off < 2)) continue; if (lampClear(p.x, p.z, e.x, e.z) < 1) continue;
+  for (const e of enemies) { if (!lampOk(e)) continue; const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > R || d < .3) continue; const off = Math.abs(angDiff(a0, Math.atan2(dx, dz))); if (off > (aim ? LAMPT.cone : 1.15) && !(d < 5 && !aim && off < 2)) continue; if (lampClear(p.x, p.z, e.x, e.z) < 1) continue;
     const s = off * (aim ? 9 : 6) + d * .35 - (e === LAMP.t ? 1.6 : 0) - (!aim && e === p.face ? 1.5 : 0); if (s < bs) { bs = s; b = e; } } return b; }
-// ---- light you can see: a core and a halo, gone in a tenth of a second; the same two, faint, while she's drawing it in
-function lampLine(k, w) { let o = LAMP[k]; if (!o) { const m = (r, c, a) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 7, 1, true).translate(0, .5, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.7), transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true })); q.frustumCulled = false; q.renderOrder = 13; q.userData.soft = true; q.visible = false; scene.add(q); return q; }; o = LAMP[k] = { core: m(.016, 0xf4fff8, 0), halo: m(.052, LAMP_C, 0) }; }
-  _lq.setFromUnitVectors(_lup, _l2.subVectors(_l1, _l0).normalize()); const L = _l0.distanceTo(_l1); for (const [q, r] of [[o.core, w], [o.halo, w]]) { q.position.copy(_l0); q.quaternion.copy(_lq); q.scale.set(r, L, r); q.visible = true; } return o; }
-function lampFx(dt) { const s = LAMP.shot; if (s && s.t > 0) { s.t -= dt; const k = Math.max(0, s.t / s.d); s.core.material.opacity = k; s.halo.material.opacity = .42 * k; s.halo.scale.x = s.halo.scale.z = s.w * (1.7 - .7 * k); if (s.t <= 0) s.core.visible = s.halo.visible = false; }
-  if (LAMP.line && !LAMP.on()) LAMP.line.core.visible = LAMP.line.halo.visible = false; if (LAMP.dot && !(LAMP.on() && LAMP.t)) LAMP.dot.visible = false; }
-function lampFire(p, full) { const e0 = LAMP.t && LAMP.t.alive ? LAMP.t : null, R = lampReach(); lampLens(_l0); let dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), y1 = 1.2;
-  if (e0) { dx = e0.x - _l0.x; dz = e0.z - _l0.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; y1 = lampY(e0); }
-  // the first one in the way of it gets it, whoever she was looking at
-  let hit = null, hd = R; for (const e of enemies) { if (!e.alive || e.fled) continue; const ex = e.x - _l0.x, ez = e.z - _l0.z, al = ex * dx + ez * dz, w = Math.abs(ex * dz - ez * dx); if (al > -.2 && al < hd && w < .36 * (e.T.scale || 1)) { hd = Math.max(.1, al); hit = e; } }
-  const wall = lampClear(_l0.x, _l0.z, _l0.x + dx * hd, _l0.z + dz * hd); if (wall < 1) { hd *= wall; hit = null; } if (hit) y1 = lampY(hit); else if (e0) y1 = lerp(_l0.y, y1, Math.min(1.5, hd / Math.max(.5, Math.hypot(e0.x - _l0.x, e0.z - _l0.z)))); _l1.set(_l0.x + dx * hd, Math.max(.05, y1), _l0.z + dz * hd);
-  const s = lampLine('shot', full ? 2.1 : 1); s.w = full ? 2.1 : 1; s.d = full ? .24 : .13; s.t = s.d; for (let i = 0, n = COARSE ? 2 : full ? 6 : 3; i < n; i++) { const u = (i + rnd(.1, .9)) / n; puff(lerp(_l0.x, _l1.x, u), lerp(_l0.y, _l1.y, u), lerp(_l0.z, _l1.z, u), 0xa8d8b8, 1, full ? .26 : .15, .4, .25, true); } // the air it went through
-  burst(_l0.x, _l0.y, _l0.z, full ? .5 : .25, LAMP_C); lampSfx(full ? 'lp-beam' : 'lp-tap', full ? 1 : .8, () => { tone(full ? 2100 : 2600, full ? .3 : .12, 'sine', .07, full ? -1500 : -900); noise(full ? .3 : .08, .08, 5200, 'highpass'); });
-  if (hit) { const nr = LAMPT.near * (SAVE.lens ? 1.6 : 1), k = hd < nr ? 1 : lerp(1, LAMPT.far, clamp((hd - nr) / (R - nr), 0, 1)); LAMP.hits = (LAMP.hits || 0) + 1; burst(_l1.x, _l1.y, _l1.z, full ? .9 : .45, LAMP_C); spark(_l1.x, _l1.y, _l1.z, 0xe8ffe0, full ? 12 : 5, full ? 5 : 3); if (full) { smoke(_l1.x, _l1.y, _l1.z, COARSE ? 1 : 2, .4, .7, 1); shake(.12); }
-    const was = hit.alive; damageEnemy(hit, Math.round((full ? LAMPT.beam : LAMPT.tap) * k), dx * (full ? 3.4 : .8), dz * (full ? 3.4 : .8), full ? .5 : 0, full ? 'beam' : 'lamp'); if (full && hit.T.noFlinch && hit.alive && G.t - (hit.cooked ?? -99) > 7) { hit.cooked = G.t; machVent(hit, 1.4); }
-    if (was && !hit.alive && !SAVE.lampSaid && !FF && !captionsBusy()) { SAVE.lampSaid = 1; say('Six ships said good night to each other with this, every night, for two hundred years. And then there\'s me.'); } }
-  else if (wall < 1) { spark(_l1.x, _l1.y, _l1.z, 0xe8ffe0, full ? 8 : 4, 3); puff(_l1.x, _l1.y, _l1.z, 0xdfe6e0, 1, .4, .8, .6); }
-  p.state = 'lampshot'; p.st = 0; p.dur = full ? .36 : .2; LAMP.at = G.t; LAMP.full = full; LAMP.n = (LAMP.n || 0) + 1; lampHeat((full ? LAMPT.hBeam : LAMPT.hTap) * (SAVE.sink ? .78 : 1));
-  if (!LAMP.said.first && !FF && !captionsBusy() && Math.random() < .4) { LAMP.said.first = 1; say('No kick. I keep bracing for one. Light doesn\'t push back.'); } }
+// where the middle of the picture is pointing: at a place on somebody, at a thing that would burn, or at a bit of the world. A little help, more for a thumb
+function lampSight(p) { const L = LAMP, o = camera.position, f = _l3.set(0, 0, -1).applyQuaternion(camera.quaternion), R = lampReach(), help = COARSE || document.documentElement.classList.contains('pad') ? LAMPT.thumb : LAMPT.magnet; let b = null, bz = 'body', bs = 1;
+  const see = (v, r) => { _l4.subVectors(v, o); const al = _l4.dot(f); if (al < .6) return 9; return Math.sqrt(Math.max(0, _l4.lengthSq() - al * al)) / (r + al * help) + al * .008; };
+  for (const e of enemies) { if (!lampOk(e) || Math.hypot(e.x - p.x, e.z - p.z) > R || lampClear(p.x, p.z, e.x, e.z) < 1) continue; for (const k in _zv) { if (k === 'hand' && !armed(e)) continue; const s = see(lampZone(e, k, _zv[k]), zoneR(e, k)) - (e === L.t && k === L.z ? .12 : 0) - (k === 'body' ? .06 : 0); if (s < bs) { bs = s; b = e; bz = k; } } }
+  for (const m of L.marks) { if (!m.on || Math.hypot(m.x - p.x, m.z - p.z) > R) continue; const s = see(_l2.set(m.x, m.y, m.z), m.r); if (s < bs && lampClear(p.x, p.z, m.x, m.z) >= 1 - (m.r + .4) / Math.max(1, Math.hypot(m.x - p.x, m.z - p.z))) { bs = s; b = m; bz = 'thing'; } }
+  L.t = b; L.z = bz; if (b) { if (b.hit) L.pt.set(b.x, b.y, b.z); else L.pt.copy(_zv[bz]); return; }
+  // nobody: along the line until it meets something, starting from past her
+  const d0 = Math.max(1, Math.hypot(p.x - o.x, p.z - o.z)); _l4.copy(o).addScaledVector(f, d0); L.pt.copy(_l4).addScaledVector(f, lampRun(_l4, f, R)); }
+const lampPt = (e, k, o) => e.hit ? o.set(e.x, e.y, e.z) : lampZone(e, k, o);
+// ---- light you can see: a white core, a hard green edge and a soft one; the first two, faint, while she's drawing it in
+const lampTube = (r, c, a) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8, 1, true).translate(0, .5, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.35), transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true })); q.frustumCulled = false; q.renderOrder = 13; q.userData.soft = true; q.visible = false; scene.add(q); return q; };
+function lampLine(k, w, c = LAMP_C) { let o = LAMP[k]; if (!o) { o = LAMP[k] = { core: lampTube(.009, 0xe8fff0, 0), halo: lampTube(.024, c, 0), haze: lampTube(.062, c, 0) }; o.all = [o.core, o.halo, o.haze]; }
+  _lq.setFromUnitVectors(_lup, _l2.subVectors(_l1, _l0).normalize()); const L = _l0.distanceTo(_l1); for (const q of o.all) { q.position.copy(_l0); q.quaternion.copy(_lq); q.scale.set(w, L, w); q.visible = true; } return o; }
+const lineOff = k => { const o = LAMP[k]; if (o) for (const q of o.all) q.visible = false; }, lineOp = (o, a, b, c) => { o.core.material.opacity = a; o.halo.material.opacity = b; o.haze.material.opacity = c; };
+function lampFx(dt) { const s = LAMP.shot; if (s && s.t > 0) { s.t -= dt; const k = Math.max(0, s.t / s.d), w = s.w * (1.5 - .5 * k); lineOp(s, Math.min(1, k * 1.6), .8 * k, .22 * k * k); for (const q of s.all) q.scale.x = q.scale.z = w; s.core.scale.x = s.core.scale.z = s.w * k; if (s.t <= 0) lineOff('shot'); }
+  if (LAMP.line && !(LAMP.on() && !LAMP.lit)) lineOff('line'); if (LAMP.burning && !LAMP.lit) lineOff('burning'); if (LAMP.dot && !(LAMP.on() && LAMP.t && ZG.on)) LAMP.dot.visible = false; laserTick(dt); }
+// ---- what's in the way. Everything between the glass and as far as it reaches: [{ e, z, al }], nearest first, and where it stopped. Anybody in front of who she's looking at gets it instead
+const _tn = new THREE.Vector3(); function lampTrace(want, zone, thru) { lampLens(_l0); const d = _l3.subVectors(LAMP.pt, _l0); if (d.lengthSq() < .04) d.set(Math.sin(player.yaw), 0, Math.cos(player.yaw)); d.normalize(); const R = lampReach(), H = []; let end = lampRun(_l0, d, R, _tn), wall = end < R - .01;
+  for (const e of enemies) { if (!e.alive || e.fled || e.stop) continue; const s = e.T.scale || 1, hx = Math.hypot(d.x, d.z) || 1, ex = e.x - _l0.x, ez = e.z - _l0.z, al = (ex * d.x + ez * d.z) / hx, w = Math.abs(ex * d.z - ez * d.x) / hx, y = _l0.y + d.y * al - e.y, mine = e === want; if (al < -.2 || !mine && (w > .34 * s || y < 0 || y > 1.9 * s)) continue; if (al / hx > end && !(mine && al / hx < end + .5)) continue;
+    H.push({ e, z: mine ? zone : y > 1.5 * s ? 'head' : y < .75 * s ? 'legs' : 'body', al: Math.max(.1, al / hx - .16 * s) }); }
+  for (const m of LAMP.marks) { if (!m.on) continue; _l4.set(m.x, m.y, m.z).sub(_l0); const al = _l4.dot(d); if (al < 0 || al > end + m.r + .3 || Math.sqrt(Math.max(0, _l4.lengthSq() - al * al)) > m.r) continue; H.push({ e: m, z: 'thing', al: Math.max(.1, al - m.r * .6) }); }
+  H.sort((a, b) => a.al - b.al); const i = H.findIndex((h, n) => !thru || n >= 2 || h.e.hit || lampFront(h.e)); if (i >= 0) { H.length = i + 1; end = H[i].al; wall = false; } return { H, end, wall, d: d.clone(), o: _l0.clone(), n: _tn.clone(), at: al => new THREE.Vector3().copy(_l0).addScaledVector(d, al) }; }
+const lampFront = e => !!(e.T.shield && e.shieldUp) && Math.abs(angDiff(e.yaw, Math.atan2(_l0.x - e.x, _l0.z - e.z))) < 1.1;
+const lampLoss = al => { const nr = LAMPT.near * (SAVE.lens ? 1.6 : 1), R = lampReach(); return al < nr ? 1 : lerp(1, LAMPT.far, clamp((al - nr) / (R - nr), 0, 1)); };
+function lampFire(p, full, up) { const L = LAMP, T = lampTrace(L.t, L.z, full); L.n = (L.n || 0) + 1; _l0.copy(T.o); _l1.copy(T.at(T.end)); const a = _l0.clone(), b = _l1.clone(), d = T.d;
+  const s = lampLine('shot', full ? 1.9 : 1.05); s.w = full ? 1.9 : 1.05; s.d = full ? .3 : .15; s.t = s.d; for (let i = 0, n = COARSE ? 2 : full ? 6 : 2; i < n; i++) { const u = (i + rnd(.1, .9)) / n; puff(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u), 0x7ad8a4, 1, full ? .2 : .12, full ? .6 : .35, .3, true); } // the air it went through
+  L.flare = full ? 1 : .55; lampSfx(full ? 'lp-beam' : 'lp-tap', full ? 1 : .8, () => { tone(full ? 2100 : 2600, full ? .3 : .12, 'sawtooth', .05, full ? -1700 : -1500); noise(full ? .3 : .08, .08, 5200, 'highpass'); }); if (full) { PUNCH.zoom = Math.max(PUNCH.zoom, 2.4); shake(.08); }
+  let k = 1, any = null; for (const h of T.H) { const at = T.at(h.al); L.hits = (L.hits || 0) + 1; spark(at.x, at.y, at.z, 0xc8ffd8, full ? 12 : 5, full ? 5 : 3); burst(at.x, at.y, at.z, full ? .55 : .3, LAMP_C); if (full) smoke(at.x, at.y, at.z, COARSE ? 1 : 2, .4, .7, 1);
+    if (h.e.hit) { h.e.hit(full ? LAMPT.beam : LAMPT.tap, full); any = any || h; break; } if (lampFront(h.e)) { laserOff(h.e, at, d, full); any = any || h; break; }
+    laserHit(h.e, h.z, Math.round((full ? LAMPT.beam : LAMPT.tap) * lampLoss(h.al) * LZONE[h.z] * k), d, full, at); any = any || h; k *= LAMPT.thru; }
+  if (full && any && SAVE.prism) laserSplit(any, b); if (T.wall) { scorch(b, T.n, full ? 1 : .55); spark(b.x, b.y, b.z, 0xc8ffd8, full ? 9 : 4, 3); puff(b.x, b.y, b.z, 0xdfe6e0, 1, .4, .8, .6); }
+  L.at = G.t; L.full = full; L.kick = full ? 1 : .5; L.used = 1; if (up) p.st = Math.min(p.st, LAMPT.snap); else { p.state = 'lampshot'; p.st = 0; p.dur = full ? .3 : .2; } L.draw = 0; lampHeat((full ? LAMPT.hBeam : LAMPT.hTap) * (SAVE.sink ? .78 : 1));
+  if (!L.said.first && !FF && !captionsBusy() && Math.random() < .4) { L.said.first = 1; say('No kick. I keep bracing for one. Light doesn\'t push back.'); } }
+// ---- and the one that stays on. Ten times a second it asks what's at the end of it
+function lampBurn(p, dt) { const L = LAMP, T = lampTrace(L.t, L.z, false), h = T.H[0]; L.lit += dt; L.used = 1; L.at = G.t; _l0.copy(T.o); _l1.copy(T.at(T.end)); const o = lampLine('burning', 1.25 + .2 * Math.sin(G.t * 61) + .14 * Math.sin(G.t * 37)); lineOp(o, 1, .72, .13); L.flare = Math.max(L.flare || 0, .6); L.end = L.end || new THREE.Vector3(); L.end.copy(_l1); L.wall = T.wall; L.nrm = T.n;
+  if ((L.bt = (L.bt || 0) - dt) <= 0) { L.bt += .1; if (L.bt < 0) L.bt = 0; const at = _l1.clone(); L.hits = (L.hits || 0) + (h ? 1 : 0); if (h && h.e.hit) h.e.hit(LAMPT.burn * .16, false, true); else if (h && lampFront(h.e)) laserOff(h.e, at, T.d, false, true); else if (h) laserBurn(h.e, h.z, LAMPT.burn * (SAVE.coil ? 1.4 : 1) * .1 * lampLoss(h.al) * LZONE[h.z], T.d, at); spark(at.x, at.y, at.z, h ? 0xffe0a0 : 0xc8ffd8, COARSE ? 1 : 3, 3.4); if (Math.random() < (COARSE ? .25 : .5)) smoke(at.x, at.y, at.z, 1, .5, .55, .9); }
+  if (T.wall) scorchLine(_l1, T.n); L.heat += LAMPT.hBurn * (SAVE.sink ? .78 : 1) * dt; if (!L.said.burn && !FF && L.lit > .7 && !captionsBusy()) { L.said.burn = 1; say('It hums while it\'s lit. I don\'t love that it hums.'); } if (L.heat >= 1) { L.lit = 0; L.eat = 1; lampHeat(0); p.state = 'lampshot'; p.st = 0; p.dur = .3; } }
 function lampCool(dt, p) { const L = LAMP; if (G.t - L.at > LAMPT.wait && !L.on()) { L.heat = Math.max(0, L.heat - LAMPT.cool * (SAVE.sink ? 1.5 : 1) * dt); if (L.hot && L.heat <= 0) { L.hot = false; tone(1320, .08, 'sine', .05); tone(1760, .12, 'sine', .04); } }
-  if (L.glass) { L.glass.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.on() ? 1 + 1.4 * Math.min(1, p.st / LAMPT.ready) : L.hot ? .5 + .4 * Math.sin(G.t * 9) : .55); L.fins.emissive.setHex(0xff3a10); L.fins.emissiveIntensity = Math.max(0, L.heat - .35) * 1.1; } }
+  const out = L.on() || p.state === 'lampshot' || G.t - L.at < .9; L.u = damp(L.u, out ? 1 : 0, out ? 17 : 6, dt); if (L.u < .002) L.u = 0; lampShape(L.u); L.flare = Math.max(0, (L.flare || 0) - dt * 5); L.kick = Math.max(0, (L.kick || 0) - dt * 6);
+  if (L.glass) { const c = L.on() ? clamp((L.draw || 0) / LAMPT.ready, 0, 1) : 0, A = L.A; L.glass.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.lit ? 3 : L.on() ? 1 + 1.4 * c : L.hot ? .5 + .4 * Math.sin(G.t * 9) : .55); A.tube.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.lit ? 2.6 : .35 + 1.5 * c + (c >= 1 ? .3 * Math.sin(G.t * 30) : 0)); A.muz.material.opacity = Math.max(L.lit ? .75 + .2 * Math.sin(G.t * 50) : 0, L.flare, c * .4); A.muz.scale.setScalar(.12 + .42 * Math.max(L.flare, L.lit ? .34 : 0) + .12 * c); L.fins.emissive.setHex(0xff3a10); L.fins.emissiveIntensity = Math.max(0, L.heat - .3) * 1.7; } }
 function lampHeat(h) { LAMP.heat += h; if (LAMP.heat < 1 || LAMP.hot) return; LAMP.heat = 1; LAMP.hot = true; lampSfx('lp-hot', .9, () => { noise(1.1, .1, 3000, 'highpass'); tone(420, .5, 'triangle', .06, -240); }); lampLens(_l1); smoke(_l1.x, _l1.y + .1, _l1.z, COARSE ? 2 : 4, .4, 1.1, 1.4); if (!SAVE.tLampHot) { SAVE.tLampHot = 1; hint('Too hot · it\'s shut itself down till it cools', 3.5); } else if (!LAMP.said.hot && !captionsBusy()) { LAMP.said.hot = 1; say('And now it\'s a very warm bracelet.'); } }
 // stops him in his tracks now and then, not every time: a tap from fifteen metres isn't a fight
 const lampStuns = e => { if (G.t - (e.lampT ?? -9) < LAMPT.stun) return false; e.lampT = G.t; return true; };
-// one step a frame, from updatePlayer, before she decides which way to face. Returns whoever it's pointed at, so she squares up to them
-function lampTick(p, dt, busy, m) { const L = LAMP, want = pressed.has('lamp'); lampFx(dt);
+const lampHow = () => COARSE ? `${KEY.lamp}: tap to shoot · hold to aim, drag to steer, let go to fire · keep holding and it burns` : GP_ON() ? 'RT to shoot · hold LT to aim, then RT fires · hold RT and it burns' : `${KEY.lamp} or right mouse: tap to shoot, hold to aim · then ${KEY.atk} or left click fires, and holding that burns`;
+// one step a frame, from updatePlayer, before she decides which way to face. Returns what it's pointed at, so she squares up to it
+const lampFace = { x: 0, z: 0 };
+function lampTick(p, dt, busy, m) { const L = LAMP, want = pressed.has('lamp'); lampFx(dt); { const stay = !L.on() && L.k > .5 && L.full && G.t - L.at < .42; L.k = damp(L.k, L.on() && p.st > .16 || stay ? 1 : 0, L.on() ? 13 : 7, dt); } /* and it waits a moment to see what that did */ if (L.k < .003) L.k = 0; if (!L.on()) { L.lit = 0; if (camPitch < .02 && !(MF || LM || SP || OR) && !L.k) camPitch = damp(camPitch, .06, 5, dt); }
+  if (L.eat) { G.atkHoldT = 0; if (!G.atkHeld) L.eat = 0; } // the press that fired it isn't also the start of a heavy blow
+  if (!L.snd && (L.have() || TG || HB && !FF && !CO) && AC && AU.sfx) { L.snd = 1; REC.loadSfx(n => n.startsWith('lp-')); } // wherever it can be, its sounds are
   if (!L.have()) { lampHandOver(dt); if (want && !L.no && SAVE.lamp && G.input) { L.no = 1; hint('Not in here · nobody fires inside a hull', 2.5); } const worn = TG && SAVE.lamp; if (worn && !L.g) lampBuild(); if (L.g) L.g.visible = !!worn; return null; }
-  if (!SAVE.tLamp && G.input && G.phase === 'play' && (L.tt = (L.tt || 0) + dt) > (FF ? 14 : 7)) { if (!FF) { SAVE.tLamp = 1; saveGame(); } L.tt = -1e9; hint(`${KEY.lamp}: the signal lamp · tap for a pulse, or hold till it narrows and let go`, 6); }
+  if (!SAVE.tLaser && G.input && G.phase === 'play' && (L.tt = (L.tt || 0) + dt) > (FF ? 14 : 7)) { if (!FF) { SAVE.tLaser = 1; saveGame(); } L.tt = -1e9; hint('The laser · ' + lampHow(), 9); }
   if (!L.g) lampBuild(); if (L.g) L.g.visible = true;
   lampCool(dt, p);
   if (want && G.input && G.phase === 'play') { if (L.hot) { tone(240, .05, 'square', .04); if (!L.on()) L.wantT = -9; } else L.wantT = G.t; }
-  if (G.t - (L.wantT ?? -9) < BUF_T && !busy && !L.on() && !L.hot && p.state !== 'down' && G.input && !p.vault && !G.zeroG) { L.wantT = -9; p.state = 'lamp'; p.st = 0; p.buffer = false; p.string = null; L.rd = 0; L.t = null; p.sprintT = 0; }
-  if (!L.on()) return p.state === 'lampshot' && L.t && L.t.alive ? L.t : null;
-  L.t = lampPick(p); const ready = p.st >= LAMPT.ready; if (!L.t && m < .3) { const to = viewYaw() + Math.PI; p.yaw += angDiff(p.yaw, to) * (1 - Math.exp(-12 * dt)); }
-  // the line she's drawing in: wide and faint, then a thread, and a point of light on whoever's at the end of it
-  if (p.st > .14) { const k = clamp(p.st / LAMPT.ready, 0, 1), R = lampReach(); lampLens(_l0); if (L.t) _l1.set(L.t.x, lampY(L.t), L.t.z); else { const w = lampClear(_l0.x, _l0.z, _l0.x + Math.sin(p.yaw) * R, _l0.z + Math.cos(p.yaw) * R); _l1.set(_l0.x + Math.sin(p.yaw) * R * w, 1.15, _l0.z + Math.cos(p.yaw) * R * w); }
-    const o = lampLine('line', lerp(.62, .3, k)); o.core.material.opacity = .1 + .5 * k; o.halo.material.opacity = .05 + .1 * k + (ready ? .06 * Math.sin(G.t * 40) : 0); if (L.t) { if (!L.dot) { L.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: LAMP_C, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false })); L.dot.renderOrder = 15; scene.add(L.dot); } L.dot.visible = true; L.dot.position.copy(_l1); L.dot.scale.setScalar(lerp(.7, .24, k) * (ready ? 1 + .25 * Math.sin(G.t * 30) : 1)); L.dot.material.opacity = .35 + .6 * k; } }
-  if (p.st > .16 && !L.rd) { L.rd = 1; lampSfx('lp-draw', .6, () => tone(500, .5, 'sine', .035, 1400)); } if (ready && L.rd < 2) { L.rd = 2; tone(1980, .07, 'sine', .06); padRumbleSafe(40); }
-  if (ready) { L.heat += LAMPT.hHold * dt; if (L.heat >= 1) { lampFire(p, true); L.held = false; return L.t; } }
-  if (!L.held && p.st >= LAMPT.raise && (!L.t || Math.abs(angDiff(p.yaw, Math.atan2(L.t.x - p.x, L.t.z - p.z))) < .5 || p.st > .3)) lampFire(p, ready);
-  return L.t; }
+  if (G.t - (L.wantT ?? -9) < BUF_T && !busy && !L.on() && !L.hot && p.state !== 'down' && G.input && !p.vault && !G.zeroG) { L.wantT = -9; p.state = 'lamp'; p.st = 0; p.buffer = false; p.string = null; L.rd = 0; L.draw = 0; L.lit = 0; L.used = 0; L.t = null; L.t = lampPick(p); L.z = 'body'; L.lock = 1; L.t0 = G.t; L.shotT = -9; p.sprintT = 0; if (L.t) lampPt(L.t, 'body', L.pt); lampSfx('lp-unfold', .7, () => tone(700, .05, 'square', .025)); }
+  if (!L.on()) return p.state === 'lampshot' ? lampFace : null;
+  // the sight. Until she looks somewhere it stays on whoever it came up on; after that it goes where she looks, and settles on what she stopped on
+  const hands = lastLook > L.t0, idle = G.t - lastLook > (COARSE ? .16 : .3); if (L.t && (L.t.hit ? !L.t.on : !lampOk(L.t) || Math.hypot(L.t.x - p.x, L.t.z - p.z) > lampReach() || (L.see = (L.see || 0) - dt) < 0 && (L.see = .15, lampClear(p.x, p.z, L.t.x, L.t.z) < 1))) { L.t = null; L.lock = 0; }
+  if (hands && !idle) L.lock = 0; if (L.lock && L.t) lampPt(L.t, L.z, L.pt); else if (p.st > .12 || hands) { const was = L.t; lampSight(p); if (L.t !== was && L.t) tone(1500, .025, 'sine', .02); if (L.t && idle) L.lock = 1; else if (!L.t && !L.lit && (COARSE || GP_ON() || !hands) && idle && L.k > .8) { const e = lampPick(p); if (e && Math.abs(angDiff(viewYaw() + Math.PI, Math.atan2(e.x - p.x, e.z - p.z))) < .6) { L.t = e; L.z = 'body'; L.lock = 1; } } } else if (!L.t) L.pt.set(p.x + Math.sin(viewYaw() + Math.PI) * 9, 1.2, p.z + Math.cos(viewYaw() + Math.PI) * 9);
+  if (L.lock && L.t && p.st > .1) { _l4.subVectors(L.pt, camera.position); const w = Math.hypot(_l4.x, _l4.z) || 1, r = 1 - Math.exp(-(p.st < .5 && !hands ? 15 : 9) * dt); _l3.set(0, 0, -1).applyQuaternion(camera.quaternion); camYaw += angDiff(Math.atan2(-_l3.x, -_l3.z), Math.atan2(-_l4.x, -_l4.z)) * r; camPitch = clamp(camPitch + (Math.atan2(-_l4.y, w) - Math.asin(clamp(-_l3.y, -1, 1))) * r, -.5, .9); }
+  if (!L.t && m < .3 && !hands) { const to = viewYaw() + Math.PI; p.yaw += angDiff(p.yaw, to) * (1 - Math.exp(-12 * dt)); } lampFace.x = L.pt.x; lampFace.z = L.pt.z; L.el = damp(L.el, Math.atan2(L.pt.y - 1.4, Math.hypot(L.pt.x - p.x, L.pt.z - p.z) || 1), 16, dt);
+  if (!L.lit) L.draw = Math.min(9, (L.draw || 0) + dt); const ready = L.draw >= LAMPT.ready, square = Math.abs(angDiff(p.yaw, Math.atan2(L.pt.x - p.x, L.pt.z - p.z))) < .5;
+  // the line she's drawing in: wide and faint, then a thread
+  if (p.st > .14 && !L.lit) { const k = clamp(L.draw / LAMPT.ready, 0, 1); lampLens(_l0); _l1.copy(L.pt); lineOp(lampLine('line', lerp(1.1, .3, k)), .08 + .5 * k, .05 + .16 * k + (ready ? .08 * Math.sin(G.t * 40) : 0), .05 * (1 - k)); }
+  if (p.st > .16 && !L.rd && !L.lit) { L.rd = 1; lampSfx('lp-draw', .5, () => tone(500, .5, 'sine', .035, 1400)); } if (ready && L.rd < 2) { L.rd = 2; tone(1980, .07, 'sine', .06); padRumbleSafe(40); laserSeen(L.t); }
+  if (ready && !L.lit && L.heat < .6) L.heat += LAMPT.hHold * dt;
+  // fire. STRIKE while it's up is the trigger
+  if (pressed.has('atk') && G.input) { pressed.delete('atk'); L.eat = 1; G.atkHoldT = 0; if (p.st >= LAMPT.raise && G.t - L.shotT > LAMPT.gap) { L.shotT = G.t; lampFire(p, ready, true); L.rd = 0; if (L.hot) { p.state = 'lampshot'; p.st = 0; p.dur = .3; return lampFace; } } }
+  const lit = L.eat && G.atkHeld && G.t - L.shotT > .2 || COARSE && L.held && !L.eat && (L.lit || L.draw > LAMPT.ready + .55); if (lit && p.st > .2) { if (!L.lit) { L.bt = 0; L.used = 1; } lampBurn(p, dt); if (!L.on()) return lampFace; } else if (L.lit) { L.lit = 0; L.draw = 0; L.rd = 0; }
+  if (!L.held && p.st >= LAMPT.raise && !L.lit) { if (L.used) { p.state = 'idle'; L.at = G.t; } else if (square || p.st > .34) lampFire(p, ready); }
+  return lampFace; }
 const padRumbleSafe = ms => { try { padRumble(ms, .3); } catch (e) { } };
 // Noor gives it to her aboard, after the first drop (28). If she went straight back down without stopping to talk, it's in the skiff
 function lampHandOver(dt) { const L = LAMP; if (!HB || CO || FF || SAVE.lamp || !(SAVE.drops || {}).harbor || G.phase !== 'play' || !G.input || captionsBusy() || G.enc) return; if ((L.late = (L.late || 0) + dt) < 4) return; SAVE.lamp = 1; saveGame(); lampSfx('lp-strap', .8, () => SFX.ui());
-  say(L_LAMP('There\'s a box under your seat with a strap on it. Left arm. You didn\'t stop long enough for me to be rude about it.'), L_LAMP('It\'s a ship\'s signal. Point it at whoever\'s shouting. Never inside anything with air in it.')); }
+  say(L_LAMP('There\'s a box under your seat with a strap on it. Left arm. You didn\'t stop long enough for me to be rude about it.'), L_LAMP('It\'s a ship\'s signal laser. I\'ve taken out the part that made it polite. Never inside anything with air in it.')); }
 const L_LAMP = t => ({ who: 'NOOR~', text: t });
-// ---- how she holds it: left arm out along the line, the other hand under the wrist, and her cheek down behind it
+// ---- how she holds it: left arm out along the line, the other hand under the wrist, and her cheek down behind it. It tips with where she's pointing it
 Object.assign(TREACT, {
-  lamp: (p, k) => { const b = Math.sin(G.t * 2.1) * .012; p.hips[1] = -.5; p.spine = [.16, -.12, -.03]; p.head = [.2, .56, .1]; p.lArm = [-1.62 + b, 0, .52]; p.lFore[0] = -.12; p.lClav[2] = .12; p.rArm = [-1.12 + b, 0, .42]; p.rFore[0] = -1.12; p.lKnee[0] = .36; p.rKnee[0] = .42; p.crouch = .1; },
-  lampshot: (p, k) => { TREACT.lamp(p, k); const e = (1 - k) * (LAMP.full ? 1 : .45); p.lArm[0] -= .07 * e; p.lFore[0] -= .1 * e; p.head[0] += .05 * e; } });
-// ---- the gauge, under the filter: heat, and what it's doing
-let _lhud = null; function lampHud() { const h = LAMP.have() && G.phase === 'play', el = $('lamp'), b = $('bL'); if (h !== _lhud) { _lhud = h; el.style.display = h ? 'block' : 'none'; b.hidden = !h; document.documentElement.classList.toggle('haslamp', h); } if (!h) return;
-  const w = Math.round(clamp(LAMP.heat, 0, 1) * 100), k = w + (LAMP.hot ? 'h' : '') + (LAMP.on() ? player.st >= LAMPT.ready ? 'r' : 'a' : ''); if (k === LAMP.hk) return; LAMP.hk = k; $('lampbar').style.width = w + '%'; el.classList.toggle('hot', LAMP.hot); b.classList.toggle('hot', LAMP.hot); b.classList.toggle('ready', LAMP.on() && player.st >= LAMPT.ready); b.style.setProperty('--ch', w + '%'); b.lastElementChild.textContent = LAMP.hot ? 'HOT' : LAMP.on() && player.st >= LAMPT.ready ? 'LET GO' : 'LAMP'; }
+  lamp: (p, k) => { const b = Math.sin(G.t * 2.1) * .012 + (LAMP.lit ? .012 * Math.sin(G.t * 47) : 0), e = ZG.on ? 0 : LAMP.el, q = LAMP.kick || 0; p.hips[1] = -.5; p.spine = [.14 - e * .3, -.34, -.03]; p.head = [.16 - e * .5, .74, .16]; p.lArm = [-1.5 + b - e * .7 - .09 * q, 0, .62]; p.lFore[0] = -.1 - .13 * q; p.lClav[2] = .12; p.rArm = [-1.12 + b - e * .6, 0, .95]; p.rFore[0] = -.36; p.lKnee[0] = .36; p.rKnee[0] = .42; p.crouch = .1; },
+  lampshot: (p, k) => { TREACT.lamp(p, k); } });
+// after the pose: the barrel points exactly where the shot goes, whatever her elbow's doing (37, just before she's drawn)
+function lampTrue() { const g = LAMP.g; if (!g || !g.parent || !g.visible) return; const on = (LAMP.on() || player.state === 'lampshot') && !ZG.on; _lq2.identity(); if (on) { g.parent.updateWorldMatrix(true, false); _l4.copy(LAMP.pt).applyMatrix4(_lm.copy(g.parent.matrixWorld).invert()).sub(g.position).normalize(); if (_l4.dot(_ldn) > .55) _lq2.setFromUnitVectors(_ldn, _l4); } g.quaternion.slerp(_lq2, on ? .7 : .2); }
+const _lm = new THREE.Matrix4();
+// ---- the gauge, under the filter: heat, and what it's doing. And the sight, in the middle of it all
+let _lhud = null; function lampHud() { const L = LAMP, h = L.have() && G.phase === 'play', el = $('lamp'), b = $('bL'), S = $('sight'), up = h && L.on() && (ZG.on || player.st > .13) && !G.paused; if (h !== _lhud) { _lhud = h; el.style.display = h ? 'block' : 'none'; b.hidden = !h; document.documentElement.classList.toggle('haslamp', h); }
+  if (h && L.k > .2 !== L.kUp) { L.kUp = L.k > .2; document.documentElement.classList.toggle('aiming', L.kUp); }
+  if (up !== L.sUp) { L.sUp = up; S.hidden = !up;  if (COARSE) { const a = $('bA').lastElementChild; if (up) { L.aLbl = a.textContent; a.textContent = 'FIRE'; } else if (L.aLbl) a.textContent = L.aLbl; $('bA').classList.toggle('fire', up); } } if (!h) return;
+  const ready = L.on() && L.draw >= LAMPT.ready;
+  if (up) { _l4.copy(ZG.on && L.t ? lampMid(L.t, _l4) : ZG.on ? _l4.copy(camera.position).add(LAMP.dir) : L.pt).project(camera); const x = (_l4.x + 1) / 2 * innerWidth, y = (1 - _l4.y) / 2 * innerHeight, r = L.lit ? 13 + 2 * Math.sin(G.t * 40) : lerp(30, 13, clamp(L.draw / LAMPT.ready, 0, 1)) + 9 * (L.kick || 0); S.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; S.style.setProperty('--r', r.toFixed(1) + 'px'); S.style.setProperty('--h', Math.round(clamp(L.heat, 0, 1) * 100) + '%');
+    const c = (L.t ? 'on ' : '') + (ready ? 'rd ' : '') + (L.lit ? 'lit ' : '') + (L.heat > .75 ? 'hot' : ''); if (c !== L.sC) { L.sC = c; S.className = c; } const z = !L.t || ZG.on ? '' : L.t.hit ? L.t.name || '' : ({ head: L.t.T.noFlinch ? 'EYE' : 'HEAD', hand: L.t.T.weapon === 'gun' ? 'GUN' : 'HAND', legs: 'LEGS' })[L.z] || ''; if (z !== L.sZ) { L.sZ = z; S.lastElementChild.textContent = z; } }
+  const w = Math.round(clamp(L.heat, 0, 1) * 100), k = w + (L.hot ? 'h' : '') + (L.on() ? ready ? 'r' : 'a' : '') + (L.lit ? 'l' : ''); if (k === L.hk) return; L.hk = k; $('lampbar').style.width = w + '%'; el.classList.toggle('hot', L.hot); b.classList.toggle('hot', L.hot); b.classList.toggle('ready', ready || !!L.lit); b.style.setProperty('--ch', w + '%'); b.lastElementChild.textContent = L.hot ? 'HOT' : L.lit ? 'BURN' : ready ? 'LET GO' : 'LASER'; }
 
 // ---- outside, with nothing to stand on (37c calls it): she points it where she's looking, over her head or under her feet. There's nothing out there for the
 // light to get lost in, so it's as strong at the far end as it is at the glass. LAMP.marks: things to burn that aren't people, { x, y, z, r, on, hit(dmg, full) }
@@ -5250,24 +5318,119 @@ const lampMid = (o, v) => o.hit ? v.set(o.x, o.y, o.z) : v.set(o.x, (o.y || 0) +
 function lampPickZ() { ZG.pos(_lc); _lf.set(0, 0, -1).applyQuaternion(ZG.look); let b = null, bs = 1e9; const cone = COARSE ? LAMPZ.wide : LAMPZ.cone;
   for (const o of [...enemies, ...LAMP.marks]) { if (o.hit ? !o.on : !o.alive || o.fled || o.yield || o.riding) continue; lampMid(o, _lt); const d = _lt.distanceTo(_lc); if (d > LAMPZ.range || d < .3) continue; const off = _lf.angleTo(_l2.subVectors(_lt, _lc)), w = cone + Math.min(.5, (o.r || 1) / d); if (off > w) continue; const s = off * 9 + d * .05 - (o === LAMP.t ? .5 : 0); if (s >= bs) continue;
     if (ZG.clear(_lc, _lt, .06, .5) < 1 - ((o.thru || o.r || .6) + .3) / d) continue; bs = s; b = o; } return b; }
-function lampFireZ(p, full) { const t = LAMP.t; lampLens(_l0); if (t) lampMid(t, _l1); else { _l1.copy(_lc).addScaledVector(_lf, LAMPZ.range); const k = ZG.clear(_lc, _l1, .05, .5); _l1.lerpVectors(_l0, _l1, k); }
-  const s = lampLine('shot', full ? 2.1 : 1.1); s.w = full ? 2.1 : 1.1; s.d = full ? .26 : .14; s.t = s.d; burst(_l0.x, _l0.y, _l0.z, full ? .5 : .25, LAMP_C); lampSfx(full ? 'lp-beam' : 'lp-tap', full ? 1 : .8, () => { tone(full ? 2100 : 2600, full ? .3 : .12, 'sine', .07, full ? -1500 : -900); noise(full ? .3 : .08, .08, 5200, 'highpass'); });
+function lampFireZ(p, full, up) { const t = LAMP.t; lampLens(_l0); if (t) lampMid(t, _l1); else { _l1.copy(_lc).addScaledVector(_lf, LAMPZ.range); const k = ZG.clear(_lc, _l1, .05, .5); _l1.lerpVectors(_l0, _l1, k); }
+  const s = lampLine('shot', full ? 2.3 : 1.2); s.w = full ? 2.3 : 1.2; s.d = full ? .28 : .15; s.t = s.d; LAMP.flare = full ? 1 : .55; LAMP.kick = full ? 1 : .5; LAMP.used = 1; burst(_l0.x, _l0.y, _l0.z, full ? .5 : .25, LAMP_C); lampSfx(full ? 'lp-beam' : 'lp-tap', full ? 1 : .8, () => { tone(full ? 2100 : 2600, full ? .3 : .12, 'sine', .07, full ? -1500 : -900); noise(full ? .3 : .08, .08, 5200, 'highpass'); });
   burst(_l1.x, _l1.y, _l1.z, full ? .9 : .45, LAMP_C); spark(_l1.x, _l1.y, _l1.z, 0xe8ffe0, full ? 14 : 5, full ? 5 : 3);
   if (t) { LAMP.hits = (LAMP.hits || 0) + 1; const dmg = full ? LAMPT.beam : LAMPT.tap; if (full) shake(.12); if (t.hit) t.hit(dmg, full); else { ZG.hit(t, dmg, _l2.subVectors(_l1, _l0).normalize().clone(), full ? 5 : 1, full ? 'beam' : 'lamp', full ? 4 : .6); if (full && t.alive && !t.T.poise) t.thrown = true; } }
-  p.state = 'lampshot'; p.st = 0; p.dur = full ? .34 : .2; LAMP.at = G.t; LAMP.full = full; LAMP.n = (LAMP.n || 0) + 1; lampHeat((full ? LAMPT.hBeam : LAMPT.hTap) * (SAVE.sink ? .78 : 1)); }
+  if (up) p.st = Math.min(p.st, LAMPT.snap); else { p.state = 'lampshot'; p.st = 0; p.dur = full ? .34 : .2; } LAMP.draw = 0; LAMP.at = G.t; LAMP.full = full; LAMP.n = (LAMP.n || 0) + 1; lampHeat((full ? LAMPT.hBeam : LAMPT.hTap) * (SAVE.sink ? .78 : 1)); }
 function lampZero(p, dt, busy) { const L = LAMP; if (!L.have()) return; if (!L.g) lampBuild(); if (L.g) L.g.visible = true; lampFx(dt); lampCool(dt, p); if (p.state === 'lampshot' && p.st >= p.dur) p.state = 'idle';
   if (pressed.has('lamp')) { pressed.delete('lamp'); if (L.hot) tone(240, .05, 'square', .04); else if (G.input && G.phase === 'play') L.wantT = G.t; }
-  if (G.t - (L.wantT ?? -9) < BUF_T && !busy && p.state === 'idle' && !L.hot && G.input) { L.wantT = -9; p.state = 'lamp'; p.st = 0; p.buffer = false; L.rd = 0; }
+  if (G.t - (L.wantT ?? -9) < BUF_T && !busy && p.state === 'idle' && !L.hot && G.input) { L.wantT = -9; p.state = 'lamp'; p.st = 0; p.buffer = false; L.rd = 0; L.draw = 0; L.lit = 0; L.used = 0; L.shotT = -9; lampSfx('lp-unfold', .7, () => tone(700, .05, 'square', .025)); }
+  if (!L.on()) L.lit = 0; else if (!L.lit) L.draw = Math.min(9, (L.draw || 0) + dt); if (L.eat) { G.atkHoldT = 0; if (!G.atkHeld) L.eat = 0; }
   if (p.state !== 'lampshot') L.t = lampPickZ(); else ZG.pos(_lc);
   // a ring of light on whatever it would hit, so she's never guessing
   if (!L.dot) { L.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: LAMP_C, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false })); L.dot.renderOrder = 15; scene.add(L.dot); }
-  const on = L.on(), ready = p.st >= LAMPT.ready, k = on ? clamp(p.st / LAMPT.ready, 0, 1) : 0; if (L.t) lampMid(L.t, _lt); else _lt.copy(_lc).addScaledVector(_lf, LAMPZ.range); if (on || p.state !== 'lampshot') _ld.subVectors(_lt, _lc).normalize();
+  const on = L.on(), ready = L.draw >= LAMPT.ready, k = on ? clamp(L.draw / LAMPT.ready, 0, 1) : 0; if (L.t) lampMid(L.t, _lt); else _lt.copy(_lc).addScaledVector(_lf, LAMPZ.range); if (on || p.state !== 'lampshot') _ld.subVectors(_lt, _lc).normalize();
   L.dot.visible = !!L.t && G.phase === 'play' && !G.cut; if (L.t) { const d = _lt.distanceTo(_lc); L.dot.position.copy(_lt); L.dot.scale.setScalar(lerp(.9, .3, k) * Math.max(1, d * .055) * (on && ready ? 1 + .25 * Math.sin(G.t * 30) : 1)); L.dot.material.opacity = on ? .4 + .6 * k : .34; }
-  if (!on) { if (L.line) L.line.core.visible = L.line.halo.visible = false; return; }
-  if (p.st > .14) { lampLens(_l0); _l1.copy(_lt); if (!L.t) _l1.lerpVectors(_l0, _lt, ZG.clear(_lc, _lt, .05, .6)); const o = lampLine('line', lerp(.7, .34, k)); o.core.material.opacity = .12 + .5 * k; o.halo.material.opacity = .06 + .12 * k + (ready ? .06 * Math.sin(G.t * 40) : 0); }
-  if (p.st > .16 && !L.rd) { L.rd = 1; lampSfx('lp-draw', .6, () => tone(500, .5, 'sine', .035, 1400)); } if (ready && L.rd < 2) { L.rd = 2; tone(1980, .07, 'sine', .06); padRumbleSafe(40); }
-  if (ready) { L.heat += LAMPT.hHold * dt; if (L.heat >= 1) { lampFireZ(p, true); L.held = false; return; } }
-  if (!L.held && p.st >= LAMPT.raise) lampFireZ(p, ready); }
+  if (!on) { lineOff('line'); return; }
+  if (p.st > .14 && !L.lit) { lampLens(_l0); _l1.copy(_lt); if (!L.t) _l1.lerpVectors(_l0, _lt, ZG.clear(_lc, _lt, .05, .6)); lineOp(lampLine('line', lerp(1.2, .36, k)), .1 + .5 * k, .06 + .16 * k + (ready ? .08 * Math.sin(G.t * 40) : 0), .05 * (1 - k)); }
+  if (p.st > .16 && !L.rd && !L.lit) { L.rd = 1; lampSfx('lp-draw', .5, () => tone(500, .5, 'sine', .035, 1400)); } if (ready && L.rd < 2) { L.rd = 2; tone(1980, .07, 'sine', .06); padRumbleSafe(40); }
+  if (ready && !L.lit && L.heat < .6) L.heat += LAMPT.hHold * dt;
+  if (pressed.has('atk') && G.input) { pressed.delete('atk'); L.eat = 1; G.atkHoldT = 0; if (p.st >= LAMPT.raise && G.t - L.shotT > LAMPT.gap) { L.shotT = G.t; lampFireZ(p, ready, true); L.rd = 0; if (L.hot) { p.state = 'lampshot'; p.st = 0; p.dur = .3; return; } } }
+  if ((L.eat && G.atkHeld && G.t - L.shotT > .2 || COARSE && L.held && !L.eat && (L.lit || L.draw > LAMPT.ready + .55)) && p.st > .2) { L.lit += dt; L.used = 1; L.at = G.t; lampLens(_l0); if (L.t) lampMid(L.t, _l1); else { _l1.copy(_lc).addScaledVector(_lf, LAMPZ.range); _l1.lerpVectors(_l0, _l1, ZG.clear(_lc, _l1, .05, .5)); } lineOp(lampLine('burning', 1.3 + .25 * Math.sin(G.t * 61)), 1, .72, .2); L.flare = Math.max(L.flare || 0, .6);
+    if ((L.bt = (L.bt || 0) - dt) <= 0) { L.bt = .1; spark(_l1.x, _l1.y, _l1.z, 0xffe0a0, COARSE ? 1 : 3, 3); const t = L.t; if (t) { L.hits = (L.hits || 0) + 1; if (t.hit) t.hit(LAMPT.burn * .16, false, true); else ZG.hit(t, LAMPT.burn * .1, _l2.subVectors(_l1, _l0).normalize().clone(), .15, 'burn', .2); } }
+    L.heat += LAMPT.hBurn * (SAVE.sink ? .78 : 1) * dt; if (L.heat >= 1) { L.lit = 0; L.eat = 1; lampHeat(0); p.state = 'lampshot'; p.st = 0; p.dur = .3; } return; } else if (L.lit) { L.lit = 0; L.draw = 0; L.rd = 0; }
+  if (!L.held && p.st >= LAMPT.raise) { if (L.used) { p.state = 'idle'; L.at = G.t; } else lampFireZ(p, ready); } }
+// ---------------------------------------------------------------- what the laser does to things
+//   marks     it writes on whatever it touches: a black line with the edges still glowing, that goes out. (scorch, scorchLine)
+//   people    a head shot rocks him and he can't see for a bit; the thing in his hand gets too hot to hold; his legs go from under him. A beam that stays on
+//             him sets his suit smoking, and he looks after himself instead of coming for her
+//   shields   polished steel. It comes off at an angle, and whoever's standing there gets it
+//   bottles   cutting gas, left about by the crews that cut plate. Nick one and it whistles; hold it on one and it doesn't bother. Not somewhere to be standing
+//   tins      five, on a plank by the pad, the first time she's down with it. Noor wants to see
+//   wardens   they've got the same idea. The line goes white just before it fires, and it fires along the line: be somewhere else (foeLaser)
+const SCORCH = { n: COARSE ? 50 : 140, i: 0, m: null, g: null, t: [], last: new THREE.Vector3(1e9, 0, 0), lt: -9 };
+function scorchInit() { const T = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.85)'); r.addColorStop(.7, 'rgba(255,255,255,.28)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, false), geo = new THREE.PlaneGeometry(1, 1);
+  const mk = o => { const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: T, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, ...o }), SCORCH.n); m.frustumCulled = false; m.userData.soft = true; for (let i = 0; i < SCORCH.n; i++) { m.setMatrixAt(i, _lm.makeScale(0, 0, 0)); m.setColorAt(i, new THREE.Color(0)); } scene.add(m); return m; };
+  SCORCH.m = mk({ color: 0x120e0a, opacity: .82 }); SCORCH.g = mk({ blending: THREE.AdditiveBlending, fog: false }); SCORCH.g.renderOrder = 2; }
+const _sz = new THREE.Vector3(0, 0, 1), _sc = new THREE.Vector3(), _sp = new THREE.Vector3(), _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion(), _sco = new THREE.Color();
+function scorch(at, n, k = 1, dir = null, len = 0) { if (ZG.on) return; const S = SCORCH; if (!S.m) scorchInit(); const i = S.i = (S.i + 1) % S.n, r = .1 + .13 * k; _sp.copy(at).addScaledVector(n, .012); _sq.setFromUnitVectors(_sz, n); if (dir && len > .01) { const l = _sc.copy(dir).applyQuaternion(_sq2.copy(_sq).invert()); _sq.multiply(_sq2.setFromAxisAngle(_sz, Math.atan2(l.y, l.x))); }
+  S.m.setMatrixAt(i, _lm.compose(_sp, _sq, _sc.set(r * 2 + len, r * 2, 1))); S.m.instanceMatrix.needsUpdate = true; S.m.setColorAt(i, _sco.setHex(0xffffff)); _sp.addScaledVector(n, .006); S.g.setMatrixAt(i, _lm.compose(_sp, _sq, _sc.set(r * 1.25 + len, r * 1.05, 1))); S.g.instanceMatrix.needsUpdate = true; S.t[i] = G.t; S.hot = G.t; }
+function scorchLine(at, n) { const S = SCORCH, d = S.last.distanceTo(at); if (d < .09 && G.t - S.lt < .5) { if (G.t - S.lt > .22) { S.lt = G.t; scorch(at, n, .9); } return; } if (d < .9 && G.t - S.lt < .3) scorch(_l4.copy(at).add(S.last).multiplyScalar(.5).clone(), n, .5, _l2.subVectors(at, S.last).normalize().clone(), d); else scorch(at, n, .6); S.last.copy(at); S.lt = G.t; }
+// ---- a hot spot on somebody, where it went in: stuck to him, and it fades
+const HOTS = []; function hotSpot(e, at, k = 1) { const P = e.h && e.h.parts && (at.y > 1.45 * (e.T.scale || 1) + e.y ? e.h.parts.head : at.y < .75 ? e.h.parts.lKnee : e.h.parts.chest); if (!P) return; let o = HOTS.find(q => q.t <= 0); if (!o) { if (HOTS.length > 9) return; o = { t: 0, s: new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xff8a3a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })) }; o.s.userData.soft = true; HOTS.push(o); } P.add(o.s); P.updateWorldMatrix(true, false); o.s.position.copy(P.worldToLocal(_l4.copy(at))); o.t = o.d = .5 + .5 * k; o.k = k; }
+// ---- hits
+const laserAll = (e, dmg, d, k, from) => damageEnemy(e, Math.max(1, Math.round(dmg)), d.x * k, d.z * k, from === 'beam' ? .4 : 0, from);
+function laserHit(e, z, dmg, d, full, at) { const was = e.alive, mach = e.T.noFlinch, big = e.T.poise, plain = !big && !mach, gun0 = e.gunLost; hotSpot(e, at, full ? 1 : .5); laserAll(e, dmg, d, full ? 3 : .7, full ? 'beam' : 'lamp'); LAMP.zn = z; e.lit = z;
+  if (full && mach && e.alive && G.t - (e.cooked ?? -99) > 7) { e.cooked = G.t; machVent(e, 1.4); }
+  if (e.alive && !e.yield) { if (z === 'head') { tone(2900, .06, 'sine', .05, -700); if (full && !mach) { e.state = 'stagger'; e.st = big ? -.1 : -.55; e.cd = Math.max(e.cd, 1.6); if (plain) gest(e.h, 'glare', 1.5); } else if (full) e.flick = G.t + .8; }
+    else if (z === 'legs' && full && plain) floorHim(e, [d.x, d.z], 1.6); else if (z === 'hand') laserHand(e, full ? 1 : .34, d); }
+  if (was && !e.alive && !SAVE.lampSaid && !FF && !captionsBusy()) { SAVE.lampSaid = 1; say('Six ships said good night to each other with this, every night, for two hundred years. And then there\'s me.'); } }
+// too hot to hold. A gun he'll go back for; a bar he won't
+function laserHand(e, k, d) { e.handH = (e.handH || 0) + k; if (e.handH < 1 || !armed(e) || e.T.poise || e.T.noFlinch || ZG.on) return; e.handH = 0; const vx = d.x * 1.6 - d.z * 1.4, vz = d.z * 1.6 + d.x * 1.4;
+  if (e.T0gun && gunner(e)) { const o = dropHand(e, vx, 2.8, vz); if (!o) return; o.keep = true; if (e.ga) { if (e.h.gst) e.h.gst = null; e.ga = null; } e.gunLost = true; e.gunOff = o; e.T0gun = e.T; e.T = { ...e.T, ranged: false, weapon: 'none', dmg: Math.round(e.T.dmg * .7) }; e.h.wk = null; e.h.cast.atk = 'fist'; foeSay(e, 'hot', .6); }
+  else if (e.T.weapon === 'bar' || e.T.ranged) { if (!dropHand(e, vx, 2.8, vz)) return; e.disarmed = true; e.T = { ...e.T, weapon: 'none', dmg: Math.round(e.T.dmg * .55), ranged: false, reach: 1.4 }; e.h.wk = null; if (e.h.cast) e.h.cast.atk = 'fist'; foeSay(e, 'hot', .5); } else return;
+  LAMP.took = (LAMP.took || 0) + 1; SFX.clang(); e.state = 'stagger'; e.st = 0; gest(e.h, 'shake', 1.1); }
+function laserBurn(e, z, dmg, d, at) { e.burnA = (e.burnA || 0) + dmg; const n = Math.floor(e.burnA); if (n < 1) return; e.burnA -= n; const was = e.alive; e.burnT = (e.burnT || 0) + .1; e.burnAt = G.t; if (((e.burnT * 10) | 0) % 2 === 0) hotSpot(e, at, .8); laserAll(e, n, d, .25, 'burn'); LAMP.zn = z; if (!e.alive || e.yield) { if (was && !e.alive) smoke(e.x, 1, e.z, COARSE ? 2 : 4, .6, .9, 2.2); return; }
+  if (z === 'hand') laserHand(e, .3, d); if (e.T.noFlinch) { if (e.burnT > .9 && G.t - (e.cooked ?? -99) > 7) { e.cooked = G.t; e.burnT = 0; machVent(e, 1.6); } return; }
+  if (e.burnT > .5 && !e.T.poise && G.t - (e.patT ?? -9) > 2.4) { e.patT = G.t; e.state = 'stagger'; e.st = -.35; e.cd = Math.max(e.cd, .9); gest(e.h, z === 'head' ? 'glare' : 'pat', 1.2); foeSay(e, 'burn', .45); } }
+// ---- a shield's polished. It leaves at the angle it came in, bent a little by the dent in the middle
+function laserOff(e, at, d, full, stay) { const n = _l2.set(Math.sin(e.yaw), .04, Math.cos(e.yaw)).clone(), o = d.clone().addScaledVector(n, -2 * d.dot(n)); o.y = Math.abs(o.y) * .3; o.normalize(); const p0 = _l0.clone(), p1 = _l1.clone(); _l0.copy(at).addScaledVector(n, .3); let L = lampRun(_l0, o, 11), hit = null;
+  for (const q of enemies) { if (q === e || !q.alive || q.fled) continue; const x = q.x - _l0.x, z = q.z - _l0.z, al = x * o.x + z * o.z, w = Math.abs(x * o.z - z * o.x); if (al > .2 && al < L && w < .6) { L = al; hit = q; } } _l1.copy(_l0).addScaledVector(o, L); const s = lampLine('refl', full ? 1.8 : 1); s.t = s.d = stay ? .12 : full ? .3 : .16; lineOp(s, 1, .7, .2); LAMP.offs = (LAMP.offs || 0) + 1; const b = _l1.clone(); _l0.copy(p0); _l1.copy(p1);
+  if (!stay || G.t - (e.offA ?? -9) > .5) { e.offA = G.t; SFX.clang(); spark(at.x, at.y, at.z, 0xe8fff0, 8, 4); hint(`Polished steel. It comes straight off · ${KEY.sh} takes the shield away`, 3); if (!LAMP.said.off && !captionsBusy()) { LAMP.said.off = 1; say('It comes off the shield and goes past my ear. Noted.'); } }
+  if (hit && !stay) { LAMP.bank = (LAMP.bank || 0) + 1; laserAll(hit, (full ? LAMPT.beam : LAMPT.tap) * .7, o, full ? 2 : .6, full ? 'beam' : 'lamp'); hotSpot(hit, b, 1); } }
+// the splitter: a full shot leaves the first one with half of itself and goes looking for somebody else
+function laserSplit(h, b) { if (h.e.hit) return; let q = null, bd = 7; for (const e of enemies) { if (e === h.e || !lampOk(e)) continue; const d = Math.hypot(e.x - h.e.x, e.z - h.e.z); if (d < bd && lampClear(h.e.x, h.e.z, e.x, e.z) >= 1) { bd = d; q = e; } } if (!q) return; const p0 = _l0.clone(), p1 = _l1.clone(); lampZone(h.e, 'body', _l0); lampZone(q, 'body', _l1); const s = lampLine('fork', 1.5), at = _l1.clone(), d = _l1.clone().sub(_l0).normalize(); s.t = s.d = .3; lineOp(s, 1, .7, .2); _l0.copy(p0); _l1.copy(p1); LAMP.forks = (LAMP.forks || 0) + 1; hotSpot(q, at, .8); laserAll(q, LAMPT.beam * .5, d, 1.6, 'lamp'); }
+// he's seen the light settle on him. If he's got the room, and he isn't slow, he goes sideways
+function laserSeen(e) { if (!e || e.hit || !e.alive || !foePlain(e) || OX || FF || e.state !== 'idle' || e.wake > 0 || e.T.ranged || e.T.shield || e.y > 0 || G.t - (LAMP.slip ?? -9) < 3.5 || Math.random() > .5) return; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1; if (d < 4) return; const s = Math.random() < .5 ? 1 : -1; for (const k of [s, -s]) { const x = e.x + dz / d * k * 1.9, z = e.z - dx / d * k * 1.9; if (!inWalk(x, z, .4)) continue; LAMP.slip = G.t; const T = .34; e.vx = dz / d * k * 1.9 / T; e.vz = -dx / d * k * 1.9 / T; e.y = .01; e.vy = G.gravity * T / 2; gest(e.h, 'slip', .46); foeSay(e, 'seen', .3); return; } }
+Object.assign(FOE_SAY, { hot: ['Hot! Hot, hot, hot.', 'My hand! That was in my hand!', 'It\'s melted. She\'s melted it.'], burn: ['I\'m on fire! Am I on fire?', 'It\'s through the suit! It\'s through the suit!', 'Get it off me!'], seen: ['She\'s got a light on me!', 'Move! Move, she\'s got a laser!', 'Is that a dot? Is that a dot on me?'], cook: ['It\'s cooking! It\'s cooking!', 'Come on, cool down. Cool down.'] });
+Object.assign(GST, {
+  glare: [1.5, (b, t, k) => { const s = Math.sin(t * 7) * .05; gRow(b, [-2.1 + s, .7, -.1, -1.9, -1.7 - s, -.5, .1, -1.7, -.16, .3, .06, .18, .05], 'LRt'); }], // both hands up to the visor
+  pat: [1.2, (b, t) => { const s = Math.abs(Math.sin(t * 11)); gRow(b, [-.75 - .3 * s, .6, -.1, -1.75 + .5 * s, -.8 - .3 * (1 - s), -.6, .1, -1.7 + .5 * (1 - s), .3, .14 * Math.sin(t * 6), 0, .34, .08], 'LRt'); }],
+  shake: [1.1, (b, t) => { const s = Math.sin(t * 30) * .22; gRow(b, [-.9, .5, 0, -1.6, -1.0 + s, 0, -.2, -1.5 + s, .2, -.12, 0, .3, .05], 'LRt'); }] });
+// ---- the wardens' own. Not in the hull either: they've read the same rule
+const laserFoe = e => !ZG.on && !OX && !FF && !CO && (/^(warden|captain|ashcombe|sentry)/.test(e.type) || e.family === 'warden') && e.T.weapon === 'gun' && !e.T.net, FOE_C = 0xff3a22;
+// Structure issue: a long square barrel, three hoops round it that glow, and a cell slung under. Nothing like what the salvage crews carry
+let foeGeo = null; function laserDress(e) { const w = e.h.hand && e.h.hand.children.find(o => o.isMesh); if (!w) return; if (!foeGeo) { const cy = (r, h, z, y = .014) => new THREE.CylinderGeometry(r, r, h, 14).rotateX(Math.PI / 2).translate(0, y, z); foeGeo = { dark: mergeGeos([cy(.024, .34, .5), cy(.034, .05, .68), boxGeo(.05, .07, .16, 0).translate(0, -.075, .27)]), lit: mergeGeos([cy(.043, .016, .4), cy(.043, .016, .48), cy(.043, .016, .56), cy(.026, .006, .706), boxGeo(.054, .02, .1, 0).translate(0, -.07, .27)]), m: mat(null, 0x252a30, .45, .6), g: new THREE.MeshBasicMaterial({ color: 0xff4a30, fog: false }) }; }
+  const a = new THREE.Mesh(foeGeo.dark, foeGeo.m), b = new THREE.Mesh(foeGeo.lit, foeGeo.g); a.castShadow = true; w.add(a, b); e.laser = b; }
+// while he aims (38): it follows her until the last quarter second, and then it doesn't. Returns where it's pointed
+function foeAim(e, T) { const hold = e.st > T - .26; if (!hold || !e.lk) { const s = shakyOff(e); e.lk = { x: player.x + s, y: clamp((LITE.y || 0) + 1.15, .5, 3), z: player.z - s }; if (hold) tone(1700, .16, 'sine', .035, 600); } e.lkOn = hold; const L = e.aimLine; L.material.color.setHex(hold ? 0xffffff : FOE_C); if (hold) L.material.opacity = 1; return e.lk; }
+function foeLaser(e) { const k = e.lk || player; e.lk = null; e.aimLine.material.color.setHex(0xff2a1a); const o = new THREE.Vector3(e.x + Math.sin(e.yaw) * .55, 1.38 * (e.T.scale || 1), e.z + Math.cos(e.yaw) * .55), d = new THREE.Vector3(k.x - o.x, (k.y || 1.15) - o.y, k.z - o.z).normalize(), n = new THREE.Vector3(); let L = lampRun(o, d, 26, n), hit = 0; const p = player, x = p.x - o.x, z = p.z - o.z, h = Math.hypot(d.x, d.z) || 1, al = (x * d.x + z * d.z) / h, w = Math.abs(x * d.z - z * d.x) / h, y = o.y + d.y * al / h;
+  if (al > 0 && al / h < L && w < .4 && y > .1 && y < 1.95) { if (hurtPlayer(e.T.dmg + 2, d.x, d.z)) { hit = 1; L = al / h - .1; spark(p.x, y, p.z, 0xffb0a0, 8, 3); } else if (p.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); } }
+  for (const m of LAMP.marks) if (m.on && m.gas) { _l4.set(m.x, m.y, m.z).sub(o); const a = _l4.dot(d); if (a > 0 && a < L && Math.sqrt(Math.max(0, _l4.lengthSq() - a * a)) < m.r) { L = a; m.hit(LAMPT.tap, false); break; } }
+  const b = o.clone().addScaledVector(d, L), p0 = _l0.clone(), p1 = _l1.clone(); _l0.copy(o); _l1.copy(b); FOEN = (FOEN + 1) % 3; const s = lampLine('foe' + FOEN, 1.5, FOE_C); s.t = s.d = .26; lineOp(s, 1, .85, .25); _l0.copy(p0); _l1.copy(p1); puff(o.x, o.y, o.z, 0xff7a5a, 1, .5, .12, 0, true); LAMP.shotAt = (LAMP.shotAt || 0) + 1;
+  const v = clamp(1.15 - Math.hypot(e.x - p.x, e.z - p.z) / 40, .4, 1); if (!(REC.on && REC.sfx('lp-foe', v))) { tone(1500, .2, 'sawtooth', .07 * v, -1200); noise(.16, .08 * v, 4200, 'highpass'); } if (!hit && L < 25.9) { scorch(b, n, .8); spark(b.x, b.y, b.z, 0xffb080, 6, 3); }
+  if (!SAVE.tFoeLaser) { SAVE.tFoeLaser = 1; hint('The line goes white just before it fires · don\'t be on it', 4.5); if (!captionsBusy()) say('They\'ve got lasers. Of course they have. The rule\'s only about indoors. I should know, I taught it.'); } }
+let FOEN = 0;
+// ---- bottles of cutting gas. mk: where. They stand waist high, so they're cover too, right up until they aren't
+const GASB = []; let gasM = null;
+function gasBottle(x, z, ry = 0) { if (!gasM) { const at = (g, X, Y, Z, rx = 0, rz = 0) => { g.rotateX(rx); g.rotateZ(rz); g.translate(X, Y, Z); return g; }, C = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), body = [], dark = [], tag = [];
+      for (const [X, Z, h] of [[-.17, 0, .98], [.17, .02, .9]]) { body.push(at(C(.145, .145, h - .16), X, .1 + (h - .16) / 2, Z), at(new THREE.SphereGeometry(.145, 12, 6, 0, 6.29, 0, 1.58), X, .1 + h - .16, Z)); dark.push(at(C(.04, .05, .1, 8), X, h + .06, Z), at(C(.07, .07, .03, 8), X, h + .13, Z)); tag.push(at(C(.149, .149, .13), X, h * .62, Z)); }
+      dark.push(at(boxGeo(.78, .06, .4, 0), 0, .07, 0), at(boxGeo(.72, .05, .04, 0), 0, .5, .16), at(boxGeo(.72, .05, .04, 0), 0, .5, -.16)); for (const s of [-1, 1]) dark.push(at(C(.09, .09, .05, 10), s * .36, .09, -.2, 0, Math.PI / 2), at(C(.018, .018, 1.15, 6), s * .35, .6, -.2)); dark.push(at(C(.018, .018, .7, 6), 0, 1.16, -.2, 0, Math.PI / 2));
+      gasM = [[mergeGeos(body), mat(null, 0xd8602a, .5, .35)], [mergeGeos(dark), mat(null, 0x33393c, .6, .5)], [mergeGeos(tag), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })]]; }
+  const g = new THREE.Group(); for (const [q, m] of gasM) { const o = new THREE.Mesh(q, m); o.castShadow = true; o.receiveShadow = true; g.add(o); } g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); const r = .42, B = { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y1: 1.05, on: true }; blockers.push(B);
+  const m = { x, y: .62, z, r: .46, on: true, gas: true, name: 'GAS', hp: 26, B, g, fuse: -1, hit(dmg, full, stay) { if (!m.on) return; m.hp -= dmg; if (full || m.hp <= 0) return gasGo(m); if (m.fuse < 0 && !stay) { m.fuse = .75; lampSfx('lp-hiss', .8, () => noise(.7, .12, 3600, 'highpass')); } } }; LAMP.marks.push(m); GASB.push(m); return m; }
+function gasGo(m) { if (!m.on) return; m.on = false; m.g.visible = false; m.B.on = false; LAMP.gone = (LAMP.gone || 0) + 1; const { x, z } = m; lampSfx('lp-gas', 1, () => { SFX.big(); noise(.9, .3, 700); tone(60, .5, 'sine', .3, -30); }); shake(.55); hitstop(.05); burst(x, .9, z, 2.6, 0xffd0a0); puff(x, .8, z, 0xffa050, COARSE ? 3 : 6, 2.2, .35, 1, true); puff(x, .7, z, 0xe8e4d8, COARSE ? 5 : 12, 2, 1.5, 1.6); smoke(x, 1, z, COARSE ? 2 : 5, .5, 1.6, 4); debris(x, .6, z, COARSE ? 6 : 14, 0xd8602a, 6.5); spark(x, .8, z, 0xffc070, COARSE ? 8 : 18, 8); scorch(_l4.set(x, .015, z).clone(), _lup, 5);
+  const rg = new THREE.Mesh(shockM || (shockM = new THREE.RingGeometry(.86, 1, 48).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: 0xffd0a0, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide })); rg.position.set(x, .06, z); rg.scale.setScalar(.6); scene.add(rg); shocks.push({ m: rg, t: 0, r: 4.2 });
+  for (const e of [...enemies]) { if (!e.alive || e.fled) continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz) || .1; if (d > 4.2 || lampClear(x, z, e.x, e.z) < 1) continue; const k = 1 - d / 6; e.shieldUp && (e.sure = 0); damageEnemy(e, Math.round(58 * k), dx / d * 9 * k, dz / d * 9 * k, 1.6, 'body'); if (e.alive && !e.yield) floorHim(e, [dx / d, dz / d], 5 * k); }
+  { const p = player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || .1; if (d < 3.1 && lampClear(x, z, p.x, p.z) >= 1) { if (hurtPlayer(Math.round(22 * (1 - d / 5)), dx / d, dz / d) && d < 2.2 && p.state !== 'down') playerKnockdown(dx / d * 6, dz / d * 6); } }
+  for (const o of GASB) if (o.on && Math.hypot(o.x - x, o.z - z) < 3.6) after(() => gasGo(o), 160); if (!LAMP.said.gas && !captionsBusy()) { LAMP.said.gas = 1; after(() => say('It did say on the side.'), 900); } }
+// where they go: outdoors on Harbor, where there's room to walk round them, and never by the pad or in front of anything she uses
+function gasLay() { if (!HB || CO || FF || LD || ZG.on || /* nobody's been cutting plate at the Landing */ !(SAVE.lamp || (SAVE.drops || {}).harbor)) return; let q = 7919; for (const c of MISSION + (RN && RNS.c ? RNS.c.n : '')) q = (q * 31 + c.charCodeAt(0)) >>> 0; const r = () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296), W = HBS.insideZ ?? -34, lo = Math.max(W + 3, -44), hi = -10; if (lo > hi - 6) return; const want = COARSE ? 3 : 4, put = [], use = USES.filter(u => u.x !== undefined);
+  for (let i = 0; i < 260 && put.length < want; i++) { const x = (r() * 2 - 1) * 12, z = lo + r() * (hi - lo); if (!inWalk(x, z, 1.35) || POOLS.length && inPool(x, z) || Math.abs(x) < 1.3 || put.some(o => Math.hypot(o[0] - x, o[1] - z) < 6) || use.some(u => Math.hypot(u.x - x, u.z - z) < 2.6) || ENC.some(e => e.cp && Math.hypot(e.cp.x - x, e.cp.z - z) < 3)) continue; let near = 0; for (const p of (HBS.items || [])) if (p.x !== undefined && Math.hypot(p.x - x, p.z - z) < 2.2) near = 1; if (near) continue; put.push([x, z]); gasBottle(x, z, r() * 6.28); } LAMP.laid = put; }
+// ---- five tins on a plank
+const TINS = { on: false, n: 0, m: [] };
+function tinsLay() { if (!(RN || HL) || CO || FF || ZG.on || SAVE.tins || !SAVE.lamp || SAVE.reportedKilled) return; const px = player.x, pz = player.z; let s = null; for (const [x, z] of [[-4.6, -9], [4.6, -9], [-6, -8], [6, -8], [-3.4, -10.4], [3.4, -10.4], [0, -11]]) if (inWalk(x - 1, z, .8) && inWalk(x + 1, z, .8) && lampClear(px, pz, x, z) >= 1 && !USES.some(u => u.x !== undefined && Math.hypot(u.x - x, u.z - z) < 2.4) && !GASB.some(b => Math.hypot(b.x - x, b.z - z) < 5)) { s = [x, z]; break; } if (!s) return;
+  const [x, z] = s, g = new THREE.Group(), wood = mat(null, 0x8a6a44, .9, 0), rust = mat(null, 0x7a4a34, .8, .3), add = (q, m, X, Y, Z) => { const o = new THREE.Mesh(q, m); o.position.set(X, Y, Z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; }; for (const k of [-.85, .85]) { add(new THREE.CylinderGeometry(.24, .24, .7, 14), rust, k, .35, 0); for (const y of [.18, .5]) add(new THREE.TorusGeometry(.245, .014, 5, 18).rotateX(Math.PI / 2), rust, k, y, 0); } add(boxGeo(2.3, .06, .3, 1), wood, 0, .73, 0); g.position.set(x, 0, z); scene.add(g); blockers.push({ x0: x - 1.15, x1: x + 1.15, z0: z - .28, z1: z + .28, y1: .8, on: true });
+  const cols = [0xb8bcb8, 0xc8543a, 0xd8b048, 0xb8bcb8, 0x5a8a7a]; for (let i = 0; i < 5; i++) { const X = x - .9 + i * .45, o = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .2, 14), mat(null, cols[i], .35, .6)); o.position.set(X, .86, z); o.castShadow = true; scene.add(o); const t = { x: X, y: .87, z, r: .12, on: true, name: 'TIN', hit() { if (!t.on) return; t.on = false; TINS.n++; const d = Math.hypot(X - player.x, z - player.z) || 1; fx.push({ m: o, vx: (X - player.x) / d * 3 + rnd(-1, 1), vy: rnd(3, 4.6), vz: (z - player.z) / d * 3, life: 9, bounce: true, spin: rnd(9, 16) }); lampSfx('lp-tin', .9, () => { tone(rnd(1200, 1700), .12, 'triangle', .08, -300); }); spark(X, .9, z, 0xffe0a0, 5, 3); tinDown(); } }; LAMP.marks.push(t); TINS.m.push(t); } TINS.on = true; TINS.x = x; TINS.z = z; }
+function tinDown() { if (TINS.n < 5) return; TINS.on = false; SAVE.tins = 1; SAVE.hours = (SAVE.hours || 0) + 10; saveGame(); after(() => { say(L_LAMP(LAMP.n - (TINS.n0 || 0) <= 5 ? 'Five for five. I hate that.' : 'All five. Eventually.'), L_LAMP('That\'s ten hours Sealer owes you. He bet on the tins.')); hint('Five tins · +10 h', 3); }, 700); }
+let gasT = 0; function laserTick(dt) { const S = SCORCH; if (S.g && S.hot !== undefined && G.t - S.hot < 2.4) { for (let i = 0; i < S.n; i++) { const a = S.t[i] === undefined ? 9 : G.t - S.t[i]; if (a > 2.6) continue; const k = Math.max(0, 1 - a / 2.2); S.g.setColorAt(i, _sco.setRGB(2.4 * k, 1.1 * k * k, .35 * k * k * k)); } S.g.instanceColor.needsUpdate = true; }
+  for (const o of HOTS) if (o.t > 0) { o.t -= dt; const k = Math.max(0, o.t / o.d); o.s.material.opacity = k; o.s.scale.setScalar((.16 + .16 * k) * (.7 + .5 * o.k)); if (o.t <= 0) o.s.removeFromParent(); }
+  for (const k of ['refl', 'fork', 'foe0', 'foe1', 'foe2']) { const s = LAMP[k]; if (s && s.t > 0) { s.t -= dt; const u = Math.max(0, s.t / s.d); lineOp(s, Math.min(1, u * 1.6), .85 * u, .25 * u * u); if (s.t <= 0) lineOff(k); } }
+  for (const m of GASB) if (m.on && m.fuse >= 0) { m.fuse -= dt; m.g.rotation.z = Math.sin(G.t * 60) * .02; if ((gasT -= dt) < 0) { gasT = .05; puff(m.x, 1.15, m.z, 0xf0f0e8, 1, .5, .4, 3); } if (m.fuse < 0) gasGo(m); }
+  if (REC.on) REC.loop('lp-burn', LAMP.lit && G.phase === 'play' && !G.paused ? .55 : 0, 1 + .12 * LAMP.heat, .05); else if (LAMP.lit && (LAMP.bz = (LAMP.bz || 0) - dt) < 0) { LAMP.bz = .1; noise(.12, .05, 3000, 'highpass'); tone(110 + 40 * LAMP.heat, .12, 'sawtooth', .03); }
+  for (const e of enemies) if (e.burnT > 0 && G.t - e.burnAt > .4) { e.burnT = Math.max(0, e.burnT - dt * .7); if (e.alive && Math.random() < dt * 5) smoke(e.x, 1.2 * (e.T.scale || 1), e.z, 1, .5, .5, 1.2); }
+  if (TINS.on && !TINS.told && HBS.landed !== false && G.input && !G.enc && !captionsBusy() && G.phase === 'play' && (TINS.w = (TINS.w || 0) + dt) > 5 && player.z > TINS.z - 4) { TINS.told = 1; TINS.n0 = LAMP.n || 0; if (SAVE.tinsTold) return; SAVE.tinsTold = 1; say(L_LAMP('I had the skiff drop a plank and five tins by the pad. Sealer\'s been saving them. Show me.'), 'I\'ve had worse range days.'); hint(lampHow(), 7); } }
 // ---------------------------------------------------------------- encounters & story
 const ENC = [];
 function E(def) { ENC.push(def); return def; }
@@ -5666,7 +5829,7 @@ const FIGHT_TALK = {
     down: ['He\'s off the arm! Somebody get a line on him!', 'He\'s all right, he\'s only spinning! Keep breathing, you\'re only spinning!'],
     low: ['Her air\'s going! Just wait her out!', 'Gently! There\'s nobody to catch her out here!'],
     last: ['I was told there\'d be nobody out here.', 'I put those chains on myself. I didn\'t like doing it.'],
-    mid: ['That\'s a signal lamp! Who gets shot at with a signal lamp?', 'Which way\'s up? Has anybody got an up?', 'We\'re not trained for this! We do doors!'] },
+    mid: ['That\'s a signal laser! Who gets shot at with a signal laser?', 'Which way\'s up? Has anybody got an up?', 'We\'re not trained for this! We do doors!'] },
   warden: { who: 'WARDEN!', is: /^(warden|wardenGun|captain)$/,
     down: ['Dispatch, one of ours is down. No, one convict. Yes. On her own.', 'Close the line up! Closer!', 'Leave him. The line first.', 'That\'s assault on a Concession officer! That\'s—close up!'],
     low: ['Convict, your suit\'s failing. Kneel, and I\'ll log it as cooperation.', 'She\'s folding. Walk her back.', 'Careful with her. She\'s worth more working.'],
@@ -6840,8 +7003,10 @@ const GEAR = [
   { id: 'grapple', name: 'Grapple line', desc: 'SHOVE at range pulls an enemy to you', cost: 150, right: true },
   { id: 'scanner', name: 'Site scanner', desc: 'marks salvage, earlier warning on charges', cost: 100, right: true },
   { id: 'boots', name: 'Mag-grip boots', desc: 'longer dodge, charges can\'t knock you down', cost: 90, right: true },
-  { id: 'lens', name: 'Voyage lens', desc: 'the signal lamp reaches 40% further', cost: 140, lamp: true },
-  { id: 'sink', name: 'Heat sink', desc: 'the signal lamp heats slower and cools faster', cost: 110, lamp: true },
+  { id: 'lens', name: 'Voyage lens', desc: 'the laser reaches 40% further', cost: 140, lamp: true },
+  { id: 'sink', name: 'Heat sink', desc: 'the laser heats slower and cools faster', cost: 110, lamp: true },
+  { id: 'coil', name: 'Second coil', desc: 'the laser burns hotter while it stays lit', cost: 130, lamp: true },
+  { id: 'prism', name: 'Splitter', desc: 'a full shot jumps to a second man', cost: 170, lamp: true },
   { id: 'filters', name: 'Better filters', desc: 'filters last 40% longer', cost: 60 },
   { id: 'plate', name: 'Plated suit', desc: 'take 25% less damage on Harbor', cost: 90 },
   { id: 'spare', name: 'Spare filter on every drop', desc: 'a yellow canister waits at the pad', cost: 40 },
@@ -7186,9 +7351,9 @@ const LOYAL_Q = {
 const lampDue = () => !!(SAVE.drops || {}).harbor && !SAVE.lamp;
 function lampGift(c) { if (!lampDue()) return false; c.talking = G.t + 26; flushStale(0); SAVE.lamp = 1; saveGame(); learn('lamp', true);
   say(L('NOOR', 'Left arm. Hold it out.'), { fn: () => lampSfx('lp-strap', .9, () => SFX.ui()) }, 'She does the straps up like she\'s angry with them.', L('TENDER', 'What is it?'),
-    L('NOOR', 'A ship\'s signal. Voyage-made. It\'s how the six of them talked, the whole way across. My family kept them lit.'), L('NOOR', 'I\'ve had the limiter out. It isn\'t a light any more. It\'s just rude.'), L('TENDER', 'You hate me, Noor.'),
+    L('NOOR', 'A ship\'s signal laser. Voyage-made. It\'s how the six of them talked, the whole way across. My family kept them lit.'), L('NOOR', 'I\'ve had the limiter out. It isn\'t a light any more. It\'s just rude.'), L('TENDER', 'You hate me, Noor.'),
     L('NOOR', 'Yes. And a dead convict is paperwork, and I do the paperwork.'), L('NOOR', 'Not in here. Not in anything with air in it. It goes through a person and it doesn\'t stop to think.'), L('TENDER', 'I know that rule. I taught it.'), L('NOOR', 'Then you\'ll be good at it.'),
-    { fn: () => hint(`The signal lamp · on Harbor, ${KEY.lamp}: tap for a pulse, hold to draw it in`, 6) }); return true; }
+    { fn: () => hint(`The signal laser · for outdoors, on Harbor`, 6) }); return true; }
 function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
@@ -8163,6 +8328,7 @@ function begin() {
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); G.t0 = G.t; /* the game clock: stops while paused */ SFX.ui();
   SAVE.at = MISSION === 'run' || MISSION === 'daily' ? 'tug' : MISSION; saveGame(); // where Continue picks up
   if (HB && !CO) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
+  if (HB) { gasLay(); tinsLay(); } /* 16h */
   if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox · the airlock is cycling');
   let cycled = false; const cycle = () => { if (cycled) return; cycled = true; setDoor('lock', true); SFX.rumble(.5); objective('Board the Patient Ox'); };
@@ -8404,7 +8570,7 @@ function updatePlayer(dt) {
   tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt); if (st === 'held') heldPose(p, tgt);
   LITE.pose(tgt, dt); if (LITE.a < .05) tenderPlant(p, tgt, dt); LITE.heels(tgt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] && p.st < ACTIONS[p.state].hit + .05 ? 62 : ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
-  p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
+  p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw; lampTrue(); /* 16g */
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
   else if (p.state === 'dodge' && p.rolling) tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2, p.st / p.dur); // over her hips, the deck under her (08b)
   else if (p.state === 'getup') getupFloor(p); // off her back or her face, never through the deck (16b)
@@ -9142,8 +9308,8 @@ function updateEnemy(e, dt) {
     if (!e.aimLine) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); e.aimLine = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .8 })); scene.add(e.aimLine); }
     e.aimLine.visible = true; const pa = e.aimLine.geometry.attributes.position;
     pa.setXYZ(0, e.x + Math.sin(e.yaw) * .5, 1.35, e.z + Math.cos(e.yaw) * .5); pa.setXYZ(1, player.x + shakyOff(e), 1.1, player.z - shakyOff(e)); pa.needsUpdate = true;
-    e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20));
-    if (e.st > aimT(e)) { e.aimLine.visible = false; e.state = 'idle'; e.cd = rnd(1.6, 2.4); if (T.net) fireNet(e); else { const s = shakyOff(e); if (gunFire(e)) fireBolt(e, player.x + player.vx * .15 + s, 1.15, player.z + player.vz * .15 - s); else e.jammed = true; } }
+    e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20)); const lz = laserFoe(e); if (lz) { const k = foeAim(e, aimT(e)), dx = k.x - e.x, dz = k.z - e.z, l = Math.hypot(dx, dz) || 1, u = (l + (e.lkOn ? 9 : 0)) / l; pa.setXYZ(1, e.x + dx * u, 1.35 + (k.y - 1.35) * u, e.z + dz * u); if (e.lkOn) e.yaw += angDiff(e.yaw, Math.atan2(dx, dz)); } /* 16h */
+    if (e.st > aimT(e)) { e.aimLine.visible = false; e.state = 'idle'; e.cd = rnd(1.6, 2.4); if (T.net) fireNet(e); else { const s = shakyOff(e); if (!gunFire(e)) e.jammed = true; else if (lz) foeLaser(e); else fireBolt(e, player.x + player.vx * .15 + s, 1.15, player.z + player.vz * .15 - s); } }
   }
   else if (e.errand && e.state === 'idle' && !G.cut) { const q = e.errand, a = Math.atan2(q.x - e.x, q.z - e.z), r = Math.hypot(q.x - e.x, q.z - e.z); sp = r > .35 ? Math.min(q.sp, r * 3) : 0; mvA = a; e.yaw += angDiff(e.yaw, r > .35 ? a : Math.PI) * Math.min(1, dt * 6); } // sent for something, and it isn't her
   else if (T.runner && e.hasCase && e.state === 'idle' && !G.cut) { const r = runnerAI(e); sp = r.sp; mvA = r.a; e.yaw += angDiff(e.yaw, r.a) * Math.min(1, dt * 8); }
@@ -9379,7 +9545,7 @@ function camStep(dt) {
   const close = COARSE && open && !cut && enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < 3.5);
   CAMF.near = damp(CAMF.near, close ? 1 : 0, close ? 1.4 : .9, dt);
   const F = CROOM.w * (1 - CAMF.cut), foe = CROOM.foe, base = lerp(open ? 4.4 - .55 * CAMF.near : room.corr ? 3.4 : 3.8, CAMR.fightDist, F) * (portrait ? 1.08 : 1);
-  const dist = lerp(base, 2.7, CAMF.cut), ty = lerp(1.45, 1.55, CAMF.cut) + (SP ? player.fy || 0 : 0), vy = viewYaw(); let side = (portrait ? .16 : .38) * (1 - CAMF.cut * .5) * (1 - F);
+  const aim = LAMP.k * (1 - CAMF.cut), dist = lerp(lerp(base, 2.7, CAMF.cut), portrait ? 2.25 : 1.95, aim), ty = lerp(lerp(1.45, 1.55, CAMF.cut), 1.66, aim) + (SP ? player.fy || 0 : 0), vy = viewYaw(); let side = lerp((portrait ? .16 : .38) * (1 - CAMF.cut * .5) * (1 - F), portrait ? .44 : .66, aim); /* the laser's up: in over her right shoulder, so there's a line to look along (16g) */
   const rx = Math.cos(vy), rz = -Math.sin(vy); while (side > .05 && !camFree(player.x + rx * side, ty, player.z + rz * side, .14)) side -= .08; // over her shoulder, unless her shoulder is against a wall
   /* in a fight it looks at the space between the two of them */
   let ax = player.x + rx * side, az = player.z + rz * side; if (foe && F > .01) { const dx = foe.x - player.x, dz = foe.z - player.z, d = Math.hypot(dx, dz) || 1, q = Math.min(CAMR.mid * d, 1.1) * F; if (camFree(ax + dx / d * q, ty, az + dz / d * q, .14)) { ax += dx / d * q; az += dz / d * q; } }
@@ -9436,7 +9602,7 @@ function camArm(px, py, pz, want, dt) { camRoot(px, py, pz, _cr); px = _cr.x; pz
   return clamp((1.9 - C.len) / 1.4, 0, 1); }
 // the lens: wider when it's forced in close. The punch-in on a heavy blow rides on top (40)
 let camFovK = 0; function camLens(near, dt) { camFovK = damp(camFovK, near, 6, dt); const base = innerWidth < innerHeight ? 74 : 62, z = PUNCH.zoom > .01 ? PUNCH.zoom : 0; if (z) PUNCH.zoom *= Math.exp(-dt * 7); else PUNCH.zoom = 0;
-  const f = base + CAMR.wide * camFovK - z; if (Math.abs(camera.fov - f) > .02) { camera.fov = f; camera.updateProjectionMatrix(); } }
+  const f = base + CAMR.wide * camFovK * (1 - LAMP.k) - z - (innerWidth < innerHeight ? 13 : 14) * LAMP.k * (ZG.on ? 0 : 1); if (Math.abs(camera.fov - f) > .02) { camera.fov = f; camera.updateProjectionMatrix(); } }
 // nobody between the lens and the fight: her own body when the lens is inside it, and any friend standing in the way
 function camInTheWay() { const c = camera.position, P = player, own = P.h.root.children[0], off = G.photo || G.phase !== 'play' || G.ride, hx = P.x - c.x, hz = P.z - c.z, hd = Math.hypot(hx, hz) || 1;
   const hide = !off && !G.cut && Math.hypot(hd, c.y - 1.45 - (SP ? P.fy || 0 : 0)) < CAMR.hide; if (hide !== !!P.camHid) { P.camHid = hide; if (own) own.visible = !hide; }
@@ -9447,7 +9613,7 @@ function fightView(p, dt, m, inCombat) { const C = CROOM; let foe = null;
   if (inCombat && !G.cut) { foe = p.hold && p.hold.t && p.hold.t.alive ? p.hold.t : ACTIONS[p.state] && p.lungeTo && p.lungeTo.alive ? p.lungeTo : null; let nd = 7;
     let th = null, td = 6; for (const e of enemies) { if (!e.alive || e.fled) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < td && (e.state === 'windup' || e.charging || e.chg)) { td = d; th = e; } if (!foe && d < nd - (e === C.foe ? .8 : 0)) { nd = d; C.near = e; } }
     foe = foe || p.face || (nd < 7 ? C.near : null); C.threat = th; }
-  C.foe = foe; const d = foe ? Math.hypot(foe.x - p.x, foe.z - p.z) : 9; C.w = damp(C.w, foe ? 1 - clamp((d - 3.4) / 2.6, 0, 1) : 0, foe ? 3 : 1.6, dt);
+  if (LAMP.on()) foe = null; C.foe = foe; const d = foe ? Math.hypot(foe.x - p.x, foe.z - p.z) : 9; C.w = damp(C.w, foe ? 1 - clamp((d - 3.4) / 2.6, 0, 1) : 0, foe ? 3 : 1.6, dt);
   if (!foe || G.t - lastLook < 1.1) return; // a hand on the camera has the last word
   const line = Math.atan2(-(foe.x - p.x), -(foe.z - p.z)), off = angDiff(line, camYaw), acting = !!ACTIONS[p.state], rate = acting ? 3.2 : m < .3 ? 2 : .9;
   // the side: the one she's already on, unless there's a wall there
@@ -12401,7 +12567,7 @@ const RECORD = {
   everybody: ['Power', 'Two hundred and twelve', 'What the Cordon\'s book calls a fleet of forty. It\'s ore boats, a school, a bakery and two hospitals. Their great-great-grandparents kept the watch, the same as mine. They want to be in the room when somebody reads out who owns it.'],
   sixlamps: ['Power', 'Six lamps', 'Six Speakers can freeze a Council act, or force an inquiry, or open one again. They light a lamp each. It has to be done out loud, in the room, and once the first one is lit nobody can be put out until the last one is. The finding against me was struck out on the hundred and fourth day after I died.'],
   certificate: ['History', 'My father\'s certificate', 'A rigger\'s line is tested, and somebody signs for it. If it fails, the certificate goes to the family, so they know whose name was on it. He refused to sign for Section Eight, and twenty-two days later his line went. My mother keeps everything. She has never once mentioned a certificate.'],
-  lamp: ['The Drop', 'The signal lamp', 'The six ships talked by light, lamp to lamp, for two hundred and fourteen years. The Lampkeepers kept them burning. Noor took the limiter out of one and strapped it to my arm. It\'s for outdoors. Inside a hull there\'s a wall behind everybody, and nothing behind the wall.'],
+  lamp: ['The Drop', 'The signal laser', 'The six ships talked by light, ship to ship, for two hundred and fourteen years. The Lampkeepers kept them burning. Noor took the limiter out of one and strapped it to my arm. It\'s for outdoors. Inside a hull there\'s a wall behind everybody, and nothing behind the wall.'],
   enemies: ['The Drop', 'Who you meet down there', 'Rival convict crews paid by the haul. Outworks poachers who slip down for a night. Concession wardens, who shoot anyone heading for the Landing. The old colony\'s machines on their old power cells. And the planet, which doesn\'t care about any of us.'],
 };
 const recordHas = k => !!(SAVE.record || {})[k];
@@ -12902,7 +13068,7 @@ $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwat
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
   ['Fighting', [[KEY.atk, 'Tap for a string of four blows; it changes every time. Point the stick at who you want: she steps in to reach them. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
-    ...(SAVE.lamp || FF ? [[KEY.lamp, 'The signal lamp, on Harbor. Tap for a pulse; hold until it narrows to a point, then let go. It weakens with distance, and too much in a hurry shuts it down.']] : []),
+    ...(SAVE.lamp || FF ? [[KEY.lamp, 'The signal laser, on Harbor. Tap for a pulse. Hold to aim: let go once it narrows for a full shot, or use ' + KEY.atk + ' as the trigger and hold it to keep the beam lit. Where you hit matters. Too much in a hurry shuts it down.']] : []),
     [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
   ['Moving', [[KEY.sprint, 'Sprint. Too long and she has to stop for breath.'], ['Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
@@ -13163,7 +13329,7 @@ window.QB_UIZ = () => UIZ;
 // drives every menu, so someone with only a controller can do everything: the title and chapter map, pause and the
 // settings in it, the tug's panels, choices, the Record, the death and end screens.
 //   Play:  left stick move · right stick camera · X strike (hold: heavy) · Y shove · B dodge · A use (hold to keep using)
-//          RT the signal lamp (hold to draw it in) · LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
+//          LT aims the laser, RT fires it (RT on its own: tap a pulse, hold to draw it in) · LB or L3 sprint · RB skip a caption · LT brake (orbit) · Start pause · View the Record
 //   Menus: d-pad or left stick moves between buttons · A selects · B goes back · left/right changes a slider or option · right stick scrolls
 const GP = { on: false, idx: -1, prev: [], focus: null, rep: 0, dir: '', ownStick: false, l3: false, name: '' };
 const PAD_KEY = { atk: 'X', lamp: 'RT', sh: 'Y', dg: 'B', use: 'A', move: 'The left stick moves', look: 'the right stick looks', sprint: 'LB', pause: 'Start', pick: 'The d-pad and A pick an answer', lookUp: 'Push the right stick down to look up' }, KB_KEY = { ...KEY };
@@ -13260,11 +13426,11 @@ function padTick(now) {
       const lx = ax(0), ly = ax(1);
       if (stick.id === null) { if (lx || ly) { stick.x = lx; stick.y = -ly; GP.ownStick = true; } else if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } }
       // the right stick is the camera
-      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7) && !LAMP.have(), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (SIDE.on) { SIDE.I.dx += rx * dt * 1.6; SIDE.I.dy += ry * dt * 1.6; } else if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
-      if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
+      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7) && !LAMP.have(), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (SIDE.on) { SIDE.I.dx += rx * dt * 1.6; SIDE.I.dy += ry * dt * 1.6; } else if (rx || ry) { const q = SET.sens * (1 - .55 * LAMP.k); camYaw -= rx * dt * 2.8 * q; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * q, LAMP.on() ? -.5 : MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
+      const las = HB || PR || KL, trig = las && LAMP.on() && GP.lt; if (down(2) || trig && down(7)) pressed.add('atk'); G.atkHeld = b(2) || trig && b(7);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
-      if (HB || PR || KL) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
+      if (las) { if (down(6) && !ZG.on) { pressed.add('lamp'); GP.lt = LAMP.held = true; } if (GP.lt) { if (!b(6)) GP.lt = LAMP.held = false; } else { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); } }
       if (down(0)) pressed.add('use'); G.useHeld = b(0);
       if (down(10)) GP.l3 = !GP.l3; G.sprintHeld = b(4) || GP.l3; if (!(lx || ly)) GP.l3 = false;
       keys.Space = b(6); // brake, for orbit flight and EVA
@@ -13452,6 +13618,7 @@ const QB_CTX = {
   get fallen() { return fallen; },
   get LAMP() { return LAMP; },
   get lampZero() { return lampZero; },
+  get scorch() { return scorch; },
   get E() { return E; },
   get enc() { return enc; },
   get HULL() { return HULL; },

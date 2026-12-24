@@ -117,7 +117,14 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #bL{right:154px;bottom:50px;width:54px;height:54px;background:#7fe0b020;border-color:#b8ffd899}#bL[hidden]{display:none}
 #bL::before{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:conic-gradient(#ff9a5a var(--ch,0%),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px))}
 #bL.ready{background:#b8ffd8b0;border-color:#fff}#bL.hot{background:#e2534a50;border-color:#ff8a7a}
-#lamp{margin-top:8px;display:none}#lampbar{width:0;background:linear-gradient(90deg,#b8ffd8,#ffd27a 55%,#ff6a3a)}#lamp.hot .bar i{animation:blink .4s steps(2) infinite}
+#lamp{margin-top:8px;display:none}#lampbar{width:0;background:linear-gradient(90deg,#46ffa0,#ffd27a 55%,#ff6a3a)}
+/* the laser's sight: four ticks that close in as it draws, a dot, how hot it is round the outside, and what it's on */
+#sight{position:fixed;left:0;top:0;width:0;height:0;z-index:12;pointer-events:none;--r:30px;--h:0%;color:#eafff4;filter:drop-shadow(0 0 2px #000c)}#sight[hidden]{display:none}#sight i{position:absolute;background:currentColor;border-radius:1px}
+#sight i:nth-child(1),#sight i:nth-child(2){width:2px;height:9px;left:-1px}#sight i:nth-child(3),#sight i:nth-child(4){width:9px;height:2px;top:-1px}#sight i:nth-child(1){top:calc(-9px - var(--r))}#sight i:nth-child(2){top:var(--r)}#sight i:nth-child(3){left:calc(-9px - var(--r))}#sight i:nth-child(4){left:var(--r)}
+#sight u{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:currentColor}#sight b{position:absolute;left:-27px;top:-27px;width:54px;height:54px;border-radius:50%;background:conic-gradient(#ff9a5a var(--h),#ffffff1c 0);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px))}
+#sight s{position:absolute;left:36px;top:-8px;font:700 12px/16px var(--sign);letter-spacing:.16em;text-decoration:none;white-space:nowrap}#sight.on{color:#ff8a6a}#sight.rd{color:#7dffc0}#sight.rd.on{color:#fff}#sight.rd u,#sight.lit u{box-shadow:0 0 8px 3px #46ffa0}#sight.lit{color:#46ffa0}#sight.hot b{animation:blink .3s steps(2) infinite}
+.aiming #tip{opacity:0}
+.aiming #bA.fire{border-color:#46ffa0;background:#46ffa03a}#lamp.hot .bar i{animation:blink .4s steps(2) infinite}
 /* the cold open's prompts: one control, big, under her feet, and its button lit */
 #count [hidden]{display:none}
 #coach{position:absolute;left:50%;top:27%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 16px 9px 10px;border-radius:4px;background:#0b0f0fe6;border:1px solid #ffb34788;box-shadow:0 8px 28px #000a;color:var(--cream,#f4ead2);font-size:16px;white-space:nowrap;pointer-events:none;animation:coachin .16s ease-out}
@@ -437,7 +444,7 @@ body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #la
 <div id="hud">
   <div id="hp"><span class="lbl">TENDER</span><div class="bar"><i id="hpbar"></i></div>
     <div id="fuel"><span class="lbl">PATIENT OX · STOPPING FUEL</span><div class="bar"><i id="fuelbar"></i></div></div>
-    <div id="lamp"><span class="lbl">SIGNAL LAMP</span><div class="bar"><i id="lampbar"></i></div></div>
+    <div id="lamp"><span class="lbl">SIGNAL LASER</span><div class="bar"><i id="lampbar"></i></div></div>
     <div id="haul" hidden><span class="lbl" id="haullbl">HAUL</span><div class="bar"><i id="haulbar" style="width:0;background:linear-gradient(90deg,#d9a21b,#ffcf6a)"></i></div></div></div>
   <div id="obj"></div>
   <div id="hint"></div>
@@ -450,6 +457,7 @@ body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #la
   <div id="bigcount"></div>
   <div id="cap"></div>
 </div>
+<div id="sight" hidden><i></i><i></i><i></i><i></i><u></u><b></b><s></s></div>
 <div id="flash"></div>
 <div id="fade"></div>
 <div id="touch">
@@ -460,7 +468,7 @@ body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #la
     <div class="b" id="bD"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg><span>DODGE</span></div>
     <div class="b" id="bS"><svg viewBox="0 0 24 24"><path d="M3 12h11M10 7l5 5-5 5M18 5v14"/></svg><span>SHOVE</span></div>
     <div class="b" id="bA"><svg viewBox="0 0 24 24"><path d="M7 11V7.5a1.5 1.5 0 0 1 3 0V6a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v5c0 4-3 7-7 7s-6-2.5-6.5-6L5 11.5a1.5 1.5 0 0 1 2-.5z"/></svg><span>STRIKE</span></div>
-    <div class="b" id="bL" hidden><svg viewBox="0 0 24 24"><path d="M4 9h8v6H4zM12 8l4-2v12l-4-2M19 12h3M18.5 8.5l2.5-1.5M18.5 15.5l2.5 1.5"/></svg><span>LAMP</span></div>
+    <div class="b" id="bL" hidden><svg viewBox="0 0 24 24"><path d="M2 12h11M16 12h1M19.5 12h2.5M18 6.5l-1.6 2.2M18 17.5l-1.6-2.2M22 8l-2.2 1.3M22 16l-2.2-1.3"/><circle cx="16.5" cy="12" r="2.6"/></svg><span>LASER</span></div>
   </div>
 </div>
 <div id="carry" role="status"><p id="carryK"></p><p id="carryT"></p></div>

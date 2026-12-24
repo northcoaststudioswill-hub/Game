@@ -48,6 +48,6 @@ function choose(q, opts) {
 addEventListener('keydown', e => { if (!G.choosing) return; const n = parseInt(e.key, 10); if (n >= 1 && n <= G.choosing.length) $('chopts').children[n - 1].click(); });
 let PAD_ON = false; function GP_ON() { return PAD_ON; } // set by the controller module while a pad is in use
 // the names of the controls, for whatever she's being played with; a controller swaps these in (systems/61-controller.js)
-const KEY = COARSE ? { atk: 'STRIKE', lamp: 'LAMP', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
+const KEY = COARSE ? { atk: 'STRIKE', lamp: 'LASER', sh: 'SHOVE', dg: 'DODGE', use: 'USE', move: 'The left thumb moves', look: 'drag the right side to look', sprint: 'SPRINT', pause: 'II', pick: 'Tap an answer', lookUp: 'Drag down to look up' }
   : { atk: 'J', lamp: 'R', sh: 'K', dg: 'Space', use: 'E', move: 'WASD moves', look: 'drag the mouse to look', sprint: 'Shift', pause: 'Esc', pick: '1–4 picks an answer', lookUp: 'Drag the mouse down to look up' };
 

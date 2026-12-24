@@ -15,7 +15,7 @@ addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.
 // the other mouse button is the lamp's too
 canvas.addEventListener('contextmenu', e => { if (LAMP.have()) e.preventDefault(); });
 canvas.addEventListener('mousedown', e => { if (e.button === 2 && !COARSE && LAMP.have()) { pressed.add('lamp'); LAMP.held = true; } }); addEventListener('mouseup', e => { if (e.button === 2) LAMP.held = false; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0 && !COARSE && document.pointerLockElement !== canvas) { } });
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && !COARSE && LAMP.on()) { pressed.add('atk'); G.atkHeld = true; LAMP.click = true; } }); addEventListener('mouseup', e => { if (e.button === 0 && LAMP.click) { LAMP.click = false; G.atkHeld = false; } }); // with the laser up, the left button's the trigger
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; const look = { id: null, lx: 0, ly: 0 };
 let camYaw = 0, camPitch = .28, lastLook = -99;
 const stickEl = $('stick'), knob = $('knob');
@@ -30,7 +30,7 @@ $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprint
 // Dragging the thumb that holds STRIKE turns the camera once it has clearly moved (TOUCH.strikeLook px; 0 turns that off),
 // so moving, looking and charging a blow can all happen with two thumbs.
 const TOUCH = { slop: 14, strikeLook: 18, btns: [] };
-function lookBy(dx, dy) { if (SIDE.on) { SIDE.lookBy(dx, dy); return; } if (ZG.on) { ZG.lookBy(dx, dy); return; } camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
+function lookBy(dx, dy) { if (SIDE.on) { SIDE.lookBy(dx, dy); return; } if (ZG.on) { ZG.lookBy(dx, dy); return; } const q = SET.sens * (1 - .5 * LAMP.k); camYaw -= dx * .006 * q; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * (LAMP.k > .5 ? .006 : .004) * q, LAMP.on() ? -.5 : MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
 for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use'], ['bL', 'lamp']]) {
   const el = $(id), b = { el, id: null, x: 0, y: 0, drag: false }; TOUCH.btns.push(b);
   b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; if (act === 'lamp') LAMP.held = true; el.classList.add('down'); e.preventDefault(); };

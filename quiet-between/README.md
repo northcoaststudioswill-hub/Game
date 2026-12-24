@@ -887,16 +887,23 @@ The lift ride up Spoke Seven starts at the Floor's nine tenths of a g and ends a
 - **Orbit** has traffic: tugs hauling wreckage, ferries at Meridian's cap, storms on the night side, debris burning up.
 - **The chart in the mess** (`25c-the-chart-on-the-wall.js`) is drawn from the save: where she's been, what she's been paid for, who's cross with her.
 
-### The signal lamp, and what everybody up there knows (24 Dec)
-Will's rule: no guns inside a pressurised hull; where they do make sense, something futuristic that belongs in this world.
+### The signal laser, and what everybody up there knows (24 Dec)
+The rule: no guns inside a pressurised hull; where they do make sense, something futuristic that belongs in this world.
 
-- **What it is** (`engine/16g-the-lamp.js`): the voyage ships' signal laser with the limiter out, on her left forearm. Tap for a pulse; hold until the line draws in to a point and let go for a full beam, which breaks guards and balance, can take a gun out of a man's hands and makes a machine vent. Heat instead of ammunition: about five quick ones and it shuts down till it's cold. It weakens past six metres and stops at fifteen; a storm takes a third of that. Shields turn it, walls stop it, low cover doesn't. `LAMPT` holds the numbers.
-- **Where**: Harbor only, and never in the prologue. R or the right mouse button, RT, or the LAMP button on a phone, which only appears when she has it.
+- **What it is** (`engine/16g-the-lamp.js`): the voyage ships' signal laser with the limiter out, on her left forearm. The code and the saves still call it the lamp (`LAMP`, `SAVE.lamp`); everything the player reads says laser. Heat instead of ammunition: about five quick ones and it shuts down till it's cold. It weakens past eight metres and reaches 22 (40% more with the lens, a third less in a storm).
+- **Where**: Harbor only, and never in the prologue. R or the right mouse button, RT, or the LASER button on a phone, which only appears when she has it.
+- **Aiming**: tap for a pulse from the hip. Hold, and the barrel runs out past her fist and the camera comes in over her right shoulder with a sight (`#sight`: four ticks that close as it draws, a ring for the heat, and the name of what it's on). It starts on whoever she's nearest pointing at; looking moves it, and it settles when she stops looking (`lampSight`). Let go for a full shot. STRIKE or the left button is a trigger while it's up, and held down keeps the beam lit; on a phone, just keep holding LASER. On a pad, LT aims and RT fires.
+- **Where it lands** (`LZONE`, `laserHit` in `engine/16h-what-it-burns.js`): a head shot does half as much again and blinds him for a bit, the hand makes him drop what he's holding, the legs put him on the ground. A full shot goes through him into the one behind. A lit beam sets his suit smoking and he stops to pat it out. A warden's shield throws it back at an angle, and it can hit somebody else. Machines vent.
+- **What else it burns**: black lines with glowing edges on walls and ground (`scorch`), and pairs of cutting-gas bottles on contract sites and drops, though not at the Landing (`gasLay`, placed from the site's name, never within reach of the pad or anything she uses). They go up on a full shot, or whistle for .75 s first if they're only nicked, and hurt anybody within four metres, her included. `LAMP.marks` holds everything that isn't a person.
+- **Five tins on a plank** by the pad on contracts, till she's done it. Noor asks to see. All five pays ten hours, once (`SAVE.tins`).
+- **The wardens have them** (`laserFoe`): outdoors, warden guns and sentries fire a red beam instead of a bolt. The line follows her, stops and goes white a quarter of a second before it fires, and it fires where it stopped. Salvage crews keep their rivet guns.
+- **At Noor's bench**: the lens and the heat sink, and now a second coil (the lit beam burns hotter) and a splitter (a full shot jumps to a second man).
+- **Sound**: the weapon loads its own recordings wherever she might have it (`lampTick`). Before this, Harbor never loaded them and they were all synthesized.
 - **Why**: Quill asks on the Ox why the Cordon doesn't carry (17). Day Sixty-Three has it already. Noor straps it on her aboard after the first drop (28), or leaves it in the skiff if she doesn't stop to talk. Two upgrades on the bench, the voyage lens and the heat sink.
 - **The mess** (`systems/28d-what-everybody-knows.js`): six scenes on the Silence, the Asking, the Long Stoppage, Halima Castellanos and the certificate. After a drop there's one scene about the drop and, if she stays, one of these. The certificate one doesn't wait.
 - **The certificate**: Ruth nearly tells her in the cell (21); the crate makes her notice she's never seen it (28); Ruslan says the rest. What it was traded for is for the Return.
-- **Voice**: 21 new Tender lines and five of the lamp's sounds aren't recorded yet, because the ElevenLabs account ran out of credits. They show as text, and the sounds are synthesized. `make.cjs voice <id> lamp`, the same with `lore`, and `make.cjs sfx` make them.
-- **Tests**: `tests/lamp.cjs` (16), `tests/mess-lore.cjs` (3).
+- **Voice**: Tender's lines and all of the laser's sounds are recorded (`lines.cjs` groups `lamp` and `lore`; sounds `lp-*`).
+- **Tests**: `tests/lamp.cjs` (25), `tests/mess-lore.cjs` (3).
 
 ### The Return begins: Good Paper (24 Dec)
 Act Three's first chapter (`game/levels/paper.js`, `#paper`), in the Berth Hall, ninety days after she's read out dead.
@@ -951,7 +958,7 @@ The Return's fifth chapter (`game/levels/price.js`, `#price`): outside, in zero-
 
 - **What it's for**: Yusuf Karaca says what getting her off Harbor costs. The Cordon's book has him down for forty ships. He says good evening and 212 sets of lights come on. He wants the back door open the night the Charter's read, and his people in the room.
 - **The arms**: Meridian's four longboats, eighty places each, were chained up on the night of the lamps, over Tobias's name. She cuts eight locks. Wardens come after the first boat and the third; Cutter Twelve comes after the fourth, and stops when both her engines are out.
-- **The lamp with no floor** (`lampZero` in `16g-the-lamp.js`): it points where she looks, up and down included, reaches 46 m, and puts a ring of light on whatever it would hit. `LAMP.marks` are things to burn that aren't people. L or the right mouse button (R is up when there's no floor), RT on a pad, LAMP on a phone.
+- **The laser with no floor** (`lampZero` in `16g-the-lamp.js`): it points where she looks, up and down included, reaches 46 m, and puts a ring of light on whatever it would hit. `LAMP.marks` are things to burn that aren't people. L or the right mouse button (R is up when there's no floor), RT on a pad, LASER on a phone. Holding STRIKE keeps it lit here too.
 - **Two answers**: how his people come in, and whether she tells him what she thinks is wrong with the keel. `SAVE.price = { terms: 'clean' | 'open', told: 1 | 0 }`. The ships are the only way off Meridian for more than 320 people, which is what Act Four needs them for.
 - **Wardens in vacuum**: `wdRush`, `wdGun`, `wdHeavy` (`45c-spine-crew.js`), with things of their own to shout.
 - **Put down in a fight**: the fight starts again; boats already cut loose and engines already out stay that way.
@@ -990,7 +997,7 @@ Act Four, second chapter (`keeper`, `game/levels/keeper.js`, in the rooms `vault
 - **Two to a plate.** Ruth has the other end. The stick is your end of it, up and down; the bubble in the level on top says how it's going. Level walks quickly, crooked walks slowly, very crooked gets put down and picked up. After two of those Ruth takes most of the weight and doesn't mention it.
 - The hull knocks during the second one: the lamps go, and every plate left on the wall answers.
 - The third plate is turned over on the pew. Two choices follow: where her father's certificate goes, and how the Charter's going to be read. Both are kept in `SAVE.keeper` for the sitting.
-- **Hats.** The wardens take their helmets off, because it's the Vaults. Hands only: the lamp doesn't work where there's air to lose. Ruth hits the first one to come within reach of her, with the mallet, through the shield. Afterwards they're put to bed in the pods.
+- **Hats.** The wardens take their helmets off, because it's the Vaults. Hands only: the laser's no good where there's air to lose. Ruth hits the first one to come within reach of her, with the mallet, through the shield. Afterwards they're put to bed in the pods.
 - The test bot used to walk her straight at the next stop on *The Rigger's Walk* and not at the gap in front of it. It follows the marker now. It also found a real one: the stretches of that walk met edge to edge, and a person walking (not placed by a test) couldn't get from one to the next. They overlap now.
 
 ### The Rigger's Walk (24 Dec)
@@ -999,7 +1006,7 @@ The Reckoning's first chapter (`game/levels/keel.js`, `#keel`): outside, on foot
 - **The walk**: 170 m of grating hung under the keel. `KWALK` (`06-level-the-patient-ox.js`) is where there's something to stand on; the rails work themselves out from it. There are two places where the plank's gone and she swings over on her line.
 - **The bell**: her father's harness bell rings about four seconds before the hull knocks. Be by a post, or hold USE. Otherwise she goes over the rail and the line fetches her back. That costs a bit of health and isn't dying.
 - **The paint**: four things to look up at. Section Eight ends at frame 58 and the yellow rings go on.
-- **Two fights** with Structure's wardens. The lamp's allowed: it's only hull and stars.
+- **Two fights** with Structure's wardens. The laser's allowed: it's only hull and stars.
 - **Tobias**, on a bench at the end of it with a flask he can't open. What he knows, for how long, what Harbor's for, and her father. Harbor comes round while he's saying it. Then a frame goes, and he isn't clipped on.
 - **What it leaves**: `SAVE.keel = { said: 'read' | 'come' | 'ask', falls }`, the certificate, and Lowmarket's lights going out.
 - **A glass helmet**: `h.setBowl()` (`09e-figure-rig.js`), so there are faces in it. For anybody with a face of their own.

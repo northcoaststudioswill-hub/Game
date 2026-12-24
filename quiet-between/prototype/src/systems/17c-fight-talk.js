@@ -24,7 +24,7 @@ const FIGHT_TALK = {
     down: ['He\'s off the arm! Somebody get a line on him!', 'He\'s all right, he\'s only spinning! Keep breathing, you\'re only spinning!'],
     low: ['Her air\'s going! Just wait her out!', 'Gently! There\'s nobody to catch her out here!'],
     last: ['I was told there\'d be nobody out here.', 'I put those chains on myself. I didn\'t like doing it.'],
-    mid: ['That\'s a signal lamp! Who gets shot at with a signal lamp?', 'Which way\'s up? Has anybody got an up?', 'We\'re not trained for this! We do doors!'] },
+    mid: ['That\'s a signal laser! Who gets shot at with a signal laser?', 'Which way\'s up? Has anybody got an up?', 'We\'re not trained for this! We do doors!'] },
   warden: { who: 'WARDEN!', is: /^(warden|wardenGun|captain)$/,
     down: ['Dispatch, one of ours is down. No, one convict. Yes. On her own.', 'Close the line up! Closer!', 'Leave him. The line first.', 'That\'s assault on a Concession officer! That\'s—close up!'],
     low: ['Convict, your suit\'s failing. Kneel, and I\'ll log it as cooperation.', 'She\'s folding. Walk her back.', 'Careful with her. She\'s worth more working.'],

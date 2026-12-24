@@ -45,8 +45,8 @@ function updateEnemy(e, dt) {
     if (!e.aimLine) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); e.aimLine = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .8 })); scene.add(e.aimLine); }
     e.aimLine.visible = true; const pa = e.aimLine.geometry.attributes.position;
     pa.setXYZ(0, e.x + Math.sin(e.yaw) * .5, 1.35, e.z + Math.cos(e.yaw) * .5); pa.setXYZ(1, player.x + shakyOff(e), 1.1, player.z - shakyOff(e)); pa.needsUpdate = true;
-    e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20));
-    if (e.st > aimT(e)) { e.aimLine.visible = false; e.state = 'idle'; e.cd = rnd(1.6, 2.4); if (T.net) fireNet(e); else { const s = shakyOff(e); if (gunFire(e)) fireBolt(e, player.x + player.vx * .15 + s, 1.15, player.z + player.vz * .15 - s); else e.jammed = true; } }
+    e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20)); const lz = laserFoe(e); if (lz) { const k = foeAim(e, aimT(e)), dx = k.x - e.x, dz = k.z - e.z, l = Math.hypot(dx, dz) || 1, u = (l + (e.lkOn ? 9 : 0)) / l; pa.setXYZ(1, e.x + dx * u, 1.35 + (k.y - 1.35) * u, e.z + dz * u); if (e.lkOn) e.yaw += angDiff(e.yaw, Math.atan2(dx, dz)); } /* 16h */
+    if (e.st > aimT(e)) { e.aimLine.visible = false; e.state = 'idle'; e.cd = rnd(1.6, 2.4); if (T.net) fireNet(e); else { const s = shakyOff(e); if (!gunFire(e)) e.jammed = true; else if (lz) foeLaser(e); else fireBolt(e, player.x + player.vx * .15 + s, 1.15, player.z + player.vz * .15 - s); } }
   }
   else if (e.errand && e.state === 'idle' && !G.cut) { const q = e.errand, a = Math.atan2(q.x - e.x, q.z - e.z), r = Math.hypot(q.x - e.x, q.z - e.z); sp = r > .35 ? Math.min(q.sp, r * 3) : 0; mvA = a; e.yaw += angDiff(e.yaw, r > .35 ? a : Math.PI) * Math.min(1, dt * 6); } // sent for something, and it isn't her
   else if (T.runner && e.hasCase && e.state === 'idle' && !G.cut) { const r = runnerAI(e); sp = r.sp; mvA = r.a; e.yaw += angDiff(e.yaw, r.a) * Math.min(1, dt * 8); }

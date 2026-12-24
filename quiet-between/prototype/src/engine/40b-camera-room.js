@@ -41,7 +41,7 @@ function camArm(px, py, pz, want, dt) { camRoot(px, py, pz, _cr); px = _cr.x; pz
   return clamp((1.9 - C.len) / 1.4, 0, 1); }
 // the lens: wider when it's forced in close. The punch-in on a heavy blow rides on top (40)
 let camFovK = 0; function camLens(near, dt) { camFovK = damp(camFovK, near, 6, dt); const base = innerWidth < innerHeight ? 74 : 62, z = PUNCH.zoom > .01 ? PUNCH.zoom : 0; if (z) PUNCH.zoom *= Math.exp(-dt * 7); else PUNCH.zoom = 0;
-  const f = base + CAMR.wide * camFovK - z; if (Math.abs(camera.fov - f) > .02) { camera.fov = f; camera.updateProjectionMatrix(); } }
+  const f = base + CAMR.wide * camFovK * (1 - LAMP.k) - z - (innerWidth < innerHeight ? 13 : 14) * LAMP.k * (ZG.on ? 0 : 1); if (Math.abs(camera.fov - f) > .02) { camera.fov = f; camera.updateProjectionMatrix(); } }
 // nobody between the lens and the fight: her own body when the lens is inside it, and any friend standing in the way
 function camInTheWay() { const c = camera.position, P = player, own = P.h.root.children[0], off = G.photo || G.phase !== 'play' || G.ride, hx = P.x - c.x, hz = P.z - c.z, hd = Math.hypot(hx, hz) || 1;
   const hide = !off && !G.cut && Math.hypot(hd, c.y - 1.45 - (SP ? P.fy || 0 : 0)) < CAMR.hide; if (hide !== !!P.camHid) { P.camHid = hide; if (own) own.visible = !hide; }
@@ -52,7 +52,7 @@ function fightView(p, dt, m, inCombat) { const C = CROOM; let foe = null;
   if (inCombat && !G.cut) { foe = p.hold && p.hold.t && p.hold.t.alive ? p.hold.t : ACTIONS[p.state] && p.lungeTo && p.lungeTo.alive ? p.lungeTo : null; let nd = 7;
     let th = null, td = 6; for (const e of enemies) { if (!e.alive || e.fled) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < td && (e.state === 'windup' || e.charging || e.chg)) { td = d; th = e; } if (!foe && d < nd - (e === C.foe ? .8 : 0)) { nd = d; C.near = e; } }
     foe = foe || p.face || (nd < 7 ? C.near : null); C.threat = th; }
-  C.foe = foe; const d = foe ? Math.hypot(foe.x - p.x, foe.z - p.z) : 9; C.w = damp(C.w, foe ? 1 - clamp((d - 3.4) / 2.6, 0, 1) : 0, foe ? 3 : 1.6, dt);
+  if (LAMP.on()) foe = null; C.foe = foe; const d = foe ? Math.hypot(foe.x - p.x, foe.z - p.z) : 9; C.w = damp(C.w, foe ? 1 - clamp((d - 3.4) / 2.6, 0, 1) : 0, foe ? 3 : 1.6, dt);
   if (!foe || G.t - lastLook < 1.1) return; // a hand on the camera has the last word
   const line = Math.atan2(-(foe.x - p.x), -(foe.z - p.z)), off = angDiff(line, camYaw), acting = !!ACTIONS[p.state], rate = acting ? 3.2 : m < .3 ? 2 : .9;
   // the side: the one she's already on, unless there's a wall there

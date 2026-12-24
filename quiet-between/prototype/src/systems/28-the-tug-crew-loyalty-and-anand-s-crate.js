@@ -21,9 +21,9 @@ const LOYAL_Q = {
 const lampDue = () => !!(SAVE.drops || {}).harbor && !SAVE.lamp;
 function lampGift(c) { if (!lampDue()) return false; c.talking = G.t + 26; flushStale(0); SAVE.lamp = 1; saveGame(); learn('lamp', true);
   say(L('NOOR', 'Left arm. Hold it out.'), { fn: () => lampSfx('lp-strap', .9, () => SFX.ui()) }, 'She does the straps up like she\'s angry with them.', L('TENDER', 'What is it?'),
-    L('NOOR', 'A ship\'s signal. Voyage-made. It\'s how the six of them talked, the whole way across. My family kept them lit.'), L('NOOR', 'I\'ve had the limiter out. It isn\'t a light any more. It\'s just rude.'), L('TENDER', 'You hate me, Noor.'),
+    L('NOOR', 'A ship\'s signal laser. Voyage-made. It\'s how the six of them talked, the whole way across. My family kept them lit.'), L('NOOR', 'I\'ve had the limiter out. It isn\'t a light any more. It\'s just rude.'), L('TENDER', 'You hate me, Noor.'),
     L('NOOR', 'Yes. And a dead convict is paperwork, and I do the paperwork.'), L('NOOR', 'Not in here. Not in anything with air in it. It goes through a person and it doesn\'t stop to think.'), L('TENDER', 'I know that rule. I taught it.'), L('NOOR', 'Then you\'ll be good at it.'),
-    { fn: () => hint(`The signal lamp · on Harbor, ${KEY.lamp}: tap for a pulse, hold to draw it in`, 6) }); return true; }
+    { fn: () => hint(`The signal laser · for outdoors, on Harbor`, 6) }); return true; }
 function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
