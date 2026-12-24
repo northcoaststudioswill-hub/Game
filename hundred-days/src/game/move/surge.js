@@ -29,7 +29,7 @@ export class Surge {
   get on() { return !!this.now; }
   /** Is there to be one today? The same answer however often it's asked. */
   today(day) {
-    const S = this.S, G = this.G; if (S.day === day) return !S.over; const w = WHEN[S.n]; if (!w || day < w[0] || day > w[1] || day === 50 || day >= 96 || !G.action.enabled || G.campaign.S.away) return false;
+    const S = this.S, G = this.G; if (S.day === day) return !S.over; const w = WHEN.find((q) => day >= q[0] && day <= q[1]); if (!w || S.log.some((l) => l.day >= w[0] && l.day <= w[1]) || day === 50 || day >= 96 || !G.action.enabled || G.campaign.S.away) return false;
     const st = this._street(day); if (!st) return false; Object.assign(S, { day, st: st[0], d: st[1], over: false }); return true;
   }
   /** The street with the most of it left, and how far up somebody can stand and still have colour round them. */
@@ -45,17 +45,17 @@ export class Surge {
     const l = G.citizens.filter(ok).sort((a, b) => b.trust - a.trust || a.dna.seed - b.dna.seed); return l[(G.day + this.S.n) % Math.min(4, l.length)] || null;
   }
   _ready() {
-    const G = this.G, P = G.player, C = G.campaign; if (this.H.run && !this.H.run.perch || G.hour < 8.6 || G.hour > 16.4 || G.dialog || G.fadeTo || !G.rooms.outdoors || G.room || P.state !== 'free' || P.pos.x < -40 || G.campaign.run || C.muted || G.errands.race || G.action.rescue.cur || G.action.lamprun.run || G.still.inT || C.atWinding() || G.wait.on) return false;
-    if (C.upcoming().some((u) => u.h - G.hour < 1.3)) return false; return P.energy > 0.2;
+    const G = this.G, P = G.player, C = G.campaign; if (this.H.run && !this.H.run.perch || G.hour < 7.6 || G.hour > 17 || G.dialog || G.fadeTo || !G.rooms.outdoors || G.room || P.state !== 'free' || P.pos.x < -40 || G.campaign.run || C.muted || G.errands.race || G.action.rescue.cur || G.action.lamprun.run || G.still.inT || C.atWinding() || G.wait.on) return false;
+    if (C.upcoming().some((u) => u.h - G.hour < 1)) return false; return P.energy > 0.2;
   }
 
   /** Every frame of the action layer. */
   update(dt, ctx) {
     if (this.now) return; if ((this._t = (this._t || 0) - dt) > 0) return; this._t = 0.5;
-    if (!this.today(ctx.day)) return; if (this.quiet === undefined) this.quiet = 6; if (!this._ready()) return; if ((this.quiet -= 0.5) > 0) return; this.quiet = undefined; this.begin();
+    if (!this.today(ctx.day)) return; if (this.quiet === undefined) this.quiet = 2.5; if (!this._ready()) return; if ((this.quiet -= 0.5) > 0) return; this.quiet = undefined; this.begin();
   }
   begin() {
-    const G = this.G, H = this.H, S = this.S, st = G.still, P = G.player, c = this._who(); if (!c) { S.over = true; return; }
+    const G = this.G, H = this.H, S = this.S, st = G.still, P = G.player, c = this._who(); if (!c || !STREET[S.st]) return;
     if (H.run) H.cancel(); H._ready(); const [s, street, end] = STREET[S.st], [x, z] = onStreet(s, S.d, 0.8), at = V(x, 0, z), key = KEY_OF[c.dna.id], n = first(c), out = Math.atan2(at.x, at.z), drop = H._lift(c, at, out); c.env.surfaceY = 0; c.body.overlay('point', 0.2);
     const far = P.pos.distanceTo(at), T0 = clamp(far / P.runSpeed + 10, 17, 30), m = (d) => st.field.metres(...onStreet(s, d, 0)), top = clamp(m(S.d) + 7, 0, st.true); let t = T0, wave = top, told = false, lost = false, phase = 'warn', tick = 0, ebb = 0; const goal = clamp(Math.min(20.5, st.true - 9), 13.5, 21), v = P.runSpeed * PACE[P.move.help];
     S.over = true; S.n++; this._clear(s); G.sound.bell?.(1); G.rumble(0.7, 0.3, 900); st.show.street?.(s);
