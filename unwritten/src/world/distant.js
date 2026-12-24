@@ -21,6 +21,9 @@ const underMeru = (x, z) => (inRect(MERU, x, z) > 0 ? Math.max(inRect(MERU, x, z
 /** In the Low Country, or near enough that a mesa here would stand into it. */
 const inLow = (x, z) => x > LOW.x0 - 170 && x < LOW.x1 + 170 && z > LOW.z0 - 170 && z < LOW.z1 + 170;
 
+/** A mesa north of the Low Country, set back until its foot (as much as 3.3 of its radius out) is off that ground: one stood over the whole north-west of it, and he could walk in under its skin. */
+const back = (z, R) => (z < LOW.z0 ? Math.min(z, LOW.z0 - R * 3.3) : z);
+
 /** Height of the lowlands below the northern edge. */
 export const lowY = (x, z) => {
   const d = Math.hypot(x, z + 60);
@@ -79,7 +82,7 @@ export function buildDistance(env) {
     const R = 45 + r() * 110, H = 50 + r() * 120 + dist * 0.05;
     if (x + R * 3.3 > MESH.x0 && x - R * 3.3 < MESH.x1 && z + R * 3.3 > MESH.z0) { r(); r(); continue; }   // (its foot stood in the Descent's arena)
     far.push(butte(strata, {
-      x, z, y0: lowY(x, z) - 20, height: H + 20, radius: R, sx: 1 + r() * 1.2, yaw: r() * TAU, seed: 400 + k,
+      x, z: x > LOW.x0 ? back(z, R) : z, y0: lowY(x, x > LOW.x0 ? back(z, R) : z) - 20, height: H + 20, radius: R, sx: 1 + r() * 1.2, yaw: r() * TAU, seed: 400 + k,
       rowH: 4.5 / detail, segLen: 14 / detail, amp: 4.5, erosion: 2.0, erosionFreq: 0.03, fracture: 3, lobes: 0.24, lobeFreq: 1.5, lobeV: 0.004,
       profile: [[0, 1.5], [0.25, 1.12], [0.4, 1.0], [0.9, 0.93], [1, 0.86]], capRise: 3,
       coord: (p) => p.y * 0.085 + 4.0 + k * 0.6, minBed: 0.3,
@@ -94,7 +97,7 @@ export function buildDistance(env) {
     if (Math.abs(Math.atan2(z - 4, x - 120) - Math.atan2(A.z - 4, A.x - 120)) < 0.22 && dist < Math.hypot(A.x - 120, A.z) + 260) continue;
     const R = 40 + r() * 90, H = 45 + r() * 110 + dist * 0.05;
     far.push(butte(strata, {
-      x, z, y0: lowY(x, z) - 20, height: H + 20, radius: R, sx: 1 + r() * 1.1, yaw: r() * TAU, seed: 430 + k,
+      x, z: x > LOW.x0 ? back(z, R) : z, y0: lowY(x, x > LOW.x0 ? back(z, R) : z) - 20, height: H + 20, radius: R, sx: 1 + r() * 1.1, yaw: r() * TAU, seed: 430 + k,
       rowH: 6 / detail, segLen: 20 / detail, amp: 4.5, erosion: 2.0, erosionFreq: 0.03, fracture: 3, lobes: 0.24, lobeFreq: 1.5, lobeV: 0.004,
       profile: [[0, 1.5], [0.25, 1.12], [0.4, 1.0], [0.9, 0.93], [1, 0.86]], capRise: 3,
       coord: (p) => p.y * 0.085 + 4.0 + k * 0.7, minBed: 0.3,
