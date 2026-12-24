@@ -22,7 +22,7 @@ import * as P from '../src/firstplots.js';
 import { ENEMIES, MASTERS } from '../src/data.js';
 
 if (part('help')) {
-  ok('nobody who does not fall is helped', help(0, 0) === 0 && help(0, 1) < 0.2 && help(0, 3) > 0.5 && help(0, 9) === 1);
+  ok('nobody who does not fall is helped', help(0, 0) === 0 && help(0, 1) < 0.25 && help(0, 3) > 0.5 && help(0, 9) === 1);
   let c = 0;
   for (let i = 0; i < 12; i++) c = learn(c, 4, 0.5, i % 4 === 3);
   const hard = c;

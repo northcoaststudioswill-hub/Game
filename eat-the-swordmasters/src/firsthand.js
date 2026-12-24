@@ -9,8 +9,8 @@
 import { Exact as Math } from './exact.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const TOP = 0.6; // the most that is carried from one room to the next
-// the first fall is anybody's. It is the second and the third that say something
-const FELL = [0, 0.14, 0.4, 0.65, 0.85, 1];
+// the first fall is anybody's, so it says little. It is the second and the third that say something
+const FELL = [0, 0.17, 0.46, 0.7, 0.88, 1];
 export const help = (carry = 0, fell = 0) => clamp((carry || 0) + FELL[clamp(fell | 0, 0, 5)], 0, 1);
 // one master in particular (led.first.by). Whoever went home after four falls to the cook does not start again from nothing with her.
 // m: what is remembered, 0 to 4, in falls. how: 'won' or 'left'. It goes down again one at a time, for as long as they are beaten well
