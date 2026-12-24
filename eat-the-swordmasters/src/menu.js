@@ -37,7 +37,11 @@ export class Menu {
     p.setAttribute('aria-labelledby', 'mn-t');
     document.body.append(p);
     p.addEventListener('focusin', () => this.seen());
-    p.addEventListener('pointerover', (e) => e.pointerType === 'mouse' && this.seen(e.target.closest('[data-k]')));
+    // whoever was pointed at last stays there, or nobody could go over with the mouse to have a look at them
+    p.addEventListener('pointerover', (e) => {
+      const q = e.pointerType === 'mouse' && e.target.closest('[data-k]');
+      if (q) this.seen(q);
+    });
     // turn whoever it is round with a thumb
     const w = $('mn-win');
     let at = null;

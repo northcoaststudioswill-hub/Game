@@ -73,7 +73,8 @@ if (part('before')) {
   );
   ok(
     'and the larder does not give it away',
-    !/Alone|the water|bottom step|Under the|Nobody eats/i.test(r.larder) && !r.doors.some((c) => /hold|ward|stake|dark|chase|feast|shut/.test(c)),
+    !/Alone|the water|bottom step|Under the|Nobody eats/i.test(r.larder) &&
+      !r.doors.some((c) => /hold|ward|stake|dark|chase|feast|shut/.test(c)),
   );
 }
 // ---- down, and back up

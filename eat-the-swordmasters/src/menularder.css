@@ -11,6 +11,7 @@
   opacity: 0.8;
 }
 .lardgo {
+  min-height: 44px;
   font-size: clamp(25px, 4.6vh, 42px);
 }
 /* a list with a small drawing at the front of each */

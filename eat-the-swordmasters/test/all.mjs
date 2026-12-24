@@ -49,6 +49,7 @@ const T = [
   ['road', ['test/road.mjs', '6'], 10],
   ['coast', ['test/coast.mjs'], { before: 7, map: 9, end: 9 }],
   ['hit', ['test/hit.mjs'], { duels: 40, page: 60, floor: 20, sound: 12 }],
+  ['larder', ['test/larder.mjs'], { 'words,blows': 25, full: 45, 'new,half': 35, pages: 15, 'swords,choose': 35, 'hands,notes': 20, scenes: 40, leak: 35 }], // prettier-ignore
   ['kid', ['test/kid.mjs'], 6],
   ['kidpage', ['test/kidpage.mjs'], { home: 13, last: 11, saves: 9, phone: 9 }],
   ['wide', ['test/wide.mjs', '4'], 40],

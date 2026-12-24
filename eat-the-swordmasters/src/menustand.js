@@ -53,7 +53,7 @@ export class Stand {
     this.ringM.color.copy(C(line));
     this.sky = C(sky);
   }
-  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, sil (only the shape of them: a colour), tick(o, t, dt, rig),
+  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, wait (longer, for something that takes some making), sil (only the shape of them: a colour), tick(o, t, dt, rig),
   // make(group, stand) -> { update(dt, t), dispose(), after(w, h, dt): once the camera is where it would be, air(): lights and haze of its own } }. Nothing: an empty floor
   look(v) {
     if (typeof v === 'string') v = { who: v };
@@ -61,7 +61,7 @@ export class Stand {
     this.v = v;
     if (key === this.key) return;
     this.key = key;
-    this.late = 0.07; // somebody running down a list does not want every one of them made
+    this.late = (v && v.wait) || 0.07; // somebody running down a list does not want every one of them made
     this.next = v;
   }
   put(v) {

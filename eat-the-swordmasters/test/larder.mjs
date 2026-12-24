@@ -1,6 +1,6 @@
 // The larder: every page of every kind, for somebody new and somebody who has been everywhere, by every pair of hands; every blow of everybody, against the
 // rules; every sword; choosing one from each place it is asked; scenes watched and stopped; two hundred bodies, and nothing left behind.
-//   PART=words | blows | pages | hands | choose | scenes | leak | notes node test/larder.mjs
+//   PART=words | blows | new | half | full | pages | swords | hands | choose | scenes | leak | notes node test/larder.mjs
 import { launch, open, ok, done, part } from './lib.mjs';
 import { FRESH, MID, FULL } from './larderlib.mjs';
 import { MASTERS, ENEMIES, BLADES, TECHS, HUNTER } from '../src/data.js';
@@ -49,6 +49,14 @@ const b = await launch(),
       window.G = __ets;
       window.M = G.menu;
       window.go = (n) => adv(n, null, false);
+      // the same, in two long steps: only for getting somebody to come and stand there
+      window.hop = () => {
+        const r = G.R.render;
+        G.R.render = () => {};
+        G.step(0.1);
+        G.step(0.1);
+        G.R.render = r;
+      };
       window.at = (k) => {
         const e = document.querySelector(`#mn-b [data-k="${k}"]`);
         if (e) (e.focus({ preventScroll: true }), M.seen(e));
@@ -188,71 +196,71 @@ if (part('blows')) {
   ok('somebody who has only been met keeps the rest of it to themselves', m.lamp.includes(false) && m.lamp.includes(true) && !m.reed.includes(false), m); // prettier-ignore
 }
 // ---------------------------------------------------------------- every page there is
-if (part('pages'))
-  for (const [name, save] of [
-    ['somebody new', FRESH],
-    ['half way', MID],
-    ['somebody who has been everywhere', FULL],
-  ]) {
-    const off = [];
-    let n = 0;
-    for (const [w, h] of SIZES) {
-      const p = await start(save, { viewport: { width: w, height: h } }),
-        r = await p.evaluate((big) => {
-          const o = [];
-          let n = 0;
-          const look = (where) => {
-            n++;
-            go(3);
-            o.push(...wrong(where));
-          };
-          G.larder();
-          look('home');
-          const parts = keys();
-          for (const k of parts) {
-            at(k);
-            go(6);
-            M.open('larder', null, k);
-            look(k);
-            const groups = keys().filter((q) => /^[ghw]_/.test(q) && document.querySelector(`.lardpick [data-k="${q}"]`));
-            for (const g of groups.length ? groups : ['']) {
-              if (g) document.querySelector(`#mn-b [data-k="${g}"]`).click();
-              look(k + ' ' + g);
-              // everybody in the list, one after another. The whole of it at one size, and some of it at the others
-              const L = keys().filter((q) => q !== 'none' && !document.querySelector(`.lardpick [data-k="${q}"]`));
-              L.forEach((q, i) => {
-                if (big ? i % 7 && L.length > 30 : i % 11) return;
-                at(q);
-                go(6);
-                if (M.stand.late > 0) o.push(`${k} ${q}: nobody came`);
-              });
-            }
-            M.back();
+for (const [name, save, id] of [
+  ['somebody new', FRESH, 'new'],
+  ['half way', MID, 'half'],
+  ['somebody who has been everywhere', FULL, 'full'],
+]) {
+  if (!part(id)) continue;
+  const off = [];
+  let n = 0;
+  for (const [w, h] of SIZES) {
+    const p = await start(save, { viewport: { width: w, height: h } }),
+      r = await p.evaluate((big) => {
+        const o = [];
+        let n = 0;
+        const look = (where) => {
+          n++;
+          hop();
+          o.push(...wrong(where));
+        };
+        G.larder();
+        look('home');
+        const parts = keys();
+        for (const k of parts) {
+          at(k);
+          hop();
+          M.open('larder', null, k);
+          look(k);
+          const groups = keys().filter((q) => /^[ghw]_/.test(q) && document.querySelector(`.lardpick [data-k="${q}"]`));
+          for (const g of groups.length ? groups : ['']) {
+            if (g) document.querySelector(`#mn-b [data-k="${g}"]`).click();
+            look(k + ' ' + g);
+            // everybody in the list, one after another. The whole of it at one size, and some of it at the others
+            const L = keys().filter((q) => q !== 'none' && !document.querySelector(`.lardpick [data-k="${q}"]`));
+            L.forEach((q, i) => {
+              if (big ? i % 7 && L.length > 30 : i % 11) return;
+              at(q);
+              hop();
+              if (M.stand.late > 0) o.push(`${k} ${q}: nobody came`);
+            });
           }
-          // a page for each of everybody
-          for (const [id, L, tabs] of [
-            ['lardwho', [...G.lard.list.who().filter((k) => G.lard.notes.met(k)), ...G.lard.list.seen()], ['about', 'blows']],
-            ['lardsword', G.lard.swords.shown().filter(G.lard.swords.has), ['about', 'blows']],
-          ])
-            // prettier-ignore
-            L.forEach((k, i) => {
+          M.back();
+        }
+        // a page for each of everybody
+        for (const [id, L, tabs] of [
+          ['lardwho', [...G.lard.list.who().filter((k) => G.lard.notes.met(k)), ...G.lard.list.seen()], ['about', 'blows']],
+          ['lardsword', G.lard.swords.shown().filter(G.lard.swords.has), ['about', 'blows']],
+        ])
+          // prettier-ignore
+          L.forEach((k, i) => {
               if (!big && i % 5) return;
               for (const t of tabs) {
                 M.open(id, { k, small: G.lard.list.small.includes(k) }, t);
-                go(6);
+                hop();
                 look(`${id} ${k} ${t}`);
                 M.back();
               }
             });
-          M.back();
-          return { o, n, shut: G.panel };
-        }, w === 1280);
-      off.push(...r.o.map((s) => `${w}: ${s}`));
-      n += r.n;
-      if (r.shut !== 'title') off.push(`${w}: it did not shut: ${r.shut}`);
-    }
-    ok(`${name}: ${n} pages, at three sizes, and nothing off the edge or too small`, !off.length, one([...new Set(off)], 8));
+        M.back();
+        return { o, n, shut: G.panel };
+      }, w === 1280);
+    off.push(...r.o.map((s) => `${w}: ${s}`));
+    n += r.n;
+    if (r.shut !== 'title') off.push(`${w}: it did not shut: ${r.shut}`);
   }
+  ok(`${name}: ${n} pages, at three sizes, and nothing off the edge or too small`, !off.length, one([...new Set(off)], 8));
+}
 if (part('pages')) {
   // nothing is given away
   const p = await start(FRESH),
@@ -626,7 +634,7 @@ if (part('leak')) {
           const [t, k] = L[i % L.length];
           M.to(t);
           at(k);
-          adv(7, null, true);
+          adv(13, null, true);
           n++;
         }
         M.to('masters');

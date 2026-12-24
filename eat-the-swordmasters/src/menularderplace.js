@@ -98,6 +98,7 @@ export function places(X) {
     return {
       key,
       yaw: 0,
+      wait: 0.16,
       make() {
         world();
         const C = [],
@@ -197,7 +198,7 @@ export function places(X) {
     spared = () => homes(c.shore.S, led()).filter((k) => k !== 'first'),
     ate = () => Object.keys(led().m).filter((k) => led().m[k].ate > 0 && SCHOOL[k]).slice(0, 5), // prettier-ignore
     many = (k) => {
-      const n = spared().filter((q) => SCHOOL[q]).map((q) => SCHOOL[q]), // prettier-ignore
+      const n = spared().filter((q) => SCHOOL[q]).slice(0, 5).map((q) => SCHOOL[q]), // prettier-ignore
         T = ENDINGS[k].text.map((l) => l.replace('{who}', n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || 'nobody yet')); // prettier-ignore
       return T;
     },
@@ -270,6 +271,7 @@ export function places(X) {
   const theatre = (id, small) => ({
     key: (small ? 'glimpse_' : 'scene_') + id,
     yaw: 0,
+    wait: small ? 0.2 : 0.02,
     make() {
       world();
       const q = SHOWS.find((s) => s.id === id).make(),

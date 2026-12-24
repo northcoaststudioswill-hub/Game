@@ -142,6 +142,12 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
 - Words: sentence case, short, in the game's voice, but a menu says plainly what a button does. "Leave the hunt", never a riddle. Numbers mean something or are not shown.
 - Still true: nothing is shown before its turn (`c.has(id)`); what is locked may be a shape with a hint only if the thing it hints at has been met. A new player sees few things.
 - Must work with mouse, keys only, pad only and one thumb; at 1280x720, 1920x1080, 740x360, 390x844 and with the text size at its largest; with movement off. 44 px to touch.
+- The larder is `menularder*.js`, and its top comment says which file is which. A part of it is `X.part(id, { name, count, body, view, on })`. Everything in it is
+  worked out from the tables: a new master, small one, sword, growth, art or stranger is there at once, and its blows have a name and an answer
+  (`menularderwords.js`). What it does need: a line in `SMALL`, `TUNES` or `PLACES` (`menulardersay.js`), and a size in `menulardersize.js`. `test/larder.mjs` says which is missing.
+- To show a fight in a menu use the `Yard` (`menularderyard.js`): a real `Sim`, the real bodies and marks, slowed or held as you like, and nothing of the hunt touched.
+  `menulardershow.js` is what the hero does in it, as lists of presses. To show a place or a scene, borrow the inks first and give them back: `lend()` in `world.js`.
+- `led.lard` is the larder's own notes (`menulardernote.js`): falls to each of them, the quickest, how much of them you have seen, tunes, places, scenes. A save from before has none, and everything that can be worked out without it is.
 - `panel` is 'menu' for all of them. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place

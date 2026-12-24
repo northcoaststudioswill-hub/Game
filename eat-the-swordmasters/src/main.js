@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Sim, DT, ARENA } from './sim.js';
-import { GLINT, ENEMIES, MASTERS, TECHS, LESSONS, MUTATIONS, FLOORS, DIFFS, ENDINGS, BLADES, DEEP, SCHOOL, OPENING } from './data.js';
+import { GLINT, ENEMIES, MASTERS, TECHS, LESSONS, MUTATIONS, FLOORS, DIFFS, ENDINGS, BLADES, DEEP, SCHOOL } from './data.js';
 import { rooms, enterRoom, DOORS, TRAITS, offers, claim, seat, resolve } from './run.js';
 import { Wide, WGL } from './wide.js'; // the longer climb: wide*.js
 import { isRival } from './widerivals.js';
@@ -53,7 +53,8 @@ import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Menu } from './menu.js'; // every full screen that is not the game: DESIGN.md, "Menus"
 import { front } from './menufront.js'; // the words on the title
-import { larder as larderOf } from './menularder.js';
+import { OPENING } from './data.js';
+import { larder as larderOf } from './menularder.js'; // everybody you have met: menularder*.js
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
 import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
@@ -2403,7 +2404,20 @@ front(menu, { title });
 // the larder and the swords: menularder*.js
 const lard = larderOf(
   menu,
-  Object.assign(Object.create(menu.c), { setLed: (p) => setLed(p), coast, upper, depths, kid, shore, story, live, pell, world, title, carry }),
+  Object.assign(Object.create(menu.c), {
+    setLed: (p) => setLed(p),
+    coast,
+    upper,
+    depths,
+    kid,
+    shore,
+    story,
+    live,
+    pell,
+    world,
+    title,
+    carry,
+  }),
 );
 // whoever this is, wearing whatever they had on
 function dressAs(q, L, r) {

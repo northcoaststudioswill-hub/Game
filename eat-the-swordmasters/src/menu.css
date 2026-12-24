@@ -539,6 +539,12 @@ button.mtile:focus-visible {
   #mn-t {
     font-size: 32px;
   }
+  #mn-f {
+    gap: 4px 16px;
+  }
+  #mn-f kbd {
+    display: none;
+  }
   @keyframes mnleaf {
     from {
       translate: 0 30vh;
