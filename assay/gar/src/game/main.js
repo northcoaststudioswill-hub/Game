@@ -719,7 +719,7 @@ async function victory() {
     await wait(2.4);
     ui.hideCard();
   } else { ui.setVeil(true); await wait(0.7); }
-  K.pose = null; cue(K, null); cue(V, null);
+  if (G.run) { ui.hideCard(); await fordGoes(); } K.pose = null; cue(K, null); cue(V, null);
   if (G.run) {
     G.ledger.seen.fordTaken = (G.ledger.seen.fordTaken || 0) + 1; saveLedger(G.ledger); G.run.felled += 1;   /* Vant */
     if (G.run.i >= G.run.rooms.length - 1) return endRun('taken');
@@ -1368,7 +1368,7 @@ async function roomCleared() {
   if (!(R.set ? false : await lastDown(R)) && K.alive() && K.state !== 'down') K.act('flick', { force: true });
   const SET = R.set ? BOSSES[R.set] : null;
   if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); twoHouses('go');
-    { const gy = G.world.height(K.pos.x, K.pos.z); K.facing = Math.atan2(-0.8 - K.pos.x, -12 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); const u = K.forward(), at = (b, s, h) => [K.pos.x - u.x * b + u.z * s, gy + h, K.pos.z - u.z * b - u.x * s], a = [at(3.0, 1.1, 2.1), [-0.9, 0.9, -11]], b = [at(3.9, 1.5, 2.7), [-0.9, 0.9, -11]], put = partAllies(a, b); G.cam.cut(a, b, 3.4); ui.card(SET.win, null, 2.4); await wait(3.0); put(); }   /* they are going */
+    { const gy = G.world.height(K.pos.x, K.pos.z); K.facing = Math.atan2(-0.8 - K.pos.x, -12 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); const u = K.forward(), at = (b, s, h) => [K.pos.x - u.x * b + u.z * s, gy + h, K.pos.z - u.z * b - u.x * s], a = [at(3.0, 1.1, 2.1), [-0.9, 0.9, -11]], b = [at(3.9, 1.5, 2.7), [-0.9, 0.9, -11]], put = partAllies(a, b); G.cam.cut(a, b, 3.4); ui.card(SET.win, null, 2.4); await wait(3.0); put(); }   /* they are going */ await valleyUp();
     twoHouses(null); lampCrowd(false); K.facing = Math.atan2(A.c[0] - K.pos.x, A.c[1] - 4 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport();
     for (const t of SET.outro) { let put = null;
       if (t === SET.outro[0]) { const h = head(K), u = K.forward(), s = new THREE.Vector3(u.z, 0, -u.x), p = (d, w, y) => [h.x + u.x * d + s.x * w, h.y + y, h.z + u.z * d + s.z * w], a = [p(1.15, 0.75, -0.12), p(0, 0.04, -0.36)], b = [p(1.05, 0.35, -0.2), p(0, 0, -0.33)], T = readT(t, 3.2), at1 = onWord(t, 'WHAT IS', T) - 0.1; put = partAllies(a, b); G.cam.cut(a, b, at1 + 0.3); beat(at1, () => { cue(K, { face: 'mask' }); G.cam.cut(closeUp(K, 1.5, -0.3, 0.02), closeUp(K, 1.15, -0.16, 0), T - at1 + 0.4); }); }   /* the gilt in the sun; and then what it is on */
@@ -1558,6 +1558,7 @@ async function bread(frac, sub) {
     K.facing = best; K.place(); } K.pose = 'bread'; K.anim.altRate = 5; K.anim.force = true; K.anim.replant(); K.anim.cape?.teleport(); cue(K, { face: 'mask', look: null });
   const fw = K.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), gy = G.world.height(K.pos.x, K.pos.z), at = (d, sx, h) => K.pos.clone().addScaledVector(fw, d).addScaledVector(sd, sx).setY(gy + h).toArray();
   tread(K.pos.x + fw.x * 0.3, K.pos.z + fw.z * 0.3, 1.1, 1, 0.2); { const p = at(0.35, -0.62, 0); layBlade(K, p[0], p[2], K.facing + 0.5); }
+  if (CROWD && !G.world.inside) partCrowd(at(2.2, 1.15, 0), at(-2.6, -0.7, 0), K.pos.toArray(), 2.3);   /* the ones who stood behind him at the end of a big day are not stood on top of his supper */
   const S = K.c.sockets; S.gripR.add(M.a); S.gripL.add(M.b); M.a.visible = M.b.visible = true; M.fl.visible = false; S.gripR.add(M.fl); M.a.position.set(0, 0, 0); M.b.position.set(0, 0, 0);
   for (const [d, w] of [[1.95, 0.95], [2.2, 1.15], [1.3, 0.6]]) { const p = at(d, w, 0); tread(p[0], p[2], 0.8, 1, 0.2); }   /* no grass up in front of the lens */
   // whoever stood with him sits down too
@@ -2137,19 +2138,7 @@ function bizProps(folk, table = BUSINESS) {
       G.chopBlock.position.set(o.block.x, G.world.height(o.block.x, o.block.z), o.block.z); G.chopBlock.visible = true;
     }
     if (o.slate && f.c.sockets.gripL) {
-      if (!f.slate) {
-        const g = new THREE.Group(), fr = new THREE.MeshStandardMaterial({ color: '#6a4a32', roughness: 0.7 }), sl = new THREE.MeshStandardMaterial({ color: '#2a2c2e', roughness: 0.6 });
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.014, 0.27), fr); g.add(frame);
-        const face = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.016, 0.24), sl); g.add(face);
-        // the column in chalk, and one more name below it with a box drawn round it
-        const ch = new THREE.MeshBasicMaterial({ color: '#cfcac0' });
-        for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06 + (k * 37 % 5) * 0.012, 0.002, 0.004), ch); m.position.set(-0.03, 0.0095, -0.1 + k * 0.017); g.add(m); }
-        const bx = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.002, 0.024), ch); bx.position.set(-0.02, 0.0095, 0.085); g.add(bx);
-        const bi = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.0025, 0.016), sl); bi.position.set(-0.02, 0.0098, 0.085); g.add(bi);
-        const nm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.0028, 0.004), ch); nm.position.set(-0.02, 0.0102, 0.085); g.add(nm);
-        g.rotation.set(0.7, 0, Math.PI / 2); g.position.set(0, -0.02, 0.1);   /* tipped back toward her, to be written on */
-        f.c.sockets.gripL.add(g); f.slate = g;
-      }
+      slateFor(f);
       f.slate.visible = true;
     }
   }
@@ -2294,7 +2283,7 @@ async function talkLines(lines, f, shots) {
     }
     const [who, text] = L, i = lines.indexOf(L);
     if (bookNote(G.ledger, G.bookCtx, who, text)) G.bookNew = (G.bookNew || 0) + 1;
-    const own = shots?.[i] || W.shotOf?.[text]; own?.();   /* a line can bring its own shot */
+    const own = shots?.[i] || W.shotOf?.[text] || G.saidOver?.[text]; own?.();   /* a line can bring its own shot */
     const t0 = G.t, dur = Math.max(Math.min(9, Math.max(2.6, 1.0 + text.length * 0.055)), Voice.len(who, text) + 0.6);
     // who says it: the mouth moves on it, the others turn to it, and the face goes with the words
     const sp = speakerOf(who, f), o = sp && folkOf(sp), KA = KAEL_ACT[text], M = sp !== K && manner(o, W);
@@ -2318,7 +2307,7 @@ async function talkLines(lines, f, shots) {
     await new Promise(res => { const k = () => {
       if (sg && !sN && G.t - t0 > sOn) { sN = 1; ui.plate(sg[2]); } else if (sN === 1 && G.t - t0 > sOff) { sN = 2; ui.plate(null); }
       if (beats && bi + 1 < beats.length && G.t - t0 > beats[bi + 1][0] * dur) { bi++; const sat = who1.sit; play(who1, o1, beats[bi][1], beats[bi][2], beats[bi][3]); if (sat && !who1.sit && shot === who1) onto(who1, K, 0.3, 1.8, true); }   /* he gets up, and the lens with him */
-      if ((W.tap && G.t - t0 > 0.35) || G.t - t0 > dur) { for (const b of beats?.slice(bi + 1) || []) if (b[2]?.startsWith('stand:')) play(who1, o1, null, b[2]); res(); }   /* tapped on before he was up: he is up */
+      if ((W.tap && G.t - t0 > 0.35) || (G.tapAt || 0) > t0 + 0.35 || G.t - t0 > dur) { for (const b of beats?.slice(bi + 1) || []) if (b[2]?.startsWith('stand:')) play(who1, o1, null, b[2]); res(); }   /* tapped on before he was up: he is up */
       else setTimeout(k, 30); }; k(); });
     if (sp && sp !== K && !M) { cue(sp, { face: undefined }); if (o && !o.guard) sp.pose = o.pose1 || null; }
     if (o?.guard) sp.pose = null;
@@ -4067,6 +4056,21 @@ function mend(f) {
 let RING = null;   // Lucan's circlet, once it is on the stone
 const UPRIGHT = { spine: [4, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] };   // knelt, but with the face up where the shot can read it
 // down on his knees where the ending wants him, whatever the fight left him doing
+// the slate somebody keeps the column on, in the left hand
+function slateFor(f) {
+  if (f.slate) return;
+  const g = new THREE.Group(), fr = new THREE.MeshStandardMaterial({ color: '#6a4a32', roughness: 0.7 }), sl = new THREE.MeshStandardMaterial({ color: '#2a2c2e', roughness: 0.6 });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.014, 0.27), fr); g.add(frame);
+  const face = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.016, 0.24), sl); g.add(face);
+  // the column in chalk, and one more name below it with a box drawn round it
+  const ch = new THREE.MeshBasicMaterial({ color: '#cfcac0' });
+  for (let k = 0; k < 10; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06 + (k * 37 % 5) * 0.012, 0.002, 0.004), ch); m.position.set(-0.03, 0.0095, -0.1 + k * 0.017); g.add(m); }
+  const bx = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.002, 0.024), ch); bx.position.set(-0.02, 0.0095, 0.085); g.add(bx);
+  const bi = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.0025, 0.016), sl); bi.position.set(-0.02, 0.0098, 0.085); g.add(bi);
+  const nm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.0028, 0.004), ch); nm.position.set(-0.02, 0.0102, 0.085); g.add(nm);
+  g.rotation.set(0.7, 0, Math.PI / 2); g.position.set(0, -0.02, 0.1);   /* tipped back toward her, to be written on */
+  f.c.sockets.gripL.add(g); f.slate = g;
+}
 function onKnees(f, pos, facing, pose = 'kneel') {
   f.hp = 0; f.lift = 0; f.air = f.hover = f.hovering = false; f.vy = f.spin = f.tiltP = f.tiltR = 0; f.state = 'cine'; f.action = null; f.pull = null; f.vel.set(0, 0, 0); f.move.set(0, 0);
   if (pos) f.pos.copy(pos); f.facing = facing; f.poses = f.poses || posesFor(f.c); f.anim.stop(0.01);
@@ -4399,8 +4403,8 @@ function endShot(R, B, F, i, T) {
   const K = G.kael, S = R.set, sheathed = (v) => { K.c.root.visible = !v; const g = K.c.sockets.blade?.group; if (g) g.visible = !v; };
   const low = (f, d, sd, h, d1, sd1, h1, t = T + 0.4) => G.cam.cut(closeUp(f, d, sd, h), closeUp(f, d1, sd1, h1), t);
   if (S === 'standard') {
-    if (i === 0) { const [a, b] = G.foes, m = head(a).lerp(head(b), 0.5), fw = a.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), at = (d, x, h) => m.clone().addScaledVector(fw, d).addScaledVector(sd, x).add(new THREE.Vector3(0, h, 0)).toArray(), look = m.clone().addScaledVector(fw, 0.4).setY(m.y - 0.74).toArray();   /* down onto the ground in front of them, above where the words sit: it is the blades they are about */
-      sheathed(true); G.cam.cut([at(3.15, 0.9, 0.72), look], [at(2.75, 0.65, 0.62), look], T + 0.4);   /* what he sees, without his own shoulder and point in front of it */
+    if (i === 0) { const [a, b] = G.foes, m = head(a).lerp(head(b), 0.5), fw = a.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), at = (d, x, h) => m.clone().addScaledVector(fw, d).addScaledVector(sd, x).add(new THREE.Vector3(0, h, 0)).toArray(), look = m.clone().addScaledVector(fw, 0.4).setY(m.y - 0.62).toArray();   /* down onto the ground in front of them, above where the words sit: it is the blades they are about */
+      sheathed(true); G.cam.cut([at(3.35, 0.9, 0.74), look], [at(3.05, 0.65, 0.66), look], T + 0.4);   /* what he sees, without his own shoulder and point in front of it */
       const lay = (f, sg) => { const q = f.pos.clone().addScaledVector(fw, 0.56).addScaledVector(sd, sg * 0.15); layBlade(f, q.x, q.z, f.facing + sg * 0.5 + Math.PI / 2, 0.24);   /* on top of the grass, not lost in it */ f.anim.override = { ...f.poses.kneel, spine: [16, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] }; f.anim.force = true; };
       beat(T * 0.2, () => { lay(b, 1); cue(b, { look: () => a.headPos(), face: 'grief' }); }); beat(T * 0.45, () => cue(a, { look: () => b.headPos(), face: 'worry' })); beat(T * 0.6, () => { lay(a, -1); cue(a, { face: 'grief' }); }); }
     else if (i === 1) {   /* their standard, planted among ours, with the river behind it; and then who is coming over the river */
@@ -4420,9 +4424,8 @@ function endShot(R, B, F, i, T) {
       const cape = F.anim.cape?.mesh; if (cape) scene.add(cape); const on = onWord(B.outro[1], 'AND WORE', T) - 0.1; cloak(false); F.bare = false;   /* over his back: the white of it on him, and who is standing over him; and then on the one it was taken for */
       low(F, -2.5, 1.15, 0.75, -2.0, 0.95, 0.6, on + 0.3);
       beat(on, () => { cape?.removeFromParent(); F.bare = !!cape; cloak(true); lampCrowd(false); K.anim.cape?.teleport(); low(K, -1.5, 2.4, 0.3, -0.7, 2.3, 0.12, T - on + 0.4); }); }
-    else {   /* from behind him, the white of it, going away; and then from the front, who is going with him */
-      cue(K, null); F.c.root.visible = false; F.c.sockets.blade?.group && (F.c.sockets.blade.group.visible = false); K.facing = Math.PI / 2 - 0.25; K.place(); K.anim.replant(); K.anim.cape?.teleport(); const a = onWord(B.outro[2], 'AND STARTED', T); lampCrowd(false);
-      low(K, -2.6, 0.7, 0.35, -3.6, 1.0, 0.8, a + 0.4); beat(a, () => { muster({ n: 60, near: 1.9 }); G.world.lightning({ near: false, r: 30 }); low(K, 2.2, 0.6, 0.05, 4.4, 1.2, 0.8, T - a + 0.4); }); }
+    else {   /* the one it was taken off, still on his knees in it, and the white of it going away past him, and everybody after it; and then from the front, who is going with him */
+      cue(K, null); const a = onWord(B.outro[2], 'AND STARTED', T), left = leftThere(F, a); beat(a, () => { left();  muster({ n: 60, near: 1.9 }); G.world.lightning({ near: false, r: 30 }); low(K, 2.2, 0.6, 0.05, 4.4, 1.2, 0.8, T - a + 0.4); }); }
     return true;
   }
   if (S === 'keep' && COURT) {
@@ -4458,8 +4461,111 @@ function lampShots(F) {
     () => { K.c.root.visible = true; G.cam.cut(closeUp(K, 2.3, 0.6, -0.1), closeUp(K, 1.7, 0.4, -0.04), 9); },
     null,
     () => { const [cx, cz] = ARENAS.circle.c, a = Math.atan2(fa.x - cx, fa.z - cz) + 1.15, q = (r, w, y) => [cx + Math.sin(a + w) * r, fa.y + y, cz + Math.cos(a + w) * r]; K.c.root.visible = F.c.root.visible = false; if (RANKS) for (const [i, o] of RANKS.who().entries()) o.yaw += i % 2 ? 0.75 : -0.75; [...CROWD.v, ...CROWD.t].forEach((o, i) => { o.c.root.rotation.y += i % 2 ? 0.7 : -0.7; o.an.force = true; o.an.replant?.(); }); G.cam.cut([q(1.2, 0, 1.5), q(7, -0.1, 1.15)], [q(1.5, 0.1, 1.5), q(7, 0.3, 1.15)], 9); },
-    () => { K.c.root.visible = F.c.root.visible = true; G.cam.cut(closeUp(K, 2.0, -0.5, 0.02), closeUp(K, 1.6, -0.35, 0), 11); },
+    () => { K.c.root.visible = true; F.c.root.visible = !F.gone; G.cam.cut(closeUp(K, 2.0, -0.5, 0.02), closeUp(K, 1.6, -0.35, 0), 11); },
   ];
+}
+// ------------------------------------------------------------------------------ after the last blow of the big days (OURS: staging only, not a word in it)
+// Somebody got to his feet by the hand. A stands over B, who is on his knees in front of A: the hand comes down, is taken, and B comes up on it, over T seconds.
+// a, b: which hand of each. What it returns ends it
+function handUp(A, B, a = 'R', b = 'R', T = 2.5) {
+  const on = (f) => { f.poses = f.poses || posesFor(f.c); f.hp = Math.max(1, f.hp); f.state = 'cine'; f.action = null; f.lie = null; f.sit = f.kneel = false; f.vel.set(0, 0, 0); f.move.set(0, 0); f.anim.stop(0.01); f.anim.force = true; };
+  on(A); on(B); const t0 = G.t, Pa = A.poses, Pb = B.poses, ez = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, up = (o) => ({ ...o, ...UPRIGHT });
+  const bend = { ...Pa.stand, hips: [0, Pa.stand.hips[1] - 0.13, -0.05], spine: [36, 0, 0], neck: [-6, 0, 0], head: [-4, 0, 0], fR: { p: [-0.12, 0.086, -0.16], yaw: -14 }, fL: { p: [0.12, 0.086, 0.17], yaw: 6 } };
+  const lean = { ...bend, hips: [0, Pa.stand.hips[1] - 0.05, -0.13], spine: [6, 0, 0], neck: [2, 0, 0], head: [4, 0, 0] }, half = up(Pb.bowed1), M = new THREE.Vector3(), d = new THREE.Vector3();
+  const put = (f, s, o, w, sg, u) => { const k = s === 'R' ? -1 : 1, q = f.c.bones.chest.worldToLocal(M.clone().addScaledVector(d, sg * 0.075).setY(M.y - sg * 0.022)); return { ...o, [s]: lerpPose(o[s], handAt([q.x, q.y, q.z], [k * -0.1, u ? -0.1 : -0.3, 1], [0, u ? 1 : -1, 0], [k * 0.8, -0.5, -0.1]), w), ['grip' + s]: 0.35 + 0.4 * ez((G.t - t0 - 0.55) / 0.2) * w }; };
+  const step = () => {
+    const t = (G.t - t0) / T, r = ez((t - 0.26) / 0.5), w = ez(t / 0.22), off = 1 - ez((t - 0.92) / 0.16); d.subVectors(B.pos, A.pos).setY(0).normalize();
+    M.copy(A.pos).lerp(B.pos, 0.5); M.y = Math.max(A.pos.y, B.pos.y) + 0.9 + 0.16 * r;
+    const oa = r < 0.5 ? lerpPose(lerpPose(Pa.stand, bend, w), lean, r * 2) : lerpPose(lean, Pa.stand, r * 2 - 1), ob = r < 0.45 ? lerpPose(up(Pb.kneel), half, r / 0.45) : lerpPose(half, Pb.stand, (r - 0.45) / 0.55);
+    A.anim.override = put(A, a, oa, w * off, -1, false); B.anim.override = put(B, b, ob, ez((t - 0.08) / 0.2) * off, 1, true);
+  };
+  step(); G.drive = step; return () => { if (G.drive === step) G.drive = null; };
+}
+// a moment with nothing said in it: a press goes past it
+async function moment(secs, ...beats) { const m = G.mode; G.mode = 'intro'; G.skipShot = false; await hold(secs, ...beats); G.mode = m; G.skipShot = false; }
+const turnedTo = (f, x, z) => { f.facing = Math.atan2(x - f.pos.x, z - f.pos.z); f.place(); f.anim.replant(); f.anim.cape?.teleport(); };
+// The Ford: nobody comes in for Vant. He gets himself up out of the river, and goes back across it to the ones who watched
+async function fordGoes() {
+  const K = G.kael, V = G.vant, W = G.world, home = [-1.8, -8.6]; if (V.state !== 'down' || V.air || !V.c.root.visible) return;
+  banks(true, false); const teal = RANKS ? RANKS.who().filter(q => q.k[0] === 't') : [];
+  V.hp = 1; V.pose = null; V.guarding = false; K.pose = 'low'; const arena = W.arena; W.arena = OPEN;
+  const l = Math.hypot(home[0] - V.pos.x, home[1] - V.pos.z) || 1, d = [(home[0] - V.pos.x) / l, (home[1] - V.pos.z) / l], gy = W.height(V.pos.x, V.pos.z), at = (f, s, h) => [V.pos.x + d[0] * f + d[1] * s, gy + h, V.pos.z + d[1] * f - d[0] * s];
+  K.pos.set(...at(-2.1, 0.5, 0)); K.pos.y = 0; turnedTo(K, V.pos.x, V.pos.z); cue(K, { look: () => head(V), face: 'mask' }); cue(V, { face: 'strain', look: null });
+  V.atEase = true; G.cam.cut([at(-0.9, -4.1, 0.8), at(-0.6, 0, 0.85)], [at(-0.8, -3.8, 1.1), at(-0.7, 0, 1.0)], 2.7); ui.setVeil(false);
+  await moment(2.6, [0.35, () => { V.getUp(); Audio.play('breath', 0.5); }], [1.7, () => cue(V, { face: 'shaken', look: () => head(K) })]);
+  // over his shoulder: the man going, and his House already turning round
+  V.anim.stop(0.01); V.state = 'idle'; V.action = null; V.pos.set(...at(1.6, 0, 0)); V.pos.y = 0; V.facing = Math.atan2(d[0], d[1]); V.place(); V.anim.replant(); V.anim.cape?.teleport(); cue(V, { look: null, face: 'shaken' });
+  if (RANKS) { const meet = [...teal].sort((p, q) => Math.hypot(p.x - home[0], p.z - home[1]) - Math.hypot(q.x - home[0], q.z - home[1])).slice(0, 2); RANKS.set([...RANKS.who().filter(q => q.k[0] !== 't'), ...teal.map((q, i) => meet.includes(q) ? q : { ...q, walk: 'tw', to: [q.x * 1.15, q.z - 9, 1.0 + (i % 5) * 0.07, 0.1 + ((i * 0.618) % 1) * 1.7] })], G.t); }
+  strollers([V], d, 1.0); const p = at(-4.3, 1.75, 1.9), q = at(6.5, -0.35, 0.85); p[1] = Math.max(p[1], W.height(p[0], p[2]) + 1.5);
+  K.pos.set(...at(-2.1, 2.0, 0)); K.pos.y = 0; turnedTo(K, V.pos.x + d[0] * 4, V.pos.z + d[1] * 4); G.cam.cut([p, q], [[p[0] - d[0] * 0.35, p[1] + 0.12, p[2] - d[1] * 0.35], q], 4.4); await moment(4.0, [3.0, () => cue(K, { look: null })]);
+  V.move.set(0, 0); V.vel.set(0, 0, 0); V.atEase = false; V.c.root.visible = false; W.arena = arena; if (RANKS) RANKS.set(RANKS.who().filter(q => q.k[0] !== 't'), G.t); cue(V, null); cue(K, null); K.pose = null;
+}
+// The Standard: neither of them gets up without the other. The older is on her feet first, and it is the younger one she turns to
+async function sistersUp() {
+  const [A, B] = G.foes, K = G.kael; if (!B || !A.c.root.visible) return; const m = A.pos.clone().lerp(B.pos, 0.5), fw = A.forward(), sd = B.pos.clone().sub(A.pos).setY(0).normalize(), gy = G.world.height(m.x, m.z);
+  A.pos.copy(m).addScaledVector(sd, -0.37); B.pos.copy(m).addScaledVector(sd, 0.37); turnedTo(A, B.pos.x, B.pos.z); turnedTo(B, A.pos.x, A.pos.z); cue(A, { look: () => head(B), face: 'gentle' }); cue(B, { look: () => head(A), face: 'grief' }); const done = handUp(A, B, 'R', 'R', 2.6);
+  const at = (d, s, h) => [m.x + fw.x * d + sd.x * s, gy + h, m.z + fw.z * d + sd.z * s]; K.c.root.visible = false; G.cam.cut([at(2.9, -0.75, 1.15), at(0, 0.02, 0.92)], [at(2.55, -0.45, 1.3), at(0, 0.02, 1.12)], 4.0);
+  await moment(3.9, [2.75, () => { cue(B, { face: 'set', look: () => K.headPos() }); }], [3.05, () => cue(A, { face: 'set', look: () => K.headPos() })]); done();
+}
+// The valley: the ones who are left, got up out of the grass by the ones who are standing
+async function valleyUp() {
+  const K = G.kael, W = G.world, L = G.allies.filter(f => f.c.root.visible && !f.air), B = L.find(f => f.state === 'down' || f.hp <= 0) || L[1], A = L.find(f => f !== B && f.hp > 0 && f.state !== 'down') || L.find(f => f !== B); if (!A || !B) return;
+  // on clear ground a little way in front of him, the side of them to the lens and him past it
+  let best = null, m = -9; for (const r of [2.6, 3.2, 3.9]) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = K.pos.x + Math.sin(a) * r, z = K.pos.z + Math.cos(a) * r; if (!firm(x, z, 0.5) || W.blockers.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 0.8)) continue;
+    const u = [Math.sin(a), Math.cos(a)]; for (const w of [0.3, -0.3]) { const p = [x + u[0] * 2.6 + u[1] * w, 0, z + u[1] * 2.6 - u[0] * w], e = Math.min(1, seen(p, [x, z])) + Math.min(0.5, seen(p, [K.pos.x, K.pos.z])) - Math.abs(W.height(p[0], p[2]) - W.height(x, z)) - (W.lying || []).filter(o => Math.hypot(o.x - x, o.z - z) < 0.9).length * 0.4 - W.waterDepth(p[0], p[2]); if (e > m) { m = e; best = { x, z, u, w, p }; } } }
+  if (!best) return; const { x, z, u, w, p } = best, gy = W.height(x, z), s = [u[1], -u[0]], arena = W.arena; W.arena = OPEN;
+  for (const f of L) { if (f.hp <= 0 || f.state === 'down') comeRound(f); f.guarding = false; f.pose = null; } for (const f of L) if (f !== A && f !== B && Math.hypot(f.pos.x - x, f.pos.z - z) < 2.2) f.c.root.visible = false; clearOf([[p[0], p[2]]], [x, z], K); ui.hideCard();
+  A.pos.set(x - s[0] * 0.37, 0, z - s[1] * 0.37); B.pos.set(x + s[0] * 0.37, 0, z + s[1] * 0.37); turnedTo(A, B.pos.x, B.pos.z); turnedTo(B, A.pos.x, A.pos.z); layBlade(B, x + s[0] * 0.8 + u[0] * 0.45, z + s[1] * 0.8 + u[1] * 0.45, 0.7); layBlade(A, x - s[0] * 0.95 - u[0] * 0.3, z - s[1] * 0.95 - u[1] * 0.3, 2.0); { const k = B.kit?.shield(); if (k) putBy(B, k, -0.7, 0.5); } { const k = A.kit?.shield(); if (k) putBy(A, k, -0.7, -0.5); }
+  turnedTo(K, x, z); K.pose = 'low'; cue(K, { look: () => head(B), face: 'mask' }); cue(A, { look: () => head(B), face: null }); cue(B, { look: () => head(A), face: 'strain' }); tread(p[0], p[2], 1.2, 1, 0.3); tread(x, z, 1.1, 1, 0.5);
+  const done = handUp(A, B, 'R', 'R', 2.5), y = Math.max(gy, W.height(p[0], p[2])); G.cam.cut([[p[0], y + 1.0, p[2]], [x, gy + 0.9, z]], [[p[0] - u[0] * 0.3, y + 1.25, p[2] - u[1] * 0.3], [x, gy + 1.1, z]], 3.9);
+  await moment(3.7, [2.6, () => { cue(B, { face: null, look: () => K.headPos() }); }], [2.9, () => cue(A, { look: () => K.headPos() })]); done(); W.arena = arena;
+  for (const f of L) { f.c.root.visible = true; f.anim.override = null; f.state = 'idle'; f.anim.force = true; mend(f); f.kit?.show(); cue(f, null); } K.pose = null; cue(K, null);
+}
+// The lamp, once it is settled what becomes of him. Turned out: his boots stood in the grass where he took them off, and him going up the ridge path in the
+// rain, with nobody turning round to see it. Kept: on his knees with the slate, writing what he is told
+let BOOTS = null;
+function emptyBoots(x, z, yaw) {
+  if (!BOOTS) { BOOTS = new THREE.Group(); const s = new THREE.Shape(); s.moveTo(-0.05, 0); s.lineTo(-0.062, 0.31); s.lineTo(0.056, 0.32); s.lineTo(0.05, 0.12); s.bezierCurveTo(0.06, 0.09, 0.14, 0.085, 0.18, 0.055); s.bezierCurveTo(0.2, 0.04, 0.2, 0.012, 0.19, 0); s.lineTo(-0.05, 0);
+    const lea = new THREE.MeshStandardMaterial({ color: '#8a6242', roughness: 0.5, emissive: '#8a6242', emissiveIntensity: 0.1 }), sole = new THREE.MeshStandardMaterial({ color: '#1d1712', roughness: 0.8 }), dark = new THREE.MeshBasicMaterial({ color: '#0d0a08' }), geo = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.011, bevelThickness: 0.02, bevelSegments: 4, curveSegments: 10 }); geo.translate(0, 0.02, -0.025);
+    for (const [px, pz, r, tip] of [[0, -0.09, 0.12, 0], [0.13, 0.11, -0.3, 0.09]]) { const g = new THREE.Group(), add = (q, m, a, b, c) => { const o = new THREE.Mesh(q, m); o.position.set(a, b, c); o.castShadow = true; g.add(o); return o; }; add(geo, lea, 0, 0, 0); add(new THREE.BoxGeometry(0.255, 0.018, 0.098), sole, 0.066, 0.008, 0); add(new THREE.BoxGeometry(0.1, 0.004, 0.066), dark, -0.003, 0.351, 0).rotation.z = 0.08; add(new THREE.BoxGeometry(0.146, 0.034, 0.1), lea, -0.004, 0.318, 0); g.position.set(px, 0, pz); g.rotation.set(0, r, tip); BOOTS.add(g); }
+    scene.add(BOOTS); }
+  BOOTS.position.set(x, G.world.height(x, z) + 0.01, z); BOOTS.rotation.y = yaw; BOOTS.visible = true;
+}
+function lampAfter(F, wrong) {
+  const K = G.kael, W = G.world, pick = BOSSES.lamp.after(wrong).find(o => o.choice).choice, line = (id, i = 0) => pick.find(o => o.id === id)?.then.at(-1 - i)[1], out = line('out'), kept1 = line('kept', 1), kept2 = line('kept'), S = {};
+  S[out] = () => {
+    const to = wrong ? null : [10.2, 10.4], a0 = to ? Math.atan2(to[0] - F.pos.x, to[1] - F.pos.z) : Math.atan2(F.pos.x - 3, F.pos.z - 9.6);   /* (from the ridge: away from the camp) */
+    let way = a0, m = -9; for (const t of [0, 0.25, -0.25, 0.5, -0.5, ...(wrong ? [1.1, -1.1, 1.8, -1.8, 2.6, -2.6] : [0.8, -0.8])]) { const n = wayOut(F.pos.x, F.pos.z, a0 + t, 9, false) - Math.abs(t) * (wrong ? 0.3 : 2); if (n > m) { m = n; way = a0 + t; } }
+    const d = [Math.sin(way), Math.cos(way)], x = F.pos.x, z = F.pos.z, at = (f, s, h) => { const px = x + d[0] * f + d[1] * s, pz = z + d[1] * f - d[0] * s; return [px, W.height(px, pz) + h, pz]; };
+    W.arena = OPEN; mend(F); { const g = F.c.sockets.blade?.group; if (g) g.visible = false; } F.anim.override = null; F.hp = 1; F.state = 'idle'; F.action = null; F.pose = 'hug'; F.facing = way; F.pos.set(...at(2.5, 0, 0)); F.pos.y = 0; F.c.wear.uMud.value = 1; F.c.wear.uMudLine.value = 0.42;   /* nothing on his feet but the field */ F.place(); F.anim.replant(); F.anim.cape?.teleport(); cue(F, { look: null, face: 'grief' }); K.c.root.visible = false;
+    const b = at(0.95, 0.54, 0), p = at(-1.5, 0.22, 0.62), q = at(-1.72, 0.08, 0.86), l0 = at(3.8, -0.1, 0.12), l1 = at(4.8, -0.1, 0.14); emptyBoots(b[0], b[2], way + Math.PI + 0.6); partCrowd(p, q, l1, 1.3); if (RANKS) for (const o of RANKS.who()) { const e = Math.atan2(x - o.x, z - o.z); o.yaw = e + (o.ph > 0.5 ? 1 : -1) * (1.9 + o.ph * 0.7); }
+    [...CROWD?.v || [], ...CROWD?.t || []].forEach((o, i) => { o.c.root.rotation.y += i % 2 ? 1.7 : -1.7; o.an.force = true; o.an.replant?.(); }); tread(p[0], p[2], 1.1, 1, 0.3); tread(b[0], b[2], 0.7, 1, 0.5);
+    G.drive = () => { if (F.gone && F.c.root.visible) strollers([F], d, 0.85); }; F.gone = true; W.storm(true, false); G.cam.cut([p, l0], [q, l1], 11);
+  };
+  if (kept1) S[kept1] = () => { slateFor(F); F.slate.visible = true; mend(F); { const g = F.c.sockets.blade?.group; if (g) g.visible = false; } const st = F.anim.moves.stances.slateLow, base = { ...F.poses.kneel, spine: [10, 0, 0], neck: [6, 0, 0], head: [9, 2, 0], L: st.L, gripL: st.gripL, gripR: st.gripR }; F.state = 'cine'; let still = false;
+    G.drive = () => { const t = G.t, w = still ? 0 : 1; F.anim.override = { ...base, ...(still ? UPRIGHT : {}), R: { ...st.R, p: [st.R.p[0] + Math.sin(t * 7) * 0.012 * w + ((t * 0.35) % 1) * 0.035 * w, st.R.p[1] + Math.cos(t * 9) * 0.006 * w, st.R.p[2]] } }; }; G.drive();
+    const T = readT(kept1), a = onWord(kept1, 'He was grateful', T); cue(F, { look: null, face: 'worry' }); K.c.root.visible = false; turnedTo(K, F.pos.x, F.pos.z); cue(K, { look: () => head(F), face: 'mask' });
+    const h = head(F), u = F.forward(), on = (d, w, y, l) => [[h.x + u.x * d + u.z * w, h.y + y, h.z + u.z * d - u.x * w], [h.x + u.x * 0.12, h.y - l, h.z + u.z * 0.12]];   /* the slate above the words, not behind them */
+    G.cam.cut(on(2.0, -0.75, 0.04, 0.33), on(1.75, -0.6, 0.0, 0.31), a + 0.4); beat(a, () => { still = true; cue(F, { look: () => K.headPos(), face: 'gentle' }); G.cam.cut(on(1.55, -0.3, 0.12, 0.2), on(1.2, -0.22, 0.1, 0.14), T - a + 0.6); }); };
+  if (kept2) S[kept2] = () => { K.c.root.visible = true; cue(K, { look: () => head(F), face: null }); G.cam.cut(closeUp(K, 1.9, -0.5, -0.06), closeUp(K, 1.45, -0.34, -0.03), 7); };
+  return S;
+}
+// the wrong name: the same words up on the ridge, with no fire and nobody round it to look at. Him from over Kael's shoulder, and at the end Kael by himself
+function ridgeShots(F) {
+  const K = G.kael, L = lampShots(F);
+  L[0] = () => { const d = F.pos.clone().sub(K.pos).setY(0).normalize(), at = (b, w, h) => [K.pos.x - d.x * b + d.z * w, Math.max(K.pos.y, G.world.height(K.pos.x - d.x * b + d.z * w, K.pos.z - d.z * b - d.x * w)) + h, K.pos.z - d.z * b - d.x * w], l = [F.pos.x, F.pos.y + 0.55, F.pos.z]; tread(at(1.9, 0.8, 0)[0], at(1.9, 0.8, 0)[2], 1.1, 1, 0.3); G.cam.cut([at(2.1, 0.95, 2.0), l], [at(1.7, 0.75, 1.85), l], 9); };
+  L[5] = () => { K.c.root.visible = true; F.c.root.visible = !F.gone; cue(K, { face: 'mask' }); G.cam.cut(closeUp(K, 3.0, 1.0, 0.1), closeUp(K, 3.9, 1.4, 0.4), 9); };
+  return L;
+}
+function lampDone(F) { G.drive = null; G.saidOver = null; if (BOOTS) BOOTS.visible = false; if (F.slate) F.slate.visible = false; if (F.gone) { F.gone = false; F.move.set(0, 0); F.pose = null; F.c.root.visible = false; } }
+// The Assayer: nobody touches him now either. Low in the mud in front of him, and the backs of two Houses going off behind (OURS)
+function leftThere(F, T) {
+  const K = G.kael, W = G.world, yaw = Math.PI / 2 - 0.25, d = [Math.sin(yaw), Math.cos(yaw)], x = F.pos.x, z = F.pos.z, at = (f, s, h) => { const px = x + d[0] * f + d[1] * s, pz = z + d[1] * f - d[0] * s; return [px, W.height(px, pz) + h, pz]; }, arena = W.arena; W.arena = OPEN;
+  F.facing = yaw + Math.PI - 0.35; F.anim.override = { ...F.poses.bowed, ...{ head: [8, 0, 0], neck: [6, 0, 0], spine: [24, 0, 0] } }; F.anim.force = true; F.place(); F.anim.replant(); cue(F, { look: null, face: 'aghast' });
+  lampCrowd(false); buildRanks(); if (RANKS) { const out = [], vio = new THREE.Color('#7a5aa8'), top = Math.max(vio.r, vio.g, vio.b); RANKS.dye('t', 'x', (r, g, b) => { if (!(g > r * 1.25 && b > r * 1.15)) return null; const k = Math.max(g, b) / top * 0.8; return [vio.r * k, vio.g * k, vio.b * k]; });   /* only Teal's figures were made to walk: Violet's here are those, in violet */ for (let i = 0; i < 44; i++) { const h = Math.sin(i * 12.9) * 43758.5, j = h - Math.floor(h), c = (i % 8) - 3.5, r = Math.floor(i / 8), q = at(3.4 + r * 1.15 + j * 0.4, c * 1.15 + (j - 0.5) * 0.4, 0), e = at(16 + r, c * 0.9, 0); if (Math.abs(c) < 0.6 && r < 1) continue; if (!dry(q[0], q[2])) continue; const team = i % 7 < 3 ? 't' : 'x'; out.push({ ...rankOf(team, i), x: q[0], z: q[2], yaw, walk: team + 'w', to: [e[0], e[2], 0.95 + j * 0.15, j * 0.5] }); } RANKS.set(out, G.t); }
+  const k = at(1.5, -1.0, 0); K.pos.set(k[0], 0, k[2]); K.facing = yaw; K.place(); K.anim.replant(); K.anim.cape?.teleport(); G.trek = true; K.going = [K]; strollers([K], d, 1.2);
+  G.cam.cut([at(-2.75, -0.85, 0.66), at(0.8, -0.28, 0.92)], [at(-3.1, -0.7, 0.9), at(0.8, -0.28, 1.02)], T + 0.4);
+  return () => { atRest(); W.arena = arena; F.c.root.visible = false; F.c.sockets.blade?.group && (F.c.sockets.blade.group.visible = false); K.pos.set(x + d[0] * 2, 0, z + d[1] * 2); K.facing = yaw; K.place(); K.anim.replant(); K.anim.cape?.teleport(); };
 }
 async function bossOut() {
   const R = G.room, B = BOSSES[R.set], K = G.kael, run = G.run, F = G.foes[0];
@@ -4475,7 +4581,7 @@ async function bossOut() {
   if (B.after) {   /* said over him, with a choice in it */
     G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 12);
     G.bookCtx = { key: `set:${R.set}/${B.foes[0].id}`, kind: 'folk', label: B.foes[0].name, where: B.place.join(' · ') };
-    await talkLines(B.after(!!R.wrong), F, R.set === 'lamp' && !R.wrong ? lampShots(F) : undefined); K.c.root.visible = F.c.root.visible = true; G.mode = 'cine'; G.bookCtx = null; G.bookNew = 0; saveLedger(G.ledger);
+    if (R.set === 'lamp') G.saidOver = lampAfter(F, !!R.wrong); await talkLines(B.after(!!R.wrong), F, R.set !== 'lamp' ? undefined : R.wrong ? ridgeShots(F) : lampShots(F)); K.c.root.visible = F.c.root.visible = true; if (R.set === 'lamp') lampDone(F); G.mode = 'cine'; G.bookCtx = null; G.bookNew = 0; saveLedger(G.ledger);
   } else { bookStory(G.ledger, R.set, B.title, B.sub, B.outro); saveLedger(G.ledger); }
   if (B.pinned) await pinOut(B, F);
   else if (!B.after) for (let i = 0; i < B.outro.length; i++) {
@@ -4483,6 +4589,7 @@ async function bossOut() {
     else if (i === 0) { if (F.state === 'down') { const d = downShot(F); G.cam.cut([d.from, d.look], [d.to, d.look], 5); } else G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 4); }
     else if (i === 1) { if (B.cloak) { run.cloak = true; cloak(true); } G.cam.cut(closeUp(K, 2.8, 0.9, 0.2), closeUp(K, 2.2, 0.6, 0.1), 9); }
     { const T = readT(B.outro[i], 3.2); ui.caption(B.outro[i], T); await wait(T); }
+    if (R.set === 'standard' && i === 0) { ui.clearCaption(); await sistersUp(); }
   }
   ui.clearCaption(); G.cue.clear();
   if (run.i >= run.rooms.length - 1) { await lastShot(); return endRun('taken', true); }
@@ -4697,6 +4804,7 @@ function loop(now) {
   if (G.el && G.t - G.el.t0 > 0.4 && (pressed.has('confirm') || pressed.has('dodge') || pressed.has('guard'))) G.el.skip = true;
   // day three: a press moves the words on; the fire takes its own keys
   if (G.walk && G.mode === 'cine' && G.walk.reshow && G.walk.seqMode !== input.mode) { G.walk.seqMode = input.mode; G.walk.reshow(); }
+  if (!G.walk && G.mode === 'cine' && (pressed.has('confirm') || pressed.has('strike') || pressed.has('dodge'))) G.tapAt = G.t;   /* and over Corin, where nobody is walking about */
   if (G.walk && G.mode === 'cine') { if (pressed.has('confirm') || pressed.has('strike') || pressed.has('dodge')) G.walk.tap = true; if (G.walk.onKey) for (const a of ['strike', 'guard']) if (pressed.has(a)) G.walk.onKey(a); }
   if (G.mode === 'choice') {
     if (input.mode !== ui.mode) { ui.mode = input.mode; if (ui.mode === 'pad' && ui.choiceI < 0) ui.choiceSel(0); }
