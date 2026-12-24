@@ -555,7 +555,7 @@ async function runIntro() {
   const K = G.kael, V = G.vant;
   ui.setVeil(true);
   ui.card(...TEXT.card, 0, ui.cal(19), G.run ? '' : 'strip');
-  await wait(3.2);
+  if (G.run) await downToIt(3.2); else await wait(3.2);
   ui.hideCard(); ui.setVeil(false);
   // 1: the wide — Teal on the far bank, Vant in the ford
   G.cam.cut([[-9, 6.5, 12], [0, 0.6, -3]], [[-3.5, 4.2, 9.5], [0, 0.9, -2.5]], 3.6);
@@ -574,15 +574,21 @@ async function runIntro() {
   await capW(TEXT.intro[2][1], 3.0, 2.8);
   startFight();
 }
+// down out of the camp to the water, through the ones who will stand and watch it (OURS), with the card over it
+async function downToIt(T) {
+  const K = G.kael, v = 1.35, z = 5.4; K.pos.set(0.6, 0, z); K.facing = Math.PI; const y = G.world.height(0.6, 6), stop = walksUp(K, v * T + 0.1, v); cue(K, { look: () => G.vant.headPos(), face: 'mask' });
+  G.cam.cut([[-0.9, y + 0.9, z - 3.6], [0.7, y + 2.75, 9]], [[-0.7, y + 0.8, z - 3.2], [0.65, y + 2.2, 7.5]], T + 0.2);   /* he comes on under the words */ ui.setVeil(false); await wait(T); stop(); cue(K, null);
+}
 // seen before: the card, his salute, and on with it
 async function shortIntro() {
   G.mode = 'intro'; ui.hud(false); input.showTouch(false);
   const K = G.kael, V = G.vant;
-  K.pos.set(0.4, 0, 3.4); K.facing = Math.PI; K.place(); K.anim.replant();
+  ui.card(TEXT.intro[0][0], 'Day nineteen. Single combat for the crossing.', 2.2, ui.cal(19));
+  await downToIt(2.3);
+  K.pos.set(0.4, 0, 3.4); K.facing = Math.PI; K.place(); K.anim.replant(); K.anim.cape?.teleport();
   G.cam.cut(closeUp(V, 3.0, -1.0, 0.14), closeUp(V, 2.2, -0.6, 0.05), 2.4);
   V.act('salute'); V.state = 'cine'; V.pose = 'easy'; cue(V, { look: () => K.headPos(), face: 'cool' }); setTimeout(() => { if (G.mode === 'intro') cue(V, { face: 'laugh' }); }, 1300);
-  ui.card(TEXT.intro[0][0], 'Day nineteen. Single combat for the crossing.', 2.2, ui.cal(19));
-  await wait(2.3);
+  await wait(2.0);
   startFight();
 }
 function startFight() {
@@ -1190,8 +1196,13 @@ async function enterRoom(i, resumed = false) {
       // a set battle: its own card and the lines that open it
       G.mode = 'intro'; twoHouses('all'); for (const f of G.foes) f.c.root.visible = false; ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
       K.facing = Math.atan2(-0.8 - K.pos.x, -9.5 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); let back = null;
-      { const gy = G.world.height(K.pos.x, K.pos.z), a = [[K.pos.x + 1.9, gy + 2.5, K.pos.z + 3.6], [-0.9, 0.7, -9]], b = [[K.pos.x + 1.2, gy + 2.05, K.pos.z + 2.2], [-0.9, 0.9, -9]]; back = partAllies(a, b); G.cam.cut(a, b, 3.2); }   /* over his shoulder: the river, and who is on the other side of it */
-      await wait(2.6);
+      {   /* down through his own, who have left him the width of a man, and out in front of them; and over their heads the river, and who is on the other side of it (OURS) */
+        const back0 = K.pos.clone(), face0 = K.facing; K.pos.set(-3.1, 0, 8.0); K.facing = Math.atan2(-1.6 + 3.1, -9.5 - 8.0); K.place();   /* where there is no tent in the way of it */
+        const u = K.forward(), s = [u.z, -u.x], p = (b, w, h) => { const x = K.pos.x - u.x * b + s[0] * w, z = K.pos.z - u.z * b + s[1] * w; return [x, G.world.height(x, z) + h, z]; }, m = K.pos.clone(), far = [-1.2, 0.9, -9];
+        back = partAllies(); let k = 0; const all = CROWD ? [...CROWD.v.map((q, i) => [q, CROWD.t[i]]).flat().filter(Boolean)] : [];
+        for (let r = 0; r < 5; r++) for (const w of [-1.0, 1.0, -1.95, 1.95]) { const q = all[k]; if (!q) break; const j = ((k * 7) % 5) / 5 - 0.4, [x, , z] = p(0.9 + r * 1.05 + j * 0.3, w + j * 0.16, 0); if (!dry(x, z)) continue; k++; stood(q, x, z, K.facing + j * 0.2); }
+        const a = p(6.0, 0.1, 1.75), b = p(4.4, 0.3, 2.6), stop = walksUp(K, 3.6, 1.5); G.cam.cut([a, [m.x + u.x, m.y + 1.35, m.z + u.z]], [b, [m.x * 0.4 + far[0] * 0.6, 0.8, m.z * 0.4 + far[2] * 0.6]], 3.0);
+        await wait(2.6); stop(); K.pos.copy(back0); K.facing = face0; K.place(); K.anim.replant(); K.anim.cape?.teleport(); if (CROWD) for (const q of all) q.c.root.visible = false; }
       bookStory(G.ledger, room.set, SET.title, SET.sub, SET.intro); saveLedger(G.ledger);
       for (const t of SET.intro) { const T = readT(t, 3.0);
         if (t === SET.intro[0]) G.cam.cut([[-9.0, 1.15, -3.2], [-4.8, 1.25, -10]], [[7.2, 1.45, -3.0], [2.8, 1.3, -10]], T + 0.3);   /* along the front of the one House, and then the other */
@@ -1450,6 +1461,27 @@ async function comes(room, i, card) {
   const arena = W.arena, vis = G.foes.map(f => f.c.root.visible); G.foes.forEach(f => { f.c.root.visible = false; }); W.arena = OPEN; for (const [p] of shot) tread(p[0], p[2], 1.2, 1, 0.3);
   G.mode = 'intro'; G.skipShot = false; G.trek = true; cue(K, { face: 'mask', look: null }); K.going = go; for (const f of go) f.pose = null; strollers(go, d, v); G.cam.cut(...shot, T * 1.25); G.cam.shot.t = T * 0.12; card(); ui.setVeil(false);
   await wait(T); atRest(); W.arena = arena; G.foes.forEach((f, k) => { f.c.root.visible = vis[k]; }); for (const f of late) f.c.root.visible = true; for (const [f, x, z, a] of home) put(f, x, z, a); cue(K, null); return true;
+}
+// The big days have their own way in (OURS: staging; it goes under the card that was already there). Somebody walks the last of the ground to
+// where he is to stand: put back `len` behind it, easing up as he gets there. What it returns stands him on it, and is called on the cut
+function walksUp(f, len, v = 1.45) {
+  const K = G.kael, W = G.world, room = G.room, arena = W.arena, to = f.pos.clone(), yaw = f.facing, dx = Math.sin(yaw), dz = Math.cos(yaw); let on = true;
+  const stop = () => { if (!on) return; on = false; if (G.drive === step) G.drive = null; if (f === K) atRest(); else { f.move.set(0, 0); f.vel.set(0, 0, 0); f.atEase = false; f.anim.force = true; } if (G.room !== room) return; W.arena = arena; f.pos.copy(to); f.facing = yaw; f.place(); };
+  const step = () => { if (G.room !== room || G.mode === 'fight' || G.mode === 'hub') return stop(); if ((to.x - f.pos.x) * dx + (to.z - f.pos.z) * dz < 0.2) f.move.set(0, 0); };
+  f.pos.set(to.x - dx * len, 0, to.z - dz * len); f.vel.set(0, 0, 0); f.place(); f.anim.replant(); f.anim.cape?.teleport();
+  if (!W.inside) W.arena = OPEN; if (f === K) { G.trek = true; K.going = [K]; } strollers([f], [dx, dz], v); G.drive = step; return stop;
+}
+// The last day (OURS). Lucan holds the keep and he comes up the ridge to it (canon), and since day thirty-one he has had the boots: over the east wall
+// on them, down on to her floor, and the last few steps on foot
+function overTheWall(T = 1.25) {
+  const K = G.kael, room = G.room, to = K.pos.clone(), yaw = K.facing, d = K.forward(), t0 = G.t, down = 1.5, far = 5.6; let on = true, walk = null, puff = 0;
+  const at = (u) => { const e = u * (2 - u); K.pos.set(to.x - d.x * (down + far * (1 - e)), 0, to.z - d.z * (down + far * (1 - e))); K.lift = 2.7 * (1 - u * u) + 0.25 * Math.sin(u * Math.PI); K.place(); };
+  const land = () => { K.lift = 0; K.state = 'idle'; K.anim.stop(0.12); K.place(); K.anim.replant(); };
+  const stop = () => { if (!on) return; on = false; if (G.drive === step) G.drive = null; walk?.(); K.lift = 0; if (G.room !== room) return; if (K.state === 'cine') land(); K.pos.copy(to); K.facing = yaw; K.place(); };
+  const step = () => { if (G.room !== room || G.mode !== 'intro') return stop(); const u = Math.min(1, (G.t - t0) / T); at(u);
+    if (G.t > puff && u < 0.96) { puff = G.t + 0.05; jetPlume(K, new THREE.Vector3(0, -1, 0), 1); }
+    if (u >= 1) { land(); Audio.play('land'); G.cam.shake(0.1); G.fx.dust?.(K.pos.clone(), 5); K.pos.copy(to); K.facing = yaw; walk = walksUp(K, down, 1.5); } };
+  K.state = 'cine'; K.anim.play('hover', { fade: 0.01 }); at(0); K.anim.replant(); K.anim.cape?.teleport(); G.drive = step; return stop;
 }
 async function aftermath(R, A) {
   const back = await goesBack(R);
@@ -2631,8 +2663,9 @@ async function campNight(day, A) {
   // outside the light, and all of them in it
   G.cam.cut([up(-3.5, 4.6, 2.5), up(2.4, 9.3, 0.95)], [up(-2.7, 5.0, 2.15), up(2.5, 9.3, 0.95)], 8);
   await wait(0.25);
+  const inTo = walksUp(K, 2.5, 1.2);   /* he comes up to the edge of the light, and stops there (OURS) */
   ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.4, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">Positions are provisional. Debts are not.</p>` + ui.cal(18, true));
-  await wait(3.6);
+  await wait(3.6); inTo(); G.ease = true;
   // each slip shows what it is: the place they have left at the fire, or the bank and what is on the other side of it
   const views = [
     () => { cue(K, { face: 'mask', look: () => BIZ_AT.fire }); stand(0.6, 6.6, FX, FZ); G.cam.cut([up(6.4, 12.2, 2.0), up(2.7, 8.7, 0.6)], [up(6.0, 11.9, 1.85), up(2.7, 8.7, 0.6)], 9); },
@@ -2760,8 +2793,9 @@ async function nightRoom(room) {
     () => { keeper(true); G.cam.cut([[ox + 1.2, 2.3, oz + 8.2], [ox - 1.6, 2.2, oz]], [[ox - 0.6, 1.9, oz + 5.6], [ox - 2.3, 1.75, oz + 0.8]], 9); },   /* the apprentice at the pipe, one hand flat on it, as he says it */
     () => { keeper(false); G.cam.cut(closeUp(K, 2.5, 0.85, 0.12), closeUp(K, 1.9, 0.5, 0.04), 5); }] : null;
   await wait(0.25);
+  let inTo = null; { const n = G.world.inside ? 0 : wayOut(K.pos.x, K.pos.z, K.facing + Math.PI, 3.2, false); if (n > 1.4) inTo = walksUp(K, Math.min(n, 3.0), 1.3); }   /* the last of the way to where he can see it from (OURS) */
   ui.setVeil(false); ui.card(N.card[0], N.card[1], 2.8, ui.cal(N.day, true));
-  await wait(3.0);
+  await wait(3.0); inTo?.();
   bookStory(G.ledger, 'n:' + room.id, N.card[0], N.card[1], N.open); saveLedger(G.ledger);
   if (N.open.length) await talkLines(N.open, null, shots);
   if (N.kestrel) keeper(false);
@@ -4169,12 +4203,13 @@ async function bossStage(room, B, A, fs, dir, perp) {
   }
   if (set === 'lamp') cue(F, { look: () => F.pos.clone().addScaledVector(dir, -1.1).setY(gy + 0.2), face: 'worry' });   /* he cannot look at them */
   // the wide, before the card
-  if (set === 'standard') { const look = [mid.x + dir.x * 1.2, gy + 1.2, mid.z + dir.z * 1.2]; G.cam.cut([at(K.pos, 6.4, 2.9, 2.6), look], [at(K.pos, 4.8, 2.2, 1.9), look], 6.2); }
+  const come = arrival(set, { room, B, A, fs, dir, perp, at, gy });
+  if (come) ;
   else if (set === 'lamp') {   /* round the ring of them: the fire in the middle, the faces at the edge */
     const cc = B.c || A.c, c = new THREE.Vector3(cc[0], 0, cc[1]), R = (B.r || A.r) + 5.5, a0 = A.cam + 0.5;
     const ring = (a, h) => [[c.x + Math.sin(a) * R, gy + h, c.z + Math.cos(a) * R], [c.x, gy + 0.9, c.z]];
     G.cam.cut(ring(a0, 3.4), ring(a0 - 0.95, 2.4), 7.5); }
-  else if (set === 'keep' && COURT) {   /* from under the court: her chair first, then the two of them below it */
+  else if (B.keep && COURT) {   /* from under the court: her chair first, then the two of them below it */
     const ct = G.world.keep.court, hs = [ct.seat[0], ct.y + 1.3, ct.seat[1]];
     G.cam.cut([at(K.pos, 2.2, 1.4, 1.2), hs], [off(6.2, 3.2, 0.6), [mid.x, gy + 1.0, mid.z]], 5.2); }
   else if (set === 'assayer') {   /* the storm first: low, the sky most of the frame */
@@ -4183,7 +4218,7 @@ async function bossStage(room, B, A, fs, dir, perp) {
   else G.cam.cut([off(8.5, 5.2, 1.5), [mid.x, gy + 0.8, mid.z]], [off(6.2, 3.2, 0.6), [mid.x, gy + 1.0, mid.z]], 3.4);
   await wait(0.25);
   ui.setVeil(false); ui.card(B.title, B.sub, 2.6, ui.cal(room.day, !!room.night));
-  await wait(2.6);
+  await wait(2.6); come?.();
   if (B.pinned && COURT && BOSSF.lucan) {   /* her son on one knee; and then her, who is not looking at him (OURS) */
     const L = BOSSF.lucan, T = readT(B.intro[0], 3.2), her = COURT[0].c, hp = her.bones.head.getWorldPosition(new THREE.Vector3()); G.cam.cut(closeUp(L, 2.3, 0.8, 0.1), closeUp(L, 1.7, 0.5, 0.02), T * 0.55 + 0.3);
     beat(T * 0.55, () => { COURT[0].face = 'cool'; G.cam.cut([[hp.x + 0.7, hp.y + 0.05, hp.z + 2.5], hp.toArray()], [[hp.x + 0.4, hp.y, hp.z + 1.7], hp.toArray()], T * 0.45 + 0.4); });
@@ -4215,8 +4250,8 @@ async function bossStage(room, B, A, fs, dir, perp) {
     await say1(1);
   } else if (set === 'keep') {   /* he says it himself, and means it kindly */
     const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(F, 2.5, 0.8, 0.02), closeUp(F, 1.7, 0.45, 0), T); cue(F, { look: () => K.headPos(), face: 'wonder' }); cue(K, { look: () => F.headPos() }); tauntBy(F, T - 0.5); await say1(1); G.talker = null;
-  } else if (B.pinned) {   /* he does not move. From below, as he is seen from the foot of the steps */
-    const T = readT(B.intro[1], 2.9); cue(F, { look: () => K.headPos(), face: 'mask' }); G.cam.cut(closeUp(F, 3.4, 0.9, -0.45), closeUp(F, 1.8, 0.4, -0.12), T + 0.4); await say1(1);
+  } else if (B.pinned) {   /* from beside her chair, and then from the foot of the steps */
+    cue(F, { look: () => K.headPos(), face: 'mask' }); if (F.home && COURT) await downTheSteps(F, B, say1); else { const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(F, 3.4, 0.9, -0.45), closeUp(F, 1.8, 0.4, -0.12), T + 0.4); await say1(1); }
   } else { const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(F, 2.6, 0.9, 0.1), closeUp(F, 2.0, 0.5, 0.04), T); await say1(1); }
   // the third line
   if (B.intro[2]) {
@@ -4238,6 +4273,45 @@ async function bossStage(room, B, A, fs, dir, perp) {
     }
   }
   G.cue.clear(); if (COURT) COURT[0].face = null;
+}
+// How he comes to each of them, under the card (OURS). What it returns puts everything where the first line wants it, and is called on the cut
+function arrival(set, { room, B, A, fs, dir, perp, at, gy }) {
+  const K = G.kael, W = G.world, F = fs[0], c = K.pos.clone(), H = (x, z) => W.height(x, z), up = (p, h) => [p[0], Math.max(p[1], H(p[0], p[2]) + h), p[2]];
+  if (set === 'standard' && fs[1]) {   /* over the two of them, stood a hand apart: one man coming out of the camp, and nobody with him */
+    const m = fs[0].pos.clone().lerp(fs[1].pos, 0.5), stop = walksUp(K, 3.9, 1.5), look = [c.x, gy + 1.15, c.z];
+    fs.forEach(f => cue(f, { look: () => K.headPos(), face: 'cool' })); G.cam.cut([up(at(m, -2.5, 0.0, 1.5), 0.8), look], [up(at(m, -2.15, 0.0, 1.42), 0.8), look], 3.2);
+    return () => { stop(); const o = c.clone().lerp(F.pos, 0.5), l = [o.x + dir.x * 1.2, gy + 1.2, o.z + dir.z * 1.2]; G.cam.cut([at(c, 6.0, 2.7, 2.4), l], [at(c, 4.8, 2.2, 1.9), l], 4); };
+  }
+  if (set === 'lamp') {   /* they have opened for him, and he comes in through them; or up on to the ridge */
+    const stop = walksUp(K, 3.7, 1.35), look = [F.pos.x, gy + 1.25, F.pos.z], a = up(at(c, 5.7, -0.85, 2.15), 1.5), b = up(at(c, 3.3, -1.0, 1.85), 1.4);
+    if (!R_WRONG(room) && CROWD) { partCrowd(a, b, [c.x, gy, c.z], 0.85); partCrowd(at(c, 3.7, 0, 0), at(c, 2, 0, 0), [c.x, gy, c.z], 0.7); } cue(K, { look: () => F.headPos(), face: 'mask' }); G.cam.cut([a, look], [b, look], 3.4);
+    return () => { stop(); if (!R_WRONG(room)) ringUp(); if (!(G.run.lamp)) G.cam.cut([at(c, 5.4, 2.4, 3.2), look], [at(c, 4.6, 2.0, 2.6), look], 4); };
+  }
+  if (set === 'assayer') {   /* the storm first, low, the sky most of the frame; and he walks in under it, to where the other one is hanging */
+    const stop = walksUp(K, 3.6, 1.5), hp = head(F), a = up(at(c, 6.2, 1.5, 0.75), 0.5), b = up(at(c, 4.6, 1.2, 1.05), 0.7); cue(K, { look: () => F.headPos() });
+    G.cam.cut([a, [hp.x, hp.y + 3.6, hp.z]], [b, [hp.x, hp.y - 0.2, hp.z]], 3.0); setTimeout(() => { if (G.mode === 'intro') W.lightning({ near: false, at: [F.pos.x + dir.x * 16, H(F.pos.x + dir.x * 16, F.pos.z + dir.z * 16), F.pos.z + dir.z * 16] }); }, 800); return stop;
+  }
+  if (set === 'keep' && COURT) {   /* past her son's shoulder, who has been told to hold it: and what comes over the wall at him */
+    const ct = W.keep.court, stop = overTheWall(), s = ct.seat; cue(F, { look: () => K.headPos(), face: 'cool' });
+    G.cam.cut([at(F.pos, -2.3, 0.85, 1.55), [c.x + 2.2, 2.7, c.z]], [at(F.pos, -2.0, 0.8, 1.5), [c.x, 1.3, c.z]], 1.9);
+    return () => { stop(); G.cue.delete(F); const o = c.clone().lerp(F.pos, 0.5); G.cam.cut([at(c, 2.2, 1.4, 1.2), [s[0], ct.y + 1.3, s[1]]], [[o.x + Math.cos(A.cam) * 0.6 + Math.sin(A.cam) * 6.2, gy + 3.2, o.z + Math.cos(A.cam) * 6.2 - Math.sin(A.cam) * 0.6], [o.x, gy + 1.0, o.z]], 3.6); };
+  }
+  if (B.pinned && COURT) {   /* he is still behind her chair, where he has been for thirty years; and Kael has not got his breath back */
+    const ct = W.keep.court, s = ct.seat, o = c.clone().lerp(F.pos, 0.5); F.home = { pos: F.pos.clone(), yaw: F.facing }; F.coming = { x: F.pos.x, z: F.pos.z, t: 0, speed: F.speedMax, near: () => 9 }; F.pos.set(s[0] + 0.95, 0, s[1] - 0.12); F.facing = 0; F.lift = ct.y; F.place(); F.anim.replant(); F.anim.cape?.teleport(); cue(F, { look: () => K.headPos(), face: 'mask' });
+    G.cam.cut([[c.x + 1.5, gy + 1.5, c.z + 2.5], [s[0] + 0.2, ct.y + 1.1, s[1]]], [[c.x + 1.0, gy + 1.45, c.z + 1.9], [s[0] + 0.3, ct.y + 1.1, s[1]]], 5); return () => {};
+  }
+  return null;
+}
+// "She sends down the man who has stood behind her chair": past the arm of it, down the steps, and across her floor to him (OURS)
+async function downTheSteps(F, B, say1) {
+  const K = G.kael, ct = G.world.keep.court, s = ct.seat, h = F.home, T = readT(B.intro[1], 2.9), room = G.room, her = COURT[0].c, hp = her.bones.head.getWorldPosition(new THREE.Vector3());
+  const z0 = s[1] - 0.12, edge = [KEEP.z - KEEP.hd - 0.7, KEEP.z - KEEP.hd - 1.2, KEEP.z - KEEP.hd - 1.7], foot = (z) => { let y = ct.y; for (let k = 0; k < 3; k++) y -= 0.22 * Math.max(0, Math.min(1, (z - edge[k]) / 0.3 + 0.5)); return Math.max(0, y); };
+  let to = null; const go = (x, z, tx, tz, v) => { F.pos.set(x, 0, z); const l = Math.hypot(tx - x, tz - z) || 1; F.facing = Math.atan2(tx - x, tz - z); F.vel.set(0, 0, 0); F.lift = foot(z); F.place(); F.anim.replant(); F.anim.cape?.teleport(); to = [tx, tz]; strollers([F], [(tx - x) / l, (tz - z) / l], v); };
+  const step = () => { if (G.room !== room || G.mode !== 'intro') { G.drive = null; return; } F.lift = foot(F.pos.z); if (to && Math.hypot(to[0] - F.pos.x, to[1] - F.pos.z) < 0.2) { F.move.set(0, 0); to = null; } };
+  F.state = 'idle'; G.drive = step; const x1 = h.pos.x * 0.5 + 0.2, a = T * 0.42;
+  go(s[0] + 0.95, z0, s[0] + 0.75, edge[0] + 0.7, 1.15); G.cam.cut([[hp.x - 1.3, hp.y + 0.05, hp.z + 3.7], [hp.x + 0.45, hp.y - 0.2, hp.z]], [[hp.x - 1.15, hp.y + 0.05, hp.z + 3.5], [hp.x + 0.55, hp.y - 0.25, hp.z]], a + 0.3);
+  beat(a, () => { go(s[0] + 0.55, edge[2] - 0.2, h.pos.x, h.pos.z, 1.35); const u = F.forward(), e = [h.pos.x + u.x * 1.5 + u.z * 0.7, 0.62, h.pos.z + u.z * 1.5 - u.x * 0.7]; G.cam.cut([e, [F.pos.x, 1.75, F.pos.z]], [[e[0], 0.7, e[2]], [h.pos.x, 1.5, h.pos.z]], T - a + 0.3); });
+  await say1(1); G.drive = null; F.move.set(0, 0); F.vel.set(0, 0, 0); F.atEase = false; F.lift = 0; F.coming = null; F.state = 'cine'; F.pos.copy(h.pos); F.facing = h.yaw; F.place(); F.anim.replant(); F.anim.cape?.teleport();
 }
 function bossTick(dt) {
   const R = G.room, B = BOSSES[R.set];
@@ -4609,6 +4683,7 @@ function loop(now) {
   const K = G.kael, V = G.vant;
   const all = [K, ...G.foes, ...G.allies];
   if (G.walk) for (const o of G.walk.folk) if (o.f !== G.walk.foe && o.f.c.root.visible) all.push(o.f);
+  G.drive?.();   /* somebody being walked, or flown, to where a scene wants him */
   if (G.mode === 'fight') {
     const m = G.cam.worldDir(input.move);
     K.move.set(m.x, m.y);
