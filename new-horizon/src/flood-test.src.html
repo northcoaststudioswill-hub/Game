@@ -13498,7 +13498,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function ftNew(b) {
     var m = b.m, bx = ftBox(m), k = ftKind(b), f = { k: k, hx: Math.max(0.02, (bx.max.x - bx.min.x) / 2), hy: Math.max(0.02, (bx.max.y - bx.min.y) / 2), hz: Math.max(0.02, (bx.max.z - bx.min.z) / 2), cx: (bx.max.x + bx.min.x) / 2, cy: (bx.max.y + bx.min.y) / 2, cz: (bx.max.z + bx.min.z) / 2, kg: k.kg, sub: k.sub, mu: b.mu || k.mu * (0.85 + Math.random() * 0.3), // (they do not all let go at once)
      
-      S: new THREE.Quaternion(), face: 2, tip: 0, tipping: false, nx: 0, nz: 0, wx: 0, wz: 0, wy: 0, y: 0, vy: 0, s: -1, s0: 0, air: false, ax: 0, az: 0, ar: 0, bounced: 0, ax1: 1, az1: 0, L: 0.2, W: 0.2, r: 0.2, ey: 0.1, eS: 0.1, rs: 0.1, wet: 0, down: true, still: 0, far: true, lx: b.x, lz: b.z, hitT: 0, sunk: 0, act: true, acc: 0, loose: false, fixT: 0, wl: [], wn: 0, wx0: -9, wz0: -9, we: 0, shaft: false, bx: 0, bz: 0, fx: 0, fz: 0, ph: b.ph == null ? Math.random() * 6 : b.ph, live: true };
+      S: new THREE.Quaternion(), face: 2, tip: 0, tipping: false, nx: 0, nz: 0, wx: 0, wz: 0, wy: 0, y: 0, vy: 0, s: -1, s0: 0, air: false, ax: 0, az: 0, ar: 0, bounced: 0, ax1: 1, az1: 0, L: 0.2, W: 0.2, r: 0.2, ey: 0.1, eS: 0.1, rs: 0.1, wet: 0, down: true, still: 0, far: true, lx: b.x, lz: b.z, hitT: 0, sunk: 0, act: true, acc: 0, loose: false, fixT: 0, wl: [], wn: 0, wx0: -9, wz0: -9, we: 0, shaft: false, bad: 0, gx: null, gz: 0, qx: b.x, qz: b.z, bx: 0, bz: 0, fx: 0, fz: 0, ph: b.ph == null ? Math.random() * 6 : b.ph, live: true };
     bakeSet(m, '__nb', 1); f.S.copy(m.quaternion); ftFeet(f); FT.v.set(f.cx, f.cy, f.cz).applyQuaternion(f.S); f.y = m.position.y + FT.v.y; f.face = ftFace(f, null); f.sunk = Math.max(0, Math.min(0.4, f.ey - f.y)); return b.f = f; // (dressing that was built a little into the deck comes up out of it gently)
   }
   function ftAxis(face, o) { return o.set(face === 0 ? 1 : face === 1 ? -1 : 0, face === 2 ? 1 : face === 3 ? -1 : 0, face === 4 ? 1 : face === 5 ? -1 : 0); }
@@ -13556,6 +13556,16 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     l = Math.sqrt(dx * dx + dz * dz); if (l < 1e-4) return false; b.x += dx; b.z += dz; dx /= l; dz /= l; f.bx = dx; f.bz = dz; vn = b.vx * dx + b.vz * dz;
     if (vn < 0) { k = 1 + (f.down ? 0.12 : 0.28); b.vx -= dx * vn * k; b.vz -= dz * vn * k; if (vn < -0.8) { f.wy += (Math.random() - 0.5) * -vn; ftClank(b, -vn * (f.kg > 40 ? 0.35 : 0.2)); if (vn < -1.3 && f.down && !f.tipping && f.k.up && f.k.up.length > 3 && f.face === 2) ftOver(f, dx, dz); } }
     return true;
+  }
+  // how far it is in something solid right now (nothing is moved)
+  function ftDeep(b, f) { var pr = FT.pr, W = Math.min(f.W, f.L, 0.46), o = f.L - W > 0.06 ? f.L - W * 0.96 : 0, k, sg, px, pz, d, m = 0; for (k = 0; k < (o ? 2 : 1); k++) { sg = k ? -1 : 1; pr.r = Math.max(0.06, W); pr.deck = b.dk; pr.x = px = b.x + f.ax1 * o * sg; pr.z = pz = b.z + f.az1 * o * sg; ftWalls(pr, b.dk, f.y - f.ey, f); d = Math.abs(pr.x - px) + Math.abs(pr.z - pz); if (d > m) m = d; } return m; }
+  // the last word belongs to the walls: neighbours, people and he have shoved it since it was last stood clear of them. Wedged in a
+  // corner, where getting out of one wall puts it in the next, it goes back the way it came to the last clear water it was in
+  function ftClearOf(b, f) {
+    if (!f.wl.length && !f.shaft) { f.gx = b.x; f.gz = b.z; f.bad = 0; return; }
+    if (Math.abs(b.x - f.qx) + Math.abs(b.z - f.qz) > 0.001) ftWall(b, f, 0);
+    var d = ftDeep(b, f); if (d < 0.03) { f.gx = b.x; f.gz = b.z; f.bad = 0; return; }
+    if (++f.bad > 4 && f.gx != null) { var dx = f.gx - b.x, dz = f.gz - b.z, l = Math.sqrt(dx * dx + dz * dz); if (l < 1.5 && l > 1e-4) { l = Math.min(l, 0.03) / l; b.x += dx * l; b.z += dz * l; b.vx *= 0.7; b.vz *= 0.7; f.wy *= 0.7; f.still = 0; } else if (l >= 1.5) f.gx = null; }
   }
   function ftOver(f, dx, dz) { var i, fc, bd = 0, best = f.face, L = f.k.up; for (i = 0; i < L.length; i++) { fc = L[i]; if (fc === f.face) continue; ftAxis(fc, FT.v2).applyQuaternion(f.S); var d = FT.v2.x * dx + FT.v2.z * dz; if (d > bd) { bd = d; best = fc; } } f.face = best; f.tipping = true; f.tip = Math.max(f.tip, 0.6); } // it goes over: what was toward (dx, dz) comes up
   function ftClank(b, v) { if (FT.sndT > 0) return; var E = G.ezra, d = Math.hypot(b.x - E.x, b.z - E.z); if (d > 14) return; FT.sndT = 0.16; clank(Math.min(0.8, v) * (1 - d / 16)); }
@@ -13692,11 +13702,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (f.still > FT.T.still && (FT.fr + i) % 6 && d > 1.9 && !wetE) { f.act = false; for (j = 0; j < np; j++) if (Math.abs(PX[j] - bx) + Math.abs(PZ[j] - bz) < 0.9) { f.act = true; break; } }
       if (!f.act) continue; if (d > (FT.n > 18 ? 8 : 14) && f.vy < 0.4 && f.vy > -0.4 && (FT.fr + i) & 1) { f.act = false; f.acc = dt; continue; } dd += f.acc; f.acc = 0; awake++; // (well away from him: every other frame, for both)
       if (f.still > FT.T.still) { f.s = f.s0 = ftSurf(b.dk, bx, bz) * 0.2 + f.s * 0.8; if (b.coll && !f.loose && !wetE && f.s < f.sub * 2 * f.eS * 0.6 && tilt < f.mu * 0.72 * FT.kick) continue; }
-      ftBody(b, f, dd, t); if (b.coll && !f.loose) continue; bx = b.x; bz = b.z;
+      ftBody(b, f, dd, t); if (b.coll && !f.loose) continue; bx = f.qx = b.x; bz = f.qz = b.z;
       if (meet && d < 3 && !(EZX.cling && EZX.cling.db === b)) ftMeet(b, f, E, evx, evz, FT.T.reach, true, sl, dt);
       for (j = 0; j < np; j++) { if (PX[j] - bx > 1.4 || bx - PX[j] > 1.4 || PZ[j] - bz > 1.4 || bz - PZ[j] > 1.4) continue; e = FT.P[j]; ftMeet(b, f, e, e.vx || 0, e.vz || 0, 0.24, false, 0, dt); } }
     ftPairs();
-    for (i = 0; i < FT.n; i++) { b = L[i]; f = b.f; if (!f.act) continue; if (f.still === 0 || f.still < FT.T.still + 0.2) ftDraw(b, f); if (b.prop && !b.coll) { j = DEBRIS.indexOf(b); if (f.wet > 0.3 && !f.air) { if (j < 0) DEBRIS.push(b); } else if (j >= 0 && f.down && f.wet < 0.1) DEBRIS.splice(j, 1); } ftWake(b, f, E, dt); }
+    for (i = 0; i < FT.n; i++) { b = L[i]; f = b.f; if (!f.act) continue; if (!(b.coll && !f.loose) && !f.air && f.still < FT.T.still) ftClearOf(b, f); if (f.still === 0 || f.still < FT.T.still + 0.2) ftDraw(b, f); if (b.prop && !b.coll) { j = DEBRIS.indexOf(b); if (f.wet > 0.3 && !f.air) { if (j < 0) DEBRIS.push(b); } else if (j >= 0 && f.down && f.wet < 0.1) DEBRIS.splice(j, 1); } ftWake(b, f, E, dt); }
     for (; i < L.length; i++) L[i] = null; FT.ex = E.x; FT.ez = E.z; FT.st.awake = awake; if (FT.prof) { FT.ms += performance.now() - t0; FT.frames++; }
   }
   // ---- what they do to the water: the three that stir it most near him go to the sheet's own rings, and to the ripple pool
