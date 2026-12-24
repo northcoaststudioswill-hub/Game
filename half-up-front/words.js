@@ -50,7 +50,7 @@ const BIZ = [
     pitch: ["Bro. Weddings. Don't look at June, bro.", "Bro, two hundred a head and Glenn's officiating. Temporarily.", "Bro, there's an organ. Something's been answering it, bro, up the drains. Walk it off."],
     half: 'A wedding, half planned', gary: 'June picked the flowers herself and did not say what for.',
     asks: ['We met in line.', 'Is it binding?', "I'm the ex.", 'I object. Generally.'], vern: 'Two stars. I cried. That was the smoke.' },
-  { id: 'everything', rule: 'all', name: 'THE EVERYTHING', short: 'EVERYTHING', where: 'Brickland', floor: 'patch', colors: ['#8a4ae0', '#ffe45c'], due: 620, gap: 4.5, crowd: 3.2, verb: 'EVERYTHING',
+  { id: 'everything', rule: 'all', name: 'THE EVERYTHING', short: 'EVERYTHING', where: 'Brickland', floor: 'patch', colors: ['#8a4ae0', '#ffe45c'], due: 540, gap: 4.5, crowd: 3.2, verb: 'EVERYTHING',
     brings: [], mix: { wear: 5, fire: 3, spill: 3, goat: 3, reed: 2, dark: 1 }, clock: '11:00 P.M.',
     pitch: ["Bro. I'm out of ideas, bro. So it's all of them.", "Bro, there's no delivery. Nobody'll take half anymore. It's just what we saved.", "Bro... keep this one up. That's it. That's the pitch, bro."],
     half: 'Everything', gary: 'He kept a frame in the van for six years, and it is empty.',
@@ -103,6 +103,9 @@ const BOOTH = {
   dark: ['HAL: We have lost the lights. NIGEL: I thought I blinked.'],
   goat: ['HAL: That goat is eating a wall. NIGEL: Which sauce?'],
   reed: ['HAL: Something is coming up the drain. NIGEL: Is it the plumber?'],
+  boss: ['HAL: It is the Grand Organ. NIGEL: I voted for him!', 'HAL: It has come for the noise, Nigel. NIGEL: Should I whisper?'],
+  fed: ['HAL: It ate that. NIGEL: I would have.', 'NIGEL: He is a growing boy, Hal.', 'HAL: That was a wall. NIGEL: Now it is lunch.'],
+  full: ['HAL: It is full. NIGEL: So am I, Hal. So am I.'],
   last: ['HAL: Ten seconds, Nigel. NIGEL: Until what?'],
   collapse: ['HAL: And there it is.', 'HAL: Down it comes. NIGEL: Again!', 'NIGEL: I had shares in that, Hal.']
 };

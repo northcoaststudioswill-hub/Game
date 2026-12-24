@@ -1,0 +1,5 @@
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const root=process.env.ROOT||require('path').join(__dirname,'..');const types={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2'};
+exports.go=async(opt={})=>{const s=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':types[path.extname(f)]||'text/plain'});r.end(fs.readFileSync(f))}).listen(0);
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:opt.vp||{width:1280,height:720},hasTouch:!!opt.touch,isMobile:!!opt.touch,deviceScaleFactor:1});const errs=[];p.on('pageerror',e=>errs.push(e.stack));p.on('console',m=>{if(['error','warning'].includes(m.type()))errs.push(m.text().slice(0,600))});
+await p.goto('http://localhost:'+s.address().port);await p.waitForFunction(()=>!document.getElementById('load'),{timeout:60000});return{p,errs,end:async()=>{await b.close();s.close()}}};

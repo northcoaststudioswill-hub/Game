@@ -45,6 +45,10 @@ const Sound = (() => {
     no() { tone('sawtooth', 190, 140, .16, .14); },
     mad() { tone('sawtooth', 300, 170, .25, .16); tone('sawtooth', 240, 120, .25, .14, ac.currentTime + .12); },
     goat() { const o = tone('sawtooth', 420, 340, .5, .12), l = ac.createOscillator(), g = ac.createGain(); l.type = 'square'; l.frequency.value = 17; g.gain.value = 45; l.connect(g); g.connect(o.frequency); l.start(); l.stop(ac.currentTime + .5); },
+    roar() { [73, 110, 147, 175, 220, 294].forEach((f, i) => { tone('sawtooth', f, f * .985, 1.9, .085, undefined, undefined, .06); tone('square', f * 2, f * 1.97, 1.6, .02, undefined, undefined, .1); }); hiss(180, .7, 1.4, .5, undefined, undefined, 'lowpass'); },
+    inhale() { hiss(300, 1.2, 2.1, .5, undefined, undefined, 'bandpass', 2600); tone('sawtooth', 70, 190, 2.1, .1); },
+    gulp() { tone('sine', 420, 70, .28, .6); tone('sine', 90, 240, .2, .4, ac.currentTime + .26); },
+    burp() { const o = tone('sawtooth', 96, 58, 1.1, .5), l = ac.createOscillator(), g = ac.createGain(); l.type = 'square'; l.frequency.value = 27; g.gain.value = 24; l.connect(g); g.connect(o.frequency); l.start(); l.stop(ac.currentTime + 1.1); hiss(320, 1, .9, .3); },
     reed() { [392, 494, 587].forEach(f => tone('sawtooth', f, f * .97, .5, .06, undefined, undefined, .04)); },
     woof() { tone('sawtooth', 260, 110, .12, .3); tone('sawtooth', 240, 100, .14, .3, ac.currentTime + .2); },
     dark() { tone('sawtooth', 220, 30, .9, .25); },
@@ -68,6 +72,7 @@ const Sound = (() => {
     open: { bpm: 134, bass: [40, 0, 40, 52, 0, 40, 0, 47, 45, 0, 45, 57, 0, 45, 43, 42], lead: [76, 0, 76, 79, 0, 76, 0, 74, 0, 76, 0, 0, 71, 0, 0, 0, 76, 0, 76, 79, 0, 81, 0, 83, 0, 81, 79, 0, 76, 0, 74, 0], kick: '1000001010010010', snare: '0000100000001000', hat: '1110111011101111' },
     salvage: { bpm: 158, bass: [33, 33, 0, 33, 36, 0, 33, 0, 33, 33, 0, 33, 39, 0, 38, 36], lead: [69, 0, 72, 0, 75, 0, 72, 0, 69, 0, 72, 0, 76, 75, 72, 0], kick: '1010101010101010', snare: '0000100100001011', hat: '1111111111111111' }
   };
+  SONGS.boss = { bpm: 146, voice: 'organ', bass: [38, 0, 38, 38, 0, 38, 0, 38, 36, 0, 36, 36, 0, 34, 0, 33], lead: [81, 0, 79, 81, 0, 0, 0, 0, 79, 77, 76, 74, 73, 0, 74, 0, 81, 0, 79, 81, 0, 0, 86, 0, 85, 0, 82, 0, 81, 0, 0, 0], kick: '1010001010100010', snare: '0000100000001010', hat: '1111111111111111' };
   // each business gets its own tune, key and lead instrument over the same tight kit
   const JOBS = [
     { up: 0, bpm: 134, voice: 'kazoo' },
@@ -95,7 +100,7 @@ const Sound = (() => {
       if (s) {
         const i = step % 16, d = 60 / (s.bpm * tempo) / 4;
         if (s.bass[i]) tone('triangle', N(s.bass[i] + up) * 1.01, N(s.bass[i] + up), d * 1.8, .5, next, music);
-        const l = s.lead[step % s.lead.length]; if (l && (step >> 5) % 4 !== 3) lead(J ? J.voice : 'kazoo', N(l + up), next, d * 2.1);
+        const l = s.lead[step % s.lead.length]; if (l && (step >> 5) % 4 !== 3) lead(J ? J.voice : s.voice || 'kazoo', N(l + up), next, d * 2.1);
         if (s.kick[i] === '1') tone('sine', 130, 42, .13, .7, next, music);
         if (s.snare[i] === '1') hiss(1700, .7, .12, .4, next, music);
         if (s.hat[i] === '1') hiss(8000, 1, .03, .13, next, music, 'highpass');

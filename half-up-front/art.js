@@ -412,6 +412,22 @@ const Art = (() => {
     k.add(G.cone(.06, .2, 7), '#b8b0a0', [0, .6, .56], [2.9, 0, 0], 1, F);
     return { root: k.build(true, 1) };
   }
+  // The Grand Organ. Keyboard for teeth, a heart you can see when it opens up, still wearing the sash.
+  function grandOrgan() {
+    const root = new T.Group(), body = new T.Group(), top = new T.Group(), pipes = [], W = '#7a2c22', gold = '#e8b83a', M = 'metal'; root.add(body);
+    const b = new Kit(); b.add(G.box(5.2, 2.2, 2.4, .2), W, [0, 2.0, 0], [0, 0, 0], 1, 'gloss').add(G.box(5.5, .28, 2.7, .08), gold, [0, 3.02, 0], [0, 0, 0], 1, M).add(G.box(5.5, .3, 2.7, .08), gold, [0, .95, 0], [0, 0, 0], 1, M).add(G.box(4.5, .5, 1.9, .1), '#3a0d14', [0, 3.0, .15], [0, 0, 0], 1, 'felt').add(G.ball(1, 24, 14), '#e0486a', [0, 3.12, .5], [0, 0, 0], [1.5, .28, .85], 'felt');
+    for (let i = 0; i < 14; i++) b.add(G.box(.3, .5, .34, .05), '#fffdf2', [(i - 6.5) * .325, 3.3, 1.12], [-.08, 0, 0], 1, 'gloss'); for (const i of [0, 1, 3, 4, 5, 7, 8, 10, 11, 12]) b.add(G.box(.17, .34, .3, .04), '#1a141c', [(i - 6) * .325, 3.42, 1.0], [-.08, 0, 0], 1, 'gloss');
+    for (let i = 0; i < 5; i++) b.add(G.cyl(.17, .17, .16, 20), i % 2 ? '#fffdf2' : gold, [(i - 2) * .85, 1.55, 1.24], [1.57, 0, 0], 1, M).add(G.ball(.09, 12, 8), ['#e02a2a', '#2fa84a', '#3f8ef0'][i % 3], [(i - 2) * .85, 1.55, 1.36], [0, 0, 0], 1, 'glow');
+    b.add(G.box(.75, 5.0, .12, .04), '#b8a8e8', [.1, 2.2, 1.28], [0, 0, -1.05], 1, 'felt'); for (const [x, z] of [[-2.1, .8], [2.1, .8], [-2.1, -.8], [2.1, -.8]]) b.add(G.cyl(.13, .2, 1.2, 14), gold, [x, .45, z], [0, 0, x * .06], 1, M).add(G.ball(.3, 16, 10), W, [x * 1.04, .12, z], [0, 0, 0], [1.2, .5, 1.3], 'gloss');
+    for (const s of [-1, 1]) { b.add(G.cyl(.55, .75, .5, 22), gold, [s * 2.95, 2.4, .1], [0, 0, s * -1.57], 1, M).add(G.cyl(.42, .5, .52, 22), '#2a1216', [s * 3.0, 2.4, .1], [0, 0, s * -1.57], 1, 'junk'); } body.add(b.build());
+    const vt = sign('VOTE ME', '#b8a8e8', '#3a2450', 2.1, .52); vt.position.set(.1, 2.2, 1.36); vt.rotation.z = .52; body.add(vt);
+    const t = new Kit(); t.add(G.box(5.2, 1.0, 2.4, .2), W, [0, .55, 1.15], [0, 0, 0], 1, 'gloss').add(G.box(5.4, .24, 2.6, .08), gold, [0, .1, 1.15], [0, 0, 0], 1, M).add(G.box(5.4, .22, 2.6, .08), gold, [0, 1.05, 1.15], [0, 0, 0], 1, M).add(G.box(4.5, .12, 1.9, .05), '#3a0d14', [0, .0, 1.2], [0, 0, 0], 1, 'felt'); for (let i = 0; i < 14; i++) t.add(G.box(.3, .34, .3, .05), '#fffdf2', [(i - 6.5) * .325, -.1, 2.24], [.06, 0, 0], 1, 'gloss');
+    for (const s of [-1, 1]) t.add(G.ball(.52, 28, 20), '#fffdf6', [s * .95, .75, 2.25], [0, 0, 0], [1, 1, .6], 'gloss').add(G.ball(.2, 18, 12), '#17101a', [s * .88, .7, 2.55], [0, 0, 0], [1, 1, .5], 'gloss').add(G.ball(.06, 8, 6), '#fff', [s * .88 - .07, .79, 2.66], [0, 0, 0], 1, 'glow').add(G.box(1.15, .3, .5, .1), W, [s * .98, 1.12, 2.4], [0, 0, s * .32], 1, 'gloss');
+    top.add(t.build()); top.position.set(0, 3.28, -1.15); body.add(top);
+    const hs = [1.6, 2.2, 2.9, 3.7, 4.3, 3.7, 2.9, 2.2, 1.6]; hs.forEach((h, i) => { const k = new Kit(), r = .2 + h * .022; k.add(G.cyl(r, r * .9, h, 22), i % 2 ? '#f0c85a' : '#d8a23a', [0, h / 2, 0], [0, 0, 0], 1, M).add(G.torus(r, .045, 22), '#fff0b8', [0, h, 0], [1.57, 0, 0], 1, M).add(G.cyl(r * .86, r * .86, .03, 20), '#1c0f12', [0, h + .01, 0], [0, 0, 0], 1, 'junk').add(G.box(r * 1.25, .3, .08, .03), '#1c0f12', [0, .55, r * .92], [0, 0, 0], 1, 'junk').add(G.cone(r * .95, .35, 20), gold, [0, -.1, 0], [3.14, 0, 0], 1, M); const g = k.build(); g.position.set((i - 4) * .56, 1.1, .7 - Math.abs(i - 4) * .05); top.add(g); pipes.push(g); });
+    const hk = new Kit(); hk.add(G.ball(.5, 20, 14), '#ff3a5a', [0, 0, 0], [0, 0, 0], [1.1, .95, .8], 'glow'); const heart = hk.build(false); heart.position.set(0, 3.35, -.35); body.add(heart); root.add(body);
+    return { root, body, top, pipes, heart };
+  }
   function spawn() { // glitch creatures, in hats
     const k = new Kit(), cs = ['#ff4ad0', '#3af0e0', '#8a5aff']; for (let i = 0; i < 4; i++) k.add(G.box(.52 - i * .03, .17, .42, .04), cs[i % 3], [(i % 2 ? .06 : -.05) * (i + 1) * .5, .3 + i * .17, 0], [0, i * .12, 0], 1, 'felt');
     k.add(G.ball(.13, 14, 10), '#fffdf6', [-.12, .72, .21], [0, 0, 0], [1, 1, .7], 'gloss').add(G.ball(.08, 12, 8), '#fffdf6', [.14, .68, .22], [0, 0, 0], [1, 1, .7], 'gloss').add(G.ball(.055, 10, 8), '#191417', [-.11, .72, .3], [0, 0, 0], [1, 1, .5], 'gloss').add(G.ball(.035, 8, 6), '#191417', [.14, .68, .275], [0, 0, 0], [1, 1, .5], 'gloss');
@@ -722,5 +738,5 @@ const Art = (() => {
     return g;
   }
 
-  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, gift, piccoling, junk, KINDS, tapeStrip, cone, weld, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
+  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, grandOrgan, gift, piccoling, junk, KINDS, tapeStrip, cone, weld, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
 })();

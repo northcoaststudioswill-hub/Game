@@ -28,3 +28,9 @@ Gary's seven lines, and all the Hal and Nigel calls.
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
 `hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.
+
+## Tests
+
+Both need Playwright. `node tests/monkey.js <seed> <seconds>` mashes random keys through random jobs, crews, hats and
+problems, and prints anything that throws. `node tests/play.js '[0,1]'` is a stand-in player that can only press keys;
+it reports what it served, taped and earned, and how the camera behaved.

@@ -137,11 +137,11 @@ const HUF = (() => {
   }
   // let go at a run and it goes where you were going
   function toss(c) {
-    const s = Math.hypot(c.vx, c.vz) || 1, dx = c.vx / s, dz = c.vz / s; c.carry.forEach((p, i) => { Object.assign(p, { by: null, state: 'fly', fx: dx * (8.2 - i * .9), fz: dz * (8.2 - i * .9), fy: 4.6 + i * .5, y: 1.15 + i * .3, x: c.x + dx * .8, z: c.z + dz * .8, spin: R(4, 8), roll: 0, from1: c }); });
+    const s = Math.hypot(c.vx, c.vz) || 1, dx = c.vx / s, dz = c.vz / s; c.carry.forEach((p, i) => { Object.assign(p, { by: null, state: 'fly', fx: dx * (8.2 - i * .9), fz: dz * (8.2 - i * .9), fy: 4.6 + i * .5, y: 1.15 + i * .3, x: c.x + dx * .8, z: c.z + dz * .8, spin: R(4, 8), tumble: 0, from1: c }); });
     c.carry.length = 0; c.throwT = .3; Sound.fx('throw'); tally(c, 'tossed');
   }
   function fly(p, dt) {
-    p.x += p.fx * dt; p.z += p.fz * dt; p.y += p.fy * dt; p.fy -= 13 * dt; p.roll += p.spin * dt; if (Math.abs(p.x) > 9.9) { p.x = clamp(p.x, -9.9, 9.9); p.fx *= -.4; } if (p.z > 5 || p.z < -2.9) { p.z = clamp(p.z, -2.9, 5); p.fz *= -.4; }
+    p.x += p.fx * dt; p.z += p.fz * dt; p.y += p.fy * dt; p.fy -= 13 * dt; p.tumble += p.spin * dt; if (S.boss && p.x > 9.6 && Math.abs(p.z - DEN.z) < 5.5) { if (p.x > 13.8) { world.remove(p.g); S.pieces.splice(S.pieces.indexOf(p), 1); p.state = 'gone'; feed(p); } return; } if (Math.abs(p.x) > 9.9) { p.x = clamp(p.x, -9.9, 9.9); p.fx *= -.4; } if (p.z > 5 || p.z < -2.9) { p.z = clamp(p.z, -2.9, 5); p.fz *= -.4; }
     if (p.y < 1.9) for (const a of [...crew, ...S.cust, S.brick]) if (a && a !== p.from1 && !(a.away > 0) && a.st !== 'soak' && Math.hypot(a.x - p.x, a.z - p.z) < .8 && bonk(a, p.fx * .5, p.fz * .5, 1.1)) { p.fx *= -.25; p.fz *= -.25; p.fy = 2.4; S.shake = Math.min(1, S.shake + .35); float(a.x, 2.6, a.z, a === S.brick ? 'BRO' : 'BONK', '#ffe45c'); tally(p.from1, 'beaned'); if (a.loot) { bill(a.x, a.z, a.loot); a.loot = 0; a.st = 'out'; } break; }
     if (p.y > 0) return; p.y = 0;
     const s = S.ph === 'collapse' ? null : S.slots.filter(s => !s.piece).sort((a, b) => D(a, p) - D(b, p))[0];
@@ -186,7 +186,7 @@ const HUF = (() => {
       p.tip += dt * 1.9; const k = Math.min(1, p.tip); rx = k * k * 1.5 * p.tipDir; s = 1; b.position.set(0, .1 * k, 0); if (p.tip >= 1) land(p);
     } else if (p.state === 'held') {
       const c = p.by, i = c.carry.indexOf(p); s = .5; p.x = c.x; p.z = c.z; p.ry = c.face; y = .92 + i * .3 + Math.abs(Math.sin(c.walk)) * .07; b.position.set(0, 0, 0); rx = -1.22; rz = Math.sin(c.walk) * .06; b.position.z = p.fix ? .72 : 1.08;
-    } else if (p.state === 'fly') { fly(p, dt); if (p.state !== 'fly') return; s = .5; b.position.set(0, 0, 0); rx = -1.2 - p.roll; }
+    } else if (p.state === 'fly') { fly(p, dt); if (p.state !== 'fly') return; s = .5; b.position.set(0, 0, 0); rx = -1.2 - p.tumble; }
     else { b.position.set(0, .14, .45); rx = -1.05; s = .5; }
     const q = 1 - Math.pow(.0001, dt); p.s = lerp(p.s, s, q); const pop = 1 + Math.sin(p.pop * Math.PI) * .16;
     S.puffed = lerp(S.puffed == null ? 1 : S.puffed, S.rule === 'air' && S.ph === 'open' ? .66 + .34 * Math.min(1, S.air * 1.7) : 1, dt * .4); const sq = p.state === 'slot' ? S.puffed + (S.puffed < .97 ? Math.sin(S.pose * 5 + p.seed) * .015 : 0) : 1;
@@ -282,11 +282,12 @@ const HUF = (() => {
   const standing = () => S.slots.filter(s => s.type === 'wall' && s.piece).length;
 
   function closing(early) {
-    S.closed = early ? 'early' : 'late'; const good = S.i === 6 && !early && standing() >= 5 && S.till + run.bank >= S.due;
+    S.closed = early ? 'early' : 'late'; const good = S.i === 6 && !early && !S.boss && standing() >= 5 && S.till + run.bank >= S.due;
     Sound.song(null); $('note').classList.remove('on'); S.freeze = 0; S.dark = 0; S.boost = 0; S.hush = 0; for (const c of S.crit) c.leave = 1;
     for (const p of S.pieces) p.fire = 0;
     for (const c of S.cust) { if (c.st === 'soak') hopOut(c); } for (const c of crew) { if (c.ride) cashOut(c); c.plates = 0; if (c.dog) letGo(c); } S.beef.on = null; S.obj = null;
     if (good) { mode('holds'); S.t = 7; return; }
+    if (S.boss) { world.remove(S.boss.m.root); S.boss = null; UI.note('The Grand Organ left with a wall.'); }
     mode('collapse'); S.t = FALL; S.fell = 0;
     for (const c of S.cust) if (c.st !== 'thrown') c.st = 'panic';
   }
@@ -321,7 +322,7 @@ const HUF = (() => {
   function turn(a, to, dt, k = 12) { let d = to - a.face; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; a.face += d * Math.min(1, dt * k); }
   function updCust(c, dt) {
     if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; c.vx *= .94; c.vz *= .94; return; }
-    if (c.st === 'thrown') { c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt; c.vy -= 16 * dt; c.tum = (c.tum || 0) + dt * 13; if (c.y < -4) gone(c); return; }
+    if (c.st === 'thrown') { c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt; c.vy -= 16 * dt; c.tum = (c.tum || 0) + dt * 13; if (S.boss && c.x > 11 && !c.eaten) { c.eaten = 1; feed(c); gone(c); return; } if (c.y < -4) gone(c); return; }
     if (c.st === 'panic') { c.hop = 0; c.y = Math.max(0, c.y - dt * 7); c.wob = (c.wob || R(0, 6)) + dt * 5; if (walkTo(c, DOOR.x + 1, c.z + Math.sin(c.wob) * 2, 4.6, dt) || c.x > DOOR.x) gone(c); c.talk = .3; return; }
     if (c.hop > 0) { c.hop = Math.max(0, c.hop - dt * 1.15); c.y = Math.sin((1 - c.hop) * Math.PI) * 2.1; if (c.hop === 0) { c.y = 0; Sound.fx('boing'); FX.dust(c.x, c.z, 5, 1.4); } }
     if (c.st === 'out') { if (walkTo(c, DOOR.x + .6, DOOR.z, c.sp * 1.2, dt)) gone(c); return; }
@@ -405,9 +406,36 @@ const HUF = (() => {
     else { const p = any(ps); hurt(p, TUNE.hit); p.jolt = 1; Sound.fx('snap'); puff(p.x, 1.5, p.z + .4, 5, ['#b9bec4', '#e8d8c0'], 2.2); }
   }
 
+  // ---------- the Grand Organ ----------
+  const DEN = { x: 16.2, z: -1.2 }, BIG = .86;
+  function bossIn() {
+    const m = Art.grandOrgan(), B = S.boss = { m, x: DEN.x, z: DEN.z, st: 'rise', t: 2.4, fed: 0, need: 5 + 2 * (heads() - 1), y: -8, open: 0, swell: 1, next: 5.5 }; m.root.rotation.y = -Math.PI / 2; m.root.position.set(DEN.x, -8, DEN.z); world.add(m.root);
+    Sound.fx('roar'); Sound.song('boss'); S.shake = 1; booth('boss', true); UI.banner('THE GRAND ORGAN', 'It eats noise. Feed it junk until it is full'); UI.note('Throw junk into the Grand Organ. ' + B.need + ' pieces should do it.');
+    say(S.brick, 'BRO! THE OTHER HALF SHOWED UP!', 3); const extra = B.need + 2; for (let j = 0; j < extra; j++) { const p = piece(['cardboard', 'cardboard', 'plywood', 'tin', 'bubble'][j % 5], 'old', 70, 1); Object.assign(p, { state: 'pallet', x: PALLET.x + (j % 2 - .5) * 1.25, z: PALLET.z - 1.9 + Math.floor(j / 2) * 1.0, ry: R(-.3, .3), ammo: 1 }); p.g.position.set(p.x, 3 + j * .4, p.z); S.pieces.push(p); }
+  }
+  function feed(what, n = 1) {
+    const B = S.boss; if (!B || B.st === 'go') return; B.fed += n; B.swell = 1.18; B.open = 1; Sound.fx('gulp'); S.shake = Math.min(1, S.shake + .4); puff(DEN.x - 2.4, 3.4, DEN.z, 14, ['#ffe08a', '#c99a62', '#fff'], 4); float(9, 4.4, DEN.z, B.fed >= B.need ? 'FULL' : B.fed + ' of ' + B.need, '#ffe45c'); if (B.fed < B.need) booth('fed');
+    if (B.fed >= B.need) { B.st = 'go'; B.t = 3.4; Sound.fx('burp'); booth('full', true); UI.banner('IT IS FULL', 'It would like to go home'); puff(9, 4, DEN.z, 60, ['#ffe45c', '#ff5fa0', '#38c8f0', '#6fdc5a'], 7); for (let i = 0; i < 9; i++) bill(R(6.6, 9.6), R(-2.4, 4.4), 18); for (const c of S.crit) if (c.kind === 'reed') c.leave = 1; Sound.song('open', S.i); tally(null, 'organs'); }
+  }
+  function updBoss(dt) {
+    const B = S.boss; if (!B) return; const m = B.m; B.t -= dt; B.swell = lerp(B.swell, 1 + B.fed * .045, dt * 3); let mouth = .12 + Math.abs(Math.sin(S.pose * 3)) * .08;
+    if (B.st === 'rise') { B.y = lerp(B.y, 0, Math.min(1, dt * 2.6)); S.shake = Math.max(S.shake, .3); if (Math.random() < dt * 20) FX.dust(DEN.x + R(-3, 0), DEN.z + R(-3, 3), 3, 1.5, '#8a7a5a'); if (B.t <= 0) { B.st = 'idle'; B.y = 0; } }
+    else if (B.st === 'idle') { B.next -= dt; if (B.next <= 0) { B.st = 'suck'; B.t = 2.2; Sound.fx('inhale'); } }
+    else if (B.st === 'suck') { // everything not nailed down leans his way
+      mouth = 1; if (Math.random() < dt * 30) FX.puff(R(3, 9), R(.6, 3), DEN.z + R(-4, 4), { vx: 9, vy: .4, vz: (DEN.z - S.brick.z) * .2, s0: .25, s1: .1, a: .4, l: .7, c: '#fff4d8' });
+      for (const b of S.bills) { const d = Math.hypot(DEN.x - b.x, DEN.z - b.z); if (d < 14) { b.x += (DEN.x - b.x) / d * dt * 3.4; b.z += (DEN.z - b.z) / d * dt * 3.4; b.y = Math.max(b.y, .3); if (b.x > 10.4) { b.gone = 1; float(9.5, 2, b.z, 'ate $' + b.v, '#ff8a7a'); } } }
+      for (const c of [...crew, S.brick]) if (c.stun <= 0 && !(c.away > 0) && c.x > -2) c.x = Math.min(9.6, c.x + dt * (1.1 + c.x * .09)); for (const p of S.pieces) if (p.state === 'slot' && p.x > 3) { p.jolt = Math.max(p.jolt || 0, .5); hurt(p, dt * 6); }
+      if (B.t <= 0) { B.st = 'blast'; B.t = .5; Sound.fx('roar'); FX.wave(10, DEN.z, '#ffd24a', 15); S.shake = 1; const ps = S.pieces.filter(p => p.state === 'slot'); for (let i = 0; i < 2; i++) { const p = any(ps); if (p) { hurt(p, 34); p.jolt = 1; } } for (const a of [...crew, ...S.cust]) if (a.x > 7.6 && a.st !== 'thrown') bonk(a, -7, R(-2, 2), 1); }
+    }
+    else if (B.st === 'blast') { mouth = 1; if (B.t <= 0) { B.st = 'idle'; B.next = R(6.5, 8.5); } }
+    else if (B.st === 'go') { mouth = .5 + Math.sin(S.time * 18) * .2; B.y = B.t < 1.9 ? B.y - dt * 6 : B.y; if (B.t <= 0) { world.remove(m.root); S.boss = null; return; } }
+    B.open = lerp(B.open, mouth, Math.min(1, dt * 9)); m.top.rotation.x = -B.open * .75; m.root.position.y = B.y; m.root.scale.setScalar(B.swell * BIG); m.body.rotation.z = Math.sin(S.pose * 2.2) * .03; m.body.position.y = Math.abs(Math.sin(S.pose * 2.2)) * .12; m.heart.scale.setScalar(1 + Math.max(0, Math.sin(S.time * 6)) * .22 + B.fed * .06);
+    m.pipes.forEach((p, i) => { p.position.y = 1.1 + Math.max(0, Math.sin(S.pose * 7 + i * 1.3)) * (B.st === 'blast' ? .9 : .2); p.rotation.z = Math.sin(S.pose * 3 + i) * .03; });
+  }
+
   // ---------- Brick, who supervises ----------
   function updBrick(b, dt) {
-    if (b.away > 0) { b.away -= dt; if (b.y > -4 && b.vy != null) { b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt; b.vy -= 16 * dt; b.tum += dt * 12; } if (b.away <= 0) { Object.assign(b, { x: DOOR.x, z: DOOR.z, y: 0, vy: null, tum: 0, vx: 0, vz: 0, wt: 4, wx: 5, wz: 4.6 }); say(b, "Bro. That's my own business, bro."); } return; }
+    if (b.away > 0) { b.away -= dt; if (b.y > -4 && b.vy != null) { b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt; b.vy -= 16 * dt; b.tum += dt * 12; if (S.boss && b.x > 11 && !b.eaten) { b.eaten = 1; feed(b); b.y = -5; b.away = 2.2; say(crew[0], 'It ate Brick.', 1.6); } } if (b.away <= 0) { Object.assign(b, { x: DOOR.x, z: DOOR.z, y: 0, vy: null, tum: 0, eaten: 0, vx: 0, vz: 0, wt: 4, wx: 5, wz: 4.6 }); say(b, "Bro. That's my own business, bro."); } return; }
     if (b.stun > 0) { b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= .93; b.vz *= .93; return; }
     const live = S.ph === 'open' || S.ph === 'build';
     if (S.ph === 'collapse') { if (S.hush > 1.6) walkTo(b, 6.2, 4.5, 2.4, dt); if (!b.wept && S.hush > 2.4) { b.wept = 1; say(b, any(["Bro. That's a write-off, bro.", 'Bro, save the good stuff! Bro, ALL of it is the good stuff!', 'Bro. I supervised that whole thing.']), 4); } return; }
@@ -440,6 +468,7 @@ const HUF = (() => {
     const n = c.carry.length, cap = c.key === 'gary' ? 3 : 1, live = S.ph === 'build' || S.ph === 'open';
     if (n) {
       if (live) for (const s of S.slots) if (!s.piece) add('place', s, s.x, Math.max(s.z, -3.1), s.type === 'stn' ? 'Put it to work' : 'Wall it', 0, 1.9, .5);
+      if (S.boss && S.boss.st !== 'go' && c.x > 3) add('feed', S.boss, 9.3, clamp(c.z, -2.6, 2), n > 1 ? 'Throw all ' + n + ' in' : 'Throw it in', 0, 4.6, 1.2);
       if (S.ph === 'collapse' && onTarp(c.x, c.z)) add('stow', TARP, c.x, c.z, n > 1 ? 'Save all ' + n : 'Save it', 0, 9, 5);
     }
     if (c.dog) { L.length = 0; for (const s of S.slots) if (s.q && s.piece) add('setdog', s, s.x, s.z + .4, 'Put Beef to work', 0, 2.1); return L; }
@@ -483,6 +512,7 @@ const HUF = (() => {
     if (t.type === 'grab') grab(c, r);
     if (t.type === 'place') place(c, r);
     if (t.type === 'stow') dropAll(c);
+    if (t.type === 'feed') { const dx = DEN.x - c.x, dz = DEN.z - c.z, d = Math.hypot(dx, dz); c.face = Math.atan2(dx, dz); c.carry.forEach((p, i) => Object.assign(p, { by: null, state: 'fly', fx: dx / .85, fz: dz / .85, fy: 7.4 - i * .3, y: 1.2 + i * .3, x: c.x + dx / d * .6, z: c.z + dz / d * .6, spin: 9, tumble: 0, from1: c })); c.carry.length = 0; c.throwT = .3; Sound.fx('throw'); tally(c, 'fed'); }
     if (t.type === 'open') openUp(true);
     if (t.type === 'stomp') { r.fire = 0; Sound.fx('stomp'); puff(r.x, 1, r.z + .4, 8, ['#8a8a92', '#5a5a62', '#b8b8c0'], 1.8); tally(c, 'fires'); }
     if (t.type === 'tape') { r.hp = Math.min(100, r.hp + TUNE.fix); addTape(r); if (r.hp > 90) addTape(r); r.pop = .8; Sound.fx('fixed'); tally(c, 'fixed'); }
@@ -547,7 +577,7 @@ const HUF = (() => {
         if (!mine(t.ref) && t.type !== 'stow') continue; let v = -D(t, c) * 5 + R(-9, 9); const r = t.ref;
         if (S.ph !== 'collapse' && t.type !== 'place') for (const o of people) if (D(t, o) < 4.2 && !(o.work > 0)) v -= (o.carry.length ? 14 : 46) * (S.ph === 'build' ? .7 : 1);
         if (t.type === 'place') v += 90 + (r.type === 'stn' ? (c.carry[c.carry.length - 1].fix ? 45 : (S.ph === 'open' ? 5 : -35)) : (c.carry[c.carry.length - 1].fix ? -10 : 25));
-        else if (t.type === 'grab') { if (S.ph === 'collapse') v += 60; else { if (empt.length <= haul) continue; v += (S.ph === 'build' ? 60 : 88) + (r.fix === needStn ? 22 : 0) + r.hp * .1; } }
+        else if (t.type === 'feed') v += 100; else if (t.type === 'grab') { if (S.ph === 'collapse') v += 60; else { if (empt.length + (S.boss && S.boss.st !== 'go' ? 1 : 0) <= haul) continue; v += (S.ph === 'build' ? 60 : 88) + (r.fix === needStn ? 22 : 0) + r.hp * .1; } }
         else if (t.type === 'stomp') v += 125; else if (t.type === 'shoo') v += 85; else if (t.type === 'gen') v += 110;
         else if (t.type === 'serve') v += 66 + (1 - r.pat / r.patMax) * 45 + (r.guest === 'sum' || r.guest === 'glenn' ? 25 : 0);
         else if (t.type === 'tape') { if (r.hp > 26 + 26 * skill(c)) continue; v += 38 + (60 - r.hp) * 1.3; }
@@ -587,7 +617,7 @@ const HUF = (() => {
   function stillOn(c, j) {
     const r = j.ref;
     switch (j.type) {
-      case 'grab': return loose(r); case 'place': return !r.piece && c.carry.length > 0; case 'stomp': return r.state === 'slot' && r.fire > 0; case 'tape': return r.state === 'slot' && !r.fire && r.hp < 99;
+      case 'feed': return S.boss === r && r.st !== 'go' && c.carry.length > 0; case 'grab': return loose(r); case 'place': return !r.piece && c.carry.length > 0; case 'stomp': return r.state === 'slot' && r.fire > 0; case 'tape': return r.state === 'slot' && !r.fire && r.hp < 99;
       case 'serve': return r.stn && r.st === 'queue' && r.stn.q[0] === r && !r.stn.busy && (S.rule !== 'plate' || c.plates > 0) && (S.rule !== 'pair' || (r.stn.q[1] && !S.obj)) && S.beef.on !== r.stn;
       case 'haul': return j.ref === c ? c.carry.length > 0 : r.st === 'soak'; case 'pump': return S.rule === 'air' && S.air < .9; case 'plate': return S.rule === 'plate' && (c.plates || 0) < 3; case 'dog': return S.rule === 'beef' && !r.by && !r.on; case 'setdog': return c.dog && r.piece; case 'hush': return S.obj === r; case 'shoo': return !r.leave && !r.gone; case 'mop': return !r.gone; case 'phone': return S.phone === r && r.st === 'ring'; case 'gen': return S.dark > 0;
       case 'mark': return S.mark === r; case 'open': return S.ph === 'build'; case 'bill': return !r.gone; case 'bank': return c.cash > 0;    } return false;
@@ -693,6 +723,7 @@ const HUF = (() => {
       S.nextG -= dt; if (S.nextG <= 0 && S.t > 12) { S.nextG = R(19, 27); S.gl = (S.gl || []).length ? S.gl : Object.keys(GUESTS).filter(k => !crew.some(c => c.key === k)).sort(() => Math.random() - .5); customer(S.gl.pop()); }
       }
       if (S.freeze <= 0 && !cold) for (const p of S.pieces) if (p.state === 'slot') { hurt(p, dt * TUNE.wear * ramp); if (p.fire > 0) { p.fire = S.twist === 'rain' ? Math.max(0, p.fire - dt * .05) : Math.min(1, p.fire + dt * .2); hurt(p, dt * 8.5 * p.fire); if (p.fire > .8 && Math.random() < dt * .16) { const o = S.pieces.filter(q => q.state === 'slot' && !q.fire && q.K.burn && D(p, q) < 3.1)[0]; if (o) { o.fire = .2; Sound.fx('fire'); } } } }
+      if (S.biz.rule === 'all' && !S.bossed && S.t < 46) { S.bossed = 1; bossIn(); } if (!cold) updBoss(dt);
       if (S.t < 10 && !S.lastCall) { S.lastCall = 1; const rich = crew.filter(c => isHuman(c) && c.cash > 0); if (rich.length) UI.note(S.till >= S.due ? 'Rent is covered. Whatever is on you, you keep.' : 'Short on rent. Bank it, or buy a hat.'); booth('last', true); say(S.brick, 'Bro! Get the money in the till, bro!', 3); }
       if (S.t <= 0) closing(false); else if (standing() < 3 && S.dur - S.t > 8) { UI.note('There is no building left to be open in.'); closing(true); }
     }
@@ -760,12 +791,13 @@ const HUF = (() => {
     }
     const s = Math.sin(c.yaw), z = Math.cos(c.yaw), tall = v.asp < .75, dist = tall ? 7.6 : v.asp < 1.2 ? 7.0 : 6.6, p = tall ? .52 : .47, h = 1.45, load = Math.min(3, c.carry.length) * .16, run = clamp(sp / 6, 0, 1), since = S.tick - (S.playAt || 0), k = since < 1.6 ? 1 - Math.pow(.09, dt) : 1 - Math.pow(.00006, dt);
     if (since < .1 && S.ph === 'build') { v.fresh = false; v.pos.set(s * 17, 13, z * 17 - 2); v.look.set(0, 0, 0); }
-    aim(v, c.x + s * dist * Math.cos(p), h + Math.sin(p) * dist + load + (c.dog ? .5 : 0), c.z + z * dist * Math.cos(p), c.x - s * 1.5, h - .12 + load * .4, c.z - z * 1.5, (tall ? 58 : v.asp < 1.2 ? 56 : 48) + run * 3 + (S.boost > 0 ? 7 : 0), k, [dist, 9, 44]);
+    const B = S.boss, up = v.up = lerp(v.up || 0, B && B.st !== 'go' ? Math.max(0, Math.cos(wrap(Math.atan2(DEN.x - c.x, DEN.z - c.z) - c.yaw - Math.PI)) - .35) * 1.55 * 2.1 : 0, 1 - Math.pow(.05, dt));
+    aim(v, c.x + s * dist * Math.cos(p), h + Math.sin(p) * dist + load + (c.dog ? .5 : 0), c.z + z * dist * Math.cos(p), c.x - s * 1.5, h - .12 + load * .4 + up, c.z - z * 1.5, (tall ? 58 : v.asp < 1.2 ? 56 : 48) + run * 3 + (S.boost > 0 ? 7 : 0), k, [dist, 9, 44]);
   }
   function storyCam(v, dt) {
     const a = v.asp, wide = a > 1.25, slow = 1 - Math.pow(.03, dt), t = S.time;
     if (S.ph === 'title') { const d = wide ? 1 : clamp(1.1 / a, 1, 2.2); aim(v, wide ? -1.7 + Math.sin(t * .22) * .35 : Math.sin(t * .22) * .3, 2.0, 5 + 6.6 * d, wide ? -1.75 : .9, wide ? 1.75 : .9, 2, 40, slow, [7.4, 5, 30]); return; }
-    if (S.ph === 'select' && S.trunk) { const c = crew.find(c => c.src === 'p1') || crew[0], w = a > 1.25; aim(v, c.x + (w ? 1.15 : 0) + Math.sin(t * .4) * .2, 2.5, c.z + (w ? 5.2 : 7.4), c.x + (w ? 1.2 : 0), w ? 1.6 : .4, c.z, 38, slow, [5, 1.4, 14]); return; }
+    if (S.ph === 'select' && S.trunk) { const c = crew.find(c => c.key === S.trunk) || crew[0], w = a > 1.25; aim(v, c.x + (w ? 1.15 : 0) + Math.sin(t * .4) * .2, 2.5, c.z + (w ? 5.2 : 7.4), c.x + (w ? 1.2 : 0), w ? 1.6 : .4, c.z, 38, slow, [5, 1.4, 14]); return; }
     if (S.ph === 'select') { const d = Math.max(1, 1.5 / a); aim(v, Math.sin(t * .3) * .25, 1.7, 5 + 6.4 * d, 0, wide ? .12 : -.6, 3, 42, slow, [7.2 * d, 3, 26]); return; }
     if (S.ph === 'collapse' && !S.boom || S.ph === 'holds') {
       const p = S.zoom = S.zoom || (S.pieces.filter(p => p.state === 'slot' && p.slot.type === 'stn').sort((a, b) => b.tape - a.tape)[0] || S.pieces[0]);
@@ -877,6 +909,7 @@ const HUF = (() => {
       S.pieces.filter(p => p.state === 'slot' && p.hp < 24 && !p.fire).slice(0, 3).forEach(p => { if (S.fr % 8 < 6) flag(p.x, 2.7, p.z, 'Falling', '#e02a2a', '#fff', 13 * u); });
       for (const c of S.crit) if (!c.leave) flag(c.x, 1.5, c.z, c.kind === 'goat' ? 'Goat' : c.kind === 'spawn' ? 'Spawn' : 'Reedkin', '#e02a2a', '#fff', 13 * u);
       for (const c of S.cust) if ((c.st === 'thief' && c.loot) || c.st === 'eat') flag(c.x, 2.6, c.z, c.st === 'eat' ? 'Desmond' : 'Thief', '#e02a2a', '#fff', 14 * u); else if (c.st === 'object') flag(c.x, 2.7, c.z, 'Objects', '#e02a2a', '#fff', 14 * u);
+      if (S.boss && S.boss.st !== 'go') flag(DEN.x - 2, .6, DEN.z, 'Grand Organ ' + S.boss.fed + '/' + S.boss.need, '#7a2c22', '#ffe45c', 16 * u);
       if (S.phone && S.phone.st === 'ring') flag(S.phone.x, 1.9, S.phone.z, 'HER', '#ff3a7a', '#fff', 15 * u);
       if (S.dark > 0 && S.gen) flag(S.gen.x, 1.6, S.gen.z, 'Hit the generator', '#ffe45c', '#1c1626', 14 * u);
       if (open && S.rule === 'air' && S.prop) { if (S.air < .35) flag(S.prop.x, 2.7, S.prop.z - .5, 'Pump', '#e02a2a', '#fff', 15 * u); else { const [x, y, d, off] = pt(S.prop.x, 2.6, S.prop.z - .5); if (!off) ring(x, y, 12 * u, S.air, S.air > .5 ? '#7df09a' : '#ffd23c'); } }
@@ -915,7 +948,7 @@ const HUF = (() => {
     acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
-    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, nextLine, skipScene: pitchNow, seen, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
+    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, bossIn, feed, nextLine, skipScene: pitchNow, seen, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
     pause(p) { paused = p; }, get paused() { return paused; },
     start() { size(); titleScene(); last = performance.now(); requestAnimationFrame(frame); }
   };
