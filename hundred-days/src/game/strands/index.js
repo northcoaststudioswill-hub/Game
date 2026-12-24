@@ -25,7 +25,7 @@ const fresh = () => ({ s: {}, m: {}, end: {}, heard: {}, said: {}, news: [] });
 export class Strands {
   constructor(G) {
     this.G = G; this.D = fresh(); this.defs = []; this.order = []; this.runs = []; this.left = new Map(); this.linger = []; this.dirty = new Set(); this.habits = []; this.each = []; this.worn = []; this.day = 0; this.asking = false;
-    this.group = new THREE.Group(); this.group.name = 'strands'; G.world.group.add(this.group);
+    this.group = new THREE.Group(); this.group.name = 'strands'; G.scene.add(this.group);
     this.add(...plaza, ...water);
   }
   /** More strands (the tools do this with a file that isn't in the game). */
@@ -112,7 +112,7 @@ export class Strands {
         const G = m.geometry, k = G.attributes.position.count, P = g.attributes.position, Q = g.attributes.normal; for (const [name, a] of Object.entries(G.attributes)) g.attributes[name].array.set(a.array, at * a.itemSize); N.getNormalMatrix(m.matrix);
         for (let i = at; i < at + k; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); P.setXYZ(i, v.x, v.y, v.z); v.set(Q.getX(i), Q.getY(i), Q.getZ(i)).applyMatrix3(N).normalize(); Q.setXYZ(i, v.x, v.y, v.z); } for (const i of G.index.array) ix.push(i + at); at += k;
       }
-      g.setIndex(ix); g.computeBoundingSphere(); const m = standing(g); m.name = 'strands: left'; m.matrixAutoUpdate = false; this.group.add(m); this.baked.push(m);
+      g.setIndex(ix); g.computeBoundingSphere(); const m = standing(g); m.name = 'strands: left'; m.matrixAutoUpdate = false; m.west = l === sides[1]; this.group.add(m); this.baked.push(m);
     }
   }
   _drop(e) { this.raw = true; e.m.parent?.remove(e.m); if (e.o) { const O = this.G.world.obstacles, i = O.indexOf(e.o); if (i >= 0) O.splice(i, 1); } }
@@ -130,6 +130,13 @@ export class Strands {
   spot(id) { return this.habits.find((h) => h.s.id === id.split(':')[0])?.s || null; }
   /** Whether somebody has a habit at this hour (asked last of all, by events.js). */
   habit(c, hour) { if (!this.habits.length) return null; const k = KEY_OF[c.dna.id], h = this.habits.find((q) => q.who === k && hour >= q.hours[0] && hour < q.hours[1]); return h && !this.G.weather.raining ? h.act : null; }
+  /** A moment is over, and she may be looking: its own things become what is left of them; anything else that changes waits until she isn't. */
+  swap(d, mine) {
+    const G = this.G, was = new Map(); for (const [k, e] of this.left) if (e.d === d) { was.set(k, e); this.left.delete(k); } this.raw = true; this.dirty.delete(d); this._after(d);
+    for (const [k, e] of this.left) { if (e.d !== d) continue; const o = was.get(k), id = k.split('~')[1]; if (!mine.has(id) && !(o && o.m.position.distanceTo(e.m.position) < 0.1) && seen(G, e.m.position)) e.out = e.wait = true; }
+    for (const [k, e] of was) { const n = this.left.get(k), id = k.split('~')[1]; if (!mine.has(id) && !(n && !n.wait) && seen(G, e.m.position)) { e.m.visible = true; this.linger.push(e); } else this._drop(e); }
+    this.linger = this.linger.filter((e) => { if (e.d !== d || !e.id || !this.left.has(`${d.id}~${e.id}`)) return true; this._drop(e); return false; });
+  }
   /** Everything a strand has left standing, from its `after`. */
   _after(d) {
     for (const [k, e] of this.left) if (e.d === d) { this._drop(e); this.left.delete(k); } this.worn = this.worn.filter((w) => w.d !== d || w.m.parent?.remove(w.m) && false); this.habits = this.habits.filter((h) => h.d !== d); this.each = this.each.filter((h) => h.d !== d);
@@ -168,7 +175,7 @@ export class Strands {
   newDay() { if (this.day !== this.G.day) this._day(); else this.cancel(); }
   /** Another day, however it was come to: whatever was yesterday's, and nobody saw, has happened without her. */
   _day() {
-    const G = this.G, D = this.D; this.cancel();
+    const G = this.G, D = this.D; if (this.day && G.day > this.day) { this.then = this.day; for (const r of [...this.runs]) if (r.phase === 'play') r.finish(); this.then = undefined; } this.cancel(); // (what she had seen most of, she has seen)
     if (G.day < this.day) for (const d of this.defs) if (d.moments.some((m) => m.day >= G.day && D.m[`${d.id}.${m.id}`]) || D.end[d.id]?.[1] >= G.day) { delete D.s[d.id]; delete D.end[d.id]; for (const m of d.moments) { delete D.m[`${d.id}.${m.id}`]; delete D.heard[`${d.id}.${m.id}`]; } } // back to an earlier day (the playtest's calendar)
     this.day = G.day; for (const e of this.order) if (e.m.day < G.day && !D.m[e.key]) { this.then = e.m.day; this._past(e); } this.then = undefined;
     D.news = D.news.filter((n) => G.day - n[0] < 12); this._today(); for (const d of this.defs) this._after(d); this.dirty.clear();
@@ -199,10 +206,11 @@ export class Strands {
       if (h > a - 2.6 && !G.fadeTo && !G.fight?.busy && this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false)) this.runs.push(new Run(this, e));
     }
     if (ctx.frame % 60 === 0) for (const d of this.defs) if (this._lostOne(d) && !this.runs.some((r) => r.e.d === d)) this._end(d, true);
+    for (const m of this.baked || []) m.visible = m.west ? P.x < -24 && P.x > -500 : P.x > -62 && P.x < 500; // (each side is behind houses from the other)
     // things change, and things go, while she isn't looking
     for (const d of this.dirty) if (![...this.left.values()].some((e) => e.d === d && seen(G, e.m.position)) && !this.runs.some((r) => r.e.d === d && r.close)) { this.dirty.delete(d); this._after(d); }
     if (this.linger.length) this.linger = this.linger.filter((e) => { if (seen(G, e.m.position)) return true; this._drop(e); return false; });
-    for (const e of this.left.values()) { const v = !e.out && !e.in && e.m.position.distanceTo(P) < e.near; if (e.m.visible !== v) e.m.visible = v; }
+    for (const e of this.left.values()) { if (e.wait && !seen(G, e.m.position)) { e.wait = e.out = false; this.raw = true; } const v = !e.out && !e.in && e.m.position.distanceTo(P) < e.near; if (e.m.visible !== v) e.m.visible = v; }
   }
 
   /* ------------------------------------------------------------ the prompt */
