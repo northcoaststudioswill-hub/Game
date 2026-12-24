@@ -6,8 +6,11 @@ and it always falls down. Seven jobs, one to four players on one screen, bots in
 Open `index.html` through any static web server. There is no build step.
 
 - `words.js` the seven businesses, invoices, all dialogue, upgrades
-- `art.js` puppets, junk and sets, all drawn in code
+- `art.js` puppets, junk and sets, all drawn in code. Fuzz is six shells of the same mesh (`FUZZ`)
+- `world.js` the town past the kerb, the Dome, the sky, the couch audience and the booth
+- `post.js` draws each player's camera, then bloom, soft distance and film colour
 - `game.js` rules, bots, customers, camera. `BOT` and `TUNE` near the top set the difficulty
+- The camera code is in `game.js` under `picture`: a chase camera per player, split screen for two to four, one story camera for pitches, collapses and invoices
 - `ui.js` controls and Brick's paperwork
 - `sound.js` music and effects, all synthesized
 

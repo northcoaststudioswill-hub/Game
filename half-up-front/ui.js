@@ -2,13 +2,13 @@
 'use strict';
 const Input = (() => {
   const keys = {}, touch = { mx: 0, mz: 0, use: false, move: false }, $ = id => document.getElementById(id); let lastKind = 'key';
-  const K1 = { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], use: ['Space', 'KeyE'], move: ['KeyQ', 'KeyF', 'ShiftLeft'] };
-  const K2 = { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], use: ['Enter', 'Slash'], move: ['ShiftRight', 'Period'] };
+  const K1 = { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], use: ['Space', 'KeyE'], move: ['KeyQ', 'KeyF', 'ShiftLeft'], tl: ['KeyZ'], tr: ['KeyC'] };
+  const K2 = { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], use: ['Enter', 'Slash'], move: ['ShiftRight', 'Period'], tl: ['BracketLeft', 'Comma'], tr: ['BracketRight', 'Quote'] };
   const on = a => a.some(k => keys[k]), padWas = {};
   const crew = () => HUF.crew, joined = s => crew().some(c => c.src === s), count = () => crew().filter(c => c.src != null).length;
   addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; lastKind = 'key'; Sound.wake();
-    if (e.code === 'Escape' || e.code === 'KeyP') UI.pause(); if (e.code === 'KeyM') UI.sound();
+    if (e.code === 'Escape' || e.code === 'KeyP') UI.pause(); if (e.code === 'KeyM') UI.sound(); if (e.code === 'KeyV' && UI.playing()) HUF.opts.far = !HUF.opts.far;
     if (HUF.S.ph === 'select' && e.code === 'ArrowUp') join('p2');
   });
   addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -17,11 +17,11 @@ const Input = (() => {
   const padId = i => 'pad' + (i + 1);
   function poll() { pads().forEach((p, i) => { const id = padId(i), a = p.buttons[0] && p.buttons[0].pressed, st = p.buttons[9] && p.buttons[9].pressed, was = padWas[id] || {}; if (a && !was.a) { Sound.wake(); if (HUF.S.ph === 'select') join(id); else if (!UI.playing()) UI.go(); } if (st && !was.st) { if (UI.playing() || HUF.paused) UI.pause(); else UI.go(); } padWas[id] = { a, st }; }); }
   function read(c) {
-    const I = c.inp; let mx = 0, mz = 0, use = false, move = false; const kb = K => { mx += on(K.r) - on(K.l); mz += on(K.d) - on(K.u); use = use || on(K.use); move = move || on(K.move); };
-    const pad = p => { const dz = v => Math.abs(v) < .22 ? 0 : v, b = i => p.buttons[i] && p.buttons[i].pressed; mx += dz(p.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); mz += dz(p.axes[1] || 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); use = use || b(0); move = move || b(2) || b(1); };
+    const I = c.inp; let mx = 0, mz = 0, use = false, move = false, look = 0; const kb = K => { look += on(K.tr) - on(K.tl); mx += on(K.r) - on(K.l); mz += on(K.d) - on(K.u); use = use || on(K.use); move = move || on(K.move); };
+    const pad = p => { const dz = v => Math.abs(v) < .22 ? 0 : v; look += dz(p.axes[2] || 0); const b = i => p.buttons[i] && p.buttons[i].pressed; mx += dz(p.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); mz += dz(p.axes[1] || 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); use = use || b(0); move = move || b(2) || b(1); };
     if (c.src === 'p1') { kb(K1); if (!joined('p2')) kb(K2); mx += touch.mx; mz += touch.mz; use = use || touch.use; move = move || touch.move; }
     if (c.src === 'p2') kb(K2); pads().forEach((p, i) => { if (c.src === padId(i)) pad(p); });
-    const d = Math.hypot(mx, mz); if (d > 1) { mx /= d; mz /= d; } I.mx = mx; I.mz = mz; I.use = use; I.move = move;
+    const d = Math.hypot(mx, mz); if (d > 1) { mx /= d; mz /= d; } const y = HUF.opts.far ? 0 : c.yaw || 0, s = Math.sin(y), k = Math.cos(y); I.look = look; I.mx = mx * k + mz * s; I.mz = -mx * s + mz * k; I.use = use; I.move = move;
   }
   const label = c => c.src === 'p1' ? (lastKind === 'touch' ? '' : 'SPACE') : c.src === 'p2' ? 'ENTER' : 'A';
   // thumbs
@@ -31,6 +31,9 @@ const Input = (() => {
   zone.addEventListener('pointermove', e => { if (e.pointerId !== id) return; let dx = e.clientX - sx, dy = e.clientY - sy; const d = Math.hypot(dx, dy), m = 46; if (d > m) { dx *= m / d; dy *= m / d; } nub.style.transform = `translate(${dx}px,${dy}px)`; touch.mx = Math.hypot(dx, dy) < 8 ? 0 : dx / m; touch.mz = Math.hypot(dx, dy) < 8 ? 0 : dy / m; });
   const up = e => { if (e.pointerId !== id) return; id = null; touch.mx = touch.mz = 0; nub.style.transform = ''; pad.classList.remove('on'); }; zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   for (const [b, k] of [['bUse', 'use'], ['bMove', 'move']]) { const el = $(b); el.addEventListener('pointerdown', e => { e.preventDefault(); lastKind = e.pointerType === 'mouse' ? lastKind : 'touch'; touch[k] = true; el.classList.add('dn'); Sound.wake(); }); for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(x, () => { touch[k] = false; el.classList.remove('dn'); }); el.addEventListener('contextmenu', e => e.preventDefault()); }
+  // drag anywhere that is not a control to look around
+  let did = null, dx0 = 0, who = 'p1'; const cvs = $('cv'); cvs.addEventListener('pointerdown', e => { did = e.pointerId; dx0 = e.clientX; const v = HUF.views; who = v.length === 2 && v[0].w < 1 && e.clientX > innerWidth / 2 && v[1].c ? v[1].c.src : 'p1'; if (e.pointerType !== 'mouse') { lastKind = 'touch'; document.body.classList.add('touch'); } try { cvs.setPointerCapture(did); } catch (x) { } Sound.wake(); });
+  cvs.addEventListener('pointermove', e => { if (e.pointerId !== did) return; HUF.turnView(who, e.clientX - dx0); dx0 = e.clientX; }); for (const x of ['pointerup', 'pointercancel']) cvs.addEventListener(x, e => { if (e.pointerId === did) did = null; });
   if (matchMedia('(pointer:coarse)').matches) { lastKind = 'touch'; document.body.classList.add('touch'); }
   return { poll, read, label, count, joined };
 })();
@@ -59,12 +62,12 @@ const UI = (() => {
   }
   function select(sv) {
     pending = sv; HUF.mode('select'); const c = HUF.crew; if (!c.some(x => x.src === 'p1')) c[1].src = 'p1'; Sound.fx('place');
-    c.forEach((x, i) => { x.x = (i - 1.5) * 2.5; x.z = 3.9; x.face = 0; }); HUF.S.marquee.visible = false; HUF.S.brick.z = -20; HUF.S.brick.pup.root.visible = false; HUF.S.beef.x = 6.4; HUF.S.pieces.forEach(p => p.fire = 0); cards();
+    c.forEach((x, i) => { x.x = (i - 1.5) * 1.95; x.z = 4.4; x.face = 0; }); HUF.S.marquee.visible = false; HUF.S.brick.z = -20; HUF.S.brick.pup.root.visible = false; HUF.S.beef.x = 6.4; HUF.S.pieces.forEach(p => p.fire = 0); cards();
   }
   function cards() {
     const c = HUF.crew, t = document.body.classList.contains('touch');
     show(`<h2>Who's working?</h2><div class="cards">${c.map((x, i) => `<button type="button" class="pick${x.src ? ' me' : ''}" data-i="${i}" style="--c:${x.hero.color}"><b>${x.hero.name}</b><i>${x.src ? (x.src === 'p1' ? 'You' : x.src === 'p2' ? 'Player 2' : 'Controller ' + x.src.slice(3)) : 'On the clock (bot)'}</i><span>${x.hero.does}</span><em>${x.hero.but}.</em></button>`).join('')}</div>
-      <p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click who you want to be. Bots cover the rest. Second player: press the up arrow to join on the arrow keys, or A on a controller.'}</p><div class="row">${btn('Clock in')}</div>`, 'select', begin);
+      <p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click who you want to be. Bots cover the rest. Second player: up arrow to join on the arrow keys, or A on a controller. Two players split the screen.'}</p><div class="row">${btn('Clock in')}</div>`, 'select', begin);
     P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const x = c[+b.dataset.i], me = c.find(q => q.src === 'p1'); if (!x.src) { if (me) me.src = null; x.src = 'p1'; } else if (x !== me || Input.count() > 1) x.src = null; x.dance = 1; setTimeout(() => x.dance = 0, 900); Sound.wake(); Sound.fx('boing'); cards(); });
   }
   function begin() { HUF.run = pending || HUF.newRun(); HUF.startBiz(HUF.run.i); }
@@ -76,15 +79,14 @@ const UI = (() => {
       <div class="says">${b.pitch.map(l => `<p>${say(l)}</p>`).join('')}</div>
       <table><tr><td>${n ? esc(b.half) + ', ' + n + ' pieces' : 'Delivery'}</td><td>${n ? 'Paid' : 'None'}</td></tr><tr><td>From Brickland, whatever you saved</td><td>${S.pieces.filter(p => p.state === 'pile').length} pieces</td></tr><tr><td>The other half, due at closing</td><td><b>${money(S.due)}</b></td></tr></table>
       ${b.rule === 'all' ? '<p class="rule"><b>How it works:</b> it changes every sixteen seconds. You have done all of these before.</p>' : `<p class="rule"><b>How it works:</b> ${RULES[b.rule].how}</p>`}<ul>${Object.keys(b.mix).filter(k => how[k]).map(k => `<li>${how[k]}</li>`).join('')}${S.i === 6 ? '<li><b>Five walls standing at closing, and the invoice paid. Then it stays up.</b></li>' : ''}</ul>
-      <div class="row">${btn(S.i === 6 ? 'One more time' : 'Fine, Brick')}</div></div>`, 'mid', () => { hide(); HUF.startBuild(); });
+      <div class="row">${btn(S.i === 6 ? 'One more time' : 'Fine, Brick')}</div></div>`, 'mid shot', () => { hide(); HUF.startBuild(); });
   }
-  function hud() { const S = HUF.S; $('biz').textContent = S.biz.short; $('due').textContent = money(S.due); const me = HUF.crew.find(c => c.src === 'p1'); $('bMove').firstElementChild.textContent = me ? me.hero.move : ''; $('bMove').style.setProperty('--c', me ? me.hero.color : '#fff'); $('bMove').hidden = !me; $('walls').innerHTML = '<i></i>'.repeat(8); coach.n = 0; }
+  function hud() { const S = HUF.S; $('biz').textContent = S.biz.short; $('due').textContent = money(S.due); const me = HUF.crew.find(c => c.src === 'p1'); $('bMove').firstElementChild.textContent = me ? me.hero.move : ''; $('bMove').style.setProperty('--c', me ? me.hero.color : '#fff'); $('bMove').hidden = !me; coach.n = 0; }
   const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function tick() {
     const S = HUF.S; if (!playing()) return; const t = Math.max(0, Math.ceil(S.t)); put($('clock'), S.ph === 'holds' ? '' : t < 60 ? '0:' + String(t).padStart(2, '0') : '1:' + String(t - 60).padStart(2, '0')); $('clock').classList.toggle('hot', t <= 10);
     put($('phase'), { build: 'Build', open: 'Open', collapse: 'Salvage', holds: '...' }[S.ph]); put($('till'), money(S.till)); $('bar').style.width = Math.min(100, S.till / S.due * 100) + '%'; $('bar').classList.toggle('ok', S.till >= S.due);
-    const w = S.slots.filter(s => s.type === 'wall'), W = $('walls').children; w.forEach((s, i) => { const c = !s.piece ? '' : s.piece.hp > 55 ? 'g' : s.piece.hp > 25 ? 'y' : 'r'; if (W[i] && W[i].className !== c) W[i].className = c; });
-    const me = HUF.crew.find(c => c.src === 'p1'); if (me) { $('bMove').style.setProperty('--k', (me.cd / me.hero.cd * 100) + '%'); put($('bUse').firstElementChild, me.tgt ? me.tgt.label.split(' +')[0] : me.carry.length ? 'Drop' : 'Use'); const m = $('moveTip'); put(m, me.hero.move + (me.cd > 0 ? ' in ' + Math.ceil(me.cd) : ' ready')); m.classList.toggle('rdy', me.cd <= 0); }
+    const me = HUF.crew.find(c => c.src === 'p1'); if (me) { $('bMove').style.setProperty('--k', (me.cd / me.hero.cd * 100) + '%'); put($('bUse').firstElementChild, me.tgt ? me.tgt.label.split(' +')[0] : me.carry.length ? 'Drop' : 'Use'); }
     const R0 = S.ph === 'open' && RULES[S.rule]; put($('rule'), !R0 ? '' : S.rule === 'air' ? 'Air ' + Math.round(S.air * 100) + '%' : S.rule === 'plate' ? 'Plates ' + ((me && me.plates) || 0) + '/3' : S.rule === 'beef' ? (S.beef.on ? 'Beef is working' : S.beef.rest > 0 ? 'Beef is on break' : 'Beef is free') : R0.chip); $('rule').hidden = !R0;
     coach(S, me);
   }
@@ -105,7 +107,7 @@ const UI = (() => {
       <table><tr><td>In the till</td><td>${money(r.till)}</td></tr><tr><td>Due</td><td>${money(r.due)}</td></tr>${S.fines ? `<tr><td>H.O.A. fines, already taken</td><td>${money(S.fines)}</td></tr>` : ''}<tr><td>Walked out angry</td><td>${S.walked || 0}</td></tr><tr><td>Junk saved for next time</td><td>${r.saved}</td></tr><tr><td><b>${r.ok ? 'Crew fund' : 'Short by'}</b></td><td><b>${money(r.ok ? run.bank : r.short)}</b></td></tr></table>
       <div class="stamp s${r.ok}">${st}</div>
       <div class="says small"><p><b>Vern:</b> ${say(S.biz.vern)}</p><p><b>Gary:</b> ${say(S.biz.gary)}</p>${r.ok || run.single ? '' : `<p><b>Channel Six:</b> That's strike ${run.strikes} of three. At three, the show is canceled.</p>`}</div>
-      <div class="row">${run.single ? btn('Run it again') + btn('Different idea', 'id="other"', 'alt') : btn(run.bank >= 50 ? 'I need a guy' : 'Next bad idea')}</div></div>`, 'mid', () => { if (run.single) { const n = HUF.newRun(); n.i = S.i; n.single = true; n.pile = HUF.stock(S.i); HUF.run = n; HUF.startBiz(S.i); return; } Sound.fx('grab'); run.bank >= 50 ? shop() : next(); });
+      <div class="row">${run.single ? btn('Run it again') + btn('Different idea', 'id="other"', 'alt') : btn(run.bank >= 50 ? 'I need a guy' : 'Next bad idea')}</div></div>`, 'mid shot', () => { if (run.single) { const n = HUF.newRun(); n.i = S.i; n.single = true; n.pile = HUF.stock(S.i); HUF.run = n; HUF.startBiz(S.i); return; } Sound.fx('grab'); run.bank >= 50 ? shop() : next(); });
     if (run.single) $('other').onclick = () => { HUF.titleScene(); jobs(); };
   }
   function shop() {
@@ -130,9 +132,10 @@ const UI = (() => {
   }
   function pause() {
     const S = HUF.S; if (HUF.paused) { HUF.pause(false); hide(); document.body.classList.remove('paused'); return; } if (!playing()) return; HUF.pause(true); document.body.classList.add('paused');
-    show(`<div class="paper"><header><b>Smoke break</b><span>${esc(S.biz.short)}</span></header><table class="keys"><tr><td>Move</td><td>WASD or arrows, left stick, left thumb</td></tr><tr><td>Grab, place, hold to work</td><td>Space or E, A, the big button</td></tr><tr><td>Your own move</td><td>Q or F, X, the small button</td></tr><tr><td>Player 2</td><td>Arrows, Enter, right Shift</td></tr></table>
-      <div class="col">${btn('Back to work')}${btn('Start this job over', 'id="redo"', 'alt')}${btn('Sound: ' + (Sound.muted ? 'off' : 'on'), 'id="snd"', 'alt')}${btn('TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'), 'id="blp"', 'alt')}${btn('Quit to title', 'id="quit"', 'alt')}</div><claude-share></claude-share></div>`, 'mid', pause);
+    show(`<div class="paper"><header><b>Smoke break</b><span>${esc(S.biz.short)}</span></header><table class="keys"><tr><td>Move</td><td>WASD or arrows, left stick, left thumb</td></tr><tr><td>Grab, place, hold to work</td><td>Space or E, A, the big button</td></tr><tr><td>Your own move</td><td>Q or F, X, the small button</td></tr><tr><td>Look around</td><td>Drag, or Z and C, right stick</td></tr><tr><td>Player 2</td><td>Arrows, Enter, right Shift, [ and ]</td></tr></table>
+      <div class="col">${btn('Back to work')}${btn('Start this job over', 'id="redo"', 'alt')}${btn('Sound: ' + (Sound.muted ? 'off' : 'on'), 'id="snd"', 'alt')}${btn('Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'), 'id="camb"', 'alt')}${btn('Picture: ' + HUF.QN[HUF.quality()].n, 'id="pic"', 'alt')}${btn('TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'), 'id="blp"', 'alt')}${btn('Quit to title', 'id="quit"', 'alt')}</div><claude-share></claude-share></div>`, 'mid', pause);
     $('redo').onclick = () => { pause(); HUF.startBiz(S.i); }; $('quit').onclick = () => { pause(); HUF.titleScene(); Sound.song('title'); title(); };
+    $('camb').onclick = e => { HUF.opts.far = !HUF.opts.far; e.target.textContent = 'Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'); }; $('pic').onclick = e => { HUF.quality((HUF.quality() + 1) % HUF.QN.length, true); e.target.textContent = 'Picture: ' + HUF.QN[HUF.quality()].n; };
     $('snd').onclick = e => { sound(); e.target.textContent = 'Sound: ' + (Sound.muted ? 'off' : 'on'); }; $('blp').onclick = e => { HUF.opts.bleep = !HUF.opts.bleep; e.target.textContent = 'TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'); };
   }
   function sound() { Sound.mute(!Sound.muted); $('snd0').textContent = Sound.muted ? 'Sound off' : 'Sound on'; }
@@ -143,5 +146,5 @@ const UI = (() => {
 
 (async () => {
   try { await Promise.race([Promise.all(['40px "Bowlby One"', '20px "Permanent Marker"', '16px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
-  document.getElementById('load').remove(); HUF.start(); UI.title();
+  await new Promise(r => setTimeout(r, 30)); HUF.start(); HUF.quality(HUF.quality()); UI.title(); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('load').remove()));
 })();
