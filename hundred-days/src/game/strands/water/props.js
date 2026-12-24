@@ -33,6 +33,8 @@ const flare = (s, o = 1) => { const q = new THREE.Sprite(new THREE.SpriteMateria
 
 /** Jory's lamp, catching you in the eye. */
 export const glow = () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), new THREE.MeshBasicMaterial({ color: '#fff3cf' })); m.rotation.y = PI / 2; return group(m, at(flare(3.2, 0.95), 0.2, 0, 0)); };
+/** ...and what it throws at your feet, on this side: a round piece of light, the size of a cartwheel. */
+export const patch = () => { const m = new THREE.Mesh(new THREE.CircleGeometry(1.15, 28).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: haloMap(), color: '#fff0c8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 })), k = m.clone(); k.scale.setScalar(0.55); k.position.y = 0.01; m.renderOrder = k.renderOrder = 5; return group(m, k); };
 /** Somebody else's cap. */
 export const cap = (k) => { k.use(tint(F.cloth, '#2f3532')); k.lathe([[0.125, 0], [0.135, 0.03], [0.15, 0.075], [0.12, 0.1], [0, 0.108]], 18); k.use(P('#c79a3c', 0.5)); k.lathe([[0.128, 0.0], [0.132, 0.002], [0.137, 0.024], [0.133, 0.024]], 18); k.use(F.black); k.at(0, 0.005, 0.1, 0, () => k.rbox(0, 0, 0.03, 0.19, 0.012, 0.1, 0.005, true), 0.25); };
 /** A soup ladle with a piece of mirror tied to it. In a fist, along z. */
@@ -89,8 +91,9 @@ export const grossOfSpoons = () => group(kit('gross', (k) => { k.use(WOOD('#9670
 /** On Nettle's counter: the spoon there always was, and the other one. */
 export const spoonJar = (k) => { k.use(P('#a5583a', 0.6)); k.lathe([[0, 0], [0.07, 0], [0.08, 0.05], [0.07, 0.15], [0.075, 0.16], [0.06, 0.16], [0.06, 0.03], [0, 0.03]], 14); for (const [a, c] of [[0.24, '#e3e4df'], [-0.24, '#b9ac86']]) { k.use(tint(F.steel, c, { r: 0.25, m: 0.7 })); k.at(a * 0.14, 0.03, 0, 0, () => { k.tube([[0, 0, 0], [0, 0.24, 0]], 0.009, 6); k.ball(0, 0.275, 0, 0.036, 9, 1.35); }, 0, -a); } };
 
-/** Nettle's, a long way from home. */
-export const soupPot = (k) => { k.use(F.copper); k.lathe([[0.2, 0], [0.3, 0.1], [0.31, 0.34], [0.33, 0.36], [0.29, 0.36], [0.27, 0.3], [0, 0.3]], 20); k.use(P('#b08a3c', 0.4)); k.at(0, 0.3, 0, 0, () => k.lathe([[0.28, 0], [0, 0.005]], 14)); k.use(WOOD('#8a6240')); k.tube([[0.05, 0.28, 0], [0.24, 0.62, 0.05]], 0.014, 6); k.use(P('#d8cbb0', 0.4)); for (let j = 0; j < 4; j++) k.at(0.52, j * 0.05, 0.02 * j, 0, () => k.lathe([[0.05, 0], [0.1, 0.07], [0.09, 0.07], [0, 0.03]], 10)); };
+/** Nettle's, a long way from home, on a crate. */
+export const soupPot = (k) => { crateBox(k); k.at(-0.08, 0.63, 0, 0, () => potOf(k)); };
+const potOf = (k) => { k.use(F.copper); k.lathe([[0.2, 0], [0.3, 0.1], [0.31, 0.34], [0.33, 0.36], [0.29, 0.36], [0.27, 0.3], [0, 0.3]], 20); k.use(P('#b08a3c', 0.4)); k.at(0, 0.3, 0, 0, () => k.lathe([[0.28, 0], [0, 0.005]], 14)); k.use(WOOD('#8a6240')); k.tube([[0.05, 0.28, 0], [0.24, 0.62, 0.05]], 0.014, 6); k.use(P('#d8cbb0', 0.4)); for (let j = 0; j < 4; j++) k.at(0.52, j * 0.05, 0.02 * j, 0, () => k.lathe([[0.05, 0], [0.1, 0.07], [0.09, 0.07], [0, 0.03]], 10)); };
 
 /* ------------------------------------------------------------------ thanks */
 
