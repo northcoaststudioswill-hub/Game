@@ -68,6 +68,7 @@
   const pathDist = (lx, z) => { let d = 1e9; for (const k in Td.PATHS) { const P = Td.PATHS[k]; for (let i = 0; i + 1 < P.length; i++) d = Math.min(d, segDist(lx, z, P[i], P[i + 1])); } return d; };
   const HEAD = { x: -14, z: 160, r: 22 }, COVE = { x: 142, z: 30, r: 15 };
   const SKIRT = { x0: -190, x1: -100, z0: -96, z1: 96 };   // the land round the city's walls
+  Td.surface = (x, z) => { const lx = x - TX; return inR(PIER, lx, z) ? 'wood' : inR(CITY, lx, z, 0.5) || Td.CITY_BRIDGES.some(c => inR(c, lx, z)) ? 'stone' : onBridge(lx, z) ? 'glass' : edgeOf(lx, z) > 8 ? 'grass' : 'sand'; };   // what is under her feet, for their sound
   const inZone = (lx, z) => inR(CITY, lx, z, 1) || inR(SKIRT, lx, z) || Math.hypot(lx - HEAD.x, z - HEAD.z) < HEAD.r || Math.hypot(lx - COVE.x, z - COVE.z) < COVE.r || (z > 110 && pathDist(lx, z) < 4.5);
   const headK = (lx, z) => Math.hypot(lx - HEAD.x, z - HEAD.z) < HEAD.r + 4 || (z > 110 && pathDist(lx, z) < 6) ? S.clamp((z - 118) / 40, 0, 1) : 0;   // the headland: the path climbs it
   function seaDepth(lx, z) {   // how far in from the nearest shore a point of the sea is

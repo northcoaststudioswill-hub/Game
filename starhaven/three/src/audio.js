@@ -20,7 +20,8 @@
     const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = 392; o2.frequency.value = 588.5;
     hum = ac.createGain(); hum.gain.value = 0; o.connect(hum); o2.connect(hum); hum.connect(sfxBus); o.start(); o2.start();
   };
-  A.graph = () => ac ? { ac, out: master } : null;   // for the voices (voice.js), which have a way out of their own
+  const music = () => { if (!musGain) { musGain = ac.createGain(); musGain.gain.value = S.settings.music; musGain.connect(master); } return musGain; };
+  A.graph = () => ac ? { ac, out: master, sfx: sfxBus, mus: music() } : null;   // for the voices (voice.js), which have a way out of their own
   A.duck = function (on) { if (ac && musGain) musGain.gain.setTargetAtTime(S.settings.music * (on ? 0.45 : 1), ac.currentTime, on ? 0.12 : 0.5); };   // the music steps back while somebody speaks
   A.ambience = function (windAmt, humAmt, t) {
     if (!ac) return; const now = ac.currentTime;
@@ -44,10 +45,13 @@
     const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t);
   }
   A.sfx = function (n) {
+    if (!ac || !A.on || S.sound.fx(n === 'step' ? 'step-' + (A.surface || 'snow') : n)) return;   // (recorded: sound.js; made here if not)
     switch (n) {
       case 'step':   // footsteps by surface: snow crunches, stone clicks, glass rings, grass whispers
         if (A.surface === 'stone') { tone(180, 0.05, 'triangle', 0.025, -60); hiss(0.03, 0.03, 3000); }
         else if (A.surface === 'glass') { tone(1600 + Math.random() * 400, 0.12, 'sine', 0.012); hiss(0.03, 0.02, 5000); }
+        else if (A.surface === 'wood') { tone(120, 0.06, 'triangle', 0.035, -40); hiss(0.03, 0.02, 1200); }
+        else if (A.surface === 'sand') hiss(0.09, 0.03, 1100, 500);
         else if (A.surface === 'grass') hiss(0.06, 0.025, 2600, 1800);
         else hiss(0.07, 0.05, 1800, 900);
         break;
@@ -109,6 +113,7 @@
   // her blade landing: the bite of the edge, the weight of the arm behind it (lvl 0..3, as heavy as the blow), and the
   // sound of whatever it was she hit. Never quite the same note twice
   A.hit = function (mat, lvl) {
+    if (!ac || !A.on || S.sound.fx('hit-' + mat, 0.75 + lvl * 0.12, 1.06 - lvl * 0.05)) return;
     const j = 0.93 + Math.random() * 0.14; hiss(0.035, 0.055, 5200 * j, 2600); tone((168 - lvl * 16) * j, 0.11 + lvl * 0.025, 'square', 0.058 + lvl * 0.008, -80); hiss(0.07 + lvl * 0.02, 0.07 + lvl * 0.012, 950 * j, 420);
     if (lvl >= 2) { tone(66 * j, 0.32, 'sine', 0.12, -28); hiss(0.24, 0.07, 420, 120, 0.012); }
     if (mat === 'glass') { tone(2150 * j, 0.16, 'triangle', 0.02, -500, 0.012); tone(3200 * j, 0.1, 'sine', 0.014, -700, 0.03); hiss(0.1, 0.045, 6400, 3600, 0.015); }
@@ -148,7 +153,7 @@
   let cur = null, nextT = 0, step = 0, musGain = null;
   A.setMusic = function (name) {
     if (!ac || name === cur) return; cur = name; step = 0; nextT = ac.currentTime + 0.4;
-    if (!musGain) { musGain = ac.createGain(); musGain.connect(master); }
+    music();
     musGain.gain.cancelScheduledValues(ac.currentTime); musGain.gain.setTargetAtTime(0, ac.currentTime, 0.3); musGain.gain.setTargetAtTime(S.settings.music, ac.currentTime + 0.9, 0.8);
   };
   function note(f, dur, type, vol, t) {   // a note into the music bus, with a soft attack and a long tail
@@ -157,7 +162,7 @@
     o.connect(g); g.connect(musGain); o.start(t); o.stop(t + dur + 0.05);
   }
   A.musicTick = function () {
-    if (!ac || !A.on || !cur || !musGain) return; const sc = SCORES[cur]; if (!sc) return;
+    if (!ac || !A.on || !cur || !musGain) return; if (S.sound.music(cur)) { nextT = ac.currentTime + 0.3; return; } const sc = SCORES[cur]; if (!sc) return;
     if (nextT < ac.currentTime - 0.1) { const behind = Math.ceil((ac.currentTime - nextT) / sc.beat); step += behind; nextT += behind * sc.beat; }   // back from a pause (a locked screen, another app): skip the notes it missed, never try to play them all at once
     let guard = 0; while (nextT < ac.currentTime + 0.5 && guard++ < 16) {
       const bar = Math.floor(step / 8), ch = sc.chords[bar % sc.chords.length];

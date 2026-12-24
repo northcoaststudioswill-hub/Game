@@ -15,6 +15,8 @@ ORDER = [
     'gfx.js',        # renderer, sky, fog, toon materials and ink outlines, quality
     'post.js',       # bloom, depth of field in staged shots, the anime grade, vignette and grain
     'audio.js',      # synthesized sound and the wind
+    'sound_index.js', # where each recorded effect and piece of music is (made by tools/sound_pack.py)
+    'sound.js',      # recorded effects and music, over the made ones
     'input.js',      # left thumb moves, right thumb looks, buttons act; keyboard and gamepad
     'body.js',       # the skinned body: anatomical shapes blended into one skin, weighted to the joints
     'head.js',       # the sculpted head: skull, jaw, cheekbones, nose, lips; real eyes and lids; the face bones; the neck
