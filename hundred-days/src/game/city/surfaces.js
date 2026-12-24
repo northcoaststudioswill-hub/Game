@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { STILL_VERT } from '../still/glsl.js';
 import { makeRng } from '../../core/rng.js';
 
-export const MAX_PROPS = 128, MAX_MOVERS = 40, MAX_GLOW = 32;
+export const MAX_PROPS = 192, MAX_MOVERS = 40, MAX_GLOW = 32;
 
 /** Texture layers. Colours are multipliers around NEUTRAL, so one brick layer serves every brick colour. */
 export const L = { PAINT: 0, PLASTER: 1, ASHLAR: 2, RUBBLE: 3, BRICK: 4, PLANK: 5, WOOD: 6, SLATE: 7, TILE: 8, CLOTH: 9, ENGRAVED: 10, PANE: 11, SHOP: 12, SIGN: 13, PAPER: 14, DIAL: 15 };

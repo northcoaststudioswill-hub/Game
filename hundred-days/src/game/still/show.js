@@ -83,11 +83,14 @@ export class Show {
     const m = new THREE.Mesh(this._figure('outcast', 'guard', 0.5, 57, 0, 0, 0), new THREE.MeshStandardMaterial({ color: '#b3b4ba', roughness: 1, side: THREE.DoubleSide })); m.castShadow = true; m.receiveShadow = true; m.visible = false; m.name = 'walker'; this.group.add(m); return m;
   }
 
+  /** That street's people, now: before something comes up it in a hurry. */
+  street(i) { if (this.crowds[i] === undefined) this.crowds[i] = this._crowd(i); }
+
   update(dt, camera, ctx) {
     const S = this.still, e = S.e, c = camera.position, title = this.G.ui.menu.title;
     this.birds.visible = e < 100; this.dust.visible = !this.G.room && !title && S.near(this.G.player.pos) < 14;
     // one street's people at a time, a day or so before they are needed
-    for (let i = 0; i < 4; i++) { if (i === 2) continue; if (this.crowds[i] === undefined && e < 58 && this.G.frame % 4 === i && (e < 53 || !this.G.polishing)) this.crowds[i] = this._crowd(i); if (this.crowds[i]) this.crowds[i].visible = e < 49; }
+    for (let i = 0; i < 4; i++) { if (i === 2) continue; if (this.crowds[i] === undefined && !this.G.high?.surge?.on && e < 58 && this.G.frame % 4 === i && (e < 53 || !this.G.polishing)) this.crowds[i] = this._crowd(i); if (this.crowds[i]) this.crowds[i].visible = e < 49; }
     // machinery out there
     if (Math.abs(this.halted - e) > 0.8) { this.halted = e; for (const L of [this.G.world.movers.list, this.G.world.quarter.movers?.list || []]) for (const m of L) { const b = m.base?.elements; m.halt = !!b && Math.hypot(b[12], b[14]) > 6 && S.field.metres(b[12], b[14]) > e; } }
     void dt; void c; void ctx;

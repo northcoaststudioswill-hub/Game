@@ -18,6 +18,7 @@ import { PLACES, HOUSE } from './places.js';
 import { Show } from './show.js';
 import { People } from './people.js';
 import { Walkers } from './walkers.js';
+import { StillPath } from '../move/still-path.js';
 import { shared } from '../city/surfaces.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -35,11 +36,12 @@ export class Still {
     this.places.sort((a, b) => b.m - a.m); this.by = Object.fromEntries(this.places.map((p) => [p.id, p]));
     this.listeners = {}; this.took = new Set(); this.e = 400; this.true = 400; this.me = 0; this.inT = 0; this.hush = 0; this.quiet = true;
     this.show = new Show(this); this.people = new People(this); this.walkers = new Walkers(this);
+    this.path = new StillPath(this); // what was falling (move/still-path.js)
   }
   edge(R) { return edge(R); }
   metres(p) { return p.x > 500 ? 0 : this.field.metres(p.x, p.z); }
   /** Metres left before it reaches a point. */
-  near(p) { return p.x > 500 ? 99 : this.e - this.field.metres(p.x, p.z); }
+  near(p) { return p.x > 500 ? 99 : this.e - this.field.metres(p.x, p.z) + (this.G.high?.surge?.lag ? Math.max(0, p.y || 0) * this.G.high.surge.lag : 0); }
   at(p) { return p.x > 500 ? 0 : clamp01(0.5 - (this.true - this.field.metres(p.x, p.z)) / 1.6); }
   taken(id) { return this.took.has(id); }
   /** Days until it gets to a place, if nobody winds anything. */
@@ -71,7 +73,7 @@ export class Still {
     for (const p of went.slice(-2)) out.push(p.took);
     const back = Object.keys(said).filter((id) => this.by[id] && !this.took.has(id)); for (const id of back) delete said[id]; if (back.length) out.push(`${this.by[back[0]].name[0].toUpperCase()}${this.by[back[0]].name.slice(1)} is back${back.length > 1 ? ', and more besides' : ''}. People came out of it in the middle of what they were saying.`);
     const n = this.next(); if (n && day >= 6 && day < 100) out.push(`<i>Next, as Ulric reckons it: ${n.name}, ${n.days <= 1 ? 'tomorrow' : `in ${n.days} days`}.</i>`);
-    out.push(...this.people.news(), ...this.walkers.news(day));
+    out.push(...(this.G.high?.surge?.news(day) || []), ...this.people.news(), ...this.walkers.news(day));
     return out;
   }
   /** For the notice board. */
@@ -83,13 +85,14 @@ export class Still {
     const G = this.G, P = G.player, U = UNIFORMS, title = G.ui.menu.title;
     if (Math.abs(ctx.reserve - (this.R ?? -1)) > 0.0004) this.sync();
     // the drawn edge follows: a push outwards is seen as a wave, in about six seconds
-    const d = this.true - this.e; this.e += Math.abs(d) < 0.02 ? d : Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(0.35, Math.abs(d) * (d > 0 ? 0.5 : 0.8)));
+    const sg = G.high?.surge?.edge(this.e); if (sg != null) { this.e = sg; this.pushing = true; }
+    const d = sg != null ? 0 : this.true - this.e; this.e += Math.abs(d) < 0.02 ? d : Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(0.35, Math.abs(d) * (d > 0 ? 0.5 : 0.8)));
     if (d > 1.5 && !this.pushing && dt > 0) { this.pushing = true; if (!G.room) G.toast('Far off, the grey lets go of something. Colour goes back up the streets like a blind being raised.'); G.sound.at?.('awning', P.pos.x, P.pos.z, {}); } else if (Math.abs(d) < 0.3) this.pushing = false;
-    const s = U.uStill.value; const tw = title ? G.ui.menu.scene.wind : 0; s.x = title ? Math.min(this.e, edge(tw)) : this.e; s.z = title ? Math.min(G.ui.menu.scene.shot.sky, line(SKY, tw)) : line(SKY, this.R); this.shown = title ? tw : this.R; s.w = 1; // (behind the main menu it is as the last life left it)
+    const s = U.uStill.value; const tw = title ? G.ui.menu.scene.wind : 0; s.x = title ? Math.min(this.e, edge(tw)) : this.e; s.z = title ? Math.min(G.ui.menu.scene.shot.sky, line(SKY, tw)) : line(SKY, this.R); this.shown = title ? tw : this.R; s.w = 1 + (this.G.high?.surge?.lag || 0) / 0.11; if (sg != null && !title) s.z = Math.max(s.z, line(SKY, reserveAt(this.e))); // (behind the main menu it is as the last life left it)
     this._inside(dt, ctx);
     this.hush = G.room ? 0 : clamp01(1 - (this.near(P.pos) + 0.6) / 11);
     this.show.update(dt, camera, ctx);
-    this.people.update(dt, ctx); this.walkers.update(dt, ctx);
+    this.people.update(dt, ctx); this.walkers.update(dt, ctx); this.path.update(dt);
   }
 
   /** She can go in. Something of the plaza goes with her, and it doesn't last. */
@@ -109,7 +112,7 @@ export class Still {
   /** How the Stillness slows her: read by whoever moves her. */
   get pace() { return this.inT ? 1 - 0.55 * Math.min(1, this.inT / this.limit) ** 2 : 1; }
   _caughtIn() {
-    const G = this.G, P = G.player, deep = -this.near(P.pos), last = G.day >= 100;
+    const G = this.G, P = G.player, deep = -this.near(P.pos), last = G.day >= 100; if (G.high?.run?.caught) { P.state = 'collapsed'; P.body.play('idle', { fade: 0.6 }); G.rumble(0.6, 0.2, 900); G.high.run.caught(); return; }
     P.state = 'collapsed'; P.body.play('idle', { fade: 0.6 }); G.rumble(0.6, 0.2, 900); this.stuck = true;
     G.later(1500, () => {
       if (last && deep < 5) { G.toast('Somebody has hold of your coat. It’s most of the plaza, in a line, holding on to each other’s.'); G.later(900, () => { G.hour = Math.min(Math.max(G.hour, 18.7), G.hour + 1); this.back(); }); return; }
@@ -131,11 +134,11 @@ export class Still {
 
   /* ------------------------------------------------------------ the rest of the game */
 
-  interactables(offer, score) { this.people.interactables(offer, score); this.walkers.interactables(offer, score); }
+  interactables(offer, score) { this.people.interactables(offer, score); this.walkers.interactables(offer, score); const it = this.path.prompt(this.G.player.pos); if (it) offer(1.2, it); }
   options(c, ui) { return this.people.options(c, ui); }
   journal() { return this.people.journal(); }
   newDay() { this.sync(); }
-  reset() { this.took.clear(); this.R = undefined; this.inT = 0; this.me = 0; this._warned = false; this.stuck = false; this.people.reset(); this.sync(true); }
+  reset() { this.took.clear(); this.R = undefined; this.inT = 0; this.me = 0; this._warned = false; this.stuck = false; this.people.reset(); this.path.reset(); this.sync(true); }
   save() { return this.people.save(); }
   load(s) { this.people.load(s); }
 }

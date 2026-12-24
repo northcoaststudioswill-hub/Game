@@ -22,7 +22,7 @@ const NONE = -9; // nothing here, not even a floor
 export class Field {
   /** k: the Kit, before it is flushed. solids: the houses' boxes. yards(x, z): ground behind the garden walls. */
   constructor(k, solids, { yards, street, routes, cx = 0, cz = 0, half = 52, base = null, over = null, reach = 0.95 }) {
-    this.skip = routes.skip; this.posts = routes.posts; this.cx = cx; this.cz = cz; this.base = base || (() => 0); this.over = over || this.base; this.flat = !base;
+    this.loose = []; this.skip = routes.skip; this.posts = routes.posts; this.cx = cx; this.cz = cz; this.base = base || (() => 0); this.over = over || this.base; this.flat = !base;
     const N = (this.n = Math.round((2 * half) / Q)); this.x0 = cx - half; this.z0 = cz - half;
     this.high = new Float32Array(N * N).fill(NONE); this.low = new Float32Array(N * N).fill(NONE); this.in = new Uint8Array(N * N); this.box = new Float32Array(N * N).fill(NONE);
     this.yard = yards; this.street = street; this.solids = solids; this.q = Q;
@@ -86,6 +86,13 @@ export class Field {
   top(x, z) { return this._at(this.high, x, z); }
   /** The highest thing at (x, z) that feet at height y could be on; the ground, if there is nothing else. */
   floor(x, z, y) {
+    const e = this.loose.length ? this._loose(x, z, y) : NONE; if (e > NONE) return Math.max(e, this._floor(x, z, y)); return this._floor(x, z, y);
+  }
+  /** Things that aren't part of the city: cloth, and what has stopped in the air (pieces.js). The mover keeps the list to what is near her: { x, z, y, hw, hd, c, s, slope, of }. */
+  _loose(x, z, y) { let b = NONE; for (const p of this.loose) { const a = x - p.x, d = z - p.z, u = a * p.c - d * p.s, v = a * p.s + d * p.c; if (Math.abs(u) > p.hw || Math.abs(v) > p.hd) continue; const h = p.y - (p.slope * v) / p.hd / 2; if (h <= y + STEP && h > b) b = h; } return b; }
+  /** Which of them is under her feet. */
+  looseAt(x, z, y) { return this.loose.find((p) => { const a = x - p.x, d = z - p.z, u = a * p.c - d * p.s, v = a * p.s + d * p.c; return Math.abs(u) <= p.hw && Math.abs(v) <= p.hd && Math.abs(p.y - (p.slope * v) / p.hd / 2 - y) < 0.3; }) || null; }
+  _floor(x, z, y) {
     const g = this.base(x, z), h = this.top(x, z); if (this.inside(x, z)) return Math.max(h, g); if (h > g + 0.05 && h <= y + STEP) return h;
     const l = this._at(this.low, x, z); if (l > g + 0.2 && l <= y + STEP) return l; return this.flat || this.ground(x, z) ? g : g - 4; // over water there is nothing
   }
