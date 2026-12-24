@@ -307,7 +307,8 @@ export class Striker {
   _hunt(dt, P, c) {
     const F = this.F, dx = P.x - F.x, dz = P.z - F.z, d = Math.hypot(dx, dz);
     if (this.hopT < 0) { this._faceTo(P.x, P.z, 3.2, dt); this.tilt *= Math.exp(-dt * 8); }
-    const reach = this._reachTo(this.ground.at(P.x, P.z) + K.headR), hurt = this.hp < K.hp * K.hurtHalf;
+    const on = this._stoneAt(P.x, P.z, 0.5), up = on && P.y > on.top - 0.2 ? on : null;               // (up on a stone of the ring: the head comes down on that)
+    const reach = this._reachTo((up ? up.top : this.ground.at(P.x, P.z)) + K.headR), hurt = this.hp < K.hp * K.hurtHalf;
     const fromC = Math.hypot(F.x - ARENA.x, F.z - ARENA.z);
     this.hugT = d < 1.7 ? (this.hugT || 0) + dt : 0;
     if (this.hopT < 0 && this.cd <= 0) {
@@ -315,7 +316,7 @@ export class Striker {
       if (d < 1.7 && (this.hugT > K.stamp.hug || (this.lastClose === 'sweep' && this.rng() < 0.6))) { this.lastClose = 'stamp'; this.hugT = 0; this.enter('stamp'); return; }
       if (d < 1.7 && fromC < ARENA.r - 0.75 - this.L - 0.45) { this.lastClose = 'sweep'; this.sweepDir = angleDiff(this.yaw, Math.atan2(dx, dz)) > 0 ? 1 : -1; this.enter('sweepWind'); return; }
       // a haft's length off, facing him, and the head would come down clear of the stones: the stroke
-      if (Math.abs(d - reach) < 0.5 && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < 0.35 && this._clearAt(F.x + dx / d * reach, F.z + dz / d * reach)) {
+      if (Math.abs(d - reach) < 0.5 && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < 0.35 && this._clearAt(F.x + dx / d * reach, F.z + dz / d * reach, up)) {
         this.enter('wind'); this._note('striker-first', 18);
         const S = this.link.game && this.link.game.sound; if (S) strikerDraw(S, this.F);
         return;
@@ -331,10 +332,12 @@ export class Striker {
     }
   }
 
-  /** The head can come down at (x, z): inside the round and clear of the stones. */
-  _clearAt(x, z) {
+  /** The stone of the ring at (x, z), within r of its middle. */
+  _stoneAt(x, z, r) { for (const s of this.stones) if (Math.hypot(x - s.x, z - s.z) < r) return s; return null; }
+  /** The head can come down at (x, z): inside the round and clear of the stones (but for the one he is up on). */
+  _clearAt(x, z, up = null) {
     if (Math.hypot(x - ARENA.x, z - ARENA.z) > ARENA.r - 0.45) return false;
-    for (const s of this.stones) if (Math.hypot(x - s.x, z - s.z) < K.headLen / 2 + 0.3) return false;
+    for (const s of this.stones) if (s !== up && Math.hypot(x - s.x, z - s.z) < K.headLen / 2 + 0.3) return false;
     return true;
   }
 
@@ -349,7 +352,7 @@ export class Striker {
     this.fallFrom = from; this.hitThisStroke = false;
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
     let th = Math.acos(clamp(K.headR / this.L, 0, 1));
-    for (let i = 0; i < 2; i++) { const r = this.L * Math.sin(th), g = this.ground.at(this.F.x + fx * r, this.F.z + fz * r); th = Math.acos(clamp((g + K.headR - this.F.y) / this.L, -1, 1)); }
+    for (let i = 0; i < 2; i++) { const r = this.L * Math.sin(th), x = this.F.x + fx * r, z = this.F.z + fz * r, s = this._stoneAt(x, z, 0.45), g = s ? s.top : this.ground.at(x, z); th = Math.acos(clamp((g + K.headR - this.F.y) / this.L, -1, 1)); }
     this.fallTo = th; const told = this.told; this.enter('fall'); this.told = told;
   }
   _fall(dt, P, c) {

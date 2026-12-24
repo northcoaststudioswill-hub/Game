@@ -59,11 +59,22 @@ export class Screeds {
     this.im.name = 'low-screeds'; this.im.castShadow = this.im.receiveShadow = true; this.im.frustumCulled = false; this.im.count = 0; this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(this.im);
     this.group = group; this.levels = []; this._m = new THREE.Matrix4(); this._m2 = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._v = new THREE.Vector3(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
   }
-  /** The level: a thin sheet on the ground, scraped pale, ruled with the lines its edge left. */
+  /** The level: a thin sheet on the ground, scraped pale, ruled with the lines its edge left. It is laid on the land's own
+   *  triangles (on a grid of its own the land's ridges stood up through it as dark shards). */
   _level(o) {
-    const T = this.low.land, R = LEVEL_R + 1.6, n = 36, st = 2 * R / n, P = [], A = [], I = [], s = Math.sin(o.line), c = Math.cos(o.line);
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = o.hx - R + i * st, z = o.hz - R + j * st, d = Math.hypot(x - o.hx, z - o.hz); P.push(x, T.groundAt(x, z) + 0.022, z); A.push((x - o.hx) * c - (z - o.hz) * s, (x - o.hx) * s + (z - o.hz) * c, smoothstep(R, R - 2.4, d + 2.2 * (noise2(x * 0.5, z * 0.5) - 0.5))); }
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; if (A[a * 3 + 2] + A[b * 3 + 5] + A[a * 3 + 5] + A[b * 3 + 2] <= 0) continue; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const T = this.low.land, R = LEVEL_R + 1.6, P = [], A = [], I = [], s = Math.sin(o.line), c = Math.cos(o.line);
+    // each grid the land has here (its own, and any finer one laid in it), cells cut into `cut` x `cut`, less those `skip` says
+    const lay = (G, cut, skip) => {
+      const st = G.st / cut, i0 = Math.max(0, Math.floor((o.hx - R - G.x0) / G.st)), i1 = Math.min(G.nx - 1, Math.ceil((o.hx + R - G.x0) / G.st)), j0 = Math.max(0, Math.floor((o.hz - R - G.z0) / G.st)), j1 = Math.min(G.nz - 1, Math.ceil((o.hz + R - G.z0) / G.st)); if (i1 <= i0 || j1 <= j0) return;
+      const w = (i1 - i0) * cut + 1, h = (j1 - j0) * cut + 1, at = new Int32Array(w * h).fill(-1), al = [];
+      const v = (i, j) => { const k = j * w + i; if (at[k] >= 0) return at[k]; const x = G.x0 + i0 * G.st + i * st, z = G.z0 + j0 * G.st + j * st, dx = x - o.hx, dz = z - o.hz, a = smoothstep(R, R - 2.4, Math.hypot(dx, dz) + 2.2 * (noise2(x * 0.5, z * 0.5) - 0.5)); P.push(x, G.at(x, z) + 0.022, z); A.push(dx * c - dz * s, dx * s + dz * c, a); al[at[k] = P.length / 3 - 1] = a; return at[k]; };
+      for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+        const ci = i0 + (i / cut | 0), cj = j0 + (j / cut | 0), mx = G.x0 + (ci + 0.5) * G.st, mz = G.z0 + (cj + 0.5) * G.st; if (Math.hypot(mx - o.hx, mz - o.hz) > R + 1.2 || (skip && skip(mx, mz))) continue;
+        const a = v(i, j), b = v(i, j + 1), d = v(i + 1, j), e = v(i + 1, j + 1); if (al[a] + al[b] + al[d] + al[e] <= 0) continue;
+        if ((ci + cj) & 1) I.push(a, b, d, d, b, e); else I.push(a, b, e, a, e, d);
+      }
+    };
+    lay(T.T, 2, (x, z) => T.patchAt(x, z)); for (const Q of T.patches) lay(Q.G, 1);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); g.computeVertexNormals();
     if (!this.lmat) {
       this.lmat = new THREE.MeshLambertMaterial({ color: '#d9c39c', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
