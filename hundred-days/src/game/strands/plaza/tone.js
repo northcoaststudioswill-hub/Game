@@ -44,11 +44,11 @@ export default {
       id: 'belfry', day: 50, hours: [16.8, 18.1], where: 'up with the bell, on the Watch House', at: TOP, near: 26, max: 150, say: 'up with the bell', arrive: 'You look out over the roofs for a while. When you look round, Ione’s there, on a stool, holding a file.',
       cast: { ione: { at: [0.1, 0, 1.18], sit: 0.42, clip: 'stWrist', face: 180 }, vesna: { at: [-1.52, -11.25, 2.2], face: 180, maybe: true } }, props: { stool: [stool, [0.1, 0, 1.18]], file: [dropped] },
       play: [
-        { say: 'ione', text: 'Three strokes. Three.' }, { say: 'vesna', text: 'Ione’s up there with the bell. I haven’t seen them. There’d be a form.', if: (T) => T.G.player.pos.y < 6 }, { look: 'vesna', at: 'you', on: true }, { until: (T) => T.G.player.pos.y > 9 && T.near('ilse', TOP, 7), max: 45 }, { wait: 1 }, // (it's a climb)
+        { say: 'ione', text: 'Three strokes. Three.' }, { say: 'vesna', text: 'Ione’s up there with the bell. I haven’t seen them. There’d be a form.', if: (T) => T.G.player.pos.y < 6 }, { look: 'vesna', at: 'you', on: true }, { until: (T) => T.G.player.pos.y > 9 && T.near('ilse', TOP, 7), max: 32 }, { wait: 1 }, // (it's a climb)
         { stop: 'ione' }, { sound: 'fClang', at: 'ione', gain: 0.8 }, { put: 'file', at: [0.5, 0.02, 1.35] }, { do: (T) => { T.S.bell = 'nicked'; tune(T); } }, { say: 'ione', text: 'No. No, no, no.' }, { wait: 1 }, six, { wait: 5 }, { say: 'ione', text: '…It’s got a buzz on it.' },
       ],
       hinge: {
-        from: 4, to: 4, wait: 45, label: 'Sit down by Ione', pos: 'ione', r: 2.6,
+        from: 3, to: 4, wait: 45, label: 'Sit down by Ione', pos: 'ione', r: 2.6,
         scene: [
           ['ione', 'Mind the rail. I put that in. …Three strokes would do it. I’ve been up here since four, holding my own wrist.', '…'],
           ['ione', 'It goes at six, right in your ear. I’d like it to be right the once, while there’s somebody to ring it.'],
