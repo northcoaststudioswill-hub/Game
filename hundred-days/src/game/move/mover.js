@@ -263,7 +263,7 @@ export class Mover {
       } else { p.x = nx; p.z = nz; p.y = ny; }
       this.peak = Math.max(this.peak, p.y);
       // a ladder in reach is as good as a ledge
-      if (this.airT > 0.12 && !this.goal?.on) { const cl = this._climbAt(this.yaw, 0.62, 0.4, true); if (cl) { this._mount(cl, 0); return; } }
+      if (this.airT > 0.12 && !this.goal) { const cl = this._climbAt(this.yaw, 0.62, 0.4, true); if (cl) { this._mount(cl, 0); return; } }
       const g = F.floor(p.x, p.z, p.y);
       if (this.vy < 0 && p.y <= g) { if (!F.street_(p.x, p.z, g) || F.ground(p.x, p.z)) { p.y = g; this._land(g); return; } }
       if (!F.flat && !F.ground(p.x, p.z) && F.street_(p.x, p.z, g)) { if (p.y < this._water(p.x, p.z) && this._ashore()) return; continue; } // over the water: down into it, and out again at the nearest quay
