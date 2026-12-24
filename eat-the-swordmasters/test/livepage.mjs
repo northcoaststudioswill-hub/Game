@@ -110,7 +110,7 @@ if (part('sky')) {
   const p = await page(save());
   const r = await p.evaluate(() => {
     const G = __ets,
-      o = { cost: {}, sets: 0, lives: {}, odd: [] },
+      o = { inn: new Set(), cost: {}, sets: 0, lives: {}, odd: [] },
       I = G.R.info;
     T.at(0, 0, null, {});
     for (const [id, vs] of Object.entries({
@@ -139,7 +139,23 @@ if (part('sky')) {
             G.live.force = { h, w, a: i % 2 ? 1 : -1 };
             G.world.set(id, v === 'm' ? 0 : v, v === 'm' ? { reeds: 'reed', abbey: 'cook', weir: 'puppet', deep: 'moth' }[id] : null); // prettier-ignore
             G.live.places.put(id, v, { x: 11, z: 7.6 }, null);
-            for (let k = 0; k < 8; k++) (G.world.update(k * 7.7), G.live.places.update(k * 7.7, 0.05), k % 3 || G.live.places.poke(k));
+            for (let k = 0; k < 8; k++) {
+              G.world.update(k * 7.7);
+              G.live.places.update(k * 7.7, 0.05);
+              if (k % 3 === 0) G.live.places.poke(k);
+            // whoever lives here stays out of the way: nobody's middle is inside the ring, where it would be taken for something
+            for (const l of G.world.lives) {
+              const at = l.o || l;
+              if (!at.isObject3D) continue;
+              at.updateWorldMatrix(true, true);
+              at.traverseVisible((m) => {
+                if (!m.geometry || m.isInstancedMesh) return;
+                if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+                const c = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld);
+                if (m.geometry.boundingSphere.radius < 4 && Math.hypot(c.x / 9, c.z / 6) < 1 && c.y < 5) o.inn.add([id, v, h, w].join(' '));
+              });
+            }
+            }
             o.sets++;
             o.lives[id] = Math.max(o.lives[id] || 0, G.world.lives.length);
             G.world.g.traverse((q) => [q.position.x, q.position.y, q.scale.y].every(Number.isFinite) || o.odd.push(id + h + w));
@@ -152,6 +168,7 @@ if (part('sky')) {
           }
       }
     G.live.force = null;
+    o.inn = [...o.inn];
     o.geos = I.memory.geometries;
     o.tex = I.memory.textures;
     return o;
@@ -168,6 +185,7 @@ if (part('sky')) {
     more = Object.entries(r.cost).map(([id, [c, n]]) => [id, c - WAS[id][0], n - WAS[id][1]]);
   ok('weather and whoever lives there cost a place under 20 calls and 8 thousand triangles', more.every(([, c, n]) => c < 20 && n < 8e3), more.join(' ')); // prettier-ignore
   ok('and leave room for nine to fight in it, but for the one place that never had it', Object.entries(r.cost).every(([id, [c]]) => c < 57 || id === 'boards'), r.cost); // prettier-ignore
+  ok('and none of them is standing in the middle of the fight', !r.inn.length, r.inn.slice(0, 5));
   ok('and nothing is left behind by the last one', r.geos < 420 && r.tex < 40, [r.geos, r.tex]);
   // every weather in a fight, on a phone and wide, and what the budget says
   for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {

@@ -315,6 +315,7 @@ const LIVES = {
       if (!W.pour) u.at = null;
       if (u.at) o.position.set(u.at[0], 0.1, u.at[1] - 0.2);
       u.k = damp(u.k || 0, u.at ? 1.05 : 0, u.at ? 2.6 : 1.2, dt);
+      o.visible = u.k > 0.03; // not anywhere, until there is something to be pleased about
       o.scale.set(1, max(0.001, u.k + 0.05 * sin(t * 7) * u.k), 1);
     }); // prettier-ignore
     if (air && (air.h === 'night' || air.w === 'rain')) return;
