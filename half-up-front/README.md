@@ -14,6 +14,8 @@ Open `index.html` through any static web server. There is no build step.
 - `ui.js` controls and Brick's paperwork
 - `sound.js` music and effects, all synthesized
 
+`scenes.js` holds the cold opens: one short scene per job and per nightly problem. `HUF.opts.skits = false` turns them off.
+
 Voices are synthesized mumbling (`Sound.voice`). From season two, or in any single job, a job can have a twist (`TWISTS` in `words.js`).
 
 Each business has its own rule (`rule` in `BIZ`, text in `RULES`, both in `words.js`). The finale cycles through all six.

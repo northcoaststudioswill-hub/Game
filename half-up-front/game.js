@@ -48,9 +48,9 @@ const HUF = (() => {
   // Bots are staff: they show up, and that is about it. 1 = as good as a decent player.
   const BOT = .4, skill = c => c.skill || BOT, heads = () => Math.max(1, crew.filter(isHuman).length), TUNE = { gap: .66, wear: .55, hit: 58, fix: 80, grow: .065 };
   const world = new T.Group(); scene.add(world);
-  const opts = { bleep: false, far: false };
+  const opts = { bleep: false, far: false, skits: true }; const seen = new Set();
   const SAVE = 'halfupfront.v1';
-  const clean = s => opts.bleep ? s.replace(/bullshit/gi, 'bull****').replace(/\bshit\b/gi, '****') : s;
+  const clean = s => opts.bleep ? s.replace(/bullshit/gi, 'bull****').replace(/\bshit\b/gi, '****').replace(/asshole/gi, 'a**hole').replace(/pissed/gi, 'p****d') : s;
   const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) { } } };
 
   // jobs finished, ever: this is what gets people hired
@@ -237,11 +237,27 @@ const HUF = (() => {
     const brings = S.biz.brings.slice(0, S.twist === 'half' ? 3 : 9); FX.rain.visible = S.twist === 'rain'; if (has('guy') && brings.length) brings.push('mattress', any(['slushie', 'vending', 'plywood']));
     brings.forEach((k, j) => { const p = piece(k, S.biz.id); p.state = 'pallet'; p.x = PALLET.x + (j % 2 - .5) * 1.35; p.z = PALLET.z - 1.75 + Math.floor(j / 2) * 1.05; p.ry = R(-.2, .2); S.pieces.push(p); });
     if (has('kevin')) { const k = new Art.Kit(); k.add(Art.G.box(.8, .5, .5, .05), '#c0322c', [0, .25, 0], [0, 0, 0], 1, 'gloss'); for (let j = 0; j < 4; j++) k.add(Art.G.cyl(.045, .045, .44, 8), '#d4dade', [(j - 1.5) * .17, .54, 0], [1.57, 0, 0], 1, 'gloss'); k.add(Art.G.cap(.11, .42), '#b8482c', [0, .68, 0], [0, 0, 1.57], 1, 'gloss'); const m = k.build(); m.position.set(5.4, 0, 3.2); world.add(m); }
-    propFor(S.rule); S.tod = [0, .08, .18, .45, .74, .88, 1][i]; mode('pitch'); Sound.song('title'); story.fresh = true; Object.assign(S.brick, { x: 0, z: 2.6, face: .12, point: 1e9 }); crew.forEach((c, i) => { c.x = [-2.6, -1.25, 1.5, 3][i]; c.z = -.2 + (i % 2) * .5; c.face = 0; c.yaw = 0; }); S.beef.x = -1.6; S.beef.z = 3; S.beef.face = .3;
-    UI.pitch();
+    propFor(S.rule); S.tod = [0, .08, .18, .45, .74, .88, 1][i]; story.fresh = true; Sound.song(null); Object.assign(S.brick, { x: 0, z: 2.6, face: .12, point: 1e9 }); crew.forEach((c, i) => { c.x = [-2.6, -1.25, 1.5, 3][i]; c.z = -.2 + (i % 2) * .5; c.face = 0; c.yaw = 0; }); S.beef.x = -1.6; S.beef.z = 3; S.beef.face = .3;
+    const sc = S.twist && run.season > 1 ? S.twist : S.biz.id; if (opts.skits && SCENES[sc] && !seen.has(sc)) { seen.add(sc); openScene(sc); } else pitchNow();
   }
+  function pitchNow() { closeScene(); mode('pitch'); story.fresh = true; Sound.song('title'); UI.pitch(); }
+  // ---------- cold opens ----------
+  function openScene(id) {
+    const lines = SCENES[id], keys = [...new Set(lines.map(l => l[0]).filter(k => k !== 'beef'))]; for (const k of lines.map(l => l[2].to)) if (k && k !== 'beef' && !keys.includes(k)) keys.push(k); // brick near the middle, everybody else around him
+    keys.splice(Math.floor(keys.length / 2), 0, ...keys.splice(keys.indexOf('brick'), 1)); mode('scene'); const n = keys.length, who = {}; for (const c of crew) c.pup.root.visible = false;
+    keys.forEach((k, i) => { const mine = k === 'brick' ? S.brick : crew.find(c => c.key === k), a = mine || actor(puppet(k, 1), 0, 0, { extra: 1, voice: k }); if (mine) a.pup.root.visible = true; const x = (i - (n - 1) / 2) * 1.62; Object.assign(a, { x, z: 2.7 - Math.abs(x) * -.16, face: -x * .16, vx: 0, vz: 0, stun: 0, point: 0, home: -x * .16 }); who[k] = a; });
+    Object.assign(S.beef, { x: -.75, z: 4.1, face: .25 }); who.beef = S.beef; S.scene = { id, lines, who, i: -1, t: 1.9, keys, shot: null }; const ep = (run.season > 1 ? 'SEASON ' + run.season + ', EPISODE ' : 'EPISODE ') + (S.i + 1); UI.sceneOn(run.single ? 'HALF UP FRONT' : ep, '"' + S.biz.name + '"'); Sound.sting(); Sound.applause();
+  }
+  function nextLine() {
+    const q = S.scene; if (!q) return; q.i++; if (q.i >= q.lines.length) { pitchNow(); return; } const [k, text, o] = q.lines[q.i], a = q.who[k], b = o.to ? q.who[o.to] : null; let len = o.t || 1.2;
+    if (text) { len = k === 'beef' ? (Sound.fx('woof'), .7) : Sound.voice(k, clean(text), 1); a.talk = len; len = Math.max(len + .55, .85 + text.split(' ').length * .27) + (o.t || 0); } if (o.ha) { q.ha = len - .35; len += 1.05; }
+    for (const key of q.keys) { const c = q.who[key], t = c === a ? b : a; c.want = t && t !== c ? clamp(wrap(Math.atan2(t.x - c.x, t.z - c.z)), -.95, .95) : c.home; c.expr = c === a ? o.e : c === b && o.e === 'mad' ? 'wide' : null; c.eyes = t; }
+    q.t = len; q.now = a; q.wide = (q.i === 0 || o.w) && vw > vh * .95; q.side = b ? Math.sign(b.x - a.x) || 1 : a.x > 0 ? -1 : 1; q.at = S.time; story.fresh = true; UI.caption(k, text ? clean(text) : '');
+  }
+  function sceneTick(dt) { const q = S.scene; q.t -= dt; if (q.ha != null && (q.ha -= dt) <= 0) { q.ha = null; Sound.laugh(1); } if (q.t <= 0) { nextLine(); if (S.ph !== 'scene') return; } for (const k of q.keys) { const c = q.who[k]; if (c.want != null) turn(c, c.want, dt, 7); posePup(c, dt); } S.beef.talk = Math.max(0, (S.beef.talk || 0) - dt); }
+  function closeScene() { const q = S.scene; if (!q) return; S.scene = null; for (const k of q.keys) { const c = q.who[k]; c.expr = null; c.eyes = null; c.want = null; if (c.extra) world.remove(c.pup.root); } for (const c of crew) c.pup.root.visible = true; Object.assign(S.brick, { x: 0, z: 2.6, face: .12, point: 1e9 }); S.beef.x = -1.6; S.beef.z = 3; crew.forEach((c, i) => { c.x = [-2.6, -1.25, 1.5, 3][i]; c.z = -.2 + (i % 2) * .5; c.face = 0; }); UI.sceneOff(); }
   function stock(i) { return i ? BIZ.slice(0, i).flatMap(b => b.brings.slice(0, 4).map(k => ({ k, f: b.id, h: 85, t: 1 + Math.floor(Math.random() * 3) }))).sort(() => Math.random() - .5).slice(0, 14) : []; }
-  function startBuild() { crew.forEach((c, i) => { c.x = (i - 1.5) * 1.9; c.z = 3.2; c.face = Math.PI; }); Object.assign(S.brick, { x: 5.2, z: 4.4, point: 0, wt: 3 }); S.beef.x = -5; S.beef.z = 4.4; mode('build'); S.t = BUILD; Sound.song('build'); UI.hud(); if (S.i === 0) S.coach = 1; say(S.brick, 'Half up front, bro.'); }
+  function startBuild() { closeScene(); crew.forEach((c, i) => { c.x = (i - 1.5) * 1.9; c.z = 3.2; c.face = Math.PI; }); Object.assign(S.brick, { x: 5.2, z: 4.4, point: 0, wt: 3 }); S.beef.x = -5; S.beef.z = 4.4; mode('build'); S.t = BUILD; Sound.song('build'); UI.hud(); if (S.i === 0) S.coach = 1; say(S.brick, 'Half up front, bro.'); }
   function openUp(early) {
     if (S.ph !== 'build') return; if (early) { const b = Math.round(S.t * 1.5); S.till += b; float(TILL.x, 2, TILL.z, '+$' + b + ' early bird', '#8affa0'); Sound.fx('till'); }
     mode('open'); S.t = S.dur = S.i === 6 ? 95 : OPEN; Sound.song('open'); booth('open', true); if (S.biz.rule === 'all') { S.gigs = ['air', 'soak', 'beef', 'plate', 'ride', 'pair'].sort(() => Math.random() - .5); setRule(S.gigs.pop()); } UI.banner('OPEN', S.biz.clock);
@@ -619,9 +635,10 @@ const HUF = (() => {
     a.fun = Math.max(0, (a.fun || 0) - dt * 5);
     if (a.fun > 0) { const r = S.rule, k = Math.abs(Math.sin(t * 7)); if (r === 'air' || !r) { B.position.y = k * .75; B.scale.y = .86 + k * .2; la.rotation.set(-2.6, 0, -.6); ra.rotation.set(-2.6, 0, .6); ll.rotation.x = -k * .8; rl.rotation.x = k * .6; } else if (r === 'plate') { p.head.rotation.x = -Math.abs(Math.sin(t * 13)) * .6; la.rotation.set(-1.9, 0, .3); ra.rotation.set(-1.9 + k * .5, 0, -.3); } else if (r === 'ride') { la.rotation.set(-2.2 - k * .7, 0, -.3); ra.rotation.set(-2.2 - k * .7, 0, .3); B.position.y = k * .1; } else if (r === 'pair') { B.rotation.z = Math.sin(t * 5) * .1; la.rotation.set(-1.1, 0, .5); ra.rotation.set(-1.1, 0, -.5); } else { B.rotation.x = .3; la.rotation.set(-1.4 + k * .3, 0, 0); ra.rotation.set(-1.4 - k * .3, 0, 0); } } else if (B.scale.y !== 1) B.scale.y = 1;
     if (a.happy && a.st === 'out' && !(a.hop > 0)) { B.position.y = Math.abs(Math.sin(a.walk * .9)) * .22; if (!a.hold) { la.rotation.set(-2.5, 0, -.5 + w * .3); ra.rotation.set(-2.5, 0, .5 + w * .3); } } if (a.hold) { la.rotation.set(-1.25, 0, .32); ra.rotation.set(-1.25, 0, -.32); } if (a.hop > 0) { la.rotation.set(-2.8, 0, -.8); ra.rotation.set(-2.8, 0, .8); ll.rotation.x = -.7; rl.rotation.x = .5; }
+    if (S.ph === 'scene' && a.talk > 0) { const m = Math.sin(t * 5.3); la.rotation.set(-.9 + m * .5, 0, -.35); ra.rotation.set(-.7 - Math.sin(t * 4.1) * .45, 0, .35); B.rotation.z = m * .05; B.position.y = Math.abs(Math.sin(t * 6)) * .035; }
     if (a.dance) { B.position.y = Math.abs(Math.sin(t * 5)) * .14; B.rotation.z = Math.sin(t * 5) * .12; la.rotation.z = -1.4 + Math.sin(t * 10) * .6; ra.rotation.z = 1.4 - Math.sin(t * 10) * .6; }
-    if (p.lids) { const bl = Math.sin(t * .83 + a.seed * 5) > .975; p.lids.rotation.x = bl ? 1.45 : a.panic > 0 || a.st === 'panic' ? -1.1 : a.st === 'queue' && a.pat < a.patMax * .4 ? .15 : p.look.lid; }
-    if (p.pupils && !p.pupils.userData.bot) { const g = a.tgt && a.tgt.x != null ? a.tgt : a.st === 'queue' ? { x: a.x, z: a.z - 2 } : null, k = g ? clamp(Math.sin(Math.atan2(g.x - a.x, g.z - a.z) - a.face), -1, 1) : Math.sin(t * .7 + a.seed) * .7; p.pupils.position.x = p.px.x + k * .045; p.pupils.position.y = p.px.y + (a.carry && a.carry.length ? -.03 : Math.sin(t * .5 + a.seed * 2) * .015); }
+    if (p.lids) { const bl = Math.sin(t * .83 + a.seed * 5) > .975; p.lids.rotation.x = bl ? 1.45 : a.expr === 'wide' ? -1.15 : a.expr === 'mad' ? -.13 : a.panic > 0 || a.st === 'panic' ? -1.1 : a.st === 'queue' && a.pat < a.patMax * .4 ? .15 : p.look.lid; }
+    if (p.pupils && !p.pupils.userData.bot) { const g = a.eyes ? a.eyes : a.tgt && a.tgt.x != null ? a.tgt : a.st === 'queue' ? { x: a.x, z: a.z - 2 } : null, k = g ? clamp(Math.sin(Math.atan2(g.x - a.x, g.z - a.z) - a.face), -1, 1) : Math.sin(t * .7 + a.seed) * .7; p.pupils.position.x = p.px.x + k * .045; p.pupils.position.y = p.px.y + (a.carry && a.carry.length ? -.03 : Math.sin(t * .5 + a.seed * 2) * .015); }
     else if (p.pupils) p.pupils.scale.y = Math.sin(t * .83 + a.seed * 5) > .97 ? .12 : a.talk > 0 ? .8 + Math.sin(t * 20) * .3 : 1;
     p.head.rotation.x = a.talk > 0 ? -Math.abs(Math.sin(t * 15)) * .5 : -.03; p.head.rotation.z = Math.sin(t * 1.3) * .04;
   }
@@ -661,7 +678,8 @@ const HUF = (() => {
       if (S.t <= 0) closing(false); else if (standing() < 3 && S.dur - S.t > 8) { UI.note('There is no building left to be open in.'); closing(true); }
     }
     if (S.ph === 'collapse') { S.t -= real; if (S.boom) for (const p of S.pieces) if (p.state === 'slot' && (p.fallAt -= dt) <= 0) topple(p, Math.random() < .8 ? 1 : -.6); if (S.t <= 0) { S.ph = 'x'; afterFall(); return; } }
-    if (S.ph === 'pitch' || S.ph === 'bill' || S.ph === 'x') { for (const c of crew) { c.vx = c.vz = 0; posePup(c, dt); } posePup(S.brick, dt); }
+    if (S.ph === 'scene') { sceneTick(dt); if (S.ph !== 'scene') return; }
+    else if (S.ph === 'pitch' || S.ph === 'bill' || S.ph === 'x') { for (const c of crew) { c.vx = c.vz = 0; posePup(c, dt); } posePup(S.brick, dt); }
     else {
       for (const c of crew) { updCrew(c, dt); if (S.ph === 'x' || S.ph === 'bill') return; posePup(c, dt); }
       const live = !(S.still > 0 && S.ph === 'open'); if (live) updBrick(S.brick, dt); if (live) if (!(S.brick.away > 0) || S.brick.y > -4) posePup(S.brick, dt); S.brick.pup.root.visible = !(S.brick.away > 0 && S.brick.y <= -4);
@@ -734,6 +752,13 @@ const HUF = (() => {
       if (S.ph === 'holds') { aim(v, Math.sin(t * .35) * 5, 3.4, 9.5, 0, 1.6, -2, 50, slow, [10, 10, 44]); return; }
       const u = S.hush / 1.7; aim(v, p.x + 2.4 - u * 1.2, 1.15, p.z + 5.6 - u * 1.5, p.x, 1.25, p.z, 36, 1, [5.2 - u * 1.2, 1.5, 16]); return;
     }
+    if (S.ph === 'scene') {
+      const q = S.scene, n = q.keys.length, push = Math.min(1, (t - (q.at || t)) / 4);
+      if (q.i < 0) { aim(v, 3.2 - S.tick * .8, 2.7, 10.4 - S.tick * .5, 0, 1.75, 1.5, a > 1 ? 50 : 64, 1, [8, 9, 40]); return; }
+      if (q.wide) { const d = (a > 1.2 ? 4.4 + n * .55 : 6.2 + n * 1.0) - push * .5; aim(v, -.5 * q.side, 1.85, 2.8 + d, 0, a > 1.2 ? 1.22 : .95, 2.8, 42, 1, [d, 2, 22]); return; }
+      const c = q.now, dog = c === S.beef, h = dog ? .75 : 1.42 * (c.pup.look ? c.pup.look.tall || 1 : 1), f = (dog ? c.face : c.face * .75) + q.side * .36, d = (dog ? 2.5 : a > 1.2 ? 3.45 : 4.3) - push * .25, o = a > 1.2 ? q.side * -.45 : 0;
+      aim(v, c.x + Math.sin(f) * d, h + .16, c.z + Math.cos(f) * d, c.x + Math.cos(f) * o, h - (a > 1.2 ? .02 : .25), c.z - Math.sin(f) * o, 38, 1, [d, .7, 11]); return;
+    }
     const sway = Math.sin(t * .5) * .16; // pitch, bill: a two-shot with the paperwork
     if (S.ph === 'pitch') aim(v, (wide ? 1.5 : 0) + sway, 1.7, wide ? 8.7 : 9.6, wide ? 1.75 : 0, wide ? 1.28 : -.55, 2.6, wide ? 40 : 52, slow, [6.2, 1.8, 24]); else aim(v, (wide ? .9 : -1.6) + sway, 1.9, 9.6, wide ? 1.1 : -1.6, wide ? 1.2 : -.4, 2.8, wide ? 42 : 56, slow, [7, 2.4, 26]);
   }
@@ -755,9 +780,11 @@ const HUF = (() => {
       v.before = () => { Art.VIEW.uCut.value = v.c ? 1 : 0; if (v.c) Art.VIEW.uSpot.value.set(v.c.x, 1.15, v.c.z).applyMatrix4(m.matrixWorldInverse); if (S.marquee) { const vis = S.ph !== 'select' && S.ph !== 'title' && m.position.z > -4.2; S.marquee.visible = S.poles.visible = vis; } };
     }
     if (S.ph === 'collapse' && S.cust) { const p = S.zoom, shot = !S.boom && p; if (shot || S.hid) { S.hid = shot ? 1 : 0; for (const a of [...crew, ...S.cust, S.brick]) if (!(a === S.brick && a.away > 0)) a.pup.root.visible = !(shot && a.z > p.z - .4 && Math.abs(a.x - p.x) < 2.3); S.beef.pup.root.visible = !shot; } }
-    if (S.prop) S.prop.m.visible = S.ph !== 'bill' && S.ph !== 'pitch'; if (S.gen) S.gen.m.visible = S.ph !== 'bill' && S.ph !== 'pitch';
+    if (S.scene) { const Q = S.scene, tight = Q.now && !Q.wide, P = story.pos, A = Q.now; // whoever is standing in the way steps out for the shot
+      for (const k in Q.who) { const c = Q.who[k]; let vis = true; if (tight && c !== A) { const dx = A.x - P.x, dz = A.z - P.z, L = Math.hypot(dx, dz), al = ((c.x - P.x) * dx + (c.z - P.z) * dz) / L, off = Math.abs((c.x - P.x) * dz - (c.z - P.z) * dx) / L; vis = al > L + .35 || off > .62 + al * .32 || al < -.4; } c.pup.root.visible = vis; } }
+    if (S.prop) S.prop.m.visible = S.ph !== 'bill' && S.ph !== 'pitch' && S.ph !== 'scene'; if (S.gen) S.gen.m.visible = S.ph !== 'bill' && S.ph !== 'pitch' && S.ph !== 'scene';
     for (const c of crew) { const on = isHuman(c) && playing(); if (on && !c.halo) { const k = new Art.Kit(); k.add(Art.G.torus(.62, .045, 40), c.hero.color, [0, 0, 0], [1.571, 0, 0], [1, 1, .4], 'glow'); c.halo = k.build(false); world.add(c.halo); } if (c.halo) { c.halo.visible = on; c.halo.position.set(c.x, .06, c.z); c.halo.scale.setScalar(1 + Math.sin(S.time * 4) * .03); } }
-    for (const a of crew) fuzz(a); if (S.cust) for (const a of S.cust) fuzz(a); if (S.brick) fuzz(S.brick); if (S.beef) fuzz(S.beef); if (S.crit) for (const c of S.crit) { c.pup = c.m; fuzz(c); }
+    for (const a of crew) fuzz(a); if (S.cust) for (const a of S.cust) fuzz(a); if (S.scene) for (const k of S.scene.keys) fuzz(S.scene.who[k]); if (S.brick) fuzz(S.brick); if (S.beef) fuzz(S.beef); if (S.crit) for (const c of S.crit) { c.pup = c.m; fuzz(c); }
     Art.waterT.value = S.time; const hot = LOOKS_Q[q].fur ? 1 : .5;
     if (dt && S.pieces) for (const p of S.pieces) if (p.state === 'slot') { const r = Math.random(), z = p.z + (p.flat ? .9 : 0); if (p.fire > 0) { if (r < dt * 9 * hot) FX.smoke(p.x, 1.5 + p.fire, z, .7 + p.fire * .6); } else if (p.kind === 'tub' && !p.flat) { if (r < dt * 3.2 * hot) FX.steam(p.x, 1.05, p.z); } else if (p.kind === 'hibachi') { if (r < dt * 2.4 * hot) FX.steam(p.x - .4, 1.3, z); } else if (p.kind === 'boiler' && r < dt * 1.3 * hot) FX.steam(p.x + .3, 2.0, z); }
     if (dt) for (const c of crew) if (Math.hypot(c.vx, c.vz) > 5 && Math.random() < dt * 4) FX.puff(c.x, .12, c.z, { vy: .25, s0: .18, s1: .6, a: .28, l: .6, c: '#d8c8ac' });
@@ -868,7 +895,7 @@ const HUF = (() => {
     acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
-    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
+    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, nextLine, skipScene: pitchNow, seen, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
     pause(p) { paused = p; }, get paused() { return paused; },
     start() { size(); titleScene(); last = performance.now(); requestAnimationFrame(frame); }
   };

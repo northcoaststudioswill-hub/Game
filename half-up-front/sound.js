@@ -102,7 +102,18 @@ const Sound = (() => {
     for (let i = 0; i < syl; i++) { const t = t0 + i * d * 1.12, v = VOW[Math.floor(Math.random() * 6)], k = 1 + (Math.random() - .5) * wob * .5 + (q && i > syl - 3 ? .22 : 0) - (i / syl) * .12, sz = f0 > 180 ? 1.16 : f0 < 95 ? .88 : 1; o.frequency.setValueAtTime(f0 * k * loud, t); o.frequency.linearRampToValueAtTime(f0 * k * loud * (.9 + Math.random() * .2), t + d); a.frequency.linearRampToValueAtTime(v[0] * sz, t + d * .4); b.frequency.linearRampToValueAtTime(v[1] * sz, t + d * .4); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.55 + Math.random() * .25, t + d * .28); g.gain.linearRampToValueAtTime(.02, t + d * (.8 + Math.random() * .25)); }
     g.gain.linearRampToValueAtTime(.0001, t0 + len + .04); o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(out); if (radio) { const h = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 520; out.connect(h); h.connect(master); } else out.connect(master); o.start(t0); o.stop(t0 + len + .08); return len;
   }
+  // the studio audience: a few dozen people with nowhere to be
+  let laughs = true;
+  function laugh(size = 1) {
+    if (!ac || ac.state !== 'running' || muted || !laughs) return; const t0 = ac.currentTime + .04, bus = ac.createGain(), lp = ac.createBiquadFilter(); bus.gain.value = .85; lp.type = 'lowpass'; lp.frequency.value = 2100; bus.connect(lp); lp.connect(master);
+    for (let p = 0; p < 11; p++) { const o = ac.createOscillator(), f1 = ac.createBiquadFilter(), g = ac.createGain(), base = p % 2 ? 150 + Math.random() * 70 : 240 + Math.random() * 110, n = 4 + Math.floor(Math.random() * 6 * size), st = .13 + Math.random() * .05; let t = t0 + Math.random() * .3; o.type = 'sawtooth'; f1.type = 'bandpass'; f1.frequency.value = 700 + Math.random() * 500; f1.Q.value = 1.6; g.gain.value = .0001; o.frequency.setValueAtTime(base * 1.25, t);
+      for (let i = 0; i < n; i++, t += st) { o.frequency.linearRampToValueAtTime(base * (1.25 - i * .035), t + .03); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2 * (1 - i / n * .75), t + .025); g.gain.exponentialRampToValueAtTime(.004, t + st * .8); } g.gain.linearRampToValueAtTime(.0001, t); o.connect(f1); f1.connect(g); g.connect(bus); o.start(t0); o.stop(t + .05); }
+    for (let i = 0; i < 9; i++) hiss(1100 + Math.random() * 900, 1.2, .09, .07, t0 + i * .13 + Math.random() * .05, bus);
+  }
+  function applause() { if (!ac || ac.state !== 'running' || muted || !laughs) return; for (let i = 0; i < 70; i++) { const k = i / 70; hiss(900 + Math.random() * 1500, .9, .035, .16 * Math.sin(Math.PI * Math.min(1, k * 1.15 + .12)), ac.currentTime + .02 + k * 1.7 + Math.random() * .05); } }
+  function sting() { if (!ac || ac.state !== 'running') return; const t = ac.currentTime + .03; [[0, 43, 60], [.14, 43, 63], [.28, 46, 65], [.5, 48, 67], [.64, 0, 70], [.78, 43, 72]].forEach(([d, b, l]) => { if (b) tone('triangle', N(b) * 1.01, N(b), .22, .5, t + d, music); kazoo(N(l), t + d, .24); }); hiss(1700, .7, .12, .4, t + .28, music); hiss(1700, .7, .16, .5, t + .78, music); tone('sine', 130, 42, .13, .7, t, music); tone('sine', 130, 42, .13, .7, t + .5, music); }
   return {
+    laugh, applause, sting, get laughs() { return laughs; }, set laughs(v) { laughs = v; },
     voice, wake, song(n) { if (playing !== n) { playing = n; step = 0; } }, speed(x) { tempo = x; },
     fx(n) { if (ac && ac.state === 'running' && !muted) try { FX[n](); } catch (e) { } },
     mute(m) { muted = m; if (master) master.gain.value = m ? 0 : .5; }, get muted() { return muted; }

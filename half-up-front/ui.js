@@ -8,6 +8,7 @@ const Input = (() => {
   const crew = () => HUF.crew, joined = s => crew().some(c => c.src === s), count = () => crew().filter(c => c.src != null).length;
   addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; lastKind = 'key'; Sound.wake();
+    if (HUF.S.ph === 'scene') { if (e.code === 'Escape') HUF.skipScene(); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) HUF.nextLine(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') UI.pause(); if (e.code === 'KeyM') UI.sound(); if (e.code === 'KeyV' && UI.playing()) HUF.opts.far = !HUF.opts.far;
     if (HUF.S.ph === 'select') { const two = joined('p2'); if (e.code === 'ArrowUp') join('p2'); if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') UI.cycle(two ? 'p2' : 'p1', e.code === 'ArrowRight' ? 1 : -1); if (e.code === 'KeyA' || e.code === 'KeyD') UI.cycle('p1', e.code === 'KeyD' ? 1 : -1); }
   });
@@ -15,7 +16,7 @@ const Input = (() => {
   function join(s) { if (!joined(s)) UI.join(s); }
   function pads() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected); } catch (e) { return []; } }
   const padId = i => 'pad' + (i + 1);
-  function poll() { pads().forEach((p, i) => { const id = padId(i), a = p.buttons[0] && p.buttons[0].pressed, st = p.buttons[9] && p.buttons[9].pressed, was = padWas[id] || {}; if (a && !was.a) { Sound.wake(); if (HUF.S.ph === 'select') join(id); else if (!UI.playing()) UI.go(); } { const x = (p.axes[0] || 0) + (p.buttons[15] && p.buttons[15].pressed ? 1 : 0) - (p.buttons[14] && p.buttons[14].pressed ? 1 : 0), dir = x > .6 ? 1 : x < -.6 ? -1 : 0; if (dir && dir !== was.dir && HUF.S.ph === 'select' && joined(id)) UI.cycle(id, dir); padWas[id] = { a, st, dir }; if (st && !was.st) { if (UI.playing() || HUF.paused) UI.pause(); else UI.go(); } } }); }
+  function poll() { pads().forEach((p, i) => { const id = padId(i), a = p.buttons[0] && p.buttons[0].pressed, st = p.buttons[9] && p.buttons[9].pressed, was = padWas[id] || {}; if (a && !was.a) { Sound.wake(); if (HUF.S.ph === 'select') join(id); else if (HUF.S.ph === 'scene') HUF.nextLine(); else if (!UI.playing()) UI.go(); } { const x = (p.axes[0] || 0) + (p.buttons[15] && p.buttons[15].pressed ? 1 : 0) - (p.buttons[14] && p.buttons[14].pressed ? 1 : 0), dir = x > .6 ? 1 : x < -.6 ? -1 : 0; if (dir && dir !== was.dir && HUF.S.ph === 'select' && joined(id)) UI.cycle(id, dir); padWas[id] = { a, st, dir }; if (st && !was.st) { if (UI.playing() || HUF.paused) UI.pause(); else UI.go(); } } }); }
   function read(c) {
     const I = c.inp; let mx = 0, mz = 0, use = false, move = false, look = 0; const kb = K => { look += on(K.tr) - on(K.tl); mx += on(K.r) - on(K.l); mz += on(K.d) - on(K.u); use = use || on(K.use); move = move || on(K.move); };
     const pad = p => { const dz = v => Math.abs(v) < .22 ? 0 : v; look += dz(p.axes[2] || 0); const b = i => p.buttons[i] && p.buttons[i].pressed; mx += dz(p.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); mz += dz(p.axes[1] || 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); use = use || b(0); move = move || b(2) || b(1); };
@@ -112,6 +113,11 @@ const UI = (() => {
   function note(t) { $('note').textContent = t; $('note').classList.add('on'); $('hud').classList.add('noting'); clearTimeout(noteT); noteT = setTimeout(() => { $('note').classList.remove('on'); $('hud').classList.remove('noting'); }, 3600); }
   function banner(a, b) { const e = $('banner'); e.innerHTML = `<b>${esc(a)}</b><span>${esc(b || '')}</span>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 
+  // cold opens: captions, a title card, and a way out
+  function sceneOn(a, b) { hide(); $('ep').innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; $('ep').hidden = false; $('capbox').hidden = true; }
+  function caption(who, text) { $('ep').hidden = true; const h = HERO[who], n = CAST[who] || [h.name, h.color]; $('capbox').hidden = !text; $('cap').innerHTML = `<b style="background:${n[1]}">${esc(n[0])}</b> ${esc(text)}`; }
+  function sceneOff() { $('ep').hidden = $('capbox').hidden = true; }
+  $('skip').onclick = () => { Sound.wake(); HUF.skipScene(); }; $('scene').addEventListener('pointerdown', e => { if (e.target.id !== 'skip') { Sound.wake(); HUF.nextLine(); } });
   function bill(r) {
     const S = HUF.S, run = HUF.run, st = ['UNPAID', 'PAID, BARELY', 'PAID'][r.ok]; Sound.fx('stamp');
     show(`<div class="paper"><header><b>Invoice: the other half</b><span>${esc(S.biz.short)}</span></header>
@@ -145,15 +151,16 @@ const UI = (() => {
   function pause() {
     const S = HUF.S; if (HUF.paused) { HUF.pause(false); hide(); document.body.classList.remove('paused'); return; } if (!playing()) return; HUF.pause(true); document.body.classList.add('paused');
     show(`<div class="paper"><header><b>Smoke break</b><span>${esc(S.biz.short)}</span></header><table class="keys"><tr><td>Move</td><td>WASD or arrows, left stick, left thumb</td></tr><tr><td>Grab, place, hold to work</td><td>Space or E, A, the big button</td></tr><tr><td>Your own move</td><td>Q or F, X, the small button</td></tr><tr><td>Look around</td><td>Drag, or Z and C, right stick</td></tr><tr><td>Player 2</td><td>Arrows, Enter, right Shift, [ and ]</td></tr></table>
-      <div class="col">${btn('Back to work')}${btn('Start this job over', 'id="redo"', 'alt')}${btn('Sound: ' + (Sound.muted ? 'off' : 'on'), 'id="snd"', 'alt')}${btn('Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'), 'id="camb"', 'alt')}${btn('Picture: ' + HUF.QN[HUF.quality()].n + ' (' + Math.round(HUF.fps) + ' fps)', 'id="pic"', 'alt')}${btn('TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'), 'id="blp"', 'alt')}${btn('Quit to title', 'id="quit"', 'alt')}</div><claude-share></claude-share></div>`, 'mid', pause);
+      <div class="col">${btn('Back to work')}${btn('Start this job over', 'id="redo"', 'alt')}${btn('Sound: ' + (Sound.muted ? 'off' : 'on'), 'id="snd"', 'alt')}${btn('Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'), 'id="camb"', 'alt')}${btn('Picture: ' + HUF.QN[HUF.quality()].n + ' (' + Math.round(HUF.fps) + ' fps)', 'id="pic"', 'alt')}${btn('Laugh track: ' + (Sound.laughs ? 'on' : 'off'), 'id="lgh"', 'alt')}${btn('TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'), 'id="blp"', 'alt')}${btn('Quit to title', 'id="quit"', 'alt')}</div><claude-share></claude-share></div>`, 'mid', pause);
     $('redo').onclick = () => { pause(); HUF.startBiz(S.i); }; $('quit').onclick = () => { pause(); HUF.titleScene(); Sound.song('title'); title(); };
     $('camb').onclick = e => { HUF.opts.far = !HUF.opts.far; e.target.textContent = 'Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'); }; $('pic').onclick = e => { HUF.quality((HUF.quality() + 1) % HUF.QN.length, true); e.target.textContent = 'Picture: ' + HUF.QN[HUF.quality()].n; };
+    $('lgh').onclick = e => { Sound.laughs = !Sound.laughs; e.target.textContent = 'Laugh track: ' + (Sound.laughs ? 'on' : 'off'); if (Sound.laughs) Sound.laugh(); };
     $('snd').onclick = e => { sound(); e.target.textContent = 'Sound: ' + (Sound.muted ? 'off' : 'on'); }; $('blp').onclick = e => { HUF.opts.bleep = !HUF.opts.bleep; e.target.textContent = 'TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'); };
   }
   function sound() { Sound.mute(!Sound.muted); $('snd0').textContent = Sound.muted ? 'Sound off' : 'Sound on'; }
   $('bPause').onclick = pause; $('snd0').onclick = () => { Sound.wake(); sound(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) pause(); });
-  return { title, select, cards, cycle, join, pickFor, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, go() { if (go) go(); } };
+  return { sceneOn, sceneOff, caption, title, select, cards, cycle, join, pickFor, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, go() { if (go) go(); } };
 })();
 
 (async () => {

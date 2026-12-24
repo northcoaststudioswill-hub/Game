@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Half Up Front</title>
-<meta name="claude:search" content="Half Up Front is a frantic co-op party game set in Mistake Bay. One to four players build a terrible business out of the wreckage of the last one, serve customers, tape it together and salvage junk when it collapses, across seven jobs that each work differently, then new seasons with a nightly problem such as rain or runaway goats. The puppets mumble in their own voices. Any job can be played on its own. Fuzzy felt puppets in a handmade 3D town, seen from over the shoulder, with split screen for two to four players; played with keyboard, controllers or touch, with bots filling empty seats. A chaotic kitchen-style time management game with adult humor.">
+<meta name="claude:search" content="Half Up Front is a frantic co-op party game set in Mistake Bay. One to four players build a terrible business out of the wreckage of the last one, serve customers, tape it together and salvage junk when it collapses, across seven jobs that each work differently, then new seasons with a nightly problem such as rain or runaway goats. Each job opens like a sitcom episode, with a short skippable scene. The puppets mumble in their own voices. Any job can be played on its own. Fuzzy felt puppets in a handmade 3D town, seen from over the shoulder, with split screen for two to four players; played with keyboard, controllers or touch, with bots filling empty seats. A chaotic kitchen-style time management game with adult humor.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>
 @font-face{font-family:"Bagel Fat One";src:url(bagel-fat-one-latin-400-normal.woff2) format("woff2");font-display:swap}
@@ -44,6 +44,9 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}button:foc
 #note{top:calc(84px + var(--t));background:var(--red);color:#fff;font:800 17px/1.2 "Grandstander","Trebuchet MS",sans-serif;padding:12px 22px 11px;border-radius:16px;background-image:var(--felt);outline:2px dashed #ffffff77;outline-offset:-5px;box-shadow:0 4px 0 #2a1a3a;opacity:0;transition:opacity .2s;width:max-content;max-width:88vw}.touch #note{top:calc(66px + var(--t));font-size:12px;padding:5px 12px}#booth.on,#note.on{opacity:1}
 #banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;color:#fff;font:clamp(40px,8vw,104px)/1 "Bagel Fat One",Impact,sans-serif;word-spacing:.12em;text-shadow:0 5px 0 var(--ink),0 0 2px var(--ink)}#banner span{display:block;font-size:.3em;color:var(--yel);margin-top:.4em}#banner.on{animation:ban 2s}
 @keyframes ban{0%{opacity:0;transform:scale(1.5) rotate(-4deg)}12%{opacity:1;transform:scale(1) rotate(-2deg)}75%{opacity:1}100%{opacity:0}}
+#scene{position:fixed;inset:0;z-index:5;display:none;cursor:pointer;touch-action:manipulation}[data-ph=scene] #scene{display:block}#scene::before,#scene::after{content:"";position:absolute;left:0;right:0;height:7.5vh;background:#140c1c}#scene::before{top:0}#scene::after{bottom:0}
+#capbox{position:absolute;left:0;right:0;bottom:calc(10vh + var(--b));display:grid;place-items:center;padding:0 16px}#cap{margin:0;max-width:min(760px,94vw);background:var(--felt),#fff8e6;border-radius:20px;outline:2px dashed #2a1a3a55;outline-offset:-6px;box-shadow:0 5px 0 #2a1a3a;padding:17px 26px 13px;font:800 clamp(18px,2.3vw,27px)/1.3 "Grandstander","Trebuchet MS",sans-serif;text-align:center}#cap b{display:inline-block;border-radius:10px;padding:5px 12px 1px;margin-right:8px;font-size:.72em;vertical-align:.12em}
+#ep{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#ffd24a;font:clamp(38px,7vw,92px)/1 "Bagel Fat One",Impact,sans-serif;word-spacing:.12em;text-shadow:0 5px 0 #2a1a3a,0 0 3px #2a1a3a;padding:0 5vw}#ep span{display:block;color:#fff;font-size:.44em;margin-top:.5em}#skip{position:absolute;right:calc(16px + var(--r));bottom:calc(10vh + var(--b));z-index:2}@media(max-width:900px){#skip{bottom:auto;top:calc(9vh + var(--t))}}
 #panel{position:fixed;inset:0;z-index:6;overflow:auto;touch-action:pan-y;padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) calc(16px + var(--l));display:flex}
 .row{display:flex;gap:12px;flex-wrap:wrap}.col{display:grid;gap:9px;margin-top:14px}
 #panel.title{flex-direction:column;justify-content:center;align-items:flex-start;padding-left:max(5vw,22px);gap:14px}
@@ -83,11 +86,13 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}button:foc
   </div>
   <div id="note"></div><div id="booth"></div><div id="coach"></div><div id="banner"></div>
 </div>
+<div id="scene"><div id="ep" hidden></div><div id="capbox" hidden><p id="cap"></p></div><button type="button" id="skip" class="alt small">Skip</button></div>
 <div id="panel" hidden></div>
 <div id="load">Finding the good tape</div>
 <script src="three.min.js"></script>
 <script src="letters.js"></script>
 <script src="words.js"></script>
+<script src="scenes.js"></script>
 <script src="art.js"></script>
 <script src="sound.js"></script>
 <script src="fx.js"></script>
