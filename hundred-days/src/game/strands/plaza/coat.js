@@ -13,6 +13,9 @@ const boot = { sound: 'fThud', at: [0.5, 0.2], gain: 0.7, wait: 0.5 };
 /** Hung up out of somebody's arms; `what` is how it looks on the hook. */
 const hang = (who, x, fold = 'fold', what = 'coat') => [{ go: who, to: [x * 1.02, 0.98], face: 180 }, { clip: who, name: 'stHook', on: true }, { wait: 0.6 }, { hide: fold }, { put: what, at: on(x) }, { wait: 0.7 }];
 const unhook = (who, x, fold = 'fold', what = 'coat') => [{ go: who, to: [x * 1.02, 0.98], face: 180 }, { clip: who, name: 'stHook', on: true }, { wait: 0.6 }, { hide: what }, { wait: 0.7 }, { put: fold, in: who }];
+/** Two people in one coat: Lunet goes wherever Rosamund goes, on the left of them. */
+const inStep = (t) => { let was = 0, left = 0; return { until: (T, r) => { const a = r.c('rosamund'), b = r.c('lunet'); if (!a || !b || !r.has('lunet')) return true; if (T.G.frame !== was + 1) left = 0; was = T.G.frame; left += r.dt; const y = a.body.yaw; b.path = []; b.state = 'station'; if (b.body.anim.base.name !== a.body.anim.base.name) b.body.play(a.body.anim.base.name, { fade: 0.2 }); b.body.pos.set(a.pos.x - Math.cos(y) * 0.35, a.pos.y, a.pos.z + Math.sin(y) * 0.35); b.body.yaw = y; return t ? left > t : a.state === 'station'; }, max: t || 12 }; };
+const both = (to) => [{ go: 'rosamund', to, slow: 0.6, on: true }, inStep(0)];
 const crossed = (T) => T.S.pockets === 'crossed';
 
 export default {
@@ -29,7 +32,7 @@ export default {
       cast: { lunet: [0.1, 2.0], rosamund: 'in' }, props: { fold: [coatFolded, 'lunet'], coat: [coat] },
       play: [
         ...hang('lunet', R), { look: 'lunet', at: 'you' }, { say: 'lunet', text: 'There. Nobody saw that.' }, ...rap,
-        { go: 'lunet', to: [-3.5, 1.9], run: true, face: 90, on: true }, { wait: 1.2 }, { out: 'rosamund', to: [0.7, 1.5] }, { look: 'rosamund', at: 'coat' }, { say: 'rosamund', text: 'It’s got a new collar.' },
+        { go: 'lunet', to: [-3.75, 2.7], run: true, face: 'coat' }, { clip: 'lunet', name: 'crouch', on: true, hold: 13 }, { out: 'rosamund', to: [0.7, 1.5] }, { look: 'rosamund', at: 'coat' }, { say: 'rosamund', text: 'It’s got a new collar.' },
         ...unhook('rosamund', R), { say: 'rosamund', text: 'No. Somebody ought to be wearing that.' }, ...hang('rosamund', L), { go: 'rosamund', to: [5.5, 5], on: true }, { wait: 1 },
         { go: 'lunet', to: [L - 0.3, 1.25], face: 'coat' }, { say: 'lunet', text: 'Stubborn. It’s like living next door to a gatepost.' },
       ],
@@ -52,7 +55,7 @@ export default {
         { say: 'lunet', text: 'I’ll give it to both of us, if I have to.' }, { over: 'rosamund', name: 'folded' }, { wait: 2 },
       ],
       hinge: {
-        from: 4, label: 'Take down the good coat', pos: [L + 0.1, 1.1], r: 2, title: 'The good coat', with: null,
+        from: 4, label: 'Take down the good coat', pos: [L + 0.1, 1.1], r: 2, title: 'The good coat', with: 'lunet',
         scene: [
           ['-', 'It’s heavier than it looks. It’s full of paper. In the left pocket it’s all Lunet’s hand: “Collar done. Wear it.” “Lined it. WEAR IT.” In the right it’s all Rosamund’s. “You feel the cold more. You always did.”', 'Haven’t you read these?'],
           ['lunet', 'When we shared it, for school, the left was mine and the right was Rosamund’s. You don’t go in somebody’s pocket.', '…'],
@@ -92,7 +95,7 @@ export default {
         [{ in: 'lunet' }, { wait: 1 }], { in: 'rosamund' },
       ],
       hinge: {
-        from: 5, label: 'Take down both halves', pos: [0, 1.3], title: 'Half a coat each', with: null,
+        from: 5, label: 'Take down both halves', pos: [0, 1.3], title: 'Half a coat each', with: 'rosamund',
         scene: [
           ['-', 'One half has all the buttons. The other half has all the buttonholes. It must have been very hard to miss.'],
           { choose: [
@@ -101,15 +104,14 @@ export default {
           ] },
         ],
         then: (T) => (T.S.coat === 'buttoned' ? [
-          { hide: 'halfA' }, { hide: 'halfB' }, [{ go: 'lunet', to: [-0.17, 1.7], face: 0 }, { go: 'rosamund', to: [0.17, 1.7], face: 0 }], { do: (T, r) => r.wear('two', 'rosamund', 'chest', [-0.17, 0, -0.01]) }, { wait: 0.8 }, { say: 'lunet', text: 'Left.' },
-          [{ go: 'lunet', to: [-0.17, 3.4], slow: 0.6 }, { go: 'rosamund', to: [0.17, 3.4], slow: 0.6 }], { say: 'rosamund', text: 'That IS my left.' }, [{ go: 'lunet', to: [-0.17, 5.6], slow: 0.6 }, { go: 'rosamund', to: [0.17, 5.6], slow: 0.6 }],
+          { hide: 'halfA' }, { hide: 'halfB' }, [{ go: 'lunet', to: [0.23, 1.75], face: 0 }, { go: 'rosamund', to: [0.6, 1.75], face: 0 }], { do: (T, r) => r.wear('two', 'rosamund', 'chest', [-0.17, 0, -0.01]) }, inStep(0.7), { say: 'lunet', text: 'Left.', on: true }, inStep(1.4), ...both([0.6, 3.3]), { say: 'rosamund', text: 'That IS my left.', on: true }, inStep(1.8), ...both([1.4, 5.8]),
         ] : [{ say: 'rosamund', text: 'It was a kind thought.' }, [{ in: 'lunet' }, { wait: 1 }], { in: 'rosamund' }]),
       },
       seen: (T) => (T.S.coat === 'buttoned' ? 'I buttoned the two halves together, with a Sallow in each.' : 'They each offered the other half a coat, and they were both very cold.'),
       missed: { state: {} },
     },
   ],
-  settle: (T) => (crossed(T) ? 'shears' : null),
+  settle: (T, id) => id === 'shears' && crossed(T),
   end: (T) => (T.S.coat === 'buttoned' ? 'buttoned' : crossed(T) ? 'worn' : 'left'),
   ends: {
     left: { line: 'There’s half a good coat on each hook at Weller House. Everyone agrees that it’s very fair.', epilogue: 'At Weller House there were two hooks by the door, and half a coat on each.' },
@@ -118,10 +120,10 @@ export default {
   },
   lost: { line: 'The good coat’s still on its hook at Weller House. Nobody’s sent it back.', epilogue: 'There was a good coat on a hook at Weller House, and nobody left to send it back to.' },
   after: (T) => {
-    T.leave('pegs', pegs, DOOR); const day = T.G.day, odd = day % 2, S = T.S;
+    T.leave('pegs', pegs, DOOR); const day = T.G.day, S = T.S, odd = day % 2 || (day === 30 && !T.G.strands.D.m['coat.boot']);
     if (S.coat === 'buttoned') T.leave('two', coatTwo, DOOR, 0, { pos: [R, 1.8, 0.24] });
     else if (S.coat === 'cut') { T.leave('halfA', halfButtons, DOOR, 0, { pos: on(L) }); T.leave('halfB', halfHoles, DOOR, 0, { pos: on(R) }); }
     else if (crossed(T)) { const who = odd ? 'lunet' : 'rosamund'; if (T.here(who)) T.wear('worn', who, coatOn); else T.leave('coat', coat, DOOR, 0, { pos: on(L) }); }
-    else T.leave('coat', day < 10 ? coat : coatFull, DOOR, 0, { pos: on(day < 11 || odd ? L : R) }); // to and fro
+    else T.leave('coat', day < 10 ? coat : coatFull, DOOR, 0, { pos: on(day > 10 && odd ? R : L) }); // to and fro
   },
 };

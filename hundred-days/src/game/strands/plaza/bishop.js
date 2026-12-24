@@ -18,14 +18,14 @@ const stopped = [{ clip: 'dmitri', name: 'stSermon', on: true, freeze: 6.4, hold
 const wake = { do: (T, r) => { const c = r.c('dmitri'); if (c) { c.body.anim.base.speed = 1; c.body.play('stFinger', { fade: 0.3 }); } } };
 const wind = [{ go: 'kesh', to: [-1.15, 0.95], face: 'dmitri' }, { clip: 'kesh', name: 'windClock', on: true, t: 3.2 }, { sound: 'ratchet', at: 'dmitri', wait: 0.7 }, { say: 'kesh', text: 'Four. Five. And over.' }, { sound: 'ratchet', at: 'dmitri', wait: 0.5 }, wake];
 const crowd = (T) => T.S.tickets === 'out';
-const CROWD = { ione: [0.9, 0.95, 'ione'], perrin: [0.95, -0.35], hollis: [0.1, -0.95], fen: [1.9, 0.5], lunet: [1.75, -0.75], quill: [0.75, -1.75] };
+const CROWD = { ione: [0.9, 0.95, 'ione'], perrin: [0.95, -0.35], hollis: [0.1, -0.95], fen: [1.9, 0.5], lunet: [1.75, -0.75], tamsin: [0.75, -1.75] };
 const everyone = (o) => Object.keys(CROWD).map((k, i) => ({ ...o(k, i), on: true }));
 
 /** What Kesh has never said. */
 const tells = [{ say: 'kesh', text: 'That isn’t how it ends. There was a hat on that finger, the night they stopped. They came round, and they said the best thing I ever heard. I’ve never told them so.' }];
 const home = [{ say: 'dmitri', text: 'How was it?' }];
 const alone = [...wind, { stop: 'dmitri' }, ...home, { say: 'kesh', text: 'Full house.' }, { say: 'dmitri', text: 'There were two of you. One of you was a hat.' }, { say: 'kesh', text: 'It felt full.' }];
-const clapped = [...everyone((k) => ({ clip: k, name: 'clap', t: 4.6 })), { wait: 3.4 }, ...Object.keys(CROWD).map((k, i) => ({ go: k, to: [5 + (i % 3), -5 - i], on: true })), { wait: 1 }, ...wind, { stop: 'dmitri' }, ...home, { say: 'kesh', text: 'They loved it. You stopped.' }, { say: 'dmitri', text: 'Again?' }, { go: 'kesh', to: 'you', short: 1.4 }, { say: 'kesh', text: 'There was a hat on that finger, the first time. It’s better with the hat. I’ve never told them.' }];
+const clapped = [...everyone((k) => ({ clip: k, name: 'clap', t: 4.6 })), { wait: 3.4 }, ...Object.keys(CROWD).map((k, i) => ({ go: k, to: [i * 0.9 - 1.6, -4.6 - (i % 2)], on: true })), { wait: 1 }, ...wind, { stop: 'dmitri' }, ...home, { say: 'kesh', text: 'They loved it. You stopped.' }, { say: 'dmitri', text: 'Again?' }, { go: 'kesh', to: 'you', short: 1.4 }, { say: 'kesh', text: 'There was a hat on that finger, the first time. It’s better with the hat. I’ve never told them.' }];
 
 export default {
   id: 'bishop', name: 'The one about the bishop', who: ['dmitri', 'kesh'],
@@ -85,7 +85,7 @@ export default {
       hinge: {
         when: crowd, from: 13, label: 'Go up to Dmitri', pos: 'dmitri', wait: 40, title: 'The one about the bishop', with: null,
         scene: (T) => [
-          ['-', 'One finger up, and not a tick out of them. It’s where they always stop. Everybody’s leaning in.'],
+          ['-', 'One finger up, and not a tick out of them. Everybody’s leaning in.'],
           { choose: [
             ...(T.knows('bishop=told') || T.knows('bishop=clapped') ? [['Hang the hat on the finger.', [['-', 'It’s on the front chair, where it always is. It might have been made for it.']], { show: 'hat' }, { trust: { dmitri: 3, kesh: 2 } }]] : []),
             ['Let Kesh through, with the key.', [], { show: 'told' }, { trust: { dmitri: 1 } }],

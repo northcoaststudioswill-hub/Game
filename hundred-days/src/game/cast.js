@@ -15,6 +15,7 @@
  */
 import { LOW_CAST, LOW_NEWS } from './quarter/people.js';
 import { SIDE_CAST_NEWS } from './sides/lines.js';
+import { PLAZA_CAST_NEWS } from './strands/plaza/news.js';
 
 export const CAST = {
   brann: {
@@ -721,7 +722,7 @@ export const CAST = {
   },
   ...LOW_CAST, // the six across the canal, who are only there to meet once the bridge is down (quarter/)
 };
-for (const [k, lines] of [...Object.entries(LOW_NEWS), ...Object.entries(SIDE_CAST_NEWS)]) CAST[k].news.push(...lines);
+for (const [k, lines] of [...Object.entries(LOW_NEWS), ...Object.entries(SIDE_CAST_NEWS), ...Object.entries(PLAZA_CAST_NEWS)]) CAST[k].news.push(...lines);
 
 export const KEYS = Object.keys(CAST);
 export const KEY_OF = Object.fromEntries(KEYS.map((k) => [CAST[k].id, k]));

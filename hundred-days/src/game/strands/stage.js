@@ -201,11 +201,12 @@ export class Run {
   }
   /** In at their own door. */
   _goIn(k) {
-    const c = this.c(k), d = c?.home?.door; if (!d || !this.has(k) || c.state === 'inside') return () => true; let on = 0, t = 0;
-    return () => {
+    const c = this.c(k), d = c?.home?.door; if (!d || !this.has(k) || c.state === 'inside') return () => true; let on = 0, t = 0; const E = this.cast.get(k); E.going = true;
+    const step = () => {
       t += this.dt; if (!this.has(k) && on < 2) return true; if (c.state === 'inside') { this._within(c); return true; } if (t > 14) { c._goInside(true); this._within(c); return true; }
-      if (!on) { on = 1; this._start(k, { pos: d.stand, yaw: d.yaw }); } else if (on === 1 && c.state === 'station') { on = 2; const E = this.cast.get(k); if (E.carries) c.body.overlay(null, 0.2); this._enter(c); } return false;
+      if (!on) { on = 1; this._start(k, { pos: d.stand, yaw: d.yaw }); } else if (on === 1 && c.state === 'station') { on = 2; if (E.carries) c.body.overlay(null, 0.2); this._enter(c); } return false;
     };
+    return () => { const over = step(); if (over) E.going = false; return over; };
   }
   _comeOut(s) {
     const k = s.out, c = this.c(k), d = c?.home?.door; if (!d || !this.has(k) || c.state !== 'inside') return () => true; let t = 0, on = 0;
@@ -262,7 +263,7 @@ export class Run {
       if (ready && h >= h0 && ((this.close && !G.action.busy) || (this.d < 45 && h > h1 - this.len / 13))) this._begin(); return;
     }
     this.time += dt; if (this.close) this.watched += dt; if (ctx.fast >= 10 && this.near) G.wait.stop();
-    for (const E of this.cast.values()) if (E.on && !this.has(E.k)) { if (E.q.maybe) { E.on = false; continue; } return this.broken(); }
+    for (const E of this.cast.values()) if (E.on && !E.going && !this.has(E.k)) { if (E.q.maybe) { E.on = false; continue; } return this.broken(); }
     if (this.mine?.carries && G.player.state === 'free' && !G.player.move.high && !G.player.body.anim.overlay?.target) G.player.body.overlay(this.mine.carries.over, 0.3);
     if (this.back.length) this.back = this.back.filter((f) => !f()); if (this.scene || this._waits(dt)) return;
     if (!this.tasks) { if (this.i >= this.steps.length) { if ((this.rest = (this.rest ?? 1.4) - dt) <= 0) this.finish(); return; } this.tasks = this._task(this.steps[this.i]); }

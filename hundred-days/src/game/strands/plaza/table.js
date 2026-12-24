@@ -41,7 +41,7 @@ export default {
     },
     {
       id: 'chair', day: 40, hours: [20.2, 21.8], at: MID, near: 17, max: 170, say: 'dining',
-      cast: { casimir: cas(), penwick: pen() }, props: set({ colonel: [colonel, at(T1, 0.86), -90, { lift: [0, 0.28, 0.42] }], shawl: [shawl, at(T2, -0.86), 90] }),
+      cast: { casimir: cas(), penwick: pen() }, props: set({ colonel: [colonel, at(T1, 0.86), -90, { lift: [0, 0.28, 0.42] }], shawl: [shawl, at(T2, -0.86), 90], bare: [chairC] }),
       play: [
         { say: 'casimir', text: 'You’re very quiet tonight, Colonel.' }, { wait: 0.8 }, { say: 'penwick', text: 'He does so hold a table. Look at him.', low: true }, { wait: 0.6 }, { look: 'casimir', at: 'penwick', eyes: true }, { say: 'casimir', text: 'One wouldn’t like them to think that one was alone.', low: true }, { wait: 2 },
         [toast('casimir'), toast('penwick')], { wait: 4 },
@@ -67,7 +67,7 @@ export default {
       missed: { state: { table: 'apart' } },
     },
     {
-      id: 'after', day: 60, hours: [19.2, 21.2], at: (T) => (T.S.table === 'one' ? [-1.6, -13.0] : MID), near: 17, say: 'dining',
+      id: 'after', day: 60, hours: [19.2, 21.2], at: (T) => (T?.S?.table === 'one' ? [-1.6, -13.0] : MID), near: 17, say: 'dining',
       cast: (T) => (T.S.table === 'one' ? { casimir: { at: [-0.86, 0], sit: 0.47, face: 90 }, penwick: { at: [0.86, 0], sit: 0.46, face: -90 }, corra: { at: [-1.6, -1.9], maybe: true } } : { casimir: cas(), penwick: pen() }),
       props: (T) => (T.S.table === 'one' ? { tc: [tableC, [0, 0]], c1: [chairC, [-0.86, 0], 90], p1: [chairP, [0.86, 0], -90], crate2: [crateTwo, [0, -0.85]] } : T.S.table === 'guest' ? set({ c2: [chairC, at(T1, 0.86), -90], p2: [chairP, at(T2, -0.86), 90] }) : set({ c2: [chairC, at(T1, 0.86), -90, { lift: [0, 0.28, 0.42] }], p2: [chairP, at(T2, -0.86), 90, { lift: [0, 0.28, 0.42] }], tc1: [tableC1], tp1: [tableP1] })),
       play: (T) => (T.S.table === 'one' ? (T.here('corra') ? [
@@ -76,7 +76,7 @@ export default {
         : T.S.table === 'guest' ? [{ say: 'casimir', text: 'The courier said that they might look in.' }, { wait: 0.8 }, { say: 'penwick', text: 'He’s expecting somebody. How nice.', low: true }, { wait: 0.8 }, { look: 'penwick', at: 'p2', eyes: true }, { say: 'penwick', text: 'I might leave it. In case.', low: true }, { wait: 1.5 }]
           : [
             { look: 'penwick', at: 'casimir', eyes: true }, { say: 'penwick', text: 'He’s by himself tonight. I’ll put mine away. It’s only kind.', low: true }, { wait: 0.4 }, { look: 'casimir', at: 'penwick', eyes: true }, { say: 'casimir', text: 'Penwick’s alone. One mustn’t rub it in.', low: true }, { stop: 'casimir', on: true }, { stop: 'penwick' },
-            [{ go: 'casimir', to: at(T1, 0.3, 0.85), face: 'c2' }, { go: 'penwick', to: at(T2, -0.3, 0.85), face: 'p2' }], { put: 'c2', in: 'casimir' }, { put: 'p2', in: 'penwick' }, { swap: 'tc', to: 'tc1' }, { swap: 'tp', to: 'tp1' }, [{ go: 'casimir', to: at(T1, 0.2, -1.5) }, { go: 'penwick', to: at(T2, 1.6, -0.9) }],
+            [{ go: 'casimir', to: at(T1, 0.3, 0.85), face: 'c2' }, { go: 'penwick', to: at(T2, -0.3, 0.85), face: 'p2' }], { put: 'c2', in: 'casimir' }, { put: 'p2', in: 'penwick' }, { swap: 'tc', to: 'tc1' }, { swap: 'tp', to: 'tp1' }, [{ go: 'casimir', to: at(T1, 0.2, -1.5) }, { go: 'penwick', to: at(T2, 1.75, -0.2) }],
           ]),
       seen: (T) => ({ one: 'They’ve met in the middle, outside the Watch House, on Corra’s corner. They had to be asked in.', guest: 'Casimir and Auberon have each laid a place for me. They’ve each noticed the other’s.' }[T.S.table] || 'Casimir and Auberon each took the second chair in, the same evening, so that the other shouldn’t feel it.'),
     },

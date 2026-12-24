@@ -38,7 +38,7 @@ export default {
       seen: 'Ione’s practising with a file, on a small bell. It wants three strokes. They dropped it on Vesna’s foot.',
     },
     {
-      id: 'belfry', day: 50, hours: [16.8, 18.1], at: (T) => TOP, near: 26, max: 150, say: 'up with the bell',
+      id: 'belfry', day: 50, hours: [16.8, 18.1], at: TOP, near: 26, max: 150, say: 'up with the bell',
       cast: { ione: { at: [0.1, 0, 1.18], sit: 0.42, clip: 'stWrist', face: 180 }, vesna: { at: [-1.52, -11.25, 2.2], face: 180, maybe: true } }, props: { stool: [stool, [0.1, 0, 1.18]], file: [dropped] },
       play: [
         { say: 'ione', text: 'Three strokes. Three.' }, { until: (T) => T.G.hour > 17.75, max: 26 },

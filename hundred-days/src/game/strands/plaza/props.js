@@ -10,15 +10,15 @@ const paint = (c, r = 0.6) => tint(F.paint, c, { r }), cloth = (c) => tint(F.clo
 
 /* ------------------------------------------------------------ the good coat */
 
-const GREEN = cloth('#1f6553'), LINING = cloth('#7d2430'), DARK = cloth('#174a3d');
+const GOOD = cloth('#c9922f'), LINING = cloth('#7d2430'), DARK = cloth('#9c6a1f');
 /** The body of it, hanging from y = 0. a0..a1: how much of the way round; both halves put together are the whole. */
 function shell(k, a0, a1, { long = 1.12, w = 1, d = 0.5 } = {}) {
   k.at(0, 0, 0, 0, () => {
-    k.use(GREEN); k.lathe([[0.25, -long], [0.225, -0.75], [0.185, -0.42], [0.205, -0.2], [0.17, -0.1], [0.075, -0.03]], 18, { a0, a1 });
+    k.use(GOOD); k.lathe([[0.25, -long], [0.225, -0.75], [0.185, -0.42], [0.205, -0.2], [0.17, -0.1], [0.075, -0.03]], 18, { a0, a1 });
     k.use(LINING); k.lathe([[0.07, -0.04], [0.16, -0.11], [0.19, -0.21], [0.17, -0.42], [0.21, -0.75], [0.235, -long]], 18, { a0, a1 });
   }, 0, 0, [w, 1, d]);
 }
-function sleeve(k, s) { k.use(GREEN); k.tube([[s * 0.17, -0.12, 0], [s * 0.255, -0.3, 0.01], [s * 0.27, -0.55, 0.03], [s * 0.255, -0.72, 0.05]], [0.062, 0.066, 0.06, 0.062], 9, { smooth: 3, caps: true }); k.use(DARK); k.at(s * 0.256, -0.7, 0.047, 0, () => k.lathe([[0.066, -0.03], [0.068, 0.04]], 9)); k.use(F.brass); k.ball(s * 0.256, -0.68, 0.115, 0.012, 6); }
+function sleeve(k, s) { k.use(GOOD); k.tube([[s * 0.17, -0.12, 0], [s * 0.255, -0.3, 0.01], [s * 0.27, -0.55, 0.03], [s * 0.255, -0.72, 0.05]], [0.062, 0.066, 0.06, 0.062], 9, { smooth: 3, caps: true }); k.use(DARK); k.at(s * 0.256, -0.7, 0.047, 0, () => k.lathe([[0.066, -0.03], [0.068, 0.04]], 9)); k.use(F.brass); k.ball(s * 0.256, -0.68, 0.115, 0.012, 6); }
 const buttons = (k, x, z = 0.107) => { k.use(F.brass); for (let i = 0; i < 5; i++) k.ball(x, -0.24 - i * 0.12, z + i * 0.004, 0.017, 7, 0.9); };
 const holes = (k, x, z = 0.106) => { k.use(INK); for (let i = 0; i < 5; i++) k.box(x, -0.24 - i * 0.12, z + i * 0.004, 0.035, 0.007, 0.004); };
 const collar = (k, s) => { k.use(DARK); k.at(s * 0.055, -0.06, 0.05, s * 0.5, () => k.rbox(0, 0, 0, 0.1, 0.085, 0.025, 0.01, true), -0.25, s * 0.35); };
@@ -37,16 +37,16 @@ const half = (s) => (k) => {
 export const halfButtons = half(-1), halfHoles = half(1);
 /** Round somebody's shoulders, from the top of the chest. */
 export const coatOn = (k) => {
-  k.at(0, 0, -0.01, 0, () => { k.use(GREEN); k.lathe([[0.36, -0.82], [0.33, -0.5], [0.3, -0.2], [0.265, 0.0], [0.2, 0.1], [0.105, 0.155]], 22, { a0: PI * 0.64, a1: PI * 2.36 }); k.use(LINING); k.lathe([[0.1, 0.15], [0.19, 0.092], [0.255, -0.005], [0.29, -0.2], [0.32, -0.5], [0.35, -0.82]], 22, { a0: PI * 0.64, a1: PI * 2.36 }); }, 0, 0, [1, 1, 0.68]);
+  k.at(0, 0, -0.01, 0, () => { k.use(GOOD); k.lathe([[0.36, -0.82], [0.33, -0.5], [0.3, -0.2], [0.265, 0.0], [0.2, 0.1], [0.105, 0.155]], 22, { a0: PI * 0.64, a1: PI * 2.36 }); k.use(LINING); k.lathe([[0.1, 0.15], [0.19, 0.092], [0.255, -0.005], [0.29, -0.2], [0.32, -0.5], [0.35, -0.82]], 22, { a0: PI * 0.64, a1: PI * 2.36 }); }, 0, 0, [1, 1, 0.68]);
   k.use(DARK); k.at(0, 0.13, -0.03, 0, () => k.lathe([[0.125, 0], [0.15, 0.03], [0.12, 0.065]], 16, { a0: PI * 0.7, a1: PI * 2.3 }), 0.12, 0, [1, 1, 0.8]); k.use(F.brass); for (let i = 0; i < 4; i++) k.ball(-0.13 - i * 0.012, -0.05 - i * 0.14, 0.185 + i * 0.012, 0.015, 7);
 };
 /** Round two people. It meets, just. */
 export const coatTwo = (k) => {
-  k.at(0, 0, 0, 0, () => { k.use(GREEN); k.lathe([[0.4, -0.8], [0.385, -0.5], [0.37, -0.2], [0.33, 0.02], [0.24, 0.1]], 26); k.use(LINING); k.lathe([[0.23, 0.095], [0.32, 0.01], [0.36, -0.2], [0.375, -0.5], [0.39, -0.8]], 26); }, 0, 0, [1.38, 1, 0.62]);
+  k.at(0, 0, 0, 0, () => { k.use(GOOD); k.lathe([[0.4, -0.8], [0.385, -0.5], [0.37, -0.2], [0.33, 0.02], [0.24, 0.1]], 26); k.use(LINING); k.lathe([[0.23, 0.095], [0.32, 0.01], [0.36, -0.2], [0.375, -0.5], [0.39, -0.8]], 26); }, 0, 0, [1.38, 1, 0.62]);
   k.use(F.brass); for (let i = 0; i < 5; i++) k.ball(0.02, -0.02 - i * 0.14, 0.225 + i * 0.005, 0.018, 7); k.use(PAPER); for (let i = 0; i < 8; i++) k.at(0, -0.02 - i * 0.1, -0.24, 0, () => k.box(0, 0, 0, 0.05, 0.012, 0.006), 0, i % 2 ? 0.5 : -0.4);
 };
 /** Folded, for carrying. */
-export const coatFolded = (k) => { k.use(GREEN); k.rbox(0, 0.04, 0, 0.46, 0.08, 0.3, 0.035, true); k.rbox(0.02, 0.11, 0.01, 0.42, 0.07, 0.27, 0.035, true); k.use(LINING); k.rbox(0.02, 0.15, -0.09, 0.4, 0.02, 0.07, 0.008); k.use(F.brass); for (let i = 0; i < 4; i++) k.ball(-0.14 + i * 0.09, 0.152, 0.07, 0.014, 6); };
+export const coatFolded = (k) => { k.use(GOOD); k.rbox(0, 0.04, 0, 0.46, 0.08, 0.3, 0.035, true); k.rbox(0.02, 0.11, 0.01, 0.42, 0.07, 0.27, 0.035, true); k.use(LINING); k.rbox(0.02, 0.15, -0.09, 0.4, 0.02, 0.07, 0.008); k.use(F.brass); for (let i = 0; i < 4; i++) k.ball(-0.14 + i * 0.09, 0.152, 0.07, 0.014, 6); };
 /** Two hooks by one front door, and a name on each. */
 export const pegs = (k) => { for (const s of [-1, 1]) k.at(s * 1.18, 0, 0, 0, () => { k.use(tint(F.wood, '#5b3d29')); k.rbox(0, 1.98, 0.03, 0.3, 0.12, 0.03, 0.01, true); k.use(F.brass); k.tube([[0, 1.97, 0.04], [0, 1.95, 0.12], [0, 2.0, 0.145]], 0.011, 6, { smooth: 3 }); k.ball(0, 2.0, 0.145, 0.016, 7); k.box(s * 0.085, 1.99, 0.048, 0.08, 0.035, 0.006); }); };
 export const shears = (k) => { k.use(F.steel); for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => k.tri3([-0.012 * s, 0, 0], [0.014 * s, 0.02, 0], [0.004 * s, 0.17, 0]), 0, s * 0.22); k.use(F.iron); for (const s of [-1, 1]) k.at(s * 0.035, -0.06, 0, 0, () => k.ring(0.03, 0.008, 12, 5)); };

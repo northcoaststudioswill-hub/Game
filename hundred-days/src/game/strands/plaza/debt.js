@@ -53,7 +53,7 @@ export default {
       cast: { corra: corra(null), odile: [2.7, 3.5] }, props: { tin: [tin, 'odile', { hand: 'B' }], signed: [tinSigned], crate2: [crateTwo] },
       play: [
         ...creep([2.1, 2.7], 3), { wait: 0.6 }, { go: 'odile', to: [2.7, 3.5], slow: 0.8, face: 'corra' }, { say: 'odile', text: 'I had it all ready. I had it ready yesterday.' }, { wait: 2 },
-        { put: 'tin', at: [2.4, 3.2] }, { go: 'odile', to: [6, 7] },
+        { put: 'tin', at: [2.4, 3.2] }, { go: 'odile', to: [4.4, 6.4] },
       ],
       hinge: {
         from: 8, label: 'Take the tin from Odile', pos: 'odile',
@@ -71,13 +71,13 @@ export default {
           { say: 'corra', text: 'I’ve heard it every morning for six years.' }, { wait: 1.6 }, { say: 'odile', text: '…I could oil it.' }, { say: 'corra', text: 'Don’t you dare.' },
         ] : T.S.debt === 'signed' ? [
           { swap: 'tin', to: 'signed' }, { put: 'signed', in: 'odile' }, { go: 'odile', to: BY, slow: 0.7, face: 'corra' }, { put: 'signed', at: TIN }, { go: 'odile', to: [2.3, 2.4], face: 'corra' }, { look: 'corra', at: 'signed' }, { wait: 0.8 }, { say: 'corra', text: '“O. Ember.” …I could have gone on not knowing for years. Now I’ll have to do something about it.' }, { say: 'odile', text: 'It’s only a name.' }, { say: 'corra', text: 'It’s a bill.' },
-        ] : [{ put: 'tin', in: 'ilse' }, { go: 'odile', to: [6, 7], on: true }, { until: (T) => T.near('ilse', [-2.7, -14.1], 1.7), max: 14 }, { put: 'tin', at: TIN }, { say: 'corra', text: 'You’ve got quiet boots.' }]),
+        ] : [{ put: 'tin', in: 'ilse' }, { go: 'odile', to: [4.4, 6.4], on: true }, { until: (T) => T.near('ilse', [-2.7, -14.1], 1.7), max: 14 }, { put: 'tin', at: TIN }, { say: 'corra', text: 'You’ve got quiet boots.' }]),
       },
       seen: (T) => ({ said: 'Odile told Corra about the gasket. Corra’s known all along. It’s the left boot.', signed: 'I got Odile to put their name on the tin. Corra read it as if it was a bill.' }[T.S.debt] || 'Odile was behind Corra in the queue, the day they lost the house, and left. It was a gasket. I put the tin with the others.'),
       missed: { state: { debt: 'left' } },
     },
     {
-      id: 'even', day: 80, hours: [13, 15], at: (T) => (T.S.debt === 'signed' ? [0, 11.4] : CRATES), say: 'sitting',
+      id: 'even', day: 80, hours: [13, 15], at: (T) => (T?.S?.debt === 'signed' ? [0, 11.4] : CRATES), say: 'sitting',
       cast: (T) => (T.S.debt === 'said' ? { corra: corra(null), odile: { at: [0.98, 0.12], sit: 0.44, clip: 'sit', face: 5 } } : T.S.debt === 'signed' ? { corra: [0.5, -0.7], odile: [1.4, 0.5] } : { corra: corra('holdKey'), odile: [3.2, 3.4] }),
       props: (T) => (T.S.debt === 'said' ? { crate2: [crateTwo, [0.98, 0.12]] } : { tin: [tin, T.S.debt === 'signed' ? 'corra' : null, { hand: 'B' }] }),
       play: (T) => (T.S.debt === 'said' ? [{ wait: 1.4 }, { say: 'odile', text: 'What are we doing?' }, { say: 'corra', text: 'Sitting.' }, { wait: 1.2 }, { say: 'odile', text: 'What do I do?' }, { say: 'corra', text: 'That’s it. You’re doing it.' }, { wait: 1.6 }, { say: 'odile', text: 'What does it come to?' }, { say: 'corra', text: 'It doesn’t.' }]

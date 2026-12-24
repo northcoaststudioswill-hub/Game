@@ -124,7 +124,7 @@ export class Strands {
 
   /** A moment is over, one way or another. */
   settle(e, how) {
-    const D = this.D, { d, m, key } = e, T = this.T(d); if (D.m[key]) return; D.m[key] = how;
+    const D = this.D, { d, m, key } = e, T = this.T(d); if (D.m[key]) return; if (this._lostOne(d)) return this._end(d, true); D.m[key] = how;
     if (how === 'saw' || how === 'took') { const L = this.G.loop; if (L && !L.D.seen[key]) { L.D.seen[key] = L.life; L.save(); } }
     if (how === 'missed' || (how === 'saw' && m.hinge)) { const x = m.missed; if (x) this._try(d, () => { Object.assign(T.S, val(x.state, T)); x.do?.(T); }); }
     else if (how === 'saw' && m.saw) this._try(d, () => { Object.assign(T.S, val(m.saw.state, T)); m.saw.do?.(T); });

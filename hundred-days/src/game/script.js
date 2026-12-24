@@ -779,7 +779,7 @@ export const NEWS = [
   [87, 'lunet', '', 'Lunet ran out of thread and went round asking people for theirs. It took all day. They got a lot of buttons, too.'],
   [89, 'perrin', '', 'Perrin’s stall is empty. They’re minding it anyway, in case someone would like to look.'],
   [92, 'quill', '', 'Quill went to every house and told the people in it how many of them there were.'],
-  [93, 'dmitri', '', 'Dmitri finished the one about the bishop. There was a silence, and then somebody at the back got it.'],
+  [93, 'dmitri', 'strand:bishop.hat', 'Dmitri has told the one about the bishop nineteen times since the seventieth. Everybody does the last line. They all bring a hat.', 'Dmitri finished the one about the bishop. There was a silence, and then somebody at the back got it.'],
   [94, 'rosamund', '', 'Rosamund slept through a night. The whole street kept quiet for it.'],
   [96, 'brann', '', 'Brann has put every tool on the plaza back where it came from. It took him two days. He owed eleven spanners.'],
   [97, 'casimir', '', 'Casimir wound his forty clocks and gave them away. None of them agree. You can hear them all over the city, not agreeing.'],
