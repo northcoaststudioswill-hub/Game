@@ -14,6 +14,11 @@ import { CLIPS } from '../../animation/clips.js';
 import { CAST } from '../cast.js';
 import { onClimb, onRope } from './routes.js';
 import { PLATES, LINES, FELL, CAPERS, COURSES } from './high-lines.js';
+import { Runs } from './runs.js';
+import { Surge } from './surge.js';
+import { Chase } from './chase.js';
+import { HighPost } from './high-post.js';
+import { Teach } from './teach.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HINTS = { climb: 'ladder', rope: 'line' };
@@ -34,9 +39,10 @@ export class High {
     this._plateMesh();
     this.el = document.createElement('div'); this.el.id = 'leapHint'; this.el.className = 'hud'; this.el.hidden = true; this.el.innerHTML = '<i data-glyph="leap"></i><span></span>'; document.querySelector('#prompt').after(this.el);
     this.el.addEventListener('pointerdown', (e) => { e.preventDefault(); game.input.pressed.add('leap'); });
+    this.runs = new Runs(this); this.surge = new Surge(this); this.chase = new Chase(this); this.post = new HighPost(this); this.teach = new Teach(this);
     this.mark = iconSprite('goal', 0.95); this.mark.visible = false; game.scene.add(this.mark);
   }
-  _fresh() { return { bird: 0, plates: [], wins: 0, races: 0, raceDay: 0, best: {}, beacons: 0, done: {} }; }
+  _fresh() { return { bird: 0, plates: [], wins: 0, races: 0, raceDay: 0, best: {}, beacons: 0, done: {}, lines: null, surge: null, chase: null, taught: 0 }; }
   _plateMesh() {
     const g = new THREE.CylinderGeometry(0.17, 0.19, 0.05, 20).translate(0, 0.62, 0), post = new THREE.CylinderGeometry(0.03, 0.05, 0.62, 8).translate(0, 0.31, 0), key = new THREE.TorusGeometry(0.07, 0.018, 6, 14).translate(0, 0.76, 0);
     const m = joined([g, post, key]);
@@ -66,12 +72,12 @@ export class High {
     }
     // plates turn while they are wound
     let turn = false; for (const [i, q] of this.plates.entries()) if (q.wound > 0) { q.wound -= dt; q.spin = (q.spin || 0) + dt * 5 * Math.min(1, q.wound); turn = true; if (Math.random() < dt * 7) G.sound.fx?.('ratchet', { gain: 0.12 }); void i; } if (turn) this._turnPlates();
-    this._people(dt); this._hop(dt); this._glow();
+    this._people(dt); this._hop(dt); this._glow(); this.runs.tick(dt); this.post.tick(); this.post.arrow();
   }
   /** What she can do with A while she is up there. */
   prompt(P) {
     const p = P.pos, i = this.plates.findIndex((q, k) => !this.S.plates.includes(k) && q.pos.distanceTo(p) < 1.5); let it = null;
-    const run = this.run?.prompt?.(p) || this.G.still.path.prompt(p); if (run) return run;
+    const run = this.run?.prompt?.(p) || this.G.still.path.prompt(p) || this.post.prompt(p); if (run) return run;
     if (i >= 0) it = { label: 'Wind the plate', act: () => this._wind(i) };
     else { const k = this.plates.findIndex((q) => q.pos.distanceTo(p) < 1.3); if (k >= 0) it = { label: 'Read the plate again', act: () => this._read(k) }; }
     if (!it && this.hatches.some((h) => h.distanceTo(p) < 2.3)) it = { label: 'Knock at the skylight', act: () => { const L = LINES.skylight; this.G.sound.fx?.('knock', { gain: 0.4 }); this._down(); this.G.toast(this.G.day > 72 ? L[3] : L[(this._sky = (this._sky || 0) + 1) % 3]); } };
@@ -120,6 +126,7 @@ export class High {
     const G = this.G; if (this._owed && !G.dialog && !G.fadeTo) this._all();
     if (this.at_work) G.hour = Math.min(G.hour, 23.85); // midnight waits for whoever is on a roof
     if (this.run && !G.dialog) { if (!G.fadeTo) this.run.update?.(dt, ctx); } else if (!this.run) this._bird(dt, ctx);
+    if (!G.dialog && !G.fadeTo) { this.surge.update(dt, ctx); this.chase.update(dt, ctx); }
     const r = this.run; const m = r?.mark; this.mark.visible = !!m; if (m) { this.mark.position.copy(m).setY(m.y + 1.5 + 0.06 * Math.sin(this.t * 3)); G.arrows.put('high', 'goal', this.mark.position, r.name || ''); }
   }
   /** Something with a clock on it is under way (the bird keeps no hours). */
@@ -127,10 +134,10 @@ export class High {
   get busy() { return !!this.run?.holds; }
   hud(o) { return this.G.action.hud('high', o); }
   newDay() { this.cancel(); }
-  cancel() { const r = this.run; if (r) { this.run = null; r.stop?.(); this.hud(null); } this.mark.visible = false; }
+  cancel() { this.runs?.cancel(); const r = this.run; if (r) { this.run = null; r.stop?.(); this.hud(null); } this.mark.visible = false; }
   journal() {
     const S = this.S, out = []; if (S.bird === 2) out.push(`The High Round: ${S.plates.length} of ${PLATES.length} plates wound.${S.plates.length < PLATES.length ? ` ${PLATES.filter((_, i) => !S.plates.includes(i)).slice(0, 3).map((q) => q.hint).join(' ')}` : ' It ticks.'}`);
-    if (this.run?.task) out.push(this.run.task); if (S.races) out.push(`Over the tops against Tamsin: ${S.wins} won of ${S.races}.`); return out;
+    if (this.run?.task) out.push(this.run.task); out.push(...this.post.journal()); if (S.races) out.push(`Over the tops against Tamsin: ${S.wins} won of ${S.races}.`); return out;
   }
   save() { return this.S; }
   load(s) { this.cancel(); this.S = { ...this._fresh(), ...(s || {}) }; this._turnPlates(); }
@@ -143,8 +150,8 @@ export class High {
     const G = this.G, P = G.player; G.closeDialog(); if (!P.move.high) return; const c = this.R.climbs.filter((q) => !q.open && !q.low && q.foot.y < 0.1).sort((a, b) => flat(a.head, P.pos) - flat(b.head, P.pos))[0];
     G.fadeOut(() => { P.state = 'free'; P.move.reset(); P.body.pos.copy(c.foot).addScaledVector(c.f, -0.3); P.move.aloft = !this.world.inWalkable(P.pos.x, P.pos.z, 0.1); P.body.yaw = c.yaw + Math.PI; G.cam.yaw = c.yaw; G.cam.cur = null; });
   }
-  /** Ask a citizen up there. Their feet are ours until `drop`. */
-  _lift(c, pos, yaw) { c._release(); c.busy = true; c.path = null; c.state = 'hold'; c.body.setVisible(true); const E = c.env, was = { floor: E.floor, ground: E.ground }; E.floor = () => c.body.pos.y; E.ground = () => ({ y: E.surfaceY, n: UP }); c.body.pos.copy(pos); c.body.yaw = yaw; E.surfaceY = pos.y; c.body.play('idle', { fade: 0 }); return () => { E.floor = was.floor; E.ground = was.ground; E.loose = 0; E.reach = null; E.surfaceY = 0; c.busy = false; c.body.anim.shift = 0; c.placeForHour(this.G.hour); }; }
+  /** Ask a citizen up there. Their feet are ours until `drop` (`drop(true)`: left where they are, for whoever has them next). */
+  _lift(c, pos, yaw) { c._release(); c.busy = true; c.path = null; c.state = 'hold'; c.body.setVisible(true); const E = c.env, was = { floor: E.floor, ground: E.ground }; E.floor = () => c.body.pos.y; E.ground = () => ({ y: E.surfaceY, n: UP }); c.body.pos.copy(pos); c.body.yaw = yaw; E.surfaceY = pos.y; c.body.play('idle', { fade: 0 }); return (stay) => { E.floor = was.floor; E.ground = was.ground; E.loose = 0; E.reach = null; E.surfaceY = 0; c.busy = false; c.body.anim.shift = 0; if (stay) c._release(); else c.placeForHour(this.G.hour); }; }
 
   /* ---------------- the bird ---------------- */
 
@@ -168,7 +175,8 @@ export class High {
 
   /* ---------------- Tamsin, over the tops ---------------- */
 
-  options(c, ui) {
+  options(c, ui) { return [...this.teach.options(c, ui), ...this._race(c, ui)]; }
+  _race(c, ui) {
     const G = this.G, S = this.S, C = G.campaign; if (!G.action.enabled || c.dna.id !== CAST.tamsin.id || this.run && !this.run.perch || G.day < 5 || !(C.S.done.tamsin || C.S.missed.tamsin) || S.raceDay === G.day || G.hour < 6.4 || G.hour > 18.5 || C.upcoming().some((u) => u.h - G.hour < 1.2) || C.atWinding() || G.errands.race) return [];
     const n = Math.min(2, S.wins); return [[S.races ? 'Over the tops again?' : 'You were on the roof just now', () => { ui.say(c, LINES.race.ask[n]); G.dialogChoice([['You’re on', () => { G.closeDialog(); this.race(c, n); }], ['Not today', () => { ui.say(c, LINES.race.no); ui.refresh(); }]]); }]];
   }

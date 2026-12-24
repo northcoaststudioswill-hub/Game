@@ -58,7 +58,7 @@ export function plazaPieces(W, R) {
   for (const l of W.lamps) R.poles.push({ x: l.x, z: l.z, y0: 0, y1: l.h, r: 0.07, lamp: true });
   for (const a of [0.38, 0.72, -0.38, -0.72].map((q) => q + PI / 2)) { const yaw = Math.atan2(-Math.cos(a), -Math.sin(a)), r = 13.2 + 0.26; bounce(R, { x: Math.cos(a) * r, z: Math.sin(a) * r, hw: 1.35, hd: 0.86, yaw, y: 2.46, slope: 0.42, up: 1.9 }); } // the stalls
   { const a = 1.0208, c = Math.cos(a), s = Math.sin(a), m = 12.7, h = 0.95; bar(k, R, V(c * m + s * h, 2.62, s * m - c * h), V(c * m - s * h, 2.62, s * m + c * h), 'rail', { obstacles: O }); } // for beating rugs on, between two stalls
-  pole(k, R, Math.cos(0.985) * 17.1, Math.sin(0.985) * 17.1, 0, 9.7, { obstacles: O }); // the runners' mast, from the eaves of Gearwright Hall
+  pole(k, R, Math.cos(0.985) * 17.1, Math.sin(0.985) * 17.1, 0, 11.3, { obstacles: O }); // the runners' mast, from the eaves of Gearwright Hall
 }
 /** Forget what was worked out about where things are. */
 export function far(R) { R.stamp = (R.stamp || 0) + 1; }

@@ -17,13 +17,13 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, SPAR = tint(F.w
 
 export const LINES = [
   { id: 'scaffold', name: 'The Builders’ Way Up', from: [17.2, -1.4, 0, 1.6], by: [[25.6, -4.0, 3.3, 2.2]], to: [28.6, -4.6, 6.6, 2.6], easy: 'the ladder on Sundial House', says: 'From the kerb to the roofs, without a rung.' },
-  { id: 'market', name: 'The Market Roofs', from: [5.6, 18.6, 7.2, 2.4], by: [[5.0, 12.4, 2.4, 2.4]], to: [11.2, 6.4, 0, 3.4], easy: 'the drainpipe', says: 'Perrin says he’s going to charge you for the bounce.' },
-  { id: 'mast', name: 'Down the Mast', from: [11.9, 13.4, 9.2, 2.4], by: [[7.0, 10.7, 0.6, 3.2]], to: [3.6, 6.4, 0, 2.6], easy: 'the ladder at Rookery Row', says: 'Chimney to Heartwell. You could do it with your eyes shut, once.' },
+  { id: 'market', name: 'The Market Roofs', from: [4.0, 18.9, 7.0, 1.8], by: [[5.0, 12.4, 2.4, 2.4]], to: [11.2, 6.4, 0, 3.4], easy: 'the drainpipe', says: 'Perrin says he’s going to charge you for the bounce.' },
+  { id: 'mast', name: 'Down the Mast', from: [11.6, 15.9, 9.5, 2.2], by: [[7.0, 10.7, 0.6, 3.2]], to: [3.6, 6.4, 0, 2.6], easy: 'the ladder at Rookery Row', says: 'Chimney to Heartwell. You could do it with your eyes shut, once.' },
   { id: 'watch', name: 'The Watch’s Pole', from: [-7.4, -20.4, 7.6, 2.8], by: [[4.2, -21.2, 7.2, 2.4], [5.1, -16.6, 1.5, 3.2]], to: [1.4, -8.2, 0, 3.0], easy: 'the rungs on the wall', says: 'It’s for emergencies. Nobody has ever said what sort.' },
   { id: 'wall', name: 'The Long Wall', from: [-27.6, 1.9, 0, 2.0], by: [[-36.8, 0.4, 2.0, 3.0]], to: [-44.6, 0, 0, 2.6], easy: 'the middle of the street', says: 'The quickest way to the bridge is not to touch the street.' },
   { id: 'round', name: 'The Old Round', from: [21.6, 5.0, 11.0, 3.0], by: [[21.6, -4.6, 9.4, 2.4], [15.4, -11.0, 10.4, 3.4], [9.2, -16.6, 11.4, 3]], to: [2.2, 13.6, 0, 3.2], easy: 'the plaza', says: 'Rookery Row, the plank, the belfry, and the bell rope home. Anselm said nine minutes. He had stops.' },
   { id: 'long', name: 'The Long Line', from: [6.6, 37.6, 15.0, 3.4], by: [[38.4, 6.4, 9.0, 4.5]], to: [44.2, 0, 0, 3.0], easy: 'two streets and a corner', says: 'The whole south side goes by underneath, doing what it was doing.' },
-  { id: 'stalls', low: true, name: 'Over the Fish Quay', from: [-85.4, -10.8, HIGH, 2.2], by: [[-79, -6.4, LOW + 2.4, 2.4], [-75, -6.4, LOW + 2.4, 2.4]], to: [-71.4, -4.4, LOW, 2.8], easy: 'the Long Stair', says: 'Three fishmongers, three awnings, and nobody has dropped anything.' },
+  { id: 'stalls', low: true, name: 'Over the Fish Quay', from: [-89.4, -10.8, HIGH, 2.2], by: [[-79, -6.4, LOW + 2.4, 2.4], [-75, -6.4, LOW + 2.4, 2.4]], to: [-71.4, -4.4, LOW, 2.8], easy: 'the Long Stair', says: 'Three fishmongers, three awnings, and nobody has dropped anything.' },
   { id: 'gulls', low: true, name: 'The Gulls’ Wall', from: [-93.2, -9.4, HIGH + 0.3, 2.0], by: [[-93.2, 2.4, 2.7, 1.8]], to: [-97.4, 9.0, LOW, 2.6], easy: 'the Fish Steps', says: 'You had the whole basin beside you, and it wasn’t looking either.' },
 ];
 /** Where one begins, for whoever is looking for it. */
@@ -58,13 +58,13 @@ export function cityPieces(W, R) {
   // what the Watch slides down when somebody rings
   { const [x, z] = at(9, -1.55, 0.62); pole(k, R, x, z, 0, 9.0, { obstacles: O, cloth: '#7d4a34' }); }
   // two ties over the west street, where the houses lean
-  tie(k, R, 2, 38.0, 4.05, 1.9, '#b5523f'); tie(k, R, 2, 41.0, 3.75, 1.9, '#e8d6ac'); { const [x, z] = onStreet(2, 27.7, -2.95); mark(k, x, 0, z, -PI / 2 + 0.4); }
+  tie(k, R, 2, 37.2, 3.3, 1.9, '#b5523f'); tie(k, R, 2, 40.6, 3.2, 1.9, '#e8d6ac'); { const [x, z] = onStreet(2, 27.7, -2.95); mark(k, x, 0, z, -PI / 2 + 0.4); }
 }
 
 export function lowPieces(Q, k, R) {
   for (const u of [75.0, 79.0, 82.4]) bounce(R, { x: -u, z: -6.45, hw: 1.15, hd: 0.72, yaw: 0, y: LOW + 2.38, slope: 0.12, up: 1.8 });
-  pole(k, R, -92.72, 4.75, LOW, 3.7, { obstacles: Q.obstacles, cloth: '#a5803c' });
-  mark(k, -86.75, HIGH, -10.35, PI); mark(k, -93.1, HIGH, -9.75, PI);
+  pole(k, R, -93.3, 5.9, LOW, 5.0, { obstacles: Q.obstacles, cloth: '#a5803c' });
+  mark(k, -90.0, HIGH, -10.2, PI); mark(k, -93.1, HIGH, -9.75, PI);
   bar(k, R, V(-96.6, LOW + 2.55, 7.0), V(-94.8, LOW + 2.55, 7.0), 'rail', { foot: LOW, obstacles: Q.obstacles, cloth: '#5d5468' });
 }
 void beam; void rag;

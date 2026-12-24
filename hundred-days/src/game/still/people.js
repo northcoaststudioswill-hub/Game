@@ -79,7 +79,7 @@ export class People {
     this.still._tell('out', k, how);
   }
   /** Those the edge has let go of. */
-  _loose() { for (const e of [...this.S.caught]) if (this.still.metres(e) < this.still.true - 0.5) this.free(e.k, 'wound'); }
+  _loose() { for (const e of [...this.S.caught]) if (e.hold !== this.G.day && this.still.metres(e) < this.still.true - 0.5) this.free(e.k, 'wound'); }
   _fetch(e) {
     const G = this.G, c = this.c(e.k), P = G.player; if (P.energy < 0.12) { G.toast('You haven’t a turn to spare, and you need what you have to get back.'); return; }
     P.energy -= 0.08; P.state = 'chat'; P.body.yaw = Math.atan2(e.x - P.pos.x, e.z - P.pos.z); P.body.play('exchange', { fade: 0.2 }); G.rumble(0.4, 0.2, 500); G.sound.click();

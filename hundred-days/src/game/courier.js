@@ -384,6 +384,7 @@ export class Courier {
     if (j.hot) bits.push(G.day > j.day || G.hour > (j.hotTo ?? 99) ? 'cold' : (j.hotTo ?? 99) - G.hour > 0.8 ? 'hot' : 'still warm');
     if (j.stopped && !j.mended) bits.push('stopped');
     if (j.by && G.day === j.day) bits.push(G.hour > j.by ? 'late' : `by ${clock(j.by)}`); else if (j.due < G.day) bits.push('late');
+    if (j.high) bits.push('top window, or the slot');
     if (j.quiet) bits.push(`not in front of ${this.first(j.quiet)}`);
     if (j.sign) bits.push('to be signed for');
     if (j.turn) bits.push('before they run down');

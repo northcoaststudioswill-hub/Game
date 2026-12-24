@@ -325,7 +325,7 @@ function load(force = false) {
 }
 function newGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
-  G.loop.wipe(); G.ui.faces.forget(); G.fight.forget(); reset(); G.guide.start(); closeMenu();
+  G.loop.wipe(); G.player.move.lines.forget(); G.ui.faces.forget(); G.fight.forget(); reset(); G.guide.start(); closeMenu();
 }
 /** Day 1 again, with what she knows (loop/). */
 function nextLife() {
