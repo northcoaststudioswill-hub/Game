@@ -91,7 +91,8 @@ export default {
   after: (T) => {
     const S = T.S, two = T.here('casimir') && T.here('penwick'), one = (a) => [MID[0] + a[0], MID[1] + a[1]], Q = Math.PI / 2;
     if (T.G.day < 6) return;
-    if (S.table === 'one' && T.G.day > 60) { const B = [-1.6, -13.0]; T.leave('tc', tableC, B, 0, { block: 0.5 }); T.leave('c1', chairC, B, Q, { pos: [-0.86, 0] }); T.leave('p1', chairP, B, -Q, { pos: [0.86, 0] }); T.leave('crate2', crateTwo, B, 0, { pos: [0, -0.85] }); if (two) { T.habit('casimir', [18.5, 20], B, { pos: [-0.86, 0], seat: 0.47, face: Q }); T.habit('penwick', [18.5, 20], B, { pos: [0.86, 0], seat: 0.46, face: -Q }); } return; }
+    if (S.table === 'one' && (T.G.day > 60 || T.G.strands.D.m['table.after'])) { const B = [-1.6, -13.0]; T.leave('tc', tableC, B, 0, { block: 0.5 }); T.leave('c1', chairC, B, Q, { pos: [-0.86, 0] }); T.leave('p1', chairP, B, -Q, { pos: [0.86, 0] }); T.leave('crate2', crateTwo, B, 0, { pos: [0, -0.85] }); if (two) { T.habit('casimir', [18.5, 20], B, { pos: [-0.86, 0], seat: 0.47, face: Q }); T.habit('penwick', [18.5, 20], B, { pos: [0.86, 0], seat: 0.46, face: -Q }); } return; }
+    if (S.table === 'one') { T.leave('tc', tableC, one(T1), 0, { block: 0.5 }); T.leave('tp', tableP, one(T2), 0, { block: 0.5 }); T.leave('p1', chairP, one(T2), -Q, { pos: [0.86, 0] }); T.leave('c1', chairC, one(T2), Q, { pos: [-0.86, 0] }); return; } // the supper he stayed for
     const solo = T.out() === 'left' || T.out() === 'lost'; T.leave('tc', solo && two ? tableC1 : tableC, one(T1), 0, { block: 0.5 }); T.leave('tp', solo && two ? tableP1 : tableP, one(T2), 0, { block: 0.5 }); T.leave('c1', chairC, one(T1), Q, { pos: [-0.86, 0] }); T.leave('p1', chairP, one(T2), -Q, { pos: [0.86, 0] });
     if (!solo) { const col = T.G.day >= 30 && S.table !== 'guest'; T.leave('c2', col ? colonel : chairC, one(T1), -Q, { pos: [0.86, 0] }); T.leave('p2', col ? shawl : chairP, one(T2), Q, { pos: [-0.86, 0] }); }
   },

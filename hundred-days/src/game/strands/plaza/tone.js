@@ -11,6 +11,9 @@ const PULL = [0.98, 1.0], WATCH = ['Watch House', 0, 0], TOP = ['Watch House', 2
 /** Three pulls of the bell, whether or not it's exactly six. */
 const ring = (n = 2) => [{ clip: 'vesna', name: 'stBell', on: true, t: 1.75 * n }, { wait: 0.4 }, { do: (T) => T.G.sound.bell(n) }, { wait: 1.75 * n + 0.6 }];
 
+/** Six o'clock. If it's nearly that, it's that; the bell rings itself (game.js). Late in the hour, Vesna is a little late. */
+const six = { do: (T) => { const G = T.G; if (G.hour < 18 && G.hour > 16.4) G.hour = 17.998; else G.sound.bell(3); } };
+
 export default {
   id: 'tone', name: 'A quarter tone', who: ['ione', 'vesna'],
   hint: [
@@ -23,7 +26,7 @@ export default {
       id: 'six', day: 10, hours: [17.4, 18.6], at: WATCH, say: 'listening to a bell',
       cast: { vesna: { at: PULL, face: 180 }, ione: [2.9, 2.9] }, props: {},
       play: [
-        { until: (T) => T.G.hour >= 17.96, max: 7 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.9 }, { do: (T) => { if (T.G.hour < 17.9 || T.G.hour > 18.25) T.G.sound.bell(3); } }, { clip: 'ione', name: 'fear', on: true, t: 1.2 }, { wait: 4.4 }, { look: 'vesna', at: 'ione' }, { say: 'vesna', text: 'There. Six. Clean as you like. …Something wrong with it?' },
+        { wait: 1.2 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.4 }, six, { wait: 0.4 }, { clip: 'ione', name: 'fear', on: true, t: 1.2 }, { wait: 4.4 }, { look: 'vesna', at: 'ione' }, { say: 'vesna', text: 'There. Six. Clean as you like. …Something wrong with it?' },
         { say: 'ione', text: 'No. It’s a lovely pull.' }, { go: 'vesna', to: [-3, 4.5], on: true }, { wait: 0.8 }, { look: 'ione', at: 'you' }, { say: 'ione', text: 'A quarter tone. Forty years. Twice a day.' },
       ],
       seen: 'Vesna rang six. Ione cast that bell, and it’s a quarter tone flat, and Ione stands under it and says nothing.',
@@ -41,8 +44,8 @@ export default {
       id: 'belfry', day: 50, hours: [16.8, 18.1], at: TOP, near: 26, max: 150, say: 'up with the bell',
       cast: { ione: { at: [0.1, 0, 1.18], sit: 0.42, clip: 'stWrist', face: 180 }, vesna: { at: [-1.52, -11.25, 2.2], face: 180, maybe: true } }, props: { stool: [stool, [0.1, 0, 1.18]], file: [dropped] },
       play: [
-        { say: 'ione', text: 'Three strokes. Three.' }, { until: (T) => T.G.hour > 17.75, max: 26 },
-        { stop: 'ione' }, { sound: 'fClang', at: 'ione', gain: 0.8 }, { put: 'file', at: [0.5, 0.02, 1.35] }, { do: (T) => { T.S.bell = 'nicked'; tune(T); } }, { say: 'ione', text: 'No. No, no, no.' }, { wait: 1 }, { do: (T) => T.G.sound.bell(3) }, { wait: 5 }, { say: 'ione', text: '…It’s got a buzz on it.' },
+        { say: 'ione', text: 'Three strokes. Three.' }, { wait: 4 },
+        { stop: 'ione' }, { sound: 'fClang', at: 'ione', gain: 0.8 }, { put: 'file', at: [0.5, 0.02, 1.35] }, { do: (T) => { T.S.bell = 'nicked'; tune(T); } }, { say: 'ione', text: 'No. No, no, no.' }, { wait: 1 }, six, { wait: 5 }, { say: 'ione', text: '…It’s got a buzz on it.' },
       ],
       hinge: {
         from: 0, to: 1, wait: 60, label: 'Sit down by Ione', pos: 'ione', r: 2.6,
@@ -55,8 +58,8 @@ export default {
             ['Give me the file.', [['ione', 'No. If it’s going to be wrong it’s going to be me that’s wrong.']], { bell: 'nicked' }],
           ] },
         ],
-        then: (T) => (T.S.bell === 'nicked' ? [{ stop: 'ione' }, { sound: 'fClang', at: 'ione', gain: 0.8 }, { put: 'file', at: [0.5, 0.02, 1.35] }, { do: tune }, { say: 'ione', text: 'No. No, no, no.' }, { do: (T) => T.G.sound.bell(3) }, { wait: 5 }, { say: 'ione', text: '…It’s got a buzz on it.' }] : [
-          { do: tune }, { stop: 'ione' }, { until: (T) => T.G.hour >= 17.99, max: 12 }, { do: (T) => { if (T.G.hour > 18.05 || T.G.hour < 17.99) T.G.sound.bell(3); } }, { clip: 'ione', name: 'listen', on: true, t: 5 }, { wait: 5.2 },
+        then: (T) => (T.S.bell === 'nicked' ? [{ stop: 'ione' }, { sound: 'fClang', at: 'ione', gain: 0.8 }, { put: 'file', at: [0.5, 0.02, 1.35] }, { do: tune }, { say: 'ione', text: 'No. No, no, no.' }, { wait: 0.6 }, six, { wait: 5 }, { say: 'ione', text: '…It’s got a buzz on it.' }] : [
+          { do: tune }, { stop: 'ione' }, { wait: 1.6 }, six, { clip: 'ione', name: 'listen', on: true, t: 5 }, { wait: 5.2 },
           ...(T.S.bell === 'filed' ? [{ say: 'ione', text: 'That’s it. That’s a D. That’s the first time I’ve ever …' }, { wait: 1.2 }, { say: 'ione', text: 'What’s the matter with it?' }, { wait: 1.6 }, { say: 'ione', text: 'It’s the only one.' }]
             : [{ say: 'ione', text: '…That isn’t flat.' }, { wait: 1.4 }, { say: 'ione', text: 'It’s the same as her. Listen. She’s come down to it. The whole Heartwell’s come down to it.' }, { wait: 1 }, { clip: 'ione', name: 'laugh', on: true, t: 2.4 }, { say: 'ione', text: 'It never was flat. It was early.' }]),
         ]),
@@ -68,7 +71,7 @@ export default {
       id: 'dusk', day: 60, hours: [17.6, 18.6], at: WATCH, say: 'ringing the bell',
       cast: { vesna: { at: PULL, face: 180 }, ione: [2.7, 2.6] }, props: {},
       play: (T) => [
-        { until: (T) => T.G.hour >= 17.96, max: 5 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.9 }, { do: (T) => { if (T.G.hour < 17.9 || T.G.hour > 18.25) T.G.sound.bell(3); } }, { wait: 5 }, { look: 'vesna', at: 'ione' },
+        { wait: 1 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.4 }, six, { wait: 5.2 }, { look: 'vesna', at: 'ione' },
         ...(T.S.bell === 'heard' ? [{ clip: 'ione', name: 'nod', on: true }, { say: 'vesna', text: 'You’re smiling.' }, { say: 'ione', text: 'Am I? Do it again.' }, { say: 'vesna', text: 'It’s gone six. There’ll be a by-law.' }, { wait: 0.8 }, { look: 'vesna', at: 0 }, ...ring(1), { clip: 'ione', name: 'clap', on: true, t: 2.4 }, { wait: 2 }]
           : T.S.bell === 'filed' ? [{ say: 'vesna', text: 'It sounds different. It sounds as if it’s by itself.' }, { say: 'ione', text: 'It’s right.' }, { say: 'vesna', text: 'I know. Poor thing.' }]
             : [{ over: 'ione', name: 'folded' }, { say: 'vesna', text: 'It’s got a buzz on the end. Like a bee. I’ve reported it.' }, { say: 'ione', text: 'Who to?' }, { say: 'vesna', text: '…I was going to say, to you.' }]),

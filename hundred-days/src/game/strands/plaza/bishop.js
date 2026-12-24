@@ -78,7 +78,7 @@ export default {
       props: (T) => ({ box: [box, BOX, -58], seat: [hatChair, CHAIR, -62], bare: [round, null, -62], mitre: [mitre], hat: [hatFinger], ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p], i) => [`s${i}`, [[seatA, stool, seatB][i % 3], [p[0], p[1]], -62]])) : { s0: [seatA, [0.75, 0.75], -62] }) }),
       play: (T) => [
         up, { do: (T, r) => r.wear('mitre', 'dmitri', 'head', [0, 0.1, 0]) }, ...(crowd(T) ? [{ sound: 'mug', at: 'perrin', rate: 1.7, wait: 0.25 }, { sound: 'mug', at: 'perrin', rate: 1.7, wait: 0.6 }] : []), ...stopped, { sound: 'fSpring', at: 'dmitri', gain: 0.3 }, { wait: 1.6 },
-        ...(crowd(T) ? [...everyone((k, i) => ({ clip: k, name: i % 2 ? 'laugh' : 'clap', t: 2.6 })), { wait: 1.2 }, { say: 'ione', text: 'Oh, that’s good.' }, { say: 'perrin', text: 'That’s very good, friend. That’s very still.' }, { say: 'kesh', text: 'That isn’t the act.' }, { wait: 2 }] : [{ wait: 1.2 }, ...alone]),
+        ...(crowd(T) ? [...everyone((k, i) => ({ clip: k, name: i % 2 ? 'laugh' : 'clap', t: 2.6 })), { wait: 1.2 }, { say: 'ione', text: 'Oh, that’s good.' }, { say: 'perrin', text: 'Very still, friend.' }, { say: 'kesh', text: 'That isn’t the act.' }, { wait: 2 }] : [{ wait: 1.2 }, ...alone]),
         ...(crowd(T) ? clapped : []),
       ],
       hinge: {
@@ -86,7 +86,7 @@ export default {
         scene: (T) => [
           ['-', 'One finger up, and not a tick out of them. Everybody’s leaning in.'],
           { choose: [
-            ...(T.knows('bishop=told') || T.knows('bishop=clapped') ? [['Hang the hat on the finger.', [['-', 'It’s on the front chair, where it always is. It might have been made for it.']], { show: 'hat' }, { trust: { dmitri: 3, kesh: 2 } }]] : []),
+            ...(T.knows('bishop=told') || T.knows('bishop=clapped') ? [['Hang the hat on the finger.', [['-', 'It might have been made for it.']], { show: 'hat' }, { trust: { dmitri: 3, kesh: 2 } }]] : []),
             ['Let Kesh through, with the key.', [], { show: 'told' }, { trust: { dmitri: 1 } }],
             ['Wait. Let them have their hand.', [], { show: 'clapped' }],
           ] },
