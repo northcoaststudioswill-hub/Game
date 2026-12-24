@@ -31,13 +31,13 @@ export class Chase {
   _side() { const C = this.G.campaign, T = C.S.standing || {}, mine = C.S.side; return [...SIDES].filter((s) => s !== mine).sort((a, b) => (T[a] || 0) - (T[b] || 0) || SIDES.indexOf(a) - SIDES.indexOf(b)); }
   _who(side) { const C = this.G.campaign, p = this.G.player.pos; return [...WOULD[side], ...MEMBERS[side]].find((k) => { const c = this.c(k); return c && !c.stopped && !c.low && !c.busy && !c.chatWith && !['elder', 'youth'].includes(c.arch) && !['rundown', 'getup'].includes(c.state) && !C.needs(c) && (!c.awake || flat(c.pos, p) > 3); }); }
   /** What is worth having: an ordinary letter, not a decision, not somebody's turn. */
-  _letter() { return this.G.courier.carrying().find((j) => (j.size || 2) <= 2 && !j.piece && !j.anon && !j.turn && !j.glass && !j.air && !this.G.courier.byId(j.to)?.stopped && !this.G.courier.byId(j.to)?.low); }
+  _letter(far = 0) { const J = this.G.courier, p = this.G.player.pos, away = (j) => flat(J.whereTo(j), p); return J.carrying().filter((j) => away(j) >= far).sort((a, b) => away(b) - away(a)).find((j) => (j.size || 2) <= 2 && !j.piece && !j.anon && !j.turn && !j.glass && !j.air && !this.G.courier.byId(j.to)?.stopped && !this.G.courier.byId(j.to)?.low); }
   _ready() {
     const G = this.G, P = G.player, C = G.campaign; return G.action.enabled && !this.H.run && !G.dialog && !G.fadeTo && G.rooms.outdoors && !G.room && P.state === 'free' && !P.move.high && P.pos.x > -30 && Math.hypot(P.pos.x, P.pos.z) < 19 && P.energy > 0.35 && G.hour > 8 && G.hour < 17.5 && !C.run && !C.muted && !G.errands.race && !G.action.rescue.cur && !G.action.lamprun.run && !G.still.inT && !C.atWinding() && !G.wait.on && !G.courier.round.heavy && !(this.H.surge.today(G.day)) && !C.upcoming().some((u) => u.h - G.hour < 1.1);
   }
   update(dt, ctx) {
     if ((this._t = (this._t || 0) - dt) > 0) return; this._t = 0.5; const S = this.S, d = ctx.day; if (S.day === d || d < 26 || d >= 96) return;
-    const what = !S.thief && d < 62 ? 'thief' : !S.hunted && d >= 40 ? 'hunted' : null; if (!what || !this._letter() || !this._ready()) { this.calm = 0; return; } if ((this.calm = (this.calm || 0) + 0.5) < 14) return; this.calm = 0;
+    const what = !S.thief && d < 62 ? 'thief' : !S.hunted && d >= 40 ? 'hunted' : null; if (!what || !this._letter(what === 'hunted' ? 15 : 0) || !this._ready()) { this.calm = 0; return; } if ((this.calm = (this.calm || 0) + 0.5) < 14) return; this.calm = 0;
     for (const side of this._side()) { const k = this._who(side); if (k) { S.day = d; S[what] = d; this[what](side, k); return; } }
   }
 
@@ -68,7 +68,7 @@ export class Chase {
     const G = this.G, H = this.H, P = G.player, c = this.c(k), j = this._letter(), n = c.name.split(' ')[0], F = H.F; const foot = (K) => H.R.climbs.find((q) => q.id === K.legs[0][3]), K = [...COURSES].sort((a, b) => flat(foot(a).foot, P.pos) - flat(foot(b).foot, P.pos))[0], L = foot(K);
     const a = P.pos.clone().add(V(Math.cos(G.cam.yaw) * 1.1, 0, -Math.sin(G.cam.yaw) * 1.1)); G.world.resolve(a, 0.35); const drop = (this._drop = H._lift(c, a, 0)); c.env.surfaceY = 0; j.state = 'taken'; // by the elbow, going past
     const way = G.world.path(a.clone(), L.foot.clone().addScaledVector(L.f, -0.3).setY(0)).map((q) => [q.x, q.z, 0, 0]), T = H._track([...way, ...K.legs], a); void F; let u = 0, away = 0, near = 0, t = 0; G.rumble(0.5, 0.4, 260); G.sound.fx?.('cloth', { gain: 0.6 }); H._ready();
-    G.toast(`<b>${n} has ${j.item.replace(/^an? /, 'the ')} out of your bag</b>, and is making for the ladder at ${G.world.buildings[({ rookery: 0, 'south-row': 0, lantern: 8 })[K.legs[0][3]]]?.name || 'the end of the street'}.`, { urgent: true });
+    G.toast(`<b>${n} has ${j.item.replace(/^an? /, 'the ')} out of your bag</b>, and is making for the ladder at ${{ rookery: 'Rookery Row', 'south-row': 'the south street', lantern: 'Lantern House' }[K.legs[0][3]]}.`, { urgent: true });
     H.run = {
       name: n, mark: c.pos, task: `Catch ${n}, who has ${j.item.replace(/^an? /, 'the ')}, over the roofs.`, chase: k,
       update: (dt, ctx) => {
@@ -84,7 +84,7 @@ export class Chase {
   /* ------------------------------------------------------------ after her */
 
   hunted(side, k) {
-    const G = this.G, H = this.H, P = G.player, c = this.c(k), j = this._letter(), n = c.name.split(' ')[0], J = G.courier, B = c.body; const dir = V(Math.sin(P.body.yaw), 0, Math.cos(P.body.yaw)), a = P.pos.clone().addScaledVector(dir, -7.5); G.world.resolve(a, 0.4); const drop = (this._drop = H._lift(c, a, Math.atan2(P.pos.x - a.x, P.pos.z - a.z))); c.env.surfaceY = 0; H._ready();
+    const G = this.G, H = this.H, P = G.player, c = this.c(k), j = this._letter(15) || this._letter(), n = c.name.split(' ')[0], J = G.courier, B = c.body; const dir = V(Math.sin(P.body.yaw), 0, Math.cos(P.body.yaw)), a = P.pos.clone().addScaledVector(dir, -7.5); G.world.resolve(a, 0.4); const drop = (this._drop = H._lift(c, a, Math.atan2(P.pos.x - a.x, P.pos.z - a.z))); c.env.surfaceY = 0; H._ready();
     // her trail: where she was, how she was moving, and how long it would take somebody who isn't quite as good
     const trail = [], put = (t) => { const b = P.body.anim.base, p = P.pos; trail.push({ x: p.x, y: p.y, z: p.z, yaw: P.body.yaw, clip: b.name, u: b.t / (P.body.anim.clipDur(b.clip) || 1), loose: P.env.loose || 0, f: P.env.surfaceY || 0, t }); };
     for (let i = 1; i <= 12; i++) { const q = a.clone().lerp(P.pos, i / 12); trail.push({ x: q.x, y: P.pos.y, z: q.z, yaw: Math.atan2(P.pos.x - a.x, P.pos.z - a.z), clip: 'run', u: null, loose: 0, f: 0, t: 0.17 }); }

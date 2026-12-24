@@ -19,7 +19,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b)
 const STREET = [[0, 'the east street', 'Eastgate'], [3, 'the north street', 'the last lamp'], [1, 'the south street', 'the Exchange steps']];
 const WHEN = [[34, 57], [66, 90]]; // days between which there is one
 /** Of her own running: how fast it comes along the ground. LAG: metres it is behind for every metre up. */
-const PACE = { off: 1.03, some: 0.95, lots: 0.84 }, LAG = 1.15;
+const PACE = { off: 1.08, some: 1.0, lots: 0.86 }, LAG = 1.15;
 const WHY = { default: 'who only went up to look', tamsin: 'who said they’d be two minutes', bastien: 'who wanted to see it from closer', hollis: 'with a notebook', lunet: 'after a sheet that blew away', dmitri: 'who left a hat there', perrin: 'selling umbrellas to nobody', kesh: 'who used to live up there', corra: 'who sleeps there when it’s dry', quill: 'counting the lamps', odile: 'chasing a bill', penwick: 'on an errand they won’t explain', rosamund: 'doing the lamp', casimir: 'who has been told it’s quite safe', ione: 'up a ladder, listening to something', brann: 'with a loose drain' };
 const first = (c) => c.name.split(' ')[0];
 
@@ -41,7 +41,7 @@ export class Surge {
 
   /** Who is up there: somebody she knows, whom nothing else today is waiting for. */
   _who() {
-    const G = this.G, C = G.campaign, p = G.player.pos, ok = (c) => !c.stopped && !c.low && !c.busy && !c.chatWith && c.state !== 'rundown' && c.state !== 'getup' && !C.needs(c) && !(c.trust === 0) && (!c.awake || c.pos.distanceTo(p) > 15) && KEY_OF[c.dna.id] !== 'fen';
+    const G = this.G, C = G.campaign, p = G.player.pos, ok = (c) => !c.stopped && !c.low && !c.busy && !c.chatWith && c.state !== 'rundown' && c.state !== 'getup' && !C.needs(c) && (!c.awake || c.pos.distanceTo(p) > 15) && KEY_OF[c.dna.id] !== 'fen';
     const l = G.citizens.filter(ok).sort((a, b) => b.trust - a.trust || a.dna.seed - b.dna.seed); return l[(G.day + this.S.n) % Math.min(4, l.length)] || null;
   }
   _ready() {
@@ -73,7 +73,7 @@ export class Surge {
           t -= dt; H.hud({ title: `Get to ${n}`, text: `${Math.round(d)} m · it’s ${Math.ceil(Math.max(0, t))} s off`, frac: t / T0, tone: t < 7 ? 'warn' : null }); if (tick < 0) { tick = t < 7 ? 0.7 : 1.4; G.rumble(0.06, 0.12, 60); G.sound.fx?.('heartTick', { gain: 0.3 }); }
           if (d < 2.3 && p.y < 1.4 && !told) { // by the sleeve
             told = true; P.energy = Math.max(0.05, P.energy - 0.03); c.body.overlay('fear', 0.15); G.rumble(0.4, 0.3, 200); G.sound.voice(c.dna.seed, 3, 0.08); G.toast(`“Oh,” says ${n}. “Oh. Is that—” <b>Run.</b>`, { now: true });
-            drop(true); c.busy = true; safe = V(...((q) => [q[0], 0, q[1]])(onStreet(s, 14.5, 1.2))); G.world.resolve(safe, 0.4); c.runTo(safe, 1.32, () => c.standFacing(at, 'fear')); H.run.mark = null; phase = 'run'; wave = Math.max(wave, Math.min(st.true, m(clamp(Math.hypot(p.x, p.z), 20, 45)) + 5.5)); top_();
+            drop(true); c.busy = true; safe = V(...((q) => [q[0], 0, q[1]])(onStreet(s, 14.5, 1.2))); G.world.resolve(safe, 0.4); c.runTo(safe, 1.32, () => c.standFacing(at, 'fear')); H.run.mark = null; phase = 'run'; wave = Math.max(wave, Math.min(st.true, m(clamp(Math.hypot(p.x, p.z), 20, 45)) + 4.2)); top_();
           } else if (t <= 0) { phase = 'run'; lost = true; H.run.mark = null; top_(); G.toast(`It’s there. ${n} has seen it, now.`, { now: true }); }
           return;
         }
