@@ -28,7 +28,7 @@ import { setEastBounds, getEastBounds } from '../world/layout.js';
 import { P, REST, FLOOR, POOL } from './plan.js';
 import { groundTable, groundAt, walkAt, groundHere, boundsGrid, boundsAt, inPits, floorAt, levelAt, inPool, unionBounds, WALK_IN, WALK_LOOP, WALK_STAIR } from './level/ground.js';
 import { J, FLIGHT, ST, SU, stairXZ, stairA, stairP, treadTop } from './level/field.js';
-import { groundPieces, faceGeometry, rampGeometry, ribGeometry, treadGeometry, flightGeometry, trackway, cutBlocks, clods, roadOn, printGeometry, buildPool, floorCoord } from './level/scenery.js';
+import { groundPieces, faceGeometry, rampGeometry, ribGeometry, treadGeometry, flightGeometry, trackway, cutBlocks, lastLength, clods, roadOn, printGeometry, buildPool, floorCoord } from './level/scenery.js';
 import { Underfoot, grounded, nearMats } from '../world/underfoot.js';
 import { StairBoard, DOOR_FLAG } from './level/door.js';
 
@@ -77,12 +77,12 @@ export class PitsLevel {
     C.addBox({ ...flight.box, walkable: true, solid: false, climbable: false, blocksCamera: false, tag: 'stair' });
 
     // the old workings, the road on, near only
-    const tw = trackway(strata), cb = cutBlocks(strata), ro = roadOn(strata);
+    const tw = trackway(strata), cb = cutBlocks(strata), ll = lastLength(strata), ro = roadOn(strata);
     mk(this.detail, 'pits-arch', mergeSed([...tw.geos, ...ro.stone]), mats.arch, true);
     mk(this.detail, 'pits-flags', mergeSed([...flight.geos, ...ro.floor]), mats.floor || mats.arch);
-    mk(this.detail, 'pits-blocks', mergeSed([...cb.geos, ...clods(strata)]), near.ground, true);
+    mk(this.detail, 'pits-blocks', mergeSed([...cb.geos, ...ll.geos, ...clods(strata)]), near.ground, true);
     this.under = new Underfoot(world, this.near, { id: 'pits', box: [359, -14, 462, 94], y: walkAt, d: fd, coord: (x, y, z) => floorCoord(strata, x, y, z), pan: 1, grow: 0.45, seed: 13, ware: [[REST.x, REST.z, 2]], bare: (x, z) => !groundHere(x, z) || inPool(x, z) || Math.abs(stairP(x, z)) < 2 && stairA(x, z) > 0 });
-    for (const [x, z, hx, hz, yaw, y0, y1, walkable] of [...tw.boxes, ...cb.boxes]) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable, climbable: false, tag: 'pits' });
+    for (const [x, z, hx, hz, yaw, y0, y1, walkable] of [...tw.boxes, ...cb.boxes, ...ll.boxes]) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable, climbable: false, tag: 'pits' });
     // the prints, gone glassy
     { const m = new THREE.Mesh(printGeometry(ro.prints), new THREE.MeshStandardMaterial({ color: 0x2e3a36, roughness: 0.14, metalness: 0.0 })); m.name = 'pits-prints'; m.receiveShadow = true; this.detail.add(m); }
 

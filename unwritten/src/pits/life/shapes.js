@@ -60,8 +60,9 @@ export function columnGeo(r = 0.17) {
 
 /** A flat disc on the floor, radius 1 (slip, wet clay), a little ragged. */
 export function patchGeo(color = '#cdb79b', seed = 3) {
-  const g = new THREE.CircleGeometry(1, 16), p = g.attributes.position, r = makeRng(seed);
-  for (let i = 1; i < p.count; i++) { const k = 0.82 + r() * 0.3; p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); }
+  const g = new THREE.CircleGeometry(1, 30), p = g.attributes.position, r = makeRng(seed), f = [r() * 6.28, r() * 6.28, r() * 6.28];
+  // (thrown wet: long soft lobes, not corners)
+  for (let i = 1; i < p.count; i++) { const a = (i - 1) / 30 * Math.PI * 2, k = 0.95 + 0.07 * Math.sin(a * 2 + f[0]) + 0.05 * Math.sin(a * 3 + f[1]) + 0.045 * Math.sin(a * 7 + f[2]); p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); }
   g.rotateX(-Math.PI / 2);
   return paint(g, color, 0.1, seed);
 }
