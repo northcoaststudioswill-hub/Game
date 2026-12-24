@@ -403,11 +403,11 @@ export class Courier {
     const m = (c.memory || []).filter((e) => HEARD[e.kind] && !e.said && day - e.day <= 6 && (e.kind === 'clean' ? true : day > e.day)).pop(); if (!m) return null; m.said = true;
     const l = HEARD[m.kind], line = l[(c.dna.seed + m.day) % l.length], it = m.item ? the(m.item) : 'it'; const s = line.replaceAll('{it}', it).replaceAll('{x}', m.who ? this.first(m.who) : 'them'); return s[0].toUpperCase() + s.slice(1);
   }
-  ending() { const n = this.round.cleans, out = []; if (n >= 8) out.push('People still set their kettles by you.'); const d = this.dead.ending(); if (d) out.push(d); return out; }
+  ending() { const n = this.round.cleans, out = []; if (n >= 8) out.push('People still set their kettles by you.'); const d = this.dead.ending(); if (d) out.push(d); if ((this.game.high?.S.tops || 0) >= 4) out.push('One or two windows are left open at the top, in case.'); return out; }
 
   save() { return { jobs: this.jobs, delivered: this.delivered, genDay: this.genDay, out: this.out && { ...this.out, job: { id: this.out.job.id } }, pieces: this.pieces, told: this.told, gains: this.gains.save(), round: this.round.save(), dead: this.dead.save() }; }
   load(s) {
-    if (!s) return; this.jobs = (s.jobs || []).map((j) => ({ due: j.day, ...j })); this.delivered = s.delivered || 0; this.genDay = s.genDay || 0; this.pieces = s.pieces || {}; this.told = s.told || {};
+    if (!s) return; this.jobs = (s.jobs || []).map((j) => ({ due: j.day, ...j, ...(j.state === 'taken' && { state: 'carrying' }) })); /* (in the middle of a chase: move/chase.js) */ this.delivered = s.delivered || 0; this.genDay = s.genDay || 0; this.pieces = s.pieces || {}; this.told = s.told || {};
     this.out = s.out ? { ...s.out, job: this.jobs.find((j) => j.id === s.out.job.id) } : null; if (this.out && !this.out.job) this.out = null; this.gains.load(s.gains); this.round.load(s.round); this.dead.load(s.dead);
   }
   reset() { this.jobs = []; this.delivered = 0; this.genDay = 0; this.out = null; this.pieces = {}; this.told = {}; this.gains.reset(); this.round.reset(); this.dead.reset(); }

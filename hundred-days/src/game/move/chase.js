@@ -44,7 +44,7 @@ export class Chase {
   /* ------------------------------------------------------------ what it comes to */
 
   /** She has them, or they have her. */
-  _meet(side, k, j, mine) {
+  _meet(side, k, j, mine, struck = false) {
     const G = this.G, C = G.campaign, c = this.c(k), W = WORDS[side], n = c.name.split(' ')[0], J = G.courier, the = j.item.replace(/^an? /, 'the '), st = C.stand(side);
     const back = (how) => { if (j.state !== 'carrying') { j.state = 'carrying'; } C.flag('chase', { ['chase_' + side]: how }); this._over(c); };
     const gone = (how) => { this._gone(j, how); C.flag('chase', { ['chase_' + side]: how }); this._over(c); };
@@ -55,12 +55,13 @@ export class Chase {
       const go = () => { G.fight.start({ foes: [k], can: { spare: true, still: true, yield: true, flee: true }, words: 'Over a letter. It isn’t to the death. It’s hardly to the knees.' }).then((r) => { const won = r === 'won' || r === 'spared' || r === 'stilled'; C.stand(side, -1); if (won) { back('tussled'); G.toast(`${mine ? 'It’s still in the bag' : 'It’s back in the bag'}, with a boot print on it.`); } else gone('tussle lost'); G.save(); }); };
       if (was) { G.fadeOut(() => { const p = G.player.pos, a = V(p.x, 0, p.z); G.player.state = 'free'; G.player.move.reset(); G.world.resolve(a, 0.5); G.player.body.pos.copy(a); G.cam.cur = null; c.body.pos.copy(a).add(V(1.4, 0, 0)); G.world.resolve(c.body.pos, 0.4); c.state = 'idle'; G.later(300, go); }); } else go();
     };
-    G.rumble(0.4, 0.3, 260); G.sound.voice(c.dna.seed, 4, 0.08); c.body.play('idle', { fade: 0.2 }); c.env.loose = 0; this.H.hud(null); if (this.H.run) { this.H.run.update = null; this.H.run.mark = null; }
-    G.panel(n, mine ? 'With a hand on your bag' : `With ${the} held against their chest`, `<p>“${mine ? W.want : W.took}”</p><p>${W.why}</p>`, [[mine ? '“It’s got a name on it.”' : '“Whose name’s on it?”', talk], [mine ? 'Pull it back' : 'Take it off them', tussle], [mine ? 'Let them have it' : 'Let them keep it', () => { G.closeDialog(); gone(mine ? 'given' : 'kept'); }]]);
+    if (this.H.run) { this.H.run.update = null; this.H.run.mark = null; } this.H.hud(null); G.player.move.prey = null; if (struck && !G.player.move.high) { tussle(); return; }
+    G.rumble(0.4, 0.3, 260); G.sound.voice(c.dna.seed, 4, 0.08); c.body.play('idle', { fade: 0.2 }); c.env.loose = 0;
+    G.panel(n, struck ? 'Under you, on the slates' : mine ? 'With a hand on your bag' : `With ${the} held against their chest`, `<p>“${mine ? W.want : W.took}”</p><p>${W.why}</p>`, [[mine ? '“It’s got a name on it.”' : '“Whose name’s on it?”', talk], [mine ? 'Pull it back' : 'Take it off them', tussle], [mine ? 'Let them have it' : 'Let them keep it', () => { G.closeDialog(); gone(mine ? 'given' : 'kept'); }]]);
   }
   /** It comes back, in the morning, opened. */
   _gone(j, how) { const G = this.G, J = G.courier, from = j.from && J.byId(j.from); j.state = 'lapsed'; if (from && !from.stopped) G.sour(from, 0.5); G.remember(from || J.byId(j.to), { kind: 'lapsed', item: j.item }); G.toast(how === 'given' || how === 'kept' ? 'It’ll be back on your step in the morning, opened, with a note that says sorry.' : 'It’s gone. It’ll be back on your step in the morning, opened, with a note that says sorry.'); }
-  _over(c) { const G = this.G; this.H.run = null; this.H.hud(null); this._drop?.(!G.player.move.high && c.body.pos.y < 0.3); this._drop = null; if (!c.stopped && c.busy) c.release(); G.save(); }
+  _over(c) { const G = this.G; this.H.run = null; G.player.move.prey = null; this.H.hud(null); this._drop?.(!G.player.move.high && c.body.pos.y < 0.3); this._drop = null; if (!c.stopped && c.busy) c.release(); G.save(); }
 
   /* ------------------------------------------------------------ after them */
 
@@ -69,6 +70,7 @@ export class Chase {
     const a = P.pos.clone().add(V(Math.cos(G.cam.yaw) * 1.1, 0, -Math.sin(G.cam.yaw) * 1.1)); G.world.resolve(a, 0.35); const drop = (this._drop = H._lift(c, a, 0)); c.env.surfaceY = 0; j.state = 'taken'; // by the elbow, going past
     const way = G.world.path(a.clone(), L.foot.clone().addScaledVector(L.f, -0.3).setY(0)).map((q) => [q.x, q.z, 0, 0]), T = H._track([...way, ...K.legs], a); void F; let u = 0, away = 0, near = 0, t = 0; G.rumble(0.5, 0.4, 260); G.sound.fx?.('cloth', { gain: 0.6 }); H._ready();
     G.toast(`<b>${n} has ${j.item.replace(/^an? /, 'the ')} out of your bag</b>, and is making for the ladder at ${{ rookery: 'Rookery Row', 'south-row': 'the south street', lantern: 'Lantern House' }[K.legs[0][3]]}.`, { urgent: true });
+    P.move.prey = { pos: c.pos, struck: () => { if (H.run?.chase === k && H.run.update) this._meet(side, k, j, false, true); } };
     H.run = {
       name: n, mark: c.pos, task: `Catch ${n}, who has ${j.item.replace(/^an? /, 'the ')}, over the roofs.`, chase: k,
       update: (dt, ctx) => {
@@ -77,7 +79,7 @@ export class Chase {
         if (near > 0.12 || (u >= T.time && d < 14)) { this._meet(side, k, j, false); return; }
         if (u >= T.time || away > 9 || t > 95) { G.campaign.flag('chase', { ['chase_' + side]: 'away' }); G.toast(`${n} has gone, over the last ridge, and you can hear them saying sorry as they go.`); this._gone(j, 'away'); this._over(c); }
       },
-      stop: () => { if (j.state === 'taken') j.state = 'carrying'; drop(); if (this._drop === drop) this._drop = null; },
+      stop: () => { P.move.prey = null; if (j.state === 'taken') j.state = 'carrying'; drop(); if (this._drop === drop) this._drop = null; },
     };
   }
 
