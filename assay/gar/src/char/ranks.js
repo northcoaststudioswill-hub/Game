@@ -124,7 +124,7 @@ export function edgeMat(gilt = '0.56, 0.33, 0.08', sky = 0.8) {
 // Everybody at once. people: [{ k: which figure, x, z, yaw, s: height, shade, ph, lift, to: [x, z, metres a second, seconds late] }]
 export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun = null, room = null, also = null } = {}) {
   const mat = edgeMat(), M = {};
-  let who = [], t0 = 0, last = -1, now = 0, hit = [-9, 0];
+  let who = [], t0 = 0, last = -1, now = 0, hit = [-9, 0], mind = null, was = null, since = -9;
   const put = (k, g) => { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m;
     if (g.attributes.posB) { m.idle = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); g.setAttribute('idle', m.idle); } };
   for (const [k, g] of Object.entries(figs)) put(k, g);
@@ -145,6 +145,7 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
     figs, shade, get on() { return who.length; }, who: () => who,
     set(people, t = 0) { who = people; t0 = t; last = -1; R.tick(t); },
     clear() { who = []; for (const m of [shade, ...Object.values(M)]) { m.count = 0; m.visible = false; } },
+    heed(at, t) { if (at !== mind) { was = mind && { x: mind.x, z: mind.z }; mind = at; since = t; } },   /* who they are listening to, or null: their heads come round to it, some before others */
     jolt(k = 1) { hit = [now, k]; },   /* something in front of them they felt: it goes back through the rows */
     tick(t) {
       now = t;
@@ -154,10 +155,12 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
         if (p.to) { const [tx, tz, v, late = 0] = p.to, L = Math.hypot(tx - x, tz - z), d = Math.max(0, T - t0 - late) * v, u = Math.min(1, d / L), dx = (tx - x) / L, dz = (tz - z) / L; x += dx * L * u; z += dz * L * u; if (u > 0 && u < 1) { k = (p.walk || 'tw') + (Math.floor(((d / 1.25) + p.ph) * 4) % 4); yaw = Math.atan2(dx, dz); } }
         { const u = T - hit[0] - p.ph * 0.16; if (u > 0 && u < 0.7) { nod -= 0.075 * hit[1] * Math.exp(-u * 5) * (0.6 + p.ph); lean += 0.04 * hit[1] * Math.exp(-u * 5) * (p.ph - 0.5); } }
         if (p.lift) { const q = Math.max(0, Math.sin(T * p.lift + p.ph * 0.9)); y = q * 0.05; lean *= 2; }
-        const m = M[k] || M[p.k]; if (!m) continue; const i = n[m.name] = (n[m.name] ?? -1) + 1; if (i >= max) continue;
+        const m = M[k] || M[p.k]; if (!m) continue;
+        // toward whoever is talking: the look along the line that this figure has in it, if it is that way, and the rest of him a little
+        let hear = 0; if ((mind || was) && !p.to && !p.lift) { const v = Math.max(0, Math.min(1, (T - since - 0.15 - p.ph * 1.3) / 0.6)), e = v * v * (3 - 2 * v), toward = (o) => { if (!o) return 0; const g = Math.atan2(o.x - x, o.z - z) - yaw, r = Math.atan2(Math.sin(g), Math.cos(g)); return Math.abs(r) > 1.9 ? 0 : Math.max(-0.75, Math.min(0.75, r)); }; hear = toward(was) * (1 - e) + toward(mind) * e; yaw += hear * 0.2; } const i = n[m.name] = (n[m.name] ?? -1) + 1; if (i >= max) continue;
         if (lie && ns < max) lay(ns++, x, z, 1.75 * p.s);
         _e.set(nod, yaw, lean, 'YXZ'); m.setMatrixAt(i, _m.compose(_p.set(x, height(x, z) + y, z), _q.setFromEuler(_e), _s.set(p.s * (p.w || 1), p.s, p.s * (p.w || 1)))); m.setColorAt(i, _c.setScalar(p.shade || 1));
-        if (m.idle) { const beat = m.geometry.userData.beat, d = drift(T, p.ph, m.geometry.userData.still); if (beat) d[0] = (1 - d[1]) * (0.5 + 0.5 * Math.sin(T * (p.lift || beat) + p.ph * (p.lift ? 0.9 : 6)) * (p.lift ? 1 : 0.6 + 0.4 * Math.sin(T * 0.7 + p.ph * 9))); m.idle.setXY(i, d[0], d[1]); }
+        if (m.idle) { const beat = m.geometry.userData.beat, d = drift(T, p.ph, m.geometry.userData.still); if (beat) d[0] = (1 - d[1]) * (0.5 + 0.5 * Math.sin(T * (p.lift || beat) + p.ph * (p.lift ? 0.9 : 6)) * (p.lift ? 1 : 0.6 + 0.4 * Math.sin(T * 0.7 + p.ph * 9))); if (m.geometry.userData.side && (mind || Math.abs(hear) > 0.02)) { const l = hear * m.geometry.userData.side; d[0] = Math.max(l > 0 ? Math.min(1, l * 1.35) : 0, d[0] * (mind ? 0.15 : 1)); d[1] *= 1 - d[0]; } m.idle.setXY(i, d[0], d[1]); }
       }
       for (const m of Object.values(M)) { m.count = Math.min(max, (n[m.name] ?? -1) + 1); m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; if (m.idle) m.idle.needsUpdate = true; }
       if (!lie) return; for (const q of also?.() || []) if (ns < max + 40) lay(ns++, q.x, q.z, 1.75);

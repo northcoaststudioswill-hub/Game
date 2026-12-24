@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Rig, lerpPose, addPose } from './rig.js';
 import { guardPose, idleLayer, runPose, moveList, styleOf } from './moves.js';
 import { Cape } from './cloth.js';
+import { waits } from '../char/manners.js';
 
 const D2R = Math.PI / 180;
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -97,7 +98,9 @@ export class Animator {
         if (ap && this.altFrom) { this.altK = Math.min(1, this.altK + (dt || 1 / 60) * (this.altRate || 3.2)); const k = this.altK * this.altK * (3 - 2 * this.altK); ap = lerpPose({ ...base, ...this.altFrom }, ap, k); if (this.altK >= 1) this.altFrom = null; }
         this.altCur = ap; if (ap) base = lerpPose(base, ap, this.altW); }
       if (runW > 0) base = lerpPose(base, gait ? gait.pose(def, this.phase, this.speed, this.guard) : runPose(def, this.phase, this.speed, this.guard), runW);
-      base = addPose(base, idleLayer(def, this.t, this.effort, Math.min(1, this.speed / 1.5)), 1 - runW * 0.7);
+      base = addPose(base, idleLayer(def, this.t * (this.tempo || 1) + (this.late || 0), this.effort, Math.min(1, this.speed / 1.5)), 1 - runW * 0.7);
+      // and with nothing to do he waits, each in his own way (char/manners.js): it comes on as he settles and goes when he is wanted
+      if (this.waits) { this.waitW = Math.max(0, Math.min(1, (this.waitW || 0) + (this.waits.on && !a && !this.override && this.speed < 0.15 ? 1 : -4) / 14)); if (this.waitW > 0.01) { const w = this.waitW; base = waits(base, this.waits, this.t, { free: false, w: w * w * (3 - 2 * w) }); } }
       pose = base;
       if (ended) { this.prev = ended.clip.sample(ended.clip.len, base); this.action = null; this.fade = 0; this.fadeDur = ended.clip.out ?? 0.14; }
       else if (a) {

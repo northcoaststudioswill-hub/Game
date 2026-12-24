@@ -38,6 +38,7 @@ import { buildHub } from './hub.js';
 import { makeInserts, loaf } from '../world/inserts.js';
 import { CARRIED } from './glimpse.js';
 import { galleryFigures, bearing, easy, restless } from '../char/gallery.js';
+import { waits, turned, heeds, mutters, starts, temperOf, TEMPERS } from '../char/manners.js';
 import { makeRecall, posesFor, BEFORE_MEMORIES, EXTRAS } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
 import { STACKDAY } from './stackday.js';
@@ -416,6 +417,7 @@ async function buildValley() {
     ui.bolt(near ? 0.55 : Math.max(0.12, 0.34 - dist * 0.003));
     const d = near ? 0.04 : Math.min(2.6, 0.35 + dist * 0.028), r = G.room;
     setTimeout(() => { if (G.view === 'valley' && G.room === r) { Audio.play('thunder', near ? 1 : Math.max(0, 1 - dist / 95)); if (!near && dist < 50) G.cam.shake(0.08); } }, d * 1000);
+    if (near || dist < 45) { G.jumped = { t: G.t + (near ? 0.02 : 0.12), k: near ? 1 : 0.55 }; RANKS?.jolt(near ? 1 : 0.5); }   /* and every one of them who is standing there feels it */
     if (near) { tread(at.x, at.z, 1.3, 1, 1); G.cam.shake(0.32); const p = at.clone().setY(at.y + 0.1); fx.sparks(p, [0, 1, 0], 40); fx.dust(p, 16, [0.35, 0.33, 0.32]); fx.steam(p, [0, 1, 0], 14); }
   };
 }
@@ -480,7 +482,7 @@ const VIOLET_LINE = (i) => i === 2 ? { ...VIOLET_MORE[1], gear: { ...VIOLET_MORE
 const VIOLET_MORE = [
   { ...VIOLET_CADET, name: 'Violet cadet', height: 1.69, skin: '#8a5a40', lip: '#8a4a40', build: { ...VIOLET_CADET.build, shoulders: 0.18, waist: 0.88, neckW: 0.86 }, face: { ...VIOLET_CADET.face, jaw: 0.9, chin: 0.94, cheek: 1.02, eyeSize: 1.1, nose: 0.9, noseW: 1.12, lips: 1.35, mouth: 1.02, browThick: 0.8, browArch: 1.2, iris: '#4a2c1a', browCol: '#1c1212', lidOpen: 0.7 },
     hair: { style: 'tail', color: '#1e1516', seed: 71 }, gear: { ...VIOLET_CADET.gear, pauldron: { side: 'L', size: 0.95, lames: 1 }, tabard: false, fauld: 2, tassetLen: 0.18 } },
-  { ...VIOLET_CADET, name: 'Violet cadet', height: 1.86, skin: '#e6bd9c', lip: '#b4786a', build: { ...VIOLET_CADET.build, shoulders: 0.215, chest: 1.08, waist: 1.04, muscle: 1.05, neckW: 1.12 }, face: { ...VIOLET_CADET.face, jaw: 1.14, chin: 1.08, cheek: 1.06, narrow: 1.05, faceLen: 1.05, eyeSize: 0.92, eyeTilt: 0, nose: 1.12, noseW: 1.1, browThick: 1.35, browArch: 0.6, freckles: 0.8, iris: '#5f7a86', browCol: '#8a5f34' },
+  { ...VIOLET_CADET, name: 'Violet cadet', height: 1.86, skin: '#e6bd9c', lip: '#b4786a', build: { ...VIOLET_CADET.build, shoulders: 0.215, chest: 1.08, waist: 1.04, muscle: 1.05, neckW: 1.12 }, face: { ...VIOLET_CADET.face, jaw: 1.14, chin: 1.08, cheek: 1.06, narrow: 1.05, faceLen: 1.05, eyeSize: 0.92, eyeTilt: 0, nose: 1, noseW: 1.05, browThick: 1.35, browArch: 0.6, freckles: 0.4, iris: '#5f7a86', browCol: '#8a5f34' },
     hair: { style: 'swept', color: '#a8743e', seed: 74 }, gear: { ...VIOLET_CADET.gear, gorget: { high: 0.02 }, pauldron: { size: 1.05, lames: 2 }, tabard: false } }].map(d => ({ ...d, expressive: true, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } }));
 async function buildPool() {
   const [nt, nv] = P.line, pause = () => new Promise(r => setTimeout(r, 90));
@@ -514,6 +516,7 @@ async function buildPool() {
       const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i % 3], facing: 0, hp: 24, poise: 12, speed: 3.6, team, name });
       f.trail = G.fx.trail(c.sockets.blade, trail);
       f.kit = kitFor(c, team); f.folkFalls = true;
+      f.anim.waits = { temper: temperOf(i * 5 + (team === 'teal' ? 1 : 0)), ph: (i * 0.618 + (team === 'teal' ? 0.21 : 0.55)) % 1 }; f.anim.tempo = 0.9 + ((i * 7) % 5) * 0.05; f.anim.late = i * 2.3;   /* nobody breathes when the next man does */
       if (KIN > 2 && c.expr) { c.expr.cap = Math.max(c.expr.cap, 9); for (const _ of c.expr.warmSome(['stern', team === 'teal' ? 'fear' : 'worry', 'strike', 'hurt', 'strain', 'shut', 'shout'], renderer)) await new Promise(r => setTimeout(r, 0)); }
       f.update(1 / 60); chalked(f); c.root.visible = false; f.hp = 0;
       pool.push(f);
@@ -1033,6 +1036,7 @@ function dress(f, o) {
   if (f.kit) {   /* House Teal's own; a man with a name keeps the stance he has */
     f.kit.show(o.kit); f.faces = KIN > 2 && f.c.expr ? o.faces || (o.way === 'early' ? ['fear', 'fear'] : ['stern', 'strain']) : null; f.shieldOff = !(o.kit || []).includes('shield'); f.pose = null;
   { const W = o.way ? WAYS[o.way] : null, A = f.anim, S = A.moves.stances; f.guard0 = f.guard0 || A.guard; f.high0 = f.high0 || S.guardHigh; A.guard = W ? { ...f.guard0, ...W } : f.guard0; S.guardHigh = o.way === 'wall' ? { ...f.guard0, ...WAYS.wallUp } : f.high0; A.force = true;
+    if (A.waits) A.waits.temper = { early: 'nervous', lead: 'steady', wall: 'drilled', duel: 'drilled', quick: 'restless', wait: 'steady' }[o.way] || A.waits.own || (A.waits.own = A.waits.temper);
     A.def = o.way === 'early' ? (f.def0 || (f.def0 = { ...f.def, move: { ...f.def.move, nerves: 0.5, tremble: 0.75 } })) : f.def; }
   }
   f.maxHp = o.hp; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = o.dmg ?? 1; f.kindName = o.name; f.reach = o.reach || 0; f.stepK = o.step ?? 1; f.draws = o.draws || 0; f.after = o.after || null; f.sitAs = o.sits || null;
@@ -2516,7 +2520,7 @@ function fistTalk(W, T) {
 function wince(at, big) {
   const W = G.walk; if (!W) return;
   for (const o of W.folk) { if (o.f === W.foe || !o.f.c.root.visible || o.f.sit) continue; const d = o.f.pos.distanceTo(at); setTimeout(() => { if (G.walk === W && W.foe) o.f.anim.hitReact(Math.random() < 0.5 ? 1 : -1, (big ? 0.42 : 0.18) * (0.6 + Math.random() * 0.6)); }, 60 + d * 45); }
-  RANKS?.jolt?.(big ? 1 : 0.4);
+  RANKS?.jolt?.(big ? 1 : 0.4); G.jumped = { t: G.t, k: big ? 0.8 : 0.3 };
 }
 async function thorneDown() {
   const W = G.walk, K = G.kael, T = W.foe;
@@ -2988,7 +2992,7 @@ function buildCrowd() {
       if (c.sockets.blade) c.sockets.blade.group.visible = false;
       if (qName === 'mobile') c.root.traverse(o => { o.castShadow = false; });   /* phones: the ones at the back of the ring cast no shadow */
       scene.add(c.root); c.root.visible = false; const an = new Animator(c, { scene, cape: false }); const Ps = posesFor(c);
-      { const E = easy(Ps), O = key === 'v' ? ['folded', 'behind', 'hip', 'belt', 'shift', 'neck', 'clasped'] : ['belt', 'shift', 'folded', 'clasped', 'hip', 'behind']; const p = E[O[i % O.length]]; CROWD[key].push({ c, an, pose: p, more: restless(p, i % 2 ? 1 : -1), ph: (i * 0.618 + (key === 'v' ? 0 : 0.37)) % 1, due: i * 0.013 }); }
+      { const E = easy(Ps), O = key === 'v' ? ['folded', 'behind', 'hip', 'belt', 'shift', 'hip', 'clasped'] : ['belt', 'shift', 'folded', 'clasped', 'hip', 'behind']; const p = E[O[i % O.length]]; CROWD[key].push({ c, an, pose: p, more: restless(p, i % 2 ? 1 : -1), ph: (i * 0.618 + (key === 'v' ? 0 : 0.37)) % 1, due: i * 0.013, temper: (key === 'v' ? ['steady', 'drilled', 'restless', 'nervous', 'curious', 'tired', 'nervous'] : ['restless', 'curious', 'steady', 'nervous', 'tired', 'drilled'])[i % O.length] }); }
     }
     }; const [q0, q1] = pool; const one = () => q1?.kit ? q1.kit.bare(cut) : cut(); if (q0?.kit) q0.kit.bare(one); else one();
   }
@@ -3002,7 +3006,7 @@ function buildRanks() {
     const was = q.c.root.visible; q.c.root.visible = true; const parts = sift(q.c, { skip: q.c.sockets.blade?.group, cell }), Ps = posesFor(q.c), stand = (pose) => { q.an.override = pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); },
       take = (k, pose, more) => { stand(pose); const g = figs[k] = figure(q.c, parts); more?.forEach((o, i) => { stand(o); also(g, i ? 'posC' : 'posB', q.c, parts); }); return g; };
     q.c.root.position.set(0, -50, 0); q.c.root.rotation.set(0, 0, 0); q.an.rig.ground = () => -50;
-    { const E = easy(Ps), O = key === 'v' ? [['shift', 'folded'], ['behind', 'hip'], ['belt', 'folded'], ['clasped', 'shift']][j] : j ? ['clasped', 'belt'] : ['shift', 'folded']; O.forEach((o, i) => take(key + (j + i * (key === 'v' ? 4 : 2)), E[o], restless(E[o], (i + j) % 2 ? 1 : -1))); }
+    { const E = easy(Ps), O = key === 'v' ? [['shift', 'folded'], ['behind', 'hip'], ['belt', 'folded'], ['clasped', 'shift']][j] : j ? ['clasped', 'belt'] : ['shift', 'folded']; O.forEach((o, i) => take(key + (j + i * (key === 'v' ? 4 : 2)), E[o], restless(E[o], (i + j) % 2 ? 1 : -1)).userData.side = (i + j) % 2 ? 1 : -1); }
     if (j < 2)
     take(key + 'r' + j, { ...Ps.stand, spine: [-4, j ? 6 : -4, 0], head: [-10, 0, 0], R: handAt([-0.13, 0.56, 0.1], [0.05, 1, 0.05], [0, 0, 1], [-1, 0.1, 0.1]), gripR: 1 });   /* a fist up */
     if (key === 't' && !j) for (let i = 0; i < 4; i++) take('tw' + i, { ...runPose(q.c.def, i / 4, 1.5), spine: [7, 0, 0], neck: [-2, 0, 0], head: [-3, 0, 0], R: handAt([-0.2, -0.5, [0.18, 0, -0.18, 0][i]], [0.05, -1, 0.3], [1, 0, 0], [-0.4, 0, -0.9]), L: handAt([0.2, -0.5, [-0.18, 0, 0.18, 0][i]], [-0.05, -1, 0.3], [-1, 0, 0], [0.4, 0, -0.9]), gripR: 0.5, gripL: 0.5 });
@@ -3018,17 +3022,36 @@ function buildRanks() {
 const dry = (x, z, pad = 0.36) => G.world.inside ? G.world.walkable(x, z) : G.world.waterDepth(x, z) < 0.02 && !G.world.blockers.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + pad);
 const rankOf = (team, i, up) => ({ k: team + (up && i % 4 ? 'r' + (i % 2) : (i * 7 + (i >> 2)) % (team === 'v' ? 8 : 4)), s: 0.95 + ((i * 37) % 11) * 0.009, w: 0.97 + ((i * 13) % 7) * 0.01, shade: 0.82 + ((i * 29) % 9) * 0.03, ph: ((i * 61) % 97) / 97, lift: up ? 5.2 : 0 });
 // one of the full bodies of the crowd, stood somewhere
-const stood = (q, x, z, yaw) => { q.c.root.visible = true; q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = yaw; q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); };
-// and they do not stand there like the ones carved on the dais: each breathes, looks along the line and shifts his feet, ten times a
-// second and never all on the one frame
+const stood = (q, x, z, yaw) => { CROWD.pairs = null; q.w = 0; q.on = q.to0 = null; q.c.root.visible = true; q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = yaw; q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); };
+// Whoever is talking, for the ones who are only standing there to turn to (OURS). One thing for as long as it is the same person; when
+// nobody is, and he walks by in front of them, it is him
+const HEARD = { f: null, at: null }, WALKED = { at: new THREE.Vector3(), d: 0 };
+function heard() {
+  const f = G.talkSp || (G.talker && G.talker.until > G.t ? G.talker.f : null), on = f && f.c?.root.visible && f.pos ? f : null;
+  if (on !== HEARD.f) { HEARD.f = on; HEARD.at = on ? new THREE.Vector3() : null; HEARD.t = G.t; }
+  if (on) HEARD.at.copy(on.headPos ? on.headPos() : on.pos); return HEARD.at;
+}
+// and they do not stand there like the ones carved on the dais. Each waits in his own way (char/manners.js), looks round at who is
+// speaking when he gets to it, and says something low to the one beside him when nobody is; ten times a second and never all on the one frame
 function crowdTick(dt) {
-  if (!CROWD || dt <= 0) return;
+  if (!CROWD || dt <= 0) return; let all = null; const sp = heard(), K = G.kael, by = !sp && G.walk && G.mode === 'fight' && K.vel.lengthSq() > 0.5; WALKED.at.copy(K.pos).y += 1.6;
   for (const q of [...CROWD.v, ...CROWD.t]) {
     if (!q.c.root.visible || (q.an.override !== q.now && q.an.override !== q.pose)) continue; q.due -= dt; if (q.due > 0) continue; q.due += 0.1; if (q.due < 0) q.due = 0.1;
-    const [a, b] = drift(Math.floor(G.t * 12) / 12, q.ph), p = a > 0.002 ? lerpPose(q.pose, q.more[0], a) : b > 0.002 ? lerpPose(q.pose, q.more[1], b) : q.pose;
-    q.now = q.an.override = addPose(p, idleLayer(q.c.def, G.t + q.ph * 20, 0.1, 0), 1); q.an.force = true; q.an.update(0.1);
+    if (!CROWD.pairs) {   /* who stands beside whom */
+      all = [...CROWD.v, ...CROWD.t].filter(o => o.c.root.visible); CROWD.pairs = 1; for (const o of all) o.mate = null;
+      all.forEach((o, i) => { if (o.mate) return; let best = null, d0 = 1.55; const P = o.c.root.position; for (const m of all) { if (m === o || m.mate) continue; const M = m.c.root.position, d = Math.hypot(M.x - P.x, M.z - P.z), a = Math.atan2(M.x - P.x, M.z - P.z), side = (v) => Math.abs(Math.sin(a - v)); if (d < d0 && side(o.c.root.rotation.y) > 0.6 && side(m.c.root.rotation.y) > 0.6) { d0 = d; best = m; } } if (best) { o.mate = best; best.mate = o; o.pair = best.pair = i + 1; o.first = true; best.first = false; } });
+    }
+    const T = Math.floor(G.t * 12) / 12, R = q.c.root, eye = _eye.copy(R.position); eye.y += 1.6; const near = by && q.temper !== 'drilled' && Math.hypot(K.pos.x - eye.x, K.pos.z - eye.z) < 3.8;
+    heeds(q, sp && HEARD.f.c !== q.c ? sp : near ? WALKED.at : null, eye, R.rotation.y, G.t, 0.1);
+    const [a, b] = drift(T, q.ph), hush = sp ? 1 : 0; let p = a > 0.002 ? lerpPose(q.pose, q.more[0], a * (1 - q.w)) : b > 0.002 ? lerpPose(q.pose, q.more[1], b) : q.pose;
+    p = waits(p, q, T, { hush, free: q.w < 0.25 }); if (q.w > 0.004) p = turned(p, q.y, q.p, q.w);
+    const m = !hush && q.w < 0.1 && q.mate?.c.root.visible ? mutters(q.pair, q.first, T) : null;
+    if (m) { const M = q.mate.c.root.position, y = Math.atan2(M.x - R.position.x, M.z - R.position.z) - R.rotation.y, d = Math.atan2(Math.sin(y), Math.cos(y)) * 57.3, s = d < 0 ? -1 : 1; p = addPose(turned(p, d, 5, m.w), { spine: [0, 0, -m.lean * s], neck: [m.nod * 0.4, 0, -m.lean * 0.4 * s], head: [m.nod, 0, 0] }, 1); }
+    if (G.jumped && G.t - G.jumped.t < 1.7) p = starts(p, q, G.t - G.jumped.t, G.jumped.k);
+    q.now = q.an.override = p; q.an.force = true; q.an.update(0.1);
   }
 }
+const _eye = new THREE.Vector3();
 // Called out behind him: n of them in ranks at his back (or anywhere `at` says), facing `yaw`. The first few are the full bodies
 function muster({ n = 70, teal = 0.43, at = G.kael.pos, yaw = G.kael.facing, near = 2.6, wide = 11, gap = 0, up = false, front = true, face = null, ok = null } = {}) {
   buildRanks(); if (!RANKS) return; const fx = Math.sin(yaw), fz = Math.cos(yaw), sx = fz, sz = -fx, out = [], use = { v: 0, t: 0 }; let made = 0;
@@ -3095,7 +3118,7 @@ function lampCrowd(on, ring) {
     const a = (i / 24) * Math.PI * 2 + row * 0.13 + Math.sin(i * 2.3) * 0.05, r = ring.r[row] + Math.sin(i * 1.7) * 0.25;
     const x = FX + Math.sin(a) * r, z = FZ + Math.cos(a) * r;
     if (ring.taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.3) || (ring.edge ? !dry(x, z) : !G.world.walkable(x, z))) continue;
-    const q = CROWD[key][use[key]++]; q.c.root.visible = true;
+    const q = CROWD[key][use[key]++]; CROWD.pairs = null; q.w = 0; q.on = q.to0 = null; q.c.root.visible = true;
     q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = Math.atan2(FX - x, FZ - z) + Math.sin(i * 3.1) * 0.2;
     q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60);
   }
@@ -4546,7 +4569,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { fallen: () => FALLEN, kind: (f, k) => { f.kind = k; dress(f, FOES[k]); }, ally: (f, k, day) => dress(f, allyOf(k, 3, day)), wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { crowd: () => CROWD, crowdTick, tempers: TEMPERS, fallen: () => FALLEN, kind: (f, k) => { f.kind = k; dress(f, FOES[k]); }, ally: (f, k, day) => dress(f, allyOf(k, 3, day)), wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -4728,6 +4751,8 @@ function loop(now) {
   if (G.walk) for (const o of G.walk.folk) if (o.f.c.expr && o.f.c.root.visible && !G.foes.includes(o.f)) o.f.c.expr.update(dt * ts, cueOf(o.f)?.face || o.bizFace || o.face1 || 'mask', talking(o.f) || (!!o.mutter && G.mouth() === null));   /* the camp: each face at rest in its own way, and the one speaking moves its mouth */
   for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = f.glance && f.glance.until > G.t ? f.glance.at.headPos() : G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
   for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
+  // out of a fight each of the ones who fight stands about like the rest of the House, and looks round at who is speaking, late or soon
+  { const sp = G.mode !== 'fight' && heard(); for (const L of [G.foes, G.allies]) for (const f of L) { const w = f.anim.waits; if (!w) continue; w.on = G.mode !== 'fight' && f.state === 'idle' && !f.guarding; if (sp && L === G.allies && HEARD.f !== f && G.t - HEARD.t > 0.2 + w.ph * 0.9) f.anim.look = sp; } }
   if (G.walk && G.mode === 'cine') for (const o of G.walk.folk) { if (o.guard || o.f === G.walk.foe || !o.f.c.root.visible) continue; const sp = G.talkSp && G.talkSp !== o.f ? G.talkSp : K; if (o.f.pos.distanceTo(K.pos) < 4.5 || G.talkSp === o.f) o.f.anim.look = nodAt(sp, o.f); }   /* in a scene, the camp turns to whoever is talking */
   for (const [f, c] of G.cue) if (c.look && G.mode !== 'fight') f.anim.look = typeof c.look === 'function' ? c.look() : c.look;
   if (G.mode === 'fight' && G.talker?.look && talking(G.talker.f)) G.talker.f.anim.look = G.talker.look;   /* a line meant for somebody else in the room */
@@ -4782,7 +4807,7 @@ function loop(now) {
   { const on = G.cam.shot ? 1 : 0, k = G.key; k.intensity += (on * 1.5 - k.intensity) * Math.min(1, dt * 4);
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
-  G.world.update(G.t, dt); if (!G.world.inside) { treadAll(dt); treadTick(dt); } FALLEN?.see(camera.position); RANKS?.tick(G.t); crowdTick(dt);
+  G.world.update(G.t, dt); if (!G.world.inside) { treadAll(dt); treadTick(dt); } FALLEN?.see(camera.position); if (RANKS?.on) RANKS.heed(heard(), G.t); RANKS?.tick(G.t); crowdTick(dt);
   if (COURT && G.world.inside === 'keep') { const K = G.kael; for (const q of COURT) { q.an.look = K.pos.clone().setY(K.pos.y + 1.5); q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', false); q.an.update(dt); } }
   G.world.airy(G.mode !== 'fight');
   if (G.mode === 'fight' && input.mode !== ui.mode) ui.hint(input.mode);
