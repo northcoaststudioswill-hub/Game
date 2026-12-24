@@ -32,6 +32,7 @@ import { Animator } from '../anim/animator.js';
 import { runPose, idleLayer } from '../anim/moves.js';
 import { lerpPose, addPose } from '../anim/rig.js';
 import { FIGHT, CALLS } from './fightlines.js';
+import { lieOf } from './lying.js';
 import { Cape } from '../anim/cloth.js';
 import { buildHub } from './hub.js';
 import { makeInserts, loaf } from '../world/inserts.js';
@@ -209,6 +210,7 @@ function kaelFace() {
     if (c.parry || a.name === 'turn' || (h && a.t <= h[0] - 0.14)) return 'strike';
     if (a.name === 'plunge' || a.name === 'divekick') return 'shout';
   }
+  if (G.mode === 'fight') { const D = watching(); if (D) { let f = null; for (const [t, x] of WATCHED) if (D.bt >= t) f = x; if (f) return f; } }   /* they are running, and he is not glad of it */
   const L = lineFaceNow();
   if (G.mode !== 'fight') return L || 'mask';                             // among them, he wears their face
   if (L) return L;
@@ -1032,6 +1034,26 @@ function edge(A, ang, back = 0.7) {
 }
 // the fallen stay where they fell (char/fallen.js). Not on a phone, which has not the memory to spare for it
 let FALLEN = null; const dropped = (f) => (G.flung || []).filter(q => q.f === f && q.o.visible).map(q => q.o);
+// everybody who is lying there today, for the feet of the rest (lying.js)
+function lyingTick(dt) {
+  const L = G.world.lying || (G.world.lying = []); L.length = 0; if (G.enc !== 'room' || !G.room?.type || G.room.set) return;
+  for (const f of [...G.foes, ...G.allies]) { if (f.hp > 0 || f.state !== 'down' || f.t < 0.8 || !f.c.root.visible) { f.lie = null; continue; } const q = f.lie; if (!q || Math.hypot(q.px - f.pos.x, q.pz - f.pos.z) > 0.03) { const w = q ? q.w : 0; Object.assign(f.lie = lieOf(f), { w, px: f.pos.x, pz: f.pos.z }); } f.lie.w = Math.min(1, f.lie.w + dt * 3); L.push(f.lie); }
+  for (const q of FALLEN?.list || []) L.push(q.lie);
+}
+// The line has gone, and he has seen it done before anybody else there has (OURS). If he is let stand (nothing is asked of him), the blade comes down
+// and his eyes go along them, one back after another; for a moment it is not a soldier's face. The first thing asked of him ends it
+const WATCHED = [[0.12, 'bare'], [1.15, 'lowered'], [1.95, null]], _seen = new THREE.Vector3();
+function kaelWatches(dt, pressed) {
+  const K = G.kael, D = G.ring.day; if (!D?.broke || (D.bt >= 2.35 && !D.low)) return;
+  if ((D.bt > 0.35 && pressed.size) || K.guarding || K.state === 'hit' || K.state === 'stagger' || K.state === 'down') D.acted = true;
+  D.still = K.state === 'idle' && !K.air && K.move.lengthSq() < 0.02 ? (D.still || 0) + dt : 0;
+  const low = !!watching() && D.still > 0.12; if (low === !!D.low) return; D.low = low; if (low) K.pose = 'low'; else if (K.pose === 'low') K.pose = null;
+}
+const watching = () => { const D = G.ring.day; return D?.broke && D.bt < 2.35 && !D.acted ? D : null; };
+function watched(K) {   /* the one he is looking at: from the left of them to the right, a little over half a second each */
+  const D = watching(); if (!D) return null; if (!D.eyes) { const s = Math.sin(K.facing), c = Math.cos(K.facing); D.eyes = G.foes.filter(f => f.hp > 0 && !f.coming && f.pos.distanceTo(K.pos) < 14).map(f => ({ f, a: Math.atan2((f.pos.x - K.pos.x) * c - (f.pos.z - K.pos.z) * s, (f.pos.x - K.pos.x) * s + (f.pos.z - K.pos.z) * c) })).filter(q => Math.abs(q.a) < 1.5).sort((a, b) => b.a - a.a).map(q => q.f); if (D.eyes.length > 4) D.eyes = [0, 1, 2, 3].map(i => D.eyes[Math.round(i * (D.eyes.length - 1) / 3)]); }
+  const f = D.eyes[Math.min(D.eyes.length - 1, Math.floor(D.bt / 2.35 * D.eyes.length))]; if (!f) return null; const h = f.headPos(); if (!D.eye) D.eye = h.clone(); return _seen.copy(D.eye.lerp(h, 0.14));
+}
 function fallenTick() {   /* one copy at a time, once he has come to rest, before anybody wants the body */
   if (!FALLEN || G.mode !== 'fight' || !G.room || !(G.room.spawned < G.room.roster?.length) || G.t < (FALLEN.next || 0)) return;
   { const f = G.foes.find(q => FALLEN.owed(q)); if (f) { FALLEN.rest(FALLEN.owed(f), dropped(f)); FALLEN.next = G.t + 0.12; return; } }
@@ -1155,6 +1177,7 @@ async function enterRoom(i, resumed = false) {
     if (G.mods.dawnFury) K.fury = Math.max(K.fury, G.mods.dawnFury);
     if (room.allies) spawnAllies(Math.min(room.allies, G.vpool.length));
     const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
+    if (room.type === 'battle' && K.c.expr) for (const _ of K.c.expr.warmSome(['bare', 'lowered'], renderer)) await yieldFrame();   /* for when their line goes (kaelWatches) */
     if (qName !== 'mobile' && qName !== 'test' && room.roster.length > first) { if (!FALLEN) { FALLEN = makeFallen(scene); warmAll(); } for (const f of G.pool) if (!f.sifted) { f.sifted = true; const was = f.c.root.visible; f.c.root.visible = true; { const t = performance.now(); FALLEN.ready(f.c); FALLEN.took = (FALLEN.took || 0) + performance.now() - t; } f.c.root.visible = was; await yieldFrame(); } }
     for (let k = 0; k < first; k++) spawnFoe(room.roster[room.spawned], k, first);
     room.side = 1;
@@ -4445,7 +4468,7 @@ function loop(now) {
     const walking = G.enc === 'walk' && !G.walk?.foe;
     if (G.enc === 'walk') walkTick(dt * ts, pressed);   // walking, and in the fist fight with Thorne: it is what notices he stays down
     for (const a of walking ? ['jump', 'dodge'] : ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
-    bowling(dt * ts);
+    kaelWatches(dt * ts, pressed); bowling(dt * ts);
     G.ring.now = G.vring.now = G.t; for (const ai of G.ais) ai.update(dt * ts); if (G.enc === 'room') knowTick();
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else if (G.room?.fly) K.hover = true;   /* off the crown of the stack: the boots carry him, and nobody is holding a button */
@@ -4456,7 +4479,7 @@ function loop(now) {
   K.atEase = !!G.ease || (G.enc === 'walk' && !G.walk?.foe);
   // eyes: Kael on the nearest man, every man on Kael
   const near = G.mode === 'fight' ? pickTarget(9) : null;
-  K.anim.look = near ? near.headPos() : null;
+  K.anim.look = (G.mode === 'fight' && watched(K)) || (near ? near.headPos() : null); lyingTick(dt * ts);
   K.c.expr?.update(dt * ts, (G.mode !== 'fight' && cueOf(K)?.face) || kaelFace(), talking(K));
   if (G.mode === 'fight') { for (const f of G.foes) if (f === G.vant || f === G.dorian) carriage(f); }
   else for (const f of [G.vant, G.dorian]) if (f?.c.root.visible) f.c.wear.uTele.value *= Math.exp(-dt * 9);   /* a scene can stop him in the middle of a wind-up: the glow of it does not stay on him */

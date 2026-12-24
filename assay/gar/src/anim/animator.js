@@ -14,6 +14,7 @@ const ZERO3 = [0, 0, 0];
 const ZERO = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
+const _spot = { x: 0, z: 0 };
 export class Animator {
   constructor(char, opts = {}) {
     this.c = char; this.def = char.def;
@@ -163,8 +164,9 @@ export class Animator {
       const F = pose['f' + sd]; if (!F) continue;
       const f = this.pin[sd], o = this.pin[sd === 'R' ? 'L' : 'R'];
       const px = F.p[0] * sc, pz = F.p[2] * sc;
-      const wx = pos.x + px * c + pz * s, wz = pos.z - px * s + pz * c, wyaw = yaw + (F.yaw || 0) * D2R;
+      let wx = pos.x + px * c + pz * s, wz = pos.z - px * s + pz * c; const wyaw = yaw + (F.yaw || 0) * D2R;
       const air = F.p[1] > 0.125;
+      if (!air && this.clear && this.clear(wx, wz, _spot)) { wx = _spot.x; wz = _spot.z; }
       if (air || !f.set || pw <= 0.001) { if (!air && this.gait && f.up && this.speed > 0.2) this.onStep?.(sd, wx, wz, 0.06); f.up = air;   /* a gait that lifts its own feet (the ring): the boot coming down */ f.x = wx; f.z = wz; f.yaw = wyaw; f.set = !air; f.step = null; f.lift = 0; f.sx = null; continue; }
       let lift = 0, tip = 0;
       if (f.step) {

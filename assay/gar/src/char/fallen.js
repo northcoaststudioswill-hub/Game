@@ -3,6 +3,7 @@
 // surface gathered to a few thousand triangles (ranks.js, sift), in the pose and the gear and the colours it has, and left.
 // The gathering is done once for each piece of a body and kept; the copy itself is made while nothing is waiting on it.
 import * as THREE from 'three';
+import { lieOf } from '../game/lying.js';
 import { sift, figure, toneOf, edgeMat } from './ranks.js';
 
 // the state he is in: dirt, mud up to where it came and blood where he was hit, by the rules the live bodies are drawn with (render/materials.js)
@@ -46,7 +47,7 @@ export function makeFallen(scene, { max = 18, cell = 0.03, wide = 0.042, shadows
     copy(f, more = []) {
       let q = all.find(a => a.f === f && !a.on) || all.find(a => !a.f && !a.on); if (!q) return null; drop(q);
       const c = f.c; for (const o of more) o.updateMatrixWorld(true); c.root.updateMatrixWorld(true);
-      q.g = [cast(c, more, 0)]; q.m.geometry = q.g[0]; q.m.matrix.copy(c.root.matrixWorld); q.m.matrixWorldNeedsUpdate = true; q.f = f; q.x = f.pos.x; q.y = f.pos.y; q.z = f.pos.z; q.yaw = f.facing; return q;
+      q.g = [cast(c, more, 0)]; q.m.geometry = q.g[0]; q.m.matrix.copy(c.root.matrixWorld); q.m.matrixWorldNeedsUpdate = true; q.f = f; q.lie = lieOf(f); q.lie.w = 1; q.x = f.pos.x; q.y = f.pos.y; q.z = f.pos.z; q.yaw = f.facing; return q;
     },
     // his body is wanted: the copy is what is there now. Of too many, the one furthest from `eye` goes
     leave(f, more, eye = f.pos) {

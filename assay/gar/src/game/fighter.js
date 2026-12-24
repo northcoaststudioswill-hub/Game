@@ -1,5 +1,6 @@
 // A fighter: a built character, its animator, a body in the world, and the rules of being hit.
 // Pace is the first style test's: quick to start, quick to chain, every landed blow moves the man it lands on.
+import { heightOver, beside, aside } from './lying.js';
 import * as THREE from 'three';
 import { Animator } from '../anim/animator.js';
 import { guardPose, moveList } from '../anim/moves.js';
@@ -17,6 +18,7 @@ export function segSeg(a0, a1, b0, b1, steps = 6) { // approximate segment-segme
   return [best, bp];
 }
 
+const _side = { x: 0, z: 0 };
 export class Fighter {
   constructor(char, opts) {
     this.c = char; this.def = char.def; this.name = opts.name || char.def.name;
@@ -24,9 +26,10 @@ export class Fighter {
     this.anim = new Animator(char, { scene: opts.scene });
     this.style = this.anim.style;
     if (this.anim.cape) this.anim.cape.ground = (x, z) => this.world.height(x, z);
-    this.anim.rig.ground = (x, z) => this.world.height(x, z) + this.lift + this.tiltDY + this.bob;   // in the air the feet go with him
+    this.anim.rig.ground = (x, z) => this.world.height(x, z) + this.lift + this.tiltDY + this.bob + (this.treads() ? heightOver(this.world.lying, x, z) : 0);   // in the air the feet go with him
     char.root.rotation.order = 'YXZ'; this.tiltP = 0; this.tiltR = 0; this.tiltDY = 0; this.bob = 0; this.peak = 0; this.landPeak = 0; this.turnRate = 0;
     this.anim.walk = new THREE.Vector3();
+    this.anim.clear = (x, z, out) => this.treads() ? beside(this.world.lying, x, z, out) : null;   /* nobody puts a foot down in somebody */
     this.anim.onStep = (s, x, z, h) => this.footfall(x, z, h);
     this.pos = new THREE.Vector3(...(opts.pos || [0, 0, 0]));
     this.facing = opts.facing ?? 0;
@@ -68,6 +71,8 @@ export class Fighter {
     else if (this.armed) { A.moves = this.armed.moves; A.guard = this.armed.guard; }
     if (this.blade) this.blade.group.visible = !on; A.alt = A.altPose = null; A.altW = 0; A.force = true;
   }
+  // on his feet, with somebody lying near enough to matter
+  treads() { return !!this.world.lying?.length && this.hp > 0 && this.state !== 'down' && this.state !== 'getup' && !this.air && !this.sit && !this.kneel; }
   place() {
     this.pos.y = this.world.height(this.pos.x, this.pos.z);
     this.c.root.position.copy(this.pos); this.c.root.position.y += this.lift;
@@ -412,6 +417,9 @@ export class Fighter {
     if (!this.perch && !this.holding) for (const [bx, bz, br] of W.blockers) {   /* one sat on a thing, or with his hands on it, is not pushed off it */
       const dx = this.pos.x - bx, dz = this.pos.z - bz, d = Math.hypot(dx, dz), r = br + 0.35;
       if (d < r && d > 1e-4) { this.pos.x = bx + dx / d * r; this.pos.z = bz + dz / d * r; }
+    }
+    if ((this.state === 'idle' || this.state === 'move') && !this.perch && !this.holding && this.treads() && (spd < 0.3 || !this.player)) {   /* come to a stand on somebody, he shifts off him; and the ones who are not Kael go round */
+      const o = aside(this.world.lying, this.pos.x, this.pos.z, _side), k = sdt * (spd < 0.3 ? 0.9 : 1.6), x = this.pos.x + o.x * k, z = this.pos.z + o.z * k; if ((o.x || o.z) && W.walkable(x, z)) { this.pos.x = x; this.pos.z = z; }
     }
     this.place();
     this.anim.speed = spd;
