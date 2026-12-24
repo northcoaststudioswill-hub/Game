@@ -432,7 +432,7 @@ export function buildFirstStratum(opts = {}) {
     // their feet hang out of the slope), rubble where the walls let go
     const way = [[70, -3.5, 1.4, 1.0, 1.3], [77, 6.5, 1.7, 1.3, 1.1], [84.5, -8.5, 1.3, 0.9, 1.4], [90, 7.5, 1.9, 1.4, 1.2], [99, -6.5, 1.2, 0.8, 1.0], [104, 7, 1.5, 1.1, 1.3], [112, -1.5, 1.1, 0.8, 1.2], [74, -6.5, 1.0, 1.6, 1.0]];
     way.forEach(([x, z, r, h, sx], k) => rock({ x, z, radius: r, height: h, seed: 610 + k, sx, yaw: k * 1.7, profile: BOULDER, amp: 0.16, lobes: 0.2, fracture: 0.1, rowH: q(0.1), segLen: q(0.26), sink: 0.5, capRise: 0.03, walk: true }));
-    for (const [x, z, r, h, s] of [[68.5, 7.5, 1.1, 6.8, 620], [80, -10.7, 1.3, 8.4, 621], [95, 8.9, 1.2, 7.6, 622], [108, -6.9, 1.0, 6.2, 623], [115, 9.5, 0.9, 5.4, 624]]) {
+    for (const [x, z, r, h, s] of [[68.5, 6.6, 1.1, 6.8, 620], [80, -10.7, 1.3, 8.4, 621], [95, 8.9, 1.2, 7.6, 622], [108, -6.9, 1.0, 6.2, 623], [115, 9.5, 0.9, 5.4, 624]]) {
       rock({ x, z, radius: r, height: h, seed: s, profile: HOODOO, amp: 0.24, lobes: 0.14, fracture: 0.06, rowH: q(0.13), segLen: q(0.3), walk: false, cr: 0.8, leanX: (wr() - 0.5) * 0.06, leanZ: (wr() - 0.5) * 0.06 });
     }
     for (let k = 0; k < 12; k++) {
