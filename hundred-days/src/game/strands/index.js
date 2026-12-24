@@ -16,6 +16,7 @@ import { KEY_OF } from '../cast.js';
 import { putSet } from '../life/sets.js';
 import { cutThing, stand as standing } from '../life/cut.js';
 import { Run, seen, val } from './stage.js';
+import { between, daysOf, sayOf, todayRows } from './page.js';
 import plaza from './plaza/index.js';
 import water from './water/index.js';
 
@@ -125,12 +126,15 @@ export class Strands {
   /** A moment is over, one way or another. */
   settle(e, how) {
     const D = this.D, { d, m, key } = e, T = this.T(d); if (D.m[key]) return; D.m[key] = how;
-    if (how === 'saw' || how === 'took') { const L = this.G.loop; if (L && !L.D.seen[key]) { L.D.seen[key] = L.life; L.save(); } }
+    if (how === 'saw' || how === 'took') { const L = this.G.loop; if (L && !L.D.seen[key]) L.D.seen[key] = L.life; }
     if (how === 'missed' || (how === 'saw' && m.hinge)) { const x = m.missed; if (x) this._try(d, () => { Object.assign(T.S, val(x.state, T)); x.do?.(T); }); }
     else if (how === 'saw' && m.saw) this._try(d, () => { Object.assign(T.S, val(m.saw.state, T)); m.saw.do?.(T); });
+    if (how === 'saw' || how === 'took') this._tell(e, T);
     if (d.moments.every((q) => D.m[`${d.id}.${q.id}`]) || (typeof d.settle === 'function' ? this._try(d, () => d.settle(T, m.id), false) : d.settle === m.id)) this._end(d); else this.dirty.add(d);
     if (!this.quiet && how !== 'missed' && how !== 'off') this.G.save();
   }
+  /** What she saw, as she'd put it: kept for good, whatever becomes of the life. */
+  _tell(e, T) { const L = this.G.loop, t = this._try(e.d, () => val(e.m.seen, T), ''); if (!L) return; (L.D.told ||= {})[e.key] = t || L.D.told[e.key] || ''; L.save(); }
   _end(d, lost) {
     const D = this.D; if (D.end[d.id]) return; const day = this.then ?? this.G.day, T = this.T(d); for (const m of d.moments) D.m[`${d.id}.${m.id}`] ||= 'off'; // (it has been settled early)
     const id = lost ? (d.lost || d.ends.lost ? 'lost' : null) : this._try(d, () => d.end(T), 'left'); D.end[d.id] = [id ?? null, day]; this.dirty.add(d); if (id == null) return;
@@ -190,6 +194,13 @@ export class Strands {
   /** The same up on the roofs, where nothing else is offered. */
   high(P) { for (const r of this.runs) { const o = r.offer(); if (o && o.pos.distanceTo(P.pos) < o.r) return { label: o.label, act: () => r.take() }; } return null; }
 
+  /* ------------------------------------------------------------ the pages (page.js) */
+
+  days(c) { return this.defs.length ? daysOf(this, KEY_OF[c.dna.id]) : []; }
+  say(k) { return sayOf(k); }
+  rows() { return todayRows(this); }
+  between(from, to) { return between(this, from, to); }
+
   /* ------------------------------------------------------------ being told */
 
   /** A line about somebody else's business, in ordinary talk: one a day at most (campaign.js newsFor). */
@@ -198,7 +209,7 @@ export class Strands {
     for (const d of this.defs) for (const [i, h] of (d.hint || []).entries()) {
       const id = `${d.id}#${i}`; if (h.from !== k || D.said[id] || G.day < h.day[0] || G.day > h.day[1]) continue; const T = this.T(d); if (h.when && !this._try(d, () => h.when(T), false)) continue;
       const m = h.of === null ? null : h.of ? d.moments.find((q) => q.id === h.of) : d.moments.find((q) => q.day > G.day || (q.day === G.day && G.hour < q.hours[1])); if (h.of !== null && (!m || D.m[`${d.id}.${m.id}`] || d.who.some((q) => !T.here(q)))) continue;
-      D.said[id] = G.day; D.said.day = G.day; if (m) D.heard[`${d.id}.${m.id}`] = G.day; return val(h.line, T);
+      D.said[id] = G.day; D.said.day = G.day; const line = val(h.line, T); if (m) D.heard[`${d.id}.${m.id}`] = [k, line]; return line;
     }
     return null;
   }
