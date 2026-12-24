@@ -138,6 +138,22 @@ Lint clean; every ending reached by the tool; every moment seen as a strip, on a
   The epilogues are one paragraph of the ending, hers first, five at most, and it is in the short version.
 - **Checks.** `--breaks` is every interruption; `--saves old.html` reads saves written by an older build; `--life left|all` a whole life; `--cost` draws and time; `--eval` anything else.
 
+## As built: the canal's six (`strands/water/`)
+Makers of things are in `water/props.js`; a step `{ hinge: true }` marks where a moment waits (`water/index.js`). What was bent, and why, is in brackets.
+- **`even` Even numbers** (Quill, Jory, Marrow once). Each thinks that the other must be old and clever; on the sixtieth they pass on the west bridge, ask each other the way, and wait at the wrong ends of it. `left` · `met` (turned round)
+  · `eleven` (knowing: ask the light how old it is) · `far` (the bridge never came down). Leaves a sum chalked on the bridge, and two people leaning there of an evening; or a lamp at either end.
+- **`page` The blank page** (Hollis, Ulric). Everything Ulric says about the empty line is exactly true ("It's extremely well ruled"). `left` (a certified copy of nothing) · `forged` ("The ink's wet." "It was a wet Tuesday.") · `told` · `present` (knowing: put today's
+  date; Ulric takes a register with one name on it). Leaves the page, on an easel by the Hall of Records.
+- **`knock` The knocking** (Brann, Osric). Brann says it's air, Osric says it's eels, and at nine they say goodnight to each other. After Lantern Night it knocks forty-one times. Then Brann, who mends things, comes to mend the knock. `left` (he does) · `kept` · `told`
+  (only if she has been to the other end). Leaves a clamp on a silent pipe, or a hammer on a string and a knock each evening at both ends.
+- **`spoons` Guaranteed for life** (Perrin, Nettle, Osric). [Nettle can't be the partner who left: the bridge has been up for forty-one years. Nobody mentions the partner.] Osric wants to know if Perrin is selling, or staying. `left` ("Guaranteed for life!" "Whose?")
+  · `given` (put down without a word) · `mine` (knowing what will be asked). Leaves two spoons in a jar, and in the last days Nettle's pot in front of Perrin's stall.
+- **`thanks` Nobody thank Marrow** (Marrow, Mina, Dob; Nettle and Osric in the crowd). Marrow hears that something's "going up" and sits down in front of the bridge with a bar. `left` (thanked, with a banner; bolts a door that has no bolt) · `lean` (nobody says a word,
+  and everybody leans on the beam) · `told` (they thank a crate) · `up` (the Watch raised the bridge first). Leaves the banner over the eels, reading ANK YOU, MAR; or a cushion on the beam. Hears what became of the bell in `tone`.
+- **`label` The label** (Dob, Fen; Tamsin once). A parcel "for the young Mender, when they've dried their hands", which Fen threw in the canal fifteen years ago; everything comes down to Dob in the end. `left` (over the rail again, and into the net again) · `open` · `kept`
+  (it goes back to Dob, and is expected). Leaves a towel by the Mender's door, or the parcel on its hook.
+- **Hours.** Over the canal nobody can be had from 9.4 to 14.5 on a tenth day; the grey has the foundry by day 80, the Fish Quay by 90 and the lock by 96, so the last moments come over to this side.
+
 ## As built: the plaza's six (`strands/plaza/`; things in `props.js`, clips in `clips.js`, what people say of it afterwards in `news.js`)
 - **`coat`** Two hooks by one front door, and a yellow coat on the wrong one, every other day. Each has been putting notes in it, and each was brought up not to look in the other's pocket (one pocket each, for school). Day 60: move the letters across, nine inches. Else day 80 it's cut down
   the back, and one half has the buttons and the other has the buttonholes; day 90, do it up with a Sallow in each. `left` two halves on two hooks · `worn` alternate days, and something in the pocket · `buttoned` one coat, two people, out of step. Works whether or not `envelope` made it up between them.
