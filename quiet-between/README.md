@@ -897,3 +897,15 @@ Will's rule: no guns inside a pressurised hull; where they do make sense, someth
 - **The certificate**: Ruth nearly tells her in the cell (21); the crate makes her notice she's never seen it (28); Ruslan says the rest. What it was traded for is for the Return.
 - **Voice**: 21 new Tender lines and five of the lamp's sounds aren't recorded yet, because the ElevenLabs account ran out of credits. They show as text, and the sounds are synthesized. `make.cjs voice <id> lamp`, the same with `lore`, and `make.cjs sfx` make them.
 - **Tests**: `tests/lamp.cjs` (16), `tests/mess-lore.cjs` (3).
+
+### The Return begins: Good Paper (24 Dec)
+Act Three's first chapter (`game/levels/paper.js`, `#paper`), in the Berth Hall, ninety days after she's read out dead.
+
+- **Getting there**: Yusuf's boat, on the tug by the drop bay, once `SAVE.reportedKilled` is set. It's the next marker after *Reported Killed*.
+- **The rooms** are the ones `berth.js` builds. `QB_ROOMS` in `tools/stitch.cjs` says which level is built first; `berth.js` leaves out its own people and story when the mission is `paper`.
+- **Being known**: Idris and Speaker Gauge look round as they talk, and what they can see is a patch of light on the floor. Stay out of it, or keep somebody between. Running makes it quicker. If one of them places her, she walks back to the doors and starts across again; nothing she's bought is lost.
+- **Haggling**: three notes, sixty thousand hours. Three of the guests say something worth knowing, and each gives a cheaper way to buy. Pay full price for everything and Derya puts her own share in.
+- **What it's for**: Okafor's note is dated Day 43, two days after Lowmarket and before the trial. Ruth tells her what the certificate bought. `SAVE.paper` keeps what was spent, what she asked her mother, and whether Derya paid.
+- **Made up for this**: Ilse Varga (the Bible had "name TBD"), Berth Adeyemi, the relief being paid for in borrowed hours.
+- **Voice**: none of Tender's lines here are recorded yet (no credits).
+- **Tests**: `tests/paper.cjs` (16); the bot plays it in `chapter-finish.cjs`.

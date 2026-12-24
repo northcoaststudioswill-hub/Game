@@ -7,7 +7,8 @@ export function build(ctx) {
   {
   scene.background.set(0x020306); scene.fog.color.set(0x0a0c12); scene.fog.near = 30; scene.fog.far = 2000;
   hemi.color.set(0xd8d0c0); hemi.groundColor.set(0x3a2a1a); hemi.intensity = 1.6; keyLight.color.set(0xffe8c8); keyLight.intensity = 1;
-  player.x = 60; player.z = -1.5; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -3 }; // the morning first: the Roll, in the Vaults
+  const N2 = ctx.MISSION === 'paper'; // the second time she comes here (paper.js, which builds on this one): no morning, and other people
+  if (N2) { player.x = 0; player.z = -1.6; BHS.step = 'paper'; } else { player.x = 60; player.z = -1.5; } player.yaw = Math.PI; G.checkpoint = { x: 0, z: -3 }; // the morning first: the Roll, in the Vaults
   // the people at the Roll: the Keeper (her mother), Quill's parents, Sergeant Ledger
   const rollP = [['RUTH', { suit: 0x3a3a40, trim: 0x1a1a20, visor: 0xd8d0c0, stripe: 0xc8c2b0, scale: .9, cls: 'shift' }, 60.9, -12.6, Math.PI],
     ['QUILL\'S MOTHER', { suit: 0x5a4a3a, trim: 0x2a2018, visor: 0xd8c8b0, scale: .9, cls: 'shift' }, 58.4, -10.4, Math.PI * .85],
@@ -17,28 +18,29 @@ export function build(ctx) {
     'QUILL\'S MOTHER': { hair: 0x3a2a1e, hairStyle: 'bun', look: { skin: '#d8b090', iris: ['#2a1a10', '#6a4a2a'], brow: '#3a2a1e', age: 45 } },
     'QUILL\'S FATHER': { hair: 0x2a2420, hairStyle: 'short', look: { skin: '#d0a482', iris: ['#2a1a10', '#6a4a2a'], brow: '#2a2420', male: true, age: 48, stubble: true } },
     LEDGER: { hair: 0x4a3e34, hairStyle: 'buzz', look: { skin: '#e0b896', iris: ['#2a3a4a', '#6a8aa0'], brow: '#4a3e34', male: true, age: 52 } } };
-  BHS.roll = rollP.map(([name, o, x, z, yaw]) => { const h = humanoid({ ...o, ...(RL[name] || {}), anime: !!RL[name], name: name.split(' ')[0], cast: name }); if (h.setHelmet) h.setHelmet(false); h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); return { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; });
+  BHS.roll = (N2 ? [] : rollP).map(([name, o, x, z, yaw]) => { const h = humanoid({ ...o, ...(RL[name] || {}), anime: !!RL[name], name: name.split(' ')[0], cast: name }); if (h.setHelmet) h.setHelmet(false); h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); return { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; });
   USES.push({ id: 'b-roll', x: 60, z: -11.2, r: 1.8, label: () => `${KEY.use}: stand at the Roll`, can: () => BHS.step === 'roll', use: () => { BHS.step = 'rolling'; bhRoll(); } });
   // the newsfeed screen, for later
   BHS.feedTex = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#0b1420'; g.fillRect(0, 0, w, h); g.fillStyle = '#b8431f'; g.fillRect(0, 0, w, 58); g.fillStyle = '#f6ead0'; g.font = '700 38px "Barlow Condensed", sans-serif'; g.fillText('MERIDIAN NEWS', 22, 43); g.fillStyle = '#c9a24f'; g.fillRect(0, 58, w, 4); g.fillStyle = '#7f93a6'; g.font = '26px "Barlow Condensed", sans-serif'; g.fillText('AIR, WATER, LIGHT: ALL STEADY', 22, 110); }, false);
   BHS.feed = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshBasicMaterial({ map: BHS.feedTex })); BHS.feed.position.set(-10.86, 2.6, -12); BHS.feed.rotation.y = Math.PI / 2; level.add(BHS.feed);
   // the guests: the Berthed in their colours, and a few who work for a living
   const guest = (name, o, x, z, yaw) => { const h = humanoid({ ...o, name, cls: name === 'GAUGE' ? 'shift' : name === 'IDRIS' ? 'escort' : 'berthed' }); const g = { name, h, x, z, yaw, ph: rnd(0, 6), talk: 0 }; h.root.position.set(x, 0, z); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); BHS.npcs[name] = g; return g; };
+  BHS.guest = guest; if (!N2) {
   guest('MARGUERITE', { suit: 0x6a5a8a, trim: 0x2a2236, visor: 0xd8d0ff, stripe: 0xc9a24f, scale: .93 }, -2.6, -6, Math.PI * .7);
   guest('TOBIAS', { suit: 0x2c2c34, trim: 0x141418, visor: 0xffe0a0, stripe: 0xc9a24f, scale: 1 }, 1.4, -21, Math.PI);
   guest('STEWARD', { suit: 0x1e3a6a, trim: 0x101c34, visor: 0xbfd8ff, stripe: 0xe8e4d8, scale: .96 }, -1.8, -20.6, Math.PI);
   guest('GAUGE', { suit: 0x5a4a38, trim: 0x2a2018, visor: 0xffd38a, scale: .95 }, 6.4, -4.2, -Math.PI / 2);
-  guest('IDRIS', { kind: 'cordon', suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, anime: true, hair: 0x2a2320, hairStyle: 'short', look: { skin: '#b98a68', iris: ['#20180f', '#5a4630'], brow: '#2a2320', age: 41 } }, -6.4, -3.4, Math.PI / 2); BHS.npcs.IDRIS.h.setHelmet && BHS.npcs.IDRIS.h.setHelmet(false); // bare-headed: it's a party
+  guest('IDRIS', { kind: 'cordon', suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, anime: true, hair: 0x2a2320, hairStyle: 'short', look: { skin: '#b98a68', iris: ['#20180f', '#5a4630'], brow: '#2a2320', age: 41 } }, -6.4, -3.4, Math.PI / 2); BHS.npcs.IDRIS.h.setHelmet && BHS.npcs.IDRIS.h.setHelmet(false); } // bare-headed: it's a party
   // the Berthed, who see a mascot; and the two who serve, who see one of their own in a borrowed uniform
   const BARK = [['A BERTHED GUEST', 'Is that her? She\'s shorter than the statue.'], ['A BERTHED GUEST', 'Apparently she boarded a hauler. With her hands. Do they let them drink?'],
     ['A BERTHED GUEST', 'My grandson wants your autograph, Commander. For his tutor. The tutor\'s Shift, you see, it would mean a great deal to him.'],
     ['A BERTHED GUEST', 'Such a pity about the boy. Quill, was it? Those families do have so many, though.'],
     ['A BERTHED GUEST', 'Tobias found her, you know. Out of the Vaults. Like a stray. Look at her now.'], ['A BERTHED GUEST', 'You must tell me what a hijacking smells like. No, don\'t. I\'m eating.']];
   [[-3, -12, 0x7a2a3a], [-2.2, -13.4, 0x2a5a4a], [3, -11.5, 0x8a6a2a], [2.4, -18.5, 0x3a3a6a], [-6.5, -18, 0x6a2a5a], [6.6, -14, 0x2a4a6a]].forEach(([x, z, c], i) => {
-    guest('GUEST' + x, { suit: c, trim: 0x18141a, visor: 0xffe6c8, stripe: 0xc9a24f, scale: rnd(.92, 1) }, x, z, rnd(0, 6)); BHS.npcs['GUEST' + x].bark = BARK[i]; });
+    guest('GUEST' + x, { suit: c, trim: 0x18141a, visor: 0xffe6c8, stripe: 0xc9a24f, scale: rnd(.92, 1) }, x, z, rnd(0, 6)); BHS.npcs['GUEST' + x].bark = N2 ? null : BARK[i]; });
   const SERVE = [['A SERVER', 'Commander. My brother\'s in the Cordon. Third rescue wing. ...Sorry. We\'re not supposed to talk.'], ['A SERVER', 'There\'s tea in the back that isn\'t this tea. If you want real tea. Ten minutes, it costs, up here. Free, back there.']];
   [[-5.6, -10.2], [5.4, -9.4]].forEach(([x, z], i) => { const h = humanoid({ suit: 0xe8e4d8, trim: 0x2a2a2a, visor: 0xd8c8b0, cls: 'shift', scale: .94, name: 'SERVER' }); h.root.position.set(x, 0, z);
-    blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); const tray = box(.5, .03, .35, mat(null, 0xc9a24f, .3, .9), 0, 0, .25, h.hand || h.root); BHS.npcs['SERVER' + i] = { name: 'SERVER', h, x, z, yaw: i ? -Math.PI / 2 : Math.PI / 2, ph: rnd(0, 6), talk: 0, bark: SERVE[i] }; });
+    blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); const tray = box(.5, .03, .35, mat(null, 0xc9a24f, .3, .9), 0, 0, .25, h.hand || h.root); BHS.npcs['SERVER' + i] = { name: 'SERVER', h, x, z, yaw: i ? -Math.PI / 2 : Math.PI / 2, ph: rnd(0, 6), talk: 0, bark: N2 ? null : SERVE[i] }; });
   // who you can talk to, and what each conversation does
   USES.push({ id: 'b-marg', x: -2.6, z: -6, r: 1.8, can: () => BHS.step === 'marguerite', use: bhMarguerite });
   USES.push({ id: 'b-tobias', x: 1.4, z: -21, r: 2, can: () => BHS.step === 'tobias' || BHS.step === 'ask', use: () => BHS.step === 'tobias' ? bhSteward() : bhAsk() });
@@ -63,7 +65,7 @@ MH.intro = () => {
 const speaks = g => { const c = ctx.capCur; return !!c && (c.who === g.name || !!(g.bark && c.text === g.bark[1])); };
 MH.update = dt => {
   for (const g of BHS.roll || []) { g.ph += dt; g.h.root.rotation.y = g.yaw; g.h.pose(poseFor({ state: speaks(g) ? 'talk' : 'idle', t: G.t + g.x, phase: g.ph, speed: 0 }), 6, dt); }
-  for (const g of Object.values(BHS.npcs)) if (g.bark && !g.barked && BHS.step !== 'roll' && BHS.step !== 'rolling' && Math.hypot(player.x - g.x, player.z - g.z) < 2.4 && !G.choosing) { g.barked = true; g.talk = G.t + 4; say(L(g.bark[0], g.bark[1])); }
+  for (const g of Object.values(BHS.npcs)) if (g.bark && !g.barked && (!g.when || g.when()) && BHS.step !== 'roll' && BHS.step !== 'rolling' && Math.hypot(player.x - g.x, player.z - g.z) < 2.4 && !G.choosing) { g.barked = true; g.talk = G.t + 4; say(L(g.bark[0], g.bark[1])); if (g.heard) g.heard(); }
   for (const g of Object.values(BHS.npcs)) {
     g.ph += dt; if (g.talk > G.t || speaks(g)) g.yaw += angDiff(g.yaw, Math.atan2(player.x - g.x, player.z - g.z)) * dt * 4;
     g.h.root.position.set(g.x, 0, g.z); g.h.root.rotation.y = g.yaw;
@@ -77,7 +79,7 @@ MH.update = dt => {
   {
 MH.world = dt => { harborBall.rotation.y += dt * .002; };
   }
-  for (const g of Object.values(BHS.npcs)) LOOKERS.push(g); // they turn to look at her as she passes
+  if (ctx.MISSION !== 'paper') for (const g of Object.values(BHS.npcs)) LOOKERS.push(g); // they turn to look at her as she passes
   rooms(ctx); sound(ctx); cut(ctx);
 }
 

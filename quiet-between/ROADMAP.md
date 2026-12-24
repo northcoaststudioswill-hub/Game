@@ -18,6 +18,11 @@ Will's answer on guns: not inside a pressurised hull, and wherever they do make 
 - **A. The signal lamp** (done 24 Dec): the voyage ships' signal laser with the limiter out, on Tender's left forearm. Harbor only. Noor gives it to her after the first drop; Quill asks on the Ox why the Cordon doesn't carry. Tap, or hold to draw it in; heat instead of ammunition; two upgrades. Later: use it outside the hull in Acts Three and Four.
 - **B. The thin lore** (done 24 Dec): the Silence, the Asking, the Long Stoppage, Halima Castellanos the Steward. And two facts the ending leans on, which have to be impossible to miss: her father refused to sign the Section Eight survey twenty-two days before his line failed, and her mother traded his line certificate to Tobias for her place in the Cordon.
 - **C. Act Three, The Return** (Bible ch. 14-21): presumed dead and rich, she comes home under an Outworks name. Buying up Lindqvist debt; Okafor and his own files; Idris; Gauge; Anand, who helps and is caught; her mother, who knows her at once; Karaca's price, which is the Spine docks open to his fleet on the night the Charter goes out. Needs the Shift Assembly hall (4, above).
+  1. *Good Paper* (`paper`, done 24 Dec): the Berth Hall as Ilse Varga. Three Lindqvist notes; Idris and Gauge might know her; Okafor's note is dated two days after Lowmarket; her mother knows her from the door and says what the certificate bought.
+  2. *The Advocate's Own Files*: the Structure records archive with Anand. Okafor falls; Anand is caught.
+  3. *Coldwright*: Idris, alone.
+  4. *The Shift Assembly*: Gauge changes sides.
+  5. *Karaca's price*: the Spine docks.
 - **D. Act Four, The Reckoning** (Bible ch. 22-28): Tobias confesses that the whole keel is failing. Releasing the Charter voids every seat, with a fleet at the docks and a second breach starting. Her mother finds her in the Vaults. The ending is the player's: spare the city and pay for it, or win and be emptied.
 
 ## Gameplay and systems

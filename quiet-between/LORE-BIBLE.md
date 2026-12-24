@@ -202,7 +202,7 @@ A famous soldier is used by the rich, destroyed by them in a single night, and s
 
 **II. The Exile (Ch. 5–13).** The convict tug Second Opinion and Harbor's surface. Working stiff, bad at it. Noor hates her. Every site contested. Derya her rival on every job. Early sites: a terraforming station and a crashed lander. Miriam teaches the buried history. Anand's hidden survey arrives in a supply crate; she learns why her father died. The Landing expedition: Miriam dies in the archive, the Charter is found, the truth of the Drowning. A salvage fortune; she takes the tug; Yusuf's ships pull them off-world; she is reported killed in a storm.
 
-**III. The Return (Ch. 14–21).** Presumed dead, rich, Outworks identity (name TBD). Buys Lindqvist debt. Okafor falls through his own files. Confronts Coldwright. Gauge changes sides. Anand helps and is caught. Her mother recognises her. Karaca's price: the Spine docks open to his fleet on the night the Charter is released.
+**III. The Return (Ch. 14–21).** Presumed dead, rich, Outworks identity (working name: Ilse Varga, ore, No. 3 Pit; a real person who lent it). Buys Lindqvist debt. Okafor falls through his own files. Confronts Coldwright. Gauge changes sides. Anand helps and is caught. Her mother recognises her. Karaca's price: the Spine docks open to his fleet on the night the Charter is released.
 
 **IV. The Reckoning (Ch. 22–28).** Tobias confesses the whole keel is failing; the real future is Harbor, which the Charter would upend. Releasing it voids every seat, with Karaca's fleet at the docks and a second breach starting. Her mother finds her in the Vaults. Open ending: spare the city and pay for it, or win and be emptied.
 

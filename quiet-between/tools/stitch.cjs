@@ -41,8 +41,10 @@ for (const [k, f] of Object.entries(QB_SYSTEMS)) f().then(m => m.start(QB_CTX)).
 const QB_LEVELS = {
 ${load}
 };
+// A level that happens in another level's rooms: the rooms are built first, then what's different this time.
+const QB_ROOMS = { paper: 'berth' };
 if (QB_LEVELS[MISSION]) { G.levelLoading = true;
-  QB_LEVELS[MISSION]().then(m => { m.build(QB_CTX); G.levelLoading = false; if (G.beginQueued) begin(); })
+  Promise.all([QB_ROOMS[MISSION], MISSION].filter(Boolean).map(k => QB_LEVELS[k]())).then(L_ => { for (const m of L_) m.build(QB_CTX); G.levelLoading = false; if (G.beginQueued) begin(); })
     .catch(e => { console.error('level failed to load:', MISSION, e); G.levelLoading = false; }); }
 `;
   return { game, mods, names: names.size, parts: manifest.length };
