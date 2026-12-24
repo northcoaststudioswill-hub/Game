@@ -439,7 +439,21 @@ if (part('shore')) {
       (G.I.inp.atk = true),
       adv(28)
     );
-    for (let i = 0; i < 4; i++) cut(-4, G.shore.L.rz * 0.9, -0.3);
+    // somewhere along the edge of the sea with nobody near: beside somebody, the same button is a word with them
+    const quiet = () => {
+      let best = [-1];
+      for (let i = 0; i < 48; i++) {
+        const q = (i / 48) * Math.PI * 2;
+        let r = 2;
+        while (r < 40 && G.shore.edge(Math.sin(q) * r, Math.cos(q) * r) < 0.95) r += 0.1;
+        const x = Math.sin(q) * r,
+          z = Math.cos(q) * r,
+          d = Math.min(...G.shore.things.map((t) => Math.hypot(t.x - x, t.z - z) - (t.r || 0) - (t.reach || 1.8)));
+        if (d > best[0]) best = [d, x, z, q];
+      }
+      return best;
+    };
+    for (let i = 0; i < 4; i++) cut(...quiet().slice(1));
     o.skim = !!L.pins.skim;
     const c = G.live.side.crab;
     for (let i = 0; i < 9 && c && !c.gone; i++) (Object.assign(G.sim.p, { x: c.x * 0.8, z: c.z * 0.8 }), adv(100));

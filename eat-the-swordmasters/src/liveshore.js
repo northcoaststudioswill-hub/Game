@@ -715,7 +715,8 @@ export class Shoreside {
     if (K && !K.gone) {
       const cd = hypot(K.x - p.x, K.z - p.z);
       if (K.go > 0) ((K.go -= dt), (K.a += dt * 0.34));
-      if (cd < 2.6 && K.go <= 0) ((K.go = 1.5), K.n++, this.c.A.play('step'));
+      // from as far off as the biggest person there is, or it could stop behind them and never be got to
+      if (cd < 3.4 && K.go <= 0) ((K.go = 1.5), K.n++, this.c.A.play('step'));
       if (K.n > 4) {
         K.gone = 0.01;
         this.found('crab');
