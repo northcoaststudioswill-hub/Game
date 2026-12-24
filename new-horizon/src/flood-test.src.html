@@ -1664,6 +1664,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
     function batch(g, geo, material, list, shadow) { if (!list.length) return null; var im = new THREE.InstancedMesh(geo, material, list.length); list.forEach(function (t, i) { e3.set(t[6] || 0, t[7] || 0, t[8] || 0); q.setFromEuler(e3); m4.compose(V(t[0], t[1], t[2]), q, V(t[3], t[4], t[5])); im.setMatrixAt(i, m4); }); if (shadow) im.receiveShadow = true; g.add(im); return im; }
     var CYL8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8), brass = mat(0xC79A3E), darkWood = mat(0x3A2418), steel = mat(0x5A5E64), paint = mat(0x6A6E70);
+    // painted pipe. By its colour alone a brown one was taken for timber, and the grain's relief wrapped round it stood up in black stripes
+    function pipeM(c) { return SURF.m(new THREE.MeshLambertMaterial({ color: c }), { kind: 'paint' }); }
     // a turned baluster, a cabin number plate, a gauge face
     var BAL = new THREE.LatheGeometry([[0.018, 0], [0.03, 0.03], [0.02, 0.1], [0.035, 0.28], [0.022, 0.5], [0.032, 0.62], [0.018, 0.78], [0.026, 0.82], [0.018, 0.85]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 6);
     var plateCache = {};
@@ -1699,9 +1701,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         for (var px = b[0] + 1.2; px < b[2] - 0.8; px += 2.6) ports.push([px, 1.3, z + inSide * 0.09]); });
       var dg = new THREE.Group(); g.add(dg); D.detail = dg;
       var woodM = k === 'E' ? steel : (k === 'D' ? mat(0x6A5A44) : darkWood);
+      // a frame stands a little proud of the wall it is set in, the head a little proud of the posts, an open door a finger off its post:
+      // with their faces in one plane the two flickered through each other in dots (found by casting every face of the ship: tests, 'no two faces')
+      jamb.forEach(function (j) { j[3] += 0.012; j[5] += 0.012; }); head.forEach(function (j) { j[3] += 0.03; j[4] += 0.012; j[5] += 0.012; }); leaf.forEach(function (l) { if (l[3] < l[5]) l[0] += 0.022; else l[2] += 0.022; });
+      brk.forEach(function (j) { j[3] += 0.004; j[4] += 0.004; j[5] += 0.004; });
       batch(dg, BOX, woodM, jamb); batch(dg, BOX, woodM, head); D.leafIM = batch(dg, BOX, k === 'D' ? mat(0x7A6A54) : mat(0x5A3420), leaf); D.leafIdx = idx; D.leafT = leaf;
       batch(dg, CYL8, k === 'E' ? steel : brass, rails); FINE.push(batch(dg, BOX, k === 'E' ? steel : brass, brk));
-      FINE.push(batch(dg, CYL8, k === 'D' ? mat(0x8A8E94) : mat(0x9A7A52), pipes), batch(dg, BOX, mat(0x2A2E32), trays), batch(dg, BOX, mat(0x3A3E42), vents));
+      FINE.push(batch(dg, CYL8, pipeM(k === 'D' ? 0x8A8E94 : 0x9A7A52), pipes), batch(dg, BOX, mat(0x2A2E32), trays), batch(dg, BOX, mat(0x3A3E42), vents));
       plates.forEach(function (pl) { var m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.11), new THREE.MeshLambertMaterial({ map: plateTex(pl.txt) })); m.position.set(pl.x, pl.y, pl.z); m.rotation.y = pl.ry; dg.add(m); });
       if (ports.length) { var ring = new THREE.TorusGeometry(0.17, 0.035, 6, 18), glass = new THREE.CircleGeometry(0.16, 16), rings = [], glz = [];
         ports.forEach(function (p) { rings.push([p[0], p[1], p[2], 1, 1, 1]); glz.push([p[0], p[1], p[2], 1, 1, 1, 0, p[2] < 10 ? 0 : Math.PI, 0]); });
@@ -1740,7 +1746,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var tf = new THREE.Mesh(new THREE.CircleGeometry(0.21, 20), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc) })); tf.position.set(0, 1.2, 0.055); tg.add(tf);
       // pipework along the ceiling and down the walls, valve wheels on the risers
       var pp = [], vw = []; [3.4, 16.6].forEach(function (z) { pp.push([32, E.H - 0.2, z, 0.14, 16, 0.14, 0, 0, Math.PI / 2], [50, E.H - 0.34, z, 0.1, 20, 0.1, 0, 0, Math.PI / 2]); for (var x = 26; x < 60; x += 4.5) { pp.push([x, E.H / 2, z + (z < 10 ? 0.1 : -0.1), 0.08, E.H, 0.08]); vw.push([x, 1.1, z + (z < 10 ? 0.22 : -0.22), 1, 1, 1, 0, 0, 0]); } });
-      batch(g, CYL8, mat(0x7A5A3A), pp); batch(g, new THREE.TorusGeometry(0.12, 0.02, 6, 14), mat(0xA8322A), vw);
+      batch(g, CYL8, pipeM(0x7A5A3A), pp); batch(g, new THREE.TorusGeometry(0.12, 0.02, 6, 14), mat(0xA8322A), vw);
       // oil and coal dust underfoot
       var oc = document.createElement('canvas'); oc.width = oc.height = 64; var o2 = oc.getContext('2d'), gr = o2.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(8,8,6,.75)'); gr.addColorStop(1, 'rgba(8,8,6,0)'); o2.fillStyle = gr; o2.fillRect(0, 0, 64, 64);
       var oilM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(oc), transparent: true, depthWrite: false }), oils = []; for (var oi = 0; oi < 26; oi++) { var s = 0.6 + Math.random() * 1.4; oils.push([24 + Math.random() * 38, 0.012, 3.5 + Math.random() * 13, s, s, 1, -Math.PI / 2, 0, Math.random() * 6]); }
@@ -7246,7 +7252,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (rayLamp && !rayLamp.dead) { rayLamp.l.getWorldPosition(rayW); NH_POST.rays = rayW; NH_POST.raysStrength = D.powerOut ? 0 : 0.42; } else NH_POST.rays = null;
   }
   // the world height of the water he can see: under him, or else at the nearest wet spot ahead and to the sides (the reflections need one level)
-  function ssrLevel(E, D, t) { var y = -99, i, a, r, x, z, d; for (i = 0; i < 9 && y < -90; i++) { r = i === 0 ? 0 : i < 5 ? 3 : 7; a = CAM.yaw + [0, 0, 0.9, -0.9, 3.1, 0, 0.7, -0.7, 1.6][i]; x = E.x + Math.sin(a) * r; z = E.z + Math.cos(a) * r; if (x < 2 || x > 90 || z < 1 || z > 19) continue; d = depthAt(E.deck, x, t, z); if (d > 0.04) { ssrV.set(x, d * VIS, z); D.group.localToWorld(ssrV); y = ssrV.y; } } var s = NH_POST.ssr; s.water = y < -90 || s.water < -90 || Math.abs(y - s.water) > 0.4 ? y : s.water + (y - s.water) * 0.25; }
+  function ssrLevel(E, D, t) { var y = -99, i, a, r, x, z, d; for (i = 0; i < 9 && y < -90; i++) { r = i === 0 ? 0 : i < 5 ? 3 : 7; a = CAM.yaw + [0, 0, 0.9, -0.9, 3.1, 0, 0.7, -0.7, 1.6][i]; x = E.x + Math.sin(a) * r; z = E.z + Math.cos(a) * r; if (x < 2 || x > 90 || z < 1 || z > 19) continue; d = depthAt(E.deck, x, t, z); if (d > 0.04) { ssrV.set(x, d * VIS, z); D.group.localToWorld(ssrV); y = ssrV.y; } } var s = NH_POST.ssr; ssrRoom(E, D, s.room); s.water = y < -90 || s.water < -90 || Math.abs(y - s.water) > 0.4 ? y : s.water + (y - s.water) * 0.25; }
+  // what a reflection shows when its ray leaves the picture: the light of the room round him, from the lamps that still burn (one colour, eased)
+  function ssrRoom(E, D, c) { var r = 0.012, g = 0.014, b = 0.018, i, L, d, k; if (D.open) { r = 0.02; g = 0.03; b = 0.05; } else { for (i = 0; i < D.lamps.length; i++) { L = D.lamps[i]; d = (L.x - E.x) * (L.x - E.x) + (L.z - E.z) * (L.z - E.z); if (d > 120 || L.dead || D.powerOut) continue; k = 0.16 / (1 + d * 0.12); r += k; g += k * 0.78; b += k * 0.5; } if (D.powerOut) { r += 0.07; g += 0.012; b += 0.01; } }
+    c[0] += (Math.min(0.34, r) - c[0]) * 0.08; c[1] += (Math.min(0.27, g) - c[1]) * 0.08; c[2] += (Math.min(0.18, b) - c[2]) * 0.08; }
   var ssrV = new THREE.Vector3();
   var MIRROR = new NH_POST.Mirror({ scale: 0.4 }), MIRROR_K = { value: 0 }, mirP = new THREE.Vector3(), mirN = new THREE.Vector3(0, 1, 0), ezW = new THREE.Vector3(), rayW = new THREE.Vector3(), lampW = new THREE.Vector3(), camDir = new THREE.Vector3(), postT = 0, rayLamp = null;
   scene.environment = NH_POST.envMap(renderer, { wall: 0x0C1416, floor: 0x0A100E, lights: [[0, 6.6, 0, 1.6, 0xFFD8A0, 1.4], [7, 3, -6, 0.9, 0xFFC890, 1.1], [-7, 3, 5, 0.9, 0xFFC890, 1.1], [0, 1, 9, 2, 0x2A5A50, 0.8]] });
@@ -7346,6 +7355,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (isE) ex = swimming || G.breath < 0.6 ? 'fear' : 'worried';
       e.exKind = ex; if (e.griefT > 0) ex = 'grief'; if (G.hugT > 0 && (e === G.ezra || e === G.byId.noor || e === G.byId.ila)) ex = 'love';
       if (dist(e, E) < 10) { express(m, ex, dt); NH_ANIM.talk(m, t, e.talkT > 0); NH_ANIM.eyes(m, dt, ex === 'fear'); }
+      if (isE && m.ring) { var rq = 0.9 * (1 - ezSm((d - 0.25) / 0.7)); m.ring.material.opacity += (rq - m.ring.material.opacity) * Math.min(1, dt * 6); m.ring.visible = m.ring.material.opacity > 0.02; } // his mark is for the deck: in the water it lay on the bottom under a swimmer
       if (!isE) {
         var col = (OPTS.cb ? { follow: 0xF0E442, tag: 0xF0E442, go: 0x56B4E9, panic: 0xD55E00, trapped: 0xD55E00, frozen: 0xD55E00, idle: 0xBBBBBB, search: 0xCC79A7 } : { follow: 0xD8A64B, tag: 0xD8A64B, go: 0x74C79C, panic: 0xEE7A55, trapped: 0xEE7A55, frozen: 0xEE7A55, idle: 0x9AA3B2, search: 0xD49BE8 })[e.state] || 0xffffff;
         if (e.family) col = e.state === 'follow' || e.state === 'tag' ? (OPTS.cb ? 0xF0E442 : 0xD8A64B) : (OPTS.cb ? 0xCC79A7 : 0xD49BE8);
@@ -9053,13 +9063,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function bakeGeo(parts, uv, surf) {
     var nv = 0, ni = 0; parts.forEach(function (p) { var g = p.m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
     var P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = uv ? new Float32Array(nv * 2) : null, SB = surf ? new Float32Array(nv * 3) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), vo = 0, io = 0;
-    parts.forEach(function (p) {
+    parts.forEach(function (p, pi) {
       var g = p.m.geometry, a = g.attributes, src = a.position.array, sn = a.normal.array, n = a.position.count, e = p.rel.elements, mt = p.m.material, col = mt.color, sc = mt.vertexColors && a.color ? a.color : null, i, x, y, z, l;
       bakeN.getNormalMatrix(p.rel); var ne = bakeN.elements, flip = p.rel.determinant() < 0;
       var sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
       var tm = null, map = mt.map; if (uv && map) { if (map.matrixAutoUpdate) map.updateMatrix(); tm = map.matrix.elements; }
+      // two pieces built to the same line (a mattress and its bunk, a sign and its board) would share a plane and flicker through each other:
+      // each piece is made larger about its own middle by its own hair's breadth (0.3 to 3.6 mm). Patterned floors and papers stay as laid.
+      var bb = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), gx = 0, gy = 0, gz = 0, mx = (bb.min.x + bb.max.x) / 2, my = (bb.min.y + bb.max.y) / 2, mz = (bb.min.z + bb.max.z) / 2;
+      if (!mt.map) { var hq = (Math.floor(Math.abs(e[12] * 73.1 + e[13] * 37.7 + e[14] * 91.3 + sx * 17 + sy * 29 + sz * 53) * 10) + pi * 7) % 16, gr = 0.0003 + hq * 0.00022, wx = (bb.max.x - bb.min.x) * sx, wy = (bb.max.y - bb.min.y) * sy, wz = (bb.max.z - bb.min.z) * sz; if (wx > 0.004) gx = 2 * gr / wx; if (wy > 0.004) gy = 2 * gr / wy; if (wz > 0.004) gz = 2 * gr / wz; }
       for (i = 0; i < n; i++) {
-        x = src[i * 3]; y = src[i * 3 + 1]; z = src[i * 3 + 2]; var o3 = (vo + i) * 3;
+        x = src[i * 3]; y = src[i * 3 + 1]; z = src[i * 3 + 2]; x += (x - mx) * gx; y += (y - my) * gy; z += (z - mz) * gz; var o3 = (vo + i) * 3;
         if (SB) { var ax = Math.abs(sn[i * 3]), ay = Math.abs(sn[i * 3 + 1]), az = Math.abs(sn[i * 3 + 2]), up = ay >= Math.max(ax, az); SB[o3] = up ? x * sx : (ax > az ? z * sz : x * sx); SB[o3 + 1] = up ? z * sz : y * sy; SB[o3 + 2] = up ? 1 : 0; } // the worn look is laid by each piece's own shape (SURF_BAKED)
         P[o3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
         x = sn[i * 3]; y = sn[i * 3 + 1]; z = sn[i * 3 + 2]; var nx = ne[0] * x + ne[3] * y + ne[6] * z, ny = ne[1] * x + ne[4] * y + ne[7] * z, nz = ne[2] * x + ne[5] * y + ne[8] * z; l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
