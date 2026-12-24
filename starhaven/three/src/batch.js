@@ -52,7 +52,7 @@
   B.away = () => away;
   B.clear = function () { for (const b of B.batches) { for (const it of b.items) if (!it.gone) { it.o.layers.mask = it.mask; if (it.inkO) it.inkO.layers.mask = it.inkMask; } S.gfx.scene.remove(b.mesh); b.mesh.geometry.dispose(); } B.batches = []; items = []; queue = []; B.n = 0; for (const r of gone) hideAll(r); };   /* (what stood in a place she has left was in a batch, and must not come back with it) */
   B.why = o => { const st = state.get(o); return !fits(o) ? 'unfit' : !st ? 'unseen' : st.live ? 'live' : 'alone'; };
-  B.set = (on, keep) => { B.on = on; if (!on) { B.clear(); for (const r of [...gone]) { const q = keep && away && span(r), e = r.matrixWorld.elements; if (q && homeD({ x: e[12] + q[0], z: e[14] + q[1] }) === 0) continue; showAll(r); } if (away && !keep) comeHome(); } };
+  B.set = (on, keep) => { B.on = on; if (!on) { B.clear(); for (const r of [...gone]) { const q = keep && homeD(S.actors.player.pos) > 190 && span(r), e = r.matrixWorld.elements; if (q && homeD({ x: e[12] + q[0], z: e[14] + q[1] }) === 0) continue; showAll(r); } if (away && !keep) comeHome(); } };
   const im = new THREE.Matrix4(), box = new THREE.Box3();
   // the village and its wood are always there, and everywhere else is built hundreds of metres from them: when she is
   // elsewhere none of it is drawn (nor is where each piece stands worked out again every frame)
