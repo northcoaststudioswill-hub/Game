@@ -1,9 +1,9 @@
-// What comes off people, and where it lies afterwards. One mesh of forty small places, drawn in three calls however many are full. A piece
+// What comes off people, and where it lies afterwards. One mesh of thirty odd small places, drawn in three calls however many are full. A piece
 // is a copy of the very part that was knocked off, or a bit out of the box below; it is moved until it lies still and then it costs nothing.
 import * as THREE from 'three';
 import { C, V, G, FSU, FSM, QUAD } from './gfx.js';
 const { sin, cos, PI, min, max, random, abs, sqrt } = Math;
-const SLOTS = 40,
+const SLOTS = 34,
   NV = 100, // corners a piece may have, and
   NI = 480; // three times how many triangles
 const VERT = `attribute vec3 aC,aS;varying vec3 vN,vV,vW,vC;flat varying vec3 A,B;

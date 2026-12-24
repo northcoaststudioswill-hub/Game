@@ -376,28 +376,44 @@ export class React {
   // more of them than there are pictures, or a slow phone would shake people to bits. K: how stiff. D: how soon it is over
   springs(dt, K, D) {
     const n = max(1, Math.ceil(dt / 0.009)),
-      h = dt / n;
-    for (let i = 0; i < n; i++) {
-      this.tv.x += (-this.t.x * K - this.tv.x * D) * h;
-      this.tv.z += (-this.t.z * K - this.tv.z * D) * h;
-      this.t.addScaledVector(this.tv, h);
-      this.twv += (-this.tw * K * 0.8 - this.twv * D) * h;
-      this.tw += this.twv * h;
-      this.bv.x += (-this.b.x * K * 1.9 - this.bv.x * D * 0.7) * h;
-      this.bv.z += (-this.b.z * K * 1.9 - this.bv.z * D * 0.7) * h;
-      this.b.addScaledVector(this.bv, h);
-      this.armv.x += (-this.arm.x * 190 - this.armv.x * 13) * h;
-      this.armv.y += (-this.arm.y * 190 - this.armv.y * 13) * h;
-      this.armv.z += (-this.arm.z * 190 - this.armv.z * 13) * h;
-      this.arm.addScaledVector(this.armv, h);
+      h = dt / n,
+      { t, tv, b, bv, arm, armv } = this;
+    let tx = t.x, tz = t.z, ux = tv.x, uz = tv.z, tw = this.tw, wv = this.twv, bx = b.x, bz = b.z, cx = bv.x, cz = bv.z,
+      ax = arm.x, ay = arm.y, az = arm.z, vx = armv.x, vy = armv.y, vz = armv.z; // prettier-ignore
+    // nobody has touched them for a while: there is nothing to work out
+    const busy = abs(tx) + abs(tz) + abs(tw) + abs(bx) + abs(bz) + abs(ax) + abs(ay) + abs(az) + (abs(ux) + abs(uz) + abs(wv) + abs(vx) + abs(vy) + abs(vz)) * 0.1; // prettier-ignore
+    if (busy > 0.002) {
+      for (let i = 0; i < n; i++) {
+        ux += (-tx * K - ux * D) * h;
+        uz += (-tz * K - uz * D) * h;
+        tx += ux * h;
+        tz += uz * h;
+        wv += (-tw * K * 0.8 - wv * D) * h;
+        tw += wv * h;
+        cx += (-bx * K * 1.9 - cx * D * 0.7) * h;
+        cz += (-bz * K * 1.9 - cz * D * 0.7) * h;
+        bx += cx * h;
+        bz += cz * h;
+        vx += (-ax * 190 - vx * 13) * h;
+        vy += (-ay * 190 - vy * 13) * h;
+        vz += (-az * 190 - vz * 13) * h;
+        ax += vx * h;
+        ay += vy * h;
+        az += vz * h;
+      }
+      let l = hypot(tx, tz),
+        q = l > 0.85 ? 0.85 / l : 1;
+      t.set(tx * q, 0, tz * q);
+      tv.set(ux, 0, uz);
+      l = hypot(bx, bz);
+      q = l > 0.4 ? 0.4 / l : 1;
+      b.set(bx * q, 0, bz * q);
+      bv.set(cx, 0, cz);
+      arm.set(ax, ay, az);
+      armv.set(vx, vy, vz);
+      this.tw = clamp(tw, -1.7, 1.7);
+      this.twv = wv;
     }
-    const lim = (v, m) => {
-      const l = hypot(v.x, v.z);
-      if (l > m) ((v.x *= m / l), (v.z *= m / l));
-    };
-    lim(this.t, 0.85);
-    lim(this.b, 0.4);
-    this.tw = clamp(this.tw, -1.7, 1.7);
     if (this.yv > 0 || this.y > 0) {
       this.y += this.yv * dt;
       this.yv -= 24 * dt;
@@ -415,7 +431,7 @@ export class React {
       gx = clamp((v.x - this.pv.x) * q, -70, 70),
       gz = clamp((v.z - this.pv.z) * q, -70, 70);
     this.pv.copy(v);
-    if (off) return;
+    if (off || abs(gx) + abs(gz) < 0.4) return;
     this.tv.x -= gx * 0.5 * give * dt;
     this.tv.z -= gz * 0.5 * give * dt;
     this.bv.x -= gx * 0.27 * dt;
