@@ -85,6 +85,7 @@ export function places(X) {
     known = () => here.filter((p) => p.on()),
     place = (id) => here.find((p) => p.id === id),
     hasAir = (id) => !['tide', 'under'].includes(id) && c.has('lair');
+  X.been = (id) => !!place(id) && place(id).on();
   const at = { hour: 'day', sky: 'clear', room: {} };
   const rooms = (id) => ROOMSET[id].length + (SEATS.concat(UPSEATS).flat().length && place(id).who().some((k) => notes.met(k)) && !['open1', 'tide'].includes(id) ? 1 : 0); // prettier-ignore
   const view = (id) => {

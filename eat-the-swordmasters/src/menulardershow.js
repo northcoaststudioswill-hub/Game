@@ -21,7 +21,9 @@ function* begin(Y, far, pause = 22) {
   Y.home();
   Object.assign(Y.e, { hp: Y.e.max, post: 0, st: 'idle', d: { ...Y.e.d, turn: 1 } });
   Object.assign(S.p, { hp: S.p.max, dash: 1, combo: -1, comboT: 0, st: 'free', t: 0, streak: 0, dashEnd: -9, parryAt: -9, cutEnd: -9, meter: 3, self: 0, boil: 0, lamps: 0, decoy: null, lastArt: null }); // prettier-ignore
-  S.state = 'tut';
+  S.state = 'fight';
+  S.waves = [];
+  Y.odd = 0;
   Y.edge = 0;
   Y.st.floor.position.z = 0;
   Y.loops++;
@@ -50,7 +52,7 @@ export function* lesson(Y, m) {
   const S = Y.sim,
     p = S.p;
   if (m.on === 'dash') {
-    yield* begin(Y, 5.6, 26);
+    yield* begin(Y, m.c.path ? 2.4 : 5.6, 26); // one of them cuts the way you came, so the way you came goes through them
     yield { dash: 1, dashTo: PI };
     yield* until(() => p.st !== 'dash');
     yield { atk: 1 };
@@ -85,13 +87,14 @@ export function* last(Y, why) {
   if (why === 'back') e.d.turn = 1e-9;
   yield* cuts(Y, L.length - 1, p.form && p.blade === 'drowned');
   if (why === 'back') e.a = p.a;
-  if (why === 'last') S.state = 'fight';
+  Y.odd = why !== 'last'; // as if there were somebody else
   if (why === 'parry') Y.hits.lastParry = S.t + 0.3;
   if (why !== 'edge') Y.edge = 0;
   e.hp = 1;
   e.d.sit = 0;
   yield { atk: 1 };
-  yield* until(() => e.st === 'dead', 150);
+  // some of them turn people round, and go over their heads. Nobody was behind anybody, all the same
+  yield* until(() => (why === 'plain' && (e.a = p.a + PI), e.st === 'dead'), 150);
   yield* wait(126);
 }
 // an art, or two that know each other. fork: which of its two ways it has gone
@@ -165,7 +168,7 @@ export function play(Y, make) {
     const S = Y.sim,
       p = S.p;
     if (Y.press) {
-      Y.press = 0;
+      Y.press = Y.odd = 0;
       if (Y.mine <= 0) {
         // yours now
         it = null;

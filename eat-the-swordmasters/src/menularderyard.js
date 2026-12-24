@@ -101,7 +101,7 @@ export function answers(way = [1, 0]) {
         end = (b) => {
           const x = p.x + far * sin(w + b),
             z = p.z + far * cos(w + b);
-          return hypot(x, z) - (3 * (sin(w + b) * way[0] + cos(w + b) * way[1])) / 4 + (q.zone ? S.zones.filter((o) => hypot(o.x - x, o.z - z) < o.r + 0.6).length * 9 : 0); // prettier-ignore
+          return hypot(x, z) - (3 * (sin(w + b) * way[0] + cos(w + b) * way[1])) / 4 + (q.zone ? S.zones.filter((o) => hypot(o.x - x, o.z - z) < o.r + 0.6).length * 9 + (S.enemies.some((e) => hypot(e.x - x, e.z - z) < 2.8) ? 6 : 0) : 0); // prettier-ignore
         };
       i.dash = 1;
       i.dashTo = w + L.reduce((a, b) => (end(b) < end(a) ? b : a));
@@ -141,7 +141,7 @@ export class Yard {
     const lit = HB.lit,
       mat = HB.mat;
     this.hits = new Hits({
-      scene: this.root, fx: this.fx, cam: this.cam, world: {}, A: this.A, pay: this.pay, you, sim, rig, later, tut: nil, still: c.still, focus: () => ({ x: 0 }), sh: nil, float: nil,
+      scene: this.root, fx: this.fx, cam: this.cam, world: {}, A: this.A, pay: this.pay, you, sim, rig, later, tut: () => this.odd, still: c.still, focus: () => ({ x: 0 }), sh: nil, float: nil,
       off: () => this.edge,
     }); // prettier-ignore
     HB.lit = lit;
@@ -191,6 +191,8 @@ export class Yard {
     S.assist = max(1, this.c.assist());
     S.hitduels = 0;
     S.clearField();
+    S.state = 'fight';
+    S.waves = [];
     this.you = new Squid(this.root);
     (o.dress || this.c.dress)(this.you);
     S.p.blade = o.blade || this.you.bladeId || 'drowned';
@@ -667,7 +669,7 @@ export class Yard {
     this.echo.clear();
     this.you.dispose();
     this.you = this.sim = this.e = this.show = this.drive = this.seen = this.gap = null;
-    this.held = this.edge = this.mute = 0;
+    this.held = this.edge = this.mute = this.odd = 0;
     this.mid = null;
     this.d = 0;
     Object.assign(HB, this.was);

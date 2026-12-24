@@ -1,5 +1,5 @@
 // People and how it is going with each of them; what has been found, and the tune it makes; and all the music heard so far, with somebody dancing to it.
-import { MASTERS, FLOORS } from './data.js';
+import { MASTERS } from './data.js';
 import { ink } from './gfx.js';
 import { Squid, RIGS } from './rigs.js';
 import { Kit } from './kit.js';
@@ -14,7 +14,7 @@ import { parts, opened } from './growth.js';
 import { PINS, TUNE, pitch } from './liverules.js';
 import { THINGS, SHAPE } from './liveplaces.js';
 import { PAL } from './world.js';
-import { THEMES } from './score.js';
+import { THEMES, MAP } from './score.js';
 import { el } from './menu.js';
 import { few } from './menularder.js';
 import { TUNES } from './menulardersay.js';
@@ -229,7 +229,7 @@ export function more(X) {
     // what a save from before anybody was counting must have heard. A place, somebody, a page, or a number of hunts
     knows = (w) =>
       w === 1 || (typeof w === 'number' ? notes.all('hunt') >= w : w[0] === '@' ? PLACE(w.slice(1)) : w[0] === '#' ? notes.told(w.slice(1)) : notes.met(w)), // prettier-ignore
-    PLACE = (id) => notes.told(id) || !!notes.L.place[id] || FLOORS.some((f, i) => f.id === id && notes.all('floor') > i) || (['wheel', 'glass', 'boards'].includes(id) && (led().upper || {}).top > ['wheel', 'glass', 'boards'].indexOf(id)); // prettier-ignore
+    PLACE = (id) => X.been(id);
   let on = null,
     loud = 0,
     beat = 0;
@@ -237,7 +237,8 @@ export function more(X) {
     X.lull();
     on = id;
     beat = 0;
-    c.A.music(id, loud ? 2 : 0);
+    // one of them is somebody else's name as well
+    c.A.music(MAP[id] && MAP[id] !== id ? Object.keys(MAP).find((k) => MAP[k] === id) : id, loud ? 2 : 0);
     if (loud) c.A.heat(0.8);
     [...document.querySelectorAll('#mn-b [data-k^=t_]')].forEach((b) =>
       b.setAttribute('aria-current', String(b.dataset.k === 't_' + id)),
