@@ -10,6 +10,7 @@ import { TAU, lerp, clamp, clamp01, smoothstep, makeRng, noise2 } from '../../..
 import { ROW } from '../../../world/strata.js';
 import { roadLine } from '../../height.js';
 import { ROADS, TABLE, lineZ } from '../../plan.js';
+import { CH as KILN, wx, wz } from '../kiln/plan.js';
 import { C, FY, K, floorR, relief, mapX, mapZ, unX, unZ, onPage, COUNTRY, RINGS, BOWL, KNOLL, HEARTH, WAYS, GAPS } from './plan.js';
 import { bedOf } from './roof.js';
 
@@ -118,6 +119,7 @@ export const JARS = (() => {
   const out = [], R = RINGS.rows, rows = 6; for (let j = 0; j < rows; j++) for (let i = 0; i < 9; i++) { const u = (i - 4) * 0.25 + (j % 2) * 0.05, v = (j - 2.5) * 0.31; if (Math.hypot(u, v) > R.r - 0.2) continue; const c = Math.cos(0.22), s = Math.sin(0.22); out.push([R.x + u * c - v * s, R.z + u * s + v * c, (j + (i + 0.5) / 9) / rows]); }
   return out;
 })();
-/** The kiln's chambers, foot to brow: [x, z, r, turn]. */
-export const CHAMBERS = Array.from({ length: 9 }, (_, i) => { const t = 0.03 + i / 8 * 0.94; return [lerp(KNOLL.ax, KNOLL.bx, t), lerp(KNOLL.az, KNOLL.bz, t), lerp(0.13, 0.2, t), Math.atan2(KNOLL.bx - KNOLL.ax, KNOLL.bz - KNOLL.az)]; });
+/** The kiln up its hill, foot to brow, as it really stands (kiln/plan.js CH): the fire-box, then its five chambers, the last the
+ *  biggest: [x, z, half its width, turn, half its depth, how high]. A little slimmer than the map's scale, so the steps show. */
+export const CHAMBERS = KILN.map((k) => [mapX(wx(k.s, 0)), mapZ(wz(k.s, 0)), k.b / 42, Math.atan2(KNOLL.bx - KNOLL.ax, KNOLL.bz - KNOLL.az), k.a / 43, k.H / 84]);
 void clamp01; void smoothstep; void noise2; void K; void FY; void relief;

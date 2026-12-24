@@ -72,7 +72,7 @@ export class Rows extends Site {
   }
 
   register(I, game) {
-    this.game = game; this.rowInfo = ROWS; registerNotes(); this.done = this.has(FLAGS.rows);
+    this.game = game; this.rowInfo = ROWS; registerNotes(game.lives); this.done = this.has(FLAGS.rows);
     if (this.done) { for (const f of FAULTS) this.saved[f.id] = 1; for (const i of SILENT) this.saved['row' + i] = 1; for (const f of TURNS) this.offs[f.id] = 0; }
     this.rest.register(I, game);
     const J = this.jars, V = (j, dy = 1) => new THREE.Vector3(j.x, j.y + dy, j.z), use = (o) => I.add(o), hands = (j, y, s, fn) => game.controller.startInteract(V(j, y), s, fn);

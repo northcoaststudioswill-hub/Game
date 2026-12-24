@@ -1,4 +1,4 @@
-// The kiln as it is seen close to: the six chambers' shells and everything round them, in a few merged meshes.
+// The kiln as it is seen close to: the fire-box's shell, the five chambers' and everything round them, in a few merged meshes.
 // A generator, a piece at a time (site.js). plan.js says where; collide.js is what stops him.
 
 import * as THREE from 'three';

@@ -53,6 +53,7 @@ export class Keepers {
       if (s.mode !== 'life') return think(dt, player, d);
       if (K.D.hunting(s, d)) { leaveLife(s); s.enter(s.T && s.T.measure ? 'measure' : 'stalk'); s.measureCd = 7; return s.blank(); }
       if (d > DOWN_AT) { leaveLife(s); s.enter('unsketch'); return s.blank(); }
+      if (d < 18) K.D.note('page-first'); if (s.act && s.act.k === 'trace' && s.act.on >= 1 && d < 24) K.D.note('page-trace');
       const P = s.blank(); let a = s.faceYaw - s.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); P.look = clamp(a, -0.9, 0.9); s.erase = 0; if (s.corrections) s.corrections(dt); if (s.quills < 6 && (s.regrow += dt * 0.6) > 1.6) { s.regrow = 0; s.quills++; }
       const A = s.act; if (!A || A.t > A.dur || (A.k === 'sit2') !== !!K.D.sitting) { if (A) leaveLife(s); s.act = K._choose(s, habit, player, d); s.act.t = 0; }
       const m = OWN[s.act.k] ? (s.act.t += dt, s.act.dt = dt, s.sight = null, OWN[s.act.k](s, s.act, P, player, d, K) ? 1 : 0) : live(s, dt, player, d, P);
@@ -116,13 +117,13 @@ const OWN = {
     const there = walk(s, A.at.x, A.at.z, 2.3, 0.35); if (there) face(s, pp.x, pp.z); s.turn(A.dt, 6);
     A.cr += ((player.crouching ? 0.55 : 0) - A.cr) * Math.min(1, A.dt * 7); P.crouch = A.cr; for (const e of player.events) if (e.type === 'jump' && s.hopY <= 0.001) s.hopV = 3;
     A.still = there && player.speed < 0.2 ? (A.still || 0) + A.dt : 0; const u = A.still > 2 ? (A.still - 2) % 6 : 9, m = u < 1.8 ? clamp(u / 0.35, 0, 1) : 0; P.measure = m; if (m) { P.aim = aim(s, pp); if (m > 0.5) s.sight = { p: s._spp.set(pp.x, pp.y + 1.2, pp.z), h: 1.85, at: pp }; }
-    if (A.t > 3 && d < 14) s.drafts.note('mirror'); return !there;
+    if (A.t > 3 && d < 14) { s.drafts.note('mirror'); s.drafts.note('page-across'); } return !there;
   },
   /** The thumb up to the hill nobody drew, or to the one figure that was finished. */
   survey(s, A, P, player, d, K) {
     const done = K.site.has(FLAGS.blank), x = done ? ISLE.x : HILL_OUT.x + 1.6, z = done ? ISLE.z : HILL_OUT.z, h = done ? FIG_H : HILL_OUT.h; if (!A.at) A.at = K._spot(s, 6);
     if (!walk(s, A.at.x, A.at.z, 1, 0.5)) { s.turn(A.dt, 4); return true; } face(s, x, z); s.turn(A.dt, 3);
-    const u = A.t % 5, m = clamp(u / 0.4, 0, 1) * clamp((3.2 - u) / 0.4, 0, 1), t = s._spp.set(x, LEVEL + h * 0.92, z); P.measure = m; P.aim = aim(s, t); P.tilt = 0.25; P.sweep = 0.08 * Math.sin(A.t); if (m > 0.5) s.sight = { p: t, h: 0, faint: !done }; return false;
+    const u = A.t % 5, m = clamp(u / 0.4, 0, 1) * clamp((3.2 - u) / 0.4, 0, 1), t = s._spp.set(x, LEVEL + h * 0.92, z); if (A.t > 3 && d < 24) s.drafts.note('page-survey'); P.measure = m; P.aim = aim(s, t); P.tilt = 0.25; P.sweep = 0.08 * Math.sin(A.t); if (m > 0.5) s.sight = { p: t, h: 0, faint: !done }; return false;
   },
   hunker2(s, A, P, player, d) { s.vel.multiplyScalar(0.8); if (d < 18) face(s, player.pos.x, player.pos.z); else face(s, ISLE.x, ISLE.z); s.turn(A.dt, 2); P.crouch = 0.5 * Math.min(1, A.t * 2); P.look = 0.35 * Math.sin(A.t * 0.5 + s.seed); return false; },
   /** He is holding a pose: round him, as near as the page lets them, drawing him. */

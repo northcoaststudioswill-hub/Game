@@ -286,7 +286,7 @@ across it. They can see the Drafts and hide from them. Past the line, **crumbs**
 where the Drafts correct themselves; they eat the Drafts' footprints, gaps into the ruled ground, and kept lines
 left lying; they grow, split and dry out; they nibble at you if you stand still on blank ground. Scrawls
 **stamp** on them; Hatchers go along the eaten lines and **re-rule** them. All of it goes into the journal
-under **Small lives**. The connection map is in WORLD.md, *The ecosystem*.
+under **Lives**. The connection map is in WORLD.md, *The ecosystem*.
 
 **The valley remembers.** Seven *echoes* wait where the people who lived here once stood: a figure
 drawn in light, kneeling in the chamber, crouched at the stream with a child, cutting stone on the

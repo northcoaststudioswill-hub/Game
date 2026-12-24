@@ -133,6 +133,14 @@ export const MEMORY_TEXT = {
   'heard-the-rows': 'Sang you the verse no one sings.',
   'sang-your-name': 'Sang a note onto the end of your spire name.',
   'laid-the-sherds': 'Watched you lay the sherds in rows.',
+  'stranger-rang-chimes': 'Heard you ring the chimes, and did not go in.',
+  'mended-stranger': 'Mended you, when you came back cracked.',
+  'stranger-fought-nothing': 'Heard you strike something at the Mouth. It did not ring.',
+  'saw-him-write': 'Saw you write a line of light in the air.',
+  'saw-him-write-on-the-blank': 'Saw you write a line past the Mouth, and saw it stay.',
+  'stranger-showed-the-line': 'You drew a line of light for them, and stood by while they thought about it.',
+  'stranger-told-the-line': 'You told them, without a word, what is past the last line.',
+  'sang-at-the-line-together': 'Sang with you standing by, at the Mouth, out over the last line.',
 };
 
 /** A plain word for where the stranger stands with someone. */
@@ -226,4 +234,8 @@ export const DEEDS = [
   { id: 'kolu', for: 'for finding the stones Kolu set on the road down, and singing them back', deed: 'Who Went Down Kolu\'s Road', test: (c) => !!c.flags.koluStones },
   { id: 'low', for: 'for going to the end of all four roads, and bringing something back from each', deed: 'Who Went Where the Roads Go', test: (c) => !!(c.flags.heardNote && c.flags.heardWeight && c.flags.heardBreath && c.flags.heardLine) },
   { id: 'struck', for: 'for being trusted by a struck stone that does not crack', test: (c) => c.trust('brann') >= 0.6 },
+  { id: 'striker', for: 'for standing under the Striker until it had heard itself', deed: 'Who Stood to Be Sounded', test: (c) => !!c.flags.strikerSettled },
+  { id: 'setter', for: 'for walking out of the Setter\'s rows, and leaving them full', deed: 'Who Would Not Be Set', test: (c) => !!c.flags.meruSettled },
+  { id: 'mill', for: 'for staying by the pug-mill until its last column was laid', deed: 'Who Came Up Out of the Clay', test: (c) => !!c.flags.pitsPugged },
+  { id: 'hod', for: 'for the hill that carried its bed so long, and the ground where it put it down', deed: 'Who Eased the Hill', test: (c) => !!c.flags.hodLaid },
 ];

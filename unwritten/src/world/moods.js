@@ -29,7 +29,7 @@ export const BASE = {
   shafts: 1.0,                  // sun shafts
 };
 
-const MOODS = {
+export const MOODS = {
   chamber: { exp: 1.04, wb: [1.08, 1.0, 0.88], sat: 0.96, con: 1.04, lift: [0.034, 0.024, 0.014], gain: [1.05, 1.0, 0.92], haze: 0.0, vig: 0.42, shafts: 1.3 },
   passage: { exp: 0.98, wb: [1.06, 1.0, 0.9], sat: 0.9, con: 1.1, lift: [0.03, 0.022, 0.014], haze: 0.3, vig: 0.46 },
   terrace: { wb: [1.05, 1.0, 0.93], sat: 1.08 },
@@ -43,6 +43,7 @@ const MOODS = {
   chimneys: { wb: [0.99, 1.0, 1.01], con: 1.12, haze: 0.8 },
   arch: { sat: 0.9, con: 1.03, blank: 0.12, haze: 1.2 },
   study: { sat: 0.78, con: 0.97, blank: 0.2, haze: 1.3, hazeCol: [0.92, 0.9, 0.85] },
+  stand: { sat: 0.77, con: 0.98, blank: 0.2, haze: 1.3, hazeCol: [0.92, 0.9, 0.85], vig: 0.22 },
   row: { exp: 1.03, sat: 0.74, con: 0.97, blank: 0.24, haze: 1.5, hazeCol: [0.92, 0.9, 0.85], vig: 0.2 },
   // the way out east: older dry stone, then the long warm haze of the low country opening up below
   gate: { sat: 0.94, wb: [1.04, 1.0, 0.92], con: 1.06, haze: 1.1, vig: 0.3 },
@@ -50,6 +51,25 @@ const MOODS = {
   row18: { sat: 0.82, con: 1.04, lift: [0.012, 0.03, 0.036], haze: 1.4, hazeCol: [0.86, 0.86, 0.8], vig: 0.3 },
   waydown: { exp: 1.05, wb: [1.07, 1.0, 0.89], sat: 1.04, gain: [1.06, 1.0, 0.9], haze: 1.8, hazeCol: [0.98, 0.86, 0.7], vig: 0.16, shafts: 1.25 },
   overlook: { exp: 1.04, sat: 0.8, con: 0.98, blank: 0.18, haze: 1.4, hazeCol: [0.9, 0.88, 0.82], vig: 0.18 },
+  // down the Makers' stair: the haze stands up round him as he goes down into it, warm; then banks of dry beds, close and
+  // plain; the Round is walled in, and harder to look at
+  stairmid: { exp: 1.04, wb: [1.06, 1.0, 0.9], sat: 1.02, gain: [1.05, 1.0, 0.91], haze: 1.8, hazeCol: [0.97, 0.86, 0.71], vig: 0.18, shafts: 1.2 },
+  stairfoot: { exp: 1.01, wb: [1.06, 1.0, 0.91], sat: 1.0, gain: [1.05, 1.0, 0.92], haze: 1.5, hazeCol: [0.96, 0.86, 0.71], vig: 0.27 },
+  domes: { wb: [1.04, 1.0, 0.93], sat: 0.9, con: 1.02, haze: 1.5, hazeCol: [0.93, 0.86, 0.73] },
+  round: { wb: [1.05, 1.0, 0.9], sat: 0.92, con: 1.09, lift: [0.03, 0.028, 0.022], haze: 1.1, hazeCol: [0.94, 0.84, 0.68], vig: 0.32 },
+  // Ahn-Meru: nothing there makes a sound, and the colour has gone quiet with it: pale, level, dust in the air and no
+  // wind in it. The one household in its dome is still warm clay
+  cleft: { wb: [1.01, 1.0, 0.97], sat: 0.88, con: 1.08, haze: 1.0, hazeCol: [0.9, 0.86, 0.78], vig: 0.36 },
+  meru: { exp: 1.03, wb: [1.01, 1.0, 0.97], sat: 0.84, con: 1.0, lift: [0.03, 0.034, 0.034], gain: [1.02, 1.0, 0.97], haze: 1.5, hazeCol: [0.91, 0.89, 0.83], vig: 0.2, shafts: 0.8 },
+  brann: { exp: 1.03, wb: [1.06, 1.0, 0.91], sat: 0.98, lift: [0.034, 0.026, 0.018], haze: 0.9, vig: 0.33, shafts: 1.2 },
+  fallenspire: { sat: 0.8, con: 1.03, haze: 1.3 },
+  spirefloor: { sat: 0.78, con: 1.06, haze: 1.3, vig: 0.27 },
+  // the Clay Pits: raw clay, cut and never fired; the further down, the cooler and wetter
+  pits: { wb: [1.05, 0.995, 0.92], sat: 1.02, con: 1.05, lift: [0.03, 0.026, 0.021], haze: 1.2, hazeCol: [0.94, 0.85, 0.73], vig: 0.22 },
+  pithead: { exp: 1.02, wb: [1.06, 1.0, 0.91], sat: 1.04, haze: 1.4, vig: 0.18 },
+  bench2: { sat: 1.03, con: 1.08, haze: 1.2, vig: 0.26 },
+  pitstair: { con: 1.1, haze: 1.0, vig: 0.34 },
+  pitfloor: { wb: [0.99, 1.0, 1.0], sat: 0.95, con: 1.05, lift: [0.012, 0.028, 0.034], haze: 1.45, hazeCol: [0.85, 0.85, 0.79], vig: 0.31 },
   // the Low Country (low/plan.js): wide, dry and high-skied; under the Way-House's roof it is shade and warm clay; the
   // Rows are kept cool and quiet, the town wet and green, the kiln's hill baked; and north, the page nobody wrote on
   low: { exp: 1.03, wb: [1.05, 1.0, 0.92], sat: 1.05, con: 1.06, gain: [1.05, 1.0, 0.92], haze: 0.3, hazeCol: [0.94, 0.85, 0.72], vig: 0.18, shafts: 1.15 },
@@ -58,6 +78,7 @@ const MOODS = {
   lowtown: { wb: [0.98, 1.0, 1.02], sat: 1.06, con: 1.06, lift: [0.008, 0.03, 0.038], haze: 1.4, hazeCol: [0.82, 0.86, 0.82], vig: 0.24 },
   lowkiln: { exp: 1.02, wb: [1.09, 0.99, 0.87], sat: 1.1, con: 1.08, lift: [0.034, 0.022, 0.014], gain: [1.06, 0.99, 0.9], haze: 1.0, hazeCol: [1.0, 0.84, 0.66], vig: 0.24 },
   lowblank: { exp: 1.05, sat: 0.74, con: 0.97, gain: [1.0, 1.0, 0.98], blank: 0.2, haze: 1.4, hazeCol: [0.92, 0.91, 0.86], vig: 0.16 },
+  hod: { exp: 1.04, wb: [1.04, 1.0, 0.94], sat: 0.98, con: 1.05, haze: 0.6, hazeCol: [0.93, 0.87, 0.77], vig: 0.16 },
 };
 
 const KEYS = Object.keys(BASE);

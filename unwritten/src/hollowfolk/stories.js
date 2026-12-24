@@ -22,7 +22,8 @@ export const STORY_SPOTS = {
 /**
  * cast: who does what while it is on: [act, spot or person, options] (options override the act's own).
  * lines: [who, text, mood], said in order, a few seconds apart, while he is near.
- * note: his journal entry once he has seen it. talk: what each says about it afterwards (once).
+ * note: his journal entry once he has seen it. talk: what each says about it afterwards (once). after: a flag of his the
+ * beat waits for (`flag`, below).
  */
 export const ARCS = [
   {
@@ -114,10 +115,11 @@ export const ARCS = [
         note: 'Oru took Darra out to the Mouth at midday to listen to the quiet past the last line. Darra fidgeted for a long time, and then went still, and said they could hear it being quiet.' },
       { id: 'sing', at: [0.42, 0.62], lead: 'oru',
         cast: { oru: ['singout', 'mouth'] },
-        lines: [['oru', 'For the jars out there. They only ever heard the quiet.', 'calm'], ['oru', '...there. Did you hear the scratching stop?', 'wonder']],
-        note: 'Oru sang at the Mouth, out over the last line, to the row of jars out there that came back blank. While Oru sang, the Drafts did not scratch. They stood and listened. The row looked, for a while, a little more finished.',
+        lines: [['oru', 'Only me, today. For the jars out there. They only ever heard the quiet.', 'calm'], ['oru', '...there. They leave off for it, now. Even for one of us.', 'wonder']],
+        after: 'finale',                                               // everyone goes and sings there first (encounter.js finale)
+        note: 'Oru went back to the Mouth alone and sang a small song out over the last line, to the row of jars out there that came back blank. The Drafts left off scratching and stood for it, as they had for all five. The row looked, for a while, a little more finished.',
         done: 'sang-out',
-        talk: { oru: 'I sang to them, past the line. Something listened. I am not afraid of it now. I think it only wants to be heard back.', brann: 'Oru sang to the nothing at the Mouth. Oru says the nothing listened. ...I believe Oru.' } },
+        talk: { oru: 'I go out and sing to them by myself, some days. Not the big song. A small one, about the weather. They stop for it just the same.', brann: 'Oru goes out to the Mouth alone now, and sings to nothing. ...I have left off calling it nothing.' } },
     ],
   },
 ];
@@ -155,6 +157,7 @@ export class Stories {
     this.onDone = null;                                    // (doneId) → the world changes (main.js)
     this._dayEntries = new Map();
     this.finale = false; this._fin = {};
+    this.flag = () => false;                               // (name) → whether that has happened to him (encounter.js)
   }
 
   /** What is on today: the beats due (one per story), each person in at most one (stories earlier in ARCS first). */
@@ -169,6 +172,7 @@ export class Stories {
       }
       if (st.day >= day) continue;                                       // one beat a day at most
       const B = A.beats[st.beat];
+      if (B.after && !this.flag(B.after)) continue;
       if (Object.keys(B.cast).some((id) => taken.has(id))) continue;
       const entries = {};
       for (const [id, c] of Object.entries(B.cast)) { taken.add(id); entries[id] = [B.at[0], c[0], c[1], { ...(c[2] || {}), story: true }]; }

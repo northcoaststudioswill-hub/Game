@@ -7,6 +7,7 @@ import { makeRng, clamp01, TAU } from '../../../core/math.js';
 import { PLOTS, TOWER, yawAt, at } from './shape.js';
 import { inPlot, quarter } from './build.js';
 import { Blocks, wallRun } from './mason.js';
+import { lookAt } from '../site.js';
 import * as V from './voices.js';
 
 const JAR = (r, h, lid) => [[r * 0.52, 0], [r * 0.88, h * 0.22], [r, h * 0.46], [r * 0.9, h * 0.66], [r * 0.5, h * 0.88], [r * 0.6, h], ...(lid ? [[r * 0.58, h * 1.05], [r * 0.18, h * 1.08], [r * 0.15, h * 1.17], [0, h * 1.17]] : [[r * 0.42, h * 0.97], [0, h * 0.8]])];
@@ -100,7 +101,7 @@ export function* things(env, bins, box) {
       // the lines on the doorpost
       { const n = yaw + Math.PI / 2, f = P.d - 0.21, face = P.door + 0.72 + 0.1 - 0.143, hs = [0.6, 0.69, 0.75, 0.84, 0.9, 0.97, 1.02, 1.1, 1.17, 1.22, 1.3]; void n; for (const [i, h] of hs.entries()) { const w = 0.05 + 0.03 * (i % 3), c = -0.02 + 0.03 * ((i * 5) % 3 - 1), a = L(face, f + c - w), b = L(face, f + c + w), nx = -Math.cos(yaw), nz = Math.sin(yaw); bins.dark.quad([a[0], y + h, a[1]], [b[0], y + h + 0.004, b[1]], [b[0], y + h + 0.02, b[1]], [a[0], y + h + 0.018, a[1]], [nx, 0, nz], 0, 0, 0, 0); }
         look('doorpost', P.door + 0.6, f, 0.95, 'The doorpost', 'Eleven lines cut in the doorpost, one above another. The lowest is just over your knee. The highest is at your chest.', 1.05); }
-      look('pots', 1.75, 0.55, 0.6, 'A row of pots', 'Nine pots on the lowest shelf, each smaller than a cup. The first is hardly a pot. The last would hold water.', 1.45); continue;
+      look('pots', 1.75, 0.55, 0.6, 'The row of pots', 'Nine pots on the lowest shelf, each smaller than a cup. The first is hardly a pot. The last would hold water.', 1.45); continue;
     }
     if (id === 'bath') {
       // a tank with steps down into it, still full; three spouts over it, a drain, a row of flat stones
@@ -155,7 +156,7 @@ export class Floats {
 
 /** The looks, and the bell in the tower's head. answer(): what is down in the court hears it. */
 export function registerThings(site, I, game, looks, answer) {
-  for (const l of looks) I.add({ id: 'low-town-' + l.id, position: l.p, radius: l.r, prompt: 'Look', onInteract: () => site.toast(l.title, l.text, 7) });
+  for (const l of looks) I.add({ id: 'low-town-' + l.id, position: l.p, radius: l.r, prompt: lookAt(l.title), onInteract: () => site.toast(l.title, l.text, 7) });
   const T = TOWER, p = new THREE.Vector3(T.x, T.top + 1.3, T.z); let n = 0;
   I.add({ id: 'low-town-bell', position: p, radius: 1.7, prompt: 'Strike the bell', onInteract: () => game.controller.startInteract(p, 0.8, () => {
     V.bell(game.sound, p); if (game.rings) game.rings.spawn(new THREE.Vector3(T.x, T.top + 0.05, T.z), new THREE.Vector3(0, 1, 0), 2.2); if (!n++) site.toast('The bell', 'A clay bell, for calling down to the gate. From here they could see the gate, and the gutter all the way round, and read the water against the marks on the tower.', 8); if (answer) answer();

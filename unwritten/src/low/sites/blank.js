@@ -86,7 +86,7 @@ export class Blank extends Site {
     if (!F.line) g.player.setFlag('line');
     if (this.taught < 1 && sdGap(p.x, p.z) < 3.2) {
       this.taught = 1; const far = Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > ISLE.ring + 6;
-      if (!F.wrote && !(g.writing && g.writing.laid) || !this.has('lowBlankRub')) { this.flag('lowBlankRub'); this.toast(far ? 'Rubbed out' : 'Out, all round', `<i>${far ? 'The page has been rubbed right through, all the way across the road. It gives out before it gets to the east side.' : 'Nothing joins the round in the middle to the rest of the page.'}</i><br><small>Write (T, d-pad down, or the Write button), look across, and strike to lay the line. Then walk it.</small>`, 9); }
+      if (!F.wrote && !(g.writing && g.writing.laid) || !this.has('lowBlankRub')) { this.flag('lowBlankRub'); this.toast(far ? 'Rubbed out' : 'Out, all round', `<i>${far ? 'The page has been rubbed right through, all the way across the road. It gives out before it gets to the east side.' : 'Nothing joins the round in the middle to the rest of the page.'}</i><br><small>${{ gamepad: 'Press d-pad down to write', touch: 'Tap Write' }[g.input.lastDevice] || 'Press T to write'}, look across, and strike to lay the line. Then walk it.</small>`, 9); }
     }
   }
 
@@ -111,7 +111,7 @@ export class Blank extends Site {
     const hurt = this.fight.busy && Math.hypot(p.x - ISLE.x, p.z - ISLE.z) < ISLE.r + 1; if (hurt) { const q = this.fight.haven(p); if (q) { p.x = q.x; p.z = q.z; } }
     c.teleport(p.x, p.y + 0.1, p.z, c.yaw); if (g.drafts) g.drafts.kb.set(0, 0, 0); g.post.pulse('erase', 0.9); g.sound.smudge(c.pos); g.input.rumble(0.4, 0.3, 160);
     if (hurt) { const H = g.player.health; if (H.current > 9) g.player.damage(8, 'blank'); if (g.drafts) g.drafts.graceT = 1.3; const b = this.fight.boss; if (b && b.mode === 'stalk') b.cd = Math.max(b.cd, 1.1); }
-    if (P.falls === 1) this.toast('Not there', 'There is nothing down there to land on. He is drawn again at the edge.', 5);
+    if (P.falls === 1) this.toast('Not there', 'There is nothing down there to land on. You are drawn again at the edge.', 5);
   }
 
   awake() { return this.fight.busy || this.keepers.awake; }

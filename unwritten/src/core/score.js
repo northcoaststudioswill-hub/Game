@@ -11,14 +11,14 @@
 // Modes by place (all on D, so moving between places changes colour, not key):
 //   the Hollow, the valley: D dorian · the Clay Shelf and the chamber: D major pentatonic (warm, close)
 //   the Makers' walls: D aeolian (the past) · past the Mouth: open fifths and seconds, high and sparse
-//   (nothing there is written yet) · the Low Country: open fifths, wide apart; the Rows: hardly anything · night: the same mode, lower, slower, sparser.
+//   (nothing there is written yet) · the Low Country: open fifths, wide apart; the Rows: hardly anything · Ahn-Meru: all but nothing · night: the same mode, lower, slower, sparser.
 // At the finale the bed opens up and the jars play Oru's four-note figure (the song over the last line).
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const D = 146.83;                                         // D3
 const hz = (semi) => D * Math.pow(2, semi / 12);
 
-const MODES = {
+export const MODES = {
   dorian: { scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 10, 5, 7, 3, 10], gap: [1.6, 4.5], reg: 12 },
   penta: { scale: [0, 2, 4, 7, 9], prog: [0, 7, 9, 4, 0, 5], gap: [1.8, 4.8], reg: 12 },
   aeolian: { scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 8, 3, 10, 5, 7], gap: [2.6, 6.5], reg: 12 },
@@ -27,10 +27,18 @@ const MODES = {
   wide: { scale: [0, 2, 5, 7, 9], prog: [0, 5, 7, 2, 0, 10], gap: [3.2, 8.5], reg: 12, open: true, bed: 0.75 },
   hush: { scale: [0, 7], prog: [0, 7], gap: [18, 34], reg: 12, open: true, bed: 0.12, jar: 0.4 },
   deep: { scale: [0, 2, 3, 7, 8], prog: [0, 8, 3, 7], gap: [3.4, 8], reg: 0 },
+  // Ahn-Meru: nothing there makes a sound. One low fifth he may not be sure of, and a single far-off note once in a long while
+  still: { scale: [0, 7], prog: [0], gap: [40, 75], reg: 0, open: true, bed: 0.07, jar: 0.28 },
 };
-const PLACE_MODE = {
+/** Every place (world/places.js) has one. */
+export const PLACE_MODE = {
+  hollow: 'dorian', basin: 'dorian', bridge: 'dorian', pool: 'dorian', dais: 'dorian',
+  gate: 'aeolian', kolu: 'dorian', row18: 'hush', waydown: 'wide', stairmid: 'wide', stairfoot: 'dorian', domes: 'aeolian', round: 'deep',
+  cleft: 'hush', meru: 'still', brann: 'hush', fallenspire: 'still', spirefloor: 'still',
+  pits: 'deep', pithead: 'dorian', bench2: 'deep', pitstair: 'deep', pitfloor: 'deep',
+  hod: 'wide',
   low: 'wide', lowhouse: 'penta', lowrows: 'hush', lowtown: 'deep', lowkiln: 'aeolian', lowblank: 'blank',
-   chamber: 'penta', passage: 'penta', terrace: 'penta', shelf: 'penta', ruins: 'aeolian', chimneys: 'aeolian', arch: 'blank', study: 'blank', row: 'blank', overlook: 'blank' };
+  chamber: 'penta', passage: 'penta', terrace: 'penta', shelf: 'penta', ruins: 'aeolian', chimneys: 'aeolian', arch: 'blank', study: 'blank', stand: 'blank', row: 'blank', overlook: 'blank' };
 const SONG = [0, 3, 7, 5];                                // Oru's figure, in scale steps from D (dorian)
 const JAR = [[1, 1], [2.76, 0.42], [5.4, 0.18], [8.93, 0.07]];   // partials of a struck jar
 

@@ -26,17 +26,11 @@ import { Scrawl } from './scrawl.js';
 import { SCRAWL } from './anatomy.js';
 import { clamp, lerp, ease, CONS, TERRA, TELL_LEAD } from './draft.js';
 import { cue } from './cues.js';
-import { NOTES, KINDS } from './notes.js';
 
 export const CORRECTED = {
   ...SCRAWL, kind: 'corrected', scale: 2.05, hp: 40, paper: '#efe4cb', accent: '#b4532f', tone: 0.06, annotate: true,
   tempo: { run: 1, wind: 0.74, lunge: 0.95, measure: false, retreat: 0, held: 0, reach: false, rule: false, dmg: 14, heavy: true, hw: 4.4 },
 };
-NOTES.corrected = 'There are three of it in the one place, and they do not agree. Only one is inked at a time. The others hang about it a beat late, and when I thought I had it, it was one of the others.';
-NOTES['corrected-ground'] = 'It corrects the page the way it corrects itself. Where it leans the heel of its hand the squares go grey, and then they are not there.';
-NOTES['corrected-last'] = 'Two tries it gave up. The third stopped changing. It stood with one arm not done and waited, and it was the first Draft I had seen that was not trying to be something else.';
-NOTES['corrected-done'] = 'I put one line through it and it took it. It is stone from the feet up now, as good as anything they finished, and it looks out over the written land.';
-KINDS.splice(6, 0, { id: 'corrected', name: 'The Corrected', sub: 'three tries at one figure', notes: ['corrected', 'corrected-ground', 'corrected-last', 'corrected-done'] });
 
 const LAG = 9;                                        // how many redraws back the others may be
 const QUEUE = [['chain', 'rub', 'lane', 'chain', 'rule'], ['rule', 'again', 'chain', 'lane', 'rub', 'chain']];

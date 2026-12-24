@@ -26,7 +26,7 @@ export default async ({ ev, page, assert }) => {
   assert(r.jump[1] > -76, 'put down in the deep, he is taken out to the spring: ' + r.jump);
   // the weights: at work in the upper street, and coming to where he wades; and the little town on the far rim
   r = await ev(() => { const g = window.g, s = window.S, o = {}; g.teleportTo(...pol(-112, 39.4), 0); const n = s.net.casts; for (let i = 0; i < 60; i++) g.simulate(0.5, {}, 1 / 30); o.casts = s.net.casts - n; const Q = s.net.nets[0]; o.near = Math.hypot(Q.x - g.controller.pos.x, Q.z - g.controller.pos.z); o.hp = g.player.health.current; const m = pol(112, 48.8), c = pol(112, 50.2); g.teleportTo(...m, Math.atan2(c[0] - m[0], c[1] - m[1])); g.simulate(0.3, {}); o.model = use(0.4); return o; });
-  assert(r.casts > 3 && r.near < 6 && r.hp > 99 && r.model === 'Look', 'the weights, and the little town: ' + JSON.stringify(r));
+  assert(r.casts > 3 && r.near < 6 && r.hp > 99 && r.model === 'Look at the little town', 'the weights, and the little town: ' + JSON.stringify(r));
   // the rest
   r = await ev(() => { const g = window.g, s = window.S; const a = s.spring.cupAt; g.teleportTo(719, 112, Math.atan2(a.x - 719, a.z - 112)); walk([[(719 + a.x) / 2, (112 + a.z) / 2]]); const said = use(2.2); g.simulate(1, {}); return { said, lit: s.spring.rest.lit, last: g.low.lastRest, at: P() }; });
   assert(r.said === 'Fill a cup' && r.lit && r.last === 'town', 'the spring: ' + JSON.stringify(r));

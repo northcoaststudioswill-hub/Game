@@ -44,13 +44,13 @@ export function* buildHouse(site) {
   { const m = out.jars = new THREE.InstancedMesh(smallJarGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }), JARS.length), M = new THREE.Matrix4(); m.name = 'house-floor-jars'; m.receiveShadow = true;
     JARS.forEach(([x, z], i) => { M.makeRotationY(i * 1.7); M.scale(_v.set(0.15, 0.13 + 0.012 * Math.sin(i * 2.3), 0.15)); M.setPosition(x, y(x, z) - 0.004, z); m.setMatrixAt(i, M); }); m.computeBoundingSphere(); site.near.add(m); }
   yield; yield* smallTown(ware); yield;
-  CHAMBERS.forEach(([x, z, r, yaw], i) => {      // each chamber a barrel lying across the hill, a step above the last
-    const L = r * 2.1, g = new THREE.CylinderGeometry(0.098, 0.105, L, 10, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateX(-Math.PI / 2);
-    const y0 = y(x, z) + 0.012, shade = i % 2; ware.add(g, [x, y0, z], yaw, [1, 1.12, 1], (p, n, c) => { c.copy(CLAY.terra).lerp(CLAY.umber, 0.12 + 0.2 * shade); if (Math.abs(p.x) > L / 2 - 0.003) c.lerp(CLAY.ochre, 0.4); });
-    ware.add(box(L, 0.08, 0.21), [x, y0 - 0.035, z], yaw, 1, CLAY.sand);
+  CHAMBERS.forEach(([x, z, r, yaw, d, h], i) => {      // the fire-box, and each chamber a barrel lying across the hill, a step above the last
+    const L = r * 2.1, g = new THREE.CylinderGeometry(0.98, 1.05, L, 10, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateX(-Math.PI / 2);
+    const y0 = y(x, z) + 0.012, shade = i % 2; ware.add(g, [x, y0, z], yaw, [1, h, d], (p, n, c) => { c.copy(CLAY.terra).lerp(CLAY.umber, i ? 0.12 + 0.2 * shade : 0.6); if (Math.abs(p.x) > L / 2 - 0.003) c.lerp(CLAY.ochre, 0.4); });
+    ware.add(box(L, 0.08, d * 2.1), [x, y0 - 0.035, z], yaw, 1, CLAY.sand);
     for (const sd of [-1, 1]) ware.add(box(0.012, 0.055, 0.06), [x + Math.cos(yaw) * (L / 2 + 0.002) * sd, y0 + 0.03, z - Math.sin(yaw) * (L / 2 + 0.002) * sd], yaw, 1, CLAY.dark);
   });
-  { const [x, z] = CHAMBERS[8]; ware.add(lathe([[0.075, 0], [0.06, 0.2], [0.07, 0.25], [0.045, 0.25], [0.04, 0.1]], 8), [x + 0.14, y(x, z) + 0.05, z - 0.02], 0, 1, CLAY.umber); }
+  { const [x, z, , , d] = CHAMBERS[CHAMBERS.length - 1]; ware.add(lathe([[0.075, 0], [0.06, 0.2], [0.07, 0.25], [0.045, 0.25], [0.04, 0.1]], 8), [x + d + 0.05, y(x, z) + 0.05, z - 0.06], 0, 1, CLAY.umber); }
   yield;
 
   // ---- the hearth, and the benches round it

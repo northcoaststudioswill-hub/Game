@@ -78,7 +78,7 @@ export const SHORTCUT = [{ id: 'arena-west', x: 281.5, z: 36.9, w: 2.2, y: -63.6
 export const DOOR = { x: 276.8, z: 37.2, yaw: Math.PI / 2, width: 2.0 };
 
 /** The way on, east: the Makers' road leaves the ring between domes 8 and 0, toward the rows still asleep down
- *  the valley. Choked with sand for now: seen, not walked (the bounds stop short of it). */
+ *  the valley. Drifted with sand, and walked: out to the Clay Pits (meru/level/roadeast.js cuts it), once the Setter is still. */
 export const WAY_ON = { x: 333, z: 35, toward: { x: 420, z: 40 } };
 
 /** Ahn-Meru's own ground covers this rectangle, except the Descent's (west of x 272 and more than AHN_CUT from A). */

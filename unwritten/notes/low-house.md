@@ -18,7 +18,7 @@ stands over the roof, and is seen from all over the country.
 points down the road outside. The beds of colour in the paving follow the country's own heights: they are its
 contours. The roads are let into it in teal, a ring of red clay goes round each place, and there is a little of each
 place there: the Rows, forty-odd jars no longer than his hand; the town, roofs in a bowl with water over them; the
-kiln, nine chambers up a knoll; and north of the last line, slabs with nothing on them. Someone who could not read
+kiln, its fire-box and five chambers up a knoll; and north of the last line, slabs with nothing on them. Someone who could not read
 could stand by the hearth and see where to go.
 
 **What was left.** A hearth of ringed ash under a clay cover, as it is left at night. Five curved benches, each hollowed

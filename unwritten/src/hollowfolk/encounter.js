@@ -11,6 +11,7 @@
 // to them, and clearer still with time spent among them.
 
 import { CARRIED } from './carried.js';
+import { sinceTopic, sinceKey } from './since.js';
 import * as THREE from 'three';
 import { Dialogue } from '../ui/dialogue.js';
 import { Voices, MOOD_OF } from './voice.js';
@@ -36,6 +37,7 @@ export class Encounters {
     this.voices = prev ? prev.voices : new Voices(game.sound);
     this.script = null; this.wait = null; this.answer = undefined; this.speaker = null;
     this.gestT = 0; this.cooldown = 0; this.songT = 3; this._deedT = 2;
+    if (this.v.stories) this.v.stories.flag = (k) => !!(this.g.sandbox || this.g.player.progress.flags[k]);      // (the sandbox plays any of them)
     this.items = [];
     this._a = new V(); this._b = new V(); this._glance = null;
   }
@@ -252,6 +254,9 @@ export class Encounters {
     // the end of a story of theirs he saw: they say something about it, once (stories.js)
     const ST = this.v.stories && this.v.stories.topic(p);
     if (ST) return ST;
+    // where he has been since the stair head, each once (since.js); it can be more than one line, and want an answer
+    const SI = sinceTopic(p, F, !!this.pending(p));
+    if (SI) return [true, SI.say[0][0], SI.say[0][1], sinceKey(SI), SI];
     const L = {
       oru: [
         [LV.has('sherd-first') && once('told-sherd'), 'You have met the little rows. That is what we call them: they wear the pieces of the rows that broke. When we sing they come and sit. I think something in the glaze still remembers listening.', 'wonder', 'told-sherd'],
@@ -259,7 +264,7 @@ export class Encounters {
         [k('heard-scratching') && once('told-scratching'), 'At the Mouth there was a scratching, past the line. Like a stylus dragged over a dry pot. Nothing out there is fired. Nothing out there should make a sound at all.', 'question', 'told-scratching'],
         [k('stranger-fought-nothing') && once('told-nothing'), 'You struck at the air by the Mouth, and I heard you hit something. Something that did not ring. ...I would like you not to tell me what it was.', 'question', 'told-nothing'],
         [k('mended-stranger') && once('told-mend'), 'When you come back thin at the edges, come to me. A long note holds a thing together. It held me, once, after the walkers.', 'calm', 'told-mend'],
-        [DS.has('woke') && once('told-drafts'), 'You went past the Mouth. You came back looking over your shoulder. Hiv used to say the quiet out there is not empty, only unsounded. I never asked him what he meant.', 'wonder', 'told-drafts'],
+        [DS.has('woke') && once('told-drafts'), 'You went past the Mouth. You came back looking over your shoulder. Hiv used to say the quiet out there is not empty, only unsounded. I never asked them what they meant.', 'wonder', 'told-drafts'],
         [!!F.koluStones && once('told-kolu'), 'You found Kolu\'s stones on the road down. Kolu set one every spring, going to trade songs at Ahn-Meru. A note out, and a note back. ...The last spring, only out.', 'sad', 'told-kolu'],
         [!!F.wayDown && !F.koluStones && once('told-waydown'), 'You went down the dry bed, to the top of the Makers\' stair. Kolu used to go that way. I have never gone further than the Low Gate.', 'wonder', 'told-waydown'],
         [!!F.lowGate && !F.wayDown && R.trust > 0.15, 'Past Liri\'s stones the old river goes out through the wall. Kolu\'s road. It is a long way down.', 'calm'],
@@ -288,7 +293,7 @@ export class Encounters {
         [k('stranger-fought-nothing') && once('told-nothing'), 'Oru says you were fighting the air at the Mouth. Oru also says the air lost. ...Walker. What is out there?', 'warn', 'told-nothing'],
         [k('mended-stranger') && once('told-mend'), 'Next time hold still. Slip does not set on a thing that fidgets. ...And do not get cracked.', 'calm', 'told-mend'],
         [DS.has('woke') && R.trust > 0.1 && once('told-drafts'), 'You go out past the Mouth and come back scratched. Scratched like a pot, not like a walker. I know the difference.', 'warn', 'told-drafts'],
-        [!!F.wayDown && once('told-waydown'), 'You stood at the top of the stair. You could see it from there? ...Ahn-Meru. I came up those steps. I do not go back down them.', 'sad', 'told-waydown'],
+        [!!F.wayDown && !F.meruReached && !F.brannKiln && once('told-waydown'), 'You stood at the top of the stair. You could see it from there? ...Ahn-Meru. I came up those steps. I do not go back down them.', 'sad', 'told-waydown'],
         [!!F.sawOpenedRow && R.trust > 0.1 && once('told-row18'), 'You found the row down the valley. The glass. ...That is the way the walkers came. Do not stand on it long.', 'warn', 'told-row18'],
         [!!F.hivSeat, 'You climbed the Chimneys. Hiv used to sit up there to hear which way the wind was going. ...Do not fall off.', 'warn'],
         [!!F.stonesSet && R.trust > 0.1, 'You raised the stones. I would have, this spring. ...They are level, too.', 'calm'],
@@ -551,41 +556,75 @@ export class Encounters {
     yield wait(Math.max(5, Q.text.length * 0.05));
   }
 
+  /** Something of his own he has for this one, which goes before anything they ask of him: the end of the journey for Oru, what
+   *  the Low Country left in him, the line of light. */
+  pending(p) {
+    const F = this.g.player.progress.flags, J = this.g.journey, K = this.g.keeps && this.g.keeps.carried(p.id);
+    if (p.id === 'oru' && J && J.readyToTell) return { act: 'tell' };
+    if (K) return { act: 'carried', K };
+    return p.id === 'oru' && F.wrote && !F.showedLine ? { act: 'line' } : null;
+  }
+
+  /** All he could do now, talking with this one, the ones that matter most first. */
+  chatOptions(p) {
+    const oru = p.id === 'oru', P = this.pending(p), F = this.g.player.progress.flags, K = this.g.keeps && this.g.keeps.carried(p.id), out = [];
+    const spire = oru && this.lore.deeds.length > this.lore.sung, history = oru && this.nextHistory();
+    if (P && P.act === 'tell') out.push({ label: 'Tell Oru what is past the last line', note: 'the end of this journey', act: 'tell' });
+    if (K) out.push({ ...CARRIED[K.id].ask, act: 'carried' });
+    if (oru && F.wrote && !F.showedLine) out.push({ label: 'Draw a short line of light in the air between you', note: 'show Oru what you can do past the Mouth', act: 'line' });
+    if (spire) out.push({ label: 'Ask Oru what the spire keeps of you', note: 'notes waiting in your name', act: 'spire' });
+    if (history) out.push({ label: 'Sit, and wait for Oru to remember', note: 'a history of the Hollow', act: 'history' });
+    if (this.canShowSherds(p)) out.push({ label: 'Hold out the sherds you carry', note: 'pieces of a fired jar, from the valley', act: 'sherds' });
+    if (this.untold(p)) out.push({ label: 'Touch your chest, then turn your palm to them', note: 'ask about their name', act: 'name' });
+    out.push({ label: 'Hold out an open hand', act: 'offer' });
+    if (!spire) out.push({ label: 'Bow your head', act: 'bow' });
+    if (!history) out.push({ label: 'Just listen', act: 'still' });
+    return out;
+  }
+
+  /** Ask, four at most at a time (there are four buttons): when there are more, the last turns to the rest of them, and round again. */
+  *askPaged(all) {
+    if (all.length <= 4) return all[yield ask(all)] || null;
+    for (let at = 0; ; at = at + 3 >= all.length ? 0 : at + 3) {
+      const page = [...all.slice(at, at + 3), { label: 'Something else', act: 'more' }], o = page[yield ask(page)];
+      if (!o || o.act !== 'more') return o || null;
+    }
+  }
+
   *chat(p) {
-    const [, text, mood, said] = this.topic(p);
+    const [, text, mood, said, since] = this.topic(p);
     if (said) p.remember(said);
     const keepTask = p.direct;
     p.direct = { at: null, emotion: mood === 'warn' ? 'suspicion' : mood === 'happy' ? 'happiness' : 'neutral', sit: p.task && p.task.act.sit };
-    yield* this.line(p, text, mood, mood === 'warn' ? 'a low hum' : mood === 'question' ? 'a rising chirp' : mood === 'happy' ? 'a bright warble' : 'a soft resonance');
-    const opts = [
-      { label: 'Hold out an open hand', act: 'offer' },
-      { label: 'Bow your head', act: 'bow' },
-      { label: 'Just listen', act: 'still' },
-    ];
-    if (this.untold(p)) opts.push({ label: 'Touch your chest, then turn your palm to them', note: 'ask about their name', act: 'name' });
-    if (p.id === 'oru' && this.nextHistory()) opts.splice(2, 1, { label: 'Sit, and wait for Oru to remember', note: 'a history of the Hollow', act: 'history' });
-    if (p.id === 'oru' && this.lore.deeds.length > this.lore.sung) opts.splice(1, 1, { label: 'Ask Oru what the spire keeps of you', note: 'notes waiting in your name', act: 'spire' });
-    if (this.canShowSherds(p)) opts.push({ label: 'Hold out the sherds you carry', note: 'pieces of a fired jar, from the valley', act: 'sherds' });
-    const F = this.g.player.progress.flags;
-    if (p.id === 'oru' && F.wrote && !F.showedLine) opts.push({ label: 'Draw a short line of light in the air between you', note: 'show Oru what you can do past the Mouth', act: 'line' });
-    const K = this.g.keeps && this.g.keeps.carried(p.id);
-    if (K) opts.unshift({ ...CARRIED[K.id].ask, act: 'carried' });
-    const J = this.g.journey;
-    if (p.id === 'oru' && J && J.readyToTell) opts.unshift({ label: 'Tell Oru what is past the last line', note: 'the end of this journey', act: 'tell' });
-    const pick = yield ask(opts);
-    if (opts[pick] && opts[pick].act === 'tell') { yield* this.tellOru(p); p.direct = null; return; }
-    if (opts[pick] && opts[pick].act === 'carried') { yield* this.carried(p, K); p.direct = keepTask; return; }
-    if (opts[pick] && opts[pick].act === 'line') { yield* this.showLine(p); p.direct = keepTask; return; }
-    if (opts[pick] && opts[pick].act === 'spire') { yield* this.spireName(p); p.direct = keepTask; return; }
-    if (opts[pick] && opts[pick].act === 'sherds') { yield* this.showSherds(p); p.direct = keepTask; return; }
-    if (opts[pick] && opts[pick].act === 'name') { yield* this.nameStory(p); p.direct = keepTask; return; }
-    if (opts[pick] && opts[pick].act === 'history') { yield* this.remembrance(p); p.direct = keepTask; return; }
-    if (pick === 0) { this.perform('offer', 3); this.remember(p, 'stranger-offered-hand', p.id === 'brann' ? 0.03 : 0.06, 0.05); }
-    else if (pick === 1) { this.perform('bow', 3); this.remember(p, 'stranger-bowed', 0.05, 0.03); }
-    else if (pick === 2) { this.perform('open', 3); p.rel.familiarity = clamp(p.rel.familiarity + 0.04, 0, 1); }
+    yield* this.line(p, text, mood, since ? since.say[0][2] : mood === 'warn' ? 'a low hum' : mood === 'question' ? 'a rising chirp' : mood === 'happy' ? 'a bright warble' : 'a soft resonance');
+    if (since) {
+      for (const l of since.say.slice(1)) yield* this.line(p, ...l);
+      if (since.asks) { yield* this.showSince(p, since); p.direct = keepTask; return; }
+    }
+    const o = yield* this.askPaged(this.chatOptions(p)), act = o ? o.act : '';
+    if (act === 'tell') { yield* this.tellOru(p); p.direct = null; return; }
+    if (act === 'carried') { yield* this.carried(p, this.g.keeps.carried(p.id)); p.direct = keepTask; return; }
+    if (act === 'line') { yield* this.showLine(p); p.direct = keepTask; return; }
+    if (act === 'spire') { yield* this.spireName(p); p.direct = keepTask; return; }
+    if (act === 'sherds') { yield* this.showSherds(p); p.direct = keepTask; return; }
+    if (act === 'name') { yield* this.nameStory(p); p.direct = keepTask; return; }
+    if (act === 'history') { yield* this.remembrance(p); p.direct = keepTask; return; }
+    if (act === 'offer') { this.perform('offer', 3); this.remember(p, 'stranger-offered-hand', p.id === 'brann' ? 0.03 : 0.06, 0.05); }
+    else if (act === 'bow') { this.perform('bow', 3); this.remember(p, 'stranger-bowed', 0.05, 0.03); }
+    else if (act === 'still') { this.perform('open', 3); p.rel.familiarity = clamp(p.rel.familiarity + 0.04, 0, 1); }
     this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1);
     yield wait(1.2);
     p.direct = keepTask;
+  }
+
+  /** They have asked about somewhere he has been (since.js): he shows them, or does not, and they make of it what they can. */
+  *showSince(p, S) {
+    const pick = yield ask(S.asks.map((a) => a[0])), A = S.asks[pick];
+    this.perform(A ? A[1] : 'open', 3);
+    yield* this.line(p, ...(A ? A[2] : S.silent));
+    for (const l of S.last || []) yield* this.line(p, ...l);
+    p.rel.familiarity = clamp(p.rel.familiarity + 0.04, 0, 1); this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1); this.v.dirty = true;
+    yield wait(1);
   }
 
   /** He lets one of them hear what one of the Low Country's places left in him (gameplay/keeps.js). */

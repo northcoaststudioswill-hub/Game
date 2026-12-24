@@ -8,6 +8,8 @@ export const KINDS = [
   { id: 'overdrawn', name: 'The Overdrawn', sub: 'drawn over and over', notes: ['overdrawn', 'broken'] },
   { id: 'sat', name: 'Sitting for them', sub: 'Ochre\'s way of standing', notes: ['sat', 'portrait'] },
   { id: 'sitter', name: 'The Sitter', sub: 'on the model\'s stand', notes: ['sitter', 'sitter-jump', 'sitter-redraw', 'sitter-felled'] },
+  { id: 'page', name: 'Those on the page', sub: 'the ones that live on the Blank', notes: ['page-first', 'page-trace', 'page-survey', 'page-across'] },
+  { id: 'corrected', name: 'The Corrected', sub: 'three tries at one figure', notes: ['corrected', 'corrected-ground', 'corrected-last', 'corrected-done'] },
   { id: 'all', name: 'All of them', sub: '', notes: ['leash', 'kept', 'took', 'mouth', 'class', 'hush', 'rebuilt', 'bound', 'finished'] },
 ];
 
@@ -44,6 +46,14 @@ export const NOTES = {
   'sitter-jump': 'Before it stamps, its knee comes up, high and slow. I jumped as the foot came down and the ground broke underneath me, not into me. Afterwards it was down on one knee for a moment, and open.',
   'sitter-redraw': 'Torn half through, it began to rub itself out and draw itself again. I struck it in the middle of it and it lost its place, the way you would if someone jogged your arm.',
   'sitter-felled': 'It came apart at last, and where it had stood, an echo stood instead: someone with a board, looking up at the stand. The drawing was never holding still for me. It was holding still for them.',
+  'page-first': 'There are Drafts out on the Blank, up and about, with nothing to frighten them. They went on with what they were at. It is the one place I have seen them where they look as if they live there.',
+  'page-trace': 'One stood by a column that was only its guide lines and went round it with the stylus, round and round, and the column came up out of the page, shaded, a course at a time. It went pale again after. The Draft went on to the next one.',
+  'page-survey': 'One held its thumb up at the far end of the page for a long time, arm out straight, one shoulder down. It had the measure of the thing before I had seen there was anything there to measure.',
+  'page-across': 'I stood at the edge of a place that had been rubbed out, and one came to the other edge and stood as I was standing. I crouched, and it crouched. There was nothing at all between us, right down.',
+  corrected: 'There are three of it in the one place, and they do not agree. Only one is inked at a time. The others hang about it a beat late, and when I thought I had it, it was one of the others.',
+  'corrected-ground': 'It corrects the page the way it corrects itself. Where it leans the heel of its hand the squares go grey, and then they are not there.',
+  'corrected-last': 'Two tries it gave up. The third stopped changing. It stood with one arm not done and waited, and it was the first Draft I had seen that was not trying to be something else.',
+  'corrected-done': 'I put one line through it and it took it. It is stone from the feet up now, as good as anything they finished, and it looks out over the written land.',
   held: 'One reared up and held it there, the arm trembling, the line it meant to draw going grey and coming back. It was waiting for me to move first. I struck too soon and the blow went through the paper, and it did not even notice.',
   longarm: 'From a few strides off it drew its arm back and drew a line from its hand to me. Then the hand went along the line by itself, much further than an arm can go, the arm left behind it as a few rings. The line went red first. That is when to strike.',
   'rule-jumped': 'It went down on its haunches and ruled a line across the ground, faint, then pressed it in black, and pushed it at me, the whole width at once. I jumped and it went under me. You cannot turn a line on the ground. You can only get out of its way.',

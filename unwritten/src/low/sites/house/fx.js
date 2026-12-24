@@ -31,7 +31,7 @@ export class HouseFx {
     for (const id in RINGS) put(strip(ringLine(RINGS[id], 72), 0.12, y, 0.026), CH.ring[id], 1);
     { const L = []; for (let X = 590; X <= 836; X += 4) L.push([mapX(X), mapZ(lineZ(X) - 34 + 9 * Math.sin(X * 0.031)), (X - 590) / 246]); put(strip(L, 0.1, y, 0.024), CH.line, 1); }
     for (const [x, z, k] of JARS) spot(x, y(x, z) + 0.135, z, 0.12, CH.jars, 2, k);
-    CHAMBERS.forEach(([x, z, r, yaw], i) => { for (const sd of [-1, 1]) spot(x + Math.cos(yaw) * (r * 1.05 + 0.05) * sd, y(x, z) + 0.03, z - Math.sin(yaw) * (r * 1.05 + 0.05) * sd, 0.15, CH.mouths, 2, i / 9); });
+    CHAMBERS.forEach(([x, z, r, yaw], i) => { for (const sd of [-1, 1]) spot(x + Math.cos(yaw) * (r * 1.05 + 0.05) * sd, y(x, z) + 0.03, z - Math.sin(yaw) * (r * 1.05 + 0.05) * sd, 0.15, CH.mouths, 2, i / CHAMBERS.length); });
     SEATS.forEach((s, i) => spot(s.x, FY + 0.45, s.z, 0.36, CH.seat + i, 3, i));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(aA, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(aS, 2)); g.setIndex(idx); g.computeBoundingSphere();
     this.u = { uL: { value: this.L }, uP: { value: this.P }, uT: { value: 0 }, uNight: { value: 0 } };

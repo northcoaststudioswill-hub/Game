@@ -448,7 +448,7 @@ moths, crumbs, sherdlings: none of them cross the last line
   it is hot, to the spire while Oru sings, to the stream at midday, and to his hand when he holds
   the light-arm still. Crumbs with nothing to eat follow a Scrawl about; a Hatcher swats one that
   comes too close to its ruler.
-- What he sees of all this goes into the journal under *Small lives*, and each of the Ouren has
+- What he sees of all this goes into the journal under *Lives* (*Small lives*; the Striker, the Setter and the pug-mill after them, as *The great tools*), and each of the Ouren has
   something to say about the little rows, once he has watched them.
 
 ### Down Kolu's Way
@@ -588,7 +588,7 @@ No Ouren live here. Drafts keep to the Blank.
 - **The Drowned Town** (`notes/low-town.md`): four terraces round a court, under a lake that a shut gate keeps up. Mend the
   gutter and the gate's weight lifts it, and the lake goes down the hill. How they lived is still on the shelves. The
   keeper of the gates, the Makers' lifting frame, is still keeping the water in; beaten, it stands in the works' mouth.
-- **The Climbing Kiln** (`notes/low-kiln.md`): six chambers one above another up the only hill, holding one firing's heat and
+- **The Climbing Kiln** (`notes/low-kiln.md`): a fire-box and five chambers one above another up the only hill, holding one firing's heat and
   letting it go a breath at a time. The Stoker, a fork on a pole with a clay weight, minds the hearth at the top.
 - **What moves out there** (`notes/low-wild.md`): the Makers' gear, woken, doing what it was for. Drays go their round with
   nothing on them, and carry him; whisks sweep the roads; riddles sift the sand; screeds keep level beds nobody is laying, and
@@ -658,14 +658,27 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 | Kolu's Way | *Kolu-Meru*, where Kolu went down | The old bed beyond the gate, stepping down east in shelves between high walls. Every spring Kolu went down it to trade songs with Ahn-Meru, and set a small fired song-stone beside it each time. Three are left. Touched, each sings Kolu's name: a note that goes out, and one that comes back. |
 | The Opened Row | *the Row That Lost Its Voice* | Row 18, on the lowest shelf. Every rim opened from inside; the sand round them ran like glaze and set. Prints go away down the valley in the glass, long and narrow: "nobody here walks like that". Glaze moths come to its shine. What did it is not said (see below). |
 | The Way Down | *Meru-Tann*, the Stair to Ahn-Meru | The end of the valley: a landing, two posts and the Makers' stair, built out from the escarpment all the way to the low country. Far off in the haze, Ahn-Meru: a broken spire, its top lying beside it, and a ring of low domes, a third of them caved in. The First Stratum ends at the top step; the stair is for the Second. Kiln-kites ride the warm air over the drop. |
+| The Fallen Stretch | — | Half way down the stair, where six treads went and the way goes round by a landing on the north flank. |
+| The Foot of the Stair | — | Where the Second Stratum begins: the Makers' resting place, and Kolu's fire in it, a ring of kiln brick under a beam with a cord of beads. The rest of the first level down. |
+| The Fallen Domes | — | A row of five low domes on the rise past the dry wash, three of them fallen in. Nothing says whose. |
+| The Round | — | A level floor walled in by the beds, one way in and one on: the Striker, which sounded the jars at dusk. The slab home to the fire is past it. |
 | The Cleft | — | A gap in the ridge at the bend below the stair, where the Makers' road went on: rough steps down between sheer walls, a sliver of the broken spire showing through. |
 | Ahn-Meru | *the low hollow*, Brann's | The bottom of the song: a ring of nine chamber-domes round a broken spire, three of them fallen in. Nothing makes a sound. |
-| Brann's Dome | *the Potter's Dome* | A caved dome on the ring's west side: Brann's household as he left it, his kiln, and one more of Kolu's song-stones. The rest of the second level. |
+| Brann's Dome | *the Potter's Dome* | A caved dome on the ring's west side: Brann's household as they left it, the kiln, and one more of Kolu's song-stones. The rest of the second level. |
 | The Fallen Spire | — | The spire's top, lying out across the ring between two domes; walked along from its tip to its broken end, over the spire floor. |
 | The Spire Floor | — | The level ring round the spire's foot, set with rows of pieces by the Setter. |
 | The Clay Pits | *Ahn-Rhu*, where the long voice comes up | East of Ahn-Meru down the Makers' road: the great pit the Makers dug their clay from, worked down in benches, water standing in its bottom where the sunk river comes up. |
 | The Pit-Head | — | On the pit's west rim: the Makers' settling tank and sheer-legs, the Ouren's windbreak and tally. The rest of the third level. |
+| The Cut Stair | — | Straight up the pit's side from the floor to the pit-head, shut at its foot by a sluice board till it is let down from below. |
+| The Benches | — | The pit's three rings, worked down a face at a time and walked round. Plumb bobs on the faces, ladles on the ramps. |
 | The Pit Floor | — | The bottom of the pit, half under shallow water, where the pug-mill still works the wet clay. |
+| The Low Country | — | Past the pits, the land with no walls: five roads, the sounding posts, what grows and works there, and ten small things left off the roads. |
+| The Way-House | — | A roof over the crossing of the five roads, its floor a picture of the country. The rest of the Low Country. |
+| The Sleeping Rows | — | The Makers' jars as they were set down, every one, unbroken and unwoken. He puts right what has gone wrong among them; none of them wakes. |
+| The Drowned Town | — | Four terraces and a court under a lake a shut gate keeps up. The keeper of the gates. |
+| The Climbing Kiln | — | A fire-box and five chambers up the only hill, the Stoker at the top one, and the shut door on the brow. |
+| The Blank | — | North, the page they never wrote: ruled, begun on, rubbed out. Drafts at home there, and the Corrected in its far middle. |
+| The Worn Round | — | North of the kiln road: a pegged-out plot and the path worn round it by the Hod, the hill that walks with a bed of land on its back. |
 
 **Glaze moths.** Small moths whose wings shine like glaze. They gather where there is warmth or water or something growing: the Shelf's hearth, the Hollow's garden, the stream, Liri's stones, the ruins, the dais, the foot of the Chimneys. The Ouren like them and have no word for them yet that anyone has written down. They never cross the last line; they scatter from the Drafts; Darra chases them; and one will settle on someone keeping still at quiet work and stay until they move.
 
@@ -706,7 +719,8 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 - Ahn-Meru: what is left of it, and whether Brann will go back. The way there is built: the stair at
   the end of Kolu's Way (`layout.js` SITE.waydown, `firstStratum.js`), with Ahn-Meru in view from its head
   (`distant.js`, SITE.ahnMeru). The Second Stratum starts at its foot. Ahn-Meru itself is now walked (`src/meru/`);
-  whether Brann will go back is still open, and so is the road going on east past it, choked with sand.
+  the Makers' road goes on east past it, drifted with sand, to the Clay Pits (`src/pits/`), and from there to the Low
+  Country (`src/low/`). Whether Brann will go back is still open.
 - Row 18, the opened row: what opened it, and whose prints are in the glass.
 - The Makers' record: what the jars heard, and who wants it.
 - Writing past the arch: what he lays down, and whether the Ouren can hear it.

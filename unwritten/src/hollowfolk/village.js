@@ -164,7 +164,8 @@ class Person {
   remember(what, extra = {}) {
     const m = { what, at: Date.now(), ...extra };
     this.rec.memories.push(m);
-    if (this.rec.memories.length > 40) this.rec.memories.splice(0, this.rec.memories.length - 40);
+    // forty at most, but never the only one of its kind: what has been said once, or happened once, stays known
+    if (this.rec.memories.length > 40) { const M = this.rec.memories, i = M.findIndex((o, k) => M.some((q, j) => j > k && q.what === o.what)); if (i >= 0) M.splice(i, 1); }
     this.v.dirty = true;
     return m;
   }
