@@ -20,9 +20,9 @@ Will's answer on guns: not inside a pressurised hull, and wherever they do make 
 - **C. Act Three, The Return** (Bible ch. 14-21): presumed dead and rich, she comes home under an Outworks name. Buying up Lindqvist debt; Okafor and his own files; Idris; Gauge; Anand, who helps and is caught; her mother, who knows her at once; Karaca's price, which is the Spine docks open to his fleet on the night the Charter goes out. Needs the Shift Assembly hall (4, above).
   1. *Good Paper* (`paper`, done 24 Dec): the Berth Hall as Ilse Varga. Three Lindqvist notes; Idris and Gauge might know her; Okafor's note is dated two days after Lowmarket; her mother knows her from the door and says what the certificate bought.
   2. *His Own Files* (`files`, done 24 Dec): Structure's Records, after hours. Okafor signed the evidence out and signed it back in; his father passed Section Eight; Anand gives himself up so she can leave.
-  3. *Coldwright*: Idris, alone.
-  4. *The Shift Assembly*: Gauge changes sides. She wrote something down on day one of the inquiry, and now she's been sent the slips.
-  5. *Karaca's price*: the Spine docks.
+  3. *On the Hour* (`hour`, done 24 Dec): Idris, alone, at the door with the names on it. He'll say all of it again, and he says to ask him if she ever needs a door opened.
+  4. *Six Lamps* (`assembly`, done 24 Dec): Gauge reopens the inquiry in the room it happened in. The finding against Tender is struck out; every survey of the keel is due in nine days; Gauge knows she's alive.
+  5. *Karaca's Price* (`price`, done 24 Dec): outside, at the end of a Listening boom, with the lamp. 212 ships want the back door open the night the Charter's read. Meridian's four longboats have been chained up over Tobias's name. Idris leaves the door on the latch.
 - **D. Act Four, The Reckoning** (Bible ch. 22-28): Tobias confesses that the whole keel is failing. Releasing the Charter voids every seat, with a fleet at the docks and a second breach starting. Her mother finds her in the Vaults. The ending is the player's: spare the city and pay for it, or win and be emptied.
 
 ## Gameplay and systems

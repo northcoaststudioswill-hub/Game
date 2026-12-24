@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { DOCKED, E, G, KEY, L, M, MH, MKT, PUFF_TEX, SAVE, SFX, SP, TEX, USES, XS, after, blockers, box, camera, canvasTex, countLine, floatPose, hemi, hint, humanoid, keyLight, level, mat, objective, player, rnd, saveGame, say, scene, spawnEnemy, spineTick, stand, standAdd, travel, travelPoint, wr } = ctx;
+  const { DOCKED, E, G, KEY, L, M, MH, MKT, PR, PUFF_TEX, SAVE, SFX, SP, TEX, USES, XS, after, blockers, box, camera, canvasTex, countLine, floatPose, hemi, hint, humanoid, keyLight, level, mat, objective, player, rnd, saveGame, say, scene, spawnEnemy, spineTick, stand, standAdd, travel, travelPoint, wr } = ctx;
   // from prototype/src/levels/45-the-spine.js
   {
   camera.far = 26000; camera.near = .25; camera.updateProjectionMatrix();
@@ -46,7 +46,8 @@ export function build(ctx) {
   }
   // from prototype/src/levels/54-orbit-orbit-the-second-opinion-flown.js
   {
-if (SP && DOCKED) {
+if (SP && DOCKED) XS.ride = XS.rideDur - .01;
+if (SP && DOCKED && !PR) {
   XS.ride = XS.rideDur - .01; player.x = 0; player.z = -44; player.fy = 7; player.yaw = Math.PI;
   const bro = humanoid({ suit: 0x5a4a32, trim: 0x221a12, visor: 0xffd38a, name: 'BROKER' }); bro.root.position.set(2.2, 7, -47); XS.broker = bro;
   const tr = humanoid({ suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon', scale: .95, name: 'TROOPER' }); tr.root.position.set(-2.4, 6.6, -49); XS.trooper = tr;
@@ -207,7 +208,7 @@ function look(ctx) {
 //   Y the yard (open truss) · RB the ribs, all the way aft · CAR what she rides · LK the lock · OUT the end of the boom, Meridian behind it, Harbor under it
 // Light's worked out once and painted into the corners, like the rooms forward (kit), and each group is only drawn where it can be seen (AFT.sight).
 function aft(ctx, I, RP) {
-  const { AU, COARSE, DOCKED, E, ENV, G, GFXQ, KEY, KEY_OFF, L, M, MER, MH, POST, PUFF_TEX, REC, ROOMS, SAVE, SFX, SPC, TEX, TICKS, USES, XS, ZG, after, blockers, boxGeo, camera, canvasTex, clamp, countLine, damp, damageEnemy, enemies, floatPose, harbor, harborAir, harborSkin, hemi, hint, hurtPlayer, keyLight, lerp, level, lumpGeo, objective, player, playerLight, poseFor, puff, rnd, saveGame, say, scene, shake, sky, night, smooth, spark, spawnEnemy, talk, travel } = ctx;
+  const { AU, COARSE, DOCKED, E, ENV, G, GFXQ, KEY, KEY_OFF, L, M, MER, MH, POST, PR, PUFF_TEX, REC, ROOMS, SAVE, SFX, SPC, TEX, TICKS, USES, XS, ZG, after, blockers, boxGeo, camera, canvasTex, clamp, countLine, damp, damageEnemy, enemies, floatPose, harbor, harborAir, harborSkin, hemi, hint, hurtPlayer, keyLight, lerp, level, lumpGeo, objective, player, playerLight, poseFor, puff, rnd, saveGame, say, scene, shake, sky, night, smooth, spark, spawnEnemy, talk, travel } = ctx;
   const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c), { at, line, plate, T, R } = I, AX = -80, AY = 9, RR = 114; // the axis; the ribs' radius
   const bar = (w, h, d, ...a) => at(boxGeo(w, h, d, 3, 0), ...a), cyl = (a, b, h, n, ...p) => at(new THREE.CylinderGeometry(a, b, h, n), ...p), ball = (r, n, ...a) => at(new THREE.SphereGeometry(r, n, Math.max(4, n * .6 | 0)), ...a), tor = (r, t, m, n, ...a) => at(new THREE.TorusGeometry(r, t, m, n), ...a);
   const strut = (ax, ay, az, bx, by, bz, t = .3, t2 = t) => { const d = V3(bx - ax, by - ay, bz - az), l = d.length(), g = boxGeo(t, l, t2, 3, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); g.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); g.userData.thin = t < 1.7; return g; };
@@ -225,10 +226,11 @@ function aft(ctx, I, RP) {
   // something in the air to bump into, or kick off
   let sols = []; const solid = (x0, x1, y0, y1, z0, z1) => { const h = ZG.solid({ x0, x1, y0, y1, z0, z1 }); sols.push(h); return h; },
     beam = (a, b, r, r2 = r) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.ceil(d / (Math.min(r, r2) * 1.7))); for (let i = 0; i <= n; i++) sols.push(ZG.solid({ sphere: [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n), lerp(a[2], b[2], i / n), lerp(r, r2, i / n)] })); }, // a leaning bar: beads on a string
-    corners = (o, z, r) => { for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length]; if (p[0] !== q[0] && p[1] !== q[1]) beam([...p, z], [...q, z], r); } }, sayIt = id => { if (talk) talk(id); };
+    corners = (o, z, r) => { for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length]; if (p[0] !== q[0] && p[1] !== q[1]) beam([...p, z], [...q, z], r); } }, sayIt = id => { if (talk && !PR) talk(id); };
   const Y = grp(), RB = grp(), CAR = grp(), LK = grp(), OUT = grp();
   const A = XS.aft = { Y, RB, CAR, LK, OUT, s: 0, v: 0, a: 0, leg: 'fore', sayIt };
 
+  A.K = { kit, outLight: (...a) => outLight(...a), bar, cyl, ball, tor, strut, word, put, solid, beam, V3, C };
   // ================ the ribs. Every ship built hers its own way
   const NSEG = 40, pt = (r, a, z) => [AX + Math.cos(a) * r, AY + Math.sin(a) * r, z], TK = kit(trussLight), arc = (n, f) => { for (let i = 0; i < n; i++) f(i / n * PI * 2, (i + 1) / n * PI * 2, i); };
   const wires = t => { for (const a of [1.15, 2.2, 3.2, 4.1, 5.15]) TK.N(strut(...pt(RR, a, 0), ...pt(13, a, 0), .22), t); arc(16, (a, b) => TK.N(strut(...pt(13, a, 0), ...pt(13, b, 0), .7), t)); };
@@ -527,8 +529,8 @@ function aft(ctx, I, RP) {
 
   // ---- Twelve again. At half, Drogue lights her engines and lets her go round the mast on the end of the tow
   const RING = 31, C0 = Math.atan2(-19, -29), rope = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1, 5).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0xe0a848, fog: false })); rope.userData.own = true; OUT.add(rope); const burn = [-1, 1].map(s => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: C(0x7fb0ff).multiplyScalar(3), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(s * 2.9, .1, -5.4); A.twelve.add(m); return m; }); const T12 = { a: C0, w: 0, y: 30 }, TW = [[0, 0, -4.4], [0, 0, -2.2], [0, 0, 0], [0, 0, 2.2], [0, 0, 4.4], [2.9, .1, -3.6], [2.9, .1, -1.9], [-2.9, .1, -3.6], [-2.9, .1, -1.9]], twS = TW.map(q => ZG.solid({ sphere: [0, -500, 0, q[0] ? .8 : 1.7] })), warnR = new THREE.Mesh(new THREE.TorusGeometry(RING, .06, 4, 90).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5030, transparent: true, opacity: 0, depthWrite: false, fog: false })); warnR.userData.own = true; warnR.position.set(9, 30, -405); OUT.add(warnR);
-  const twelveTick = dt => { const b = A.boss, t = G.t; if (b && b.alive) A.bossHp = b.hp; if (b && b.alive && b.zg && b.zg.half && !A.ph2) { A.ph2 = 1; A.ph2T = 0; sfx('sp-cutter-start', 1); hint('Twelve\'s loose on her line \u00b7 stay above her or below her', 5); after(() => { if (A.ph2 && b.alive && !(A.tries > 2)) { foe('spKick', 30, 14, -391, .8); foe('spGun', 34, 38, -424, .8); } }, 2600); }
-    if (A.ph2 && !(b && b.alive)) A.ph2 = 0; if (A.ph2) A.ph2T += dt; const go = A.ph2 && A.ph2T > 1.6; T12.w = damp(T12.w, go ? .56 : 0, go ? .5 : .8, dt); T12.a += T12.w * dt; T12.y = damp(T12.y, go ? 30 + Math.sin(t * .37) * 11 : 30, .6, dt); const c = Math.cos(T12.a), s = Math.sin(T12.a), g = A.twelve, k = clamp(T12.w / .56, 0, 1); g.position.set(9 + c * RING, T12.y, -405 + s * RING); P1.set(-s, 0, c); face(g.position, P2.copy(g.position).add(P1), UPV, Q1); g.quaternion.slerp(Q1.multiply(roll_.setFromAxisAngle(ZV, k * .5)), 1 - Math.exp(-3 * dt)); for (const m of burn) { const l = A.ph2 ? .6 + k : k; m.visible = l > .03; m.scale.setScalar(l * R(3.2, 4.6)); } if (k > .1) for (const m of burn) if (Math.random() < dt * 20) { m.getWorldPosition(P0); puff(P0.x, P0.y, P0.z, 0x9fc4ff, 1, .7, 2, 0); }
+  A.engines = burn; const twelveTick = dt => { const b = A.boss, t = G.t; if (PR) rope.visible = false; if (PR && !(XS.price && XS.price.twelve)) { A.twelve.visible = warnR.visible = false; for (const s of twS) s.move(0, -500, 0); return; } if (b && b.alive) A.bossHp = b.hp; if (b && b.alive && b.zg && b.zg.half && !A.ph2) { A.ph2 = 1; A.ph2T = 0; sfx('sp-cutter-start', 1); hint('Twelve\'s loose on her line \u00b7 stay above her or below her', 5); after(() => { if (A.ph2 && b.alive && !(A.tries > 2)) { foe('spKick', 30, 14, -391, .8); foe('spGun', 34, 38, -424, .8); } }, 2600); }
+    if (A.ph2 && !(b && b.alive) && !PR) A.ph2 = 0; if (A.ph2) A.ph2T += dt; const go = A.ph2 && A.ph2T > 1.6; T12.w = damp(T12.w, go ? .56 : 0, go ? .5 : .8, dt); T12.a += T12.w * dt; T12.y = damp(T12.y, go ? (PR ? 25 : 30) + Math.sin(t * .37) * (PR ? 9 : 11) : 30, .6, dt); const c = Math.cos(T12.a), s = Math.sin(T12.a), g = A.twelve, k = clamp(T12.w / .56, 0, 1); g.position.set(9 + c * RING, T12.y, -405 + s * RING); P1.set(-s, 0, c); face(g.position, P2.copy(g.position).add(P1), UPV, Q1); g.quaternion.slerp(Q1.multiply(roll_.setFromAxisAngle(ZV, k * .5)), 1 - Math.exp(-3 * dt)); for (const m of burn) { const l = A.ph2 ? .6 + k : k; m.visible = l > .03; m.scale.setScalar(l * R(3.2, 4.6)); } if (k > .1) for (const m of burn) if (Math.random() < dt * 20) { m.getWorldPosition(P0); puff(P0.x, P0.y, P0.z, 0x9fc4ff, 1, .7, 2, 0); }
     P0.set(9, 38, -405); rope.position.copy(P0).lerp(g.position, .5); rope.scale.z = P0.distanceTo(g.position); rope.lookAt(g.position); warnR.position.y = T12.y; warnR.material.opacity = A.ph2 ? .35 + .2 * Math.sin(t * 6) : warnR.material.opacity * .97; warnR.visible = warnR.material.opacity > .02; for (let i = 0; i < TW.length; i++) { P0.set(...TW[i]).applyQuaternion(g.quaternion).add(g.position); twS[i].move(P0.x, P0.y, P0.z); }
     if (k > .3) { const iv = Q2.copy(g.quaternion).invert(), pp = g.position, d = P1.clone().addScaledVector(V3(c, 0, s), .5).normalize(); swat(p => { const q = V3().copy(p).sub(pp).applyQuaternion(iv); return (q.x / 4.4) ** 2 + (q.y / 2.5) ** 2 + (q.z / 6.2) ** 2 < 1; }, 16, d, 15, 26); } if (A.useH) { A.useH.x = g.position.x; A.useH.y = g.position.y; A.useH.z = g.position.z; } A.t12 = k; };
 

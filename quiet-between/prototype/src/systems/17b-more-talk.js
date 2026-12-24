@@ -126,7 +126,7 @@ const SPINE_AIR = {
   convict: [[L('TROOPER~', 'Is that her? On the tug?'), SC('Off the channel, trooper.'), L('TROOPER~', 'She taught me to dock.'), SC('...Then do it properly.')],
     [SC('All cradles. Nobody salutes. That\'s from upstairs. ...They didn\'t say anything about looking.')],
     [SC('Lindqvist tug, you\'ve got the clamps till the shift changes. After that I have to charge somebody.')]] };
-if (SP) { let air = 40, at = '', legT = 0, wonT = 0, still = 0, px = 0, py = 0, pz = 0; setTimeout(() => TICKS.push(dt => { if (G.phase !== 'play' || !G.zeroG) return; const p = player;
+if (SP && !PR) { let air = 40, at = '', legT = 0, wonT = 0, still = 0, px = 0, py = 0, pz = 0; setTimeout(() => TICKS.push(dt => { if (G.phase !== 'play' || !G.zeroG) return; const p = player;
   still = Math.hypot(p.x - px, (p.fy || 0) - py, p.z - pz) / Math.max(dt, .001) < .5 ? still + dt : 0; px = p.x; py = p.fy || 0; pz = p.z;
   const calm = (!G.enc || G.enc.done) && !enemies.some(e => e.alive && !(e.wake > 0)), leg = (window.QB_AFT || {}).leg; /* which stretch of the job she's on, if the level says */
   if (leg !== at) { at = leg; legT = 0; } legT += dt;

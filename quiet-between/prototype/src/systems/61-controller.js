@@ -100,11 +100,11 @@ function padTick(now) {
       const lx = ax(0), ly = ax(1);
       if (stick.id === null) { if (lx || ly) { stick.x = lx; stick.y = -ly; GP.ownStick = true; } else if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } }
       // the right stick is the camera
-      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (SIDE.on) { SIDE.I.dx += rx * dt * 1.6; SIDE.I.dy += ry * dt * 1.6; } else if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
+      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7) && !LAMP.have(), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (SIDE.on) { SIDE.I.dx += rx * dt * 1.6; SIDE.I.dy += ry * dt * 1.6; } else if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
       if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
-      if (HB) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
+      if (HB || PR) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
       if (down(0)) pressed.add('use'); G.useHeld = b(0);
       if (down(10)) GP.l3 = !GP.l3; G.sprintHeld = b(4) || GP.l3; if (!(lx || ly)) GP.l3 = false;
       keys.Space = b(6); // brake, for orbit flight and EVA

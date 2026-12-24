@@ -133,7 +133,7 @@ function updateEnemy(e, dt) {
   const ps = e.state === 'stagger' ? 'hit' : e.state === 'hold' ? 'strike' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
   const pk = ps === 'windup' ? e.st / windupOf(e) : ps === 'strike' ? strikeK(e) : ps === 'aim' ? e.st / aimT(e) : ps === 'rushup' ? chg.t / .85 : 0;
   if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (e.jammed) { e.jammed = false; e.rec = 9; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
-  coverTick(e); e.h.pose(LITE.foePose(e, coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), dt), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
+  if (T.brain) T.brain.tick(e, dt, d); coverTick(e); e.h.pose(LITE.foePose(e, coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), dt), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
 }
 function updateAlly(a, dt) {
   if (a.down && allyDown(a, dt)) return; if (!a.down && allyOwn(a, dt)) return; // 16f

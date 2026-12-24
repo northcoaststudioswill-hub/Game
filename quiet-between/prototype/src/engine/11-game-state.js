@@ -8,11 +8,12 @@ const player = {
   phase: 0, speed: 0, guardT: 0, inv: 0, ready: true,
 };
 // Tender as the bible has her in the field: Cordon boarding suit, helmet on (suits and helmets cut face work)
-player.h = humanoid(ST ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true, noPack: true, anime: true, name: 'TENDER' } // sentenced: convict grey
+player.h = humanoid(ST && !AS ? { suit: 0x6f7378, trim: 0x2e3034, visor: 0xffc27a, stripe: 0xb0b4b8, glow: true, scale: .97, kind: 'convict', player: true, noPack: true, anime: true, name: 'TENDER' } // sentenced: convict grey
+  : PR ? { suit: 0x274a44, trim: 0x1a1816, visor: 0xffc27a, stripe: 0xc9a24f, glow: true, commander: true, scale: .97, player: true, anime: true, name: 'TENDER' } // Ilse Varga's other suit: the one she works in
   : HB || TG || OR || DP || DOCKED ? { suit: 0x6a6246, trim: 0x34312c, visor: 0xffc27a, stripe: 0xe8731f, glow: true, scale: .97, kind: 'convict', player: true, anime: true, name: 'TENDER' } // convict salvage suit, rank stripped
-  : PA || FI ? { suit: 0x274a44, trim: 0x1a1816, visor: 0xffc27a, stripe: 0xc9a24f, cls: 'berthed', kind: 'civ', wear: 1, scale: .97, player: true, noPack: true, anime: true, name: 'TENDER' } // Ilse Varga, ore: what money wears
+  : PA || FI || HR || AS ? { suit: 0x274a44, trim: 0x1a1816, visor: 0xffc27a, stripe: 0xc9a24f, cls: 'berthed', kind: 'civ', wear: 1, scale: .97, player: true, noPack: true, anime: true, name: 'TENDER' } // Ilse Varga, ore: what money wears
   : { suit: 0x34364e, trim: 0x2a2a30, visor: 0xffc27a, stripe: 0xe1af63, commander: true, scale: .97, player: true, anime: true, name: 'TENDER' });
-player.h.setHelmet && player.h.setHelmet(!!(HB || OR || OX)); // helmet on where the air or the job demands it; off where people live
+player.h.setHelmet && player.h.setHelmet(!!(HB || OR || OX || PR)); // helmet on where the air or the job demands it; off where people live
 player.root = player.h.root; player.tilt = player.h.tilt;
 
 const enemies = [], allies = [], bolts = [], fx = [];
@@ -56,5 +57,5 @@ const AFTER_LINES = ['Hands. Clip. Breath. Still here.', 'I check my line withou
   'My knuckles are split. Fine. They\'ve been split before.', 'Line\'s good. I\'m good. Mostly.', 'The air smells of hot metal and somebody else\'s fear. Some of it\'s mine.', 'Nobody else gets up. I wait to be sure.'];
 let afterI = 0;
 if (typeof HB !== 'undefined' && HB) AFTER_LINES.splice(3, 1); // there's no ship ticking round her on Harbor
-function countLine(from, to) { return to > from ? AFTER_LINES[(afterI++) % AFTER_LINES.length] : 'Nothing. Good. I check my line anyway.'; }
+function countLine(from, to) { if (HB || G.vacuum || G.zeroG) while (/air smells|ship ticks/.test(AFTER_LINES[afterI % AFTER_LINES.length])) afterI++; /* she's got a helmet on, and there's nothing round her to smell or hear */ return to > from ? AFTER_LINES[(afterI++) % AFTER_LINES.length] : 'Nothing. Good. I check my line anyway.'; }
 

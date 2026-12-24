@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, SAVE, COARSE, LMK, MER, handLantern, handTo,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, inWalk, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
+  const { $, SAVE, COARSE, HR, LMK, MER, handLantern, handTo,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, inWalk, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
   scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 60; scene.fog.far = 1500;
@@ -55,6 +55,7 @@ export function build(ctx) {
   MWS.lanternLight = new THREE.PointLight(0xffa850, 0, 22, 1.3); MWS.lanternLight.position.set(.8, 3, -7); scene.add(MWS.lanternLight);
   MWS.alarm = new THREE.PointLight(0xffa050, 20, 26, 1.2); MWS.alarm.position.set(0, 5.4, -7.5); // the square's own light, until it's the alarm
   scene.add(MWS.alarm);
+  if (!HR) { // everything from here down is that night, and hour.js comes back to these streets months after it
   // the crowd in the square, each with a lantern
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, .4) });
   const civCols = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x4a4a4a, 0x202020], [0x3a5a4a, 0x1a261e]];
@@ -91,12 +92,13 @@ export function build(ctx) {
   MWS.civs.filter(c => c.rescue).forEach((c, i) => USES.push({ id: 'civ' + i, get x() { return c.x; }, get z() { return c.z; }, r: 1.8,
     can: () => MWS.phase === 'rescue' || MWS.phase === 'seal' ? c.state === 'wait' && !mwPinned(c) && MWS.civs.filter(o => o.state === 'follow').length < 3 : false,
     use: () => { c.state = 'follow'; SFX.ui(); if (!MWS.beats.firstGrab) { MWS.beats.firstGrab = 1; say(L('TENDER', 'Hold my belt. Don\'t let go. Don\'t look at the hole.')); } say(L(c.name.toUpperCase(), c.grab)); } }));
+  }
   // (the title's main button keeps the menu's Play / Continue label)
 
   }
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
-MH.intro = () => {
+if (!HR) MH.intro = () => {
   objective('Find Sami at the lantern');
   say('Day forty-one. Midwatch.', 'Forty days of medals since the Patient Ox. The Council likes me on a stage. Tonight the stage is a lamp post.',
     L('IDRIS~', 'You\'re on in five. Sami says he\'s got a joke for you. I apologise in advance.'),
@@ -106,7 +108,7 @@ MH.intro = () => {
   }
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
-MH.update = dt => {
+if (!HR) MH.update = dt => {
   const p = player, S = MWS;
   // Sami at the lantern
   if (S.phase === 'festival' && !S.samiMet && Math.hypot(p.x - S.samiS.x, p.z - S.samiS.z) < 3.4) {
@@ -199,7 +201,7 @@ MH.update = dt => {
   }
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
-MH.world = dt => {
+if (!HR) MH.world = dt => {
   const S = MWS;
   S.fans.forEach((f, i) => f.rotation.z += dt * (G.windOn ? 9 : 3) * (i % 2 ? 1 : -1));
   S.slabY = damp(S.slabY, S.slabT, 6, dt); S.slab.position.y = 3.2 + S.slabY;
@@ -216,7 +218,7 @@ MH.world = dt => {
   S.alarm.intensity = S.phase === 'rescue' || S.phase === 'seal' ? 40 * (.55 + .45 * Math.sin(G.t * 5)) : 20 * S.dim;
 };
   }
-  flame(ctx);
+  if (!HR) flame(ctx);
 }
 
 // ================================================================ THE FIRST LIGHT: a taper, a hand round it, and a draught there shouldn't be

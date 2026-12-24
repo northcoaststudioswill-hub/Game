@@ -206,6 +206,15 @@ A famous soldier is used by the rich, destroyed by them in a single night, and s
 
 **IV. The Reckoning (Ch. 22–28).** Tobias confesses the whole keel is failing; the real future is Harbor, which the Charter would upend. Releasing it voids every seat, with Karaca's fleet at the docks and a second breach starting. Her mother finds her in the Vaults. Open ending: spare the city and pay for it, or win and be emptied.
 
+### Facts added while building Act Three
+All WY 318; days are counted from the day Tender was reported dead.
+
+- Tobias's name is on the order to pass Section Eight and on the chains. He knows the whole keel is failing. Tender only suspects it until Act Four.
+- Day 104: Speaker Gauge reopens the inquiry with six lamps lit. The finding against Tender is struck out. Every survey of the keel is due nine days later (day 113). That night Structure chains up the longboats.
+- Meridian has four longboats, eighty places each, at the end of a Listening boom: *Temperance*, *Constancy*, *Prudence*, *Charity*. Nothing else on Meridian is meant for leaving in.
+- Day 106: Yusuf Karaca has 212 ships, not the forty in the Cordon's book. Mostly homes and working boats. At a push they could lift about twelve thousand people.
+- His price: the Spine docks open on the night the Charter is read. Idris Coldwright, who has the dock watch, leaves them on the latch.
+
 ## The game
 
 A third-person action RPG. The tug is home, Harbor is where you work, Meridian is where the story strikes.

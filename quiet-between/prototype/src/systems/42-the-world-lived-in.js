@@ -112,7 +112,7 @@ if (MW || LM) {
   const routes = [[[-6, -1.5, 2], [-6.4, -6, 1], [-6, -12, 2], [-2, -12.6], [2, -12.8, 1], [6.2, -12, 2], [6.4, -6, 1], [6, -1.5, 2], [2, -1, 0], [-2, -1]],
     [[-2.5, -4.5], [2.5, -5, 3], [3, -9.5], [-2.8, -9.8, 3]], [[7, -2.5, 3], [7, -13, 2], [-7, -13, 3], [-7, -2.5, 2]], [[-1.5, -13.2, 4], [1.5, -13.2, 4]],
     [[5, -7.5, 5], [-5, -8, 5]], [[-7, -5, 2], [-3, -2.5, 3], [3, -2.5, 2], [7, -5, 3]]];
-  const n = COARSE ? 8 : 13;
+  const n = HR ? 0 : COARSE ? 8 : 13; // nobody's out, the nights she goes back (hour.js)
   for (let i = 0; i < n; i++) { const r0 = routes[i % routes.length], off = wr(-.6, .6), path = (i % 2 ? [...r0].reverse() : r0).map(p => [p[0] + off, p[1] + wr(-.4, .4), p[2]]); const k = (WRNG() * path.length) | 0;
     const c = cc[i % cc.length]; walker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: wr(.86, 1) }, [...path.slice(k), ...path.slice(0, k)], { prop: WRNG() < .7 && MW ? lamp : null, flee: () => MWS.phase !== 'festival', hide: [wr(-6, 6), 2.5] }); }
 }

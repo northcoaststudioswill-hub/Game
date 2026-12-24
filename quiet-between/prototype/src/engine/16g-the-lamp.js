@@ -6,7 +6,7 @@
 //   Tap: a pulse. It hurts, and now and then it stops him for a step. Hold: the beam draws in to a point, and then it goes through things: guards, balance, a
 //   grip on a gun. No magazine, only heat: too much and it shuts itself down till it's cool, and she's back to her hands.
 const LAMPT = { range: 15, near: 6, far: .5, tap: 13, beam: 36, ready: .62, raise: .1, hTap: .2, hBeam: .42, hHold: .22, cool: .17, wait: .5, slow: .5, stun: 1.6, cone: .75 }; window.LAMPT = LAMPT;
-const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, at: 0, stunT: -9, said: {}, have: () => HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
+const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, at: 0, stunT: -9, said: {}, marks: [], have: () => PR || HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
 const LAMP_C = 0xb8ffd8, _l0 = new THREE.Vector3(), _l1 = new THREE.Vector3(), _l2 = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lup = new THREE.Vector3(0, 1, 0);
 function lampSfx(n, v, fall) { if (!(REC.on && REC.sfx(n, v))) fall(); }
 // the thing itself: a brass-ended box the length of her forearm, two straps, a hood, and the glass
@@ -40,6 +40,8 @@ function lampFire(p, full) { const e0 = LAMP.t && LAMP.t.alive ? LAMP.t : null, 
   else if (wall < 1) { spark(_l1.x, _l1.y, _l1.z, 0xe8ffe0, full ? 8 : 4, 3); puff(_l1.x, _l1.y, _l1.z, 0xdfe6e0, 1, .4, .8, .6); }
   p.state = 'lampshot'; p.st = 0; p.dur = full ? .36 : .2; LAMP.at = G.t; LAMP.full = full; LAMP.n = (LAMP.n || 0) + 1; lampHeat((full ? LAMPT.hBeam : LAMPT.hTap) * (SAVE.sink ? .78 : 1));
   if (!LAMP.said.first && !FF && !captionsBusy() && Math.random() < .4) { LAMP.said.first = 1; say('No kick. I keep bracing for one. Light doesn\'t push back.'); } }
+function lampCool(dt, p) { const L = LAMP; if (G.t - L.at > LAMPT.wait && !L.on()) { L.heat = Math.max(0, L.heat - LAMPT.cool * (SAVE.sink ? 1.5 : 1) * dt); if (L.hot && L.heat <= 0) { L.hot = false; tone(1320, .08, 'sine', .05); tone(1760, .12, 'sine', .04); } }
+  if (L.glass) { L.glass.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.on() ? 1 + 1.4 * Math.min(1, p.st / LAMPT.ready) : L.hot ? .5 + .4 * Math.sin(G.t * 9) : .55); L.fins.emissive.setHex(0xff3a10); L.fins.emissiveIntensity = Math.max(0, L.heat - .35) * 1.1; } }
 function lampHeat(h) { LAMP.heat += h; if (LAMP.heat < 1 || LAMP.hot) return; LAMP.heat = 1; LAMP.hot = true; lampSfx('lp-hot', .9, () => { noise(1.1, .1, 3000, 'highpass'); tone(420, .5, 'triangle', .06, -240); }); lampLens(_l1); smoke(_l1.x, _l1.y + .1, _l1.z, COARSE ? 2 : 4, .4, 1.1, 1.4); if (!SAVE.tLampHot) { SAVE.tLampHot = 1; hint('Too hot · it\'s shut itself down till it cools', 3.5); } else if (!LAMP.said.hot && !captionsBusy()) { LAMP.said.hot = 1; say('And now it\'s a very warm bracelet.'); } }
 // stops him in his tracks now and then, not every time: a tap from fifteen metres isn't a fight
 const lampStuns = e => { if (G.t - (e.lampT ?? -9) < LAMPT.stun) return false; e.lampT = G.t; return true; };
@@ -48,8 +50,7 @@ function lampTick(p, dt, busy, m) { const L = LAMP, want = pressed.has('lamp'); 
   if (!L.have()) { lampHandOver(dt); if (want && !L.no && SAVE.lamp && G.input) { L.no = 1; hint('Not in here · nobody fires inside a hull', 2.5); } const worn = TG && SAVE.lamp; if (worn && !L.g) lampBuild(); if (L.g) L.g.visible = !!worn; return null; }
   if (!SAVE.tLamp && G.input && G.phase === 'play' && (L.tt = (L.tt || 0) + dt) > (FF ? 14 : 7)) { if (!FF) { SAVE.tLamp = 1; saveGame(); } L.tt = -1e9; hint(`${KEY.lamp}: the signal lamp · tap for a pulse, or hold till it narrows and let go`, 6); }
   if (!L.g) lampBuild(); if (L.g) L.g.visible = true;
-  if (G.t - L.at > LAMPT.wait && !L.on()) { L.heat = Math.max(0, L.heat - LAMPT.cool * (SAVE.sink ? 1.5 : 1) * dt); if (L.hot && L.heat <= 0) { L.hot = false; tone(1320, .08, 'sine', .05); tone(1760, .12, 'sine', .04); } }
-  if (L.glass) { L.glass.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.on() ? 1 + 1.4 * Math.min(1, p.st / LAMPT.ready) : L.hot ? .5 + .4 * Math.sin(G.t * 9) : .55); L.fins.emissive.setHex(0xff3a10); L.fins.emissiveIntensity = Math.max(0, L.heat - .35) * 1.1; }
+  lampCool(dt, p);
   if (want && G.input && G.phase === 'play') { if (L.hot) { tone(240, .05, 'square', .04); if (!L.on()) L.wantT = -9; } else L.wantT = G.t; }
   if (G.t - (L.wantT ?? -9) < BUF_T && !busy && !L.on() && !L.hot && p.state !== 'down' && G.input && !p.vault && !G.zeroG) { L.wantT = -9; p.state = 'lamp'; p.st = 0; p.buffer = false; p.string = null; L.rd = 0; L.t = null; p.sprintT = 0; }
   if (!L.on()) return p.state === 'lampshot' && L.t && L.t.alive ? L.t : null;
@@ -73,3 +74,29 @@ Object.assign(TREACT, {
 // ---- the gauge, under the filter: heat, and what it's doing
 let _lhud = null; function lampHud() { const h = LAMP.have() && G.phase === 'play', el = $('lamp'), b = $('bL'); if (h !== _lhud) { _lhud = h; el.style.display = h ? 'block' : 'none'; b.hidden = !h; document.documentElement.classList.toggle('haslamp', h); } if (!h) return;
   const w = Math.round(clamp(LAMP.heat, 0, 1) * 100), k = w + (LAMP.hot ? 'h' : '') + (LAMP.on() ? player.st >= LAMPT.ready ? 'r' : 'a' : ''); if (k === LAMP.hk) return; LAMP.hk = k; $('lampbar').style.width = w + '%'; el.classList.toggle('hot', LAMP.hot); b.classList.toggle('hot', LAMP.hot); b.classList.toggle('ready', LAMP.on() && player.st >= LAMPT.ready); b.style.setProperty('--ch', w + '%'); b.lastElementChild.textContent = LAMP.hot ? 'HOT' : LAMP.on() && player.st >= LAMPT.ready ? 'LET GO' : 'LAMP'; }
+
+// ---- outside, with nothing to stand on (37c calls it): she points it where she's looking, over her head or under her feet. There's nothing out there for the
+// light to get lost in, so it's as strong at the far end as it is at the glass. LAMP.marks: things to burn that aren't people, { x, y, z, r, on, hit(dmg, full) }
+const LAMPZ = { range: 46, cone: .26, wide: .4 }, _lc = new THREE.Vector3(), _lf = new THREE.Vector3(), _lt = new THREE.Vector3(), _ld = new THREE.Vector3(); LAMP.dir = _ld;
+const lampMid = (o, v) => o.hit ? v.set(o.x, o.y, o.z) : v.set(o.x, (o.y || 0) + (o.T.scale || 1), o.z);
+function lampPickZ() { ZG.pos(_lc); _lf.set(0, 0, -1).applyQuaternion(ZG.look); let b = null, bs = 1e9; const cone = COARSE ? LAMPZ.wide : LAMPZ.cone;
+  for (const o of [...enemies, ...LAMP.marks]) { if (o.hit ? !o.on : !o.alive || o.fled || o.yield || o.riding) continue; lampMid(o, _lt); const d = _lt.distanceTo(_lc); if (d > LAMPZ.range || d < .3) continue; const off = _lf.angleTo(_l2.subVectors(_lt, _lc)), w = cone + Math.min(.5, (o.r || 1) / d); if (off > w) continue; const s = off * 9 + d * .05 - (o === LAMP.t ? .5 : 0); if (s >= bs) continue;
+    if (ZG.clear(_lc, _lt, .06, .5) < 1 - ((o.thru || o.r || .6) + .3) / d) continue; bs = s; b = o; } return b; }
+function lampFireZ(p, full) { const t = LAMP.t; lampLens(_l0); if (t) lampMid(t, _l1); else { _l1.copy(_lc).addScaledVector(_lf, LAMPZ.range); const k = ZG.clear(_lc, _l1, .05, .5); _l1.lerpVectors(_l0, _l1, k); }
+  const s = lampLine('shot', full ? 2.1 : 1.1); s.w = full ? 2.1 : 1.1; s.d = full ? .26 : .14; s.t = s.d; burst(_l0.x, _l0.y, _l0.z, full ? .5 : .25, LAMP_C); lampSfx(full ? 'lp-beam' : 'lp-tap', full ? 1 : .8, () => { tone(full ? 2100 : 2600, full ? .3 : .12, 'sine', .07, full ? -1500 : -900); noise(full ? .3 : .08, .08, 5200, 'highpass'); });
+  burst(_l1.x, _l1.y, _l1.z, full ? .9 : .45, LAMP_C); spark(_l1.x, _l1.y, _l1.z, 0xe8ffe0, full ? 14 : 5, full ? 5 : 3);
+  if (t) { LAMP.hits = (LAMP.hits || 0) + 1; const dmg = full ? LAMPT.beam : LAMPT.tap; if (full) shake(.12); if (t.hit) t.hit(dmg, full); else { ZG.hit(t, dmg, _l2.subVectors(_l1, _l0).normalize().clone(), full ? 5 : 1, full ? 'beam' : 'lamp', full ? 4 : .6); if (full && t.alive && !t.T.poise) t.thrown = true; } }
+  p.state = 'lampshot'; p.st = 0; p.dur = full ? .34 : .2; LAMP.at = G.t; LAMP.full = full; LAMP.n = (LAMP.n || 0) + 1; lampHeat((full ? LAMPT.hBeam : LAMPT.hTap) * (SAVE.sink ? .78 : 1)); }
+function lampZero(p, dt, busy) { const L = LAMP; if (!L.have()) return; if (!L.g) lampBuild(); if (L.g) L.g.visible = true; lampFx(dt); lampCool(dt, p); if (p.state === 'lampshot' && p.st >= p.dur) p.state = 'idle';
+  if (pressed.has('lamp')) { pressed.delete('lamp'); if (L.hot) tone(240, .05, 'square', .04); else if (G.input && G.phase === 'play') L.wantT = G.t; }
+  if (G.t - (L.wantT ?? -9) < BUF_T && !busy && p.state === 'idle' && !L.hot && G.input) { L.wantT = -9; p.state = 'lamp'; p.st = 0; p.buffer = false; L.rd = 0; }
+  if (p.state !== 'lampshot') L.t = lampPickZ(); else ZG.pos(_lc);
+  // a ring of light on whatever it would hit, so she's never guessing
+  if (!L.dot) { L.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: LAMP_C, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false })); L.dot.renderOrder = 15; scene.add(L.dot); }
+  const on = L.on(), ready = p.st >= LAMPT.ready, k = on ? clamp(p.st / LAMPT.ready, 0, 1) : 0; if (L.t) lampMid(L.t, _lt); else _lt.copy(_lc).addScaledVector(_lf, LAMPZ.range); if (on || p.state !== 'lampshot') _ld.subVectors(_lt, _lc).normalize();
+  L.dot.visible = !!L.t && G.phase === 'play' && !G.cut; if (L.t) { const d = _lt.distanceTo(_lc); L.dot.position.copy(_lt); L.dot.scale.setScalar(lerp(.9, .3, k) * Math.max(1, d * .055) * (on && ready ? 1 + .25 * Math.sin(G.t * 30) : 1)); L.dot.material.opacity = on ? .4 + .6 * k : .34; }
+  if (!on) { if (L.line) L.line.core.visible = L.line.halo.visible = false; return; }
+  if (p.st > .14) { lampLens(_l0); _l1.copy(_lt); if (!L.t) _l1.lerpVectors(_l0, _lt, ZG.clear(_lc, _lt, .05, .6)); const o = lampLine('line', lerp(.7, .34, k)); o.core.material.opacity = .12 + .5 * k; o.halo.material.opacity = .06 + .12 * k + (ready ? .06 * Math.sin(G.t * 40) : 0); }
+  if (p.st > .16 && !L.rd) { L.rd = 1; lampSfx('lp-draw', .6, () => tone(500, .5, 'sine', .035, 1400)); } if (ready && L.rd < 2) { L.rd = 2; tone(1980, .07, 'sine', .06); padRumbleSafe(40); }
+  if (ready) { L.heat += LAMPT.hHold * dt; if (L.heat >= 1) { lampFireZ(p, true); L.held = false; return; } }
+  if (!L.held && p.st >= LAMPT.raise) lampFireZ(p, ready); }

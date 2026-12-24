@@ -87,12 +87,12 @@ const fGather = (y0, y1, amp, f, ph = 0) => (a, y) => { const w = 1 - Math.abs((
 function figKit() { const J = {}; return { J, put(j, mi, g) { (J[j] || (J[j] = [])).push([g, mi]); return g; },
   done() { const out = {}; for (const j in J) out[j] = figMerge(J[j]); return out; } }; }
 function figMerge(list) { list = list.map(([g, mi]) => [g.index ? g.toNonIndexed() : g, mi]).sort((a, b) => a[1] - b[1]);
-  let n = 0; for (const [g] of list) n += g.attributes.position.count;
+  let n = 0; for (const [g] of list) n += g.attributes.position.count; const D = list.some(([g]) => g.userData.dull) ? new Float32Array(n) : null;
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3).fill(1), out = new THREE.BufferGeometry(); let o = 0, cur = -1, st = 0;
-  for (const [g, mi] of list) { const A = g.attributes, c = A.position.count; P.set(A.position.array, o * 3); N.set(A.normal.array, o * 3); if (A.uv) U.set(A.uv.array, o * 2); if (A.color) C.set(A.color.array, o * 3);
+  for (const [g, mi] of list) { const A = g.attributes, c = A.position.count; P.set(A.position.array, o * 3); N.set(A.normal.array, o * 3); if (A.uv) U.set(A.uv.array, o * 2); if (A.color) C.set(A.color.array, o * 3); if (D && g.userData.dull) D.fill(1, o, o + c);
     if (mi !== cur) { if (cur >= 0) out.addGroup(st, o - st, cur); cur = mi; st = o; } o += c; }
   out.addGroup(st, o - st, cur);
-  out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(U, 2)); out.setAttribute('color', new THREE.BufferAttribute(C, 3)); return out; }
+  out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('uv', new THREE.BufferAttribute(U, 2)); out.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (D) out.setAttribute('dull', new THREE.BufferAttribute(D, 1)); return out; }
 
 // ---- pieces that more than one outfit wears
 // a bellows pocket with a studded flap, made facing +Z with its back on the surface

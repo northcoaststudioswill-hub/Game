@@ -920,3 +920,40 @@ The Return's second chapter (`game/levels/files.js`, `#files`): Structure and Re
 - **The choice**: whether the father's file goes in the envelope. `SAVE.files = { dad, fought }`.
 - **Made up for this**: Chidi Okafor's first name and job, the right of inspection, the coloured tags.
 - **Tests**: `tests/files.cjs` (16); the bot plays it in `chapter-finish.cjs`.
+
+### On the Hour (24 Dec)
+The Return's third chapter (`game/levels/hour.js`, `#hour`): Lowmarket at five to midnight, ninety-nine days on, on the streets `midwatch.js` builds, with Bulkhead Eight down.
+
+- **Before he comes**: the tea stall, the names painted on the door, the panel she used. Each has a reason to be there and one of them gives her something for him: Sami's joke book, kept back from the inquiry.
+- **How she proves it's her**: the reservoir joke, which only the two of them heard. He's glad for about a minute. Then he hits her.
+- **The fight**: hands only, inside a hull. `ENEMY_TYPES.idris` has a `brain`, which the combat code asks before it does anything (`take`, `pick`, `land`, `tick`). Whatever last worked on him he's ready for, for six seconds; the plate under his name says what. A counter always works. At two thirds he uses his line; for the last third he's stopped watching. Each part lasts at least eight and a half seconds, so what he's got to say in it gets said. The bell ends it, not a knock-out.
+- **Losing** isn't dying: `G.bout = { lost }` is called instead, he waits, and she gets up.
+- **Afterwards**: the last joke in the book, what he left out of his testimony, two choices. `SAVE.hour = { said, asked, falls }`. He says to ask him if she ever needs a door opened, which is what the Spine chapter leans on.
+- **Coats**: long coats have an inside now (`fLining`), and the hanging fronts don't catch the rim light, so a stride no longer shows a bright edge with nothing behind it.
+- **Made up for this**: Hala's shoes on the door, the joke book's number (406), the hour bell going on being kept in Lowmarket.
+- **Tests**: `tests/hour.cjs` (19); the bot plays it in `chapter-finish.cjs`.
+
+### Six Lamps (24 Dec)
+The Return's fourth chapter (`game/levels/assembly.js`, `#assembly`): the Assembly chamber again, a hundred and four days after she died, in the room `struck.js` builds.
+
+- **What it's for**: Speaker Gauge was sent the slips from *His Own Files*. Six lamps open an inquiry again. She has one, and wants the other five asked out loud.
+- **Who's come**: a dish rigger, the Records clerk, Anand between two wardens, the tea seller, Idris. Each knows one thing: the tag, the signature, that the hull tore outward, the saucers, and what he said on the radio.
+- **The hearing**: a Speaker asks, and there's about half a minute to get to the one person who can answer. The wrong person costs six seconds. If nobody answers, the chair comes back to it and the marker shows who. It can't be failed.
+- **Tobias** has the room cleared because the floor might not be safe. He's right about the floor. The Assembly's own rule is that nobody's put out once the first lamp's lit, so she and Idris hold the wardens off: three, then four while he's on the stand. Going down isn't dying (`G.bout`): the front bench picks her up.
+- **Gauge** knows her by how she holds the rail. What she wrote on day one of the inquiry depends on what the player did with the fragment (`SAVE.frag`).
+- **What it leaves for Act Four**: every survey of the keel in nine days, Tobias looking frightened, and whether Lowmarket was cleared that night or left until there's paper. `SAVE.assembly = { said, eight: 'now' | 'wait', lapsed, falls }`.
+- **Shared with `struck.js`**: `AS` (in `ST`) leaves out the Vaults, the cell and the lift; `STS.inq` lends its cast, seats and shots. A cast member can have a `pose` of their own now.
+- **Made up for this**: the other five Speakers' names, the rule about an open vote, the rigger, the saucers.
+- **Tests**: `tests/assembly.cjs` (21); the bot plays it in `chapter-finish.cjs`.
+
+### Karaca's Price (24 Dec)
+The Return's fifth chapter (`game/levels/price.js`, `#price`): outside, in zero-G, at the end of a Listening boom, two nights after *Six Lamps*. It uses the last leg of the room `spine.js` builds (`A.K` lends its builders).
+
+- **What it's for**: Yusuf Karaca says what getting her off Harbor costs. The Cordon's book has him down for forty ships. He says good evening and 212 sets of lights come on. He wants the back door open the night the Charter's read, and his people in the room.
+- **The arms**: Meridian's four longboats, eighty places each, were chained up on the night of the lamps, over Tobias's name. She cuts eight locks. Wardens come after the first boat and the third; Cutter Twelve comes after the fourth, and stops when both her engines are out.
+- **The lamp with no floor** (`lampZero` in `16g-the-lamp.js`): it points where she looks, up and down included, reaches 46 m, and puts a ring of light on whatever it would hit. `LAMP.marks` are things to burn that aren't people. L or the right mouse button (R is up when there's no floor), RT on a pad, LAMP on a phone.
+- **Two answers**: how his people come in, and whether she tells him what she thinks is wrong with the keel. `SAVE.price = { terms: 'clean' | 'open', told: 1 | 0 }`. The ships are the only way off Meridian for more than 320 people, which is what Act Four needs them for.
+- **Wardens in vacuum**: `wdRush`, `wdGun`, `wdHeavy` (`45c-spine-crew.js`), with things of their own to shout.
+- **Put down in a fight**: the fight starts again; boats already cut loose and engines already out stay that way.
+- **Made up for this**: the longboats and their names, the number 212, his boat *Second Helping*.
+- **Tests**: `tests/price.cjs` (15); the bot plays it in `chapter-finish.cjs`.

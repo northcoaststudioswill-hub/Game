@@ -17,7 +17,7 @@ const windupOf = e => e.mv && e.mv.abs ? e.mv.w : e.mv ? e.mv.w * Math.max(1, e.
 const strikeK = e => { const m = e.mv; return !m ? e.st / .35 : e.st < m.hit ? e.st / m.hit * .24 : .24 + (e.st - m.hit) / (m.dur - m.hit) * .76; }; // the poses have contact at .24 of the swing
 function moveSet(e, k) { FOES.at[k] = G.t; e.mv = MOVES[k]; e.mvk = k; e.again = false; e.h.cast.atk = k; }
 // he's in reach and it's his go: which one is it?
-function movePick(e) { e.mv = null; e.mvk = ''; if (bossPick(e)) return; /* 16f */ if (!foePlain(e) || e.disarmed && foeKin(e) === 'warden') return; if (Math.random() > FOES.move) return;
+function movePick(e) { e.mv = null; e.mvk = ''; if (e.T.brain) { e.T.brain.pick(e); return; } if (bossPick(e)) return; /* 16f */ if (!foePlain(e) || e.disarmed && foeKin(e) === 'warden') return; if (Math.random() > FOES.move) return;
   const early = OX || FF, L = (FOE_MOVES[foeKin(e)] || []).filter(k => (!early || k === 'boot') && (k !== 'bash' || e.shieldUp) && (k !== 'grab' || !e.T.weapon && attackers() < 2 && enemies.filter(o => o.alive).length > 1 || k === 'grab' && e.disarmed) && (k !== 'grab' || !HELD.e) && G.t - (FOES.at[k] ?? -99) > (MOVES[k] ? MOVES[k].gap : 5));
   if (!L.length || e.T.ranged && !L.includes('boot')) return; const k = e.T.ranged ? 'boot' : L[(Math.random() * L.length) | 0]; if (k === 'feint') { FOES.at.feint = G.t; e.feint = true; return; } moveSet(e, k); }
 // out of reach and it's his go: does he jump it?
@@ -28,7 +28,7 @@ function leapPick(e, d, toP, dt) { if (foeKin(e) !== 'out' || OX || FF || !foePl
 function moveGo(e, d) { const m = e.mvk, s = Math.sin(e.yaw), c = Math.cos(e.yaw); if (m === 'leap') { const T = MOVES.leap.hit, v = clamp((d - 1.05) / T, 0, 9.5); e.vx = s * v * 1.1; e.vz = c * v * 1.1; e.y = .01; e.vy = G.gravity * T / 2; puff(e.x, .05, e.z, DUST, 3, .6, .6, .4); return true; }
   const k = m === 'slam' ? 1 : m === 'nut' ? 5 : m === 'grab' ? 6.5 : m === 'boot' ? 3 : m === 'sweep' ? 2 : 4; e.vx += s * k; e.vz += c * k; return true; }
 // and if it lands
-function moveLand(e, ux, uz) { const p = player, m = e.mvk; if (p.hp <= 0) return; if (m === 'boot') { p.vx += ux * 6.5; p.vz += uz * 6.5; p.dur = Math.max(p.dur, .44); surfaceFx(p.x, p.z, 1); }
+function moveLand(e, ux, uz) { const p = player, m = e.mvk; if (p.hp <= 0 || e.T.brain && e.T.brain.land(e, m, ux, uz)) return; if (m === 'boot') { p.vx += ux * 6.5; p.vz += uz * 6.5; p.dur = Math.max(p.dur, .44); surfaceFx(p.x, p.z, 1); }
   else if (m === 'bash') { p.vx += ux * 2; p.vz += uz * 2; p.state = 'hit'; p.st = 0; p.dur = .5; SFX.clang(); }
   else if (m === 'sweep') { playerKnockdown(ux * 1.2, uz * 1.2); if (!G.sweepHint) { G.sweepHint = true; after(() => hint(`He went for your legs · when one drops low, ${KEY.dg}`, 4), 1400); } }
   else if (m === 'leap') { shake(.3); surfaceFx(e.x, e.z, 1); }

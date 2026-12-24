@@ -2,20 +2,21 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, SAVE, E, G, KEY, L, MH, keyLight, STS, USES, after, angDiff, blockers, countLine, enemies, flushStale, hemi, hint, humanoid, objective, player, poseFor, say, scene, spawnEnemy, stBell, stDescent, stStrike } = ctx;
+  const { $, AS, SAVE, E, G, KEY, L, MH, keyLight, STS, USES, after, angDiff, blockers, countLine, enemies, flushStale, hemi, hint, humanoid, objective, player, poseFor, say, scene, spawnEnemy, stBell, stDescent, stStrike } = ctx;
   // from prototype/src/levels/21-chapter-four-struck-about-day-50.js
   {
   scene.background.set(0x05070a); scene.fog.color.set(0x070a0e); scene.fog.near = 30; scene.fog.far = 120;
   hemi.color.set(0xe8d8c4); hemi.groundColor.set(0x3a2a1e); hemi.intensity = 1.5; keyLight.intensity = .5; player.x = 60; player.z = -1.7; player.yaw = Math.PI; G.checkpoint = { x: 60, z: -2 };
   // the empty chambers down both sides of the Vaults
   for (const sx of [56.4, 63.6]) for (let z = -3; z > -11; z -= 2.6) blockers.push({ x0: sx - 1.2, x1: sx + 1.2, z0: z - .45, z1: z + .45, y1: .95 });
+  if (!AS) { // assembly.js comes back to this chamber, and nobody it needs is in the Vaults
   // Ruth Tender, Keeper of the Roll: the same woman, in the same coat, who read Quill onto it
-  STS.ruth = humanoid({ suit: 0x3a3a40, trim: 0x1a1a20, visor: 0xd8d0c0, stripe: 0xc8c2b0, scale: .9, cls: 'shift', name: 'RUTH', anime: true, hair: 0x8a867e, hairStyle: 'bun', look: { skin: '#ecccb4', iris: ['#2c3f36', '#6f9a82'], brow: '#7a746a', age: 66 } }); if (STS.ruth.setHelmet) STS.ruth.setHelmet(false); STS.ruthS = { x: 60.9, z: -12.2, yaw: Math.PI, phase: 0 };
+  STS.ruth = humanoid({ suit: 0x3a3a40, trim: 0x1a1a20, visor: 0xd8d0c0, stripe: 0xc8c2b0, scale: .9, cls: 'shift', name: 'RUTH', anime: true, hair: 0x8a867e, hairStyle: 'bun', look: { skin: '#ecccb4', iris: ['#2c3f36', '#6f9a82'], brow: '#7a746a', age: 66 } }); if (STS.ruth.setHelmet) STS.ruth.setHelmet(false); STS.ruthS = { x: 60.9, z: -12.2, yaw: Math.PI, phase: 0 }; }
   // the cell: a bunk down one side, a basin
   blockers.push({ x0: 28, x1: 29.05, z0: -4.6, z1: -1.9, y1: .55 });
   STS.world = rooms(ctx); sound(ctx); STS.phase = 'inquiry'; player.x = 100; player.z = 1.6; G.checkpoint = { x: 100, z: 1.6 };
   USES.push({ id: 'bell', x: 30.2, z: -1, r: 2.4, can: () => STS.phase === 'bell', use: stBell });
-  E({ id: 'car', trigger: () => STS.phase === 'car', cp: { x: 0, z: -25.2 },
+  if (!AS) E({ id: 'car', trigger: () => STS.phase === 'car', cp: { x: 0, z: -25.2 },
     spawn() { STS.ruslan = spawnEnemy('ruslan', 0, -31); spawnEnemy('convict', -2.2, -30.4); spawnEnemy('convict', 2.3, -30.2); enemies.forEach(e => { e.wake = 2.5; e.yaw = 0; }); },
     start() {
       objective('The lift to the Spine');
@@ -34,7 +35,7 @@ export function build(ctx) {
   }
   // from prototype/src/levels/21-chapter-four-struck-about-day-50.js
   {
-MH.intro = () => STS.inq.intro();
+if (!AS) MH.intro = () => STS.inq.intro();
 STS.inq.vaults = () => {
   objective('The Vaults');
   say('Day fifty. The Vaults, under the forward cap: empty pods in rows, and the Roll on every wall.',
@@ -145,7 +146,7 @@ function rooms(ctx) {
   const lamp = GFXQ === 'low' ? null : new THREE.PointLight(0xffd8a0, 8, 10, 1.4); if (lamp) scene.add(lamp);
   let place = '';
   return dt => { const S = STS, x = player.x, now = x > 80 ? 'chamber' : x > 45 ? 'roll' : x > 15 ? 'cell' : S.phase === 'lander' ? 'lander' : 'car', car = now === 'car' || now === 'lander', hall = now === 'chamber';
-    if (now !== place) { place = now; for (const [m, k] of K.meshes) m.visible = k === (car ? 'car' : now); for (const o of [ribs, lampsO, posts, post2]) o.visible = now === 'car'; cloud.visible = now === 'lander'; for (const d of down) d.h.root.visible = now === 'lander'; if (MER.W) MER.W.visible = now === 'car'; S.ruth.root.visible = !car && !hall; S.inq.show(hall);
+    if (now !== place) { place = now; for (const [m, k] of K.meshes) m.visible = k === (car ? 'car' : now); for (const o of [ribs, lampsO, posts, post2]) o.visible = now === 'car'; cloud.visible = now === 'lander'; for (const d of down) d.h.root.visible = now === 'lander'; if (MER.W) MER.W.visible = now === 'car'; if (S.ruth) S.ruth.root.visible = !car && !hall; S.inq.show(hall);
       scene.fog.near = car ? 400 : 30; scene.fog.far = car ? 14000 : 120; if (!car) { scene.background.set(0x05070a); scene.fog.color.set(0x070a0e); }
       hemi.intensity = hall ? 1.35 : now === 'cell' ? 1.15 : car ? 1.7 : 1.5; hemi.color.set(now === 'cell' ? 0xc4d2e0 : car ? 0xf0ece0 : 0xe8d8c4); keyLight.intensity = now === 'car' ? 1.5 : hall ? 1.1 : .5; keyLight.color.set(now === 'cell' ? 0xd0e0f0 : 0xffeacc); KEY_OFF.set(...(car ? [.8, .75, -.25] : hall ? [-.8, .6, .25] : [.2, 1, .5])).normalize().multiplyScalar(20);
       if (lamp) { if (hall) { lamp.color.set(0xffe2b8); lamp.position.set(100, 3.1, -9.6); lamp.intensity = 9; } if (now === 'roll') { lamp.color.set(0xffe0b0); lamp.position.set(60, 3, -11.6); lamp.intensity = 8; } if (now === 'cell') { lamp.color.set(0xffc890); lamp.position.set(30.2, 2, -.7); lamp.intensity = 4; } if (car) { lamp.color.set(0xfff0d8); lamp.position.set(3.2, 2.4, -28.5); lamp.intensity = 9; } } }
@@ -255,6 +256,7 @@ function inquiry(ctx, K, rr) {
   const T_ = t => L('TENDER', t), K_ = t => L('OKAFOR', t), S_ = t => L('STEWARD', t), G_ = t => L('GAUGE', t), I_ = t => L('IDRIS', t), D_ = t => L('DERYA', t), P_ = t => L('THE GALLERY', t);
   const cut = (p, l, f = 40, o = {}) => ({ fn: () => SIDE.frame(p, l, f, { cut: true, ...o }) }), snd = (n, v = 1) => ({ fn: () => REC.sfx(n, v) || SFX.clang() });
   const V = { wide: [[CX + 2.6, 3.4, -1.6], [CX - .4, 1.3, -15], 56], her: [[CX + .75, 1.62, -8.95], [CX - .04, 1.5, -6.5], 34], herL: [[CX - 1.5, 1.7, -9.1], [CX + .1, 1.42, -6.5], 38], oka: [[98.35, 1.62, -9.5], [96.05, 1.5, -11.6], 38], stew: [[CX + .4, 2.5, -18.6], [CX, 2.3, -22], 25], gauge: [[101.8, 1.86, -17.5], [102.52, 1.66, -20.1], 27], six: [[CX, 2.7, -11.8], [CX, 1.9, -20.5], 62], wit: [[101.8, 1.72, -9.2], [103.95, 1.55, -11.45], 36], tob: [[105.1, 3.9, -9.2], [108.3, 4.12, -10.95], 34], gal: [[97.9, 1.9, -5.4], [92.6, 1.55, -10.5], 50], over: [[CX + .62, 1.86, -5.2], [CX - .5, 1.5, -12], 46] }, sh = (k, o) => cut(...V[k], o);
+  Object.assign(Q, { V, ARC, seat, one, toDock }); // the room, for the next time it sits
   const place = () => { player.x = CX; player.z = -6.55; player.yaw = PI; player.vx = player.vz = 0; };
   const next = (n, t, f) => { REC.sfx('iq-gavel', .8) || SFX.clang(); stFade(() => { Q.day = n; objective(t); place(); SIDE.frame(...V.wide, { cut: true }); f(); }); };
 
@@ -320,7 +322,7 @@ function inquiry(ctx, K, rr) {
     if (SAVE.inq) choose('You\'ve stood through this once.', [{ text: 'Stand through it again.', fn: () => { } }, { text: 'Go straight to the Vaults.', fn: () => { queue.length = 0; leave(true); } }]); };
   const WALK = [[-.2, 'Let her past. Let her walk.'], [-2.2, 'My lad was on the yard.'], [-4, 'She pulled my neighbour out. I\'m only saying.']]; let wk = 0;
   Q.tick = dt => { const p = player; if (!Q.day) { G.slow = .55; if (wk < WALK.length && p.z < WALK[wk][0] && !queue.length && !ctx.capCur && G.input) say(P_(WALK[wk++][1])); if (p.z < -5.5 && Math.abs(p.x - CX) < .9 && G.input && !G.choosing) { queue.length = 0; dayOne(); } }
-    const who = ctx.capCur && ctx.capCur.who; for (const c of cast) { const v = !c.off; c.h.root.visible = v; if (!v) continue; c.ph += dt; if (c.pub && Q.stand > .1 + .12 * (c.x + c.z * -7.7 & 7)) c.h.busy = undefined; let yaw = c.y0 === undefined ? c.yaw : c.yaw; if (c === Q.idris && !c.up && Q.day) yaw += .5; if (c === Q.tobias && Q.day === 4) yaw += .35; c.ry = (c.ry === undefined ? yaw : c.ry) + angDiff(c.ry === undefined ? yaw : c.ry, yaw) * Math.min(1, dt * 3); c.h.root.position.set(c.x, c.y, c.z); c.h.root.rotation.y = c.ry; const down = c === Q.idris && !c.up || c === Q.tobias && Q.day === 4; c.h.pose(poseFor({ state: who === c.name ? 'talk' : 'idle', t: G.t + c.x, phase: c.ph, speed: 0, ...(c.y > .2 ? {} : { h: c.h }) }), 6, dt); if (down && c.h.parts && c.h.parts.head) c.h.parts.head.rotation.x += .34; }
+    const who = ctx.capCur && ctx.capCur.who; for (const c of cast) { const v = !c.off; c.h.root.visible = v; if (!v) continue; c.ph += dt; if (c.pub && Q.stand > .1 + .12 * (c.x + c.z * -7.7 & 7)) c.h.busy = undefined; let yaw = c.y0 === undefined ? c.yaw : c.yaw; if (c === Q.idris && !c.up && Q.day) yaw += .5; if (c === Q.tobias && Q.day === 4) yaw += .35; c.ry = (c.ry === undefined ? yaw : c.ry) + angDiff(c.ry === undefined ? yaw : c.ry, yaw) * Math.min(1, dt * 3); c.h.root.position.set(c.x, c.y, c.z); c.h.root.rotation.y = c.ry; const down = c === Q.idris && !c.up || c === Q.tobias && Q.day === 4; c.h.pose(c.pose ? c.pose() : poseFor({ state: who === c.name ? 'talk' : 'idle', t: G.t + c.x, phase: c.ph, speed: c.sp || 0, ...(c.y > .2 ? {} : { h: c.h }) }), 6, dt); if (down && c.h.parts && c.h.parts.head) c.h.parts.head.rotation.x += .34; }
     Q.lamps.forEach((m, i) => { const k = m.userData.k = damp(m.userData.k || 0, Q.lit[i], 5, dt); m.material.color.setRGB(.05 + 3.2 * k, .045 + 1.25 * k, .035 + .22 * k); m.scale.setScalar(1 + .12 * k); });
     if ((imT -= dt) <= 0) { imT = Q.stand && Q.spots.some(s => s.s[4] && s.k < 1) ? 0 : .25; const d = imT || dt; Q.spots.forEach((s, i) => { const [x, y, z, yw, pub] = s.s; if (pub && s.at < Q.stand) s.k = Math.min(1, s.k + (imT ? .25 : dt) * 1.3); const e = s.k * s.k * (3 - 2 * s.k); O.position.set(x + e * .26 * pub, y + e * .43, z); O.rotation.set(Math.sin(G.t * .7 + s.w) * .03 + .06 * (1 - e), yw + Math.sin(G.t * .23 + s.w) * .12, 0); O.scale.setScalar(s.h); O.updateMatrix(); s.put(O.matrix); }); for (const m of Q.ims) m.instanceMatrix.needsUpdate = true; } };
   Q.show = v => { for (const o of [...(Q.fx || []), ...Q.lamps, frag, halo, ...Q.ims]) o.visible = v; if (!v) for (const c of cast) c.h.root.visible = false; };
@@ -328,13 +330,13 @@ function inquiry(ctx, K, rr) {
 
 // ================================================================ THE SOUND: a room for the dead, a cell, a car on a rail, and air for the first time
 function sound(ctx) {
-  const { G, REC, STS, TICKS, clamp, player, recordedSfx, rnd } = ctx;
+  const { AS, G, REC, STS, TICKS, clamp, player, recordedSfx, rnd } = ctx;
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], clang: ['clang', .8], ui: ['ui', 1] });
   const USED = ['punch', 'punch-big', 'swing', 'swing-big', 'clang', 'ui', 'roll', 'vault', 'body-fall', 'bh-vault', 'bh-step', 'ox-step']; { const go = () => { if (ctx.AC && ctx.AU.sfx) REC.loadSfx(n => n.startsWith('st-') || n.startsWith('iq-') || n === 'hg-click' || USED.includes(n)); else setTimeout(go, 400); }; go(); }
   let stepN = 0, stepSt = '', place = '', cut = 0, bell = 0, top = 0, rattle = 0;
   TICKS.push(dt => { if (!ctx.AC || !REC.on) return; const p = player, on = G.phase === 'play' && !G.paused ? 1 : 0, st = p.state, hush = REC.talking ? .55 : 1, now = p.x > 80 ? 'chamber' : p.x > 45 ? 'roll' : p.x > 15 ? 'cell' : STS.phase === 'lander' ? 'lander' : 'car', g = clamp(1 - STS.ride, .1, 1);
-    const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && !G.cut && p.speed > .8 && ['idle', 'run', 'pant'].includes(st)) { REC.sfx(now === 'roll' || now === 'chamber' ? 'bh-step' : 'ox-step', clamp(.35 + p.speed * .12, .4, 1) * (now === 'car' ? .3 + .7 * g : 1)); REC.sfx('st-chain', now === 'car' ? .5 : .32); if (STS.bellT && n % 2) REC.sfx('st-bell', .16); } } // chained, and from the cell on there's a bell: let somebody hear where you are
-    if (st !== stepSt) { if (st === 'dodge') { REC.sfx('roll'); REC.sfx('st-chain', .8); if (Math.random() < .35) REC.effort('move', .6); } else if (st === 'vault') { REC.sfx('vault'); REC.effort('move', .6); } else if (st === 'heavy') REC.effort('heavy'); else if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee', 'shove', 'throw'].includes(st)) { REC.sfx('st-chain', .6); if (Math.random() < .3) REC.effort('strike', .65); } else if (st === 'hit') REC.effort('hurt'); else if (st === 'ragdoll' || st === 'down') { REC.effort('hurt', 1); REC.sfx('body-fall', .4 + .6 * g); } stepSt = st; }
+    const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && !G.cut && p.speed > .8 && ['idle', 'run', 'pant'].includes(st)) { REC.sfx(now === 'roll' || now === 'chamber' ? 'bh-step' : 'ox-step', clamp(.35 + p.speed * .12, .4, 1) * (now === 'car' ? .3 + .7 * g : 1)); if (!AS) REC.sfx('st-chain', now === 'car' ? .5 : .32); if (STS.bellT && n % 2) REC.sfx('st-bell', .16); } } // chained, and from the cell on there's a bell: let somebody hear where you are
+    if (st !== stepSt) { if (st === 'dodge') { REC.sfx('roll'); if (!AS) REC.sfx('st-chain', .8); if (Math.random() < .35) REC.effort('move', .6); } else if (st === 'vault') { REC.sfx('vault'); REC.effort('move', .6); } else if (st === 'heavy') REC.effort('heavy'); else if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee', 'shove', 'throw'].includes(st)) { if (!AS) REC.sfx('st-chain', .6); if (Math.random() < .3) REC.effort('strike', .65); } else if (st === 'hit') REC.effort('hurt'); else if (st === 'ragdoll' || st === 'down') { REC.effort('hurt', 1); REC.sfx('body-fall', .4 + .6 * g); } stepSt = st; }
     if (now !== place) { if (now === 'cell') REC.sfx('st-celldoor'); if (now === 'car') REC.sfx('st-doors'); place = now; }
     if (STS.cutT && !cut) { cut = 1; REC.sfx('st-graver'); } if (STS.bellT && !bell) { bell = 1; REC.sfx('st-bell', 1); } if (STS.ride >= .995 && !top) { top = 1; REC.sfx('st-dock'); }
     REC.loop('bh-vault', on * (now === 'roll' ? .09 : 0), 1, .5); REC.loop('iq-room', on * (now === 'chamber' ? .34 : 0) * hush, 1, .6); REC.loop('st-cell', on * (now === 'cell' ? .4 : 0) * hush, 1, .5);

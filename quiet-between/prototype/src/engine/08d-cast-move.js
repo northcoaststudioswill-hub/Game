@@ -85,13 +85,13 @@ const CAST = {
 };
 for (const k in CAST) CAST[k] = Object.assign({}, CAST_D, CAST[k]);
 const CAST_NAME = { LEDGER: 'cordon', QUILL: 'cordon', IDRIS: 'cordon', DERYA: 'out', RUSLAN: 'ruslan', MIRIAM: 'old', NOOR: 'noor', SEALER: 'sealer', PIM: 'out', ODA: 'out', CEM: 'out' };
-const CAST_TYPE = [[/^(warden|captain|ashcombe)/, 'warden'], [/^(poacher|chief)/, 'poach'], [/^(loader|colony|sentry|buried)/, 'mach'], [/^ruslan/, 'ruslan'], [/^convict/, 'con'], [/^(rival|boss)/, 'crew'], [/./, 'out']]; // bruisers, gunners, outworkers, the League: outworkers all
+const CAST_TYPE = [[/^(warden|captain|ashcombe)/, 'warden'], [/^(poacher|chief)/, 'poach'], [/^(loader|colony|sentry|buried)/, 'mach'], [/^ruslan/, 'ruslan'], [/^idris/, 'cordon'], [/^convict/, 'con'], [/^(rival|boss)/, 'crew'], [/./, 'out']]; // bruisers, gunners, outworkers, the League: outworkers all
 window.CAST = CAST; window.CPOSE = CPOSE; // tuning from the console
 // which row a figure moves by. The big ones keep their family's feet and swing the maul
 function castFor(e) { let k = 'out'; for (const [r, n] of CAST_TYPE) if (r.test(e.type)) { k = n; break; }
   const T = e.T, L = { ...CAST[k] }; if (T.weapon === 'maul' && k !== 'mach') Object.assign(L, k === 'crew' || k === 'out' ? CAST.big : { atk: 'maul', guard: 'gMaul', carry: 'shoulder', slack: .85, load: .13 });
   if (T.ranged) { L.carry = k === 'mach' ? 'gGun' : 'gunlow'; L.guard = 'gGun'; L.atk = 'butt'; } if (T.net) { L.carry = 'wide'; L.guard = 'gOut'; L.atk = 'fist'; L.net = true; }
-  if (T.shield && k !== 'warden') { L.guard = 'gWarden'; L.atk = 'chop'; L.step = [.3, .19]; } if (T.runner || !T.weapon && k === 'out') L.atk = 'fist';
+  if (T.shield && k !== 'warden') { L.guard = 'gWarden'; L.atk = 'chop'; L.step = [.3, .19]; } if (T.runner || !T.weapon && (k === 'out' || k === 'cordon')) L.atk = 'fist';
   e.h.wk = T.weapon || null; return e.h.cast = L; }
 function castLook(h) { if (h.cast) return h.cast; const nm = h.face && h.face.name, L = CAST[CAST_NAME[nm]] || (h.scale < .8 ? CAST.kid : CAST[{ berthed: 'berthed', rowed: 'rowed', shift: 'shift', escort: 'cordon', convict: 'con', outworker: 'out' }[h.cls]] || (h.fig === 'cordon' ? CAST.cordon : CAST.civ));
   return h.cast = h.wk === 'gun' ? { ...L, carry: 'gunlow', guard: 'gGun', atk: 'butt' } : h.wk ? { ...L, carry: L === CAST.cordon ? 'present' : 'shoulder', guard: L === CAST.cordon ? 'gCordon' : 'gCrew' } : L; }

@@ -5,12 +5,13 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') G.useHeld = true;
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = true;
   if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = true;
-  if (e.code === 'KeyR') LAMP.held = true;
+  if (e.code === 'KeyR' && !ZG.on || e.code === 'KeyL') LAMP.held = true;
   if (e.code === 'KeyM') setMuted(!MUTED);
   const map = { KeyJ: 'atk', KeyF: 'atk', KeyK: 'shove', KeyQ: 'shove', Space: 'dodge', KeyE: 'use', KeyR: 'lamp', Enter: 'skip' };
-  if (map[e.code]) { pressed.add(map[e.code]); e.preventDefault(); }
+  if (e.code === 'KeyL' && LAMP.have()) pressed.add('lamp'); /* by J and K; with no floor R means up (37c) */
+  if (map[e.code]) { if (e.code !== 'KeyR' || !ZG.on) pressed.add(map[e.code]); e.preventDefault(); }
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.useHeld = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = false; if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = false; if (e.code === 'KeyR') LAMP.held = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') G.useHeld = false; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') G.sprintHeld = false; if (e.code === 'KeyJ' || e.code === 'KeyF') G.atkHeld = false; if (e.code === 'KeyR' || e.code === 'KeyL') LAMP.held = false; });
 // the other mouse button is the lamp's too
 canvas.addEventListener('contextmenu', e => { if (LAMP.have()) e.preventDefault(); });
 canvas.addEventListener('mousedown', e => { if (e.button === 2 && !COARSE && LAMP.have()) { pressed.add('lamp'); LAMP.held = true; } }); addEventListener('mouseup', e => { if (e.button === 2) LAMP.held = false; });

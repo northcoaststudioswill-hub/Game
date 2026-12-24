@@ -42,7 +42,7 @@ const QB_LEVELS = {
 ${load}
 };
 // A level that happens in another level's rooms: the rooms are built first, then what's different this time.
-const QB_ROOMS = { paper: 'berth', files: 'vaults' };
+const QB_ROOMS = { paper: 'berth', files: 'vaults', hour: 'midwatch', assembly: 'struck', price: 'spine' };
 if (QB_LEVELS[MISSION]) { G.levelLoading = true;
   Promise.all([QB_ROOMS[MISSION], MISSION].filter(Boolean).map(k => QB_LEVELS[k]())).then(L_ => { for (const m of L_) m.build(QB_CTX); G.levelLoading = false; if (G.beginQueued) begin(); })
     .catch(e => { console.error('level failed to load:', MISSION, e); G.levelLoading = false; }); }
