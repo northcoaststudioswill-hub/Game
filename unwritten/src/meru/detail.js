@@ -14,7 +14,8 @@
 //    that has been let go out: it comes and goes slowly along them, and the cones go to it (life.warmAt).
 //
 //  - By the outer doors of the two whole domes the loop goes round (3 and 2), what their households kept there: a stone hung
-//    on two cords, to be sounded before going in (each dome its own note, and the dome holds it a while behind the sand); at
+//    on two cords, to be sounded before going in (each dome its own note, and the dome holds it a while behind the sand; a hard
+//    gust knocks it by itself, faintly); at
 //    dome 3 a wall bench with pots set out on it to dry, never fired, and a jar sunk by the door; at dome 2 a hearth, cold.
 //
 // Small things to look at: 'meru-laid', 'meru-yoke', 'meru-pots', the door stones 'meru-stone3' and 'meru-stone2'; and
@@ -134,10 +135,10 @@ export class MeruDetail {
   }
 
   /** A door stone struck: it swings and rings, and a breath later the dome behind it has the note, low, and keeps it. */
-  _sound(s) {
-    s.t = 0; const S = this._game && this._game.sound; if (!S || !S.ready) return;
-    const o = S._out(s.look, 0.75); if (o) { S._noise(o, { dur: 0.025, type: 'bandpass', freq: 1900, q: 1.4, gain: 0.2, attack: 0.001 }); S._tone(o, { freq: s.f * 2, dur: 1.7, gain: 0.13, attack: 0.002 }); S._tone(o, { freq: s.f * 5.4, dur: 0.5, gain: 0.03, attack: 0.001 }); }
-    const i = S._out(s.in, 0.8); if (i) { S._tone(i, { t: 0.22, freq: s.f, dur: 4.6, gain: 0.13, attack: 0.5 }); S._tone(i, { t: 0.3, freq: s.f * 1.004, dur: 4.2, gain: 0.07, attack: 0.7 }); }
+  _sound(s, k = 1) {
+    s.t = 0; s.a = k; const S = this._game && this._game.sound; if (!S || !S.ready) return;
+    const o = S._out(s.look, 0.75 * k); if (o) { S._noise(o, { dur: 0.025, type: 'bandpass', freq: 1900, q: 1.4, gain: 0.2, attack: 0.001 }); S._tone(o, { freq: s.f * 2, dur: 1.7, gain: 0.13, attack: 0.002 }); S._tone(o, { freq: s.f * 5.4, dur: 0.5, gain: 0.03, attack: 0.001 }); }
+    const i = S._out(s.in, 0.8 * k); if (i) { S._tone(i, { t: 0.22, freq: s.f, dur: 4.6, gain: 0.13, attack: 0.5 }); S._tone(i, { t: 0.3, freq: s.f * 1.004, dur: 4.2, gain: 0.07, attack: 0.7 }); }
   }
 
   _rounds(M) {
@@ -180,7 +181,10 @@ export class MeruDetail {
   update(dt, ctx) {
     if (!this.level.near.visible) return;
     const p = ctx.pos, c = ctx.c, S = ctx.sound, sp = c ? c.speed || 0 : 0;
-    for (const s of this.stones) if (s.t < 5) { s.t += dt; s.m.rotation.x = s.t < 5 ? -0.13 * Math.sin(s.t * 4.1) * Math.exp(-s.t * 0.9) : 0; }
+    // (a hard gust in the hollow knocks the door stones by itself, faintly)
+    const gust = this.world.shared && this.world.shared.uGust ? this.world.shared.uGust.value : 0; this._idle = Math.max(0, (this._idle || 0) - dt);
+    if (gust > 0.6 && !this._idle) for (const s of this.stones) if (s.t >= 5 && (p.x - s.look.x) ** 2 + (p.z - s.look.z) ** 2 < 260) { this._idle = 9 + Math.random() * 9; this._sound(s, 0.32); break; }
+    for (const s of this.stones) if (s.t < 5) { s.t += dt; s.m.rotation.x = s.t < 5 ? -0.13 * s.a * Math.sin(s.t * 4.1) * Math.exp(-s.t * 0.9) : 0; }
     this._echoes(dt, p, sp, S);
     this._bands(p, sp, S);
     if (this._won && this.glow) {
