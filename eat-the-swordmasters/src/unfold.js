@@ -21,11 +21,14 @@ export const STEPS = [
   { id: 't_sand', at: 'home', since: 3, when: (c) => c.homes >= 1 }, // a word in the sand at the foot of the stair
   ...['student', 'chair', 'water', 'raft', 'step', 'kid', 'night', 'door', 'after', 'after2'].map((k) => ({ id: 't_' + k, at: 'home', since: 3, when: (c) => c.tale === k })), // prettier-ignore
   // the hunts after that
-  { id: 'pell', at: 'room', when: (c) => c.homes >= 1 && c.floor >= 1 }, // somebody is hunting you back
+  { id: 'pell', at: 'room', up: 1, when: (c) => c.homes >= 1 && c.floor >= 1 }, // somebody is hunting you back
   { id: 'sword', at: 'room', when: (c) => c.homes >= 2 }, // what your sword has to teach
-  { id: 'early', at: 'room', when: (c) => c.homes >= 3 && c.floor >= 1 }, // masters who do not wait their turn
+  { id: 'early', at: 'room', up: 1, when: (c) => c.homes >= 3 && c.floor >= 1 }, // masters who do not wait their turn
   { id: 'wants', at: 'home', when: (c) => c.homes >= 2 },
   { id: 'road', at: 'home', since: 2, when: (c) => c.ended }, // after an ending, the raft: another way to go altogether
+  // the scabbard has been put out to air, and there is a light on in it (pell*.js). For anybody who has met it a time or two and been to the top. Whole
+  // lives were lived without it when this asked for more: it is as big as everything else here put together, so it does not wait behind small things
+  { id: 'pellrun', at: 'home', since: 3, when: (c) => c.ended && c.homes >= 8 && deaf((c.led || {}).pell, 'n') >= 2 },
   { id: 'finds', at: 'home', when: (c) => c.homes >= 3 },
   { id: 'wear', at: 'home', when: (c) => c.homes >= 4 },
   // a longer stair, a piece at a time (wide*.js). Each of these is its own idea, and none of them needs explaining before it happens
@@ -53,8 +56,6 @@ export const STEPS = [
   { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
   // the way on past the chair: for somebody who has been to it twice, and has had a look at everything else
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
-  // the scabbard has been put out to air, and there is a light on in it (pell*.js). Only for somebody Pell has said all of it to
-  { id: 'pellrun', at: 'home', since: 3, when: (c) => c.ended && deaf((c.led || {}).pell, 'n') >= 5 && deaf((((c.led || {}).tale || {}).arc || {}).pell, 'i') >= 4 }, // prettier-ignore
 ];
 export const ROUND = 2; // which round of work this is. Old saves have everything from before it
 export const blank = () => ({ v: 1, rooms: 0, homes: 0, open: {}, all: 0, last: -1 });
@@ -90,7 +91,11 @@ export function next(p, at, c = {}) {
   const C = { rooms: p.rooms, homes: p.homes, floor: 0, room: 0, hp: 1, muts: 0, arts: 0, fell: 0, ended: false, ripe: false, ...c, has: (k) => has(p, k) }; // prettier-ignore
   // after the first hunt, two new things between one time home and the next is plenty. Whatever does not fit is still there tomorrow
   if (p.day !== p.homes) ((p.day = p.homes), (p.got = 0));
-  if (p.homes && p.got >= 2) return null;
+  // (Three for somebody who has seen an ending: they know how all of this works, and there is a great deal of it.)
+  if (p.homes && p.got >= (C.ended ? 3 : 2)) return null;
+  // some things only happen further up. Every other hunt the first floor keeps quiet and leaves them the room, or they would wait for ever
+  if (at === 'room' && !C.floor && p.homes % 2 && STEPS.some((q) => q.up && !has(p, q.id) && q.when({ ...C, floor: 1 })))
+    return null;
   const s = STEPS.find((q) => q.at === at && !has(p, q.id) && q.when(C));
   if (!s) return null;
   p.got++;

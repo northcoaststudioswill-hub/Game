@@ -75,7 +75,7 @@ const kindGlyph = (k) => {
   const s = DRAWS[k].s.sh.t;
   return k.startsWith('y_') || k === 'reed' || k === 'rush' ? 'M8 42l6-6M11 33l6 6M16 34Q34 28 42 6 40 26 20 38z' : s === 'line' ? 'M6 42L36 12M32 6l10 0 0 10zM10 34l4 4' : s === 'disc' ? 'M24 6v20M12 26h24v14H12zM18 6h12' : 'M8 40L30 18M24 8q18-4 16 16l-10-6z'; // prettier-ignore
 };
-const NEED = 5; // times the scabbard has been beaten, before it will let anybody see inside
+const NEED = 2; // times the scabbard has been beaten, before it will let anybody see inside
 
 export class PellPlay {
   constructor(c) {
