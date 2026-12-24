@@ -2029,6 +2029,49 @@ const CHECKS = [
     const all = await p.evaluate(() => window.__touch.boats()); if (all.some((q) => q.drawn && !q.child)) return 'people in a boat are not riding with it ' + J(all); if (all.reduce((a, q) => a + q.tris, 0) > 8 * 6 * 110) return 'the people in the boats cost too many triangles';
     t = await T(); if (t.err || t.nan || t.avErr || (await p.evaluate(() => window.__touch.TB.err))) return 'the block stopped itself, or a rig went bad ' + J([t.err, t.avErr]);
     const errs = p.errs.filter((e) => !/favicon|net::ERR/.test(e)); return errs.length ? 'errors: ' + errs[0].slice(0, 300) : true;
+  }],
+  ['loose things in the water: they lift off, ride level at their own draught, bump, drift, are pushed, sink if they are iron, and ground again without a step', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 400 } }); await FLOOD.start(p); const J = (o) => JSON.stringify(o, (k, v) => typeof v === 'number' ? +v.toFixed(3) : v);
+    if (!(await p.evaluate(() => !!window.__float && window.__float.on()))) return 'no window.__float, or it is off';
+    await FLOOD.tp(p, 65.8, 10, 'D');
+    await p.evaluate(() => { // nothing here needs the picture: the frames are stepped without drawing them
+      const G = window.__G(), R = window.__R, D = window.__DECKS, F = window.__float, P = window.__api.PROPS(); R.render = function () {}; window.__api.RUN().breach2 = null; window.__api.RUN().surges = []; window.__api.RUN().wp = [];
+      G.ents.forEach((e) => { if (!e.family && e.deck === 'D' && e.x > 50) e.x = 20; }); P.forEach((q) => { if (q.dk === 'D' && !q.wreck && q.x > 54) { q.x = 5 + Math.random() * 5; q.z = 6 + Math.random() * 8; q.g.position.x = q.x; q.g.position.z = q.z; if (q.coll) { q.coll.x0 = q.x - q.w / 2; q.coll.x1 = q.x + q.w / 2; q.coll.z0 = q.z - q.d / 2; q.coll.z1 = q.z + q.d / 2; } } });
+      const T = window.__ft = { ids: {}, prev: {}, wall: {}, afl: {}, r: { jump: 0, wall: 0, level: 0, off: 0, nan: 0 }, last: () => F.list(), find: (i) => { const q = P[i]; return F.list().find((o) => o.prop && o.x === q.x && o.z === q.z); } };
+      T.tFor = (x, want) => { let best = 100, bd = 9; for (let t = 60; t < 380; t += 0.5) { const d = Math.abs(window.__api.depth('D', x, t) - want); if (d < bd - 1e-6) { bd = d; best = t; } } return best; };
+      T.step = (n, clock, each) => { if (Math.abs(G.ezra.x - (T.ex || 0)) > 3) T.prev = {}; T.ex = G.ezra.x; for (let i = 0; i < n; i++) { G.breath = G.warm = 1; G.pleaT = G.lurchT = G.slipCd = 99; if (each) each(i); const t0 = clock ? clock(i) : G.t; G.t = t0; window.__ezra.step(1 / 30, 1); G.t = t0; const cur = {};
+        for (const o of F.list()) { if (!o.vis) continue; cur[o.id] = o; const q = T.prev[o.id]; if (!(o.y === o.y && o.x === o.x && o.level === o.level)) T.r.nan++;
+          if (q && !o.air && !q.air && Math.abs(o.y - q.y) > T.r.jump) { T.r.jump = Math.abs(o.y - q.y); T.r.jumpOf = [o.kind, o.x, o.z, o.y, q.y, o.s, q.s, o.vy]; }
+          if (!(o.kg > 50 && !o.loose)) { const w = F.inWall(o); T.wall[o.id] = w > 0.04 ? (T.wall[o.id] || 0) + 1 : 0; if (T.wall[o.id] > 10 && w > T.r.wall) { T.r.wall = w; T.r.wallOf = [o.kind, o.x, o.z]; } }
+          const fl = o.bot > 0.08 && !o.tipping && !o.air && o.wet > 0 && o.wet < 1; T.afl[o.id] = fl ? (T.afl[o.id] || 0) + 1 : 0; if (T.afl[o.id] > 60) { if (o.level > T.r.level) { T.r.level = o.level; T.r.levelOf = [o.kind, o.x, o.z, o.bot, o.s]; } const ho = o.y - o.s - o.eS * (1 - 2 * o.sub); if (o.prop && Math.abs(ho) > T.r.off) { T.r.off = Math.abs(ho); T.r.offOf = [o.kind, o.x, o.z, o.y, o.s, o.eS]; } } }
+        T.prev = cur; } };
+    });
+    const fails = [];
+    // 1. the water comes up over them and goes again
+    const kinds = ['crate', 'case', 'chair', 'ring', 'trunk', 'bigcrate', 'wardrobe', 'iron'];
+    const r1 = await p.evaluate((kinds) => { const T = window.__ft, G = window.__G(), E = G.ezra, top = T.tFor(71, 1.6); let lo = top; while (window.__api.depth('D', 80, lo) > 0.001) lo -= 0.5; G.t = lo; window.__flood.snap(); kinds.forEach((k, i) => { T.ids[k] = window.__float.spawn(k, 'D', 67.5 + i * 1.6, i % 2 ? 9.6 : 10.4, i); });
+      const pin = () => { E.x = 65.8; E.z = 10; }, at = () => { const o = {}; kinds.forEach((k) => { o[k] = T.find(T.ids[k]); }); return o; }; T.step(3, () => lo, pin); const a = at(); T.step(300, (i) => lo + (top - lo) * i / 300, pin); T.step(150, () => top, pin); const b = at(); T.step(330, (i) => Math.max(lo - 4, top - (top - lo) * i / 270), pin); T.step(60, () => lo - 4, pin); return { a, b, c: at(), r: T.r, st: window.__float.stats() }; }, kinds);
+    if (r1.st.err) return 'the block stopped itself: ' + r1.st.err;
+    for (const k of kinds) { const a = r1.a[k], q = r1.b[k], c = r1.c[k]; if (!a || !q || !c) { fails.push(k + ': lost track of it'); continue; }
+      if (Math.abs(a.bot) > 0.01 || c.bot > 0.02) fails.push(k + ' is not on the deck when it is dry ' + J([a.bot, c.bot]));
+      if (k === 'iron') { if (q.bot > 0.02 || !(q.s > 0.4)) fails.push('iron came up ' + J([q.bot, q.s])); }
+      else if (q.s > 2 * q.eS * q.sub + 0.06 && !(q.bot > 0.03 && Math.abs(q.off) < 0.08)) fails.push(k + ' does not ride at its draught ' + J([q.bot, q.s, q.wet, q.sub])); }
+    if (kinds.filter((k) => r1.b[k] && r1.b[k].bot > 0.05).length < 4) fails.push('hardly anything floated ' + J(kinds.map((k) => r1.b[k] && [k, r1.b[k].bot, r1.b[k].s])));
+    if (r1.b.case && r1.b.case.face < 4) fails.push('the suitcase floats on its edge'); if (r1.b.chair && r1.b.chair.face !== 4 && r1.b.chair.s > 0.55) fails.push('the chair floats standing up');
+    // a trunk left in the passage leaves a way past, or is no obstacle at all
+    const way = await p.evaluate((ks) => ks.map((k) => { const q = window.__api.PROPS()[window.__ft.ids[k]], on = window.__G().extra.D.indexOf(q.coll) >= 0; return [k, on, q.coll.z0 - 9, 11 - q.coll.z1, q.z]; }), ['trunk', 'bigcrate', 'wardrobe']); way.forEach((w) => { if (w[1] && w[4] > 9 && w[4] < 11 && Math.max(w[2], w[3]) < 0.62) fails.push(w[0] + ' blocks the passage ' + J(w)); });
+    // 2. he wades into a crate and it goes ahead of him; a current carries another; one thrown in goes under, comes up and stays up
+    const r2 = await p.evaluate(() => { const T = window.__ft, G = window.__G(), E = G.ezra, P = window.__api.PROPS(), F = window.__float, X = window.__api.WX(); G.t = T.tFor(70, 1.2); window.__flood.snap(); const t0 = G.t; T.prev = {}; ['crate', 'case', 'chair', 'ring', 'trunk', 'bigcrate', 'wardrobe', 'iron'].forEach((k) => { const q = P[T.ids[k]]; q.x = 84; q.z = 10; });
+      E.x = 72; E.z = 10; const a = F.spawn('crate', 'D', 74, 10, 0.2); T.step(20, () => t0, () => { E.x = 72; E.z = 10; }); let ox = P[a].x, x = P[a].x - 1; for (let i = 0; i < 60; i++) T.step(1, () => t0, () => { x += 0.04; E.x = x; E.z = P[a].z; }); const wade = [P[a].x - ox, P[a].x - E.x];
+      E.x = 58; E.z = 10; const c = F.spawn('crate', 'D', 63, 10, 0); T.step(30, () => t0); ox = P[c].x; const f = { dk: 'D', x: 64, z: 10, vx: 1.4, vz: 0, r: 5 }; X.flows.push(f); T.step(60, () => t0, () => { E.x = 58; E.z = 10; }); X.flows.splice(X.flows.indexOf(f), 1); const flow = P[c].x - ox;
+      const th = F.spawn('case', 'D', 74, 9.6, 0), q = P[th]; Object.assign(q, { fly: true, y: 1.1, vx: -2.5, vz: 0, vy: 1.5, spin: 4 }); let lo = 9; E.x = 69; T.step(75, () => t0, () => { E.x = 69; E.z = 10.4; const o = T.find(th); if (o && !o.air && o.off > 0.05) lo = Math.min(lo, o.off); }); const o = T.find(th); return { wade, flow, under: lo, end: o && [o.off, o.bot, o.level, q.fly] }; });
+    if (!(r2.wade[0] > 0.5 && r2.wade[1] > 0.2)) fails.push('wading into a crate does not push it ahead of him ' + J(r2.wade)); if (!(r2.flow > 0.4)) fails.push('a current does not carry a crate ' + J(r2.flow));
+    if (!r2.end || r2.end[3] || Math.abs(r2.end[0]) > 0.12 || !(r2.end[1] > 0.02)) fails.push('a suitcase thrown in does not come to float ' + J(r2.end)); if (!(r2.under < 1)) fails.push('a suitcase thrown in never went under');
+    const r = await p.evaluate(() => { const E = window.__G().ezra; E.x = 72; for (let i = 0; i < 8; i++) window.__float.spawn(['crate', 'case', 'chair', 'ring'][i % 4], 'D', 68 + i, 9.6 + (i % 2) * 0.8, i); window.__ft.step(20); window.__float.cost(400); return { r: window.__ft.r, cost: window.__float.cost(800), st: window.__float.stats() }; });
+    if (r.r.nan) fails.push('a position is not a number'); if (!(r.r.jump < 0.07)) fails.push('a height jumps in one frame ' + J([r.r.jump, r.r.jumpOf])); if (r.r.wall > 0.06) fails.push('something is inside a wall ' + J([r.r.wall, r.r.wallOf]));
+    if (!(r.r.level < 9)) fails.push('what floats does not lie level ' + J([r.r.level, r.r.levelOf])); if (r.r.off > 0.15) fails.push('what floats is not at its draught (metres) ' + J([r.r.off, r.r.offOf])); if (!(r.cost.ms < 0.4)) fails.push('it costs too much a frame ' + J(r.cost)); if (r.st.err) fails.push(r.st.err);
+    console.log('     (highest step ' + r.r.jump.toFixed(3) + ' m, lean from level ' + r.r.level.toFixed(1) + ' deg, ' + r.cost.ms.toFixed(3) + ' ms a frame with ' + r.cost.awake + ' awake)');
+    return fails.length ? fails.join('; ') : p.errs.length ? p.errs[0] : true;
   }]
 ];
 

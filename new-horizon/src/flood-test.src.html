@@ -2694,6 +2694,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // floating things move with the water: currents, the list, waves; they pile against walls and hit people
   function debrisPhys(dt, t) {
+    if (ftRun(dt, t)) return; // (agent/float) LOOSE THINGS AND WATER: below is the old way, kept for nh.floatOff=1 and the drill
     var E = G.ezra, ppl = [E].concat(G.ents.filter(function (e) { return alive(e) && e.deck === E.deck && !e.carried; })), probe = { x: 0, z: 0, r: 0.3, deck: E.deck };
     DEBRIS.forEach(function (db) {
       if (db.dk !== E.deck) return;
@@ -2879,7 +2880,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     [E].concat(G.ents).forEach(function (e) { if (!alive(e) || e.carried || e.state === 'stairs') return; var k = e.deck, i = ['D', 'C'].indexOf(k); if (i < 0) return; var up = ['C', 'B'][i];
       if (e.x > ATRIUM.x0 && e.x < ATRIUM.x1 && e.z > ATRIUM.z0 && e.z < ATRIUM.z1 && !e.sw && WX.atrL > DECKS[up].y + 0.25) { moveToDeck(e, up); e.sy = 0; if (e === E) swSettle(); if (e === E) think('Up. The water carried me up through the well.', true); } });
     // floating furniture rides the level
-    WX.floaters.forEach(function (f) { var k = WX.atrL > DECKS.C.y + 0.2 ? (WX.atrL > DECKS.B.y + 0.2 ? 'B' : 'C') : 'D', D = DECKS[k];
+    if (!ftOn()) WX.floaters.forEach(function (f) { var k = WX.atrL > DECKS.C.y + 0.2 ? (WX.atrL > DECKS.B.y + 0.2 ? 'B' : 'C') : 'D', D = DECKS[k];
       if (f.k !== k) { f.k = k; D.group.add(f.g); f.x = Math.max(ATRIUM.x0 + 0.5, Math.min(ATRIUM.x1 - 0.5, f.x)); f.z = Math.max(ATRIUM.z0 + 0.4, Math.min(ATRIUM.z1 - 0.4, f.z)); }
       var y = WX.atrL - D.y; if (y < 0.15) { f.g.position.set(f.x, 0, f.z); return; }
       var c = curVec(k, f.x, f.z, t); f.vx += (c[0] - f.vx) * dt * 0.8; f.vz += (c[1] + Math.sin(t * 0.4 + f.ph) * 0.2 - f.vz) * dt * 0.8; f.x += f.vx * dt; f.z += f.vz * dt;
@@ -3859,7 +3860,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function propBox(p) { var c = Math.abs(Math.cos(p.rot)), s = Math.abs(Math.sin(p.rot)), hx = (p.w * c + p.d * s) / 2, hz = (p.w * s + p.d * c) / 2; return { x0: p.x - hx, z0: p.z - hz, x1: p.x + hx, z1: p.z + hz, prop: p }; }
   function nearProp(pred) { var E = G.ezra, best = null, bd = 1e9; PROPS.forEach(function (p) { if (p.dk !== E.deck || p.held || p.fly || !pred(p)) return; var b = propBox(p), cx = Math.max(b.x0, Math.min(E.x, b.x1)), cz = Math.max(b.z0, Math.min(E.z, b.z1)), d = Math.hypot(E.x - cx, E.z - cz), lim = p.heavy ? 0.65 : 0.85; if (d < lim && d < bd && Math.abs((p.y || 0) - (E.sy || 0)) < 1.4) { bd = d; best = p; } }); return best; }
   function nearLight() { return G.hold ? null : nearProp(function (p) { return !p.heavy && depthAt(p.dk, p.x, G.t, p.z) < 0.9; }); }
-  function nearHeavy() { return nearProp(function (p) { return p.heavy && !p.wreck; }); }
+  function nearHeavy() { return nearProp(function (p) { return p.heavy && !p.wreck && !ftAfloat(p); }); }
   // pick up: crouch, reach, take it in both hands
   function pickUp(p) {
     var E = G.ezra; if (G.pick || G.hold) return; G.pick = { p: p, t: 0 }; NH_ANIM.play(E.m, 'pickup'); E.m.fig.rotation.y = Math.atan2(p.x - E.x, p.z - E.z);
@@ -3874,13 +3875,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function putDown() { var E = G.ezra, p = G.hold; if (!p) return; var f = E.m.fig.rotation.y; G.hold = null; p.held = false; DECKS[E.deck].group.add(p.g); p.dk = E.deck; p.x = E.x + Math.sin(f) * 0.6; p.z = E.z + Math.cos(f) * 0.6; p.y = E.sy || 0; p.rot = f; p.g.position.set(p.x, p.y, p.z); p.g.rotation.set(0, f, 0); NH_ANIM.play(E.m, 'pickup'); landProp(p); }
   // throw: an arc from the chest, forward and up; it stops at walls and lands on the floor or in the water
   function throwHeld() {
-    var E = G.ezra, p = G.hold; if (!p) return; var f = CAM.yaw, sp = p.kind === 'ring' ? 6.5 : 4.8; G.hold = null; p.held = false; E.m.fig.rotation.y = f;
-    DECKS[E.deck].group.add(p.g); p.dk = E.deck; p.x = E.x + Math.sin(f) * 0.45; p.z = E.z + Math.cos(f) * 0.45; p.y = (E.sy || 0) + 1.15; p.vx = Math.sin(f) * sp; p.vz = Math.cos(f) * sp; p.vy = 2.4 - Math.sin(CAM.pitch) * 3; p.fly = true; p.spin = (Math.random() - 0.5) * 8;
+    var E = G.ezra, p = G.hold; if (!p) return; var f = CAM.yaw, sp = p.kind === 'ring' ? 6.5 : 4.8; G.hold = null; p.held = false; E.m.fig.rotation.y = f; ftLetGo(p);
+    DECKS[E.deck].group.add(p.g); ftThrown(p); p.dk = E.deck; p.x = E.x + Math.sin(f) * 0.45; p.z = E.z + Math.cos(f) * 0.45; p.y = (E.sy || 0) + 1.15; p.vx = Math.sin(f) * sp; p.vz = Math.cos(f) * sp; p.vy = 2.4 - Math.sin(CAM.pitch) * 3; p.fly = true; p.spin = (Math.random() - 0.5) * 8;
     E.swingT = 0; EZ.throwT = 0.5; G.shake = Math.max(G.shake, 0.15); buzz(25);
   }
   function landProp(p) {
     var d = depthAt(p.dk, p.x, G.t, p.z);
-    if (d > 0.3 && !p.heavy) { DEBRIS.push({ dk: p.dk, m: p.g, x: p.x, z: p.z, ph: Math.random() * 6, rot: p.rot || 0, vx: p.vx * 0.4, vz: p.vz * 0.4, prop: p }); splash(p.dk, p.x, p.z, 14, 0.9); }
+    if (ftOn()) p.fNew = 1; else if (d > 0.3 && !p.heavy) { DEBRIS.push({ dk: p.dk, m: p.g, x: p.x, z: p.z, ph: Math.random() * 6, rot: p.rot || 0, vx: p.vx * 0.4, vz: p.vz * 0.4, prop: p }); splash(p.dk, p.x, p.z, 14, 0.9); }
     // a life ring that lands by someone in the water: they grab it and you haul them in
     if (p.kind === 'ring') { var who = G.ents.filter(function (e) { return alive(e) && e.deck === p.dk && !e.carried && Math.hypot(e.x - p.x, e.z - p.z) < 1.6 && (e.deepT > 0 || depthAt(e.deck, e.x, G.t, e.z) > limitOf(e) * 0.8); })[0];
       if (who) { var E = G.ezra; who.rescued = true; who.deepT = -3; G.dove[who.id] = 1; if (!who.family && who.state !== 'follow') { who.prevLeader = who.leader; if (G.followers.indexOf(who) < 0) G.followers.push(who); who.state = 'follow'; } bark(who, ['I\'ve got it! I\'ve GOT it- pull!', 'Don\'t let go of the rope- don\'t let go-'][Math.floor(Math.random() * 2)], true); think('Got the ring. Got them. Haul.', true); G.ringSaved = (G.ringSaved || []).concat([who.id]); updateParty(); } }
@@ -3888,7 +3889,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function propsTick(dt) {
     var E = G.ezra;
     PROPS.forEach(function (p) {
-      if (!p.fly) return; var ox = p.x, oz = p.z; p.vy -= 9.8 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt;
+      if (!p.fly) return; if (ftOn()) { ftHits(p); return; } var ox = p.x, oz = p.z; p.vy -= 9.8 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt;
       var probe = { x: p.x, z: p.z, r: 0.2, deck: p.dk }; collide(probe); if (Math.abs(probe.x - p.x) > 1e-4) { p.vx *= -0.3; } if (Math.abs(probe.z - p.z) > 1e-4) { p.vz *= -0.3; } p.x = probe.x; p.z = probe.z;
       if (p.y > DECKS[p.dk].H - 0.3) { p.y = DECKS[p.dk].H - 0.3; p.vy = -Math.abs(p.vy) * 0.3; }
       // hits a person on the way
@@ -4229,6 +4230,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var up = G.pick && LF.pk && LF.pk.p === p ? lfSm((G.pick.t - 0.42) / 0.3) : 1, rel = LF.pk && LF.pk.p === p ? LF.pk.rel : 0, tgt = H.yaw || (H.rx || H.fix ? 0 : Math.round(rel / (Math.PI / 2)) * (Math.PI / 2)), yawL = rel + (tgt - rel) * up; LF.heldYaw = tgt;
     if (H.one) { p.g.position.set(wr.x + 0.03, wr.y - (H.gy + 0.02) / sc, wr.z); p.g.rotation.set(0, yawL, 0); LF.heldGap = 0; }
     else { p.g.position.set((wl.x + wr.x) / 2, (wl.y + wr.y) / 2 - H.gy / sc * (H.rx ? 0 : 1), (wl.z + wr.z) / 2 + (H.rx ? 0.03 : 0)); p.g.rotation.set((H.rx || 0) * up, yawL, 0); LF.heldGap = Math.abs(Math.hypot(wl.x - wr.x, wl.y - wr.y, wl.z - wr.z) * sc / 2 - H.hw); }
+    ftHeld(p, up);
   }
   function lfSync(dt) {
     var E = G.ezra, m = E.m, C = LF.cur, w = LF.gripK;
@@ -10889,12 +10891,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if ((LA.scanT -= dt) <= 0) { LA.scanT = 0.35; var room = LA.cap() - (LA.live[dk] || 0), n = 0, lim = LA.burst > 0 ? LA.burst : 2; LA.burst = 0;
       if (room <= 0) room += laRecycle(dk);
       for (; room > 0 && n < lim; room--, n++) { var s = null, sd = 30; // the nearest one that is ready to go: what lets go is what he can see
-        for (i = 0; i < LA.src.length; i++) { var q = LA.src[i]; if (q.gone || q.fixed || q.dk !== dk || LA.tan <= q.mu * (1 - kick)) continue; var qd = Math.hypot(q.x - E.x, q.z - E.z); if (qd < sd && depthAt(dk, q.x, t, q.z) <= 1.6) { sd = qd; s = q; } }
+        for (i = 0; i < LA.src.length; i++) { var q = LA.src[i]; if (q.gone || q.fixed || q.dk !== dk || (LA.tan <= q.mu * (1 - kick) && !ftLifts(q, depthAt(dk, q.x, t, q.z)))) continue; var qd = Math.hypot(q.x - E.x, q.z - E.z); if (qd < sd && depthAt(dk, q.x, t, q.z) <= 1.6) { sd = qd; s = q; } }
         if (!s) break; laRelease(s); if (LA.clankT <= 0 && sd < 14) { LA.clankT = 0.5; scrape(); } } }
     var probe = { x: 0, z: 0, r: 0.3, deck: dk };
     for (i = B.length - 1; i >= 0; i--) { b = B[i]; if (b.dk !== dk) continue;
       var wet = depthAt(dk, b.x, t, b.z), mu = b.mu * (wet > 0.02 ? 0.6 : 1) * (1 - kick), sp = Math.hypot(b.vx, b.vz);
-      if (b.floats && wet > 0.6 && !b.air) { laFloat(b, i); continue; }
+      if (b.floats && wet > (ftOn() ? 0.06 : 0.6) && !b.air) { if (ftOn()) ftFromLa(b, i); else laFloat(b, i); continue; }
       if (b.rest && LA.gl <= mu * 9.8 * 1.05) { if (b.tip !== b.tipTo) { b.tip += (b.tipTo - b.tip) * Math.min(1, dt * 6); b.m.rotation.z = b.tip * b.tipAx; } continue; }
       b.rest = false; var fr = mu * 9.8 * 0.75;
       b.vx += LA.gx * dt; b.vz += LA.gz * dt; sp = Math.hypot(b.vx, b.vz);
@@ -13365,6 +13367,302 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       o.nan = NH_ANIM.bodyOK(E.m) !== true || (x ? NH_ANIM.bodyOK(x.p.m) !== true : false);
       return o; } };
   // ================= end HANDS ON PEOPLE =================
+  // ================= LOOSE THINGS AND WATER (agent/float): what floats, slides, sinks, bumps and is pushed =================
+  // One small body model for every loose object: the flotsam (DEBRIS), the things he can pick up or drag (PROPS), what
+  // THE LAST ACT lets go once it is wet, and the furniture that rides up the atrium (WX.floaters). Before, a crate or a
+  // life ring on the floor stayed there under any depth of water, flotsam appeared and vanished with the depth, and what
+  // floated lay square to the deck. The object in its own list IS the body (x, z, vx, vz stay where other blocks read
+  // them); b.f holds the rest. Only the deck he is on is worked out, only within FT.T.near of him, and what lies still is
+  // only looked at now and then.
+  //   height   Archimedes on a box: weight against how much of it is under. A crate rides high, a suitcase half under,
+  //            a cargo crate low, iron never comes up. So it lifts off, plunges, bobs and grounds without a step.
+  //   lean     on the deck it lies flat to the deck; floating, flat to the water, which is level in the world. In between
+  //            the deep end lifts first and it rocks on the other edge (the lean is as much as the water under it allows).
+  //   turn     S is how the object is turned (yaw and which face is up). A suitcase standing on its edge goes over on to
+  //            its flat side when the water takes its weight, a chair on to its back; what is thrown lands on a face.
+  //   along    the flow, the list, a surge and the slosh carry it; friction by weight, less what the water carries.
+  //            Walls, furniture and stair shafts stop it (circles along its length, so long things swing to lie along a
+  //            wall); things shoulder each other aside; Ezra and the others push it, and heavy things push back a little.
+  //   never    a light thing is no obstacle, only a nudge. A trunk, cargo crate or wardrobe gives up its collider while it
+  //            floats and takes it back only where it leaves a way past (ftClear), else it stays something he can shove by.
+  //            Wreckage across a passage, pieces somebody lies under, items, bombs and quest things are not touched.
+  // nh.floatOff=1 gives the old behaviour back. Test hook: window.__float.
+  var FT = { off: false, g: null, dk: null, props: null, L: [], n: 0, P: [], np: 0, PX: new Float32Array(80), PZ: new Float32Array(80), up: [0, 1, 0], c: [0, 0], fr: 0, kick: 1, ids: 0, ex: 0, ez: 0, hitE: 0, sndT: 0, ripT: 0, err: null, ms: 0, frames: 0, prof: false, st: { hits: 0, splash: 0, awake: 0 },
+    q: new THREE.Quaternion(), q2: new THREE.Quaternion(), v: new THREE.Vector3(), v2: new THREE.Vector3(), Y: new THREE.Vector3(0, 1, 0), pr: { x: 0, z: 0, r: 0.2, deck: 'A' }, R: new Float32Array(9), wake: [null, null, null], wakeK: [0, 0, 0], hq: new THREE.Quaternion(), hqP: null, doors: {},
+    T: { near: 24, nearZ: 40, still: 0.5, g: 9.8, damp: 2.6, drag: 6, rise: 0.9, rockF: 4.6, rockG: 17, waves: 0.03, bob: 0.012, drift: 1.1, low: 1.2, reach: 0.27, grip: 0.2, knock: 2.3, bump: 1.4 },
+    // sub: how much of its height is under when it floats (over 1: it sinks). mu: grip on a dry deck. up: the faces it can
+    // lie with upward on the deck, fl: afloat (0,1: +x,-x; 2,3: +y,-y; 4,5: +z,-z of the object)
+    K: { crate: { sub: 0.36, kg: 12, mu: 0.26 }, case: { sub: 0.5, kg: 8, mu: 0.23, fl: [4, 5] }, chair: { sub: 0.55, kg: 9, mu: 0.2, up: [2, 4, 0, 1, 5], fl: [4] }, ring: { sub: 0.4, kg: 3, mu: 0.24, up: [2, 3], fl: [2, 3] },
+      trunk: { sub: 0.55, kg: 60, mu: 0.36, up: [2], fl: [2] }, bigcrate: { sub: 0.62, kg: 80, mu: 0.4, up: [2], fl: [2] }, wardrobe: { sub: 0.5, kg: 90, mu: 0.38, up: [2], fl: [2] }, iron: { sub: 1.7, kg: 40, mu: 0.38 },
+      plank: { sub: 0.6, kg: 5, mu: 0.26, up: [2, 3], fl: [2, 3] }, seat: { sub: 0.45, kg: 6, mu: 0.23 }, flat: { sub: 0.38, kg: 18, mu: 0.27, up: [2, 3], fl: [2, 3] }, thing: { sub: 0.4, kg: 0.5, mu: 0.34, up: [2], fl: [2] },
+      lachair: { sub: 0.5, kg: 8, mu: 0.2, up: [2, 0, 1, 4, 5], fl: [0, 1, 4, 5] }, lastack: { sub: 0.55, kg: 25, mu: 0.28, up: [2, 0, 1, 4, 5], fl: [0, 1, 4, 5] }, chest: { sub: 0.3, kg: 25, mu: 0.3, up: [2], fl: [2] }, atr: { sub: 0.42, kg: 25, mu: 0.3, up: [2], fl: [2] } } };
+  try { FT.off = localStorage.getItem('nh.floatOff') === '1'; } catch (e) {}
+  function ftOn() { return !FT.off && !TUT && !FT.err && FL.live; }
+  function ftKind(b) { var k = b.kind; if (b.prop) return FT.K[k] || FT.K.crate; if (b.personal) return FT.K.thing; if (b.atr) return FT.K.atr;
+    if (b.la) return k === 'chair' || k === 'deckchair' ? FT.K.lachair : k === 'stack' ? FT.K.lastack : k === 'trunk' ? FT.K.trunk : k === 'chest' ? FT.K.chest : FT.K.crate; if (k && FT.K[k]) return FT.K[k];
+    return b.m.isMesh ? (b.m.scale.x > 0.75 ? FT.K.flat : FT.K.plank) : FT.K.seat; }
+  // the surface over the deck at a spot, as the sheet is drawn: the model's cells smoothed across the corners they share
+  function ftSurf(dk, x, z) {
+    var F = FL.decks[dk], i = x | 0, j = z | 0, y, H = DECKS[dk].open ? 99 : DECKS[dk].H - 0.02;
+    if (dk === 'A' || !F || x < 0 || i >= 92 || z < 0 || j >= 20 || !F.open[i + j * 92] || (WX.pools.length && poolAt(dk, x, z))) y = depthAt(dk, x, G.t, z) * VIS;
+    else { var c = i + j * 92, h = F.h, dev = F.dev, cn = F.cn, wet = h[c] > 0.004, fx = x - i, fz = z - j, v, k, m, b, base, sum, nn; y = 0;
+      for (v = 0; v < 4; v++) { base = F.cu[i + (v & 1)] + (j + (v >> 1) - 10) * FL.LT; b = c * 12 + v * 3; nn = 1; sum = wet ? base + dev[c] : 0; for (k = 0; k < 3; k++) { m = cn[b + k]; if (m >= 0) { nn++; if (h[m] > 0.004) sum += base + dev[m]; } } y += sum / nn * (v & 1 ? fx : 1 - fx) * (v >> 1 ? fz : 1 - fz); }
+      y *= VIS; if (!wet && y < 0.03) y = 0; }
+    if (SURGE.length && y > 0.02) y += flSurgeBump(dk, x, j); return y < 0 ? 0 : y > H ? H : y;
+  }
+  // what the water is doing there (the old current, the jets and the model's own flow), without building anything
+  function ftFlow(dk, x, z) {
+    var o = FT.c, i, f, dx, dz, r, k; o[0] = currentAt(dk, x, G.t); o[1] = 0;
+    for (i = 0; i < WX.flows.length; i++) { f = WX.flows[i]; if (f.dk !== dk) continue; dx = x - f.x; dz = z - f.z; r = Math.sqrt(dx * dx + dz * dz); if (r > f.r) continue; k = (1 - r / f.r) * (f.life != null ? Math.min(1, f.life) : 1); if (f.radial) { if (r > 0.05) { o[0] += dx / r * f.radial * k; o[1] += dz / r * f.radial * k; } } else { o[0] += f.vx * k; o[1] += f.vz * k; } }
+    var F = FL.decks[dk], a, b; i = x | 0; k = z | 0; if (F && x >= 0 && i < 92 && z >= 0 && k < 20) { a = F.vx[i + k * 92]; b = F.vz[i + k * 92]; o[0] += a > 2.6 ? 2.6 : a < -2.6 ? -2.6 : a; o[1] += b > 2.6 ? 2.6 : b < -2.6 ? -2.6 : b; }
+  }
+  // ---- a body: its box, how it is turned now (whatever turned it), where its middle is
+  function ftBox(m) { // its box in its own frame, at its own scale
+    if (m.__ftb) return m.__ftb; var par = m.parent, px = m.position.x, py = m.position.y, pz = m.position.z, q = m.quaternion.clone(), bx; m.parent = null; m.position.set(0, 0, 0); m.quaternion.set(0, 0, 0, 1); m.updateMatrixWorld(true); bx = new THREE.Box3().setFromObject(m); m.parent = par; m.position.set(px, py, pz); m.quaternion.copy(q); m.updateMatrixWorld(true);
+    if (bx.isEmpty()) bx.set(new THREE.Vector3(-0.1, 0, -0.1), new THREE.Vector3(0.1, 0.1, 0.1)); return bakeSet(m, '__ftb', bx);
+  }
+  function ftNew(b) {
+    var m = b.m, bx = ftBox(m), k = ftKind(b), f = { k: k, hx: Math.max(0.02, (bx.max.x - bx.min.x) / 2), hy: Math.max(0.02, (bx.max.y - bx.min.y) / 2), hz: Math.max(0.02, (bx.max.z - bx.min.z) / 2), cx: (bx.max.x + bx.min.x) / 2, cy: (bx.max.y + bx.min.y) / 2, cz: (bx.max.z + bx.min.z) / 2, kg: k.kg, sub: k.sub, mu: b.mu || k.mu * (0.85 + Math.random() * 0.3), // (they do not all let go at once)
+     
+      S: new THREE.Quaternion(), face: 2, tip: 0, tipping: false, nx: 0, nz: 0, wx: 0, wz: 0, wy: 0, y: 0, vy: 0, s: -1, s0: 0, air: false, ax: 0, az: 0, ar: 0, bounced: 0, ax1: 1, az1: 0, L: 0.2, W: 0.2, r: 0.2, ey: 0.1, eS: 0.1, rs: 0.1, wet: 0, down: true, still: 0, far: true, lx: b.x, lz: b.z, hitT: 0, sunk: 0, act: true, acc: 0, loose: false, fixT: 0, wl: [], wn: 0, wx0: -9, wz0: -9, we: 0, shaft: false, bx: 0, bz: 0, fx: 0, fz: 0, ph: b.ph == null ? Math.random() * 6 : b.ph, live: true };
+    bakeSet(m, '__nb', 1); f.S.copy(m.quaternion); ftFeet(f); FT.v.set(f.cx, f.cy, f.cz).applyQuaternion(f.S); f.y = m.position.y + FT.v.y; f.face = ftFace(f, null); f.sunk = Math.max(0, Math.min(0.4, f.ey - f.y)); return b.f = f; // (dressing that was built a little into the deck comes up out of it gently)
+  }
+  function ftAxis(face, o) { return o.set(face === 0 ? 1 : face === 1 ? -1 : 0, face === 2 ? 1 : face === 3 ? -1 : 0, face === 4 ? 1 : face === 5 ? -1 : 0); }
+  // which face is nearest to up (of those it may lie on)
+  function ftFace(f, list) { var best = 2, bd = -9, i, fc, n = list ? list.length : 6; for (i = 0; i < n; i++) { fc = list ? list[i] : i; ftAxis(fc, FT.v2).applyQuaternion(f.S); if (FT.v2.y > bd + 0.02) { bd = FT.v2.y; best = fc; } } return best; }
+  // the whole turn (lean on top of S), and from it: half its height, its half-height before the lean, its footprint
+  function ftFeet(f) {
+    var q = FT.q, S = f.S, nx = f.nx, nz = f.nz, l = Math.sqrt(1 + nx * nx + nz * nz), w = Math.sqrt((1 + 1 / l) / 2), s = 1 / (2 * w * l); // the shortest turn from the deck's up to (nx, 1, nz)
+    q.set(nz * s, 0, -nx * s, w).multiply(S);
+    var x = q.x, y = q.y, z = q.z, u = q.w, R1 = 2 * (x * y + u * z), R4 = 1 - 2 * (x * x + z * z), R7 = 2 * (y * z - u * x); f.ey = Math.abs(R1) * f.hx + Math.abs(R4) * f.hy + Math.abs(R7) * f.hz;
+    x = S.x; y = S.y; z = S.z; u = S.w; f.eS = Math.abs(2 * (x * y + u * z)) * f.hx + Math.abs(1 - 2 * (x * x + z * z)) * f.hy + Math.abs(2 * (y * z - u * x)) * f.hz;
+    var ax = (1 - 2 * (y * y + z * z)), az = 2 * (x * z - u * y), bx = 2 * (x * y - u * z), bz = 2 * (y * z + u * x), cx = 2 * (x * z + u * y), cz = 1 - 2 * (x * x + y * y), la = Math.sqrt(ax * ax + az * az) * f.hx, lb = Math.sqrt(bx * bx + bz * bz) * f.hy, lc = Math.sqrt(cx * cx + cz * cz) * f.hz, dx, dz, d;
+    if (la >= lb && la >= lc) { dx = ax; dz = az; } else if (lb >= lc) { dx = bx; dz = bz; } else { dx = cx; dz = cz; } d = Math.sqrt(dx * dx + dz * dz) || 1; dx /= d; dz /= d; f.ax1 = dx; f.az1 = dz;
+    f.L = Math.abs(ax * dx + az * dz) * f.hx + Math.abs(bx * dx + bz * dz) * f.hy + Math.abs(cx * dx + cz * dz) * f.hz; f.W = Math.abs(ax * dz - az * dx) * f.hx + Math.abs(bx * dz - bz * dx) * f.hy + Math.abs(cx * dz - cz * dx) * f.hz; f.r = (f.L + f.W) * 0.5;
+  }
+  function ftDraw(b, f) { var m = b.m, q = m.quaternion, v = FT.v; ftFeet(f); q.copy(FT.q); v.set(f.cx, f.cy, f.cz).applyQuaternion(q); m.position.set(b.x - v.x, f.y - v.y, b.z - v.z); b.y = f.y - f.ey; f.lx = b.x; f.lz = b.z;
+    if (b.prop) { ftAxis(0, v).applyQuaternion(f.S); b.rot = Math.atan2(-v.z, v.x); if (f.face !== 2 && !f.air) b.y = f.y - f.cy; } else b.rot = 0; // (b.y for a thing he can take: where its base would be if it stood, so a hand goes to where it is)
+    if (b.coll && f.loose) { var x0 = Math.abs(f.ax1) * f.L + Math.abs(f.az1) * f.W, z0 = Math.abs(f.az1) * f.L + Math.abs(f.ax1) * f.W; b.coll.x0 = b.x - x0; b.coll.x1 = b.x + x0; b.coll.z0 = b.z - z0; b.coll.z1 = b.z + z0; } }
+  // set down where it would have come to by itself (it was out of sight): no settling in front of him
+  function ftSettle(b, f) {
+    var s = ftSurf(b.dk, b.x, b.z), up = FT.up, H = DECKS[b.dk].open ? 99 : DECKS[b.dk].H, T, a; f.s = f.s0 = s; f.vy = f.wx = f.wz = f.wy = f.tip = 0; f.air = false; f.nx = f.nz = 0;
+    if (s > 0.02) { ftFeet(f); if (f.sub < 1 && s > f.sub * 2 * f.eS * 0.8) f.face = ftFace(f, f.k.fl); else f.face = ftFace(f, f.k.up); } else f.face = ftFace(f, f.k.up);
+    ftRight(f); ftFeet(f); T = f.sub < 1 ? 2 * f.eS * f.sub : 99; a = s > T ? Math.min(1, (s - T) / Math.max(0.01, f.r * Math.hypot(up[0], up[2]))) : 0; f.nx = up[0] / up[1] * a; f.nz = up[2] / up[1] * a; ftFeet(f);
+    f.y = Math.max(f.ey, f.sub < 1 ? s + f.eS - T : 0); if (f.y > H - f.ey) f.y = Math.max(f.ey, H - f.ey); f.down = f.y - f.ey < 0.004; f.far = false; f.sunk = 0; f.still = 0; b.vx = b.vz = 0;
+  }
+  function ftRight(f) { ftAxis(f.face, FT.v2).applyQuaternion(f.S); FT.q2.setFromUnitVectors(FT.v2, FT.Y); f.S.premultiply(FT.q2).normalize(); f.tipping = false; f.tip = 0; }
+  function ftDrop(b) { var i; if (b.f) { if (b.f.loose && b.coll && b.prop) { i = G.extra[b.dk].indexOf(b.coll); if (i < 0) G.extra[b.dk].push(b.coll); } b.f = null; } if (b.prop) { i = DEBRIS.indexOf(b); if (i >= 0) DEBRIS.splice(i, 1); } }
+  function ftReset() {
+    var i, b; for (i = DEBRIS.length - 1; i >= 0; i--) { b = DEBRIS[i]; if (b.prop) { DEBRIS.splice(i, 1); continue; } if (b.la) continue; b.f = null; b.live = false; b.m.visible = false; b.vx = b.vz = 0; if (DECKS[b.dk].lab[cellOf(b.x, b.z)] === 0) for (var n = 0; n < 12; n++) { b.x = 6 + Math.random() * 80; b.z = 3 + Math.random() * 14; if (DECKS[b.dk].lab[cellOf(b.x, b.z)] !== 0) break; } }
+    FT.g = G; FT.dk = null; FT.props = PROPS; FT.hitE = 0; FT.n = 0; FT.hqP = null;
+  }
+  // ---- walls, fixed furniture and stair shafts
+  function ftPushOut(pr, x0, z0, x1, z1) { var cx = pr.x < x0 ? x0 : pr.x > x1 ? x1 : pr.x, cz = pr.z < z0 ? z0 : pr.z > z1 ? z1 : pr.z, dx = pr.x - cx, dz = pr.z - cz, d2 = dx * dx + dz * dz, d, k; if (d2 >= pr.r * pr.r) return;
+    if (d2 > 1e-8) { d = Math.sqrt(d2); k = (pr.r - d) / d; pr.x += dx * k; pr.z += dz * k; return; } var a = pr.x - x0, b = x1 - pr.x, c = pr.z - z0, e = z1 - pr.z, m = Math.min(a, b, c, e); k = 0.05; if (m === a) pr.x -= k; else if (m === b) pr.x += k; else if (m === c) pr.z -= k; else pr.z += k; }
+  // the deck's own colliders near a body, kept until it has moved a little (or a door or a wall may have changed): walls are asked about every frame, but only these few
+  function ftNear(b, f) {
+    var D = DECKS[b.dk], ex = G.extra[b.dk], W = f.wl, i, n = 0, R = f.r + 1.2, l, q, k; f.wx0 = b.x; f.wz0 = b.z; f.wn = 20 + (FT.ids++ % 8); f.we = ex.length + D.coll.length;
+    for (k = 0; k < 2; k++) { l = k ? ex : D.coll; for (i = 0; i < l.length; i++) { q = l[i]; if (q === b.coll || (k && q.vault) || b.x < q.x0 - R || b.x > q.x1 + R || b.z < q.z0 - R || b.z > q.z1 + R) continue; W[n++] = q; } } if (b.dk === 'C' && G.jam && !G.jam.open && G.jam.coll) W[n++] = G.jam.coll; W.length = n;
+    f.shaft = false; for (i = 0; i < STAIRWELLS.length; i++) { q = STAIRWELLS[i]; if (q.decks.indexOf(b.dk) >= 0 && b.x > q.x0 - R && b.x < q.x1 + R && b.z > q.z0 - R && b.z < q.z1 + R) f.shaft = true; }
+  }
+  function ftColl(pr, W) { var i, b, cx, cz, dx, dz, d2, d, r = pr.r; for (i = 0; i < W.length; i++) { b = W[i]; cx = pr.x < b.x0 ? b.x0 : pr.x > b.x1 ? b.x1 : pr.x; cz = pr.z < b.z0 ? b.z0 : pr.z > b.z1 ? b.z1 : pr.z; dx = pr.x - cx; dz = pr.z - cz; d2 = dx * dx + dz * dz; if (d2 >= r * r) continue; if (d2 > 1e-6) { d = Math.sqrt(d2); d = (r - d) / d; pr.x += dx * d; pr.z += dz * d; } else ftPushOut(pr, b.x0, b.z0, b.x1, b.z1); }
+    if (pr.x < 0.6) pr.x = 0.6; else if (pr.x > 91) pr.x = 91; if (pr.z < 0.6) pr.z = 0.6; else if (pr.z > 19.4) pr.z = 19.4; }
+  function ftWalls(pr, dk, bot, f) {
+    var i, w, S = SOL.decks && SOL.decks[dk], p, bk, dx, dz, d, r2, ox, oz;
+    ftColl(pr, f.wl); ox = pr.x; oz = pr.z;
+    if (S && !SOL.off) { bk = S.bk[Math.max(0, Math.min(S.bk.length - 1, (pr.x / SOL.BW) | 0))]; for (i = 0; i < bk.length; i++) { p = bk[i]; if (p.top < bot + 0.03 || pr.x < p.x0 - pr.r || pr.x > p.x1 + pr.r || pr.z < p.z0 - pr.r || pr.z > p.z1 + pr.r || solOpen(p)) continue;
+      if (p.r) { dx = pr.x - p.x; dz = pr.z - p.z; r2 = p.r + pr.r; d = Math.sqrt(dx * dx + dz * dz) || 1; if (d < r2) { d = Math.min(d < p.r ? 0.05 : 9, r2 - d) / d; pr.x += dx * d; pr.z += dz * d; } } else ftPushOut(pr, p.x0, p.z0, p.x1, p.z1); } }
+    if (f.shaft) for (i = 0; i < STAIRWELLS.length; i++) { w = STAIRWELLS[i]; if (pr.x > w.x0 - 1 && pr.x < w.x1 + 1 && pr.z > w.z0 - 1 && pr.z < w.z1 + 1 && w.decks.indexOf(dk) >= 0 && !(w.open && WX.railsOff && bot > 0.5)) ftPushOut(pr, w.x0, w.z0, w.x1, w.z1); } // nothing goes down a stair or lies in its way
+    if (pr.x !== ox || pr.z !== oz) ftColl(pr, f.wl);
+  }
+  function ftWall(b, f, dt) {
+    f.bx *= 0.8; f.bz *= 0.8; var pr = FT.pr, W = Math.min(f.W, f.L, 0.46), n = f.L - W > 0.06 ? 2 : 1, o = n === 2 ? f.L - W * 0.96 : 0, k, sg, px, pz, dx = 0, dz = 0, ddx, ddz, l, vn, bot = f.y - f.ey;
+    if (--f.wn < 0 || Math.abs(b.x - f.wx0) + Math.abs(b.z - f.wz0) > 0.8 || f.we !== G.extra[b.dk].length + DECKS[b.dk].coll.length) ftNear(b, f);
+    for (k = 0; k < n; k++) { sg = k ? -1 : 1; pr.r = Math.max(0.06, W); pr.deck = b.dk; pr.x = px = b.x + dx + f.ax1 * o * sg; pr.z = pz = b.z + dz + f.az1 * o * sg; ftWalls(pr, b.dk, bot, f); ddx = pr.x - px; ddz = pr.z - pz; if (ddx || ddz) { dx += ddx; dz += ddz; if (n === 2) f.wy += Math.max(-1.5, Math.min(1.5, (ddx * f.az1 - ddz * f.ax1) * o * sg * (f.down ? 14 : 30))); } }
+    l = Math.sqrt(dx * dx + dz * dz); if (l < 1e-4) return false; b.x += dx; b.z += dz; dx /= l; dz /= l; f.bx = dx; f.bz = dz; vn = b.vx * dx + b.vz * dz;
+    if (vn < 0) { k = 1 + (f.down ? 0.12 : 0.28); b.vx -= dx * vn * k; b.vz -= dz * vn * k; if (vn < -0.8) { f.wy += (Math.random() - 0.5) * -vn; ftClank(b, -vn * (f.kg > 40 ? 0.35 : 0.2)); if (vn < -1.3 && f.down && !f.tipping && f.k.up && f.k.up.length > 3 && f.face === 2) ftOver(f, dx, dz); } }
+    return true;
+  }
+  function ftOver(f, dx, dz) { var i, fc, bd = 0, best = f.face, L = f.k.up; for (i = 0; i < L.length; i++) { fc = L[i]; if (fc === f.face) continue; ftAxis(fc, FT.v2).applyQuaternion(f.S); var d = FT.v2.x * dx + FT.v2.z * dz; if (d > bd) { bd = d; best = fc; } } f.face = best; f.tipping = true; f.tip = Math.max(f.tip, 0.6); } // it goes over: what was toward (dx, dz) comes up
+  function ftClank(b, v) { if (FT.sndT > 0) return; var E = G.ezra, d = Math.hypot(b.x - E.x, b.z - E.z); if (d > 14) return; FT.sndT = 0.16; clank(Math.min(0.8, v) * (1 - d / 16)); }
+  // ---- a trunk or a wardrobe that comes down again: does it leave a way past, clear of doors and stairs?
+  function ftDoors(dk) { var o = FT.doors[dk]; if (o) return o; o = FT.doors[dk] = []; (DECKS[dk].doorRuns || []).forEach(function (dr) { Object.keys(dr.open).forEach(function (k) { k = +k; if (dr.r.h) o.push((k + 0.5) * CS, (dr.r.line + 1) * CS); else o.push((dr.r.line + 1) * CS, (k + 0.5) * CS); }); }); return o; }
+  function ftClear(b, f, push) { // > 0: may stand here. push: which way to slide it to make room
+    var x0 = b.coll.x0, x1 = b.coll.x1, z0 = b.coll.z0, z1 = b.coll.z1, D = DECKS[b.dk], i, c, a, e, o = ftDoors(b.dk), E = G.ezra; if (push) push[0] = push[1] = 0;
+    for (i = 0; i < o.length; i += 2) if (o[i] > x0 - 0.45 && o[i] < x1 + 0.45 && o[i + 1] > z0 - 0.45 && o[i + 1] < z1 + 0.45) return false;
+    for (i = 0; i < STAIRWELLS.length; i++) { c = STAIRWELLS[i]; if (c.decks.indexOf(b.dk) >= 0 && x1 > c.x0 - 1 && x0 < c.x1 + 1 && z1 > c.z0 - 1 && z0 < c.z1 + 1) return false; }
+    for (i = 0; i < STAIRS.length; i++) { c = STAIRS[i].at[b.dk]; if (c && c[0] > x0 - 1 && c[0] < x1 + 1 && c[1] > z0 - 1 && c[1] < z1 + 1) return false; }
+    for (i = 0; i < D.cors.length; i++) { c = D.cors[i]; if (b.x < c[0] || b.x > c[0] + c[2] || b.z < c[1] || b.z > c[1] + c[3]) continue; if (c[2] >= c[3]) { a = z0 - c[1]; e = c[1] + c[3] - z1; } else { a = x0 - c[0]; e = c[0] + c[2] - x1; } if (Math.max(a, e) < 0.74 && Math.min(c[2], c[3]) < 3.2) { if (push) push[c[2] >= c[3] ? 1 : 0] = a < e ? -1 : 1; return false; } }
+    if (E.deck === b.dk && E.x > x0 - 0.34 && E.x < x1 + 0.34 && E.z > z0 - 0.34 && E.z < z1 + 0.34) return false;
+    for (i = 0; i < FT.np; i++) { a = FT.P[i]; if (a.x > x0 - 0.2 && a.x < x1 + 0.2 && a.z > z0 - 0.2 && a.z < z1 + 0.2) return false; } return true;
+  }
+  FT.psh = [0, 0];
+  function ftHeavy(b, f, dt, slope) {
+    var ex = G.extra[b.dk], i, T = 2 * f.eS * f.sub;
+    if (!f.loose) { if (f.s > T * 0.85 || slope > f.mu * 1.02) { i = ex.indexOf(b.coll); if (i >= 0) ex.splice(i, 1); f.loose = true; f.fixT = 0; } return; }
+    // it swings to lie along the ship, as things in a passage do; and as the water leaves it, it is left against a wall
+    var ya = Math.atan2(-f.az1, f.ax1); ya -= Math.PI * Math.round(ya / Math.PI); if (f.y - f.ey < 0.3) f.wy -= ya * dt * (f.down ? 2.5 : 1.2);
+    var ok = ftClear(b, f, FT.psh); if (!ok && f.s < T * 1.5 && (FT.psh[0] || FT.psh[1])) { b.vx += FT.psh[0] * dt * (f.down ? f.mu * 12 : 0.8); b.vz += FT.psh[1] * dt * (f.down ? f.mu * 12 : 0.8); if (Math.abs(b.vx) > 0.5) b.vx *= 0.8; if (Math.abs(b.vz) > 0.5) b.vz *= 0.8; f.still = 0; }
+    f.fixT = f.down && f.s < T * 0.75 && slope < f.mu * 0.95 && Math.abs(b.vx) + Math.abs(b.vz) < 0.05 && ok ? f.fixT + dt : 0;
+    if (f.fixT > 0.4) { if (ex.indexOf(b.coll) < 0) ex.push(b.coll); f.loose = false; }
+  }
+  // ---- one body, one frame
+  function ftBody(b, f, dt, t) {
+    var T = FT.T, up = FT.up, D = DECKS[b.dk], H = D.open ? 99 : D.H, s0 = ftSurf(b.dk, b.x, b.z), k = f.k, tx = 0, tz = 0, w, d, sp, i, g = T.g, near = false;
+    if (f.s < 0) f.s = f.s0 = s0; f.s0 = f.s; w = (s0 - f.s) * Math.min(1, dt * 9); d = T.rise * dt; f.s += w > d ? d : w < -d ? -d : w; if (f.s < 0.004 && s0 === 0) f.s = 0;
+    var s = f.s, vs = (f.s - f.s0) / dt, tanU = Math.hypot(up[0], up[2]) / up[1], Dr = f.sub * 2 * f.eS, eS2 = Math.max(0.08, 2 * f.eS), slosh = G.slosh || 0;
+    if (b.coll) ftHeavy(b, f, dt, tanU / FT.kick);
+    ftFlow(b.dk, b.x, b.z); var c0 = f.fx = FT.c[0], c1 = f.fz = FT.c[1], run = Math.min(2, Math.sqrt(c0 * c0 + c1 * c1)), size = 1 + f.r * 1.2;
+    var was = f.wet, under = (s + (s > Dr * 0.9 ? Math.sin(t * 1.9 + f.ph) * T.bob * (1 + slosh * 4 + run) : 0) - (f.y - f.eS)) / eS2; under = under < 0 ? 0 : under > 1 ? 1 : under; if (s <= 0.004) under = 0; f.wet = under;
+    // ---- which face is up. The water takes its weight and it goes over on to the side it floats on; thrown, it comes down on the nearest
+    if (f.air) { if (f.ar) { FT.v2.set(f.ax, 0.25, f.az).normalize(); FT.q2.setFromAxisAngle(FT.v2, f.ar * dt); f.S.premultiply(FT.q2).normalize(); } }
+    else { if (k.fl && under > 0.12 && s > Dr * 0.72 && k.fl.indexOf(f.face) < 0) { f.face = ftFace(f, k.fl); f.tipping = true; }
+      if (f.tipping) { ftAxis(f.face, FT.v2).applyQuaternion(f.S); w = FT.v2.y > 1 ? 1 : FT.v2.y < -1 ? -1 : FT.v2.y; d = Math.acos(w); var wetT = Math.min(1, under * 2.5); f.tip += (Math.min(d + 0.12, 0.9) * (42 - 33 * wetT) - f.tip * (5 - 2.2 * wetT)) * dt; if (f.tip > 6) f.tip = 6;
+        FT.v.crossVectors(FT.v2, FT.Y); i = FT.v.length(); if (i < 1e-3 && w < 0) { FT.v.set(f.ax1, 0, f.az1); i = 1; }
+        if (d <= f.tip * dt + 0.002 || i < 1e-5) { if (i > 1e-5) { FT.v.multiplyScalar(1 / i); f.wx -= FT.v.z * f.tip * 0.3; f.wz += FT.v.x * f.tip * 0.3; } if (under < 0.3 && f.tip > 1.2) ftClank(b, 0.25 + f.kg * 0.005); ftRight(f); }
+        else { FT.v.multiplyScalar(1 / i); FT.q2.setFromAxisAngle(FT.v, f.tip * dt); f.S.premultiply(FT.q2).normalize(); } } }
+    f.wy *= 1 - Math.min(0.9, dt * (f.down && under < 0.9 ? 7 * (1 - under) + 1 : 0.9)); if (f.wy > 4) f.wy = 4; else if (f.wy < -4) f.wy = -4;
+    if (f.wy > 1e-4 || f.wy < -1e-4) { FT.q2.setFromAxisAngle(FT.Y, f.wy * dt); f.S.premultiply(FT.q2); }
+    // ---- the lean: flat to the deck while it carries it, flat to the level water once it is clear of it, on one edge in between
+    var room = s - Dr, a = f.sub >= 1 || f.air ? 0 : tanU > 0.012 ? room / Math.max(0.01, f.r * tanU) : room / 0.012; a = a < 0 ? 0 : a > 1 ? 1 : a; tx = up[0] / up[1] * a; tz = up[2] / up[1] * a;
+    var amp = f.sub < 1 && s > Dr * 0.7 ? T.waves * Math.min(1, (s / Dr - 0.7) / 0.35) * (1 + slosh * 3 + run * 0.6) / size : 0; if (amp) { tx += Math.sin(t * 1.31 + f.ph) * amp + Math.sin(t * 2.3 + f.ph * 2.1) * amp * 0.35; tz += Math.cos(t * 1.17 + f.ph * 1.7) * amp + Math.sin(t * 2.7 + f.ph) * amp * 0.3; }
+    var wf = under > 0 && !(f.down && a <= 0) ? T.rockF / Math.sqrt(size) : T.rockG, zeta = wf === T.rockG ? 0.8 : 0.3; w = wf * wf * dt; d = 1 / (1 + 2 * zeta * wf * dt + w * dt); f.wx = (f.wx + (tx - f.nx) * w) * d; f.wz = (f.wz + (tz - f.nz) * w) * d; f.nx += f.wx * dt; f.nz += f.wz * dt; // (worked out so that no frame length can make it swing up)
+    if (f.nx > 0.9) f.nx = 0.9; else if (f.nx < -0.9) f.nx = -0.9; if (f.nz > 0.9) f.nz = 0.9; else if (f.nz < -0.9) f.nz = -0.9;
+    // ---- up and down
+    if (f.sunk > 0) f.sunk = Math.max(0, f.sunk - dt * 0.25); ftFeet(f); var fl0 = f.ey - f.sunk; if (f.down && fl0 > f.y && fl0 - f.y < 0.12) f.y = fl0; // rocking on an edge lifts its middle
+    var ns = dt > 0.036 ? 2 : 1, h = dt / ns, wave = s > Dr * 0.9 ? Math.sin(t * 1.9 + f.ph) * T.bob * (1 + slosh * 4 + run) : 0; for (i = 0; i < ns; i++) { if (i) { under = (s + wave - (f.y - f.eS)) / eS2; under = under < 0 || s <= 0.004 ? 0 : under > 1 ? 1 : under; }
+      f.vy += g * (1 - 0.42 * Math.min(1, under * 2)) * (under / f.sub - 1) * h; if (under > 0) { d = f.vy - vs; w = (T.damp * Math.min(1, under * 2) + Math.abs(d) * T.drag) * h; f.vy -= d * (w > 0.8 ? 0.8 : w); if (f.vy > 0.9 + vs) f.vy -= (f.vy - 0.9 - vs) * 0.5; } f.y += f.vy * h; }
+    if (under > 0 && was <= 0 && f.vy < -0.9) { sp = -f.vy; splash(b.dk, b.x, b.z, Math.min(34, 6 + f.kg * 0.5 + sp * 3 | 0), Math.min(1.5, 0.35 + sp * 0.22)); FT.st.splash++; f.wx += (Math.random() - 0.5) * sp; f.wz += (Math.random() - 0.5) * sp; if (Math.hypot(b.x - G.ezra.x, b.z - G.ezra.z) < 14) step(true, Math.min(1, 0.4 + sp * 0.12)); }
+    var hitF = f.y <= fl0; if (hitF) { sp = -f.vy; f.y = fl0;
+      if (f.air && under < 0.3) { ftClank(b, 0.25 + sp * 0.09); if (sp > 1.4 && !f.bounced) { f.bounced = 1; f.vy = sp * 0.27; b.vx *= 0.7; b.vz *= 0.7; f.ar *= 0.45; hitF = false; } else f.vy = 0; } else f.vy = sp > 0 ? 0 : f.vy; }
+    if (f.y > H - f.ey && H < 50) { f.y = Math.max(f.ey, H - f.ey); if (f.vy > 0) f.vy = f.air ? -f.vy * 0.3 : 0; }
+    f.down = f.y - fl0 < 0.004;
+    if (f.air && (f.bounced || under > 0.25 || f.down)) { if (b.fly) { b.fly = false; b.vy = 0; landProp(b); } if (under > 0.25 || !(f.bounced && !f.down)) { f.air = false; f.face = ftFace(f, under > 0.25 ? k.fl : k.up); f.tipping = true; f.tip = Math.min(2, Math.abs(f.ar) * 0.4); sp = Math.hypot(b.vx, b.vz); if (under <= 0.25 && f.face === 2 && f.k.up && f.k.up.length > 3 && sp > 1.1 && Math.random() < 0.8) ftOver(f, -b.vx / sp, -b.vz / sp); } } // (a chair does not land on its feet)
+    // ---- along the deck
+    var load = f.down ? Math.max(0, 1 - under / f.sub) : 0, vx = b.vx || 0, vz = b.vz || 0;
+    if (!f.air || under > 0.1) { if (under > 0) { var fl = f.down ? 0 : 1, kd = under * 1.9 / (1 + f.kg / 45), wx = c0 * T.drift - up[0] * T.low * fl + Math.sin(t * 0.3 + f.ph) * 0.05 * fl, wz = c1 * T.drift - up[2] * T.low * fl + Math.cos(t * 0.23 + f.ph * 2) * 0.05 * fl; d = Math.hypot(wx - vx, wz - vz); w = Math.min(1, (kd + d * 0.35 * under) * dt); vx += (wx - vx) * w; vz += (wz - vz) * w; if (fl) f.wy += (Math.sin(t * 0.7 + f.ph * 3) * 0.12 + (Math.random() - 0.5) * run * 1.5) * dt; vx += slosh * Math.sin(b.x * 0.45 - t * 4.2) * dt * 0.6 * fl; }
+      vx -= up[0] * g * dt * (f.down ? load : 0); vz -= up[2] * g * dt * (f.down ? load : 0);
+      if (load > 0) { sp = Math.sqrt(vx * vx + vz * vz); if (sp > 0) { w = (f.mu + T.grip * Math.min(1, sp / 1.4)) * (s > 0.004 ? 0.78 : 1) * FT.kick * g * load * dt; if (w > sp) w = sp; vx -= vx / sp * w; vz -= vz / sp * w; } } }
+    for (i = 0; i < SURGE.length; i++) { var S2 = SURGE[i]; if (S2.dk === b.dk && Math.abs(S2.x - b.x) < 0.9 && (!S2.band || (b.z > S2.band[0] && b.z < S2.band[1])) && under > 0) vx += S2.dir * dt * 16 * S2.g.scale.y / (1 + f.kg / 80); }
+    sp = Math.sqrt(vx * vx + vz * vz); if (sp > 6) { vx *= 6 / sp; vz *= 6 / sp; } b.vx = vx; b.vz = vz; b.x += vx * dt; b.z += vz * dt;
+    if (sp > 1e-3 || f.wy > 0.02 || f.wy < -0.02 || f.still === 0) near = ftWall(b, f, dt);
+    f.still = f.down && !f.tipping && !f.air && sp < 0.012 && Math.abs(f.wx) + Math.abs(f.wz) + Math.abs(f.wy) < 0.02 && (under < f.sub * 0.6) ? f.still + dt : 0;
+    return near;
+  }
+  // ---- him and the others: whoever walks, wades or swims into a thing shoves it; a heavy one shoves back a little
+  function ftMeet(b, f, e, evx, evz, r, isE, stepL, dt) {
+    var w0, dx = e.x - b.x, dz = e.z - b.z; if (dx > 1.4 || dx < -1.4 || dz > 1.4 || dz < -1.4) return;
+    var y0 = isE && EZ.afloat ? e.m.root.position.y : (e.sy || 0), a = dx * f.ax1 + dz * f.az1, c = -dx * f.az1 + dz * f.ax1, W = f.W, L = f.L, pa = a < -L ? -L : a > L ? L : a, pc = c < -W ? -W : c > W ? W : c; if (f.y - f.ey > y0 + 1.6 || f.y + f.ey < y0 + 0.03) return;
+    var qx = a - pa, qz = c - pc, d = Math.sqrt(qx * qx + qz * qz), pen, nx, nz; if (d >= r) return;
+    if (d > 1e-3) { pen = r - d; qx /= -d; qz /= -d; nx = qx * f.ax1 - qz * f.az1; nz = qx * f.az1 + qz * f.ax1; } else { d = Math.sqrt(dx * dx + dz * dz); if (d < 1e-3) { nx = 1; nz = 0; } else { nx = -dx / d; nz = -dz / d; } pen = r + Math.max(0, W - d) * 0.6; if (isE && f.kg > 40) { e.x -= evx * dt * 0.45; e.z -= evz * dt * 0.45; } /* climbing past a trunk that lies in his way: slow going */ } // n: from him to it
+    f.still = 0; var sp = Math.hypot(b.vx, b.vz), rel = -(b.vx * nx + b.vz * nz), T = FT.T;
+    // it comes at him: the old rule for floating furniture, with the weight taken into account
+    if (sp > T.bump && rel > 0.8 && f.kg > 4 && !f.hitT && !(isE && FT.hitE > 0)) { f.hitT = 1.5; FT.st.hits++;
+      if (isE) { FT.hitE = 2.5; G.breath = Math.max(0.1, G.breath - 0.06); G.shake = Math.max(G.shake, 0.45 + Math.min(0.3, f.kg * 0.004)); buzz(30); ftClank(b, 0.3); d = 0.12 + Math.min(0.14, f.kg * 0.002); e.x -= nx * d; e.z -= nz * d; collide(e); if (rel > T.knock && f.kg > 7 && !G.brace) knockDown(e, b.vx * 0.6, b.vz * 0.6, 2, 1.4); if (!FT.g.ftSaid) { FT.g.ftSaid = 1; think(['Something hit me. A chair. A CHAIR.', 'Watch the- ow. Everything\'s floating.', 'The furniture\'s coming with the water.'][Math.floor(Math.random() * 3)]); } }
+      else { if (Math.random() < 0.45 && f.kg > 7) knockDown(e, b.vx * 0.7, b.vz * 0.7, 2, 1.8); if (dist(e, G.ezra) < 10) bark(e, ['Watch out!', 'Ow- something hit me!'][Math.floor(Math.random() * 2)], true); } b.vx *= 0.5; b.vz *= 0.5; }
+    var sh = 75 / (75 + f.kg * (f.down && f.wet < f.sub * 0.7 ? 1.6 : 1)), va = evx * nx + evz * nz, vb = b.vx * nx + b.vz * nz, want = va > 0 ? va * sh * 1.12 : 0;
+    if (want > vb) { d = (want - vb) * Math.min(1, dt * (f.kg < 20 ? 20 : 6)); b.vx += nx * d; b.vz += nz * d; w0 = Math.min(0.5, d) * 0.4; f.wx += nx * w0; f.wz += nz * w0; if (isE && f.down && f.wet <= 0 && va > 2.4 && f.k.up && f.k.up.length > 3 && f.face === 2 && !f.tipping && f.kg < 15) ftOver(f, -nx, -nz); }
+    var corr = Math.min(pen, (want + 0.25) * dt); if (f.bx * nx + f.bz * nz < -0.3) corr *= 0.15; b.x += nx * corr; b.z += nz * corr; f.wy += ((pa * f.ax1 - pc * f.az1) * nz - (pa * f.az1 + pc * f.ax1) * nx) * -Math.min(2, want) * dt * 9 / (0.4 + f.L);
+    if (isE && pen > corr && stepL > 1e-4 && va > 0.05) { d = Math.min((pen - corr) * 0.6, stepL * (f.kg > 40 ? 0.5 : 0.18)); e.x -= nx * d; e.z -= nz * d; } // it slows him: never more than half his step, so nothing afloat can hold him
+  }
+  function ftPairs() {
+    var L = FT.L, n = FT.n, i, j, a, b, f, g, dx, dz, d, r, ma, mb, nx, nz, p, v;
+    for (i = 0; i < n; i++) { a = L[i]; f = a.f; if (!f.act) continue; for (j = 0; j < n; j++) { if (j === i) continue; b = L[j]; g = b.f; if (g.act && j < i) continue; dx = b.x - a.x; r = (f.r + g.r) * 0.88; if (dx > r || dx < -r) continue; dz = b.z - a.z; if (dz > r || dz < -r) continue; d = dx * dx + dz * dz; if (d >= r * r || Math.abs(f.y - g.y) > (f.ey + g.ey) * 0.9) continue;
+      if (f.still > 0 && g.still > 0) continue; d = Math.sqrt(d); if (d < 1e-3) { nx = Math.cos(f.ph); nz = Math.sin(f.ph); d = 0; } else { nx = dx / d; nz = dz / d; }
+      ma = f.kg / (f.kg + g.kg); mb = 1 - ma; if (b.coll && !g.loose) { mb = 1; ma = 0; } if (a.coll && !f.loose) { mb = 0; ma = 1; } if (f.bx * nx + f.bz * nz > 0.3) { mb = 0; ma = 1; } else if (g.bx * nx + g.bz * nz < -0.3) { mb = 1; ma = 0; } /* what has its back to a wall stays; the other gives way */ p = Math.min(0.03, (r - d) * 0.5); a.x -= nx * p * mb; a.z -= nz * p * mb; if (ma) { b.x += nx * p * ma; b.z += nz * p * ma; }
+      v = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz; if (v < 0) { v *= 1.2; a.vx += nx * v * mb; a.vz += nz * v * mb; b.vx -= nx * v * ma; b.vz -= nz * v * ma; if (v < -0.9) ftClank(a, 0.2); d = Math.max(-0.9, v) * 0.25; f.wx += nx * d; f.wz += nz * d; g.wx -= nx * d; g.wz -= nz * d; f.wy += (Math.random() - 0.5) * -v; } g.still = 0; f.still = 0; } }
+  }
+  function ftSeen(b, E, y) { if (Math.abs(b.x - E.x) > 20) return false; FT.v.set(b.x, y, b.z); DECKS[b.dk].group.localToWorld(FT.v).sub(camera.position); var e = camera.matrixWorld.elements; return -(FT.v.x * e[8] + FT.v.y * e[9] + FT.v.z * e[10]) > 0.45 * FT.v.length(); }
+  // flotsam left lying where it has been dry for a while is taken away again once it is far off or behind him: a dry deck pays for none of it
+  function ftLeave(b, E) { var f = b.f, d; if (!f || f.s > 0.01 || (FT.fr & 15) !== 0) return false; d = Math.abs(b.x - E.x); if (d > FT.T.near ? ftSurf(b.dk, b.x, b.z) > 0.01 : f.still < 3 || d < 9 || ftSeen(b, E, 0.1)) return false; b.live = false; b.m.visible = false; b.f = null; return true; }
+  // flotsam that is not there yet: it comes in out of sight, or comes up from under once there is water enough to hide it
+  function ftArrive(b, E) {
+    var m = b.m, s = ftSurf(b.dk, b.x, b.z), seen, f; m.visible = false; if (s < 0.05 || DECKS[b.dk].lab[cellOf(b.x, b.z)] === 0) return false;
+    seen = ftSeen(b, E, s);
+    f = b.f || ftNew(b); if (!seen) { m.quaternion.set(0, 0, 0, 1); f.S.setFromAxisAngle(FT.Y, b.ph); ftSettle(b, f); for (var i = 0; i < 12 && ftWall(b, f, 0.03); i++); if (i === 12) { b.x += Math.random() * 4 - 2; b.z += Math.random() * 3 - 1.5; b.f = null; return false; } } else { if (s < 2 * f.eS + 0.34) return false; f.S.setFromAxisAngle(FT.Y, b.ph); f.face = ftFace(f, f.k.fl); f.s = f.s0 = s; f.y = f.eS; f.vy = 0; f.nx = f.nz = 0; f.far = false; }
+    b.vx = b.vx || 0; b.vz = b.vz || 0; b.live = true; m.visible = true; return true;
+  }
+  function ftAdd(b, E) { // is it near enough to matter, and awake?
+    var f = b.f, dx = b.x - E.x, d = dx < 0 ? -dx : dx; if (d > FT.T.near) { if (f && d > FT.T.near + 3) f.far = true; return; }
+    if (!f) { f = ftNew(b); if (b.vx == null) b.vx = b.vz = 0; f.far = !b.fNew && !b.la && !b.fly; if (b.fNew) { var s = ftSurf(b.dk, b.x, b.z); f.s = f.s0 = s; if (s > 0.1 && f.sub < 1) f.y = Math.max(f.y, s - f.eS * 0.4); b.fNew = 0; } }
+    if (f.far) { ftSettle(b, f); if (!(b.coll && !f.loose) && f.s > 0.05) for (var i = 0; i < 4; i++) ftWall(b, f, 0.03); ftDraw(b, f); } else if (Math.abs(b.x - f.lx) + Math.abs(b.z - f.lz) > 0.0005) { f.still = 0; }
+    if (b.fly && !f.air) { f.air = true; f.bounced = 0; f.down = false; f.vy = b.vy; f.still = 0; d = Math.hypot(b.vx, b.vz) || 1; f.ax = b.vz / d; f.az = -b.vx / d; f.ar = (b.spin || 0) * (b.kind === 'ring' ? 0.15 : 0.55); if (b.kind === 'ring') f.wy = 5; f.y = Math.max(f.y, f.ey + 0.01); }
+    FT.L[FT.n++] = b;
+  }
+  function ftGather(E) {
+    var i, b, dk = E.deck, hang; FT.n = 0;
+    for (i = 0; i < DEBRIS.length; i++) { b = DEBRIS[i]; if (b.dk !== dk || b.prop) continue; if (!b.la && (b.live ? ftLeave(b, E) : !ftArrive(b, E))) continue; ftAdd(b, E); }
+    for (i = 0; i < PROPS.length; i++) { b = PROPS[i]; if (b.m === undefined) { b.m = b.g; b.prop = b; b.ph = Math.random() * 6; }
+      if (b.held || b.lf || b.grab || b.wreck || (G.pick && G.pick.p === b)) { if (!b.wreck && (b.f || (G.pick && G.pick.p === b && !b.held))) { if (!b.coll && !b.held) { FT.hq.copy(b.m.getWorldQuaternion(FT.q)); FT.hqP = b; } ftDrop(b); } continue; }
+      if (b.dk !== dk) { if (b.f) b.f.far = true; if (b.fly) { b.fly = false; b.y = 0; b.g.position.y = 0; } continue; }
+      if (EZX.perch && EZX.perch.p && EZX.perch.p.prop === b) { if (b.f) b.vx = b.vz = 0; continue; } // he is on it: it stays under him
+      hang = b.onWall; if (hang) { if (ftSurf(dk, b.x, b.z) < b.y - 0.12) continue; b.onWall = false; b.fNew = 0; if (!b.f) { ftNew(b); b.f.far = false; b.f.down = false; b.f.face = 2; b.f.tipping = true; b.vx = b.vz = 0; } } // a life ring on its bracket: the water lifts it off
+      ftAdd(b, E); }
+    for (i = 0; i < WX.floaters.length; i++) { b = WX.floaters[i]; if (!b.m) { b.m = b.g; b.dk = b.k; b.atr = 1; } ftAtr(b); if (b.dk === dk) ftAdd(b, E); else if (b.f) b.f.far = true; }
+  }
+  // the furniture in the well of the grand stair goes up with the water, deck by deck, if it is under the opening
+  function ftAtr(b) { var up = b.dk === 'D' ? 'C' : b.dk === 'C' ? 'B' : null, dy, inW; if (!up || WX.atrL < DECKS[up].y + 0.2) return; inW = b.x > ATRIUM.x0 + 0.4 && b.x < ATRIUM.x1 - 0.4 && b.z > ATRIUM.z0 + 0.4 && b.z < ATRIUM.z1 - 0.4;
+    if (!inW) { if (b.dk === G.ezra.deck) return; b.x = ATRIUM.x0 + 0.7 + Math.random() * (ATRIUM.x1 - ATRIUM.x0 - 1.4); b.z = ATRIUM.z0 + 0.7 + Math.random() * (ATRIUM.z1 - ATRIUM.z0 - 1.4); if (b.f) b.f.far = true; }
+    dy = DECKS[up].y - DECKS[b.dk].y; b.k = b.dk = up; DECKS[up].group.add(b.g); if (b.f) { b.f.y -= dy; b.f.s = b.f.s0 = b.f.s - dy; } }
+  function ftFolk(E) { var i, e, n = 0; for (i = 0; i < G.ents.length; i++) { e = G.ents[i]; if (e.deck !== E.deck || !alive(e) || e.carried || e.m.rd || e.gettingUp || e.state === 'pinned' || e.state === 'hiding' || e.cineSeat != null) continue; if (n < 80 && e.x - E.x < 15 && E.x - e.x < 15) { FT.PX[n] = e.x; FT.PZ[n] = e.z; FT.P[n++] = e; } } FT.np = n; for (i = n; i < FT.P.length; i++) FT.P[i] = null; }
+  function ftTick(dt, t) {
+    var E = G.ezra, t0 = FT.prof ? performance.now() : 0, i, j, b, f, e, L = FT.L, awake = 0, evx, evz, sl, d, meet;
+    if (FT.g !== G || FT.props !== PROPS) ftReset(); if (!(dt > 0)) return; FT.fr++;
+    var me = DECKS[E.deck].group.matrixWorld.elements; FT.up[0] = me[1]; FT.up[1] = me[5]; FT.up[2] = me[9]; // the world's up as this deck sees it
+    if (FT.dk !== E.deck) { FT.dk = E.deck; FT.ex = E.x; FT.ez = E.z; for (i = 0; i < DEBRIS.length; i++) if (DEBRIS[i].f) DEBRIS[i].f.far = true; }
+    evx = (E.x - FT.ex) / dt; evz = (E.z - FT.ez) / dt; sl = Math.hypot(evx, evz); if (sl > 9) { evx = evz = sl = 0; } sl *= dt; FT.kick = LA.kickT > 0 ? 0.65 : 1; if (G.lurch) FT.kick *= 1 - 0.35 * Math.min(1, G.lurch);
+    FT.hitE = Math.max(0, FT.hitE - dt); FT.sndT -= dt; ftGather(E); ftFolk(E); FT.wake[0] = FT.wake[1] = FT.wake[2] = null; FT.wakeK[0] = FT.wakeK[1] = FT.wakeK[2] = 0;
+    meet = G.running && !E.sw && !E.m.rd && !E.gettingUp && !G.vault && !G.climb && !G.drag && !EZX.perch && !G.cine;
+    var PX = FT.PX, PZ = FT.PZ, np = FT.np, bx, bz, dd, wetE = SURGE.length > 0, tilt = Math.hypot(FT.up[0], FT.up[2]);
+    for (i = 0; i < FT.n; i++) { b = L[i]; f = b.f; if (f.hitT > 0) f.hitT -= dt; bx = b.x; bz = b.z; d = Math.abs(bx - E.x) + Math.abs(bz - E.z); f.act = true; dd = dt;
+      if (f.still > FT.T.still && (FT.fr + i) % 6 && d > 1.9 && !wetE) { f.act = false; for (j = 0; j < np; j++) if (Math.abs(PX[j] - bx) + Math.abs(PZ[j] - bz) < 0.9) { f.act = true; break; } }
+      if (!f.act) continue; if (d > (FT.n > 18 ? 8 : 14) && f.vy < 0.4 && f.vy > -0.4 && (FT.fr + i) & 1) { f.act = false; f.acc = dt; continue; } dd += f.acc; f.acc = 0; awake++; // (well away from him: every other frame, for both)
+      if (f.still > FT.T.still) { f.s = f.s0 = ftSurf(b.dk, bx, bz) * 0.2 + f.s * 0.8; if (b.coll && !f.loose && !wetE && f.s < f.sub * 2 * f.eS * 0.6 && tilt < f.mu * 0.72 * FT.kick) continue; }
+      ftBody(b, f, dd, t); if (b.coll && !f.loose) continue; bx = b.x; bz = b.z;
+      if (meet && d < 3 && !(EZX.cling && EZX.cling.db === b)) ftMeet(b, f, E, evx, evz, FT.T.reach, true, sl, dt);
+      for (j = 0; j < np; j++) { if (PX[j] - bx > 1.4 || bx - PX[j] > 1.4 || PZ[j] - bz > 1.4 || bz - PZ[j] > 1.4) continue; e = FT.P[j]; ftMeet(b, f, e, e.vx || 0, e.vz || 0, 0.24, false, 0, dt); } }
+    ftPairs();
+    for (i = 0; i < FT.n; i++) { b = L[i]; f = b.f; if (!f.act) continue; if (f.still === 0 || f.still < FT.T.still + 0.2) ftDraw(b, f); if (b.prop && !b.coll) { j = DEBRIS.indexOf(b); if (f.wet > 0.3 && !f.air) { if (j < 0) DEBRIS.push(b); } else if (j >= 0 && f.down && f.wet < 0.1) DEBRIS.splice(j, 1); } ftWake(b, f, E, dt); }
+    for (; i < L.length; i++) L[i] = null; FT.ex = E.x; FT.ez = E.z; FT.st.awake = awake; if (FT.prof) { FT.ms += performance.now() - t0; FT.frames++; }
+  }
+  // ---- what they do to the water: the three that stir it most near him go to the sheet's own rings, and to the ripple pool
+  function ftWake(b, f, E, dt) {
+    if (f.wet <= 0 || f.wet >= 1) return; var rx = b.vx - f.fx, rz = b.vz - f.fz, k = Math.min(1, (Math.sqrt(rx * rx + rz * rz) * 0.7 + Math.abs(f.vy) * 1.6 + (Math.abs(f.wx) + Math.abs(f.wz)) * 0.25) * (0.5 + f.r)), d = Math.abs(b.x - E.x) + Math.abs(b.z - E.z), v, i; if (k < 0.07 || d > 11) return;
+    v = k / (1 + d * 0.15); for (i = 0; i < 3; i++) if (v > FT.wakeK[i]) { for (var j = 2; j > i; j--) { FT.wakeK[j] = FT.wakeK[j - 1]; FT.wake[j] = FT.wake[j - 1]; } FT.wakeK[i] = v; FT.wake[i] = b; break; }
+    if (k > 0.3 && (FT.ripT -= dt) <= 0) { FT.ripT = 0.22; for (i = 0; i < ripples.length; i++) { var r = ripples[i]; if (r.life > 0) continue; r.life = 0.9; r.m.position.set(b.x, DECKS[b.dk].y + f.s + 0.02, b.z); r.m.visible = true; break; } }
+  }
+  var ftW2 = w2Tick; w2Tick = function (dk, t, dt) { var r = ftW2(dk, t, dt), i, b; if (ftOn() && W2.tier > 0) for (i = 0; i < 3; i++) { b = FT.wake[i]; if (b && b.f && b.dk === dk) w2Dist(b.x, b.z, 0.08 + Math.min(0.2, FT.wakeK[i] * 0.3), Math.max(0.16, b.f.r * 0.8), G.ezra); } return r; };
+  // ---- hooks other blocks call
+  // a thing in the air that meets somebody (the rule it always had)
+  function ftHits(p) {
+    var i, e; for (i = 0; i < FT.np; i++) { e = FT.P[i]; if (!e || p.kind === 'ring' || p.y > 1.9 || (p.hitIds && p.hitIds[e.id]) || Math.abs(e.x - p.x) > 0.42 || Math.abs(e.z - p.z) > 0.42) continue; (p.hitIds = p.hitIds || {})[e.id] = 1; if (Math.hypot(p.vx, p.vz) > 3) { e.act = { kind: 'push', t: 0, dur: 0.5, dx: Math.sign(p.vx) * 0.5, dz: Math.sign(p.vz) * 0.5 }; bark(e, ['Hey! What are you- ', 'Watch it!'][Math.floor(Math.random() * 2)], true); G.shoved[e.id] = 1; } p.vx *= 0.3; p.vz *= 0.3; }
+  }
+  // debrisPhys asks this first. If anything ever goes wrong in here the old rules take over for the rest of the page.
+  function ftRun(dt, t) { if (!ftOn()) return false; try { ftTick(dt, t); } catch (err) { FT.err = err.message + ' ' + (err.stack || '').split('\n')[1]; if (window.console) console.warn('float off: ' + FT.err); return false; } return true; }
+  // THE LAST ACT hands over a piece that has met the water, as it is and moving as it was
+  function ftFromLa(b, i) { DEBRIS.push({ dk: b.dk, m: b.m, kind: b.kind, x: b.x, z: b.z, ph: Math.random() * 6, rot: 0, vx: b.vx, vz: b.vz, mu: b.mu, la: 1 }); LA.bodies.splice(i, 1); LA.stats.afloat++; }
+  // the water lifts furniture that was only standing there: does it take this one? (asked by the loop that lets things slide)
+  function ftLifts(q, wet) { return ftOn() && wet * VIS > (q.kind === 'chair' || q.kind === 'deckchair' ? 0.3 : q.kind === 'chest' ? 0.22 : q.kind === 'trunk' ? 0.36 : q.kind === 'stack' ? 0.4 : 99); }
+  function ftAfloat(p) { return !!(p.f && ftOn() && (!p.f.down || p.f.air)); }
+  // out of his hands: as it was turned in them (its frame was his body)
+  function ftLetGo(p) { if (!ftOn()) return; p.g.updateWorldMatrix(true, false); p.g.getWorldQuaternion(FT.q); DECKS[G.ezra.deck].group.getWorldQuaternion(FT.q2).invert(); p.ftq = FT.q2.clone().multiply(FT.q); }
+  function ftThrown(p) { if (p.ftq) { p.g.quaternion.copy(p.ftq); p.ftq = null; } }
+  // into his hands: from how it lay to how he carries it, over the time his arms take to come up
+  function ftHeld(p, up) { if (!ftOn() || FT.hqP !== p || up >= 1) return; if (!FT.hqL) { FT.hqL = new THREE.Quaternion(); } if (FT.hqF !== G.pick) { FT.hqF = G.pick; p.g.parent.getWorldQuaternion(FT.q).invert(); FT.hqL.copy(FT.q).multiply(FT.hq); } FT.q2.copy(p.g.quaternion); p.g.quaternion.copy(FT.hqL).slerp(FT.q2, up); }
+  window.__float = { FT: FT, on: ftOn, off: function (v) { FT.off = !!v; },
+    surf: function (dk, x, z) { return ftSurf(dk, x, z); },
+    // every body near him: where it is, how high its middle rides, its lean from the deck and from level, how far it is from the draught it should have
+    list: function () { var o = [], i, b, f, R = new THREE.Vector3(), W = new THREE.Vector3(); for (i = 0; i < FT.n; i++) { b = FT.L[i]; f = b && b.f; if (!f) continue; ftFeet(f); ftAxis(f.face, R).applyQuaternion(FT.q); W.set(FT.up[0], FT.up[1], FT.up[2]).normalize();
+      o.push({ id: b.ftid || (b.ftid = ++FT.ids), kind: b.prop ? b.kind : b.la ? 'la-' + b.kind : b.personal ? 'personal' : b.atr ? 'atr' : b.kind || 'flotsam', prop: !!b.prop, dk: b.dk, x: b.x, z: b.z, y: f.y, bot: f.y - f.ey, vx: b.vx, vz: b.vz, vy: f.vy, s: f.s, face: f.face, tipping: f.tipping, air: f.air, down: f.down, still: f.still, wet: f.wet, sub: f.sub, eS: f.eS, r: f.r, L: f.L, W: f.W, ax: f.ax1, az: f.az1, kg: f.kg, loose: f.loose, level: Math.acos(Math.min(1, R.dot(W))) * 57.2958, lean: Math.acos(Math.min(1, R.y)) * 57.2958, off: f.wet - f.sub, vis: b.m.visible, act: f.act }); } return o; },
+    // put a thing down for a test: any kind in FT.K (iron sinks)
+    spawn: function (kind, dk, x, z, rot) { var g = propMesh(kind === 'iron' ? 'case' : kind, kind === 'iron' ? 0x4A4E54 : 0x7A5A3A), sz = PROP_SIZE[kind] || [0.5, 0.3, 40]; g.position.set(x, 0, z); g.rotation.y = rot || 0; DECKS[dk].group.add(g); var p = { kind: kind, dk: dk, x: x, z: z, y: 0, rot: rot || 0, g: g, w: sz[0], d: sz[1], kg: sz[2], heavy: sz[2] >= 50, wreck: false, vx: 0, vy: 0, vz: 0 }; if (p.heavy) { p.coll = propBox(p); G.extra[dk].push(p.coll); } PROPS.push(p); return PROPS.length - 1; },
+    // is any part of a body inside a wall or shaft? (its circles against the walls, in metres)
+    inWall: function (b) { var W = Math.min(b.W, b.L), o = b.L - W, mx = 0, k, pr; for (k = -1; k < 2; k += 2) { pr = { x: b.x + b.ax * o * k, z: b.z + b.az * o * k, r: Math.max(0.05, W * 0.85), deck: b.dk }; var x = pr.x, z = pr.z; solCollide0(pr); mx = Math.max(mx, Math.hypot(pr.x - x, pr.z - z)); } return mx; },
+    // what a frame of it costs where he stands now (ms), run n times
+    cost: function (n) { n = n || 600; var t0 = performance.now(); for (var i = 0; i < n; i++) ftTick(1 / 60, G.t + i / 60); return { ms: (performance.now() - t0) / n, n: FT.n, awake: FT.st.awake }; },
+    clear: function (i) { var p = PROPS[i]; return ftClear(p, p.f, null); },
+    prof: function (v) { FT.prof = !!v; var ms = FT.frames ? FT.ms / FT.frames : 0; FT.ms = 0; FT.frames = 0; return ms; }, stats: function () { return { on: ftOn(), err: FT.err, n: FT.n, awake: FT.st.awake, st: FT.st }; } };
+  // ================= end LOOSE THINGS AND WATER =================
   function frame(now) {
     if (EZX.man && !EZX.stepping) { requestAnimationFrame(frame); return; } // (agent/ezra) test clock: window.__ezra.step() drives the frames
     if (PROF.on) { PF('idle'); PROF.frames++; }
