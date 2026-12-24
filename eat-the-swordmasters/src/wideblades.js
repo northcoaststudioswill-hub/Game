@@ -177,7 +177,7 @@ export function carry(rig, k) {
         if (live && q.t < c.pre + c.act + 0.06) {
           // out at the full length of it, going round
           // and in the middle of its way round, or on the floor, at the moment the rules say it lands (hitsword.js)
-          const hs = rig.hs,
+          const hs = rig.hitHand,
             w = Math.min(1, hs.u),
             th = c.slam ? 0 : hs.turn,
             R = (c.slam ? c.r * (0.25 + 0.7 * w) : c.r * 0.93) - (c.let ? 0.8 : 0);

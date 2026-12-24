@@ -31,9 +31,9 @@ export class Rig {
     this.sq = 0;
     this.sqv = 0;
     this.lean = V();
-    this.re = null; // hitbody.js
-    this.W = new Float64Array(13);
-    this.tall = 1;
+    this.hitRe = null; // hitbody.js
+    this.hitW = new Float64Array(13);
+    this.hitTall = 1;
     this.hilt = V(0.6, 0.8, 0.4);
     this.dir = V(0, 1, 0);
   }
@@ -64,13 +64,13 @@ export class Rig {
   // local (x right, y up, z forward) to world: facing, leaning, squashed, and whatever hitbody.js says has been done to them. base()
   // works all of that out once, because there are hundreds of these in a frame
   L(x, y, z, o = V()) {
-    const W = this.W,
+    const W = this.hitW,
       h = W[1] * x + W[4] * y + W[7] * z + W[10];
     return o.set(W[0] * x + W[3] * y + W[6] * z + W[9], h < W[12] ? W[12] : h, W[2] * x + W[5] * y + W[8] * z + W[11]);
   }
-  fold() {
-    const W = this.W,
-      R = this.re,
+  hitFold() {
+    const W = this.hitW,
+      R = this.hitRe,
       M = R ? R.M : ONE,
       s = sin(this.a),
       c = cos(this.a),
@@ -80,7 +80,7 @@ export class Rig {
         W[k + 2] = M[2] * x + M[6] * y + M[10] * z;
       };
     col(0, c, 0, -s);
-    col(3, this.lean.x, this.tall, this.lean.z);
+    col(3, this.lean.x, this.hitTall, this.lean.z);
     col(6, s, 0, c);
     W[9] = this.px + (R ? R.T.x : 0);
     W[10] = this.py + (R ? R.T.y : 0);
@@ -120,16 +120,16 @@ export class Rig {
         hypot(this.lean.x, this.lean.z),
       )
       .multiply(_q0.setFromAxisAngle(UPV, this.a));
-    const s = (this.tall = max(0.16, 1 + this.sq + (this.re ? this.re.sq : 0)));
+    const s = (this.hitTall = max(0.16, 1 + this.sq + (this.hitRe ? this.hitRe.sq : 0)));
     const fat = min(1.5, 1 / Math.sqrt(s));
     this.g.scale.set(fat, s, fat);
-    const R = this.re;
+    const R = this.hitRe;
     if (R) {
       R.P0.set(x, y, z);
       this.g.quaternion.premultiply(R.Q);
       this.g.position.add(R.T);
     }
-    this.fold();
+    this.hitFold();
     for (const m of this.mats) m.uniforms.uFlash.value = flash;
   }
   kick(v) {
@@ -137,7 +137,7 @@ export class Rig {
   }
   // as: where the hand is kept from one picture to the next, for whoever has another one
   hold(sword, h, d, dt, k = 26, as = this) {
-    if (this.quick) k = max(k, 80);
+    if (this.hitQuick) k = max(k, 80);
     as.hilt.lerp(h, 1 - Math.exp(-k * dt));
     as.dir.lerp(d, 1 - Math.exp(-k * dt));
     if (as.dir.lengthSq() < 0.01) as.dir.copy(d);
@@ -151,11 +151,11 @@ export class Rig {
     F.crossVectors(_x, D);
     _m.makeBasis(_x, D, F);
     sword.quaternion.setFromRotationMatrix(_m);
-    if (this.re) sword.quaternion.premultiply(this.re.Q);
-    if (this.long && this.py > -0.05) {
+    if (this.hitRe) sword.quaternion.premultiply(this.hitRe.Q);
+    if (this.hitLong && this.py > -0.05) {
       // the end of it lies on the floor, and does not go through
       _y.set(0, 1, 0).applyQuaternion(sword.quaternion);
-      const l = this.long,
+      const l = this.hitLong,
         y = clamp((0.07 - sword.position.y) / l, -1, 0.9);
       if (_y.y < y) {
         const k = Math.sqrt(1 - y * y) / (hypot(_y.x, _y.z) || 1);
@@ -317,7 +317,7 @@ export class Squid extends Rig {
       return s;
     };
     this.mkB = mkB;
-    this.long = 1.75 * S; // how much of it there is beyond the hand
+    this.hitLong = 1.75 * S; // how much of it there is beyond the hand
     this.sword = mkB(1.75 * S);
     this.sword2 = mkB(1.25 * S);
     this.sword2.visible = false;
@@ -341,7 +341,7 @@ export class Squid extends Rig {
       wick: [1.65, 0.13, 0.1, 0xffdf6b, 0.5],
       stub: [1.9, 0.2, 0.02, 0xe8ffd0, 0],
     }[id] || [1.75, 0.15, 0.2, 0xf2fdff, 0];
-    this.long = { oar: 2.6, clapper: 0, reply: 2.1, question: 1.85, after: 1.8 }[id] ?? P[0];
+    this.hitLong = { oar: 2.6, clapper: 0, reply: 2.1, question: 1.85, after: 1.8 }[id] ?? P[0];
     if (this.wCarry) this.wCarry.drop();
     this.wCarry = null;
     if (WIDE[id]) {
@@ -483,8 +483,8 @@ export class Squid extends Rig {
   update(q, dt) {
     // q: {x,z,y,a,st,t,combo,c,win,eatPos,flash,e (enemy sim object when it is a foe), guard}
     const S = this.S;
-    if (!this.hs) this.hs = new HS.Hand(this);
-    const cut = this.hs.step(q, dt); // where the body and both hands are, if this is a cut. And how they are in themselves
+    if (!this.hitHand) this.hitHand = new HS.Hand(this);
+    const cut = this.hitHand.step(q, dt); // where the body and both hands are, if this is a cut. And how they are in themselves
     this.base(q.x, q.y || 0, q.z, q.a, dt, q.flash || 0);
     const goo = this.goo;
     goo.motion(dt, q.x, q.z, st0(q));
@@ -603,13 +603,13 @@ export class Squid extends Rig {
     let k = 24;
     if (q.e) {
       const g = q.gl || GLINT;
-      this.quick = q.e.st === 'glint' && q.e.t > GO * g;
+      this.hitQuick = q.e.st === 'glint' && q.e.t > GO * g;
       pose(q.e, 1.15 * S, h, d, t, g);
-      if (this.re) this.re.hand(q.e, h, d, 1.15 * S);
+      if (this.hitRe) this.hitRe.hand(q.e, h, d, 1.15 * S);
     } else if (cut) {
-      h.copy(this.hs.h);
-      d.copy(this.hs.d);
-      k = this.hs.k;
+      h.copy(this.hitHand.h);
+      d.copy(this.hitHand.d);
+      k = this.hitHand.k;
     } else if (st === 'wind') {
       // drawn back, and shaking a little once it is all the way
       const u = clamp((q.t - 0.12) / 0.75, 0, 1),
@@ -663,14 +663,14 @@ export class Squid extends Rig {
       .vine(14, 0.15 * S, 0.03 * S, a.x - q.x, 0.8, a.z - q.z);
     goo.to(this.L(-0.16 * S, 1.02 * S - duck * 0.9, 0.04 * S, a)).to(this.L(-0.44 * S, 1.06 * S - duck * 0.9, 0.07 * S, a));
     this.L(-0.8 * S, 1.0 * S - low * 0.8, 0.06 * S, b);
-    const off = st === 'guard' ? 'guard' : this.hs.off;
+    const off = st === 'guard' ? 'guard' : this.hitHand.off;
     if (this.sword2.visible) {
       // the other sword has a hand of its own
       if (cut)
-        this.hold(this.sword2, this.hs.h2, this.hs.d2, dt, k, this.two || (this.two = { hilt: V(-0.8, 0.8, 0.2), dir: V(0, 0.2, 1) })); // prettier-ignore
+        this.hold(this.sword2, this.hitHand.h2, this.hitHand.d2, dt, k, this.hitTwo || (this.hitTwo = { hilt: V(-0.8, 0.8, 0.2), dir: V(0, 0.2, 1) })); // prettier-ignore
       else {
         const g = st === 'guard',
-          m = this.two || (this.two = { hilt: V(-0.8, 0.8, 0.2), dir: V(0, 0.2, 1) });
+          m = this.hitTwo || (this.hitTwo = { hilt: V(-0.8, 0.8, 0.2), dir: V(0, 0.2, 1) });
         _w.set(g ? -0.3 : -0.78, g ? 0.95 : 0.66 + 0.04 * sin(t * 2), g ? 0.85 : 0.2 - min(0.35, sp * 0.05)).multiplyScalar(S);
         if (g) _u.set(0.9, 0.5, 0.15);
         else _u.set(-0.4, -0.12 + 0.03 * sin(t * 2.2), 0.95 - min(1.7, sp * 0.28));
@@ -783,7 +783,7 @@ export class Foe extends Rig {
     this.dd = V();
   }
   blade(L, w, curve, col = 0xfff6e2, o = {}) {
-    this.long = max(this.long || 0, L * 0.95); // see hold(): the end of it does not go through the floor
+    this.hitLong = max(this.hitLong || 0, L * 0.95); // see hold(): the end of it does not go through the floor
     const s = new THREE.Group();
     s.add(part(bladeGeo(L, w, curve, o.hook || 0), this.m(col, { shade: 0xffb59a, glow: 0.4 })));
     s.add(part(new THREE.CylinderGeometry(0.04, 0.045, o.grip || 0.3, 6), this.m(0x2a1330), { p: [0, -(o.grip || 0.3) / 2, 0] }));
@@ -798,17 +798,17 @@ export class Foe extends Rig {
     const a = e.a + (e.st === 'broken' || e.st === 'kneel' ? 0 : 0) + wob;
     const fl = e.master ? 0.3 : 0.7;
     const y = (e.y || 0) - (1 - ease(sp)) * 2.2 + (dead && e.left ? e.t * e.t * 26 : 0);
-    if (!this.re) this.re = new React(this);
-    this.re.step(e, dt);
-    this.base(e.x, y, e.z, a, dt, e.flash > 0 && this.re.white > 0.12 ? fl * min(1, this.re.white * 1.5) : 0);
+    if (!this.hitRe) this.hitRe = new React(this);
+    this.hitRe.step(e, dt);
+    this.base(e.x, y, e.z, a, dt, e.flash > 0 && this.hitRe.white > 0.12 ? fl * min(1, this.hitRe.white * 1.5) : 0);
     this.low = damp(this.low || 0, e.st === 'broken' || e.st === 'kneel' ? 1 : 0, 9, dt);
     pose(e, this.R || 0.9, this.hd, this.dd, this.t, gl);
     if (e.st === 'kneel') {
       this.hd.set(0.8 * this.R, 0.3, 0.4);
       this.dd.set(0.9, 0, 0.4);
     }
-    this.quick = e.st === 'glint' && e.t > GO * gl;
-    this.re.hand(e, this.hd, this.dd, this.R || 0.9);
+    this.hitQuick = e.st === 'glint' && e.t > GO * gl;
+    this.hitRe.hand(e, this.hd, this.dd, this.R || 0.9);
     this.body(e, dt, dead);
   }
   sw(k = 26) {

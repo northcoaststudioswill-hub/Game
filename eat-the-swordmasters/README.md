@@ -54,7 +54,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/hitplay.js`: the one object `main.js` talks to about blows (`hits`): where the blade met them, what comes off, parries, breaks, last blows. All of it is looks
 - `src/hitdata.js`: its tables: what kind of blow each sword is, what everybody is made of and weighs, the five reasons a blow was the last. A new body or sword gets a line here (without one it is guessed)
 - `src/hitsword.js`: how you cut: `BLOWS` has every blow of every sword as three moments, gathered, landing and as far as it goes. The blade is in the middle of its way at exactly `pre`, always
-- `src/hitbody.js`: how every body takes it, stands about, breaks, and ends (`React`, one on every rig as `rig.re`). `src/batch.js` draws the marks, dents and halves it asks for
+- `src/hitbody.js`: how every body takes it, stands about, breaks, and ends (`React`, one on every rig as `rig.hitRe`; your hands are `you.hitHand`). `src/batch.js` draws the marks, dents and halves it asks for
 - `src/hitends.js`: the last blow for each sword and reason, and every master's own way down. `src/hitsmear.js` what the blade leaves in the air, `src/hitlitter.js` what lies on the floor, `src/hitsound.js` what it all sounds like
 - `src/hitclash.js`: two heavy blows that meet. The only rule among them, worth nothing to anybody, and on only where `sim.hitduels` is set
 

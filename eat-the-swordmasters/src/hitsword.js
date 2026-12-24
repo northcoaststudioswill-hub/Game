@@ -122,7 +122,7 @@ const O = () => ({ x: 0, z: 0, tw: 0, y: 0, sq: 0, h: [0, 0, 0], dd: null, ox: 0
 export class Hand {
   constructor(rig) {
     this.rig = rig;
-    this.re = rig.re = new React(rig);
+    this.re = rig.hitRe = new React(rig);
     this.h = V(0.7, 0.7, 0.2);
     this.d = V(0.3, 0, 0.9);
     this.h2 = V(-0.85, 0.8, 0.25);

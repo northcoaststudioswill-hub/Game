@@ -166,7 +166,7 @@ export class Hits {
     const p = this.sim().p,
       c = v.c,
       bl = p.blade,
-      of = this.you().hs;
+      of = this.you().hitHand;
     if (!of || v.thrown || this.sim().bare) return false;
     // somebody small, in front of something heavy
     if (c.heavy)
@@ -174,7 +174,7 @@ export class Hits {
         if (e.st !== 'idle' || e.master) continue;
         const a = atan2(e.x - p.x, e.z - p.z),
           r = this.body(e);
-        if (hypot(e.x - p.x, e.z - p.z) < 4 && abs(wrap(a - p.a)) < 1 && r && r.re) r.re.shove(a, 0.14);
+        if (hypot(e.x - p.x, e.z - p.z) < 4 && abs(wrap(a - p.a)) < 1 && r && r.hitRe) r.hitRe.shove(a, 0.14);
       }
     if (c.thrust || c.hook || c.vault || c.call || c.let || c.breath || (bl === 'clapper' && !c.rip) || p.fus.big === 2)
       return false;
@@ -234,9 +234,9 @@ export class Hits {
       side = c && !c.thrust && c.a ? (c.flip ? -1 : 1) : p.combo % 2 ? 1 : -1,
       a = v.a;
     if (!b) return;
-    const re = b.re;
+    const re = b.hitRe;
     if (re && re.w) re.blow(a, side, hard, kind);
-    else if (b.goo && b.re) b.re.shove(a, hard * 0.7);
+    else if (b.goo && b.hitRe) b.hitRe.shove(a, hard * 0.7);
     // where on them. A blow that falls lands high, one that comes up lands low, and no two in the same place
     const how = c && sword ? pick(p.blade, c, p.combo) : null,
       rise = how && how.y ? (how.y[2] - how.y[0]) * 0.8 : 0,
@@ -402,7 +402,7 @@ export class Hits {
       n = p.streak,
       neat = p.t < 0.075, // as near as nothing to the moment
       y = this.you(),
-      hs = y.hs,
+      hs = y.hitHand,
       W = e && who(e.k, e.d, MAT[e.k]);
     this.lastParry = S.t;
     v.y = 1.1;
@@ -418,16 +418,16 @@ export class Hits {
     if (hs) {
       // the first from one side, the next from the other, and a little higher each time
       hs.bow = { how: 'parry', t: 0, T: neat ? 0.44 : 0.36, s: n % 2 ? 1 : -1, n: min(6, n), neat, x: v.x, y: v.y, z: v.z };
-      y.re.shove(a + PI, 0.5 + 0.03 * min(8, n));
+      y.hitRe.shove(a + PI, 0.5 + 0.03 * min(8, n));
       hs.duck = 0;
     }
     const b = e && this.body(e);
-    if (b && b.re && b.re.w) {
+    if (b && b.hitRe && b.hitRe.w) {
       const k = (neat ? 1.25 : 0.95) * (1 - 0.55 * W.w);
-      b.re.shove(a, k, W.w < 0.5 ? 1.6 : 0);
-      b.re.twv += (n % 2 ? 1 : -1) * 9 * k;
-      b.re.armv.y += 11 * k;
-      b.re.armv.z -= 9 * k;
+      b.hitRe.shove(a, k, W.w < 0.5 ? 1.6 : 0);
+      b.hitRe.twv += (n % 2 ? 1 : -1) * 9 * k;
+      b.hitRe.armv.y += 11 * k;
+      b.hitRe.armv.z -= 9 * k;
       b.kick && b.kick(-3);
     }
     const { fx } = this,
@@ -475,7 +475,7 @@ export class Hits {
   // the rules hold everybody still. Here the two of them lean on each other, and a ring closes on the place where it is happening
   on_hitlock(v, p, e) {
     const P = V(v.x, 1.15, v.z),
-      hs = this.you().hs,
+      hs = this.you().hitHand,
       b = this.body(e);
     if (this.cross(e, _w)) P.lerp(_w, hypot(_w.x - v.x, _w.z - v.z) < 1.2 ? 0.8 : 0);
     P.y = clamp(P.y, 0.9, 1.7);
@@ -508,8 +508,8 @@ export class Hits {
     L.far.material.uniforms.uC.value.set(abs(D.t - DUEL.at) <= DUEL.win ? 0xffc400 : 0xffffff);
     L.near.material.uniforms.uW.value = 0.06 + 0.03 * k * sin(D.t * 40);
     const push = 0.16 * k * s;
-    if (L.b && L.b.re) L.b.re.fix.set(-sin(L.a) * (0.16 - push), 0, -cos(L.a) * (0.16 - push));
-    this.you().re.fix.set(sin(L.a) * (0.16 + push), 0, cos(L.a) * (0.16 + push));
+    if (L.b && L.b.hitRe) L.b.hitRe.fix.set(-sin(L.a) * (0.16 - push), 0, -cos(L.a) * (0.16 - push));
+    this.you().hitRe.fix.set(sin(L.a) * (0.16 + push), 0, cos(L.a) * (0.16 + push));
     if (k && random() < 0.8) {
       const g = L.a + PI / 2 + (random() < 0.5 ? PI : 0) + (random() - 0.5);
       this.fx.p(
@@ -532,7 +532,7 @@ export class Hits {
     if (!this.lock) return;
     this.lock.near.userData.dead = this.lock.far.userData.dead = 1;
     this.lock = null;
-    const hs = this.you() && this.you().hs;
+    const hs = this.you() && this.you().hitHand;
     if (hs && hs.bow && hs.bow.how === 'lock') hs.bow = null;
   }
   on_hitdone(v, p, e) {
@@ -554,28 +554,28 @@ export class Hits {
       this.fx.ring(P.x, P.z, 0.4, 3.4, 0.36, 0xfff4dc, 0.16, P.y);
       this.pay.through(P.x, P.z, q, 9, 0xffffff, P.y, 0.4, 0.34);
       this.sh(0.35);
-      if (b && b.re && b.re.w) {
-        b.re.shove(a, 1.3 * (1 - 0.4 * b.re.w.w), 1.4 * (1 - b.re.w.w));
-        b.re.armv.y += 12;
-        b.re.armv.z -= 9;
+      if (b && b.hitRe && b.hitRe.w) {
+        b.hitRe.shove(a, 1.3 * (1 - 0.4 * b.hitRe.w.w), 1.4 * (1 - b.hitRe.w.w));
+        b.hitRe.armv.y += 12;
+        b.hitRe.armv.z -= 9;
       }
-      y.re.shove(a + PI, 0.6);
+      y.hitRe.shove(a + PI, 0.6);
       this.float('neither', p.x, p.z, 'good');
     }
     this.unlock();
-    if (v.won && y.hs) y.hs.bow = { how: 'parry', t: 0.1, T: 0.5, s: 1, n: 4, neat: 1, x: P.x, y: P.y, z: P.z };
+    if (v.won && y.hitHand) y.hitHand.bow = { how: 'parry', t: 0.1, T: 0.5, s: 1, n: 4, neat: 1, x: P.x, y: P.y, z: P.z };
   }
   // held up too soon: it stops it, and it costs you a step. Again, and it is nearly out of your hand
   on_block(v, p) {
     const y = this.you(),
-      hs = y.hs,
+      hs = y.hitHand,
       S = this.sim(),
       e = S.foe && S.foe.st ? S.foe : null;
     if (!hs) return;
     hs.duck = min(1, hs.duck + 0.38);
-    y.re.shove(v.a + PI, 0.7 + hs.duck * 0.6);
+    y.hitRe.shove(v.a + PI, 0.7 + hs.duck * 0.6);
     const b = e && this.body(e);
-    if (b && b.re && b.re.w) b.re.shove(v.a, 0.25 * (1 - 0.6 * b.re.w.w));
+    if (b && b.hitRe && b.hitRe.w) b.hitRe.shove(v.a, 0.25 * (1 - 0.6 * b.hitRe.w.w));
     _w.set(p.x + sin(v.a) * 0.8, 1.0 - 0.3 * hs.duck, p.z + cos(v.a) * 0.8);
     if (e) this.cross(e, _w);
     const s = hs.duck > 0.7 ? 1 : 0;
@@ -599,22 +599,22 @@ export class Hits {
       a = (v.a ?? p.a) + PI,
       s = e && e.atk && e.atk.s && e.atk.s.flip ? -1 : 1,
       k = clamp((v.d || 10) / 28, 0.35, 1);
-    if (y.re) {
-      y.re.shove(a, 0.9 * k);
-      y.re.twv += s * 16 * k;
-      y.re.tw += s * 0.35 * k;
-      y.hs.bow = null;
-      y.hs.duck = 0;
+    if (y.hitRe) {
+      y.hitRe.shove(a, 0.9 * k);
+      y.hitRe.twv += s * 16 * k;
+      y.hitRe.tw += s * 0.35 * k;
+      y.hitHand.bow = null;
+      y.hitHand.duck = 0;
     }
     if (e) {
       const b = this.body(e);
-      this.soon(() => b && b.re && e.st !== 'dead' && (b.re.glee = 0), 0.3);
+      this.soon(() => b && b.hitRe && e.st !== 'dead' && (b.hitRe.glee = 0), 0.3);
     }
   }
   // ================================================================ when they can no longer stand
   on_break(v, p, e) {
     const b = this.body(e),
-      re = b && b.re;
+      re = b && b.hitRe;
     if (!re || !re.w || !re.mark) return;
     const S = re.s,
       a = atan2(e.x - p.x, e.z - p.z),
@@ -638,14 +638,14 @@ export class Hits {
   }
   on_phase(v, p, e) {
     const b = this.body(e);
-    if (!b || !b.re || !b.re.shed || this.still()) return;
+    if (!b || !b.hitRe || !b.hitRe.shed || this.still()) return;
     for (let i = 0; i < 2; i++)
-      this.soon(() => b.re.due(e) >= 0 && b.re.shed(e.x, b.re.w.tall * 1.2, e.z, random() * TAU, 5), 0.45 + i * 0.07);
+      this.soon(() => b.hitRe.due(e) >= 0 && b.hitRe.shed(e.x, b.hitRe.w.tall * 1.2, e.z, random() * TAU, 5), 0.45 + i * 0.07);
   }
   // ---- the last blow on somebody small
   on_kill(v, p, e) {
     const b = this.body(e),
-      re = b && b.re;
+      re = b && b.hitRe;
     if (!re || !re.die) return;
     if (!re.w) re.know(e);
     const S = this.sim(),
@@ -715,14 +715,14 @@ export class Hits {
     }
     if (!sword) return;
     if (F.f && !this.still()) F.f(this, a, e.x, e.z, side, col);
-    const hs = this.you().hs;
+    const hs = this.you().hitHand;
     if (hs && F.bow) this.soon(() => (hs.bow = { how: F.bow, t: 0, T: last ? 0.95 : 0.55, over: 1 }), last ? 0.16 : 0.1);
     this.A.play('hitend', { w: p.blade, why, m: re.w.m, at: F.late || 0 });
   }
   // the last blow on somebody with a name
   on_kneel(v, p, e) {
     const b = this.body(e),
-      re = b && b.re;
+      re = b && b.hitRe;
     if (!re) return;
     if (!re.w) re.know(e);
     const a = atan2(e.x - p.x, e.z - p.z);

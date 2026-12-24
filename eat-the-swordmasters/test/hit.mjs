@@ -206,7 +206,7 @@ if (part('page')) {
             }
             const was = b.g.quaternion.clone(),
               at = b.g.position.clone(),
-              hs = G.you.hs;
+              hs = G.you.hitHand;
             let t = 0,
               hit = -1,
               most = 0,
@@ -298,7 +298,7 @@ if (part('page')) {
           adv(1, null, false);
         }
         const b = G.rigs.get(e.id),
-          re = b && b.re;
+          re = b && b.hitRe;
         o[w][why] =
           e.st === 'dead' && re && re.end
             ? G.hits.why + ':' + re.end.how + (re.end.slant || '') + (re.end.far || '') + (re.end.late || '')
@@ -344,7 +344,7 @@ if (part('page')) {
           w = r.g.quaternion.clone();
         for (let i = 0; i < 80; i++) {
           adv(1, null, false);
-          m = Math.max(m, w.angleTo(r.g.quaternion) + Math.abs(1 - r.tall));
+          m = Math.max(m, w.angleTo(r.g.quaternion) + Math.abs(1 - r.hitTall));
         }
         if (e.st !== 'kneel' || m < 0.15) o.push(`${k} ${e.st} ${m.toFixed(2)}`);
       }
@@ -429,7 +429,7 @@ if (part('floor')) {
   const calm = await q.evaluate(`(() => { ${field}
     const opt = G.store.get().opt || {}, was = G.hits.still; G.hits.still = () => true;
     const e = put('shell', 0, 0); G.sim.p.z = 2.2; G.sim.p.a = Math.PI; adv(3, null, false); e.hp = 1;
-    G.sim.hurt(e, 9, 0, Math.PI, 'heavy'); adv(1, null, false); const b = G.rigs.get(e.id); adv(6, null, false); const o = { how: b.re.end && b.re.end.how, bits: G.hits.lit.count }; G.hits.still = was; return o; })()`);
+    G.sim.hurt(e, 9, 0, Math.PI, 'heavy'); adv(1, null, false); const b = G.rigs.get(e.id); adv(6, null, false); const o = { how: b.hitRe.end && b.hitRe.end.how, bits: G.hits.lit.count }; G.hits.still = was; return o; })()`);
   ok(
     'with things kept still nobody is cut in two and nothing flies about',
     calm.how && calm.how !== 'half' && calm.bits === 0,
