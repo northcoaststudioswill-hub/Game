@@ -312,9 +312,31 @@ if (part('things')) {
       const E = steps(s, 9);
       return [1e4 - s.enemies[0].hp, E.some((v) => v.k === 'plfirst'), s.p.pl.b && s.p.pl.b.k];
     },
+    // held a good while, and let go
+    long = (s) => (
+      s.plPut('rush', 1),
+      steps(s, 1, { atk: true, atkH: true }),
+      steps(s, 80, { atkH: true }),
+      steps(s, 20),
+      1e4 - s.enemies[0].hp
+    ),
+    // sent home from the air
+    home = (s) => {
+      s.plPut('rush', 1);
+      s.enemies[0].hp = 1;
+      steps(s, 1, { dash: true, dashTo: Math.PI });
+      steps(s, 6);
+      steps(s, 1, { atk: true });
+      steps(s, 40);
+      return s.p.pl.b ? s.p.pl.b.n : 0;
+    },
     H = {
       damp: () => two({ has: { damp: 1 } }, (s) => s.plHold) === 2 * two({}, (s) => s.plHold),
       glove: () => true, // above
+      clock: () => two({ mend: { clock: 1 } }, (s) => s.plHold) === 1.5 * two({}, (s) => s.plHold),
+      varnish: () => [{}, { has: { varnish: 1 } }].map((p) => two(p, (s) => (Object.assign(s.p, { st: 'guard', t: 9, win: 0.1 }), s.strike(20, false, s.enemies[0], 0, 0), [s.p.hp, s.enemies[0].post]))).join() === '93,0,98,11', // prettier-ignore
+      breath: () => two({ has: { breath: 1 } }, long) > two({}, long) * 1.2,
+      jack: () => two({ fold: { jack: 1 } }, home) === 1 && two({}, home) === 0,
       running: () =>
         two({ has: { running: 1 } }, (s) => (s.plSeam(s.enemies[0], 50), steps(s, 3, { tech: true }), s.enemies[1].plS > 10)),
       word: () => two({ has: { word: 1 } }, first)[0] > two({}, first)[0] * 1.3 && two({}, first)[1],

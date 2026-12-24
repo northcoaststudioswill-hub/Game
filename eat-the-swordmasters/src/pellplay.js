@@ -547,6 +547,10 @@ export class PellPlay {
     c.lit(this.sim);
     c.dress(this.sim);
     if (run.way[f] && !run.fell) this.puddles();
+    if (!run.room && !run.fell && (this.L.told['way' + run.way[f]] || 0) < 1) {
+      this.L.told['way' + run.way[f]] = 1;
+      c.later(() => this.run === run && c.getMode() === 'fight' && c.banner(...T.WAY[run.way[f]]), 3400);
+    }
     this.fight();
     c.A.music(FLOORS[f].id, 1);
     if (ground && !this.L.told['g_' + ground]) {

@@ -619,7 +619,7 @@ export function mendStart(s) {
   for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : plain(s[f]); // prettier-ignore
   if (o.wriv) o.wriv = mendRivals(o.wriv);
   if (o.pellyou) o.pellyou = mendHabits(s.pellyou);
-  if (o.pellway) o.pellway = 1;
+  if (o.pellway) o.pellway = s.pellway === 2 ? 2 : 1;
   o.T = obj(o.T);
   if (o.T.other && !has(MASTERS, o.T.other)) return null;
   if (o.T.crowd && !(Array.isArray(o.T.crowd) && o.T.crowd.every((k) => has(MASTERS, k)))) return null;

@@ -373,7 +373,7 @@ export const QUIET = {
     'You have always been good at having things put through you.',
   ],
 };
-export const WAY = { 1: ['It has been through here', 'Wet all the way up. Everybody is a little chewed'], 0: ['Nobody has been through here yet', 'You are in front, for once. It will not last'] }; // prettier-ignore
+export const WAY = { 1: ['It has been through here', 'Wet all the way up. Everybody is a little chewed'], 0: ['Nobody has been through here yet', 'They were expecting somebody wetter. Your first draw is still already'] }; // prettier-ignore
 export const FLOORNAME = ['The Reed Flats', 'The Shell Abbey', 'The Thread Weir', 'The Lantern Deep', 'The Top of the Stair'];
 export const LANDING = [
   'There is one more floor. You can hear somebody up there, walking up and down on eight feet.',

@@ -140,7 +140,7 @@ export function enter(sim, run, rnd) {
   const f = Math.min(3, run.floor),
     p = sim.p;
   sim.pellyou = run.you;
-  sim.pellway = run.way[run.floor] ? 1 : undefined;
+  sim.pellway = run.way[run.floor] ? 1 : 2;
   if (run.room === 0) run.fell ? (p.pell.give = 1) : newFloor(sim, run);
   if (run.lend > 0) {
     if (!run.fell && --run.lend <= 0) p.pell.lend = null;

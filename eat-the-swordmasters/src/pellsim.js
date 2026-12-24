@@ -55,7 +55,7 @@ export class PellSim extends Sim {
     this.p.pell = blankPell();
     this.p.blade = 'drowned';
     this.pellyou = undefined; // the wet one's habits (pellslime.js)
-    this.pellway = undefined; // 1: it has been through here before you
+    this.pellway = undefined; // 1: it has been through here before you. 2: nobody has, and they were expecting it
     this.plRest();
   }
   // what is only true for one fight
@@ -147,7 +147,7 @@ export class PellSim extends Sim {
     // one great cut is worth three small ones, so there is more of everybody for it to go through
     e.hp = e.max = e.max * (1.3 + 0.12 * this.floor);
     e.postMax *= 1.25;
-    if (this.pellway) {
+    if (this.pellway === 1) {
       // somebody has been through here already. They are a little chewed, and they would rather you kept your distance
       e.hp *= 0.85;
       e.dmgK *= 1.08;
@@ -185,6 +185,8 @@ export class PellSim extends Sim {
   startWaves(...a) {
     this.plLast = 0;
     super.startWaves(...a);
+    // they were looking for somebody wetter. The first thing you do is a surprise
+    if (this.pellway === 2) this.p.pl.sure = 12;
   }
 
   // ---------------------------------------------------------------- the blade in you
