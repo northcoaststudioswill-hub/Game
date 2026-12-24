@@ -804,3 +804,302 @@ body[data-dev='touch'] #coach canvas {
     font-size: 15px;
   }
 }
+/* ---- how to play: one sentence, large */
+#mn-b .sethow {
+  font:
+    400 clamp(22px, 3.7vh, 34px) / 1.22 Dela,
+    Impact;
+  max-width: 20em;
+  text-wrap: pretty;
+}
+.setkey {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+#mn-b .setkey p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 20px;
+  font-weight: 700;
+}
+#mn-b .setkey kbd {
+  font-size: 22px;
+  padding: 8px 14px 10px;
+  background: var(--ink);
+  color: var(--cream);
+}
+#mn-b .setkey .guard kbd {
+  background: var(--gold);
+  color: var(--ink);
+}
+#mn-b .setkey .dash kbd {
+  background: var(--red);
+}
+#menu[data-screen='how'] #mn-b {
+  gap: 20px;
+}
+#menu[data-screen='how'] #mn-tabs {
+  gap: 4px 17px;
+}
+.setair .eb {
+  position: absolute;
+}
+/* ---- the wall of marks */
+.setwall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+  max-width: 900px;
+}
+#mn-b h3 small {
+  font:
+    700 15px Familjen,
+    sans-serif;
+  margin-left: 12px;
+}
+.setst0 {
+  display: block;
+  padding: 0;
+  max-width: 104px;
+  transition: scale 0.1s;
+}
+.stamp {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.stamp .pic {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stamp .pic .mis {
+  stroke: #fff;
+  stroke-width: 4.6;
+  transform: translate(1.7px, 1.5px);
+}
+.stamp :is(.paper, .hole) {
+  fill: color-mix(in srgb, var(--ink) 10%, var(--cream));
+}
+.stamp .hole {
+  fill: color-mix(in srgb, var(--ink) 5%, var(--cream));
+}
+.stamp.off .pic {
+  opacity: 0.5;
+}
+.stamp.off .mis {
+  display: none;
+}
+.stamp.hush .paper {
+  fill: color-mix(in srgb, var(--ink) 26%, var(--cream));
+}
+.setst0:is(:hover, :focus-visible) {
+  scale: 1.14;
+  z-index: 2;
+  outline: 0;
+  rotate: 0deg !important;
+}
+.setst0:focus-visible .paper {
+  stroke: var(--red);
+  stroke-width: 5;
+}
+.setst0.nu {
+  animation: setstick 0.28s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes setstick {
+  from {
+    scale: 2.4;
+    opacity: 0;
+  }
+}
+#setbig {
+  position: absolute;
+  left: 76.5vw;
+  right: 1vw;
+  top: 3vh;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--ink);
+}
+#setbig .stamp {
+  width: min(27vh, 17vw);
+  rotate: -4deg;
+}
+#setbig:not(.on) .stamp {
+  rotate: 0deg;
+}
+#setbig > div {
+  background: var(--cream);
+  padding: 9px 18px 12px;
+  clip-path: polygon(0 5px, 100% 0, calc(100% - 7px) 100%, 5px calc(100% - 4px));
+  zoom: var(--ts, 1);
+  min-width: 78%;
+}
+#setbig b {
+  display: block;
+  font:
+    400 20px/1.14 Dela,
+    Impact;
+  text-wrap: balance;
+}
+#setbig p {
+  font-size: 15px;
+  line-height: 1.32;
+  font-weight: 600;
+  margin: 4px 0 2px;
+  text-wrap: balance;
+}
+#setbig small {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+#setbig .mbar {
+  margin: 6px 0 2px;
+}
+@media (max-aspect-ratio: 9/10) {
+  #setbig {
+    left: 3vw;
+    right: 3vw;
+    top: 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    text-align: left;
+  }
+  #setbig .stamp {
+    width: 13vh;
+  }
+  .setwall {
+    grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  }
+}
+@media (max-height: 480px) {
+  #setbig .stamp {
+    width: 24vh;
+  }
+  #setbig > div {
+    padding: 6px 12px 8px;
+  }
+  #setbig b {
+    font-size: 16px;
+  }
+  #setbig p {
+    font-size: 13.5px;
+  }
+  .setwall {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  }
+}
+/* ---- records: figures, and bars as long as they say they are */
+.setbars {
+  display: grid;
+}
+.setbar {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.85fr) minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  margin: 0 -12px;
+}
+.setbar b {
+  font-size: 17px;
+  line-height: 1.15;
+}
+.setbar i {
+  height: 20px;
+}
+.setbar u {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  background: var(--red);
+}
+.setbar em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 17px;
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.setbars.split u {
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  display: flex;
+  justify-content: flex-end;
+}
+.setbars.split s {
+  height: 100%;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.setbars.split s,
+.setkey2 .r {
+  background: repeating-linear-gradient(135deg, var(--red) 0 5px, var(--ink) 5px 7px);
+}
+.setkey2 .sw {
+  width: 18px;
+  height: 18px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.setkey2 .g {
+  background: var(--gold);
+}
+button.setbar:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--cream);
+  outline: 0;
+}
+button.setbar:focus-visible {
+  box-shadow: inset 7px 0 0 var(--red);
+}
+.setchart {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.setsteps {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: clamp(90px, 17vh, 150px);
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+  border-bottom: 4px solid var(--ink);
+}
+.setsteps i {
+  flex: 1 1 0;
+  max-width: 34px;
+  background: var(--ink);
+  position: relative;
+}
+.setsteps .won {
+  background: var(--red);
+}
+.setsteps .won::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 11px;
+  background: var(--gold);
+  box-shadow: 0 3px 0 var(--ink);
+}
+#menu[data-screen='records'] .mfact b {
+  font-size: clamp(30px, 6vh, 58px);
+  text-wrap: balance;
+}
+#menu[data-screen='records'] .mfact span {
+  display: block;
+  max-width: 13em;
+  line-height: 1.25;
+}

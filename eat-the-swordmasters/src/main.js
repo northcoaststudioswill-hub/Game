@@ -2432,12 +2432,15 @@ const menu = new Menu({
 front(menu, { title });
 menu.add('larder', larderScreen(menu.c));
 const sets = new Sets(menu, {
-  opt, A, I, led, ring, show, later,
+  opt, A, I, led, ring, show, later, still, glyph, ship, store,
+  setLed: (p) => setLed(p),
   panel: () => panel,
   has: (k) => unfold.has(k),
   title: () => diffUI(),
-  ship: (k) => (menu.S[k] ? menu.open(k) : ship[k]()),
+  go: (k) => (menu.S[k] ? menu.open(k) : ship[k]()), // whatever has not become a page yet
   gone: () => (lastH = ''),
+  taught: () => !!sv2().tutDone,
+  homes: () => unfold.pace.homes,
   // the practice yard. Can it be got to from here? Not from somewhere that has no way of being put back as it was
   able: () => mode === 'title' || mode === 'shore' || (!!run && mode === 'fight' && !tut && !ring.on && !pell.on && !kid.busy && !run.road && !run.below && !run.upper && !run.kidL), // prettier-ignore
   stop: (v) => ((paused = v), A.hush(v)),
@@ -2606,6 +2609,7 @@ function huntOver(r, how) {
   if (how !== 'left') D.add(r.deeds, how);
   grow.over(r, how);
   ship.over(r, how);
+  sets.over(r, how);
   setLed({
     deeds: D.fold(led().deeds, r.deeds),
     lastHunt: { how, deeds: r.deeds, eaten: r.eaten, spared: r.spared, time: r.time, diff: r.diff },
@@ -2617,6 +2621,7 @@ function onEvent(v) {
   if (run && !tut && !rung && !run.kidL && !pell.on) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);
+    sets.event(v, sim);
     studied(v);
   }
   if (!shore.on) hits.event(v); // before the rest: it finds out where on them it was

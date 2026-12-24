@@ -65,11 +65,15 @@ export class Yard {
       m = (this.c.led().mast || {})[o.blade] || {};
     return plainBody({ blade: o.blade, know: m.lv || 0, form: m.form || 0, techs: o.techs.slice(), tech: o.techs[o.techs.length - 1], mut: { ...o.mut }, lesson: { ...o.lesson } }); // prettier-ignore
   }
-  // k: somebody. o: how the yard is laid out, for the pages that teach (menuhow.js)
-  open(k, o) {
-    if (k) this.o.who = k;
-    if (o) Object.assign(this.o, { still: 0, mortal: 0, str: 0, ...o });
+  // k: somebody
+  open(k) {
+    if (k) Object.assign(this.o, { who: k, str: 0, red: 0 });
     this.m.open('practice');
+  }
+  // straight in, with the yard laid out for one idea (menuhow.js)
+  show(o) {
+    Object.assign(this.o, { still: 0, mortal: 0, str: 0, speed: 1, red: 0, ...o });
+    this.go(true);
   }
   // ------------------------------------------------------------ the page
   page(box, tab) {
@@ -110,7 +114,7 @@ export class Yard {
     if (tab === 'who') {
       const M = this.masters();
       if (M.length)
-        box.append(m.h('With a name'), m.tiles(...M.map((k) => m.tile('w_' + k, who(k), icon(k), put(() => ((o.who = k), (o.str = 0), (this.moved = 2))), { on: o.who === k })))); // prettier-ignore
+        box.append(m.h('With a name'), m.tiles(...M.map((k) => m.tile('w_' + k, who(k), icon(k), put(() => ((o.who = k), (o.str = o.red = 0), (this.moved = 2))), { on: o.who === k })))); // prettier-ignore
       box.append(m.h('Without'), this.names(this.small(), put));
     } else if (tab === 'blow') {
       const L = this.list(o.who);
@@ -154,7 +158,7 @@ export class Yard {
   names(L, put) {
     const g = el('div', 'setnames');
     for (const k of L) {
-      const b = this.m.btn('w_' + k, who(k), put(() => ((this.o.who = k), (this.o.str = 0), (this.moved = 2))), { on: this.o.who === k }); // prettier-ignore
+      const b = this.m.btn('w_' + k, who(k), put(() => ((this.o.who = k), (this.o.str = this.o.red = 0), (this.moved = 2))), { on: this.o.who === k }); // prettier-ignore
       b.className = '';
       g.append(b);
     }
@@ -189,7 +193,8 @@ export class Yard {
     }); // prettier-ignore
   }
   // ------------------------------------------------------------ in and out
-  go() {
+  // from: true if it is the page underneath that sent you, and not this one
+  go(from) {
     const { m, o } = this,
       { ring } = this.c;
     if (!this.on && !this.c.able()) return;
@@ -207,7 +212,8 @@ export class Yard {
     this.moved = 0;
     this.best = 0;
     // the page that sent you here is the one you go back to
-    const keep = m.stack.slice(0, -1);
+    m.keep();
+    const keep = from === true ? m.stack.slice() : m.stack.slice(0, -1);
     this.way = { ...this.c.out(), keep };
     ring.begin(f);
   }
@@ -254,10 +260,11 @@ export class Yard {
       },
       set = () => {
         const R = ring.c.sim().R,
-          q = L.find((w) => w.i === f.str);
+          q = L.find((w) => w.i === f.str),
+          say = q && phrase(q.s).map((k) => (f.s.tw.red ? 'red' : k)); // reddened: nothing about it can be turned away
         Object.assign(R, { str: f.str, ph: (q && q.s.p) || 1 });
         Object.assign(this.o, { str: f.str, speed: f.speed });
-        mid.replaceChildren(f.s.tw.still ? 'Standing there' : q ? pips(phrase(q.s)) : 'All of it');
+        mid.replaceChildren(f.s.tw.still ? 'Standing there' : q ? pips(say) : 'All of it');
         sp.textContent = { 0.5: 'Half speed', 0.75: 'Three quarters', 1: 'Full speed' }[f.speed];
       },
       turn = (n) => {

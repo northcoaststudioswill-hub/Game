@@ -374,7 +374,7 @@ export class Ringside {
     this.begin(this.drillOf(k, o));
   }
   drillOf(k, o = {}) {
-    return { k: 'drill', name: nameOf(k), who: k, str: o.str ?? 0, speed: o.speed || 1, ph: o.ph || 1, s: { k: 'r', foes: [k], f: 0, seed: (Math.random() * 2e9) | 0, diff: this.c.opt.diff, p: o.p || plainBody({ blade: this.c.led().blade }), tw: { drill: 1, str: o.str ?? 0, ph: o.ph || 1, still: o.still ? 1 : 0, mortal: o.mortal ? 1 : 0 } } }; // prettier-ignore
+    return { k: 'drill', name: nameOf(k), who: k, str: o.str ?? 0, speed: o.speed || 1, ph: o.ph || 1, s: { k: 'r', foes: [k], f: 0, seed: (Math.random() * 2e9) | 0, diff: this.c.opt.diff, p: o.p || plainBody({ blade: this.c.led().blade }), tw: { drill: 1, str: o.str ?? 0, ph: o.ph || 1, still: o.still ? 1 : 0, mortal: o.mortal ? 1 : 0, red: o.red ? 1 : 0 } } }; // prettier-ignore
   }
   trial(id) {
     const c = this.book.best[id],

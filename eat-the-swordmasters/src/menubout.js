@@ -4,6 +4,7 @@
 //   foe, str     who, and which of the things they do (over and over; -1 for all of it). steps: a blow made up for the occasion instead
 //   body         your sword, arts and growths, as the ring has them        you, them: [x, z], where each of you stands
 //   hand(i, b)   what is pressed this step. b.left is how long until they land, b.red what sort it is, b.say(k, word) shows the button
+//   bars         how much of them there is, over their head
 //   alone        there is nobody else          home 0: you do not go back to where you were
 //   on(v, b)     what has happened. Give back true and nothing is seen or heard of it       rate, glint, win, loud, drill (0: they can be beaten)
 import * as THREE from 'three';
@@ -110,10 +111,16 @@ export class Bout {
     if (this.you) this.you.dispose();
     this.you = new Squid(this.scene);
     if (o.dress !== 0) this.m.c.dress(this.you, { bout: 1 });
+    this.scene.updateMatrixWorld();
     this.you.setBlade(sim.p.blade);
     this.rigs.forEach((r) => r.dispose());
     this.rigs.clear();
     this.n = 0;
+    (this.more || []).forEach((r) => r !== this.you && r.dispose());
+    this.more = null; // anybody else who is standing about
+    if (this.bars) this.bars.remove();
+    this.bars = o.bars ? el('div', 'eb') : null;
+    if (o.bars) (this.bars.append(el('i'), el('u'), el('em', '', 'EAT')), this.box.append(this.bars));
     if (o.start) o.start(this);
   }
   later(f, s) {
@@ -317,6 +324,16 @@ export class Bout {
     const [x, y] = this.at(p.x, 2.6, p.z),
       half = w.className === 'setnow' ? 0 : (w.firstChild.offsetWidth + w.lastChild.offsetWidth) / 2 + 8;
     w.style.transform = `translate(${Math.min(innerWidth - half, x).toFixed(0)}px,${Math.max(40, y).toFixed(0)}px)`;
+    if (this.bars) {
+      const e = sim.enemies[0],
+        [bx, by] = e ? this.at(e.x, 2.2, e.z) : [-99, -99];
+      this.bars.style.transform = `translate(${bx}px,${by}px)`;
+      if (e) this.bars.children[0].style.setProperty('--v', max(0, e.hp / e.max));
+      if (e) this.bars.children[1].style.setProperty('--v', Math.min(1, e.post / e.postMax));
+      this.bars.classList.toggle('br', !!e && e.st === 'broken' && !e.bit);
+    }
+    // eaten, or worn out: there is another where that came from
+    if (o.drill === 0 && !sim.enemies.length && !o.alone && (this.gone = (this.gone || 0) + dt) > 0.9) ((this.gone = 0), this.begin()); // prettier-ignore
     if (o.frame) o.frame(this, dt);
   }
   // what is thrown, and what is left on the ground
@@ -355,6 +372,7 @@ export class Bout {
     this.sim.shots = [];
     this.field();
     this.you.dispose();
+    (this.more || []).forEach((r) => r !== this.you && r.dispose());
     this.rigs.forEach((r) => r.dispose());
     this.rigs.clear();
     this.box.remove();
