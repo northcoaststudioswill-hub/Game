@@ -31,7 +31,7 @@ export class Performance {
     while (!this.ended && this.cursor < to) {
       const s = this.gen.next(); if (s.done) { this.ended = true; break; }
       if (s.value.rest) { this.cursor += s.value.rest; continue; }
-      for (const e of s.value.ev) { e.t += this.cursor; this.queue.push(e); } this.cursor += s.value.len;
+      this.bars = [this.bars?.[1], { t: this.cursor, len: s.value.len, C: s.value.C, V: s.value.V }]; for (const e of s.value.ev) { e.t += this.cursor; this.queue.push(e); } this.cursor += s.value.len;
     }
     let i = 0; for (; i < this.queue.length && this.queue[i].t < to; i++) this._note(this.queue[i]); if (i) this.queue.splice(0, i);
     if (this.live.length > 60) this.live = this.live.filter((h) => h.end > now);
@@ -95,10 +95,24 @@ export class Score {
     const P = this.now; if (P && this.key === 'rescue') { P.layer('drive', st.live.urge > 0.45 || st.live.hold ? 1 : 0, 0.8); P.layer('call', st.live.hold || st.live.near ? 1 : 0, 0.5); }
     if (P && /^fight/.test(this.key)) { P.layer('press', st.live.press ? 1 : 0, 0.7); P.layer('high', st.live.high ? 1 : 0, 0.9); }
     if (P && this.key === 'lamp') for (let i = 0; i <= 5; i++) P.layer('l' + i, i <= 1 || st.live.lit >= i ? 1 : 0, 0.6);
-    this._source(st, now);
+    this._stride(st, now); this._source(st, now);
     this.pump();
   }
-  pump() { const now = this.S.ctx.currentTime; this.now?.pump(); this.src?.P.pump(); if (this.old.length) this.old = this.old.filter((p) => p.gone > now || (p.free(), false)); }
+  pump() { const now = this.S.ctx.currentTime; this.now?.pump(); this.src?.P.pump(); this.run?.pump(); if (this.old.length) this.old = this.old.filter((p) => p.gone > now || (p.free(), false)); }
+
+  /** She has found her stride (move/, `flow`): the round comes in under her, and goes when she stands still. It never plays over anything that matters. */
+  _stride(st, now) {
+    const S = this.S, M = S.game?.player?.move, f = this.key === 'world' && !st.paused && !st.chat && !st.source && !st.reading ? M?.flow || 0 : 0; if (M && this.heard !== M) { this.heard = M; M.on('move', (e) => e.clean && this.step(e.kind)); }
+    if (this.run && !this.run.stopped) { this.idle = f < 0.16 ? (this.idle || 0) + 1 / 60 : 0; if (this.idle > (f === 0 && this.key !== 'world' ? 0 : 1.2)) { this.run.stop(2.2); this.old.push(this.run); this.run = null; this.quietUntil = Math.max(this.quietUntil, now + 20); return; } const P = this.run; P.layer('r0', f > 0.2 ? Math.min(1, 0.55 + f * 0.5) : 0.4, 0.5); P.layer('r1', f > 0.45 ? Math.min(1, f + 0.15) : 0, 0.5); P.layer('r2', f > 0.75 ? 1 : 0, 0.8); return; }
+    if (f < 0.32) return; const cue = CUES.run, need = cue.need(); if (!S.bank.has(need)) { S.bank.want(need, true); return; }
+    if (this.now) { this.now.stop(1.4); this.old.push(this.now); this.now = null; this._was = true; } this.idle = 0; this.run = new Performance(S, 'run', cue.play({ ...st, seed: this.seed + ++this.n }), { gain: 0.9 }); this.run.layer('r1', 0, 0.01); this.run.layer('r2', 0, 0.01); this.run.layer('r0', 0.6, 0.3);
+  }
+  /** What she does is a note in it, on the next half of a beat. */
+  step(kind) {
+    const S = this.S, P = this.run; if (!P || P.stopped || kind === 'land' || kind === 'leap') return; const now = S.ctx.currentTime + 0.02, B = P.bars?.find((b) => b && now >= b.t && now < b.t + b.len) || P.bars?.[1]; if (!B) return;
+    const bars = B.C[B.C.length - 1].b + B.C[B.C.length - 1].d, q = B.len / (bars * 2), k = Math.ceil((now - B.t) / q), t = B.t + k * q, i = Math.max(0, B.C.findLastIndex((c) => c.b <= k / 2 + 1e-6)), set = B.V[i]; if (!set || t < now - 0.01) return; this.stepN = ((this.stepN || 0) + 1) % set.length;
+    P._note({ i: 'mbox', m: set[this.stepN] + 12, t, d: 0.5, v: 0.34, p: 0.2, L: 'r0' }); P._note({ i: 'celesta', m: set[(this.stepN + 1) % set.length] + 24, t: t + q / 2, d: 0.4, v: 0.16, p: 0.35, L: 'r0' });
+  }
 
   _change(w, st, now) {
     const from = this.key, P = this.now; this.key = w?.[0] ?? null; this.wait = null;
@@ -140,7 +154,7 @@ export class Score {
   }
 
   /** Stop everything, now: a new game, a jump to another day. */
-  clear(s = 0.6) { for (const P of [this.now, this.src?.P]) if (P) { P.stop(s); this.old.push(P); } this.now = this.src = this.wait = null; this.key = undefined; }
+  clear(s = 0.6) { for (const P of [this.now, this.src?.P, this.run]) if (P) { P.stop(s); this.old.push(P); } this.now = this.src = this.wait = this.run = null; this.key = undefined; }
 }
 
 /* ------------------------------------------------------------ the winding rhythm */

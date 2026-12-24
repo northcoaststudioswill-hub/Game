@@ -237,11 +237,12 @@ export const Tricks = {
   },
   _hang(dt, input) {
     const P = this.P, B = P.body, p = this.pos, w = this.w, st = this._stick(input), s = Math.sin(this.yaw), c = Math.cos(this.yaw); w.t += dt; if (w.t < 0.12 && !this.holding) w.held = false;
+    if (w.stale) { if (st.m > 0.3 && (st.x * w.stale[0] + st.y * w.stale[1]) / (st.m * Math.hypot(...w.stale)) > 0.8) st.m = 0; else w.stale = null; }
     const k = smooth(0, 0.16, w.t), rel = st.m > 0.3 ? wrap(st.yaw - this.yaw) : null, side = rel === null ? 0 : Math.sin(rel), to = rel === null ? 0 : Math.cos(rel);
     let want = Math.abs(side) > 0.55 && w.t > 0.16 ? side * (1.05 + 0.5 * (input.run ? 1 : 0) + 0.3 * this.flow) * st.m : 0;
     if (want) { const dir = Math.sign(want), X = w.x + c * dir * 0.32, Z = w.z - s * dir * 0.32, q = this._lipAt(X, Z, this.yaw, w.lip - 1.98, w.lip); if (!q || this.F.wall(X, Z, w.lip - 1.2) > w.lip) want = 0; }
     w.v += (want - w.v) * Math.min(1, dt * 10); if (Math.abs(w.v) > 0.05) { w.x += c * w.v * dt; w.z -= s * w.v * dt; const q = this._lipAt(w.x, w.z, this.yaw, w.lip - 1.98, w.lip); if (q) { const e = q.d - w.out; w.x += s * e * Math.min(1, dt * 12); w.z += c * e * Math.min(1, dt * 12); w.lip += (q.top - w.lip) * Math.min(1, dt * 12); } w.ph += (w.v * dt) / 0.5; w.gone = (w.gone || 0) + Math.abs(w.v) * dt; if (w.gone > 0.6 && !w.told) { w.told = true; this.did('shimmy'); } }
-    const dk = Math.min(1, w.t / 0.42), dip = w.dip * Math.sin(dk * Math.PI) * (1 - dk * 0.4); p.set(w.from.x + (w.x - w.from.x) * k, w.from.y + (w.lip - (w.braced ? 1.94 : 2.0) - w.from.y) * k - dip, w.from.z + (w.z - w.from.z) * k); B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 16);
+    const dk = Math.min(1, w.t / 0.42), dip = w.dip * Math.sin(dk * Math.PI) * (1 - dk * 0.4); p.set(w.from.x + (w.x - w.from.x) * k, w.from.y + (w.lip - (w.braced ? 1.87 : 2.0) - w.from.y) * k - dip, w.from.z + (w.z - w.from.z) * k); B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 16);
     { // hand over hand: each is still for most of its turn
       const H = this.hands, R = (P.env.reach = {}), f = Math.floor(w.ph * 2), put = (key, v, half, off, up, y, out) => { const n = w.ph + off, i = Math.floor(n), m = smooth(0.55, 1, n - i), l = (i - off + m - w.ph) * 0.5 + half + 0.25, r = Math.sin(m * Math.PI) * up; v.set(w.x + s * out + c * l, y + r, w.z + c * out - s * l); R[key] = { p: v, w: k }; }; if (f !== w.f) { w.f = f; if (Math.abs(w.v) > 0.3) this.sfx('grip', 1); }
       put('hand_L', H.L, 0.2, 0, 0.07, w.lip + 0.02, w.out + 0.03); put('hand_R', H.R, -0.2, 0.5, 0.07, w.lip + 0.02, w.out + 0.03); R.hung = !w.braced && k > 0.95 && Math.abs(w.v) < 0.1; if (w.braced) { put('foot_L', H.l, 0.13, 0.25, 0.03, p.y + 0.44, 0.24); put('foot_R', H.r, -0.13, 0.75, 0.03, p.y + 0.3, 0.24); }
@@ -249,6 +250,7 @@ export const Tricks = {
     }
     if (w.t < 0.14) return; const press = this.buffer > 0, let_ = w.held && this.letGo, F = this.F; if (press) this.buffer = 0; if (let_) w.held = false;
     w.up = to > 0.6 ? (w.up || 0) + dt : 0; w.away = to < -0.6 ? (w.away || 0) + dt : 0;
+    if (let_ && to < -0.45 && !this._aim(this.yaw + Math.PI, 3.7, 5 * this.k)) { this._letDown(); return; }
     if ((press || let_) && to < -0.45) { this._kick({ nx: -s, nz: -c, run: false, id: -1 }, st); return; }
     if (press || (let_ && Math.abs(side) < 0.6) || (w.up > 0.16 && !this.holding)) { if (this._stand(w.x + s * 0.75, w.z + c * 0.75, w.lip)) { this._up(p.x, p.z, p.y, this.yaw, w.out, F.floor(w.x + s * 0.75, w.z + c * 0.75, w.lip + 0.3), w.lip, 1.4, true); return; } if (press) { this._letDown(); return; } }
     if (w.away > 0.22) this._letDown();
@@ -258,8 +260,26 @@ export const Tricks = {
   /** Over the edge backwards, to hang from it. */
   _lower(yaw) {
     const p = this.pos, F = this.F, s = Math.sin(yaw), c = Math.cos(yaw); let e = this._edge(yaw, 0.9); if (e > 1) return false; e = Math.max(0, e - 0.1); const ex = p.x + s * e, ez = p.z + c * e, lip = F.floor(ex - s * 0.12, ez - c * 0.12, p.y), X = ex + s * 0.34, Z = ez + c * 0.34; if (p.y - F.floor(X, Z, p.y) < 2.2 || F.wall(X, Z, lip - 1.9)) return false;
-    const x0 = p.x, y0 = p.y, z0 = p.z, y1 = lip - 1.94, back = yaw + Math.PI, H = this.hands; H.L.set(ex - s * 0.05 - c * 0.2, lip + 0.02, ez - c * 0.05 + s * 0.2); H.R.set(ex - s * 0.05 + c * 0.2, lip + 0.02, ez - c * 0.05 - s * 0.2);
-    this._do({ clip: 'lower', T: 0.55, yaw: back, fade: 0.1, at: (u, o) => { const a = smooth(0, 0.6, u), b = smooth(0.25, 1, u); o.x = x0 + (X - x0) * a; o.z = z0 + (Z - z0) * a; o.y = y0 + (y1 - y0) * b * (0.4 + 0.6 * b); }, hold: (u, R) => { const w = smooth(0.2, 0.45, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this.vy = -1; this._hangOn(X, Z, y1, back, 0.34, lip, 'drop'); this.w.t = 0.13; } }); return true;
+    const x0 = p.x, y0 = p.y, z0 = p.z, y1 = lip - 1.87, back = yaw + Math.PI, H = this.hands; H.L.set(ex - s * 0.05 - c * 0.2, lip + 0.02, ez - c * 0.05 + s * 0.2); H.R.set(ex - s * 0.05 + c * 0.2, lip + 0.02, ez - c * 0.05 - s * 0.2);
+    this._do({ clip: 'lower', T: 0.55, yaw: back, fade: 0.1, at: (u, o) => { const a = smooth(0, 0.6, u), b = smooth(0.25, 1, u); o.x = x0 + (X - x0) * a; o.z = z0 + (Z - z0) * a; o.y = y0 + (y1 - y0) * b * (0.4 + 0.6 * b); }, hold: (u, R) => { const w = smooth(0.2, 0.45, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this.vy = -1; this._hangOn(X, Z, y1, back, 0.34, lip, 'drop'); this.w.t = 0.13; this.w.stale = this._st.m > 0.3 ? [this._st.x, this._st.y] : null; } }); this.turning = 0.9; return true; // (the camera goes round to the other side of her: the thumb's old direction means nothing until it moves)
+  },
+
+  /* ------------------------------------------------------------ down on somebody (fight/) */
+
+  /**
+   * Strike, in the air: the blade comes out over her head and she comes down with it. `prey`: whoever it's for, set by whoever has a
+   * use for it (null when there's nobody): { pos, struck({ fall }) }. She bends her fall toward them; struck() is called as she lands, if
+   * they are under it, and a fight begun there and then (G.fight.start) opens with the blow landing.
+   */
+  _dive() {
+    const G = this.P.game, F = G.fight, p = this.pos, prey = this.prey, g = this.F.floor(p.x, p.z, p.y); if (this.diving || !F?.armed || F.phase || p.y - g < 0.5 || G.room) return false;
+    this.diving = { t: 0 }; this.goal = null; this.dropping = false; F.ilse.grip.put('hand'); F.sfx('fSwish', { gain: 0.3, rate: 0.8 }); if (prey) { const dx = prey.pos.x - p.x, dz = prey.pos.z - p.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz); if (d < 7 && (d < 1.5 || Math.abs(wrap(a - this.yaw)) < 1.2)) { this.vy = Math.max(this.vy, 1.2); const T = (this.vy + Math.sqrt(this.vy * this.vy + 2 * GRAV * Math.max(0, p.y - prey.pos.y))) / GRAV, v = clamp((d - 1.15) / T, 0, 7.5); this.yaw = a; this.v.set(Math.sin(a) * v, 0, Math.cos(a) * v); this.diving.at = prey; } }
+    this.clip = 'dive'; this.P.body.play('fgLeap', { fade: 0.08, speed: 0 }); this.P.game.rumble?.(0.1, 0.5, 110, 'fights'); return true;
+  },
+  _strikeDown(h, fall) {
+    const P = this.P, p = this.pos, F = P.game.fight, q = this.diving, prey = q.at || this.prey, E = P.env; this.diving = null; E.loose = 0; E.surfaceY = h; E.reach = null; const x = p.x, z = p.z, yaw = this.yaw; this.stats.dives = (this.stats.dives || 0) + 1; this.did('dive', true, { fall });
+    F.impact(p, clamp(0.35 + fall * 0.1, 0.4, 1)); P.game.rumble?.(clamp(0.45 + fall * 0.1, 0, 1), 0.4, 200, 'fights'); const on = prey && Math.hypot(prey.pos.x - x, prey.pos.z - z) < 2.1 && Math.abs(prey.pos.y - h) < 1.2; this.divedAt = on || F.busy ? { t: performance.now(), fall } : null;
+    this._do({ clip: 'fgLeap', T: 0.82, u0: 0.44, fade: 0.03, loose: 0, yaw, out: 1.5, cut: 0.62, at: (u, o) => { o.x = x; o.z = z; o.y = h; }, then: () => { if (!F.busy) F.ilse.grip.put('back'); } }); if (on) { this.aloft = false; prey.struck({ fall }); }
   },
 
   /* ------------------------------------------------------------ cloth, and what has stopped */

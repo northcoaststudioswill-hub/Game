@@ -34,7 +34,7 @@ export class Mover {
     this.v = V(); this.side = 1; this.reach = {}; this.hands = { L: V(), R: V(), l: V(), r: V() };
     this.stats = { leaps: 0, vaults: 0, climbs: 0, lines: 0, falls: 0, slips: 0, high: 0, walls: 0, kicks: 0, bars: 0, poles: 0, bounces: 0, hangs: 0, rolls: 0, beams: 0 };
     this.help = 'some'; try { this.help = localStorage.getItem(KEY) || 'some'; } catch (e) { /* */ }
-    this.wet = 0; this.log = null; this.flow = 0; this.ears = []; this.lines = new Lines(this); this.reset();
+    this.wet = 0; this.log = null; this.prey = null; this.flow = 0; this.ears = []; this.lines = new Lines(this); this.reset();
     for (const o of this.W.obstacles) if (o.r === 1.2) this.R.posts.push({ x: o.x, z: o.z, r: 0.24, y0: 0, y1: 3 });
   }
   setHelp(h) { this.help = h; try { localStorage.setItem(KEY, h); } catch (e) { /* */ } }
@@ -56,7 +56,7 @@ export class Mover {
   }
   /** Set down on the street, wherever the story put her. */
   reset() {
-    this.aloft = false; this.mode = null; this.act = null; this.buffer = 0; this.queue = 0; this.coyote = 0; this.vy = 0; this.hint = null; this.teeter = 0; this.blockT = 0; this.narrow = false; this.slow = 0; this.tryT = 0; this.holdT = 0; this.holding = false; this.letGo = false; this.heldT = 0; this.goal = null; this.walls = null; this.grace = null; this.noT = 0; this.tapped = false; this.dropping = false; this.beamL = 0; this.w = null; this.barQ = 0;
+    this.aloft = false; this.mode = null; this.act = null; this.buffer = 0; this.queue = 0; this.coyote = 0; this.vy = 0; this.hint = null; this.teeter = 0; this.blockT = 0; this.narrow = false; this.slow = 0; this.tryT = 0; this.holdT = 0; this.holding = false; this.letGo = false; this.heldT = 0; this.goal = null; this.walls = null; this.grace = null; this.noT = 0; this.tapped = false; this.dropping = false; this.beamL = 0; this.w = null; this.barQ = 0; this.diving = null;
     const E = this.P.env; if (E) { E.loose = 0; E.reach = null; E.surfaceY = 0; }
     this.last = null; this.W.aloft = false; const o = this.P.body?.anim.overlay?.name; if (o === 'balance' || o === 'teeter') this.P.body.overlay(null, 0.2);
   }
@@ -67,7 +67,7 @@ export class Mover {
     const P = this.P, p = this.pos;
     if (this.last && (Math.hypot(p.x - this.last.x, p.z - this.last.z) > 3 || (this.mode && P.state !== 'move'))) { if (P.state === 'move') P.state = 'free'; this.reset(); }
     if (P.state === 'move' && !this.mode) { P.state = 'free'; }
-    if (!(this.mode === 'act' && this.act.t > this.act.T * 0.4)) this.buffer = Math.max(0, this.buffer - dt); /* (a press in the second half of something waits for the end of it) */ this.noT = Math.max(0, this.noT - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt); this.cool = Math.max(0, (this.cool || 0) - dt);
+    if (!(this.mode === 'act' && this.act.t > this.act.T * 0.4)) this.buffer = Math.max(0, this.buffer - dt); /* (a press in the second half of something waits for the end of it) */ this.noT = Math.max(0, this.noT - dt); this.turning = Math.max(0, (this.turning || 0) - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt); this.cool = Math.max(0, (this.cool || 0) - dt);
     this.ready = P.state === 'free' || P.state === 'move' ? (this.ready || 0) + dt : 0; // the press that closed a conversation isn't a jump
     if (this.ready > 0.12 && input.pressed?.has('leap')) { this.buffer = this.mode ? (this.help === 'off' ? 0.2 : this.help === 'lots' ? 0.34 : 0.26) : 0.16; this.tapped = true; }
     { const h = this.ready > 0.12 && !!input.held?.('leap'); this.letGo = this.holding && !h; this.heldT = h ? this.heldT + dt : 0; this.holding = h; } this._st = this._stick(input);
@@ -243,14 +243,15 @@ export class Mover {
     B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 16);
     if (this.coyote > 0 && this.buffer > 0) { this.buffer = 0; this.coyote = 0; const v = Math.hypot(this.v.x, this.v.z), q = this.plan(this.yaw, Math.max(v, 3.2), true); if (q) { this._launch(q); return; } }
     if (this.grace) { if ((this.grace.T -= dt) < 0) this.grace = null; else if (this.buffer > 0) { const w = this.grace.w; this.buffer = 0; this._kick(w, this._st); return; } }
+    if (this.diving) { this.diving.t += dt; this.vy -= 5 * dt; } else if (input.hit?.('strike') && this.airT > 0.08) this._dive();
     // a hand on the stick bends an unaimed jump a little
     if (!this.free && !this.goal && !this.dropping && this.airT < 0.75 && this._st.m > 0.3) { const v = Math.hypot(this.v.x, this.v.z), d = wrap(this._st.yaw - this.yaw); if (v > 1 && Math.abs(d) < 1.9) { this.yaw += clamp(d, -1, 1) * dt * 0.9; this.v.x = Math.sin(this.yaw) * v; this.v.z = Math.cos(this.yaw) * v; } }
     if (this.free || this.airT > 0.75) { const s = this._stick(input); if (s.m > 0.3) { this.v.x += (Math.sin(s.yaw) * 2.6 * s.m - this.v.x) * Math.min(1, dt * 1.6); this.v.z += (Math.cos(s.yaw) * 2.6 * s.m - this.v.z) * Math.min(1, dt * 1.6); } }
     const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n;
     for (let i = 0; i < n; i++) {
       const vy0 = this.vy; this.vy -= GRAV * h; const nx = p.x + this.v.x * h, nz = p.z + this.v.z * h, ny = p.y + ((vy0 + this.vy) / 2) * h, l = Math.hypot(this.v.x, this.v.z), s = l > 0.1 ? this.v.x / l : 0, c = l > 0.1 ? this.v.z / l : 0;
-      if (this._grabs(ny)) return;
-      if (this.holding && l < 0.6 && this.airT > 0.12) { const S = Math.sin(this.yaw), C = Math.cos(this.yaw); let t = 0; for (const e of [0.1, 0.36]) { const X = nx + S * e, Z = nz + C * e, u = F.wall(X, Z, ny); t ||= F.lip(X, Z, ny) || (u < ny + 1.9 ? u : 0); } if (t && this._ledge(nx, nz, this.yaw, t, ny)) return; }
+      if (!this.diving && this._grabs(ny)) return;
+      if (this.holding && !this.diving && l < 0.6 && this.airT > 0.12) { const S = Math.sin(this.yaw), C = Math.cos(this.yaw); let t = 0; for (const e of [0.1, 0.36]) { const X = nx + S * e, Z = nz + C * e, u = F.wall(X, Z, ny); t ||= F.lip(X, Z, ny) || (u < ny + 1.9 ? u : 0); } if (t && this._ledge(nx, nz, this.yaw, t, ny)) return; }
       const w = F.wall(nx + s * 0.2, nz + c * 0.2, ny) || (this.vy < 0 && this.airT > 0.3 && this.from > F.base(p.x, p.z) + 2 ? F.lip(nx + s * 0.2, nz + c * 0.2, ny) : 0);
       if (w) {
         if (w - ny < 1.95 && this.airT > 0.08 && this._ledge(nx, nz, Math.atan2(s, c), w, ny)) return;
@@ -266,7 +267,7 @@ export class Mover {
     }
     // the clip follows the arc, not the clock
     const u = this.vy > 0 ? 0.47 * (1 - this.vy / Math.max(0.5, this.v0)) : Math.min(1, 0.47 + 0.53 * (-this.vy / Math.max(3.6, this.v0)));
-    if (this.vy < -7.4 && this.clip !== 'falling') { this.clip = 'falling'; B.play('falling', { fade: 0.25 }); } else if (this.clip !== 'falling') A.base.t = clamp(this.clip === 'drop' ? this.airT * 2.2 : u, 0, 1) * A.base.clip.dur;
+    if (this.diving) A.base.t = Math.min(0.32, this.diving.t * 0.9 + 0.04); else if (this.vy < -7.4 && this.clip !== 'falling') { this.clip = 'falling'; B.play('falling', { fade: 0.25 }); } else if (this.clip !== 'falling') A.base.t = clamp(this.clip === 'drop' ? this.airT * 2.2 : u, 0, 1) * A.base.clip.dur;
     if (this.vy < -9) P.game.rumble?.(0, 0.1, 60, 'steps');
   }
   _out(p) { for (let r = 0.15; r < 1.6; r += 0.15) for (let a = 0; a < 12; a++) { const x = p.x + Math.sin(a * 0.5236) * r, z = p.z + Math.cos(a * 0.5236) * r; if (!this.F.wall(x, z, p.y)) return { x, z }; } return p; }
@@ -276,6 +277,7 @@ export class Mover {
     const P = this.P, B = P.body, F = this.F, p = this.pos, fall = this.peak - h, v = Math.hypot(this.v.x, this.v.z), G = P.game;
     const g0 = F.base(p.x, p.z), cloth = h > g0 + 1.9 && h < g0 + 3.6 && !F.inside(p.x, p.z) && !this.R.spans.some((s) => onSpan(s, p.x, p.z, 0.35));
     this.aloft = h > g0 + 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); if (!this.aloft) this._makeRoom();
+    if (this.diving) { this._strikeDown(h, fall); return; }
     if (this._bounced(h, v)) return;
     if (cloth && fall > 0.7 && !this.bounced) { this.bounced = true; this.vy = Math.min(3, 1.4 + fall * 0.35); this.v0 = this.vy; this.peak = this.from = h; this.sfx('flump'); G.rumble?.(0.2, 0.4, 120, 'steps'); this.clip = 'spring'; B.play('spring', { fade: 0.1, speed: 0 }); return; }
     const E = P.env, meant = (this.holding || this.buffer > 0) && fall > 1.6; E.loose = 0; E.surfaceY = h; this.mode = null; this.walls = null; this.goal = null; this.tapped = false; E.reach = null; P.state = 'free'; B.anim.shift = 0; this.sfx('land', fall, cloth);
@@ -493,7 +495,7 @@ export class Mover {
     const deep = M === 'air' && this.vy < -1.5 ? smooth(2.2, 6, p.y - this.F.floor(p.x, p.z, p.y)) : 0; this.deep = deep; // how much air there is under her
     let yaw = M === 'climb' ? this.c.yaw : M === 'rope' ? this.yaw + 0.42 : M ? this.yaw : this.P.body.yaw, swing = M === 'climb' ? 1.6 : M === 'rope' ? 1.4 : 0, pitch = bell ? 0.02 : high > 0.3 ? (M === 'climb' ? (this.c.kind === 'lift' ? 0.3 : 0.12) : M === 'rope' ? 0.0 : 0.36) : M === 'climb' ? 0.12 : null;
     if (run) { yaw += w.left * (tall ? 0.2 : 0.3); swing = 2.4; pitch = 0.2; } else if (M === 'wall') { yaw = this.P.game.cam.yaw + Math.PI; pitch = 0.14; } // (up a wall and off it again: hold still, or the thumb has to follow)
-    else if (M === 'swing') { yaw += tall ? 0.12 : 0.34; swing = 1.3; pitch = 0.12; } else if (M === 'pole') { const c = this.P.game.cam.yaw + Math.PI; yaw = c; pitch = up > 2.5 ? 0.46 : 0.24; } else if (M === 'hang') { swing = 0.9; pitch = 0.2; } else if (deep > 0.05) pitch = 0.3 + 0.32 * deep;
+    else if (M === 'swing') { yaw += tall ? 0.12 : 0.34; swing = 1.3; pitch = 0.12; } else if (M === 'pole') { const c = this.P.game.cam.yaw + Math.PI; yaw = c; pitch = up > 2.5 ? 0.46 : 0.24; } else if (M === 'hang' || this.act?.clip === 'lower') { swing = this.turning > 0 ? 6 : 0.9; pitch = 0.24; } else if (deep > 0.05) pitch = 0.3 + 0.32 * deep;
     return { near: bell ? 2.7 : 0, moving: M ? 2 : moving, yaw, up: high, swing, fall: ['air', 'slide', 'rope', 'swing', 'pole', 'wall'].includes(M) ? 1 : 0, pitch, quick: run || deep > 0.05 || M === 'pole' || M === 'swing' ? 1 : 0, flow: this.flow, wide: run || M === 'swing' || M === 'pole' ? 1 : deep, vista: !bell && !moving && !M && up > 10.8 && away === false && this.still > 1.2 ? 1 : 0 };
   }
 
@@ -506,7 +508,8 @@ export class Mover {
     if (c) return (this.hint = names[c.kind]);
     if (h) return (this.hint = 'Climb down');
     const q = this._probe(yaw, 0.95); if (q && q.top - p.y <= REACH && q.top - p.y > 0.3) { const s = Math.sin(yaw), k = Math.cos(yaw); if ((q.end - q.d < 1.35 && q.top - p.y < 1.5 && !q.over && this._landing(p.x + s * (q.end + 0.5), p.z + k * (q.end + 0.5), p.y + 0.3)) && !this._people(p.x + s * q.d, p.z + k * q.d, 0.9)) return (this.hint = 'Over it'); if (this._stand(p.x + s * (q.d + 0.45), p.z + k * (q.d + 0.45), q.top) && !this._people(p.x + s * q.d, p.z + k * q.d, 0.8)) return (this.hint = 'Climb up'); }
-    if (this.aloft && this._edge(yaw, 1.2) < 1.3) { const f = this.plan(yaw, P.runSpeed * 1.15, true); if (f?.gap) return (this.hint = f.r.h < p.y - 1.5 ? 'Jump down' : 'Jump'); }
+    if (P.moving === 2 && this._barAhead(yaw)?.d < 3) return (this.hint = 'Swing');
+    if (this.aloft && this._edge(yaw, 1.2) < 1.3) { const f = this.plan(yaw, P.runSpeed * 1.15, true); if (f?.gap) return (this.hint = f.r.pole ? 'Jump for the pole' : f.r.bar ? 'Swing' : f.r.h < p.y - 1.5 ? 'Jump down' : 'Jump'); if (P.moving < 2 && this.up > 2.3 && this._edge(yaw, 0.9) < 1) return (this.hint = 'Hang from the edge'); }
     return (this.hint = null);
   }
 }
