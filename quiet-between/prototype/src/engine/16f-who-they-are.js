@@ -74,7 +74,9 @@ function swingOver(e, m) { if (!e.alive || CO) return; if (m === 'slam') { e.stu
   if (e.T.poise && FOES.on && !ZG.on && !G.zeroG && !LITE.k && e.hp < e.T.hp * .4) { e.stuck = G.t + .95; e.cd = Math.max(e.cd, 1.15); bossT(e, 1.2); gest(e.h, 'spent', 1.05); } }
 const rooted = e => e.stuck > G.t; // hauling it out, or getting his breath: he isn't going anywhere, and what she lands counts for more
 // half gone. You can see it: he limps, he bleeds sparks, and his people look at him
-function bossTick(e, dt) { if (!e.T.poise || !e.alive || !FOES.on || CO) return; const k = e.hp / e.T.hp; if (e.T.noFlinch) { machTick(e, dt, k); return; } if (ZG.on || G.zeroG || LITE.k) return;
+// the skirt of an officer's coat hangs down whatever his back's doing, and swings out behind him when he moves
+function coatHang(e, dt) { const h = e.h, p = h.parts.spine.rotation.x + h.parts.chest.rotation.x; h.coatLow.rotation.x = damp(h.coatLow.rotation.x, clamp(-p * .95 + Math.min(.45, (e.speed || 0) * .07) + Math.sin(G.t * 2.3) * .03, -1.35, .5), 7, dt); }
+function bossTick(e, dt) { if (e.h.coatLow && e.alive) coatHang(e, dt); if (!e.T.poise || !e.alive || !FOES.on || CO) return; const k = e.hp / e.T.hp; if (e.T.noFlinch) { machTick(e, dt, k); return; } if (ZG.on || G.zeroG || LITE.k) return;
   e.h.hurt = damp(e.h.hurt || 0, clamp((.5 - k) / .25, 0, 1) * .75, 3, dt); if (k < .5 && !e.half) { e.half = true; if (e.state === 'idle') gest(e.h, 'rage'); if (!OX && !FF) bossHalf(e); }
   if (k < .35 && (e.bleed = (e.bleed ?? 1) - dt) < 0) { e.bleed = rnd(.7, 1.8); spark(e.x + rnd(-.25, .25), e.T.scale * rnd(.9, 1.45), e.z + rnd(-.25, .25), 0xffc070, 3, 2); e.flick = G.t + .12; } }
 function bossHalf(e) { if (e.h.face && e.h.face.name === 'BOSUN' && e.T.body && e.h.setHelmet) { const h = e.h; h.setHelmet(false); SFX.clang(); const m = new THREE.Mesh(new THREE.SphereGeometry(.17, 14, 10, 0, 6.29, 0, 2.1), h.trimMat); m.position.set(e.x, 1.65 * e.T.scale, e.z); scene.add(m); m.updateMatrixWorld(true); dropMesh(m, Math.cos(e.yaw) * 2.2, 2.4, -Math.sin(e.yaw) * 2.2); scene.remove(m); say({ ...L('BOSUN!', 'Off. I want to see you properly.'), soft: 1 }); }
