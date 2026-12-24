@@ -135,6 +135,8 @@ if (part('keys')) {
   await p.keyboard.press('ArrowRight');
   await p.waitForTimeout(120);
   await p.keyboard.press('Space');
+  // the word is cut in two first, by the page's own clock
+  await p.waitForFunction(() => __ets.panel === 'opts', null, { timeout: 8000 }).catch(() => 0);
   await p.waitForTimeout(250);
   ok('Space opens options', await p.evaluate(() => __ets.panel === 'opts'), await at());
   await p.keyboard.press('ArrowDown');

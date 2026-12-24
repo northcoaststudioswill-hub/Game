@@ -178,7 +178,7 @@ const q = await p.evaluate(async () => {
   r.hint = $('#sh-s').textContent;
   return r;
 });
-ok('the first title asks one thing', q.title.join() === 'b-new,b-opt,b-saves,b-about', q.title);
+ok('the first title asks one thing', q.title.filter((k) => k !== 'b-how').join() === 'b-new,b-opt,b-old,b-ver', q.title);
 ok('after the first room there is nothing to choose but what to grow', q.after1[0] !== 'doors' && q.after1[2] === 1, q.after1);
 ok('and the cards say only what they do', !q.kin && q.words < 75, q.words);
 ok('after the second, two ways on', q.after2.join() === 'doors,2', q.after2);

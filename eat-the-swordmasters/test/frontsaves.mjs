@@ -20,4 +20,8 @@ export const FULL = {
   led: { m: all(M, { ate: 2, spared: 3 }), blades: Object.keys(BLADES), blade: 'needle', best: 1405, rush: 611, deeds: { hunt: 34, won: 9, end_school: 1, kill: 900, parry: 900, floor: 5 }, grow: { v: 1, n: 30, way: 'plain', worn: ['hat'], open: { 'way:shrimp': 2, 'way:meal': 3, 'way:walked': 4, 'way:window': 6, 'way:loud': 9 }, ate: 'reed' }, tide: { best: 6, done: 5, set: 2, asked: 6, open: 1, below: 1, heard: { place: 1, spoon: 1, plate: 1 } }, road: { n: 3, done: 1, asked: 1 }, upper: { up: 2, top: 3, short: 1, ends: { more: 1 }, met: {} }, pell: { n: 6, how: 'cut' }, pellrun: { v: 1, n: 3, taught: 1 }, kid: { v: 1, st: 'here', n: 1, at: 4, age: 2, name: 'Bracken', trust: 5, mood: 'fine', sk: { cut: 2, parry: 1, slip: 1 } }, mast: { needle: { lv: 3, n: 0, form: 0 } }, ring: { v: 1, n: 12, has: all(['ring', 'trials', 'book', 'album', 'table', 'two'], 1), got: { five: [1, 1, 0], red: [1, 0, 0] }, table: { best: 7, blade: 'needle' } }, tale: { v: 1, open: { bite: 0, student: 2, chair: 4, water: 8, night: 20, door: 22 }, shut: { bite: 2 } }, pace: { v: 1, rooms: 400, homes: 34, all: 3, open: all(STEPS.map((s) => s.id), 9), last: 1 }, lastHunt: { eaten: ['reed', 'cook', 'moth'] }, ship: { marks: { doorman: 1, streak: 1, pell: 1 }, show: [], t: 81000, at: 0 } }, // prettier-ignore
 };
 // everybody at once: three places, each with somebody in it
-export const KEYS = (a, b, c) => ({ 'eat-the-swordmasters.v1': a, 'eat-the-swordmasters.v1.2': b, 'eat-the-swordmasters.v1.3': c });
+export const KEYS = (a, b, c) => ({
+  'eat-the-swordmasters.v1': a,
+  'eat-the-swordmasters.v1.2': b,
+  'eat-the-swordmasters.v1.3': c,
+});

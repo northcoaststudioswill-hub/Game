@@ -3,11 +3,14 @@
 import { el } from './menu.js';
 import { Places } from './frontplaces.js';
 import { mmss } from './ringui.js';
+import { RIGS } from './rigs.js';
 import { total } from './trials.js';
 import { TIDES } from './tides.js';
+import { homes } from './shoretalk.js';
 // one picture each, drawn the way the cards are
 const PIC = {
   hunt: 'M5 42h10v-9h9v-9h9v-9h10M38 4v9M33 9l5-5 5 5',
+  shore: 'M4 38q10-9 20-9t20 9M4 44h40M14 30V20l8-7 8 7v9M20 29v-6h4v6M37 31q-1-11 4-15M41 16q-6-3-8 2M41 16q4-3 5 2',
   tides: 'M6 41q6-6 12 0t12 0 12 0M6 31q6-6 12 0t12 0 12 0M24 22V6M17 13l7-7 7 7',
   rush: 'M6 43V7h36v36M24 7v6M24 13a12 12 0 1 0 .1 0M24 21a4 4 0 1 0 .1 0',
   short: 'M9 43V6h20v37M29 8l10 5v26l-10 4M23 25h.5M4 43h40',
@@ -42,6 +45,7 @@ export function modes(F) {
     // by way of the shore, because that is where it is
     at = (tab, via) => () => F.home(() => (tab ? ring.ui.open(tab) : ring.ui.openBook()), via);
   add({ id: 'hunt', in: 'stair', name: 'The hunt', what: 'Up the stair, a master to a floor. Eat them, or do not.', long: 'About half an hour', best: L.best ? `Best ${mmss(L.best)}` : '', go: () => F.fresh() }); // prettier-ignore
+  if (F.been) add({ id: 'shore', in: 'stair', name: 'The shore', what: 'Where everybody lives whom you did not eat. It is where hunts come home to.', long: 'As long as you like', best: `${few(homes(c.shore.S, L).length, 'person', 'people')} there`, go: () => F.home() }); // prettier-ignore
   if (depths.after() && has('tides')) add({ id: 'tides', in: 'stair', name: 'A higher tide', what: 'The same stair, and something worse about it each time you ask.', long: 'About half an hour', best: depths.T.done ? `Climbed ${depths.T.done} of ${TIDES.length}` : '', go: () => menu.open('hunt', { k: 'new', at: 't_' + Math.min(depths.top(), depths.T.set || 0) }) }); // prettier-ignore
   if (ended && has('rush')) add({ id: 'rush', in: 'stair', name: 'Five courses', what: 'Every master in a row, against the clock.', long: 'Ten minutes', best: L.rush ? `Best ${mmss(L.rush)}` : '', go: () => menu.open('hunt', { k: 'rush' }) }); // prettier-ignore
   else if (ended) add({ id: 'rush', in: 'stair', name: 'Something with a gong', what: 'It is being put up on the shore. Come home from another hunt or two.' }); // prettier-ignore
@@ -73,12 +77,20 @@ export function playScreen(F) {
     field: () => 'sea',
     tabs() {
       const M = modes(F);
-      return M.length < 6 ? [] : TABS.filter(([k]) => M.some((m) => m.in === k)).map(([id, name]) => ({ id, name }));
+      return M.length < 7 ? [] : TABS.filter(([k]) => M.some((m) => m.in === k)).map(([id, name]) => ({ id, name }));
     },
     view(k) {
       P = P || new Places(menu, c);
       const m = modes(F).find((q) => q.id === k);
-      return k == null || !m ? undefined : m.go ? P.view(k, foe()) : { who: null, key: 'x' + k };
+      return k == null || !m
+        ? undefined
+        : m.go
+          ? P.view(
+              k,
+              foe(),
+              homes(c.shore.S, c.led()).filter((q) => RIGS[q]),
+            )
+          : { who: null, key: 'x' + k };
     },
     out: () => P && P.out(),
     body(box, tab) {

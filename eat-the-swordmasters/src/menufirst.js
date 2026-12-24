@@ -205,7 +205,6 @@ export function firstScreen(F) {
       return true;
     },
     out() {
-      set = null;
       lit = {};
       doing = null;
       at = [0, 0];
@@ -235,7 +234,7 @@ export function firstScreen(F) {
       if (step()) return void (at = [0, 0]);
       at = dev === 'touch' ? tick.thumb || [0, 0] : [i.mx, i.mz];
       const all = full();
-      if (dev !== 'touch' && hypot(...at) > 0.4) press('move');
+      if (dev !== 'touch' && (hypot(...at) > 0.4 || i.nav)) press('move');
       if (i.atk) press('atk');
       if (i.guardP) press('guard');
       if (i.dash) press('dash');

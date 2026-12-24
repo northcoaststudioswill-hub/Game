@@ -109,6 +109,8 @@ const open = async (save, o = {}) => {
     window.requestAnimationFrame = () => 0;
     const G = window.__ets,
       r = G.R.render;
+    G.front.known = 1; // and so has the title (front.mjs)
+    G.front.skip();
     G.story.mute = 1; // the story has a test of its own
     window.t = (n) => {
       G.R.render = () => {};
@@ -176,8 +178,8 @@ if (part('new')) {
 }
 if (part('day')) {
   const p = await open(v1);
-  ok('title says who is there', /3 live/.test(await p.textContent('#b-new-d')), await p.textContent('#b-new-d'));
-  await p.click('#b-new');
+  ok('title says who is there', /3 live/.test(await p.textContent('#b-cont-d')), await p.textContent('#b-cont-d'));
+  await p.click('#b-cont');
   // how long from the click to swinging a sword, holding W the whole way
   await p.keyboard.down('KeyW');
   let n = 0;
@@ -329,7 +331,7 @@ if (part('day')) {
 if (part('gift')) {
   // a gift goes up the stair with you, once
   const p = await open({ ...v1, shore: { ...T.blank(), day: 2, gift: 'lunch', home: { reed: 1, puppet: 1 } } });
-  await p.click('#b-new');
+  await p.click('#b-cont');
   await p.t(60);
   ok('gift is shown', await p.isVisible('#sh-gift'));
   await p.walk(0, -9, 0.4);
@@ -343,7 +345,7 @@ if (part('phone')) {
     { ...v1, shore: { ...T.blank(), home: { reed: 1, puppet: 1, abbot: 1 }, stir: 1 } },
     { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } },
   );
-  await p.tap('#b-new');
+  await p.tap('#b-cont');
   await p.t(90);
   ok('one button, for whatever is near', (await p.isVisible('#t-atk')) && !(await p.isVisible('#t-gd')));
   const at = await p.g(() => {
@@ -383,7 +385,7 @@ if (part('pad')) {
     await p.g((i) => (gp.buttons[i].pressed = false), i);
     await p.t(2);
   };
-  await p.click('#b-new');
+  await p.click('#b-cont');
   await p.t(50);
   await p.g(() => {
     const A = __ets.shore.who('reed');

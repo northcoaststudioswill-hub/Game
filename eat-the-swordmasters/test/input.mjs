@@ -62,6 +62,7 @@ if (part('keys')) {
   ok('pause closes', await p.evaluate(() => !__ets.panel));
   await p.reload();
   await p.waitForTimeout(900);
+  await p.mouse.click(300, 20); // it asks for a press first, and that is all that press does
   ok('continue offered', await p.isVisible('#b-cont'));
   await p.click('#b-cont');
   await p.waitForTimeout(2500);

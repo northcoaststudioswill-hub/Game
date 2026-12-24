@@ -81,9 +81,8 @@ const at = `http://127.0.0.1:${s.address().port}/`,
   title = (pg) => until(pg, () => window.__ets && __ets.panel === 'title', 25000),
   credit = (pg) =>
     pg.evaluate(() => {
-      document.getElementById('b-about').click();
-      document.querySelector('#ab-t').children[2].click();
-      return document.getElementById('ab-x').textContent;
+      __ets.menu.open('credits', null, 'made');
+      return document.getElementById('mn-b').textContent;
     });
 p.on('pageerror', (e) => errs.push(String(e)));
 p.on('request', (q) => /^(https?|wss?):/.test(q.url()) && !q.url().startsWith(at) && away.push(q.url()));

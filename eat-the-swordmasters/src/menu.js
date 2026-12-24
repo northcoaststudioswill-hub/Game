@@ -215,8 +215,8 @@ export class Menu {
     for (const w of [...this.wait]) if ((w.t -= dt) <= 0) ((this.wait = this.wait.filter((q) => q !== w)), w.f());
     // something else has been shown instead (a fight, the shore): nobody is standing here any more
     if (!this.on) {
+      if (this.stack.length && (this.going || !this.c.panel())) (this.stack.reverse().forEach((t) => this.S[t.id].out && this.S[t.id].out(t.arg)), (this.stack = []), this.stand.shut()); // prettier-ignore
       this.going = 0;
-      if (this.stack.length && !this.c.panel()) (this.stack.reverse().forEach((t) => this.S[t.id].out && this.S[t.id].out(t.arg)), (this.stack = []), this.stand.shut()); // prettier-ignore
       return;
     }
     if (this.fdev !== this.c.I.device) this.foot();
@@ -297,7 +297,8 @@ export class Menu {
     document.body.append(...L, s);
     this.later(() => {
       this.cutting = 0;
-      then && then();
+      // unless they have gone back in the meantime, and it is not there any more
+      if (then && b.isConnected && (this.on || !b.closest('#menu'))) then();
     }, 0.24);
     this.later(() => ([...L, s].forEach((q) => q.remove()), b.classList.remove('halved')), 0.32);
   }

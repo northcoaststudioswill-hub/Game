@@ -32,6 +32,8 @@ await p.goto(process.env.GAME || new URL('../dist/index.html', import.meta.url).
 await p.waitForTimeout(800);
 await p.addScriptTag({ content: js.outputFiles[0].text });
 const HOOK = () => {
+  __ets.front.known = 1;
+  __ets.front.skip();
   __ets.story.mute = 1; // the whole stair from the first day, and no pages
   window.requestAnimationFrame = () => 0;
   window.adv = (n) => {
@@ -51,7 +53,7 @@ const HOOK = () => {
 };
 await p.evaluate(HOOK);
 await p.waitForTimeout(100);
-await p.evaluate((d) => document.querySelector(`[data-diff=${d}]`).click(), diff);
+await p.evaluate((d) => __ets.front.deep(d), diff);
 if (way === 'rush') {
   await p
     .evaluate(() => {
@@ -64,7 +66,7 @@ if (way === 'rush') {
   await p.addScriptTag({ content: js.outputFiles[0].text });
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
-  await p.click('#b-rush');
+  await p.evaluate(() => __ets.shore.up('rush', 2));
 } else if (way === 'coast') {
   await p.evaluate(() => {
     __ets.store.set({ tutDone: 1, ends: { eater: 1 } });
@@ -78,8 +80,8 @@ if (way === 'rush') {
   await p.addScriptTag({ content: js.outputFiles[0].text });
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
-  await p.click(`[data-diff=${diff}]`);
-  await p.click('#b-new');
+  await p.evaluate((d) => __ets.front.deep(d), diff);
+  await p.evaluate(() => __ets.front.home());
   // walk up to the raft and press the key, twice: once to be told about it
   const raft = async () =>
     p.evaluate(() => {
@@ -133,8 +135,8 @@ if (way === 'rush') {
   await p.addScriptTag({ content: js.outputFiles[0].text });
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
-  await p.evaluate((d) => document.querySelector(`[data-diff=${d}]`).click(), diff);
-  await p.click('#b-new');
+  await p.evaluate((d) => __ets.front.deep(d), diff);
+  await p.evaluate(() => __ets.front.home());
   await p.evaluate(() => adv(90));
   if (way === 'under') {
     // walk to the bottom step, stand still, and wait to be asked
@@ -176,8 +178,8 @@ if (way === 'rush') {
   await p.addScriptTag({ content: js.outputFiles[0].text });
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
-  await p.evaluate((d) => document.querySelector(`[data-diff=${d}]`).click(), diff);
-  await p.click('#b-new');
+  await p.evaluate((d) => __ets.front.deep(d), diff);
+  await p.evaluate(() => __ets.front.home());
   await p.evaluate(
     (f) => {
       adv(90);

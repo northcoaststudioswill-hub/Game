@@ -27,7 +27,7 @@ if (part('load')) {
     });
   });
   await p.goto(URL_);
-  await p.waitForFunction(() => window.__ets && document.activeElement.id === 'b-new');
+  await p.waitForFunction(() => window.__ets && window.__ets.front.waiting && document.getElementById('t-press').offsetParent);
   await p.waitForTimeout(1200);
   const q = await p.evaluate(() => ({
     paint,

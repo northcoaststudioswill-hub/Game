@@ -23,9 +23,16 @@ export const done = async (b) => {
   await b?.close();
   process.exit(bad ? 1 : 0);
 };
+// somebody has pressed something, and has had a hunt before
+const begun = (p) => p.evaluate(() => ((window.__ets.front.known = 1), window.__ets.front.skip()));
 // still: stop the page's own frames; then adv(n) steps n sixtieths of a second and draws only the last
+// front: leave the title as somebody finds it who has only just opened the page: it asks for a press first, and a new player is shown what is in their
+//   hands before the first hunt (test/front.mjs is about that). Everything else begins after it
 // story: let it turn its pages when you come home. Everything that is not about the story would rather it did not
-export async function open(b, { still = true, save, init, keep = false, raw = false, story = false, every, ...o } = {}) {
+export async function open(
+  b,
+  { still = true, save, init, keep = false, raw = false, story = false, front = false, every, ...o } = {},
+) {
   if (openPage && !keep)
     await openPage
       .context()
@@ -49,13 +56,15 @@ export async function open(b, { still = true, save, init, keep = false, raw = fa
   await p.goto(URL_);
   if (raw) return p; // it is not going to start
   await p.waitForFunction(() => window.__ets);
+  if (!front) await begun(p);
   if (!story) await p.evaluate(() => (window.__ets.story.mute = 1));
-  if (still) await freeze(p, every);
+  if (still) await freeze(p, every, front);
   return p;
 }
 // every: in a fight, one frame in so many moves the bodies about as well as the rules. 1 where the bodies are what is being tested
 // adv(n, f, draw): draw true always makes a picture of the last frame, false never does, and left out it is once in a while
-export async function freeze(p, every = 5) {
+export async function freeze(p, every = 5, front = false) {
+  if (!front) await begun(p);
   await p.evaluate((every) => {
     window.requestAnimationFrame = () => 0;
     window.__etsDry = every;

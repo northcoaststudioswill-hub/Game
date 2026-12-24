@@ -145,7 +145,7 @@ const L = await p.evaluate(
         if (G.cine && G.cine.t > 0.5) G.endIntro();
       } else if (P === 'talk') G.shore.next();
       else if (P === 'title') {
-        if (G.mode === 'title') click('#b-new');
+        if (G.mode === 'title') click($('#b-cont').hidden ? '#b-new' : '#b-cont');
       } else if (G.mode === 'shore' && !P) {
         adv(80, null, false);
         look();

@@ -97,17 +97,13 @@ if (part('find')) {
   const early = await p.evaluate(() => {
     __ets.home({ from: 'new' });
     adv(90);
-    return [
-      __ets.mode,
-      __ets.shore.things.some((t) => t.id === 'pellrun'),
-      !!document.getElementById('b-pell') && !document.getElementById('b-pell').hidden,
-    ];
+    return [__ets.mode, __ets.shore.things.some((t) => t.id === 'pellrun'), __ets.front.modes.some((m) => m.id === 'pell')];
   });
   ok('early on, nobody meets it', early[0] === 'shore' && !early[1] && !early[2], early);
   p = await go(LATE(null));
   const late = await p.evaluate(() => {
     const G = __ets;
-    const title = !document.getElementById('b-pell').hidden;
+    const title = G.front.modes.some((m) => m.id === 'pell');
     G.home({ from: 'left' });
     adv(120);
     for (let i = 0; i < 40 && G.panel; i++) (document.querySelector(`#${G.panel} button`).click(), adv(40));
@@ -280,7 +276,7 @@ if (part('leave')) {
       G.toTitle();
       adv(90, null, false);
       const t = G.mode;
-      document.getElementById('b-pell').click();
+      G.front.modes.find((m) => m.id === 'pell').go();
       adv(120, null, false);
       for (let i = 0; i < 12 && G.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(40, null, false));
       const on = document.querySelector('[data-pl=on]');

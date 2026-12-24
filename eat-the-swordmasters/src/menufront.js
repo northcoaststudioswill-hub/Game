@@ -64,7 +64,7 @@ export class Front {
         e.stopImmediatePropagation();
         e.preventDefault();
         if (this.menu.cutting) return;
-        this.cutAt = b;
+        this.last = b.id;
         this.c.swing();
         this.menu.cut(b, () => ((b.dataset.done = 1), b.click()));
       },
@@ -76,7 +76,7 @@ export class Front {
     const { c, menu } = this,
       r = c.mendRun(s.run && structuredClone(s.run)),
       old = !!s.tutDone,
-      been = old && c.homes() > 0, // home at least once, so the shore is somewhere to go back to
+      been = old && this.been,
       n = homes(c.shore.S, c.led()).length,
       show = (id, v) => ($(id).hidden = !v);
     show('b-cont', r || been);
@@ -158,13 +158,25 @@ export class Front {
   fresh() {
     const s = this.c.store.get();
     if (!s.tutDone) return this.met() ? this.c.begin() : this.menu.open('first');
-    if (!this.c.homes()) return this.home();
+    if (!this.been) return this.home();
     this.menu.open('hunt');
+  }
+  // has there ever been a hunt that came home? Then the shore is somewhere to go back to
+  get been() {
+    return this.c.homes() > 0 || Object.keys(this.c.led().m).length > 0;
   }
   home(then, via) {
     this.then = then || null;
     if (via) this.c.ring.via = via; // so that you are standing beside it
     this.leave(() => this.c.home({ from: then ? 'ring' : 'new' }));
+  }
+  // which waters. One way in, for whoever asks
+  deep(k) {
+    this.c.opt.diff = k;
+    this.c.saveOpt();
+  }
+  get modes() {
+    return modes(this);
   }
   // has this machine ever been shown what is in its hands?
   met() {
@@ -261,11 +273,11 @@ export class Front {
       if (!good || !good.ok) continue; // the rules have changed since. Never show anybody a fight that does not agree with itself
       this.n = (n + j + 1) % L.length;
       this.att = { t: 0, end: d.n / 60 };
-      return c.wipe(() => this.att && this.play(d, good));
+      return c.wipe(() => this.att && this.play(d, good, f.at));
     }
     this.idle = -1e9; // there are none left that work
   }
-  play(d, good) {
+  play(d, good, at) {
     const { c } = this,
       { ring, A } = c;
     if (!this.over) {
@@ -280,10 +292,10 @@ export class Front {
     document.body.dataset.attract = 1;
     ring.show.shut();
     ring.close();
-    c.leaveShore();
     c.stage.stop();
     ring.show.open(d, { peek: 1, good, back: () => this.next() });
     if (ring.show.box) (ring.show.box.remove(), (ring.show.box = null));
+    c.world.set(...at);
     A.music('title', 0);
     this.att.on = 1;
   }

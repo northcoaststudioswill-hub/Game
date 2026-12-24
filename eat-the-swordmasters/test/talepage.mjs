@@ -373,7 +373,7 @@ for (const [w, h] of [
     r2 = await p2.evaluate(() => {
       const G = __ets;
       adv(20);
-      document.querySelector('#b-new').click();
+      document.querySelector('#b-cont').click();
       adv(80, null, false);
       const a = [G.shore.on, G.panel, G.shore.say0 ? G.shore.say0.L.length : 0];
       G.shore.skip();

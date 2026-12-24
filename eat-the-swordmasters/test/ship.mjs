@@ -143,27 +143,33 @@ if (part('front')) {
     await p.waitForTimeout(70);
   };
   // by keyboard alone: saves, the second place, and begin there
-  await p.evaluate(() => (adv(5, null, false), document.getElementById('b-saves').focus()));
-  await press('Space');
-  await press('ArrowRight');
+  await p.evaluate(() => (adv(5, null, false), document.getElementById('b-more').focus()));
+  // More, and then the first word of those. Each is cut before it does anything
+  for (let i = 0; i < 2; i++) {
+    await press('Space');
+    await p.evaluate(() => adv(30, null, false));
+    await p.waitForTimeout(70);
+  }
+  await press('ArrowDown'); // past what can be done with this one
+  await press('ArrowDown');
   await press('Space');
   await press('ArrowDown');
   await press('ArrowUp');
   const f = await p.evaluate(() => [
     document.activeElement.className,
     document.querySelectorAll('.slot').length,
-    document.querySelector('.slot:nth-child(2)').getAttribute('aria-pressed'),
+    document.querySelector('[data-k=s1]').getAttribute('aria-pressed'),
   ]);
   ok('keys alone: saves, along to the second, down to what can be done with it, and back', f.join() === 'slot,3,true', f.join());
-  await p.evaluate(() => document.querySelector('.slot:nth-child(2)').focus());
+  await p.evaluate(() => document.querySelector('[data-k=s1]').focus());
   await press('Space');
   await p.evaluate(() => adv(60, null, false));
   await until(p, () => __ship.life === 2 && __ets.panel === 'title');
   ok('another place starts the game again without loading the page', (await at()) === 'title,1,2');
   const fresh = await p.evaluate(() => [
     document.getElementById('b-cont').hidden,
-    document.getElementById('diff').hidden,
-    document.querySelectorAll('#saves').length,
+    document.getElementById('b-play').hidden,
+    document.querySelectorAll('#menu').length,
     document.querySelectorAll('canvas#c').length,
     __ets.store.get().opt.music,
   ]);
@@ -189,8 +195,8 @@ if (part('front')) {
     return document.querySelector('#sv-x textarea').value;
   });
   await p.evaluate(() => {
-    document.getElementById('saves-b').click();
-    document.querySelector('.slot:nth-child(3)').click();
+    __ets.menu.back();
+    document.querySelector('[data-k=s2]').click();
     document.getElementById('sv-in').click();
   });
   await p.fill('#sv-x textarea', t.slice(0, -30));
@@ -212,25 +218,28 @@ if (part('front')) {
   await p.evaluate(() => adv(3, null, false));
   ok(
     'typing in the box does not press anything',
-    await p.evaluate(() => document.querySelector('#sv-x textarea').value === 'wasd e' && __ets.panel === 'saves'),
+    await p.evaluate(() => document.querySelector('#sv-x textarea').value === 'wasd e' && __ets.panel === 'menu'),
   );
-  await press('Escape');
-  await press('Escape');
+  // two pages were opened to get here, one on top of the other, and each is one step back
+  for (let i = await p.evaluate(() => __ets.menu.stack.length); i > 0; i--) await press('Escape');
   ok('Escape goes back a step at a time', (await p.evaluate(() => __ets.panel)) === 'title');
   // marks and about, and everything on them big enough to press
   const small = await p.evaluate(async () => {
     const out = [],
-      see = (id) =>
+      see = (id) => {
+        document.getAnimations().forEach((q) => q.finish()); // where they end up, and not on the way there
         document.querySelectorAll(`#${id} button`).forEach((e) => {
           const r = e.getBoundingClientRect();
           if (e.offsetParent && (r.height < 44 || r.width < 40 || r.left < 0 || r.right > innerWidth + 1)) out.push(id + ' ' + (e.id || e.textContent) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
         });
-    for (const [a, z] of [['b-saves', 'saves'], ['b-marks', 'marks'], ['b-about', 'about']]) {
+      };
+    const M = __ets.menu;
+    for (const [a, z] of [['b-saves', 'saves'], ['b-marks', 'marks'], ['b-about', 'news'], ['b-cred', 'credits'], ['b-play', 'play'], ['b-lard', 'larder']]) {
       document.getElementById(a).click();
       adv(2, null, false);
-      see(z);
-      if (__ets.panel !== z) out.push('did not open ' + z);
-      document.getElementById(z + '-b').click();
+      see(__ets.panel);
+      if (__ets.panel !== z && !(M.on && M.top.id === z)) out.push('did not open ' + z);
+      M.on ? M.back() : document.getElementById(z + '-b').click();
       if (__ets.panel !== 'title') out.push('did not close ' + z);
     }
     see('title');
@@ -249,10 +258,9 @@ if (part('front')) {
     mk.join(),
   );
   const lic = await p.evaluate(() => {
-    document.getElementById('marks-b').click();
-    document.getElementById('b-about').click();
-    document.querySelector('#ab-t').children[2].click();
-    return document.getElementById('ab-x').textContent;
+    document.getElementById('marks-b')?.click();
+    __ets.menu.open('credits', null, 'made');
+    return document.getElementById('mn-b').textContent;
   });
   ok(
     'the licences are in it, in full',
@@ -458,13 +466,17 @@ if (part('sizes')) {
     off.push(...(await p.evaluate(([w, h]) => {
       const o = [];
       adv(2, null, false);
-      for (const [a, z] of [[null, 'title'], ['b-saves', 'saves'], ['b-marks', 'marks'], ['b-about', 'about'], ['b-opt', 'opts'], ['b-lard', 'larder']]) {
+      const M = __ets.menu, vis = (e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden';
+      for (const [a, z] of [[null, 'title'], ['b-more', 'title'], ['b-saves', 'saves'], ['b-marks', 'marks'], ['b-about', 'news'], ['b-cred', 'credits'], ['b-play', 'play'], ['b-new', 'hunt'], ['b-opt', 'opts'], ['b-lard', 'larder']]) {
         if (a) document.getElementById(a).click();
-        const P = document.getElementById(z), first = P.querySelector('button:not([hidden])'), r = first.getBoundingClientRect();
+        document.getAnimations().forEach((q) => q.finish()); // where they end up, and not on the way there
+        // in a menu the way back is along the bottom, and everything else scrolls
+        const P = document.getElementById(__ets.panel), first = M.on ? document.querySelector('#mn-f button') : [...P.querySelectorAll('button')].find(vis), r = first.getBoundingClientRect();
         if (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) o.push(`${w}x${h} ${z} ${first.id || first.textContent} at ${Math.round(r.left)},${Math.round(r.top)}`);
         for (const e of P.querySelectorAll('button')) { const q = e.getBoundingClientRect(); if (e.offsetParent && (q.left < -2 || q.right > innerWidth + 2)) o.push(`${w}x${h} ${z} ${e.id} wide`); }
-        if (z === 'title') { const last = document.getElementById('b-saves').getBoundingClientRect(); if (last.bottom > innerHeight + 1) o.push(`${w}x${h} title goes off the bottom`); }
-        if (a) __ets.panel === 'opts' ? document.getElementById('b-oback').click() : document.getElementById(z === 'larder' ? 'b-lback' : z + '-b').click();
+        if (z === 'title') { const last = [...P.querySelectorAll('.word')].filter(vis).pop().getBoundingClientRect(); if (last.bottom > innerHeight + 1) o.push(`${w}x${h} title goes off the bottom`);
+          const h1 = P.querySelector('h1'), n = h1.getBoundingClientRect(), t = P.querySelector('.words:not([hidden])').getBoundingClientRect(); if (h1.offsetParent && (n.top < -1 || n.bottom > t.top + 4)) o.push(`${w}x${h} the name is cut off, or stood on`); }
+        if (M.on) M.back(); else if (a && a !== 'b-more') document.getElementById(z === 'opts' ? 'b-oback' : z + '-b').click(); else if (a) document.getElementById('b-less').click();
       }
       return o;
     }, [w, h])));

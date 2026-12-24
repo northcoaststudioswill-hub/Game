@@ -224,7 +224,9 @@ function show(id, first) {
   panelT = performance.now();
   document.body.dataset.panel = id || '';
   if (id) {
-    const b = $(id).querySelector(first || '[data-first]') || $(id).querySelector('button');
+    const b =
+      $(id).querySelector(first || (id === 'title' && front.last ? '#' + front.last : '[data-first]')) ||
+      $(id).querySelector('button');
     if (b && I.device !== 'touch')
       setTimeout(() => {
         if (panel === id) b.focus({ preventScroll: true });
@@ -2409,7 +2411,7 @@ const menu = new Menu({
 }); // prettier-ignore
 // the title and everything it leads to (menufront.js). It is told: titled, frame
 const front = new Front(menu, {
-  R, A, I, shell, store, led, opt, still, wipe, home, title, begin, stage, shore, ship, ring, pell, depths, coast, upper, kid, grow, unfold, mendRun, tx, glyph, leaveShore, wide, tale,
+  R, A, I, shell, store, led, opt, still, wipe, home, begin, stage, world, shore, ship, ring, pell, depths, coast, upper, kid, grow, unfold, mendRun, tx, glyph, leaveShore, wide, tale,
   setLed: (p) => setLed(p),
   has: (k) => unfold.has(k),
   homes: () => unfold.pace.homes,
@@ -2419,6 +2421,7 @@ const front = new Front(menu, {
   saveOpt: () => (saveOpt(), O.apply(), O.redraw(), diffUI()),
   cont: () => story.before(cont),
   dressAs: (q, L, r) => dressAs(q, L, r),
+  title: () => ((run = null), first.air.clear(), title()),
   // the hero on the title cuts what you cut
   swing: () => stage.strike(),
   uncover: () => (wiping++, ($('wipe').className = '')),
@@ -2597,7 +2600,7 @@ function onEvent(v) {
   coast.event(v);
   wide.event(v, sim, !rung && !tut);
   kid.event(v);
-  if (!tut) ship.event(v);
+  if (!tut && !front.att) ship.event(v); // and what the title is showing nobody is not something you did
   upper.event(v);
   live.event(v);
   switch (v.k) {

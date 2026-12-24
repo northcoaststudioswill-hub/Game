@@ -65,6 +65,8 @@ export class Stand {
     }
     if (key === this.key) return;
     this.key = key;
+    // nobody is here at all yet: at once, so that there is never an empty floor to look at
+    if (!this.was) return this.put(v);
     this.late = 0.07; // somebody running down a list does not want every one of them made
     this.next = v;
   }

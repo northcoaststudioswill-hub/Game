@@ -18,6 +18,11 @@ export const PLACES = {
     S.add(kit((f) => stairway(f, 0, -0.4, -14, 2.5, 0x4db3ab, 0x3a9c98, 5), true));
     S.add(kit((k) => { for (const s of [-1, 1]) { k.add(cyl(0.07, 0.09, 6), DARK, { p: [s * 2, 0, -1.6], s: [1, 2.4, 1] }); lantern(k, s * 2, 2.6, -1.6, 0.42, P); } for (let i = 0; i < 4; i++) k.add(box(), i % 2 ? 0xe8c98f : 0xd8a566, { p: [0, 0.1 + i * 0.22, -2.1 - i * 0.5], s: [3 - i * 0.25, 0.22, 0.6] }); }));
   } },
+  shore: { you: [-1.2, 1.2], field: 'sea', h: 3.4, wide: 4.8, home: 1, build(g, S) {
+    S.add(kit((k) => { k.add(box(), WOOD, { p: [1.9, 0.95, -2.6], s: [2, 1.9, 1.5] }); k.add(cyl(0.02, 1, 4), RED, { p: [1.9, 1.88, -2.6], s: [1.75, 1.15, 1.4], r: [0, PI / 4, 0] }); k.add(box(), INK, { p: [1.7, 0.6, -1.82], s: [0.6, 1.15, 0.05] }); lantern(k, 0.7, 1.75, -1.7, 0.26, P); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; k.add(orb(8, 6), 0xbfb4c9, { p: [0.5 + 0.42 * sin(a), 0.08, 0.1 + 0.42 * cos(a)], s: 0.14 }); } }));
+    const f = [0, 1].map((i) => S.add(kit((k) => k.add(orb(8, 6), i ? GOLD : RED, { p: [0, 0.3, 0], s: [0.2 - 0.07 * i, 0.4 - 0.1 * i, 0.2 - 0.07 * i], glow: 1 }))));
+    return (t) => f.forEach((q, i) => (q.position.set(0.5, 0.02, 0.1 + 0.08 * i), q.scale.set(1, 1 + 0.18 * sin(t * 9 + i * 2), 1)));
+  } },
   tides: { water: 1, field: 'weir', h: 3, wide: 3.6 },
   rush: { you: [-1.7, 0.2], field: 'rose', h: 3.4, wide: 4.8, build(g, S) {
     S.add(kit((k) => { for (const s of [-1, 1]) k.add(cyl(0.12, 0.15, 7), RED, { p: [s * 1.5, 0, -1.9], s: [1, 3.5, 1] }); k.add(box(), RED, { p: [0, 3.5, -1.9], s: [3.9, 0.22, 0.3] }); }));
@@ -129,7 +134,7 @@ export class Places {
     Object.assign(this, { menu, c, all: {} });
   }
   // foe: who is in the ring with you
-  view(id, foe) {
+  view(id, foe, home = []) {
     const d = PLACES[id] || PLACES.hunt,
       S = this.all[id] || (this.all[id] = d.water ? new Water() : new Place(d)),
       still = this.c.still(),
@@ -139,6 +144,11 @@ export class Places {
     this.wk = -1;
     S.calm = still;
     if (d.foe) S.with([[foe || 'reed', 1.9, -0.5, -0.9]], sc);
+    if (d.home)
+      S.with(
+        home.slice(0, 2).map((k, i) => [k, [1.9, -2.3][i], [0, -2.4][i], [-0.8, 0.5][i]]),
+        sc,
+      );
     if (d.twin) S.pair(sc);
     const side = d.foe || d.twin;
     return {

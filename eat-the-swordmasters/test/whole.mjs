@@ -236,8 +236,8 @@ function live(cfg) {
     larder: () => click($('#b-lback')),
     opts: () => click($('#b-oback')),
     marks: () => click($('#marks-b')),
-    saves: () => click($('#saves-b')),
-    about: () => click($('#about-b')),
+    // setting out, from the title; or something that wants to be sure
+    menu: () => ($('#mn-ask').hidden ? click($('#fr-go')) || (G.menu.back(), 1) : pick(vis('#mn-ask button'))),
     shmenu: () => click($('#sm-back')),
     ending: () => (plan(), click($('#b-end'))),
     // the ring: a trial or two, a duel, and out again. Not the one for two people

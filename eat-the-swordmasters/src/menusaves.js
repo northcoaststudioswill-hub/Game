@@ -216,11 +216,11 @@ export function savesScreen(F) {
     out(a) {
       if (a && a.mode) return; // the list is still underneath
       if (set) set.out();
-      set = null;
       sel = S.slot;
     },
     view(k) {
-      if (!set) (set = new Three(c, menu.stand)).fill(S);
+      set = set || new Three(c, menu.stand);
+      if (!set.L.length) set.fill(S);
       if (/^s\d$/.test(k || '')) set.at = +k[1];
       else set.at = sel;
       menu.stand.field(['sea', 'rose', 'dusk'][set.at]);
@@ -230,7 +230,7 @@ export function savesScreen(F) {
       c.ship.flush();
       const m = a && a.mode;
       if (m) sel = a.n ?? S.slot;
-      else if (!set) sel = S.slot;
+      else if (!set || !set.L.length) sel = S.slot;
       if (!S.ok || S.full)
         box.append(
           el('p', 'frn', S.ok ? 'There is no room left on this machine. Copy out anything you would mind losing.' : 'This window will not keep anything once it is closed. Text you copy out will still be good tomorrow.'), // prettier-ignore

@@ -167,6 +167,8 @@
   position: absolute;
   inset: auto 0 0;
   min-height: 50px;
+  /* not quite solid: behind something solid as wide as the window some browsers leave a strip of the picture out, and it is the wrong strip */
+  opacity: 0.999;
   background: var(--ink);
   color: var(--cream);
   display: flex;

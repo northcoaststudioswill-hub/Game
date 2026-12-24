@@ -66,7 +66,6 @@ export function creditsScreen(F) {
     ],
     field: () => COL[at % COL.length],
     out() {
-      set = null;
       at = t = wait = 0;
     },
     view(k, tab) {

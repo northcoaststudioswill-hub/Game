@@ -106,7 +106,7 @@ export function huntScreen(F) {
       const b = el('button', 'mtile ' + k);
       b.append(water(k), el('b', '', DIFFS[k].name), el('span', '', FEEL[k]));
       b.dataset.diff = k;
-      g.append(menu.bind(b, 'd_' + k, () => ((c.opt.diff = k), c.saveOpt(), (seen = null), again()), { on: c.opt.diff === k }));
+      g.append(menu.bind(b, 'd_' + k, () => (F.deep(k), (seen = null), again()), { on: c.opt.diff === k }));
     }
     return g;
   };
