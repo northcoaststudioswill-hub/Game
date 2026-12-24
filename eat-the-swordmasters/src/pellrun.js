@@ -162,7 +162,9 @@ export function enter(sim, run, rnd) {
   );
   // the first few rooms are for getting the hang of it, and everybody in them has something to catch
   if (run.first && run.floor === 0) W = [[['skit'], ['skit', 'skit']], [['skit', 'spear'], ['skit', 'skit']], [['clam', 'skit'], ['spear', 'skit', 'skit']]][run.room]; // prettier-ignore
-  if (run.way[run.floor] && W.length > 2) W = W.slice(1);
+  // it takes a scabbard rather longer to get through people than it takes something with teeth. There are more of them, too
+  if (run.floor && run.door !== 'pl_crowd') W = [...W, waves(rnd, f, 1, 'hunt', FOLK[f])[1]];
+  if (run.floor && run.door === 'pl_crowd') W = [waves(rnd, f, 1, 'hunt', FOLK[f])[1], ...W];
   if (isPrints(run)) W = [W[0], ['@slimy']];
   put(sim, g);
   sim.startWaves(W, run.floor, hazFor(g, run.first && run.floor < 2 ? null : HAZ[f]));

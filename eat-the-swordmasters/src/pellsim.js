@@ -143,8 +143,11 @@ export class PellSim extends Sim {
       e.d = slimeDef(this.pellyou || {}, this.plLast);
       e.r = e.d.r;
     }
-    if (master) this.plFit(e);
-    else if (this.pellway) {
+    if (master) return (this.plFit(e), e);
+    // one great cut is worth three small ones, so there is more of everybody for it to go through
+    e.hp = e.max = e.max * (1.3 + 0.12 * this.floor);
+    e.postMax *= 1.25;
+    if (this.pellway) {
       // somebody has been through here already. They are a little chewed, and they would rather you kept your distance
       e.hp *= 0.85;
       e.dmgK *= 1.08;
@@ -156,15 +159,15 @@ export class PellSim extends Sim {
     const f = this.floor,
       big = clamp((e.d.hp || 700) / 850, 0.86, 1.14),
       d = this.diff.hp;
-    e.hp = e.max = (560 + 175 * f) * big * d;
-    e.postMax = clamp(e.d.post || 200, 180, 270) * (1 + 0.05 * f);
+    e.hp = e.max = (2150 + 700 * f) * big * d;
+    e.postMax = clamp(e.d.post || 200, 180, 270) * (1.35 + 0.14 * f);
     e.dmgK = (1.05 + 0.17 * f) * this.diff.dmg;
   }
   guest(k) {
     const e = super.guest(k);
     if (k === 'slimy') {
-      e.hp = e.max = (250 + 95 * this.floor) * this.diff.hp;
-      e.postMax = 135 + 10 * this.floor;
+      e.hp = e.max = (800 + 330 * this.floor) * this.diff.hp;
+      e.postMax = 190 + 25 * this.floor;
       e.dmgK = (0.95 + 0.13 * this.floor) * this.diff.dmg;
     }
     return e;
@@ -173,8 +176,8 @@ export class PellSim extends Sim {
     this.plLast = id === 'slimy' ? 1 : 0;
     const e = super.startMaster(id, floor, B);
     if (id === 'slimy') {
-      e.hp = e.max = 1500 * this.diff.hp;
-      e.postMax = 290;
+      e.hp = e.max = 7000 * this.diff.hp;
+      e.postMax = 480;
       e.dmgK = 1.62 * this.diff.dmg;
     }
     return e;

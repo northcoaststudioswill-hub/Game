@@ -74,12 +74,14 @@ export function hands(sim, S, R) {
       if (hyp(z.x - p.x, z.z - p.z) < z.r + 0.5)
         danger.push({ id: z, left: z.T - z.t, red: true, x: z.x, z: z.z, r: z.r, sh: { t: 'disc' } });
     for (const z of sim.after) if (sim.inShape(z.shape, p.x, p.z, p.r + 0.2)) danger.push({ id: z, left: z.T - z.t, red: !!z.red, x: z.shape.x, z: z.shape.z, r: z.shape.r || 1, a0: z.shape.a0, sh: z.shape }); // prettier-ignore
-    for (const s of sim.shots)
+    for (const s of sim.shots) {
+      if (s.own) seen.delete(s); // a letter comes back
       if (!s.own) {
         const d = hyp(s.x - p.x, s.z - p.z);
         if (d < 5 && Math.abs(wrap(ang(p.x - s.x, p.z - s.z) - s.a)) < 0.35)
           danger.push({ id: s, left: Math.max(0, (d - 0.7) / s.v), red: false, x: s.x, z: s.z, r: 0.4, sh: { t: 'shot' } });
       }
+    }
     for (const r of sim.rings) {
       const d = hyp(p.x - r.x, p.z - r.z) - r.R;
       if (d > -0.2 && d < 3 && !r.res)
@@ -205,13 +207,14 @@ export const rng = (s) => () => {
 // one fight. Gives back how it went
 export function fight(sim, S, R, max = 240, each) {
   const h = hands(sim, S, R),
-    ev = {};
-  while (['fight', 'idle'].includes(sim.state) && sim.t < max) {
+    ev = {},
+    t0 = sim.t;
+  while (['fight', 'idle'].includes(sim.state) && sim.t - t0 < max) {
     sim.step(h());
     for (const v of sim.ev) ((ev[v.k] = (ev[v.k] || 0) + 1), each && each(v));
     sim.ev = [];
   }
-  return { won: sim.state === 'clear' || sim.state === 'choice', t: sim.t, ev, state: sim.state };
+  return { won: sim.state === 'clear' || sim.state === 'choice', t: sim.t - t0, ev, state: sim.state };
 }
 // a whole climb, falling and getting up again as the page would. o: { skill, diff, led, choose: 'keep' | 'give' | 'mix', seed }
 export function climb(o) {
