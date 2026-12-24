@@ -24,6 +24,9 @@ export const inp = {
   enter: false,
   back: false,
   any: false,
+  tab: 0, // in a menu: the page before or after
+  turn: 0, // in a menu: the other stick, for turning somebody round
+  key: null, // in a menu: which key it was, by its place
   smart: false, // one thumb: a tap, which is a cut or a parry depending on what is coming (firstplay.js)
 };
 export let device = 'kb';
@@ -253,6 +256,10 @@ export function init(canvas, game) {
       if (a === 'atk') mouseT = -9;
     }
     if (game()) used(e.code);
+    if (!game()) {
+      inp.key = e.code;
+      inp.tab = { BracketLeft: -1, BracketRight: 1, PageUp: -1, PageDown: 1, KeyQ: -1, KeyE: 1 }[e.code] || inp.tab;
+    }
     inp.nav = ARROW[e.code] || { up: 'u', down: 'd', left: 'l', right: 'r' }[a] || inp.nav;
     if (e.code === 'Space') inp.ok = true;
     if (e.code === 'Enter') inp.enter = true;
@@ -540,6 +547,8 @@ export function poll(toWorld) {
       // menus always answer to the same two, whatever they do in a fight
       if (e(OK[madeBy()])) inp.ok = true;
       if (e(BACK[madeBy()])) inp.back = true;
+      inp.tab = e(4) ? -1 : e(5) ? 1 : inp.tab;
+      inp.turn = Math.abs(rx) > 0.25 ? rx : 0;
       if (b.some((v, i) => v && !padPrev[i])) inp.any = true;
       const now = performance.now();
       if (Math.hypot(x, z) > 0.6) {
@@ -565,8 +574,11 @@ export function poll(toWorld) {
 // moment of slow motion, draws frames with no step in them, and clearing here used to throw those presses away.
 export function clear() {
   inp.pause = inp.ok = inp.enter = inp.back = inp.any = inp.smart = false;
-  inp.nav = null;
+  inp.nav = inp.key = null;
+  inp.tab = 0;
 }
+// the two shoulder buttons, by whatever is printed on this pad
+export const TURN = () => `${picOf(4)} ${picOf(5)}`;
 // beat: on a phone, how long on, off, on (thousandths of a second), so that a parry and a wound are not the same thing to a thumb
 export function rumble(s, w, ms, beat) {
   if (!feel.buzz) return;

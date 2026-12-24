@@ -1,0 +1,562 @@
+/* Every full screen that is not the game. menu.js puts it together. The ground is a drawn place with somebody standing in it (menustand.js); the words are on a leaf of
+   paper that has been cut, at the angle of the sword, all the way across the screen. Nothing here floats in a box in the middle.
+   --cut: how far the edge of the leaf leans, for as tall as it is. */
+#menu {
+  --leaf: 60vw;
+  --cut: 12.3vh;
+  --paper: var(--cream);
+  --pad: clamp(18px, 3.4vw, 54px);
+  padding: 0;
+  z-index: 21;
+}
+#mn-win {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#mn-win:active {
+  cursor: grabbing;
+}
+/* the leaf, and the two lines the blade left along it */
+#mn-leaf,
+#mn-e1,
+#mn-e2 {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--leaf) + var(--cut) / 2);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+#mn-leaf {
+  background: var(--paper);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: clamp(16px, 3.4vh, 40px) 0 62px;
+}
+#mn-e1 {
+  background: var(--ink);
+  transform: translateX(16px);
+}
+#mn-e2 {
+  background: #fff;
+  transform: translateX(7px);
+}
+#menu[data-leaf='wide'] {
+  --leaf: 76vw;
+}
+#menu[data-leaf='full'] {
+  --leaf: 112vw;
+}
+#menu[data-leaf='slim'] {
+  --leaf: 46vw;
+}
+#menu[data-leaf='none'] :is(#mn-leaf, #mn-e1, #mn-e2) {
+  background: none;
+  clip-path: none;
+}
+#menu.in #mn-leaf {
+  animation: mnleaf 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#menu.in #mn-e1 {
+  animation: mnleaf 0.24s 0.02s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+#menu.in #mn-e2 {
+  animation: mnleaf 0.24s 0.04s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes mnleaf {
+  from {
+    translate: -28vw 0;
+  }
+}
+/* the head */
+#mn-h {
+  padding: 0 calc(var(--cut) + 12px) 0 var(--pad);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+}
+#mn-t {
+  font-size: clamp(34px, 6.4vh, 66px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+#mn-s {
+  font-weight: 700;
+  font-size: 17px;
+}
+#mn-tabs {
+  display: flex;
+  gap: 4px 22px;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 10px calc(var(--cut) + 12px) 0 var(--pad);
+  border-bottom: 4px solid var(--ink);
+  margin-bottom: 0;
+}
+#mn-tabs:empty {
+  padding: 8px 0 0;
+}
+#mn-tabs button {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 2px 8px;
+  font-weight: 700;
+  font-size: 17px;
+  position: relative;
+}
+#mn-tabs button::after {
+  content: '';
+  position: absolute;
+  inset: auto -4px -2px;
+  height: 8px;
+  background: var(--red);
+  clip-path: polygon(0 100%, 3px 0, 100% 0, calc(100% - 3px) 100%);
+  transform: scaleX(0);
+  transform-origin: 0;
+  transition: transform 0.14s;
+}
+#mn-tabs button[aria-selected='true']::after {
+  transform: none;
+}
+#mn-tabs button:is(:hover, :focus-visible) {
+  color: var(--red);
+}
+#mn-tabs button i {
+  font-style: normal;
+  font-size: 13px;
+  margin-left: 6px;
+  opacity: 0.75;
+}
+#mn-tabs .new::before,
+#mn-b .new::before {
+  content: '';
+  position: absolute;
+  right: -9px;
+  top: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9px;
+  background: var(--red);
+}
+#mn-b {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 14px var(--cut) 26px var(--pad);
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+  position: relative;
+}
+#mn-b h3 {
+  font:
+    400 21px/1.15 Dela,
+    Impact;
+  margin-top: 8px;
+}
+#mn-b p {
+  max-width: 62ch;
+}
+/* along the bottom: what the buttons do, for whatever is in your hands */
+#mn-f {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 50px;
+  background: var(--ink);
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  gap: 4px 24px;
+  padding: 3px var(--pad) max(3px, env(safe-area-inset-bottom));
+  font-weight: 600;
+  font-size: 15px;
+}
+#mn-f button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+#mn-f button:is(:hover, :focus-visible) {
+  color: var(--gold);
+}
+#mn-f kbd {
+  font:
+    700 14px/1 Familjen,
+    sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  padding: 5px 9px 6px;
+  min-width: 28px;
+  text-align: center;
+}
+#mn-f .last {
+  margin-left: auto;
+}
+/* ---- words you can pick. The one you are on is on a red slab; the one you pick is cut in two */
+.words {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.word {
+  position: relative;
+  font:
+    400 clamp(27px, 5.6vh, 54px) / 1.06 Dela,
+    Impact;
+  padding: 0.12em 0.62em 0.2em 0.36em;
+  margin-left: -0.36em;
+  max-width: 100%;
+  transition: translate 0.1s;
+}
+.word small {
+  display: block;
+  font:
+    600 15px/1.3 Familjen,
+    sans-serif;
+  margin-top: 0.15em;
+}
+.word::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.36em) 100%, 0 100%);
+  transform: scaleX(0);
+  transform-origin: 0;
+  transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.words,
+#mn-b,
+#mn-leaf {
+  isolation: isolate;
+}
+.word:is(:hover, :focus-visible) {
+  color: var(--cream);
+  translate: 0.14em 0;
+  outline: 0;
+}
+.word:is(:hover, :focus-visible)::before {
+  transform: none;
+}
+.word:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: auto 0.3em 0.02em 0.36em;
+  height: 4px;
+  background: var(--gold);
+}
+.words:has(.word:hover) .word:not(:hover):focus-visible {
+  color: inherit;
+  translate: 0;
+}
+.words:has(.word:hover) .word:not(:hover):focus-visible::before {
+  transform: scaleX(0);
+}
+.word.no {
+  opacity: 0.55;
+}
+.word.lit {
+  color: var(--gold);
+}
+/* cut */
+.halved {
+  visibility: hidden;
+}
+.halfword {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  margin: 0 !important;
+  color: var(--cream) !important;
+  translate: 0 !important;
+}
+.halfword::before {
+  transform: none !important;
+}
+.halfword.a {
+  clip-path: polygon(-5% -20%, 105% -20%, 105% 38%, -5% 66%);
+  animation: hwa 0.3s cubic-bezier(0.1, 0.7, 0.4, 1) forwards;
+}
+.halfword.b {
+  clip-path: polygon(-5% 66%, 105% 38%, 105% 120%, -5% 120%);
+  animation: hwb 0.3s cubic-bezier(0.1, 0.7, 0.4, 1) forwards;
+}
+@keyframes hwa {
+  30% {
+    transform: none;
+  }
+  to {
+    transform: translate(26px, -13px) rotate(-2.5deg);
+  }
+}
+@keyframes hwb {
+  30% {
+    transform: none;
+  }
+  to {
+    transform: translate(-20px, 15px) rotate(2deg);
+  }
+}
+.slashline {
+  position: fixed;
+  z-index: 41;
+  height: 12px;
+  pointer-events: none;
+  background: #fff;
+  clip-path: polygon(0 50%, 55% 0, 100% 50%, 55% 100%);
+  filter: drop-shadow(0 0 0 var(--ink));
+  animation: slashl 0.24s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+@keyframes slashl {
+  from {
+    scale: 0 1;
+  }
+  45% {
+    scale: 1 1;
+  }
+  to {
+    scale: 1 0;
+  }
+}
+/* ---- the other things a page is made of */
+.mrows {
+  display: grid;
+}
+.mrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 18px;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px 7px;
+  margin: 0 -12px;
+  text-align: left;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  position: relative;
+}
+.mrow b {
+  font-size: 18px;
+}
+.mrow span {
+  font-size: 15px;
+}
+.mrow em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 15px;
+}
+button.mrow:is(:hover, :focus-visible, [aria-pressed='true'], [aria-current='true']) {
+  background: var(--ink);
+  color: var(--cream);
+  outline: 0;
+}
+button.mrow:focus-visible {
+  box-shadow: inset 7px 0 0 var(--red);
+}
+.mrow.no {
+  opacity: 0.5;
+}
+.mtiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.mtile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 8px 6px 9px;
+  min-height: 104px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+}
+.mtile svg {
+  width: 52px;
+  height: 52px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button.mtile:is(:hover, :focus-visible, [aria-pressed='true'], [aria-current='true']) {
+  background: var(--ink);
+  color: var(--cream);
+  outline: 0;
+}
+button.mtile:focus-visible {
+  box-shadow: inset 0 -7px 0 var(--red);
+}
+.mtile.no {
+  opacity: 0.45;
+}
+.mfacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 30px;
+}
+.mfact b {
+  display: block;
+  font:
+    400 clamp(26px, 4.4vh, 40px) / 1.05 Dela,
+    Impact;
+}
+.mfact span {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mbar {
+  height: 14px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+.mbar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transform-origin: 0;
+}
+.mnote {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mbtn {
+  min-height: 48px;
+  padding: 10px 22px 11px 16px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+  font-size: 17px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.mbtn:is(:hover, :focus-visible) {
+  background: var(--red);
+  outline: 0;
+}
+.mbtn:focus-visible {
+  box-shadow: inset 0 -6px 0 var(--gold);
+}
+.mline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+/* a question over the top of all of it */
+#mn-ask {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  align-content: center;
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+#mn-ask > div {
+  background: var(--red);
+  color: var(--cream);
+  padding: 26px var(--pad) 30px;
+  display: grid;
+  gap: 10px;
+  clip-path: polygon(0 26px, 100% 0, 100% calc(100% - 26px), 0 100%);
+  padding-block: 48px;
+}
+#mn-ask h2 {
+  font-size: clamp(28px, 5.4vh, 54px);
+}
+#mn-ask .mbtn.yes {
+  background: var(--cream);
+  color: var(--ink);
+}
+#mn-ask .mbtn:is(:hover, :focus-visible) {
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: none;
+}
+/* a phone held up: they stand at the top, and the paper is cut across */
+@media (max-aspect-ratio: 9/10) {
+  #menu {
+    --cut: 7vw;
+    --head: 33vh;
+  }
+  #menu[data-leaf='wide'] {
+    --head: 24vh;
+  }
+  #menu[data-leaf='full'] {
+    --head: -8vw;
+  }
+  #menu[data-leaf='slim'] {
+    --head: 46vh;
+  }
+  :is(#mn-leaf, #mn-e1, #mn-e2) {
+    inset: var(--head) 0 0 0;
+    width: auto;
+    clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+  }
+  #mn-leaf {
+    padding: calc(var(--cut) + 6px) 0 54px;
+  }
+  #mn-e1 {
+    transform: translateY(-13px);
+  }
+  #mn-e2 {
+    transform: translateY(-6px);
+  }
+  #mn-h,
+  #mn-tabs {
+    padding-right: var(--pad);
+  }
+  #mn-b {
+    padding-right: var(--pad);
+  }
+  #mn-t {
+    font-size: 32px;
+  }
+  @keyframes mnleaf {
+    from {
+      translate: 0 30vh;
+    }
+  }
+}
+@media (max-height: 480px) {
+  #mn-leaf {
+    padding-top: 10px;
+    padding-bottom: 44px;
+  }
+  #mn-t {
+    font-size: 26px;
+  }
+  #mn-tabs {
+    padding-top: 0;
+  }
+  #mn-f {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .word {
+    font-size: clamp(22px, 8.4vh, 30px);
+  }
+}
+@media (forced-colors: active) {
+  #mn-leaf {
+    clip-path: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

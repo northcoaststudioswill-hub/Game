@@ -45,7 +45,7 @@ Replays: a fight is its start and what was pressed.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: about 1240 checks today. The page must stay under 3.4 MB, and under 1.1 MB sent.
+`node test/all.mjs` must pass before you finish: about 1240 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 `src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and
@@ -127,6 +127,22 @@ Aim for nothing at all in the first two hunts, and at most two new things in any
 - Any `Squid` is slime. `you.goo.shove(x, y, z)` pushes the soft part, `goo.string(A, B)` ties a string between two moving places,
   `goo.swallow(shape, colour, size)` puts something in it. What the head wears follows the head by itself.
 - On a dark floor marks have a pale edge. After changing any floor or body colour run `node test/colour.mjs`.
+
+## Menus (`menu*.js`)
+The owner looked at 1.1 and said: "We need this full game menus and everything built out." The fighting had been given everything and the menus were cream boxes full of
+text in the middle of a dimmed screen. That is over. What replaces it is one system, and everything that is not the fight goes into it.
+- **You cut what you choose.** `menu.word()` is a big word; the one you are on is on a red slab, and the one you pick is cut in two along the line of the sword (`menu.cut`).
+  Big words are for deciding where to go. Inside a page, use rows, tiles and buttons, which are quick.
+- **Paper, cut at the angle of the sword, right across the screen.** Never a box in the middle, never a dimmed game behind text. `leaf`: slim, half, wide, full, none.
+- **Somebody is always standing there.** The clear part is a drawn place (`menustand.js`, `FIELDS` has its colours) with a body in it, turned with a thumb or the other stick.
+  Show, do not list: a sword is in a hand and moving, a master is doing the blow you are reading about, a place is a small model of the place.
+- **One way in and out.** `menu.add(id, {...})`, `menu.open(id, arg, tab)`. Back always goes back one, tabs turn with [ ] or Q E or the shoulder buttons, the strip along the
+  bottom says what the buttons do on whatever is in your hands. `menu.ask()` for anything that cannot be undone; the safe answer is picked first.
+- The top of `src/menu.js` says what a screen is made of. If two pages need the same new part, it goes in `menu.js` and `menu.css`, small and named `m...`.
+- Words: sentence case, short, in the game's voice, but a menu says plainly what a button does. "Leave the hunt", never a riddle. Numbers mean something or are not shown.
+- Still true: nothing is shown before its turn (`c.has(id)`); what is locked may be a shape with a hint only if the thing it hints at has been met. A new player sees few things.
+- Must work with mouse, keys only, pad only and one thumb; at 1280x720, 1920x1080, 740x360, 390x844 and with the text size at its largest; with movement off. 44 px to touch.
+- `panel` is 'menu' for all of them. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place
 `src/firstplots.js` is where everything on the shore stands. It is a long island now, the camera goes with you, and it is only as big as the people on it.

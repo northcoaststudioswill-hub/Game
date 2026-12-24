@@ -1,7 +1,7 @@
 // node build.mjs          -> dist/index.html, one self-contained file, and release/: a version to open and a version to host, each with a zip
 // node build.mjs [folder] -> folder/index.html and nothing else. SITE=https://... says where the hosted one will live, for link previews
 // Spaces are squeezed out of the script; names are kept, so an error still says where it was.
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import fs from 'fs';
 import { sounds } from './tools/pack.mjs';
 const out = process.argv[2] || 'dist';
@@ -28,6 +28,13 @@ const r = await build({
   bundle: true,
   format: 'iife',
   write: false,
+  plugins: [
+    {
+      // the look of a thing, next to the thing: import CSS from './menu.css' is its text, packed
+      name: 'css',
+      setup: (b) => b.onLoad({ filter: /\.css$/ }, async (a) => ({ contents: (await transform(await fs.promises.readFile(a.path, 'utf8'), { loader: 'css', minify: true, target: 'es2021' })).code, loader: 'text' })), // prettier-ignore
+    },
+  ],
   target: 'es2021',
   legalComments: 'none',
   charset: 'utf8',

@@ -51,6 +51,9 @@ import { Ringside } from './ringside.js'; // the ring on the shore, trials, repl
 import { Kid } from './kidplay.js'; // the student
 import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
+import { Menu } from './menu.js'; // every full screen that is not the game: DESIGN.md, "Menus"
+import { front } from './menufront.js'; // the words on the title
+import { larderScreen } from './menularder.js';
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
 import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
@@ -229,7 +232,7 @@ function show(id, first) {
   } else if (document.activeElement) document.activeElement.blur();
 }
 function navUI() {
-  const P = panel && $(panel);
+  const P = panel && $(panel === 'menu' && !$('mn-ask').hidden ? 'mn-ask' : panel);
   if (!P || !(I.inp.nav || I.inp.ok)) return; // looking for every button on the page is not cheap
   const F = [...P.querySelectorAll('button,input,textarea,summary')].filter(
     (b) => b.offsetParent && !b.disabled && b.tabIndex >= 0,
@@ -273,13 +276,14 @@ function navUI() {
           A.play('ui');
         }
         // nothing to choose that way, but there may be more to read
-        const sc = a.closest('.sheet');
+        const sc = a.closest('.sheet,#mn-b');
         if (sc && (n === 'u' || n === 'd') && (!b || Math.abs(b.getBoundingClientRect().y - r.y) > innerHeight * 0.7))
           sc.scrollBy({ top: (n === 'u' ? -0.4 : 0.4) * innerHeight, behavior: still() ? 'auto' : 'smooth' });
       }
     }
   }
-  if (I.inp.ok && panel !== 'cards' && a && ['BUTTON', 'SUMMARY'].includes(a.tagName) && F.includes(a) && !fresh()) a.click();
+  if (I.inp.ok && panel !== 'cards' && a && ['BUTTON', 'SUMMARY'].includes(a.tagName) && F.includes(a) && !fresh())
+    (menu.hand(), a.click());
 }
 // someone still mashing when a choice appears has not chosen anything
 const fresh = () =>
@@ -1102,7 +1106,7 @@ const ship = new Ship({
 });
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
-  menu = () => show(mode === 'shore' ? null : 'title');
+  goUp = () => show(mode === 'shore' ? null : 'title');
 // Home is the shore, once you have been taught the first cut. o: { from, end, rush }
 let news = null; // what has just turned up on the shore, if anything
 function home(o = {}) {
@@ -2409,6 +2413,28 @@ function title() {
   $('hud').classList.remove('on');
 }
 
+// every full screen (menu.js). Each has a file of its own: menu*.js
+const menu = new Menu({
+  R, A, I, show, still, glyph,
+  panel: () => panel,
+  opt: () => opt,
+  led,
+  store,
+  has: (k) => unfold.has(k),
+  run: () => run,
+  sim: () => sim,
+  dress: (q) => dressAs(q, led(), run),
+}); // prettier-ignore
+front(menu, { title });
+menu.add('larder', larderScreen(menu.c));
+// whoever this is, wearing whatever they had on
+function dressAs(q, L, r) {
+  const eaten = r ? r.eaten : (L.lastHunt || {}).eaten || [];
+  eaten.forEach((k) => MASTERS[k] && k !== 'first' && q.mutate(k));
+  if (r && r.p) (dress(q, Object.keys(r.p.mut)), Object.keys(r.p.fus || {}).forEach((k) => wear(q, k)));
+  if (L.grow) for (const k of Grow.wearing(L.grow, L, eaten)) Keep.wear(q, k, (L.grow.turn || {})[k] || 0);
+  q.setBlade(r && r.p ? r.p.blade : L.blade);
+}
 // somebody else's save, as they were when they last came home, standing where you are standing. Drawn into a small canvas (ship.js)
 let snapT = null;
 function portrait(save, cv) {
@@ -2420,11 +2446,7 @@ function portrait(save, cv) {
     pc = new THREE.PerspectiveCamera(30, w / h, 0.5, 120),
     was = [you.g.visible, you.w.visible];
   try {
-    const eaten = r ? r.eaten : (L.lastHunt || {}).eaten || [];
-    eaten.forEach((k) => MASTERS[k] && k !== 'first' && q.mutate(k));
-    if (r && r.p) (dress(q, Object.keys(r.p.mut)), Object.keys(r.p.fus || {}).forEach((k) => wear(q, k)));
-    if (L.grow) for (const k of Grow.wearing(L.grow, L, eaten)) Keep.wear(q, k, (L.grow.turn || {})[k] || 0);
-    q.setBlade(r && r.p ? r.p.blade : L.blade);
+    dressAs(q, L, r);
     you.vis(false);
     q.vis(true);
     for (let i = 0; i < 24; i++) q.update({ x: 0, z: 0, y: 0, a: 0.25, st: 'free', t: 0, low: 0 }, 1 / 30);
@@ -3699,19 +3721,20 @@ function frame(now) {
   quietT += raw;
   // most of a battery goes on frames in which nothing happens. While nobody has touched anything, only some of them are worked out at all:
   // one in five while it is paused, one in three once a menu or the shore has been left alone for a while, one in two before that
-  const nap = ring.on
-    ? 1
-    : paused
-      ? drawn > 2 && quietT > 0.4
-        ? 5
-        : 1
-      : mode === 'fight'
-        ? 1
-        : quietT > 30
-          ? 3
-          : panel && quietT > 4
-            ? 2
-            : 1;
+  const nap =
+    ring.on || (menu.on && quietT < 20)
+      ? 1
+      : paused
+        ? drawn > 2 && quietT > 0.4
+          ? 5
+          : 1
+        : mode === 'fight'
+          ? 1
+          : quietT > 30
+            ? 3
+            : panel && quietT > 4
+              ? 2
+              : 1;
   napped = (napped + 1) % 60;
   if (napped % nap) {
     owed += raw;
@@ -3745,6 +3768,7 @@ function step(dt, rest = false) {
   }
   const i = I.poll(aimAt);
   if (i.any) woke();
+  menu.frame(dt, i);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (ring.keys(i, dt));
   else if (i.pause && run && mode === 'fight' && !paused) {
@@ -3775,7 +3799,7 @@ function step(dt, rest = false) {
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
     if (i.back || i.pause) (ship.back(), pell.shut());
-    if ((panel === 'larder' || panel === 'blades') && i.back) menu();
+    if ((panel === 'larder' || panel === 'blades') && i.back) goUp();
     if (panel === 'tides' && i.back) depths.back();
     if (panel === 'upage' && i.back) upper.shut();
     if (panel === 'pack' && (i.back || i.pause)) coast.back();
@@ -3791,6 +3815,12 @@ function step(dt, rest = false) {
     i.swap = 0;
   }
   sims(dt);
+  if (menu.on) {
+    // somebody is standing beside the page, and nothing else is drawn
+    menu.draw3(dt);
+    A.tick();
+    return I.clear();
+  }
   // the tests step through hours of this with nobody looking. The picture never moves a fight, so they draw one frame in so many
   if (window.__etsDry > 1 && ['fight', 'wait', 'dead'].includes(mode) && !panel && ++hudT % window.__etsDry) return I.clear();
   if (!paused || ring.redraw()) {
@@ -3935,13 +3965,13 @@ const on = (id, f) => {
 };
 on('b-new', () => (sv2().tutDone ? home({ from: 'new' }) : begin()));
 on('b-rush', () => pickBlade(true));
-on('b-lard', larder);
-on('b-lback', menu);
+on('b-lard', () => menu.open('larder'));
+on('b-lback', goUp);
 on('b-saves', () => ship.saves());
 on('b-marks', () => ship.marks());
 on('b-about', () => ship.about());
 on('sm-ma', () => ship.marks());
-on('b-bback', menu);
+on('b-bback', goUp);
 on('b-cont', () => story.before(cont));
 on('b-opt', opts);
 on('b-popt', opts);
@@ -4063,6 +4093,7 @@ function self0() {
   setTimeout(start, 4000);
 }
 window.__ets = {
+  menu,
   wide,
   live,
   first,
