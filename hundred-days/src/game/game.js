@@ -52,7 +52,7 @@ import { navigate } from './ui/nav.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
-const BUILD = 'playtest 7 (C.2)';
+const BUILD = 'playtest 8 (C.3)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 14; // evenings; by daylight 12. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 18.8;

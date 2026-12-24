@@ -97,6 +97,27 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.3: off the ground (build "playtest 8 (C.3)")
+
+![Up the frozen washing, on a phone](img/parkour-stillness.jpg)
+![A wall run, a kick and two bars, on a phone](img/parkour-wall.jpg)
+
+"More parkour development." The plan and the as-built notes are in `PARKOUR.md`. Everything is on the one jump button: hold to hold on, let go to go.
+
+- **Moves:** wall run and kick, hang and shimmy, bars, poles, awnings that bounce, beams, drop and catch, a roll that keeps her speed, a dive on to
+  somebody that opens the fight. `flow` rewards keeping going.
+- **Places:** nine lines, and ten flights of stopped things in the Stillness that wake under her and fall.
+- **Reasons:** a surge to outrun (about days 40 and 70), a chase each way, top-window post, a pale courier (her own best run), Tamsin's lesson.
+- **Checked on the release build:** by finger: run, talk of the city, fights both ways up, every menu; 37 of 38 lines and flights by thumb; 48 of 48
+  random starts from the roofs, none lost or stuck; saves, Low Water; a playtest 7 save goes on; 13 played days (early, middle, late) with no errors.
+- **Draw cost:** plaza about +1% on day 3. On day 94, with the grey on screen, up to 3 or 4 more draws and 8 to 10% more triangles in the plaza and the
+  east street, over the 3% this pass aimed for; those views are far lighter than the plaza in the morning.
+- **Known:** the Builders' Way Up goes wrong about one time in eight for ordinary hands (she catches the ladder instead); `touch.cjs --part walk` still trips
+  on a vault; washing over the west street can fill the top of an upright screen for a moment; no splash when she falls in the canal.
+- **Not checked:** a real phone, a real pad, by ear; chases and the surge by finger.
+
+---
+
 ## Pass C.2: Open Air (build "playtest 7 (C.2)")
 
 ![Main menu, walking, talking, fighting](look/open-1.jpg)
