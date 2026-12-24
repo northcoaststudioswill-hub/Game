@@ -13,7 +13,7 @@ const clock = fs.readFileSync(path.join(__dirname, 'player.cjs'), 'utf8').match(
 const inPage = () => {
   const G = __api.G, P = G.player, M = P.move, S = __flow, PI = Math.PI, E = PI / 2, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), sc = (q, r) => Math.hypot(q[0] - P.pos.x, q[1] - P.pos.z) < r;
   const L = {
-    scaffold: { at: [15.6, -0.6, 0, E + 0.3], steps: [{ p: [18.3, -1.6], do: 'hold' }, { p: [22.2, -3.1], s: 0.45 }, { p: [24.6, -3.9], s: 0.45 }, { p: [26.9, -4.4], s: 0.5 }, { p: [28.4, -4.5], do: 'hold', r: 1.35, any: 1 }], to: [28.6, -4.6, 7.0, 1.8], t: 12 },
+    scaffold: { at: [15.6, -0.6, 0, E + 0.3], steps: [{ p: [18.3, -1.6], do: 'hold' }, { p: [22.2, -3.1], s: 0.45 }, { p: [24.6, -3.9], s: 0.45 }, { p: [26.9, -4.1], s: 0.5 }, { p: [28.4, -4.1], do: 'hold', r: 1.35, any: 1 }], to: [28.6, -4.3, 7.0, 1.8], t: 12 },
     market: { at: [4.7, 20.6, 8.2, PI], steps: [{ p: [3.75, 18.9], r: 0.35 }, { p: [3.8, 17.6], do: 'press', r: 0.85 }, { p: [4.9, 12.5], any: 1, r: 1.1 }, { p: [8.8, 10.1], any: 1, r: 1.3 }], to: [11.4, 6.2, 0, 4.6], t: 12 },
     mast: { at: [13.0, 17.0, 10.2, PI + 0.8], steps: [{ p: [10.9, 15.6], r: 0.7 }, { p: [9.9, 14.6], do: 'hold', r: 0.9 }, { p: [8.4, 12.9], q: null }, { p: [7.6, 12.1], r: 0.7, do: 'hold' }, { p: [5.1, 8.3], s: 0.4 }, { p: [3.6, 6.4], s: 0.4 }], to: [3.6, 6.4, 0, 2.6], t: 14 },
     watch: { at: [-5.6, -21.6, 7.0, E], steps: [{ p: [-2.2, -21.2], do: 'press', r: 0.5 }, { p: [3.9, -20.4], r: 1 }, { p: [5.0, -18.6], r: 0.7 }, { p: [5.3, -17.7], do: 'hold', r: 0.6 }, { p: [4.5, -14], q: null }], to: [1.4, -8.2, 0, 3], t: 16 },
@@ -27,9 +27,11 @@ const inPage = () => {
     const steps = l.steps, m = M.mode; if (S.k === undefined || S.lineOf !== S.t0) { S.k = 0; S.lineOf = S.t0; S.rode = false; S.bar = null; }
     const s = steps[S.k], to = s ? (s.a && !(m === 'wall' && M.w.t > s.w - 0.2) ? s.a : s.p) : l.to; H.go(Math.atan2(to[0] - P.pos.x, to[1] - P.pos.z), 1); if (m === 'pole') S.rode = true;
     for (const th of [0.4, 0.55, 0.7]) H.when(S.k >= steps.length && m === 'swing' && M.w.om > 0 && M.w.th > th, 'press'); // left hanging
+    { const w = m === 'hang' && Math.floor(M.w.t / 0.5), n = M.stats.hangs; for (let i = 0; i < 6; i++) H.when(m === 'hang' && w > 0 && n - S.was.hangs === i + 1, S.down ? 'let' : 'press'); } // and up
     steps.forEach((q, j) => {
       const on = S.k === j; let c = false; if (on) { if (q.s !== undefined) c = m === 'swing' && M.w.q !== S.bar && M.w.om > 0 && M.w.th > q.s; else if (q.w !== undefined) c = m === 'wall' && M.w.t > q.w; else if ('q' in q) c = q.q === null ? S.rode && m !== 'pole' : m === 'pole' && M.w.t > q.q; else c = sc(q.p, q.r || 0.5) && (q.any || !m); }
-      const act = q.do || (q.s !== undefined || q.w !== undefined || typeof q.q === 'number' ? 'let' : null); if (act) H.when(c, act); H.when(!!q.do && S.k === j + 1 && !m && P.move.stats.leaps === S.lp && S.t - S.kt > 650, 'press'); // nothing came of it: again
+      const act = q.do || (q.s !== undefined || q.w !== undefined || typeof q.q === 'number' ? 'let' : null); if (act) H.when(c, act === 'let' && !S.down ? 'press' : act); if (on && !c && q.s !== undefined && !m && sc(q.p, 1.3)) { S.k++; S.kt = S.t; } // (got there without it)
+      for (const w of [650, 1500, 2300]) H.when(!!q.do && S.k === j + 1 && !m && P.move.stats.leaps - S.lp < (w > 700 ? 3 : 1) && S.t - S.kt > w && sc(q.p, 2.2), 'press'); // nothing came of it: again
       if (c) S.lp = P.move.stats.leaps; if (c) { if (m === 'swing') S.bar = M.w.q; S.k++; S.rode = false; S.kt = S.t; }
       H.when(q.q === null && S.k === j + 1 && !m, 'let'); // off the pole: a hand free again
       const n = steps[j + 1]; H.when(S.k === j + 1 && !!n && !q.do && (n.s !== undefined || 'q' in n) && act === 'let' && m === 'air' && M.airT > 0.2, 'hold'); // on for the next

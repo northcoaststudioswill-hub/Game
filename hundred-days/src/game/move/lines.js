@@ -16,7 +16,7 @@ import { onStreet } from './flights.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, SPAR = tint(F.wood, '#6d5138'), WOOD = tint(F.wood, '#a07a4e', { r: 0.8 });
 
 export const LINES = [
-  { id: 'scaffold', name: 'The Builders’ Way Up', from: [17.2, -1.4, 0, 1.6], by: [[25.6, -4.0, 3.3, 2.2]], to: [28.6, -4.6, 6.6, 2.6], easy: 'the ladder on Sundial House', says: 'From the kerb to the roofs, without a rung.' },
+  { id: 'scaffold', name: 'The Builders’ Way Up', from: [17.2, -1.4, 0, 1.6], by: [[26.4, -4.1, 4.8, 2.2]], to: [28.6, -4.6, 6.6, 2.6], easy: 'the ladder on Sundial House', says: 'From the kerb to the roofs, without a rung.' },
   { id: 'market', name: 'The Market Roofs', from: [4.0, 18.9, 7.0, 1.8], by: [[5.0, 12.4, 2.4, 2.4]], to: [11.2, 6.4, 0, 3.4], easy: 'the drainpipe', says: 'Perrin says he’s going to charge you for the bounce.' },
   { id: 'mast', name: 'Down the Mast', from: [11.6, 15.9, 9.5, 2.2], by: [[7.0, 10.7, 0.6, 3.2]], to: [3.6, 6.4, 0, 2.6], easy: 'the ladder at Rookery Row', says: 'Chimney to Heartwell. You could do it with your eyes shut, once.' },
   { id: 'watch', name: 'The Watch’s Pole', from: [-5.4, -21.4, 7.0, 2.2], by: [[4.2, -21.2, 7.2, 2.4], [5.1, -16.6, 1.5, 3.2]], to: [1.4, -8.2, 0, 3.0], easy: 'the rungs on the wall', says: 'It’s for emergencies. Nobody has ever said what sort.' },
@@ -51,8 +51,8 @@ function mark(k, x, y, z, yaw, post = true) { k.at(x, y, z, yaw, () => { if (pos
 export function cityPieces(W, R) {
   const k = W.k, O = W.obstacles, S = W.solids, at = (i, lx, lz) => { const s = S[i]; return [s.x + s.c * lx + s.s * lz, s.z - s.s * lx + s.c * lz]; };
   // the builders on the corner of the east street never came back for their irons
-  arm(k, R, [19.7, -3.62], [-0.12, 1], 2.3, 2.6, { cloth: '#b5523f' }); arm(k, R, [22.2, -4.35], [-0.12, 1], 2.4, 3.4, { cloth: '#d29a3e' }); arm(k, R, [24.6, -5.1], [-0.12, 1], 2.5, 4.2, { cloth: '#48727a' });
-  stage(k, R, 27.5, -4.6, [-1, 0], 2.6, 1.15, 3.35); mark(k, 18.0, 0, -2.62, PI * 1.5 + 0.3);
+  arm(k, R, [19.7, -3.62], [-0.12, 1], 2.3, 2.6, { cloth: '#b5523f' }); arm(k, R, [22.2, -4.35], [-0.12, 1], 2.4, 3.5, { cloth: '#d29a3e' }); arm(k, R, [24.6, -5.1], [-0.12, 1], 2.5, 4.4, { cloth: '#48727a' });
+  stage(k, R, 27.5, -4.15, [-1, 0], 2.3, 1.5, 4.8); mark(k, 18.0, 0, -2.62, PI * 1.5 + 0.3);
   // from the mast, on over the rug bar and one more
   { const a = 1.02, c = Math.cos(a), s = Math.sin(a), m = 9.75, h = 0.95; bar(k, R, V(c * m + s * h, 2.5, s * m - c * h), V(c * m - s * h, 2.5, s * m + c * h), 'rail', { obstacles: O, cloth: '#5d7f5c' }); }
   // what the Watch slides down when somebody rings
