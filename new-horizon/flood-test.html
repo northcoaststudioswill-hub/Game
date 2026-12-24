@@ -1674,7 +1674,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // reflections in what is on the screen: water, and floors with a polish. A material says how much it reflects in the scene
     // target's alpha (1 = not at all). Water is flat and level, so its pixels are put on the water's plane (P.ssr.water: a world
     // height; the depth buffer holds the floor under it) and rippled a little; a floor takes its slope from the depth buffer.
-    // Half size; a miss reflects one colour (P.ssr.room), so nothing is invented but the room's own light.
+    // Half size; a miss reflects the picture's softened edge over one colour (P.ssr.room).
     M.ssr = sm({ tex: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, camW: { value: new T.Matrix4() }, upV: { value: new T.Vector3() }, wY: { value: 0 }, clock: { value: 0 }, k: { value: 1 }, room: { value: new T.Vector3() } },
       DEPTH + 'uniform sampler2D tex; uniform vec3 room; uniform mat4 proj, camW; uniform vec2 texel; uniform vec3 upV; uniform float wY, clock, k; varying vec2 vUv;\n' +
       'void main() { gl_FragColor = vec4(0.0); float rf = 1.0 - texture2D(tex, vUv).a; if (rf < 0.05) return;\n' +
@@ -1683,12 +1683,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       '  vec2 w = vec2(sin(q.x * 3.1 + clock * 1.3 + sin(q.z * 2.3 + clock * 0.7) * 1.4), cos(q.z * 3.7 - clock * 1.1 + sin(q.x * 1.9 - clock * 0.5) * 1.4)) * 0.6 + vec2(sin(q.x * 9.0 - q.z * 4.0 + clock * 2.1), cos(q.z * 8.0 + q.x * 5.0 - clock * 1.8)) * 0.25;\n' +
       '  n = normalize(upV + (transpose3(mat3(camW)) * vec3(w.x, 0.0, w.y)) * 0.045 * fd); }\n' +
       ' else { v = normalize(p); vec3 a = viewPos(vUv + vec2(texel.x, 0.0)) - p, a2 = p - viewPos(vUv - vec2(texel.x, 0.0)), b = viewPos(vUv + vec2(0.0, texel.y)) - p, b2 = p - viewPos(vUv - vec2(0.0, texel.y)); n = normalize(cross(abs(a.z) < abs(a2.z) ? a : a2, abs(b.z) < abs(b2.z) ? b : b2)); if (dot(n, v) > 0.0) n = -n; if (dot(n, upV) < 0.8) return; }\n' +
-      ' vec3 r = reflect(v, n); vec2 cell = mod(floor(gl_FragCoord.xy), 4.0); float j = mod((cell.y * 4.0 + cell.x) * 5.0, 16.0) / 16.0, s = 0.09 + 0.02 * -p.z, t = s * (0.4 + j), pt = 0.0; vec2 hit = vec2(-1.0);\n' +
-      ' for (int i = 0; i < STEPS; i++) { if (r.z > 0.35) break; vec3 q = p + r * t; vec4 c = proj * vec4(q, 1.0); vec2 uv = c.xy / c.w * 0.5 + 0.5; if (c.w <= 0.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break; float dz = viewPos(uv).z - q.z;\n' +
+      ' vec3 r = reflect(v, n); vec2 cell = mod(floor(gl_FragCoord.xy), 4.0); float j = mod((cell.y * 4.0 + cell.x) * 5.0, 16.0) / 16.0, s = 0.09 + 0.02 * -p.z, t = s * (0.4 + j), pt = 0.0, kn = 0.0; vec2 hit = vec2(-1.0), last = vUv;\n' +
+      ' for (int i = 0; i < STEPS; i++) { if (r.z > 0.35) break; vec3 q = p + r * t; vec4 c = proj * vec4(q, 1.0); vec2 uv = c.xy / c.w * 0.5 + 0.5; if (c.w > 0.0) { last = clamp(uv, 0.03, 0.97); kn = 1.0; } if (c.w <= 0.0 || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break; float dz = viewPos(uv).z - q.z;\n' +
       '  if (dz > 0.0) { if (dz < (t - pt) * 1.6 + 0.12) { float lo = pt, hi = t; for (int m = 0; m < 4; m++) { float md = (lo + hi) * 0.5; vec3 q2 = p + r * md; vec4 c2 = proj * vec4(q2, 1.0); vec2 u2 = c2.xy / c2.w * 0.5 + 0.5; if (viewPos(u2).z > q2.z) { hi = md; uv = u2; } else lo = md; } hit = uv; break; } }\n' +
       '  pt = t; s *= 1.24; t += s; }\n' +
-      // off the edge of the picture, or past the last step: the room's own light, stronger toward the ceiling; hits near the edge melt into it
-      ' float got = hit.x < 0.0 ? 0.0 : 1.0; if (got < 0.5) hit = vUv; vec2 e = smoothstep(vec2(0.0), vec2(0.12), hit) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - hit); float see = got * e.x * e.y; vec3 amb = room * (0.55 + 0.9 * clamp(dot(r, upV), 0.0, 1.0)); float ct = clamp(dot(n, -v), 0.0, 1.0), fr = pow(1.0 - ct, water > 0.5 ? 4.0 : 2.5);\n' +
+      // off the edge of the picture, or past the last step: the softened picture where the ray was last seen (a ceiling goes on past the frame), over the
+      // room's own light, stronger toward the ceiling; hits near the edge melt into it
+      ' float got = hit.x < 0.0 ? 0.0 : 1.0; if (got < 0.5) hit = vUv; vec2 e = smoothstep(vec2(0.0), vec2(0.12), hit) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - hit); float see = got * e.x * e.y; vec3 amb = room * (0.55 + 0.9 * clamp(dot(r, upV), 0.0, 1.0)); if (got > 0.5) last = hit;\n' +
+      ' if (kn > 0.5 && see < 0.98) { vec3 far = vec3(0.0); for (int i = 0; i < 6; i++) { float a = float(i) * 1.047 + j * 1.047; far += min(texture2D(tex, clamp(last + vec2(cos(a), sin(a)) * vec2(0.035, 0.05), 0.01, 0.99)).rgb, vec3(1.2)); } amb = mix(amb, far / 6.0, 0.8); } float ct = clamp(dot(n, -v), 0.0, 1.0), fr = pow(1.0 - ct, water > 0.5 ? 4.0 : 2.5);\n' +
       ' float a0 = (water > 0.5 ? (0.10 + 0.80 * fr) * smoothstep(0.5, 0.85, rf) : rf * (0.16 + 0.84 * fr)) * k; see *= 1.0 - 0.6 * smoothstep(2.0, 12.0, t); vec3 col = mix(amb, min(texture2D(tex, hit).rgb, vec3(3.0)), see); a0 *= mix(0.75, 1.0, see); gl_FragColor = vec4(col * a0, a0); }', { STEPS: 14 });
     M.ssr.fragmentShader = M.ssr.fragmentShader.replace('void main()', 'mat3 transpose3(mat3 m) { return mat3(m[0].x, m[1].x, m[2].x, m[0].y, m[1].y, m[2].y, m[0].z, m[1].z, m[2].z); }\nvoid main()');
     // light shafts: march from each pixel toward the light, gathering the bright pass
@@ -13304,9 +13306,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
       var tm = null, map = mt.map; if (uv && map) { if (map.matrixAutoUpdate) map.updateMatrix(); tm = map.matrix.elements; }
       // two pieces built to the same line (a mattress and its bunk, a sign and its board) would share a plane and flicker through each other:
-      // each piece is made larger about its own middle by its own hair's breadth (0.3 to 3.6 mm). Patterned floors and papers stay as laid.
+      // each flat-sided piece is made larger about its own middle by its own hair's breadth (0.15 to 2.4 mm). Round things, the ship's long beams and patterned floors and papers stay as laid.
       var bb = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), gx = 0, gy = 0, gz = 0, mx = (bb.min.x + bb.max.x) / 2, my = (bb.min.y + bb.max.y) / 2, mz = (bb.min.z + bb.max.z) / 2;
-      if (!mt.map) { var hq = (Math.floor(Math.abs(e[12] * 73.1 + e[13] * 37.7 + e[14] * 91.3 + sx * 17 + sy * 29 + sz * 53) * 10) + pi * 7) % 16, gr = 0.0003 + hq * 0.00022, wx = (bb.max.x - bb.min.x) * sx, wy = (bb.max.y - bb.min.y) * sy, wz = (bb.max.z - bb.min.z) * sz; if (wx > 0.004) gx = 2 * gr / wx; if (wy > 0.004) gy = 2 * gr / wy; if (wz > 0.004) gz = 2 * gr / wz; }
+      if (!mt.map && /Box|Plane/.test(g.type)) { var hq = (Math.floor(Math.abs(e[12] * 73.1 + e[13] * 37.7 + e[14] * 91.3 + sx * 17 + sy * 29 + sz * 53) * 10) + pi * 7) % 16, gr = 0.00015 + hq * 0.00015, wx = (bb.max.x - bb.min.x) * sx, wy = (bb.max.y - bb.min.y) * sy, wz = (bb.max.z - bb.min.z) * sz; if (Math.max(wx, wy, wz) > 20) gr = 0; if (wx > 0.004) gx = 2 * gr / wx; if (wy > 0.004) gy = 2 * gr / wy; if (wz > 0.004) gz = 2 * gr / wz; }
       for (i = 0; i < n; i++) {
         x = src[i * 3]; y = src[i * 3 + 1]; z = src[i * 3 + 2]; x += (x - mx) * gx; y += (y - my) * gy; z += (z - mz) * gz; var o3 = (vo + i) * 3;
         if (SB) { var ax = Math.abs(sn[i * 3]), ay = Math.abs(sn[i * 3 + 1]), az = Math.abs(sn[i * 3 + 2]), up = ay >= Math.max(ax, az); SB[o3] = up ? x * sx : (ax > az ? z * sz : x * sx); SB[o3 + 1] = up ? z * sz : y * sy; SB[o3 + 2] = up ? 1 : 0; } // the worn look is laid by each piece's own shape (SURF_BAKED)
