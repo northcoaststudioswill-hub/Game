@@ -1,0 +1,1051 @@
+/* stopping, yourself, the stair, the shore, falling and coming home (menuheld.js and the three beside it). Everything here is .held something */
+body[data-panel='menu'] :is(#hud, #shore, #floats, #touch, #ouch) {
+  display: none !important;
+}
+#held-b {
+  display: none;
+  position: fixed;
+  right: 14px;
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 22;
+  width: 48px;
+  height: 48px;
+  background: var(--cream);
+  box-shadow: 0 0 0 2.5px var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+body[data-dev='touch']:is(
+    [data-panel='reward'],
+    [data-panel='doors'],
+    [data-panel='meet'],
+    [data-panel='choice'],
+    [data-panel='minfo'],
+    [data-panel='road']
+  ):not([data-place='shore'])
+  #held-b {
+  display: block;
+}
+.heldgrid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-areas: 'w n' 'w m';
+  grid-template-rows: auto 1fr;
+  gap: 8px clamp(18px, 3vw, 50px);
+}
+.heldgrid .heldwords {
+  grid-area: w;
+}
+.heldwords {
+  align-content: start;
+}
+body[data-panel='menu'] #mk {
+  inset: max(12px, env(safe-area-inset-top)) 12px auto auto !important;
+  transform: none !important;
+}
+.heldwords .word,
+.heldbig .word {
+  font-size: clamp(24px, 4.9vh, 50px);
+  min-height: 44px;
+}
+body:not([data-big]) .heldgrid .heldwords .word {
+  max-width: none;
+  white-space: nowrap;
+}
+.heldwords .word small {
+  font-size: 14px;
+}
+.heldnow {
+  grid-area: n;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding-top: 4px;
+}
+.heldmore {
+  grid-area: m;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+#mn-b :is(.heldnow, .heldmore) p {
+  font-size: 16px;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+#mn-b p.lead {
+  font-size: 18px;
+  font-weight: 700;
+}
+#mn-b .heldmore h3 {
+  font-size: 18px;
+  margin-top: 10px;
+}
+.heldstrip {
+  width: 100%;
+  max-width: 420px;
+  display: block;
+  overflow: visible;
+}
+.heldstrip .past {
+  fill: var(--ink);
+}
+.heldstrip .here {
+  fill: var(--red);
+}
+.heldstrip .yet {
+  fill: color-mix(in srgb, var(--ink) 20%, var(--paper));
+}
+.heldstrip :is(circle, path).dot {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.heldstrip .me {
+  fill: var(--gold);
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.heldlist {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.heldwant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+}
+.heldwant p {
+  grid-column: 1/3;
+  font-weight: 600;
+}
+.heldwant .mbar {
+  height: 10px;
+}
+.heldwant small {
+  font-size: 14px;
+  font-weight: 700;
+}
+.heldmore .mfacts {
+  margin-top: 10px;
+  gap: 6px 24px;
+}
+.heldmore .mfact b {
+  font-size: clamp(22px, 3.6vh, 32px);
+}
+/* yourself: what each thing is, said at the top, and the things under it */
+.heldread {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -14px -12px 0;
+  padding: 12px 12px 12px;
+  background: var(--paper);
+  border-bottom: 3px solid var(--ink);
+  min-height: 116px;
+  align-content: start;
+  display: grid;
+  gap: 3px;
+}
+.heldread b {
+  font:
+    400 24px/1.15 Dela,
+    Impact;
+}
+.heldread p {
+  font-size: 17px;
+  line-height: 1.34;
+}
+.heldread p.m {
+  font-size: 15px;
+}
+.heldread .mbtn {
+  justify-self: start;
+  margin-top: 6px;
+}
+.heldparts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 26px;
+}
+.heldg {
+  max-width: 100%;
+}
+.heldg .mtiles {
+  display: flex;
+  flex-wrap: wrap;
+}
+.heldg h3 {
+  margin-bottom: 6px;
+}
+.heldg .mtile {
+  width: 112px;
+  min-height: 112px;
+}
+.mtile svg .mis {
+  stroke: var(--fc, var(--red));
+  opacity: 0.55;
+  transform: translate(2px, 1.6px);
+}
+.mtile.col svg {
+  background: var(--fc);
+}
+.mtile.col svg .mis {
+  stroke: #fff;
+}
+.mtile small {
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--gold);
+  color: var(--ink);
+  padding: 0 7px 1px;
+}
+#menu .mtile[aria-pressed='true']:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--cream);
+}
+.mtile[aria-pressed='true']:not(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--gold) 55%, var(--paper));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.helddots {
+  display: flex;
+  gap: 4px;
+}
+.helddots u {
+  width: 11px;
+  height: 11px;
+  border: 2.5px solid currentColor;
+  border-radius: 50%;
+}
+.helddots .on {
+  background: currentColor;
+}
+@media (max-aspect-ratio: 9/10) {
+  .heldread {
+    max-height: 26vh;
+    overflow: auto;
+  }
+  .heldgrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'n' 'w' 'm';
+    grid-template-rows: none;
+  }
+  .heldwords .word {
+    font-size: clamp(24px, 4.4vh, 40px);
+  }
+  .heldg .mtile {
+    width: 104px;
+  }
+}
+@media (max-height: 480px) {
+  .heldgrid {
+    gap: 4px 22px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'n' 'w' 'm';
+    grid-template-rows: none;
+  }
+  .heldnow {
+    grid-template-columns: minmax(0, 170px) minmax(0, 1fr);
+    align-items: end;
+    gap: 2px 16px;
+    padding: 0;
+  }
+  .heldnow .heldstrip {
+    max-width: 190px;
+  }
+  #mn-b p.lead {
+    font-size: 15px;
+  }
+  .heldwords {
+    grid-template-columns: minmax(0, max-content) minmax(0, max-content);
+    column-gap: 26px;
+    margin-top: 6px;
+  }
+  /* large words on a small screen: what there is to press comes first */
+  body[data-big] .heldgrid {
+    grid-template-areas: 'w' 'n' 'm';
+  }
+  body[data-big] .heldsays {
+    order: 1;
+  }
+  #mn-b:has(.heldgrid) {
+    padding-top: 6px;
+  }
+  .heldwords .word {
+    font-size: 23px;
+  }
+  .heldwords .word small {
+    font-size: 13px;
+    margin: 0;
+  }
+  /* reading on one side, picking on the other: there is no room for one over the other */
+  #menu[data-screen='heldyou'] #mn-b {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 18px;
+  }
+  .heldread {
+    min-height: 0;
+    padding: 12px 0;
+    margin: -14px 0 0;
+    border: 0;
+    align-self: start;
+  }
+  .heldread b {
+    font-size: 19px;
+  }
+  .heldread p {
+    font-size: 15px;
+  }
+  .heldg .mtile {
+    min-height: 92px;
+    width: 98px;
+    font-size: 13px;
+  }
+  .mtile svg {
+    width: 40px;
+    height: 40px;
+  }
+}
+/* the stair: the floors down one side, everything known about one of them down the other */
+.heldst {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1fr);
+  gap: 6px clamp(20px, 2.6vw, 44px);
+  align-items: start;
+}
+.heldst .mrow {
+  min-height: 44px;
+  margin: 0 0 0 -12px;
+  padding: 4px 10px 5px 12px;
+}
+.heldst .mrow b {
+  font-size: 17px;
+  line-height: 1.15;
+}
+.heldst .mrow br,
+.heldst .mrow span:empty {
+  display: none;
+}
+.heldst .un b {
+  opacity: 0.6;
+}
+.heldst em {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.heldst em u {
+  text-decoration: none;
+  background: var(--gold);
+  color: var(--ink);
+  padding: 0 7px 1px;
+}
+/* how often you have been left there: a small puddle, with the number in it */
+.heldst em i,
+.heldrooms i {
+  font:
+    700 13px/1 Familjen,
+    sans-serif;
+  background: #8234e0;
+  color: #fff;
+  border-radius: 50% 46% 52% 44%/60% 56% 44% 40%;
+  padding: 4px 7px 5px;
+  min-width: 24px;
+  text-align: center;
+}
+.heldfloor {
+  display: grid;
+  gap: 8px;
+}
+.heldfloor > b {
+  font:
+    400 25px/1.1 Dela,
+    Impact;
+}
+.heldfloor small {
+  font-size: 14px;
+  font-weight: 700;
+}
+#mn-b .heldfloor p {
+  font-size: 16px;
+  line-height: 1.34;
+}
+.heldrooms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
+}
+.heldrooms li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 3px 6px;
+  text-align: center;
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+}
+.heldrooms li > b {
+  font:
+    400 22px/34px Dela,
+    Impact;
+  opacity: 0.55;
+}
+.heldrooms span {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.12;
+}
+.heldrooms svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.heldrooms .mis,
+.heldwho .mis {
+  display: none;
+}
+.heldrooms .past {
+  background: var(--ink);
+  color: var(--cream);
+}
+.heldrooms .now {
+  background: var(--gold);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.heldrooms i {
+  position: absolute;
+  right: -4px;
+  top: -6px;
+}
+.heldwho {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 6px 14px;
+}
+.heldwho > div {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.heldwho svg,
+.heldwho b {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.heldwho b {
+  font:
+    400 22px/34px Dela,
+    Impact;
+  text-align: center;
+  background: var(--ink);
+  color: var(--cream);
+}
+.heldwho strong::after {
+  content: '.';
+}
+@media (max-aspect-ratio: 9/10) {
+  .heldst {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* what there is to know stays at the top, and the floors go by under it */
+  .heldst .heldfloor {
+    order: -1;
+    position: sticky;
+    top: -14px;
+    z-index: 2;
+    background: var(--paper);
+    border-bottom: 3px solid var(--ink);
+    height: calc(27vh / var(--ts, 1));
+    margin: -14px 0 0 -12px;
+    padding: 12px 0 8px 12px;
+    overflow: auto;
+    align-content: start;
+  }
+  .heldst .mrow {
+    scroll-margin-top: calc(28vh / var(--ts, 1));
+  }
+}
+@media (max-height: 480px) {
+  .heldst {
+    grid-template-columns: minmax(130px, 0.7fr) minmax(0, 1fr);
+    gap: 4px 16px;
+  }
+  .heldst .mrow b,
+  .heldwho > div {
+    font-size: 14.5px;
+  }
+  .heldfloor > b {
+    font-size: 20px;
+  }
+}
+/* the shore */
+.heldsays {
+  border-left: 7px solid var(--gold);
+  padding: 1px 0 3px 14px;
+  max-width: 520px;
+}
+.heldsays small {
+  font-size: 14px;
+  font-weight: 700;
+}
+#mn-b .heldsays p {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.heldless {
+  margin-top: 6px;
+}
+.heldless .mbtn {
+  min-height: 44px;
+  font-size: 16px;
+  background: color-mix(in srgb, var(--ink) 11%, var(--paper));
+  color: var(--ink);
+}
+.heldless .mbtn:is(:hover, :focus-visible) {
+  background: var(--red);
+  color: var(--cream);
+}
+.heldface {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.heldmap {
+  display: block;
+  width: 100%;
+  max-height: 32vh;
+  overflow: visible;
+}
+.heldmap .sand {
+  fill: #f0cf92;
+  stroke: var(--ink);
+  stroke-width: 0.22;
+}
+.heldmap .wet {
+  fill: none;
+  stroke: #18b0a4;
+  stroke-width: 1.9;
+}
+.heldmap .st {
+  fill: var(--red);
+  stroke: var(--ink);
+  stroke-width: 0.12;
+}
+.heldmap .who {
+  stroke: var(--ink);
+  stroke-width: 0.17;
+}
+.heldmap .it {
+  fill: var(--ink);
+  opacity: 0.55;
+}
+.heldmap .ring {
+  fill: var(--gold);
+  stroke: var(--ink);
+  stroke-width: 0.16;
+}
+.heldmap .me {
+  fill: #8234e0;
+  stroke: #fff;
+  stroke-width: 0.2;
+}
+.heldmap .on :is(.who, .it) {
+  scale: 2;
+  stroke-width: 0.13;
+  opacity: 1;
+}
+.heldmap .on .it {
+  fill: var(--red);
+}
+.heldgo {
+  display: grid;
+  gap: 10px;
+}
+.heldgo h3 {
+  margin: 6px 0;
+}
+.heldgo .gl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.mbtn.gob {
+  min-height: 44px;
+  padding: 5px 16px 6px 10px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: color-mix(in srgb, var(--ink) 9%, var(--paper));
+  color: var(--ink);
+}
+body[data-big] .gob {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.gob svg {
+  width: 26px;
+  height: 26px;
+}
+.mbtn.gob.main {
+  background: var(--gold);
+}
+.mbtn.gob:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--cream);
+}
+.gob.nu::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+  flex: none;
+}
+.wn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 18px;
+  align-items: center;
+  border-left: 12px solid var(--w);
+  padding: 4px 0 8px 16px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.wn > div {
+  display: grid;
+  gap: 3px;
+}
+.wn small,
+.wn em {
+  font-size: 14px;
+  font-weight: 700;
+  font-style: normal;
+}
+.wn b {
+  font:
+    400 21px/1.16 Dela,
+    Impact;
+}
+#mn-b .wn p {
+  font-size: 16px;
+  line-height: 1.32;
+}
+.wn .later {
+  min-height: 44px;
+  font-size: 16px;
+}
+.wr {
+  display: grid;
+  align-content: start;
+}
+.wr .off {
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+}
+.wr .turn {
+  min-height: 44px;
+  text-align: center;
+  font-size: 14px;
+  padding: 4px 6px;
+  clip-path: none;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wr .turn:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--cream);
+}
+.wr .turn:disabled {
+  visibility: hidden;
+}
+.mtiles:has(.wr) {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+@media (max-aspect-ratio: 9/10) {
+  .heldgo:has(.tall) {
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;
+  }
+  .heldmap.tall {
+    max-height: none;
+    position: sticky;
+    top: 0;
+  }
+}
+@media (max-height: 480px) {
+  .heldmap {
+    max-height: 104px;
+  }
+  .wn b {
+    font-size: 17px;
+  }
+  #mn-b :is(.wn, .heldsays) p {
+    font-size: 15px;
+  }
+  .heldless .mbtn {
+    font-size: 15px;
+    padding: 6px 16px 7px 12px;
+  }
+}
+/* falling, endings, and how it went */
+#mn-b .heldsaid {
+  font-size: clamp(20px, 3.2vh, 27px);
+  font-weight: 600;
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+#mn-b .heldwhy {
+  font-size: 17px;
+  font-weight: 600;
+}
+.heldbig {
+  margin: 2px 0;
+}
+#menu:is([data-screen='dead'], [data-screen='ending']) .heldbig .word {
+  font-size: clamp(30px, 7.4vh, 74px);
+}
+/* what to press is always there, however much there is to read */
+#menu[data-screen='results'] .heldbig {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+#menu:is([data-screen='results'], [data-screen='ending']) .heldbig {
+  position: sticky;
+  bottom: -26px;
+  padding: 6px 0 24px 0.4em;
+  margin: 0 0 -24px -0.4em;
+  background: var(--paper);
+  z-index: 1;
+}
+#menu:is([data-screen='dead'], [data-screen='ending'], [data-screen='results']) #mn-t {
+  font-size: clamp(36px, min(8vh, 11vw), 84px);
+}
+.heldfar {
+  max-width: 330px;
+}
+.heldown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  align-items: center;
+}
+.heldown small {
+  font-size: 14px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+.heldown svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.heldown .mis {
+  display: none;
+}
+.heldfound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.heldfound svg {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-dasharray: 5 5;
+}
+.heldfound .on {
+  fill: var(--gold);
+  stroke-dasharray: none;
+}
+.heldfound span {
+  margin-left: 8px;
+}
+.heldfolk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.heldfolk button {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  align-content: start;
+  width: 96px;
+  padding: 7px 5px 8px;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.heldfolk svg {
+  width: 52px;
+  height: 52px;
+}
+.heldfolk span {
+  font-weight: 700;
+  padding: 0 7px 1px;
+  margin-top: 4px;
+  background: var(--gold);
+  color: var(--ink);
+}
+.heldfolk .ate span {
+  background: var(--red);
+  color: var(--cream);
+}
+.heldfolk .ate path:first-child {
+  stroke-dasharray: 5 4;
+}
+.heldfolk button:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--cream);
+  outline: 0;
+}
+.heldnums {
+  gap: 10px 34px;
+}
+.heldnums .mfact {
+  max-width: 230px;
+}
+.heldnums .mfact b {
+  font-size: clamp(34px, 7vh, 70px);
+  line-height: 1;
+}
+.heldnums .mfact small {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  background: var(--gold);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 1px 9px 2px;
+  margin-top: 3px;
+}
+.heldnews {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 8px 16px;
+}
+.heldnews > div {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 11px;
+  align-items: center;
+}
+.heldnews svg {
+  width: 46px;
+  height: 46px;
+  padding: 5px;
+  background: var(--ink);
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.heldnews .mis {
+  stroke: var(--red);
+  transform: translate(2px, 1.6px);
+}
+.heldnews small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+.heldnews b {
+  display: block;
+  font-size: 16.5px;
+  line-height: 1.18;
+}
+.heldnews span {
+  font-size: 14px;
+  line-height: 1.25;
+  display: block;
+}
+.heldmarks {
+  display: grid;
+  gap: 5px;
+}
+#mn-b .heldmarks p {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 600;
+  opacity: 0.72;
+}
+#mn-b .heldmarks .on {
+  opacity: 1;
+}
+.heldmarks svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.heldmarks .on svg {
+  background: var(--gold);
+  stroke-width: 4;
+}
+.heldin {
+  animation: heldin 0.3s calc(0.12s + var(--i) * 0.16s) cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+@keyframes heldin {
+  from {
+    opacity: 0;
+    translate: -40px 0;
+  }
+}
+body[data-still] #menu .heldin {
+  animation: none;
+}
+@media (max-aspect-ratio: 9/10) {
+  .wn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wn .later {
+    justify-self: start;
+  }
+  .heldnums {
+    gap: 8px 22px;
+  }
+  #menu:is([data-screen='dead'], [data-screen='ending']) .heldbig .word {
+    font-size: min(7.4vh, 8.4vw);
+  }
+  .heldnums .mfact b {
+    font-size: 40px;
+  }
+}
+@media (max-height: 480px) {
+  #menu:is([data-screen='dead'], [data-screen='ending'], [data-screen='results']) #mn-t {
+    font-size: 30px;
+  }
+  #mn-b .heldsaid {
+    font-size: 17px;
+  }
+  #mn-b .heldwhy {
+    font-size: 15px;
+  }
+  .heldfolk button {
+    width: 78px;
+    padding: 3px;
+  }
+  .heldfolk svg {
+    width: 34px;
+    height: 34px;
+  }
+  .heldfar {
+    max-width: 190px;
+  }
+  #menu[data-screen='results'] #mn-b {
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 8px 18px;
+    padding-top: 8px;
+  }
+  #menu[data-screen='results'] #mn-b > * {
+    grid-column: 1/3;
+  }
+  #menu[data-screen='results'] #mn-b > .heldstrip {
+    grid-column: 1;
+    align-self: center;
+  }
+  #menu[data-screen='results'] #mn-b > .heldstrip + * {
+    grid-column: 2;
+  }
+  .heldnums .mfact b {
+    font-size: 30px;
+  }
+  .heldbig .word {
+    font-size: 24px;
+  }
+}
+/* the largest words on the smallest screens: the pictures give way, not the words */
+@media (max-aspect-ratio: 9/10) {
+  body[data-big] .heldread {
+    max-height: calc(16vh / var(--ts, 1));
+    min-height: 0;
+  }
+  body[data-big] .heldg .mtile {
+    min-height: 80px;
+    padding: 5px 4px 6px;
+  }
+  body[data-big] .heldg .mtile svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-height: 480px) {
+  body[data-big] :is(.heldg, .wr) .mtile {
+    min-height: 60px;
+    padding: 4px;
+  }
+  body[data-big] :is(.heldg, .wr) .mtile svg {
+    width: 28px;
+    height: 28px;
+  }
+  body[data-big] .heldg h3 {
+    font-size: 14px;
+    margin: 0 0 3px;
+  }
+  body[data-big] #menu:is([data-screen='heldyou'], [data-screen='heldwear']) #mn-b {
+    padding-top: 6px;
+  }
+}
+/* how it went, on a phone held up: the numbers are what somebody looks for, so they are not behind the button */
+@media (max-aspect-ratio: 9/10) {
+  #menu[data-screen='results'] .heldstrip {
+    max-width: 210px;
+  }
+  #menu[data-screen='results'] #mn-b {
+    gap: 8px;
+  }
+  #menu[data-screen='results'] #mn-t {
+    font-size: 8.4vw;
+  }
+  .heldfolk button {
+    width: 82px;
+    padding: 2px 0 4px;
+  }
+  .heldfolk svg {
+    width: 38px;
+    height: 38px;
+  }
+  .heldnums {
+    order: -1;
+  }
+}

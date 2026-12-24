@@ -40,7 +40,7 @@ const PLAY = async (o) => {
     if (performance.now() - t0 > (o.ms || 50000))
       return { seen, end: 'time', at: P.run && [P.run.floor, P.run.room, P.run.door], mode: G.mode, panel: G.panel };
     const run = P.run,
-      p = G.panel,
+      p = G.at,
       m = G.mode;
     if (o.until && new Function('G', 'P', 'return ' + o.until)(G, P)) return { seen, end: 'until' };
     const k = [m, p, run && run.floor, run && run.room, Math.round(G.sim.t)].join();
@@ -75,9 +75,10 @@ const PLAY = async (o) => {
     } else if (p === 'reward' || p === 'doors') any[(R() * Math.min(3, any.length)) | 0].click();
     else if (p === 'dead') document.getElementById('b-retry').click();
     else if (p === 'ending') {
-      note('end:' + document.getElementById('en-t').textContent);
+      note('end:' + document.getElementById('mn-t').textContent);
       document.getElementById('b-end').click();
-    } else if (p === 'plcamp') return { seen, end: 'camp' };
+    } else if (p === 'results') document.getElementById('b-on').click();
+    else if (p === 'plcamp') return { seen, end: 'camp' };
     adv(24, null, false);
   }
   return { seen, end: 'max', mode: G.mode, panel: G.panel };
@@ -229,16 +230,17 @@ if (part('badly')) {
   await q.evaluate(() => (__ets.pell.enter('x'), adv(90), __ets.pell.set(), adv(60)));
   // not in the long grass, where nobody would ever find them
   await q.evaluate(() => ((__ets.pell.run.at = { key: 0, g: null }), __ets.pell.floorOr(), adv(30)));
-  const idle = await q.evaluate(PLAY, { idle: 1, until: `G.panel==='dead'&&P.run.fell>=4`, ms: 40000 });
+  const idle = await q.evaluate(PLAY, { idle: 1, until: `G.at==='dead'&&P.run.fell>=4`, ms: 40000 });
   const easy = await q.evaluate(() => [document.getElementById('b-easy').hidden, document.getElementById('dead-p').textContent]);
   ok('doing nothing: they fall, and are offered a hand', idle.end === 'until' && !easy[0], { ...idle, easy });
   const home = await q.evaluate(() => {
     document.getElementById('b-dquit').click();
+    const went = pastResults();
     adv(120);
     for (let i = 0; i < 12 && __ets.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(40));
-    return [__ets.panel, !!__ets.pell.saved];
+    return [__ets.panel, !!__ets.pell.saved, went];
   });
-  ok('and going home from there is the end of that climb', home[0] === 'plcamp' && !home[1], home);
+  ok('and going home from there is the end of that climb', home[0] === 'plcamp' && !home[1] && home[2], home);
   const s = await L(q);
   ok('which counts for something', s.n === 4 && s.by, { n: s.n, by: s.by });
 }

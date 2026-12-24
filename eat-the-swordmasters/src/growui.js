@@ -75,7 +75,6 @@ const CSS = `
 .dots{display:flex;gap:5px;margin:0 8px}.dots i{width:13px;height:13px;border:3px solid var(--ink);border-radius:50%}.dots i.on{background:var(--gold)}
 #bl-g{grid-template-columns:repeat(3,minmax(0,1fr))}#blades{overflow:auto}#blades .in{margin:auto}.bw{display:flex;flex-direction:column;gap:9px}.bw .blade{flex:1;width:100%}.blade .teach{font-size:14px;margin-top:auto;padding-top:6px}
 .formb{min-height:44px;background:var(--cream);box-shadow:inset 0 0 0 3px var(--ink);padding:7px 12px;font-weight:700;font-size:15px}.formb[aria-pressed=true]{background:var(--gold)}
-#pz .sw{display:grid;gap:4px;padding-bottom:9px;border-bottom:3px solid var(--ink)}#pz .sw .dots{margin:2px 0}#pz .gr b::before{content:'';display:inline-block;width:11px;height:11px;background:var(--fc);border:2px solid var(--ink);margin-right:7px}
 .bw:nth-child(3n+2) .pick{--pc:#ffd36b;--ac:#ff5fa8}.bw:nth-child(3n) .pick{--pc:#ff9f86;--ac:#fff4dc}.blade.pick.pick{gap:5px;animation:none;min-height:0}
 @media(min-width:761px){#blades h2{font-size:38px}#blades .in{gap:14px}.blade.pick svg,.blade.pick:nth-child(n) svg{height:58px;padding:5px 0}.blade.pick.pick>span{font-size:15px;line-height:1.35}}
 @media(max-width:760px){#bl-g{grid-template-columns:1fr}.kin,.dots{grid-column:2}.pick svg,.pick:nth-child(n) svg{grid-row:1/6}.kin{margin-top:2px!important}.dots{margin:0 6px}#fuse{padding:12px}#fuse .in{grid-template-columns:76px 1fr;padding:16px 18px;column-gap:14px}#fuse svg{width:76px;height:76px}#fuse p{font-size:16px}#reward .in{max-height:100%;overflow:auto;touch-action:pan-y;padding:0 8px 8px 0}body[data-panel=reward] #hud,body[data-panel=blades] #hud{opacity:0}}
@@ -151,6 +150,14 @@ const dots = (lv) => {
   return d;
 };
 // under a sword on the card you pick it from. Returns the card in a wrapper, with a choice of form once it has two
+// between the first form of a sword and the second
+export function turnForm(k) {
+  const m = structuredClone(H.led().mast || {});
+  m[k].form = m[k].form ? 0 : 1;
+  H.setLed({ mast: m });
+  H.play('ui');
+  H.armed(k);
+}
 function formB(k) {
   const b = el('button', 'formb'),
     f = () => {
@@ -159,14 +166,7 @@ function formB(k) {
       b.textContent = q.form ? `Second form: ${q.second.name}` : 'First form';
       b.title = q.second.desc;
     };
-  b.onclick = () => {
-    const m = structuredClone(H.led().mast || {});
-    m[k].form = m[k].form ? 0 : 1;
-    H.setLed({ mast: m });
-    H.play('ui');
-    H.armed(k);
-    f();
-  };
+  b.onclick = () => (turnForm(k), f());
   f();
   return b;
 }
@@ -176,23 +176,6 @@ const row = (name, desc, c, col) => {
   d.append(el('b', '', name), el('span', '', desc));
   return d;
 };
-// the pause sheet: your sword and what it knows, then what you have become, then the rest
-export function sheet(p, teach = true) {
-  const L = [],
-    B = BLADES[p.blade],
-    q = teach && F.mastery(H.led().mast, p.blade),
-    s = row(B.name, (q && q.form ? q.second.desc : B.desc) + (p.whet ? ` Sharpened ${p.whet} ${p.whet === 1 ? 'time' : 'times'}.` : ''), 'sw'); // prettier-ignore
-  if (q) {
-    s.append(dots(q.lv));
-    q.known.forEach((m) => s.append(row(m.name, m.desc)));
-    if (q.next) s.append(row('Next', F.tell(H.led().mast, p.blade).replace(/^It has taught you [^.]*\. /, '')));
-    if (q.second) s.append(row(q.second.name, q.second.desc), formB(p.blade));
-  }
-  L.push(s);
-  for (const f of F.FUSIONS)
-    if (p.fus[f.id]) L.push(row(f.name, `${f.desc} (${f.of.map((m) => F.mutation(m).name).join(', ')})`, 'gr', f.col));
-  return L;
-}
 export function artRow(p, k, forks = true) {
   const f = F.forkOf(p, k),
     n = F.RIPE - ((p.fed || {})[k] || 0),
@@ -204,10 +187,3 @@ export function artRow(p, k, forks = true) {
       (d && forks ? (seen('duet_' + d.id) ? ` Straight after ${TECHS[o].name}: ${d.name}.` : ` It hums whenever you think of ${TECHS[o].name}.`) : ''), // prettier-ignore
   );
 }
-export const mutRows = (p, kin = true) =>
-  [...MUTATIONS, ...DEEP]
-    .filter((m) => p.mut[m.id])
-    .map((m) => {
-      const k = !kin || F.spent(p, m.id) ? '' : F.kinship({ ...p, mut: { ...p.mut, [m.id]: 0 } }, m.id).goes;
-      return row(m.name, m.desc + (k ? ` Would go with ${k}.` : ''));
-    });

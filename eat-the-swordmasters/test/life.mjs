@@ -175,7 +175,7 @@ if (part('away')) {
       document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
     }, h);
   await hide(true);
-  const a = await p.evaluate(() => [__ets.panel, __ets.sim.t]);
+  const a = await p.evaluate(() => [__ets.at, __ets.sim.t]);
   await p.waitForTimeout(700);
   const c = await p.evaluate(() => __ets.sim.t);
   await hide(false);
@@ -192,7 +192,7 @@ if (part('away')) {
   const x = await p.evaluate(() => __ets.sim.p.x);
   await on(c + 1.4);
   const e = await p.evaluate((x) => [__ets.sim.t, Math.abs(__ets.sim.p.x - x), __ets.sim.p.st], x);
-  ok('hidden tab pauses, and stays paused', a[0] === 'pause' && c === a[1], a[0]);
+  ok('hidden tab pauses, and stays paused', a[0] === 'held' && c === a[1], a[0]);
   ok('coming back resumes with no key stuck down', d[0] === null && e[0] > c && e[1] < 0.6 && e[2] !== 'guard', e);
   // turning the phone in the middle of it
   const f = [];

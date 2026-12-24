@@ -100,7 +100,7 @@ if (part('set')) {
     o.speed = (s.t - t0) / (100 / 60);
     o.win = s.parryWin / (0.17 * s.diff.parry);
     o.still = document.body.dataset.still;
-    o.zoom = getComputedStyle(document.querySelector('#pause .sheet')).zoom;
+    o.zoom = getComputedStyle(document.querySelector('#mn-b')).zoom;
     o.b = document.getElementById('t-atk').getAttribute('style');
     // shake must not move the picture at all
     s.enemies.length = 0;
@@ -140,12 +140,10 @@ if (part('keys')) {
   const p = await open(b, { still: false });
   const at = () => p.evaluate(() => document.activeElement.id || document.activeElement.textContent.slice(0, 20));
   await p.waitForFunction(() => document.activeElement.id === 'b-new' && __ets.stage.t > 0.3);
-  await p.keyboard.press('ArrowRight');
-  await p.waitForTimeout(120);
+  // along the words on the title, or down them, until it is the one
+  for (let i = 0; i < 9 && (await at()) !== 'b-opt'; i++)
+    (await p.keyboard.press(i % 2 ? 'ArrowDown' : 'ArrowRight'), await p.waitForTimeout(120));
   await p.keyboard.press('Space');
-  // the word is cut in two first, by the page's own clock
-  await p.waitForFunction(() => __ets.panel === 'opts', null, { timeout: 8000 }).catch(() => 0);
-  await p.waitForTimeout(250);
   ok('Space cuts Options in two, and opens it', await until(p, () => __ets.panel === 'menu' && __ets.menu.top.id === 'options'), await at()); // prettier-ignore
   await p.waitForTimeout(200);
   const m0 = await p.evaluate(() => +document.getElementById('o-music').value),
@@ -236,10 +234,10 @@ if (part('pad')) {
   });
   st.push(await p.evaluate(() => __ets.mode));
   await go(9);
-  st.push(await p.evaluate(() => __ets.panel));
+  st.push(await p.evaluate(() => __ets.at));
   await go(1);
   st.push(await p.evaluate(() => String(__ets.panel)));
-  ok('pad alone: home, up the stair, fight, pause, resume', st.join() === 'shore,fight,pause,null', st.join());
+  ok('pad alone: home, up the stair, fight, pause, resume', st.join() === 'shore,fight,held,null', st.join());
 }
 for (const hand of ['right', 'left'].filter(part)) {
   const p = await open(b, {

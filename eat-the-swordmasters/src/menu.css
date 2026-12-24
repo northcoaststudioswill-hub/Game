@@ -35,7 +35,7 @@ body[data-panel='menu'] :is(#shore, #sh-go, #touch, #floats) {
   background: var(--paper);
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
-  padding: clamp(16px, 3.4vh, 40px) 0 62px;
+  padding: clamp(16px, 3.4vh, 40px) 0 calc(54px * var(--ts, 1));
 }
 #mn-e1 {
   background: var(--ink);
@@ -85,6 +85,30 @@ body[data-panel='menu'] :is(#shore, #sh-go, #touch, #floats) {
 body[data-big] #menu.on {
   display: block;
   overflow: hidden;
+}
+/* in the middle of the game: what is big already does not need to be bigger */
+body[data-big]
+  #menu:is(
+    [data-screen='held'],
+    [data-screen='heldyou'],
+    [data-screen='stairmap'],
+    [data-screen='shoremenu'],
+    [data-screen='heldgo'],
+    [data-screen='heldwants'],
+    [data-screen='heldwear'],
+    [data-screen='dead'],
+    [data-screen='ending'],
+    [data-screen='results']
+  ) {
+  #mn-h {
+    zoom: var(--ts, 1);
+  }
+  :is(#mn-t, .word) {
+    zoom: calc(1 / var(--ts, 1));
+  }
+  .word small {
+    zoom: var(--ts, 1);
+  }
 }
 /* the head */
 #mn-h {
@@ -166,6 +190,7 @@ body[data-big] #menu.on {
   display: grid;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
   gap: 12px;
   scrollbar-width: thin;
   scrollbar-color: var(--ink) transparent;
@@ -526,7 +551,7 @@ button.mtile:focus-visible {
     clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
   }
   #mn-leaf {
-    padding: calc(var(--cut) + 6px) 0 54px;
+    padding: calc(var(--cut) + 6px) 0 calc(52px * var(--ts, 1));
   }
   #mn-e1 {
     transform: translateY(-13px);
@@ -562,7 +587,7 @@ button.mtile:focus-visible {
 @media (max-height: 480px) {
   #mn-leaf {
     padding-top: 10px;
-    padding-bottom: 44px;
+    padding-bottom: calc(50px * var(--ts, 1));
   }
   #mn-t {
     font-size: 26px;

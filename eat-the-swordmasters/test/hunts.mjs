@@ -51,10 +51,10 @@ const L = await p.evaluate(
       const r = G.run,
         k = r ? h + '|' + r.floor + '|' + r.room : 'shore' + h;
       if (k !== key) ((key = k), room++);
-      const P = G.panel;
+      const P = G.at;
       if (P) {
-        const t = $('#' + P).innerText || '';
-        if (['came', 'pause', 'larder', 'shmenu', 'doors', 'reward'].includes(P) && !seen.has(P)) words = t.split(/\s+/).length;
+        const t = $(G.menu.on ? '#menu' : '#' + P).innerText || '';
+        if (['came', 'held', 'larder', 'shoremenu', 'doors', 'reward'].includes(P) && !seen.has(P)) words = t.split(/\s+/).length;
         log('panel ' + P, t);
       }
       if (P === 'doors')
@@ -79,8 +79,7 @@ const L = await p.evaluate(
         log('banner ' + $('#ban-a').textContent.replace(/x\d+/, ''), $('#ban-b').textContent);
       if ($('#fed').className === 'on') log('you wanted that', $('#fed').innerText);
       if ($('#tip').classList.contains('on')) log('lesson: ' + $('#tip-t').textContent, '');
-      if (P === 'dead')
-        log('dead: a gentler way', $('#dead').innerText.includes('gentler') || $('#dead').innerText.includes('softer') ? 1 : 0);
+      if (P === 'dead') log('dead: a gentler way', $('#b-easy') ? 1 : 0);
       if (G.sim.enemies.some((e) => e.hunter)) log('the hunter', '');
       if (G.sim.enemies.some((e) => e.guest && !e.hunter)) log('a master turns up early', '');
       if (G.sim.enemies.some((e) => e.elite)) log('an elite', '');
@@ -106,7 +105,7 @@ const L = await p.evaluate(
       look();
       if (++still % 12 === 0) await wait();
       if (G.mode === 'wipe') continue;
-      const P = G.panel,
+      const P = G.at,
         r = G.run;
       if (P === 'dead' && G.mode === 'dead') {
         deaths++;
@@ -138,7 +137,8 @@ const L = await p.evaluate(
         click('#cm-go');
         click('#cm-go');
       } else if (P === 'ending') click('#b-end');
-      else if (P === 'wants') click('#wt-b');
+      else if (P === 'results') click('#b-on');
+      else if (P === 'heldwants') G.menu.back();
       else if (P === 'shask') document.querySelectorAll('#sa-o button')[1].click();
       else if (P === 'minfo') {
         G.tale.finish && G.tale.finish();

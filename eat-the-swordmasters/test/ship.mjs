@@ -331,7 +331,7 @@ if (part('trouble')) {
       t = __ets.sim.t;
     x.loseContext();
     await new Promise((r) => setTimeout(r, 500));
-    const mid = [__ets.panel, __ets.sim.t - t < 0.4];
+    const mid = [__ets.at, __ets.sim.t - t < 0.4];
     x.restoreContext();
     await new Promise((r) => setTimeout(r, 900));
     document.getElementById('b-res').click();
@@ -344,7 +344,7 @@ if (part('trouble')) {
   });
   ok(
     'the machine takes the picture away and gives it back: paused, and then as it was',
-    gl.join() === 'pause,true,true,true,false',
+    gl.join() === 'held,true,true,true,false',
     gl.join(),
   );
   await p.evaluate(() => {

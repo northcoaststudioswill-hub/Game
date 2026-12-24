@@ -106,12 +106,12 @@ if (part('map')) {
     k('keydown', 'Escape');
     adv(2);
     k('keyup', 'Escape');
-    const paused = G.panel;
+    const paused = G.at;
     document.querySelector('#b-res').click();
     adv(5);
     return { moved, paused, after: G.panel };
   });
-  ok('the map answers the keyboard, and pausing gives it back', key.moved && key.paused === 'pause' && key.after === 'road', key);
+  ok('the map answers the keyboard, and pausing gives it back', key.moved && key.paused === 'held' && key.after === 'road', key);
   const at0 = await p.evaluate(() => __ets.run.road.at);
   await p.waitForTimeout(450);
   await p.evaluate(() => {
@@ -132,7 +132,7 @@ if (part('end')) {
     G.coast.arrived();adv(60);G.endIntro();adv(10);G.sim.p.hp=1;G.sim.damage(50,0,false);adv(200);
     const said=document.querySelector('#card-p').textContent;
     for(let i=0;i<20&&G.panel!=='road';i++){(document.querySelector('#card-b').click(),adv(20))}adv(60);
-    return {said,panel:G.panel,c:G.coast.R.node(J).c,kept:J.kept.join(),has:!!G.sim.p.mut.barbs,hp:G.sim.p.hp===G.sim.p.max,dead:document.querySelector('#dead').classList.contains('on')}})()`);
+    return {said,panel:G.panel,c:G.coast.R.node(J).c,kept:J.kept.join(),has:!!G.sim.p.mut.barbs,hp:G.sim.p.hp===G.sim.p.max,dead:G.at==='dead'}})()`);
   ok('going down is being carried back two places, whole, less one thing', r.panel === 'road' && r.c === 2 && r.kept === 'barbs' && !r.has && r.hp && !r.dead && /Barbed Suckers/.test(r.said), r); // prettier-ignore
   // and with something that only grows in people who have wanted it
   const late = await p.evaluate(() => {
@@ -153,7 +153,7 @@ if (part('end')) {
   // the end, both ways
   for (const went of [true, false]) {
     const e = await p.evaluate(`(()=>{const G=__ets;if(!G.run||!G.run.road){${go.replace('const G=__ets;', '')}}
-      const J=G.run.road,n=G.coast.R.chart(J).N.find(q=>q.kind==='end');J.at=n.id;J.path=[0,n.id];J.sea=n.c-2;J.kept=['eye'];G.coast.arrived();adv(60);G.endIntro();adv(20);
+      const J=G.run.road,n=G.coast.R.chart(J).N.find(q=>q.kind==='end');G.run.deeds.kill=9;J.at=n.id;J.path=[0,n.id];J.sea=n.c-2;J.kept=['eye'];G.coast.arrived();adv(60);G.endIntro();adv(20);
       const e=G.sim.enemies[0];e.hp=e.max*.6;G.sim.hurt(e,1,1,0,'tech');adv(80);const land1=G.sim.A.id;G.sim.brk(e);G.sim.bite(e);adv(3);const back=!!G.sim.p.mut.eye;
       e.hp=e.max*.2;G.sim.hurt(e,1,1,0,'tech');adv(80);const land2=G.sim.A.id;e.hp=1;e.st='idle';G.sim.hurt(e,9,1,0,'tech');adv(180);
       return {land1,land2,back,panel:G.panel,b:document.querySelector('#ch-eat').textContent}})()`);
@@ -163,13 +163,14 @@ if (part('end')) {
       document.querySelector(went ? '#ch-eat' : '#ch-sp').click();
       adv(60);
       const n = document.querySelectorAll('#card-p p').length;
-      for (let i = 0; i < 40 && G.panel !== 'ending'; i++) (document.querySelector('#card-b').click(), adv(20));
-      const t = document.querySelector('#en-t').textContent;
+      for (let i = 0; i < 40 && G.at !== 'ending'; i++) (document.querySelector('#card-b').click(), adv(20));
+      const t = document.querySelector('#mn-t').textContent;
       document.querySelector('#b-end').click();
+      const went0 = pastResults() && document.querySelector('#mn-t').textContent;
       adv(120);
-      return { n, t, end: G.store.get().ends.tide, run: G.store.get().run, done: G.store.get().led.road.done, eat: document.querySelector('#ch-eat').textContent, things: G.shore.things.filter((q) => ['rest', 'left', 'raft'].includes(q.id)).map((q) => q.id) }; // prettier-ignore
+      return { n, t, went0, end: G.store.get().ends.tide, run: G.store.get().run, done: G.store.get().led.road.done, eat: document.querySelector('#ch-eat').textContent, things: G.shore.things.filter((q) => ['rest', 'left', 'raft'].includes(q.id)).map((q) => q.id) }; // prettier-ignore
     }, went);
-    ok(`the end of the road, ${went ? 'going in' : 'staying out'}`, e.land1 === 'open2' && e.land2 === 'open3' && e.back && /^Go in/.test(e.b) && z.n === 5 && z.t === 'There and Back' && z.end && !z.run && /^Eat/.test(z.eat), { ...e, ...z }); // prettier-ignore
+    ok(`the end of the road, ${went ? 'going in' : 'staying out'}`, e.land1 === 'open2' && e.land2 === 'open3' && e.back && /^Go in/.test(e.b) && z.n === 5 && z.t === 'There and Back' && z.went0 === 'All the way along' && z.end && !z.run && /^Eat/.test(z.eat), { ...e, ...z }); // prettier-ignore
     ok('and the sea has been to the shore', z.things.length === 2 && z.things.includes('raft'), z.things.join());
   }
   // what follows you home up the stair

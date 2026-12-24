@@ -28,7 +28,7 @@ const b = await launch(),
     ...o,
   });
 const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swordmasters.v1'))),
-  st = (p) => p.evaluate(() => ({ mode: __ets.mode, panel: __ets.panel })),
+  st = (p) => p.evaluate(() => ({ mode: __ets.mode, panel: __ets.at })),
   adv = (p, n) => p.evaluate((n) => adv(n), n),
   press = async (p, k) => (await p.keyboard.press(k), await adv(p, 2)),
   // everybody in the room is broken and eaten, by the real rules, with the real button
@@ -71,12 +71,28 @@ if (part('lose')) {
   ok('fell', (await st(p)).panel === 'dead');
   await p.waitForTimeout(400);
   await p.click('#b-dquit');
-  await adv(p, 60);
+  await adv(p, 80);
+  const how = await p.evaluate(() => [
+    __ets.at,
+    document.querySelector('#mn-t').textContent,
+    document.querySelector('#mn-b').innerText,
+  ]);
+  ok(
+    'first how it went: where, who, what is new',
+    how[0] === 'results' &&
+      how[1] === 'Sent home' &&
+      /fall/.test(how[2]) &&
+      /wanted this|thought to count|had not known/i.test(how[2]),
+    how,
+  );
+  await p.waitForTimeout(400);
+  await press(p, 'Enter');
+  await adv(p, 80);
   ok('coming home stops to look at what it came to', (await st(p)).panel === 'came', await p.textContent('#cm-t'));
   const t = await p.evaluate(() => [...document.querySelectorAll('.pl')].map((e) => e.textContent));
   ok(
-    'it says what happened, one good thing about it, and one thing you got',
-    t.length === 3 && /You wanted this|had not known|sea brought|want next/.test(t[2]),
+    'then one good thing about it, and one thing the sea brought, and nothing that has been said already',
+    t.length === 2 && /sea brought|want next/.test(t[1]) && !/wanted this|You left|Sent home/.test(t.join()),
     t,
   );
   let s = await kv(p);
@@ -109,7 +125,7 @@ if (part('lose')) {
     );
   ok('walk up to the string', (await go('wants')) === 'wants');
   await press(p, 'KeyE');
-  ok('and turn over what is on it', (await st(p)).panel === 'wants' && (await p.locator('.wn').count()) === 3);
+  ok('and turn over what is on it', (await st(p)).panel === 'heldwants' && (await p.locator('.wn').count()) === 3);
   const first = await p.textContent('.wn:nth-child(1) b');
   await p.click('.wn:nth-child(1) .later');
   await adv(p, 2);
@@ -123,7 +139,7 @@ if (part('lose')) {
   // ---- the pool
   ok('walk up to the pool', (await go('pool', 1)) === 'pool');
   await press(p, 'KeyE');
-  ok('look in it', (await st(p)).panel === 'wear');
+  ok('look in it', (await st(p)).panel === 'heldwear');
   await p.click('.put:has-text("straw hat")');
   await adv(p, 3);
   s = await kv(p);
@@ -131,7 +147,7 @@ if (part('lose')) {
   await p.click('[aria-label="Turn The straw hat"]');
   await adv(p, 3);
   ok('at an angle', (await kv(p)).led.grow.turn.hat === 1);
-  await p.click('#wr-b');
+  await press(p, 'Escape');
   await adv(p, 3);
   // ---- setting out
   ok('walk up to a way out', (await go('way_planted', 0.4)) === 'way_planted');
@@ -154,9 +170,11 @@ if (part('lose')) {
   await press(p, 'Escape');
   ok(
     'the pause sheet says what you want, and how you set out',
-    /Planted/.test(await p.textContent('#pz')) && /You want/.test(await p.textContent('#pz')),
+    /Planted/.test(await p.textContent('#mn-b')) && /You want/.test(await p.textContent('#mn-b')),
   );
   await p.click('#b-quit');
+  await adv(p, 20);
+  await p.click('#mn-ask .yes');
   await adv(p, 60);
   ok(
     'leaving before anything happened is not a hunt',
@@ -277,14 +295,20 @@ if (part('end')) {
   });
   for (let i = 0; i < 40 && (await st(p)).panel !== 'ending'; i++)
     (await p.waitForTimeout(40), await p.evaluate(() => (document.getElementById('card-b').click(), adv(20))));
+  ok('the ending has its name up, large', /School|Half a Mouthful|One Who Ate/.test(await p.textContent('#mn-t')));
+  await p.waitForTimeout(400);
   await p.click('#b-end');
-  await adv(p, 60);
-  const t = await p.textContent('#came');
+  await adv(p, 90);
+  const t = await p.textContent('#mn-leaf');
   ok(
-    'winning comes home too',
-    (await st(p)).panel === 'came' && /All the way up/.test(t) && /You wanted this/.test(t) && /window/.test(t),
+    'winning says how it went',
+    (await st(p)).panel === 'results' && /All the way up/.test(t) && /You wanted this/.test(t) && /window/.test(t),
     t.slice(0, 220),
   );
+  await p.waitForTimeout(400);
+  await p.click('#b-on');
+  await adv(p, 100);
+  ok('and comes home too', (await st(p)).panel === 'came', await st(p));
   ok('nothing is left half done', !(await kv(p)).run && (await kv(p)).led.deeds.won === 1);
   await p.waitForTimeout(300);
   await p.click('#cm-go');
@@ -322,8 +346,9 @@ if (part('fits'))
       ...(w < 1000 ? { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : {}),
     });
     const over = [];
-    const fits = (id) =>
-      p.evaluate((id) => {
+    const fits = async (id) => {
+      await p.evaluate(() => document.getAnimations().forEach((a) => a.effect.getComputedTiming().iterations < 9 && a.finish())); // the paper has come in, and what is on it
+      return p.evaluate((id) => {
         const bad = [],
           P = document.getElementById(id),
           sc = [...P.querySelectorAll('*')].find(
@@ -331,7 +356,7 @@ if (part('fits'))
           );
         for (const e of P.querySelectorAll('.pl,.wn,button,h2,p,b,small,span,em')) {
           const r = e.getBoundingClientRect();
-          if (!r.width) continue;
+          if (!r.width || e.closest('[hidden]')) continue;
           if (r.left < -1 || r.right > innerWidth + 1 || (!sc && (r.top < -1 || r.bottom > innerHeight + 1)))
             bad.push(`${id}: ${e.className || e.tagName} is off the screen: ${e.textContent.slice(0, 30)}`);
           if (e.textContent && parseFloat(getComputedStyle(e).fontSize) < 13)
@@ -350,6 +375,7 @@ if (part('fits'))
         }
         return bad;
       }, id);
+    };
     // the longest arrival there is: two people, two good things, a record, a find, two wants met and more
     await p.evaluate(() => {
       __ets.goto(3, 0, ['cook', 'puppet'], ['toad', 'cook', 'puppet', 'moth', 'first']);
@@ -366,17 +392,20 @@ if (part('fits'))
       __ets.run.spared = ['toad'];
       __ets.home({ from: 'left' });
       adv(120);
-      document.getElementById('came').classList.add('all');
     });
+    over.push(...(await fits('menu')));
+    await p.evaluate(() => (__ets.menu.turn(1), adv(3)));
+    over.push(...(await fits('menu')));
+    await p.evaluate(() => (__ets.menu.turn(1), pastResults(), adv(120), document.getElementById('came').classList.add('all')));
     await p.waitForTimeout(1000);
     over.push(...(await fits('came')));
     await p.evaluate(() => (__ets.grow.shut(), __ets.grow.showWants(), adv(5)));
-    over.push(...(await fits('wants')));
-    await p.evaluate(() => (__ets.grow.shut(), __ets.grow.showWear(), adv(5)));
-    over.push(...(await fits('wear')));
+    over.push(...(await fits('menu')));
+    await p.evaluate(() => (__ets.menu.back(), __ets.grow.showWear(), adv(5)));
+    over.push(...(await fits('menu')));
     ok(`${w}x${h}: arrivals, wants and the pool all fit`, !over.length, [...new Set(over)].slice(0, 6));
     if (w === 390) {
-      await p.evaluate(() => (__ets.grow.shut(), adv(30)));
+      await p.evaluate(() => (__ets.menu.back(), adv(30)));
       const at = await p.evaluate(() => {
         const t = __ets.shore.things.find((q) => q.id === 'way_loud');
         return __ets.shore.proj(t.x, 0.3, t.z);

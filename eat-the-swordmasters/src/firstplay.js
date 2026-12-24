@@ -40,7 +40,7 @@ body[data-dev=touch] #tip.told{top:auto;bottom:auto}
 @keyframes ghost{0%,18%{transform:none}55%,82%{transform:translate(24px,-26px)}100%{transform:none}}
 @media(orientation:landscape) and (max-height:480px){#ghost{left:15%;bottom:86px}body[data-hand=left] #ghost{left:85%}}
 /* the pause sheet */
-#pz #pz-k{display:flex;flex-wrap:wrap;gap:6px 16px;border:0;padding:0 0 4px}#pz-k p{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;opacity:1}#pz-k kbd{font:700 14px Familjen,sans-serif;background:var(--ink);color:var(--cream);padding:2px 8px}#pz-k .guard kbd{background:var(--gold);color:var(--ink)}#pz-k .dash kbd{background:var(--red)}
+#pz-k{display:flex;flex-wrap:wrap;gap:6px 16px;border:0;padding:0 0 4px}#pz-k p{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;opacity:1}#pz-k kbd{font:700 14px Familjen,sans-serif;background:var(--ink);color:var(--cream);padding:2px 8px}#pz-k .guard kbd{background:var(--gold);color:var(--ink)}#pz-k .dash kbd{background:var(--red)}
 /* on a phone lying down the name of where you are goes beside your health, and not over whoever is there */
 @media(max-height:480px){#ban,body[data-dev=touch] #ban{top:9px;left:calc(30vw + 38px);right:186px}#ban #ban-a{font-size:19px}#ban #ban-b{font-size:13px;padding:1px 10px}body[data-dev=touch] #ban.low{top:auto;bottom:12px}}
 /* one thumb: the whole of the glass walks, and only the art keeps a button */

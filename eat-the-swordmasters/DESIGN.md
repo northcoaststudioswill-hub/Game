@@ -178,7 +178,16 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
 - The cards in a hunt keep their ids and are paper too (`menucards.js`, `menuset.css`). A button there with `data-k` is shown: a growth on your own body, a door by
   what is behind it (`GLIMPSE`). A new sort of door wants a line there, or it is only a lit doorway.
 - What nobody else writes down for the records is `led.setrec` (`menurecords.js`).
-- `panel` is 'menu' for all of them. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
+- In the middle of the game (`menuheld.js`, and `menustair.js`, `menushore.js`, `menuover.js` beside it): `held` (stopping), `heldyou`, `stairmap`, `shoremenu`,
+  `heldgo`, `heldwants`, `heldwear`, `dead`, `ending`, `results`. main.js makes one `heldUI` and tells it `pause` `shore` `fell` `end` `results` `room` `down`.
+  - Stopping shows the fight itself in the gap (`world: true`): the game's own camera, looking to one side. It is drawn once and left alone. Nothing about the fight may change
+    while it is stopped (`test/held.mjs` compares all of it), except the art you carry and the form of the sword, which are on the tape.
+  - Again (`dead`) is one press and is taken at once: `quick`. Never put anything in front of it, and never let it get slower. A new creature wants a line in `SAYS` in `menuover.js`.
+  - `reckon()` says how a hunt went. It comes before the story page and the arrival, and says what they then need not. What is new is worked out from `run.held0`, how things
+    stood as you set out. A new sort of ending calls `heldUI.end({ title, facts, lines, found, then })`.
+  - The map of the stair is read out of what is kept already: `run.heldway` (what was in each room) and `deeds.heldfell_<floor>_<room>` (where you fell; 9 is under the step).
+    A new floor wants a line in `SET` in `menutower.js`, so that you would know it from the other end of the beach.
+- `panel` is 'menu' for all of them, and `__ets.at` is which one it is. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place
 

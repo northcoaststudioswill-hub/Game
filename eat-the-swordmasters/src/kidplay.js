@@ -1514,17 +1514,6 @@ export class Kid {
   }
 
   // ------------------------------------------------------------ lists
-  pause(box) {
-    const r = this.c.run;
-    if (!r || !r.kid || !r.kid.on || !this.here) return;
-    const d = document.createElement('div'),
-      b = document.createElement('b'),
-      s = document.createElement('span');
-    b.textContent = this.name;
-    s.textContent = `Came with you. ${T.WAYNAME[K.styleOf(this.k)]}`;
-    d.append(b, s);
-    box.append(d);
-  }
   // for tests
   get K() {
     return K;

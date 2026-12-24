@@ -56,6 +56,7 @@ export class Stand {
   // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, set: what is round them, wait (longer, for something that takes some making), sil (only the shape of them: a colour), tick(o, t, dt, rig),
   // make(group, stand) -> { update(dt, t), dispose(), after(w, h, dt): once the camera is where it would be, air(): lights and haze of its own } }. Nothing: an empty floor
   // orbit: 1 walks the camera round them instead of turning them (menubout.js, where a whole fight is going on). near: how close it may come
+  // key: one that changes is somebody else, or the same body with something new on it. bare: no floor under them. low: how far to look down
   look(v) {
     if (typeof v === 'string') v = { who: v };
     const key = v ? [v.who, v.blade, v.key, v.make ? 1 : 0].join() : '';
@@ -77,6 +78,7 @@ export class Stand {
   put(v) {
     this.drop();
     this.sil = v ? v.sil : null;
+    this.floor.visible = this.rings.visible = !(v && v.bare);
     if (!v) return;
     this.t = 0;
     if (v.yaw != null) this.yaw = v.yaw;
@@ -148,18 +150,18 @@ export class Stand {
       ex = sin(way),
       ez = cos(way),
       out = S.d * 0.98;
-    this.cam.position.set(ex * out, H * 0.5 + S.d * 0.2 + (v.up || 0), ez * out);
+    this.cam.position.set(ex * out, H * 0.5 + S.d * 0.2 + (v.up || 0) - (v.low || 0), ez * out);
     if (this.jolt > 0) {
       this.jolt = max(0, this.jolt - dt * 2.4);
       const q = this.jolt * this.jolt * 0.9;
       this.cam.position.x += (Math.random() - 0.5) * q;
       this.cam.position.y += (Math.random() - 0.5) * q;
     }
-    this.cam.lookAt(0, H * 0.47, 0);
+    this.cam.lookAt(0, H * 0.47 - (v.low || 0), 0);
     this.cam.setViewOffset(w, h, (0.5 - S.x) * w, (0.5 - S.y) * h, w, h); // and it puts them where the room is
     // a sun behind them, always the same size on the screen
     const f = 40;
-    this.sun.position.set(-ex * f + ez * S.d * 0.04, H * 0.62, -ez * f - ex * S.d * 0.04);
+    this.sun.position.set(-ex * f + ez * S.d * 0.04, H * 0.62 - (v.low || 0), -ez * f - ex * S.d * 0.04);
     this.sun.quaternion.copy(this.cam.quaternion);
     this.sun.scale.setScalar(((S.d + f) / S.d) * H * 0.52);
     this.cam.updateMatrixWorld();

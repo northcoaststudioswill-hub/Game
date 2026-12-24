@@ -45,7 +45,7 @@ const HANDS = () => {
     }
     return k;
   };
-  window.shown = (id) => () => __ets.panel === id;
+  window.shown = (id) => () => __ets.at === id;
   window.btn = (id, t) => [...document.querySelectorAll(`#${id} button`)].find((q) => q.textContent.includes(t)).click();
 };
 const ready = async (o) => {
@@ -118,9 +118,9 @@ if (part('buttons')) {
     go(60, 1 / 60);
     const foes = G.sim.enemies.map((e) => e.k).join();
     window.__etsBot = B();
-    go(12000, 1 / 60, shown('ro'));
+    go(12000, 1 / 60, shown('results'));
     window.__etsBot = null;
-    return { foes, won: G.sim.won, text: document.querySelector('#ro .l').textContent, run: G.store.get().run || null, parry: G.store.get().led.deeds.parry || 0 }; // prettier-ignore
+    return { foes, won: G.sim.won, text: document.querySelector('#mn-b').textContent, run: G.store.get().run || null, parry: G.store.get().led.deeds.parry || 0 }; // prettier-ignore
   });
   ok('two masters picked and fought', duel.foes === 'reed,toad' && duel.won !== null, duel);
   ok('they have something to say about it', /“.+”/.test(duel.text) && !duel.run && !duel.parry);
@@ -133,8 +133,8 @@ if (part('buttons')) {
     while (n++ < 4) {
       document.querySelectorAll('.crs')[n % 3].click();
       go(30, 1 / 60);
-      go(12000, 1 / 60, () => G.panel === 'ro' || G.panel === 'rt');
-      if (G.panel === 'ro') break;
+      go(12000, 1 / 60, () => G.at === 'results' || G.at === 'rt');
+      if (G.at === 'results') break;
       go(20, 1 / 60);
     }
     window.__etsBot = null;
@@ -159,9 +159,9 @@ if (part('trials')) {
       G.ring.trial(id);
       go(90, 1 / 60, () => G.mode === 'fight');
       window.__etsBot = B({ sit: ['red', 'slow', 'weather'].includes(id) });
-      go(16000, 1 / 60, shown('ro'));
+      go(16000, 1 / 60, shown('results'));
       window.__etsBot = null;
-      if (G.panel !== 'ro' || document.querySelectorAll('#ro .mkl p').length !== 3)
+      if (G.at !== 'results' || document.querySelectorAll('#mn-b .heldmarks p').length !== 3)
         bad.push([id, G.panel, G.sim.won, G.sim.state]);
     }
     return bad;
@@ -182,17 +182,17 @@ if (part('same')) {
       K[j]();
       go(80, 1 / 60, () => G.mode === 'fight');
       window.__etsBot = B({ aim: j % 2 });
-      for (let q = 0; q < 6 && G.panel !== 'ro'; q++) {
-        go(260, DT[j], shown('ro'));
+      for (let q = 0; q < 6 && G.at !== 'results'; q++) {
+        go(260, DT[j], shown('results'));
         if (G.mode === 'fight' && !G.panel) {
           // a pause, a look at the options, and a stall
           key('KeyP');
           key('KeyP', 1);
           go(20 + q * 7, DT[j]);
-          if (G.panel === 'pause') document.getElementById('b-res').click();
+          if (G.at === 'held') document.getElementById('b-res').click();
         }
       }
-      go(20000, DT[j], shown('ro'));
+      go(20000, DT[j], shown('results'));
       window.__etsBot = null;
       out.push(G.ring.last);
     }
@@ -299,16 +299,16 @@ if (part('book')) {
     go(30, 1 / 60);
     out.ghost = !!G.ring.on.ghost && G.sim.enemies[0].k;
     window.__etsBot = B();
-    go(20000, 1 / 60, shown('ro'));
+    go(20000, 1 / 60, shown('results'));
     window.__etsBot = null;
-    out.tried = document.querySelector('#ro .l').textContent;
+    out.tried = document.querySelector('#mn-b').textContent;
     return out;
   }, code);
   ok('bad codes are refused politely and nothing moves', r.refuse.every(([q, m]) => q === 'bk' && m.length > 15) && new Set(r.refuse.map((q) => q[1])).size === 4, r.refuse.map((q) => q[1])); // prettier-ignore
   ok('somebody else’s fight plays to the end as it was', r.name === 'Auntie Salt' && r.at > 200 && r.end[0] === -1 && r.end[1] === 1 && r.end[2], [r.name, r.end]); // prettier-ignore
   ok('it stops, and goes back and on by one', r.frozen && r.same);
   ok('you can walk round it, but not off the set', Math.abs(r.yaw) <= 1.3 && r.back === 'shore', r.yaw);
-  ok('or try it from the same start, beside a ghost', r.ghost === 'cook' && /They took/.test(r.tried), r.tried);
+  ok('or try it from the same start, beside a ghost', r.ghost === 'cook' && /they took/i.test(r.tried), r.tried);
 }
 // ---- pictures: from a replay, and in the middle of a hunt without disturbing it
 if (part('pictures')) {
@@ -356,7 +356,7 @@ if (part('pictures')) {
     out.hung = G.ring.book.pics.length;
     btn('ph', 'Done');
     adv(2);
-    out.kept = was() === a && G.panel === 'pause' && G.sim.tape === T;
+    out.kept = was() === a && G.at === 'held' && G.sim.tape === T;
     document.getElementById('b-res').click();
     window.__etsBot = B();
     go(16000, 1 / 60, () => G.sim.state !== 'fight');
@@ -444,7 +444,7 @@ if (part('two')) {
       hold = (c, v) => D.keys.has(c) !== !!v && key(c, !v);
     out.rounds = 0;
     go(40000, 1 / 60, () => {
-      if (G.panel === 'ro') return true;
+      if (G.at === 'results') return true;
       const S = D.P.S,
         k = (D.zz = (D.zz || 0) + 1),
         dx = S[1].p.x - S[0].p.x,
@@ -463,22 +463,22 @@ if (part('two')) {
       return false;
     });
     out.wins = D.P.wins.slice();
-    out.head = document.querySelector('#ro h2').textContent;
-    btn('ro', 'Again');
+    out.head = document.querySelector('#mn-t').textContent;
+    btn('menu', 'Again');
     go(60, 1 / 60, () => G.mode === 'fight');
     go(5, 1 / 60);
     out.again = [G.mode, D.P.wins.join(), D.live];
     key('KeyP');
     key('KeyP', 1);
     go(3, 1 / 60);
-    out.pause = G.panel;
-    document.getElementById('b-quit').click();
+    out.pause = G.at;
+    leaveIt();
     go(90, 1 / 60);
     out.home = [G.mode, !document.getElementById('duo')];
     return out;
   });
   ok('two people, first to three, and straight back in', Math.max(...r.wins) === 3 && r.rounds >= 3 && r.again[0] === 'fight' && r.again[1] === '0,0' && r.again[2], r); // prettier-ignore
-  ok('and out again', r.pause === 'pause' && r.home[0] === 'shore' && r.home[1]);
+  ok('and out again', r.pause === 'held' && r.home[0] === 'shore' && r.home[1]);
 }
 // ---- a storage full of rubbish, and no storage at all
 if (part('two')) {
@@ -519,6 +519,7 @@ if (part('phone'))
       const G = __ets,
         out = [],
         look = (id) => {
+          document.getAnimations().forEach((a) => a.effect.getComputedTiming().iterations < 9 && a.finish()); // the paper has come in
           for (const e of document.querySelectorAll(`#${id} button,#${id} input,#${id} textarea`)) {
             if (!e.offsetParent && id !== 'tape' && id !== 'dril') continue;
             const r = e.getBoundingClientRect();
@@ -537,10 +538,10 @@ if (part('phone'))
       G.ring.trial('five');
       go(60, 1 / 60, () => G.mode === 'fight');
       window.__etsBot = B({ sit: 1 });
-      go(6000, 1 / 60, shown('ro'));
+      go(6000, 1 / 60, shown('results'));
       window.__etsBot = null;
-      if (G.panel !== 'ro' || !G.ring.g.got.five[1]) out.push(['five answers did not end', G.panel, G.ring.g.got.five]);
-      look('ro');
+      if (G.at !== 'results' || !G.ring.g.got.five[1]) out.push(['five answers did not end', G.at, G.ring.g.got.five]);
+      look('menu');
       const d = G.ring.last;
       G.ring.watch(d, { name: 'x' });
       go(60, 1 / 60, () => G.mode === 'fight');

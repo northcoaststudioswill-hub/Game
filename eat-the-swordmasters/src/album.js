@@ -192,7 +192,7 @@ export class Album {
     if (this.paused) {
       this.paused = 0;
       this.c.freeze(true);
-      return this.c.show('pause');
+      return this.c.show('menu');
     }
     this.c.show(null);
     this.R.show.dirty = 1;

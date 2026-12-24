@@ -191,13 +191,13 @@ if (part('load')) {
       n++;
       return f.apply(this, a);
     };
-    const at = G.panel;
+    const at = G.at;
     await wait(900);
     const paused = n;
     document.querySelector('#b-res').click();
     await wait(400);
     return { at, paused, after: n - paused };
   });
-  ok('a paused picture is drawn once and left alone', idle.at === 'pause' && idle.paused <= 1 && idle.after > 0, idle);
+  ok('a paused picture is drawn once and left alone', idle.at === 'held' && idle.paused <= 1 && idle.after > 0, idle);
 }
 await done(b);

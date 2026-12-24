@@ -45,8 +45,8 @@ body[data-pellrun=tut] #hp{visibility:hidden}
 #plcamp .in{width:min(440px,46vw);display:grid;gap:8px;grid-template-columns:1fr 1fr;max-height:100%;overflow:auto;touch-action:pan-y;padding:4px 10px 10px 4px}
 #plcamp h2{background:var(--ink);color:var(--cream);width:max-content;padding:.04em .34em .18em;font-size:clamp(26px,3.6vw,42px)}
 #plcamp p{background:var(--cream);padding:8px 14px 10px;font-size:16px;margin:0}
-#plcamp h2,#plcamp p,#pl-n,#plcamp .opt.go{grid-column:1/3}#plcamp .opt{min-height:48px}#plcamp .opt[data-new]::before{content:'';position:absolute;right:12px;top:12px;width:13px;height:13px;border-radius:50%;background:var(--red)}
-#plcamp .opt{position:relative}#pl-n{font-weight:700;background:var(--gold);width:max-content;padding:2px 12px}
+#plcamp h2,#plcamp p,#plcamp .opt.go{grid-column:1/3}#plcamp .opt{min-height:48px}#plcamp .opt[data-new]::before{content:'';position:absolute;right:12px;top:12px;width:13px;height:13px;border-radius:50%;background:var(--red)}
+#plcamp .opt{position:relative}
 #plbook{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 66%,transparent)}
 #plbook .in{width:min(980px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:var(--cream);padding:20px 24px 24px;display:grid;gap:12px;box-shadow:inset 0 0 0 5px var(--cream),inset 0 0 0 8px var(--ink),8px 8px 0 var(--ink)}
 #plbook h2{font-size:clamp(26px,3.8vw,42px)}#plbook h3{font:400 18px Dela,Impact;margin:6px 0 0}
@@ -55,8 +55,8 @@ body[data-pellrun=tut] #hp{visibility:hidden}
 #plbook .g b{font-size:16px}#plbook .g button[aria-pressed=true]{background:var(--gold)}#plbook .g :disabled{opacity:.55}
 #plbook .g .off{opacity:.5;background:none}#plbook .g small{font-size:13px;font-weight:700}
 #plbook .g .got{background:#c9f2df}
-@media(max-width:760px){body[data-pellrun] :is(#rw,#dr){grid-template-columns:minmax(0,1fr)!important}body[data-pellrun] .pick.pl{grid-template-columns:74px minmax(0,1fr)}#plcamp{align-items:flex-end;justify-content:center;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}#plcamp .in{width:min(480px,100%);max-height:60vh;gap:6px;grid-template-columns:1fr 1fr;padding:0}#plcamp .opt{min-height:46px;padding:9px 14px}#plcamp .opt b{font-size:16px}#plcamp h2,#plcamp p,#pl-n{grid-column:1/3}#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp .opt.go span{display:block}#plbook{padding:10px}#plbook .in{padding:16px 14px}#plbook h2{font-size:23px}#plb{width:40px;height:40px}}
-@media(max-height:480px){#plcamp .in{width:min(420px,52vw);gap:6px;grid-template-columns:1fr 1fr}#plcamp h2,#plcamp p,#pl-n,#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp p{font-size:14px;padding:5px 10px}#plcamp h2{font-size:24px}#plbook .in{padding:12px 16px}}
+@media(max-width:760px){body[data-pellrun] :is(#rw,#dr){grid-template-columns:minmax(0,1fr)!important}body[data-pellrun] .pick.pl{grid-template-columns:74px minmax(0,1fr)}#plcamp{align-items:flex-end;justify-content:center;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}#plcamp .in{width:min(480px,100%);max-height:60vh;gap:6px;grid-template-columns:1fr 1fr;padding:0}#plcamp .opt{min-height:46px;padding:9px 14px}#plcamp .opt b{font-size:16px}#plcamp h2,#plcamp p{grid-column:1/3}#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp .opt.go span{display:block}#plbook{padding:10px}#plbook .in{padding:16px 14px}#plbook h2{font-size:23px}#plb{width:40px;height:40px}}
+@media(max-height:480px){#plcamp .in{width:min(420px,52vw);gap:6px;grid-template-columns:1fr 1fr}#plcamp h2,#plcamp p,#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp p{font-size:14px;padding:5px 10px}#plcamp h2{font-size:24px}#plbook .in{padding:12px 16px}}
 .pick.pl em{background:var(--ink);color:var(--cream);width:max-content;max-width:100%}.pick .kin{display:block;font-size:13px;font-weight:700;margin-top:4px}
 .door.pl_stairs,.door.pl_stone,.door.pl_line,.door.pl_box,.door.pl_knock,.door.pl_basket{background:var(--cream)}.door.pl_stairs{--pc:#7fe0cf!important;--ac:#0f8f92}.door.pl_crowd{background:var(--cream);--pc:#5b2a9d!important;--ac:#ff5fa8}.door.pl_crowd svg{stroke:#fff4dc}.door.pl_stone{--pc:#c9c4ff!important;--ac:#7a68f0}.door.pl_line{--pc:#bfe8f2!important;--ac:#fff}.door.pl_box{--pc:#ffb596!important;--ac:#ff5a3c}.door.pl_knock{--pc:#ffc400!important;--ac:#ff5fa8}.door.pl_basket{--pc:#c8f03c!important;--ac:#0f8f92}
 `;
@@ -218,9 +218,6 @@ export class PellPlay {
     for (const k in W) $(k).textContent = W[k][on ? 1 : 0];
     $('ch-eat').querySelector('b').textContent = on ? 'Keep it' : 'Eat';
     $('ch-sp').querySelector('b').textContent = on ? 'Give it back' : 'Spare';
-    const d = $('dead').querySelector('h2');
-    this.dead0 = this.dead0 || d.textContent;
-    d.textContent = on ? 'Over you go' : this.dead0;
   }
   off() {
     this.unstand();
@@ -315,13 +312,9 @@ export class PellPlay {
         };
         return q;
       };
-    const sale = PR.forSale(L).some((l) => PR.canBuy(L, l.id)),
-      got = H.how && H.how.got;
+    const sale = PR.forSale(L).some((l) => PR.canBuy(L, l.id));
     box.replaceChildren(
       el('h2', 'd', T.CAMP.title),
-      ...(got && got.buttons
-        ? [Object.assign(el('div', '', `${got.buttons} ${got.buttons === 1 ? 'button' : 'buttons'}${got.blades.length ? `, and ${got.blades.length} new ${got.blades.length === 1 ? 'blade' : 'blades'} seen` : ''}`), { id: 'pl-n' })] // prettier-ignore
-        : []),
       el('p', '', H.line),
       ...(this.saved
         ? [b('on', T.CAMP.on, () => this.resume(), { go: 1 }), b('up', ['Start again', 'From the bottom.'], () => this.set())]
@@ -1057,12 +1050,9 @@ export class PellPlay {
     this.save();
     this.story(E.page, E.name, () => {
       c.mode('end');
-      this.last = { how: 'won', got, end };
-      $('en-t').textContent = E.name;
-      const m = Math.floor(run.time / 60),
-        s = Math.floor(run.time % 60);
-      $('en-s').textContent = `${run.eaten.length} kept, ${run.spared.length} given back, ${run.deaths} ${run.deaths === 1 ? 'fall' : 'falls'}, ${m}:${String(s).padStart(2, '0')} on ${DIFFS[run.diff].name.toLowerCase()}. ${got.buttons} buttons. Ways it can go: ${Object.keys(this.L.ends).length} of 2.`; // prettier-ignore
-      c.show('ending');
+      this.last = { how: 'won', got, end, run };
+      const n = Object.keys(this.L.ends).filter((k) => ['click', 'knock'].includes(k)).length;
+      c.held().end({ title: E.name, facts: [[run.eaten.length, 'kept'], [run.spared.length, 'given back']], lines: [], found: [n, 2], go: 'Home', then: () => this.home0() }); // prettier-ignore
     });
     c.A.music('lull', 0);
     this.ended = 1;
@@ -1078,7 +1068,9 @@ export class PellPlay {
     if (!this.ended) return false;
     this.ended = 0;
     this.run = null;
-    this.c.wipe(() => (this.c.stage.stop(), this.come('end', this.last)));
+    const how = this.last,
+      then = () => this.c.wipe(() => (this.c.stage.stop(), this.come('end', how)));
+    this.went(how.run, how.got, 'won', then);
     return true;
   }
   // down again. how: 'left', and it keeps, or 'fell', and that is that
@@ -1093,10 +1085,31 @@ export class PellPlay {
       got = this.settle(run, 'fell');
     }
     this.save();
-    c.wipe(() => {
-      this.run = null;
-      c.stage.stop();
-      run && run.drill ? this.camp() : this.come('stair', { how, got });
+    const then = () =>
+      c.wipe(() => {
+        this.run = null;
+        c.stage.stop();
+        run && run.drill ? this.camp() : this.come('stair', { how, got });
+      });
+    if (got) return this.went(run, got, how, then);
+    then();
+  }
+  // how a climb went, in the words of somebody who keeps things
+  went(run, got, how, then) {
+    const m = Math.floor(run.time / 60),
+      s = Math.floor(run.time % 60),
+      p = this.sim.p.pell;
+    let gone = 0;
+    this.c.mode('end');
+    this.c.held().open({
+      name: how === 'won' ? 'All the way up' : 'You came down',
+      sub: T.FLOORNAME[run.floor],
+      field: 'rose',
+      strip: this.c.held().strip({ f: run.floor, r: Math.min(run.room, PR.rooms(run)), n: PR.rooms(run), all: 5, rooms: (f) => PR.ROOMS[f], sub: T.FLOORNAME[run.floor] }), // prettier-ignore
+      big: [[got.buttons, got.buttons === 1 ? 'button' : 'buttons', got.buttons ? 'They go in the tin' : ''], [run.eaten.length, 'kept'], [run.spared.length, 'given back']], // prettier-ignore
+      news: got.blades.slice(0, 4).map((k) => ({ head: 'Never been in there before', name: DRAWS[k] ? DRAWS[k].name : 'Somebody’s', more: DRAWS[k] ? DRAWS[k].d : '', svg: this.c.held().mark(kindGlyph(k)) })), // prettier-ignore
+      rest: [['The climb', [['Time', `${m}:${String(s).padStart(2, '0')}`], ['Falls', run.deaths], ['Caught', Object.values(run.caught || {}).reduce((a, b) => a + b, 0)], ['Found', Object.keys(p.has).length], ['Folded together', Object.keys(p.fold).length]].filter(([, n]) => n !== 0)]], // prettier-ignore
+      go: [['on', 'Home', () => gone++ || then(), { id: 'b-on' }]],
     });
   }
   // ------------------------------------------------------------ falling over
@@ -1105,10 +1118,7 @@ export class PellPlay {
       run = this.run;
     c.mode('dead');
     if (run.drill) return c.later(() => this.back('left'), 1500);
-    run.deaths++;
-    run.fell++;
-    this.saved = { ...this.saved, deaths: run.deaths, fell: run.fell };
-    this.save();
+    this.fell1();
     c.slow(0.3, 1);
     c.A.sting('death');
     c.later(() => {
@@ -1117,12 +1127,21 @@ export class PellPlay {
         w = ['gold', 'red', 'early'].sort((a, b) => s[b] - s[a])[0],
         L = document.body.dataset.dev === 'touch' ? { guard: 'Catch', dash: 'Hop' } : c.label(),
         easy = run.fell >= 3 && run.diff !== 'tide',
-        p = $('dead-p');
-      p.hidden = false;
-      p.textContent = easy ? 'It could be gentler. Nobody up there would know.' : run.fell > 1 && s[w] ? T.FELLAT[w].replace('{guard}', L.guard).replace('{dash}', L.dash) : T.FELL[(run.deaths - 1) % 3]; // prettier-ignore
-      $('b-easy').hidden = !easy;
-      c.show('dead');
+        why = easy ? 'It could be gentler. Nobody up there would know.' : run.fell > 1 && s[w] ? T.FELLAT[w].replace('{guard}', L.guard).replace('{dash}', L.dash) : T.FELL[(run.deaths - 1) % 3]; // prettier-ignore
+      c.held().fell({ who: this.sim.foe ? this.sim.foe.k : null, pell: 1, n: run.deaths, sub: 'Over you go', easy, why });
     }, 1200);
+  }
+  fell1() {
+    const run = this.run;
+    run.deaths++;
+    run.fell++;
+    this.saved = { ...this.saved, deaths: run.deaths, fell: run.fell };
+    this.save();
+  }
+  // the same room from its door, because you asked
+  restart() {
+    this.fell1();
+    this.again();
   }
   again() {
     const run = this.run;
@@ -1692,25 +1711,6 @@ export class PellPlay {
       el('i', (i < r.room ? 'done' : i === r.room ? 'now' : '') + (i === PR.rooms(r) ? ' m' : '')),
     );
   }
-  // what you have, on the pause sheet
-  sheet(box) {
-    const q = this.sim.p.pell,
-      b = this.sim.p.pl.b,
-      row = (n, d) => {
-        const r = el('div');
-        r.append(el('b', '', n), el('span', '', d));
-        return r;
-      };
-    box.replaceChildren(
-      ...(b ? [row(DRAWS[b.k].name, `${DRAWS[b.k].d} ${['q', 's', 'h'].map((m) => `${MODES[m]}: ${DRAWS[b.k][m].name}`).join('. ')}.`)] : []),
-      ...q.kept.map((k) => row(`${DRAWS[k].name}, kept`, `Empty, plant your foot, and let go. ${DRAWS[k].s.name}.`)),
-      ...Object.keys(q.mend).map((k) => row(MENDS[k].name, MENDS[k].desc)),
-      ...Object.keys(q.fold).map((k) => row(FOLD[k].name, FOLD[k].desc)),
-      ...Object.keys(q.has).map((k) => row(FIND[k].name, FIND[k].desc)),
-      ...(this.sim.p.whet ? [row('Sharp', `Everything you draw is ${12 * this.sim.p.whet}% harder`)] : []),
-    );
-    if (!box.children.length) box.append(row('Nothing yet', 'Catch something.'));
-  } // prettier-ignore
   // back at the title. The way in from there is in Ways to play (menuplay.js)
   titled() {
     if (this.on) this.off();

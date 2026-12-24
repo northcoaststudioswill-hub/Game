@@ -232,17 +232,12 @@ function live(cfg) {
       const O = vis('#talk-o button');
       return O.length ? pick(O) : (G.shore.next(), 1);
     },
-    pause: () => click($('#b-res')),
-    // any of the pages: a sword to choose, somewhere to set out to, something that wants to be sure; or look at a few things on it, and go back
-    menu: () => {
-      if (!$('#mn-ask').hidden) return pick(vis('#mn-ask button'));
-      if ($('#menu').dataset.screen === 'swords') return pick(vis('#mn-b .mrow:not(.no)'));
-      if (vis('#fr-go').length) return click($('#fr-go'));
-      if (same < 3 && R() < 0.6 && pick(vis('#mn-b button').filter((b) => !/undo|^all$|^go$/.test(b.dataset.k || '')))) return 1;
-      return (G.menu.back(), 1);
-    },
-    shmenu: () => click($('#sm-back')),
+    held: () => click($('#b-res')),
+    swords: () => pick(vis('#mn-b .mrow:not(.no)')) || (G.menu.back(), 1),
+    // setting out, from the title
+    hunt: () => (vis('#mn-ask button').length ? click(vis('#mn-ask button').pop()) : click($('#fr-go')) || (G.menu.back(), 1)),
     ending: () => (plan(), click($('#b-end'))),
+    results: () => (same < 1 && R() < 0.4 ? (G.menu.turn(1), 1) : click($('#b-on')) || click(vis('#mn-b .word')[0]) || (G.menu.turn(1), 1)),
     // the ring: a trial or two, a duel, and out again. Not the one for two people
     rg: () => {
       const back = vis('#rg .x')[0];
@@ -257,6 +252,17 @@ function live(cfg) {
     bk: () => click(vis('#bk .x')[0] || vis('#bk button').pop()),
     ph: () => (G.ring.album.close(), 1),
   }; // prettier-ignore
+  // any page of the menus that is not above: read it, try something on it, and go back. A question over the top of one gets an answer
+  const page = () => {
+    const q = vis('#mn-ask button');
+    if (q.length) return click(q[(R() * q.length) | 0]);
+    if (same > 2 || R() < 0.4) return (G.menu.back(), 1);
+    return (
+      pick(vis('#mn-b button').filter((b) => b.id !== 'sm-ti' && !/undo|^all$|^go$/.test(b.dataset.k || ''))) ||
+      (G.menu.back(), 1)
+    );
+  };
+  const what = () => (G.menu.on ? '#menu' : '#' + G.at);
   let quiet = 0,
     key = '';
   // one go: runs until ms have gone by
@@ -280,13 +286,13 @@ function live(cfg) {
         fell = 0;
         look();
       }
-      const p = G.panel,
+      const p = G.at,
         k = [
           p,
           G.mode,
           rk,
           G.sim.t > (window.__st || 0) + 0.2 ? Math.round(G.sim.t) : '',
-          p && $('#' + p) ? $('#' + p).textContent.length : '',
+          p && $(what()) ? $(what()).textContent.length : '',
         ].join('|');
       window.__st = G.sim.t;
       quiet = k === key ? quiet + n / 60 : 0;
@@ -311,18 +317,22 @@ function live(cfg) {
       if (G.mode === 'wipe') continue;
       if (p) {
         if (p !== lastPanel)
-          ((lastPanel = p), (same = 0), note('panel', p, $('#' + p)?.innerText), (L.menus[p] = (L.menus[p] || 0) + 1));
+          ((lastPanel = p), (same = 0), note('panel', p, $(what())?.innerText), (L.menus[p] = (L.menus[p] || 0) + 1));
         else same++;
-        const e = $('#' + p);
+        const e = $(what());
         if (e) read(e);
         // a choice ignores whoever is still mashing
-        if (['reward', 'doors', 'choice', 'meet', 'dead', 'fuse', 'cards', 'road'].includes(p) && same === 0) {
+        const other = () => (G.menu.on ? page() : pick(vis('#' + p + ' button'), '.btn'));
+        if (
+          (['reward', 'doors', 'choice', 'meet', 'fuse', 'cards', 'road'].includes(p) || (G.menu.on && G.menu.d.hold)) &&
+          same === 0
+        ) {
           const now = performance.now;
           const at = now.call(performance) + 400;
           performance.now = () => Math.max(at, now.call(performance));
-          (KNOWN[p] || (() => pick(vis('#' + p + ' button'), '.btn')))();
+          (KNOWN[p] || other)();
           performance.now = now;
-        } else (KNOWN[p] || (() => pick(vis('#' + p + ' button'), '.btn')))();
+        } else (KNOWN[p] || other)();
         continue;
       }
       lastPanel = '';

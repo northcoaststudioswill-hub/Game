@@ -216,7 +216,7 @@ while (Date.now() - t0 < lim * 1000) {
       r = G.run;
     return {
       mode: G.mode,
-      panel: G.panel,
+      panel: G.at,
       f: r && (r.below ? 'under ' + r.level : r.road ? 'coast ' + r.road.at : r.floor),
       rm: r && (r.road ? G.coast.R.node(r.road).kind : r.room),
       took: r && r.road ? r.road.taken : 0,
@@ -268,7 +268,7 @@ while (Date.now() - t0 < lim * 1000) {
   if (c) await p.click(c, { timeout: 2000 }).catch((e) => errs.push('click ' + c + ' ' + e.message.slice(0, 120)));
   if (s.panel === 'ending') {
     end = true;
-    console.log(await p.textContent('#en-t'), '/', await p.textContent('#en-s'));
+    console.log(await p.textContent('#mn-t'), '/', await p.textContent('#mn-b'));
     break;
   }
 }
