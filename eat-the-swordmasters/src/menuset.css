@@ -408,17 +408,17 @@
 }
 .setmouse button {
   position: absolute;
-  top: 26%;
-  font-size: 14px;
+  top: 27%;
+  font-size: 13px;
   font-weight: 700;
-  padding: 3px 5px;
+  padding: 3px 4px;
   min-height: 30px;
 }
 .setmouse .l {
   left: 9%;
 }
 .setmouse .r {
-  right: 6%;
+  right: 7%;
 }
 .setmouse .m {
   top: 50%;

@@ -5,7 +5,7 @@ export const ACTS = [
   ['atk', 'Cut'], ['guard', 'Parry'], ['dash', 'Dash'], ['tech', 'Art'], ['swap', 'Next art'],
   ['up', 'Up'], ['left', 'Left'], ['down', 'Down'], ['right', 'Right'], ['pause', 'Pause'],
 ]; // prettier-ignore
-const NAME = Object.fromEntries(ACTS),
+const NAME = { ...Object.fromEntries(ACTS), swap: 'Next' }, // there is not much room on a key
   NS = 'http://www.w3.org/2000/svg',
   svg = (w, h, inner) => {
     const s = document.createElementNS(NS, 'svg');

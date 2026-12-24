@@ -177,6 +177,15 @@ export class Bout {
         [[p, a], [e, b]].forEach(([q, w]) => ((q.x = damp(q.x, w[0], 4, DT)), (q.z = damp(q.z, w[1], 4, DT)))); // prettier-ignore
         if (e.st === 'idle') p.a = damp(p.a, p.a + atan2(sin(atan2(e.x - p.x, e.z - p.z) - p.a), cos(atan2(e.x - p.x, e.z - p.z) - p.a)), 6, DT); // prettier-ignore
       }
+      // and wherever the two of you have got to, it is in the middle of the picture. Not while a mark is on the ground
+      if (o.home !== 0 && e && e.st !== 'dead' && !e.atk) {
+        const [a, b] = [o.you || [0, 1.5], o.them || [0, -1.5]];
+        for (const [k, i] of [['x', 0], ['z', 1]]) {
+          const d = ((p[k] + e[k]) / 2 - (a[i] + b[i]) / 2) * 2.4 * DT;
+          p[k] -= d;
+          e[k] -= d;
+        } // prettier-ignore
+      }
       const E = sim.ev;
       sim.ev = [];
       for (const v of E) this.event(v);
