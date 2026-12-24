@@ -296,6 +296,8 @@ export class Menu {
   cut(b, then, now) {
     if (this.cutting) return;
     this.real = 0;
+    const at = () => (this.on ? this.top : null),
+      was = at();
     const { A } = this.c,
       r = b.getBoundingClientRect();
     A.play('swing', { w: 'drowned', n: 1 });
@@ -320,7 +322,8 @@ export class Menu {
     else
       this.later(() => {
         this.cutting = 0;
-        then && then();
+        // somebody has gone back in the meantime, and it is not to happen to them somewhere else
+        if (at() === was) then && then();
       }, 0.24);
     this.later(() => ([...L, s].forEach((q) => q.remove()), b.classList.remove('halved')), 0.32);
   }

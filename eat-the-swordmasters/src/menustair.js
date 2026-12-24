@@ -201,9 +201,9 @@ export function stairScreen(H) {
       return {
         key: 'tower' + D0.at, h: 8.6, wide: 9.6, low: 4.9, bare: 1, yaw: 0,
         make: (g) => {
-          T = make(H, g, D0);
-          T.set(sel);
-          return { update: (dt, t) => T.update(dt, t, x.still()), dispose: () => T && T.dispose() };
+          const t = (T = make(H, g, D0)); // it is still standing there for a moment after the page has gone
+          t.set(sel);
+          return { update: (dt, c) => t.update(dt, c, x.still()), dispose: () => t.dispose() };
         },
       }; // prettier-ignore
     },

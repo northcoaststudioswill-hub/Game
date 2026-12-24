@@ -394,6 +394,7 @@ export class Held {
     this.x.again();
   }
   leave() {
+    if (!this.on) return;
     const [q, t, y] = this.bye();
     this.menu.ask(q, t, y, 'Stay', () => {
       this.on = false;

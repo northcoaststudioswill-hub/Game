@@ -732,6 +732,21 @@ if (part('shore')) {
     o.out = [G.panel, G.mode, G.held.on];
     // a page inside a page: back is one at a time
     esc();
+    // out of the map of the stair, with all of it still standing there
+    $('#sm-st').click();
+    adv(30, null, false);
+    esc();
+    adv(30, null, false);
+    o.map = G.at;
+    // a real press is cut in two first, and somebody who goes back before that is done has gone back
+    G.menu.real = 1;
+    $('#sm-la').click();
+    adv(3, null, false);
+    esc();
+    adv(40, null, false);
+    o.cut = G.at;
+    esc();
+    adv(2, null, false);
     $('#sm-wa').click();
     adv(3);
     o.want = document.querySelectorAll('.wn').length;
@@ -748,6 +763,7 @@ if (part('shore')) {
   ok('a map with everybody on it, and pressing a name walks you there', r.go[0] === 'heldgo' && r.go[1] === r.go[2] - 1 && r.dot === 'cook' && r.who === 'cook' && r.walk[1] === 'cook' && r.there, r); // prettier-ignore
   ok('things come off and go on, in the water and on the sand', r.none === 0 && r.on.join() === 'abbot' && /abbot/.test(r.body) && r.out[1] === 'shore' && !r.out[0], r); // prettier-ignore
   ok('not now finds something else, and back goes back one', r.want === 3 && r.changed && r.one === 'shoremenu' && !r.zero, r);
+  ok('out of the map again, and a change of mind while it is being cut', r.map === 'shoremenu' && r.cut === null, [r.map, r.cut]);
 }
 
 // ---------------------------------------------------------------- it fits, whatever it is on
