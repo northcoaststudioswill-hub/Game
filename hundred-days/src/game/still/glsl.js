@@ -3,7 +3,7 @@
  * colour. What is still is unpainted, like the back of a stage flat: matte, pale, without a lamp or a shine, and it
  * keeps its shape and its shadows. The edge is a rim of frost-grey dust that creeps up from the ground.
  *
- * uStill     how far in the edge is (metres), one over the map's width, how high the bare sky has come, on
+ * uStill     how far in the edge is (metres), one over the map's width, how high the bare sky has come, on (and how much later roofs go)
  * uStillMe   the little that goes on round Ilse while she is in there: x, z, radius
  * uStillMap  field.js
  * look.js puts STILL into every material that has haze, and calls `lhdStill` and `stillPaint`.
@@ -31,7 +31,7 @@ vec2 lhdStill(vec3 p) {
   if (f < -9.0) return vec2(0.0);
   vec2 q = p.xz + vec2(p.y * 0.71, p.y * 0.53);
   float n = f < 9.0 ? (stNoise(q * 0.85) - 0.5) * 3.0 + (stNoise(q * 3.1) - 0.5) * 1.3 : 0.0;
-  f += n - max(p.y, 0.0) * 0.11; // it comes up from the ground: roofs last
+  f += n - max(p.y, 0.0) * 0.11 * uStill.w; // it comes up from the ground: roofs last
   float s = smoothstep(-0.55, 0.55, f), dust = smoothstep(-7.5, -0.4, f) * (1.0 - s);
   if (uStillMe.z > 0.0) { float d = distance(p.xz, uStillMe.xy) + (n * 0.12); s *= smoothstep(uStillMe.z * 0.72, uStillMe.z, d); }
   return vec2(s, dust);

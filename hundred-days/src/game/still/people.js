@@ -16,7 +16,7 @@ import { LEAVE, OPINION, ASK, TALK, ALONE } from './lines.js';
 
 const STUBBORN = new Set(['hollis', 'odile']);
 const POSE = { bastien: ['wave', 0.9], penwick: ['read', 1.2], dmitri: ['laugh', 0.8], hollis: ['read', 0.6], odile: ['talk', 0.7], lunet: ['whisper', 0.7] };
-const fresh = () => ({ caught: [], moved: {}, told: {}, out: 0, news: [], asked: {}, warned: {} });
+const fresh = () => ({ caught: [], moved: {}, told: {}, out: 0, news: [], asked: {}, warned: {}, finds: {} });
 const first = (c) => c.name.split(' ')[0];
 
 export class People {
@@ -79,7 +79,7 @@ export class People {
     this.still._tell('out', k, how);
   }
   /** Those the edge has let go of. */
-  _loose() { for (const e of [...this.S.caught]) if (this.still.metres(e) < this.still.true - 0.5) this.free(e.k, 'wound'); }
+  _loose() { for (const e of [...this.S.caught]) if (e.hold !== this.G.day && this.still.metres(e) < this.still.true - 0.5) this.free(e.k, 'wound'); }
   _fetch(e) {
     const G = this.G, c = this.c(e.k), P = G.player; if (P.energy < 0.12) { G.toast('You haven’t a turn to spare, and you need what you have to get back.'); return; }
     P.energy -= 0.08; P.state = 'chat'; P.body.yaw = Math.atan2(e.x - P.pos.x, e.z - P.pos.z); P.body.play('exchange', { fade: 0.2 }); G.rumble(0.4, 0.2, 500); G.sound.click();

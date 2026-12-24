@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { F, tint } from '../city/kit.js';
 import { rowHouse } from '../city/buildings.js';
 import { plazaPieces } from './pieces.js';
+import { cityPieces } from './lines.js';
 
 const E2 = Math.PI / 2, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, WOOD = tint(F.wood, '#a07a4e', { r: 0.8 }), SPAR = tint(F.wood, '#6d5138');
 
@@ -101,7 +102,7 @@ export function buildRoutes(W) {
   rope('gate', V(37.4, 9.6, 3.5), V(43.8, 2.35, 0.4)); rope('towpath', V(-36.4, 9.6, 3.5), V(-42.3, 2.35, 0.4)); rope('barricade', V(3.5, 9.6, -37.4), V(0.4, 2.35, -43.8)); rope('north', V(-3.5, 12.4, -40.4), V(-0.4, 2.35, -45));
   { const b = R.belfry, y = Math.atan2(2.4 - b.x, 14.4 - b.z); rope('bell', V(b.x + Math.sin(y) * 1.2, 13.45, b.z + Math.cos(y) * 1.2), V(2.4, 2.35, 14.4)); } // from under the bell to the market, right over everybody
 
-  plazaPieces(W, R);
+  plazaPieces(W, R); cityPieces(W, R);
   // the iron rails on the low walls are thin, but nobody goes through them
   for (const [i, side, d] of [[0, 1], [1, -1], [2, -1]]) { const a = [0, PI / 2, PI, -PI / 2][i], c = Math.cos(a), s = Math.sin(a); R.low.push({ x: c * 23.6 - s * 3.2 * side, z: s * 23.6 + c * 3.2 * side, c, s, hw: 3.75, hd: 0.16, y: 1.38 }); void d; }
   return R;
@@ -138,7 +139,7 @@ export function onRope(r, t, out) { out.lerpVectors(r.a, r.b, t); out.y -= 4 * r
 /* ---------------------------------------------------------------- what they look like */
 
 /** The runners' mark: a small enamel plate with a winged arrow, wherever the round begins or goes on. */
-function plate(k, y) {
+export function plate(k, y) {
   k.with({ cast: false }, () => { k.use(F.oldbrass); k.at(0, y, 0.03, 0, () => k.lathe([[0.115, 0], [0.115, 0.012], [0.1, 0.016]], 16), PI / 2); k.use(tint(F.paint, '#e9e0cb', { r: 0.35 })); k.at(0, y, 0.034, 0, () => k.lathe([[0.102, 0], [0, 0.006]], 16), PI / 2); k.use(tint(F.paint, '#2f6f74', { r: 0.4 })); for (const d of [0, 0.045]) k.extrude([[-0.062, y - 0.045 + d], [0, y + 0.002 + d], [0.062, y - 0.045 + d], [0.062, y - 0.02 + d], [0, y + 0.03 + d], [-0.062, y - 0.02 + d]], 0.042, 0.047, { back: false }); });
 }
 function draw(k, c) {
