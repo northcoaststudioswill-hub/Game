@@ -290,7 +290,7 @@ export function folk(X) {
     if (d.down && (r.ate || r.spared)) box.append(m.h('What they said when they fell'), para(d.down, 'lardsay'));
     if (r.ate && d.eat) box.append(m.h('Eaten'), para(d.eat));
     if (r.spared && d.spare) box.append(m.h('Spared'), para(d.spare));
-    if (TECHS[k] && r.ate) box.append(m.h('Their art'), m.rows(m.row('art', TECHS[k].name, TECHS[k].desc, null, () => m.open('lardgrow', { k, kind: 'art' })))); // prettier-ignore
+    if (TECHS[k] && r.ate) box.append(m.h('Their art'), m.rows(m.row('art', TECHS[k].name, TECHS[k].desc, null, () => X.toGrow('a_' + k)))); // prettier-ignore
     if (LESSONS[k] && r.spared) box.append(m.h('Their lesson'), m.rows(m.row('lesson', LESSONS[k].name, LESSONS[k].desc)));
     if ((TECHS[k] && !r.ate) || (LESSONS[k] && !r.spared)) box.append(para(!r.ate && !r.spared ? 'There is something to be had from them either way.' : r.ate ? 'There is something else to be had, if you left them alone.' : 'There is something else to be had, if you did not.', 'mnote')); // prettier-ignore
     box.append(para(`You will find them here: ${seat(k)}.`, 'mnote'));

@@ -1,11 +1,12 @@
 // What the larder writes down for itself, and what it can work out from what was written down before there was one. No DOM.
 // led.lard: { v, met: { id: how many times you have stood in front of them }, fell: { id: falls }, quick: { id: seconds }, ph: { id: how much of
-// them you have seen }, tune: { id: 1 }, seen: { scene: 1 } }. Nothing else in the game reads it.
+// them you have seen }, grown: { growth: 1 }, old: hunts before there was one, tune: { id: 1 }, seen: { scene: 1 } }. Nothing else in the game reads it.
 import { MASTERS, ENDINGS } from './data.js';
 import { isCoast } from './roaddata.js';
 import { isUpper } from './upperdata.js';
 import { isRival } from './widerivals.js';
 import * as D from './deeds.js';
+import { FUSIONS } from './forge.js';
 import { CHAPTERS } from './tale.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
 export class Notes {
@@ -16,16 +17,19 @@ export class Notes {
   }
   get L() {
     const l = obj(this.c.led().lard);
-    return { v: 1, met: obj(l.met), fell: obj(l.fell), quick: obj(l.quick), ph: obj(l.ph), tune: obj(l.tune), seen: obj(l.seen) };
+    return { v: 1, met: obj(l.met), fell: obj(l.fell), quick: obj(l.quick), ph: obj(l.ph), tune: obj(l.tune), seen: obj(l.seen), grown: obj(l.grown), old: l.old }; // prettier-ignore
   }
   put(k, id, v) {
     const L = this.L;
     if (L[k][id] === v) return;
     L[k] = { ...L[k], [id]: v };
+    // how many hunts there had been before anybody was writing this down
+    L.old ??= D.get(this.c.led().deeds, 'hunt');
     this.c.setLed({ lard: L });
   }
   // everything that happens in a hunt of your own (main.js)
   event(v, sim) {
+    if (v.k === 'clear' || v.k === 'spawn' || v.k === 'dead') for (const k in sim.p.mut) if (sim.p.mut[k] && !this.L.grown[k]) this.put('grown', k, 1); // prettier-ignore
     const e = v.e,
       k = e && e.k;
     if (v.k === 'spawn') {
@@ -82,6 +86,11 @@ export class Notes {
       // how much of them there is that you know about
       ph: r.ate + r.spared || this.all('master_' + k) ? 3 : n.ph[k] || 1,
     };
+  }
+  // m: a growth, from the table. Whoever has been up the stair a good deal has seen the ordinary ones
+  grown(m) {
+    const n = this.L.old ?? this.all('hunt');
+    return !!(this.L.grown[m.id] || (n >= 6 && !m.wide) || FUSIONS.some((f) => f.of.includes(m.id) && this.all('fuse_' + f.id)));
   }
   // ---- pages and endings that have been told
   told(id) {

@@ -16,6 +16,7 @@ import { PAL } from './world.js';
 import * as WF from './widefx.js';
 import * as FF from './forgefx.js';
 import * as Fg from './forge.js';
+import { dressed } from './growths.js';
 import { plant } from './uppersim.js';
 const { sin, cos, tan, max, min, abs, hypot, atan2, PI, random } = Math;
 const NONE = { mx: 0, mz: 0, aim: null };
@@ -400,6 +401,8 @@ export class Yard {
     if (this.coast) this.coast.draw(dt, this.t);
     if (this.upper) this.upper.draw(dt, this.t);
     WF.draw(dt, S);
+    FF.draw(dt, S, this.t, true);
+    dressed(this.you, dt, this.t, p.fus.big ? 1.12 : 1);
     this.pay.update(dt);
     hits.after(dt);
     fx.update(dt);
@@ -623,12 +626,14 @@ export class Yard {
       q[1] = damp(q[1], ok ? (p.z + e.z) / 2 : q[1], 3, 1 / 60);
       [mx, mid] = q;
     }
-    const half = (this.pz - this.ez) / 2,
+    if (o.you) [mx, mid] = [p.x, p.z];
+    const half = o.you ? 0 : (this.pz - this.ez) / 2,
       R = o.R ?? 1.5,
       T = o.top ?? 2.6,
       P = [];
     this.foc.set(mx, T * 0.34, mid);
-    for (const [x, z, k] of [[mx, mid + half, 2.4], [mx, mid - half, e ? T : 2.4]]) for (const q of [-1, 1]) P.push([x + q * R, 0, z], [x, 0, z + q * R], [x + q * 0.8, k, z]); // prettier-ignore
+    for (const [x, z, k] of [[mx, mid + half, o.you ? T : 2.4], [mx, mid - half, e ? T : 2.4]]) for (const q of [-1, 1]) P.push([x + q * R, 0, z], [x, 0, z + q * R], [x + q * 0.8, k, z]); // prettier-ignore
+    this.eye = a;
     const f = [sin(a) * cos(el), sin(el), cos(a) * cos(el)],
       r = [cos(a), 0, -sin(a)],
       u = [-sin(a) * sin(el), cos(el), -cos(a) * sin(el)],
@@ -651,6 +656,7 @@ export class Yard {
     }
     if (this.upper) this.upper.wipe();
     WF.wipe();
+    FF.wipe();
     this.pay.props.forEach((q) => this.pay.drop(q));
     this.pay.props.length = 0;
     this.shotM.forEach((m) => m && this.root.remove(m));

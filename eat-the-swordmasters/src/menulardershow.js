@@ -112,9 +112,52 @@ export function* art(Y, id, fork, second) {
   const long = { thread: 200, cook: 150, lamp: 150, moth: 260 };
   yield* wait(max(long[id] || 0, long[second] || 0, 100));
 }
+// something you have grown. It is looked at first, and then it does whatever it is for. m: from the tables. fus: it is two of them
+export function* grown(Y, m, fus) {
+  const S = Y.sim,
+    p = S.p,
+    st = m.style;
+  p.mut = {};
+  p.fus = {};
+  yield* begin(Y, st === 'dash' ? 5 : 2.7, 0);
+  (fus ? m.of : [m.id]).forEach((id) => Fg.take(p, id));
+  if (st === 'blood') p.hp = p.max * 0.3;
+  p.techs = ['cut'];
+  p.tech = 'cut';
+  // turned to whoever is looking
+  for (let i = 0; i < 130; i++) {
+    p.a = (Y.eye ?? 2.4) - 0.35;
+    yield null;
+  }
+  p.a = PI;
+  if (st === 'parry')
+    for (let i = 0; i < 3; i++) {
+      S.shots.push({ x: 0, z: Y.e.z + 0.9, a: 0, v: 5.5, dmg: 1, own: 0, e: Y.e, t: 0, r: 0.32 });
+      yield* until(() => !S.shots.some((s) => !s.own && hypot(s.x - p.x, s.z - p.z) > p.r + 0.72), 90);
+      yield { guardP: 1, guard: 1 };
+      yield* wait(22);
+    }
+  if (st === 'still') yield* wait(80);
+  if (st === 'dash')
+    for (const a of [PI, 0.9]) {
+      yield { dash: 1, dashTo: a };
+      yield* until(() => p.st !== 'dash');
+      yield { atk: 1 };
+      yield* wait(20);
+    }
+  if (st === 'art') {
+    yield { tech: 1 };
+    yield* wait(40);
+  }
+  if (st === 'brood') yield* wait(60);
+  yield* cuts(Y, Fg.combo(p).length);
+  yield* until(() => p.st === 'free');
+  yield* wait(80);
+}
 // what it does over and over, until it is your turn. make: () => one of the lists above
 export function play(Y, make) {
   let it = null;
+  Y.redo = () => ((it = null), (Y.mine = 0));
   Y.mine = 0;
   Y.press = 0;
   Y.loops = 0;

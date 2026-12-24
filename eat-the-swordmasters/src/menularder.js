@@ -58,6 +58,15 @@ export function larder(menu, c) {
         },
       };
     },
+    // a small drawing, in the same hand as the others
+    draw(d) {
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
+        p = document.createElementNS(s.namespaceURI, 'path');
+      s.setAttribute('viewBox', '0 0 48 48');
+      p.setAttribute('d', d);
+      s.append(p);
+      return s;
+    },
     // is this one still in the gap
     on: (key) => X.yard0 && X.yard0.live === key,
     // a fight wants room. Held upright there is only so much of it, and the words need some

@@ -46,3 +46,24 @@ export const SMALL = {
   snatch: 'It is not going to fight you. It is going to leave, with that.',
   post: 'Pell brought it. It was very good.',
 };
+// a small drawing for each art, for whoever is looking through all of them
+export const ARTS = {
+  cut: 'M10 40Q42 34 38 6 28 28 10 40z',
+  reed: 'M4 42L42 8M26 6h18v18M14 20l-6 6M24 34l-6 6',
+  toad: 'M24 4v26M13 20l11 12 11-12M6 42h36',
+  abbot: 'M12 34q0-24 12-24t12 24zM7 34h34M20 40a4 4 0 0 0 8 0',
+  thread: 'M15 42V20a6 6 0 1 1 .1 0M33 42V20a6 6 0 1 1 .1 0M15 30h18',
+  cook: 'M8 20h32v14q0 8-8 8H16q-8 0-8-8zM16 14q-4-4 0-10M24 14q-4-4 0-10M32 14q-4-4 0-10',
+  puppet: 'M24 4v18M8 4l10 18M40 4L30 22M15 24h18v18H15z',
+  lamp: 'M24 6a5 5 0 1 0 .1 0M9 18a4 4 0 1 0 .1 0M39 18a4 4 0 1 0 .1 0M15 34a4 4 0 1 0 .1 0M33 34a4 4 0 1 0 .1 0',
+  moth: 'M24 42V16M24 20Q6 2 6 20t18 12M24 20Q42 2 42 20T24 32',
+  horse: 'M10 42V28q0-10 12-10l6-12 5 8 9 7-6 6-8-2v17M20 42V32',
+  pen: 'M6 12h36v26H6zM6 12l18 16 18-16',
+  house: 'M6 24L24 8l18 16M11 20v22h26V20M20 42V30h8v12',
+  clay: 'M24 42a18 18 0 1 1 18-18 13 13 0 1 1-13-13 8 8 0 1 1-8 8',
+  clock: 'M24 6a18 18 0 1 0 .1 0M24 13v12l8 6',
+  grower: 'M24 42V20M24 28Q8 28 8 12q16 0 16 16M24 22q0-12 14-16 2 14-14 16M14 42h20',
+  onion: 'M24 5q-4 8-12 14-8 20 12 23 20-3 12-23Q28 13 24 5zM24 14v26M17 20q-4 12 3 21M31 20q4 12-3 21',
+  joiner: 'M24 8v32M8 24h32',
+  less: 'M6 12q9-4 18 2 9-6 18-2v26q-9-4-18 2-9-6-18-2zM24 14v26',
+};
