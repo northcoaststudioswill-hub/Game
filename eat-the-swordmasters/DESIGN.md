@@ -45,7 +45,7 @@ Replays: a fight is its start and what was pressed.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: about 1240 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
+`node test/all.mjs` must pass before you finish: about 1330 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 `src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and
