@@ -1487,6 +1487,7 @@ button.setbar:focus-visible {
   padding: 0;
 }
 :is(#meet, #choice) > .in.in {
+  animation: fi 0.18s;
   width: 100%;
   zoom: 1;
   gap: 0;
