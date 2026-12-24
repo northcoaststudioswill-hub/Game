@@ -45,6 +45,10 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/shipsaves.js`: three places for a game, copies from before, a save as text, and memory for when a browser keeps nothing. No DOM
 - `src/shipshell.js`: a script of its own that runs first: makes the saves, starts the game (and starts it again without loading the page), and has the page for when something breaks. Everything uses `window.__ship.saves`, never `localStorage`
 - `src/menufront.js`: the title, what it does with whoever is looking at it, and fights when nobody is (`src/frontfights.js`, made by `tools/attract.mjs`). It leads to `src/menuplay.js` (ways to play), `src/menuhunt.js` (setting out), `src/menusaves.js`, `src/menufirst.js` (the first minute) and `src/menucredits.js`. What stands beside those pages is `src/frontset.js` and `src/frontplaces.js`
+- `src/menu.js`, `src/menu.css`, `src/menustand.js`: what every page is made of: the paper, the words you cut, and whoever is standing there. `DESIGN.md`, "Menus", says how to add one
+- `src/menularder*.js`: the larder: everybody and everything met, each blow slowed down, places, scenes, music. The top of `src/menularder.js` says which is which
+- `src/menuheld.js`, `src/menustair.js` (and `src/menutower.js`), `src/menushore.js`, `src/menuover.js`: stopping and yourself; the stair as a map; the shore's menu; falling, how it went, and endings
+- `src/menusets.js` with `src/menuopts.js`, `src/menupads.js`, `src/menuhow.js`, `src/menuyard.js`, `src/menumarks.js`, `src/menurecords.js`, `src/menucards.js`, `src/menubout.js`: options and buttons, how to play, the practice yard, marks, records, the cards in a hunt, and the small fights that show things
 - `src/ship.js`, `src/shipwords.js`: what is kept, marks, and the words of the front. The version, what is new and **the maker's name** (`MAKER`, empty) are at the top of the second
 - `src/shipmarks.js`: every mark and how it is earned, read from `deeds.js` and the ledger. To add one, add a line
 - `src/shippads.woff2`: pictures of pad buttons as a font, drawn by `tools/padfont.py`. `I.LABEL.pad` is written in it; `I.words(s)` says it out loud

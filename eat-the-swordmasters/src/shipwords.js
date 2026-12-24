@@ -1,9 +1,26 @@
 // What the front of the game says. Everything here has to be true.
-export const VERSION = '1.1';
+export const VERSION = '1.2';
 // ---- THE MAKER'S NAME GOES BETWEEN THESE QUOTES. While there is nothing there, the game says nothing about it.
 export const MAKER = '';
 // newest first. what: short lines, one thing each
 export const NEWS = [
+  {
+    v: '1.2',
+    name: 'Somewhere to stand',
+    what: [
+      'Every page is new. You cut what you choose, and there is always somebody standing next to it.',
+      'The larder has all of them in it. Turn them round, and see every blow they have as slowly as you like, and what answers it.',
+      'Stop in front of a master, go and practise on them, and come back to the same moment.',
+      'A practice yard: anybody you have met, any one blow, at any speed.',
+      'The stair, drawn on a board at the foot of it, with everywhere you have ever fallen.',
+      'It says how it went, afterwards. The person who did it stands there too.',
+      'Setting out has a page of its own, and so does every other way to play.',
+      'Growing something shows it on you first. A door shows a little of what is behind it.',
+      'Options that show you what they do, and a good many more of them.',
+      'Records. Marks you can look at. A music player, with dancing.',
+      'Leave it alone for a while and see what happens.',
+    ],
+  },
   {
     v: '1.1',
     name: 'It has weather now',
