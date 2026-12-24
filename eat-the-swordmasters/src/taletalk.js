@@ -1,5 +1,6 @@
 // Every word of the shape of the game: what is told when a chapter turns, what is written in the sand, what might help somebody who is stuck,
 // and where you were. Words only. tale.js decides when, talepeople.js has the stories of the people on the shore.
+import { LIGHT } from './liverules.js';
 import { MASTERS, FLOORS, ENEMIES } from './data.js';
 import { FOES } from './below.js';
 const low = (k) => MASTERS[k].name.replace(/^The /, 'the '),
@@ -118,6 +119,7 @@ export const SAND = {
   f_school: () => [['NOBODY AT ALL'], 'You have never gone all the way up and left everybody breathing.'],
   f_eater: () => [['EVERYBODY'], 'You have never eaten all of them. You have thought about it.'],
   f_pell: () => [['PELL'], 'Pell is in. The door is open.'],
+  f_light: (c) => ((q) => [q.mark.filter(Boolean), q.id === 'lit' ? 'The light is built. It wants lighting.' : `For the light. ${q.want}.`])(LIGHT.find((q) => q.id === c.light)),
   f_sit: (c) => [['SIT DOWN'], `Nothing needs doing. ${MASTERS[c.home[c.homes % c.home.length]].name} is in.`],
   f_none: () => [['HELLO'], 'Nothing needs doing. The stair is there if you want it.'],
 }; // prettier-ignore

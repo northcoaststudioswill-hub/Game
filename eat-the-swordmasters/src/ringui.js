@@ -443,9 +443,11 @@ export class Panels {
     if (o.best) kids.push(el('p', 'st', 'Your best at it so far. It will be there next time, making every move.'));
     if (o.more) kids.push(el('p', 'st', o.more));
     L.replaceChildren(...kids);
-    const b = [];
+    const b = [],
+      nx = f.k === 'trial' && o.won ? R.nextTrial(f.id) : null;
+    if (nx) b.push(this.btn('btn', `Next: ${nx.name}`, () => R.trial(nx.id), { first: 1, snd: 'ok' }));
     if (o.table) b.push(this.btn('btn', 'Sit down again', () => R.sitDown(o.table.T.p.blade), { first: 1, snd: 'ok' }));
-    else b.push(this.btn('btn', 'Again', () => R.again(), { first: 1, snd: 'ok' }));
+    else b.push(this.btn(nx ? 'btn sm' : 'btn', 'Again', () => R.again(), nx ? {} : { first: 1, snd: 'ok' }));
     if (o.d && R.has('book')) {
       b.push(this.btn('btn sm', 'Watch it', () => R.watch(o.d, { name: f.name, back: () => (R.on = f, R.c.wipe(() => R.leave())) }))); // prettier-ignore
       const k = this.btn('btn sm', 'Keep it', () => {

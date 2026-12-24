@@ -58,7 +58,11 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/hitends.js`: the last blow for each sword and reason, and every master's own way down. `src/hitsmear.js` what the blade leaves in the air, `src/hitlitter.js` what lies on the floor, `src/hitsound.js` what it all sounds like
 - `src/hitclash.js`: two heavy blows that meet. The only rule among them, worth nothing to anybody, and on only where `sim.hitduels` is set
 
+- `src/liverules.js`: hours, weather and what they do to a fight; what is hidden, the slates, the tide, the light (rules, no DOM). `src/livetalk.js`, `src/liveevenings.js`, `src/livearcs.js`: its words
+- `src/livesky.js`, `src/liveplaces.js`, `src/livesound.js`: what weather looks and sounds like, and who else is there. `src/liveshore.js`: all of it on the sand. `src/liveplay.js` glues it to `main.js`
+
 Tests:
+- `node test/live.mjs` (`220 table` for who wins in what), `node test/livepage.mjs` (`PART=sky|hidden|shore|evening|light|badly`): weather, hidden things, slates, evenings and the light by rule, and then in the page, done properly and done badly
 - `node test/all.mjs`: builds and runs everything below but `play`, `hunts` and `whole`. Long files are cut into parts that run side by side; `node test/all.mjs ring kid` or `ring:book` runs some of it, `list` says what there is. `JOBS=2` for a shared machine, `SLOW=3` for a busy one. What fails is run once more by itself, and if it then passes it is called flaky, by name
 - `node test/whole.mjs poor,new,good 8`: whole lives in the real page, from the first launch, eight hours each at about fifty times the speed: when everything turns up, where people fall and give up, the longest stretch with nothing new, and what they never met. It presses whatever it is shown, so it meets what is added too
 - `node test/ship.mjs`, `node test/release.mjs`: saves, damage, storage that is full or refused, two windows, breaking and starting again, marks, pads; the zips, the hosted one with the server gone

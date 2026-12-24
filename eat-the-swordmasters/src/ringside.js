@@ -20,7 +20,7 @@ export const nameOf = (k) => (k === 'pell' ? HUNTER.name : (MASTERS[k] || { name
 // The order things turn up on the shore. Never more than one at a time, and only when you come back to it
 const PARTS = [
   ['ring', (g, m) => m.length > 0, 'Somebody has laid a rope in a circle on the sand'],
-  ['trials', (g) => g.n >= 1, 'There are slates hanging up beside the ring'],
+  ['trials', (g) => g.n >= 1 || g.chalk > 0, 'There are slates hanging up beside the ring'],
   ['book', (g) => g.n >= 2, 'Somebody has been writing the fights down'],
   ['album', (g) => g.n >= 4 || g.watched > 0, 'There is a line up between two posts, with pegs on it'],
   ['table', (g, m) => total(g.got) >= 6 || (g.n >= 5 && m.length >= 4), 'Somebody has put out a very long table'],
@@ -375,6 +375,13 @@ export class Ringside {
     const c = this.book.best[id],
       best = c && this.g.pref.ghost !== 0 ? unpack(c) : null;
     this.begin({ k: 'trial', id, name: TRIAL[id].name, sub: TRIAL[id].say, s: startOf(id), best: best && !best.sorry && check(best).ok ? best : null }); // prettier-ignore
+  }
+  // one that is open and has not been done: the easiest, or one of those in like (the slates on the stair, liveplay.js)
+  nextTrial(after, like = []) {
+    const L = shelf(this.g.got, this.met())
+      .flatMap((q) => (q.open ? q.L : []))
+      .filter((q) => q.open && !q.marks[0] && q.t.id !== after);
+    return (L.find((q) => like.includes(q.t.id)) || L[0] || { t: null }).t;
   }
   // the same start as somebody else's fight, with them in it
   attempt(d, name) {

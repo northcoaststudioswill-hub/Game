@@ -11,6 +11,7 @@ import * as Wf from './widefoes.js';
 import * as Wg from './wideground.js';
 import './wideset.js';
 import { isRival, shape as shapeRival } from './widerivals.js';
+import * as Lv from './liverules.js'; // rain, wind, fog and a low sun: sim.livewx
 import * as U from './uppersim.js'; // above the chair: more ground, and what people do on it
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
@@ -69,6 +70,7 @@ export class Sim {
     this.goal = null; // what this room asks for besides a fight: goals.js
     this.risen = []; // things that are about to get up again
     this.kid = undefined; // the student, if it came: kidfight.js
+    this.livewx = undefined; // the weather, if it matters: liverules.js
     this.kidIs = undefined; // and who it is, if it is the one being fought: a sum() from kid.js
     this.hitduel = null; // hitclash.js. sim.hitduels says whether there are any
     this.uid = 1;
@@ -474,6 +476,7 @@ export class Sim {
       this.stepField();
       R.ground(this);
       Wg.step(this);
+      Lv.step(this);
     }
     U.ground(this);
     if (this.goal && this.state === 'fight') GOALS[this.goal.k].step(this, this.goal);
@@ -1286,6 +1289,7 @@ export class Sim {
     p.vz = -Math.cos(a) * 2.6;
     p.st = 'free';
     p.inv = Math.max(p.inv, 0.1);
+    Lv.parried(this);
     this.emit('parry', { a, d, x: p.x + Math.sin(a) * 0.9, z: p.z + Math.cos(a) * 0.9 });
     if (p.mut.reverb && !p.fus.note) {
       this.emit('reverb', { x: p.x, z: p.z });

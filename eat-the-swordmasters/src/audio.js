@@ -2,6 +2,7 @@
 // The notes are in score.js, the instruments in voices.js. This file plays them, makes the effects, and keeps room for the warnings.
 import { wideSound } from './widesound.js';
 import { hitSound, HITBOOST, HITPRI } from './hitsound.js'; // what blows, breaks and falls add
+import { liveSound } from './livesound.js';
 import { THEMES, MAP, AIR, compile, sting as stingOf } from './score.js';
 import './roadscore.js';
 import './talescore.js';
@@ -1084,7 +1085,7 @@ const FXS = {
   },
 };
 const WS = wideSound(tone, nz, rnd);
-Object.assign(FXS, MORE, TALE, KID, ROAD, WS, hitSound(tone, nz, rnd));
+Object.assign(FXS, MORE, TALE, KID, ROAD, WS, hitSound(tone, nz, rnd), liveSound(tone, nz));
 Object.assign(PRI, HITPRI);
 Object.assign(BOOST, {
   whit: 0.95, // over the top of a hit that already has its weight

@@ -51,6 +51,7 @@ import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
+import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
 const $ = (id) => document.getElementById(id),
   shell = window.__ship,
   store = shell.saves.store;
@@ -453,6 +454,7 @@ function wipeRigs() {
   wide.wipe();
   story.clear();
   upper.wipe();
+  live.wipe();
   fx.off = null;
   depths.undress();
   kid.wipe();
@@ -541,6 +543,7 @@ function begin() {
   grow.ready(run);
   depths.began(run);
   coast.stair(run);
+  live.began(run);
   kid.began(run);
   wide.began(run);
   store.set({ run: null });
@@ -601,7 +604,7 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), upper.build(S), story.build(S)),
+  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), upper.build(S), live.build(S), story.build(S)),
   kidHere: () => kid.instead,
   kidName: (old) => (old ? kid.K.last(kid.k).name : kid.name),
   up(k, asked) {
@@ -812,6 +815,7 @@ function beginRoad() {
   run = newRun();
   grow.ready(run);
   coast.began(run);
+  live.began(run);
   store.set({ run: null });
   load();
   coast.loaded();
@@ -855,6 +859,7 @@ function beginShort() {
   run = newRun();
   grow.ready(run);
   upper.beganShort(run);
+  live.began(run);
   store.set({ run: null });
   load();
   upper.loadedShort();
@@ -969,6 +974,32 @@ const story = new Story({
     return run;
   },
 }); // prettier-ignore
+// the weather, and everything that lives somewhere (live*.js)
+const live = new Live({
+  scene, cam, fx, world, A, led, opt, store, still, show, float, banner, cards, wipe, tale, story, ring,
+  has: (k) => unfold.has(k),
+  homes: () => unfold.pace.homes,
+  panel: () => panel,
+  input: () => I.inp,
+  mode: (m) => ((mode = m), hud()),
+  cine: (q) => (cine = q),
+  ask: askThem,
+  npc: seatThem,
+  endMeet: () => endMeet(),
+  place,
+  later: (f, ms) => later(f, ms),
+  setLed: (p) => setLed(p),
+  fighting: () => mode === 'fight',
+  sim: () => sim,
+  you: () => you,
+  shore: () => shore,
+  get run() {
+    return run;
+  },
+}); // prettier-ignore
+shore.sky = (L, S) => live.light(L, S);
+shore.air0 = (S) => live.side.air(S);
+shore.asks = (k) => live.side.asks(k);
 shore.story = story;
 tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
 // the front of the game (ship.js). It is told: title, over, event, home, tick, back
@@ -1068,6 +1099,7 @@ function floorIntro() {
   startRoom();
 }
 function startRoom() {
+  live.room();
   if (run.below) return depths.level();
   if (run.road) return coast.level();
   if (run.upper) return upper.level();
@@ -1652,9 +1684,7 @@ function onClear() {
       500,
     );
   }
-  later(() => {
-    if (mode === 'wait') wide.finds(reward);
-  }, 700);
+  later(() => mode === 'wait' && live.linger(() => wide.finds(reward)), 700);
 }
 function nextWay() {
   if (run.road) return coast.next();
@@ -2029,6 +2059,7 @@ function decide(k, eat) {
   if (D.get(d, 'hurt') === run.unhurt) D.add(d, 'clean_' + k);
   D.add(d, 'floor', run.floor + 1 + (run.upper ? run.upper.f + 1 : 0));
   grow.chose(k, eat);
+  live.chose(k, eat);
   kid.chose(k, eat);
   return { moved, found };
 }
@@ -2556,6 +2587,7 @@ function onEvent(v) {
   kid.event(v);
   if (!tut) ship.event(v);
   upper.event(v);
+  live.event(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,
@@ -3532,6 +3564,7 @@ function draw(dt) {
   wide.draw(dt, clock, sim, mode === 'fight' && !!run);
   kid.draw(dt, clock);
   upper.draw(dt, clock);
+  live.draw(dt, clock);
   field(dt);
   WF.draw(dt, sim);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
@@ -3592,6 +3625,7 @@ function sims(dt) {
       if (mode === 'shore') depths.shoreStep(E, dt);
       if (mode === 'shore') kid.shoreStep(E, dt);
       if (mode === 'shore') story.step(E);
+      if (mode === 'shore') live.shoreStep(E, dt);
     }
     return;
   }
@@ -3648,6 +3682,7 @@ function sims(dt) {
     for (const v of E) onEvent(v);
     if (tut) tutTick();
     kid.tick();
+    live.tick();
     if (mode !== 'fight' && mode !== 'wait' && mode !== 'dead') break;
   }
 }
@@ -4013,6 +4048,7 @@ function self0() {
 }
 window.__ets = {
   wide,
+  live,
   get sim() {
     return sim;
   },

@@ -5,6 +5,9 @@ import { PAL } from '../src/world.js';
 import { ROOMSET, SEAT } from '../src/rooms.js';
 import { INKCOL } from '../src/rigs.js';
 import { ENEMIES } from '../src/data.js';
+import { dress } from '../src/livesky.js';
+import '../src/upperlands.js';
+import '../src/roadlands.js';
 import { ok, done } from './lib.mjs';
 const rgb = (c) => (Array.isArray(c) ? c : [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]),
   lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
@@ -62,6 +65,30 @@ for (const id of FLOORS)
     if (show) console.log(n.padEnd(20) + R.map((r) => r.map((v) => v.toFixed(0).padStart(4)).join(' ') + '  ').join(''));
     for (const k of Object.keys(ENEMIES)) if (INKCOL[k]) low('foe', far(INKCOL[k], f)[0], `${k} in ${n}`);
   }
+// and again at every other hour, in every weather, on every floor there is
+// (as well as the numbers above ask, or as well as the same place does on an ordinary day, whichever is less)
+const sky = {},
+  plain = {},
+  want = { you: 14, gold: 10, red: 14, both: 16, edge: 38, foe: 9 },
+  dim = (k, v, where, id, key = k) => {
+    if (where.endsWith('day clear')) plain[id + key] = v;
+    const short = v - Math.min(want[k], (plain[id + key] ?? 99) - 1.5);
+    if (!sky[k] || short < sky[k][0]) sky[k] = [short, `${v.toFixed(0)}, ${where}`];
+  };
+for (const id of [...FLOORS, 'wheel', 'glass', 'boards', 'spit', 'ring', 'bank', 'back', 'deck', 'open1', 'open2', 'open3'])
+  for (const h of ['day', 'dawn', 'dusk', 'night'])
+    for (const w of ['clear', 'rain', 'wind', 'fog']) {
+      const f = dress(PAL[id], id, { h, w, a: 1 }).floor,
+        dark = lum(f) < 0.45,
+        n = [id, h, w].join(' ');
+      dim('you', Math.min(...far(dark ? LIT : HERO, f)), n, id);
+      dim('gold', Math.min(...far(over(0xffae00, 0.84, f), f)), n, id);
+      dim('red', Math.min(...far(over(0xff1f3d, 0.84, f), f)), n, id);
+      dim('both', Math.min(...far(over(0xffae00, 0.84, f), over(0xff1f3d, 0.84, f))), n, id);
+      dim('edge', Math.min(...far(dark ? 0xfff4dc : 0x1a0d2b, f)), n, id);
+      if (FLOORS.includes(id))
+        for (const k of Object.keys(ENEMIES)) if (INKCOL[k]) dim('foe', far(INKCOL[k], f)[0], `${k}, ${n}`, id, 'foe' + k);
+    }
 for (const k of Object.keys(ENEMIES)) if (INKCOL[k]) low('them', Math.min(...far(INKCOL[k], HERO)), k);
 const say = (k) => `${worst[k][0].toFixed(0)}, ${worst[k][1]}`;
 ok('you stand out from every floor, to everybody', worst.you[0] > 14, say('you'));
@@ -70,4 +97,13 @@ ok('and the edge of every mark, which is what says where it ends', worst.edge[0]
 ok('gold and red are never the same thing', worst.both[0] > 16, say('both'));
 ok('nobody is the colour of the floor', worst.foe[0] > 9, say('foe'));
 ok('and nobody is the colour of you', worst.them[0] > 14, say('them'));
+const fine = (k) => sky[k][0] >= 0;
+ok('at any hour, in any weather, you stand out as well as that', fine('you'), sky.you[1]);
+ok('and so do gold, and red, and the edge of a mark', fine('gold') && fine('red') && fine('edge'), [
+  sky.gold[1],
+  sky.red[1],
+  sky.edge[1],
+]);
+ok('which are still never the same thing', fine('both'), sky.both[1]);
+ok('and still nobody is the colour of the floor', fine('foe'), sky.foe[1]);
 await done();

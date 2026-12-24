@@ -7,6 +7,8 @@
 //   { ask: [[label, [lines...], memory], ...] }  you answer      { gift: 'id' }   they give you something
 import { MASTERS } from './data.js';
 import { MORE } from './longtalk.js';
+import { SKYMOMENTS, today } from './livetalk.js';
+import { shoreAir } from './liverules.js';
 
 // Small enough that a hunt with one is still the same hunt. You can only carry one.
 export const GIFTS = {
@@ -1229,6 +1231,7 @@ export const MOMENTS = [
     ],
   },
   ...MORE,
+  ...SKYMOMENTS,
 ];
 
 // ------------------------------------------------------------------ what the shore remembers
@@ -1289,6 +1292,7 @@ export function context(S, led, o = {}) {
     blade: o.blade || led.blade,
     mem: S.mem,
     more: o.more || null,
+    air: o.air || shoreAir(S.day),
     done: (k) => ((S.said[k] || {}).s || []).length >= talkOf(k).steps.length - 1,
   };
 }
@@ -1361,8 +1365,8 @@ export function talk(c, k) {
   const g = giftOf(k);
   if (g && !c.S.gift && M.gave && c.S.day - M.gave >= 4 && c.S.day - (c.S.gave || 0) >= 3)
     return { kind: 'gift', lines: [...again(k), { gift: g }] };
-  const line = T.small[M.small++ % T.small.length];
-  return { kind: 'small', lines: [line] };
+  M.small++;
+  return { kind: 'small', lines: today(c, k, T.small) };
 }
 const AGAIN = {
   reed: ['Another one fell off. I am not going bald. I am being generous with the floor.'],

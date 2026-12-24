@@ -7,6 +7,7 @@ import { C, V, G, ink, part, Strands, lathe, ball, bladeGeo, merge, clamp, damp,
 import { RIGS, echoRig, INKCOL } from './rigs.js';
 import { MASTERS, ENEMIES, BLADES, DIFFS, FLOORS } from './data.js';
 import { arm, tell, mastery } from './forge.js';
+import { AIRS } from './world.js';
 import * as T from './shoretalk.js';
 import { batch, unbatch } from './batch.js';
 import { pace, sound, hush } from './babble.js';
@@ -26,7 +27,7 @@ const LIGHT = [
   },
   {
     sky: 0x8a78f0, sky2: 0x5846c4, sea: 0x342fa0, sea2: 0x292488, wave: 0xb3a6ff, shal: 0x6470dc, sand: 0xe0d6ff, line: 0xbcaaf2,
-    wet: 0x9883da, foam: 0xf6f1ff, sun: 0xfff4dc, sh: 0x2a1670, out: 0x140a33, dark: 0x2a1c80, wood: 0x9a5a72,
+    wet: 0x9883da, foam: 0xf6f1ff, sun: 0xfff4dc, sh: 0x2a1670, out: 0x140a33, dark: 0x2a1c80, wood: 0x9a5a72, night: true,
   },
 ]; // prettier-ignore
 
@@ -136,6 +137,7 @@ export class Shore {
       ends: s.ends || {},
       blade: this.led().blade,
       more: this.kept && this.kept.voices(),
+      air: this.air0 && this.air0(this),
     });
   }
   note(k, eat) {
@@ -214,7 +216,7 @@ export class Shore {
     const c = (this.c = this.ctx()),
       tall = this.cam.aspect < 0.95,
       L = (this.L = LAY[tall ? 'tall' : 'wide']),
-      P = (this.P = LIGHT[(this.S.day - 1) % 3]),
+      P = (this.P = this.sky ? this.sky(LIGHT, this) : LIGHT[(this.S.day - 1) % 3]), // live*.js knows what hour it is
       g = (this.g = new THREE.Group());
     this.tall = tall;
     this.scene.add(g);
@@ -313,7 +315,7 @@ export class Shore {
   ground() {
     const { rx, rz, far, sun } = this.L,
       P = this.P,
-      u = { uT: G.uT, uDot: G.uDot };
+      u = { uT: G.uT, uDot: G.uDot, ...AIRS.u };
     for (const k of ['sky', 'sky2', 'sea', 'sea2', 'wave', 'shal', 'sand', 'line', 'wet', 'foam', 'sun'])
       u[k] = { value: C(P[k]) };
     u.pen = { value: C(P.out) };
@@ -327,6 +329,7 @@ export class Shore {
         vertexShader: `varying vec2 v;void main(){v=position.xz*110.;gl_Position=projectionMatrix*modelViewMatrix*vec4(v.x,0.,v.y,1.);}`,
         fragmentShader: `varying vec2 v;uniform float uT,uDot;uniform vec3 sky,sky2,sea,sea2,wave,shal,sand,line,wet,foam,sun,pen;
 float L(float d,float w){float f=fwidth(d);return smoothstep(w+f,w,abs(d));}
+${AIRS.ring ? AIRS.ring.replace(/float L\([^]*?\}/, '') : ''}
 float h(vec2 p){return sin(p.x*.55+uT*.42)+sin(p.y*.7-uT*.35+p.x*.2)+sin((p.x+p.y)*.36+uT*.25)+.6*sin(p.x*1.3-p.y*.9+uT*.5);}
 void main(){vec2 R=vec2(${rx.toFixed(2)},${rz.toFixed(2)});vec2 n=v/R;float a=atan(n.x,n.y);
 float e=length(n)/(1.+.035*sin(3.*a+1.)+.022*sin(5.*a+.4)+.01*sin(9.*a+2.));
@@ -357,6 +360,7 @@ else{
  q=mix(q,s,step(k,dry));
  q=mix(q,pen,L(k-dry,.028)*step(.22,fract(a*3.3+.2*sin(a*9.))));
 }
+${AIRS.ring ? 'if(uAir.z>0.&&-v.y<far)q=mix(q,vec3(1.),rings(v*.8)*uAir.z*.6*step(length(v),30.));' : ''}
 gl_FragColor=vec4(q,1.);}`,
       }),
     );
@@ -1082,7 +1086,7 @@ gl_FragColor=vec4(q,1.);}`,
     if (n >= 4 || c.ends.school) this.school();
   }
   pool(x, z) {
-    if (this.P !== LIGHT[2]) return; // a lamp only makes a circle once it is dark
+    if (!this.P.night) return; // a lamp only makes a circle once it is dark
     const m = new THREE.Mesh(
       new THREE.CircleGeometry(1.5, 32),
       new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }),
@@ -1278,7 +1282,7 @@ gl_FragColor=vec4(q,1.);}`,
       } else this.fit();
     }
     const v = this.view,
-      s = this.say0 || (this.close && { at: this.close, low: 1 });
+      s = (this.say0 && !(this.say0.at && this.say0.at.wide) && this.say0) || (this.close && { at: this.close, low: 1 });
     this.lean = damp(this.lean, s ? 1 : 0, 3.2, dt);
     if (s) {
       const p = this.sim().p;
@@ -1525,6 +1529,7 @@ gl_FragColor=vec4(q,1.);}`,
       );
     }
     if (this.story && this.story.talk(k)) return;
+    if (this.asks && this.asks(k)) return; // somebody with a slate
     const r = T.talk(this.c, k),
       A = this.who(k);
     this.S.walk = k; // the last person you spoke to is the one who walks you to the stair

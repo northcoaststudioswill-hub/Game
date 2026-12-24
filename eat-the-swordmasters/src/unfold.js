@@ -30,14 +30,21 @@ export const STEPS = [
   // a longer stair, a piece at a time (wide*.js). Each of these is its own idea, and none of them needs explaining before it happens
   { id: 'wpiece', at: 'room', since: 3, when: (c) => c.homes >= 2 && c.room === 1 }, // something is going on in the middle of the floor
   { id: 'wlands', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.room >= 1 }, // places that change how you fight in them
+  { id: 'wrivals', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('pell') && c.room >= 1 }, // more people who come back
   { id: 'wfolk', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.floor >= 1 }, // small ones nobody has met
   { id: 'wlong', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('wpiece') && c.room >= 1 }, // two more stops a floor
   { id: 'hitclash', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.has('sword') && c.room >= 1 }, // two heavy blows can meet (hitclash.js)
-  { id: 'wrivals', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('pell') && c.floor >= 1 && c.room >= 1 }, // more people who come back
   { id: 'wgrow', at: 'grow', since: 3, when: (c) => c.homes >= 5 && c.has('kin') && c.muts >= 2 }, // stranger things to grow
   { id: 'werrands', at: 'door', since: 3, when: (c) => c.homes >= 5 && c.has('stranger') }, // stops where nobody fights
+  // slates on the stair (live*.js)
+  { id: 'lair', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('wlong') && c.room >= 1 }, // the weather, which has been there since the second hunt, begins to matter a little (live*.js)
+  { id: 'lslate', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.room >= 1 },
   { id: 'wfolk2', at: 'room', since: 3, when: (c) => c.homes >= 6 && c.has('wfolk') && c.floor >= 1 },
   { id: 'wswords', at: 'home', since: 3, when: (c) => c.homes >= 5 && c.has('sword') }, // empty places on the log, and how each is filled
+  { id: 'leve', at: 'home', since: 3, when: (c) => c.homes >= 4 }, // evenings
+  { id: 'ltide', at: 'home', since: 3, when: (c) => c.homes >= 3 }, // something different on the sand each day (live*.js)
+  { id: 'ltin', at: 'home', since: 3, when: (c) => Object.keys(((c.led || {}).live || {}).pins || {}).length > 0 }, // only for somebody who has found something
+  { id: 'llight', at: 'home', since: 3, when: (c) => !!((c.led || {}).tale || {}).top }, // after the last ending: somewhere to put a light
   { id: 'marks', at: 'home', since: 3, when: (c) => c.homes >= 5 }, // somebody has been counting (ship.js)
   // after an ending
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight

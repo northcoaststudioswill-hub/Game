@@ -86,7 +86,7 @@ uniform float uW;varying float vD;flat varying float vO;void main(){vec4 f=T(3);
   });
 const shadeMat = (hit, two) => {
   const m = shM.clone();
-  m.uniforms = { uP: { value: null }, ...hit, uL: G.uL, uC: G.uShCol };
+  m.uniforms = { uP: { value: null }, ...hit, uL: G.uLs, uC: G.uShCol };
   if (two) m.fragmentShader = m.fragmentShader.replace('void main(){', 'varying float vQ;void main(){if(vQ<0.)discard;');
   m.vertexShader = `${READ}${two ? HALF : ''}
 uniform vec3 uL;void main(){if(T(3).z<.5){gl_Position=AWAY;return;}vec3 w=at(position);${two ? HALFV + 'w=half2(w,hm);' : ''}w.xz-=uL.xz/uL.y*max(w.y,0.);w.y=.02;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;

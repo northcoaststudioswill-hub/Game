@@ -58,6 +58,8 @@ const T = [
   ['samples', ['test/samples.mjs'], 20],
   ['upper', ['test/upper.mjs', '9'], 60],
   ['uppage', ['test/upperpage.mjs'], 60],
+  ['live', ['test/live.mjs'], 32],
+  ['livepage', ['test/livepage.mjs'], { sky: 30, hidden: 30, shore: 30, evening: 40, light: 30, badly: 40 }],
   ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
   ['release', ['test/release.mjs'], 14],
 ]; // prettier-ignore

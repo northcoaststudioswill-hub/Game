@@ -108,6 +108,21 @@ Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log o
 Give anything new this round `since: 3` and leave `ROUND` alone, so that people with older saves meet it one thing at a time too. Test that.
 Aim for nothing at all in the first two hunts, and at most two new things in any later one.
 
+## Weather, hours, and what lives there (`live*.js`)
+- Where you are has an hour and a weather: `airOf(run)` on the stair, `shoreAir(day)` at home, `{ h, w }`. A hunt starts at some hour and each floor is one later.
+  How they look is `INKS`, `THROUGH` and `FALL` in `src/livesky.js`, and comes into `world.js` only through `AIRS`. A new floor gets a passable set by itself;
+  give it a line in each for a good one, then run `node test/colour.mjs`, which looks at every floor in all sixteen.
+- What weather does to a fight is `sim.livewx` (in `SIDE`, so it is replayed) and `step` in `src/liverules.js`. It never hurts, never moves a mark or a glint, warns
+  first, and `node test/live.mjs 220 table` says whether it changes who wins. Nothing sets it in the ring, on trials, or in a rush.
+- Things in the background are `LIVES` in `src/liveplaces.js`: build it, and give a function of time. `N` is what they may notice: how loud it has been, where you are.
+  One thing by the edge of each room may be cut or bumped: `THINGS`. Two or three alive at once is enough.
+- What is hidden is `PINS` in `src/liverules.js`, one line each, with a note for each in `TUNE`: the tin plays the tune with holes in it, and that is the only place that
+  says how many are left. Never point at one. What they give is small and paid between fights (`owe`).
+- On the shore everything asks for its place through `place(S, id)` at the top of `src/liveshore.js`: one table and one line.
+- What somebody says when they have nothing new to say is `TODAY` in `src/livetalk.js`: by weather, hour, who else is home, and your last hunt. A new person wants a line for
+  each weather and hour, and four or five more. `today()` keeps anybody from repeating themselves inside ten visits, and `test/live.mjs` checks it.
+- An evening is one entry in `src/liveevenings.js`. A slate on the stair is one line in `SLATES`, and is named after the trial it leads to.
+
 ## Panels and bodies
 - `src/ui.css` comes last and wins. A new panel is a `.panel` holding `.in` or `.sheet`, with `.pick`, `.opt` or `.big` to choose from, one `.btn`
   for what you most likely want and `.btn.alt` for the rest. Leave sizes, edges, shadows and focus to it. No inline colours on buttons.

@@ -9,6 +9,7 @@ export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   TAU = Math.PI * 2;
 export const G = {
   uL: { value: V(-0.5, 0.95, 0.42).normalize() },
+  uLs: { value: V(-0.5, 0.95, 0.42).normalize() }, // the same, for shadows: they get long in the evening (livesky.js)
   uFog: { value: C(0xffffff) },
   uDot: { value: 5 },
   uSafe: { value: 0 }, // 1: ground marks told apart by pattern and brightness, for people who cannot rely on the hue
@@ -92,7 +93,7 @@ export const shM = new THREE.ShaderMaterial({
   stencilFunc: THREE.EqualStencilFunc,
   stencilRef: 0,
   stencilZPass: THREE.IncrementStencilOp,
-  uniforms: { uL: G.uL, uC: G.uShCol },
+  uniforms: { uL: G.uLs, uC: G.uShCol },
   vertexShader: `uniform vec3 uL;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xz-=uL.xz/uL.y*max(w.y,0.);w.y=.02;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `uniform vec3 uC;void main(){gl_FragColor=vec4(uC,.34);}`,
 });

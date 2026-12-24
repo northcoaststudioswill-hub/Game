@@ -28,7 +28,7 @@ Object.assign(VOICES, {
   house: { f: 226, r: 9.2, w: 'triangle', sz: 0.92, rng: 6, q: 4, k: 'wet', x: 'hollow' }, // from another room
   rest: { f: 104, r: 6.4, w: 'sine', sz: 0.7, rng: 5, q: 3, k: 'wet', x: 'crowd' }, // a great many, very quietly
 });
-Object.assign(LEVEL, { horse: 0.62, pen: 0.8, house: 0.62, rest: 0.6 });
+Object.assign(LEVEL, { horse: 0.62, pen: 0.8, house: 0.62, rest: 0.22 });
 
 // ---------------------------------------------------------------- at home
 const P0 = Shore.prototype;

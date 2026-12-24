@@ -6,7 +6,7 @@ import { launch, open, ok, done } from './lib.mjs';
 const PG = ['student', 'chair', 'water', 'raft', 'step', 'kid', 'night', 'door', 'after', 'after2'],
   waiting = (p, ended) => PG.find((k, i) => !has(p, 't_' + k) && p.homes > 1 && (i < 2 || ended));
 // somebody plays: how far they get each hunt, and what opens when
-function live(p, hunts, floors, won) {
+function live(p, hunts, floors, won, found) {
   const log = [];
   let ended = false,
     wins = 0;
@@ -27,7 +27,11 @@ function live(p, hunts, floors, won) {
     if (won(h)) ended = true;
     if (won(h)) wins++;
     p.homes++;
-    const id = next(p, 'home', { ended, led: { deeds: { won: wins } }, tale: waiting(p, ended) });
+    const id = next(p, 'home', {
+      ended,
+      led: { deeds: { won: wins }, tale: { top: wins > 9 ? 1 : 0 }, live: { pins: found && h > 5 ? { frog: 1 } : {} } },
+      tale: waiting(p, ended),
+    });
     if (id) log.push({ h, home: 1, id, b: beat(p) });
   }
   return log;
@@ -39,6 +43,7 @@ function live(p, hunts, floors, won) {
       26,
       () => 4,
       (h) => h > 1,
+      true, // and looks about them
     ),
     by = (h) => L.filter((q) => q.h === h && q.id !== 't_sand').length; // one word in the sand is not something to learn
   ok('one new idea a beat, never two', new Set(L.map((q) => q.b)).size === L.length);
