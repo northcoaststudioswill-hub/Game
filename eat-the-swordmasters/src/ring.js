@@ -35,6 +35,7 @@ const TW = {
   want: ['parry', 'slip', 'break', 'eat', 'streak'], n: [1, 99], // or by doing this so many times
   out: [1, 600], // and lose by taking longer than this
   drill: [0, 1], str: [-1, 20], ph: [1, 3], // practice: nobody is hurt
+  still: [0, 1], mortal: [0, 1], // and they only stand there; or you can be, after all
   late: [0, 1], // everything they do has a longer breath in front of it
   deep: [0, 99], // which course this was, at the long table
 }; // prettier-ignore
@@ -270,9 +271,10 @@ export class RingSim extends Sim {
     super.hurt(e, dmg, post, a, how);
   }
   damage(d, a, blocked) {
-    if (this.R.drill) d = Math.min(d, 1);
+    const safe = this.R.drill && !this.R.mortal;
+    if (safe) d = Math.min(d, 1);
     super.damage(d, a, blocked);
-    if (this.R.drill) this.p.hp = this.p.max;
+    if (safe) this.p.hp = this.p.max;
   }
   brk(e) {
     super.brk(e);
@@ -296,13 +298,16 @@ export class RingSim extends Sim {
   }
   // ---- practice: the same thing again, as often as you like, and nobody is any the worse for it
   drill() {
-    const { str, ph } = this.R;
+    const { str, ph, still } = this.R;
     this.p.meter = Math.max(this.p.meter, 1);
+    // somebody small has been eaten. There is another
+    if (!this.enemies.some((e) => e.st !== 'dead') && this.endT > 0.5) ((this.endT = 0), this.stand(this.from.foes));
     for (const e of this.enemies) {
+      if (still) e.cool = 1;
       if (!this.alive(e) && e.st !== 'broken') continue;
       if (e.hp < e.max * 0.7) e.hp = e.max;
       e.phase = ph || 1;
-      if (str >= 0 && e.d.strings[str]) {
+      if (!still && str >= 0 && e.d.strings[str]) {
         e.next = null;
         if (e.st === 'idle' && e.cool <= 0.1) {
           const s = e.d.strings[str],

@@ -38,7 +38,7 @@ export function icon(k) {
   return s;
 }
 const PIP = { gold: 'a blow you can parry', red: 'a red one', feint: 'a pretend one', shot: 'something thrown', wave: 'a ring', zone: 'red marks on the ground' }; // prettier-ignore
-const pips = (L) => {
+export const pips = (L) => {
   const b = el('span', 'phr');
   L.forEach((k) => b.append(el('i', k)));
   b.setAttribute('aria-label', L.map((k) => PIP[k]).join(', then '));
@@ -74,8 +74,6 @@ const CSS = `
 .tp-r{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tpb{min-height:44px;min-width:44px;padding:0 11px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;justify-content:center;color:var(--cream)}.tpb:hover,.tpb:focus-visible{background:var(--red)}.tpb svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:3;stroke-linejoin:round}.tp-t{margin-left:auto;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;padding:0 8px}
 .tp-l{position:relative;height:30px}.tp-l input{position:absolute;inset:0;width:100%;height:30px;margin:0;accent-color:var(--gold);cursor:pointer;opacity:1;background:none;-webkit-appearance:none;appearance:none}.tp-l input::-webkit-slider-runnable-track{height:6px;background:color-mix(in srgb,var(--cream) 38%,transparent)}.tp-l input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:28px;margin-top:-11px;background:var(--cream);border:0;border-radius:0}.tp-l input::-moz-range-track{height:6px;background:color-mix(in srgb,var(--cream) 38%,transparent)}.tp-l input::-moz-range-thumb{width:14px;height:28px;background:var(--cream);border:0;border-radius:0}.tp-k{position:absolute;left:7px;right:7px;top:0;bottom:0}.tp-k i{position:absolute;width:3px;margin-left:-1px;bottom:19px;height:7px;background:var(--gold)}.tp-k .hurt{background:var(--red);bottom:auto;top:19px;height:7px}.tp-k .slip{background:#7de3ff}.tp-k .break,.tp-k .kneel,.tp-k .dead,.tp-k .phase{height:11px;width:5px;background:#fff}
 body[data-tape] :is(.tb,#t-pause,#boss,#free,#nub,#prog){visibility:hidden}body[data-tape=on] #ban,body[data-panel=ph] #tape{display:none}body[data-tape]:not([data-view=fight]) :is(#hud,#floats,#chain){visibility:hidden}
-#coach{position:fixed;z-index:11;left:50%;transform:translateX(-50%);bottom:clamp(10px,3vh,26px);width:min(560px,calc(100vw - 24px));pointer-events:none;display:grid;gap:4px;justify-items:center}#coach canvas{width:100%;height:58px;opacity:.97;background:var(--ink)}#coach b{font:400 20px Dela,Impact;background:var(--cream);padding:3px 13px 6px;visibility:hidden}#coach b.on{visibility:visible}#coach b.yes{background:var(--gold)}#coach b.bad{background:var(--red);color:var(--cream)}
-#dril{position:fixed;z-index:12;top:clamp(10px,2.4vw,24px);left:50%;transform:translateX(-50%);display:flex;background:var(--ink);color:var(--cream);align-items:stretch;max-width:calc(100vw - 20px)}#dril button{white-space:nowrap;min-height:46px;min-width:44px;padding:0 13px;font-weight:700;font-size:15px;color:var(--cream)}#dril button:hover,#dril button:focus-visible{background:var(--red)}#dril .mid{display:flex;align-items:center;justify-content:center;gap:10px;min-width:150px;background:var(--cream);color:var(--ink);font-weight:700;font-size:15px;padding:0 12px}#dril .mid u{text-decoration:none;font-size:13px;white-space:nowrap}
 body[data-panel=rt] #vit{visibility:hidden}body[data-drill] :is(#boss,#prog,#vit,#t-pause){visibility:hidden}
 .bub{position:fixed;z-index:9;left:0;top:0;pointer-events:none;background:var(--cream);border:4px solid var(--ink);padding:7px 14px 9px;font-weight:650;font-size:17px;line-height:1.2;max-width:min(270px,60vw);animation:pop .16s cubic-bezier(.2,1.6,.5,1)}
 #toast{position:fixed;z-index:46;left:50%;top:clamp(12px,8vh,70px);transform:translateX(-50%);background:var(--gold);color:var(--ink);padding:10px 18px 12px;font-weight:650;font-size:16.5px;line-height:1.3;max-width:min(560px,calc(100vw - 24px));box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 5px var(--ink)}
@@ -107,7 +105,6 @@ export class Panels {
     }
     this.tab = 'duel';
     this.pick = { foes: [], blade: null, techs: null, mut: null, lesson: {}, hard: 1, rude: 0 };
-    this.pr = { who: null, str: 0, speed: 1, ph: 1 };
     this.seen = {};
   }
   get c() {
@@ -131,12 +128,12 @@ export class Panels {
     const R = this.R,
       g = R.g;
     if (!R.met().length) return;
+    if (tab === 'drill') return R.yard.open(this.pick.foes[0]);
     if (tab) this.tab = tab;
     else if (R.isNew && ['trials', 'table', 'two'].includes(R.isNew)) this.tab = R.isNew;
     R.isNew = null;
     R.via = this.tab === 'table' ? 'longtable' : 'ring';
     if (!this.pick.foes.length) this.pick.foes = [g.pref.foe && R.met().includes(g.pref.foe) ? g.pref.foe : R.met()[0]].filter(Boolean); // prettier-ignore
-    if (!R.met().includes(this.pr.who)) this.pr.who = this.pick.foes[0] || R.met()[0];
     this.ring();
     this.c.show('rg');
   }
@@ -150,8 +147,9 @@ export class Panels {
       tabs = [['duel', 'Duel'], ['drill', 'Practice'], ['trials', 'Trials'], ['table', 'The long table'], ['two', 'Two people']].filter(([k]) => k === 'duel' || k === 'drill' || R.has(k)); // prettier-ignore
     if (!tabs.some(([k]) => k === this.tab)) this.tab = 'duel';
     H.replaceChildren(
-      ...tabs.map(([k, n]) =>
-        this.btn('', n, () => ((this.tab = k), this.ring(), this.focus('rg', k)), { on: k === this.tab, first: k === this.tab }),
+      ...tabs.map(
+        ([k, n]) =>
+        this.btn('', n, () => (k === 'drill' ? R.yard.open(this.pick.foes[0]) : ((this.tab = k), this.ring(), this.focus('rg', k))), { on: k === this.tab, first: k === this.tab }), // prettier-ignore
       ),
       this.btn('x', 'Back', () => this.shut()),
     );
@@ -254,44 +252,6 @@ export class Panels {
     }, { snd: 'ok' }); // prettier-ignore
     go.disabled = !many;
     foot.replaceChildren(el('p', '', say), go);
-  }
-  tab_drill(B, foot) {
-    const R = this.R,
-      P = this.pr,
-      d = P.who === 'pell' ? HUNTER : MASTERS[P.who],
-      L = this.list(P.who),
-      g = el('div', 'chs');
-    if (!L.some((q) => q.i === P.str)) P.str = L[0].i;
-    for (const q of L) {
-      const b = this.btn('ch', null, () => this.redo(() => (P.str = q.i)), { on: P.str === q.i });
-      b.append(pips(phrase(q.s)));
-      g.append(b);
-    }
-    const all = this.btn('ch', 'All of it', () => this.redo(() => (P.str = -1)), { on: P.str === -1 });
-    const a = el('div'),
-      b = el('div'),
-      duo = el('div', 'duo2');
-    a.append(
-      this.sec(
-        'Who',
-        this.whos([P.who], false, (k) => ((P.who = k), (P.str = 0))),
-      ),
-    );
-    b.append(
-      this.sec('Which one, again and again', g, all),
-      this.sec('How fast', this.chips([[0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Full']], (k) => P.speed === k, (k) => (P.speed = k))),
-    ); // prettier-ignore
-    all.style.marginTop = '6px';
-    const key = el('p', 'note');
-    for (const [k, t] of [['gold', 'parry'], ['red', 'dash'], ['feint', 'pretend'], ['shot', 'thrown'], ['wave', 'a ring'], ['zone', 'leave']]) {
-      const q = el('span', 'kv');
-      q.append(pips([k]), t);
-      key.append(q);
-    } // prettier-ignore
-    b.append(key);
-    duo.append(a, b);
-    B.replaceChildren(duo);
-    foot.replaceChildren(el('p', '', 'Nobody gets hurt. You are shown when you pressed, and when you should have.'), this.btn('btn', `Ask ${d.name.replace(/^(The|Mother|Old|Little|Auntie) /, (m) => (m === 'The ' ? 'the ' : m))}`, () => R.drillWith(P.who, { ...P, p: { ...this.body(), mut: {}, lesson: {} } }), { snd: 'ok' })); // prettier-ignore
   }
   // everything they know that can be asked for by itself
   list(k) {
@@ -600,105 +560,9 @@ export class Panels {
     document.body.append(e);
     this.bubs.push({ e, who, T });
   }
-  drill(f) {
-    const P = this.pr,
-      bar = el('div'),
-      strip = el('div'),
-      L = this.list(f.who),
-      set = () => {
-        const R = f.s.tw;
-        R.str = f.str;
-        const sim = this.c.sim();
-        sim.R.str = f.str;
-        sim.R.ph = (L.find((q) => q.i === f.str) || { s: {} }).s.p || 1;
-        P.str = f.str;
-        P.speed = f.speed;
-        mid.replaceChildren(...(f.str < 0 ? ['All of it'] : [pips(phrase(L.find((q) => q.i === f.str).s))]));
-        sp.textContent = { 0.5: 'Half speed', 0.75: 'Three quarters', 1: 'Full speed' }[f.speed];
-      },
-      turn = (n) => {
-        const O = [...L.map((q) => q.i), -1];
-        f.str = O[(O.indexOf(f.str) + n + O.length) % O.length];
-        set();
-      },
-      mid = el('div', 'mid'),
-      sp = this.btn('', '', () => ((f.speed = f.speed === 1 ? 0.5 : f.speed === 0.5 ? 0.75 : 1), set())),
-      x = this.btn('', 'Done', () => this.R.leave());
-    bar.id = 'dril';
-    strip.id = 'coach';
-    const a = this.btn('', '‹', () => turn(-1)),
-      b = this.btn('', '›', () => turn(1));
-    a.setAttribute('aria-label', 'The one before');
-    b.setAttribute('aria-label', 'The next one');
-    bar.append(a, mid, b, sp, x);
-    [a, b, sp, x].forEach((q) => q.addEventListener('click', () => q.blur()));
-    this.dt = { turn, sp };
-    const w = el('b', ''),
-      cv = el('canvas');
-    strip.append(w, cv);
-    document.body.append(bar, strip);
-    document.body.dataset.drill = 1;
-    this.co = { cv, w, f };
-    set();
-  }
-  drillKeys(i) {
-    if (i.swap && this.dt) this.dt.turn(i.swap);
-    i.swap = 0;
-  }
-  // One phrase, left to right. Gold band: when a parry works. The upright line: when it lands. Your presses are the white pegs.
-  strip() {
-    const { cv, w, f } = this.co,
-      C = f.coach,
-      sim = this.c.sim(),
-      t = sim.gt,
-      k = Math.min(2, devicePixelRatio || 1),
-      W = Math.round(cv.clientWidth * k),
-      H = Math.round(cv.clientHeight * k);
-    if (!W) return;
-    if (cv.width !== W || cv.height !== H) ((cv.width = W), (cv.height = H));
-    const q = cv.getContext('2d'),
-      from = C.L.length ? Math.min(C.from, C.L[0].seen) - 0.1 : t - 1,
-      to = Math.max(from + 1.5, C.L.length ? C.L[C.L.length - 1].at + 0.35 : 0),
-      X = (v) => ((v - from) / (to - from)) * W;
-    q.fillStyle = '#1b0d2b';
-    q.fillRect(0, 0, W, H);
-    for (const b of C.L) {
-      q.fillStyle = b.red ? '#ff3b2f' : '#ffc400';
-      q.globalAlpha = b.how && b.how !== 'yes' ? 0.55 : 0.9;
-      q.fillRect(X(b.open), H * 0.26, X(b.shut) - X(b.open), H * 0.48);
-      q.globalAlpha = 1;
-      q.fillStyle = '#fff4dc';
-      q.fillRect(X(b.at) - k, H * 0.12, 2 * k, H * 0.76);
-      q.fillStyle = b.red ? '#ff3b2f' : '#ffc400';
-      q.beginPath();
-      q.arc(X(b.seen), H / 2, 4 * k, 0, 7);
-      q.fill();
-    }
-    for (const p of C.press) {
-      const hit = C.L.some((b) => b.how === 'yes' && b.press === p.t),
-        x = X(p.t);
-      q.fillStyle = hit ? '#ffffff' : '#ff9ad0';
-      q.beginPath();
-      q.moveTo(x - 7 * k, 2 * k);
-      q.lineTo(x + 7 * k, 2 * k);
-      q.lineTo(x, 15 * k);
-      q.fill();
-      q.fillRect(x - 1.2 * k, 10 * k, 2.4 * k, H - 16 * k);
-    }
-    if (t < to) {
-      q.fillStyle = 'rgba(255,244,220,.5)';
-      q.fillRect(X(t), 0, k, H);
-    }
-    const n = C.news;
-    if (n && n !== this.told) {
-      this.told = n;
-      w.textContent = C.say(n) + (C.n.run > 2 ? `. ${C.n.run} in a row` : '');
-      w.className = 'on ' + (n.how === 'yes' ? 'yes' : n.how === 'away' ? '' : 'bad');
-    }
-  }
   frame(dt) {
     const f = this.R.on;
-    if (f && f.k === 'drill' && this.co) this.strip();
+    if (f && f.k === 'drill') this.R.yard.frame();
     if (f && f.ghost) {
       let g = $('gst');
       const e = f.ghost.hp(),

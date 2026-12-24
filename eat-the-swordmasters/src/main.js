@@ -52,6 +52,8 @@ import { Kid } from './kidplay.js'; // the student
 import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Menu } from './menu.js'; // every full screen that is not the game: DESIGN.md, "Menus"
+import { bout } from './menubout.js';
+import { Sets } from './menusets.js'; // options, how to play, the yard, marks, records, the cards in a hunt: menuopts, menuhow, menuyard, menumarks, menurecords, menucards
 import { front } from './menufront.js'; // the words on the title
 import { larderScreen } from './menularder.js';
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
@@ -193,7 +195,7 @@ function runTimers() {
 function resize() {
   const w = innerWidth,
     h = innerHeight;
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, pace.px));
+  R.setPixelRatio(pace.fixed ? pace.px : Math.min(devicePixelRatio || 1, pace.px));
   R.setSize(w, h, false);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
@@ -1151,13 +1153,15 @@ function home(o = {}) {
       pace.moved();
       show(null);
       shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
-      if (o.from === 'ring' && !o.tale) ring.landed(shore);
+      if (o.yard) [sim.p.x, sim.p.z, sim.p.a] = o.yard;
+      else if (o.from === 'ring' && !o.tale) ring.landed(shore);
       if (o.from === 'lesson') kid.landed();
       if (back) grow.arrived(back);
       kid.arrived();
       story.arrived(o);
       ship.home(news === 'marks');
       A.music(story.tune(), 0);
+      o.then && o.then();
     };
     if (!(plain || o.from === 'lesson' ? o.from === 'new' && story.missed(land) : story.page(news, land))) land();
   });
@@ -2427,6 +2431,37 @@ const menu = new Menu({
 }); // prettier-ignore
 front(menu, { title });
 menu.add('larder', larderScreen(menu.c));
+const sets = new Sets(menu, {
+  opt, A, I, led, ring, show, later,
+  panel: () => panel,
+  has: (k) => unfold.has(k),
+  title: () => diffUI(),
+  ship: (k) => (menu.S[k] ? menu.open(k) : ship[k]()),
+  gone: () => (lastH = ''),
+  // the practice yard. Can it be got to from here? Not from somewhere that has no way of being put back as it was
+  able: () => mode === 'title' || mode === 'shore' || (!!run && mode === 'fight' && !tut && !ring.on && !pell.on && !kid.busy && !run.road && !run.below && !run.upper && !run.kidL), // prettier-ignore
+  stop: (v) => ((paused = v), A.hush(v)),
+  out() {
+    const p = sim.p,
+      k = { mode, from: menu.from, at: [p.x, p.z, p.a], live: mode === 'fight' && run ? ring.freezeFrame() : null, world: world.args, tune: A.now(), clock }; // prettier-ignore
+    paused = false;
+    A.hush(false);
+    menu.shut(null);
+    return k;
+  },
+  back(k, then) {
+    ring.close();
+    if (!k || k.mode === 'shore') return home({ from: 'ring', yard: k ? k.at : null, then });
+    wipe(() => {
+      if (!k.live) return (run = null), title(), then(); // prettier-ignore
+      ring.thaw({ ...k.live, on: null, panel: k.from });
+      world.set(...k.world);
+      A.music(k.tune.id, k.tune.l);
+      A.hush(true);
+      then();
+    });
+  },
+}); // prettier-ignore
 // whoever this is, wearing whatever they had on
 function dressAs(q, L, r) {
   const eaten = r ? r.eaten : (L.lastHunt || {}).eaten || [];
@@ -2600,7 +2635,7 @@ function onEvent(v) {
   coast.event(v);
   wide.event(v, sim, !rung && !tut);
   kid.event(v);
-  if (!tut) ship.event(v);
+  if (!tut && !sets.yard.on) ship.event(v);
   upper.event(v);
   live.event(v);
   switch (v.k) {
@@ -2667,6 +2702,7 @@ function onEvent(v) {
       r && r.kick(hv ? -5 : -3);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(hv ? 0.35 : 0.14);
       if (hv) I.rumble(0.3, 0.5, 60, 14);
+      if (opt.setDmg && v.dmg) float(v.dmg, v.x, v.z, hv ? '' : 'dim');
       break;
     }
     case 'ward':
@@ -3716,7 +3752,7 @@ const lean = () => Math.max(heavy, pace.px < pace.top * 0.9 ? 1 : 0);
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000;
-  if (raw < 0.0101) return;
+  if (raw < (opt.setFps === 30 ? 0.0303 : 0.0101)) return;
   last = now;
   quietT += raw;
   // most of a battery goes on frames in which nothing happens. While nobody has touched anything, only some of them are worked out at all:
@@ -3744,7 +3780,7 @@ function frame(now) {
     now0 = performance.now();
   owed = 0;
   step(dt, !worth());
-  if (document.visibilityState === 'visible' && pace.frame(raw)) {
+  if (document.visibilityState === 'visible' && pace.frame(opt.setFps === 30 ? raw / 2 : raw)) {
     resize();
     A.lite(pace.px < pace.top * 0.9);
     thrift(lean());
@@ -3756,7 +3792,7 @@ function frame(now) {
     heavy = busyT > 13 ? 2 : busyT > 8.5 ? Math.max(1, heavy) : busyT < 4 ? 0 : heavy;
     if (heavy !== was) (thrift(lean()), A.lite(!!heavy), (busyN = 60));
   }
-  ship.tick(raw, document.visibilityState === 'visible' && mode !== 'title' && !paused && quietT < 120);
+  ship.tick(raw, document.visibilityState === 'visible' && mode !== 'title' && !paused && quietT < 120 && !sets.yard.on);
   shell.beat(); // it got to the end of a frame
 }
 // rest: leave the picture as it is
@@ -3797,7 +3833,6 @@ function step(dt, rest = false) {
       grow.skip();
     if ((panel === 'wants' || panel === 'wear') && (i.back || i.pause)) grow.shut();
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
-    if (panel === 'opts' && i.back) optBack();
     if (i.back || i.pause) (ship.back(), pell.shut());
     if ((panel === 'larder' || panel === 'blades') && i.back) goUp();
     if (panel === 'tides' && i.back) depths.back();
@@ -3882,16 +3917,7 @@ function unpause() {
   A.hush(false);
   show(pausedAt === 'road' ? 'road' : null);
 }
-let optFrom = 'title';
-function opts() {
-  optFrom = panel;
-  show('opts');
-}
-function optBack() {
-  O.cancelAsk();
-  lastH = '';
-  show(optFrom);
-}
+const opts = () => menu.open('options');
 function larder() {
   const L = led(),
     s = store.get(),
@@ -3985,10 +4011,6 @@ on('b-easy', () => {
   diffUI();
   retry();
 });
-$('b-oback').onclick = () => {
-  A.play('ok');
-  optBack();
-};
 on('b-end', () => pell.home0() || home({ from: 'end', end: endId }));
 // only what there is some use in
 function shoreMenu() {
@@ -4048,11 +4070,13 @@ document.querySelectorAll('[data-diff]').forEach((b) => {
     A.play('ui');
   };
 });
-O.mount(opt, () => (saveOpt(), (tale.plain = !opt.said)));
+O.mount(opt, () => (saveOpt(), (tale.plain = !opt.said)), { pace, resize });
 tale.plain = !opt.said;
 X.init(opt);
 addEventListener('pointerdown', () => A.start());
 addEventListener('keydown', () => A.start());
+// they have clicked on something else, and can still see us
+addEventListener('blur', () => opt.setLeave && mode === 'fight' && !panel && !paused && run && pause());
 addEventListener('visibilitychange', () => {
   A.away(document.hidden);
   if (document.hidden && mode === 'fight' && !paused && run) pause();
@@ -4093,6 +4117,8 @@ function self0() {
   setTimeout(start, 4000);
 }
 window.__ets = {
+  bout,
+  sets,
   menu,
   wide,
   live,

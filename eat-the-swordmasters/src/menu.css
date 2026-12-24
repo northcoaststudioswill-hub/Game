@@ -68,6 +68,10 @@
     translate: -28vw 0;
   }
 }
+/* as big as it has been asked to be, and a little bigger on a big screen (options.js fit) */
+:is(#mn-h, #mn-tabs, #mn-b, #mn-f, #mn-ask > div) {
+  zoom: var(--ts, 1);
+}
 /* the head */
 #mn-h {
   padding: 0 calc(var(--cut) + 12px) 0 var(--pad);

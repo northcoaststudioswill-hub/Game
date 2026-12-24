@@ -228,13 +228,15 @@ export class First {
     const p = sim.p;
     if (i.smart) this.tapped(i, sim);
     if (this.wait && (this.wait.t -= dt * (this.hold ? 9 : 1)) <= 0) ((this.wait = null), (i.guardP = true));
-    if (i.aim != null || !(i.atk || i.tech)) return;
+    const help = this.c.opt().setAim ?? 1; // 0 none, 1 as made, 2 for whoever can point as well (options.js)
+    if ((i.aim != null && help < 2) || !(i.atk || i.tech)) return;
     const to = (e) => Math.atan2(e.x - p.x, e.z - p.z),
-      dir = hyp(i.mx, i.mz) > 0.2 ? Math.atan2(i.mx, i.mz) : p.a,
+      dir = i.aim ?? (hyp(i.mx, i.mz) > 0.2 ? Math.atan2(i.mx, i.mz) : p.a),
       down =
         i.atk && sim.enemies.find((e) => e.st === 'broken' && !e.bit && sim.alive(e) && hyp(e.x - p.x, e.z - p.z) < 3.4 + e.r),
       T = down || (i.atk ? sim.target(3.6, dir) || sim.target(3.6) : sim.target(14, dir) || sim.target(14));
-    if (T) i.aim = to(T);
+    if (!help) i.aim = down ? to(down) : dir;
+    else if (T) i.aim = to(T);
   }
   // one thumb. A tap is a parry when something gold is about to land on you, and otherwise a cut
   tapped(i, sim) {

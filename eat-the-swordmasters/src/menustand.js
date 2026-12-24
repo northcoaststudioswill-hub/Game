@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { C, G, damp, clamp } from './gfx.js';
 import { RIGS, Squid } from './rigs.js';
 import { TALL } from './see.js';
+import { gather } from './batch.js';
 import { ENEMIES, MASTERS } from './data.js';
 const { sin, cos, tan, max, min, PI } = Math;
 // a sky, a sun and a floor for each colour a screen can be
@@ -24,6 +25,7 @@ export class Stand {
     this.c = c;
     this.scene = new THREE.Scene();
     this.scene.background = C(0x8ae3cf);
+    this.scene.onBeforeRender = gather;
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
     this.sun = new THREE.Mesh(new THREE.CircleGeometry(1, 64), flat(0xff5a3c));
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(4.6, 72).rotateX(-PI / 2), flat(0xf3d9a4));
@@ -52,6 +54,7 @@ export class Stand {
     this.sky = C(sky);
   }
   // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, make(group) -> { update(dt, t), dispose() }, tick(o, t, dt, rig) }. Nothing: an empty floor
+  // orbit: 1 walks the camera round them instead of turning them (menubout.js, where a whole fight is going on). near: how close it may come
   look(v) {
     if (typeof v === 'string') v = { who: v };
     const key = v ? [v.who, v.blade, v.key, v.make ? 1 : 0].join() : '';
@@ -110,7 +113,7 @@ export class Stand {
       o.t += dt;
       if (o.spawnT > 0) o.spawnT -= dt;
       o.a = this.yaw + (this.c.still() ? 0 : 0.06 * sin(this.t * 0.7));
-      if (this.g) this.g.rotation.y = this.yaw;
+      if (this.g && !v.orbit) this.g.rotation.y = this.yaw;
       if (v.tick) v.tick(o, this.t, dt, this.r);
       this.r.update(o, dt, 0.28);
     }
@@ -125,14 +128,24 @@ export class Stand {
     this.was = 1;
     S.x = damp(S.x, mx, k, dt);
     S.y = damp(S.y, my, k, dt);
-    S.d = damp(S.d, max(d, 5), k, dt);
+    S.d = damp(S.d, max(d, v.near || 5), k, dt);
     this.cam.aspect = w / h;
-    this.cam.position.set(0, H * 0.5 + S.d * 0.2 + (v.up || 0), S.d * 0.98);
+    const way = v.orbit ? -this.yaw : 0,
+      ex = sin(way),
+      ez = cos(way),
+      out = S.d * 0.98;
+    this.cam.position.set(ex * out, H * 0.5 + S.d * 0.2 + (v.up || 0), ez * out);
+    if (this.jolt > 0) {
+      this.jolt = max(0, this.jolt - dt * 2.4);
+      const q = this.jolt * this.jolt * 0.9;
+      this.cam.position.x += (Math.random() - 0.5) * q;
+      this.cam.position.y += (Math.random() - 0.5) * q;
+    }
     this.cam.lookAt(0, H * 0.47, 0);
     this.cam.setViewOffset(w, h, (0.5 - S.x) * w, (0.5 - S.y) * h, w, h); // and it puts them where the room is
     // a sun behind them, always the same size on the screen
     const f = 40;
-    this.sun.position.set(S.d * 0.04, H * 0.62, -f);
+    this.sun.position.set(-ex * f + ez * S.d * 0.04, H * 0.62, -ez * f - ex * S.d * 0.04);
     this.sun.quaternion.copy(this.cam.quaternion);
     this.sun.scale.setScalar(((S.d + f) / S.d) * H * 0.52);
     this.cam.updateMatrixWorld();
@@ -161,5 +174,4 @@ export class Stand {
     this.was = 0;
   }
 }
-void cos;
 void min;

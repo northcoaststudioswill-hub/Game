@@ -424,6 +424,7 @@ export class World {
   // room: which of the floor's rooms this is. master: the master's key, when this is their seat.
   // g: the shape of the ground, if it is not the usual oval (LAND in roadsim.js)
   set(id, room = 0, master = null, g0 = null) {
+    this.args = [id, room, master, g0]; // for whoever goes somewhere else and wants to come back (menuyard.js)
     const set = ROOMSET[id],
       v = room % set.length,
       air = AIRS.of ? AIRS.of(id) : null,

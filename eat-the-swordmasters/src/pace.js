@@ -11,8 +11,15 @@ export class Pace {
     this.stuck = false;
     this.wait = 20; // seconds of room before trying one sharper
   }
+  // somebody has said how they want it: 0 work it out, 1 as fine as it goes whatever it costs, 2 soft and quick
+  choose(k, dpr = 1) {
+    this.fixed = k;
+    this.top = this.px = k === 1 ? Math.max(1.5, Math.min(2.5, dpr)) : k === 2 ? Math.min(0.7, dpr) : Math.min(1.5, dpr);
+    this.moved();
+  }
   // raw: seconds since the last frame. Returns true when px has changed
   frame(raw) {
+    if (this.fixed) return false;
     if (!(raw > 0) || raw > 0.2) return false; // a hitch or a hidden tab says nothing
     this.ms = this.ms * 0.97 + raw * 1000 * 0.03;
     this.calm = this.ms < 18.2 ? this.calm + raw : 0;

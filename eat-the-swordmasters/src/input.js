@@ -139,7 +139,7 @@ export const words = (s) =>
 // menus: yes is the bottom button, and no is the one to the right of it. Except on the pads where everybody has learned the opposite
 const OK = [0, 0, 1, 0],
   BACK = [1, 1, 0, 1];
-export const feel = { swipe: true, buzz: true, stick: 0, one: false }; // stick: 1, move with the right one
+export const feel = { swipe: true, buzz: 1, stick: 0, one: false, latch: false }; // stick: 1, move with the right one. buzz: how hard. latch: the sword stays up until it is pressed again
 export const thumbs = { two: false }; // have there ever been two on the glass at once? Somebody with one hand free never does that
 export const LABEL = {
   kb: {},
@@ -213,10 +213,14 @@ const act = (c) => {
   return null;
 };
 const isDown = (a) => binds.kb[a].some((c) => down.has(c));
+let playing = () => true;
+let latch = false; // pressed once: up. Again, and it is one more parry on its way down
 const press = (a, to = null) => {
+  if (a !== 'guard') latch = false;
   if (a === 'guard') {
     inp.guardP = true;
     hold.guard = true;
+    latch = !latch;
   } else if (a === 'swap') ((inp.swap = 1), (inp.wheel = false));
   else if (a in inp && a !== 'up' && a !== 'down') {
     inp[a] = true;
@@ -226,7 +230,7 @@ const press = (a, to = null) => {
 // let go of everything: the window lost focus, the tab was hidden, the screen turned
 export function release() {
   down.clear();
-  hold.guard = hold.atk = false;
+  hold.guard = hold.atk = latch = false;
   finger.clear();
   stick.id = null;
   stick.x = stick.y = 0;
@@ -234,6 +238,7 @@ export function release() {
   document.querySelectorAll('.tb.on').forEach((b) => b.classList.remove('on'));
 }
 export function init(canvas, game) {
+  playing = game;
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'TEXTAREA' && e.code !== 'Escape') return;
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
@@ -564,7 +569,8 @@ export function poll(toWorld) {
     x = stick.x;
     z = stick.y;
   }
-  inp.guard = hold.guard;
+  if (!playing()) latch = false;
+  inp.guard = feel.latch ? latch : hold.guard;
   inp.atkH = device === 'touch' ? hold.atk : device === 'pad' ? binds.pad.atk.some((i) => padPrev[i]) : isDown('atk');
   inp.mx = x;
   inp.mz = z;
@@ -583,10 +589,15 @@ export const TURN = () => `${picOf(4)} ${picOf(5)}`;
 export function rumble(s, w, ms, beat) {
   if (!feel.buzz) return;
   try {
-    if (device === 'touch') return void (navigator.vibrate && navigator.vibrate(beat || Math.min(60, ms * 0.4)));
+    if (device === 'touch') {
+      const L = [beat || Math.min(60, ms * 0.4)].flat();
+      return void (navigator.vibrate && navigator.vibrate(L.map((q, i) => (i % 2 ? q : Math.round(q * feel.buzz)))));
+    }
     if (device !== 'pad') return;
     for (const g of padsOf())
       if (g.index === padAt && g.vibrationActuator)
-        g.vibrationActuator.playEffect('dual-rumble', { strongMagnitude: s, weakMagnitude: w, duration: ms }).catch(() => {});
+        g.vibrationActuator
+          .playEffect('dual-rumble', { strongMagnitude: s * feel.buzz, weakMagnitude: w * feel.buzz, duration: ms })
+          .catch(() => {});
   } catch (e) {}
 }

@@ -102,6 +102,8 @@ export function bye() {
 export function setVol() {
   if (!E) return;
   const t = E.ac.currentTime;
+  E.out.channelCount = vol.mono ? 1 : 2; // for somebody who hears with one ear
+  E.out.channelCountMode = vol.mono ? 'explicit' : 'max';
   E.mus.gain.setTargetAtTime(vol.music * MUS * (want.hush ? 0.5 : 1), t, 0.03);
   E.sfx.gain.setTargetAtTime(vol.sfx * SFX, t, 0.03);
   E.say.gain.setTargetAtTime(vol.voice * SAY, t, 0.03);
