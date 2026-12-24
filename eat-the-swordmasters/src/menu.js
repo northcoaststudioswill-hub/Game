@@ -256,7 +256,7 @@ export class Menu {
       h = innerHeight,
       [x, y, ww, wh] = this.stand.win,
       [ax, ay, dx, dy] = (this.c.aim && this.c.aim()) || [0.5, 0.5, 0, 0], // where on the screen it would have been, if there were no paper, and how big
-      z = Math.max(1, Math.min(1.6, Math.max(0.6 / ww, 0.5 / wh)), Math.min(2, Math.max(dx / ww / 0.66, dy / wh / 0.56)));
+      z = Math.max(0.58, Math.min(0.86, (ww * 0.62) / (dx || 0.01), (wh * 0.5) / (dy || 0.01))); // far enough back for both of them, and their legs
     cam.setViewOffset(w * z, h * z, (ax * z - x) * w, (ay * z - y) * h, w, h);
   }
   // quiet: how long nobody has touched anything. They hold still in the end, and then there is nothing to draw
