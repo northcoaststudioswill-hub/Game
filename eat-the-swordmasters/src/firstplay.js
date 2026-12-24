@@ -326,12 +326,18 @@ export class First {
     const L = I.LABEL[I.device],
       d = document.createElement('div');
     d.id = 'pz-k';
-    for (const [k, t] of [
-      ['atk', 'Cut'],
-      ['guard', 'Parry gold'],
-      ['dash', 'Dash red'],
-      ['tech', 'Art'],
-    ]) {
+    // on glass the buttons already say what they are, so only when to press them
+    for (const [k, t] of I.device === 'touch' && !I.feel.one
+      ? [
+          ['guard', 'as gold lands'],
+          ['dash', 'out of red'],
+        ]
+      : [
+          ['atk', 'Cut'],
+          ['guard', 'Parry gold'],
+          ['dash', 'Dash red'],
+          ['tech', 'Art'],
+        ]) {
       const p = document.createElement('p'),
         b = document.createElement('kbd');
       b.textContent = L[k];

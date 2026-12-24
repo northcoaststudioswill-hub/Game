@@ -118,7 +118,9 @@ export function climb(skill, diff, seed, o = {}) {
           seen.ev[v.k] = 1;
           if (v.k === 'spawn') seen.foe[v.e.k] = 1;
           if (v.k === 'glint') v.e.gAt = sim.gt - held;
-          if (v.k === 'strike' && Math.abs(sim.gt - held - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;
+          // stopping time by hand is only counted to the nearest step, so a fight with that in it is allowed one more
+          if (v.k === 'strike' && Math.abs(sim.gt - held - v.e.gAt - sim.glint) > (held ? 0.052 : 0.035))
+            CNT.LATE = (CNT.LATE || 0) + 1;
           tally(run.deeds, v, p);
           heed(run.deeds, add, v, sim);
         }

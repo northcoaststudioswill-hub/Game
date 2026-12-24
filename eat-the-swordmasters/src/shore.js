@@ -191,6 +191,7 @@ export class Shore {
     this.g.traverse((o) => {
       if (o.geometry && !o.geometry.keep) o.geometry.dispose();
       if (o.material && o.material.map) o.material.map.dispose();
+      if (o === this.sea) o.material.dispose(); // its picture is drawn to the size of the island, so it is of no use to the next one
     });
     this.g = null;
     this.marks.replaceChildren();
@@ -402,7 +403,7 @@ gl_FragColor=vec4(q,1.);}`,
     );
     m.frustumCulled = false;
     m.renderOrder = 0.3; // after everything that stands on it
-    this.g.add(m);
+    this.g.add((this.sea = m));
     const s = new THREE.Mesh(
       new THREE.CircleGeometry(sun[1], 72),
       new THREE.MeshBasicMaterial({ color: C(P.sun), toneMapped: false }),
