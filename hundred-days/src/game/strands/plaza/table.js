@@ -23,7 +23,7 @@ export default {
   ],
   moments: [
     {
-      id: 'two', day: 6, hours: [18.6, 20.4], at: MID, say: 'dining',
+      id: 'two', day: 6, hours: [18.6, 20.4], where: 'the end of the north street', at: MID, say: 'dining',
       cast: { casimir: cas(), penwick: pen() }, props: set({ c2: [chairC, at(T1, 0.86), -90], p2: [chairP, at(T2, -0.86), 90] }),
       play: [
         { say: 'casimir', text: 'Quite so. Quite so. More soup?' }, { look: 'casimir', at: 'penwick', eyes: true }, { say: 'casimir', text: 'Penwick has someone in again.', low: true }, { wait: 0.8 }, { look: 'penwick', at: 'casimir', eyes: true }, { say: 'penwick', text: 'He’s got company. He’s always got company. Laugh, would you? I’ll laugh.', low: true },
@@ -32,7 +32,7 @@ export default {
       seen: 'Casimir and Auberon Penwick were each dining with nobody, on either side of the north street, and laughing at it.',
     },
     {
-      id: 'colonel', day: 30, hours: [20.3, 22], at: MID, say: 'dining',
+      id: 'colonel', day: 30, hours: [20.3, 22], where: 'the end of the north street', at: MID, say: 'dining',
       cast: { casimir: cas(), penwick: pen() }, props: set({ colonel: [colonel, at(T1, 0.86), -90], shawl: [shawl, at(T2, -0.86), 90] }),
       play: [
         { say: 'casimir', text: 'Good evening, Penwick! You’ll remember the Colonel!', loud: true }, { clip: 'casimir', name: 'wave', on: true }, { wait: 0.4 }, { say: 'penwick', text: 'Colonel! You’re looking well!', loud: true }, { clip: 'penwick', name: 'wave', on: true }, { wait: 0.8 }, { say: 'casimir', text: 'As is your friend! …I don’t believe they’ve moved all evening.' }, { wait: 0.6 },
@@ -41,14 +41,14 @@ export default {
       seen: 'Casimir introduced Auberon to the Colonel. The Colonel’s a coat on a broom. Auberon’s friend is a shawl.',
     },
     {
-      id: 'chair', day: 40, hours: [20.2, 21.8], at: MID, max: 170, say: 'dining',
+      id: 'chair', day: 40, hours: [20.2, 21.8], where: 'the end of the north street', at: MID, max: 170, say: 'dining',
       cast: { casimir: cas(), penwick: pen() }, props: set({ colonel: [colonel, at(T1, 0.86), -90, { lift: [0, 0.28, 0.42] }], shawl: [shawl, at(T2, -0.86), 90], bare: [chairC] }),
       play: [
         { say: 'casimir', text: 'You’re very quiet tonight, Colonel.' }, { wait: 0.8 }, { say: 'penwick', text: 'He does so hold a table. Look at him.', low: true }, { wait: 0.6 }, { look: 'casimir', at: 'penwick', eyes: true }, { say: 'casimir', text: 'One wouldn’t like them to think that one was alone.', low: true }, { wait: 2 },
         [toast('casimir'), toast('penwick')], { wait: 4 },
       ],
       hinge: {
-        from: 6, wait: 40, label: 'Is this chair taken?', pos: 'colonel', with: 'casimir',
+        from: 6, label: 'Is this chair taken?', pos: 'colonel', with: 'casimir',
         scene: [
           ['casimir', 'By the Colonel. By … It’s a coat, courier. One lays for two because Penwick can see. Penwick has company every night of the week, and one doesn’t care to be pitied across a public street.'],
           { choose: [
@@ -68,7 +68,7 @@ export default {
       missed: { state: { table: 'apart' } },
     },
     {
-      id: 'after', day: 60, hours: [19.2, 21.2], at: (T) => (T?.S?.table === 'one' ? CORNER : MID), say: 'dining',
+      id: 'after', day: 60, hours: [19.2, 21.2], where: 'the end of the north street', at: (T) => (T?.S?.table === 'one' ? CORNER : MID), say: 'dining',
       cast: (T) => (T.S.table === 'one' ? { casimir: { at: [-0.86, 0], sit: 0.47, face: 90 }, penwick: { at: [0.86, 0], sit: 0.46, face: -90 }, corra: { at: [1.35, -1.55], maybe: true } } : { casimir: cas(), penwick: pen() }),
       props: (T) => (T.S.table === 'one' ? { tc: [tableC, [0, 0]], c1: [chairC, [-0.86, 0], 90], p1: [chairP, [0.86, 0], -90], crate2: [crateTwo, [0, -0.85]] } : T.S.table === 'guest' ? set({ c2: [chairC, at(T1, 0.86), -90], p2: [chairP, at(T2, -0.86), 90] }) : set({ c2: [colonel, at(T1, 0.86), -90, { lift: [0, 0.28, 0.42] }], p2: [shawl, at(T2, -0.86), 90, { lift: [0, 0.28, 0.42] }], tc1: [tableC1], tp1: [tableP1] })),
       play: (T) => (T.S.table === 'one' ? (T.here('corra') ? [
