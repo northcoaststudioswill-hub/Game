@@ -17,11 +17,11 @@ export default {
   ],
   moments: [
     {
-      id: 'ropes', day: 30, hours: [7, 9], at: [-57.4, 0.4], when: (T) => T.low && T.here('dob') && T.here('marrow'),
+      id: 'ropes', day: 30, hours: [14.6, 16.4], at: [-57.4, 0.4], when: (T) => T.low && T.here('dob') && T.here('marrow'),
       cast: { dob: [-4.6, 1.6], marrow: [-1.0, 2.1] }, props: { parcel: [parcel, 'dob'] },
       play: [
         { turn: 'marrow', at: [0.8, 0] }, { go: 'dob', to: [0.7, -0.2], face: [9, -0.4] }, { wait: 1.8 }, { say: 'marrow', text: 'Where are you off to?' }, { say: 'dob', text: 'Checking the ropes.' }, { wait: 0.8 }, { say: 'marrow', text: 'There’s no ropes on a bridge.' }, { wait: 1.2 }, { say: 'dob', text: 'That’s what I’m checking.' },
-        { wait: 2 }, { go: 'dob', to: [-3.6, 0.6], face: [-9, 1] }, { say: 'dob', text: 'Still none.' }, { go: 'dob', to: [-6.6, 3.4] },
+        { wait: 2 }, { go: 'dob', to: [-3.6, 0.6], face: [-9, 1] }, { say: 'dob', text: 'Still none.' }, { go: 'dob', to: [-4.6, 4.2] },
       ],
       seen: 'Dob Farrow walked as far as the bridge, with a parcel, and looked at it, and walked back. They said they were checking the ropes.',
     },
@@ -67,7 +67,7 @@ export default {
       missed: { state: { parcel: 'back' } },
     },
     {
-      id: 'hands', day: 80, hours: [7.5, 9.4], at: (T) => (T.S?.parcel === 'open' ? 'mender' : [-82.4, -5.9]), when: (T) => !!T.S.parcel && T.here(T.S.parcel === 'open' ? 'fen' : 'dob') && (T.S.parcel === 'open' || T.low),
+      id: 'hands', day: 90, hours: [7.2, 9.2], at: (T) => (T.S?.parcel === 'open' ? 'mender' : [-82.4, -5.9]), when: (T) => !!T.S.parcel && T.here(T.S.parcel === 'open' ? 'fen' : 'dob') && (T.S.parcel === 'open' || T.low),
       cast: (T) => (T.S.parcel === 'open' ? { fen: [0.2, 0.5] } : T.S.parcel === 'kept' ? { dob: [0, -1.65], nettle: [0.5, 0.9] } : { dob: [0.2, 0.6], mina: [1.7, 1.2] }),
       props: (T) => (T.S.parcel === 'open' ? {} : { parcel: [parcel, 'dob'] }),
       play: (T) => ({

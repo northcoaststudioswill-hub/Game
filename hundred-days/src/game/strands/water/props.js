@@ -67,16 +67,16 @@ export const easelPage = (kind, day) => () => onEasel(sheet(`page:${kind}${kind 
 
 /* ------------------------------------------------------------------ knock */
 
-/** Up out of the ground, along the wall as far as a man's chest, and down again: a cap on the bend, polished by one hand. */
+/** Up out of the ground, up the wall, and in: a brass collar at the height of a man's chest, polished by one hand, and a little wheel that turns nothing. */
 export const pipeEnd = (k) => {
-  k.use(tint(F.lead, '#5a5f62')); k.tube([[-0.34, 0, 0], [-0.34, 1.02, 0], [-0.24, 1.2, 0], [0, 1.24, 0], [0.24, 1.2, 0], [0.34, 1.02, 0], [0.34, 0, 0]], 0.062, 9, { smooth: 2 }); k.use(F.iron); for (const x of [-0.34, 0.34]) for (const y of [0.05, 0.62]) k.cyl(x, y, 0, 0.09, 0.09, 0.06, 10);
-  k.use(F.copper); k.at(0, 1.24, 0, 0, () => k.lathe([[0.075, -0.09], [0.09, -0.06], [0.09, 0.06], [0.075, 0.09]], 12), 0, PI / 2); k.use(F.brass); k.at(0, 1.24, 0.05, 0, () => k.lathe([[0.05, 0], [0.05, 0.05], [0.03, 0.075], [0, 0.08]], 12), PI / 2);
+  k.use(tint(F.copper, '#a8683f', { r: 0.45 })); k.tube([[0, 0, 0], [0, 2.3, 0], [0, 2.52, -0.05], [0, 2.6, -0.3]], 0.085, 10, { smooth: 2 }); k.use(F.iron); for (const y of [0.0, 0.62, 1.86]) k.cyl(0, y, 0, 0.125, 0.125, 0.07, 12); k.box(0, 0.4, -0.14, 0.05, 0.05, 0.24, 'lrtb'); k.box(0, 2.0, -0.14, 0.05, 0.05, 0.24, 'lrtb');
+  k.use(F.brass); k.lathe([[0.09, 1.12], [0.13, 1.15], [0.13, 1.36], [0.09, 1.39]], 14); k.at(0, 1.62, 0.13, 0, () => { k.ring(0.12, 0.016, 18, 5); k.box(0, 0, 0, 0.23, 0.02, 0.016); k.box(0, 0, 0, 0.02, 0.23, 0.016); k.at(0, 0, -0.07, 0, () => k.cyl(0, 0, 0, 0.02, 0.02, 0.08, 6), PI / 2); });
 };
 export const sacking = (k) => { k.use(CLOTH('#9a8357')); k.rbox(0, 0.09, 0, 0.5, 0.18, 0.34, 0.07, true); k.rbox(0.05, 0.22, 0.02, 0.4, 0.12, 0.28, 0.05, true); k.use(CLOTH('#c9b48a')); k.at(-0.02, 0.29, 0, 0, () => k.ring(0.1, 0.014, 14, 5), PI / 2); };
 /** The knock, mended: sacking and two bright bands. */
-export const clamp = (k) => { k.use(CLOTH('#9a8357')); k.at(0, 1.24, 0, 0, () => k.lathe([[0.06, -0.3], [0.15, -0.24], [0.17, -0.1], [0.155, 0], [0.175, 0.12], [0.15, 0.24], [0.06, 0.3]], 12), 0, PI / 2); k.use(F.brass); for (const x of [-0.14, 0.14]) k.at(x, 1.24, 0, 0, () => k.lathe([[0.17, -0.022], [0.19, -0.02], [0.19, 0.02], [0.17, 0.022]], 16), 0, PI / 2); k.rbox(0, 1.24, 0.185, 0.05, 0.05, 0.03, 0.006, true); };
+export const clamp = (k) => { k.use(CLOTH('#9a8357')); k.lathe([[0.09, 0.78], [0.19, 0.84], [0.22, 1.0], [0.195, 1.16], [0.225, 1.32], [0.2, 1.48], [0.09, 1.54]], 14); k.use(F.brass); for (const y of [0.92, 1.38]) k.lathe([[0.2, y], [0.24, y + 0.005], [0.24, y + 0.05], [0.2, y + 0.055]], 18); k.rbox(0, 0.945, 0.25, 0.07, 0.06, 0.05, 0.008, true); k.rbox(0, 1.405, 0.25, 0.07, 0.06, 0.05, 0.008, true); };
 /** A small hammer, tied to it with string, where a hand would find it in the dark. */
-export const tied = (k) => { k.use(CLOTH('#d8c79a')); k.tube([[0.2, 1.24, 0.07], [0.22, 1.05, 0.1], [0.23, 0.86, 0.09]], 0.006, 4); k.at(0.2, 1.24, 0, 0, () => k.ring(0.068, 0.008, 12, 4), 0, 0); k.use(WOOD('#8a6240')); k.cyl(0.23, 0.6, 0.09, 0.013, 0.012, 0.26, 7); k.use(F.steel); k.at(0.23, 0.6, 0.09, 0, () => k.rbox(0, 0, 0, 0.13, 0.045, 0.045, 0.01, true)); };
+export const tied = (k) => { k.use(CLOTH('#d8c79a')); k.tube([[0.1, 1.42, 0.07], [0.17, 1.25, 0.1], [0.18, 1.04, 0.1]], 0.007, 4); k.at(0, 1.42, 0, 0, () => k.ring(0.095, 0.009, 14, 4), PI / 2); k.use(WOOD('#8a6240')); k.cyl(0.18, 0.76, 0.1, 0.016, 0.014, 0.3, 7); k.use(F.steel); k.at(0.18, 0.77, 0.1, 0, () => k.rbox(0, 0, 0, 0.16, 0.055, 0.055, 0.01, true)); };
 
 /* ------------------------------------------------------------------ spoons */
 

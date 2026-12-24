@@ -14,11 +14,11 @@ export default {
   id: 'spoons', name: 'Guaranteed for life', who: ['perrin', 'nettle'],
   hint: [
     { from: 'odile', day: [22, 29], line: 'Perrin’s bought a gross of spoons. Nobody’s asked for a gross of spoons. I’d be worried, if I worried.' },
-    { from: 'osric', day: [61, 79], line: 'THAT PERRIN OF YOURS. They’re coming back on the eightieth, about ten. WITH ONE SPOON. I said, what happened to the others? They went PINK.' },
+    { from: 'osric', day: [61, 79], line: 'THAT PERRIN OF YOURS. They’re coming back on the eightieth, about eight. WITH ONE SPOON. I said, what happened to the others? They went PINK.' },
   ],
   moments: [
     {
-      id: 'market', day: 30, hours: [9.5, 11.5], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
+      id: 'market', day: 30, hours: [7.6, 9.4], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
       cast: { nettle: BACK, perrin: [-0.7, 1.1] }, props: { gross: [grossOfSpoons, [-1.5, 0, 0.7], 17, { block: 0.4 }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { turn: 'perrin', at: 'nettle' }, { clip: 'perrin', name: 'hawk', hold: 4 }, { say: 'perrin', text: 'Sixty-one people, friend, and thirty spoons! That’s not a shortage. That’s a MARKET!', loud: true }, { say: 'nettle', text: 'We share.' }, { say: 'perrin', text: 'Nobody shares a spoon!' },
@@ -27,7 +27,7 @@ export default {
       seen: 'Perrin went over the canal to sell sixty-one people a spoon each. Nettle gave them soup, and wanted the spoon back.',
     },
     {
-      id: 'penny', day: 60, hours: [9.6, 11.6], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
+      id: 'penny', day: 60, hours: [7.6, 9.4], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
       cast: { nettle: BACK, perrin: [-0.5, 1.0], osric: [2.4, 1.9] }, props: { gross: [grossOfSpoons, [-1.4, 0, 0.7], 17, { block: 0.4 }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { turn: 'perrin', at: 'nettle' }, { clip: 'nettle', name: 'work', hold: true }, { clip: 'perrin', name: 'hawk', hold: true }, { say: 'perrin', text: 'Tuppence! …A penny! …Free!', loud: true }, { say: 'nettle', text: 'We’ve got a spoon, love.' }, { say: 'perrin', text: 'I’ll give YOU a penny!', loud: true }, { wait: 0.6 },
@@ -36,7 +36,7 @@ export default {
       seen: 'Perrin’s spoons are down to less than nothing. Osric Thole wanted to know if Perrin was selling or staying.',
     },
     {
-      id: 'whose', day: 80, hours: [9.6, 11.6], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
+      id: 'whose', day: 80, hours: [7.6, 9.4], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
       cast: { nettle: BACK, perrin: [-0.2, 2.6], osric: [3.1, 1.7] }, props: { spoon: [spoon, 'perrin', 0, { hand: 'R' }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { clip: 'nettle', name: 'work', hold: true }, { turn: 'perrin', at: 'nettle' }, { say: 'perrin', text: 'Friend! One owner, hardly bent, and at a price that — no.' }, { clip: 'perrin', name: 'no' }, { wait: 0.6 }, { say: 'perrin', text: 'Fine silver. Finest. No.' }, { hinge: true },

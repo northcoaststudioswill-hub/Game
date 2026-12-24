@@ -15,7 +15,7 @@ export default {
   id: 'even', name: 'Even numbers', who: ['quill', 'jory'],
   hint: [
     { from: 'tamsin', day: [14, 21], line: 'There’s a light goes on and off past the west street, evenings. Quill goes and stands at the end and answers it. Quill says it isn’t playing. It’s correspondence.' },
-    { from: 'marrow', day: [41, 49], line: 'Jory’s to meet somebody on the bridge, on the fiftieth, about five. Somebody very old, I’m told, and very good at sums. I’ve been asked to stop indoors.' },
+    { from: 'marrow', day: [41, 49], line: 'Jory’s to meet somebody on the bridge, on the fiftieth, about half past four. Somebody very old, I’m told, and very good at sums. I’ve been asked to stop indoors.' },
   ],
   moments: [
     {
@@ -45,7 +45,7 @@ export default {
       seen: (T) => (T.S.aged ? 'Quill asked the light over the canal how old it was. It was eleven. So is Quill.' : 'Quill was at the end of the west street with a lantern, sending somebody a number over the canal. Somebody sent one back.'),
     },
     {
-      id: 'hat', day: 50, hours: [9, 10.5], at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
+      id: 'hat', day: 50, hours: [7.8, 9.3], at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
       cast: { jory: [0, 0], marrow: [-2.4, 2.4] }, props: (T) => (T.S.aged ? {} : { cap: [cap, null] }),
       play: (T) => (T.S.aged ? [
         { clip: 'jory', name: 'celebrate', hold: 2 }, { say: 'jory', text: 'They’re ELEVEN, Gran! There’s been another one! This whole time!', loud: true }, { go: 'marrow', to: [-1.1, 0.7], face: 'jory' },
@@ -58,7 +58,7 @@ export default {
       seen: (T) => (T.S.aged ? 'Jory has found out that there’s another person of eleven. They’d been the only one for miles.' : 'Jory was walking up and down by the bridge, practising being sixty. It’s for somebody they’re going to meet tonight.'),
     },
     {
-      id: 'cross', day: 50, hours: [17, 19], at: [-51.2, 0], when: (T) => T.low && T.here('jory') && T.here('quill'),
+      id: 'cross', day: 50, hours: [15.6, 18.1], at: [-51.2, 0], when: (T) => T.low && T.here('jory') && T.here('quill'),
       cast: { quill: [E[0] + 51.2, E[1]], jory: [W[0] + 51.2, W[1]] },
       play: (T) => (T.S.aged ? [
         { clip: 'quill', name: 'carryLantern', hold: true }, { all: [{ go: 'quill', to: [1.1, 0.3] }, { go: 'jory', to: [-1.1, -0.3] }] }, { wait: 0.8 },
