@@ -5,6 +5,7 @@
  *            one faces on it, and where one steps off at either end (`foot`, `head`: worked out from the field)
  *   ropes    lines to slide down, a (high) to b
  *   spans    planks, pipes and jetties across the streets: plain geometry, stood on like any roof
+ *   bars, poles, bounces, beams, stopped   things to go by: pieces.js
  *   posts    upright things in the open that the height map can't know about (the bell)
  *
  * Places are given in a house's own frame (x along its front, z behind it negative), as the houses are built.
@@ -12,6 +13,7 @@
 import * as THREE from 'three';
 import { F, tint } from '../city/kit.js';
 import { rowHouse } from '../city/buildings.js';
+import { plazaPieces } from './pieces.js';
 
 const E2 = Math.PI / 2, V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, WOOD = tint(F.wood, '#a07a4e', { r: 0.8 }), SPAR = tint(F.wood, '#6d5138');
 
@@ -24,7 +26,7 @@ const LOTS = [[36.6, 19.2, 0, 'x'], [19.2, 36.6, 0, 'hip'], [26.6, 26.6, PI / 4,
 export const backlot = (x, z) => LOTS.some(([a, b]) => Math.hypot(Math.abs(x) - a, Math.abs(z) - b) < 12.5);
 
 export function buildRoutes(W) {
-  const k = W.k, B = W.solids.map((o) => ({ pos: o, yaw: Math.atan2(o.s, o.c) })), R = { climbs: [], ropes: [], spans: [], posts: [], skip: [], low: [] };
+  const k = W.k, B = W.solids.map((o) => ({ pos: o, yaw: Math.atan2(o.s, o.c) })), R = { climbs: [], ropes: [], spans: [], posts: [], skip: [], low: [], bars: [], poles: [], bounces: [], beams: [], stopped: [] }; // the last five: pieces.js says what they are
   const at = (i, lx, y, lz) => { const b = B[i], c = Math.cos(b.yaw), s = Math.sin(b.yaw); return V(b.pos.x + c * lx + s * lz, y, b.pos.z - s * lx + c * lz); };
   /** Something fixed to house i: line of [x, y, z] in its frame, facing (dx, dz) there. */
   const climb = (id, kind, i, line, dir, o = {}) => { const yaw = B[i].yaw + Math.atan2(dir[0], dir[1]), c = { id, kind, pts: line.map((p) => at(i, ...p)), yaw, ...o }; R.climbs.push(c); draw(k, c); return c; };
@@ -99,6 +101,7 @@ export function buildRoutes(W) {
   rope('gate', V(37.4, 9.6, 3.5), V(43.8, 2.35, 0.4)); rope('towpath', V(-36.4, 9.6, 3.5), V(-42.3, 2.35, 0.4)); rope('barricade', V(3.5, 9.6, -37.4), V(0.4, 2.35, -43.8)); rope('north', V(-3.5, 12.4, -40.4), V(-0.4, 2.35, -45));
   { const b = R.belfry, y = Math.atan2(2.4 - b.x, 14.4 - b.z); rope('bell', V(b.x + Math.sin(y) * 1.2, 13.45, b.z + Math.cos(y) * 1.2), V(2.4, 2.35, 14.4)); } // from under the bell to the market, right over everybody
 
+  plazaPieces(W, R);
   // the iron rails on the low walls are thin, but nobody goes through them
   for (const [i, side, d] of [[0, 1], [1, -1], [2, -1]]) { const a = [0, PI / 2, PI, -PI / 2][i], c = Math.cos(a), s = Math.sin(a); R.low.push({ x: c * 23.6 - s * 3.2 * side, z: s * 23.6 + c * 3.2 * side, c, s, hw: 3.75, hd: 0.16, y: 1.38 }); void d; }
   return R;

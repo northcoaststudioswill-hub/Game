@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { CLIPS } from '../../animation/clips.js';
 import { onSpan, STEP } from './field.js';
 import { onClimb, onRope } from './routes.js';
+import { Lines } from './recorder.js';
 
 const V = () => new THREE.Vector3(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const GRAV = 13, UPV = 4.65; // a leap: 0.83 m high, 0.72 s on the level
@@ -30,7 +31,7 @@ export class Mover {
     this.v = V(); this.side = 1; this.reach = {}; this.hands = { L: V(), R: V(), l: V(), r: V() };
     this.stats = { leaps: 0, vaults: 0, climbs: 0, lines: 0, falls: 0, slips: 0, high: 0 };
     this.help = 'some'; try { this.help = localStorage.getItem(KEY) || 'some'; } catch (e) { /* */ }
-    this.wet = 0; this.log = null; this.reset();
+    this.wet = 0; this.log = null; this.flow = 0; this.ears = []; this.lines = new Lines(this); this.reset();
     for (const o of this.W.obstacles) if (o.r === 1.2) this.R.posts.push({ x: o.x, z: o.z, r: 0.24, y0: 0, y1: 3 });
   }
   setHelp(h) { this.help = h; try { localStorage.setItem(KEY, h); } catch (e) { /* */ } }
@@ -66,13 +67,22 @@ export class Mover {
     this.buffer = Math.max(0, this.buffer - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt); this.cool = Math.max(0, (this.cool || 0) - dt);
     this.ready = P.state === 'free' || P.state === 'move' ? (this.ready || 0) + dt : 0; // the press that closed a conversation isn't a jump
     if (this.ready > 0.12 && input.pressed?.has('leap')) this.buffer = 0.16;
-    this.ctx = ctx; this.wet = P.game.weather ? Math.max(P.game.weather.level, P.game.weather.snow || 0) : 0;
+    this._around(); this.ctx = ctx; this.wet = P.game.weather ? Math.max(P.game.weather.level, P.game.weather.snow || 0) : 0;
     // late on there is less in the spring to jump with
     this.k = 0.9 + 0.1 * clamp(ctx.reserve * 2.5, 0, 1); if (P.energy < 0.15) this.k *= 0.94;
     if (this.mode) this[this.mode === 'act' ? '_act' : '_' + this.mode](dt, input);
     if (this.high) this.stats.high += dt; this.still = P.moving || this.mode ? 0 : (this.still || 0) + dt;
   }
-  end() { this.W.aloft = this.owns && this.up > 0.8; (this.last ||= V()).copy(this.pos); }
+  end(dt) { this.W.aloft = this.owns && this.up > 0.8; (this.last ||= V()).copy(this.pos); this.lines.tick(dt); }
+  /** on('move', fn): fn({ kind, at, clean }) for everything she does. Returns the way to stop listening. */
+  on(what, fn) { const e = [what, fn]; this.ears.push(e); return () => { this.ears = this.ears.filter((q) => q !== e); }; }
+  tell(kind, clean = true, more) { const o = { kind, at: this.pos.clone(), clean, ...more }; for (const [w, fn] of this.ears) if (w === 'move') fn(o); }
+  /** Cloth, and what has stopped in the air, within a few leaps of her: the height map asks for these (field.js). */
+  _around() {
+    const p = this.pos, L = (this.F.loose = []), put = (x, z, y, hw, hd, yaw, slope, of) => L.push({ x, z, y, hw, hd, c: Math.cos(yaw), s: Math.sin(yaw), slope, of });
+    for (const b of this.R.bounces) if (Math.abs(b.x - p.x) < 12 && Math.abs(b.z - p.z) < 12) put(b.x, b.z, b.y, b.hw, b.hd, b.yaw, b.slope || 0, b);
+    for (const q of this.R.stopped) if (Math.abs(q.pos.x - p.x) < 12 && Math.abs(q.pos.z - p.z) < 12 && q.taken()) put(q.pos.x, q.pos.z, q.pos.y + q.half.y, q.half.x, q.half.z, q.yaw || 0, 0, q);
+  }
 
   /* ------------------------------------------------------------ on her feet */
 
