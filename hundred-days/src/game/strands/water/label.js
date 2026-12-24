@@ -45,7 +45,7 @@ export default {
       hinge: {
         label: 'Ask Fen what’s in it', pos: 'fen',
         scene: [
-          ['fen', 'I don’t know. It was in a box, with the rest of somebody’s things. I’d gone to wash my hands, and when I got back they’d stopped. I never opened it. I know what it says.'],
+          ['fen', 'I don’t know. It came in a box of somebody’s things. I’d gone to wash my hands, and they’d stopped. I never opened it. I know what it says.'],
           { choose: [
             ['It’s addressed to you. Read it.', [['fen', 'You read it. No. You hold the string. Don’t LOOK like anything.']], { parcel: 'open' }],
             ['Somebody’s kept it dry, all that time. Ask them to go on.', [['fen', 'Who’d keep a thing like this? …Who, them? With the hat? How long have they been standing there?']], { parcel: 'kept' }],

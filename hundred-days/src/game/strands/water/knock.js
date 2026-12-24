@@ -7,9 +7,10 @@
  */
 import { clamp, pipeEnd, sacking, tied } from './props.js';
 
-const HALL = [13.5, 9.3]; // by the workshop wall, the bench side
-const YARD = [-93.6, 6.9]; // the foundry yard, under the Fish Steps' wall
-const PIPE = [0.55, 0.1], PIPE2 = [-0.55, -0.35]; // where the pipe comes up, from each
+const HALL = [13.75, 10.15]; // by the front wall of the workshop, on the bench's side
+const YARD = [-97.2, 13.1]; // the foundry yard, by the south wall
+const PIPE = [0.6, 0.6], PIPE2 = [0, 0.8]; // where the pipe comes up, from each
+const OUT = -Math.PI * 0.75;
 const knock = (n, gap = 0.34, o = {}) => Array.from({ length: n }, () => [{ sound: 'pipe', gain: o.gain || 0.5, rate: o.rate || 1 }, { wait: gap }]).flat();
 const far = (n, gap) => knock(n, gap, { gain: 0.28, rate: 0.8 });
 
@@ -32,7 +33,7 @@ export default {
     },
     {
       id: 'eels', day: 30, hours: [15, 17], at: YARD, when: (T) => T.low && T.here('osric'),
-      cast: { osric: [0, 0], nettle: [1.9, 1.3] },
+      cast: { osric: [0, 0], nettle: [1.6, -0.9] },
       play: [
         { turn: 'osric', at: PIPE2 }, { turn: 'nettle', at: 'osric' }, { clip: 'osric', name: 'leanWall', hold: 2 }, ...far(2), { say: 'osric', text: 'SHH.', loud: true }, { say: 'nettle', text: 'I never spoke.' }, ...far(2), { turn: 'osric', at: 'nettle' },
         { say: 'osric', text: 'EELS! THEY GET IN THE PIPE! THEY WANT LETTING OUT!', loud: true }, { say: 'nettle', text: 'For forty years?' }, { say: 'osric', text: 'THEY’RE NOT CLEVER!', loud: true }, { wait: 0.6 }, { turn: 'osric', at: PIPE2 }, { clip: 'osric', name: 'repair', hold: 1.8 }, ...knock(2), { wait: 0.6 },
@@ -76,9 +77,9 @@ export default {
     },
     {
       id: 'speak', day: 80, hours: [14, 16], at: YARD, when: (T) => T.low && T.here('osric'),
-      cast: (T) => (T.S.pipe === 'told' && T.here('brann') ? { osric: [0, 0], brann: [1.15, -0.2] } : { osric: [0, 0] }),
+      cast: (T) => (T.S.pipe === 'told' && T.here('brann') ? { osric: [0, 0], brann: [1.15, 0] } : { osric: [0, 0] }),
       play: (T) => (T.S.pipe === 'told' && T.here('brann') ? [
-        { turn: 'osric', at: [6, 0.6] }, { turn: 'brann', at: [6, 0.4] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },
+        { turn: 'osric', at: [0, -6] }, { turn: 'brann', at: [1.15, -6] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },
         ...knock(2), { wait: 0.4 }, { say: 'osric', text: 'That was my elbow.' }, { wait: 0.8 }, { say: 'brann', text: 'I know.' }, { all: [{ clip: 'brann', name: 'nod' }, { clip: 'osric', name: 'laugh', hold: 2 }] },
       ] : T.S.pipe === 'kept' && T.here('brann') ? [
         { turn: 'osric', at: PIPE2 }, { clip: 'osric', name: 'leanWall', hold: true }, { say: 'osric', text: 'THEY’RE LATE, THE EELS.', loud: true }, { wait: 2 }, ...far(2), { say: 'osric', text: 'THERE they are.', loud: true }, { clip: 'osric', name: 'repair', hold: 1.6 }, ...knock(2), { wait: 0.6 }, { say: 'osric', text: 'I’d worry, you know. If they didn’t.' },
@@ -96,9 +97,9 @@ export default {
     told: { line: 'Brann went over the bridge to say something to Osric Thole. He was there all afternoon. Neither of them can remember what it was.', epilogue: 'Brann and Osric never did talk about it. They stood on either side of a canal, of an evening, and knocked.' },
   },
   after: (T) => {
-    const P = T.S.pipe; T.leave('hall', pipeEnd, [14.05, 9.4], -Math.PI / 2 - 0.6); if (T.low) T.leave('yard', pipeEnd, [-94.15, 6.55], Math.PI / 2 - 0.9); if (!P) return;
-    if (P === 'packed') return void T.leave('clamp', clamp, [14.05, 9.4], -Math.PI / 2 - 0.6);
-    T.leave('tied', tied, [14.05, 9.4], -Math.PI / 2 - 0.6); const say = (at) => (Q) => { Q.sound('pipe', at, { gain: 0.42 }); Q.G.later(330, () => Q.sound('pipe', at, { gain: 0.42 })); Q.G.later(1900, () => Q.sound('pipe', at, { gain: 0.22, rate: 0.8 })); Q.G.later(2230, () => Q.sound('pipe', at, { gain: 0.22, rate: 0.8 })); };
+    const P = T.S.pipe; T.leave('hall', pipeEnd, [14.4, 10.8], OUT); if (T.low) T.leave('yard', pipeEnd, [-97.2, 13.98], Math.PI); if (!P) return;
+    if (P === 'packed') return void T.leave('clamp', clamp, [14.4, 10.8], OUT);
+    T.leave('tied', tied, [14.4, 10.8], OUT); const say = (at) => (Q) => { Q.sound('pipe', at, { gain: 0.42 }); Q.G.later(330, () => Q.sound('pipe', at, { gain: 0.42 })); Q.G.later(1900, () => Q.sound('pipe', at, { gain: 0.22, rate: 0.8 })); Q.G.later(2230, () => Q.sound('pipe', at, { gain: 0.22, rate: 0.8 })); };
     for (const at of [HALL, YARD]) T.each({ hours: [20.5, 22.5], every: 26, near: 13, at }, say(at));
   },
 };
