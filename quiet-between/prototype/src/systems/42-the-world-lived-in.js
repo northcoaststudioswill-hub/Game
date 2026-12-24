@@ -124,7 +124,7 @@ if (BH) {
     const bg = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; bg.push(bakeGeo(new THREE.SphereGeometry(.07, 8, 6), Math.cos(a) * 1.4, .1, Math.sin(a) * 1.4)); } g.add(new THREE.Mesh(mergeGeos(bg), bulb)); }
   // waiters with trays, working the room
   const tray = h => { const t = box(.36, .03, .36, mat(null, 0xc0c4c8, .3, .9), 0, 0, .12, h.hand); for (const x of [-.08, .08]) box(.05, .14, .05, new THREE.MeshBasicMaterial({ color: 0xe8d8a8, transparent: true, opacity: .7 }), x, .08, 0, t); };
-  for (const path of [[[-6, -9, 1], [-1, -9.5], [0, -14, 1], [5.6, -16.5, 2], [5.6, -9, 1]], [[6, -19, 2], [0, -17], [-6, -19.5, 2], [-5.5, -12, 1]], [[-1.2, -2.5, 3], [1.2, -10, 2], [-1.2, -15, 2]]])
+  if (!RK) for (const path of [[[-6, -9, 1], [-1, -9.5], [0, -14, 1], [5.6, -16.5, 2], [5.6, -9, 1]], [[6, -19, 2], [0, -17], [-6, -19.5, 2], [-5.5, -12, 1]], [[-1.2, -2.5, 3], [1.2, -10, 2], [-1.2, -15, 2]]])
     walker({ suit: 0xe8e4dc, trim: 0x1a1a1e, visor: 0x2a2a30, scale: .95 }, path, { prop: tray, sp: .9 });
 }
 if (TG) for (const c of Object.values(typeof CREW !== 'undefined' ? CREW : {})) LOOKERS.push(c);

@@ -7,7 +7,7 @@ export function build(ctx) {
   {
   scene.background.set(0x020306); scene.fog.color.set(0x0a0c12); scene.fog.near = 30; scene.fog.far = 2000;
   hemi.color.set(0xd8d0c0); hemi.groundColor.set(0x3a2a1a); hemi.intensity = 1.6; keyLight.color.set(0xffe8c8); keyLight.intensity = 1;
-  const N2 = ctx.MISSION === 'paper'; // the second time she comes here (paper.js, which builds on this one): no morning, and other people
+  const RK = ctx.MISSION === 'reckoning', N2 = ctx.MISSION === 'paper' || RK; // the second time she comes here (paper.js, which builds on this one): no morning, and other people
   if (N2) { player.x = 0; player.z = -1.6; BHS.step = 'paper'; } else { player.x = 60; player.z = -1.5; } player.yaw = Math.PI; G.checkpoint = { x: 0, z: -3 }; // the morning first: the Roll, in the Vaults
   // the people at the Roll: the Keeper (her mother), Quill's parents, Sergeant Ledger
   const rollP = [['RUTH', { suit: 0x3a3a40, trim: 0x1a1a20, visor: 0xd8d0c0, stripe: 0xc8c2b0, scale: .9, cls: 'shift' }, 60.9, -12.6, Math.PI],
@@ -36,7 +36,7 @@ export function build(ctx) {
     ['A BERTHED GUEST', 'My grandson wants your autograph, Commander. For his tutor. The tutor\'s Shift, you see, it would mean a great deal to him.'],
     ['A BERTHED GUEST', 'Such a pity about the boy. Quill, was it? Those families do have so many, though.'],
     ['A BERTHED GUEST', 'Tobias found her, you know. Out of the Vaults. Like a stray. Look at her now.'], ['A BERTHED GUEST', 'You must tell me what a hijacking smells like. No, don\'t. I\'m eating.']];
-  [[-3, -12, 0x7a2a3a], [-2.2, -13.4, 0x2a5a4a], [3, -11.5, 0x8a6a2a], [2.4, -18.5, 0x3a3a6a], [-6.5, -18, 0x6a2a5a], [6.6, -14, 0x2a4a6a]].forEach(([x, z, c], i) => {
+  if (!RK) [[-3, -12, 0x7a2a3a], [-2.2, -13.4, 0x2a5a4a], [3, -11.5, 0x8a6a2a], [2.4, -18.5, 0x3a3a6a], [-6.5, -18, 0x6a2a5a], [6.6, -14, 0x2a4a6a]].forEach(([x, z, c], i) => {
     guest('GUEST' + x, { suit: c, trim: 0x18141a, visor: 0xffe6c8, stripe: 0xc9a24f, scale: rnd(.92, 1) }, x, z, rnd(0, 6)); BHS.npcs['GUEST' + x].bark = N2 ? null : BARK[i]; });
   const SERVE = [['A SERVER', 'Commander. My brother\'s in the Cordon. Third rescue wing. ...Sorry. We\'re not supposed to talk.'], ['A SERVER', 'There\'s tea in the back that isn\'t this tea. If you want real tea. Ten minutes, it costs, up here. Free, back there.']];
   [[-5.6, -10.2], [5.4, -9.4]].forEach(([x, z], i) => { const h = humanoid({ suit: 0xe8e4d8, trim: 0x2a2a2a, visor: 0xd8c8b0, cls: 'shift', scale: .94, name: 'SERVER' }); h.root.position.set(x, 0, z);
@@ -79,7 +79,7 @@ MH.update = dt => {
   {
 MH.world = dt => { harborBall.rotation.y += dt * .002; };
   }
-  if (ctx.MISSION !== 'paper') for (const g of Object.values(BHS.npcs)) LOOKERS.push(g); // they turn to look at her as she passes
+  if (!/^(paper|reckoning)$/.test(ctx.MISSION)) for (const g of Object.values(BHS.npcs)) LOOKERS.push(g); // they turn to look at her as she passes
   rooms(ctx); sound(ctx); cut(ctx);
 }
 

@@ -215,6 +215,23 @@ All WY 318; days are counted from the day Tender was reported dead.
 - Day 106: Yusuf Karaca has 212 ships, not the forty in the Cordon's book. Mostly homes and working boats. At a push they could lift about twelve thousand people.
 - His price: the Spine docks open on the night the Charter is read. Idris Coldwright, who has the dock watch, leaves them on the latch.
 
+### Facts added while building Act Four
+- Riggers wear a glass bowl for a helmet, because on that job you need to see up. Their walk runs under the drum on the outside; a line goes on each post as you reach it. The harness bell rings a second or two before you'd feel the hull move.
+- The keel is failing in all six ships, at the frames, from being spun for a hundred and eighty years. Tender's father found it past Section Eight in WY 291 and told Tobias Lindqvist, thinking he'd want to know. Tobias asked him to sign for Section Eight for one more year. He said no.
+- Tobias signed forty line certificates that week, from a folder, at a desk. He never touched the line, and he never asked whether anybody had. Nobody in the story knows for certain, and nobody is going to.
+- He has gone out and painted a yellow ring and the year beside each crack, himself, for twenty-seven years. He's never worn a line.
+- Harbor is his lifeboat: the Drop pays for it. Left alone he thinks he could house sixty thousand people in ten years. There are six hundred thousand. It could go tomorrow or in nine years.
+- Day 112: he gives Tender her father's line certificate back. His offer: Lowmarket cleared, every survey published, the boats unchained, if the Charter stays unread until there's somewhere to put people. That night frame forty goes.
+- Day 113, five in the afternoon: every plate on the Roll rang in the night, and Ruth takes them down and wraps them before the wall can drop them. Lowmarket's sixty-one are on a plate nobody voted for: "They were stood at a door."
+- He told Ruth about the survey at the table, the day he found it. She told him to sign it. He said no to her before he said it to anybody. She cut both on the back of his plate in WY 291, and nobody had seen it until now.
+- A Council sitting opens with a reading from the Roll, by the Keeper. Nobody speaks while she's reading, and what she reads goes in the record. Tonight the Charter's in the book, at page one. Ruth's objection: the minute it's read there's nobody left whose job it is to open a hatch.
+- Nobody wears a helmet in the Vaults. Wardens included.
+- Day 113, eight in the evening: the Council sits. Ruth carries nothing; Tender carries the book, half a step behind. Frame forty-one goes before the reading. That takes the tram end of Lowmarket, and the only other way out is Bulkhead Eight, shut since Midwatch with three hundred and forty names on the front of it. The yard behind it has a floor again: Tender bought the dispute the plates were stuck in, and said Tuesday (*On the Hour*).
+- The Charter as read: "We who slept, to those who kept us... The descendants of those who kept the watch shall hold an equal share in the founding of Harbor. No seat at this table is handed down. It is kept warm, until everybody it belongs to has come to sit... Signed, all of us, on the ground, in the rain."
+- **Read:** ninety seats are void from the fifth line. There's no Council, no Steward, no wardens, and nobody to order a door opened. A server, Berth Adeyemi (who has empty grain ships) and Gauge (who has a bell) are the first three to do something anyway.
+- **Not read:** forty-eight hands. Lowmarket's cleared by the row, oldest first; the Outworks fleet's let in. Somebody has to have known about the keel and not said, or nobody will listen to the ninety. Tender signs for it: the Drop again, ten years, after everybody's through. The Charter stays in the Keeper's book at page one.
+- Both are kept open. The game never says which was right.
+
 ## The game
 
 A third-person action RPG. The tug is home, Harbor is where you work, Meridian is where the story strikes.

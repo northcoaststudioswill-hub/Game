@@ -90,7 +90,8 @@ const ROOMS = OX ? {
   lock: { x0: -12, x1: 30, z0: -340, z1: -300, h: 21, name: 'Aft cap lock', link: true, open: true, noFloor: true, noWall: true, wallH: 21 },
   outside: { x0: -44, x1: 62, z0: -470, z1: -340, h: 60, name: 'The end of the boom', link: true, open: true, noFloor: true },
 } : HU ? {
-  gallery: { x0: -8, x1: 8, z0: -60, z1: 0, h: 5, strip: 'amber', name: 'Port gallery', noFloor: true, window: { side: 'z0', a0: -6, a1: 6, y0: .8, y1: 4.4 } },
+  gallery: { x0: -8, x1: 8, z0: -60, z1: 0, h: 5, strip: 'amber', name: 'Port gallery', noFloor: true, window: { side: 'z0', a0: -6, a1: 6, y0: .8, y1: 4.4 }, ...(KL ? { nowalk: true } : {}) },
+  ...(KL ? { walk: { x0: -16, x1: 16, z0: -246, z1: -61.5, h: 40, open: true, noFloor: true, nowalk: true, name: 'The rigger\'s walk' } } : {}),
 } : VA ? {
   structure: { x0: -9, x1: 9, z0: -22, z1: 0, h: 4.2, strip: 'amber', name: 'Structure' },
   c1: { x0: -1.3, x1: 1.3, z0: -30, z1: -22, h: 2.8, corr: true },
@@ -116,9 +117,13 @@ const ROOMS = OX ? {
   shore: { x0: -15, x1: 15, z0: -34, z1: -8, h: 40, open: true, floor: 'ground' },
   hull: { x0: -3.2, x1: 3.2, z0: -50, z1: -34, h: 3.2, link: true, strip: 'cold', name: 'Lander', holes: { z1: [{ a0: -1.3, a1: 1.3, y1: 2.8 }] } },
 };
-const WALK = Object.values(ROOMS).map(r => r.corr || r.link ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
+const WALK = Object.values(ROOMS).filter(r => !r.nowalk).map(r => r.corr || r.link ? { x0: r.x0, x1: r.x1, z0: r.z0 - 1, z1: r.z1 + 1, h: r.h } : r);
 if (TG) WALK.push({ x0: -6.6, x1: -4.4, z0: -11.8, z1: -10.2, h: 2.4 }); // the hold's side door
 if (OX) WALK.push({ x0: -7.9, x1: -6.1, z0: -17.2, z1: -15.6, h: 2.6 }); // hold one to the galley
+// where there's plank under her, outside (game/levels/keel.js): they overlap where one meets the next, and there are two places where they don't
+const KWALK = KL ? [[-2.6, 2.6, -68.4, -62.6], [-1.4, 1.4, -92.8, -67.4], [-8, 8, -110, -92], [3.9, 6.7, -121.9, -109], [3.9, 6.7, -136.9, -128.1], [-2, 8, -146, -136], [-1.4, 1.4, -163.9, -145], [-1.4, 1.4, -182.8, -170.1], [-8, 8, -200, -182], [-5.4, -2.6, -226.9, -199], [-8, 3, -238, -226]].map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 5.4 })) : [];
+// (underfoot they run on into each other, so nobody has to thread the join)
+WALK.push(...KWALK.map(r => { const on = z => KWALK.some(q => q !== r && z > q.z0 && z < q.z1 && (r.x0 + r.x1) / 2 > q.x0 && (r.x0 + r.x1) / 2 < q.x1); return { ...r, z0: r.z0 - (on(r.z0 - .1) ? 1 : 0), z1: r.z1 + (on(r.z1 + .1) ? 1 : 0) }; }));
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
 function inWalk(x, z, r) {
   let ok = false;

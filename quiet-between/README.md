@@ -957,3 +957,39 @@ The Return's fifth chapter (`game/levels/price.js`, `#price`): outside, in zero-
 - **Put down in a fight**: the fight starts again; boats already cut loose and engines already out stay that way.
 - **Made up for this**: the longboats and their names, the number 212, his boat *Second Helping*.
 - **Tests**: `tests/price.cjs` (15); the bot plays it in `chapter-finish.cjs`.
+
+### The Reckoning (24 Dec)
+
+Act Four, third chapter (`reckoning`, `game/levels/reckoning.js`, in the hall `berth.js` builds). The choice the game's been walking to. `node tests/reckoning.cjs <port> [lane 1|2|3]`.
+
+- **Half a step behind.** Ruth walks to the window and Tender follows with the book. Get in front and she stops and waits.
+- What Tobias does before the reading comes from *The Rigger's Walk*, who's still in Lowmarket from *Six Lamps*, how the boats behave from *Karaca's Price*, and how the question's put from *The Keeper*.
+- **Read it:** seven wardens, and nobody in the hall is allowed to speak (`G.hush` turns off fight talk). Half of them are after the book and not her (`e.errand = { x, z, sp }`, in `engine/38`: an enemy sent somewhere; hit him and he forgets it). A hand on the page and Ruth stops, looks at it, and starts the line again. Losing starts the fight over from the same line. After the last line whoever's still standing just stops.
+- **Don't:** forty-six hands. There are eleven. Marguerite, Berth Adeyemi and Tobias can each move a side of the gallery, and it takes all three. Then she signs for it.
+- The ninety: whoever `systems/42e-at-work.js` seats at the front (job `vote`), and forty-five more behind them, instanced, each with an arm.
+- `SAVE.reckoning = { way: 'read' | 'spare', hands }`.
+
+### The Keeper (24 Dec)
+
+Act Four, second chapter (`keeper`, `game/levels/keeper.js`, in the rooms `vaults.js` builds). `node tests/keeper.cjs <port> [lane 1|2|3]`.
+
+- **Two to a plate.** Ruth has the other end. The stick is your end of it, up and down; the bubble in the level on top says how it's going. Level walks quickly, crooked walks slowly, very crooked gets put down and picked up. After two of those Ruth takes most of the weight and doesn't mention it.
+- The hull knocks during the second one: the lamps go, and every plate left on the wall answers.
+- The third plate is turned over on the pew. Two choices follow: where her father's certificate goes, and how the Charter's going to be read. Both are kept in `SAVE.keeper` for the sitting.
+- **Hats.** The wardens take their helmets off, because it's the Vaults. Hands only: the lamp doesn't work where there's air to lose. Ruth hits the first one to come within reach of her, with the mallet, through the shield. Afterwards they're put to bed in the pods.
+- The test bot used to walk her straight at the next stop on *The Rigger's Walk* and not at the gap in front of it. It follows the marker now. It also found a real one: the stretches of that walk met edge to edge, and a person walking (not placed by a test) couldn't get from one to the next. They overlap now.
+
+### The Rigger's Walk (24 Dec)
+The Reckoning's first chapter (`game/levels/keel.js`, `#keel`): outside, on foot, under the drum. It uses the sky and the hull that `hull.js` builds for the port gallery, whose lit windows are behind her when she starts.
+
+- **The walk**: 170 m of grating hung under the keel. `KWALK` (`06-level-the-patient-ox.js`) is where there's something to stand on; the rails work themselves out from it. There are two places where the plank's gone and she swings over on her line.
+- **The bell**: her father's harness bell rings about four seconds before the hull knocks. Be by a post, or hold USE. Otherwise she goes over the rail and the line fetches her back. That costs a bit of health and isn't dying.
+- **The paint**: four things to look up at. Section Eight ends at frame 58 and the yellow rings go on.
+- **Two fights** with Structure's wardens. The lamp's allowed: it's only hull and stars.
+- **Tobias**, on a bench at the end of it with a flask he can't open. What he knows, for how long, what Harbor's for, and her father. Harbor comes round while he's saying it. Then a frame goes, and he isn't clipped on.
+- **What it leaves**: `SAVE.keel = { said: 'read' | 'come' | 'ask', falls }`, the certificate, and Lowmarket's lights going out.
+- **A glass helmet**: `h.setBowl()` (`09e-figure-rig.js`), so there are faces in it. For anybody with a face of their own.
+- **Tests**: `tests/keel.cjs`; the bot plays it in `chapter-finish.cjs`.
+
+### Reading speed (24 Dec)
+Captions used to hurry whenever anything was queued behind them, including the rest of the same conversation: in a long scene everybody without a recorded voice went by in half a second. They only hurry now for a backlog of separate chatter. In a scene, Enter or a tap on the line goes to the next one, and an end card waits for the last thing anybody says.

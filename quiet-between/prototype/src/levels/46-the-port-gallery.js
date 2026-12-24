@@ -10,6 +10,7 @@ function hullTick(dt) {
   for (const P of XS.ports) { const off = sd.x / Math.max(.2, -sd.y) * ROOMS.gallery.h; P.patch.position.x = P.x - (k ? off : 0); P.patch.material.opacity = k * .55; P.beam.material.uniforms.o.value = k * .16;
     const hh = ROOMS.gallery.h, dx = k ? -off : 0, len = Math.hypot(dx, hh); P.beam.position.set(P.x + dx, hh, P.z); P.beam.scale.set(1, len, 1); P.beam.quaternion.setFromUnitVectors(_up0, _bd.set(dx / len, hh / len, 0)); }
   keyLight.intensity = .35 + k * .6;
+  if (KL) return;
   const below = (() => { const hp = new THREE.Vector3(0, -1250, -250).applyAxisAngle(new THREE.Vector3(0, 0, 1), a); return hp.y < -900 && Math.abs(hp.x) < 500; })();
   const onPort = XS.ports.some(P => Math.hypot(P.x - player.x, P.z - player.z) < 1.8);
   if (!XS.seen.harbor && onPort && below) { XS.seen.harbor = 1; say('There. Harbor, under my boots, for about twenty seconds out of every two minutes.', 'The rich have a window where it holds still. Down here you learn to wait for it.'); }

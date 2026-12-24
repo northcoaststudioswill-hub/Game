@@ -15,13 +15,18 @@ function updateCaptions(dt) {
   let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
   for (const q of queue) if (q.grp === n.grp) q.at = G.t; // the rest of this scene is still on its beat
   if (n.fn) { n.fn(); return; }
-  capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.length - 1) * .35) * ({ s: 1.6, n: 1, f: .72 }[(typeof SET !== 'undefined' && SET.capSpeed) || 'n'] || 1);
+  capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.filter(q => q.grp !== n.grp && q.text).length - 1) * .35) /* hurry for a backlog of chatter; never through a conversation */ * ({ s: 1.6, n: 1, f: .72 }[(typeof SET !== 'undefined' && SET.capSpeed) || 'n'] || 1);
   { const d = REC.speak(n.who, n.text); if (d) capT = Math.max(d + .22, Math.min(capT, d + .9)); } // a recorded line keeps its caption up exactly as long as she's saying it
   const radio = n.who.endsWith('~'), hostile = n.who.endsWith('!'), who = n.who.replace(/[~!]$/, '');
   capEl.className = 'on' + (n.who ? '' : ' narr');
   capEl.innerHTML = (who ? `<span class="who ${radio ? 'radio' : hostile ? 'hostile' : ''}" style="--sc:${speakerHue(who)}">${who}${radio ? ' · RADIO' : ''}</span>` : '') + n.text;
   if (radio) SFX.radio(); G.radioOn = radio;
+  if (!G.input && G.phase === 'play' && n.text) capEl.innerHTML += `<i class="go">${COARSE ? '\u25b8' : 'Enter \u25b8'}</i>`; // a scene can be read at your own speed: tap the line, or Enter
 }
+function capCut() { if (capCur) capT = Math.min(capT, .02); } // whoever's talking stops, now
+function capNext() { if (!capCur || !capCur.text || G.paused || G.choosing || G.input || G.phase !== 'play') return false; capT = Math.min(capT, .02); return true; }
+capEl.addEventListener('pointerdown', e => { if (capNext()) { e.preventDefault(); e.stopPropagation(); } });
+addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat) capNext(); });
 // each speaker keeps one colour all game: the same name always hashes to the same hue (Tender's is lantern amber)
 function speakerHue(w) { if (w === 'TENDER') return '#f0a840'; let h = 0; for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},62%,72%)`; }
 const captionsBusy = () => !!capCur || queue.length > 0;

@@ -37,4 +37,4 @@ function exileBeat() {
   SAVE.exileBeats = SAVE.exileBeats || {}; if (!last || SAVE.exileBeats[last] || !EXILE_BEATS[last]) return false;
   SAVE.exileBeats[last] = 1; saveGame(); say(...EXILE_BEATS[last]()); return true;
 }
-function exileObjective() { const n = exileNext(); return n ? (n.tug ? `The Exile · ${n.name} · in the bay` : `The Exile · next drop: ${n.name} · contracts at the terminal`) : SAVE.reportedKilled && !SAVE.price ? 'The Return · Yusuf\'s boat is at the drop bay' : 'The Second Opinion · in orbit over Harbor'; }
+function exileObjective() { const n = exileNext(); return n ? (n.tug ? `The Exile · ${n.name} · in the bay` : `The Exile · next drop: ${n.name} · contracts at the terminal`) : SAVE.reportedKilled && !SAVE.reckoning ? 'The Return · Yusuf\'s boat is at the drop bay' : 'The Second Opinion · in orbit over Harbor'; }

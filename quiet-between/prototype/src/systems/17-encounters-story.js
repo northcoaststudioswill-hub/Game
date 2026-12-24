@@ -213,13 +213,17 @@ function bridgeScene() {
     L('', 'She\'s twenty-five, maybe. Pilot\'s hands. The calm of somebody who has already paid for this.', { keep: 1 }), step(window_, 48));
   G.flyby = { t: 0, on: true, len: REC.on ? 78 : 60 };
 }
+// the last thing anybody says gets said: the end card waits for a conversation that's still going
+function endWaits(again) { const g = G.endGrp ?? (G.endGrp = sayGrp), on = q => q && q.grp <= g && !q.soft; if (G.phase === 'play' && (on(capCur) || queue.some(on)) && (G.endT = G.endT || G.t) > G.t - 60) { after(again, 200); return true; } G.endGrp = undefined; G.endT = 0; return false; }
 function endMission(quote, stats) {
+  if (endWaits(() => endMission(quote, stats))) return;
   SAVE.countLog = [...(SAVE.countLog || []), { m: MD.sub, n: G.count }].slice(-40); saveGame();
   G.phase = 'end'; placeSaved(); $('end').hidden = false; document.querySelector('#end h2').textContent = MD.sub;
   $('endq').textContent = quote; $('endstats').textContent = stats;
   if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }
 }
 function endChapter() {
+  if (endWaits(endChapter)) return;
   G.phase = 'end'; placeSaved(); $('end').hidden = false;
   $('endq').textContent = 'In forty-one days Lowmarket will fall. And they\'ll put my name on it.';
   const s = Math.round(G.t - (G.t0 || 0)); /* game time, so the pause menu or a locked phone doesn't count */

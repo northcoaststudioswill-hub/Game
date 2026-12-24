@@ -6,7 +6,7 @@
 //   Tap: a pulse. It hurts, and now and then it stops him for a step. Hold: the beam draws in to a point, and then it goes through things: guards, balance, a
 //   grip on a gun. No magazine, only heat: too much and it shuts itself down till it's cool, and she's back to her hands.
 const LAMPT = { range: 15, near: 6, far: .5, tap: 13, beam: 36, ready: .62, raise: .1, hTap: .2, hBeam: .42, hHold: .22, cool: .17, wait: .5, slow: .5, stun: 1.6, cone: .75 }; window.LAMPT = LAMPT;
-const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, at: 0, stunT: -9, said: {}, marks: [], have: () => PR || HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
+const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, at: 0, stunT: -9, said: {}, marks: [], have: () => PR || KL || HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
 const LAMP_C = 0xb8ffd8, _l0 = new THREE.Vector3(), _l1 = new THREE.Vector3(), _l2 = new THREE.Vector3(), _lq = new THREE.Quaternion(), _lup = new THREE.Vector3(0, 1, 0);
 function lampSfx(n, v, fall) { if (!(REC.on && REC.sfx(n, v))) fall(); }
 // the thing itself: a brass-ended box the length of her forearm, two straps, a hood, and the glass

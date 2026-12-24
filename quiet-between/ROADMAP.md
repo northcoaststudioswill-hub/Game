@@ -23,7 +23,11 @@ Will's answer on guns: not inside a pressurised hull, and wherever they do make 
   3. *On the Hour* (`hour`, done 24 Dec): Idris, alone, at the door with the names on it. He'll say all of it again, and he says to ask him if she ever needs a door opened.
   4. *Six Lamps* (`assembly`, done 24 Dec): Gauge reopens the inquiry in the room it happened in. The finding against Tender is struck out; every survey of the keel is due in nine days; Gauge knows she's alive.
   5. *Karaca's Price* (`price`, done 24 Dec): outside, at the end of a Listening boom, with the lamp. 212 ships want the back door open the night the Charter's read. Meridian's four longboats have been chained up over Tobias's name. Idris leaves the door on the latch.
-- **D. Act Four, The Reckoning** (Bible ch. 22-28): Tobias confesses that the whole keel is failing. Releasing the Charter voids every seat, with a fleet at the docks and a second breach starting. Her mother finds her in the Vaults. The ending is the player's: spare the city and pay for it, or win and be emptied.
+- **D. Act Four, The Reckoning** (Bible ch. 22-28): Tobias confesses that the whole keel is failing. Releasing the Charter voids every seat, with a fleet at the docks and a second breach starting. Her mother finds her in the Vaults. The ending is the player's: spare the city and pay for it, or win and be emptied. In four chapters:
+  1. *The Rigger's Walk* (`keel`, done 24 Dec): under the drum, on the outside, the night before the surveys are due. The yellow paint doesn't stop at Section Eight. Tobias is at the end of it, and tells her all of it. She holds on to him when he falls.
+  2. *The Keeper* (`keeper`, done 24 Dec): her mother finds her in the Vaults. Only the Keeper can open a Council sitting, with a reading from the Roll, so the Charter can only be read into the record by her.
+  3. *The Reckoning* (`reckoning`, done 24 Dec): the Council, sitting in the Berth Hall, with everybody she's met this year in the room. The choice.
+  4. *Bulkhead Eight*: Lowmarket, again, and this time the door stays open. Then the ending, which depends on what she chose and who came.
 
 ## Gameplay and systems
 5. **Enemy variety** (done 30 Nov): each family fights its own way (wardens hold a line with shields, rival convicts grab salvage and run, colony machines don't flinch).

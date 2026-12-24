@@ -55,7 +55,7 @@ const FTK = { t: -99, enc: null, n: 0, up: new Set(), low: false, start: 0 };
 function fightFaction(e) { if (OX && G.quillDown && FIGHT_TALK.ox.is.test(e.type)) return 'oxAfter'; if (G.zeroG && FIGHT_TALK.out.is.test(e.type)) return 'zero';
   for (const k in FIGHT_TALK) if (FIGHT_TALK[k].is && FIGHT_TALK[k].is.test(e.type)) return k; return null; }
 // one of them says something, if there's a gap for it. ev: down | low | last | mid
-function fightTalk(ev, chance = 1) { if (G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || captionsBusy() || player.state === 'down' || FTK.n >= 3 || G.t - FTK.t < 9 || Math.random() > chance) return false;
+function fightTalk(ev, chance = 1) { if (G.phase !== 'play' || G.hush || G.cut || G.choosing || G.panelOpen || captionsBusy() || player.state === 'down' || FTK.n >= 3 || G.t - FTK.t < 9 || Math.random() > chance) return false;
   const e = enemies.filter(x => x.alive && !x.fled && !(x.wake > 0) && !(x.T && x.T.poise) && !['float', 'stagger', 'down'].includes(x.state) && fightFaction(x)).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0]; if (!e) return false;
   let k = fightFaction(e), F = FIGHT_TALK[k], pool = F[ev]; if (k === 'crew') { const r = (typeof RNS !== 'undefined' && RNS.c && RNS.c.rival) || (HL ? 'gannet' : ''); if (FIGHT_TALK[r]) { pool = pool.concat(FIGHT_TALK[r][ev]); k += r; } }
   if (k === 'oxAfter' && talkHeard('ft-' + k + ev) >= pool.length) return false; /* said once is enough */

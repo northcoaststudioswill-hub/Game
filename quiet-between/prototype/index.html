@@ -34,6 +34,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #hint.on{opacity:1}
 #cap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px);width:min(640px,calc(var(--vw) * 88));text-align:center;font-size:17px;line-height:1.4;text-shadow:0 1px 4px #000,0 0 12px #000;opacity:0;transition:opacity .25s}
 #cap.on{opacity:1}
+#cap .go{display:block;margin-top:3px;font:600 11px/1 "Barlow Condensed",sans-serif;letter-spacing:.12em;font-style:normal;color:#cbbf9c;opacity:.75}
+#cap.on:has(.go){pointer-events:auto;cursor:pointer}
 #cap .who{display:block;font-size:11px;letter-spacing:.2em;color:var(--cordon);margin-bottom:2px}
 #cap .who.radio{color:#8fe3b0}
 #cap .who.hostile{color:var(--amber)}

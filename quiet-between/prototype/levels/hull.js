@@ -49,7 +49,7 @@ export function build(ctx) {
     h.root.position.set(x + (x < 0 ? 1.9 : -1.9), 0, z); h.root.rotation.y = x < 0 ? -Math.PI / 2 : Math.PI / 2; const P = ZERO(); P.spine[0] = .5; P.head[0] = .7; P.lArm = [-.4, 0, .2]; P.rArm = [-.4, 0, -.2]; P.lKnee[0] = .5; P.rKnee[0] = .5; P.lLeg[0] = -.5; P.rLeg[0] = -.5; P.crouch = .35; h.pose(P, 99, 1); }
   // one on the tea hatch; the one on their stomach on the glass has a notebook, and is in logbook() below
   { const h = humanoid({ suit: 0x7a2a22, trim: 0xd8ccaa, visor: 0x2a1c10, kind: 'civ' }); h.root.position.set(-6.55, 0, -14.9); h.root.rotation.y = 1.9; const P = ZERO(); P.lArm = [-.5, 0, .2]; P.rArm = [-.7, 0, -.2]; P.lFore[0] = -1.1; P.rFore[0] = -1.2; h.pose(P, 99, 1); }
-  look(ctx, old, portsAt); logbook(ctx);
+  look(ctx, old, portsAt); if (ctx.MISSION !== 'keel') logbook(ctx);
   }
   // from prototype/src/levels/47-structure-and-the-vaults.js
   {
@@ -130,7 +130,7 @@ function look(ctx, old, portsAt) {
   const skin0 = XS.skin.material.color.clone(), dish0 = XS.dishM.color.clone(), own = [...new Set(I.meshes.map(q => q[0].material))]; for (const [m] of I.meshes) m.raycast = () => {}; const L1 = new THREE.PointLight(0xffc890, 0, 12, 1.2); if (GFXQ !== 'low') scene.add(L1);
   recordedSfx({ ui: ['ui', 1], door: ['mw-door', .8] }); const AC_ = () => typeof AU !== 'undefined' && AU.master; { const go = () => { if (AC_() && AU.sfx) REC.loadSfx(n => n.startsWith('hg-') || ['ui', 'fl-step', 'mw-door'].includes(n)); else setTimeout(go, 400); }; go(); }
   let stepN = 0, tick = 6, lap = 0, warmed = 0; setTimeout(() => TICKS.push(dt => { const p = player, f = ((G.t + (XS.skip || 0)) * w0 / (PI * 2)) % 1, k = XS.ports[0].patch.material.opacity / .55; for (const h of hands) h.rotation.z = -f * PI * 2; for (const m of own) m.color.setRGB(1 + k * .75, 1 + k * .62, 1 + k * .42); XS.skin.material.color.copy(skin0).multiplyScalar(1 + k * 1.6); XS.dishM.color.copy(dish0).multiplyScalar(1 + k * .9); L1.position.set(clamp(p.x, -5, 5) * .6, 3, Math.min(p.z + 1.4, -2.6)); L1.intensity = 5 + k * 6;
-    if (!AC_() || !REC.on) return; const on = G.phase === 'play' && !G.paused ? 1 : 0, hush = REC.talking ? .55 : 1, n = Math.floor(p.phase / PI), glass = XS.ports.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 1.6); if (n !== stepN) { stepN = n; if (on && p.speed > .8) REC.sfx(glass ? 'hg-glass' : 'fl-step', glass ? .5 : .5); }
+    if (!AC_() || !REC.on || ctx.MISSION === 'keel') return; const on = G.phase === 'play' && !G.paused ? 1 : 0, hush = REC.talking ? .55 : 1, n = Math.floor(p.phase / PI), glass = XS.ports.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 1.6); if (n !== stepN) { stepN = n; if (on && p.speed > .8) REC.sfx(glass ? 'hg-glass' : 'fl-step', glass ? .5 : .5); }
     if (on && (tick -= dt) <= 0) { const hot = k > .1; tick = hot ? rr(.7, 2.6) : rr(7, 18); REC.sfx(hot || rr() < .55 ? 'hg-tick' : 'hg-groan', (hot ? .22 : .32) * hush); } const l = Math.floor((G.t + (XS.skip || 0)) * w0 / (PI * 2) + .06); if (l !== lap) { lap = l; if (on) REC.sfx('hg-bell', .4 * hush); }
     REC.loop('hg-room', on * hush * .5, 1, .8); }), 0);
 }

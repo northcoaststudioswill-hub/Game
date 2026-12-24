@@ -104,7 +104,7 @@ function padTick(now) {
       if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
-      if (HB || PR) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
+      if (HB || PR || KL) { if (down(7)) pressed.add('lamp'); if (down(7) || GP.prev[7]) LAMP.held = b(7); }
       if (down(0)) pressed.add('use'); G.useHeld = b(0);
       if (down(10)) GP.l3 = !GP.l3; G.sprintHeld = b(4) || GP.l3; if (!(lx || ly)) GP.l3 = false;
       keys.Space = b(6); // brake, for orbit flight and EVA

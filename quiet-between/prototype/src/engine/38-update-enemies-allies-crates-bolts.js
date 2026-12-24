@@ -48,6 +48,7 @@ function updateEnemy(e, dt) {
     e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20));
     if (e.st > aimT(e)) { e.aimLine.visible = false; e.state = 'idle'; e.cd = rnd(1.6, 2.4); if (T.net) fireNet(e); else { const s = shakyOff(e); if (gunFire(e)) fireBolt(e, player.x + player.vx * .15 + s, 1.15, player.z + player.vz * .15 - s); else e.jammed = true; } }
   }
+  else if (e.errand && e.state === 'idle' && !G.cut) { const q = e.errand, a = Math.atan2(q.x - e.x, q.z - e.z), r = Math.hypot(q.x - e.x, q.z - e.z); sp = r > .35 ? Math.min(q.sp, r * 3) : 0; mvA = a; e.yaw += angDiff(e.yaw, r > .35 ? a : Math.PI) * Math.min(1, dt * 6); } // sent for something, and it isn't her
   else if (T.runner && e.hasCase && e.state === 'idle' && !G.cut) { const r = runnerAI(e); sp = r.sp; mvA = r.a; e.yaw += angDiff(e.yaw, r.a) * Math.min(1, dt * 8); }
   else if (player.state !== 'down' && !G.cut) {
     // idle / approach
@@ -104,7 +105,7 @@ function updateEnemy(e, dt) {
   if (e.alive && e.y < .2 && POOLS.length && inPool(e.x, e.z)) { e.acidT = (e.acidT || 0) - dt; if (e.acidT <= 0) { e.acidT = .3; damageEnemy(e, T.poise ? 4 : 6, 0, 0, .4, 'acid'); spark(e.x, .3, e.z, 0xd8ff40, 6, 2);
     if (!G.acidQuip) { G.acidQuip = true; say('The acid doesn\'t care whose side anyone is on. I find that restful.'); } } }
   // squads call it out once per fight
-  if (e.alive && d < 10 && G.enc && G.callout !== G.enc && /rival|warden|poacher/.test(e.type) && enemies.filter(o => o.alive).length >= 3) {
+  if (e.alive && d < 10 && G.enc && !G.hush && G.callout !== G.enc && /rival|warden|poacher/.test(e.type) && enemies.filter(o => o.alive).length >= 3) {
     G.callout = G.enc; const who = e.type.startsWith('warden') ? 'WARDEN!' : e.type.startsWith('poacher') ? 'POACHER!' : 'CREW!';
     say(L(who, ['Spread out! Flank her!', 'Two on the left, two on the right. She can\'t watch both.', 'Get behind something, she throws people.'][(Math.random() * 3) | 0]));
   }

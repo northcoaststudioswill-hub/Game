@@ -3,7 +3,7 @@
 //   cd quiet-between/prototype && python3 -m http.server 8765
 //   node ../tests/chapter-sweep.cjs 8765                     (all 25 chapters, ~20 min under software GL)
 //   node ../tests/chapter-sweep.cjs 8765 ox midwatch tug     (just these)
-const {chromium}=require('playwright');const fs=require('fs');const PORT=process.argv[2]||'8765';const ALL='coldopen ox berth ff2 medals midwatch struck harbor terra outpost landing escape paper files hour assembly price meridian lowmarket spine hull vaults tug orbit depot run daily outworks'.split(' '),hs=process.argv.length>3?process.argv.slice(3):ALL;const bot=fs.readFileSync(__dirname+'/bot.js','utf8');
+const {chromium}=require('playwright');const fs=require('fs');const PORT=process.argv[2]||'8765';const ALL='coldopen ox berth ff2 medals midwatch struck harbor terra outpost landing escape paper files hour assembly price keel keeper reckoning meridian lowmarket spine hull vaults tug orbit depot run daily outworks'.split(' '),hs=process.argv.length>3?process.argv.slice(3):ALL;const bot=fs.readFileSync(__dirname+'/bot.js','utf8');
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 for(const h of hs){const ctx=await b.newContext({viewport:{width:1100,height:640}});const p=await ctx.newPage();const errs=[],warns=new Set();
 p.on('pageerror',e=>errs.push(e.message+' @'+((e.stack||'').split('\n')[1]||'').trim().slice(0,90)));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,160));else if(m.type()==='warning')warns.add(m.text().slice(0,120));});
