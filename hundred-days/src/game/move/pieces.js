@@ -38,7 +38,7 @@ export function bar(k, R, a, b, kind = 'rail', { foot = 0, cloth, obstacles } = 
 
 /** An upright from y0 to y1. */
 export function pole(k, R, x, z, y0, y1, { r = 0.055, cloth, obstacles, knob = true } = {}) {
-  const q = { x, z, y0, y1, r }; R.poles.push(q); const prop = k.over ? k.over([[x, y0, z, x, y1, z, r + 0.03]]) : 0;
+  const q = { x, z, y0, y1, r }; R.poles.push(q); const prop = 0; // (stays where it is: she's holding on to it)
   k.with({ prop }, () => k.at(x, y0, z, 0, () => { const h = y1 - y0; k.use(F.iron); k.lathe([[r * 2.4, 0], [r * 2.4, 0.05], [r * 1.7, 0.12], [r * 1.35, 0.3], [r, 0.36]], 12); k.use(F.oldbrass); k.lathe([[r, 0.36], [r * 0.94, h * 0.5], [r, h - 0.02]], 10); if (knob) { k.use(F.brass); k.ball(0, h + 0.05, 0, r * 1.7, 10); } rag(k, 0, Math.min(1.9, h * 0.8), 0, cloth, r); }));
   obstacles?.push({ x, z, r: r + 0.05 }); return q;
 }
