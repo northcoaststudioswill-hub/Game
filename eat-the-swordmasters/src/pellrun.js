@@ -236,13 +236,13 @@ export function resolve(sim, run, fx, rnd) {
 
 // ---------------------------------------------------------------- what is kept
 // caught: blade -> how often. met: master -> { n, kept, back }. part: how much of the story has been told. ends: which endings
-export const blankLed = () => ({ v: 1, n: 0, won: 0, buttons: 0, last: {}, caught: {}, met: {}, rack: null, part: 0, told: {}, ends: {}, best: 0, taught: 0, up: 0, by: null, run: null }); // prettier-ignore
+export const blankLed = () => ({ v: 1, n: 0, won: 0, buttons: 0, last: {}, caught: {}, met: {}, rack: null, part: 0, told: {}, ends: {}, best: 0, taught: 0, up: 0, wets: 0, by: null, run: null }); // prettier-ignore
 export function mendLed(o) {
   o = obj(o);
   const b = blankLed(),
     c = (x, T, f) => Object.fromEntries(Object.entries(obj(x)).filter(([k, v]) => own(T, k) && f(v))),
     L = { ...o, ...b };
-  for (const k of ['n', 'won', 'buttons', 'part', 'best', 'taught', 'up']) L[k] = Math.floor(num(o[k], 0, 0, 1e6));
+  for (const k of ['n', 'won', 'buttons', 'part', 'best', 'taught', 'up', 'wets']) L[k] = Math.floor(num(o[k], 0, 0, 1e6));
   L.last = Object.fromEntries(Object.keys(c(o.last, LAST, (v) => v)).map((k) => [k, 1]));
   L.caught = c(o.caught, DRAWS, (v) => Number.isFinite(v) && v > 0);
   L.met = Object.fromEntries(Object.entries(obj(o.met)).filter(([k, v]) => own(MENDS, k) && v && typeof v === 'object').map(([k, v]) => [k, { n: num(v.n, 1, 0, 1e5), kept: num(v.kept, 0, 0, 1e5), back: num(v.back, 0, 0, 1e5) }])); // prettier-ignore

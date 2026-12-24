@@ -50,6 +50,7 @@ import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
+import { PellPlay } from './pellplay.js'; // being Pell: another game, from the other side
 const $ = (id) => document.getElementById(id),
   shell = window.__ship,
   store = shell.saves.store;
@@ -579,7 +580,7 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), upper.build(S), story.build(S)),
+  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), upper.build(S), story.build(S), pell.build(S)),
   kidHere: () => kid.instead,
   kidName: (old) => (old ? kid.K.last(kid.k).name : kid.name),
   up(k, asked) {
@@ -948,6 +949,58 @@ const story = new Story({
   },
 }); // prettier-ignore
 shore.story = story;
+// being Pell (pell*.js). It is told: build, event, step, hud, dots, word, floor, again, back, chose, skip, shut, home0, sheet, titled
+const pell = new PellPlay({
+  scene, cam, fx, world, stage, A, opt, led, show, cards, wipe, banner, float, home, leaveShore, wipeRigs, focus,
+  has: (k) => unfold.has(k),
+  setLed: (p) => setLed(p),
+  setRun: (r) => (run = r),
+  // from here on this is the fight, and this is who you are
+  take(s, y, r) {
+    ring.tape(s);
+    sim = s;
+    run = r;
+    if (y) (you.dispose(), (you = y));
+    s.assist = opt.parry;
+    lastH = progK = '';
+  },
+  sh: (v) => sh(v),
+  later: (f, ms) => later(f, ms),
+  mode: (m) => ((mode = m), hud()),
+  getMode: () => mode,
+  cine: (q) => (cine = q),
+  getCine: () => cine,
+  sit: () => sitDown(),
+  panel: () => panel,
+  say: (s) => O.say(s),
+  tell: (el, who, text) => tale.tell([{ el, who, text, wait: 0.25 }], nod),
+  ask: askThem,
+  npc: seatThem,
+  prop: () => {},
+  endMeet: () => endMeet(),
+  intro: introduce,
+  climb: (a, b) => climb(a, b),
+  under: (s) => wide.under(s),
+  lit: (s) => coast.x.lit(s),
+  seat: (e) => coast.seat(e),
+  dress: (s) => (depths.dress(s.T, s.goal), wide.dress(s)),
+  pan: () => ((arr = calm || run.fell ? 0 : ARR), (cine = null), (paused = false)),
+  freeze: (v) => ((paused = v), A.hush(v)),
+  device: () => I.device,
+  label: () => I.LABEL[I.device],
+  rumble: (...a) => I.rumble(...a),
+  slow: (k, t) => ((slow = k), (slowT = t)),
+  from: (x) => A.from(x),
+  nudge: (a, k) => kick.set(Math.sin(a), 0, Math.cos(a)).multiplyScalar(k),
+  ouch: () => (flashA = 0.5 * opt.flash),
+  rigKick: (e, k) => rigs.has(e.id) && rigs.get(e.id).kick(k),
+  ring: (v) => ring.event(v),
+  jolt: (v) => jolt(v),
+  pay: (v) => pay.event(v),
+  payDone: () => pay.done(),
+  dab: () => {},
+  clearMarks: () => fx.marks.forEach((m) => (m.userData.kill = 1)),
+}); // prettier-ignore
 tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
 // the front of the game (ship.js). It is told: title, over, event, home, tick, back
 const ship = new Ship({
@@ -1030,6 +1083,7 @@ function leaveShore() {
 }
 let endId = null;
 function floorIntro() {
+  if (pell.on) return pell.floor();
   if (run.road) return coast.arrived();
   if (run.upper || run.chair) return upper.arrived();
   cine = null;
@@ -2012,6 +2066,7 @@ function decide(k, eat) {
 }
 function choose(eat) {
   if (mode !== 'choice') return;
+  if (pell.on) return pell.chose(eat);
   const { moved, found } = decide(cine.e.k, eat);
   const fnd = [
     moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
@@ -2207,6 +2262,7 @@ function why() {
   return !s[k] ? '' : { gold: `Mostly gold ones. ${L.guard}, as it lands and not as it glints.`, red: `Mostly red ones. Red cannot be turned away. ${L.dash}, and be somewhere else.`, early: 'Your sword was up too soon. Wait for it to land.' }[k]; // prettier-ignore
 }
 function retry() {
+  if (pell.on) return pell.again();
   if (ring.on) return ring.again();
   if ((run.rush || run.below) && !run.p) snap();
   const p = run.p;
@@ -2266,6 +2322,7 @@ function title() {
     );
   diffUI();
   ship.title(s);
+  pell.titled($('b-lard').parentNode);
   show('title', s.run ? '#b-cont' : '#b-new');
   A.music('title', 0);
   $('hud').classList.remove('on');
@@ -2511,8 +2568,9 @@ function huntOver(r, how) {
   });
 }
 function onEvent(v) {
-  const rung = ring.event(v);
-  if (run && !tut && !rung && !run.kidL) {
+  if (pell.on && pell.event(v)) return;
+  const rung = !pell.on && ring.event(v);
+  if (run && !tut && !rung && !run.kidL && !pell.on) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);
     studied(v);
@@ -2944,13 +3002,15 @@ function tickHud() {
     if (pk !== progK) {
       progK = pk;
       $('prog').replaceChildren(
-        ...(!run || run.rush || run.below || run.road || tut
-          ? []
-          : run.upper
-            ? [0, 1, 2, 3].map((i) => el('i', (i < run.room ? 'done' : i === run.room ? 'now' : '') + (i === 3 ? ' m' : '')))
-            : run.floor < 4
-              ? wide.dots(run)
-              : []),
+        ...(pell.on
+          ? pell.dots()
+          : !run || run.rush || run.below || run.road || tut
+            ? []
+            : run.upper
+              ? [0, 1, 2, 3].map((i) => el('i', (i < run.room ? 'done' : i === run.room ? 'now' : '') + (i === 3 ? ' m' : '')))
+              : run.floor < 4
+                ? wide.dots(run)
+                : []),
       );
     }
   }
@@ -2971,7 +3031,7 @@ function tickHud() {
     let b = bars.get(e.id);
     if (!b) {
       b = el('div', 'eb');
-      b.append(el('i'), el('u'), el('em', '', depths.eatWord(e) || (e.hunter || e.k === 'kid' ? 'BITE' : 'EAT')));
+      b.append(el('i'), el('u'), el('em', '', pell.word(e) || depths.eatWord(e) || (e.hunter || e.k === 'kid' ? 'BITE' : 'EAT')));
       if (e.elite) b.append(el('s', '', `${TRAITS[e.elite]} ${e.d.name}`));
       $('floats').append(b);
       bars.set(e.id, b);
@@ -3005,6 +3065,7 @@ function tickHud() {
     p.meter >= 1,
     sim.enemies.some((e) => e.st === 'broken' && !e.bit && Math.hypot(e.x - p.x, e.z - p.z) < 3.4 + e.r),
   );
+  pell.hud();
 }
 
 // ---------------------------------------------------------------- frame
@@ -3607,7 +3668,7 @@ function sims(dt) {
       A.play('ui');
     }
     i.swap = 0;
-    const own = run && !tut && !ring.on && !run.kidL;
+    const own = run && !tut && !ring.on && !run.kidL && !pell.on;
     if (own) grow.gate(i);
     sim.step(i);
     if (ring.on) ring.tick();
@@ -3615,12 +3676,13 @@ function sims(dt) {
     X.listen(sim);
     footfall();
     i.atk = i.dash = i.tech = i.guardP = false;
-    if (run && mode === 'fight') run.time += DT / opt.speed; // the clock on the wall, so slowing the game does not flatter a record
+    if (run && mode === 'fight' && !pell.on) run.time += DT / opt.speed; // the clock on the wall, so slowing the game does not flatter a record
     const E = sim.ev;
     sim.ev = [];
     for (const v of E) onEvent(v);
     if (tut) tutTick();
     kid.tick();
+    pell.step();
     if (mode !== 'fight' && mode !== 'wait' && mode !== 'dead') break;
   }
 }
@@ -3700,7 +3762,7 @@ function step(dt, rest = false) {
     if ((panel === 'wants' || panel === 'wear') && (i.back || i.pause)) grow.shut();
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
-    if (i.back || i.pause) ship.back();
+    if (i.back || i.pause) (ship.back(), pell.shut());
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
     if (panel === 'tides' && i.back) depths.back();
     if (panel === 'upage' && i.back) upper.shut();
@@ -3749,7 +3811,8 @@ function pause() {
     ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),
     ...GU.mutRows(p, unfold.has('kin')),
   );
-  if (!ring.on) (grow.pause($('pz')), kid.pause($('pz')), story.pause($('pz')));
+  if (pell.on) pell.sheet($('pz'));
+  else if (!ring.on) (grow.pause($('pz')), kid.pause($('pz')), story.pause($('pz')));
   picture();
   show('pause');
 }
@@ -3869,9 +3932,9 @@ on('b-cont', () => story.before(cont));
 on('b-opt', opts);
 on('b-popt', opts);
 on('b-res', unpause);
-on('b-quit', () => (ring.on ? (unpause(), ring.leave()) : home({ from: 'left' })));
+on('b-quit', () => (pell.on ? (unpause(), pell.back('left')) : ring.on ? (unpause(), ring.leave()) : home({ from: 'left' })));
 on('b-retry', retry);
-on('b-dquit', () => (ring.on ? ring.leave() : home({ from: 'left' })));
+on('b-dquit', () => (pell.on ? pell.back('fell') : ring.on ? ring.leave() : home({ from: 'left' })));
 on('b-easy', () => {
   run.diff = opt.diff = 'tide';
   saveOpt();
@@ -3882,7 +3945,7 @@ $('b-oback').onclick = () => {
   A.play('ok');
   optBack();
 };
-on('b-end', () => home({ from: 'end', end: endId }));
+on('b-end', () => pell.home0() || home({ from: 'end', end: endId }));
 // only what there is some use in
 function shoreMenu() {
   $('sm-wa').hidden = !unfold.has('wants');
@@ -3909,7 +3972,7 @@ on('sm-ti', toTitle);
 // a stray click at the edge of a fight must not throw the lesson away
 let skipT = -9;
 on('skip', () => {
-  if (kid.skip()) return;
+  if (pell.skip() || kid.skip()) return;
   if (clock - skipT < 3) return (tx($('skip'), 'Skip lesson'), (skipT = -9), endTut());
   skipT = clock;
   tx($('skip'), 'Sure? Press again');
@@ -4074,6 +4137,7 @@ window.__ets = {
   climb,
   toTitle,
   ending,
+  pell,
   get cine() {
     return cine;
   },

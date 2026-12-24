@@ -12,6 +12,8 @@ import { RingSim, FOE, mendTwists } from './ring.js';
 import { land, LAND } from './roadsim.js';
 import { GOALS } from './goals.js';
 import { isRival, mendRivals } from './widerivals.js';
+import { PellSim, mendPell } from './pellsim.js'; // the other one: their body is p.pell
+import { mendHabits } from './pellslime.js';
 export const FORMAT = 1; // of the text. Raise it if the bytes change
 export const CHECK = 240,
   LONGEST = 60 * 60 * 15;
@@ -21,7 +23,7 @@ const clone = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)
 // what you bring to a fight. Everything else about you starts the same every time
 const KEEP = [
   'hp', 'max', 'meter', 'meterMax', 'tech', 'techs', 'mut', 'lesson', 'saved', 'blade', 'whet', 'ate', 'arts', 'curse',
-  'fus', 'fork', 'perk', 'know', 'form', 'len', 'third', 'bag', 'wcop', 'wend',
+  'fus', 'fork', 'perk', 'know', 'form', 'len', 'third', 'bag', 'wcop', 'wend', 'pell',
 ]; // prettier-ignore
 const REST = {
   dash: 1, dashCd: 0, guardT: 9, lastGuard: 9, comboT: 0, buf: null, bufT: 0, slip: 0, late: null, slipped: false, lampT: 0,
@@ -29,7 +31,7 @@ const REST = {
 }; // prettier-ignore
 // the parts of a hunt that change what happens in a fight (growth.js)
 const RUN = ['way', 'rush', 'student', 'fell', 'diff', 'floor', 'hunt'];
-const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs', 'wriv'];
+const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs', 'wriv', 'pellyou', 'pellway'];
 // a promise can hold one of a master's own strings; write down which, not what
 const packBond = (B) => {
     if (!B) return null;
@@ -168,13 +170,13 @@ export function open(s) {
   let sim;
   if (s.k === 'r') sim = new RingSim(s);
   else {
-    sim = new Sim({ seed: s.seed, diff: s.diff });
+    sim = new (s.p.pell ? PellSim : Sim)({ seed: s.seed, diff: s.diff });
     Object.assign(sim.p, clone(s.p));
     for (const f of SIDE) if (s[f] !== undefined) sim[f] = clone(s[f]);
     sim.uid = s.uid || 1;
     if (s.land) sim.A = land(s.land);
   }
-  const hunt = new Hunt(run, sim);
+  const hunt = s.p && s.p.pell ? { on() {}, tick() {} } : new Hunt(run, sim);
   if (s.k === 'r') sim.start();
   else if (s.k === 'm') sim.startMaster(s.a[0], s.a[1], openBond(s.a[2]));
   else sim.startWaves(clone(s.a[0]), s.a[1], clone(s.a[2]), clone(s.a[3]));
@@ -551,6 +553,7 @@ export function mendBody(p) {
     lesson: only(p.lesson, LESSONS),
     fork: Object.fromEntries(Object.entries(obj(p.fork)).filter(([k, v]) => has(FORKS, k) && FORKS[k].some((f) => f.id === v))),
     perk: Object.fromEntries(Object.entries(obj(q.perk)).filter(([, v]) => Number.isFinite(v))),
+    ...(p.pell ? { pell: mendPell(p.pell) } : {}),
   };
   for (const [k, d, a, b] of [
     ['max', 100, 1, 2000],
@@ -578,7 +581,7 @@ export function mendBody(p) {
 const CROWN = /[:^](kindled|echoing|tidal)$/,
   small = (k) => typeof k === 'string' && (has(FOES, k.replace(CROWN, '')) || has(ENEMIES, k.replace(CROWN, '')) || (k[0] === '%' && has(MASTERS, k.slice(1)))),
   foe = (k) => typeof k === 'string' && has(FOE, k.replace(CROWN, '')),
-  wave = (w) => Array.isArray(w) && w.length > 0 && w.length < 13 && w.every((k, i) => small(k) || (!i && typeof k === 'string' && k[0] === '@' && (k === '@pell' || isRival(k.slice(1)) || has(MASTERS, k.slice(1))))); // prettier-ignore
+  wave = (w) => Array.isArray(w) && w.length > 0 && w.length < 13 && w.every((k, i) => small(k) || (!i && typeof k === 'string' && k[0] === '@' && (k === '@pell' || k === '@slimy' || isRival(k.slice(1)) || has(MASTERS, k.slice(1))))); // prettier-ignore
 export function mendStart(s) {
   s = obj(s);
   if (!has(DIFFS, s.diff)) return null;
@@ -597,7 +600,7 @@ export function mendStart(s) {
   if (!Array.isArray(s.a)) return null;
   const a = s.a;
   if (s.k === 'm') {
-    if (!has(MASTERS, a[0]) && !['nobody', 'rest'].includes(a[0])) return null;
+    if (!has(MASTERS, a[0]) && !['nobody', 'rest', 'slimy'].includes(a[0])) return null;
     const B = a[2] ? plain(a[2]) : null;
     if (B) {
       if (Array.isArray(B.open) && !(has(MASTERS, B.open[0]) && MASTERS[B.open[0]].strings[B.open[1]])) return null;
@@ -615,6 +618,8 @@ export function mendStart(s) {
   } else return null;
   for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : plain(s[f]); // prettier-ignore
   if (o.wriv) o.wriv = mendRivals(o.wriv);
+  if (o.pellyou) o.pellyou = mendHabits(s.pellyou);
+  if (o.pellway) o.pellway = 1;
   o.T = obj(o.T);
   if (o.T.other && !has(MASTERS, o.T.other)) return null;
   if (o.T.crowd && !(Array.isArray(o.T.crowd) && o.T.crowd.every((k) => has(MASTERS, k)))) return null;

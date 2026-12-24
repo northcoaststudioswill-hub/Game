@@ -44,6 +44,13 @@ export const STEPS = [
   { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
   // the way on past the chair: for somebody who has been to it twice, and has had a look at everything else
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
+  // the scabbard has been put out to air, and there is a light on in it (pell*.js). Only for somebody Pell has said all of it to
+  {
+    id: 'pellrun',
+    at: 'home',
+    since: 3,
+    when: (c) => c.ended && ((c.led.pell || {}).n || 0) >= 5 && ((((c.led.tale || {}).arc || {}).pell || {}).i || 0) >= 4,
+  },
 ];
 export const ROUND = 2; // which round of work this is. Old saves have everything from before it
 export const blank = () => ({ v: 1, rooms: 0, homes: 0, open: {}, all: 0, last: -1 });
