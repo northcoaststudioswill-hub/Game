@@ -104,7 +104,7 @@ export default {
           ] },
         ],
         then: (T) => (T.S.coat === 'buttoned' ? [
-          { hide: 'halfA' }, { hide: 'halfB' }, [{ go: 'lunet', to: [0.23, 1.75], face: 0 }, { go: 'rosamund', to: [0.6, 1.75], face: 0 }], { do: (T, r) => r.wear('two', 'rosamund', 'chest', [-0.17, 0, -0.01]) }, inStep(0.7), { say: 'lunet', text: 'Left.', on: true }, inStep(1.4), ...both([0.6, 3.3]), { say: 'rosamund', text: 'That IS my left.', on: true }, inStep(1.8), ...both([1.4, 5.8]),
+          { hide: 'halfA' }, { hide: 'halfB' }, [{ go: 'lunet', to: [0.23, 1.75], face: 0 }, { go: 'rosamund', to: [0.6, 1.75], face: 0 }], { do: (T, r) => r.wear('two', 'rosamund', 'chest', [-0.17, 0, -0.01]) }, inStep(1.2), { say: 'lunet', text: 'Left.', on: true }, inStep(1.4), ...both([3.0, 1.95]), { say: 'rosamund', text: 'That IS my left.', on: true }, inStep(1.8), ...both([5.4, 2.6]),
         ] : [{ say: 'rosamund', text: 'It was a kind thought.' }, [{ in: 'lunet' }, { wait: 1 }], { in: 'rosamund' }]),
       },
       seen: (T) => (T.S.coat === 'buttoned' ? 'I buttoned the two halves together, with a Sallow in each.' : 'They each offered the other half a coat, and they were both very cold.'),
