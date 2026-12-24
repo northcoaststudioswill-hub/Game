@@ -50,6 +50,7 @@ export const FULL = {
       ...map(Object.keys(TECHS).map((k) => 'tech_' + k), 9),
       ...map(FUSIONS.map((f) => 'fuse_' + f.id), 1),
       ...map(DUETS.map((f) => 'duet_' + f.id), 1),
+      ...map(Object.keys(FORKS).flatMap((k) => FORKS[k].map((f) => `fork_${k}_${f.id}`)), 1),
       ...map([...MUTATIONS, ...DEEP].map((f) => 'mut_' + f.id), 1),
       ...map(ALL().map((f) => 'met_' + f.id), 1),
       ...map(['end_more', 'end_landing', 'end_bottom', 'end_eater', 'end_school', 'end_between'], 1),
