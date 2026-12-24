@@ -66,10 +66,12 @@ export class Run {
   }
   /** Degrees (0 is out of the door, or south), or something to look towards. */
   _yaw(from, f) { if (typeof f === 'number') return this.B.yaw + f * RAD; const p = this.point(f); return p ? yawTo(from, p) : this.B.yaw; }
+  /** Where somebody, or a thing, is going to be when it begins, not where they happen to be now. */
+  _willBe(f) { if (typeof f !== 'string') return f; const o = this.cast.get(f), p = this.props?.[f], at = o ? o.q.at ?? o.q.pos : Array.isArray(p) ? p[1] : null; return Array.isArray(at) ? this.point(at) : f; }
   /** Where somebody stands to begin with. */
   _mark(E) {
     const q = E.q, at = q.at ?? q.pos ?? [0, 0.6], pos = this.point(at)?.clone(); if (!pos) return null; let yaw;
-    if (q.face !== undefined && q.face !== null) yaw = this._yaw(pos, q.face);
+    if (q.face !== undefined && q.face !== null) yaw = this._yaw(pos, this._willBe(q.face));
     else { const o = [...this.cast.values()].filter((z) => z !== E && z.posed && !z.inside && Array.isArray(z.q.at)).map((z) => this.point(z.q.at)).find(Boolean); yaw = yawTo(pos, o || (flat(this.B.pos, pos) > 0.2 ? this.B.pos : { x: 0, z: 0 })); }
     const floor = this.G.world.floor(pos.x, pos.z); return { pos, yaw, clip: q.sit ? q.clip || 'sit' : q.clip, over: q.over, sit: q.sit, high: pos.y - floor > 1.4 };
   }
