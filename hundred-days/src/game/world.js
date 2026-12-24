@@ -855,7 +855,7 @@ export class District {
       }
       // Rest only on whole numbers of samples (half, a quarter ...): anything between them shows as a grain that stays
       // for as long as the camera stands still. A little reluctance keeps it from hopping between two of them.
-      if (p.over) { let near = 99; for (const c of p.caps) near = Math.min(near, segDist(cam.x, cam.y, cam.z, 0, 0, 0, c), segDist(cam.x, cam.y, cam.z, dx, dy, dz, c) + 0.8); want = smooth(this.clear ? 3.4 : 0.9, this.clear ? 5.2 : 1.7, near); }
+      if (p.over) { let near = 99; for (const c of p.caps) near = Math.min(near, segDist(cam.x, cam.y, cam.z, 0, 0, 0, c), segDist(cam.x, cam.y, cam.z, dx, dy, dz, c) + 0.8); const f = this.clear ? 3.4 : this.aloft ? 2.2 : 0.9; want = smooth(f, f * 1.53, near); }
       const L = this.fadeLevels; if (want > 0 && want < 1) { if (p.aim === undefined || Math.abs(want - p.aim) > 0.68 / L) p.aim = Math.round(want * L) / L; want = p.aim; } else p.aim = want;
       if (want !== p.fade) {
         p.fade = snap ? want : p.fade + (want - p.fade) * (want < p.fade ? out : back);

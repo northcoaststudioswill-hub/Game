@@ -200,6 +200,8 @@ export function bunting(k, a, b, sag, cols, life = 0) {
 /** Washing on a line: shirts, sheets, stockings. Fewer as the houses empty. */
 export function laundry(k, a, b, sag) {
   const p = sagPts(a, b, sag, 12), r = k.rng, dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx), cols = ['#e6ddca', '#d5c7a8', '#a9b9bd', '#c39a86', '#e2d8c4', '#8f9d86', '#b7a0b5'];
+  const W = (i) => k.world(p[i][0], p[i][1] - 0.35, p[i][2]).toArray(), prop = k.over && !k.prop ? k.over([0, 4, 8].map((i) => [...W(i), ...W(i + 4), 0.4])) : k.prop; // gives way to the camera, as the bunting does
+  k.with({ prop }, () => {
   k.use(F.cloth, '#cfc4a8'); k.with({ sway: 4, cast: false }, () => k.tube(p, 0.008, 4));
   let s = 0.5; while (s < L - 0.6) {
     const t = s / L, y = a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), kind = r.int(0, 2), w = kind === 0 ? 0.85 : kind === 1 ? 0.5 : 0.22, h = kind === 0 ? 0.8 : kind === 1 ? 0.6 : 0.42;
@@ -208,6 +210,7 @@ export function laundry(k, a, b, sag) {
       sheet(-w / 2, w / 2, 0, -h); if (kind === 1) { sheet(-w / 2 - 0.18, -w / 2, -0.02, -0.4, 3); sheet(w / 2, w / 2 + 0.18, -0.02, -0.4, 3); } if (kind === 2) sheet(w / 2 + 0.05, w / 2 + 0.2, 0, -h, 3);
     })); s += w + r.range(0.25, 0.5) + (kind === 1 ? 0.35 : 0);
   }
+  });
 }
 /** Low garden wall with a coping, along x, w long. */
 export function gardenWall(k, w, h = 1.05, fin = F.rubble, rail = false) { k.use(fin); k.box(0, h / 2, 0, w, h, 0.32, 'lrfk'); k.use(F.slab); k.rbox(0, h + 0.05, 0, w + 0.06, 0.11, 0.44, 0.03, true); if (rail) { k.use(F.iron); k.with({ cast: false }, () => { k.tube([[-w / 2, h + 0.75, 0], [w / 2, h + 0.75, 0]], 0.02, 5); const n = Math.round(w / 0.17); for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * w; k.box(x, h + 0.48, 0, 0.022, 0.78, 0.022, 'lrfk'); k.at(x, h + 0.87, 0, 0, () => k.lathe([[0.022, 0], [0.028, 0.03], [0, 0.11]], 4)); } }); } }
