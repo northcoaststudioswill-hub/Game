@@ -8,7 +8,7 @@ import { ALONE, FALLEN, HAIL, STEADY, TALK } from './lines.js';
 
 const v = new THREE.Vector3(), HEAR = 9.5, READ = (t) => 1.25 + t.length * 0.052;
 const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
-const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:20rem;padding:.7rem 1.4rem;background:radial-gradient(closest-side,#0b141c8c,#0b141c57 48%,#0b141c00);font:500 1.6rem/1.2 var(--serif);color:#fff;text-align:center;text-shadow:0 1px 2px #000b,0 0 .8rem #0009,0 0 1.6rem #0008;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.low{font-style:italic}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}`;
+const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:20rem;padding:.7rem 1.4rem;background:radial-gradient(closest-side,#0b141c8c,#0b141c57 48%,#0b141c00);font:500 1.6rem/1.2 var(--serif);color:#fff;text-align:center;text-shadow:0 1px 2px #000b,0 0 .8rem #0009,0 0 1.6rem #0008;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.own{font-weight:600;padding:1.1rem 2rem;background:radial-gradient(closest-side,#0b141cc4,#0b141c8a 52%,#0b141c00)}.overheard.low{font-style:italic}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}`;
 
 if (typeof location !== 'undefined' && /debug/.test(location.search)) window.T_ALK = TALK;
 export class Chatter {
@@ -69,7 +69,7 @@ export class Chatter {
   /** Words by somebody's head. Returns how long they stay up. */
   bark(c, text, o = {}) {
     const t = o.t || READ(text), tag = this.tags.find((q) => q.c === c) || this.tags.find((q) => !q.c) || this.tags.reduce((x, y) => (x.t < y.t ? x : y));
-    if (tag.c) tag.c.saying = 0; tag.c = c; tag.t = t; tag.text = text; tag.el.textContent = text; tag.el.classList.toggle('low', !!o.low); tag.w = 0; tag.far = o.far || 16; tag.own = !!o.far; c.saying = t;
+    if (tag.c) tag.c.saying = 0; tag.c = c; tag.t = t; tag.text = text; tag.el.textContent = text; tag.el.classList.toggle('low', !!o.low); tag.el.classList.toggle('own', !!o.far); tag.w = 0; tag.far = o.far || 16; tag.own = !!o.far; c.saying = t;
     this.G.sound?.voice(c.dna.seed, Math.min(8, 2 + Math.round(text.length / 13)), o.low ? 0.035 : o.loud ? 0.085 : 0.05, { ask: /\?/.test(text) }); return t;
   }
   /** Two people exchange a few lines. talk: { lines, who: [a, b], laugh, low, id } */

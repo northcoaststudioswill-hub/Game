@@ -123,3 +123,17 @@ export default {
 ## Done means
 Lint clean; every ending reached by the tool; every moment seen as a strip, on an upright phone, by whoever wrote it, and fixed until it reads without the words; an ordinary life
 (`player.cjs average`) no longer than before; no console errors; notes "as built" at the end of this file.
+
+## As built: the machinery
+- **When.** A moment's people are sent for up to 2.4 hours before its window (sooner the further they have to walk), and are simply there if she can't see them or the place. It begins when she is
+  within 16 m with no house between, at any time in the window; if she is about but not near, at the last moment it can. One at a time within 24 m. While it plays near her the day's clock goes at a quarter
+  of its pace (`game.js`), the plaza's own small talk and small events wait, and tokens over the heads of those in it are put away.
+- **Letting go.** They are held the way `life/` holds people (`c.doing`, with `c.doing.strand`), and `events.override` is asked every time with the soft reasons (rain, curfew, habit) left out: the story, the winding, the cart, a fall
+  or the Stillness takes anybody at once. If she had seen less than half and there is time, it is begun again; otherwise it is settled. Talk pages, the satchel, fades and fights hold it still. A day that ends settles what was in play.
+  Whoever a moment wants today isn't picked to run down by chance (`events.fallen`, `courier._flagging`).
+- **What stays** (`T.leave`) is one mesh for each side of the canal, made again when something comes or goes; `{ own: true }` keeps a thing apart so that it can be moved. When a moment ends in front of her its things turn into what is left of them;
+  anything else that changes waits until she isn't looking.
+- **Kept.** This life: `G.strands.D` in the save (`strands`). For ever: `G.loop.D.seen['coat.step']` and `['coat:left']`, and `G.loop.D.told['coat.step']`, her sentence as it was when she saw it. A save without `strands` takes the past as missed.
+- **Pages.** People: the line of days under the bond (a finger on it, or up and down, goes from notch to notch; everything is listed under More). Today: what she knows is on today, at its hour. At bed: what she knows of in the days she'd be letting go by.
+  The epilogues are one paragraph of the ending, hers first, five at most, and it is in the short version.
+- **Checks.** `--breaks` is every interruption; `--saves old.html` reads saves written by an older build; `--life left|all` a whole life; `--cost` draws and time; `--eval` anything else.
