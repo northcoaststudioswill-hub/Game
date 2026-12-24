@@ -97,6 +97,28 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.4: days of their own (build "playtest 9 (C.4)")
+
+![A table for the Colonel, the good coat, the spoon market, and a person's line of days](img/stories.jpg)
+
+"People's own stories." Twelve small stories run through the hundred days with the courier or without. The plan, the rules and the as-built notes are in
+`STRANDS.md`; the code is `src/game/strands/`; the tool is `tools/strands.cjs`.
+
+- **Watching and stepping in:** 52 moments on played days. One waits until she is near; an ordinary prompt lets her take a hand; what came of it stays in the
+  street, in the morning news and in the ending. What she saw is on Today in the next life, and on the People page as a line of days.
+- **While she stands and watches** the clock goes at half pace, the camera turns to them and looks closer, and no new rescue starts. Somebody passing by gets none of that.
+- **Also:** a splash and a wade out of the canal; washing gives way to the camera.
+- **Checked on the release build:** every ending of the twelve by finger or pad (`coat:worn` by pad only: the tool's finger walks into a stall); 22 ways to interrupt one; playtest 8 saves; every
+  page by finger, pad and keys; fights both ways up, lines, quarter, loop.
+- **Length:** four whole lives by the pad player, two on each: playtest 8 took 116 and 106 minutes, playtest 9 took 105 and 114. A life that chases every story is about 12
+  minutes longer and reaches some 43 of the 52.
+- **Draw cost:** one more draw from three places in the plaza and three from the fourth; about 1.2% more triangles.
+- **Known:** if nobody sits down with Bastien on day 50 they may be caught at the last lamp, and the card is never read. The sum chalked on the bridge post didn't show in any picture.
+  `touch.cjs --part walk` still trips on a vault. An alarm that has already begun goes on while she watches.
+- **Not checked:** a real phone, a real pad, by ear; each side of the main plot against each story; the rare endings (`even` far, `thanks` up) and the `lost` ones.
+
+---
+
 ## Pass C.3: off the ground (build "playtest 8 (C.3)")
 
 ![Up the frozen washing, on a phone](img/parkour-stillness.jpg)
