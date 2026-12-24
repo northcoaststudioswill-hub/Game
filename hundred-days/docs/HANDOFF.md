@@ -41,7 +41,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Low Water** (`src/game/quarter/`, checks in `tools/quarter.cjs`): the second district, open from day 24. `plan.js` holds its heights.
 - **The post** (`src/game/trade/`, `courier.js`): sorting table, parcels, dead letters, mending.
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
-- **Climbing** (`src/game/move/`, `tools/climb.cjs`): the mover, roof routes, set pieces and the Climbing help setting.
+- **Climbing** (`src/game/move/`, docs/PARKOUR.md; `tools/flow.cjs`, `tools/lines.cjs`, `tools/climb.cjs`): the mover and its tricks, `flow`, roof routes, lines, set pieces and the Climbing help setting.
 
 - **Fighting** (`src/game/fight/`, clips in `src/animation/clips-fight.js`, checks in `tools/fight.cjs` and `tools/strip.cjs`): the contract and how to
   call it are at the end of `docs/OVERHAUL.md`. Who fights how is all in `roster.js` and `grey.js`; Ilse's timings are the table at the top of `ilse.js`.
