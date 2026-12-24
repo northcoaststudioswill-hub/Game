@@ -1,7 +1,7 @@
 // Half Up Front: all sound is made here, live. No audio files.
 'use strict';
 const Sound = (() => {
-  let ac, master, music, muted = false, playing = null, step = 0, next = 0, tempo = 116;
+  let ac, master, music, muted = false, playing = null, job = 0, step = 0, next = 0, tempo = 116;
   let noiseBuf;
   function wake() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -68,6 +68,19 @@ const Sound = (() => {
     open: { bpm: 134, bass: [40, 0, 40, 52, 0, 40, 0, 47, 45, 0, 45, 57, 0, 45, 43, 42], lead: [76, 0, 76, 79, 0, 76, 0, 74, 0, 76, 0, 0, 71, 0, 0, 0, 76, 0, 76, 79, 0, 81, 0, 83, 0, 81, 79, 0, 76, 0, 74, 0], kick: '1000001010010010', snare: '0000100000001000', hat: '1110111011101111' },
     salvage: { bpm: 158, bass: [33, 33, 0, 33, 36, 0, 33, 0, 33, 33, 0, 33, 39, 0, 38, 36], lead: [69, 0, 72, 0, 75, 0, 72, 0, 69, 0, 72, 0, 76, 75, 72, 0], kick: '1010101010101010', snare: '0000100100001011', hat: '1111111111111111' }
   };
+  // each business gets its own tune, key and lead instrument over the same tight kit
+  const JOBS = [
+    { up: 0, bpm: 134, voice: 'kazoo' },
+    { up: -2, bpm: 118, voice: 'organ', bass: [38, 0, 0, 38, 0, 0, 45, 0, 43, 0, 0, 43, 0, 42, 41, 0], lead: [69, 0, 0, 72, 0, 0, 74, 0, 76, 0, 74, 0, 72, 0, 69, 0, 67, 0, 0, 69, 0, 0, 72, 0, 74, 0, 0, 0, 0, 0, 0, 0], hat: '0110110101101101' },
+    { up: 3, bpm: 140, voice: 'pluck', bass: [36, 0, 43, 0, 36, 0, 43, 0, 41, 0, 48, 0, 43, 0, 47, 0], lead: [72, 76, 79, 76, 72, 0, 74, 0, 77, 0, 77, 81, 79, 0, 0, 0, 72, 76, 79, 76, 84, 0, 83, 0, 79, 0, 77, 74, 72, 0, 0, 0], hat: '0010001000100011' },
+    { up: 0, bpm: 126, voice: 'pluck', bass: [40, 0, 0, 40, 0, 47, 0, 0, 45, 0, 0, 45, 0, 47, 0, 0], lead: [76, 0, 79, 0, 81, 0, 83, 81, 79, 0, 76, 0, 0, 0, 74, 0, 76, 0, 79, 0, 81, 0, 86, 0, 83, 0, 81, 79, 76, 0, 0, 0], hat: '1010111010101110' },
+    { up: 2, bpm: 122, voice: 'brass', bass: [36, 0, 40, 0, 43, 0, 45, 0, 46, 0, 45, 0, 43, 0, 40, 0], lead: [0, 0, 75, 76, 0, 79, 0, 0, 82, 0, 81, 0, 79, 0, 0, 0, 0, 0, 75, 76, 0, 79, 0, 84, 0, 0, 82, 81, 79, 0, 76, 0], hat: '1001101010011010' },
+    { up: -1, bpm: 128, voice: 'organ', bass: [41, 0, 41, 0, 48, 0, 41, 0, 46, 0, 46, 0, 48, 0, 48, 0], lead: [77, 0, 0, 77, 77, 0, 77, 0, 81, 0, 0, 77, 0, 0, 72, 0, 79, 0, 0, 79, 79, 0, 81, 0, 77, 0, 0, 0, 84, 0, 0, 0], hat: '1010101010101011' },
+    { up: 5, bpm: 150, voice: 'kazoo' }
+  ];
+  function lead(kind, f, t, len) {
+    if (kind === 'organ') { for (const [m, v] of [[1, .13], [2, .07], [3, .035]]) tone('sine', f * m, f * m, len * 1.15, v, t, music, .012); } else if (kind === 'pluck') { tone('triangle', f * 1.01, f, len * .9, .24, t, music, .002); tone('square', f * 2, f * 2, len * .3, .04, t, music, .002); } else if (kind === 'brass') { const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .97, t); o.frequency.linearRampToValueAtTime(f, t + .05); b.type = 'lowpass'; b.frequency.setValueAtTime(f * 1.5, t); b.frequency.linearRampToValueAtTime(f * 5, t + .06); b.frequency.linearRampToValueAtTime(f * 2, t + len); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + len * 1.1); o.connect(b); b.connect(g); g.connect(music); o.start(t); o.stop(t + len * 1.2); } else kazoo(f, t, len);
+  }
   function kazoo(f, t, len) {
     const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .96, t); o.frequency.linearRampToValueAtTime(f, t + .04); v.frequency.value = 6; vg.gain.value = f * .012; v.connect(vg); vg.connect(o.frequency);
@@ -78,11 +91,11 @@ const Sound = (() => {
     if (!ac || ac.state !== 'running') return;
     if (next < ac.currentTime - .3) next = ac.currentTime + .05;
     while (next < ac.currentTime + .2) {
-      const s = SONGS[playing];
+      const J = playing === 'open' ? JOBS[job] : null, s = J ? Object.assign({}, SONGS.open, J) : SONGS[playing], up = J ? J.up : 0;
       if (s) {
         const i = step % 16, d = 60 / (s.bpm * tempo) / 4;
-        if (s.bass[i]) tone('triangle', N(s.bass[i]) * 1.01, N(s.bass[i]), d * 1.8, .5, next, music);
-        const l = s.lead[step % s.lead.length]; if (l && (step >> 5) % 4 !== 3) kazoo(N(l), next, d * 2.1);
+        if (s.bass[i]) tone('triangle', N(s.bass[i] + up) * 1.01, N(s.bass[i] + up), d * 1.8, .5, next, music);
+        const l = s.lead[step % s.lead.length]; if (l && (step >> 5) % 4 !== 3) lead(J ? J.voice : 'kazoo', N(l + up), next, d * 2.1);
         if (s.kick[i] === '1') tone('sine', 130, 42, .13, .7, next, music);
         if (s.snare[i] === '1') hiss(1700, .7, .12, .4, next, music);
         if (s.hat[i] === '1') hiss(8000, 1, .03, .13, next, music, 'highpass');
@@ -114,7 +127,7 @@ const Sound = (() => {
   function sting() { if (!ac || ac.state !== 'running') return; const t = ac.currentTime + .03; [[0, 43, 60], [.14, 43, 63], [.28, 46, 65], [.5, 48, 67], [.64, 0, 70], [.78, 43, 72]].forEach(([d, b, l]) => { if (b) tone('triangle', N(b) * 1.01, N(b), .22, .5, t + d, music); kazoo(N(l), t + d, .24); }); hiss(1700, .7, .12, .4, t + .28, music); hiss(1700, .7, .16, .5, t + .78, music); tone('sine', 130, 42, .13, .7, t, music); tone('sine', 130, 42, .13, .7, t + .5, music); }
   return {
     laugh, applause, sting, get laughs() { return laughs; }, set laughs(v) { laughs = v; },
-    voice, wake, song(n) { if (playing !== n) { playing = n; step = 0; } }, speed(x) { tempo = x; },
+    voice, wake, song(n, j = 0) { if (playing !== n || (n === 'open' && job !== j)) { playing = n; job = j; step = 0; } }, speed(x) { tempo = x; },
     fx(n) { if (ac && ac.state === 'running' && !muted) try { FX[n](); } catch (e) { } },
     mute(m) { muted = m; if (master) master.gain.value = m ? 0 : .5; }, get muted() { return muted; }
   };

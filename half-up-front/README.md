@@ -26,3 +26,5 @@ New to the lore, so it can be struck: the seven businesses, the salvage tarp, ea
 Gary's seven lines, and all the Hal and Nigel calls.
 
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
+
+`hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.

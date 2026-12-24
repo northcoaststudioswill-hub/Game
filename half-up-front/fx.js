@@ -81,6 +81,13 @@ const FX = (() => {
   const rain = (() => { const n = 1500, P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = R(-17, 17), y = R(0, 13), z = R(-11, 14); for (let j = 0; j < 2; j++) { P.set([x, y, z], i * 6 + j * 3); E[i * 2 + j] = j; } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('e', new T.BufferAttribute(E, 1));
     const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: clock }, vertexShader: 'attribute float e; uniform float t; varying float a; void main(){ vec3 p=position; p.y=mod(p.y-t*(15.+fract(p.x*7.)*4.),13.)+e*1.05; p.x+=e*.1; a=mix(.85,.12,e); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(.82*1.3,.93*1.3,1.3,a); }' })); m.frustumCulled = false; m.visible = false; root.add(m); return m; })();
 
+  // ---------- hats ----------
+  const hatBox = {};
+  function hat(id) {
+    const H = HATS[id], g = new T.Group(); if (H.alive) { const p = Art.goat(); p.root.scale.setScalar(.62); p.root.position.y = -.04; const turn = new T.Group(); turn.rotation.y = .75; turn.add(p.root); g.add(turn); g.userData.alive = p.root; p.root.traverse(o => { if (o.userData.fur != null) o.visible = o.userData.fur % 2 === 1; }); return g; }
+    if (!hatBox[id]) { const k = new Kit(); H.draw(k, G); const o = { base: k.build() }; if (H.top) { const t = new Kit(); H.top(t, G); o.top = t.build(); } hatBox[id] = o; } g.add(hatBox[id].base.clone()); if (hatBox[id].top) { const t = hatBox[id].top.clone(); t.position.y = H.topY; g.add(t); g.userData.spin = t; } return g;
+  }
+
   // ---------- tools, so work looks like work ----------
   const TOOLS = {
     tape() { const k = new Kit(); k.add(G.torus(.13, .055, 22), '#c2c0ba', [0, -.02, .08], [0, 1.57, 0], 1, 'gloss').add(G.torus(.085, .02, 18), '#b88a54', [0, -.02, .08], [0, 1.57, 0], [1, 1, 3]).add(G.box(.09, .24, .012, .004), '#d0cec8', [0, -.2, .2], [.35, 0, 0], 1, 'gloss'); return k.build(); },
@@ -90,5 +97,5 @@ const FX = (() => {
   }, made = {};
   const tool = n => { if (!made[n]) made[n] = TOOLS[n](); return made[n].clone(); };
 
-  return { root, wave, waving, rain, feel, feelings, flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
+  return { hat, root, wave, waving, rain, feel, feelings, flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
 })();

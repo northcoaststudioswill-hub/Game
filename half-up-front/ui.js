@@ -77,10 +77,18 @@ const UI = (() => {
     const tm = team(), t = document.body.classList.contains('touch'), h = HERO[showing]; HUF.lineup(tm);
     show(`<h2>Who's working?</h2><div class="cards">${ORDER.map((k, i) => { const x = HERO[k], m = tm.find(q => q.key === k), ok = hired(k); return `<button type="button" class="pick${m && m.src ? ' me' : ''}${ok ? '' : ' no'}${k === showing ? ' on' : ''}" data-i="${i}" style="--c:${x.color}"><b>${ok ? x.name : '???'}</b><i>${m && m.src ? who(m.src) : m ? 'Bot' : ok ? 'Off today' : x.jobs + (x.jobs > 1 ? ' jobs' : ' job')}</i></button>`; }).join('')}</div>
       <p class="about" style="--c:${h.color}">${hired(showing) ? `<b>${h.name}.</b> ${h.does} <em>${h.but}.</em>` : `<b>Not hired yet.</b> Finish ${h.jobs} ${h.jobs > 1 ? 'jobs' : 'job'} and they'll show up. You've finished ${HUF.jobsDone}.`}</p>
-      <div class="row">${btn('Clock in')}</div><p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click or use A and D to choose. Second player: up arrow to join, or A on a controller, then left and right.'}</p>`, 'select', begin);
+      <div class="row">${btn('Clock in')}${btn('Hats: ' + money(HUF.career().wallet), 'id="trunk"', 'alt')}</div><p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click or use A and D to choose. Second player: up arrow to join, or A on a controller, then left and right.'}</p>`, 'select', begin);
+    HUF.S.trunk = 0; $('trunk').onclick = trunk;
     P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const k = ORDER[+b.dataset.i], o = people.find(p => p.key === k); Sound.wake(); showing = k; if (o && o.src !== 'p1') { people = people.filter(p => p !== o); Sound.fx('grab'); } if (!hired(k)) { Sound.fx('no'); cards(); return; } Sound.fx('boing'); if (!pickFor('p1', k)) cards(); });
   }
-  function begin() { HUF.run = pending || HUF.newRun(); HUF.startBiz(HUF.run.i); }
+  // Brick's trunk: hats, on top of whatever hat they already have
+  function trunk(note) {
+    HUF.S.trunk = 1; const c = HUF.career(), me = HUF.crew.find(q => q.src === 'p1'), k = me.key, on = c.wear[k];
+    show(`<div class="paper"><header><b>Brick's trunk</b><span>Your pocket: ${money(c.wallet)}</span></header><p class="where">${typeof note === 'string' ? '<b class="bro">' + esc(note) + '</b>' : 'Money you keep instead of banking ends up here. ' + HERO[k].name + ' is trying things on.'}</p>
+      <div class="hats">${Object.keys(HATS).map(id => { const h = HATS[id], own = c.hats.includes(id); return `<button type="button" class="hat${on === id ? ' on' : ''}" data-h="${id}" ${own || c.wallet >= h.cost ? '' : 'data-poor="1"'}><b>${esc(h.name)}</b><i>${on === id ? 'Wearing it' : own ? 'Yours' : money(h.cost)}</i></button>`; }).join('')}</div><div class="row">${btn('Done')}</div></div>`, 'mid', cards);
+    P.querySelectorAll('.hat').forEach(b => b.onclick = () => { const id = b.dataset.h, h = HATS[id], own = c.hats.includes(id); if (!own && c.wallet < h.cost) { Sound.fx('no'); trunk(`Bro, that's ${money(h.cost)}. You've got ${money(c.wallet)}, bro.`); return; } if (!own) { c.wallet -= h.cost; c.hats.push(id); Sound.fx('till'); } else Sound.fx('grab'); if (on === id) delete c.wear[k]; else c.wear[k] = id; HUF.keep(c); HUF.dress1(me); me.dance = 1; setTimeout(() => me.dance = 0, 900); trunk(own ? null : h.line); if (!own) Sound.voice('brick', h.line, 1); });
+  }
+  function begin() { HUF.S.trunk = 0; HUF.run = pending || HUF.newRun(); HUF.startBiz(HUF.run.i); }
 
   function pitch() {
     const S = HUF.S, b = S.biz, r = HUF.run, n = b.brings.length;
@@ -107,7 +115,7 @@ const UI = (() => {
     if (S.ph === 'build') t = !me ? '' : me.carry.length ? (empt.length ? 'Carry it to an empty outline. Yellow outlines serve customers, white ones hold the place up. Anything goes anywhere.' : 'Everything is full. Drop it.') : empt.length ? (S.i < 2 ? `Grab junk from the blue tarp or the pallet with ${us}.` : 'Fill the outlines.') : 'It stands. Kind of. Hold ' + us + ' at the till to open early.';
     if (S.ph === 'open' && S.i === 0 && me) { const e = S.dur - S.t; if (e < 14) t = `Stand by a customer at the front of a line and hold ${us}.`; else if (e < 30) { t = 'They throw money on the floor. Walk over it, then walk it to the till.'; S.coachCash = true; } else if (e < 44) t = 'When something leans, hold ' + us + ' to tape it. Beef always knows which one is next.'; else if (e < 56) t = `Your move is ${me.hero.move}: ${touch ? 'the small button' : 'Q'}.`; else if (e < 70) t = "Cash you don't bank stays in your pocket. The credits will mention it."; }
     if (S.ph === 'open' && me && RULES[S.rule]) { const lim = S.i === 6 ? 5 : S.i === 0 ? 0 : 15; if (S.ruleT < lim) t = RULES[S.rule].coach.replace('{use}', us); if (S.i === 0 && S.dur - S.t > 14 && S.dur - S.t < 22) t = RULES.air.coach.replace('{use}', us); }
-    if (S.ph === 'collapse' && S.boom) t = `Saved ${S.pieces.filter(p => p.state === 'pile').length}. ` + (me && me.carry.length ? 'Get it to the blue tarp.' : 'Grab anything. You build the next one out of this.');
+    if (S.ph === 'collapse' && S.boom) t = `Saved ${S.pieces.filter(p => p.state === 'pile').length}. ` + (me && me.carry.length ? 'Get it to the blue tarp.' : 'Grab anything and run. Let go while running to throw it.');
     put($('coach'), t); $('coach').hidden = !t;
   }
   function note(t) { $('note').textContent = t; $('note').classList.add('on'); $('hud').classList.add('noting'); clearTimeout(noteT); noteT = setTimeout(() => { $('note').classList.remove('on'); $('hud').classList.remove('noting'); }, 3600); }
@@ -121,7 +129,7 @@ const UI = (() => {
   function bill(r) {
     const S = HUF.S, run = HUF.run, st = ['UNPAID', 'PAID, BARELY', 'PAID'][r.ok]; Sound.fx('stamp');
     show(`<div class="paper"><header><b>Invoice: the other half</b><span>${esc(S.biz.short)}</span></header>
-      <table><tr><td>In the till</td><td>${money(r.till)}</td></tr><tr><td>Due</td><td>${money(r.due)}</td></tr>${S.fines ? `<tr><td>H.O.A. fines, already taken</td><td>${money(S.fines)}</td></tr>` : ''}<tr><td>Walked out angry</td><td>${S.walked || 0}</td></tr><tr><td>Junk saved for next time</td><td>${r.saved}</td></tr><tr><td><b>${r.ok ? 'Crew fund' : 'Short by'}</b></td><td><b>${money(r.ok ? run.bank : r.short)}</b></td></tr></table>
+      <table><tr><td>In the till</td><td>${money(r.till)}</td></tr><tr><td>Due</td><td>${money(r.due)}</td></tr>${S.fines ? `<tr><td>H.O.A. fines, already taken</td><td>${money(S.fines)}</td></tr>` : ''}<tr><td>Walked out angry</td><td>${S.walked || 0}</td></tr>${r.kept + r.tip ? `<tr><td>${r.kept ? 'You kept ' + money(r.kept) + (r.tip ? ', plus a tip' : '') : 'Your tip'}</td><td>Pocket: ${money(r.wallet)}</td></tr>` : ''}<tr><td>Junk saved for next time</td><td>${r.saved}</td></tr><tr><td><b>${r.ok ? 'Crew fund' : 'Short by'}</b></td><td><b>${money(r.ok ? run.bank : r.short)}</b></td></tr></table>
       <div class="stamp s${r.ok}">${st}</div>
       <div class="says small"><p><b>Vern:</b> ${say(S.biz.vern)}</p><p><b>Gary:</b> ${say(S.biz.gary)}</p>${r.ok || run.single ? '' : `<p><b>Channel Six:</b> That's strike ${run.strikes} of three. At three, the show is canceled.</p>`}</div>
       ${(r.hired || []).map(k => `<p class="rule hire" style="--c:${HERO[k].color}"><b>New hire: ${HERO[k].name}.</b> ${HERO[k].does} Pick them next time you clock in.</p>`).join('')}
