@@ -26,7 +26,7 @@ import { PellRig } from './pellrig.js';
 import { INKCOL } from './rigs.js';
 import { stairScreen, spot } from './menustair.js';
 import { shoreScreens } from './menushore.js';
-import { overScreens, before, reckon } from './menuover.js';
+import { overScreens, before, reckon, lines } from './menuover.js';
 
 export const few = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`,
   mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
@@ -64,6 +64,13 @@ export class Held {
     document.body.append(el('style', '', CSS));
     this.at = null; // which panel was open when it was stopped
     this.on = false;
+    // on glass, where there is no Escape: the same button there is in a fight, on the pages between fights
+    const b = el('button', '', 'II');
+    b.id = 'held-b';
+    b.setAttribute('aria-label', 'Pause');
+    b.tabIndex = -1;
+    b.onclick = () => x.stop();
+    document.body.append(b);
     menu.add('held', this.first());
     menu.add('heldyou', this.you());
     menu.add('stairmap', stairScreen(this));
@@ -117,6 +124,10 @@ export class Held {
   before() {
     return before(this.x);
   }
+  // who has something to say when they have got you: test/held.mjs asks
+  says(k) {
+    return lines(k);
+  }
   mark(d) {
     return mark(d);
   }
@@ -125,7 +136,8 @@ export class Held {
     this.menu.open('dead', a);
   }
   end(a) {
-    this.menu.open('ending', a);
+    let gone = 0;
+    this.menu.open('ending', { ...a, then: () => gone++ || a.then() });
   }
   // how a hunt went. True if there was anything to say; then is called when they have seen it
   results(r, back, then) {

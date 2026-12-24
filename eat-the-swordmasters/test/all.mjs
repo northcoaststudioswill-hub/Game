@@ -39,6 +39,7 @@ const T = [
   ['unfold', ['test/unfold.mjs'], 5],
   ['score', ['test/score.mjs'], 1],
   ['growth', ['test/growth.mjs'], { 'words,wants': 6, done: 12, 'twenty,talk': 12, ways: 8 }],
+  ['held', ['test/held.mjs'], { stop: 40, stop2: 40, hands: 30, leave: 30, leave2: 30, fall: 40, over: 40, 'map,shore': 25, fits: 30, fits2: 50 }],
   ['home', ['test/home.mjs'], { 'lose,want': 16, end: 12, fits: 18 }],
   ['bots', ['test/bot.mjs', '8', '--check'], 8],
   ['replay', ['test/replay.mjs', '500'], 14],

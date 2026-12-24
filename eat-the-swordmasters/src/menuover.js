@@ -51,6 +51,7 @@ const SAYS = {
   doze: ['Five more minutes.'],
   cask: ['There is more where that came from.'],
   pod: ['There are several of us in here.'],
+  pea: ['Pop.'],
   crock: ['I only came out to see what the noise was.'],
   ladle: ['Have you eaten? You look as if somebody has.'],
   drum: ['And rest.'],
@@ -67,7 +68,7 @@ const SAYS = {
   nobody: ['.'],
   none: ['The floor has the last word.', 'It was nobody in particular.'],
 }; // prettier-ignore
-export const OVERSAYS = SAYS; // test/held.mjs asks whether everybody has something to say
+export const lines = (k) => SAYS[k] || (RINGTALK[k] || {}).lost;
 const nameOf = (k) =>
   k === 'pell' ? HUNTER.name : k === 'slimy' ? NAME : (MASTERS[k] || ENEMIES[k] || { name: 'Nobody in particular' }).name;
 
@@ -112,7 +113,7 @@ export function overScreens(H) {
     view: () => over(Q.who, Q.pell),
     body: (box, t, a) => {
       Q = a;
-      const L = a.say || SAYS[a.who || 'none'] || SAYS.none,
+      const L = lines(a.who || 'none') || SAYS.none,
         line = L[a.n % L.length];
       const q = el('p', 'heldsaid', /^[*]/.test(line) ? line.replace(/[*]/g, '') : `“${line}”`);
       const W = m.words(

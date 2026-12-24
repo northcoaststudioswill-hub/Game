@@ -142,7 +142,16 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
 - Words: sentence case, short, in the game's voice, but a menu says plainly what a button does. "Leave the hunt", never a riddle. Numbers mean something or are not shown.
 - Still true: nothing is shown before its turn (`c.has(id)`); what is locked may be a shape with a hint only if the thing it hints at has been met. A new player sees few things.
 - Must work with mouse, keys only, pad only and one thumb; at 1280x720, 1920x1080, 740x360, 390x844 and with the text size at its largest; with movement off. 44 px to touch.
-- `panel` is 'menu' for all of them. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
+- In the middle of the game (`menuheld.js`, and `menustair.js`, `menushore.js`, `menuover.js` beside it): `held` (stopping), `heldyou`, `stairmap`, `shoremenu`,
+  `heldgo`, `heldwants`, `heldwear`, `dead`, `ending`, `results`. main.js makes one `heldUI` and tells it `pause` `shore` `fell` `end` `results` `room` `down`.
+  - Stopping shows the fight itself in the gap (`world: true`): the game's own camera, looking to one side. It is drawn once and left alone. Nothing about the fight may change
+    while it is stopped (`test/held.mjs` compares all of it), except the art you carry and the form of the sword, which are on the tape.
+  - Again (`dead`) is one press and is taken at once: `quick`. Never put anything in front of it, and never let it get slower. A new creature wants a line in `SAYS` in `menuover.js`.
+  - `reckon()` says how a hunt went. It comes before the story page and the arrival, and says what they then need not. What is new is worked out from `run.held0`, how things
+    stood as you set out. A new sort of ending calls `heldUI.end({ title, facts, lines, found, then })`.
+  - The map of the stair is read out of what is kept already: `run.heldway` (what was in each room) and `deeds.heldfell_<floor>_<room>` (where you fell; 9 is under the step).
+    A new floor wants a line in `SET` in `menutower.js`, so that you would know it from the other end of the beach.
+- `panel` is 'menu' for all of them, and `__ets.at` is which one it is. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place
 `src/firstplots.js` is where everything on the shore stands. It is a long island now, the camera goes with you, and it is only as big as the people on it.

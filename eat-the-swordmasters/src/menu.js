@@ -87,7 +87,7 @@ export class Menu {
   keep() {
     const t = this.top,
       a = document.activeElement;
-    if (t) Object.assign(t, { k: a && a.dataset ? a.dataset.k : null, y: $('mn-b').scrollTop });
+    if (t) Object.assign(t, { k: (a && a.dataset && a.dataset.k) || this.was, y: $('mn-b').scrollTop });
   }
   back() {
     if (!this.on) return false;
@@ -196,9 +196,10 @@ export class Menu {
   seen(e) {
     const a = e || document.activeElement,
       k = a && a.dataset ? a.dataset.k : null;
-    if (!this.on || !this.d || !this.d.view) return;
+    if (!this.on || !this.d) return;
     if (k === this.was && this.was != null) return;
     this.was = k;
+    if (!this.d.view) return;
     const v = this.d.view(k, this.tab, this.top.arg);
     if (v !== undefined) this.stand.look(v);
   }

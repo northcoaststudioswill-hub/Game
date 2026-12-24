@@ -31,7 +31,7 @@
   background: var(--paper);
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
-  padding: clamp(16px, 3.4vh, 40px) 0 62px;
+  padding: clamp(16px, 3.4vh, 40px) 0 calc(54px * var(--ts, 1));
 }
 #mn-e1 {
   background: var(--ink);
@@ -522,7 +522,7 @@ button.mtile:focus-visible {
     clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
   }
   #mn-leaf {
-    padding: calc(var(--cut) + 6px) 0 54px;
+    padding: calc(var(--cut) + 6px) 0 calc(52px * var(--ts, 1));
   }
   #mn-e1 {
     transform: translateY(-13px);
@@ -549,7 +549,7 @@ button.mtile:focus-visible {
 @media (max-height: 480px) {
   #mn-leaf {
     padding-top: 10px;
-    padding-bottom: 44px;
+    padding-bottom: calc(50px * var(--ts, 1));
   }
   #mn-t {
     font-size: 26px;

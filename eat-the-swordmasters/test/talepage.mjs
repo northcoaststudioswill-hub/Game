@@ -31,6 +31,7 @@ const wait = async (p, f, n = 200) => {
       adv(40, null, false);
       G.run.deeds.kill = 5;
       G.home({ from: 'left' });
+      pastResults();
       adv(70, null, false);
       for (let i = 0; i < 4 && G.panel === 'came'; i++) (adv(120, null, false), $('#cm-go').click(), adv(10, null, false));
     };
@@ -398,6 +399,7 @@ for (const [w, h] of [
         adv(30, null, false);
         G.run.deeds.kill = 5;
         G.home({ from: 'left' });
+        pastResults();
         adv(70, null, false);
         if (G.stage.on === 'tale') seen.push(document.querySelector('#card-t').textContent);
         for (let i = 0; i < 90 && (G.panel === 'cards' || G.panel === 'came'); i++) {

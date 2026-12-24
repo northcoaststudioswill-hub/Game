@@ -2,6 +2,30 @@
 body[data-panel='menu'] :is(#hud, #shore, #floats, #touch, #ouch) {
   display: none !important;
 }
+#held-b {
+  display: none;
+  position: fixed;
+  right: 14px;
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 22;
+  width: 48px;
+  height: 48px;
+  background: var(--cream);
+  box-shadow: 0 0 0 2.5px var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+body[data-dev='touch']:is(
+    [data-panel='reward'],
+    [data-panel='doors'],
+    [data-panel='meet'],
+    [data-panel='choice'],
+    [data-panel='minfo'],
+    [data-panel='road']
+  ):not([data-place='shore'])
+  #held-b {
+  display: block;
+}
 .heldgrid {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -24,7 +48,7 @@ body[data-panel='menu'] #mk {
   font-size: clamp(24px, 4.9vh, 50px);
   min-height: 44px;
 }
-.heldgrid .heldwords .word {
+body:not([data-big]) .heldgrid .heldwords .word {
   max-width: none;
   white-space: nowrap;
 }
@@ -203,6 +227,10 @@ body[data-panel='menu'] #mk {
   background: currentColor;
 }
 @media (max-aspect-ratio: 9/10) {
+  .heldread {
+    max-height: 26vh;
+    overflow: auto;
+  }
   .heldgrid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'n' 'w' 'm';
@@ -249,9 +277,17 @@ body[data-panel='menu'] #mk {
     font-size: 13px;
     margin: 0;
   }
+  /* reading on one side, picking on the other: there is no room for one over the other */
+  #menu[data-screen='heldyou'] #mn-b {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 18px;
+  }
   .heldread {
-    min-height: 84px;
-    padding-bottom: 6px;
+    min-height: 0;
+    padding: 12px 0;
+    margin: -14px 0 0;
+    border: 0;
+    align-self: start;
   }
   .heldread b {
     font-size: 19px;
@@ -548,6 +584,10 @@ body[data-panel='menu'] #mk {
   background: color-mix(in srgb, var(--ink) 9%, var(--paper));
   color: var(--ink);
 }
+body[data-big] .gob {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .gob svg {
   width: 26px;
   height: 26px;
@@ -674,11 +714,13 @@ body[data-panel='menu'] #mk {
 }
 /* what to press is always there, however much there is to read */
 #menu[data-screen='results'] .heldbig {
-  position: sticky;
-  bottom: -26px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 6px;
+}
+#menu:is([data-screen='results'], [data-screen='ending']) .heldbig {
+  position: sticky;
+  bottom: -26px;
   padding: 6px 0 24px 0.4em;
   margin: 0 0 -24px -0.4em;
   background: var(--paper);

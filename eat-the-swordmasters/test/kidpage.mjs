@@ -316,6 +316,7 @@ if (part('home')) {
       const k = !!G.sim.kid,
         w = G.run.kid;
       G.home({ from: 'left' });
+      pastResults();
       until(() => G.mode === 'shore', 200);
       until(() => false, 40);
       const came = [...document.querySelectorAll('#cm-l p')].map((q) => q.textContent).join(' ');
@@ -498,6 +499,7 @@ if (part('last')) {
     until(() => G.mode === 'fight' && G.run, 600);
     Object.assign(G.run.deeds, { kill: 40, parry: 9 });
     G.home({ from: 'left' });
+    pastResults();
     until(() => G.mode === 'shore', 300);
     const quiet = G.panel !== 'cards';
     for (let j = 0; j < 20 && G.panel; j++) {
@@ -527,6 +529,7 @@ if (part('saves')) {
       if (!c.hidden) (c.click(), until(() => G.panel === 'minfo', 500));
       const name = document.getElementById('mi-n').textContent;
       G.home({ from: 'left' });
+      pastResults();
       until(() => G.mode === 'shore', 300);
       until(() => false, 100);
       return {

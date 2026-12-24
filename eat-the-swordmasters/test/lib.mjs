@@ -85,7 +85,7 @@ export async function freeze(p, every = 5) {
     };
     // past the page that says how a hunt went, if there is one. Looks for it for so many frames
     window.pastResults = (n = 200) => {
-      for (let i = 0; i < n && !document.querySelector('#menu.on #b-on'); i += 5) adv(5);
+      for (let i = 0; i < n && !document.querySelector('#menu.on #b-on'); i += 5) adv(5, null, false);
       const b = document.querySelector('#menu.on #b-on');
       if (b) b.click();
       return !!b;

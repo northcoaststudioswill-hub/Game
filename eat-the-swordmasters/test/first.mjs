@@ -407,9 +407,9 @@ if (part('shore'))
       if (S.say0) S.skip();
       const q = S.about;
       q.open();
-      o.list = document.querySelectorAll('#goto .gl button').length;
-      o.small = [...document.querySelectorAll('#goto .gl button')].filter((e) => e.offsetHeight < 43).length;
-      document.querySelector('#goto-b').click();
+      o.list = document.querySelectorAll('.heldgo .gob').length;
+      o.small = [...document.querySelectorAll('.heldgo .gob')].filter((e) => e.offsetHeight < 43).length;
+      G.menu.back();
       // the picture follows you
       Object.assign(G.sim.p, { x: 0, z: L0.stair[1] + 3 });
       adv(200, null, false);

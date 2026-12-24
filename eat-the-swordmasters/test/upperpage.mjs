@@ -194,6 +194,7 @@ const resume = async (p) => {
   const s = await p.evaluate(() => {
     const G = __ets;
     document.querySelector('#up-go').click();
+    pastResults();
     adv(200);
     if (G.panel === 'came') (G.grow.skip(), adv(30), G.grow.skip(), adv(30));
     for (let i = 0; i < 30 && G.panel === 'talk'; i++) (G.shore.next(), adv(12));

@@ -227,7 +227,7 @@ function show(id, first) {
   document.body.dataset.panel = id || '';
   if (id) {
     const b = $(id).querySelector(first || '[data-first]') || $(id).querySelector('button');
-    if (b && I.device !== 'touch')
+    if (b && I.device !== 'touch' && id !== 'menu') // menu.js puts you back where you were by itself
       setTimeout(() => {
         if (panel === id) b.focus({ preventScroll: true });
       }, 60);
@@ -267,6 +267,7 @@ function navUI() {
                 ? Math.max(0, q.top - r.bottom, r.top - q.bottom) * 4 + Math.abs(dy) * 1.6
                 : Math.max(0, q.left - r.right, r.left - q.right) * 2 + Math.abs(dx) * 0.1;
           if (m < 6) continue;
+          if ((n === 'r' && q.left - r.left < 6) || (n === 'l' && r.left - q.left < 6)) continue; // it is only wider, and under this one
           const s = m + o * 1.6;
           if (s < bs) {
             bs = s;
@@ -2470,6 +2471,7 @@ const heldUI = new Held(menu, {
     GU.turnForm(k);
     lastH = '';
   },
+  stop: () => stoppable() && pause(),
   pick: () => pickHere(),
   leave: () => (freeze(false), pell.on ? pell.back('left') : ring.on ? ring.leave() : home({ from: 'left' })),
   // from the page you fall on to
