@@ -1,6 +1,6 @@
 // A fighter: a built character, its animator, a body in the world, and the rules of being hit.
 // Pace is the first style test's: quick to start, quick to chain, every landed blow moves the man it lands on.
-import { heightOver, beside, aside } from './lying.js';
+import { heightOver, beside, aside, placeToLie, lineOf } from './lying.js';
 import * as THREE from 'three';
 import { Animator } from '../anim/animator.js';
 import { guardPose, moveList } from '../anim/moves.js';
@@ -234,7 +234,14 @@ export class Fighter {
     this.lying = this.anim.moves[clip].lying;
     this.anim.play(clip, { fade: 0.04 });
     this.vel.copy(toward).multiplyScalar(-(heavy ? Math.max(4.5, push) : push * 0.5));
-    this.downs++;
+    this.downs++; this.fell = clip; this.lay = null; this.laid = !!this.player;
+  }
+  // on his way down: not on to somebody who is there already (lying.js). It is settled in the first instant, and done before he is still
+  settle(dt) {
+    const W = this.world;
+    if (!this.laid) { if (this.air || !W.falling) return; this.laid = true; const x = this.pos.x + this.vel.x / 5, z = this.pos.z + this.vel.z / 5, yaw = this.facing + this.spin, L = placeToLie([...W.lying, ...W.falling.filter(q => q.f !== this)], x, z, yaw, this.fell, W);
+      if (L) this.lay = { ...L, u: 0 }; const B = lineOf(x + (L?.x || 0), z + (L?.z || 0), yaw + (L?.yaw || 0), this.fell); W.falling = W.falling.filter(q => q.f !== this); W.falling.push({ f: this, x: B[2][0], z: B[2][1], segs: [[B[0][0], B[0][1], B[2][0], B[2][1], 0.25], [B[2][0], B[2][1], B[4][0], B[4][1], 0.17]] }); }
+    const l = this.lay; if (!l) return; const e0 = l.u * (2 - l.u); l.u = Math.min(1, l.u + dt / 0.5); const e = l.u * (2 - l.u) - e0, x = this.pos.x + l.x * e, z = this.pos.z + l.z * e; this.facing += l.yaw * e; if (W.walkable(x, z)) { this.pos.x = x; this.pos.z = z; } if (l.u >= 1) this.lay = null;
   }
   knockDown(toward) { this.fall(toward, false); }
   getUp() { if (this.state !== 'down') return; this.state = 'getup'; this.t = 0; this.anim.play(this.lying === 'front' ? 'getupF' : 'getupB'); this.invuln = 0.6; }
@@ -409,6 +416,7 @@ export class Fighter {
       this.state = 'idle'; this.lungeDone = 0;
       if (this.queued) { const q = this.queued; this.queued = null; this.onQueued?.(q); }
     }
+    if (this.state === 'down') this.settle(sdt);
     // integrate and keep to the walkable ground
     const nx = this.pos.x + this.vel.x * sdt, nz = this.pos.z + this.vel.z * sdt;
     if (this.coming ? W.waterDepth(nx, nz) < 0.5 : W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }

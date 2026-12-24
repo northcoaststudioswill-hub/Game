@@ -574,7 +574,7 @@ export class UI {
   }
   // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)
   sub(who, text, o = {}) {
-    const e = this.subEl; if (!text) { e.classList.remove('show'); Voice.stop('sub'); this.forget(); return; }
+    const e = this.subEl; this.tip = !!(text && o.hint); if (!text) { e.classList.remove('show'); Voice.stop('sub'); this.forget(); return; }
     if (!o.hint) this.remember(who, text);
     if (!o.hint) Voice.play(who, text, 'sub');   /* his recorded lines and thoughts speak; everyone else is read */
     const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
