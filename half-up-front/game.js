@@ -300,7 +300,7 @@ const HUF = (() => {
       const s = c.tubAt; if (!s || !s.piece) { hopOut(c); return; } c.x = s.x + c.jx; c.z = s.z + .1; c.y = s.piece.flat ? .75 : .7; c.vx = c.vz = 0; turn(c, 0, dt); c.dripT -= dt; c.soakT += dt;
       if (c.dripT <= 0) { c.dripT = 3.4; bill(c.x + R(-.5, .5), c.z + 1.7, 4); if (Math.random() < .4) say(c, any(SAY.soak), 1); } if (c.soakT > 26) hopOut(c); return;
     }
-    if (c.st === 'object') { c.objT -= dt; if (walkTo(c, .2, 2.7, 3, dt)) { turn(c, Math.PI, dt); if (!c.bub && Math.random() < dt * .7) say(c, any(SAY.object), 1.4); } if (c.objT < 0) { c.st = 'out'; S.obj = null; } return; }
+    if (c.st === 'object') { c.objT -= dt; c.held = Math.max(0, (c.held || 0) - dt); if (c.held) c.vx = c.vz = 0; else if (walkTo(c, .2, 2.7, 3, dt)) { turn(c, Math.PI, dt); if (!c.bub && Math.random() < dt * .7) say(c, any(SAY.object), 1.4); } if (c.objT < 0) { c.st = 'out'; S.obj = null; } return; }
     if (c.st === 'mad') {
       const p = c.kick; if (!p || p.state !== 'slot') { c.st = 'out'; return; }
       if (walkTo(c, p.x + Math.sin(p.ry) * 1.2, Math.min(p.z + Math.cos(p.ry) * 1.2, 5), 3.2, dt)) { hurt(p, p.kind === 'mattress' ? 0 : 26); Sound.fx(p.kind === 'mattress' ? 'boing' : 'bonk'); p.jolt = 1; c.st = 'out'; }
@@ -426,7 +426,7 @@ const HUF = (() => {
     if (!t) { if (pressed && c.carry.length) dropAll(c); return; }
     const boost = (S.boost > 0 ? 2 : 1) * (c.phone ? .5 : 1) * (S.rule === 'air' && S.air <= 0 && t && t.type === 'serve' ? .5 : 1) * (isHuman(c) ? 1 : .35 + .65 * skill(c));
     if (t.time === 0) { if (!pressed) return; } else {
-      if (!held) return; c.work = .15; t.ref.prog = (t.ref.prog || 0) + dt * boost / t.time; c.prog = t.ref.prog; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
+      if (!held) return; c.work = .15; if (t.type === 'hush') t.ref.held = .25; t.ref.prog = (t.ref.prog || 0) + dt * boost / t.time; c.prog = t.ref.prog; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
       if (t.type === 'tape' && Math.random() < dt * 3) Sound.fx('tape'); if (t.type === 'stomp' && Math.random() < dt * 5) Sound.fx('stomp');
       if (t.ref.prog < 1) return; t.ref.prog = 0; c.prog = 0;
     }
