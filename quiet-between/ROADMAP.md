@@ -27,7 +27,7 @@ Will's answer on guns: not inside a pressurised hull, and wherever they do make 
   1. *The Rigger's Walk* (`keel`, done 24 Dec): under the drum, on the outside, the night before the surveys are due. The yellow paint doesn't stop at Section Eight. Tobias is at the end of it, and tells her all of it. She holds on to him when he falls.
   2. *The Keeper* (`keeper`, done 24 Dec): her mother finds her in the Vaults. Only the Keeper can open a Council sitting, with a reading from the Roll, so the Charter can only be read into the record by her.
   3. *The Reckoning* (`reckoning`, done 24 Dec): the Council, sitting in the Berth Hall, with everybody she's met this year in the room. The choice.
-  4. *Bulkhead Eight*: Lowmarket, again, and this time the door stays open. Then the ending, which depends on what she chose and who came.
+  4. *Bulkhead Eight* (`eight`, done 24 Dec): Lowmarket, again, and this time the door stays open. Then the ending, which depends on what she chose. The story's finished, start to end.
 
 ## Gameplay and systems
 5. **Enemy variety** (done 30 Nov): each family fights its own way (wardens hold a line with shields, rival convicts grab salvage and run, colony machines don't flinch).

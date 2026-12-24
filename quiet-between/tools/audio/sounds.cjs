@@ -218,5 +218,10 @@ module.exports = {
   'lp-draw': ['Old electrical lamp charging up, rising thin glassy whine with a faint relay hum, builds to a tight tone', 1.1, 1, .6],
   'lp-hit': ['Hot beam striking a heavy canvas and metal suit, quick sizzling crack and small spray of sparks, short', .6, 3, .75],
   'lp-hot': ['Overheated old brass lamp shutting down, falling electrical whine, relay clunk, long hiss of steam', 1.8, 1, .85],
-  'lp-strap': ['Two heavy leather straps pulled tight and buckled one after the other, brass buckle clinks, close', 1.6, 1, .85]
+  'lp-strap': ['Two heavy leather straps pulled tight and buckled one after the other, brass buckle clinks, close', 1.6, 1, .85],
+  'ei-bell': ['Small brass hand bell rung hard, four or five quick bright clangs, close, outdoors in an empty street', 1.8, 2, .7],
+  'ei-shout': ['Thousands of people in a covered city street all shouting at the tops of their voices at once, urgent, calling somebody home, no clear words', 6, 1, .95],
+  'ei-crank': ['Old wooden wall telephone, hand crank wound round three times, ratchet and a faint bell inside, close', 1.8, 1, .8],
+  'ei-chair': ['Wooden folding chair jammed hard under a heavy steel door, wood creaking and cracking under a huge weight', 1.6, 2, .85],
+  'ei-laugh': ['A big crowd in a street starting to laugh, tired and surprised, beginning with a few people at the front and spreading back through hundreds, warm, no words', 6, 1, .8]
 };

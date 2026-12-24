@@ -283,7 +283,7 @@ if (MF || SP || LM || MW || ST) { // Struck: the Floor, seen from the lift as it
 }
 const _cA = new THREE.Color();
 function meridianTick(dt) {
-  if (!MF && !SP && !LM && !MW && !ST || ST && !MER.W.visible) return; if (MW) MER.day = .88; // Midwatch: always the middle of the night
+  if (!MF && !SP && !LM && !MW && !ST || ST && !MER.W.visible || MER.off) return; if (MW) MER.day = MER.at ?? .88; // Midwatch: always the middle of the night
   // ---- the day: the lightline full and white, then amber at evening, then dim, then morning
   MER.day = (MER.day + dt / 240 * (keys.KeyT || MER.fast ? 14 : 1)) % 1; MER.U.dayT.value = MER.day;
   const sP = clamp((MER.Z0 - (player.z + (SP ? 900 : 0))) / (MER.Z0 - MER.Z1), 0, 1), d = ((MER.day - sP * MER.U.lag.value) % 1 + 1) % 1;
@@ -302,7 +302,7 @@ function meridianTick(dt) {
   if (MER.trams) for (const t of MER.trams) { const span = t.z0 - t.z1, u = ((G.t * (t.far ? 22 : 16) / span + t.ph) % 1 + 1) % 1, z = t.dir > 0 ? t.z1 + u * span : t.z0 - u * span;
     if (t.far) { const r = MER.R - 2; t.g.position.set(Math.sin(t.th) * r, MER.R - Math.cos(t.th) * r, z); } else t.g.position.z = z; }
   if (MER.cloudM) for (const m of MER.cloudM) { m.color.setRGB(1, 1, 1).lerp(_cA.setRGB(1.1, .72, .48), amber).multiplyScalar(1 - night * .8); }
-  if (!MW && !ST) hemi.intensity = (MF || LM ? 1.05 : 1.5) * dayK + .25, hemi.color.set(MF || LM ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber), keyLight.intensity = (MF || LM ? 2.7 : 1.25) * dayK, keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
+  if (!MW && !ST || MER.at) hemi.intensity = (MF || LM || MER.at ? 1.05 : 1.5) * dayK + .25, hemi.color.set(MF || LM || MER.at ? 0xe4eef2 : 0xfff2dc).lerp(new THREE.Color(0xffb070), amber), keyLight.intensity = (MF || LM || MER.at ? 2.7 : 1.25) * dayK, keyLight.color.set(0xfff0d4).lerp(_cA.set(0xffa860), amber);
   if (MER.lamps) for (const l of MER.lamps) l.material.color.setRGB(.19 + (night + amber * .6) * 2.6, .16 + (night + amber * .6) * 1.9, .12 + (night + amber * .6) * 1);
   if (MF && amber > .5 && !MER.seen.evening) { MER.seen.evening = 1; say('The lightline goes amber. Six hundred thousand people decide at once it\'s time to stop.', 'Even the Cordon. Even me, for about a minute.'); }
   // ---- lift cars climbing their spokes, four minutes each way

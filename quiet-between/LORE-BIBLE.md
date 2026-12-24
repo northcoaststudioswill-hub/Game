@@ -230,6 +230,15 @@ All WY 318; days are counted from the day Tender was reported dead.
 - The Charter as read: "We who slept, to those who kept us... The descendants of those who kept the watch shall hold an equal share in the founding of Harbor. No seat at this table is handed down. It is kept warm, until everybody it belongs to has come to sit... Signed, all of us, on the ground, in the rain."
 - **Read:** ninety seats are void from the fifth line. There's no Council, no Steward, no wardens, and nobody to order a door opened. A server, Berth Adeyemi (who has empty grain ships) and Gauge (who has a bell) are the first three to do something anyway.
 - **Not read:** forty-eight hands. Lowmarket's cleared by the row, oldest first; the Outworks fleet's let in. Somebody has to have known about the keel and not said, or nobody will listen to the ninety. Tender signs for it: the Drop again, ten years, after everybody's through. The Charter stays in the Keeper's book at page one.
+- The back stairs out of Lowmarket take one person at a time: four days for forty thousand. The Eight and the tram end were the only ways out for a crowd.
+- A bulkhead keeps one district's trouble in one district. Nobody had ever rung the next door along and asked. That night Nine rang Ten, and it went round the drum in about four minutes: every district opened to the next, and the loss was shared by six hundred thousand people. Everybody's ears went at once. That's why the Floor didn't lose Nine.
+- Orla Winder, 60, keeps Bulkhead Nine. She had the page about Tender sealing the Eight on her wall, and had sat up every night since hoping she'd be quick enough.
+- Tender held the Eight open from a quarter past nine until five to midnight and asked people their names. She never counts them. Gauge was last out, because nobody had told her to stop ringing. The Eight shut at midnight with nobody behind it.
+- The silent hour is Midwatch's, once a year. That midnight Lowmarket shouted, so that she'd know which way the door was.
+- Idris had the end of Sami's joke (*On the Hour*). The tea seller was told it was hers "on the hour". She got it then.
+- **After, if it was read:** day 114. Everybody owns one six-hundred-thousandth of everything; Tender's third of Structure is gone with the rest. There's a ring of crates, and a chair kept warm. Ruth brings the plate back a letter short, and Tender cuts the R herself.
+- **After, if it wasn't:** the ninety vote forty-six to forty-four to open their spare rooms. The paper says Tender knew. Her name's on the Roll in pencil, and Ruth will do it again each time it's rubbed out. The Charter's still at page one, and she reads them a page a sitting.
+- Either way she goes back down in the tug. The six ships used to say good night to each other with lamps. They do again.
 - Both are kept open. The game never says which was right.
 
 ## The game

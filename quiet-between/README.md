@@ -958,6 +958,20 @@ The Return's fifth chapter (`game/levels/price.js`, `#price`): outside, in zero-
 - **Made up for this**: the longboats and their names, the number 212, his boat *Second Helping*.
 - **Tests**: `tests/price.cjs` (15); the bot plays it in `chapter-finish.cjs`.
 
+### Bulkhead Eight (24 Dec)
+
+Act Four, last chapter, and the end of the story (`eight`, `game/levels/eight.js`, in the streets `midwatch.js` builds). `node tests/eight.cjs <port> [lane 1|2|3|4]`.
+
+- **The door** winds from both ends at once: STRIKE each time Idris pulls. Early does nothing. The three hundred and forty names are on the front of it, and go up with it.
+- **Bulkhead Nine** (`LMK.nine` in `43b-lowmarket-streets.js`, only built for this chapter). Its keeper is Orla Winder. Two of her hands at a time go for the wheel (`e.errand`), and every hand on it brings it down quicker. It never shuts: the people under it won't let it. All three answers to her lead to the same telephone.
+- **The hold**: keep STRIKE held, wind it back when it slips. People stop and talk; the clock (`S.h`) mostly runs while nobody's talking. It can't be failed, only let slide. It doesn't end until the street's empty.
+- **The bell**: back in for Gauge in the dark, and home against the gale. Falling over costs nothing but time (`G.bout`): Gauge gets you up.
+- **Two mornings**, one for each way the sitting went (`SAVE.reckoning.way`), then the window. Neither one is called right, and nothing counts the people out.
+- The crowd is one set of instanced walkers on one path (84, or 40 on a phone). They wait at whichever door is too low, step round anybody in the way, and aren't drawn between the camera and whoever's talking (`S.near`).
+- The lamps going out: `lights(k)` finds everything lit in the square the first time it's needed and turns it down together.
+- `SAVE.eight = { way, nine: 'same' | 'look' | 'air', last: 'sat' | 'orla' | 'left' | 'yes' | 'quick' | 'tobias', tries }`.
+- `MER.at` pins the time of day on the Midwatch set (the morning). `MER.off` stops the Floor altogether (the window).
+
 ### The Reckoning (24 Dec)
 
 Act Four, third chapter (`reckoning`, `game/levels/reckoning.js`, in the hall `berth.js` builds). The choice the game's been walking to. `node tests/reckoning.cjs <port> [lane 1|2|3]`.

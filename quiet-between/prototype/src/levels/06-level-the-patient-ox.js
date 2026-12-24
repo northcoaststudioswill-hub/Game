@@ -123,7 +123,7 @@ if (OX) WALK.push({ x0: -7.9, x1: -6.1, z0: -17.2, z1: -15.6, h: 2.6 }); // hold
 // where there's plank under her, outside (game/levels/keel.js): they overlap where one meets the next, and there are two places where they don't
 const KWALK = KL ? [[-2.6, 2.6, -68.4, -62.6], [-1.4, 1.4, -92.8, -67.4], [-8, 8, -110, -92], [3.9, 6.7, -121.9, -109], [3.9, 6.7, -136.9, -128.1], [-2, 8, -146, -136], [-1.4, 1.4, -163.9, -145], [-1.4, 1.4, -182.8, -170.1], [-8, 8, -200, -182], [-5.4, -2.6, -226.9, -199], [-8, 3, -238, -226]].map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 5.4 })) : [];
 // (underfoot they run on into each other, so nobody has to thread the join)
-WALK.push(...KWALK.map(r => { const on = z => KWALK.some(q => q !== r && z > q.z0 && z < q.z1 && (r.x0 + r.x1) / 2 > q.x0 && (r.x0 + r.x1) / 2 < q.x1); return { ...r, z0: r.z0 - (on(r.z0 - .1) ? 1 : 0), z1: r.z1 + (on(r.z1 + .1) ? 1 : 0) }; }));
+WALK.push(...KWALK.map(r => { const on = z => KWALK.some(q => q !== r && q.x1 - q.x0 >= r.x1 - r.x0 - .1 && z > q.z0 && z < q.z1 && (r.x0 + r.x1) / 2 > q.x0 && (r.x0 + r.x1) / 2 < q.x1); return { ...r, z0: r.z0 - (on(r.z0 - .1) ? 1 : 0), z1: r.z1 + (on(r.z1 + .1) ? 1 : 0) }; }));
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
 function inWalk(x, z, r) {
   let ok = false;

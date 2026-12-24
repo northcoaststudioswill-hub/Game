@@ -108,6 +108,7 @@ const CM_ROW = {
   OKAFOR: { hold: ['steeple', 'back'], say: 'point', fid: ['specs', 'sleeve', 'wrist'], tilt: 0, f: .025 },
   GAUGE: { hold: ['hips', 'fold'], say: 'chop', fid: ['brow', 'look', 'neck', 'sigh'], tilt: .05, f: .025 },
   STEWARD: { hold: ['clasp', 'breast'], say: 'small', fid: ['chest', 'eyes', 'wrist', 'sigh'], tilt: .04, f: .03 },
+  WINDER: { hold: ['clasp', 'elbow'], say: 'small', fid: ['wrist', 'eyes', 'sigh', 'look'], tilt: 0, f: .03 },
   ANAND: { hold: ['elbow', 'pockets'], say: 'quick', fid: ['specs', 'mop', 'neck', 'over', 'eyes'], tilt: .07, f: .015 },
   SAMI: { hold: ['pockets', 'hip1'], say: 'grand', fid: ['mop', 'drum', 'drum', 'look', 'ear'], tilt: .1, f: .02, rest: 'smile', gait: { step: [.34, .17], sway: 1.3, bounce: 1.6, swing: 1.3 } },
   DERYA: { hold: ['fold', 'belt'], say: 'chop', fid: ['collar', 'crack', 'ear', 'look'], tilt: .08, f: .02, rest: 'wry' },
