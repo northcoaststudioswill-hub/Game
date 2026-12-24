@@ -270,7 +270,8 @@ export class Run {
     if (G.dialog || G.fadeTo || G.fight?.busy) return;
     if (this.phase !== 'play') {
       const turn = this.X.runs.some((r) => r !== this && r.phase === 'play' && r.close && flat(r.B.pos, this.B.pos) < 24); // one thing at a time, within earshot of each other
-      if (h >= h1 && !turn) return this.finish(); this.fast = ctx.fast >= 10; if (this.fast && this.near && this.phase === 'wait' && h >= h0) G.wait.stop();
+      if (turn && this.phase === 'wait' && h >= h0) this.queued = h; // (kept waiting by the one before it: it still has its turn, if it isn't too late)
+      const next = (this.queued && h < h1 + 1.5 && h < this.queued + 0.5) || (this.close && !this.fast && h < h1 + 1.2 && [...this.cast.values()].every((E) => !E.posed || E.on)); /* (and while she stands and waits, so does it, for whoever is still on the way) */ if (h >= h1 && !turn && !next) return this.finish(); this.fast = ctx.fast >= 10; if (this.fast && this.near && this.phase === 'wait' && h >= h0) G.wait.stop();
       if ((this.ck = (this.ck || 0) - dt) > 0 && ![...this.cast.values()].some((E) => E.up)) return; this.ck = 0.2; // (whoever is getting up is met before they sit down again)
       let ready = true;
       for (const E of [...this.cast.values()]) { const c = this.c(E.k), maybe = E.q.maybe && h > h0 && !E.on; if (!E.posed || maybe) { if (!maybe && (!c || c.stopped)) ready = false; } else if (!this._call(E, h)) ready = false; }

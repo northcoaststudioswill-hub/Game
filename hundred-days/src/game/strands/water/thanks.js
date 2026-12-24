@@ -77,7 +77,7 @@ export default {
       missed: { state: { how: 'loud' } },
     },
     {
-      id: 'after', day: 80, hours: [14.6, 16.9], at: (T) => (T.S?.how === 'loud' ? [-74.6, -5.6] : BEAM), when: (T) => T.low && !!T.S.how && T.here('marrow') && T.here(T.S.how === 'loud' ? 'mina' : 'dob'),
+      id: 'after', day: 80, hours: [6.6, 8.6], at: (T) => (T.S?.how === 'loud' ? [-74.6, -5.6] : BEAM), when: (T) => T.low && !!T.S.how && T.here('marrow') && T.here(T.S.how === 'loud' ? 'mina' : 'dob'),
       cast: (T) => (T.S.how === 'loud' ? { marrow: [-0.5, 0.2], mina: [1.8, 0.8] } : { marrow: T.S.how === 'lean' ? [-0.85, 2.0] : [0, 0], dob: [-0.3, -2.5] }),
       play: (T) => ({
         loud: [{ turn: 'marrow', at: [-0.4, -3] }, { clip: 'marrow', name: 'drape', hold: 3 }, { say: 'marrow', text: 'It’s good canvas. I’ll say that for it.' }, { go: 'mina', to: [0.7, 0.4], face: 'marrow' }, { say: 'mina', text: 'We meant it kindly, dear.' }, { wait: 0.8 }, { turn: 'marrow', at: 'mina' }, { say: 'marrow', text: 'So did they. It was only for a week.' }, { wait: 2 }, { clip: 'mina', name: 'nod' }],
