@@ -138,7 +138,8 @@ export function claim(sim, door, shut) {
 // carry: what earlier rooms have said about whoever this is (firsthand.js)
 export function ease(sim, fell = 0, parry = 1, carry = 0) {
   sim.firstH = help(carry, fell);
-  sim.mercy = Math.max(0.35, 1 - Math.min(0.6, 0.15 * fell) - GIVE.soft * sim.firstH);
+  // and past five there is no bottom to it, so that nobody is ever stuck behind one door
+  sim.mercy = Math.max(0.2, 1 - Math.min(0.6, 0.15 * fell) - GIVE.soft * sim.firstH - 0.03 * Math.max(0, fell - 5));
   sim.assist = widen(sim, fell, parry);
 }
 export const widen = (sim, fell = 0, parry = 1) => parry * (1 + Math.min(0.6, 0.12 * fell) + GIVE.parry * (sim.firstH || 0));

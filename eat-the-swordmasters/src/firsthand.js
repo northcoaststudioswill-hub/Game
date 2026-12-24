@@ -4,7 +4,8 @@
 // Together they make sim.firstH, 0 to 1, fixed before a fight begins and written on its tape (SIDE in replay.js). At 0 nothing at all is
 // different, so no number in here is ever felt by somebody who is good at this. What it does is in sim.js, wherever firstH is read:
 //   the glint is longer (and still lands exactly when it ends), a master's first wind-up of a string is longer, circles on the floor burn a
-//   little longer, shots and rings travel slower, whoever has just hit you takes a breath, and a broken stance stays broken for longer.
+//   little longer, shots and rings travel slower, whoever has just hit you takes a breath, a broken stance stays broken for
+//   longer, and a master who has been at it as often as you have is a little tired.
 import { Exact as Math } from './exact.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const TOP = 0.6; // the most that is carried from one room to the next
@@ -29,6 +30,7 @@ export const GIVE = {
   down: 1.4, // seconds a broken stance lasts, on top
   parry: 0.4, // the parry window, times 1 + this. On top of what each fall adds
   soft: 0.2, // of what a blow takes from you, off
+  tired: 0.2, // of a master's health, off. A long fight is a lot of chances to be hit
 };
 // the first hunt of all, a room at a time. Nobody turns up before there has been a chance to understand the one before:
 // one of them, two of them; somebody with a long reach; and then red, from somebody slow. After the first master it is anybody's

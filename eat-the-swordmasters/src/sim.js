@@ -235,6 +235,7 @@ export class Sim {
     this.endT = 0;
     const e = this.spawn(id, 0, -3.4, true);
     e.spawnT = 0.2;
+    if (this.firstH) e.hp = e.max = e.max * (1 - GIVE.tired * this.firstH);
     if (this.T.learned || this.T.crowd) {
       e.d = school(e.d, this.T);
       e.learned = this.T.learned;
@@ -1830,7 +1831,7 @@ export class Sim {
           z: clamp(p.z + Math.cos(a) * r, -this.A.z, this.A.z),
           r: s.zones.r,
           t: 0,
-          T: G + 0.36 + i * 0.09 + GIVE.zone * (this.firstH || 0),
+          T: G + 0.46 + i * 0.09 + GIVE.zone * (this.firstH || 0),
           dmg: s.dmg * e.dmgK,
           e,
         });

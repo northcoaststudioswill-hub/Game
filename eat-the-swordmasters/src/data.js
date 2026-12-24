@@ -507,7 +507,7 @@ export const MASTERS = {
     eat: 'There is nothing in him but sawdust and one long thread. You swallow the thread. Somewhere above you, something lets go in surprise.',
     spare: 'He takes a step. Nobody pulled him. He looks at his foot for a long time, and then takes another.',
     strings: [
-      { range: 8, steps: [{ pre: 0.12, shape: line(6.2, 1.0), dmg: 14, lunge: 2, rec: 0.6 }] },
+      { range: 8, steps: [{ pre: 0.18, shape: line(6.2, 1.0), dmg: 14, lunge: 2, rec: 0.6 }] },
       {
         range: 6,
         steps: [
@@ -527,7 +527,7 @@ export const MASTERS = {
         range: 13,
         w: 0.9,
         steps: [
-          { pre: 0.4, zones: { n: 3, r: 2.2 }, red: 1, dmg: 19, rec: 0.3 },
+          { pre: 0.4, zones: { n: 3, r: 2.2 }, red: 1, dmg: 19, rec: 0.55 }, // out of the circles first, and then him
           { pre: 0.12, shape: line(6.2, 1.0), dmg: 14, lunge: 2.4, rec: 0.7 },
         ],
       },
