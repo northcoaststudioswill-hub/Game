@@ -31,7 +31,7 @@ const r = await build({
   target: 'es2021',
   legalComments: 'none',
   charset: 'utf8',
-  minifyWhitespace: true,
+  minify: true,
   // how many sound files there are beside the page. The credits only mention what made them if it is more than none
   define: {
     RECORDED: there.size ? JSON.stringify(ix) : 'null',
