@@ -432,6 +432,7 @@ function wipeRigs() {
   wide.wipe();
   story.clear();
   upper.wipe();
+  live.wipe();
   fx.off = null;
   depths.undress();
   kid.wipe();
@@ -520,6 +521,7 @@ function begin() {
   grow.ready(run);
   depths.began(run);
   coast.stair(run);
+  live.began(run);
   kid.began(run);
   wide.began(run);
   store.set({ run: null });
@@ -791,6 +793,7 @@ function beginRoad() {
   run = newRun();
   grow.ready(run);
   coast.began(run);
+  live.began(run);
   store.set({ run: null });
   load();
   coast.loaded();
@@ -834,6 +837,7 @@ function beginShort() {
   run = newRun();
   grow.ready(run);
   upper.beganShort(run);
+  live.began(run);
   store.set({ run: null });
   load();
   upper.loadedShort();
@@ -950,8 +954,17 @@ const story = new Story({
 }); // prettier-ignore
 // the weather, and everything that lives somewhere (live*.js)
 const live = new Live({
-  scene, cam, fx, world, A, led, opt, store, still, show, float, banner,
+  scene, cam, fx, world, A, led, opt, store, still, show, float, banner, cards, wipe, tale, story, ring,
   has: (k) => unfold.has(k),
+  homes: () => unfold.pace.homes,
+  panel: () => panel,
+  input: () => I.inp,
+  mode: (m) => ((mode = m), hud()),
+  cine: (q) => (cine = q),
+  ask: askThem,
+  npc: seatThem,
+  endMeet: () => endMeet(),
+  place,
   later: (f, ms) => later(f, ms),
   setLed: (p) => setLed(p),
   fighting: () => mode === 'fight',
@@ -1061,6 +1074,7 @@ function floorIntro() {
   startRoom();
 }
 function startRoom() {
+  live.room();
   if (run.below) return depths.level();
   if (run.road) return coast.level();
   if (run.upper) return upper.level();
@@ -1645,9 +1659,7 @@ function onClear() {
       500,
     );
   }
-  later(() => {
-    if (mode === 'wait') wide.finds(reward);
-  }, 700);
+  later(() => mode === 'wait' && live.linger(() => wide.finds(reward)), 700);
 }
 function nextWay() {
   if (run.road) return coast.next();
@@ -2022,6 +2034,7 @@ function decide(k, eat) {
   if (D.get(d, 'hurt') === run.unhurt) D.add(d, 'clean_' + k);
   D.add(d, 'floor', run.floor + 1 + (run.upper ? run.upper.f + 1 : 0));
   grow.chose(k, eat);
+  live.chose(k, eat);
   kid.chose(k, eat);
   return { moved, found };
 }
@@ -2548,6 +2561,7 @@ function onEvent(v) {
   kid.event(v);
   if (!tut) ship.event(v);
   upper.event(v);
+  live.event(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,

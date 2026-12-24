@@ -1,6 +1,7 @@
 // All sound can be made here, from nothing. samples.js has recordings for some of it, and is asked first. Starts on the first click or key press.
 // The notes are in score.js, the instruments in voices.js. This file plays them, makes the effects, and keeps room for the warnings.
 import { wideSound } from './widesound.js';
+import { liveSound } from './livesound.js';
 import { THEMES, MAP, AIR, compile, sting as stingOf } from './score.js';
 import './roadscore.js';
 import './talescore.js';
@@ -1083,7 +1084,7 @@ const FXS = {
   },
 };
 const WS = wideSound(tone, nz, rnd);
-Object.assign(FXS, MORE, TALE, KID, ROAD, WS);
+Object.assign(FXS, MORE, TALE, KID, ROAD, WS, liveSound(tone, nz));
 Object.assign(BOOST, {
   whit: 0.95, // over the top of a hit that already has its weight
   wcry: 1.7,

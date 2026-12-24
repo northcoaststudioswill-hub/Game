@@ -548,6 +548,7 @@ export class World {
       far = new Kit();
     D.build(mid, far, R, P, this, master);
     if (AIRS.build) AIRS.build(this, far, R, P, id, air, D);
+    if (AIRS.live) AIRS.live(this, id, P, air);
     this.far = far.flat();
     const near = mid.mesh();
     g.add(this.far, near);

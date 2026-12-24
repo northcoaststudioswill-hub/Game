@@ -330,3 +330,4 @@ void clamp;
 void min;
 void PAL;
 void LIFE;
+export const lightFor = (P) => P;

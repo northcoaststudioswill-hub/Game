@@ -38,6 +38,9 @@ export const STEPS = [
   { id: 'wfolk2', at: 'room', since: 3, when: (c) => c.homes >= 6 && c.has('wfolk') && c.floor >= 1 },
   { id: 'wswords', at: 'home', since: 3, when: (c) => c.homes >= 5 && c.has('sword') }, // empty places on the log, and how each is filled
   { id: 'marks', at: 'home', since: 3, when: (c) => c.homes >= 5 }, // somebody has been counting (ship.js)
+  // what the weather does, and slates on the stair (live*.js). The weather itself is there from the second hunt, and is only weather
+  { id: 'lair', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.room >= 1 },
+  { id: 'lslate', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('lair') && c.room >= 1 },
   // after an ending
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
   { id: 'tides', at: 'home', when: (c) => c.ended && c.has('special') },
