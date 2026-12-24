@@ -163,6 +163,24 @@ const TAUNT = [
   },
 ];
 
+// what comes off each of those who have been asked about it. Everybody else is worked out (loosen). Smallest and silliest first
+const kids = (g, ...i) => i.map((k) => g && g.children.filter((c) => c.isMesh && c.material.ink).at(k)).filter(Boolean),
+  first = (g) =>
+    g ? (g.isMesh ? g : g.children.find((c) => c.isMesh && c.material.ink) || (g.children[0] && first(g.children[0]))) : null;
+const LOSE = {
+  reed: (r) => [...r.bd.children.filter((c) => c.geometry && c.geometry.type === 'ConeGeometry'), ...kids(r.hdm, -1, -2, -3)],
+  toad: (r) => r.flg.flatMap((f) => kids(f, 1, 0)),
+  moth: (r) => r.an.flatMap((a) => kids(a, 0)),
+  clay: () => null,
+  horse: (r) => [...r.fin, ...r.stp.flatMap((q) => kids(q, 1)), ...kids(r.sd, 1, 2), r.boots[2], ...kids(r.hdm, 3)],
+  nobody: (r) => [...kids(r.bw, -1), ...r.sn.filter((_, i) => i % 3 === 0).map(first)],
+  joiner: (r) => [...kids(r.hdm, -1, -2), r.bob, r.jt[3]],
+  clock: (r) => [...kids(r.hdm, -1, -2, -3), r.shoe[1], r.cf[0], ...kids(r.cs, 1)],
+  pell: (r) => kids(r.sword, 2, 3),
+  puppet: (r) => kids(r.hdm, -1, 1),
+  lamp: (r) => [r.cg, r.cg2, ...r.bl.slice(3, 5).map(first)],
+}; // prettier-ignore
+
 export class React {
   constructor(rig) {
     this.rig = rig;
@@ -178,6 +196,7 @@ export class React {
     this.arm = V();
     this.armv = V();
     this.o = { x: 0, z: 0, tw: 0, y: 0, sq: 0, h: [0, 0, 0], d: [0, 0, 0], dd: null, k: 0 };
+    this.white = this.fl = 0;
     this.sq = 0; // added to how tall they are
     this.p = random() * 50; // nobody keeps time with anybody
     this.tm = random() * 9;
@@ -192,6 +211,7 @@ export class React {
     this.end = null;
     this.lost = [];
     this.pool = null;
+    this.eyes = [];
     this.on = 0;
     this.pv = V();
     this.fix = V(); // a push that belongs to a blade being held against theirs
@@ -275,6 +295,10 @@ export class React {
       hot = st === 'pre' || st === 'glint' || st === 'act';
     this.tm += dt * (1 + 0.5 * this.tired);
     const t = this.tm;
+    // white for as long as it takes to notice, and not for as long as the blade is in: what it did to them is worth seeing
+    if ((e.flash || 0) > (this.fl || 0) + 0.01) this.white = 1;
+    this.fl = e.flash || 0;
+    this.white *= exp(-dt0 * 22);
     o.x = o.z = o.tw = o.y = o.sq = 0;
     o.h[0] = o.h[1] = o.h[2] = 0;
     o.dd = null;
@@ -670,10 +694,23 @@ export class React {
     }
   }
   // ---- marks. at: { m, p, d }: a part, a place on it and a way along it, all in the part's own space
+  // Not over an eye, and not on top of another: then the first of them gets a little longer instead
   mark(at, kind, R) {
     const b = this.rig.bt;
     if (!b || !at) return;
-    const L = b.sore || (b.sore = []);
+    const L = b.sore || (b.sore = []),
+      g = at.m.geometry.boundingSphere,
+      s = _a.setFromMatrixScale(at.m.matrixWorld),
+      most = this.e && this.e.master ? 8 : 5;
+    if (g) R = min(R, g.radius * max(s.x, s.y, s.z) * 0.8);
+    _b.copy(at.p).applyMatrix4(at.m.matrixWorld);
+    if (!this.pool) this.loosen();
+    for (const m of this.eyes) if (_c.setFromMatrixPosition(m.matrixWorld).distanceTo(_b) < 0.2 + R * 0.45) return;
+    for (const q of L) {
+      if (_c.copy(q.p).applyMatrix4(q.m.matrixWorld).distanceTo(_b) > (q.R + R) * 0.42) continue;
+      if (kind !== 3) q.R = min(q.R * 1.12, 0.95);
+      return;
+    }
     if (kind === 3) {
       const D = b.dents || (b.dents = []);
       if (D.length > 1) D.shift();
@@ -698,6 +735,7 @@ export class React {
     const rig = this.rig,
       L = [],
       keep = new Set(rig.hitKeep || []);
+    this.eyes = [];
     let big = 0;
     rig.g.updateMatrixWorld();
     const walk = (o, on) => {
@@ -709,6 +747,7 @@ export class React {
         const s = _a.setFromMatrixScale(o.matrixWorld),
           r = g.boundingSphere.radius * max(s.x, s.y, s.z);
         big = max(big, r);
+        if (m.uniforms.uGlow.value >= 0.45 && r < 0.45) this.eyes.push(o);
         L.push({
           m: o,
           r,
@@ -718,13 +757,20 @@ export class React {
       o.children.forEach((c) => walk(c, o.visible));
     };
     walk(rig.g, true);
+    const own = LOSE[this.k] && LOSE[this.k](rig);
+    if (own)
+      return (this.pool = own.filter(Boolean).map((m) => {
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+        return { m, r: m.geometry.boundingSphere.radius };
+      }));
     return (this.pool = L.filter(
       (q) =>
         !q.own &&
         !keep.has(q.m) &&
         !q.m.userData.hitKeep &&
         q.r > 0.07 &&
-        q.r < min(1.15, big * 0.82) &&
+        q.r < min(0.9, big * 0.56) &&
+        !(q.m.geometry.attributes.position.count > 149 && q.m.geometry.attributes.position.count < 330) && // heads, mostly
         q.m.material.uniforms.uGlow.value < 0.65 &&
         q.m.geometry.attributes.position.usage !== THREE.DynamicDrawUsage,
     ));
@@ -744,7 +790,7 @@ export class React {
     for (const q of P) {
       q.m.updateWorldMatrix(true, false);
       _a.copy(q.m.geometry.boundingSphere.center).applyMatrix4(q.m.matrixWorld);
-      const d = hypot(_a.x - x, (_a.y - y) * 0.7, _a.z - z) + random() * 0.25;
+      const d = hypot(_a.x - x, (_a.y - y) * 0.7, _a.z - z) + random() * 0.25 + q.r; // and the small things first
       if (d < bd) ((bd = d), (b = q));
     }
     this.lost.push(b.m);
@@ -776,7 +822,7 @@ export class React {
   crumb(at, a, k, size = 1, col, shade) {
     const L = HB.lit;
     if (!L) return;
-    const S = clamp(size * (0.75 + random() * 0.6), 0.5, 1.7);
+    const S = clamp(size * (0.6 + random() * 0.5), 0.4, 1.4);
     if (col == null) {
       const m = this.skin();
       if (!m) return;
@@ -791,6 +837,7 @@ export class React {
       col,
       shade,
       mat: this.w.m,
+      brief: 1,
     };
     if (['paper', 'puff', 'string', 'reed'].includes(this.w.m)) Object.assign(o, { g: 9, drag: 1.7 });
     L.bit(this.s.bits, o);
@@ -946,8 +993,8 @@ export function probe(rig, from, dir) {
     if (q.d || !q.m.visible || q.m.material.uniforms.uGlow.value > 0.9) continue;
     let up = q.m.parent,
       on = true;
-    for (; up && up !== rig.g && up !== rig.w; up = up.parent) if (!up.visible) on = false;
-    if (!on || up !== rig.g) continue;
+    for (; up && up !== rig.g && up !== rig.w; up = up.parent) if (!up.visible || up === rig.sword || up === rig.s2) on = false;
+    if (!on || !up) continue;
     const g = q.g;
     if (!g.boundingSphere) g.computeBoundingSphere();
     _i.copy(q.m.matrixWorld).invert();

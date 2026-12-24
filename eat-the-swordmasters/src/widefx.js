@@ -82,8 +82,8 @@ export function swing(v, S) {
       if (c.a > 5) {
         // a ring with a head on it. What is inside the ring is only air
         const hi = min(6, p.wspin);
-        fx.stroke(arcPts(x, 1.05, z, a, r * 0.95, 6.2, dir, 40), 0.62, hi > 2 ? 0xffe07a : col, 0.27);
-        fx.stroke(arcPts(x, 0.98, z, a, r * 0.62, 5.6, dir, 30), 0.12, 0xfff4dc, 0.2);
+        fx.stroke(arcPts(x, 1.05, z, a, r * 0.95, 6.2, dir, 40), 0.72, hi > 2 ? 0xffe07a : col, 0.3);
+        fx.stroke(arcPts(x, 0.98, z, a, r * 0.62, 5.6, dir, 30), 0.12, 0xfff4dc, 0.24);
         return;
       }
       const ex = x + sin(a) * r * 0.95,

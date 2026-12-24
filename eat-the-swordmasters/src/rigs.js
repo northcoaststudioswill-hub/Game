@@ -776,7 +776,7 @@ export class Foe extends Rig {
     const y = (e.y || 0) - (1 - ease(sp)) * 2.2 + (dead && e.left ? e.t * e.t * 26 : 0);
     if (!this.re) this.re = new React(this);
     this.re.step(e, dt);
-    this.base(e.x, y, e.z, a, dt, e.flash > 0 ? fl : 0);
+    this.base(e.x, y, e.z, a, dt, e.flash > 0 && this.re.white > 0.12 ? fl * min(1, this.re.white * 1.5) : 0);
     this.low = damp(this.low || 0, e.st === 'broken' || e.st === 'kneel' ? 1 : 0, 9, dt);
     pose(e, this.R || 0.9, this.hd, this.dd, this.t, gl);
     if (e.st === 'kneel') {

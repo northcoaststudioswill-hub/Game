@@ -1340,7 +1340,7 @@ export class Wet {
       y = 0.75 + random() * 0.6,
       x = e.x - sin(a) * ro,
       z = e.z - cos(a) * ro;
-    this.dab(e, x, y, z, hv ? 0.42 : 0.3);
+    this.dab(e, x, y, z, hv ? 0.3 : 0.2); // no more than that: what the blade did is underneath (hitplay.js)
     // the blade comes away with a string on it
     const s = you.sword,
       k = 0.7 + random() * 0.6;

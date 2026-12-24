@@ -81,7 +81,7 @@ export class Litter {
       out = new THREE.ShaderMaterial({
         side: THREE.BackSide,
         uniforms: { uOut: G.uOut, uFog: G.uFog },
-        vertexShader: `varying float vD;void main(){vec3 w=position+normal*.026;vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+        vertexShader: `varying float vD;void main(){vec3 w=position+normal*.018;vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
         fragmentShader: `uniform vec3 uOut,uFog;varying float vD;void main(){gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
       }),
       shade = new THREE.ShaderMaterial({
@@ -114,7 +114,7 @@ export class Litter {
   }
   warmed(g) {
     // tiny, and under the floor with the rest
-    const q = QUAD.clone();
+    const q = QUAD.clone().scale(0.01, 0.01, 0.01).translate(0, -60, 0); // these take a corner to be where it says it is
     for (const k of ['aC', 'aS']) q.setAttribute(k, new THREE.BufferAttribute(new Float32Array(12), 3));
     this.M.forEach((m) => {
       const o = new THREE.Mesh(q, m.material);
@@ -141,10 +141,14 @@ export class Litter {
     // an empty place, or whichever has been there longest and is lying still
     let s = null;
     for (let k = 0; k < SLOTS && !s; k++) if (!this.S[(this.at + k) % SLOTS].on) s = this.S[(this.at + k) % SLOTS];
-    if (!s) s = this.S.reduce((a, b) => (b.on === 2 && (a.on !== 2 || b.born < a.born) ? b : a), this.S[this.at]);
+    if (!s)
+      s = this.S.reduce(
+        (a, b) => (b.on === 2 && (a.on !== 2 || (a.T ? b.T && b.born < a.born : b.T || b.born < a.born)) ? b : a),
+        this.S[this.at],
+      );
     this.at = (s.i + 1) % SLOTS;
     if (!s.on) this.live++;
-    Object.assign(s, { on: 1, n: src.count, m: ix ? ix.count : src.count, t: 0, hits: 0, g: o.g ?? 18, drag: o.drag || 0, mat: o.mat || '', born: this.now || 0, sink: 0, still: 0 }); // prettier-ignore
+    Object.assign(s, { on: 1, n: src.count, m: ix ? ix.count : src.count, t: 0, hits: 0, g: o.g ?? 18, drag: o.drag || 0, mat: o.mat || '', born: this.now || 0, sink: 0, still: 0, s: 1, T: o.brief ? 2.6 + random() * 2.5 : 0 }); // prettier-ignore
     const nr = geo.attributes.normal,
       sx = o.s ? o.s.x : 1,
       sy = o.s ? o.s.y : 1,
@@ -187,8 +191,10 @@ export class Litter {
     s.p.set(mx, my, mz).applyQuaternion(s.q).add(o.p);
     s.v.copy(o.v || _a.set(0, 3, 0));
     s.w.copy(o.w || _a.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(18));
-    const c = C(o.col ?? 0xffffff),
-      d = o.shade != null ? C(o.shade) : c.clone().multiply(C(0x6a5a92)),
+    // whatever is lying about is part of the floor now, and nobody should have to look at it
+    const f = G.uUnder.value,
+      c = C(o.col ?? 0xffffff).lerp(f, 0.3),
+      d = (o.shade != null ? C(o.shade) : c.clone().multiply(C(0x6a5a92))).lerp(f, 0.22),
       j = s.i * NV * 3;
     for (let i = 0; i < NV; i++) {
       c.toArray(this.A.aC.array, j + i * 3);
@@ -206,6 +212,12 @@ export class Litter {
   }
   bit(k, o) {
     return this.put(bit(k), o);
+  }
+  empty(s) {
+    s.on = 0;
+    this.live--;
+    this.ix.fill(s.i * NV, s.i * NI, (s.i + 1) * NI);
+    this.geo.index.needsUpdate = true;
   }
   write(s) {
     const P = this.A.position.array,
@@ -240,6 +252,14 @@ export class Litter {
     let any = 0;
     for (const s of this.S) {
       if (!s.on) continue;
+      if (s.T && (s.t += dt) > s.T && s.on === 2) {
+        // crumbs are trodden in
+        s.s = max(0, 1 - (s.t - s.T) * 2.5);
+        any = 1;
+        this.write(s);
+        if (!s.s) this.empty(s);
+        continue;
+      }
       if (s.on === 2) {
         // lying there, until somebody comes through
         if (fast > 3 && (s.p.x - you.px) ** 2 + (s.p.z - you.pz) ** 2 < 0.5) {
@@ -250,7 +270,7 @@ export class Litter {
         } else continue;
       }
       any = 1;
-      s.t += dt;
+      if (!s.T) s.t += dt;
       s.v.y -= s.g * dt;
       if (s.drag) {
         const k = Math.exp(-s.drag * dt);
@@ -265,10 +285,7 @@ export class Litter {
       if (s.sink) {
         // over the side
         if (s.p.y < -2.6) {
-          s.on = 0;
-          this.live--;
-          s.n && this.S && this.ix.fill(s.i * NV, s.i * NI, (s.i + 1) * NI);
-          this.geo.index.needsUpdate = true;
+          this.empty(s);
           continue;
         }
       } else if (s.p.y < s.r && s.v.y < 0) {

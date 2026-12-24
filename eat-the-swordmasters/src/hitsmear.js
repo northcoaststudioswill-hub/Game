@@ -16,7 +16,7 @@ export const HANDS = {
   stub: { k: 3, c: 0xe8ffd0, c2: 0x9fbf5a, w: 1.2 },
   oar: { k: 1, c: 0x37e0c0, c2: 0x148a9a, w: 1.7 },
   clapper: { k: 0, c: 0xffb347, c2: 0xd2622a, w: 0.7 },
-  reply: { k: 4, c: 0xcdb0ff, c2: 0x7a4fe0, w: 0.7 },
+  reply: { k: 4, c: 0xb58cff, c2: 0x7a4fe0, w: 1.0 },
   question: { k: 6, c: 0xff8a5a, c2: 0xc23a6a, w: 1.3 },
   after: { k: 4, c: 0x8dffd0, c2: 0x2ab59a, w: 0.4 },
 }; // prettier-ignore

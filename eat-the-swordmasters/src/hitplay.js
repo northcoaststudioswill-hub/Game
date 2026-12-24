@@ -225,7 +225,7 @@ export class Hits {
     // where on them. A blow that falls lands high, one that comes up lands low, and no two in the same place
     const how = c && sword ? pick(p.blade, c, p.combo) : null,
       rise = how && how.y ? (how.y[2] - how.y[0]) * 0.8 : 0,
-      y0 = clamp(W.tall * (0.62 + (random() - 0.5) * 0.7) + (e.y || 0), 0.3, 2.6);
+      y0 = clamp(W.tall * (0.72 + (random() - 0.5) * 0.95) + (e.y || 0), 0.3, 2.9);
     let at = null;
     if (b.bt)
       for (const y of [y0, W.tall * 0.75, W.tall * 0.45, W.tall * 1.1]) {
@@ -239,6 +239,7 @@ export class Hits {
       v.y = at.w.y;
     } else this.at.set(e.x - sin(a) * e.r, y0, e.z - cos(a) * e.r);
     const n = this.at;
+    if (re && re.w && !this.still()) this.bits(re, e, n, a + side * 0.6 * B.turn, hard, S, kind, at);
     if (at && re && re.mark && v.dmg > 0) {
       _c.set(cos(a) * side, rise, -sin(a) * side).normalize();
       if (kind === 'point' || kind === 'blunt') _c.set(cos(a), (random() - 0.5) * 1.4, -sin(a)).normalize();
@@ -256,23 +257,37 @@ export class Hits {
                     : B.mark === 6
                       ? 1
                       : B.mark,
-        R = B.long * (hard > 0.55 ? 1.25 : 0.8) * clamp(W.tall / 1.15, 0.7, 1.55);
+        R = min(0.95, B.long * (hard > 0.55 ? 1.15 : 0.8) * clamp(W.tall / 1.15, 0.7, 1.45));
       re.mark(pinTo(at, _c, _d.set(sin(a), 0, cos(a))), k, k === 2 ? max(0.4, R) : R);
     }
-    if (re && re.w && !this.still()) this.bits(re, e, n, a + side * 0.6 * B.turn, hard, S, kind);
     if (sword) this.touch(kind, p, e, n, a, side, hard, S);
     // and it is heard: whatever they are made of gives way a little more each time
     if (sword)
       this.A.play('hitbody', { m: W.m, s: kind, n: hard, low: 1 - clamp(e.hp / e.max, 0, 1), at: kind === 'late' ? 0 : 0.004 });
   }
   // what comes off
-  bits(re, e, n, a, hard, S, kind) {
+  bits(re, e, n, a, hard, S, kind, at) {
     const due = re.rig.g ? re.due(e) : 0;
     let off = 0;
     for (let i = 0; i < min(2, due); i++) if (re.shed(n.x, n.y, n.z, a + (random() - 0.5), 2.4 + 3.4 * hard)) off++;
+    // nothing loose about them: then it is a piece out of the thing itself
+    const gone = e.max ? 1 - clamp(e.hp / e.max, 0, 1) : 0;
+    if (
+      !off &&
+      at &&
+      (re.pool || re.loosen()).length < 4 &&
+      !['jelly', 'flesh', 'puff', 'string', 'paper'].includes(re.w.m) &&
+      (re.holes || 0) < Math.floor(gone * (e.master ? 5 : 2.6))
+    ) {
+      re.holes = (re.holes || 0) + 1;
+      _c.set(cos(a), random() - 0.5, -sin(a)).normalize();
+      re.mark(pinTo(at, _c, _d.set(sin(a), 0, cos(a))), 7, 0.42 * clamp(re.w.tall / 1.1, 0.8, 1.5));
+      for (let i = 0; i < 2; i++) re.crumb(n, a, 3, 1.3);
+      off = 1;
+    }
     if (off) this.A.play('hitoff', { m: re.w.m });
     const dry = S.crack || S.tear || re.w.m === 'reed' || re.w.m === 'puff';
-    let k = hard > 0.55 ? (dry ? 2 : 1) : random() < (dry ? 0.45 : 0.12) ? 1 : 0;
+    let k = hard > 0.55 ? (dry ? 2 : 1) : random() < (dry ? 0.3 : 0.08) ? 1 : 0;
     if (kind === 'chip') k++;
     while (k-- > 0) re.crumb(n, a, 2 + 3 * hard, 0.7 + 0.5 * hard);
     const s = SNIP[e.k];

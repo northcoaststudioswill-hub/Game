@@ -9,7 +9,7 @@ const TX = 7, // texels a part: three rows of its matrix, what to draw, three in
 //   uHk  the top of them gives and comes back: how far (x, z), from what height, and one over how tall
 //   uHd, uHe  two dents: where and how wide, and which way and how deep
 //   uHn, uHa, uHb  up to eight marks: where and how big, and which way they run and what sort: 1 a cut, 2 a crack, 3 a dent's edge,
-//     4 a hole, 5 a burn, 6 a tear
+//     4 a hole, 5 a burn, 6 a tear, 7 a piece gone out of it
 //   and for the last moment of somebody small, two halves: uHp the line between them, uHq where each has got to, uHi what is inside
 const MARKS = 8;
 const READ = `uniform highp sampler2D uP;attribute float aI;uniform vec4 uHk;uniform vec4 uHd[2];uniform vec3 uHe[2];
@@ -28,10 +28,11 @@ if(q>0.){vec3 h=normalize(uL+normalize(vV));c=q<.035?uGoo*.35:lit>.5?uGoo:uGoo*.
   // u goes along the mark and v across it. Everything is ink or the lip of something, and there is not one slow sum in it
   WOUND = `if(uHn>0){vec3 Hm=uCol*vC;for(int i=0;i<${MARKS};i++){if(i>=uHn)break;vec3 e=vW-uHa[i].xyz;float R=uHa[i].w,q2=dot(e,e);if(q2>R*R)continue;
 vec3 t=uHb[i].xyz;float k=uHb[i].w,u=dot(e,t)/R,v=dot(e,cross(n,t))/R,o=abs(v);
-if(k<1.5||k>5.5){float j=k>5.5?abs(fract(u*4.+.2)-.5)*.16:0.,w=(k>5.5?.25:.17)*(1.-u*u)-j;if(o<w){c=v>w*.45?mix(Hm,vec3(1.),.62):uShade*.42;}else if(o<w+.075)c=uHo;}
-else if(k<2.5){float z=(abs(fract(u*2.3+.13)-.5)-.25)*.62,w=.075*(1.-abs(u));bool a=abs(v-z)<w;float p=v-z;a=a||(u>.08&&abs(p-(u-.08)*.85)<w*.8)||(u<-.1&&abs(p+(u+.1)*1.05)<w*.8)||(abs(u+.34)<w*.7&&p>0.&&p<.4);if(a)c=uHo;else if(abs(v-z+.05)<w)c=mix(c,vec3(1.),.4);}
+if(k<1.5||(k>5.5&&k<6.5)){float j=k>5.5?abs(fract(u*4.+.2)-.5)*.16:0.,w=(k>5.5?.15:.085)*(1.-u*u)-j;if(o<w)c=v>w*.3?mix(Hm,vec3(1.),.7):uHo;else if(o<w+.045&&v<0.)c=uHo;}
+else if(k<2.5){float z=(abs(fract(u*2.3+.13)-.5)-.25)*.62,w=.055*(1.-abs(u));bool a=abs(v-z)<w;float p=v-z;a=a||(u>.08&&abs(p-(u-.08)*.85)<w*.8)||(u<-.1&&abs(p+(u+.1)*1.05)<w*.8)||(abs(u+.34)<w*.7&&p>0.&&p<.4);if(a)c=uHo;else if(abs(v-z+.05)<w)c=mix(c,vec3(1.),.4);}
 else if(k<3.5){float r=sqrt(q2)/R;if(r<.92&&v*.55+u*.2<-.12-(.42-dt)*.25)c=mix(uShade*.7,Hm,.2);else if(r>.8&&r<.9&&v>.1)c=mix(Hm,vec3(1.),.5);}
 else if(k<4.5){float r=sqrt(q2)/R;if(r<.42)c=uShade*.3;else if(r<.6)c=uHo;else if(r<.74&&v>0.)c=mix(Hm,vec3(1.),.6);}
+else if(k>6.5){float r=max(max(abs(u+.12*v),abs(.5*u+.87*v)),abs(.62*u-.8*v))+.1*step(0.,u-v);if(r<.56)c=dt<.3?uHo:mix(uShade*.45,uHo,.45);else if(r<.63)c=uHo;else if(r<.78&&v<.1)c=mix(Hm,vec3(1.),.65);else if(r<.83)c=uHo;}
 else{float r=sqrt(q2)/R+(abs(fract(u*2.7+v)-.5)-.25)*.3;if(r<.62)c=uHo;else if(r<.8&&dt<.42)c=mix(uHo,uCol,.35);else if(r<.86)c=vec3(1.,.55,.2);}}}`,
   FSG = FSM.replace('float f=1.', WOUND + GOO + 'float f=1.');
 // cut in two: which half this is, and how far from the line

@@ -176,12 +176,13 @@ export function carry(rig, k) {
         let k0 = 15;
         if (live && q.t < c.pre + c.act + 0.06) {
           // out at the full length of it, going round
-          const u = q.t < c.pre ? 0 : Math.min(1, (q.t - c.pre) / c.act),
-            H = c.a / 2,
-            th = c.slam ? 0 : (c.flip ? -1 : 1) * (-H + c.a * (q.t < c.pre ? 0 : 1 - (1 - u) ** 2)),
-            R = (c.slam ? c.r * (q.t < c.pre ? 0.3 : 0.95) : c.r * 0.93) - (c.let ? 0.8 : 0);
-          _a.set(q.x + sin(q.a + th) * R, c.slam ? (q.t < c.pre ? 3.6 : 0.35) : 1.05, q.z + cos(q.a + th) * R);
-          k0 = q.t < c.pre ? 16 : 70;
+          // and in the middle of its way round, or on the floor, at the moment the rules say it lands (hitsword.js)
+          const hs = rig.hs,
+            w = Math.min(1, hs.u),
+            th = c.slam ? 0 : hs.turn,
+            R = (c.slam ? c.r * (0.25 + 0.7 * w) : c.r * 0.93) - (c.let ? 0.8 : 0);
+          _a.set(q.x + sin(q.a + th) * R, c.slam ? 3.7 - 3.35 * w * w : 1.05, q.z + cos(q.a + th) * R);
+          k0 = w > 0 || q.t >= c.pre ? 95 : 24;
         } else if (q.st === 'wind') {
           const th = rig.t * 13;
           _a.set(q.x + sin(th) * 2.1, 3.1, q.z + cos(th) * 2.1);

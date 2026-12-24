@@ -45,15 +45,15 @@ export const BLOWS = {
   ],
   // struck, like a match. The third is thrown off the end of it
   wick: [
-    sweep({ y: [1.15, 1.02, 1.18], d: [0.2, 0.05, 0.4], r: [0.6, 1.15, 0.8], tw: 0.45, z: [-0.03, 0.12, 0.02], wait: 0.45, on: 0.1 }),
-    sweep({ y: [1.18, 1.0, 1.3], d: [0.35, 0.05, 0.5], r: [0.6, 1.15, 0.8], tw: 0.45, z: [0.04, 0.1, 0], wait: 0.4, on: 0.1 }),
-    chop({ y: [1.7, 1.45, 0.95], d: [0.2, 0.5, 0.0], r: [-0.55, 0.9, 1.35], side: 0.15, z: [-0.36, 0.1, 0.32], q: [0.1, 0.12, -0.06], hop: 0.3, wait: 0.6, off: 'out' }),
+    sweep({ y: [1.55, 1.02, 0.95], d: [0.5, 0.05, 0.2], r: [0.6, 1.15, 0.8], tw: 0.5, z: [-0.05, 0.14, 0.04], wait: 0.45, on: 0.1 }),
+    sweep({ y: [0.75, 1.0, 1.45], d: [0.0, 0.05, 0.55], r: [0.6, 1.15, 0.8], tw: 0.5, z: [0.08, 0.1, -0.03], wait: 0.4, on: 0.1 }),
+    sweep({ y: [1.9, 1.6, 1.0], d: [1.3, 0.35, -0.05], r: [0.2, 1.1, 1.3], tw: 0.85, z: [-0.4, 0.16, 0.38], q: [0.12, 0.12, -0.08], hop: 0.34, wait: 0.6, on: 0.2, off: 'out' }), // prettier-ignore
   ],
-  // nobody finished it, so it does not so much cut as hit
+  // nobody finished it, so it does not so much cut as hit. Down from one shoulder, down from the other, and down
   stub: [
-    chop({ side: -0.62, y: [1.55, 0.95, 0.55], hop: 0.05, tw: 0.4, z: [-0.08, 0.26, 0.2], q: [0.06, -0.06, -0.06], wait: 0.45, off: 'back' }),
-    chop({ side: 0.62, y: [1.55, 0.95, 0.55], hop: 0.05, tw: -0.4, z: [-0.04, 0.26, 0.2], q: [0.06, -0.06, -0.06], wait: 0.4, off: 'back' }),
-    chop({ side: 0, y: [2.1, 0.95, 0.25], hop: 0.42, z: [-0.34, 0.4, 0.44], q: [0.26, -0.14, -0.28], wait: 0.6 }),
+    sweep({ y: [1.85, 0.98, 0.42], d: [1.3, 0, -0.5], r: [0.55, 1.15, 0.8], tw: 0.7, z: [-0.12, 0.3, 0.26], q: [0.08, -0.07, -0.1], hop: 0.06, wait: 0.45, on: 0.08 }), // prettier-ignore
+    sweep({ y: [1.85, 0.98, 0.42], d: [1.3, 0, -0.5], r: [0.55, 1.15, 0.8], tw: 0.7, z: [-0.08, 0.3, 0.26], q: [0.08, -0.07, -0.1], hop: 0.06, wait: 0.4, on: 0.08 }), // prettier-ignore
+    sweep({ y: [2.5, 1.0, 0.2], d: [2.2, 0, -0.6], r: [0.2, 1.2, 0.85], tw: 0.75, z: [-0.36, 0.42, 0.5], q: [0.28, -0.16, -0.32], hop: 0.46, wait: 0.62, on: 0.06, off: 'hilt' }), // prettier-ignore
   ],
   // from the back, like anybody who has ever rowed
   oar: [
@@ -63,9 +63,9 @@ export const BLOWS = {
   ],
   // you do not swing it so much as stand in the middle of it
   clapper: [
-    spin({ y: [1.35, 1.5, 1.4], r: [0.4, 0.5, 0.45], d: [0.3, 0.1, 0.1], tw: 0.5, x: 0.3, hop: 0, on: 0.2, pull: 1 }),
-    spin({ y: [1.4, 1.55, 1.45], r: [0.4, 0.5, 0.45], d: [0.3, 0.1, 0.1], tw: 0.5, x: 0.32, hop: 0, on: 0.2, pull: 1 }),
-    spin({ y: [1.45, 1.6, 1.5], r: [0.4, 0.5, 0.45], d: [0.3, 0.1, 0.1], tw: 0.6, x: 0.34, hop: 0, on: 0.2, pull: 1 }),
+    spin({ y: [1.35, 1.5, 1.4], r: [0.4, 0.5, 0.45], d: [0.3, 0.1, 0.1], tw: 1, x: 0.3, hop: 0, on: 0.2, pull: 1 }),
+    spin({ y: [1.4, 1.55, 1.45], r: [0.4, 0.5, 0.45], d: [0.3, 0.1, 0.1], tw: 1, x: 0.32, hop: 0, on: 0.2, pull: 1 }),
+    spin({ y: [1.45, 1.6, 1.5], r: [0.4, 0.5, 0.45], d: [0.3, 0.1, 0.1], tw: 1, x: 0.34, hop: 0, on: 0.2, pull: 1 }),
     chop({ y: [2.0, 1.5, 0.45], d: [0.9, 0.5, -0.4], r: [-0.2, 0.7, 1.15], hop: 0.34, z: [-0.42, 0.22, 0.46], q: [0.24, 0.05, -0.26], wait: 0.6 }),
   ],
   // from the wrist. One hand behind you, please
@@ -332,22 +332,35 @@ export class Hand {
         break;
       }
       case 'spin': {
+        const r = way(B.r, u);
+        if (c.whirl || B.pull) {
+          // the rules start this one behind you and take it round once: it gets to each of them when it gets to them. You go round with it
+          const a = clamp((q.t - c.pre) / c.act, 0, 1),
+            from = Math.atan2(sin(this.from), cos(this.from)) * f;
+          let th;
+          if (q.t < c.pre) th = lerp(from > 0.6 ? from - TAU : from, 0.25 - PI, ease(q.t / c.pre));
+          else th = 0.25 - PI + TAU * 1.08 * a + ease(past) * 2.1;
+          th *= f;
+          this.turn = th;
+          this.u = q.t < c.pre ? 0 : a * 2;
+          o.tw = th;
+          h.set(0, way(B.y, a * 2), r);
+          d.set(0, 0.12, 1);
+          // it would like to go. You lean the other way
+          o.z -= B.x * (q.t < c.pre ? ease(q.t / c.pre) : 1 - 0.6 * past);
+          this.k = 60;
+          break;
+        }
         // round. The blade is half a turn ahead of you to begin with, and by the end you have caught it up
         const full = TAU + 0.5,
           th = (u < 1 ? lerp(-1.1, 0, u) : lerp(0, full, u - 1) + B.on * on) * f,
-          r = way(B.r, u),
           b = th * B.tw;
         this.turn = th;
         o.tw = b - (B.tw > 0.9 && past ? TAU * f : 0);
         o.x = 0;
         const a = th - b;
         h.set(sin(a) * r, way(B.y, u), cos(a) * r);
-        d.set(sin(a * (B.tw > 0.9 ? 1 : 1)), way(B.d, u), cos(a));
-        if (B.pull) {
-          // it would like to go. You lean the other way
-          o.x = -B.x * sin(th) * (u > 0 && !past ? 1 : 0.4);
-          o.z = -B.x * cos(th) * (u > 0 && !past ? 1 : 0.4);
-        }
+        d.set(sin(a), way(B.d, u), cos(a));
         break;
       }
       case 'vault': {
