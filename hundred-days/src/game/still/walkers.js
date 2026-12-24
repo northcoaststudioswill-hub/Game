@@ -34,13 +34,13 @@ export class Walkers {
       G.save();
     });
   }
-  hide() { if (this.mesh) this.mesh.visible = false; this.at = null; }
+  hide() { if (this.mesh) this.mesh.visible = false; this.at = null; const M = this.G.player?.move; if (M && M.prey === this.prey) M.prey = null; }
   interactables(offer, score) { if (this.at) offer(score(this.at, 4.2) + 0.2, { label: 'Go up to whoever’s standing there', act: () => this._fight() }); }
 
   update(dt, ctx) {
     const G = this.G, S = this.S; if (G.ui.menu.title || S.day !== ctx.day || S.done || G.fight.busy) { if (this.mesh?.visible) this.hide(); return; }
     if ((this._t = (this._t || 0) - dt) > 0) return; this._t = 0.3;
-    const out = ctx.hour >= 19.5 || ctx.hour < 5; this.mesh ||= this.still.show.walker(); const at = (this.at = this._place(out)); this.mesh.visible = !G.room; this.mesh.position.copy(at); this.mesh.rotation.y = Math.atan2(-at.x, -at.z);
+    const out = ctx.hour >= 19.5 || ctx.hour < 5; this.mesh ||= this.still.show.walker(); const at = (this.at = this._place(out)); this.mesh.visible = !G.room; this.mesh.position.copy(at); this.mesh.rotation.y = Math.atan2(-at.x, -at.z); if (G.fight.armed && !G.room) G.player.move.prey = this.prey = { pos: at, struck: () => this._fight() }; // from the roofs, with the blade first
     if (out && !S.said && !G.dialog && !G.fadeTo) { S.said = true; G.toast(`Whoever was standing in the grey, up ${STREETS[S.st][1]}, isn’t in it any more.`); }
     const P = G.player; if (out && dt > 0 && P.state === 'free' && !G.dialog && !G.fadeTo && !G.action.busy && !G.room && !G.errands.race && !G.action.lamprun.run && !G.high?.run && !G.campaign.away && P.pos.y < 0.5 && at.distanceTo(P.pos) < 4.2) this._fight();
   }

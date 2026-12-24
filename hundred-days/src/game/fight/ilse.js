@@ -19,6 +19,7 @@ export const MOVES = {
   spin: { clip: 'fgSpin', dodge: 0.52, free: 0.7, dmg: 3, reach: 2.15, arc: 180, go: [0.04, 0.36, 0.5], push: 1.5, heavy: 1, round: [0.05, 0.5, 1], breaks: 1 },
   spin2: { clip: 'fgSpin', dodge: 0.52, free: 0.72, dmg: 4, reach: 2.9, arc: 180, go: [0.04, 0.36, 0.5], push: 2, heavy: 1, round: [0.05, 0.5, 2], breaks: 1 },
   leap: { clip: 'fgLeap', dodge: 0.56, free: 0.7, dmg: 2.5, reach: 2.0, arc: 45, go: [0.08, 0.43, 2.5], push: 1.2, heavy: 1, up: [0.08, 0.43, 0.62], breaks: 1, safe: [0.1, 0.36] },
+  plunge: { clip: 'fgLeap', dodge: 0.56, free: 0.68, dmg: 3.5, reach: 2.4, arc: 70, go: [0, 0.01, 0], push: 1.7, heavy: 1, breaks: 1, safe: [0, 0.6] }, // from a roof (move/tricks.js)
   thrust: { clip: 'fgThrust', dodge: 0.3, free: 0.44, dmg: 3, reach: 2.4, arc: 30, go: [0.06, 0.18, 0.9], push: 1.4, heavy: 1, sure: 1 },
   shove: { clip: 'fgShove', dodge: 0.28, free: 0.4, dmg: 0.5, reach: 1.45, arc: 60, go: [0.08, 0.2, 0.6], push: 1.5, heavy: 1, breaks: 1, blunt: 1 },
 };
@@ -167,6 +168,8 @@ export class Fighter {
   lose(x) { this.turns = Math.max(0, Math.round((this.turns - x) * 4) / 4); this.F.stats.lost += x; }
   shoved(f, v) { const a = Math.atan2(this.pos.x - f.pos.x, this.pos.z - f.pos.z); this.push = { x: Math.sin(a) * v, z: Math.cos(a) * v, t: 0, T: 0.32 }; }
   freeze(T) { this.enter('stiffen'); this.stiff = T; this.B.anim.base.speed = 0; }
+  /** The fight begins with her landing on them. */
+  plunge(fall = 2) { this.grip.put('hand'); this.start('plunge', { m: 0, yaw: this.B.yaw }); this.m = { ...this.m, dmg: clamp(2 + fall * 0.4, 2.5, 5) }; this.t = 0.36; this.didSwish = true; this.safe = 0.5; }
   draw() { this.enter('draw'); this.grip.put('back'); this._play('fgDraw', 0.2); this.F.sfx('fSwish', { gain: 0.2, rate: 0.8 }); this.F.G.later(260, () => this.F.sfx('fParry', { gain: 0.16, rate: 1.5 })); }
 }
 const _v = new THREE.Vector3();

@@ -66,7 +66,7 @@ export class High {
     // the hint
     if (G.frame % 5 === 0) {
       let h = !G.dialog && !G.action.busy && !G.fadeTo && outdoors && P.state === 'free' && G.started ? M.look() : null;
-      if (h && /^(Over|Climb up|Jump)/.test(h) && (this.hintN[h] || 0) > 5) h = null; // she knows
+      if (h && /^(Over|Climb up|Jump|Swing|Hang)/.test(h) && (this.hintN[h] || 0) > 5) h = null; // she knows
       if (h !== this._hint) { if (h) this.hintN[h] = (this.hintN[h] || 0) + 1; this._hint = h; }
       this.el.hidden = !h; if (h) this.el.lastChild.textContent = h;
     }

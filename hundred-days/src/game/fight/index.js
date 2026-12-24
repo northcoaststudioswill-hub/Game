@@ -90,6 +90,8 @@ export class Fight {
   async _begin() {
     const G = this.G, P = G.player, o = this.o, I = this.ilse; this.fx ||= new Sparks(G); this.fx.clear(); this.board ||= new Board(this); G.sound.bank?.want(NOISES, true);
     if (this._armed !== true) { this._armed = true; this._keep(); }
+    for (let n = 0; n < 150 && ['air', 'act', 'wall', 'swing', 'pole'].includes(P.move.mode) && !P.move.divedAt; n++) await this._frame(); if (this.cancelled) return this._cancelled(); // she comes down first; and if she comes down on them, that's how it begins
+    const from = P.move.divedAt && performance.now() - P.move.divedAt.t < 500 ? P.move.divedAt : null; P.move.divedAt = null;
     const list = this._list(o.foes); if (!list.length) { this._over('won'); return; }
     this.stats = { strikes: 0, hits: 0, blocks: 0, parries: 0, dodges: 0, spins: 0, whiffs: 0, lost: 0 }; this.time = 0; this.stop = 0; this.slowT = 0; this.holders = []; this.freeAt = 0; this.target = null; this.asking = null; this.lost = null; this.ended = null; this.fileR = undefined; this.fileN = 0; this.saidT = 0; this.goneT = 0; this.level = Math.max(...list.map((l) => l.level || 1));
     if (P.seat) { P.seat.occupant = null; P.seat = null; } G.wait?.stop?.(); P.state = 'fight'; P.move.reset(); P.env.surfaceY = 0; P.env.targets = {}; P.body.overlay(null, 0.1); if (!o.again) P.body.play('idle', { fade: 0.2 }); I.reset(); I.grip.put('back');
@@ -107,7 +109,7 @@ export class Fight {
     const share = [1, 1, 0.78, 0.64, 0.56, 0.5][this.foes.length] || 0.5; for (const f of this.foes) if (!['file', 'lamplighter'].includes(f.kind)) f.max = f.hp = Math.round(f.max * (share === 1 && !f.K.duel && !f.grey ? 1.25 : share) * 2) / 2;
     this.grey = this.foes.every((f) => f.grey); G.bodies = [...G.bodies.filter((b) => !b.K), ...this.foes.filter((f) => !f.cit)];
     this.hands.reset(); this.hands.on = true; if (this.assist !== 'story') this.hands.auto = false; this.tune = o.music === null ? null : o.music || (this.grey ? 'fightGrey' : 'fight'); if (!this.live0) { this.live0 = true; }
-    this.cam.begin(); this.board.show(true); this.board.ask({}); this._light(); I.draw(); G.rumble(0.3, 0.3, 160); this.phase = 'on'; this._target(true); this._firstWords(o);
+    this.cam.begin(); this.board.show(true); this.board.ask({}); this._light(); this.phase = 'on'; this._target(true); if (from && !far && !big && !o.again) { const f = this.foes[0], a = Math.atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z); P.body.yaw = a; f.pos.set(P.pos.x + Math.sin(a) * 1.3, f.pos.y, P.pos.z + Math.cos(a) * 1.3); if (f.s === 'enter') f.t = 0.3; I.plunge(from.fall); } else { I.draw(); G.rumble(0.3, 0.3, 160); } this._firstWords(o);
   }
   _firstWords(o) {
     const f = this.foes[0]; if (f.K.open) this.bark(f, f.K.open, 1); else if (f.K.cries) this.bark(f, f.K.cries[0], 1);
@@ -189,6 +191,8 @@ export class Fight {
     }
     return any;
   }
+  /** Something heavy comes down here, fight or no fight. */
+  impact(p, k = 0.5) { this.fx ||= new Sparks(this.G); this.G.sound.bank?.want(NOISES, true); this.fx.puff(p, Math.round(4 + 6 * k), { r: 0.35 }); this.fx.sparks(_v.copy(p).setY(p.y + 0.1), Math.round(6 * k), { v: 3 }); this.fx.kick(k * 0.7); this.sfx('fThud', { gain: 0.3 + 0.4 * k }); this.sfx('fClang', { gain: 0.15 + 0.2 * k, rate: 0.8 }); }
   _spark(p, n) { this.fx.sparks(p, n, { v: 5.5 }); this.fx.glint(p); }
   hold(s) { this.stop = Math.max(this.stop, s); }
   /** Their blow has met her, one way or another. */

@@ -41,7 +41,7 @@ export class Quarter {
     this.down = 0; // the bridge: 0 raised, 1 down
     this.level = 1; // water in the lock chamber: 0 the basin's, 1 the canal's
     this.tide = 0; this.low = LOW - 0.72; this.engine = null; this.fire = 1; this.time = 0;
-    this.U = { uGlow: { value: new Float32Array(32) }, uFade: { value: new Float32Array(128).fill(1) }, uMove: { value: Array.from({ length: 40 }, () => new THREE.Matrix4()) } };
+    this.U = { uGlow: { value: new Float32Array(32) }, uFade: { value: new Float32Array(192).fill(1) }, uMove: { value: Array.from({ length: 40 }, () => new THREE.Matrix4()) } };
     this.plan = new Plan();
     const k = (this.k = new Kit()); k.rng = makeRng(2027); k.smokes = []; k.stopped = []; k.leaves = new Leaves(77); k.lite = false;
     this.movers = new Works(this.U.uMove.value);

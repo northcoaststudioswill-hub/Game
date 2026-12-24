@@ -195,6 +195,17 @@ export const CUES = {
           { k: 'mel', i: n % 4 === 3 ? 'piano' : 'mbox', v: 0.5, p: 0.1, L: 'l1' }, { k: 'hit', i: 'knock', v: 0.2, on: [1, 2.5], p: -0.4, L: 'l2' }, { k: 'pad', i: 'strings', v: 0.26, L: 'l3' }, { k: 'mel', i: 'celesta', v: 0.24, oct: 1, p: 0.4, L: 'l4' }, { k: 'mel', i: 'brass', v: 0.28, oct: -1, lp: 1500, p: -0.15, L: 'l5' }] });
       }
     } },
+  /** Over the roofs, and going well (move/): the courier's own round, a part at a time as she finds her stride. */
+  run: { need: () => ['pluck', 'mbox', 'celesta', 'strings', 'tick', 'knock'],
+    *play(s) {
+      const F = ['A', 'A', 'B', 'A', 'B', 'A'];
+      for (let n = 0; ; n++) {
+        const k = F[n % 6], late = s.R < 0.3; // late on there are fewer to play it
+        yield arrange({ t: ROUND[k], c: ROUND['c' + k], bpm: 156, seed: s.seed + n, rit: 0, loose: 0.4, parts: [
+          { k: 'bass', i: 'pluck', v: 0.42, on: [0, 1.5], alt: 1, len: 1, L: 'r0' }, { k: 'arp', i: 'pluck', v: 0.2, pat: [[-1, 1, 2, -1, 3, 2], [0, 2, 1, 3, 1, 2]][n % 2], p: -0.3, L: 'r0' }, { k: 'hit', i: 'tick', v: 0.1, on: [0, 1.5], p: 0.3, L: 'r0' },
+          { k: 'mel', i: 'mbox', v: 0.42, p: 0.1, L: 'r1' }, { k: 'hit', i: 'knock', v: 0.14, on: [1, 2.5], p: -0.4, L: 'r1' }, ...(late ? [] : [{ k: 'pad', i: 'strings', v: 0.2, L: 'r2' }]), { k: 'mel', i: 'celesta', v: 0.2, oct: 1, p: 0.4, L: 'r2' }] });
+      }
+    } },
   lamped: { need: () => ['pluck', 'mbox', 'strings', 'celesta'], urgent: true, *play(s) { yield arrange({ t: 'E5:1 F#5:.5 G5:.5 F#5:.5 E5:.5 | D5:1 A5:.5 D6:1.5', c: 'Em:1.5 A7:1.5 | D', bpm: 150, seed: s.seed, rit: 0.5, parts: [{ k: 'mel', i: 'mbox', v: 0.55 }, { k: 'mel', i: 'celesta', v: 0.3, oct: 1 }, { k: 'pad', i: 'strings', v: 0.34 }, { k: 'bass', i: 'pluck', v: 0.5, on: [0, 1.5] }] }); } },
 
   /** Every tenth day at noon: the plaza stands in a ring. Horns, bells and a slow drum. */
