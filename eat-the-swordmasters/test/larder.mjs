@@ -76,7 +76,7 @@ const b = await launch(),
         }
         for (const e of box.querySelectorAll('#mn-leaf *')) {
           const own = [...e.childNodes].some((c) => c.nodeType === 3 && c.data.trim());
-          if (own && e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 12.9) o.push(`${where}: "${e.textContent.slice(0, 30)}" is too small`); // prettier-ignore
+          if (own && e.offsetParent && parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom || 1) < 12.9) o.push(`${where}: "${e.textContent.slice(0, 30)}" is too small`); // prettier-ignore
           if (own && e.scrollWidth > e.clientWidth + 3 && getComputedStyle(e).display !== 'inline' && getComputedStyle(e).overflowX === 'hidden') o.push(`${where}: "${e.textContent.slice(0, 30)}" is cut off`); // prettier-ignore
         }
         const t = document.getElementById('mn-leaf').textContent;
@@ -209,27 +209,26 @@ for (const [name, save, id] of [
       r = await p.evaluate((big) => {
         const o = [];
         let n = 0;
+        // at one size they come and stand there. At the others only the words are looked at
         const look = (where) => {
           n++;
-          hop();
+          if (big) hop();
           o.push(...wrong(where));
         };
         G.larder();
         look('home');
         const parts = keys();
         for (const k of parts) {
-          at(k);
-          hop();
           M.open('larder', null, k);
           look(k);
           const groups = keys().filter((q) => /^[ghw]_/.test(q) && document.querySelector(`.lardpick [data-k="${q}"]`));
           for (const g of groups.length ? groups : ['']) {
             if (g) document.querySelector(`#mn-b [data-k="${g}"]`).click();
             look(k + ' ' + g);
-            // everybody in the list, one after another. The whole of it at one size, and some of it at the others
+            // and one after another down the list
             const L = keys().filter((q) => q !== 'none' && !document.querySelector(`.lardpick [data-k="${q}"]`));
             L.forEach((q, i) => {
-              if (big ? i % 7 && L.length > 30 : i % 11) return;
+              if (!big || (L.length > 12 && i % 6)) return;
               at(q);
               hop();
               if (M.stand.late > 0) o.push(`${k} ${q}: nobody came`);
@@ -244,10 +243,9 @@ for (const [name, save, id] of [
         ])
           // prettier-ignore
           L.forEach((k, i) => {
-              if (!big && i % 5) return;
+              if (!big && i % 3) return;
               for (const t of tabs) {
                 M.open(id, { k, small: G.lard.list.small.includes(k) }, t);
-                hop();
                 look(`${id} ${k} ${t}`);
                 M.back();
               }

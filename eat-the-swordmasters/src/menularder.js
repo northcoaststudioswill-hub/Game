@@ -19,8 +19,19 @@ import { more } from './menulardermore.js';
 export const few = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 // c: what every menu has (main.js), and { coast, upper, depths, kid, shore, story, unfold: things that already exist, go(f): put the menu away and do that }
-export function larder(menu, c) {
+export function larder(menu, base) {
   document.body.append(el('style', '', CSS));
+  // reading the save means reading all of it, and a page asks a hundred things. While a menu is open it is read once a page, and once a frame
+  let L0 = null,
+    S0 = null;
+  const again = () => (L0 = S0 = null),
+    fresh = (f) => (p) => (again(), f(p)),
+    c = Object.create(base, {
+      led: { value: () => (menu.on ? (L0 = L0 || base.led()) : base.led()) },
+      setLed: { value: fresh(base.setLed) },
+      carry: { value: fresh(base.carry) },
+      store: { value: { get: () => (menu.on ? (S0 = S0 || base.store.get()) : base.store.get()), set: fresh((p) => base.store.set(p)) } }, // prettier-ignore
+    });
   const notes = new Notes(c);
   const X = {
     c,
@@ -81,6 +92,7 @@ export function larder(menu, c) {
       if (id) notes.note('place', id);
       if (X.song !== 'other') notes.note('tune', X.song);
     },
+    add: (id, d) => menu.add(id, { ...d, body: (...a) => (again(), d.body(...a)), every: (...a) => (again(), d.every && d.every(...a)) }), // prettier-ignore
     part: (id, d) => X.parts.push({ id, ...d }),
     // a list that remembers where you were, with an arrow key held down going on by itself
     every(dt, i) {
@@ -108,7 +120,7 @@ export function larder(menu, c) {
     if (cur && cur !== p && cur.out) cur.out();
     cur = p;
   };
-  menu.add('larder', {
+  X.add('larder', {
     name: () => 'The larder',
     sub: () => (at() ? (at().sub ? at().sub() : '') : 'Everybody you have met is in here somewhere'),
     field: () => (at() ? at().field || 'sea' : 'sun'),

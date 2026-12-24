@@ -181,8 +181,8 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
     min-height: 44px;
   }
   .lardw i {
-    font-size: 15px;
-    margin-left: 10px;
+    font-size: calc(15px / var(--ts, 1));
+    margin-left: 8px;
   }
   .lardgo {
     font-size: min(calc(6.9vw / var(--ts, 1)), 34px);

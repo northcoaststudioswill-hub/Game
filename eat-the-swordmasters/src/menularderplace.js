@@ -337,7 +337,7 @@ export function places(X) {
     p.textContent = now.L[now.i];
     $('lardnext').textContent = now.i < now.L.length - 1 ? 'Go on' : 'The end';
   };
-  menu.add('lardscene', {
+  X.add('lardscene', {
     name: (a) => SHOWS.find((q) => q.id === a.id).name,
     leaf: 'none',
     field: 'night',

@@ -540,7 +540,10 @@ button.mtile:focus-visible {
     font-size: 32px;
   }
   #mn-f {
-    gap: 4px 16px;
+    gap: 4px 14px;
+    zoom: min(var(--ts, 1), 1.15);
+    line-height: 1.15;
+    text-align: left;
   }
   #mn-f kbd {
     display: none;

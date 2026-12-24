@@ -299,7 +299,7 @@ export function folk(X) {
     if ((TECHS[k] && !r.ate) || (LESSONS[k] && !r.spared)) box.append(para(!r.ate && !r.spared ? 'There is something to be had from them either way.' : r.ate ? 'There is something else to be had, if you left them alone.' : 'There is something else to be had, if you did not.', 'mnote')); // prettier-ignore
     box.append(para(`You will find them here: ${seat(k)}.`, 'mnote'));
   };
-  menu.add('lardwho', {
+  X.add('lardwho', {
     name: (a) => nameOf(a.k),
     field: (t, a) => (t === 'blows' ? 'sea' : a.small ? 'gold' : isRival(a.k) ? 'dusk' : 'sea'),
     leaf: (t) => (t === 'blows' ? X.slim() : 'half'),

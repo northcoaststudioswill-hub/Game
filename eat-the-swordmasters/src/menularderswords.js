@@ -152,7 +152,7 @@ export function swords(X) {
       m.rows(...LASTS.map(([id, t]) => m.row('last_' + id, t, null, null, () => X.hit()))),
     );
   };
-  menu.add('lardsword', {
+  X.add('lardsword', {
     name: (a) => BLADES[a.k].name,
     field: 'rose',
     leaf: X.slim,
@@ -172,7 +172,7 @@ export function swords(X) {
     every: (dt, i) => X.every(dt, i),
   });
   // ================================================================ choosing one to carry. arg: { rush, then(k) }. One press
-  menu.add('swords', {
+  X.add('swords', {
     name: (a) => (a && a.rush ? 'Five courses' : 'Which sword?'),
     sub: (t, a) => (a && a.rush ? 'With which sword?' : 'It will be the one in your hands'),
     field: 'rose',

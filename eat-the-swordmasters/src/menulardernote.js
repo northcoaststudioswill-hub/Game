@@ -38,7 +38,8 @@ export class Notes {
   // everything that happens in a hunt of your own (main.js)
   event(v, sim) {
     if (v.k === 'clear' || v.k === 'spawn' || v.k === 'dead') {
-      for (const k in sim.p.mut) if (sim.p.mut[k]) this.note('grown', k);
+      const have = this.L.grown;
+      for (const k in sim.p.mut) if (sim.p.mut[k] && !have[k]) (this.q.grown = this.q.grown || {})[k] = 1;
       const [k] = Object.keys(this.q);
       if (k && v.k !== 'spawn') this.put(k, Object.keys(this.q[k])[0], 1);
     }
@@ -96,7 +97,7 @@ export class Notes {
       quick: n.quick[k] || 0,
       clean: this.all('clean_' + k),
       // how much of them there is that you know about
-      ph: r.ate + r.spared || this.all('master_' + k) ? 3 : n.ph[k] || 1,
+      ph: r.ate + r.spared || this.all('master_' + k) || (k === 'nobody' && this.ends().supper) || (k === 'rest' && this.ends().tide) ? 3 : n.ph[k] || 1, // prettier-ignore
     };
   }
   // m: a growth, from the table. Whoever has been up the stair a good deal has seen the ordinary ones
