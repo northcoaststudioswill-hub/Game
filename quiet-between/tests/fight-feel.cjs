@@ -34,7 +34,7 @@ await setup([[-1.6,-18],[2.6,-18]]);await gt(.3);await p.evaluate(()=>QB.press('
 // 4. the buffer: press strike mid-knee; it comes out when she's free
 if(on(4)){
 await setup([[0,-19.4]]);const r4=await p.evaluate(()=>new Promise(res=>{const P=QB.player;P.state='knee';P.st=0;P.dur=.5;P.hitDone=true;let pressed=false,seen=[];const f=()=>{if(!pressed&&P.state==='knee'&&P.st>.36){pressed=true;QB.press('atk');seen.push('pressed at '+P.st.toFixed(2));}else if(pressed&&P.state!=='knee'){seen.push(P.state);if(P.state!=='idle'||seen.length>6)return res(seen);}if(seen.length>40)return res(seen);requestAnimationFrame(f)};f()}));
-const st1='knee',st2=r4[r4.length-1];ok('a strike pressed just before she is free is not lost',st1==='knee'&&['jab','cross','knee'].includes(st2),st1+' → '+st2);
+const st1='knee',st2=r4[r4.length-1];ok('a strike pressed just before she is free is not lost',st1==='knee'&&['jab','cross','lowkick','knee'].includes(st2),st1+' → '+st2);
 }
 // 5. the running knee
 if(on(5)){
@@ -94,7 +94,7 @@ ok('backing off, she keeps facing him',r14.moved>1&&r14.worst<.35,`backed off ${
 // 15. squared up to one, the stick pushed at another: that other one is struck
 if(on(15)){
 await setup([[0,-20],[2.6,-18]]);await gt(.4);const sq=await face();await p.evaluate(()=>{QB.stick.x=1;});await gt(.08);await p.evaluate(()=>QB.press('atk'));await gt(.45);await p.evaluate(()=>{QB.stick.x=0;});const h15=await p.evaluate(()=>QB.enemies.map(e=>e.hp));
-ok('squared up to one, pushing the stick at another strikes that other',sq<.35&&h15[0]===400&&h15[1]<400,`${sq.toFixed(2)} rad off the first, then ${JSON.stringify(h15)}`);
+ok('squared up to one, pushing the stick at another strikes that other',sq<.35&&h15[0]>391&&h15[1]<=391/* her jab is 9; a crewmate standing by may land a 4 on either */,`${sq.toFixed(2)} rad off the first, then ${JSON.stringify(h15)}`);
 }
 // 16. a dodge straight back goes back, with her eyes still on him
 if(on(16)){
