@@ -96,13 +96,13 @@ export const Tricks = {
     const p = this.pos, w = Math.max(wide, this.E.eye); for (const L of this.F.loose) {
       if (!L.of.wake || this.F.looseAt(p.x, p.z, p.y) === L) continue; const dx = L.x - p.x, dz = L.z - p.z, D = Math.hypot(dx, dz), up = L.y - p.y; if (D > 6.5 || D < 0.5 || up > (vy * vy) / (2 * GRAV) + 0.36 || up < -3) continue;
       const a = wrap(Math.atan2(dx, dz) - yaw); if (Math.abs(a) > w || (L.of === this.cameOff && Math.abs(a) > 0.2)) continue; const q = vy * vy - 2 * GRAV * up, t = (vy + Math.sqrt(Math.max(0, q))) / GRAV, r = Math.min(L.hw, L.hd) * 0.7, at = (d) => d / t; let d = D; if (at(d) > v * most) d = D - r; if (at(d) > v * most * 1.04) continue; if (at(d) < v * 0.5 && D < v * 0.5 * t) d = Math.min(D + r, v * 0.5 * t);
-      add(Math.abs(a) * 0.9 + D * 0.05 - 0.9 + Math.max(0, -up - 0.8) * 0.4, { yaw: yaw + a, v: Math.max(0.9, at(d)), vy, gap: true, r: { ok: true, on: L.of, h: L.y, d, t, gap: true, firm: true } });
+      add(Math.abs(a) * 1.1 + D * 0.16 - 1.2 + Math.max(0, -up - 0.8) * 0.4, { yaw: yaw + a, v: Math.max(0.9, at(d)), vy, gap: true, r: { ok: true, on: L.of, h: L.y, d, t, gap: true, firm: true } });
     }
   },
   /** A little short of one, or beside it: a foot or a hand finds the edge. */
   _edgeOf(ny) {
     if (this.vy > 1 || this.airT < 0.15) return false; const p = this.pos, lots = this.help === 'lots' ? 0.12 : 0; for (const L of this.F.loose) {
-      if (!L.of.wake) continue; const up = L.y - ny; if (up < 0.01 || up > 0.42 + lots) continue; const a = p.x - L.x, b = p.z - L.z, u = a * L.c - b * L.s, v = a * L.s + b * L.c, ou = Math.max(0, Math.abs(u) - L.hw), ov = Math.max(0, Math.abs(v) - L.hd), out = Math.hypot(ou, ov); if (out > 0.42 + lots) continue;
+      if (!L.of.wake) continue; const up = L.y - ny; if (up < 0.01 || up > 0.42 + lots) continue; const a = p.x - L.x, b = p.z - L.z, u = a * L.c - b * L.s, v = a * L.s + b * L.c, ou = Math.max(0, Math.abs(u) - L.hw), ov = Math.max(0, Math.abs(v) - L.hd), out = Math.hypot(ou, ov); if (out < 0.01 || out > 0.42 + lots) continue; // (right over it she simply lands)
       const to = Math.atan2(-a, -b), fwd = this.v.x * -a + this.v.z * -b; if (out > 0.02 && fwd < 0 && !this.holding) continue; const U = clamp(u, 0.12 - L.hw, L.hw - 0.12), W = clamp(v, 0.12 - L.hd, L.hd - 0.12), x1 = L.x + U * L.c + W * L.s, z1 = L.z - U * L.s + W * L.c, x0 = p.x, y0 = ny, z0 = p.z, y = L.y; L.of.wake('hand');
       this._do({ clip: this.side > 0 ? 'stepUp' : 'stepUpR', T: 0.24, yaw: out > 0.05 ? to : this.yaw, fade: 0.06, out: 2, at: (k, o) => { const e = smooth(0, 1, k); o.x = x0 + (x1 - x0) * e; o.z = z0 + (z1 - z0) * e; o.y = y0 + (y - y0) * smooth(0, 0.75, k); }, then: () => { this.aloft = true; p.y = y; this.goal = null; this.walls = null; } }); return true;
     } return false;
@@ -113,7 +113,7 @@ export const Tricks = {
 
   /** In the air: is there anything here to take hold of? Returns true if a move has begun. */
   _grabs(ny) {
-    const p = this.pos, E = this.E, go = this.goal; if (this.F.loose.length && this._edgeOf(ny)) return true; if (this.airT < 0.1) return false;
+    const p = this.pos, E = this.E, go = this.goal; if (this.F.loose.length && this._edgeOf(ny)) return true; if (this.airT < 0.1 || (go?.on && !this.holding)) return false;
     const near = E.near * (1 + 0.15 * this.flow), b = this._barAt(p.x, p.z, p.y, this.holding || go?.bar ? near : near * 0.7);
     if (b && this._means(go?.bar === b.q)) { const vn = this.v.x * b.nx + this.v.z * b.nz; if (Math.abs(b.off) < 0.42 || vn * b.off > 0) return this._swingOn(b, vn); }
     const q = this._poleAt(p.x, p.z, p.y, (this.holding || go?.pole ? 0.5 : 0.35) + near * 0.4); if (q && (go?.pole === q || this.airT > 0.2) && this._means(go?.pole === q)) return this._poleOn(q);

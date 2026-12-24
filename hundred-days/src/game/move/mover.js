@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { CLIPS } from '../../animation/clips.js';
 import { onSpan, STEP } from './field.js';
 import { onClimb, onRope } from './routes.js';
+import { WATER } from '../quarter/plan.js';
 import { Lines } from './recorder.js';
 import { Tricks } from './tricks.js';
 
@@ -140,7 +141,7 @@ export class Mover {
     // steep ground gives way, sooner in the wet
     const n = F.normal(p.x, p.z, y, _n); this.slope = n.y;
     if (n.y < (this.wet > 0.4 && this.help !== 'lots' ? 0.72 : 0.62) && this.up > 1.5) { this.holdT += dt; if (this.holdT > 0.22) { this._slideFrom(Math.atan2(n.x, n.z), 1.2); return true; } } else this.holdT = 0;
-    if (this.up < 0.06 && !F.ground(p.x, p.z) && this._kerb(1.3)) this.lost = 0; else if (this.up < 0.06 && !F.ground(p.x, p.z)) { this.lost = (this.lost || 0) + dt; if (this.lost > 0.6) { this.lost = 0; if (F.flat || !this._ashore()) this._scramble(12); return true; } } else this.lost = 0; // behind the houses: no place to be
+    if (F.loose.length && F.looseAt(p.x, p.z, p.y)) this.lost = 0; else if (this.up < 0.06 && !F.ground(p.x, p.z) && this._kerb(1.3)) this.lost = 0; else if (this.up < 0.06 && !F.ground(p.x, p.z)) { this.lost = (this.lost || 0) + dt; if (this.lost > 0.6) { this.lost = 0; if (F.flat || !this._ashore()) this._scramble(12); return true; } } else this.lost = 0; // behind the houses: no place to be
     // wedged at street level, behind a cask or a heap of parts: pushing for a second sets her back on the pavement
     this.wedge = this.up < 0.3 && m > 0.3 && Math.hypot(p.x - x0, p.z - z0) < dt * 0.3 ? (this.wedge || 0) + dt : 0; if (this.wedge > 1) { this.wedge = 0; this.aloft = false; W.resolve(p, P.radius); p.y = F.base(p.x, p.z); return false; }
     if (this.up < 0.06 && W.inWalkable(p.x, p.z, 0.2)) { this.aloft = false; p.y = F.base(p.x, p.z); W.resolve(p, P.radius); }
@@ -262,10 +263,10 @@ export class Mover {
       } else { p.x = nx; p.z = nz; p.y = ny; }
       this.peak = Math.max(this.peak, p.y);
       // a ladder in reach is as good as a ledge
-      if (this.airT > 0.12) { const cl = this._climbAt(this.yaw, 0.62, 0.4, true); if (cl) { this._mount(cl, 0); return; } }
+      if (this.airT > 0.12 && !this.goal?.on) { const cl = this._climbAt(this.yaw, 0.62, 0.4, true); if (cl) { this._mount(cl, 0); return; } }
       const g = F.floor(p.x, p.z, p.y);
       if (this.vy < 0 && p.y <= g) { if (!F.street_(p.x, p.z, g) || F.ground(p.x, p.z)) { p.y = g; this._land(g); return; } }
-      if (!F.flat && !F.ground(p.x, p.z) && F.street_(p.x, p.z, g)) { if (p.y < F.base(p.x, p.z) + 0.1 && this._ashore()) return; continue; } // over the water: down into it, and out again at the nearest quay
+      if (!F.flat && !F.ground(p.x, p.z) && F.street_(p.x, p.z, g)) { if (p.y < this._water(p.x, p.z) && this._ashore()) return; continue; } // over the water: down into it, and out again at the nearest quay
       if (p.y < Math.min(this.from - 1.1, 90) && F.street_(p.x, p.z, g) && this.vy < 0 && !F.ground(p.x, p.z)) { if (this._kerb(1.3)) return; if (this._scramble()) return; }
       const gy = F.base(p.x, p.z); if (p.y <= gy && (F.flat || p.y < gy - 1.2)) { if (!F.flat) this.W.resolve(p, P.radius); p.y = F.base(p.x, p.z); this._land(p.y); return; }
     }
@@ -372,6 +373,8 @@ export class Mover {
     return false;
   }
 
+  /** How high the water stands at (x, z) in the Low Water. */
+  _water(x, z) { const w = WATER.find(([a, b, c, d]) => -x > a && -x < b && z > c && z < d); return (w && this.W.quarter.levels?.[w[4]]) ?? Math.min(-1, this.F.base(x, z) - 0.4); }
   /** In the water, or as good as: she comes up at the nearest edge of a quay, wet, and not pleased. */
   _ashore() {
     const p = this.pos, W = this.W, F = this.F; let q = null; for (let r = 0.3; r < 16 && !q; r += 0.3) for (let a = 0; a < 24; a++) { const x = p.x + Math.sin(a * 0.2618) * r, z = p.z + Math.cos(a * 0.2618) * r; if (F.ground(x, z) && W.inWalkable(x, z, 0.3) && !F.wall(x, z, F.base(x, z))) { q = { x, z, r, yaw: a * 0.2618 }; break; } } if (!q) return false;
