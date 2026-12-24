@@ -17,6 +17,9 @@ export const HB = {
   lit: null, // where pieces go: Litter
   still: 0, // the picture is not of a fight
 };
+const SP = new Float64Array(16),
+  SK = new Float64Array(8),
+  SD = new Float64Array(8);
 const Y = V(0, 1, 0),
   _q = new THREE.Quaternion(),
   _r = new THREE.Quaternion(),
@@ -187,6 +190,8 @@ export class React {
     this.P0 = V();
     this.Q = new THREE.Quaternion(); // the whole turn, and
     this.T = V(); // the whole move
+    this.M = new Float64Array(16); // that turn, as numbers
+    this.M[0] = this.M[5] = this.M[10] = this.M[15] = 1;
     this.t = V(); // a lean, in the world: how far the top has gone, x and z
     this.tv = V();
     this.tw = this.twv = 0;
@@ -329,7 +334,8 @@ export class React {
       const calm = hot ? 0.3 : st === 'rec' ? 0.55 : 1,
         go = clamp(hypot(rig.v.x, rig.v.z) / 4, 0, 1);
       (AIRS[W.air] || AIRS.fidget)(t, o, this.p);
-      const k = calm * (1 - go * 0.55);
+      // big enough to be seen from where you are sitting
+      const k = calm * (1 - go * 0.55) * (e.master ? 1.25 : 1.7);
       o.x *= k;
       o.z *= k;
       o.tw *= hot ? 0.1 : k;
@@ -375,44 +381,51 @@ export class React {
   }
   // more of them than there are pictures, or a slow phone would shake people to bits. K: how stiff. D: how soon it is over
   springs(dt, K, D) {
-    const n = max(1, Math.ceil(dt / 0.009)),
+    const n = max(1, Math.ceil(dt / 0.0175)),
       h = dt / n,
-      { t, tv, b, bv, arm, armv } = this;
-    let tx = t.x, tz = t.z, ux = tv.x, uz = tv.z, tw = this.tw, wv = this.twv, bx = b.x, bz = b.z, cx = bv.x, cz = bv.z,
-      ax = arm.x, ay = arm.y, az = arm.z, vx = armv.x, vy = armv.y, vz = armv.z; // prettier-ignore
+      F = SP;
+    // six places and six speeds, in a row, so that nothing is made while they are worked out
+    F[0] = this.t.x;
+    F[1] = this.t.z;
+    F[2] = this.tw;
+    F[3] = this.b.x;
+    F[4] = this.b.z;
+    F[5] = this.arm.x;
+    F[6] = this.arm.y;
+    F[7] = this.arm.z;
+    F[8] = this.tv.x;
+    F[9] = this.tv.z;
+    F[10] = this.twv;
+    F[11] = this.bv.x;
+    F[12] = this.bv.z;
+    F[13] = this.armv.x;
+    F[14] = this.armv.y;
+    F[15] = this.armv.z;
     // nobody has touched them for a while: there is nothing to work out
-    const busy = abs(tx) + abs(tz) + abs(tw) + abs(bx) + abs(bz) + abs(ax) + abs(ay) + abs(az) + (abs(ux) + abs(uz) + abs(wv) + abs(vx) + abs(vy) + abs(vz)) * 0.1; // prettier-ignore
-    if (busy > 0.002) {
-      for (let i = 0; i < n; i++) {
-        ux += (-tx * K - ux * D) * h;
-        uz += (-tz * K - uz * D) * h;
-        tx += ux * h;
-        tz += uz * h;
-        wv += (-tw * K * 0.8 - wv * D) * h;
-        tw += wv * h;
-        cx += (-bx * K * 1.9 - cx * D * 0.7) * h;
-        cz += (-bz * K * 1.9 - cz * D * 0.7) * h;
-        bx += cx * h;
-        bz += cz * h;
-        vx += (-ax * 190 - vx * 13) * h;
-        vy += (-ay * 190 - vy * 13) * h;
-        vz += (-az * 190 - vz * 13) * h;
-        ax += vx * h;
-        ay += vy * h;
-        az += vz * h;
+    let busy = 0;
+    for (let i = 0; i < 16; i++) if (F[i] > 0.002 || F[i] < -0.002) busy = 1;
+    if (busy) {
+      for (let i = 0; i < 8; i++) {
+        SK[i] = i < 2 ? K : i < 3 ? K * 0.8 : i < 5 ? K * 1.9 : 190;
+        SD[i] = i < 3 ? D : i < 5 ? D * 0.7 : 13;
       }
-      let l = hypot(tx, tz),
-        q = l > 0.85 ? 0.85 / l : 1;
-      t.set(tx * q, 0, tz * q);
-      tv.set(ux, 0, uz);
-      l = hypot(bx, bz);
-      q = l > 0.4 ? 0.4 / l : 1;
-      b.set(bx * q, 0, bz * q);
-      bv.set(cx, 0, cz);
-      arm.set(ax, ay, az);
-      armv.set(vx, vy, vz);
-      this.tw = clamp(tw, -1.7, 1.7);
-      this.twv = wv;
+      for (let k = 0; k < n; k++)
+        for (let i = 0; i < 8; i++) {
+          F[i + 8] += (-F[i] * SK[i] - F[i + 8] * SD[i]) * h;
+          F[i] += F[i + 8] * h;
+        }
+      let l = sqrt(F[0] * F[0] + F[1] * F[1]);
+      if (l > 0.85) ((F[0] *= 0.85 / l), (F[1] *= 0.85 / l));
+      l = sqrt(F[3] * F[3] + F[4] * F[4]);
+      if (l > 0.4) ((F[3] *= 0.4 / l), (F[4] *= 0.4 / l));
+      this.t.set(F[0], 0, F[1]);
+      this.b.set(F[3], 0, F[4]);
+      this.arm.set(F[5], F[6], F[7]);
+      this.tv.set(F[8], 0, F[9]);
+      this.bv.set(F[11], 0, F[12]);
+      this.armv.set(F[13], F[14], F[15]);
+      this.tw = clamp(F[2], -1.7, 1.7);
+      this.twv = F[10];
     }
     if (this.yv > 0 || this.y > 0) {
       this.y += this.yv * dt;
@@ -459,6 +472,7 @@ export class React {
     if (o.ox) ((this.T.x += o.ox), (this.T.z += o.oz));
     o.ox = o.oz = 0;
     Q.multiply(_r.setFromAxisAngle(Y, this.tw * k + o.tw));
+    _m.makeRotationFromQuaternion(Q).toArray(this.M); // hundreds of places go through this in a frame
     const b = this.rig.bt && this.rig.bt.hit;
     if (b) b.uHk.value.set(this.b.x, this.b.z, this.rig.py || 0, 0.6 / tall);
   }
@@ -470,8 +484,15 @@ export class React {
   }
   // where a place on them really is, once all that is counted
   move(p) {
-    const P = this.P0;
-    p.sub(P).applyQuaternion(this.Q).add(P).add(this.T);
+    const P = this.P0,
+      M = this.M,
+      T = this.T,
+      x = p.x - P.x,
+      y = p.y - P.y,
+      z = p.z - P.z;
+    p.x = M[0] * x + M[4] * y + M[8] * z + P.x + T.x;
+    p.y = M[1] * x + M[5] * y + M[9] * z + P.y + T.y;
+    p.z = M[2] * x + M[6] * y + M[10] * z + P.z + T.z;
     if (P.y > -0.05 && p.y < 0.03) p.y = 0.03; // nobody goes through the floor by leaning
     return p;
   }
@@ -506,12 +527,19 @@ export class React {
       return;
     }
     if (this.nod < this.len) {
+      const { x, z, tw, y, sq } = o,
+        m = 1.4 - this.w.w * 0.5;
       TAUNT[this.which](this.nod / this.len, o, this.rig.R || 1);
+      o.x = x + (o.x - x) * m;
+      o.z = z + (o.z - z) * m;
+      o.tw = tw + (o.tw - tw) * m;
+      o.y = y + (o.y - y) * m;
+      o.sq = sq + (o.sq - sq) * m;
       return;
     }
     // only with time to spare, and room, and nothing to be afraid of
     if (near > 2.6 && near < 9 && this.scare < 0.2 && this.tired < 0.6 && (this.next -= dt) < 0 && (e.cool ?? 9) > 0.25) {
-      this.next = 3.5 + random() * 6;
+      this.next = 2.6 + random() * 4.5;
       this.nod = 0;
       this.which = this.mine[floor(random() * this.mine.length)];
       this.len = 0.8 + random() * 0.35;

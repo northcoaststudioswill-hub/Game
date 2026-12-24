@@ -53,6 +53,19 @@ export class Hits {
     this.lit.warmed(g);
     this.smears.warmed(g);
     halves(g);
+    // a crack in the floor, and the light on a blade: the two plain ones that used to be built the first time anybody saw one
+    for (const o of [
+      { side: THREE.DoubleSide, depthWrite: false },
+      { transparent: true, depthTest: false },
+    ])
+      for (const geo of [
+        new THREE.PlaneGeometry(0.01, 0.01),
+        new THREE.ShapeGeometry(
+          new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.01, 0), new THREE.Vector2(0, 0.01)]),
+        ),
+      ])
+        // prettier-ignore
+        g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, ...o })));
   }
   clear() {
     this.lit.clear();
@@ -208,6 +221,7 @@ export class Hits {
   // ---- a blade, in somebody
   on_hit(v, p, e) {
     this.met = false;
+    this.by = v.how; // what the last thing to touch anybody was
     if (!e || v.how === 'ink') return;
     const b = this.body(e),
       sword = v.how === 'cut' || v.how === 'heavy',
@@ -288,7 +302,7 @@ export class Hits {
     }
     if (off) this.A.play('hitoff', { m: re.w.m });
     const dry = S.crack || S.tear || re.w.m === 'reed' || re.w.m === 'puff';
-    let k = hard > 0.55 ? (dry ? 2 : 1) : random() < (dry ? 0.3 : 0.08) ? 1 : 0;
+    let k = hard > 0.55 ? (dry ? 2 : 1) : random() < (dry ? 0.2 : 0.06) ? 1 : 0;
     if (kind === 'chip') k++;
     while (k-- > 0) re.crumb(n, a, 2 + 3 * hard, 0.7 + 0.5 * hard);
     const s = SNIP[e.k];
@@ -636,7 +650,7 @@ export class Hits {
     if (!re.w) re.know(e);
     const S = this.sim(),
       a = v.a,
-      sword = v.e && !e.ate && p.st === 'atk',
+      sword = !e.ate && (this.by === 'cut' || this.by === 'heavy'), // some of them land when you have stopped
       last = !this.tut() && S.state === 'fight' && !S.waves.length && !S.enemies.some((q) => q !== e && q.st !== 'dead'),
       why = reason({
         last,

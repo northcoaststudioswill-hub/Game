@@ -232,7 +232,7 @@ if (part('page')) {
             }
             o.n++;
             if (hit < 0) {
-              if (!['draft', 'hinge'].includes(k)) o.late.push(`${w} ${k} never`); // one is not finished yet, and one shuts
+              if (!['draft', 'hinge', 'kite'].includes(k)) o.late.push(`${w} ${k} never`); // not finished yet, shut, and somewhere up there
             } else if (!c.late && !c.whirl && hit > Math.ceil(c.pre * 60) + 2) o.late.push(`${w} ${k} ${hit}`);
             if (hit >= 0 && most < 0.04) o.dull.push(`${w} ${k} ${most.toFixed(3)}`);
           }
@@ -428,7 +428,7 @@ if (part('floor')) {
   const q = await open(b, { every: 1, save: { tutDone: 1, opt: { calm: 1, motion: 0, still: 1, flash: 0 } } });
   const calm = await q.evaluate(`(() => { ${field}
     const opt = G.store.get().opt || {}, was = G.hits.still; G.hits.still = () => true;
-    const e = put('shell', 0, 0); G.sim.p.z = 2.2; G.sim.p.a = Math.PI; adv(3, null, false); e.hp = 1; G.sim.p.st = 'atk'; G.sim.p.t = 0; G.sim.p.c = { pre: 1, act: 1, rec: 1, a: 2, r: 3 };
+    const e = put('shell', 0, 0); G.sim.p.z = 2.2; G.sim.p.a = Math.PI; adv(3, null, false); e.hp = 1;
     G.sim.hurt(e, 9, 0, Math.PI, 'heavy'); adv(1, null, false); const b = G.rigs.get(e.id); adv(6, null, false); const o = { how: b.re.end && b.re.end.how, bits: G.hits.lit.count }; G.hits.still = was; return o; })()`);
   ok(
     'with things kept still nobody is cut in two and nothing flies about',

@@ -51,6 +51,12 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/widedata.js`: the longer climb's tables: five swords, eleven small ones, thirteen growths and what they fuse into. `src/widerun.js` how many rooms a floor has (`rooms(run, floor)`, the only place that says), and what is in them
 - `src/wideforge.js`, `src/widefoes.js`, `src/wideground.js`, `src/wideset.js`, `src/widerivals.js`, `src/wideerrands.js`, `src/widegoals.js`: its rules: swords and growths, small ones, places, set pieces, people who come back, stops where nobody fights, and the table goals live in
 - `src/wide.js`: the one object `main.js` talks to about all of that; `src/wideblades.js`, `src/widefx.js`, `src/widesound.js`, `src/widerigs.js`, `src/widegrow.js`, `src/wideview.js` its swords, blows, sounds, bodies, growths and places. `sound/wide.md` says what each should sound like
+- `src/hitplay.js`: the one object `main.js` talks to about blows (`hits`): where the blade met them, what comes off, parries, breaks, last blows. All of it is looks
+- `src/hitdata.js`: its tables: what kind of blow each sword is, what everybody is made of and weighs, the five reasons a blow was the last. A new body or sword gets a line here (without one it is guessed)
+- `src/hitsword.js`: how you cut: `BLOWS` has every blow of every sword as three moments, gathered, landing and as far as it goes. The blade is in the middle of its way at exactly `pre`, always
+- `src/hitbody.js`: how every body takes it, stands about, breaks, and ends (`React`, one on every rig as `rig.re`). `src/batch.js` draws the marks, dents and halves it asks for
+- `src/hitends.js`: the last blow for each sword and reason, and every master's own way down. `src/hitsmear.js` what the blade leaves in the air, `src/hitlitter.js` what lies on the floor, `src/hitsound.js` what it all sounds like
+- `src/hitclash.js`: two heavy blows that meet. The only rule among them, worth nothing to anybody, and on only where `sim.hitduels` is set
 
 Tests:
 - `node test/all.mjs`: builds and runs everything below but `play`, `hunts` and `whole`. Long files are cut into parts that run side by side; `node test/all.mjs ring kid` or `ring:book` runs some of it, `list` says what there is. `JOBS=2` for a shared machine, `SLOW=3` for a busy one. What fails is run once more by itself, and if it then passes it is called flaky, by name
@@ -85,6 +91,7 @@ Tests:
 - `node test/hunts.mjs new 15`: a bot plays from the first launch and writes down every new idea it meets and in which room; `node test/unfold.mjs` checks the table
 - `node test/budget.mjs`: what a phone can afford, as limits: size, first picture, rubbish per frame, how often a pixel is painted, what a pause costs
 - `node test/colour.mjs`: how far apart you, foes, marks and floors are, for four kinds of eye
+- `node test/hit.mjs`: every sword on every body in the page, five ways to finish for each sword, every master going down, what is left on the floor and what it costs, how loud it is, and that the contest is worth nothing (`PART=duels`, `page`, `floor`, `sound`)
 - `node test/kid.mjs`: two hundred whole lives of a student, every line, and bots who take it along. `lives 40`, `help 24` and `duel 24` print the tables
 - `node test/kidpage.mjs`: the same in the page: arriving, every moment and lesson, hunts together, six last duels, old and broken saves, phones
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue

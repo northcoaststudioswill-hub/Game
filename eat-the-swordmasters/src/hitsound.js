@@ -213,7 +213,7 @@ export const hitSound = (tone, nz, rnd) => {
 };
 // how loud each has to be made so that they all sit under what matters, and which are the first to go when there is no room
 export const HITBOOST = {
-  hitbody: 1.1, hitland: 0.8, hitoff: 1.0, hitsnip: 1.1, hitplop: 1.1, hitneat: 1.0, hitgive: 1.2, hitdown: 0.76, hithalf: 1.1, hitend: 0.76, hitlock: 1.2, hitwon: 1.2, hitlost: 1.2,
+  hitbody: 1.1, hitland: 0.8, hitoff: 1.0, hitsnip: 1.1, hitplop: 1.1, hitneat: 1.0, hitgive: 1.2, hitdown: 0.76, hithalf: 1.1, hitend: 0.58, hitlock: 1.2, hitwon: 1.2, hitlost: 1.2,
 }; // prettier-ignore
 export const HITPRI = {
   hitbody: 3, hitland: 0, hitoff: 2, hitsnip: 1, hitplop: 0, hitneat: 7, hitgive: 6, hitdown: 5, hithalf: 4, hitend: 5, hitlock: 7, hitwon: 7, hitlost: 6,
