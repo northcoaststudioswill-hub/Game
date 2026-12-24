@@ -409,7 +409,7 @@ const SHOW = {
   sfx: (q) => ['Two swords, as loud as this.', bout(q.m, 'sfx', { foe: 'skit', steps: GOLD, ...NEAR, hand: answer, loud: 1 })],
   voice: (q) => ['', { who: friend(q), yaw: 0.35 }],
   setMono: (q) => [q.o.setMono ? 'Left and right: both, in both ears.' : 'Left, and then right.', bout(q.m, 'mono', { foe: 'skit', steps: [], hand: every(50, (i, b) => (b.m.c.A.play('parry', { x: (duo ^= 1) ? 9 : -9, w: 'drowned' }), (i.atk = true))), ...NEAR })],
-  see: (q) => [q.o.see ? '' : 'You would have to hear it.', bout(q.m, 'see' + q.o.see, { foe: 'skit', steps: RED, ...NEAR, hand: answer, frame: q.o.see ? cue : null, on: (v, b) => void (v.k === 'red' || (v.k === 'glint' && (b.cueT = b.t), 0)) })],
+  see: (q) => [q.o.see ? '' : 'You would have to hear it.', bout(q.m, 'see' + q.o.see, { foe: 'skit', steps: RED, ...NEAR, hand: answer, frame: q.o.see ? cue : null})],
   hear: (q) => [q.o.hear ? 'Listen: a knock, and then a tick.' : 'You would have to look.', bout(q.m, 'hear' + q.o.hear, { foe: 'skit', steps: RED, ...NEAR, hand: answer, frame: q.o.hear ? knock(q) : null })],
   still: (q) => ['', bout(q.m, 'still' + O.still(q.o), { ...dummy, foe: 'spear', hand: cut })],
   shake: (q) => ['', bout(q.m, 'shake', { ...dummy, body: { blade: 'penance' }, hand: cut })],

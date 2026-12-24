@@ -478,6 +478,7 @@ if (part('phone')) {
         small = (w) => {
           const p = document.getElementById(G.panel);
           if (!p) return;
+          document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish()); // it has slid in
           for (const b of p.querySelectorAll('button')) {
             if (!b.offsetParent) continue;
             const r = b.getBoundingClientRect();

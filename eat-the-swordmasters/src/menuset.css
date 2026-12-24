@@ -1424,6 +1424,9 @@ button.setbar:focus-visible {
     padding-right: 20px;
     max-height: none;
   }
+  :is(#reward, #doors) .pick.pick.pick:is(:hover, :focus-visible, .look) {
+    translate: 6px 0;
+  }
   :is(#reward, #doors) .pick.pick.pick svg {
     width: 82px;
   }
@@ -1750,6 +1753,7 @@ button.setbar:focus-visible {
 #cards.one > .in.in {
   width: 100%;
   zoom: 1;
+  animation: fi 0.18s; /* it is as wide as the picture, so there is nowhere for it to come from */
   padding: 44px clamp(20px, 10vw, 180px) max(22px, env(safe-area-inset-bottom));
   box-shadow: none;
   clip-path: polygon(0 30px, 100% 0, 100% 100%, 0 100%);

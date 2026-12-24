@@ -1,24 +1,22 @@
 // The practice yard: somewhere to stand and be swung at, by whoever you have met, as often and as slowly as you like. It is the ring's own drill
 // (ringside.js, ring.js) with a page to choose it from, a strip that says how you did, and a way in and out from anywhere. Nothing here is kept.
 import { MASTERS, BLADES, TECHS, LESSONS } from './data.js';
-import { FOE, phrase, plainBody, match, fusesOf } from './ring.js';
+import { FOE, phrase, plainBody, fusesOf } from './ring.js';
 import { RIGS } from './rigs.js';
 import { nameOf } from './ringside.js';
 import { icon, pips } from './ringui.js';
 import { bout } from './menubout.js';
-import { el, $ } from './menu.js';
+import { el } from './menu.js';
 const SPEED = [[0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Full']], // prettier-ignore
-  who = (k) => (MASTERS[k] || k === 'pell' ? nameOf(k) : FOE[k].name),
-  low = (s) =>
-    s.replace(/^(The|Mother|Old|Little|Auntie|A|An) /, (m) => (['The ', 'A ', 'An '].includes(m) ? m.toLowerCase() : m));
+  who = (k) => (MASTERS[k] || k === 'pell' ? nameOf(k) : FOE[k].name);
 export class Yard {
   // c: { ring, led, opt, A, I, has, out() leave wherever we are and give back how to get back, back(that, then), able() }
   constructor(menu, c) {
-    Object.assign(this, { m: menu, c, o: { who: 'skit', str: 0, speed: 1, still: 0, mortal: 0 }, best: 0 });
+    Object.assign(this, { m: menu, c, o: { who: 'skit', str: 0, speed: 1, still: 0, mortal: 0 } });
     c.ring.yard = this;
     menu.add('practice', {
       name: 'The practice yard',
-      sub: () => (c.ring.g ? 'Nobody is keeping count' : ''),
+      sub: 'Nobody is keeping count',
       field: () => 'weir',
       leaf: () => 'half',
       tabs: () => [{ id: 'who', name: 'Who' }, { id: 'blow', name: 'What they do' }, { id: 'you', name: 'What you bring' }], // prettier-ignore
@@ -202,15 +200,12 @@ export class Yard {
     if (this.on) {
       // whoever you were with is still there, unless you have asked for something else
       const again = this.moved;
-      this.quiet = 1;
       m.back();
-      this.quiet = 0;
       this.moved = 0;
       if (again) ring.begin(f);
       return;
     }
     this.moved = 0;
-    this.best = 0;
     // the page that sent you here is the one you go back to
     m.keep();
     const keep = from === true ? m.stack.slice() : m.stack.slice(0, -1);
@@ -355,6 +350,3 @@ export function line(cv, C, t) {
     q.fillRect(X(t), 0, k, H);
   }
 }
-void $;
-void match;
-void low;

@@ -34,6 +34,7 @@ const init = () => {
   // small print and small buttons
   window.small = (sel) => {
     const out = [];
+    document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish()); // where it has come to, and not where it was coming from
     document.querySelectorAll(sel + ' *').forEach((q) => {
       const r = q.getBoundingClientRect();
       if (!r.width || !q.childNodes.length) return;
