@@ -871,3 +871,18 @@ The lift ride up Spoke Seven starts at the Floor's nine tenths of a g and ends a
 - **Allies** step in to him, keep an arm's length, and don't throw the same blow each time.
 - **The street** (`42d-street-life.js`): people nod to her, stop to talk in twos (09j's talking and listening, through `h.chat`), stroll together, carry crates and sacks, and children play tag. It has its own dice, so no level's dressing moved.
 - **Test:** `tests/their-side.cjs 8765`.
+
+### Who they are, people at work, and Harbor without her (24 Dec)
+- **Gunners have habits** (`16f-who-they-are.js`): they reload, jam, change places, back off when she's close and use the butt. A heavy blow can knock the gun away, and he'll go after it. Tuning: `GUNS`.
+- **Captains have a move of their own** (`BOSS_MOVES`): a ground slam, a boot of grit, the haft, Ruslan's forehead. After a slam the maul is stuck: that's the opening. None of these on the Ox or in the prologue. How often: `FOES.boss`.
+- **Half beaten, it shows:** captains limp, spark and lean on the maul. The bosun takes his helmet off. When a captain falls, his people are easier to talk out of it. Ruslan ends on one knee.
+- **Machines** lose plates, vent after three blows (hit them then) and run down before they fall.
+- **On the Spine** the last of them may let go of his bar and drift off. Hurt flyers' jets cough, and a hurt cargo frame's lamps blink out. The rivet gunners reload and jam like the ones on the floor, and point the gun where they're looking.
+- **The crew** pull people off her, stagger when they're hit, and sit with whoever was knocked down.
+- **People at work** (`42e-at-work.js`): sweepers, sellers, a window-washer, a painter on a ladder, clerks, readers, a band by the reservoir. `person(o, x, z, yaw, job)` puts somebody anywhere; the jobs are in `JOBS`, and `handTo` keeps their hands on what they're holding. A few say something once if she stops beside them (`says`).
+- **Number Six reservoir** comes up to its steps. Paving used to lie over the near edge, with boats parked on it.
+- **The Berth Hall and Medals:** the seats overhead and the Council's chairs aren't empty any more. People near a fight get their heads down.
+- **Lowmarket's yard:** the school painted one blank wall and everybody else pasted bills on the other. Both are there at Midwatch.
+- **Harbor goes on without her** (`22l-still-going.js`, `harborLife`): loose sheets bang in the gusts, lamps fail and spark, old machines still try to turn, another crew cuts salvage on most sites, and people have left boards, cairns and burnt ground. Other people's skiffs have their own names and paint.
+- **Orbit** has traffic: tugs hauling wreckage, ferries at Meridian's cap, storms on the night side, debris burning up.
+- **The chart in the mess** (`25c-the-chart-on-the-wall.js`) is drawn from the save: where she's been, what she's been paid for, who's cross with her.

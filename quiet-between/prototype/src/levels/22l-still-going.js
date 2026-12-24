@@ -11,7 +11,7 @@
 const LIFE_AT = {
   harbor: { sheets: [], lamps: [[-18.6, -7, 1], [-18.6, -30, 1]], machine: [-25.5, -8, 5.4, 'dish'], crew: [-24, -34], burnt: [[11, -8]], boards: [[['KEEP OFF THE GREEN', 'IT EATS BOOTS'], -18.3, -10.4, 1.0], [['LANDER NINE', 'WAIT HERE FOR A SEAT'], -18.6, -26, 1.1]], cairns: [[-19.4, -1.4, 3]], sky: 1 },
   ff2: { sheets: [], lamps: [[-18.8, -7, 1]], machine: [23, -12, 5, 'arm'], crew: [-26, -19], burnt: [[10.5, -7.5]], boards: [[['TOO HEAVY', 'WE TRIED. THE GANNET'], 18, -19, -1.1], [['NOBODY IN THERE', 'WE KNOCKED'], -18.2, -15, 1.1]], cairns: [[18.4, -8, 3]], sky: 1 },
-  terra: { sheets: [], lamps: [[-18.7, -5, 1], [18.7, -15.5, -1]], machine: [-21.6, -28, 6.5, 'dish'], crew: [22, -30], burnt: [[14.4, -4.5]], boards: [[['STATION SIX', 'LAST SHIFT WY 219'], 17.9, -12.4, -1.1], [['LEAVE THE FANS ON', 'WE MIGHT BE WRONG'], -17.9, -14.6, 1.1]], cairns: [[-18.9, -21, 5]], sky: 1 },
+  terra: { sheets: [], lamps: [[-18.7, -5, 1], [18.7, -15.5, -1]], machine: [-21.6, -28, 6.5, 'dish'], crew: [22, -30], burnt: [[14.4, -4.5]], boards: [[['STATION SIX', 'LAST SHIFT WY 220'], 17.9, -12.4, -1.1], [['LEAVE THE FANS ON', 'WE MIGHT BE WRONG'], -17.9, -14.6, 1.1]], cairns: [[-18.9, -21, 5]], sky: 1 },
   outpost: { sheets: [], lamps: [[-18.8, -9, 1], [18.8, -20, -1]], machine: [23, -9, 5.6, 'arm'], burnt: [[8.5, -7]], boards: [[['NOTHING HERE', 'BY ORDER'], -18.2, -5, 1.1], [['LINE FOURTEEN', 'DO NOT LOG'], 18.2, -14, -1.1]], cairns: [], sky: 0 },
   landing: { sheets: [], lamps: [], boards: [], cairns: [], sky: 0, wide: 5, buoys: [[-9, -13], [10.5, -20], [-14, -27], [17, -11]] } };
 // what's written at a contract, by what it was. The first is the people who built it; the rest anybody might have put up
