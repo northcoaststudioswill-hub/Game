@@ -118,6 +118,7 @@ export class Campaign {
       case 'lamps': return G.action.lamprun.stats.nights > 0 || G.projects.lamps.relit > 0;
       case 'story': return !!G.stories.state[v]?.done;
       case 'stopped': return !!this.c(v)?.stopped;
+      case 'strand': { const [s, how] = v.split('.'); return this.G.strands?.D.end[s]?.[0] === how; }
       case 'have': return G.quest.have.includes(v);
       case 'absent': return S.vote === 'absent';
       case 'voted': return S.vote === v && old('vote');
@@ -131,6 +132,7 @@ export class Campaign {
     const k = this.key(c), p = CAST[k]; if (!p) return null;
     const heard = (this.S.heard[k] ||= []);
     const side = this.sideGreet(c); if (side) return side;
+    const hint = this.G.strands?.hint(c); if (hint) return hint;
     const i = p.news.findIndex(([cond], n) => !heard.includes(n) && this.holds(cond));
     if (i < 0) return null;
     heard.push(i);
@@ -185,7 +187,7 @@ export class Campaign {
   }
 
   _set(b, flags) {
-    if (!flags) return;
+    if (!flags) return; if (b.into) { Object.assign(b.into, flags); return; } // a strand keeps its own (strands/)
     const S = this.S;
     for (const [k, v] of Object.entries(flags)) { S[k] = v; S.at[k] = this.G.day; if (TURNED[k]?.[v]) this.G.loop?.turn?.(k, TURNED[k][v]); }
     S.log.push([b.id, flags]);
@@ -319,6 +321,7 @@ export class Campaign {
   spot(id) {
     const indoors = this.G.rooms?.spot(id); if (indoors) return indoors; // 'slack:n' in the tavern, 'ward:n' at the Mender's (rooms/)
     const over = this.G.low?.spot(id); if (over) return over; // 'canal', 'windlass', 'footing:n', 'quay:n', 'chapel:n' (quarter/low.js)
+    if (id.startsWith('strand~')) return this.G.strands.spot(id); // where somebody has taken to being (strands/)
     if (this.slots.has(id)) return this.slots.get(id);
     const [name, n = 0] = id.split(':'), W = this.G.world, V = (x, z) => new THREE.Vector3(x, 0, z);
     const door = { records: 'Hall of Records', mender: 'The Mender', watch: 'Watch House', tavern: 'The Slack Spring', copperleaf: 'Copperleaf', workshop: 'Gearwright Hall', home: 'Rookery Row' }[name];
@@ -380,7 +383,7 @@ export class Campaign {
     this.run = { b, c, queue: [...b.scene], held: false, d: this.G.dialog, known: !!this.G.loop?.seen(b.id) };
     this._step();
   }
-  _expand(n) { while (typeof n === 'function') n = n(this.S, this); return n; }
+  _expand(n) { while (typeof n === 'function') n = this.run?.b.T ? n(this.run.b.T) : n(this.S, this); return n; }
   _step() {
     const R = this.run, G = this.G; if (!R) return;
     let n;
@@ -412,7 +415,7 @@ export class Campaign {
     // a question straight after a line is asked on the same page
     if (nx?.choose) { R.queue.shift(); R.queue.unshift(nx); this._step(); return; }
     const last = !R.queue.some((q) => !(isAct(q) && !leaves(q)));
-    if (last && R.c && n[0] === this.key(R.c)) { this._show(R, n, []); this._flush(R); return this._endScene(true); }
+    if (last && R.c && !R.b.T && n[0] === this.key(R.c)) { this._show(R, n, []); this._flush(R); return this._endScene(true); }
     this._show(R, n, [...(R.known && !R.held && !last ? [[REMEMBER, () => { R.skip = true; this._step(); }]] : []), [n[2] || (last ? 'Leave' : 'Go on'), () => this._step()]]);
   }
   _peek(R) { const q = R.queue[0]; if (typeof q !== 'function') return q; const n = this._expand(q); if (isList(n)) { R.queue.splice(0, 1, ...n); return this._peek(R); } R.queue[0] = n; return n; }
@@ -591,18 +594,19 @@ export class Campaign {
     const told = unheard.filter(([, who]) => this.c(who).trust || day > 20).slice(-4).map(([, , cond, yes, no]) => (this.holds(cond) ? yes : no));
     if (day === 1 && !S.done.parcel) { this._card(G.loop?.again ? G.loop.card() : COLD_OPEN); return; }
     told.push(...(G.still?.news(pass?.from || day, day) || []));
-    if (day === 100) { this._lastParcel(); return; }
+    told.push(...(G.strands?.news() || []));
+    if (day === 100) { this._lastParcel(told.slice(-2)); return; }
     if (!D && !pass) { if (told.length) G.toast(told[told.length - 1]); return; }
     const span = pass?.from ? (pass.from === pass.to ? `Day ${pass.from}` : `Days ${pass.from} to ${pass.to}`) : '';
     const html = [...(pass || told.length ? [`<p>${span ? `<small>${span}</small><br>` : ''}${[...(pass?.lines || []), ...told].join('<br>')}</p>`] : []), ...(D?.dawn ? [`<p>${val(D.dawn, S, this)}</p>`] : [])].join('');
     if (html) this._card([`Day ${day}`, `${ROMAN[ch.n]}. ${ch.name}`, html, 'Get up']);
   }
   /** The hundredth morning: a parcel for the courier. */
-  _lastParcel() {
+  _lastParcel(told = []) {
     const n = this.friends(3), who = this.closest(3).map((k) => this.first(k));
-    this._card(['VI. Last Post', 'The hundredth day', n >= 5
+    this._card(['VI. Last Post', 'The hundredth day', (told.length ? `<p>${told.join('<br>')}</p>` : '') + (n >= 5
       ? `There’s a parcel on your step. It’s the size of a loaf. The label is addressed to you, in ${n} different hands; ${who[0]} has done the I and the L, and by the look of it ${who[1]} and ${who[2]} fought over the V.<br><br>Inside there’s one ha’penny, drilled, on a loop of red thread.<br><br><b>POSTAGE PAID.</b>`
-      : 'There’s a parcel on your step. It’s small, and it’s addressed to you, and there’s no name on the back. Inside is a ha’penny.<br><br>On the paper, in old brown ink, in your postmaster’s writing: “For the next one that’s short. Don’t hold it. — Anselm.” The date stamp is from the week he stopped.<br><br>So it was late, too.', 'Put it in your pocket'].map((x) => x));
+      : 'There’s a parcel on your step. It’s small, and it’s addressed to you, and there’s no name on the back. Inside is a ha’penny.<br><br>On the paper, in old brown ink, in your postmaster’s writing: “For the next one that’s short. Don’t hold it. — Anselm.” The date stamp is from the week he stopped.<br><br>So it was late, too.'), 'Put it in your pocket']);
   }
 
   /* ------------------------------------------------------------ every frame */
