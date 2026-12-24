@@ -166,9 +166,14 @@ export function enter(sim, run, rnd) {
   if (run.floor && run.door !== 'pl_crowd') W = [...W, waves(rnd, f, 1, 'hunt', FOLK[f])[1]];
   if (run.floor && run.door === 'pl_crowd') W = [waves(rnd, f, 1, 'hunt', FOLK[f])[1], ...W];
   if (isPrints(run)) W = [W[0], ['@slimy']];
-  put(sim, g);
+  ground(sim, g);
   sim.startWaves(W, run.floor, hazFor(g, run.first && run.floor < 2 ? null : HAZ[f]));
   return { ground: g };
+}
+// what there is to stand on. With nothing said it is the ordinary oval, whatever was there before: somebody's island may have been sinking
+export function ground(sim, g) {
+  if (g) return put(sim, g);
+  if (sim.A.id) sim.A = { x: 11, z: 7.6, kind: 'oval', k: 1, holes: [], t: 0 };
 }
 export function newFloor(sim, run) {
   run.lined = run.boxed = run.knocked = run.mended = run.looked = 0;
@@ -181,9 +186,8 @@ export function enterMaster(sim, run, last) {
   sim.pellway = undefined;
   if (last) sim.p.pell.lend = null;
   sim.p.pell.give = 1;
-  put(sim, null);
+  ground(sim, null);
   if (L) sim.A = land(L);
-  else if (sim.A.id) sim.A = { x: 11, z: 7.6, kind: 'oval', k: 1, holes: [], t: 0 };
   const e = sim.startMaster(k, run.floor, null);
   e.spawnT = 0;
   // somebody whose sword you gave back has come to see how you are getting on

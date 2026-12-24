@@ -27,7 +27,11 @@ function live(p, hunts, floors, won) {
     if (won(h)) ended = true;
     if (won(h)) wins++;
     p.homes++;
-    const id = next(p, 'home', { ended, led: { deeds: { won: wins } }, tale: waiting(p, ended) });
+    const id = next(p, 'home', {
+      ended,
+      led: { deeds: { won: wins }, pell: { n: h }, tale: { arc: { pell: { i: h > 12 ? 4 : 0 } } } },
+      tale: waiting(p, ended),
+    });
     if (id) log.push({ h, home: 1, id, b: beat(p) });
   }
   return log;

@@ -231,6 +231,8 @@ if (part('badly')) {
   // somebody who does nothing at all, and goes home
   const q = await go(LATE(KNOWN()));
   await q.evaluate(() => (__ets.pell.enter('x'), adv(90), __ets.pell.set(), adv(60)));
+  // not in the long grass, where nobody would ever find them
+  await q.evaluate(() => ((__ets.pell.run.at = { key: 0, g: null }), __ets.pell.floorOr(), adv(30)));
   const idle = await q.evaluate(PLAY, { idle: 1, until: `G.panel==='dead'&&P.run.fell>=4`, ms: 40000 });
   const easy = await q.evaluate(() => [document.getElementById('b-easy').hidden, document.getElementById('dead-p').textContent]);
   ok('doing nothing: they fall, and are offered a hand', idle.end === 'until' && !easy[0], { ...idle, easy });

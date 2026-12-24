@@ -114,7 +114,7 @@ export const FINDS = [
 export const FIND = Object.fromEntries(FINDS.map((f) => [f.id, f]));
 // two that go together are folded into one, and it is better than both of them were
 export const FOLDS = [
-  { id: 'drawer', of: ['felt', 'wax'], name: 'The Good Drawer', desc: 'Catch three in a row unhurt, and the next one mends 14.' },
+  { id: 'drawer', of: ['felt', 'wax'], name: 'The Good Drawer', desc: 'Every third blow that you catch without being hurt mends 14.' },
   { id: 'compass', of: ['magnet', 'gather'], name: 'True North', desc: 'Whoever you catch from drags all of their friends along.' },
   { id: 'kettle', of: ['spout', 'damp'], name: 'A Kettle', desc: 'While you have a blade, it sings: everybody close by loses their balance.' },
   { id: 'heirloom', of: ['cracks', 'coat'], name: 'An Heirloom', desc: 'The gold in the cracks counts from three quarters of your health down.' },

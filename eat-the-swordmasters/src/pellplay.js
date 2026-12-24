@@ -10,7 +10,7 @@ import { PellRig, look } from './pellrig.js';
 import { habits, NAME } from './pellslime.js';
 import { make } from './pellsound.js';
 import { PICS, standing } from './pellscenes.js';
-import { PLACES, put } from './wideground.js';
+import { PLACES } from './wideground.js';
 import { homeground } from './ring.js';
 import { MASTERS, FLOORS, DIFFS } from './data.js';
 import { INKCOL } from './rigs.js';
@@ -31,7 +31,7 @@ body[data-pellrun] #tech,body[data-pellrun] #me,body[data-pellrun] #sh-chip{disp
 #plb svg{width:34px;height:34px;fill:none;stroke:var(--cream);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
 #plb i{position:absolute;inset:auto 0 0 0;height:100%;background:var(--plc,#ffc93d);opacity:.55;transform-origin:50% 100%;transform:scaleY(var(--t,0))}
 #plhud.has #plb svg{opacity:1;position:relative}
-#plw b{display:block;background:var(--ink);color:var(--cream);font-weight:700;font-size:15px;padding:3px 10px;width:max-content;max-width:min(46vw,300px)}
+#plw b{display:block;background:var(--ink);color:var(--cream);font-weight:700;font-size:15px;padding:3px 10px;width:max-content;max-width:min(44vw,300px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #plhud:not(.has) #plw b{opacity:.72}
 #plw u{display:flex;gap:5px;margin-top:4px;text-decoration:none}
 #plw u i{width:22px;height:9px;background:var(--ink);display:block;position:relative}#plw u i.f::after{content:'';position:absolute;inset:2px;background:var(--gold)}
@@ -40,7 +40,7 @@ body[data-pellrun] #tech,body[data-pellrun] #me,body[data-pellrun] #sh-chip{disp
 #plhud.pop #plb{animation:plpop .22s}@keyframes plpop{40%{transform:scale(1.35)}}
 #plface{display:none}body[data-pellrun] #plface{display:block;grid-row:1/3;width:42px;height:46px;align-self:start}
 body[data-pellrun=tut] #hp{visibility:hidden}
-#plhint{position:absolute;left:50%;top:15%;transform:translate(-50%,-10px);background:var(--cream);padding:6px 16px 8px;font-weight:700;font-size:17px;box-shadow:inset 0 0 0 3px var(--ink);opacity:0;transition:.3s;max-width:min(88vw,560px);text-align:center}#plhint.on{opacity:1;transform:translate(-50%,0)}
+#plhint{position:absolute;left:50%;top:15%;transform:translate(-50%,-10px);background:var(--cream);padding:6px 16px 8px;font-weight:700;font-size:17px;box-shadow:inset 0 0 0 3px var(--ink);opacity:0;transition:.3s;width:max-content;max-width:min(88vw,560px);text-align:center}#plhint.on{opacity:1;transform:translate(-50%,0)}
 #plcamp{justify-content:flex-end;align-items:center;background:none}
 #plcamp .in{width:min(440px,46vw);display:grid;gap:8px;grid-template-columns:1fr 1fr;max-height:100%;overflow:auto;touch-action:pan-y;padding:4px 10px 10px 4px}
 #plcamp h2{background:var(--ink);color:var(--cream);width:max-content;padding:.04em .34em .18em;font-size:clamp(26px,3.6vw,42px)}
@@ -470,18 +470,19 @@ export class PellPlay {
 
   // ------------------------------------------------------------ up
   set(now) {
-    const c = this.c,
-      go = () => {
-        if (this.saved) this.settle(this.saved, 'left');
-        this.run = PR.newRun(random, { ...c.led(), pellrun: this.L }, c.opt.diff);
-        this.sim = PR.newSim(this.run, (random() * 1e9) | 0, { ...c.led(), pellrun: this.L });
-        look.you = this.run.you;
-        const pk = this.sim.p.pell.last.pocket ? PR.draft(random, this.sim.p.pell, !!this.sim.p.pell.last.pocket2, 1)[0] : null;
-        if (pk) PR.take(this.sim, pk.id);
-        c.take(this.sim, this.body(), this.run);
-        this.floor();
-        if (pk) c.later(() => this.run && c.banner(pk.name, 'It was in the pocket'), 3200);
-      };
+    const c = this.c;
+    if (!this.L.taught && !this.saved) return void c.wipe(() => this.lesson());
+    const go = () => {
+      if (this.saved) this.settle(this.saved, 'left');
+      this.run = PR.newRun(random, { ...c.led(), pellrun: this.L }, c.opt.diff);
+      this.sim = PR.newSim(this.run, (random() * 1e9) | 0, { ...c.led(), pellrun: this.L });
+      look.you = this.run.you;
+      const pk = this.sim.p.pell.last.pocket ? PR.draft(random, this.sim.p.pell, !!this.sim.p.pell.last.pocket2, 1)[0] : null;
+      if (pk) PR.take(this.sim, pk.id);
+      c.take(this.sim, this.body(), this.run);
+      this.floor();
+      if (pk) c.later(() => this.run && c.banner(pk.name, 'It was in the pocket'), 3200);
+    };
     now ? go() : c.wipe(go);
   }
   resume() {
@@ -812,7 +813,7 @@ export class PellPlay {
         run.room < PR.rooms(run) ? this.doors() : c.wipe(() => this.floorOr());
       };
     s.clearField();
-    put(s, null);
+    PR.ground(s, null);
     s.p.x = -1;
     this.worldFor(null);
     s.p.a = 0.5;
@@ -929,6 +930,7 @@ export class PellPlay {
     const c = this.c,
       run = this.run;
     c.world.set('stair', 0, null);
+    PR.ground(this.sim, null);
     this.sim.clearField();
     PR.newFloor(this.sim, run);
     this.sim.p.x = -1;
@@ -1108,7 +1110,7 @@ export class PellPlay {
       if (c.getMode() !== 'dead') return;
       const s = this.sim.stats,
         w = ['gold', 'red', 'early'].sort((a, b) => s[b] - s[a])[0],
-        L = c.label(),
+        L = document.body.dataset.dev === 'touch' ? { guard: 'Catch', dash: 'Hop' } : c.label(),
         easy = run.fell >= 3 && run.diff !== 'tide',
         p = $('dead-p');
       p.hidden = false;
