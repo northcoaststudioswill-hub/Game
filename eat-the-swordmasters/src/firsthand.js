@@ -1,6 +1,6 @@
 // A hand on your back. Somebody who keeps falling is quietly given more time, and nobody says so. Rules only: no DOM, no clock.
 //   carry   0 to 0.6, what we have learned about somebody over many rooms (led.first.carry). 0 for anybody who hardly ever falls
-//   fell    how often they have gone down in this one room
+//   fell    how often they have gone down in this one room, and to this one person before today (remember, below)
 // Together they make sim.firstH, 0 to 1, fixed before a fight begins and written on its tape (SIDE in replay.js). At 0 nothing at all is
 // different, so no number in here is ever felt by somebody who is good at this. What it does is in sim.js, wherever firstH is read:
 //   the glint is longer (and still lands exactly when it ends), a master's first wind-up of a string is longer, circles on the floor burn a
@@ -10,13 +10,20 @@ import { Exact as Math } from './exact.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const TOP = 0.6; // the most that is carried from one room to the next
 // the first fall is anybody's. It is the second and the third that say something
-const FELL = [0, 0.14, 0.38, 0.62, 0.84, 1];
+const FELL = [0, 0.14, 0.4, 0.65, 0.85, 1];
 export const help = (carry = 0, fell = 0) => clamp((carry || 0) + FELL[clamp(fell | 0, 0, 5)], 0, 1);
+// one master in particular (led.first.by). Whoever went home after four falls to the cook does not start again from nothing with her.
+// m: what is remembered, 0 to 4, in falls. how: 'won' or 'left'. It goes down again one at a time, for as long as they are beaten well
+export function remember(m, fell, how, hp = 1) {
+  m = clamp(m | 0, 0, 4);
+  if (how === 'left') return fell ? clamp(Math.max(m, fell), 0, 4) : m;
+  return fell ? clamp(Math.max(m, fell), 0, 4) : hp > 0.5 ? Math.max(0, m - 1) : m;
+}
 // what a room said about somebody. fell: how often it took them; hp: how much of them was left when it was over; master: a long fight
 export function learn(carry, fell, hp, master) {
   let c = clamp(+carry || 0, 0, TOP);
   if (fell > 1) c += 0.06 * Math.min(4, fell - 1);
-  else if (!fell) c -= hp > 0.6 ? (master ? 0.14 : 0.05) : hp > 0.3 ? 0.02 : 0;
+  else if (!fell && hp > 0.6) c -= master ? 0.1 : 0.015; // an easy room says very little. A master beaten well says a lot
   return clamp(Math.round(c * 1000) / 1000, 0, TOP);
 }
 // how much longer, or slower, or shorter, each thing is with all the help there is. One table, so that it can be tuned in one place
@@ -26,6 +33,7 @@ export const GIVE = {
   zone: 0.5, // seconds, on top
   shot: 0.28, // times 1 - this
   breath: 0.9, // seconds before they begin again, after hitting you
+  greed: 0.6, // seconds before a master answers somebody who will not stop cutting
   calm: 0.5, // seconds between one string and the next, always
   down: 1.4, // seconds a broken stance lasts, on top
   parry: 0.4, // the parry window, times 1 + this. On top of what each fall adds

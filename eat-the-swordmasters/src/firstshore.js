@@ -172,11 +172,15 @@ export class About {
       put.push(q);
       d.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px)`;
     }
-    // and the way up, always in the picture
+    // and the way up, always in the picture, and never behind what is written in the corners
     const [x, z] = S.L.stair,
       a = S.proj(x, 2.95, z + 0.45),
       u = $('sh-up'),
-      off = a[1] < 40 || a[0] < 20 || a[0] > W - 20;
-    u.style.transform = `translate(${clamp(a[0], 40, W - 40).toFixed(1)}px,${(min(H - 200, max(off ? (S.tall ? 178 : 112) : 74, a[1])) + 4 * sin(S.clock0 * 3)).toFixed(1)}px)`;
+      off = a[1] < 40 || a[0] < 20 || a[0] > W - 20,
+      ux = clamp(a[0], 40, W - 40);
+    let uy = min(H - 200, max(off ? (S.tall ? 178 : 112) : 74, a[1]));
+    if (this.beat === 1 || !this.boxes) this.boxes = ['sh-sand', 'sh-go', 't-pause'].map((id) => $(id)).filter((e) => e && e.offsetParent && !e.hidden).map((e) => e.getBoundingClientRect()); // prettier-ignore
+    for (const q of this.boxes) if (ux + 34 > q.left && ux - 34 < q.right && uy - 66 < q.bottom) uy = q.bottom + 72;
+    u.style.transform = `translate(${ux.toFixed(1)}px,${(uy + 4 * sin(S.clock0 * 3)).toFixed(1)}px)`;
   }
 }

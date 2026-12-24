@@ -986,6 +986,7 @@ const wipeOr = (f) => (covered ? f() : wipe(f)),
 // Home is the shore, once you have been taught the first cut. o: { from, end, rush }
 let news = null; // what has just turned up on the shore, if anything
 function home(o = {}) {
+  if (run && o.from === 'left') first.left(facing(), run.fell);
   const r = o.from === 'ring' ? {} : run || (!sv2().run ? {} : sv2().run.home ? {} : mendRun(sv2().run)) || {}; // a hunt nobody came home from
   if (!sv2().tutDone) return toTitle();
   paused = false;
@@ -1912,7 +1913,7 @@ function onKneel() {
   if (run.below) return depths.kneel(sim.enemies.find((q) => q.master));
   if (run.road && sim.enemies.some((q) => q.k === 'rest')) return coast.kneel(sim.enemies.find((q) => q.k === 'rest'));
   if (kid.busy) return kid.kneel(sim.enemies.find((q) => q.master));
-  first.won(sim, run.fell, 1);
+  first.won(sim, run.fell, facing() || 'other');
   const e = sim.enemies.find((q) => q.master),
     k = e.k,
     M = MASTERS[k];
@@ -2216,7 +2217,10 @@ function onDead() {
     show('dead');
   }, 1200);
 }
-const soften = () => ease(sim, run.fell, opt.parry, first.carry);
+// somebody who has a name, and has had the better of you before, is remembered (firstplay.js)
+const facing = () => (run && !run.road && !run.below && !run.upper && run.room >= rooms(run) ? F().master : null),
+  fallen = () => (run.fell || 0) + first.by(facing()),
+  soften = () => ease(sim, fallen(), opt.parry, first.carry);
 function retry() {
   if (ring.on) return ring.again();
   if ((run.rush || run.below) && !run.p) snap();
@@ -3498,7 +3502,7 @@ function sims(dt) {
     if (slowT <= 0) slow = 1;
   }
   acc += Math.min(dt, 0.1) * slow * (ring.rate ?? opt.speed) * first.rate();
-  if (!ring.on) sim.assist = run && !tut ? widen(sim, run.fell, opt.parry) : opt.parry;
+  if (!ring.on) sim.assist = run && !tut ? widen(sim, fallen(), opt.parry) : opt.parry;
   let n = 0;
   while (acc >= DT && n++ < 6) {
     acc -= DT;

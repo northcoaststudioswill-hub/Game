@@ -4,7 +4,7 @@
 //   the hand    more time for whoever keeps falling (firsthand.js). Nobody says so
 //   the coach   notices what somebody has not understood and shows it once (firstcoach.js), holding the moment still until they do it
 //   the lesson  six things, each taught by doing it
-import { learn } from './firsthand.js';
+import { learn, remember } from './firsthand.js';
 import { Watch, blame } from './firstcoach.js';
 import * as I from './input.js';
 import { ENEMIES, DIFFS } from './data.js';
@@ -148,9 +148,19 @@ export class First {
   get carry() {
     return +this.led.carry || 0;
   }
-  won(sim, fell, master) {
-    const n = learn(this.carry, fell || 0, sim.p.hp / sim.p.max, master);
-    if (n !== this.carry) this.set({ carry: n });
+  // how many falls to this master are remembered from other days
+  by(k) {
+    return (k && +(this.led.by || {})[k]) || 0;
+  }
+  // k: which master it was, if it was one
+  won(sim, fell, k) {
+    const n = learn(this.carry, fell || 0, sim.p.hp / sim.p.max, !!k),
+      m = k && remember(this.by(k), fell || 0, 'won', sim.p.hp / sim.p.max);
+    if (n !== this.carry || (k && m !== this.by(k))) this.set({ carry: n, ...(k ? { by: { ...this.led.by, [k]: m } } : {}) });
+  }
+  // somebody has had enough of one of them, for today
+  left(k, fell) {
+    if (k && fell) this.set({ by: { ...this.led.by, [k]: remember(this.by(k), fell, 'left') } });
   }
   // ---------------------------------------------------------- a fight begins
   began(sim) {

@@ -936,10 +936,11 @@ export class Sim {
     if (e.master && this.mark() === this.p && (how === 'cut' || how === 'heavy')) {
       if (e.st === 'idle' || e.st === 'pre' || e.st === 'glint') {
         e.ward = (e.ward || 0) + 1;
-        if (e.ward > 1) {
+        // somebody who has not understood this yet gets away with one more of them, and has a breath before the answer
+        if (e.ward > 1 + (this.firstH > 0.3 ? 1 : 0)) {
           dmg *= 0.3;
           post *= 0.3;
-          e.cool = 0;
+          e.cool = GIVE.greed * (this.firstH || 0);
           e.greed = 1;
           this.stop = Math.max(this.stop, 0.05);
           this.emit('ward', { e, a });
