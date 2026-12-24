@@ -86,8 +86,9 @@ const hut = (k, x, z, h, s, P, r = 0) => {
   k.add(cyl(0.7, 1, 6), P.prop, { ...w, p: [x, -0.8, z], s: [0.17 * s, h, 0.17 * s] });
   k.add(cyl(1, 0.72, 7), P.prop2, { ...w, p: [x, y, z], s: [0.95 * s, 1.0 * s, 0.95 * s], r: [0, r, 0] });
   k.add(spun('hat', HAT, 8), mix(P.floor, P.prop2, 0.12), { ...w, p: [x, y + 0.95 * s, z], s: [1.4 * s, 1.35 * s, 1.4 * s] });
-  k.add(box(), P.out, {
+  k.add(box(), P.win || P.out, {
     ...w,
+    glow: P.win ? 1 : 0,
     p: [x + sin(r) * 0.86 * s, y + 0.45 * s, z + cos(r) * 0.86 * s],
     s: [0.42 * s, 0.6 * s, 0.1],
     r: [0, r, 0],

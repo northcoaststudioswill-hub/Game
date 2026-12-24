@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { C, G, TAU, clamp, damp } from './gfx.js';
 import { AIRS, PAL } from './world.js';
-import { Kit, LIFE, WX, poly, disc, weather } from './kit.js';
+import { Kit, LIFE, WX, poly, disc, ribbon, weather } from './kit.js';
 const { sin, cos, PI, max, min, abs, random } = Math;
 const mix = (a, b, k) => C(a).lerp(C(b), k).getHex();
 
@@ -62,6 +62,17 @@ const SOFT = {
   dusk: { fog: [0xff8652, 0.66], water: [0x5a2a7c, 0.45], wave: [0xffb46c, 0.55], floor: [0xffcc96, 0.28], line: [0xe09a60, 0.3], prop: [0x4a1f58, 0.45], sun: [0xffe67a, 0.8] },
   night: { fog: [0x16245c, 0.84], water: [0x0c1844, 0.66], wave: [0x6a90d8, 0.35], floor: [0xb9c9f2, 0.4], line: [0x8aa0d8, 0.4], prop: [0x0e1a44, 0.6], sun: [0xf4f0d8, 0.85] },
 }; // prettier-ignore
+// what each of them goes when it is wet
+const WET = {
+  reeds: 0x3f86a4,
+  abbey: 0x9a4a86,
+  weir: 0x3f5cc0,
+  deep: 0x1c4a6c,
+  stair: 0x9c2460,
+  wheel: 0x1c2c8c,
+  glass: 0x0c5a5c,
+  boards: 0x6c8ce0,
+};
 const lum = (c) => ((c = C(c)), c.r * 0.3 + c.g * 0.59 + c.b * 0.11);
 export function dress(P, id, air) {
   if (!air) return P;
@@ -70,8 +81,9 @@ export function dress(P, id, air) {
   if (I) Object.assign(Q, I);
   else for (const [k, [c, u]] of Object.entries(SOFT[air.h] || {})) Q[k] = mix(P[k], c, k === 'floor' && lum(P.floor) < 0.56 ? 0 : u); // prettier-ignore
   const dark = lum(Q.fog) < 0.4;
+  if (air.h === 'night' || air.h === 'dusk') Q.win = 0xffd65a; // somebody is in
   if (air.w === 'rain') {
-    Q.fog = mix(Q.fog, dark ? 0x101a2e : 0x6d8ea6, dark ? 0.3 : 0.4);
+    Q.fog = mix(Q.fog, dark ? 0x101a2e : WET[id] || 0x5f7fa8, dark ? 0.3 : air.h === 'dawn' ? 0.32 : 0.44);
     Q.sun = mix(Q.sun, Q.fog, 0.62);
     Q.water = mix(Q.water, 0x1c3450, 0.22);
     Q.wave = mix(Q.wave, Q.fog, 0.25);
@@ -104,7 +116,16 @@ const THROUGH = {
   boards: `vec2 r=q*.5;k=max(step(abs(fract(r.x*.6)-.5),.05),step(abs(fract((r.x+r.y)*.42)-.5),.035));k*=step(q.y,3.);`,
 };
 // the coast borrows whichever is nearest
-const LIKE = { spit: 'reeds', ring: 'reeds', bank: 'glass', back: 'wheel', deck: 'weir', open1: 'deep', open2: 'deep', open3: 'deep' };
+const LIKE = {
+  spit: 'reeds',
+  ring: 'reeds',
+  bank: 'glass',
+  back: 'wheel',
+  deck: 'weir',
+  open1: 'deep',
+  open2: 'deep',
+  open3: 'deep',
+};
 const RING = `uniform vec4 uAir;
 float rng1(vec2 p,float k){vec2 c=floor(p),g=fract(p)-.5;float z=hh(c+k*7.),u=fract(uT*.95+z);g-=.36*(vec2(hh(c+k),hh(c+k+3.+floor(uT*.95+z)))-.5);return L(length(g)-.32*u,.016)*(1.-u)*step(.42,hh(c+floor(uT*.95+z)));}
 float rings(vec2 v){return max(rng1(v*.62,1.),rng1(v*.8+3.7,2.));}`;
@@ -118,6 +139,7 @@ z*=mix(vec3(1.),uAirC,step(dt,s*.72));if(uAir.z>0.)z=mix(z,vec3(1.),rings(v)*uAi
 // ---------------------------------------------------------------- what comes down, or goes by
 const HX = `float x=mod(r.x*46.-uT*uA2*(6.+6.*r.w),46.)-23.;`;
 Object.assign(WX, {
+  pour: { n: 150, a: 0.5, vs: `float y=13.-mod(r.y*13.+uT*21.,13.);c=vec3(mix(-19.,19.,r.x)-y*.16,y,mix(-16.,7.,r.z));c+=vec3(q.x*.017-q.y*.06,q.y*(.34+r.w*.36),0.);` },
   // round lights that are not all on
   fly: { n: 16, a: 1, round: 1, vs: `float on=smoothstep(.55,.75,sin(uT*(.7+r.w)+r.x*40.));c=vec3(mix(-15.,15.,r.x)+1.4*sin(uT*.3+r.w*20.),.5+2.4*r.y+.5*sin(uT*.5+r.x*9.),mix(-13.,3.,r.z));c.xy+=q*(.05+.03*r.w)*on;` },
   leaf: { n: 26, a: 1, vs: `${HX.replace('uA2', '1.')}float an=uT*(2.+3.*r.w)+r.y*9.;c=vec3(x,.3+r.y*5.+.7*sin(uT*1.6+r.w*20.),mix(-14.,4.,r.z));vec2 z=q*vec2(.13,.055*abs(cos(an*.8))+.01);c.xy+=mat2(cos(an),sin(an),-sin(an),cos(an))*z;` },
@@ -126,18 +148,18 @@ Object.assign(WX, {
   snow: { n: 70, a: 1, round: 1, vs: `float y=10.-mod(r.y*10.+uT*(.6+.5*r.w),10.);c=vec3(mix(-19.,19.,r.x)+.8*sin(uT*.6+r.w*30.),y,mix(-16.,5.,r.z));c.xy+=q*(.035+.05*r.w);` },
 }); // prettier-ignore
 const FALL = {
-  reeds: { rain: ['rain', 0xeafcff], wind: ['leaf', 0xffb04a], night: ['fly', 0xfff27a] },
-  abbey: { rain: ['rain', 0xffeedd], wind: ['leaf', 0xffe3b8], night: ['rise', 0xffd66a] },
-  weir: { rain: ['rain', 0xffffff], wind: ['leaf', 0xff7fb4] },
+  reeds: { rain: ['pour', 0xeafcff], wind: ['leaf', 0xffb04a], night: ['fly', 0xfff27a] },
+  abbey: { rain: ['pour', 0xffeedd], wind: ['leaf', 0xffe3b8], night: ['rise', 0xffd66a] },
+  weir: { rain: ['pour', 0xffffff], wind: ['leaf', 0xff7fb4] },
   deep: { rain: ['snow', 0xcff4e8], wind: ['leaf', 0x7fe0d0], night: ['fly', 0xffd65a] },
-  stair: { rain: ['rain', 0xffd2d2], wind: ['leaf', 0xb51236] },
+  stair: { rain: ['pour', 0xffd2d2], wind: ['leaf', 0xb51236] },
   wheel: { rain: ['drip', 0xffa060], wind: ['leaf', 0xffd2a4] },
   glass: { rain: ['drip', 0xd8fbff], wind: ['leaf', 0xff9ac4], night: ['fly', 0xd8ff7a] },
-  boards: { rain: ['rain', 0x2f6be0], wind: ['leaf', 0xffffff] },
+  boards: { rain: ['pour', 0x2f6be0], wind: ['leaf', 0xffffff] },
 };
 export function falls(id, air, D) {
   const L = [],
-    F = FALL[id] || { rain: ['rain', 0xffffff], wind: ['leaf', 0xffffff], night: ['fly', 0xfff2a0] },
+    F = FALL[id] || { rain: ['pour', 0xffffff], wind: ['leaf', 0xffffff], night: ['fly', 0xfff2a0] },
     w = air && F[air.w];
   if (w) L.push([w[0] === 'leaf' && air.a > 0 ? 'leaf2' : w[0], w[1]]);
   else if (air && air.h === 'night' && F.night && air.w === 'clear') L.push(F.night);
@@ -189,6 +211,25 @@ function banks(W, P, air) {
     const o = k.flat();
     W.g.add(o);
     W.movers.push({ o, fn: (o, t) => o.position.set((((t * v * (air.a || 1)) % 62) + 62) % 62 - 31, y + 0.1 * sin(t * 0.5 + z), z) }); // prettier-ignore
+  }
+} // prettier-ignore
+
+// what wind looks like from a long way off
+function wisps(W, P, air) {
+  const c = mix(P.fog, 0xffffff, 0.55);
+  for (let j = 0; j < 2; j++) {
+    const k = new Kit();
+    for (let i = 0; i < 4; i++) {
+      const x = i * 17 + j * 7,
+        y = 4 + ((i * 5 + j * 3) % 11),
+        l = 5 + ((i * 3) % 4);
+      k.add(ribbon([[x - l, y], [x - l * 0.4, y + 0.5], [x + l * 0.3, y - 0.2], [x + l * 0.8, y + 0.2], [x + l * 0.98, y + 1.1], [x + l * 0.74, y + 1.5], [x + l * 0.6, y + 1.0]], 0.05, 0.22), c, { haze: -9 }); // prettier-ignore
+    }
+    const o = k.flat(),
+      s = air.a || 1;
+    o.scale.x = s;
+    W.g.add(o);
+    W.movers.push({ o, fn: (o, t) => o.position.set(s * (((t * (13 + j * 5)) % 130) - 90), 0.6 * sin(t * 0.7 + j), -40 - j * 3) }); // prettier-ignore
   }
 } // prettier-ignore
 
@@ -277,6 +318,7 @@ Object.assign(AIRS, {
     if (!air) return;
     above(f, R, P, id, air, D);
     if (air.w === 'fog') banks(W, P, air);
+    if (air.w === 'wind') wisps(W, P, air);
   },
   fall: (id, air, D) => falls(id, air, D).map(([k, c]) => weather(k, c)),
   // grass leans further when there is something to lean on
