@@ -2,6 +2,7 @@
 // and beside it a long shelf of cups, set mouth down as they were left. He fills one and sets it upright among the
 // others. It keeps its light. This is where he rests (low/rest.js).
 
+import { Lamp } from '../../../render/lamps.js';
 import * as THREE from 'three';
 import { RESTS } from '../../plan.js';
 import { Rest } from '../../rest.js';
@@ -46,7 +47,7 @@ export class Spring {
     const g = new THREE.LatheGeometry([[0.035, 0], [0.045, 0.012], [0.05, 0.02], [0.082, 0.07], [0.096, 0.15], [0.09, 0.152], [0.074, 0.08], [0.055, 0.05]].map(([a, b]) => new THREE.Vector2(a, b)), 14), m = this.cup = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#d9c7a4', roughness: 0.55, side: THREE.DoubleSide }));
     m.position.copy(this.cupAt); m.castShadow = true; m.name = 'low-town-cup'; m.visible = false;
     this.glow = new THREE.MeshBasicMaterial({ color: '#9fe6d2' }); this._c = new THREE.Color('#9fe6d2'); const w = new THREE.Mesh(new THREE.CircleGeometry(0.088, 14), this.glow); w.rotation.x = -Math.PI / 2; w.position.y = 0.128; m.add(w); group.add(m);
-    this.light = new THREE.PointLight(0xa8f0da, 0, 7, 1.7); this.light.castShadow = false; this.light.position.copy(this.cupAt).add(new THREE.Vector3(this.ux * 0.35, 0.45, this.uz * 0.35)); group.add(this.light); void Y;
+    this.light = new Lamp(0xa8f0da, 0, 7, 1.7); this.light.castShadow = false; this.light.position.copy(this.cupAt).add(new THREE.Vector3(this.ux * 0.35, 0.45, this.uz * 0.35)); group.add(this.light); void Y;
   }
   register(I, game) { this.rest.register(I, game); }
   update(dt, ctx) {

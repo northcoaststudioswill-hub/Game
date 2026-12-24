@@ -4,6 +4,7 @@
 // one clock, the game's own time, so that what he sees coming is what burns him. The pictures are all done on the
 // graphics card; here a frame costs a few comparisons.
 
+import { Lamp } from '../../../render/lamps.js';
 import * as THREE from 'three';
 import { TAU, makeRng, lerp } from '../../../core/math.js';
 import { BREATH, ZONES, CH, PIT, STACK, DOOR, breathAt, inLee, wx, wz, toS, toP } from './plan.js';
@@ -127,7 +128,7 @@ export class Heat {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aV', new THREE.BufferAttribute(V, 3)); g.setAttribute('aP', new THREE.BufferAttribute(Q, 4)); g.computeBoundingSphere(); g.boundingSphere.radius += 8;
       this.sparks = new THREE.Points(g, sparkMat(this.U)); this.sparks.name = 'low-kiln-sparks'; this.sparks.renderOrder = 7; group.add(this.sparks); }
-    this.light = new THREE.PointLight(0xff7a30, 0, 15, 1.5); this.light.castShadow = false; this.light.position.set(...W(20, 0, -67)); group.add(this.light);
+    this.light = new Lamp(0xff7a30, 0, 15, 1.5); this.light.castShadow = false; this.light.position.set(...W(20, 0, -67)); group.add(this.light);
   }
 
   /** The fire goes out of it (now: it was out already when he came back). */

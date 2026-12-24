@@ -88,7 +88,7 @@ export class Forms {
     g.setAttribute('aGrd', new THREE.BufferAttribute(a, 4, true));
   }
   _finish(U) { if (U.state === 2) return; if (!U.gen) U.gen = this._make(U); while (!U.gen.next().done); this._built(U); }
-  _built(U) { U.state = 2; U.gen = null; if (this._cur === U) this._cur = null; if (U.find) for (const f of U.find) this.finds.stand(f, U); }
+  _built(U) { U.state = 2; U.gen = null; if (this._cur === U) this._cur = null; if (U.find) for (const f of U.find) this.finds.stand(f, U); const g = this.low.game; if (g && g.warm) g.warm.add(this.group, null, true); }
 
   /** The far mesh: every big shape, coarse, in one draw; each unit's own triangles left out while it is shown itself. */
   *_makeFar() {

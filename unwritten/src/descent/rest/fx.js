@@ -3,6 +3,7 @@
 // All of it costs nothing while he is far off: beyond a few strides the sparks and the cord stop, and beyond the
 // view from the stair's head nothing here is drawn at all (rest.js hides the group).
 
+import { Lamp } from '../../render/lamps.js';
 import * as THREE from 'three';
 import { glowSprite } from '../../gameplay/lightLines.js';
 import { FY, HEARTH, STONE, dotTexture } from './build.js';
@@ -42,7 +43,7 @@ export class RestFx {
     this.rest = rest; const B = rest.built, H = HEARTH;
     this.t = 0; this.flick = 1; this.swell = 0; this.gust = 0;
     // the light the hearth throws (always in the scene, so turning it up never recompiles a material)
-    this.light = new THREE.PointLight(0xffa860, 0, 11, 1.7); this.light.position.set(H.x, FY + 0.75, H.z); this.light.castShadow = false;
+    this.light = new Lamp(0xffa860, 0, 11, 1.7); this.light.position.set(H.x, FY + 0.75, H.z); this.light.castShadow = false;
     group.add(this.light);
     this.glow = glowSprite('#fff0cf', '#ff9a4a'); this.glow.position.set(H.x, FY + 0.3, H.z); this.glow.scale.setScalar(1.3); group.add(this.glow);
     // before it is first lit, the song-stone holds a little light when he is near, the way the road's unsung stones do

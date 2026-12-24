@@ -71,7 +71,7 @@ export class LowCountry {
   _wake(n = 99) { this._far = this._far || 0; while (n-- > 0 && this._far < this.sites.length) { const s = this.sites[this._far++]; s.buildFar(s.far); } this.awake = this._far >= this.sites.length; }
   _d(s, x, z) { return Math.max(0, Math.hypot(x - s.spec.x, z - s.spec.z) - s.spec.r); }
   _finish(s) { if (s.state === 2) return; if (!s._g) s._g = s.build(s.near) || [][Symbol.iterator](); s.state = 1; while (!s._g.next().done); this._built(s); }
-  _built(s) { s.state = 2; s._g = null; if (s !== this.site('blank')) fireAll(s.near); this.world.collision.invalidate(); s.register(this._I, this.game); }
+  _built(s, hold = false) { s.state = 2; const W = this.game && this.game.warm; s.hold = 0; if (hold && W) { s.hold = 2; W.add(s.near, () => { s.hold = 0; }, true); } s._g = null; if (s !== this.site('blank')) fireAll(s.near); this.world.collision.invalidate(); s.register(this._I, this.game); }
 
   /** He came apart in the Low Country: the last place he rested takes him, or the pit-head; else false (Kolu's fire). */
   collapse(game) {
@@ -121,13 +121,14 @@ export class LowCountry {
       const d = this._d(s, p.x, p.z); s.d = d;
       if (d < MUST && s.state < 2) { this.land.ensure(); this._finish(s); }
       if (s.state < 2 && d < BUILD && d < bd) { bd = d; best = s; }
-      this._show(s, s.state === 2 && (d < SHOW || (s.near.visible && d < HIDE)));
+      if (s.hold > 0) s.hold = d < MUST ? 0 : s.hold - dt;      // (its shaders first: render/warm.js)
+      this._show(s, s.state === 2 && !(s.hold > 0) && (d < SHOW || (s.near.visible && d < HIDE)));
     }
     if (best && left > 0 && this.land.T.full) {
       if (best.state === 0) { best.state = 1; best._g = best.build(best.near) || [][Symbol.iterator](); }
       const t1 = performance.now(); let done = false;
       do { done = best._g.next().done; } while (!done && performance.now() - t1 < left);
-      if (done) this._built(best);
+      if (done) this._built(best, true);
     }
     for (const s of this.sites) if (s.near.visible) { ctx.d = Math.hypot(p.x - s.spec.x, p.z - s.spec.z); s.update(dt, ctx); }
     this.forms.update(dt, ctx); this.posts.update(dt, ctx); this.wild.update(dt, ctx);

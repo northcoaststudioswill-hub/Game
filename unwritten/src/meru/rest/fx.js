@@ -4,6 +4,7 @@
 // dust turning in it, the cords on the frame stirring in the wind, and a soft bed of sound. Beyond a few strides
 // the sparks, the dust and the cords stop; beyond the level nothing here is drawn at all (rest.js hides the group).
 
+import { Lamp } from '../../render/lamps.js';
 import * as THREE from 'three';
 import { glowSprite } from '../../gameplay/lightLines.js';
 import { FY, KILN, STONE, GAP, RACK, dotTexture } from './build.js';
@@ -66,7 +67,7 @@ export class RestFx {
     this.rest = rest; const B = rest.built;
     this.t = 0; this.breath = 1; this.swell = 0; this.gust = 0; this.wakeT = -1;
     // the light the kiln throws out of its mouth (always in the scene, so turning it up never recompiles a material)
-    this.light = new THREE.PointLight(0xffa050, 0, 10, 1.7); this.light.castShadow = false;
+    this.light = new Lamp(0xffa050, 0, 10, 1.7); this.light.castShadow = false;
     this.light.position.set(KILN.x + KILN.dx * 1.05, FY + 0.45, KILN.z + KILN.dz * 1.05); group.add(this.light);
     this.mouthGlow = glowSprite('#fff0cf', '#ff8a3a'); this.mouthGlow.position.copy(B.kilnMouth); this.mouthGlow.scale.setScalar(0.8); group.add(this.mouthGlow);
     this.holeGlow = glowSprite('#ffe8c0', '#ff9a4a'); this.holeGlow.position.copy(B.kilnHole); this.holeGlow.scale.setScalar(0.45); group.add(this.holeGlow);

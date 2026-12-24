@@ -383,6 +383,8 @@ src/
   config.js               every tunable value, serialisable (lab export / restore)
   core/math.js            noise, easing, seeded RNG
   core/audio.js           procedural sound: wind, the stream, footsteps by surface, strikes, cairns, the memory chord
+  render/lamps.js         three real point lights for all the places' lamps (a changing number of lights remakes every shader)
+  render/warm.js          shaders made ahead: behind the title, then a few milliseconds a frame
   render/post.js          the picture pass: valley haze, the unwritten lowlands, sun shafts, the grade, memory/waveform moments
   character/
     skeletonDef.js        proportions -> joint hierarchy (53 bones, fingers included)
@@ -490,8 +492,11 @@ Measured in the laboratory panel (FPS, frame time, draw calls, triangles, resolu
 - Mobile preset (auto-selected on touch devices): ~1.4 M triangles there, ~375 draw calls, 2048 shadow map.
 - Everything static is merged into a handful of batches per material; ground plants are instanced;
   all banding comes from one small atlas texture and procedural shading — there are no image assets.
-- Adaptive resolution lowers the pixel ratio only after sustained slow frames and raises it again
-  when there is headroom.
+- Adaptive resolution lowers the pixel ratio only after sustained slow frames and raises it again when they are quick
+  (a 60 Hz screen's 16.7 ms counts as quick). At its lowest, and still slow, the game draws less: shadows every other
+  frame, no light shafts, no near detail (`setEase` in `main.js`). A very large screen is drawn at no more than about 4.2
+  million pixels, a phone at one million, unless Settings > Picture > Resolution is Fixed.
+- Never add a `THREE.PointLight` to a place: use `new Lamp(...)` (`render/lamps.js`). `tools/checks/warm.mjs` watches this.
 - The picture pass is one full-screen draw: three texture reads per pixel, plus 9 (phone) or 14
   depth taps for the sun shafts, only while the sun is in front of the camera.
 

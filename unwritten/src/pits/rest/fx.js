@@ -5,6 +5,7 @@
 // stirring in the wind, sand lifted off the windbreak in the gusts, and a soft bed of sound. Beyond a few strides the
 // cords and the sand keep still; beyond the level nothing here is drawn at all (rest.js hides the group).
 
+import { Lamp } from '../../render/lamps.js';
 import * as THREE from 'three';
 import { glowSprite } from '../../gameplay/lightLines.js';
 import { FY, FOCUS, HAND, TANK, SHEERS, dotTexture } from './build.js';
@@ -92,7 +93,7 @@ export class RestFx {
     this.t = 0; this.gust = 0; this.settle = rest.lit ? 1 : 0; this.stir = 0; this.wakeT = -1; this.lap = 0;
     this.hand = new THREE.Vector2(TANK.x + HAND.lx - Wt.x, TANK.z + HAND.lz - Wt.z);
     // the light the settled clay gives up through the water (always in the scene, so turning it up never recompiles a material)
-    this.light = new THREE.PointLight(0xffeed4, 0, 9, 1.6); this.light.castShadow = false;
+    this.light = new Lamp(0xffeed4, 0, 9, 1.6); this.light.castShadow = false;
     this.light.position.set(Wt.x, FY + 0.62, Wt.z); group.add(this.light);
     // the water
     const wm = new THREE.Mesh(new THREE.PlaneGeometry(Wt.hw * 2, Wt.hd * 2, 1, 1).rotateX(-Math.PI / 2), waterMaterial(Wt.hw, Wt.hd));

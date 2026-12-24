@@ -11,10 +11,11 @@ import { tiles } from '../low/ground/tex.js';
 
 const on = { value: 0 }, FAR = '10.0';
 // (the same tiles, read plainly: a wall is mostly met square on, and the ground's finer filtering costs four times the reads here)
-let _own = null; const own = () => { if (_own) return _own; const T = tiles(); _own = {}; for (const k of ['grit', 'pan', 'rock']) { const t = _own[k] = T[k].clone(); t.anisotropy = 1; t.version = 0; } return _own; };
+let _own = null, _most = 1; const own = () => { if (_own) return _own; const T = tiles(); _own = {}; for (const k of ['grit', 'pan', 'rock']) { const t = _own[k] = T[k].clone(); t.anisotropy = 1; t.version = 0; } return _own; };
 let _up = false;
+export function setClose(yes) { const v = yes ? 1 : 0; if (_most === v) return; _most = v; if (!v) on.value = 0; }
 /** Tiles full: it comes up over half a second (main.js, each frame). */
-export function closeUp(dt, full) { if (!full || on.value >= 1) return; if (!_up) { _up = true; const T = own(); for (const k in T) T[k].needsUpdate = true; } on.value = Math.min(1, on.value + dt * 2); }
+export function closeUp(dt, full) { if (!full || on.value >= _most) return; if (!_up) { _up = true; const T = own(); for (const k in T) T[k].needsUpdate = true; } on.value = Math.min(1, on.value + dt * 2); }
 
 export const closeUniforms = (k) => { const T = own(); return { uCloseOn: on, uClose: { value: k }, uGritC: { value: T.grit }, uPanC: { value: T.pan }, uRockC: { value: T.rock } }; };
 export const CLOSE_HEAD = 'uniform float uCloseOn; uniform float uClose; uniform sampler2D uGritC; uniform sampler2D uPanC; uniform sampler2D uRockC; vec3 closeN = vec3(0.0); float closeK = 1.0;\n#define PICK(P) (fl ? (P).xz : vec2(ax ? (P).z : (P).x, (P).y))\n';

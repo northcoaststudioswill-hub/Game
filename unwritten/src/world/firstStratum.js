@@ -2,6 +2,7 @@
 // Geometry is generated once, merged into a handful of batches per material,
 // and paired with simple collision shapes that are independent of the meshes.
 
+import { Lamp } from '../render/lamps.js';
 import * as THREE from 'three';
 import { TAU, lerp, clamp, clamp01, smoothstep, makeRng, noise2, fbm2 } from '../core/math.js';
 import { Strata, ROW, stratify, gridSurface, mergeSed } from './strata.js';
@@ -582,7 +583,7 @@ export function buildFirstStratum(opts = {}) {
   const sunDir = new THREE.Vector3(-0.60, 0.62, 0.34).normalize();
   sky.setSun(sunDir);
   // soft warm fill inside the chamber (the sun only enters through the oculus and the door)
-  const lamp = new THREE.PointLight(0xffe2b8, 14, 13, 1.6); lamp.position.set(C.x, F + 3.0, C.z); group.add(lamp);
+  const lamp = new Lamp(0xffe2b8, 14, 13, 1.6); lamp.position.set(C.x, F + 3.0, C.z); group.add(lamp);
 
   let triangles = 0; group.traverse((o) => { if (o.isMesh && o.geometry.index) triangles += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); });
 

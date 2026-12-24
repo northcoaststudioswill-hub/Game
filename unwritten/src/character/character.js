@@ -12,6 +12,25 @@ import { damp, clamp01 } from '../core/math.js';
 export { REGION };
 
 /** Every nth of a set of ribbons, sharing its vertices. */
+/** The same lines through fewer of their points: one is left out where the line runs (in both his shapes, and as it bends
+ *  with him) within `tol` metres of straight from the point before to the point after. Four in ten go. */
+function easy(geo, tol) {
+  const I = geo.index.array, A = geo.attributes, P = A.position.array, Q = A.aAltPos.array, W = A.skinWeight.array, S = A.skinIndex.array, M = A.aMorph.array, R = A.aParams.array, X = A.aSurf.array, E = A.aExpr.array, out = [];
+  const off = (B, a, b, c) => { const ux = B[c * 3] - B[a * 3], uy = B[c * 3 + 1] - B[a * 3 + 1], uz = B[c * 3 + 2] - B[a * 3 + 2], l = ux * ux + uy * uy + uz * uz, vx = B[b * 3] - B[a * 3], vy = B[b * 3 + 1] - B[a * 3 + 1], vz = B[b * 3 + 2] - B[a * 3 + 2], t = l > 0 ? Math.max(0, Math.min(1, (vx * ux + vy * uy + vz * uz) / l)) : 0; _t = t; return (vx - ux * t) ** 2 + (vy - uy * t) ** 2 + (vz - uz * t) ** 2; }; let _t = 0;
+  const w = (p, j) => { let s = 0; for (let k = 0; k < 4; k++) if (S[p * 4 + k] === j) s += W[p * 4 + k]; return s; };
+  const fits = (a, b, c) => {
+    if (off(Q, a, b, c) > tol * tol || off(P, a, b, c) > tol * tol) return false; const t = _t;
+    if (X[b * 3] !== X[a * 3] || X[b * 3] !== X[c * 3] || Math.abs(R[b * 4 + 1] - R[a * 4 + 1] * (1 - t) - R[c * 4 + 1] * t) > R[b * 4 + 1] * 0.12 || Math.abs(M[b * 3] - M[a * 3] * (1 - t) - M[c * 3] * t) > 0.04) return false;
+    for (let k = 0; k < 3; k++) if (Math.abs(E[b * 3 + k] - E[a * 3 + k] * (1 - t) - E[c * 3 + k] * t) > 0.0004) return false;
+    for (const p of [a, b, c]) for (let k = 0; k < 4; k++) if (W[p * 4 + k] > 0) { const j = S[p * 4 + k]; if (Math.abs(w(b, j) - w(a, j) * (1 - t) - w(c, j) * t) > 0.09) return false; }
+    return true;
+  };
+  for (let i = 0; i < I.length;) {
+    const run = [I[i]]; while (i < I.length && I[i] === run[run.length - 1]) { run.push(I[i + 2]); i += 6; }
+    for (let s = 0; s < run.length - 1;) { let e = s + 1; while (e + 1 < run.length && e - s < 6) { let ok = true; for (let k = s + 1; k <= e && ok; k++) ok = fits(run[s], run[k], run[e + 1]); if (!ok) break; e++; } const a = run[s], b = run[e]; out.push(a, a + 1, b, a + 1, b + 1, b); s = e; }
+  }
+  geo.setIndex(out); return geo;
+}
 function thinned(geo, n) {
   const I = geo.index.array, out = []; let line = 0, last = [-1, -1, -1];
   for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]]; if (i && !t.some((v) => last.includes(v))) line++; if (line % n === 0) out.push(t[0], t[1], t[2]); last = t; }
@@ -65,6 +84,7 @@ export class ContourCharacter {
     this.skeleton = new THREE.Skeleton(b.list, inverses);
     if (prevPose) for (const k in prevPose) if (this.bones[k]) this.bones[k].quaternion.copy(prevPose[k]);
 
+    easy(geo.contour, 0.0008);
     const M = this.materials;
     const mk = (name, geometry, material, order, shared = false) => {
       const mesh = new THREE.SkinnedMesh(geometry, material);
@@ -80,9 +100,10 @@ export class ContourCharacter {
     mk('energy', geo.energy, M.energy, 21);
     mk('sections', geo.sections, M.sections, 22);
     const depth = mk('shellDepth', geo.shell, M.shellDepth, 23);
-    depth.castShadow = true; levels(depth, { sizes: [0.02] });   // (his shadow from a coarser body)
+    depth.castShadow = true; levels(depth, { sizes: [0.0075, 0.02], far: [2.2], shadow: 2 });   // (his shadow from a coarser body, and from a few steps back the picture too)
     mk('shell', geo.shell, M.shell, 24, true);
     this.meshes.inner.userData.sharedGeo = true;
+    for (const k of ['inner', 'shell']) { this.meshes[k].onBeforeRender = depth.onBeforeRender; this.meshes[k].onAfterRender = depth.onAfterRender; }
     mk('front', geo.contour, M.front, 25, true);
     mk('crest', geo.crest, M.crest, 25.5);
     mk('ghost', thinned(geo.contour, 2), M.ghost, 25.8);

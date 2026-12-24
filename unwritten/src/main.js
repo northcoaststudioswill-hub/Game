@@ -62,8 +62,10 @@ import { installSaves } from './core/saves.js';
 import { Keeps } from './gameplay/keeps.js';
 import { Writing } from './gameplay/writing.js';
 import { Score } from './core/score.js';
+import { Lamp, Lamps } from './render/lamps.js';
+import { Warmer } from './render/warm.js';
 import { fillTiles, tilesFull } from './low/ground/tex.js';
-import { closeUp, fireAll } from './world/close.js';
+import { closeUp, fireAll, setClose } from './world/close.js';
 import { Targeting } from './gameplay/targeting.js';
 
 // Saves: slots and the sandbox's keep-nothing mode wrap localStorage before anything reads it (core/saves.js).
@@ -106,6 +108,7 @@ class Game {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.lamps = new Lamps(this.scene); this.warm = new Warmer(this.renderer, this.post, this.scene, this.camera);
 
     this.buildWorld();
 
@@ -183,15 +186,17 @@ class Game {
     addEventListener('resize', () => this.resize());
     this.resize();
 
-    this.frameMs = 16.7; this.perfT = 0; this.slowT = 0;
+    this.warm.add(this.scene);
+    this.frameMs = 16.7; this.perfT = 0; this.slowT = 0; this.quietT = 0; this.ease = 0; this.topScale = 1;
     this.last = performance.now();
     const loop = (now) => {
       requestAnimationFrame(loop);
-      const raw = now - this.last; this.last = now;
+      const raw = Math.max(0, now - this.last); this.last = now;
       const dt = Math.max(0, Math.min(raw / 1000, 1 / 20));   // the first frame can be stamped before the world finished building
       if (!this.manual) { this.step(dt); this.measure(raw); }
       this.menu.update(dt);
       this.render();
+      this.warm.step(this.started && !this.menu.isOpen ? 3 : 10);
     };
     requestAnimationFrame(loop);
     this.ready = true;
@@ -213,13 +218,13 @@ class Game {
     this.scene.background = this.world.sky || this.world.fog.color;
     this.scene.fog = new THREE.FogExp2(this.world.fog.color.clone(), this.world.fog.density);
     this._palette = c.world.palette;
-    // night: the hearths are lit (always present, so turning them up never recompiles a material)
+    // night: the hearths are lit
     if (this.hearths) for (const h of this.hearths) h.removeFromParent();
     this.hearths = [];
     if (this.world.site) {
       const G = this.world.collision;
       for (const [x, z, col, dy] of [[CAMP.hearth.x, CAMP.hearth.z, 0xffc890, 0.9], [HOLLOW.gather.x, HOLLOW.gather.z, 0xffd6a0, 1.4]]) {
-        const L = new THREE.PointLight(col, 0, 11, 1.7); L.position.set(x, G.groundHeight(x, z, 50) + dy, z); L.userData.base = dy;
+        const L = new Lamp(col, 0, 11, 1.7); L.position.set(x, G.groundHeight(x, z, 50) + dy, z); L.userData.base = dy;
         this.world.group.add(L); this.hearths.push(L);
       }
     }
@@ -230,7 +235,7 @@ class Game {
     this.buildWorld();
     this.controller.world = this.world.collision; this.cam.world = this.world.collision;
     this.setupGameplay();
-    this.applyConfig();
+    this.applyConfig(); this.lamps.prune(); this.warm.add(this.scene);
   }
 
   rebuildCharacter() {
@@ -522,7 +527,7 @@ class Game {
     const hm = w.hemi || { sky: new THREE.Color(0xcfe0e0), ground: new THREE.Color(0x8a6f55) };
     this.hemi.color.copy(hm.sky); this.hemi.groundColor.copy(hm.ground); this.hemi.intensity = c.light.ambient;
     this.scene.fog.density = c.light.fog;
-    this.post.setLevel(c.render.post);
+    this.setEase(c.render.adaptive ? this.ease || 0 : 0);
     const size = SHADOW_SIZE[c.light.shadows] ?? 2048;
     if (size !== this.shadowSize) {
       this.shadowSize = size; this.sun.castShadow = size > 0;
@@ -802,10 +807,15 @@ class Game {
 
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.renderer.setPixelRatio(this.basePixelRatio * this.config.render.resolution * this.resScale);
+    // (a big or very fine screen is drawn at up to so many pixels and stretched, unless Resolution is Fixed)
+    const most = this.config.render.adaptive ? Math.min(1, Math.sqrt((this.mobile ? 1.0e6 : 4.2e6) / (w * h * this.basePixelRatio ** 2))) : 1;
+    this.renderer.setPixelRatio(this.basePixelRatio * most * this.config.render.resolution * this.resScale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
+
+  /** Milliseconds of this frame for sculpting the Hollow and its people: plenty behind the title, little while he walks about. */
+  _sculptMs(near) { return this._sim || !this.started || this.menu.isOpen ? (near ? 22 : 5) : near ? 8 : 4; }
 
   /** Frame-time bookkeeping: lab readout and adaptive resolution. */
   measure(rawMs) {
@@ -815,12 +825,23 @@ class Game {
     this.perfT = 0;
     const info = this.renderer.info.render;
     if (this.lab && this.lab.visible) this.lab.setPerf({ fps: (1000 / this.frameMs).toFixed(0), frame: this.frameMs.toFixed(1), draw: String(info.calls), tris: (info.triangles / 1000).toFixed(0) + 'k', res: `${Math.round(this.canvas.width)}×${Math.round(this.canvas.height)}` });
-    if (!this.config.render.adaptive) { if (this.resScale !== 1) { this.resScale = 1; this.resize(); } return; }
-    // measure before sacrificing: only step down after sustained slow frames, and climb back when there is headroom
-    if (this.frameMs > 22.5) this.slowT += 0.5; else if (this.frameMs < 14.5) this.slowT -= 0.5; else this.slowT = 0;
-    if (this.slowT >= 2 && this.resScale > 0.6) { this.resScale = Math.max(0.6, this.resScale * 0.88); this.slowT = 0; this.resize(); }
-    else if (this.slowT <= -4 && this.resScale < 1) { this.resScale = Math.min(1, this.resScale * 1.07); this.slowT = 0; this.resize(); }
+    if (!this.config.render.adaptive) { if (this.resScale !== 1 || this.ease) { this.resScale = 1; this.setEase(0); this.resize(); } return; }
+    // Slow for two seconds (one, if it is very slow): a step down. Quiet for six: a step back up; but a size that has already
+    // been too much is not tried again for a minute. (A 60 Hz screen never shows less than 16.7 ms, so that counts as quiet.)
+    if (!this._sim && (!this.started || this.menu.isOpen || !this.warm.idle)) { this.slowT = this.quietT = 0; return; }      // (what the title and a new place are busy with is not the picture's fault)
+    const slow = this.frameMs > 22.5, bad = this.frameMs > 34;
+    this.slowT = slow ? this.slowT + (bad ? 1 : 0.5) : 0; this.quietT = this.frameMs < 17.8 ? this.quietT + 0.5 : 0; this._topT = (this._topT || 0) + 0.5; if (this._topT > 60) { this._topT = 0; this.topScale = 1; }
+    if (this.slowT >= 2) {
+      this.slowT = 0; this.quietT = 0;
+      if (this.resScale > 0.6) { this.topScale = Math.max(0.6, this.resScale * 0.95); this._topT = 0; this.resScale = Math.max(0.6, this.resScale * (bad ? 0.76 : 0.88)); this.resize(); }
+      else if (this.ease < 2) this.setEase(this.ease + 1);          // the picture is as small as it goes: then less of it
+    } else if (this.quietT >= 6) {
+      this.quietT = 0;
+      if (this.resScale < this.topScale) { this.resScale = Math.min(this.topScale, this.resScale * 1.09); this.resize(); }
+    }
   }
+  /** 1: the shadows are drawn every other frame, and the light shafts and half the smoothing of edges go. 2: and nothing has near detail. (Till the page is left, or Resolution is set.) */
+  setEase(n) { this.ease = n; this.post.setLevel(n && this.config.render.post === 'full' ? 'light' : this.config.render.post); setClose(n < 2); }
 
   // ------------------------------------------------------------------ frame
   step(dt) {
@@ -878,8 +899,8 @@ class Game {
     this.animator.update(dt, c, this.world.collision);
     if (this.hollow) {
       const near = Math.hypot(c.pos.x + 12.7, c.pos.z - 9.3) < 45;
-      if (!this.hollow.ready) { if (this.hollow.update(near ? 24 : 5) && !this._floraClear) { this._floraClear = true; this.clearFlora(); } }
-      else if (!this.village.ready) { if (this.village.build(near ? 20 : 4) && this.encounters) this.encounters.register(this.interactions); }
+      if (!this.hollow.ready) { if (this.hollow.update(this._sculptMs(near)) && !this._floraClear) { this._floraClear = true; this.clearFlora(); } }
+      else if (!this.village.ready) { if (this.village.build(this._sculptMs(near)) && this.encounters) this.encounters.register(this.interactions); }
       this.village.update(dt, c);
       if (this.encounters) { this.encounters.update(dt); this.encounters.refresh(); }
     }
@@ -1247,6 +1268,8 @@ class Game {
       for (const o of this.scene.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
       const D = this.descent; if (D) for (const o of D.group.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
     } else if (this.scene && !(this.low && this.low._gone)) { const now = performance.now() / 1000; (this._small || (this._small = new Small(() => this._smallThings()))).update(Math.min(1, now - (this._smallAt || 0)), this.camera.position); this._smallAt = now; }
+    { const S = this.renderer.shadowMap; this._odd = !this._odd; S.autoUpdate = !this.ease; if (this.ease) S.needsUpdate = this._odd; }
+    this.lamps.update(1 / 60, c ? c.pos : this.camera.position);
     this.post.render(this.scene, this.camera);
     for (const o of hid) o.visible = true; hid.length = 0;
   }
@@ -1288,9 +1311,9 @@ class Game {
 
   /** Automated playtest helper: run the simulation for `seconds` with scripted input. */
   simulate(seconds, sim = {}, dt = 1 / 60) {
-    this.input.sim = { ...sim };
+    this.input.sim = { ...sim }; this._sim = true;
     for (let t = 0; t < seconds; t += dt) this.step(dt);
-    this.input.sim = { moveX: 0, moveY: 0 };
+    this.input.sim = { moveX: 0, moveY: 0 }; this._sim = false;
   }
 }
 

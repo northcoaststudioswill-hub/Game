@@ -155,7 +155,7 @@ export class Post {
     this.renderer = renderer; this.mobile = !!opts.mobile;
     // linear light in half floats where the device can draw into them (it keeps the sun and the glows above 1)
     const ext = renderer.extensions, hdr = ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float');
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 4, depthBuffer: true });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: opts.mobile ? 2 : 4, depthBuffer: true });
     this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.rt.texture.minFilter = this.rt.texture.magFilter = THREE.LinearFilter;
     this.rt.texture.generateMipmaps = false;
@@ -185,7 +185,7 @@ export class Post {
   setLevel(level) {
     if (level === this.level) return;
     this.level = level;
-    const s = level === 'full' ? 4 : 2;
+    const s = level === 'full' && !this.mobile ? 4 : 2;
     if (this.rt.samples !== s) { this.rt.samples = s; this.rt.dispose(); }
   }
 

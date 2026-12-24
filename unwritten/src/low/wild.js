@@ -39,7 +39,7 @@ export class Wild {
   *_build() {
     const g = this.group = new THREE.Group(); g.name = 'low-wild'; this.low.group.add(g); const f = this.floor = new THREE.Group(); f.name = 'low-floor'; this.low.group.add(f); this.puffs = new Puffs(g, 130, '#d9c29a'); this.puffs.pts.name = 'low-puffs'; yield;
     for (const p of [this.drays, this.growth, this.loose, this.small, this.whisks, this.riddles, this.screeds, this.weather]) { yield* p.build(p === this.loose || p === this.small ? f : g); yield; }
-    this.built = true;
+    this.built = true; if (this.game && this.game.warm) for (const q of [g, f]) this.game.warm.add(q, null, true);
   }
   /** Everything here made now, and what is near (x, z) set out. */
   ready(x, z) { if (!this._g) this._g = this._build(); while (!this.built && !this._g.next().done); this.growth.ready(x, z); this.loose.ready(x, z); this.group.visible = this.floor.visible = true; this.still = 0; }
