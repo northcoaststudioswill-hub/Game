@@ -2,11 +2,11 @@
 // The larder uses it to show every blow a master has and what answers it, and every blow of a sword on somebody made of straw.
 // The fight is a Sim of its own. Nothing of the hunt, the shore or the save is touched by it, and it is all taken away again.
 import * as THREE from 'three';
-import { FX, V, G, C, TAU, part, lathe, clamp, damp, ball, merge } from './gfx.js';
+import { FX, V, C, TAU, lathe, clamp, damp, ball, merge } from './gfx.js';
 import { Sim, DT } from './sim.js';
-import { ENEMIES, MASTERS, BLADES, HUNTER } from './data.js';
+import { ENEMIES, MASTERS, HUNTER } from './data.js';
 import { FOES } from './below.js';
-import { RIVALS, isRival, shape as rivalShape } from './widerivals.js';
+import { isRival, shape as rivalShape } from './widerivals.js';
 import { RIGS, Squid, Foe, echoRig, INKCOL } from './rigs.js';
 import { Hits } from './hitplay.js';
 import { HB } from './hitbody.js';
@@ -342,7 +342,7 @@ export class Yard {
       last = '';
     while (g++ < 1500) {
       this.tick();
-      this.bodies(DT, 1);
+      this.bodies(DT);
       const A = e.atk,
         k = A ? A.i + e.st : '',
         u = !A ? 0 : e.st === 'pre' ? e.t > A.s.pre * 0.8 || e.t > 0.4 : e.st === 'glint' ? e.t > this.sim.glint * 0.55 : 1;
@@ -378,7 +378,7 @@ export class Yard {
     }
     this.bodies(d);
   }
-  bodies(dt, dry) {
+  bodies(dt) {
     const S = this.sim,
       p = S.p,
       { fx, hits } = this;
@@ -421,7 +421,6 @@ export class Yard {
       m.rotateZ(k * 1.2);
       m.scale.setScalar(sin(min(1, k * 1.3) * PI) * 1.25);
     }
-    void dry;
   }
   // the one who is somewhere else at the same time
   other(e, dt) {
@@ -694,11 +693,6 @@ const FLAT = (c, o) => new THREE.MeshBasicMaterial({ color: C(c), side: THREE.Do
     });
     return g;
   }; // prettier-ignore
-void part;
-void G;
-void BLADES;
-void RIVALS;
-void ball;
 // how far off you would be standing, for this one
 export function distOf(s, d) {
   const q = s.steps[0],

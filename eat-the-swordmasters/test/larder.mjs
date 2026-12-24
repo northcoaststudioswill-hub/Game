@@ -323,6 +323,9 @@ if (part('hands')) {
     document.activeElement.click();
     go(4);
     o.page = [M.top.id, M.top.arg.k];
+    const yaw = M.stand.yaw;
+    press('ArrowRight', 20);
+    o.turned = M.stand.yaw - yaw > 0.3;
     press('KeyT');
     o.after = M.top.arg.k;
     press('KeyE');
@@ -338,7 +341,7 @@ if (part('hands')) {
     o.out = G.panel;
     return o;
   });
-  ok('a keyboard and nothing else', k.first === 'masters' && k.third === 'swords' && k.swords[0] === 'swords' && k.swords[1] === 'drowned' && k.next === 'grow' && k.masters === 'masters' && k.page[0] === 'lardwho' && k.page[1] === k.on && k.after !== k.on && k.blows === 'blows' && k.blow === 2 && k.back.join() === `larder,masters,${k.on}` && k.out === 'title', k); // prettier-ignore
+  ok('a keyboard and nothing else', k.first === 'masters' && k.third === 'swords' && k.swords[0] === 'swords' && k.swords[1] === 'drowned' && k.next === 'grow' && k.masters === 'masters' && k.page[0] === 'lardwho' && k.page[1] === k.on && k.turned && k.after !== k.on && k.blows === 'blows' && k.blow === 2 && k.back.join() === `larder,masters,${k.on}` && k.out === 'title', k); // prettier-ignore
   ok('holding an arrow down goes on down the list', k.held >= 6, k.held);
   // a pad
   const init = () => {

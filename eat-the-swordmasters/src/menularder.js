@@ -98,6 +98,12 @@ export function larder(menu, base) {
     every(dt, i) {
       const h = X.held;
       if (h && (h.t -= dt) <= 0 && !i.nav) ((i.nav = h.k), (h.t = 0.075));
+      // where there is nothing to either side to go to, left and right turn whoever it is round
+      const a = document.activeElement;
+      if ((i.nav === 'l' || i.nav === 'r') && !(a && a.closest('.lardhome .words,.mtiles,.lardpick,.mline'))) {
+        menu.stand.turn(i.nav === 'l' ? -3.4 : 3.4);
+        i.nav = null;
+      }
     },
   };
   const AR = { ArrowUp: 'u', ArrowDown: 'd' };
@@ -143,7 +149,7 @@ export function larder(menu, base) {
         ),
       );
     },
-    view(k, tab) {
+    view(k) {
       const p = at();
       if (p) {
         // whoever was there for the last page does not stay for this one
@@ -154,7 +160,6 @@ export function larder(menu, base) {
       }
       X.at = null;
       const q = P(k);
-      void tab;
       return q && q.face ? q.face() : undefined;
     },
     foot: () => (at() && at().foot ? at().foot() : []),

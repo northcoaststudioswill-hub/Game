@@ -1,18 +1,16 @@
 // Masters and small ones: a list, a page each, and every blow they have, done in front of you by the real rules, as slowly as you like.
-import { MASTERS, ENEMIES, TECHS, LESSONS, FLOORS, SEATS, DIFFS, GLINT } from './data.js';
-import { FOES } from './below.js';
+import { MASTERS, TECHS, LESSONS, FLOORS, SEATS, DIFFS, GLINT } from './data.js';
 import { FOLK } from './roaddata.js';
 import { UPPER, UPFOLK, UPSEATS } from './upperdata.js';
 import { WFOLK } from './widedata.js';
 import { UPFLOORS } from './upper.js';
-import { isRival, RIVALS } from './widerivals.js';
+import { isRival } from './widerivals.js';
 import { el } from './menu.js';
 import { few, clock } from './menularder.js';
 import { defOf } from './menularderyard.js';
 import { blowName, adviceOf, answer, times } from './menularderwords.js';
 import { SMALL } from './menulardersay.js';
 import { SIZE } from './menulardersize.js';
-export { SIZE };
 export const sizeOf = (k) => ({ h: (SIZE[k] || [2.6])[0], wide: (SIZE[k] || [0, 2.6])[1] });
 const para = (t, k = '') => el('p', k, t); // menu.p is the panel itself
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -329,10 +327,9 @@ export function folk(X) {
             ]
           : [],
     every(dt, i, m) {
-      X.every(dt, i);
       const a = m.top.arg;
-      if (m.tab !== 'blows' || !X.on('yard_' + a.k) || !X.yard.held) return;
-      if (i.nav === 'l' || i.nav === 'r') (moment(X.yard, a, i.nav === 'l' ? -1 : 1), (i.nav = null));
+      if (m.tab === 'blows' && X.on('yard_' + a.k) && X.yard.held && (i.nav === 'l' || i.nav === 'r')) (moment(X.yard, a, i.nav === 'l' ? -1 : 1), (i.nav = null)); // prettier-ignore
+      X.every(dt, i);
     },
   });
   const again = (a) => {
@@ -344,9 +341,6 @@ export function folk(X) {
   };
   X.lineOf = lineOf;
   X.list = { who, small, seen, strings };
-  void ENEMIES;
-  void FOES;
-  void RIVALS;
 }
 // what is odd about somebody small, from what the rules say about them
 const TRAIT = {
