@@ -400,6 +400,21 @@ const Art = (() => {
     k.add(G.cone(.06, .2, 7), '#b8b0a0', [0, .6, .56], [2.9, 0, 0], 1, F);
     return { root: k.build(true, 1) };
   }
+  function spawn() { // glitch creatures, in hats
+    const k = new Kit(), cs = ['#ff4ad0', '#3af0e0', '#8a5aff']; for (let i = 0; i < 4; i++) k.add(G.box(.52 - i * .03, .17, .42, .04), cs[i % 3], [(i % 2 ? .06 : -.05) * (i + 1) * .5, .3 + i * .17, 0], [0, i * .12, 0], 1, 'felt');
+    k.add(G.ball(.13, 14, 10), '#fffdf6', [-.12, .72, .21], [0, 0, 0], [1, 1, .7], 'gloss').add(G.ball(.08, 12, 8), '#fffdf6', [.14, .68, .22], [0, 0, 0], [1, 1, .7], 'gloss').add(G.ball(.055, 10, 8), '#191417', [-.11, .72, .3], [0, 0, 0], [1, 1, .5], 'gloss').add(G.ball(.035, 8, 6), '#191417', [.14, .68, .275], [0, 0, 0], [1, 1, .5], 'gloss');
+    k.add(G.cyl(.27, .27, .035, 20), '#26262e', [0, .92, 0], [0, 0, .1], 1, 'felt').add(G.cyl(.16, .17, .26, 20), '#26262e', [-.01, 1.06, 0], [0, 0, .1], 1, 'felt').add(G.cyl(.173, .175, .06, 20), '#ffd24a', [0, .97, 0], [0, 0, .1], 1, 'felt'); for (const s of [-1, 1]) k.add(G.cap(.05, .14), '#26262e', [s * .13, .13, 0], [0, 0, 0], 1, 'felt').add(G.cap(.04, .16), cs[s > 0 ? 1 : 0], [s * .32, .5, .06], [-.5, 0, s * .6], 1, 'felt');
+    for (let i = 0; i < 5; i++) k.add(G.raw(.09, .05, .05), cs[i % 3], [Math.sin(i * 2.3) * .42, .3 + i * .15, Math.cos(i * 3) * .2], [0, 0, 0], 1, 'glow'); return { root: k.build(true, 1) };
+  }
+  // what people leave with. Each is pinned to the puppet's body
+  const GIFT = {
+    balloon(k, c) { k.add(G.ball(.36, 20, 16), c, [.55, 2.75, 0], [0, 0, 0], [1, 1.15, 1], 'gloss').add(G.cone(.06, .1, 8), c, [.55, 2.31, 0], [0, 0, 0], 1, 'gloss').add(G.cyl(.008, .008, 1.7, 5), '#fff8e0', [.52, 1.45, .02], [0, 0, -.04], 1, 'junk'); },
+    ring(k) { k.add(G.torus(.5, .17, 26), '#ffd02e', [0, .62, 0], [1.57, 0, 0], 1, 'gloss').add(G.ball(.19, 16, 12), '#ffd02e', [0, .92, .56], [0, 0, 0], 1, 'gloss').add(G.cone(.08, .2, 10), '#f07820', [0, .9, .8], [1.57, 0, 0], [1.3, 1, .6], 'gloss'); for (const s of [-1, 1]) k.add(G.ball(.035, 8, 6), '#191417', [s * .1, .98, .7], [0, 0, 0], 1, 'gloss'); },
+    sushi(k) { k.add(G.cyl(.34, .26, .06, 22), '#fffdf6', [0, .86, .66], [0, 0, 0], 1, 'gloss'); for (let i = 0; i < 4; i++) k.add(G.cyl(.09, .09, .1, 14), '#26402e', [(i % 2 - .5) * .24, .94, .58 + Math.floor(i / 2) * .2], [0, 0, 0], 1, 'felt').add(G.cyl(.07, .07, .11, 12), '#fffaf0', [(i % 2 - .5) * .24, .945, .58 + Math.floor(i / 2) * .2], [0, 0, 0], 1, 'felt').add(G.cyl(.03, .03, .12, 8), ['#ff7a5a', '#6fc05a'][i % 2], [(i % 2 - .5) * .24, .95, .58 + Math.floor(i / 2) * .2], [0, 0, 0], 1, 'felt'); },
+    bag(k) { k.add(G.ball(.32, 18, 14), '#c89a5a', [0, .72, .62], [0, 0, 0], [1, .95, .85], 'felt').add(G.cyl(.12, .16, .14, 14), '#c89a5a', [0, 1.05, .62], [0, 0, 0], 1, 'felt').add(G.torus(.13, .03, 14), '#7a4a26', [0, 1.0, .62], [1.57, 0, 0], 1, 'felt').add(G.box(.05, .26, .03, .01), '#2f7f3f', [0, .74, .9], [0, 0, 0], 1, 'felt').add(G.torus(.075, .025, 12), '#2f7f3f', [0, .79, .895], [0, 0, 0], 1, 'felt').add(G.torus(.075, .025, 12), '#2f7f3f', [0, .69, .895], [0, 0, 0], 1, 'felt'); },
+    bouquet(k) { k.add(G.cone(.16, .4, 12), '#fffaf0', [0, .78, .6], [3.4, 0, 0], 1, 'felt'); for (let i = 0; i < 9; i++) k.add(G.ball(.09, 10, 8), ['#ff7fa8', '#fff', '#e84c6d'][i % 3], [Math.cos(i * 2.4) * .06 * Math.sqrt(i), 1.03 + (i % 3) * .03, .56 + Math.sin(i * 2.4) * .06 * Math.sqrt(i)], [0, 0, 0], 1, 'felt'); for (let i = 0; i < 7; i++) k.add(G.ball(.17, 10, 8), '#ffffff', [(i - 3) * .13, 1.55 - Math.abs(i - 3) * .04, -.42], [0, 0, 0], [1, 1.5, .4], 'felt'); }
+  }, gifts = {};
+  function gift(kind, i = 0) { const c = ['#ff4a5a', '#3f8ef0', '#ffd02e', '#8a4ae0', '#5fc05a'][i % 5], key = kind + (kind === 'balloon' ? c : ''); if (!gifts[key]) { const k = new Kit(); GIFT[kind](k, c); gifts[key] = k.build(); } return gifts[key].clone(); }
   function piccoling() {
     const k = new Kit();
     [[0, 1, .13], [-.17, .72, .1], [.17, .8, .1]].forEach(([x, h, r]) => {
@@ -689,5 +704,5 @@ const Art = (() => {
     return g;
   }
 
-  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, piccoling, junk, KINDS, tapeStrip, cone, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
+  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, gift, piccoling, junk, KINDS, tapeStrip, cone, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
 })();

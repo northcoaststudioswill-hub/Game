@@ -91,8 +91,19 @@ const Sound = (() => {
       step++;
     }
   }
+  // Everybody mumbles. Nobody says words: a buzzy throat, two moving vowels, one pitch per person.
+  const WHO = { brick: [92, .5, 1], gary: [70, .12, .8], zeke: [158, .7, 1.25], june: [216, .6, 1.1], cache: [250, .2, 1.2, 'square'], trish: [236, .8, 1.3], glenn: [124, .35, .85], vern: [98, .2, .8], volt: [182, .9, 1.4], desmond: [112, .4, .8], sum: [204, .3, .8], todd: [142, .6, 1], HAL: [128, .3, 1.05], NIGEL: [102, .55, .9] };
+  const VOW = [[730, 1090], [530, 1840], [390, 1990], [570, 840], [440, 1020], [660, 1700]]; let busy = [];
+  function voice(who, text, vol = 1, seed = 0) { // returns how long the mouth should move
+    const [f0, wob, rate, type] = WHO[who] || [105 + (seed * 37 % 1) * 170, .5, .9 + (seed * 13 % 1) * .5], syl = Math.max(1, Math.min(13, (text.match(/[aeiouy]+/gi) || [1]).length)), d = .125 / rate, len = syl * d * 1.12;
+    if (!ac || ac.state !== 'running' || muted || vol < .04) return len; const t0 = ac.currentTime + .02; busy = busy.filter(b => b > t0); if (busy.length > 2) return len; busy.push(t0 + len);
+    const o = ac.createOscillator(), a = ac.createBiquadFilter(), b = ac.createBiquadFilter(), g = ac.createGain(), out = ac.createGain(), radio = who === 'HAL' || who === 'NIGEL'; o.type = type || 'sawtooth'; a.type = b.type = 'bandpass'; a.Q.value = 2.6; b.Q.value = 4; g.gain.value = .0001; out.gain.value = Math.min(1, vol) * (radio ? 1 : 1.35) * (f0 < 100 ? 1.35 : 1); const body = ac.createBiquadFilter(), bg = ac.createGain(); body.type = 'lowpass'; body.frequency.value = 420; bg.gain.value = .22; o.connect(body); body.connect(bg); bg.connect(g);
+    const q = /\?/.test(text), loud = /[A-Z]{3}|!/.test(text) ? 1.25 : 1;
+    for (let i = 0; i < syl; i++) { const t = t0 + i * d * 1.12, v = VOW[Math.floor(Math.random() * 6)], k = 1 + (Math.random() - .5) * wob * .5 + (q && i > syl - 3 ? .22 : 0) - (i / syl) * .12, sz = f0 > 180 ? 1.16 : f0 < 95 ? .88 : 1; o.frequency.setValueAtTime(f0 * k * loud, t); o.frequency.linearRampToValueAtTime(f0 * k * loud * (.9 + Math.random() * .2), t + d); a.frequency.linearRampToValueAtTime(v[0] * sz, t + d * .4); b.frequency.linearRampToValueAtTime(v[1] * sz, t + d * .4); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.55 + Math.random() * .25, t + d * .28); g.gain.linearRampToValueAtTime(.02, t + d * (.8 + Math.random() * .25)); }
+    g.gain.linearRampToValueAtTime(.0001, t0 + len + .04); o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(out); if (radio) { const h = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 520; out.connect(h); h.connect(master); } else out.connect(master); o.start(t0); o.stop(t0 + len + .08); return len;
+  }
   return {
-    wake, song(n) { if (playing !== n) { playing = n; step = 0; } }, speed(x) { tempo = x; },
+    voice, wake, song(n) { if (playing !== n) { playing = n; step = 0; } }, speed(x) { tempo = x; },
     fx(n) { if (ac && ac.state === 'running' && !muted) try { FX[n](); } catch (e) { } },
     mute(m) { muted = m; if (master) master.gain.value = m ? 0 : .5; }, get muted() { return muted; }
   };

@@ -109,3 +109,13 @@ const RULES = {
   pair: { chip: 'Couples', now: "NOW IT'S A WEDDING", how: 'It takes two. Marry the first two people in a line. Clear out anyone who objects.', coach: 'You need two people in a line to marry anybody. They do not have to know each other.' }
 };
 Object.assign(SAY, { soak: ["I'm not getting out.", 'Five more minutes.', "I live here now.", 'Is this one mine?'], bored: ['Woof. (Union break.)', 'Woof. (I have done enough.)'], ido: ['I do.', 'Sure.', 'Is this legally you?', "What's your name again?"], object: ['I object!', 'I OBJECT. To the vibe.', 'I object! Who are these people?'], bust: ['I WON! I never win!', 'Pay me, dome boy!', "I'm rich! I'm buying shoes!"] });
+
+// From season two on, every job comes with a problem. So does any single job, if you let it.
+const TWISTS = {
+  rain: { name: 'The Dome is leaking', how: 'It never rains here. Tonight it does. Puddles everywhere, but fires go out faster.', say: "Bro, that's not rain. That's the Dome being generous, bro." },
+  goats: { name: 'The goats never left', how: 'There are goats now. There will always be goats.', say: 'Bro, the goats come with the property, bro.' },
+  spawns: { name: 'Patch 0.47', how: 'Zeke shipped something. Spawns in little hats are running off with the cash. Delete them.', say: 'Bro, Zeke pushed a thing. Watch your wallet, bro.' },
+  rush: { name: 'Channel Six ran a segment', how: 'Everybody saw it. Twice the crowd, and they tip.', say: 'Bro. We were on TV, bro. Fix your face.' },
+  half: { name: 'Half of the half showed up', how: 'Only three new pieces came. The invoice is a quarter lighter.', say: 'Bro, the guy had a guy, bro. That guy kept half.' }
+};
+const GIFTS = { air: 'balloon', soak: 'ring', beef: 'balloon', plate: 'sushi', ride: 'bag', pair: 'bouquet' };

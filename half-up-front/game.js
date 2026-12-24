@@ -26,7 +26,7 @@ const HUF = (() => {
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 11, bottom: -10, near: 1, far: 40 }); fill.position.set(9, 6, -4);
   scene.add(hemi, sun, sun.target, fill);
   const neon = [['#ff5a9a', -5.5], ['#ffc04a', 0], ['#4ad8ff', 5.5]].map(([c, x]) => { const p = new T.PointLight(c, 0, 13, 1.6); p.position.set(x, 4.2, .4); scene.add(p); return p; });
-  scene.add(World.root, FX.smokeMesh);
+  scene.add(World.root, FX.smokeMesh, FX.root);
 
   // little balls of stuffing, dust and confetti
   const PN = 160, puffs = [], pm = new T.InstancedMesh(new T.SphereGeometry(.075, 12, 9), new T.MeshStandardMaterial({ roughness: 1 }), PN);
@@ -53,15 +53,16 @@ const HUF = (() => {
   const clean = s => opts.bleep ? s.replace(/bullshit/gi, 'bull****').replace(/\bshit\b/gi, '****') : s;
   const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) { } } };
 
-  const newRun = () => ({ i: 0, bank: 60, strikes: 0, pile: [], ups: [], pocket: { gary: 0, zeke: 0, june: 0, cache: 0 }, stat: { served: 0, placed: 0, bonk: 0, thrown: 0, tape: 0 }, per: { gary: {}, zeke: {}, june: {}, cache: {} }, paid: 0 });
+  const newRun = (season = 1) => ({ season, i: 0, bank: 60, strikes: 0, pile: [], ups: [], pocket: { gary: 0, zeke: 0, june: 0, cache: 0 }, stat: { served: 0, placed: 0, bonk: 0, thrown: 0, tape: 0 }, per: { gary: {}, zeke: {}, june: {}, cache: {} }, paid: 0 });
   const has = id => run && run.ups.includes(id);
   const tally = (c, k, n = 1) => { if (!run) return; run.stat[k] = (run.stat[k] || 0) + n; if (c && c.key) run.per[c.key][k] = (run.per[c.key][k] || 0) + n; };
 
   // ---------- talk ----------
-  function say(a, text, t = 2.6) { if (!text || !a) return; a.bub = { text: clean(text), t: t + text.length * .022 }; a.talk = Math.min(1.6, .4 + text.length * .035); }
+  function say(a, text, t = 2.6) { if (!text || !a) return; a.bub = { text: clean(text), t: t + text.length * .022 }; a.talk = Sound.voice(a.voice || (a === S.brick ? 'brick' : a.key), text, near(a), a.seed || 0); if (a === S.beef) a.talk = 0; }
+  function near(a) { let d = 99; for (const c of crew) if (isHuman(c)) d = Math.min(d, D(a, c)); return d > 90 ? .4 : clamp(1.15 - d / 13, .1, 1); }
   function float(x, y, z, text, color = '#fff') { S.floats && S.floats.push({ x, y, z, text, color, t: 1.3 }); }
   function booth(kind, force) {
-    if (!S.boothT || S.boothT <= 0 || force) { S.boothT = 6.5; const l = $('booth'); l.textContent = any(BOOTH[kind]); l.classList.add('on'); clearTimeout(booth.h); booth.h = setTimeout(() => l.classList.remove('on'), 5200); }
+    if (!S.boothT || S.boothT <= 0 || force) { S.boothT = 6.5; const l = $('booth'); l.textContent = any(BOOTH[kind]); l.classList.add('on'); { let t = 0; for (const [, who, s] of l.textContent.matchAll(/(HAL|NIGEL): (.*?)(?= (?:HAL|NIGEL):|$)/g)) { setTimeout(() => Sound.voice(who, s, .7), t * 1000); t += Math.max(1, s.length * .055); } } clearTimeout(booth.h); booth.h = setTimeout(() => l.classList.remove('on'), 5200); }
   }
 
   // ---------- actors ----------
@@ -74,7 +75,7 @@ const HUF = (() => {
   function puppet(key) {
     if (!key) { const free = []; for (let i = 0; i < FACES; i++) if (!box['r' + i] || !box['r' + i].root.parent) free.push('r' + i); key = any(free); }
     if (!box[key]) box[key] = Art.puppet(Art.LOOKS[key] || Art.randomLook(), 1, !HERO[key] && key !== 'brick');
-    const p = box[key].root.parent ? Art.puppet(Art.LOOKS[key] || Art.randomLook(), 1, !HERO[key] && key !== 'brick') : box[key]; p.stuffing.visible = p.taped.visible = false; p.root.visible = true; return p;
+    const p = box[key].root.parent ? Art.puppet(Art.LOOKS[key] || Art.randomLook(), 1, !HERO[key] && key !== 'brick') : box[key]; p.stuffing.visible = p.taped.visible = false; if (p.gift) { p.body.remove(p.gift); p.gift = null; } p.root.visible = true; return p;
   }
   function sewAll() { for (let i = 0; i < FACES; i++) if (!box['r' + i]) box['r' + i] = Art.puppet(Art.randomLook(), 1, 1); for (const k in GUESTS) if (!box[k]) box[k] = Art.puppet(Art.LOOKS[k], 1, 1); }
   function gone(a) { world.remove(a.pup.root); a.dead = true; }
@@ -187,7 +188,7 @@ const HUF = (() => {
     return { ph: 'pitch', time: 0, i, biz: BIZ[i], tick: 0, pose: 0, t: BUILD, pieces: [], slots: PLAN.map(s => Object.assign({}, s, { piece: null, q: s.type === 'stn' ? [] : null, prog: 0 })), cells: [], cust: [], crit: [], bills: [], pud: [], floats: [], till: 0, shake: 0, slow: 1, freeze: 0, dark: 0, boost: 0, nextC: 1.2, nextInc: 7, nextG: 17, saved: 0, seen: {}, boothT: 0, reviews: 0, phoneAt: [R(18, 28), R(52, 62)], groan: 0, lob: [], early: 0, fines: 0, marks: 0, rule: BIZ[i].rule === 'all' ? null : BIZ[i].rule, air: 1, obj: null, gigs: [], sprog: 0, surge: 0 };
   }
   function dress(i) {
-    clearWorld(); const biz = BIZ[i]; set = Art.setPiece(biz.floor); scene.add(set);
+    clearWorld(); const biz = BIZ[i]; set = Art.setPiece(biz.floor); if (S.twist === 'rain') set.children[0].material.roughness = .16; scene.add(set);
     // slot outlines, taped to the floor
     for (const s of S.slots) {
       const k = new Art.Kit(), w = s.type === 'wall' ? 2.5 : 2.1, d = s.type === 'wall' ? .55 : 1.3, c = s.type === 'wall' ? '#fff6d8' : '#ffd23c';
@@ -220,17 +221,17 @@ const HUF = (() => {
   // the people and animals who are the business
   function hopOut(c) { if (c.tubAt) { c.tubAt.busy = null; c.tubAt = null; } c.y = 0; if (c.st === 'soak') { c.st = 'out'; c.z += 1.5; } }
   function letGo(c) { c.dog = false; S.beef.by = null; S.beef.x = c.x; S.beef.z = c.z + .4; S.beef.lift = 0; }
-  function payFor(c) { const p = c.stn && c.stn.piece, q = (p && p.flat ? .7 : 1) * (p && p.from === S.biz.id ? 1.25 : 1) * (c.guest === 'trish' ? 2 : 1); return Math.round((15 + 9 * c.pat / c.patMax) * q * (S.biz.pay || 1) * (1 + S.i * .04)); }
+  function payFor(c) { const p = c.stn && c.stn.piece, q = (p && p.flat ? .7 : 1) * (p && p.from === S.biz.id ? 1.25 : 1) * (c.guest === 'trish' ? 2 : 1); return Math.round((15 + 9 * c.pat / c.patMax) * q * (S.biz.pay || 1) * (S.twist === 'rush' ? 1.15 : 1) * (1 + S.i * .04)); }
   function cashOut(c) { const r = c.ride; c.ride = null; if (r && r.cust.stn && r.cust.st === 'queue') served(r.cust, c, Math.round(r.pot)); }
   function objector() { if (S.obj) return; const c = customer(null, true); c.st = 'object'; c.objT = 16; S.obj = c; UI.note('Somebody objects. No weddings until they leave.'); }
   function startBiz(i) {
-    sewAll(); S = baseState(i); S.due = Math.round(BIZ[i].due * (1 + .2 * (heads() - 1)) / 10) * 10; dress(i); const srcs = crew.map(c => c.src); makeCrew(); crew.forEach((c, j) => { c.src = srcs[j] === undefined ? null : srcs[j]; });
+    sewAll(); S = baseState(i); const tw = run.twist === 'none' ? null : run.single ? (run.twist || any(Object.keys(TWISTS))) : run.season > 1 ? any(Object.keys(TWISTS).filter(k => k !== 'half' || i < 6)) : null; S.twist = tw === 'half' && i === 6 ? 'rain' : tw; S.due = Math.round(BIZ[i].due * (1 + .2 * (heads() - 1)) * (1 + .14 * ((run.season || 1) - 1)) * (S.twist === 'half' ? .75 : S.twist === 'rush' ? 1.2 : 1) / 10) * 10; dress(i); const srcs = crew.map(c => c.src); makeCrew(); crew.forEach((c, j) => { c.src = srcs[j] === undefined ? null : srcs[j]; });
     S.brick = actor(puppet('brick'), 5.2, 4.4, { h: 2.5, r: .55, npc: 1, wx: 3, wz: 4.6, wt: 3, face: Math.PI });
     const bf = Art.beef(); S.beef = { pup: bf, x: -5, z: 4.4, face: 0, walk: 0, t: 4, h: 1.35, talk: 0 }; world.add(bf.root);
     let pile = run.pile.slice(0, SAVE_MAX); const min = i === 6 ? 9 : 7, spare = ['cardboard', 'tin', 'plywood', 'dryer', 'carpet', 'slushie', 'cardboard', 'vending', 'bubble'];
     for (let j = 0; pile.length < min; j++) pile.push({ k: spare[j % spare.length], f: 'old', h: 80, t: 1 });
     for (const q of pile) { const p = piece(q.k, q.f, Math.max(55, q.h), q.t); stow(p); S.pieces.push(p); }
-    const brings = S.biz.brings.slice(); if (has('guy') && brings.length) brings.push('mattress', any(['slushie', 'vending', 'plywood']));
+    const brings = S.biz.brings.slice(0, S.twist === 'half' ? 3 : 9); FX.rain.visible = S.twist === 'rain'; if (has('guy') && brings.length) brings.push('mattress', any(['slushie', 'vending', 'plywood']));
     brings.forEach((k, j) => { const p = piece(k, S.biz.id); p.state = 'pallet'; p.x = PALLET.x + (j % 2 - .5) * 1.35; p.z = PALLET.z - 1.75 + Math.floor(j / 2) * 1.05; p.ry = R(-.2, .2); S.pieces.push(p); });
     if (has('kevin')) { const k = new Art.Kit(); k.add(Art.G.box(.8, .5, .5, .05), '#c0322c', [0, .25, 0], [0, 0, 0], 1, 'gloss'); for (let j = 0; j < 4; j++) k.add(Art.G.cyl(.045, .045, .44, 8), '#d4dade', [(j - 1.5) * .17, .54, 0], [1.57, 0, 0], 1, 'gloss'); k.add(Art.G.cap(.11, .42), '#b8482c', [0, .68, 0], [0, 0, 1.57], 1, 'gloss'); const m = k.build(); m.position.set(5.4, 0, 3.2); world.add(m); }
     propFor(S.rule); S.tod = [0, .08, .18, .45, .74, .88, 1][i]; mode('pitch'); Sound.song('title'); story.fresh = true; Object.assign(S.brick, { x: 0, z: 2.6, face: .12, point: 1e9 }); crew.forEach((c, i) => { c.x = [-2.6, -1.25, 1.5, 3][i]; c.z = -.2 + (i % 2) * .5; c.face = 0; c.yaw = 0; }); S.beef.x = -1.6; S.beef.z = 3; S.beef.face = .3;
@@ -261,7 +262,7 @@ const HUF = (() => {
     if (S.till >= due) { run.bank += Math.round(S.till) - due; res.ok = 2; run.paid++; } else if (S.till + run.bank >= due) { run.bank -= due - Math.round(S.till); res.ok = 1; run.paid++; } else { run.strikes++; res.ok = 0; res.short = due - Math.round(S.till) - run.bank; run.bank = 0; }
     res.before = before; run.last = S.i; story.fresh = true; crew.forEach((c, i) => { Object.assign(c, { x: (i - 1.5) * 1.35 - 1.7, z: 2.9 - (i % 2) * .4, face: .1, stun: 0, tum: 0, y: 0, vx: 0, vz: 0, tgt: null, phone: null, work: 0, dance: res.ok ? 1 : 0 }); }); Object.assign(S.brick, { x: -5.2, z: 2.4, face: .5, y: 0, tum: 0, stun: 0, away: 0, panic: 0 }); S.brick.pup.root.visible = true; for (const c of S.cust.splice(0)) gone(c); if (S.phone) { world.remove(S.phone.m); S.phone = null; } mode('bill'); Sound.song('title');
     if (run.single) { run.strikes = 0; UI.bill(res); return; }
-    if (S.i === 6) { store.set(null); UI.ending(S.won); return; }
+    if (S.i === 6) { const n = newRun((run.season || 1) + (S.won ? 1 : 0)); if (S.won) { n.pile = run.pile.slice(0, 5); store.set(n); } else store.set(null); UI.ending(S.won); return; }
     run.i = S.i + 1; if (run.strikes >= 3) { store.set(null); UI.ending('cancelled', res); return; }
     store.set(run); UI.bill(res);
   }
@@ -271,7 +272,7 @@ const HUF = (() => {
     const c = actor(puppet(guest), DOOR.x, DOOR.z + R(-.5, .7), { st: 'look', guest, sp: R(2.1, 2.7), jx: R(-.18, .18) });
     c.pat = c.patMax = (guest === 'trish' ? 11 : guest === 'sum' ? 15 : 21) * (has('kevin') ? 1.3 : 1) * (S.rule === 'pair' ? 1.4 : S.rule === 'plate' ? 1.2 : 1) * (S.slots.filter(s => s.piece && s.piece.kind === 'tin').length > 2 ? .92 : 1); c.look0 = 0;
     if (guest) { say(c, GUESTS[guest].say, 3); UI.note(GUESTS[guest].note); if (guest === 'volt') S.surge = 4; if (guest === 'desmond') { c.st = 'eat'; c.eatT = 15; } }
-    else if (!quiet && Math.random() < .3) setTimeout(() => { if (!c.dead && S.ph === 'open') say(c, any(S.biz.asks), 2); }, 2500);
+    else if (!quiet && Math.random() < .3) setTimeout(() => { if (!c.dead && S.ph === 'open' && !c.bub) { S.ask = ((S.ask == null ? Math.floor(Math.random() * 9) : S.ask) + 1) % S.biz.asks.length; if (S.tick - (S.askT || -9) > 4) { S.askT = S.tick; say(c, S.biz.asks[S.ask], 2); } } }, 2500);
     S.cust.push(c); return c;
   }
   const qpos = (s, i) => ({ x: s.x, z: s.z + 1.75 + i * .82 });
@@ -284,7 +285,8 @@ const HUF = (() => {
   function updCust(c, dt) {
     if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; c.vx *= .94; c.vz *= .94; return; }
     if (c.st === 'thrown') { c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt; c.vy -= 16 * dt; c.tum = (c.tum || 0) + dt * 13; if (c.y < -4) gone(c); return; }
-    if (c.st === 'panic') { c.wob = (c.wob || R(0, 6)) + dt * 5; if (walkTo(c, DOOR.x + 1, c.z + Math.sin(c.wob) * 2, 4.6, dt) || c.x > DOOR.x) gone(c); c.talk = .3; return; }
+    if (c.st === 'panic') { c.hop = 0; c.y = Math.max(0, c.y - dt * 7); c.wob = (c.wob || R(0, 6)) + dt * 5; if (walkTo(c, DOOR.x + 1, c.z + Math.sin(c.wob) * 2, 4.6, dt) || c.x > DOOR.x) gone(c); c.talk = .3; return; }
+    if (c.hop > 0) { c.hop = Math.max(0, c.hop - dt * 1.15); c.y = Math.sin((1 - c.hop) * Math.PI) * 2.1; if (c.hop === 0) { c.y = 0; Sound.fx('boing'); FX.dust(c.x, c.z, 5, 1.4); } }
     if (c.st === 'out') { if (walkTo(c, DOOR.x + .6, DOOR.z, c.sp * 1.2, dt)) gone(c); return; }
     if (c.st === 'thief') {
       if (!c.loot) { if (walkTo(c, TILL.x, TILL.z, 3.4, dt)) { c.loot = Math.min(40, Math.round(S.till * .3)); S.till -= c.loot; Sound.fx('till'); if (c.loot) float(c.x, 2.4, c.z, '-$' + c.loot, '#ff8a7a'); say(c, 'Jackpot.', 1); if (!c.loot) c.st = 'out'; } }
@@ -311,7 +313,7 @@ const HUF = (() => {
     // waiting
     c.held = Math.max(0, (c.held || 0) - dt); if (!c.held) c.pat -= dt * (S.dark > 0 ? 2 : 1) * (S.boost > 0 ? 1.4 : 1);
     if (c.pat <= 0) {
-      leaveQ(c); Sound.fx('mad'); say(c, any(SAY.mad), 1.6); S.reviews++; S.walked = (S.walked || 0) + 1;
+      leaveQ(c); Sound.fx('mad'); FX.feel('mad', c.x, 2.4, c.z); say(c, any(SAY.mad), 1.6); S.reviews++; S.walked = (S.walked || 0) + 1;
       if (c.guest === 'sum') { S.till = Math.max(0, S.till - 60); S.fines += 60; float(TILL.x, 2, TILL.z, '-$60 H.O.A. fine', '#ff8a7a'); c.st = 'out'; return; }
       const ps = S.pieces.filter(p => p.state === 'slot'); c.kick = ps.sort((a, b) => D(a, c) - D(b, c))[0]; c.st = has('todd') && Math.random() < .5 ? 'out' : 'mad'; return;
     }
@@ -324,7 +326,7 @@ const HUF = (() => {
   }
   function served(c, w, pot) {
     const s = c.stn, p = s.piece, pay = pot == null ? payFor(c) : pot;
-    leaveQ(c); c.st = 'out'; if (S.rule === 'soak' && !s.busy && c.guest !== 'glenn') { c.st = 'soak'; c.tubAt = s; s.busy = c; c.dripT = 3; c.soakT = 0; if (p.kind === 'tub') Sound.fx('slip'); }
+    leaveQ(c); c.st = 'out'; c.happy = 1; { const k = GIFTS[S.rule]; if (k && !c.pup.gift && c.guest !== 'sum') { c.pup.gift = Art.gift(k, Math.floor(c.seed * 7)); c.pup.body.add(c.pup.gift); c.hold = k === 'sushi' || k === 'bag' || k === 'bouquet'; } } if (S.rule === 'air') c.hop = 1; FX.feel(pay === 0 || S.rule === 'ride' ? 'cash' : 'heart', c.x, 2.3, c.z); if (S.rule === 'soak' && !s.busy && c.guest !== 'glenn') { c.st = 'soak'; c.tubAt = s; s.busy = c; c.dripT = 3; c.soakT = 0; if (p.kind === 'tub') Sound.fx('slip'); }
     if (pay === 0) { say(c, any(SAY.bust), 1.6); float(c.x, 2.5, c.z, 'THEY WON', '#ff8a7a'); Sound.fx('no'); tally(w, 'busts'); return; }
     if (c.guest !== 'sum') { bill(c.x + R(-.4, .4), c.z + .7, pay); Sound.fx('cash'); } else say(c, 'Noted.', 1.4);
     float(c.x, 2.5, c.z, c.guest === 'sum' ? 'No fine' : '$' + pay, '#8affa0'); tally(w, 'served'); hurt(p, 3);
@@ -333,19 +335,27 @@ const HUF = (() => {
 
   // ---------- things that go wrong ----------
   function critter(kind) {
-    const m = kind === 'goat' ? Art.goat() : Art.piccoling(); world.add(m.root);
+    const m = kind === 'goat' ? Art.goat() : kind === 'spawn' ? Art.spawn() : Art.piccoling(); world.add(m.root);
     const c = { kind, m, x: kind === 'goat' ? -10.6 : R(-3, 3), z: kind === 'goat' ? 4.8 : 4.4, y: kind === 'goat' ? 0 : -1.2, prog: 0, face: 0, walk: 0, t: 0 }; S.crit.push(c);
-    if (kind === 'goat') { Sound.fx('goat'); booth('goat'); } else { Sound.fx('reed'); booth('reed'); puff(c.x, .1, c.z, 8, ['#5a4a3a', '#8a7a60'], 2); }
+    if (kind === 'spawn') { c.x = R(-9, 9); c.z = 4.9; c.y = 0; Sound.fx('dark'); puff(c.x, .6, c.z, 10, ['#ff4ad0', '#3af0e0', '#8a5aff'], 3); } else if (kind === 'goat') { Sound.fx('goat'); booth('goat'); } else { Sound.fx('reed'); booth('reed'); puff(c.x, .1, c.z, 8, ['#5a4a3a', '#8a7a60'], 2); }
   }
   function updCrit(c, dt) {
     c.t += dt; c.y = Math.min(0, c.y + dt * 1.6); c.prog = Math.max(0, c.prog - dt * .4);
-    if (c.leave) { const x = c.kind === 'goat' ? -11.5 : c.x; if (c.kind === 'goat') { if (walkTo(c, x, 5, 5, dt)) c.gone = 1; } else { c.y -= dt * 3; if (c.y < -1.4) c.gone = 1; } }
+    if (c.leave) { const x = c.kind === 'goat' ? -11.5 : c.x; if (c.kind === 'goat') { if (walkTo(c, x, 5, 5, dt)) c.gone = 1; } else if (c.kind === 'spawn') { c.gone = 1; puff(c.x, .6, c.z, 18, ['#ff4ad0', '#3af0e0', '#8a5aff'], 4); if (c.loot) bill(c.x, c.z, c.loot); } else { c.y -= dt * 3; if (c.y < -1.4) c.gone = 1; } }
+    else if (c.kind === 'spawn' && (c.loot || S.bills.length)) {
+      if (c.loot) { if (walkTo(c, c.x > 0 ? 11.6 : -11.6, 4.6, 3.1, dt)) { c.gone = 1; float(clamp(c.x, -9, 9), 1.5, c.z, 'lost $' + c.loot, '#ff8a7a'); } } else { const b = S.bills.slice().sort((p, q) => D(p, c) - D(q, c))[0]; if (walkTo(c, b.x, b.z, 2.9, dt)) { b.gone = 1; c.loot = b.v; Sound.fx('cash'); FX.feel('cash', c.x, 1.2, c.z); } }
+    }
     else {
       if (!c.eat || c.eat.state !== 'slot') { const ps = S.pieces.filter(p => p.state === 'slot'); c.eat = c.kind === 'reed' ? ps.sort((a, b) => (b.kind === 'tin') - (a.kind === 'tin') || Math.random() - .5)[0] : any(ps); }
       if (c.eat) { const p = c.eat, a = p.ry, tx = p.x + Math.sin(a) * 1.05, tz = p.z + Math.cos(a) * 1.05; if (walkTo(c, tx, tz, c.kind === 'goat' ? 2.4 : 2.0, dt)) { turn(c, a + Math.PI, dt); hurt(p, dt * 6.5); c.chew = 1; if (Math.random() < dt * 1.2) { puff(c.x, .8, c.z, 2, ['#e8d8c0', '#c99a62'], 1.4); if (Math.random() < .3) Sound.fx(c.kind === 'goat' ? 'goat' : 'reed'); } } else c.chew = 0; }
     }
-    c.walk += dt * 9; c.m.root.position.set(c.x, c.y + Math.abs(Math.sin(c.walk)) * .12, c.z); c.m.root.rotation.set(c.chew ? Math.sin(S.pose * 14) * .16 : 0, c.face, c.kind === 'reed' ? Math.sin(c.walk) * .12 : 0);
+    c.walk += dt * 9; c.m.root.position.set(c.x, c.y + Math.abs(Math.sin(c.walk)) * .12, c.z); c.m.root.rotation.set(c.chew ? Math.sin(S.pose * 14) * .16 : 0, c.face, c.kind === 'reed' ? Math.sin(c.walk) * .12 : 0); if (c.kind === 'spawn') { c.m.root.position.x += S.fr % 9 === 0 ? R(-.12, .12) : 0; c.m.root.scale.x = S.fr % 11 === 0 ? 1.35 : 1; }
     if (c.gone) world.remove(c.m.root);
+  }
+  const mop = () => { if (S.pud.length > 6) return; const m = Art.puddle(), q = { x: R(-5, 6), z: R(.2, 4.6), m, prog: 0, s: 0 }; m.position.set(q.x, .03, q.z); m.rotation.y = R(0, 6); world.add(m); S.pud.push(q); };
+  function twistTick(dt) {
+    S.twT = (S.twT == null ? 5 : S.twT) - dt; if (S.twT > 0) return; S.twT = R(9, 13);
+    if (S.twist === 'rain') { mop(); S.twT = R(5, 8); } if (S.twist === 'goats' && S.crit.length < 3) critter('goat'); if (S.twist === 'spawns' && S.crit.length < 4) { critter('spawn'); if (Math.random() < .5) critter('spawn'); }
   }
   function incident() {
     const mix = S.biz.mix, tot = Object.values(mix).reduce((a, b) => a + b, 0); let r = Math.random() * tot, kind = 'wear'; for (const k in mix) { r -= mix[k]; if (r <= 0) { kind = k; break; } }
@@ -413,7 +423,7 @@ const HUF = (() => {
     if (rule === 'beef' && !S.beef.on && !S.beef.by && !(S.beef.rest > 0)) add('dog', S.beef, S.beef.x, S.beef.z, 'Pick up Beef', 0, 1.4, .1);
     if (S.obj && S.obj.z < 3.4) add('hush', S.obj, S.obj.x, S.obj.z, 'Show them out', .6, 1.5, 1.3);
     for (const s of S.slots) if (s.q && s.piece && !s.busy && s.q[0] && s.q[0].at && (rule !== 'plate' || c.plates > 0) && (rule !== 'pair' || (s.q[1] && s.q[1].at && !S.obj)) && S.beef.on !== s) add('serve', s.q[0], s.x, s.z + .3, c.ride && c.ride.cust === s.q[0] ? 'Let go: $' + Math.round(c.ride.pot) : verb + (rule === 'pair' ? ' these two' : ''), rule === 'plate' ? .5 : rule === 'ride' ? 1.0 : rule === 'pair' ? 1.7 : 1.35, 2.05, .4 + (1 - s.q[0].pat / s.q[0].patMax));
-    for (const q of S.crit) if (!q.leave) add('shoo', q, q.x, q.z, q.kind === 'goat' ? 'Shoo' : 'Bonk it', .35, 1.6, 1.5);
+    for (const q of S.crit) if (!q.leave) add('shoo', q, q.x, q.z, q.kind === 'goat' ? 'Shoo' : q.kind === 'spawn' ? 'Delete it' : 'Bonk it', .35, 1.6, 1.5);
     for (const q of S.pud) add('mop', q, q.x, q.z, 'Mop', .7, 1.4, -.2);
     if (S.phone && S.phone.st === 'ring' && !c.phone) add('phone', S.phone, S.phone.x, S.phone.z, 'Take the call', 0, 1.4, 1);
     if (S.dark > 0 && S.gen) add('gen', S.gen, S.gen.x, S.gen.z, 'Hit it', .5, 1.6, 2);
@@ -421,14 +431,14 @@ const HUF = (() => {
   }
   function act(c, t, pressed, held, dt) {
     if (t && t.type === 'serve' && held && c.ride && c.ride.cust === t.ref) { // letting it ride
-      const r = c.ride; r.on = true; t.ref.held = .3; c.work = .15; r.t -= dt; c.prog = 1 - r.t / .8; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
+      const r = c.ride; r.on = true; t.ref.held = .3; t.ref.fun = .25; c.work = .15; r.t -= dt; c.prog = 1 - r.t / .8; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
       if (r.t <= 0) { r.t = .8; r.n++; if (Math.random() < .2 + r.n * .035) { c.ride = null; served(t.ref, c, 0); c.block = .5; } else { r.pot *= 1.5; Sound.fx('cash'); float(t.x, 2.7, t.z, '$' + Math.round(r.pot) + '?', '#ffe45c'); } } return;
     }
     if (c.block > 0 && held) return;
     if (!t) { if (pressed && c.carry.length) dropAll(c); return; }
     const boost = (S.boost > 0 ? 2 : 1) * (c.phone ? .5 : 1) * (S.rule === 'air' && S.air <= 0 && t && t.type === 'serve' ? .5 : 1) * (isHuman(c) ? 1 : .35 + .65 * skill(c));
     if (t.time === 0) { if (!pressed) return; } else {
-      if (!held) return; c.work = .15; if (t.type === 'hush') t.ref.held = .25; t.ref.prog = (t.ref.prog || 0) + dt * boost / t.time; c.prog = t.ref.prog; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
+      if (!held) return; c.work = .15; if (t.type === 'hush') t.ref.held = .25; if (t.type === 'serve') { t.ref.fun = .25; if (S.rule === 'pair' && t.ref.stn && t.ref.stn.q[1]) t.ref.stn.q[1].fun = .25; } t.ref.prog = (t.ref.prog || 0) + dt * boost / t.time; c.prog = t.ref.prog; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
       if (t.type === 'tape' && Math.random() < dt * 3) Sound.fx('tape'); if (t.type === 'stomp' && Math.random() < dt * 5) Sound.fx('stomp');
       if (t.ref.prog < 1) return; t.ref.prog = 0; c.prog = 0;
     }
@@ -583,6 +593,9 @@ const HUF = (() => {
     else if (a.point > 0) ra.rotation.set(-1.55, 0, .1);
     else if (a.panic > 0 || a.st === 'panic') { la.rotation.set(-2.7 + Math.sin(t * 20) * .4, 0, -.4); ra.rotation.set(-2.7 - Math.sin(t * 20) * .4, 0, .4); }
     else if (a.st === 'queue' && a.pat < a.patMax * .4) { B.position.x = Math.sin(t * 16) * .03; la.rotation.set(-.5, 0, .9); ra.rotation.set(-.5, 0, -.9); }
+    a.fun = Math.max(0, (a.fun || 0) - dt * 5);
+    if (a.fun > 0) { const r = S.rule, k = Math.abs(Math.sin(t * 7)); if (r === 'air' || !r) { B.position.y = k * .75; B.scale.y = .86 + k * .2; la.rotation.set(-2.6, 0, -.6); ra.rotation.set(-2.6, 0, .6); ll.rotation.x = -k * .8; rl.rotation.x = k * .6; } else if (r === 'plate') { p.head.rotation.x = -Math.abs(Math.sin(t * 13)) * .6; la.rotation.set(-1.9, 0, .3); ra.rotation.set(-1.9 + k * .5, 0, -.3); } else if (r === 'ride') { la.rotation.set(-2.2 - k * .7, 0, -.3); ra.rotation.set(-2.2 - k * .7, 0, .3); B.position.y = k * .1; } else if (r === 'pair') { B.rotation.z = Math.sin(t * 5) * .1; la.rotation.set(-1.1, 0, .5); ra.rotation.set(-1.1, 0, -.5); } else { B.rotation.x = .3; la.rotation.set(-1.4 + k * .3, 0, 0); ra.rotation.set(-1.4 - k * .3, 0, 0); } } else if (B.scale.y !== 1) B.scale.y = 1;
+    if (a.happy && a.st === 'out' && !(a.hop > 0)) { B.position.y = Math.abs(Math.sin(a.walk * .9)) * .22; if (!a.hold) { la.rotation.set(-2.5, 0, -.5 + w * .3); ra.rotation.set(-2.5, 0, .5 + w * .3); } } if (a.hold) { la.rotation.set(-1.25, 0, .32); ra.rotation.set(-1.25, 0, -.32); } if (a.hop > 0) { la.rotation.set(-2.8, 0, -.8); ra.rotation.set(-2.8, 0, .8); ll.rotation.x = -.7; rl.rotation.x = .5; }
     if (a.dance) { B.position.y = Math.abs(Math.sin(t * 5)) * .14; B.rotation.z = Math.sin(t * 5) * .12; la.rotation.z = -1.4 + Math.sin(t * 10) * .6; ra.rotation.z = 1.4 - Math.sin(t * 10) * .6; }
     if (p.lids) { const bl = Math.sin(t * .83 + a.seed * 5) > .975; p.lids.rotation.x = bl ? 1.45 : a.panic > 0 || a.st === 'panic' ? -1.1 : a.st === 'queue' && a.pat < a.patMax * .4 ? .15 : p.look.lid; }
     if (p.pupils && !p.pupils.userData.bot) { const g = a.tgt && a.tgt.x != null ? a.tgt : a.st === 'queue' ? { x: a.x, z: a.z - 2 } : null, k = g ? clamp(Math.sin(Math.atan2(g.x - a.x, g.z - a.z) - a.face), -1, 1) : Math.sin(t * .7 + a.seed) * .7; p.pupils.position.x = p.px.x + k * .045; p.pupils.position.y = p.px.y + (a.carry && a.carry.length ? -.03 : Math.sin(t * .5 + a.seed * 2) * .015); }
@@ -608,18 +621,17 @@ const HUF = (() => {
         if (S.hush > 8.5) { S.ph = 'x'; afterFall(); return; }
       }
     }
-    if (S.ph === 'pitch') S.brick.talk = Math.sin(S.time * .9) > -.3 ? .3 : 0;
     if (S.ph === 'build') { S.t -= dt; if (S.t <= 0) openUp(false); }
     if (S.ph === 'open') {
       S.t -= dt; const pr = 1 - S.t / S.dur; S.freeze = Math.max(0, S.freeze - dt); S.dark = Math.max(0, S.dark - dt); S.boost = Math.max(0, S.boost - dt);
       if (S.rule === 'air') { S.air = Math.max(0, S.air - dt * .034); if (S.air < .3 && !S.airWarn) { S.airWarn = 1; UI.note('Low air. Somebody pump.'); } if (S.air > .6) S.airWarn = 0; }
       if (S.prop) S.prop.m.scale.lerp(ONE, Math.min(1, dt * 8));
-      S.ruleT = (S.ruleT || 0) + dt; if (S.biz.rule === 'all' && S.gigs.length && S.ruleT > S.dur / 6) setRule(S.gigs.pop(), true);
+      if (S.twist) twistTick(dt); S.ruleT = (S.ruleT || 0) + dt; if (S.biz.rule === 'all' && S.gigs.length && S.ruleT > S.dur / 6) setRule(S.gigs.pop(), true);
       const ramp = (S.rule === 'air' && S.air <= .02 ? 2.2 : 1) * (1 + pr * 1.0) * (1 + S.i * TUNE.grow) * (S.boost > 0 ? 1.5 : 1);
-      S.nextC -= dt * (S.boost > 0 ? 1.8 : 1); if (S.nextC <= 0 && S.t > 6) { if (S.cust.length < 13) customer(); S.nextC = S.surge > 0 ? .7 : S.biz.crowd / (1 + .13 * (heads() - 1)) * R(.7, 1.25) * (1.1 - pr * .3); if (S.surge > 0) S.surge--; }
+      S.nextC -= dt * (S.boost > 0 ? 1.8 : 1); if (S.nextC <= 0 && S.t > 6) { if (S.cust.length < 13) customer(); S.nextC = S.surge > 0 ? .7 : S.biz.crowd / (1 + .13 * (heads() - 1)) * (S.twist === 'rush' ? .62 : 1) * R(.7, 1.25) * (1.1 - pr * .3); if (S.surge > 0) S.surge--; }
       S.nextInc -= dt * ramp; if (S.nextInc <= 0) { if (S.rule === 'pair' && Math.random() < .28) objector(); else incident(); S.nextInc = S.biz.gap * TUNE.gap * R(.75, 1.25) / (1 + .16 * (heads() - 1)); }
       S.nextG -= dt; if (S.nextG <= 0 && S.t > 12) { S.nextG = R(19, 27); S.gl = (S.gl || []).length ? S.gl : Object.keys(GUESTS).sort(() => Math.random() - .5); customer(S.gl.pop()); }
-      if (S.freeze <= 0) for (const p of S.pieces) if (p.state === 'slot') { hurt(p, dt * TUNE.wear * ramp); if (p.fire > 0) { p.fire = Math.min(1, p.fire + dt * .2); hurt(p, dt * 8.5 * p.fire); if (p.fire > .8 && Math.random() < dt * .16) { const o = S.pieces.filter(q => q.state === 'slot' && !q.fire && q.K.burn && D(p, q) < 3.1)[0]; if (o) { o.fire = .2; Sound.fx('fire'); } } } }
+      if (S.freeze <= 0) for (const p of S.pieces) if (p.state === 'slot') { hurt(p, dt * TUNE.wear * ramp); if (p.fire > 0) { p.fire = S.twist === 'rain' ? Math.max(0, p.fire - dt * .05) : Math.min(1, p.fire + dt * .2); hurt(p, dt * 8.5 * p.fire); if (p.fire > .8 && Math.random() < dt * .16) { const o = S.pieces.filter(q => q.state === 'slot' && !q.fire && q.K.burn && D(p, q) < 3.1)[0]; if (o) { o.fire = .2; Sound.fx('fire'); } } } }
       if (S.t < 10 && !S.lastCall) { S.lastCall = 1; booth('last', true); say(S.brick, 'Bro! Get the money in the till, bro!', 3); }
       if (S.t <= 0) closing(false); else if (standing() < 3 && S.dur - S.t > 8) { UI.note('There is no building left to be open in.'); closing(true); }
     }
@@ -706,10 +718,10 @@ const HUF = (() => {
     if (p.fz === m) return; p.fz = m; const N = Art.SHELLS; for (const f of p.furs) { const i = f.userData.fur; f.visible = m >= N || (m === 3 && i % 2 === 1) || (m === 2 && (i === 1 || i === 4)); }
   }
   function draw(dt) {
-    const tod = clamp((S.tod || 0) + (S.ph === 'open' && S.dur ? (1 - S.t / S.dur) * .08 : 0), 0, 1), dk = S.dark > 0 ? .3 : 1;
+    const wet = S.twist === 'rain' && S.ph !== 'title' && S.ph !== 'select', tod = clamp((S.tod || 0) + (wet && S.tod < .5 ? .3 : 0) + (S.ph === 'open' && S.dur ? (1 - S.t / S.dur) * .08 : 0), 0, 1), dk = S.dark > 0 ? .3 : 1;
     hemi.color.copy(mix3('a', tod)); hemi.groundColor.copy(mix3('b', tod)); hemi.intensity = (.42 + tod * .4) * dk; sun.color.copy(mix3('s', tod)); sun.intensity = (2.0 - tod * .9) * dk; fill.intensity = (.35 + tod * .3) * dk;
     if (envI !== tod * dk) { envI = tod * dk; for (const m of Art.mats) m.envMapIntensity = (.5 - tod * .2) * dk; }
-    neon.forEach((n, i) => n.intensity = Math.max(0, tod - .3) * 4.2 * dk * (S.dark > 0 && Math.sin(S.time * 31 + i) > .3 ? 2 : 1)); const line = $('booth'); scene.fog.color.copy(World.update(S.time, tod, dk, line.classList.contains('on') ? line.textContent : ''));
+    neon.forEach((n, i) => n.intensity = Math.max(0, tod - .3) * 4.2 * dk * (S.dark > 0 && Math.sin(S.time * 31 + i) > .3 ? 2 : 1)); const line = $('booth'); scene.fog.color.copy(World.update(S.time, tod, wet ? .7 : dk, line.classList.contains('on') ? line.textContent : ''));
     for (let i = 0; i < PN; i++) { const p = puffs[i]; if (p.t > 0) { p.t -= dt; p.vy -= 9 * dt; p.x += p.vx * dt; p.y = Math.max(.05, p.y + p.vy * dt); p.z += p.vz * dt; } const s = p.t > 0 ? p.s * Math.min(1, p.t * 2.5) : 0; M4.makeScale(s, s, s); if (s) M4.setPosition(p.x, p.y, p.z); pm.setMatrixAt(i, M4); } pm.instanceMatrix.needsUpdate = true;
     if (playing() && !S.playAt) S.playAt = S.tick; if (S.ph === 'collapse' && S.boom && !S.cut2) { S.cut2 = 1; for (const k in chase) chase[k].fresh = true; }
     views = pickViews(); World.studio.visible = views[0] !== story; const sh = reduce ? 0 : (S.shake || 0) * .13;
@@ -724,6 +736,8 @@ const HUF = (() => {
     Art.waterT.value = S.time; const hot = LOOKS_Q[q].fur ? 1 : .5;
     if (dt && S.pieces) for (const p of S.pieces) if (p.state === 'slot') { const r = Math.random(), z = p.z + (p.flat ? .9 : 0); if (p.fire > 0) { if (r < dt * 9 * hot) FX.smoke(p.x, 1.5 + p.fire, z, .7 + p.fire * .6); } else if (p.kind === 'tub' && !p.flat) { if (r < dt * 3.2 * hot) FX.steam(p.x, 1.05, p.z); } else if (p.kind === 'hibachi') { if (r < dt * 2.4 * hot) FX.steam(p.x - .4, 1.3, z); } else if (p.kind === 'boiler' && r < dt * 1.3 * hot) FX.steam(p.x + .3, 2.0, z); }
     if (dt) for (const c of crew) if (Math.hypot(c.vx, c.vz) > 5 && Math.random() < dt * 4) FX.puff(c.x, .12, c.z, { vy: .25, s0: .18, s1: .6, a: .28, l: .6, c: '#d8c8ac' });
+    FX.feelings(dt); FX.rain.visible = wet; if (wet) { hemi.intensity *= 1.05; sun.intensity *= .32; }
+    for (const n of neon) { const on = tod > .3; if (n.visible !== on) n.visible = on; }
     FX.update(dt, S.time, (1 - tod * .5) * (dk < 1 ? .4 : 1)); logo(); plates(); Post.render(scene, views, S.time, q === 2 || (tock = !tock)); overlay();
   }
   // the title hangs in front of the camera, wherever the page left room for it
@@ -755,7 +769,7 @@ const HUF = (() => {
   function ring(x, y, r, v, c) { ox.lineWidth = r * .42; ox.strokeStyle = 'rgba(20,16,30,.55)'; ox.beginPath(); ox.arc(x, y, r, 0, 7); ox.stroke(); ox.strokeStyle = c; ox.beginPath(); ox.arc(x, y, r, -1.571, -1.571 + 6.283 * clamp(v, 0, 1)); ox.stroke(); }
   // a label on a thing; if the thing is out of shot it slides to the edge and points
   function flag(wx, wy, wz, text, bg, fg, fs) {
-    let [x, y, d, off] = pt(wx, wy, wz); const L = V.rx + 58, R0 = V.rx + V.rw - 58, T0 = V.ry + (V.ry < 5 ? 84 : 34), B = V.ry + V.rh - (V.rh > 420 ? 92 : 60);
+    let [x, y, d, off] = pt(wx, wy, wz); ox.font = face(fs); const hw = ox.measureText(text).width / 2 + fs * 1.6, L = V.rx + hw, R0 = V.rx + V.rw - hw, T0 = V.ry + (V.ry < 5 ? 84 : 34), B = V.ry + V.rh - (V.rh > 420 ? 92 : 60);
     if (!off && x > L && x < R0 && y > T0 && y < B) { pill(text, x, y, bg, fg, fs); return; }
     const cx = (L + R0) / 2, cy = (T0 + B) / 2, a = Math.atan2(y - cy, x - cx); x = clamp(x, L, R0); y = clamp(y, T0, B); for (let i = 0; i < 6 && used.some(u => Math.abs(u[0] - x) < 90 && Math.abs(u[1] - y) < fs * 2); i++) y += (y > cy ? -1 : 1) * fs * 2.1; used.push([x, y]);
     const w = pill(text, x, y, bg, fg, fs); const side = Math.abs(Math.cos(a)) > .5, ax = side ? x + Math.sign(Math.cos(a)) * (w / 2 + 3) : x, ay = side ? y : y + Math.sign(Math.sin(a)) * (fs * .85 + 3), k = fs * .55, t = side ? (Math.cos(a) > 0 ? 0 : Math.PI) : (Math.sin(a) > 0 ? 1.571 : -1.571);
@@ -789,14 +803,14 @@ const HUF = (() => {
     if (open || S.ph === 'build') {
       const fires = S.pieces.filter(p => p.state === 'slot' && p.fire > 0); fires.forEach(p => flag(p.x, 2.6, p.z, 'Fire', '#ff6a00', '#fff', 14 * u));
       S.pieces.filter(p => p.state === 'slot' && p.hp < 24 && !p.fire).slice(0, 3).forEach(p => { if (S.fr % 8 < 6) flag(p.x, 2.7, p.z, 'Falling', '#e02a2a', '#fff', 13 * u); });
-      for (const c of S.crit) if (!c.leave) flag(c.x, 1.5, c.z, c.kind === 'goat' ? 'Goat' : 'Reedkin', '#e02a2a', '#fff', 13 * u);
+      for (const c of S.crit) if (!c.leave) flag(c.x, 1.5, c.z, c.kind === 'goat' ? 'Goat' : c.kind === 'spawn' ? 'Spawn' : 'Reedkin', '#e02a2a', '#fff', 13 * u);
       for (const c of S.cust) if ((c.st === 'thief' && c.loot) || c.st === 'eat') flag(c.x, 2.6, c.z, c.st === 'eat' ? 'Desmond' : 'Thief', '#e02a2a', '#fff', 14 * u); else if (c.st === 'object') flag(c.x, 2.7, c.z, 'Objects', '#e02a2a', '#fff', 14 * u);
       if (S.phone && S.phone.st === 'ring') flag(S.phone.x, 1.9, S.phone.z, 'HER', '#ff3a7a', '#fff', 15 * u);
       if (S.dark > 0 && S.gen) flag(S.gen.x, 1.6, S.gen.z, 'Hit the generator', '#ffe45c', '#1c1626', 14 * u);
       if (open && S.rule === 'air' && S.prop) { if (S.air < .35) flag(S.prop.x, 2.7, S.prop.z - .5, 'Pump', '#e02a2a', '#fff', 15 * u); else { const [x, y, d, off] = pt(S.prop.x, 2.6, S.prop.z - .5); if (!off) ring(x, y, 12 * u, S.air, S.air > .5 ? '#7df09a' : '#ffd23c'); } }
       if (open && S.rule === 'plate' && S.prop && me && !me.plates) flag(S.prop.x, 1.7, S.prop.z - .5, 'Plates', '#26305e', '#fff', 13 * u); if (open && S.rule === 'beef' && !S.beef.on && !S.beef.by && !(S.beef.rest > 0)) flag(S.beef.x, 1.6, S.beef.z, 'Beef', '#f4ead8', '#1c1626', 13 * u);
       if (S.beef.on) { const [x, y, d, off] = pt(S.beef.x, 1.7, S.beef.z); if (!off) ring(x, y, 9 * u, S.beef.gigT / 17, '#f4ead8'); }
-      if (S.mark) { const [x, y, d, off] = pt(S.mark.x, 2.6, S.mark.z); if (!off) pill('Brick wants this', x, y, '#20e0e8', '#1c1626', 11 * u); }
+      if (S.mark) { const [x, y, d, off] = pt(S.mark.x, 2.6, S.mark.z); if (!off) pill('Brick wants this', clamp(x, V.rx + 72, V.rx + V.rw - 72), y, '#20e0e8', '#1c1626', 11 * u); }
       if (S.bills.length && S.coachCash) { const b = S.bills[0]; flag(b.x, .8, b.z, 'Pick it up', '#2f7f3f', '#fff', 13 * u); }
       if (open && me && me.cash >= 40) flag(TILL.x, 2.2, TILL.z - .9, 'Till', '#ffe45c', '#1c1626', 14 * u);
       if (S.ph === 'build' && me && !me.carry.length && S.slots.some(s => !s.piece) && S.dur0 !== 1 && S.i < 2) { flag(TARP.x, 1.8, TARP.z - 1, 'Old junk', '#2f7fd8', '#fff', 13 * u); if (S.pieces.some(p => p.state === 'pallet')) flag(PALLET.x, 1.8, PALLET.z, 'New junk', '#c8904c', '#1c1626', 13 * u); }
@@ -822,14 +836,14 @@ const HUF = (() => {
   }
 
   // ---------- loop ----------
-  let last = 0, paused = false, acc = 0, slowN = 0;
+  let fps = 60, last = 0, paused = false, acc = 0, slowN = 0;
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; Input.poll();
+    requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; Input.poll(); if (dt > 0 && !document.hidden) fps = fps * .95 + .05 / dt;
     if (!paused) update(dt); draw(paused ? 0 : dt);
     acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
-    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, quality, turnView, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
+    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
     pause(p) { paused = p; }, get paused() { return paused; },
     start() { size(); titleScene(); last = performance.now(); requestAnimationFrame(frame); }
   };

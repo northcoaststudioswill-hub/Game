@@ -67,6 +67,16 @@ const FX = (() => {
     if (!o.each) out.add(all.build(o.shadow !== false, o.fuzz)); out.userData.w = W; return out;
   }
 
+  // ---------- feelings: small stuffed things that float up ----------
+  const heart = (() => { const s = new T.Shape(); s.moveTo(0, -.42); s.bezierCurveTo(-.2, -.22, -.52, -.02, -.5, .22); s.bezierCurveTo(-.48, .48, -.12, .5, 0, .24); s.bezierCurveTo(.12, .5, .48, .48, .5, .22); s.bezierCurveTo(.52, -.02, .2, -.22, 0, -.42); return welded(new T.ExtrudeGeometry(s, { depth: .1, curveSegments: 8, bevelEnabled: true, bevelThickness: .09, bevelSize: .05, bevelSegments: 4 })); })();
+  const FEEL = { heart: () => { const k = new Kit(); k.add(heart, '#ff4a78', [0, 0, 0], [0, 0, 0], .62, 'stuff'); return k.build(false, 1); }, cash: () => letters('$', ['#5fc86a'], .85, { shadow: false, fuzz: 1 }), mad: () => letters('!', ['#e8322c'], 1, { shadow: false, fuzz: 1 }), huh: () => letters('?', ['#8a5aff'], .85, { shadow: false, fuzz: 1 }) }, pops = [], root = new T.Group();
+  function feel(kind, x, y, z) { let p = pops.find(p => p.t <= 0 && p.kind === kind); if (!p) { if (pops.length > 26) return; p = { kind, m: FEEL[kind]() }; p.m.traverse(o => { if (o.userData.fur != null) o.visible = o.userData.fur % 2 === 1; }); root.add(p.m); pops.push(p); } Object.assign(p, { t: 1.5, x: x + R(-.25, .25), y, z, s: R(-.4, .4), r: R(0, 6) }); p.m.visible = true; }
+  function feelings(dt) { for (const p of pops) if (p.t > 0) { p.t -= dt; const k = 1 - p.t / 1.5; p.m.position.set(p.x + Math.sin(k * 7 + p.r) * .14, p.y + Math.sqrt(k) * 1.25, p.z); p.m.rotation.y = Math.sin(k * 6 + p.r) * .8; p.m.rotation.z = p.s; p.m.scale.setScalar(Math.max(.001, Math.min(1, k * 8) * Math.min(1, p.t * 3) * .8)); if (p.t <= 0) p.m.visible = false; } }
+
+  // ---------- rain, from the leak ----------
+  const rain = (() => { const n = 1500, P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = R(-17, 17), y = R(0, 13), z = R(-11, 14); for (let j = 0; j < 2; j++) { P.set([x, y, z], i * 6 + j * 3); E[i * 2 + j] = j; } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('e', new T.BufferAttribute(E, 1));
+    const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: clock }, vertexShader: 'attribute float e; uniform float t; varying float a; void main(){ vec3 p=position; p.y=mod(p.y-t*(15.+fract(p.x*7.)*4.),13.)+e*1.05; p.x+=e*.1; a=mix(.85,.12,e); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(.82*1.3,.93*1.3,1.3,a); }' })); m.frustumCulled = false; m.visible = false; root.add(m); return m; })();
+
   // ---------- tools, so work looks like work ----------
   const TOOLS = {
     tape() { const k = new Kit(); k.add(G.torus(.13, .055, 22), '#c2c0ba', [0, -.02, .08], [0, 1.57, 0], 1, 'gloss').add(G.torus(.085, .02, 18), '#b88a54', [0, -.02, .08], [0, 1.57, 0], [1, 1, 3]).add(G.box(.09, .24, .012, .004), '#d0cec8', [0, -.2, .2], [.35, 0, 0], 1, 'gloss'); return k.build(); },
@@ -76,5 +86,5 @@ const FX = (() => {
   }, made = {};
   const tool = n => { if (!made[n]) made[n] = TOOLS[n](); return made[n].clone(); };
 
-  return { flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
+  return { root, rain, feel, feelings, flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
 })();
