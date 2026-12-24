@@ -3,6 +3,7 @@
 import { CLIPS } from '../src/animation/clips.js';
 import '../src/animation/clips-life.js';
 import { FOLEY } from '../src/game/sound/foley.js';
+import '../src/game/fight/noise.js'; // (adds its own to FOLEY)
 import { SETS } from '../src/game/life/sets.js';
 import { HELD } from '../src/game/life/held.js';
 import { BEATS, CAMPAIGN_DAYS, LOSABLE } from '../src/game/script.js';
@@ -51,11 +52,12 @@ export function routes(d, know) {
       if (!on) { next.push({ ...st, how: [...st.how, [m.id, 'off']] }); continue; }
       next.push({ S: miss('missed'), saw: st.saw, how: [...st.how, [m.id, 'missed']], text: st.text });
       const t1 = T0(), steps = soft(`${m.id}.play`, () => val(m.play, t1), []) || []; const said = speech(steps, t1, soft);
-      next.push({ S: miss('saw'), saw: { ...st.saw, [m.id]: 'saw' }, how: [...st.how, [m.id, 'saw']], text: [...st.text, { m: m.id, said, steps }] });
+      const cp = { cast: soft(`${m.id}.cast`, () => val(m.cast, T0()), {}) || {}, props: soft(`${m.id}.props`, () => val(m.props, T0()), {}) || {} };
+      next.push({ S: miss('saw'), saw: { ...st.saw, [m.id]: 'saw' }, how: [...st.how, [m.id, 'saw']], text: [...st.text, { m: m.id, said, steps, ...cp }] });
       if (H && (!H.when || soft(`${m.id}.hinge.when`, () => H.when(T), true))) {
         for (const p of H.scene ? soft(`${m.id}.scene`, () => paths(val(H.scene, T), T), []) : [{ picks: [], flags: val(H.set, T) || {}, said: [] }]) {
           const t = T0(); Object.assign(t.S, p.flags); soft(`${m.id}.hinge.done`, () => H.done?.(t)); const then = soft(`${m.id}.then`, () => val(H.then, t), []) || [], before = steps.filter(Boolean).slice(0, H.from ?? 0);
-          next.push({ S: t.S, saw: { ...st.saw, [m.id]: 'took' }, how: [...st.how, [m.id, 'took', p.picks]], text: [...st.text, { m: m.id, hinge: true, steps: [...before, ...then], said: [...speech(before, t, soft), ...p.said, ...speech(then, t, soft)] }] });
+          next.push({ S: t.S, saw: { ...st.saw, [m.id]: 'took' }, how: [...st.how, [m.id, 'took', p.picks]], text: [...st.text, { m: m.id, hinge: true, ...cp, steps: [...before, ...then], said: [...speech(before, t, soft), ...p.said, ...speech(then, t, soft)] }] });
         }
       }
     }
@@ -69,6 +71,7 @@ const speech = (steps, T, soft) => flatSteps(steps).filter((s) => s.say).map((s)
 /** Where a moment is, roughly, for clashes: [x, z] or null if only the game knows. */
 const HOUSE = { }; export const setHouses = (h) => Object.assign(HOUSE, h);
 function spotOf(at) { if (Array.isArray(at)) return typeof at[0] === 'string' ? HOUSE[at[0]] : [at[0], at[at.length > 2 ? 2 : 1]]; const [n, k] = String(at).split(':'); if (n === 'home' && isNaN(k)) return HOUSE[CAST[k]?.home] || null; return { canal: [-45, 0.7], windlass: [-45, -1.4], footing: [-58, 0.3], quay: [-77, -4.7], chapel: [-94, -14], gauge: [1.7, 5.1], stools: [-4.6, 4.2], north: [2.4, -5.4], heart: [0, 4.4], crank: [4, 0.7], ...Object.fromEntries(Object.entries({ records: 'Hall of Records', mender: 'The Mender', watch: 'Watch House', tavern: 'The Slack Spring', copperleaf: 'Copperleaf', workshop: 'Gearwright Hall', home: 'Rookery Row' }).map(([a, b]) => [a, HOUSE[b]])) }[n] || null; }
+const at0 = (d, m) => { try { return val(m.at, makeT(d, {}, false, {}, m.day, m.hours[0])); } catch (e) { return null; } };
 const nextDay = (d) => CAMPAIGN_DAYS.find((x) => x > d) || 100, lastDay = (b) => (b.only ? b.day : b.until ?? nextDay(b.day) - 1 + (b.day === 100 ? 1 : 0));
 const over = ([a, b], [c, e]) => Math.min(b, e) - Math.max(a, c);
 
@@ -86,19 +89,19 @@ export function lint(list) {
     for (const m of ms) {
       const w = `${id}.${m.id}`, [a, b] = m.hours; if (!CAMPAIGN_DAYS.includes(m.day)) x(`${w}: day ${m.day} is never played`); if (m.day < last) x(`${w}: out of order`); last = m.day; if (b - a < 1 || b - a > 3) x(`${w}: a window of ${(b - a).toFixed(1)} hours (1 to 3)`); if (!m.seen) x(`${w}: no \`seen\``);
       const at = typeof m.at === 'function' ? null : m.at; if (typeof at === 'string') { const [n, k] = at.split(':'); if (!(n === 'home' && CAST[k]) && !SPOTS.includes(n)) x(`${w}: nowhere is called ${at}`); } if (Array.isArray(at) && typeof at[0] === 'string' && !HOUSE[at[0]]) x(`${w}: no house is called ${at[0]}`);
-      if (m.day % 10 === 0 && m.day < 100 && over([a, b], [11.75, 12.5]) > 0) x(`${w}: during the winding`); if (m.day === 50 && over([a, b], [20.4, 23.5]) > 0) x(`${w}: during Lantern Night`); if (m.day === 100 && b > 19) x(`${w}: during the last evening`);
+      if (m.day % 10 === 0 && m.day < 100 && over([a, b], [11.75, 12.5]) > 0) x(`${w}: during the winding`); if (m.day === 50 && over([a, b], [20.4, 23.5]) > 0) x(`${w}: during Lantern Night`); if (d.who.some((k) => LOW.includes(k)) && ((m.day % 10 === 0 && m.day < 100 && over([a, b], [9.4, 14.5]) > 0) || (m.day === 50 && b > 18.2))) look(`${w}: the Low Water sets off early for ${m.day === 50 && b > 18.2 ? 'the lanterns (18.2)' : 'the winding (away from 9.4 to 14.5)'}`); if (m.day === 100 && b > 19) x(`${w}: during the last evening`);
     }
     // everything that can be said and done, by any way through it
     const R = [false, true].map((k) => routes(d, k)); for (const e of new Set(R.flatMap((r) => r.errors))) look(`could not be read without the game: ${e}`);
-    const got = new Set(R[0].states.map((s) => s.end)), knew = new Set(R[1].states.map((s) => s.end)); for (const k of Object.keys(d.ends)) if (k !== 'lost' && !got.has(k) && !knew.has(k)) x(`no way leads to ${k}`); for (const k of new Set([...got, ...knew])) if (k !== null && !d.ends[k]) x(`ends in ${k}, which isn't described`);
+    const got = new Set(R[0].states.map((s) => s.end)), knew = new Set(R[1].states.map((s) => s.end)); for (const k of Object.keys(d.ends)) if (k !== 'lost' && !got.has(k) && !knew.has(k)) if (d.ends[k].rare) say(id, ' ', `${k}: ${d.ends[k].rare}`); else x(`no way leads to ${k}`); for (const k of new Set([...got, ...knew])) if (k !== null && !d.ends[k]) x(`ends in ${k}, which isn't described`);
     const extra = [...knew].filter((k) => k && !got.has(k)); say(id, ' ', `endings ${[...got].join(', ')}${extra.length ? `; knowing: ${extra.join(', ')}` : ''}`);
     let most = 0; for (const s of R.flatMap((r) => r.states)) most = Math.max(most, s.text.reduce((n, t) => n + t.said.reduce((q, l) => q + count(l), 0), 0)); if (most > 480) x(`${most} words in all (480)`);
     for (const m of ms) {
       const w = `${id}.${m.id}`, T = R.flatMap((r) => r.states).flatMap((s) => s.text.filter((t) => t.m === m.id)), n = (h) => Math.max(0, ...T.filter((t) => !!t.hinge === h).map((t) => t.said.reduce((q, l) => q + count(l), 0))), secs = T.map((t) => length(t.steps)), lo = Math.min(...secs), hi = Math.max(...secs);
       if (n(false) > (m.hinge ? 110 : 60)) x(`${w}: ${n(false)} words (${m.hinge ? 110 : 60})`); if (n(true) > 110) x(`${w}: ${n(true)} words with the hinge (110)`); say(w, ' ', `${n(false)}${m.hinge ? `/${n(true)}` : ''} words, ${lo.toFixed(0)}${hi - lo > 1 ? `-${hi.toFixed(0)}` : ''} s, day ${m.day}, ${m.hours.join('-')}`); const plain = T.filter((t) => !t.hinge).map((t) => length(t.steps)); if (Math.max(...plain) > 34 || Math.min(...plain) < 9) look(`${w}: about ${Math.min(...plain).toFixed(0)} to ${Math.max(...plain).toFixed(0)} seconds (12 to 30)`);
-      const tt = makeT(d, {}, false, {}, m.day, m.hours[0]); let cast = {}, props = {}; try { cast = val(m.cast, tt) || {}; props = val(m.props, tt) || {}; } catch (e) { look(`${w}: cast ${e.message}`); } const who = (k, s) => { if (!(k in cast)) x(`${w}: ${k} does something and isn't in the cast (${JSON.stringify(s).slice(0, 60)})`); };
+      const cast = Object.assign({}, ...T.map((t) => t.cast)), props = Object.assign({}, ...T.map((t) => t.props));
       for (const k in cast) if (!CAST[k]) x(`${w}: nobody is called ${k}`); for (const [k, q] of Object.entries(props)) { const kind = Array.isArray(q) ? q[0] : q; if (typeof kind === 'string' && !SETS[kind] && !HELD[kind.split(':')[0]]) x(`${w}: prop ${k} is a ${kind}, and there is no such thing`); }
-      const done = new Set(); for (const s of flatSteps(T.flatMap((t) => t.steps))) { const key = JSON.stringify(s); if (done.has(key)) continue; done.add(key); const verb = ['say', 'go', 'look', 'turn', 'clip', 'put', 'in', 'out', 'wear', 'swap', 'hide', 'show', 'stop', 'over', 'until', 'sound', 'do', 'wait'].find((v) => s[v] !== undefined); if (!verb) { x(`${w}: a step that is nothing: ${key.slice(0, 80)}`); continue; }
+      const done = new Set(); for (const [s, t] of T.flatMap((t) => flatSteps(t.steps).map((s) => [s, t]))) { const { cast, props } = t, who = (k, s) => { if (!(k in cast)) x(`${w}: ${k} does something and isn't in the cast (${JSON.stringify(s).slice(0, 60)})`); }; const key = JSON.stringify([s, Object.keys(cast)]); if (done.has(key)) continue; done.add(key); const verb = ['say', 'go', 'look', 'turn', 'clip', 'put', 'in', 'out', 'wear', 'swap', 'hide', 'show', 'stop', 'over', 'until', 'sound', 'do', 'wait'].find((v) => s[v] !== undefined); if (!verb) { x(`${w}: a step that is nothing: ${key.slice(0, 80)}`); continue; }
         if (['say', 'go', 'look', 'turn', 'clip', 'in', 'out', 'stop', 'over'].includes(verb)) who(s[verb], s); for (const n of [s.clip && s.name, s.go && s.over, s.over && !s.go && !s.put && s.name]) if (n && !CLIPS[n]) x(`${w}: no clip is called ${n}`); if (s.sound && !FOLEY[s.sound]) x(`${w}: no sound is called ${s.sound}`);
         for (const n of [s.put, s.hide, s.show, s.wear, s.swap, s.swap && s.to]) if (n && !props[n]) x(`${w}: no prop is called ${n}`); if (s.put && s.in && s.in !== 'ilse') who(s.in, s); }
       for (const k in cast) { if (cast[k] === null) continue; // is the story already using them?
@@ -108,7 +111,7 @@ export function lint(list) {
       for (const t of new Set(T.flatMap((q) => q.said))) if (/(^|\s)'|"|\.\.\./.test(t)) look(`${w}: straight quotes or dots in “${t}”`);
     }
   }
-  const M = list.length === all.length || !list.length ? all.flatMap((d) => d.moments.map((m) => ({ k: `${d.id}.${m.id}`, m, p: spotOf(val(m.at, {})) }))) : []; const pairs = []; M.forEach((a, i) => M.slice(i + 1).forEach((b) => { if (a.m.day === b.m.day && over(a.m.hours, b.m.hours) >= 0.5 && a.p && b.p) { const d = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]); if (d > 24) pairs.push(`${a.k} / ${b.k} (day ${a.m.day}, ${d.toFixed(0)} m)`); } }));
+  const M = list.length === all.length || !list.length ? all.flatMap((d) => d.moments.map((m) => ({ k: `${d.id}.${m.id}`, m, p: spotOf(at0(d, m)) }))) : []; const pairs = []; M.forEach((a, i) => M.slice(i + 1).forEach((b) => { if (a.m.day === b.m.day && over(a.m.hours, b.m.hours) >= 0.5 && a.p && b.p) { const d = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]); if (d > 24) pairs.push(`${a.k} / ${b.k} (day ${a.m.day}, ${d.toFixed(0)} m)`); } }));
   if (M.length) lines.push(`${pairs.length < 4 ? 'look  ' : '      '} pairs that share an hour at opposite ends of town: ${pairs.length}${pairs.length ? `\n         ${pairs.join('\n         ')}` : ''} (four wanted)`);
   return { bad, lines };
 }
