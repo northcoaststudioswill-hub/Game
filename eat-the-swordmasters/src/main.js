@@ -714,7 +714,8 @@ const ring = new Ringside({
     run = r;
     acc = 0;
     fx.off = s.A.id ? (x, z) => offLand(s.A, x, z) > -0.2 : null;
-    if (!like) {
+    if (!like && s.pellrun) (you.dispose(), (you = pell.other(s)));
+    else if (!like) {
       you.dispose();
       you = new Squid(scene);
       (r.eaten || []).forEach((k) => you.mutate(k));
@@ -964,6 +965,9 @@ const pell = new PellPlay({
     s.assist = opt.parry;
     lastH = progK = '';
   },
+  sim: () => sim,
+  watching: () => !!ring.on,
+  seeAgain: () => seeAgain(),
   sh: (v) => sh(v),
   later: (f, ms) => later(f, ms),
   mode: (m) => ((mode = m), hud()),
@@ -976,7 +980,6 @@ const pell = new PellPlay({
   tell: (el, who, text) => tale.tell([{ el, who, text, wait: 0.25 }], nod),
   ask: askThem,
   npc: seatThem,
-  prop: () => {},
   endMeet: () => endMeet(),
   intro: introduce,
   climb: (a, b) => climb(a, b),
@@ -2568,8 +2571,8 @@ function huntOver(r, how) {
   });
 }
 function onEvent(v) {
-  if (pell.on && pell.event(v)) return;
-  const rung = !pell.on && ring.event(v);
+  if (sim.pellrun && pell.event(v)) return;
+  const rung = !sim.pellrun && ring.event(v);
   if (run && !tut && !rung && !run.kidL && !pell.on) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);

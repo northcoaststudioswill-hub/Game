@@ -9,8 +9,8 @@ import * as T from './pelltalk.js';
 import { PellRig, look } from './pellrig.js';
 import { habits, NAME } from './pellslime.js';
 import { make } from './pellsound.js';
-import { PICS } from './pellscenes.js';
-import { PLACES } from './wideground.js';
+import { PICS, standing } from './pellscenes.js';
+import { PLACES, put } from './wideground.js';
 import { homeground } from './ring.js';
 import { MASTERS, FLOORS, DIFFS } from './data.js';
 import { INKCOL } from './rigs.js';
@@ -200,6 +200,16 @@ export class PellPlay {
     this.you = r;
     return r;
   }
+  // the body for somebody else's fight, which is being watched
+  other(s) {
+    look.you = s.pellyou || look.you;
+    const r = new PellRig(this.c.scene);
+    r.pl = () => (this.c.stage.on ? null : s.p.pl);
+    r.worn = () => s.p.pell;
+    r.seams = () => s.plSeams().length > 0;
+    r.wearing(s.p.pell);
+    return (this.you = r);
+  }
   // main.js's words for things, put into yours, and put back
   names(on) {
     const W = { 't-gd': ['Parry', 'Catch'], 't-da': ['Dash', 'Hop'], 't-te': ['Art', 'Click'], 't-atk': ['Cut', 'Draw'] };
@@ -211,6 +221,7 @@ export class PellPlay {
     d.textContent = on ? 'Over you go' : this.dead0;
   }
   off() {
+    this.unstand();
     this.on = false;
     this.run = this.tut = null;
     delete document.body.dataset.pellrun;
@@ -251,6 +262,7 @@ export class PellPlay {
   }
   story(page, name, then) {
     const c = this.c;
+    this.unstand();
     c.stage.stop();
     c.wipeRigs();
     this.sim.clearField();
@@ -268,6 +280,7 @@ export class PellPlay {
     const c = this.c,
       L = this.L,
       day = L.n;
+    this.unstand();
     c.wipeRigs();
     this.run = null;
     c.setRun(null);
@@ -519,6 +532,7 @@ export class PellPlay {
     const c = this.c,
       run = this.run,
       f = run.floor;
+    this.unstand();
     c.cine(null);
     c.wipeRigs();
     this.snap();
@@ -582,6 +596,7 @@ export class PellPlay {
   master(last) {
     const c = this.c,
       run = this.run;
+    this.unstand();
     c.wipeRigs();
     this.snap();
     const e = PR.enterMaster(this.sim, run, last),
@@ -784,8 +799,11 @@ export class PellPlay {
         run.room < PR.rooms(run) ? this.doors() : c.wipe(() => this.floorOr());
       };
     s.clearField();
+    put(s, null);
     s.p.x = -1;
     this.worldFor(null);
+    s.p.a = 0.5;
+    this.stand(k, 0.6, -0.4);
     c.cine({ k: 'beach' });
     c.A.music(f, 0);
     c.mode('cards');
@@ -865,7 +883,7 @@ export class PellPlay {
     this.L.told['m_' + id] = 1;
     Object.assign(s.p, { x: -1.5, z: 1.1, a: PI / 2 - 0.4 });
     c.npc(M.k ? [{ k: M.k, x: 1.5, z: 0.6, a: -PI / 2 + 0.7 }, ...(M.n ? [{ k: M.k, x: 4.0, z: 0.1, a: -PI / 2 + 0.3 }] : [])] : [], { name: M.name }); // prettier-ignore
-    c.prop(id);
+    this.stand(id, 1.4, 0.2);
     c.cine({ k: 'kneel', e: { x: 1.4, z: 0.6, k: 'npc' } });
     c.mode('choice');
     c.A.play('knock');
@@ -878,6 +896,21 @@ export class PellPlay {
       if (r && r.fold) L.push(`And it folds: ${FOLD[r.fold].name}. ${FOLD[r.fold].desc}`);
       c.cards(L, () => (c.endMeet(), on()), M.name);
     });
+  }
+  // something that is standing about here, until it is not
+  stand(id, x, z) {
+    this.unstand();
+    const m = standing(id);
+    if (!m) return;
+    m.position.set(x, 0, z);
+    this.c.scene.add(m);
+    this.prop = m;
+  }
+  unstand() {
+    if (!this.prop) return;
+    this.c.scene.remove(this.prop);
+    this.prop.traverse((o) => o.geometry && o.geometry.dispose());
+    this.prop = null;
   }
   landing() {
     const c = this.c,
@@ -922,6 +955,7 @@ export class PellPlay {
       $('ch-eat-d').textContent = `${DRAWS[k].name} stays in here with you. Empty, plant your foot, and out it comes. You have a little less room to catch in.`;
       $('ch-sp-d').textContent = `Handle first. It mends half of you, and they do something for you. ${MENDS[k].name}: ${MENDS[k].desc}`;
       c.payDone();
+      c.seeAgain();
       c.show('choice', '#ch-sp');
       c.tell($('ch-l'), k, L);
     }, 1850); // prettier-ignore
@@ -1193,7 +1227,7 @@ export class PellPlay {
 
   // ------------------------------------------------------------ every step, while it is your fight
   step() {
-    if (!this.on) return;
+    if (!this.on || this.c.watching()) return;
     const s = this.sim,
       p = s.p,
       q = p.pl;
@@ -1220,7 +1254,8 @@ export class PellPlay {
   event(v) {
     const c = this.c,
       { fx, A } = c,
-      s = this.sim,
+      seen = c.watching(), // it has all happened before: only what it looks like
+      s = c.sim(),
       p = s.p,
       e = v.e,
       y = this.you,
@@ -1228,13 +1263,14 @@ export class PellPlay {
       sh = v.sh,
       burst = (x, z, n, k = 0xffc93d, o = {}) => fx.burst(x, 1.1, z, n, 0, TAU, o.v || 7, k, { up: 4, s: 0.1, T: 0.45, ...o });
     c.from((v.x ?? (e ? e.x : p.x)) - c.focus.x);
+    if (seen) c.ring(v);
     switch (v.k) {
       case 'guard':
         make(A, 'plopen');
         return true;
       case 'parry': {
         // in it goes
-        this.caught(v.b);
+        if (!seen) this.caught(v.b);
         A.play('parry', { n: p.streak, w: 'drowned' });
         make(A, 'plin');
         if (p.streak > 2 && p.streak % 5 === 3) A.sting('chain');
@@ -1477,13 +1513,13 @@ export class PellPlay {
         return true;
       case 'spawn':
       case 'guest':
-        if (v.k === 'guest') return (this.guest(e), true);
+        if (v.k === 'guest') return (seen || this.guest(e), true);
         return false;
       case 'left':
         A.play('left');
         burst(e.x, e.z, 20, INKCOL[e.k] ?? 0xffffff, { up: 5 });
         fx.splat(e.x, e.z, 0.8, 0x7a3bd0);
-        {
+        if (!seen) {
           const M = T.WET.meet[this.wetN()] || T.WET.after[this.wetN() % T.WET.after.length];
           this.parting = M.left;
           this.L.wets = this.wetN() + 1;
@@ -1492,25 +1528,26 @@ export class PellPlay {
         }
         return true;
       case 'clear':
+        if (seen) return true;
         c.ring(v);
         this.cleared();
         return true;
       case 'kneel':
-        c.ring(v);
+        if (!seen) c.ring(v);
         A.play('break');
         fx.ring(e.x, e.z, 0.4, 7, 0.9, 0xffffff, 0.9);
         c.sh(0.8);
         c.clearMarks();
         c.jolt(v);
         c.pay(v);
-        this.kneeled(e);
+        if (!seen) this.kneeled(e);
         return true;
       case 'dead':
-        c.ring(v);
+        if (!seen) c.ring(v);
         A.play('break');
         fx.burst(p.x, 0.8, p.z, 26, 0, TAU, 7, 0x8a2250, { s: 0.13, up: 6 });
         fx.burst(p.x, 1.2, p.z, 14, 0, TAU, 5, 0xffc93d, { s: 0.1, up: 7 });
-        this.died();
+        if (!seen) this.died();
         return true;
     }
     return v.k.startsWith('pl');
@@ -1572,7 +1609,7 @@ export class PellPlay {
 
   // ------------------------------------------------------------ what is on the screen while you fight
   hud() {
-    if (!this.on || !this.run) return;
+    if (!this.on || !this.run || this.c.watching()) return;
     const s = this.sim,
       p = s.p,
       q = p.pl,

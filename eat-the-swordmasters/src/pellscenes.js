@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { C, clamp, lerp, TAU } from './gfx.js';
 import { SCENES } from './scenes.js';
-import { box, orb, cyl, cone, hoop, poly, disc, spun } from './kit.js';
+import { Kit, box, orb, cyl, cone, hoop, poly, disc, spun } from './kit.js';
 import { stairway } from './rooms.js';
 import { blade } from './pellrig.js';
 import { PAL } from './world.js';
@@ -133,6 +133,96 @@ const drizzle = (S, n = 0.7) => {
   if (Math.random() < n)
     S.fx.p((Math.random() - 0.5) * 4, 7 + Math.random() * 2, -1 + Math.random() * 2, 0, -9, 0, 0x7de3ff, 0.05, 0.8, 6);
 };
+
+// ---------------------------------------------------------------- things that are standing about on it
+function boot(k) {
+  k.add(
+    spun(
+      'pl_bt',
+      [
+        [0.9, 0],
+        [0.95, 0.1],
+        [0.8, 1.7],
+        [0.92, 2.2],
+        [0.84, 2.24],
+        [0.7, 1.7],
+      ],
+      16,
+    ),
+    0x8a4a3a,
+    { p: [-0.35, 0, -0.4], s: [0.95, 1, 0.85] },
+  );
+  k.add(orb(14, 10), 0x8a4a3a, { p: [0.75, 0.5, -0.3], s: [1.05, 0.55, 0.7] }).add(box(), INK, {
+    p: [0.3, 0.07, -0.35],
+    s: [2.6, 0.16, 1.5],
+  });
+  for (let i = 0; i < 4; i++)
+    k.add(box(), CREAM, { p: [0.34, 1.0 + i * 0.26, 0.16 - i * 0.03], s: [0.5, 0.05, 0.05], r: [0, 0.4, i % 2 ? 0.4 : -0.4] });
+  k.add(box(), GOLD, { p: [-0.52, 1.15, 0.36], s: [0.42, 0.46, 0.1] }).add(box(), 0xffe45c, {
+    p: [-0.52, 1.15, 0.4],
+    s: [0.32, 0.36, 0.08],
+    glow: 1,
+  });
+}
+const wood = (k, x, y, z, w, h, d, c = WOOD, r) => k.add(box(), c, { p: [x, y, z], s: [w, h, d], ...(r ? { r } : {}) });
+export const PROPS = {
+  boot,
+  // a door, with nobody on this side of it but you
+  whistle(k) {
+    wood(k, 0, 1.45, -0.3, 1.9, 3.0, 0.2, INK);
+    wood(k, 0, 1.4, -0.2, 1.6, 2.75, 0.16, 0x2f7a8e);
+    for (const [x, y] of [[-0.38, 2.05], [0.38, 2.05], [-0.38, 0.85], [0.38, 0.85]]) wood(k, x, y, -0.1, 0.56, 0.9, 0.06, 0x3b93a8);
+    for (let i = 0; i < 3; i++) k.add(orb(8, 5), INK, { p: [-0.16 + i * 0.16, 1.5, -0.09], s: [0.055, 0.07, 0.03], glow: 1 });
+    k.add(orb(10, 8), GOLD, { p: [0.62, 1.35, 0], s: 0.1 });
+    wood(k, 0, 0.05, 0.25, 2.1, 0.12, 0.7, 0xc98a52);
+  },
+  // it has been sitting here
+  prints(k) {
+    k.add(disc(26), 0x7a3bd0, { p: [0, 0.03, 0.1], s: [1.35, 0.85, 1], r: [-PI / 2, 0, 0], glow: 0.8 }).add(disc(24), 0xb48cf0, { p: [-0.1, 0.035, 0.05], s: [1.05, 0.62, 1], r: [-PI / 2, 0, 0], glow: 0.8 });
+    for (let i = 0; i < 9; i++) k.add(disc(12), 0x7a3bd0, { p: [1.3 + (i % 3) * 0.3 + i * 0.1, 0.03, -0.5 + (i % 3) * 0.45], s: [0.17, 0.12, 1], r: [-PI / 2, 0, 0], glow: 0.8 });
+    // in somebody else's hand
+    for (let l = 0; l < 3; l++) for (let i = 0; i < [4, 3, 4][l]; i++) k.add(cyl(1, 1, 5), INK, { p: [-0.55 + i * 0.26 + 0.05 * sin(i * 5 + l), 0.05, -0.28 + l * 0.3], s: [0.022, 0.2, 0.022], r: [PI / 2, 0, 0.5 * sin(i * 3 + l * 2)], glow: 1 });
+    wood(k, 0.1, 0.16, -1.15, 3.6, 0.32, 0.5, 0xc98a52);
+  },
+  // it was leaning there before there was a corner
+  elder(k) {
+    const P = [[0.0, 0], [0.24, 0.05], [0.26, 0.3], [0.32, 1.6], [0.4, 2.5], [0.46, 2.6], [0.4, 2.7]];
+    k.add(spun('pl_old', P, 14), 0x7a6a86, { p: [0.2, 0, -0.3], s: [1.1, 1, 0.85], r: [-0.06, 0, 0.16] });
+    for (const y of [0.9, 1.05, 2.0]) k.add(hoop(0.14, TAU, 18), 0x9c8a6a, { p: [0.2 - y * 0.16, y, -0.3 - y * 0.06], s: [0.4, 0.33, 0.33], r: [PI / 2, 0, 0.16] });
+    wood(k, 1.35, 1.6, -0.7, 0.2, 3.2, 1.6, 0x8a4a3a);
+    for (let i = 0; i < 6; i++) k.add(cyl(1, 1, 4), 0xffffff, { p: [0.55 + 0.1 * i, 2.6 - 0.18 * i, -0.35], s: [0.008, 0.9 - 0.1 * i, 0.008], r: [0, 0, 1.0 + 0.1 * i] });
+  },
+  pl_line(k) {
+    for (const x of [-1.5, 2.1]) k.add(cyl(1, 1, 7), WOOD, { p: [x, 0, -0.8], s: [0.07, 2.9, 0.07] });
+    k.add(cyl(1, 1, 5), CREAM, { p: [-1.5, 2.72, -0.8], s: [0.016, 3.6, 0.016], r: [0, 0, -PI / 2] });
+    for (let i = 0; i < 5; i++) k.add(box(), i % 2 ? 0xffffff : 0xe8f4ff, { p: [-0.35 + i * 0.36, 1.86, -0.8 + 0.05 * (i % 2)], s: [0.38, 1.7, 0.05], hang: 1, sway: 1.3, base: 2.7 });
+    k.add(box(), 0xffffff, { p: [-1.05, 2.42, -0.78], s: [0.16, 0.42, 0.06], hang: 1, sway: 1.3, base: 2.7 }).add(orb(8, 6), 0xffffff, { p: [-0.95, 2.2, -0.76], s: [0.19, 0.1, 0.07], hang: 1, sway: 1.3, base: 2.7 }).add(box(), RED, { p: [-1.05, 2.58, -0.76], s: [0.17, 0.08, 0.07], hang: 1, sway: 1.3, base: 2.7 });
+    k.add(spun('pl_bk', [[0.7, 0], [1, 0.6], [0.92, 0.62], [0.62, 0.06]], 14), 0xe8964a, { p: [1.5, 0, 0.5], s: [0.5, 0.6, 0.5] });
+  },
+  pl_box(k) {
+    wood(k, 0.6, 0.6, -0.2, 2.0, 1.2, 1.1, 0xb5733c);
+    wood(k, 0.6, 1.24, -0.2, 2.15, 0.14, 1.25, 0x8a4a3a);
+    wood(k, 0.6, 1.32, -0.2, 0.9, 0.05, 0.22, INK);
+    wood(k, 0.6, 0.72, 0.37, 1.1, 0.42, 0.04, CREAM);
+    for (let i = 0; i < 5; i++) wood(k, 0.24 + i * 0.18, 0.72 + 0.03 * (i % 2), 0.4, 0.1, 0.16, 0.02, INK);
+    for (const [x, c, r] of [[0.35, RED, 0.2], [0.62, 0x23c7c0, -0.05], [0.85, GOLD, -0.3]]) k.add(cyl(1, 1, 7), INK, { p: [x, 1.3, -0.2], s: [0.05, 0.55, 0.05], r: [0, 0, r] }).add(orb(8, 6), c, { p: [x - sin(r) * 0.6, 1.88, -0.2], s: 0.1 });
+    k.add(orb(10, 7), 0xff9ad0, { p: [1.85, 0.16, 0.5], s: [0.26, 0.16, 0.2] }).add(cone(8), 0x2f7a8e, { p: [-0.8, 0, 0.3], s: [0.14, 1.5, 0.14], r: [0, 0, 0.35] });
+  },
+  pl_basket(k) {
+    // an armchair, with a needle in the arm of it
+    wood(k, 0.8, 0.45, -0.3, 1.5, 0.5, 1.2, 0xff5fa8);
+    wood(k, 0.8, 1.2, -0.85, 1.5, 1.4, 0.3, 0xff8ac0, [-0.1, 0, 0]);
+    for (const x of [-0.02, 1.62]) wood(k, x, 0.75, -0.3, 0.3, 0.7, 1.25, 0xff8ac0);
+    k.add(orb(12, 8), 0xffc9dd, { p: [0.8, 0.78, -0.2], s: [0.6, 0.16, 0.5] }).add(cyl(1, 1, 5), 0xffffff, { p: [-0.02, 1.05, 0.1], s: [0.016, 0.42, 0.016], r: [0.3, 0, 0.2] });
+    k.add(spun('pl_bk', [[0.7, 0], [1, 0.6], [0.92, 0.62], [0.62, 0.06]], 14), 0xe8964a, { p: [-0.75, 0, 0.55], s: [0.5, 0.66, 0.5] }).add(orb(8, 6), 0x7de3ff, { p: [-0.88, 0.46, 0.55], s: 0.2 }).add(orb(8, 6), RED, { p: [-0.6, 0.46, 0.45], s: 0.18 }).add(orb(8, 6), 0xc8f03c, { p: [-0.7, 0.5, 0.72], s: 0.16 });
+  },
+}; // prettier-ignore
+export function standing(id) {
+  if (!PROPS[id]) return null;
+  const k = new Kit();
+  PROPS[id](k);
+  return k.mesh();
+}
 
 // ---------------------------------------------------------------- the stair
 function steps(S, o = {}) {
@@ -421,12 +511,7 @@ export const PICS = {
   boot(S) {
     S.world.set('tide', 0);
     away(S);
-    S.prop((k) => {
-      k.add(spun('pl_bt', [[0.9, 0], [0.95, 0.1], [0.8, 1.7], [0.92, 2.2], [0.84, 2.24], [0.7, 1.7]], 16), 0x8a4a3a, { p: [-0.35, 0, -0.4], s: [0.95, 1, 0.85] });
-      k.add(orb(14, 10), 0x8a4a3a, { p: [0.75, 0.5, -0.3], s: [1.05, 0.55, 0.7] }).add(box(), INK, { p: [0.3, 0.07, -0.35], s: [2.6, 0.16, 1.5] });
-      for (let i = 0; i < 4; i++) k.add(box(), CREAM, { p: [0.34, 1.0 + i * 0.26, 0.16 - i * 0.03], s: [0.5, 0.05, 0.05], r: [0, 0.4, i % 2 ? 0.4 : -0.4] });
-      k.add(box(), GOLD, { p: [-0.52, 1.15, 0.36], s: [0.42, 0.46, 0.1] }).add(box(), 0xffe45c, { p: [-0.52, 1.15, 0.4], s: [0.32, 0.36, 0.08], glow: 1 });
-    }); // prettier-ignore
+    S.prop(boot);
     const p = S.add('pellsoft', { x: -0.35, y: 1.72, z: -0.35, a: 0.2 });
     S.fn = (t) => {
       p.a = 0.7 * sin(t * 0.5);

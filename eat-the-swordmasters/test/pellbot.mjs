@@ -297,7 +297,7 @@ export function climb(o) {
   const won = go(() => PR.enterMaster(sim, run, true), 'slimy');
   return { ...rec, done: won ? 1 : 0, run, sim, hp: sim.p.hp / sim.p.max };
 }
-export const life = (n = 1) => ({ deeds: { cut: 900 * n, heavy: 300 * n, parry: 120 * n, slip: 60 * n, tech: 60 * n, tech_reed: 20, tech_abbot: 12 }, blade: 'drowned', m: Object.fromEntries(Object.keys(MASTERS).map((k) => [k, { ate: 1, spared: 1 }])), lastHunt: { eaten: ['reed', 'abbot'] }, pellrun: { v: 1, n } }); // prettier-ignore
+export const life = (n = 1) => ({ deeds: { cut: 900 * n, heavy: 300 * n, parry: 120 * n, slip: 60 * n, tech: 60 * n, tech_reed: 20, tech_abbot: 12 }, blade: 'drowned', m: Object.fromEntries(Object.keys(MASTERS).map((k) => [k, { ate: 1, spared: 1 }])), lastHunt: { eaten: ['reed', 'abbot'] }, pellrun: { v: 1, n, won: n > 2 ? 1 : 0 } }); // prettier-ignore
 void DT;
 // node test/pellbot.mjs 12 swim            tables for all four kinds of hands
 if (process.argv[1] && process.argv[1].endsWith('pellbot.mjs')) {

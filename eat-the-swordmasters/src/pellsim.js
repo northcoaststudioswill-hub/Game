@@ -159,9 +159,9 @@ export class PellSim extends Sim {
     const f = this.floor,
       big = clamp((e.d.hp || 700) / 850, 0.86, 1.14),
       d = this.diff.hp;
-    e.hp = e.max = (2150 + 700 * f) * big * d;
+    e.hp = e.max = (2250 + 850 * f) * big * d;
     e.postMax = clamp(e.d.post || 200, 180, 270) * (1.35 + 0.14 * f);
-    e.dmgK = (1.05 + 0.17 * f) * this.diff.dmg;
+    e.dmgK = (1.12 + 0.18 * f) * this.diff.dmg;
   }
   guest(k) {
     const e = super.guest(k);
@@ -176,7 +176,7 @@ export class PellSim extends Sim {
     this.plLast = id === 'slimy' ? 1 : 0;
     const e = super.startMaster(id, floor, B);
     if (id === 'slimy') {
-      e.hp = e.max = 7000 * this.diff.hp;
+      e.hp = e.max = 8200 * this.diff.hp;
       e.postMax = 480;
       e.dmgK = 1.62 * this.diff.dmg;
     }
