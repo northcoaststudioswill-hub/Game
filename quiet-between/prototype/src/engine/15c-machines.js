@@ -24,6 +24,7 @@ const MACH = (() => {
       { const l = lim('Leg'); hang(s + 'Leg', new THREE.SphereGeometry(.08 * W, 10, 8), D); for (const z of [-.045, .045]) hang(s + 'Leg', cyl(.032 * W, l), z < 0 ? Sx : D, 0, -l / 2, z * W); hang(s + 'Leg', bevel(.13 * W, l * .5, .06, .9), body, sx * .02, -l * .4, .085 * W); }
       { const l = lim('Knee'); hang(s + 'Knee', cyl(.06 * W, .15 * W), Sx, 0, 0, 0, 0, 0, Math.PI / 2); hang(s + 'Knee', cyl(.04 * W, l), D, 0, -l / 2, 0); hang(s + 'Knee', bevel(.15 * W, l * .72, .17 * W, .66), body, 0, -l * .58, .01); hang(s + 'Knee', cyl(.016, l * .7), Sx, 0, -l * .45, -.095 * W); }
       { const b = J[s + 'Ankle'], y = b ? b.min.y : -.08; hang(s + 'Ankle', bevel(.15 * W, .07, .3 * W, .8), D, 0, y + .036, .05); hang(s + 'Ankle', bevel(.155 * W, .02, .31 * W), Sx, 0, y + .012, .05); } }
+    h.plates = ['rArm', 'lKnee', 'rFore', 'lLeg'].map(k => P[k] && P[k].children.find(c => c.isMesh && c.visible && c.material === body)).filter(Boolean); // what comes off it as it's hurt (16f)
     return e; }
   return { dress };
 })();

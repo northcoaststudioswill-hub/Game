@@ -5,7 +5,8 @@ function attackers() { return enemies.filter(e => e.alive && (e.state === 'windu
 function updateEnemy(e, dt) {
   if (ZG.on) { ZG.enemy(e, dt); return; } // no floor: they fly (37c)
   if (e.yield) { yieldTick(e, dt); return; } // he's had enough (16e)
-  e.st += dt; e.cd -= dt; e.wake -= dt; balanceTick(e, dt); hurtTick(e, dt); if (e.alive) noticeHer(e);
+  if (e.stop) { stopTick(e, dt); return; } // a machine running down (16f)
+  e.st += dt; e.cd -= dt; e.wake -= dt; balanceTick(e, dt); hurtTick(e, dt); bossTick(e, dt); if (e.alive) noticeHer(e);
   const TG_ = e.alive ? enemyTarget(e) : { x: player.x, z: player.z, ally: null }, dx = TG_.x - e.x, dz = TG_.z - e.z, d = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), T = e.T;
   let sp = 0, mvA = toP;
   // physics: knockback arcs, gravity, walls
@@ -35,23 +36,25 @@ function updateEnemy(e, dt) {
   else if (e.state === 'stagger') { if (e.st > .4) { e.state = 'idle'; e.cd = Math.max(e.cd, .4); } }
   else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (feintTick(e)) { } else if (e.st > windupOf(e)) { e.state = 'strike'; e.st = 0; if (e.mv) moveGo(e, d); else { e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; } SFX.swing(); } }
   else if (e.state === 'strike') {
-    if (!e.struck && e.st > (e.mv ? e.mv.hit : .08)) { e.struck = true; if (d < reachOf(e) + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) { const dm = e.mv ? Math.max(3, Math.round(T.dmg * e.mv.d)) : T.dmg; if (TG_.ally) allyHurt(TG_.ally, dm); else if (hurtPlayer(dm, dx / (d || 1), dz / (d || 1)) && e.mv) moveLand(e, dx / (d || 1), dz / (d || 1)); } }
-    const du = e.mv ? e.mv.dur : .35; if (e.state !== 'strike') { } else if (e.st > du && swingAgain(e, d)) { } else if (e.st > du) { e.state = 'idle'; e.mv = null; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
+    if (!e.struck && e.st > (e.mv ? e.mv.hit : .08)) { e.struck = true; if (e.mv && e.mv.all) smash(e); if (d < reachOf(e) + (e.mv && e.mv.all ? 0 : .3) && yGap(e) < 1.7 && (e.mv && e.mv.all || Math.abs(angDiff(e.yaw, toP)) < 1)) { const dm = e.mv ? Math.max(3, Math.round(T.dmg * e.mv.d)) : T.dmg; if (TG_.ally) { allyHurt(TG_.ally, dm); allyKnock(TG_.ally, e.x, e.z); } else if (hurtPlayer(dm, dx / (d || 1), dz / (d || 1)) && e.mv) moveLand(e, dx / (d || 1), dz / (d || 1)); } }
+    const du = e.mv ? e.mv.dur : .35; if (e.state !== 'strike') { } else if (e.st > du && swingAgain(e, d)) { } else if (e.st > du) { const m = e.mv && e.mvk; e.state = 'idle'; e.mv = null; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; swingOver(e, m); }
   }
   else if (e.state === 'hold') { if (HELD.e !== e) { e.state = 'idle'; e.cd = 1; } } // arms round her: 16e has them both
   else if (e.state === 'aim') {
     e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
     if (!e.aimLine) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); e.aimLine = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .8 })); scene.add(e.aimLine); }
     e.aimLine.visible = true; const pa = e.aimLine.geometry.attributes.position;
-    pa.setXYZ(0, e.x + Math.sin(e.yaw) * .5, 1.35, e.z + Math.cos(e.yaw) * .5); pa.setXYZ(1, player.x, 1.1, player.z); pa.needsUpdate = true;
+    pa.setXYZ(0, e.x + Math.sin(e.yaw) * .5, 1.35, e.z + Math.cos(e.yaw) * .5); pa.setXYZ(1, player.x + shakyOff(e), 1.1, player.z - shakyOff(e)); pa.needsUpdate = true;
     e.aimLine.material.opacity = .3 + .5 * Math.abs(Math.sin(e.st * 20));
-    if (e.st > .8) { e.aimLine.visible = false; if (T.net) fireNet(e); else fireBolt(e, player.x + player.vx * .15, 1.15, player.z + player.vz * .15); e.state = 'idle'; e.cd = rnd(1.6, 2.4); }
+    if (e.st > aimT(e)) { e.aimLine.visible = false; e.state = 'idle'; e.cd = rnd(1.6, 2.4); if (T.net) fireNet(e); else { const s = shakyOff(e); if (gunFire(e)) fireBolt(e, player.x + player.vx * .15 + s, 1.15, player.z + player.vz * .15 - s); else e.jammed = true; } }
   }
   else if (T.runner && e.hasCase && e.state === 'idle' && !G.cut) { const r = runnerAI(e); sp = r.sp; mvA = r.a; e.yaw += angDiff(e.yaw, r.a) * Math.min(1, dt * 8); }
   else if (player.state !== 'down' && !G.cut) {
     // idle / approach
-    e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
-    if (T.ranged) {
+    const ga = rooted(e) ? { sp: 0, a: toP, turn: e.yaw } : gunAct(e, d, toP, dt); // 16f: a maul in the ground, or a gun that isn't pointed at her just now
+    e.yaw += angDiff(e.yaw, ga && ga.turn !== undefined ? ga.turn : toP) * Math.min(1, dt * (ga && ga.turn !== undefined ? 10 : 5));
+    if (ga) { sp = ga.sp; mvA = ga.a; }
+    else if (T.ranged) {
       // gunners look for cover: the far side of something solid, five to eleven metres from her
       e.coverT = (e.coverT || 0) - dt;
       if (e.coverT <= 0) { e.coverT = 2.5; e.cover = null; let best = 1e9;
@@ -62,7 +65,7 @@ function updateEnemy(e, dt) {
       const cd_ = e.cover ? Math.hypot(e.cover.x - e.x, e.cover.z - e.z) : 0;
       const want = e.cover && cd_ > .6 ? 2 : d < 5 ? -1 : d > 9 ? 1 : 0;
       if (want === 2 && d > 2.5) { sp = T.speed; mvA = Math.atan2(e.cover.x - e.x, e.cover.z - e.z); if (e.cd > 0) {} } else
-      if (d < 1.9 && e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; }
+      if (d < 1.9 && e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; gunClose(e); }
       else if (want && want !== 2) { sp = T.speed * want; }
       else if (e.cd <= 0 && attackers() < 2) { e.state = 'aim'; e.st = 0; }
       else { const s = Math.sin(G.t * .7 + e.x) > 0 ? 1 : -1; e.vx += Math.cos(toP) * s * dt * 3; e.vz -= Math.sin(toP) * s * dt * 3; }
@@ -81,12 +84,12 @@ function updateEnemy(e, dt) {
   }
   if (e.aimLine && e.state !== 'aim') e.aimLine.visible = false;
   // telegraph: visor flares red, weapon heats, a ring on the floor fills out to the reach of the swing
-  const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? .8 : windupOf(e)), 0, 1) : 0;
+  const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? aimT(e) : windupOf(e)), 0, 1) : 0;
   if (e.alive) {
     e.h.visorMat.emissive.setHex(tele > 0 ? 0xff2a10 : T.visor);
     e.h.visorMat.emissiveIntensity = .3 + tele * 3.5 + (tele > .7 ? Math.abs(Math.sin(G.t * 30)) * 2 : 0);
     e.h.weaponMat.emissiveIntensity = tele * 3;
-    if (tele > 0 && !e.warned) { e.warned = true; SFX.warn(T.poise); } else if (!tele) e.warned = false;
+    if (e.flick > G.t) e.h.visorMat.emissiveIntensity = .02; if (tele > 0 && !e.warned) { e.warned = true; SFX.warn(T.poise); } else if (!tele) e.warned = false;
   } else e.h.weaponMat.emissiveIntensity = 0;
   const wr = e.h.warn;
   if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(reachOf(e) * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
@@ -127,11 +130,12 @@ function updateEnemy(e, dt) {
   if (e.disarmed && e.h.wk) { e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' }; } // his bar's gone: fists
   const chg = e.chg || (typeof HBS !== 'undefined' && HBS.boss === e ? HBS.chg : null); // a boss's charge (22, 34): coiled while the lane burns, then the run
   const ps = e.state === 'stagger' ? 'hit' : e.state === 'hold' ? 'strike' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
-  const pk = ps === 'windup' ? e.st / windupOf(e) : ps === 'strike' ? strikeK(e) : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
-  if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
+  const pk = ps === 'windup' ? e.st / windupOf(e) : ps === 'strike' ? strikeK(e) : ps === 'aim' ? e.st / aimT(e) : ps === 'rushup' ? chg.t / .85 : 0;
+  if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (e.jammed) { e.jammed = false; e.rec = 9; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
   coverTick(e); e.h.pose(LITE.foePose(e, coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), dt), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
 }
 function updateAlly(a, dt) {
+  if (a.down && allyDown(a, dt)) return; if (!a.down && allyOwn(a, dt)) return; // 16f
   if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }
   let sp = 0, state = 'idle', k = 0;
   if (a.static) { state = a.state; a.h.root.position.set(a.x, 0, a.z); a.h.root.rotation.y = a.yaw; a.h.pose(poseFor({ state, t: G.t, phase: 0, speed: 0, h: a.h }), 8, dt); return; }

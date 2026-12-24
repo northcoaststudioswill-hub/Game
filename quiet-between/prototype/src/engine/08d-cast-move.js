@@ -184,7 +184,7 @@ function castPose(s) { const h = s.h, st = s.state;
     else if (st === 'rushup') { cbMix(CPOSE.rushA, tmS(0, .4, k)); _cb[8] += Math.sin(t * 9) * .04; blade = -.4; }
     else if (st === 'rush') cbMix(CPOSE.rushR, 1);
     else if (s.since < 1.2) { const big = C.slack, w = 1 - tmS(big * .25, big, s.since); if (w > 0) { cbMix(CPOSE[s.shot ? (C.net ? 'netK' : 'aimK') : A + 'F'], s.shot ? w * (C.net ? 1 : 1 - tmS(.05, .3, s.since)) : w); } } // the swing has to be hauled back in before he's any use again
-    hurtLay(h, _cb, g, att); if (st === 'idle') gestLay(h, _cb, dt); // 16e
+    hurtLay(h, _cb, g, att); if (h.broken) brokenLay(h, _cb, att); if (st === 'idle') gestLay(h, _cb, dt); // 16e
     const b = _cb, br = Math.sin(t * 1.8 + h.root.id) * .02 * C.breath, free = (1 - .75 * gw) * mw * (att ? 0 : 1), as = Math.cos(tau * (ph - air - .04)) * lerp(.28, .55, run) * (1 + .5 * fast) * C.swing * (g.fd < 0 ? .4 : 1) * free * (h.load ? .06 : 1), armed = h.wk ? .35 : 1, cb2 = Math.cos(2 * tau * (ph - mid));
     // arms answer the legs, bent up as the pace rises (less with something in the hand)
     const el = (-.95 * run - .2 * fast) * free;

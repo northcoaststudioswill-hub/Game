@@ -71,7 +71,7 @@ const yGap = e => ZG.on ? ZG.dist(e) : SP ? Math.abs((e.y || 0) - (player.fy || 
 function spawnEnemy(type, x, z, yaw = 0) {
   const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null, cast: type === 'ruslan' ? 'RUSLAN' : type === 'boss' ? RN && BOSSES.rival.name || 'FLETCHER' : undefined, vary: type !== 'boss' && type !== 'ruslan', ...(T.body || {}) });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
-  h.root.position.set(x, 0, z); enemies.push(e); if (T.shield || T.net) leagueDress(e); familyInit(e); return e;
+  h.root.position.set(x, 0, z); enemies.push(e); if (T.shield || T.net) leagueDress(e); familyInit(e); gunInit(e); return e;
 }
 function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
@@ -81,8 +81,8 @@ function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : e.sure > G.t ? .2 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
   hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
-  if (e.hp <= 0) { knockOut(e); return; } nerveCheck(e); if (e.yield) return; /* 16e */
-  if (e.T.noFlinch && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
+  if (e.hp <= 0) { knockOut(e); return; } nerveCheck(e); if (e.yield) return; /* 16e */ gunHit(e, from); /* 16f */
+  if (e.T.noFlinch && !(e.vent > G.t) && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
   if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
 }
 const HPBG = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthTest: false, fog: false }), HPFG = new THREE.MeshBasicMaterial({ color: 0xff8a50, depthTest: false, fog: false });
@@ -104,8 +104,8 @@ function knockOut(e) {
   G.count++; bigCount(G.count); buzz(25); voiceKill();
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
-    const wt = e.T.poise ? .85 : 1.2; rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); }
-  if (!ZG.on) after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
+    const wt = e.T.poise ? .85 : 1.2; if (!standsDown(e)) { fallen(e); /* 16f */ rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); } }
+  if (!ZG.on && !e.stop && !e.yield) after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
   lastBlow(e); foesFeel(e);
 }
 function hurtPlayer(dmg, fx_, fz) {

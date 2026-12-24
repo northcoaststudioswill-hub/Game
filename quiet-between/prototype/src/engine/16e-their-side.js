@@ -13,11 +13,11 @@ const FOE_MOVES = { crew: ['boot', 'grab'], out: ['boot'], poach: ['sweep', 'fei
 const FOES = { on: true, move: .4, slip: .3, slipGap: 7, yield: .5, at: {}, held: 0 }; window.FOES = FOES; // chances, for tuning and for tests
 const foeKin = e => { if (!e.kin) for (const [r, n] of CAST_TYPE) if (r.test(e.type)) { e.kin = n; break; } return e.kin; };
 const foePlain = e => FOES.on && !CO && !G.bout && !ZG.on && !G.zeroG && !LITE.k && !e.T.poise && !e.T.noFlinch && !e.T.boxer && !e.T.runner && !e.T.net && !e.loot; // nobody special: a person with a bar and a bad job
-const windupOf = e => e.mv ? e.mv.w * Math.max(1, e.T.windup / .55) : e.T.windup, reachOf = e => e.mv ? e.mv.r * (e.T.scale || 1) : e.T.reach;
+const windupOf = e => e.mv && e.mv.abs ? e.mv.w : e.mv ? e.mv.w * Math.max(1, e.T.windup / .55) : e.T.windup, reachOf = e => e.mv && e.mv.abs ? e.mv.r : e.mv ? e.mv.r * (e.T.scale || 1) : e.T.reach;
 const strikeK = e => { const m = e.mv; return !m ? e.st / .35 : e.st < m.hit ? e.st / m.hit * .24 : .24 + (e.st - m.hit) / (m.dur - m.hit) * .76; }; // the poses have contact at .24 of the swing
 function moveSet(e, k) { FOES.at[k] = G.t; e.mv = MOVES[k]; e.mvk = k; e.again = false; e.h.cast.atk = k; }
 // he's in reach and it's his go: which one is it?
-function movePick(e) { e.mv = null; e.mvk = ''; if (!foePlain(e) || e.disarmed && foeKin(e) === 'warden') return; if (Math.random() > FOES.move) return;
+function movePick(e) { e.mv = null; e.mvk = ''; if (bossPick(e)) return; /* 16f */ if (!foePlain(e) || e.disarmed && foeKin(e) === 'warden') return; if (Math.random() > FOES.move) return;
   const early = OX || FF, L = (FOE_MOVES[foeKin(e)] || []).filter(k => (!early || k === 'boot') && (k !== 'bash' || e.shieldUp) && (k !== 'grab' || !e.T.weapon && attackers() < 2 && enemies.filter(o => o.alive).length > 1 || k === 'grab' && e.disarmed) && (k !== 'grab' || !HELD.e) && G.t - (FOES.at[k] ?? -99) > (MOVES[k] ? MOVES[k].gap : 5));
   if (!L.length || e.T.ranged && !L.includes('boot')) return; const k = e.T.ranged ? 'boot' : L[(Math.random() * L.length) | 0]; if (k === 'feint') { FOES.at.feint = G.t; e.feint = true; return; } moveSet(e, k); }
 // out of reach and it's his go: does he jump it?
@@ -26,13 +26,13 @@ function leapPick(e, d, toP, dt) { if (foeKin(e) !== 'out' || OX || FF || !foePl
   moveSet(e, 'leap'); e.state = 'windup'; e.st = 0; e.struck = false; return true; }
 // the windup's over: what his body does
 function moveGo(e, d) { const m = e.mvk, s = Math.sin(e.yaw), c = Math.cos(e.yaw); if (m === 'leap') { const T = MOVES.leap.hit, v = clamp((d - 1.05) / T, 0, 9.5); e.vx = s * v * 1.1; e.vz = c * v * 1.1; e.y = .01; e.vy = G.gravity * T / 2; puff(e.x, .05, e.z, DUST, 3, .6, .6, .4); return true; }
-  const k = m === 'grab' ? 6.5 : m === 'boot' ? 3 : m === 'sweep' ? 2 : 4; e.vx += s * k; e.vz += c * k; return true; }
+  const k = m === 'slam' ? 1 : m === 'nut' ? 5 : m === 'grab' ? 6.5 : m === 'boot' ? 3 : m === 'sweep' ? 2 : 4; e.vx += s * k; e.vz += c * k; return true; }
 // and if it lands
 function moveLand(e, ux, uz) { const p = player, m = e.mvk; if (p.hp <= 0) return; if (m === 'boot') { p.vx += ux * 6.5; p.vz += uz * 6.5; p.dur = Math.max(p.dur, .44); surfaceFx(p.x, p.z, 1); }
   else if (m === 'bash') { p.vx += ux * 2; p.vz += uz * 2; p.state = 'hit'; p.st = 0; p.dur = .5; SFX.clang(); }
   else if (m === 'sweep') { playerKnockdown(ux * 1.2, uz * 1.2); if (!G.sweepHint) { G.sweepHint = true; after(() => hint(`He went for your legs · when one drops low, ${KEY.dg}`, 4), 1400); } }
   else if (m === 'leap') { shake(.3); surfaceFx(e.x, e.z, 1); }
-  else if (m === 'grab') heldStart(e); }
+  else if (m === 'grab') heldStart(e); else bossLand(e, m, ux, uz); }
 // a feint: cut short before there's anything to counter, and the real one comes quicker
 function feintTick(e) { if (!e.feint || e.st < windupOf(e) * .34) return false; e.feint = false; e.state = 'idle'; e.st = 0; e.cd = rnd(.22, .4); e.warned = true; return true; }
 
@@ -65,7 +65,7 @@ function gestLay(h, b, dt) { if (h.load) { for (let i = 0; i < 8; i++) b[i] = h.
 // hurt: an arm across the ribs, bent over it, and a leg that doesn't want to
 function hurtLay(h, b, g, att) { const w = (h.hurt || 0) * (att ? .25 : 1); if (w < .02) return; const L = [-.62, .75, -.2, -1.75]; for (let i = 0; i < 4; i++) b[i] += (L[i] - b[i]) * w * .85; b[8] += .17 * w; b[10] += .1 * w; b[11] -= .06 * w; b[12] += .03 * w + (g.mov ? .055 * w * Math.max(0, Math.cos(2 * Math.PI * g.ph)) : 0); }
 // a leg that isn't walking (castPose, after the feet are placed): st as in castPose, k 0..1
-function kickLeg(p, A, st, k) { if (A === 'leap') { if (st === 'strike') { const w = tmS(0, .07, k) * (1 - tmS(.19, .245, k)); for (const [L, K, a, n] of [[p.lLeg, p.lKnee, -1.35, 1.5], [p.rLeg, p.rKnee, -.55, 1.7]]) { L[0] += (a - L[0]) * w; K[0] += (n - K[0]) * w; } } return; } let a, n, z = -.1, pt = 0, w; if (A === 'boot') { const c = st === 'windup' ? tmS(.15, .7, k) : 1, e = st === 'strike' ? tmS(0, .24, k) : 0, f = st === 'strike' ? tmS(.42, .95, k) : 0; a = -1.15 * c - .4 * e; n = 1.75 * c - 1.6 * e; w = c * (1 - f); pt = -.3 * e; }
+function kickLeg(p, A, st, k) { if (A === 'leap') { if (st === 'strike') { const w = tmS(0, .07, k) * (1 - tmS(.19, .245, k)); for (const [L, K, a, n] of [[p.lLeg, p.lKnee, -1.35, 1.5], [p.rLeg, p.rKnee, -.55, 1.7]]) { L[0] += (a - L[0]) * w; K[0] += (n - K[0]) * w; } } return; } let a, n, z = -.1, pt = 0, w; if (A === 'grit') { const c = st === 'windup' ? tmS(.2, .85, k) : 1, e = st === 'strike' ? tmS(0, .26, k) : 0, f = st === 'strike' ? tmS(.5, 1, k) : 0; a = .5 * c - 1.35 * e; n = .75 * c - .6 * e; w = c * (1 - f); pt = .35 * c - .7 * e; } else if (A === 'boot') { const c = st === 'windup' ? tmS(.15, .7, k) : 1, e = st === 'strike' ? tmS(0, .24, k) : 0, f = st === 'strike' ? tmS(.42, .95, k) : 0; a = -1.15 * c - .4 * e; n = 1.75 * c - 1.6 * e; w = c * (1 - f); pt = -.3 * e; }
   else if (A === 'sweep') { const c = st === 'windup' ? tmS(.3, .9, k) : 1, e = st === 'strike' ? tmS(0, .24, k) : 0, f = st === 'strike' ? tmS(.5, 1, k) : 0; a = .35 * c - 1.15 * e; n = .8 * c - .62 * e; z = -.25 - .42 * Math.sin(Math.PI * Math.min(1, e * .8 + .1)); w = c * (1 - f); }
   else return; const L = p.rLeg, K = p.rKnee, N = p.rAnkle; L[0] += (a - L[0]) * w; L[1] += (0 - L[1]) * w; L[2] += (z - L[2]) * w; K[0] += (n - K[0]) * w; N[0] += (pt - N[0]) * w; N[1] *= 1 - w; N[2] *= 1 - w; }
 Object.assign(CPOSE, {
@@ -77,7 +77,7 @@ Object.assign(CPOSE, {
 });
 
 // ---- somebody goes down, and the rest of them see it. Some flinch; now and then one of them takes it badly
-function foesFeel(dead) { if (!FOES.on || CO || ZG.on || G.zeroG) return; let raged = false; for (const o of enemies) { if (o === dead || !o.alive || o.T.poise || o.T.noFlinch || o.wake > 0 || o.state !== 'idle' || Math.hypot(o.x - dead.x, o.z - dead.z) > 7) continue; o.nerve = o.nerve ?? Math.random();
+function foesFeel(dead) { if (ZG.on && FOES.on && ZG.feel) ZG.feel(dead); if (!FOES.on || CO || ZG.on || G.zeroG) return; let raged = false; for (const o of enemies) { if (o === dead || !o.alive || o.T.poise || o.T.noFlinch || o.wake > 0 || o.state !== 'idle' || o.ga && o.ga.k === 'fetch' || Math.hypot(o.x - dead.x, o.z - dead.z) > 7) continue; o.nerve = o.nerve ?? Math.random();
     if (o.nerve > .7 && !raged) { raged = true; gest(o.h, 'rage'); o.cd = Math.min(o.cd, .7); o.orbT = 0; } else { o.shy = rnd(.5, .95); o.shyAt = dead; gest(o.h, 'shy', o.shy + .2); o.cd = Math.max(o.cd, .55); } } }
 function shyMove(e, dt, toP) { if (!(e.shy > 0)) return null; e.shy -= dt; if (e.loot || e.family === 'warden' && e.shieldUp) return null; return { sp: -1.5, a: toP }; }
 // standing off, waiting for his go: he doesn't just walk round her
@@ -108,8 +108,8 @@ const YIELD_SAY = { ox: ['All right. All right! I\'m done. Look, I\'m done.', 'I
   warden: ['That\'s... I\'m standing down. Log it how you like.', 'I\'ve a pension in four years. I\'m putting it down.'], out: ['Enough. Enough. Let me see to them.', 'I vote we stop. That\'s everyone who\'s awake.'],
   league: ['Stop! I give up! Is that a thing? I give up!', 'All right. You\'re exactly as bad as they said.'], poach: ['I was never here. I\'m going to go on not being here.'], any: ['All right! I\'m done.'] };
 const YIELDS = /^(bruiser|gunner|rival|rivalGun|outworker|outworkerGun|warden|wardenGun|poacher|poacherGun|league\w*)$/;
-function nerveCheck(e) { const E = G.enc; if (!FOES.on || CO || FF || !E || E.done || G.cut || G.bout || ZG.on || G.zeroG || LITE.k || !YIELDS.test(e.type) || e.T.poise || e.loot || e.y > .3 || e.hp <= 0 || e.hp > e.T.hp * .5 || E.yielded !== undefined || G.count - (E.c0 || 0) < 2 || enemies.some(o => o !== e && o.alive)) return;
-  E.yielded = Math.random() < FOES.yield; if (E.yielded) yieldNow(e); }
+function nerveCheck(e) { const E = G.enc; if (ZG.on) { if (ZG.nerve) ZG.nerve(e); return; } /* the ones who fly: 37c */ if (!FOES.on || CO || FF || !E || E.done || G.cut || G.bout || ZG.on || G.zeroG || LITE.k || !YIELDS.test(e.type) || e.T.poise || e.loot || e.y > .3 || e.hp <= 0 || e.hp > e.T.hp * (E.headless ? .8 : .5) || E.yielded !== undefined || G.count - (E.c0 || 0) < 2 || enemies.some(o => o !== e && o.alive)) return;
+  E.yielded = Math.random() < FOES.yield * (E.headless ? 1.5 : 1); if (E.yielded) yieldNow(e); }
 function yieldNow(e) { if (HELD.e === e) heldEnd(e); e.alive = false; e.state = 'yield'; e.st = 0; e.vic = null; e.react = null; e.mv = null; e.shy = 0; e.vx *= .3; e.vz *= .3; e.yield = { t: 0, ph: 'up', x: 0, z: 0 }; e.h.hurt = .8; e.h.warn.visible = false; e.h.weaponMat.emissiveIntensity = 0; e.h.visorMat.emissive.setHex(e.T.visor); e.h.visorMat.emissiveIntensity = .3; if (e.aimLine) e.aimLine.visible = false; e.h.tilt.rotation.x = 0; e.h.tilt.position.set(0, 0, 0);
   if (e.h.wk && e.h.hand && !e.disarmed) { e.h.hand.children.forEach(c => { if (c.isMesh) c.visible = false; }); const o = e.x + Math.cos(e.yaw) * .5, q = e.z - Math.sin(e.yaw) * .5, b = box(.05, .05, .8, M.beam, o, .03, q); b.rotation.y = e.yaw + .7; b.userData.soft = true; e.yield.bar = b; after(() => SFX.clang(), 260); } e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' };
   gest(e.h, 'up'); G.count++; bigCount(G.count); player.string = null; const F = fightFaction(e), pool = YIELD_SAY[F] || YIELD_SAY.any, who = (FIGHT_TALK[F] || {}).who || 'CREW!'; say({ ...L(who, talkPick('yield-' + F, pool)), soft: 1 }); }
@@ -120,7 +120,7 @@ function yieldTick(e, dt) { const y = e.yield, h = e.h, dx = player.x - e.x, dz 
   else if (y.ph === 'tend') e.yaw += angDiff(e.yaw, Math.atan2(y.to.x - e.x, y.to.z - e.z)) * Math.min(1, dt * 4);
   const fr = Math.exp(-8 * dt); e.vx *= fr; e.vz *= fr; if (e.y > 0) e.y = Math.max(0, e.y - 3 * dt); moveCircle(e, (e.vx + Math.sin(a) * sp) * dt, (e.vz + Math.cos(a) * sp) * dt, .36); e.speed = damp(e.speed || 0, sp, 8, dt); e.phase += dt * strideRate(e.speed);
   h.root.position.set(e.x, e.y, e.z); h.root.rotation.y = e.yaw; h.shadow.position.y = .015; hpBar(e); h.hurt = damp(h.hurt || 0, .6, 2, dt);
-  if (y.ph === 'tend' || y.ph === 'sit') { const p = vicCopy(y.ph === 'tend' ? YKNEEL : YSIT), s = Math.sin(G.t * 2.1); p.spine[0] += .03 * s; const near = d < 3 ? clamp(angDiff(e.yaw, toP), -1.1, 1.1) : 0; if (y.ph === 'tend') { p.rArm[0] += .08 * Math.sin(G.t * 3.1); if (near) { p.head[0] = -.2; p.lArm = [-1.5, 0, .5]; p.lFore[0] = -1.2; } } p.head[1] = near * .8; h.pose(poseDetail(p, { state: 'hit', t: G.t }), 7, dt); bodyOnFloor(h, 0, 0); }
+  if (y.ph === 'tend' || y.ph === 'sit' || y.ph === 'kneel') { const p = vicCopy(y.ph === 'sit' ? YSIT : YKNEEL), s = Math.sin(G.t * 2.1); p.spine[0] += .03 * s; const near = d < 3 ? clamp(angDiff(e.yaw, toP), -1.1, 1.1) : 0; if (y.ph === 'tend') { p.rArm[0] += .08 * Math.sin(G.t * 3.1); if (near) { p.head[0] = -.2; p.lArm = [-1.5, 0, .5]; p.lFore[0] = -1.2; } } p.head[1] = near * .8; h.pose(poseDetail(p, { state: 'hit', t: G.t }), 7, dt); bodyOnFloor(h, 0, 0); }
   else { h.tilt.rotation.x = 0; h.tilt.position.set(0, 0, 0); h.pose(poseFor({ state: 'idle', t: G.t, phase: e.phase, speed: e.speed, guard: false, since: 9, h }), 12, dt); } }
 
 // ---- her side fights like people too: they step in to him, and it isn't the same blow every time
