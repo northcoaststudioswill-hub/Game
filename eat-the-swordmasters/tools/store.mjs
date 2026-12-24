@@ -31,6 +31,7 @@ const LIFE = (o = {}) => ({
     blades: ['drowned', 'needle', 'penance', 'pair', 'wick'],
     deeds: { hunt: 16, won: 3, kill: 700, eat: 420, parry: 500, floor: 5 },
     m: { reed: { ate: 1, spared: 3 }, toad: { ate: 0, spared: 2 }, cook: { ate: 1, spared: 2 }, lamp: { ate: 0, spared: 2 }, moth: { ate: 0, spared: 1 }, puppet: { ate: 1, spared: 2 }, thread: { ate: 1, spared: 0 }, abbot: { ate: 1, spared: 0 } },
+    pellrun: { v: 1, n: 3, taught: 1, told: { weather: 1, wet: 1, excuse: 1, post: 1, three: 1, way0: 1, way1: 1 }, buttons: 12, caught: { reed: 3, rush: 9 }, met: { reed: { n: 2, kept: 1, back: 1 } }, wets: 3 },
     pace: { v: 1, rooms: 200, homes: 16, open: {}, all: 9, last: -1 },
     ship: { v: 1, t: 30000, at: 1, marks: {}, show: [], seen: '1.1' },
     grow: { v: 1, n: 16, want: [], met: {}, open: { 'wear:hat': 1 }, finds: ['ladle'], worn: [] },
@@ -239,6 +240,21 @@ const SCENES = {
   '13-the-long-oar': () => (__ets.setBlade('oar'), fight(1, 2, ['reed'], ['reed', 'abbot', 'thread', 'moth', 'first'], ['long', 'eye'], 'oar')),
   '14-further-up': () => fight(4, 0, ['reed', 'abbot'], ['reed', 'abbot', 'puppet', 'moth', 'first'], ['eye', 'long', 'reverb'], 'reply', 1),
   '12-the-top': () => fight(4, 0, ['reed', 'abbot', 'puppet', 'moth'], ['reed', 'abbot', 'puppet', 'moth', 'first'], ['eye', 'long', 'reverb', 'hearts', 'twodash']),
+  '15-rain-in-the-reeds': () => ((__ets.live.force = { h: 'night', w: 'rain', a: 1 }), fight(0, 3, [], ['toad', 'cook', 'thread', 'moth', 'first'], ['long', 'eye'], 'needle')),
+  '16-a-windy-dawn': () => ((__ets.live.force = { h: 'dusk', w: 'wind', a: 1 }), fight(2, 2, ['reed', 'cook'], ['reed', 'cook', 'puppet', 'moth', 'first'], ['barbs', 'wake'], 'pair')),
+  '17-the-other-side': () => {
+    __ets.pell.enter('x');
+    go(100);
+    for (let i = 0; i < 20 && __ets.panel === 'cards'; i++) ($('#card-b').click(), go(60));
+    __ets.pell.set();
+    go(200);
+    __ets.sim.plPut('reed', 3);
+    bots('good');
+    go(900, () => ((__ets.sim.p.hp = 90), __ets.sim.gt > 6 && __ets.fx.sl.length > 0 && __ets.sim.enemies.length > 1));
+    bots(0);
+    if (!__ets.sim.p.pl.b) __ets.sim.plPut('reed', 3);
+    go(6);
+  },
 }; // prettier-ignore
 const FIGHT = (f, r, eat, seats, grow, blade, up) => {
   __ets.goto(f, r, eat, seats);
@@ -348,7 +364,7 @@ Not filled in, because only you know: the maker's name (src/shipwords.js, MAKER)
 // ------------------------------------------------------------ the trailer. Every frame is the game, stepped by hand, and the sound is what the
 // game's own engine made while that happened: it plays into an offline context which stops at every frame and waits for the picture
 if (what === 'trailer') {
-  const SEC = +(process.argv[3] || 62),
+  const SEC = +(process.argv[3] || 69),
     FPS = 30,
     dir = `${OUT}/frames`,
     W = +(process.env.W || 1280);
@@ -426,15 +442,19 @@ if (what === 'trailer') {
         [27, fall],
         [31.4, () => say('')],
         [32.6, () => G.panel === 'choice' && $('#ch-eat').click()],
-        [37.6, () => (reseed(5), room(1, 3, ['reed'], ['reed', 'abbot', 'thread', 'moth', 'first'], ['barbs', 'eye']), bots('good'), (each = hold))],
-        [42, () => (reseed(8), room(2, 3, ['reed', 'abbot'], ['toad', 'abbot', 'puppet', 'moth', 'first'], ['twodash', 'long', 'wake']), (G.sim.p.blade = 'oar'), G.setBlade('oar'), bots('good'))],
-        [46.4, () => (reseed(3), room(3, 3, ['reed', 'cook', 'thread'], ['reed', 'cook', 'thread', 'moth', 'first'], ['knives', 'hearts', 'streak', 'eye']), bots('good'))],
+        [37.6, () => ((G.live.force = { h: 'day', w: 'rain', a: 1 }), reseed(5), room(1, 3, ['reed'], ['reed', 'abbot', 'thread', 'moth', 'first'], ['barbs', 'eye']), bots('good'), (each = hold))],
+        [42, () => ((G.live.force = { h: 'dusk', w: 'wind', a: 1 }), reseed(8), room(2, 3, ['reed', 'abbot'], ['toad', 'abbot', 'puppet', 'moth', 'first'], ['twodash', 'long', 'wake']), (G.sim.p.blade = 'oar'), G.setBlade('oar'), bots('good'))],
+        [46.4, () => ((G.live.force = null), reseed(3), room(3, 3, ['reed', 'cook', 'thread'], ['reed', 'cook', 'thread', 'moth', 'first'], ['knives', 'hearts', 'streak', 'eye']), bots('good'))],
         [48.7, () => (reseed(4), room(4, 0, ['reed', 'abbot'], ['reed', 'abbot', 'puppet', 'moth', 'first'], ['eye', 'long']), (G.run.upper = { v: 1, f: 1, seats: ['clay', 'grower', 'joiner'], fates: {}, met: ['pod', 'pip', 'snip', 'nod'], from: 'stair' }), (G.run.room = 2), G.upper.arrived(), (G.sim.p.blade = 'reply'), G.setBlade('reply'), bots('good'))],
         [51, () => ((each = () => {}), bots(0), G.sim.clearField(), G.home({ from: 'new' }))],
         [52.2, () => say('Or let them live')],
         [55.4, () => say('')],
-        [56, () => G.toTitle()],
-        [57, () => (($('#title .in').style.visibility = ''), Object.assign(document.head.appendChild(document.createElement('style')), { textContent: '#title h1{font-size:150px!important}' }))],
+        [55.6, () => ((G.live.force = { h: 'dawn', w: 'clear', a: 1 }), G.pell.enter('x'))],
+        [56.6, () => (G.pell.set(), say('There is another side to it'))],
+        [57.6, () => (bots('good'), (each = () => (hold(), G.sim.gt > 0.5 && G.sim.p.pl && !G.sim.p.pl.b && G.sim.gt % 2 < 0.1 && G.sim.plPut('reed', 3))))],
+        [59.4, () => say('')],
+        [63, () => ((each = () => {}), bots(0), (G.live.force = null), G.toTitle())],
+        [64, () => (($('#title .in').style.visibility = ''), Object.assign(document.head.appendChild(document.createElement('style')), { textContent: '#title h1{font-size:150px!important}' }))],
       ]; // prettier-ignore
       A.start();
       V.on = true;
