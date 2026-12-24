@@ -288,7 +288,7 @@ body.hi-contrast #dialog.narr { background: #fff8e8 !important; } body.hi-contra
 .btn { flex-direction: column; gap: 1px; transition: opacity .25s, scale .1s; } .btn .bi { display: block; line-height: 0; } .btn .bi svg { width: 22px; height: 22px; }
 .btn .bl { display: block; font-size: 8.5px; letter-spacing: .08em; } .btn[data-act="attack"] .bi svg { width: 28px; height: 28px; }
 .btn.off { opacity: .32; } .btn[data-act="lock"].off { opacity: 0; pointer-events: none; }
-#goal { transition: opacity .6s, transform .4s; } #goal.quiet { opacity: .28 !important; } #goal.new { transform: translateX(-50%) scale(1.06) !important; translate: none; }
+#goal { transition: opacity .6s, transform .4s; } #goal.quiet { opacity: .28 !important; } #goal.new { transform: scale(1.06); }
 #marker { position: absolute; left: 0; top: 0; width: 28px; height: 28px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #marker.on { opacity: .9; } #marker i { position: absolute; inset: 4px; background: var(--gold); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 4px rgba(255,210,122,.9)); animation: mk 1.6s ease-in-out infinite; }
 #marker.edge i { clip-path: polygon(100% 50%, 20% 0, 40% 50%, 20% 100%); }
@@ -377,7 +377,7 @@ body:has(#dialog.narr.show) #toast { opacity: 0 !important; }
 /* a passing remark on a phone: the words go up out of the way, and the buttons stay under her thumbs */
 body.touch.remark #dialog { top: calc(max(10px, env(safe-area-inset-top)) + 64px); bottom: auto; max-height: 30vh; }
 /* a phone held upright: a new goal grows where it is, never off the edge; and a tip is wide and low, over the sky, not over her */
-@media (orientation: portrait) { #goal.new { transform: scale(1.04) !important; transform-origin: 0 50%; }
+@media (orientation: portrait) { #goal.new { transform: scale(1.04); transform-origin: 0 50%; }
   #toast { left: 12px; right: 12px; translate: none; margin: 0 auto; width: fit-content; max-width: none; top: calc(max(16px, env(safe-area-inset-top)) + 180px); bottom: auto; border-radius: 18px; } }
 @media (orientation: landscape) and (max-height: 500px) { #hint { top: calc(max(12px, env(safe-area-inset-top)) + 126px); } }
 /* the title: when the chapters are open and there is more than the screen holds, a finger (or the wheel) goes down it */
