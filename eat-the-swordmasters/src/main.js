@@ -3655,6 +3655,7 @@ function sims(dt) {
     for (const v of E) onEvent(v);
     if (tut) tutTick();
     kid.tick();
+    live.tick();
     if (mode !== 'fight' && mode !== 'wait' && mode !== 'dead') break;
   }
 }

@@ -12,6 +12,7 @@ import { RingSim, FOE, mendTwists } from './ring.js';
 import { land, LAND } from './roadsim.js';
 import { GOALS } from './goals.js';
 import { isRival, mendRivals } from './widerivals.js';
+import { mendWx } from './liverules.js';
 export const FORMAT = 1; // of the text. Raise it if the bytes change
 export const CHECK = 240,
   LONGEST = 60 * 60 * 15;
@@ -615,6 +616,7 @@ export function mendStart(s) {
   } else return null;
   for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : plain(s[f]); // prettier-ignore
   if (o.wriv) o.wriv = mendRivals(o.wriv);
+  if (o.livewx) o.livewx = mendWx(o.livewx);
   o.T = obj(o.T);
   if (o.T.other && !has(MASTERS, o.T.other)) return null;
   if (o.T.crowd && !(Array.isArray(o.T.crowd) && o.T.crowd.every((k) => has(MASTERS, k)))) return null;

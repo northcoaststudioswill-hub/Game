@@ -60,12 +60,25 @@ export const SAY = {
   dusk: ['Low sun', 'Keep it behind you, and parry'],
   night: ['Night', 'They take a moment longer to see you'],
 };
+export const mendWx = (q) =>
+  q && HOURS.includes(q.h) && SKIES.includes(q.w) ? { h: q.h, w: q.w, a: q.a < 0 ? -1 : 1 } : undefined;
 export const GUST = { every: 9, warn: 1, len: 1.3, v: 1.5 };
 export const wxFor = (run) => {
   if (!run || !run.live || !run.live.on) return undefined;
   const q = airOf(run);
   return { ...q, a: hash(run.live.s, 'a') < 0.5 ? 1 : -1 };
 };
+// three people whom nobody ever used to meet, because of what had to be done first. Each of them is out in the weather that they like
+export function outIn(run, deeds = {}) {
+  const f = [0, 1, 2, 3].flatMap((floor) => [0, 2].map((room) => airOf({ ...run, road: undefined, upper: undefined, floor, room }).w));
+  run.seek = run.seek || [];
+  run.open = run.open || [];
+  for (const [id, w] of [['nurse', 'rain'], ['huff', 'wind'], ['angler', 'fog']]) {
+    if (!f.includes(w)) continue;
+    if (!run.open.includes('stranger:' + id)) run.open.push('stranger:' + id);
+    if (!deeds['met_' + id] && !run.seek.length) run.seek.push(id);
+  }
+} // prettier-ignore
 export const sunZ = -30; // where the low sun is: at the back, off to the side the wind comes from
 const leaning = (S, g) => Math.sin((Math.min(1, g / GUST.len) * Math.PI) / 1) * GUST.v * S.livewx.a;
 export function step(S) {
@@ -134,11 +147,12 @@ export const judge = (q, r, over) => (left(q, r) < 0 ? 'gone' : q.n ? (left(q, r
 export function slateFor(run, done, rnd) {
   const L = run.live;
   if (!L || run.room == null || (L.hung && L.hung.key === run.floor * 10 + run.room)) return L && L.hung ? L.hung.id : null;
-  if (rnd() > 0.42) return null;
+  const key = run.floor * 10 + run.room;
+  if (rnd() > 0.42) return ((L.hung = { key, id: null }), null);
   const pool = SLATES.filter((s) => !done[s.id] && s.id !== L.slate).slice(0, 4),
     q = pool.length ? at(pool, rnd()) : at(SLATES.filter((s) => s.id !== L.slate), rnd()); // prettier-ignore
   L.slate = q.id;
-  L.hung = { key: run.floor * 10 + run.room, id: q.id };
+  L.hung = { key, id: q.id };
   return q.id;
 }
 export class Tally {
@@ -209,7 +223,7 @@ export const TUNE = [
   [7, 1], [8, 1], [9, 1], [11, 2], [9, 1], [8, 1], [7, 1], [6, 1], [5, 1], [4, 3],
 ]; // prettier-ignore
 const MAJ = [0, 2, 4, 5, 7, 9, 11];
-export const pitch = (n) => 261.63 * Math.pow(2, (MAJ[n % 7] + 12 * Math.floor(n / 7)) / 12);
+export const pitch = (n) => 261.63 * globalThis.Math.pow(2, (MAJ[n % 7] + 12 * Math.floor(n / 7)) / 12);
 export const count = (L) => PINS.filter((q) => (L.pins || {})[q.id]).length;
 export const full = (L) => count(L) === PINS.length;
 const fits = (q, air) => !q.when || q.when.includes(air.h) || q.when.includes(air.w);
@@ -308,7 +322,7 @@ export function mendLive(r) {
   const L = r.live;
   if (!L || typeof L !== 'object' || !Number.isFinite(L.h) || !Number.isFinite(L.s)) return void delete r.live;
   r.live = { ...L, v: 1, h: ((L.h % 4) + 4) % 4, q: [0, 1, 2].includes(L.q) ? L.q : 2, on: L.on ? 1 : 0, owe: mendOwe(L.owe) };
-  if (L.hung && !(has(SLATE, L.hung.id || '') && Number.isFinite(L.hung.key))) delete r.live.hung;
+  if (L.hung && !((L.hung.id === null || has(SLATE, L.hung.id || '')) && Number.isFinite(L.hung.key))) delete r.live.hung;
   if (L.slate && !has(SLATE, L.slate)) delete r.live.slate;
 }
 // between fights only: what is owed is paid out. Gives back what there is to say about it

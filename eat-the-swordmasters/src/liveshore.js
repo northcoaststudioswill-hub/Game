@@ -17,7 +17,7 @@ const cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n),
   cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n);
 // ---------------------------------------------------------------- the one place that says where any of it goes. [across, down, how much room], as in keepsakes.js
 const WHERE = {
-  wide: { tin: [0.42, 0.12, 0.45], tide: [-0.12, 0.9, 0.5], shells: [0.52, 0.72, 0.8], easel: [0.72, -0.35, 0.7], crab: [-0.7, 0.72, 0.4] },
+  wide: { tin: [0.42, 0.12, 0.45], tide: [-0.12, 0.9, 0.5], shells: [0.2, 0.84, 0.9], easel: [-0.56, 0.6, 0.6], crab: [-0.7, 0.72, 0.4] },
   tall: { tin: [0.4, 0.1, 0.4], tide: [-0.2, 0.93, 0.4], shells: [-0.3, 0.8, 0.7], easel: [0.7, -0.62, 0.6], crab: [0.6, 0.86, 0.4] },
 }; // prettier-ignore
 const place = (S, id) => spot(S, WHERE[S.tall ? 'tall' : 'wide'][id]);
@@ -170,18 +170,7 @@ export class Shoreside {
       sh = lathe([[0, 0], [0.4, 0.05], [0.46, 0.26], [0.3, 0.42], [0.32, 0.5], [0.18, 0.66], [0.19, 0.72], [0, 0.98]], 11), // prettier-ignore
       m = NOTES.map((n, i) => S.put(sh, [S.M.pink, S.M.cream, S.M.gold, S.M.cream, S.M.red][i], x + (i - 2) * 0.72, 0, z + 0.1 * abs(i - 2), { s: 0.92 - i * 0.1, r: [0.2, i, 0.25], dyn: 1 })); // prettier-ignore
     this.shells = { x, z, m, NOTES, w: [0, 0, 0, 0, 0], got: [], call: 3, at: -1, ask: [2, 3, 1, 0, 2].map((n, i) => (n + this.L.s + i * ((this.L.s >> 3) % 3)) % 5) }; // prettier-ignore
-    this.thing({
-      id: 'shells',
-      talk: 0,
-      x,
-      z,
-      r: 0,
-      reach: 1.9,
-      h: 1.0,
-      name: () => T.SHELLS.name,
-      desc: () => T.SHELLS.desc,
-      verb: () => '',
-    });
+    NOTES.forEach((n, i) => this.thing({ id: 'shell' + i, talk: 0, x: x + (i - 2) * 0.72, z, r: 0.1, reach: 1.2, h: 0.9, slim: 0.5, name: () => T.SHELLS.name, desc: () => T.SHELLS.desc, verb: () => 'Knock on', use: () => this.note(i) })); // prettier-ignore
     if (!R.PIN.bird || this.L.pins.bird || !this.L.pins.egg || !['dawn', 'day'].includes(this.a.h)) return;
     // one of them has a great deal to say for itself
     const [sx, sz] = S.L.stair,
@@ -435,7 +424,7 @@ export class Shoreside {
           let c = r * 1.1 + 2.4 * max(0, cos(a) - 0.2) + 20 * max(0, S.edge(x, z) - 0.88);
           for (const q of S.solid)
             if (q.id !== k && !(q.talk && MASTERS[q.id])) c += 3 * max(0, q.r + (big(A) ? 1.3 : 0.8) - hypot(q.x - x, q.z - z));
-          for (const q of put) c += 4 * max(0, (big(A) || q.b ? 2.7 : 2.0) - hypot(q.x - x, q.z - z));
+          for (const q of put) c += 4 * max(0, (big(A) || q.b ? 3.0 : 2.3) - hypot(q.x - x, q.z - z));
           if (abs(x - S.L.stair[0]) < 1.7 && z < S.L.stair[1] + 5) c += 6;
           if (c < bs) ((bs = c), (b = [x, z, a]));
         }
@@ -597,26 +586,51 @@ export class Shoreside {
       M = S.M;
     for (let i = 0; i < n; i++) {
       const q = T.CALLED[i],
-        a = (S.tall ? [2.5, 3.8, 1.9, 4.4, 1.3, 4.9, 3.1] : [1.9, 4.3, 1.45, 4.85, 1.05, 5.3, 2.35])[i],
-        x = sin(a) * rx * 1.13,
-        z = cos(a) * rz * 1.13,
+        [a, r] = (
+          S.tall
+            ? [
+                [2.62, 1.16],
+                [3.74, 1.16],
+                [2.2, 1.14],
+                [4.1, 1.13],
+                [0.55, 1.08],
+                [5.7, 1.08],
+                [3.5, 1.28],
+              ]
+            : [
+                [3.74, 1.2],
+                [4.1, 1.17],
+                [2.62, 1.2],
+                [5.66, 1.07],
+                [0.62, 1.07],
+                [3.98, 1.36],
+                [2.46, 1.34],
+              ]
+        )[i],
+        x = sin(a) * rx * r,
+        z = cos(a) * rz * r,
         g = new THREE.Group();
       g.position.set(x, 0, z);
+      // whoever has a face has eyes in it
+      const see = (X, Y, Z, k = 1) =>
+        [-0.075, 0.075].forEach((e) =>
+          g.add(part(ball(0.042 * k, 6, 5), M.ink, { p: [X + e * k, Y, Z], sh: false, out: false })),
+        );
       if (i === 0) g.add(part(ball(0.6, 12, 7), M.wood, { p: [0, 0.1, 0], s: [1.5, 0.45, 0.75] }), part(cyl(0.04, 0.05, 1.5, 6), M.wood, { p: [0, 0.9, 0] }), part(box(0.6, 0.7, 0.03), M.cream, { p: [0.32, 1.1, 0], sh: false })); // prettier-ignore
-      if (i === 1) g.add(part(lathe([[0, 0], [0.5, 0], [0.62, 0.5], [0.7, 0.55], [0, 0.4]], 16), M.cream, { s: [1.5, 1, 0.9] }), part(ball(0.24, 10, 8), M.red, { p: [-0.45, 0.72, 0] }), part(ball(0.24, 10, 8), M.teal, { p: [0.45, 0.72, 0] })); // prettier-ignore
-      if (i === 2) g.add(part(cyl(0.2, 0.3, 0.8, 9), M.blue, { p: [0, 0.4, 0] }), part(ball(0.22, 10, 8), M.cream, { p: [0, 0.98, 0] }), part(box(0.07, 2.8, 0.07), M.wood, { p: [0.5, 1.3, 0], r: [0, 0, -0.16] }), part(box(0.07, 2.8, 0.07), M.wood, { p: [0.86, 1.3, 0], r: [0, 0, -0.16] })); // prettier-ignore
-      if (i === 3) { g.add(part(box(2.2, 0.16, 1.1), M.wood, { p: [0, 0.08, 0] })); for (let j = 0; j < 9; j++) g.add(part(ball(0.15, 8, 6), [M.red, M.gold, M.pink][j % 3], { p: [-0.8 + (j % 5) * 0.4, 0.34 + (j > 4 ? 0.16 : 0), j > 4 ? -0.2 : 0.2], s: [0.9, 1.3, 0.9] })); } // prettier-ignore
+      if (i === 1) g.add(part(lathe([[0, 0], [0.5, 0], [0.62, 0.5], [0.7, 0.55], [0, 0.4]], 16), M.cream, { s: [1.5, 1, 0.9] }), part(ball(0.24, 10, 8), M.red, { p: [-0.45, 0.72, 0] }), part(ball(0.24, 10, 8), M.teal, { p: [0.45, 0.72, 0] })), see(-0.42, 0.78, 0.21), see(0.42, 0.78, 0.21); // prettier-ignore
+      if (i === 2) g.add(part(cyl(0.2, 0.3, 0.8, 9), M.blue, { p: [0, 0.4, 0] }), part(ball(0.22, 10, 8), M.cream, { p: [0, 0.98, 0] }), part(box(0.07, 2.8, 0.07), M.wood, { p: [0.5, 1.3, 0], r: [0, 0, -0.16] }), part(box(0.07, 2.8, 0.07), M.wood, { p: [0.86, 1.3, 0], r: [0, 0, -0.16] })), see(0, 1.02, 0.2); // prettier-ignore
+      if (i === 3) { g.add(part(box(2.2, 0.16, 1.1), M.wood, { p: [0, 0.08, 0] })); for (let j = 0; j < 9; j++) g.add(part(ball(0.15, 8, 6), [M.red, M.gold, M.pink][j % 3], { p: [-0.8 + (j % 5) * 0.4, 0.34 + (j > 4 ? 0.16 : 0), j > 4 ? -0.2 : 0.2], s: [0.9, 1.3, 0.9] })), see(-0.8 + (j % 5) * 0.4, 0.4 + (j > 4 ? 0.16 : 0), j > 4 ? -0.07 : 0.33, 0.7); } // prettier-ignore
       if (i === 4)
         g.add(
           part(box(0.95, 1.9, 0.12), M.teal, { p: [0, 0.95, 0] }),
           part(ball(0.07, 7, 5), M.gold, { p: [0.32, 0.95, 0.1], sh: false }),
         );
       if (i === 5) g.add(part(box(1.0, 0.5, 0.9), M.red, { p: [0, 0.3, 0] }), part(box(1.0, 1.0, 0.25), M.red, { p: [0, 0.8, -0.4] }), part(ball(0.3, 10, 8), M.gold, { p: [0, 0.75, 0], s: [1.2, 0.8, 1] }), part(ball(0.2, 9, 7), M.cream, { p: [0.28, 1.05, 0.05] })); // prettier-ignore
-      if (i === 6) g.add(part(cone(0.42, 1.3, 9), M.ink, { p: [0, 0.65, 0] }), part(ball(0.2, 9, 7), M.cream, { p: [0, 1.36, 0] }), part(cone(0.52, 0.3, 12), M.gold, { p: [0, 1.56, 0] }), part(box(0.07, 1.6, 0.03), M.cream, { p: [0.5, 0.8, 0.1], r: [0, 0, 0.1] })); // prettier-ignore
+      if (i === 6) g.add(part(cone(0.42, 1.3, 9), M.ink, { p: [0, 0.65, 0] }), part(ball(0.2, 9, 7), M.cream, { p: [0, 1.36, 0] }), part(cone(0.52, 0.3, 12), M.gold, { p: [0, 1.56, 0] }), part(box(0.07, 1.6, 0.03), M.cream, { p: [0.5, 0.8, 0.1], r: [0, 0, 0.1] })), see(0, 1.36, 0.18); // prettier-ignore
       S.g.add(g);
       if (i < 5 && i !== 2)
         S.run.push((t) => ((g.position.y = 0.05 * sin(t * 1.3 + i)), (g.rotation.z = 0.05 * sin(t * 0.9 + i))));
-      const o = this.thing({ id: 'called' + i, x: x * 0.93, z: z * 0.93, r: 0.2, reach: 1.7, h: 1.9, name: () => q.name, new: () => !((this.L.said.called || 0) & (1 << i)), use: () => ((this.L.said.called = (this.L.said.called || 0) | (1 << i)), this.live.save(), this.say(q.line, o)) }); // prettier-ignore
+      const o = this.thing({ id: 'called' + i, x: (x / r) * 0.98, z: (z / r) * 0.98, r: 0.2, reach: 1.8, h: 1.9, name: () => q.name, new: () => !((this.L.said.called || 0) & (1 << i)), use: () => ((this.L.said.called = (this.L.said.called || 0) | (1 << i)), this.live.save(), this.say(q.line, o)) }); // prettier-ignore
     }
   }
   // ------------------------------------------------------------ somebody with a slate
@@ -659,17 +673,6 @@ export class Shoreside {
     let swung = 0;
     for (const v of E) if (v.k === 'swing') swung = 1;
     this.quiet = moved || swung ? 0 : this.quiet + dt;
-    // shells
-    const H = this.shells;
-    if (H && swung) {
-      let b = -1,
-        bd = 1.9;
-      H.m.forEach((m, i) => {
-        const d = hypot(m.position.x - p.x - sin(p.a) * 0.7, m.position.z - p.z - cos(p.a) * 0.7);
-        if (d < bd) ((bd = d), (b = i));
-      });
-      if (b >= 0) this.note(b);
-    }
     // at night, if you do nothing at all for long enough
     if (this.quiet > 9 && can('star')) {
       this.quiet = -99;
@@ -701,6 +704,7 @@ export class Shoreside {
     const K = this.crab;
     if (K && !K.gone) {
       const cd = hypot(K.x - p.x, K.z - p.z);
+      if (K.go > 0) ((K.go -= dt), (K.a += dt * 0.34));
       if (cd < 2.6 && K.go <= 0) ((K.go = 1.5), K.n++, this.c.A.play('step'));
       if (K.n > 4) {
         K.gone = 0.01;
@@ -751,7 +755,6 @@ export class Shoreside {
         K.g.position.y = -K.gone * 0.9;
         if (K.gone > 1.2) K.g.visible = false;
       } else {
-        if (K.go > 0) ((K.go -= dt), (K.a += dt * 0.34));
         const e = 0.93;
         let k = e;
         const x0 = sin(K.a) * S.L.rx,

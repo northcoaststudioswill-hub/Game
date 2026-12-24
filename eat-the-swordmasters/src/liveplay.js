@@ -47,21 +47,8 @@ export class Live {
     L.owe = [];
     if (run.live.q) L.h = run.live.h;
     this.save();
-    this.asked(run);
+    R.outIn(run, this.c.led().deeds);
   }
-  // three people nobody ever used to meet. Each of them comes out in the weather they like, once you have met anybody at all
-  asked(run) {
-    const f = [0, 1, 2, 3].map((floor) => R.airOf({ ...run, floor, room: 2 }).w),
-      d = this.c.led().deeds || {};
-    run.seek = run.seek || [];
-    run.open = run.open || [];
-    for (const [id, w] of [['nurse', 'rain'], ['huff', 'wind'], ['angler', 'fog']]) {
-      if (!f.includes(w)) continue;
-      const lock = 'stranger:' + id;
-      if (!run.open.includes(lock)) run.open.push(lock);
-      if (!d['met_' + id] && !run.seek.length) run.seek.push(id);
-    }
-  } // prettier-ignore
   // at the door of the next room, whatever sort of room it is
   room() {
     const { c } = this,
@@ -83,7 +70,7 @@ export class Live {
       W = c.world,
       id = W.id,
       v = W.v,
-      air = R.airOf(run),
+      air = this.force || R.airOf(run),
       key = id + v;
     this.tally = new R.Tally();
     this.board = null;
@@ -220,12 +207,11 @@ export class Live {
     for (let i = 0; i < 16; i++) c.fx.p(-v.a * (9 + Math.random() * 5), 0.4 + Math.random() * 2.6, (Math.random() - 0.6) * 12, v.a * (15 + Math.random() * 9), 0.4, 0, 0xffffff, 0.07, 1, 0); // prettier-ignore
   }
   // ------------------------------------------------------------ something hidden, being tried
-  look(dt, sim) {
+  look(dt, sim, mv) {
     const T = this.places.thing,
       p = sim.p;
     if (!T || T.gone) return;
     const d = hypot(T.x - p.x, T.z - p.z),
-      mv = hypot(p.x - (this.px ?? p.x), p.z - (this.pz ?? p.z)) / max(dt, 0.001),
       into = d < 1.35 && !this.on1;
     this.on1 = d < (this.on1 ? 1.9 : 1.35);
     if (into && T.kind !== 'outline' && T.kind !== 'hole' && T.kind !== 'gap' && p.st !== 'hurt') {
@@ -353,47 +339,51 @@ export class Live {
   shoreStep(E, dt) {
     this.side.step(E, dt);
   }
-  // ------------------------------------------------------------ every frame
-  draw(dt) {
+  // ------------------------------------------------------------ after every step of a fight. Everything that counts anything is in here, so that how often
+  // the picture is drawn makes no difference
+  tick(dt = 1 / 60) {
     const { c } = this,
       W = c.world,
       run = c.run,
       sim = c.sim(),
-      on = c.shore().on;
+      p = sim.p;
+    if (!run || run.kidL || !c.fighting()) return;
+    const k = [run.floor, run.room, run.fell || 0, W.key].join();
+    if (k !== this.key || this.sim !== sim) {
+      this.key = k;
+      this.sim = sim;
+      this.px = this.pz = null;
+      this.entered(run, sim);
+    }
+    const mv = hypot(p.x - (this.px ?? p.x), p.z - (this.pz ?? p.z)) / dt;
+    N.still = mv < 0.4 ? N.still + dt : 0;
+    if (this.tally) this.tally.t = sim.gt;
+    this.look(dt, sim, mv);
+    this.px = p.x;
+    this.pz = p.z;
+    const w = this.wait,
+      T = this.places.thing;
+    if (!w) return;
+    w.t -= dt;
+    if (w.sim !== sim) this.wait = null;
+    else if (!this.tr || w.t <= 0 || !T || T.gone || (abs(T.x - p.x) > 7 && !this.tr.v)) {
+      this.wait = null;
+      c.mode('wait');
+      c.later(() => c.sim() === sim && w.then(), this.tr ? 50 : 1500);
+    }
+  }
+  // ------------------------------------------------------------ every frame
+  draw(dt) {
+    const { c } = this,
+      W = c.world,
+      p = c.sim().p,
+      on = c.shore().on,
+      f = c.fighting();
     if (on !== this.was) ((this.was = on), on || shine(W.air));
     if (on) return this.side.draw(dt);
-    const f = c.fighting();
-    if (f && run && !run.kidL) {
-      const k = [run.floor, run.room, run.fell || 0, W.key, sim.seed0 || 0].join();
-      if (k !== this.key || this.sim !== sim) {
-        this.key = k;
-        this.sim = sim;
-        this.entered(run, sim);
-      }
-    }
-    const p = sim.p;
     N.x = p.x;
     N.z = p.z;
     N.on = f;
-    const mv = hypot(p.x - (this.px ?? p.x), p.z - (this.pz ?? p.z)) / max(dt, 0.001);
-    N.still = mv < 0.4 ? N.still + dt : 0;
-    if (f && run && this.sim === sim) {
-      if (this.tally) this.tally.t = sim.gt;
-      if (dt > 0) this.look(dt, sim);
-      if (this.wait) {
-        const w = this.wait,
-          T = this.places.thing;
-        w.t -= dt;
-        if (w.sim !== sim) this.wait = null;
-        else if (!this.tr || w.t <= 0 || !T || T.gone || (abs(T.x - p.x) > 7 && !this.tr.v)) {
-          this.wait = null;
-          c.mode('wait');
-          c.later(() => c.sim() === sim && w.then(), this.tr ? 50 : 1500);
-        }
-      }
-    }
-    this.px = p.x;
-    this.pz = p.z;
     this.t += dt;
     this.places.update(this.t, dt);
     const wet = !!(W.air && W.air.w === 'rain');

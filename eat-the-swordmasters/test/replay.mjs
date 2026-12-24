@@ -10,6 +10,7 @@ import { bond, room, seat, HAZ } from '../src/run.js';
 import { enter, enterMaster, newTide } from '../src/tides.js';
 import { enterBelow, LEVELS, dress } from '../src/below.js';
 import { Hunt } from '../src/growth.js';
+import { HOURS, SKIES } from '../src/liverules.js';
 import * as U from '../src/upper.js';
 import { Tape, Reel, open, advance, pack, unpack, check, sum, mendStart, SORRY, better, FORMAT } from '../src/replay.js';
 const N = +process.argv[2] || 900;
@@ -85,6 +86,7 @@ function stair(i) {
   arm(sim.p, { [sim.p.blade]: { lv: b.know, form: b.form } });
   sim.uid = 1 + ((R() * 400) | 0);
   sim.mercy = pick([1, 1, 0.76]);
+  if (R() < 0.6) sim.livewx = { h: pick(HOURS), w: pick(SKIES), a: pick([1, -1]) }; // whatever it was doing outside
   if (R() < 0.5) newTide(R, run, 1 + ((R() * 11) | 0), {});
   const T = new Tape(() => run);
   sim.tape = T;

@@ -474,7 +474,7 @@ export const CALLED = [
 ]; // prettier-ignore
 
 // ---------------------------------------------------------------- what is hidden on the shore, and what it says when you look at it
-export const SHELLS = { name: 'Five shells, in a row', desc: 'They are different sizes. Cut one, and it says so' };
+export const SHELLS = { name: 'a shell', desc: 'There are five, and they are all different sizes' };
 export const EASEL = {
   name: 'A picture', desc: 'Somebody has been painting the shore',
   look: ['*It is the beach. It is quite good. There is one more person in it than there was the last time you looked.*', '*It is the beach, from about here. It is raining in it. It was not raining when they started.*', '*It is the beach. Somebody has put in everybody, and then there is a gap at the back, with a pencil mark round it.*'],
