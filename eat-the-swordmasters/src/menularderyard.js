@@ -434,27 +434,26 @@ export class Yard {
     const S = this.sim,
       { fx, kept } = this,
       L = S.shots;
-    while (this.shotM.length < L.length) this.shotM.push(null);
-    this.shotM = this.shotM.filter((m, i) => {
+    this.shotM = Array.from({ length: max(L.length, this.shotM.length) }, (_, i) => {
       const s = L[i],
         ty = !s ? null : s.rally || s.mail ? 'l' : s.wave ? 'w' : s.own ? 'o' : 'e';
+      let m = this.shotM[i];
       if (m && m.userData.ty !== ty) (this.root.remove(m), (m = null));
-      if (!s) return false;
+      if (!s) return null;
       if (!m) {
         m = ty === 'l' && this.coast ? this.coast.letter() : ty === 'w' ? new THREE.Mesh(WAVE, FLAT(0x7de3ff)) : orb(s.own);
         m.userData.ty = ty;
         m.traverse((o) => (o.frustumCulled = false));
         this.root.add(m);
-        this.shotM[i] = m;
       }
-      if (ty === 'l' && this.coast) return (this.coast.pose(m, s, this.t, s.own ? 0x7de3ff : 0xffc400), true);
+      if (ty === 'l' && this.coast) return (this.coast.pose(m, s, this.t, s.own ? 0x7de3ff : 0xffc400), m);
       m.position.set(s.x, s.wave ? 0.8 : 1, s.z);
       m.rotation.y = s.a;
       m.scale.setScalar(s.wave ? s.r / 1.25 : 1 + 0.12 * sin(this.t * 30));
       if (s.back) m.scale.set(1.9, 0.5, 1.9);
       if (random() < 0.4 * min(1, dt * 60)) fx.p(s.x, 1, s.z, 0, 0.5, 0, s.own ? 0x7de3ff : 0xffc400, 0.1, 0.3, 0);
-      return true;
-    });
+      return m;
+    }).filter(Boolean);
     for (const r of S.rings)
       if (!kept.has(r)) {
         const m = fx.ring(r.x, r.z, 0.4, r.max, 9, r.red ? 0xff1f3d : 0xffc400, 0.24, 0.08);

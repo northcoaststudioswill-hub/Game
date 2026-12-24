@@ -143,7 +143,7 @@ export function folk(X) {
         if (b) set(Y, b.s);
       },
       (Y) => paint(Y, a),
-      () => ({ top: Math.min(3.6, sizeOf(a.k).h + 0.2), R: 1.7 }),
+      () => ({ top: Math.min(5.6, sizeOf(a.k).h + 0.1), R: 1.7 }),
     );
   };
   const set = (Y, s) => {
