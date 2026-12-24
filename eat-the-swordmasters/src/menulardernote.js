@@ -17,7 +17,7 @@ export class Notes {
   }
   get L() {
     const l = obj(this.c.led().lard);
-    return { v: 1, met: obj(l.met), fell: obj(l.fell), quick: obj(l.quick), ph: obj(l.ph), tune: obj(l.tune), seen: obj(l.seen), grown: obj(l.grown), old: l.old }; // prettier-ignore
+    return { v: 1, met: obj(l.met), fell: obj(l.fell), quick: obj(l.quick), ph: obj(l.ph), tune: obj(l.tune), seen: obj(l.seen), grown: obj(l.grown), place: obj(l.place), old: l.old }; // prettier-ignore
   }
   put(k, id, v) {
     const L = this.L;

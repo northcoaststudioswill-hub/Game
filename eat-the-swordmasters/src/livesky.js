@@ -237,7 +237,7 @@ let last = null;
 // ---------------------------------------------------------------- how the light falls. G.uLs is only for shadows, so nobody's face is ever in the dark
 const LS = { dawn: (a) => [0.75 * a, 0.62, 0.2], day: () => [-0.5, 0.95, 0.42], dusk: (a) => [0.42 * a, 0.52, -0.62], night: (a) => [0.42 * a, 0.95, -0.2] }; // prettier-ignore
 export function shine(air) {
-  last = air;
+  last = AIRS.last = air;
   const h = air ? air.h : 'day',
     a = (air && air.a) || 1,
     wet = air && air.w === 'rain';
@@ -307,6 +307,7 @@ export function splash(scene, fx, dt, on) {
 
 Object.assign(AIRS, {
   u: U,
+  shine,
   gl: airGL,
   ring: `float hh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float L(float d,float w){return 1.-smoothstep(w,w+fwidth(d),abs(d));}${RING}`,
   dress,

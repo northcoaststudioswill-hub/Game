@@ -982,6 +982,13 @@ export const DIFFS = {
   abyss: { name: 'The trench', desc: 'Faster, harder, crueller.', dmg: 1.6, glint: 0.86, parry: 0.85, hp: 1.2 },
 };
 
+// the four cards over the water, before anything
+export const OPENING = [
+  'You were a thing in the tide.',
+  "A swordmaster drowned in you. It was nobody's fault. You ate them.",
+  'Now you know one cut, and that they had teachers.',
+  'You have never been hungry like this before.',
+];
 export const ENDINGS = {
   eater: {
     title: 'The One Who Ate',

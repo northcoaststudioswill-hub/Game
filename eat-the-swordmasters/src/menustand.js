@@ -156,7 +156,7 @@ export class Stand {
     G.uMid.value.set(0, 0);
     G.uSee.value.forEach((q) => (q.w = 0));
     if (sil != null) G.uSil.value.set(...C(sil).toArray(), 1);
-    if (this.r && this.r.air) this.r.air();
+    if (this.r && this.r.air) this.r.air(); // somewhere with a sky of its own
     R.render(this.scene, this.cam);
     if (sil != null) G.uSil.value.w = 0;
     g.forEach((q, i) => q.copy(was[i]));

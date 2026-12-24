@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Sim, DT, ARENA } from './sim.js';
-import { GLINT, ENEMIES, MASTERS, TECHS, LESSONS, MUTATIONS, FLOORS, DIFFS, ENDINGS, BLADES, DEEP, SCHOOL } from './data.js';
+import { GLINT, ENEMIES, MASTERS, TECHS, LESSONS, MUTATIONS, FLOORS, DIFFS, ENDINGS, BLADES, DEEP, SCHOOL, OPENING } from './data.js';
 import { rooms, enterRoom, DOORS, TRAITS, offers, claim, seat, resolve } from './run.js';
 import { Wide, WGL } from './wide.js'; // the longer climb: wide*.js
 import { isRival } from './widerivals.js';
@@ -556,15 +556,7 @@ function begin() {
     sim.clearField();
     stage.start('opening');
     A.music('tide', 0);
-    cards(
-      [
-        'You were a thing in the tide.',
-        "A swordmaster drowned in you. It was nobody's fault. You ate them.",
-        'Now you know one cut, and that they had teachers.',
-        'You have never been hungry like this before.',
-      ],
-      () => wipe(startTut),
-    );
+    cards(OPENING, () => wipe(startTut));
   });
 }
 const sv2 = () => store.get();
@@ -3756,6 +3748,7 @@ function step(dt, rest = false) {
   const i = I.poll(aimAt);
   if (i.any) woke();
   menu.frame(dt, i);
+  lard.tick(world.id);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (ring.keys(i, dt));
   else if (i.pause && run && mode === 'fight' && !paused) {

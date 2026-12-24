@@ -67,3 +67,22 @@ export const ARTS = {
   joiner: 'M24 8v32M8 24h32',
   less: 'M6 12q9-4 18 2 9-6 18-2v26q-9-4-18 2-9-6-18-2zM24 14v26',
 };
+// and for each of the places
+export const PLACES = {
+  tide: 'Where it happened. The water is very warm.',
+  reeds: 'Everything here is a sword, if you hold it right.',
+  abbey: 'They ring for supper, and they ring for you.',
+  weir: 'Somebody is holding the other end of all of it.',
+  deep: 'It is dark so that you can see the lights.',
+  stair: 'There is a chair.',
+  wheel: 'The floor goes round. It has never said why.',
+  glass: 'Things come up wherever anything falls.',
+  boards: 'It is not finished. Mind the end.',
+  spit: 'Very long, and not at all wide.',
+  ring: 'There is a hole in the middle, and nobody has mentioned it.',
+  bank: 'It is there until it is not.',
+  back: 'It breathes out about twice a minute.',
+  deck: 'All of it creaks, and none of it is yours.',
+  open1: 'This is as far as there is.',
+  under: 'There is a table laid. There has been for a long time.',
+};

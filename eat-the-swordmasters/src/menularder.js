@@ -21,11 +21,12 @@ export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
 // c: what every menu has (main.js), and { coast, upper, depths, kid, shore, story, unfold: things that already exist, go(f): put the menu away and do that }
 export function larder(menu, c) {
   document.body.append(el('style', '', CSS));
+  const notes = new Notes(c);
   const X = {
     c,
     menu,
     parts: [],
-    notes: new Notes(c),
+    notes,
     // the same thing for as long as it is the same thing, so that turning a page does not begin it again
     get yard() {
       return this.yard0 || (this.yard0 = new Yard({ A: c.A, still: c.still, dress: c.dress, diff: () => c.opt().diff, assist: () => c.opt().parry, coast: c.coast, upper: c.upper }, menu.stand)); // prettier-ignore
@@ -71,6 +72,15 @@ export function larder(menu, c) {
     on: (key) => X.yard0 && X.yard0.live === key,
     // a fight wants room. Held upright there is only so much of it, and the words need some
     slim: () => (innerWidth / innerHeight < 0.9 ? 'half' : 'slim'),
+    // where you are and what is playing, written down the first time (main.js, once a frame)
+    tick(id) {
+      if (menu.on || (id === X.seen && X.song === c.A.now().id)) return;
+      X.seen = id;
+      X.song = c.A.now().id;
+      if (!c.led().deeds.hunt) return;
+      if (id) notes.put('place', id, 1);
+      if (X.song !== 'other') notes.put('tune', X.song, 1);
+    },
     part: (id, d) => X.parts.push({ id, ...d }),
     // a list that remembers where you were, with an arrow key held down going on by itself
     every(dt, i) {
