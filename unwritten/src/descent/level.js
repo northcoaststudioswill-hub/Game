@@ -24,6 +24,7 @@ import { groundAt, groundTable, clampLevel, stairNet, floorAt } from './level/gr
 import { AHN } from './level/extent.js';
 import { mound } from './detail/kit.js';
 import { Underfoot, grounded, nearMats } from '../world/underfoot.js';
+import { stairWorks, roundWorks } from './level/works.js';
 import { groundGeometry, escarpmentGeometry, domeRow, fallenBlocks, roadFlags, sandRuns, countedStone, floorCoord } from './level/scenery.js';
 
 export { groundAt };
@@ -51,16 +52,18 @@ export class DescentLevel {
     // what it looks like
     const mk = (name, geo, mat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; this.group.add(m); return m; };
     mk('level-escarpment', escarpmentGeometry(strata), near.stone);
-    const domes = domeRow(strata), blocks = fallenBlocks(strata);
-    mk('level-ground', grounded(mergeSed([groundGeometry(strata), ...domes.sand, ...blocks.sand, ...sandRuns().map(([ax, , az, bx, , bz, , gx, gz], i) => mound(groundAt, (x, y, z) => floorCoord(strata, x, y, z), { x: (ax + bx) / 2 + gx * 0.96, z: (az + bz) / 2 + gz * 0.96, rx: 1.0, rz: 0.75, h: 0.3, yaw: i, seed: i + 60 }))]), fd), near.ground);
+    const domes = domeRow(strata), blocks = fallenBlocks(strata), steps = this.steps = stairWorks(strata), round = this.round = roundWorks(strata);
+    mk('level-ground', grounded(mergeSed([groundGeometry(strata), ...domes.sand, ...blocks.sand, ...steps.sand, ...round.sand, ...sandRuns().map(([ax, , az, bx, , bz, , gx, gz], i) => mound(groundAt, (x, y, z) => floorCoord(strata, x, y, z), { x: (ax + bx) / 2 + gx * 0.96, z: (az + bz) / 2 + gz * 0.96, rx: 1.0, rz: 0.75, h: 0.3, yaw: i, seed: i + 60 }))]), fd), near.ground);
     this.domes = domes.doors; this.runs = sandRuns(); this.counted = countedStone(strata);
-    mk('level-arch', mergeSed([...domes.geos, this.counted.geo, ...roadFlags(strata)]), mats.arch, true);
+    mk('level-arch', mergeSed([...domes.geos, this.counted.geo, ...roadFlags(strata), ...steps.geos, ...round.geos]), mats.arch, true);
     mk('level-stone', mergeSed(blocks.geos), mats.stone, true);
     for (const [x, z, r, top] of domes.colliders) C.addCylinder({ x, z, r, y0: top - 4, y1: top, walkable: false, tag: 'descent' });
     for (const [x, z, hx, hz, yaw, top] of blocks.boxes) C.addBox({ x, z, hx, hz, yaw, y0: top - 1.5, y1: top, walkable: true, climbable: false, tag: 'descent' });
 
+    for (const [x, z, hx, hz, yaw, top] of steps.boxes) C.addBox({ x, z, hx, hz, yaw, y0: top - 0.7, y1: top, walkable: true, climbable: false, blocksCamera: false, tag: 'descent' });
+
     this.under = new Underfoot(world, this.group, { id: 'descent', box: [193, -33, 262, 34], y: groundAt, d: fd, coord: (x, y, z) => floorCoord(strata, x, y, z), pan: 1, grow: 1, seed: 11,
-      ware: domes.colliders.map(([x, z, r]) => [x, z, r]), bare: (x, z) => Math.hypot(x - AHN.x, z - AHN.z) < AHN.cut + 1 });
+      ware: [...domes.colliders.map(([x, z, r]) => [x, z, r]), ...round.ware], bare: (x, z) => Math.hypot(x - AHN.x, z - AHN.z) < AHN.cut + 1 });
 
     this._buildDoor(strata, mats, C);
   }
