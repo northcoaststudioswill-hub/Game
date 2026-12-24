@@ -1,0 +1,139 @@
+// Half Up Front: controls, and Brick's paperwork.
+'use strict';
+const Input = (() => {
+  const keys = {}, touch = { mx: 0, mz: 0, use: false, move: false }, $ = id => document.getElementById(id); let lastKind = 'key';
+  const K1 = { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], use: ['Space', 'KeyE'], move: ['KeyQ', 'KeyF', 'ShiftLeft'] };
+  const K2 = { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], use: ['Enter', 'Slash'], move: ['ShiftRight', 'Period'] };
+  const on = a => a.some(k => keys[k]), padWas = {};
+  const crew = () => HUF.crew, joined = s => crew().some(c => c.src === s), count = () => crew().filter(c => c.src != null).length;
+  addEventListener('keydown', e => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; lastKind = 'key'; Sound.wake();
+    if (e.code === 'Escape' || e.code === 'KeyP') UI.pause(); if (e.code === 'KeyM') UI.sound();
+    if (HUF.S.ph === 'select' && e.code === 'ArrowUp') join('p2');
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  function join(s) { if (joined(s)) return; const c = crew().find(c => c.src == null); if (c) { c.src = s; UI.cards(); Sound.fx('boing'); } }
+  function pads() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected); } catch (e) { return []; } }
+  const padId = i => 'pad' + (i + 1);
+  function poll() { pads().forEach((p, i) => { const id = padId(i), a = p.buttons[0] && p.buttons[0].pressed, st = p.buttons[9] && p.buttons[9].pressed, was = padWas[id] || {}; if (a && !was.a) { Sound.wake(); if (HUF.S.ph === 'select') join(id); else if (!UI.playing()) UI.go(); } if (st && !was.st) { if (UI.playing() || HUF.paused) UI.pause(); else UI.go(); } padWas[id] = { a, st }; }); }
+  function read(c) {
+    const I = c.inp; let mx = 0, mz = 0, use = false, move = false; const kb = K => { mx += on(K.r) - on(K.l); mz += on(K.d) - on(K.u); use = use || on(K.use); move = move || on(K.move); };
+    const pad = p => { const dz = v => Math.abs(v) < .22 ? 0 : v, b = i => p.buttons[i] && p.buttons[i].pressed; mx += dz(p.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); mz += dz(p.axes[1] || 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); use = use || b(0); move = move || b(2) || b(1); };
+    if (c.src === 'p1') { kb(K1); if (!joined('p2')) kb(K2); mx += touch.mx; mz += touch.mz; use = use || touch.use; move = move || touch.move; }
+    if (c.src === 'p2') kb(K2); pads().forEach((p, i) => { if (c.src === padId(i)) pad(p); });
+    const d = Math.hypot(mx, mz); if (d > 1) { mx /= d; mz /= d; } I.mx = mx; I.mz = mz; I.use = use; I.move = move;
+  }
+  const label = c => c.src === 'p1' ? (lastKind === 'touch' ? '' : 'SPACE') : c.src === 'p2' ? 'ENTER' : 'A';
+  // thumbs
+  const pad = $('stick'), nub = $('nub'); let id = null, sx = 0, sy = 0;
+  const zone = $('zone');
+  zone.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; lastKind = 'touch'; document.body.classList.add('touch'); id = e.pointerId; sx = e.clientX; sy = e.clientY; pad.style.left = sx + 'px'; pad.style.top = sy + 'px'; pad.classList.add('on'); try { zone.setPointerCapture(id); } catch (x) { } Sound.wake(); });
+  zone.addEventListener('pointermove', e => { if (e.pointerId !== id) return; let dx = e.clientX - sx, dy = e.clientY - sy; const d = Math.hypot(dx, dy), m = 46; if (d > m) { dx *= m / d; dy *= m / d; } nub.style.transform = `translate(${dx}px,${dy}px)`; touch.mx = Math.hypot(dx, dy) < 8 ? 0 : dx / m; touch.mz = Math.hypot(dx, dy) < 8 ? 0 : dy / m; });
+  const up = e => { if (e.pointerId !== id) return; id = null; touch.mx = touch.mz = 0; nub.style.transform = ''; pad.classList.remove('on'); }; zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+  for (const [b, k] of [['bUse', 'use'], ['bMove', 'move']]) { const el = $(b); el.addEventListener('pointerdown', e => { e.preventDefault(); lastKind = e.pointerType === 'mouse' ? lastKind : 'touch'; touch[k] = true; el.classList.add('dn'); Sound.wake(); }); for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(x, () => { touch[k] = false; el.classList.remove('dn'); }); el.addEventListener('contextmenu', e => e.preventDefault()); }
+  if (matchMedia('(pointer:coarse)').matches) { lastKind = 'touch'; document.body.classList.add('touch'); }
+  return { poll, read, label, count, joined };
+})();
+
+const UI = (() => {
+  const $ = id => document.getElementById(id), P = $('panel'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const say = s => esc(HUF.clean(s)), money = n => '$' + Math.round(n).toLocaleString('en-US');
+  let go = null, noteT;
+  function show(html, cls, next) { P.className = cls || ''; P.innerHTML = html; P.hidden = false; P.scrollTop = 0; go = next || null; const b = P.querySelector('[data-go]'); if (b && next) b.onclick = next; if (b && !document.body.classList.contains('touch')) b.focus({ preventScroll: true }); }
+  const hide = () => { P.hidden = true; P.innerHTML = ''; go = null; if (document.activeElement) document.activeElement.blur(); };
+  const playing = () => ['build', 'open', 'collapse', 'holds'].includes(HUF.S.ph) && !HUF.paused;
+  const btn = (t, a = 'data-go', c = '') => `<button type="button" ${a} class="${c}">${t}</button>`;
+
+  function title() {
+    const sv = HUF.store.get();
+    show(`<h1><span>Half</span><span>Up Front</span></h1><p class="tag">Brick opens a business. You build half of it out of the last one. Try to make rent before it falls down.</p>
+      <div class="row">${sv ? btn('Continue: ' + esc(BIZ[sv.i].name.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())), 'id="cont"') : ''}${btn(sv ? 'New season' : 'Open for business', 'data-go', sv ? 'alt' : '')}</div>
+      <p class="fine">A Mistake Bay game. One to four players on one screen. Crude, loud, and not for kids.${innerHeight > innerWidth ? ' Turn your phone sideways to see the whole mess.' : ''}</p>`, 'title', () => { Sound.wake(); Sound.song('title'); select(null); });
+    if (sv) $('cont').onclick = () => { Sound.wake(); Sound.song('title'); select(sv); };
+  }
+  let pending = null;
+  function select(sv) {
+    pending = sv; HUF.mode('select'); const c = HUF.crew; if (!c.some(x => x.src === 'p1')) c[1].src = 'p1'; Sound.fx('place');
+    c.forEach((x, i) => { x.x = (i - 1.5) * 2.5; x.z = 3.9; x.face = 0; }); HUF.S.marquee.visible = false; HUF.S.brick.z = -20; HUF.S.brick.pup.root.visible = false; HUF.S.beef.x = 6.4; HUF.S.pieces.forEach(p => p.fire = 0); cards();
+  }
+  function cards() {
+    const c = HUF.crew, t = document.body.classList.contains('touch');
+    show(`<h2>Who's working?</h2><div class="cards">${c.map((x, i) => `<button type="button" class="pick${x.src ? ' me' : ''}" data-i="${i}" style="--c:${x.hero.color}"><b>${x.hero.name}</b><i>${x.src ? (x.src === 'p1' ? 'You' : x.src === 'p2' ? 'Player 2' : 'Controller ' + x.src.slice(3)) : 'On the clock (bot)'}</i><span>${x.hero.does}</span><em>${x.hero.but}.</em></button>`).join('')}</div>
+      <p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click who you want to be. Bots cover the rest. Second player: press the up arrow to join on the arrow keys, or A on a controller.'}</p><div class="row">${btn('Clock in')}</div>`, 'select', begin);
+    P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const x = c[+b.dataset.i], me = c.find(q => q.src === 'p1'); if (!x.src) { if (me) me.src = null; x.src = 'p1'; } else if (x !== me || Input.count() > 1) x.src = null; x.dance = 1; setTimeout(() => x.dance = 0, 900); Sound.wake(); Sound.fx('boing'); cards(); });
+  }
+  function begin() { HUF.run = pending || HUF.newRun(); if (!pending) HUF.store.set(null); HUF.startBiz(HUF.run.i); }
+
+  function pitch() {
+    const S = HUF.S, b = S.biz, r = HUF.run, n = b.brings.length;
+    const how = { spill: 'Spills. Mop them or slip in them.', goat: 'Goats. They eat walls. Shoo them.', fire: 'Fire. Stomp it before it spreads.', dark: 'The power goes. Hit the generator.', thief: 'Thieves go for the till. Run into them.', reed: 'Reedkin come up the drains for the noise. Bonk them.', wear: S.i ? '' : 'Things come loose. Tape them.' };
+    show(`<div class="paper"><header><b>Brick's Whatever, LLC</b><span>Job ${S.i + 1} of 7</span></header><h2 style="background:${b.colors[0]};color:${b.colors[1]}">${esc(b.name)}</h2><p class="where">${esc(b.where)}, ${b.clock}</p>
+      <div class="says">${b.pitch.map(l => `<p>${say(l)}</p>`).join('')}</div>
+      <table><tr><td>${n ? esc(b.half) + ', ' + n + ' pieces' : 'Delivery'}</td><td>${n ? 'Paid' : 'None'}</td></tr><tr><td>From Brickland, whatever you saved</td><td>${S.pieces.filter(p => p.state === 'pile').length} pieces</td></tr><tr><td>The other half, due at closing</td><td><b>${money(S.due)}</b></td></tr></table>
+      <ul>${Object.keys(b.mix).filter(k => how[k]).map(k => `<li>${how[k]}</li>`).join('')}${S.i === 6 ? '<li><b>Five walls standing at closing, and the invoice paid. Then it stays up.</b></li>' : ''}</ul>
+      <div class="row">${btn(S.i === 6 ? 'One more time' : 'Fine, Brick')}</div></div>`, 'mid', () => { hide(); HUF.startBuild(); });
+  }
+  function hud() { const S = HUF.S; $('biz').textContent = S.biz.short; $('due').textContent = money(S.due); const me = HUF.crew.find(c => c.src === 'p1'); $('bMove').firstElementChild.textContent = me ? me.hero.move : ''; $('bMove').style.setProperty('--c', me ? me.hero.color : '#fff'); $('bMove').hidden = !me; $('walls').innerHTML = '<i></i>'.repeat(8); coach.n = 0; }
+  const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  function tick() {
+    const S = HUF.S; if (!playing()) return; const t = Math.max(0, Math.ceil(S.t)); put($('clock'), S.ph === 'holds' ? '' : t < 60 ? '0:' + String(t).padStart(2, '0') : '1:' + String(t - 60).padStart(2, '0')); $('clock').classList.toggle('hot', t <= 10);
+    put($('phase'), { build: 'Build', open: 'Open', collapse: 'Salvage', holds: '...' }[S.ph]); put($('till'), money(S.till)); $('bar').style.width = Math.min(100, S.till / S.due * 100) + '%'; $('bar').classList.toggle('ok', S.till >= S.due);
+    const w = S.slots.filter(s => s.type === 'wall'), W = $('walls').children; w.forEach((s, i) => { const c = !s.piece ? '' : s.piece.hp > 55 ? 'g' : s.piece.hp > 25 ? 'y' : 'r'; if (W[i] && W[i].className !== c) W[i].className = c; });
+    const me = HUF.crew.find(c => c.src === 'p1'); if (me) { $('bMove').style.setProperty('--k', (me.cd / me.hero.cd * 100) + '%'); put($('bUse').firstElementChild, me.tgt ? me.tgt.label.split(' +')[0] : me.carry.length ? 'Drop' : 'Use'); const m = $('moveTip'); put(m, me.hero.move + (me.cd > 0 ? ' in ' + Math.ceil(me.cd) : ' ready')); m.classList.toggle('rdy', me.cd <= 0); }
+    coach(S, me);
+  }
+  function coach(S, me) {
+    let t = ''; const touch = document.body.classList.contains('touch'), empt = S.slots.filter(s => !s.piece), us = touch ? 'the big button' : 'Space'; S.coachCash = false;
+    if (S.ph === 'build') t = !me ? '' : me.carry.length ? (empt.length ? 'Carry it to an empty outline. Yellow outlines serve customers, white ones hold the place up. Anything goes anywhere.' : 'Everything is full. Drop it.') : empt.length ? (S.i < 2 ? `Grab junk from the blue tarp or the pallet with ${us}.` : 'Fill the outlines.') : 'It stands. Kind of. Hold ' + us + ' at the till to open early.';
+    if (S.ph === 'open' && S.i === 0 && me) { const e = S.dur - S.t; if (e < 14) t = `Stand by a customer at the front of a line and hold ${us}.`; else if (e < 30) { t = 'They throw money on the floor. Walk over it, then walk it to the till.'; S.coachCash = true; } else if (e < 44) t = 'When something leans, hold ' + us + ' to tape it. Beef always knows which one is next.'; else if (e < 56) t = `Your move is ${me.hero.move}: ${touch ? 'the small button' : 'Q'}.`; else if (e < 70) t = "Cash you don't bank stays in your pocket. The credits will mention it."; }
+    if (S.ph === 'collapse' && S.boom) t = `Saved ${S.pieces.filter(p => p.state === 'pile').length}. ` + (me && me.carry.length ? 'Get it to the blue tarp.' : 'Grab anything. You build the next one out of this.');
+    put($('coach'), t); $('coach').hidden = !t;
+  }
+  function note(t) { $('note').textContent = t; $('note').classList.add('on'); $('hud').classList.add('noting'); clearTimeout(noteT); noteT = setTimeout(() => { $('note').classList.remove('on'); $('hud').classList.remove('noting'); }, 3600); }
+  function banner(a, b) { const e = $('banner'); e.innerHTML = `<b>${esc(a)}</b><span>${esc(b || '')}</span>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+
+  function bill(r) {
+    const S = HUF.S, run = HUF.run, st = ['UNPAID', 'PAID, BARELY', 'PAID'][r.ok]; Sound.fx('stamp');
+    show(`<div class="paper"><header><b>Invoice: the other half</b><span>${esc(S.biz.short)}</span></header>
+      <table><tr><td>In the till</td><td>${money(r.till)}</td></tr><tr><td>Due</td><td>${money(r.due)}</td></tr>${S.fines ? `<tr><td>H.O.A. fines, already taken</td><td>${money(S.fines)}</td></tr>` : ''}<tr><td>Walked out angry</td><td>${S.walked || 0}</td></tr><tr><td>Junk saved for next time</td><td>${r.saved}</td></tr><tr><td><b>${r.ok ? 'Crew fund' : 'Short by'}</b></td><td><b>${money(r.ok ? run.bank : r.short)}</b></td></tr></table>
+      <div class="stamp s${r.ok}">${st}</div>
+      <div class="says small"><p><b>Vern:</b> ${say(S.biz.vern)}</p><p><b>Gary:</b> ${say(S.biz.gary)}</p>${r.ok ? '' : `<p><b>Channel Six:</b> That's strike ${run.strikes} of three. At three, the show is canceled.</p>`}</div>
+      <div class="row">${btn(run.bank >= 50 ? 'I need a guy' : 'Next bad idea')}</div></div>`, 'mid', () => { Sound.fx('grab'); run.bank >= 50 ? shop() : next(); });
+  }
+  function shop() {
+    const run = HUF.run, pool = GUYS.filter(g => !run.ups.includes(g.id)).sort(() => Math.random() - .5).slice(0, 3); if (!pool.length) return next();
+    show(`<div class="paper"><header><b>"I've got a guy, bro."</b><span>Crew fund ${money(run.bank)}</span></header><p class="where">The guy has three things. You can have one. What you keep also covers you if a job comes up short.</p>
+      <div class="guys">${pool.map(g => `<button type="button" class="guy" data-g="${g.id}" ${g.cost > run.bank ? 'disabled' : ''}><b>${esc(g.name)}</b><i>${esc(g.who)}</i><span>${esc(g.does)}</span><em>${money(g.cost)}</em></button>`).join('')}</div><div class="row">${btn('Keep the money', 'data-go', 'alt')}</div></div>`, 'mid', next);
+    P.querySelectorAll('.guy').forEach(b => b.onclick = () => { const g = GUYS.find(q => q.id === b.dataset.g); run.bank -= g.cost; run.ups.push(g.id); Sound.fx('till'); HUF.store.set(run); next(); });
+  }
+  function next() { HUF.startBiz(HUF.run.i); }
+
+  function ending(kind, r) {
+    const run = HUF.run, S = HUF.S, win = kind === 'win', can = kind === 'cancelled', per = run.per, best = (k, word) => { const o = ORDER.map(n => [n, per[n][k] || 0]).sort((a, b) => b[1] - a[1])[0]; return o[1] ? `<tr><td>${word}</td><td>${HERO[o[0]].name}, ${o[1]}</td></tr>` : ''; };
+    const pk = ORDER.map(n => [n, run.pocket[n]]).sort((a, b) => b[1] - a[1]), tot = pk.reduce((a, b) => a + b[1], 0);
+    const text = win ? ["The Everything stays up. Nobody knows why. Nobody breathes on it.", 'Brick takes a frame out of the van. Six years, empty. He puts the first dollar in it.', '"Bro," he says, and that is the whole speech.']
+      : can ? ['Three unpaid invoices. Channel Six pulls the plug between the weather and the other weather.', '"Bro," says Brick, looking at a lot full of nothing. "I\'ve got an idea."'] : ['It deflates. All of it, at once, in one long, honest noise.', 'Nobody laughs until Gary does.', '"Bro," says Brick. "Same time next season."'];
+    show(`<div class="paper end"><header><b>${win ? 'Season finale' : can ? 'Canceled' : 'Season finale'}</b><span>Mistake Bay, Channel Six</span></header><h2 class="${win ? 'w' : 'l'}">${win ? 'It held' : can ? 'Three strikes' : 'One long, honest noise'}</h2>
+      ${win ? '<div class="frame"><div>$1</div><p>First dollar</p></div>' : ''}<div class="says plain">${text.map(l => `<p>${say(l)}</p>`).join('')}</div>
+      <h3>Money that never made it to the till</h3><div class="pk">${pk.map(([n, v]) => `<div><span>${HERO[n].name}${HUF.crew.find(c => c.key === n).src ? '' : ' (bot)'}</span><i><u style="width:${tot ? Math.max(1, v / Math.max(1, pk[0][1]) * 100) : 0}%;background:${HERO[n].color}"></u></i><b>${money(v)}</b></div>`).join('')}</div>
+      <p class="where">${tot ? `${HERO[pk[0][0]].name} kept the most. Everyone saw.` : 'Nobody pocketed a cent. June is suspicious.'}</p>
+      <table>${best('served', 'Served the most')}${best('fixed', 'Taped the most')}${best('placed', 'Hauled the most')}${best('bonk', 'Got flattened the most')}${best('calls', 'Took the most calls from HER')}<tr><td>Invoices paid</td><td>${run.paid} of ${run.last + 1}</td></tr><tr><td>Vern</td><td>${win ? 'He turned a card over, looked at it, and put it back.' : 'Two stars.'}</td></tr></table>
+      <div class="row">${btn('Do it once more')}</div></div>`, 'mid', () => { HUF.titleScene(); title(); });
+  }
+  function pause() {
+    const S = HUF.S; if (HUF.paused) { HUF.pause(false); hide(); document.body.classList.remove('paused'); return; } if (!playing()) return; HUF.pause(true); document.body.classList.add('paused');
+    show(`<div class="paper"><header><b>Smoke break</b><span>${esc(S.biz.short)}</span></header><table class="keys"><tr><td>Move</td><td>WASD or arrows, left stick, left thumb</td></tr><tr><td>Grab, place, hold to work</td><td>Space or E, A, the big button</td></tr><tr><td>Your own move</td><td>Q or F, X, the small button</td></tr><tr><td>Player 2</td><td>Arrows, Enter, right Shift</td></tr></table>
+      <div class="col">${btn('Back to work')}${btn('Start this job over', 'id="redo"', 'alt')}${btn('Sound: ' + (Sound.muted ? 'off' : 'on'), 'id="snd"', 'alt')}${btn('TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'), 'id="blp"', 'alt')}${btn('Quit to title', 'id="quit"', 'alt')}</div><claude-share></claude-share></div>`, 'mid', pause);
+    $('redo').onclick = () => { pause(); HUF.startBiz(S.i); }; $('quit').onclick = () => { pause(); HUF.titleScene(); Sound.song('title'); title(); };
+    $('snd').onclick = e => { sound(); e.target.textContent = 'Sound: ' + (Sound.muted ? 'off' : 'on'); }; $('blp').onclick = e => { HUF.opts.bleep = !HUF.opts.bleep; e.target.textContent = 'TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'); };
+  }
+  function sound() { Sound.mute(!Sound.muted); $('snd0').textContent = Sound.muted ? 'Sound off' : 'Sound on'; }
+  $('bPause').onclick = pause; $('snd0').onclick = () => { Sound.wake(); sound(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) pause(); });
+  return { title, select, cards, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, go() { if (go) go(); } };
+})();
+
+(async () => {
+  try { await Promise.race([Promise.all(['40px "Bowlby One"', '20px "Permanent Marker"', '16px "Courier Prime"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+  document.getElementById('load').remove(); HUF.start(); UI.title();
+})();

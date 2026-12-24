@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Half Up Front</title>
+<meta name="claude:search" content="Half Up Front is a frantic co-op party game set in Mistake Bay. One to four players build a terrible business out of the wreckage of the last one, serve customers, tape it together and salvage junk when it collapses, across seven jobs. Felt puppets and cardboard sets in 3D, played with keyboard, controllers or touch, with bots filling empty seats. A chaotic kitchen-style time management game with adult humor.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"Bowlby One";src:url(bowlby-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Permanent Marker";src:url(permanent-marker-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";src:url(courier-prime-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Courier Prime";font-weight:700;src:url(courier-prime-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--ink:#1c1626;--yel:#ffe45c;--teal:#0f7f88;--red:#d8262c;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#241a2c;color:var(--ink);font:16px/1.4 "Courier Prime",monospace;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ov{pointer-events:none}
+[hidden]{display:none!important}
+button{font:17px/1.15 "Bowlby One",Impact,sans-serif;color:var(--ink);background:var(--yel);border:3px solid var(--ink);border-radius:10px;padding:13px 20px;min-height:48px;cursor:pointer;box-shadow:0 4px 0 var(--ink);touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}button:focus-visible{outline:4px solid #20c8d0;outline-offset:2px}button.alt{background:#fff}button:disabled{opacity:.45;cursor:default}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--yel);font:26px "Bowlby One",Impact,sans-serif;z-index:9}
+#zone{position:fixed;inset:0 45% 0 0;z-index:2;display:none;touch-action:none}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#1c162655;border:3px solid #fff8;opacity:0;pointer-events:none;z-index:2}#stick.on{opacity:1}
+#nub{position:absolute;inset:32px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.act{position:fixed;z-index:3;border-radius:50%;padding:6px;display:none;place-items:center;touch-action:none;font-size:13px;text-align:center;overflow:hidden}
+#bUse{right:calc(22px + var(--r));bottom:calc(26px + var(--b));width:112px;height:112px}
+#bMove{right:calc(142px + var(--r));bottom:calc(20px + var(--b));width:80px;height:80px;font-size:11px;background:linear-gradient(to top,#0006 var(--k,0%),transparent var(--k,0%)),var(--c)}
+.act.dn{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.touch[data-ph=build] :is(.act,#zone),.touch[data-ph=open] :is(.act,#zone),.touch[data-ph=collapse] :is(.act,#zone){display:grid}.paused :is(.act,#zone){display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:4;display:none}
+[data-ph=build] #hud,[data-ph=open] #hud,[data-ph=collapse] #hud,[data-ph=holds] #hud{display:block}
+#top{position:absolute;left:calc(12px + var(--l));right:calc(12px + var(--r));top:calc(10px + var(--t));display:flex;gap:10px;align-items:flex-start}
+.tag0{background:#fffdf4;border:3px solid var(--ink);border-radius:8px;padding:5px 12px 4px;font:15px/1.2 "Bowlby One",Impact,sans-serif;box-shadow:0 3px 0 var(--ink)}
+#clockbox{background:var(--ink);color:#fff;text-align:center;min-width:92px}#clock{font-size:27px;line-height:1;display:block}#clock.hot{color:#ff6a5a}#phase{font-size:13px;color:var(--yel)}
+#money{flex:0 1 300px}#money div{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}#till{color:#1f7a36}
+.track{height:9px;background:#d9d2c0;border-radius:5px;margin:3px 0 2px;overflow:hidden}#bar{display:block;height:100%;width:0;background:#e8a020}#bar.ok{background:#2fa84a}
+#wallbox{display:flex;gap:7px;align-items:center;font-size:13px}#walls{display:flex;gap:3px}#walls i{width:9px;height:21px;border:2px solid var(--ink);border-radius:2px;background:#fff0}#walls .g{background:#3fbf5f}#walls .y{background:#ffc020}#walls .r{background:#e83a30}
+#moveTip{color:#8a8496;font-size:13px}#moveTip.rdy{color:var(--teal)}.touch #moveTip{display:none}
+#side{margin-left:auto;display:flex;gap:8px;pointer-events:auto}#side button{font-size:13px;padding:6px 12px;min-height:44px;background:#fffdf4}
+#coach,#note,#booth{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#coach{bottom:calc(16px + var(--b));background:var(--yel);border:3px solid var(--ink);border-radius:9px;padding:9px 16px 7px;font-weight:700;width:max-content;max-width:min(640px,92vw)}
+.touch #coach{bottom:auto;top:calc(66px + var(--t));font-size:13px;line-height:1.25;padding:4px 10px 2px;border-width:2px;max-width:min(560px,88vw)}.touch .noting #coach{display:none}
+#booth{bottom:calc(76px + var(--b));background:#123a8cf2;color:#fff;border-left:8px solid var(--yel);padding:7px 14px 5px;width:max-content;max-width:min(600px,92vw);opacity:0;transition:opacity .25s;font-size:15px}
+.touch #booth{bottom:calc(8px + var(--b));font-size:13px;max-width:44vw}
+#note{top:calc(84px + var(--t));background:var(--red);color:#fff;font:15px/1.25 "Bowlby One",Impact,sans-serif;padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .2s;width:max-content;max-width:88vw}.touch #note{top:calc(66px + var(--t));font-size:12px;padding:5px 12px}#booth.on,#note.on{opacity:1}
+#banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;color:#fff;font:clamp(40px,8vw,104px)/1 "Bowlby One",Impact,sans-serif;text-shadow:0 5px 0 var(--ink),0 0 2px var(--ink)}#banner span{display:block;font-size:.3em;color:var(--yel);margin-top:.4em}#banner.on{animation:ban 2s}
+@keyframes ban{0%{opacity:0;transform:scale(1.5) rotate(-4deg)}12%{opacity:1;transform:scale(1) rotate(-2deg)}75%{opacity:1}100%{opacity:0}}
+#panel{position:fixed;inset:0;z-index:6;overflow:auto;touch-action:pan-y;padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(16px + var(--b)) calc(16px + var(--l));display:flex}
+.row{display:flex;gap:12px;flex-wrap:wrap}.col{display:grid;gap:9px;margin-top:14px}
+#panel.title{flex-direction:column;justify-content:center;align-items:flex-start;padding-left:max(5vw,22px);background:linear-gradient(90deg,#241a2ce6 0,#241a2c99 34%,#241a2c00 62%)}
+.title h1{margin:0;font:400 clamp(58px,10.5vw,148px)/.86 "Bowlby One",Impact,sans-serif;color:var(--yel);text-shadow:0 6px 0 var(--ink)}.title h1 span{display:block}.title h1 span+span{color:#fff;font-size:.62em;line-height:1.05}
+.title p{color:#fff;max-width:26em;margin:18px 0;font-size:18px;font-weight:700}.title .fine{font-size:14px;font-weight:400;opacity:.92}
+#panel.select{flex-direction:column;align-items:center;justify-content:flex-end;gap:12px}.select h2{margin:0;color:#fff;font:400 clamp(28px,4.4vw,48px)/1 "Bowlby One",Impact,sans-serif;text-shadow:0 4px 0 var(--ink);margin-bottom:auto;padding-top:6px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(1040px,100%)}.pick{display:grid;gap:3px;align-content:start;text-align:left;background:#fffdf4;padding:10px 12px;font:14px/1.32 "Courier Prime",monospace;border-top:10px solid var(--c)}.pick b{font:20px/1.1 "Bowlby One",Impact,sans-serif}.pick i{font-style:normal;color:#6a6474}.pick em{font-style:normal;font-weight:700;color:var(--red)}.pick.me{background:var(--yel)}.pick.me i{font-weight:700;color:var(--ink)}
+.select .fine{color:#fff;margin:0;text-align:center;background:#1c1626cc;padding:5px 12px;border-radius:6px;font-size:15px}
+#panel.mid{background:#1c162699}
+.paper{margin:auto;width:min(600px,100%);background:linear-gradient(#fff6b8,#fff6b8) padding-box;background-color:#fff3a0;padding:18px 24px 22px;box-shadow:0 14px 0 -6px #f6a8bc,0 24px 0 -12px #a8dcec,0 30px 50px #0007;position:relative;transform:rotate(-.5deg)}
+.paper::after{content:"";position:absolute;right:26px;bottom:74px;width:104px;height:104px;border:7px solid #8a5a2a30;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 2px #8a5a2a20}
+.paper>*{position:relative;z-index:1}.paper header{display:flex;justify-content:space-between;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:6px;flex-wrap:wrap}.paper h2{margin:14px 0 6px;font:400 clamp(24px,4.6vw,36px)/1.08 "Bowlby One",Impact,sans-serif;padding:10px 14px 8px;text-align:center}.paper h2.w{background:#2fa84a;color:#fff}.paper h2.l{background:var(--ink);color:var(--yel)}.paper h3{margin:14px 0 6px;font:400 17px "Bowlby One",Impact,sans-serif}
+.where{margin:6px 0;font-size:15px}.says{font:19px/1.3 "Permanent Marker","Comic Sans MS",cursive;color:var(--teal)}.says p{margin:9px 0}.says.small{font-size:16px;color:#27306a}.says.plain{font:16px/1.45 "Courier Prime",monospace;color:var(--ink)}
+.paper table{width:100%;border-collapse:collapse;margin:10px 0}.paper td{border-bottom:1.5px dashed #1c162655;padding:6px 0 4px;vertical-align:top}.paper td+td{text-align:right;padding-left:14px;white-space:nowrap}.keys td+td,.end td+td{white-space:normal!important}
+.paper ul{margin:8px 0 16px;padding-left:20px}.paper li{margin:3px 0}
+.stamp{display:block;width:max-content;margin:6px auto 4px;font:34px/1 "Bowlby One",Impact,sans-serif;border:6px solid;border-radius:8px;padding:9px 16px 6px;transform:rotate(-7deg);opacity:.86;animation:st .28s}.s0{color:var(--red)}.s1{color:#c46a00}.s2{color:#1f7a36}@keyframes st{from{transform:rotate(-14deg) scale(2.2);opacity:0}}
+.guys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 18px}.guy{display:grid;gap:5px;align-content:start;text-align:left;font:14px/1.3 "Courier Prime",monospace;padding:12px;background:#fff}.guy b{font:16px/1.15 "Bowlby One",Impact,sans-serif}.guy i{color:#6a6474;font-style:normal}.guy em{font:18px "Bowlby One",Impact,sans-serif;color:#1f7a36;font-style:normal}
+.pk{display:grid;gap:5px}.pk div{display:grid;grid-template-columns:130px 1fr 60px;gap:10px;align-items:center}.pk i{height:16px;background:#1c16261c;display:block}.pk u{display:block;height:100%}.pk b{text-align:right}
+.frame{margin:12px auto;width:max-content;text-align:center;border:12px solid #9a6a2a;background:#fffdf4;padding:12px 26px 4px;box-shadow:inset 0 0 0 3px #5a3a12;transform:rotate(2deg)}.frame div{font:34px "Bowlby One",Impact,sans-serif;background:#8fd49a;border:3px solid #2f7f3f;color:#1f5a2a;padding:6px 40px 2px}.frame p{margin:6px 0;font-size:14px}
+@media(max-width:760px){#moveTip,#biz,.wl{display:none}#top{gap:6px}.tag0{padding:4px 8px 3px;font-size:13px}#clock{font-size:21px}#clockbox{min-width:66px}#side button{padding:4px 9px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pick{padding:7px 9px;font-size:13px}.guys{grid-template-columns:1fr}.paper{padding:14px 16px 18px}#panel.title{justify-content:flex-end;background:linear-gradient(0deg,#241a2cf2 0,#241a2ccc 40%,#241a2c00 75%)}.title p{font-size:16px;margin:12px 0}}
+@media(max-width:480px){#snd0{display:none}#money{flex:1 1 90px}#wallbox{padding:4px 6px}#walls{gap:2px}#walls i{width:6px}#side button{font-size:12px;padding:4px 8px}.touch #booth{bottom:calc(150px + var(--b));max-width:88vw}}
+@media(max-height:520px){.pick span{font-size:12px}.pick b{font-size:16px}.select h2{font-size:22px}.title h1{font-size:74px}.title p{margin:8px 0;font-size:15px}.tag0{padding:3px 9px 2px}}
+@media(prefers-reduced-motion:reduce){#banner.on,.stamp{animation-duration:.01s}#banner.on{animation:ban 2s steps(2)}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas><canvas id="ov"></canvas>
+<div id="zone"></div><div id="stick"><div id="nub"></div></div>
+<button type="button" class="act" id="bMove"><span></span></button><button type="button" class="act" id="bUse"><span>Use</span></button>
+<div id="hud">
+  <div id="top">
+    <div class="tag0" id="clockbox"><span id="clock">0:00</span><span id="phase">Build</span></div>
+    <div class="tag0" id="money"><div><span id="till">$0</span><span id="biz"></span><span>of <span id="due"></span></span></div><div class="track"><i id="bar"></i></div></div>
+    <div class="tag0" id="wallbox"><span class="wl">Walls</span><span id="walls"></span></div>
+    <div class="tag0" id="moveTip"></div>
+    <div id="side"><button type="button" id="snd0">Sound on</button><button type="button" id="bPause">Pause</button></div>
+  </div>
+  <div id="note"></div><div id="booth"></div><div id="coach"></div><div id="banner"></div>
+</div>
+<div id="panel" hidden></div>
+<div id="load">Finding the good tape</div>
+<script src="three.min.js"></script>
+<script src="words.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

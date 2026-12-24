@@ -1,0 +1,100 @@
+// Half Up Front: all sound is made here, live. No audio files.
+'use strict';
+const Sound = (() => {
+  let ac, master, music, muted = false, playing = null, step = 0, next = 0, tempo = 116;
+  let noiseBuf;
+  function wake() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : .5;
+    const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+    music = ac.createGain(); music.gain.value = .5; music.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    next = ac.currentTime + .1; setInterval(pump, 60);
+  }
+  function tone(type, f0, f1, len, vol, t = ac.currentTime, out = master, a = .005) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02); return o;
+  }
+  function hiss(freq, q, len, vol, t = ac.currentTime, out = master, type = 'bandpass', f1) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true;
+    f.type = type; f.frequency.setValueAtTime(freq, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len); f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .8); s.stop(t + len + .02);
+  }
+  const FX = {
+    grab() { tone('triangle', 240, 420, .09, .25); hiss(1800, 1, .06, .12); },
+    place() { tone('sine', 170, 70, .16, .6); hiss(700, 1, .09, .3); },
+    tape() { hiss(2600, 3, .22, .4, undefined, undefined, 'bandpass', 5200); },
+    fixed() { tone('square', 520, 520, .06, .12); tone('square', 780, 780, .1, .12, ac.currentTime + .07); },
+    cash() { [1200, 1600, 2100].forEach((f, i) => tone('triangle', f, f, .16, .16, ac.currentTime + i * .05)); },
+    till() { hiss(3000, 1, .08, .2); [1050, 1400].forEach((f, i) => tone('sine', f, f, .4, .2, ac.currentTime + .05 + i * .06)); },
+    bonk() { tone('sine', 420, 90, .22, .5); hiss(500, .8, .12, .4); tone('triangle', 900, 300, .1, .15); },
+    boing() { const o = tone('triangle', 160, 420, .4, .3), l = ac.createOscillator(), g = ac.createGain(); l.frequency.value = 22; g.gain.value = 60; l.connect(g); g.connect(o.frequency); l.start(); l.stop(ac.currentTime + .45); },
+    slip() { tone('sine', 1500, 300, .35, .22); },
+    fall() { hiss(260, .7, .5, .9, undefined, undefined, 'lowpass'); tone('sine', 110, 38, .4, .7); },
+    snap() { hiss(4200, 1, .05, .7); tone('square', 1800, 300, .06, .2); },
+    fire() { hiss(900, .6, .5, .35, undefined, undefined, 'bandpass', 2400); },
+    stomp() { tone('sine', 130, 50, .12, .5); hiss(3000, .5, .2, .22); },
+    ring() { for (let i = 0; i < 2; i++) for (const f of [980, 1240]) tone('square', f, f, .16, .07, ac.currentTime + i * .22); },
+    throw() { tone('sawtooth', 200, 1300, .3, .14); hiss(1200, 1, .3, .25); },
+    button() { tone('square', 90, 90, .3, .2); tone('sawtooth', 200, 1600, .5, .12, ac.currentTime + .1); },
+    no() { tone('sawtooth', 190, 140, .16, .14); },
+    mad() { tone('sawtooth', 300, 170, .25, .16); tone('sawtooth', 240, 120, .25, .14, ac.currentTime + .12); },
+    goat() { const o = tone('sawtooth', 420, 340, .5, .12), l = ac.createOscillator(), g = ac.createGain(); l.type = 'square'; l.frequency.value = 17; g.gain.value = 45; l.connect(g); g.connect(o.frequency); l.start(); l.stop(ac.currentTime + .5); },
+    reed() { [392, 494, 587].forEach(f => tone('sawtooth', f, f * .97, .5, .06, undefined, undefined, .04)); },
+    woof() { tone('sawtooth', 260, 110, .12, .3); tone('sawtooth', 240, 100, .14, .3, ac.currentTime + .2); },
+    dark() { tone('sawtooth', 220, 30, .9, .25); },
+    stamp() { tone('sine', 120, 45, .2, .9); hiss(400, .8, .1, .5); },
+    win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .5, .2, ac.currentTime + i * .1)); },
+    // one long, honest noise
+    honest() {
+      const t = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(190, t); o.frequency.linearRampToValueAtTime(260, t + .7); o.frequency.exponentialRampToValueAtTime(48, t + 5.6);
+      l.type = 'square'; l.frequency.setValueAtTime(34, t); l.frequency.linearRampToValueAtTime(9, t + 5.6); lg.gain.value = 26; l.connect(lg); lg.connect(o.frequency);
+      f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(260, t + 5.6);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.8, t + .06); g.gain.setValueAtTime(.7, t + 4.2); g.gain.exponentialRampToValueAtTime(.0001, t + 5.7);
+      o.connect(f); f.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 5.8); l.stop(t + 5.8); hiss(1200, .5, 5, .12, t);
+    }
+  };
+  // A cheap band: slap bass, kit, and something that is nearly a kazoo.
+  const N = n => 440 * Math.pow(2, (n - 69) / 12);
+  const SONGS = {
+    title: { bpm: 104, bass: [36, 0, 0, 36, 0, 43, 0, 41, 36, 0, 0, 36, 0, 46, 43, 0], lead: [72, 0, 75, 0, 77, 75, 0, 72, 0, 0, 70, 0, 72, 0, 0, 0, 72, 0, 75, 0, 77, 79, 0, 77, 0, 75, 0, 72, 70, 0, 67, 0], kick: '1000001010000010', snare: '0000100000001000', hat: '1010101010101011' },
+    build: { bpm: 122, bass: [38, 0, 38, 0, 45, 0, 38, 0, 43, 0, 43, 0, 41, 0, 40, 0], lead: [74, 0, 0, 74, 0, 77, 0, 0, 79, 0, 77, 0, 74, 0, 0, 0, 74, 0, 0, 74, 0, 81, 0, 79, 77, 0, 74, 0, 72, 0, 0, 0], kick: '1000100010001000', snare: '0000100000001001', hat: '0010001000100010' },
+    open: { bpm: 134, bass: [40, 0, 40, 52, 0, 40, 0, 47, 45, 0, 45, 57, 0, 45, 43, 42], lead: [76, 0, 76, 79, 0, 76, 0, 74, 0, 76, 0, 0, 71, 0, 0, 0, 76, 0, 76, 79, 0, 81, 0, 83, 0, 81, 79, 0, 76, 0, 74, 0], kick: '1000001010010010', snare: '0000100000001000', hat: '1110111011101111' },
+    salvage: { bpm: 158, bass: [33, 33, 0, 33, 36, 0, 33, 0, 33, 33, 0, 33, 39, 0, 38, 36], lead: [69, 0, 72, 0, 75, 0, 72, 0, 69, 0, 72, 0, 76, 75, 72, 0], kick: '1010101010101010', snare: '0000100100001011', hat: '1111111111111111' }
+  };
+  function kazoo(f, t, len) {
+    const o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .96, t); o.frequency.linearRampToValueAtTime(f, t + .04); v.frequency.value = 6; vg.gain.value = f * .012; v.connect(vg); vg.connect(o.frequency);
+    b.type = 'bandpass'; b.frequency.value = f * 2.2; b.Q.value = 2.2; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.17, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(b); b.connect(g); g.connect(music); o.start(t); v.start(t); o.stop(t + len); v.stop(t + len);
+  }
+  function pump() {
+    if (!ac || ac.state !== 'running') return;
+    if (next < ac.currentTime - .3) next = ac.currentTime + .05;
+    while (next < ac.currentTime + .2) {
+      const s = SONGS[playing];
+      if (s) {
+        const i = step % 16, d = 60 / (s.bpm * tempo) / 4;
+        if (s.bass[i]) tone('triangle', N(s.bass[i]) * 1.01, N(s.bass[i]), d * 1.8, .5, next, music);
+        const l = s.lead[step % s.lead.length]; if (l && (step >> 5) % 4 !== 3) kazoo(N(l), next, d * 2.1);
+        if (s.kick[i] === '1') tone('sine', 130, 42, .13, .7, next, music);
+        if (s.snare[i] === '1') hiss(1700, .7, .12, .4, next, music);
+        if (s.hat[i] === '1') hiss(8000, 1, .03, .13, next, music, 'highpass');
+        next += d;
+      } else next += .1;
+      step++;
+    }
+  }
+  return {
+    wake, song(n) { if (playing !== n) { playing = n; step = 0; } }, speed(x) { tempo = x; },
+    fx(n) { if (ac && ac.state === 'running' && !muted) try { FX[n](); } catch (e) { } },
+    mute(m) { muted = m; if (master) master.gain.value = m ? 0 : .5; }, get muted() { return muted; }
+  };
+})();
+Sound.speed(1);

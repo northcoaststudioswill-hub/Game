@@ -1,0 +1,100 @@
+// Half Up Front: the businesses, the talk, and what a guy can get you.
+// Rules from the Mistake Bay master doc: Brick says "bro" on every line, Gary gets one true
+// sentence an episode, HER is never seen, and nobody ever explains the J.
+'use strict';
+const HERO = {
+  gary: { name: 'Gary', color: '#d8322c', speed: 4.5, move: 'Brace', does: 'Carries three things at once. Brace holds up everything near him.', but: 'Slow', cd: 14 },
+  zeke: { name: 'Zeke', color: '#f0b428', speed: 5.3, move: 'Hotfix', does: 'Hotfix repairs the closest wreck instantly.', but: 'Something else breaks', cd: 7 },
+  june: { name: 'June', color: '#f07868', speed: 5.3, move: 'Escort out', does: 'Throws out one customer. Or Brick.', but: 'They leave a review', cd: 6 },
+  cache: { name: 'Lil Cache', color: '#58d8b0', speed: 5.5, move: 'The button', does: 'The button runs everybody at double speed.', but: 'Everybody', cd: 20 }
+};
+const ORDER = ['gary', 'zeke', 'june', 'cache'];
+
+const JUNKYARD = { id: 'old', short: 'BRICKLAND', colors: ['#20a0a8', '#ffffff'] };
+// due = the other half. mix = what goes wrong, by weight. gap = seconds between things going wrong.
+const BIZ = [
+  { id: 'bounce', name: "BRICK'S BOUNCE HOUSE", short: 'BOUNCE HOUSE', where: 'The Gas-N-Go lot', floor: 'lot', colors: ['#ff4a4a', '#fff4c8'], due: 260, gap: 7.4, crowd: 4.6, verb: 'BOUNCE',
+    brings: ['turret', 'blower', 'noodles', 'mattress', 'turret', 'bubble'], mix: { wear: 5 }, clock: '9:00 A.M.',
+    pitch: ["Bro. It's time.", "Bro, Vern says air is free. You know what's full of air, bro? A bounce house.", "Bro, I got half up front. So we're building half. The other half's in Brickland, bro. Dig."],
+    half: 'Half a bounce house, delivered', gary: 'It was a tent, until lunch.',
+    asks: ['One bounce.', 'Is it safe?', 'My kid is thirty.', 'Shoes on or off?'], vern: 'Two stars. I supplied the air.' },
+  { id: 'tubs', name: 'TUB DADDIES', short: 'TUB DADDIES', where: 'The motel pool, drained', floor: 'pool', colors: ['#2f7fd8', '#ffffff'], due: 330, gap: 6.6, crowd: 4.3, verb: 'SOAK',
+    brings: ['tub', 'boiler', 'curtain', 'tub', 'tin', 'curtain'], mix: { wear: 4, spill: 5 }, clock: '11:00 A.M.',
+    pitch: ["Bro. Hot tubs. In a pool. Nobody's done it, bro.", "Bro, it's drained. That's a feature. You can't drown in a hot tub showroom, bro, legally.", "Bro, if it's wet, mop it. If it's really wet, that's the product."],
+    half: 'Hot tubs, half hot', gary: 'The lifeguard still comes every morning, and I bring him a sandwich.',
+    asks: ['Is that the soup?', 'I brought my own towel.', "I'm not getting out.", 'Who else was in here?'], vern: 'Two stars. Pruney.' },
+  { id: 'zoo', name: 'BEEF & FRIENDS PETTING ZOO', short: 'PETTING ZOO', where: "Behind June's farm stand", floor: 'grass', colors: ['#5aa83c', '#fff8d8'], due: 360, gap: 6.2, crowd: 4.1, verb: 'PET',
+    brings: ['hay', 'feeder', 'plywood', 'hay', 'cardboard', 'plywood'], mix: { wear: 4, goat: 6 }, clock: '1:00 P.M.',
+    pitch: ["Bro. Petting zoo.", "Bro, it's one dog. Beef's in. And I know a guy with goats, bro.", "Bro, do the goats eat walls? Bro, everybody eats walls if you're late with lunch."],
+    half: 'Goats, half trained', gary: 'Beef knew about the goats before any of us did.',
+    asks: ['Which one is the friend?', 'Can I pet that guy?', 'It ate my ticket.', 'That dog is judging me.'], vern: 'Two stars. The dog was professional.' },
+  { id: 'sushi', name: 'MIDNIGHT SUSHI', short: 'MIDNIGHT SUSHI', where: 'Behind the strip mall', floor: 'kitchen', colors: ['#26305e', '#ffe0d0'], due: 400, gap: 5.6, crowd: 3.9, verb: 'SERVE',
+    brings: ['sushi', 'hibachi', 'tin', 'hibachi', 'cardboard', 'curtain'], mix: { wear: 4, fire: 6 }, clock: '4:00 P.M.',
+    pitch: ["Bro. Sushi. At midnight. It's four in the afternoon, bro, that's how early we are.", "Bro, there's no lake, so there's no fish. Don't worry about what it is, bro.", "Bro, the grill's a little spicy. If something's on fire, stomp it. If it's the fish, plate it."],
+    half: 'Sushi, half raw', gary: 'Kevin was never on the menu.',
+    asks: ['Is this a hot dog?', 'What part of the lake?', 'Extra ginger. No fish.', 'It blinked.'], vern: 'Two stars. Kevin deserves better.' },
+  { id: 'casino', name: 'THE LUCKIER DOME', short: 'LUCKIER DOME', where: 'Next door to the Lucky Dome', floor: 'casino', colors: ['#c8242c', '#ffd85a'], due: 500, gap: 5.2, crowd: 3.7, verb: 'DEAL', pay: 1.3,
+    brings: ['slots', 'wheel', 'carpet', 'slots', 'carpet', 'bubble'], mix: { wear: 4, dark: 3, fire: 1, thief: 2 }, clock: '7:00 P.M.',
+    pitch: ["Bro. A second casino. Next to my first casino.", "Bro, I'm the competition now. Somebody's gotta take me down, bro, and it's me.", "Bro, the power's on an extension cord from the other one. If it goes dark, hit something."],
+    half: 'A casino, half legal', gary: 'He lost to himself last week and he was upset both ways.',
+    asks: ["I'm due.", 'Is this one luckier?', 'I bet my shoes.', 'Do you validate?'], vern: 'Two stars. I won. They paid me in slushie.' },
+  { id: 'chapel', name: 'TILL DOME DO US PART', short: 'TILL DOME', where: "St. Dome's back lawn", floor: 'chapel', colors: ['#e8638a', '#ffffff'], due: 500, gap: 4.9, crowd: 3.5, verb: 'MARRY',
+    brings: ['altar', 'cake', 'curtain', 'noodles', 'plywood', 'cake'], mix: { wear: 4, reed: 6, fire: 1 }, clock: '9:00 P.M.',
+    pitch: ["Bro. Weddings. Don't look at June, bro.", "Bro, two hundred a head and Glenn's officiating. Temporarily.", "Bro, there's an organ. Something's been answering it, bro, up the drains. Walk it off."],
+    half: 'A wedding, half planned', gary: 'June picked the flowers herself and did not say what for.',
+    asks: ['We met in line.', 'Is it binding?', "I'm the ex.", 'I object. Generally.'], vern: 'Two stars. I cried. That was the smoke.' },
+  { id: 'everything', name: 'THE EVERYTHING', short: 'EVERYTHING', where: 'Brickland', floor: 'patch', colors: ['#8a4ae0', '#ffe45c'], due: 520, gap: 4.5, crowd: 3.2, verb: 'EVERYTHING',
+    brings: [], mix: { wear: 5, fire: 3, spill: 3, goat: 3, reed: 2, dark: 1 }, clock: '11:00 P.M.',
+    pitch: ["Bro. I'm out of ideas, bro. So it's all of them.", "Bro, there's no delivery. Nobody'll take half anymore. It's just what we saved.", "Bro... keep this one up. That's it. That's the pitch, bro."],
+    half: 'Everything', gary: 'He kept a frame in the van for six years, and it is empty.',
+    asks: ['One of everything.', 'Is this the line?', 'Marry me in the tub.', 'Wait. This is kind of good.'], vern: 'Two stars.' }
+];
+
+const GUYS = [
+  { id: 'tape', name: 'The good tape', who: 'Gary had some', does: 'Repairs go 60% faster.', cost: 90 },
+  { id: 'clogs', name: "Vern's non-slip clogs", who: 'Vern, reluctantly', does: 'Nobody slips in anything again.', cost: 50 },
+  { id: 'coffee', name: 'A can of coffee', who: '"For the crew. - D."', does: 'Everyone moves 12% faster.', cost: 100 },
+  { id: 'kevin', name: 'Kevin, on loan', who: 'Vern wants him back', does: 'Customers wait 30% longer. He calms people.', cost: 80 },
+  { id: 'ext', name: 'Fire extinguisher', who: 'Expired', does: 'Fires go out in one tap.', cost: 60 },
+  { id: 'guy', name: 'Another guy', who: 'Not the usual guy', does: 'Two extra pieces of junk with every business.', cost: 110 },
+  { id: 'todd', name: 'Officer Todd', who: 'Off duty, he thinks', does: 'Half of all tantrums just don\'t happen.', cost: 80 },
+  { id: 'jar', name: 'The swear jar', who: "June and Zeke's wedding fund", does: 'Every time a crew member gets flattened, $5 in the till.', cost: 60 },
+  { id: 'helmets', name: 'Bike helmets', who: 'Four different sizes, all small', does: 'You get back up twice as fast.', cost: 70 }
+];
+
+const SAY = {
+  point: ['Bro. Somebody stand THERE.', 'Bro, that spot. Feel that spot.', "Bro, THAT'S the money corner.", 'Bro, wave at the road.', "Bro, I'm seeing a gong here.", 'Bro, can we get more THIS.'],
+  praise: ['Bro. Genius. Mine.', 'Bro, I supervised that.', "Bro, that's leadership.", "Bro, you're such a J. Love you."],
+  brick: ['I supervise, bro.', "I've got a guy, bro. The guy is me.", 'Bro, is it supposed to lean?', "Bro, nobody touch anything. Touch that.", 'Bro, this is the one.', 'Half up front, bro.'],
+  phone: ["Bro. BRO. It's HER.", 'Bro, tell HER I\'m dead.', "Bro, take it. Take the phone, bro."],
+  phoneLost: ['BRO SHE LEFT A VOICEMAIL', 'BRO. BRO. BRO.'],
+  won: ['She won.', 'She won again.', 'It was about the couch. She won.'],
+  junePut: ['Per my last email.', 'Go water yourself.', "That's going in your file."],
+  zeke: ['Shipped it.', 'Works on my machine.', 'Hotfix is live.'],
+  cache: ['bzzt. Oops in advance.', 'bzzt. Please rate this response.'],
+  gary: ['Yep.'],
+  bonk: { gary: ['...'], zeke: ['Known issue!', 'OW. Shit.'], june: ['Oh, you little shit.', 'That is going in a FILE.'], cache: ['bzzt.', '...buffering.'] },
+  mad: ['Unbelievable!', "I'm telling the H.O.A.!", 'My TIME!', 'This is bullshit!', 'I want half back!'],
+  beef: ["Woof. (That one's next.)", 'Woof. (Over here, genius.)', 'Woof. (I counted the screws.)', 'Woof. (Go to bed.)']
+};
+const GUESTS = {
+  volt: { name: 'Volt', say: "Hold up, I'm filming. Do something crazy.", note: 'Volt is filming. Here comes a crowd.' },
+  sum: { name: 'Madame Sum', say: 'You will be invoiced.', note: "Madame Sum is here. Serve her, or have June show her out." },
+  desmond: { name: 'Desmond', say: 'You gonna finish that?', note: 'Desmond is eating the money off the floor.' },
+  glenn: { name: 'Mayor Glenn', say: 'Temporarily.', note: 'Serve the Mayor and nothing breaks. Temporarily.' },
+  todd: { name: 'Officer Todd', say: "Halt. Mayor's orders. I think.", note: 'Officer Todd would like a turn.' },
+  trish: { name: 'Trish', say: "Don't make me turn this around.", note: 'Trish does not wait in lines.' }
+};
+const BOOTH = {
+  open: ['HAL: Welcome back. They appear to have opened.', 'HAL: Doors are open. One of them is a mattress.', 'NIGEL: I would eat here, Hal. HAL: It is not food, Nigel.'],
+  fall: ['HAL: That was load-bearing, Nigel. NIGEL: Which one?', 'HAL: There goes a wall. NIGEL: More room, Hal!', 'NIGEL: Is it meant to be on the floor?', 'HAL: It has laid down.'],
+  fire: ['HAL: That is a fire. NIGEL: Cozy.', 'NIGEL: Smells like dinner, Hal.', 'HAL: Somebody stomp that.'],
+  slip: ['HAL: We have a slip. NIGEL: Looks comfy.', 'NIGEL: I did that at my wedding.'],
+  thrown: ['HAL: June has shown someone the sky.', 'HAL: And he is out of the building. NIGEL: Did he have a coat?'],
+  brickThrown: ['HAL: She has thrown out the owner. NIGEL: Can you do that? HAL: She did.'],
+  dark: ['HAL: We have lost the lights. NIGEL: I thought I blinked.'],
+  goat: ['HAL: That goat is eating a wall. NIGEL: Which sauce?'],
+  reed: ['HAL: Something is coming up the drain. NIGEL: Is it the plumber?'],
+  last: ['HAL: Ten seconds, Nigel. NIGEL: Until what?'],
+  collapse: ['HAL: And there it is.', 'HAL: Down it comes. NIGEL: Again!', 'NIGEL: I had shares in that, Hal.']
+};
