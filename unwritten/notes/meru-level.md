@@ -47,7 +47,7 @@ The outer banks, beyond the loop, are the tallest. Toward the edge of its ground
   drifted full of sand: a flag or two showing, three marker posts leaning, half buried. Seen, not walked. Beyond the
   level's ground the far view carries the road on (`distant.js`).
 - *Canon:* the domes are the Ouren's fired chambers; the caved ones are broken shell, sherds, never anything else.
-  What caved them is not said. The road east goes on toward rows that are not reached.
+  What caved them is not said. The road east goes on, drifted with sand, to the Clay Pits.
 
 ## Brann's door (the shortcut)
 
@@ -64,7 +64,7 @@ that stands proud of the mud.
 
 ## Places
 
-Ahn-Meru ("the lower hollow, where the road ends"), The Cleft, Brann's Dome, The Fallen Spire, The Spire Floor. The
+Ahn-Meru ("the lower hollow, where nothing makes a sound"), The Cleft, The Potter's Dome, The Fallen Spire, The Spire Floor. The
 first time he comes out of the cleft into the hollow: a toast and a card (the flag `meruReached`). The sandbox can go
 to the Cleft, Brann's Dome and the Spire Floor.
 

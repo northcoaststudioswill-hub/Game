@@ -92,7 +92,7 @@ export class Town extends Site {
     this.link.update(dt, ctx.c); this.keeper.update(dt, ctx); L.update(dt, ctx, g, this.keeper.ripple); this.works.update(dt, ctx); this.spring.update(dt, ctx); this.floats.update(ctx.time || 0, L.level);
     // put into deep water by a jump of place: out to the spring
     if (L.level > LAKE.low + 1 && d < 50 && g && L.drowned(this.world.collision, p)) { const R = RESTS.town; g.teleportTo(R.x, R.z, 0.35); return; }
-    if (L.turned === 0) { L.turned = 1; if (!this._deep && L.state === 'full') { this._deep = true; this.toast('The lake', 'It is up to his waist here, and the street goes on down. This is as far as he can wade.', 6); } }
+    if (L.turned === 0) { L.turned = 1; if (!this._deep && L.state === 'full') { this._deep = true; this.toast('The lake', 'It is up to your waist here, and the street goes on down. This is as far as you can wade.', 6); } }
     this._first(d); this._way(dt, ctx, d); this.net.update(dt, ctx, L, this.keeper); this._small(dt, ctx);
     { const n = Math.hypot(p.x - 724, p.z - 157) < 30; if (this.lake.poolMesh && this.lake.poolMesh.visible !== n) this.lake.poolMesh.visible = n; const w = Math.hypot(p.x - 753, p.z - 188) < 36; if (this.works.pegMesh.visible !== w) this.works.pegMesh.visible = w; }
     // what it sounds like: the shore; the lake going; drips after

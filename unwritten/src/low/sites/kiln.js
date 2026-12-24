@@ -1,10 +1,10 @@
-// The Climbing Kiln (notes/low-kiln.md): six chambers one above another up the side of the only hill, a stack over
+// The Climbing Kiln (notes/low-kiln.md): a fire-box and five chambers one above another up the side of the only hill, a stack over
 // them, and on the brow behind it a door. What is where: kiln/plan.js. In kiln/: collide.js + shapes.js what stops him,
 // build.js + geo.js what he sees, far.js the same from across the country, heat.js the breath of the fire going up it,
 // fired.js soot, ash-glass and courses on its skin, spoil.js what came out of it and what was brought, cold.js after,
 // stoker.js (stokerConfig.js, foe.js) the Stoker, rest.js the watcher's seat, voices.js what it sounds like.
 
-import { Site } from './site.js';
+import { Site, lookAt } from './site.js';
 import { FLAGS } from '../plan.js';
 import { PATCH, DOOR, CH, STACK, BROW, groundH, wx, wz, toS, toP } from './kiln/plan.js';
 import { collide } from './kiln/collide.js';
@@ -40,7 +40,7 @@ export class Kiln extends Site {
     this.heat.near(group); yield; this.stoker = new Stoker(this); this.stoker.build(group); yield; this.watch = new Watch(this, group); this.cold = new Cold(this);
   }
   register(I, game) {
-    super.register(I, game); for (const l of this.looks) I.add({ id: 'low-kiln-' + l.id, position: l.p, radius: l.r, prompt: 'Look', onInteract: () => this.toast(l.title, l.text, 7) });
+    super.register(I, game); for (const l of this.looks) I.add({ id: 'low-kiln-' + l.id, position: l.p, radius: l.r, prompt: lookAt(l.title), onInteract: () => this.toast(l.title, l.text, 7) });
     this.stoker.attach(game); const R = this.watch.rest; R.register(I, game); R.canRest = () => !this.awake(); R.onRest.push(() => this.reset('rest'));
     if (this.has(FLAGS.kiln)) { this.heat.quench(true); this.stoker.still(); this.up = this.wantUp = 1; this._slab(); }
   }

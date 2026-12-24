@@ -16,6 +16,9 @@
 
 import * as THREE from 'three';
 
+/** 'The bench' → 'Look at the bench': what a prompt says of a thing with a title. */
+export const lookAt = (title) => 'Look at ' + title[0].toLowerCase() + title.slice(1);
+
 export class Site {
   static patches() { return []; }
   constructor(low, spec) {
