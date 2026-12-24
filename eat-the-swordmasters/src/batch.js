@@ -358,15 +358,17 @@ function sore(b) {
     H.uHe.value[i].copy(q.in).transformDirection(q.m.matrixWorld).multiplyScalar(q.deep);
   }
 }
+let into = null; // which scene is being drawn: there is another one behind the menus (menustand.js)
 const shown = (o) => {
   for (; o; o = o.parent) {
     if (!o.visible) return false;
-    if (o.isScene) return true;
+    if (o.isScene) return !into || o === into;
   }
   return false;
 };
 // called once a frame, after everything has been moved and before it is drawn
-export function gather() {
+export function gather(_, scene) {
+  into = scene || null;
   for (const o of LIVE) {
     const b = o.bt;
     if (!b.roots.some(shown)) continue;

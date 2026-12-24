@@ -53,7 +53,7 @@ import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Menu } from './menu.js'; // every full screen that is not the game: DESIGN.md, "Menus"
 import { front } from './menufront.js'; // the words on the title
-import { larderScreen } from './menularder.js';
+import { larder as larderOf } from './menularder.js';
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
 import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
@@ -2426,7 +2426,11 @@ const menu = new Menu({
   dress: (q) => dressAs(q, led(), run),
 }); // prettier-ignore
 front(menu, { title });
-menu.add('larder', larderScreen(menu.c));
+// the larder and the swords: menularder*.js
+const lard = larderOf(
+  menu,
+  Object.assign(Object.create(menu.c), { setLed: (p) => setLed(p), coast, upper, depths, kid, shore, story, live, pell, world, title }),
+);
 // whoever this is, wearing whatever they had on
 function dressAs(q, L, r) {
   const eaten = r ? r.eaten : (L.lastHunt || {}).eaten || [];
@@ -2583,6 +2587,7 @@ function onEvent(v) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);
     studied(v);
+    lard.notes.event(v, sim);
   }
   if (!shore.on) hits.event(v); // before the rest: it finds out where on them it was
   FF.event(v, sim);
@@ -3893,53 +3898,7 @@ function optBack() {
   show(optFrom);
 }
 function larder() {
-  const L = led(),
-    s = store.get(),
-    G0 = [];
-  const sec = (t, rows) => {
-    const d = el('div');
-    d.append(el('h3', '', t));
-    rows.forEach(([a, b, on]) => {
-      const r = el('p', on ? '' : 'off');
-      r.append(el('b', '', a), el('span', '', b));
-      d.append(r);
-    });
-    G0.push(d);
-  };
-  sec(
-    'Masters',
-    Object.keys(MASTERS)
-      .filter((k) => !isCoast(k) || L.m[k])
-      .map((k) => {
-        const r = L.m[k];
-        return r ? [MASTERS[k].name, `eaten ${r.ate}, spared ${r.spared}`, 1] : ['Someone', 'not met', 0];
-      }),
-  );
-  sec(
-    'Swords',
-    Object.keys(BLADES).map((k) =>
-      L.blades.includes(k)
-        ? [BLADES[k].name, `${BLADES[k].desc} ${Fg.tell(L.mast, k)}`, 1]
-        : ['A sword', BLADES[k].how || `found on ${SEATN[BLADES[k].from]}`, 0],
-    ),
-  );
-  Object.values(GU.shelves()).forEach((q) => sec(...q));
-  sec(
-    'Endings',
-    Object.keys(ENDINGS)
-      .map((k) => (s.ends && s.ends[k] ? [ENDINGS[k].title, 'found', 1] : ['An ending', 'not found', 0]))
-      .concat(depths.larder(), upper.larder(), s.ends && s.ends.tide ? [['There and Back', 'found', 1]] : []),
-  );
-  sec('Best times', [
-    ['A full hunt', L.best ? clockS(L.best) : 'none yet', !!L.best],
-    ['Five courses', L.rush ? clockS(L.rush) : 'none yet', !!L.rush],
-    ...depths.tideRow(),
-  ]);
-  story.larder(sec);
-  grow.larder(sec);
-  kid.larder(sec);
-  $('lard-g').replaceChildren(...G0);
-  show('larder');
+  menu.open('larder');
 }
 function diffUI() {
   document.querySelectorAll('[data-diff]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.diff === opt.diff));
@@ -3965,7 +3924,7 @@ const on = (id, f) => {
 };
 on('b-new', () => (sv2().tutDone ? home({ from: 'new' }) : begin()));
 on('b-rush', () => pickBlade(true));
-on('b-lard', () => menu.open('larder'));
+on('b-lard', larder);
 on('b-lback', goUp);
 on('b-saves', () => ship.saves());
 on('b-marks', () => ship.marks());
@@ -4094,6 +4053,7 @@ function self0() {
 }
 window.__ets = {
   menu,
+  lard,
   wide,
   live,
   first,

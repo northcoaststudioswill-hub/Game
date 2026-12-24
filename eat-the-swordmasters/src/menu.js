@@ -6,6 +6,7 @@
 //   body    f(box, tab, arg, menu): fill it. Called again by menu.draw(), which keeps your place
 //   view    f(k, tab, arg) => who stands there (menustand.js). k is data-k of whatever is picked. Return undefined to leave them as they are
 //   foot    f(tab, arg) => [['tech', 'Turn the page', fn], ...]: more than the usual, along the bottom. tech and swap are buttons on everything
+//   every   f(dt, i, menu): once a frame while it is on top. Put out whatever it takes from i, and nothing else will see it
 //   out     f(): it has been closed (not only covered)          back    f() => true if it dealt with back itself
 // Buttons in a body: give each a data-k that is its own name. Use word(), row(), tile(), fact(), bar(), btn() here before making anything new.
 import { Stand } from './menustand.js';
@@ -219,6 +220,7 @@ export class Menu {
       return void this.back();
     }
     if (!$('mn-ask').hidden) return;
+    if (this.d.every && (this.d.every(dt, i, this), !this.on)) return;
     if (i.tab) this.turn(i.tab);
     if (i.key === 'KeyT' || (this.c.I.device === 'pad' && i.tech)) this.more[0] && this.more.find((m) => m[0] === 'tech')?.[2]();
     if (i.key === 'KeyR' || (this.c.I.device === 'pad' && i.swap)) this.more[0] && this.more.find((m) => m[0] === 'swap')?.[2]();

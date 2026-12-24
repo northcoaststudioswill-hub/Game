@@ -147,8 +147,11 @@ let spikes = [],
   rootT = 0,
   coralUp = false,
   ghost = null;
+// says who had it before, so that it can be given back
 export function mount(h) {
+  const was = H;
   H = h;
+  return was;
 }
 export function wipe() {
   spikes = [];

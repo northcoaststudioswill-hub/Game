@@ -15,8 +15,11 @@ const still = [], // the cuts that have not landed yet: { q, m, t }
     oar: 0x37e0c0, clapper: 0xffb347, reply: 0xcdb0ff, question: 0xff8a5a, after: 0x8dffd0,
   }; // prettier-ignore
 export const INK_OF = BL;
+// says who had it before, so that it can be given back
 export function mount(h) {
+  const was = H;
   H = h;
+  return was;
 }
 export function wipe() {
   still.forEach((s) => gone(s));

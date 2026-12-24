@@ -1,34 +1,121 @@
-// The larder: everybody and everything you have met, kept where you can walk round it. One tab each.
-import { MASTERS } from './data.js';
-import { isCoast } from './roaddata.js';
+// The larder: everybody and everything you have met, kept where you can walk round it. A home page of big words, one part of it behind each, and a page
+// for every one of them. This file is the shell; the parts are in the files beside it:
+//   menularderfolk.js    masters and small ones, and every blow they have (menularderyard.js is the fight, menularderwords.js what it is called)
+//   menularderswords.js  the swords, their last blows, what they teach, and choosing which to carry
+//   menulardergrow.js    what you grow, arts, lessons
+//   menularderplace.js   places, and the scenes that can be watched again
+//   menulardermore.js    people, things found, music
+//   menulardernote.js    what is written down
+// Nothing here changes a hunt or the shore. What has not been met is a shape, or is not there.
 import { el } from './menu.js';
-const few = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
-export function larderScreen(c) {
-  const met = () => c.led().m,
-    who = () => Object.keys(MASTERS).filter((k) => !isCoast(k) || met()[k]);
-  return {
-    name: 'The larder',
-    sub: () => `${who().filter((k) => met()[k]).length} of ${who().length} met`,
-    field: () => 'sea',
-    view: (k) => (k && k !== 'none' ? { who: k, yaw: 0.35 } : undefined),
+import CSS from './menularder.css';
+import { Yard } from './menularderyard.js';
+import { Notes } from './menulardernote.js';
+import { folk } from './menularderfolk.js';
+import { swords } from './menularderswords.js';
+import { growing } from './menulardergrow.js';
+import { places } from './menularderplace.js';
+import { more } from './menulardermore.js';
+export const few = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
+export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// c: what every menu has (main.js), and { coast, upper, depths, kid, shore, story, unfold: things that already exist, go(f): put the menu away and do that }
+export function larder(menu, c) {
+  document.body.append(el('style', '', CSS));
+  const X = {
+    c,
+    menu,
+    parts: [],
+    notes: new Notes(c),
+    // the same thing for as long as it is the same thing, so that turning a page does not begin it again
+    get yard() {
+      return this.yard0 || (this.yard0 = new Yard({ A: c.A, still: c.still, dress: c.dress, diff: () => c.opt().diff, assist: () => c.opt().parry, coast: c.coast, upper: c.upper }, menu.stand)); // prettier-ignore
+    },
+    // a fight in the gap. key: who it is between. open: what to open the yard with. start(yard): once. each(yard, dt)
+    yardView(key, open, start, each, frame) {
+      const { yard: Y, menu: m } = this;
+      return {
+        key,
+        yaw: 0,
+        make: () => {
+          const st = m.stand;
+          st.sun.visible = false;
+          st.floor.scale.setScalar(1.9);
+          st.rings.scale.setScalar(1.9);
+          Y.open(open);
+          Y.live = key;
+          start && start(Y);
+          return {
+            update: (dt) => (each && each(Y, dt), Y.update(dt)),
+            after: (w, h) => Y.look(w, h, frame ? frame(Y) : {}),
+            dispose: () => {
+              st.sun.visible = true;
+              st.floor.scale.setScalar(1);
+              st.rings.scale.setScalar(1);
+              Y.live = null;
+              Y.close();
+            },
+          };
+        },
+      };
+    },
+    // is this one still in the gap
+    on: (key) => X.yard0 && X.yard0.live === key,
+    part: (id, d) => X.parts.push({ id, ...d }),
+    // a list that remembers where you were, with an arrow key held down going on by itself
+    every(dt, i) {
+      const h = X.held;
+      if (h && (h.t -= dt) <= 0 && !i.nav) ((i.nav = h.k), (h.t = 0.075));
+    },
+  };
+  const AR = { ArrowUp: 'u', ArrowDown: 'd' };
+  addEventListener('keydown', (e) => !e.repeat && (X.held = AR[e.code] && menu.on ? { k: AR[e.code], t: 0.34 } : null));
+  addEventListener('keyup', () => (X.held = null));
+  addEventListener('blur', () => (X.held = null));
+  folk(X);
+  swords(X);
+  growing(X);
+  places(X);
+  more(X);
+  const ORDER = ['masters', 'small', 'swords', 'grow', 'places', 'people', 'found', 'scenes', 'music'];
+  X.parts.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+  const L = () => X.parts.filter((p) => !p.on || p.on()),
+    P = (id) => X.parts.find((p) => p.id === id),
+    at = () => (menu.top && menu.top.id === 'larder' && P(menu.top.tab)) || null;
+  menu.add('larder', {
+    name: () => 'The larder',
+    sub: () => (at() ? (at().sub ? at().sub() : '') : 'Everybody you have met is in here somewhere'),
+    field: () => (at() ? at().field || 'sea' : 'sun'),
+    leaf: () => (at() ? at().leaf || 'half' : 'half'),
+    // the home page has no tabs. Every page behind it has all of them, so that a shoulder button goes from one to the next
+    tabs: () => (menu.top.tab && menu.top.tab !== 'home' ? L().map((p) => ({ id: p.id, name: p.name })) : []),
     body(box, tab, arg, m) {
+      const p = at();
+      box.classList.toggle('lardhome', !p);
+      if (p) return p.body(box, m);
       box.append(
-        m.rows(
-          ...who().map((k) => {
-            const r = met()[k],
-              M = MASTERS[k];
-            return m.row(
-              r ? k : 'none',
-              r ? M.name : 'Somebody',
-              r ? M.epithet : 'You have not met.',
-              r ? [r.ate && `eaten ${r.ate}`, r.spared && `spared ${r.spared}`].filter(Boolean).join(', ') || few(0, 'time') : '',
-              () => {},
-              { no: !r },
-            );
+        m.words(
+          ...L().map((q, i) => {
+            const n = q.count(),
+              b = m.word(q.id, q.name, () => m.open('larder', null, q.id), { first: !i, c: 'lardw' });
+            b.append(el('i', '', Array.isArray(n) ? `${n[0]} of ${n[1]}` : n));
+            return b;
           }),
         ),
       );
-      void el;
     },
-  };
+    view(k, tab) {
+      const p = at();
+      if (p) return p.view ? p.view(k) : undefined;
+      const q = P(k);
+      void tab;
+      return q && q.face ? q.face() : undefined;
+    },
+    foot: () => (at() && at().foot ? at().foot() : []),
+    every(dt, i, m) {
+      X.every(dt, i);
+      if (at() && at().every) at().every(dt, i, m);
+    },
+    out: () => at() && at().out && at().out(),
+  });
+  return X;
 }
