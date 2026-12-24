@@ -883,6 +883,6 @@ The lift ride up Spoke Seven starts at the Floor's nine tenths of a g and ends a
 - **Number Six reservoir** comes up to its steps. Paving used to lie over the near edge, with boats parked on it.
 - **The Berth Hall and Medals:** the seats overhead and the Council's chairs aren't empty any more. People near a fight get their heads down.
 - **Lowmarket's yard:** the school painted one blank wall and everybody else pasted bills on the other. Both are there at Midwatch.
-- **Harbor goes on without her** (`22l-still-going.js`, `harborLife`): loose sheets bang in the gusts, lamps fail and spark, old machines still try to turn, another crew cuts salvage on most sites, and people have left boards, cairns and burnt ground. Other people's skiffs have their own names and paint.
+- **Harbor goes on without her** (`22l-still-going.js`, `harborLife`): loose sheets bang in the gusts, lamps fail and spark, old machines still try to turn, another crew is at work on most sites (cutting plate, swinging crates off a hoist, or sorting what they've got by a drum fire), and people have left boards, cairns and burnt ground. Other people's skiffs have their own names and paint.
 - **Orbit** has traffic: tugs hauling wreckage, ferries at Meridian's cap, storms on the night side, debris burning up.
 - **The chart in the mess** (`25c-the-chart-on-the-wall.js`) is drawn from the save: where she's been, what she's been paid for, who's cross with her.
