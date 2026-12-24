@@ -104,7 +104,7 @@ export class Run {
   /** Somebody is sent for. True once they are where they should be. */
   _call(E, h) {
     const c = this.c(E.k), G = this.G; if (!c) return false; const M = (E.mark ||= E.inside ? { pos: c.home?.door.outside, yaw: 0 } : this._mark(E)); if (!M?.pos) return false;
-    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) this._hurry(c); if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
+    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) { this._hurry(c); if (!E.late && !E.inside && h > this.m.hours[0] + 0.1 && c.arch !== 'elder' && c.path.length && flat(c.pos, M.pos) > 3) { E.late = true; this._start(E.k, M, { run: 0.55 }); return false; } } if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
     E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = this.fast || !seen(G, M.pos), away = this.fast || c.state === 'inside' || !seen(G, c.pos); // (while time is hurried by, everybody simply is where they should be)
     if (E.inside) {
       if (c.state === 'inside' || away) { if (c.state !== 'inside') c._goInside(true); this._within(c); E.on = true; return true; }
@@ -280,7 +280,7 @@ export class Run {
   /** Somebody has been called away in the middle of it. */
   broken() {
     this.tries = (this.tries || 0) + 1; if (this.taken || this.watched > this.len * 0.5 || this.G.hour > this.m.hours[1] - 0.25 || this.tries > 2) return this.finish();
-    this._let(); this.phase = 'call'; this.set = this.gone = this.spoke = false; this.stood = this.shy = 0; for (const E of this.cast.values()) { E.on = E.going = false; E.carries = E.mark = null; E.far = undefined; E.up = false; }
+    this._let(); this.phase = 'call'; this.set = this.gone = this.spoke = false; this.stood = this.shy = 0; for (const E of this.cast.values()) { E.on = E.going = false; E.carries = E.mark = null; E.far = undefined; E.up = E.late = false; }
   }
   finish() { if (this.phase === 'over') return; const all = this.i >= this.steps.length ? this.time : Math.max(this.len, this.time), saw = this.phase === 'play' && this.watched > 1 && this.watched > all * 0.5; this.X.settle(this.e, saw ? 'saw' : 'missed'); const mine = new Set(Object.keys(this.props || {})); this.stop(true); if (mine.size) this.X.swap(this.e.d, mine); }
   stop(done) { this._let(done); this.phase = 'over'; }
