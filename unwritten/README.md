@@ -20,10 +20,10 @@ Open `index.html` — it is a single self-contained file (no server, no assets).
 
 From the title screen:
 
-- **Wake** is the story: about 30 to 60 minutes, in three acts, then a road out of the valley. A line at the top left always says
+- **Wake** is the story: three acts, then a road out of the valley and down through the country past it. He wakes again where he last stood somewhere quiet. A line at the top left always says
   what to do next, and a hint appears under it if a step takes a while. The journal's first page,
   *The way*, shows all three acts and a list of **Things to try**, one for each of the game's systems.
-  - **I · Waking**: out of the Waking Chamber, up to the Clay Shelf, down to the Listening Hollow to
+  - **I · Waking**: out of the Waking Chamber (the door is shut: his right arm wakes at it, and opens it), up to the Clay Shelf, down to the Listening Hollow to
     meet Oru (first contact: how you greet them matters).
   - **II · Belonging**: learn three of their names, do something the Hollow will remember you for
     (the water, the stones, the Chimneys, the echoes...), and have Oru sing it onto your spire name.
@@ -90,12 +90,13 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Crouch | C | R3 | Crouch |
 | Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X (RB too, until the plumb is his) | Strike |
 | Heavy (hold to charge, release: a two-handed blow that breaks the ground in front) | K, or keep holding Strike | RT, or keep holding X | keep holding Strike |
-| Focus: lock on (hold; flick look to switch) | Z or middle mouse | LT | Focus (appears with a Draft about) |
+| Aim the ray arm, and fire (hold the fire button to gather a stronger shot) | hold right mouse, then left | hold LT, then RT | Ray, then Fire |
+| Focus: lock on (hold; flick look to switch) | Z or middle mouse | LT, near a Draft | Focus (appears with a Draft about) |
 | Hold a pose (once remembered, with nothing to reach) | hold E | hold Y | hold Reach |
 | Interact | E | Y | Reach (appears when in range) |
 | Walk toggle | X | — | — |
 | Become a wave of light / return | R | Back or D-pad left | Wave |
-| Ray arm on / off (strike then fires) | G | D-pad right | Ray |
+| The arm up, and staying up (strike then fires) | G | D-pad right | Ray |
 | Writing hand (past the Mouth; strike lays the line) | T | D-pad down | Write |
 | The plumb: throw, and call it back (once found, in the Low Country) | V | RB | Plumb |
 | Climb what moves: jump at its flank, push up; hold on when it shakes | Space, W; hold E | A, left stick; hold Y | Jump, left thumb; hold Reach |
@@ -111,7 +112,8 @@ Combat → Strike aim: Free turns this off). Strike at a sprint for a running lu
 plunge (it drops onto the target and breaks the ground around him). Hold Strike, or RT / K, for the
 heavy: it charges while held and comes down on release, striking everything in front. Dodge just as a
 blow comes and time slows: strike at once for a riposte at twice the force. A reeling Draft takes more.
-With the ray arm up, hold Strike to charge a shot. Blows freeze for an instant by weight, push the
+While he aims he squares to the mark in the middle of the view and walks any way without turning from it. Held on,
+the fire button gathers a stronger shot; fire too fast and the arm has to cool. Blows freeze for an instant by weight, push the
 camera along them, throw paper and graphite, and pulse the controller (Settings → Combat → rumble);
 a finishing blow slows the world for a breath.
 
@@ -428,6 +430,8 @@ src/
     pool.js (Liri's stones: chime stepping stones and the call-and-answer phrase)
     standingStones.js (Hiv's fallen pierced stones, raised and joined to the wind's whistling)
     waveform.js (phase shift: light climbs through him, he becomes a steerable waveform and back)
+    aim.js (aiming: what the mark is on, the shot, the heat)   brightDoor.js (the shut door in the chamber)
+    abilities.js (what has woken in him, the lessons, the journal's list)   whereabouts.js (where he wakes)
     rayArm.js (the forearm assembles into a light projector, blueprint first; beam, aim assist)
     plumb.js (a mason's bob on a line of his light: thrown, lodged, called back)
     lightLines.js (camera-facing light strokes shared by the waveform, the ray arm and the echoes)
