@@ -505,7 +505,7 @@ if (part('phone')) {
         T = ['t-atk', 't-gd', 't-da', 't-te'].map((k) => document.getElementById(k).textContent);
       if (hud.width < 60) bad.push(['no hud', hud.width]);
       G.sim.plPut('rush', 2);
-      adv(4);
+      adv(16);
       const T2 = document.getElementById('t-atk').textContent;
       P.pick(false, 'Something useful', () => {});
       adv(30);

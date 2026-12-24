@@ -1463,7 +1463,11 @@ gl_FragColor=vec4(q,1.);}`,
       use = i.atk = i.tech = i.dash = false;
     } else if (this.press && this.input.device === 'kb') use = i.atk = false;
     if (i.guardP || hypot(i.mx, i.mz) > 0.2) this.goal = i.guardP ? this.goal : null;
-    const near = (this.near = this.find(p));
+    let near = this.find(p);
+    // whatever you asked for is what you meant, whoever else is standing there
+    const G0 = this.goal && this.goal.t;
+    if (G0 && G0.use && hypot(G0.x - p.x, G0.z - p.z) < (G0.r || 0) + min(G0.reach || 1.8, 1.7)) near = G0;
+    this.near = near;
     if (this.goal) {
       const g = this.goal,
         x = g.t && g.t.id !== 'stair' ? g.t.x : g.x,

@@ -19,7 +19,7 @@ const cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n),
 Object.assign(LIKES, {
   tin: ['foot', 0.45],
   tide: ['front', 0.5],
-  shells: ['front', 0.8],
+  shells: ['front', 1.5],
   easel: ['fire', 0.6],
   crab: ['front', 0.4],
 });
@@ -39,11 +39,11 @@ const out = (S, x, z) => {
   return atan2(g(x - cx, rx), g(z - cz, rz));
 };
 // the end of the rocks, off the sand, where a light would go
-const rocks = (S) => (S.tall ? brink(S, -6, -12.2, 0, -1, 0.6) : brink(S, -14, -4, 0, -1, 0.9));
+const rocks = (S) => (S.tall ? brink(S, -4, -7.9, -1, 0, 0.2) : brink(S, -14, -4, 0, -1, 0.9));
 // who came in by it: [where along, which side, how far out]. Everybody who lives by the water was there first
 const MOORED = {
   wide: [[-10.4, -1, 1.7], [-6.6, -1, 1.5], [7.9, -1, 1.5], [-8.2, 1, 0.9], [9.6, 1, 0.9], [17.8, -1, 1.7], [20.4, -1, 1.5]],
-  tall: [[-7.4, -1, 0.9], [-3.6, 1, 0.9], [0.6, -1, 0.9], [10.2, 1, 0.8], [8.6, -1, 0.8], [17.4, 1, 0.8], [23.0, -1, 0.9]],
+  tall: [[-11.6, -1, 0.9], [-3.6, 1, 0.9], [0.6, -1, 0.9], [10.2, 1, 0.8], [8.6, -1, 0.8], [17.4, 1, 0.8], [23.0, -1, 0.9]],
 }; // prettier-ignore
 
 export class Shoreside {
@@ -449,6 +449,7 @@ export class Shoreside {
           let c = r * 1.1 + 2.4 * max(0, cos(a) - 0.2) + 20 * max(0, S.edge(x, z) - 0.88);
           for (const q of S.solid)
             if (q.id !== k && !(q.talk && MASTERS[q.id])) c += 3 * max(0, q.r + (big(A) ? 1.3 : 0.8) - hypot(q.x - x, q.z - z));
+          for (const q of S.things) if (!q.talk || !MASTERS[q.id]) c += 3 * max(0, (big(A) ? 2.1 : 1.5) - hypot(q.x - x, q.z - z)); // nobody sits on anything you might want to look at
           for (const q of put) c += 4 * max(0, (big(A) || q.b ? 3.0 : 2.3) - hypot(q.x - x, q.z - z));
           if (abs(x - S.L.stair[0]) < 1.7 && z < S.L.stair[1] + 5) c += 6;
           if (c < bs) ((bs = c), (b = [x, z, a]));

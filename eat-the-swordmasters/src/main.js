@@ -4065,6 +4065,7 @@ window.__ets = {
   live,
   first,
   cam,
+  scene,
   get sim() {
     return sim;
   },
