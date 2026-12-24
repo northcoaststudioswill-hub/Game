@@ -1329,7 +1329,7 @@ const after = (s, room, fn) => { const e = G.t + s, k = () => { if (G.room !== r
 // the Assayers' cache that nobody may touch; at the cut wood; down at the water; under their own standard, half asleep; at their bread. Or it is coming over the
 // river, and the one in front puts a hand up. One of them looks round, and then all of them. Where a thing is: world/campsite.js
 const AT_IT = {
-  ribbon:   { at: () => [-9.5, 6.5, 0.95], r: 1.2, do: ['crane', 'fold', 'hug2'], face: ['wonder', 'uneasy', 'worry'] },
+  ribbon:   { at: () => [-9.5, 6.5, 0.95], r: 1.35, do: ['crane', 'fold', 'hug2'], face: ['wonder', 'uneasy', 'worry'] },
   wood:     { at: () => [31.6, 12.2, 0.4], r: 1.25, do: ['kneel', 'sitKnee', 'hug2'], face: ['strain', 'plain', 'plain'] },
   bank:     { at: () => shore(), row: true, do: ['kneel', 'sitBack', 'sitKnee'], face: ['plain', 'warm', 'plain'] },
   farbank:  { at: () => [4.5, -11.5, 1.1], r: 1.05, turns: [0.5, 1.5, -0.7], do: ['sitHug', 'sitBack', 'sitKnee'], face: ['shut', 'plain', 'plain'] },
@@ -1349,7 +1349,10 @@ function foundAt(room) {
   const back = () => { if (!on) return; on = false; W.arena = arena; for (const m of bits) m.removeFromParent(); for (const [f, x, z, yaw] of home) { mend(f); f.kit?.show?.(); f.sit = f.kneel = false; f.sitAs = f.sits1; f.pose = null; f.atEase = false; f.anim.altRate = 0; f.move.set(0, 0); cue(f, null); f.c.root.visible = true; put(f, x, z, yaw); settled(f); f.set1 = false; } };
   for (const [f] of home) { f.sits1 = f.sitAs; f.set1 = false; }
   W.arena = OPEN;
-  const notice = (f, s, up, face) => { after(s, room, () => { if (on) cue(f, { look: () => K.headPos(), face }); }); after(up, room, () => { if (on) { f.sit = f.kneel = false; f.pose = f.kind === 'd' || f.kind === 'l' ? f.pose : null; f.anim.altRate = 4.5; f.anim.force = true; } }); };
+  const notice = (f, s, up, face) => { after(s, room, () => { if (on) cue(f, { look: () => K.headPos(), face }); }); after(up, room, () => { if (!on) return; f.sit = f.kneel = false; f.anim.force = true; const g = f.c.sockets.blade?.group; if (!g?.userData.home) { if (f.kind !== 'd' && f.kind !== 'l') f.pose = null; f.anim.altRate = 4.5; return; }
+    const T = f.anim.moves.stances; T.snatch = SNATCH; T.risen = T.guardHigh || { ...f.anim.guard }; f.pose = 'snatch'; f.anim.altRate = 4.2;   /* down for his blade, and up with it in his hand, held high: in front of him there is a box, or the logs */
+    for (const b of bits) if (b.userData.of === f) { scene.attach(b); b.position.y = H(b.position.x, b.position.z) + 0.04; }   /* the bread stays where it was dropped */
+    after(0.36, room, () => { if (!on) return; mend(f); f.pose = 'risen'; f.anim.altRate = 3.6; f.anim.force = true; Audio.play('laid', 0.55); }); }); };
   const scared = (f, k) => f.kind === 'd' ? 'cool' : f.kind === 'n' ? 'fear' : f.kind === 's' ? 'stern' : ['aghast', 'worry', 'uneasy'][k % 3];
   const folk = home.map(([f]) => f).sort((a, b) => (a.kind === 'd') - (b.kind === 'd')), kp = [K.pos.x, K.pos.z];
   if (S.file) {   /* one behind another, over the river toward him */
@@ -1374,15 +1377,15 @@ function foundAt(room) {
   const thing = new THREE.Vector3(A[0] + (S.row ? Math.sin(A[3]) * 1.5 : 0), H(A[0], A[1]) + A[2], A[1] + (S.row ? Math.cos(A[3]) * 1.5 : 0));
   folk.forEach((f, k) => { const w = f.kind === 'l' ? 'leanPole' : f.kind === 'd' ? 'easy' : S.do[k % 3]; f.move.set(0, 0); f.guarding = false;
     if (w.startsWith('sit') || w.startsWith('bread')) { f.sit = true; f.sitAs = w; } else if (w === 'kneel') { f.kneel = true; f.anim.moves.stances.kneel = f.anim.moves.stances.kneel || K.anim.moves.stances.kneelBy; } else f.pose = w;
-    if (f.kind !== 'l' && f.kind !== 'd') { const u = f.facing; layBlade(f, f.pos.x + Math.sin(u) * 0.25 - Math.cos(u) * 0.6, f.pos.z + Math.cos(u) * 0.25 + Math.sin(u) * 0.6, u + 0.35); }
-    if (S.bread && f.sit && w.startsWith('bread')) for (const h of ['gripR', 'gripL']) { const b = mealThings(G.kael).a.clone(); b.visible = true; b.position.set(0, 0, 0); f.c.sockets[h].add(b); bits.push(b); }
+    if (f.kind !== 'l' && f.kind !== 'd') { const u = f.facing; layBlade(f, f.pos.x + Math.sin(u) * 0.4 - Math.cos(u) * 0.44, f.pos.z + Math.cos(u) * 0.4 + Math.sin(u) * 0.44, u - 1.1, 0.06); }   /* where SNATCH puts the hand, and pointing away from what they are at */
+    if (S.bread && f.sit && w.startsWith('bread')) for (const h of ['gripR', 'gripL']) { const b = mealThings(G.kael).a.clone(); b.visible = true; b.position.set(0, 0, 0); b.userData.of = f; f.c.sockets[h].add(b); bits.push(b); }
     settled(f); cue(f, { look: f.kind === 'd' ? null : () => thing, face: f.kind === 'd' ? 'cool' : S.face[k % 3] }); f.anim.replant(); });
   return { back, shot: (lead) => {
     const q = [A[0] - Math.sin(La) * 0.5, H(A[0], A[1]) + 0.8, A[1] - Math.cos(La) * 0.5], at = (d, h, t = 0) => { const x = A[0] + Math.sin(La + t) * d, z = A[1] + Math.cos(La + t) * d; return [x, Math.max(q[1] - 0.8 + h, H(x, z) + 0.6), z]; }, a = at(D, 1.25), b = at(D - 0.5, 1.15, 0.05);
     for (const u of [0, 0.3, 0.6]) tread(a[0] + (q[0] - a[0]) * u, a[2] + (q[2] - a[2]) * u, 1.2, 1, 0.3);
     G.cam.cut([a, q], [b, q], 3.0);
-    const first = lead || folk[0]; notice(first, 0.95, 1.45, scared(first, 0)); folk.filter(f => f !== first).forEach((f, k) => notice(f, (lead ? 1.5 : 1.25) + k * 0.2, 1.6 + k * 0.22, scared(f, k + 1)));
-    if (!lead) return 2.5;
+    const first = lead || folk[0]; notice(first, 0.95, 1.3, scared(first, 0)); folk.filter(f => f !== first).forEach((f, k) => notice(f, (lead ? 1.4 : 1.2) + k * 0.2, 1.52 + k * 0.22, scared(f, k + 1)));
+    if (!lead) return 2.7;
     after(2.45, room, () => { if (!on) return; lead.facing = Math.atan2(kp[0] - lead.pos.x, kp[1] - lead.pos.z); lead.place(); lead.anim.replant(); lead.c.root.updateMatrixWorld(true);
       const [c, l] = closeUp(lead, 2.3, 0.6, -0.04); for (const f of folk) if (f !== lead && offLine(f.pos.x, f.pos.z, [c[0], c[2]], [l[0], l[2]]) < 0.75) f.c.root.visible = false;   /* nobody's hair in front of him */
       G.cam.cut([c, l], closeUp(lead, 1.9, 0.4, 0), 1.6); });
@@ -4186,6 +4189,9 @@ const STANCE = {
       fR: { p: [-0.13, 0.086, 0], yaw: -14 }, fL: { p: [0.13, 0.086, 0], yaw: 14 } },
     guard: { hips: [0, -0.01, 0], hipRot: [0, 12, 0], spine: [-1, -8, 0], neck: [0, -2, 0], head: [0, -2, 0], R: bladeAt([-0.27, -0.46, 0.08], [0.02, -0.5, 0.86], [0, 0.86, 0.5], [-0.7, -0.3, -0.6]), fR: { p: [-0.12, 0.086, 0.08], yaw: -8 }, fL: { p: [0.12, 0.086, -0.06], yaw: 26 } } },
 };
+// bent low and to the right, the hand down on the hilt, the face up: he does not take his eyes off Kael to do it
+const SNATCH = { hips: [-0.12, -0.55, 0], hipRot: [36, 4, -14], spine: [62, 8, -30], neck: [-10, 0, 0], head: [-16, 0, 0], R: bladeAt([-0.4, -0.12, 0.68], [-0.97, -0.2, 0.1], [-0.2, 0.97, 0], [-0.8, -0.3, -0.4]), gripR: 0.8,
+  L: handAt([0.24, -0.34, 0.24], [-0.3, -0.5, 0.8], [-0.3, 0.8, 0.5], [0.9, -0.2, -0.3]), gripL: 0.4, fL: { p: [0.15, 0.086, 0.2], yaw: 10 }, fR: { p: [-0.15, 0.11, -0.24], yaw: -26, pitch: 24 } };
 function stand(f, k = 'guard') { const P = STANCE[f.who]; if (!P) return; f.guard0 = f.guard0 || f.anim.guard; const s = k && (P[k] || P.guard); f.anim.guard = s ? { ...f.guard0, ...s } : f.guard0; f.anim.force = true; }
 // a blade out of the hand and lying on the ground, and put back in it (OURS). The socket itself is moved: nothing is built
 function layBlade(f, x, z, yaw, up = 0.035) {
