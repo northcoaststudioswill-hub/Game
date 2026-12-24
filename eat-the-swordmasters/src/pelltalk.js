@@ -427,6 +427,7 @@ export const HINT = {
   kept: 'Empty, hold it: a sword that you kept comes out',
   spit: 'Click with a blade in you, and it goes a long way',
   more: 'Catch another, and there is another cut in it',
+  raise: 'Its sword is up. Let it come to you',
   undo: 'It has lost its balance. Get close, and have the thing off it',
 }; // prettier-ignore
 export const TIP = {

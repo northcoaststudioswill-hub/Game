@@ -858,10 +858,12 @@ export class PellSim extends Sim {
   }
   stepEnemy(e) {
     const h = e.d.h;
+    if (h) e.plShow = 0;
     if (h && e.st === 'idle' && !(e.spawnT > 0)) {
       // how somebody fights when they are not cutting: what the save says about whoever it belongs to
       const q = this.p.pl;
       if (e.plNext === undefined) e.plNext = this.gt + 2;
+      e.plShow = e.plUp > this.gt ? 1 : 0; // its sword is up. Anything drawn at it now is turned aside
       if (this.gt > e.plNext && h.parry > 0.12) {
         e.plUp = this.gt + 0.5 + h.parry * 0.9;
         e.plNext = e.plUp + 1.1 + this.rnd() * 1.4;

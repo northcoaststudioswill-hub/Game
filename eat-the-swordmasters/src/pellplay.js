@@ -39,6 +39,7 @@ body[data-pellrun] #tech,body[data-pellrun] #me,body[data-pellrun] #sh-chip{disp
 #plw em:empty{display:none}
 #plhud.pop #plb{animation:plpop .22s}@keyframes plpop{40%{transform:scale(1.35)}}
 #plface{display:none}body[data-pellrun] #plface{display:block;grid-row:1/3;width:42px;height:46px;align-self:start}
+body[data-pellrun=tut] #hp{visibility:hidden}
 #plhint{position:absolute;left:50%;top:15%;transform:translate(-50%,-10px);background:var(--cream);padding:6px 16px 8px;font-weight:700;font-size:17px;box-shadow:inset 0 0 0 3px var(--ink);opacity:0;transition:.3s;max-width:min(88vw,560px);text-align:center}#plhint.on{opacity:1;transform:translate(-50%,0)}
 #plcamp{justify-content:flex-end;align-items:center;background:none}
 #plcamp .in{width:min(440px,46vw);display:grid;gap:8px;grid-template-columns:1fr 1fr;max-height:100%;overflow:auto;touch-action:pan-y;padding:4px 10px 10px 4px}
@@ -54,7 +55,7 @@ body[data-pellrun] #tech,body[data-pellrun] #me,body[data-pellrun] #sh-chip{disp
 #plbook .g b{font-size:16px}#plbook .g button[aria-pressed=true]{background:var(--gold)}#plbook .g :disabled{opacity:.55}
 #plbook .g .off{opacity:.5;background:none}#plbook .g small{font-size:13px;font-weight:700}
 #plbook .g .got{background:#c9f2df}
-@media(max-width:760px){body[data-pellrun] :is(#rw,#dr){grid-template-columns:minmax(0,1fr)!important}body[data-pellrun] .pick.pl{grid-template-columns:74px minmax(0,1fr)}#plcamp{align-items:flex-end;justify-content:center;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}#plcamp .in{width:min(480px,100%);max-height:56vh;grid-template-columns:1fr 1fr;padding:0}#plcamp h2,#plcamp p,#pl-n{grid-column:1/3}#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp .opt.go span{display:block}#plbook{padding:10px}#plbook .in{padding:16px 14px}#plb{width:40px;height:40px}}
+@media(max-width:760px){body[data-pellrun] :is(#rw,#dr){grid-template-columns:minmax(0,1fr)!important}body[data-pellrun] .pick.pl{grid-template-columns:74px minmax(0,1fr)}#plcamp{align-items:flex-end;justify-content:center;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}#plcamp .in{width:min(480px,100%);max-height:60vh;gap:6px;grid-template-columns:1fr 1fr;padding:0}#plcamp .opt{min-height:46px;padding:9px 14px}#plcamp .opt b{font-size:16px}#plcamp h2,#plcamp p,#pl-n{grid-column:1/3}#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp .opt.go span{display:block}#plbook{padding:10px}#plbook .in{padding:16px 14px}#plb{width:40px;height:40px}}
 @media(max-height:480px){#plcamp .in{width:min(420px,52vw);gap:6px;grid-template-columns:1fr 1fr}#plcamp h2,#plcamp p,#pl-n,#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp p{font-size:14px;padding:5px 10px}#plcamp h2{font-size:24px}#plbook .in{padding:12px 16px}}
 .pick.pl em{background:var(--ink);color:var(--cream);width:max-content;max-width:100%}.pick .kin{display:block;font-size:13px;font-weight:700;margin-top:4px}
 .door.pl_stairs,.door.pl_stone,.door.pl_line,.door.pl_box,.door.pl_knock,.door.pl_basket{background:var(--cream)}.door.pl_stairs{--pc:#7fe0cf!important;--ac:#0f8f92}.door.pl_crowd{background:var(--cream);--pc:#5b2a9d!important;--ac:#ff5fa8}.door.pl_crowd svg{stroke:#fff4dc}.door.pl_stone{--pc:#c9c4ff!important;--ac:#7a68f0}.door.pl_line{--pc:#bfe8f2!important;--ac:#fff}.door.pl_box{--pc:#ffb596!important;--ac:#ff5a3c}.door.pl_knock{--pc:#ffc400!important;--ac:#ff5fa8}.door.pl_basket{--pc:#c8f03c!important;--ac:#0f8f92}
@@ -612,6 +613,16 @@ export class PellPlay {
     if (last) {
       this.L.told.wet = 1;
       c.A.music('pelllast', 2);
+      // somebody has come up to see how you are getting on. It has already happened to its health (pellrun.js)
+      const k0 = this.sim.p.pell.last.visitors && run.spared[run.spared.length - 1];
+      if (k0 && !run.drill)
+        c.later(() => {
+          if (this.run !== run || c.getMode() !== 'fight') return;
+          c.fx.slash(e.x, 1.4, e.z, 0.6, 3.2, 2.8, 1, INKCOL[k0] ?? 0xffffff, { w: 1.4, T: 0.4 });
+          c.A.play('ally');
+          c.sh(0.4);
+          c.banner(MASTERS[k0].name, 'Was passing');
+        }, 6500);
       return c.intro(
         e,
         NAME,
@@ -1130,6 +1141,7 @@ export class PellPlay {
     this.sim.clearField();
     this.sim.state = 'tut';
     this.tut = { i: -1, n: 0, t: 0, ok: 0 };
+    document.body.dataset.pellrun = 'tut';
     this.fight();
     $('skip').hidden = false;
     $('skip').textContent = 'Skip lesson';
@@ -1161,7 +1173,7 @@ export class PellPlay {
     s.diff = { ...DIFFS[this.run.diff], glint: 1.6, parry: 1.7 };
     if (id === 'catch') this.dummy([cut]);
     if (id === 'draw' || id === 'still') {
-      this.dummy(id === 'still' ? [cut] : null);
+      this.dummy(null);
       if (!s.p.pl.b) s.plPut('rush', 2);
     }
     if (id === 'click') {
@@ -1184,6 +1196,7 @@ export class PellPlay {
   }
   untut() {
     this.tut = null;
+    document.body.dataset.pellrun = 1;
     $('skip').hidden = true;
     $('tip').classList.remove('on');
   }
@@ -1429,6 +1442,7 @@ export class PellPlay {
         return true;
       case 'plturned':
         c.float('turned aside', e.x, e.z, 'dim');
+        if (!seen) this.tell('raise');
         return true;
       case 'plraise':
       case 'plaside':
@@ -1648,7 +1662,7 @@ export class PellPlay {
       w.children[0].textContent = this.said ? this.said.s : b ? D.name : kept ? DRAWS[kept].name + ', kept' : 'Empty';
       w.children[1].replaceChildren(
         ...Array.from({ length: s.plEdges }, (_, i) => el('i', b && i < b.n ? 'f' : '')),
-        el('em', '', seams ? `${seams} open` : q.under ? 'and one under' : ''),
+        el('em', '', seams ? (touch ? `${seams} open` : `${c.label().tech}: click`) : q.under ? 'and one under' : ''),
       );
       if (touch) {
         $('t-atk').textContent = { undo: 'Undo', atk: 'Draw', lash: 'Strap' }[aw];
@@ -1690,6 +1704,7 @@ export class PellPlay {
   } // prettier-ignore
   // the front of the game, for somebody who has found this
   titled(row) {
+    if (this.on) this.off();
     let b = $('b-pell');
     if (!b) {
       b = el('button', 'btn alt');

@@ -393,6 +393,72 @@ if (part('home')) {
   );
 }
 
+if (part('again')) {
+  // it is written down like anybody else's: see that again, and the book on the shore
+  const p = await go(LATE(KNOWN()));
+  const r = await p.evaluate(() => {
+    const G = __ets,
+      P = G.pell,
+      out = {};
+    G.ring.set({ has: { ...G.ring.g.has, ring: 1, book: 1, trials: 1, album: 1 } });
+    P.enter('x');
+    adv(100, null, false);
+    for (let i = 0; i < 20 && G.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(60, null, false));
+    P.set();
+    adv(60, null, false);
+    P.run.room = 3;
+    P.sim.p.whet = 30; // very sharp indeed, from before it starts, so that it is not a long one
+    P.floorOr();
+    adv(30, null, false);
+    G.endIntro();
+    const h = __pb.hands(G.sim, __pb.SKILL.good, __pb.rng(4));
+    window.__etsBot = () => h();
+    let i = 0;
+    for (; i < 900 && G.mode !== 'choice'; i++) adv(10, null, false);
+    adv(30, null, false);
+    window.__etsBot = null;
+    const b = document.getElementById('ch-see');
+    out.mode = [G.mode, G.panel, !!b && !b.hidden];
+    out.last = G.ring.last && [G.ring.last.s.p.pell != null, G.ring.last.s.a[0]];
+    G.ring.peek();
+    adv(60, null, false);
+    out.peek = [!!G.ring.on, !!G.you.isPell, G.sim !== P.sim, !!G.sim.pellrun];
+    adv(500, null, false);
+    out.back = [!!G.ring.on, G.mode, G.panel, G.sim === P.sim, !!G.you.isPell];
+    if (G.ring.on)
+      (G.ring.show.leave(), adv(20, null, false), (out.back = [!!G.ring.on, G.mode, G.panel, G.sim === P.sim, !!G.you.isPell]));
+    document.getElementById('ch-sp').click();
+    adv(120, null, false);
+    out.on = [G.panel, P.run.spared.length];
+    out.book = G.ring.book.recent.length;
+    P.back('left');
+    adv(90, null, false);
+    for (let j = 0; j < 20 && G.panel === 'cards'; j++) (document.getElementById('card-b').click(), adv(60, null, false));
+    P.out();
+    adv(120, null, false);
+    // and from the book, on the shore, when you are somebody else
+    const d = G.ring.last;
+    G.ring.show.open(d, { name: 'x' });
+    adv(120, null, false);
+    out.shore = [!!G.you.isPell, G.pell.on, !!G.sim.pellrun];
+    G.ring.show.leave();
+    adv(150, null, false);
+    out.wet = [!!G.you.goo, G.mode];
+    return out;
+  });
+  ok(
+    'see that again, as you',
+    r.mode[2] && r.last && r.last[0] && r.peek.every(Boolean) && !r.back[0] && r.back[3] && r.back[4],
+    r,
+  );
+  ok('and on with it afterwards', r.on[1] === 1);
+  ok(
+    'it is in the book, and can be watched by somebody wet',
+    r.book >= 1 && r.shore[0] && !r.shore[1] && r.shore[2] && r.wet[0],
+    [r.book, r.shore, r.wet],
+  );
+}
+
 if (part('phone')) {
   for (const [w, h] of [
     [390, 844],

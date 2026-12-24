@@ -51,6 +51,8 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/widedata.js`: the longer climb's tables: five swords, eleven small ones, thirteen growths and what they fuse into. `src/widerun.js` how many rooms a floor has (`rooms(run, floor)`, the only place that says), and what is in them
 - `src/wideforge.js`, `src/widefoes.js`, `src/wideground.js`, `src/wideset.js`, `src/widerivals.js`, `src/wideerrands.js`, `src/widegoals.js`: its rules: swords and growths, small ones, places, set pieces, people who come back, stops where nobody fights, and the table goals live in
 - `src/wide.js`: the one object `main.js` talks to about all of that; `src/wideblades.js`, `src/widefx.js`, `src/widesound.js`, `src/widerigs.js`, `src/widegrow.js`, `src/wideview.js` its swords, blows, sounds, bodies, growths and places. `sound/wide.md` says what each should sound like
+- `src/pelldata.js`, `src/pellsim.js`, `src/pellrun.js`, `src/pellslime.js`: being Pell, a second game from the other side: every blade's three draws, what is found and folded and mended; the fight (`PellSim`, the same room with other hands); the climb, its doors and what lasts; and you, as somebody who has to stand in front of you. No DOM
+- `src/pelltalk.js`: every word of it. `src/pellrig.js` the scabbard, whoever lives in it, all 38 blades and the wet one; `src/pellscenes.js` the inside of the scabbard, the story's pictures and what stands about on the stair; `src/pellsound.js`, `src/pellscore.js` its sounds and its one tune. `src/pellplay.js` is the one object `main.js` talks to
 
 Tests:
 - `node test/all.mjs`: builds and runs everything below but `play`, `hunts` and `whole`. Long files are cut into parts that run side by side; `node test/all.mjs ring kid` or `ring:book` runs some of it, `list` says what there is. `JOBS=2` for a shared machine, `SLOW=3` for a busy one. What fails is run once more by itself, and if it then passes it is called flaky, by name
@@ -78,6 +80,7 @@ Tests:
 - `node test/talesound.mjs`: swords that differ, hits on time, music that takes minutes to come round, a band that follows the fight
 - `node test/samples.mjs`: the list of possible recordings, and stand-in MP3s made for the test: on the dot, looped, as loud as asked, and nothing lost without them
 - `node test/upper.mjs`, `node test/upperpage.mjs`: bots climb from the bottom to the top of floor eight, every end for every kind of life, every fight written down and read back; the same in the page, left and picked up on each floor, on three screens. `node test/upper.mjs 16 table` prints win rates and minutes a floor
+- `node test/pell.mjs`, `node test/pellpage.mjs`: Pell by bots (every blade, every find, climbs by four kinds of hands, every fight read back, doing it badly nine ways); the same in the page, found by knocking, both ways it ends, left at every kind of place, three screens. `node test/pellbot.mjs 12 swim` prints minutes and falls for each room and person
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture
@@ -100,4 +103,5 @@ Rules the design keeps:
 - The student never blocks you, never kills, never breaks a stance, and never stands on a mark that is not for it. It can only spend a share of the harm you do, so it is worth 10 to 15% of a room to anybody.
 - `MASTERS.kid`, `TECHS.kid` and `LESSONS.kid` exist but do not enumerate, so nothing that lists masters needs to know about them.
 - `led.tide` is one object: `best`, `done`, `set`, `heard` (clues), `met` (strangers), `freed`, `open`, `below`. `run.after` turns all of it on.
+- Being Pell is `led.pellrun`, all of it, and the climb in progress is `led.pellrun.run`: it never touches `run`. A sim is Pell's if `sim.pellrun`. What Pell has is `sim.p.pell` (and goes in a tape); what is only true for a fight is `sim.p.pl`.
 - A journey along the coast is `run.road` inside the ordinary saved run, and `led.road` is what lasts of it. `sim.A` is the ground being fought on: use it, never a fixed size.

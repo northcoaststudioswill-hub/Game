@@ -605,7 +605,7 @@ export const PICS = {
       else p.a = lerp(p.a, 0.25 * sin(t * 0.6), min(1, dt * 4));
       const pt = S.portrait();
       // on a wide screen there is a list of things to do on the right of it
-      S.look(pt ? 0 : 1.95, pt ? 4.0 : 2.0, pt ? 13.6 : 9.6, pt ? 0 : 1.95, pt ? 0.6 : 2.05, 0);
+      S.look(pt ? 0 : 1.95, pt ? 1.6 : 2.0, pt ? 14.6 : 9.6, pt ? 0 : 1.95, pt ? -1.55 : 2.05, 0);
     }; // prettier-ignore
   },
 };

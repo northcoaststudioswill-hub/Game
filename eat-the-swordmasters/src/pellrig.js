@@ -738,7 +738,7 @@ class Slimy {
     if (e.empty) this.q.sword.visible = this.q.sword2.visible = false;
     const busy = e.atk && ['pre', 'glint', 'act', 'rec'].includes(e.st),
       mouth = busy && e.atk.s.mouth && e.st !== 'pre',
-      up = e.plUp > 0 && this.now && e.plUp > this.now() && !busy;
+      up = !!e.plShow && !busy;
     const o = Object.assign(this.o, { x: e.x, z: e.z, a: e.a, t: e.t, gl, low: this.low, flash: e.flash > 0 ? 0.3 : 0 });
     o.y = (e.y || 0) - (e.spawnT > 0 ? e.spawnT * 2 : 0) + (e.st === 'dead' && e.left ? e.t * e.t * 26 : 0);
     o.e = mouth || up || !busy ? null : e;
