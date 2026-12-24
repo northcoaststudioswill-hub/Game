@@ -16,13 +16,8 @@ const SPAN = ['no time at all', 'one', 'two', 'three', 'four', 'five', 'six', 's
 /** 3.4 -> 'three and a half seconds' */
 const secs = (t) => { const h = Math.round(t * 2) / 2, n = Math.floor(h); if (h < 0.5) return 'the width of a hand'; if (n > 10) return `${Math.round(t)} seconds`; return h === 0.5 ? 'half a second' : `${SPAN[n]}${h % 1 ? ' and a half' : ''} second${h === 1 ? '' : 's'}`; };
 
-/** Chalk, and not all of her there: the closer one looks the less. */
-function paleMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: '#d3d6db', roughness: 1, side: THREE.DoubleSide }); m.userData.fade = { value: 0.3 };
-  m.onBeforeCompile = (sh) => { sh.uniforms.uThin = m.userData.fade; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPale;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vPale = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPale; uniform float uThin; float ph(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }').replace('#include <color_fragment>', '#include <color_fragment>\n if (ph(floor(vPale * 90.0)) < uThin) discard;'); };
-  m.customProgramCacheKey = () => 'pale'; return m;
-}
+/** Chalk, and not all of her there: the nearer she is the less. */
+function paleMaterial() { const m = new THREE.MeshStandardMaterial({ color: '#dfe3ea', roughness: 1, transparent: true, opacity: 0.7 }); m.userData.fade = { value: 0.3 }; return m; }
 
 export class Runs {
   constructor(high) { this.H = high; this.G = high.G; this.on = null; this.wait = 0; this.t = 0; }
@@ -70,12 +65,12 @@ export class Runs {
   _drive(dt) {
     const q = this.pale; q.t += dt; q.o = q.g.drive(q.body, q.t); if (this.on) q.left = 9;
     // right on top of each other she thins, so that nobody runs into themselves or can't see their own feet
-    const d = q.body.pos.distanceTo(this.G.player.pos), want = d < 0.7 ? 0.62 : d < 1.6 ? 0.42 : 0.24; const F = q.mat.userData.fade; F.value += (want - F.value) * Math.min(1, dt * 6); pose(q.body, dt); q.body.sync(); if (q.o.done && this.on) { if (!q.rest) { q.rest = true; q.body.play('idle', { fade: 0.3 }); } } else q.rest = false;
+    const d = q.body.pos.distanceTo(this.G.player.pos), want = 0.22 + 0.7 * Math.max(0, Math.min(1, (2.3 - d) / 1.5)); const F = q.mat.userData.fade; F.value += (want - F.value) * Math.min(1, dt * 6); q.mat.opacity = 1 - F.value; pose(q.body, dt); q.body.sync(); if (q.o.done && this.on) { if (!q.rest) { q.rest = true; q.body.play('idle', { fade: 0.3 }); } } else q.rest = false;
   }
   /** Over: she stands there a moment, if she was first, and then there's only the street. */
   _thin(dt) {
     const q = this.pale; q.left -= dt; q.t += dt; if (q.g.at(q.t).done || q.wait) { if (q.body.anim.base.name !== 'idle') q.body.play('idle', { fade: 0.3 }); q.body.anim.base.speed = 1; q.body.anim.env.loose = 0; } else q.g.drive(q.body, q.t);
-    const u = q.mat.userData.fade; if (q.left < 0.7) u.value = Math.min(1, u.value + dt * 1.6); pose(q.body, dt); q.body.sync(); if (u.value >= 0.99) { q.fade = 0; q.wait = false; u.value = 0.3; q.body.setVisible(false); }
+    const u = q.mat.userData.fade; if (q.left < 0.7) u.value = Math.min(1, u.value + dt * 1.6); q.mat.opacity = 1 - u.value; pose(q.body, dt); q.body.sync(); if (u.value >= 0.99) { q.fade = 0; q.wait = false; u.value = 0.3; q.body.setVisible(false); }
   }
   cancel() { if (this.on) this._drop(); if (this.pale) { this.pale.fade = 0; this.pale.body.setVisible(false); } }
 }
