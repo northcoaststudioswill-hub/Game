@@ -383,8 +383,11 @@ const LIVES = {
         k.add(orb(9, 7), 0xffffff, { s: [0.5, 0.2, 0.2] });
         k.add(cone(4), 0xffc400, { p: [0.45, 0.02, 0], s: [0.07, 0.24, 0.07], r: [0, 0, -PI / 2] });
         k.add(orb(5, 4), INK, { p: [0.34, 0.09, 0.14], s: 0.05, glow: 1 });
-        for (const e of [-1, 1])
-          k.add(cone(4), e > 0 ? 0xffffff : 0xdfe6f4, { p: [-0.05, 0.05, e * 0.12], s: [0.26, 1.5, 0.05], r: [e * 1.32, 0, 0] });
+        for (const [c, x, y, z, a, b] of [
+          [0xdfe6f4, 0.05, 0.42, -0.5, -0.9, -0.12],
+          [0xffffff, -0.46, 0.36, 0.42, 0.9, 0.75],
+        ])
+          k.add(cone(4), c, { p: [x, y, z], s: [0.17, 1.25, 0.05], r: [a, 0, b] }); // one wing up and one swept back, so that it is a bird from the side
       },
       (o, t, dt) => {
         x = damp(x, clamp(N.x * 0.7 + 5 * sin(t * 0.21), -13, 13), 0.5, dt);
