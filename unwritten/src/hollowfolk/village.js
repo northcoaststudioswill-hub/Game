@@ -415,8 +415,12 @@ class Person {
     const RX = !D && player && !threat ? react(this, dt, player, pd, toP, sees) : null;
     if (!RX && (D || threat)) { this.rx = null; this.walkWith = 0; for (const n in this.ex) this.ex[n] = 0; }
     if (RX && RX.emotion) { emotion = RX.emotion; intensity = RX.intensity ?? 1; }
-    // in the middle of something of their own (stories.js): too taken up with it to stop for him, unless he is right there
-    if (act.story && !threat && pd > 1.6) { hold = false; approach = 0; keep = Math.min(keep, 1.6); }
+    // in the middle of something of their own (stories.js): too taken up with it to stop for him, unless he is right there;
+    // and then for a look, and on, round him (they stopped for as long as he stood close to watch, and the story with them)
+    this.nearT = pd < 1.6 ? (this.nearT || 0) + dt : Math.max(0, (this.nearT || 0) - dt);
+    if (act.story && !threat && (pd > 1.6 || this.nearT > 1.5)) { hold = false; approach = 0; keep = Math.min(keep, this.nearT > 1.5 ? 0.6 : 1.6); }
+    // (he is standing where they were going: beside him will do)
+    if (act.story && this.moving && !(this.route && this.route.length) && pd < 1.3 && Math.hypot(this.target.x - this.pos.x, this.target.z - this.pos.z) < 1.2) { this.byT = (this.byT || 0) + dt; if (this.byT > (act.visit ? 3 : 7)) { this.moving = false; this.lingerT = act.linger ? act.linger[0] : 0; this.byT = 0; } } else this.byT = 0;
     if (RX && RX.kind !== 'idle') { hold = true; approach = 0; if (RX.kind !== 'space') keep = 0; }
     if (D) { emotion = D.emotion || 'neutral'; intensity = D.intensity ?? 1; hold = !D.at; keep = 0; approach = 0; }
     else if (this.hide) { emotion = 'fear'; intensity = 1; }
@@ -511,6 +515,7 @@ class Person {
       if (d < 0.6 && d > 1e-3) { vx += dx / d * (0.6 - d) * 1.5; vz += dz / d * (0.6 - d) * 1.5; }
     }
     if (player && pd < 0.75 && pd > 1e-3) { vx -= (player.pos.x - this.pos.x) / pd * (0.75 - pd) * 2; vz -= (player.pos.z - this.pos.z) / pd * (0.75 - pd) * 2; }
+    if (player && act.story && this.moving && pd < 1 && pd > 1e-3) { const qx = (player.pos.x - this.pos.x) / pd, qz = (player.pos.z - this.pos.z) / pd, sd = qz * vx - qx * vz >= 0 ? 1 : -1; if (qx * vx + qz * vz > 0) { vx += qz * sd * pace; vz -= qx * sd * pace; } }      // round him, on the side they are already going
     this.vel.x = damp(this.vel.x, vx, 6, dt); this.vel.z = damp(this.vel.z, vz, 6, dt);
     if (this.hopT > 0) { this.hopT -= dt; const k = this.hopT / 0.28; this.vel.x = this.hop.x * k + this.vel.x * (1 - k); this.vel.z = this.hop.z * k + this.vel.z * (1 - k); }
     const sp = Math.hypot(this.vel.x, this.vel.z);

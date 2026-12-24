@@ -459,6 +459,14 @@ check('story', async ({ ev }) => {
     return [id, b0, S.S[id].beat];
   });
   assert(r[2] !== r[1], `story ${r[0]} did not advance a beat in 90 s`);
+  // and with him stood in the way, close enough to touch: they go round him, and it goes on
+  const q = await ev(() => {
+    const g = __game, S = g.village.stories, B = g.village.person('brann'), H = g.village.person('hann'), out = [];
+    for (const k of [0.5, 1.05, 1.5]) { S.S.stone.beat = 0; g.sandboxDo('sb-beat', 'stone'); g.simulate(1, {}); let i = 0;
+      for (; i < 75 && S.S.stone.beat === 0; i++) { const d = Math.hypot(H.pos.x - B.pos.x, H.pos.z - B.pos.z) || 1; if (i < 25) g.teleportTo(H.pos.x + (B.pos.x - H.pos.x) / d * k, H.pos.z + (B.pos.z - H.pos.z) / d * k, 0); g.simulate(1, {}); } out.push(S.S.stone.beat ? i : -1); }
+    return out;
+  });
+  assert(q.every((t) => t > 0), 'he stood close by and the story stopped: ' + JSON.stringify(q));
 });
 
 check('ending', async ({ ev }) => {
