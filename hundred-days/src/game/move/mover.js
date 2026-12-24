@@ -246,8 +246,9 @@ export class Mover {
     if (this.coyote > 0 && this.buffer > 0) { this.buffer = 0; this.coyote = 0; const v = Math.hypot(this.v.x, this.v.z), q = this.plan(this.yaw, Math.max(v, 3.2), true); if (q) { this._launch(q); return; } }
     if (this.grace) { if ((this.grace.T -= dt) < 0) this.grace = null; else if (this.buffer > 0) { const w = this.grace.w; this.buffer = 0; this._kick(w, this._st); return; } }
     if (this.diving) { this.diving.t += dt; this.vy -= 5 * dt; } else if (input.hit?.('strike') && this.airT > 0.08) this._dive();
+    const drawn = this._drawIn(dt);
     // a hand on the stick bends an unaimed jump a little
-    if (!this.free && !this.goal && !this.dropping && this.airT < 0.75 && this._st.m > 0.3) { const v = Math.hypot(this.v.x, this.v.z), d = wrap(this._st.yaw - this.yaw); if (v > 1 && Math.abs(d) < 1.9) { this.yaw += clamp(d, -1, 1) * dt * 0.9; this.v.x = Math.sin(this.yaw) * v; this.v.z = Math.cos(this.yaw) * v; } }
+    if (!drawn && !this.free && !this.goal && !this.dropping && this.airT < 0.75 && this._st.m > 0.3) { const v = Math.hypot(this.v.x, this.v.z), d = wrap(this._st.yaw - this.yaw); if (v > 1 && Math.abs(d) < 1.9) { this.yaw += clamp(d, -1, 1) * dt * 0.9; this.v.x = Math.sin(this.yaw) * v; this.v.z = Math.cos(this.yaw) * v; } }
     if (this.free || this.airT > 0.75) { const s = this._stick(input); if (s.m > 0.3) { this.v.x += (Math.sin(s.yaw) * 2.6 * s.m - this.v.x) * Math.min(1, dt * 1.6); this.v.z += (Math.cos(s.yaw) * 2.6 * s.m - this.v.z) * Math.min(1, dt * 1.6); } }
     const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n;
     for (let i = 0; i < n; i++) {
