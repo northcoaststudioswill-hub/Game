@@ -449,7 +449,8 @@ export class Shoreside {
           let c = r * 1.1 + 2.4 * max(0, cos(a) - 0.2) + 20 * max(0, S.edge(x, z) - 0.88);
           for (const q of S.solid)
             if (q.id !== k && !(q.talk && MASTERS[q.id])) c += 3 * max(0, q.r + (big(A) ? 1.3 : 0.8) - hypot(q.x - x, q.z - z));
-          for (const q of S.things) if (!q.talk || !MASTERS[q.id]) c += 3 * max(0, (big(A) ? 2.1 : 1.5) - hypot(q.x - x, q.z - z)); // nobody sits on anything you might want to look at
+          for (const q of S.things)
+            if (!q.talk || !MASTERS[q.id]) c += 3 * max(0, (big(A) ? 2.1 : 1.5) - hypot(q.x - x, q.z - z)); // nobody sits on anything you might want to look at
           for (const q of put) c += 4 * max(0, (big(A) || q.b ? 3.0 : 2.3) - hypot(q.x - x, q.z - z));
           if (abs(x - S.L.stair[0]) < 1.7 && z < S.L.stair[1] + 5) c += 6;
           if (c < bs) ((bs = c), (b = [x, z, a]));
