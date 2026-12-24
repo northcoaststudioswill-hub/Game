@@ -118,7 +118,7 @@ export function cloneCharacter(c) {
     if (!n) {
       n = makeMaterial(m.userData.kind, m.userData.opts, wear);
       // the face: his own drawn face (a copy wears the template's resting face, and keeps it when the template's changes)
-      if (m.userData.face) { const f = m.userData.face, base = c.expr?.cache.get('base'); n.userData.face = { ...f, uFaceLine: { value: base ? base.line : f.uFaceLine.value }, uFaceMask: { value: base ? base.mask : f.uFaceMask.value } }; }
+      if (m.userData.face) { const f = m.userData.face, base = c.expr?.cache.get('base'); n.userData.face = { ...f, uFaceLine: { value: base ? base.line : f.uFaceLine.value }, uFaceMask: { value: base ? base.mask : f.uFaceMask.value }, uHlC: { value: f.uHlC.value.clone() }, uHlR: { value: f.uHlR.value.clone() } }; }
       if (m.userData.jaw) { n.userData.jaw = { ...m.userData.jaw, uJaw: { value: 0 } }; if (n.userData.face) n.userData.face.uJaw = n.userData.jaw.uJaw; }
       n.color.copy(m.color); n.side = m.side; n.transparent = m.transparent; n.opacity = m.opacity; n.depthWrite = m.depthWrite; n.envMapIntensity = m.envMapIntensity;
       if (m.emissive) { n.emissive.copy(m.emissive); n.emissiveIntensity = m.emissiveIntensity; }
@@ -146,4 +146,19 @@ export function cloneCharacter(c) {
     rest: c.rest, def: c.def, J: c.J, root, bones, skeleton, meshes, mat, wear, eyes: c.eyes ? c.eyes.map(e => map.get(e)) : null, gear: c.gear,
     sockets, cape: c.cape, ram: null, own: new Set(made.values()), info: { ...c.info, ms: Math.round(performance.now() - t0), copy: true },
   });
+}
+
+// His own head on a body they share (OURS): the hair of another of them (`from`, a body made as this one was), and the skull a little
+// longer or broader than the next man's. The geometry is the one already there, so it costs nothing to draw or to keep
+export function headOf(c, from, wide = 1, tall = 1) {
+  const head = c.bones.head, src = from && from.bones.head, top = (h) => h.children.filter(o => { let y = false; o.traverse(m => { if (m.isMesh && /^hair/.test(m.name)) y = true; }); return y; });
+  if (src && from !== c && from.def.hair.style && !c.def.hair.band && !from.def.hair.band) {
+    const mine = top(head), theirs = top(src), M = c.mat.hairM || c.mat.hairS, size = (d) => d.height * (d.build?.head ?? 1);
+    if (mine.length && theirs.length && M) {
+      for (const o of mine) head.remove(o);
+      for (const o of theirs) { const g = o.clone(true); g.traverse(m => { if (m.isMesh) m.material = M; }); g.scale.multiplyScalar(size(c.def) / size(from.def)); head.add(g); }
+      const a = c.mat.face?.userData.face, b = from.mat.face?.userData.face; if (a && b) a.uHlR.value.copy(b.uHlR.value);
+    }
+  }
+  head.scale.set(wide, tall, 1 + (wide - 1) * 0.5);
 }

@@ -208,7 +208,9 @@ function* buildSteps(def, opts = {}) {
   // showed a knob of itself through it). The join is under the band
   const bareArm = def.gear?.cuffs && def.gloved === false && (def.gear.sleeves?.to ?? 0.2) < 0.4 ? (x, y, z) => {
     const s = x < 0 === J.handR[0] < 0 ? 'R' : 'L', e = J['fore' + s], w = J['hand' + s], d = [w[0] - e[0], w[1] - e[1], w[2] - e[2]], l2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = ((x - e[0]) * d[0] + (y - e[1]) * d[1] + (z - e[2]) * d[2]) / l2;
-    return t > 0.22 && Math.hypot(x - e[0] - d[0] * t, y - e[1] - d[1] * t, z - e[2] - d[2] * t) < 0.07 * u ? 'skin' : null; } : null;
+    return t > 0.22 && Math.hypot(x - e[0] - d[0] * t, y - e[1] - d[1] * t, z - e[2] - d[2] * t) < 0.07 * u ? 'skin' : null; }
+    // the rank and file are cut so coarsely that a corner here and there at the throat was read as neck: skin through the doublet. Below the collar's edge it is cloth
+    : opts.coarse && def.gear?.plate !== false ? (x, y, z) => (y < J.neck[1] + 0.034 * u && y > J.neck[1] - 0.14 * u && Math.abs(x) < 0.13 * u ? 'cloth' : null) : null;
   groupByRegion(bg, body, regions, 0.012 * u, bareArm);
   {
     const p = bg.attributes.position.array, cov = new Uint8Array(p.length / 3);
@@ -224,6 +226,8 @@ function* buildSteps(def, opts = {}) {
       bg.addGroup(start, out.length - before, gr.materialIndex); start = out.length;
     }
     bg.setIndex(out);
+    // what is left standing at the edge of that cut is drawn down inside the collar (on a coarse body it stood up out of it in points)
+    if (opts.coarse && def.gear?.plate !== false) for (let v = 0; v < p.length; v += 3) if (p[v + 1] > J.neck[1] + 0.02 * u && Math.hypot(p[v] - J.neck[0], p[v + 2] - J.neck[2]) < 0.1 * u) p[v + 1] = J.neck[1] + 0.02 * u;
   }
   // tucks: where cloth meets the cut edge of a plate it is drawn in to the plate's own line
   if (gear.tucks && gear.tucks.length) {

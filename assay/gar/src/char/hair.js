@@ -154,12 +154,14 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       const n0 = shellN(c), side = V().crossVectors(tan, n0).normalize(), n = V().crossVectors(side, tan).normalize();
       const w = wAt(t), T = (L.flat ?? 0.4) * (w * 0.75 + W * 0.25) * (rt + (1 - rt) * ss(t / (rt < 0.1 ? 0.2 : 0.1))) * (1 - ss((t - 0.86) / 0.14) * 0.85);
       const wrap = stuck[Math.min(steps, Math.round(t * steps))], rc = shellR(c);
+      // a lock thrown up off the head has body under it: its underside goes down to the mass, or the sky showed between the two
+      let under = 0; if (wrap) { const m = P(c), gap = capD(m[0], m[1], m[2]) / s; if (gap > 0.003 && gap < 0.034) { const q0 = P(c.clone().addScaledVector(n, -gap - 0.003)); if (capD(q0[0], q0[1], q0[2]) < 0.002 * s) under = gap + 0.003; } }
       for (let j = 0; j < RING; j++) {
         const top = j < TOP, u = top ? -1 + 2 * j / (TOP - 1) : 1 - 2 * (j - TOP + 1) / (BOT + 1);
         let qv = c.clone().addScaledVector(side, u * w), nq = n;
         if (wrap) { qv = toR(qv, rc); nq = shellN(qv); }
         const ur = u < ridge ? (u - ridge) / (1 + ridge) : (u - ridge) / (1 - ridge);
-        const hgt = top ? T * (1 - Math.pow(Math.abs(ur), 1.25)) : -T * 0.3 * (1 - u * u);
+        const hgt = top ? T * (1 - Math.pow(Math.abs(ur), 1.25)) : -Math.max(T * 0.3 * (1 - u * u), under * (1 - u * u * u * u));
         qv.addScaledVector(nq, hgt);
         const m = P(qv); pos.push(m[0], m[1], m[2]); nrm.push(nq.x, nq.y, nq.z);
         strand.push(tan.x, tan.y, tan.z); col.push(lc.r, lc.g, lc.b); along.push(0.15 + t * 0.85);
@@ -375,7 +377,7 @@ const STYLES = {
     const K = (a, b, o) => L.push({ a: [a[0] * m + j(0.04), a[1] + j(0.03)], b: [b[0] * m + j(0.05), b[1] + j(0.04)], w: 0.027, flat: 0.25, taper: 1.5, root: 0.12, ...o, bow: (o.bow ?? 0) * m });
     // the part: a line from above the left temple back to the whorl behind the crown. Everything
     // on top is rooted along it; the two sides cross at their roots so the part is a clean seam.
-    const part = (u, side) => [0.82 + 1.5 * Math.pow(u, 1.6) - side * (0.13 + u * 0.12), 1.08 - 0.74 * u];
+    const part = (u, side) => [0.82 + 1.5 * Math.pow(u, 1.6) + side * (0.03 + u * 0.04), 1.08 - 0.74 * u];
     // the fringe, front to back along the part: over the top and down across the brow
     K(part(0, 0.3), [0.42, 1.46], { w: 0.017, lift: [0.002, 0.011, 0.005], bow: 0.14, taper: 1.3 });
     K(part(0.08, 1), [0.06, 1.64], { w: 0.02, lift: [0.006, 0.023, 0.008], bow: 0.2, streak: true, taper: 1.3 });
@@ -389,6 +391,11 @@ const STYLES = {
     K(part(0.76, 1), [-2.35, 1.72], { rw: 0.72, w: 0.031, lift: [0.002, 0.018, 0.015], bow: -0.06 });
     K(part(0.88, 1), [-2.8, 1.84], { rw: 0.72, w: 0.031, lift: [0.002, 0.016, 0.016], bow: -0.08, taper: 1.3 });
     K(part(1.0, 1), [3.3, 1.8], { rw: 0.72, w: 0.031, lift: [0.002, 0.015, 0.012], bow: -0.06 });
+    // what shows between those where they part company, looked down on (and in a fight he is): shorter ones underneath, set between them (OURS)
+    for (const [u, th, ph] of [[0.3, -0.74, 1.4], [0.4, -1.04, 1.42], [0.49, -1.33, 1.42], [0.6, -1.7, 1.45], [0.7, -2.12, 1.5], [0.82, -2.58, 1.55], [0.94, -2.98, 1.6]]) K(part(u, 0.8), [th, ph + 0.2], { w: 0.033, rings: 10, rw: 0.8, root: 0.06, flat: 0.2, lift: [0.001, 0.0115, 0.005], taper: 2.8, tone: 0.93 });
+    // the crown: from the end of the parting back over the top of the head and down behind, on top of where the rest are rooted (the bare
+    // mass showed there like a button; locks turned round it, which is how a whorl grows, looked like a flower)
+    for (let i = 0; i < 6; i++) { const v = i / 5 - 0.5; K([1.55 + v * 1.5, 0.3 + Math.abs(v) * 0.12], [PI + v * -1.9 + 0.12, 1.36 + (i % 2) * 0.16], { comb: true, rings: 12, rw: 0.55, root: 0.03, w: 0.029, flat: 0.19, lift: [0.004, 0.0195, 0.009], taper: 1.7, tone: 0.98 + (i % 2) * 0.05 }); }
     // under the throw on the right: layers at the temple and over the ear
     K([-1.0, 1.28], [-1.1, 1.8], { w: 0.014, lift: [0, 0.005, 0.004], tone: 0.88 });
     K([-0.95, 1.0], [-1.3, 1.82], { w: 0.025, lift: [0, 0.007, 0.005], tone: 0.88 });

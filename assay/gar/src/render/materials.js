@@ -245,10 +245,10 @@ export function makeMaterial(kind, opts = {}, wear) {
               vec3 hp = (vRest - uHl.xyz) / uHl.w, hr = vec3(0.073, uHlR.x, 0.1), hq = (hp - vec3(0.0, 0.07, 0.1)) / hr; float he = length(hq), hd = (1.0 - he) * 0.076 + 0.0105, hk = smoothstep(0.086, 0.108, hp.y);
               if (uHlR.y > 0.5 && hk > 0.0 && hd > -0.004 && hd < 0.02 && hp.z > 0.0) {
                 float ha = atan(hq.x, hq.y) * 58.0 + gn(vec3(hp.x * 170.0, hd * 190.0, 1.0)) * 2.2, hi = floor(ha), hw = fwidth(ha);
-                float ln1 = 0.0035 + 0.008 * gh(vec3(hi, 3.0, 1.0)), tp = clamp(1.0 - hd / ln1, 0.0, 1.0);
+                float ln1 = 0.003 + 0.0042 * gh(vec3(hi, 3.0, 1.0)), tp = clamp(1.0 - hd / ln1, 0.0, 1.0);
                 float st = (1.0 - smoothstep(0.26 * tp, 0.26 * tp + max(hw, 0.14), abs(fract(ha) - 0.3 - 0.4 * gh(vec3(hi, 5.0, 2.0))))) * step(0.001, tp) * (0.25 + 0.75 * gh(vec3(hi, 9.0, 4.0)));
                 col = mix(col, col * vec3(0.8, 0.66, 0.6), (1.0 - smoothstep(0.0, 0.011, hd)) * 0.42 * hk);
-                col = mix(col, uHlC, st * hk * 0.75 * (1.0 - smoothstep(0.7, 1.6, hw)));
+                col = mix(col, uHlC, st * hk * 0.55 * (1.0 - smoothstep(0.7, 1.6, hw)));
               }
             }
             col = mix(col, ln.rgb, ln.a * fwt);

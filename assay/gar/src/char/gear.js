@@ -180,7 +180,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
       const C = [0, J.chest[1] + U(0.02), 0];
       const disc = M.andS(U(0.003), M.ell([0, C[1], U(0.15)], [U(0.022), U(0.022), U(0.08)]), M.half([0, 0, -1], [0, 0, U(0.05)]));
       const fn = shell(B, U(c.stone ? 0.029 : 0.026), U(c.stone ? 0.014 : 0.005), disc, U(0.002));
-      pieces.push({ name: 'sun', mat: c.sunMat || (c.stone ? 'stone' : 'gilt'), fn, box: [-U(0.05), C[1] - U(0.05), 0, U(0.05), C[1] + U(0.05), U(0.2)], h: H * 0.6, bones: ['chest'], fixed: { chest: 1 } });
+      pieces.push({ name: 'sun', mat: c.sunMat || (c.stone ? 'stone' : 'gilt'), fn, box: [-U(0.05), C[1] - U(0.05), 0, U(0.05), C[1] + U(0.05), U(0.2)], h: Math.min(H * 0.6, 0.0045 * u), bones: ['chest'], fixed: { chest: 1 } });
     }
   }
   // ---------------- the arming doublet's standing collar: cloth round the base of the neck, under any gorget
@@ -188,7 +188,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     // (on a shirt it is a round band that follows the neck; under plate it runs out wide, where the plate covers its edge)
     const mask = plated ? M.andS(U(0.004), M.slab(J.neck[1] - U(0.03), J.neck[1] + U(0.036)), M.cyl([0, 0, J.neck[2]], U(0.1)))
       : M.andS(U(0.004), M.slab(-1, J.neck[1] + U(0.042)), M.ell([0, J.neck[1] + U(0.012), J.neck[2] + U(0.012)], [U(0.084), U(0.062), U(0.092)]));
-    plate('collar', { off: plated ? 0.0035 : 0.0085, thick: plated ? 0.004 : 0.006, h: plated ? H : H * 0.8, mask, m: 'under', cover: false, flare: 0.003, flareW: 0.02, fixed: plated ? { chest: 0.5, neck: 0.5 } : { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.12), U(0.07), U(0.12)]) });
+    plate('collar', { off: plated ? 0.0035 : 0.0085, thick: plated ? (q < 0.4 ? 0.0065 : 0.004) : 0.006, h: plated ? Math.min(H, 0.0072 * u) : H * 0.8, mask, m: 'under', cover: false, flare: 0.003, flareW: 0.02, fixed: plated ? { chest: 0.5, neck: 0.5 } : { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.12), U(0.07), U(0.12)]) });
   }
   // ---------------- gorget
   if (want('gorget')) {
@@ -197,7 +197,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     // the lower edge dips to a point over the breastbone
     const dip = (x, y, z) => J.neck[1] - U(0.046) - U(0.03) * Math.max(0, 1 - Math.abs(x) / U(0.08)) * (z > J.neck[2] ? 1 : 0.35) - y;
     const mask = M.andS(U(0.008), M.slab(-1, top), dip, M.cyl([0, 0, J.neck[2]], U(0.115)));
-    plate('gorget', { inc: false, off: 0.008 + gl, m: g.m || 'plate', thick: 0.008, mask, trimW: 0.01, fixed: { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.13), U(0.09), U(0.13)]) });
+    plate('gorget', { inc: false, off: 0.008 + gl + (q < 0.4 ? 0.003 : 0), m: g.m || 'plate', thick: 0.008, mask, trimW: 0.01, fixed: { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.13), U(0.09), U(0.13)]) });
   }
   // ---------------- fauld: lames round the waist
   if (plated) {
@@ -497,7 +497,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     const yN = J.neck[1], C0 = [0, yN - U(0.012), J.neck[2] + U(0.012)], ra = U(0.074), rb = U(0.07), T0 = U(0.0165);
     const kn = [U(0.004), yN - U(0.043), C0[2] + rb + U(0.012)];
     const tail = (x, y, z, dx, len, w) => {   // a flat tapering end lying down the breastbone
-      const t = (kn[1] - y) / U(len), tt = Math.max(0, Math.min(1, t)), cx = kn[0] + U(dx) * tt, ww = U(w) * (0.35 + 0.65 * Math.sin(Math.min(1, tt * 1.25) * 1.9));
+      const t = (kn[1] - y) / U(len), tt = Math.max(0, Math.min(1, t)), cx = kn[0] + U(dx) * tt, ww = U(w) * (0.3 + 0.7 * Math.sin(Math.min(1, tt * 1.15) * 1.7));
       const dl = B.d(x, y, z) - U(0.03) - U(0.002) * Math.sin((x - cx) / U(0.0065));
       return Math.max(C0[2] - z, Math.abs(x - cx) - ww, (t - 1) * U(len) + Math.abs(x - cx) * 0.8, -t * U(len), Math.abs(dl) - U(0.0055));
     };
@@ -505,11 +505,14 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
       const dx = x - C0[0], dz = z - C0[2], an = Math.atan2(dx / ra, dz / rb), front = 0.5 + 0.5 * Math.cos(an);
       const L = Math.hypot(dx / ra, dz / rb), rr = (L - 1) * (ra + rb) / 2, yy = y - (C0[1] - U(0.03) * front * front);
       const fold = U(0.0026) * Math.sin(yy / U(0.0052) + an * 2.2 + 1.2 * Math.sin(an * 3)), tb = T0 * (1 - 0.18 * front);
-      const roll = Math.hypot(rr - yy * 0.25, yy * 0.8) - tb - fold;
+      let roll = Math.hypot(rr - yy * 0.25, yy * 0.8) - tb - fold;
+      // round the sides and behind it lies on him, up over the slope of the shoulders: as a plain ring it went in under them, and a strip of it came out at the back
+      const off = Math.min(1, Math.max(0, (0.93 - front) / 0.3));
+      if (off > 0 && L < 1.9) { const yb = y - (C0[1] - U(0.03) * front * front + U(0.044) * (1 - front)), lie = Math.max(Math.hypot(B.d(x, y, z) - U(plated ? 0.012 : 0.017), yb * 0.88) - tb * 0.9 - fold, Math.hypot(x, z - J.neck[2]) - U(0.108)); roll += (lie - roll) * off * off * (3 - 2 * off); }
       const knot = Math.hypot((x - kn[0]) / 1.15, y - kn[1], z - kn[2]) - U(0.0125) - U(0.0012) * Math.sin((x + y) / U(0.004));
-      return smin(smin(roll, knot, U(0.005)), Math.min(tail(x, y, z, 0.022, 0.078, 0.017), tail(x, y, z, -0.02, 0.06, 0.014)), U(0.003));
+      return smin(smin(roll, knot, U(0.005)), Math.min(tail(x, y, z, 0.034, 0.088, 0.0165), tail(x, y, z, -0.03, 0.068, 0.0145)), U(0.003));   /* the two ends spread enough to be two: close together they ran into one lump */
     };
-    pieces.push({ name: 'scarf', mat: 'scarf', fn, h: H * 0.8, fixed: { chest: 0.75, neck: 0.25 }, box: bx([0, yN - U(0.045), J.neck[2] + U(0.02)], [U(0.12), U(0.1), U(0.13)]) });
+    pieces.push({ name: 'scarf', mat: 'scarf', fn, h: Math.min(H * 0.62, 0.0068 * u), fixed: { chest: 0.75, neck: 0.25 }, box: bx([0, yN - U(0.045), J.neck[2] + U(0.02)], [U(0.125), U(0.13), U(0.135)]) });
     solidParts.push(fn);
   }
   if (G.cuffs) {

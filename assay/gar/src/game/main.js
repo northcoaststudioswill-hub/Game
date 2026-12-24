@@ -7,7 +7,7 @@ import { makeRenderer, QUALITY, tick } from '../render/stage.js';
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { setFaceRes } from '../char/face.js';
 import { setFaceCap, setMouth } from '../char/expression.js';
-import { lighten, join, cloneCharacter } from '../char/crowd.js';
+import { lighten, join, cloneCharacter, headOf } from '../char/crowd.js';
 import { sift, figure, makeRanks, also, drift } from '../char/ranks.js';
 import { makeFallen } from '../char/fallen.js';
 import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN, CLERK } from '../char/defs.js';
@@ -347,10 +347,10 @@ const yieldFrame = () => new Promise(r => setTimeout(r, 16));
 const SLICE = () => (G.waiting ? 250 : G.view !== 'hub' || G.mode === 'welcome' ? 40 : G.mode === 'hub' && !G.bookOpen && G.t - (G.movedT ?? -9) < 1.5 ? -1 : 8);
 // Four of House Teal to make the rest from, not the same face forty times (OURS; the first is who they all were)
 const TEALS = [{},
-  { height: 1.74, skin: '#c08d68', hair: { style: 'pinned', color: '#2a211c' }, face: { jaw: 0.95, chin: 0.94, cheek: 1.1, narrow: 0.96, faceLen: 0.98, eyeSize: 1.1, eyeTilt: 6, eyeSharp: 0.6, lidOpen: 0.78, nose: 0.9, mouth: 0.98, brow: 0, browAngle: 0.6, browArch: 1.1, browThick: 0.95, smile: 0, lash: 1.15, iris: '#7a5a34', browCol: '#241a14' } },
-  { height: 1.84, skin: '#e0b797', hair: { style: 'swept', color: '#8a5f34' }, face: { jaw: 1.1, chin: 1.08, cheek: 0.96, narrow: 0.98, faceLen: 1.06, eyeSize: 0.96, eyeTilt: -3, eyeSharp: 0.45, lidOpen: 0.66, nose: 1.12, mouth: 1.06, brow: 0.002, browAngle: -1.2, browArch: 0.7, browThick: 1.45, smile: -0.1, iris: '#5b7488', browCol: '#5c3f24' } },
-  { height: 1.79, skin: '#8a5a3e', hair: { style: 'crop', color: '#17120f' }, face: { jaw: 1.02, chin: 1.04, cheek: 1.08, narrow: 1.03, faceLen: 1.0, eyeSize: 1.02, eyeTilt: 2, eyeSharp: 0.35, lidOpen: 0.74, nose: 1.02, mouth: 1.16, brow: 0.001, browAngle: 0.2, browArch: 0.9, browThick: 1.25, smile: 0.05, iris: '#3f2c1e', browCol: '#15100d' } }];
-const CADET_DEF = (i) => { const T = TEALS[i] || {}; return { ...TEAL_CADET, ...T, face: { ...TEAL_CADET.face, ...T.face }, expressive: true, hair: { ...TEAL_CADET.hair, ...T.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } }; };
+  { height: 1.74, skin: '#c08d68', lip: '#9a5f50', hair: { style: 'pinned', color: '#2a211c' }, gear: { tabard: false, sash: { len: 0.27, w: 0.08 }, gorget: { high: 0.02 }, pauldron: { side: 'R', size: 0.95, lames: 1, mat: 'accent' } }, face: { jaw: 0.95, chin: 0.94, cheek: 1.1, narrow: 0.96, faceLen: 0.98, eyeSize: 1.1, eyeTilt: 6, eyeSharp: 0.6, lidOpen: 0.78, nose: 0.9, mouth: 0.98, brow: 0, browAngle: 0.6, browArch: 1.1, browThick: 0.95, smile: 0, lash: 1.15, iris: '#7a5a34', browCol: '#241a14' } },
+  { height: 1.84, skin: '#e0b797', lip: '#b47a6a', build: { ...TEAL_CADET.build, shoulders: (TEAL_CADET.build.shoulders ?? 0.2) * 1.05, neckW: 1.06 }, hair: { style: 'swept', color: '#8a5f34' }, gear: { fauld: 2, pauldron: { size: 1.02, lames: 1, mat: 'accent' } }, face: { jaw: 1.1, chin: 1.08, cheek: 0.96, narrow: 0.98, faceLen: 1.06, eyeSize: 0.96, eyeTilt: -3, eyeSharp: 0.45, lidOpen: 0.66, nose: 1.12, mouth: 1.06, brow: 0.002, browAngle: -1.2, browArch: 0.7, browThick: 1.45, smile: -0.1, iris: '#5b7488', browCol: '#5c3f24' } },
+  { height: 1.79, skin: '#8a5a3e', lip: '#7a463c', hair: { style: 'crop', color: '#17120f' }, gear: { tabard: false, scarf: true, sash: { len: 0.2, w: 0.06 }, belt: true }, face: { jaw: 1.02, chin: 1.04, cheek: 1.08, narrow: 1.03, faceLen: 1.0, eyeSize: 1.02, eyeTilt: 2, eyeSharp: 0.35, lidOpen: 0.74, nose: 1.02, mouth: 1.16, brow: 0.001, browAngle: 0.2, browArch: 0.9, browThick: 1.25, smile: 0.05, iris: '#3f2c1e', browCol: '#15100d' } }];
+const CADET_DEF = (i) => { const T = TEALS[i] || {}; return { ...TEAL_CADET, ...T, face: { ...TEAL_CADET.face, ...T.face }, expressive: true, hair: { ...TEAL_CADET.hair, ...T.hair, seed: 31 + i * 7 }, palette: { ...TEAL_CADET.palette, scarf: '#1f7f78' }, gear: { ...TEAL_CADET.gear, ...T.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } }; };
 const KIN = P.line[0] >= 8 ? 4 : 2;
 // where boot time goes, for ?prof=1 and window.GAME.bootT
 const bootT = [], bt0 = performance.now(); let btl = bt0;
@@ -469,8 +469,12 @@ function chalked(f) { f.c.root.traverse(o => o.layers.enable(1)); f.anim.cape?.m
 // The two lines. Two cadets are sculpted for each House and the rest are copies of them (char/crowd.js),
 // built while he stands at the desk and reused day after day. Hair and skin vary so a file does not read as one man.
 const HAIR = ['#3a2a1e', '#5a3a26', '#2a211c', '#7a5a34', '#4a3324', '#8a6a3c', '#2f2622', '#6a4a2c'];
-const VIOLET_LINE = (i) => i === 2 ? { ...VIOLET_MORE[1], gear: { ...VIOLET_MORE[1].gear, sword: { len: 0.84, width: 0.022, guard: 0.15 } } } : ({   /* the third of them is the big sandy one (below) */  ...VIOLET_CADET, expressive: true, name: 'Violet cadet', hair: { ...VIOLET_CADET.hair, style: i ? 'crop' : 'pinned', seed: 52 + i * 9 }, height: 1.72 + i * 0.06,
-  gear: { ...VIOLET_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15 }, cape: i ? null : { w: 0.36, len: 0.92, color: '#4a2f8c', hem: '#e0b452', lining: '#2c2058' } }, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } });   /* the fine cloak: only lent out in the camp (campCloak) */
+// the second of them is nobody's brother (OURS; he had her face, her skin and her hair cut short): sallow, dark, heavy in the brow, his hair in his
+// eyes; the House's colour round his neck and one shoulder of plate, because one is what there was
+const VIOLET_BOY = { hair: { style: 'crop', cut: 'rough', color: '#241d1c' }, look: { skin: '#d8b08a', lip: '#a8705e', palette: { ...VIOLET_CADET.palette, scarf: '#6a46b4' }, face: { ...VIOLET_CADET.face, jaw: 1.08, chin: 1.04, cheek: 0.98, narrow: 1.02, faceLen: 1.04, eyeSize: 0.92, eyeTilt: -1, eyeSharp: 0.45, lidOpen: 0.6, nose: 1.1, noseW: 1.06, mouth: 1.04, browAngle: 0.2, browArch: 0.6, browThick: 1.45, lash: 0.8, iris: '#4e5a4a', browCol: '#1e1816' } },
+  gear: { tabard: false, scarf: true, sash: { len: 0.24, w: 0.07 }, pauldron: { side: 'R', size: 0.95, lames: 1 } } };
+const VIOLET_LINE = (i) => i === 2 ? { ...VIOLET_MORE[1], gear: { ...VIOLET_MORE[1].gear, sword: { len: 0.84, width: 0.022, guard: 0.15 } } } : ({   /* the third of them is the big sandy one (below) */  ...VIOLET_CADET, expressive: true, name: 'Violet cadet', hair: { ...VIOLET_CADET.hair, style: i ? 'crop' : 'pinned', seed: 52 + i * 9, ...(i ? VIOLET_BOY.hair : {}) }, height: 1.72 + i * 0.06, ...(i ? VIOLET_BOY.look : {}),
+  gear: { ...VIOLET_CADET.gear, ...(i ? VIOLET_BOY.gear : { belt: true }), sword: { len: 0.84, width: 0.022, guard: 0.15 }, cape: i ? null : { w: 0.36, len: 0.92, color: '#4a2f8c', hem: '#e0b452', lining: '#2c2058' } }, move: { ...VANT.move, nerves: 0.2, confidence: 0.8 } });   /* the fine cloak: only lent out in the camp (campCloak) */
 // Two more of the House, for the ones who stand at his back (OURS): a girl with her hair down her back and a pauldron on one arm only,
 // and the biggest of them, sandy and freckled, buttoned up to the chin. They are never fought beside, so nothing else has to know them
 const VIOLET_MORE = [
@@ -504,7 +508,7 @@ async function buildPool() {
         // not the same man twice: his own hair, a shade of skin, a little height
         const hc = new THREE.Color(HAIR[(i * 3 + (team === 'teal' ? 0 : 4)) % HAIR.length]);
         dye(c, hc);
-        for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.9 + ((i * 7) % 5) * 0.04);
+        ownHead(c, base, i);
       }
       c.build = 0.97 + ((i * 5) % 4) * 0.02;
       const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i % 3], facing: 0, hp: 24, poise: 12, speed: 3.6, team, name });
@@ -737,9 +741,12 @@ function fresh(f) {
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
 // a copy's own hair. The locks carry the colour they were made in, so what is laid over them is the difference between that and this
+// a copy's own head: the hair of one of the others, a skull of his own, and a skin that is not only the same one lighter (OURS)
+const TAN = [[0.9, 0.86, 0.82], [1.03, 1.02, 1.0], [0.82, 0.75, 0.7], [0.96, 0.93, 0.9], [1.0, 0.95, 0.88], [0.88, 0.8, 0.74]], SKULL = [[1.035, 0.985], [0.97, 1.03], [1.0, 0.975], [0.98, 1.015], [1.045, 1.01]];
+function ownHead(c, base, i) { const t = TAN[i % TAN.length], k = SKULL[i % SKULL.length]; for (const n of ['skin', 'face']) { const m = c.mat[n]?.color; if (m) m.setRGB(m.r * t[0], m.g * t[1], m.b * t[2]); } headOf(c, base[(i + 1 + (i / base.length | 0)) % base.length], ...k); }
 function dye(c, hc) {
   const b = new THREE.Color(c.def.hair?.color || '#ffffff'), k = (x, y) => Math.min(8, x / Math.max(0.012, y)), M = c.mat;
-  for (const n of ['hair', 'hairS']) M[n]?.color.copy(hc); M.hairM?.color.setRGB(k(hc.r, b.r), k(hc.g, b.g), k(hc.b, b.b)); M.hairCap?.color.copy(hc).multiplyScalar(0.9);
+  for (const n of ['hair', 'hairS']) M[n]?.color.copy(hc); M.hairM?.color.setRGB(k(hc.r, b.r), k(hc.g, b.g), k(hc.b, b.b)); M.hairCap?.color.copy(hc).multiplyScalar(0.9); M.face?.userData.face?.uHlC?.value.copy(hc).multiplyScalar(0.72);
 }
 // a cadet again, and nothing on him but what he was made in
 function plain(f) { f.kit.show(); f.shieldOff = true; f.pose = null; if (f.guard0) { f.anim.guard = f.guard0; f.anim.moves.stances.guardHigh = f.high0; f.anim.def = f.def; f.anim.force = true; } }
@@ -2977,7 +2984,7 @@ function buildCrowd() {
     for (let i = 0; i < n; i++) {
       const c = cloneCharacter(base[i % base.length]), hc = i < base.length && key === 'v' ? null : new THREE.Color(HAIR[(i * 5 + off) % HAIR.length]);
       if (hc) dye(c, hc);
-      for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.88 + ((i * 7) % 6) * 0.04);
+      if (i >= base.length) ownHead(c, base, i + off);
       if (c.sockets.blade) c.sockets.blade.group.visible = false;
       if (qName === 'mobile') c.root.traverse(o => { o.castShadow = false; });   /* phones: the ones at the back of the ring cast no shadow */
       scene.add(c.root); c.root.visible = false; const an = new Animator(c, { scene, cape: false }); const Ps = posesFor(c);
