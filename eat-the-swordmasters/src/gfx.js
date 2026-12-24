@@ -258,7 +258,24 @@ export class Strands {
       (u) => (u < 0.5 ? lerp(r0, r0 * 0.6, u * 2) : lerp(r0 * 0.95, r1, u * 2 - 1)),
     );
   }
+  // the i-th one has been cut through at u: there is nothing of it after that (hitplay.js)
+  part(i, u) {
+    (this.cuts = this.cuts || {})[i] = u;
+  }
   done() {
+    if (this.cuts)
+      for (const i in this.cuts) {
+        const R = this.R,
+          s0 = Math.max(1, Math.round(this.cuts[i] * this.S)),
+          o = (i * (this.S + 1) + s0) * R * 3,
+          P = this.pos;
+        let x = 0,
+          y = 0,
+          z = 0;
+        for (let k = 0; k < R; k++) ((x += P[o + k * 3]), (y += P[o + k * 3 + 1]), (z += P[o + k * 3 + 2]));
+        for (let k = 0; k < (this.S - s0 + 1) * R; k++)
+          ((P[o + k * 3] = x / R), (P[o + k * 3 + 1] = y / R), (P[o + k * 3 + 2] = z / R));
+      }
     this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true;
   }
 }
@@ -305,6 +322,13 @@ export class Feet {
         f.p.lerpVectors(f.a, f.b, u);
         f.p.y = Math.sin(f.t * Math.PI) * O.lift;
       } else f.p.y = 0;
+      // off their feet (hitbody.js): then a foot goes where the rest goes
+      if (this.loose) {
+        _p.set(x + ox * c + oz * s, 0, z - ox * s + oz * c);
+        this.loose.move(_p);
+        f.p.lerp(_p, this.loose.loose);
+        f.t = 1;
+      }
     });
     this.init = true;
   }

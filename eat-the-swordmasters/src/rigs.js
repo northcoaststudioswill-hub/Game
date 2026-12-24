@@ -5,6 +5,8 @@ import { GLINT } from './data.js';
 import { batch, unbatch } from './batch.js';
 import { Goo, SHAPE } from './slime.js';
 import { WIDE, COLOUR, carry } from './wideblades.js'; // five more swords
+import { React } from './hitbody.js'; // how they take a blow, and how they stand about
+import * as HS from './hitsword.js'; // how you cut, sword by sword
 const { sin, cos, PI, abs, max, min, hypot, atan2 } = Math;
 const ease = (u) => u * u * (3 - 2 * u),
   out3 = (u) => 1 - Math.pow(1 - u, 3);
@@ -29,6 +31,8 @@ export class Rig {
     this.sq = 0;
     this.sqv = 0;
     this.lean = V();
+    this.re = null; // hitbody.js
+    this.tall = 1;
     this.hilt = V(0.6, 0.8, 0.4);
     this.dir = V(0, 1, 0);
   }
@@ -60,11 +64,8 @@ export class Rig {
   L(x, y, z, o = V()) {
     const s = sin(this.a),
       c = cos(this.a);
-    return o.set(
-      this.px + x * c + z * s + this.lean.x * y,
-      this.py + y * (1 + this.sq),
-      this.pz - x * s + z * c + this.lean.z * y,
-    );
+    o.set(this.px + x * c + z * s + this.lean.x * y, this.py + y * this.tall, this.pz - x * s + z * c + this.lean.z * y);
+    return this.re ? this.re.move(o) : o;
   }
   base(x, y, z, a, dt, flash) {
     this.t += dt;
@@ -99,30 +100,50 @@ export class Rig {
         hypot(this.lean.x, this.lean.z),
       )
       .multiply(_q0.setFromAxisAngle(UPV, this.a));
-    const s = 1 + this.sq;
+    const s = (this.tall = max(0.16, 1 + this.sq + (this.re ? this.re.sq : 0)));
     this.g.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
+    const R = this.re;
+    if (R) {
+      R.P0.set(x, y, z);
+      this.g.quaternion.premultiply(R.Q);
+      this.g.position.add(R.T);
+    }
     for (const m of this.mats) m.uniforms.uFlash.value = flash;
   }
   kick(v) {
     this.sqv += v;
   }
-  hold(sword, h, d, dt, k = 26, edge = null) {
-    this.hilt.lerp(h, 1 - Math.exp(-k * dt));
-    this.dir.lerp(d, 1 - Math.exp(-k * dt));
-    if (this.dir.lengthSq() < 0.01) this.dir.copy(d);
+  // as: where the hand is kept from one picture to the next, for whoever has another one
+  hold(sword, h, d, dt, k = 26, as = this) {
+    if (this.quick) k = max(k, 80);
+    as.hilt.lerp(h, 1 - Math.exp(-k * dt));
+    as.dir.lerp(d, 1 - Math.exp(-k * dt));
+    if (as.dir.lengthSq() < 0.01) as.dir.copy(d);
     const s = sin(this.a),
       c = cos(this.a),
-      D = _y.set(this.dir.x * c + this.dir.z * s, this.dir.y, -this.dir.x * s + this.dir.z * c).normalize();
-    this.L(this.hilt.x, this.hilt.y, this.hilt.z, sword.position);
+      D = _y.set(as.dir.x * c + as.dir.z * s, as.dir.y, -as.dir.x * s + as.dir.z * c).normalize();
+    this.L(as.hilt.x, as.hilt.y, as.hilt.z, sword.position);
     const F = _z.set(s, 0.2, c);
     _x.crossVectors(D, F).normalize();
     if (_x.lengthSq() < 0.1) _x.set(1, 0, 0);
     F.crossVectors(_x, D);
     _m.makeBasis(_x, D, F);
     sword.quaternion.setFromRotationMatrix(_m);
+    if (this.re) sword.quaternion.premultiply(this.re.Q);
+    if (this.long && this.py > -0.05) {
+      // the end of it lies on the floor, and does not go through
+      _y.set(0, 1, 0).applyQuaternion(sword.quaternion);
+      const l = this.long,
+        y = clamp((0.07 - sword.position.y) / l, -1, 0.9);
+      if (_y.y < y) {
+        const k = Math.sqrt(1 - y * y) / (hypot(_y.x, _y.z) || 1);
+        sword.quaternion.premultiply(_q0.setFromUnitVectors(_y, _x.set(_y.x * k, y, _y.z * k)));
+      }
+    }
   }
 }
 const _q0 = new THREE.Quaternion();
+const GO = 0.8;
 // where a weapon is, in body space, for any attack: h = hilt, d = blade direction
 export function pose(e, R, h, d, t, glintT) {
   const A = e.atk,
@@ -149,30 +170,41 @@ export function pose(e, R, h, d, t, glintT) {
   const kind = sh ? sh.t : 'cast',
     pre = clamp(e.t / 0.25, 0, 1),
     g = clamp(e.t / glintT, 0, 1);
+  // it lands at the end of the glint, so that is when the blade is in the middle of its mark: it leaves a little before (GO)
+  const go = st === 'glint' ? clamp((g - GO) / (1 - GO), 0, 1) : 0,
+    end = st === 'rec' ? Math.exp(-e.t * 9) : 0; // and it goes on past, and comes back
   if (kind === 'arc') {
-    const H = sh.a / 2;
+    const H = min(sh.a / 2, 2.6);
     let th =
       st === 'pre'
-        ? -H * 1.15 * ease(pre)
+        ? -H * 1.2 * ease(pre)
         : st === 'glint'
-          ? -H * (1.15 + 0.12 * g)
+          ? lerp(-H * (1.2 + 0.16 * min(1, g / GO)), -0.1 * H, go * go)
           : st === 'act'
-            ? lerp(-H, H, out3(clamp(e.t / 0.07, 0, 1)))
-            : H * 1.05;
+            ? lerp(-0.1 * H, H * 1.12, out3(clamp(e.t / 0.07, 0, 1)))
+            : H * (0.95 + 0.4 * end);
     th *= f;
-    h.set(sin(th) * 0.95 * R + 0.1, y * (st === 'rec' ? 0.75 : 1), cos(th) * 0.95 * R);
-    d.set(sin(th * 1.15), st === 'pre' || st === 'glint' ? 0.35 : 0.02, cos(th * 1.15));
+    h.set(sin(th) * 0.95 * R + 0.1, y * (st === 'rec' ? 0.7 : 1.08 - 0.12 * go), cos(th) * 0.95 * R);
+    d.set(sin(th * 1.15), st === 'pre' || st === 'glint' ? 0.42 * (1 - go) : st === 'rec' ? -0.12 : 0.02, cos(th * 1.15));
   } else if (kind === 'line') {
-    const back = st === 'pre' ? -0.5 * ease(pre) : st === 'glint' ? -0.6 : st === 'act' ? 1.5 : 1.1;
+    const back =
+      st === 'pre'
+        ? -0.6 * ease(pre)
+        : st === 'glint'
+          ? lerp(-0.6 - 0.22 * min(1, g / GO), 1.0, go * go)
+          : st === 'act'
+            ? 1.55
+            : 1.0 + 0.4 * end;
     h.set(0.35 * R, y * 1.02, back * R + 0.3);
-    d.set(-0.04, 0.02, 1);
+    d.set(-0.04, 0.02 + 0.1 * (st === 'pre' ? ease(pre) : 0), 1);
   } else if (kind === 'disc') {
     if (st === 'pre' || st === 'glint') {
-      h.set(0.2 * R, y * 1.9 + 0.1 * g, 0.1);
-      d.set(0, 1, -0.35);
+      const k = go * go;
+      h.set(0.2 * R, lerp(y * (1.55 + 0.35 * (st === 'pre' ? ease(pre) : 1)) + 0.14 * g, 0.75, k), lerp(-0.05, 0.7 * R, k));
+      d.set(0, lerp(1, 0.1, k), lerp(-0.5, 1, k));
     } else {
-      h.set(0.1, 0.35, 0.75 * R);
-      d.set(0, -0.35, 1);
+      h.set(0.1, 0.35 + 0.12 * end, 0.75 * R);
+      d.set(0, -0.35 + 0.2 * end, 1);
     }
   } else {
     h.set(0.5 * R, y * 1.6, 0.4);
@@ -262,6 +294,7 @@ export class Squid extends Rig {
       return s;
     };
     this.mkB = mkB;
+    this.long = 1.75 * S; // how much of it there is beyond the hand
     this.sword = mkB(1.75 * S);
     this.sword2 = mkB(1.25 * S);
     this.sword2.visible = false;
@@ -285,6 +318,7 @@ export class Squid extends Rig {
       wick: [1.65, 0.13, 0.1, 0xffdf6b, 0.5],
       stub: [1.9, 0.2, 0.02, 0xe8ffd0, 0],
     }[id] || [1.75, 0.15, 0.2, 0xf2fdff, 0];
+    this.long = { oar: 2.6, clapper: 0, reply: 2.1, question: 1.85, after: 1.8 }[id] ?? P[0];
     if (this.wCarry) this.wCarry.drop();
     this.wCarry = null;
     if (WIDE[id]) {
@@ -426,6 +460,8 @@ export class Squid extends Rig {
   update(q, dt) {
     // q: {x,z,y,a,st,t,combo,c,win,eatPos,flash,e (enemy sim object when it is a foe), guard}
     const S = this.S;
+    if (!this.hs) this.hs = new HS.Hand(this);
+    const cut = this.hs.step(q, dt); // where the body and both hands are, if this is a cut. And how they are in themselves
     this.base(q.x, q.y || 0, q.z, q.a, dt, q.flash || 0);
     const goo = this.goo;
     goo.motion(dt, q.x, q.z, st0(q));
@@ -542,22 +578,15 @@ export class Squid extends Rig {
     }
     // sword
     let k = 24;
-    if (q.e) pose(q.e, 1.15 * S, h, d, t, q.gl || GLINT);
-    else if (st === 'atk') {
-      const c0 = q.c,
-        n = q.combo,
-        A = c0.a / 2,
-        f = c0.flip ? -1 : 1,
-        u = q.t < c0.pre ? 0 : clamp((q.t - c0.pre) / c0.act, 0, 1),
-        th = (c0.heavy ? lerp(-A * 1.3, A * 1.25, out3(u)) : lerp(-A, A, out3(u))) * f;
-      if (c0.thrust) {
-        h.set(0.25, 0.95, u ? lerp(0.3, 1.5, out3(u)) : -0.5);
-        d.set(-0.05, 0.02, 1);
-      } else {
-        h.set(sin(th) * 0.95, c0.heavy ? lerp(1.5, 0.75, u) : 0.9, cos(th) * 0.95);
-        d.set(sin(th * 1.2), c0.heavy ? lerp(0.8, -0.1, u) : 0.05, cos(th * 1.2));
-      }
-      k = 55;
+    if (q.e) {
+      const g = q.gl || GLINT;
+      this.quick = q.e.st === 'glint' && q.e.t > GO * g;
+      pose(q.e, 1.15 * S, h, d, t, g);
+      if (this.re) this.re.hand(q.e, h, d, 1.15 * S);
+    } else if (cut) {
+      h.copy(this.hs.h);
+      d.copy(this.hs.d);
+      k = this.hs.k;
     } else if (st === 'wind') {
       // drawn back, and shaking a little once it is all the way
       const u = clamp((q.t - 0.12) / 0.75, 0, 1),
@@ -611,13 +640,50 @@ export class Squid extends Rig {
       .vine(14, 0.15 * S, 0.03 * S, a.x - q.x, 0.8, a.z - q.z);
     goo.to(this.L(-0.16 * S, 1.02 * S - duck * 0.9, 0.04 * S, a)).to(this.L(-0.44 * S, 1.06 * S - duck * 0.9, 0.07 * S, a));
     this.L(-0.8 * S, 1.0 * S - low * 0.8, 0.06 * S, b);
+    const off = st === 'guard' ? 'guard' : this.hs.off;
     if (this.sword2.visible) {
-      this.L(-0.85 * S, (0.8 + 0.05 * sin(t * 2)) * S, 0.25 * S, this.sword2.position);
-      this.sword2.quaternion.setFromEuler(
-        _e.set(1.9 + 0.1 * sin(t * 2), this.a, st === 'atk' ? (q.c && q.c.flip ? -1.3 : 0.2) : 0.5, 'YXZ'),
-      );
+      // the other sword has a hand of its own
+      if (cut)
+        this.hold(this.sword2, this.hs.h2, this.hs.d2, dt, k, this.two || (this.two = { hilt: V(-0.8, 0.8, 0.2), dir: V(0, 0.2, 1) })); // prettier-ignore
+      else {
+        const g = st === 'guard',
+          m = this.two || (this.two = { hilt: V(-0.8, 0.8, 0.2), dir: V(0, 0.2, 1) });
+        _w.set(g ? -0.3 : -0.78, g ? 0.95 : 0.66 + 0.04 * sin(t * 2), g ? 0.85 : 0.2 - min(0.35, sp * 0.05)).multiplyScalar(S);
+        if (g) _u.set(0.9, 0.5, 0.15);
+        else _u.set(-0.4, -0.12 + 0.03 * sin(t * 2.2), 0.95 - min(1.7, sp * 0.28));
+        if (q.e) (_w.set(-0.85 * S, 0.8 * S, 0.25 * S), _u.set(-0.45, -0.3, 0.85));
+        this.hold(this.sword2, _w, _u, dt, g ? 50 : 16, m);
+      }
       b.lerp(this.sword2.position, 0.25);
       goo.to(b).grip(this.sword2, b);
+    } else if (off === 'hilt' || off === 'shaft') {
+      // both hands. On the oar they are a long way apart
+      _w.set(0, off === 'shaft' ? 0.62 : -0.24, 0)
+        .applyQuaternion(this.sword.quaternion)
+        .add(this.sword.position);
+      b.lerp(_w, 0.35);
+      goo.to(b);
+      _u.subVectors(b, _w).normalize();
+      for (let j = 0; j < 4; j++) {
+        const g = 0.6 + j * 1.7;
+        _y.set(cos(g) * 0.14, j * 0.05, sin(g) * 0.14).applyQuaternion(this.sword.quaternion);
+        goo.at(_w.x + _y.x, _w.y + _y.y, _w.z + _y.z);
+      }
+    } else if (off === 'polite' || off === 'hip') {
+      // behind your back, with its end tucked in; or on the scabbard you do not have
+      const p = off === 'polite';
+      goo.to(b.lerp(this.L((p ? -0.62 : -0.66) * S, 0.62 * S, (p ? -0.42 : 0.12) * S, _w), 0.55));
+      for (let j = 0; j < 5; j++) {
+        const e = j * 1.15;
+        goo.to(
+          this.L(((p ? -0.12 : 0.18) - cos(e) * 0.13) * S, (0.66 + sin(e) * 0.11) * S, ((p ? -0.66 : 0.6) - 0.01 * j) * S, _w),
+        );
+      }
+    } else if (off === 'out') {
+      // flung wide, for balance, and the end of it streaming
+      goo.to(b).to(this.L(-1.05 * S, 1.12 * S, -0.1 * S, _w));
+      for (let j = 0; j < 4; j++)
+        goo.to(this.L((-1.24 - j * 0.1 + j * j * 0.05) * S, (1.2 + 0.1 * sin(t * 9 + j)) * S, (-0.2 - j * 0.08) * S, _w));
     } else {
       // the other has nothing to hold, and curls
       const g = st === 'guard',
@@ -707,15 +773,18 @@ export class Foe extends Rig {
     const wob = e.st === 'broken' ? 0.12 * sin(e.t * 22) * max(0, 1 - e.t) : 0;
     const a = e.a + (e.st === 'broken' || e.st === 'kneel' ? 0 : 0) + wob;
     const fl = e.master ? 0.3 : 0.7;
-    const y = (e.y || 0) - (1 - ease(sp)) * 2.2 + (dead ? (e.left ? e.t * e.t * 26 : -e.t * 1.6) : 0);
+    const y = (e.y || 0) - (1 - ease(sp)) * 2.2 + (dead && e.left ? e.t * e.t * 26 : 0);
+    if (!this.re) this.re = new React(this);
+    this.re.step(e, dt);
     this.base(e.x, y, e.z, a, dt, e.flash > 0 ? fl : 0);
-    if (dead && !e.left) this.g.rotateX(-min(1.2, e.t * 4));
     this.low = damp(this.low || 0, e.st === 'broken' || e.st === 'kneel' ? 1 : 0, 9, dt);
     pose(e, this.R || 0.9, this.hd, this.dd, this.t, gl);
     if (e.st === 'kneel') {
       this.hd.set(0.8 * this.R, 0.3, 0.4);
       this.dd.set(0.9, 0, 0.4);
     }
+    this.quick = e.st === 'glint' && e.t > GO * gl;
+    this.re.hand(e, this.hd, this.dd, this.R || 0.9);
     this.body(e, dt, dead);
   }
   sw(k = 26) {

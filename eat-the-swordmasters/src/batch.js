@@ -5,9 +5,18 @@ import * as THREE from 'three';
 import { G, FSU, FSM, outM, shM } from './gfx.js';
 const TX = 7, // texels a part: three rows of its matrix, what to draw, three inks
   LIVE = new Set();
-const READ = `uniform highp sampler2D uP;attribute float aI;
+// what a fight has done to somebody (hitbody.js), for all of them at once, whatever they are made of:
+//   uHk  the top of them gives and comes back: how far (x, z), from what height, and one over how tall
+//   uHd, uHe  two dents: where and how wide, and which way and how deep
+//   uHn, uHa, uHb  up to eight marks: where and how big, and which way they run and what sort: 1 a cut, 2 a crack, 3 a dent's edge,
+//     4 a hole, 5 a burn, 6 a tear
+//   and for the last moment of somebody small, two halves: uHp the line between them, uHq where each has got to, uHi what is inside
+const MARKS = 8;
+const READ = `uniform highp sampler2D uP;attribute float aI;uniform vec4 uHk;uniform vec4 uHd[2];uniform vec3 uHe[2];
 vec4 T(int k){return texelFetch(uP,ivec2(k,int(aI+.5)),0);}
-vec3 at(vec3 p){vec4 q=vec4(p,1.);return vec3(dot(T(0),q),dot(T(1),q),dot(T(2),q));}
+vec3 at(vec3 p){vec4 q=vec4(p,1.);vec3 w=vec3(dot(T(0),q),dot(T(1),q),dot(T(2),q));
+float h=max(0.,w.y-uHk.z)*uHk.w;w.xz+=uHk.xy*h*h;
+for(int i=0;i<2;i++)if(uHd[i].w>0.){float k=1.-min(1.,length(w-uHd[i].xyz)/uHd[i].w);w+=uHe[i]*k*k*(3.-2.*k);}return w;}
 vec3 turn(vec3 n){return vec3(dot(T(0).xyz,n),dot(T(1).xyz,n),dot(T(2).xyz,n));}
 const vec4 AWAY=vec4(2.,2.,2.,1.);`;
 const HOLE = `uniform vec4 uSee[2];uniform float uDot;
@@ -16,12 +25,27 @@ for(int i=0;i<2;i++){vec4 s=uSee[i];if(s.w>0.&&1./gl_FragCoord.w<s.z&&dt>.72*smo
 // a bit of the hero's slime on somebody (slime.js): it lies on their own shape, runs down it, and has an edge and a shine
 const GOO = `if(uGo[0].w+uGo[1].w+uGo[2].w>0.){float q=0.;for(int i=0;i<3;i++){vec3 e=vW-uGo[i].xyz;e.y*=e.y<0.?.45+.3*sin(vW.x*13.+vW.z*9.):1.3;q=max(q,uGo[i].w-length(e));}
 if(q>0.){vec3 h=normalize(uL+normalize(vV));c=q<.035?uGoo*.35:lit>.5?uGoo:uGoo*.62;c=mix(c,vec3(1.),step(.9,dot(n,h))*step(.05,q));}}`,
-  FSG = FSM.replace('float f=1.', GOO + 'float f=1.');
-const inkMat = (hole, side, goo) =>
+  // u goes along the mark and v across it. Everything is ink or the lip of something, and there is not one slow sum in it
+  WOUND = `if(uHn>0){vec3 Hm=uCol*vC;for(int i=0;i<${MARKS};i++){if(i>=uHn)break;vec3 e=vW-uHa[i].xyz;float R=uHa[i].w,q2=dot(e,e);if(q2>R*R)continue;
+vec3 t=uHb[i].xyz;float k=uHb[i].w,u=dot(e,t)/R,v=dot(e,cross(n,t))/R,o=abs(v);
+if(k<1.5||k>5.5){float j=k>5.5?abs(fract(u*4.+.2)-.5)*.16:0.,w=(k>5.5?.25:.17)*(1.-u*u)-j;if(o<w){c=v>w*.45?mix(Hm,vec3(1.),.62):uShade*.42;}else if(o<w+.075)c=uHo;}
+else if(k<2.5){float z=(abs(fract(u*2.3+.13)-.5)-.25)*.62,w=.075*(1.-abs(u));bool a=abs(v-z)<w;float p=v-z;a=a||(u>.08&&abs(p-(u-.08)*.85)<w*.8)||(u<-.1&&abs(p+(u+.1)*1.05)<w*.8)||(abs(u+.34)<w*.7&&p>0.&&p<.4);if(a)c=uHo;else if(abs(v-z+.05)<w)c=mix(c,vec3(1.),.4);}
+else if(k<3.5){float r=sqrt(q2)/R;if(r<.92&&v*.55+u*.2<-.12-(.42-dt)*.25)c=mix(uShade*.7,Hm,.2);else if(r>.8&&r<.9&&v>.1)c=mix(Hm,vec3(1.),.5);}
+else if(k<4.5){float r=sqrt(q2)/R;if(r<.42)c=uShade*.3;else if(r<.6)c=uHo;else if(r<.74&&v>0.)c=mix(Hm,vec3(1.),.6);}
+else{float r=sqrt(q2)/R+(abs(fract(u*2.7+v)-.5)-.25)*.3;if(r<.62)c=uHo;else if(r<.8&&dt<.42)c=mix(uHo,uCol,.35);else if(r<.86)c=vec3(1.,.55,.2);}}}`,
+  FSG = FSM.replace('float f=1.', WOUND + GOO + 'float f=1.');
+// cut in two: which half this is, and how far from the line
+const HALF = `uniform vec4 uHp;uniform mat4 uHq[2];varying float vQ;
+vec3 half2(vec3 w,inout vec3 m){float s=float(gl_InstanceID)*2.-1.;vQ=(dot(w,uHp.xyz)-uHp.w)*s;m=mat3(uHq[gl_InstanceID])*m;return (uHq[gl_InstanceID]*vec4(w,1.)).xyz;}
+`,
+  HALFV = `vec3 hm=vec3(0.,1.,0.);`;
+const inkMat = (hole, side, goo, hit, two) =>
   new THREE.ShaderMaterial({
-    side,
+    side: two ? THREE.DoubleSide : side,
     uniforms: {
       uP: { value: null },
+      ...hit,
+      uHo: G.uOut,
       uFog: G.uFog,
       uL: G.uL,
       uDot: G.uDot,
@@ -30,13 +54,17 @@ const inkMat = (hole, side, goo) =>
       uGo: { value: goo },
       uGoo: G.uGoo,
     },
-    vertexShader: `${READ}
+    vertexShader: `${READ}${two ? HALF : ''}
 attribute vec3 aC;varying vec3 vN,vV,vW,vC;flat varying vec4 A,B,D;flat varying float vO;
 void main(){vec4 f=T(3);if(f.x<.5){gl_Position=AWAY;return;}A=T(4);B=T(5);D=T(6);vO=f.w;vC=aC;
-vW=at(position);vN=normalize(turn(normal));vV=normalize(cameraPosition-vW);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+vW=at(position);vN=normalize(turn(normal));vec3 g=vW;${two ? 'g=half2(vW,vN);' : ''}vV=normalize(cameraPosition-g);gl_Position=projectionMatrix*viewMatrix*vec4(g,1.);}`,
     fragmentShader:
       (hole ? HOLE : 'uniform float uDot;') +
-      FSU.replace(/uniform vec3 [^;]+;uniform float [^;]+;/, 'uniform vec3 uFog,uL,uGoo;uniform vec4 uGo[3];') +
+      (two ? 'varying float vQ;uniform vec3 uHi;' : '') +
+      FSU.replace(
+        /uniform vec3 [^;]+;uniform float [^;]+;/,
+        `uniform vec3 uFog,uL,uGoo,uHo;uniform vec4 uGo[3];uniform int uHn;uniform vec4 uHa[${MARKS}],uHb[${MARKS}];`,
+      ) +
       `flat varying vec4 A,B,D;flat varying float vO;
 #define uCol A.rgb
 #define uGloss A.a
@@ -45,26 +73,62 @@ vW=at(position);vN=normalize(turn(normal));vV=normalize(cameraPosition-vW);gl_Po
 #define uRim D.rgb
 #define uFlash D.a
 #define uAlpha 1.
-void main(){${hole ? 'if(open(vO))discard;' : ''}${FSG}}`,
+void main(){${hole ? 'if(open(vO))discard;' : ''}${two ? 'if(vQ<0.)discard;' : ''}${FSG}${two ? 'if(!gl_FrontFacing)gl_FragColor=vec4(mix(uHi*.72,uHi,step(.5,fract(length(gl_FragCoord.xy)/uDot*.17)+lit*.4)),1.);if(vQ<.035)gl_FragColor=vec4(uHo,1.);' : ''}}`,
   });
-const edgeMat = (hole) =>
+const edgeMat = (hole, hit, two) =>
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { uP: { value: null }, uOut: G.uOut, uFog: G.uFog, uW: outM.uniforms.uW, uDot: G.uDot, uSee: G.uSee },
-    vertexShader: `${READ}
-uniform float uW;varying float vD;flat varying float vO;void main(){vec4 f=T(3);if(f.y<.5){gl_Position=AWAY;return;}vO=f.w;vec3 w=at(position)+normalize(turn(normal))*uW;vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader: `${hole ? HOLE : ''}uniform vec3 uOut,uFog;varying float vD;flat varying float vO;void main(){${hole ? 'if(open(vO))discard;' : ''}gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
+    uniforms: { uP: { value: null }, ...hit, uOut: G.uOut, uFog: G.uFog, uW: outM.uniforms.uW, uDot: G.uDot, uSee: G.uSee },
+    vertexShader: `${READ}${two ? HALF : ''}
+uniform float uW;varying float vD;flat varying float vO;void main(){vec4 f=T(3);if(f.y<.5){gl_Position=AWAY;return;}vO=f.w;vec3 w=at(position)+normalize(turn(normal))*uW;${two ? HALFV + 'w=half2(w,hm);' : ''}vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader: `${hole ? HOLE : ''}${two ? 'varying float vQ;' : ''}uniform vec3 uOut,uFog;varying float vD;flat varying float vO;void main(){${hole ? 'if(open(vO))discard;' : ''}${two ? 'if(vQ<0.)discard;' : ''}gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
   });
-const shadeMat = () => {
+const shadeMat = (hit, two) => {
   const m = shM.clone();
-  m.uniforms = { uP: { value: null }, uL: G.uL, uC: G.uShCol };
-  m.vertexShader = `${READ}
-uniform vec3 uL;void main(){if(T(3).z<.5){gl_Position=AWAY;return;}vec3 w=at(position);w.xz-=uL.xz/uL.y*max(w.y,0.);w.y=.02;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
+  m.uniforms = { uP: { value: null }, ...hit, uL: G.uL, uC: G.uShCol };
+  if (two) m.fragmentShader = m.fragmentShader.replace('void main(){', 'varying float vQ;void main(){if(vQ<0.)discard;');
+  m.vertexShader = `${READ}${two ? HALF : ''}
+uniform vec3 uL;void main(){if(T(3).z<.5){gl_Position=AWAY;return;}vec3 w=at(position);${two ? HALFV + 'w=half2(w,hm);' : ''}w.xz-=uL.xz/uL.y*max(w.y,0.);w.y=.02;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
   return m;
 };
 // one or more groups drawn together. o: { g, w } like a body, or { g } alone. o.solid: never opens up
+const v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0)),
+  marks = () => ({
+    uHk: { value: new THREE.Vector4(0, 0, 0, 0.45) },
+    uHd: { value: v4(2) },
+    uHe: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+    uHn: { value: 0 },
+    uHa: { value: v4(MARKS) },
+    uHb: { value: v4(MARKS) },
+    uHp: { value: new THREE.Vector4(0, 1, 0, 0) },
+    uHq: { value: [new THREE.Matrix4(), new THREE.Matrix4()] },
+    uHi: { value: new THREE.Color(0xfff4dc) },
+  });
+// the shaders for two halves, for warm.js: built once, so that nobody waits for them in a fight
+export function halves(g) {
+  const h = marks(),
+    q = new THREE.PlaneGeometry(0.1, 0.1);
+  q.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(12).fill(1), 3));
+  q.setAttribute('aI', new THREE.BufferAttribute(new Float32Array(4), 1));
+  const goo = v4(3),
+    tex = new THREE.DataTexture(new Float32Array(TX * 4), TX, 1, THREE.RGBAFormat, THREE.FloatType);
+  [inkMat(0, 0, goo, h, 1), edgeMat(0, h, 1), shadeMat(h, 1)].forEach((m) => {
+    m.uniforms.uP.value = tex;
+    const o = new THREE.Mesh(q, m);
+    o.frustumCulled = false;
+    g.add(o);
+  });
+}
 export function batch(o) {
-  o.bt = { L: [], roots: [o.g, o.w].filter(Boolean), M: null, solid: 0, goo: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) };
+  o.bt = {
+    L: [],
+    roots: [o.g, o.w].filter(Boolean),
+    M: null,
+    solid: 0,
+    goo: v4(3),
+    hit: marks(),
+    two: 0, // in two halves
+  };
   o.bt.roots.forEach((r) => (r.userData.bt = 1));
   LIVE.add(o);
   return o;
@@ -144,19 +208,22 @@ function build(b) {
   // the ones that can open up throw pixels away, which stops a graphics card skipping hidden ones, so they are only used when needed
   const f = THREE.FrontSide,
     d = THREE.DoubleSide;
+  const h = b.hit;
   b.mats = [
-    inkMat(0, f, b.goo),
-    edgeMat(0),
-    shadeMat(),
-    inkMat(0, d, b.goo),
-    inkMat(1, f, b.goo),
-    edgeMat(1),
+    inkMat(0, f, b.goo, h),
+    edgeMat(0, h),
+    shadeMat(h),
+    inkMat(0, d, b.goo, h),
+    inkMat(1, f, b.goo, h),
+    edgeMat(1, h),
     0,
-    inkMat(1, d, b.goo),
+    inkMat(1, d, b.goo, h),
   ];
+  b.half = null;
   b.mats.forEach((m) => m && (m.uniforms.uP.value = b.tex));
   b.M = b.mats.slice(0, 4).map((mat, k) => {
-    const g = new THREE.BufferGeometry();
+    const g = new THREE.InstancedBufferGeometry(); // one of them, or two halves of one
+    g.instanceCount = 1;
     for (const q in A) if (k % 3 === 0 || q !== 'aC') if (k !== 2 || q !== 'normal') g.setAttribute(q, A[q]);
     g.setIndex(I[k]);
     const m = new THREE.Mesh(g, mat);
@@ -226,6 +293,7 @@ function fill(b) {
     R[j + 27] = u.uFlash.value;
   });
   if (any[0]) b.tex.needsUpdate = true;
+  if (b.sore || b.dents) sore(b);
   if (all || part)
     for (const a of [A.position, A.normal]) {
       if (all) a.clearUpdateRanges();
@@ -233,10 +301,51 @@ function fill(b) {
       a.needsUpdate = true;
     }
   const h = !b.solid && G.uSee.value.some((q) => q.w > 0) ? 4 : 0;
+  if (b.two && !b.half) {
+    b.half = [inkMat(0, 0, b.goo, b.hit, 1), edgeMat(0, b.hit, 1), shadeMat(b.hit, 1)];
+    b.half.forEach((m) => (m.uniforms.uP.value = b.tex));
+    b.mats.push(...b.half);
+  }
   b.M.forEach((m, k) => {
     m.visible = !!any[k % 3] && m.geometry.index.count > 0;
-    if (k !== 2) m.material = b.mats[k + h];
+    m.geometry.instanceCount = b.two ? 2 : 1;
+    if (b.two) m.material = b.half[k % 3];
+    else if (k !== 2) m.material = b.mats[k + h];
+    else m.material = b.mats[2];
   });
+}
+// where the marks have got to, now that everything has been moved. Each stays on the part it was made in
+const _v = new THREE.Vector3(),
+  _w = new THREE.Vector3();
+function sore(b) {
+  const H = b.hit,
+    k = H.uHk.value,
+    put = (q) => {
+      _v.copy(q.p).applyMatrix4(q.m.matrixWorld);
+      const h = Math.max(0, _v.y - k.z) * k.w;
+      _v.x += k.x * h * h;
+      _v.z += k.y * h * h;
+      _w.copy(q.d).transformDirection(q.m.matrixWorld);
+    };
+  let n = 0;
+  for (const q of b.sore || []) {
+    if (!q.m.visible) continue;
+    put(q);
+    H.uHa.value[n].set(_v.x, _v.y, _v.z, q.R);
+    H.uHb.value[n++].set(_w.x, _w.y, _w.z, q.k);
+  }
+  H.uHn.value = n;
+  for (let i = 0; i < 2; i++) {
+    const q = b.dents && b.dents[i];
+    if (!q) {
+      H.uHd.value[i].w = 0;
+      continue;
+    }
+    put(q);
+    H.uHd.value[i].set(_v.x, _v.y, _v.z, q.R);
+    // inwards: across the way it runs, and away from whoever did it
+    H.uHe.value[i].copy(q.in).transformDirection(q.m.matrixWorld).multiplyScalar(q.deep);
+  }
 }
 const shown = (o) => {
   for (; o; o = o.parent) {

@@ -68,7 +68,7 @@ export function swing(v, S) {
         return;
       }
       // one broad sheet of water, and the ripples it leaves
-      fx.slash(x, 0.85, z, a, r + 0.12, c.a * 0.96, dir, col, { w: 1.55, T: 0.36, tilt: -0.3 });
+      // (the sheet itself is hitsmear.js)
       for (let i = 0; i < 2; i++)
         fold(() => fx.slash(x, 0.12, z, a, r + 0.5 + i * 0.5, c.a * (0.72 - i * 0.14), dir, 0xd8fff4, { w: 0.2, T: 0.36, tilt: 0 }), 70 + i * 70); // prettier-ignore
       for (let i = 0; i < 9; i++) {
@@ -106,9 +106,7 @@ export function swing(v, S) {
           }, i * 58);
         return;
       }
-      // two hairlines, close together
-      fx.slash(x, 1.12, z, a, r, c.a, dir, col, { w: 0.34, T: 0.2, tilt: 0.5 });
-      fx.slash(x, 0.98, z, a, r - 0.34, c.a * 0.86, dir, 0xffffff, { w: 0.13, T: 0.16, tilt: 0.5 });
+      // two hairlines, close together: hitsmear.js
     } else if (k === 'question') {
       if (c.hook) {
         // out along one side, round the end, and back
@@ -130,13 +128,12 @@ export function swing(v, S) {
         fx.stroke(P, 0.5, col, 0.26);
       } else if (c.turn)
         fx.stroke(
-          arcPts(x, 1.0, z, a, (u) => r * (0.72 + 0.28 * sin(u * PI)), c.a, dir, 28),
-          0.62,
+          arcPts(x, 1.0, z, a, (u) => r * (0.52 + 0.28 * sin(u * PI)), c.a, dir, 28),
+          0.24,
           0xffd36b,
           0.24,
         );
       else {
-        fx.slash(x, 1.0, z, a, r, c.a, dir, col, { w: 1.1, T: 0.3, tilt: -0.7 });
         fx.pierce(x + sin(a) * r, 0.95, z + cos(a) * r, a + PI, r * 1.15, 0xffe45c, 0.3, 0.24);
       }
     } else if (k === 'after') {

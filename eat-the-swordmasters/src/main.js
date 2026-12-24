@@ -41,6 +41,7 @@ import { thrownHat } from './deeprigs.js'; // tides, special rooms, people who c
 import * as Fg from './forge.js';
 import * as FF from './forgefx.js';
 import * as WF from './widefx.js'; // what each sword leaves in the air
+import { Hits } from './hitplay.js'; // blows, and what they do to people: hit*.js
 import * as GU from './growui.js';
 import { wear, dressed } from './growths.js';
 import * as Keep from './keepsakes.js';
@@ -147,6 +148,23 @@ const wet = new Wet({
   sim: () => sim,
   still,
   ink: (k) => INKCOL[k] ?? 0xff3b2f,
+});
+// how it looks and sounds to cut, to be cut, to turn one aside and to go down
+const hits = new Hits({
+  scene,
+  fx,
+  cam,
+  world,
+  A,
+  pay,
+  you: () => you,
+  sim: () => sim,
+  rig: (e) => rigs.get(e.id),
+  tut: () => tut,
+  still,
+  later: (f, ms) => later(f, ms),
+  focus: () => focus,
+  off: (x, z) => (fx.off ? !!fx.off(x, z) : Math.hypot(x / 11.6, z / 8.2) > 1),
 });
 const timers = [];
 const later = (f, ms) => timers.push({ t: clock + ms / 1000, f });
@@ -425,6 +443,7 @@ function load() {
 }
 function wipeRigs() {
   pay.clear();
+  hits.clear();
   wet.clear();
   stage.stop();
   coast.wipe();
@@ -2517,6 +2536,7 @@ function onEvent(v) {
     grow.event(v);
     studied(v);
   }
+  if (!shore.on) hits.event(v); // before the rest: it finds out where on them it was
   FF.event(v, sim);
   WF.event(v, sim);
   jolt(v);
@@ -2541,6 +2561,7 @@ function onEvent(v) {
         bc = { stub: 0xe8ffd0, drowned: 0x7de3ff, needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[p.blade];
       A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade, r: p.wspin, pre: c.pre });
       you.kick(hv ? 3 : 1.5);
+      if (hits.swing(v)) break;
       if (WF.swing(v, sim)) break;
       later(() => {
         if (p.st !== 'atk' && p.st !== 'free') return;
@@ -2570,12 +2591,13 @@ function onEvent(v) {
       fx.burst(v.x, 1.0, v.z, hv ? 16 : 8, v.a + WF.along(v, p), 1.5, hv ? 10 : 7, col, { spl: 1, s: hv ? 0.15 : 0.1, up: 4 });
       {
         const ro = e.r + 0.15,
-          hx = v.x - Math.sin(v.a) * ro,
-          hz = v.z - Math.cos(v.a) * ro;
+          M = hits.met ? hits.at : null, // on them, and not near them
+          hx = M ? M.x - Math.sin(v.a) * 0.12 : v.x - Math.sin(v.a) * ro,
+          hz = M ? M.z - Math.cos(v.a) * 0.12 : v.z - Math.cos(v.a) * ro;
         if (v.how !== 'ink')
           fx.star(
             hx,
-            1.25,
+            M ? M.y : 1.25,
             hz,
             hv ? 1.15 : 0.72,
             hv ? 0xffc400 : WF.INK_OF[p.blade],
@@ -2609,10 +2631,10 @@ function onEvent(v) {
     case 'parry':
       A.play('parry', { n: p.streak, w: p.blade });
       if (p.streak > 2 && p.streak % 5 === 3) A.sting(p.streak > 3 ? 'chain2' : 'chain');
-      fx.burst(v.x, 1.1, v.z, 18, v.a, 2.8, 12, 0xffe45c, { s: 0.09, T: 0.35, g: 6 });
-      fx.burst(v.x, 1.1, v.z, 8, v.a, 6, 7, 0xffffff, { s: 0.08, T: 0.2, g: 0 });
-      fx.star(v.x, 1.2, v.z, 1.35, 0xffc400, 0, 0, cam);
-      fx.ring(v.x, v.z, 0.2, 1.9, 0.26, 0xffffff, 0.28, 1.0);
+      fx.burst(v.x, v.y ?? 1.1, v.z, 18, v.a, 2.8, 12, 0xffe45c, { s: 0.09, T: 0.35, g: 6 });
+      fx.burst(v.x, v.y ?? 1.1, v.z, 8, v.a, 6, 7, 0xffffff, { s: 0.08, T: 0.2, g: 0 });
+      fx.star(v.x, v.y ?? 1.2, v.z, 1.35, 0xffc400, 0, 0, cam);
+      fx.ring(v.x, v.z, 0.2, 1.9, 0.26, 0xffffff, 0.28, v.y ?? 1.0);
       sh(0.3);
       you.kick(-4);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(-0.25);
@@ -3329,6 +3351,7 @@ function draw(dt) {
   }
   if (you.bt) you.bt.solid = 1; // you never open up for anybody
   yq.low = shore.low;
+  hits.before(dt, !stage.on && !shore.on && ['fight', 'wait', 'dead'].includes(mode));
   if (p.st === 'dead') yq.low = Math.min(0.9, p.t * 3);
   you.vis(
     !(
@@ -3512,6 +3535,7 @@ function draw(dt) {
   dressed(you, dt, clock, p.fus.big ? 1.12 + Math.min(0.2, p.ate * 0.007) : 1);
   if (shore.on) (shore.draw(dt), story.draw());
   pay.update(dt);
+  hits.after(dt);
   fx.update(dt);
   for (const s of stars) {
     s.t += dt;
@@ -3966,6 +3990,7 @@ function self0() {
       fx.pierce(0, 0, 0, 0, 1, 0xffffff);
       FF.warmed(g);
       wet.warmed(g);
+      hits.warmed(g);
       g.add(orbM(1), new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })));
     },
     later,
@@ -4005,6 +4030,7 @@ window.__ets = {
   frm,
   masters: { ...ENEMIES, ...MASTERS },
   pay,
+  hits,
   tale,
   babble: B,
   rigs,

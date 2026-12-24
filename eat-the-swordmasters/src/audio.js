@@ -1,6 +1,7 @@
 // All sound can be made here, from nothing. samples.js has recordings for some of it, and is asked first. Starts on the first click or key press.
 // The notes are in score.js, the instruments in voices.js. This file plays them, makes the effects, and keeps room for the warnings.
 import { wideSound } from './widesound.js';
+import { hitSound, HITBOOST, HITPRI } from './hitsound.js'; // what blows, breaks and falls add
 import { THEMES, MAP, AIR, compile, sting as stingOf } from './score.js';
 import './roadscore.js';
 import './talescore.js';
@@ -1083,7 +1084,8 @@ const FXS = {
   },
 };
 const WS = wideSound(tone, nz, rnd);
-Object.assign(FXS, MORE, TALE, KID, ROAD, WS);
+Object.assign(FXS, MORE, TALE, KID, ROAD, WS, hitSound(tone, nz, rnd));
+Object.assign(PRI, HITPRI);
 Object.assign(BOOST, {
   whit: 0.95, // over the top of a hit that already has its weight
   wcry: 1.7,
@@ -1096,6 +1098,7 @@ Object.assign(BOOST, {
   wsplash: 1.6,
   wbell: 1.2,
   wbreak: 1.6,
+  ...HITBOOST,
 });
 // o: n strength or count, w your sword, k whose body, x where in the arena, at delay
 export function play(k, o = {}) {
