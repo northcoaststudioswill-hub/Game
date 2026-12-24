@@ -461,6 +461,9 @@ export function cutBlocks(strata) {
   }
   return { geos, boxes };
 }
+/** The boards over the wet floor (detail.js lays them): from bearing b0 round to b1, their middle at boardR(t). */
+export const BOARDS = { b0: -0.93, b1: -3.1, half: 0.36 };
+export const boardR = (t) => lerp(14.3, 12.9, smoothstep(0.86, 1, t));
 /** The last length on the floor: clay left standing out from the foot of the lowest face, cut away in squares from one end,
  *  a column at a time, until whoever was cutting it stopped. { b, tall: how many squares of each column still stand }. */
 export const LAST = { b: 1.62, tall: [4, 4, 3, 3, 2, 1], w: 0.84, h: 0.44, d: 0.72 };

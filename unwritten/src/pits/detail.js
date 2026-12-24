@@ -26,7 +26,7 @@ import { lerp, clamp01, smoothstep, makeRng, noise2 } from '../core/math.js';
 import { P, FLOOR, POOL, STAIR } from './plan.js';
 import { FACE_R, LEVEL_Y, RAMPS, rampB, rampR, rampS, rampY, LIP, BANK, CUT, faceR, angd } from './level/field.js';
 import { benchMid, levelAt, inPool, groundAt } from './level/ground.js';
-import { onFace, FACE_GRID, LAST, lastAt } from './level/scenery.js';
+import { onFace, FACE_GRID, LAST, lastAt, BOARDS, boardR } from './level/scenery.js';
 import { Marks, Bits, SandFall, bowlGeo, hash } from '../descent/detail/kit.js';
 
 const C = { damp: new THREE.Color('#4c3f34'), score: new THREE.Color('#3f342c'), wet: new THREE.Color('#33302a'), polish: new THREE.Color('#8d7a62'), soot: new THREE.Color('#1f1a17'), pale: new THREE.Color('#e2d5bb') };
@@ -50,16 +50,17 @@ function skidway() {
 export class PitsDetail {
   constructor(world, level, life) {
     this.world = world; this.level = level; this.life = life; this._game = null; this._items = []; this._drip = 1; this._clear = 0; this._won = false; this._v = new THREE.Vector3();
-    const near = level.near, M = this.marks = new Marks(), B = new Bits(), rng = makeRng(6262);
+    const near = level.near, M = this.marks = new Marks(), B = new Bits(), S = new Bits(), rng = makeRng(6262);   // (S: too small or too flat for its shadow to be seen, so it casts none)
     this._skid(M, B, rng);
-    this._wayIn(M, B, rng);
+    this._wayIn(M, B, rng, S);
     this._lengths(M);
     this._seeps(M, B, near);
     this._sledge(B, world);
     this._mill(M);
-    this._lamps(M, B); this._boards(B, rng); this._three(M, B, world);
+    this._lamps(M, S); this._boards(S, rng); this._three(M, B, S, world);
     this.group = new THREE.Group(); this.group.name = 'pits-work'; near.add(this.group);
-    this.group.add(M.mesh('pits-marks'), B.mesh('pits-bits'));
+    const bits = B.mesh('pits-bits'), small = S.mesh('pits-bits-small', bits.material); small.castShadow = false;
+    this.group.add(M.mesh('pits-marks'), bits, small);
     this._peg();
     FACE_GRID.length = 0;   // (done with)
     life.onArenaWon.push(({ restored }) => this._onWon(restored));
@@ -94,7 +95,7 @@ export class PitsDetail {
   /** The way in, from the spire's road to the head of the flight: where the clay went out. The runners' two grooves come up
    *  off the flight and on west until the sand has them; what fell off the loads lies trodden in along them, a different
    *  bed's clay each time; past the flight's head, on the uphill side, a load that never left. */
-  _wayIn(M, B, rng) {
+  _wayIn(M, B, rng, S) {
     const way = [[352.6, 34.3], [355, 34.9], [357.5, 35.5], [360, 36.1], [362.4, 36.6], [364.4, 36.9]], pts = [];
     for (let i = 0; i + 1 < way.length; i++) for (let k = 0; k < 6; k++) { const t = k / 6, x = lerp(way[i][0], way[i + 1][0], t), z = lerp(way[i][1], way[i + 1][1], t) + 0.12 * Math.sin(x * 0.9); pts.push([x, z]); }
     const G = (x, z) => groundAt(x, z) + (x > 360 ? 0.05 : 0.01), own = pts.filter(([x]) => x > 358.4);
@@ -104,7 +105,7 @@ export class PitsDetail {
     for (let i = 0; i < 26; i++) {
       const t = rng(), [x0, z0] = own[Math.floor(t * (own.length - 1))], x = x0 + rng.range(-0.3, 0.3), z = z0 + rng.range(-1.5, 1.5), c = new THREE.Color(rng.pick(CLAYS)), s = rng.range(0.1, 0.34);
       M.spot(x, G(x, z), z, s * rng.range(1.2, 2.2), s, c, rng.range(0.45, 0.8), { soft: 0.4, seg: 11, seed: i + 2, at: G });
-      for (let k = rng.int(1, 5); k > 0; k--) { const a = rng() * 6.28, d = s * rng.range(0.3, 1.6), r = rng.range(0.015, 0.05), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; B.add(new THREE.IcosahedronGeometry(r, 0), c, X, G(X, Z) + r * 0.3, Z, { ry: a, sy: 0.7, vary: 0.16, seed: i }); }
+      for (let k = rng.int(1, 5); k > 0; k--) { const a = rng() * 6.28, d = s * rng.range(0.3, 1.6), r = rng.range(0.015, 0.05), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; S.add(new THREE.IcosahedronGeometry(r, 0), c, X, G(X, Z) + r * 0.3, Z, { ry: a, sy: 0.7, vary: 0.16, seed: i }); }
     }
     // the load that never left: cut lumps, slumped by the weather, a runner's end out of the sand beside them
     const [lx, lz] = LOAD;
@@ -155,7 +156,7 @@ export class PitsDetail {
 
   /** Over the wet floor, two planks wide, from the foot of the last ramp round outside the mill's ground to the stair's. */
   _boards(B, rng) {
-    const b0 = -0.93, b1 = -3.1, R = (t) => lerp(14.3, 12.9, smoothstep(0.86, 1, t)), n = Math.round((b0 - b1) * 14.2 / 1.52), tone = ['#7c6a57', WOOD, '#6a5a4c', WOODD];
+    const { b0, b1 } = BOARDS, R = boardR, n = Math.round((b0 - b1) * 14.2 / 1.52), tone = ['#7c6a57', WOOD, '#6a5a4c', WOODD];
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n, b = lerp(b0, b1, t), yaw = Math.atan2(-Math.sin(b), Math.cos(b)) + rng.range(-0.03, 0.03);
       { const [x, z] = at(b + 0.76 / 14.3, R(t)), y = groundAt(x, z), ox = Math.cos(b), oz = Math.sin(b); B.rod([x - ox * 0.46, y - 0.015, z - oz * 0.46], [x + ox * 0.46, y - 0.015, z + oz * 0.46], 0.045, 0.04, WOODD, 6); }
@@ -177,16 +178,16 @@ export class PitsDetail {
     B.add(new THREE.TorusGeometry(0.03, 0.011, 5, 9).rotateX(Math.PI / 2).applyQuaternion(q), ROPE, foot[0] + d.x * L * 0.93, foot[1] + d.y * L * 0.93, foot[2] + d.z * L * 0.93);
   }
 
-  _three(M, B, world) {
+  _three(M, B, S, world) {
     const Col = world.collision, solid = (x, z, hx, hz, yaw, y0, y1, walkable = true) => Col.addBox({ x, z, hx, hz, yaw, y0, y1, walkable, climbable: false, blocksCamera: false, tag: 'pits' });
     const slab = (w, h, d, e) => { const g = new THREE.BoxGeometry(w, h, d, 3, 2, 2), Q = g.attributes.position; for (let i = 0; i < Q.count; i++) { const X = Q.getX(i), Y = Q.getY(i), Z = Q.getZ(i), n = (Math.abs(X) > w * 0.49) + (Math.abs(Y) > h * 0.49) + (Math.abs(Z) > d * 0.49), s = n === 3 ? 1.5 : n === 2 ? 1 : 0; Q.setXYZ(i, X - Math.sign(X) * e * s * (Math.abs(X) > w * 0.49), Y - Math.sign(Y) * e * s * (Math.abs(Y) > h * 0.49), Z - Math.sign(Z) * e * s * (Math.abs(Z) > d * 0.49)); } g.computeVertexNormals(); return g; };
     const V = (b, r, y) => { const [x, z] = at(b, r); return new THREE.Vector3(x, y, z); };
     // bench 1, past where the way down leaves it: the stone, the two bowls, the ring
     { const b = -3.2, r = faceR(0, b) - CUT.foot - 0.5, [x, z] = at(b, r), y = LEVEL_Y[1], ry = Math.atan2(-Math.cos(b), -Math.sin(b)), top = y + 0.36, tx = Math.cos(ry), tz = -Math.sin(ry);
       B.add(slab(1.25, 0.62, 0.62, 0.05), '#a1927a', x, top - 0.31, z, { ry, vary: 0.16, seed: 3 }); solid(x, z, 0.6, 0.29, ry, y - 0.4, top);
-      for (const [u, s] of [[-0.36, 0.135], [-0.02, 0.12]]) B.add(bowlGeo(s, s * 0.62, 14), u < -0.1 ? '#8c5f49' : '#a67a5a', x + tx * u, top + s * 0.62, z + tz * u, { rx: Math.PI, vary: 0.12, seed: u });
+      for (const [u, s] of [[-0.36, 0.135], [-0.02, 0.12]]) S.add(bowlGeo(s, s * 0.62, 14), u < -0.1 ? '#8c5f49' : '#a67a5a', x + tx * u, top + s * 0.62, z + tz * u, { rx: Math.PI, vary: 0.12, seed: u });
       const ring = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI * 2; ring.push([x + tx * 0.33 + Math.cos(a) * 0.115, top + 0.002, z + tz * 0.33 + Math.sin(a) * 0.115]); } M.strip(ring, 0.035, C.score, 0.75, { ends: false });
-      this._lamp(M, B, 0, b, y + 1.6); this.bowlsAt = V(b, r - 0.95, y + 0.8); this.bowlsLook = new THREE.Vector3(x, top, z); }
+      this._lamp(M, S, 0, b, y + 1.6); this.bowlsAt = V(b, r - 0.95, y + 0.8); this.bowlsLook = new THREE.Vector3(x, top, z); }
     // bench 2, up against the stair's rib: the pegs, each under its mark
     { const b0 = 2.74, y = LEVEL_Y[2] + 1.72;
       for (const [i, who] of [[0, 2], [1, 3], [2, 1]]) {
@@ -199,7 +200,7 @@ export class PitsDetail {
         const w = [0, 0.4, 0.8, 1.15].map((h) => onFace(1, b, y - 0.12 - h)); if (w.every(Boolean)) M.strip(w, 0.17, C.score, who === 1 ? 0.34 : 0.2, { n: N });
         if (who === 1) continue;
         const f = [p[0] + N[0] * 0.1, y - 1.18, p[2] + N[2] * 0.1], h = [p[0] + N[0] * 0.09, y - 0.05, p[2] + N[2] * 0.09]; this._spade(B, f, h, Math.atan2(N[0], N[2]));
-        B.cord([[h[0], h[1] - 0.05, h[2]], [p[0] + N[0] * 0.12 + N[2] * 0.03, y + 0.045, p[2] + N[2] * 0.12 - N[0] * 0.03], [h[0], h[1] - 0.05, h[2]]], 0.008, ROPE);
+        S.cord([[h[0], h[1] - 0.05, h[2]], [p[0] + N[0] * 0.12 + N[2] * 0.03, y + 0.045, p[2] + N[2] * 0.12 - N[0] * 0.03], [h[0], h[1] - 0.05, h[2]]], 0.008, ROPE);
       }
       this.pegsAt = V(b0, FACE_R[1] - CUT.foot - 0.95, LEVEL_Y[2] + 0.9); this.pegsLook = V(b0, FACE_R[1] - 0.3, y - 0.3); }
     // bench 3, the same end: the kerb, the mat behind it, the bowl by the head of it
@@ -208,11 +209,11 @@ export class PitsDetail {
       for (let j = 0; j < 3; j++) for (let i = 0; i < 6 - (j === 2 ? 3 : 0); i++) brick(-0.86 + i * 0.35 + (j & 1) * 0.13, -0.62 + (hash(i + j * 7) - 0.5) * 0.03, 0.07 + j * 0.168, (hash(i * 3 + j) - 0.5) * 0.09, i + j * 6);
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) brick(-1.1 + (hash(i + j) - 0.5) * 0.03, -0.42 + i * 0.35 + (j & 1) * 0.07, 0.07 + j * 0.168, Math.PI / 2 + (hash(i * 5 + j) - 0.5) * 0.09, i + j * 3 + 1);
       { const [x, z] = p(0, -0.62); solid(x, z, 1.08, 0.11, ry, y - 0.4, y + 0.36); const [x2, z2] = p(-1.1, -0.08); solid(x2, z2, 0.11, 0.56, ry, y - 0.4, y + 0.5); }
-      for (let i = 0; i < 9; i++) { const [x0, z0] = p(-0.84, -0.42 + i * 0.075), [x1, z1] = p(0.84 + hash(i) * 0.08, -0.42 + i * 0.075 + (hash(i * 2) - 0.5) * 0.03); B.rod([x0, y + 0.012, z0], [x1, y + 0.012, z1], 0.034, 0.03, i % 2 ? '#b09560' : '#9c8352', 5, 0.2); }
-      for (const u of [-0.6, 0, 0.6]) { const [x0, z0] = p(u, -0.46), [x1, z1] = p(u, 0.22); B.rod([x0, y + 0.042, z0], [x1, y + 0.042, z1], 0.01, 0.01, ROPE, 4); }
-      { const [x, z] = p(-0.72, 0.38); B.add(bowlGeo(0.118, 0.073, 14), '#94664d', x, y + 0.005, z, { vary: 0.12 }); }
+      for (let i = 0; i < 9; i++) { const [x0, z0] = p(-0.84, -0.42 + i * 0.075), [x1, z1] = p(0.84 + hash(i) * 0.08, -0.42 + i * 0.075 + (hash(i * 2) - 0.5) * 0.03); S.rod([x0, y + 0.012, z0], [x1, y + 0.012, z1], 0.034, 0.03, i % 2 ? '#b09560' : '#9c8352', 5, 0.2); }
+      for (const u of [-0.6, 0, 0.6]) { const [x0, z0] = p(u, -0.46), [x1, z1] = p(u, 0.22); S.rod([x0, y + 0.042, z0], [x1, y + 0.042, z1], 0.01, 0.01, ROPE, 4); }
+      { const [x, z] = p(-0.72, 0.38); S.add(bowlGeo(0.118, 0.073, 14), '#94664d', x, y + 0.005, z, { vary: 0.12 }); }
       { const s = [0.35, 0.5, 0.62].map((h, i) => onFace(2, b + (i - 1) * 0.2 / FACE_R[2], y + 0.5)); if (s.every(Boolean)) M.strip(s, 0.36, C.polish, 0.75, { n: [-ox, 0, -oz] }); }
-      this._lamp(M, B, 2, b + 0.03, y + 1.15); this.kerbAt = V(b, rf - 1.75, y + 0.7); this.kerbLook = new THREE.Vector3(cx, y + 0.1, cz); }
+      this._lamp(M, S, 2, b + 0.03, y + 1.15); this.kerbAt = V(b, rf - 1.75, y + 0.7); this.kerbLook = new THREE.Vector3(cx, y + 0.1, cz); }
     // the floor: the last length, its spade, its wedge, and where whoever cut it knelt
     { const b = LAST.b, N = [-Math.cos(b), 0, -Math.sin(b)], tx = -Math.sin(b), tz = Math.cos(b), G = (x, z) => groundAt(x, z);
       LAST.tall.forEach((n, i) => { for (let j = 1; j < n; j++) { const [x, z] = lastAt(i, LAST.d + 0.115 + (i % 2) * 0.035), y = G(...lastAt(i, 0)) + j * LAST.h; M.strip([-0.38, 0, 0.38].map((u) => [x + tx * u, y, z + tz * u]), 0.04, C.score, 0.7, { n: N, ends: false }); } });
@@ -220,7 +221,7 @@ export class PitsDetail {
       { const [x, z] = lastAt(5.2, 1.12), [x1, z1] = lastAt(4.9, 0.85), y = G(x, z); this._spade(B, [x, y - 0.03, z], [x1, y + 1.14, z1], Math.atan2(N[0], N[2]) + 0.2); }
       for (const u of [-0.17, 0.17]) { const [x, z] = lastAt(3.6 + u / LAST.w, 1.3); M.spot(x, G(x, z), z, 0.15, 0.22, C.damp, 0.75, { soft: 0.6, seg: 12, seed: 3, at: G }); }
       { const [x, z] = lastAt(3.6, 1.25); M.spot(x, G(x, z), z, 0.75, 0.55, C.polish, 0.4, { soft: 0.7, seg: 14, seed: 6, at: G }); }
-      for (let i = 0; i < 22; i++) { const [x, z] = lastAt(3 + hash(i) * 3.4, 0.95 + hash(i * 3.1) * 0.8), s = 0.025 + 0.06 * hash(i * 7.7) ** 2; B.add(new THREE.IcosahedronGeometry(s, 0), i % 3 ? '#b9ad97' : '#a8654a', x, G(x, z) + s * 0.4, z, { ry: i, sy: 0.7, vary: 0.16, seed: i }); }
+      for (let i = 0; i < 22; i++) { const [x, z] = lastAt(3 + hash(i) * 3.4, 0.95 + hash(i * 3.1) * 0.8), s = 0.025 + 0.06 * hash(i * 7.7) ** 2; S.add(new THREE.IcosahedronGeometry(s, 0), i % 3 ? '#b9ad97' : '#a8654a', x, G(x, z) + s * 0.4, z, { ry: i, sy: 0.7, vary: 0.16, seed: i }); }
       const [lx, lz] = lastAt(3.4, 1.75), [kx, kz] = lastAt(3.7, 0.3); this.lastPos = new THREE.Vector3(lx, G(lx, lz) + 0.7, lz); this.lastLook = new THREE.Vector3(kx, G(kx, kz) + 0.9, kz); }
   }
 
