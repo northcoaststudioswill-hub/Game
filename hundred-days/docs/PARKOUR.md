@@ -38,3 +38,22 @@ This round makes it flow, and gives it a place no other city has.
   **lines** owns `move/routes.js`, `move/high*.js`, new `move/still-path.js`, `move/runs.js`, world pieces, surges, chases, high post, ghosts, Tamsin's run.
   feel's first commit is working stubs of the contract and one bar, one pole and one awning in the plaza to test with.
 - Interface follows `LOOK.md`: few words, no boxes, no meters. Nothing here blocks the story. Plaza draw cost may rise at most 3%.
+
+## As built: how she moves
+- **One rule:** hold the button to hold on, let go to go. A tap is as good: she takes hold of what the leap was plainly for, and the next tap sends
+  her on. `move/mover.js` walks, leaps, vaults, climbs and lands; `move/tricks.js` has walls, bars, poles, hanging, cloth, coming down on
+  somebody, and `flow`. The table `EASE` at its top, and `HELP` in the mover, are all that the Climbing help setting changes: how near is near
+  enough. With it off, a catch must be held or pressed for; with "a lot", what a leap was for is caught by itself.
+- **A leap is worked out before it is made** (`plan`, `_reachFor`): small turns and changes of pace are tried, and the surest thing to come down on or
+  take hold of wins. A press a little early waits for the edge or the bar, a little late still counts (`grace`). Off a wall, a bar or a pole she only bends
+  for something worth reaching (`_aim`).
+- **Nothing is dead:** a press in the second half of any move is kept for the end of it; a roll can be leapt out of; a press before landing leaps
+  on the very next frame. A roll that was meant (held, or pressed as she lands) loses no speed and doesn't hurt from up to about 6.6 m.
+- **Leaning and hanging** are `env.tilt` (degrees, animator.js) over the clip's own line; hands and feet go to real edges through `env.reach`.
+- **`flow`** is fed by `did(kind, clean)`. It gives a tenth more pace, a little more reach and height, a wider lens, a scarf that lifts, and the courier's
+  round in the music (`CUES.run`, `Score._stride`): bass, then tune, then the second line; every move is a note in it, on the half beat.
+- **The camera** (`Mover.view`, `FollowCam`): from the open side of a wall, behind a swing, over the edge and down a pole, round to face her when
+  she lets herself down. `auto.wide` stands back for things that need seeing whole, further on an upright screen.
+- **Down on somebody:** `move.prey = { pos, struck }`, strike in the air; a fight begun in `struck` opens with the blow.
+- **Tools:** `tools/flow.cjs` (every move, by pad and by thumb, three skills, three settings; `--shot` for strips; `--monkey` for lost or stuck),
+  `tools/gym.js` (things to climb on), `tools/climb.cjs` (one scenario, frame by frame).
