@@ -47,7 +47,7 @@ export class Run {
     this.X = X; this.e = e; this.G = X.G; this.T = X.T(e.d); this.m = e.m; this.phase = 'call'; this.time = 0; this.watched = 0; this.stood = 0; this.i = 0; this.tasks = null;
     this.near = this.close = this.taken = this.gone = this.set = false; this.d = 999;
     this.cast = new Map(); this.things = new Map(); this.up = new Map(); this.back = [];
-    this.B = X.place(val(e.m.at, this.T)); if (!this.B) { this.dead = true; return; }
+    this.B = X.place(val(e.m.at, this.T)); if (!this.B || this.G.still?.at(this.B.pos) > 0.5) { this.dead = true; return; } // (nowhere to do it: no door any more, or the Stillness has it)
     for (const [k, q] of Object.entries(val(e.m.cast, this.T) || {})) this.cast.set(k, { k, posed: q !== null, inside: q === 'in', q: q && typeof q === 'object' && !Array.isArray(q) ? q : { at: q }, on: false, carries: null });
     this.steps = this._list(val(e.m.play, this.T)); this.len = length(this.steps); this.props = val(e.m.props, this.T) || {};
   }
@@ -95,20 +95,27 @@ export class Run {
     E.floor = (x, z) => { const f = F.floor(x, z, at + 0.9); if (Math.abs(f - at) < 1.3) at = f; return at; }; E.ground = () => ({ y: at, n }); c.body.pos.y = y; this.up.set(c, was);
   }
   _down(c) { const w = this.up.get(c); if (w) [c.env.floor, c.env.ground] = w; this.up.delete(c); }
+  /** Late, and nobody is watching: as far along the way as she can't see. */
+  _hurry(c) {
+    const G = this.G; if (seen(G, c.pos)) return; const at = c.pos.clone(), p = new THREE.Vector3(); let n = 0;
+    for (; n < c.path.length; n++) { const q = c.path[n], d = flat(at, q); if (q.portal) return; let ok = true; for (let i = 1, k = Math.ceil(d); i <= k; i++) { p.set(at.x + (q.x - at.x) * i / k, 0, at.z + (q.z - at.z) * i / k); p.y = G.world.floor(p.x, p.z); if (seen(G, p)) { ok = false; break; } c.body.pos.copy(p); } if (!ok) break; at.copy(q); }
+    c.path.splice(0, Math.min(n, c.path.length - 1));
+  }
   /** Somebody is sent for. True once they are where they should be. */
   _call(E, h) {
     const c = this.c(E.k), G = this.G; if (!c) return false; const M = (E.mark ||= E.inside ? { pos: c.home?.door.outside, yaw: 0 } : this._mark(E)); if (!M?.pos) return false;
-    if (E.on && this.has(E.k)) { if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
-    E.on = false; if (!this._free(c, h)) return false; const far = !seen(G, M.pos), away = c.state === 'inside' || !seen(G, c.pos);
+    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && h > this.m.hours[0] - 0.2) this._hurry(c); if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
+    E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = !seen(G, M.pos), away = c.state === 'inside' || !seen(G, c.pos);
     if (E.inside) {
       if (c.state === 'inside' || away) { if (c.state !== 'inside') c._goInside(true); this._within(c); E.on = true; return true; }
       this._start(E.k, { pos: c.home.door.stand, yaw: c.home.door.yaw }); E.on = true; return false;
     }
-    const lead = away && far ? 0.35 : flat(c.pos, M.pos) / 15 + 0.3; if (h < this.m.hours[0] - lead) return false;
+    if (E.far === undefined || (this.ck2 = (this.ck2 || 0) + 1) % 40 === 0) { let a = c.pos, n = 0; for (const p of away && far ? [] : this.G.world.path(c.pos.clone(), M.pos.clone())) { n += flat(a, p); a = p; } E.far = n; } // (over the canal the way round is half as long again)
+    const slow = c.arch === 'elder', lead = away && far ? 0.35 : Math.min(2.4, E.far / (slow ? 6.5 : 8) + 0.3), late = !slow && (E.far > 15 || h > this.m.hours[0]); if (h < this.m.hours[0] - lead) return false;
     if (M.high || (far && away)) { if (!far || !away) return false; if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; return false; }
-    if (c.state === 'inside') { if (c.home && seen(G, c.home.door.outside)) c._exitHome(); else { c.body.setVisible(true); if (c.home) c.body.pos.copy(c.home.door.outside); c.state = 'idle'; c.timer = 9; } return false; }
-    if (c.state === 'seated') { c._release(); c.state = 'standup'; c.body.play('standUp', { fade: 0.25 }); return false; }
-    this._start(E.k, M); E.on = true; return false;
+    if (c.state === 'inside') { if (c.home && seen(G, c.home.door.outside)) { c._exitHome(); E.up = true; } else { c.body.setVisible(true); if (c.home) c.body.pos.copy(c.home.door.outside); c.state = 'idle'; c.timer = 9; } return false; }
+    if (c.state === 'seated') { c._release(); c.state = 'standup'; c.body.play('standUp', { fade: 0.25 }); E.up = true; return false; }
+    this._start(E.k, M, { run: late ? 0.5 : 0 }); E.on = true; return false;
   }
 
   /* ------------------------------------------------------------ things */
@@ -123,7 +130,7 @@ export class Run {
     return th;
   }
   _setThings() { for (const id of Object.keys(this.props)) { this.X.lend(this.e.d, id, true); const th = this._prop(id); if (th.at === null) th.m.visible = false; else if (typeof th.at === 'string' && (this.cast.has(th.at) || th.at === 'ilse')) this.give(id, th.at, th.o.hand, th.o.over); else this.putDown(id, th.at, th.yaw); } }
-  _body(k) { return k === 'ilse' ? this.G.player.body : this.c(k)?.body; }
+  _body(k) { return k === 'ilse' ? this.G.player.body : (this.c(k) || this.G.low.person(k))?.body; }
   /** Into somebody's hands. hand: 'R', 'L', or both arms, 'B'. over: how the arms are held. */
   give(id, k, hand, over) {
     const th = this._prop(id); if (!th) return; this._loose(th); th.m.visible = false; hand ||= th.o.hand || (th.held && !th.held.startsWith('st_') ? 'R' : 'B'); th.in = k;
@@ -201,12 +208,11 @@ export class Run {
   }
   /** In at their own door. */
   _goIn(k) {
-    const c = this.c(k), d = c?.home?.door; if (!d || !this.has(k) || c.state === 'inside') return () => true; let on = 0, t = 0; const E = this.cast.get(k); E.going = true;
-    const step = () => {
-      t += this.dt; if (!this.has(k) && on < 2) return true; if (c.state === 'inside') { this._within(c); return true; } if (t > 14) { c._goInside(true); this._within(c); return true; }
+    const c = this.c(k), d = c?.home?.door; if (!d || !this.has(k) || c.state === 'inside') return () => true; let on = 0, t = 0; const E = this.cast.get(k); E.going = true; // (going in lets go of them for a moment)
+    return () => {
+      t += this.dt; if (!this.has(k) && on < 2) { E.going = false; return true; } if (c.state === 'inside') { this._within(c); E.going = false; return true; } if (t > 14) { c._goInside(true); this._within(c); E.going = false; return true; }
       if (!on) { on = 1; this._start(k, { pos: d.stand, yaw: d.yaw }); } else if (on === 1 && c.state === 'station') { on = 2; if (E.carries) c.body.overlay(null, 0.2); this._enter(c); } return false;
     };
-    return () => { const over = step(); if (over) E.going = false; return over; };
   }
   _comeOut(s) {
     const k = s.out, c = this.c(k), d = c?.home?.door; if (!d || !this.has(k) || c.state !== 'inside') return () => true; let t = 0, on = 0;
@@ -257,7 +263,8 @@ export class Run {
     if (G.dialog || G.fadeTo || G.fight?.busy) return;
     if (this.phase !== 'play') {
       if (h >= h1) return this.finish(); if (ctx.fast >= 10) { if (this.near && this.phase === 'wait' && h >= h0) G.wait.stop(); return; }
-      if ((this.ck = (this.ck || 0) - dt) > 0) return; this.ck = 0.2; let ready = true;
+      if ((this.ck = (this.ck || 0) - dt) > 0 && ![...this.cast.values()].some((E) => E.up)) return; this.ck = 0.2; // (whoever is getting up is met before they sit down again)
+      let ready = true;
       for (const E of [...this.cast.values()]) { const c = this.c(E.k), maybe = E.q.maybe && h > h0 && !E.on; if (!E.posed || maybe) { if (!maybe && (!c || c.stopped)) ready = false; } else if (!this._call(E, h)) ready = false; }
       this.phase = ready ? 'wait' : 'call'; if (ready && !this.set && !seen(G, this.B.pos)) { this.set = true; this._setThings(); }
       if (ready && h >= h0 && ((this.close && !G.action.busy) || (this.d < 45 && h > h1 - this.len / 13))) this._begin(); return;
@@ -272,15 +279,15 @@ export class Run {
   /** Somebody has been called away in the middle of it. */
   broken() {
     this.tries = (this.tries || 0) + 1; if (this.taken || this.watched > this.len * 0.5 || this.G.hour > this.m.hours[1] - 0.25 || this.tries > 2) return this.finish();
-    this._let(); this.phase = 'call'; this.set = this.gone = this.spoke = false; this.stood = this.shy = 0; for (const E of this.cast.values()) { E.on = false; E.carries = E.mark = null; }
+    this._let(); this.phase = 'call'; this.set = this.gone = this.spoke = false; this.stood = this.shy = 0; for (const E of this.cast.values()) { E.on = E.going = false; E.carries = E.mark = null; E.far = undefined; E.up = false; }
   }
-  finish() { if (this.phase === 'over') return; const saw = this.phase === 'play' && this.watched > 1 && this.watched > Math.min(this.time, this.len || this.time) * 0.5; this.X.settle(this.e, saw ? 'saw' : 'missed'); this.stop(); }
+  finish() { if (this.phase === 'over') return; const all = this.i >= this.steps.length ? this.time : Math.max(this.len, this.time), saw = this.phase === 'play' && this.watched > 1 && this.watched > all * 0.5; this.X.settle(this.e, saw ? 'saw' : 'missed'); this.stop(); }
   stop() { this._let(); this.phase = 'over'; }
   /** Everybody goes back to their day, and the things go when she isn't looking. */
   _let() {
     const G = this.G; for (const th of this.things.values()) { const held = !!th.in, e = { m: th.m, o: th.b }; th.b = null; this._loose(th); if (th.m.visible && !held && seen(G, th.m.position)) this.X.linger.push(e); else this.X._drop(e); } for (const id of this.things.keys()) this.X.lend(this.e.d, id, false); this.things.clear(); if (this.mine) { G.player.body.hands = null; this.mine = null; }
     for (const E of this.cast.values()) {
-      const c = this.c(E.k); if (!c) continue; c.body.hands = null; const high = this.up.has(c); if (high) this._down(c); if (c.doing?.strand !== this) continue; if (c.chatWith) { c.doing = null; c.actKey = null; continue; }
+      const c = this.c(E.k) || this.G.low.person(E.k); if (!c) continue; c.body.hands = null; const high = this.up.has(c); if (high) this._down(c); if (c.doing?.strand !== this) continue; if (c.chatWith) { c.doing = null; c.actKey = null; continue; }
       if (high) { c.doing = null; c.placeForHour(G.hour); } else if (c.state === 'inside' || BUSY.includes(c.state)) { c.doing = null; c.actKey = null; } else { G.life._finish(c); c.actKey = null; }
     }
     this.back = []; this.tasks = null;

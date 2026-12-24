@@ -12,7 +12,7 @@ export class Ending {
   get open() { return !this.el.hidden; }
   /** e: the ending; over: what was written down of the life (loop/). A short page first; the whole of it for whoever wants it. */
   tell(e, over) {
-    const P = e.paras, gone = P.findIndex((p, i) => i > 0 && i < P.length - 1 && /stopped before|wasn’t there|missing|lost/.test(p)), short = P.length > 5 && !over?.out ? [P[0], P[1], ...(gone > 1 ? [P[gone]] : []), P[P.length - 1]] : P;
+    const P = e.paras, gone = P.findIndex((p, i) => i > 0 && i < P.length - 1 && /stopped before|wasn’t there|missing|lost/.test(p)), short = P.length > 5 && !over?.out ? [P[0], P[1], ...(gone > 1 ? [P[gone]] : []), ...(e.own ? [e.own] : []), P[P.length - 1]] : P;
     const more = $('#endMore'), out = !!over?.out; more.hidden = short.length === P.length; more.onclick = () => { more.hidden = true; more.classList.remove('padfocus'); $('#endText').textContent = [...P, ...tail].join('\n'); };
     const tail = out ? [] : ['And then, very faintly, fourteen seconds to the turn. A kettle. Your own ceiling.'];
     $('#endText').textContent = [...short, ...tail].join('\n'); words($('#restart'), out ? 'Begin again' : 'Wake up');

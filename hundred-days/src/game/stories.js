@@ -378,7 +378,7 @@ export class Stories {
     for (const [id, c] of want) {
       let sp = this.sprites.get(id);
       if (!sp) { sp = iconSprite('star'); this.group.add(sp); this.sprites.set(id, sp); }
-      sp.position.copy(c.pos).setY(c.pos.y + c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.2 + id.length) * 0.03);
+      sp.visible = !c.doing?.strand; sp.position.copy(c.pos).setY(c.pos.y + c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.2 + id.length) * 0.03);
     }
   }
 

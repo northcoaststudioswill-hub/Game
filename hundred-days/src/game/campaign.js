@@ -530,6 +530,7 @@ export class Campaign {
     // what would lapse if the days went by, said plainly before the choice
     const lapse = later.filter((b) => lastDay(b) < next);
     if (!held && lapse.length && next > day + 1) lines.push(`<p><b>If you let the days go by, you’ll miss this.</b> ${lapse.map((b) => this.shortOf(b)).join('. ')}.</p>`);
+    const missed = !held && next > day + 1 ? G.strands.between(day, next) : []; if (missed.length) lines.push(`<p>And ${missed.slice(0, 2).join('; ')}. Only if you like.</p>`);
     const opts = [];
     const stay = (u) => [`Stay in until ${clock(u.h)}: ${u.what}`, () => { G.closeDialog(); G.fadeOut(() => { G.wait.skip(u.h); if (G.player.state !== 'seated') G.player.state = 'free'; G.save(); }); }];
     if (soon.length && (held || early)) opts.push(...soon.slice(0, 2).map(stay));
