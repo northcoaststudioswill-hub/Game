@@ -57,14 +57,15 @@ function updateEnemy(e, dt) {
     else if (T.ranged) {
       // gunners look for cover: the far side of something solid, five to eleven metres from her
       e.coverT = (e.coverT || 0) - dt;
-      if (e.coverT <= 0) { e.coverT = 2.5; e.cover = null; let best = 1e9;
+      if (e.coverT <= 0) { e.coverT = 2.5; e.cover = null; let best = G.t < (e.noCov || 0) ? -1 : 1e9;
         for (const b of blockers) { if (b.on === false) continue; const bw = b.x1 - b.x0, bd = b.z1 - b.z0; if (bw > 5 || bd > 5) continue;
           const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, pd = Math.hypot(cx - player.x, cz - player.z); if (pd < 5 || pd > 11) continue;
           const ux = (cx - player.x) / pd, uz = (cz - player.z) / pd, px = cx + ux * (Math.max(bw, bd) / 2 + .7), pz = cz + uz * (Math.max(bw, bd) / 2 + .7);
           const ed = Math.hypot(px - e.x, pz - e.z); if (ed < best && ed < 9 && inWalk(px, pz, .4)) { best = ed; e.cover = { x: px, z: pz }; } } }
       const cd_ = e.cover ? Math.hypot(e.cover.x - e.x, e.cover.z - e.z) : 0;
       const want = e.cover && cd_ > .6 ? 2 : d < 5 ? -1 : d > 9 ? 1 : 0;
-      if (want === 2 && d > 2.5) { sp = T.speed; mvA = Math.atan2(e.cover.x - e.x, e.cover.z - e.z); if (e.cd > 0) {} } else
+      e.covT = want === 2 ? (e.covT || 0) + dt : 0; if (e.covT > 2.6) { e.covT = 0; e.cover = null; e.noCov = G.t + 8; } // can't get there: he stops trying and shoots from where he is
+      if (want === 2 && d > 2.5) { sp = T.speed; mvA = e.cover ? Math.atan2(e.cover.x - e.x, e.cover.z - e.z) : toP; } else
       if (d < 1.9 && e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; gunClose(e); }
       else if (want && want !== 2) { sp = T.speed * want; }
       else if (e.cd <= 0 && attackers() < 2) { e.state = 'aim'; e.st = 0; }
