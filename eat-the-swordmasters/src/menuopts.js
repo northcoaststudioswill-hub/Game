@@ -303,8 +303,8 @@ export class Options {
         yes('There is a pad', c.I.padsOf().length > 0),
       ),
       m.rows(
-        m.row('saves', 'Saves', 'Three of you, and how to take one somewhere else', '', () => c.go('saves'), { id: 'o-saves' }),
-        m.row('about', 'What is in it, and who made it', null, '', () => c.go('about'), { id: 'o-about' }),
+        m.row('saves', 'Saves', 'Three of you, and how to take one somewhere else', '', () => c.ship.saves(), { id: 'o-saves' }),
+        m.row('about', 'What is in it, and who made it', null, '', () => m.open('news', null, 'note'), { id: 'o-about' }),
       ),
       el('p', 'mnote', 'Options belong to this machine and not to a save. All three of you share them.'),
       m.line(

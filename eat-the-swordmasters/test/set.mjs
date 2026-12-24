@@ -188,6 +188,17 @@ if (part('opts')) {
   ok('clicking away stops it, unless it is told not to', w.away === 'held' && !w.on, [w.away, String(w.on)]);
   ok('help with aim: without it you cut where you are facing', w.aim[0] > 0.9 && w.aim[1] < -0.9, w.aim);
   ok('one ear', w.mono === 1);
+  const to = await p.evaluate(() => {
+    const M = __ets.menu;
+    return ['o-saves', 'o-about'].map((id) => {
+      while (M.on) M.back();
+      M.open('options', null, 'copy');
+      const b = document.getElementById(id) || (M.tabs().some((q) => (M.to(q.id), document.getElementById(id))), document.getElementById(id));
+      b.click();
+      return [M.top.id, M.tab, M.stack.length];
+    });
+  }); // prettier-ignore
+  ok('what options lead to is there, and comes back to them', to[0][0] === 'saves' && to[1].join() === 'news,note,2', to);
   // thirty: half the frames of a screen that shows sixty, and the fight goes just as fast. The page is given a clock of its own to go by
   const rate = async (fps) => {
     const p = await open(b, { still: false, save: { ...MID, opt: { setFps: fps } }, viewport: { width: 320, height: 200 } });

@@ -2509,7 +2509,6 @@ const sets = new Sets(menu, {
   paused: () => paused,
   has: (k) => unfold.has(k),
   title: () => diffUI(),
-  go: (k) => (menu.S[k] ? menu.open(k) : ship[k]()), // whatever has not become a page yet
   gone: () => (lastH = ''),
   taught: () => !!sv2().tutDone,
   homes: () => unfold.pace.homes,
