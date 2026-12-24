@@ -3249,6 +3249,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var x = lerp(lerp(-0.1 - 0.42 * sw, -0.28 - 0.3 * sw, k2), -0.9 - 0.12 * sw, k3), z = lerp(lerp(0.3 + 0.22 * k1, 1.0, k2), 0.85 + 0.3 * Math.sin(a * 0.5 + sg), k3), el = lerp(lerp(-0.45 - 0.3 * k1, -1.45, k2), -0.7, k3);
       sh.rotation.set(x, 0, sg * z); n['elbow' + S].rotation.x = el; n['wrist' + S].rotation.x = 0.1 + 0.3 * k3;
     });
+    if (o.child) { n.shoulderR.rotation.set(-0.75 - 0.35 * k3, 0, 0.5); n.elbowR.rotation.x = -1.55; n.wristR.rotation.x = 0.3; n.shoulderL.rotation.set(-0.95 - 0.35 * k3, 0.35, 0.22); n.elbowL.rotation.x = -1.35; } // (lead) a child on the hip, held higher as the water comes up
     var liftH = lerp(0.07, Math.min(0.2, surf * 0.7 + 0.04), k1) * (1 - 0.78 * k2);
     gait(m, s, { vx: o.vx, vz: o.vz, lift: liftH, width: 0.085 + 0.035 * k2, drop: 0.015 + 0.03 * k1 + 0.02 * k2 + 0.08 * k4 + (o.lift || 0) / sc * k4, footY: -(o.lift || 0) / sc, z0: -0.1 * ln, duty: 0.6 + 0.05 * k2, strideK: 0.9 - 0.15 * k2, sway: 0.02 + 0.02 * k2 }, dt);
     m.curlL = m.curlR = 0.25;
@@ -6715,7 +6716,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         var idx = G.followers.filter(function (f) { return !f.leader; }).indexOf(e);
         var tr = G.trail, ti = Math.max(0, tr.length - 1 - (idx + 1) * 3), target = tr[ti] || [E.x, E.z];
         var dd = Math.hypot(target[0] - e.x, target[1] - e.z);
-        moveToward(e, target[0], target[1], Math.max(spdN, spd * 1.25) * (dd > 2.5 ? 1.4 : 1), dt);
+        var fsp = Math.max(spdN, spd * 1.25) * (dd > 2.5 ? 1.4 : 1), esp = Math.hypot(E.vx || 0, E.vz || 0); if (esp > 0.3 && dd < 0.8) fsp = Math.min(fsp, esp * (0.5 + dd * 1.3)); // close behind him they keep his pace, instead of running up and stopping
+        // already nearer to him than the spot on his trail they were making for: they wait for him, they do not walk back to it (and into the water)
+        if (dd > 0.12 && Math.hypot(E.x - e.x, E.z - e.z) < Math.min(0.95, Math.hypot(E.x - target[0], E.z - target[1]) * 0.85) && e.deck === E.deck && !e.sw && !E.sw) { e.vx *= Math.max(0, 1 - dt * 8); e.vz *= Math.max(0, 1 - dt * 8); if (esp < 0.3 || Math.hypot(e.vx, e.vz) < 0.1) { e.vx = e.vz = 0; } else { e.x += e.vx * dt; e.z += e.vz * dt; } }
+        else moveToward(e, target[0], target[1], fsp, dt);
       } else if (e.state === 'tag') {
         var L = leaderOf(e);
         if (!L || L.state === 'lost') { e.state = 'panic'; }
@@ -8204,6 +8208,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // beside a piece that runs into the walls he stands as near its end as the wall lets him, and takes hold there
     if (mode === 'side') { var pr = { x: st.x, z: st.z, r: (who.r || 0.3) + 0.03, deck: who.deck }; collide(pr); aS = (pr.x - P.cx) * P.u[0] + (pr.z - P.cz) * P.u[1]; st = lfStance(P, s, mode, n, sc, aS); }
     return { who: who, P: P, s: s, mode: mode, n: n, st: st, grip: lfGrip(P, s, mode, n, aS), w: 0, at: false, t: 0, hl: [0, 0, 0], hr: [0, 0, 0], hy: 0.2, strain: 0, dip: 0 }; }
+  function lfMakeRoom(Lf) { var st = Lf.st, h = Lf.who, E = G.ezra; for (var i = 0; i < G.ents.length; i++) { var o = G.ents[i]; if (o === h || o === E || o.deck !== h.deck || !alive(o) || o.carried || o.m.rd || o.plea || o.state === 'pinned' || o.state === 'trapped' || o.state === 'pocket') continue; var dx = o.x - st.x, dz = o.z - st.z, d = Math.hypot(dx, dz); if (d >= 0.7) continue;
+      if (d < 0.05) { dx = Math.sin(st.yaw); dz = Math.cos(st.yaw); dx = -dx; dz = -dz; d = 1; } var x0 = o.x, z0 = o.z; o.x += dx / d * 0.025; o.z += dz / d * 0.025; collide(o); if (Math.hypot(o.x - x0, o.z - z0) < 0.008) { o.x += -dz / d * 0.025; o.z += dx / d * 0.025; collide(o); } // against a wall: along it
+      if (!Lf.asked) { Lf.asked = 1; bark(h, ['Mind out. Let me in there.', 'Give me room.'][Math.floor(Math.random() * 2)], false); } } }
+  // the nearest pair of hands that can help with wreckage
+  function lfWreckMate(E) { var best = null, bd = 6; G.followers.concat(G.ents.filter(function (e) { return e.state === 'shadow'; })).forEach(function (f) { if (!alive(f) || f.deck !== E.deck || f.child || f.carried || f.m.rd || f.sw || f.id === 'ila') return; var d = dist(f, E); if (d < bd) { bd = d; best = f; } }); return best; }
   // walk him onto his mark and put his hands on it
   function lfLifterTick(Lf, dt, isE) {
     var e = Lf.who, st = Lf.st, P0 = Lf.P;
@@ -8211,7 +8220,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (Lf.mode === 'end') { lfHandPt(P0, Lf.grip.L, Lf.hl); lfHandPt(P0, Lf.grip.R, Lf.hr); var off = LF.T.stance * (e.m.fig.scale.y || 1) - 0.02; st.x = (Lf.hl[0] + Lf.hr[0]) / 2 + P0.u[0] * Lf.s * off; st.z = (Lf.hl[2] + Lf.hr[2]) / 2 + P0.u[1] * Lf.s * off; if (!isE && e.liftHelp && e.liftHelp.lf) { e.liftHelp.x = st.x; e.liftHelp.z = st.z; } }
     var dx = st.x - e.x, dz = st.z - e.z, d = Math.hypot(dx, dz), mv = Math.min(d, LF.T.walk * dt); Lf.t += dt;
     if (isE) { if (d > 1e-4) { e.x += dx / d * mv; e.z += dz / d * mv; } e.vx = e.vz = EZ.vx = EZ.vz = 0; EZ.slide = 0; Lf.at = d - mv < 0.12 || Lf.t > 0.7; NH_PEOPLE.turn(e.m, st.yaw, dt * 1.6); }
-    else { Lf.at = d < 0.16; if (Lf.at) { e.x += dx * Math.min(1, dt * 8); e.z += dz * Math.min(1, dt * 8); e.vx = e.vz = 0; NH_PEOPLE.turn(e.m, st.yaw, dt * 1.6); } }
+    else { // (someone standing on his mark steps out of the way; nearly there for a while is near enough: he squeezes in and takes hold)
+      if (d < 1.2) lfMakeRoom(Lf); Lf.nearT = d < 0.7 ? (Lf.nearT || 0) + dt : 0; Lf.at = d < 0.16 || Lf.nearT > 0.7;
+      if (Lf.at) { var hs = Math.min(d, Math.min(d * dt * 8, 1.4 * dt)); if (d > 1e-4) { e.x += dx / d * hs; e.z += dz / d * hs; } e.vx = e.vz = 0; NH_PEOPLE.turn(e.m, st.yaw, dt * 1.6); } }
     Lf.w = Math.max(0, Math.min(1, Lf.w + (Lf.at ? dt * 4.5 : -dt * 4))); lfHandPt(Lf.P, Lf.grip.L, Lf.hl); lfHandPt(Lf.P, Lf.grip.R, Lf.hr); Lf.hy = (Lf.hl[1] + Lf.hr[1]) / 2 - (e.sy || 0);
   }
   function lfHeftReq(Lf) { var e = Lf.who; return { kind: 'heft', hl: Lf.hl, hr: Lf.hr, hy: Lf.hy, hz: Math.hypot((Lf.hl[0] + Lf.hr[0]) / 2 - e.x, (Lf.hl[2] + Lf.hr[2]) / 2 - e.z), grip: Lf.w, strain: Lf.strain, dip: Lf.dip, rateIn: 7, rateOut: 4 }; }
@@ -8312,7 +8323,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function lfWreckBegin(E, p) {
     var P = p.lf || (p.lf = { g: p.g, kind: 'wreck', along: 'z', L: 2.4, hw: 0.17, cx: p.x, cz: p.z, u: [Math.sin(p.rot || 0), Math.cos(p.rot || 0)], h: [0, 0], v: [0, 0], legs: false, low: -1, dk: p.dk, prop: p });
     var ax = P.u[0], az = P.u[1], s = (E.x - p.x) * ax + (E.z - p.z) * az >= 0 ? 1 : -1, n = (E.x - p.x) * az - (E.z - p.z) * ax >= 0 ? 1 : -1;
-    var helper = G.followers.concat(G.ents.filter(function (e) { return e.state === 'shadow'; })).filter(function (f) { return alive(f) && f.deck === E.deck && !f.child && !f.carried && dist(f, E) < 4.5 && f.id !== 'ila'; })[0];
+    var helper = lfWreckMate(E);
     var C = { kind: 'wreck', p: p, P: P, E: lfLifter(E, P, s, 'side', n), H: null, k: 0, t: 0, done: false };
     if (p.coll && !p.lfBox) { p.lfBox = [p.coll.x0, p.coll.x1]; p.coll.x0 = p.x - 0.06; p.coll.x1 = p.x + 0.06; } // the two who lift it stand right up against it
     if (helper) { C.H = lfLifter(helper, P, -s, 'side', n); lfHelperSend(helper, C.H.st); bark(helper, ['I\'ve got this end.', 'Other end. I\'m coming.', 'Lift with your legs!'][Math.floor(Math.random() * 3)], false); } else think('Too heavy. It needs someone on the other end.', true);
@@ -8328,6 +8339,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     if (!keys.e || p.cleared || E.deck !== p.dk) { lfLetGo(C); G.holdT = 0; return false; }
     lfLifterTick(C.E, dt, true); if (C.H) { var hh = C.H.who; if (!alive(hh) || hh.deck !== E.deck || hh.carried) { lfHelperFree(C.H); C.H = null; } else { lfLifterTick(C.H, dt, false); hh.lfBody = C.H; } }
+    if (!C.H) { var mate = lfWreckMate(E); if (mate) { C.H = lfLifter(mate, P, -C.E.s, 'side', C.E.n); lfHelperSend(mate, C.H.st); C.sag = 0; bark(mate, ['Hold it- I\'m coming.', 'I\'ve got this end.'][Math.floor(Math.random() * 2)], false); } } // someone who turns up while he is straining at it takes the other end
     var other = !!(C.H && C.H.w > 0.9), cap = other ? 1 : 0.28;
     if (C.E.w > 0.6) C.k = Math.min(cap, C.k + dt / (other ? 2.2 : 3));
     if (!other && C.k >= 0.28 && !C.sag) { C.sag = 1; G.shake = Math.max(G.shake, 0.3); think(C.H ? 'Wait for the other end.' : ['It won\'t- I can\'t lift it alone.', 'Need someone on the other end of this.'][Math.floor(Math.random() * 2)], true); }
@@ -16256,6 +16268,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (w.ry == null || Math.abs(y - w.ry) > 0.45) w.ry = y; else w.ry += (y - w.ry) * Math.min(1, dt * 9);
     return w.ry;
   }
+  // how flat they may lie yet, by the depth for their height: the same crossing as Ezra's
+  function cwProne(w, d, dt) { if (!w) return 1; var q = d * SWIM.floatOn / (w.fl || SWIM.floatOn), g = ezSm((q - SWIM.proneAt) / (SWIM.proneFull - SWIM.proneAt)), k = w.prone || 0; return w.prone = g > k ? Math.min(g, k + dt * SWIM.proneIn) : Math.max(g, k - dt * SWIM.proneOut); }
   function cwBody(e, m, sp, swimming, d, t, dt) {
     if (!m.N || !NH_ANIM.body) return;
     var w = e.cw, E = G.ezra, near = e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 99, lo = NH_GFX.tier <= 1, req = null, sy = e.sy || 0, st = e.state;
@@ -16266,13 +16280,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else if (swimming) {
       if (near < (lo ? 9 : 16)) {
         if (cwFresh(w) && (w.k > 0.3 || w.under)) req = { kind: 'struggle', surf: 0.8, k: w.k, under: w.under, rateIn: 3, rateOut: 3 };
-        else req = { kind: 'swim', speed: sp, under: false, surf: cwFresh(w) && w.v < 0.5 ? 0.74 : 0.78, floor: sy - m.root.position.y, tow: !!e.carrying, hold: cwFresh(w) && w.hold > 0, rateIn: 3, rateOut: 3 };
+        else req = { kind: 'swim', speed: sp, under: false, surf: cwFresh(w) && w.v < 0.5 ? 0.74 : 0.78, floor: sy - m.root.position.y, tow: !!e.carrying, hold: cwFresh(w) && w.hold > 0, prone: cwProne(w, d, dt), rateIn: 2.6, rateOut: 3 };
       }
     } else if (cwFresh(w) && w.hold > 0 && d > 0.3 && near < 12) {
       var yaw = m.fig.rotation.y, wl = w.wall; req = { kind: 'brace', wx: wl ? wl[0] * Math.cos(yaw) - wl[1] * Math.sin(yaw) : null, wz: wl ? wl[0] * Math.sin(yaw) + wl[1] * Math.cos(yaw) : null, h: 0.95, hit: Math.min(1, w.flow / 1.6), rateIn: 6, rateOut: 4 };
-    } else if (d > 0.25 && near < (lo ? 6 : 10) && (m._lod === 0 || near < 4) && CW.ik < (lo ? 3 : 6) && !e.carrying && !e.act && !e.sc && !e.plea && (st === 'go' || st === 'panic' || st === 'tag' || st === 'follow' || st === 'idle' || st === 'shadow' || st === 'rescue' || st === 'goback' || st === 'wander' || st === 'search') && !(e.lowK > 0.3)) {
-      var lv = ezLocalV(e, m); CW.ik++; req = { kind: 'wade', d: d * SWIM.floatOn / (w ? w.fl : SWIM.floatOn), surf: d * VIS, vx: lv[0], vz: lv[1], rateIn: 4, rateOut: 4 };
+    } else if (d > 0.25 && near < (lo ? 6 : 10) && (m._lod === 0 || near < 4) && (CW.ik < (lo ? 3 : 6) || e.family) && !(e.carrying && !e.carrying.child) && !e.act && !e.sc && !e.plea && (st === 'go' || st === 'panic' || st === 'tag' || st === 'follow' || st === 'idle' || st === 'shadow' || st === 'rescue' || st === 'goback' || st === 'wander' || st === 'search') && !(e.lowK > 0.3)) {
+      var lv = ezLocalV(e, m); CW.ik++; req = { kind: 'wade', d: d * SWIM.floatOn / (w ? w.fl : SWIM.floatOn), surf: d * VIS, vx: lv[0], vz: lv[1], child: !!e.carrying, deep: 1, lift: Math.max(0, m.root.position.y - sy), rateIn: w && w.prone > 0.05 ? 2.2 : 4, rateOut: 4 };
     }
+    if (w && !swimming) w.prone = Math.max(0, (w.prone || 0) - dt * SWIM.proneOut);
     var w0 = NH_ANIM.body(m, req, dt, t); if (w0 > 0.02 && m.loco) m.loco.ok = false;
     if (cwFresh(w) && st !== 'towed') m.root.position.y = cwRootY(e, w, m, d, sy, swimming, t, dt);
   }
@@ -16805,8 +16820,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var S = ATT, T = S.T, m = e.m, r = m.root, want = 0, D = DECKS[e.deck];
     var hard = S.off || !r.visible || !D || r.parent !== D.group || !!m.rd || e.gettingUp || e.carried || e.shoulder || e.state === 'lost' || !m.head; // thrown, carried, gone, or not standing on this deck at all: let go of him at once
     if (hard) { m._tk = 0; if (m._tq) { r.quaternion.identity(); m._tq = 0; } if (isE) { S.ez.k = 0; S.ez.deg = 0; } return; }
-    var aflo = isE && EZ.afloat; // (afloat he lies along the water, which is level in the world: the ship is what tilts)
-    if (aflo && !EZX.perch && !G.vault) want = S.ang > 0.05 ? 1 : 0;
+    var aflo = isE ? EZ.afloat : CW.on && cwFresh(e.cw) && e.cw.afloat && e.state !== 'towed'; // (afloat he lies along the water, which is level in the world: the ship is what tilts)
+    if (aflo && !(isE && (EZX.perch || G.vault))) want = S.ang > 0.05 ? 1 : 0;
     else if (!(isE && G.vault) && S.ang > 0.05) {
       var a = m.head.matrixWorld.elements, b = r.matrixWorld.elements, hh = ((a[12] - b[12]) * S.nw.x + (a[13] - b[13]) * S.nw.y + (a[14] - b[14]) * S.nw.z) / (m.fig.scale.y || 1);
       want = attSm((hh - T.bodyLow) / (T.bodyHigh - T.bodyLow)); }
@@ -16815,7 +16830,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var deg = Math.min(S.ang * T.bodyK, aflo ? 40 : T.bodyMax) * k - (isE && !aflo ? S.stag * S.stag * Math.min(T.stagger, S.ang * 1.5) : 0), an = deg / 57.29578;
     if (!m._tq) { m._tq = 1; if (S.tilted.indexOf(m) < 0) S.tilted.push(m); }
     r.quaternion.setFromAxisAngle(S.ax, an);
-    var p = T.bodyPivot * (m.fig.scale.y || 1), sn = Math.sin(an); if (isE) { var pt = aflo ? SWIM.line + EZ.sub : p; m._tpv = m._tpv == null ? pt : m._tpv + (pt - m._tpv) * Math.min(1, dt * 5); p = m._tpv; } // afloat: about the point where he meets the surface // about the hips, not the heels: the head does not go into the uphill wall
+    var p = T.bodyPivot * (m.fig.scale.y || 1), sn = Math.sin(an); if (isE) { var pt = aflo ? SWIM.line + EZ.sub : p; m._tpv = m._tpv == null ? pt : m._tpv + (pt - m._tpv) * Math.min(1, dt * 5); p = m._tpv; } else if (aflo) p = 0.8; // afloat: about the point where he meets the surface // about the hips, not the heels: the head does not go into the uphill wall
     if (isE) { var hw = EZX.perch ? 1 : Math.max(EZX.hands.L.w, EZX.hands.R.w); m._tp = (m._tp == null ? 1 : m._tp) + ((1 - hw) - (m._tp == null ? 1 : m._tp)) * Math.min(1, dt * 10); p *= m._tp; } // a hand placed on the ship was placed before this shift: with a hand on something he turns about his feet
     if (isE || (Math.abs(r.position.x - e.x) < 1e-5 && Math.abs(r.position.z - e.z) < 1e-5)) { r.position.x += p * sn * S.ax.z; r.position.z -= p * sn * S.ax.x; }
     if (isE) { S.ez.k = k; S.ez.deg = deg; }

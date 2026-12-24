@@ -3045,6 +3045,7 @@ dl.facts dd { margin: 0; }
       var x = lerp(lerp(-0.1 - 0.42 * sw, -0.28 - 0.3 * sw, k2), -0.9 - 0.12 * sw, k3), z = lerp(lerp(0.3 + 0.22 * k1, 1.0, k2), 0.85 + 0.3 * Math.sin(a * 0.5 + sg), k3), el = lerp(lerp(-0.45 - 0.3 * k1, -1.45, k2), -0.7, k3);
       sh.rotation.set(x, 0, sg * z); n['elbow' + S].rotation.x = el; n['wrist' + S].rotation.x = 0.1 + 0.3 * k3;
     });
+    if (o.child) { n.shoulderR.rotation.set(-0.75 - 0.35 * k3, 0, 0.5); n.elbowR.rotation.x = -1.55; n.wristR.rotation.x = 0.3; n.shoulderL.rotation.set(-0.95 - 0.35 * k3, 0.35, 0.22); n.elbowL.rotation.x = -1.35; } // (lead) a child on the hip, held higher as the water comes up
     var liftH = lerp(0.07, Math.min(0.2, surf * 0.7 + 0.04), k1) * (1 - 0.78 * k2);
     gait(m, s, { vx: o.vx, vz: o.vz, lift: liftH, width: 0.085 + 0.035 * k2, drop: 0.015 + 0.03 * k1 + 0.02 * k2 + 0.08 * k4 + (o.lift || 0) / sc * k4, footY: -(o.lift || 0) / sc, z0: -0.1 * ln, duty: 0.6 + 0.05 * k2, strideK: 0.9 - 0.15 * k2, sway: 0.02 + 0.02 * k2 }, dt);
     m.curlL = m.curlR = 0.25;
