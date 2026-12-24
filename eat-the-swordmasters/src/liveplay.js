@@ -34,10 +34,15 @@ export class Live {
   // the hour and the weather where you are, or null for the ordinary day everything was drawn on
   air() {
     if (this.force) return this.force;
-    const r = this.c.run;
+    let r = this.c.run;
+    if (r && r.pellrun && !r.ring) r = this.pellDay(r); // Pell walks through the same weather. It is only looked at: nothing below ever starts for them
     if (!r || r.ring || r.below || r.rush || r.kidL || !r.live || !r.live.q) return null;
     const q = R.airOf(r);
     return q.h === 'day' && q.w === 'clear' ? null : { ...q, a: R.hash(r.live.s, 'a') < 0.5 ? 1 : -1 };
+  }
+  pellDay(r) {
+    const s = [...JSON.stringify([r.seats, r.way])].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 999983, 7);
+    return { floor: r.floor, room: r.room, live: { q: 2, h: s % 4, s } };
   }
   // ------------------------------------------------------------ a hunt
   began(run) {
@@ -78,6 +83,7 @@ export class Live {
     N.loud = 0;
     N.won = -1;
     if (run.ring || run.rush || run.below || run.kidL || !W.lives) return;
+    if (run.pellrun) return ((this.tally = null), this.places.put(id, v, sim.A, null));
     const early = c.homes() < 1,
       odd = sim.A.id && sim.A.kind === 'bar',
       q = early || odd ? null : R.hidden(key, air, this.L.pins);
@@ -191,7 +197,7 @@ export class Live {
       this.tally.on(v, sim);
       if (this.board) this.mark(v.k === 'clear');
     }
-    if (v.k === 'clear') this.built({ k: 'room', hurt: this.tally && this.tally.hurt });
+    if (v.k === 'clear' && this.tally) this.built({ k: 'room', hurt: this.tally && this.tally.hurt });
     if (v.k === 'swing') this.swung = 1;
     const T = this.places.thing;
     if (v.k === 'swing' && T && !T.gone) {

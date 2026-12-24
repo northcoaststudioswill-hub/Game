@@ -7,6 +7,7 @@
 //          tale (the page of the story that is waiting), muts, arts (how many you have now), fell (deaths in this room), ended (seen an ending), ripe (an art is ready to change), has(id)
 //   since  2 or 3 for anything new since the first round. People with older saves meet those one at a time too; the rest they already have
 // Higher in the table goes first. Never more than one a beat: a beat is a fight begun, or a time you come home.
+const deaf = (o, k) => (o && o[k]) || 0; // whatever is not there is none
 export const STEPS = [
   // the first hunt. Rooms are 1, 2, 3 and a master, then 5, 6, 7
   { id: 'shell', at: 'door', when: (c) => c.rooms >= 2 }, // the first time there is more than one way on
@@ -52,6 +53,8 @@ export const STEPS = [
   { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
   // the way on past the chair: for somebody who has been to it twice, and has had a look at everything else
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
+  // the scabbard has been put out to air, and there is a light on in it (pell*.js). Only for somebody Pell has said all of it to
+  { id: 'pellrun', at: 'home', since: 3, when: (c) => c.ended && deaf((c.led || {}).pell, 'n') >= 5 && deaf((((c.led || {}).tale || {}).arc || {}).pell, 'i') >= 4 }, // prettier-ignore
 ];
 export const ROUND = 2; // which round of work this is. Old saves have everything from before it
 export const blank = () => ({ v: 1, rooms: 0, homes: 0, open: {}, all: 0, last: -1 });

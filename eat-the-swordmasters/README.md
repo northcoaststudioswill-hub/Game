@@ -60,6 +60,8 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 
 - `src/liverules.js`: hours, weather and what they do to a fight; what is hidden, the slates, the tide, the light (rules, no DOM). `src/livetalk.js`, `src/liveevenings.js`, `src/livearcs.js`: its words
 - `src/livesky.js`, `src/liveplaces.js`, `src/livesound.js`: what weather looks and sounds like, and who else is there. `src/liveshore.js`: all of it on the sand. `src/liveplay.js` glues it to `main.js`
+- `src/pelldata.js`, `src/pellsim.js`, `src/pellrun.js`, `src/pellslime.js`: being Pell, a second game from the other side: every blade's three draws, what is found and folded and mended; the fight (`PellSim`, the same room with other hands); the climb, its doors and what lasts; and you, as somebody who has to stand in front of you. No DOM
+- `src/pelltalk.js`: every word of it. `src/pellrig.js` the scabbard, whoever lives in it, all 38 blades and the wet one; `src/pellscenes.js` the inside of the scabbard, the story's pictures and what stands about on the stair; `src/pellsound.js`, `src/pellscore.js` its sounds and its one tune. `src/pellplay.js` is the one object `main.js` talks to
 
 Tests:
 - `node test/live.mjs` (`220 table` for who wins in what), `node test/livepage.mjs` (`PART=sky|hidden|shore|evening|light|badly`): weather, hidden things, slates, evenings and the light by rule, and then in the page, done properly and done badly
@@ -88,6 +90,7 @@ Tests:
 - `node test/talesound.mjs`: swords that differ, hits on time, music that takes minutes to come round, a band that follows the fight
 - `node test/samples.mjs`: the list of possible recordings, and stand-in MP3s made for the test: on the dot, looped, as loud as asked, and nothing lost without them
 - `node test/upper.mjs`, `node test/upperpage.mjs`: bots climb from the bottom to the top of floor eight, every end for every kind of life, every fight written down and read back; the same in the page, left and picked up on each floor, on three screens. `node test/upper.mjs 16 table` prints win rates and minutes a floor
+- `node test/pell.mjs`, `node test/pellpage.mjs`: Pell by bots (every blade, every find, climbs by four kinds of hands, every fight read back, doing it badly nine ways); the same in the page, found by knocking, both ways it ends, left at every kind of place, three screens. `node test/pellbot.mjs 12 swim` prints minutes and falls for each room and person
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture
@@ -111,4 +114,5 @@ Rules the design keeps:
 - The student never blocks you, never kills, never breaks a stance, and never stands on a mark that is not for it. It can only spend a share of the harm you do, so it is worth 10 to 15% of a room to anybody.
 - `MASTERS.kid`, `TECHS.kid` and `LESSONS.kid` exist but do not enumerate, so nothing that lists masters needs to know about them.
 - `led.tide` is one object: `best`, `done`, `set`, `heard` (clues), `met` (strangers), `freed`, `open`, `below`. `run.after` turns all of it on.
+- Being Pell is `led.pellrun`, all of it, and the climb in progress is `led.pellrun.run`: it never touches `run`. A sim is Pell's if `sim.pellrun`. What Pell has is `sim.p.pell` (and goes in a tape); what is only true for a fight is `sim.p.pl`.
 - A journey along the coast is `run.road` inside the ordinary saved run, and `led.road` is what lasts of it. `sim.A` is the ground being fought on: use it, never a fixed size.

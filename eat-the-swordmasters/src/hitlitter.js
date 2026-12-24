@@ -94,7 +94,7 @@ export class Litter {
         stencilFunc: THREE.EqualStencilFunc,
         stencilRef: 0,
         stencilZPass: THREE.IncrementStencilOp,
-        uniforms: { uL: G.uL, uC: G.uShCol },
+        uniforms: { uL: G.uLs, uC: G.uShCol },
         vertexShader: `uniform vec3 uL;void main(){vec3 w=position;w.xz-=uL.xz/uL.y*max(w.y,0.);w.y=.02;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
         fragmentShader: `uniform vec3 uC;void main(){gl_FragColor=vec4(uC,.34);}`,
       });
