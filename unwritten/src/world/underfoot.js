@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { TAU, clamp01, makeRng, noise2, smoothstep } from '../core/math.js';
 import { ROW } from './strata.js';
+import { own } from './close.js';
 import { lowMats, looseMat, detail } from '../low/ground/mat.js';
 import { fillTiles } from '../low/ground/tex.js';
 import * as S from '../low/ground/shapes.js';
@@ -36,12 +37,13 @@ export function grounded(geo, floorD, pan = 1) {
 export const nearMats = lowMats;
 
 /** The valley's own ground (firstStratum.js) with the same near detail: its last line in the north and the mica in its sand,
- *  both of which the Low Country's version puts out, stay as they are. */
+ *  both of which the Low Country's version puts out, stay as they are. The valley is mostly ground, all of it in the open:
+ *  the detail goes 14 m out here, not 27, with the plainly filtered tiles (close.js); past that it could not be told from none. */
 export function valleyGround(mat) {
   detail(mat); const base = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
-    base.call(mat, sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace(/float lineZ = [^;]*;/, 'float lineZ = -41.6 + sin(vWPos.x * 0.21) * 0.22 + (nB.r - 0.5) * 0.06;').replace('float cut = 0.0 * dl; float cut0 = 1.0 -', 'float cut = 1.0 -').replace('* fg * 0.0;', '* fg * 6.5;');
+    base.call(mat, sh, r); const T = own(); sh.uniforms.uGrit = { value: T.grit }; sh.uniforms.uPan = { value: T.pan }; sh.uniforms.uRock = { value: T.rock };
+    sh.fragmentShader = sh.fragmentShader.replace('smoothstep(13.0, 27.0, dist)', 'smoothstep(8.0, 14.0, dist)').replace(/float lineZ = [^;]*;/, 'float lineZ = -41.6 + sin(vWPos.x * 0.21) * 0.22 + (nB.r - 0.5) * 0.06;').replace('float cut = 0.0 * dl; float cut0 = 1.0 -', 'float cut = 1.0 -').replace('* fg * 0.0;', '* fg * 6.5;');
   };
   mat.customProgramCacheKey = () => key + '+valley'; return mat;
 }

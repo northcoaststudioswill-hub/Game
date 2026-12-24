@@ -11,7 +11,7 @@ import { tiles } from '../low/ground/tex.js';
 
 const on = { value: 0 }, FAR = '10.0';
 // (the same tiles, read plainly: a wall is mostly met square on, and the ground's finer filtering costs four times the reads here)
-let _own = null, _most = 1; const own = () => { if (_own) return _own; const T = tiles(); _own = {}; for (const k of ['grit', 'pan', 'rock']) { const t = _own[k] = T[k].clone(); t.anisotropy = 1; t.version = 0; } return _own; };
+let _own = null, _most = 1; export const own = () => { if (_own) return _own; const T = tiles(); _own = {}; for (const k of ['grit', 'pan', 'rock']) { const t = _own[k] = T[k].clone(); t.anisotropy = 1; t.version = 0; } return _own; };
 let _up = false;
 export function setClose(yes) { const v = yes ? 1 : 0; if (_most === v) return; _most = v; if (!v) on.value = 0; }
 /** Tiles full: it comes up over half a second (main.js, each frame). */
