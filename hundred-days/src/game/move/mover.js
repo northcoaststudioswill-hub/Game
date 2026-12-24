@@ -246,8 +246,9 @@ export class Mover {
     if (this.coyote > 0 && this.buffer > 0) { this.buffer = 0; this.coyote = 0; const v = Math.hypot(this.v.x, this.v.z), q = this.plan(this.yaw, Math.max(v, 3.2), true); if (q) { this._launch(q); return; } }
     if (this.grace) { if ((this.grace.T -= dt) < 0) this.grace = null; else if (this.buffer > 0) { const w = this.grace.w; this.buffer = 0; this._kick(w, this._st); return; } }
     if (this.diving) { this.diving.t += dt; this.vy -= 5 * dt; } else if (input.hit?.('strike') && this.airT > 0.08) this._dive();
+    const drawn = this._drawIn(dt);
     // a hand on the stick bends an unaimed jump a little
-    if (!this.free && !this.goal && !this.dropping && this.airT < 0.75 && this._st.m > 0.3) { const v = Math.hypot(this.v.x, this.v.z), d = wrap(this._st.yaw - this.yaw); if (v > 1 && Math.abs(d) < 1.9) { this.yaw += clamp(d, -1, 1) * dt * 0.9; this.v.x = Math.sin(this.yaw) * v; this.v.z = Math.cos(this.yaw) * v; } }
+    if (!drawn && !this.free && !this.goal && !this.dropping && this.airT < 0.75 && this._st.m > 0.3) { const v = Math.hypot(this.v.x, this.v.z), d = wrap(this._st.yaw - this.yaw); if (v > 1 && Math.abs(d) < 1.9) { this.yaw += clamp(d, -1, 1) * dt * 0.9; this.v.x = Math.sin(this.yaw) * v; this.v.z = Math.cos(this.yaw) * v; } }
     if (this.free || this.airT > 0.75) { const s = this._stick(input); if (s.m > 0.3) { this.v.x += (Math.sin(s.yaw) * 2.6 * s.m - this.v.x) * Math.min(1, dt * 1.6); this.v.z += (Math.cos(s.yaw) * 2.6 * s.m - this.v.z) * Math.min(1, dt * 1.6); } }
     const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n;
     for (let i = 0; i < n; i++) {
@@ -465,11 +466,11 @@ export class Mover {
 
   /* ------------------------------------------------------------ lines */
 
-  _ropeAt() { const p = this.pos; return this.R.ropes.find((r) => { const d = Math.hypot(r.a.x - p.x, r.a.z - p.z); return d < 1.7 && r.a.y - p.y > 0.9 && r.a.y - p.y < 3.4; }) || null; }
-  _hook(r) {
-    const p = this.pos, x0 = p.x, y0 = p.y, z0 = p.z, q = onRope(r, 0.9 / r.len, V()), yaw = r.yaw, H = this.hands, s = Math.sin(yaw), c = Math.cos(yaw); this.stats.lines++; this.did('rope'); this.P.game.high?.seen('rope');
+  _ropeAt() { const p = this.pos, R = 1.7 + { off: 0, some: 0.35, lots: 0.6 }[this.help]; return this.R.ropes.find((r) => { const d = Math.hypot(r.a.x - p.x, r.a.z - p.z); return d < R && r.a.y - p.y > 0.9 && r.a.y - p.y < 1.7 + R; }) || null; }
+  _hook(r, at = 0.9) {
+    const p = this.pos, x0 = p.x, y0 = p.y, z0 = p.z, q = onRope(r, at / r.len, V()), yaw = r.yaw, H = this.hands, s = Math.sin(yaw), c = Math.cos(yaw); this.stats.lines++; this.did('rope'); this.P.game.high?.seen('rope');
     H.L.copy(q).add(_a.set(c * 0.07, 0.0, -s * 0.07)); H.R.copy(q).add(_a.set(-c * 0.07, 0.0, s * 0.07)); this.log?.push(['rope', r.id]);
-    this._do({ clip: 'spring', T: 0.42, yaw, fade: 0.12, at: (u, o) => { const k = smooth(0, 1, u); o.x = x0 + (q.x - x0) * k; o.z = z0 + (q.z - z0) * k; o.y = y0 + (q.y - 2.02 - y0) * k + 0.12 * Math.sin(k * Math.PI); }, hold: (u, R) => { const w = smooth(0.35, 0.8, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this._enter('rope'); this.r = r; this.t = 0.9 / r.len; this.speed = 2.2; this.P.body.play('zip', { fade: 0.2 }); } });
+    this._do({ clip: 'spring', T: 0.42, yaw, fade: 0.12, at: (u, o) => { const k = smooth(0, 1, u); o.x = x0 + (q.x - x0) * k; o.z = z0 + (q.z - z0) * k; o.y = y0 + (q.y - 2.02 - y0) * k + 0.12 * Math.sin(k * Math.PI); }, hold: (u, R) => { const w = smooth(0.35, 0.8, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this._enter('rope'); this.r = r; this.t = at / r.len; this.speed = Math.max(2.2, at > 1 ? 4 : 0); this.P.body.play('zip', { fade: 0.2 }); } });
     return true;
   }
   _rope(dt) {

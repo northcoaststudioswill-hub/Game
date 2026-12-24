@@ -44,6 +44,9 @@ export const Tricks = {
   /** The whole of her leans: degrees forward (x) and over to her right (z). k: how quickly. */
   _tilt(x, z, k = 1) { const E = this.P.env, T = (E.tilt ||= [0, 0, 0]); T[0] += (x - T[0]) * k; T[2] += (z - T[2]) * k; this.leaning = true; },
 
+  /** She had hold of it already when the press for it came: it's a holding on, not a letting go. */
+  _late(w, T) { if (this.buffer > 0 && !w.held && w.t < T && this.holding) { this.buffer = 0; w.held = true; } },
+
   /** Does she mean to take hold? asked: this is what the leap was for. */
   _means(asked) { if (this.holding || this.buffer > 0) return true; if (this.help === 'off') return false; return asked && (this.E.auto || this.tapped); },
 
@@ -114,16 +117,24 @@ export const Tricks = {
     const near = E.near * (1 + 0.15 * this.flow), b = this._barAt(p.x, p.z, p.y, this.holding || go?.bar ? near : near * 0.7);
     if (b && this._means(go?.bar === b.q)) { const vn = this.v.x * b.nx + this.v.z * b.nz; if (Math.abs(b.off) < 0.42 || vn * b.off > 0) return this._swingOn(b, vn); }
     const q = this._poleAt(p.x, p.z, p.y, (this.holding || go?.pole ? 0.5 : 0.35) + near * 0.4); if (q && (go?.pole === q || this.airT > 0.2) && this._means(go?.pole === q)) return this._poleOn(q);
+    const l = this._lineAt(p.x, p.z, p.y, near); if (l && this._means(false)) return this._hook(l.r, l.at);
     return this._wallOn();
   },
+  /** A line to slide down, anywhere along it, with her hands about at it. Not its last few metres. */
+  _lineAt(x, z, y, near) { for (const r of this.R.ropes) { const dx = r.b.x - r.a.x, dz = r.b.z - r.a.z, L = Math.hypot(dx, dz), u = ((x - r.a.x) * dx + (z - r.a.z) * dz) / L, off = Math.abs((x - r.a.x) * dz - (z - r.a.z) * dx) / L; if (u < -near - 0.6 || u > L - 3 || off > near * 0.9) continue; const t = clamp(u, 0.9, L - 3) / L, h = r.a.y + (r.b.y - r.a.y) * t - 4 * r.sag * t * (1 - t) - y; if (h > 1.25 && h < 2.3 + near * 0.5) return { r, at: t * r.len }; } return null; },
 
   /* ------------------------------------------------------------ walls */
 
+  /** Held, beside a wall and going its way: the wall is what it's for. She drifts in to it. */
+  _drawIn(dt) {
+    if (!this.holding || this.goal || this.dropping || this.diving || this.help === 'off' || this.airT < 0.06 || this.airT > 0.6) return; const p = this.pos, v = Math.hypot(this.v.x, this.v.z); if (v < 2.2) return; const w = this._wallAt(p.x, p.z, p.y, this.help === 'lots' ? 1.7 : 1.3); if (!w || w.d < 0.35 || w.top < p.y + 2.05 || this.walls?.has(w.id)) return;
+    const vt = this.v.x * w.tx + this.v.z * w.tz, vn = this.v.x * w.nx + this.v.z * w.nz; if (Math.abs(vt) < v * 0.86 || vn < -2.4 || this._st.m > 0.3 && Math.sin(this._st.yaw) * w.nx + Math.cos(this._st.yaw) * w.nz > 0.5 || this._along(w, p.x + w.nx * (0.34 - w.d), p.z + w.nz * (0.34 - w.d), p.y, Math.sign(vt), 1.5) < 1.4) return; const k = Math.min(vn + 2.4, dt * 14); this.v.x -= w.nx * k; this.v.z -= w.nz * k; return true;
+  },
   _wallOn() {
     const p = this.pos, E = this.E, v = Math.hypot(this.v.x, this.v.z); if (v < 1.5 && !this.holding) return false;
     const w = this._wallAt(p.x, p.z, p.y, 0.4 + E.near * 0.55); if (!w || w.top < p.y + 2.05 || this.walls?.has(w.id)) return false;
     const vn = this.v.x * w.nx + this.v.z * w.nz, vt = this.v.x * w.tx + this.v.z * w.tz, in_ = -vn / (v || 1), st = this._st; // in_: 1 straight at it
-    const push = st && st.m > 0.3 ? -(Math.sin(st.yaw) * w.nx + Math.cos(st.yaw) * w.nz) : 0; if (in_ < 0.05 && !(this.holding && (push > -0.2 || in_ > -0.12) && this.vy < 3.4)) return false; if (w.d > 0.5 && in_ > 0.3) return false; // still coming
+    const push = st && st.m > 0.3 ? -(Math.sin(st.yaw) * w.nx + Math.cos(st.yaw) * w.nz) : 0; const away = this.help === 'off' ? 0.16 : 0.36; if (in_ < 0.05 && !(this.holding && push > -away && in_ > -away && this.vy < 3.4)) return false; // held, close by, and not plainly leaving it if (w.d > 0.5 && in_ > 0.3) return false; // still coming
     if (!this._means(in_ > 0.12 || push > 0.2)) return false;
     if (in_ < 0.82 && Math.abs(vt) > 2) { // along it
       const sign = Math.sign(vt); if (this.vy < -5.5 || this._along(w, p.x + w.nx * (0.34 - w.d), p.z + w.nz * (0.34 - w.d), p.y, sign, 1.5) < 1.4) return false;
@@ -137,7 +148,7 @@ export const Tricks = {
   },
   _wall(dt, input) {
     const P = this.P, B = P.body, p = this.pos, F = this.F, w = this.w, st = this._stick(input); w.t += dt; w.d += (0.33 - w.d) * Math.min(1, dt * 14); B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 16);
-    const go = (this.buffer > 0 && w.t > 0.07) || (w.held && this.letGo && w.t > 0.05); if (w.t < 0.12 && !this.holding) w.held = false; // only a tap
+    this._late(w, 0.14); const go = (this.buffer > 0 && w.t > 0.07) || (w.held && this.letGo && w.t > 0.05); if (w.t < 0.12 && !this.holding) w.held = false; // only a tap
     if (go) { this.buffer = 0; this._kick(w, st); return; }
     if (w.run) {
       const u = w.t / w.T; this.vy -= (u < 0.75 ? 2.9 : 5.5) * dt; p.y += this.vy * dt; const g0 = F.floor(p.x, p.z, p.y); w.v += (Math.max(4.3, P.runSpeed) * (1.02 + 0.1 * this.flow) - w.v) * Math.min(1, dt * 3); const L = w.v * dt; w.l += w.sign * L; w.len += L;
@@ -196,7 +207,7 @@ export const Tricks = {
     this._barPos(w, p); const k = Math.exp(-w.t * 16); if (k > 0.01) p.addScaledVector(w.off, k); B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 15);
     this._tilt(-w.th * D * 0.92, 0, Math.min(1, dt * 20)); const phase = Math.atan2(w.th * Math.sqrt(SW), w.om) / (2 * Math.PI) + 0.25; B.anim.base.t = (((phase % 1) + 1) % 1) * B.anim.base.clip.dur; // 0 behind, a quarter under it going on, a half in front
     const H = this.hands, y = w.q.a.y, x = w.q.a.x + w.ex * w.u, z = w.q.a.z + w.ez * w.u, side = Math.cos(this.yaw) * w.ex - Math.sin(this.yaw) * w.ez > 0 ? 1 : -1; H.L.set(x + w.ex * 0.2 * side, y + 0.02, z + w.ez * 0.2 * side); H.R.set(x - w.ex * 0.2 * side, y + 0.02, z - w.ez * 0.2 * side); const hw = smooth(0, 0.08, w.t); P.env.reach = { hand_L: { p: H.L, w: hw }, hand_R: { p: H.R, w: hw }, hung: hw > 0.95 };
-    if ((this.buffer > 0 && w.t > 0.1) || (w.held && this.letGo)) { this.buffer = 0; w.go ??= w.t; }
+    this._late(w, 0.26); if ((this.buffer > 0 && w.t > 0.1) || (w.held && this.letGo)) { this.buffer = 0; w.go ??= w.t; }
     if (w.go !== undefined) { // a little too soon is waited out; the wrong half of a swing is, up to a point
       const fwd = w.om > 0, ripe = w.th > (E.early ? 0.12 + E.early * 0.6 : -9);
       if (this.help === 'off' || (fwd && ripe) || (w.t - w.go > (this.help === 'lots' ? 1.6 : 0.42) && (fwd ? w.th > -0.2 : true))) this._fly(w, st);
@@ -220,7 +231,7 @@ export const Tricks = {
     w.om *= Math.exp(-dt * 1.7); w.a += w.om * dt; w.r += (w.R - w.r) * Math.min(1, dt * 14); const grip = w.held ? 3.3 : st.m > 0.5 ? 5.6 : 4.8; w.v += clamp(grip - w.v, -14 * dt, 8.5 * dt); if (w.t < 0.1) w.v *= 0.9; p.y -= w.v * dt; p.x = q.x + Math.sin(w.a) * w.r; p.z = q.z + Math.cos(w.a) * w.r; this.yaw = w.a + Math.PI; B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 20);
     this._tilt(-10 - Math.min(12, Math.abs(w.om) * 2), clamp(w.om * 2.4, -12, 12), Math.min(1, dt * 10)); this.sfx('rub', w.v / 5); if (P.game.frame % 6 === 0) P.game.rumble?.(0.04, 0.1 + 0.04 * w.v, 90, 'steps');
     { const H = this.hands, k = smooth(0, 0.12, w.t), s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = q.r * 0.6; H.R.set(q.x - s * f - c * 0.02, p.y + 1.66, q.z - c * f + s * 0.02); H.L.set(q.x - s * f + c * 0.02, p.y + 1.24, q.z - c * f - s * 0.02); H.r.set(q.x - c * q.r, p.y + 0.18, q.z + s * q.r); H.l.set(q.x + c * q.r, p.y + 0.34, q.z - s * q.r); P.env.reach = { hand_L: { p: H.L, w: k }, hand_R: { p: H.R, w: k }, foot_R: { p: H.r, w: k * 0.7 }, foot_L: { p: H.l, w: k * 0.7 } }; }
-    const g = Math.max(F.floor(p.x, p.z, p.y), q.y0), low = p.y - g < 0.5, go = (this.buffer > 0 && w.t > 0.1) || (w.held && this.letGo && w.t > 0.12);
+    this._late(w, 0.24); const g = Math.max(F.floor(p.x, p.z, p.y), q.y0), low = p.y - g < 0.5, go = (this.buffer > 0 && w.t > 0.1) || (w.held && this.letGo && w.t > 0.12);
     if (go && !low) { this.buffer = 0; const yaw = st.m > 0.3 ? st.yaw : this.yaw + Math.PI, vy = 4.2 * this.k; this.noBar = q; this.noT = 0.6; const k = this._aim(yaw, 4.2, vy); this.did('kick'); this.sfx('leap', 3); this._launch(k ? { ...k, quiet: true, clip: 'kick' } : { yaw, v: 3.8, vy, quiet: true, clip: 'kick' }); return; }
     if (p.y <= g + 0.02) { // down, and straight off
       p.y = g; const yaw = st.m > 0.3 ? st.yaw : this.yaw + Math.PI, out = st.m > 0.3 ? 4 : 0; p.x += Math.sin(yaw) * 0.12; p.z += Math.cos(yaw) * 0.12; this.noBar = q; this.noT = 0.5; this.yaw = yaw; this.peak = g + 0.6; this.v.set(Math.sin(yaw) * out, 0, Math.cos(yaw) * out); this.vy = -2; this._land(g);
