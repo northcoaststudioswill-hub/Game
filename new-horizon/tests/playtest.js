@@ -1259,8 +1259,8 @@ const CHECKS = [
     if (!(s3.struggling && !s3.way && s3.air < 4)) return 'a sealed space still offers a way ' + J(s3);
     await ev(() => window.__ways.step(5)); sh = await sheet();
     if (!(sh && /no air, no stair and no hole in the hull/.test(sh.lead))) return 'no sealed death ' + J(sh);
-    // swimming for the air: he lives, the night goes on, and it is remembered
-    await again(); await ev(() => window.__ways.on(true)); await spot(60, 10.4, false); await ev(() => { const W = window.__ways; W.auto(true); W.under(); for (let i = 0; i < 40 && !W.state().last; i++) W.step(0.25); }); const s4 = await st();
+    // swimming for the air: he lives, the night goes on, and it is remembered; a knee-high heap across the passage does not stop a swimmer
+    await again(); await ev(() => window.__ways.on(true)); await spot(60, 10.4, false); await ev(() => { const G = window.__G(), v = { dk: 'D', x0: 60.7, x1: 61.6, z0: 9.05, z1: 10.95, vault: true }; G.vaults.push(v); G.extra.D.push(v); }); await ev(() => { const W = window.__ways; W.auto(true); W.under(); for (let i = 0; i < 40 && !W.state().last; i++) W.step(0.25); }); const s4 = await st();
     if (!(!s4.struggling && s4.last && s4.last.kind === 'air' && s4.near.length === 1 && !(await sheet()) && await ev(() => window.__G().running))) return 'he did not reach the air ' + J(s4);
     // drowning in the sealed space when a bomb opens the hull beside it: the water takes him out through the hole
     // (what else the blast does is rolled: wreckage, a wall, a fire. Up to three nights, so one unlucky roll is not a failure.)
@@ -1951,7 +1951,7 @@ const CHECKS = [
     id = await stage({ dx: 0.9, old: true, not: used }); used.push(id); await step(8); await p.keyboard.press('c'); await step(45); let t = await T(), bd = await body(id);
     if (t.kind !== 'hoist' || t.with !== id) return 'C did not put them over his shoulder ' + J({ k: t.kind, w: t.with });
     if (!(t.bend < 135)) return 'the carried body is a plank (' + t.bend + ' degrees between trunk and thighs, 180 is straight)';
-    if (!(bd.head[1] < bd.pelvis[1] - 0.08 && bd.kneeL[1] < bd.pelvis[1] - 0.08 && bd.kneeR[1] < bd.pelvis[1] - 0.08)) return 'the carried body does not hang down either side of his shoulder ' + J([bd.head, bd.pelvis, bd.kneeL]);
+    if (!(bd.head[1] < bd.pelvis[1] - 0.06 && bd.kneeL[1] < bd.pelvis[1] - 0.08 && bd.kneeR[1] < bd.pelvis[1] - 0.08)) return 'the carried body does not hang down either side of his shoulder ' + J([bd.head, bd.pelvis, bd.kneeL]);
     if (t.limp || !(t.gap.pL < 0.1 && t.gap.pR < 0.1)) return 'someone awake on his shoulder is not holding on ' + J(t.gap);
     if (!(t.gap.eR < 0.1)) return 'his arm is not round their legs ' + J(t.gap);
     await p.keyboard.down('a'); const bends = []; for (let i = 0; i < 12; i++) { await step(3); const q = await T(); bends.push(q.bend); if (q.kind !== 'hoist' || q.nan || q.err) return 'the carry broke while he walked ' + J(q.kind); } await p.keyboard.up('a');

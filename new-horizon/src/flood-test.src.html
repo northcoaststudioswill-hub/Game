@@ -1842,10 +1842,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
 
   // ================= HELPERS =================
+  // the low heaps he vaults on dry land are knee high: afloat he swims over them (unless he is down at the floor with air to spare)
+  function swimsOver() { var E = G.ezra; return !!EZ.afloat && (EZ.forced || (WO && !!WO.s) || depthAt(E.deck, E.x, G.t, E.z) * VIS - (EZ.sub || 0) > 0.72); }
   function collide(e) {
     // the deck's walls, then the jammed door, then tonight's extras: walked in place, no list is built (this runs ~130 times a frame)
     var list = DECKS[e.deck].coll, nL = list.length, jamB = e.deck === 'C' && G.jam && !G.jam.open ? G.jam.coll : null, nJ = jamB ? 1 : 0;
-    var ext = G.extra && G.extra[e.deck].length ? G.extra[e.deck] : null, skipV = !(e === G.ezra && !G.vault), nAll = nL + nJ + (ext ? ext.length : 0);
+    var ext = G.extra && G.extra[e.deck].length ? G.extra[e.deck] : null, skipV = !(e === G.ezra && !G.vault) || swimsOver(), nAll = nL + nJ + (ext ? ext.length : 0);
     var own = e === G.ezra && G.drag ? G.drag.p.coll : null; // the thing he is pushing moves with him: it must not stop him
     for (var i = 0; i < nAll; i++) {
       var b = i < nL ? list[i] : (i < nL + nJ ? jamB : ext[i - nL - nJ]); if (b === own || (i >= nL + nJ && skipV && b.vault)) continue;
@@ -6917,7 +6919,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (Math.random() < 0.3) think(['Over. Go over.', 'Watch the nails.', E.carrying ? 'Hold on to me. Hold on.' : 'Up and over.'][E.carrying ? 2 : Math.floor(Math.random() * 2)]);
   }
   function vaultTick(dt) {
-    var E = G.ezra; G.vaultNear = G.vault ? null : vaultNear(E);
+    var E = G.ezra; G.vaultNear = G.vault || EZ.afloat ? null : vaultNear(E);
     if (!G.vault) return false;
     var V = G.vault; V.t += dt / V.dur; var k = Math.min(1, V.t);
     E.x = V.sx + (V.tx - V.sx) * k; E.z = V.z; E.vx = (V.tx - V.sx) / V.dur; E.vz = 0; E.hop = Math.sin(k * Math.PI) * 0.7;
