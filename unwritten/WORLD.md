@@ -557,11 +557,16 @@ was filled and never carried down. Nothing says why.
 
 **What the things left in the three levels tell** (`detail.js` in each; the notes' second passes). *The Descent*: a line
 of river pebbles on the mid landing's wall, twenty-three, as many as the beads over Kolu's fire, the dust thinner on each
-than on the one before; a stone at the mouth of the Round where someone counted the Striker's blows. *Ahn-Meru*: down both
+than on the one before; a stone at the mouth of the Round where someone counted the Striker's blows; along the foot of the
+Round's wall a low course of blocks, a seat cut in each for a jar to wait in; and every so often down the stair a square block
+against the parapet, a ring worn in its top, where a load was set down. *Ahn-Meru*: by two doors a stone hung to be sounded
+before going in, and by one of them pots set out to dry and never fired; down both
 walls of the cleft a line worn by hands at hip height, less deep on the side for coming back; a caved dome's shell laid out
 on the floor in eleven numbered pieces, with room for a twelfth, being mended with red clay carried from the pits; a yoke
 set down over two baskets of it, gone hard. *The Clay Pits*: three people dug the faces, by their marks (a thumb, two
-strokes, three dots), fewer of them the lower the face, one at the last; a loaded sledge on the second bench, its rope tied
+strokes, three dots), fewer of them the lower the face, one at the last; at the ends of their benches a stone with two bowls
+and the ring of a third, three pegs and two spades, one place out of the wind; on the floor the last length, cut by one pair of
+hands; a loaded sledge on the second bench, its rope tied
 as you tie it when you are coming straight back; and under the water, where the mill stood, the one peg the whole pit was
 set out from. Whose pebbles, whose hands, who was mending, and why they stopped are not said.
 
@@ -610,7 +615,8 @@ still half done. Every stamp was set to catch the last light, but only seen from
 water was put where the midday light would come to it; its floor holds the Drowned Town's own plan, small; a sandal, a staff and a game
 were left part way. People tied things to the sounding posts, whatever the place down that road had to spare. *The Blank*:
 the page is sheets pasted up, pinned, and weighted along the rim; they knelt on boards to draw, and checked a height by
-standing a person at it. *The Town*: the clay weights of casting nets still throw themselves, though no net is left; one house
+standing a person at it; to one side of it is where the sheets were made, to the other as much ground again pegged out for the
+next. *The Town*: the clay weights of casting nets still throw themselves, though no net is left; one house
 was walled in two, a hearth to each side, and later opened again. *The Kiln*: what failed was tipped down the hill; every chamber
 has been mended in whatever brick there was; a load of wood is tied on its sled half way up. Whose hands, who fell out, and who goes by
 along the Way-House floor as a light, afterwards, is not said.

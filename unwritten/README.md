@@ -497,6 +497,7 @@ Measured in the laboratory panel (FPS, frame time, draw calls, triangles, resolu
   frame, no light shafts, no near detail (`setEase` in `main.js`). A very large screen is drawn at no more than about 4.2
   million pixels, a phone at one million, unless Settings > Picture > Resolution is Fixed.
 - Never add a `THREE.PointLight` to a place: use `new Lamp(...)` (`render/lamps.js`). `tools/checks/warm.mjs` watches this.
+- `tools/checks/makers.mjs` and `works.mjs`: what was left in Ahn-Meru, the pits, the Round and on the stair can be reached, blocks no way, and the land's edges are closed.
 - The picture pass is one full-screen draw: three texture reads per pixel, plus 9 (phone) or 14
   depth taps for the sun shafts, only while the sun is in front of the camera.
 
