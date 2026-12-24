@@ -35,7 +35,7 @@ export const Tricks = {
   },
   _flowing(dt) {
     this.sinceT = (this.sinceT ?? 9) + dt; const P = this.P, on = !!this.mode, run = P.moving === 2;
-    const lose = on ? 0 : run ? (this.sinceT > 2.2 ? 0.09 : 0) : P.moving ? 0.4 : this.sinceT > 0.45 ? 1.1 : 0; this.flow = Math.max(0, this.flow - lose * dt); if (P.state !== 'move' && P.state !== 'free') this.flow = Math.max(0, this.flow - dt * 2);
+    const lose = on ? 0 : run ? (this.sinceT > 2.2 ? 0.09 : 0) : P.moving ? 0.4 : this.still > 0.35 ? 1.1 : 0; this.flow = Math.max(0, this.flow - lose * dt); if (P.state !== 'move' && P.state !== 'free') this.flow = Math.max(0, this.flow - dt * 2);
     // the scarf lifts, and keeps on lifting
     const H = P.body.anim.hangings, f = this.flow; if (f > 0.25 && !P.game.ui?.menu?.title) { const k = (f - 0.25) / 0.75, y = P.body.yaw; this._wind = (H.breeze ||= V()); H.breeze.set(-Math.sin(y) * 7 * k, 9 * k + 1.5 * Math.sin(P.game.frame * 0.13), -Math.cos(y) * 7 * k); } else if (this._wind) { if (H.breeze === this._wind) H.breeze = null; this._wind = null; }
     // what is left of a lean
@@ -75,16 +75,16 @@ export const Tricks = {
   /** Leaps that end with her hands on something: added to what plan() has found. Straight at it, at the pace that gets there. */
   _reachFor(yaw, v, vy, wide, most, add) {
     if (this.F.loose.length) this._onTo(yaw, v, vy, wide, most, add);
-    const p = this.pos, F = this.F, clear = (yw, d, u) => { const s = Math.sin(yw), c = Math.cos(yw); for (let e = 0.3; e < d - 0.25; e += 0.25) { const t = e / u, y = p.y + vy * t - 0.5 * GRAV * t * t; if (F.wall(p.x + s * e, p.z + c * e, y) || (t > 0.2 && y < F.floor(p.x + s * e, p.z + c * e, p.y + 0.3) - 0.05)) return false; } return true; };
+    const p = this.pos, F = this.F, clear = (yw, d, u, vy) => { const s = Math.sin(yw), c = Math.cos(yw); for (let e = 0.3; e < d - 0.25; e += 0.25) { const t = e / u, y = p.y + vy * t - 0.5 * GRAV * t * t; if (F.wall(p.x + s * e, p.z + c * e, y) || (t > 0.2 && y < F.floor(p.x + s * e, p.z + c * e, p.y + 0.3) - 0.05)) return false; } return true; };
     for (const q of this.R.bars) {
       if (Math.abs(q.a.x - p.x) > 9 || Math.abs(q.a.z - p.z) > 9 || (q === this.noBar && this.noT > 0)) continue; const ex = q.b.x - q.a.x, ez = q.b.z - q.a.z, L = Math.hypot(ex, ez), s = Math.sin(yaw), c = Math.cos(yaw), nx = ez / L, nz = -ex / L, off = (q.a.x - p.x) * nx + (q.a.z - p.z) * nz, across = s * nx + c * nz; if (Math.abs(off) < 0.5) continue;
       const run = off / (Math.abs(across) > 0.2 ? across : 0.2 * Math.sign(across || 1)); let u = run > 0 ? ((p.x + s * run - q.a.x) * ex + (p.z + c * run - q.a.z) * ez) / L : 0; u = clamp(u, Math.min(0.36, L / 2), Math.max(L - 0.36, L / 2)); const tx = q.a.x + (ex / L) * u - p.x, tz = q.a.z + (ez / L) * u - p.z, a = wrap(Math.atan2(tx, tz) - yaw), d = Math.hypot(tx, tz) - 0.4; if (Math.abs(a) > wide || d > 6.5 || Math.abs(Math.sin(yaw + a) * nx + Math.cos(yaw + a) * nz) < 0.45) continue;
-      let k0 = null, ks = 9; for (const k of [1, 0.92, 1.08, 0.84, 1.16, 0.76, 1.24, 1.32, 0.68, 0.6]) { if (k > most) continue; const w = Math.max(1.6, v * k), t = d / w, y = p.y + vy * t - 0.5 * GRAV * t * t, m = q.a.y - 1.86 - y; if (m < -0.55 || m > 0.3) continue; const g = Math.abs(k - 1) * 0.8 + Math.abs(m) * 0.5; if (g < ks && clear(yaw + a, d, w)) { ks = g; k0 = { v: w, y, t }; } }
-      if (k0) add(ks + Math.abs(a) * 1.3 + d * 0.02, { yaw: yaw + a, v: k0.v, vy, gap: true, r: { ok: true, bar: q, h: k0.y, d, t: k0.t, gap: true, firm: true } });
+      let k0 = null, ks = 9; for (const up of [vy, vy * 0.5]) for (const k of [1, 0.92, 1.08, 0.84, 1.16, 0.76, 1.24, 1.32, 0.68, 0.6]) { if (k > most) continue; const w = Math.max(1.6, v * k), t = d / w, y = p.y + up * t - 0.5 * GRAV * t * t, m = q.a.y - 1.86 - y; if (m < -0.55 || m > 0.3) continue; const g = Math.abs(k - 1) * 0.8 + Math.abs(m) * 0.5 + (up < vy ? 0.12 : 0); if (g < ks && clear(yaw + a, d, w, up)) { ks = g; k0 = { v: w, vy: up, y, t }; } }
+      if (k0) add(ks + Math.abs(a) * 1.3 + d * 0.02, { yaw: yaw + a, v: k0.v, vy: k0.vy, gap: true, r: { ok: true, bar: q, h: k0.y, d, t: k0.t, gap: true, firm: true } });
     }
     for (const q of this.R.poles) {
       const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) - 0.35; if (d > 6 || d < 0.7 || (q === this.noBar && this.noT > 0) || q.y0 > p.y || p.y - q.y0 < 1.9) continue; const a = wrap(Math.atan2(dx, dz) - yaw); if (Math.abs(a) > wide) continue;
-      for (const k of [1, 0.9, 1.1, 0.8, 1.2, 0.7, 0.58]) { if (k > most) continue; const w = Math.max(1.6, v * k), t = d / w, y = p.y + vy * t - 0.5 * GRAV * t * t; if (y < q.y0 + 1.3 || y > q.y1 - 0.75 || !clear(yaw + a, d, w)) continue; add(0.2 + Math.abs(a) * 1.4 + Math.abs(k - 1) * 0.8 + Math.max(0, p.y - y - 2) * 0.15, { yaw: yaw + a, v: w, vy, gap: true, r: { ok: true, pole: q, h: y, d, t, gap: true, firm: true } }); break; }
+      const ways = [vy, vy * 0.5].flatMap((up) => [1, 0.9, 1.1, 0.8, 1.2, 0.7, 0.58, 0.46].map((k) => [up, k])); for (const [up, k] of ways) { if (k > most) continue; const w = Math.max(1.6, v * k), t = d / w, y = p.y + up * t - 0.5 * GRAV * t * t; if (y < q.y0 + 1.3 || y > q.y1 - 0.75 || !clear(yaw + a, d, w, up)) continue; add(0.12 + Math.abs(a) * 1.2 + Math.abs(k - 1) * 0.5 + Math.max(0, p.y - y - 2) * 0.15, { yaw: yaw + a, v: w, vy: up, gap: true, r: { ok: true, pole: q, h: y, d, t, gap: true, firm: true } }); break; }
     }
   },
 
@@ -105,6 +105,9 @@ export const Tricks = {
     } return false;
   },
 
+  /** The best there is to come down on or take hold of this way, or null: a leap off something isn't cut short for the sake of plain ground. */
+  _aim(yaw, v, vy) { const q = this.plan(yaw, v, true, { vy, wide: Math.max(this.E.eye, this.H.wide * 0.8) }), r = q?.r; return r && (r.grab || r.climb || r.bar || r.pole || r.on || (r.gap && r.h > this.F.base(this.pos.x, this.pos.z) + 0.6)) ? q : null; },
+
   /** In the air: is there anything here to take hold of? Returns true if a move has begun. */
   _grabs(ny) {
     const p = this.pos, E = this.E, go = this.goal; if (this.F.loose.length && this._edgeOf(ny)) return true; if (this.airT < 0.1) return false;
@@ -124,10 +127,10 @@ export const Tricks = {
     if (!this._means(in_ > 0.12 || push > 0.2)) return false;
     if (in_ < 0.82 && Math.abs(vt) > 2) { // along it
       const sign = Math.sign(vt); if (this.vy < -5.5 || this._along(w, p.x + w.nx * (0.34 - w.d), p.z + w.nz * (0.34 - w.d), p.y, sign, 1.5) < 1.4) return false;
-      this._enter('wall'); this.w = { ...w, sign, t: 0, T: E.stay * (0.9 + 0.2 * this.flow), v: clamp(v, 4.1, 5.4), d: w.d, run: true, ph: this.side > 0 ? 0 : 0.5, held: this.holding, len: 0, y0: p.y }; this.vy = clamp(this.vy * 0.5 + 1.1, 1.0, 2.5); this.yaw = Math.atan2(w.tx * sign, w.tz * sign);
+      this._enter('wall'); this.w = { ...w, sign, t: 0, T: E.stay * (0.9 + 0.2 * this.flow), v: clamp(v, 4.1, 5.4), d: w.d, run: true, ph: this.side > 0 ? 0 : 0.5, held: this.holding, len: 0, y0: p.y }; this.vy = clamp(this.vy * 0.4 + 1.9, 1.6, 2.9); this.yaw = Math.atan2(w.tx * sign, w.tz * sign);
       this.w.left = Math.cos(this.yaw) * w.nx - Math.sin(this.yaw) * w.nz < 0 ? 1 : -1; // is it on her left?
       this.P.body.play(this.w.left > 0 ? 'wallL' : 'wallR', { fade: 0.1, speed: 0 }); this.stats.walls++; this.did('wall'); this.sfx('plant'); this.P.game.rumble?.(0.15, 0.3, 90, 'steps');
-    } else if (in_ > 0.5) { // a foot on it, and up
+    } else if (in_ > 0.5 || (v < 1.6 && push > 0.4)) { // a foot on it, and up (or she was right up against it, and leans in)
       if (this.vy < -6) return false; this._enter('wall'); this.w = { ...w, t: 0, T: 0.62 + E.grace, d: w.d, run: false, held: this.holding }; this.vy = clamp(Math.max(this.vy, 0) * 0.45 + 2.9, 2.9, 4.4); this.yaw = Math.atan2(-w.nx, -w.nz); this.side = -this.side; this.P.body.play(this.side > 0 ? 'plant' : 'plantR', { fade: 0.08 }); this.sfx('plant'); this.P.game.rumble?.(0.25, 0.2, 80, 'steps');
     } else return false;
     (this.walls ||= new Set()).add(w.id); return true;
@@ -161,7 +164,7 @@ export const Tricks = {
   _lineUp(w, p) { const n = this._wallAt(p.x, p.z, p.y - 1, 1.6), d = n && n.id === w.id ? n.d : w.d; return w.d - d; },
   /** The wall has run out, or she has. */
   _offWall(w, on) {
-    const v = on ? w.v : 3.4; if (on) { const q = this.plan(this.yaw, v, true, { vy: 2.6 }); if (q && q.r.d < 5) { this._launch({ ...q, quiet: true, clip: 'fly' }); this.grace = { w, T: this.E.grace }; return; } }
+    const v = on ? w.v : 3.4; if (on) { const q = this._aim(this.yaw, v, 2.6); if (q && q.r.d < 5) { this._launch({ ...q, quiet: true, clip: 'fly' }); this.grace = { w, T: this.E.grace }; return; } }
     this._launch({ yaw: this.yaw, v, vy: on ? 2.4 : 0.4, quiet: true, clip: on ? 'fly' : null }); this.v.x += w.nx * 0.7; this.v.z += w.nz * 0.7; this.grace = { w, T: this.E.grace };
   },
   /** Off it with a foot. */
@@ -170,7 +173,7 @@ export const Tricks = {
     if (!w.run) { yaw = n + (st.m > 0.3 && out > 0 ? clamp(wrap(st.yaw - n), -0.7, 0.7) : 0); v = 3.7; vy = 5.0 * k; }
     else if (out > 0.35) { yaw = n + clamp(wrap(st.yaw - n), -0.95, 0.95); v = 4.1; vy = 4.9 * k; }
     else { yaw = this.yaw - clamp(wrap(this.yaw - n), -0.34, 0.34); v = Math.max(4.4, w.v); vy = 4.5 * k; }
-    this.stats.kicks++; this.did('kick'); this.sfx('kick'); this.P.game.rumble?.(0.35, 0.3, 110, 'steps'); const q = this.plan(yaw, v, true, { vy, wide: this.E.eye });
+    this.stats.kicks++; this.did('kick'); this.sfx('kick'); this.P.game.rumble?.(0.35, 0.3, 110, 'steps'); const q = this._aim(yaw, v, vy);
     this._launch(q ? { ...q, quiet: true, clip: 'kick' } : { yaw, v, vy, quiet: true, clip: 'kick' }); this.walls = new Set([w.id]);
   },
 
@@ -200,9 +203,9 @@ export const Tricks = {
     }
   },
   _fly(w, st) {
-    const c = Math.cos(w.th), s = Math.sin(w.th), back = w.om < 0 && w.th < 0, om = Math.abs(w.om), k = this.k * (1 + 0.05 * this.flow); let yaw = this.yaw + (back ? Math.PI : 0); const fwd = back || w.om > 0;
+    const c = Math.cos(w.th), s = Math.sin(w.th), back = w.om < 0 && w.th < 0, om = Math.max(Math.abs(w.om), Math.abs(w.th) > 0.5 ? 2.2 : 0), k = this.k * (1 + 0.05 * this.flow); let yaw = this.yaw + (back ? Math.PI : 0); const fwd = back || w.om > -0.9;
     const v = fwd ? LONG * om * c * 1.12 + 0.9 : 0.6, vy = fwd ? (LONG * om * Math.abs(s) * 1.3 + 2.3) * k : 0.6, good = v > 2.6 && vy > 3; if (st.m > 0.3 && fwd) yaw += clamp(wrap(st.yaw - yaw), -0.5, 0.5);
-    this.noBar = w.q; this.noT = 0.55; const q = fwd ? this.plan(yaw, v, true, { vy, wide: this.E.eye }) : null; this.did('fly', true, { late: +w.th.toFixed(2) }); this.sfx('whoosh', 1); this.P.game.rumble?.(0.12, 0.25, 80, 'steps');
+    this.noBar = w.q; this.noT = 0.55; const q = fwd ? this._aim(yaw, v, vy) : null; this.did('fly', true, { late: +w.th.toFixed(2) }); this.sfx('whoosh', 1); this.P.game.rumble?.(0.12, 0.25, 80, 'steps');
     const clip = this.flow > 0.55 && good && (!q || (q.r.d / q.v > 0.72 && !q.r.bar && !q.r.pole && !q.r.grab)) ? 'flip' : 'fly'; this._launch(q ? { ...q, quiet: true, clip } : { yaw, v, vy, quiet: true, clip });
   },
 
@@ -214,11 +217,11 @@ export const Tricks = {
   },
   _pole(dt, input) {
     const P = this.P, B = P.body, p = this.pos, w = this.w, q = w.q, st = this._stick(input), F = this.F; w.t += dt; if (w.t < 0.14 && !this.holding) w.held = false;
-    w.om *= Math.exp(-dt * 1.7); w.a += w.om * dt; w.r += (w.R - w.r) * Math.min(1, dt * 14); const grip = st.m > 0.5 && !w.held ? 5.6 : 4.8; w.v += clamp(grip - w.v, -14 * dt, 8.5 * dt); if (w.t < 0.1) w.v *= 0.9; p.y -= w.v * dt; p.x = q.x + Math.sin(w.a) * w.r; p.z = q.z + Math.cos(w.a) * w.r; this.yaw = w.a + Math.PI; B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 20);
+    w.om *= Math.exp(-dt * 1.7); w.a += w.om * dt; w.r += (w.R - w.r) * Math.min(1, dt * 14); const grip = w.held ? 3.3 : st.m > 0.5 ? 5.6 : 4.8; w.v += clamp(grip - w.v, -14 * dt, 8.5 * dt); if (w.t < 0.1) w.v *= 0.9; p.y -= w.v * dt; p.x = q.x + Math.sin(w.a) * w.r; p.z = q.z + Math.cos(w.a) * w.r; this.yaw = w.a + Math.PI; B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 20);
     this._tilt(-10 - Math.min(12, Math.abs(w.om) * 2), clamp(w.om * 2.4, -12, 12), Math.min(1, dt * 10)); this.sfx('rub', w.v / 5); if (P.game.frame % 6 === 0) P.game.rumble?.(0.04, 0.1 + 0.04 * w.v, 90, 'steps');
     { const H = this.hands, k = smooth(0, 0.12, w.t), s = Math.sin(this.yaw), c = Math.cos(this.yaw), f = q.r * 0.6; H.R.set(q.x - s * f - c * 0.02, p.y + 1.66, q.z - c * f + s * 0.02); H.L.set(q.x - s * f + c * 0.02, p.y + 1.24, q.z - c * f - s * 0.02); H.r.set(q.x - c * q.r, p.y + 0.18, q.z + s * q.r); H.l.set(q.x + c * q.r, p.y + 0.34, q.z - s * q.r); P.env.reach = { hand_L: { p: H.L, w: k }, hand_R: { p: H.R, w: k }, foot_R: { p: H.r, w: k * 0.7 }, foot_L: { p: H.l, w: k * 0.7 } }; }
     const g = Math.max(F.floor(p.x, p.z, p.y), q.y0), low = p.y - g < 0.5, go = (this.buffer > 0 && w.t > 0.1) || (w.held && this.letGo && w.t > 0.12);
-    if (go && !low) { this.buffer = 0; const yaw = st.m > 0.3 ? st.yaw : this.yaw + Math.PI, vy = 4.2 * this.k; this.noBar = q; this.noT = 0.6; const k = this.plan(yaw, 4.2, true, { vy, wide: this.E.eye }); this.did('kick'); this.sfx('leap', 3); this._launch(k ? { ...k, quiet: true, clip: 'kick' } : { yaw, v: 3.8, vy, quiet: true, clip: 'kick' }); return; }
+    if (go && !low) { this.buffer = 0; const yaw = st.m > 0.3 ? st.yaw : this.yaw + Math.PI, vy = 4.2 * this.k; this.noBar = q; this.noT = 0.6; const k = this._aim(yaw, 4.2, vy); this.did('kick'); this.sfx('leap', 3); this._launch(k ? { ...k, quiet: true, clip: 'kick' } : { yaw, v: 3.8, vy, quiet: true, clip: 'kick' }); return; }
     if (p.y <= g + 0.02) { // down, and straight off
       p.y = g; const yaw = st.m > 0.3 ? st.yaw : this.yaw + Math.PI, out = st.m > 0.3 ? 4 : 0; p.x += Math.sin(yaw) * 0.12; p.z += Math.cos(yaw) * 0.12; this.noBar = q; this.noT = 0.5; this.yaw = yaw; this.peak = g + 0.6; this.v.set(Math.sin(yaw) * out, 0, Math.cos(yaw) * out); this.vy = -2; this._land(g);
     }
@@ -229,25 +232,25 @@ export const Tricks = {
   /** Where the edge is in front of her hands: { d, top } or null. y: her feet. */
   _lipAt(x, z, yaw, y, lip) { const F = this.F, s = Math.sin(yaw), c = Math.cos(yaw); for (let d = -0.1; d < 0.75; d += 0.04) { const X = x + s * d, Z = z + c * d, t = F.wall(X, Z, y) || F.lip(X, Z, y + 0.2); if (t && t < 90 && Math.abs(t - lip) < 0.4) return { d, top: t }; } return null; },
   _hangOn(x, z, y, yaw, d, lip, kind = 'hang') {
-    const p = this.pos, s = Math.sin(yaw), c = Math.cos(yaw), P = this.P; this._enter('hang'); this.yaw = yaw; const ex = x + s * d, ez = z + c * d; this.w = { lip, x: ex - s * 0.3, z: ez - c * 0.3, from: new THREE.Vector3(x, y, z), t: 0, held: this.holding, ph: 0, v: 0, dip: clamp(-this.vy * 0.03, 0.03, 0.16) };
-    this.w.braced = !!this.F.wall(ex + s * 0.25, ez + c * 0.25, lip - 1.5); p.set(x, y, z); P.body.play(this.w.braced ? 'hangWall' : 'hang', { fade: 0.14 }); this.stats.hangs++; this.did(kind); this.sfx('grab'); P.game.rumble?.(0.35, 0.2, 120, 'steps'); this.walls = null; return true;
+    const p = this.pos, s = Math.sin(yaw), c = Math.cos(yaw), P = this.P; this._enter('hang'); this.yaw = yaw; const ex = x + s * d, ez = z + c * d; const braced = !!this.F.wall(ex + s * 0.25, ez + c * 0.25, lip - 1.5), out = braced ? 0.3 : 0.12; this.w = { lip, braced, out, x: ex - s * out, z: ez - c * out, from: new THREE.Vector3(x, y, z), t: 0, held: this.holding, ph: 0, v: 0, dip: clamp(-this.vy * 0.03, 0.03, 0.16) };
+    p.set(x, y, z); P.body.play(this.w.braced ? 'hangWall' : 'hang', { fade: 0.14 }); this.stats.hangs++; this.did(kind); this.sfx('grab'); P.game.rumble?.(0.35, 0.2, 120, 'steps'); this.walls = null; return true;
   },
   _hang(dt, input) {
     const P = this.P, B = P.body, p = this.pos, w = this.w, st = this._stick(input), s = Math.sin(this.yaw), c = Math.cos(this.yaw); w.t += dt; if (w.t < 0.12 && !this.holding) w.held = false;
     const k = smooth(0, 0.16, w.t), rel = st.m > 0.3 ? wrap(st.yaw - this.yaw) : null, side = rel === null ? 0 : Math.sin(rel), to = rel === null ? 0 : Math.cos(rel);
     let want = Math.abs(side) > 0.55 && w.t > 0.16 ? side * (1.05 + 0.5 * (input.run ? 1 : 0) + 0.3 * this.flow) * st.m : 0;
     if (want) { const dir = Math.sign(want), X = w.x + c * dir * 0.32, Z = w.z - s * dir * 0.32, q = this._lipAt(X, Z, this.yaw, w.lip - 1.98, w.lip); if (!q || this.F.wall(X, Z, w.lip - 1.2) > w.lip) want = 0; }
-    w.v += (want - w.v) * Math.min(1, dt * 10); if (Math.abs(w.v) > 0.05) { w.x += c * w.v * dt; w.z -= s * w.v * dt; const q = this._lipAt(w.x, w.z, this.yaw, w.lip - 1.98, w.lip); if (q) { const e = q.d - 0.3; w.x += s * e * Math.min(1, dt * 12); w.z += c * e * Math.min(1, dt * 12); w.lip += (q.top - w.lip) * Math.min(1, dt * 12); } w.ph += (w.v * dt) / 0.5; w.gone = (w.gone || 0) + Math.abs(w.v) * dt; if (w.gone > 0.6 && !w.told) { w.told = true; this.did('shimmy'); } }
-    const dk = Math.min(1, w.t / 0.42), dip = w.dip * Math.sin(dk * Math.PI) * (1 - dk * 0.4); p.set(w.from.x + (w.x - w.from.x) * k, w.from.y + (w.lip - 1.94 - w.from.y) * k - dip, w.from.z + (w.z - w.from.z) * k); B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 16);
+    w.v += (want - w.v) * Math.min(1, dt * 10); if (Math.abs(w.v) > 0.05) { w.x += c * w.v * dt; w.z -= s * w.v * dt; const q = this._lipAt(w.x, w.z, this.yaw, w.lip - 1.98, w.lip); if (q) { const e = q.d - w.out; w.x += s * e * Math.min(1, dt * 12); w.z += c * e * Math.min(1, dt * 12); w.lip += (q.top - w.lip) * Math.min(1, dt * 12); } w.ph += (w.v * dt) / 0.5; w.gone = (w.gone || 0) + Math.abs(w.v) * dt; if (w.gone > 0.6 && !w.told) { w.told = true; this.did('shimmy'); } }
+    const dk = Math.min(1, w.t / 0.42), dip = w.dip * Math.sin(dk * Math.PI) * (1 - dk * 0.4); p.set(w.from.x + (w.x - w.from.x) * k, w.from.y + (w.lip - (w.braced ? 1.94 : 2.0) - w.from.y) * k - dip, w.from.z + (w.z - w.from.z) * k); B.yaw += wrap(this.yaw - B.yaw) * Math.min(1, dt * 16);
     { // hand over hand: each is still for most of its turn
       const H = this.hands, R = (P.env.reach = {}), f = Math.floor(w.ph * 2), put = (key, v, half, off, up, y, out) => { const n = w.ph + off, i = Math.floor(n), m = smooth(0.55, 1, n - i), l = (i - off + m - w.ph) * 0.5 + half + 0.25, r = Math.sin(m * Math.PI) * up; v.set(w.x + s * out + c * l, y + r, w.z + c * out - s * l); R[key] = { p: v, w: k }; }; if (f !== w.f) { w.f = f; if (Math.abs(w.v) > 0.3) this.sfx('grip', 1); }
-      put('hand_L', H.L, 0.2, 0, 0.07, w.lip + 0.02, 0.33); put('hand_R', H.R, -0.2, 0.5, 0.07, w.lip + 0.02, 0.33); if (w.braced) { put('foot_L', H.l, 0.13, 0.25, 0.03, p.y + 0.44, 0.24); put('foot_R', H.r, -0.13, 0.75, 0.03, p.y + 0.3, 0.24); }
+      put('hand_L', H.L, 0.2, 0, 0.07, w.lip + 0.02, w.out + 0.03); put('hand_R', H.R, -0.2, 0.5, 0.07, w.lip + 0.02, w.out + 0.03); R.hung = !w.braced && k > 0.95 && Math.abs(w.v) < 0.1; if (w.braced) { put('foot_L', H.l, 0.13, 0.25, 0.03, p.y + 0.44, 0.24); put('foot_R', H.r, -0.13, 0.75, 0.03, p.y + 0.3, 0.24); }
       if (!want) w.ph += (Math.round(w.ph) - w.ph) * Math.min(1, dt * 7); // coming to rest the hands go back beside each other
     }
     if (w.t < 0.14) return; const press = this.buffer > 0, let_ = w.held && this.letGo, F = this.F; if (press) this.buffer = 0; if (let_) w.held = false;
     w.up = to > 0.6 ? (w.up || 0) + dt : 0; w.away = to < -0.6 ? (w.away || 0) + dt : 0;
     if ((press || let_) && to < -0.45) { this._kick({ nx: -s, nz: -c, run: false, id: -1 }, st); return; }
-    if (press || (let_ && Math.abs(side) < 0.6) || (w.up > 0.16 && !this.holding)) { if (this._stand(w.x + s * 0.75, w.z + c * 0.75, w.lip)) { this._up(p.x, p.z, p.y, this.yaw, 0.3, F.floor(w.x + s * 0.75, w.z + c * 0.75, w.lip + 0.3), w.lip, 1.4, true); return; } if (press) { this._letDown(); return; } }
+    if (press || (let_ && Math.abs(side) < 0.6) || (w.up > 0.16 && !this.holding)) { if (this._stand(w.x + s * 0.75, w.z + c * 0.75, w.lip)) { this._up(p.x, p.z, p.y, this.yaw, w.out, F.floor(w.x + s * 0.75, w.z + c * 0.75, w.lip + 0.3), w.lip, 1.4, true); return; } if (press) { this._letDown(); return; } }
     if (w.away > 0.22) this._letDown();
   },
   /** Let go, and look for the next thing down. */
@@ -266,7 +269,7 @@ export const Tricks = {
     const p = this.pos, of = this.F.looseAt(p.x, p.z, h)?.of; if (!of) return false; if (of.wake) { of.wake('foot'); return false; } if (!of.up || this.peak - h < 0.45) return false;
     const st = this._st || { m: 0 }, hard = this.holding || this.buffer > 0, x0 = p.x, z0 = p.z, dip = clamp(0.07 + (this.peak - h) * 0.03, 0.08, 0.22); this.buffer = 0; let yaw = this.yaw, sp = v; if (st.m > 0.3) { const d = wrap(st.yaw - yaw); yaw = v < 1 ? st.yaw : yaw + clamp(d, -1.1, 1.1); sp = Math.max(v * 0.92, 2.8 * st.m); }
     this.stats.bounces++; this.did('bounce', true, { of }); this.sfx('flump'); this.P.game.rumble?.(0.3, 0.45, 150, 'steps'); this.walls = null; of.hit?.(x0, z0); const vy = Math.sqrt(2 * GRAV * of.up * (hard ? 1.12 : 0.9)) * (0.96 + 0.04 * this.k) * (1 + 0.03 * this.flow); this.log?.push(['bounce', +h.toFixed(2), +vy.toFixed(2)]);
-    this._do({ clip: 'dip', T: 0.13, yaw, fade: 0.05, at: (u, o) => { o.x = x0 + Math.sin(yaw) * sp * 0.07 * u; o.z = z0 + Math.cos(yaw) * sp * 0.07 * u; o.y = h - dip * Math.sin(u * Math.PI); }, then: () => { p.y = h; const q = sp > 1 ? this.plan(yaw, sp, true, { vy, wide: this.E.eye }) : null, clip = this.flow > 0.5 && !(q && (q.r.bar || q.r.pole)) ? 'flip' : 'star'; this._launch(q ? { ...q, quiet: true, clip } : { yaw, v: sp, vy, quiet: true, clip }); this.free = sp < 1; } }); return true;
+    this._do({ clip: 'dip', T: 0.13, yaw, fade: 0.05, at: (u, o) => { o.x = x0 + Math.sin(yaw) * sp * 0.07 * u; o.z = z0 + Math.cos(yaw) * sp * 0.07 * u; o.y = h - dip * Math.sin(u * Math.PI); }, then: () => { p.y = h; const q = sp > 1 ? this._aim(yaw, sp, vy) : null, clip = this.flow > 0.5 && !(q && (q.r.bar || q.r.pole)) ? 'flip' : 'star'; this._launch(q ? { ...q, quiet: true, clip } : { yaw, v: sp, vy, quiet: true, clip }); this.free = sp < 1; } }); return true;
   },
   /** What the button would do to what is ahead: for the hint. */
   _barAhead(yaw, on = 0) {

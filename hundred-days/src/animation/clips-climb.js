@@ -23,7 +23,7 @@ const leap = clip(1, [
   K(1, { hp: [0, -0.05, 0], hips: [10, 0, 0], spine1: [24, 0, 0], chest: [8, 0, 0], head: [-8, 0, 0], thigh_L: [-64, 0, 5], shin_L: [58, 0, 0], thigh_R: [-46, 0, -5], shin_R: [62, 0, 0], 'upperArm_*': [-16, 0, 48], 'foreArm_*': [-42, 10, 0], face: 'thinking', ...OPEN }),
 ]);
 /* From standing: a dip, both feet together, knees up, down soft. */
-const hop = clip(1, [
+const spring = clip(1, [
   K(0, { hp: [0, -0.06, -0.01], spine1: [22, 0, 0], head: [-12, 0, 0], 'thigh_*': [-48, 0, 4], 'shin_*': [70, 0, 0], 'foot_*': [6, 0, 0], 'upperArm_*': [46, 0, 12], 'foreArm_*': [-24, 0, 0], ...FIST }),
   K(0.2, { hp: [0, 0.01, 0], spine1: [-4, 0, 0], chest: [-6, 0, 0], 'thigh_*': [6, 0, 3], 'shin_*': [8, 0, 0], 'foot_*': [44, 0, 0], 'upperArm_*': [-112, 0, 16], 'foreArm_*': [-34, 0, 0], face: 'thinking', ...OPEN }, 'out'),
   K(0.5, { hp: [0, 0.02, 0], spine1: [10, 0, 0], thigh_L: [-62, 0, 6], shin_L: [76, 0, 0], thigh_R: [-46, 0, -6], shin_R: [80, 0, 0], 'foot_*': [18, 0, 0], 'upperArm_*': [-70, 0, 46], 'foreArm_*': [-36, 0, 0], ...OPEN }),
@@ -191,4 +191,4 @@ const drop = clip(1, [
   K(1, { spine1: [14, 0, 0], head: [28, 0, 0], thigh_L: [-36, 0, 6], shin_L: [36, 0, 0], thigh_R: [-24, 0, -6], shin_R: [36, 0, 0], 'foot_*': [12, 0, 0], 'upperArm_*': [-96, 0, 40], 'foreArm_*': [-56, 0, 0], ...OPEN, face: 'thinking' }),
 ]);
 
-export const CLIMB_CLIPS = { wallL, wallR: flip(wallL), plant, plantR: flip(plant), kick, kickR: flip(kick), swing, fly, flip: flip_, dip, star, pole, hangWall, lower, drop, leap, leapR: flip(leap), hop, falling, vault, vaultR: flip(vault), mantle, mantleR: flip(mantle), stepUp, stepUpR: flip(stepUp), hang, ladder, hoist, zip, slide, roll, thud, land, balance, teeter };
+export const CLIMB_CLIPS = { wallL, wallR: flip(wallL), plant, plantR: flip(plant), kick, kickR: flip(kick), swing, fly, flip: flip_, dip, star, pole, hangWall, lower, drop, leap, leapR: flip(leap), spring, falling, vault, vaultR: flip(vault), mantle, mantleR: flip(mantle), stepUp, stepUpR: flip(stepUp), hang, ladder, hoist, zip, slide, roll, thud, land, balance, teeter };

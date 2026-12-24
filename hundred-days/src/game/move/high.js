@@ -110,7 +110,7 @@ export class High {
   }
   /** Children copy what they see. */
   _hop(dt) {
-    for (const h of [...this.hops]) { h.t += dt; if (h.t < 0) continue; const c = h.c, E = c.env, A = c.body.anim; if (!h.on) { if (!['idle', 'social'].includes(c.state)) { this.hops.splice(this.hops.indexOf(h), 1); continue; } h.on = true; h.floor = E.floor; E.floor = () => h.y || 0; E.loose = 1; c.body.play('hop', { fade: 0.1, speed: CLIPS.hop.dur / 0.5 }); }
+    for (const h of [...this.hops]) { h.t += dt; if (h.t < 0) continue; const c = h.c, E = c.env, A = c.body.anim; if (!h.on) { if (!['idle', 'social'].includes(c.state)) { this.hops.splice(this.hops.indexOf(h), 1); continue; } h.on = true; h.floor = E.floor; E.floor = () => h.y || 0; E.loose = 1; c.body.play('spring', { fade: 0.1, speed: CLIPS.spring.dur / 0.5 }); }
       const u = Math.min(1, h.t / 0.5); h.y = 0.38 * 4 * u * (1 - u); if (u >= 1) { if (--h.n > 0) { h.t = -0.25; c.body.play('idle', { fade: 0.15 }); E.floor = h.floor; E.loose = 0; h.on = false; } else { E.floor = h.floor; E.loose = 0; A.shift = 0; c.body.play('idle', { fade: 0.2 }); this.hops.splice(this.hops.indexOf(h), 1); } } }
   }
 
