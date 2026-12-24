@@ -87,7 +87,7 @@ function noticeHer(e) { if (e.seen || e.wake > 0) return; e.seen = true; if (!FO
 // they weren't stood there waiting for her: bent over something, or looking the other way. Then somebody hears the door
 function wakeTick(e, dt, toP) { if (e.busyT === undefined) { e.busyT = 0; if (!FOES.on || CO || G.bout || ZG.on || G.zeroG || e.T.poise || e.T.noFlinch || e.wake < .45 || e.wake > 2.2 || Math.hypot(player.x - e.x, player.z - e.z) < 3) { e.yaw = toP; return; } e.busyT = Math.max(.3, Math.min(e.wake, .5)); e.yaw = toP + (Math.random() < .5 ? -1 : 1) * rnd(1.1, 2.2); if (!e.T.ranged) gest(e.h, 'rummage', e.wake); }
   if (!e.busyT) { e.yaw = toP; return; } if (e.wake < e.busyT) { if (!e.heard) { e.heard = true; gest(e.h, 'start'); } e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 13); if (e.wake <= dt) e.yaw = toP; } }
-const hurtTick = (e, dt) => { const w = e.alive && !e.T.noFlinch && !e.T.poise ? clamp((.5 - e.hp / e.T.hp) / .25, 0, 1) : 0; e.h.hurt = damp(e.h.hurt || 0, w, 3, dt); };
+const hurtTick = (e, dt) => { if (e.T.poise && !e.T.noFlinch && e.alive) return; /* the big ones: bossTick, 16f */ const w = e.alive && !e.T.noFlinch && !e.T.poise ? clamp((.5 - e.hp / e.T.hp) / .25, 0, 1) : 0; e.h.hurt = damp(e.h.hurt || 0, w, 3, dt); };
 
 // ---- held. Arms round her; every press is a bit more room, and the elbow that ends it is hers
 const HELD = { e: null, t: 0, n: 0, need: 4, max: 2.4, jerk: 0 }; window.HELD = HELD;

@@ -46,7 +46,7 @@ function gunAct(e, d, toP, dt) { if (!e.T0gun || !gunner(e)) { e.ga = null; retu
 function gunClose(e) { e.struck = false; if (!gunner(e) || OX || FF) { e.mv = null; return; } moveSet(e, Math.random() < .3 ? 'boot' : 'butt'); }
 // a real blow can have the gun out of his hands
 function gunHit(e, from) { if (!e.T0gun || !gunner(e) || !e.alive || e.gunOff) return; if (e.ga) { if (e.h.gst) e.h.gst = null; e.ga = null; } e.hopT = 1; if (e.gunLost || !['heavy', 'roundhouse', 'counter', 'wall', 'body', 'knee', 'takedown'].includes(from) || Math.random() > GUNS.drop) return;
-  const dx = e.x - player.x, dz = e.z - player.z, l = Math.hypot(dx, dz) || 1, s = Math.random() < .5 ? 1 : -1, o = dropHand(e, dx / l * 2.4 + dz / l * s * 1.6, 2.6, dz / l * 2.4 - dx / l * s * 1.6); if (!o) return; o.keep = true; e.gunLost = true; e.gunOff = o; e.T = { ...e.T, ranged: false, weapon: 'none', dmg: Math.round(e.T.dmg * .7) }; e.h.wk = null; e.h.cast.atk = 'fist'; SFX.clang(); foeSay(e, 'gun', .4); }
+  const dx = e.x - player.x, dz = e.z - player.z, l = Math.hypot(dx, dz) || 1, s = Math.random() < .5 ? 1 : -1, o = dropHand(e, dx / l * 2.4 + dz / l * s * 1.6, 2.6, dz / l * 2.4 - dx / l * s * 1.6); if (!o) return; o.keep = true; e.gunLost = true; e.gunOff = o; e.T0gun = e.T; e.T = { ...e.T, ranged: false, weapon: 'none', dmg: Math.round(e.T.dmg * .7) }; e.h.wk = null; e.h.cast.atk = 'fist'; SFX.clang(); foeSay(e, 'gun', .4); }
 
 // ---- the ones with names. Each has a habit of his own on top of the maul; early on (the Ox, the prologue, the flash-forwards) they don't
 //   slam   straight down into the ground, and the ground passes it on: everybody within three metres. Then he has to get it out again
@@ -106,7 +106,7 @@ Object.assign(GST, {
   back: [1.4, (b, t) => { gRow(b, [-1.5, .05, .12, -.42, -.15, 0, -.3, -.35, -.16, .18, 0, .04, .02], 'LRt'); b[13] = 1.1; }],
   pick: [.8, (b, t, k) => { const s = Math.sin(Math.PI * k); b[8] += .95 * s; b[12] += .3 * s; b[11] -= .3 * s; b[4] += (-1.1 - b[4]) * s; b[7] += (-.1 - b[7]) * s; }],
   haul: [1.35, (b, t, k) => { const s = Math.sin(t * 9) * .06 * (k < .75 ? 1 : 0), u = tmS(.72, .95, k); gRow(b, [-.95 - .3 * u, .28, -.05, -.2 - .5 * u, -.95 - .3 * u, 0, .05, -.15 - .6 * u, .5 - .4 * u + s, .1, 0, -.25 + .2 * u, .1 - .04 * u], 'LRt'); b[13] = .7 - 1.6 * u; }],
-  spent: [1.05, (b, t) => { gRow(b, [-.75, .5, -.1, -.75, -.8, .1, 0, -.6, .5 + .05 * Math.sin(t * 7), .1, 0, .12, .12], 'LRt'); b[13] = 1.5; }], // both hands on the top of it, head down
+  spent: [1.05, (b, t) => { gRow(b, [-.75, .5, -.1, -.75, -.8, .1, 0, -.6, .38 + .05 * Math.sin(t * 7), .1, 0, .12, .12], 'LRt'); b[13] = 1.5; }], // both hands on the top of it, head down
   vent: [1.6, (b, t) => { gRow(b, [.1, 0, .35, -.15, .1, 0, -.35, -.15, .5 + .012 * Math.sin(t * 60), 0, 0, .35, .1], 'LRt'); }],
 });
 Object.assign(CPOSE, {
