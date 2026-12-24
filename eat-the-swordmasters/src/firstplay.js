@@ -39,6 +39,10 @@ body[data-dev=touch] #tip.told{top:auto;bottom:auto}
 #ghost::before{content:'';position:absolute;inset:-52px;border:5px dashed var(--ink);border-radius:50%;opacity:.5}#ghost i{position:absolute;inset:-27px;background:var(--gold);border:5px solid var(--ink);border-radius:50%;animation:ghost 1.7s infinite ease-in-out}
 @keyframes ghost{0%,18%{transform:none}55%,82%{transform:translate(24px,-26px)}100%{transform:none}}
 @media(orientation:landscape) and (max-height:480px){#ghost{left:15%;bottom:86px}body[data-hand=left] #ghost{left:85%}}
+/* the pause sheet */
+#pz #pz-k{display:flex;flex-wrap:wrap;gap:6px 16px;border:0;padding:0 0 4px}#pz-k p{display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;opacity:1}#pz-k kbd{font:700 14px Familjen,sans-serif;background:var(--ink);color:var(--cream);padding:2px 8px}#pz-k .guard kbd{background:var(--gold);color:var(--ink)}#pz-k .dash kbd{background:var(--red)}
+/* on a phone lying down the name of where you are goes beside your health, and not over whoever is there */
+@media(max-height:480px){#ban,body[data-dev=touch] #ban{top:9px;left:calc(30vw + 38px);right:186px}#ban #ban-a{font-size:19px}#ban #ban-b{font-size:13px;padding:1px 10px}body[data-dev=touch] #ban.low{top:auto;bottom:12px}}
 /* one thumb: the whole of the glass walks, and only the art keeps a button */
 body[data-hand=one] #pad{width:100%;top:14%}body[data-hand=one] #free{display:none}body[data-hand=one]:not([data-place=shore]) :is(#t-atk,#t-gd,#t-da){display:none}body[data-hand=one] #t-te{bottom:28px;width:74px;height:74px}
 body[data-hand=one] #ghost{left:50%}
@@ -316,6 +320,26 @@ export class First {
           ? 'Gold: parry as it lands. Red: dash'
           : `${L.atk} cuts. ${L.guard} parries gold. ${L.dash} dashes red`;
     this.c.later(() => this.c.mode() === 'fight' && this.tell('', t, 5), wait * 1000);
+  }
+  // on the pause sheet, first of all: which button is which, for whoever has just forgotten
+  keysRow() {
+    const L = I.LABEL[I.device],
+      d = document.createElement('div');
+    d.id = 'pz-k';
+    for (const [k, t] of [
+      ['atk', 'Cut'],
+      ['guard', 'Parry gold'],
+      ['dash', 'Dash red'],
+      ['tech', 'Art'],
+    ]) {
+      const p = document.createElement('p'),
+        b = document.createElement('kbd');
+      b.textContent = L[k];
+      p.className = k;
+      p.append(b, t);
+      d.append(p);
+    }
+    return d;
   }
   why() {
     const k = blame(this.c.sim(), this.watch),

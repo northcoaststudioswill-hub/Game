@@ -1079,6 +1079,7 @@ function startRoom() {
     const d = depths.room();
     if (d === true) return;
     if (!d) enterRoom(sim, run, Math.random, Grow.waves);
+    if (run.firstW && !run.floor && !run.room && sim.enemies[0]) sim.enemies[0].cool += 1.8; // a moment to see where you are
     place(); // now that it is known what sort of ground it has
     fx.off = sim.A.id ? (x, z) => offLand(sim.A, x, z) > -0.2 : null;
     wide.entered(sim);
@@ -3676,6 +3677,7 @@ function pause() {
   A.hush(true);
   const p = sim.p;
   $('pz').replaceChildren(
+    first.keysRow(),
     ...GU.sheet(p, unfold.has('sword')),
     ...Object.keys(p.lesson).map((k) => row(LESSONS[k])),
     ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),

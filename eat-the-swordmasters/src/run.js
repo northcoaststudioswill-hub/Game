@@ -41,8 +41,8 @@ const POOL = [
 ];
 export const TRAITS = { kindled: 'Kindled', echoing: 'Echoing', tidal: 'Tidal' };
 export const DOORS = {
-  hunt: { name: 'Follow the noise', gives: 'A mutation', desc: 'An ordinary fight.' },
-  elite: { name: 'Follow the silence', gives: 'A deep mutation', desc: 'Something here is stronger than it should be.' },
+  hunt: { name: 'Follow the noise', gives: 'Grow something', desc: 'An ordinary fight.' },
+  elite: { name: 'Follow the silence', gives: 'Grow something deep', desc: 'Something here is stronger than it should be.' },
   whet: { name: 'The whetstone', gives: 'Your blade cuts 12% harder', desc: 'A fight over a good stone.' },
   shell: { name: 'The nursery', gives: '+20 maximum health', desc: 'A fight among the eggs.' },
   stranger: { name: 'Someone is sitting there', gives: 'Hard to say', desc: 'They have not seen you yet.' },
