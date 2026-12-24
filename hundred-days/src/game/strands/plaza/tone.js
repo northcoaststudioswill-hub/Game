@@ -18,25 +18,25 @@ export default {
   id: 'tone', name: 'A quarter tone', who: ['ione', 'vesna'],
   hint: [
     { from: 'brann', day: [6, 9], of: 'six', line: 'You want to watch Ione at six o’clock. When the bell goes. It’s like somebody treading on their foot, and then they say what a nice evening.' },
-    { from: 'brann', day: [22, 29], of: 'file', line: 'Ione’s had my best file since Tuesday. Not for the shelves. They’re practising on a little bell, mornings, behind the Hall, when they think I’m out.' },
+    { from: 'brann', day: [22, 29], of: 'file', line: 'Ione’s had my best file since Tuesday. Not for the shelves. They’re practising on a little bell, mornings, round your way, where they think I can’t hear.' },
     { from: 'brann', day: [40, 49], of: 'belfry', line: 'There’s stairs up to that bell, inside the Watch House. Ione’s asked me twice if they’re sound. The fiftieth, they’re thinking of. Before six. I said, “What for?” They said, “Dusting.”' },
   ],
   moments: [
     {
       id: 'six', day: 10, hours: [17.4, 18.6], at: WATCH, say: 'listening to a bell',
-      cast: { vesna: { at: PULL, face: 180 }, ione: [2.9, 2.9] }, props: {},
+      cast: { vesna: { at: PULL, face: 180 }, ione: [-0.75, 2.5] }, props: {},
       play: [
         { wait: 1.2 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.4 }, six, { wait: 0.4 }, { clip: 'ione', name: 'fear', on: true, t: 1.2 }, { wait: 4.4 }, { look: 'vesna', at: 'ione' }, { say: 'vesna', text: 'There. Six. Clean as you like. …Something wrong with it?' },
-        { say: 'ione', text: 'No. It’s a lovely pull.' }, { go: 'vesna', to: [-3, 4.5], on: true }, { wait: 0.8 }, { look: 'ione', at: 'you' }, { say: 'ione', text: 'A quarter tone. Forty years. Twice a day.' },
+        { say: 'ione', text: 'No. It’s a lovely pull.' }, { go: 'vesna', to: [3.4, 4.6], on: true }, { wait: 0.8 }, { look: 'ione', at: 'you' }, { say: 'ione', text: 'A quarter tone. Forty years. Twice a day.' },
       ],
       seen: 'Vesna rang six. Ione cast that bell, and it’s a quarter tone flat, and Ione stands under it and says nothing.',
     },
     {
-      id: 'file', day: 30, hours: [9, 11], at: [12.4, 9.1], say: 'practising on a small bell',
-      cast: { ione: { at: [-0.3, 0.75], sit: 0.46, clip: 'stWrist', face: [0.35, -0.1] }, vesna: { at: [-3.2, -1.6], maybe: true } }, props: { bell: [littleBell, [0.35, 0.05]], stool: [stool, [-0.3, 0.75]], file: [dropped] },
+      id: 'file', day: 30, hours: [9, 11], at: [13.0, 7.3], say: 'practising on a small bell',
+      cast: { ione: { at: [-0.3, 0.75], sit: 0.46, clip: 'stWrist', face: [0.35, -0.1] }, vesna: { at: [2.4, -2.4], maybe: true } }, props: { bell: [littleBell, [0.35, 0.05]], stool: [stool, [-0.3, 0.75]], file: [dropped] },
       play: [
-        { say: 'ione', text: 'Three strokes. That’s all it wants. A child could do it.' }, { wait: 1.2 }, { sound: 'fParry', at: 'bell', gain: 0.25, rate: 1.3 }, { stop: 'ione' }, { put: 'file', at: [-0.95, 0.3] }, { sound: 'fClang', at: 'file', gain: 0.35, wait: 0.7 },
-        { go: 'vesna', to: [-1.35, -0.1], face: 'ione' }, { clip: 'vesna', name: 'gather', t: 1.2 }, { hide: 'file' }, { say: 'vesna', text: 'You dropped this.' }, { say: 'ione', text: 'I put it down.' }, { say: 'vesna', text: 'On my foot.' }, { wait: 0.8 }, { say: 'vesna', text: 'Cold morning. Everybody’s hands are bad.' },
+        { say: 'ione', text: 'Three strokes. That’s all it wants. A child could do it.' }, { wait: 1.2 }, { sound: 'fParry', at: 'bell', gain: 0.25, rate: 1.3 }, { stop: 'ione' }, { put: 'file', at: [0.95, 0.45] }, { sound: 'fClang', at: 'file', gain: 0.35, wait: 0.7 },
+        { go: 'vesna', to: [1.2, -0.05], face: 'file' }, { clip: 'vesna', name: 'gather', t: 1.2 }, { hide: 'file' }, { say: 'vesna', text: 'You dropped this.' }, { say: 'ione', text: 'I put it down.', if: (T) => !!T.C.c('vesna')?.doing?.strand }, { say: 'vesna', text: 'On my foot.' }, { wait: 0.8 }, { say: 'vesna', text: 'Cold morning. Everybody’s hands are bad.' },
       ],
       seen: 'Ione’s practising with a file, on a small bell. It wants three strokes. They dropped it on Vesna’s foot.',
     },
@@ -69,7 +69,7 @@ export default {
     },
     {
       id: 'dusk', day: 60, hours: [17.6, 18.6], at: WATCH, say: 'ringing the bell',
-      cast: { vesna: { at: PULL, face: 180 }, ione: [2.7, 2.6] }, props: {},
+      cast: { vesna: { at: PULL, face: 180 }, ione: [-0.7, 2.3] }, props: {},
       play: (T) => [
         { wait: 1 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.4 }, six, { wait: 5.2 }, { look: 'vesna', at: 'ione' },
         ...(T.S.bell === 'heard' ? [{ clip: 'ione', name: 'nod', on: true }, { say: 'vesna', text: 'You’re smiling.' }, { say: 'ione', text: 'Am I? Do it again.' }, { say: 'vesna', text: 'It’s gone six. There’ll be a by-law.' }, { wait: 0.8 }, { look: 'vesna', at: 0 }, ...ring(1), { clip: 'ione', name: 'clap', on: true, t: 2.4 }, { wait: 2 }]

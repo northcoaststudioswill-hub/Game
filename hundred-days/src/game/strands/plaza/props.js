@@ -87,6 +87,9 @@ const laid = (n, c) => (k) => {
   candle(k, 0, 0.786, 0, 0.17); k.with({ lit: 255, glow: 20 }, () => { k.use(paint('#ffce7a')); k.at(0, 1.0, 0, 0, () => k.lathe([[0.004, 0], [0.013, 0.02], [0, 0.055]], 7)); });
 };
 export const tableC = laid(2, '#e6dfcf'), tableP = laid(2, '#b9cabf'), tableC1 = laid(1, '#e6dfcf'), tableP1 = laid(1, '#b9cabf');
+const bare = (c) => (k) => { plankTable(k, 1.0, 0.72, '#7f5636'); k.use(cloth(c)); k.rbox(0, 0.778, 0, 1.06, 0.014, 0.78, 0.005); for (const s of [-1, 1]) k.box(0, 0.69, s * 0.392, 1.06, 0.17, 0.006); };
+/** The same, between suppers. */
+export const bareC = bare('#e6dfcf'), bareP = bare('#b9cabf');
 export const chairC = (k) => chair(k, 'arm'), chairP = (k) => chair(k, 'round', '#c9a24a');
 /** The Colonel: a coat on a chair, and a hat on the coat. */
 export const colonel = (k) => { chair(k, 'arm'); k.at(0, 1.36, -0.12, 0, () => { shellOf(k, '#33405c'); k.use(F.brass); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) k.ball(s * 0.06, -0.2 - i * 0.12, 0.125, 0.016, 6); for (const s of [-1, 1]) k.rbox(s * 0.2, -0.1, 0, 0.12, 0.03, 0.12, 0.01, true); }); k.use(tint(F.wood, '#8a6240')); k.tube([[0, 0.45, -0.12], [0, 1.42, -0.12]], 0.016, 6); k.use(F.black); k.at(0, 1.4, -0.12, 0.2, () => k.lathe([[0.02, 0.006], [0.17, 0], [0.175, 0.012], [0.1, 0.02], [0.105, 0.2], [0, 0.2]], 18), 0, 0.1); };

@@ -82,7 +82,7 @@ export default {
         ...(crowd(T) ? clapped : []),
       ],
       hinge: {
-        when: crowd, from: 20, label: 'Go up to Dmitri', pos: 'dmitri', wait: 40, title: 'The one about the bishop', with: null,
+        when: crowd, from: 20, label: 'Go up to Dmitri', pos: 'dmitri', wait: 40, title: 'The one about the bishop', with: 'kesh',
         scene: (T) => [
           ['-', 'One finger up, and not a tick out of them. Everybody’s leaning in.'],
           { choose: [

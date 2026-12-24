@@ -4,10 +4,11 @@
  *
  * S: table 'one' | 'guest' | 'apart'
  */
-import { chairC, chairP, colonel, crateTwo, shawl, tableC, tableC1, tableP, tableP1 } from './props.js';
+import { bareC, bareP, chairC, chairP, colonel, crateTwo, shawl, tableC, tableC1, tableP, tableP1 } from './props.js';
 
 // the mouth of the north street: Casimir to the west of it, before Lantern House; Auberon to the east. (Near enough together to be in one picture on an upright phone.)
 const MID = [0, -12.4], T1 = [-2.1, 0], T2 = [2.1, -0.1];
+const CORNER = [-5.2, -12.7]; // beside the crates
 const at = (T, dx, dz = 0) => [T[0] + dx, T[1] + dz];
 const cas = (o) => ({ at: at(T1, -0.86), sit: 0.47, face: 90, ...o }), pen = (o) => ({ at: at(T2, 0.86), sit: 0.46, face: -90, ...o });
 const set = (o) => ({ tc: [tableC, T1], c1: [chairC, at(T1, -0.86), 90], tp: [tableP, T2], p1: [chairP, at(T2, 0.86), -90], ...o });
@@ -67,16 +68,16 @@ export default {
       missed: { state: { table: 'apart' } },
     },
     {
-      id: 'after', day: 60, hours: [19.2, 21.2], at: (T) => (T?.S?.table === 'one' ? [-1.6, -13.0] : MID), say: 'dining',
-      cast: (T) => (T.S.table === 'one' ? { casimir: { at: [-0.86, 0], sit: 0.47, face: 90 }, penwick: { at: [0.86, 0], sit: 0.46, face: -90 }, corra: { at: [-1.4, -1.5], maybe: true } } : { casimir: cas(), penwick: pen() }),
-      props: (T) => (T.S.table === 'one' ? { tc: [tableC, [0, 0]], c1: [chairC, [-0.86, 0], 90], p1: [chairP, [0.86, 0], -90], crate2: [crateTwo, [0, -0.85]] } : T.S.table === 'guest' ? set({ c2: [chairC, at(T1, 0.86), -90], p2: [chairP, at(T2, -0.86), 90] }) : set({ c2: [chairC, at(T1, 0.86), -90, { lift: [0, 0.28, 0.42] }], p2: [chairP, at(T2, -0.86), 90, { lift: [0, 0.28, 0.42] }], tc1: [tableC1], tp1: [tableP1] })),
+      id: 'after', day: 60, hours: [19.2, 21.2], at: (T) => (T?.S?.table === 'one' ? CORNER : MID), say: 'dining',
+      cast: (T) => (T.S.table === 'one' ? { casimir: { at: [-0.86, 0], sit: 0.47, face: 90 }, penwick: { at: [0.86, 0], sit: 0.46, face: -90 }, corra: { at: [1.35, -1.55], maybe: true } } : { casimir: cas(), penwick: pen() }),
+      props: (T) => (T.S.table === 'one' ? { tc: [tableC, [0, 0]], c1: [chairC, [-0.86, 0], 90], p1: [chairP, [0.86, 0], -90], crate2: [crateTwo, [0, -0.85]] } : T.S.table === 'guest' ? set({ c2: [chairC, at(T1, 0.86), -90], p2: [chairP, at(T2, -0.86), 90] }) : set({ c2: [colonel, at(T1, 0.86), -90, { lift: [0, 0.28, 0.42] }], p2: [shawl, at(T2, -0.86), 90, { lift: [0, 0.28, 0.42] }], tc1: [tableC1], tp1: [tableP1] })),
       play: (T) => (T.S.table === 'one' ? (T.here('corra') ? [
-        { go: 'corra', to: [-0.35, -1.25], face: 'penwick' }, { say: 'corra', text: 'You can’t put that there. That’s my front room.' }, { look: 'casimir', at: 'corra', eyes: true }, { wait: 0.8 }, { say: 'penwick', text: 'Oh! How rude of us. Might we be asked in?' }, { wait: 1.2 }, { say: 'corra', text: '…Nobody’s ever wanted asking.' }, { go: 'corra', to: [0, -0.86], sit: 0.44, face: 0 }, { say: 'corra', text: 'Go on, then. Mind the good crate.' }, { say: 'casimir', text: 'Soup?' },
+        { go: 'corra', to: [0.35, -1.25], face: 'penwick' }, { say: 'corra', text: 'You can’t put that there. That’s my front room.' }, { look: 'casimir', at: 'corra', eyes: true }, { wait: 0.8 }, { say: 'penwick', text: 'Oh! How rude of us. Might we be asked in?' }, { wait: 1.2 }, { say: 'corra', text: '…Nobody’s ever wanted asking.' }, { go: 'corra', to: [0, -0.86], sit: 0.44, face: 0 }, { say: 'corra', text: 'Go on, then. Mind the good crate.' }, { say: 'casimir', text: 'Soup?' },
       ] : [{ say: 'casimir', text: 'Neither of us would be the guest, you see. So we’ve met in the middle.' }, { say: 'penwick', text: 'He’s brought the wrong spoons.' }])
         : T.S.table === 'guest' ? [{ say: 'casimir', text: 'The courier said that they might look in.' }, { wait: 0.8 }, { say: 'penwick', text: 'He’s expecting somebody. How nice.', low: true }, { wait: 0.8 }, { look: 'penwick', at: 'p2', eyes: true }, { say: 'penwick', text: 'I might leave it. In case.', low: true }, { wait: 1.5 }]
           : [
             { look: 'penwick', at: 'casimir', eyes: true }, { say: 'penwick', text: 'He’s by himself tonight. I’ll put mine away. It’s only kind.', low: true }, { wait: 0.4 }, { look: 'casimir', at: 'penwick', eyes: true }, { say: 'casimir', text: 'Penwick’s alone. One mustn’t rub it in.', low: true }, { stop: 'casimir', on: true }, { stop: 'penwick' },
-            [{ go: 'casimir', to: at(T1, 0.3, 0.85), face: 'c2' }, { go: 'penwick', to: at(T2, -0.3, 0.85), face: 'p2' }], { put: 'c2', in: 'casimir' }, { put: 'p2', in: 'penwick' }, { swap: 'tc', to: 'tc1' }, { swap: 'tp', to: 'tp1' }, [{ go: 'casimir', to: at(T1, -2.6, 0.6) }, { go: 'penwick', to: at(T2, 2.6, 0.8) }],
+            [{ go: 'casimir', to: at(T1, 0.3, 0.85), face: 'c2' }, { go: 'penwick', to: at(T2, -0.3, 0.85), face: 'p2' }], { put: 'c2', in: 'casimir' }, { put: 'p2', in: 'penwick' }, { wait: 0.6 }, { swap: 'tc', to: 'tc1' }, { swap: 'tp', to: 'tp1' }, [{ go: 'casimir', to: at(T1, -2.6, 0.6) }, { go: 'penwick', to: at(T2, 2.6, 0.8) }],
           ]),
       seen: (T) => ({ one: 'Casimir and Auberon have one table now. It’s on Corra’s corner. They had to be asked in.', guest: 'Casimir and Auberon have each laid a place for me. They’ve each noticed the other’s.' }[T.S.table] || 'Casimir and Auberon each took the second chair in, the same evening, so that the other shouldn’t feel it.'),
     },
@@ -89,11 +90,14 @@ export default {
   },
   lost: { line: 'There’s only one table out by the north street now. It’s still laid for two.', epilogue: 'There was one table out by the north street, laid for two, to the end.' },
   after: (T) => {
-    const S = T.S, two = T.here('casimir') && T.here('penwick'), one = (a) => [MID[0] + a[0], MID[1] + a[1]], Q = Math.PI / 2;
-    if (T.G.day < 6) return;
-    if (S.table === 'one' && (T.G.day > 60 || T.G.strands.D.m['table.after'])) { const B = [-1.6, -13.0]; T.leave('tc', tableC, B, 0, { block: 0.5 }); T.leave('c1', chairC, B, Q, { pos: [-0.86, 0] }); T.leave('p1', chairP, B, -Q, { pos: [0.86, 0] }); T.leave('crate2', crateTwo, B, 0, { pos: [0, -0.85] }); if (two) { T.habit('casimir', [18.5, 20], B, { pos: [-0.86, 0], seat: 0.47, face: Q }); T.habit('penwick', [18.5, 20], B, { pos: [0.86, 0], seat: 0.46, face: -Q }); } return; }
-    if (S.table === 'one') { T.leave('tc', tableC, one(T1), 0, { block: 0.5 }); T.leave('tp', tableP, one(T2), 0, { block: 0.5 }); T.leave('p1', chairP, one(T2), -Q, { pos: [0.86, 0] }); T.leave('c1', chairC, one(T2), Q, { pos: [-0.86, 0] }); return; } // the supper he stayed for
-    const solo = T.out() === 'left' || T.out() === 'lost'; T.leave('tc', solo && two ? tableC1 : tableC, one(T1), 0, { block: 0.5 }); T.leave('tp', solo && two ? tableP1 : tableP, one(T2), 0, { block: 0.5 }); T.leave('c1', chairC, one(T1), Q, { pos: [-0.86, 0] }); T.leave('p1', chairP, one(T2), -Q, { pos: [0.86, 0] });
-    if (!solo) { const col = T.G.day >= 30 && S.table !== 'guest'; T.leave('c2', col ? colonel : chairC, one(T1), -Q, { pos: [0.86, 0] }); T.leave('p2', col ? shawl : chairP, one(T2), Q, { pos: [-0.86, 0] }); }
+    const S = T.S, day = T.G.day, Q = Math.PI / 2, L = 'Lantern House', P = 'Copperleaf'; if (day < 6) return;
+    if (S.table === 'one' && (day > 60 || T.G.strands.D.m['table.after'])) { // one table, on Corra's corner, and it stays out
+      T.leave('tc', tableC, CORNER, 0, { block: 0.5 }); T.leave('c1', chairC, CORNER, Q, { pos: [-0.86, 0] }); T.leave('p1', chairP, CORNER, -Q, { pos: [0.86, 0] }); T.leave('crate2', crateTwo, CORNER, 0, { pos: [0, -0.85] });
+      if (T.here('casimir')) T.habit('casimir', [18.5, 20], CORNER, { pos: [-0.86, 0], seat: 0.47, face: Q, clip: 'sit' }); if (T.here('penwick')) T.habit('penwick', [18.5, 20], CORNER, { pos: [0.86, 0], seat: 0.46, face: -Q, clip: 'sit' }); return;
+    }
+    // by day they stand against the two houses, with whatever chairs there still are
+    const end = T.out(), solo = end === 'left', col = day >= 30 && S.table !== 'guest';
+    T.leave('tc', bareC, [L, -2.5, 1.35], 0, { block: 0.5 }); T.leave('c1', chairC, [L, -3.36, 1.35], Q); if (!solo) T.leave('c2', col ? colonel : chairC, [L, -1.64, 1.35], -Q);
+    T.leave('tp', bareP, [P, 2.5, 1.35], 0, { block: 0.5 }); T.leave('p1', chairP, [P, 3.36, 1.35], -Q); if (!solo) T.leave('p2', col ? shawl : chairP, [P, 1.64, 1.35], Q);
   },
 };

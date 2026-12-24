@@ -43,10 +43,10 @@ export default {
     },
     {
       id: 'three', day: 50, hours: [13.5, 16], at: HERE, max: 170, say: 'sitting on the kerb',
-      cast: { bastien: { at: [K[0] + 0.75, K[1] + 0.55], sit: 0.16, clip: 'sit', over: 'chin', face: 60 }, tamsin: [K[0] + 0.2, K[1] + 2.1] }, props: { pane: [pane, null, glass], lean: [paneLean, [0.12, 0.3], 0], bits: [shards] },
+      cast: { bastien: { at: [K[0] + 0.75, K[1] + 0.55], sit: 0.16, clip: 'sit', over: 'chin', face: 60 }, tamsin: [K[0] + 0.2, K[1] + 2.1] }, props: { pane: [pane, null, glass], lean: [paneLean, [0.4, 0.05], 82], bits: [shards] },
       play: [
         { over: 'tamsin', name: 'folded' }, { say: 'tamsin', text: 'I’ll take one end.' }, { say: 'bastien', text: 'It’s MY window. It was me that did it.' }, { wait: 0.5 }, { say: 'tamsin', text: 'It won’t walk.' }, { wait: 2 },
-        { put: 'lean', at: [0.75, 0.2], yaw: 10, t: 0.8 }, { put: 'bits', at: [0.5, 0.75] }, { hide: 'lean' }, ...smash('bits'), { stop: 'bastien' }, { wait: 1.2 }, { say: 'tamsin', text: 'That’s three.' }, { say: 'bastien', text: 'I didn’t even DO anything.' }, { go: 'bastien', to: [5.5, -2.5] },
+        { put: 'lean', at: [0.95, 0.1], yaw: 100, t: 0.7 }, { put: 'bits', at: [0.95, 0.2] }, { hide: 'lean' }, ...smash('bits'), { stop: 'bastien' }, { wait: 1.2 }, { say: 'tamsin', text: 'That’s three.' }, { say: 'bastien', text: 'I didn’t even DO anything.' }, { go: 'bastien', to: [5.5, -2.5] },
       ],
       hinge: {
         from: 5, wait: 35, label: 'Sit down on the kerb', pos: 'bastien',
@@ -59,7 +59,7 @@ export default {
           ] },
         ],
         then: (T) => (T.S.window === 'mended' ? [
-          { stop: 'bastien' }, { go: 'bastien', to: [0.5, 1.0], face: 'lean' }, { hide: 'lean' }, { put: 'pane', in: 'bastien' }, { go: 'tamsin', to: [K[0] - 0.7, K[1] - 0.5], face: 'bastien' }, { say: 'tamsin', text: 'Kerb.' }, { go: 'bastien', to: [K[0] - 0.1, K[1] - 1.0], slow: 0.5, face: 180 }, { say: 'tamsin', text: 'Arms DOWN.' }, [{ go: 'tamsin', to: [0.1, -3.4], slow: 0.75 }, { go: 'bastien', to: [0.9, -2.7], slow: 0.6 }], { say: 'bastien', text: 'I’m not even breathing.' },
+          { stop: 'bastien' }, { go: 'bastien', to: [1.05, 0.35], face: 'lean' }, { hide: 'lean' }, { put: 'pane', in: 'bastien' }, { go: 'tamsin', to: [K[0] - 0.7, K[1] - 0.5], face: 'bastien' }, { say: 'tamsin', text: 'Kerb.' }, { go: 'bastien', to: [K[0] - 0.1, K[1] - 1.0], slow: 0.5, face: 180 }, { say: 'tamsin', text: 'Arms DOWN.' }, [{ go: 'tamsin', to: [0.1, -3.4], slow: 0.75 }, { go: 'bastien', to: [0.9, -2.7], slow: 0.6 }], { say: 'bastien', text: 'I’m not even breathing.' },
         ] : T.S.window === 'post' ? [
           { hide: 'lean' }, { put: 'pane', in: 'ilse' }, { stop: 'bastien' }, { until: (T) => T.near('ilse', ['Clockmaker Court', 2.4, 1.3], 2.4), max: 40 }, { put: 'pane', at: [0.55, -4.9], yaw: 65 }, { go: 'bastien', to: [1.9, -3.2], face: 'pane' }, { say: 'bastien', text: 'You didn’t even look at your feet.' },
         ] : [{ stop: 'bastien' }, { go: 'bastien', to: [K[0] + 0.3, K[1] - 0.6], face: 180 }, { say: 'bastien', text: 'She’d have to have gone up a ladder.' }, { say: 'tamsin', text: 'My mum had a ladder.' }]),
