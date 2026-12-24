@@ -346,7 +346,8 @@ export class First {
     this.c.later(() => this.c.mode() === 'fight' && this.tell('', t, 5), wait * 1000);
   }
   // on the pause sheet, first of all: which button is which, for whoever has just forgotten
-  keysRow() {
+  // say: what the four of them do, for somebody who does other things with them
+  keysRow(say = ['Cut', 'Parry gold', 'Dash red', 'Art']) {
     const L = I.LABEL[I.device],
       d = document.createElement('div');
     d.id = 'pz-k';
@@ -357,10 +358,10 @@ export class First {
           ['dash', 'out of red'],
         ]
       : [
-          ['atk', 'Cut'],
-          ['guard', 'Parry gold'],
-          ['dash', 'Dash red'],
-          ['tech', 'Art'],
+          ['atk', say[0]],
+          ['guard', say[1]],
+          ['dash', say[2]],
+          ['tech', say[3]],
         ]) {
       const p = document.createElement('p'),
         b = document.createElement('kbd');

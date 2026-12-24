@@ -401,7 +401,7 @@ if (what === 'trailer') {
     if (n % 60 === 0) console.log(n / FPS + 's');
   });
   await p.addStyleTag({
-    content: `#say-t{position:fixed;left:0;right:0;top:9%;z-index:60;text-align:center;pointer-events:none}#say-t b{display:inline-block;font:400 40px/1.1 Dela,Impact;background:var(--ink);color:var(--cream);padding:.18em .5em .34em}#skip,#t-note,#mk,#fed{display:none!important}`,
+    content: `#tip{visibility:hidden}#say-t{position:fixed;left:0;right:0;top:9%;z-index:60;text-align:center;pointer-events:none}#say-t b{display:inline-block;font:400 40px/1.1 Dela,Impact;background:var(--ink);color:var(--cream);padding:.18em .5em .34em}#skip,#t-note,#mk,#fed{display:none!important}`,
   });
   const wav = await p.evaluate(
     async ([SEC, FPS, FIGHTSRC]) => {

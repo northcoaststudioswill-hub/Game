@@ -413,6 +413,7 @@ if (part('again')) {
     P.floorOr();
     adv(30, null, false);
     G.endIntro();
+    out.own = [!G.first.c.mine()];
     const h = __pb.hands(G.sim, __pb.SKILL.good, __pb.rng(4));
     window.__etsBot = () => h();
     let i = 0;
@@ -454,6 +455,7 @@ if (part('again')) {
     r,
   );
   ok('and on with it afterwards', r.on[1] === 1);
+  ok('nobody tells Pell how to do what Pell does not do', r.own[0]);
   ok(
     'it is in the book, and can be watched by somebody wet',
     r.book >= 1 && r.shore[0] && !r.shore[1] && r.shore[2] && r.wet[0],

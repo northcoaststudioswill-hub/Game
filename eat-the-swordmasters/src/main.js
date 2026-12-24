@@ -176,7 +176,7 @@ const hits = new Hits({
 const first = new First({
   led: () => led(), setLed: (p) => setLed(p), opt: () => opt, sim: () => sim, run: () => run, tut: () => tut,
   mode: () => mode, panel: () => panel, proj: (...a) => proj(...a), fx, A, say: (s) => O.say(s), later: (f, ms) => later(f, ms),
-  mine: () => !!run && !ring.on && !kid.busy && mode === 'fight', // a fight that is yours, and not a trial or a lesson of somebody else's
+  mine: () => !!run && !ring.on && !kid.busy && !pell.on && mode === 'fight', // a fight that is yours, and not a trial or a lesson of somebody else's. Pell has words of its own
 }); // prettier-ignore
 const timers = [];
 const later = (f, ms) => timers.push({ t: clock + ms / 1000, f });
@@ -1036,6 +1036,8 @@ const pell = new PellPlay({
     run = r;
     if (y) (you.dispose(), (you = y));
     s.assist = opt.parry;
+    first.end();
+    first.air.clear();
     lastH = progK = '';
   },
   sim: () => sim,
@@ -3823,7 +3825,7 @@ function pause() {
     ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),
     ...GU.mutRows(p, unfold.has('kin')),
   );
-  if (pell.on) pell.sheet($('pz'));
+  if (pell.on) (pell.sheet($('pz')), $('pz').prepend(first.keysRow(['Draw', 'Catch gold', 'Hop red', 'Click'])));
   else if (!ring.on) (grow.pause($('pz')), kid.pause($('pz')), story.pause($('pz')));
   picture();
   show('pause');
