@@ -193,7 +193,7 @@ export const PICS = {
   knock(S) {
     away(S);
     house(S, { sword: 0, night: 1, chair: false });
-    const p = S.add('pellsoft', { x: 1.35, z: 0.55, a: 0.2, lie: 1, shut: 1 });
+    const p = S.add('pellsoft', { x: -1.2, z: 0.6, a: 0.2, lie: 1, shut: 1 });
     let j = 0;
     S.fn = (t, dt) => {
       for (const at of [0.7, 1.05, 1.4])
@@ -206,7 +206,7 @@ export const PICS = {
       j = max(0, j - dt * 5);
       p.roll = -2.6 * ease((t - 2.3) / 0.7);
       p.shut = t < 1.5 || t > 2.2;
-      inlook(S, 0.3 + 0.05 * j * sin(t * 90), 1.5, 8.4, 1.7);
+      inlook(S, -0.2 + 0.05 * j * sin(t * 90), 1.5, 8.4, 1.4);
     };
   },
   empty(S, d) {
@@ -216,7 +216,7 @@ export const PICS = {
     S.fn = (t) => {
       p.a = 0.9 * sin(t * 0.7);
       p.up = 0.35 * ease((t - 1) / 1);
-      inlook(S, 0, 2.6, 11.4, 2.9);
+      inlook(S, 0, 2.6, 11.4, 2.1);
     };
   },
   prints(S) {
@@ -237,10 +237,14 @@ export const PICS = {
   stairs(S, d) {
     const at = steps(S, { a: 'abbey' }),
       q = S.q,
-      L = (d.who || ['reed', 'cook', 'toad', 'lamp', 'puppet']).slice(0, 5),
+      L = [...(d.who || []), 'reed', 'puppet', 'lamp', 'moth']
+        .filter(
+          (k, i, A) => ['reed', 'puppet', 'lamp', 'moth', 'thread', 'pen', 'onion', 'clock'].includes(k) && A.indexOf(k) === i,
+        )
+        .slice(0, 4),
       C0 = L.map((k, i) => {
-        const [x, y] = at(1 + i * 2);
-        return S.add(k, { x: x + 0.2, y, z: -1.1, a: 0.1 - i * 0.1 });
+        const [x, y] = at(1 + i * 3);
+        return S.add(k, { x: x + 0.2, y, z: -1.2, a: 0.1 - i * 0.1 });
       });
     S.fn = (t) => {
       const n = -2 + t * 0.9,
@@ -250,7 +254,7 @@ export const PICS = {
       Object.assign(q, { x, y: y + 0.5 * sin(v * PI), z: 0.7, a: PI / 2 - 0.6, st: 'free' });
       C0.forEach((o) => (o.a = clamp(Math.atan2(x - o.x, 0.7 - o.z), -1, 1)));
       const pt = S.portrait();
-      S.look(x + 1.4, y + 2.6, 9.6 + (pt ? 6 : 0), x + 1.4, y + 1.3, -0.5);
+      S.look(x + 2.0, y + 3.0, 12.4 + (pt ? 7 : 0), x + 2.0, y + 1.3, -0.5);
     };
   },
   // the first time. It has the scarf on
@@ -292,7 +296,7 @@ export const PICS = {
   top(S) {
     S.world.set('stair', 0);
     hush(S, 0xfff1d8, 0.7, 0xff5a3c);
-    const w = wet(S, { x: 1.35, z: 0, a: -PI / 2 + 0.55, st: 'broken' });
+    const w = wet(S, { x: 1.35, z: 0, a: -PI / 2 + 0.7, offer: 1, lowly: 0.42 });
     S.fn = (t) => {
       Object.assign(S.q, { x: -1.35, z: 0.2, a: PI / 2 - 0.4, st: 'free' });
       void w;
@@ -303,7 +307,7 @@ export const PICS = {
   topknock(S) {
     S.world.set('stair', 0);
     hush(S, 0xfff1d8, 0.7, 0xff5a3c);
-    const w = wet(S, { x: 0.72, z: 0.0, a: -PI / 2 + 0.35 });
+    const w = wet(S, { x: 0.95, z: 0.0, a: -PI / 2 + 0.55, offer: 1, lowly: 0.2 });
     let z = 0;
     S.fn = (t) => {
       Object.assign(S.q, { x: -0.95, z: 0.1, a: PI / 2 - 0.55, st: 'free' });
@@ -318,11 +322,10 @@ export const PICS = {
           S.you().kick(-1);
         }
       }
-      w.st = z ? 'act' : 'idle';
-      w.t = z ? 0.03 : 1;
-      w.atk = z ? { s: { shape: { t: 'line', len: 2, w: 1 } } } : null;
-      S.look(-0.1, 1.55, 4.9, -0.1, 1.15, 0);
-      S.fit(-0.1, 1.9, 0);
+      w.pose = z ? 'guard' : null;
+      w.x = 0.95 - 0.16 * z;
+      S.look(-0.1, 1.55, 5.7, -0.1, 0.85, 0);
+      S.fit(-0.1, 2.1, 0);
     };
   },
   // at the bottom of the water
@@ -334,17 +337,29 @@ export const PICS = {
       k.add(spun('pl_sd', [[0, 0.1], [1, 0], [1, -1], [0, -1]], 30), 0x0f3f4e, { p: [0, -2.4, -2], s: [16, 1, 7] });
       for (let i = 0; i < 9; i++) k.add(cone(5), i % 2 ? 0x0f6d6d : 0x1b8f7a, { p: [-6 + i * 1.5, -2.4, -2.6 + (i % 3)], s: [0.14, 1.3 + 0.9 * abs(sin(i * 2)), 0.14], sway: 2.4 });
     }); // prettier-ignore
-    const her = S.add('her', { x: -0.5, z: 0, y: 0.1, a: 0.5 }),
-      w = S.add('slimy', { x: 1.2, z: 0.3, y: -0.7, a: -1.2 });
+    const her = S.add('her', { x: 0.1, z: -0.1, y: 0.1, a: -0.4 }),
+      w = S.add('slimyoung', { x: 1.75, z: 0.35, y: -0.7, a: -1.2 }),
+      y = S.you(),
+      b = blade({ m: (c, o) => y.m(c, o) }, 'y_drowned');
+    S.g.add(b);
+    y.hollow = 1;
+    y.lamp(0); // it was asleep
     S.fn = (t) => {
-      const f = 0.12 * sin(t * 0.9);
-      her.y = 0.25 + f;
-      w.y = -0.35 + f * 1.4;
-      Object.assign(S.q, { x: -1.75, z: 0.5, y: -0.9 + 0.1 * sin(t * 0.8 + 1), a: 0.5, st: 'free', lie: 0 });
-      if (Math.random() < 0.16)
-        S.fx.p(-0.4 + Math.random() * 1.4, 0.6 + Math.random(), 0.4, 0, 1.6, 0, 0xbdf3e6, 0.07, 1.6, -1.2);
-      S.look(-0.2, 1.0, 7.4, -0.2, 0.55, 0);
-      S.fit(-0.2, 2.7, 0);
+      const f = 0.1 * sin(t * 0.9);
+      her.y = -0.35 + f;
+      w.y = -0.75 + f * 1.4;
+      Object.assign(S.q, { x: -1.55, z: 0.45, y: -1.25 + 0.06 * sin(t * 0.8 + 1), a: 0.35, st: 'still' });
+      // three, on the lid. And a bit of a wait
+      let k = 0;
+      for (const at of [1.0, 1.5, 2.0]) {
+        if (abs(t - at) < 0.12) k = 1;
+        if (S.once(at)) (S.play('knock'), y.kick(-0.8));
+      }
+      b.position.set(-1.35 + 0.5, 1.55 - 0.18 * k + f, 0.5);
+      b.rotation.set(PI, 0, -0.5 - 0.1 * k);
+      if (Math.random() < 0.16) S.fx.p(-0.2 + Math.random() * 2, 0.2 + Math.random(), 0.4, 0, 1.6, 0, 0xbdf3e6, 0.07, 1.6, -1.2);
+      S.look(0, 1.0, 8.2, 0, 0.35, 0);
+      S.fit(0, 2.7, 0);
     };
   },
   // home. All the way in
@@ -464,7 +479,7 @@ export const PICS = {
     away(S);
     house(S, { sword: 0, night: 1, cup: 1, swords: ['y_drowned', ...(S.d.swords || [])] });
     const p = S.add('pellsoft', { x: 1.35, z: 0.45, a: -0.9, sit: 0.4 }),
-      w = wet(S, { x: -1.1, z: 0.25, a: 0.75 });
+      w = wet(S, { x: -1.1, z: 0.25, a: 0.75, empty: 1, lowly: 0.25 });
     S.fn = (t) => {
       p.up = 0.3;
       w.a = 0.75 + 0.18 * sin(t * 2.2) * ease((t - 1.5) / 0.4) * (t < 4 ? 1 : 0);
@@ -479,7 +494,7 @@ export const PICS = {
     S.fn = (t) => {
       p.up = 0.5;
       p.a = PI + 0.7 + 0.2 * sin(t * 0.5);
-      inlook(S, 0, 2.3, 9.2, 2.4);
+      inlook(S, 0, 2.2, 9.6, 1.75);
     };
   },
   // where everything starts from, and gets back to. d: { swords, gold, have, cup, night, mode }
@@ -517,6 +532,7 @@ SCENES.pell = (S, i, d) => {
   y.hollow = 0;
   y.show = null;
   y.g.visible = y.w.visible = true;
+  y.lamp && y.lamp(1);
   (PICS[id] || PICS.empty)(S, d);
 };
 void TAU;

@@ -343,6 +343,9 @@ export class PellRig extends Rig {
     this.tipP = V();
     this.collar = this.col;
   }
+  lamp(on) {
+    this.win.material.uniforms.uCol.value.set(on ? 0xffe45c : 0x3a1a4a);
+  }
   // main.js and the scenes ask these of a Squid
   setBlade() {}
   mutate() {}
@@ -717,15 +720,22 @@ void WIDE;
 // ---------------------------------------------------------------- the wet one, seen from where you are
 export const look = { you: null, dress: null }; // pellslime habits, and main.js's way of dressing a Squid in what somebody grew
 class Slimy {
-  constructor(s) {
-    this.q = new Squid(s, {});
+  constructor(s, young) {
+    this.q = new Squid(s, young ? { size: 0.72 } : {});
     this.o = {};
-    const h = look.you || {};
+    const h = young ? {} : look.you || {};
+    // for a picture, it can be told to hold the sword some other way: flat, for one
+    const h0 = this.q.hold;
+    this.q.hold = (a, b, c, dt, k, e) => (this.offer ? h0.call(this.q, a, _oh, _od, dt, 12) : h0.call(this.q, a, b, c, dt, k, e));
+
     (h.ate || []).slice(0, 5).forEach((k) => this.q.mutate(k));
     this.q.setBlade(h.blade || 'drowned');
+    if (young) this.q.sword.visible = false;
   }
   update(e, dt, gl) {
-    this.low = damp(this.low || 0, e.st === 'broken' || e.st === 'kneel' ? 0.6 : 0, 9, dt);
+    this.low = damp(this.low || 0, e.st === 'broken' || e.st === 'kneel' ? 0.6 : e.lowly || 0, 9, dt);
+    this.offer = e.offer;
+    if (e.empty) this.q.sword.visible = this.q.sword2.visible = false;
     const busy = e.atk && ['pre', 'glint', 'act', 'rec'].includes(e.st),
       mouth = busy && e.atk.s.mouth && e.st !== 'pre',
       up = e.plUp > 0 && this.now && e.plUp > this.now() && !busy;
@@ -734,7 +744,7 @@ class Slimy {
     o.e = mouth || up || !busy ? null : e;
     o.eatPos = null;
     if (mouth) Object.assign(o, { st: 'eat', t: e.st === 'glint' ? 0.02 : e.st === 'act' ? 0.2 : 0.42 + e.t * 0.3, eatPos: e.st === 'glint' ? { x: e.x + sin(e.a), z: e.z + cos(e.a) } : { x: e.x + sin(e.a) * 2, z: e.z + cos(e.a) * 2 } });
-    else o.st = up ? 'guard' : busy ? 'x' : e.st === 'stag' || e.st === 'broken' ? 'hurt' : 'free';
+    else o.st = e.pose || (up ? 'guard' : busy ? 'x' : e.st === 'stag' || e.st === 'broken' ? 'hurt' : 'free');
     this.q.update(o, dt);
   } // prettier-ignore
   get sword() {
@@ -809,7 +819,11 @@ class Soft extends Rig {
 }
 RIGS.pellsoft = (s) => new Soft(s);
 INKCOL.pellsoft = LIME;
+const _oh = V(-0.55, 0.86, 1.0),
+  _od = V(1, 0.02, 0.25);
 RIGS.slimy = (s) => new Slimy(s);
+RIGS.slimyoung = (s) => new Slimy(s, 1); // the night that it found her
+INKCOL.slimyoung = 0x9a4bf0;
 RIGS.pellyou = (s) => new PellRig(s);
 INKCOL.slimy = 0x9a4bf0;
 INKCOL.pellyou = LIME;
