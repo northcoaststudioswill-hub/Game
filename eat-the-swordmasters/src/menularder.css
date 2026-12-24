@@ -1,6 +1,6 @@
 /* the larder (menularder*.js). Only what menu.css has no word for */
 .lardw {
-  font-size: clamp(24px, 5.2vh, 50px);
+  font-size: clamp(24px, calc(5.1vh / var(--ts, 1)), 50px);
 }
 .lardw i {
   font:
@@ -175,15 +175,16 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
 }
 @media (max-aspect-ratio: 9/10) {
   .lardw {
-    font-size: min(7.2vw, 34px);
+    font-size: min(calc(7.2vw / var(--ts, 1)), 34px);
     white-space: nowrap;
+    min-height: 44px;
   }
   .lardw i {
     font-size: 15px;
     margin-left: 10px;
   }
   .lardgo {
-    font-size: min(6.9vw, 34px);
+    font-size: min(calc(6.9vw / var(--ts, 1)), 34px);
     white-space: nowrap;
   }
   .lardpick {
@@ -201,17 +202,29 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
   }
 }
 @media (max-height: 480px) {
+  .lardpick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lardpick button {
+    flex: none;
+  }
   .lardhome .words {
     grid-template-columns: auto auto;
     column-gap: 20px;
   }
   .lardw {
     white-space: nowrap;
-    font-size: 24px;
+    min-height: 44px;
+    font-size: 21px;
   }
   .lardw i {
     font-size: 14px;
     margin-left: 8px;
+  }
+  body[data-big] .lardhome .words {
+    grid-template-columns: auto;
   }
   #lardnow h3 {
     font-size: 18px;

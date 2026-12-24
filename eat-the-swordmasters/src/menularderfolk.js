@@ -68,13 +68,17 @@ export function folk(X) {
       return k ? X.body(k) : shape('reed');
     },
     body(box, m) {
-      const L = who();
+      // whoever is waiting where you have already been is a shape. Of the rest it is only said that there are some
+      const near = (k) => SEATS.findIndex((q) => q.includes(k)) < Math.max(1, notes.all('floor')),
+        L = who().filter((k) => notes.met(k) || near(k)),
+        left = who().length - L.length;
       box.append(
         m.rows(
           ...L.map((k) => {
             const ok = notes.met(k);
             return m.row(k, ok ? nameOf(k) : 'Somebody', ok ? lineOf(k) : 'You have not met.', ok ? said(k) : '', ok ? () => m.open('lardwho', { k }) : () => {}, { no: !ok }); // prettier-ignore
           }),
+          left ? m.row('none', 'More of them', 'Further on.', null, null, { no: 1 }) : null,
         ),
       );
     },
@@ -279,7 +283,7 @@ export function folk(X) {
     if (n) box.append(m.words(go));
     box.append(
       m.facts(
-        m.fact(r.met || 1, r.met === 1 ? 'time met' : 'times met'),
+        m.fact(Math.max(1, r.met), r.met > 1 ? 'times met' : 'time met'),
         r.ate ? m.fact(r.ate, 'eaten') : null,
         r.spared ? m.fact(r.spared, 'spared') : null,
         r.fell ? m.fact(r.fell, r.fell === 1 ? 'fall to them' : 'falls to them') : null,

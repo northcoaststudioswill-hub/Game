@@ -112,7 +112,7 @@ export function larder(menu, c) {
     name: () => 'The larder',
     sub: () => (at() ? (at().sub ? at().sub() : '') : 'Everybody you have met is in here somewhere'),
     field: () => (at() ? at().field || 'sea' : 'sun'),
-    leaf: () => (at() && at().leaf ? at().leaf() : 'half'),
+    leaf: () => (at() ? (at().leaf ? at().leaf() : 'half') : innerHeight < 480 && innerWidth > innerHeight ? 'wide' : 'half'),
     // the home page has no tabs. Every page behind it has all of them, so that a shoulder button goes from one to the next
     tabs: () => (menu.top.tab && menu.top.tab !== 'home' ? L().map((p) => ({ id: p.id, name: p.name })) : []),
     body(box, tab, arg, m) {
