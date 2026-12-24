@@ -215,7 +215,7 @@ export class Strands {
 
   /* ------------------------------------------------------------ the prompt */
 
-  interactables(offer, score) { for (const r of this.runs) { const o = r.offer(); if (!o) continue; const s = score(o.pos, o.r); if (s > 0) offer(s + 0.85, { label: o.label, act: () => r.take() }); } }
+  interactables(offer, score) { for (const r of this.runs) { const o = r.offer(); if (!o || Math.abs((o.pos.y || 0) - this.G.player.pos.y) > 2.4) continue; const s = score(o.pos, o.r); if (s > 0) offer(s + 0.85, { label: o.label, act: () => r.take() }); } }
   /** The same up on the roofs, where nothing else is offered. */
   high(P) { for (const r of this.runs) { const o = r.offer(); if (o && o.pos.distanceTo(P.pos) < o.r) return { label: o.label, act: () => r.take() }; } return null; }
 
