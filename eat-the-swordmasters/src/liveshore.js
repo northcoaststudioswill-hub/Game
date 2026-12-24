@@ -298,7 +298,7 @@ export class Shoreside {
           dark = this.a.h === 'night';
         L.said.tin = n;
         this.live.save();
-        if (R.full(L) && dark && !L.big) return this.rise(o);
+        if (R.full(L) && dark && !L.big) return this.rise();
         this.wind(h);
         this.say(first ? T.TIN.first : [R.full(L) ? (L.big ? T.TIN.heard : T.TIN.full) : n * 3 > R.PINS.length * 2 ? T.TIN.most : T.TIN.some, ...(R.full(L) && !L.big ? T.TIN.full2 : [])], o); // prettier-ignore
       },
@@ -336,16 +336,17 @@ export class Shoreside {
     c.shore().you().kick(4);
   }
   // ------------------------------------------------------------ the one that takes all of them
-  rise(o) {
+  rise() {
     const S = this.S,
-      { c } = this;
+      { c } = this,
+      sea = { x: S.tall ? -3 : -6, z: -S.L.rz * 1.5, h: 1, S: 1, q: {}, top: () => 0.4 };
     this.wind(this.tin.h);
     R.TUNE.forEach(([n], i) => c.A.play('llow', { f: R.pitch(n), at: 1.4 + i * 0.36 }));
     this.hump(S, 1);
-    this.say(T.BIG.comes, o, () => {
+    this.say(T.BIG.comes, sea, () => {
       S.speak(
         [{ ask: T.BIG.ask.map(([t, L]) => [t, L]) }, ...T.BIG.after.map((t) => ({ w: null, t: t.slice(1, -1) }))],
-        { x: 0, z: -S.L.rz, S: 1, q: {}, top: () => 4 },
+        sea,
         null,
         () => {
           // prettier-ignore
@@ -374,7 +375,7 @@ export class Shoreside {
         new THREE.CircleGeometry(0.16 * k, 12),
         new THREE.MeshBasicMaterial({ color: 0xffe27a, toneMapped: false }),
       );
-      l.position.set((-9.6 + i * 1.6) * k, (0.9 + 2.0 * sin(((i + 1) / 14) * PI)) * k, 0.02);
+      l.position.set((-9.6 + i * 1.6) * k, (0.5 + 1.1 * sin(((i + 1) / 14) * PI)) * k, 0.02);
       g.add(l);
     }
     const e = new THREE.Mesh(
@@ -382,12 +383,12 @@ export class Shoreside {
         new THREE.MeshBasicMaterial({ color: 0xfff3c0, toneMapped: false }),
       ),
       p = new THREE.Mesh(new THREE.CircleGeometry(0.42, 22), new THREE.MeshBasicMaterial({ color: 0x1b0d2b, toneMapped: false }));
-    e.position.set(-4.6 * k, 2.5 * k, 0.03);
-    p.position.set(-4.6 * k, 2.5 * k, 0.04);
+    e.position.set(1.4 * k, 2.7 * k, 0.03);
+    p.position.set(1.4 * k, 2.7 * k, 0.04);
     lid.position.copy(e.position).setZ(0.05);
     for (const q of [e, p, lid]) q.scale.setScalar(k);
     g.add(e, p, lid);
-    g.position.set(rx * 0.1, now ? -6 : -0.4, far + 0.9);
+    g.position.set(S.tall ? -4.4 : -8.4, now ? -6 : -0.4, far + 0.9);
     g.traverse((q) => ((q.frustumCulled = false), (q.renderOrder = -0.4)));
     S.g.add(g);
     this.big = { g };
@@ -397,9 +398,9 @@ export class Shoreside {
       open = damp(open, awake ? 1 : 0, 1.4, dt);
       g.position.y = damp(g.position.y, -0.4 + 0.14 * sin(t * 0.6), 0.8, dt);
       lid.scale.y = k * max(0.04, 1 - open) * (t % 5 < 0.12 ? 0 : 1) + (t % 5 < 0.12 ? k : 0);
-      lid.position.y = (2.5 + open * 0.95) * k;
+      lid.position.y = (2.7 + open * 0.95) * k;
       const q = S.sim().p;
-      p.position.x = (-4.6 + 0.4 * clamp((q.x - g.position.x) / rx, -1, 1)) * k;
+      p.position.x = (1.4 + 0.4 * clamp((q.x - g.position.x) / rx, -1, 1)) * k;
     });
   }
   // ------------------------------------------------------------ an evening
@@ -449,6 +450,7 @@ export class Shoreside {
       use: () => this.join(e, o),
     }); // prettier-ignore
     this.sat = 0;
+    this.news = e.name;
   }
   join(e, at) {
     const S = this.S,
@@ -630,7 +632,7 @@ export class Shoreside {
       S.g.add(g);
       if (i < 5 && i !== 2)
         S.run.push((t) => ((g.position.y = 0.05 * sin(t * 1.3 + i)), (g.rotation.z = 0.05 * sin(t * 0.9 + i))));
-      const o = this.thing({ id: 'called' + i, x: (x / r) * 0.98, z: (z / r) * 0.98, r: 0.2, reach: 1.8, h: 1.9, name: () => q.name, new: () => !((this.L.said.called || 0) & (1 << i)), use: () => ((this.L.said.called = (this.L.said.called || 0) | (1 << i)), this.live.save(), this.say(q.line, o)) }); // prettier-ignore
+      const o = this.thing({ id: 'called' + i, x: (x / r) * 0.98, z: (z / r) * 0.98, r: 0.2, reach: 1.8, h: 1.9, name: () => q.name, new: () => i === n - 1 && !((this.L.said.called || 0) & (1 << i)), use: () => ((this.L.said.called = (this.L.said.called || 0) | (1 << i)), this.live.save(), this.say(q.line, o)) }); // prettier-ignore
     }
   }
   // ------------------------------------------------------------ somebody with a slate
@@ -667,6 +669,11 @@ export class Shoreside {
       p = S && S.sim().p,
       L = this.L;
     if (!S || !S.on || S.panel()) return;
+    if (this.news) {
+      const e = document.getElementById('sh-s');
+      if (!e.textContent) e.textContent = this.news;
+      this.news = '';
+    }
     const air = this.a,
       moved = hypot(p.x - (this.px ?? p.x), p.z - (this.pz ?? p.z)) > 0.01,
       can = (id) => !L.pins[id] && R.hidden('shore', air, Object.fromEntries(R.PINS.filter((q) => q.id !== id || L.pins[id]).map((q) => [q.id, 1]))) && (!R.PIN[id].past || L.pins[R.PIN[id].past]); // prettier-ignore

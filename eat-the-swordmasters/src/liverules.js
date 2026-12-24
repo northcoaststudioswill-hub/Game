@@ -269,7 +269,7 @@ export const CALLERS = 7;
 
 // ---------------------------------------------------------------- what the tide brings. One thing on every day that is not the last day, whichever way
 // the clock has gone. The next one is the next one however long you were away, so nothing is ever missed, and there is nothing to be had by meddling
-export const DECK = 36;
+export const DECK = 28;
 const order = (seed, i) => {
   // the whole of it, in an order of your own, and then all of it again in another
   const r = Math.floor(i / DECK),

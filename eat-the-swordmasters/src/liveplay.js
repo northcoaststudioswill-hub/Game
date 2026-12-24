@@ -8,7 +8,7 @@ import { Places, N, spotOf } from './liveplaces.js';
 import { Shoreside } from './liveshore.js';
 import { JAR } from './livetalk.js';
 import { lightFor } from './livesky.js';
-const { hypot, atan2, sin, cos, abs, max } = Math;
+const { hypot, atan2, sin, cos, max } = Math;
 export class Live {
   constructor(c) {
     this.c = c;
@@ -43,8 +43,8 @@ export class Live {
   began(run) {
     const L = this.L;
     R.plan(run, Math.random, L, this.c.homes());
-    run.live.owe = L.owe;
-    L.owe = [];
+    // two of whatever the shore owes you. The rest will keep
+    run.live.owe = L.owe.splice(0, 2).map((k) => (k === 'heal' ? 'hp' : k));
     if (run.live.q) L.h = run.live.h;
     this.save();
     R.outIn(run, this.c.led().deeds);
@@ -127,7 +127,7 @@ export class Live {
     g.rotation.x = -0.5;
     W.g.add(g);
     if (run.fell) return;
-    this.c.later(() => this.c.run === run && this.c.fighting() && this.c.banner('Somebody has hung up a slate', q.say), 1500);
+    this.c.later(() => this.c.run === run && this.c.fighting() && this.c.banner('A slate', q.say), 1500);
   }
   chalk(st) {
     const B = this.board,
@@ -281,8 +281,8 @@ export class Live {
     if (!T || !this.tr || !c.run || sim.state !== 'clear') return then();
     const d = hypot(T.x - p.x, T.z - p.z);
     if (this.tr.q.do === 'room') return d < 2.9 ? this.jar(then) : then();
-    if (!(d < 4.2 || this.tr.v > 0)) return then();
-    this.wait = { then, t: 7, sim };
+    if (!(d < 2.5 || this.tr.v > 0)) return then();
+    this.wait = { then, t: 6, sim };
     c.mode('fight');
   }
   // ------------------------------------------------------------ the room nobody mentions
@@ -366,7 +366,7 @@ export class Live {
     if (!w) return;
     w.t -= dt;
     if (w.sim !== sim) this.wait = null;
-    else if (!this.tr || w.t <= 0 || !T || T.gone || (abs(T.x - p.x) > 7 && !this.tr.v)) {
+    else if (!this.tr || w.t <= 0 || !T || T.gone || (hypot(T.x - p.x, T.z - p.z) > 4.5 && !(this.tr.v >= 1))) {
       this.wait = null;
       c.mode('wait');
       c.later(() => c.sim() === sim && w.then(), this.tr ? 50 : 1500);

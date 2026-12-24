@@ -17,8 +17,8 @@ const js = await build({
   stdin: {
     contents: `import { bot, SKILL } from './bot.mjs';
       import * as D from '../src/data.js'; import * as W from '../src/wants.js'; import { STEPS } from '../src/unfold.js'; import { MARKS } from '../src/shipmarks.js';
-      import { FUSIONS, FORKS, DUETS } from '../src/forge.js'; import { DOORS } from '../src/run.js'; import { TRIALS } from '../src/trials.js'; import { REGION } from '../src/road.js';
-      window.__all = { D, W, STEPS, MARKS, FUSIONS, FORKS, DUETS, DOORS, TRIALS, REGION };
+      import { FUSIONS, FORKS, DUETS } from '../src/forge.js'; import { DOORS } from '../src/run.js'; import { TRIALS } from '../src/trials.js'; import { REGION } from '../src/road.js'; import { PINS, SLATES } from '../src/liverules.js'; import { EVENINGS } from '../src/liveevenings.js';
+      window.__all = { D, W, STEPS, MARKS, FUSIONS, FORKS, DUETS, DOORS, TRIALS, REGION, PINS, SLATES, EVENINGS };
       let cur, b; window.__skill = 'new';
       window.__etsBot = s => { if (s !== cur || !b) { cur = s; b = bot(s, SKILL[window.__skill], Math.random); } const r = b(); if (!s.enemies.some(e => e.st !== 'dead')) r.mx = Math.sin(s.t); return { atk: false, dash: false, tech: false, guardP: false, guard: false, ...r, ...(s.p.techs.length > 1 && s.p.lastArt && s.gt - s.p.lastArt.t < 0.5 && Math.random() < 0.05 ? { swap: 1 } : {}) }; };`,
     resolveDir: new URL('.', import.meta.url).pathname,
@@ -331,7 +331,7 @@ function live(cfg) {
 }
 // what the tables of the game have in them that this life never met
 function never() {
-  const { D, W, STEPS, MARKS, FUSIONS, FORKS, DUETS, DOORS, TRIALS, REGION } = window.__all,
+  const { D, W, STEPS, MARKS, FUSIONS, FORKS, DUETS, DOORS, TRIALS, REGION, PINS, SLATES, EVENINGS } = window.__all,
     s = __ets.store.get(),
     l = s.led || {},
     d = l.deeds || {},
@@ -341,6 +341,9 @@ function never() {
     'new ideas': [STEPS.length, miss(STEPS.map((q) => q.id), (k) => (l.pace || {}).open?.[k] != null)],
     masters: [Object.keys(D.MASTERS).length, miss(Object.keys(D.MASTERS), (k) => (l.m || {})[k])],
     creatures: [Object.keys(D.ENEMIES).length, miss(Object.keys(D.ENEMIES), (k) => d['kill_' + k] || F['creature: ' + k])],
+    'hidden things': [PINS.length, miss(PINS.map((q) => q.id), (k) => ((l.live || {}).pins || {})[k])],
+    slates: [SLATES.length, miss(SLATES.map((q) => q.id), (k) => ((l.live || {}).slate || {})[k])],
+    evenings: [EVENINGS.length, miss(EVENINGS.map((q) => q.id), (k) => ((l.live || {}).eve || {})[k])],
     swords: [Object.keys(D.BLADES).length, miss(Object.keys(D.BLADES), (k) => (l.blades || []).includes(k))],
     growths: [D.MUTATIONS.length + D.DEEP.length, miss([...D.MUTATIONS, ...D.DEEP].map((m) => m.id), (k) => ((l.ring || {}).mut || []).includes(k))],
     fusions: [FUSIONS.length, miss(FUSIONS.map((f) => f.id), (k) => d['fuse_' + k])],

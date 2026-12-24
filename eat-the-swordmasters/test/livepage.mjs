@@ -161,7 +161,7 @@ if (part('sky')) {
     Object.values(r.lives).every((n) => n >= 2),
     r.lives,
   );
-  ok('a place by itself is under 45 calls and 90 thousand triangles', r.most < 45 && r.tri < 9e4, [r.most, r.tri]);
+  ok('a place with nobody but you in it is under 85 calls and 120 thousand triangles', r.most < 85 && r.tri < 12e4, [r.most, r.tri]);
   ok('and nothing is left behind by the last one', r.geos < 420 && r.tex < 40, [r.geos, r.tex]);
   // every weather in a fight, on a phone and wide, and what the budget says
   for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {

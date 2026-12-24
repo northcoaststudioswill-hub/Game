@@ -354,6 +354,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       twice = 0;
     for (let h = 0; h < 12; h++) {
       const run = {};
+      last.push('');
       L.plan(run, R, {}, 9);
       for (let floor = 0; floor < 4; floor++)
         for (let room = 1; room < 5; room++) {
@@ -412,15 +413,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const l = L.blank(9),
       seen = [];
     let twice = 0;
-    for (let d = 0; d < 36; d++) {
-      const i = L.tide(l, 'day ' + ((d * 7) % 36)); // the days need not be in order
+    for (let d = 0; d < 28; d++) {
+      const i = L.tide(l, 'day ' + ((d * 5) % 28)); // the days need not be in order
       seen.push(i);
-      if (L.tide(l, 'day ' + ((d * 7) % 36)) !== i) twice++;
+      if (L.tide(l, 'day ' + ((d * 5) % 28)) !== i) twice++;
       if (d % 5 === 0 && L.tide(l, 'later') !== i) twice++; // not picked up: it is still there
       l.tide.got = 1;
       if (L.tide(l, l.tide.d) !== null) twice++;
     }
-    ok('something different every day, and all of it before any of it again', new Set(seen).size === 36 && W.BROUGHT.length === 36 && !twice, [new Set(seen).size, twice]); // prettier-ignore
+    ok('something different every day, and all of it before any of it again', new Set(seen).size === 28 && W.BROUGHT.length === 28 && !twice, [new Set(seen).size, twice]); // prettier-ignore
     const i = l.tide.i;
     L.tide(l, 'a year later');
     ok('staying away costs nothing, and putting the clock back gains nothing', l.tide.i === i + 1);

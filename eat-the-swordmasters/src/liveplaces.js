@@ -130,7 +130,8 @@ const LIVES = {
       (o, t, dt) => {
         o.userData.x = (o.userData.x ?? 3) - dt * (N.loud > 0.2 ? 0 : 0.55);
         if (o.userData.x < -24) o.userData.x = 17;
-        o.position.set(o.userData.x, -0.5 + 0.06 * abs(sin(t * 3)), v === 2 ? -10.9 : -12.6);
+        o.position.set(o.userData.x, 0.05 + 0.06 * abs(sin(t * 3)), v === 2 ? -10.9 : -12.6);
+        o.scale.setScalar(1.2);
       },
     );
     if (v === 2) ship(W, P, air);
@@ -299,7 +300,7 @@ const LIVES = {
         go = u < 3.2 && N.loud < 0.2;
       if (go) x += dt * 1.25 * dir;
       if (abs(x) > 11) ((x = clamp(x, -11, 11)), (dir = -dir));
-      o.position.set(x, -0.62 + (go ? 0.14 * abs(sin(t * 8)) : 0), -10.7 + 0.022 * x * x);
+      o.position.set(x, 0.52 + (go ? 0.14 * abs(sin(t * 8)) : 0), -9.6 + 0.012 * x * x);
       o.rotation.set(0, dir > 0 ? 0 : PI, go ? 0.08 * sin(t * 8) : -0.4 * ease((u - 3.2) * 2) * ease((6.2 - u) * 3));
       W.pour = go ? null : [x + dir * 1.5, o.position.z];
     }); // prettier-ignore
@@ -312,7 +313,7 @@ const LIVES = {
       const u = o.userData;
       if (W.pour && !u.at) u.at = W.pour.slice();
       if (!W.pour) u.at = null;
-      if (u.at) o.position.set(u.at[0], -0.7, u.at[1] + 0.3);
+      if (u.at) o.position.set(u.at[0], 0.1, u.at[1] - 0.2);
       u.k = damp(u.k || 0, u.at ? 1.05 : 0, u.at ? 2.6 : 1.2, dt);
       o.scale.set(1, max(0.001, u.k + 0.05 * sin(t * 7) * u.k), 1);
     }); // prettier-ignore
@@ -383,7 +384,7 @@ const LIVES = {
         k.add(cone(4), 0xffc400, { p: [0.45, 0.02, 0], s: [0.07, 0.24, 0.07], r: [0, 0, -PI / 2] });
         k.add(orb(5, 4), INK, { p: [0.34, 0.09, 0.14], s: 0.05, glow: 1 });
         for (const e of [-1, 1])
-          k.add(box(), e > 0 ? 0xffffff : 0xdfe6f4, { p: [-0.05, 0.05, e * 0.62], s: [0.36, 0.05, 1.1], r: [e * 0.28, 0, 0] });
+          k.add(cone(4), e > 0 ? 0xffffff : 0xdfe6f4, { p: [-0.05, 0.05, e * 0.12], s: [0.26, 1.5, 0.05], r: [e * 1.32, 0, 0] });
       },
       (o, t, dt) => {
         x = damp(x, clamp(N.x * 0.7 + 5 * sin(t * 0.21), -13, 13), 0.5, dt);
@@ -814,7 +815,7 @@ export class Places {
   }
 }
 // ================================================================ the room in the jar, that nobody mentions
-PAL.jar = { floor: 0xffe9bc, line: 0xf0bf7c, edge: 0x2f4fc0, water: 0x3a5cd0, wave: 0x86a8ff, fog: 0x5f84ea, sun: 0xffe27a, sh: 0x4a2a6a, out: 0x1b0d2b, prop: 0x2a3f9c, prop2: 0xff7a4a }; // prettier-ignore
+PAL.jar = { floor: 0xffe9bc, line: 0xf0bf7c, edge: 0x2f4fc0, water: 0x5f84ea, wave: 0x6b90f0, fog: 0x5f84ea, sun: 0xffe27a, sh: 0x4a2a6a, out: 0x1b0d2b, prop: 0x2a3f9c, prop2: 0xff7a4a }; // prettier-ignore
 ROOMSET.jar = [
   {
     fg: 'shell', sun: [0, 15, 5], floor: `float r=length(v*vec2(1.,1.4));p=L(fract(r*.7)-.5,.03);p=max(p,L(fract(atan(v.x,v.y*1.4)*3.)-.5,.03)*step(5.2,r)*step(r,6.6));s=.35*step(r,2.1);`,
