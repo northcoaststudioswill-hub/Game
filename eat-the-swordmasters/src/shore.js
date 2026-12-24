@@ -1,6 +1,7 @@
 // The shore: one small island where the people you spared live. Everything it needs is in this file and shoretalk.js;
 // main.js only tells it when to appear, gives it input, and is told when you walk up the stair.
 import { nameOf as upName } from './upper.js';
+import * as Plots from './firstplots.js';
 import { WIDE as FIVE, LENGTH, standing } from './wideblades.js';
 import * as THREE from 'three';
 import { C, V, G, ink, part, Strands, lathe, ball, bladeGeo, merge, clamp, damp, lerp, TAU } from './gfx.js';
@@ -12,7 +13,8 @@ import { batch, unbatch } from './batch.js';
 import { pace, sound, hush } from './babble.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs } = Math;
 const $ = (id) => document.getElementById(id);
-const DT = 1 / 60;
+const DT = 1 / 60,
+  _v = V();
 
 // three kinds of light, one per day, in turn
 const LIGHT = [
@@ -30,26 +32,7 @@ const LIGHT = [
   },
 ]; // prettier-ignore
 
-// Where everything is. Wide for landscape, tall for a phone held upright. The stair is always straight up the middle.
-export const LAY = {
-  wide: {
-    rx: 13.4, rz: 8.2, pitch: 0.55, far: -21, sun: [-6.5, 6.4],
-    stair: [0, -7.5], blades: [5.1, -5.7, 1.12], gong: [-3.7, -6.0], larder: [-7.3, -5.2], post: [11.1, -4.2],
-    fire: [-3.8, 0.1], school: [2.9, -2.4],
-    reed: [10.6, 3.9], abbot: [-8.6, 4.5], cook: [-6.0, -1.3], thread: [8.9, -0.7], puppet: [-3.0, 5.9], lamp: [3.9, 2.4],
-    first: [-11.3, 0.2], toad: [5.9, 6.0], moth: [-10.9, -3.6], student: [0.7, 1.0], spare: [1.6, 4.0],
-    tents: [[-9.6, -5.7], [8.9, -5.2], [12.4, -1.2]], lights: [[1.9, 4.1], [7.4, 2.9], [-2.0, -4.0], [6.4, -3.9], [-6.2, 2.6]],
-  },
-  tall: {
-    rx: 7.7, rz: 14.2, pitch: 0.82, far: -29, sun: [-2.4, 5.6],
-    stair: [0, -13.4], blades: [4.0, -10.3, 0.86], gong: [-3.2, -11.3], larder: [-4.9, -9.2], post: [6.9, -7.9],
-    fire: [-1.7, -2.6], school: [3.9, -2.9],
-    reed: [-3.9, 12.1], abbot: [-4.6, 5.4], cook: [-4.4, -2.6], thread: [4.3, -6.9], puppet: [1.6, 9.3], lamp: [3.9, 1.2],
-    first: [-5.4, 1.6], toad: [4.7, 5.3], moth: [-4.4, -6.3], student: [0.6, 0.4], spare: [0.2, -5.0],
-    tents: [[-6.4, -10.4], [6.6, -11.4], [6.7, -0.6]], lights: [[1.3, 3.4], [-1.5, 2.4], [-1.6, -8.2], [1.7, -4.6], [-1.7, 6.6]],
-  },
-}; // prettier-ignore
-const blob = (a) => 1 + 0.035 * sin(3 * a + 1) + 0.022 * sin(5 * a + 0.4) + 0.01 * sin(9 * a + 2);
+export { LAY } from './firstplots.js'; // where everything is, and how to ask for a place
 export const SIZE = { abbot: 0.72, cook: 0.74, reed: 0.82, first: 0.82, lamp: 0.84, thread: 0.84, puppet: 0.78 };
 // how high to hang a word above each of them, before scaling
 export const TALL = { reed: 4.5, abbot: 3.1, cook: 3.7, thread: 3.5, puppet: 3.0, lamp: 4.2, first: 3.3 };
@@ -100,6 +83,7 @@ export class Actor {
 
 export class Shore {
   constructor(d) {
+    this.still0 = () => document.body.dataset.still === '1';
     Object.assign(this, d); // scene, cam, fx, audio, input, store, led, setLed, show, panel, sim, you, up, opt, setDiff, larder, clockwork
     this.on = false;
     this.low = 0;
@@ -163,8 +147,8 @@ export class Shore {
     this.build();
     const p = this.sim().p,
       L = this.L;
-    p.x = o.from === 'new' ? 0 : L.rx > 10 ? 1.2 : 1.4;
-    p.z = o.from === 'new' ? L.stair[1] + 5.6 : L.rz * 0.8;
+    [p.x, p.z] = o.from === 'new' ? [0, L.stair[1] + 5.6] : L.come;
+    this.landed(o.from !== 'new');
     p.a = PI;
     this.last = null;
     this.goal = null;
@@ -191,6 +175,7 @@ export class Shore {
     this.tear();
     [G.uFog.value, G.uShCol.value, G.uOut.value].forEach((v, i) => v.copy(this.keep[i]));
     this.scene.background = this.keep[3];
+    G.uMid.value.set(0, 0);
     delete document.body.dataset.place;
     this.tag.className = '';
     $('t-atk').textContent = 'Cut';
@@ -213,10 +198,14 @@ export class Shore {
     this.tear();
     const c = (this.c = this.ctx()),
       tall = this.cam.aspect < 0.95,
-      L = (this.L = LAY[tall ? 'tall' : 'wide']),
+      shape = tall ? 'tall' : 'wide',
+      L = (this.L = Plots.lay(shape, this.folk(c))),
       P = (this.P = LIGHT[(this.S.day - 1) % 3]),
       g = (this.g = new THREE.Group());
     this.tall = tall;
+    this.taken = [];
+    this.free = [];
+    this.ways = Plots.paths(L, shape, new Set(['foot', 'fire', 'school', 'front', ...this.folk(c).map(Plots.quarterOf)]));
     this.scene.add(g);
     batch(this);
     G.uFog.value.set(P.sky);
@@ -244,6 +233,7 @@ export class Shore {
       ember: ink(0xff6a2f, { glow: 1, rim: 0xffd23d }),
     });
     this.ground();
+    this.tread();
     this.stair();
     this.rack();
     this.larderShelf();
@@ -306,14 +296,33 @@ export class Shore {
     if (o.r) this.solid.push(o);
     return o;
   }
+  // ---- the ground. Its map is firstplots.js
   edge(x, z) {
-    const { rx, rz } = this.L;
-    return hypot(x / rx, z / rz) / blob(atan2(x / rx, z / rz));
+    return Plots.edge(this.L, x, z);
+  }
+  rim(a, k) {
+    return Plots.rim(this.L, a, k);
+  }
+  // the same place, brought in until it is no further out than k
+  inland(x, z, k = 0.95) {
+    const { cx, cz } = this.L,
+      e = this.edge(x, z) / k;
+    return e > 1 ? [cx + (x - cx) / e, cz + (z - cz) / e] : [x, z];
+  }
+  // a clear bit of sand for something: S.plot('kettle', { in: 'fire', r: 0.6 }). See firstplots.js
+  plot(id, o) {
+    return Plots.place(this, id, o);
+  }
+  // everybody, and everything as big as somebody, that the island has to have room for
+  folk(c) {
+    const L = Object.keys(MASTERS).filter((k) => c.is(k) || T.isGone(this.S, this.led(), k));
+    if ((this.led().road && this.led().road.n) || (this.store.get().run || {}).road) L.push('raft');
+    return L;
   }
   ground() {
-    const { rx, rz, far, sun } = this.L,
+    const { rx, rz, cx, cz, far, sun } = this.L,
       P = this.P,
-      u = { uT: G.uT, uDot: G.uDot };
+      u = { uT: G.uT, uDot: G.uDot, uSun: (this.uSun = { value: sun[0] }) };
     for (const k of ['sky', 'sky2', 'sea', 'sea2', 'wave', 'shal', 'sand', 'line', 'wet', 'foam', 'sun'])
       u[k] = { value: C(P[k]) };
     u.pen = { value: C(P.out) };
@@ -324,12 +333,12 @@ export class Shore {
       new THREE.ShaderMaterial({
         uniforms: u,
         extensions: { derivatives: true },
-        vertexShader: `varying vec2 v;void main(){v=position.xz*110.;gl_Position=projectionMatrix*modelViewMatrix*vec4(v.x,0.,v.y,1.);}`,
-        fragmentShader: `varying vec2 v;uniform float uT,uDot;uniform vec3 sky,sky2,sea,sea2,wave,shal,sand,line,wet,foam,sun,pen;
+        vertexShader: `varying vec2 v;void main(){v=position.xz*130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(v.x,0.,v.y,1.);}`,
+        fragmentShader: `varying vec2 v;uniform float uT,uDot,uSun;uniform vec3 sky,sky2,sea,sea2,wave,shal,sand,line,wet,foam,sun,pen;
 float L(float d,float w){float f=fwidth(d);return smoothstep(w+f,w,abs(d));}
 float h(vec2 p){return sin(p.x*.55+uT*.42)+sin(p.y*.7-uT*.35+p.x*.2)+sin((p.x+p.y)*.36+uT*.25)+.6*sin(p.x*1.3-p.y*.9+uT*.5);}
-void main(){vec2 R=vec2(${rx.toFixed(2)},${rz.toFixed(2)});vec2 n=v/R;float a=atan(n.x,n.y);
-float e=length(n)/(1.+.035*sin(3.*a+1.)+.022*sin(5.*a+.4)+.01*sin(9.*a+2.));
+void main(){vec2 R=vec2(${rx.toFixed(2)},${rz.toFixed(2)});vec2 n=(v-vec2(${cx.toFixed(2)},${cz.toFixed(2)}))/R;float a=atan(n.x,n.y);
+float e=pow(pow(abs(n.x),${Plots.N.toFixed(1)})+pow(abs(n.y),${Plots.N.toFixed(1)}),1./${Plots.N.toFixed(1)})/(1.+.03*sin(3.*a+1.)+.02*sin(5.*a+.4)+.009*sin(9.*a+2.));
 float k=(e-1.)*min(R.x,R.y);
 vec2 gg=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float dt=length(fract(gg)-.5);
 float far=${(-far).toFixed(1)};vec3 q;
@@ -339,7 +348,7 @@ else{
  q=mix(sea2,sea,step(.24,fract(w*.5)));
  float near=smoothstep(26.,4.,k);
  q=mix(q,wave,smoothstep(.05,.035,l)*mix(.25,.8,near)*step(.18,fract(w*.5+v.x*.013)));
- float sx=abs(v.x-(${sun[0].toFixed(1)}))-(${sun[1].toFixed(1)})*(.35+.65*smoothstep(-8.,-far,v.y));
+ float sx=abs(v.x-uSun)-(${sun[1].toFixed(1)})*(.35+.65*smoothstep(-8.,-far,v.y));
  float row=v.y*(1.1)+.35*sin(v.x*1.1+uT*.8)+.2*sin(v.x*2.7-uT);
  q=mix(q,sun,step(sx+.9*sin(floor(row)*7.3+uT*.3),0.)*step(.52,fract(row))*step(k,60.)*smoothstep(1.2,2.4,k)*smoothstep(-7.,-9.,v.y));
  float sw=1.7+.35*sin(a*4.+1.)+.18*sin(uT*.6+a*3.);
@@ -370,6 +379,31 @@ gl_FragColor=vec4(q,1.);}`,
     s.position.set(sun[0], sun[1] * 0.22, far + 0.05);
     s.scale.y = 1.25;
     this.g.add(s);
+    this.sun = s;
+  }
+  // where people walk, the sand is trodden flat. It goes to every quarter that has anybody in it, and nothing is ever put down on it
+  tread() {
+    const v = [],
+      ix = [];
+    this.ways.forEach((P, n) => {
+      const c = new THREE.CatmullRomCurve3(P.map(([x, z]) => V(x, 0, z))),
+        m = Math.ceil(c.getLength() / 0.45);
+      for (let i = 0; i <= m; i++) {
+        const u = i / m,
+          p = c.getPoint(u),
+          t = c.getTangent(u),
+          w = (0.62 + 0.1 * sin(i * 1.7 + n) + 0.05 * sin(i * 4.1)) * min(1, 0.35 + min(i, m - i) * 0.4),
+          k = v.length / 3;
+        v.push(p.x - t.z * w, 0.006, p.z + t.x * w, p.x + t.z * w, 0.006, p.z - t.x * w);
+        if (i < m) ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C(this.P.line).lerp(C(this.P.sand), 0.35), toneMapped: false, side: THREE.DoubleSide })); // prettier-ignore
+    m.renderOrder = -2;
+    this.g.add(m);
   }
   stair() {
     const [x, z] = this.L.stair,
@@ -590,26 +624,24 @@ gl_FragColor=vec4(q,1.);}`,
     let s = 11;
     const R = () => (s = (s * 16807) % 2147483647) / 2147483647,
       M = this.M,
-      { rx, rz } = this.L,
+      { cx, cz, rx, rz } = this.L,
+      big = (rx * rz) / 110, // more of it on a bigger island
       sh = lathe([[0, 0], [0.26, 0.03], [0.3, 0.12], [0.2, 0.26], [0.22, 0.32], [0.08, 0.48], [0, 0.52]], 9), // prettier-ignore
       rock = ball(0.5, 8, 6);
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 15 * big; i++) {
       const a = R() * TAU,
-        k = 0.9 + R() * 0.06,
-        x = sin(a) * rx * blob(a) * k,
-        z = cos(a) * rz * blob(a) * k;
+        [x, z] = this.rim(a, 0.9 + R() * 0.06);
       if (abs(x) < 3.2 && z < 0) continue;
       if (i % 3) this.put(sh, i % 2 ? M.stone : M.cream, x, 0, z, { s: 0.7 + R() * 0.6, r: [R() * 1.4, R() * 6, R()] });
       else this.put(rock, M.dark, x, 0.05, z, { s: [0.7 + R() * 0.7, 0.4 + R() * 0.3, 0.6 + R() * 0.4], r: [0, R() * 6, 0] });
     }
     const rg = new THREE.ConeGeometry(0.09, 1, 5);
     rg.translate(0, 0.5, 0);
-    for (let i = 0; i < 30; i++) {
-      const a = (i < 15 ? 1 : -1) * (1.95 + R() * 1.0),
-        k = 1.14 + R() * 0.32;
-      let x = sin(a) * rx * k;
+    for (let i = 0; i < 30 * big; i++) {
+      const a = (i % 2 ? 1 : -1) * (1.95 + R() * 1.0);
+      let [x, z] = this.rim(a, 1 + (2 + R() * 3.4) / min(rx, rz));
       if (abs(x) < 3.4) x += 4 * Math.sign(x || 1);
-      this.put(rg, M.dark, x, -0.1, cos(a) * rz * k, { s: [1.3, 1.6 + R() * 2.6, 1.3], r: [0, 0, (R() - 0.5) * 0.3], sh: false });
+      this.put(rg, M.dark, x, -0.1, z, { s: [1.3, 1.6 + R() * 2.6, 1.3], r: [0, 0, (R() - 0.5) * 0.3], sh: false });
     }
   }
   // ------------------------------------------------------------ people
@@ -1236,9 +1268,11 @@ gl_FragColor=vec4(q,1.);}`,
     this.pi = 0;
     this.g.add(this.pr);
   }
-  // ------------------------------------------------------------ the camera sits where the whole island fits, and leans in to listen
+  // ------------------------------------------------------------ the camera shows as much as can be told apart, goes where you go, and leans in to listen
+  // L.see is how much it takes in: half across, half deep. On the first evenings that is very nearly all there is
   fit() {
-    const { rx, rz, pitch } = this.L,
+    const { pitch } = this.L,
+      [rx, rz] = this.L.see,
       cam = this.cam,
       p = new THREE.PerspectiveCamera(cam.fov, cam.aspect, 0.5, 300),
       q = V(),
@@ -1270,6 +1304,20 @@ gl_FragColor=vec4(q,1.);}`,
     this.dev0 = document.body.dataset.dev;
     this.cp.copy(this.view.p);
     this.cl.copy(this.view.l);
+    this.at = null;
+  }
+  // the middle of what is looked at, for somebody standing here
+  mid(x, z) {
+    const { cx, cz, rx, rz, see } = this.L,
+      // a little way in from the edge, so that there is always some sea round it
+      ax = max(0, rx * 1.05 - see[0]),
+      az = max(0, rz * 1.04 - see[1]);
+    return [clamp(x, cx - ax, cx + ax), clamp(z - (this.tall ? 0.6 : 0.4), cz - az, cz + az)];
+  }
+  // you have just got here: the whole of it, and then down to where you are
+  landed(look = true) {
+    this.at = null;
+    this.high = look && !this.still0() ? 1 : 0;
   }
   camera(dt, kick, shake) {
     if (abs(this.asp - this.cam.aspect) > 0.01 || this.dev0 !== document.body.dataset.dev) {
@@ -1278,6 +1326,21 @@ gl_FragColor=vec4(q,1.);}`,
       } else this.fit();
     }
     const v = this.view,
+      you = this.sim().p,
+      [mx, mz] = this.mid(you.x, you.z);
+    // it follows softly, and looks a little ahead
+    if (!this.at) this.at = { x: mx, z: mz };
+    this.at.x = damp(this.at.x, mx, 3.4, dt);
+    this.at.z = damp(this.at.z, mz, 3.4, dt);
+    const { cx, cz, rx, rz, see } = this.L;
+    let wide = 0;
+    if (this.high > 0) {
+      this.high = max(0, this.high - dt / 2.1);
+      const u = min(1, this.high * 1.35);
+      wide = u * u * (3 - 2 * u);
+      if (max(rx / see[0], rz / see[1]) < 1.12) wide = 0; // it is all in the picture anyway
+    }
+    const back = 1 + wide * (min(this.tall ? 1.45 : 1.9, max(rx / see[0], rz / see[1]) * 1.02) - 1),
       s = this.say0 || (this.close && { at: this.close, low: 1 });
     this.lean = damp(this.lean, s ? 1 : 0, 3.2, dt);
     if (s) {
@@ -1289,10 +1352,16 @@ gl_FragColor=vec4(q,1.);}`,
     if (s && s.low) this.kept.frame(this.focus, this.tall, this.lean);
     const k = this.lean * (s && s.low ? 0.56 : this.tall ? 0.46 : 0.42),
       f = this.focus || v.l,
-      l = V().lerpVectors(v.l, f, min(1, this.lean * 0.86)),
+      base = V(lerp(this.at.x, cx, wide), 0, v.l.z + lerp(this.at.z, cz, wide)),
+      l = V().lerpVectors(base, f, min(1, this.lean * 0.86)),
       p = V(0, sin(v.pitch - 0.06 * this.lean), cos(v.pitch - 0.06 * this.lean))
-        .multiplyScalar(v.d * (1 - k))
+        .multiplyScalar(v.d * (1 - k) * back)
         .add(l);
+    G.uMid.value.set(l.x * 0.9, max(0, l.z));
+    // the sun is a very long way off, so it comes along
+    const sx = this.L.sun[0] + l.x * 0.9;
+    this.uSun.value = sx;
+    this.sun.position.x = sx;
     this.cam.position.copy(p).add(kick);
     const q = shake * shake * 0.5;
     this.cam.position.x += (Math.random() - 0.5) * q + 0.14 * sin(G.uT.value * 0.25);
@@ -1313,6 +1382,16 @@ gl_FragColor=vec4(q,1.);}`,
       }
     }
     return b;
+  }
+  // is any of something this far across likely to be in the picture?
+  inView(x, z, r) {
+    const d = this.cam.position.distanceTo(_v.set(x, 1.2, z)) * 0.32, // half the height of the picture, at that distance
+      v = _v.project(this.cam),
+      m = r / d;
+    return Math.abs(v.x) < 1 + m / this.cam.aspect && v.y < 1 + m && v.y > -1 - m * 1.3;
+  }
+  get clock0() {
+    return G.uT.value;
   }
   proj(x, y, z) {
     const v = V(x, y, z).project(this.cam);
@@ -1342,9 +1421,9 @@ gl_FragColor=vec4(q,1.);}`,
         w = t || this.ground2(...this.tap);
       this.tap = null;
       if (w) {
-        const e = t ? 0 : this.edge(w.x, w.z) / 0.97, // you can point at the sea, but you stop at it
-          k = e > 1 ? 1 / e : 1;
-        this.goal = { t, x: w.x * k, z: w.z * k, n: 0 };
+        // you can point at the sea, but you stop at it
+        const [x, z] = t ? [w.x, w.z] : this.inland(w.x, w.z, 0.97);
+        this.goal = { t, x, z, n: 0 };
       }
       use = i.atk = i.tech = i.dash = false;
     } else if (this.press && this.input.device === 'kb') use = i.atk = false;
@@ -1360,7 +1439,7 @@ gl_FragColor=vec4(q,1.);}`,
       if (g.t && near === g.t && d < (g.t.r || 0) + 1.7) {
         this.goal = null;
         if (g.t.verb()) use = true;
-      } else if ((!g.t && d < 0.25) || (g.n += dt) > 6) this.goal = null;
+      } else if ((!g.t && d < 0.25) || (g.n += dt) > 14) this.goal = null;
       else {
         // round the furniture. people move, so think again twice a second
         if (!g.way || g.n > g.re) {
@@ -1411,10 +1490,7 @@ gl_FragColor=vec4(q,1.);}`,
       }
       const e = this.edge(p.x, p.z),
         E = abs(p.x - L.stair[0]) < 1.7 && p.z < 0 ? 1.3 : 1.045;
-      if (e > E) {
-        p.x *= E / e;
-        p.z *= E / e;
-      }
+      if (e > E) [p.x, p.z] = this.inland(p.x, p.z, E);
       if (abs(p.x - L.stair[0]) < 1.9 && p.z < L.stair[1] + 0.75) {
         this.leave('up');
         break;
@@ -1452,8 +1528,9 @@ gl_FragColor=vec4(q,1.);}`,
   // a plain search over half-steps of sand, then the corners taken off
   route(x0, z0, x1, z1) {
     const q = 0.5,
-      W = 64,
-      at = (x, z) => (Math.round(z / q) + 32) * W + Math.round(x / q) + 32,
+      { cx, cz } = this.L,
+      W = 128,
+      at = (x, z) => (Math.round((z - cz) / q) + 64) * W + Math.round((x - cx) / q) + 64,
       clear = (x, z) => this.solid.every((s) => hypot(s.x - x, s.z - z) > min(s.r + 0.62, hypot(s.x - x1, s.z - z1) + 0.01)),
       from = new Map(),
       goal = at(x1, z1);
@@ -1461,7 +1538,7 @@ gl_FragColor=vec4(q,1.);}`,
       best = open[0],
       bd = 1e9;
     from.set(open[0], -1);
-    const pt = (n) => [((n % W) - 32) * q, (Math.floor(n / W) - 32) * q];
+    const pt = (n) => [((n % W) - 64) * q + cx, (Math.floor(n / W) - 64) * q + cz];
     while (open.length && best !== goal) {
       const nx = [];
       for (const n of open)
@@ -1754,7 +1831,10 @@ gl_FragColor=vec4(q,1.);}`,
     for (const f of this.run) f(t, dt);
     for (const A of this.actors) {
       A.act && !(A.guest && A.k !== 'puppet' && A.k !== 'lamp') && A.act(t, dt);
-      if (!A.freeze || !A.born) A.update(A.freeze ? 0.001 : dt);
+      // whoever is out of the picture is neither moved nor drawn
+      const near = !A.born || this.inView(A.x, A.z, 3.4);
+      if (A.w.visible !== near && A.born) A.w.visible = near;
+      if (near && (!A.freeze || !A.born)) A.update(A.freeze ? 0.001 : dt);
       A.born = 1;
     }
     let lo = 0;
@@ -1803,22 +1883,9 @@ gl_FragColor=vec4(q,1.);}`,
       $('t-atk').textContent = 'Cut';
     }
     tag.classList.toggle('on', !!n);
-    // a word over each head, and none over another
-    const put = [];
-    this.dots.forEach(({ t, d }, i) => {
-      if (!d.classList.contains('on')) return;
-      const q = this.proj(t.x, t.h, t.z);
-      for (const o of put) {
-        const dx = q[0] - o[0];
-        if (abs(dx) < 50 && abs(q[1] - o[1]) < 29) q[0] = o[0] + (dx < 0 ? -50 : 50);
-      }
-      put.push(q);
-      d.style.transform = `translate(${clamp(q[0], 27, innerWidth - 27)}px,${q[1] - 6 + 2 * sin(G.uT.value * 3 + i)}px)`;
-    });
+    // a mark over whoever has something new, a gold one over whoever matters today, and the way up (firstshore.js)
+    if (this.about) this.about.marks(this.dots, open);
     this.marks.style.opacity = open ? 0 : 1;
-    const a = this.proj(this.L.stair[0], 2.95, this.L.stair[1] + 0.45);
-    $('sh-up').style.transform = `translate(${a[0]}px,${max(74, a[1]) + 4 * sin(G.uT.value * 3)}px)`;
-    $('sh-up').style.opacity = open ? 0 : 1;
     if (this.nameT > 0 && (this.nameT -= dt) <= 0) $('sh-name').className = '';
     if (open) $('sh-name').className = '';
     this.quip = max(0, (this.quip || 0) - dt);

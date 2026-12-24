@@ -6,6 +6,7 @@ import { Wide, WGL } from './wide.js'; // the longer climb: wide*.js
 import { isRival } from './widerivals.js';
 import { WBLADES } from './widedata.js';
 import { ease, widen, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
+import { About } from './firstshore.js'; // marks, and a list of where to go, on the shore
 import { First, reading } from './firstplay.js'; // the lesson, help, one voice
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
@@ -957,6 +958,7 @@ const story = new Story({
   },
 }); // prettier-ignore
 shore.story = story;
+shore.about = new About({ shore: () => shore, show, A });
 tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
 // the front of the game (ship.js). It is told: title, over, event, home, tick, back
 const ship = new Ship({
@@ -3587,7 +3589,8 @@ function step(dt, rest = false) {
       } else if (i.ok || i.enter || i.atk || i.dash || i.tech) shore.next();
       if (panel === 'talk' && (i.pause || i.back)) shore.skip();
     } else if (panel === 'shask' && i.pause) shore.askBack();
-    else if (panel === 'shmenu' && (i.pause || i.back)) show(null);
+    else if (['shmenu', 'goto'].includes(panel) && (i.pause || i.back)) show(null);
+    else if (!panel && i.swap && !i.wheel && shore.about.useful) shore.about.open();
     else if (!panel && i.pause) shoreMenu();
     i.pause = false;
   }
@@ -3791,6 +3794,7 @@ function shoreMenu() {
   $('sm-we').hidden = !unfold.has('wear');
   $('sm-ma').hidden = !unfold.has('marks');
   $('sm-bl').hidden = led().blades.length < 2;
+  $('sm-go').hidden = !shore.about.useful;
   show('shmenu');
 }
 on('sm-back', () => show(null));

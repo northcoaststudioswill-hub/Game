@@ -149,8 +149,7 @@ export class Kid {
   // not a pushy person. It is at the edge of the water, and it will be there tomorrow
   edge(S) {
     const k = this.k,
-      { rx, rz } = S.L,
-      [x, z] = S.tall ? [-rx * 0.5, rz * 0.62] : [1.7, rz * 0.84],
+      [x, z] = S.rim(S.tall ? -1.45 : 0.14, 0.86),
       A = (this.A = S.actor('kid', x, z, 0.3, (w) => new KidRig(w, this.look()), 1.02)),
       w = T.arriveLines(k, this.ctx(S));
     A.top = () => 1.4;
@@ -220,7 +219,7 @@ export class Kid {
   // what is left of the ones before
   after(S, q) {
     const alone = this.k.st === 'done',
-      [x, z] = alone ? S.L.student : S.tall ? [-3.2, 8.9] : [-1.1, 3.9],
+      [x, z] = alone ? S.L.student : S.plot('kid0', { in: 'school', r: 1 }),
       day = S.S.day;
     if (q.way === 'eaten') {
       S.bowl(x, z, 0);
@@ -412,8 +411,7 @@ export class Kid {
       if (q.on && q.k === 'dash') {
         A.x += sin(q.a) * 7 * dt;
         A.z += cos(q.a) * 7 * dt;
-        const e = S.edge(A.x, A.z) / 0.96;
-        if (e > 1) ((A.x /= e), (A.z /= e));
+        [A.x, A.z] = S.inland(A.x, A.z, 0.96);
       }
       return;
     }

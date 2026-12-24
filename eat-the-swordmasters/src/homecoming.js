@@ -192,8 +192,8 @@ export class Home {
     const box = $('cm-l'),
       side = $('cm-r');
     // up out of the wet, looking at what you have got
-    p.x = 1.3;
-    p.z = sh.tall ? 8.6 : 4.5;
+    [p.x, p.z] = sh.L.come;
+    sh.landed();
     p.a = 0;
     this.lay(sh, t, p);
     const L = [],

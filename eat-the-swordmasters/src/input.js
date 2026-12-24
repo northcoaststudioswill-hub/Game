@@ -17,6 +17,7 @@ export const inp = {
   guardP: false,
   guard: false,
   swap: 0,
+  wheel: false, // that came from the wheel of a mouse
   pause: false,
   nav: null,
   ok: false,
@@ -197,7 +198,7 @@ const press = (a, to = null) => {
   if (a === 'guard') {
     inp.guardP = true;
     hold.guard = true;
-  } else if (a === 'swap') inp.swap = 1;
+  } else if (a === 'swap') ((inp.swap = 1), (inp.wheel = false));
   else if (a in inp && a !== 'up' && a !== 'down') {
     inp[a] = true;
     if (a === 'dash') inp.dashTo = to;
@@ -292,7 +293,7 @@ export function init(canvas, game) {
   addEventListener(
     'wheel',
     (e) => {
-      if (game()) inp.swap = Math.sign(e.deltaY) || 1;
+      if (game()) ((inp.swap = Math.sign(e.deltaY) || 1), (inp.wheel = true));
     },
     { passive: true },
   );

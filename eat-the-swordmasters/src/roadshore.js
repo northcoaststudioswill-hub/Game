@@ -2,20 +2,19 @@
 // you ate them, how they go down, how they sound, and what they turn into on you. All of it added to the tables that already exist.
 import * as THREE from 'three';
 import { C, V, ink, part, Strands, Feet, ball, lathe, bladeGeo, clamp, damp, lerp, TAU } from './gfx.js';
-import { LAY, SIZE, TALL, WIDE, Shore } from './shore.js';
+import { SIZE, TALL, WIDE, Shore } from './shore.js';
 import { TALL as SEE } from './see.js';
 import { VOICES, LEVEL } from './babble.js';
 import { FIN } from './payoff.js';
 import { MAT } from './audio.js';
 import { MUTE, INKCOL, tipLag, follow } from './rigs.js';
 import { PART } from './growth.js';
-import { LIKES, HERE, DRESS } from './keepsakes.js';
+import { LIKES, HERE, DRESS, spot } from './keepsakes.js';
 import { PLACES } from './wants.js';
 const { sin, cos, PI, max, min, random, hypot } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
 
-Object.assign(LAY.wide, { horse: [-5.7, 8.0], pen: [1.0, 7.0], house: [9.4, -8.7], raft: [9.1, 7.2], rest: [14.6, -5.4] });
-Object.assign(LAY.tall, { horse: [2.9, 13.9], pen: [-0.9, 11.4], house: [-6.7, -12.6], raft: [6.3, 11.6], rest: [6.2, -15.2] });
+// where they live is in firstplots.js, with everybody else
 Object.assign(SIZE, { horse: 0.6, pen: 0.66, house: 0.72, rest: 0.7 });
 Object.assign(TALL, { horse: 4.6, pen: 3.6, house: 6.6, rest: 4.6 });
 Object.assign(WIDE, { horse: 1.0, pen: 1.3, house: 1.4, rest: 2 });
@@ -85,7 +84,6 @@ P0.gone = function (k, [x, z]) {
   if (k === 'horse') {
     // four boots, in the right order, going nowhere
     const b = lathe([[0, 0], [0.24, 0], [0.27, 0.08], [0.2, 0.2], [0.16, 0.42], [0.22, 0.48], [0.14, 0.5], [0.1, 0.3], [0, 0.3]], 12); // prettier-ignore
-    z = min(z, this.L.rz * 0.92);
     for (const [a, c] of [[-0.3, 0.4], [0.3, 0.45], [-0.3, -0.5], [0.34, -0.42]]) this.put(b, M.gold, x + a, 0, z + c, { s: 0.75 }); // prettier-ignore
   } else if (k === 'pen') {
     this.put(new THREE.BoxGeometry(1.9, 0.14, 0.85), M.wood, x, 0.72, z);
@@ -95,8 +93,7 @@ P0.gone = function (k, [x, z]) {
     this.solid.push({ x, z, r: 0.8 });
   } else {
     // the doorstep, the mat, and a pair of slippers
-    x *= 0.86;
-    z *= 0.86;
+    [x, z] = this.inland(x, z, 0.9);
     this.put(new THREE.BoxGeometry(1.5, 0.26, 0.7), M.stone, x, 0.1, z);
     this.put(new THREE.BoxGeometry(1.2, 0.05, 0.6), M.red, x, 0.03, z + 0.75, { sh: false });
     for (const e of [-0.2, 0.2]) this.put(ball(0.17, 10, 7), M.pink, x + e, 0.3, z + 0.02, { s: [0.8, 0.55, 1.3] });
@@ -105,25 +102,8 @@ P0.gone = function (k, [x, z]) {
 };
 
 // what they gave you for doing what they asked
-Object.assign(LIKES, { flag: [-0.62, 0.86, 0.4], postbox: [0.5, 0.86, 0.5], bath: [0.1, 0.55, 1.1] });
-export const stand = (sh, id) => {
-  // the nearest clear bit of sand to where it would like to be
-  const { rx, rz } = sh.L,
-    [fx, fz, r] = LIKES[id];
-  let b = [fx * rx, fz * rz],
-    bs = 1e9;
-  for (let i = 0; i < 140; i++) {
-    const a = i * 2.4,
-      d = 0.42 * Math.sqrt(i),
-      x = fx * rx + sin(a) * d,
-      z = fz * rz + cos(a) * d;
-    let c = d + 90 * max(0, sh.edge(x, z) + r / rx - 0.95);
-    for (const q of [...sh.solid, ...(sh.free || [])]) c += 9 * max(0, q.r + r + 0.6 - hypot(q.x - x, q.z - z));
-    if (Math.abs(x) < 2 + r && z < 2) c += 40;
-    if (c < bs) ((bs = c), (b = [x, z]));
-  }
-  return b;
-};
+Object.assign(LIKES, { flag: ['harbour', 0.4], postbox: ['harbour', 0.5], bath: ['harbour', 1.1] });
+export const stand = spot;
 const thing = (sh, id, x, z, r, h) => sh.thing({ id, x, z, r, reach: 1.5, h, name: () => PLACES[id].name, desc: () => PLACES[id].desc, verb: () => '' }); // prettier-ignore
 HERE.flag = (sh, G, id) => {
   const [x, z] = stand(sh, id),

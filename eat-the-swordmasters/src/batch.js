@@ -23,6 +23,7 @@ const inkMat = (hole, side, goo) =>
     uniforms: {
       uP: { value: null },
       uFog: G.uFog,
+      uMid: G.uMid,
       uL: G.uL,
       uDot: G.uDot,
       uSil: G.uSil,
@@ -50,9 +51,9 @@ void main(){${hole ? 'if(open(vO))discard;' : ''}${FSG}}`,
 const edgeMat = (hole) =>
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { uP: { value: null }, uOut: G.uOut, uFog: G.uFog, uW: outM.uniforms.uW, uDot: G.uDot, uSee: G.uSee },
+    uniforms: { uP: { value: null }, uOut: G.uOut, uFog: G.uFog, uMid: G.uMid, uW: outM.uniforms.uW, uDot: G.uDot, uSee: G.uSee },
     vertexShader: `${READ}
-uniform float uW;varying float vD;flat varying float vO;void main(){vec4 f=T(3);if(f.y<.5){gl_Position=AWAY;return;}vO=f.w;vec3 w=at(position)+normalize(turn(normal))*uW;vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+uniform vec2 uMid;uniform float uW;varying float vD;flat varying float vO;void main(){vec4 f=T(3);if(f.y<.5){gl_Position=AWAY;return;}vO=f.w;vec3 w=at(position)+normalize(turn(normal))*uW;vD=length(w.xz-uMid);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader: `${hole ? HOLE : ''}uniform vec3 uOut,uFog;varying float vD;flat varying float vO;void main(){${hole ? 'if(open(vO))discard;' : ''}gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
   });
 const shadeMat = () => {

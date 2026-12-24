@@ -115,6 +115,29 @@ Aim for nothing at all in the first two hunts, and at most two new things in any
   `goo.swallow(shape, colour, size)` puts something in it. What the head wears follows the head by itself.
 - On a dark floor marks have a pale edge. After changing any floor or body colour run `node test/colour.mjs`.
 
+## The shore has a map: ask it for a place
+`src/firstplots.js` is where everything on the shore stands. It is a long island now, the camera goes with you, and it is only as big as the people on it.
+It has quarters, each round something you can see from far off: `foot` (of the stair) `fire` `school` `front` `stage` `loom` `harbour` `terrace`.
+- To put something down, in any `build(S)` or `HERE[id]`: `const [x, z] = S.plot('kettle', { in: 'fire', r: 0.6 })`. `r` is how much room it takes. You get a clear
+  bit of sand in that quarter, off the paths and not in front of anybody's face, and whatever asks later goes round it. `at: [x, z]` asks for as near as it can get to
+  there, `from: 'abbot'` for beside somebody. Then `S.put` and `S.thing` as before. Please do not write coordinates down anywhere else.
+- To give somebody a home that is always theirs: one line in `HOMES`, `[quarter, x, z wide, x, z tall]`. The island grows to hold them, and `S.L[id]` is where they are.
+- `LIKES` in `keepsakes.js` is `[quarter, room]`. `S.edge(x, z)` is 1 at the waterline, `S.inland(x, z, 0.9)` brings a point in, `S.rim(angle, k)` is a point on the edge.
+- `S.thing({ id, name, talk: 1, new, ... })` is all it takes to be in the list (`Go to`, `src/firstshore.js`), to have a dot over it, and to be walked to by pressing it.
+  The one gold mark is whatever the writing in the sand points at (`next().at`). Do not add another.
+- People out of the picture are not updated: `act` still runs, the rig does not.
+
+## One voice
+Words over a fight go through one queue, `first.air` (`src/firstplay.js`): `banner(a, b)` as ever, or `air.put(kind, key, seconds, on, off, pri)`. They wait for each other, and
+for whatever is being taught. A banner that cannot wait (a master's second lesson) has `pri` 2. Never show and hide a message of your own.
+
+## Helping without saying so
+- `src/firsthand.js`: `sim.firstH`, 0 to 1, is how much quiet help a fight is given. It comes from falls in this room and from what earlier rooms said (`led.first.carry`), it is fixed before
+  the fight starts, and it is on the tape. It makes the glint longer (a blow still lands exactly at `sim.glint`), and gives time in a few other places: one table, `GIVE`. At 0 nothing is different.
+  New blows get it for free if they use `sim.glint`. Bots have it too: `ease(sim, fell, parry, carry)`.
+- `src/firstcoach.js`: what somebody has not understood (`NOTES`), told once or twice ever, at the moment it happens. A new rule somebody could miss: one line there and one in `SAY`.
+- The first hunt of all has rooms of its own (`ROOMS` in `firsthand.js`, `run.firstW`), and starts with Mother Reed. Nothing new in the first two floors.
+
 ## Voice
 Dry, brief, tender. Things are strange and nobody remarks on it. Jokes come from people being themselves, never from winking.
 Short sentences. No exposition, no lore names to memorise, no em dashes. Read `HEARD`, `POOLS` and `STRANGERS` in `src/data.js` for the pitch.

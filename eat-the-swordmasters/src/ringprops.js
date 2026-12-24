@@ -14,10 +14,9 @@ const wooden = (S, x, y, z, r) => {
 };
 export function props(S, R) {
   const M = S.M,
-    tall = S.tall,
     has = (k) => R.has(k);
   {
-    const [x, z] = spot(S, tall ? [0.36, 0.86, 0.5] : [0.2, 0.74, 0.75]),
+    const [x, z] = spot(S, ['front', 1.35]),
       n = 26,
       r = 1.35;
     for (let i = 0; i < n; i++) {
@@ -48,7 +47,7 @@ export function props(S, R) {
     }); // prettier-ignore
   }
   if (has('table')) {
-    const [x, z] = spot(S, tall ? [-0.35, -0.12, 1.2] : [-0.36, 0.42, 1.2]);
+    const [x, z] = spot(S, ['fire', 1.6]);
     S.put(box(3.1, 0.12, 0.85), M.cream, x, 0.72, z);
     for (const s of [-1, 1]) for (const q of [-1, 1]) S.put(cyl(0.06, 0.07, 0.7), M.wood, x + s * 1.35, 0.34, z + q * 0.28);
     for (let i = 0; i < 6; i++)
@@ -62,7 +61,7 @@ export function props(S, R) {
     }); // prettier-ignore
   }
   if (!has('book')) return;
-  const [x, z] = spot(S, tall ? [-0.45, 0.58, 1.3] : [-0.6, 0.2, 1.4]);
+  const [x, z] = spot(S, ['front', 1.4]);
   S.put(box(0.95, 0.55, 0.7), M.wood, x, 0.26, z);
   S.put(box(0.42, 0.05, 0.54), M.cream, x - 0.2, 0.58, z, { r: [0, 0, 0.14], sh: false });
   S.put(box(0.42, 0.05, 0.54), M.cream, x + 0.2, 0.58, z, { r: [0, 0, -0.14], sh: false });

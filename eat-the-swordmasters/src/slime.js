@@ -75,7 +75,7 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(mode
 vP=(uHi*vec4(position,1.)).xyz;vR=-(mat3(uHi)*vV);vV=normalize(vV);gl_Position=projectionMatrix*viewMatrix*w;}`;
 // Light goes in at the top left and comes out at the far side, so: a hard white wet mark, the body, a band of shade, and a glow where
 // the light leaves. The middle is a window: what is behind you shows through it, and what is inside you floats in it.
-const FRAG = `uniform vec3 uDeep,uGlowC,uRim,uFog,uL,uUnder;uniform float uLift,uFlash,uDot,uA,uT,uOpen,uNear;uniform vec4 uSil;uniform vec4 uSee[2];
+const FRAG = `uniform vec2 uMid;uniform vec3 uDeep,uGlowC,uRim,uFog,uL,uUnder;uniform float uLift,uFlash,uDot,uA,uT,uOpen,uNear;uniform vec4 uSil;uniform vec4 uSee[2];
 uniform vec4 uIt[${ITEMS}],uIc[${ITEMS}];uniform float uIr[${ITEMS}];
 varying vec3 vN,vV,vW,vC,vP,vR;varying vec4 vT;varying vec2 vG;varying float vK;
 vec4 thing(float k,vec2 p,vec3 c){float l=length(p);vec3 D=c*uDeep*.55;
@@ -125,16 +125,16 @@ float w2=step(.5,vK)*smoothstep(.0,.01,dot(n,normalize(H+T*-.62-vec3(0.,.28,0.))
 float wet=max(w1,w2);c=mix(c,vec3(1.),wet);a=max(a,wet);
 c=max((c-(1.-a)*uUnder)/a,0.);
 c=mix(c,uSil.rgb,uSil.a);c=mix(c,vec3(1.),uSil.a>.95?step(.01,uFlash):uFlash);a=max(a,max(uSil.a,uFlash));
-c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz)));gl_FragColor=vec4(c,a);}`;
+c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz-uMid)));gl_FragColor=vec4(c,a);}`;
 const V0 = `void main(){gl_Position=projectionMatrix*viewMatrix*(modelMatrix*vec4(position,1.));}`;
 const depthM = new THREE.ShaderMaterial({ transparent: true, colorWrite: false, vertexShader: V0, fragmentShader: `void main(){gl_FragColor=vec4(1.);}` }), // prettier-ignore
   hullM = new THREE.ShaderMaterial({
     transparent: true,
     side: THREE.BackSide,
-    uniforms: { uOut: G.uOut, uFog: G.uFog, uSil: G.uSil },
+    uniforms: { uOut: G.uOut, uFog: G.uFog, uMid: G.uMid, uSil: G.uSil },
     // the line stands a little behind the shape it goes round, so that two arms that touch have no line between them and no splinters of
     // one. Down at the floor it does not, or feet would have no edge
-    vertexShader: `attribute vec4 aT;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);float back=.30*smoothstep(.02,.35,w.y);w.xyz+=normalize(mat3(modelMatrix)*normal)*.036*aT.x;if(back<.1&&w.y>-.08)w.y=max(w.y,.008);vD=length(w.xz);vec4 v=viewMatrix*w,p=projectionMatrix*v,q=projectionMatrix*(v-vec4(0.,0.,back,0.));gl_Position=vec4(p.xy,q.z/q.w*p.w,p.w);}`,
+    vertexShader: `uniform vec2 uMid;attribute vec4 aT;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);float back=.30*smoothstep(.02,.35,w.y);w.xyz+=normalize(mat3(modelMatrix)*normal)*.036*aT.x;if(back<.1&&w.y>-.08)w.y=max(w.y,.008);vD=length(w.xz-uMid);vec4 v=viewMatrix*w,p=projectionMatrix*v,q=projectionMatrix*(v-vec4(0.,0.,back,0.));gl_Position=vec4(p.xy,q.z/q.w*p.w,p.w);}`,
     fragmentShader: `uniform vec3 uOut,uFog;varying float vD;void main(){gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
   }),
   shadeM = (col) => {
@@ -198,6 +198,7 @@ export class Goo {
       uIc: { value: Array.from({ length: ITEMS }, () => new THREE.Vector4()) },
       uIr: { value: new Array(ITEMS).fill(0) },
       uFog: G.uFog,
+      uMid: G.uMid,
       uL: G.uL,
       uDot: G.uDot,
       uT: G.uT,
