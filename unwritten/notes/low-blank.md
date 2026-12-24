@@ -86,3 +86,9 @@ heard, and felt close by. Layered over its poses (`weight` in `corrected.js`); n
 
 Canon added: the sheet was pasted up, pinned and weighted; they knelt on boards; they checked a height by standing a
 person at it. Never said: whose hands, and why the peg was left in.
+
+**The two sides of the page** (`blank/flanks.js`). The page gave out to bare ground both ways. *West* (607..647, -115..-137): where its
+sheets were made. A stone vat with the last of the pulp dried in it, the mould leaned on it, three racks with the sheets still over their
+rails, a pile under a board and two stones, and five that blew off, each under a stone. *East* (777..804, -121..-141): pegs and a cord round
+as much ground again, the first sheets down and one not pressed flat, a roll of them, the weights set out ready in a row, the paste hard in
+its tub with the brush in it. Told once at each (`lowBlankVat`, `lowBlankNext`). Never said: why they stopped. Two meshes, no new materials.

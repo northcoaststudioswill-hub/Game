@@ -82,6 +82,11 @@ export default async ({ ev, page, assert }) => {
   r = await ev(() => { const f = S.page.falls, a = BT.walk([[711, -152], [707.2, -146], [707.2, -134], [712, -112]]); return { a, at: BT.at(), falls: S.page.falls - f }; });
   assert(!r.a && !r.falls && r.at[1] > -79.3, 'no way off the island on foot: ' + JSON.stringify(r));
 
+  // the two sides of the page: up to the vat and to the paste tub on foot, told once at each, and the racks stand in his way
+  r = await ev(() => { const g = __game, o = {}; g.teleportTo(640, -125, -1.57); BT.sim(1); o.a = BT.walk([[628, -124], [621, -125.5]]); BT.sim(0.6); o.vat = S.has('lowBlankVat'); o.b = BT.walk([[614, -123], [612, -115], [605, -115]]); g.teleportTo(613.4, -129.3, 0); BT.sim(0.5); BT.face(608.6, -136.7); BT.sim(1.6, { moveY: 1 }); o.rack = BT.at();
+    g.teleportTo(768, -130, 1.57); BT.sim(1); o.c = BT.walk([[782, -131], [785.6, -130.6]]); BT.sim(0.6); o.next = S.has('lowBlankNext'); o.d = BT.walk([[798, -128], [812, -132]]); return o; });
+  assert(!r.a && !r.b && !r.c && !r.d && r.vat && r.next && Math.hypot(r.rack[0] - 613.4, r.rack[2] + 129.3) < 6.5 && (r.rack[0] - 611) * 0.852 + (r.rack[2] + 133) * 0.523 > 0.2, 'the sides of the page: ' + JSON.stringify(r));
+
   // ---- away, and come back to it
   await ev(() => { __game.journey.save && __game.journey.save(); });
   await page.reload(); await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 });
