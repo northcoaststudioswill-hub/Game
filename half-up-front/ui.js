@@ -47,11 +47,16 @@ const UI = (() => {
   function title() {
     const sv = HUF.store.get();
     show(`<h1><span>Half</span><span>Up Front</span></h1><p class="tag">Brick opens a business. You build half of it out of the last one. Try to make rent before it falls down.</p>
-      <div class="row">${sv ? btn('Continue: ' + esc(BIZ[sv.i].name.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())), 'id="cont"') : ''}${btn(sv ? 'New season' : 'Open for business', 'data-go', sv ? 'alt' : '')}</div>
+      <div class="row">${sv ? btn('Continue: ' + esc(BIZ[sv.i].name.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())), 'id="cont"') : ''}${btn(sv ? 'New season' : 'Open for business', 'data-go', sv ? 'alt' : '')}${btn('One job', 'id="one"', 'alt')}</div>
       <p class="fine">A Mistake Bay game. One to four players on one screen. Crude, loud, and not for kids.${innerHeight > innerWidth ? ' Turn your phone sideways to see the whole mess.' : ''}</p>`, 'title', () => { Sound.wake(); Sound.song('title'); select(null); });
+    $('one').onclick = () => { Sound.wake(); Sound.song('title'); jobs(); };
     if (sv) $('cont').onclick = () => { Sound.wake(); Sound.song('title'); select(sv); };
   }
   let pending = null;
+  function jobs() {
+    show(`<div class="paper"><header><b>Pick a bad idea</b><span>No strikes, no season</span></header><div class="jobs">${BIZ.map((b, i) => `<button type="button" class="job" data-i="${i}" style="background:${b.colors[0]};color:${b.colors[1]}"><b>${esc(b.short)}</b></button>`).join('')}</div><div class="row">${btn('Back', 'data-go', 'alt')}</div></div>`, 'mid', title);
+    P.querySelectorAll('.job').forEach(b => b.onclick = () => { const i = +b.dataset.i, r = HUF.newRun(); r.i = i; r.single = true; r.pile = HUF.stock(i); select(r); });
+  }
   function select(sv) {
     pending = sv; HUF.mode('select'); const c = HUF.crew; if (!c.some(x => x.src === 'p1')) c[1].src = 'p1'; Sound.fx('place');
     c.forEach((x, i) => { x.x = (i - 1.5) * 2.5; x.z = 3.9; x.face = 0; }); HUF.S.marquee.visible = false; HUF.S.brick.z = -20; HUF.S.brick.pup.root.visible = false; HUF.S.beef.x = 6.4; HUF.S.pieces.forEach(p => p.fire = 0); cards();
@@ -62,7 +67,7 @@ const UI = (() => {
       <p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click who you want to be. Bots cover the rest. Second player: press the up arrow to join on the arrow keys, or A on a controller.'}</p><div class="row">${btn('Clock in')}</div>`, 'select', begin);
     P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const x = c[+b.dataset.i], me = c.find(q => q.src === 'p1'); if (!x.src) { if (me) me.src = null; x.src = 'p1'; } else if (x !== me || Input.count() > 1) x.src = null; x.dance = 1; setTimeout(() => x.dance = 0, 900); Sound.wake(); Sound.fx('boing'); cards(); });
   }
-  function begin() { HUF.run = pending || HUF.newRun(); if (!pending) HUF.store.set(null); HUF.startBiz(HUF.run.i); }
+  function begin() { HUF.run = pending || HUF.newRun(); HUF.startBiz(HUF.run.i); }
 
   function pitch() {
     const S = HUF.S, b = S.biz, r = HUF.run, n = b.brings.length;
@@ -70,7 +75,7 @@ const UI = (() => {
     show(`<div class="paper"><header><b>Brick's Whatever, LLC</b><span>Job ${S.i + 1} of 7</span></header><h2 style="background:${b.colors[0]};color:${b.colors[1]}">${esc(b.name)}</h2><p class="where">${esc(b.where)}, ${b.clock}</p>
       <div class="says">${b.pitch.map(l => `<p>${say(l)}</p>`).join('')}</div>
       <table><tr><td>${n ? esc(b.half) + ', ' + n + ' pieces' : 'Delivery'}</td><td>${n ? 'Paid' : 'None'}</td></tr><tr><td>From Brickland, whatever you saved</td><td>${S.pieces.filter(p => p.state === 'pile').length} pieces</td></tr><tr><td>The other half, due at closing</td><td><b>${money(S.due)}</b></td></tr></table>
-      <ul>${Object.keys(b.mix).filter(k => how[k]).map(k => `<li>${how[k]}</li>`).join('')}${S.i === 6 ? '<li><b>Five walls standing at closing, and the invoice paid. Then it stays up.</b></li>' : ''}</ul>
+      ${b.rule === 'all' ? '<p class="rule"><b>How it works:</b> it changes every sixteen seconds. You have done all of these before.</p>' : `<p class="rule"><b>How it works:</b> ${RULES[b.rule].how}</p>`}<ul>${Object.keys(b.mix).filter(k => how[k]).map(k => `<li>${how[k]}</li>`).join('')}${S.i === 6 ? '<li><b>Five walls standing at closing, and the invoice paid. Then it stays up.</b></li>' : ''}</ul>
       <div class="row">${btn(S.i === 6 ? 'One more time' : 'Fine, Brick')}</div></div>`, 'mid', () => { hide(); HUF.startBuild(); });
   }
   function hud() { const S = HUF.S; $('biz').textContent = S.biz.short; $('due').textContent = money(S.due); const me = HUF.crew.find(c => c.src === 'p1'); $('bMove').firstElementChild.textContent = me ? me.hero.move : ''; $('bMove').style.setProperty('--c', me ? me.hero.color : '#fff'); $('bMove').hidden = !me; $('walls').innerHTML = '<i></i>'.repeat(8); coach.n = 0; }
@@ -80,12 +85,14 @@ const UI = (() => {
     put($('phase'), { build: 'Build', open: 'Open', collapse: 'Salvage', holds: '...' }[S.ph]); put($('till'), money(S.till)); $('bar').style.width = Math.min(100, S.till / S.due * 100) + '%'; $('bar').classList.toggle('ok', S.till >= S.due);
     const w = S.slots.filter(s => s.type === 'wall'), W = $('walls').children; w.forEach((s, i) => { const c = !s.piece ? '' : s.piece.hp > 55 ? 'g' : s.piece.hp > 25 ? 'y' : 'r'; if (W[i] && W[i].className !== c) W[i].className = c; });
     const me = HUF.crew.find(c => c.src === 'p1'); if (me) { $('bMove').style.setProperty('--k', (me.cd / me.hero.cd * 100) + '%'); put($('bUse').firstElementChild, me.tgt ? me.tgt.label.split(' +')[0] : me.carry.length ? 'Drop' : 'Use'); const m = $('moveTip'); put(m, me.hero.move + (me.cd > 0 ? ' in ' + Math.ceil(me.cd) : ' ready')); m.classList.toggle('rdy', me.cd <= 0); }
+    const R0 = S.ph === 'open' && RULES[S.rule]; put($('rule'), !R0 ? '' : S.rule === 'air' ? 'Air ' + Math.round(S.air * 100) + '%' : S.rule === 'plate' ? 'Plates ' + ((me && me.plates) || 0) + '/3' : S.rule === 'beef' ? (S.beef.on ? 'Beef is working' : S.beef.rest > 0 ? 'Beef is on break' : 'Beef is free') : R0.chip); $('rule').hidden = !R0;
     coach(S, me);
   }
   function coach(S, me) {
     let t = ''; const touch = document.body.classList.contains('touch'), empt = S.slots.filter(s => !s.piece), us = touch ? 'the big button' : 'Space'; S.coachCash = false;
     if (S.ph === 'build') t = !me ? '' : me.carry.length ? (empt.length ? 'Carry it to an empty outline. Yellow outlines serve customers, white ones hold the place up. Anything goes anywhere.' : 'Everything is full. Drop it.') : empt.length ? (S.i < 2 ? `Grab junk from the blue tarp or the pallet with ${us}.` : 'Fill the outlines.') : 'It stands. Kind of. Hold ' + us + ' at the till to open early.';
     if (S.ph === 'open' && S.i === 0 && me) { const e = S.dur - S.t; if (e < 14) t = `Stand by a customer at the front of a line and hold ${us}.`; else if (e < 30) { t = 'They throw money on the floor. Walk over it, then walk it to the till.'; S.coachCash = true; } else if (e < 44) t = 'When something leans, hold ' + us + ' to tape it. Beef always knows which one is next.'; else if (e < 56) t = `Your move is ${me.hero.move}: ${touch ? 'the small button' : 'Q'}.`; else if (e < 70) t = "Cash you don't bank stays in your pocket. The credits will mention it."; }
+    if (S.ph === 'open' && me && RULES[S.rule]) { const lim = S.i === 6 ? 5 : S.i === 0 ? 0 : 15; if (S.ruleT < lim) t = RULES[S.rule].coach.replace('{use}', us); if (S.i === 0 && S.dur - S.t > 14 && S.dur - S.t < 22) t = RULES.air.coach.replace('{use}', us); }
     if (S.ph === 'collapse' && S.boom) t = `Saved ${S.pieces.filter(p => p.state === 'pile').length}. ` + (me && me.carry.length ? 'Get it to the blue tarp.' : 'Grab anything. You build the next one out of this.');
     put($('coach'), t); $('coach').hidden = !t;
   }
@@ -97,8 +104,9 @@ const UI = (() => {
     show(`<div class="paper"><header><b>Invoice: the other half</b><span>${esc(S.biz.short)}</span></header>
       <table><tr><td>In the till</td><td>${money(r.till)}</td></tr><tr><td>Due</td><td>${money(r.due)}</td></tr>${S.fines ? `<tr><td>H.O.A. fines, already taken</td><td>${money(S.fines)}</td></tr>` : ''}<tr><td>Walked out angry</td><td>${S.walked || 0}</td></tr><tr><td>Junk saved for next time</td><td>${r.saved}</td></tr><tr><td><b>${r.ok ? 'Crew fund' : 'Short by'}</b></td><td><b>${money(r.ok ? run.bank : r.short)}</b></td></tr></table>
       <div class="stamp s${r.ok}">${st}</div>
-      <div class="says small"><p><b>Vern:</b> ${say(S.biz.vern)}</p><p><b>Gary:</b> ${say(S.biz.gary)}</p>${r.ok ? '' : `<p><b>Channel Six:</b> That's strike ${run.strikes} of three. At three, the show is canceled.</p>`}</div>
-      <div class="row">${btn(run.bank >= 50 ? 'I need a guy' : 'Next bad idea')}</div></div>`, 'mid', () => { Sound.fx('grab'); run.bank >= 50 ? shop() : next(); });
+      <div class="says small"><p><b>Vern:</b> ${say(S.biz.vern)}</p><p><b>Gary:</b> ${say(S.biz.gary)}</p>${r.ok || run.single ? '' : `<p><b>Channel Six:</b> That's strike ${run.strikes} of three. At three, the show is canceled.</p>`}</div>
+      <div class="row">${run.single ? btn('Run it again') + btn('Different idea', 'id="other"', 'alt') : btn(run.bank >= 50 ? 'I need a guy' : 'Next bad idea')}</div></div>`, 'mid', () => { if (run.single) { const n = HUF.newRun(); n.i = S.i; n.single = true; n.pile = HUF.stock(S.i); HUF.run = n; HUF.startBiz(S.i); return; } Sound.fx('grab'); run.bank >= 50 ? shop() : next(); });
+    if (run.single) $('other').onclick = () => { HUF.titleScene(); jobs(); };
   }
   function shop() {
     const run = HUF.run, pool = GUYS.filter(g => !run.ups.includes(g.id)).sort(() => Math.random() - .5).slice(0, 3); if (!pool.length) return next();

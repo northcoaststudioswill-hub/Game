@@ -210,7 +210,7 @@ const Art = (() => {
         }
         h.add(G.ball(.075, 10, 6), '#ef8274', at(s * .3, 1.3, .3), [0, s * .6, 0], [1, .7, .35], F);
         h.add(G.ball(.09, 10, 8), L.skin, at(s * .44, 1.38, 0), [0, 0, 0], [.6, 1, .8], F);
-        if (L.brow) h.add(G.box(.2, .05, .06, .02), L.brow, at(s * .17, 1.69, .33), [0, 0, s * -(L.mad || .1)], 1, F);
+        if (L.brow && L.hat !== 'visor') h.add(G.box(.2, .05, .06, .02), L.brow, at(s * .17, 1.69, .33), [0, 0, s * -(L.mad || .1)], 1, F);
       }
     }
     if (L.shades) { h.add(G.box(.72, .22, .12, .05), '#15131a', at(0, 1.5, .36), [0, 0, 0], 1, 'gloss'); h.add(G.box(.94, .06, .3, .02), '#15131a', at(0, 1.55, .14), [0, 0, 0], 1, 'gloss'); }
@@ -248,6 +248,13 @@ const Art = (() => {
       h.add(G.dome(.485, 0, .46), hc, at(0, 1.42, -.02), [-.06, 0, 0], [1, 1, .95], F);
       h.add(G.cyl(.36, .36, .05, 20), hc, at(0, 1.5, .38), [.12, 0, 0], [1, 1, .95], F);
       h.add(G.ball(.05, 8, 6), hc, at(0, 1.91, -.04), [0, 0, 0], 1, F);
+    }
+    if (hat === 'visor') { // band and brim, bald on top
+      h.add(G.cyl(.335, .425, .15, 26), hc, at(0, 1.63, -.01), [-.1, 0, 0], [1, 1, .95], F);
+      h.add(G.cyl(.4, .4, .045, 24), hc, at(0, 1.64, .36), [.2, 0, 0], [1.08, 1, .9], F);
+      h.add(G.torus(.4, .018, 24), '#c85a14', at(0, 1.64, .36), [1.77, 0, 0], [1.08, .9, 1], F);
+      h.add(G.box(.2, .1, .1, .03), '#20a0a8', at(0, 1.55, -.43), [0, 0, 0], 1, F);
+      h.add(G.ball(.07, 10, 6), '#fff2e6', at(-.13, 1.775, .06), [0, 0, .3], [1.5, .25, 1], 'gloss');
     }
     if (hat === 'bucket') {
       h.add(G.cyl(.4, .5, .26, 22), hc, at(0, 1.96, 0), [0, 0, 0], 1, F);
@@ -287,7 +294,7 @@ const Art = (() => {
     june: { skin: '#e9a67e', top: '#e86a5a', overalls: '#3f6fc4', legs: '#3f6fc4', hair: 'bob', hairc: '#1d1a20', hat: 'sun', hatc: '#f0d080', shoe: '#7a4a2a' },
     gary: { skin: '#dba07a', top: '#b08850', zip: '#6d5230', legs: '#544a3c', hat: 'cap', hatc: '#d8322c', shades: 1, beard: '#5a3a26', shoe: '#3a2c20', fat: 1.12 },
     cache: { robot: 1, skin: '#58d8b0', top: '#7a3fc0', legs: '#7a3fc0', zip: '#f0e8ff', collar: '#5f2d9c', chain: 1, hat: 'bucket', hatc: '#f2f6f4', shoe: '#f4f0f6' },
-    brick: { skin: '#eeae88', top: '#20a0a8', zip: '#0d5f66', legs: '#20a0a8', hat: 'cap', hatc: '#f08030', stache: '#5a3218', brow: '#5a3218', tag: 1, belly: 1, fat: 1.22, tall: 1.12, shoe: '#4a3020' },
+    brick: { skin: '#eeae88', top: '#20a0a8', zip: '#0d5f66', legs: '#20a0a8', hat: 'visor', hatc: '#f08030', stache: '#5a3218', brow: '#5a3218', tag: 1, belly: 1, fat: 1.22, tall: 1.12, shoe: '#4a3020' },
     glenn: { skin: '#f4c2a2', top: '#26305e', tie: '#d63a3a', sash: '#b8a8e8', legs: '#26305e', hair: 'swoop', hairc: '#f2f2f4', brow: '#e8e8ec' },
     trish: { skin: '#f3b896', top: '#d84878', legs: '#4a4458', hair: 'curls', hairc: '#d8441e', brow: '#a8330f', mad: .35 },
     vern: { skin: '#e8b498', top: '#e8e4da', vest: '#c0322c', legs: '#4a4f58', hat: 'cap', hatc: '#8898a8', brow: '#9a9a9a', tag: 1 },
@@ -552,6 +559,16 @@ const Art = (() => {
     const k = new Kit(); k.add(G.box(.5, .05, .26, .015), '#5fc06a', [0, .05, 0], [0, 0, 0], 1, 'felt').add(G.cyl(.08, .08, .06, 12), '#d8f4c8', [0, .055, 0], [0, 0, 0], 1, 'felt').add(G.box(.52, .02, .28, .01), '#2f7f3f', [0, .03, 0], [0, 0, 0], 1, 'felt');
     return k.build();
   }
+  function pumpProp() {
+    const k = new Kit(); DRAW.blower(k); k.add(G.cyl(.05, .05, 1.0, 8), '#c4ccd2', [-.55, 1.6, 0], [0, 0, .3], 1, 'gloss').add(G.box(.7, .1, .1, .03), '#d8322c', [-.7, 2.1, 0], [0, 0, .3], 1, 'gloss');
+    const g = k.build(), s = sign('AIR IS FREE', '#c0322c', '#fff', 1.3, .3, { border: 1 }); s.position.set(0, .18, .5); g.add(s); return g;
+  }
+  function passProp() {
+    const k = new Kit(); k.add(G.box(2.0, .8, .8, .05), '#26305e', [0, .4, 0]).add(G.box(2.2, .1, 1.0, .03), '#e2b478', [0, .85, 0]);
+    for (let i = 0; i < 3; i++) { k.add(G.cyl(.27, .2, .06, 18), '#fffdf6', [(i - 1) * .64, .94, .05], [0, 0, 0], 1, 'gloss'); for (const s of [-1, 1]) k.add(G.ball(.1, 10, 8), s > 0 ? '#ff7a5a' : '#f8f4ea', [(i - 1) * .64 + s * .09, 1.02, .05], [0, 0, 0], [1, .7, 1.3], 'felt'); }
+    const g = k.build(), s = sign('ORDER UP', '#ffe0d0', '#26305e', 1.4, .34, { border: 1 }); s.position.set(0, .42, .42); g.add(s); return g;
+  }
+  function plate() { const k = new Kit(); k.add(G.cyl(.27, .2, .06, 18), '#fffdf6', [0, 0, 0], [0, 0, 0], 1, 'gloss').add(G.ball(.1, 10, 8), '#ff7a5a', [.09, .08, 0], [0, 0, 0], [1, .7, 1.3], 'felt').add(G.ball(.1, 10, 8), '#f8f4ea', [-.09, .08, 0], [0, 0, 0], [1, .7, 1.3], 'felt'); return k.build(); }
   function phone() {
     const k = new Kit(); k.add(G.box(.42, .75, .09, .05), '#26262e', [0, .45, 0], [0, 0, 0], 1, 'gloss').add(G.box(.35, .6, .02, .01), '#ff5a8a', [0, .46, .05], [0, 0, 0], 1, 'glow');
     const g = k.build(), s = sign('HER', '#ff5a8a', '#fff', .32, .18, { lit: 1 }); s.position.set(0, .5, .065); g.add(s); return g;
@@ -627,5 +644,5 @@ const Art = (() => {
     return g;
   }
 
-  return { T, MAT, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, piccoling, junk, KINDS, tapeStrip, cone, flame, puddle, cash, phone, till, setPiece, backdropTex };
+  return { T, MAT, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, piccoling, junk, KINDS, tapeStrip, cone, flame, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece, backdropTex };
 })();

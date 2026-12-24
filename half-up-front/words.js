@@ -13,37 +13,37 @@ const ORDER = ['gary', 'zeke', 'june', 'cache'];
 const JUNKYARD = { id: 'old', short: 'BRICKLAND', colors: ['#20a0a8', '#ffffff'] };
 // due = the other half. mix = what goes wrong, by weight. gap = seconds between things going wrong.
 const BIZ = [
-  { id: 'bounce', name: "BRICK'S BOUNCE HOUSE", short: 'BOUNCE HOUSE', where: 'The Gas-N-Go lot', floor: 'lot', colors: ['#ff4a4a', '#fff4c8'], due: 260, gap: 7.4, crowd: 4.6, verb: 'BOUNCE',
+  { id: 'bounce', rule: 'air', name: "BRICK'S BOUNCE HOUSE", short: 'BOUNCE HOUSE', where: 'The Gas-N-Go lot', floor: 'lot', colors: ['#ff4a4a', '#fff4c8'], due: 260, gap: 7.4, crowd: 4.6, verb: 'BOUNCE',
     brings: ['turret', 'blower', 'noodles', 'mattress', 'turret', 'bubble'], mix: { wear: 5 }, clock: '9:00 A.M.',
     pitch: ["Bro. It's time.", "Bro, Vern says air is free. You know what's full of air, bro? A bounce house.", "Bro, I got half up front. So we're building half. The other half's in Brickland, bro. Dig."],
     half: 'Half a bounce house, delivered', gary: 'It was a tent, until lunch.',
     asks: ['One bounce.', 'Is it safe?', 'My kid is thirty.', 'Shoes on or off?'], vern: 'Two stars. I supplied the air.' },
-  { id: 'tubs', name: 'TUB DADDIES', short: 'TUB DADDIES', where: 'The motel pool, drained', floor: 'pool', colors: ['#2f7fd8', '#ffffff'], due: 330, gap: 6.6, crowd: 4.3, verb: 'SOAK',
+  { id: 'tubs', rule: 'soak', name: 'TUB DADDIES', short: 'TUB DADDIES', where: 'The motel pool, drained', floor: 'pool', colors: ['#2f7fd8', '#ffffff'], due: 330, gap: 6.6, crowd: 4.3, verb: 'SOAK',
     brings: ['tub', 'boiler', 'curtain', 'tub', 'tin', 'curtain'], mix: { wear: 4, spill: 5 }, clock: '11:00 A.M.',
     pitch: ["Bro. Hot tubs. In a pool. Nobody's done it, bro.", "Bro, it's drained. That's a feature. You can't drown in a hot tub showroom, bro, legally.", "Bro, if it's wet, mop it. If it's really wet, that's the product."],
     half: 'Hot tubs, half hot', gary: 'The lifeguard still comes every morning, and I bring him a sandwich.',
     asks: ['Is that the soup?', 'I brought my own towel.', "I'm not getting out.", 'Who else was in here?'], vern: 'Two stars. Pruney.' },
-  { id: 'zoo', name: 'BEEF & FRIENDS PETTING ZOO', short: 'PETTING ZOO', where: "Behind June's farm stand", floor: 'grass', colors: ['#5aa83c', '#fff8d8'], due: 360, gap: 6.2, crowd: 4.1, verb: 'PET',
+  { id: 'zoo', rule: 'beef', name: 'BEEF & FRIENDS PETTING ZOO', short: 'PETTING ZOO', where: "Behind June's farm stand", floor: 'grass', colors: ['#5aa83c', '#fff8d8'], due: 360, gap: 6.2, crowd: 4.1, verb: 'PET',
     brings: ['hay', 'feeder', 'plywood', 'hay', 'cardboard', 'plywood'], mix: { wear: 4, goat: 6 }, clock: '1:00 P.M.',
     pitch: ["Bro. Petting zoo.", "Bro, it's one dog. Beef's in. And I know a guy with goats, bro.", "Bro, do the goats eat walls? Bro, everybody eats walls if you're late with lunch."],
     half: 'Goats, half trained', gary: 'Beef knew about the goats before any of us did.',
     asks: ['Which one is the friend?', 'Can I pet that guy?', 'It ate my ticket.', 'That dog is judging me.'], vern: 'Two stars. The dog was professional.' },
-  { id: 'sushi', name: 'MIDNIGHT SUSHI', short: 'MIDNIGHT SUSHI', where: 'Behind the strip mall', floor: 'kitchen', colors: ['#26305e', '#ffe0d0'], due: 400, gap: 5.6, crowd: 3.9, verb: 'SERVE',
+  { id: 'sushi', rule: 'plate', name: 'MIDNIGHT SUSHI', short: 'MIDNIGHT SUSHI', where: 'Behind the strip mall', floor: 'kitchen', colors: ['#26305e', '#ffe0d0'], due: 400, gap: 5.6, crowd: 3.9, verb: 'SERVE',
     brings: ['sushi', 'hibachi', 'tin', 'hibachi', 'cardboard', 'curtain'], mix: { wear: 4, fire: 6 }, clock: '4:00 P.M.',
     pitch: ["Bro. Sushi. At midnight. It's four in the afternoon, bro, that's how early we are.", "Bro, there's no lake, so there's no fish. Don't worry about what it is, bro.", "Bro, the grill's a little spicy. If something's on fire, stomp it. If it's the fish, plate it."],
     half: 'Sushi, half raw', gary: 'Kevin was never on the menu.',
     asks: ['Is this a hot dog?', 'What part of the lake?', 'Extra ginger. No fish.', 'It blinked.'], vern: 'Two stars. Kevin deserves better.' },
-  { id: 'casino', name: 'THE LUCKIER DOME', short: 'LUCKIER DOME', where: 'Next door to the Lucky Dome', floor: 'casino', colors: ['#c8242c', '#ffd85a'], due: 500, gap: 5.2, crowd: 3.7, verb: 'DEAL', pay: 1.3,
+  { id: 'casino', rule: 'ride', name: 'THE LUCKIER DOME', short: 'LUCKIER DOME', where: 'Next door to the Lucky Dome', floor: 'casino', colors: ['#c8242c', '#ffd85a'], due: 430, gap: 5.2, crowd: 3.7, verb: 'DEAL', pay: 1.3,
     brings: ['slots', 'wheel', 'carpet', 'slots', 'carpet', 'bubble'], mix: { wear: 4, dark: 3, fire: 1, thief: 2 }, clock: '7:00 P.M.',
     pitch: ["Bro. A second casino. Next to my first casino.", "Bro, I'm the competition now. Somebody's gotta take me down, bro, and it's me.", "Bro, the power's on an extension cord from the other one. If it goes dark, hit something."],
     half: 'A casino, half legal', gary: 'He lost to himself last week and he was upset both ways.',
     asks: ["I'm due.", 'Is this one luckier?', 'I bet my shoes.', 'Do you validate?'], vern: 'Two stars. I won. They paid me in slushie.' },
-  { id: 'chapel', name: 'TILL DOME DO US PART', short: 'TILL DOME', where: "St. Dome's back lawn", floor: 'chapel', colors: ['#e8638a', '#ffffff'], due: 500, gap: 4.9, crowd: 3.5, verb: 'MARRY',
+  { id: 'chapel', rule: 'pair', name: 'TILL DOME DO US PART', short: 'TILL DOME', where: "St. Dome's back lawn", floor: 'chapel', colors: ['#e8638a', '#ffffff'], due: 470, gap: 4.9, crowd: 3.5, verb: 'MARRY',
     brings: ['altar', 'cake', 'curtain', 'noodles', 'plywood', 'cake'], mix: { wear: 4, reed: 6, fire: 1 }, clock: '9:00 P.M.',
     pitch: ["Bro. Weddings. Don't look at June, bro.", "Bro, two hundred a head and Glenn's officiating. Temporarily.", "Bro, there's an organ. Something's been answering it, bro, up the drains. Walk it off."],
     half: 'A wedding, half planned', gary: 'June picked the flowers herself and did not say what for.',
     asks: ['We met in line.', 'Is it binding?', "I'm the ex.", 'I object. Generally.'], vern: 'Two stars. I cried. That was the smoke.' },
-  { id: 'everything', name: 'THE EVERYTHING', short: 'EVERYTHING', where: 'Brickland', floor: 'patch', colors: ['#8a4ae0', '#ffe45c'], due: 520, gap: 4.5, crowd: 3.2, verb: 'EVERYTHING',
+  { id: 'everything', rule: 'all', name: 'THE EVERYTHING', short: 'EVERYTHING', where: 'Brickland', floor: 'patch', colors: ['#8a4ae0', '#ffe45c'], due: 520, gap: 4.5, crowd: 3.2, verb: 'EVERYTHING',
     brings: [], mix: { wear: 5, fire: 3, spill: 3, goat: 3, reed: 2, dark: 1 }, clock: '11:00 P.M.',
     pitch: ["Bro. I'm out of ideas, bro. So it's all of them.", "Bro, there's no delivery. Nobody'll take half anymore. It's just what we saved.", "Bro... keep this one up. That's it. That's the pitch, bro."],
     half: 'Everything', gary: 'He kept a frame in the van for six years, and it is empty.',
@@ -98,3 +98,14 @@ const BOOTH = {
   last: ['HAL: Ten seconds, Nigel. NIGEL: Until what?'],
   collapse: ['HAL: And there it is.', 'HAL: Down it comes. NIGEL: Again!', 'NIGEL: I had shares in that, Hal.']
 };
+
+// How each business actually works. The last one runs through all of them.
+const RULES = {
+  air: { chip: 'Air', now: "NOW IT'S A BOUNCE HOUSE", how: 'The place runs on air. Work the pump, or the whole building goes soft.', coach: 'Watch the air. Hold {use} at the yellow pump before the building goes soft.' },
+  soak: { chip: 'Tubs', now: "NOW IT'S HOT TUBS", how: "Nobody gets out of a tub. They tip while they soak, but they block the line until you haul them out.", coach: 'They pay, then they get in and stay in. Hold {use} to haul them out when the line backs up.' },
+  beef: { chip: 'Beef', now: "NOW IT'S A PETTING ZOO", how: 'Beef is the whole zoo. Carry him to a line and he works it alone, until he gets bored.', coach: 'Pick Beef up with {use} and put him at the longest line. He does the rest.' },
+  plate: { chip: 'Plates', now: "NOW IT'S SUSHI", how: 'No plate, no sale. Load up at Order Up, three at a time, and walk it over.', coach: 'Hold {use} at Order Up to load plates, then take them to the line.' },
+  ride: { chip: 'Casino', now: "NOW IT'S A CASINO", how: 'Let go to cash out. Keep holding and the bet grows, until they win and you get nothing.', coach: 'Hold {use} to deal, let go to cash out. Keep holding and the money grows. Or vanishes.' },
+  pair: { chip: 'Couples', now: "NOW IT'S A WEDDING", how: 'It takes two. Marry the first two people in a line. Clear out anyone who objects.', coach: 'You need two people in a line to marry anybody. They do not have to know each other.' }
+};
+Object.assign(SAY, { soak: ["I'm not getting out.", 'Five more minutes.', "I live here now.", 'Is this one mine?'], bored: ['Woof. (Union break.)', 'Woof. (I have done enough.)'], ido: ['I do.', 'Sure.', 'Is this legally you?', "What's your name again?"], object: ['I object!', 'I OBJECT. To the vibe.', 'I object! Who are these people?'], bust: ['I WON! I never win!', 'Pay me, dome boy!', "I'm rich! I'm buying shoes!"] });

@@ -10,6 +10,8 @@ Open `index.html` through any static web server. There is no build step.
 - `game.js` rules, bots, customers, camera. `BOT` and `TUNE` near the top set the difficulty
 - `ui.js` controls and Brick's paperwork
 - `sound.js` music and effects, all synthesized
+
+Each business has its own rule (`rule` in `BIZ`, text in `RULES`, both in `words.js`). The finale cycles through all six.
 - `three.min.js` three.js 0.149.0 (MIT); fonts are Bowlby One, Permanent Marker and Courier Prime
 
 New to the lore, so it can be struck: the seven businesses, the salvage tarp, each character's move, the upgrades,
