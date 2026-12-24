@@ -125,7 +125,7 @@ export class Strands {
 
   /** A moment is over, one way or another. */
   settle(e, how) {
-    const D = this.D, { d, m, key } = e, T = this.T(d); if (D.m[key]) return; D.m[key] = how;
+    const D = this.D, { d, m, key } = e, T = this.T(d); if (D.m[key]) return; if (how !== 'saw' && how !== 'took' && this._lostOne(d)) return this._end(d, true); D.m[key] = how;
     if (how === 'saw' || how === 'took') { const L = this.G.loop; if (L && !L.D.seen[key]) L.D.seen[key] = L.life; }
     if (how === 'missed' || (how === 'saw' && m.hinge)) { const x = m.missed; if (x) this._try(d, () => { Object.assign(T.S, val(x.state, T)); x.do?.(T); }); }
     else if (how === 'saw' && m.saw) this._try(d, () => { Object.assign(T.S, val(m.saw.state, T)); m.saw.do?.(T); });
@@ -164,7 +164,7 @@ export class Strands {
   /** Is this person at one? Rain, curfew and habit don't send them home; the story does. */
   holds(c) { return !!c.doing?.strand; }
   /** Whoever a moment wants today doesn't run down by chance. */
-  needs(c) { if (!this.today.length) return false; const k = KEY_OF[c.dna.id]; return this.today.some((e) => !this.D.m[e.key] && e.d.who.includes(k)); }
+  needs(c) { const k = KEY_OF[c.dna.id], day = this.G.day; return this.order.some((e) => e.m.day === day && !this.D.m[e.key] && (e.d.who.includes(k) || k in (this._try(e.d, () => val(e.m.cast, this.T(e.d)), null) || {}))); }
   /** What the story, the winding or the cart wants of somebody now, whatever they are at. */
   wanted(c, hour) { this.asking = true; try { return this.G.events.override(c, hour); } finally { this.asking = false; } }
 
@@ -177,7 +177,7 @@ export class Strands {
   _slow(ctx) {
     const G = this.G, h = ctx.hour, D = this.D, P = G.player.pos;
     for (const e of this.today) {
-      if (D.m[e.key] || this.runs.some((r) => r.e === e)) continue; const [a, b] = e.m.hours;
+      if (D.m[e.key] || this.runs.some((r) => r.e === e) || this._lostOne(e.d)) continue; const [a, b] = e.m.hours;
       if (h >= b) { this._past(e); continue; }
       if (h > a - 2.6 && ctx.fast < 10 && !G.fadeTo && !G.fight?.busy && this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false)) this.runs.push(new Run(this, e));
     }
