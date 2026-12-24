@@ -8607,7 +8607,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         handL: hs.L.w, handR: hs.R.w, whyL: hs.L.w > 0.01 ? hs.L.why : null, whyR: hs.R.w > 0.01 ? hs.R.why : null, gapL: gap('L'), gapR: gap('R'), shove: !!EZX.shove,
         wetH: EZX.wetH, wetLine: m.avatar && m.avatar.U.uWet ? m.avatar.U.uWet.value.toArray() : null, wetSpan: m.avatar && m.avatar.U.uWet ? [m.avatar.U.wetLo, m.avatar.U.wetHi] : null, stream: EZX.streamT, cold: EZX.coldK, heave: EZX.heaveK, shake: EZX.shakeT,
         haulGap: P && P.ph !== 'on' && EZX.haulReq && NH_ANIM.handGap ? [NH_ANIM.handGap(m, 'L', EZX.haulReq.hl), NH_ANIM.handGap(m, 'R', EZX.haulReq.hr)] : null,
-        wrists: m.N ? [m.N.wristL, m.N.wristR].map(function (j) { j.getWorldPosition(ezxV); DECKS[E.deck].group.worldToLocal(ezxV); return ezxV.y - (Math.max(0, depthAt(E.deck, E.x, G.t, E.z)) * VIS); }) : null,
+        wrists: m.N ? [m.N.wristL, m.N.wristR].map(function (j) { j.getWorldPosition(ezxV); DECKS[E.deck].group.worldToLocal(ezxV); return ezxV.y - (Math.max(0, depthAt(E.deck, ezxV.x, G.t, ezxV.z)) * VIS); }) : null,
         lensF: EZX.lensF, lensU: EZX.lensU, lensLine: EZL.lineOn, lensY: EZL.lineOn ? EZL.line.style.transform : null, lensDrops: EZL.dropsOn, bank: EZ.bank, shoulders: sh, yawFig: m.fig.rotation.y, warm: G.warm, vis: EZ.vis }; }
   };
   // ================= end EZRA'S HANDS AND SKIN =================
