@@ -2435,46 +2435,6 @@ function dressAs(q, L, r) {
   if (L.grow) for (const k of Grow.wearing(L.grow, L, eaten)) Keep.wear(q, k, (L.grow.turn || {})[k] || 0);
   q.setBlade(r && r.p ? r.p.blade : L.blade);
 }
-// somebody else's save, as they were when they last came home, standing where you are standing. Drawn into a small canvas (ship.js)
-let snapT = null;
-function portrait(save, cv) {
-  const L = mendLedger(save.led),
-    r = mendRun(save.run),
-    w = cv.width,
-    h = cv.height,
-    q = new Squid(scene),
-    pc = new THREE.PerspectiveCamera(30, w / h, 0.5, 120),
-    was = [you.g.visible, you.w.visible];
-  try {
-    dressAs(q, L, r);
-    you.vis(false);
-    q.vis(true);
-    for (let i = 0; i < 24; i++) q.update({ x: 0, z: 0, y: 0, a: 0.25, st: 'free', t: 0, low: 0 }, 1 / 30);
-    pc.position.set(0.4, 1.75, 7.1);
-    pc.lookAt(0.25, 1.45, 0);
-    pc.updateMatrixWorld();
-    snapT = snapT || new THREE.WebGLRenderTarget(w * 2, h * 2, { stencilBuffer: true, samples: 4 });
-    R.setRenderTarget(snapT);
-    R.clear();
-    R.render(scene, pc);
-    const b = new Uint8Array(w * h * 16),
-      o = new ImageData(w, h);
-    R.readRenderTargetPixels(snapT, 0, 0, w * 2, h * 2, b);
-    // two dots each way to one, and the right way up
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++)
-        for (let c = 0; c < 4; c++) {
-          const i = ((h - 1 - y) * 2 * w * 2 + x * 2) * 4 + c;
-          o.data[(y * w + x) * 4 + c] = c === 3 ? 255 : (b[i] + b[i + 4] + b[i + w * 8] + b[i + w * 8 + 4]) >> 2;
-        }
-    cv.getContext('2d').putImageData(o, 0, 0);
-  } finally {
-    R.setRenderTarget(null);
-    q.dispose();
-    you.vis(true);
-    [you.g.visible, you.w.visible] = was;
-  }
-}
 
 // ---------------------------------------------------------------- the lesson (firstplay.js has what is in it)
 function startTut() {

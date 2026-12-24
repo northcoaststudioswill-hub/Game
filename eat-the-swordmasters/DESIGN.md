@@ -142,6 +142,10 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
 - Words: sentence case, short, in the game's voice, but a menu says plainly what a button does. "Leave the hunt", never a riddle. Numbers mean something or are not shown.
 - Still true: nothing is shown before its turn (`c.has(id)`); what is locked may be a shape with a hint only if the thing it hints at has been met. A new player sees few things.
 - Must work with mouse, keys only, pad only and one thumb; at 1280x720, 1920x1080, 740x360, 390x844 and with the text size at its largest; with movement off. 44 px to touch.
+- The front is `menufront.js`: at most six words on the title, and the rest behind More. A new way to play is one line in `modes()` (`menuplay.js`) and one place in
+  `PLACES` (`frontplaces.js`); if it wants a sword or a depth choosing first, send it to `menu.open('hunt', { k })`. To leave a page for a fight or the shore, go through
+  `front.leave(f)`: the page stays up until the screen is covered and nothing on it can be pressed. If the rules of a fight change, run `node tools/attract.mjs`.
+- Round whoever is standing there: `set: { g, tick(dt, t) }` in what `view` returns (`frontset.js` has water, company, and a sword going through its real blows).
 - `panel` is 'menu' for all of them. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place

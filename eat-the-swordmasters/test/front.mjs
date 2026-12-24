@@ -40,6 +40,7 @@ const b = await launch(),
           n = `${tag} ${e.id || e.dataset.k || e.dataset.tab || e.textContent.slice(0, 14)}`;
         if (e.closest('#mn-tabs')) continue; // that row slides
         if (q.left < -2 || q.right > innerWidth + 2) o.push(n + ' off the side');
+        if (e.classList.contains('word') && e.scrollWidth > e.clientWidth + 3) o.push(n + ' is cut short');
         if (q.height < 43 || q.width < 40) o.push(`${n} ${Math.round(q.width)}x${Math.round(q.height)}`);
       }
       const x = $('#mn-b');

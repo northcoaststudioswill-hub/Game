@@ -9,6 +9,10 @@
   padding: 0;
   z-index: 21;
 }
+/* the shore has words and buttons of its own, and they stay with it */
+body[data-panel='menu'] :is(#shore, #sh-go, #touch, #floats) {
+  display: none;
+}
 #mn-win {
   position: absolute;
   inset: 0;

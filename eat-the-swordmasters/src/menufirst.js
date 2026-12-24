@@ -123,7 +123,7 @@ export function firstScreen(F) {
       g.append(r);
     }
     box.append(
-      el('p', '', dev === 'touch' ? 'Try them. They are where your thumbs will be.' : 'Try them. Nobody is looking.'),
+      el('p', '', dev === 'touch' ? 'Try them.' : 'Try them. Nobody is looking.'),
       g,
       Object.assign(el('p', 'mnote', full() ? 'That is all of it.' : ''), { id: 'fr-all' }),
     );
@@ -218,11 +218,9 @@ export function firstScreen(F) {
       const s = step(),
         dev = I.device,
         ready = s ? '' : dev === 'kb' ? 'Enter, when you are ready' : dev === 'pad' ? 'Menu, when you are ready' : '';
-      box.append(
-        menu.words(
-          menu.word('next', s === 2 ? 'Into the water' : 'Go on', () => go(1), { small: ready, first: 1, id: 'fr-next' }),
-        ),
-      );
+      const top = el('div', 'frgo');
+      top.append(menu.word('next', s === 2 ? 'Into the water' : 'Go on', () => go(1), { small: ready, first: 1, id: 'fr-next' }));
+      box.append(top);
       [hands, loud, looks][s](box);
       box.append(menu.line(menu.btn('skip', 'Skip all of this', done, { c: 'alt', id: 'fr-skip' })));
     },

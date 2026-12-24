@@ -194,7 +194,7 @@ export function huntScreen(F) {
       if (set) set.out();
       H = {};
       seen = null;
-      if (c.mode() === 'shore' && c.shore.on && !c.panel()) c.shore.build(); // what is lying about there has changed
+      if (c.shore.on && !menu.going) F.stir = 1; // back on the shore, where some of it is lying about
     },
     view(k) {
       const s = (k || '').split('_'),

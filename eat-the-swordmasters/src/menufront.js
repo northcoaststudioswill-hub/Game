@@ -41,7 +41,7 @@ export class Front {
     on('b-how2', () => menu.open('how'));
     on('b-recs', () => menu.open('records'));
     on('b-saves', () => menu.open('saves'));
-    on('b-old', () => menu.open('saves', 'in'));
+    on('b-old', () => menu.open('saves', { mode: 'in' }));
     on('b-about', () => menu.open('news'));
     on('b-ver', () => menu.open('news'));
     on('b-cred', () => menu.open('credits'));
@@ -193,6 +193,10 @@ export class Front {
     const { menu } = this,
       p = this.c.panel(),
       up = this.c.mode();
+    if (this.stir && !p) {
+      this.stir = 0;
+      if (up === 'shore' && this.c.shore.on) this.c.shore.build();
+    }
     if (up === 'shore' && this.then && !p) {
       const f = this.then;
       this.then = null;
@@ -237,7 +241,7 @@ export class Front {
   get look() {
     if (this.c.panel() !== 'title' || this.waiting) return null;
     const h = document.querySelector('#title .word:hover'),
-      a = h || document.activeElement;
+      a = h || (this.menu.cutting && $(this.last)) || document.activeElement;
     if (!a || !a.classList.contains('word') || !a.offsetParent) return null;
     if (this.lookAt !== a || this.lookK !== this.gapK) {
       const r = a.getBoundingClientRect();

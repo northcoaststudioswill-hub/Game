@@ -245,7 +245,7 @@ export class Water extends Round {
       const a = t * (i ? 0.75 : -0.5) + i * 2.4,
         R = i ? 3.6 : 5.6;
       f.visible = mid > 0.02;
-      f.position.set(sin(a) * R, y - 0.1 - (1 - mid) * 1.8, cos(a) * R * 0.75);
+      f.position.set(sin(a) * R, y - 0.1 - (1 - mid) * 1.8, cos(a) * R * 0.6 - 1.2);
       f.rotation.set(0, a + (i ? PI : 0), 0.05 * sin(t * 3 + i));
     });
     this.big.visible = hi > 0.02;

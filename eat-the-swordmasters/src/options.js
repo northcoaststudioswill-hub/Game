@@ -201,7 +201,6 @@ const ACT = [
 .panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip,#mk>*,#talk-b,#sh-name,#sh-gift,#sh-chip>*,#prog{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(#title):not(#cards):not(#minfo){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}
 #hp{max-width:calc(46vw/var(--ts,1))}.pick>*,.opt,.big{min-width:0;overflow-wrap:anywhere}body[data-big] h2{font-size:clamp(24px,4.4vw,40px)!important}#opts .top{gap:10px}
 @media(max-width:760px){.pick{grid-template-columns:52px minmax(0,1fr)}}@media(max-width:760px),(max-height:480px){body[data-big] :is(#title,#cards,#minfo)>.in{zoom:calc(1 + (var(--ts) - 1)*.5)}body[data-big] .big .d{font-size:24px;overflow-wrap:normal}}
-@media(max-width:760px),(max-height:480px){#diff-d{margin-top:-10px}}
 /* touch: size, hand, and what is spent */
 #free{position:absolute;right:0;top:22%;bottom:0;width:52%;touch-action:none}#touch{--b:var(--bs,1)}@media(max-height:420px){#touch{--b:min(var(--bs,1),1.12)}}
 #t-atk{width:calc(92px*var(--b));height:calc(92px*var(--b));right:22px;bottom:34px}#t-gd{width:calc(80px*var(--b));height:calc(80px*var(--b));right:calc(30px + 92px*var(--b));bottom:24px}#t-da{width:calc(70px*var(--b));height:calc(70px*var(--b));right:calc(22px + 84px*var(--b));bottom:calc(34px + 80px*var(--b))}#t-te{width:calc(64px*var(--b));height:calc(64px*var(--b));right:22px;bottom:calc(46px + 92px*var(--b))}
