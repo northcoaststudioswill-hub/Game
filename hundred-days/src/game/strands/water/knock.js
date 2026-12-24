@@ -55,7 +55,7 @@ export default {
       missed: { state: { counted: true } }, saw: { state: { counted: true } },
     },
     {
-      id: 'mend', day: 70, hours: [12.7, 14.7], where: 'by the wall of Gearwright Hall', at: HALL, when: (T) => T.here('brann'),
+      id: 'mend', day: 70, hours: [12.7, 15.1], where: 'by the wall of Gearwright Hall', at: HALL, when: (T) => T.here('brann'),
       cast: { brann: [0, 0] }, props: { sack: [sacking, [-0.55, 0, 0.35], 23] },
       play: [
         { turn: 'brann', at: PIPE }, { clip: 'brann', name: 'inspect', hold: 3 }, { say: 'brann', text: 'Forty years, that’s wanted doing.' }, { wait: 1 }, { clip: 'brann', name: 'gather', hold: 2.4 }, { say: 'brann', text: 'Bit of packing. Never hear it again.' }, { hinge: true },
