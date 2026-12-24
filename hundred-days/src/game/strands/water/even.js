@@ -17,12 +17,12 @@ export default {
   id: 'even', name: 'Even numbers', who: ['quill', 'jory'],
   hint: [
     { from: 'tamsin', day: [14, 21], line: 'There’s a light goes on and off past the west street, evenings. Quill goes and stands at the end and answers it. Quill says it isn’t playing. It’s correspondence.' },
-    { from: 'marrow', day: [41, 59], line: 'Jory’s to meet somebody on the bridge, on the sixtieth, about five. Somebody very old, I’m told, and very good at sums. I’ve been asked to stop indoors.' },
+    { from: 'marrow', day: [51, 59], of: 'cross', line: 'Jory’s to meet somebody on the bridge, on the sixtieth, about five. Somebody very old, I’m told, and very good at sums. I’ve been asked to stop indoors.' },
   ],
   moments: [
     {
       id: 'lamp', day: 22, hours: [19, 21], where: 'at the end of the west street', at: 'canal',
-      cast: { quill: [0.1, -0.5] }, props: { light: [glow, WINDOW.map((v, i) => v - [-45.1, 0, 0.7][i])], lamp: LAMP },
+      cast: { quill: [-0.2, 0.9] }, props: { light: [glow, WINDOW.map((v, i) => v - [-45.1, 0, 0.7][i])], lamp: LAMP },
       play: [
         { hide: 'light' }, { turn: 'quill', at: WEST }, ...beams(5), { say: 'quill', text: 'Four long, no middle, nine. That’s four hundred and nine.' }, { wait: 0.8 },
         { say: 'quill', text: 'They’ve got more than me.' }, { clip: 'quill', name: 'wave', hold: 2.4 }, ...beams(2),
@@ -35,7 +35,7 @@ export default {
         scene: [
           ['quill', 'You can’t ask people that. It’s rude. …It is a number, though.'],
           { choose: [
-            ['It’s only fair. You tell it yours.', [['quill', 'I don’t want it to know. It’ll stop doing the long ones. …All right. I’ll ask quietly.']], { aged: true }],
+            ['It’s only fair. You tell it yours.', [['quill', 'I don’t want it to know. It’ll stop doing the long ones. …All right. I’ll ask quietly.']], { aged: true }, { trust: { quill: 1 } }],
             ['No. Let it be a keeper.', [['quill', 'It’s nice having a keeper.']]],
           ] },
         ],
@@ -47,7 +47,7 @@ export default {
       seen: (T) => (T.S.aged ? 'Quill asked the light over the canal how old it was. It was eleven. So is Quill.' : 'Quill was at the end of the west street with a lantern, sending somebody a number over the canal. Somebody sent one back.'),
     },
     {
-      id: 'hat', day: 60, hours: [7.8, 9.3], where: 'at Bridge Foot, over the canal', at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
+      id: 'hat', day: 50, hours: [7.8, 9.3], where: 'at Bridge Foot, over the canal', at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
       cast: { jory: [0, 0], marrow: [-2.4, 2.4] }, props: (T) => (T.S.aged ? {} : { cap: [cap, null] }),
       play: (T) => (T.S.aged ? [
         { clip: 'jory', name: 'celebrate', hold: 2 }, { say: 'jory', text: 'They’re ELEVEN, Gran! There’s been another one! This whole time!', loud: true }, { go: 'marrow', to: [-1.1, 0.7], face: 'jory' },
@@ -55,9 +55,9 @@ export default {
       ] : [
         { wear: 'cap', on: 'jory', bone: 'head', at: [0, 0.13, 0.01] }, { over: 'jory', name: 'behind' }, { go: 'jory', to: [1.6, 0.4], over: 'behind' }, { say: 'jory', text: 'Good evening. I believe we’ve corresponded.' }, { go: 'jory', to: [0, 0], face: [1.6, 0.4], over: 'behind' },
         { say: 'jory', text: 'Good EVENING. How’s the knee?' }, { go: 'marrow', to: [-1.1, 0.7], face: 'jory' }, { say: 'marrow', text: 'What are you doing?' }, { turn: 'jory', at: 'marrow' },
-        { say: 'jory', text: 'Being sixty. It’s for tonight. They’re very old.' }, { wait: 0.6 }, { say: 'marrow', text: 'I’ve been at it a year. I’ve not got the hang of it either.' },
+        { say: 'jory', text: 'Being sixty. I’ve ten days to get it right. They’re very old.' }, { wait: 0.6 }, { say: 'marrow', text: 'I’ve been at it a year. I’ve not got the hang of it either.' },
       ]),
-      seen: (T) => (T.S.aged ? 'Jory has found out that there’s another person of eleven. They’d been the only one for miles.' : 'Jory was walking up and down by the bridge, practising being sixty. It’s for somebody they’re going to meet tonight.'),
+      seen: (T) => (T.S.aged ? 'Jory has found out that there’s another person of eleven. They’d been the only one for miles.' : 'Jory was walking up and down by the bridge, practising being sixty. It’s for somebody they’re going to meet, on the sixtieth.'),
     },
     {
       id: 'cross', day: 60, hours: [16.6, 18.6], where: 'on the west bridge', at: [-51.2, 0], when: (T) => T.low && T.here('jory') && T.here('quill'),
@@ -81,8 +81,8 @@ export default {
         scene: [
           ['-', 'There’s somebody at each end of the bridge, looking the wrong way. One of them has a lantern. The other has a soup ladle with a mirror tied to it.'],
           { choose: [
-            ['“Quill. What does your keeper do hundreds with?”', [['quill', 'Long ones. You hold the light up, and you count two. Why?', '“Show me.”']], { met: 'yes' }],
-            ['“Jory. Do your number.”', [['jory', 'What, now? There’s nobody there. …All right. It’s very good exercise.']], { met: 'yes', first: 'jory' }],
+            ['“Quill. What does your keeper do hundreds with?”', [['quill', 'Long ones. You hold the light up, and you count two. Why?', '“Show me.”']], { met: 'yes' }, { trust: { quill: 2, jory: 2 } }],
+            ['“Jory. Do your number.”', [['jory', 'What, now? There’s nobody there. …All right. It’s very good exercise.']], { met: 'yes', first: 'jory' }, { trust: { quill: 2, jory: 2 } }],
             ['Say nothing. They’ll look round.', [['-', 'They’re both very good at waiting.']], { passed: true }],
           ] },
         ],
@@ -93,12 +93,12 @@ export default {
           { all: [{ clip: 'quill', name: 'laugh', hold: 2.6 }, { clip: 'jory', name: 'celebrate', hold: 2.6 }] },
         ]),
       },
-      seen: (T) => ({ aged: 'Quill and Jory met in the middle of the bridge. Eleven and eleven is twenty-two.', yes: 'Each of them had come to meet somebody old, and gone straight past them. I turned them round.' }[T.S.met] || 'Quill and Jory passed on the bridge, each looking for the other, and asked each other the way. They were very polite about it.'),
+      seen: (T) => ({ aged: 'Quill and Jory met in the middle of the bridge. Eleven and eleven is twenty-two.', yes: 'Quill and Jory had each come to the bridge to meet somebody old, and gone straight past each other. I turned them round.' }[T.S.met] || 'Quill and Jory passed on the bridge, each looking for the other, and asked each other the way. They were very polite about it.'),
       missed: { state: (T) => (T.S.aged ? { met: 'aged' } : { passed: true }) },
     },
     {
-      id: 'sum', day: 70, hours: [20.8, 22], at: (T) => (T.low ? [-51.2, 0] : 'canal'), when: (T) => T.here('quill') && (!T.low || T.here('jory')),
-      cast: (T) => (T.low && T.S.met ? { quill: [0.35, 1.05], jory: [-0.5, 1.05] } : { quill: T.low ? [5.6, 0.5] : [0.1, -0.5] }),
+      id: 'sum', day: 80, hours: [15, 17], at: (T) => (T.low ? [-51.2, 0] : 'canal'), when: (T) => T.here('quill') && (!T.low || T.here('jory')),
+      cast: (T) => (T.low && T.S.met ? { quill: [0.35, 1.05], jory: [-0.5, 1.05] } : { quill: T.low ? [5.6, 0.5] : [-0.2, 0.9] }),
       props: (T) => (T.low && T.S.met ? {} : { light: [glow, WINDOW.map((v, i) => v - (T.low ? [-51.2, 0, 0] : [-45.1, 0, 0.7])[i])], lamp: LAMP }),
       play: (T) => (T.low && T.S.met ? [
         { turn: 'quill', at: [0.35, 5] }, { turn: 'jory', at: [-0.5, 5] }, { say: 'quill', text: 'I make it four hundred and sixty-one. People. Both sides.' }, { say: 'jory', text: 'I make it four hundred and sixty-two.' }, { turn: 'quill', at: 'jory' }, { wait: 0.7 },

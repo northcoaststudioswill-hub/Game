@@ -5,7 +5,7 @@
  *
  * S.parcel: 'back' (over the rail again, and out of the canal again) | 'open' | 'kept' (Dob has it, and it's expected)
  */
-import { crateShop, hookParcel, netPole, parcel, shelfParcel, splash, towelRail } from './props.js';
+import { crateShop, hookParcel, netPole, parcel, shelfParcel, splash, towel, towelRail } from './props.js';
 
 const RAIL = [-49.3, 1.25]; // on the bridge, the town half of it, looking down the canal
 
@@ -36,7 +36,7 @@ export default {
     },
     {
       id: 'rail', day: 40, hours: [17.4, 19.4], where: 'on the west bridge', at: RAIL, when: (T) => T.low && T.here('dob') && T.here('fen') && T.here('tamsin'),
-      cast: { fen: [0, 0], dob: [-7.6, 2.0] }, props: { parcel: [parcel, 'fen'], net: [netPole, [-7.2, 0, 2.2], 0], splash: [splash, [0, -2.42, 1.9], 0] },
+      cast: { fen: [0, 0], dob: [-7.6, 2.0] }, props: { parcel: [parcel, 'fen'], towel: [towel, null], net: [netPole, [-7.2, 0, 2.2], 0], splash: [splash, [0, -2.42, 1.9], 0] },
       play: [
         { hide: 'splash' }, { hide: 'net' }, { turn: 'fen', at: [0, 6] }, { turn: 'dob', at: [0, 0] }, { wait: 1.4 }, { say: 'fen', text: '“When they’ve dried their hands.”' }, { wait: 1.4 }, { say: 'fen', text: 'I threw you in. I threw you in my first YEAR.' }, { wait: 0.8 }, { hinge: true },
         { clip: 'fen', name: 'exchange', hold: 0.7 }, { put: 'parcel', at: [0.1, 1.15, 0.75], yaw: 20, t: 0.4 }, { put: 'parcel', at: [0, -1.5, 1.9], yaw: 70, t: 0.75 }, { show: 'splash' }, { sound: 'splash' }, { wait: 0.6 }, { hide: 'splash' }, { clip: 'fen', name: 'rubHands', hold: 3 }, { say: 'fen', text: 'There.' }, { wait: 0.6 }, { all: [{ go: 'fen', to: [9, -1.2] }, { put: 'parcel', at: [-5.1, -1.5, 2.6], yaw: 230, t: 6 }] },
@@ -47,15 +47,15 @@ export default {
         scene: [
           ['fen', 'I don’t know. It came in a box of somebody’s things. I’d gone to wash my hands, and they’d stopped. I never opened it. I know what it says.'],
           { choose: [
-            ['It’s addressed to you. Read it.', [['fen', 'You read it. No. You hold the string. Don’t LOOK like anything.']], { parcel: 'open' }],
-            ['Somebody’s kept it dry, all that time. Ask them to go on.', [['fen', 'Who’d keep a thing like this? …Who, them? With the hat? How long have they been standing there?']], { parcel: 'kept' }],
+            ['It’s addressed to you. Read it.', [['fen', 'You read it. No. You hold the string. Don’t LOOK like anything.']], { parcel: 'open' }, { trust: { fen: 2, dob: 1 } }],
+            ['Somebody’s kept it dry, all that time. Ask them to go on.', [['fen', 'Who’d keep a thing like this? …Who, them? With the hat? How long have they been standing there?']], { parcel: 'kept' }, { trust: { dob: 2, fen: 1 } }],
             ['Let it go, then.', [['fen', 'Yes. Right. That’s what I came for.']], { parcel: 'back' }],
           ] },
         ],
         then: (T) => ({
           open: [
-            { put: 'parcel', in: 'fen', hand: 'B' }, { wait: 0.6 }, { sound: 'cloth' }, { hide: 'parcel' }, { clip: 'fen', name: 'readLetter', hold: true }, { wait: 0.8 }, { say: 'fen', text: 'It’s a towel.' }, { wait: 1.6 }, { say: 'fen', text: '“You’d only just gone. I could have called. You’d been up two nights, and I’d had ever such a long go. Dry between the fingers.”' }, { wait: 2 },
-            { clip: 'fen', name: 'cry', hold: 3 }, { say: 'fen', text: 'Between the FINGERS!' }, { wait: 1 }, { say: 'dob', text: 'IS IT YOURS, THEN?', loud: true }, { say: 'fen', text: 'YES.', loud: true },
+            { put: 'parcel', in: 'fen', hand: 'B' }, { wait: 0.6 }, { sound: 'cloth' }, { hide: 'parcel' }, { put: 'towel', in: 'fen' }, { wait: 0.8 }, { say: 'fen', text: 'It’s a towel.' }, { wait: 1.6 }, { say: 'fen', text: '“You’d only just gone. I could have called.”' }, { wait: 0.5 }, { say: 'fen', text: '“You’d been up two nights, and I’d had ever such a long go.”' }, { wait: 0.8 }, { say: 'fen', text: '“Dry between the fingers.”' }, { wait: 2 },
+            { clip: 'fen', name: 'cry', hold: 2.4 }, { say: 'fen', text: 'Between the FINGERS!' }, { wait: 0.8 }, { turn: 'fen', at: 'dob' }, { say: 'dob', text: 'IS IT YOURS, THEN?', loud: true }, { say: 'fen', text: 'YES.', loud: true },
           ],
           kept: [
             { put: 'parcel', in: 'fen', hand: 'B' }, { go: 'fen', to: [-6.4, -0.9], face: 'dob' }, { go: 'dob', to: [-7.5, -0.4], face: 'fen' }, { say: 'fen', text: 'I’m not ready for it. Will you hold on to it?' }, { say: 'dob', text: 'Till when?' }, { say: 'fen', text: 'Till I come.' }, { wait: 1 }, { clip: 'fen', name: 'exchange', hold: 1.4 }, { put: 'parcel', in: 'dob', hand: 'B' }, { say: 'dob', text: 'Then it’s expected.' }, { wait: 1.4 },
@@ -63,7 +63,7 @@ export default {
           ],
         }[T.S.parcel] || null),
       },
-      seen: (T) => ({ open: 'It was a towel. There was a note with it. I’m not going to write down what it said. It was mostly about drying your hands.', kept: 'Fen wasn’t ready for it. Dob’s keeping it for them. Dob has never had a cargo that somebody was coming for.' }[T.S.parcel] || 'Fen dropped the parcel off the bridge, and went home. A little way down Dob Farrow got out the net.'),
+      seen: (T) => ({ open: 'Fen’s parcel was a towel, with a note. I’m not going to write down what it said. It was mostly about drying your hands.', kept: 'Fen wasn’t ready for the parcel, so Dob’s keeping it. Dob has never had a cargo that somebody was coming for.' }[T.S.parcel] || 'Fen dropped the parcel off the bridge, and went home. A little way down Dob Farrow got out the net.'),
       missed: { state: { parcel: 'back' } },
     },
     {

@@ -50,8 +50,8 @@ export default {
           ['marrow', 'They’ve been whispering since the thirtieth. “It’s going up. Don’t tell Marrow.” I was told a week, last time. I’ll not be told a week twice.'],
           ['-', 'Behind the lamp-post several people are being quiet. One of them has a banner.'],
           { choose: [
-            ['Go and tell them: no banner, no thank-yous. Just lean on something.', [['mina', 'Not one word? But it rhymes. …I see, dear. I believe we could lean.']], { how: 'lean' }],
-            ['They want to thank you, Marrow.', [['marrow', 'Thank me? What, out LOUD?', '“With a banner.”'], ['marrow', 'Oh, no. No, no. Is that crate empty?']], { how: 'told' }],
+            ['Go and tell them: no banner, no thank-yous. Just lean on something.', [['mina', 'Not one word? But it rhymes. …I see, dear. I believe we could lean.']], { how: 'lean' }, { trust: { marrow: 2, mina: 1, dob: 1 } }],
+            ['They want to thank you, Marrow.', [['marrow', 'Thank me? What, out LOUD?', '“With a banner.”'], ['marrow', 'Oh, no. No, no. Is that crate empty?']], { how: 'told' }, { trust: { marrow: 2 } }],
             ['Pass the flask.', [['-', 'It’s soup.']], { how: 'loud' }],
           ] },
         ],

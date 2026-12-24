@@ -63,8 +63,8 @@ export default {
         scene: (T) => [
           ['brann', 'It knocks. It’s kept me company, I’ll not say it hasn’t. But a knock’s a fault. …I told it something, the other week. Daft. And it knocked back. I’ve not liked to look at it since.'],
           { choose: [
-            ['It isn’t broken, Brann.', [['brann', 'It’s been going forty years.', 'So have you.'], ['brann', '…I’ll oil it, then. I’ll just oil it.']], { pipe: 'kept' }],
-            ...(T.saw('eels') || T.saw('count') || T.knows('knock.eels') || T.knows('knock.count') ? [['It’s Osric Thole. They think you’re eels.', [['-', 'He takes his hand off the pipe as though it had been somebody’s sleeve.', '…'], ['brann', 'Every night? …All of it? They’ve heard all of it?', '“They said, There, there.”']], { pipe: 'told' }]] : []),
+            ['It isn’t broken, Brann.', [['brann', 'It’s been going forty years.', 'So have you.'], ['brann', '…I’ll oil it, then. I’ll just oil it.']], { pipe: 'kept' }, { trust: { brann: 1 } }],
+            ...(T.saw('eels') || T.saw('count') || T.knows('knock.eels') || T.knows('knock.count') ? [['It’s Osric Thole. They think you’re eels.', [['-', 'He takes his hand off the pipe as though it had been somebody’s sleeve.', '…'], ['brann', 'Every night? …All of it? They’ve heard all of it?', '“They said, There, there.”']], { pipe: 'told' }, { trust: { brann: 2, ...(T.low ? { osric: 1 } : {}) } }]] : []),
             ['It does want doing.', [['brann', 'It does. Pass me that sacking.']], { pipe: 'packed' }],
           ] },
         ],

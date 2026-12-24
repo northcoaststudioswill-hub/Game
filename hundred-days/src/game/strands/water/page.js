@@ -18,7 +18,7 @@ export default {
   moments: [
     {
       id: 'form', day: 6, hours: [10, 12], where: 'on the steps of the Hall of Records', at: AT,
-      cast: { ulric: out(0, -0.4), hollis: out(1.5, 0.5) },
+      cast: { ulric: out(-0.3, -2.1), hollis: out(1.1, -1.4) },
       play: [
         { turn: 'hollis', at: 'ulric' }, { turn: 'ulric', at: 'hollis' }, { clip: 'hollis', name: 'talk', hold: 4 }, { say: 'hollis', text: 'One line, Ulric! That I was wound, and somebody was there. I only want a copy.' }, { say: 'ulric', text: 'There is a form.' },
         { clip: 'hollis', name: 'exchange', hold: 1.8 }, { say: 'hollis', text: 'I’ve done the form.' }, { clip: 'ulric', name: 'read', hold: 3 }, { wait: 1.2 }, { say: 'ulric', text: 'You’ve filled in “Purpose” with a sonnet.' }, { say: 'hollis', text: 'It’s a small box.' }, { wait: 0.8 }, { say: 'ulric', text: 'I’ll see what there is.' }, { clip: 'ulric', name: 'nod' },
@@ -27,7 +27,7 @@ export default {
     },
     {
       id: 'ruled', day: 10, hours: [14.5, 16.5], where: 'on the steps of the Hall of Records', at: AT,
-      cast: { ulric: out(0, -0.4), hollis: out(1.5, 0.5) },
+      cast: { ulric: out(-0.3, -2.1), hollis: out(1.1, -1.4) },
       play: [
         { turn: 'hollis', at: 'ulric' }, { turn: 'ulric', at: 'hollis' }, { clip: 'ulric', name: 'behind', hold: true }, { say: 'hollis', text: 'Well? Is it there? Is there a line?' }, { say: 'ulric', text: 'There is a line.' }, { say: 'hollis', text: 'What’s it like?' }, { wait: 0.9 }, { say: 'ulric', text: 'It’s extremely well ruled.' },
         { say: 'hollis', text: 'You’re not telling me something.' }, { wait: 0.9 }, { say: 'ulric', text: 'I’m telling you everything that’s written on it.' }, { clip: 'hollis', name: 'celebrate', hold: 1.8 }, { say: 'hollis', text: 'Splendid! Then I’ll wait for the rest.' }, { go: 'hollis', to: out(6, 3) }, { clip: 'ulric', name: 'chin', hold: 3.4 },
@@ -36,9 +36,9 @@ export default {
     },
     {
       id: 'ink', day: 30, hours: [20.3, 22], where: 'on the steps of the Hall of Records', at: AT,
-      cast: { ulric: out(0.2, -0.2) }, props: { table: [table, out(0.95, -0.2), 45, { block: 0.55 }], book: [registerOpen, [out(0.95, -0.2)[0], 0.74, out(0.95, -0.2)[1]], 225], lamp: [inkLamp, [out(0.9, -0.62)[0], 0.74, out(0.9, -0.62)[1]], 0] },
+      cast: { ulric: out(-0.35, -1.9) }, props: { table: [table, out(0.4, -1.9), 45, { block: 0.55 }], book: [registerOpen, [out(0.4, -1.9)[0], 0.74, out(0.4, -1.9)[1]], 225], lamp: [inkLamp, [out(0.35, -2.32)[0], 0.74, out(0.35, -2.32)[1]], 0] },
       play: [
-        { turn: 'ulric', at: out(3, -0.2) }, { clip: 'ulric', name: 'accounts', hold: true }, { say: 'ulric', text: '“Hollis Quarry. Wound…”' }, { wait: 1.8 }, { say: 'ulric', text: 'Well, yes. Evidently.' }, { wait: 1.4 },
+        { turn: 'ulric', at: out(3, -1.9) }, { clip: 'ulric', name: 'accounts', hold: true }, { say: 'ulric', text: '“Hollis Quarry. Wound…”' }, { wait: 1.8 }, { say: 'ulric', text: 'Well, yes. Evidently.' }, { wait: 1.4 },
         { say: 'ulric', text: 'Twenty-two years. I have never written down a thing that I didn’t know.' }, { hinge: true }, { say: 'ulric', text: '“I certify that this is a true copy.” …It is. It’s perfectly true.' }, { sound: 'uiWood' }, { wait: 1 },
       ],
       hinge: {
@@ -47,9 +47,9 @@ export default {
           ['-', 'It’s the register of first windings. Everybody’s in it: the day, the weather, who held the lamp. Hollis Quarry has a name, and a line. The line is empty.'],
           ['ulric', 'Somebody forgot. That’s all. One could look at the next name down and never notice. I have told them how well it’s ruled.'],
           { choose: [
-            ['Write something. They’d never know.', [['ulric', 'I should know. …I’ve a good plain hand. It’s never been asked to do this.']], { line: 'forged' }],
-            ['Tell them that it’s empty.', [['ulric', 'Out loud? With them there? …Yes. I see that they’d have to be.']], { line: 'told' }],
-            ...(T.knows('page.copy') ? [['Put today’s date.', [['ulric', 'But they weren’t wound today. They were only here. They came at ten, and they were insufferable. …Oh. Oh, I see. I could swear to that.']], { line: 'present' }]] : []),
+            ['Write something. They’d never know.', [['ulric', 'I should know. …I’ve a good plain hand. It’s never been asked to do this.']], { line: 'forged' }, { trust: { ulric: 1 } }],
+            ['Tell them that it’s empty.', [['ulric', 'Out loud? With them there? …Yes. I see that they’d have to be.']], { line: 'told' }, { trust: { ulric: 1, hollis: 1 } }],
+            ...(T.knows('page.copy') ? [['Put today’s date.', [['ulric', 'But they weren’t wound today. They were only here. They came at ten, and they were insufferable. …Oh. Oh, I see. I could swear to that.']], { line: 'present' }, { trust: { ulric: 2, hollis: 1 } }]] : []),
           ] },
         ],
         then: (T) => (T.S.line === 'copied' ? null : [{ clip: 'ulric', name: 'accounts', hold: 4 }, { sound: 'paper' }, ...(T.S.line === 'forged' ? [{ clip: 'ulric', name: 'blowHands', hold: 3 }] : [{ clip: 'ulric', name: 'nod' }])]),
@@ -59,7 +59,7 @@ export default {
     },
     {
       id: 'copy', day: 40, hours: [18.2, 20.2], where: 'on the steps of the Hall of Records', at: AT,
-      cast: (T) => (T.S.line === 'copied' ? { hollis: out(1.6, 1.1), ulric: out(-0.2, -1.4) } : { ulric: out(0, -0.4), hollis: out(1.4, 0.5) }),
+      cast: (T) => (T.S.line === 'copied' ? { hollis: out(1.7, -0.9), ulric: out(-0.6, -2.7) } : { ulric: out(-0.3, -2.1), hollis: out(1.1, -1.4) }),
       play: (T) => ({
         copied: [
           { turn: 'ulric', at: 'hollis' }, { clip: 'ulric', name: 'behind', hold: true }, { turn: 'hollis', at: out(6, 1.1) }, { clip: 'hollis', name: 'readLetter', hold: true }, { say: 'hollis', text: '“I certify that this is a true copy.”' }, { wait: 1.6 }, { say: 'hollis', text: 'It’s blank on the back as well.' }, { wait: 2 },
@@ -78,11 +78,11 @@ export default {
           { clip: 'hollis', name: 'heartfelt', hold: 3 }, { say: 'hollis', text: '…Yes. That was me. I was there.' }, { wait: 0.8 }, { say: 'ulric', text: 'I know. I looked up.' },
         ],
       }[T.S.line] || []),
-      seen: (T) => ({ forged: 'It says that Hollis was wound on a wet Tuesday, and looked surprised. The ink wasn’t dry. Hollis said they remembered it perfectly.', told: 'Ulric told Hollis there was nothing on the page. Hollis looked at it for a bit, and then asked for a pen.', present: 'Ulric has been taking the register every morning. There’s one name in it. Hollis was there.' }[T.S.line] || 'Hollis has had an answer from the Records. It’s a true copy of an empty line. It’s been stamped.'),
+      seen: (T) => ({ forged: 'The register says that Hollis was wound on a wet Tuesday, and looked surprised. The ink wasn’t dry. Hollis said they remembered it perfectly.', told: 'Ulric told Hollis there was nothing on the page. Hollis looked at it for a bit, and then asked for a pen.', present: 'Ulric has been taking the register every morning. There’s one name in it. Hollis was there.' }[T.S.line] || 'Hollis has had an answer from the Records. It’s a true copy of an empty line. It’s been stamped.'),
     },
     {
       id: 'last', day: 90, hours: [9, 11], where: 'on the steps of the Hall of Records', at: AT,
-      cast: { ulric: out(0, -0.4), hollis: out(1.4, 0.5) },
+      cast: { ulric: out(-0.3, -2.1), hollis: out(1.1, -1.4) },
       play: (T) => [{ turn: 'ulric', at: 'hollis' }, { turn: 'hollis', at: 'ulric' }, ...({
         copied: [{ clip: 'hollis', name: 'readAloud', hold: 4 }, { say: 'hollis', text: 'I’ve put it at the back. After the index.' }, { wait: 1 }, { say: 'ulric', text: 'I ought to have said something.' }, { say: 'hollis', text: 'You did. You stamped it.' }, { wait: 1.4 }, { clip: 'ulric', name: 'nod' }],
         forged: [{ say: 'ulric', text: 'Hollis. About that Tuesday.' }, { say: 'hollis', text: 'Don’t you dare.' }, { wait: 1.8 }, { say: 'hollis', text: 'It’s the best thing you’ve ever written.' }, { say: 'ulric', text: 'It’s the only thing.' }, { clip: 'hollis', name: 'laugh', hold: 2.4 }],
@@ -100,5 +100,5 @@ export default {
     lost: { line: 'There’s nobody to argue with at the Hall of Records this morning.', epilogue: 'Hollis Quarry’s line in the register had been ruled again, very straight, by whoever was left to do it.' },
     present: { line: 'Ulric Voss is taking a register every morning. There’s one name on it.', epilogue: 'The last entry in Ulric’s register is for the hundredth day. “Hollis Quarry. Present. Talking.”' },
   },
-  after: (T) => { const L = T.S.line; if (!L || T.G.day < (L === 'copied' ? 40 : 31)) return; T.leave('page', L === 'copied' ? certified : easelPage(L, T.G.day), 'records', Math.PI / 4 - 0.25, { pos: out(0.35, 2.2), block: 0.3 }); },
+  after: (T) => { const L = T.S.line; if (!L || T.G.day <= 40) return; T.leave('page', L === 'copied' ? certified : easelPage(L, T.G.day), 'records', Math.PI / 4 - 0.25, { pos: out(-0.5, 2.3), block: 0.3 }); },
 };

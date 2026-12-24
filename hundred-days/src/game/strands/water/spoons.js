@@ -19,7 +19,7 @@ export default {
   moments: [
     {
       id: 'market', day: 30, hours: [7.6, 9.4], where: 'at Nettle’s stall, on the Fish Quay', at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
-      cast: { nettle: BACK, perrin: [-0.7, 1.1] }, props: { gross: [grossOfSpoons, [-1.5, 0, 0.7], 17, { block: 0.4 }] },
+      cast: { nettle: BACK, perrin: [-0.7, 1.1] }, props: { gross: [grossOfSpoons, [0.75, 0, 0.75], -17, { block: 0.4 }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { turn: 'perrin', at: 'nettle' }, { clip: 'perrin', name: 'hawk', hold: 4 }, { say: 'perrin', text: 'Sixty-one people, friend, and thirty spoons! That’s not a shortage. That’s a MARKET!', loud: true }, { say: 'nettle', text: 'We share.' }, { say: 'perrin', text: 'Nobody shares a spoon!' },
         { wait: 0.6 }, { clip: 'nettle', name: 'exchange', hold: 1.6 }, { say: 'nettle', text: 'Eat that. You go first.' }, { clip: 'perrin', name: 'drink', hold: 5 }, { wait: 3.4 }, { say: 'perrin', text: '…What do I owe you?' }, { wait: 0.5 }, { say: 'nettle', text: 'The spoon back.' },
@@ -28,7 +28,7 @@ export default {
     },
     {
       id: 'penny', day: 40, hours: [14.5, 16.5], where: 'at Nettle’s stall, on the Fish Quay', at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
-      cast: { nettle: BACK, perrin: [-0.5, 1.0], osric: [2.4, 1.9] }, props: { gross: [grossOfSpoons, [-1.4, 0, 0.7], 17, { block: 0.4 }] },
+      cast: { nettle: BACK, perrin: [-0.5, 1.0], osric: [2.4, 1.9] }, props: { gross: [grossOfSpoons, [0.75, 0, 0.75], -17, { block: 0.4 }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { turn: 'perrin', at: 'nettle' }, { clip: 'nettle', name: 'work', hold: true }, { clip: 'perrin', name: 'hawk', hold: true }, { say: 'perrin', text: 'Tuppence! …A penny! …Free!', loud: true }, { say: 'nettle', text: 'We’ve got a spoon, love.' }, { say: 'perrin', text: 'I’ll give YOU a penny!', loud: true }, { wait: 0.6 },
         { turn: 'osric', at: 'perrin' }, { say: 'osric', text: 'IS THAT ONE SELLING, OR STAYING?', loud: true }, { stop: 'perrin' }, { turn: 'perrin', at: 'osric' }, { say: 'perrin', text: 'Selling! Selling, friend. …What was the other one?' }, { wait: 1 }, { say: 'nettle', text: 'It’s eel.' },
@@ -47,8 +47,8 @@ export default {
         scene: (T) => [
           ['perrin', 'It’s the first one. Sold it, bought two. I bought it back, years ago; that’s not to be repeated. It isn’t stock, friend. It’s for Nettle. And every time I open my mouth there’s a price in it.'],
           { choose: [
-            ['Then don’t open it. Just put it down.', [['perrin', 'What, with nothing on it? They’ll think I’ve died. …Hold my hat. No. I’ll need it.']], { spoon: 'given' }],
-            ...(T.knows('spoons.whose') ? [['You’ll say it’s guaranteed for life. They’ll ask you whose.', [['perrin', 'Nobody’s ever asked me that.', '“They will.”'], ['perrin', '…I’d better have an answer, then. Hadn’t I?']], { spoon: 'mine' }]] : []),
+            ['Then don’t open it. Just put it down.', [['perrin', 'What, with nothing on it? They’ll think I’ve died. …Hold my hat. No. I’ll need it.']], { spoon: 'given' }, { trust: { perrin: 1, nettle: 1 } }],
+            ...(T.knows('spoons.whose') ? [['You’ll say it’s guaranteed for life. They’ll ask you whose.', [['perrin', 'Nobody’s ever asked me that.', '“They will.”'], ['perrin', '…I’d better have an answer, then. Hadn’t I?']], { spoon: 'mine' }, { trust: { perrin: 2, nettle: 2 } }]] : []),
             ['Do the patter. It’s what you’re good at.', [['perrin', 'It is! It IS what I’m good at. Stand back, friend.']], { spoon: 'sold' }],
           ] },
         ],
