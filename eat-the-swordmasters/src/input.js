@@ -137,6 +137,7 @@ export const words = (s) =>
 const OK = [0, 0, 1, 0],
   BACK = [1, 1, 0, 1];
 export const feel = { swipe: true, buzz: true, stick: 0, one: false }; // stick: 1, move with the right one
+export const thumbs = { two: false }; // have there ever been two on the glass at once? Somebody with one hand free never does that
 export const LABEL = {
   kb: {},
   pad: {},
@@ -432,6 +433,7 @@ function touch() {
         if (b.dataset.a === 'atk') hold.atk = true;
       } else at.delete(id);
     };
+  T.addEventListener('pointerdown', (e) => stick.id !== null && e.pointerId !== stick.id && (thumbs.two = true), true);
   const B = [...T.querySelectorAll('[data-a]')];
   // the edge of the glass is where a browser thinks you want to go back
   for (const q of [pad, free, ...B])

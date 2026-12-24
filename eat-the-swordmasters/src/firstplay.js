@@ -268,7 +268,7 @@ export class First {
       n = $('now');
     this.hold = { id, k: s.k, e, hard, t: 0 };
     n.querySelector('i').textContent = I.device === 'touch' ? '' : L[s.k];
-    n.querySelector('u').textContent = s.now;
+    n.querySelector('u').textContent = I.device === 'touch' && I.feel.one ? L[s.k] : s.now;
     n.className = 'on' + (s.red ? ' red' : '');
     document.body.dataset.now = s.k;
     this.air.stop();
@@ -297,6 +297,19 @@ export class First {
     const w = this.watch;
     if (!w || !this.c.mine() || this.hold) return;
     const s = w.step(sim, i);
+    // three quarters of a minute of fighting, and never two thumbs at once: they are holding something else
+    if (
+      I.device === 'touch' &&
+      !I.feel.one &&
+      !I.thumbs.two &&
+      !w.seen.one &&
+      (this.alone = (this.alone || 0) + 1) > 60 * 45 &&
+      !sim.enemies.some((e) => e.atk)
+    ) {
+      w.seen.one = 1;
+      this.set({ seen: { ...w.seen } });
+      this.tell('', 'Only one hand free? There is a way to play with one thumb, in Options', 6);
+    }
     if (!s) return;
     this.set({ seen: { ...w.seen } });
     if (s.now) return this.begin(s.id, s.e || sim.enemies.find((e) => e.st === 'broken' && !e.bit));
@@ -390,6 +403,7 @@ export class First {
       {
         k: 'atk',
         t: 'Cut it. Keep cutting',
+        one: 'Tap to cut. Keep tapping',
         late: { all: 'Get right up to it, and cut' },
         n: (t) => [t.hits, 4],
         on: () => {},
@@ -397,12 +411,14 @@ export class First {
       {
         k: 'guard',
         t: 'Gold: parry as it lands',
+        one: 'Gold: tap as it lands',
         n: (t) => [t.par, 3],
         on: () => ((c.sim().diff = { ...DIFFS[c.run().diff], glint: 1.7, parry: 1.6 }), this.dummy([{ ...str }])),
       },
       {
         k: 'dash',
         t: 'Red: nothing stops it. Dash',
+        one: 'Red: flick, and be out of it',
         n: (t) => [t.dod, 2],
         on: () => this.dummy([{ pre: 0.5, shape: { t: 'disc', r: 2.7 }, red: 1, dmg: 10, rec: 1 }]),
       },
@@ -419,6 +435,7 @@ export class First {
       {
         k: 'atk',
         t: 'It has fallen over. Eat it',
+        one: 'It has fallen over. Tap to eat it',
         n: (t) => [t.ate ? 1 : 0, 1],
         on: () => {
           const e = c.sim().enemies.find((q) => q.st === 'broken') || this.dummy(null);
@@ -531,7 +548,7 @@ export class First {
       } else if (sim.t - t.ok > (t.i === 4 ? 0.2 : 0.5) && (t.i < 6 || !sim.enemies.length)) return !this.next();
     }
     const late = t.t > 9 && !full && S.late && (S.late[I.device] || S.late.all),
-      T = late || (I.device === 'touch' && S.touch) || S.t,
+      T = late || (I.device === 'touch' && ((I.feel.one && S.one) || S.touch)) || S.t,
       key = I.device === 'touch' ? '' : B[S.k]; // on glass the button itself is lit
     if ($('tip-t').textContent !== T || !tip.classList.contains('on')) c.say(`${T}. ${B[S.k]}`);
     $('tip-k').textContent = key;
