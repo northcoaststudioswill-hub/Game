@@ -33,10 +33,10 @@ export default {
     },
     {
       id: 'file', day: 30, hours: [9, 11], at: [13.0, 7.3], say: 'practising on a small bell',
-      cast: { ione: { at: [-0.3, 0.75], sit: 0.46, clip: 'stWrist', face: [0.35, -0.1] }, vesna: { at: [2.4, -2.4], maybe: true } }, props: { bell: [littleBell, [0.35, 0.05]], stool: [stool, [-0.3, 0.75]], file: [dropped] },
+      cast: { ione: { at: [-0.3, 0.75], sit: 0.46, clip: 'stWrist', face: [0.35, -0.1] }, vesna: { at: [-2.7, -0.7], maybe: true } }, props: { bell: [littleBell, [0.35, 0.05]], stool: [stool, [-0.3, 0.75]], file: [dropped] },
       play: [
-        { say: 'ione', text: 'Three strokes. That’s all it wants. A child could do it.' }, { wait: 1.2 }, { sound: 'fParry', at: 'bell', gain: 0.25, rate: 1.3 }, { stop: 'ione' }, { put: 'file', at: [0.95, 0.45] }, { sound: 'fClang', at: 'file', gain: 0.35, wait: 0.7 },
-        { go: 'vesna', to: [1.2, -0.05], face: 'file' }, { clip: 'vesna', name: 'gather', t: 1.2 }, { hide: 'file' }, { say: 'vesna', text: 'You dropped this.' }, { say: 'ione', text: 'I put it down.', if: (T) => !!T.C.c('vesna')?.doing?.strand }, { say: 'vesna', text: 'On my foot.' }, { wait: 0.8 }, { say: 'vesna', text: 'Cold morning. Everybody’s hands are bad.' },
+        { say: 'ione', text: 'Three strokes. That’s all it wants. A child could do it.' }, { wait: 1.2 }, { sound: 'fParry', at: 'bell', gain: 0.25, rate: 1.3 }, { stop: 'ione' }, { put: 'file', at: [-0.95, 0.35] }, { sound: 'fClang', at: 'file', gain: 0.35, wait: 0.7 },
+        { go: 'vesna', to: [-1.35, -0.05], face: 'file' }, { clip: 'vesna', name: 'gather', t: 1.2 }, { hide: 'file' }, { say: 'vesna', text: 'You dropped this.' }, { say: 'ione', text: 'I put it down.', if: (T) => !!T.C.c('vesna')?.doing?.strand }, { say: 'vesna', text: 'On my foot.' }, { wait: 0.8 }, { say: 'vesna', text: 'Cold morning. Everybody’s hands are bad.' },
       ],
       seen: 'Ione’s practising with a file, on a small bell. It wants three strokes. They dropped it on Vesna’s foot.',
     },
