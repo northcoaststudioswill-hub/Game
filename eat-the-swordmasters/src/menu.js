@@ -99,6 +99,7 @@ export class Menu {
   }
   // all of it away, and back to what was there before
   shut(to = this.from) {
+    this.stack.reverse().forEach((t) => this.S[t.id].out && this.S[t.id].out(t.arg));
     this.stack = [];
     this.stand.shut();
     this.c.show(to || null);
@@ -212,8 +213,14 @@ export class Menu {
   // every frame that a menu is open. i: what is being pressed. dt: real seconds, because the game's own have stopped
   frame(dt, i) {
     for (const w of [...this.wait]) if ((w.t -= dt) <= 0) ((this.wait = this.wait.filter((q) => q !== w)), w.f());
-    if (!this.on) return;
+    // something else has been shown instead (a fight, the shore): nobody is standing here any more
+    if (!this.on) {
+      this.going = 0;
+      if (this.stack.length && !this.c.panel()) (this.stack.reverse().forEach((t) => this.S[t.id].out && this.S[t.id].out(t.arg)), (this.stack = []), this.stand.shut()); // prettier-ignore
+      return;
+    }
     if (this.fdev !== this.c.I.device) this.foot();
+    if (this.going) return; // on the way out: the page stays up until the screen is covered
     if (i.back || i.pause) {
       i.back = i.pause = false;
       return void this.back();
@@ -246,6 +253,7 @@ export class Menu {
     if (o.fresh) b.classList.add('new');
     if (o.on != null) b.setAttribute('aria-pressed', !!o.on);
     b.onclick = (e) => {
+      if (this.going) return;
       this.c.A.start();
       if (o.no) return void this.c.A.play(o.snd || 'ui');
       if (!o.cut) this.c.A.play(o.snd || 'ui');

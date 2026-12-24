@@ -145,6 +145,10 @@ export class Stage {
     this.tp.x = this.tl.x = x;
     this.tp.z = z + w / (0.325 * this.aspect());
   }
+  // a word on the title has been picked, and is being cut. So: now
+  strike() {
+    if (this.on === 'title') this.next = this.mark = this.t;
+  }
   once(at) {
     // true on the first frame after `at` seconds; calls must be in order
     return this.t >= at && this.mark < at && ((this.mark = at), true);
@@ -762,11 +766,32 @@ export const SCENES = {
       for (const [x, z] of at) k.add(cyl(0.9, 1, 18), W.P.floor, { p: [x, -0.8, z], s: [2.3, 0.42, 1.5] });
     });
     S.next = 3;
-    let flip = 0;
+    let flip = 0,
+      d0 = 0;
+    const F = d.front;
     S.fn = (t) => {
-      const c = t - S.next;
+      const c = t - S.next,
+        pt = S.portrait(),
+        [mx, my, , gh] = F ? F.gap : [0.72, 0.5, 0.5, 0.9],
+        at = F && F.look;
       q.st = 'free';
-      q.a = damp(q.a, S.gaze() * 0.7, 5, 1 / 60);
+      // on a phone held upright the menu has the bottom half and the name the top, so you stand between them
+      let dist = pt ? clamp(2.85 / (0.65 * gh), 8.5, 24) : 6.6;
+      dist = d0 = d0 ? damp(d0, dist, 6, 1 / 60) : dist;
+      const high = 0.65 * dist,
+        wide = high * S.aspect();
+      // whatever word somebody is on, you are looking at it, and so is the sword
+      const X = at ? (at[0] - mx) * wide : 0,
+        Y = at ? (my - at[1]) * high : 0,
+        turn = at ? clamp(Math.atan2(X, 2.4), -1.15, 1.15) : S.gaze() * 0.7;
+      q.a = damp(q.a, turn, 7, 1 / 60);
+      const l = Math.atan2(X, 1.7) - q.a;
+      if (at)
+        (q.frontAim = q.frontAim || V()).lerp(
+          aimed.set(sin(l) * 0.9, clamp(Y * 0.34, -0.55, 0.9), max(0.25, cos(l))).normalize(),
+          0.16,
+        );
+      else q.frontAim = null;
       if (c > 0 && c < 0.5) {
         swing(S, S.next, flip);
         if (S.once(S.next + 0.12)) {
@@ -777,10 +802,10 @@ export const SCENES = {
         flip = !flip;
         S.next = t + (flip ? 0.35 : 7 + 4 * abs(sin(t)));
       }
-      const a = S.calm ? 0 : 0.25 * sin(t * 0.16),
-        pt = S.portrait();
-      // on a phone held upright the menu has the bottom half, so you stand above it
-      S.look((pt ? 0 : -1.7) + sin(a) * 6, 1.45, pt ? 10 : 6.6, pt ? 0 : -1.55, pt ? 0.6 : 1.75, 0);
+      const a = S.calm ? 0 : 0.25 * sin(t * 0.16);
+      if (pt) S.look(sin(a) * 6, 2.0, dist, 0, 1.2 + (my - 0.5) * high, 0);
+      else S.look(-0.15 - (mx - 0.5) * wide + sin(a) * 6, 1.45, dist, -(mx - 0.5) * wide, 1.75, 0);
     };
   },
 };
+const aimed = V();

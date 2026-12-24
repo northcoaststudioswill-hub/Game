@@ -1711,26 +1711,10 @@ export class PellPlay {
     );
     if (!box.children.length) box.append(row('Nothing yet', 'Catch something.'));
   } // prettier-ignore
-  // the front of the game, for somebody who has found this
-  titled(row) {
+  // back at the title. The way in from there is in Ways to play (menuplay.js)
+  titled() {
     if (this.on) this.off();
-    let b = $('b-pell');
-    if (!b) {
-      b = el('button', 'btn alt');
-      b.id = 'b-pell';
-      b.append('The other one', el('small', '', ''));
-      b.onclick = () => {
-        this.c.A.start();
-        this.c.A.play('knock');
-        this.enter('title');
-      };
-      row.append(b);
-    }
-    b.hidden = !this.found;
-    if (!this.found) return;
     this.led = null;
-    const r = this.L.run;
-    b.querySelector('small').textContent = r ? `${T.FLOORNAME[r.floor]}` : 'Is at home';
   }
 }
 const low = (s) => s[0].toLowerCase() + s.slice(1),

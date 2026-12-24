@@ -51,11 +51,18 @@ export class Stand {
     this.ringM.color.copy(C(line));
     this.sky = C(sky);
   }
-  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, make(group) -> { update(dt, t), dispose() }, tick(o, t, dt, rig) }. Nothing: an empty floor
+  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, make(group) -> { update(dt, t), dispose() }, tick(o, t, dt, rig), set: what is round them }. Nothing: an empty floor
   look(v) {
     if (typeof v === 'string') v = { who: v };
     const key = v ? [v.who, v.blade, v.key, v.make ? 1 : 0].join() : '';
     this.v = v;
+    // whatever goes round them: { g, tick(dt, t) }. It is kept from one look to the next
+    const set = (v && v.set) || null;
+    if (set !== this.set) {
+      if (this.set) this.scene.remove(this.set.g);
+      if (set) this.scene.add(set.g);
+      this.set = set;
+    }
     if (key === this.key) return;
     this.key = key;
     this.late = 0.07; // somebody running down a list does not want every one of them made
@@ -114,6 +121,7 @@ export class Stand {
       if (v.tick) v.tick(o, this.t, dt, this.r);
       this.r.update(o, dt, 0.28);
     }
+    if (this.set) this.set.tick(dt, (this.st = (this.st || 0) + dt));
     // stand far enough back that they fit in the clear part, whatever shape it is
     const [mx, my, ww, wh] = this.win,
       H = this.tall(),
@@ -155,6 +163,8 @@ export class Stand {
   }
   shut() {
     this.drop();
+    if (this.set) this.scene.remove(this.set.g);
+    this.set = null;
     this.key = '';
     this.next = this.v = null;
     this.late = 0;

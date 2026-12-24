@@ -52,7 +52,7 @@ import { Kid } from './kidplay.js'; // the student
 import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Menu } from './menu.js'; // every full screen that is not the game: DESIGN.md, "Menus"
-import { front } from './menufront.js'; // the words on the title
+import { Front } from './menufront.js'; // the title, setting out, saves, the first minute, credits
 import { larderScreen } from './menularder.js';
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
@@ -1093,7 +1093,7 @@ const ship = new Ship({
   A,
   still,
   glyph,
-  snap: portrait,
+  screen: (...a) => menu.open(...a),
   setLed: (p) => setLed(p),
   wipe: (f) => wipe(f),
   panel: () => panel,
@@ -2381,34 +2381,16 @@ function title() {
   you = new Squid(scene);
   const s = { ...store.get() };
   s.run = mendRun(s.run);
-  $('b-cont').hidden = !s.run;
-  $('b-rush').hidden = !(s.ends && Object.keys(s.ends).length && unfold.has('rush'));
-  $('b-lard').hidden = !s.led || !s.tutDone;
-  $('diff').hidden = $('diff-d').hidden = !s.tutDone; // not a question for somebody who has not held the sword yet
   you.setBlade(led().blade);
   {
     const m = led().m,
       of = (w) => Object.keys(m).filter((k) => k !== 'first' && RIGS[k] && m[k][w]);
     grow.quiet();
     grow.dress(null);
-    stage.start('title', { spared: of('spared') });
+    stage.start('title', { spared: of('spared'), front });
   }
-  $('b-new-d').hidden = !s.tutDone;
-  {
-    const n = homes(shore.S, led()).length;
-    tx($('b-new-d'), n ? `By way of the shore, where ${n} ${n === 1 ? 'lives' : 'live'}` : 'By way of the shore');
-  }
-  if (s.run)
-    tx(
-      $('b-cont-d'),
-      s.run.road
-        ? `Along the coast, ${roadName(s.run)}`
-        : `${s.run.upper ? upper.name(s.run) : FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`,
-    );
-  diffUI();
-  ship.title(s);
-  pell.titled($('b-lard').parentNode);
-  show('title', s.run ? '#b-cont' : '#b-new');
+  pell.titled();
+  show('title', front.titled(s));
   A.music('title', 0);
   $('hud').classList.remove('on');
 }
@@ -2425,7 +2407,22 @@ const menu = new Menu({
   sim: () => sim,
   dress: (q) => dressAs(q, led(), run),
 }); // prettier-ignore
-front(menu, { title });
+// the title and everything it leads to (menufront.js). It is told: titled, frame
+const front = new Front(menu, {
+  R, A, I, shell, store, led, opt, still, wipe, home, title, begin, stage, shore, ship, ring, pell, depths, coast, upper, kid, grow, unfold, mendRun, tx, glyph, leaveShore, wide, tale,
+  setLed: (p) => setLed(p),
+  has: (k) => unfold.has(k),
+  homes: () => unfold.pace.homes,
+  panel: () => panel,
+  mode: () => mode,
+  say: (s) => O.say(s),
+  saveOpt: () => (saveOpt(), O.apply(), O.redraw(), diffUI()),
+  cont: () => story.before(cont),
+  dressAs: (q, L, r) => dressAs(q, L, r),
+  // the hero on the title cuts what you cut
+  swing: () => stage.strike(),
+  uncover: () => (wiping++, ($('wipe').className = '')),
+}); // prettier-ignore
 menu.add('larder', larderScreen(menu.c));
 // whoever this is, wearing whatever they had on
 function dressAs(q, L, r) {
@@ -3768,6 +3765,7 @@ function step(dt, rest = false) {
   }
   const i = I.poll(aimAt);
   if (i.any) woke();
+  front.frame(dt, i);
   menu.frame(dt, i);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (ring.keys(i, dt));
@@ -3943,7 +3941,6 @@ function larder() {
 }
 function diffUI() {
   document.querySelectorAll('[data-diff]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.diff === opt.diff));
-  tx($('diff-d'), DIFFS[opt.diff].desc);
 }
 const saveOpt = () => store.set({ opt });
 // ---------------------------------------------------------------- wiring
@@ -3963,16 +3960,11 @@ const on = (id, f) => {
     e.currentTarget && e.currentTarget.blur && e.currentTarget.blur();
   };
 };
-on('b-new', () => (sv2().tutDone ? home({ from: 'new' }) : begin()));
-on('b-rush', () => pickBlade(true));
 on('b-lard', () => menu.open('larder'));
 on('b-lback', goUp);
-on('b-saves', () => ship.saves());
 on('b-marks', () => ship.marks());
-on('b-about', () => ship.about());
 on('sm-ma', () => ship.marks());
 on('b-bback', goUp);
-on('b-cont', () => story.before(cont));
 on('b-opt', opts);
 on('b-popt', opts);
 on('b-res', unpause);
@@ -4094,6 +4086,7 @@ function self0() {
 }
 window.__ets = {
   menu,
+  front,
   wide,
   live,
   first,

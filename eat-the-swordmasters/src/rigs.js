@@ -650,6 +650,7 @@ export class Squid extends Rig {
       h.set(0.74, 0.62 + 0.03 * sin(t * 2.6), 0.18 - min(0.35, sp * 0.05));
       d.set(0.35, -0.16 + 0.02 * sin(t * 2.6), 0.95 - min(1.7, sp * 0.28));
       k = 14;
+      if (q.frontAim) (h.set(0.62, 0.92 + 0.02 * sin(t * 2.6), 0.66), d.copy(q.frontAim)); // at the word you are on (the title)
     }
     this.hold(this.sword, h, d, dt, k);
     // one arm out of the shoulder and three times round the handle
