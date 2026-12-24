@@ -227,7 +227,8 @@ function show(id, first) {
   document.body.dataset.panel = id || '';
   if (id) {
     const b = $(id).querySelector(first || '[data-first]') || $(id).querySelector('button');
-    if (b && I.device !== 'touch' && id !== 'menu') // menu.js puts you back where you were by itself
+    if (b && I.device !== 'touch' && id !== 'menu')
+      // menu.js puts you back where you were by itself
       setTimeout(() => {
         if (panel === id) b.focus({ preventScroll: true });
       }, 60);

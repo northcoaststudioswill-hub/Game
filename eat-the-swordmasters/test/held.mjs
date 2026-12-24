@@ -454,9 +454,10 @@ if (part('fall')) {
       n = 0;
       while (!(G.mode === 'fight' || G.mode === 'intro') && n < 200) (adv(1, null, false), n++);
       o.again = n;
+      o.whole = G.sim.p.hp === G.sim.p.max; // before anybody has had time to do anything about it
       o.fell = G.run === r0 && G.run.deaths === d0 + 1;
       fighting();
-      o.on = [G.mode, G.sim.p.hp === G.sim.p.max];
+      o.on = [G.mode, o.whole];
       return o;
     }, w);
     T[w] = [r.up, r.again];

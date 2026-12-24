@@ -997,7 +997,16 @@ body[data-still] #menu .heldin {
 /* the largest words on the smallest screens: the pictures give way, not the words */
 @media (max-aspect-ratio: 9/10) {
   body[data-big] .heldread {
-    max-height: calc(17vh / var(--ts, 1));
+    max-height: calc(16vh / var(--ts, 1));
+    min-height: 0;
+  }
+  body[data-big] .heldg .mtile {
+    min-height: 80px;
+    padding: 5px 4px 6px;
+  }
+  body[data-big] .heldg .mtile svg {
+    width: 34px;
+    height: 34px;
   }
 }
 @media (max-height: 480px) {
