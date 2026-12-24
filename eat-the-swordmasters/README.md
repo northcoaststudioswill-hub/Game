@@ -12,6 +12,8 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/main.js`, `src/input.js`, `src/index.html`: game flow, controls, interface
 - `src/score.js`, `src/voices.js`, `src/audio.js`: the music as notes, the instruments, and what plays them and makes the effects
 - `src/slime.js`: what you are made of (`Goo`, one soft see-through shape worked out every frame) and what you leave on the floor, on them and on the glass (`Wet`)
+- `src/firstplay.js`: the lesson, the one queue all messages wait in, and the hands (what a thumb, a stick or keys alone are aiming at); `src/firstcoach.js`: what somebody has not understood yet; `src/firsthand.js`: quiet help for whoever keeps falling, and the rooms of the very first hunt (rules, no DOM in either)
+- `src/firstplots.js`: the map of the shore, and how to ask it for a place; `src/firstshore.js`: the marks over people, and the list of where to go
 - `src/unfold.js`: the one table of what turns up when; `src/ui.css`: the one system the panels are made of, which comes last and wins
 - `src/growth.js`: what lasts between hunts: wants, ways to set out, finds, what you wear. Rules only; `src/wants.js` and `src/longtalk.js` hold its tables and words
 - `src/homecoming.js`, `src/keepsakes.js`: its screens, and its shapes on the shore and on you
@@ -77,6 +79,7 @@ Tests:
 - `node test/talepage.mjs`: the story in the real page: pages, people, errands, fights, Pell, two weeks away, both ways it can end
 - `node test/talesound.mjs`: swords that differ, hits on time, music that takes minutes to come round, a band that follows the fight
 - `node test/samples.mjs`: the list of possible recordings, and stand-in MP3s made for the test: on the dot, looped, as loud as asked, and nothing lost without them
+- `node test/first.mjs`: five people take the lesson with real keys, a pad and one or two thumbs; every glint honest however much help there is; nothing under a thumb; everybody on the shore walked to from the list at three sizes; the largest words. `PART=lesson,touch` for some of it
 - `node test/upper.mjs`, `node test/upperpage.mjs`: bots climb from the bottom to the top of floor eight, every end for every kind of life, every fight written down and read back; the same in the page, left and picked up on each floor, on three screens. `node test/upper.mjs 16 table` prints win rates and minutes a floor
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
