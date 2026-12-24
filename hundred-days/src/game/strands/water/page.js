@@ -17,7 +17,7 @@ export default {
   ],
   moments: [
     {
-      id: 'form', day: 6, hours: [10, 12], at: AT,
+      id: 'form', day: 6, hours: [10, 12], where: 'on the steps of the Hall of Records', at: AT,
       cast: { ulric: out(0, -0.4), hollis: out(1.5, 0.5) },
       play: [
         { turn: 'hollis', at: 'ulric' }, { turn: 'ulric', at: 'hollis' }, { clip: 'hollis', name: 'talk', hold: 4 }, { say: 'hollis', text: 'One line, Ulric! That I was wound, and somebody was there. I only want a copy.' }, { say: 'ulric', text: 'There is a form.' },
@@ -26,7 +26,7 @@ export default {
       seen: 'Hollis asked the Records for a copy of one line: that they were wound, and that somebody was there. Ulric said there was a form.',
     },
     {
-      id: 'ruled', day: 10, hours: [14.5, 16.5], at: AT,
+      id: 'ruled', day: 10, hours: [14.5, 16.5], where: 'on the steps of the Hall of Records', at: AT,
       cast: { ulric: out(0, -0.4), hollis: out(1.5, 0.5) },
       play: [
         { turn: 'hollis', at: 'ulric' }, { turn: 'ulric', at: 'hollis' }, { clip: 'ulric', name: 'behind', hold: true }, { say: 'hollis', text: 'Well? Is it there? Is there a line?' }, { say: 'ulric', text: 'There is a line.' }, { say: 'hollis', text: 'What’s it like?' }, { wait: 0.9 }, { say: 'ulric', text: 'It’s extremely well ruled.' },
@@ -35,7 +35,7 @@ export default {
       seen: 'Hollis asked what was on the line. Ulric said that it was extremely well ruled, and looked as if they had toothache.',
     },
     {
-      id: 'ink', day: 30, hours: [20.3, 22], at: AT,
+      id: 'ink', day: 30, hours: [20.3, 22], where: 'on the steps of the Hall of Records', at: AT,
       cast: { ulric: out(0.2, -0.2) }, props: { table: [table, out(0.95, -0.2), 45, { block: 0.55 }], book: [registerOpen, [out(0.95, -0.2)[0], 0.74, out(0.95, -0.2)[1]], 225], lamp: [inkLamp, [out(0.9, -0.62)[0], 0.74, out(0.9, -0.62)[1]], 0] },
       play: [
         { turn: 'ulric', at: out(3, -0.2) }, { clip: 'ulric', name: 'accounts', hold: true }, { say: 'ulric', text: '“Hollis Quarry. Wound…”' }, { wait: 1.8 }, { say: 'ulric', text: 'Well, yes. Evidently.' }, { wait: 1.4 },
@@ -58,7 +58,7 @@ export default {
       missed: { state: { line: 'copied' } },
     },
     {
-      id: 'copy', day: 40, hours: [18.2, 20.2], at: AT,
+      id: 'copy', day: 40, hours: [18.2, 20.2], where: 'on the steps of the Hall of Records', at: AT,
       cast: (T) => (T.S.line === 'copied' ? { hollis: out(1.6, 1.1), ulric: out(-0.2, -1.4) } : { ulric: out(0, -0.4), hollis: out(1.4, 0.5) }),
       play: (T) => ({
         copied: [
@@ -81,7 +81,7 @@ export default {
       seen: (T) => ({ forged: 'It says that Hollis was wound on a wet Tuesday, and looked surprised. The ink wasn’t dry. Hollis said they remembered it perfectly.', told: 'Ulric told Hollis there was nothing on the page. Hollis looked at it for a bit, and then asked for a pen.', present: 'Ulric has been taking the register every morning. There’s one name in it. Hollis was there.' }[T.S.line] || 'Hollis has had an answer from the Records. It’s a true copy of an empty line. It’s been stamped.'),
     },
     {
-      id: 'last', day: 90, hours: [9, 11], at: AT,
+      id: 'last', day: 90, hours: [9, 11], where: 'on the steps of the Hall of Records', at: AT,
       cast: { ulric: out(0, -0.4), hollis: out(1.4, 0.5) },
       play: (T) => [{ turn: 'ulric', at: 'hollis' }, { turn: 'hollis', at: 'ulric' }, ...({
         copied: [{ clip: 'hollis', name: 'readAloud', hold: 4 }, { say: 'hollis', text: 'I’ve put it at the back. After the index.' }, { wait: 1 }, { say: 'ulric', text: 'I ought to have said something.' }, { say: 'hollis', text: 'You did. You stamped it.' }, { wait: 1.4 }, { clip: 'ulric', name: 'nod' }],

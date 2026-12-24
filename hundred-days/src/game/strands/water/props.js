@@ -35,6 +35,8 @@ const flare = (s, o = 1) => { const q = new THREE.Sprite(new THREE.SpriteMateria
 export const glow = () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), new THREE.MeshBasicMaterial({ color: '#fff3cf' })); m.rotation.y = PI / 2; return group(m, at(flare(3.2, 0.95), 0.2, 0, 0)); };
 /** Somebody else's cap. */
 export const cap = (k) => { k.use(tint(F.cloth, '#2f3532')); k.lathe([[0.125, 0], [0.135, 0.03], [0.15, 0.075], [0.12, 0.1], [0, 0.108]], 18); k.use(P('#c79a3c', 0.5)); k.lathe([[0.128, 0.0], [0.132, 0.002], [0.137, 0.024], [0.133, 0.024]], 18); k.use(F.black); k.at(0, 0.005, 0.1, 0, () => k.rbox(0, 0, 0.03, 0.19, 0.012, 0.1, 0.005, true), 0.25); };
+/** A soup ladle with a piece of mirror tied to it. In a fist, along z. */
+export const ladle = (k) => { k.use(tint(F.steel, '#c9cbc4', { r: 0.3, m: 0.7 })); k.tube([[0, 0, -0.12], [0, 0, 0.1], [0, 0.02, 0.34]], 0.012, 6); k.ball(0, 0.03, 0.4, 0.062, 10, 0.75); k.use(P('#8a5a3a')); k.rbox(0, 0.09, 0.4, 0.15, 0.012, 0.19, 0.004, true); k.use(tint(F.paint, '#f4f8f4', { r: 0.05, m: 0.4 })); k.with({ glow: 28, lit: 90 }, () => k.box(0, 0.099, 0.4, 0.13, 0.006, 0.17, 't')); };
 export const cushion = (k) => { k.use(CLOTH('#8a4a30')); k.rbox(-0.24, 0.06, 0, 0.4, 0.12, 0.38, 0.055, true); k.use(CLOTH('#47646a')); k.rbox(0.24, 0.06, 0.03, 0.4, 0.12, 0.38, 0.055, true); };
 export const ledgerDown = (k) => { k.use(P('#6d3f2a')); k.rbox(0, 0.02, 0, 0.24, 0.04, 0.32, 0.006, true); k.use(P('#ece2c8')); k.box(0.005, 0.02, 0, 0.22, 0.03, 0.3, 'lrfkt'); k.use(P('#6d3f2a')); k.box(0, 0.042, 0, 0.24, 0.006, 0.32, 'lrfkt'); k.use(WOOD('#c79332')); k.at(0.03, 0.055, 0.02, 0.7, () => k.cyl(0, 0, -0.08, 0.006, 0.006, 0.16, 6), PI / 2); };
 const lampBody = (k) => { k.use(F.iron); k.lathe([[0, 0], [0.085, 0], [0.085, 0.025], [0.055, 0.04], [0.055, 0.05]], 12); k.lathe([[0.055, 0.2], [0.085, 0.215], [0.05, 0.265], [0.02, 0.29], [0, 0.29]], 12); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4; k.tube([[Math.cos(a) * 0.066, 0.04, Math.sin(a) * 0.066], [Math.cos(a) * 0.066, 0.21, Math.sin(a) * 0.066]], 0.005, 4); } k.at(0, 0.31, 0, 0, () => k.ring(0.05, 0.007, 14, 5)); };
@@ -87,6 +89,9 @@ export const grossOfSpoons = () => group(kit('gross', (k) => { k.use(WOOD('#9670
 /** On Nettle's counter: the spoon there always was, and the other one. */
 export const spoonJar = (k) => { k.use(P('#a5583a', 0.6)); k.lathe([[0, 0], [0.07, 0], [0.08, 0.05], [0.07, 0.15], [0.075, 0.16], [0.06, 0.16], [0.06, 0.03], [0, 0.03]], 14); for (const [a, c] of [[0.24, '#e3e4df'], [-0.24, '#b9ac86']]) { k.use(tint(F.steel, c, { r: 0.25, m: 0.7 })); k.at(a * 0.14, 0.03, 0, 0, () => { k.tube([[0, 0, 0], [0, 0.24, 0]], 0.009, 6); k.ball(0, 0.275, 0, 0.036, 9, 1.35); }, 0, -a); } };
 
+/** Nettle's, a long way from home. */
+export const soupPot = (k) => { k.use(F.copper); k.lathe([[0.2, 0], [0.3, 0.1], [0.31, 0.34], [0.33, 0.36], [0.29, 0.36], [0.27, 0.3], [0, 0.3]], 20); k.use(P('#b08a3c', 0.4)); k.at(0, 0.3, 0, 0, () => k.lathe([[0.28, 0], [0, 0.005]], 14)); k.use(WOOD('#8a6240')); k.tube([[0.05, 0.28, 0], [0.24, 0.62, 0.05]], 0.014, 6); k.use(P('#d8cbb0', 0.4)); for (let j = 0; j < 4; j++) k.at(0.52, j * 0.05, 0.02 * j, 0, () => k.lathe([[0.05, 0], [0.1, 0.07], [0.09, 0.07], [0, 0.03]], 10)); };
+
 /* ------------------------------------------------------------------ thanks */
 
 const words = (name, text, w, h, two = true) => sheet(name, w, h, (g, W, H) => { paper(g, W, H, '#ded0a6'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${H * 0.52}px ${HAND}`; g.fillStyle = '#7d2f26'; g.fillText(text, W / 2, H * 0.54, W * 0.95); }, { px: 260, two });
@@ -110,3 +115,6 @@ export const towelRail = (k) => { k.use(WOOD('#6a4a34')); for (const s of [-1, 1
 /** On a hook, still tied up. */
 export const hookParcel = (k) => { k.use(F.iron); k.tube([[0, 0.52, 0], [0, 0.44, 0.02], [0.04, 0.4, 0.03], [0, 0.36, 0.03]], 0.01, 5); k.use(CLOTH('#e0cfa4')); k.tube([[-0.12, 0.17, 0.02], [0, 0.38, 0.03], [0.12, 0.17, 0.02]], 0.007, 4); k.at(0, 0.1, 0.02, 0, () => parcel(k), PI / 2); };
 export const shelfParcel = () => group(kit('parcel', parcel), at(sheet('expected', 0.5, 0.17, (g, W, H) => { paper(g, W, H, '#f0e6c8'); g.fillStyle = '#2b2529'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${H * 0.46}px ${HAND}`; g.fillText('NOT FOR SALE. EXPECTED', W / 2, H * 0.53, W * 0.94); }), 0, 0.25, 0.02, 0, -0.15));
+const crateBox = (k) => { k.use(WOOD('#7d4a34')); for (const z of [-1, 1]) k.rbox(0, 0.3, z * 0.25, 0.78, 0.6, 0.03, 0.006, true); for (const x of [-1, 1]) k.rbox(x * 0.375, 0.3, 0, 0.03, 0.6, 0.5, 0.006, true); k.rbox(0, 0.61, 0, 0.84, 0.04, 0.58, 0.008, true); k.use(WOOD('#5b3a2a')); for (const y of [0.12, 0.48]) k.box(0, y, 0.268, 0.78, 0.06, 0.012, 'lrtbf'); };
+/** Dob's shop, when the quay has gone: one crate, and what isn't for sale. */
+export const crateShop = (kept) => () => { const m = kept ? shelfParcel() : kit('parcel', parcel); m.position.y = 0.63; return group(kit('crate', crateBox), m); };

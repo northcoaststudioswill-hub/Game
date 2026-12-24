@@ -23,7 +23,7 @@ export default {
   ],
   moments: [
     {
-      id: 'air', day: 14, hours: [19, 21], at: HALL,
+      id: 'air', day: 14, hours: [19, 21], where: 'by the wall of Gearwright Hall', at: HALL,
       cast: { brann: [0, 0] },
       play: [
         { turn: 'brann', at: PIPE }, { clip: 'brann', name: 'repair', hold: 2 }, ...knock(2), { wait: 1.6 }, ...far(2), { wait: 0.6 }, { say: 'brann', text: 'Air.' }, { wait: 1.4 }, ...knock(1), { wait: 0.3 }, ...knock(2, 0.22), { wait: 1.4 }, ...far(1), { wait: 0.3 }, ...far(2, 0.22), { wait: 0.9 },
@@ -32,7 +32,7 @@ export default {
       seen: 'Brann knocked on a pipe by the workshop wall, and it knocked back. He says it’s air. He said goodnight to it.',
     },
     {
-      id: 'eels', day: 30, hours: [15, 17], at: YARD, when: (T) => T.low && T.here('osric'),
+      id: 'eels', day: 30, hours: [15, 17], where: 'in the foundry yard, over the canal', at: YARD, when: (T) => T.low && T.here('osric'),
       cast: { osric: [0, 0], nettle: [0.5, -1.5] },
       play: [
         { turn: 'osric', at: PIPE2 }, { turn: 'nettle', at: 'osric' }, { clip: 'osric', name: 'leanWall', hold: 2 }, ...far(2), { say: 'osric', text: 'SHH.', loud: true }, { say: 'nettle', text: 'I never spoke.' }, ...far(2), { turn: 'osric', at: 'nettle' },
@@ -42,7 +42,7 @@ export default {
       seen: 'Osric Thole has a pipe that knocks, in the foundry yard. They say it’s eels. They knock back, for manners.',
     },
     {
-      id: 'count', day: 60, hours: [19, 21], at: YARD, when: (T) => T.low && T.here('osric') && T.here('brann'),
+      id: 'count', day: 60, hours: [19, 21], where: 'in the foundry yard, over the canal', at: YARD, when: (T) => T.low && T.here('osric') && T.here('brann'),
       cast: { osric: [0, 0] },
       play: [
         { turn: 'osric', at: PIPE2 }, { clip: 'osric', name: 'leanWall', hold: true }, ...far(6, 0.5), { say: 'osric', text: 'Thirty-six. Thirty-seven.' }, ...far(2, 0.8), { say: 'osric', text: 'Thirty-nine. …Forty.' }, ...far(1, 1.2), { wait: 1 }, { say: 'osric', text: 'Forty-one.' }, { wait: 2.4 },
@@ -52,7 +52,7 @@ export default {
       missed: { state: { counted: true } }, saw: { state: { counted: true } },
     },
     {
-      id: 'mend', day: 70, hours: [7.5, 10], at: HALL, when: (T) => T.here('brann'),
+      id: 'mend', day: 70, hours: [7.5, 10], where: 'by the wall of Gearwright Hall', at: HALL, when: (T) => T.here('brann'),
       cast: { brann: [0, 0] }, props: { sack: [sacking, [-0.55, 0, 0.35], 23] },
       play: [
         { turn: 'brann', at: PIPE }, { clip: 'brann', name: 'inspect', hold: 3 }, { say: 'brann', text: 'Forty years, that’s wanted doing.' }, { wait: 1 }, { clip: 'brann', name: 'gather', hold: 2.4 }, { say: 'brann', text: 'Bit of packing. Never hear it again.' }, { hinge: true },
@@ -76,7 +76,7 @@ export default {
       missed: { state: { pipe: 'packed' } },
     },
     {
-      id: 'speak', day: 80, hours: [14.4, 16.3], at: YARD, when: (T) => T.low && T.here('osric'),
+      id: 'speak', day: 70, hours: [15, 17.4], where: 'in the foundry yard, over the canal', at: YARD, when: (T) => T.low && T.here('osric'),
       cast: (T) => (T.S.pipe === 'told' && T.here('brann') ? { osric: [0, 0], brann: [1.1, 0] } : { osric: [0, 0] }),
       play: (T) => (T.S.pipe === 'told' && T.here('brann') ? [
         { turn: 'osric', at: [0, -6] }, { turn: 'brann', at: [1.1, -6] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },

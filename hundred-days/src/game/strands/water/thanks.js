@@ -17,7 +17,7 @@ export default {
   ],
   moments: [
     {
-      id: 'whisper', day: 30, hours: [17, 19], at: LANE, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
+      id: 'whisper', day: 30, hours: [17, 19], where: 'on Wash Lane, over the canal', at: LANE, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
       cast: { mina: [0.45, -0.2], dob: [-0.45, 0.2], marrow: [5.2, 0.1] },
       play: [
         { turn: 'mina', at: 'dob' }, { turn: 'dob', at: 'mina' }, { all: [{ clip: 'dob', name: 'whisper', hold: 5 }, { go: 'marrow', to: [1.7, 0.1], face: [0, 0] }] }, { say: 'dob', text: 'It’s got to go up at night. Before Marrow notices.', low: true }, { say: 'mina', text: 'Shh.', low: true }, { wait: 0.5 }, { say: 'marrow', text: 'What’s going up?' },
@@ -26,7 +26,7 @@ export default {
       seen: 'Dob and Mina are putting something up, at night, before Marrow notices. Marrow noticed. Marrow went off and looked at the bridge.',
     },
     {
-      id: 'sail', day: 50, hours: [14.3, 16.2], at: LOCK, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
+      id: 'sail', day: 50, hours: [14.3, 16.2], where: 'by the lock, over the canal', at: LOCK, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
       cast: { dob: [-0.9, 0], mina: [0.9, 0], marrow: [-2.6, -4.2] }, props: { roll: [banner, [0, 0, 0.1], 0] },
       play: [
         { turn: 'dob', at: [0, 4] }, { turn: 'mina', at: [0, 4] }, { say: 'dob', text: 'Where do we put it?' }, { say: 'mina', text: 'In the lock. Nobody looks in the lock.' }, { wait: 0.5 }, { say: 'dob', text: 'Marrow looks in the lock. It’s all Marrow DOES.' }, { go: 'marrow', to: [-1.6, -1.7], face: [0, 0] },
@@ -35,7 +35,7 @@ export default {
       seen: 'Dob and Mina were trying to hide forty feet of canvas from Marrow, at the lock. It had letters on. Dob said it was a sail.',
     },
     {
-      id: 'night', day: 70, hours: [18.5, 20.6], at: BEAM, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
+      id: 'night', day: 70, hours: [18.5, 20.6], where: 'by the upper gates of the lock, over the canal', at: BEAM, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
       cast: { marrow: [0.55, -0.1], dob: [-6.1, -1.5], mina: [-5.0, -2.0], nettle: [-6.9, -0.7], osric: [-7.6, -1.6] }, props: { bar: [lockBar, [0.95, 0, 0.35], 12], roll: [bannerRolled, [-5.6, 0, -1.2], 17], up: [banner, [-3.0, 0, -0.9], 60] },
       play: (T) => [
         { hide: 'up' }, { turn: 'marrow', at: [6, -7] }, { clip: 'marrow', name: 'folded', hold: true }, { say: 'marrow', text: 'It’s stopping down. I’ve brought a flask.' }, { wait: 1 }, { say: 'dob', text: 'They’ve gone and sat in front of it.', low: true }, { say: 'mina', text: 'Then we’ll do it there, dear.', low: true }, { say: 'dob', text: 'With a BANNER? At MARROW?', low: true }, { wait: 0.6 },

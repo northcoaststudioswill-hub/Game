@@ -5,7 +5,7 @@
  *
  * S.spoon: 'sold' (offered, at a price) | 'given' (put down without a word) | 'mine' (asked whose life, and answered)
  */
-import { grossOfSpoons, spoon, spoonJar } from './props.js';
+import { grossOfSpoons, soupPot, spoon, spoonJar } from './props.js';
 
 const QUAY = [-78.4, -5.9]; // before Nettle's stall; she stands behind it, at z -7.55
 const BACK = [0, -1.65], STALL = [5.17, 12.95]; // Perrin's own, on the plaza
@@ -14,11 +14,11 @@ export default {
   id: 'spoons', name: 'Guaranteed for life', who: ['perrin', 'nettle'],
   hint: [
     { from: 'odile', day: [22, 29], line: 'Perrin’s bought a gross of spoons. Nobody’s asked for a gross of spoons. I’d be worried, if I worried.' },
-    { from: 'osric', day: [61, 79], line: 'THAT PERRIN OF YOURS. They’re coming back on the eightieth, about eight. WITH ONE SPOON. I said, what happened to the others? They went PINK.' },
+    { from: 'osric', day: [41, 59], line: 'THAT PERRIN OF YOURS. They’re coming back on the sixtieth, about eight. WITH ONE SPOON. I said, what happened to the others? They went PINK.' },
   ],
   moments: [
     {
-      id: 'market', day: 30, hours: [7.6, 9.4], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
+      id: 'market', day: 30, hours: [7.6, 9.4], where: 'at Nettle’s stall, on the Fish Quay', at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
       cast: { nettle: BACK, perrin: [-0.7, 1.1] }, props: { gross: [grossOfSpoons, [-1.5, 0, 0.7], 17, { block: 0.4 }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { turn: 'perrin', at: 'nettle' }, { clip: 'perrin', name: 'hawk', hold: 4 }, { say: 'perrin', text: 'Sixty-one people, friend, and thirty spoons! That’s not a shortage. That’s a MARKET!', loud: true }, { say: 'nettle', text: 'We share.' }, { say: 'perrin', text: 'Nobody shares a spoon!' },
@@ -27,7 +27,7 @@ export default {
       seen: 'Perrin went over the canal to sell sixty-one people a spoon each. Nettle gave them soup, and wanted the spoon back.',
     },
     {
-      id: 'penny', day: 60, hours: [7.6, 9.4], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
+      id: 'penny', day: 40, hours: [14.5, 16.5], where: 'at Nettle’s stall, on the Fish Quay', at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
       cast: { nettle: BACK, perrin: [-0.5, 1.0], osric: [2.4, 1.9] }, props: { gross: [grossOfSpoons, [-1.4, 0, 0.7], 17, { block: 0.4 }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { turn: 'perrin', at: 'nettle' }, { clip: 'nettle', name: 'work', hold: true }, { clip: 'perrin', name: 'hawk', hold: true }, { say: 'perrin', text: 'Tuppence! …A penny! …Free!', loud: true }, { say: 'nettle', text: 'We’ve got a spoon, love.' }, { say: 'perrin', text: 'I’ll give YOU a penny!', loud: true }, { wait: 0.6 },
@@ -36,7 +36,7 @@ export default {
       seen: 'Perrin’s spoons are down to less than nothing. Osric Thole wanted to know if Perrin was selling or staying.',
     },
     {
-      id: 'whose', day: 80, hours: [7.6, 9.4], at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
+      id: 'whose', day: 60, hours: [7.6, 9.4], where: 'at Nettle’s stall, on the Fish Quay', at: QUAY, when: (T) => T.low && T.here('nettle') && T.here('perrin'),
       cast: { nettle: BACK, perrin: [-0.2, 2.6], osric: [3.1, 1.7] }, props: { spoon: [spoon, 'perrin', 0, { hand: 'R' }] },
       play: [
         { turn: 'nettle', at: [0, 4] }, { clip: 'nettle', name: 'work', hold: true }, { turn: 'perrin', at: 'nettle' }, { say: 'perrin', text: 'Friend! One owner, hardly bent, and at a price that — no.' }, { clip: 'perrin', name: 'no' }, { wait: 0.6 }, { say: 'perrin', text: 'Fine silver. Finest. No.' }, { hinge: true },
@@ -67,25 +67,26 @@ export default {
       missed: { state: { spoon: 'sold' } },
     },
     {
-      id: 'eel', day: 96, hours: [12, 14], at: (T) => (T.S?.spoon === 'sold' ? STALL : QUAY), when: (T) => T.here('perrin') && !!T.S.spoon && (T.S.spoon === 'sold' || (T.low && T.here('nettle'))),
-      cast: (T) => (T.S.spoon === 'sold' ? { perrin: [0, 0] } : { nettle: BACK, perrin: [-1.55, -1.5] }),
+      id: 'eel', day: 96, hours: [12, 14], where: 'at Perrin’s stall, on the plaza', at: STALL, when: (T) => T.here('perrin') && !!T.S.spoon && (T.S.spoon === 'sold' || T.here('nettle')),
+      cast: (T) => (T.S.spoon === 'sold' ? { perrin: [0, 0] } : { nettle: [0.35, 0.1], perrin: [-1.75, -0.85] }), props: (T) => (T.S.spoon === 'sold' ? {} : { pot: [soupPot, [-0.05, 0.98, -0.72], 0] }),
       play: (T) => (T.S.spoon === 'sold' ? [
-        { turn: 'perrin', at: [-4, -10] }, { clip: 'perrin', name: 'weigh', hold: 2 }, { say: 'perrin', text: 'Spoon, friend? Guaranteed for…' }, { wait: 1.6 }, { say: 'perrin', text: 'It’s a spoon.' }, { wait: 1 }, { clip: 'perrin', name: 'behind', hold: 4 }, { say: 'perrin', text: 'I’m not asking anything for it. I’m only telling you that it’s here.' },
+        { turn: 'perrin', at: [-3, -9] }, { clip: 'perrin', name: 'weigh', hold: 2 }, { say: 'perrin', text: 'Spoon, friend? Guaranteed for…' }, { wait: 1.6 }, { say: 'perrin', text: 'It’s a spoon.' }, { wait: 1 }, { clip: 'perrin', name: 'behind', hold: 4 }, { say: 'perrin', text: 'I’m not asking anything for it. I’m only telling you that it’s here.' },
       ] : [
-        { turn: 'nettle', at: [0, 4] }, { turn: 'perrin', at: [-1.2, 4] }, { clip: 'nettle', name: 'work', hold: true }, { clip: 'perrin', name: 'hawk', hold: true }, { say: 'perrin', text: 'EEL! Lovely eel! It’s only ever eel!', loud: true }, { say: 'nettle', text: 'You needn’t shout. It’s free.' }, { wait: 0.5 },
+        { turn: 'nettle', at: [-3, -9] }, { turn: 'perrin', at: [-3, -9] }, { clip: 'nettle', name: 'work', hold: true }, { clip: 'perrin', name: 'hawk', hold: true }, { say: 'perrin', text: 'EEL! Lovely eel! It’s only ever eel!', loud: true }, { say: 'nettle', text: 'You needn’t shout. It’s free.' }, { wait: 0.5 },
         { say: 'perrin', text: 'It’s FREE!', loud: true }, { wait: 0.8 }, { clip: 'perrin', name: 'heartfelt', hold: 3 }, { say: 'perrin', text: 'That’s the best line I’ve ever had.' }, { clip: 'nettle', name: 'laugh', hold: 2 },
       ]),
-      seen: (T) => (T.S.spoon === 'sold' ? 'Perrin has one spoon left, and has stopped asking anything for it.' : 'Perrin was behind Nettle’s stall, shouting that the soup was free. They’ve never had such a good line.'),
+      seen: (T) => (T.S.spoon === 'sold' ? 'Perrin has one spoon left, and has stopped asking anything for it.' : 'Nettle’s pot is on Perrin’s stall, and Perrin was behind it, shouting that it was free. They’ve never had such a good line.'),
     },
   ],
   end: (T) => (!T.S.spoon ? null : T.S.spoon === 'sold' ? 'left' : T.S.spoon),
   ends: {
     left: { line: 'Perrin offered Nettle a spoon, over the canal, for tuppence. Nettle asked a question about the guarantee.', epilogue: 'Perrin Fallow kept one spoon back, at the end. If anybody asked what was wrong with it, Perrin said the guarantee.' },
-    given: { line: 'Perrin Fallow has put a spoon on Nettle’s counter, and said nothing about it. People have been round to see if they’re ill.', epilogue: 'There were two spoons in Nettle’s jar, at the end. Nobody could say what the second one had cost, and Perrin said that was the whole idea.' },
+    given: { line: 'Perrin Fallow has put a spoon on Nettle’s counter, and said nothing about it. People have been round to see if they’re ill.', epilogue: 'There were two spoons in Nettle’s pot, at the end. Nobody could say what the second one had cost, and Perrin said that was the whole idea.' },
     lost: { line: 'There’s a bowl out on the Fish Quay with a spoon in it, and nobody has liked to move it.', epilogue: 'There was always one bowl left out, on the Fish Quay, with a spoon in it. It was guaranteed for life.' },
-    mine: { line: 'Perrin Fallow has guaranteed something for life, and been asked whose, and answered.', epilogue: 'Perrin Fallow was never not selling, except at one stall, on the Fish Quay, where they shouted the price all day long, and the price was nothing.' },
+    mine: { line: 'Perrin Fallow has guaranteed something for life, and been asked whose, and answered.', epilogue: 'Perrin Fallow was never not selling, except at one stall, with a pot on it, where they shouted the price all day long, and the price was nothing.' },
   },
   after: (T) => {
-    const { S } = T; if (T.low && ['given', 'mine'].includes(S.spoon)) { T.leave('jar', spoonJar, [-78.95, -1.7, -6.82], 0.3); T.habit('perrin', [13, 15.4], [-76.85, -7.5], { face: [-77, 0], clip: 'hawk' }); }
+    const { S } = T; if (T.G.day > 96 && ['given', 'mine'].includes(S.spoon)) T.leave('pot', soupPot, [STALL[0] - 0.05, 0.98, STALL[1] - 0.72], 0);
+    if (T.low && ['given', 'mine'].includes(S.spoon)) { T.leave('jar', spoonJar, [-78.95, -1.7, -6.82], 0.3); if (T.G.day < 78) T.habit('perrin', [13, 15.4], [-76.85, -7.5], { face: [-77, 0], clip: 'hawk' }); }
   },
 };

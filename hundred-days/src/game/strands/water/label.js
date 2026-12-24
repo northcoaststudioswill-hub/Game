@@ -5,7 +5,7 @@
  *
  * S.parcel: 'back' (over the rail again, and out of the canal again) | 'open' | 'kept' (Dob has it, and it's expected)
  */
-import { hookParcel, netPole, parcel, shelfParcel, splash, towelRail } from './props.js';
+import { crateShop, hookParcel, netPole, parcel, shelfParcel, splash, towelRail } from './props.js';
 
 const RAIL = [-49.3, 1.25]; // on the bridge, the town half of it, looking down the canal
 
@@ -17,7 +17,7 @@ export default {
   ],
   moments: [
     {
-      id: 'ropes', day: 30, hours: [14.6, 16.4], at: [-57.4, 0.4], when: (T) => T.low && T.here('dob') && T.here('marrow'),
+      id: 'ropes', day: 30, hours: [14.6, 16.4], where: 'at Bridge Foot, over the canal', at: [-57.4, 0.4], when: (T) => T.low && T.here('dob') && T.here('marrow'),
       cast: { dob: [-4.6, 1.6], marrow: [-1.0, 2.1] }, props: { parcel: [parcel, 'dob'] },
       play: [
         { turn: 'marrow', at: [0.8, 0] }, { go: 'dob', to: [0.7, -0.2], face: [9, -0.4] }, { wait: 1.8 }, { say: 'marrow', text: 'Where are you off to?' }, { say: 'dob', text: 'Checking the ropes.' }, { wait: 0.8 }, { say: 'marrow', text: 'There’s no ropes on a bridge.' }, { wait: 1.2 }, { say: 'dob', text: 'That’s what I’m checking.' },
@@ -26,7 +26,7 @@ export default {
       seen: 'Dob Farrow walked as far as the bridge, with a parcel, and looked at it, and walked back. They said they were checking the ropes.',
     },
     {
-      id: 'bank', day: 40, hours: [7, 9], at: [-46.2, 0.9], when: (T) => T.low && T.here('dob') && T.here('tamsin') && T.here('fen'),
+      id: 'bank', day: 40, hours: [7, 9], where: 'on the west bridge', at: [-46.2, 0.9], when: (T) => T.low && T.here('dob') && T.here('tamsin') && T.here('fen'),
       cast: { dob: [-8.0, -0.6], tamsin: [11, -0.6] }, props: { parcel: [parcel, 'dob'] },
       play: [
         { go: 'dob', to: [0.1, 0.1], face: [4, 0] }, { clip: 'dob', name: 'setDown', hold: 1.4 }, { put: 'parcel', at: [0.75, 0, 0.1], yaw: 20 }, { wait: 0.6 }, { all: [{ go: 'dob', to: [-10.6, 1.9], run: true, face: [0, 0] }, { go: 'tamsin', to: [1.7, 0.1], face: 'parcel' }] }, { say: 'tamsin', text: 'That’s a PARCEL.', loud: true }, { clip: 'tamsin', name: 'gather', hold: 1.6 },
@@ -35,11 +35,11 @@ export default {
       seen: 'Dob got the parcel all the way over the bridge, and put it down, and ran. Tamsin found it. It’s for the young Mender, for when they’ve dried their hands.',
     },
     {
-      id: 'rail', day: 40, hours: [20.8, 22.6], at: RAIL, when: (T) => T.low && T.here('dob') && T.here('fen') && T.here('tamsin'),
+      id: 'rail', day: 40, hours: [17.4, 19.4], where: 'on the west bridge', at: RAIL, when: (T) => T.low && T.here('dob') && T.here('fen') && T.here('tamsin'),
       cast: { fen: [0, 0], dob: [-7.6, 2.0] }, props: { parcel: [parcel, 'fen'], net: [netPole, [-7.2, 0, 2.2], 0], splash: [splash, [0, -2.42, 1.9], 0] },
       play: [
-        { hide: 'splash' }, { hide: 'net' }, { turn: 'fen', at: [0, 6] }, { turn: 'dob', at: [0, 0] }, { wait: 1.4 }, { say: 'fen', text: '“When they’ve dried their hands.”' }, { wait: 1.4 }, { say: 'fen', text: 'I threw you in. I threw you in my first YEAR.' }, { wait: 0.8 }, { put: 'parcel', at: [0, 1.05, 0.62], yaw: 0, t: 0.8 }, { hinge: true },
-        { clip: 'fen', name: 'exchange', hold: 1.2 }, { put: 'parcel', at: [0, -1.5, 1.9], yaw: 70, t: 0.75 }, { show: 'splash' }, { sound: 'splash' }, { wait: 0.6 }, { hide: 'splash' }, { clip: 'fen', name: 'rubHands', hold: 3 }, { say: 'fen', text: 'There.' }, { wait: 0.6 }, { all: [{ go: 'fen', to: [9, -1.2] }, { put: 'parcel', at: [-5.1, -1.5, 2.6], yaw: 230, t: 6 }] },
+        { hide: 'splash' }, { hide: 'net' }, { turn: 'fen', at: [0, 6] }, { turn: 'dob', at: [0, 0] }, { wait: 1.4 }, { say: 'fen', text: '“When they’ve dried their hands.”' }, { wait: 1.4 }, { say: 'fen', text: 'I threw you in. I threw you in my first YEAR.' }, { wait: 0.8 }, { hinge: true },
+        { clip: 'fen', name: 'exchange', hold: 0.7 }, { put: 'parcel', at: [0.1, 1.15, 0.75], yaw: 20, t: 0.4 }, { put: 'parcel', at: [0, -1.5, 1.9], yaw: 70, t: 0.75 }, { show: 'splash' }, { sound: 'splash' }, { wait: 0.6 }, { hide: 'splash' }, { clip: 'fen', name: 'rubHands', hold: 3 }, { say: 'fen', text: 'There.' }, { wait: 0.6 }, { all: [{ go: 'fen', to: [9, -1.2] }, { put: 'parcel', at: [-5.1, -1.5, 2.6], yaw: 230, t: 6 }] },
         { show: 'net' }, { clip: 'dob', name: 'gather', hold: 1.6 }, { put: 'parcel', at: [-7.2, 1.0, 2.3], yaw: 280, t: 1.2 }, { put: 'parcel', in: 'dob', hand: 'B' }, { hide: 'net' }, { wait: 1 }, { say: 'dob', text: 'Hello again.' },
       ],
       hinge: {
@@ -67,15 +67,15 @@ export default {
       missed: { state: { parcel: 'back' } },
     },
     {
-      id: 'hands', day: 90, hours: [7.2, 9.2], at: (T) => (T.S?.parcel === 'open' ? 'mender' : [-82.4, -5.9]), when: (T) => !!T.S.parcel && T.here(T.S.parcel === 'open' ? 'fen' : 'dob') && (T.S.parcel === 'open' || T.low),
-      cast: (T) => (T.S.parcel === 'open' ? { fen: [0.2, 0.5] } : T.S.parcel === 'kept' ? { dob: [0, -1.65], nettle: [0.5, 0.9] } : { dob: [0.2, 0.6], mina: [1.7, 1.2] }),
-      props: (T) => (T.S.parcel === 'open' ? {} : { parcel: [parcel, 'dob'] }),
+      id: 'hands', day: 90, hours: [7.2, 9.2], at: (T) => (T.S?.parcel === 'open' ? 'mender' : [-61.2, 3.2]), when: (T) => !!T.S.parcel && T.here(T.S.parcel === 'open' ? 'fen' : 'dob') && (T.S.parcel === 'open' || T.low),
+      cast: (T) => (T.S.parcel === 'open' ? { fen: [0.2, 0.5] } : T.S.parcel === 'kept' ? { dob: [0, 0], nettle: [1.9, 0.3] } : { dob: [0, 0], mina: [1.8, 0.3] }),
+      props: (T) => (T.S.parcel === 'open' ? {} : { shop: [crateShop(T.S.parcel === 'kept'), [0.85, 0, 0.15], 0, { block: 0.4 }] }),
       play: (T) => ({
         open: [{ turn: 'fen', at: [4, 0] }, { clip: 'fen', name: 'rubHands', hold: 4 }, { wait: 1.4 }, { say: 'fen', text: 'Seven. Eight.' }, { wait: 1.2 }, { say: 'fen', text: 'Between the fingers. All right. I AM.' }, { wait: 1.4 }, { clip: 'fen', name: 'nod' }, { say: 'fen', text: 'Next!', loud: true }],
-        kept: [{ put: 'parcel', at: [0.3, 0.92, -0.95], yaw: 12 }, { turn: 'dob', at: [0, 4] }, { turn: 'nettle', at: 'dob' }, { clip: 'nettle', name: 'point', hold: 2 }, { say: 'nettle', text: 'What d’you want for that one?' }, { say: 'dob', text: 'It isn’t for sale.' }, { say: 'nettle', text: 'Who’d buy it?' }, { wait: 0.8 }, { clip: 'dob', name: 'heartfelt', hold: 3 }, { say: 'dob', text: 'It’s EXPECTED.' }],
+        kept: [{ turn: 'dob', at: 'nettle' }, { turn: 'nettle', at: 'dob' }, { clip: 'nettle', name: 'point', hold: 2 }, { say: 'nettle', text: 'What d’you want for that one?' }, { say: 'dob', text: 'It isn’t for sale.' }, { say: 'nettle', text: 'Who’d buy it?' }, { wait: 0.8 }, { clip: 'dob', name: 'heartfelt', hold: 3 }, { say: 'dob', text: 'It’s EXPECTED.' }],
         back: [{ turn: 'dob', at: 'mina' }, { turn: 'mina', at: 'dob' }, { say: 'mina', text: 'Is that the same one, dear?' }, { say: 'dob', text: 'That’s twice. That’s not a parcel. That’s a cat.' }, { wait: 1.6 }, { say: 'dob', text: 'It’s dry inside. I’ve kept it dry inside.' }],
       }[T.S.parcel] || []),
-      seen: (T) => ({ open: 'Fen washed their hands this morning, with nobody else in the room. They came out drying between the fingers.', kept: 'There’s a parcel on Dob’s stall that isn’t for sale. It’s expected.', back: 'Dob has got the parcel back. They say it isn’t a parcel, it’s a cat.' }[T.S.parcel]),
+      seen: (T) => ({ open: 'Fen washed their hands this morning, with nobody else in the room. They came out drying between the fingers.', kept: 'The quay’s gone, and Dob has brought the shop up to the bridge. It’s one crate, and one parcel, and it isn’t for sale. It’s expected.', back: 'Dob has got the parcel back. They say it isn’t a parcel, it’s a cat.' }[T.S.parcel]),
     },
   ],
   end: (T) => ({ back: 'left', open: 'open', kept: 'kept' }[T.S.parcel] || null),
@@ -87,6 +87,7 @@ export default {
   },
   after: (T) => {
     const p = T.S.parcel; if (p === 'open') T.leave('towel', towelRail, 'mender', 0, { pos: [-0.9, -1.5] });
-    if (T.low && p === 'kept') T.leave('shelf', shelfParcel, [-81.75, -1.7, -6.8], 0.15); if (T.low && p === 'back') T.leave('hook', hookParcel, [-81.35, -0.75, -6.62], 0);
+    if (!T.low || !p || p === 'open') return; if (T.G.day >= 80) return void T.leave('shop', crateShop(p === 'kept'), [-60.35, 3.35], Math.PI / 2, { block: 0.4 }); // (the grey has the quay by then)
+    if (p === 'kept') T.leave('shelf', shelfParcel, [-81.75, -1.7, -6.8], 0.15); else T.leave('hook', hookParcel, [-81.35, -0.75, -6.62], 0);
   },
 };
