@@ -761,6 +761,7 @@ export class Foe extends Rig {
     this.dd = V();
   }
   blade(L, w, curve, col = 0xfff6e2, o = {}) {
+    this.long = max(this.long || 0, L * 0.95); // see hold(): the end of it does not go through the floor
     const s = new THREE.Group();
     s.add(part(bladeGeo(L, w, curve, o.hook || 0), this.m(col, { shade: 0xffb59a, glow: 0.4 })));
     s.add(part(new THREE.CylinderGeometry(0.04, 0.045, o.grip || 0.3, 6), this.m(0x2a1330), { p: [0, -(o.grip || 0.3) / 2, 0] }));

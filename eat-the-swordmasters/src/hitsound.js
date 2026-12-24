@@ -159,11 +159,11 @@ export const hitSound = (tone, nz, rnd) => {
         nz(t, 0.02, 5200, { g: 0.4, a: 0.001 });
         if (w === 'reply') tone(1568 * p, t + 0.11, 0.4, { g: 0.12, a: 0.002 });
       } else if (w === 'penance' || w === 'oar') {
-        tone(82 * p, t, 0.55, { f2: 34, g: 0.8, a: 0.001 });
-        nz(t, 0.3, w === 'oar' ? 900 : 500, { f2: 160, g: 0.6, q: 0.8, a: 0.002 });
+        tone(82 * p, t, 0.55, { f2: 34, g: 0.5, a: 0.001 });
+        nz(t, 0.3, w === 'oar' ? 900 : 500, { f2: 160, g: 0.42, q: 0.8, a: 0.002 });
         if (w === 'oar') nz(t + 0.05, 0.4, 600, { f2: 2000, g: 0.26, q: 1.4, a: 0.08 });
       } else if (w === 'clapper') {
-        [1, 2.1, 2.9].forEach((m, i) => tone(147 * m * p, t, 1.1 - i * 0.24, { g: 0.42 / (i + 1), a: 0.002 }));
+        [1, 2.1, 2.9].forEach((m, i) => tone(147 * m * p, t, 1.1 - i * 0.24, { g: 0.28 / (i + 1), a: 0.002 }));
       } else if (w === 'pair') {
         for (const d of [0, 0.07]) nz(t + d, 0.06, 4600 * (1 + d * 4), { f2: 1700, g: 0.5, q: 1, a: 0.001 });
         tone(880 * p, t + 0.07, 0.3, { g: 0.12, w: 'triangle' });
@@ -186,7 +186,7 @@ export const hitSound = (tone, nz, rnd) => {
         tone(220 * p, t, 0.3, { f2: 98, g: 0.36, a: 0.002 });
       }
       if (far) nz(t + 0.05, 0.5, 1600, { f2: 500, g: 0.24, q: 2.4, a: 0.12 }); // going away
-      if (o.why === 'last') tone(110 * p, t, 0.8, { f2: 55, g: 0.4, a: 0.004 });
+      if (o.why === 'last') tone(110 * p, t, 0.8, { f2: 55, g: 0.24, a: 0.004 });
     },
     // two heavy blows that met: it grinds, and somebody is going to give
     hitlock(t, p) {
