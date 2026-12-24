@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLOBAL, NOISE } from './materials.js';
 
 export const QUALITY = {
-  high:   { pixelRatio: 2, shadow: 2048, aa: true, shadowType: THREE.PCFSoftShadowMap },
+  high:   { pixelRatio: 2, shadow: 2048, aa: true, shadowType: THREE.PCFShadowMap },
   mobile: { pixelRatio: 1.5, shadow: 1024, aa: true, shadowType: THREE.PCFShadowMap },
 };
 

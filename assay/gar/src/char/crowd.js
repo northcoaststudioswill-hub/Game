@@ -34,13 +34,17 @@ export function lighten(c) {
   const rigid = new Map();
   c.root.traverse(o => {
     if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.children.length || !o.parent || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
-    const key = o.parent.uuid + '|' + o.material.uuid;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const bit = o.geometry.boundingSphere.radius < 0.055;   /* too small to throw a shadow of its own (lod.js): gathered with its like */
+    const key = o.parent.uuid + '|' + o.material.uuid + '|' + bit;
     if (!rigid.has(key)) rigid.set(key, []);
     rigid.get(key).push(o);
   });
   for (const list of rigid.values()) {
     if (list.length < 2) continue;
     const parts = list.map(o => { o.updateMatrix(); const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrix); return g; });
+    // a piece with no uv is given none to speak of: noughts, which is what the shader was reading for it anyway. (For want of it on the
+    // blade itself nothing on a sword was ever gathered: thirteen pieces to each, a hundred to a battle)
+    if (parts.some(g => g.attributes.uv)) for (const g of parts) if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     // only what every part carries can be merged
     const common = Object.keys(parts[0].attributes).filter(k => parts.every(g => g.attributes[k] && g.attributes[k].itemSize === parts[0].attributes[k].itemSize));
     if (!common.includes('position') || !common.includes('normal')) continue;
@@ -50,7 +54,7 @@ export function lighten(c) {
     try { geo = mergeGeometries(parts, false); } catch { geo = null; }
     if (!geo) continue;
     const m = new THREE.Mesh(geo, list[0].material);
-    m.name = (list[0].name || 'part') + '+'; m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
+    m.name = (list[0].name || 'part') + '+'; m.castShadow = list[0].castShadow && list[0].geometry.boundingSphere.radius >= 0.055; m.receiveShadow = list[0].receiveShadow;
     list[0].parent.add(m);
     for (const o of list) { o.parent.remove(o); o.geometry.dispose(); }
   }

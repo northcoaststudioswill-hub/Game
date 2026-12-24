@@ -210,6 +210,7 @@ function kaelFace() {
     if (c.parry || a.name === 'turn' || (h && a.t <= h[0] - 0.14)) return 'strike';
     if (a.name === 'plunge' || a.name === 'divekick') return 'shout';
   }
+  if (G.mode === 'fight' && G.ours) { let f = null; for (const [t, x] of OURS_DOWN) if (G.ours.t >= t) f = x; if (f) return f; }
   if (G.mode === 'fight') { const D = watching(); if (D) { let f = null; for (const [t, x] of WATCHED) if (D.bt >= t) f = x; if (f) return f; } }   /* they are running, and he is not glad of it */
   const L = lineFaceNow();
   if (G.mode !== 'fight') return L || 'mask';                             // among them, he wears their face
@@ -1172,16 +1173,16 @@ async function enterRoom(i, resumed = false) {
   const day = SET ? SET.cardDay : `${room.night ? 'NIGHT' : 'DAY'} ${dayWord(room.day).toUpperCase()}`;
   const note = (t) => `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">${t}</p>`;
   if (room.kind === 'fight') {
-    G.enc = 'room'; room.done = false; room.gap = 0; room.next = 0; room.spawned = 0; room.side = 0; room.felled0 = run.felled; room.shout = 0; G.last = null; room.zoom0 = null;
+    G.enc = 'room'; room.done = false; room.gap = 0; room.next = 0; room.spawned = 0; room.side = 0; room.felled0 = run.felled; room.shout = 0; G.last = null; G.ours = null; room.zoom0 = null;
     G.ring.max = room.pressure || 1;
     room.began = G.t; room.hp0 = K.hp;
     if (G.mods.dawnFury) K.fury = Math.max(K.fury, G.mods.dawnFury);
     if (room.allies) spawnAllies(Math.min(room.allies, G.vpool.length));
     const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
-    if (room.type === 'battle' && K.c.expr) for (const _ of K.c.expr.warmSome(['bare', 'lowered'], renderer)) await yieldFrame();   /* for when their line goes (kaelWatches) */
+    if ((room.type === 'battle' || room.allies) && K.c.expr) for (const _ of K.c.expr.warmSome(['bare', 'lowered'], renderer)) await yieldFrame();   /* for when their line goes (kaelWatches) */
     if (qName !== 'mobile' && qName !== 'test' && room.roster.length > first) { if (!FALLEN) { FALLEN = makeFallen(scene); warmAll(); } for (const f of G.pool) if (!f.sifted) { f.sifted = true; const was = f.c.root.visible; f.c.root.visible = true; { const t = performance.now(); FALLEN.ready(f.c); FALLEN.took = (FALLEN.took || 0) + performance.now() - t; } f.c.root.visible = was; await yieldFrame(); } }
     for (let k = 0; k < first; k++) spawnFoe(room.roster[room.spawned], k, first);
-    room.side = 1;
+    room.side = 1; if (room.type === 'battle' && !SET) formUp();
     if (SET) { ui.foe(...SET.foe); ui.place(...SET.place); room.t0 = null; room.vi = 0; room.waved = false; for (const k of ['bfury', 'bhalf', 'bhurt']) G.said.delete(k); }
     else { ui.foe('House Teal', 'Cadets', 'Still standing'); ui.place(`Day ${dayWord(room.day)}`, A.name); }
     await wait(0.25);
@@ -1200,7 +1201,7 @@ async function enterRoom(i, resumed = false) {
       startFight(); room.t0 = G.t; return;
     }
     Audio.play(room.time === 'dawn' ? 'dawn' : 'horn', room.type === 'battle' ? 0 : 3); if (room.time === 'thunder') setTimeout(() => G.world.lightning({ near: false }), 900);
-    ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}${HOUR_WORD[room.time] ? ', ' + HOUR_WORD[room.time] : ''}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
+    G.mode = 'intro'; G.skipShot = false;   /* and a press goes straight in */ ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}${HOUR_WORD[room.time] ? ', ' + HOUR_WORD[room.time] : ''}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
     {   /* a breath before the day starts: who has come, by what kind of day it is; and then over his shoulder, toward them (OURS). Heights are off the ground under each of them: the banks slope */
       let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
       let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1, H = (x, z) => G.world.height(x, z); dx /= l; dz /= l;
@@ -1209,12 +1210,12 @@ async function enterRoom(i, resumed = false) {
       const best = (mk, q) => (open(mk(1), q) >= open(mk(-1), q) - 0.3 ? 1 : -1), lead = room.type === 'blade' && G.foes.find(f => f.kind === 'd');
       if (lead) { const w = best(k => closeUp(lead, 2.9, k * 0.9, 0)[0], lead.pos.toArray()); G.cam.cut(closeUp(lead, 2.9, w * 0.9, -0.05), closeUp(lead, 2.2, w * 0.55, 0), 1.6); cue(lead, { look: () => K.headPos(), face: 'cool' }); }
       else { const q = [fx, H(fx, fz) + (room.type === 'battle' ? 1.2 : 1.05), fz], mk = room.type === 'battle' ? (k) => from(fx, fz, 2.4, k * 7.4, 2.3, 1.2) : (k) => from(fx, fz, 5.6, k * 1.3, 0.6), w = best(mk, q), a = mk(w); G.cam.cut([a, q], [a.map((v, i) => v + (q[i] - v) * (i === 1 ? 0 : 0.14)), q], 1.6); }
-      for (const f of G.foes) if (f !== lead) f.move.set(-dx * 0.45, -dz * 0.45);   /* they are already on their way; the one who has been taught stands */
+      for (const f of G.foes) if (f !== lead) f.move.set(-dx * 0.45, -dz * 0.45); K.pose = 'low'; for (const f of G.allies) f.pose = f.after;   /* they are already on their way; the one who has been taught stands */
       const c = G.cam.shot, ky = H(K.pos.x, K.pos.z), mx = K.pos.x + dx * l * 0.6, mz = K.pos.z + dz * l * 0.6, look = [mx, (ky + H(mx, mz)) / 2 + 1.25, mz];
-      beat(1.35, () => { if (G.cam.shot === c && G.room === room) { const v = (k) => from(K.pos.x, K.pos.z, 5.4, k * 2.0, 2.3, 1.3), w = best(v, look); G.cam.cut([v(w), look], [from(K.pos.x, K.pos.z, 4.4, w * 1.6, 2.05, 1.2), look], 2.0); } });
+      beat(1.35, () => { if (G.cam.shot === c && G.room === room) { const v = (k) => from(K.pos.x, K.pos.z, 5.4, k * 2.0, 2.3, 1.3), w = best(v, look); G.cam.cut([v(w), look], [from(K.pos.x, K.pos.z, 4.4, w * 1.6, 2.05, 1.2), look], 2.0); squareUp(room, dx, dz); } });
     }
-    await wait(2.9);
-    for (const f of G.foes) { f.move.set(0, 0); G.cue.delete(f); }
+    await wait(room.type === 'battle' ? 4.5 : 3.0);
+    for (const f of G.foes) { f.move.set(0, 0); G.cue.delete(f); } for (const f of [K, ...G.allies]) f.pose = null;
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
   else if (room.kind === 'pairing') pairingRoom(day, A, i === 0);
@@ -1223,6 +1224,32 @@ async function enterRoom(i, resumed = false) {
   else if (room.kind === 'night') nightRoom(room);
   else if (room.kind === 'stack') stackRoom(room);
   else fordRoom();
+}
+// drawn up behind the dark: Teal in a file across the way they came, whoever leads them a step back; Violet either side of Kael, with ground between the two
+function formUp() {
+  const K = G.kael, W = G.world, n = G.foes.length; if (!n) return; let x = 0, z = 0; for (const f of G.foes) { x += f.pos.x / n; z += f.pos.z / n; }
+  const l = Math.hypot(x - K.pos.x, z - K.pos.z) || 1, dx = (x - K.pos.x) / l, dz = (z - K.pos.z) / l, ok = (a, b) => W.walkable(a, b) && W.waterDepth(a, b) < 0.5 && !W.blockers.some(t => Math.hypot(t[0] - a, t[1] - b) < t[2] + 0.4);
+  for (let k = l; k < 7.6 && ok(x + dx * 0.4, z + dz * 0.4); k += 0.4) { x += dx * 0.4; z += dz * 0.4; }
+  const put = (f, a, b) => { f.pos.set(a, 0, b); f.facing = Math.atan2(K.pos.x - x, K.pos.z - z) + (f.team === 'teal' ? 0 : Math.PI); f.place(); f.anim.replant(); f.anim.cape?.teleport(); }, taken = [K.pos], room = (a, b) => ok(a, b) && !taken.some(p => Math.hypot(p.x - a, p.z - b) < 0.95);
+  const side = (f) => (f.pos.x - x) * -dz + (f.pos.z - z) * dx;
+  G.allies.forEach((f, i) => { for (const s of [[1.4, -1.4, 2.7][i % 3], 1.4, -1.4, 2.7, -2.7, 3.8, -3.8]) { const a = K.pos.x - dz * s - dx * 0.35, b = K.pos.z + dx * s - dz * 0.35; if (room(a, b)) { put(f, a, b); break; } } taken.push(f.pos); });
+  G.foes.slice().sort((a, b) => side(a) - side(b)).forEach((f, i) => { const s0 = (i - (n - 1) / 2) * 1.25, back = f.kind === 'f' ? 1.0 : (i % 2) * 0.35; for (const k of [1, 0.75, 0.5, 1.25, 0.25]) for (const e of [0, 0.7, -0.7]) { const a = x - dz * s0 * k + dx * (back + e), b = z + dx * s0 * k + dz * (back + e); if (room(a, b) && Math.hypot(a - K.pos.x, b - K.pos.z) > 4.4) { put(f, a, b); taken.push(f.pos); return; } }
+    for (let r = 0.9; r < 4.5; r += 0.5) for (let j = 0; j < 14; j++) { const a = x + Math.sin(j * 0.449) * r, b = z + Math.cos(j * 0.449) * r; if (room(a, b) && Math.hypot(a - K.pos.x, b - K.pos.z) > 4.4) { put(f, a, b); taken.push(f.pos); return; } }   /* wherever there is room near the rest of them */ taken.push(f.pos); });
+}
+// The two sides, before it (OURS). Violet has been standing about in the way each of them stands about; the blades come up one after another. Teal, who had been
+// walking, stops, not all at once. In a battle there is then one look from the side at the ground there still is between them; and Kael's comes up last
+function squareUp(room, dx, dz) {
+  const K = G.kael, big = room.type === 'battle', c = G.cam.shot, on = (s, fn) => { const e = G.t + s, k = () => { if (G.room !== room || G.mode === 'fight' || G.mode === 'hub') return; if (G.t >= e) fn(); else setTimeout(k, 30); }; k(); };
+  G.allies.forEach((f, i) => on(0.2 + i * 0.27, () => { f.pose = null; Audio.play('laid', 0.5); }));
+  G.foes.forEach((f, i) => on((big ? 0.95 : 0.8) + ((i * 5) % 7) * 0.08, () => f.move.set(0, 0)));
+  on(big ? 2.35 : 1.0, () => { K.pose = null; Audio.play('laid', 0.9); });
+  if (big) beat(1.35, () => { if (G.cam.shot !== c || G.room !== room) return;
+    const H = (x, z) => G.world.height(x, z), all = [K, ...G.allies, ...G.foes].filter(f => f.c.root.visible), u = all.map(f => (f.pos.x - K.pos.x) * dx + (f.pos.z - K.pos.z) * dz), lo = Math.min(...u), hi = Math.max(...u), mid = (lo + hi) / 2, half = (hi - lo) / 2, T = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+    const mx = K.pos.x + dx * mid, mz = K.pos.z + dz * mid, far = (s) => all.reduce((m, f, i) => Math.max(m, (Math.abs(u[i] - mid) + 0.75) / T + ((f.pos.x - mx) * -dz + (f.pos.z - mz) * dx) * s), 5), D = { 1: far(1), [-1]: far(-1) }, y0 = Math.max(H(mx, mz), (H(K.pos.x, K.pos.z) + H(mx + dx * half, mz + dz * half)) / 2);
+    const at = (s, a, k) => { const c = Math.cos(a), q = Math.sin(a), x = mx + (-dz * c + dx * q) * s * D[s] * k, z = mz + (dx * c + dz * q) * s * D[s] * k; return [x, Math.max(y0 + 1.25, H(x, z) + 0.8), z]; };
+    let way = [1, 0], most = -99; for (const s of [1, -1]) for (const a of [0, 0.35, -0.35, 0.65, -0.65]) { const p = at(s, a, 1); let m = 2.5; for (const t of G.world.blockers) if (!t[3]) m = Math.min(m, offLine(t[0], t[1], [p[0], p[2]], [mx, mz]) - t[2] - 0.3); for (const t of G.world.trees) m = Math.min(m, offLine(t[0], t[1], [p[0], p[2]], [mx, mz]) - 0.8); for (const t of G.world.bushes) m = Math.min(m, offLine(t[0], t[1], [p[0], p[2]], [mx, mz]) - t[2]);
+      m -= Math.abs(a) * 1.2 + Math.max(0, H(p[0], p[2]) - y0 - 0.6) * 2; if (m > most) { most = m; way = [s, a]; } }
+    const q = [mx, y0 + 1.5, mz]; G.cam.cut([at(...way, 1.1), q], [at(...way, 1.0), q], 1.9); });
 }
 // Each kind of day fought in its own way, as he says of them in it (OURS). A patrol darts in and out, and the last of it puts his blade down: 'the last one always
 // looks behind him'. A line keeps its line and strikes by twos until half of it is down, and then it goes: 'they will run for the same reason'. A trained
@@ -3578,8 +3605,20 @@ function skirmish(A, D) {
   G.fx.sparks(r.point, d, 6); if (r.kind === 'blade') G.fx.blood(r.point, d, 4);
   if (r.res !== 'down') return;
   G.fx.dust(D.pos.clone().setY(G.world.height(D.pos.x, D.pos.z) + 0.1), 8);
+  if (D.team !== 'teal') return oursDown(D, A);
   if (D.team === 'teal') { putDown(D, A); const R = G.room; if (R && G.t - (R.shout || 0) > 5) { R.shout = G.t; ENV.pop(SHOUTS[Math.floor(Math.random() * SHOUTS.length)], head(A), ''); } }
 }
+// One of his own is down (OURS: looks and staging; what is said is the line he already had for it, warTick). The fight holds for half a breath. His head goes
+// round to them and for that long it is his own face; whoever is nearest goes and stands over them; the rest see it; and the cadet who did it had not known what it would be like
+function oursDown(D, A) {
+  const K = G.kael; if (G.mode !== 'fight' || G.room?.kind !== 'fight') return; Audio.play('down', 0.9);
+  if (K.alive() && D.pos.distanceTo(K.pos) < 14) { G.ours = { f: D, t: 0 }; G.time.slow = Math.max(G.time.slow, 0.32); }
+  if (A?.ai && A.hp > 0 && A.team === 'teal') { A.ai.scare = Math.max(A.ai.scare, 1.1); A.sayF = { face: 'fear', until: G.t + 1.3 }; }
+  const near = G.allies.filter(f => f !== D && f.alive() && f.state !== 'down' && f.ai).sort((a, b) => a.pos.distanceTo(D.pos) - b.pos.distanceTo(D.pos)); let went = false;
+  for (const f of near) { f.sayF = { face: 'worry', until: G.t + 1.5 }; if (!went && f.pos.distanceTo(D.pos) < 9) went = f.ai.tends(D); }
+}
+const OURS_DOWN = [[0, 'bare'], [0.8, 'strike'], [1.5, null]];
+function seesOurs(K) { const o = G.ours; return o && o.t < 0.95 && o.f.state === 'down' ? _seen.copy(o.f.headPos()) : null; }
 // what a blow sounds like, by what came of it
 function hitSound(r, k = 1) {
   const res = r.res, blade = (r.kind || 'blade') === 'blade';
@@ -4497,7 +4536,7 @@ function loop(now) {
     const walking = G.enc === 'walk' && !G.walk?.foe;
     if (G.enc === 'walk') walkTick(dt * ts, pressed);   // walking, and in the fist fight with Thorne: it is what notices he stays down
     for (const a of walking ? ['jump', 'dodge'] : ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
-    kaelWatches(dt * ts, pressed); bowling(dt * ts);
+    if (G.ours && (G.ours.t += dt * ts) > 1.6) G.ours = null; kaelWatches(dt * ts, pressed); bowling(dt * ts);
     G.ring.now = G.vring.now = G.t; for (const ai of G.ais) ai.update(dt * ts); if (G.enc === 'room') knowTick();
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else if (G.room?.fly) K.hover = true;   /* off the crown of the stack: the boots carry him, and nobody is holding a button */
@@ -4508,7 +4547,7 @@ function loop(now) {
   K.atEase = !!G.ease || (G.enc === 'walk' && !G.walk?.foe);
   // eyes: Kael on the nearest man, every man on Kael
   const near = G.mode === 'fight' ? pickTarget(9) : null;
-  K.anim.look = (G.mode === 'fight' && watched(K)) || (near ? near.headPos() : null); lyingTick(dt * ts);
+  K.anim.look = (G.mode === 'fight' && (seesOurs(K) || watched(K))) || (near ? near.headPos() : null); lyingTick(dt * ts);
   K.c.expr?.update(dt * ts, (G.mode !== 'fight' && cueOf(K)?.face) || kaelFace(), talking(K));
   if (G.mode === 'fight') { for (const f of G.foes) if (f === G.vant || f === G.dorian) carriage(f); }
   else for (const f of [G.vant, G.dorian]) if (f?.c.root.visible) f.c.wear.uTele.value *= Math.exp(-dt * 9);   /* a scene can stop him in the middle of a wind-up: the glow of it does not stay on him */

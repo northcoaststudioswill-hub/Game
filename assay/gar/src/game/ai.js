@@ -267,7 +267,7 @@ export class CadetAI {
   }
   // the others' line has gone, and he is one of those it was standing against. Nobody shouts for it: each lets go of what he was holding
   // himself up with (after: how he stands when it is over), watches them run, looks to `by`, and goes in after them, quicker than he was
-  lifts(by, i = 0) { this.drop(); this.next = null; const w = this.way; this.lift = { by, t: 0, wait: 0.12 + i * 0.13, end: w === 'quick' ? 1.15 : w === 'wall' ? 1.75 : 1.5, sp: this.me.speedMax, on: false, press: 0 }; }
+  lifts(by, i = 0) { this.drop(); if (this.tend) this.tended(); this.next = null; const w = this.way; this.lift = { by, t: 0, wait: 0.12 + i * 0.13, end: w === 'quick' ? 1.15 : w === 'wall' ? 1.75 : 1.5, sp: this.me.speedMax, on: false, press: 0 }; }
   lifted(dt) {
     const me = this.me, L = this.lift; L.t += dt;
     if (!L.press && L.t < L.end && me.alive()) {
@@ -278,6 +278,18 @@ export class CadetAI {
     if (!L.press) { L.press = 1; if (L.on) { me.pose = null; me.anim.look = null; } me.speedMax = L.sp * 1.3; this.cool = Math.min(this.cool, this.i * 0.12); L.end = L.t + 3.4; }
     if (L.t >= L.end || !me.alive()) { me.speedMax = L.sp; this.lift = null; } return false;
   }
+  // one of their own has gone down (OURS). The nearest of them who can goes and stands over whoever it is, between them and Teal, until it is plain
+  // nobody is getting up; and then goes back in. A blow meant for him ends it: he is still in a fight
+  tends(who) { if (this.rout || this.lift || this.tend || this.me.coming) return false; this.drop(); this.next = null; this.calling = 0; this.tend = { who, t: 0, there: 0, sp: this.me.speedMax }; return true; }
+  tending(dt, foe, d) {
+    const me = this.me, T = this.tend, F = T.who; T.t += dt; const h = foe.action?.clip.hit, struck = foe.state === 'action' && h && foe.action.t < h[1] && d < 1.9 && foe.ai?.foe === me;
+    if (T.t > 3.4 || T.there > 1.5 || struck || F.state !== 'down') { this.tended(); this.cool = Math.min(this.cool, 0.1); return false; }
+    const p = F.pos, x = foe.pos.x - p.x, z = foe.pos.z - p.z, l = Math.hypot(x, z) || 1, mx = p.x + x / l * 0.85 - me.pos.x, mz = p.z + z / l * 0.85 - me.pos.z, m = Math.hypot(mx, mz); me.guarding = false; me.lockFace = foe.pos;
+    if (m > 0.35 && !T.there) { me.speedMax = T.sp * 1.4; me.move.set(mx / m, mz / m); me.anim.look = F.headPos(); if (m > 2) me.lockFace = null; }
+    else { me.speedMax = T.sp; T.there += dt; me.move.set(0, 0); me.guarding = T.there > 0.75 && !!this.o.guards && !me.shieldOff; me.anim.look = T.there < 0.75 ? F.headPos() : foe.headPos(); }   /* down at them, and then up at whoever is next */
+    return true;
+  }
+  tended() { this.me.speedMax = this.tend.sp; this.me.anim.look = null; this.tend = null; }
   // a file coming on while the fight is going: at a run, together, from out of the picture, and he is nobody's to fight until he is on the ground
   arrive(dt) {
     const me = this.me, q = me.coming, dx = q.x - me.pos.x, dz = q.z - me.pos.z, l = Math.hypot(dx, dz) || 1; q.t += dt; me.guarding = false; me.lockFace = null; me.c.wear.uTele.value = 0;
@@ -286,7 +298,7 @@ export class CadetAI {
   }
   update(dt) {
     const me = this.me, ring = this.ring, o = this.o;
-    if (!me.alive()) { this.drop(); if (this.lift) { me.pose = null; me.anim.look = null; this.lifted(0); } me.c.wear.uTele.value = 0; if (this.calling > 0) { this.calling = 0; me.pose = null; } return; }
+    if (!me.alive()) { this.drop(); if (this.tend) this.tended(); if (this.lift) { me.pose = null; me.anim.look = null; this.lifted(0); } me.c.wear.uTele.value = 0; if (this.calling > 0) { this.calling = 0; me.pose = null; } return; }
     if (me.coming) return this.arrive(dt);
     if (this.pick) { this.rethink -= dt; if (this.rethink <= 0 || !this.foe || !this.foe.alive()) { this.rethink = 0.45 + Math.random() * 0.4; const f = this.choose(); if (f !== this.foe) { if (!(me.state === 'action')) this.drop(); this.foe = f; } } }
     const foe = this.foe;
@@ -310,6 +322,7 @@ export class CadetAI {
     }
     if (this.rout) return this.going(dt);
     if (this.lift && this.lifted(dt)) return;
+    if (this.tend && this.tending(dt, foe, d)) return;
     if (this.way && this.own(dt, foe, d, toFoe, side)) return;
     // a picket holds his guard while nobody has got through it; a trained blade reads a cut now and then
     me.guarding = !!o.guards && d < 3.4 && !me.shieldOff && (this.way === 'wall' || me.struck === 0);

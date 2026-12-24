@@ -69,6 +69,9 @@ export class Rig {
     bone.quaternion.copy(_q3.invert().multiply(q));
     bone.updateMatrixWorld(true);
   }
+  // the same, in the middle of apply(): whatever is asked where it is there works that out down from the root for itself, so nothing that
+  // hangs on the bone (sixteen fingers, a sword in thirteen pieces) is worked out until the end, once
+  aim(bone, q) { bone.parent.getWorldQuaternion(_q3); bone.quaternion.copy(_q3.invert().multiply(q)); }
 
   twoBone(n1, n2, n3, target, poleDir) {
     const b1 = this.b[n1], b2 = this.b[n2], b3 = this.b[n3];
@@ -89,12 +92,12 @@ export class Rig {
     // first bone
     b1.getWorldQuaternion(_q);
     _q2.setFromUnitVectors(B.clone().sub(A).normalize(), E.clone().sub(A).normalize());
-    this.setWorld(b1, _q2.multiply(_q).clone());
+    this.aim(b1, _q2.multiply(_q).clone());
     // second bone
     b2.getWorldPosition(B); b3.getWorldPosition(C);
     b2.getWorldQuaternion(_q);
     _q2.setFromUnitVectors(C.clone().sub(B).normalize(), T.clone().sub(B).normalize());
-    this.setWorld(b2, _q2.multiply(_q).clone());
+    this.aim(b2, _q2.multiply(_q).clone());
     return E;
   }
 
@@ -147,7 +150,6 @@ export class Rig {
     ang(b.neck, P.neck); ang(b.head, P.head);
     if (this.c.def?.gear?.plate === false) { ang(b.clavR, DROOP_R); ang(b.clavL, DROOP_L); }   /* out of harness the shoulders come down (skeleton.js) */
     ang(b.clavR, P.clavR); ang(b.clavL, P.clavL);
-    root.updateMatrixWorld(true);
     const rq = root.getWorldQuaternion(new THREE.Quaternion());
     // legs
     for (const s of ['R', 'L']) {
@@ -159,8 +161,8 @@ export class Rig {
       if (F.knee) pole.add(v3(F.knee).applyQuaternion(rq));
       this.twoBone('thigh' + s, 'shin' + s, 'foot' + s, T, pole);
       _eu.set((F.pitch || 0) * D2R, yaw, (F.roll || 0) * D2R, 'YXZ');
-      this.setWorld(b['foot' + s], rq.clone().multiply(_q.setFromEuler(_eu)));
-      if (F.toe) { _eu.set(F.toe * D2R, 0, 0); b['toe' + s].quaternion.setFromEuler(_eu); b['toe' + s].updateMatrixWorld(true); }
+      this.aim(b['foot' + s], rq.clone().multiply(_q.setFromEuler(_eu)));
+      if (F.toe) { _eu.set(F.toe * D2R, 0, 0); b['toe' + s].quaternion.setFromEuler(_eu); }
     }
     // arms, in the chest's frame
     const cq = b.chest.getWorldQuaternion(new THREE.Quaternion());
@@ -176,13 +178,13 @@ export class Rig {
       if (H.blade && this.blade && s === 'R') q = orient(this.blade.aim, this.blade.edge, v3(H.aim), v3(H.up));
       else q = orient(rest.a, rest.n, v3(H.aim || rest.a.toArray()), v3(H.up || rest.n.toArray()));
       q = cq.clone().multiply(q); if (HQ) q.slerp(HQ, Math.min(1, H.hold));
-      this.setWorld(b['hand' + s], q);
+      this.aim(b['hand' + s], q);
       if (this.bare[s]) {
         // a hand turned over takes the forearm round with it: left to the wrist alone, a bare arm or a sleeve wrung itself thin there.
         // Half the turn goes to the forearm, about its own length, so nothing moves but the skin between
         const hb = b['hand' + s], ax = this.along[s], hq = hb.quaternion; let tw = 2 * Math.atan2(hq.x * ax.x + hq.y * ax.y + hq.z * ax.z, hq.w);
         const was = this.turned[s]; tw += Math.round((was - tw) / (Math.PI * 2)) * Math.PI * 2; if (Math.abs(tw) > 4.2) tw -= Math.sign(tw) * Math.PI * 2; this.turned[s] = tw;   /* the way round he was already going */
-        _q.setFromAxisAngle(ax, tw * 0.5); b['fore' + s].quaternion.multiply(_q); hq.premultiply(_q.invert()); b['fore' + s].updateMatrixWorld(true);
+        _q.setFromAxisAngle(ax, tw * 0.5); b['fore' + s].quaternion.multiply(_q); hq.premultiply(_q.invert());
       }
       // grip: curl the fingers toward the palm
       const g = P['grip' + s] ?? 0.2, gi = P['index' + s] ?? g;   // the first finger may be told apart from the rest (a point)

@@ -15,32 +15,33 @@ export const FADE = { uFocus: { value: new THREE.Vector3() }, uCamPos: { value: 
 // the light on leaves (set from the hour): where the sun is, its colour, the sky's; and how far out the grass is drawn
 export const LEAF = { uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() }, uSunCol: { value: new THREE.Color('#fff2d2') }, uSkyCol: { value: new THREE.Color('#cfdcee') }, uGrassFar: { value: 36 } };
 function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {}) {
+  const blow = { value: new THREE.Vector2(wind, +(wind * 0.6).toFixed(3)) };   /* how far it bends is a number handed to the shader, not written in it: four kinds of tree were four shaders to build */
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, GLOBAL, FADE, LEAF, TREAD);
+    Object.assign(sh.uniforms, GLOBAL, FADE, LEAF, TREAD, { uWindK: blow });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute float sway; uniform float uTime; uniform vec3 uFocus, uCamPos; uniform float uFadeR, uGrassFar; ${grass ? 'uniform sampler2D uTread; uniform vec3 uTreadAt;' : ''} varying float vFade; varying vec3 vWp;`)
+        attribute float sway; uniform float uTime; uniform vec2 uWindK; uniform vec3 uFocus, uCamPos; uniform float uFadeR, uGrassFar; ${grass ? 'uniform sampler2D uTread; uniform vec3 uTreadAt;' : ''} varying float vFade; varying vec3 vWp;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         {
           vec3 org = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
           float ph = org.x * 0.37 + org.z * 0.23;
           float w = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7) * 0.25 + sin(uTime * 0.4 + ph * 0.3) * 0.5;
-          ${grass ? '{ float gd = distance(org.xz, uCamPos.xz), keep = fract(sin(dot(org.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= smoothstep(uGrassFar, uGrassFar * 0.72, gd) * step(keep, 0.3 + 0.7 * smoothstep(uGrassFar * 0.85, uGrassFar * 0.3, gd)); } transformed.x += w * sway * 0.12; transformed.z += w * sway * 0.05; { vec2 tu = (org.xz - uTreadAt.xy) * uTreadAt.z + 0.5; if (tu.x > 0.0 && tu.y > 0.0 && tu.x < 1.0 && tu.y < 1.0) { vec4 tr = texture2D(uTread, tu); mat3 im = mat3(instanceMatrix); vec3 pd = vec3(tr.r * 2.0 - 1.0, 0.0, tr.g * 2.0 - 1.0) * im / dot(im[0], im[0]); transformed.xz += pd.xz * tr.b * sway * 0.26; transformed.y *= 1.0 - 0.78 * tr.b; } }' : `transformed.x += w * sway * ${wind.toFixed(3)}; transformed.z += cos(uTime * 1.1 + ph) * sway * ${(wind * 0.6).toFixed(3)};`}
+          ${grass ? '{ float gd = distance(org.xz, uCamPos.xz), keep = fract(sin(dot(org.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= smoothstep(uGrassFar, uGrassFar * 0.72, gd) * step(keep, 0.3 + 0.7 * smoothstep(uGrassFar * 0.85, uGrassFar * 0.3, gd)); } transformed.x += w * sway * 0.12; transformed.z += w * sway * 0.05; { vec2 tu = (org.xz - uTreadAt.xy) * uTreadAt.z + 0.5; if (tu.x > 0.0 && tu.y > 0.0 && tu.x < 1.0 && tu.y < 1.0) { vec4 tr = texture2D(uTread, tu); mat3 im = mat3(instanceMatrix); vec3 pd = vec3(tr.r * 2.0 - 1.0, 0.0, tr.g * 2.0 - 1.0) * im / dot(im[0], im[0]); transformed.xz += pd.xz * tr.b * sway * 0.26; transformed.y *= 1.0 - 0.78 * tr.b; } }' : `transformed.x += w * sway * uWindK.x; transformed.z += cos(uTime * 1.1 + ph) * sway * uWindK.y;`}
           // canopy fade: how close this tree stands to the line from the camera to the fighters (and right up to the glass when the
           // camera stands back, as in a fight: a crown half gone in front of the lens was a dark screen over a corner)
           vec3 a = uCamPos, b = uFocus; vec3 ab = b - a; vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
           float t = clamp(dot(wp - a, ab) / dot(ab, ab), 0.0, 1.0);
           float d = length(wp - (a + ab * t));
-          vFade = ${fade ? 'smoothstep(uFadeR, uFadeR * 0.45, d) * step(t, 0.93) * max(smoothstep(0.0, 0.25, t), step(6.0, length(ab)))' : '0.0'};
+          vFade = ${fade ? 'smoothstep(uFadeR, uFadeR * 0.6, d) * step(t, 0.93) * max(smoothstep(0.0, 0.25, t), step(6.0, length(ab)))' : '0.0'};
           vWp = wp;
         }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying float vFade; varying vec3 vWp; uniform vec3 uSunDir, uSunCol, uSkyCol, uCamPos; uniform float uTime;\n${NOISE}${CLOUD_SH}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        { // ordered dither: removes up to 85% of the occluding canopy, softly
+        { // ordered dither at the edge of it; what is right in the way goes altogether (a last seventh of it left was a dark screen over the fight)
           vec2 c = mod(gl_FragCoord.xy, 4.0);
           float th = (mod(c.x + c.y * 2.0, 4.0) + mod(c.y, 2.0) * 0.5 + 0.25) / 4.5;
-          if (vFade * 0.85 > th) discard;
+          if (vFade * 1.1 > th) discard;
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= (0.88 + gn(vWp * 3.1) * 0.24) * cloudShade(vWp);`);
@@ -55,7 +56,7 @@ function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {})
         }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'forest' + wind + fade + grass + leaf + mat.side;
+  mat.customProgramCacheKey = () => 'forest' + fade + grass + leaf + mat.side;
   return mat;
 }
 
