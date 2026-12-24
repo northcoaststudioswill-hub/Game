@@ -95,6 +95,11 @@ export class Run {
     E.floor = (x, z) => { const f = F.floor(x, z, at + 0.9); if (Math.abs(f - at) < 1.3) at = f; return at; }; E.ground = () => ({ y: at, n }); c.body.pos.y = y; this.up.set(c, was);
   }
   _down(c) { const w = this.up.get(c); if (w) [c.env.floor, c.env.ground] = w; this.up.delete(c); }
+  /** She is standing in the only way through, or something is: they get by, a step at a time. */
+  _squeeze(E, c) {
+    if (!E.at0 || flat(E.at0, c.pos) > 0.5) { E.at0 = c.pos.clone(); E.at0.t = this.G.life.t; return; } if (this.G.life.t - E.at0.t < 4) return; const q = c.path[0], d = flat(c.pos, q), k = Math.min(1, 1.6 / (d || 1));
+    c.body.pos.x += (q.x - c.pos.x) * k; c.body.pos.z += (q.z - c.pos.z) * k; if (k === 1 && c.path.length > 1 && !q.portal) c.path.shift(); E.at0 = null;
+  }
   /** Late, and nobody is watching: as far along the way as she can't see. */
   _hurry(c) {
     const G = this.G; if (this.fast) { c.body.pos.copy(c.path.at(-1)); c.path.splice(0, c.path.length - 1); return; } if (seen(G, c.pos)) return; const at = c.pos.clone(), p = new THREE.Vector3(); let n = 0;
@@ -104,7 +109,7 @@ export class Run {
   /** Somebody is sent for. True once they are where they should be. */
   _call(E, h) {
     const c = this.c(E.k), G = this.G; if (!c) return false; const M = (E.mark ||= E.inside ? { pos: c.home?.door.outside, yaw: 0 } : this._mark(E)); if (!M?.pos) return false;
-    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) { this._hurry(c); if (!E.late && !E.inside && h > this.m.hours[0] + 0.1 && c.arch !== 'elder' && c.path.length && flat(c.pos, M.pos) > 3) { E.late = true; this._start(E.k, M, { run: 0.55 }); return false; } } if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
+    if (E.on && this.has(E.k) && c.state === 'walk' && c.path?.length) this._squeeze(E, c); if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) { this._hurry(c); if (!E.late && !E.inside && h > this.m.hours[0] + 0.1 && c.arch !== 'elder' && c.path.length && flat(c.pos, M.pos) > 3) { E.late = true; this._start(E.k, M, { run: 0.55 }); return false; } } if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
     E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = this.fast || !seen(G, M.pos), away = this.fast || c.state === 'inside' || !seen(G, c.pos); // (while time is hurried by, everybody simply is where they should be)
     if (E.inside) {
       if (c.state === 'inside' || away) { if (c.state !== 'inside') c._goInside(true); this._within(c); E.on = true; return true; }
@@ -112,7 +117,7 @@ export class Run {
     }
     if (E.far === undefined || (this.ck2 = (this.ck2 || 0) + 1) % 40 === 0) { let a = c.pos, n = 0; for (const p of away && far ? [] : this.G.world.path(c.pos.clone(), M.pos.clone())) { n += flat(a, p); a = p; } E.far = n; } // (over the canal the way round is half as long again)
     const slow = c.arch === 'elder', lead = away && far ? 0.35 : Math.min(2.4, E.far / (slow ? 6.5 : 8) + 0.3), late = !slow && (E.far > 15 || h > this.m.hours[0]); if (h < this.m.hours[0] - lead) return false;
-    if (M.high || (far && away)) { if (!far || !away) return false; if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; return false; }
+    if (M.high || (far && away)) { if (!far || !away) { if (M.high && h >= this.m.hours[0] && !this.faded && G.player.state === 'free' && G.player.pos.distanceTo(M.pos) < 9) { this.faded = true; G.fadeOut(() => { if (!this._free(c, G.hour)) return; if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; if (this.m.arrive) G.toast(val(this.m.arrive, this.T)); }); } return false; } if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; return false; }
     if (c.state === 'inside') { if (c.home && seen(G, c.home.door.outside)) { c._exitHome(); E.up = true; } else { c.body.setVisible(true); if (c.home) c.body.pos.copy(c.home.door.outside); c.state = 'idle'; c.timer = 9; } return false; }
     if (c.state === 'seated') { c._release(); c.state = 'standup'; c.body.play('standUp', { fade: 0.25 }); E.up = true; return false; }
     this._start(E.k, M, { run: late ? 0.5 : 0 }); E.on = true; return false;

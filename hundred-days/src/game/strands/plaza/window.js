@@ -34,7 +34,7 @@ export default {
   ],
   moments: [
     {
-      id: 'one', day: 14, hours: [9, 11], at: HERE, say: 'carrying something',
+      id: 'one', day: 14, hours: [9, 11], where: 'the lamp by Clockmaker Court', at: HERE, say: 'carrying something',
       cast: { bastien: [7.5, 5.5], tamsin: [6.2, 6.8] }, props: { pane: [pane, 'bastien', glass], bits: [shards] },
       play: [
         { say: 'bastien', text: 'Mind out! It’s only glass!', loud: true, on: true }, { go: 'tamsin', to: [2.9, 2.2], on: true, face: 'bastien' }, { go: 'bastien', to: K, run: true, over: 'stPane' }, { over: 'bastien', name: null }, { clip: 'bastien', name: 'stumble', on: true }, { wait: 0.25 }, { put: 'bits', at: [K[0] - 0.55, K[1] - 0.7] }, { hide: 'pane' }, ...smash('bits'), { wait: 1.5 },
@@ -43,7 +43,7 @@ export default {
       seen: 'Bastien ran across the plaza with a pane of glass, as far as the kerb by the fourth lamp.',
     },
     {
-      id: 'two', day: 22, hours: [15, 17], at: HERE, say: 'carrying something',
+      id: 'two', day: 22, hours: [15, 17], where: 'the lamp by Clockmaker Court', at: HERE, say: 'carrying something',
       cast: { bastien: [5.2, 3.6], tamsin: [3.6, 2.7] }, props: { pane: [pane, 'bastien', glass], bits: [shards] },
       play: [
         { say: 'tamsin', text: 'Glass! Mind the glass! Thank you!', loud: true, on: true }, { go: 'tamsin', to: [K[0] - 0.6, K[1] + 0.9], slow: 0.7, on: true, face: 'bastien' }, { go: 'bastien', to: [K[0] + 0.55, K[1] + 0.35], slow: 0.55, face: [K[0] - 1, K[1] - 1] }, { look: 'bastien', at: K, eyes: true }, { look: 'tamsin', at: K, eyes: true }, { wait: 1 }, { say: 'tamsin', text: 'Foot. Other foot.' }, { go: 'bastien', to: [K[0] - 0.35, K[1] - 0.45], slow: 0.45, face: 'tamsin' }, { wait: 0.4 }, { say: 'tamsin', text: 'That’s the kerb done.' },
@@ -52,14 +52,14 @@ export default {
       seen: 'Bastien and Tamsin got the second pane over the kerb. Then Bastien put their arms up. There’s writing on the card in the window.',
     },
     {
-      id: 'three', day: 50, hours: [13.5, 16], at: HERE, max: 170, say: 'sitting on the kerb',
+      id: 'three', day: 50, hours: [13.5, 16], where: 'the lamp by Clockmaker Court', at: HERE, max: 170, say: 'sitting on the kerb',
       cast: { bastien: { at: [K[0] + 0.75, K[1] + 0.55], sit: 0.16, clip: 'sit', over: 'chin', face: 60 }, tamsin: [K[0] + 0.2, K[1] + 2.1] }, props: { pane: [pane, null, glass], lean: [paneLean, [0.4, 0.05], 82], bits: [shards] },
       play: [
         { over: 'tamsin', name: 'folded' }, { say: 'tamsin', text: 'I’ll take one end.' }, { say: 'bastien', text: 'It’s MY window. It was me that did it.' }, { wait: 0.5 }, { say: 'tamsin', text: 'It won’t walk.' }, { wait: 2 },
         { put: 'lean', at: [0.95, 0.1], yaw: 100, t: 0.7 }, { put: 'bits', at: [0.95, 0.2] }, { hide: 'lean' }, ...smash('bits'), { stop: 'bastien' }, { wait: 1.2 }, { say: 'tamsin', text: 'That’s three.' }, { say: 'bastien', text: 'I didn’t even DO anything.' }, { go: 'bastien', to: [5.5, -2.5] },
       ],
       hinge: {
-        from: 5, wait: 35, label: 'Sit down on the kerb', pos: 'bastien',
+        from: 5, label: 'Sit down on the kerb', pos: 'bastien',
         scene: (T) => [
           ['bastien', 'I kicked a ball through it. I said it was a pigeon. She never told me off. She just put a card in the hole. And then she stopped, and I’d never said sorry. …It’s the last bit of glass there is.'],
           { choose: [
@@ -78,7 +78,7 @@ export default {
       missed: { state: { window: 'broken' } },
     },
     {
-      id: 'card', day: 60, hours: [13, 14.8], at: COURT, say: 'up a ladder',
+      id: 'card', day: 60, hours: [13, 14.8], where: 'outside Clockmaker Court', at: COURT, say: 'up a ladder',
       cast: (T) => (T.S.window === 'broken' ? { bastien: [2.6, 3.6], tamsin: [3.6, 3.2] } : T.S.window === 'post' ? { bastien: [2.2, 2.6], tamsin: [4.6, 3.4] } : { bastien: { at: [2.75, 1.35], face: 180 }, tamsin: { at: [3.5, 1.5], face: 'bastien' } }),
       props: (T) => ({ ...(T.S.window === 'broken' ? { card: [card, SILL] } : T.S.window === 'post' ? { neat: [paneNeat, SILL], loose: [cardLoose, 'tamsin', { hand: 'B', lift: [0, 1.08, 0.36] }] } : { card: [card, SILL], ladder: [ladder, [2.75, 0, 0]], glass: [paneIn], turned: [cardTurned] }) }),
       play: (T, up = [climb('bastien'), { go: 'tamsin', to: [2.75, 1.6], face: 180 }, { clip: 'tamsin', name: 'stFoot', on: true, t: 60 }]) => ({
