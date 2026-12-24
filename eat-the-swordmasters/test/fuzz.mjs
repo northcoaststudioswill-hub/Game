@@ -131,7 +131,7 @@ await Promise.all(
             adv(1 + ((R() * 9) | 0), null, false);
             T++;
             const st = G.mode + '/' + (G.panel || '-') + (G.run ? `/${G.run.floor}.${G.run.room}` : '');
-            seen[G.panel || G.mode] = 1;
+            seen[G.at || G.mode] = 1;
             if (G.run) seen['floor ' + (G.run.floor + 1)] = 1;
             if (st !== was) {
               was = st;

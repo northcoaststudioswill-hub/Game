@@ -153,7 +153,7 @@ if (part('opts')) {
     // clicked away
     dispatchEvent(new Event('blur'));
     adv(2, null, false);
-    O.away = G.panel;
+    O.away = G.at;
     $('#b-res').click();
     adv(2, null, false);
     G.menu.open('options');
@@ -185,7 +185,7 @@ if (part('opts')) {
   ok('what is on the screen can be bigger, or hidden', w.big > 1.45 && w.hidden === 'hidden', [w.big, w.hidden]);
   ok('press to hold the sword up, and press to put it down', w.up === 'guard' && w.down === 'free', [w.up, w.down]);
   ok('a number for a blow', w.dmg === '33', w.dmg);
-  ok('clicking away stops it, unless it is told not to', w.away === 'pause' && !w.on, [w.away, String(w.on)]);
+  ok('clicking away stops it, unless it is told not to', w.away === 'held' && !w.on, [w.away, String(w.on)]);
   ok('help with aim: without it you cut where you are facing', w.aim[0] > 0.9 && w.aim[1] < -0.9, w.aim);
   ok('one ear', w.mono === 1);
   // thirty: half the frames of a screen that shows sixty, and the fight goes just as fast. The page is given a clock of its own to go by
@@ -502,12 +502,12 @@ if (part('ways')) {
     const back = [G.menu.top.id, G.sim === S, [S.p.hp, S.enemies.length, S.enemies[0].x, S.gt, G.world.key].join() === was];
     G.menu.back();
     adv(2, null, false);
-    const pause = G.panel;
+    const pause = G.at;
     $('#b-res').click();
     adv(40, null, false);
     return { there, back, pause, on: G.mode, went: S.gt > +was.split(',')[3] && G.sim === S };
   });
-  ok('out of the middle of a hunt, and back to the same moment', h.there.join() === 'fight,true,true' && h.back.join() === 'how,true,true' && h.pause === 'pause' && h.on === 'fight' && h.went, h); // prettier-ignore
+  ok('out of the middle of a hunt, and back to the same moment', h.there.join() === 'fight,true,true' && h.back.join() === 'how,true,true' && h.pause === 'held' && h.on === 'fight' && h.went, h); // prettier-ignore
   // from the shore, and back to where you were standing
   const s = await p.evaluate(() => {
     const G = __ets;
