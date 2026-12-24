@@ -1026,3 +1026,26 @@ body[data-still] #menu .heldin {
     padding-top: 6px;
   }
 }
+/* how it went, on a phone held up: the numbers are what somebody looks for, so they are not behind the button */
+@media (max-aspect-ratio: 9/10) {
+  #menu[data-screen='results'] .heldstrip {
+    max-width: 210px;
+  }
+  #menu[data-screen='results'] #mn-b {
+    gap: 8px;
+  }
+  #menu[data-screen='results'] #mn-t {
+    font-size: 8.4vw;
+  }
+  .heldfolk button {
+    width: 82px;
+    padding: 2px 0 4px;
+  }
+  .heldfolk svg {
+    width: 38px;
+    height: 38px;
+  }
+  .heldnums {
+    order: -1;
+  }
+}
