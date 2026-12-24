@@ -117,12 +117,13 @@ export class Sound {
   hush() { this.voices.hush(); }
 
   /** Strike a bell note. */
-  strike(m, o = {}) { const n = this._live && this.bank.note('bell', m); return n ? this.mix.play(n.buf, { rate: n.rate, rel: 1.5, pri: 4, ...o }) : null; }
-  /** The plaza's bell: Ione's, and a little flat. */
+  strike(m, o = {}) { const n = this._live && this.bank.note('bell', m); return n ? this.mix.play(n.buf, { rel: 1.5, pri: 4, ...o, rate: n.rate * (o.rate || 1) }) : null; }
+  /** The plaza's bell: Ione's, and a little flat. bellTune: what has been done to it since (strands/plaza/tone.js): { rate, buzz }. */
   bell(count = 3) {
     if (!this._live) return; if (!this.bank.has('bell')) { this.bank.want('bell', true); setTimeout(() => this.bank.has('bell') && this.bell(count), 700); return; }
     const p = this.scape.ear ? this.scape.place(-13, -9, 16) : { g: 1, pan: 0, lp: 0 };
-    for (let k = 0; k < count; k++) this.strike(62, { t: this.ctx.currentTime + 0.03 + k * 1.75, gain: (0.3 + 0.12 * p.g) * (k ? 0.9 : 1), pan: p.pan * 0.7, lp: 7000, to: this.mix.out });
+    const Q = this.bellTune || {}, hit = (k, o) => this.strike(62, { t: this.ctx.currentTime + 0.03 + k * 1.75, gain: (0.3 + 0.12 * p.g) * (k ? 0.9 : 1), pan: p.pan * 0.7, lp: 7000, to: this.mix.out, rate: Q.rate, ...o });
+    for (let k = 0; k < count; k++) { hit(k); if (Q.buzz) for (const [r, g] of [[1.013, 0.16], [2.021, 0.07], [3.07, 0.05]]) hit(k, { rate: r, gain: g * (k ? 0.9 : 1), lp: 9000 }); } // a nick in the lip: the same note beside itself, not quite
   }
 
   /** The interface: wood, paper and brass. move | select | back | open | page | note */
