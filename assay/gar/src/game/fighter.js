@@ -72,7 +72,7 @@ export class Fighter {
     if (this.blade) this.blade.group.visible = !on; A.alt = A.altPose = null; A.altW = 0; A.force = true;
   }
   // on his feet, with somebody lying near enough to matter
-  treads() { return !!this.world.lying?.length && this.hp > 0 && this.state !== 'down' && this.state !== 'getup' && !this.air && !this.sit && !this.kneel; }
+  treads() { return !!this.world.lying?.length && this.hp > 0 && this.state !== 'down' && this.state !== 'getup' && !this.air && !this.sit && !this.kneel && !this.still; }
   place() {
     this.pos.y = this.world.height(this.pos.x, this.pos.z);
     this.c.root.position.copy(this.pos); this.c.root.position.y += this.lift;
@@ -329,7 +329,7 @@ export class Fighter {
     this.jolt *= Math.exp(-dt * 16);
     if (this.spin) { const d = Math.sign(this.spin) * Math.min(Math.abs(this.spin), sdt * 9); this.facing += d; this.spin -= d; }
     if (this.skid > 0) { this.skid -= sdt; if (Math.hypot(this.vel.x, this.vel.z) > 2 && Math.random() < sdt * 40) this.fx.dust(this.pos.clone().setY(this.pos.y + 0.05), 2); }
-    this.anim.alt = this.guarding && this.composed() ? this.anim.moves.stances.guardHigh || null : this.sit ? this.anim.moves.stances[this.sitAs] || this.anim.moves.stances.sit || null : this.kneel ? this.anim.moves.stances.kneel || null : this.pose && this.anim.moves.stances[this.pose] ? this.anim.moves.stances[this.pose] : this.atEase ? this.anim.moves.stances.ease || null : null;
+    this.anim.alt = this.guarding && this.composed() ? this.anim.moves.stances.guardHigh || null : this.sit ? this.anim.moves.stances[this.sitAs] || this.anim.moves.stances.sit || null : this.kneel ? this.anim.moves.stances[this.kneel] || this.anim.moves.stances.kneel || null : this.pose && this.anim.moves.stances[this.pose] ? this.anim.moves.stances[this.pose] : this.atEase ? this.anim.moves.stances.ease || null : null;
 
     this.invuln = Math.max(0, this.invuln - sdt); this.steadyT = Math.max(0, this.steadyT - sdt);
     this.comboT -= sdt; if (this.comboT <= 0) this.combo = 0;

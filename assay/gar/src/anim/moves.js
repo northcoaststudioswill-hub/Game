@@ -455,6 +455,12 @@ export function moveList(def, J, bare = false) {
       R: hand([-0.12, -0.4, 0.42], [0.25, -0.55, 0.8], [0.3, 0.8, 0.5], [-0.8, -0.4, 0.2]),
       L: hand([0.13, -0.43, 0.44], [-0.25, -0.55, 0.8], [-0.3, 0.8, 0.5], [0.8, -0.4, 0.2]), gripR: 0.85, gripL: 0.7,
       fL: { p: [0.13, 0.086, 0.24], yaw: 6 }, fR: { p: [-0.13, 0.12, -0.44], yaw: -8, pitch: 58 } };
+    // Down on one knee beside somebody on the ground, bent to look at them; and the same with them sat up again, a hand on their shoulder. (OURS)
+    stances.kneelBy = { ...stances.kneel, hips: [0, -0.5, 0.06], spine: [44, -6, 0], neck: [0, 0, 0], head: [-2, 0, 0],
+      R: hand([-0.1, -0.36, 0.44], [0.2, -0.3, 0.93], [0, 0.93, 0.35], [-0.8, -0.3, 0.2]),
+      L: hand([0.2, -0.33, 0.26], [-0.45, -0.35, 0.8], [0.1, 0.9, 0.4], [0.9, -0.3, -0.1]), gripR: 0.2, gripL: 0.4 };
+    stances.kneelUp = { ...stances.kneelBy, spine: [16, 8, 0], neck: [4, 0, 0], head: [4, -4, 0],
+      R: hand([-0.06, -0.24, 0.52], [0.15, 0.1, 0.98], [0, 0.98, -0.1], [-0.9, -0.4, 0]), gripR: 0.3 };
     // Standing among his own House with nothing in front of him: upright, the blade down at his side, the ram hanging. (OURS)
     stances.ease = { hips: [0, -0.02, 0], hipRot: [0, -8, 0], spine: [2, 6, 0], neck: [0, -2, 0], head: [0, -2, 0],
       R: blade([-0.28, -0.52, 0.07], [0.1, -0.55, 0.83], [0, 0.83, 0.55], [-0.7, -0.3, -0.6]),
