@@ -30,7 +30,8 @@ import { Descent } from './descent/index.js';
 import { Meru } from './meru/index.js';
 import { Pits } from './pits/index.js';
 import { LowCountry } from './low/index.js';
-import { RayArm, GATHER } from './gameplay/rayArm.js';
+import { RayArm } from './gameplay/rayArm.js';
+import { Aim } from './gameplay/aim.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
 import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.js';
@@ -149,7 +150,7 @@ class Game {
     this.sound = new Sound();
     this.score = new Score(this.sound);
     this.phase = new Waveform(); this.scene.add(this.phase.group); this.phase.prints = this.contact.prints;
-    this.ray = new RayArm(); this.scene.add(this.ray.group);
+    this.ray = new RayArm(); this.scene.add(this.ray.group); this.aim = new Aim(this); this.rayMarks = [];
     this.plumb = new Plumb(this);                 // his once he has found it (gameplay/plumb.js)
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
     this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); if (surface !== 'wet' && this.way && this.way.isGlass(x, z)) surface = 'glass'; else if (this.way && this.way.stairSand(x, y, z)) surface = 'sand'; this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
@@ -582,6 +583,9 @@ class Game {
     if (this.lab.visible) this.input.releaseLock();
   }
 
+  /** What has woken in him (gameplay/abilities.js): 'ray', 'wave'. */
+  can(k) { return true; }
+
   /** From the title screen into play. */
   begin() {
     this.started = true;
@@ -876,12 +880,11 @@ class Game {
       else if (!Wr.learned) hud.toast('Not yet', 'There is nothing here for you to write on. Not on written ground.', 3);
     }
     if (Wr && Wr.aiming && input.attackPressed) { Wr.lay(); input.attackPressed = false; }
-    if (input.armPressed && !this.phase.active && c.state !== 'wave') {
+    if (input.armPressed && !this.phase.active && c.state !== 'wave' && this.can('ray')) {
       if (Wr) Wr.cancel();
-      c.armed = !c.armed;
-      this.sound.armUp(c.pos, c.armed);
-      if (c.armed) this.character.surge(REGION.ARM_R, 1.4, 1.5);
+      if (this.aim.held) this.aim.held = false; else this.aim.raise(!c.armed);
     }
+    this.aim.before(dt, input);
     c.canPose = !!this.player.progress.flags.pose && !(item && item.prompt && !item.letPose) && !(Wr && Wr.aiming) && !this.phase.active && !this.cine && !c.armed;
     if (this.low) { this.low.before(dt); if (this.low.hod.rider.aboard) c.canPose = false; }
     c.update(dt, input, this.cam.yaw, this.cam.pitch);
@@ -917,7 +920,7 @@ class Game {
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
     this.character.update(dt, this.time, this.camera, this.renderer);
     this.phase.update(dt, this.character, c, this.world.collision);
-    this.shootRay(dt);
+    this.aim.after(dt);
     if (this.plumb) { if (input.plumbPressed) this.plumb.press(); this.plumb.update(dt); }
     if (this.writing) this.writing.update(dt);
     this.player.update(dt);
@@ -1115,59 +1118,6 @@ class Game {
     this.character.surge(def.arm ? REGION.ARM_R : REGION.ARM_L, 0.8 * power, 2.2);
     if (kills) { this.slowMo = 0.45; this.burst.spawn(at, fx, fz, 3, false); }
     this.input.rumble(kills ? 0.9 : index === 2 ? 0.7 : 0.35, kills ? 0.6 : 0.5, kills ? 260 : index === 2 ? 170 : 90);
-  }
-
-  /** The ray arm: assembled while armed; a 'fire' event starts the pulse, the beam leaves when it reaches the muzzle. */
-  shootRay(dt) {
-    const c = this.controller, R = this.ray;
-    if (!this._fwd) this._fwd = new THREE.Vector3();
-    this._fwd.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
-    // a shot: light gathers in his heart, runs through the chest and down the arm into the machine,
-    // and leaves the fingertip R.leadTime seconds after the trigger
-    for (const e of c.events) if (e.type === 'fire' && R.fire()) { this._rayK = e.charge || 0; this.character.chargeRay(1 + this._rayK, GATHER); this.sound.charge(c.pos, R.leadTime - 0.05); }
-    this.character.setArmed(R.ready ? c.aim : c.aim * 0.4);
-    const shot = R.update(dt, this.character.bones, c.armed && this.character.group.visible, this._fwd, this.sound);
-    if (shot) {
-      if (!this.player.progress.flags.ray) this.player.setFlag('ray');
-      this.sound.fire(R.muzzle, 0);
-      const d = this._rd || (this._rd = new THREE.Vector3());
-      d.set(Math.sin(c.yaw) * Math.cos(c.aimPitch), -Math.sin(c.aimPitch), Math.cos(c.yaw) * Math.cos(c.aimPitch));
-      const targets = [this.stele, ...(this.cairns || []), ...(this.drafts ? this.drafts.targets : [])];
-      // aim assist: a target close to the line of fire pulls the beam onto its middle
-      let best = null, bestA = 0.2;
-      for (const tg of targets) {
-        if (!tg || (tg.state && tg.state !== 'standing')) continue;
-        const ty = ((tg.y0 ?? 0) + (tg.top ?? 1)) / 2, dx = tg.x - R.muzzle.x, dz = tg.z - R.muzzle.z, dh = Math.hypot(dx, dz);
-        if (dh > 26 || dh < 0.3) continue;
-        const a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - c.yaw), Math.cos(Math.atan2(dx, dz) - c.yaw))) + Math.abs(Math.atan2(ty - R.muzzle.y, dh) + c.aimPitch) * 0.3;
-        if (a < bestA) { bestA = a; best = [dx, ty - R.muzzle.y, dz]; }
-      }
-      const L = c.lockTarget;
-      if (L && L.strike) best = [L.x - R.muzzle.x, ((L.y0 ?? 0) + (L.top ?? 1)) / 2 - R.muzzle.y, L.z - R.muzzle.z];   // Focus: the shot goes to the one held
-      if (best) d.set(best[0], best[1], best[2]).normalize();
-      const hit = R.shoot(d, this.world.collision, targets);
-      this.input.rumble(0.15, 0.45, 70);
-      c.recoil = 1; this.cam.shake = Math.max(this.cam.shake, 0.02); this.character.flash = Math.max(this.character.flash, 0.2);
-      if (hit.target) {
-        const wasAlive = hit.target.alive, rk = this._rayK || 0;
-        hit.target.strike(hit.point, d.x, d.z, 2.2 + 1.8 * rk, true);   // charged: harder
-        const kill = wasAlive && hit.target.mode === 'inked';
-        this.hitStop = kill ? 0.12 : 0.05; this.cam.shake = 0.05;
-        this.sound.strike(hit.point, 2, true);
-        this.burst.spawn(hit.point, d.x, d.z, kill ? 3 : 1.6 + 1.4 * rk, true);
-        if (rk > 0.5) { this.hitStop = Math.max(this.hitStop, 0.09); this.cam.kick(d.x * 0.06, 0, d.z * 0.06, 2); }
-        if (kill) this.slowMo = 0.4;
-        this.input.rumble(kill ? 0.8 : 0.3, 0.6, kill ? 220 : 80);
-      }
-      if (!hit.far) {
-        const n = this._hn2 || (this._hn2 = new THREE.Vector3()); n.copy(d).negate();
-        this.rings.spawn(hit.point, n, 0.7);
-        const g = this.world.collision.groundHeight(hit.point.x, hit.point.z, hit.point.y + 0.1);
-        if (Math.abs(g - hit.point.y) < 0.15) this.contact.prints.place(hit.point.x, g, hit.point.z, c.yaw, 0, 'stone', 0.45, 0.45);
-        if (!hit.target) this.sound.clack(hit.point, 4);
-      }
-    }
-    R.updateBeam(dt);
   }
 
   /** Sound: the controller's events, and the ambience around the camera (wind, the stream when near). */

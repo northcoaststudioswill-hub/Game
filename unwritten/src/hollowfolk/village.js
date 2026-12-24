@@ -268,7 +268,7 @@ class Person {
   _indoors(dt, player) {
     this.collider.y1 = this.collider.yMax = -1e9;
     const pd = player ? Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) : 1e9;
-    if (pd > 5.5 && !(player && player.fireCd > 0.3)) this.hide.t -= dt;
+    if (pd > 5.5 && !(player && player.sinceShot < 0.6)) this.hide.t -= dt;
     if (this.hide.t > 0) return;
     this.inside = false; this.hide = null; this.hideCd = 14;
     const d = this.homeDoor(_t), H = CAMP.hearth;
@@ -348,7 +348,7 @@ class Person {
     const pd = player ? Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) : 1e9;
     const toP = player ? Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z) : 0;
     const facing = Math.cos(wrapA(toP - this.yaw));
-    const loud = player && (player.speed > 3 || player.state === 'attack' || player.fireCd > 0.5);
+    const loud = player && (player.speed > 3 || player.state === 'attack' || player.sinceShot < 0.4);
     const sees = player && pd < 11 && (facing > -0.2 || pd < 3.2 || (loud && pd < 8));
     this.attn = damp(this.attn, sees ? 1 : 0, sees ? 3 : 0.6, dt);
     const R = this.rel, pers = this.rec.personality;
@@ -357,15 +357,15 @@ class Person {
       this.v.emit('first-sight', this);
     }
     // fighting something they cannot see (the Drafts): not a threat to them, but baffling
-    const swinging = player && (player.state === 'attack' || player.fireCd > 0.5);
+    const swinging = player && (player.state === 'attack' || player.sinceShot < 0.4);
     const unseen = swinging && pd < 16 && this.v.unseen && this.v.unseen.near(player.pos.x, player.pos.z, 9) > 0;
     this.unseenFight = unseen && sees;
-    const threat = player && pd < 9 && !unseen && (player.armed || player.state === 'attack' || player.fireCd > 0.5);
+    const threat = player && pd < 9 && !unseen && (player.armed || player.state === 'attack' || player.sinceShot < 0.4);
     if (threat && sees) {
       if (!this.threatMemo || Date.now() - this.threatMemo > 20000) {
         this.threatMemo = Date.now();
-        this.remember(player.state === 'attack' || player.fireCd > 0.5 ? 'stranger-struck' : 'stranger-raised-light');
-        R.trust = clamp(R.trust - (player.fireCd > 0.5 ? 0.15 : 0.05), -1, 1);
+        this.remember(player.state === 'attack' || player.sinceShot < 0.4 ? 'stranger-struck' : 'stranger-raised-light');
+        R.trust = clamp(R.trust - (player.sinceShot < 0.4 ? 0.15 : 0.05), -1, 1);
       }
     }
     // calm time near them builds familiarity; trust follows more slowly, and only if nothing frightens

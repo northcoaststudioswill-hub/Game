@@ -68,7 +68,7 @@ export class Input {
       if (this._gameKey(e.code)) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); this._mid = this._lmb = false; });
+    addEventListener('blur', () => { this.keys.clear(); this._mid = this._lmb = this._rmb = false; });
 
     // a tap also sends a made-up mousedown afterwards (iOS): ignore those, they are not a mouse
     this._touchT = -1e9;
@@ -77,11 +77,11 @@ export class Input {
       if (!this.enabled || performance.now() - this._touchT < 1000) return;
       this.lastDevice = 'keyboard';
       if (!this.locked) { this.requestLock(); if (e.button !== 0) return; if (this._lockSupported) return; }
-      if (e.button === 0) { press('attack'); this._lmb = true; }
-      else if (e.button === 2) press('dodge');
+      if (e.button === 0) { press(this._rmb && this.rayOn ? 'fire' : 'attack'); this._lmb = true; }
+      else if (e.button === 2) this._rmb = true;                    // held: aim (gameplay/aim.js)
       else if (e.button === 1) { this._mid = true; e.preventDefault(); }
     });
-    addEventListener('mouseup', (e) => { if (e.button === 1) this._mid = false; if (e.button === 0) this._lmb = false; });
+    addEventListener('mouseup', (e) => { if (e.button === 1) this._mid = false; if (e.button === 0) this._lmb = false; if (e.button === 2) this._rmb = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this._lockSupported = 'pointerLockElement' in document && !matchMedia('(pointer: coarse)').matches;
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
@@ -118,7 +118,7 @@ export class Input {
   update(dt) {
     const k = this.keys, P = this._pressed, s = this.settings;
     let mx = 0, my = 0, lx = 0, ly = 0, zoom = 0;
-    let sprint = false, jumpHeld = false, focus = false, held = false, heavyHeld = false, iHeld = false;
+    let aim = false, fire = false, sprint = false, jumpHeld = false, focus = false, held = false, heavyHeld = false, iHeld = false;
 
     // keyboard + mouse
     if (k.has('KeyW') || k.has('ArrowUp')) my += 1;
@@ -128,7 +128,7 @@ export class Input {
     const kl = Math.hypot(mx, my); if (kl > 1) { mx /= kl; my /= kl; }
     sprint = k.has('ShiftLeft') || k.has('ShiftRight');
     jumpHeld = k.has('Space');
-    held = k.has('KeyJ') || k.has('Enter') || !!this._lmb; heavyHeld = k.has('KeyK'); iHeld = k.has('KeyE') || k.has('KeyF');
+    aim = !!this._rmb; fire = aim && !!this._lmb; held = k.has('KeyJ') || k.has('Enter') || (!!this._lmb && !(aim && this.rayOn)); heavyHeld = k.has('KeyK'); iHeld = k.has('KeyE') || k.has('KeyF');
     focus = k.has('KeyZ') || this._mid;                      // Focus: hold Z or the middle mouse button
     lx -= this._mouseDX * 0.0023 * s.mouseSensitivity;
     ly += this._mouseDY * 0.0023 * s.mouseSensitivity;
@@ -159,7 +159,7 @@ export class Input {
         if (edge(1)) P.add('dodge');          // B
         if (edge(2) || (edge(5) && !this.plumbOn)) P.add('attack');   // X / RB
         if (edge(5) && this.plumbOn) P.add('plumb');   // RB, once the plumb is his: throw it, call it (gameplay/plumb.js)
-        if (edge(7)) P.add('heavy');                // RT: the heavy (hold to charge)
+        if (edge(7)) P.add(b(6) && this.rayOn ? 'fire' : 'heavy');   // RT: the heavy (hold to charge); aiming (LT held), the ray
         if (edge(3)) P.add('interact');       // Y
       }
       if (edge(11)) P.add('crouch');        // right stick click
@@ -167,8 +167,8 @@ export class Input {
       if (edge(8) || edge(14)) P.add('wave'); // Back / d-pad left
       if (edge(15)) P.add('arm');           // d-pad right
       sprint = sprint || b(10) || b(4);                      // left stick click / LB
-      focus = focus || b(6);
-      if (!this.choiceMode) { held = held || b(2) || (b(5) && !this.plumbOn); heavyHeld = heavyHeld || b(7); iHeld = iHeld || b(3); }                                 // LT: Focus (lock on)
+      focus = focus || b(6); aim = aim || b(6);              // LT: aim, and Focus (lock on) with a foe near
+      if (!this.choiceMode) { held = held || b(2) || (b(5) && !this.plumbOn); fire = fire || (b(7) && b(6)); heavyHeld = heavyHeld || (b(7) && !(b(6) && this.rayOn)); iHeld = iHeld || b(3); }
       jumpHeld = jumpHeld || b(0);
       if (b(12)) zoom += (b(4) ? 3 : -3) * dt;           // d-pad up: zoom in; with LB held, out
       if (edge(13)) P.add('write');         // d-pad down: the writing hand
@@ -185,17 +185,17 @@ export class Input {
     // scripted input (automated playtests): { moveX, moveY, lookX, lookY, sprint, jumpHeld, press: [] }
     if (this.sim) {
       const m = this.sim;
-      mx = m.moveX || 0; my = m.moveY || 0; lx += m.lookX || 0; ly += m.lookY || 0; sprint = !!m.sprint; jumpHeld = !!m.jumpHeld; focus = !!m.focus; held = !!m.attackHeld; heavyHeld = !!m.heavyHeld; iHeld = !!m.interactHeld;
+      mx = m.moveX || 0; my = m.moveY || 0; lx += m.lookX || 0; ly += m.lookY || 0; sprint = !!m.sprint; jumpHeld = !!m.jumpHeld; focus = !!m.focus; aim = !!m.aim; fire = !!m.fireHeld; held = !!m.attackHeld; heavyHeld = !!m.heavyHeld; iHeld = !!m.interactHeld;
       if (m.press) { for (const a of m.press) P.add(a); m.press = null; }
     }
-    if (!this.enabled) { mx = my = lx = ly = zoom = 0; sprint = jumpHeld = focus = held = heavyHeld = iHeld = false; }
+    if (!this.enabled) { mx = my = lx = ly = zoom = 0; sprint = jumpHeld = focus = held = heavyHeld = iHeld = aim = fire = false; }
     this.moveX = mx; this.moveY = my;
     this.lookX = lx; this.lookY = s.invertY ? -ly : ly; this.zoom = zoom;
-    this.sprintHeld = sprint; this.jumpHeld = jumpHeld; this.focusHeld = focus; this.attackHeld = held; this.heavyHeld = heavyHeld; this.interactHeld = iHeld;
+    this.sprintHeld = sprint; this.jumpHeld = jumpHeld; this.focusHeld = focus; this.aimHeld = aim; this.fireHeld = fire; this.attackHeld = held; this.heavyHeld = heavyHeld; this.interactHeld = iHeld;
     const en = this.enabled;
     this.jumpPressed = en && P.has('jump'); this.dodgePressed = en && P.has('dodge'); this.crouchPressed = en && P.has('crouch');
     this.attackPressed = en && P.has('attack'); this.heavyPressed = en && P.has('heavy'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');
-    this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm'); this.writePressed = en && P.has('write'); this.plumbPressed = en && P.has('plumb');
+    this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm'); this.writePressed = en && P.has('write'); this.plumbPressed = en && P.has('plumb'); this.firePressed = en && P.has('fire');
     this.menuPressed = P.has('menu');
     this.choicePressed = 0; for (let i = 1; i <= 4; i++) if (P.has('choice' + i)) this.choicePressed = i;
     P.clear();

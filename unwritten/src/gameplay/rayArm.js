@@ -28,7 +28,8 @@ const T_SHOULDER = GATHER + 0.06;   // the body surge reaches the shoulder
 const T_WIRES = 0.10;          // shoulder to coil along the wires
 const T_BEAM = 0.58;           // after the trigger, the beam leaves the fingertip
 const BEAM_LIFE = 0.34, BEAM_RANGE = 34;
-const BEAM_RINGS = 9, BEAM_N = 40;
+const BEAM_RINGS = 9, BEAM_N = 40, SPOKES = 11;
+const HALO = 3 + BEAM_RINGS;       // its line in the beam's set; the spokes come after it
 const TEETH = 18;
 
 const ease = (x) => x * x * (3 - 2 * x);
@@ -70,7 +71,7 @@ export class RayArm {
     this.muzzleGlow = glowSprite('#fff6dc', '#f4b450'); this.muzzleGlow.visible = false;
 
     // ---- the beam
-    this.beamLines = new Lines([BEAM_N, BEAM_N, BEAM_N, ...new Array(BEAM_RINGS).fill(17)]);
+    this.beamLines = new Lines([BEAM_N, BEAM_N, BEAM_N, ...new Array(BEAM_RINGS).fill(17), BEAM_N, ...new Array(SPOKES).fill(4)]);
     this.beamMesh = new THREE.Mesh(this.beamLines.geo, lineMaterial());
     this.beamMesh.frustumCulled = false; this.beamMesh.renderOrder = 30; this.beamMesh.visible = false;
     this.hitGlow = glowSprite('#fff6dc', '#f08a2a'); this.hitGlow.visible = false;
@@ -91,11 +92,13 @@ export class RayArm {
   }
 
   get ready() { return this.build >= T_BUILD - 1e-3; }
+  /** So many times quicker than it was the first time (aim.js sets slow: the whole of it, to be watched). */
+  get pace() { return this.slow ? 1 : 5.6; }
   /** Seconds from the trigger to the beam (the caller times the sounds and the body charge by it). */
-  get leadTime() { return T_BEAM; }
+  get leadTime() { return T_BEAM / this.pace; }
 
   /** Begin a shot: charge first, the beam leaves T_BEAM later. */
-  fire() { if (!this.ready || this.fireT >= 0) return false; this.fireT = 0; return true; }
+  fire() { if (!this.ready || (this.fireT >= 0 && !this._shotOut)) return false; this.fireT = 0; this._shotOut = false; return true; }
 
   // ------------------------------------------------------------------ frame from the bones
   _frame(bones, fwdHint) {
@@ -158,7 +161,7 @@ export class RayArm {
     this.time += dt;
     this.armed = armedTarget;
     const prev = this.build;
-    this.build = armedTarget ? Math.min(T_BUILD, this.build + dt) : Math.max(0, this.build - dt * 2.4);
+    this.build = armedTarget ? Math.min(T_BUILD, this.build + dt * this.pace) : Math.max(0, this.build - dt * (this.slow ? 2.4 : 7));
     if (this.build >= T_BUILD && prev < T_BUILD) this.doneT = 0; else this.doneT += dt;
     if (!armedTarget) this.fireT = -1;
     if (this.build <= 0 && this.beamT < 0) { this.mesh.visible = this.muzzleGlow.visible = false; this.ticked = 0; return null; }
@@ -170,7 +173,7 @@ export class RayArm {
     let q = -1, coilHot = 0, fill = 0, ring = -1;
     let shot = null;
     if (this.fireT >= 0) {
-      this.fireT += dt;
+      this.fireT += dt * (this._shotOut ? 1 : this.pace);
       const ft = this.fireT;
       fill = clamp01(ft / (T_SHOULDER + T_WIRES));                    // capacitors and gauge fill while the light comes
       q = (ft - T_SHOULDER) / T_WIRES;                               // along the wires, shoulder (0) to coil (1)
@@ -179,7 +182,9 @@ export class RayArm {
       if (ft >= T_BEAM && !this._shotOut) { this._shotOut = true; shot = true; }
       if (ft > T_BEAM + 0.3) { this.fireT = -1; this._shotOut = false; }
     }
-    const charging = this.fireT >= 0 ? clamp01(1 - Math.max(0, this.fireT - T_BEAM) / 0.3) : 0;
+    const hold = this.hold || 0, warm = this.heat || 0;                 // held, it fills and spins up; fired fast, it glows
+    fill = Math.max(fill, hold); coilHot = Math.max(coilHot, hold * (0.75 + 0.25 * Math.sin(this.time * 40)));
+    const charging = Math.max(hold, this.fireT >= 0 ? clamp01(1 - Math.max(0, this.fireT - T_BEAM) / 0.3) : 0);
     this.gearA += dt * (0.6 + 14 * charging);
     this.coilA += dt * (2 + 30 * coilHot + 8 * charging);
     this.cageA += dt * (0.4 + 9 * charging);
@@ -288,7 +293,7 @@ export class RayArm {
     for (let i = 0; i < FINS; i++) {
       const raw = win(t, 0.7 + i * 0.05, 0.2), e = ease(raw);
       const sI = 0.10 + i * 0.026, s = sI - (1 - e) * 0.2, rIn = R(sI) + 0.006, rOut = rIn + 0.03 * e;
-      const heat = Math.max(0, charging - 0.2) * 0.9;
+      const heat = Math.max(Math.max(0, charging - 0.2) * 0.9, warm);
       this._ring(P.fin + i, s, rOut, (0.35 + 0.4 * e) * Math.min(1, raw * 4), 0.55 - 0.5 * heat, 0.007 + 0.004 * heat);
       for (let k = 0; k < 4; k++) {
         const th = k * Math.PI / 2 + Math.PI / 4;
@@ -418,14 +423,15 @@ export class RayArm {
     L.commit();
     this.mesh.visible = true;
     this.muzzleGlow.visible = true; this.muzzleGlow.position.copy(this.muzzle);
-    const mg = Math.max(0.22 * this._lP, coilHot * 0.8, this._hotTip * 1.3, this._flashL);
+    const mg = Math.max(0.22 * this._lP, coilHot * 0.8, this._hotTip * 1.3, this._flashL, this.beamT >= 0 ? 2.6 * (1 + 0.6 * (this.power || 0)) * Math.max(0, 1 - this.beamT / 0.12) : 0);
     this.muzzleGlow.scale.setScalar(0.06 + 0.2 * mg); this.muzzleGlow.material.uniforms.uA.value = mg;
     return shot;
   }
 
   // ------------------------------------------------------------------ the beam
   /** Starts the beam from the fingertip along dir; returns { point, target, len, far }. */
-  shoot(dir, collision, targets) {
+  shoot(dir, collision, targets, power = 0) {
+    this.power = power;
     const a = this.beamFrom.copy(this.muzzle), D = this.beamDir.copy(dir).normalize();
     const b = this._p.copy(a).addScaledVector(D, BEAM_RANGE);
     let tHit = collision.cameraCast(a.x, a.y, a.z, b.x, b.y, b.z, 0.04) * BEAM_RANGE, target = null;
@@ -458,28 +464,37 @@ export class RayArm {
       const u = (j / (BEAM_N - 1)) * reach, s = u * len;
       p.copy(a).addScaledVector(D, s);
       const tail = Math.min(1, 0.25 + s / 0.3);
-      L.set(0, j, p.x, p.y, p.z, D.x, D.y, D.z, (0.05 * (1 - k) + 0.012) * tail, fade, 0.05);
+// (wider the further off it is, so it does not thin away to nothing down the line)
+      const W = (1 + 0.8 * (this.power || 0)) * tail;
+      L.set(0, j, p.x, p.y, p.z, D.x, D.y, D.z, (0.17 * (1 - k) + 0.02 + 0.012 * s * (1 - 0.6 * k)) * W, fade, 0.0);
+      L.set(HALO, j, p.x, p.y, p.z, D.x, D.y, D.z, (0.42 * (1 - 0.5 * k) + 0.02 * s) * W, 0.62 * fade, 1.0);
       for (let h = 0; h < 2; h++) {
-        const th = s * 9 + h * Math.PI - this.beamT * 40, r = (0.035 + 0.10 * k) * Math.min(1, s / 0.3);
+        const th = s * 9 + h * Math.PI - this.beamT * 40, r = (0.045 + 0.12 * k) * (1 + 0.8 * (this.power || 0)) * Math.min(1, s / 0.3);
         const c = Math.cos(th) * r, sn = Math.sin(th) * r;
-        L.set(1 + h, j, p.x + u0.x * c + l0.x * sn, p.y + u0.y * c + l0.y * sn, p.z + u0.z * c + l0.z * sn, D.x, D.y, D.z, 0.016, 0.8 * fade, h ? 0.85 : 0.4);
+        L.set(1 + h, j, p.x + u0.x * c + l0.x * sn, p.y + u0.y * c + l0.y * sn, p.z + u0.z * c + l0.z * sn, D.x, D.y, D.z, 0.03 + 0.003 * s, 0.9 * fade, h ? 1.0 : 0.7);
       }
     }
     for (let i = 0; i < BEAM_RINGS; i++) {
       // contour rings riding the beam out to the target
       const s = ((i + 0.5) / BEAM_RINGS) * len * reach + (this.beamT * 30) % (len / BEAM_RINGS);
-      const r = 0.06 + 0.05 * k + 0.03 * Math.sin(i * 1.7);
+      const r = (0.07 + 0.09 * k + 0.03 * Math.sin(i * 1.7)) * (1 + 0.9 * (this.power || 0));
       const vis = s < len ? fade * 0.8 : 0;
       for (let j = 0; j <= 16; j++) {
         const th = (j / 16) * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th);
         p.copy(a).addScaledVector(D, Math.min(s, len)).addScaledVector(u0, c * r).addScaledVector(l0, sn * r);
         const dx = -u0.x * sn + l0.x * c, dy = -u0.y * sn + l0.y * c, dz = -u0.z * sn + l0.z * c;
-        L.set(3 + i, j, p.x, p.y, p.z, dx, dy, dz, 0.012, vis, 0.3);
+        L.set(3 + i, j, p.x, p.y, p.z, dx, dy, dz, 0.022 + 0.002 * s, vis, 0.75);
       }
+    }
+    // where it lands: struck off in every direction, back toward him more than on
+    for (let i = 0; i < SPOKES; i++) {
+      const a = i * 2.39996 + this.beamLen, ca = Math.cos(a), sa = Math.sin(a), b0 = 0.25 + 0.6 * ((i * 0.618) % 1), go = this.beamT >= 0.05 ? Math.min(1, (this.beamT - 0.05) / 0.1) : 0, len2 = (0.35 + 0.5 * ((i * 0.37) % 1)) * (1 + 0.8 * (this.power || 0)), r1 = len2 * go, r0 = r1 * clamp01(k * 1.5 - 0.15);
+      const vx = u0.x * ca + l0.x * sa - D.x * b0, vy = u0.y * ca + l0.y * sa - D.y * b0, vz = u0.z * ca + l0.z * sa - D.z * b0;
+      for (let j = 0; j < 4; j++) { const q = r0 + (r1 - r0) * j / 3; L.set(HALO + 1 + i, j, this.beamTo.x + vx * q, this.beamTo.y + vy * q - 0.5 * q * k, this.beamTo.z + vz * q, vx, vy, vz, (0.035 + 0.0035 * len) * (1 - j / 3.6), go * fade, j / 3); }
     }
     L.commit();
     this.beamMesh.visible = true;
     this.hitGlow.visible = reach >= 1; this.hitGlow.position.copy(this.beamTo);
-    this.hitGlow.scale.setScalar(0.5 + 0.9 * k); this.hitGlow.material.uniforms.uA.value = fade * 1.2;
+    this.hitGlow.scale.setScalar((0.6 + 1.0 * k) * (1 + 0.7 * (this.power || 0))); this.hitGlow.material.uniforms.uA.value = fade * 1.2;
   }
 }

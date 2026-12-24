@@ -10,7 +10,7 @@ import { Pose, O, A, L, blendPoses } from './pose.js';
 import { Rig } from './rig.js';
 import { Motions, gaitTiming, ATTACK_DEFS } from './motions.js';
 import { REGION } from '../character/anatomy.js';
-import { damp, clamp, clamp01, smoothstep, lerp } from '../core/math.js';
+import { damp, clamp, clamp01, smoothstep, lerp, angleDiff } from '../core/math.js';
 
 const LAYERS = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack', 'cling'];
 const _v = new THREE.Vector3();
@@ -95,6 +95,14 @@ export class Animator {
     }
   }
 
+  /** Going one way and facing another: the feet swing along the way he goes, the hips turn half to it, the trunk stays where he aims. */
+  _sidle(v, w, go) {
+    const S = this.str, k = S.w * w * go; if (k < 0.01) return;
+    const D = S.a * k, h = clamp(D * 0.5, -0.55, 0.55), sD = Math.sin(D), cD = Math.cos(D), sh = Math.sin(h), ch = Math.cos(h);
+    for (const l of [O.legL, O.legR]) { const x = v[l + L.foot], z = v[l + L.foot + 2]; v[l + L.foot] = x * ch + z * sD; v[l + L.foot + 2] = -x * sh + z * cD; v[l + L.yaw] += h + (D - h) * 0.3; }
+    v[O.pelvisRot + 1] += h; v[O.spine + 1] -= h * 0.92; v[O.pelvis + 1] -= 0.012 * Math.abs(sD) * k;
+  }
+
   /** Throwing the plumb, a hand out for it as it comes, and it coming into the hand (gameplay/plumb.js): laid over whatever he is doing. */
   _plumb(c, v, M) {
     const o = O.armR, r = M.armLen, to = (x, y, z, px, py, pz, curl, k) => { const T = [x, y, z], P = [px, py, pz]; for (let i = 0; i < 3; i++) { v[o + A.hand + i] += (T[i] - v[o + A.hand + i]) * k; v[o + A.pole + i] += (P[i] - v[o + A.pole + i]) * k; v[o + A.wrist + i] *= 1 - k; } v[o + A.curl] += (curl - v[o + A.curl]) * k; v[o + A.lock] *= 1 - k; };
@@ -148,7 +156,11 @@ export class Animator {
       } else tk = this.tK;
     }
     this.tK = damp(this.tK, tk, 5, dt);
-    if (speed > 0.05) this.phase = (this.phase + dt / (gaitTiming(speed).T * this.tK)) % 1;
+    // aiming, he goes any way without turning from it: which way, from where he faces (backwards, the stride runs back)
+    { const S = this.str || (this.str = { w: 0, a: 0, back: false }), on = c.squared && target === 0 && speed > 0.25;
+      S.w = damp(S.w, c.squared && target === 0 ? 1 : 0, 10, dt);
+      if (on) { let a = angleDiff(c.yaw, Math.atan2(c.vel.x, c.vel.z)); if (Math.abs(a) > (S.back ? 1.45 : 1.85)) { S.back = true; a -= Math.sign(a) * Math.PI; } else S.back = false; S.a = damp(S.a, a, 12, dt); } }
+    if (speed > 0.05) this.phase = (this.phase + (this.str.back && this.str.w > 0.5 ? -1 : 1) * dt / (gaitTiming(speed).T * this.tK) + 1) % 1;
 
     // ---- evaluate active layers
     if (W[0] > 0) mot.ground(this.poses[0], { time: this.time, speed, phase: this.phase, tK: this.tK, crouch: c.crouchAmt, model: c.poseAmt || 0 });
@@ -161,6 +173,7 @@ export class Animator {
     if (W[6] > 0 && c.wall) mot.cling(this.poses[6], { at: c.wall.local, flat: c.state === 'cling' ? (this.clungFlat = c.wall.flat) : !!this.clungFlat, time: this.time, shake: c.wall.H.shake, grip: c.wall.grip });
     const f = blendPoses(this.final, this.poses, W), v = f.v;
 
+    this._sidle(v, W[0], smoothstep(0.2, 0.8, speed));
     // ---- secondary motion
     const grounded = c.state !== 'air' && c.state !== 'climb' && c.state !== 'held' && c.state !== 'cling';
     this.lean = damp(this.lean, clamp(-c.turnRate * speed * 0.03, -0.32, 0.32), 7, dt);
@@ -323,19 +336,25 @@ export class Animator {
     const face = effort > 0.05 ? effort : -alarm;
     ch.expr = damp(ch.expr, face, Math.abs(face) > Math.abs(ch.expr) ? 14 : 4, dt);
 
-    // ---- the ray arm: right arm raised to aim, fist closed inside the barrel, shoulder brought forward
+    // ---- the ray arm: he stands side-on behind it, the arm straight out at what he aims at, his other hand
+    // up under the forearm to steady it; a shot goes back through the arm into the shoulder and the trunk
     if (c.aim > 0.001) {
-      const k = c.aim, o = O.armR, pitch = c.aimPitch || 0, rc = c.recoil || 0;
-      const reach = M.armLen * 0.93;
-      const tx = -0.03, ty = -0.04 - Math.sin(pitch) * reach + 0.03 * rc, tz = Math.cos(pitch) * reach - 0.08 * rc;
-      v[o + A.hand] += (tx - v[o + A.hand]) * k; v[o + A.hand + 1] += (ty - v[o + A.hand + 1]) * k; v[o + A.hand + 2] += (tz - v[o + A.hand + 2]) * k;
-      v[o + A.pole] += (-1 - v[o + A.pole]) * k; v[o + A.pole + 1] += (-0.9 - v[o + A.pole + 1]) * k; v[o + A.pole + 2] += (-0.1 - v[o + A.pole + 2]) * k;
-      for (let i = 0; i < 3; i++) v[o + A.wrist + i] *= 1 - k;
-      v[o + A.curl] += (0.85 - v[o + A.curl]) * k;
-      v[o + A.lock] *= 1 - k;
-      v[O.clav + 1] += 0.05 * k;
-      v[O.spine + 1] += (0.14 + 0.05 * rc) * k; v[O.head + 1] -= 0.12 * k;
-      v[O.spine] -= 0.04 * rc * k;
+      const k = c.aim, pitch = c.aimPitch || 0, rc = c.recoil || 0, ch2 = c.rayHold >= 0 ? c.rayCharge : 0, still = 1 - smoothstep(0.25, 1.3, speed);
+      const lookUp = clamp(pitch, -1.1, 0.95);
+      v[O.pelvisRot + 1] += 0.20 * k * still; v[O.pelvis + 1] -= (0.03 + 0.03 * ch2) * k * still;
+      if (still > 0) { const f = k * still * (grounded ? W[0] : 0); v[O.legR + L.foot + 2] += 0.13 * f; v[O.legL + L.foot + 2] -= 0.15 * f; v[O.legL + L.foot] += 0.03 * f; v[O.legL + L.yaw] += 0.45 * f; v[O.legR + L.yaw] -= 0.05 * f; }
+      v[O.spine + 1] += (0.34 - v[O.spine + 1] * 0.5 - 0.10 * rc) * k; v[O.spine] += (lookUp * 0.34 - 0.10 * rc + 0.05 * ch2) * k; v[O.pelvis + 2] -= 0.03 * rc * k;
+      v[O.head + 1] -= (0.46 + v[O.pelvisRot + 1] * 0.5) * k; v[O.head] += lookUp * 0.45 * k; v[O.clav + 1] += 0.06 * k;
+      // where the arm must go in the chest's own space, whatever the hips and the trunk are doing
+      const q = v[O.pelvisRot + 1] + v[O.spine + 1], p = lookUp - (v[O.pelvisRot] + v[O.spine]), reach = M.armLen * (0.95 - 0.13 * rc), cp = Math.cos(p);
+      const dx = -Math.sin(q) * cp, dy = -Math.sin(p) + 0.06 * rc, dz = Math.cos(q) * cp;
+      const arm = (o, x, y, z, px, py, pz, curl, w) => {
+        const T = [x, y, z], P = [px, py, pz]; for (let i = 0; i < 3; i++) { v[o + A.hand + i] += (T[i] - v[o + A.hand + i]) * w; v[o + A.pole + i] += (P[i] - v[o + A.pole + i]) * w; v[o + A.wrist + i] *= 1 - w; }
+        v[o + A.curl] += (curl - v[o + A.curl]) * w; v[o + A.lock] *= 1 - w;
+      };
+      arm(O.armR, dx * reach, dy * reach, dz * reach, -1, -0.9, -0.1, 0.85, k);
+      const s = M.armLen * 0.52, X = 2 * M.shoulderX, b = k * 0.95;
+      arm(O.armL, -X + dx * s + 0.02, dy * s - 0.085, dz * s + 0.01, 0.75, -1, -0.15, 0.5, b);
     }
 
     this._plumb(c, v, M);

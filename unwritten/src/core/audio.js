@@ -490,14 +490,23 @@ export class Sound {
     for (let i = 0; i < 5; i++) this._noise(o, { t: dur * (0.45 + i * 0.1), dur: 0.03, type: 'bandpass', freq: 2400 + i * 500, q: 4, gain: 0.05 });
   }
 
-  fire(pos, lead = 0.11) {
+  /** The arm letting its heat go (soft: a shot asked of it before it has). */
+  vent(pos, k = 1) {
+    if (!this.ready) return;
+    const o = this._out(pos, 0.8 * k); if (!o) return;
+    this._noise(o, { dur: 0.25 + 0.9 * k, type: 'highpass', freq: 2600, q: 0.6, gain: 0.12, attack: 0.02, sweep: 0.5 });
+    this._tone(o, { freq: 240, dur: 0.16, gain: 0.05, glide: 0.6, type: 'triangle' });
+  }
+
+  fire(pos, lead = 0.11, k = 0) {
     if (!this.ready) return;
     const o = this._out(pos, 1.0); if (!o) return;
     if (lead > 0) this._tone(o, { freq: 520, dur: 0.10, gain: 0.05, attack: 0.02, glide: 2.6, type: 'sawtooth' });
     this._tone(o, { t: lead, freq: 1500, dur: 0.30, gain: 0.16, glide: 0.18 });
     this._tone(o, { t: lead, freq: 2250, dur: 0.16, gain: 0.06, glide: 0.3 });
     this._noise(o, { t: lead, dur: 0.28, type: 'bandpass', freq: 4200, q: 1.2, gain: 0.22, attack: 0.002, sweep: 0.2 });
-    this._tone(o, { t: lead, freq: 70, dur: 0.18, gain: 0.35, glide: 0.6 });
+    this._tone(o, { t: lead, freq: 70 - 18 * k, dur: 0.18 + 0.3 * k, gain: 0.35 + 0.15 * k, glide: 0.6 });
+    if (k > 0.3) { this._noise(o, { t: lead, dur: 0.7, type: 'lowpass', freq: 700, q: 0.7, gain: 0.2 * k, attack: 0.004, brown: true }); this._tone(o, { t: lead, freq: 990, dur: 0.6, gain: 0.05 * k, glide: 0.5 }); }
   }
 
   /** Pencil on paper: a Draft drawing itself up (1) or rearing back (2). */

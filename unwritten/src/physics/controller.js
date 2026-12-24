@@ -63,7 +63,7 @@ export class CharacterController {
     this.locked = false;                     // a scripted moment (changing form): no input reaches the body
     this.wall = null;                        // [the Hod] what he can take hold of that is not a ledge: { grab(c), step(c, dt, input, mag) }
     this.toss = -1; this.call = 0; this.caught = 0;   // [the plumb] throwing it (seconds in, -1 not), a hand out for it, and it coming into the hand (gameplay/plumb.js)
-    this.armed = false; this.aim = 0; this.aimPitch = 0; this.recoil = 0; this.fireCd = 0; this.camYaw = 0;   // the ray arm
+    this.armed = false; this.aim = 0; this.aimPitch = 0; this.recoil = 0; this.fireCd = 0; this.camYaw = 0; this.sinceShot = 9; this.rayBuf = 0; this.squared = this.armHeld = this.rayHot = false; this.rayReady = true; this.aimYaw = this.aimTo = null;   // the ray arm
   }
 
   /** Enter or leave the wave state (the form change itself is staged by gameplay/waveform.js). */
@@ -94,7 +94,7 @@ export class CharacterController {
     const W = this.world, P = MOVE;
     if (this.locked) input = LOCKED;
     this._dt = dt;
-    this.camYaw = camYaw; this.fireCd = Math.max(0, this.fireCd - dt);
+    this.camYaw = camYaw; this.fireCd = Math.max(0, this.fireCd - dt); this.sinceShot += dt; this.rayBuf = Math.max(0, this.rayBuf - dt);
     this.events.length = 0;
     const prevYaw = this.yaw;
     const fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
@@ -113,7 +113,7 @@ export class CharacterController {
     this.hurtT = Math.max(0, this.hurtT - dt);
     if (this.slowT > 0) this.slowT = Math.max(0, this.slowT - dt);
     if (input.attackHeld) this.holdT += dt; else this.holdT = 0;
-    if (!this.armed) this.rayHold = -1;
+    if (!this.armed) { this.rayHold = -1; this.rayCharge = 0; this.squared = false; }
     if (input.walkTogglePressed) this.walkToggle = !this.walkToggle;
     this.stateTime += dt;
 
@@ -144,9 +144,9 @@ export class CharacterController {
     this.invulnerable = this.state === 'dodge' && this.stateTime < P.dodgeIFrames;
     this.dodgePhase = this.state !== 'dodge' ? '' : this.invulnerable ? 'iframes' : 'recovery';
     this.recovery = this.state === 'dodge' ? (this.invulnerable ? 0 : Math.max(0, P.dodgeTime * P.dodgeCancel - this.stateTime)) : this.hardLand;
-    this.aim = damp(this.aim, this.armed && (this.state === 'ground' || this.state === 'air') ? 1 : 0, 9, dt);
-    this.aimPitch = damp(this.aimPitch, clamp((camPitch - 0.16) * 0.8, -0.35, 0.45), 10, dt);
-    this.recoil = damp(this.recoil, 0, 8, dt);
+    this.aim = damp(this.aim, this.armed && (this.state === 'ground' || this.state === 'air') ? 1 : 0, this.armed ? 17 : 10, dt);
+    this.aimPitch = damp(this.aimPitch, this.aimTo ?? clamp(camPitch - 0.1, -1, 0.9), 24, dt);
+    this.recoil = damp(this.recoil, 0, 9, dt);
   }
 
   // ------------------------------------------------------------------ helpers
@@ -395,13 +395,14 @@ export class CharacterController {
     const P = MOVE, W = this.world;
     if (this._pose(dt, input, mag)) mag = 0;
     if (input.crouchPressed) this.crouching = !this.crouching;
-    const sprinting = input.sprintHeld && mag > 0.5 && !this.crouching;
+    const sq = this.squared, sprinting = input.sprintHeld && mag > 0.5 && !this.crouching && !sq;
     if (sprinting) this.walkToggle = false;
     let target;
     if (this.crouching) target = P.crouch * Math.min(1, mag * 1.2);
     else if (sprinting) target = P.sprint;
     else if (this.walkToggle) target = P.walk * mag;
     else target = mag < 0.55 ? P.walk * (mag / 0.55) : lerp(P.walk, P.run, (mag - 0.55) / 0.45);
+    if (sq) target = Math.min(target, 3.1);   // aiming: he goes any way, facing what he aims at
     if (this.hardLand > 0) target *= 0.35;
     if (this.slowT > 0) target *= this.slowK;  // [the Clay Pits] clogged with slip
     // a stair: slower climbing it, a little slower running down it (a walk is left alone)
@@ -411,7 +412,8 @@ export class CharacterController {
     let turnSpeed = lerp(15, 8.5, clamp01(this.speed / P.sprint));
     // reversing at speed: plant, brake and turn as the body slows, rather than spinning on the spot
     const rev = Math.abs(angleDiff(this.yaw, wishYaw));
-    if (mag > 0.3 && rev > 2.0 && this.speed > P.run * 0.75) this.braking = Math.max(this.braking, 0.32);
+    if (sq) this.braking = 0;
+    if (!sq && mag > 0.3 && rev > 2.0 && this.speed > P.run * 0.75) this.braking = Math.max(this.braking, 0.32);
     if (this.braking > 0) {
       this.braking -= dt;
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), sf = Math.max(0, this.vel.x * fx + this.vel.z * fz);
@@ -420,9 +422,9 @@ export class CharacterController {
       if (mag > 0.05) this.yaw += clamp(angleDiff(this.yaw, wishYaw), -3.2 * dt, 3.2 * dt);
       if (ns < P.walk || mag < 0.05) this.braking = 0;
     } else {
-      this._steer(dt, mag, wishYaw, target, P.accel * (this.jumpT >= 0 ? 0.3 : 1), turnSpeed);
+      this._steer(dt, mag, wishYaw, target, P.accel * (this.jumpT >= 0 ? 0.3 : 1), sq ? 0 : turnSpeed); if (sq) this._square(dt);
       const L = this.lockTarget;
-      if (L && mag < 0.3) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(L.x - this.pos.x, L.z - this.pos.z)), -10 * dt, 10 * dt);
+      if (L && !sq && mag < 0.3) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(L.x - this.pos.x, L.z - this.pos.z)), -10 * dt, 10 * dt);
     }
     // stay on the ground over slopes and stairs (the body glides; the feet find each tread)
     if (!this._groundMove(dt, P.snapDown)) {
@@ -449,7 +451,7 @@ export class CharacterController {
       }
     }
     if (this.dodgeBuffer > 0 && this.dodgeCd <= 0) { this._startDodge(mag, wishYaw); return; }
-    if (this.armed) { this._rayInput(dt, input, mag); return; }
+    if (this.armed) { this._rayInput(dt, input); if (!this.armHeld) return; }   // (held up, his other hand is still his own)
     if (this.hurtT > 0) return;               // [combat] flinching from a stroke: no blow begins yet
     if (input.heavyPressed) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(HEAVY); return; }
     if (input.attackPressed) {
@@ -477,24 +479,25 @@ export class CharacterController {
     return true;
   }
 
-  /** The ray arm: the attack button fires instead of striking. Standing still, he turns to where the camera looks. */
-  /** Ray arm up: press starts a charge, letting go fires; held past a moment, the shot is charged. */
-  _rayInput(dt, input, mag) {
-    if (input.attackPressed && this.rayHold < 0 && this.fireCd <= 0) this.rayHold = 0;
-    if (this.rayHold < 0) return;
-    this.rayHold += dt;
-    this.rayCharge = clamp01((this.rayHold - 0.25) / 0.8);
-    if (!input.attackHeld || this.rayHold > 2.5) { const k = this.rayCharge; this.rayHold = -1; this.rayCharge = 0; this._fire(mag, k); }
-  }
+  /** Round to face what he aims at. */
+  _square(dt) { this.yaw += clamp(angleDiff(this.yaw, this.aimYaw ?? this.camYaw), -15 * dt, 15 * dt); }
 
-  _fire(mag, charge = 0) {
-    if (this.fireCd > 0 || this.aim < 0.6) return;
-    const L = this.lockTarget;
-    if (L) this.yaw = Math.atan2(L.x - this.pos.x, L.z - this.pos.z);
-    else if (mag < 0.3) this.yaw = this.camYaw;
-    this.fireCd = 0.8;
-    this.events.push({ type: 'fire', charge });
+  /**
+   * The ray arm (gameplay/aim.js). The press fires, at once, or as soon as the arm is up; held on, the next one gathers,
+   * and letting go looses it. With the arm up to stay (armHeld false) the strike buttons fire; held up by the aim
+   * button, only fire does, and a strike is a strike.
+   */
+  _rayInput(dt, input) {
+    const press = input.firePressed || (!this.armHeld && (input.attackPressed || input.heavyPressed)), held = input.fireHeld || (!this.armHeld && (input.attackHeld || input.heavyHeld));
+    if (press) { this.rayBuf = 0.45; if (this.rayHot) { this.rayBuf = 0; this.events.push({ type: 'dry' }); } }
+    if (this.rayBuf > 0 && this.fireCd <= 0 && this.aim > 0.6 && this.rayReady && !this.rayHot) { this.rayBuf = 0; this.rayHold = 0; this._fire(0); return; }
+    if (this.rayHold < 0) return;
+    if (held && !this.rayHot) {
+      const k = this.rayCharge; this.rayHold += dt; this.rayCharge = clamp01((this.rayHold - 0.32) / 0.75);
+      if (k === 0 && this.rayCharge > 0) this.events.push({ type: 'gather' });
+    } else { const k = this.rayCharge; this.rayHold = -1; this.rayCharge = 0; if (k > 0.3 && !this.rayHot) this._fire(k); }
   }
+  _fire(charge) { this.fireCd = 0.34; this.events.push({ type: 'fire', charge }); }
 
   _wave(dt, input, mag, wishYaw) {
     const V = WAVE, W = this.world;
@@ -517,8 +520,8 @@ export class CharacterController {
     // late jump just after walking off an edge
     if (this.coyote > 0 && this.jumpBuffer > 0) { this.vel.y = P.jumpSpeed; this.coyote = 0; this.jumpBuffer = 0; this.jumpCut = false; this.events.push({ type: 'jump' }); }
     if (!this.jumpCut && !input.jumpHeld && this.vel.y > 2.2) { this.vel.y *= 0.55; this.jumpCut = true; }
-    if (this.armed) this._rayInput(dt, input, mag);
-    else if (input.attackPressed || input.heavyPressed) {
+    if (this.armed) this._rayInput(dt, input);
+    if ((!this.armed || this.armHeld) && (input.attackPressed || input.heavyPressed)) {
       // high enough above the ground: the plunge
       const below = this.pos.y - W.groundHeight(this.pos.x, this.pos.z, this.pos.y + 0.25);
       if (below > 0.75) { if (mag > 0.3) this.yaw = wishYaw; this._startAttack(PLUNGE); this.vel.y = Math.min(this.vel.y, 2.5); return; }
@@ -527,7 +530,8 @@ export class CharacterController {
     if (this.vel.y < -P.maxFall) this.vel.y = -P.maxFall;
 
     const cur = Math.hypot(this.vel.x, this.vel.z);
-    if (mag > 0) this._steer(dt, mag, wishYaw, Math.max(P.run * mag, Math.min(cur, P.sprint)), P.airAccel, 7);
+    if (mag > 0) this._steer(dt, mag, wishYaw, Math.max(P.run * mag, Math.min(cur, P.sprint)), P.airAccel, this.squared ? 0 : 7);
+    if (this.squared) this._square(dt);
     this._moveHorizontal(dt, 0.12);
     this.pos.y += this.vel.y * dt;
 

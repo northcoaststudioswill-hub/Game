@@ -109,7 +109,7 @@ export class Targeting {
         this.lock = this.pick(cam.yaw, 12, Math.PI, this.lock);
       }
       // nothing held yet (or the last one fell): keep looking while the button is down
-      if (!this.lock) {
+      if (!this.lock && !this.free) {
         this.lock = this.pick(cam.yaw, 12, 0.9) || this.pick(c.yaw, 12, Math.PI);
       }
       // a flick of the stick or the mouse moves Focus to the next target on that side
@@ -126,12 +126,13 @@ export class Targeting {
           const s = Math.abs(da) + d * 0.05 + (isFoe(t) ? 0 : 1);
           if (s < bd) { bd = s; best = t; }
         }
-        if (best) this.lock = best;
+        if (best) { this.lock = best; this._pull = 0; }
         this._flick = 0; this._flickCd = 0.32;
       }
-      input.lookX = 0;
-      if (this.lock) input.lookY *= 0.3;
-    } else { this.lock = null; this._flick = 0; }
+      // nobody else on that side, and he keeps pulling away: he wants the mark for himself. Aiming free, till the button is let go
+      if (c.armed && this.lock) { this._pull = (this._pull || 0) * Math.exp(-1.2 * dt) + input.lookX; if (Math.abs(this._pull) > 0.8) { this.free = true; this.lock = null; } }
+      if (this.lock) { input.lookX = 0; input.lookY *= 0.3; }
+    } else { this.lock = null; this._flick = 0; this._pull = 0; this.free = false; }
     cam.watch = held && !this.lock && a.watch && a.watch.live ? a.watch : null;
 
     // is there a Draft about? (the touch Focus button shows then)
@@ -147,7 +148,7 @@ export class Targeting {
     this.softT = Math.max(0, this.softT - dt);
 
     // the reticle
-    const show = this.lock || (this.softT > 0 && standing(this.soft) ? this.soft : null);
+    const show = c.armed && c.aim > 0.35 ? null : this.lock || (this.softT > 0 && standing(this.soft) ? this.soft : null);
     if (show) {
       const v = this._v.set(show.x, (show.top ?? (show.y0 ?? 0) + 1.4) - 0.15, show.z).project(a.camera);   // at its head, clear of his
       const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;

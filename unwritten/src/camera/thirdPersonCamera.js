@@ -31,7 +31,7 @@ export class ThirdPersonCamera {
     this.idleLook = hadLook ? 0 : this.idleLook + dt;
 
     // drift behind the character while travelling if the player leaves the camera alone
-    if (this.autoAlign > 0 && this.idleLook > 1.4 && ctrl.speed > 1.0 && ctrl.state === 'ground') {
+    if (this.autoAlign > 0 && this.idleLook > 1.4 && !ctrl.squared && ctrl.speed > 1.0 && ctrl.state === 'ground') {
       const d = angleDiff(this.yaw, ctrl.yaw);
       if (Math.abs(d) < 2.4) this.yaw += d * (1 - Math.exp(-this.autoAlign * dt * Math.min(1, ctrl.speed / 4)));
     }
@@ -73,8 +73,8 @@ export class ThirdPersonCamera {
     // look-at point: upper chest, lower when crouched
     const h = 1.42 - 0.42 * ctrl.crouchAmt;
     // aiming: slide over his right shoulder and come a little closer, so the arm and the line of fire show
-    this.shoulder = damp(this.shoulder, ctrl.aim > 0.5 ? 1 : 0, 5, dt);
-    const sh = this.shoulder * 0.85 + (this.lockW || 0) * 0.6 * (1 - this.shoulder) + (this.side || 0);   // Focus: over his right shoulder, so the one held shows past him
+    this.shoulder = damp(this.shoulder, ctrl.armed && (ctrl.squared || ctrl.armHeld) ? 1 : 0, ctrl.armed ? 11 : 6, dt);
+    const sh = this.shoulder * 0.66 + (this.lockW || 0) * 0.6 * (1 - this.shoulder) + (this.side || 0);   // Focus: over his right shoulder, so the one held shows past him
     const tx = ctrl.pos.x - Math.cos(this.yaw) * sh + fdx, ty = ctrl.pos.y + h - 0.06 * this.shoulder - 0.3 * (this.frameW || 0), tz = ctrl.pos.z + Math.sin(this.yaw) * sh + fdz;
     // (set down somewhere else all at once: the view goes with him, not after him through whatever lies between)
     const P = this._at || (this._at = new THREE.Vector3(1e9, 0, 0)); if (P.distanceTo(ctrl.pos) > 1 + 20 * dt) this._init = false; P.copy(ctrl.pos);
@@ -90,7 +90,7 @@ export class ThirdPersonCamera {
     // going up, a little the other way
     const want = onGround && ctrl.speed > 0.8 ? 0.2 * smoothstep(0.4, 2.4, -gvy) - 0.06 * smoothstep(0.4, 2.0, gvy) : 0;
     this.tilt = damp(this.tilt || 0, want * (this.idleLook > 0.8 ? 1 : 0.35), 1.6, dt);
-    const dist = this.distance * (1 + this.wide) * (1 - 0.28 * this.shoulder) * (1 - 0.25 * (this.frameW || 0)), W = this.world, T = this.target, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    const dist = this.distance * (1 + this.wide) * (1 - 0.45 * this.shoulder) * (1 - 0.25 * (this.frameW || 0)), W = this.world, T = this.target, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const cast = (q) => (W ? W.cameraCast(T.x, T.y, T.z, T.x - sy * Math.cos(q) * dist, T.y + Math.sin(q) * dist, T.z - cy * Math.cos(q) * dist, 0.24) : 1);
     // A wall close behind him (an alley, a bank): rather than be driven up against his back the view climbs, if there is more
     // room higher up, and looks down over his head. Looked into only while there is a wall, four times a second.
@@ -139,8 +139,8 @@ export class ThirdPersonCamera {
       if (K.lengthSq() > 1e-8) c.position.add(K); }
     c.lookAt(this.target.x, this.target.y, this.target.z);
     this.fovPunch = damp(this.fovPunch, 0, 9, dt);
-    const fov = this.baseFov - this.fovPunch + 5 * smoothstep(5.0, 7.2, ctrl.speed) + (ctrl.state === 'dodge' ? 3 : 0);
-    if (Math.abs(c.fov - fov) > 0.01) { c.fov = damp(c.fov, fov, this.fovPunch > 0.05 ? 18 : 5, dt); c.updateProjectionMatrix(); }
+    const fov = this.baseFov - 7 * this.shoulder - this.fovPunch + 5 * smoothstep(5.0, 7.2, ctrl.speed) + (ctrl.state === 'dodge' ? 3 : 0);
+    if (Math.abs(c.fov - fov) > 0.01) { c.fov = damp(c.fov, fov, this.fovPunch > 0.05 ? 18 : this.shoulder > 0.02 ? 12 : 5, dt); c.updateProjectionMatrix(); }
     // let the character fade when the camera is forced very close
     this.closeFade = smoothstep(0.5, 1.0, this.current);
   }
