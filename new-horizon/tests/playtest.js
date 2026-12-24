@@ -2029,6 +2029,24 @@ const CHECKS = [
     const all = await p.evaluate(() => window.__touch.boats()); if (all.some((q) => q.drawn && !q.child)) return 'people in a boat are not riding with it ' + J(all); if (all.reduce((a, q) => a + q.tris, 0) > 8 * 6 * 110) return 'the people in the boats cost too many triangles';
     t = await T(); if (t.err || t.nan || t.avErr || (await p.evaluate(() => window.__touch.TB.err))) return 'the block stopped itself, or a rig went bad ' + J([t.err, t.avErr]);
     const errs = p.errs.filter((e) => !/favicon|net::ERR/.test(e)); return errs.length ? 'errors: ' + errs[0].slice(0, 300) : true;
+  }],
+  ['the crossing: running from a dry floor into deep water and back is one movement: no stall, no snap flat, his face stays out, he lies level with the water, the boom does not jump, a wake follows him', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 360 }, storage: { 'nh.testWater': '' } }); await FLOOD.start(p); await wait(p, 600); const J = JSON.stringify;
+    await FLOOD.tp(p, 36, 9, 'B');
+    const put = (want) => p.evaluate((want) => { const G = window.__G(), A = window.__api; A.RUN().breach2 = null; A.RUN().surges = []; G.t = 385; window.__flood.pin(true); window.__flood.snap(); let b = 9, bd = 9; for (let z = 4; z < 17; z += 0.1) { const q = Math.abs(A.depthAt('B', 36, G.t, z) - want); if (q < bd) { bd = q; b = z; } } G.ezra.x = 36; G.ezra.z = b; G.ents.forEach((e) => { if (e.deck === 'B' && Math.abs(e.x - 36) < 22) { e.x = 84; e.trail.length = 0; } }); return bd; }, want);
+    const run = async (yaw, n) => { await p.evaluate((y) => { window.__api.CAM.yaw = y; window.__api.CAM.pitch = 0.2; }, yaw); await p.keyboard.down('w'); await p.keyboard.down('Shift');
+      const L = await p.evaluate((n) => { const G = window.__G(), out = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3();
+        for (let i = 0; i < n; i++) { G.breath = 1; G.warm = 1; G.lurchT = 99; G.slipCd = 99; G.pleaT = 999; window.__ezra.step(1 / 30, 1, true); const E = G.ezra, N = E.m.N, s = window.__swim.state(), D = window.__DECKS[E.deck]; N.pelvis.getWorldQuaternion(q); up.set(0, 1, 0).applyQuaternion(q); N.head.getWorldPosition(v); D.group.worldToLocal(v);
+          out.push({ d: s.depth, a: s.afloat, sp: s.speed, tilt: Math.acos(Math.max(-1, Math.min(1, up.y))) * 57.3, face: v.y - window.__api.depthAt(E.deck, v.x, G.t, v.z) * 0.5, boom: window.__api.CAM.dd, wake: window.__swim.wake ? window.__swim.wake() : {} }); } return out; }, n);
+      await p.keyboard.up('w'); await p.keyboard.up('Shift'); return L; };
+    const fails = [], judge = (L, nm) => { const i0 = L.findIndex((r, i) => i && r.a !== L[i - 1].a); if (i0 < 4 || i0 > L.length - 4) { fails.push(nm + ': he did not cross ' + J(L.map((r) => +r.d.toFixed(2)).filter((x, i) => i % 8 === 0))); return; }
+      const near = L.slice(Math.max(1, i0 - 14), i0 + 16); let snap = 0, dv = 0, df = 0, dc = 0; for (let i = Math.max(1, i0 - 14); i < Math.min(L.length, i0 + 16); i++) { snap = Math.max(snap, Math.abs(L[i].tilt - L[i - 1].tilt)); dv = Math.max(dv, Math.abs(L[i].sp - L[i - 1].sp)); df = Math.max(df, Math.abs(L[i].face - L[i - 1].face)); dc = Math.max(dc, Math.abs(L[i].boom - L[i - 1].boom)); }
+      const slow = Math.min(...near.map((r) => r.sp)), low = Math.min(...near.map((r) => r.face)), o = J({ snap, dv, df, dc, slow, low });
+      if (snap > 9) fails.push(nm + ': his body snaps ' + o); if (df > 0.06) fails.push(nm + ': his head jumps ' + o); if (dc > 0.2) fails.push(nm + ': the boom jumps ' + o); if (low < -0.02) fails.push(nm + ': his face goes under ' + o); if (slow < 0.4) fails.push(nm + ': he stalls at the edge ' + o); };
+    await put(0.3); const a = await run(0, 78); judge(a, 'in'); const e = a.filter((r) => r.a && r.sp > 1).sort((x, y) => y.tilt - x.tilt)[0] || a[a.length - 1]; if (!(e.a && e.tilt > 60 && e.tilt < 88)) fails.push('he does not end up lying along the water ' + J(e)); if (!(e.wake.on && e.wake.n > 6 && e.wake.ok) ) fails.push('no wake behind a swimmer ' + J(e.wake));
+    await put(2.6); await p.evaluate(() => { for (let i = 0; i < 50; i++) window.__ezra.step(1 / 30, 1, true); }); const c = await run(Math.PI, 90); judge(c, 'out');
+    await p.evaluate(() => window.__ezra.free()); if (p.errs.length) fails.push(p.errs[0]);
+    return fails.length ? fails.slice(0, 5).join(' | ') : true;
   }]
 ];
 
