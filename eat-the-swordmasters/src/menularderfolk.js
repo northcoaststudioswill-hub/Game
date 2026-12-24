@@ -261,7 +261,10 @@ export function folk(X) {
     const k = a.k,
       d = defOf(k),
       n = strings(k).length,
-      go = m.word('watch', a.small ? 'Watch what it does' : 'Watch every blow', () => m.to('blows', true), { first: 1 });
+      go = m.word('watch', a.small ? 'Watch what it does' : 'Watch every blow', () => m.to('blows', true), {
+        first: 1,
+        c: 'lardgo',
+      });
     if (a.small) {
       const f = notes.all('kill_' + k);
       box.append(para(SMALL[k]));
@@ -295,7 +298,7 @@ export function folk(X) {
   menu.add('lardwho', {
     name: (a) => nameOf(a.k),
     field: (t, a) => (t === 'blows' ? 'sea' : a.small ? 'gold' : isRival(a.k) ? 'dusk' : 'sea'),
-    leaf: (t) => (t === 'blows' ? 'slim' : 'half'),
+    leaf: (t) => (t === 'blows' ? X.slim() : 'half'),
     tabs: (a) => (strings(a.k).length ? [{ id: 'about', name: 'About them' }, { id: 'blows', name: 'Their blows', n: strings(a.k).filter((q) => q.known).length }] : []), // prettier-ignore
     body: (box, tab, a, m) => (tab === 'blows' ? blows(box, a, m) : about(box, a, m)),
     view(k, tab, a) {

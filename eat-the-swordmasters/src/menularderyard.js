@@ -613,17 +613,26 @@ export class Yard {
       p = sim.p;
     this.foc = this.foc || V();
     // both of them, and most of what is on the floor between
-    const zs = [this.pz, this.ez],
-      mid = (zs[0] + zs[1]) / 2,
+    let mx = 0,
+      mid = (this.pz + this.ez) / 2;
+    if (o.follow) {
+      // they do not stay where they were put
+      const q = (this.mid = this.mid || [0, mid]),
+        ok = e && e.st !== 'dead';
+      q[0] = damp(q[0], ok ? (p.x + e.x) / 2 : q[0], 3, 1 / 60);
+      q[1] = damp(q[1], ok ? (p.z + e.z) / 2 : q[1], 3, 1 / 60);
+      [mx, mid] = q;
+    }
+    const half = (this.pz - this.ez) / 2,
       R = o.R ?? 1.5,
       T = o.top ?? 2.6,
       P = [];
-    this.foc.set(0, T * 0.34, mid);
-    for (const [x, z, k] of [[0, this.pz, 2.4], [0, this.ez, e ? T : 2.4]]) for (const q of [-1, 1]) P.push([x + q * R, 0, z], [x, 0, z + q * R], [x + q * 0.8, k, z]); // prettier-ignore
+    this.foc.set(mx, T * 0.34, mid);
+    for (const [x, z, k] of [[mx, mid + half, 2.4], [mx, mid - half, e ? T : 2.4]]) for (const q of [-1, 1]) P.push([x + q * R, 0, z], [x, 0, z + q * R], [x + q * 0.8, k, z]); // prettier-ignore
     const f = [sin(a) * cos(el), sin(el), cos(a) * cos(el)],
       r = [cos(a), 0, -sin(a)],
       u = [-sin(a) * sin(el), cos(el), -cos(a) * sin(el)],
-      dot = (m, q) => m[0] * q[0] + m[1] * (q[1] - this.foc.y) + m[2] * (q[2] - mid);
+      dot = (m, q) => m[0] * (q[0] - mx) + m[1] * (q[1] - this.foc.y) + m[2] * (q[2] - mid);
     this.right = [r[0], r[2]];
     let d = 6;
     for (const q of P)
@@ -631,7 +640,6 @@ export class Yard {
     this.d = this.d ? damp(this.d, d, 6, 1 / 60) : d;
     cam.position.set(this.foc.x + f[0] * this.d, this.foc.y + f[1] * this.d, this.foc.z + f[2] * this.d);
     cam.lookAt(this.foc);
-    void p;
   }
   close() {
     if (!this.sim) return;
@@ -654,6 +662,7 @@ export class Yard {
     this.you.dispose();
     this.you = this.sim = this.e = this.show = this.drive = this.seen = this.gap = null;
     this.held = this.edge = this.mute = 0;
+    this.mid = null;
     this.d = 0;
     Object.assign(HB, this.was);
     WF.mount(this.lent[0]);

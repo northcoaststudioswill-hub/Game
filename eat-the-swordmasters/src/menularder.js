@@ -60,6 +60,8 @@ export function larder(menu, c) {
     },
     // is this one still in the gap
     on: (key) => X.yard0 && X.yard0.live === key,
+    // a fight wants room. Held upright there is only so much of it, and the words need some
+    slim: () => (innerWidth / innerHeight < 0.9 ? 'half' : 'slim'),
     part: (id, d) => X.parts.push({ id, ...d }),
     // a list that remembers where you were, with an arrow key held down going on by itself
     every(dt, i) {
@@ -85,7 +87,7 @@ export function larder(menu, c) {
     name: () => 'The larder',
     sub: () => (at() ? (at().sub ? at().sub() : '') : 'Everybody you have met is in here somewhere'),
     field: () => (at() ? at().field || 'sea' : 'sun'),
-    leaf: () => (at() ? at().leaf || 'half' : 'half'),
+    leaf: () => (at() && at().leaf ? at().leaf() : 'half'),
     // the home page has no tabs. Every page behind it has all of them, so that a shoulder button goes from one to the next
     tabs: () => (menu.top.tab && menu.top.tab !== 'home' ? L().map((p) => ({ id: p.id, name: p.name })) : []),
     body(box, tab, arg, m) {

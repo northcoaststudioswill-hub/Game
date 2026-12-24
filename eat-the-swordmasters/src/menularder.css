@@ -10,6 +10,9 @@
   vertical-align: 0.22em;
   opacity: 0.8;
 }
+.lardgo {
+  font-size: clamp(25px, 4.6vh, 42px);
+}
 /* a list with a small drawing at the front of each */
 .lardrow {
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -160,6 +163,7 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
     column-gap: 20px;
   }
   .lardw {
+    white-space: nowrap;
     font-size: 24px;
   }
   .lardw i {
