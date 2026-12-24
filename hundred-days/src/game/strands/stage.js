@@ -287,7 +287,7 @@ export class Run {
     if (this.tasks()) { this.tasks = null; this.i++; } if (this.time > (this.m.max || 120)) this.finish();
   }
   /** In the midst of whoever is in it and can be seen. */
-  middle(o) { let n = 2; o.copy(this.B.pos).multiplyScalar(2); for (const k of this.cast.keys()) { const c = this.c(k); if (c && this.has(k) && c.state !== 'inside' && flat(c.pos, this.G.player.pos) < 14) { o.add(c.pos); n++; } } return o.divideScalar(n); }
+  middle(o) { let n = 2; o.copy(this.B.pos).multiplyScalar(2); for (const k of this.cast.keys()) { const c = this.c(k); if (c && this.has(k) && c.state !== 'inside' && flat(c.pos, this.B.pos) < 5) { o.add(c.pos); n++; } } return o.divideScalar(n); }
   /** Somebody has been called away in the middle of it. */
   broken() {
     this.tries = (this.tries || 0) + 1; if (this.taken || this.watched > this.len * 0.5 || this.G.hour > this.m.hours[1] - 0.25 || this.tries > 2) return this.finish();

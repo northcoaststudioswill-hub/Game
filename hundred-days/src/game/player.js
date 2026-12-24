@@ -200,7 +200,10 @@ export class FollowCam {
     // she has stopped to watch something: the camera stays where it is, turns a little towards them, and looks closer. It lets go as soon as she moves or looks elsewhere
     const at = !room && !snap && auto?.watch, wx = at ? at.x - focus.x : 0, wz = at ? at.z - focus.z : 0, wd = Math.hypot(wx, wz), ahead = wd > 1.5 && wd < 15 && -(wx * Math.sin(this.yaw) + wz * Math.cos(this.yaw)) / wd > 0.35;
     const look = (this.look ||= new THREE.Vector3()); this.watch = snap ? 0 : (this.watch || 0) + ((ahead ? 1 : 0) - (this.watch || 0)) * ease(ahead ? 1 : 2.4, dt);
-    if (ahead) look.lerp(this._p.set(wx, 0, wz).multiplyScalar(Math.min(0.55, 4 / wd)), ease(3, dt)); if (this.watch < 0.005) this.watch = 0;
+    if (ahead) { // never so far round that she leaves the picture
+      const q = this._p.set(wx, 0, wz).multiplyScalar(Math.min(0.55, 4 / wd)), rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), on = -(q.x * Math.sin(this.yaw) + q.z * Math.cos(this.yaw)), across = q.x * rx + q.z * rz, most = (this.camera.aspect < 0.8 ? 0.085 : 0.3) * (dist + on), over = across - Math.max(-most, Math.min(most, across));
+      q.x -= rx * over; q.z -= rz * over; look.lerp(q, ease(3, dt));
+    } if (this.watch < 0.005) this.watch = 0;
     if (this.idle > 1.1 && auto && !room) { const want = auto.pitch ?? null; if (want !== null) { this.pitch += (want - this.pitch) * ease(auto.quick ? 2.6 * auto.quick : 0.9, dt); this.tipped = true; } else if (this.tipped) { this.pitch += (0.23 - this.pitch) * ease(1.2, dt); if (Math.abs(this.pitch - 0.23) < 0.02) this.tipped = false; } } else if (this.idle < 0.05 && !up) this.tipped = false;
     const side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
     this.fall = auto?.fall || 0; this._place(dt, this._focus, this.yaw, this.pitch, dist, 0.3, side, snap);
