@@ -1217,7 +1217,7 @@ export class PellPlay {
     if (!D) return;
     const L = this.c.label(),
       k = { move: 'move', catch: 'guard', draw: 'atk', still: 'atk', click: 'tech', hop: 'dash' }[id],
-      touch = this.c.device() === 'touch',
+      touch = document.body.dataset.dev === 'touch',
       w = touch && k !== 'move' ? { guard: 'Catch', atk: 'Draw', tech: 'Click', dash: 'Hop' }[k] : L[k];
     if ($('tip-t').textContent !== D.t) this.c.say(`${D.t}. ${w}`);
     $('tip-k').textContent = id === 'still' ? `Hold ${w}` : w;
@@ -1616,7 +1616,7 @@ export class PellPlay {
       b = q.b,
       h = $('plhud'),
       c = this.c,
-      touch = c.device() === 'touch',
+      touch = document.body.dataset.dev === 'touch',
       seams = s.plSeams().length,
       broke = s.enemies.find((e) => e.st === 'broken' && !e.bit && Math.hypot(e.x - p.x, e.z - p.z) < 3.6 + e.r),
       kept = !b && s.plKept(),

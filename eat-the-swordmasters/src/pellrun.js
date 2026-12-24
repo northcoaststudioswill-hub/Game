@@ -122,7 +122,7 @@ export function newSim(run, seed, led) {
   const sim = new PellSim({ seed, diff: run.diff }),
     p = sim.p;
   if (run.p) Object.assign(p, JSON.parse(JSON.stringify(run.p)));
-  else outfit(p, mendLed(led));
+  else outfit(p, mendLed((led || {}).pellrun));
   sim.pellyou = run.you;
   return sim;
 }

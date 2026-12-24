@@ -467,14 +467,13 @@ if (part('climbs')) {
   ok('to keep it or to give it back is a real question', keep.min / give.min > 0.75 && keep.min / give.min < 1.3 && Math.abs(keep.deaths - give.deaths) < 2.5, `kept: ${say(keep)} | given back: ${say(give)}`); // prettier-ignore
   // what lasts helps, and is not the whole of it
   const all = Object.fromEntries(LASTS.map((l) => [l.id, 1])),
-    rich = (i) => ({ ...life(3), pellrun: { ...life(3).pellrun, last: all, rack: 'reed', caught: { reed: 1 }, n: 4 + i } }),
-    R2 = Array.from({ length: N }, (_, i) => climb({ skill: 'new', diff: 'swim', seed: 500 + i * 91, led: rich(i) }));
-  const rh = R2.reduce((a, r) => a + r.ev.hurt, 0) / N;
-  ok('a full basket makes it easier', R2.every((r) => r.done) && R2.reduce((a, r) => a + r.deaths, 0) / N <= W.new.deaths + 0.8, {
-    hurt: rh,
-    was: W.new.hurt,
-    deaths: R2.reduce((a, r) => a + r.deaths, 0) / N,
-  });
+    rich = (last) => ({ ...life(3), pellrun: { ...life(3).pellrun, last, rack: 'y_drowned', caught: { y_drowned: 1 } } }),
+    lot = (last) =>
+      Array.from({ length: N + 4 }, (_, i) => climb({ skill: 'new', diff: 'swim', seed: 500 + i * 91, led: rich(last) })),
+    R1 = lot({}),
+    R2 = lot(all),
+    falls = (L) => L.reduce((a, r) => a + r.deaths, 0) / L.length;
+  ok('a full basket makes it easier', R2.every((r) => r.done) && falls(R2) <= falls(R1), { without: falls(R1), with: falls(R2) });
   // everybody who can sit at the end of a floor does, sooner or later
   const met = new Set([...Object.values(W), keep, give, tide, deep].flatMap((r) => r.L.flatMap((q) => q.rooms.map((z) => z[0]))));
   ok(
