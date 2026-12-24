@@ -346,6 +346,42 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
     }
     ok('each can be done, and the ones that can be spoiled are', !bad.length, bad);
+    // and in real fights, in ordinary rooms, by somebody trying to. cut, tech, guard, dash: 0, they will not. arts: whenever they can
+    const TRY = { slow: { cut: 0, tech: 0 }, arts: { arts: 1 }, nothurt: { guard: 0 }, rooted: { dash: 0 }, plates: {}, red: {} },
+      real = {};
+    for (const q of L.SLATES) {
+      const how = TRY[q.id] || {};
+      for (let i = 0; i < 40 && !real[q.id]; i++) {
+        const r = rng(9000 + i * 7 + q.id.length),
+          f = i % 4,
+          s = new Sim({ seed: 40 + i * 19 }),
+          t = new L.Tally();
+        Object.assign(s.p, { max: 100 + f * 25, hp: 100 + f * 25, whet: f });
+        s.startWaves(waves(r, f, 1 + (i % 3), 'hunt'), f);
+        const b = bot(s, SKILL.good, r);
+        for (let k = 1; s.p.st !== 'dead' && k < 60 * 90 && !real[q.id]; k++) {
+          const I = b();
+          if (how.cut === 0) I.atk = false;
+          if (how.tech === 0) I.tech = false;
+          if (how.guard === 0) I.guard = I.guardP = false;
+          if (how.dash === 0) I.dash = false;
+          // as often as there is one, for somebody who is only after that
+          if (how.arts) ((I.tech = k % 30 === 0), k % 600 === 0 && (s.p.meter = Math.max(1, s.p.meter)));
+          s.step(I);
+          let over = false;
+          for (const v of s.ev) (t.on(v, s), (over = over || v.k === 'clear'));
+          s.ev = [];
+          t.t = s.gt;
+          if (L.judge(q, t, over) === 'done') real[q.id] = i + 1;
+          if (over) break;
+        }
+      }
+    }
+    ok(
+      'and every one of them has been, in a real room',
+      L.SLATES.every((q) => real[q.id]),
+      real,
+    );
     // how often, and whether they come round
     const got = {},
       last = [];

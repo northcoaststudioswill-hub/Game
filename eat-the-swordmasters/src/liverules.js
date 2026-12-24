@@ -167,11 +167,11 @@ export class Tally {
     else if (v.k === 'swing') this.cut++;
     else if (v.k === 'dash') this.dash++;
     else if (v.k === 'hurt' || v.k === 'block') (this.hurt += v.k === 'hurt' ? v.d || 1 : 0), v.k === 'block' && this.guard++;
-    else if (v.k === 'hit') id && (this.cuts[id] = 1);
+    else if (v.k === 'hit') id && (this.cuts[id] = v.how || 'cut'); // the last thing that got to them, which is what did it if they go down
     else if (v.k === 'break') {
       if (!this.cuts[id]) this.tipped++;
       this.both = Math.max(this.both, S.enemies.filter((e) => e.st === 'broken').length);
-    } else if (v.k === 'kill' && (v.how === 'tech' || v.how === 'art')) this.art++;
+    } else if (v.k === 'kill' && this.cuts[id] === 'tech') this.art++;
     if (v.k === 'parry') this.guard++;
   } // prettier-ignore
 }

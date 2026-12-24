@@ -332,6 +332,22 @@ if (part('hidden')) {
     j.is === 'cup' && j.at[0] === 'jar' && j.at[1] === 'meet' && j.after && j.got && j.back !== 'jar',
     j,
   );
+  // the one room there is before the last of them, on a longer stair
+  const u = await p.evaluate(() => {
+    const G = __ets;
+    G.goto(4, 0);
+    G.run.wide = { v: 1, n: 5, top: 1, mid: -1, pc: [], riv: [], err: {}, last: [], at: null, on: {} };
+    adv(60);
+    G.endIntro();
+    G.world.set('stair', 0, null);
+    G.live.L.pins = {};
+    G.live.key = 'x';
+    adv(3);
+    T.empty();
+    const is = G.live.tr && G.live.tr.q.id;
+    return [G.world.key, is, is === 'crumb' && T.pin('crumb')];
+  });
+  ok('one plate out of six was not quite clean', u[1] === 'crumb' && u[2], u);
   // something to follow, and three that are up there or along the coast
   const s = await p.evaluate(() => {
     const G = __ets,
