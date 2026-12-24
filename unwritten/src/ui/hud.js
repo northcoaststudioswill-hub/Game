@@ -123,6 +123,7 @@ const CSS = `
 .touch-ui .uw-lesson { left: 50%; bottom: auto; top: calc(var(--uw-safe-t) + 50px); transform: translate(-50%, -6px); max-width: min(62vw, 420px); padding: 8px 14px 9px; font-size: 14px; text-align: center; }
 .touch-ui .uw-lesson.on { transform: translate(-50%, 0); }
 body.dlg-on:not(.touch-ui) .uw-lesson { bottom: calc(var(--uw-safe-b) + 104px); }
+.touch-ui :has(> .uw-act.on) > .uw-lesson, .touch-ui :has(> .uw-toast.on) > .uw-lesson, .touch-ui :has(> .uw-place.on) > .uw-lesson { opacity: 0; }
 .uw-lesson.hush { opacity: 0 !important; }
 .uw-tip .uw-label { display: block; margin-bottom: 5px; font-size: 9px; }
 .uw-cine-bars::before, .uw-cine-bars::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #0c0805; z-index: 4; transition: height 1.6s var(--uw-ease); }

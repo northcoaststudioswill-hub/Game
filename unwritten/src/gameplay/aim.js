@@ -142,7 +142,7 @@ export class Aim {
     const t = hit.target;
     if (t && t.mark) t.mark(hit.point, k);
     else if (t) {
-      const was = t.alive; t.strike(hit.point, d.x, d.z, 2.2 + 1.8 * k, true);
+      const was = t.alive; t.strike(hit.point, d.x, d.z, 1.2 + 2.6 * k, true);
       const kill = was && (t.mode === 'inked' || t.alive === false);
       this.hitT = kill ? 0.42 : 0.24; this.kill = kill;
       g.hitStop = Math.max(g.hitStop, kill ? 0.12 : 0.045 + 0.05 * k); g.cam.shake = Math.max(g.cam.shake, 0.045);

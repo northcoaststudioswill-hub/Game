@@ -27,7 +27,7 @@ export const ACTS = [
   {
     id: 'waking', n: 'I', title: 'Waking', sub: 'out of the Bright Door, without a sound',
     steps: [
-      { id: 'door', text: 'Find your way out of the Waking Chamber', hint: 'The door is shut, but the stone in the middle of it is lit. Aim the arm at it, and fire.', test: (g) => flag(g, 'doorOpen') },
+      { id: 'door', text: 'Find your way out of the Waking Chamber', hint: 'The door is shut, but there is a clear stone in the middle of it. Go up to it: it is listening for your arm.', test: (g) => flag(g, 'doorOpen') },
       { id: 'out', text: 'Follow the passage out', hint: 'Over the fallen beam, and on down to the terrace.', test: (g) => visited(g, 'terrace') || visited(g, 'basin') || visited(g, 'shelf') },
       { id: 'shelf', text: 'Visit the Clay Shelf, where the smoke rises', hint: 'East of the terrace: two dwellings in the bank, a kiln, a frame of chimes.', test: (g) => visited(g, 'shelf') || named(g) },
       { id: 'oru', text: 'Go down to the Listening Hollow and meet Oru', hint: 'Down the valley, west of the basin: the tall spire. Come close slowly, with the light-arm lowered.', test: named },
