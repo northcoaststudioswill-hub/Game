@@ -7,7 +7,14 @@
  */
 import { banner, bannerRolled, beamCushion, eelCover, lampDown, lockBar } from './props.js';
 
-const LANE = [-71.4, -12.6], LOCK = [-60.2, 6.6], BEAM = [-57.7, 7.9]; // the balance beam of the upper gates runs out over the lockside here
+const LANE = [-71.4, -12.6], LOCK = [-60.2, 6.6], BEAM = [-56.9, 5.9]; // on the way to the bridge. The balance beam of the upper gates is behind, from (-57.6, 9.95) to (-56.8, 7.6)
+const PARTY = { dob: [-5.0, -2.3], mina: [-4.3, -3.2], nettle: [-5.5, -3.3], osric: [-5.4, -1.3] }, NEAR = { dob: [-1.8, -2.3], mina: [-0.8, -3.0], nettle: [-2.4, -3.2], osric: [-2.8, -2.0] };
+/** Round by the rail, and on to the beam, each to their own yard of it. */
+const lean = (go, to, face, wait = 0) => [{ wait }, { go, to: [0.5, -0.7] }, { go, to: [0.45, 1.3] }, { go, to, face }, { clip: go, name: 'leanWall', hold: true }];
+const rush = (at) => ({ all: Object.entries(NEAR).map(([go, to]) => ({ go, to, run: go === 'dob', face: at })) });
+
+// (one after another: a list inside a list goes on together, so each has their own step)
+const LEANERS = [0, 1, 2, 3].map((i) => ({ all: [lean('mina', [-0.85, 2.0], [-8, 2.4]), lean('nettle', [0.3, 3.1], [8, 3.4]), lean('osric', [-0.95, 2.85], [-8, 3.2])].map((l) => l[i + 1]) }));
 
 export default {
   id: 'thanks', name: 'Nobody thank Marrow', who: ['marrow', 'mina', 'dob'],
@@ -26,7 +33,7 @@ export default {
       seen: 'Dob and Mina are putting something up, at night, before Marrow notices. Marrow noticed. Marrow went off and looked at the bridge.',
     },
     {
-      id: 'sail', day: 50, hours: [16, 17.4], where: 'by the lock, over the canal', at: LOCK, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
+      id: 'sail', day: 50, hours: [14.7, 17.6], where: 'by the lock, over the canal', at: LOCK, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
       cast: { dob: [-0.9, 0], mina: [0.9, 0], marrow: [-2.6, -4.2] }, props: { roll: [banner, [0, 0, 0.1], 0] },
       play: [
         { turn: 'dob', at: [0, 4] }, { turn: 'mina', at: [0, 4] }, { say: 'dob', text: 'Where do we put it?' }, { say: 'mina', text: 'In the lock. Nobody looks in the lock.' }, { wait: 0.5 }, { say: 'dob', text: 'Marrow looks in the lock. It’s all Marrow DOES.' }, { go: 'marrow', to: [-1.6, -1.7], face: [0, 0] },
@@ -36,19 +43,19 @@ export default {
     },
     {
       id: 'night', day: 70, hours: [17.6, 19.4], where: 'by the upper gates of the lock, over the canal', at: BEAM, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
-      cast: { marrow: [0.55, -0.1], dob: [-6.1, -1.5], mina: [-5.0, -2.0], nettle: [-6.9, -0.7], osric: [-7.6, -1.6] }, props: { bar: [lockBar, [0.95, 0, 0.35], 12], roll: [bannerRolled, [-5.6, 0, -1.2], 17], up: [banner, null], lamp: [lampDown, [0.95, 0, -0.65]], lamp2: [lampDown, [-5.1, 0, -1.0]] },
+      cast: { marrow: [0, 0], ...PARTY }, props: { bar: [lockBar, [0.55, 0, 0.3], 60], roll: [bannerRolled, [-4.7, 0, -1.2], 17], up: [banner, null], lamp: [lampDown, [-0.6, 0, -0.5]], lamp2: [lampDown, [-4.3, 0, -1.8]] },
       play: (T) => [
-        { turn: 'marrow', at: [6, -7] }, { clip: 'marrow', name: 'folded', hold: true }, { say: 'marrow', text: 'It’s stopping down. I’ve brought a flask.' }, { wait: 1 }, { say: 'dob', text: 'They’ve gone and sat in front of it.', low: true }, { say: 'mina', text: 'Then we’ll do it there, dear.', low: true }, { say: 'dob', text: 'With a BANNER? At MARROW?', low: true }, { wait: 0.6 },
+        { turn: 'marrow', at: [1.5, -7] }, { clip: 'marrow', name: 'folded', hold: true }, { say: 'marrow', text: 'It’s stopping down. I’ve brought a flask.' }, { wait: 1 }, { say: 'dob', text: 'They’ve gone and sat in front of it.', low: true }, { say: 'mina', text: 'Then we’ll do it there, dear.', low: true }, { say: 'dob', text: 'With a BANNER? At MARROW?', low: true }, { wait: 0.6 },
         ...({ filed: [{ sound: 'bell' }, { say: 'marrow', text: 'Listen. That bell’s come right. Something’s up.' }], heard: [{ sound: 'bell' }, { say: 'marrow', text: 'That’s our bell. Flat as a plate. Good.' }], nicked: [{ sound: 'bell' }, { say: 'marrow', text: 'That bell’s got a wasp in it. Something’s up.' }] }[T.G.strands?.D?.s?.tone?.bell] || []),
         { hinge: true },
-        { put: 'up', at: [-3.0, 0, -0.9], yaw: 60 }, { hide: 'roll' }, { all: [{ go: 'dob', to: [-1.9, -1.4], run: true, face: 'marrow' }, { go: 'mina', to: [-1.7, 0.1], face: 'marrow' }, { go: 'nettle', to: [-2.6, 0.3], face: 'marrow' }, { go: 'osric', to: [-2.7, -0.7], face: 'marrow' }] }, { say: 'dob', text: 'THANK YOU, MARROW!', loud: true },
+        { put: 'up', at: [-3.0, 0, -3.4], yaw: 41 }, { hide: 'roll' }, rush('marrow'), { say: 'dob', text: 'THANK YOU, MARROW!', loud: true },
         { all: [{ clip: 'dob', name: 'celebrate', hold: 3 }, { clip: 'mina', name: 'clap', hold: 3 }, { clip: 'nettle', name: 'clap', hold: 3 }, { clip: 'osric', name: 'celebrate', hold: 3 }, { turn: 'marrow', at: 'dob' }] }, { over: 'marrow' }, { wait: 2.6 }, { in: 'marrow' }, { sound: 'latch', at: 'home:marrow' }, { wait: 1.6 }, { say: 'dob', text: 'They’ve locked it. It hasn’t got a lock.' }, { say: 'mina', text: 'Was it the spelling?' },
       ],
       hinge: {
         label: 'Sit down by Marrow', pos: 'marrow',
         scene: [
           ['marrow', 'They’ve been whispering since the thirtieth. “It’s going up. Don’t tell Marrow.” I was told a week, last time. I’ll not be told a week twice.'],
-          ['-', 'Behind the lamp-post several people are being quiet. One of them has a banner.'],
+          ['-', 'By the tollhouse several people are being quiet. One of them has a banner.'],
           { choose: [
             ['Go and tell them: no banner, no thank-yous. Just lean on something.', [['mina', 'Not one word? But it rhymes. …I see, dear. I believe we could lean.']], { how: 'lean' }, { trust: { marrow: 2, mina: 1, dob: 1 } }],
             ['They want to thank you, Marrow.', [['marrow', 'Thank me? What, out LOUD?', '“With a banner.”'], ['marrow', 'Oh, no. No, no. Is that crate empty?']], { how: 'told' }, { trust: { marrow: 2 } }],
@@ -57,12 +64,12 @@ export default {
         ],
         then: (T) => ({
           lean: [
-            { hide: 'roll' }, { go: 'dob', to: [-0.62, 0.55], face: [6, 1] }, { say: 'marrow', text: 'What do you want?' }, { say: 'dob', text: 'Nothing.' }, { clip: 'dob', name: 'leanWall', hold: true }, { all: [{ go: 'mina', to: [-0.62, 1.35], face: [6, 1] }, { go: 'nettle', to: [-0.7, -0.5], face: [6, -1] }, { go: 'osric', to: [-0.7, -1.3], face: [6, -1] }] },
-            { all: [{ clip: 'mina', name: 'leanWall', hold: true }, { clip: 'nettle', name: 'leanWall', hold: true }, { clip: 'osric', name: 'leanWall', hold: true }] }, { wait: 2 }, { say: 'marrow', text: 'What are you doing?' }, { wait: 0.6 }, { say: 'mina', text: 'Leaning, dear.' }, { sound: 'creak' }, { wait: 2.6 }, { say: 'marrow', text: 'It’s light tonight.' }, { wait: 2.4 }, { say: 'marrow', text: '…Well, don’t stop.' },
+            { hide: 'roll' }, ...lean('dob', [0.45, 2.4], [8, 2.2]).slice(1, 4), { say: 'marrow', text: 'What do you want?' }, { say: 'dob', text: 'Nothing.' }, { clip: 'dob', name: 'leanWall', hold: true }, { wait: 0.8 },
+            ...LEANERS, { wait: 1.4 }, { say: 'marrow', text: 'What are you doing?' }, { wait: 0.6 }, { say: 'mina', text: 'Leaning, dear.' }, { sound: 'creak' }, { wait: 2.6 }, { say: 'marrow', text: 'It’s light tonight.' }, { wait: 2.4 }, { say: 'marrow', text: '…Well, don’t stop.' },
           ],
           told: [
-            { go: 'marrow', to: [0.05, -2.15], run: true, face: [-1, 1] }, { clip: 'marrow', name: 'crouch', hold: true }, { put: 'up', at: [-3.0, 0, -0.9], yaw: 60 }, { hide: 'roll' }, { all: [{ go: 'dob', to: [-1.9, -0.9], face: [0.55, -0.1] }, { go: 'mina', to: [-1.7, 0.1], face: [0.55, -0.1] }, { go: 'nettle', to: [-2.6, 0.3], face: [0.55, -0.1] }, { go: 'osric', to: [-2.8, -0.6], face: [0.55, -0.1] }] },
-            { say: 'dob', text: 'THANK YOU, M— …There’s nobody here.', loud: true }, { wait: 1 }, { say: 'marrow', text: 'Get on with it, then.', low: true }, { wait: 1 }, { all: [{ turn: 'dob', at: [-0.9, -1.3] }, { turn: 'mina', at: [-0.9, -1.3] }] }, { say: 'dob', text: 'Did that crate just…' }, { say: 'mina', text: 'Carry on, dear. It’s listening.' }, { all: [{ clip: 'mina', name: 'clap', hold: 2.4 }, { clip: 'nettle', name: 'clap', hold: 2.4 }, { clip: 'dob', name: 'doff', hold: 2 }] },
+            { go: 'marrow', to: [-0.5, 1.55], run: true, face: [-2, 0.5] }, { clip: 'marrow', name: 'crouch', hold: true }, { put: 'up', at: [-3.0, 0, -3.4], yaw: 41 }, { hide: 'roll' }, rush([-1.4, 0.7]),
+            { say: 'dob', text: 'THANK YOU, M— …There’s nobody here.', loud: true }, { wait: 1 }, { say: 'marrow', text: 'Get on with it, then.', low: true }, { wait: 1 }, { all: [{ turn: 'dob', at: [-1.4, 0.7] }, { turn: 'mina', at: [-1.4, 0.7] }] }, { say: 'dob', text: 'Did that crate just…' }, { say: 'mina', text: 'Carry on, dear. It’s listening.' }, { all: [{ clip: 'mina', name: 'clap', hold: 2.4 }, { clip: 'nettle', name: 'clap', hold: 2.4 }, { clip: 'dob', name: 'doff', hold: 2 }] },
           ],
         }[T.S.how] || null),
       },
@@ -70,12 +77,12 @@ export default {
       missed: { state: { how: 'loud' } },
     },
     {
-      id: 'after', day: 80, hours: [14.7, 15.8], at: (T) => (T.S?.how === 'loud' ? [-74.6, -5.6] : BEAM), when: (T) => T.low && !!T.S.how && T.here('marrow') && T.here(T.S.how === 'loud' ? 'mina' : 'dob'),
-      cast: (T) => (T.S.how === 'loud' ? { marrow: [-0.5, 0.2], mina: [1.8, 0.8] } : { marrow: [0.55, 0.2], dob: [-5.2, -3.2] }),
+      id: 'after', day: 80, hours: [14.6, 16.8], at: (T) => (T.S?.how === 'loud' ? [-74.6, -5.6] : BEAM), when: (T) => T.low && !!T.S.how && T.here('marrow') && T.here(T.S.how === 'loud' ? 'mina' : 'dob'),
+      cast: (T) => (T.S.how === 'loud' ? { marrow: [-0.5, 0.2], mina: [1.8, 0.8] } : { marrow: T.S.how === 'lean' ? [-0.85, 2.0] : [0, 0], dob: [-0.3, -2.5] }),
       play: (T) => ({
         loud: [{ turn: 'marrow', at: [-0.4, -3] }, { clip: 'marrow', name: 'drape', hold: 3 }, { say: 'marrow', text: 'It’s good canvas. I’ll say that for it.' }, { go: 'mina', to: [0.7, 0.4], face: 'marrow' }, { say: 'mina', text: 'We meant it kindly, dear.' }, { wait: 0.8 }, { turn: 'marrow', at: 'mina' }, { say: 'marrow', text: 'So did they. It was only for a week.' }, { wait: 2 }, { clip: 'mina', name: 'nod' }],
-        lean: [{ turn: 'marrow', at: [6, 0] }, { clip: 'marrow', name: 'push', hold: 3 }, { go: 'dob', to: [-0.62, 0.9], face: [6, 1] }, { clip: 'dob', name: 'leanWall', hold: true }, { say: 'marrow', text: 'You again.' }, { say: 'dob', text: 'Just passing.' }, { wait: 2 }, { say: 'marrow', text: '…I’m short of a hand, Thursdays.' }, { wait: 1 }, { say: 'dob', text: 'There. That didn’t hurt.' }, { say: 'marrow', text: 'It did.' }],
-        told: [{ go: 'dob', to: [-0.6, -1.0], face: 'marrow' }, { turn: 'marrow', at: 'dob' }, { say: 'marrow', text: 'I don’t know who you were all shouting at, the other night.' }, { say: 'dob', text: 'A crate.' }, { wait: 1.2 }, { say: 'marrow', text: 'Well. It was very touched.' }, { wait: 0.8 }, { say: 'marrow', text: 'It’s twenty-two steps, tell Mina. Not nineteen. In the rhyme.' }],
+        lean: [{ turn: 'marrow', at: [2, 2.6] }, { clip: 'marrow', name: 'push', hold: 3 }, { go: 'dob', to: [0.45, 2.4], face: [8, 2.2] }, { clip: 'dob', name: 'leanWall', hold: true }, { say: 'marrow', text: 'You again.' }, { say: 'dob', text: 'Just passing.' }, { wait: 2 }, { say: 'marrow', text: '…I’m short of a hand, Thursdays.' }, { wait: 1 }, { say: 'dob', text: 'There. That didn’t hurt.' }, { say: 'marrow', text: 'It did.' }],
+        told: [{ go: 'dob', to: [-0.4, -1.2], face: 'marrow' }, { turn: 'marrow', at: 'dob' }, { say: 'marrow', text: 'I don’t know who you were all shouting at, the other night.' }, { say: 'dob', text: 'A crate.' }, { wait: 1.2 }, { say: 'marrow', text: 'Well. It was very touched.' }, { wait: 0.8 }, { say: 'marrow', text: 'It’s twenty-two steps, tell Mina. Not nineteen. In the rhyme.' }],
       }[T.S.how] || []),
       seen: (T) => ({ loud: 'Marrow has put the banner to use. They said it was good canvas.', lean: 'Marrow Tench said “I’m short” to somebody. It was about Thursdays, but they said it.', told: 'Marrow doesn’t know who everybody was thanking, but says that it was very touched.' }[T.S.how]),
     },
@@ -91,7 +98,7 @@ export default {
   after: (T) => {
     const { S } = T; if (!T.low) return;
     if (S.how === 'loud') T.leave('cover', eelCover, [-74.35, -5.75], 0);
-    if (S.how === 'lean') { T.leave('cushion', beamCushion, [-57.72, 0.56, 8.3], 0); T.habit('dob', [16.2, 17.6], [-58.32, 8.8], { face: [-50, 8.8], clip: 'leanWall' }); }
+    if (S.how === 'lean') { T.leave('cushion', beamCushion, [-57.0, 0.55, 8.3], -0.35); T.habit('dob', [16.2, 17.6], [-56.45, 8.3], { face: [-50, 8.3], clip: 'leanWall' }); }
     if (S.how === 'told') T.leave('hung', banner, [-59.5, 5.9], 0.9);
   },
 };
