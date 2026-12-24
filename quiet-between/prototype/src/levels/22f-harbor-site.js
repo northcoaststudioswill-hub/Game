@@ -26,7 +26,7 @@ function harborSite(o) {
   K.cloth = (m, amp = .16, f = 1) => { m.side = THREE.DoubleSide; m.onBeforeCompile = sh => { sh.uniforms.uT = T; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; { float w = uv.y * (.35 + .65 * uv.y), a = position.x * ${(1.1 * f).toFixed(2)} + position.z * ${(.8 * f).toFixed(2)} + position.y * ${(1.3 * f).toFixed(2)};
       transformed += normal * w * ${amp.toFixed(3)} * (sin(a * .7 - uT * 2.6) + .5 * sin(a * 1.9 - uT * 4.7 + 1.) + .22 * sin(a * 4.3 - uT * 9.)); }`); }; m.customProgramCacheKey = () => 'cloth' + amp + '|' + f; return m; };
   K.ticks = [];
-  K.finish = q => { K.flush(); K.settle(); K.flagsBuild(); const acid = POOLS.length ? K.pools(POOLS) : null; if (q.paint !== false) K.ground(covers.concat(q.rects || []), POOLS, q.trail, covers.concat(q.casts || []), FALL, { NZ: 3, pad: [-8.5, 3], ...q });
+  K.finish = q => { harborLife(K, q); K.flush(); K.settle(); K.flagsBuild(); const acid = POOLS.length ? K.pools(POOLS) : null; if (q.paint !== false) K.ground(covers.concat(q.rects || []), POOLS, q.trail, covers.concat(q.casts || []), FALL, { NZ: 3, pad: [-8.5, 3], ...q });
     // rain hitting the ground, wherever she's looking
     const N = COARSE ? 60 : 110, sp = new THREE.InstancedMesh(new THREE.RingGeometry(.7, 1, 12).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: Y.hor, transparent: true, opacity: .26, depthWrite: false }), N), P = Array.from({ length: N }, () => [0, 0, Math.random()]), m4 = new THREE.Matrix4(); sp.frustumCulled = false; sp.renderOrder = 1; scene.add(sp); for (const s of TERRA.spl || []) s.m.material.visible = false;
     for (const it of S.items) caster(it.g); if (q.sound) harborSound(q.sound);
