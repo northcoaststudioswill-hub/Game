@@ -49,6 +49,7 @@ export class Events {
     if (day === LANTERN_DAY && hour >= LANTERN_START - early && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
     if (this.isRitualDay(day) && hour >= RITUAL_START - early && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
     if (wanted) return wanted;
+    if (this.game.strands?.asking || this.game.strands?.holds(c)) return null; // in the middle of something of their own (strands/)
     const R = this.game.reserveNow();
     if (R < 0.3 && c.home) {
       if (this.staysIn(c, day, R)) return 'home';
@@ -63,7 +64,7 @@ export class Events {
       if (['elder', 'aristocrat', 'scholar'].includes(c.arch) && c.home && /^(seat:bench|wander|social)/.test(a) && a !== 'social:tavern') return 'home';
       if (a.startsWith('seat:bench')) return 'social:tavern';
     }
-    return null;
+    return this.game.strands?.habit(c, hour) || null;
   }
 
   /** Deterministic per citizen and day: in the last weeks, more and more people keep their wind at home. */
@@ -91,7 +92,7 @@ export class Events {
   fallen(day, reserve, r = makeRng(day * 4241 + 7)) {
     const C = this.game.campaign, n = C ? C.falls(Math.floor((0.75 - reserve) * 8)) : 0;
     if (n <= 0) return [];
-    const pool = this.game.citizens.filter((c) => !c.stopped && !C.needs(c)).map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 1.5 : 1) + r.next() * 1.8 + C.weight(c) - (day > 1 && (hash(c.dna.seed, day - 1) < 0.45) ? 1 : 0) }));
+    const pool = this.game.citizens.filter((c) => !c.stopped && !C.needs(c) && !this.game.strands?.needs(c)).map((c) => ({ c, w: (c.arch === 'elder' || c.arch === 'outcast' ? 1.5 : 1) + r.next() * 1.8 + C.weight(c) - (day > 1 && (hash(c.dna.seed, day - 1) < 0.45) ? 1 : 0) }));
     return pool.sort((a, b) => b.w - a.w).slice(0, n).map((e) => e.c);
   }
 

@@ -96,6 +96,30 @@ export default {
 - `tools/strands.cjs`: `--lint` (words, clips, spots, ids, clashes with BEATS, hours and people already wanted; the four pairs), `--play coat[:ending]` (by the pad and by touch), `--shot coat.step out.jpg [--size 390x760]`, `--life left|all`.
 - Cost: at most +1% draws and triangles in the plaza, nothing when nobody is near.
 
+## The contract as built (this part wins)
+`src/game/strands/example.js` is a whole one, and runs. Everything above holds, with these additions.
+- **T.** `T.S` this strand's state (saved) · `T.G`, `T.C` (`T.C.S` the story's flags) · `T.low` the bridge is down · `T.knows('coat.cut' | 'coat:left' | 'coat' | a fact)` in an EARLIER life
+  · `T.saw('cut')`, `T.took('cut')` in this one (another strand's: `'debt.dawn'`) · `T.out('debt')` how a strand ended, or null · `T.here(key)` not stopped · `T.near(key | 'ilse', place, r)`.
+- **A function of T** may stand for: `at`, `cast`, `props`, `play`, a step's `text`, `seen`, `ends.x.line`, `.epilogue`, `missed.state`, and in a hinge `label`, `pos`, `scene`, `with`, `then`, `set`, `trust`. Null steps are left out.
+- **Places** (`at`, `go.to`, props, `T.leave`...): `[dx, dz]` or `[dx, up, dz]` metres from the moment's `at`: at a `home:` door or a house, x runs along the front and z out of it; everywhere else x is east, z south.
+  Absolute: `'home:lunet'` (their door, wherever they live now), a spot of the campaign (`'records:2'`, `'canal'`, `'slack:3'`), `['Weller House', x, z]` or `[..., x, up, z]` (houses over the canal too), a person, a prop, `'you'`.
+  The moment's own `at`, `T.leave`, `T.habit` and `T.near` take `[x, z]` / `[x, y, z]` of the world. More than 1.4 m up is a roof, a ladder or a belfry: whoever stands there is put there while nobody is looking.
+- **cast:** `[x, z]`, or `{ at, face, clip, over, sit: 0.46, maybe: true }`; `'in'`: indoors, at home; `null`: about, not fetched. `face`: somebody, a prop, a place, or degrees (0 is out of the door, or south). `maybe`: left out if they can't come.
+  Somebody stopped, not about (the bridge is up) or wanted by the story: it can't be played, and is `missed`. `when` false: `off`, and nothing is written.
+- **props:** `coat: [kind, where, degrees, { hand, over, lift, block }]`. kind: a name in `life/sets.js` or `life/held.js`; `(k, THREE) => { ... }`, building with the city's kit on y = 0; `() => Object3D` (canvas lettering; it can't be carried).
+  where: a place, somebody (`'lunet'`, `'ilse'`: it is in their hands), or null (not yet). Carried in both arms unless `hand: 'R'`; `over`: how the arms are held (default `carryCloth`); `lift: [x, y, z]` from the feet. A left thing of the same name is put away while the moment has it.
+- **steps:** `{ go, to, run, slow, over, face, sit, short }` · `{ clip, name, t | hold: secs | hold: true, freeze: secs, on }` · `{ over: 'x', name | null }` arms only, stays · `{ stop: 'x' }` back to standing · `{ say, text, loud, low, wait }` · `{ look, at, eyes }`
+  · `{ put, in, hand, over }`, `{ put, at, y, yaw, t }` (t: it moves there; it falls if that is down), `{ hide }`, `{ show }`, `{ swap, to }`, `{ wear, on, bone, at }` · `{ in: 'x' }`, `{ out: 'x', to, face }` through their own door
+  · `{ sound, at, gain, rate }` · `{ until: (T) => bool, max }` · `{ wait }` · `{ do: (T, run) => {} }` · `[a, b]` or `{ all: [a, b] }` together · `on: true` doesn't wait · `if: (T) => bool` on any.
+- **hinge:** `{ from, to, label, pos, r, scene, with, title, set, trust, then, goOn, wait, when, done }`. It waits at step `from` up to `wait` (25) seconds of her standing within 8 m. A choice's flags, `{ set }` and node functions are the STRAND's: `T.S`, `(T) =>`.
+  No `scene`: she does it with her hands (`clip`, `secs`), and `set`, `trust`, `toast` follow. Then `then` is played instead of the rest of `play` (`goOn: true`: the rest). Taken: `missed` isn't applied. Walked past: `play` goes on, and `missed` is.
+- **missed** `{ state, do }`: she wasn't there, or it had a hinge and she did nothing. **saw** `{ state, do }`: no hinge, and she watched. Never put anything that matters in a `do` step: it only happens if it is played.
+- **end(T)** is asked after the last moment, or after the one named by `settle: 'id'` (or `settle: (T, momentId) => bool`). `null`: it never began; nothing is said of it. **lost** `{ line, epilogue }` on the strand: somebody in `who` stopped before the end.
+- **after(T)**: every morning, after each moment, and on load; whatever it left before is cleared first. `T.leave(id, kind, place, yaw, { pos, block, near })` · `T.habit(who, [h0, h1], place, { pos, face, clip, seat: 0.46 })` · `T.wear(id, who, kind, bone, [x, y, z])`
+  · `T.each({ hours, every, near, at }, (T) => {})` · in those: `T.sound(name, place, { gain, rate })`, `T.say(who, text)`. `T.news(text)`: tomorrow's morning page.
+- **hint:** `{ from, day: [a, b], line, of, when }`; `of`: which moment (default the next one), or null for something merely said, which can go on after the end. One a day, in ordinary talk. **NEWS**: the condition `'strand:bishop.hat'`.
+- **Tools:** `--lint` (2 s) · `--places` (is there room to stand; 20 s) · `--play id[:ending] [--touch|--keys]` · `--shot id.moment out.jpg [--how took:0] [--state '{}'] [--from dx,dz] [--know]`. Build first: `sh tools/gb.sh`.
+
 ## Done means
 Lint clean; every ending reached by the tool; every moment seen as a strip, on an upright phone, by whoever wrote it, and fixed until it reads without the words; an ordinary life
 (`player.cjs average`) no longer than before; no console errors; notes "as built" at the end of this file.

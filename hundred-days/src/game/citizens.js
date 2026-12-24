@@ -76,7 +76,7 @@ export class Body {
   update(dt) {
     this.sync();
     this.anim.update(dt);
-    this.cur.props.sync(this.anim.props);
+    this.cur.props.sync(this.hands ? { ...this.anim.props, ...this.hands } : this.anim.props); // hands: something of a strand's own
   }
   headPos(out = new THREE.Vector3()) { return this.char.bone('head').getWorldPosition(out); }
   dispose() {

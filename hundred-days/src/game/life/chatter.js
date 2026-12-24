@@ -69,7 +69,7 @@ export class Chatter {
   /** Words by somebody's head. Returns how long they stay up. */
   bark(c, text, o = {}) {
     const t = o.t || READ(text), tag = this.tags.find((q) => q.c === c) || this.tags.find((q) => !q.c) || this.tags.reduce((x, y) => (x.t < y.t ? x : y));
-    if (tag.c) tag.c.saying = 0; tag.c = c; tag.t = t; tag.text = text; tag.el.textContent = text; tag.el.classList.toggle('low', !!o.low); tag.w = 0; c.saying = t;
+    if (tag.c) tag.c.saying = 0; tag.c = c; tag.t = t; tag.text = text; tag.el.textContent = text; tag.el.classList.toggle('low', !!o.low); tag.w = 0; tag.far = o.far || 16; tag.own = !!o.far; c.saying = t;
     this.G.sound?.voice(c.dna.seed, Math.min(8, 2 + Math.round(text.length / 13)), o.low ? 0.035 : o.loud ? 0.085 : 0.05, { ask: /\?/.test(text) }); return t;
   }
   /** Two people exchange a few lines. talk: { lines, who: [a, b], laugh, low, id } */
@@ -89,7 +89,7 @@ export class Chatter {
           if (T.i === T.lines.length) T.t += 0.2;
         }
       }
-    } else if ((this.wait -= dt) <= 0) { this.wait = 1.2; if (this.open && !(this.life.moments.R && this.life.moments.R.t < 30)) { const t = this._find(); if (t) { this.say(t); this.wait = 0; } } }
+    } else if ((this.wait -= dt) <= 0) { this.wait = 1.2; if (this.open && !this.G.strands?.on && !(this.life.moments.R && this.life.moments.R.t < 30)) { const t = this._find(); if (t) { this.say(t); this.wait = 0; } } }
     this._draw(dt);
   }
   /** The speaker's hands and the listener's eyes. Whoever is working says it over their work. */
@@ -110,9 +110,9 @@ export class Chatter {
     for (const q of this.tags) {
       if (!q.c) continue; const c = q.c; q.t -= dt; c.saying = q.t;
       c.body.headPos(v); const d = v.distanceTo(cam.position); v.y += c.body.char.M.headH * 1.25 + 0.06; v.project(cam);
-      const on = q.t > 0 && c.awake && v.z < 1 && Math.abs(v.x) < 1.02 && v.y < 1.1 && v.y > -1 && d < 16;
+      const on = q.t > 0 && c.awake && v.z < 1 && Math.abs(v.x) < 1.02 && v.y < 1.1 && v.y > -1 && d < q.far;
       if (!q.w || q.size !== W) { q.size = W; const r = q.el.getBoundingClientRect(); q.w = r.width || 1; q.h = r.height || 1; }
-      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; const h2 = q.w / 2 + 8; x = Math.max(h2, Math.min(W - h2, x)); y = Math.max(q.h + 70, y);
+      let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; const h2 = q.w / 2 + 8; x = Math.max(h2, Math.min(W - h2, x)); y = Math.max(q.h + 70, y); if (q.own) y = Math.min(H * (H > W ? 0.6 : 0.68), y); // (clear of the thumbs and the prompt)
       if (prev && Math.abs(prev.x - x) < (prev.w + q.w) / 2 && Math.abs(prev.y - y) < q.h + 6) y = prev.y - prev.h - 8;
       if (on) { q.el.style.transform = `translate(${(x - q.w / 2).toFixed(1)}px,${(y - q.h - 8).toFixed(1)}px) scale(${Math.max(0.9, Math.min(1, 1.15 - d * 0.02)).toFixed(3)})`; prev = { x, y, w: q.w, h: q.h }; }
       if (q.on !== on) { q.on = on; q.el.classList.toggle('on', on); }
