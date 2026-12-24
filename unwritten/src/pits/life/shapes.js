@@ -60,9 +60,11 @@ export function columnGeo(r = 0.17) {
 
 /** A flat disc on the floor, radius 1 (slip, wet clay), a little ragged. */
 export function patchGeo(color = '#cdb79b', seed = 3) {
-  const g = new THREE.CircleGeometry(1, 16), p = g.attributes.position, r = makeRng(seed);
-  for (let i = 1; i < p.count; i++) { const k = 0.82 + r() * 0.3; p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); }
-  g.rotateX(-Math.PI / 2);
+  // (thrown wet: long soft lobes, not corners; its last tenth runs down by 0.08, which work.js scales to nothing on the flat)
+  const N = 30, r = makeRng(seed), f = [r() * 6.28, r() * 6.28, r() * 6.28], pos = [0, 0, 0], nor = [0, 1, 0], idx = [];
+  for (const [q, y] of [[0.9, 0], [1, -0.08]]) for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, k = q * (0.95 + 0.07 * Math.sin(a * 2 + f[0]) + 0.05 * Math.sin(a * 3 + f[1]) + 0.045 * Math.sin(a * 7 + f[2])); pos.push(Math.cos(a) * k, y, Math.sin(a) * k); nor.push(0, 1, 0); }
+  for (let i = 0; i < N; i++) { const q = (i + 1) % N; idx.push(0, 1 + q, 1 + i, 1 + i, 1 + q, 1 + N + i, 1 + q, 1 + N + q, 1 + N + i); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return paint(g, color, 0.1, seed);
 }
 

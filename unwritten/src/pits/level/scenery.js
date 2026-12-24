@@ -461,6 +461,25 @@ export function cutBlocks(strata) {
   }
   return { geos, boxes };
 }
+/** The boards over the wet floor (detail.js lays them): from bearing b0 round to b1, their middle at boardR(t). */
+export const BOARDS = { b0: -0.93, b1: -3.1, half: 0.36 };
+export const boardR = (t) => lerp(14.3, 12.9, smoothstep(0.86, 1, t));
+/** The last length on the floor: clay left standing out from the foot of the lowest face, cut away in squares from one end,
+ *  a column at a time, until whoever was cutting it stopped. { b, tall: how many squares of each column still stand }. */
+export const LAST = { b: 1.62, tall: [4, 4, 3, 3, 2, 1], w: 0.84, h: 0.44, d: 0.72 };
+export const lastAt = (i, out) => { const L = LAST, r = FACE_R[3] - CUT.foot - 0.42 - out, t = (i - (L.tall.length - 1) / 2) * L.w; return [P.x + Math.cos(L.b) * r - Math.sin(L.b) * t, P.z + Math.sin(L.b) * r + Math.cos(L.b) * t]; };
+export function lastLength(strata) {
+  const geos = [], boxes = [], rng = makeRng(5777), L = LAST, yaw = tanYaw(L.b), y = FLOOR.y;
+  const one = (x, z, hx, hz, a, y0, y1, seed, amp = 0.014, lift = 0) => geos.push(prism(strata, { row: ROW.STONE, outline: rect(x, z, hx, hz, a), y0, y1, rowH: 0.11, maxSeg: 0.3, amp, erosion: 0.02, seed, scale: (v) => 1 - 0.02 * lift * v, coord: (p) => coordOf(strata, p.x, p.y + lift, p.z) }));
+  L.tall.forEach((n, i) => {
+    const [x, z] = lastAt(i, 0), g = groundAt(x, z), top = g + n * L.h;
+    one(x, z, L.w / 2 + 0.01, L.d + 0.1 + (i % 2) * 0.035, yaw, g - 0.35, top, 5780 + i);
+    boxes.push([x, z, L.w / 2, L.d + 0.08, yaw, g - 0.5, top, false]);
+  });
+  // two squares cut, and set down where they would be loaded from
+  for (const [i, out, a, hx] of [[4.5, 1.6, 0.12, 0.4], [5.6, 1.45, -0.35, 0.39]]) { const [x, z] = lastAt(i, out), g = groundAt(x, z); one(x, z, hx, 0.26, yaw + a, g - 0.06, g + 0.38, 5790 + i, 0.014, 0.85); boxes.push([x, z, hx * 0.95, 0.25, yaw + a, g - 0.4, g + 0.38, true]); }
+  void y; return { geos, boxes };
+}
 /** The road on: a flag showing here and there through the sand, its marker posts leaning; and where the dune
  *  ends, prints in the sand, long and narrow, gone glassy, going away east. Returns { stone, floor, prints }. */
 export function roadOn(strata) {

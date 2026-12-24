@@ -135,16 +135,23 @@ export function wholeDomes(strata, k = 1) {
     geos.push(shell(strata, { x: D.x, z: D.z, y0: y0 + H * 0.93, R: 1.4, cols: archCols(near ? 20 : 10, [], H * 0.07 + 0.35), wrap: true, out: () => 1.42, inn: () => 0.95, rows: 3, coord: (y) => coord(y + H * 0.93), amp: 0.05, erosion: 0.05, seed: 3540 + D.k, block: 0.8 }));
     for (const d of doors) {
       if (!d.open) continue;
+      // (over each jamb the shell's rows change their spacing, and a hair of sky came through between them: the same beds again, just behind)
+      if (near) for (const sg of [-1, 1]) {
+        const p = [], q = [], ix = [], N = 26;
+        for (let i = 0; i <= N; i++) { const y = lerp(d.spring - 0.1, H * 0.965, 1 - Math.pow(1 - i / N, 1.45)), r = Math.max(0.3, dome(y) - 0.13); for (const e of [-0.2, 0.2]) { const a = d.a + sg * d.half + e / r; p.push(D.x + Math.sin(a) * r, y0 + y, D.z + Math.cos(a) * r); q.push(coord(y), 0.42, 0); } if (i) { const b = i * 2 - 2; ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
+        const bk = new THREE.BufferGeometry(); bk.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); bk.setAttribute('aSed', new THREE.Float32BufferAttribute(q, 3)); bk.setIndex(ix); bk.computeVertexNormals(); geos.push(bk);
+      }
       // the dark behind the doorway, and the sand in it, up from the sill
       const p = [], q = [], ix = [], r = R - 0.98;
       for (let i = 0; i <= 4; i++) { const a = d.a + (i / 2 - 1) * d.half * 1.15; for (const y of [0.4, d.top + 0.15]) { p.push(D.x + Math.sin(a) * r, y0 + y, D.z + Math.cos(a) * r); q.push(coord(y), 0, 0); } if (i) { const b = i * 2 - 2; ix.push(b, b + 2, b + 1, b + 2, b + 3, b + 1); } }
       const bk = new THREE.BufferGeometry(); bk.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); bk.setAttribute('aSed', new THREE.Float32BufferAttribute(q, 3)); bk.setIndex(ix); bk.computeVertexNormals(); geos.push(bk);
       if (!near) continue;
+      // (the sand starts from the ground outside, which may lie lower than the sill)
       const sp = [], sq = [], si = [], NU = 6, NV = 6;
       for (let v = 0; v <= NV; v++) for (let u = 0; u <= NU; u++) {
         const t = v / NV, w = u / NU * 2 - 1, rr = lerp(R + 1.0, R - 0.96, t), hw = lerp(1.25, 0.8, smoothstep(0, 0.5, t)), X = D.x + Math.sin(d.a) * rr + Math.cos(d.a) * w * hw, Z = D.z + Math.cos(d.a) * rr - Math.sin(d.a) * w * hw;
         const gnd = Math.max(groundAt(X, Z), y0 + 1.1), up = (d.top - 0.35 - 1.2) * smoothstep(0.1, 1, t) * (1 - 0.25 * w * w * (1 - t)) - 0.05 * (1 - t);
-        const Y = Math.max(gnd - 0.04, y0 + 1.2 + up); sp.push(X, Y, Z); sq.push(sc(X, gnd, Z), 0.85 - 0.35 * t, 0.85);
+        const Y = lerp(gnd - 0.06, Math.max(gnd - 0.04, y0 + 1.2 + up), smoothstep(0, 0.42, t)); sp.push(X, Y, Z); sq.push(sc(X, gnd, Z), 0.85 - 0.35 * t, 0.85);
         if (u < NU && v < NV) { const a = v * (NU + 1) + u, b = a + NU + 1; si.push(a, a + 1, b, a + 1, b + 1, b); }
       }
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setAttribute('aSed', new THREE.Float32BufferAttribute(sq, 3)); sg.setIndex(si); sg.computeVertexNormals(); sand.push(sg);
@@ -158,6 +165,8 @@ export function wholeDomes(strata, k = 1) {
   }
   return { geos, col, sand };
 }
+/** The angle (atan2(dx, dz)) of a whole dome's doorway on the side away from the spire. */
+export const outDoor = (D) => Math.atan2(D.x - A.x, D.z - A.z) + (hash(D.k * 3) - 0.5) * 0.5;
 
 /** A caved dome's ring of standing wall: arcs between the openings, ragged along the top. Returns { geos,
  *  boxes: [x, z, hx, hz, yaw, y0, y1] } (the colliders, one every metre or so). `gaps`: [[a, half], ...] in the

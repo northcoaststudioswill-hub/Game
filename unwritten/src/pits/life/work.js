@@ -19,9 +19,10 @@
 // box for the stack while it stands.
 
 import * as THREE from 'three';
-import { FLOOR, STAIR, atBearing } from '../plan.js';
+import { P, FLOOR, STAIR, atBearing } from '../plan.js';
 import { columnGeo, patchGeo, ringGeo, blobGeo } from './shapes.js';
 import { makeRng, clamp01 } from '../../core/math.js';
+import { BOARDS, boardR } from '../level/scenery.js';
 
 /** The stack across the stair's foot: on the floor just inside its edge, the pieces lying across the stair's way
  *  (along `t`), seven high, two deep. */
@@ -29,6 +30,9 @@ const SB = STAIR.b;
 export const STACK = { ...atBearing(SB, FLOOR.r - 0.75), b: SB, ux: Math.cos(SB), uz: Math.sin(SB), tx: -Math.sin(SB), tz: Math.cos(SB), len: 3.3, courses: 7, deep: 2, d: 0.34, hx: 1.72, hz: 0.42, h: 2.45 };
 const COL_R = 0.17;
 const MAX_LYING = 7, MAX_PATCH = 8, MAX_RING = 8;
+
+/** Would slip r wide at (x, z) lie over the boards? (Then it lies on top of them, its edge down to the floor.) */
+const overBoards = (x, z, r) => { const d = Math.hypot(x - P.x, z - P.z), b = Math.atan2(z - P.z, x - P.x), m = r / Math.max(4, d); return b < BOARDS.b0 + 0.06 + m && b > BOARDS.b1 - 0.06 - m && Math.abs(d - boardR(clamp01((b - BOARDS.b0) / (BOARDS.b1 - BOARDS.b0)))) < r + BOARDS.half; };
 
 export class Work {
   constructor(group, ground, world, puffs) {
@@ -110,7 +114,7 @@ export class Work {
   /** Slip thrown down on the floor at (x, z). */
   addPatch(x, z, r, dur = 6) {
     if (this.patches.length >= MAX_PATCH) this.patches.shift();
-    this.patches.push({ x, z, y: this.ground.at(x, z), r, t: 0, dur, yaw: Math.random() * 6.28 }); this.dirty = true;
+    this.patches.push({ x, z, y: this.ground.at(x, z), r, t: 0, dur, yaw: Math.random() * 6.28, lift: overBoards(x, z, r) ? 1 : 0.02 }); this.dirty = true;
   }
   /** Standing in slip on the floor? */
   inPatch(x, z) { for (const p of this.patches) if (Math.hypot(x - p.x, z - p.z) < p.r * this._pk(p)) return true; return false; }
@@ -182,7 +186,7 @@ export class Work {
       const p = this.patches[k];
       if (!p) { this.patchIM.setMatrixAt(k, this._z); continue; }
       const grow = clamp01(p.t / 0.15), fade = 1 - clamp01((p.t - p.dur + 1.2) / 1.2), r = p.r * grow * (0.4 + 0.6 * fade);
-      this._put(this.patchIM, k, p.x, p.y + 0.02, p.z, p.yaw, r, 1, r);
+      this._put(this.patchIM, k, p.x, p.y + 0.02 + 0.055 * p.lift, p.z, p.yaw, r, p.lift, r);
     }
     this.patchIM.instanceMatrix.needsUpdate = true;
   }
