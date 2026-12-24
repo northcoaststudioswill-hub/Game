@@ -59,6 +59,7 @@ export class Fight {
   woke() {
     this.on = true; const S = this.site, k = this.boss.phase; S.keepers && S.keepers.lie(true); if (k === 1) this._cross = 4.2;
     if (k && k < 2) S.toast('Two of them', '<i>It gets up again, with one try fewer than it had. The one it gave up has not come back.</i>', 6);
+    if (this.game && this.game.drafts) this.game.drafts.note('corrected');
     if (!S.has('lowBlankMet')) { S.flag('lowBlankMet'); S.toast('Tried again', '<i>It gets up as one figure, and then as another in the same place, and then a third. Only one of them is ever inked.</i><br><small>When it strikes, look for the next one. A line of yours through it holds it still. If it goes off to draw itself again, the ray stops it.</small>', 9); }
   }
   /** The heel of its hand: some squares under and about him go. */

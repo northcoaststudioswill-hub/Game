@@ -137,15 +137,15 @@ export class Keepers {
     if (hush > 0.5) w.hush = 1.2 + this.rng() * 2.6;
     const down = hush > 0.5 || (w.hush > 0.7); w.hush = Math.max(0, w.hush - dt);
     w.fv = (w.fv || 0) + ((down ? 1 : 0) - w.fall) * dt * (down ? 60 : 26) - (w.fv || 0) * dt * (down ? 7 : 9); w.fall = Math.max(0, Math.min(1.04, w.fall + w.fv * dt)); if (w.fall >= 1.04) w.fv = -w.fv * 0.3;
-    if (down) { if (far < 10 && hush > 0.5) this._note('whisk-hush', p.x, p.z, 99); return; }
-    if (w.hush > 0 || night) { w.lean *= Math.exp(-dt * 4); if (night && far < 9) this._note('whisk-night', p.x, p.z, 99); return; }
-    if (far < 11) this._note('whisk-first', p.x, p.z, 99);
+    if (down) { if (far < 10 && hush > 0.5) this._note('rowwhisk-hush', p.x, p.z, 99); return; }
+    if (w.hush > 0 || night) { w.lean *= Math.exp(-dt * 4); if (night && far < 9) this._note('rowwhisk-night', p.x, p.z, 99); return; }
+    if (far < 11) this._note('rowwhisk-first', p.x, p.z, 99);
     const r = ROWS[w.row];
     // someone keeping still by its row: round him
     if (w.st === 'sweep' && this.still > 2.5 && far < 7 && hr > r.R - 2.4 && hr < r.R + 0.3 && !w.done && !this.wh.some((q) => q.st === 'him')) { w.st = 'him'; w.k0 = w.k; w.th = Math.atan2(w.z - p.z, w.x - p.x); w.swept = 0; }
     if (this.still === 0) w.done = 0;
     if (w.st === 'him') {
-      if (this.still < 0.1 || w.swept > TAU * 1.15) { w.done = 1; w.st = 'go'; if (w.swept > TAU) this._note('whisk-him', p.x, p.z, 4); return; }
+      if (this.still < 0.1 || w.swept > TAU * 1.15) { w.done = 1; w.st = 'go'; if (w.swept > TAU) this._note('rowwhisk-him', p.x, p.z, 4); return; }
       const tx = p.x + Math.cos(w.th) * 0.55, tz = p.z + Math.sin(w.th) * 0.55, l = Math.hypot(tx - w.x, tz - w.z);
       if (l > 0.12) { this._shuffle(w, tx, tz, l, dt, 0.8, S); return; }
       this._stroke(w, dt, S, 0.2); w.x = p.x + Math.cos(w.th) * 0.55; w.z = p.z + Math.sin(w.th) * 0.55; w.y = this._gy(w.x, w.z, r); w.yaw = -w.th; return;
@@ -157,7 +157,7 @@ export class Keepers {
     }
     const pile = this.pile && this.pile.row === w.row && this.pile.k === w.k && this.pile.s > 0;
     this._stroke(w, dt, S, pile ? 0.12 : 0.16); this._ring(w);
-    if (pile) { this.pile.s = Math.max(0, this.pile.s - dt / 26); if (this.pile.s < 0.7) this._note('whisk-pile', w.x, w.z, 9); }
+    if (pile) { this.pile.s = Math.max(0, this.pile.s - dt / 26); if (this.pile.s < 0.7) this._note('rowwhisk-pile', w.x, w.z, 9); }
     else if (w.swept > 2.7) { // only round the front of it, a half turn; then the next (or to the heap of sand, if there is one in this row)
       let k = w.k + w.dir; if (this.pile && this.pile.s > 0 && this.pile.row === w.row) k = w.k + Math.sign(this.pile.k - w.k);
       if (k < 0 || k >= r.n || (this.site.isGap(w.row, k) && (k + w.dir < 0 || k + w.dir >= r.n))) { w.dir = -w.dir; k = w.k + w.dir; }
