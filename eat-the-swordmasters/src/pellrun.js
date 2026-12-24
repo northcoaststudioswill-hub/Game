@@ -141,7 +141,7 @@ export function enter(sim, run, rnd) {
     p = sim.p;
   sim.pellyou = run.you;
   sim.pellway = run.way[run.floor] ? 1 : undefined;
-  if (run.room === 0 && !run.fell) newFloor(sim, run);
+  if (run.room === 0) run.fell ? (p.pell.give = 1) : newFloor(sim, run);
   if (run.lend > 0) {
     if (!run.fell && --run.lend <= 0) p.pell.lend = null;
   } else p.pell.lend = null;
@@ -179,8 +179,8 @@ export function enterMaster(sim, run, last) {
     L = HOMEGROUND[k];
   sim.pellyou = run.you;
   sim.pellway = undefined;
-  sim.p.pell.lend = null;
-  if (!run.fell) sim.p.pell.give = 1;
+  if (last) sim.p.pell.lend = null;
+  sim.p.pell.give = 1;
   put(sim, null);
   if (L) sim.A = land(L);
   else if (sim.A.id) sim.A = { x: 11, z: 7.6, kind: 'oval', k: 1, holes: [], t: 0 };
@@ -220,7 +220,7 @@ export function resolve(sim, run, fx, rnd) {
     case 'lend': {
       const k = pick(rnd, Object.keys(DRAWS).filter((q) => DRAWS[q].m && !p.pell.kept.includes(q)));
       p.pell.lend = k;
-      run.lend = 4;
+      run.lend = 5;
       return { blade: k };
     }
     case 'half': {

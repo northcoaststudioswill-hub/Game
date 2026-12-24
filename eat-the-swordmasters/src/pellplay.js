@@ -324,7 +324,9 @@ export class PellPlay {
       el('p', '', H.line),
       ...(this.saved
         ? [b('on', T.CAMP.on, () => this.resume(), { go: 1 }), b('up', ['Start again', 'From the bottom.'], () => this.set())]
-        : [b('up', T.CAMP.up, () => this.set(), { go: 1 })]),
+        : [
+            b('up', L.won ? [T.CAMP.up[0], `You have been to the top ${L.won === 1 ? 'once' : L.won === 2 ? 'twice' : `${L.won} times`}. ${Math.floor(L.best / 60)}:${String(L.best % 60).padStart(2, '0')} on your feet, at the quickest.`] : T.CAMP.up, () => this.set(), { go: 1 }), // prettier-ignore
+          ]),
       b('basket', T.CAMP.basket, () => this.basket(), { new: sale }),
       b('rack', T.CAMP.rack, () => this.rack(), { new: L.last.hook && !L.rack && Object.keys(L.caught).length > 0 }),
       ...(Object.keys(L.met).length ? [b('post', T.CAMP.post, () => this.posts())] : []),
