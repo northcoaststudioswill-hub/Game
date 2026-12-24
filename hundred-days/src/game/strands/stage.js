@@ -24,7 +24,7 @@ const BUSY = ['rundown', 'bed', 'door-in', 'enter', 'exit', 'door-out', 'standup
 /** Might she see this spot just now? */
 export function seen(G, p) {
   const P = G.player.pos; if ((p.x > 500) !== (P.x > 500) || G.fadeTo) return false;
-  v.set(p.x, (p.y || 0) + 1.1, p.z); if (v.distanceTo(G.camera.position) > 46) return false;
+  v.set(p.x, (p.y || 0) + 1.1, p.z); if (v.distanceTo(G.camera.position) > 34) return false;
   v.project(G.camera); return v.z < 1 && Math.abs(v.x) < 1.12 && Math.abs(v.y) < 1.2;
 }
 /** Seconds a list of steps takes, near enough: for the tool, and for how late one can begin. */
@@ -97,15 +97,15 @@ export class Run {
   _down(c) { const w = this.up.get(c); if (w) [c.env.floor, c.env.ground] = w; this.up.delete(c); }
   /** Late, and nobody is watching: as far along the way as she can't see. */
   _hurry(c) {
-    const G = this.G; if (seen(G, c.pos)) return; const at = c.pos.clone(), p = new THREE.Vector3(); let n = 0;
-    for (; n < c.path.length; n++) { const q = c.path[n], d = flat(at, q); if (q.portal) return; let ok = true; for (let i = 1, k = Math.ceil(d); i <= k; i++) { p.set(at.x + (q.x - at.x) * i / k, 0, at.z + (q.z - at.z) * i / k); p.y = G.world.floor(p.x, p.z); if (seen(G, p)) { ok = false; break; } c.body.pos.copy(p); } if (!ok) break; at.copy(q); }
+    const G = this.G; if (this.fast) { c.body.pos.copy(c.path.at(-1)); c.path.splice(0, c.path.length - 1); return; } if (seen(G, c.pos)) return; const at = c.pos.clone(), p = new THREE.Vector3(); let n = 0;
+    for (; n < c.path.length; n++) { const q = c.path[n], d = flat(at, q); if (q.portal) { if (seen(G, q.portal)) break; at.copy(q.portal); c.body.pos.copy(at); continue; } let ok = true; for (let i = 1, k = Math.ceil(d); i <= k; i++) { p.set(at.x + (q.x - at.x) * i / k, 0, at.z + (q.z - at.z) * i / k); p.y = G.world.floor(p.x, p.z); if (seen(G, p)) { ok = false; break; } c.body.pos.copy(p); } if (!ok) break; at.copy(q); }
     c.path.splice(0, Math.min(n, c.path.length - 1));
   }
   /** Somebody is sent for. True once they are where they should be. */
   _call(E, h) {
     const c = this.c(E.k), G = this.G; if (!c) return false; const M = (E.mark ||= E.inside ? { pos: c.home?.door.outside, yaw: 0 } : this._mark(E)); if (!M?.pos) return false;
-    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && h > this.m.hours[0] - 0.2) this._hurry(c); if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
-    E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = !seen(G, M.pos), away = c.state === 'inside' || !seen(G, c.pos);
+    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) this._hurry(c); if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
+    E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = this.fast || !seen(G, M.pos), away = this.fast || c.state === 'inside' || !seen(G, c.pos); // (while time is hurried by, everybody simply is where they should be)
     if (E.inside) {
       if (c.state === 'inside' || away) { if (c.state !== 'inside') c._goInside(true); this._within(c); E.on = true; return true; }
       this._start(E.k, { pos: c.home.door.stand, yaw: c.home.door.yaw }); E.on = true; return false;
@@ -139,11 +139,11 @@ export class Run {
   }
   /** Worn: it goes with a bone. at: [x, y, z] from it. */
   wear(id, k, bone = 'chest', at = [0, 0, 0]) { const th = this._prop(id); if (!th) return; this._loose(th); th.in = k; th.m.visible = true; th.worn = this.X.dress(this._body(k), th.m, bone, at); }
-  _hands(k) { const B = this._body(k), q = (k === 'ilse' ? this.mine : this.cast.get(k))?.carries; if (B) B.hands = q ? { B: null, [q.hand]: q.name } : null; }
+  _hands(k) { const B = this._body(k), q = (k === 'ilse' ? this.mine : this.cast.get(k))?.carries; if (B) { B.hands = q ? { B: null, [q.hand]: q.name } : null; B.grip = q?.over || null; } }
   /** Out of whoever's hands, off whatever it was on. */
   _loose(th) {
     if (th.worn) { this.X.undress(th.worn); th.worn = null; } if (th.b) { const O = this.G.world.obstacles, i = O.indexOf(th.b); if (i >= 0) O.splice(i, 1); th.b = null; }
-    if (!th.in) return; const k = th.in, E = k === 'ilse' ? this.mine : this.cast.get(k), B = this._body(k); th.in = null; if (!E?.carries || E.carries.id !== th.id) return; E.carries = null; if (B) { B.hands = null; if (k === 'ilse' || this.has(k)) B.overlay(null, 0.35); }
+    if (!th.in) return; const k = th.in, E = k === 'ilse' ? this.mine : this.cast.get(k), B = this._body(k); th.in = null; if (!E?.carries || E.carries.id !== th.id) return; E.carries = null; if (B) { B.hands = B.grip = null; if (k === 'ilse' || this.has(k)) B.overlay(null, 0.35); }
   }
   putDown(id, at, yaw = 0, y) {
     const th = this._prop(id), p = this.point(at)?.clone(); if (!th || !p) return; this._loose(th); if (y !== undefined) p.y += y; const own = Array.isArray(at) && typeof at[0] === 'string' ? this.X.place(at).yaw : this.B.own ? this.B.yaw : 0;
@@ -166,7 +166,7 @@ export class Run {
     if (s.wear) { this.wear(s.wear, s.on, s.bone, s.at); return timer(0.3); }
     if (s.swap) { const a = this._prop(s.swap), b = this._prop(s.to); if (a && b) { b.m.position.copy(a.m.position); b.m.rotation.copy(a.m.rotation); this._loose(a); a.m.visible = false; b.m.visible = true; } return nothing; }
     if (s.hide || s.show) { const th = this._prop(s.hide || s.show); if (th) { if (s.hide) this._loose(th); th.m.visible = !s.hide; } return nothing; }
-    if (s.stop || s.over) { const k = s.stop || s.over, c = this.c(k), E = this.cast.get(k); if (!this.has(k) || c.state === 'inside') return nothing; const o = s.name || E.carries?.over || null; if (s.stop) { E.clip = null; if (c.state === 'station') { c.body.play('idle', { fade: 0.4 }); } } c.fid = null; c.body.overlay(o, 0.35); return timer(0.2); }
+    if (s.stop || s.over) { const k = s.stop || s.over, c = this.c(k), E = this.cast.get(k); if (!this.has(k) || c.state === 'inside') return nothing; const o = s.name || E.carries?.over || null; if (s.stop) { E.clip = null; if (c.state === 'station') { c.body.play('idle', { fade: 0.4 }); } } c.fid = null; c.body.overlay(o, 0.35, true); return timer(0.2); }
     if (s.until) { let t = 0; return () => (t += this.dt) > (s.max ?? 20) || !!this.X._try(this.e.d, () => s.until(this.T, this), true); }
     if (s.sound) { const p = this.point(s.at); if (p && G.player.pos.distanceTo(p) < 40) L.noise(s.sound, p.x, p.z, { ref: 5, gain: s.gain ?? 1, rate: s.rate ?? 1 }); return s.wait ? timer(s.wait) : nothing; }
     if (s.do) { this.X._try(this.e.d, () => s.do(this.T, this)); return nothing; }
@@ -195,7 +195,7 @@ export class Run {
   _clip(s, nothing) {
     const k = s.clip, c = this.c(k), q = CLIPS[s.name], E = this.cast.get(k); if (!q || !this.has(k) || c.state === 'inside') return nothing; c.fid = null; const up = q.upper;
     const back = () => { if (!this.has(k) || E.at !== s) return; E.clip = null; if (up) c.body.overlay(E.carries?.over || null, 0.4); else if (c.state === 'station') { c.body.play('idle', { fade: 0.4 }); if (E.carries) c.body.overlay(E.carries.over, 0.3); } };
-    E.at = s; E.clip = up ? null : s.name; if (up) c.body.overlay(s.name, 0.35); else { if (!E.carries || !s.keep) c.body.overlay(null, 0.2); c.body.play(s.name, { fade: 0.3 }); }
+    E.at = s; E.clip = up ? null : s.name; if (up) c.body.overlay(s.name, 0.35, true); else { if (!E.carries || !s.keep) c.body.overlay(null, 0.2); c.body.play(s.name, { fade: 0.3 }); }
     let t = 0; const freeze = s.freeze, long = typeof s.hold === 'number' ? s.hold : s.t ?? (q.loop ? 2.6 : q.dur - 0.15);
     const step = () => { t += this.dt; if (freeze !== undefined && t >= freeze) { const A = up ? c.body.anim.overlay : c.body.anim.base; if (A?.name === s.name) A.speed = 0; if (s.hold === true || s.hold === undefined) return true; } if (freeze === undefined && s.hold === true) return t > (s.t ?? 0.4); if (t < long) return false; back(); return true; };
     if (s.on) { this.back.push(step); return nothing; } return step;
@@ -262,14 +262,15 @@ export class Run {
     if (this.scene?.act && G.player.state !== 'chat') this.scene = null;
     if (G.dialog || G.fadeTo || G.fight?.busy) return;
     if (this.phase !== 'play') {
-      if (h >= h1) return this.finish(); if (ctx.fast >= 10) { if (this.near && this.phase === 'wait' && h >= h0) G.wait.stop(); return; }
+      const turn = this.X.runs.some((r) => r !== this && r.phase === 'play' && r.close && flat(r.B.pos, this.B.pos) < 24); // one thing at a time, within earshot of each other
+      if (h >= h1 && !turn) return this.finish(); this.fast = ctx.fast >= 10; if (this.fast && this.near && this.phase === 'wait' && h >= h0) G.wait.stop();
       if ((this.ck = (this.ck || 0) - dt) > 0 && ![...this.cast.values()].some((E) => E.up)) return; this.ck = 0.2; // (whoever is getting up is met before they sit down again)
       let ready = true;
       for (const E of [...this.cast.values()]) { const c = this.c(E.k), maybe = E.q.maybe && h > h0 && !E.on; if (!E.posed || maybe) { if (!maybe && (!c || c.stopped)) ready = false; } else if (!this._call(E, h)) ready = false; }
       this.phase = ready ? 'wait' : 'call'; if (ready && !this.set && !seen(G, this.B.pos)) { this.set = true; this._setThings(); }
-      if (ready && h >= h0 && ((this.close && !G.action.busy) || (this.d < 45 && h > h1 - this.len / 13))) this._begin(); return;
+      if (ready && h >= h0 && !turn && ((this.close && !G.action.busy) || (!this.fast && this.d < 45 && h > h1 - this.len / 13))) this._begin(); return;
     }
-    this.time += dt; if (this.close) this.watched += dt; if (ctx.fast >= 10 && this.near) G.wait.stop();
+    this.time += dt; if (this.close) this.watched += dt; if (ctx.fast >= 10) { if (!this.near) return this.finish(); G.wait.stop(); }
     for (const E of this.cast.values()) if (E.on && !E.going && !this.has(E.k)) { if (E.q.maybe) { E.on = false; continue; } return this.broken(); }
     if (this.mine?.carries && G.player.state === 'free' && !G.player.move.high && !G.player.body.anim.overlay?.target) G.player.body.overlay(this.mine.carries.over, 0.3);
     if (this.back.length) this.back = this.back.filter((f) => !f()); if (this.scene || this._waits(dt)) return;
@@ -285,9 +286,9 @@ export class Run {
   stop() { this._let(); this.phase = 'over'; }
   /** Everybody goes back to their day, and the things go when she isn't looking. */
   _let() {
-    const G = this.G; for (const th of this.things.values()) { const held = !!th.in, e = { m: th.m, o: th.b }; th.b = null; this._loose(th); if (th.m.visible && !held && seen(G, th.m.position)) this.X.linger.push(e); else this.X._drop(e); } for (const id of this.things.keys()) this.X.lend(this.e.d, id, false); this.things.clear(); if (this.mine) { G.player.body.hands = null; this.mine = null; }
+    const G = this.G; for (const th of this.things.values()) { const held = !!th.in, e = { m: th.m, o: th.b }; th.b = null; this._loose(th); if (th.m.visible && !held && seen(G, th.m.position)) this.X.linger.push(e); else this.X._drop(e); } for (const id of this.things.keys()) this.X.lend(this.e.d, id, false); this.things.clear(); if (this.mine) { G.player.body.hands = G.player.body.grip = null; this.mine = null; }
     for (const E of this.cast.values()) {
-      const c = this.c(E.k) || this.G.low.person(E.k); if (!c) continue; c.body.hands = null; const high = this.up.has(c); if (high) this._down(c); if (c.doing?.strand !== this) continue; if (c.chatWith) { c.doing = null; c.actKey = null; continue; }
+      const c = this.c(E.k) || this.G.low.person(E.k); if (!c) continue; c.body.hands = c.body.grip = null; const high = this.up.has(c); if (high) this._down(c); if (c.doing?.strand !== this) continue; if (c.chatWith) { c.doing = null; c.actKey = null; continue; }
       if (high) { c.doing = null; c.placeForHour(G.hour); } else if (c.state === 'inside' || BUSY.includes(c.state)) { c.doing = null; c.actKey = null; } else { G.life._finish(c); c.actKey = null; }
     }
     this.back = []; this.tasks = null;

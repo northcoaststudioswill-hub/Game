@@ -71,7 +71,8 @@ export class Body {
   setVisible(v) { this.visible = v; this.cur.char.group.visible = v; }
   play(name, opts) { this.anim.play(name, opts); }
   /** cover: what the arms do when nothing else is asked of them (an umbrella in the rain; life/manner.js). */
-  overlay(name, fade = 0.4) { if (!name && this.cover) name = this.cover; if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
+  /** grip: how they hold what they are carrying (strands/); it stays, whoever they talk to, unless `sure`. */
+  overlay(name, fade = 0.4, sure = false) { if (this.grip && !sure) name = this.grip; if (!name && this.cover) name = this.cover; if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
   sync() { if (this.env.floor) this.pos.y = this.env.floor(this.pos.x, this.pos.z); const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
   update(dt) {
     this.sync();
@@ -364,7 +365,7 @@ export class Citizen {
     // schedule
     if (this.stopped) { if (this.state !== 'inside') { this._release(); this.state = 'inside'; this.body.setVisible(false); } return; }
     const want = this.wantAt(ctx.hour);
-    if (want !== this.actKey && !this.chatWith && !this.busy && !(this.doing?.R && ctx.fast < 10 && !this.game.events.override(this, ctx.hour)) && // (a small event is let finish; the story isn't kept waiting)
+    if (want !== this.actKey && !this.chatWith && !this.busy && !(this.doing?.R && (ctx.fast < 10 || this.doing.strand) && !this.game.events.override(this, ctx.hour)) && // (a small event is let finish; the story isn't kept waiting)
       this.state !== 'rundown' && this.state !== 'getup') {
       // hurrying time: citizens can't walk 30x faster, so they simply are where they should be
       if (ctx.fast >= 10) this.placeForHour(ctx.hour);

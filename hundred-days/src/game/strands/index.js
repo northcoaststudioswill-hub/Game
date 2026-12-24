@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { KEY_OF } from '../cast.js';
 import { putSet } from '../life/sets.js';
-import { cutThing, stand as standing } from '../life/cut.js';
+import { cityMaterialOf, cutThing, stand as standing } from '../life/cut.js';
 import { Run, seen, val } from './stage.js';
 import { between, daysOf, sayOf, todayRows } from './page.js';
 import plaza from './plaza/index.js';
@@ -95,17 +95,34 @@ export class Strands {
   }
   _leave(d, id, kind, at, yaw, o) {
     const key = `${d.id}~${id}`, was = this.left.get(key); if (was) this._drop(was); const B = this.place(at); if (!B) return null;
-    const p = o.pos ? this.offset(B, o.pos) : B.pos, m = this.make(`${d.id}.${typeof kind === 'string' ? kind : id}`, kind); m.position.copy(p); m.rotation.y = (B.own ? B.yaw : 0) + yaw; const e = { d, m, near: o.near || 45 };
+    const p = o.pos ? this.offset(B, o.pos) : B.pos, m = this.make(`${d.id}.${typeof kind === 'string' ? kind : id}`, kind); m.position.copy(p); m.rotation.y = (B.own ? B.yaw : 0) + yaw; const e = { d, m, near: o.near || 26, own: !!o.own }; this.raw = true;
     if (o.block) { e.o = { x: p.x, z: p.z, r: o.block }; this.G.world.obstacles.push(e.o); } this.left.set(key, e); return m;
   }
-  _drop(e) { e.m.parent?.remove(e.m); if (e.o) { const O = this.G.world.obstacles, i = O.indexOf(e.o); if (i >= 0) O.splice(i, 1); } }
+  /**
+   * What stands about is one mesh for each side of the canal, however much of it there is: put together again when something
+   * comes or goes. (own: true keeps a thing by itself, if it is to be moved; so does lettering, which has a picture of its own.)
+   */
+  _bake() {
+    this.raw = false; for (const m of this.baked || []) { m.parent?.remove(m); m.geometry.dispose(); } this.baked = []; const plain = cityMaterialOf(), sides = [[], []];
+    for (const e of this.left.values()) { const m = e.m; e.in = !e.own && !e.out && m.isMesh && m.material === plain && !m.children.length; if (e.in) { m.visible = false; m.updateMatrix(); sides[m.position.x < -44 ? 1 : 0].push(m); } }
+    for (const l of sides) {
+      if (!l.length) continue; const g = new THREE.BufferGeometry(), n = l.reduce((q, m) => q + m.geometry.attributes.position.count, 0), ix = [], N = new THREE.Matrix3(), v = new THREE.Vector3(); let at = 0;
+      for (const [name, a] of Object.entries(l[0].geometry.attributes)) g.setAttribute(name, new THREE.BufferAttribute(new a.array.constructor(n * a.itemSize), a.itemSize, a.normalized));
+      for (const m of l) {
+        const G = m.geometry, k = G.attributes.position.count, P = g.attributes.position, Q = g.attributes.normal; for (const [name, a] of Object.entries(G.attributes)) g.attributes[name].array.set(a.array, at * a.itemSize); N.getNormalMatrix(m.matrix);
+        for (let i = at; i < at + k; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); P.setXYZ(i, v.x, v.y, v.z); v.set(Q.getX(i), Q.getY(i), Q.getZ(i)).applyMatrix3(N).normalize(); Q.setXYZ(i, v.x, v.y, v.z); } for (const i of G.index.array) ix.push(i + at); at += k;
+      }
+      g.setIndex(ix); g.computeBoundingSphere(); const m = standing(g); m.name = 'strands: left'; m.matrixAutoUpdate = false; this.group.add(m); this.baked.push(m);
+    }
+  }
+  _drop(e) { this.raw = true; e.m.parent?.remove(e.m); if (e.o) { const O = this.G.world.obstacles, i = O.indexOf(e.o); if (i >= 0) O.splice(i, 1); } }
   _habit(d, who, hours, at, o) {
     const B = this.place(at); if (!B) return; const pos = o.pos ? this.offset(B, o.pos) : B.pos.clone(), yaw = B.spot && !o.pos && o.face === undefined ? B.spot.yaw : (B.own ? B.yaw : 0) + (Array.isArray(o.face) ? Math.atan2(o.face[0] - pos.x, o.face[1] - pos.z) : o.face || 0);
     const i = this.habits.length, s = { id: `strand~${d.id}~${i}`, kind: o.seat ? 'seat' : 'stand', group: 'strand', pos, yaw, seatY: pos.y + (o.seat || 0), approach: o.seat ? pos.clone().add(new THREE.Vector3(Math.sin(yaw) * 0.36, 0, Math.cos(yaw) * 0.36)) : pos, occupant: null };
     this.habits.push({ d, who, hours, s, act: `spot:${s.id}${o.clip || o.over ? `:${o.clip || o.over}` : ''}` });
   }
   /** What stands about, or is worn, under the same name as one of a moment's things is that thing: put away while the moment has it. */
-  lend(d, id, out) { const e = this.left.get(`${d.id}~${id}`); if (e) { e.out = out; e.m.visible = !out; } for (const w of this.worn) if (w.d === d && w.id === id) w.m.visible = !out; }
+  lend(d, id, out) { const e = this.left.get(`${d.id}~${id}`); if (e) { e.out = out; this.raw = true; } for (const w of this.worn) if (w.d === d && w.id === id) w.m.visible = !out; }
   /** Something on a bone. It is moved over when the body changes for the finer or the plainer one. */
   dress(body, m, bone, at) { const w = { body, m, bone, at, cur: null }; m.visible = true; m.position.set(...at); m.rotation.set(0, 0, 0); this.worn.push(w); this._onto(w); return w; }
   undress(w) { this.worn = this.worn.filter((q) => q !== w); this.group.add(w.m); w.m.matrixAutoUpdate = true; }
@@ -159,7 +176,7 @@ export class Strands {
   /** Let go of everybody (a new day, a jump, a new life). */
   cancel() { for (const r of this.runs) r.stop(); this.runs = []; for (const e of this.linger) this._drop(e); this.linger = []; }
 
-  /** Is a moment being played where she can see it? The plaza's own small talk waits for it. */
+  /** Is a moment being played where she can see it? The plaza's own small talk waits for it, and the clock goes at a quarter of its pace (game.js). */
   get on() { return this.runs.some((r) => r.phase === 'play' && r.close); }
   /** Is this person at one? Rain, curfew and habit don't send them home; the story does. */
   holds(c) { return !!c.doing?.strand; }
@@ -172,20 +189,20 @@ export class Strands {
     if (this.day !== this.G.day) this._day(); if (dt <= 0) return; for (const w of this.worn) if (w.cur !== w.body.cur) this._onto(w);
     for (const r of this.runs) this._try(r.e.d, () => r.update(dt, ctx), null); if (this.runs.some((r) => r.phase === 'over')) this.runs = this.runs.filter((r) => r.phase !== 'over');
     if (this.each.length && !this.G.dialog && ctx.fast < 4) for (const q of this.each) if (ctx.hour >= q.hours[0] && ctx.hour < q.hours[1] && (q.t -= dt) <= 0) { q.t = (q.every || 40) * (0.75 + Math.random() * 0.5); const p = q.at && this.place(q.at)?.pos; if (!p || p.distanceTo(this.G.player.pos) < (q.near || 16)) this._try(q.d, () => q.fn(this.T(q.d))); }
-    if (ctx.frame % 10) return; this._slow(ctx);
+    if (this.raw) this._bake(); if (ctx.frame % 10) return; this._slow(ctx);
   }
   _slow(ctx) {
     const G = this.G, h = ctx.hour, D = this.D, P = G.player.pos;
     for (const e of this.today) {
       if (D.m[e.key] || this.runs.some((r) => r.e === e) || this._lostOne(e.d)) continue; const [a, b] = e.m.hours;
       if (h >= b) { this._past(e); continue; }
-      if (h > a - 2.6 && ctx.fast < 10 && !G.fadeTo && !G.fight?.busy && this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false)) this.runs.push(new Run(this, e));
+      if (h > a - 2.6 && !G.fadeTo && !G.fight?.busy && this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false)) this.runs.push(new Run(this, e));
     }
     if (ctx.frame % 60 === 0) for (const d of this.defs) if (this._lostOne(d) && !this.runs.some((r) => r.e.d === d)) this._end(d, true);
     // things change, and things go, while she isn't looking
     for (const d of this.dirty) if (![...this.left.values()].some((e) => e.d === d && seen(G, e.m.position)) && !this.runs.some((r) => r.e.d === d && r.close)) { this.dirty.delete(d); this._after(d); }
     if (this.linger.length) this.linger = this.linger.filter((e) => { if (seen(G, e.m.position)) return true; this._drop(e); return false; });
-    for (const e of this.left.values()) { const v = !e.out && e.m.position.distanceTo(P) < e.near; if (e.m.visible !== v) e.m.visible = v; }
+    for (const e of this.left.values()) { const v = !e.out && !e.in && e.m.position.distanceTo(P) < e.near; if (e.m.visible !== v) e.m.visible = v; }
   }
 
   /* ------------------------------------------------------------ the prompt */
@@ -227,5 +244,5 @@ export class Strands {
 
   save() { return this.D; }
   load(s) { this.cancel(); this.D = { ...fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; this.day = 0; this.quiet = true; try { this._day(); } finally { this.quiet = false; } if (!s) this.D.news = []; }
-  reset() { this.cancel(); for (const w of this.worn) w.m.parent?.remove(w.m); this.worn = []; this.D = fresh(); this.day = 0; for (const e of this.left.values()) this._drop(e); this.left.clear(); this.habits = []; this.each = []; this.dirty.clear(); }
+  reset() { this.cancel(); for (const w of this.worn) w.m.parent?.remove(w.m); this.worn = []; this.D = fresh(); this.day = 0; for (const e of this.left.values()) this._drop(e); this.left.clear(); this._bake(); this.habits = []; this.each = []; this.dirty.clear(); }
 }
