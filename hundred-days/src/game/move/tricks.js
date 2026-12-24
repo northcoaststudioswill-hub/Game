@@ -117,8 +117,11 @@ export const Tricks = {
     const near = E.near * (1 + 0.15 * this.flow), b = this._barAt(p.x, p.z, p.y, this.holding || go?.bar ? near : near * 0.7);
     if (b && this._means(go?.bar === b.q)) { const vn = this.v.x * b.nx + this.v.z * b.nz; if (Math.abs(b.off) < 0.42 || vn * b.off > 0) return this._swingOn(b, vn); }
     const q = this._poleAt(p.x, p.z, p.y, (this.holding || go?.pole ? 0.5 : 0.35) + near * 0.4); if (q && (go?.pole === q || this.airT > 0.2) && this._means(go?.pole === q)) return this._poleOn(q);
+    const l = this._lineAt(p.x, p.z, p.y, near); if (l && this._means(false)) return this._hook(l.r, l.at);
     return this._wallOn();
   },
+  /** A line to slide down, anywhere along it, with her hands about at it. Not its last few metres. */
+  _lineAt(x, z, y, near) { for (const r of this.R.ropes) { const dx = r.b.x - r.a.x, dz = r.b.z - r.a.z, L = Math.hypot(dx, dz), u = ((x - r.a.x) * dx + (z - r.a.z) * dz) / L, off = Math.abs((x - r.a.x) * dz - (z - r.a.z) * dx) / L; if (u < -near - 0.6 || u > L - 3 || off > near * 0.9) continue; const t = clamp(u, 0.9, L - 3) / L, h = r.a.y + (r.b.y - r.a.y) * t - 4 * r.sag * t * (1 - t) - y; if (h > 1.25 && h < 2.3 + near * 0.5) return { r, at: t * r.len }; } return null; },
 
   /* ------------------------------------------------------------ walls */
 

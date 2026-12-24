@@ -466,11 +466,11 @@ export class Mover {
 
   /* ------------------------------------------------------------ lines */
 
-  _ropeAt() { const p = this.pos; return this.R.ropes.find((r) => { const d = Math.hypot(r.a.x - p.x, r.a.z - p.z); return d < 1.7 && r.a.y - p.y > 0.9 && r.a.y - p.y < 3.4; }) || null; }
-  _hook(r) {
-    const p = this.pos, x0 = p.x, y0 = p.y, z0 = p.z, q = onRope(r, 0.9 / r.len, V()), yaw = r.yaw, H = this.hands, s = Math.sin(yaw), c = Math.cos(yaw); this.stats.lines++; this.did('rope'); this.P.game.high?.seen('rope');
+  _ropeAt() { const p = this.pos, R = 1.7 + { off: 0, some: 0.35, lots: 0.6 }[this.help]; return this.R.ropes.find((r) => { const d = Math.hypot(r.a.x - p.x, r.a.z - p.z); return d < R && r.a.y - p.y > 0.9 && r.a.y - p.y < 1.7 + R; }) || null; }
+  _hook(r, at = 0.9) {
+    const p = this.pos, x0 = p.x, y0 = p.y, z0 = p.z, q = onRope(r, at / r.len, V()), yaw = r.yaw, H = this.hands, s = Math.sin(yaw), c = Math.cos(yaw); this.stats.lines++; this.did('rope'); this.P.game.high?.seen('rope');
     H.L.copy(q).add(_a.set(c * 0.07, 0.0, -s * 0.07)); H.R.copy(q).add(_a.set(-c * 0.07, 0.0, s * 0.07)); this.log?.push(['rope', r.id]);
-    this._do({ clip: 'spring', T: 0.42, yaw, fade: 0.12, at: (u, o) => { const k = smooth(0, 1, u); o.x = x0 + (q.x - x0) * k; o.z = z0 + (q.z - z0) * k; o.y = y0 + (q.y - 2.02 - y0) * k + 0.12 * Math.sin(k * Math.PI); }, hold: (u, R) => { const w = smooth(0.35, 0.8, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this._enter('rope'); this.r = r; this.t = 0.9 / r.len; this.speed = 2.2; this.P.body.play('zip', { fade: 0.2 }); } });
+    this._do({ clip: 'spring', T: 0.42, yaw, fade: 0.12, at: (u, o) => { const k = smooth(0, 1, u); o.x = x0 + (q.x - x0) * k; o.z = z0 + (q.z - z0) * k; o.y = y0 + (q.y - 2.02 - y0) * k + 0.12 * Math.sin(k * Math.PI); }, hold: (u, R) => { const w = smooth(0.35, 0.8, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this._enter('rope'); this.r = r; this.t = at / r.len; this.speed = Math.max(2.2, at > 1 ? 4 : 0); this.P.body.play('zip', { fade: 0.2 }); } });
     return true;
   }
   _rope(dt) {
