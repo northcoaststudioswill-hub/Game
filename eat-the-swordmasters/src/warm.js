@@ -10,6 +10,7 @@ export function warm(scene, fx, make, later) {
   make(g);
   lists.forEach((L, i) => L.splice(from[i]).forEach((o) => g.add(o)));
   g.position.y = -60;
+  g.traverse((o) => (o.frustumCulled = false)); // nothing that is left out of the picture has its shader made
   const L = g.children.slice();
   L.forEach((o) => (o.visible = false));
   scene.add(g);

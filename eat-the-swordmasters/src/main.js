@@ -5,7 +5,9 @@ import { rooms, enterRoom, DOORS, TRAITS, offers, claim, seat, resolve } from '.
 import { Wide, WGL } from './wide.js'; // the longer climb: wide*.js
 import { isRival } from './widerivals.js';
 import { WBLADES } from './widedata.js';
-import { ease, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
+import { ease, widen, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
+import { About } from './firstshore.js'; // marks, and a list of where to go, on the shore
+import { First, reading } from './firstplay.js'; // the lesson, help, one voice
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
 import { World, PAL } from './world.js';
@@ -170,6 +172,12 @@ const hits = new Hits({
   float: (...a) => float(...a),
   off: (x, z) => (fx.off ? !!fx.off(x, z) : Math.hypot(x / 11.6, z / 8.2) > 1),
 });
+// the first two hours (firstplay.js). It is told: start, next, tick, stop, began, frame, rate, event, step, won
+const first = new First({
+  led: () => led(), setLed: (p) => setLed(p), opt: () => opt, sim: () => sim, run: () => run, tut: () => tut,
+  mode: () => mode, panel: () => panel, proj: (...a) => proj(...a), fx, A, say: (s) => O.say(s), later: (f, ms) => later(f, ms),
+  mine: () => !!run && !ring.on && !kid.busy && mode === 'fight', // a fight that is yours, and not a trial or a lesson of somebody else's
+}); // prettier-ignore
 const timers = [];
 const later = (f, ms) => timers.push({ t: clock + ms / 1000, f });
 function runTimers() {
@@ -342,8 +350,8 @@ function wipe(f) {
   const w = $('wipe');
   w.className = 'in';
   mode = 'wipe';
-  banT = 0;
-  $('ban').classList.remove('on');
+  first.air.clear('ban');
+  first.end();
   later(() => {
     if (id !== wiping) return;
     f();
@@ -377,7 +385,8 @@ const newRun = () => ({
   v: 2,
   after: depths.after() ? 1 : 0,
   deeds: { hunt: 1, floor: 1 },
-  seats: seat(Math.random, led().m),
+  seats: unfold.pace.homes ? seat(Math.random, led().m) : ['reed', ...seat(Math.random, led().m).slice(1)],
+  firstW: unfold.pace.homes ? 0 : 1, // the first of all goes a little at a time (firsthand.js)
   terms: {},
   came: {},
   // it does not lie in wait for somebody it lives with
@@ -648,10 +657,12 @@ const grow = new Home({
   float: (...a) => float(...a),
   say: (s) => O.say(s),
   still,
+  air: () => first.air,
   has: (k) => unfold.has(k),
 });
 shore.kept = grow;
 shore.shows = (k) => wide.shows(k);
+shore.slowly = () => lean();
 // what depths.js may touch. It is told: ask, began, room, master, table, prize, met, won, clear, kneel, event, draw, build, shoreStep
 const depths = new Depths({
   scene,
@@ -1066,6 +1077,7 @@ const pell = new PellPlay({
   dab: () => {},
   clearMarks: () => fx.marks.forEach((m) => (m.userData.kill = 1)),
 }); // prettier-ignore
+shore.about = new About({ shore: () => shore, show, A });
 tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
 // the front of the game (ship.js). It is told: title, over, event, home, tick, back
 const ship = new Ship({
@@ -1082,6 +1094,7 @@ const ship = new Ship({
   run: () => run,
   say: (s) => O.say(s),
   has: (k) => unfold.has(k),
+  air: () => first.air,
   // not over anybody's shoulder: a fight, or something being said
   busy: () => (mode === 'fight' && sim.enemies.some((e) => sim.alive(e))) || ['wipe', 'intro', 'climb'].includes(mode) || !!tut,
 });
@@ -1091,6 +1104,7 @@ const wipeOr = (f) => (covered ? f() : wipe(f)),
 // Home is the shore, once you have been taught the first cut. o: { from, end, rush }
 let news = null; // what has just turned up on the shore, if anything
 function home(o = {}) {
+  if (run && o.from === 'left') first.left(facing(), run.fell);
   const r = o.from === 'ring' ? {} : run || (!sv2().run ? {} : sv2().run.home ? {} : mendRun(sv2().run)) || {}; // a hunt nobody came home from
   if (!sv2().tutDone) return toTitle();
   paused = false;
@@ -1165,6 +1179,8 @@ function floorIntro() {
   startRoom();
 }
 function startRoom() {
+  soften();
+  first.began(sim);
   live.room();
   if (run.below) return depths.level();
   if (run.road) return coast.level();
@@ -1184,6 +1200,7 @@ function startRoom() {
     const d = depths.room();
     if (d === true) return;
     if (!d) enterRoom(sim, run, Math.random, Grow.waves);
+    if (run.firstW && !run.floor && !run.room && sim.enemies[0]) sim.enemies[0].cool += 1.8; // a moment to see where you are
     place(); // now that it is known what sort of ground it has
     fx.off = sim.A.id ? (x, z) => offLand(sim.A, x, z) > -0.2 : null;
     wide.entered(sim);
@@ -1505,11 +1522,11 @@ function onBond(v) {
     case 'cue':
       if (v.c === 'hands') {
         A.play('hands');
-        banner('Spare hands', 'Cut one down and he sags');
+        banner('Spare hands', 'Cut one down and he sags', 1);
       }
       if (v.c === 'hand') {
         A.play('gong');
-        banner('The Hand comes down', 'It will not mind who it lands on');
+        banner('The Hand comes down', 'It will not mind who it lands on', 1);
       }
       if (v.c === 'walkon') {
         const r = RIGS.puppet(scene),
@@ -1526,7 +1543,7 @@ function onBond(v) {
             d: MASTERS.puppet,
           };
         friends.push({ r, o, T: 2.6 });
-        banner('"Hello! I came back!"', 'Little Marrow');
+        banner('"Hello! I came back!"', 'Little Marrow', 1);
         fx.slash(e.x, 1.4, e.z, 1, 3, 2.6, 1, INKCOL.puppet, { w: 1.4, T: 0.35 });
         A.play('walkon');
       }
@@ -1724,6 +1741,7 @@ function endIntro() {
 function onClear() {
   const p = sim.p;
   if (tut || kid.busy || ring.over('clear')) return;
+  if (run) first.won(sim, run.fell);
   A.sting('win');
   O.say('Quiet again.');
   if (run && run.below) return depths.clear();
@@ -1941,14 +1959,14 @@ function ripen(rest, then) {
 function studied(v) {
   if (v.k === 'duet') {
     const d = Fg.DUETS.find((q) => q.id === v.id);
-    banner(d.name, GU.seen('duet_' + d.id) ? '' : 'One art, straight after another');
+    banner(d.name, GU.seen('duet_' + d.id) ? '' : 'One art, straight after another', 1);
     D.add(run.deeds, 'duet_' + d.id);
     A.sting('chain2');
   }
   if (v.k === 'parry' && sim.p.streak >= 8 && !led().blades.includes('stub')) {
     setLed({ blades: [...led().blades, 'stub'] });
     A.sting('chain2');
-    banner(BLADES.stub.name, 'Eight in a row. It waits at the shore for you');
+    banner(BLADES.stub.name, 'Eight in a row. It waits at the shore for you', 1);
   }
   if (v.k !== 'feat' || !unfold.has('sword')) return;
   const m = structuredClone(led().mast || {}),
@@ -1963,7 +1981,7 @@ function studied(v) {
   sim.p.len = len;
   A.sting('chain2');
   fx.star(you.sword.position.x, 1.6, you.sword.position.z, 1.4, 0xffc400, 0, 0.7, cam);
-  banner(q ? q.name : M.form.name, q ? Fg.ON[q.on] : 'A second form. Choose it from the pause sheet');
+  banner(q ? q.name : M.form.name, q ? Fg.ON[q.on] : 'A second form. Choose it from the pause sheet', 1);
 }
 
 // small drawn marks for each mutation
@@ -2013,6 +2031,7 @@ function onKneel() {
   if (run.below) return depths.kneel(sim.enemies.find((q) => q.master));
   if (run.road && sim.enemies.some((q) => q.k === 'rest')) return coast.kneel(sim.enemies.find((q) => q.k === 'rest'));
   if (kid.busy) return kid.kneel(sim.enemies.find((q) => q.master));
+  first.won(sim, run.fell, facing() || 'other');
   const e = sim.enemies.find((q) => q.master),
     k = e.k,
     M = MASTERS[k];
@@ -2305,7 +2324,7 @@ function onDead() {
     // it says what dying is once, and after that it only asks. Whoever is stuck is offered a hand
     const easy = run.fell >= 3 && run.diff !== 'tide';
     const died = D.get(led().deeds, 'died') + D.get(run.deeds, 'died'),
-      hint = !easy && died > 1 && died < 16 && run.fell > 1 ? why() : '';
+      hint = !easy && died > 1 && died < 40 && run.fell > 1 ? first.why() : '';
     $('dead-p').hidden = !easy && !hint && died > 1;
     tx(
       $('dead-p'),
@@ -2318,14 +2337,10 @@ function onDead() {
     show('dead');
   }, 1200);
 }
-const soften = () => ease(sim, run.fell, opt.parry);
-// what it was that kept getting you, for somebody who is still learning which is which
-function why() {
-  const s = sim.stats,
-    k = ['gold', 'red', 'early'].sort((a, b) => s[b] - s[a])[0],
-    L = I.LABEL[I.device];
-  return !s[k] ? '' : { gold: `Mostly gold ones. ${L.guard}, as it lands and not as it glints.`, red: `Mostly red ones. Red cannot be turned away. ${L.dash}, and be somewhere else.`, early: 'Your sword was up too soon. Wait for it to land.' }[k]; // prettier-ignore
-}
+// somebody who has a name, and has had the better of you before, is remembered (firstplay.js)
+const facing = () => (run && !run.road && !run.below && !run.upper && run.room >= rooms(run) ? F().master : null),
+  fallen = () => (run.fell || 0) + first.by(facing()),
+  soften = () => ease(sim, fallen(), opt.parry, first.carry);
 function retry() {
   if (pell.on) return pell.again();
   if (ring.on) return ring.again();
@@ -2341,9 +2356,8 @@ function toTitle() {
   paused = false;
   A.hush(false);
   tut = null;
-  delete document.body.dataset.tut;
+  first.stop();
   $('skip').hidden = true;
-  $('tip').classList.remove('on');
   run = null;
   wipe(title);
 }
@@ -2438,99 +2452,27 @@ function portrait(save, cv) {
   }
 }
 
-// ---------------------------------------------------------------- tutorial
-// n: how much of it has been done, of how much. One new idea at a time, and nothing on the screen before it means anything
-const TUT = [
-  { t: () => 'Move', k: 'move', n: () => [tut.n, 3], done: () => tut.n > 3 },
-  { t: () => 'Cut. Press again to chain three', k: 'atk', n: () => [tut.hits, 5], done: () => tut.hits >= 5 },
-  { t: () => 'Gold glint: parry as it lands', k: 'guard', n: () => [tut.par, 2], done: () => tut.par >= 2 },
-  { t: () => 'Red cannot be parried: dash', k: 'dash', n: () => [tut.dod, 1], done: () => tut.dod >= 1 },
-  {
-    t: () => 'Cuts and parries fill its gold bar. Fill it',
-    k: 'atk',
-    n: () => [sim.enemies[0] ? sim.enemies[0].post : 1, sim.enemies[0] ? sim.enemies[0].postMax : 1],
-    done: () => sim.enemies.some((e) => e.st === 'broken'),
-  },
-  { t: () => 'Its stance is broken. Cut up close to eat it', k: 'atk', n: () => [tut.ate ? 1 : 0, 1], done: () => tut.ate },
-  {
-    t: () => 'You have a charge. Spend it on an art',
-    k: 'tech',
-    n: () => [tut.tech ? 1 : 0, 1],
-    done: () => tut.tech && !sim.enemies.length,
-  },
-];
+// ---------------------------------------------------------------- the lesson (firstplay.js has what is in it)
 function startTut() {
   cine = null;
   world.set('tide');
   wipeRigs();
   sim.clearField();
   sim.state = 'tut';
-  tut = { i: -1, n: 0, hits: 0, par: 0, dod: 0, t: 0 };
+  tut = first.start();
   mode = 'fight';
   show(null);
   $('skip').hidden = false;
   A.music('tide', 1);
-  tutNext();
+  first.next();
   hud();
-}
-const dummy = (steps, cool) => {
-  let e = sim.enemies.find((q) => q.st !== 'dead');
-  if (!e) {
-    e = sim.spawn('skit', 0, -2.5);
-    e.hp = e.max = 1e5;
-  }
-  e.d = { ...ENEMIES.skit, strings: steps ? [{ range: 5, steps }] : [{ range: 0, steps: [] }], cd: [0.9, 1.3] };
-  e.dmgK = 0.4;
-  e.cool = cool || 1;
-  e.post = 0;
-  e.postMax = 1e9;
-  return e;
-};
-function tutNext() {
-  tut.i++;
-  tut.t = tut.ok = 0;
-  $('tip').classList.remove('done');
-  document.body.dataset.tut = tut.i;
-  const p = sim.p;
-  if (tut.i === 1) dummy(null);
-  if (tut.i === 2) {
-    sim.diff = { ...DIFFS[run.diff], glint: 1.7, parry: 1.6 };
-    dummy([{ ...ENEMIES.skit.strings[0].steps[0] }]);
-  }
-  if (tut.i === 3) dummy([{ pre: 0.5, shape: { t: 'disc', r: 2.7 }, red: 1, dmg: 10, rec: 1 }]);
-  if (tut.i === 4) {
-    const e = dummy([{ ...ENEMIES.skit.strings[0].steps[0] }]);
-    e.postMax = 74;
-    e.hp = e.max = 1e5;
-  }
-  if (tut.i === 5) {
-    sim.diff = DIFFS[run.diff];
-    const e = sim.enemies.find((q) => q.st === 'broken') || dummy(null);
-    e.hp = e.max = 60;
-    e.d = { ...e.d, strings: [{ range: 0, steps: [] }] };
-    if (e.st !== 'broken') sim.brk(e);
-  }
-  if (tut.i === 6) {
-    p.meter = 2;
-    sim.spawn('skit', -3, -3);
-    sim.spawn('skit', 3, -3);
-    sim.enemies.forEach((e) => {
-      if (e.st !== 'dead') {
-        e.hp = Math.min(e.hp, 28);
-        e.dmgK = 0.4;
-      }
-    });
-  }
-  if (tut.i >= TUT.length) endTut();
-  else A.play(tut.i ? 'charge' : 'ui');
 }
 function endTut() {
   if (!tut || !run) return; // a second press, or one that comes after you have left
   const back = tut && tut.back;
   tut = null;
-  delete document.body.dataset.tut;
+  first.stop();
   $('skip').hidden = true;
-  $('tip').classList.remove('on');
   store.set({ tutDone: 1 });
   sim.p.hp = sim.p.max;
   sim.p.meter = 1;
@@ -2549,49 +2491,27 @@ function lesson() {
     tut.back = 1;
   });
 }
-function tutTick() {
-  const T = TUT[tut.i],
-    p = sim.p;
-  tut.t += DT;
-  tut.n += Math.hypot(I.inp.mx, I.inp.mz) * DT * 4;
-  if (p.hp < 40) p.hp = 40;
-  if (tut.i === 5) {
-    const e = sim.enemies.find((q) => q.st === 'broken');
-    if (e) e.t = Math.min(e.t, 0.5);
-  }
-  if (tut.i === 6 && p.meter < 1 && !tut.tech) p.meter = 1;
-  {
-    const [a, b] = T.n();
-    $('tip').style.setProperty('--n', T.done() ? 1 : clamp(a / b, 0, 1));
-  }
-  // done: a moment to see that it was, then the next thing
-  if (T.done() && tut.t > 0.6) {
-    if (!tut.ok) {
-      tut.ok = sim.t;
-      $('tip').classList.add('done');
-      A.play('ok');
-    } else if (sim.t - tut.ok > (tut.i === 4 ? 0.25 : 0.7)) tutNext();
-  }
-  if (!tut) return;
-  const L = I.LABEL[I.device];
-  if ($('tip-t').textContent !== TUT[tut.i].t()) O.say(`${TUT[tut.i].t()}. ${L[TUT[tut.i].k]}`);
-  tx($('tip-k'), L[TUT[tut.i].k]);
-  tx($('tip-t'), TUT[tut.i].t());
-  $('tip').classList.add('on');
-}
 
 // ---------------------------------------------------------------- turning simulation events into feel
-let banT = 0;
-function banner(a, b) {
-  tx($('ban-a'), a);
-  tx($('ban-b'), b || '');
-  $('ban').classList.toggle(
-    'low',
-    sim.enemies.some((e) => e.master),
+// pri: it is happening now, and cannot wait for whatever is being said
+function banner(a, b, pri = 0) {
+  first.air.put(
+    'ban',
+    a,
+    reading(`${a} ${b || ''}`),
+    () => {
+      tx($('ban-a'), a);
+      tx($('ban-b'), b || '');
+      $('ban').classList.toggle(
+        'low',
+        sim.enemies.some((e) => e.master),
+      );
+      O.say([a, b].filter(Boolean).join('. '));
+      $('ban').classList.add('on');
+    },
+    () => $('ban').classList.remove('on'),
+    pri,
   );
-  O.say([a, b].filter(Boolean).join('. '));
-  $('ban').classList.add('on');
-  banT = 2.4;
 }
 function float(s, x, z, c) {
   const e = el('i', 'fl ' + (c || ''), s),
@@ -2646,6 +2566,7 @@ function onEvent(v) {
   jolt(v);
   if (!shore.on) pay.event(v);
   wet.event(v);
+  first.event(v);
   const p = sim.p,
     e = v.e,
     col = e && INKCOL[e.k];
@@ -2721,8 +2642,7 @@ function onEvent(v) {
       const r = rigs.get(e.id);
       r && r.kick(hv ? -5 : -3);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(hv ? 0.35 : 0.14);
-      if (tut) tut.hits++;
-      if (hv) I.rumble(0.3, 0.5, 60);
+      if (hv) I.rumble(0.3, 0.5, 60, 14);
       break;
     }
     case 'ward':
@@ -2743,8 +2663,7 @@ function onEvent(v) {
       sh(0.3);
       you.kick(-4);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(-0.25);
-      I.rumble(0.8, 0.6, 90);
-      if (tut) tut.par++;
+      I.rumble(0.8, 0.6, 90, 24);
       if (p.mut.streak && p.streak > 1) float(`x${Math.min(5, p.streak)}`, p.x, p.z, 'good');
       break;
     case 'block':
@@ -2759,7 +2678,7 @@ function onEvent(v) {
       sh(0.55);
       you.kick(-6);
       flashA = 0.5 * opt.flash;
-      I.rumble(1, 0.4, 160);
+      I.rumble(1, 0.4, 160, [55, 30, 55]);
       break;
     case 'glint': {
       if (!e.atk) break; // cut short in the same step it began
@@ -2814,15 +2733,10 @@ function onEvent(v) {
         A.play('gong');
         sh(0.15);
       }
-      if (tut && tut.i === 3 && c)
-        later(() => {
-          if (tut && tut.i === 3 && tut.dashT && sim.t - tut.dashT < 1.4 && p.inv < 0.6 && p.st !== 'hurt') tut.dod++;
-        }, 160);
       break;
     }
     case 'dash':
       A.play('dash');
-      if (tut) tut.dashT = sim.t;
       fx.burst(v.x, 0.3, v.z, 9, v.a + Math.PI, 1, 5, 0x5b2a9d, { spl: 1, s: 0.14, up: 2 });
       you.kick(-3);
       break;
@@ -2835,6 +2749,7 @@ function onEvent(v) {
     case 'break':
       A.play('break');
       A.sting('break');
+      I.rumble(0.7, 0.9, 120, [12, 26, 12, 26, 30]);
       fx.ring(e.x, e.z, 0.4, 3, 0.4, 0xffffff, 0.5, 0.9);
       fx.burst(e.x, 1.3, e.z, 24, 0, TAU, 9, 0xffe45c, { s: 0.1, up: 5 });
       sh(0.5);
@@ -2849,8 +2764,7 @@ function onEvent(v) {
       fx.burst(e.x, 1.1, e.z, 30, p.a, 4, 8, col, { spl: 1, s: 0.17, up: 6 });
       sh(0.5);
       you.kick(6);
-      if (tut) tut.ate = true;
-      I.rumble(1, 1, 140);
+      I.rumble(1, 1, 140, [18, 40, 34]);
       break;
     case 'kill':
       A.play('kill', { k: e.k });
@@ -2865,11 +2779,10 @@ function onEvent(v) {
       A.music(e.k, 3);
       fx.ring(e.x, e.z, 0.5, 6, 0.7, INKCOL[e.k], 0.7);
       sh(0.5);
-      banner(upper.phaseName(e) || depths.phaseName(e), '');
+      banner(upper.phaseName(e) || depths.phaseName(e), '', 2);
       break;
     case 'tech':
       A.play('tech', { id: v.id });
-      if (tut) tut.tech = 1;
       if (v.id === 'abbot') {
         fx.ring(p.x, p.z, 0.4, 5, 0.45, 0x7de3ff, 0.9);
         fx.ring(p.x, p.z, 0.2, 3.4, 0.5, 0xffffff, 0.4, 1);
@@ -2957,7 +2870,7 @@ function onEvent(v) {
       float('+' + v.n, p.x, p.z, 'good');
       break;
     case 'hearts':
-      banner('Another heart starts', '');
+      banner('Another heart starts', '', 1);
       A.play('gong');
       break;
     case 'clear':
@@ -3053,7 +2966,7 @@ function tickHud() {
       n = $('tech-n');
     if (n.dataset.k !== art) {
       n.dataset.k = art;
-      tx(n, Fg.artName(p, p.tech));
+      tx(n, p.techs.length > 1 || tut ? Fg.artName(p, p.tech) : ''); // the only one there is needs no name
       n.style.animation = 'none';
       void n.offsetWidth;
       n.style.animation = '';
@@ -3122,10 +3035,6 @@ function tickHud() {
       bars.delete(k);
     }
   });
-  if (banT > 0) {
-    banT -= 1 / 60;
-    if (banT <= 0) $('ban').classList.remove('on');
-  }
   flashA = Math.max(0, flashA - 0.03);
   $('ouch').style.opacity = flashA + (danger() ? 0.22 + (still() ? 0 : 0.08) * Math.sin(clock * 5) : 0);
   A.low(danger());
@@ -3159,6 +3068,7 @@ const frm = new Frame(),
     h: innerHeight,
     touch: document.body.dataset.dev === 'touch',
     left: opt.hand === 'left',
+    one: opt.hand === 'one',
     size: opt.btn,
     boss: sim.enemies.some((e) => e.master),
     tip: !!tut,
@@ -3645,7 +3555,7 @@ function draw(dt) {
   if (shore.on) (shore.draw(dt), story.draw());
   pay.update(dt);
   hits.after(dt);
-  fx.update(dt);
+  fx.update(dt * first.rate()); // while a moment is held, the mark on the ground holds with it
   for (const s of stars) {
     s.t += dt;
     const k = s.t / 0.26;
@@ -3692,6 +3602,7 @@ let acc = 0,
 function sims(dt) {
   if (mode === 'shore') {
     if (!panel) {
+      if (I.inp.smart) I.inp.atk = true;
       ring.shoreStep();
       const E = shore.step(I.inp, dt);
       E.forEach(onEvent);
@@ -3724,8 +3635,8 @@ function sims(dt) {
     slowT -= dt;
     if (slowT <= 0) slow = 1;
   }
-  acc += Math.min(dt, 0.1) * slow * (ring.rate ?? opt.speed);
-  if (!ring.on) sim.assist = opt.parry * (run && !tut ? 1 + Math.min(0.5, 0.1 * (run.fell || 0)) : 1);
+  acc += Math.min(dt, 0.1) * slow * (ring.rate ?? opt.speed) * first.rate();
+  if (!ring.on) sim.assist = run && !tut ? widen(sim, fallen(), opt.parry) : opt.parry;
   let n = 0;
   while (acc >= DT && n++ < 6) {
     acc -= DT;
@@ -3753,7 +3664,8 @@ function sims(dt) {
     const E = sim.ev;
     sim.ev = [];
     for (const v of E) onEvent(v);
-    if (tut) tutTick();
+    first.step(sim, i);
+    if (tut && first.tick(DT)) endTut();
     kid.tick();
     live.tick();
     pell.step();
@@ -3761,13 +3673,15 @@ function sims(dt) {
   }
 }
 // what a frame is worth. The fight moves in sixtieths, so a screen that asks for more than that only gets hotter; a paused picture is
-// drawn once; and a menu nobody has touched for a while is drawn half as often
+// drawn once; and a menu nobody has touched for a while is worked out half as often (frame, below)
+let napped = 0, // frames, counted, and the time that went by in the ones that were slept through
+  owed = 0;
 let drawn = 0, // how many frames in a row have left the picture alone
   quietT = 0;
 const worth = () => {
   if (paused && !ring.on && panel !== 'ph') return drawn++ < 2; // a replay or a picture being made moves by itself
   drawn = 0;
-  return !(panel && quietT > 4) || (hudT & 1) === 0;
+  return true;
 };
 const woke = () => (quietT = drawn = 0);
 for (const k of ['pointerdown', 'pointermove', 'keydown', 'resize']) addEventListener(k, woke, { passive: true });
@@ -3781,8 +3695,29 @@ function frame(now) {
   if (raw < 0.0101) return;
   last = now;
   quietT += raw;
-  const dt = Math.min(0.05, Math.max(0.001, raw)),
+  // most of a battery goes on frames in which nothing happens. While nobody has touched anything, only some of them are worked out at all:
+  // one in five while it is paused, one in three once a menu or the shore has been left alone for a while, one in two before that
+  const nap = ring.on
+    ? 1
+    : paused
+      ? drawn > 2 && quietT > 0.4
+        ? 5
+        : 1
+      : mode === 'fight'
+        ? 1
+        : quietT > 30
+          ? 3
+          : panel && quietT > 4
+            ? 2
+            : 1;
+  napped = (napped + 1) % 60;
+  if (napped % nap) {
+    owed += raw;
+    return; // and it is not a frame that went well: only one that was worked out can say that (shipshell.js)
+  }
+  const dt = Math.min(0.05, Math.max(0.001, raw + owed)),
     now0 = performance.now();
+  owed = 0;
   step(dt, !worth());
   if (document.visibilityState === 'visible' && pace.frame(raw)) {
     resize();
@@ -3822,7 +3757,8 @@ function step(dt, rest = false) {
       } else if (i.ok || i.enter || i.atk || i.dash || i.tech) shore.next();
       if (panel === 'talk' && (i.pause || i.back)) shore.skip();
     } else if (panel === 'shask' && i.pause) shore.askBack();
-    else if (panel === 'shmenu' && (i.pause || i.back)) show(null);
+    else if (['shmenu', 'goto'].includes(panel) && (i.pause || i.back)) show(null);
+    else if (!panel && i.swap && !i.wheel && shore.about.useful) shore.about.open();
     else if (!panel && i.pause) shoreMenu();
     i.pause = false;
   }
@@ -3847,6 +3783,7 @@ function step(dt, rest = false) {
   if (mode === 'intro' && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
   if (mode === 'grow' && i.any) pay.hurry();
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
+  first.frame(i, paused ? 0 : dt);
   if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
     i.swap = 0;
@@ -3880,6 +3817,7 @@ function pause() {
   A.hush(true);
   const p = sim.p;
   $('pz').replaceChildren(
+    first.keysRow(),
     ...GU.sheet(p, unfold.has('sword')),
     ...Object.keys(p.lesson).map((k) => row(LESSONS[k])),
     ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),
@@ -4026,6 +3964,7 @@ function shoreMenu() {
   $('sm-we').hidden = !unfold.has('wear');
   $('sm-ma').hidden = !unfold.has('marks');
   $('sm-bl').hidden = led().blades.length < 2;
+  $('sm-go').hidden = !shore.about.useful;
   show('shmenu');
 }
 on('sm-back', () => show(null));
@@ -4124,6 +4063,8 @@ function self0() {
 window.__ets = {
   wide,
   live,
+  first,
+  cam,
   get sim() {
     return sim;
   },

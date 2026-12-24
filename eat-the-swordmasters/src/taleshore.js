@@ -15,9 +15,10 @@ const cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n),
 export const hex = (c) => '#' + C(c).getHexString();
 
 // ---------------------------------------------------------------- the word, and where it points
-const AT = { wide: [0.3, -1.0, 0.46, 1.35], tall: [0.7, -5.3, 0.52, 1.1] }; // clear of the way up and of everybody's furniture
+const SIZED = { wide: [0.46, 1.35], tall: [0.52, 1.1] }; // where it is: L.writing in firstplots.js
 export function writing(S, q) {
-  const [x, z, u, tall] = AT[S.tall ? 'tall' : 'wide'],
+  const [x, z] = S.L.writing,
+    [u, tall] = SIZED[S.tall ? 'tall' : 'wide'],
     P = S.P,
     m = decal(wrap(q.mark, 9), u, { yours: q.yours, tall, dark: hex(C(P.wet).lerp(C(P.sh), 0.42)), light: hex(P.foam) });
   m.position.set(x, 0.016, z);
@@ -150,7 +151,7 @@ export function left(S, T, CH, c) {
 } // prettier-ignore
 
 // ---------------------------------------------------------------- how somebody's own story ends. A: them, or nothing if they are not here any more
-Object.assign(LIKES, { pell0: [0.2, 0.72, 0.8] });
+Object.assign(LIKES, { pell0: ['front', 0.8] });
 export const sign = (S, x, y, z, w, h, text, a = 0, col = '#fff1d8', inkc = '#1b0d2b') => {
   const cv = document.createElement('canvas');
   cv.width = 256;
@@ -334,8 +335,8 @@ export const ENDS = {
   },
   novac(S) {
     const [x, z] = by(S, 'house');
-    const X = x * 0.8,
-      Z = z * 0.8 + 0.9;
+    const [X, z1] = S.inland(x, z, 0.82),
+      Z = z1 + 0.9;
     S.put(cyl(0.05, 0.07, 1.2), S.M.cream, X, 0.55, Z);
     sign(S, X, 1.2, Z + 0.03, 1.2, 0.62, 'FULL.|COME IN', S.tall ? 0.25 : -0.25);
   },

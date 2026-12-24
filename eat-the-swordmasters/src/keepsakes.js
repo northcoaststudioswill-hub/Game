@@ -44,46 +44,21 @@ function fuse(g) {
   });
   return g;
 }
-// ------------------------------------------------------------------ where the fixed things stand, by the shape of the island
-const AT = {
-  wide: {
-    cord: [-3.5, -3.2], pool: [-0.7, 2.75], plank: [1.3, 6.95],
-    ways: [[-1.4, -5.5], [1.4, -5.5], [-1.4, -4.1], [1.4, -4.1], [-1.4, -2.7], [1.4, -2.7], [2.4, -4.7], [-2.4, -4.8], [2.35, -3.35]],
-  },
-  tall: {
-    cord: [-3.1, -5.6], pool: [-1.7, 3.0], plank: [1.7, 11.5],
-    ways: [[-1.6, -11.0], [1.6, -11.0], [-1.6, -10.0], [1.6, -10.0], [-1.6, -9.0], [1.6, -9.0], [1.6, -8.0], [-1.6, -8.0], [1.6, -7.0]],
-  },
+// ------------------------------------------------------------------ where things stand. Everything else about that is in firstplots.js
+const WAYS_AT = {
+  wide: [[-1.4, -5.5], [1.4, -5.5], [-1.4, -4.1], [1.4, -4.1], [-1.4, -2.7], [1.4, -2.7], [2.4, -4.7], [-2.4, -4.8], [2.35, -3.35]],
+  tall: [[-1.6, -11.0], [1.6, -11.0], [-1.6, -10.0], [1.6, -10.0], [-1.6, -9.0], [1.6, -9.0], [1.6, -8.0], [-1.6, -8.0], [1.6, -7.0]],
 }; // prettier-ignore
-// where people's things would like to be, as a fraction of the island. They shuffle along until there is room
+// which quarter people's things would like to be in, and how much room they take
 export const LIKES = {
-  table: [0.22, 0.42, 1.4], posts: [0.35, 0.05, 1.1], signpost: [0.3, -0.42, 0.5], garden: [-0.52, 0.78, 1.3], chimes: [0.72, -0.4, 0.7],
-  kite: [-0.42, 0.42, 0.4], stones: [0.34, 0.12, 1.1], glass: [0.62, 0.62, 0.5], ribbon: [-0.42, -0.78, 0.5], bell: [0.12, -0.12, 0.6],
-  boat: [-0.86, 0.36, 1.3], swing: [0.88, 0.3, 1.2], effigy: [0.9, -0.12, 0.6], bench: [0.3, 0.82, 0.9], frame: [-0.86, 0.02, 0.8], pell: [-0.2, -0.62, 0.7],
+  table: ['fire', 1.5], posts: ['school', 1.1], signpost: ['foot', 0.5], garden: ['fire', 1.3], chimes: ['loom', 0.8], kite: ['stage', 0.4],
+  stones: ['front', 1.1], glass: ['school', 0.5], ribbon: ['stage', 0.5], bell: ['school', 0.6], boat: ['front', 1.3], swing: ['stage', 1.2],
+  effigy: ['fire', 0.6], bench: ['front', 0.9], frame: ['fire', 0.8], pell: ['foot', 0.7],
 }; // prettier-ignore
+// id: a name in LIKES, or [quarter, room]
 export function spot(sh, id) {
-  const { rx, rz } = sh.L,
-    [fx, fz, r] = Array.isArray(id) ? id : LIKES[id];
-  let b = null,
-    bs = 1e9;
-  for (let i = 0; i < 160; i++) {
-    const a = i * 2.4,
-      d = 0.42 * Math.sqrt(i),
-      x = fx * rx + sin(a) * d,
-      z = fz * rz + cos(a) * d;
-    let c = d;
-    c += 90 * max(0, sh.edge(x, z) + r / sh.L.rx - (id === 'boat' ? 1.1 : 0.95));
-    for (const q of sh.solid) c += 9 * max(0, q.r + r + 0.65 - hypot(q.x - x, q.z - z));
-    for (const q of sh.free || []) c += 9 * max(0, q.r + r + 0.3 - hypot(q.x - x, q.z - z));
-    if (abs(x) < 2.2 + r && z < 2.2) c += 40; // the way up stays clear
-    // not in front of somebody's face
-    for (const A of sh.actors) if (abs(A.x - x) < r + 0.7 && z > A.z && z - A.z < 2.6) c += 2.5;
-    if (c < bs) {
-      bs = c;
-      b = [x, z];
-    }
-  }
-  return b;
+  const q = Array.isArray(id) ? id : LIKES[id];
+  return sh.plot(String(id), { in: q[0], r: q[1] });
 }
 
 const SMALL = {
@@ -200,17 +175,17 @@ const group = (sh, x, z, a = 0) => {
 // G: homecoming.js, which knows what is open and opens the panels
 export function dress(sh, G) {
   const M = sh.M,
-    at = AT[sh.tall ? 'tall' : 'wide'],
+    { cord: C0, pool: P0, plank: K0 } = sh.L,
     g = G.g;
   M.husk = ink(0x8f6bd0, { shade: 0x4a2c86, rim: 0xe6d0ff });
   M.water = ink(sh.P.shal, { shade: sh.P.sea, gloss: 0.9 });
-  sh.free = [at.cord, at.pool].map(([x, z]) => ({ x, z, r: 1 }));
-  for (const k of [-1.6, 0, 1.6]) sh.free.push({ x: at.plank[0] + k, z: at.plank[1], r: 0.9 });
-  sh.free.push({ x: at.pool[0], z: at.pool[1] + 1.8, r: 1.2 }); // somewhere to stand while you look
-  if (G.has('wants')) cord(sh, G, at.cord);
-  if (G.has('wear')) pool(sh, G, at.pool);
-  if (G.has('finds')) plank(sh, G, at.plank);
-  ways(sh, G, at.ways);
+  sh.free.push(...[C0, P0].map(([x, z]) => ({ x, z, r: 1 })));
+  for (const k of [-1.6, 0, 1.6]) sh.free.push({ x: K0[0] + k, z: K0[1], r: 0.9 });
+  sh.free.push({ x: P0[0], z: P0[1] + 1.8, r: 1.2 }); // somewhere to stand while you look
+  if (G.has('wants')) cord(sh, G, C0);
+  if (G.has('wear')) pool(sh, G, P0);
+  if (G.has('finds')) plank(sh, G, K0);
+  ways(sh, G, WAYS_AT[sh.tall ? 'tall' : 'wide']);
   for (const k of Object.keys(PLACES)) if (g.open['shore:' + k] != null && HERE[k]) HERE[k](sh, G, k);
 }
 // a string between two sticks. One charm for each thing you want, in the colour of whoever asked
@@ -328,7 +303,7 @@ function ways(sh, G, at) {
     const [x, z] = at[i % at.length],
       g = group(sh, x, z, x > 0 ? -0.35 : 0.35);
     SMALL[k](kit(sh, g));
-    fuse(g).scale.setScalar(1.2);
+    fuse(g).children.forEach((c) => c.scale.multiplyScalar(1.2));
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.7, 0.84, 32),
       new THREE.MeshBasicMaterial({ color: C(sh.P.out), toneMapped: false }),
@@ -337,8 +312,15 @@ function ways(sh, G, at) {
     ring.position.set(x, 0.013, z);
     ring.renderOrder = -1;
     sh.g.add(ring);
+    // they come up out of the sand as you get to the foot of the stair, and are put away again after. The one you chose stays out
+    let up = 0;
     sh.run.push((t, dt) => {
-      const on = G.g.way === k;
+      const on = G.g.way === k,
+        q = sh.sim().p,
+        near = hypot(q.x - sh.L.stair[0], q.z - sh.L.stair[1] - 3) < 5.2;
+      up += ((on || near ? 1 : 0) - up) * Math.min(1, dt * (near ? 9 : 5));
+      g.visible = up > 0.03;
+      g.scale.setScalar(Math.max(0.01, up));
       ring.visible = on;
       g.position.y += ((on ? 0.22 + 0.06 * sin(t * 3) : 0) - g.position.y) * Math.min(1, dt * 8);
     });

@@ -1,5 +1,5 @@
 // The shape of a run: what is in each room, which ways lead on, and what they give you. Shared by the game and the bots.
-import { SEATS, DEEP, MASTERS, HEARD, TERMS, EARLY, HUNTER } from './data.js';
+import { SEATS, DEEP, DIFFS, MASTERS, HEARD, TERMS, EARLY, HUNTER } from './data.js';
 import { SPECIAL } from './goals.js';
 import { known, visitor, later } from './strangers.js';
 import { WDOORS, pieceAt, isPiece, errandDoor, groundFor, hazFor, folk, rivalAt, rooms } from './widerun.js';
@@ -7,6 +7,7 @@ import { put } from './wideground.js';
 import { enterPiece } from './wideset.js';
 import { isRival, lines as rivalLines } from './widerivals.js';
 import { collector } from './wideerrands.js';
+import { help, GIVE, ROOMS as FIRST } from './firsthand.js';
 export { ROOMS, rooms, isPiece, isErrand } from './widerun.js'; // rooms(run) says how many there are on a floor. ROOMS is only how many there used to be
 const ROOMS0 = 3,
   COST = {
@@ -40,8 +41,8 @@ const POOL = [
 ];
 export const TRAITS = { kindled: 'Kindled', echoing: 'Echoing', tidal: 'Tidal' };
 export const DOORS = {
-  hunt: { name: 'Follow the noise', gives: 'A mutation', desc: 'An ordinary fight.' },
-  elite: { name: 'Follow the silence', gives: 'A deep mutation', desc: 'Something here is stronger than it should be.' },
+  hunt: { name: 'Follow the noise', gives: 'Grow something', desc: 'An ordinary fight.' },
+  elite: { name: 'Follow the silence', gives: 'Grow something deep', desc: 'Something here is stronger than it should be.' },
   whet: { name: 'The whetstone', gives: 'Your blade cuts 12% harder', desc: 'A fight over a good stone.' },
   shell: { name: 'The nursery', gives: '+20 maximum health', desc: 'A fight among the eggs.' },
   stranger: { name: 'Someone is sitting there', gives: 'Hard to say', desc: 'They have not seen you yet.' },
@@ -134,10 +135,14 @@ export function claim(sim, door, shut) {
   }
 }
 // each time you fall in a room, it hits a little less hard the next time, and there is a little longer to parry it. Nobody says so
-export function ease(sim, fell = 0, parry = 1) {
-  sim.mercy = 1 - Math.min(0.6, 0.15 * fell);
-  sim.assist = parry * (1 + Math.min(0.6, 0.12 * fell));
+// carry: what earlier rooms have said about whoever this is (firsthand.js)
+export function ease(sim, fell = 0, parry = 1, carry = 0) {
+  sim.firstH = help(carry, fell) * (sim.diff === DIFFS.abyss ? 0.5 : 1); // whoever chose the trench chose it
+  // and past five there is no bottom to it, so that nobody is ever stuck behind one door
+  sim.mercy = Math.max(0.2, 1 - Math.min(0.6, 0.15 * fell) - GIVE.soft * sim.firstH - 0.03 * Math.max(0, fell - 5));
+  sim.assist = widen(sim, fell, parry);
 }
+export const widen = (sim, fell = 0, parry = 1) => parry * (1 + Math.min(0.6, 0.12 * fell) + GIVE.parry * (sim.firstH || 0));
 export const HAZ = [null, 'shells', 'threads', 'lamps'];
 
 // one master per seat; prefer someone the player has not met yet
@@ -307,6 +312,9 @@ export function hunt(rnd, mem = {}) {
 }
 // the fights in the room you are standing in, including anyone who has come looking for you
 export function room(rnd, run) {
+  // somebody's first hunt goes a little at a time (firsthand.js)
+  const F1 = run.firstW && run.door === 'hunt' && !run.rush && (FIRST[run.floor] || [])[run.room];
+  if (F1) return F1.map((w) => w.slice());
   const all = rooms(run),
     // however many rooms there are, the first is the easiest and the last is the hardest, and neither is harder than it was
     W = waves(rnd, run.floor, all > ROOMS0 ? (run.room * (ROOMS0 - 1)) / (all - 1) : run.room, run.door, folk(run)),

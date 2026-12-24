@@ -11,6 +11,7 @@ export const G = {
   uL: { value: V(-0.5, 0.95, 0.42).normalize() },
   uLs: { value: V(-0.5, 0.95, 0.42).normalize() }, // the same, for shadows: they get long in the evening (livesky.js)
   uFog: { value: C(0xffffff) },
+  uMid: { value: new THREE.Vector2() }, // where it is clear: things fade with how far they are from here. The shore moves it (shore.js)
   uDot: { value: 5 },
   uSafe: { value: 0 }, // 1: ground marks told apart by pattern and brightness, for people who cannot rely on the hue
   uT: { value: 0 },
@@ -45,14 +46,14 @@ vC=aC;
 vC=vec3(1.);
 #endif
 gl_Position=projectionMatrix*viewMatrix*w;}`;
-export const FSU = `uniform vec3 uCol,uShade,uRim,uFog,uL;uniform float uGloss,uFlash,uDot,uGlow,uAlpha;uniform vec4 uSil;varying vec3 vN,vV,vW,vC;`,
+export const FSU = `uniform vec3 uCol,uShade,uRim,uFog,uL;uniform float uGloss,uFlash,uDot,uGlow,uAlpha;uniform vec4 uSil;varying vec3 vN,vV,vW,vC;uniform vec2 uMid;`,
   FSM = `vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float d=dot(n,uL);
 vec2 g=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float dt=length(fract(g)-.5);
 float lit=smoothstep(-.05,.05,d-.12+(.42-dt)*.55);
 vec3 b=uCol*vC,c=mix(uShade*mix(vec3(1.),vC,.75),b,lit);c=mix(c,b,uGlow);
 float f=1.-max(dot(n,vV),0.);c=mix(c,uRim,smoothstep(.66,.74,f)*step(-.35,d)*.75);
 float s=dot(n,normalize(uL+vV));c=mix(c,vec3(1.),smoothstep(uGloss,uGloss+.012,s));
-c=mix(c,uSil.rgb,uSil.a);c=mix(c,vec3(1.),uSil.a>.95?step(.01,uFlash):uFlash);c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz)));gl_FragColor=vec4(c,uAlpha);`;
+c=mix(c,uSil.rgb,uSil.a);c=mix(c,vec3(1.),uSil.a>.95?step(.01,uFlash):uFlash);c=mix(c,uFog,smoothstep(15.,46.,length(vW.xz-uMid)));gl_FragColor=vec4(c,uAlpha);`;
 const FS = FSU + `\nvoid main(){${FSM}}`;
 export function ink(col, o = {}) {
   const c = C(col);
@@ -71,6 +72,7 @@ export function ink(col, o = {}) {
       uGlow: { value: o.glow ?? 0 },
       uAlpha: { value: o.alpha ?? 1 },
       uFog: G.uFog,
+      uMid: G.uMid,
       uL: G.uL,
       uDot: G.uDot,
       uSil: G.uSil,
@@ -81,8 +83,8 @@ export function ink(col, o = {}) {
 }
 export const outM = new THREE.ShaderMaterial({
   side: THREE.BackSide,
-  uniforms: { uOut: G.uOut, uFog: G.uFog, uW: { value: 0.032 } },
-  vertexShader: `uniform float uW;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*normal)*uW;vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+  uniforms: { uOut: G.uOut, uFog: G.uFog, uMid: G.uMid, uW: { value: 0.032 } },
+  vertexShader: `uniform vec2 uMid;uniform float uW;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*normal)*uW;vD=length(w.xz-uMid);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `uniform vec3 uOut,uFog;varying float vD;void main(){gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
 });
 export const shM = new THREE.ShaderMaterial({

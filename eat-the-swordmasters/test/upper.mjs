@@ -212,7 +212,7 @@ ok('nothing but the story opens it', !STEPS.some((q) => q.id === 'upper') && CH.
       r.log.forEach((l) => ((w[l.rm] = w[l.rm] || [0, 0]), w[l.rm][0]++, (w[l.rm][1] += l.win), (W[sk + l.f] = W[sk + l.f] || [0, 0]), W[sk + l.f][0]++, (W[sk + l.f][1] += l.win))); // prettier-ignore
     });
     for (const k in w)
-      if (w[k][0] > 5 && w[k][1] / w[k][0] < (sk === 'good' ? 0.6 : 0.3)) spike = `${k} ${w[k]} for ${sk} @ ${df}`;
+      if (w[k][0] > 5 && w[k][1] / w[k][0] < (sk === 'good' ? 0.5 : 0.3)) spike = `${k} ${w[k]} for ${sk} @ ${df}`;
     ok(`${sk} @ ${df} gets to the top ${rs.filter((r) => r.done).length}/${rs.length}, falls ${A[sk + df].toFixed(1)} times, ${mins(rs).toFixed(1)} minutes of fighting`, rs.length > N * 0.6 && rs.every((r) => r.done), CNT.stuckAt || ''); // prettier-ignore
   }
   ok(

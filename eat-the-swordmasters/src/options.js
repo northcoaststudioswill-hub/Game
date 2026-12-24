@@ -43,7 +43,7 @@ export function clean(o) {
   num('text', 1, 1.4);
   num('btn', 0.8, 1.4);
   if (!['tide', 'swim', 'abyss'].includes(r.diff)) r.diff = DEF.diff;
-  if (r.hand !== 'left') r.hand = 'right';
+  if (!['left', 'one'].includes(r.hand)) r.hand = 'right';
   num('pads', -1, 3);
   r.stick = r.stick ? 1 : 0;
   return r;
@@ -127,9 +127,11 @@ const ROWS = [
   {
     k: 'hand',
     t: 'Fight with',
+    d: 'One thumb: slide to walk, tap to cut, tap as gold lands to parry, flick to dash.',
     s: [
       ['right', 'Right thumb'],
       ['left', 'Left thumb'],
+      ['one', 'One thumb'],
     ],
   },
   { k: 'btn', t: 'Button size', r: [0.8, 1.4, 0.1], f: pct },
@@ -246,7 +248,13 @@ export function apply() {
   I.feel.buzz = !!O.buzz;
   I.feel.stick = O.stick;
   I.pretend(O.pads);
-  I.LABEL.touch.move = O.hand === 'left' ? 'Drag on the right' : 'Drag on the left';
+  I.feel.one = O.hand === 'one';
+  Object.assign(
+    I.LABEL.touch,
+    O.hand === 'one'
+      ? { move: 'Slide', atk: 'Tap', guard: 'Tap', dash: 'Flick' }
+      : { move: O.hand === 'left' ? 'Drag on the right' : 'Drag on the left', atk: 'Cut', guard: 'Parry', dash: 'Dash' },
+  );
 }
 function set(k, v) {
   O[k] = v;

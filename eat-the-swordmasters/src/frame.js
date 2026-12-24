@@ -18,8 +18,10 @@ export function clear(w, h, o = {}) {
   if (o.touch && w > h) {
     // lying down, the buttons take a side
     const m = px(28 + 192 * k);
-    o.left ? (r.l = -1 + m) : (r.r = 1 - m);
-  } else if (o.touch) r.b = -1 + py(30 + 175 * k);
+    if (!o.one) o.left ? (r.l = -1 + m) : (r.r = 1 - m);
+    // and the other thumb has a corner
+    if (!o.one) o.left ? (r.r = 1 - px(64)) : (r.l = -1 + px(64));
+  } else if (o.touch) r.b = -1 + py(o.one ? 110 : 30 + 175 * k);
   if (o.boss) o.touch ? (r.t = 1 - py(h > w ? 158 : 66)) : (r.b = -1 + py(h * 0.034 + 72));
   // and nothing of what is being taught stands behind the words that teach it
   if (o.tip) o.touch ? (h > w ? (r.t = 1 - py(196)) : (r.b = -1 + py(84))) : (r.b = -1 + py(h * 0.15 + 62));

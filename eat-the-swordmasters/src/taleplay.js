@@ -154,6 +154,10 @@ export class Story {
       use: () => this.read(),
     });
   }
+  // the id of whatever the writing is going to point at, before the shore is built
+  aim() {
+    return this.c.has('t_sand') && this.c.homes() ? T.read(this.t, this.facts()).at || '' : '';
+  }
   read() {
     const S = this.S,
       w = S.things.find((k) => k.id === 'sand');

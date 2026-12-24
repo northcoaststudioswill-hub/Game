@@ -18,6 +18,7 @@ import {
   stranger,
   resolve,
 } from '../src/run.js';
+import { learn, remember as recall } from '../src/firsthand.js';
 import { plan, whole } from '../src/widerun.js';
 import { prizeOf } from '../src/wideset.js';
 import { errand, dues } from '../src/wideerrands.js';
@@ -392,7 +393,9 @@ export function run(skill, diff, seed, opt = {}) {
   const sim = new Sim({ seed: seed * 101 + 7, diff }),
     p = sim.p,
     log = [];
-  let tries = 0;
+  let tries = 0,
+    carry = opt.carry || 0; // what has been learned about them so far (firsthand.js), and by whom
+  const by = opt.by || {};
   p.blade = opt.blade || 'drowned';
   if (opt.kid) sim.kid = Kf.make(opt.kid);
   Fg.arm(p, { [p.blade]: { lv: opt.know || 0, form: opt.form || 0 } });
@@ -408,9 +411,10 @@ export function run(skill, diff, seed, opt = {}) {
   const eats = (f) => (opt.way ? (opt.way === 'mix' ? (seed >> f) & 1 : opt.way === 'eat') : seed % 2);
   const fight = (f, rm, start, on) => {
     let fell = 0;
+    const who = typeof rm === 'string' && FLOORS[f] && rm === M[f] ? rm : null;
     while (true) {
       start();
-      ease(sim, fell);
+      ease(sim, fell + (by[who] || 0), 1, carry);
       const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: opt.duets } : SKILL[skill], R),
         t0 = sim.t;
       let n = 0;
@@ -444,12 +448,21 @@ export function run(skill, diff, seed, opt = {}) {
         hp: p.hp / p.max,
         stuck: sim.state === 'fight',
       });
-      if (sim.state !== 'dead') return true;
+      if (sim.state !== 'dead') {
+        st.carry = carry = learn(carry, fell, p.hp / p.max, !!who);
+        if (who) by[who] = recall(by[who], fell, 'won', p.hp / p.max);
+        return true;
+      }
       fell++;
       tries++;
       const G = sim.enemies.find((e) => e.guest);
       if (G) st.lost[G.k] = (st.lost[G.k] || 0) + 1;
-      if (fell > 25) return false;
+      // opt.fed: how many times in one place before they go home for the day
+      if (fell > 25 || (opt.fed && fell >= opt.fed)) {
+        if (who) by[who] = recall(by[who], fell, 'left');
+        st.carry = carry;
+        return false;
+      }
       p.hp = p.max;
       p.saved = 0;
     }

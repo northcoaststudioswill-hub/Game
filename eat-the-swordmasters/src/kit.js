@@ -213,7 +213,7 @@ export function weather(kind, col) {
         depthWrite: false,
         side: THREE.DoubleSide,
         uniforms: { uT: G.uT, uC: { value: C(0) }, uA: { value: W.a } },
-        vertexShader: `attribute vec4 r;uniform float uT;varying vec2 q0;void main(){vec2 q=position.xy;q0=q;vec3 c;${W.vs}vec4 e=viewMatrix*vec4(c,1.);gl_Position=e.z>-5.5?vec4(2.,2.,2.,1.):projectionMatrix*e;}`,
+        vertexShader: `attribute vec4 r;uniform float uT;varying vec2 q0;void main(){vec2 q=position.xy;q0=q;vec3 c;${W.vs}vec4 e=modelViewMatrix*vec4(c,1.);gl_Position=e.z>-5.5?vec4(2.,2.,2.,1.):projectionMatrix*e;}`,
         fragmentShader: `uniform vec3 uC;uniform float uA;varying vec2 q0;void main(){${W.round ? 'if(dot(q0,q0)>1.)discard;' : ''}gl_FragColor=vec4(uC,uA);}`,
       }),
     };

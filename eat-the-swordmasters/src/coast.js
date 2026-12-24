@@ -162,7 +162,7 @@ export class Coast {
     });
     const half = () => (this.c.store.get().run || {}).road;
     S.thing({
-      id: 'raft', x: x * 0.94, z: z * 0.94, r: 0, reach: 2.7, h: 3.0, talk: 1,
+      id: 'raft', x: S.inland(x, z, 0.98)[0], z: S.inland(x, z, 0.98)[1], r: 0, reach: 2.7, h: 3.0, talk: 1,
       name: () => T.RAFT.name,
       desc: () => (half() ? T.RAFT.half : this.L.n ? T.RAFT.again : T.RAFT.first),
       verb: () => (half() ? 'Get back on' : 'Get on'),
@@ -176,7 +176,8 @@ export class Coast {
     const day = S.S.day,
       L = this.L,
       inn = day % 2 === 0,
-      [x, z] = S.L.rest;
+      [x, z] = S.L.rest,
+      near = S.inland(x, z, 0.97);
     if (inn) {
       const A = new Actor('rest', S.g, x, z, S.tall ? 0.6 : 0.5, null, S.tall ? 0.62 : 0.7);
       A.k = 'rest';
@@ -188,7 +189,7 @@ export class Coast {
         A.a = clamp(Math.atan2(p.x - A.x, p.z - A.z), -1.2, 1.4);
       };
       S.thing({
-        id: 'rest', talk: 1, x: x * 0.8, z: z * 0.8, r: 0, reach: 2.6, h: 2.6,
+        id: 'rest', talk: 1, x: near[0], z: near[1], r: 0, reach: 2.6, h: 2.6,
         name: () => 'The Rest of You', desc: () => 'Is in', verb: () => 'Talk to',
         new: () => L.day !== day,
         use: () => {
@@ -203,8 +204,7 @@ export class Coast {
     } else if (L.day !== day) {
       // and when it is out, it has left something
       const q = T.LEFT[(day >> 1) % T.LEFT.length],
-        X = x * 0.72,
-        Z = z * 0.74;
+        [X, Z] = S.inland(x, z, 0.86);
       const o = S.put(lathe([[0, 0], [0.3, 0.02], [0.34, 0.3], [0.2, 0.42], [0, 0.44]], 12), S.M.cream, X, 0, Z, { dyn: 1 }); // prettier-ignore
       S.put(new THREE.TorusGeometry(0.2, 0.05, 6, 14), S.M.teal, X, 0.46, Z, { dyn: 1, sh: false });
       S.thing({

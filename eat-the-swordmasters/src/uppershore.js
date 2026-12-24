@@ -2,7 +2,7 @@
 // how they go down, how they sound, and what they turn into on you. All of it added to the tables that already exist.
 import * as THREE from 'three';
 import { C, V, ink, part, ball, lathe, merge, bladeGeo, clamp, damp, lerp, TAU } from './gfx.js';
-import { LAY, SIZE, TALL, WIDE, Shore } from './shore.js';
+import { SIZE, TALL, WIDE, Shore } from './shore.js';
 import { TALL as SEE } from './see.js';
 import { VOICES, LEVEL } from './babble.js';
 import { FIN } from './payoff.js';
@@ -17,15 +17,7 @@ import { limb, vcol, between, box, cyl } from './upperrigs.js';
 const { sin, cos, PI, max, min, random, abs, floor } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
 
-// round the edge, where the water comes in: they came last, and they are not going to ask anybody to move
-Object.assign(LAY.wide, {
-  clay: [-9.7, 7.1],
-  clock: [5.4, -9.7],
-  grower: [-12.8, -6.8],
-  onion: [4.3, 8.4],
-  joiner: [-6.4, -8.8],
-});
-Object.assign(LAY.tall, { clay: [-6.3, 9.4], clock: [6.6, 8.6], grower: [-6.9, -1.2], onion: [6.9, 3.6], joiner: [6.8, -4.0] });
+// where they live is in firstplots.js: they came last, so theirs is the furthest quarter
 Object.assign(SIZE, { clay: 0.72, clock: 0.7, grower: 0.72, onion: 0.72, joiner: 0.72 });
 Object.assign(TALL, { clay: 3.2, clock: 4.7, grower: 3.9, onion: 3.9, joiner: 4.6 });
 Object.assign(WIDE, { clay: 1.2, clock: 1.0, grower: 1.6, onion: 1.2, joiner: 1.1 });
@@ -124,8 +116,7 @@ const gone0 = P0.gone;
 P0.gone = function (k, [x, z]) {
   if (!['clay', 'clock', 'grower', 'onion', 'joiner'].includes(k)) return gone0.call(this, k, [x, z]);
   const M = this.M;
-  x *= 0.9;
-  z *= 0.9;
+  [x, z] = this.inland(x, z, 0.92);
   if (k === 'clay') {
     this.put(new THREE.CylinderGeometry(1.1, 1.1, 0.08, 26), M.stone, x, 0.0, z, { sh: false });
     this.put(potGeo(1), ink(0x6f9cff), x + 0.15, 0.04, z, { s: 0.75, r: [0, 0, 0.06] });
@@ -518,7 +509,7 @@ void lerp;
 void bladeGeo;
 
 // ---------------------------------------------------------------- what they gave you for doing what they asked (upperwants.js)
-Object.assign(LIKES, { sundial: [0.12, 0.86, 0.5], washing: [-0.3, 0.5, 1.2] });
+Object.assign(LIKES, { sundial: ['terrace', 0.5], washing: ['terrace', 1.2] });
 const thing = (sh, id, x, z, r, h) => sh.thing({ id, x, z, r, reach: 1.5, h, name: () => PLACES[id].name, desc: () => PLACES[id].desc, verb: () => '' }); // prettier-ignore
 HERE.sundial = (sh, G, id) => {
   const [x, z] = stand(sh, id),

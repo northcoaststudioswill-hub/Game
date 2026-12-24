@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { C, V, G, ink, part, ball, lathe, TAU, damp, clamp } from './gfx.js';
 import { AIRS } from './world.js';
-import { spot } from './keepsakes.js';
+import { spot, LIKES } from './keepsakes.js';
 import { ENDS, sign } from './taleshore.js';
 import { MASTERS } from './data.js';
 import { homes } from './shoretalk.js';
@@ -15,14 +15,36 @@ const { sin, cos, PI, hypot, atan2, max, min, abs, floor, random } = Math;
 const cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n),
   box = (a, b, c) => new THREE.BoxGeometry(a, b, c),
   cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n);
-// ---------------------------------------------------------------- the one place that says where any of it goes. [across, down, how much room], as in keepsakes.js
-const WHERE = {
-  wide: { tin: [0.42, 0.12, 0.45], tide: [-0.12, 0.9, 0.5], shells: [0.2, 0.84, 0.9], easel: [-0.56, 0.6, 0.6], crab: [-0.7, 0.72, 0.4] },
-  tall: { tin: [0.4, 0.1, 0.4], tide: [-0.2, 0.93, 0.4], shells: [-0.3, 0.8, 0.7], easel: [0.7, -0.62, 0.6], crab: [0.6, 0.86, 0.4] },
-}; // prettier-ignore
-const place = (S, id) => spot(S, WHERE[S.tall ? 'tall' : 'wide'][id]);
+// ---------------------------------------------------------------- the one place that says where any of it goes. [quarter, how much room], as in keepsakes.js: the map is firstplots.js
+Object.assign(LIKES, {
+  tin: ['foot', 0.45],
+  tide: ['front', 0.5],
+  shells: ['front', 0.8],
+  easel: ['fire', 0.6],
+  crab: ['front', 0.4],
+});
+const place = (S, id) => spot(S, id);
+// the edge of the sand straight behind (or in front of) somewhere, or straight across from it, and d further out than that
+const brink = (S, x, z, sx, sz, d) => {
+  const { cx, cz, rx, rz } = S.L;
+  if (sz) x = clamp(x, cx - rx * 0.84, cx + rx * 0.84);
+  else z = clamp(z, cz - rz * 0.86, cz + rz * 0.86);
+  for (let i = 0; i < 400 && S.edge(x, z) < 1; i++) ((x += sx * 0.1), (z += sz * 0.1));
+  return [x + sx * d, z + sz * d];
+};
+// which way the sea is, from the edge of it
+const out = (S, x, z) => {
+  const { cx, cz, rx, rz } = S.L,
+    g = (v, r) => (Math.sign(v) * abs(v / r) ** 1.7) / r;
+  return atan2(g(x - cx, rx), g(z - cz, rz));
+};
 // the end of the rocks, off the sand, where a light would go
-const rocks = (S) => (S.tall ? [S.L.rx * 0.86, -S.L.rz * 0.86] : [S.L.rx * 0.93, -S.L.rz * 0.8]);
+const rocks = (S) => (S.tall ? brink(S, -6, -12.2, 0, -1, 0.6) : brink(S, -14, -4, 0, -1, 0.9));
+// who came in by it: [where along, which side, how far out]. Everybody who lives by the water was there first
+const MOORED = {
+  wide: [[-10.4, -1, 1.7], [-6.6, -1, 1.5], [7.9, -1, 1.5], [-8.2, 1, 0.9], [9.6, 1, 0.9], [17.8, -1, 1.7], [20.4, -1, 1.5]],
+  tall: [[-7.4, -1, 0.9], [-3.6, 1, 0.9], [0.6, -1, 0.9], [10.2, 1, 0.8], [8.6, -1, 0.8], [17.4, 1, 0.8], [23.0, -1, 0.9]],
+}; // prettier-ignore
 
 export class Shoreside {
   constructor(live) {
@@ -93,12 +115,12 @@ export class Shoreside {
   // birds that live here. They let you get quite near
   gulls(S) {
     if (this.a.w === 'rain' || S.calm) return;
-    const { rx, rz } = S.L,
-      M = S.M;
+    const M = S.M;
     for (let i = 0; i < 3; i++) {
       const u = 2.2 + i * 1.7 + S.S.day,
         g = new THREE.Group(),
-        b = { x: sin(u) * rx * 0.9, z: abs(cos(u)) * rz * 0.88, fly: 0, a: u, w: 1 + i };
+        [bx, bz] = S.rim(atan2(sin(u), abs(cos(u))), 0.88),
+        b = { x: bx, z: bz, fly: 0, a: u, w: 1 + i };
       g.add(part(ball(0.2, 9, 7), M.cream, { p: [0, 0.34, 0], s: [0.8, 0.75, 1.35] }), part(ball(0.12, 8, 6), M.cream, { p: [0, 0.6, 0.2] }), part(cone(0.05, 0.2, 4), M.gold, { p: [0, 0.58, 0.38], r: [PI / 2, 0, 0], sh: false }), part(cyl(0.02, 0.02, 0.3, 4), M.ink, { p: [0, 0.12, 0], sh: false })); // prettier-ignore
       const wing = part(box(1.0, 0.04, 0.24), M.cream, { p: [0, 0.42, 0], sh: false });
       g.add(wing);
@@ -111,11 +133,11 @@ export class Shoreside {
           b.fly += dt;
           b.x += sin(b.a) * 6 * dt;
           b.z += cos(b.a) * 4 * dt;
-          if (b.fly > 5) ((b.fly = 0), (b.a += 2.2), (b.x = sin(b.a) * rx * 0.9), (b.z = abs(cos(b.a)) * rz * 0.88));
+          if (b.fly > 5) ((b.fly = 0), (b.a += 2.2), ([b.x, b.z] = S.rim(atan2(sin(b.a), abs(cos(b.a))), 0.88)));
         } else if ((b.w -= dt) < 0) ((b.w = 1.5 + random() * 4), (b.a += (random() - 0.5) * 2.4));
         else if (b.w < 0.5) ((b.x += sin(b.a) * dt * 0.9), (b.z += cos(b.a) * dt * 0.9));
         const e = S.edge(b.x, b.z);
-        if (!b.fly && e > 0.97) ((b.x *= 0.96 / e), (b.z *= 0.96 / e), (b.a += PI));
+        if (!b.fly && e > 0.97) (([b.x, b.z] = S.inland(b.x, b.z, 0.96)), (b.a += PI));
         g.position.set(b.x, b.fly ? min(7, b.fly * 3.2) : b.w < 0.5 ? 0.06 * abs(sin(t * 16)) : 0, b.z);
         g.rotation.y = b.a;
         wing.visible = !!b.fly;
@@ -276,7 +298,7 @@ export class Shoreside {
         }),
       );
     S.g.add(g);
-    this.crab = { g, x, z, a: atan2(x / S.L.rx, z / S.L.rz), n: 0, go: 0, gone: 0 };
+    this.crab = { g, x, z, a: atan2((x - S.L.cx) / S.L.rx, (z - S.L.cz) / S.L.rz), n: 0, go: 0, gone: 0 };
   }
   // ------------------------------------------------------------ the tin
   box(S) {
@@ -339,7 +361,8 @@ export class Shoreside {
   rise() {
     const S = this.S,
       { c } = this,
-      sea = { x: 0, z: S.L.rz * 0.8, h: 1, S: 1, q: {}, top: () => 0.6, wide: 1 }; // nobody leans in. You would not be able to see it
+      p = S.sim().p,
+      sea = { x: p.x, z: p.z + 2, h: 1, S: 1, q: {}, top: () => 0.6, wide: 1 }; // nobody leans in. You would not be able to see it
     this.wind(this.tin.h);
     R.TUNE.forEach(([n], i) => c.A.play('llow', { f: R.pitch(n), at: 1.4 + i * 0.36 }));
     this.hump(S, 1);
@@ -362,7 +385,7 @@ export class Shoreside {
   hump(S, now) {
     if (!now && !['night', 'dawn'].includes(this.a.h) && this.a.w !== 'fog') return;
     if (this.big) return;
-    const { rx, far } = S.L,
+    const { far } = S.L,
       g = new THREE.Group(),
       m = new THREE.MeshBasicMaterial({ color: C(S.P.sea2).lerp(C(S.P.out), 0.45), toneMapped: false }),
       k = (S.tall ? 0.62 : 1) * (now ? 1.2 : 1),
@@ -396,11 +419,12 @@ export class Shoreside {
     S.run.push((t, dt) => {
       const awake = now || t % 23 < 7;
       open = damp(open, awake ? 1 : 0, 1.4, dt);
+      g.position.x = (S.tall ? -4.4 : -8.4) + G.uMid.value.x; // it is as far off as the sun
       g.position.y = damp(g.position.y, -0.4 + 0.14 * sin(t * 0.6), 0.8, dt);
       lid.scale.y = k * max(0.04, 1 - open) * (t % 5 < 0.12 ? 0 : 1) + (t % 5 < 0.12 ? k : 0);
       lid.position.y = (2.7 + open * 0.95) * k;
       const q = S.sim().p;
-      p.position.x = (1.4 + 0.4 * clamp((q.x - g.position.x) / rx, -1, 1)) * k;
+      p.position.x = (1.4 + 0.4 * clamp((q.x - g.position.x) / 12, -1, 1)) * k;
     });
   }
   // ------------------------------------------------------------ an evening
@@ -487,7 +511,7 @@ export class Shoreside {
     if (k === 'candle') (S.put(cyl(0.34, 0.36, 0.22, 14), M.pink, at(1)[0], 0.1, at(1)[1]), S.put(cyl(0.04, 0.04, 0.26, 6), M.cream, at(1)[0], 0.32, at(1)[1], { sh: false })); // prettier-ignore
     if (k === 'towels') for (let i = 0; i < 3; i++) S.put(box(0.95, 0.03, 0.5), [M.red, M.teal, M.gold][i], ...((q) => [q[0], 0.03, q[1]])(at(i, 3.6)), { r: [0, i, 0], sh: false });
     if (k === 'boats') for (let i = 0; i < 2; i++) S.put(ball(0.18, 9, 6), [M.wood, M.red][i], ...((q) => [q[0], 0.06, q[1]])(at(i, 3.4)), { s: [1.4, 0.6, 1] });
-    if (k === 'wrack') for (let i = 0; i < 9; i++) S.put(cyl(0.05, 0.08, 0.7 + (i % 3) * 0.3, 6), i % 3 ? M.wood : M.dark, sin(i * 2.4) * S.L.rx * 0.8, 0.07, cos(i * 2.4) * S.L.rz * 0.8, { r: [PI / 2, 0, i], sh: false }); // prettier-ignore
+    if (k === 'wrack') for (let i = 0; i < 9; i++) S.put(cyl(0.05, 0.08, 0.7 + (i % 3) * 0.3, 6), i % 3 ? M.wood : M.dark, S.rim(i * 2.4, 0.86)[0], 0.07, S.rim(i * 2.4, 0.86)[1], { r: [PI / 2, 0, i], sh: false }); // prettier-ignore
   } // prettier-ignore
   // ------------------------------------------------------------ the light
   tower(S) {
@@ -584,33 +608,13 @@ export class Shoreside {
   }
   // they came in by it, one at a time, and are still here
   called(S, n) {
-    const { rx, rz } = S.L,
-      M = S.M;
+    const M = S.M;
     for (let i = 0; i < n; i++) {
       const q = T.CALLED[i],
-        [a, r] = (
-          S.tall
-            ? [
-                [2.62, 1.16],
-                [3.74, 1.16],
-                [2.2, 1.14],
-                [4.1, 1.13],
-                [0.55, 1.08],
-                [5.7, 1.08],
-                [3.5, 1.28],
-              ]
-            : [
-                [3.74, 1.2],
-                [4.1, 1.17],
-                [2.62, 1.2],
-                [5.66, 1.07],
-                [0.62, 1.07],
-                [3.98, 1.36],
-                [2.46, 1.34],
-              ]
-        )[i],
-        x = sin(a) * rx * r,
-        z = cos(a) * rz * r,
+        [w, side, d] = MOORED[S.tall ? 'tall' : 'wide'][i],
+        way = S.tall ? [0, w, side, 0] : [w, 0, 0, side],
+        [x, z] = brink(S, ...way, d),
+        [ex, ez] = brink(S, ...way, -0.35),
         g = new THREE.Group();
       g.position.set(x, 0, z);
       // whoever has a face has eyes in it
@@ -632,7 +636,7 @@ export class Shoreside {
       S.g.add(g);
       if (i < 5 && i !== 2)
         S.run.push((t) => ((g.position.y = 0.05 * sin(t * 1.3 + i)), (g.rotation.z = 0.05 * sin(t * 0.9 + i))));
-      const o = this.thing({ id: 'called' + i, x: (x / r) * 0.98, z: (z / r) * 0.98, r: 0.2, reach: 1.8, h: 1.9, name: () => q.name, new: () => i === n - 1 && !((this.L.said.called || 0) & (1 << i)), use: () => ((this.L.said.called = (this.L.said.called || 0) | (1 << i)), this.live.save(), this.say(q.line, o)) }); // prettier-ignore
+      const o = this.thing({ id: 'called' + i, x: ex, z: ez, r: 0.2, reach: 1.8, h: 1.9, name: () => q.name, new: () => i === n - 1 && !((this.L.said.called || 0) & (1 << i)), use: () => ((this.L.said.called = (this.L.said.called || 0) | (1 << i)), this.live.save(), this.say(q.line, o)) }); // prettier-ignore
     }
   }
   // ------------------------------------------------------------ somebody with a slate
@@ -696,7 +700,7 @@ export class Shoreside {
       this.c.later(() => S.on && (this.c.fx.burst(x, 0.3, z, 16, 0, TAU, 4, 0xffe27a, { up: 6, s: 0.1, T: 0.8 }), this.found('star')), 700); // prettier-ignore
     }
     // the edge of the sea, and your back to everybody
-    if (swung && S.edge(p.x, p.z) > 0.9 && cos(p.a - atan2(p.x, p.z)) > 0.6) {
+    if (swung && S.edge(p.x, p.z) > 0.9 && cos(p.a - out(S, p.x, p.z)) > 0.6) {
       const n = ++this.skims;
       for (let i = 0; i < 4 + n * 2; i++) this.c.later(() => this.c.fx.ring(p.x + sin(p.a) * (2 + i * 1.5), p.z + cos(p.a) * (2 + i * 1.5), 0.1, 0.7, 0.4, 0xffffff, 0.12), 120 + i * 90); // prettier-ignore
       if (n >= 3 && can('skim')) this.found('skim');
@@ -714,7 +718,7 @@ export class Shoreside {
     const K = this.crab;
     if (K && !K.gone) {
       const cd = hypot(K.x - p.x, K.z - p.z);
-      if (K.go > 0) ((K.go -= dt), (K.a += dt * 0.34));
+      if (K.go > 0) ((K.go -= dt), (K.a += (dt * 3.6) / max(S.L.rx, S.L.rz)));
       // from as far off as the biggest person there is, or it could stop behind them and never be got to
       if (cd < 3.4 && K.go <= 0) ((K.go = 1.5), K.n++, this.c.A.play('step'));
       if (K.n > 4) {
@@ -766,13 +770,7 @@ export class Shoreside {
         K.g.position.y = -K.gone * 0.9;
         if (K.gone > 1.2) K.g.visible = false;
       } else {
-        const e = 0.93;
-        let k = e;
-        const x0 = sin(K.a) * S.L.rx,
-          z0 = cos(K.a) * S.L.rz;
-        k /= max(0.8, S.edge(x0, z0));
-        K.x = x0 * k;
-        K.z = z0 * k;
+        [K.x, K.z] = S.rim(K.a, 0.93);
         K.g.position.set(K.x, K.go > 0 ? 0.05 * abs(sin(t * 20)) : 0, K.z);
         K.g.rotation.y = K.a + (K.go > 0 ? 0.1 * sin(t * 20) : 0);
       }

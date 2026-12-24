@@ -355,14 +355,16 @@ export function lightFor(LIGHT, air) {
 export function overShore(S, P, air) {
   const far = S.L.far,
     f = new Kit(),
-    run = [],
+    over = new THREE.Group(), // all of it is a long way off, or falling on you, so it comes along
+    run = [() => over.position.set(G.uMid.value.x, 0, 0)],
     add = (k, fn, z = 0) => {
       const o = k.flat();
       o.renderOrder = -0.5;
       o.position.z = z;
-      S.g.add(o);
+      over.add(o);
       if (fn) run.push((t) => fn(o, t));
     };
+  S.g.add(over);
   let s = 91;
   const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   if (air.h === 'night' && air.w !== 'rain')
@@ -374,7 +376,7 @@ export function overShore(S, P, air) {
     }
   if (f.I.length) add(f);
   if (air.w === 'fog')
-    for (const [z, y, h, u, v] of [[far + 0.6, -0.6, 2.6, 0.35, 0.35], [-S.L.rz * 1.42, -0.5, 1.3, 0.6, -0.5]]) {
+    for (const [z, y, h, u, v] of [[far + 0.6, -0.6, 2.6, 0.35, 0.35], [S.L.cz - S.L.rz - 3.4, -0.5, 1.3, 0.6, -0.5]]) {
       const k = new Kit();
       for (let i = -7; i < 14; i++) k.add(poly([[-4, -1], [-4, h * 0.4], [-2.6, h * (0.85 + 0.2 * sin(i * 2.7)), 0, h * (0.9 + 0.2 * sin(i * 2.7))], [3, h * 0.95, 4, h * 0.4], [4, -1]]), mix(P.sky, 0xffffff, u), { p: [i * 6.2, 0, 0.004 * (i % 2)], haze: -9 }); // prettier-ignore
       add(k, (o, t) => o.position.set((((t * v) % 43.4) + 43.4) % 43.4 - 21.7, y + 0.08 * sin(t * 0.5), z)); // prettier-ignore
@@ -387,7 +389,11 @@ export function overShore(S, P, air) {
   add(b, (o, t) => (o.position.set(((t * 0.35 + 9) % 60) - 30, -0.1 + 0.07 * sin(t), far + 0.4), (o.rotation.z = 0.04 * sin(t * 0.8))));
   if (!S.calm) {
     const w = { rain: ['pour', 0xffffff], wind: ['leaf', 0xffffff] }[air.w] || (air.h === 'night' && ['fly', 0xfff2a0]);
-    if (w) S.g.add(weather(w[0] === 'leaf' && air.a > 0 ? 'leaf2' : w[0], w[1]));
+    if (w) {
+      const m = weather(w[0] === 'leaf' && air.a > 0 ? 'leaf2' : w[0], w[1]);
+      over.add(m);
+      run.push(() => (m.position.z = G.uMid.value.y));
+    }
   }
   return run;
 } // prettier-ignore

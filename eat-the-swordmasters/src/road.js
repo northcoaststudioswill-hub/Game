@@ -41,8 +41,8 @@ export const WAYS = {
   path: { name: 'The cliff path', shut: '', open: () => true, cost: 2 },
 };
 export const KINDS = {
-  hunt: { name: 'Noise', gives: 'A mutation' },
-  elite: { name: 'No noise at all', gives: 'A deep mutation' },
+  hunt: { name: 'Noise', gives: 'Grow something' },
+  elite: { name: 'No noise at all', gives: 'Grow something deep' },
   whet: { name: 'A good stone', gives: 'Your blade cuts 12% harder' },
   shell: { name: 'Eggs', gives: '+20 maximum health' },
   pool: { name: 'Nobody about', gives: 'Heal most wounds, one art charge' },

@@ -16,6 +16,7 @@ import * as U from './uppersim.js'; // above the chair: more ground, and what pe
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
 import * as Hc from './hitclash.js'; // two heavy blows that meet
+import { GIVE } from './firsthand.js'; // more time, for somebody who keeps falling. this.firstH is how much of it: 0 to 1
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
 const TAU = Math.PI * 2,
@@ -142,8 +143,13 @@ export class Sim {
   emit(k, d) {
     this.ev.push({ k, ...d });
   }
+  // A fight on the stair, from now on: circles burn a tenth longer, whatever follows them waits until you could be out of them, and nobody
+  // begins with no wind-up at all. Trials, and fights written down before there was any of this, are as they were
+  get fair() {
+    return this.firstH !== undefined;
+  }
   get glint() {
-    return GLINT * this.diff.glint;
+    return GLINT * this.diff.glint * (1 + GIVE.glint * (this.firstH || 0));
   }
   get parryWin() {
     const p = this.p;
@@ -239,6 +245,7 @@ export class Sim {
     this.endT = 0;
     const e = this.spawn(id, 0, -3.4, true);
     e.spawnT = 0.2;
+    if (this.firstH) e.hp = e.max = e.max * (1 - GIVE.tired * this.firstH);
     if (this.T.learned || this.T.crowd) {
       e.d = school(e.d, this.T);
       e.learned = this.T.learned;
@@ -938,10 +945,11 @@ export class Sim {
     if (e.master && this.mark() === this.p && (how === 'cut' || how === 'heavy')) {
       if (e.st === 'idle' || e.st === 'pre' || e.st === 'glint') {
         e.ward = (e.ward || 0) + 1;
-        if (e.ward > 1) {
+        // somebody who has not understood this yet gets away with one more of them, and has a breath before the answer
+        if (e.ward > 1 + (this.firstH > 0.3 ? 1 : 0)) {
           dmg *= 0.3;
           post *= 0.3;
-          e.cool = 0;
+          e.cool = GIVE.greed * (this.firstH || 0);
           e.greed = 1;
           this.stop = Math.max(this.stop, 0.05);
           this.emit('ward', { e, a });
@@ -1428,7 +1436,7 @@ export class Sim {
       e.link = b ? b.id : 0;
     }
     if (e.st === 'broken') {
-      if (e.t > (e.master ? 3.4 : 2.8) + (you.mut.brittle ? 1.2 : 0) && !e.bit) {
+      if (e.t > (e.master ? 3.4 : 2.8) + (you.mut.brittle ? 1.2 : 0) + GIVE.down * (this.firstH || 0) && !e.bit) {
         if (Wd.round3(this, e)) return;
         e.st = 'idle';
         e.post = e.postMax * 0.35;
@@ -1552,7 +1560,10 @@ export class Sim {
         you.x -= Math.sin(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
         you.z -= Math.cos(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
       }
-      const pre = s.pre * (e.master && e.phase > 1 && !d.even ? 0.92 : 1);
+      const pre =
+        (A.i || !this.fair || !s.shape ? s.pre : Math.max(0.18, s.pre)) *
+        (e.master && e.phase > 1 && !d.even ? 0.92 : 1) *
+        (A.i ? 1 : 1 + GIVE.pre * (this.firstH || 0));
       if (s.feint && e.t >= pre) {
         // all of the wind-up and none of the glint. The ground never lies about it
         e.st = 'rec';
@@ -1647,7 +1658,8 @@ export class Sim {
       const L = A.str.steps;
       let n = A.i + 1;
       while (n < L.length && L[n].need && !A.hit) n++;
-      if (e.t >= (A.hit && s.recHit != null ? s.recHit : s.rec) + (A.par && n >= L.length ? 0.35 : 0)) {
+      const rec = A.hit && s.recHit != null ? s.recHit : s.zones && n < L.length && this.fair ? Math.max(0.5, s.rec) : s.rec;
+      if (e.t >= rec + (A.par && n >= L.length ? 0.35 : 0)) {
         if (n < L.length) {
           A.i = n;
           A.s = L[n];
@@ -1664,10 +1676,17 @@ export class Sim {
           e.atk = null;
           e.st = 'idle';
           e.t = 0;
-          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite && !e.master ? 0.4 : 1);
+          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite && !e.master ? 0.4 : 1) + this.breath(e);
         }
       }
     }
+  }
+  // time to get up and look about, for somebody who needs it
+  breath(e) {
+    const h = this.firstH || 0,
+      b = e.firstB || 0;
+    e.firstB = 0;
+    return h * (GIVE.calm + b * GIVE.breath);
   }
   // may this string be used now?
   may(e, s) {
@@ -1706,6 +1725,7 @@ export class Sim {
     const p = this.p,
       d = hyp(p.x - e.x, p.z - e.z);
     if (e.atk) e.atk.hit = true;
+    e.firstB = 1;
     if (e.d.vain) e.house = (e.house || 0) + 1;
     R.landed(this, e, s);
     if (s.pull && p.st === 'hurt') {
@@ -1831,7 +1851,7 @@ export class Sim {
           z: clamp(p.z + Math.cos(a) * r, -this.A.z, this.A.z),
           r: s.zones.r,
           t: 0,
-          T: G + 0.36 + i * 0.09,
+          T: G + (this.fair ? 0.46 : 0.36) + i * 0.09 + GIVE.zone * (this.firstH || 0),
           dmg: s.dmg * e.dmgK,
           e,
         });
@@ -1899,7 +1919,7 @@ export class Sim {
           x: e.x + Math.sin(b + o) * 0.8,
           z: e.z + Math.cos(b + o) * 0.8,
           a: b + o,
-          v: s.proj.speed,
+          v: s.proj.speed * (1 - GIVE.shot * (this.firstH || 0)),
           dmg: s.dmg * e.dmgK,
           own: 0,
           e,
@@ -1910,7 +1930,17 @@ export class Sim {
       }
     }
     if (s.ring)
-      this.rings.push({ x: e.x, z: e.z, R: 0.4, v: s.ring.v, max: s.ring.max, dmg: s.dmg * e.dmgK, red: !!s.red, e, res: false });
+      this.rings.push({
+        x: e.x,
+        z: e.z,
+        R: 0.4,
+        v: s.ring.v * (1 - GIVE.shot * (this.firstH || 0)),
+        max: s.ring.max,
+        dmg: s.dmg * e.dmgK,
+        red: !!s.red,
+        e,
+        res: false,
+      });
   }
   // a second blade that lands with the first. Its own mark, the same moment
   also(e, shape) {

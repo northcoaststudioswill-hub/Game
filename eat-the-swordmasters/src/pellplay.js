@@ -127,8 +127,9 @@ export class PellPlay {
   build(S) {
     if (!this.ready()) return;
     const P = S.things.find((q) => q.id === 'pell'),
-      x = P ? P.x + (P.x > 0 ? -1.5 : 1.5) : S.tall ? -2.6 : -4.4,
-      z = P ? P.z + 0.35 : 1.6;
+      [x, z] = P
+        ? S.plot('pellyou', { in: 'front', at: [P.x + (P.x > 0 ? -1.5 : 1.5), P.z + 0.35], r: 0.45 })
+        : S.plot('pellyou', { in: 'front', r: 0.45 });
     const A0 = S.actor('pellyou', x, z, 0.25, (g) => new PellRig(g), 0.78),
       r = A0.rig;
     A0.o.st = 'still';
