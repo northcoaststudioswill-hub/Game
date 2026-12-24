@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 export function build(ctx) {
   const { scene, hemi, G, player, level, blockers, humanoid, LOOKERS, walker, COARSE, wr, USES, KEY, stand, say, L, travel,
-    openPanel, wallet, standHTML, GEAR, buyCard, SAVE, saveGame, standAdd, tone, MH, objective, REC, DPS } = ctx;
+    openPanel, wallet, standHTML, GEAR, buyCard, SAVE, saveGame, standAdd, tone, MH, objective, REC, DPS, TICKS, carryLoad } = ctx;
   scene.background.set(0x05070a); scene.fog.color.set(0x0a0c10); scene.fog.near = 18; scene.fog.far = 90; hemi.intensity = 1.3; G.gravity = 8.8;
   player.x = 0; player.z = -2; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
   for (const [x, z] of [[-6, -9], [-6, -14], [6, -6], [6.5, -17], [-3, -20]]) blockers.push({ x0: x - .8, x1: x + .8, z0: z - .7, z1: z + .7 }); // the tub, the ore, the cargo, the hot plates, the stores: look() draws them
@@ -14,6 +14,10 @@ export function build(ctx) {
   const dh = humanoid({ suit: 0x6a5228, trim: 0x2a2418, visor: 0xff7030, kind: 'work', anime: true, name: 'DOCKHAND' }); dh.root.position.set(5.2, 0, -3.6); dh.root.rotation.y = -Math.PI / 2; LOOKERS.push({ h: dh, x: 5.2, z: -3.6, yaw: -Math.PI / 2 }); blockers.push({ x0: 4.8, x1: 5.6, z0: -4, z1: -3.2 });
   const cc = [[0x7a4a24, 0x2e261c], [0x6a5228, 0x2a2418], [0x5a6a4a, 0x22281c]];
   for (let i = 0; i < (COARSE ? 3 : 6); i++) { const c = cc[i % 3], s = i % 2 ? 1 : -1, x = s * wr(.8, 3); walker({ suit: c[0], trim: c[1], visor: 0xffb030, kind: i % 3 === 2 ? 'work' : 'civ', cls: 'shift' }, [[x, -4 - i * 1.3], [s * 3.5, -12], [s * 3.7, -17.8, wr(1, 3)], [s * 3.2, -9]], {}); } // round the counter, not through it
+  // working cargo: crates from the stack by the lock to the shelves at the back, ore from the tub to the scale. Full one way, empty-handed the other
+  { let sd = 3271; const own = (a, b) => a + (b - a) * ((sd = sd * 16807 % 2147483647) / 2147483647), H_ = [[[[4.7, -7.4, 2.6], [4.1, -11.4], [4, -18.6, 3], [4.2, -12.2]], 'crate', 0x8a5a32, 0x3f4f3a, 1.02], [[[-4.7, -10.7, 3], [-4.1, -13.6], [-2.9, -17.6, 2.4], [-4.3, -13]], 'sack', 0x8a7a64, 0x5a3a2a, .98], [[[4.9, -5.2, 2], [2.4, -10.4], [-3.4, -12.2], [-4.5, -17.4, 3], [-3.2, -11.6]], 'crate', 0x4a5a5c, 0x6a5a2a, 1]].slice(0, COARSE ? 1 : 3);
+    const crew = H_.map(([path, k, c, suit, scale], i) => { const w = walker({ suit, trim: 0x24201a, visor: 0xffb030, cls: 'shift', scale }, path, { sp: .92 + i * .05, rnd: own }), n = w.h.parts.chest.children.length; carryLoad(w.h, k, c); return { w, full: w.h.load, got: w.h.parts.chest.children.slice(n), to: path.findIndex((p, j) => j && p[2]), on: true }; });
+    setTimeout(() => TICKS.push(() => { for (const c of crew) { const on = c.w.i >= 1 && c.w.i <= c.to; if (on !== c.on) { c.on = on; c.w.h.load = on ? c.full : null; for (const m of c.got) m.visible = on; if (REC.on && Math.hypot(player.x - c.w.x, player.z - c.w.z) < 14) REC.sfx('body-fall', .16); } } }), 0); }
   USES.push({ id: 'quartermaster', x: 0, z: -13.6, r: 1.8, label: () => `${KEY.use}: trade with the quartermaster`, use: depotPanel });
   USES.push({ id: 'dockhand', x: 5.2, z: -3.6, r: 1.8, label: () => `${KEY.use}: the dockhand`, can: () => !DPS.talked, use: () => { DPS.talked = true;
     if (stand('outworks') >= 2) say(L('DOCKHAND', 'Commander. ...Sorry. Convict.'), L('DOCKHAND', 'They say you sell to us now. Fair prices. My brother says that doesn\'t square it. I say it\'s a start.'));
