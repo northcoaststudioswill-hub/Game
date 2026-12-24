@@ -4,6 +4,8 @@ import { launch, open, ok, done } from './lib.mjs';
 import { pace, VOICES } from '../src/babble.js';
 import { TALK, MOMENTS } from '../src/shoretalk.js';
 import { MASTERS } from '../src/data.js';
+import '../src/roadshore.js'; // the eight from along the coast and above the chair are given their voices here
+import '../src/uppershore.js';
 const v = process.argv.includes('-v'),
   lines = [];
 for (const [k, t] of Object.entries(TALK)) for (const s of [...t.small, ...t.cut]) if (typeof s === 'string') lines.push([k, s]);

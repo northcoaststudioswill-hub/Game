@@ -110,7 +110,7 @@ if (part('sky')) {
   const p = await page(save());
   const r = await p.evaluate(() => {
     const G = __ets,
-      o = { most: 0, tri: 0, sets: 0, lives: {}, odd: [] },
+      o = { cost: {}, sets: 0, lives: {}, odd: [] },
       I = G.R.info;
     T.at(0, 0, null, {});
     for (const [id, vs] of Object.entries({
@@ -145,8 +145,9 @@ if (part('sky')) {
             G.world.g.traverse((q) => [q.position.x, q.position.y, q.scale.y].every(Number.isFinite) || o.odd.push(id + h + w));
             if (see) {
               G.R.render(G.fx.scene, G.live.c.cam);
-              o.most = Math.max(o.most, I.render.calls);
-              o.tri = Math.max(o.tri, I.render.triangles);
+              const m = (o.cost[id] = o.cost[id] || [0, 0]);
+              m[0] = Math.max(m[0], I.render.calls);
+              m[1] = Math.max(m[1], I.render.triangles);
             }
           }
       }
@@ -161,7 +162,12 @@ if (part('sky')) {
     Object.values(r.lives).every((n) => n >= 2),
     r.lives,
   );
-  ok('a place with nobody but you in it is under 85 calls and 120 thousand triangles', r.most < 85 && r.tri < 12e4, [r.most, r.tri]);
+  // The budget is 90 calls and 130 thousand triangles with nine on the floor. Nine of them are about 33 and 38, which leaves 57 and 92 for the
+  // place. This is what each place was before there was any weather (three were over already), and what may be added to it
+  const WAS = { reeds: [36, 87088], abbey: [36, 90458], weir: [33, 87914], deep: [31, 85932], stair: [31, 83918], wheel: [33, 100319], glass: [31, 97258], boards: [65, 83408], spit: [37, 79891], ring: [37, 82720], bank: [36, 79481], back: [38, 79023], deck: [36, 80546], open1: [32, 77499] }, // prettier-ignore
+    more = Object.entries(r.cost).map(([id, [c, n]]) => [id, c - WAS[id][0], n - WAS[id][1]]);
+  ok('weather and whoever lives there cost a place under 20 calls and 8 thousand triangles', more.every(([, c, n]) => c < 20 && n < 8e3), more.join(' ')); // prettier-ignore
+  ok('and leave room for nine to fight in it, but for the one place that never had it', Object.entries(r.cost).every(([id, [c]]) => c < 57 || id === 'boards'), r.cost); // prettier-ignore
   ok('and nothing is left behind by the last one', r.geos < 420 && r.tex < 40, [r.geos, r.tex]);
   // every weather in a fight, on a phone and wide, and what the budget says
   for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
@@ -181,7 +187,7 @@ if (part('sky')) {
       }
       return o;
     });
-    ok(`${vp.width}: a full room in the weather is under 100 calls and 180 thousand triangles`, c.every((x) => x[0] < 100 && x[1] < 18e4 && x[2]), c); // prettier-ignore
+    ok(`${vp.width}: a full room in the weather is under 90 calls and 130 thousand triangles`, c.every((x) => x[0] < 90 && x[1] < 13e4 && x[2]), c); // prettier-ignore
   } // prettier-ignore
 }
 // ================================================================ what is hidden

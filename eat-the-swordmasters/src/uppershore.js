@@ -47,7 +47,7 @@ Object.assign(VOICES, {
   joiner: { f: 175, r: 12.2, w: 'sawtooth', sz: 0.95, rng: 4, q: 9, k: 'clack', x: 'tube' }, // with nails in his mouth
   draft: { f: 587, r: 13.5, w: 'triangle', sz: 1.6, rng: 6, q: 6, k: 'air', x: 'jerk' },
 });
-Object.assign(LEVEL, { clay: 0.8, clock: 0.42, grower: 0.62, onion: 0.62, joiner: 0.72, draft: 0.4 });
+Object.assign(LEVEL, { clay: 0.8, clock: 0.32, grower: 0.26, onion: 0.62, joiner: 0.72, draft: 0.4 });
 
 // ---------------------------------------------------------------- at home
 const P0 = Shore.prototype;
