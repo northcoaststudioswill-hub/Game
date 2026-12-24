@@ -212,7 +212,7 @@ if (part('done')) {
     again: { x: { skill: 'new', diff: 'abyss' } },
     hungry: { x: { skill: 'new', diff: 'abyss' } },
     sit: { x: { door: (L) => (L.includes('stranger') ? 'stranger' : null) } },
-    huff: {},
+    huff: { deep: 3 },
   };
   const slow = [];
   let worst = '';

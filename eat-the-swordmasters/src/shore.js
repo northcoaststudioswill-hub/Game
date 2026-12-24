@@ -1610,7 +1610,8 @@ gl_FragColor=vec4(q,1.);}`,
     for (const t of this.things) {
       const d = hypot(t.x - p.x, t.z - p.z);
       if (d > (t.r || 0) + (t.reach || 1.8)) continue;
-      const f = d - (t.r || 0) - 0.4 * cos(atan2(t.x - p.x, t.z - p.z) - p.a);
+      // somebody comes before something
+      const f = d - (t.r || 0) - 0.4 * cos(atan2(t.x - p.x, t.z - p.z) - p.a) - (t.talk ? 0.45 : 0);
       if (f < bs) {
         bs = f;
         b = t;

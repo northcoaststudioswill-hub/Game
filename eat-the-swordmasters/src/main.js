@@ -1402,11 +1402,11 @@ function onBond(v) {
     case 'cue':
       if (v.c === 'hands') {
         A.play('hands');
-        banner('Spare hands', 'Cut one down and he sags');
+        banner('Spare hands', 'Cut one down and he sags', 1);
       }
       if (v.c === 'hand') {
         A.play('gong');
-        banner('The Hand comes down', 'It will not mind who it lands on');
+        banner('The Hand comes down', 'It will not mind who it lands on', 1);
       }
       if (v.c === 'walkon') {
         const r = RIGS.puppet(scene),
@@ -1423,7 +1423,7 @@ function onBond(v) {
             d: MASTERS.puppet,
           };
         friends.push({ r, o, T: 2.6 });
-        banner('"Hello! I came back!"', 'Little Marrow');
+        banner('"Hello! I came back!"', 'Little Marrow', 1);
         fx.slash(e.x, 1.4, e.z, 1, 3, 2.6, 1, INKCOL.puppet, { w: 1.4, T: 0.35 });
         A.play('walkon');
       }
@@ -1841,14 +1841,14 @@ function ripen(rest, then) {
 function studied(v) {
   if (v.k === 'duet') {
     const d = Fg.DUETS.find((q) => q.id === v.id);
-    banner(d.name, GU.seen('duet_' + d.id) ? '' : 'One art, straight after another');
+    banner(d.name, GU.seen('duet_' + d.id) ? '' : 'One art, straight after another', 1);
     D.add(run.deeds, 'duet_' + d.id);
     A.sting('chain2');
   }
   if (v.k === 'parry' && sim.p.streak >= 8 && !led().blades.includes('stub')) {
     setLed({ blades: [...led().blades, 'stub'] });
     A.sting('chain2');
-    banner(BLADES.stub.name, 'Eight in a row. It waits at the shore for you');
+    banner(BLADES.stub.name, 'Eight in a row. It waits at the shore for you', 1);
   }
   if (v.k !== 'feat' || !unfold.has('sword')) return;
   const m = structuredClone(led().mast || {}),
@@ -1863,7 +1863,7 @@ function studied(v) {
   sim.p.len = len;
   A.sting('chain2');
   fx.star(you.sword.position.x, 1.6, you.sword.position.z, 1.4, 0xffc400, 0, 0.7, cam);
-  banner(q ? q.name : M.form.name, q ? Fg.ON[q.on] : 'A second form. Choose it from the pause sheet');
+  banner(q ? q.name : M.form.name, q ? Fg.ON[q.on] : 'A second form. Choose it from the pause sheet', 1);
 }
 
 // small drawn marks for each mutation
@@ -2743,7 +2743,7 @@ function onEvent(v) {
       float('+' + v.n, p.x, p.z, 'good');
       break;
     case 'hearts':
-      banner('Another heart starts', '');
+      banner('Another heart starts', '', 1);
       A.play('gong');
       break;
     case 'clear':
@@ -3577,7 +3577,7 @@ function frame(now) {
   napped = (napped + 1) % 60;
   if (napped % nap) {
     owed += raw;
-    return shell.beat();
+    return; // and it is not a frame that went well: only one that was worked out can say that (shipshell.js)
   }
   const dt = Math.min(0.05, Math.max(0.001, raw + owed)),
     now0 = performance.now();

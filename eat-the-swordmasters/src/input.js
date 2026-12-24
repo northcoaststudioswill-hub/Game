@@ -397,19 +397,26 @@ function touch() {
   const flickEnd = (e) => {
     const f = finger.get(e.pointerId);
     finger.delete(e.pointerId);
-    if (f && !f.done && e.type === 'pointerup' && e.timeStamp - f.t < 450) feel.one ? (inp.smart = true) : press('atk');
+    if (f && f.was) hold.guard = false;
+    if (f && !f.done && !f.was && e.type === 'pointerup' && e.timeStamp - f.t < 450) feel.one ? (inp.smart = true) : press('atk');
   };
   free.addEventListener('pointerdown', (e) => {
-    // just off the edge of a button is that button: a thumb that is looking at the fight does not look at the glass
-    const near = B.filter((b) => b.offsetParent && getComputedStyle(b).visibility !== 'hidden')
+    // just off the edge of the two that save you is still them: a thumb that is looking at the fight does not look at the glass. If it
+    // turns out to be a swipe it is a swipe
+    const near = B.filter(
+      (b) => ['guard', 'dash'].includes(b.dataset.a) && b.offsetParent && getComputedStyle(b).visibility !== 'hidden',
+    )
       .map((b) => {
         const r = b.getBoundingClientRect();
         return [Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) - r.width / 2, b];
       })
       .sort((a, b) => a[0] - b[0])[0];
-    if (near && near[0] < 26) {
-      e.preventDefault();
-      return set(e.pointerId, near[1]);
+    if (near && near[0] < 22) {
+      grabIt(free, e);
+      finger.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, done: !feel.swipe, was: 1 });
+      near[1].classList.add('on');
+      press(near[1].dataset.a);
+      return void setTimeout(() => near[1].classList.remove('on'), 140);
     }
     grabIt(free, e);
     flick(e);

@@ -70,7 +70,11 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
       G.sim.step({ mx: 0, mz: 0 });
       adv(1);
     }
-    return { know: G.sim.p.know, ban: document.querySelector('#ban-a').textContent };
+    // it waits its turn to be said
+    let ban = '';
+    for (let i = 0; i < 400 && ban !== 'Procession'; i++)
+      (adv(1), (G.sim.p.hp = 100), (ban = document.querySelector('#ban-a').textContent));
+    return { know: G.sim.p.know, ban };
   });
   const s2 = await kv(p);
   ok('a sword teaches you, there and then', l.know === 1 && l.ban === 'Procession' && s2.led.mast.penance.lv === 1, l);
@@ -81,7 +85,10 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
       G.sim.emit('parry', { a: 0, x: 0, z: 0 });
       adv(1);
     }
-    return document.querySelector('#ban-a').textContent;
+    let ban = '';
+    for (let i = 0; i < 700 && ban !== 'The Unfinished Sword'; i++)
+      (adv(1), (G.sim.p.hp = 100), (ban = document.querySelector('#ban-a').textContent));
+    return ban;
   });
   ok('eight parries find the last sword', u === 'The Unfinished Sword' && (await kv(p)).led.blades.includes('stub'), u);
 }

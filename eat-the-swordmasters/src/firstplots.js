@@ -29,7 +29,7 @@ export const QUARTERS = {
 };
 // who lives where. [quarter, x, z on a wide screen, x, z on a tall one]
 export const HOMES = {
-  cook: ['fire', -8.6, -1.6, -5.4, -2.6],
+  cook: ['fire', -8.6, -0.9, -5.4, -2.6],
   abbot: ['fire', -9.6, 4.6, -5.3, 3.5],
   first: ['fire', -11.4, 1.0, -5.6, 7.0],
   toad: ['school', 9.4, 5.3, 4.9, 3.9],
@@ -54,7 +54,7 @@ export const HOMES = {
 const FIXED = {
   wide: {
     pitch: 0.62, far: -21, sun: [-6.5, 6.4], see: [10.9, 8.3], come: [1.3, 4.5],
-    stair: [0, -7.5], blades: [5.3, -5.7, 1.12], gong: [-3.7, -6.0], larder: [-7.3, -5.2], post: [10.6, -4.6],
+    stair: [0, -7.5], blades: [5.3, -5.7, 1.12], gong: [-3.7, -6.0], larder: [-8.9, -5.5], post: [10.6, -4.6],
     fire: [-5.6, 0.5], school: [8.1, -1.6], spare: [1.6, 4.0], writing: [0.3, -1.0],
     cord: [-3.6, -2.9], pool: [-1.0, 3.2], plank: [-2.8, 7.9],
     tents: [[-11.0, -4.8], [13.2, 7.0], [-12.0, 8.0]], lights: [[2.6, 3.4], [-3.6, 5.6], [11.6, -1.4], [-10.9, -1.2], [17.2, -0.6]],
