@@ -92,8 +92,8 @@ export const Tricks = {
   _onTo(yaw, v, vy, wide, most, add) {
     const p = this.pos, w = Math.max(wide, this.E.eye); for (const L of this.F.loose) {
       if (!L.of.wake || this.F.looseAt(p.x, p.z, p.y) === L) continue; const dx = L.x - p.x, dz = L.z - p.z, D = Math.hypot(dx, dz), up = L.y - p.y; if (D > 6.5 || D < 0.5 || up > (vy * vy) / (2 * GRAV) + 0.36 || up < -3) continue;
-      const a = wrap(Math.atan2(dx, dz) - yaw); if (Math.abs(a) > w) continue; const q = vy * vy - 2 * GRAV * up, t = (vy + Math.sqrt(Math.max(0, q))) / GRAV, r = Math.min(L.hw, L.hd) * 0.7, at = (d) => d / t; let d = D; if (at(d) > v * most) d = D - r; if (at(d) > v * most * 1.04) continue; if (at(d) < v * 0.5 && D < v * 0.5 * t) d = Math.min(D + r, v * 0.5 * t);
-      add(Math.abs(a) * 0.9 + D * 0.05 - 0.45 + Math.max(0, -up - 0.8) * 0.4, { yaw: yaw + a, v: Math.max(0.9, at(d)), vy, gap: true, r: { ok: true, on: L.of, h: L.y, d, t, gap: true, firm: true } });
+      const a = wrap(Math.atan2(dx, dz) - yaw); if (Math.abs(a) > w || (L.of === this.cameOff && Math.abs(a) > 0.2)) continue; const q = vy * vy - 2 * GRAV * up, t = (vy + Math.sqrt(Math.max(0, q))) / GRAV, r = Math.min(L.hw, L.hd) * 0.7, at = (d) => d / t; let d = D; if (at(d) > v * most) d = D - r; if (at(d) > v * most * 1.04) continue; if (at(d) < v * 0.5 && D < v * 0.5 * t) d = Math.min(D + r, v * 0.5 * t);
+      add(Math.abs(a) * 0.9 + D * 0.05 - 0.9 + Math.max(0, -up - 0.8) * 0.4, { yaw: yaw + a, v: Math.max(0.9, at(d)), vy, gap: true, r: { ok: true, on: L.of, h: L.y, d, t, gap: true, firm: true } });
     }
   },
   /** A little short of one, or beside it: a foot or a hand finds the edge. */
