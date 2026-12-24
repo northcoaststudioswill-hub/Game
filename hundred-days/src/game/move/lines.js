@@ -51,7 +51,7 @@ function mark(k, x, y, z, yaw, post = true) { k.at(x, y, z, yaw, () => { if (pos
 export function cityPieces(W, R) {
   const k = W.k, O = W.obstacles, S = W.solids, at = (i, lx, lz) => { const s = S[i]; return [s.x + s.c * lx + s.s * lz, s.z - s.s * lx + s.c * lz]; };
   // the builders on the corner of the east street never came back for their irons
-  arm(k, R, [19.7, -3.62], [-0.12, 1], 2.3, 2.6, { cloth: '#b5523f' }); arm(k, R, [22.2, -4.35], [-0.12, 1], 2.4, 3.5, { cloth: '#d29a3e' }); arm(k, R, [24.6, -5.1], [-0.12, 1], 2.5, 4.4, { cloth: '#48727a' });
+  arm(k, R, [19.7, -3.62], [-0.12, 1], 2.85, 2.6, { cloth: '#b5523f' }); arm(k, R, [22.2, -4.35], [-0.12, 1], 2.85, 3.5, { cloth: '#d29a3e' }); arm(k, R, [24.6, -5.1], [-0.12, 1], 2.9, 4.4, { cloth: '#48727a' });
   stage(k, R, 27.5, -4.15, [-1, 0], 2.3, 1.5, 4.8); mark(k, 18.0, 0, -2.62, PI * 1.5 + 0.3);
   // from the mast, on over the rug bar and one more
   { const a = 1.02, c = Math.cos(a), s = Math.sin(a), m = 9.75, h = 0.95; bar(k, R, V(c * m + s * h, 2.5, s * m - c * h), V(c * m - s * h, 2.5, s * m + c * h), 'rail', { obstacles: O, cloth: '#5d7f5c' }); }
