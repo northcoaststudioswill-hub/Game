@@ -4,7 +4,7 @@ import { bot, SKILL, run as hunt } from './bot.mjs';
 import * as U from '../src/upper.js';
 import * as Up from '../src/uppersim.js';
 import * as Fg from '../src/forge.js';
-import { claim, resolve } from '../src/run.js';
+import { claim, resolve, ease } from '../src/run.js';
 import { off } from '../src/roadsim.js';
 import { landing } from '../src/tides.js';
 import { tally, add } from '../src/deeds.js';
@@ -101,7 +101,7 @@ export function climb(skill, diff, seed, o = {}) {
     for (;;) {
       if (o.tape) sim.tape = new Tape(() => run);
       const H = o.tape && new Hunt(run, sim);
-      sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
+      ease(sim, fell);
       sim.ev.length = 0;
       start();
       const b = upbot(sim, SKILL[skill], R),

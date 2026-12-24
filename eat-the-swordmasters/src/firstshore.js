@@ -99,9 +99,10 @@ export class About {
   } // prettier-ignore
   // worth having once there is more than you can see from where you are standing
   get useful() {
-    return this.S.things.filter((t) => !/^(blade_|way_)/.test(t.id)).length > 7;
+    return this.S.things.filter((t) => !/^(blade_|way_)/.test(t.id)).length + this.S.late.length > 7;
   }
   open() {
+    while (this.S.late.length) this.S.tardy(); // everybody, by the time there is a list of them
     const main = this.main,
       btn = (n, t, c = '') => {
         const b = el('button', c, n);
@@ -132,24 +133,28 @@ export class About {
       p = S.sim().p,
       W = innerWidth,
       H = innerHeight,
-      main = this.main,
-      put = [];
-    const b = this.b,
-      use = this.useful;
-    if (b.hidden === use) b.hidden = !use;
-    b.classList.toggle('off', !!open);
-    const key = I.device === 'kb' ? 'Tab' : I.device === 'pad' ? I.LABEL.pad.swap : '';
-    if (b.lastChild.textContent !== key) b.lastChild.textContent = key;
+      put = [],
+      b = this.b;
+    // who matters, and whether there is a list worth having, does not change from one frame to the next
+    if (!(this.beat = ((this.beat || 0) + 1) % 10) || this.on !== dots) {
+      this.on = dots;
+      this.top = this.main;
+      const use = this.useful,
+        key = I.device === 'kb' ? 'Tab' : I.device === 'pad' ? I.LABEL.pad.swap : '';
+      if (b.hidden === use) b.hidden = !use;
+      if (b.lastChild.textContent !== key) b.lastChild.textContent = key;
+    }
+    if (this.shut !== !!open) b.classList.toggle('off', (this.shut = !!open));
+    if (open) return;
+    const main = this.top;
     for (const { t, d } of dots) {
       const top = t.id === main;
       if (!top && !d.classList.contains('on')) continue;
       const q = S.proj(t.x, t.h, t.z),
         off = q[0] < 24 || q[0] > W - 24 || q[1] < 30 || q[1] > H - 10;
-      d.classList.toggle('main', top);
-      d.classList.toggle('off', top && off);
-      d.classList.toggle('away', !top && off);
+      const c = top ? (off ? 'on main off' : 'on main') : off ? 'on away' : hypot(t.x - p.x, t.z - p.z) > 6 ? 'on dim' : 'on';
+      if (d.className !== c) d.className = c;
       if (!top && off) continue;
-      d.classList.toggle('dim', !top && hypot(t.x - p.x, t.z - p.z) > 6);
       if (top && off) {
         // at the edge of the picture, pointing the way
         const cx = W / 2,
@@ -173,6 +178,5 @@ export class About {
       u = $('sh-up'),
       off = a[1] < 40 || a[0] < 20 || a[0] > W - 20;
     u.style.transform = `translate(${clamp(a[0], 40, W - 40).toFixed(1)}px,${(min(H - 200, max(off ? (S.tall ? 178 : 112) : 74, a[1])) + 4 * sin(S.clock0 * 3)).toFixed(1)}px)`;
-    u.style.opacity = open ? 0 : 1;
   }
 }

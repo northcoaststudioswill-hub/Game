@@ -55,11 +55,11 @@ if (part('help')) {
     }
   ok('every blow still lands at the end of its glint', n > 100 && !late, [n, late]);
   ok('and with all the help there is that is a third longer', Math.abs(T[1] / T[0] - 1.34) < 0.01, T);
-  ok('no help is the same fight as ever', (() => {
+  ok('no help is the same fight as ever, where there are no circles', (() => {
     const run = (f) => {
       const s = new Sim({ seed: 9 });
       f(s);
-      s.startMaster('cook', 1);
+      s.startMaster('reed', 1);
       for (let i = 0; i < 900; i++) s.step({ mx: Math.sin(i / 30), mz: 0, aim: null, atk: i % 20 === 0 });
       return JSON.stringify([s.p.x, s.p.hp, s.enemies[0].hp, s.seed]);
     };

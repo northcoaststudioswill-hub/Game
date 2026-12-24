@@ -627,6 +627,7 @@ const grow = new Home({
 });
 shore.kept = grow;
 shore.shows = (k) => wide.shows(k);
+shore.slowly = () => lean();
 // what depths.js may touch. It is told: ask, began, room, master, table, prize, met, won, clear, kneel, event, draw, build, shoreStep
 const depths = new Depths({
   scene,
@@ -3531,13 +3532,15 @@ function sims(dt) {
   }
 }
 // what a frame is worth. The fight moves in sixtieths, so a screen that asks for more than that only gets hotter; a paused picture is
-// drawn once; and a menu nobody has touched for a while is drawn half as often
+// drawn once; and a menu nobody has touched for a while is worked out half as often (frame, below)
+let napped = 0, // frames, counted, and the time that went by in the ones that were slept through
+  owed = 0;
 let drawn = 0, // how many frames in a row have left the picture alone
   quietT = 0;
 const worth = () => {
   if (paused && !ring.on && panel !== 'ph') return drawn++ < 2; // a replay or a picture being made moves by itself
   drawn = 0;
-  return !(panel && quietT > 4) || (hudT & 1) === 0;
+  return true;
 };
 const woke = () => (quietT = drawn = 0);
 for (const k of ['pointerdown', 'pointermove', 'keydown', 'resize']) addEventListener(k, woke, { passive: true });
@@ -3551,8 +3554,29 @@ function frame(now) {
   if (raw < 0.0101) return;
   last = now;
   quietT += raw;
-  const dt = Math.min(0.05, Math.max(0.001, raw)),
+  // most of a battery goes on frames in which nothing happens. While nobody has touched anything, only some of them are worked out at all:
+  // one in five while it is paused, one in three once a menu or the shore has been left alone for a while, one in two before that
+  const nap = ring.on
+    ? 1
+    : paused
+      ? drawn > 2 && quietT > 0.4
+        ? 5
+        : 1
+      : mode === 'fight'
+        ? 1
+        : quietT > 30
+          ? 3
+          : panel && quietT > 4
+            ? 2
+            : 1;
+  napped = (napped + 1) % 60;
+  if (napped % nap) {
+    owed += raw;
+    return shell.beat();
+  }
+  const dt = Math.min(0.05, Math.max(0.001, raw + owed)),
     now0 = performance.now();
+  owed = 0;
   step(dt, !worth());
   if (document.visibilityState === 'visible' && pace.frame(raw)) {
     resize();

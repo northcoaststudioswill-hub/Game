@@ -139,6 +139,11 @@ export class Sim {
   emit(k, d) {
     this.ev.push({ k, ...d });
   }
+  // A fight on the stair, from now on: circles burn a tenth longer, whatever follows them waits until you could be out of them, and nobody
+  // begins with no wind-up at all. Trials, and fights written down before there was any of this, are as they were
+  get fair() {
+    return this.firstH !== undefined;
+  }
   get glint() {
     return GLINT * this.diff.glint * (1 + GIVE.glint * (this.firstH || 0));
   }
@@ -1544,7 +1549,10 @@ export class Sim {
         you.x -= Math.sin(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
         you.z -= Math.cos(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
       }
-      const pre = s.pre * (e.master && e.phase > 1 && !d.even ? 0.92 : 1) * (A.i ? 1 : 1 + GIVE.pre * (this.firstH || 0));
+      const pre =
+        (A.i || !this.fair || !s.shape ? s.pre : Math.max(0.18, s.pre)) *
+        (e.master && e.phase > 1 && !d.even ? 0.92 : 1) *
+        (A.i ? 1 : 1 + GIVE.pre * (this.firstH || 0));
       if (s.feint && e.t >= pre) {
         // all of the wind-up and none of the glint. The ground never lies about it
         e.st = 'rec';
@@ -1639,7 +1647,8 @@ export class Sim {
       const L = A.str.steps;
       let n = A.i + 1;
       while (n < L.length && L[n].need && !A.hit) n++;
-      if (e.t >= (A.hit && s.recHit != null ? s.recHit : s.rec) + (A.par && n >= L.length ? 0.35 : 0)) {
+      const rec = A.hit && s.recHit != null ? s.recHit : s.zones && n < L.length && this.fair ? Math.max(0.5, s.rec) : s.rec;
+      if (e.t >= rec + (A.par && n >= L.length ? 0.35 : 0)) {
         if (n < L.length) {
           A.i = n;
           A.s = L[n];
@@ -1831,7 +1840,7 @@ export class Sim {
           z: clamp(p.z + Math.cos(a) * r, -this.A.z, this.A.z),
           r: s.zones.r,
           t: 0,
-          T: G + 0.46 + i * 0.09 + GIVE.zone * (this.firstH || 0),
+          T: G + (this.fair ? 0.46 : 0.36) + i * 0.09 + GIVE.zone * (this.firstH || 0),
           dmg: s.dmg * e.dmgK,
           e,
         });

@@ -144,7 +144,9 @@ export class Shore {
     this.from = o.from;
     this.keep = [G.uFog.value.clone(), G.uShCol.value.clone(), G.uOut.value.clone(), this.scene.background];
     document.body.dataset.place = 'shore';
+    this.coming = o.from || 'left';
     this.build();
+    this.coming = null;
     const p = this.sim().p,
       L = this.L;
     [p.x, p.z] = o.from === 'new' ? [0, L.stair[1] + 5.6] : L.come;
@@ -240,11 +242,21 @@ export class Shore {
     this.tidePost();
     if (Object.keys(c.ends).length && (!this.kept || this.kept.has('rush'))) this.gong();
     this.litter();
-    const led = this.led();
+    const led = this.led(),
+      p = this.sim().p,
+      you = !this.coming ? [p.x, p.z] : this.coming === 'new' ? [0, L.stair[1] + 5.6] : L.come,
+      apart = (x, z) => hypot(x - you[0], z - you[1]);
+    // Making a body takes a while, so on arriving whoever is far off is made afterwards, one at a time, when nobody is waiting for it.
+    // Not whoever something else is about to ask for by name
+    const now = new Set(['puppet', ...((this.act = T.moment(c)) ? this.act.m.who : []), this.story ? this.story.aim() : '']);
+    this.late = [];
     for (const k of Object.keys(MASTERS)) {
       const at = L[k] || L.spare;
-      if (c.is(k)) this.move(k, at);
-      else if (T.isGone(this.S, led, k)) this.gone(k, at);
+      if (c.is(k)) {
+        if (this.coming && apart(...at) > 13 && !now.has(k))
+          (this.late.push([k, at]), this.free.push({ x: at[0], z: at[1], r: 1.7 }));
+        else this.move(k, at);
+      } else if (T.isGone(this.S, led, k)) this.gone(k, at);
     }
     this.grow();
     this.stage();
@@ -254,6 +266,7 @@ export class Shore {
     this.bake();
     this.prints();
     this.fit();
+    this.babes = [...this.actors].sort((a, b) => apart(a.x, a.z) - apart(b.x, b.z));
     this.dots = this.things
       .filter((t) => t.talk)
       .map((t) => {
@@ -264,10 +277,23 @@ export class Shore {
       });
     this.fresh();
   }
+  // one of the ones who were too far off to be worth waiting for
+  tardy() {
+    const [k, at] = this.late.shift(),
+      n = this.actors.length,
+      A = this.move(k, at);
+    this.babes = this.actors.slice(n);
+    const d = document.createElement('i');
+    d.append(document.createElement('u'), document.createElement('u'), document.createElement('u'));
+    this.marks.append(d);
+    this.dots.push({ t: A.thing, d });
+    this.bake();
+    this.fresh();
+  }
   fresh() {
     this.c = this.ctx();
     if (this.story) this.story.fc = null;
-    this.dots.forEach(({ t, d }) => d.classList.toggle('on', !!t.new && t.new()));
+    this.dots.forEach(({ t, d }) => (d.className = t.new && t.new() ? 'on' : ''));
   }
   put(geo, m, x, y, z, o = {}) {
     const q = part(geo, m, { p: [x, y, z], ...o });
@@ -289,7 +315,12 @@ export class Shore {
     }
     this.still.forEach((s) => s.q.geometry.dispose());
     this.still = [];
-    B.forEach(({ L, s }) => this.g.add(part(merge(L), s.m, { out: s.o.out, sh: s.o.sh })));
+    B.forEach(({ L, s }) => {
+      const m = part(merge(L), s.m, { out: s.o.out, sh: s.o.sh });
+      this.g.add(m);
+      // it is never going anywhere, so where it is need not be worked out again
+      m.traverse((o) => (o.updateMatrix(), (o.matrixAutoUpdate = false)));
+    });
   }
   thing(o) {
     this.things.push(o);
@@ -1214,7 +1245,6 @@ gl_FragColor=vec4(q,1.);}`,
   }
   // if two of them have something to say to each other, they are standing together when you arrive
   stage() {
-    this.act = T.moment(this.c);
     if (!this.act) return;
     const [lead, ...G2] = this.act.m.who.map((k) => this.who(k));
     if (!lead) return (this.act = null);
@@ -1829,14 +1859,29 @@ gl_FragColor=vec4(q,1.);}`,
     const p = this.sim().p,
       t = G.uT.value;
     for (const f of this.run) f(t, dt);
+    this.tick0 = ((this.tick0 || 0) + 1) % 6;
     for (const A of this.actors) {
       A.act && !(A.guest && A.k !== 'puppet' && A.k !== 'lamp') && A.act(t, dt);
+      // the first time anybody is drawn is the slowest there will ever be, so they come two at a time, the nearest first
+      if (!A.born && this.babes.indexOf(A) > 1) {
+        A.w.visible = A.w.matrixWorldAutoUpdate = false;
+        continue;
+      }
       // whoever is out of the picture is neither moved nor drawn
       const near = !A.born || this.inView(A.x, A.z, 3.4);
-      if (A.w.visible !== near && A.born) A.w.visible = near;
-      if (near && (!A.freeze || !A.born)) A.update(A.freeze ? 0.001 : dt);
+      if (A.w.visible !== near) A.w.visible = A.w.matrixWorldAutoUpdate = near;
+      // on a slow machine whoever you are not standing next to moves in twos and threes, which at that size nobody can see
+      A.owed = (A.owed || 0) + dt;
+      const n = this.slowly ? this.slowly() : 0,
+        far = n && !this.say0 && hypot(A.x - p.x, A.z - p.z) > 5.5;
+      if (near && (!A.freeze || !A.born) && (!far || (this.tick0 + (A.nth ||= this.actors.indexOf(A) + 1)) % (n + 1) === 0)) {
+        A.update(A.freeze ? 0.001 : min(0.05, A.owed));
+        A.owed = 0;
+      }
       A.born = 1;
     }
+    if (this.babes.length) this.babes = this.babes.slice(2);
+    else if (this.late.length) this.tardy();
     let lo = 0;
     for (const q of this.trace) if (hypot(q.x - p.x, q.z - p.z) < 2.3) lo = 0.34;
     this.low = damp(this.low, lo, 4, dt);
@@ -1885,7 +1930,7 @@ gl_FragColor=vec4(q,1.);}`,
     tag.classList.toggle('on', !!n);
     // a mark over whoever has something new, a gold one over whoever matters today, and the way up (firstshore.js)
     if (this.about) this.about.marks(this.dots, open);
-    this.marks.style.opacity = open ? 0 : 1;
+    if (this.dim !== !!open) $('sh-up').style.opacity = this.marks.style.opacity = (this.dim = !!open) ? 0 : 1;
     if (this.nameT > 0 && (this.nameT -= dt) <= 0) $('sh-name').className = '';
     if (open) $('sh-name').className = '';
     this.quip = max(0, (this.quip || 0) - dt);
