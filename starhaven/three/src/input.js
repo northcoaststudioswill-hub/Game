@@ -40,13 +40,13 @@
     document.querySelectorAll('.btn').forEach(b => {
       const act = b.dataset.act;
       b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); S.audio.unlock(); setTouch(); I.use('touch'); b.classList.add('dn'); I.held[act] = true; if (S.ui.key(act)) return; if (act === 'swap') { if (S.paint) S.paint.cycle(1); return; } I.press(act); });
-      const up = () => { b.classList.remove('dn'); I.held[act] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+      const up = () => { b.classList.remove('dn'); I.held[act] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); b.addEventListener('lostpointercapture', up);
     });
     function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } I.use('touch'); }
     I.setTouch = setTouch;
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) setTouch();
     stage.addEventListener('pointerdown', e => {
-      S.audio.unlock(); if (S.ui.blocking()) { S.ui.tap(); return; }
+      S.audio.unlock(); if (S.ui.blocking() && !(e.pointerType === 'touch' && S.ui.remark())) { if (e.pointerType === 'touch') S.ui.touch(e); else S.ui.tap(); return; }   // (a remark on a phone: the finger is for moving, and she goes on talking)
       if (e.pointerType === 'touch') {
         setTouch();
         if (e.clientX < window.innerWidth * 0.45 && stick.id === null) {

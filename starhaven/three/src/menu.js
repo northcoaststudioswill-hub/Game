@@ -75,7 +75,7 @@
         + row('devOn', 'Developer options', onoff(S.dev && S.dev.on), 'Adds a DEV tab: warps, god mode, fly, game speed, time of day, enemies, wireframe. Also the ` key, or View on a controller');
     }
     return row('largeText', 'Larger text', onoff(s.largeText)) + row('contrast', 'High-contrast dialogue', onoff(s.contrast)) + row('calm', 'Calmer effects', onoff(s.calm), 'Much less screen shake, flashing and glow')
-      + row('holdSkip', 'Hold to skip dialogue', onoff(s.holdSkip), 'Keep a finger (or the key) down to run through lines');
+      + row('holdSkip', 'Hold to skip dialogue', onoff(s.holdSkip), 'Keep the talk key or button down to run through lines (on a touch screen, tap for each line)');
   }
   // ---- the feedback report: where they are, how it runs on this device, what went wrong. Nothing leaves the
   // device unless they copy it and send it themselves.

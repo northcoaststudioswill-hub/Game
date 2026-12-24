@@ -72,7 +72,7 @@
   // the button for a prompt, on whatever she is being played with
   U.glyph = act => { const d = S.input.device; if (d === 'touch') return ''; const P = { interact: '<k class="pa">A</k>', attack: '<k class="px">X</k>', dodge: '<k class="pb">B</k>', bow: '<k class="py">Y</k>', paint: '<k>LB</k>', lock: '<k>RB</k>' }, K = { interact: '<k>E</k>', attack: '<k>J</k>', dodge: '<k>K</k>', bow: '<k>B</k>', paint: '<k>Q</k>', lock: '<k>Tab</k>' }; return (d === 'pad' ? P : K)[act] || ''; };
   // while anyone is talking (or the story has the camera), the action buttons step aside
-  U.syncTalk = () => document.body.classList.toggle('talking', !!(pending || typing || choosing || pageDone || (S.story && S.story.busy && !(S.flight && S.flight.on))));   /* in the flight the controls stay: she is steering */
+  U.syncTalk = () => { const r = remark(), B = document.body.classList; B.toggle('remark', r); B.toggle('talking', !(r && B.contains('touch')) && !!(pending || typing || choosing || pageDone || howDone || (S.story && S.story.busy && !(S.flight && S.flight.on)))); };   /* in the flight the controls stay: she is steering */
   const PICK = { interact: 1, attack: 1, dodge: 1 }, MOVE = { up: -1, left: -1, down: 1, right: 1 };
   U.key = function (act) {
     if (act === 'dev') { if ($('menu').classList.contains('show') && S.menu.tab === 'dev') U.menu(false); else if ($('title').hidden && S.dev) S.dev.open(); return true; }   // the controller's View button, with developer options on
@@ -122,8 +122,8 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
       for (const w of bits) { if (!w.trim()) { el.appendChild(document.createTextNode(w)); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = w; s.style.animationDelay = (gap * k++) + 'ms'; el.appendChild(s); } if (!gap) el.classList.add('now'); else el.classList.remove('now');
       await new Promise(res => {
         let tm = 0; claim(res); const mine = typing = { done: () => { clearTimeout(tm); el.classList.add('now'); typing = null; pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
-          else if (S.settings.autoAdvance || remark()) { const go = () => { if (S.paused) return setTimeout(go, 300); if (pending === res && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, 1500 + beats[i].length * 42); } } };
-        tm = setTimeout(() => typing === mine && mine.done(), S.test && S.test.auto ? 40 : gap * k + (gap ? 260 : 20)); });
+          else if (S.settings.autoAdvance || remark()) { const go = () => { if (S.paused) return setTimeout(go, 300); if (pending === res && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, 2200 + beats[i].length * 62); } } };
+        tm = setTimeout(() => typing === mine && mine.done(), S.test && S.test.auto ? 40 : gap * k + (gap ? 260 : 20)); U.syncTalk(); });
     }
   }
   // a line of dialogue: typed out, then a tap to go on
@@ -163,8 +163,8 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
           if (pace && at != null) { if (at < 0 && performance.now() - t0 < 900) return; i = at < 0 ? i + 0.6 : Math.max(i, Math.ceil(at * rate * 1.12) + 1); } else i += per; } else i += per;   /* the words come as they are said, never far ahead of her */
         i = Math.max(1, i); el.textContent = text.slice(0, Math.floor(i)); if (!vo && i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) me.done(); };
       claim(res); const iv = setInterval(step, 22), me = typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; const hush = () => { if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } }; if (vo && S.voice.left() > 0) S.voice.whenDone(hush); else hush(); pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
-        else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && S.voice.left() > 0) return setTimeout(go, S.voice.left() * 1000 + 350); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, vo && S.voice.left() > 0 ? S.voice.left() * 1000 + 450 : 1400 + text.length * 38); } } };   // auto-advance, if chosen; and a passing remark always
-      if (S.test && S.test.auto) setTimeout(() => typing === me && me.done(), 40);
+        else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && S.voice.left() > 0) return setTimeout(go, S.voice.left() * 1000 + 350); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, vo && S.voice.left() > 0 ? S.voice.left() * 1000 + 450 : 2000 + text.length * 58); } } };   // auto-advance, if chosen; and a passing remark always
+      if (S.test && S.test.auto) setTimeout(() => typing === me && me.done(), 40); U.syncTalk();
     });
   };
   // a choice: the options as buttons under the last line
@@ -255,11 +255,14 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
   };
   function wire() {
     // (the pause menu's buttons are handled in src/menu.js)
-    // hold to skip: keep a finger on the words (or the talk key down) and the lines run past
-    let holdT = 0; $('dialog').addEventListener('pointerdown', () => { U.holding = true; holdT = performance.now(); }); window.addEventListener('pointerup', () => { U.holding = false; });
-    setInterval(() => { if (!S.settings.holdSkip || !$('dialog').classList.contains('show') || choosing) return; const I = S.input, held = (U.holding && performance.now() - holdT > 450) || (I.held && I.held.interact) || (I.talkT && performance.now() - I.talkT > 550); if (held && !S.paused) U.tap(); }, 140);
+    // hold to skip: keep the talk key or button down and the lines run past. Never by finger: a finger rests, and slides, and a
+    // phone does not always say when it is lifted, so on glass every line waits for a tap of its own
+    setInterval(() => { U.syncTalk(); if (!S.settings.holdSkip || !$('dialog').classList.contains('show') || choosing) return; const I = S.input; if (I.talkT && performance.now() - I.talkT > 550 && !S.paused) U.tap(); }, 140);
     // tapping the words themselves goes on, as well as tapping the picture
-    $('dialog').addEventListener('pointerdown', e => { if (choosing || e.target.closest('.choice')) return; e.preventDefault(); U.tap(); });
+    $('dialog').addEventListener('pointerdown', e => { if (choosing || e.target.closest('.choice')) return; if (e.pointerType === 'touch') { U.touch(e); return; } e.preventDefault(); U.tap(); });
+    // on glass: a tap is a finger put down and lifted again in the same place, and not the second of a stutter
+    let dn = null, last = 0; U.touch = e => { dn = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; };
+    window.addEventListener('pointerup', e => { const d = dn; if (!d || e.pointerId !== d.id) return; dn = null; const t = performance.now(); if (t - d.t > 700 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || t - last < 280) return; last = t; if (!choosing) U.tap(); }); window.addEventListener('pointercancel', () => { dn = null; });
     $('page').addEventListener('pointerdown', e => { e.preventDefault(); U.tap(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();

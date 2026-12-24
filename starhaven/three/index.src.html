@@ -374,6 +374,8 @@ body.large-text { --r: clamp(22px, calc(12.5px + min(1.02vw, 1.82vh)), 50px); }
 body:has(#dialog.narr.show) #bars::after { height: 26vh; background: linear-gradient(transparent, rgba(5,4,12,.72) 45%, #05040c 88%); }
 body:has(#dialog.narr.show) #menu-btn { opacity: .28; } body.cine #menu-btn { transition: opacity .4s; }
 body:has(#dialog.narr.show) #toast { opacity: 0 !important; }
+/* a passing remark on a phone: the words go up out of the way, and the buttons stay under her thumbs */
+body.touch.remark #dialog { top: calc(max(10px, env(safe-area-inset-top)) + 64px); bottom: auto; max-height: 30vh; }
 </style>
 </head>
 <body class="titling">
