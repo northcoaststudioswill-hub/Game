@@ -98,10 +98,17 @@ const newRun = (R, open = whole, seen) => {
     by.push(n);
   }
   ok(
-    'none of it in the first two hunts, never more than two in one, and all of it in the end',
-    !by[0] && !by[1] && by.every((n) => n < 3) && W.every((k) => has(p, k)),
+    'none of it in the first two hunts, never more than two in one (three after an ending), and all of it in the end',
+    !by[0] && !by[1] && by.every((n, h) => n < (h > 4 ? 4 : 3)) && W.every((k) => has(p, k)),
     by.join(' '),
   );
+}
+// ---------------------------------------------------------------- gone quiet in the grass, and then upstairs
+{
+  const S = new Sim({ seed: 5 });
+  Object.assign(S, { whid: { x: 3, z: 3, vx: 0, vz: 0, r: 0.5 }, whidT: 1 });
+  S.startMaster('toad', 0, null);
+  ok('nobody is still hidden when the next fight begins', !S.whid && !S.whidT);
 }
 // ---------------------------------------------------------------- the rooms
 {

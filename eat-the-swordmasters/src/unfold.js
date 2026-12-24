@@ -29,6 +29,7 @@ export const STEPS = [
   // the scabbard has been put out to air, and there is a light on in it (pell*.js). For anybody who has met it a time or two and been to the top. Whole
   // lives were lived without it when this asked for more: it is as big as everything else here put together, so it does not wait behind small things
   { id: 'pellrun', at: 'home', since: 3, when: (c) => c.ended && c.homes >= 8 && deaf((c.led || {}).pell, 'n') >= 2 },
+  { id: 'leve', at: 'home', since: 3, when: (c) => c.homes >= 4 }, // evenings
   { id: 'finds', at: 'home', when: (c) => c.homes >= 3 },
   { id: 'wear', at: 'home', when: (c) => c.homes >= 4 },
   // a longer stair, a piece at a time (wide*.js). Each of these is its own idea, and none of them needs explaining before it happens
@@ -45,7 +46,6 @@ export const STEPS = [
   { id: 'lslate', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.room >= 1 },
   { id: 'wfolk2', at: 'room', since: 3, when: (c) => c.homes >= 6 && c.has('wfolk') && c.floor >= 1 },
   { id: 'wswords', at: 'home', since: 3, when: (c) => c.homes >= 5 && c.has('sword') }, // empty places on the log, and how each is filled
-  { id: 'leve', at: 'home', since: 3, when: (c) => c.homes >= 4 }, // evenings
   { id: 'ltide', at: 'home', since: 3, when: (c) => c.homes >= 3 }, // something different on the sand each day (live*.js)
   { id: 'ltin', at: 'home', since: 3, when: (c) => Object.keys(((c.led || {}).live || {}).pins || {}).length > 0 }, // only for somebody who has found something
   { id: 'llight', at: 'home', since: 3, when: (c) => !!((c.led || {}).tale || {}).top }, // after the last ending: somewhere to put a light

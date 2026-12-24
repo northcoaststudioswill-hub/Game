@@ -188,6 +188,8 @@ export class Sim {
     this.risen = [];
     this.anchor = null;
     this.wst = []; // what stands about: wideground.js
+    this.whid = null; // nobody is still hidden from a fight that is over
+    this.whidT = 0;
     this.wpud = [];
     const p = this.p;
     Object.assign(p, {

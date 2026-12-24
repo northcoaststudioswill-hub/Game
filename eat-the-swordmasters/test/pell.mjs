@@ -86,9 +86,16 @@ if (part('tables')) {
     dud,
   );
   // nobody meets it early
-  const c = { homes: 40, ended: true, hp: 1, led: { pell: { n: 4 }, tale: { arc: { pell: { i: 5 } } } }, tale: null },
+  const c = { homes: 8, ended: true, hp: 1, led: { pell: { n: 2 } }, tale: null },
     S = STEPS.find((s) => s.id === 'pellrun');
-  ok('it is the last thing to turn up, and only after Pell has said all of it', !S.when(c) && S.when({ ...c, led: { ...c.led, pell: { n: 5 } } }) && !S.when({ ...c, led: { pell: { n: 9 }, tale: { arc: { pell: { i: 3 } } } } }) && !S.when({ ...c, ended: false, led: { pell: { n: 9 }, tale: { arc: { pell: { i: 5 } } } } })); // prettier-ignore
+  ok(
+    'it turns up after an ending, for somebody who has met Pell a time or two, and not before',
+    S.when(c) &&
+      !S.when({ ...c, led: { pell: { n: 1 } } }) &&
+      !S.when({ ...c, homes: 7 }) &&
+      !S.when({ ...c, ended: false }) &&
+      !S.when({ ...c, led: {} }),
+  );
   void next;
   void blank;
 }

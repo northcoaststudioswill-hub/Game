@@ -92,8 +92,8 @@ const L = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-sword
 const shut = (p) => p.evaluate(() => [__ets.mode, __ets.panel]);
 
 if (part('find')) {
-  // before Pell has said all of it, there is nothing there
-  let p = await go({ tutDone: 1, ends: { school: 1 }, led: { m: mets, blades: ['drowned'], pell: { n: 2 }, deeds: { hunt: 6 }, pace: { v: 1, rooms: 60, homes: 8, all: 3, open: {}, last: 1 } } }); // prettier-ignore
+  // before Pell has been met a time or two, there is nothing there
+  let p = await go({ tutDone: 1, ends: { school: 1 }, led: { m: mets, blades: ['drowned'], pell: { n: 1 }, deeds: { hunt: 6 }, pace: { v: 1, rooms: 60, homes: 8, all: 3, open: {}, last: 1 } } }); // prettier-ignore
   const early = await p.evaluate(() => {
     __ets.home({ from: 'new' });
     adv(90);
