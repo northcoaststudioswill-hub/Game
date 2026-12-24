@@ -90,6 +90,24 @@ if (part('words')) {
     return new Promise((r) => setTimeout(() => r(__ets.front.waiting), 300));
   });
   ok('it is only asked once for a page', sound === false);
+  // a tap right where a word is about to be
+  p = await page(MID, { front: true, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  await p.w(3);
+  const spot = await p.evaluate(() => {
+    const r = $('#b-cont').getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  });
+  await p.touchscreen.tap(...spot);
+  await p.w(40);
+  await p.waitForTimeout(100);
+  const tapped = await p.at();
+  await p.touchscreen.tap(...spot);
+  await p.w(90);
+  ok(
+    'a tap where a word turns up is not a tap on the word, and the next one is',
+    tapped === 'title' && (await p.evaluate(() => __ets.mode)) === 'fight',
+    tapped,
+  );
   // by a key, and by a pad
   for (const [how, f] of [
     ['a key', () => p.keyboard.press('KeyG')],
@@ -151,6 +169,7 @@ if (part('words')) {
   }
   ok('every word leads somewhere and back, by mouse, by keys and by pad, to where you were', !lost.length, lost.slice(0, 5));
   // the one standing there
+  await p.mouse.move(630, 4); // a mouse that is on a word is what it looks at, whatever the keys say
   const looks = await p.evaluate(() => {
     const L = [...document.querySelectorAll('#t-words .word')].filter((e) => e.offsetParent),
       q = __ets.stage.q,
@@ -430,6 +449,10 @@ if (part('alone')) {
   await p.w(30);
   await p.waitForTimeout(120);
   await p.w(30);
+  ok(
+    'and that was the press it was asking for',
+    !(await p.evaluate(() => __ets.front.waiting)) && (await p.isVisible('#b-cont')),
+  );
   ok('any press goes back, at once', back === 'title,title,false,false,,0.8', back);
   ok('and picks nothing', (await p.at()) === 'title');
   const now = await p.evaluate(() => JSON.stringify(__ets.store.get()));

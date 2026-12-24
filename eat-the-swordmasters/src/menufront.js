@@ -47,7 +47,18 @@ export class Front {
     on('b-cred', () => menu.open('credits'));
     const wake = (e) => this.touched(e);
     addEventListener('keydown', wake, true);
-    addEventListener('pointerdown', wake, true);
+    // a tap that began on nothing must not end on whichever word has turned up under it
+    addEventListener('pointerdown', (e) => (this.eat = wake(e)), true);
+    addEventListener(
+      'click',
+      (e) => {
+        if (!this.eat || !e.isTrusted) return;
+        this.eat = false;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      },
+      true,
+    );
     addEventListener('pointerdown', (e) => menu.on && menu.d.mouse && menu.d.mouse(e));
     addEventListener('pointermove', () => (this.idle = 0), { passive: true });
     addEventListener('resize', () => (this.gapK = ''));
@@ -133,6 +144,9 @@ export class Front {
   touched(e) {
     this.idle = 0;
     if (this.att) {
+      this.waiting = false;
+      this.c.shell.frontTouched = 1;
+      this.c.A.start();
       this.home0();
       if (e) (e.preventDefault(), e.stopPropagation());
       return true;
