@@ -60,7 +60,7 @@ const all=await p.evaluate(()=>STRINGS);for(const S of all.slice(1)){await setup
 }
 // 9. a landed jab can be followed sooner than a missed one
 if(on(9)){
-const follow=async list=>{await setup(list);return p.evaluate(()=>new Promise(res=>{const P=QB.player;P.combo=0;P.comboT=-9;QB.press('atk');let pr=false,n=0;const f=()=>{if(!pr&&P.state==='jab'&&P.st>.05){pr=true;QB.press('atk');}if(P.state==='cross')return res(P.lastJabSt);if(P.state==='jab')P.lastJabSt=P.st;if((pr&&P.state==='idle')||++n>400)return res(9);requestAnimationFrame(f)};f()}));};
+const follow=async list=>{await setup(list);await gt(.7);/* 8's mashing runs out first */await setup(list);return p.evaluate(()=>new Promise(res=>{const P=QB.player;P.combo=0;P.comboT=-9;QB.press('atk');let pr=false,n=0;const f=()=>{if(!pr&&P.state==='jab'&&P.st>.05){pr=true;QB.press('atk');}if(P.state==='cross')return res(P.lastJabSt);if(P.state==='jab')P.lastJabSt=P.st;if((pr&&P.state==='idle')||++n>400)return res(9);requestAnimationFrame(f)};f()}));};
 const fHit=await follow([[0,-19.3]]),fMiss=await follow([[0,-30]]);
 ok('a jab that lands is followed sooner than one that misses',fHit<fMiss-.05,`cross after ${fHit.toFixed(2)} s (hit) vs ${fMiss.toFixed(2)} s (miss)`);
 }

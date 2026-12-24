@@ -43,7 +43,7 @@ function standOff(e, d, toP) { if (d > TURN.ring + 1.6) return null; e.orb = e.o
 // ---- they don't all swing the same way twice, and some of them follow it with another
 const ALT = { side: 'long', long: 'side', low: 'side', chop: 'side', fist: 'fist', maul: 'side', butt: 'butt', mach: 'mach' };
 function swingPick(e) { const C = e.h.cast || castFor(e); if (!C) return; e.atk0 = e.atk0 || C.atk; const base = e.disarmed ? 'fist' : e.atk0; e.h.cast.atk = Math.random() < .4 ? ALT[base] || base : base; e.again = !e.T.poise && !e.T.ranged && !e.T.noFlinch && Math.random() < .3; }
-function swingAgain(e, d) { if (!e.again || d > e.T.reach + .6 || !e.alive) return false; e.again = false; e.h.cast.atk = ALT[e.h.cast.atk] || e.h.cast.atk; e.state = 'windup'; e.st = Math.max(0, e.T.windup - .4); e.struck = false; return true; } // .4 s to read the second one
+function swingAgain(e, d) { if (!e.again || d > e.T.reach + .6 || !e.alive) return false; e.again = false; e.h.cast.atk = ALT[e.h.cast.atk] || e.h.cast.atk; e.state = 'windup'; e.mv = null; e.st = Math.max(0, e.T.windup - .4); e.struck = false; return true; } // .4 s to read the second one
 
 // ---- somebody who's boxed before (the depot's chalk). Land a few and the arms go up: straights bounce off, and one comes back the moment the arms drop. A heavy, a shove or a knee opens them
 const COVER = { gap: 1.3, t: .95, soak: .12, opens: ['heavy', 'shove', 'knee', 'teep', 'takedown', 'throw', 'grapple', 'counter', 'roundhouse', 'lowkick'] };

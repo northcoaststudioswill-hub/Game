@@ -860,3 +860,14 @@ The lift ride up Spoke Seven starts at the Floor's nine tenths of a g and ends a
 - **Scenes given a camera:** Tobias at the round window (`bhShot`), and the Charter, up to Miriam (`ldShot`). A shot held with `SIDE.frame` now leans in slowly (`{ still: true }` stops it).
 - **Rebuilt:** the public in the inquiry's gallery, the suits on their hooks (`suit` in `06b`), the piers in the storm, the sleeper's bed inside the chamber, the big rock in the Litter.
 - **On screen:** nothing from the drop shows behind the end card or half under the film bars. In a narrow window the objective keeps clear of the panels.
+
+### Their side of it, and the street (24 Dec)
+- **Enemies have more than a swing** (`16e-their-side.js`): a front kick, a leg sweep, a shield bash, a leap, a grab and a feint, by who they are (`FOE_MOVES`). Each has its own windup, reach and poses (`CPOSE` rows ending A, B, H, F; legs in `kickLeg`). All of them can be rolled away from or countered. The Ox only adds the kick, and the prologue none.
+- **Held:** a grab needs a second man standing. Every press loosens it, four and she's out with an elbow. Do nothing for 2.4 s and she's thrown.
+- **They see it coming:** now and then the first blow finds nobody there. Never twice within seven seconds, never on the Ox.
+- **Nerves:** friends flinch when somebody goes down, and one in three gets angry. Badly hurt, they limp and hold their ribs. The last one of three or more may give up: hands up, then over to whoever's nearest on the floor. It counts as beaten and the fight ends.
+- **Before the fight** they're bent over something or looking the other way, and somebody hears her (`wakeTick`).
+- **Waiting their turn** they beckon, slap the bar into a palm or knock on the shield (`GST` has every gesture: `gest(h, 'nod')`).
+- **Allies** step in to him, keep an arm's length, and don't throw the same blow each time.
+- **The street** (`42d-street-life.js`): people nod to her, stop to talk in twos (09j's talking and listening, through `h.chat`), stroll together, carry crates and sacks, and children play tag. It has its own dice, so no level's dressing moved.
+- **Test:** `tests/their-side.cjs 8765`.

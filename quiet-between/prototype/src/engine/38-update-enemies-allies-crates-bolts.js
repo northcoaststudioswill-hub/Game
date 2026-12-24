@@ -4,7 +4,8 @@ const CROWD = { space: .95, push: 7, pushMax: 3.2, start: 14, stop: 20 }; window
 function attackers() { return enemies.filter(e => e.alive && (e.state === 'windup' || e.state === 'strike' || e.state === 'aim')).length; }
 function updateEnemy(e, dt) {
   if (ZG.on) { ZG.enemy(e, dt); return; } // no floor: they fly (37c)
-  e.st += dt; e.cd -= dt; e.wake -= dt; balanceTick(e, dt);
+  if (e.yield) { yieldTick(e, dt); return; } // he's had enough (16e)
+  e.st += dt; e.cd -= dt; e.wake -= dt; balanceTick(e, dt); hurtTick(e, dt); if (e.alive) noticeHer(e);
   const TG_ = e.alive ? enemyTarget(e) : { x: player.x, z: player.z, ally: null }, dx = TG_.x - e.x, dz = TG_.z - e.z, d = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), T = e.T;
   let sp = 0, mvA = toP;
   // physics: knockback arcs, gravity, walls
@@ -30,13 +31,14 @@ function updateEnemy(e, dt) {
   if (G.burn && e.alive && e.y === 0 && e.state !== 'down' && !e.burned) { e.burned = true; damageEnemy(e, T.poise ? 35 : 30, 0, 0, 0); if (e.alive) { e.state = 'stagger'; e.st = -.8; } }
   if (!e.alive) { e.state = 'down'; }
   else if (e.state === 'float') { e.yaw += e.spin * dt; }
-  else if (e.wake > 0) { e.yaw = toP; }
+  else if (e.wake > 0) { wakeTick(e, dt, toP); }
   else if (e.state === 'stagger') { if (e.st > .4) { e.state = 'idle'; e.cd = Math.max(e.cd, .4); } }
-  else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (e.st > T.windup) { e.state = 'strike'; e.st = 0; e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; SFX.swing(); } }
+  else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (feintTick(e)) { } else if (e.st > windupOf(e)) { e.state = 'strike'; e.st = 0; if (e.mv) moveGo(e, d); else { e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; } SFX.swing(); } }
   else if (e.state === 'strike') {
-    if (!e.struck && e.st > .08) { e.struck = true; if (d < T.reach + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) { if (TG_.ally) allyHurt(TG_.ally, T.dmg); else hurtPlayer(T.dmg, dx / (d || 1), dz / (d || 1)); } }
-    if (e.st > .35 && swingAgain(e, d)) { } else if (e.st > .35) { e.state = 'idle'; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
+    if (!e.struck && e.st > (e.mv ? e.mv.hit : .08)) { e.struck = true; if (d < reachOf(e) + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) { const dm = e.mv ? Math.max(3, Math.round(T.dmg * e.mv.d)) : T.dmg; if (TG_.ally) allyHurt(TG_.ally, dm); else if (hurtPlayer(dm, dx / (d || 1), dz / (d || 1)) && e.mv) moveLand(e, dx / (d || 1), dz / (d || 1)); } }
+    const du = e.mv ? e.mv.dur : .35; if (e.state !== 'strike') { } else if (e.st > du && swingAgain(e, d)) { } else if (e.st > du) { e.state = 'idle'; e.mv = null; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
   }
+  else if (e.state === 'hold') { if (HELD.e !== e) { e.state = 'idle'; e.cd = 1; } } // arms round her: 16e has them both
   else if (e.state === 'aim') {
     e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
     if (!e.aimLine) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); e.aimLine = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .8 })); scene.add(e.aimLine); }
@@ -65,20 +67,21 @@ function updateEnemy(e, dt) {
       else if (e.cd <= 0 && attackers() < 2) { e.state = 'aim'; e.st = 0; }
       else { const s = Math.sin(G.t * .7 + e.x) > 0 ? 1 : -1; e.vx += Math.cos(toP) * s * dt * 3; e.vz -= Math.sin(toP) * s * dt * 3; }
     } else {
-      const fm = familyMove(e, d, toP);
+      const fm = shyMove(e, dt, toP) || familyMove(e, d, toP);
       const so = !fm && !G.zeroG && !TG_.ally && !hisTurn(e) ? standOff(e, d, toP) : null;
       if (fm) { sp = fm.sp; mvA = fm.a; }
-      else if (so) { sp = so.sp; mvA = so.a; } /* not his turn: he keeps his distance and shifts round her (16d) */
+      else if (so) { sp = so.sp; mvA = so.a; ringGest(e, dt); } /* not his turn: he keeps his distance and shifts round her (16d) */
+      else if (!TG_.ally && leapPick(e, d, toP, dt)) { }
       else if (d > T.reach * .85) { sp = T.speed;
         // spread out and come at her from the sides instead of in a queue
         if (d > 2.6 && e.flank) { const a = toP + Math.PI + e.flank, fx = player.x + Math.sin(a) * 1.9, fz = player.z + Math.cos(a) * 1.9; mvA = Math.atan2(fx - e.x, fz - e.z); } }
-      else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; swingPick(e); }
+      else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; swingPick(e); if (!TG_.ally) movePick(e); else e.mv = null; }
       else if (d < 1.2) sp = -1.2;
     }
   }
   if (e.aimLine && e.state !== 'aim') e.aimLine.visible = false;
   // telegraph: visor flares red, weapon heats, a ring on the floor fills out to the reach of the swing
-  const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? .8 : T.windup), 0, 1) : 0;
+  const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? .8 : windupOf(e)), 0, 1) : 0;
   if (e.alive) {
     e.h.visorMat.emissive.setHex(tele > 0 ? 0xff2a10 : T.visor);
     e.h.visorMat.emissiveIntensity = .3 + tele * 3.5 + (tele > .7 ? Math.abs(Math.sin(G.t * 30)) * 2 : 0);
@@ -86,10 +89,10 @@ function updateEnemy(e, dt) {
     if (tele > 0 && !e.warned) { e.warned = true; SFX.warn(T.poise); } else if (!tele) e.warned = false;
   } else e.h.weaponMat.emissiveIntensity = 0;
   const wr = e.h.warn;
-  if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(T.reach * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
+  if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(reachOf(e) * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
   else wr.visible = false;
   // people have weight: the walk builds and dies over a few steps' worth of milliseconds instead of switching on and off, which was a shiver at the edge of reach
-  { const go = e.alive && e.y === 0 && !G.zeroG, k = 1 - Math.exp(-(sp ? CROWD.start : CROWD.stop) * dt), off = !['idle', 'windup', 'strike', 'aim'].includes(e.state);
+  { const go = e.alive && e.y === 0 && !G.zeroG, k = 1 - Math.exp(-(sp ? CROWD.start : CROWD.stop) * dt), off = !['idle', 'windup', 'strike', 'aim'].includes(e.state); if (e.state !== 'windup' && e.state !== 'strike') { e.mv = e.state === 'hold' ? e.mv : null; e.feint = false; }
     if (off) e.mx = e.mz = 0; e.mx = (e.mx || 0) + (Math.sin(mvA) * sp - (e.mx || 0)) * k; e.mz = (e.mz || 0) + (Math.cos(mvA) * sp - (e.mz || 0)) * k;
     if (!go) { if (sp && e.y === 0) moveCircle(e, Math.sin(mvA) * sp * dt, Math.cos(mvA) * sp * dt, .36 * (T.scale || 1)); }
     else if (e.mx * e.mx + e.mz * e.mz > .0025) moveCircle(e, e.mx * dt, e.mz * dt, .36 * (T.scale || 1)); }
@@ -123,8 +126,8 @@ function updateEnemy(e, dt) {
   else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, LITE.foeTip(e), LITE.k ? 4 : 8, dt); e.h.tilt.position.y = 0; }
   if (e.disarmed && e.h.wk) { e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' }; } // his bar's gone: fists
   const chg = e.chg || (typeof HBS !== 'undefined' && HBS.boss === e ? HBS.chg : null); // a boss's charge (22, 34): coiled while the lane burns, then the run
-  const ps = e.state === 'stagger' ? 'hit' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
-  const pk = ps === 'windup' ? e.st / T.windup : ps === 'strike' ? e.st / .35 : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
+  const ps = e.state === 'stagger' ? 'hit' : e.state === 'hold' ? 'strike' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
+  const pk = ps === 'windup' ? e.st / windupOf(e) : ps === 'strike' ? strikeK(e) : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
   if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
   coverTick(e); e.h.pose(LITE.foePose(e, coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), dt), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
 }
@@ -142,6 +145,7 @@ function updateAlly(a, dt) {
     const tgtE = a.noFight ? null : enemies.find(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 2.2);
     if (tgtE && !G.zeroG) {
       a.yaw += angDiff(a.yaw, Math.atan2(tgtE.x - a.x, tgtE.z - a.z)) * Math.min(1, dt * 8); a.cd -= dt;
+      { const q = Math.hypot(tgtE.x - a.x, tgtE.z - a.z); if (q > 1.35 && a.swing <= 0) { sp = Math.min(3, (q - 1.2) * 4); moveCircle(a, Math.sin(a.yaw) * sp * dt, Math.cos(a.yaw) * sp * dt, .35); } if (q < .85 && q > .01) { const k = Math.min(.85 - q, 3 * dt); moveCircle(a, (a.x - tgtE.x) / q * k, (a.z - tgtE.z) / q * k, .35); } if (a.cd > .4 || !a.own) a.pick = 0; else if (!a.pick) { a.pick = 1; allyBlow(a); } } if (!a.own) allyBlow(a); // in to arm's length, and a different one each time (16e)
       if (a.cd <= 0) { const lv = HB ? crewLvl(a.name) : 1; a.cd = rnd(1.1, 1.7) - .1 * (lv - 1); a.swing = .3; damageEnemy(tgtE, 4 + 3 * (lv - 1), Math.sin(a.yaw) * 2, Math.cos(a.yaw) * 2, .3); }
     } else {
       const d = Math.hypot(tx - a.x, tz - a.z);

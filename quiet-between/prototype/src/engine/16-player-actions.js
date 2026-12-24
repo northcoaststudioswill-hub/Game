@@ -24,7 +24,7 @@ function strikeTarget() {
 }
 function startAction(name, forced) {
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.hold = null; player.landed = false; player.lunge = 0; player.strikeN = (player.strikeN || 0) + 1; SFX.swing();
-  let t = forced || strikeTarget(); const P = player;
+  let t = forced || strikeTarget(); const P = player; if (!forced) foeSees(t, name); /* 16e */
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
   if (LITE.k) LITE.leap(t);
   if (forced) { player.vx *= .2; player.vz *= .2; holdStart(player, forced, player.special || name); return; }

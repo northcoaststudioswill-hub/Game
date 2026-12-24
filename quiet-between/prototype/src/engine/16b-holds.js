@@ -33,7 +33,7 @@ function holdStep(p, dt) {
     if (!t.charging) { if (Math.hypot(dx, dz) > 1.6) { p.state = 'idle'; p.special = null; p.hold = null; } return; } // he pulled up short: nothing to help along
     const c = chargeOf(t); if (c) c.t = Math.min(c.t, chargeEnd(t) - .1); // a charge that would have died a stride short of her still gets there
     if (arr > A.hit - p.st) p.st = Math.min(p.st, Math.max(0, A.hit - arr)); return; } // she waits for him: the blow lands as he comes level
-  if (t.state === 'windup') t.st = Math.min(t.st, t.T.windup - .02); // too late to finish that swing
+  if (t.state === 'windup') t.st = Math.min(t.st, windupOf(t) - .02); // too late to finish that swing
   t.vx = t.vz = 0;
   const D = HOLD[H.k] * (1 + (t.T.scale || 1)) / 2, u = clamp(p.st / A.hit, 0, 1), rem = Math.min(1, dt / Math.max(dt, A.hit * (H.k === 'wallslam' ? .4 : .9) - p.st + dt)); // on him by the contact frame (sooner for the wall: she has to push)
   if (H.k === 'throw') { // drawn in and round to her right as she winds, then across her as her hips come through

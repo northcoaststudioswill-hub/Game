@@ -22,7 +22,7 @@ function lumpGeo(detail, amt, seed) { const g = new THREE.IcosahedronGeometry(1,
 // ---- crowds: people on routes. They pause, look at her as she passes, flinch when she sprints by, and run when it goes wrong
 const WALKERS = [], LOOKERS = [];
 function walker(o, path, opt = {}) {
-  const h = humanoid({ kind: 'civ', ...o }); const w = { h, path, i: 1 % path.length, x: path[0][0], z: path[0][1], yaw: 0, sp: opt.sp || wr(.9, 1.3), ph: wr(0, 6), wait: wr(0, 3), speed: 0, flinch: 0, gone: false, flee: opt.flee, hide: opt.hide };
+  const R = opt.rnd || wr, h = humanoid({ kind: 'civ', ...o }); const w = { h, path, i: 1 % path.length, x: path[0][0], z: path[0][1], yaw: 0, sp: opt.sp || R(.9, 1.3), ph: R(0, 6), wait: R(0, 3), speed: 0, flinch: 0, gone: false, flee: opt.flee, hide: opt.hide };
   if (opt.prop) opt.prop(h); h.root.position.set(w.x, 0, w.z); WALKERS.push(w); return w;
 }
 const _hl = (h, x, z, yaw, k = 1) => { const a = angDiff(yaw, Math.atan2(player.x - x, player.z - z)); h.parts.head.rotation.y += clamp(a, -1.1, 1.1) * k; };
@@ -45,20 +45,21 @@ function walkersTick(dt) {
       if (Math.hypot(tx - w.x, tz - w.z) < .4) { w.i = (w.i + 1) % w.path.length; if (p[2]) w.wait = p[2] * wr(.6, 1.4); } }
     const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz) || 1, pd = Math.hypot(player.x - w.x, player.z - w.z);
     let vx = dx / d * sp, vz = dz / d * sp;
+    { const q = streetTick(w, dt, pd, fleeing); if (q) { const m = q === 'in' && w.meet.o, e = m ? Math.hypot(m.x - w.x, m.z - w.z) || 1 : 1; vx = m ? (m.x - w.x) / e * .6 : 0; vz = m ? (m.z - w.z) / e * .6 : 0; } else if (!fleeing && w.lsp !== undefined) { const ax = (w.lx ?? tx) - w.x, az = (w.lz ?? tz) - w.z, e = Math.hypot(ax, az) || 1, sp2 = Math.min(w.lsp, e * 4); vx = ax / e * sp2; vz = az / e * sp2; if (w.tag && !w.it) w.lx = w.lz = undefined; } } // stopped to talk, keeping up with somebody, or it (42d)
     if (pd < 1.2 && !fleeing) { const ax = (w.x - player.x) / (pd || 1), az = (w.z - player.z) / (pd || 1); vx = vx * .3 + ax * 1.2; vz = vz * .3 + az * 1.2; } // make room for her
     if (player.sprinting && pd < 2.6 && w.flinch <= 0 && !fleeing) w.flinch = .55;
     if (w.h.cls !== 'berthed' && w.h.cls !== 'escort' && !fleeing) for (const o of WALKERS) if (o.h.cls === 'berthed' && !o.gone) { const ox = w.x - o.x, oz = w.z - o.z, od = Math.hypot(ox, oz); if (od < 2.4 && od > .01) { vx += ox / od * 1.6 * (1 - od / 2.4); vz += oz / od * 1.6 * (1 - od / 2.4); } } // everyone makes room for the Berthed
     { const k = fleeing ? 0 : inShot(w.x, w.z); if (k) { vx = _sh[0] * 1.9; vz = _sh[1] * 1.9; } if (k === 2) { w.h.root.visible = false; w.shot = 1; } else if (w.shot) { w.shot = 0; w.h.root.visible = true; } }
     walkerWay(w, vx, vz, dt, fleeing); vx = _wv[0]; vz = _wv[1];
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
-    if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
+    if (Math.hypot(vx, vz) > .2 && !w.meet) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
     if (!renderer.shadowMap.enabled && behindCam(w.x, w.z)) { w.held = (w.held || 0) + dt; if (w.flinch > 0) w.flinch -= dt; continue; } // nobody's looking: they keep walking, but the body isn't worked out until they're in view
     w.h.pose(poseFor({ state: 'idle', t: G.t, phase: w.ph, speed: w.speed, h: w.h }), 8, dt + (w.held || 0)); w.held = 0;
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
-    if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
+    if (pd < 5 && !fleeing && !w.meet) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
   }
-  for (const l of LOOKERS) { standAbout(l.h, dt); const pd = Math.hypot(player.x - l.x, player.z - l.z); if (pd < 5) _hl(l.h, l.x, l.z, l.yaw, .8); }
+  for (const l of LOOKERS) { standAbout(l.h, dt); const pd = Math.hypot(player.x - l.x, player.z - l.z); if (pd < 5) _hl(l.h, l.x, l.z, l.yaw, .8); if (pd < 2.8 && !l.greeted && l.h.mine && !capCur && G.input && !player.sprinting) { l.greeted = true; gest(l.h, 'nod'); } }
 }
 const signTex = (text, bg, fg, w = 256, h = 64, font = 30) => canvasTex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.globalAlpha = 1; g.fillStyle = fg; g.font = `bold ${font}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }, false);
 // a facade: a block of flats with a grid of windows, some lit; the lit ones glow through the bloom

@@ -114,6 +114,7 @@ function castGait(h, C, st) { const r = h.root.position, yaw = h.root.rotation.y
       if (back) { const o = h.parts[f === g.l ? 'lAnkle' : 'rAnkle'].getWorldPosition(_cv), ex = o.x - g.hx, ez = o.z - g.hz, e = Math.hypot(ex, ez), q = Math.min(1, .6 * g.sc / (e || 1)); f.x = g.hx + ex * q; f.z = g.hz + ez * q; } } // out of a stagger: the feet are where the stagger left them
     g.w = yaw; return g; }
   g.dt = dt; g.mt += dt; const a = 1 - Math.exp(-16 * dt); g.vx += (dx / dt - g.vx) * a; g.vz += (dz / dt - g.vz) * a; const v = g.v = Math.sqrt(g.vx * g.vx + g.vz * g.vz), sc = g.sc; g.w = yaw;
+  if (r.y > .07 && !LITE.k) { for (const f of [g.l, g.r]) { castHome(f, g, C, r.x, r.z, yaw); f.x = g.hx; f.z = g.hz; f.w = yaw + f.side * C.toe; f.u = -1; f.y = 0; f.lx = ((f.x - r.x) * Math.cos(yaw) - (f.z - r.z) * Math.sin(yaw)) / g.sc; f.lz = ((f.x - r.x) * Math.sin(yaw) + (f.z - r.z) * Math.cos(yaw)) / g.sc; } g.mov = false; g.lunge = false; g.st = st; return g; } // off the ground: the feet come with them
   // the way they're going against the way they're facing: 1 ahead, 0 sideways, -1 backing off
   const cy = Math.cos(yaw), sy = Math.sin(yaw), fd = v > .05 ? (g.vx * sy + g.vz * cy) / v : 1, sd = v > .05 ? (g.vx * cy - g.vz * sy) / v : 0, k6 = Math.min(1, dt * 8); g.fd += (fd - g.fd) * k6; g.sd += (sd - g.sd) * k6;
   const vs = v / sc, run = g.run = tmS(1.9, 3.3, vs), Ls = g.Ls = Math.min(1.45, C.step[0] + C.step[1] * vs) * sc * (.62 + .38 * fd * fd - (fd < 0 ? .12 * fd * fd : 0)), duty = lerp(.6, .38, run) - .06 * tmS(3.6, 6, vs), rate = v / (2 * Ls); g.air = 1 - duty;
@@ -183,7 +184,8 @@ function castPose(s) { const h = s.h, st = s.state;
     else if (st === 'rushup') { cbMix(CPOSE.rushA, tmS(0, .4, k)); _cb[8] += Math.sin(t * 9) * .04; blade = -.4; }
     else if (st === 'rush') cbMix(CPOSE.rushR, 1);
     else if (s.since < 1.2) { const big = C.slack, w = 1 - tmS(big * .25, big, s.since); if (w > 0) { cbMix(CPOSE[s.shot ? (C.net ? 'netK' : 'aimK') : A + 'F'], s.shot ? w * (C.net ? 1 : 1 - tmS(.05, .3, s.since)) : w); } } // the swing has to be hauled back in before he's any use again
-    const b = _cb, br = Math.sin(t * 1.8 + h.root.id) * .02 * C.breath, free = (1 - .75 * gw) * mw * (att ? 0 : 1), as = Math.cos(tau * (ph - air - .04)) * lerp(.28, .55, run) * (1 + .5 * fast) * C.swing * (g.fd < 0 ? .4 : 1) * free, armed = h.wk ? .35 : 1, cb2 = Math.cos(2 * tau * (ph - mid));
+    hurtLay(h, _cb, g, att); if (st === 'idle') gestLay(h, _cb, dt); // 16e
+    const b = _cb, br = Math.sin(t * 1.8 + h.root.id) * .02 * C.breath, free = (1 - .75 * gw) * mw * (att ? 0 : 1), as = Math.cos(tau * (ph - air - .04)) * lerp(.28, .55, run) * (1 + .5 * fast) * C.swing * (g.fd < 0 ? .4 : 1) * free * (h.load ? .06 : 1), armed = h.wk ? .35 : 1, cb2 = Math.cos(2 * tau * (ph - mid));
     // arms answer the legs, bent up as the pace rises (less with something in the hand)
     const el = (-.95 * run - .2 * fast) * free;
     cSet(p.lArm, b[0] + as, b[1], b[2] + .06 * run * free); cSet(p.lFore, b[3] + el * (b[3] > -1 ? 1 : .2), 0, 0); cSet(p.rArm, b[4] - as * armed, b[5], b[6] - .06 * run * free); cSet(p.rFore, b[7] + el * armed * (b[7] > -1 ? 1 : .2), 0, 0);
@@ -198,7 +200,7 @@ function castPose(s) { const h = s.h, st = s.state;
     cSet(p.lWrist, fist ? -.05 : .15, 0, fist ? 0 : .1); cSet(p.rWrist, fist || h.wk ? -.05 : .15, 0, fist ? 0 : -.1); tmFinish(p);
     if (h.wk && dt) castWeapon(h, clamp(b[13] - p.rArm[0] - p.rFore[0] - p.spine[0] - p.chest[0], -1.1, 2.5), st === 'strike' ? dt * 3 : dt);
   } else crouch = p.crouch + C.sink;
-  cSet(p.hips, 0, hy, hz); castFeet(p, g, C, crouch, hy, hz);
+  cSet(p.hips, 0, hy, hz); castFeet(p, g, C, crouch, hy, hz); if (own && (st === 'windup' || st === 'strike')) kickLeg(p, C.atk, st, k);
   // the rig follows the pose with a lag the callers choose (6 to 12 a second), which smears a stride. The feet go on exactly
   // (after a moment to settle in), the swing nearly so; the caller's own blend then has nothing left to do
   const cur = h.cur, ex = g.mt > .22 ? 1 : 1 - Math.exp(-22 * dt), q = 1 - Math.exp(-(st === 'strike' ? 60 : att ? 14 : 11 * mw) * dt);

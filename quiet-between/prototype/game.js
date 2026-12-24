@@ -2037,6 +2037,7 @@ function castGait(h, C, st) { const r = h.root.position, yaw = h.root.rotation.y
       if (back) { const o = h.parts[f === g.l ? 'lAnkle' : 'rAnkle'].getWorldPosition(_cv), ex = o.x - g.hx, ez = o.z - g.hz, e = Math.hypot(ex, ez), q = Math.min(1, .6 * g.sc / (e || 1)); f.x = g.hx + ex * q; f.z = g.hz + ez * q; } } // out of a stagger: the feet are where the stagger left them
     g.w = yaw; return g; }
   g.dt = dt; g.mt += dt; const a = 1 - Math.exp(-16 * dt); g.vx += (dx / dt - g.vx) * a; g.vz += (dz / dt - g.vz) * a; const v = g.v = Math.sqrt(g.vx * g.vx + g.vz * g.vz), sc = g.sc; g.w = yaw;
+  if (r.y > .07 && !LITE.k) { for (const f of [g.l, g.r]) { castHome(f, g, C, r.x, r.z, yaw); f.x = g.hx; f.z = g.hz; f.w = yaw + f.side * C.toe; f.u = -1; f.y = 0; f.lx = ((f.x - r.x) * Math.cos(yaw) - (f.z - r.z) * Math.sin(yaw)) / g.sc; f.lz = ((f.x - r.x) * Math.sin(yaw) + (f.z - r.z) * Math.cos(yaw)) / g.sc; } g.mov = false; g.lunge = false; g.st = st; return g; } // off the ground: the feet come with them
   // the way they're going against the way they're facing: 1 ahead, 0 sideways, -1 backing off
   const cy = Math.cos(yaw), sy = Math.sin(yaw), fd = v > .05 ? (g.vx * sy + g.vz * cy) / v : 1, sd = v > .05 ? (g.vx * cy - g.vz * sy) / v : 0, k6 = Math.min(1, dt * 8); g.fd += (fd - g.fd) * k6; g.sd += (sd - g.sd) * k6;
   const vs = v / sc, run = g.run = tmS(1.9, 3.3, vs), Ls = g.Ls = Math.min(1.45, C.step[0] + C.step[1] * vs) * sc * (.62 + .38 * fd * fd - (fd < 0 ? .12 * fd * fd : 0)), duty = lerp(.6, .38, run) - .06 * tmS(3.6, 6, vs), rate = v / (2 * Ls); g.air = 1 - duty;
@@ -2106,7 +2107,8 @@ function castPose(s) { const h = s.h, st = s.state;
     else if (st === 'rushup') { cbMix(CPOSE.rushA, tmS(0, .4, k)); _cb[8] += Math.sin(t * 9) * .04; blade = -.4; }
     else if (st === 'rush') cbMix(CPOSE.rushR, 1);
     else if (s.since < 1.2) { const big = C.slack, w = 1 - tmS(big * .25, big, s.since); if (w > 0) { cbMix(CPOSE[s.shot ? (C.net ? 'netK' : 'aimK') : A + 'F'], s.shot ? w * (C.net ? 1 : 1 - tmS(.05, .3, s.since)) : w); } } // the swing has to be hauled back in before he's any use again
-    const b = _cb, br = Math.sin(t * 1.8 + h.root.id) * .02 * C.breath, free = (1 - .75 * gw) * mw * (att ? 0 : 1), as = Math.cos(tau * (ph - air - .04)) * lerp(.28, .55, run) * (1 + .5 * fast) * C.swing * (g.fd < 0 ? .4 : 1) * free, armed = h.wk ? .35 : 1, cb2 = Math.cos(2 * tau * (ph - mid));
+    hurtLay(h, _cb, g, att); if (st === 'idle') gestLay(h, _cb, dt); // 16e
+    const b = _cb, br = Math.sin(t * 1.8 + h.root.id) * .02 * C.breath, free = (1 - .75 * gw) * mw * (att ? 0 : 1), as = Math.cos(tau * (ph - air - .04)) * lerp(.28, .55, run) * (1 + .5 * fast) * C.swing * (g.fd < 0 ? .4 : 1) * free * (h.load ? .06 : 1), armed = h.wk ? .35 : 1, cb2 = Math.cos(2 * tau * (ph - mid));
     // arms answer the legs, bent up as the pace rises (less with something in the hand)
     const el = (-.95 * run - .2 * fast) * free;
     cSet(p.lArm, b[0] + as, b[1], b[2] + .06 * run * free); cSet(p.lFore, b[3] + el * (b[3] > -1 ? 1 : .2), 0, 0); cSet(p.rArm, b[4] - as * armed, b[5], b[6] - .06 * run * free); cSet(p.rFore, b[7] + el * armed * (b[7] > -1 ? 1 : .2), 0, 0);
@@ -2121,7 +2123,7 @@ function castPose(s) { const h = s.h, st = s.state;
     cSet(p.lWrist, fist ? -.05 : .15, 0, fist ? 0 : .1); cSet(p.rWrist, fist || h.wk ? -.05 : .15, 0, fist ? 0 : -.1); tmFinish(p);
     if (h.wk && dt) castWeapon(h, clamp(b[13] - p.rArm[0] - p.rFore[0] - p.spine[0] - p.chest[0], -1.1, 2.5), st === 'strike' ? dt * 3 : dt);
   } else crouch = p.crouch + C.sink;
-  cSet(p.hips, 0, hy, hz); castFeet(p, g, C, crouch, hy, hz);
+  cSet(p.hips, 0, hy, hz); castFeet(p, g, C, crouch, hy, hz); if (own && (st === 'windup' || st === 'strike')) kickLeg(p, C.atk, st, k);
   // the rig follows the pose with a lag the callers choose (6 to 12 a second), which smears a stride. The feet go on exactly
   // (after a moment to settle in), the swing nearly so; the caller's own blend then has nothing left to do
   const cur = h.cur, ex = g.mt > .22 ? 1 : 1 - Math.exp(-22 * dt), q = 1 - Math.exp(-(st === 'strike' ? 60 : att ? 14 : 11 * mw) * dt);
@@ -3877,8 +3879,8 @@ const CM_DEF = { L: CM_HOLD.hang.L, R: CM_HOLD.hang.R, pl: CM_EL, pr: CM_EL, gl:
 // a pose laid over what's there: a hand it doesn't mention is left where it was
 function cmLay(q, w) { if (w <= 0) return; const T = _kT; for (const S of [CM_ONE, CM_TWO]) if (q[S[0]]) for (const k of S) _mix(T[k], q[k] || CM_DEF[k], w); for (const k of ['hd', 'sp']) if (q[k]) for (let i = 0; i < 3; i++) T[k][i] += q[k][i] * w; }
 function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - camera.position.x, cz = r.z - camera.position.z; if (cx * cx + cz * cz > 260 && H.busy !== 'sit' || G.zeroG) return; // from sixteen metres it's just somebody standing
-  const M = H.mn || (H.mn = { t: 0, next: rnd(1, 6), fid: null, talk: 0, lis: 0, yaw: 0, hold: null, hw: 1, to: 0 }), R = cmRow(H), nm = H.face && H.face.name, sp = cmSpeaker(), self = !!nm && sp.who === nm && (sp.h === H || !sp.h), t = G.t + (H.root.id % 17);
-  const heard = !self && sp.at && sp.at !== r && Math.hypot(sp.at.x - r.x, sp.at.z - r.z) < 7; let to = self ? (sp.prev && sp.prev !== r && Math.hypot(sp.prev.x - r.x, sp.prev.z - r.z) < 7 ? sp.prev : player) : heard ? sp.at : null; if (self && Math.hypot(player.x - r.x, player.z - r.z) > 9 && to === player) to = null;
+  const M = H.mn || (H.mn = { t: 0, next: rnd(1, 6), fid: null, talk: 0, lis: 0, yaw: 0, hold: null, hw: 1, to: 0 }), R = cmRow(H), nm = H.face && H.face.name, sp = cmSpeaker(), ch = H.chat, self = ch ? ch.say : !!nm && sp.who === nm && (sp.h === H || !sp.h), t = G.t + (H.root.id % 17);
+  const heard = ch ? !self : !self && sp.at && sp.at !== r && Math.hypot(sp.at.x - r.x, sp.at.z - r.z) < 7; let to = ch || (self ? (sp.prev && sp.prev !== r && Math.hypot(sp.prev.x - r.x, sp.prev.z - r.z) < 7 ? sp.prev : player) : heard ? sp.at : null); if (self && !ch && Math.hypot(player.x - r.x, player.z - r.z) > 9 && to === player) to = null;
   M.talk += ((self ? 1 : 0) - M.talk) * Math.min(1, dt * 5); M.lis += ((heard ? 1 : 0) - M.lis) * Math.min(1, dt * 3.4);
   if (!M.hold || (M.hw -= dt) < 0) { M.hold = M.hold && Math.random() < .5 ? R.hold[0] : R.hold[(Math.random() * R.hold.length) | 0]; if (!M.set) { M.set = 1; M.hold = R.hold[nm ? 0 : H.root.id % R.hold.length]; } M.hw = rnd(14, 34); }
   const armed = H.wk || H.arms || H.busyHands, busy = H.busy; // hands full: the head still listens
@@ -4355,7 +4357,7 @@ function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : e.sure > G.t ? .2 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
   hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
-  if (e.hp <= 0) { knockOut(e); return; }
+  if (e.hp <= 0) { knockOut(e); return; } nerveCheck(e); if (e.yield) return; /* 16e */
   if (e.T.noFlinch && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
   if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
 }
@@ -4380,7 +4382,7 @@ function knockOut(e) {
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
     const wt = e.T.poise ? .85 : 1.2; rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); }
   if (!ZG.on) after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
-  lastBlow(e);
+  lastBlow(e); foesFeel(e);
 }
 function hurtPlayer(dmg, fx_, fz) {
   if (player.inv > 0 || player.state === 'down' || G.cut) return false;
@@ -4528,7 +4530,7 @@ function strikeTarget() {
 }
 function startAction(name, forced) {
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.hold = null; player.landed = false; player.lunge = 0; player.strikeN = (player.strikeN || 0) + 1; SFX.swing();
-  let t = forced || strikeTarget(); const P = player;
+  let t = forced || strikeTarget(); const P = player; if (!forced) foeSees(t, name); /* 16e */
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
   if (LITE.k) LITE.leap(t);
   if (forced) { player.vx *= .2; player.vz *= .2; holdStart(player, forced, player.special || name); return; }
@@ -4655,7 +4657,7 @@ function holdStep(p, dt) {
     if (!t.charging) { if (Math.hypot(dx, dz) > 1.6) { p.state = 'idle'; p.special = null; p.hold = null; } return; } // he pulled up short: nothing to help along
     const c = chargeOf(t); if (c) c.t = Math.min(c.t, chargeEnd(t) - .1); // a charge that would have died a stride short of her still gets there
     if (arr > A.hit - p.st) p.st = Math.min(p.st, Math.max(0, A.hit - arr)); return; } // she waits for him: the blow lands as he comes level
-  if (t.state === 'windup') t.st = Math.min(t.st, t.T.windup - .02); // too late to finish that swing
+  if (t.state === 'windup') t.st = Math.min(t.st, windupOf(t) - .02); // too late to finish that swing
   t.vx = t.vz = 0;
   const D = HOLD[H.k] * (1 + (t.T.scale || 1)) / 2, u = clamp(p.st / A.hit, 0, 1), rem = Math.min(1, dt / Math.max(dt, A.hit * (H.k === 'wallslam' ? .4 : .9) - p.st + dt)); // on him by the contact frame (sooner for the wall: she has to push)
   if (H.k === 'throw') { // drawn in and round to her right as she winds, then across her as her hips come through
@@ -4841,7 +4843,7 @@ function standOff(e, d, toP) { if (d > TURN.ring + 1.6) return null; e.orb = e.o
 // ---- they don't all swing the same way twice, and some of them follow it with another
 const ALT = { side: 'long', long: 'side', low: 'side', chop: 'side', fist: 'fist', maul: 'side', butt: 'butt', mach: 'mach' };
 function swingPick(e) { const C = e.h.cast || castFor(e); if (!C) return; e.atk0 = e.atk0 || C.atk; const base = e.disarmed ? 'fist' : e.atk0; e.h.cast.atk = Math.random() < .4 ? ALT[base] || base : base; e.again = !e.T.poise && !e.T.ranged && !e.T.noFlinch && Math.random() < .3; }
-function swingAgain(e, d) { if (!e.again || d > e.T.reach + .6 || !e.alive) return false; e.again = false; e.h.cast.atk = ALT[e.h.cast.atk] || e.h.cast.atk; e.state = 'windup'; e.st = Math.max(0, e.T.windup - .4); e.struck = false; return true; } // .4 s to read the second one
+function swingAgain(e, d) { if (!e.again || d > e.T.reach + .6 || !e.alive) return false; e.again = false; e.h.cast.atk = ALT[e.h.cast.atk] || e.h.cast.atk; e.state = 'windup'; e.mv = null; e.st = Math.max(0, e.T.windup - .4); e.struck = false; return true; } // .4 s to read the second one
 
 // ---- somebody who's boxed before (the depot's chalk). Land a few and the arms go up: straights bounce off, and one comes back the moment the arms drop. A heavy, a shove or a knee opens them
 const COVER = { gap: 1.3, t: .95, soak: .12, opens: ['heavy', 'shove', 'knee', 'teep', 'takedown', 'throw', 'grapple', 'counter', 'roundhouse', 'lowkick'] };
@@ -4850,6 +4852,135 @@ function coverCheck(e, dmg, from) { if (!e.T.boxer || !(from in HIT_W || BAL.of[
   e.run = G.t - (e.runT ?? -9) < COVER.gap ? (e.run || 0) + 1 : 1; e.runT = G.t; if (e.sure > G.t) { e.run = 0; return Math.round(dmg * .6); } if (e.run >= e.T.boxer && e.state !== 'float' && !(e.open > G.t)) { e.run = 0; e.cover = G.t + COVER.t; e.answer = true; if (!G.coverHint) { G.coverHint = true; hint(`Arms up · hold ${KEY.atk || 'STRIKE'} for a heavy, or ${KEY.sh}, to open them`, 4); } } return dmg; }
 function coverTick(e) { if (!e.T.boxer || !e.alive) return; if (e.cover > G.t) { if (e.state === 'stagger' && e.st > .16 || e.state === 'windup') { e.state = 'idle'; e.st = 0; } e.cd = Math.max(e.cd, .3); } else if (e.answer && e.cover) { e.answer = false; if (e.state === 'idle' && Math.hypot(player.x - e.x, player.z - e.z) < e.T.reach + .8) { e.state = 'windup'; e.st = 0; e.struck = false; e.cd = 0; e.sure = G.t + e.T.windup + .3; e.run = 0; if (!G.sureHint) { G.sureHint = true; hint(`Here it comes · ${KEY.dg}`, 2.5); } } } }
 function coverPose(e, Q) { if (e.cover > G.t) { const s = Math.sin(G.t * 9) * .04; Q.lArm = [-1.5 + s, 0, -.12]; Q.rArm = [-1.58 - s, 0, .12]; Q.lFore = [-2.25, 0, 0]; Q.rFore = [-2.3, 0, 0]; } return Q; }
+// ---------------------------------------------------------------- their side of it: more than one way to come at her, and nerves
+// Moves. A swing (08d) is still what most of them do most of the time. Now and then it's one of these instead, by who they are:
+//   boot   a front kick. Quick, and it sends her back a few paces
+//   sweep  low, with a long windup. If it lands she's on the floor
+//   bash   the shield, short and early: it stops whatever she was starting
+//   leap   from four metres off, both feet, bar overhead. People raised without weight don't walk at you
+//   grab   arms wide. If he gets hold of her somebody else gets a free one, till she's fought her way out
+//   feint  he starts, thinks better of it, and then he doesn't
+// w: windup (s) · r: reach (m) · d: share of his ordinary damage · hit, dur: when it lands and how long it takes · gap: seconds before anyone does it again
+const MOVES = { boot: { w: .5, r: 1.8, d: .7, hit: .1, dur: .42, gap: 3 }, sweep: { w: .74, r: 1.65, d: .6, hit: .12, dur: .5, gap: 13 }, bash: { w: .4, r: 1.6, d: .45, hit: .09, dur: .36, gap: 4 },
+  leap: { w: .5, r: 1.8, d: 1.1, hit: .46, dur: .8, gap: 6 }, grab: { w: .8, r: 1.35, d: .25, hit: .12, dur: .4, gap: 20 } }; window.MOVES = MOVES;
+const FOE_MOVES = { crew: ['boot', 'grab'], out: ['boot'], poach: ['sweep', 'feint', 'boot'], warden: ['bash', 'boot'], cordon: ['feint', 'boot'], con: ['grab', 'boot'], ruslan: ['boot'] };
+const FOES = { on: true, move: .4, slip: .3, slipGap: 7, yield: .5, at: {}, held: 0 }; window.FOES = FOES; // chances, for tuning and for tests
+const foeKin = e => { if (!e.kin) for (const [r, n] of CAST_TYPE) if (r.test(e.type)) { e.kin = n; break; } return e.kin; };
+const foePlain = e => FOES.on && !CO && !G.bout && !ZG.on && !G.zeroG && !LITE.k && !e.T.poise && !e.T.noFlinch && !e.T.boxer && !e.T.runner && !e.T.net && !e.loot; // nobody special: a person with a bar and a bad job
+const windupOf = e => e.mv ? e.mv.w * Math.max(1, e.T.windup / .55) : e.T.windup, reachOf = e => e.mv ? e.mv.r * (e.T.scale || 1) : e.T.reach;
+const strikeK = e => { const m = e.mv; return !m ? e.st / .35 : e.st < m.hit ? e.st / m.hit * .24 : .24 + (e.st - m.hit) / (m.dur - m.hit) * .76; }; // the poses have contact at .24 of the swing
+function moveSet(e, k) { FOES.at[k] = G.t; e.mv = MOVES[k]; e.mvk = k; e.again = false; e.h.cast.atk = k; }
+// he's in reach and it's his go: which one is it?
+function movePick(e) { e.mv = null; e.mvk = ''; if (!foePlain(e) || e.disarmed && foeKin(e) === 'warden') return; if (Math.random() > FOES.move) return;
+  const early = OX || FF, L = (FOE_MOVES[foeKin(e)] || []).filter(k => (!early || k === 'boot') && (k !== 'bash' || e.shieldUp) && (k !== 'grab' || !e.T.weapon && attackers() < 2 && enemies.filter(o => o.alive).length > 1 || k === 'grab' && e.disarmed) && (k !== 'grab' || !HELD.e) && G.t - (FOES.at[k] ?? -99) > (MOVES[k] ? MOVES[k].gap : 5));
+  if (!L.length || e.T.ranged && !L.includes('boot')) return; const k = e.T.ranged ? 'boot' : L[(Math.random() * L.length) | 0]; if (k === 'feint') { FOES.at.feint = G.t; e.feint = true; return; } moveSet(e, k); }
+// out of reach and it's his go: does he jump it?
+function leapPick(e, d, toP, dt) { if (foeKin(e) !== 'out' || OX || FF || !foePlain(e) || e.T.ranged || e.T.shield || e.cd > 0 || d < 2.9 || d > 4.7 || attackers() > 1 || G.t - (FOES.at.leap ?? -99) < MOVES.leap.gap || Math.random() > dt * 1.4) return false;
+  for (let s = .5; s < d - .6; s += .5) if (!inWalk(e.x + Math.sin(toP) * s, e.z + Math.cos(toP) * s, .36)) return false;
+  moveSet(e, 'leap'); e.state = 'windup'; e.st = 0; e.struck = false; return true; }
+// the windup's over: what his body does
+function moveGo(e, d) { const m = e.mvk, s = Math.sin(e.yaw), c = Math.cos(e.yaw); if (m === 'leap') { const T = MOVES.leap.hit, v = clamp((d - 1.05) / T, 0, 9.5); e.vx = s * v * 1.1; e.vz = c * v * 1.1; e.y = .01; e.vy = G.gravity * T / 2; puff(e.x, .05, e.z, DUST, 3, .6, .6, .4); return true; }
+  const k = m === 'grab' ? 6.5 : m === 'boot' ? 3 : m === 'sweep' ? 2 : 4; e.vx += s * k; e.vz += c * k; return true; }
+// and if it lands
+function moveLand(e, ux, uz) { const p = player, m = e.mvk; if (p.hp <= 0) return; if (m === 'boot') { p.vx += ux * 6.5; p.vz += uz * 6.5; p.dur = Math.max(p.dur, .44); surfaceFx(p.x, p.z, 1); }
+  else if (m === 'bash') { p.vx += ux * 2; p.vz += uz * 2; p.state = 'hit'; p.st = 0; p.dur = .5; SFX.clang(); }
+  else if (m === 'sweep') { playerKnockdown(ux * 1.2, uz * 1.2); if (!G.sweepHint) { G.sweepHint = true; after(() => hint(`He went for your legs · when one drops low, ${KEY.dg}`, 4), 1400); } }
+  else if (m === 'leap') { shake(.3); surfaceFx(e.x, e.z, 1); }
+  else if (m === 'grab') heldStart(e); }
+// a feint: cut short before there's anything to counter, and the real one comes quicker
+function feintTick(e) { if (!e.feint || e.st < windupOf(e) * .34) return false; e.feint = false; e.state = 'idle'; e.st = 0; e.cd = rnd(.22, .4); e.warned = true; return true; }
+
+// ---- he sees it coming. The first blow of hers finds nobody there: a hop back, and he's quick to answer. Never twice running
+function foeSees(e, name) { if (!e || !e.alive || OX || FF || !foePlain(e) || e.state !== 'idle' || e.wake > 0 || e.shy > 0 || e.T.ranged || e.T.shield || !['jab', 'cross', 'lowkick', 'heavy', 'knee'].includes(name) || G.t - (FOES.slipAt ?? -99) < FOES.slipGap || e.hp < e.T.hp * .4 || Math.random() > FOES.slip) return;
+  const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d; if (d > 2.6 || !inWalk(e.x + ux * 1.5, e.z + uz * 1.5, .4)) return;
+  FOES.slipAt = G.t; const T = .26, need = Math.max(.9, 2.6 - d); e.vx = ux * need / T; e.vz = uz * need / T; e.y = .01; e.vy = G.gravity * T / 2; e.cd = Math.min(e.cd, .3); gest(e.h, 'slip', .42); SFX.whiff && SFX.whiff(false); }
+
+// ---- gestures: a pose laid over the upper body for a moment (castPose, 08d, calls gestLay). Numbers are CPOSE's columns
+const GST = { // seconds, what it does with the row b (t: seconds in, k: 0..1)
+  beckon: [1.5, (b, t) => gRow(b, [-1.3, .1, .1, -1.1 - .75 * Math.max(0, Math.sin(t * 7)), 0, 0, 0, 0, -.06, .15, 0, -.12, 0], 'Lt')],
+  slap: [1.9, (b, t) => { const s = Math.max(0, Math.sin(t * 7.5)); gRow(b, [-.8, .55, -.05, -1.25, -.75 + .1 * s, 0, .12, -1.75 + .5 * s, .02, 0, 0, .06, 0], 'LRt'); b[13] = -.5 + .7 * s; }], // the bar into his palm
+  knock: [1.7, (b, t) => { const s = Math.max(0, Math.sin(t * 8)); gRow(b, [-1.05, .5, .05, -1.35, -1.0 + .15 * s, 0, .3, -1.7 + .45 * s, .08, .1, 0, 0, .03], 'LRt'); b[13] = -1.1 + .6 * s; }], // and on the shield
+  roll: [1.8, (b, t, k) => { const s = Math.sin(k * Math.PI * 2); b[10] += .1 * s; b[9] += .16 * s; b[11] -= .1; b[2] += .12; b[6] -= .12; }],
+  point: [1.4, b => gRow(b, [-1.55, .1, -.05, -.1, 0, 0, 0, 0, .08, -.2, 0, -.05, 0], 'Lt')],
+  call: [1.3, (b, t) => gRow(b, [-2.55 + .25 * Math.sin(t * 9), 0, .35, -.5, 0, 0, 0, 0, -.06, .45, 0, -.1, 0], 'Lt')], // over here
+  shy: [.9, b => gRow(b, [-1.65, .35, -.1, -1.55, -.3, 0, -.35, -1.2, -.2, .25, 0, .12, .08], 'LRt')],
+  rage: [.9, (b, t) => { gRow(b, [-.1, 0, .62, -1.0, -.1, 0, -.62, -1.2, -.2, 0, 0, -.32, .1], 'LRt'); b[10] += .03 * Math.sin(t * 34); }],
+  slip: [.42, b => { b[8] -= .34; b[11] += .2; b[12] += .1; b[0] -= .25; }],
+  wave: [1.7, (b, t) => gRow(b, [-2.35, 0, .3 + .22 * Math.sin(t * 9), -.75, 0, 0, 0, 0, 0, 0, 0, -.08, 0], 'Lt')],
+  nod: [1, (b, t, k) => { b[11] += .3 * Math.sin(k * Math.PI); b[8] += .05 * Math.sin(k * Math.PI); }],
+  rummage: [2, (b, t) => { const s = Math.sin(t * 6); gRow(b, [-.75 + .12 * s, .1, .1, -.7, -.8 - .12 * s, 0, -.1, -.75, .46, .06 * s, 0, .22, .13], 'LRt'); }],
+  start: [.55, b => { gRow(b, [-.7, 0, .55, -1.2, -.5, 0, -.5, -1.3, -.14, 0, 0, -.08, 0], 'LRt'); }],
+  up: [99, (b, t) => { gRow(b, [-2.5, 0, .5, -.75 + .03 * Math.sin(t * 7), -2.5, 0, -.5, -.75 - .03 * Math.sin(t * 7), .04, 0, 0, .05, .05], 'LRt'); }], // hands where she can see them
+};
+function gRow(b, r, which) { if (which.includes('L')) for (let i = 0; i < 4; i++) b[i] = r[i]; if (which.includes('R')) for (let i = 4; i < 8; i++) b[i] = r[i]; if (which.includes('t')) { for (let i = 8; i < 12; i++) b[i] += r[i]; b[12] += r[12]; } }
+function gest(h, k, dur) { const g = h.gst; if (g && g.k === 'up') return; h.gst = { k, t: 0, dur: dur || GST[k][0], at: G.t }; }
+const _gb = new Float32Array(14);
+function gestLay(h, b, dt) { if (h.load) { for (let i = 0; i < 8; i++) b[i] = h.load[i]; b[8] += h.load[8]; } const g = h.gst; if (!g) return; g.t += dt; if (g.t > g.dur) { h.gst = null; return; } _gb.set(b); GST[g.k][1](_gb, g.t, g.t / g.dur); const w = _ease(Math.min(1, g.t / .16) * Math.min(1, (g.dur - g.t) / .22)); for (let i = 0; i < 14; i++) b[i] += (_gb[i] - b[i]) * w; }
+// hurt: an arm across the ribs, bent over it, and a leg that doesn't want to
+function hurtLay(h, b, g, att) { const w = (h.hurt || 0) * (att ? .25 : 1); if (w < .02) return; const L = [-.62, .75, -.2, -1.75]; for (let i = 0; i < 4; i++) b[i] += (L[i] - b[i]) * w * .85; b[8] += .17 * w; b[10] += .1 * w; b[11] -= .06 * w; b[12] += .03 * w + (g.mov ? .055 * w * Math.max(0, Math.cos(2 * Math.PI * g.ph)) : 0); }
+// a leg that isn't walking (castPose, after the feet are placed): st as in castPose, k 0..1
+function kickLeg(p, A, st, k) { if (A === 'leap') { if (st === 'strike') { const w = tmS(0, .07, k) * (1 - tmS(.19, .245, k)); for (const [L, K, a, n] of [[p.lLeg, p.lKnee, -1.35, 1.5], [p.rLeg, p.rKnee, -.55, 1.7]]) { L[0] += (a - L[0]) * w; K[0] += (n - K[0]) * w; } } return; } let a, n, z = -.1, pt = 0, w; if (A === 'boot') { const c = st === 'windup' ? tmS(.15, .7, k) : 1, e = st === 'strike' ? tmS(0, .24, k) : 0, f = st === 'strike' ? tmS(.42, .95, k) : 0; a = -1.15 * c - .4 * e; n = 1.75 * c - 1.6 * e; w = c * (1 - f); pt = -.3 * e; }
+  else if (A === 'sweep') { const c = st === 'windup' ? tmS(.3, .9, k) : 1, e = st === 'strike' ? tmS(0, .24, k) : 0, f = st === 'strike' ? tmS(.5, 1, k) : 0; a = .35 * c - 1.15 * e; n = .8 * c - .62 * e; z = -.25 - .42 * Math.sin(Math.PI * Math.min(1, e * .8 + .1)); w = c * (1 - f); }
+  else return; const L = p.rLeg, K = p.rKnee, N = p.rAnkle; L[0] += (a - L[0]) * w; L[1] += (0 - L[1]) * w; L[2] += (z - L[2]) * w; K[0] += (n - K[0]) * w; N[0] += (pt - N[0]) * w; N[1] *= 1 - w; N[2] *= 1 - w; }
+Object.assign(CPOSE, {
+  bootA: [-.9, 0, .5, -1.1, -.4, 0, -.65, -1.2, -.02, .2, 0, .02, .05, -1.1], bootB: [-.8, 0, .6, -1.0, -.3, 0, -.75, -1.1, -.1, .25, 0, .06, .05, -1.1], bootH: [-.5, 0, .75, -.8, .2, 0, -.7, -1.0, -.3, -.2, 0, .3, .02, -1.0], bootF: [-.7, 0, .55, -1.0, -.1, 0, -.6, -1.1, .16, -.1, 0, 0, .1, -1.0],
+  sweepA: [-1.0, 0, .55, -.6, .1, 0, -.9, -.6, .42, -.55, -.06, -.3, .2, .9], sweepB: [-1.0, 0, .7, -.5, .25, 0, -1.05, -.5, .5, -.75, -.1, -.34, .27, 1.0], sweepH: [-.3, 0, .9, -.5, -.6, 0, -.7, -.5, .5, .75, .1, -.3, .29, .7], sweepF: [-.3, 0, .7, -.8, -.7, 0, -.4, -.8, .5, .95, .12, -.3, .24, .6],
+  bashA: [-.55, .7, -.05, -1.75, -.4, 0, -.45, -1.7, .2, -.5, 0, 0, .13, -1.6], bashB: [-.5, .8, -.05, -1.9, -.4, 0, -.45, -1.7, .22, -.65, 0, 0, .15, -1.6], bashH: [-1.45, .35, .0, -.45, -.1, 0, -.6, -1.5, .3, .55, 0, -.1, .12, -1.4], bashF: [-1.3, .35, .0, -.7, -.3, 0, -.5, -1.6, .26, .4, 0, -.08, .11, -1.5],
+  leapA: [-.5, .1, .4, -.9, -2.3, 0, -.3, -.7, .3, -.2, 0, -.2, .22, -1.9], leapB: [-.3, .1, .5, -.8, -2.75, 0, -.25, -.85, .1, -.3, 0, -.05, .26, -2.4], leapH: [-.3, 0, .6, -.8, -1.05, 0, .05, -.12, .5, .3, 0, -.2, .2, .2], leapF: [.1, 0, .6, -.8, -.8, 0, .25, -.15, .62, .5, .06, -.25, .24, .6],
+  grabA: [-1.35, 0, 1.0, -.5, -1.35, 0, -1.0, -.5, .14, 0, 0, -.05, .1, 0], grabB: [-1.4, 0, 1.2, -.4, -1.4, 0, -1.2, -.4, .1, 0, 0, -.05, .13, 0], grabH: [-1.3, .1, .1, -1.25, -1.3, 0, -.1, -1.25, .24, 0, 0, .1, .1, 0], grabF: [-1.3, .1, .1, -1.35, -1.3, 0, -.1, -1.35, .2, 0, 0, .1, .09, 0],
+});
+
+// ---- somebody goes down, and the rest of them see it. Some flinch; now and then one of them takes it badly
+function foesFeel(dead) { if (!FOES.on || CO || ZG.on || G.zeroG) return; let raged = false; for (const o of enemies) { if (o === dead || !o.alive || o.T.poise || o.T.noFlinch || o.wake > 0 || o.state !== 'idle' || Math.hypot(o.x - dead.x, o.z - dead.z) > 7) continue; o.nerve = o.nerve ?? Math.random();
+    if (o.nerve > .7 && !raged) { raged = true; gest(o.h, 'rage'); o.cd = Math.min(o.cd, .7); o.orbT = 0; } else { o.shy = rnd(.5, .95); o.shyAt = dead; gest(o.h, 'shy', o.shy + .2); o.cd = Math.max(o.cd, .55); } } }
+function shyMove(e, dt, toP) { if (!(e.shy > 0)) return null; e.shy -= dt; if (e.loot || e.family === 'warden' && e.shieldUp) return null; return { sp: -1.5, a: toP }; }
+// standing off, waiting for his go: he doesn't just walk round her
+function ringGest(e, dt) { e.gT = (e.gT ?? rnd(.4, 2.5)) - dt; if (e.gT > 0 || e.h.gst || e.hp < e.T.hp * .45 || e.T.noFlinch) return; e.gT = rnd(3.5, 7.5); const kin = foeKin(e), bar = e.T.weapon === 'bar' && !e.disarmed, k = e.T.shield && e.shieldUp ? 'knock' : bar && Math.random() < .5 ? 'slap' : ['beckon', 'roll', kin === 'poach' ? 'roll' : 'point'][(Math.random() * 3) | 0];
+  gest(e.h, k); if (k === 'slap' || k === 'knock') for (let i = 0; i < 2; i++) after(() => { if (e.alive && e.h.gst && e.h.gst.k === k) { const v = .05 * clamp(1 - Math.hypot(e.x - player.x, e.z - player.z) / 12, 0, 1); tone(k === 'knock' ? 210 : 130, .09, 'triangle', v, -50); noise(.05, v * .8, 1400); } }, 260 + i * (k === 'knock' ? 785 : 838)); }
+function noticeHer(e) { if (e.seen || e.wake > 0) return; e.seen = true; if (!FOES.on || CO || ZG.on || G.zeroG || e.T.noFlinch || G.enc && G.enc.noticed) return; if (G.enc) G.enc.noticed = true; if (enemies.filter(o => o.alive).length > 1) { gest(e.h, Math.random() < .5 ? 'point' : 'call'); e.cd = Math.max(e.cd, .8); } }
+// they weren't stood there waiting for her: bent over something, or looking the other way. Then somebody hears the door
+function wakeTick(e, dt, toP) { if (e.busyT === undefined) { e.busyT = 0; if (!FOES.on || CO || G.bout || ZG.on || G.zeroG || e.T.poise || e.T.noFlinch || e.wake < .45 || e.wake > 2.2 || Math.hypot(player.x - e.x, player.z - e.z) < 3) { e.yaw = toP; return; } e.busyT = Math.max(.3, Math.min(e.wake, .5)); e.yaw = toP + (Math.random() < .5 ? -1 : 1) * rnd(1.1, 2.2); if (!e.T.ranged) gest(e.h, 'rummage', e.wake); }
+  if (!e.busyT) { e.yaw = toP; return; } if (e.wake < e.busyT) { if (!e.heard) { e.heard = true; gest(e.h, 'start'); } e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 13); if (e.wake <= dt) e.yaw = toP; } }
+const hurtTick = (e, dt) => { const w = e.alive && !e.T.noFlinch && !e.T.poise ? clamp((.5 - e.hp / e.T.hp) / .25, 0, 1) : 0; e.h.hurt = damp(e.h.hurt || 0, w, 3, dt); };
+
+// ---- held. Arms round her; every press is a bit more room, and the elbow that ends it is hers
+const HELD = { e: null, t: 0, n: 0, need: 4, max: 2.4, jerk: 0 }; window.HELD = HELD;
+function heldStart(e) { const p = player; if (p.hp <= 0 || G.cut || G.t - FOES.held < 14 && FOES.held) return; FOES.held = G.t; HELD.e = e; HELD.t = HELD.n = HELD.jerk = 0; p.state = 'held'; p.st = 0; p.dur = 9; p.vx = p.vz = 0; p.lunge = 0; p.string = null; p.buffer = false; p.buf = null; e.state = 'hold'; e.st = 0; e.vx = e.vz = 0;
+  hint(`He's got hold of you · keep hitting ${KEY.atk || 'STRIKE'}`, 2.4); for (const o of enemies) if (o !== e && o.alive && !o.T.ranged && o.state === 'idle' && Math.hypot(o.x - p.x, o.z - p.z) < 4) { gest(o.h, 'point', .7); o.cd = Math.min(o.cd, .5); break; } }
+function heldEnd(e, how) { const p = player; HELD.e = null; if (p.state === 'held') { p.state = 'idle'; p.st = 0; } if (e && e.state === 'hold') { e.state = 'idle'; e.st = 0; e.cd = rnd(1, 1.6); } if (e) e.mv = null; if (!e || !e.alive) return;
+  if (how === 'out') { e.state = 'stagger'; e.st = -.35; p.inv = Math.max(p.inv, .5); startAction('elbow'); }
+  else if (how === 'thrown') { const f = facingVec(e.yaw); p.inv = 0; if (hurtPlayer(8, f[0], f[1]) && p.hp > 0) playerKnockdown(f[0] * 4, f[1] * 4); } }
+function heldTick(p, dt) { const e = HELD.e; if (!e || !e.alive || e.state !== 'hold' || G.cut || SIDE.on) { heldEnd(e); return; } HELD.t += dt; HELD.jerk = Math.max(0, HELD.jerk - dt * 5);
+  const n = ['atk', 'shove', 'dodge'].filter(k => pressed.has(k)).length; pressed.clear(); if (n) { HELD.n += n; HELD.jerk = 1; HELD.side = -(HELD.side || 1); shake(.06); buzz(12); SFX.whiff && SFX.whiff(false); }
+  const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) || 1, D = .5 * (1 + (e.T.scale || 1)) / 2, st = (d - D) * Math.min(1, dt * 14); moveCircle(e, -dx / d * st, -dz / d * st, .3); p.yaw += angDiff(p.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 14); e.yaw = Math.atan2(-dx, -dz); p.vx = p.vz = 0;
+  if (HELD.n >= HELD.need) heldEnd(e, 'out'); else if (HELD.t > HELD.max) heldEnd(e, 'thrown'); }
+function heldPose(p, tgt) { const s = Math.sin(G.t * 11), j = HELD.jerk * (HELD.side || 1); tgt.lArm = [-.55, 0, .12 + .1 * HELD.jerk]; tgt.rArm = [-.5, 0, -.12 - .1 * HELD.jerk]; tgt.lFore[0] = -1.55; tgt.rFore[0] = -1.6; tgt.spine[0] = -.16 + .05 * s; tgt.spine[1] = .4 * j + .05 * s; tgt.head[0] = -.3; tgt.head[1] = .3 * j; tgt.hips[1] = .15 * j; tgt.crouch = .05 + .04 * HELD.jerk; }
+
+// ---- the last of them, hurt, with everybody else on the floor: sometimes that's enough. Hands up; then he goes to see to whoever's nearest
+const YIELD_SAY = { ox: ['All right. All right! I\'m done. Look, I\'m done.', 'I\'ve put it down. It\'s down. Don\'t.'], oxAfter: ['I\'m done. I was done when the kid went down.'],
+  crew: ['Done! I\'m done! Take the lot, I\'m not dying for a share.', 'Stop. Please. I\'ve only got forty hours left on my card.', 'You win. I\'ll say there were six of you.'],
+  warden: ['That\'s... I\'m standing down. Log it how you like.', 'I\'ve a pension in four years. I\'m putting it down.'], out: ['Enough. Enough. Let me see to them.', 'I vote we stop. That\'s everyone who\'s awake.'],
+  league: ['Stop! I give up! Is that a thing? I give up!', 'All right. You\'re exactly as bad as they said.'], poach: ['I was never here. I\'m going to go on not being here.'], any: ['All right! I\'m done.'] };
+const YIELDS = /^(bruiser|gunner|rival|rivalGun|outworker|outworkerGun|warden|wardenGun|poacher|poacherGun|league\w*)$/;
+function nerveCheck(e) { const E = G.enc; if (!FOES.on || CO || FF || !E || E.done || G.cut || G.bout || ZG.on || G.zeroG || LITE.k || !YIELDS.test(e.type) || e.T.poise || e.loot || e.y > .3 || e.hp <= 0 || e.hp > e.T.hp * .5 || E.yielded !== undefined || G.count - (E.c0 || 0) < 2 || enemies.some(o => o !== e && o.alive)) return;
+  E.yielded = Math.random() < FOES.yield; if (E.yielded) yieldNow(e); }
+function yieldNow(e) { if (HELD.e === e) heldEnd(e); e.alive = false; e.state = 'yield'; e.st = 0; e.vic = null; e.react = null; e.mv = null; e.shy = 0; e.vx *= .3; e.vz *= .3; e.yield = { t: 0, ph: 'up', x: 0, z: 0 }; e.h.hurt = .8; e.h.warn.visible = false; e.h.weaponMat.emissiveIntensity = 0; e.h.visorMat.emissive.setHex(e.T.visor); e.h.visorMat.emissiveIntensity = .3; if (e.aimLine) e.aimLine.visible = false; e.h.tilt.rotation.x = 0; e.h.tilt.position.set(0, 0, 0);
+  if (e.h.wk && e.h.hand && !e.disarmed) { e.h.hand.children.forEach(c => { if (c.isMesh) c.visible = false; }); const o = e.x + Math.cos(e.yaw) * .5, q = e.z - Math.sin(e.yaw) * .5, b = box(.05, .05, .8, M.beam, o, .03, q); b.rotation.y = e.yaw + .7; b.userData.soft = true; e.yield.bar = b; after(() => SFX.clang(), 260); } e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' };
+  gest(e.h, 'up'); G.count++; bigCount(G.count); player.string = null; const F = fightFaction(e), pool = YIELD_SAY[F] || YIELD_SAY.any, who = (FIGHT_TALK[F] || {}).who || 'CREW!'; say({ ...L(who, talkPick('yield-' + F, pool)), soft: 1 }); }
+const YKNEEL = vicMake({ lArm: [-.75, 0, .1], rArm: [-1.0, 0, -.05], lFore: -.7, rFore: -.45, spine: [.5, 0, 0], head: [.25, 0, 0], lLeg: [-1.5, 0, .12], rLeg: [.12, 0, -.1], lKnee: 1.55, rKnee: 1.6, crouch: .34 }), YSIT = vicMake({ lArm: [-.95, 0, .3], rArm: [-.95, 0, -.3], lFore: -.7, rFore: -.7, spine: [.5, 0, 0], head: [.4, 0, 0], lLeg: [-2.0, 0, .2], rLeg: [-1.85, 0, -.2], lKnee: 1.75, rKnee: 1.7, crouch: .5 });
+function yieldTick(e, dt) { const y = e.yield, h = e.h, dx = player.x - e.x, dz = player.z - e.z, d = Math.hypot(dx, dz) || 1, toP = Math.atan2(dx, dz); y.t += dt; if (d > 26) e.st += dt; else e.st = 0; let sp = 0, a = toP;
+  if (y.ph === 'up') { if (d < 3.4 && y.t < 3) { sp = 1; a = toP + Math.PI; } e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (y.t > 3.2) { y.ph = 'go'; y.t = 0; if (h.gst) h.gst.dur = h.gst.t + .3; let b = null, bd = 13; for (const o of enemies) { if (o === e || o.alive || o.yield || !o.h.rd || !o.h.rd.R || !o.h.root.visible) continue; const q = o.h.rd.R.pel.p, k = Math.hypot(q.x - e.x, q.z - e.z); if (k < bd) { bd = k; b = q; } } y.to = b; if (!b) y.ph = 'sit'; } }
+  else if (y.ph === 'go') { const tx = y.to.x - e.x, tz = y.to.z - e.z, q = Math.hypot(tx, tz); a = Math.atan2(tx, tz); e.yaw += angDiff(e.yaw, a) * Math.min(1, dt * 5); if (q < .85 || y.t > 9) { y.ph = q < 2 ? 'tend' : 'sit'; y.t = 0; } else sp = 1.7; }
+  else if (y.ph === 'tend') e.yaw += angDiff(e.yaw, Math.atan2(y.to.x - e.x, y.to.z - e.z)) * Math.min(1, dt * 4);
+  const fr = Math.exp(-8 * dt); e.vx *= fr; e.vz *= fr; if (e.y > 0) e.y = Math.max(0, e.y - 3 * dt); moveCircle(e, (e.vx + Math.sin(a) * sp) * dt, (e.vz + Math.cos(a) * sp) * dt, .36); e.speed = damp(e.speed || 0, sp, 8, dt); e.phase += dt * strideRate(e.speed);
+  h.root.position.set(e.x, e.y, e.z); h.root.rotation.y = e.yaw; h.shadow.position.y = .015; hpBar(e); h.hurt = damp(h.hurt || 0, .6, 2, dt);
+  if (y.ph === 'tend' || y.ph === 'sit') { const p = vicCopy(y.ph === 'tend' ? YKNEEL : YSIT), s = Math.sin(G.t * 2.1); p.spine[0] += .03 * s; const near = d < 3 ? clamp(angDiff(e.yaw, toP), -1.1, 1.1) : 0; if (y.ph === 'tend') { p.rArm[0] += .08 * Math.sin(G.t * 3.1); if (near) { p.head[0] = -.2; p.lArm = [-1.5, 0, .5]; p.lFore[0] = -1.2; } } p.head[1] = near * .8; h.pose(poseDetail(p, { state: 'hit', t: G.t }), 7, dt); bodyOnFloor(h, 0, 0); }
+  else { h.tilt.rotation.x = 0; h.tilt.position.set(0, 0, 0); h.pose(poseFor({ state: 'idle', t: G.t, phase: e.phase, speed: e.speed, guard: false, since: 9, h }), 12, dt); } }
+
+// ---- her side fights like people too: they step in to him, and it isn't the same blow every time
+const ALLY_BLOWS = { cordon: ['chop', 'boot', 'side'], out: ['long', 'boot', 'side'], ruslan: ['fist', 'boot', 'fist'], old: ['butt'], con: ['fist', 'boot'] };
+function allyBlow(a) { const h = a.h; if (!a.own) { a.own = true; h.cast = { ...castLook(h) }; a.kin = CAST_NAME[h.face && h.face.name] || (h.cls === 'escort' ? 'cordon' : 'out'); a.atk0 = h.cast.atk; } const L = ALLY_BLOWS[a.kin]; h.cast.atk = !L || Math.random() < .35 ? a.atk0 : L[(Math.random() * L.length) | 0]; if (!h.wk && !['fist', 'boot', 'butt'].includes(h.cast.atk)) h.cast.atk = 'fist'; }
+FOES.do = { moveSet, yieldNow, gest, heldStart, foeSees, foesFeel }; // for tests
 // ---------------------------------------------------------------- encounters & story
 const ENC = [];
 function E(def) { ENC.push(def); return def; }
@@ -7802,7 +7933,7 @@ function updatePlayer(dt) {
   // a door funnel: heading into an open hatch eases her toward its middle, so brushing the frame slides her in instead of stopping her
   if (OX && m > .2) for (const id in doors) { const d = doors[id]; if (!d.open) continue; const dz = d.z - p.z;
     if (Math.abs(dz) < 1.6 && Math.abs(p.x) < 2.2 && Math.abs(p.x) > .05 && Math.sign(mz) === Math.sign(dz) && Math.abs(mz) > .35) { mx = mx * .4 - Math.sign(p.x) * Math.min(1, Math.abs(p.x)) * .9; const l2 = Math.hypot(mx, mz) || 1; mx /= l2; mz /= l2; } }
-  const busy = !!ACTIONS[p.state] || ['ragdoll', 'getup', 'vault', 'skid', 'dodge', 'hit', 'use', 'down'].includes(p.state);
+  const busy = !!ACTIONS[p.state] || ['ragdoll', 'getup', 'vault', 'skid', 'dodge', 'hit', 'use', 'down', 'held'].includes(p.state); if (p.state === 'held') heldTick(p, dt); /* 16e */
   const inCombat = enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 9);
   // hold STRIKE to charge a heavy blow; release to swing it
   if (G.atkHeld && G.input) G.atkHoldT = (G.atkHoldT || 0) + dt;
@@ -7823,7 +7954,7 @@ function updatePlayer(dt) {
   if (G.input && G.phase === 'play' && p.state !== 'down') {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
     const near = (r, pred) => { let b = null, bd = r; for (const e of enemies) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; b = e; } } return b; };
-    const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > e.T.windup * .4) : null;
+    const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > windupOf(e) * .4) : null;
     const throwT = pressed.has('shove') && !busy ? near(1.7, e => LITE.near(e) && ((e.state === 'stagger' && (!e.T.poise || e.hp < e.T.hp * .4)) || (!e.T.poise && e.state !== 'windup'))) : null;
     const finishT = pressed.has('atk') && !busy ? near(2.4, finishable) : null;
     // three moves that ride on the same buttons, picked by what's in front of her (close, fast, never fair):
@@ -7863,7 +7994,7 @@ function updatePlayer(dt) {
   } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
   if (!ACTIONS[p.state]) p.lunge = 0;
   // locomotion
-  const free = !ACTIONS[p.state] && !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'dodge', 'hit', 'use', 'down'].includes(p.state);
+  const free = !ACTIONS[p.state] && !['ragdoll', 'getup', 'vault', 'skid', 'pant', 'dodge', 'hit', 'use', 'down', 'held'].includes(p.state);
   const brace = G.zeroG || G.burn;
   const maxSp = brace ? 2.2 : (HB ? 4.4 * (1 - .4 * Math.min(1, HBS.load / haulCap())) : 5.2) * (G.slow || 1) * (p.state === 'charging' ? .35 : 1) * (inCombat && !G.sprintHeld ? TMOVE.guardPace : 1); // in a fight she moves at fight pace: footwork, not a jog
   // gaits (from Greybox): jog by default; SPRINT builds speed for two seconds and leans her in; reverse at a sprint and she skids
@@ -7918,7 +8049,7 @@ function updatePlayer(dt) {
   }
   LITE.rise(dt, bx, bz); if (LITE.k && !p.vault) p.visY += LITE.y;
   // push out of enemies
-  for (const e of enemies) { if (e.down || Math.abs(e.y - LITE.y) > .6 && (e.y > .6 || LITE.k) || p.hold && p.hold.t === e) continue; const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), r = .7 * (e.T.scale || 1); if (d < r && d > .001) moveCircle(p, dx / d * (r - d) * .5, dz / d * (r - d) * .5, .38); }
+  for (const e of enemies) { if (e.down || Math.abs(e.y - LITE.y) > .6 && (e.y > .6 || LITE.k) || p.hold && p.hold.t === e || HELD.e === e) continue; const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), r = .7 * (e.T.scale || 1); if (d < r && d > .001) moveCircle(p, dx / d * (r - d) * .5, dz / d * (r - d) * .5, .38); }
   for (const c of crates) { const dx = p.x - c.x, dz = p.z - c.z, r = c.s / 2 + .38;
     // in a doorway she shoulders a loose crate along instead of being stopped by it (one wedged in a hatch can't seal the way on)
     if (OX && Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5 && Object.values(doors).some(d => Math.abs(c.x) < 1.3 + c.s / 2 && Math.abs(c.z - d.z) < 1.4 + c.s / 2)) { c.vx = -dx * 7; c.vz = -dz * 7; continue; }
@@ -7940,7 +8071,7 @@ function updatePlayer(dt) {
   const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0, mv });
   p.lastYaw = p.yaw;
   const look = p.face || nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
-  tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt);
+  tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt); if (st === 'held') heldPose(p, tgt);
   LITE.pose(tgt, dt); if (LITE.a < .05) tenderPlant(p, tgt, dt); LITE.heels(tgt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] && p.st < ACTIONS[p.state].hit + .05 ? 62 : ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
   p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
@@ -8622,7 +8753,8 @@ const CROWD = { space: .95, push: 7, pushMax: 3.2, start: 14, stop: 20 }; window
 function attackers() { return enemies.filter(e => e.alive && (e.state === 'windup' || e.state === 'strike' || e.state === 'aim')).length; }
 function updateEnemy(e, dt) {
   if (ZG.on) { ZG.enemy(e, dt); return; } // no floor: they fly (37c)
-  e.st += dt; e.cd -= dt; e.wake -= dt; balanceTick(e, dt);
+  if (e.yield) { yieldTick(e, dt); return; } // he's had enough (16e)
+  e.st += dt; e.cd -= dt; e.wake -= dt; balanceTick(e, dt); hurtTick(e, dt); if (e.alive) noticeHer(e);
   const TG_ = e.alive ? enemyTarget(e) : { x: player.x, z: player.z, ally: null }, dx = TG_.x - e.x, dz = TG_.z - e.z, d = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), T = e.T;
   let sp = 0, mvA = toP;
   // physics: knockback arcs, gravity, walls
@@ -8648,13 +8780,14 @@ function updateEnemy(e, dt) {
   if (G.burn && e.alive && e.y === 0 && e.state !== 'down' && !e.burned) { e.burned = true; damageEnemy(e, T.poise ? 35 : 30, 0, 0, 0); if (e.alive) { e.state = 'stagger'; e.st = -.8; } }
   if (!e.alive) { e.state = 'down'; }
   else if (e.state === 'float') { e.yaw += e.spin * dt; }
-  else if (e.wake > 0) { e.yaw = toP; }
+  else if (e.wake > 0) { wakeTick(e, dt, toP); }
   else if (e.state === 'stagger') { if (e.st > .4) { e.state = 'idle'; e.cd = Math.max(e.cd, .4); } }
-  else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (e.st > T.windup) { e.state = 'strike'; e.st = 0; e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; SFX.swing(); } }
+  else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (feintTick(e)) { } else if (e.st > windupOf(e)) { e.state = 'strike'; e.st = 0; if (e.mv) moveGo(e, d); else { e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; } SFX.swing(); } }
   else if (e.state === 'strike') {
-    if (!e.struck && e.st > .08) { e.struck = true; if (d < T.reach + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) { if (TG_.ally) allyHurt(TG_.ally, T.dmg); else hurtPlayer(T.dmg, dx / (d || 1), dz / (d || 1)); } }
-    if (e.st > .35 && swingAgain(e, d)) { } else if (e.st > .35) { e.state = 'idle'; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
+    if (!e.struck && e.st > (e.mv ? e.mv.hit : .08)) { e.struck = true; if (d < reachOf(e) + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) { const dm = e.mv ? Math.max(3, Math.round(T.dmg * e.mv.d)) : T.dmg; if (TG_.ally) allyHurt(TG_.ally, dm); else if (hurtPlayer(dm, dx / (d || 1), dz / (d || 1)) && e.mv) moveLand(e, dx / (d || 1), dz / (d || 1)); } }
+    const du = e.mv ? e.mv.dur : .35; if (e.state !== 'strike') { } else if (e.st > du && swingAgain(e, d)) { } else if (e.st > du) { e.state = 'idle'; e.mv = null; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
   }
+  else if (e.state === 'hold') { if (HELD.e !== e) { e.state = 'idle'; e.cd = 1; } } // arms round her: 16e has them both
   else if (e.state === 'aim') {
     e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
     if (!e.aimLine) { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); e.aimLine = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .8 })); scene.add(e.aimLine); }
@@ -8683,20 +8816,21 @@ function updateEnemy(e, dt) {
       else if (e.cd <= 0 && attackers() < 2) { e.state = 'aim'; e.st = 0; }
       else { const s = Math.sin(G.t * .7 + e.x) > 0 ? 1 : -1; e.vx += Math.cos(toP) * s * dt * 3; e.vz -= Math.sin(toP) * s * dt * 3; }
     } else {
-      const fm = familyMove(e, d, toP);
+      const fm = shyMove(e, dt, toP) || familyMove(e, d, toP);
       const so = !fm && !G.zeroG && !TG_.ally && !hisTurn(e) ? standOff(e, d, toP) : null;
       if (fm) { sp = fm.sp; mvA = fm.a; }
-      else if (so) { sp = so.sp; mvA = so.a; } /* not his turn: he keeps his distance and shifts round her (16d) */
+      else if (so) { sp = so.sp; mvA = so.a; ringGest(e, dt); } /* not his turn: he keeps his distance and shifts round her (16d) */
+      else if (!TG_.ally && leapPick(e, d, toP, dt)) { }
       else if (d > T.reach * .85) { sp = T.speed;
         // spread out and come at her from the sides instead of in a queue
         if (d > 2.6 && e.flank) { const a = toP + Math.PI + e.flank, fx = player.x + Math.sin(a) * 1.9, fz = player.z + Math.cos(a) * 1.9; mvA = Math.atan2(fx - e.x, fz - e.z); } }
-      else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; swingPick(e); }
+      else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; swingPick(e); if (!TG_.ally) movePick(e); else e.mv = null; }
       else if (d < 1.2) sp = -1.2;
     }
   }
   if (e.aimLine && e.state !== 'aim') e.aimLine.visible = false;
   // telegraph: visor flares red, weapon heats, a ring on the floor fills out to the reach of the swing
-  const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? .8 : T.windup), 0, 1) : 0;
+  const tele = e.alive && (e.state === 'windup' || e.state === 'aim') ? clamp(e.st / (e.state === 'aim' ? .8 : windupOf(e)), 0, 1) : 0;
   if (e.alive) {
     e.h.visorMat.emissive.setHex(tele > 0 ? 0xff2a10 : T.visor);
     e.h.visorMat.emissiveIntensity = .3 + tele * 3.5 + (tele > .7 ? Math.abs(Math.sin(G.t * 30)) * 2 : 0);
@@ -8704,10 +8838,10 @@ function updateEnemy(e, dt) {
     if (tele > 0 && !e.warned) { e.warned = true; SFX.warn(T.poise); } else if (!tele) e.warned = false;
   } else e.h.weaponMat.emissiveIntensity = 0;
   const wr = e.h.warn;
-  if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(T.reach * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
+  if (e.state === 'windup' && e.alive) { wr.visible = true; wr.scale.setScalar(reachOf(e) * (.35 + .65 * tele) / (T.scale || 1)); wr.material.opacity = .45 + .5 * tele; }
   else wr.visible = false;
   // people have weight: the walk builds and dies over a few steps' worth of milliseconds instead of switching on and off, which was a shiver at the edge of reach
-  { const go = e.alive && e.y === 0 && !G.zeroG, k = 1 - Math.exp(-(sp ? CROWD.start : CROWD.stop) * dt), off = !['idle', 'windup', 'strike', 'aim'].includes(e.state);
+  { const go = e.alive && e.y === 0 && !G.zeroG, k = 1 - Math.exp(-(sp ? CROWD.start : CROWD.stop) * dt), off = !['idle', 'windup', 'strike', 'aim'].includes(e.state); if (e.state !== 'windup' && e.state !== 'strike') { e.mv = e.state === 'hold' ? e.mv : null; e.feint = false; }
     if (off) e.mx = e.mz = 0; e.mx = (e.mx || 0) + (Math.sin(mvA) * sp - (e.mx || 0)) * k; e.mz = (e.mz || 0) + (Math.cos(mvA) * sp - (e.mz || 0)) * k;
     if (!go) { if (sp && e.y === 0) moveCircle(e, Math.sin(mvA) * sp * dt, Math.cos(mvA) * sp * dt, .36 * (T.scale || 1)); }
     else if (e.mx * e.mx + e.mz * e.mz > .0025) moveCircle(e, e.mx * dt, e.mz * dt, .36 * (T.scale || 1)); }
@@ -8741,8 +8875,8 @@ function updateEnemy(e, dt) {
   else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, LITE.foeTip(e), LITE.k ? 4 : 8, dt); e.h.tilt.position.y = 0; }
   if (e.disarmed && e.h.wk) { e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' }; } // his bar's gone: fists
   const chg = e.chg || (typeof HBS !== 'undefined' && HBS.boss === e ? HBS.chg : null); // a boss's charge (22, 34): coiled while the lane burns, then the run
-  const ps = e.state === 'stagger' ? 'hit' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
-  const pk = ps === 'windup' ? e.st / T.windup : ps === 'strike' ? e.st / .35 : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
+  const ps = e.state === 'stagger' ? 'hit' : e.state === 'hold' ? 'strike' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
+  const pk = ps === 'windup' ? e.st / windupOf(e) : ps === 'strike' ? strikeK(e) : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
   if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
   coverTick(e); e.h.pose(LITE.foePose(e, coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), dt), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
 }
@@ -8760,6 +8894,7 @@ function updateAlly(a, dt) {
     const tgtE = a.noFight ? null : enemies.find(e => e.alive && Math.hypot(e.x - a.x, e.z - a.z) < 2.2);
     if (tgtE && !G.zeroG) {
       a.yaw += angDiff(a.yaw, Math.atan2(tgtE.x - a.x, tgtE.z - a.z)) * Math.min(1, dt * 8); a.cd -= dt;
+      { const q = Math.hypot(tgtE.x - a.x, tgtE.z - a.z); if (q > 1.35 && a.swing <= 0) { sp = Math.min(3, (q - 1.2) * 4); moveCircle(a, Math.sin(a.yaw) * sp * dt, Math.cos(a.yaw) * sp * dt, .35); } if (q < .85 && q > .01) { const k = Math.min(.85 - q, 3 * dt); moveCircle(a, (a.x - tgtE.x) / q * k, (a.z - tgtE.z) / q * k, .35); } if (a.cd > .4 || !a.own) a.pick = 0; else if (!a.pick) { a.pick = 1; allyBlow(a); } } if (!a.own) allyBlow(a); // in to arm's length, and a different one each time (16e)
       if (a.cd <= 0) { const lv = HB ? crewLvl(a.name) : 1; a.cd = rnd(1.1, 1.7) - .1 * (lv - 1); a.swing = .3; damageEnemy(tgtE, 4 + 3 * (lv - 1), Math.sin(a.yaw) * 2, Math.cos(a.yaw) * 2, .3); }
     } else {
       const d = Math.hypot(tx - a.x, tz - a.z);
@@ -9077,7 +9212,7 @@ function lumpGeo(detail, amt, seed) { const g = new THREE.IcosahedronGeometry(1,
 // ---- crowds: people on routes. They pause, look at her as she passes, flinch when she sprints by, and run when it goes wrong
 const WALKERS = [], LOOKERS = [];
 function walker(o, path, opt = {}) {
-  const h = humanoid({ kind: 'civ', ...o }); const w = { h, path, i: 1 % path.length, x: path[0][0], z: path[0][1], yaw: 0, sp: opt.sp || wr(.9, 1.3), ph: wr(0, 6), wait: wr(0, 3), speed: 0, flinch: 0, gone: false, flee: opt.flee, hide: opt.hide };
+  const R = opt.rnd || wr, h = humanoid({ kind: 'civ', ...o }); const w = { h, path, i: 1 % path.length, x: path[0][0], z: path[0][1], yaw: 0, sp: opt.sp || R(.9, 1.3), ph: R(0, 6), wait: R(0, 3), speed: 0, flinch: 0, gone: false, flee: opt.flee, hide: opt.hide };
   if (opt.prop) opt.prop(h); h.root.position.set(w.x, 0, w.z); WALKERS.push(w); return w;
 }
 const _hl = (h, x, z, yaw, k = 1) => { const a = angDiff(yaw, Math.atan2(player.x - x, player.z - z)); h.parts.head.rotation.y += clamp(a, -1.1, 1.1) * k; };
@@ -9100,20 +9235,21 @@ function walkersTick(dt) {
       if (Math.hypot(tx - w.x, tz - w.z) < .4) { w.i = (w.i + 1) % w.path.length; if (p[2]) w.wait = p[2] * wr(.6, 1.4); } }
     const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz) || 1, pd = Math.hypot(player.x - w.x, player.z - w.z);
     let vx = dx / d * sp, vz = dz / d * sp;
+    { const q = streetTick(w, dt, pd, fleeing); if (q) { const m = q === 'in' && w.meet.o, e = m ? Math.hypot(m.x - w.x, m.z - w.z) || 1 : 1; vx = m ? (m.x - w.x) / e * .6 : 0; vz = m ? (m.z - w.z) / e * .6 : 0; } else if (!fleeing && w.lsp !== undefined) { const ax = (w.lx ?? tx) - w.x, az = (w.lz ?? tz) - w.z, e = Math.hypot(ax, az) || 1, sp2 = Math.min(w.lsp, e * 4); vx = ax / e * sp2; vz = az / e * sp2; if (w.tag && !w.it) w.lx = w.lz = undefined; } } // stopped to talk, keeping up with somebody, or it (42d)
     if (pd < 1.2 && !fleeing) { const ax = (w.x - player.x) / (pd || 1), az = (w.z - player.z) / (pd || 1); vx = vx * .3 + ax * 1.2; vz = vz * .3 + az * 1.2; } // make room for her
     if (player.sprinting && pd < 2.6 && w.flinch <= 0 && !fleeing) w.flinch = .55;
     if (w.h.cls !== 'berthed' && w.h.cls !== 'escort' && !fleeing) for (const o of WALKERS) if (o.h.cls === 'berthed' && !o.gone) { const ox = w.x - o.x, oz = w.z - o.z, od = Math.hypot(ox, oz); if (od < 2.4 && od > .01) { vx += ox / od * 1.6 * (1 - od / 2.4); vz += oz / od * 1.6 * (1 - od / 2.4); } } // everyone makes room for the Berthed
     { const k = fleeing ? 0 : inShot(w.x, w.z); if (k) { vx = _sh[0] * 1.9; vz = _sh[1] * 1.9; } if (k === 2) { w.h.root.visible = false; w.shot = 1; } else if (w.shot) { w.shot = 0; w.h.root.visible = true; } }
     walkerWay(w, vx, vz, dt, fleeing); vx = _wv[0]; vz = _wv[1];
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
-    if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
+    if (Math.hypot(vx, vz) > .2 && !w.meet) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
     if (!renderer.shadowMap.enabled && behindCam(w.x, w.z)) { w.held = (w.held || 0) + dt; if (w.flinch > 0) w.flinch -= dt; continue; } // nobody's looking: they keep walking, but the body isn't worked out until they're in view
     w.h.pose(poseFor({ state: 'idle', t: G.t, phase: w.ph, speed: w.speed, h: w.h }), 8, dt + (w.held || 0)); w.held = 0;
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
-    if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
+    if (pd < 5 && !fleeing && !w.meet) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
   }
-  for (const l of LOOKERS) { standAbout(l.h, dt); const pd = Math.hypot(player.x - l.x, player.z - l.z); if (pd < 5) _hl(l.h, l.x, l.z, l.yaw, .8); }
+  for (const l of LOOKERS) { standAbout(l.h, dt); const pd = Math.hypot(player.x - l.x, player.z - l.z); if (pd < 5) _hl(l.h, l.x, l.z, l.yaw, .8); if (pd < 2.8 && !l.greeted && l.h.mine && !capCur && G.input && !player.sprinting) { l.greeted = true; gest(l.h, 'nod'); } }
 }
 const signTex = (text, bg, fg, w = 256, h = 64, font = 30) => canvasTex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.globalAlpha = 1; g.fillStyle = fg; g.font = `bold ${font}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }, false);
 // a facade: a block of flats with a grid of windows, some lit; the lit ones glow through the bloom
@@ -11482,6 +11618,49 @@ if (TG) {
     say(C_.length ? `My watch log. ${C_.slice(-6).map(c => c.m).join('. ')}. Who was there, who walked out.` : 'My watch log. Empty, still. It won\'t stay that way.', 'Tenders kept watch logs for eight generations: who they turned, who they fed, who stopped breathing. I keep one too. Names, not numbers.'); learn('tenders'); } });
   box(.18, .03, .24, mat(null, 0x5a3a2a, .8, .1), 3.4, .93, 3.3, level);
 }
+// ---------------------------------------------------------------- street life: what people on a route do besides walk it
+// They know her, some of them, and nod. Two who know each other stop and talk. Somebody's carrying something. Children don't
+// walk anywhere. All of it runs on the walkers of 42 (walkersTick calls streetTick for each one) and on the way each of them
+// stands and talks (09j); nothing here decides where a level's own people go
+const STREET = { on: true, meet: .3, greet: .6 }; window.STREET = STREET; STREET.all = WALKERS;
+const _sr = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7919); // its own dice: the ones that dress the levels must not shift
+const streetFree = w => !w.gone && !w.meet && !w.tag && !w.lead && !w.fixed && w.h.root.visible && w.h.cls !== 'berthed' && w.h.cls !== 'escort' && !w.shot && !(w.flee && w.flee());
+function meetEnd(w) { const m = w.meet; if (!m) return; for (const q of [w, m.o]) { q.meet = null; q.h.chat = null; q.meetCd = 20 + _sr() * 30; q.wait = Math.min(q.wait || 0, .3); } gest(w.h, 'nod'); }
+// returns true when this one is standing where they are and has no business walking on
+function streetTick(w, dt, pd, fleeing) { if (!STREET.on) return false; const h = w.h;
+  if (fleeing || w.flinch > .3) { if (w.meet) meetEnd(w); return false; }
+  // ---- she comes by: a nod, a hand up. Once each, and not to somebody running past
+  if (pd < 3.4 && !w.greeted && !player.sprinting && !w.lead && !SIDE.on && G.input) { const a = Math.abs(angDiff(w.yaw, Math.atan2(player.x - w.x, player.z - w.z))); if (a < 1.1) { w.greeted = true; if (w.tag) { gest(h, 'wave'); w.wait = 1.8; w.gawk = 1.8; } else if (!h.load && _sr() < STREET.greet) gest(h, _sr() < .75 ? 'nod' : 'wave'); } }
+  if (w.gawk > 0) { w.gawk -= dt; w.yaw += angDiff(w.yaw, Math.atan2(player.x - w.x, player.z - w.z)) * Math.min(1, dt * 6); return true; }
+  // ---- two of them meet, and it's a few minutes before either remembers where they were going
+  if (w.meet) { const m = w.meet, o = m.o; m.t += dt; const dx = o.x - w.x, dz = o.z - w.z, d = Math.hypot(dx, dz) || 1; if (m.t > m.T || d > 3 || o.meet && o.meet.o !== w || !o.meet || o.gone || pd < .8) { meetEnd(w); return false; }
+    w.yaw += angDiff(w.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 5); const c = h.chat || (h.chat = { x: 0, z: 0 }); c.x = o.x; c.z = o.z; c.say = Math.floor(m.t / m.beat) % 2 === m.side && m.t % m.beat > .35; if (d > 1.25 && m.t < 3) return 'in'; return true; }
+  w.meetCd = (w.meetCd ?? 1 + _sr() * 16) - dt;
+  if (w.meetCd < 0) { w.meetCd = 1 + _sr(); if (streetFree(w) && !h.load && WALKERS.filter(o => o.meet && Math.abs(o.z - w.z) < 25).length < 4) for (const o of WALKERS) if (o !== w && streetFree(o) && !o.h.load && !(o.meetCd > 6)) { const d = Math.hypot(o.x - w.x, o.z - w.z); if (d < 2.3 && d > .6 && _sr() < STREET.meet) { const T = 7 + _sr() * 11, beat = 1.8 + _sr() * 1.6; w.meet = { o, t: 0, T, beat, side: 0 }; o.meet = { o: w, t: 0, T, beat, side: 1 }; gest(o.h, 'nod'); break; } } }
+  // ---- walking with somebody: a pace to the side, whatever pace that is
+  if (w.lead) { const l = w.lead, s = w.off, tx = l.x + Math.cos(l.yaw) * s, tz = l.z - Math.sin(l.yaw) * s, dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); w.lx = tx; w.lz = tz; w.lsp = clamp(l.speed + (d - .15) * 1.6, 0, 3); if (d < .3 && l.speed < .2) { w.lsp = 0; w.yaw += angDiff(w.yaw, l.yaw) * Math.min(1, dt * 3); }
+    w.pt = (w.pt || 0) + dt; for (const [a, b, k] of [[w, l, 1], [l, w, 0]]) if (!a.meet && (a.lead || !a.meet)) { const c = a.h.chat || (a.h.chat = { x: 0, z: 0 }); c.x = b.x; c.z = b.z; c.say = Math.floor(w.pt / 3.1) % 3 === k; } }
+  // ---- children: one's it. A few seconds flat out, a few getting their breath back, and then the other one's it
+  if (w.tag) { const o = w.tag, me = w.it; w.tt = (w.tt ?? 4) - dt; if (me && w.tt < 0) { w.rest = o.rest = 1.4 + _sr() * 2.2; w.tt = o.tt = 5 + _sr() * 5; } if (w.rest > 0) { w.rest -= dt; w.yaw += angDiff(w.yaw, Math.atan2(o.x - w.x, o.z - w.z)) * Math.min(1, dt * 7); if (w.rest <= 0 && w.it) { w.it = false; o.it = true; o.rest = Math.min(o.rest, .1); } return true; }
+    if (me) { w.lx = o.x; w.lz = o.z; w.lsp = 2.75; if (Math.hypot(o.x - w.x, o.z - w.z) < 1) w.tt = Math.min(w.tt, 0); } else w.lsp = 2.9; }
+  return false; }
+// things to carry: the arms go round it (gestLay, 16e) and stop swinging
+const LOADS = { crate: [-.95, .12, .02, -1.12, -.95, -.12, -.02, -1.12, -.06], sack: [-.35, 0, .1, -.6, -2.35, 0, -.35, -1.75, .1] };
+function carryLoad(h, k, c) { h.load = LOADS[k]; h.busyHands = true; const m = mat(null, c, .9, .02); if (k === 'crate') { const g = new THREE.Group(); g.position.set(0, -.06, .3); h.parts.chest.add(g); box(.4, .26, .3, m, 0, 0, 0, g); box(.42, .04, .32, mat(null, 0x2e2a24, .8, .1), 0, .09, 0, g); }
+  else { const s = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 9), m); s.scale.set(1.5, .85, 1); s.position.set(-.13, .3, -.06); s.rotation.z = .25; s.castShadow = true; h.parts.chest.add(s); } }
+const streetWalker = (o, path, opt = {}) => walker(o, path, { ...opt, rnd: (a, b) => a + _sr() * (b - a) });
+const STREETCC = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x6a3a3a, 0x2a1a1a], [0x7a6a4a, 0x2a2420], [0x3a5a4a, 0x1a261e], [0x5a3a5a, 0x241a24]];
+function strollers(path, i, sp = .85) { const a = STREETCC[i % 6], b = STREETCC[(i + 3) % 6], l = streetWalker({ suit: a[0], trim: a[1], visor: 0x2a1c10, scale: .98 }, path, { sp }), w = streetWalker({ suit: b[0], trim: b[1], visor: 0x2a1c10, scale: .92 }, [[path[0][0] + .6, path[0][1]], [path[0][0] + .6, path[0][1] + .1]]); l.fixed = true; w.lead = l; w.off = i % 2 ? -.86 : .86; w.wait = 0; return [l, w]; }
+function taggers(path, i) { const mk = (c, k) => { const w = streetWalker({ suit: c[0], trim: c[1], visor: 0x2a1c10, scale: .6 + k * .05, cls: 'shift' }, [...path.slice(k), ...path.slice(0, k)], { sp: 2.9 }); w.wait = 0; return w; }, a = mk([0xb0622a, 0x3a2412], 0), b = mk([0x2f6a7a, 0x1a262a], 1); a.tag = b; b.tag = a; a.it = true; return [a, b]; }
+if (MF) { // the promenade, near where she comes in and again further down
+  strollers([[-4.6, -14, 3], [-5.2, -74], [-3.4, -128, 4], [-5.4, -70]], 0); if (!COARSE) strollers([[5.4, -150, 2], [4.6, -210], [5.8, -262, 3], [4.8, -200]], 1);
+  taggers([[-3, -24], [2.5, -30], [4.6, -40], [-1, -46], [-5, -36]], 0); if (!COARSE) taggers([[3, -232], [-3, -238], [-4.6, -250], [2, -256], [5, -244]], 1);
+  const cr = STREETCC[3], q = streetWalker({ suit: cr[0], trim: cr[1], visor: 0x2a1c10, scale: 1 }, [[6.6, -20, 5], [6.2, -58], [-6.4, -64, 5], [5.8, -40]], { sp: .95 }); carryLoad(q.h, 'crate', 0x8a6a42);
+  if (!COARSE) { const s = streetWalker({ suit: 0x5a5a3a, trim: 0x24241a, visor: 0x2a1c10, scale: 1.02, cls: 'shift' }, [[-6.6, -50, 4], [-5.8, -100], [6.4, -112, 4], [-4, -80]], { sp: 1 }); carryLoad(s.h, 'sack', 0xa89a78); } }
+if (LM) { // Lowmarket by day: a family's worth of people in the walk between the stalls
+  strollers([[2.4, -4, 3], [2.2, -20], [2.8, -33, 5], [1.4, -18]], 2); taggers([[-1.6, -17], [1.6, -20], [2.4, -27], [-1.2, -31], [-2.6, -23]], 0);
+  const cr = STREETCC[1], q = streetWalker({ suit: cr[0], trim: cr[1], visor: 0x2a1c10, scale: 1, cls: 'shift' }, [[-3.2, -5, 4], [-1.6, -16], [-2.8, -30, 5], [-1, -17]], { sp: .95 }); carryLoad(q.h, 'crate', 0x7a6a4a);
+  if (!COARSE) { const s = streetWalker({ suit: 0x6a3a3a, trim: 0x2a1a1a, visor: 0x2a1c10, scale: .97, cls: 'shift' }, [[1, -34, 4], [.4, -16], [3.2, -7, 4], [-.6, -20]], { sp: 1 }); carryLoad(s.h, 'sack', 0xb0a080); } }
 // ================================================================ THE RECORD: everything Tender knows, in her words, unlocked as she finds it
 // All of it from the Lore Bible. Nothing here invents canon the bible doesn't hold; where Tender guesses, she says so.
 const RECORD = {
@@ -12500,6 +12679,7 @@ const QB_CTX = {
   get LAST() { return LAST; },
   get finish() { return finish; },
   get TURN() { return TURN; },
+  get HELD() { return HELD; },
   get E() { return E; },
   get enc() { return enc; },
   get endMission() { return endMission; },
