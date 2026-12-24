@@ -14,6 +14,9 @@ const OUT = -Math.PI * 0.625;
 const knock = (n, gap = 0.34, o = {}) => Array.from({ length: n }, () => [{ sound: 'pipe', gain: o.gain || 0.5, rate: o.rate || 1 }, { wait: gap }]).flat();
 const far = (n, gap) => knock(n, gap, { gain: 0.28, rate: 0.8 });
 
+/** Once Brann knows, Osric comes to look at the other end. */
+const both = (T) => T.S.pipe === 'told' && T.here('brann');
+
 export default {
   id: 'knock', name: 'The knocking', who: ['brann', 'osric'],
   hint: [
@@ -76,17 +79,17 @@ export default {
       missed: { state: { pipe: 'packed' } },
     },
     {
-      id: 'speak', day: 70, hours: [15.6, 17.2], where: 'in the foundry yard, over the canal', at: YARD, when: (T) => T.low && T.here('osric') && !!T.S.pipe,
-      cast: (T) => (T.S.pipe === 'told' && T.here('brann') ? { osric: [0, 0], brann: [1.1, 0] } : { osric: [0, 0] }),
-      play: (T) => (T.S.pipe === 'told' && T.here('brann') ? [
-        { turn: 'osric', at: [0, -6] }, { turn: 'brann', at: [1.1, -6] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },
+      id: 'speak', day: 70, hours: [15.4, 17.4], where: (T) => (both(T) ? 'by the wall of Gearwright Hall' : 'in the foundry yard, over the canal'), at: (T) => (both(T) ? HALL : YARD), when: (T) => T.low && T.here('osric') && !!T.S.pipe,
+      cast: (T) => (both(T) ? { brann: [0, 0], osric: [-1.1, -0.1] } : { osric: [0, 0] }),
+      play: (T) => (both(T) ? [
+        { turn: 'osric', at: [-1.1, -6] }, { turn: 'brann', at: [0, -6] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },
         ...knock(2), { wait: 0.4 }, { say: 'osric', text: 'That was my elbow.' }, { wait: 0.8 }, { say: 'brann', text: 'I know.' }, { all: [{ clip: 'brann', name: 'nod' }, { clip: 'osric', name: 'laugh', hold: 2 }] },
       ] : T.S.pipe === 'kept' && T.here('brann') ? [
         { turn: 'osric', at: PIPE2 }, { clip: 'osric', name: 'leanWall', hold: true }, { say: 'osric', text: 'THEY’RE LATE, THE EELS.', loud: true }, { wait: 2 }, ...far(2), { say: 'osric', text: 'THERE they are.', loud: true }, { clip: 'osric', name: 'repair', hold: 1.6 }, ...knock(2), { wait: 0.6 }, { say: 'osric', text: 'I’d worry, you know. If they didn’t.' },
       ] : [
         { turn: 'osric', at: PIPE2 }, { clip: 'osric', name: 'repair', hold: 1.8 }, ...knock(2), { clip: 'osric', name: 'leanWall', hold: true }, { wait: 3 }, { say: 'osric', text: 'EH?', loud: true }, ...knock(2), { wait: 3 }, { say: 'osric', text: 'SPEAK UP.', loud: true }, { wait: 3 }, { say: 'osric', text: 'No. Don’t, then.' },
       ]),
-      seen: (T) => ({ kept: 'Osric says that they’d worry if the eels didn’t knock.', told: 'Brann and Osric were leaning on the foundry wall, not saying anything to each other. I’ve never seen two people enjoy it more.' }[T.S.pipe] || 'Osric knocked on the pipe, and waited, and told it to speak up.'),
+      seen: (T) => ({ kept: 'Osric says that they’d worry if the eels didn’t knock.', told: 'Osric has come over the bridge to see where the eels live. They and Brann stood by the wall, not saying anything to each other. I’ve never seen two people enjoy it more.' }[T.S.pipe] || 'Osric knocked on the pipe, and waited, and told it to speak up.'),
     },
   ],
   end: (T) => (T.S.pipe === 'packed' || !T.S.pipe ? 'left' : T.S.pipe),
@@ -94,7 +97,7 @@ export default {
     left: { line: 'Brann has mended the knock in the wall at Gearwright Hall. It took ten minutes. It’s very quiet there now.', epilogue: (T) => (T.low ? 'Osric Thole knocked on a pipe every night until the end, and wondered where the eels had gone.' : 'Brann had mended the knock in the wall at Gearwright Hall. For some time after that somebody, somewhere, went on knocking.') },
     kept: { line: 'Brann hasn’t mended the knock in the wall at Gearwright Hall. He’s given it an oiling.', epilogue: (T) => (T.low ? 'Brann said that it was air, and Osric said that it was eels, and at nine o’clock every night the air said goodnight to the eels.' : 'At nine o’clock every night a pipe at Gearwright Hall said goodnight. Brann said it was air. You never did find out whose.') },
     lost: { line: 'Somebody knocked on a pipe last night, about nine, and waited.', epilogue: 'There was a knock in a pipe, about nine, every night until the end. There was only ever the one.' },
-    told: { line: 'Brann went over the bridge to say something to Osric Thole. He was there all afternoon. Neither of them can remember what it was.', epilogue: 'Brann and Osric never did talk about it. They stood on either side of a canal, of an evening, and knocked.' },
+    told: { line: 'Osric Thole came over the bridge to say something to Brann. They were there all afternoon. Neither of them can remember what it was.', epilogue: 'Brann and Osric never did talk about it. They stood on either side of a canal, of an evening, and knocked.' },
   },
   after: (T) => {
     const P = T.S.pipe; T.leave('hall', pipeEnd, [15.6, 9.46], OUT); if (T.low) T.leave('yard', pipeEnd, [-97.2, 13.98], Math.PI); if (!P) return;
