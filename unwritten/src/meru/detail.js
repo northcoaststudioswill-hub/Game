@@ -13,15 +13,21 @@
 //  - When the Setter has settled (life.onArenaWon), the rows it set hold a low heat at night, as ware does in a kiln
 //    that has been let go out: it comes and goes slowly along them, and the cones go to it (life.warmAt).
 //
-// Two small things to look at: 'meru-laid', 'meru-yoke'; and 'meru-hand' in the cleft.
+//  - By the outer doors of the two whole domes the loop goes round (3 and 2), what their households kept there: a stone hung
+//    on two cords, to be sounded before going in (each dome its own note, and the dome holds it a while behind the sand); at
+//    dome 3 a wall bench with pots set out on it to dry, never fired, and a jar sunk by the door; at dome 2 a hearth, cold.
+//
+// Small things to look at: 'meru-laid', 'meru-yoke', 'meru-pots', the door stones 'meru-stone3' and 'meru-stone2'; and
+// 'meru-hand' in the cleft.
 
 import * as THREE from 'three';
 import { smoothstep, clamp, lerp } from '../core/math.js';
 import { A } from './plan.js';
 import { DOMES, groundAt, logAlong, logPerp, crestY, topW, TOP_A, LOG } from './level/ground.js';
 import { CLEFT, cleftPoint, cleftFloorY, cleftNear } from './level/cleft.js';
+import { outDoor } from './level/scenery.js';
 import { ROW } from '../world/strata.js';
-import { Marks, Bits, hash } from '../descent/detail/kit.js';
+import { Marks, Bits, bowlGeo, hash } from '../descent/detail/kit.js';
 
 const HAND = new THREE.Color('#4d3c30'), SCORE = new THREE.Color('#33291f'), DENT = new THREE.Color('#54432f');
 const WOOD = '#6b5440', BASKET = '#9a7f55', CLAY = '#94604a', ROPE = '#a8946f';
@@ -33,7 +39,7 @@ export class MeruDetail {
     this._walk = 0; this._still = 0; this._echo = -1; this._steps = 0; this._pace = 2; this._warmT = 0;
     this.group = new THREE.Group(); this.group.name = 'meru-finer'; level.near.add(this.group);
     const M = new Marks(), B = new Bits();
-    this._hands(M); this._laid(M); this._yoke(B); this._rounds(M);
+    this._hands(M); this._laid(M); this._yoke(B); this._rounds(M); this._yards(M, B);
     this.group.add(M.mesh('meru-marks'), B.mesh('meru-bits'));
     life.onArenaWon.push(() => { if (!this._won) { this._won = true; this._glowBuild(); } });
   }
@@ -84,6 +90,56 @@ export class MeruDetail {
     this.yoke = new THREE.Vector3(x0 - 0.15, y(x0, z0) + 0.4, z0 - 0.5); this.yokeLook = new THREE.Vector3(x0, y(x0, z0) + 0.25, z0);
   }
 
+  /** What was kept by the outer doors of domes 3 and 2. */
+  _yards(M, B) {
+    const C = this.world.collision, BRICK = '#a58d70', RAW = '#b5a892', DARK = '#7d5a45', q0 = new THREE.Vector3(), V2 = (L) => L.map(([a, b]) => new THREE.Vector2(a + 1e-4, b));
+    const frame = (k) => { const D = DOMES[k], a0 = outDoor(D); return { D, a0, at: (da, r) => [D.x + Math.sin(a0 + da) * r, D.z + Math.cos(a0 + da) * r] }; };
+    const box = (w, h, d, e = 0.05) => { const g = new THREE.BoxGeometry(w, h, d, 3, 2, 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), n = (Math.abs(X) > w * 0.49) + (Math.abs(Y) > h * 0.49) + (Math.abs(Z) > d * 0.49), s = n === 3 ? 1.6 : n === 2 ? 1 : 0; P.setXYZ(i, X - Math.sign(X) * e * s * (Math.abs(X) > w * 0.49), Y - Math.sign(Y) * e * s * (Math.abs(Y) > h * 0.49), Z - Math.sign(Z) * e * s * (Math.abs(Z) > d * 0.49)); } g.computeVertexNormals(); return g; };
+    // the door stones: a slab on two cords from two pegs in the wall
+    this.stones = [];
+    const slab = new Bits(); slab.add(box(0.62, 0.3, 0.075, 0.03), '#8d8a7c', 0, -0.62, 0, { vary: 0.2 }); slab.add(new THREE.CylinderGeometry(0.07, 0.07, 0.004, 14).rotateX(Math.PI / 2), '#c3b89e', 0, -0.62, 0.0385, { vary: 0.05 });
+    for (const s of [-0.2, 0.2]) { slab.rod([s, 0, 0], [s, -0.5, 0], 0.011, 0.011, ROPE, 5); slab.add(new THREE.TorusGeometry(0.05, 0.012, 5, 10), ROPE, s, -0.5, 0, { ry: Math.PI / 2 }); }
+    const m0 = slab.mesh('meru-door-stone'); this.level.detail.add(m0);
+    for (const [k, da, f] of [[3, -0.27, 196], [2, 0.27, 261.6]]) {
+      const F = frame(k), a = F.a0 + da, [wx, wz] = F.at(da, 7.0), g = groundAt(...F.at(da, 7.6)), y = g + 1.95, sx = Math.cos(a), sz = -Math.sin(a), ox = Math.sin(a), oz = Math.cos(a);
+      for (const s of [-0.2, 0.2]) B.rod([wx + sx * s - ox * 0.3, y + 0.05, wz + sz * s - oz * 0.3], [wx + sx * s + ox * 0.36, y - 0.01, wz + sz * s + oz * 0.36], 0.035, 0.028, WOOD, 7);
+      const m = k === 3 ? m0 : new THREE.Mesh(m0.geometry, m0.material); if (k !== 3) { m.name = m0.name; m.castShadow = m.receiveShadow = true; this.level.detail.add(m); }
+      m.position.set(wx + ox * 0.31, y, wz + oz * 0.31); m.rotation.order = 'YXZ'; m.rotation.y = a;
+      // its striker, on a flat stone under it
+      const [tx, tz] = F.at(da * 1.25, 7.5), ty = groundAt(tx, tz); B.add(box(0.5, 0.34, 0.36, 0.05), '#9b907b', tx, ty + 0.05, tz, { ry: a + 0.1, vary: 0.16, seed: k }); B.rod([tx - sx * 0.15, ty + 0.245, tz - sz * 0.15], [tx + sx * 0.16, ty + 0.25, tz + sz * 0.16], 0.022, 0.017, WOOD, 6); B.add(new THREE.IcosahedronGeometry(0.05, 1), '#6f6a60', tx + sx * 0.17, ty + 0.26, tz + sz * 0.17);
+      const L = new THREE.Vector3(wx + ox * 0.4, y - 0.62, wz + oz * 0.4), [px, pz] = F.at(da, 8.35); this.stones.push({ k, f, m, t: 9, look: L, in: new THREE.Vector3(F.D.x, F.D.y + 1.5, F.D.z), pos: new THREE.Vector3(px, groundAt(px, pz) + 0.8, pz) });
+    }
+    // dome 3: the bench along the wall, and the pots on it, biggest first
+    {
+      const F = frame(3), das = [0.31, 0.415, 0.52, 0.625], r = 7.28, tops = [];
+      for (const [i, da] of das.entries()) { const [x, z] = F.at(da, r), y = groundAt(...F.at(da, 7.7)) + 0.42; tops.push(y); B.add(box(0.74, 0.9, 0.52, 0.045), i % 2 ? BRICK : '#9c856a', x, y - 0.45, z, { ry: F.a0 + da, vary: 0.14, seed: i + 2 }); }
+      for (const i of [0, 2]) { const da = (das[i] + das[i + 1]) / 2, [x, z] = F.at(da, r), t = Math.max(tops[i], tops[i + 1]); C.addBox({ x, z, hx: 0.75, hz: 0.29, yaw: F.a0 + da, y0: t - 1.2, y1: t, walkable: false, climbable: false, blocksCamera: false, tag: 'meru' }); }
+      const pot = (s, k) => new THREE.LatheGeometry(V2([[0, 0], [0.4, 0], [0.62, 0.22], [0.7, 0.55], [0.58, 0.9], [0.4, 1.06], [0.46, 1.2], [0.4, 1.2], [0.33, 1.05], [0.5, 0.8], [0.55, 0.5], [0, 0.12]].map(([a, b]) => [a * s * k, b * s])), 14);
+      for (const [i, [da, s, k]] of [[0.285, 0.3, 0.92], [0.365, 0.26, 1.05], [0.44, 0.22, 0.95], [0.505, 0.17, 1.1], [0.555, 0.115, 1.15]].entries()) { const [x, z] = F.at(da, r + (i % 2 ? 0.05 : -0.03)); B.add(pot(s, k), i === 2 ? '#a99b84' : RAW, x, tops[Math.min(3, Math.max(0, Math.round((da - 0.31) / 0.105)))] - 0.006, z, { ry: i, rz: i === 1 ? 0.03 : 0, vary: 0.1, seed: i }); }
+      { const [x, z] = F.at(0.607, r), y = tops[3]; B.add(bowlGeo(0.045, 0.045, 10), RAW, x, y, z, { vary: 0.08 }); this.pots = new THREE.Vector3(...[F.at(0.47, 8.4)].flatMap(([a, b]) => [a, tops[2] + 0.4, b])); this.potsLook = new THREE.Vector3(x, y, z); }
+      // the damp they stood in as they dried, and the jar let into the ground on the other side of the door
+      for (let i = 0; i < 3; i++) { const [x, z] = F.at(0.3 + i * 0.12, 7.95); M.spot(x, groundAt(x, z), z, 0.5, 0.35, DENT, 0.3, { soft: 0.7, seg: 12, seed: i + 5, at: groundAt }); }
+      const [jx, jz] = F.at(-0.42, 7.75), jy = groundAt(jx, jz); B.add(new THREE.LatheGeometry(V2([[0.3, -0.2], [0.37, 0.06], [0.3, 0.26], [0.2, 0.34], [0.235, 0.42], [0.2, 0.425], [0.16, 0.34], [0.22, 0.1], [0, 0.05]]), 16), DARK, jx, jy, jz, { vary: 0.14 }); B.add(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 14), '#c9b48c', jx, jy + 0.27, jz, { vary: 0.1 });
+      C.addCylinder({ x: jx, z: jz, r: 0.33, y0: jy - 0.4, y1: jy + 0.42, walkable: false, climbable: false, blocksCamera: false, tag: 'meru' });
+    }
+    // dome 2: the hearth before the door, and what they sat on
+    {
+      const F = frame(2), [hx, hz] = F.at(0.36, 10.1), ash = new THREE.Color('#8f887c'), soot = new THREE.Color('#2c2622');
+      M.spot(hx, groundAt(hx, hz), hz, 0.95, 0.85, soot, 0.5, { soft: 0.75, seg: 16, seed: 4, at: groundAt }); M.spot(hx, groundAt(hx, hz) + 0.004, hz, 0.42, 0.38, ash, 0.8, { soft: 0.5, seg: 14, seed: 8, at: groundAt });
+      for (let i = 0; i < 11; i++) { if (i === 4) continue; const t = i / 11 * 6.283, r = 0.56 + 0.05 * hash(i), x = hx + Math.cos(t) * r, z = hz + Math.sin(t) * r, s = 0.1 + 0.05 * hash(i * 3); B.add(new THREE.IcosahedronGeometry(1, 1), i % 3 ? '#6d6458' : '#84786a', x, groundAt(x, z) + s * 0.3, z, { ry: t, sx: s * 1.25, sy: s * 0.8, sz: s, vary: 0.2, seed: i }); }
+      for (let i = 0; i < 4; i++) { const t = i * 1.3 + 0.4, x = hx + Math.cos(t) * 0.12, z = hz + Math.sin(t) * 0.12, g = groundAt(hx, hz); B.rod([x, g + 0.03, z], [x + Math.cos(t) * 0.26, g + 0.05 + 0.03 * i, z + Math.sin(t) * 0.26], 0.035, 0.02, '#2a2421', 6); }
+      for (const [t, r, w] of [[F.a0 + 2.2, 1.5, 0.6], [F.a0 - 1.9, 1.45, 0.48]]) { const x = hx + Math.sin(t) * r, z = hz + Math.cos(t) * r, g = groundAt(x, z); B.add(box(w * 1.3, 0.62, 0.4, 0.06), '#a3967f', x, g, z, { ry: t, vary: 0.16, seed: w * 9 }); C.addBox({ x, z, hx: w * 0.65, hz: 0.2, yaw: t, y0: g - 0.4, y1: g + 0.31, climbable: false, blocksCamera: false, tag: 'meru' }); }
+    }
+    void q0;
+  }
+
+  /** A door stone struck: it swings and rings, and a breath later the dome behind it has the note, low, and keeps it. */
+  _sound(s) {
+    s.t = 0; const S = this._game && this._game.sound; if (!S || !S.ready) return;
+    const o = S._out(s.look, 0.75); if (o) { S._noise(o, { dur: 0.025, type: 'bandpass', freq: 1900, q: 1.4, gain: 0.2, attack: 0.001 }); S._tone(o, { freq: s.f * 2, dur: 1.7, gain: 0.13, attack: 0.002 }); S._tone(o, { freq: s.f * 5.4, dur: 0.5, gain: 0.03, attack: 0.001 }); }
+    const i = S._out(s.in, 0.8); if (i) { S._tone(i, { t: 0.22, freq: s.f, dur: 4.6, gain: 0.13, attack: 0.5 }); S._tone(i, { t: 0.3, freq: s.f * 1.004, dur: 4.2, gain: 0.07, attack: 0.7 }); }
+  }
+
   _rounds(M) {
     for (const [r, a0, a1, st] of [[12.3, 0.3, 5.1, 1.15], [15.9, 2.2, 6.9, 1.3], [18.3, -0.6, 1.7, 1.25]]) for (let a = a0, k = 0; a < a1; a += st / r, k++) {
       if (hash(k * 1.7 + r) < 0.22) continue;
@@ -117,11 +173,14 @@ export class MeruDetail {
     say('meru-hand', this.hand, this.hand.clone(), 1.2, 'Lay a hand on the wall', 'A line in the wall', 'At the height of a hand the rock is worn smooth, in a line, all the way down. There is another on the other wall, for coming back. It is not as deep.');
     say('meru-laid', this.laidAt, this.laidLook, 1.5, 'Look at the pieces', 'Pieces laid out', 'Pieces of the dome\'s shell, laid side by side in the curve they stood in. Each has strokes scratched in it: one, two, three, on up to eleven. There is room left for the twelfth.');
     say('meru-yoke', this.yoke, this.yokeLook, 1.4, 'Look at the yoke', 'A yoke set down', 'A carrying yoke, laid across the two baskets it carried. The baskets are full of red clay, dried hard. There is no red clay in this ground. It was carried here to be used.');
+    say('meru-pots', this.pots, this.potsLook, 1.5, 'Look at the pots', 'Pots set out to dry', 'Pots stand along the bench by the door, made and never fired, set in the shade to dry, the biggest first. The last is no bigger than a thumb, and the inside of it is the print of one.');
+    for (const s of this.stones) interactions.add({ id: 'meru-stone' + s.k, position: s.pos, radius: 1.3, prompt: 'Sound the stone', enabled: true, onInteract: () => game.controller.startInteract(s.look, 1.1, () => { this._sound(s); if (!this._told && game.hud) { this._told = true; game.hud.toast('A stone by the door', 'A stone hung on two cords beside the door, its middle worn in a dish, and the striker laid under it. You sounded it before you went in, so they would know who it was. The dome still takes the note, and keeps it a while.', 8); } }) });
   }
 
   update(dt, ctx) {
     if (!this.level.near.visible) return;
     const p = ctx.pos, c = ctx.c, S = ctx.sound, sp = c ? c.speed || 0 : 0;
+    for (const s of this.stones) if (s.t < 5) { s.t += dt; s.m.rotation.x = s.t < 5 ? -0.13 * Math.sin(s.t * 4.1) * Math.exp(-s.t * 0.9) : 0; }
     this._echoes(dt, p, sp, S);
     this._bands(p, sp, S);
     if (this._won && this.glow) {
