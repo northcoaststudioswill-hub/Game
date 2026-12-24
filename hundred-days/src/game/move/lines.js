@@ -19,12 +19,12 @@ export const LINES = [
   { id: 'scaffold', name: 'The Builders’ Way Up', from: [17.2, -1.4, 0, 1.6], by: [[25.6, -4.0, 3.3, 2.2]], to: [28.6, -4.6, 6.6, 2.6], easy: 'the ladder on Sundial House', says: 'From the kerb to the roofs, without a rung.' },
   { id: 'market', name: 'The Market Roofs', from: [4.0, 18.9, 7.0, 1.8], by: [[5.0, 12.4, 2.4, 2.4]], to: [11.2, 6.4, 0, 3.4], easy: 'the drainpipe', says: 'Perrin says he’s going to charge you for the bounce.' },
   { id: 'mast', name: 'Down the Mast', from: [11.6, 15.9, 9.5, 2.2], by: [[7.0, 10.7, 0.6, 3.2]], to: [3.6, 6.4, 0, 2.6], easy: 'the ladder at Rookery Row', says: 'Chimney to Heartwell. You could do it with your eyes shut, once.' },
-  { id: 'watch', name: 'The Watch’s Pole', from: [-7.4, -20.4, 7.6, 2.8], by: [[4.2, -21.2, 7.2, 2.4], [5.1, -16.6, 1.5, 3.2]], to: [1.4, -8.2, 0, 3.0], easy: 'the rungs on the wall', says: 'It’s for emergencies. Nobody has ever said what sort.' },
+  { id: 'watch', name: 'The Watch’s Pole', from: [-5.4, -21.4, 7.0, 2.2], by: [[4.2, -21.2, 7.2, 2.4], [5.1, -16.6, 1.5, 3.2]], to: [1.4, -8.2, 0, 3.0], easy: 'the rungs on the wall', says: 'It’s for emergencies. Nobody has ever said what sort.' },
   { id: 'wall', name: 'The Long Wall', from: [-27.6, 1.9, 0, 2.0], by: [[-36.8, 0.4, 2.0, 3.0]], to: [-44.6, 0, 0, 2.6], easy: 'the middle of the street', says: 'The quickest way to the bridge is not to touch the street.' },
   { id: 'round', name: 'The Old Round', from: [21.6, 5.0, 11.0, 3.0], by: [[21.6, -4.6, 9.4, 2.4], [15.4, -11.0, 10.4, 3.4], [9.2, -16.6, 11.4, 3]], to: [2.2, 13.6, 0, 3.2], easy: 'the plaza', says: 'Rookery Row, the plank, the belfry, and the bell rope home. Anselm said nine minutes. He had stops.' },
   { id: 'long', name: 'The Long Line', from: [6.6, 37.6, 15.0, 3.4], by: [[38.4, 6.4, 9.0, 4.5]], to: [44.2, 0, 0, 3.0], easy: 'two streets and a corner', says: 'The whole south side goes by underneath, doing what it was doing.' },
-  { id: 'stalls', low: true, name: 'Over the Fish Quay', from: [-89.4, -10.8, HIGH, 2.2], by: [[-79, -6.4, LOW + 2.4, 2.4], [-75, -6.4, LOW + 2.4, 2.4]], to: [-71.4, -4.4, LOW, 2.8], easy: 'the Long Stair', says: 'Three fishmongers, three awnings, and nobody has dropped anything.' },
-  { id: 'gulls', low: true, name: 'The Gulls’ Wall', from: [-93.2, -9.4, HIGH + 0.3, 2.0], by: [[-93.2, 2.4, 2.7, 1.8]], to: [-97.4, 9.0, LOW, 2.6], easy: 'the Fish Steps', says: 'You had the whole basin beside you, and it wasn’t looking either.' },
+  { id: 'stalls', low: true, name: 'Over the Fish Quay', from: [-89.4, -10.8, HIGH, 2.2], by: [[-79, -6.4, LOW + 2.4, 2.4], [-75, -6.4, LOW + 2.4, 2.4]], to: [-72.8, -3.4, LOW, 2.8], easy: 'the Long Stair', says: 'Three fishmongers, three awnings, and nobody has dropped anything.' },
+  { id: 'gulls', low: true, name: 'The Gulls’ Wall', from: [-94.2, -8.8, HIGH - 0.2, 2.0], by: [[-93.2, 2.4, 2.7, 1.8]], to: [-97.4, 9.0, LOW, 2.6], easy: 'the Fish Steps', says: 'You had the whole basin beside you, and it wasn’t looking either.' },
 ];
 /** Where one begins, for whoever is looking for it. */
 export const LINE = Object.fromEntries(LINES.map((l) => [l.id, l]));
