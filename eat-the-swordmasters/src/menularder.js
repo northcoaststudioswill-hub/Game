@@ -102,6 +102,12 @@ export function larder(menu, c) {
   const L = () => X.parts.filter((p) => !p.on || p.on()),
     P = (id) => X.parts.find((p) => p.id === id),
     at = () => (menu.top && menu.top.id === 'larder' && P(menu.top.tab)) || null;
+  // turning to another part, or going out altogether
+  let cur = null;
+  const left = (p) => {
+    if (cur && cur !== p && cur.out) cur.out();
+    cur = p;
+  };
   menu.add('larder', {
     name: () => 'The larder',
     sub: () => (at() ? (at().sub ? at().sub() : '') : 'Everybody you have met is in here somewhere'),
@@ -111,6 +117,7 @@ export function larder(menu, c) {
     tabs: () => (menu.top.tab && menu.top.tab !== 'home' ? L().map((p) => ({ id: p.id, name: p.name })) : []),
     body(box, tab, arg, m) {
       const p = at();
+      left(p);
       box.classList.toggle('lardhome', !p);
       if (p) return p.body(box, m);
       box.append(
@@ -126,7 +133,14 @@ export function larder(menu, c) {
     },
     view(k, tab) {
       const p = at();
-      if (p) return p.view ? p.view(k) : undefined;
+      if (p) {
+        // whoever was there for the last page does not stay for this one
+        const v = p.view ? p.view(k) : undefined,
+          fresh = X.at !== p.id;
+        X.at = p.id;
+        return v === undefined && fresh && p.face ? p.face() : v;
+      }
+      X.at = null;
       const q = P(k);
       void tab;
       return q && q.face ? q.face() : undefined;
@@ -136,7 +150,7 @@ export function larder(menu, c) {
       X.every(dt, i);
       if (at() && at().every) at().every(dt, i, m);
     },
-    out: () => at() && at().out && at().out(),
+    out: () => left(null),
   });
   return X;
 }

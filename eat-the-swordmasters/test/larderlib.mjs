@@ -10,6 +10,7 @@ import { PINS } from '../src/liverules.js';
 import { FINDS, WANTS } from '../src/wants.js';
 import { CHAPTERS } from '../src/tale.js';
 import { ALL } from '../src/strangers.js';
+import { ARCS } from '../src/talepeople.js';
 const map = (L, v) => Object.fromEntries(L.map((k) => [k, v]));
 const pace = (o = {}) => ({ v: 1, rooms: 300, homes: 40, all: 3, last: -1, open: {}, ...o });
 const opt = { opt: { cap: 0 } };
@@ -87,7 +88,7 @@ export const FULL = {
       { name: 'Chin', way: 'garden', sword: 'oar', cut: 'I went round.', style: 'dash', n: 2 },
       { name: 'Left', way: 'eaten', sword: 'stub', cut: 'Is it always like this?', style: 'heavy', n: 3 },
     ] }, // prettier-ignore
-    tale: { v: 1, open: map(CHAPTERS.map((q) => q.id), 3), shut: map(CHAPTERS.map((q) => q.id), 6), trace: { 0: 'reed', 1: 'abbot', 2: 'thread', 3: 'lamp' }, arc: {}, bag: [], day: 0, told: 0, still: 0, sig: '', at: 0, top: 1, twice: 0, how: 'done', free: 0, pend: null }, // prettier-ignore
+    tale: { v: 1, open: map(CHAPTERS.map((q) => q.id), 3), shut: map(CHAPTERS.map((q) => q.id), 6), trace: { 0: 'reed', 1: 'abbot', 2: 'thread', 3: 'lamp' }, arc: Object.fromEntries(Object.keys(ARCS).map((k, i) => [k, { i: i % 5 ? ARCS[k].length : 1, st: '', w: {}, end: null, day: 0, n: 0 }])), bag: [], day: 0, told: 0, still: 0, sig: '', at: 0, top: 1, twice: 0, how: 'done', free: 0, pend: null }, // prettier-ignore
     pellrun: { v: 1, n: 6, won: 2, buttons: 300, last: {}, caught: { y_drowned: 3 }, met: map(['reed', 'toad', 'abbot'], { n: 3, kept: 1, back: 1 }), rack: null, part: 6, told: map(['weather', 'excuse', 'post', 'three', 'room', 'outside', 'wet', 'a_click', 'a_knock', 'both'], 1), ends: { click: 1, knock: 1 }, best: 5, taught: 1, up: 5, wets: 4, by: null, run: null }, // prettier-ignore
     ring: { v: 1, n: 9, has: { ring: 1, trials: 1, album: 1 } },
     lard: { v: 1, met: map(Object.keys(MASTERS), 9), fell: map(Object.keys(MASTERS), 4), quick: map(Object.keys(MASTERS), 41.5), ph: {}, tune: {}, seen: {} }, // prettier-ignore

@@ -58,6 +58,9 @@ export function places(X) {
         back();
       };
     },
+    // k: half of what is to be seen, up and down, from one step away
+    wide = (cam, k) => ((cam.fov = (Math.atan(k) * 360) / Math.PI), cam.updateProjectionMatrix()),
+    gap = () => (st.win[2] * innerWidth) / (st.win[3] * innerHeight),
     air = () => {
       G.uFog.value.copy(LIFE.uSky.value);
       G.uOut.value.set(W.P.out);
@@ -125,15 +128,17 @@ export function places(X) {
           },
           air,
           after(w, h) {
-            // as much of it as there is a gap for. It only has a back, so it can only be turned a little
+            // as much of it as there is a gap for, whatever shape the gap is. It only has a back, so it can only be turned a little
             const cam = st.cam,
               [, , ww, wh] = st.win,
-              slim = (ww * w) / (wh * h) < 1;
+              slim = (ww * w) / (wh * h) < 1,
+              H = slim ? (who ? 8.6 : 7.4) : 5.9,
+              d = 14;
             st.yaw = clamp(st.yaw, -0.42, 0.42);
-            const a = st.yaw + (c.still() ? 0 : 0.05 * sin(t * 0.13)),
-              d = slim ? (who ? 18 : 15.5) : 12.5;
-            cam.position.set(d * sin(a), who ? 3.3 : 2.9, d * Math.cos(a) + 0.4);
-            cam.lookAt(0, slim ? 3.4 : 2.6, -4);
+            const a = st.yaw + (c.still() ? 0 : 0.05 * sin(t * 0.13));
+            wide(cam, H / (2 * d * wh));
+            cam.position.set(d * sin(a), 3, d * Math.cos(a) + 0.4);
+            cam.lookAt(0, H * 0.42, 0);
           },
           dispose: back,
         };
@@ -285,8 +290,9 @@ export function places(X) {
       let cut = 1,
         beat = 0,
         k = {};
-      S = new Stage({ scene: st.scene, world: W, fx, calm: c.still(), play: (n, o) => !small && c.A.play(n, o), cut: () => (cut = 1), you: () => you, portrait: () => innerWidth / innerHeight < 0.8, aspect: () => innerWidth / innerHeight, gaze: () => 0 }); // prettier-ignore
       let t = 0;
+      const shape = () => (small ? gap() : innerWidth / innerHeight);
+      S = new Stage({ scene: st.scene, world: W, fx, calm: c.still(), play: (n, o) => !small && c.A.play(n, o), cut: () => (cut = 1), you: () => you, portrait: () => shape() < 0.8, aspect: shape, gaze: () => 0 }); // prettier-ignore
       S.start(q.s, q.d);
       if (!small) ((now = { L: q.L, i: 0, go: (i) => S.beat((beat = i)) }), say());
       return {
@@ -305,15 +311,9 @@ export function places(X) {
           const r = 1 - Math.exp(-14 * dt);
           cp.lerp(S.tp, r);
           cl.lerp(S.tl, r);
-          cam.fov = 36;
-          if (small) {
-            // the whole of the picture has to go into the gap, so it is seen from further off
-            const [mx, my, ww] = st.win,
-              z = max(1, (0.62 / ww) * min(1, (w / h) * 0.7)); // prettier-ignore
-            cam.setViewOffset(w, h, (0.5 - mx) * w, (0.5 - my) * h, w, h);
-            cam.position.copy(cl).addScaledVector(V().subVectors(cp, cl), z);
-          } else (cam.clearViewOffset(), cam.position.copy(cp));
-          cam.updateProjectionMatrix();
+          if (!small) cam.clearViewOffset(); // the whole of the screen. In the gap, it is made to fit
+          cam.position.copy(cp);
+          wide(cam, Math.tan(Math.PI / 10) / (small ? st.win[3] : 1));
           cam.lookAt(cl);
           if (!small) cam.rotateX(h < 480 ? -0.12 : -0.075);
         },

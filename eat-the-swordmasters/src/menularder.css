@@ -169,9 +169,32 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
   font-size: clamp(22px, 3.6vh, 34px);
   color: var(--gold);
 }
+.lardplay {
+  display: grid;
+  gap: 8px;
+}
 @media (max-aspect-ratio: 9/10) {
   .lardw {
-    font-size: min(7.6vw, 34px);
+    font-size: min(7.2vw, 34px);
+    white-space: nowrap;
+  }
+  .lardw i {
+    font-size: 15px;
+    margin-left: 10px;
+  }
+  .lardgo {
+    font-size: min(6.9vw, 34px);
+    white-space: nowrap;
+  }
+  .lardpick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad);
+    scrollbar-width: none;
+  }
+  .lardpick button {
+    flex: none;
   }
   .lardhome .words {
     gap: 0;
