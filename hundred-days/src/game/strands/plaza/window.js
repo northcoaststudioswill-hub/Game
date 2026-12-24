@@ -7,12 +7,22 @@
  *
  * S: window 'mended' | 'post' | 'card' | 'broken'
  */
-import { card, cardTurned, ladder, pane, paneIn, paneLean, paneNeat, shards } from './props.js';
+import { card, cardLoose, cardTurned, ladder, pane, paneIn, paneLean, paneNeat, shards } from './props.js';
 
 const COURT = ['Clockmaker Court', 0, 0], SILL = [2.75, 4.85, 0.07], LAMP = [-15.1, -4.02], KERB = [-13.95, -3.7];
 /** The fourth lamp, and everything round it. */
 const HERE = LAMP, off = (p) => [p[0] - LAMP[0], p[1] - LAMP[1]], K = off(KERB), smash = (id) => [{ sound: 'fCrack', at: id, gain: 1.2 }, { sound: 'fCrumble', at: id, gain: 0.7 }];
 const glass = { over: 'stPane', hand: 'B', lift: [0, 0.62, 0.4] };
+/** Up the ladder, hand over hand, as far as the sill. */
+const TOP = 3.15, climb = (who) => {
+  let h = 0, run = null;
+  return { until: (T, r) => {
+    const c = r.c(who); if (!c || !r.has(who)) return true;
+    if (run !== r) { run = r; h = 0; if (!r.up.has(c)) r.up.set(c, [c.env.floor, c.env.ground]); const n = { x: 0, y: 1, z: 0 }; c.env.floor = () => h; c.env.ground = () => ({ y: h, n: T.G.world.ground(0, 0).n || n }); c.body.overlay(null, 0.1); c.body.play('ladder', { fade: 0.25 }); }
+    h = Math.min(TOP, h + r.dt * 1.15); const z = 1.53 - (h + 1.2) * 0.2276, p = r.X.offset(r.B, [2.75, h, z]); c.body.pos.copy(p); c.body.yaw = r.B.yaw + Math.PI;
+    if (h < TOP) return false; c.body.play('stRung', { fade: 0.35 }); r.cast.get(who).clip = 'stRung'; return true;
+  }, max: 8 };
+};
 const read = (T) => T.knows('window=mended') || T.knows('window=post');
 
 export default {
@@ -69,11 +79,11 @@ export default {
     },
     {
       id: 'card', day: 60, hours: [13, 14.8], at: COURT, say: 'up a ladder',
-      cast: (T) => (T.S.window === 'broken' ? { bastien: [2.6, 3.6], tamsin: [3.6, 3.2] } : T.S.window === 'post' ? { bastien: [2.2, 2.6], tamsin: [4.6, 3.4] } : { bastien: { at: [2.75, 3.2, 0.62], face: 180, clip: 'stRung' }, tamsin: { at: [2.75, 1.5], face: 180, clip: 'stFoot' } }),
-      props: (T) => ({ ...(T.S.window === 'broken' ? { card: [card, SILL] } : T.S.window === 'post' ? { neat: [paneNeat, SILL], loose: [card, 'tamsin', { hand: 'B', lift: [0, 1.12, 0.36] }] } : { card: [card, SILL], ladder: [ladder, [2.75, 0, 0]], glass: [paneIn], turned: [cardTurned] }) }),
-      play: (T) => ({
-        mended: [{ say: 'bastien', text: 'It isn’t the maker’s name. It’s Mum’s writing.', loud: true }, { say: 'tamsin', text: 'What does it say?' }, { wait: 0.7 }, { say: 'bastien', text: '“TOOK YOU LONG ENOUGH.”' }, { wait: 1.8 }, { say: 'bastien', text: '“MIND THE EDGES.”' }, { wait: 0.7 }, { say: 'bastien', text: '…I’ve just cut my finger.' }, { wait: 0.8 }, { swap: 'card', to: 'glass' }, { say: 'bastien', text: 'Sorry, Mum.', low: true }],
-        card: [{ say: 'bastien', text: 'It isn’t the maker’s name. It’s Mum.', loud: true }, { wait: 0.6 }, { say: 'bastien', text: '“TOOK YOU LONG ENOUGH.”' }, { wait: 1.6 }, { say: 'bastien', text: 'She knew. She knew the whole TIME.' }, { say: 'tamsin', text: 'Shall I pass you the glass?' }, { say: 'bastien', text: 'No. It isn’t a hole. It’s a letter.' }, { wait: 0.6 }, { swap: 'card', to: 'turned' }, { say: 'bastien', text: 'You got a pencil?' }],
+      cast: (T) => (T.S.window === 'broken' ? { bastien: [2.6, 3.6], tamsin: [3.6, 3.2] } : T.S.window === 'post' ? { bastien: [2.2, 2.6], tamsin: [4.6, 3.4] } : { bastien: { at: [2.75, 1.35], face: 180 }, tamsin: { at: [3.5, 1.5], face: 'bastien' } }),
+      props: (T) => ({ ...(T.S.window === 'broken' ? { card: [card, SILL] } : T.S.window === 'post' ? { neat: [paneNeat, SILL], loose: [cardLoose, 'tamsin', { hand: 'B', lift: [0, 1.08, 0.36] }] } : { card: [card, SILL], ladder: [ladder, [2.75, 0, 0]], glass: [paneIn], turned: [cardTurned] }) }),
+      play: (T, up = [climb('bastien'), { go: 'tamsin', to: [2.75, 1.6], face: 180 }, { clip: 'tamsin', name: 'stFoot', on: true, t: 60 }]) => ({
+        mended: [...up, { say: 'bastien', text: 'It isn’t the maker’s name. It’s Mum’s writing.', loud: true }, { say: 'tamsin', text: 'What does it say?' }, { wait: 0.7 }, { say: 'bastien', text: '“TOOK YOU LONG ENOUGH.”' }, { wait: 1.8 }, { say: 'bastien', text: '“MIND THE EDGES.”' }, { wait: 0.7 }, { say: 'bastien', text: '…I’ve just cut my finger.' }, { wait: 0.8 }, { swap: 'card', to: 'glass' }, { say: 'bastien', text: 'Sorry, Mum.', low: true }],
+        card: [...up, { say: 'bastien', text: 'It isn’t the maker’s name. It’s Mum.', loud: true }, { wait: 0.6 }, { say: 'bastien', text: '“TOOK YOU LONG ENOUGH.”' }, { wait: 1.6 }, { say: 'bastien', text: 'She knew. She knew the whole TIME.' }, { say: 'tamsin', text: 'Shall I pass you the glass?' }, { say: 'bastien', text: 'No. It isn’t a hole. It’s a letter.' }, { wait: 0.6 }, { swap: 'card', to: 'turned' }, { say: 'bastien', text: 'You got a pencil?' }],
         post: [{ look: 'bastien', at: 'neat' }, { say: 'bastien', text: 'It’s really neat. You can’t even tell.' }, { go: 'tamsin', to: [3.1, 2.9], face: 'bastien' }, { say: 'tamsin', text: 'This was down behind it. It’s got writing on.' }, { put: 'loose', in: 'bastien' }, { wait: 1.2 }, { say: 'bastien', text: '“Took you long enough.”' }, { wait: 1.8 }, { say: 'bastien', text: 'It wasn’t me, though. Was it? It took the Post one afternoon.' }],
       }[T.S.window] || [{ look: 'tamsin', at: 'card' }, { say: 'tamsin', text: 'You could still just go up and look at it.' }, { say: 'bastien', text: 'I’m going to go and look at the last lamp.' }, { go: 'bastien', to: [8, 9], on: true }, { wait: 1 }, { go: 'tamsin', to: [2.75, 1.7], face: 180 }, { look: 'tamsin', at: 'card' }, { clip: 'tamsin', name: 'shade' }, { say: 'tamsin', text: 'There IS writing on it.' }]),
       seen: (T) => ({ mended: 'Bastien went up to mend the window. Their mum had written on the card: “Took you long enough. Mind the edges.”', card: 'Their mum had written on the card: “Took you long enough.” Bastien’s written back, and left it where it is.', post: 'Behind the glass I’d carried there was a card, from Bastien’s mum. “Took you long enough,” it said. It wasn’t to me.' }[T.S.window] || 'Tamsin says that there’s writing on the card in the window. You’d have to go up a ladder to read it.'),
