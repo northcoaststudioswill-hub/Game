@@ -27,19 +27,19 @@ export function rag(k, x, y, z, c, r = 0.04) {
 /** From a to b (level). kind 'rail' stands on two posts of its own, from `foot` up; 'sign', 'arm' and 'hoist' are only the bar: what holds it up is the caller's. */
 export function bar(k, R, a, b, kind = 'rail', { foot = 0, cloth, obstacles } = {}) {
   const L = a.distanceTo(b), yaw = Math.atan2(b.x - a.x, b.z - a.z), q = { a: a.clone(), b: b.clone(), kind }; R.bars.push(q);
-  k.at(a.x, a.y, a.z, yaw, () => {
+  const prop = k.over ? k.over([[a.x, a.y, a.z, b.x, b.y, b.z, 0.08]]) : 0; k.with({ prop }, () => k.at(a.x, a.y, a.z, yaw, () => { // (gives way when it crosses the lens: one runs straight on under it)
     const metal = kind !== 'rail' && kind !== 'hoist', fin = metal ? F.iron : WOOD, r = metal ? 0.026 : 0.034; k.use(fin); k.tube([[0, 0, -0.06], [0, 0, 0.16]], r, 8, { caps: true }); k.tube([[0, 0, L - 0.16], [0, 0, L + 0.06]], r, 8, { caps: true }); k.use(metal ? F.brass : WORN); k.tube([[0, 0, 0.15], [0, 0, L / 2], [0, 0, L - 0.15]], [r * 0.96, r * 0.9, r * 0.96], 8);
     k.at(0, 0, L - 0.2, PI / 2, () => rag(k, 0, 0, 0, cloth, r));
     if (kind === 'rail') for (const z of [-0.04, L + 0.04]) { const h = a.y - foot; k.use(WOOD); k.rbox(0, 0.06 - h / 2, z, 0.085, h + 0.12, 0.085, 0.014); k.use(F.iron); k.rbox(0, 0.06 - h + 0.05, z, 0.11, 0.1, 0.11, 0.01); k.box(0, -0.03, z, 0.1, 0.035, 0.1, 'lrfk'); }
-  });
+  }));
   if (kind === 'rail') for (const p of [a, b]) obstacles?.push({ x: p.x, z: p.z, r: 0.1 });
   return q;
 }
 
 /** An upright from y0 to y1. */
 export function pole(k, R, x, z, y0, y1, { r = 0.055, cloth, obstacles, knob = true } = {}) {
-  const q = { x, z, y0, y1, r }; R.poles.push(q);
-  k.at(x, y0, z, 0, () => { const h = y1 - y0; k.use(F.iron); k.lathe([[r * 2.4, 0], [r * 2.4, 0.05], [r * 1.7, 0.12], [r * 1.35, 0.3], [r, 0.36]], 12); k.use(F.oldbrass); k.lathe([[r, 0.36], [r * 0.94, h * 0.5], [r, h - 0.02]], 10); if (knob) { k.use(F.brass); k.ball(0, h + 0.05, 0, r * 1.7, 10); } rag(k, 0, Math.min(1.9, h * 0.8), 0, cloth, r); });
+  const q = { x, z, y0, y1, r }; R.poles.push(q); const prop = k.over ? k.over([[x, y0, z, x, y1, z, r + 0.03]]) : 0;
+  k.with({ prop }, () => k.at(x, y0, z, 0, () => { const h = y1 - y0; k.use(F.iron); k.lathe([[r * 2.4, 0], [r * 2.4, 0.05], [r * 1.7, 0.12], [r * 1.35, 0.3], [r, 0.36]], 12); k.use(F.oldbrass); k.lathe([[r, 0.36], [r * 0.94, h * 0.5], [r, h - 0.02]], 10); if (knob) { k.use(F.brass); k.ball(0, h + 0.05, 0, r * 1.7, 10); } rag(k, 0, Math.min(1.9, h * 0.8), 0, cloth, r); }));
   obstacles?.push({ x, z, r: r + 0.05 }); return q;
 }
 
