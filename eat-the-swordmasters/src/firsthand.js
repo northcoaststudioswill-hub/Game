@@ -1,0 +1,53 @@
+// A hand on your back. Somebody who keeps falling is quietly given more time, and nobody says so. Rules only: no DOM, no clock.
+//   carry   0 to 0.6, what we have learned about somebody over many rooms (led.first.carry). 0 for anybody who hardly ever falls
+//   fell    how often they have gone down in this one room
+// Together they make sim.firstH, 0 to 1, fixed before a fight begins and written on its tape (SIDE in replay.js). At 0 nothing at all is
+// different, so no number in here is ever felt by somebody who is good at this. What it does is in sim.js, wherever firstH is read:
+//   the glint is longer (and still lands exactly when it ends), a master's first wind-up of a string is longer, circles on the floor burn a
+//   little longer, shots and rings travel slower, whoever has just hit you takes a breath, and a broken stance stays broken for longer.
+import { Exact as Math } from './exact.js';
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const TOP = 0.6; // the most that is carried from one room to the next
+// the first fall is anybody's. It is the second and the third that say something
+const FELL = [0, 0.14, 0.38, 0.62, 0.84, 1];
+export const help = (carry = 0, fell = 0) => clamp((carry || 0) + FELL[clamp(fell | 0, 0, 5)], 0, 1);
+// what a room said about somebody. fell: how often it took them; hp: how much of them was left when it was over; master: a long fight
+export function learn(carry, fell, hp, master) {
+  let c = clamp(+carry || 0, 0, TOP);
+  if (fell > 1) c += 0.06 * Math.min(4, fell - 1);
+  else if (!fell) c -= hp > 0.6 ? (master ? 0.14 : 0.05) : hp > 0.3 ? 0.02 : 0;
+  return clamp(Math.round(c * 1000) / 1000, 0, TOP);
+}
+// how much longer, or slower, or shorter, each thing is with all the help there is. One table, so that it can be tuned in one place
+export const GIVE = {
+  glint: 0.34, // times 1 + this
+  pre: 0.45, // the first wind-up of a master's string, times 1 + this
+  zone: 0.5, // seconds, on top
+  shot: 0.28, // times 1 - this
+  breath: 0.9, // seconds before they begin again, after hitting you
+  calm: 0.5, // seconds between one string and the next, always
+  down: 1.4, // seconds a broken stance lasts, on top
+  parry: 0.4, // the parry window, times 1 + this. On top of what each fall adds
+  soft: 0.2, // of what a blow takes from you, off
+};
+// the first hunt of all, a room at a time. Nobody turns up before there has been a chance to understand the one before:
+// one of them, two of them; somebody with a long reach; and then red, from somebody slow. After the first master it is anybody's
+export const ROOMS = [
+  [
+    [['skit'], ['skit', 'skit']],
+    [['spear'], ['skit', 'spear'], ['skit', 'skit']],
+    [['shell'], ['skit', 'skit'], ['spear', 'skit']],
+  ],
+  [
+    [
+      ['jelly', 'skit'],
+      ['skit', 'skit', 'jelly'],
+    ],
+    [['urchin'], ['clam', 'skit'], ['jelly', 'spear', 'skit']],
+    [
+      ['shell', 'skit'],
+      ['urchin', 'jelly'],
+      ['skit', 'spear', 'clam'],
+    ],
+  ],
+];

@@ -18,6 +18,7 @@ import {
   stranger,
   resolve,
 } from '../src/run.js';
+import { learn } from '../src/firsthand.js';
 import { plan, whole } from '../src/widerun.js';
 import { prizeOf } from '../src/wideset.js';
 import { errand, dues } from '../src/wideerrands.js';
@@ -392,7 +393,8 @@ export function run(skill, diff, seed, opt = {}) {
   const sim = new Sim({ seed: seed * 101 + 7, diff }),
     p = sim.p,
     log = [];
-  let tries = 0;
+  let tries = 0,
+    carry = opt.carry || 0; // what has been learned about them so far (firsthand.js)
   p.blade = opt.blade || 'drowned';
   if (opt.kid) sim.kid = Kf.make(opt.kid);
   Fg.arm(p, { [p.blade]: { lv: opt.know || 0, form: opt.form || 0 } });
@@ -410,7 +412,7 @@ export function run(skill, diff, seed, opt = {}) {
     let fell = 0;
     while (true) {
       start();
-      ease(sim, fell);
+      ease(sim, fell, 1, carry);
       const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: opt.duets } : SKILL[skill], R),
         t0 = sim.t;
       let n = 0;
@@ -444,7 +446,8 @@ export function run(skill, diff, seed, opt = {}) {
         hp: p.hp / p.max,
         stuck: sim.state === 'fight',
       });
-      if (sim.state !== 'dead') return true;
+      if (sim.state !== 'dead')
+        return ((carry = learn(carry, fell, p.hp / p.max, typeof rm === 'string' && FLOORS[f] && rm === M[f])), true);
       fell++;
       tries++;
       const G = sim.enemies.find((e) => e.guest);

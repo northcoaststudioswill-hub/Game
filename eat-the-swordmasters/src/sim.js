@@ -14,6 +14,7 @@ import { isRival, shape as shapeRival } from './widerivals.js';
 import * as U from './uppersim.js'; // above the chair: more ground, and what people do on it
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
+import { GIVE } from './firsthand.js'; // more time, for somebody who keeps falling. this.firstH is how much of it: 0 to 1
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
 const TAU = Math.PI * 2,
@@ -139,7 +140,7 @@ export class Sim {
     this.ev.push({ k, ...d });
   }
   get glint() {
-    return GLINT * this.diff.glint;
+    return GLINT * this.diff.glint * (1 + GIVE.glint * (this.firstH || 0));
   }
   get parryWin() {
     const p = this.p;
@@ -1418,7 +1419,7 @@ export class Sim {
       e.link = b ? b.id : 0;
     }
     if (e.st === 'broken') {
-      if (e.t > (e.master ? 3.4 : 2.8) + (you.mut.brittle ? 1.2 : 0) && !e.bit) {
+      if (e.t > (e.master ? 3.4 : 2.8) + (you.mut.brittle ? 1.2 : 0) + GIVE.down * (this.firstH || 0) && !e.bit) {
         if (Wd.round3(this, e)) return;
         e.st = 'idle';
         e.post = e.postMax * 0.35;
@@ -1542,7 +1543,7 @@ export class Sim {
         you.x -= Math.sin(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
         you.z -= Math.cos(ang(you.x - e.x, you.z - e.z)) * s.suck * DT;
       }
-      const pre = s.pre * (e.master && e.phase > 1 && !d.even ? 0.92 : 1);
+      const pre = s.pre * (e.master && e.phase > 1 && !d.even ? 0.92 : 1) * (A.i ? 1 : 1 + GIVE.pre * (this.firstH || 0));
       if (s.feint && e.t >= pre) {
         // all of the wind-up and none of the glint. The ground never lies about it
         e.st = 'rec';
@@ -1654,10 +1655,17 @@ export class Sim {
           e.atk = null;
           e.st = 'idle';
           e.t = 0;
-          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite && !e.master ? 0.4 : 1);
+          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite && !e.master ? 0.4 : 1) + this.breath(e);
         }
       }
     }
+  }
+  // time to get up and look about, for somebody who needs it
+  breath(e) {
+    const h = this.firstH || 0,
+      b = e.firstB || 0;
+    e.firstB = 0;
+    return h * (GIVE.calm + b * GIVE.breath);
   }
   // may this string be used now?
   may(e, s) {
@@ -1696,6 +1704,7 @@ export class Sim {
     const p = this.p,
       d = hyp(p.x - e.x, p.z - e.z);
     if (e.atk) e.atk.hit = true;
+    e.firstB = 1;
     if (e.d.vain) e.house = (e.house || 0) + 1;
     R.landed(this, e, s);
     if (s.pull && p.st === 'hurt') {
@@ -1821,7 +1830,7 @@ export class Sim {
           z: clamp(p.z + Math.cos(a) * r, -this.A.z, this.A.z),
           r: s.zones.r,
           t: 0,
-          T: G + 0.36 + i * 0.09,
+          T: G + 0.36 + i * 0.09 + GIVE.zone * (this.firstH || 0),
           dmg: s.dmg * e.dmgK,
           e,
         });
@@ -1889,7 +1898,7 @@ export class Sim {
           x: e.x + Math.sin(b + o) * 0.8,
           z: e.z + Math.cos(b + o) * 0.8,
           a: b + o,
-          v: s.proj.speed,
+          v: s.proj.speed * (1 - GIVE.shot * (this.firstH || 0)),
           dmg: s.dmg * e.dmgK,
           own: 0,
           e,
@@ -1900,7 +1909,17 @@ export class Sim {
       }
     }
     if (s.ring)
-      this.rings.push({ x: e.x, z: e.z, R: 0.4, v: s.ring.v, max: s.ring.max, dmg: s.dmg * e.dmgK, red: !!s.red, e, res: false });
+      this.rings.push({
+        x: e.x,
+        z: e.z,
+        R: 0.4,
+        v: s.ring.v * (1 - GIVE.shot * (this.firstH || 0)),
+        max: s.ring.max,
+        dmg: s.dmg * e.dmgK,
+        red: !!s.red,
+        e,
+        res: false,
+      });
   }
   // a second blade that lands with the first. Its own mark, the same moment
   also(e, shape) {

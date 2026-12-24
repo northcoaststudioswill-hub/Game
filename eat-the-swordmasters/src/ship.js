@@ -352,14 +352,22 @@ export class Ship {
     return d;
   }
   nudge() {
-    if (this.up || !this.queue.length || this.c.busy()) return;
+    if (!this.queue.length || this.c.busy()) return;
     const [m, head] = this.queue.shift(),
       e = $('mk');
-    e.replaceChildren(this.tile(m, head));
-    this.up = 3.6;
-    e.className = 'on';
-    this.c.A.play('ok');
-    this.c.say(`${head}: ${m.name}`);
+    // one voice at a time (firstplay.js)
+    this.c.air().put(
+      'mk',
+      head + m.name,
+      3.6,
+      () => {
+        e.replaceChildren(this.tile(m, head));
+        e.className = 'on';
+        this.c.A.play('ok');
+        this.c.say(`${head}: ${m.name}`);
+      },
+      () => (e.className = ''),
+    );
   }
   marks() {
     const c = this.ctx(),
@@ -460,11 +468,7 @@ export class Ship {
   // every frame. dt: real seconds. playing: is there anybody there
   tick(dt, playing) {
     if (playing && dt < 0.5) this.t += dt;
-    if (this.up && (this.up -= Math.min(dt, 0.1)) <= 0) {
-      this.up = 0;
-      $('mk').className = '';
-      this.gap = 0.4;
-    } else if (!this.up && this.queue.length && (this.gap = (this.gap || 0) - dt) <= 0) this.nudge();
+    if (this.queue.length) this.nudge();
   }
   // write the time down. Never in the middle of a fight
   flush() {

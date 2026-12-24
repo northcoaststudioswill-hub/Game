@@ -128,33 +128,28 @@ export class Home {
     this.nudge();
   }
   nudge() {
-    if (this.busy || !this.queue.length) return;
-    const m = this.queue.shift(),
-      e = $('fed');
-    this.busy = 1;
-    e.querySelector('b').textContent = m.text;
-    e.querySelector('span').textContent = `${m.open.head}: ${m.open.name}`;
-    e.className = '';
-    void e.offsetWidth;
-    e.className = 'on';
-    this.audio.sting('spare');
-    const p = this.sim().p;
-    this.fx.ring(p.x, p.z, 0.3, 2.6, 0.5, 0xffc400, 0.7);
-    this.say(`You wanted that. ${m.text}. ${m.open.head}.`);
-    clearTimeout(this.tm);
-    this.tm = setTimeout(() => {
-      e.className = '';
-      this.tm = setTimeout(() => {
-        this.busy = 0;
-        this.nudge();
-      }, 350);
-    }, 3600);
+    for (const m of this.queue.splice(0)) {
+      const e = $('fed');
+      this.air().put(
+        'fed',
+        m.text,
+        3.6,
+        () => {
+          e.querySelector('b').textContent = m.text;
+          e.querySelector('span').textContent = `${m.open.head}: ${m.open.name}`;
+          e.className = 'on';
+          this.audio.sting('spare');
+          const p = this.sim().p;
+          this.fx.ring(p.x, p.z, 0.3, 2.6, 0.5, 0xffc400, 0.7);
+          this.say(`You wanted that. ${m.text}. ${m.open.head}.`);
+        },
+        () => (e.className = ''),
+      );
+    }
   }
   quiet() {
-    clearTimeout(this.tm);
     this.queue = [];
-    this.busy = 0;
-    $('fed').className = '';
+    this.air().clear('fed');
   }
   chose(k, eat) {
     Grow.chose(this.g, k, eat);

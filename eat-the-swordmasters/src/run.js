@@ -7,6 +7,7 @@ import { put } from './wideground.js';
 import { enterPiece } from './wideset.js';
 import { isRival, lines as rivalLines } from './widerivals.js';
 import { collector } from './wideerrands.js';
+import { help, GIVE, ROOMS as FIRST } from './firsthand.js';
 export { ROOMS, rooms, isPiece, isErrand } from './widerun.js'; // rooms(run) says how many there are on a floor. ROOMS is only how many there used to be
 const ROOMS0 = 3,
   COST = {
@@ -134,10 +135,13 @@ export function claim(sim, door, shut) {
   }
 }
 // each time you fall in a room, it hits a little less hard the next time, and there is a little longer to parry it. Nobody says so
-export function ease(sim, fell = 0, parry = 1) {
-  sim.mercy = 1 - Math.min(0.6, 0.15 * fell);
-  sim.assist = parry * (1 + Math.min(0.6, 0.12 * fell));
+// carry: what earlier rooms have said about whoever this is (firsthand.js)
+export function ease(sim, fell = 0, parry = 1, carry = 0) {
+  sim.firstH = help(carry, fell);
+  sim.mercy = Math.max(0.35, 1 - Math.min(0.6, 0.15 * fell) - GIVE.soft * sim.firstH);
+  sim.assist = widen(sim, fell, parry);
 }
+export const widen = (sim, fell = 0, parry = 1) => parry * (1 + Math.min(0.6, 0.12 * fell) + GIVE.parry * (sim.firstH || 0));
 export const HAZ = [null, 'shells', 'threads', 'lamps'];
 
 // one master per seat; prefer someone the player has not met yet
@@ -307,6 +311,9 @@ export function hunt(rnd, mem = {}) {
 }
 // the fights in the room you are standing in, including anyone who has come looking for you
 export function room(rnd, run) {
+  // somebody's first hunt goes a little at a time (firsthand.js)
+  const F1 = run.firstW && run.door === 'hunt' && !run.rush && (FIRST[run.floor] || [])[run.room];
+  if (F1) return F1.map((w) => w.slice());
   const all = rooms(run),
     // however many rooms there are, the first is the easiest and the last is the hardest, and neither is harder than it was
     W = waves(rnd, run.floor, all > ROOMS0 ? (run.room * (ROOMS0 - 1)) / (all - 1) : run.room, run.door, folk(run)),
