@@ -135,7 +135,7 @@ export function outfit(p, L) {
   if (L.last.tin) p.pell.button = 1;
 }
 export const snap = (sim, run) => (run.p = { hp: Math.ceil(sim.p.hp), max: sim.p.max, whet: sim.p.whet || 0, curse: sim.p.curse || 0, pell: mendPell(sim.p.pell) }); // prettier-ignore
-export const isPrints = (run) => run.floor < TOP && fights(run.door) && run.door !== 'pl_crowd' && (run.prints || []).some((q) => q && q[0] === run.floor && q[1] === run.room && !q[2]); // prettier-ignore
+export const isPrints = (run) => run.floor < TOP && fights(run.door) && run.door !== 'pl_crowd' && (run.prints || []).some((q) => q && q[0] === run.floor && q[1] <= run.room && !q[2]); // prettier-ignore
 export function enter(sim, run, rnd) {
   const f = Math.min(3, run.floor),
     p = sim.p;

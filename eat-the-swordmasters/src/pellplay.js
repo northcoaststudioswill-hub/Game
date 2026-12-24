@@ -128,27 +128,23 @@ export class PellPlay {
     const P = S.things.find((q) => q.id === 'pell'),
       x = P ? P.x + (P.x > 0 ? -1.5 : 1.5) : S.tall ? -2.6 : -4.4,
       z = P ? P.z + 0.35 : 1.6;
-    const r = new PellRig(S.g),
-      o = { x, z, a: 0.25, st: 'still', t: 0 };
+    const A0 = S.actor('pellyou', x, z, 0.25, (g) => new PellRig(g), 0.78),
+      r = A0.rig;
+    A0.o.st = 'still';
     r.hollow = 1;
     let n = 0,
       at = -9,
-      open = 0,
-      t0 = 0;
-    S.run.push((t, dt) => {
-      const d = dt ?? clamp(t - t0, 0, 0.05);
-      t0 = t;
-      o.t += d;
+      open = 0;
+    S.run.push((t) => {
       if (n && !open && t - at > 2.6) n = 0;
-      if (open) ((o.st = 'guard'), (o.win = 9), (r.hollow = 0));
-      r.update(o, d || 0.016);
+      if (open) Object.assign(A0.o, { st: 'guard', win: 9 });
+      if (open) r.hollow = 0;
       if (open && t - open > 1.0) {
         open = 9e9;
         this.enter('shore');
       }
       this.shoreT = t;
     });
-    (S.gone || (S.gone = [])).push(() => r.dispose());
     S.solid.push({ x, z, r: 0.45 });
     S.thing({
       id: 'pellrun', x, z, r: 0.45, reach: 1.7, h: 2.5,
@@ -160,7 +156,7 @@ export class PellPlay {
         if (open) return;
         at = this.shoreT || 0;
         n++;
-        this.c.A.play('knock', { n });
+        this.c.A.play('knock');
         r.kick(-1.2);
         r.nudge(0.6 * (n % 2 ? 1 : -1), -0.8);
         if (n >= 3) open = at;

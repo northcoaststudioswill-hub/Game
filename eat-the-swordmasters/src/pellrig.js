@@ -411,9 +411,14 @@ export class PellRig extends Rig {
     this.vx += x;
     this.vz += z;
   }
+  // out of the world, and into whatever it is standing in: on the shore everybody is a little smaller
+  into(o) {
+    const P = this.w.parent;
+    return P && !P.isScene ? o.applyMatrix4(_im.copy(P.matrixWorld).invert()) : o;
+  }
   mouth(o = V(), y = 0, x = 0) {
     this.col.updateWorldMatrix(true, false);
-    return o.set(x, y, -0.04).applyMatrix4(this.col.matrixWorld);
+    return this.into(o.set(x, y, -0.04).applyMatrix4(this.col.matrixWorld));
   }
   update(q, dt) {
     const st = q.st,
@@ -649,7 +654,7 @@ export class PellRig extends Rig {
       K = this.st;
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1;
-      _a.set(s * 0.44, 1.52, back(1.5) + 0.06).applyMatrix4(this.bod.matrixWorld);
+      this.into(_a.set(s * 0.44, 1.52, back(1.5) + 0.06).applyMatrix4(this.bod.matrixWorld));
       let w = 9;
       if (i && st === 'atk' && c && c.lash) {
         // out, and along, and back
@@ -695,7 +700,8 @@ export class PellRig extends Rig {
     super.dispose();
   }
 }
-const _h = V(),
+const _im = new THREE.Matrix4(),
+  _h = V(),
   _d = V(),
   _a = V(),
   _b = V(),
