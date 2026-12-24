@@ -3874,7 +3874,7 @@ function step(dt, rest = false) {
     if (panel === 'road' && i.back) pause();
   }
   // they finish what they were saying, and you have a moment to take it in
-  if (mode === 'intro' && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
+  if (mode === 'intro' && !paused && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
   if (mode === 'grow' && i.any) pay.hurry();
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
   first.frame(i, paused ? 0 : dt);

@@ -220,7 +220,7 @@ if (part('hands')) {
         x = document.querySelector('#' + was).innerText;
       esc();
       const at = G.at;
-      adv(20, null, false);
+      adv(400, null, false); // for as long as it takes a master to have finished, and to be tired of waiting
       esc();
       const same = G.panel === was && document.querySelector('#' + was).innerText.length >= x.length;
       o.push([id, was, at, same]);
