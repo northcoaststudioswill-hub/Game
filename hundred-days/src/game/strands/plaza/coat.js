@@ -24,6 +24,8 @@ const inStep = (to, t = 0) => {
     if (over) { run = null; if (goal) for (const c of [a, b]) c.body.play('idle', { fade: 0.3 }); } return over;
   }, max: t + 9 };
 };
+/** They still aren't speaking (`envelope`, script.js): it all has to go by way of the courier. */
+const cold = (T) => T.C.S.sallow !== 'made', told = (who, plain, by) => [{ look: who, at: 'you', if: cold }, { say: who, text: (T) => (T && cold(T) ? by : plain) }];
 const crossed = (T) => T.S.pockets === 'crossed';
 
 export default {
@@ -89,8 +91,8 @@ export default {
         { wear: 'worn', on: 'rosamund' }, { go: 'rosamund', to: [0.2, 1.6], face: 'lunet' }, { say: 'rosamund', text: 'It’s warm. I’ve been running.' }, { hide: 'worn' }, { put: 'fold', in: 'rosamund' }, { wait: 0.4 }, { put: 'fold', in: 'lunet' }, { clip: 'lunet', name: 'nod' }, { say: 'lunet', text: 'There’s something in the pocket.' },
         { say: 'rosamund', text: 'It’s a peppermint. It’s for the noon.' }, { hide: 'fold' }, { wear: 'worn', on: 'lunet' }, { in: 'rosamund' }, boot, { wait: 0.3 }, boot, { say: 'lunet', text: 'Two!' },
       ] : [
-        { say: 'lunet', text: 'Share and share alike.' }, { wait: 1.6 }, { stop: 'lunet' }, ...hang('lunet', L, 'fold', 'halfA'), { put: 'halfB', at: on(R) }, { go: 'rosamund', to: [1.2, 1.35], face: 'halfB' }, { say: 'rosamund', text: 'Which half’s this?' }, { say: 'lunet', text: 'The half with the buttonholes.' },
-        { say: 'rosamund', text: 'And you’ve got…' }, { say: 'lunet', text: 'The buttons.' }, { wait: 1.4 }, { say: 'rosamund', text: 'It’s very fair.' }, { in: 'rosamund' },
+        { say: 'lunet', text: 'Share and share alike.' }, { wait: 1.6 }, { stop: 'lunet' }, ...hang('lunet', L, 'fold', 'halfA'), { put: 'halfB', at: on(R) }, { go: 'rosamund', to: [1.2, 1.35], face: 'halfB' }, ...told('rosamund', 'Which half’s this?', 'Ask them which half this is.'), ...told('lunet', 'The half with the buttonholes.', 'Tell them it’s the half with the buttonholes.'),
+        ...told('rosamund', 'And you’ve got…', 'Ask them what they’ve got.'), { say: 'lunet', text: 'The buttons.' }, { wait: 1.4 }, ...told('rosamund', 'It’s very fair.', 'Tell them it’s very fair.'), { in: 'rosamund' },
       ]),
       seen: (T) => (crossed(T) ? 'Rosamund brought the coat home warm, and Lunet put it on. There was a peppermint in the pocket.' : 'Lunet has cut the good coat in two, down the back. Lunet has the half with the buttons. Rosamund has the half with the buttonholes.'),
       saw: { state: (T) => (crossed(T) ? {} : { coat: 'cut' }) }, missed: { state: (T) => (crossed(T) ? {} : { coat: 'cut' }) },
@@ -99,11 +101,11 @@ export default {
       id: 'door', day: 90, hours: [7, 9], at: DOOR, when: (T) => T.S.coat === 'cut', say: 'being fair about a coat',
       cast: { lunet: [-0.55, 1.6], rosamund: [0.55, 1.6] }, props: { halfA: [halfButtons, on(L)], halfB: [halfHoles, on(R)], two: [coatTwo] },
       play: [
-        { over: 'lunet', name: 'huddle' }, { say: 'rosamund', text: 'After you.' }, { over: 'rosamund', name: 'huddle' }, { say: 'lunet', text: 'No, no. I’m not cold.' }, { say: 'rosamund', text: 'Nor am I.' }, { clip: 'lunet', name: 'blowHands' }, { wait: 2 },
+        { over: 'lunet', name: 'huddle' }, { over: 'rosamund', name: 'huddle' }, ...told('rosamund', 'After you.', 'Tell them, after them.'), ...told('lunet', 'No, no. I’m not cold.', 'Tell them I’m not cold.'), { say: 'rosamund', text: 'Nor am I.' }, { clip: 'lunet', name: 'blowHands' }, { wait: 2 },
         [{ in: 'lunet' }, { wait: 1 }], { in: 'rosamund' },
       ],
       hinge: {
-        from: 5, label: 'Take down both halves', pos: [0, 1.3], title: 'Half a coat each', with: 'rosamund',
+        from: 8, label: 'Take down both halves', pos: [0, 1.3], title: 'Half a coat each', with: 'rosamund',
         scene: [
           ['-', 'One half has all the buttons. The other half has all the buttonholes. It must have been very hard to miss.'],
           { choose: [
