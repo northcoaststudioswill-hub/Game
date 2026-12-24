@@ -94,15 +94,15 @@ export const soupPot = (k) => { k.use(F.copper); k.lathe([[0.2, 0], [0.3, 0.1], 
 
 /* ------------------------------------------------------------------ thanks */
 
-const words = (name, text, w, h, two = true) => sheet(name, w, h, (g, W, H) => { paper(g, W, H, '#ded0a6'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${H * 0.52}px ${HAND}`; g.fillStyle = '#7d2f26'; g.fillText(text, W / 2, H * 0.54, W * 0.95); }, { px: 260, two });
+const words = (name, text, w, h) => sheet(name, w, h, (g, W, H) => { paper(g, W, H, '#ded0a6'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${H * 0.52}px ${HAND}`; g.fillStyle = '#7d2f26'; g.fillText(text, W / 2, H * 0.54, W * 0.95); }, { px: 260 });
 /** A dozen feet of canvas between two poles. s: how big. */
-export const banner = () => group(kit('poles', (k) => { k.use(WOOD('#6a4a34')); for (const s of [-1, 1]) k.cyl(s * 1.42, 0, 0, 0.024, 0.02, 2.25, 7); }), at(words('banner', 'THANK YOU, MARROW!', 2.8, 0.66), 0, 1.84, 0.028));
+export const banner = () => group(kit('poles', (k) => { k.use(WOOD('#6a4a34')); for (const s of [-1, 1]) k.cyl(s * 1.42, 0, 0, 0.024, 0.02, 2.25, 7); }), at(words('banner', 'THANK YOU, MARROW!', 2.8, 0.66), 0, 1.84, 0.028), at(words('banner', 'THANK YOU, MARROW!', 2.8, 0.66), 0, 1.84, -0.028, PI));
 export const bannerRolled = (k) => { k.use(CLOTH('#ded0a6')); k.at(0, 0.12, 0, 0, () => k.lathe([[0.02, -1.0], [0.11, -0.98], [0.12, 0], [0.11, 0.98], [0.02, 1.0]], 12), 0, PI / 2); k.use(WOOD('#6a4a34')); for (const z of [-0.03, 0.04]) k.at(0, 0.12 + z, z, 0, () => k.cyl(0, -1.2, 0, 0.022, 0.022, 2.4, 6), 0, PI / 2); k.use(CLOTH('#7d2f26')); for (const x of [-0.5, 0.45]) k.at(x, 0.12, 0, 0, () => k.lathe([[0.12, -0.02], [0.13, 0], [0.12, 0.02]], 12), 0, PI / 2); };
 export const lockBar = (k) => { k.use(F.iron); k.at(0, 0.04, 0, 0, () => k.cyl(0, -0.7, 0, 0.026, 0.026, 1.4, 8), 0, PI / 2); k.use(WOOD('#8a6240')); k.at(0.62, 0.04, 0, 0, () => k.cyl(0, -0.12, 0, 0.034, 0.034, 0.24, 8), 0, PI / 2); k.use(P('#48606d', 0.4)); k.lathe([[0, 0], [0.045, 0], [0.045, 0.2], [0.028, 0.23], [0.028, 0.27], [0, 0.27]], 10); };
 /** Somebody has sewn a cushion for the beam. Nobody has said who. */
 export const beamCushion = (k) => { k.use(CLOTH('#7d4a34')); k.rbox(0, 0.05, 0, 0.34, 0.1, 0.8, 0.045, true); k.use(CLOTH('#c79332')); for (const z of [-0.36, 0.36]) { k.box(0, 0.05, z, 0.35, 0.105, 0.03, 'lrt'); k.tube([[0.17, 0.05, z], [0.18, -0.2, z]], 0.008, 4); k.tube([[-0.17, 0.05, z], [-0.18, -0.2, z]], 0.008, 4); } };
 /** Good canvas, over the front of the eels: what can be read of it isn't much. */
-export const eelCover = () => group(at(words('cover', 'ANK YOU, MAR', 2.15, 0.62, false), 0, 0.5, 0.02), kit('cover', (k) => { k.use(CLOTH('#ded0a6')); k.rbox(0, 0.83, -0.25, 2.2, 0.04, 0.56, 0.015, true); }));
+export const eelCover = () => group(at(words('cover', 'ANK YOU, MAR', 2.15, 0.62), 0, 0.5, 0.02), kit('cover', (k) => { k.use(CLOTH('#ded0a6')); k.rbox(0, 0.83, -0.25, 2.2, 0.04, 0.56, 0.015, true); }));
 
 /* ------------------------------------------------------------------ label */
 

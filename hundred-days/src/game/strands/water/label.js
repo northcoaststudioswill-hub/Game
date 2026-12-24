@@ -36,11 +36,11 @@ export default {
     },
     {
       id: 'rail', day: 40, hours: [17.4, 19.4], where: 'on the west bridge', at: RAIL, when: (T) => T.low && T.here('dob') && T.here('fen') && T.here('tamsin'),
-      cast: { fen: [0, 0], dob: [-7.6, 2.0] }, props: { parcel: [parcel, 'fen'], towel: [towel, null], net: [netPole, [-7.2, 0, 2.2], 0], splash: [splash, [0, -2.42, 1.9], 0] },
+      cast: { fen: [0, 0], dob: [-7.6, 2.0] }, props: { parcel: [parcel, 'fen'], towel: [towel, null], net: [netPole, null], splash: [splash, null] },
       play: [
-        { hide: 'splash' }, { hide: 'net' }, { turn: 'fen', at: [0, 6] }, { turn: 'dob', at: [0, 0] }, { wait: 1.4 }, { say: 'fen', text: '“When they’ve dried their hands.”' }, { wait: 1.4 }, { say: 'fen', text: 'I threw you in. I threw you in my first YEAR.' }, { wait: 0.8 }, { hinge: true },
-        { clip: 'fen', name: 'exchange', hold: 0.7 }, { put: 'parcel', at: [0.1, 1.15, 0.75], yaw: 20, t: 0.4 }, { put: 'parcel', at: [0, -1.5, 1.9], yaw: 70, t: 0.75 }, { show: 'splash' }, { sound: 'splash' }, { wait: 0.6 }, { hide: 'splash' }, { clip: 'fen', name: 'rubHands', hold: 3 }, { say: 'fen', text: 'There.' }, { wait: 0.6 }, { all: [{ go: 'fen', to: [9, -1.2] }, { put: 'parcel', at: [-5.1, -1.5, 2.6], yaw: 230, t: 6 }] },
-        { show: 'net' }, { clip: 'dob', name: 'gather', hold: 1.6 }, { put: 'parcel', at: [-7.2, 1.0, 2.3], yaw: 280, t: 1.2 }, { put: 'parcel', in: 'dob', hand: 'B' }, { hide: 'net' }, { wait: 1 }, { say: 'dob', text: 'Hello again.' },
+        { turn: 'fen', at: [0, 6] }, { turn: 'dob', at: [0, 0] }, { wait: 1.4 }, { say: 'fen', text: '“When they’ve dried their hands.”' }, { wait: 1.4 }, { say: 'fen', text: 'I threw you in. I threw you in my first YEAR.' }, { wait: 0.8 }, { hinge: true },
+        { clip: 'fen', name: 'exchange', hold: 0.7 }, { put: 'parcel', at: [0.1, 1.15, 0.75], yaw: 20, t: 0.4 }, { put: 'parcel', at: [0, -1.5, 1.9], yaw: 70, t: 0.75 }, { put: 'splash', at: [0, -1.35, 1.9] }, { sound: 'splash' }, { wait: 0.6 }, { hide: 'splash' }, { clip: 'fen', name: 'rubHands', hold: 3 }, { say: 'fen', text: 'There.' }, { wait: 0.6 }, { all: [{ go: 'fen', to: [9, -1.2] }, { put: 'parcel', at: [-5.1, -1.5, 2.6], yaw: 230, t: 6 }] },
+        { put: 'net', at: [-7.2, 0, 2.2], yaw: 90 }, { clip: 'dob', name: 'gather', hold: 1.6 }, { put: 'parcel', at: [-7.2, 1.0, 2.3], yaw: 280, t: 1.2 }, { put: 'parcel', in: 'dob', hand: 'B' }, { hide: 'net' }, { wait: 1 }, { say: 'dob', text: 'Hello again.' },
       ],
       hinge: {
         label: 'Ask Fen what’s in it', pos: 'fen',

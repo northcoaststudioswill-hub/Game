@@ -25,7 +25,7 @@ const fresh = () => ({ s: {}, m: {}, end: {}, heard: {}, said: {}, news: [] });
 export class Strands {
   constructor(G) {
     this.G = G; this.D = fresh(); this.defs = []; this.order = []; this.runs = []; this.left = new Map(); this.linger = []; this.dirty = new Set(); this.habits = []; this.each = []; this.worn = []; this.day = 0; this.asking = false;
-    this.group = new THREE.Group(); this.group.name = 'strands'; G.world.group.add(this.group);
+    this.group = new THREE.Group(); this.group.name = 'strands'; G.scene.add(this.group);
     this.add(...plaza, ...water);
   }
   /** More strands (the tools do this with a file that isn't in the game). */

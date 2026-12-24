@@ -5,7 +5,7 @@
  *
  * S.how: 'loud' (all at once, with a banner) | 'told' (Marrow was warned) | 'lean' (nobody said a word)
  */
-import { banner, bannerRolled, beamCushion, eelCover, lockBar } from './props.js';
+import { banner, bannerRolled, beamCushion, eelCover, lampDown, lockBar } from './props.js';
 
 const LANE = [-71.4, -12.6], LOCK = [-60.2, 6.6], BEAM = [-57.7, 7.9]; // the balance beam of the upper gates runs out over the lockside here
 
@@ -36,12 +36,12 @@ export default {
     },
     {
       id: 'night', day: 70, hours: [17.6, 19.4], where: 'by the upper gates of the lock, over the canal', at: BEAM, when: (T) => T.low && T.here('marrow') && T.here('mina') && T.here('dob'),
-      cast: { marrow: [0.55, -0.1], dob: [-6.1, -1.5], mina: [-5.0, -2.0], nettle: [-6.9, -0.7], osric: [-7.6, -1.6] }, props: { bar: [lockBar, [0.95, 0, 0.35], 12], roll: [bannerRolled, [-5.6, 0, -1.2], 17], up: [banner, [-3.0, 0, -0.9], 60] },
+      cast: { marrow: [0.55, -0.1], dob: [-6.1, -1.5], mina: [-5.0, -2.0], nettle: [-6.9, -0.7], osric: [-7.6, -1.6] }, props: { bar: [lockBar, [0.95, 0, 0.35], 12], roll: [bannerRolled, [-5.6, 0, -1.2], 17], up: [banner, null], lamp: [lampDown, [0.95, 0, -0.65]], lamp2: [lampDown, [-5.1, 0, -1.0]] },
       play: (T) => [
-        { hide: 'up' }, { turn: 'marrow', at: [6, -7] }, { clip: 'marrow', name: 'folded', hold: true }, { say: 'marrow', text: 'It’s stopping down. I’ve brought a flask.' }, { wait: 1 }, { say: 'dob', text: 'They’ve gone and sat in front of it.', low: true }, { say: 'mina', text: 'Then we’ll do it there, dear.', low: true }, { say: 'dob', text: 'With a BANNER? At MARROW?', low: true }, { wait: 0.6 },
+        { turn: 'marrow', at: [6, -7] }, { clip: 'marrow', name: 'folded', hold: true }, { say: 'marrow', text: 'It’s stopping down. I’ve brought a flask.' }, { wait: 1 }, { say: 'dob', text: 'They’ve gone and sat in front of it.', low: true }, { say: 'mina', text: 'Then we’ll do it there, dear.', low: true }, { say: 'dob', text: 'With a BANNER? At MARROW?', low: true }, { wait: 0.6 },
         ...({ filed: [{ sound: 'bell' }, { say: 'marrow', text: 'Listen. That bell’s come right. Something’s up.' }], heard: [{ sound: 'bell' }, { say: 'marrow', text: 'That’s our bell. Flat as a plate. Good.' }], nicked: [{ sound: 'bell' }, { say: 'marrow', text: 'That bell’s got a wasp in it. Something’s up.' }] }[T.G.strands?.D?.s?.tone?.bell] || []),
         { hinge: true },
-        { show: 'up' }, { hide: 'roll' }, { all: [{ go: 'dob', to: [-1.9, -1.4], run: true, face: 'marrow' }, { go: 'mina', to: [-1.7, 0.1], face: 'marrow' }, { go: 'nettle', to: [-2.6, 0.3], face: 'marrow' }, { go: 'osric', to: [-2.7, -0.7], face: 'marrow' }] }, { say: 'dob', text: 'THANK YOU, MARROW!', loud: true },
+        { put: 'up', at: [-3.0, 0, -0.9], yaw: 60 }, { hide: 'roll' }, { all: [{ go: 'dob', to: [-1.9, -1.4], run: true, face: 'marrow' }, { go: 'mina', to: [-1.7, 0.1], face: 'marrow' }, { go: 'nettle', to: [-2.6, 0.3], face: 'marrow' }, { go: 'osric', to: [-2.7, -0.7], face: 'marrow' }] }, { say: 'dob', text: 'THANK YOU, MARROW!', loud: true },
         { all: [{ clip: 'dob', name: 'celebrate', hold: 3 }, { clip: 'mina', name: 'clap', hold: 3 }, { clip: 'nettle', name: 'clap', hold: 3 }, { clip: 'osric', name: 'celebrate', hold: 3 }, { turn: 'marrow', at: 'dob' }] }, { over: 'marrow' }, { wait: 2.6 }, { in: 'marrow' }, { sound: 'latch', at: 'home:marrow' }, { wait: 1.6 }, { say: 'dob', text: 'They’ve locked it. It hasn’t got a lock.' }, { say: 'mina', text: 'Was it the spelling?' },
       ],
       hinge: {
@@ -61,7 +61,7 @@ export default {
             { all: [{ clip: 'mina', name: 'leanWall', hold: true }, { clip: 'nettle', name: 'leanWall', hold: true }, { clip: 'osric', name: 'leanWall', hold: true }] }, { wait: 2 }, { say: 'marrow', text: 'What are you doing?' }, { wait: 0.6 }, { say: 'mina', text: 'Leaning, dear.' }, { sound: 'creak' }, { wait: 2.6 }, { say: 'marrow', text: 'It’s light tonight.' }, { wait: 2.4 }, { say: 'marrow', text: '…Well, don’t stop.' },
           ],
           told: [
-            { go: 'marrow', to: [0.05, -2.15], run: true, face: [-1, 1] }, { clip: 'marrow', name: 'crouch', hold: true }, { show: 'up' }, { hide: 'roll' }, { all: [{ go: 'dob', to: [-1.9, -0.9], face: [0.55, -0.1] }, { go: 'mina', to: [-1.7, 0.1], face: [0.55, -0.1] }, { go: 'nettle', to: [-2.6, 0.3], face: [0.55, -0.1] }, { go: 'osric', to: [-2.8, -0.6], face: [0.55, -0.1] }] },
+            { go: 'marrow', to: [0.05, -2.15], run: true, face: [-1, 1] }, { clip: 'marrow', name: 'crouch', hold: true }, { put: 'up', at: [-3.0, 0, -0.9], yaw: 60 }, { hide: 'roll' }, { all: [{ go: 'dob', to: [-1.9, -0.9], face: [0.55, -0.1] }, { go: 'mina', to: [-1.7, 0.1], face: [0.55, -0.1] }, { go: 'nettle', to: [-2.6, 0.3], face: [0.55, -0.1] }, { go: 'osric', to: [-2.8, -0.6], face: [0.55, -0.1] }] },
             { say: 'dob', text: 'THANK YOU, M— …There’s nobody here.', loud: true }, { wait: 1 }, { say: 'marrow', text: 'Get on with it, then.', low: true }, { wait: 1 }, { all: [{ turn: 'dob', at: [-0.9, -1.3] }, { turn: 'mina', at: [-0.9, -1.3] }] }, { say: 'dob', text: 'Did that crate just…' }, { say: 'mina', text: 'Carry on, dear. It’s listening.' }, { all: [{ clip: 'mina', name: 'clap', hold: 2.4 }, { clip: 'nettle', name: 'clap', hold: 2.4 }, { clip: 'dob', name: 'doff', hold: 2 }] },
           ],
         }[T.S.how] || null),

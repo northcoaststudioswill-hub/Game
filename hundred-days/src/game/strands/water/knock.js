@@ -33,7 +33,7 @@ export default {
     },
     {
       id: 'eels', day: 30, hours: [15, 17], where: 'in the foundry yard, over the canal', at: YARD, when: (T) => T.low && T.here('osric'),
-      cast: { osric: [0, 0], nettle: [0.5, -1.5] },
+      cast: { osric: [0, 0], nettle: [1.5, -0.5] },
       play: [
         { turn: 'osric', at: PIPE2 }, { turn: 'nettle', at: 'osric' }, { clip: 'osric', name: 'leanWall', hold: 2 }, ...far(2), { say: 'osric', text: 'SHH.', loud: true }, { say: 'nettle', text: 'I never spoke.' }, ...far(2), { turn: 'osric', at: 'nettle' },
         { say: 'osric', text: 'EELS! THEY GET IN THE PIPE! THEY WANT LETTING OUT!', loud: true }, { say: 'nettle', text: 'For forty years?' }, { say: 'osric', text: 'THEY’RE NOT CLEVER!', loud: true }, { wait: 0.6 }, { turn: 'osric', at: PIPE2 }, { clip: 'osric', name: 'repair', hold: 1.8 }, ...knock(2), { wait: 0.6 },
