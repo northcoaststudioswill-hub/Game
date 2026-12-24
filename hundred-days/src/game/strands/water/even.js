@@ -47,7 +47,7 @@ export default {
       seen: (T) => (T.S.aged ? 'Quill asked the light over the canal how old it was. It was eleven. So is Quill.' : 'Quill was at the end of the west street with a lantern, sending somebody a number over the canal. Somebody sent one back.'),
     },
     {
-      id: 'hat', day: 50, hours: [14.5, 15.6], where: 'at Bridge Foot, over the canal', at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
+      id: 'hat', day: 50, hours: [7.4, 9], where: 'at Bridge Foot, over the canal', at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
       cast: { jory: [0, 0], marrow: [-2.4, 2.4] }, props: (T) => (T.S.aged ? {} : { cap: [cap, null] }),
       play: (T) => (T.S.aged ? [
         { clip: 'jory', name: 'celebrate', hold: 2 }, { say: 'jory', text: 'They’re ELEVEN, Gran! There’s been another one! This whole time!', loud: true }, { go: 'marrow', to: [-1.1, 0.7], face: 'jory' },
