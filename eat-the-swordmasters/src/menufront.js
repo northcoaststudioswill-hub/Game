@@ -165,7 +165,12 @@ export class Front {
     $('title').classList.remove('press');
     $('t-press').hidden = true;
     this.gapK = '';
-    setTimeout(() => this.c.I.device !== 'touch' && this.c.panel() === 'title' && $(this.at).focus({ preventScroll: true }), 60);
+    // in a moment, so that a press of Enter does not also land on it; and not if they have gone somewhere already
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (this.c.I.device === 'touch' || this.c.panel() !== 'title' || (a && a.classList.contains('word'))) return;
+      $(this.at).focus({ preventScroll: true });
+    }, 60);
   }
   // ------------------------------------------------------------ setting out
   // the second word. Somebody new begins. Somebody who has been home chooses; anybody in between goes by way of the shore
