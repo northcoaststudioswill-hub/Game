@@ -122,7 +122,7 @@ export class People {
   news() { const l = this.S.news.splice(0); return l.slice(-3); }
 
   update(dt, ctx) {
-    if ((this._t = (this._t || 0) - dt) > 0 || dt <= 0) return; this._t = 1.5; this._lamp();
+    if ((this._t = (this._t || 0) - dt) > 0 || dt <= 0) return; this._t = 1.5; this._lamp(); if (this.S.caught.some((e) => e.hold && e.hold !== this.G.day)) this._loose(); // left behind by a surge (move/surge.js)
     // the warnings, a few days ahead, and early enough in the day to do something about it
     const G = this.G; if (G.day < 6 || ctx.hour < 6.5 || ctx.hour > 15.5 || G.dialog || G.fadeTo) return;
     for (const r of this.atRisk()) { if (this.S.warned[r.k]) continue; this.S.warned[r.k] = G.day; G.toast(r.text, { danger: r.k }); break; }

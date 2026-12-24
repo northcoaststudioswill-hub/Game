@@ -85,7 +85,7 @@ export class Surge {
         const was = told; finish(was ? 'told' : 'left'); if (was) G.later(1500, () => c.busy && !c.stopped && c.release());
         G.fadeOut(() => { st.stuck = false; st.inT = 0; const [hx, hz] = onStreet(s, 15.5, 0); P.body.pos.set(hx, 0, hz); G.world.resolve(P.body.pos, 0.4); P.move.reset(); P.state = 'free'; P.body.play('idle', { fade: 0 }); P.energy = Math.min(P.energy, 0.24); P.body.yaw = Math.atan2(-hx, -hz); G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null; G.hour = Math.min(21.5, G.hour + 2); G.toast('Somebody had hold of your coat. It’s two hours later, and there’s a blanket round you that smells of somebody’s kitchen.'); G.save(); });
       },
-      stop: () => { if (!told && !lost && this.now && !this.now.ebb) drop(); this._ebb(true); },
+      stop: () => { if (!told) drop(); this._ebb(true); },
     };
     const top_ = () => { this.lag = LAG; };
   }
