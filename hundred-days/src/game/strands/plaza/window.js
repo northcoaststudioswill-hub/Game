@@ -60,6 +60,7 @@ export default {
       ],
       hinge: {
         from: 5, label: 'Sit down on the kerb', pos: 'bastien',
+        done: (T) => { const P = T.G.still?.people; if (P && !P.S.told.bastien) P.S.told.bastien = T.G.day; }, // with a window to see to, nobody goes and stands at the last lamp (still/people.js)
         scene: (T) => [
           ['bastien', 'I kicked a ball through it. I said it was a pigeon. She never told me off. She just put a card in the hole. And then she stopped, and I’d never said sorry. …It’s the last bit of glass there is.'],
           { choose: [
