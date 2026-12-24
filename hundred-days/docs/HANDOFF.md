@@ -5,7 +5,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 ## Where things stand
 
 - **Branch:** `claude/last-hundred-days-game-c5xd9b`. Everything is committed and pushed.
-- **Build label:** `playtest 8 (C.3)` (`BUILD` in `src/game/game.js`).
+- **Build label:** `playtest 9 (C.4)` (`BUILD` in `src/game/game.js`).
 - **Published artifact:** https://claude.ai/artifact/NFFX2Tm2huX51NWgmz6Qp9 (slug `ac0d457f-68d5-4a79-b0fe-dc837e1bf502`). Republish from `dist/game.html` (as `index.html`) and `dist/lab.html` (as `lab.html`) after `npm run build` in `hundred-days/`. Pass the live version as `base_version`.
 - **Playtest focus:** the player is on a phone first, then the Xbox controller, then desktop.
 

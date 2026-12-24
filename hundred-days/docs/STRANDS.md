@@ -127,7 +127,9 @@ Lint clean; every ending reached by the tool; every moment seen as a strip, on a
 ## As built: the machinery
 - **When.** A moment's people are sent for up to 2.4 hours before its window (sooner the further they have to walk), and are simply there if she can't see them or the place. It begins when she is
   within 16 m with no house between, at any time in the window; if she is about but not near, at the last moment it can. One at a time within 24 m. While she has stopped to watch it, or has stepped in,
-  the day's clock goes at half its pace (`game.js`; not for somebody hurrying by), the plaza's own small talk and small events wait, and tokens over the heads of those in it are put away.
+  the day's clock goes at half its pace (`game.js`; not for somebody hurrying by). The camera turns a little towards them and looks closer (`view`, `player.js` `watch`),
+  and new rescues hold off (`rescue.js`). If she is standing there and somebody is still on the way, it waits up to 1.2 hours past its end; and one that
+  has waited for another nearby to finish still gets its turn. Meanwhile the plaza's own small talk and small events wait, and tokens over the heads of those in it are put away.
 - **Letting go.** They are held the way `life/` holds people (`c.doing`, with `c.doing.strand`), and `events.override` is asked every time with the soft reasons (rain, curfew, habit) left out: the story, the winding, the cart, a fall
   or the Stillness takes anybody at once. If she had seen less than half and there is time, it is begun again; otherwise it is settled. Talk pages, the satchel, fades and fights hold it still. A day that ends settles what was in play.
   Whoever a moment wants today isn't picked to run down by chance (`events.fallen`, `courier._flagging`).
