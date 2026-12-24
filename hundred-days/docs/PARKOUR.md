@@ -57,3 +57,28 @@ This round makes it flow, and gives it a place no other city has.
 - **Down on somebody:** `move.prey = { pos, struck }`, strike in the air; a fight begun in `struck` opens with the blow.
 - **Tools:** `tools/flow.cjs` (every move, by pad and by thumb, three skills, three settings; `--shot` for strips; `--monkey` for lost or stuck),
   `tools/gym.js` (things to climb on), `tools/climb.cjs` (one scenario, frame by frame).
+
+## As built: the places and the reasons
+**Lines** (`move/lines.js`; what holds them up is drawn there too). Nine: the Builders' Way Up (three irons, a stage, the roof), the Market Roofs, Down the
+Mast, the Watch's Pole, the Long Wall (wall, kick, two ties over the west street), the Old Round (plank, belfry, bell rope), the Long Line; and over the
+canal, the Fish Quay's three awnings and the Gulls' Wall. A runner's plate on a post says where a good way starts, a scrap of cloth what can be held.
+- `move/runs.js`: passing the plate at a run starts the recorder; nothing is said. Whoever has run it before has a pale courier beside her: her best, from
+  any life (`lhd-lines-v1`, wiped with a new game). One line of text at the end, and only when there is something to say.
+
+**The Stillness** (`move/flights.js` where, `still-shapes.js` what, `still-path.js` how). Ten flights of eight to eleven things. Each starts within a step of the
+ground and climbs away from the plaza, so wherever the edge is, what it has passed is whole. They are asked of the Stillness's own map (`t.m > still.e`), so
+they come and go with it, a surge included. A thing is *held* until she is on it, sinks for 1.3 / 1.7 / 2.7 s (help off / some / lots), goes, lies there, and is
+*put back* once her time has left it alone. Each one she wakes lends her 1.7 s in the grey: over them she can go a good deal deeper than on foot.
+At the end of each is a find, once a life (`still.people.S.finds`). One plain mesh a flight, no cost at all until the edge has passed it.
+
+**Reasons.** All of it stops with the Action switch, none of it blocks the story, and only one thing has a clock at a time (`G.high.run`).
+- `surge.js`: on day 34-57 and again on 66-90 (in practice 40 and 70). The morning page says it is restless; then somebody is at the end of a street, and it comes
+  along the ground at her own running pace. Every metre up is worth 1.15 m of start. In time: they are home, and say so. Not: they stand there stopped until somebody
+  gives them a turn, or the next day. If it has her: two hours, and most of her wind. Never the end of a life. Flags `surge1`, `surge2`: `told` or `left`.
+- `chase.js`: once a life a letter goes out of her bag and up a ladder (day 26-61), once somebody comes after her for one (from 40). `WOULD` says who, for each side:
+  always from the one that likes her least. A talk, a tussle (`G.fight`), a dive, or let it go. Flags `chase_watch|share|mend`.
+- `high-post.js`: from day 6 one letter a day says "top window". The slot will do; the top is worth more, and a step in the round.
+- `teach.js`: ask Tamsin how they get about so fast. Three parts, each shown first by a kept run (`teach-runs.js`, made by `tools/lines.cjs --teach`).
+- About six minutes of a life if she does all of it.
+
+**Checks:** `node tools/lines.cjs [--only lines|air|names] [--by pad,touch] [--skill ..] [--help ..]`; `--shot name out.jpg` for a strip.

@@ -16,7 +16,7 @@ const inPage = () => {
     scaffold: { at: [15.6, -0.6, 0, E + 0.3], steps: [{ p: [18.3, -1.6], do: 'hold' }, { p: [22.2, -3.1], s: 0.45 }, { p: [24.6, -3.9], s: 0.45 }, { p: [26.9, -4.1], s: 0.5 }, { p: [28.4, -4.1], do: 'hold', r: 1.35, any: 1 }], to: [28.6, -4.3, 7.0, 1.8], t: 12 },
     market: { at: [4.7, 20.6, 8.2, PI], steps: [{ p: [3.75, 18.9], r: 0.35 }, { p: [3.8, 17.6], do: 'press', r: 0.85 }, { p: [4.9, 12.5], any: 1, r: 1.1 }, { p: [8.8, 10.1], any: 1, r: 1.3 }], to: [11.4, 6.2, 0, 4.6], t: 12 },
     mast: { at: [13.0, 17.0, 10.2, PI + 0.8], steps: [{ p: [10.9, 15.6], r: 0.7 }, { p: [9.9, 14.6], do: 'hold', r: 0.9 }, { p: [8.4, 12.9], q: null }, { p: [7.6, 12.1], r: 0.7, do: 'hold' }, { p: [5.1, 8.3], s: 0.4 }, { p: [3.6, 6.4], s: 0.4 }], to: [3.6, 6.4, 0, 2.6], t: 14 },
-    watch: { at: [-5.6, -21.6, 7.0, E], steps: [{ p: [-2.2, -21.2], do: 'press', r: 0.5 }, { p: [3.9, -20.4], r: 1 }, { p: [5.0, -18.6], r: 0.7 }, { p: [5.3, -17.7], do: 'hold', r: 0.6 }, { p: [4.5, -14], q: null }], to: [1.4, -8.2, 0, 3], t: 16 },
+    watch: { at: [-5.6, -21.6, 7.0, E], steps: [{ p: [-1.75, -21.25], do: 'press', r: 0.45 }, { p: [3.9, -20.4], r: 1 }, { p: [5.0, -18.6], r: 0.7 }, { p: [5.3, -17.7], do: 'hold', r: 0.6 }, { p: [4.5, -14], q: null }], to: [1.4, -8.2, 0, 3], t: 16 },
     wall: { at: [-26.8, 1.6, 0, -E], steps: [{ p: [-30.8, 3.1], do: 'hold', r: 1.7 }, { p: [-37.2, 0.4], a: [-39, 3.2], w: 1.0 }, { p: [-40.6, 0], s: 0.45 }, { p: [-44.6, 0], s: 0.45 }], to: [-44.6, 0, 0, 2.6], t: 12 },
     round: { at: [21.6, 6.4, 11.4, PI], steps: [{ p: [21.6, 3.2], r: 0.8 }, { p: [21.6, -4.6], r: 0.8 }, { p: [20.6, -7.4], r: 1 }, { p: [16, -10.6], r: 1.2 }, { p: [14.6, -12.6], do: 'press', r: 1 }, { p: [13, -15], r: 1 }, { p: [12.1, -16.4], do: 'press', r: 0.8 }, { p: [9.6, -17.4], r: 1.1 }, { p: [9.0, -16.2], do: 'press', r: 1.2 }], to: [2.2, 13.6, 0, 3.2], t: 26 },
     long: { at: [6.4, 38.6, 15.4, 2.3], steps: [{ p: [6.2, 38.6], do: 'press', r: 1.6 }, { p: [38.4, 6.4], r: 5 }, { p: [37.5, 4.0], do: 'press', r: 0.8 }], to: [44.2, 0, 0, 3], t: 22 },
@@ -31,6 +31,7 @@ const inPage = () => {
     steps.forEach((q, j) => {
       const on = S.k === j; let c = false; if (on) { if (q.s !== undefined) c = m === 'swing' && M.w.q !== S.bar && M.w.om > 0 && M.w.th > q.s; else if (q.w !== undefined) c = m === 'wall' && M.w.t > q.w; else if ('q' in q) c = q.q === null ? S.rode && m !== 'pole' : m === 'pole' && M.w.t > q.q; else c = sc(q.p, q.r || 0.5) && (q.any || !m); }
       const act = q.do || (q.s !== undefined || q.w !== undefined || typeof q.q === 'number' ? 'let' : null); if (act) H.when(c, act === 'let' && !S.down ? 'press' : act); if (on && !c && q.s !== undefined && !m && sc(q.p, 1.3)) { S.k++; S.kt = S.t; } // (got there without it)
+      if (on && !c && q.do && m === 'swing' && steps[j + 1]?.s !== undefined) { S.k++; S.kt = S.t; } // (and hanging from it already)
       for (const w of [650, 1500, 2300]) H.when(!!q.do && S.k === j + 1 && !m && P.move.stats.leaps - S.lp < (w > 700 ? 3 : 1) && S.t - S.kt > w && sc(q.p, 2.2), 'press'); // nothing came of it: again
       if (c) S.lp = P.move.stats.leaps; if (c) { if (m === 'swing') S.bar = M.w.q; S.k++; S.rode = false; S.kt = S.t; }
       H.when(q.q === null && S.k === j + 1 && !m, 'let'); // off the pole: a hand free again
