@@ -231,6 +231,8 @@ for (const [w, h] of [
   await p.waitForFunction(() => window.__ets);
   await p.waitForTimeout(300);
   const go = async () => {
+    await p.keyboard.press('KeyG'); // it asks for a press first, and that is all that press does
+    await p.waitForTimeout(400);
     await p.evaluate(() => [...document.querySelectorAll('.panel.on button, #title button')].find((q) => /carry on|go on|back to|continue|resume/i.test(q.innerText))?.click()); // prettier-ignore
     await p.waitForTimeout(2500);
     return p.evaluate(() => ({ mode: __ets.mode, f: __ets.run?.floor, r: __ets.run?.room, w: __ets.run?.wide?.n, words: [...document.querySelectorAll('.panel.on button')].map((q) => q.innerText.slice(0, 16)) })); // prettier-ignore
