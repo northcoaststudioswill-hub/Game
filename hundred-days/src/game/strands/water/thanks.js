@@ -8,13 +8,13 @@
 import { banner, bannerRolled, beamCushion, eelCover, lampDown, lockBar } from './props.js';
 
 const LANE = [-71.4, -12.6], LOCK = [-60.2, 6.6], BEAM = [-56.9, 5.9]; // on the way to the bridge. The balance beam of the upper gates is behind, from (-57.6, 9.95) to (-56.8, 7.6)
-const PARTY = { dob: [-5.0, -2.3], mina: [-4.3, -3.2], nettle: [-5.5, -3.3], osric: [-5.4, -1.3] }, NEAR = { dob: [-1.8, -2.3], mina: [-0.8, -3.0], nettle: [-2.4, -3.2], osric: [-2.8, -2.0] };
+const PARTY = { dob: [-5.0, -2.3], mina: [-4.3, -3.2], nettle: [-5.5, -3.3], fen: { at: [-5.4, -1.3], maybe: true } }, NEAR = { dob: [-1.8, -2.3], mina: [-0.8, -3.0], nettle: [-2.4, -3.2], fen: [-2.8, -2.0] };
 /** Round by the rail, and on to the beam, each to their own yard of it. */
 const lean = (go, to, face, wait = 0) => [{ wait }, { go, to: [0.5, -0.7] }, { go, to: [0.45, 1.3] }, { go, to, face }, { clip: go, name: 'leanWall', hold: true }];
 const rush = (at) => ({ all: Object.entries(NEAR).map(([go, to]) => ({ go, to, run: go === 'dob', face: at })) });
 
 // (one after another: a list inside a list goes on together, so each has their own step)
-const LEANERS = [0, 1, 2, 3].map((i) => ({ all: [lean('mina', [-0.85, 2.0], [-8, 2.4]), lean('nettle', [0.3, 3.1], [8, 3.4]), lean('osric', [-0.95, 2.85], [-8, 3.2])].map((l) => l[i + 1]) }));
+const LEANERS = [0, 1, 2, 3].map((i) => ({ all: [lean('mina', [-0.85, 2.0], [-8, 2.4]), lean('nettle', [0.3, 3.1], [8, 3.4]), lean('fen', [-0.95, 2.85], [-8, 3.2])].map((l) => l[i + 1]) }));
 
 export default {
   id: 'thanks', name: 'Nobody thank Marrow', who: ['marrow', 'mina', 'dob'],
@@ -49,7 +49,7 @@ export default {
         ...({ filed: [{ sound: 'bell' }, { say: 'marrow', text: 'Listen. That bell’s come right. Something’s up.' }], heard: [{ sound: 'bell' }, { say: 'marrow', text: 'That’s our bell. Flat as a plate. Good.' }], nicked: [{ sound: 'bell' }, { say: 'marrow', text: 'That bell’s got a wasp in it. Something’s up.' }] }[T.G.strands?.D?.s?.tone?.bell] || []),
         { hinge: true },
         { put: 'up', at: [-3.0, 0, -3.4], yaw: 41 }, { hide: 'roll' }, rush('marrow'), { say: 'dob', text: 'THANK YOU, MARROW!', loud: true },
-        { all: [{ clip: 'dob', name: 'celebrate', hold: 3 }, { clip: 'mina', name: 'clap', hold: 3 }, { clip: 'nettle', name: 'clap', hold: 3 }, { clip: 'osric', name: 'celebrate', hold: 3 }, { turn: 'marrow', at: 'dob' }] }, { over: 'marrow' }, { wait: 2.6 }, { in: 'marrow' }, { sound: 'latch', at: 'home:marrow' }, { wait: 1.6 }, { say: 'dob', text: 'They’ve locked it. It hasn’t got a lock.' }, { say: 'mina', text: 'Was it the spelling?' },
+        { all: [{ clip: 'dob', name: 'celebrate', hold: 3 }, { clip: 'mina', name: 'clap', hold: 3 }, { clip: 'nettle', name: 'clap', hold: 3 }, { clip: 'fen', name: 'celebrate', hold: 3 }, { turn: 'marrow', at: 'dob' }] }, { over: 'marrow' }, { wait: 2.6 }, { in: 'marrow' }, { sound: 'latch', at: 'home:marrow' }, { wait: 1.6 }, { say: 'dob', text: 'They’ve locked it. It hasn’t got a lock.' }, { say: 'mina', text: 'Was it the spelling?' },
       ],
       hinge: {
         label: 'Sit down by Marrow', pos: 'marrow',
@@ -64,7 +64,7 @@ export default {
         ],
         then: (T) => ({
           lean: [
-            { hide: 'roll' }, ...lean('dob', [0.45, 2.4], [8, 2.2]).slice(1, 4), { say: 'marrow', text: 'What do you want?' }, { say: 'dob', text: 'Nothing.' }, { clip: 'dob', name: 'leanWall', hold: true }, { wait: 0.8 },
+            { hide: 'roll' }, { all: [{ go: 'dob', to: [0.5, -0.7], run: true }, { go: 'mina', to: [-0.5, -2.2], face: 'marrow' }, { go: 'nettle', to: [-1.4, -1.7], face: 'marrow' }, { go: 'fen', to: [-1.9, -2.6], face: 'marrow' }] }, { go: 'dob', to: [0.45, 2.4], face: [8, 2.2] }, { say: 'marrow', text: 'What do you want?' }, { say: 'dob', text: 'Nothing.' }, { clip: 'dob', name: 'leanWall', hold: true }, { wait: 0.8 },
             ...LEANERS, { wait: 1.4 }, { say: 'marrow', text: 'What are you doing?' }, { wait: 0.6 }, { say: 'mina', text: 'Leaning, dear.' }, { sound: 'creak' }, { wait: 2.6 }, { say: 'marrow', text: 'It’s light tonight.' }, { wait: 2.4 }, { say: 'marrow', text: '…Well, don’t stop.' },
           ],
           told: [
@@ -77,7 +77,7 @@ export default {
       missed: { state: { how: 'loud' } },
     },
     {
-      id: 'after', day: 80, hours: [14.6, 16.8], at: (T) => (T.S?.how === 'loud' ? [-74.6, -5.6] : BEAM), when: (T) => T.low && !!T.S.how && T.here('marrow') && T.here(T.S.how === 'loud' ? 'mina' : 'dob'),
+      id: 'after', day: 80, hours: [14.6, 17.4], at: (T) => (T.S?.how === 'loud' ? [-74.6, -5.6] : BEAM), when: (T) => T.low && !!T.S.how && T.here('marrow') && T.here(T.S.how === 'loud' ? 'mina' : 'dob'),
       cast: (T) => (T.S.how === 'loud' ? { marrow: [-0.5, 0.2], mina: [1.8, 0.8] } : { marrow: T.S.how === 'lean' ? [-0.85, 2.0] : [0, 0], dob: [-0.3, -2.5] }),
       play: (T) => ({
         loud: [{ turn: 'marrow', at: [-0.4, -3] }, { clip: 'marrow', name: 'drape', hold: 3 }, { say: 'marrow', text: 'It’s good canvas. I’ll say that for it.' }, { go: 'mina', to: [0.7, 0.4], face: 'marrow' }, { say: 'mina', text: 'We meant it kindly, dear.' }, { wait: 0.8 }, { turn: 'marrow', at: 'mina' }, { say: 'marrow', text: 'So did they. It was only for a week.' }, { wait: 2 }, { clip: 'mina', name: 'nod' }],
