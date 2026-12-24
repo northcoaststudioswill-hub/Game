@@ -92,7 +92,7 @@ const Sound = (() => {
     }
   }
   // Everybody mumbles. Nobody says words: a buzzy throat, two moving vowels, one pitch per person.
-  const WHO = { brick: [92, .5, 1], gary: [70, .12, .8], zeke: [158, .7, 1.25], june: [216, .6, 1.1], cache: [250, .2, 1.2, 'square'], trish: [236, .8, 1.3], glenn: [124, .35, .85], vern: [98, .2, .8], volt: [182, .9, 1.4], desmond: [112, .4, .8], sum: [204, .3, .8], todd: [142, .6, 1], HAL: [128, .3, 1.05], NIGEL: [102, .55, .9] };
+  const WHO = { brick: [92, .5, 1], gary: [70, .12, .8], zeke: [158, .7, 1.25], june: [216, .6, 1.1], cache: [250, .2, 1.2, 'square'], trish: [236, .8, 1.3], glenn: [124, .35, .85], vern: [98, .2, .8], volt: [182, .9, 1.4], desmond: [112, .4, .8], sum: [204, .3, .8], todd: [142, .6, 1], kael: [148, .35, .95], mort: [64, .45, .7], HAL: [128, .3, 1.05], NIGEL: [102, .55, .9] };
   const VOW = [[730, 1090], [530, 1840], [390, 1990], [570, 840], [440, 1020], [660, 1700]]; let busy = [];
   function voice(who, text, vol = 1, seed = 0) { // returns how long the mouth should move
     const [f0, wob, rate, type] = WHO[who] || [105 + (seed * 37 % 1) * 170, .5, .9 + (seed * 13 % 1) * .5], syl = Math.max(1, Math.min(13, (text.match(/[aeiouy]+/gi) || [1]).length)), d = .125 / rate, len = syl * d * 1.12;

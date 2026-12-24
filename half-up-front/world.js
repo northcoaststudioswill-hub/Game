@@ -95,7 +95,7 @@ const World = (() => {
     const desk = new Kit(); desk.add(G.box(4.4, 1.25, 1.3, .08), '#26305e', [0, .62, 0]).add(G.box(4.7, .14, 1.6, .05), '#e0b850', [0, 1.3, 0], [0, 0, 0], 1, 'metal'); for (const s of [-1, 1]) desk.add(G.cyl(.03, .03, .5, 8), '#d8dce0', [s * .9, 1.6, -.4], [.4, 0, 0], 1, 'metal').add(G.ball(.1, 12, 8), '#26262e', [s * .9, 1.85, -.5], [0, 0, 0], 1, 'felt').add(G.cyl(.12, .1, .24, 14), s > 0 ? '#e84c3d' : '#fff', [s * 1.6, 1.48, -.1], [0, 0, 0], 1, 'gloss'); desk.add(G.box(4.8, .16, 4, .04), '#6a4a34', [0, -.02, .9]); for (const s of [-1, 1]) desk.add(G.box(.16, 4.3, .16, .03), '#6a4a34', [s * 2.3, 2.1, 2.2]); desk.add(G.box(5, 1.1, .16, .04), '#123a8c', [0, 3.9, 2.2]); k.put(desk, [-11.2, 0, 8.6], -.5);
     studio.add(k.build()); const s = sign('CHANNEL SIX', '#123a8c', '#ffe45c', 4.6, .9, { lit: 1 }); s.position.set(-12.14, 3.9, 10.45); s.rotation.y = Math.PI - .5; studio.add(s);
     const ap = sign('APPLAUSE', '#d8262c', '#fff', 2.6, .7, { border: 1, lit: 1 }); ap.position.set(-3.1, 3.3, 8.3); ap.rotation.y = Math.PI; studio.add(ap); const pk = new Kit(); pk.add(G.cyl(.05, .07, 3.2, 8), '#26262e', [-3.1, 1.6, 8.4], [0, 0, 0], 1, 'metal').add(G.box(2.8, .9, .14, .04), '#26262e', [-3.1, 3.3, 8.4], [0, 0, 0], 1, 'gloss'); studio.add(pk.build());
-    sit(Art.LOOKS.trish, -1.66, .62, 9.1, Math.PI); sit({ skin: '#9fd08a', top: '#f4b83a', legs: '#5a4636', hair: 'mohawk', hairc: '#e85a98', shoe: '#e84c3d', lid: .2 }, 0, .62, 9.1, Math.PI); sit(Art.LOOKS.vern, 1.66, .62, 9.1, Math.PI);
+    sit(Art.LOOKS.trish, -1.66, .62, 9.1, Math.PI, { key: 'trish' }); sit({ skin: '#9fd08a', top: '#f4b83a', legs: '#5a4636', hair: 'mohawk', hairc: '#e85a98', shoe: '#e84c3d', lid: .2 }, 0, .62, 9.1, Math.PI); sit(Art.LOOKS.vern, 1.66, .62, 9.1, Math.PI);
     sit(Art.LOOKS.hal, -10.7, .42, 9.9, Math.PI - .5, { who: 'HAL' }); sit(Art.LOOKS.nigel, -12.4, .42, 9.0, Math.PI - .5, { who: 'NIGEL' }); }
   root.add(town.build(false));
 
@@ -119,5 +119,5 @@ const World = (() => {
     for (const a of cast) { const q = a.p, talk = booth && a.who && booth.includes(a.who), s = Math.sin(t * 1.4 + a.seed); q.head.rotation.x = talk ? -Math.abs(Math.sin(t * 15)) * .45 : -.03; q.root.rotation.y = a.ry + s * .12; q.body.position.y = Math.abs(Math.sin(t * (talk ? 9 : 2) + a.seed)) * .03; if (q.lids) q.lids.rotation.x = Math.sin(t * .9 + a.seed * 3) > .985 ? 1.4 : q.look.lid; if (q.pupils) q.pupils.position.x = q.px.x + s * .025; if (talk) q.arms[0].rotation.x = -1.2 + Math.sin(t * 8) * .4; }
     return blend(3, tod, tmp).multiplyScalar(d);
   }
-  return { root, studio, update, reflections, sky };
+  return { root, studio, seats(keys) { for (const a of cast) if (a.key) a.p.root.visible = !keys.includes(a.key); }, update, reflections, sky };
 })();

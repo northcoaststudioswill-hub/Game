@@ -242,6 +242,15 @@ const Art = (() => {
     if (L.sash) b.add(G.torus(.42, .05, 34), L.sash, [0, .74, 0], [.2, .3, .75], [1, 1, .9], F).add(G.ball(.08, 10, 8), '#ffd23c', [-.22, .55, z + .02], [0, 0, 0], [1, 1, .4], 'metal');
     if (L.vest) { for (const s of [-1, 1]) b.add(G.box(.2, .46, .1, .05), L.vest, [s * .22, .72, z - .06], [-.05, s * .5, 0], 1, F); b.add(G.ball(.41, 24, 14), L.vest, [0, .73, -.02], [0, 0, 0], [L.fat, .96, .87 * L.fat], F); }
     if (L.robe) b.add(G.cone(.5, .9, 28), L.top, [0, .5, 0], [0, 0, 0], [1, 1, .9], F);
+    if (L.pack) { b.add(G.box(.5, .5, .2, .08), L.pack, [0, .8, bz - .06], [.06, 0, 0], 1, F).add(G.box(.36, .2, .07, .03), dark(L.pack), [0, .68, bz - .18], [.06, 0, 0], 1, F).add(G.cyl(.012, .012, .7, 6), '#26262e', [.2, 1.3, bz - .1], [-.15, 0, -.1], 1, 'metal').add(G.box(.16, .3, .035, .02), '#16161c', [.24, 1.75, bz - .16], [-.15, .5, .1], 1, 'gloss').add(G.box(.13, .24, .01, .004), '#7af0ff', [.245, 1.75, bz - .14], [-.15, .5, .1], 1, 'glow').add(G.torus(.13, .022, 24), '#ffffff', [.24, 1.98, bz - .16], [0, .5, 0], 1, 'glow').add(G.ball(.04, 10, 8), '#ff2a2a', [-.18, .96, bz - .16], [0, 0, 0], 1, 'glow'); }
+    if (L.baby) { // Saphhy, in the carrier, seeing everything
+      b.add(G.ball(.24, 18, 14), '#6a5a9a', [0, .78, bz - .14], [0, 0, 0], [1.1, 1, .85], F).add(G.ball(.21, 20, 16), '#f6c6a4', [0, 1.1, bz - .16], [0, 0, 0], [1, .95, .92], F).add(G.dome(.215, 0, .36, 20), '#e8703a', [0, 1.11, bz - .15], [.25, 0, 0], [1, 1, .95], 'hair').add(G.cone(.05, .16, 8), '#e8703a', [0, 1.36, bz - .14], [0, 0, .2], 1, 'hair').add(G.torus(.04, .02, 10), '#ffe45c', [0, 1.3, bz - .14], [1.57, 0, 0], 1, F);
+      for (const q of [-1, 1]) b.add(G.ball(.062, 14, 10), '#fffdf6', [q * .075, 1.14, bz - .335], [0, 0, 0], [1, 1.1, .6], 'gloss').add(G.ball(.032, 10, 8), '#191417', [q * .07, 1.135, bz - .372], [0, 0, 0], [1, 1, .5], 'gloss').add(G.ball(.04, 8, 6), '#ef8274', [q * .13, 1.05, bz - .32], [0, 0, 0], [1, .7, .4], F).add(G.cap(.045, .1), '#f6c6a4', [q * .26, .86, bz - .2], [.6, 0, q * .9], 1, F).add(G.cap(.05, .08), '#ffe45c', [q * .13, .56, bz - .22], [.4, 0, q * .2], 1, F).add(G.box(.07, .5, .04, .02), '#6a5a9a', [q * .24, .92, z - .08], [-.3, 0, 0], 1, F);
+      b.add(G.ball(.03, 8, 6), '#e8705a', [0, 1.045, bz - .355], [0, 0, 0], [1.2, .7, .5], F);
+    }
+    if (L.cape) { for (let i = 0; i < 9; i++) { const a = (i - 4) * .27; b.add(G.box(.17, .88, .05, .02), i % 2 ? L.cape : dark(L.cape), [Math.sin(a) * .47, .66, -Math.cos(a) * .44], [.14, -a, a * -.1], 1, F); } b.add(G.torus(.3, .07, 24), '#f4ead0', [0, 1.02, -.03], [1.5, 0, 0], [1.05, .9, 1], 'plush').add(G.ball(.06, 12, 8), '#e8b83a', [0, .98, z], [0, 0, 0], [1, 1, .6], 'metal').add(G.torus(.13, .03, 18), '#b8862a', [0, .74, -.515], [.14, 0, 0], 1, 'metal'); for (let i = 0; i < 6; i++) b.add(G.ball(.032, 8, 6), '#e8b83a', [Math.cos(i * 1.047) * .13, .74 + Math.sin(i * 1.047) * .13, -.53], [0, 0, 0], 1, 'metal'); }
+    if (L.board) b.add(G.box(.34, .44, .03, .015), '#a8743a', [.33, .74, z + .02], [-.15, -.35, .1], 1, 'junk').add(G.box(.28, .36, .015, .005), '#fffdf4', [.335, .73, z + .042], [-.15, -.35, .1], 1, 'junk').add(G.box(.13, .05, .04, .012), '#c8ccd0', [.31, .93, z + .03], [-.15, -.35, .1], 1, 'metal');
+    if (L.clock) { b.add(G.cyl(.25, .25, .05, 32), '#e0b850', [0, .78, bz - .1], [1.45, 0, 0], 1, 'metal').add(G.cyl(.215, .215, .06, 32), '#fffbe8', [0, .78, bz - .105], [1.45, 0, 0], 1, 'gloss').add(G.box(.025, .15, .015, .005), '#1c1626', [.0, .84, bz - .148], [-.12, 0, 0], 1, 'gloss').add(G.box(.025, .11, .015, .005), '#1c1626', [.045, .76, bz - .14], [-.12, 0, 1.1], 1, 'gloss'); for (let i = 0; i < 12; i++) b.add(G.ball(i % 3 ? .011 : .02, 8, 6), '#1c1626', [Math.sin(i * .5236) * .175, .78 + Math.cos(i * .5236) * .175, bz - .137 + Math.cos(i * .5236) * .02], [0, 0, 0], 1, 'junk'); }
     if (L.belly) b.add(G.ball(.3, 22, 14), L.top, [0, .62, .16], [0, 0, 0], 1, F).add(G.box(.03, .3, .02, .008), L.zip, [0, .62, .465], [0, 0, 0], 1, 'metal');
     if (L.patch) b.add(G.box(.18, .18, .03, .01), L.patch, [-.2, .58, z], [0, -.4, .2], 1, F);
     if (L.beard) { b.add(G.dome(.49, .6, 1, 30), L.beard, [0, 1.29, .02], [0, 0, 0], [1, 1.12, .96], H); }
@@ -315,6 +324,7 @@ const Art = (() => {
     if (hat === 'crown') { h.add(G.cyl(.32, .32, .1, 24), '#ffd23c', at(0, 1.78, -.02), [0, 0, 0], 1, 'metal'); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; h.add(G.cone(.09, .26, 6), '#ffd23c', at(Math.cos(a) * .3, 1.92, Math.sin(a) * .28 - .02), [0, 0, 0], 1, 'metal').add(G.ball(.035, 8, 6), i % 2 ? '#e02a5a' : '#2f8fe0', at(Math.cos(a) * .3, 2.06, Math.sin(a) * .28 - .02), [0, 0, 0], 1, 'gloss'); } }
     if (hat === 'band') h.add(G.cyl(.462, .47, .1, 30), hc, at(0, 1.62, -.01), [0, 0, 0], [1, 1, .95], F).add(G.cyl(.465, .47, .03, 30), '#e84c3d', at(0, 1.62, -.01), [0, 0, 0], [1, 1, .95], F);
     if (hat === 'foil') h.add(G.cone(.42, .6, 9), '#c9ced6', at(0, 1.98, 0), [0, 0, .08], 1, 'metal');
+    if (hat === 'crownlet') { h.add(G.cyl(.4, .43, .1, 30), '#e8b83a', at(0, 1.66, -.02), [-.08, 0, 0], [1, 1, .95], 'metal'); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; h.add(G.cone(.07, .17, 6), '#e8b83a', at(Math.cos(a) * .4, 1.78, Math.sin(a) * .38 - .02), [0, 0, 0], 1, 'metal'); } }
     if (hat === 'hood') h.add(G.dome(.55, 0, .62, 28), hc, at(0, 1.34, -.1), [-.5, 0, 0], [1, 1.15, 1], F);
     if (L.headset) { h.add(G.torus(.5, .025, 26), '#26262e', at(0, 1.42, 0), [0, 0, 0], 1, 'gloss'); for (const s of [-1, 1]) h.add(G.cyl(.12, .12, .1, 18), '#26262e', at(s * .48, 1.4, 0), [0, 0, 1.57], 1, 'gloss'); h.add(G.cyl(.012, .012, .36, 6), '#26262e', at(.38, 1.24, .26), [1.1, 0, .5], 1, 'gloss').add(G.ball(.04, 10, 8), '#26262e', at(.24, 1.18, .43), [0, 0, 0], 1, F); }
     head.add(h.build(true, fuzz)); if (lids) head.add(lids); if (pupils) head.add(pupils); head.position.set(0, cut, -hz); body.add(head);
@@ -334,8 +344,8 @@ const Art = (() => {
     // stuffing that pops out when they get hurt, and the tape that puts it back. It is on their back, where you can see it.
     const st = new Kit(); [[-.2, .86, .13], [-.27, .78, .1], [-.13, .8, .1], [-.21, .72, .08]].forEach(([x, y, r]) => st.add(G.ball(r, 10, 8), '#fffaf0', [x, y, bz * .98], [0, 0, 0], 1, 'plush')); const stuffing = st.build(true, fuzz); stuffing.visible = false; body.add(stuffing);
     const tp = new Kit(); for (const r of [.6, -.6]) tp.add(G.box(.36, .11, .03, .01), '#c2c0ba', [-.2, .8, bz * 1.12], [.05, .3, r], 1, 'gloss'); const taped = tp.build(); taped.visible = false; body.add(taped);
-    const furs = []; root.traverse(o => { if (o.userData.fur != null) furs.push(o); });
-    return { root, body, head, arms, legs, stuffing, taped, lids, pupils, furs, px: pupils ? pupils.position.clone() : null, look: L };
+    const furs = [], fine = [], soft = new Set([MAT.felt, MAT.hair]); root.traverse(o => { if (o.userData.fur != null) furs.push(o); else if (o.isMesh) { if (!soft.has(o.material) && !(L.robot && o.material === MAT.gloss) && o.material !== MAT.plush && !(L.hat === 'sun' && o.material === MAT.junk && o.geometry.attributes.position.count > 2500)) o.castShadow = false; if (o.material === MAT.junk && o.geometry.attributes.position.count < 2500 || o.material === MAT.metal) fine.push(o); } });
+    return { root, body, head, arms, legs, stuffing, taped, lids, pupils, furs, fine, px: pupils ? pupils.position.clone() : null, look: L };
   }
 
   const LOOKS = {
@@ -345,9 +355,11 @@ const Art = (() => {
     cache: { robot: 1, skin: '#58d8b0', top: '#7a3fc0', legs: '#7a3fc0', zip: '#f0e8ff', collar: '#5f2d9c', chain: 1, hat: 'bucket', hatc: '#f2f6f4', shoe: '#f4f0f6' },
     brick: { skin: '#eeae88', top: '#20a0a8', zip: '#0d5f66', legs: '#20a0a8', hat: 'visor', hatc: '#f08030', stache: '#5a3218', brow: '#5a3218', tag: 1, belly: 1, fat: 1.22, tall: 1.12, shoe: '#4a3020', back: 'BOSS', backc: '#ffd890', tools: 1, lid: -.4 },
     glenn: { skin: '#f4c2a2', top: '#26305e', tie: '#d63a3a', sash: '#b8a8e8', legs: '#26305e', hair: 'swoop', hairc: '#f2f2f4', brow: '#e8e8ec' },
-    trish: { skin: '#f3b896', top: '#d84878', legs: '#4a4458', hair: 'curls', hairc: '#d8441e', brow: '#a8330f', mad: .35 },
+    kael: { skin: '#f0c4a0', top: '#8a3a34', belt: '#4a2c1a', legs: '#3a3440', shoe: '#5a3a24', hair: 'long', hairc: '#e8b84a', hat: 'crownlet', cape: '#a83a34', board: 1, brow: '#b8862a', mad: .15, lid: -.25 },
+    mort: { skin: '#cdb6a8', top: '#5a4a98', robe: 1, legs: '#4a3c80', shoe: '#2a2340', hat: 'hood', hatc: '#5a4a98', beard: '#f4f2f6', brow: '#f4f2f6', mad: .4, lid: .05, clock: 1, lip: '#a88478' },
+    trish: { skin: '#f3b896', baby: 1, top: '#d84878', legs: '#4a4458', hair: 'curls', hairc: '#d8441e', brow: '#a8330f', mad: .35 },
     vern: { skin: '#e8b498', top: '#e8e4da', vest: '#c0322c', legs: '#4a4f58', hat: 'cap', hatc: '#8898a8', brow: '#9a9a9a', tag: 1 },
-    volt: { skin: '#eeb48c', top: '#f06828', zip: '#fff', legs: '#22222c', hair: 'spikes', hairc: '#2fc4f0', chain: 1 },
+    volt: { skin: '#eeb48c', top: '#f06828', zip: '#fff', legs: '#22222c', hair: 'spikes', hairc: '#2fc4f0', chain: 1, pack: '#2a2a36', shoe: '#ffffff', lid: -.6 },
     desmond: { skin: '#8a5a3c', top: '#9ccf2c', legs: '#30343c', hat: 'band', hatc: '#ffffff', brow: '#2a1a12' },
     sum: { skin: '#f2c4a4', top: '#d6b24a', legs: '#7a5f1e', hair: 'long', hairc: '#ecd488', hat: 'crown', brow: '#a08430', mad: .4 },
     todd: { skin: '#e2a47c', top: '#5b7a3a', zip: '#33451f', legs: '#5b7a3a', hat: 'helmet', hatc: '#4c6a30', brow: '#5a3a1e', mad: -.3 },
@@ -589,6 +601,12 @@ const Art = (() => {
   };
   const geoCache = {};
   // a piece of junk, with the last business's name still on it
+  // Welds every strip on a piece into one mesh, so a well-loved wall costs one draw instead of eight
+  function weld(strips) {
+    let n = 0, m = 0; const ms = strips.map(s => { s.updateMatrix(); const g = s.children[0].geometry; n += g.attributes.position.count; m += g.index.count; return [g, s.matrix]; }), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), I = new Uint16Array(m), v = new T.Vector3(), nm = new T.Matrix3(); let o = 0, q = 0;
+    for (const [g, M] of ms) { const p = g.attributes.position, r = g.attributes.normal, c = g.attributes.color; nm.getNormalMatrix(M); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (o + i) * 3); v.fromBufferAttribute(r, i).applyMatrix3(nm).normalize().toArray(N, (o + i) * 3); v.fromBufferAttribute(c, i).toArray(C, (o + i) * 3); } for (let i = 0; i < g.index.count; i++) I[q++] = g.index.array[i] + o; o += p.count; g.dispose(); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setIndex(new T.BufferAttribute(I, 1)); const me = new T.Mesh(g, MAT.gloss); me.receiveShadow = true; const w = new T.Group(); w.add(me); return w;
+  }
   function junk(kind, from) {
     const key = kind + from.id;
     if (!geoCache[key]) { const k = new Kit(); DRAW[kind](k, from.colors); geoCache[key] = k.build(); }
@@ -602,7 +620,7 @@ const Art = (() => {
   }
   function tapeStrip() { // torn at both ends
     const w = .36 + Math.random() * .3, h = .19, sh = new T.Shape(), n = 6; sh.moveTo(-w / 2, -h / 2); sh.lineTo(w / 2, -h / 2); for (let i = 1; i <= n; i++) sh.lineTo(w / 2 + (i % 2 ? .028 : 0), -h / 2 + h * i / n); sh.lineTo(-w / 2, h / 2); for (let i = 1; i <= n; i++) sh.lineTo(-w / 2 - (i % 2 ? .028 : 0), h / 2 - h * i / n);
-    const g = new T.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false }), k = new Kit(), c = ['#c6c4be', '#b6b4b0', '#d2d0c8'][Math.floor(Math.random() * 3)]; k.add(g, c, [0, 0, 0], [0, 0, 0], 1, 'gloss'); for (const y of [-.055, 0, .055]) k.add(G.raw(w * .98, .006, .002), '#8e8c88', [0, y, .014], [0, 0, 0], 1, 'junk'); return k.build(false);
+    const g = new T.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false }), k = new Kit(), c = ['#c6c4be', '#b6b4b0', '#d2d0c8'][Math.floor(Math.random() * 3)]; k.add(g, c, [0, 0, 0], [0, 0, 0], 1, 'gloss'); for (const y of [-.055, 0, .055]) k.add(G.raw(w * .98, .006, .002), '#8e8c88', [0, y, .014], [0, 0, 0], 1, 'gloss'); return k.build(false);
   }
   const cone = () => { const k = new Kit(); DRAW.cone(k); return k.build(); };
 
@@ -704,5 +722,5 @@ const Art = (() => {
     return g;
   }
 
-  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, gift, piccoling, junk, KINDS, tapeStrip, cone, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
+  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, gift, piccoling, junk, KINDS, tapeStrip, cone, weld, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
 })();

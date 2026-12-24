@@ -8,7 +8,14 @@ const HERO = {
   june: { name: 'June', color: '#f07868', speed: 5.3, move: 'Escort out', does: 'Throws out one customer. Or Brick.', but: 'They leave a review', cd: 6 },
   cache: { name: 'Lil Cache', color: '#58d8b0', speed: 5.5, move: 'The button', does: 'The button runs everybody at double speed.', but: 'Everybody', cd: 20 }
 };
-const ORDER = ['gary', 'zeke', 'june', 'cache'];
+Object.assign(HERO, {
+  volt: { name: 'Volt', color: '#ff8a3c', speed: 5.7, move: 'Go live', does: 'Go live brings a rush of fans who overpay.', but: 'All of them, at once', cd: 24, jobs: 1 },
+  trish: { name: 'Trish', color: '#e8588c', speed: 5.0, move: 'Mom voice', does: 'Mom voice makes everyone behave: goats, thieves, Brick, the whole line.', but: 'Your crew drops what they are holding', cd: 18, jobs: 3 },
+  kael: { name: 'Kael', color: '#d8ac48', speed: 5.2, move: 'The valves', does: 'The valves clear every spill and fire, and top up the air and plates.', but: 'It comes back up as Reedkin', cd: 20, jobs: 5 },
+  mort: { name: 'Mort', color: '#8a74d0', speed: 4.8, move: 'Borrowed minute', does: 'Borrowed minute stops the world for six seconds. Not for the crew.', but: 'It comes off the end of the day', cd: 26, jobs: 7 }
+});
+const ORDER = ['gary', 'zeke', 'june', 'cache', 'volt', 'trish', 'kael', 'mort']; // first four are always on the payroll
+
 
 const JUNKYARD = { id: 'old', short: 'BRICKLAND', colors: ['#20a0a8', '#ffffff'] };
 // due = the other half. mix = what goes wrong, by weight. gap = seconds between things going wrong.
@@ -73,7 +80,8 @@ const SAY = {
   zeke: ['Shipped it.', 'Works on my machine.', 'Hotfix is live.'],
   cache: ['bzzt. Oops in advance.', 'bzzt. Please rate this response.'],
   gary: ['Yep.'],
-  bonk: { gary: ['...'], zeke: ['Known issue!', 'OW. Shit.'], june: ['Oh, you little shit.', 'That is going in a FILE.'], cache: ['bzzt.', '...buffering.'] },
+  bonk: { gary: ['...'], zeke: ['Known issue!', 'OW. Shit.'], june: ['Oh, you little shit.', 'That is going in a FILE.'], cache: ['bzzt.', '...buffering.'], volt: ['Clip that. CLIP that.', 'Ow! Did you get it?'], trish: ['WHO left that there?', 'I am a GRANDMOTHER.'], kael: ['I counted that.', 'Eleven.'], mort: ['How tedious.', 'I saw that coming.'] },
+  volt: ["Hold up, I'm filming. Do something crazy.", "Chat, we're LIVE."], trish: ["DON'T MAKE ME TURN THIS AROUND.", 'I will COUNT to THREE.'], kael: ['Somebody has to fix the valves.', "I'm early. You're high."], mort: ['Still alive. How tedious.', 'Hold still, meat.'],
   mad: ['Unbelievable!', "I'm telling the H.O.A.!", 'My TIME!', 'This is bullshit!', 'I want half back!'],
   beef: ["Woof. (That one's next.)", 'Woof. (Over here, genius.)', 'Woof. (I counted the screws.)', 'Woof. (Go to bed.)']
 };

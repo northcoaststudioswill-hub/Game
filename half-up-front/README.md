@@ -22,3 +22,5 @@ Each business has its own rule (`rule` in `BIZ`, text in `RULES`, both in `words
 
 New to the lore, so it can be struck: the seven businesses, the salvage tarp, each character's move, the upgrades,
 Gary's seven lines, and all the Hal and Nigel calls.
+
+Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.

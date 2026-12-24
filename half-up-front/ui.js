@@ -9,13 +9,13 @@ const Input = (() => {
   addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; lastKind = 'key'; Sound.wake();
     if (e.code === 'Escape' || e.code === 'KeyP') UI.pause(); if (e.code === 'KeyM') UI.sound(); if (e.code === 'KeyV' && UI.playing()) HUF.opts.far = !HUF.opts.far;
-    if (HUF.S.ph === 'select' && e.code === 'ArrowUp') join('p2');
+    if (HUF.S.ph === 'select') { const two = joined('p2'); if (e.code === 'ArrowUp') join('p2'); if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') UI.cycle(two ? 'p2' : 'p1', e.code === 'ArrowRight' ? 1 : -1); if (e.code === 'KeyA' || e.code === 'KeyD') UI.cycle('p1', e.code === 'KeyD' ? 1 : -1); }
   });
   addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-  function join(s) { if (joined(s)) return; const c = crew().find(c => c.src == null); if (c) { c.src = s; UI.cards(); Sound.fx('boing'); } }
+  function join(s) { if (!joined(s)) UI.join(s); }
   function pads() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected); } catch (e) { return []; } }
   const padId = i => 'pad' + (i + 1);
-  function poll() { pads().forEach((p, i) => { const id = padId(i), a = p.buttons[0] && p.buttons[0].pressed, st = p.buttons[9] && p.buttons[9].pressed, was = padWas[id] || {}; if (a && !was.a) { Sound.wake(); if (HUF.S.ph === 'select') join(id); else if (!UI.playing()) UI.go(); } if (st && !was.st) { if (UI.playing() || HUF.paused) UI.pause(); else UI.go(); } padWas[id] = { a, st }; }); }
+  function poll() { pads().forEach((p, i) => { const id = padId(i), a = p.buttons[0] && p.buttons[0].pressed, st = p.buttons[9] && p.buttons[9].pressed, was = padWas[id] || {}; if (a && !was.a) { Sound.wake(); if (HUF.S.ph === 'select') join(id); else if (!UI.playing()) UI.go(); } { const x = (p.axes[0] || 0) + (p.buttons[15] && p.buttons[15].pressed ? 1 : 0) - (p.buttons[14] && p.buttons[14].pressed ? 1 : 0), dir = x > .6 ? 1 : x < -.6 ? -1 : 0; if (dir && dir !== was.dir && HUF.S.ph === 'select' && joined(id)) UI.cycle(id, dir); padWas[id] = { a, st, dir }; if (st && !was.st) { if (UI.playing() || HUF.paused) UI.pause(); else UI.go(); } } }); }
   function read(c) {
     const I = c.inp; let mx = 0, mz = 0, use = false, move = false, look = 0; const kb = K => { look += on(K.tr) - on(K.tl); mx += on(K.r) - on(K.l); mz += on(K.d) - on(K.u); use = use || on(K.use); move = move || on(K.move); };
     const pad = p => { const dz = v => Math.abs(v) < .22 ? 0 : v; look += dz(p.axes[2] || 0); const b = i => p.buttons[i] && p.buttons[i].pressed; mx += dz(p.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); mz += dz(p.axes[1] || 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); use = use || b(0); move = move || b(2) || b(1); };
@@ -61,15 +61,23 @@ const UI = (() => {
     const opt = ['', 'none', ...Object.keys(TWISTS)], nm = () => $('tw').textContent = !twist ? 'Surprise me' : twist === 'none' ? 'None' : TWISTS[twist].name; nm(); $('tw').onclick = () => { twist = opt[(opt.indexOf(twist) + 1) % opt.length]; nm(); Sound.fx('grab'); };
     P.querySelectorAll('.job').forEach(b => b.onclick = () => { const i = +b.dataset.i, r = HUF.newRun(); r.i = i; r.single = true; r.twist = twist; r.pile = HUF.stock(i); select(r); });
   }
+  // who is playing whom. Bots take whatever is left
+  let people = [{ src: 'p1', key: 'zeke' }], showing = 'zeke';
+  const hired = k => !HERO[k].jobs || HUF.jobsDone >= HERO[k].jobs, who = s => s === 'p1' ? 'You' : s === 'p2' ? 'Player 2' : 'Controller ' + s.slice(3);
+  function team() { const keys = people.map(p => p.key); for (const k of ORDER) if (keys.length < 4 && !keys.includes(k) && hired(k)) keys.push(k); return ORDER.filter(k => keys.includes(k)).map(key => ({ key, src: (people.find(p => p.key === key) || {}).src || null })); }
   function select(sv) {
-    pending = sv; HUF.mode('select'); const c = HUF.crew; if (!c.some(x => x.src === 'p1')) c[1].src = 'p1'; Sound.fx('place');
-    c.forEach((x, i) => { x.x = (i - 1.5) * 1.95; x.z = 4.4; x.face = 0; }); HUF.S.marquee.visible = false; HUF.S.brick.z = -20; HUF.S.brick.pup.root.visible = false; HUF.S.beef.x = 6.4; HUF.S.pieces.forEach(p => p.fire = 0); cards();
+    pending = sv; HUF.mode('select'); Sound.fx('place');
+    HUF.S.marquee.visible = false; HUF.S.brick.z = -20; HUF.S.brick.pup.root.visible = false; HUF.S.beef.x = 6.4; HUF.S.pieces.forEach(p => p.fire = 0); cards();
   }
+  function pickFor(src, key) { const me = people.find(p => p.src === src); if (!me || !hired(key) || people.some(p => p.key === key && p !== me)) return false; me.key = key; if (src === 'p1') showing = key; cards(); const c = HUF.crew.find(c => c.key === key); if (c) { c.dance = 1; setTimeout(() => c.dance = 0, 900); Sound.voice(key, 'Hey hey hey.', 1); } return true; }
+  function cycle(src, dir) { const me = people.find(p => p.src === src); if (!me) return; let i = ORDER.indexOf(me.key); for (let n = 0; n < ORDER.length; n++) { i = (i + dir + ORDER.length) % ORDER.length; if (pickFor(src, ORDER[i])) { Sound.fx('boing'); return; } } }
+  function join(src) { if (people.length > 3) return; const key = ORDER.find(k => hired(k) && !people.some(p => p.key === k)); if (!key) return; people.push({ src, key }); Sound.fx('boing'); cards(); }
   function cards() {
-    const c = HUF.crew, t = document.body.classList.contains('touch');
-    show(`<h2>Who's working?</h2><div class="cards">${c.map((x, i) => `<button type="button" class="pick${x.src ? ' me' : ''}" data-i="${i}" style="--c:${x.hero.color}"><b>${x.hero.name}</b><i>${x.src ? (x.src === 'p1' ? 'You' : x.src === 'p2' ? 'Player 2' : 'Controller ' + x.src.slice(3)) : 'On the clock (bot)'}</i><span>${x.hero.does}</span><em>${x.hero.but}.</em></button>`).join('')}</div>
-      <p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click who you want to be. Bots cover the rest. Second player: up arrow to join on the arrow keys, or A on a controller. Two players split the screen.'}</p><div class="row">${btn('Clock in')}</div>`, 'select', begin);
-    P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const x = c[+b.dataset.i], me = c.find(q => q.src === 'p1'); if (!x.src) { if (me) me.src = null; x.src = 'p1'; } else if (x !== me || Input.count() > 1) x.src = null; x.dance = 1; setTimeout(() => x.dance = 0, 900); Sound.wake(); Sound.fx('boing'); cards(); });
+    const tm = team(), t = document.body.classList.contains('touch'), h = HERO[showing]; HUF.lineup(tm);
+    show(`<h2>Who's working?</h2><div class="cards">${ORDER.map((k, i) => { const x = HERO[k], m = tm.find(q => q.key === k), ok = hired(k); return `<button type="button" class="pick${m && m.src ? ' me' : ''}${ok ? '' : ' no'}${k === showing ? ' on' : ''}" data-i="${i}" style="--c:${x.color}"><b>${ok ? x.name : '???'}</b><i>${m && m.src ? who(m.src) : m ? 'Bot' : ok ? 'Off today' : x.jobs + (x.jobs > 1 ? ' jobs' : ' job')}</i></button>`; }).join('')}</div>
+      <p class="about" style="--c:${h.color}">${hired(showing) ? `<b>${h.name}.</b> ${h.does} <em>${h.but}.</em>` : `<b>Not hired yet.</b> Finish ${h.jobs} ${h.jobs > 1 ? 'jobs' : 'job'} and they'll show up. You've finished ${HUF.jobsDone}.`}</p>
+      <div class="row">${btn('Clock in')}</div><p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click or use A and D to choose. Second player: up arrow to join, or A on a controller, then left and right.'}</p>`, 'select', begin);
+    P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const k = ORDER[+b.dataset.i], o = people.find(p => p.key === k); Sound.wake(); showing = k; if (o && o.src !== 'p1') { people = people.filter(p => p !== o); Sound.fx('grab'); } if (!hired(k)) { Sound.fx('no'); cards(); return; } Sound.fx('boing'); if (!pickFor('p1', k)) cards(); });
   }
   function begin() { HUF.run = pending || HUF.newRun(); HUF.startBiz(HUF.run.i); }
 
@@ -110,6 +118,7 @@ const UI = (() => {
       <table><tr><td>In the till</td><td>${money(r.till)}</td></tr><tr><td>Due</td><td>${money(r.due)}</td></tr>${S.fines ? `<tr><td>H.O.A. fines, already taken</td><td>${money(S.fines)}</td></tr>` : ''}<tr><td>Walked out angry</td><td>${S.walked || 0}</td></tr><tr><td>Junk saved for next time</td><td>${r.saved}</td></tr><tr><td><b>${r.ok ? 'Crew fund' : 'Short by'}</b></td><td><b>${money(r.ok ? run.bank : r.short)}</b></td></tr></table>
       <div class="stamp s${r.ok}">${st}</div>
       <div class="says small"><p><b>Vern:</b> ${say(S.biz.vern)}</p><p><b>Gary:</b> ${say(S.biz.gary)}</p>${r.ok || run.single ? '' : `<p><b>Channel Six:</b> That's strike ${run.strikes} of three. At three, the show is canceled.</p>`}</div>
+      ${(r.hired || []).map(k => `<p class="rule hire" style="--c:${HERO[k].color}"><b>New hire: ${HERO[k].name}.</b> ${HERO[k].does} Pick them next time you clock in.</p>`).join('')}
       <div class="row">${run.single ? btn('Run it again') + btn('Different idea', 'id="other"', 'alt') : btn(run.bank >= 50 ? 'I need a guy' : 'Next bad idea')}</div></div>`, 'mid shot', () => { if (run.single) { const n = HUF.newRun(); n.i = S.i; n.single = true; n.twist = run.twist; n.pile = HUF.stock(S.i); HUF.run = n; HUF.startBiz(S.i); return; } Sound.fx('grab'); run.bank >= 50 ? shop() : next(); });
     if (run.single) $('other').onclick = () => { HUF.titleScene(); jobs(); };
   }
@@ -122,13 +131,13 @@ const UI = (() => {
   function next() { HUF.startBiz(HUF.run.i); }
 
   function ending(kind, r) {
-    const run = HUF.run, S = HUF.S, win = kind === 'win', can = kind === 'cancelled', per = run.per, best = (k, word) => { const o = ORDER.map(n => [n, per[n][k] || 0]).sort((a, b) => b[1] - a[1])[0]; return o[1] ? `<tr><td>${word}</td><td>${HERO[o[0]].name}, ${o[1]}</td></tr>` : ''; };
-    const pk = ORDER.map(n => [n, run.pocket[n]]).sort((a, b) => b[1] - a[1]), tot = pk.reduce((a, b) => a + b[1], 0);
+    const run = HUF.run, S = HUF.S, win = kind === 'win', can = kind === 'cancelled', per = run.per, best = (k, word) => { const o = ORDER.map(n => [n, (per[n] || {})[k] || 0]).sort((a, b) => b[1] - a[1])[0]; return o[1] ? `<tr><td>${word}</td><td>${HERO[o[0]].name}, ${o[1]}</td></tr>` : ''; };
+    const pk = ORDER.filter(n => HUF.crew.some(c => c.key === n) || run.pocket[n]).map(n => [n, run.pocket[n] || 0]).sort((a, b) => b[1] - a[1]), tot = pk.reduce((a, b) => a + b[1], 0);
     const text = win ? ["The Everything stays up. Nobody knows why. Nobody breathes on it.", 'Brick takes a frame out of the van. Six years, empty. He puts the first dollar in it.', '"Bro," he says, and that is the whole speech.', 'By Monday he has a new idea. This time there will be complications.']
       : can ? ['Three unpaid invoices. Channel Six pulls the plug between the weather and the other weather.', '"Bro," says Brick, looking at a lot full of nothing. "I\'ve got an idea."'] : ['It deflates. All of it, at once, in one long, honest noise.', 'Nobody laughs until Gary does.', '"Bro," says Brick. "Same time next season."'];
     show(`<div class="paper end"><header><b>${win ? 'Season finale' : can ? 'Canceled' : 'Season finale'}</b><span>Mistake Bay, Channel Six</span></header><h2 class="${win ? 'w' : 'l'}">${win ? 'It held' : can ? 'Three strikes' : 'One long, honest noise'}</h2>
       ${win ? '<div class="frame"><div>$1</div><p>First dollar</p></div>' : ''}<div class="says plain">${text.map(l => `<p>${say(l)}</p>`).join('')}</div>
-      <h3>Money that never made it to the till</h3><div class="pk">${pk.map(([n, v]) => `<div><span>${HERO[n].name}${HUF.crew.find(c => c.key === n).src ? '' : ' (bot)'}</span><i><u style="width:${tot ? Math.max(1, v / Math.max(1, pk[0][1]) * 100) : 0}%;background:${HERO[n].color}"></u></i><b>${money(v)}</b></div>`).join('')}</div>
+      <h3>Money that never made it to the till</h3><div class="pk">${pk.map(([n, v]) => `<div><span>${HERO[n].name}${(HUF.crew.find(c => c.key === n) || {}).src ? '' : ' (bot)'}</span><i><u style="width:${tot ? Math.max(1, v / Math.max(1, pk[0][1]) * 100) : 0}%;background:${HERO[n].color}"></u></i><b>${money(v)}</b></div>`).join('')}</div>
       <p class="where">${tot ? `${HERO[pk[0][0]].name} kept the most. Everyone saw.` : 'Nobody pocketed a cent. June is suspicious.'}</p>
       <table>${best('served', 'Served the most')}${best('fixed', 'Taped the most')}${best('placed', 'Hauled the most')}${best('bonk', 'Got flattened the most')}${best('calls', 'Took the most calls from HER')}<tr><td>Invoices paid</td><td>${run.paid} of ${run.last + 1}</td></tr><tr><td>Vern</td><td>${win ? 'He turned a card over, looked at it, and put it back.' : 'Two stars.'}</td></tr></table>
       <div class="row">${btn(win ? 'Season ' + ((run.season || 1) + 1) : 'Do it once more')}</div></div>`, 'mid', () => { if (win) { HUF.run = HUF.store.get() || HUF.newRun(2); HUF.startBiz(0); return; } HUF.titleScene(); title(); });
@@ -144,7 +153,7 @@ const UI = (() => {
   function sound() { Sound.mute(!Sound.muted); $('snd0').textContent = Sound.muted ? 'Sound off' : 'Sound on'; }
   $('bPause').onclick = pause; $('snd0').onclick = () => { Sound.wake(); sound(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) pause(); });
-  return { title, select, cards, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, go() { if (go) go(); } };
+  return { title, select, cards, cycle, join, pickFor, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, go() { if (go) go(); } };
 })();
 
 (async () => {

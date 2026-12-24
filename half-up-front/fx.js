@@ -69,9 +69,13 @@ const FX = (() => {
 
   // ---------- feelings: small stuffed things that float up ----------
   const heart = (() => { const s = new T.Shape(); s.moveTo(0, -.42); s.bezierCurveTo(-.2, -.22, -.52, -.02, -.5, .22); s.bezierCurveTo(-.48, .48, -.12, .5, 0, .24); s.bezierCurveTo(.12, .5, .48, .48, .5, .22); s.bezierCurveTo(.52, -.02, .2, -.22, 0, -.42); return welded(new T.ExtrudeGeometry(s, { depth: .1, curveSegments: 8, bevelEnabled: true, bevelThickness: .09, bevelSize: .05, bevelSegments: 4 })); })();
-  const FEEL = { heart: () => { const k = new Kit(); k.add(heart, '#ff4a78', [0, 0, 0], [0, 0, 0], .62, 'stuff'); return k.build(false, 1); }, cash: () => letters('$', ['#5fc86a'], .85, { shadow: false, fuzz: 1 }), mad: () => letters('!', ['#e8322c'], 1, { shadow: false, fuzz: 1 }), huh: () => letters('?', ['#8a5aff'], .85, { shadow: false, fuzz: 1 }) }, pops = [], root = new T.Group();
+  const FEEL = { heart: () => { const k = new Kit(); k.add(heart, '#ff4a78', [0, 0, 0], [0, 0, 0], .62, 'stuff'); return k.build(false); }, cash: () => letters('$', ['#5fc86a'], .85, { shadow: false }), mad: () => letters('!', ['#e8322c'], 1, { shadow: false }), huh: () => letters('?', ['#8a5aff'], .85, { shadow: false }) }, pops = [], root = new T.Group();
   function feel(kind, x, y, z) { let p = pops.find(p => p.t <= 0 && p.kind === kind); if (!p) { if (pops.length > 26) return; p = { kind, m: FEEL[kind]() }; p.m.traverse(o => { if (o.userData.fur != null) o.visible = o.userData.fur % 2 === 1; }); root.add(p.m); pops.push(p); } Object.assign(p, { t: 1.5, x: x + R(-.25, .25), y, z, s: R(-.4, .4), r: R(0, 6) }); p.m.visible = true; }
   function feelings(dt) { for (const p of pops) if (p.t > 0) { p.t -= dt; const k = 1 - p.t / 1.5; p.m.position.set(p.x + Math.sin(k * 7 + p.r) * .14, p.y + Math.sqrt(k) * 1.25, p.z); p.m.rotation.y = Math.sin(k * 6 + p.r) * .8; p.m.rotation.z = p.s; p.m.scale.setScalar(Math.max(.001, Math.min(1, k * 8) * Math.min(1, p.t * 3) * .8)); if (p.t <= 0) p.m.visible = false; } }
+
+  const waves = [], waveG = new T.TorusGeometry(1, .06, 8, 56); waveG.rotateX(Math.PI / 2);
+  function wave(x, z, color, size = 7) { let w = waves.find(w => w.t <= 0); if (!w) { w = { m: new T.Mesh(waveG, new T.MeshBasicMaterial({ transparent: true, depthWrite: false })) }; root.add(w.m); waves.push(w); } w.t = 1; w.size = size; w.m.material.color.set(color).multiplyScalar(1.8); w.m.position.set(x, .25, z); w.m.visible = true; }
+  const waving = dt => { for (const w of waves) if (w.t > 0) { w.t -= dt * 1.7; const k = 1 - w.t; w.m.scale.set(.3 + Math.sqrt(k) * w.size, 1 + k * 5, .3 + Math.sqrt(k) * w.size); w.m.material.opacity = Math.max(0, w.t) * .9; if (w.t <= 0) w.m.visible = false; } };
 
   // ---------- rain, from the leak ----------
   const rain = (() => { const n = 1500, P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = R(-17, 17), y = R(0, 13), z = R(-11, 14); for (let j = 0; j < 2; j++) { P.set([x, y, z], i * 6 + j * 3); E[i * 2 + j] = j; } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('e', new T.BufferAttribute(E, 1));
@@ -86,5 +90,5 @@ const FX = (() => {
   }, made = {};
   const tool = n => { if (!made[n]) made[n] = TOOLS[n](); return made[n].clone(); };
 
-  return { root, rain, feel, feelings, flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
+  return { root, wave, waving, rain, feel, feelings, flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
 })();

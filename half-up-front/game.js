@@ -53,9 +53,11 @@ const HUF = (() => {
   const clean = s => opts.bleep ? s.replace(/bullshit/gi, 'bull****').replace(/\bshit\b/gi, '****') : s;
   const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) { } } };
 
-  const newRun = (season = 1) => ({ season, i: 0, bank: 60, strikes: 0, pile: [], ups: [], pocket: { gary: 0, zeke: 0, june: 0, cache: 0 }, stat: { served: 0, placed: 0, bonk: 0, thrown: 0, tape: 0 }, per: { gary: {}, zeke: {}, june: {}, cache: {} }, paid: 0 });
+  // jobs finished, ever: this is what gets people hired
+  const career = add => { let c = career.mem; if (!c) try { c = JSON.parse(localStorage.getItem('halfupfront.career')); } catch (e) { } if (!c) c = { jobs: (store.get() || { i: 0 }).i || 0 }; if (add) { c.jobs += add; try { localStorage.setItem('halfupfront.career', JSON.stringify(c)); } catch (e) { career.mem = c; } } return c; };
+  const newRun = (season = 1) => ({ season, i: 0, bank: 60, strikes: 0, pile: [], ups: [], pocket: {}, stat: { served: 0, placed: 0, bonk: 0, thrown: 0, tape: 0 }, per: {}, paid: 0 });
   const has = id => run && run.ups.includes(id);
-  const tally = (c, k, n = 1) => { if (!run) return; run.stat[k] = (run.stat[k] || 0) + n; if (c && c.key) run.per[c.key][k] = (run.per[c.key][k] || 0) + n; };
+  const tally = (c, k, n = 1) => { if (!run) return; run.stat[k] = (run.stat[k] || 0) + n; if (c && c.key) { const p = run.per[c.key] = run.per[c.key] || {}; p[k] = (p[k] || 0) + n; } };
 
   // ---------- talk ----------
   function say(a, text, t = 2.6) { if (!text || !a) return; a.bub = { text: clean(text), t: t + text.length * .022 }; a.talk = Sound.voice(a.voice || (a === S.brick ? 'brick' : a.key), text, near(a), a.seed || 0); if (a === S.beef) a.talk = 0; }
@@ -68,21 +70,22 @@ const HUF = (() => {
   // ---------- actors ----------
   function actor(pup, x, z, extra) {
     const a = Object.assign({ pup, x, z, y: 0, vx: 0, vz: 0, face: 0, walk: 0, stun: 0, talk: 0, h: 2.25, r: .4, seed: Math.random() * 9 }, extra);
-    if (!pup.ao) { pup.ao = FX.blob(1.75, 1.5); pup.root.add(pup.ao); } world.add(pup.root); return a;
+    if (!pup.ao) { pup.ao = FX.blob(1.75, 1.5); pup.root.add(pup.ao); } pup.root.position.set(x, 0, z); world.add(pup.root); return a;
   }
   // Sewing a puppet is slow, so each one is made once and goes back in the box when it leaves.
   const box = {}, FACES = 18;
-  function puppet(key) {
+  function lineup(team) { for (const c of crew) world.remove(c.pup.root); makeCrew(team); crew.forEach((c, i) => { c.x = (i - 1.5) * 1.95; c.z = 4.4; c.face = 0; c.pup.root.position.set(c.x, 0, c.z); c.pup.root.rotation.y = 0; }); }
+  function puppet(key, star) { const look = Art.LOOKS[key]; if (star) key = 'crew:' + key;
     if (!key) { const free = []; for (let i = 0; i < FACES; i++) if (!box['r' + i] || !box['r' + i].root.parent) free.push('r' + i); key = any(free); }
-    if (!box[key]) box[key] = Art.puppet(Art.LOOKS[key] || Art.randomLook(), 1, !HERO[key] && key !== 'brick');
-    const p = box[key].root.parent ? Art.puppet(Art.LOOKS[key] || Art.randomLook(), 1, !HERO[key] && key !== 'brick') : box[key]; p.stuffing.visible = p.taped.visible = false; if (p.gift) { p.body.remove(p.gift); p.gift = null; } p.root.visible = true; return p;
+    if (!box[key]) box[key] = Art.puppet(look || Art.randomLook(), 1, !star && key !== 'brick');
+    const p = box[key].root.parent ? Art.puppet(look || Art.randomLook(), 1, !star && key !== 'brick') : box[key]; p.stuffing.visible = p.taped.visible = false; if (p.gift) { p.body.remove(p.gift); p.gift = null; } p.root.visible = true; return p;
   }
   function sewAll() { for (let i = 0; i < FACES; i++) if (!box['r' + i]) box['r' + i] = Art.puppet(Art.randomLook(), 1, 1); for (const k in GUESTS) if (!box[k]) box[k] = Art.puppet(Art.LOOKS[k], 1, 1); }
   function gone(a) { world.remove(a.pup.root); a.dead = true; }
-  function makeCrew() {
-    crew.length = 0;
-    ORDER.forEach((key, i) => {
-      const c = actor(puppet(key), (i - 1.5) * 1.9, 3.4, { key, hero: HERO[key], carry: [], cash: 0, cd: 0, src: null, inp: { mx: 0, mz: 0, use: false, move: false }, was: {}, think: R(0, .4), job: null, hurt: 0 });
+  function makeCrew(team) {
+    crew.length = 0; const keys = (team || ORDER.slice(0, 4).map(key => ({ key }))); World.seats(keys.map(k => k.key));
+    keys.forEach(({ key, src = null }, i) => {
+      const c = actor(puppet(key, 1), (i - 1.5) * 1.9, 3.4, { key, hero: HERO[key], carry: [], cash: 0, cd: 0, src, inp: { mx: 0, mz: 0, use: false, move: false }, was: {}, think: R(0, .4), job: null, hurt: 0 });
       c.vol = key; crew.push(c);
     });
   }
@@ -113,7 +116,7 @@ const HUF = (() => {
     p.tape++; if (p.shows.length > 7) return;
     const s = Art.tapeStrip(), sc = p.body.scale.x || 1; p.g.updateWorldMatrix(true, true); let hit = null; for (let t = 0; t < 6 && !hit; t++) { const x = R(-.8, .8), y = R(.35, 1.8), o = p.body.localToWorld(v0.set(x, y, 3)).clone(), d = p.body.localToWorld(v0.set(x, y, 2)).sub(o).normalize(); ray.set(o, d); hit = ray.intersectObject(p.obj, true).find(h => h.face && h.object.renderOrder !== 5); }
     if (!hit) return; const nrm = hit.face.normal.clone(); if (nrm.z < 0) nrm.negate(); s.position.copy(p.body.worldToLocal(hit.point)).addScaledVector(nrm, .012 + p.shows.length * .006); s.quaternion.setFromUnitVectors(v0.set(0, 0, 1), nrm); s.rotateZ(R(-1.2, 1.2));
-    p.body.add(s); p.shows.push(s); if (!quiet) tally(null, 'tape');
+    if (p.roll) { p.body.remove(p.roll); p.roll = Art.weld([p.roll, s]); } else p.roll = s; p.body.add(p.roll); p.shows.push(1); if (!quiet) tally(null, 'tape');
   }
   const loose = p => p.state === 'pile' || p.state === 'pallet' || p.state === 'loose';
   const onTarp = (x, z) => Math.abs(x - TARP.x) < TARP.hw && Math.abs(z - TARP.z) < TARP.hd;
@@ -221,11 +224,11 @@ const HUF = (() => {
   // the people and animals who are the business
   function hopOut(c) { if (c.tubAt) { c.tubAt.busy = null; c.tubAt = null; } c.y = 0; if (c.st === 'soak') { c.st = 'out'; c.z += 1.5; } }
   function letGo(c) { c.dog = false; S.beef.by = null; S.beef.x = c.x; S.beef.z = c.z + .4; S.beef.lift = 0; }
-  function payFor(c) { const p = c.stn && c.stn.piece, q = (p && p.flat ? .7 : 1) * (p && p.from === S.biz.id ? 1.25 : 1) * (c.guest === 'trish' ? 2 : 1); return Math.round((15 + 9 * c.pat / c.patMax) * q * (S.biz.pay || 1) * (S.twist === 'rush' ? 1.15 : 1) * (1 + S.i * .04)); }
+  function payFor(c) { const p = c.stn && c.stn.piece, q = (p && p.flat ? .7 : 1) * (p && p.from === S.biz.id ? 1.25 : 1) * (c.guest === 'trish' ? 2 : 1); return Math.round((15 + 9 * c.pat / c.patMax) * q * (S.biz.pay || 1) * (S.twist === 'rush' ? 1.15 : 1) * (S.live > 0 ? 1.4 : 1) * (1 + S.i * .04)); }
   function cashOut(c) { const r = c.ride; c.ride = null; if (r && r.cust.stn && r.cust.st === 'queue') served(r.cust, c, Math.round(r.pot)); }
   function objector() { if (S.obj) return; const c = customer(null, true); c.st = 'object'; c.objT = 16; S.obj = c; UI.note('Somebody objects. No weddings until they leave.'); }
   function startBiz(i) {
-    sewAll(); S = baseState(i); const tw = run.twist === 'none' ? null : run.single ? (run.twist || any(Object.keys(TWISTS))) : run.season > 1 ? any(Object.keys(TWISTS).filter(k => k !== 'half' || i < 6)) : null; S.twist = tw === 'half' && i === 6 ? 'rain' : tw; S.due = Math.round(BIZ[i].due * (1 + .2 * (heads() - 1)) * (1 + .14 * ((run.season || 1) - 1)) * (S.twist === 'half' ? .75 : S.twist === 'rush' ? 1.2 : 1) / 10) * 10; dress(i); const srcs = crew.map(c => c.src); makeCrew(); crew.forEach((c, j) => { c.src = srcs[j] === undefined ? null : srcs[j]; });
+    sewAll(); S = baseState(i); const tw = run.twist === 'none' ? null : run.single ? (run.twist || any(Object.keys(TWISTS))) : run.season > 1 ? any(Object.keys(TWISTS).filter(k => k !== 'half' || i < 6)) : null; S.twist = tw === 'half' && i === 6 ? 'rain' : tw; S.due = Math.round(BIZ[i].due * (1 + .2 * (heads() - 1)) * (1 + .14 * ((run.season || 1) - 1)) * (S.twist === 'half' ? .75 : S.twist === 'rush' ? 1.2 : 1) / 10) * 10; dress(i); makeCrew(crew.map(c => ({ key: c.key, src: c.src })));
     S.brick = actor(puppet('brick'), 5.2, 4.4, { h: 2.5, r: .55, npc: 1, wx: 3, wz: 4.6, wt: 3, face: Math.PI });
     const bf = Art.beef(); S.beef = { pup: bf, x: -5, z: 4.4, face: 0, walk: 0, t: 4, h: 1.35, talk: 0 }; world.add(bf.root);
     let pile = run.pile.slice(0, SAVE_MAX); const min = i === 6 ? 9 : 7, spare = ['cardboard', 'tin', 'plywood', 'dryer', 'carpet', 'slushie', 'cardboard', 'vending', 'bubble'];
@@ -256,10 +259,11 @@ const HUF = (() => {
     for (const c of S.cust) if (c.st !== 'thrown') c.st = 'panic';
   }
   function afterFall() {
-    for (const c of crew) { if (c.carry.length) dropAll(c); run.pocket[c.key] += c.cash; S['pk_' + c.key] = c.cash; c.cash = 0; }
+    for (const c of crew) { if (c.carry.length) dropAll(c); run.pocket[c.key] = (run.pocket[c.key] || 0) + c.cash; S['pk_' + c.key] = c.cash; c.cash = 0; }
     run.pile = S.pieces.filter(p => p.state === 'pile').slice(0, SAVE_MAX).map(p => ({ k: p.kind, f: p.from, h: Math.round(p.hp), t: p.tape }));
     const due = S.due, before = run.bank, res = { till: Math.round(S.till), due, saved: run.pile.length };
     if (S.till >= due) { run.bank += Math.round(S.till) - due; res.ok = 2; run.paid++; } else if (S.till + run.bank >= due) { run.bank -= due - Math.round(S.till); res.ok = 1; run.paid++; } else { run.strikes++; res.ok = 0; res.short = due - Math.round(S.till) - run.bank; run.bank = 0; }
+    { const a = career().jobs, b = career(1).jobs; res.hired = ORDER.filter(k => HERO[k].jobs && HERO[k].jobs > a && HERO[k].jobs <= b); }
     res.before = before; run.last = S.i; story.fresh = true; crew.forEach((c, i) => { Object.assign(c, { x: (i - 1.5) * 1.35 - 1.7, z: 2.9 - (i % 2) * .4, face: .1, stun: 0, tum: 0, y: 0, vx: 0, vz: 0, tgt: null, phone: null, work: 0, dance: res.ok ? 1 : 0 }); }); Object.assign(S.brick, { x: -5.2, z: 2.4, face: .5, y: 0, tum: 0, stun: 0, away: 0, panic: 0 }); S.brick.pup.root.visible = true; for (const c of S.cust.splice(0)) gone(c); if (S.phone) { world.remove(S.phone.m); S.phone = null; } mode('bill'); Sound.song('title');
     if (run.single) { run.strikes = 0; UI.bill(res); return; }
     if (S.i === 6) { const n = newRun((run.season || 1) + (S.won ? 1 : 0)); if (S.won) { n.pile = run.pile.slice(0, 5); store.set(n); } else store.set(null); UI.ending(S.won); return; }
@@ -482,6 +486,18 @@ const HUF = (() => {
       if (q === S.brick) { q.away = 9; booth('brickThrown', true); if (S.phone && S.phone.st === 'ring') S.phone.t = 0.01; } else { if (q.loot) { bill(q.x, q.z, q.loot); q.loot = 0; } leaveQ(q); if (q.tubAt) { q.tubAt.busy = null; q.tubAt = null; } if (S.obj === q) S.obj = null; q.st = 'thrown'; S.reviews++; if (!['eat', 'thief', 'mad'].includes(q.st0)) booth('thrown'); }
     }
     if (c.key === 'cache') { S.boost = 8; say(c, SAY.cache[0], 1.4); Sound.fx('button'); S.surge += 1; UI.note('Everything is running at double speed.'); }
+    if (c.key === 'volt') { S.surge += 5; S.live = 15; S.nextC = .3; say(c, any(SAY.volt), 1.6); Sound.fx('win'); UI.note('Volt is live. Here they come.'); }
+    if (c.key === 'trish') {
+      say(c, any(SAY.trish), 2); Sound.fx('mad'); S.shake = .7; for (const q of S.crit) q.leave = 1; if (S.obj) { S.obj.st = 'out'; S.obj = null; } S.brick.panic = 0; S.brick.wx = 6; S.brick.wz = 4.4; if (S.phone && S.phone.st === 'ring') S.phone.t = Math.max(S.phone.t, 7);
+      for (const q of S.cust) { if (['thief', 'eat', 'mad'].includes(q.st)) { if (q.loot) { bill(q.x, q.z, q.loot); q.loot = 0; } q.st = 'out'; } else if (q.st === 'queue' || q.st === 'look') q.pat = Math.min(q.patMax, q.pat + q.patMax * .55); else if (q.st === 'soak') hopOut(q); }
+      for (const o of crew) if (o !== c && D(o, c) < 5 && o.carry.length) { dropAll(o); say(o, any(['Sorry.', "Yes ma'am.", '...']), .8); }
+    }
+    if (c.key === 'kael') {
+      say(c, any(SAY.kael), 1.6); Sound.fx('dark'); for (const q of S.pud) { q.gone = 1; puff(q.x, .3, q.z, 9, ['#46b8e0', '#eafaff'], 4); } for (const p of S.pieces) if (p.fire > 0) { p.fire = 0; FX.smoke(p.x, 1.4, p.z, 1); FX.smoke(p.x, 1.6, p.z, 1.2); } S.air = 1; if (S.rule === 'plate') for (const o of crew) o.plates = 3; S.dark = 0;
+      const me = S; setTimeout(() => { if (S === me && S.ph === 'open') { critter('reed'); critter('reed'); } }, 3500);
+    }
+    if (c.key === 'mort') { S.still = 6; S.t = Math.max(1, S.t - 6); say(c, any(SAY.mort), 1.8); Sound.fx('dark'); float(0, 3.2, 0, 'ONE BORROWED MINUTE', '#d8c8ff'); }
+    if (c.key !== 'zeke' && c.key !== 'june') FX.wave(c.x, c.z, c.hero.color, c.key === 'trish' ? 13 : 6);
     c.cd = c.hero.cd;
   }
 
@@ -518,6 +534,10 @@ const HUF = (() => {
         if (c.key === 'zeke' && ps.some(p => p.hp < 26)) special(c);
         if (c.key === 'gary' && ps.filter(p => p.hp < 42 && D(p, c) < 4.6).length > 1) special(c);
         if (c.key === 'cache' && standing() > 6 && ps.every(p => p.hp > 35) && S.cust.length > 5 && Math.random() < .08) special(c);
+        if (c.key === 'volt' && S.cust.length < 4 && S.t > 22 && standing() > 5) special(c);
+        if (c.key === 'trish' && (S.crit.length > 1 || S.cust.some(q => ['thief', 'mad'].includes(q.st)) || S.cust.filter(q => q.st === 'queue' && q.pat < q.patMax * .25).length > 1)) special(c);
+        if (c.key === 'kael' && (S.pud.length > 2 || ps.filter(p => p.fire > 0).length > 1 || (S.rule === 'air' && S.air < .12))) special(c);
+        if (c.key === 'mort' && S.t > 15 && ps.filter(p => p.hp < 28).length > 1) special(c);
         if (c.key === 'june' && (S.cust.some(q => ['eat', 'thief', 'mad'].includes(q.st) && D(q, c) < 2.8) || (S.brick.panic > 0 && D(S.brick, c) < 2.8))) special(c);
       }
     }
@@ -623,15 +643,17 @@ const HUF = (() => {
     }
     if (S.ph === 'build') { S.t -= dt; if (S.t <= 0) openUp(false); }
     if (S.ph === 'open') {
-      S.t -= dt; const pr = 1 - S.t / S.dur; S.freeze = Math.max(0, S.freeze - dt); S.dark = Math.max(0, S.dark - dt); S.boost = Math.max(0, S.boost - dt);
-      if (S.rule === 'air') { S.air = Math.max(0, S.air - dt * .034); if (S.air < .3 && !S.airWarn) { S.airWarn = 1; UI.note('Low air. Somebody pump.'); } if (S.air > .6) S.airWarn = 0; }
+      S.live = Math.max(0, (S.live || 0) - dt); S.still = Math.max(0, (S.still || 0) - dt); const cold = S.still > 0; if (!cold) S.t -= dt; const pr = 1 - S.t / S.dur; S.freeze = Math.max(0, S.freeze - dt); S.dark = Math.max(0, S.dark - dt); S.boost = Math.max(0, S.boost - dt);
+      if (S.rule === 'air' && !cold) { S.air = Math.max(0, S.air - dt * .034); if (S.air < .3 && !S.airWarn) { S.airWarn = 1; UI.note('Low air. Somebody pump.'); } if (S.air > .6) S.airWarn = 0; }
       if (S.prop) S.prop.m.scale.lerp(ONE, Math.min(1, dt * 8));
-      if (S.twist) twistTick(dt); S.ruleT = (S.ruleT || 0) + dt; if (S.biz.rule === 'all' && S.gigs.length && S.ruleT > S.dur / 6) setRule(S.gigs.pop(), true);
+      if (S.twist && !cold) twistTick(dt); S.ruleT = (S.ruleT || 0) + dt; if (S.biz.rule === 'all' && S.gigs.length && S.ruleT > S.dur / 6) setRule(S.gigs.pop(), true);
       const ramp = (S.rule === 'air' && S.air <= .02 ? 2.2 : 1) * (1 + pr * 1.0) * (1 + S.i * TUNE.grow) * (S.boost > 0 ? 1.5 : 1);
+      if (!cold) {
       S.nextC -= dt * (S.boost > 0 ? 1.8 : 1); if (S.nextC <= 0 && S.t > 6) { if (S.cust.length < 13) customer(); S.nextC = S.surge > 0 ? .7 : S.biz.crowd / (1 + .13 * (heads() - 1)) * (S.twist === 'rush' ? .62 : 1) * R(.7, 1.25) * (1.1 - pr * .3); if (S.surge > 0) S.surge--; }
       S.nextInc -= dt * ramp; if (S.nextInc <= 0) { if (S.rule === 'pair' && Math.random() < .28) objector(); else incident(); S.nextInc = S.biz.gap * TUNE.gap * R(.75, 1.25) / (1 + .16 * (heads() - 1)); }
-      S.nextG -= dt; if (S.nextG <= 0 && S.t > 12) { S.nextG = R(19, 27); S.gl = (S.gl || []).length ? S.gl : Object.keys(GUESTS).sort(() => Math.random() - .5); customer(S.gl.pop()); }
-      if (S.freeze <= 0) for (const p of S.pieces) if (p.state === 'slot') { hurt(p, dt * TUNE.wear * ramp); if (p.fire > 0) { p.fire = S.twist === 'rain' ? Math.max(0, p.fire - dt * .05) : Math.min(1, p.fire + dt * .2); hurt(p, dt * 8.5 * p.fire); if (p.fire > .8 && Math.random() < dt * .16) { const o = S.pieces.filter(q => q.state === 'slot' && !q.fire && q.K.burn && D(p, q) < 3.1)[0]; if (o) { o.fire = .2; Sound.fx('fire'); } } } }
+      S.nextG -= dt; if (S.nextG <= 0 && S.t > 12) { S.nextG = R(19, 27); S.gl = (S.gl || []).length ? S.gl : Object.keys(GUESTS).filter(k => !crew.some(c => c.key === k)).sort(() => Math.random() - .5); customer(S.gl.pop()); }
+      }
+      if (S.freeze <= 0 && !cold) for (const p of S.pieces) if (p.state === 'slot') { hurt(p, dt * TUNE.wear * ramp); if (p.fire > 0) { p.fire = S.twist === 'rain' ? Math.max(0, p.fire - dt * .05) : Math.min(1, p.fire + dt * .2); hurt(p, dt * 8.5 * p.fire); if (p.fire > .8 && Math.random() < dt * .16) { const o = S.pieces.filter(q => q.state === 'slot' && !q.fire && q.K.burn && D(p, q) < 3.1)[0]; if (o) { o.fire = .2; Sound.fx('fire'); } } } }
       if (S.t < 10 && !S.lastCall) { S.lastCall = 1; booth('last', true); say(S.brick, 'Bro! Get the money in the till, bro!', 3); }
       if (S.t <= 0) closing(false); else if (standing() < 3 && S.dur - S.t > 8) { UI.note('There is no building left to be open in.'); closing(true); }
     }
@@ -639,9 +661,9 @@ const HUF = (() => {
     if (S.ph === 'pitch' || S.ph === 'bill' || S.ph === 'x') { for (const c of crew) { c.vx = c.vz = 0; posePup(c, dt); } posePup(S.brick, dt); }
     else {
       for (const c of crew) { updCrew(c, dt); if (S.ph === 'x' || S.ph === 'bill') return; posePup(c, dt); }
-      updBrick(S.brick, dt); if (!(S.brick.away > 0) || S.brick.y > -4) posePup(S.brick, dt); S.brick.pup.root.visible = !(S.brick.away > 0 && S.brick.y <= -4);
-      for (const c of S.cust) { updCust(c, dt); if (!c.dead) posePup(c, dt); } S.cust = S.cust.filter(c => !c.dead);
-      for (const c of S.crit) updCrit(c, dt); S.crit = S.crit.filter(c => !c.gone); updPhone(dt);
+      const live = !(S.still > 0 && S.ph === 'open'); if (live) updBrick(S.brick, dt); if (live) if (!(S.brick.away > 0) || S.brick.y > -4) posePup(S.brick, dt); S.brick.pup.root.visible = !(S.brick.away > 0 && S.brick.y <= -4);
+      if (live) for (const c of S.cust) { updCust(c, dt); if (!c.dead) posePup(c, dt); } S.cust = S.cust.filter(c => !c.dead);
+      if (live) for (const c of S.crit) updCrit(c, dt); S.crit = S.crit.filter(c => !c.gone); if (live) updPhone(dt);
       if (S.mark) { S.mark.t -= dt; { const m = S.mark.m.children[S.mark.m.children.length - 1]; m.rotation.y = Math.sin(S.time * 1.8) * .7; m.position.y = 1.5 + Math.sin(S.time * 4) * .12; } if (S.mark.t <= 0) { world.remove(S.mark.m); S.mark = null; } }
       for (const q of S.pud) { q.s = Math.min(1, q.s + dt * 2); q.m.scale.setScalar(q.s); if (q.gone) world.remove(q.m); } S.pud = S.pud.filter(q => !q.gone);
       for (const b of S.bills) { b.vy -= 12 * dt; b.y = Math.max(0, b.y + b.vy * dt); b.m.position.set(b.x, b.y, b.z); if (b.gone) world.remove(b.m); } S.bills = S.bills.filter(b => !b.gone);
@@ -715,7 +737,7 @@ const HUF = (() => {
   function farCam(v, dt) { const a = v.asp, d = Math.max(12.6 / (.268 * a), 23.6); aim(v, 0, .95 + .8 * d, -.35 + .6 * d, 0, .95, -.35, 30, 1, [d, 60, 120]); }
   function fuzz(a) {
     const p = a.pup; if (!p.furs) { p.furs = []; p.root.traverse(o => { if (o.userData.fur != null) p.furs.push(o); }); } let d = 1e9; for (const v of views) d = Math.min(d, Math.hypot(v.pos.x - a.x, v.pos.z - a.z)); const F = LOOKS_Q[q].fur, m = d < 9 * (views.length > 1 ? .85 : 1) ? F : d < 14 ? Math.min(F, 2) : 0;
-    if (p.fz === m) return; p.fz = m; const N = Art.SHELLS; for (const f of p.furs) { const i = f.userData.fur; f.visible = m >= N || (m === 3 && i % 2 === 1) || (m === 2 && (i === 1 || i === 4)); }
+    if (p.fine) { const near = d < 11; if (p.nr !== near) { p.nr = near; for (const f of p.fine) f.visible = near; } } if (p.fz === m) return; p.fz = m; const N = Art.SHELLS; for (const f of p.furs) { const i = f.userData.fur; f.visible = m >= N || (m === 3 && i % 2 === 1) || (m === 2 && (i === 1 || i === 4)); }
   }
   function draw(dt) {
     const wet = S.twist === 'rain' && S.ph !== 'title' && S.ph !== 'select', tod = clamp((S.tod || 0) + (wet && S.tod < .5 ? .3 : 0) + (S.ph === 'open' && S.dur ? (1 - S.t / S.dur) * .08 : 0), 0, 1), dk = S.dark > 0 ? .3 : 1;
@@ -738,7 +760,7 @@ const HUF = (() => {
     if (dt) for (const c of crew) if (Math.hypot(c.vx, c.vz) > 5 && Math.random() < dt * 4) FX.puff(c.x, .12, c.z, { vy: .25, s0: .18, s1: .6, a: .28, l: .6, c: '#d8c8ac' });
     FX.feelings(dt); FX.rain.visible = wet; if (wet) { hemi.intensity *= 1.05; sun.intensity *= .32; }
     for (const n of neon) { const on = tod > .3; if (n.visible !== on) n.visible = on; }
-    FX.update(dt, S.time, (1 - tod * .5) * (dk < 1 ? .4 : 1)); logo(); plates(); Post.render(scene, views, S.time, q === 2 || (tock = !tock)); overlay();
+    FX.update(dt, S.time, (1 - tod * .5) * (dk < 1 ? .4 : 1)); logo(); FX.waving(dt); { const cold = S.still > 0 && S.ph === 'open'; for (const v of views) v.sat = cold ? .3 : 1.12; } plates(); Post.render(scene, views, S.time, q === 2 || (tock = !tock)); overlay();
   }
   // the title hangs in front of the camera, wherever the page left room for it
   let LG = null; const fwd = new T.Vector3();
@@ -843,7 +865,7 @@ const HUF = (() => {
     acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
-    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
+    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, lineup, career, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
     pause(p) { paused = p; }, get paused() { return paused; },
     start() { size(); titleScene(); last = performance.now(); requestAnimationFrame(frame); }
   };
