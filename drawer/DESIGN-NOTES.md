@@ -1,0 +1,263 @@
+# The drawer game: design notes (Nov 29, 2026)
+
+A brand new game, worked out with Will through decision cards. Will said "build" on Nov 29; v0.1 is the first playable (see the bottom).
+
+**Title: Drawerbound** (Will, Nov 29). Check trademarks and stores before going public.
+
+## Decided
+
+- **What it is:** an original party board game with minigames. The ideas come from party board games, Monopoly and Life, but the rules, board and cast are our own.
+- **Where it runs:** one HTML file in a browser on a TV or laptop, played with Xbox controllers. Couch play, one shared screen.
+- **Players:** up to 4. CPU players fill the empty seats, so there are always 4 on the board.
+- **Who plays it:** Will and his partner or roommate, usually. Long sessions, pick up and play.
+- **Depth:** pure pick-up-and-play. No unlocks or campaign.
+- **Length:** you pick the number of turns when the game starts.
+- **Luck:** balanced. Minigame skill matters most; the board adds surprises.
+- **Will dislikes:** games that are too random, a leader who snowballs away, and turns with nothing to decide.
+
+### The world and story
+
+- **Setting:** a junk drawer. Every character is a random thing living in it.
+- **Story, "Escape the Drawer":** the most-loved item gets carried out of the drawer into the house. Everyone wants out.
+- **Score:** **Fans.** Fans are how loved you are.
+
+### The cast (12, all look-only: everyone plays the same)
+
+Art style: cartoony objects with big eyes, a mouth and little arms and legs.
+
+| Tech | Paper and art | Living | Misc |
+| --- | --- | --- | --- |
+| AA Battery | A Doodle | A Bug | A Coin |
+| Dead Phone Charger | Crayon Stub | Lint Moth | Paperclip |
+| Old Remote | Receipt | Sprouted Seed | |
+| Earbud (single) | | | |
+
+### The board
+
+- **Board rule (default, can change):** Countdown Hand. Everyone holds move cards 1 to 6, each used once, then the hand resets. Used cards are face up, so you can read what others have left. No luck in movement.
+- **Catch-up:** a bounty on the leader. Beating or passing the leader can take something from them. The exact rule is still open.
+- **Paths:** not a big deal to Will. Paths just need to look good; the cards are the decisions.
+- **From Life:**
+  - **Payday:** pay comes from your stuff (scales with what you own and your crew).
+  - **Crew:** the cast members nobody picked show up as crew you can recruit.
+  - **Big events:** The Hand (a giant human hand reaches in and shakes things up), The Drawer Slams (everything slides, players move, coins spill), New Junk Drops In (a new space, shortcut or crew member appears).
+- **From Monopoly:** buying things on the board. What you buy is still open.
+
+### Minigames
+
+Variety in the minigames matters most. The board can stay simple.
+
+- **Formats:** free-for-all, 2 vs 2, 1 vs 3, co-op.
+- **Controls:** vary per game. Some are one button, some fuller.
+- **Kinds:** ring-out brawls (Will's favourite moment: throwing them off), survive the stage (the map does it), button mash and timing, races, sports and ball games.
+- **First playable:** just a few core minigames plus the board.
+
+## Layout and score (decided)
+
+- **Coins buy, fans win.** Coins are money: buying, paying, payday. Fans are the score and you need them to escape. Some spaces and buys turn coins into fans.
+- **Layout: Loop then Escape** (Will said yes). Circle the drawer collecting fans, with payday at the start. Reach the fan goal and the path to the drawer's opening unlocks for you. First one out wins. Others can still drag you back. It fits the Monopoly loop, the Life events and the escape story, and gives a clutch ending.
+
+```
++---------------------------+
+| S > o > ? > $ > o > o     |
+| ^                     v   |
+| o      DRAWER LOOP    o ===> OPENING
+| ^                     v   |   (needs the fan goal)
+| o < $ < o < ? < o < o     |
++---------------------------+
+```
+
+## Buying, bounty, minigame timing (decided)
+
+- **Buy with coins:** hangouts (others pay you when they land there), fans directly at a Fan Booth, trick cards at a shop, and crew (unpicked cast members; crew raises your payday).
+- **Bounty: exit tax.** The closer the leader gets to escaping, the more everyone else earns from minigames.
+- **Minigames: both.** One at the end of every round, plus duels when you land on a duel space.
+
+## Tricks, hangouts, the exit (decided)
+
+- **Trick cards:** Drag Back (pull a player off the exit path back onto the loop) and Fan Heist (steal 3 fans).
+- **Landing on someone's hangout:** pay the owner, or challenge them to a 1v1 duel and the winner takes the pot.
+- **Fan goal to unlock the exit:** scales with the turn count chosen at the start.
+- **Someone always escapes:** the fan goal drops as the last turns run out, so the game can't end without a winner.
+
+## Spaces and first minigames (decided)
+
+- **Loop spaces:** Coin +/-, Junk Pile (draw a surprise: good, bad or weird), Duel (challenge anyone 1v1). Plus hangouts, the Fan Booth, the shop and payday from earlier. No Event spaces: The Hand, the Drawer Slams and New Junk Drops In happen on their own (timing still open).
+- **First minigames (4):**
+  - **Spinning Fidget** (ring-out): a fidget spinner spins faster and faster; shove each other off its arms.
+  - **Soap Bar Slide** (ring-out): everyone on a slippery wet bar of soap.
+  - **Vacuum Cleaner** (survive): a nozzle sweeps across and sucks up anyone too close.
+  - **Dust Bunny Dodgeball** (sport, 2v2): throw dust bunnies at each other.
+- **Passed on for now:** all mash and timing ideas (Will said no to the batch), Desk Edge, The Hand Comes, Battery Charge, Coin Flip Hoops, Tape Roll Race, Lint Storm, One Against Three, Rubber Band Slingshot, Stapler Sumo, Glue Spill, Sharpener Storm, Junk Avalanche, Marble Run, Eraser Hockey, Paper Plane Race.
+
+## Still open
+
+- Card decks beyond the move cards.
+- Title (see the research below).
+
+## Ideas that were offered and passed on
+
+So the next bot doesn't re-offer them: floppy physics as a must, the four early pitches (Lighthouse, Ghost Diner, Rope & Roof, Tide Tactics), online play, d20 systems (the d20 was only Will's example of a great invented system), per-board rules, character perks.
+
+## Title research (Nov 29)
+
+Will asked for research on marketability. A web check found:
+
+- **Junk Drawer**: taken. A 2023 tile-laying board game of the same name and theme (1 to 4 players) is on Board Game Arena, and itch.io has several. Avoid as the title; fine as a tagline.
+- **Get Me Outta Here**, **Odds & Ends**: taken by several games, and very generic. Avoid.
+- **The Last Drawer**: free, but reads sad or horror.
+- New ideas that look free: **Bric-a-Brawl** (top pick: a junk pun plus party brawl), **Drawerbound**, **Drawer Brawl**, **Junk Jamboree**, **Knick Knack Knockout**.
+- A web search is not a trademark check. Do USPTO and store checks before picking a final title.
+
+## v0.1: first playable (Nov 29)
+
+`drawer/index.html` is the whole game in one file. Open it in Chrome or Edge on the laptop or TV and plug in or pair Xbox controllers. Source is in `drawer/src/`; rebuild with `python3 drawer/build.py`.
+
+- **Controls:** stick or d-pad to move and pick, A to choose, B to back out, START to begin. Keyboard backup: WASD + Space (P1), arrows + Right Shift (P2), Enter to start.
+- **Join:** press A on a controller to join, left/right to pick a character, A to lock in, up/down to set turns (10, 15, 20, 25), START to play. Empty seats become CPU.
+- **Practice one minigame:** open `index.html?mini=fidget` or `index.html?mini=vacuum`.
+- **In this build:** the loop of 24 spaces, payday, coins +/-, Junk Pile (8 surprises), duels, six hangouts (pay rent or duel the owner), two Fan Booths, the Trick Shop (Drag Back, Fan Heist), Lost & Found crew, the three random events, the exit tax, the falling fan goal, and the Hand's pick if time runs out.
+- **Minigames in this build:** Spinning Fidget and Vacuum Cleaner. Duels use them 1v1. Soap Bar Slide and Dust Bunny Dodgeball are next.
+
+### Changes made while building (Will to confirm)
+
+- **Two gates, not one** (Will: keep it). With Countdown Hand, everyone moves exactly 21 spaces every 6 turns. With one gate, you passed it about once per game, before you had the fans, so nobody ever escaped in tests. A second gate, a crack in the drawer floor on the left, tunnels to the way out. Now nearly every game ends with a real escape.
+- **Fan goal:** 2 fans per turn chosen (30 for 15 turns), dropping to 75%, 50% and 25% over the last three rounds.
+- **Rewards:** minigame places give 3/2/1/0 fans and 6/4/2/1 coins. Payday is 4 + 2 per hangout + 2 per crew.
+- **Spinning Fidget tuning:** shoves were too strong (3 CPUs fell off in 9 seconds). Now there's a 2.5 second no-shove start, a REVERSE at 15 seconds and a HOLD ON! sudden death after 25.
+
+### Tests
+
+`drawer/tests/`: `cpu-game.js` (whole all-CPU games), `pad.js` (a fake Xbox controller joins and plays), `mini-stats.js` (how long minigames last), `shots.js` and `mini-shot.js` (screenshots). Run with `node`.
+
+## Will's verdict on v0.1 (Nov 29)
+
+- **"The graphics are horrifying. I want 3D, Party Animals quality."** The 2D canvas look is out. The game goes 3D.
+- Next minigames: Soap Bar Slide and Dust Bunny Dodgeball.
+
+## v0.2: the 3D rebuild (Nov 29)
+
+Will's call: three.js in one file, characters built in code, all four Party Animals qualities (soft light and shadows, wobbly bodies, expressive faces, camera and effects), everything at once.
+
+- **Look:** warm soft light, soft shadows, glossy toy materials with reflections, fuzzy sheen on the moth and dust bunnies, ACES tone mapping.
+- **Cast:** all 12 rebuilt as 3D toys from rounded parts. Big glossy eyes that blink and look around, mouths that change (smile, grin, frown, gasp, KO eyes), arms and legs that walk, cheer and flail. Each toy springs and wobbles: it leans into runs, tips over when hit, and squashes when it lands.
+- **Board:** a 3D wooden drawer with chunky tokens, hangouts built from junk (an eraser, batteries, a tape roll, buttons, rubber bands, a thumbtack), a pencil and tape lying around, glowing gate rings, the floor crack, and a lit gap in the front wall for the way out. The Hand is 3D. Card previews light up the path on the board.
+- **Minigames (4):** Spinning Fidget, Vacuum Cleaner, **Soap Bar Slide** (new: slippery, tips toward the heavy side, dissolves as you play) and **Dust Bunny Dodgeball** (new: 2v2 in the round minigame, 1v1 in duels; A throws, B dodges, two hits and you're out).
+- **Feel:** slow motion on knockouts, camera shake, dust puffs, splashes, a camera that follows the action.
+- **Menus:** the title, join, intro, results and winner screens use a lit 3D stage with the toys on it. Text and the score bar stay flat on top.
+- **Practice links:** `?mini=fidget`, `?mini=vacuum`, `?mini=soap`, `?mini=dodge`. `?toys` shows the whole cast.
+- **Honest gap to Party Animals:** no real ragdoll physics (the wobble is springs, not a physics engine), no fur shader, no hand-made animation. Those are the next steps if the look is close but not there.
+
+## Will's notes on v0.2 (Nov 29)
+
+- **Characters need work:** too stiff and simple, the faces need more personality, not cute enough. **Keep the glossy toy look** (not plush).
+- **Board needs work:** too flat and busy, and it doesn't feel like being inside a drawer.
+- **Next:** real ragdoll physics, and grab and throw.
+
+## v0.3: ragdolls, grab and throw, cuter cast, the drawer (Nov 29)
+
+- **Ragdoll physics (written into the game; three.js has none):** each toy's body is a pendulum held upright by "muscles". A hard hit or a throw turns the muscles off, the body really falls over under gravity, lies there, then springs back up. Arms and legs are two-segment verlet chains with gravity and inertia, pulled toward a pose (walk, cheer, carry, flail). When a toy is limp they flop freely, and when it runs they trail behind.
+- **Grab and throw (Fidget, Soap, Vacuum):** B grabs whoever is in front of you and lifts them. B again throws them in an arc through the air; they tumble, land and get knocked down. While held, mash A or B to break free (about 7 presses, or 2.4 seconds max). You walk slower while carrying someone. Dash hits now knock people down too.
+- **Cuter cast, still glossy:** chubbier rounded bodies, chunky arms and legs with mitten hands and bean feet, bigger eyes with two highlights, eyebrows that move with the mood, blush, and new mouths (open smile with tongue, big grin, gasp, determined line, cat mouth). ^ ^ eyes when cheering, X eyes when knocked out.
+- **The board as a drawer:** spaces are crimped bottle caps, the floor is a patterned drawer liner, the walls are tall and dark with shadowed edges, the front panel has a brass knob, light comes in through the gap with dust in the beam, and the junk sits in the corners (batteries, a key, coins, tape, an eraser, rubber bands, a pencil) instead of the middle. Price labels are gone from the board; prices still show when you land.
+- **Tuning:** CPUs grab only when someone is near the edge (or near a vacuum), and hold long enough that a held player can mash free. Knockdowns on soap are short (0.3 s), because the soap is slippery.
+- **Still not like Party Animals:** no full-body physics collisions between toys (bumping uses the game's own push rules), no fur, no hand-made animation.
+
+## v0.4 and v0.5 (Nov 29)
+
+- **v0.4 polish** (Will: "closer, still off", then "good, keep going"): arms and legs in each toy's own darker color, squatter toys, bigger faces, quieter brows and blush. A red yarn trail joins the spaces, a gold one leads to the way out, and a faint line marks the floor-crack tunnel. Moodier light. Round info and messages moved to the bottom edge. The camera zooms in on a hopping piece and pulls back after. Landing on coins or fans bursts gold or pink, the toy cheers, and the space bounces.
+- **v0.5:**
+  - **Music:** a bouncy toy-box band built in Web Audio (music box, plucky bass, kick, woodblock, shaker). Tracks for the title, the board and minigames, plus a winner fanfare. M mutes the music. The sound effects use the same instruments.
+  - **Junk Avalanche** (new minigame, Will's pick): the drawer tips more and more toward an open edge. Batteries, erasers, dice, spools and tape rolls tumble down (a red marker shows where each will land) and knock you down the slope. Grab and throw work here too.
+  - **Event scenes:** The Hand swoops in, lifts a toy, carries it across the drawer and drops it, with the camera following. The Drawer Slam shakes hard, dust bursts along the walls, and everyone falls over. New Junk falls in from above and bounces into place.
+- **Private link:** publishing failed because the account hit its daily limit of 200 publishes (it resets at midnight UTC). Until then, play by downloading `drawer/index.html`.
+
+## v0.6: two more minigames (Nov 29)
+
+Will's picks: Stapler Sumo and Rubber Band Slingshot. There are now 7 minigames.
+
+- **Stapler Sumo** (ring-out): fight on the red top of a giant stapler. It rattles ("IT'S GONNA SNAP!") and then snaps, launching everyone into the air with a small random sideways push. Land on the stapler or fall off. Snaps come faster and harder over time. Shove, grab and throw work too. With CPUs a round runs 19 to 35 seconds.
+- **Rubber Band Slingshot** (ring-out): everyone starts on a floating eraser. Hold A to pull back the rubber band, aim with the stick (dots show exactly where you'll land), and let go to fling yourself. Hit someone in mid-air and you knock them flat and slide them. Landings stick, and missing an eraser means you fall. From 14 seconds on, an eraser crumbles every 9 seconds. With CPUs a round runs 6 to 35 seconds (about 10 on average). People will last longer, since CPUs launch a lot.
+
+## v0.7: Glue Trap (Nov 29)
+
+Will kept the late-game escape race (the falling fan goal stays) and picked Glue Trap. There are now 8 minigames.
+
+- **Glue Trap** (ring-out): everyone is on a big book (an atlas) floating above the desk. A glue bottle drifts overhead and drips puddles that spread. In glue you move at a third of your speed; stand in it 1.1 seconds and you're stuck (glue strands, "MASH A!"). Mash to wriggle free, and if someone shoves you loose you fly further than normal. At 25 seconds a GLUE FLOOD doubles the drips, and from 30 seconds the book starts closing from the left, pushing everyone right. With CPUs a round runs 14 to 45 seconds.
+
+## v0.8: Party Animals-style brawlers (Nov 29)
+
+Will asked for more fight minigames like Party Animals' and picked three. On "add punch to the older games?" he said "analyze for me", so I decided: punch goes in every game that already has grab, except Spinning Fidget (see below). There are now 11 minigames.
+
+- **Punch (X; keyboard E or R for P1, ' or L for P2):** a short-range hit with a little knockback. Three hits within 2.5 seconds make someone dizzy (stars, 1.7 seconds stunned and knocked down), which sets up a grab and throw. Punching someone who is carrying a player makes them drop that player. Controls are the same in every fight: A dash, B grab and throw, X punch.
+- **Left out of Spinning Fidget:** with it, rounds dropped to about 8 seconds, because being dizzy on a fast spinner is an instant ring-out. It isn't in Dodgeball or Slingshot either, since they already use those buttons.
+- **Drawer Brawl:** a free-for-all in an open drawer; you get knocked out by being tossed out of the open front. Weapons lie around, and you pick one up by walking over it: a pen (more reach, dizzies faster), a ruler (wide swing) and a big eraser (huge knockback, 4 uses). Each breaks after its uses run out, and new ones spawn. With CPUs a round runs 5 to 21 seconds (about 14).
+- **King of the Mug:** a mug sits in the middle of a saucer floating in coffee. Stand on top of it alone to score (a crown appears) and pick up points every second. Falling into the coffee costs a point, and you climb back out 1.6 seconds later. 40 seconds; most points wins.
+- **Tape Roll Joust:** everyone rides a rolling tape roll on a round table, steering with momentum and boosting with A. In a crash the harder hitter stays on and the other is knocked off and out. Gentle bumps just bounce. With CPUs a round runs 7 to 23 seconds.
+
+## v0.9: fight moves, two more brawlers, hats and colours (Nov 29)
+
+Will's picks: more brawlers, better fight feel, characters. Moves: headbutt/dropkick, jump, climb back up. CPUs: easy. There are now 13 minigames.
+
+- **New fight controls** (every brawl game): **A jump, X punch, B grab and throw, Y dash.** Keyboard P1: Space jump, E/R punch, G/Q grab, F/Left Shift dash. Keyboard P2: . jump, ' or L punch, , or / grab, ; or K dash. Dodgeball, Slingshot and Joust keep their own buttons.
+- **Jump:** about one shelf high, with some air control. **Dropkick:** punch while in the air. You fly forward; whoever you hit is launched, stunned and knocked down ("KAPOW!"), but you land flat on your back.
+- **Climb back up** (Soap, Stapler, Glue, Brawl, Avalanche, Fan, Shelf): go over an edge and you grab it and hang on, with a climb bar. Mash any button to pull yourself back up (6 presses in 1.7 seconds). A punch or dropkick knocks a hanging player off ("BYE!"). You can't catch the edge if you were thrown, are stunned, or just climbed up.
+- **Fight feel:** a punch sound, POW / BAM / BOP / WHAM pops, a tiny freeze on each hit, slow motion on dizzy and dropkicks, DIZZY! pops.
+- **Easy CPUs:** they think less often, and dash, grab and punch less.
+- **Desk Fan Gale:** a desk fan sweeps across a desk and blows players toward the edge, with a GUST every few seconds; wind streaks show where it's blowing. CPUs throw people downwind. With CPUs a round runs 10 to 43 seconds.
+- **Shelf Climb:** three shelves step up toward the back (books on top). Jump to climb up, walk off to drop down, and if you fall to the floor you're out. With CPUs a round runs 13 to 50 seconds.
+- **Hats and colours:** on the join screen, Up/Down picks a hat (party hat, bow, crown, chef hat, top hat, beanie, flower, cap) and Y or X picks a colour (Classic, Teal, Pink, Purple, Gold, Blue, Lime). CPUs get random looks. Looks show everywhere: the board, minigames, the score bar portraits and the menus.
+- **Victory dances:** each toy has its own (hop, wiggle, spin, flip, twirl). It plays on the winner screen, after minigames for the winners, on the results screen and on the join screen once you lock in.
+- Practice links: `?mini=fan`, `?mini=shelf`. `?toys&looks` shows hats and colours, and `?toys&dance` shows the dances.
+
+## v1.0 check: a working game and UI (Nov 29)
+
+Will's last round: a full playthrough check, a clearer board HUD, and the final build pushed to GitHub only (no published link).
+
+- **Board HUD:** the bottom-left panel shows the round, whose turn it is (in their colour) and the fan goal. Each player's panel says how many more fans they need, or "EXIT OPEN" / "ESCAPING!". While picking a move card, a line under the cards says exactly what you'd land on (for example "Eraser Lounge: buy it for 8 coins", "Payday on the way (+6)", "The gate opens for you!", or "ESCAPE!"), and trick cards show what they do.
+- **Full playthrough test** (`drawer/tests/playthrough.js`): two humans, one on keyboard and one on a fake Xbox pad, join with hats and colours, then just keep pressing A through a whole game. **Passed:** title → join → 15 rounds on the board → 17 minigames (Stapler, Fan, Glue, Mug, Soap, Joust, Shelf, Dodgeball, Vacuum) → results → winner screen → back to the title, with zero errors and no dead ends.
+- **Each minigame also passes on its own**, all 13 of them via the `?mini=` links and `tests/mini-stats.js`. The four the playthrough didn't land on (Fidget, Avalanche, Slingshot, Brawl) were checked that way.
+- **Known gap:** the test pressed Down to set 10 turns but the game played 15. The turns setting changed in earlier checks, so this is probably the slow test renderer dropping the press, but it isn't confirmed.
+- **Still untested:** nobody has played with a real screen and controllers yet. All checks ran headless in a slow software renderer (about 1.5 frames per second).
+
+## v1.1: graphics and looks only, before the playtest (Nov 29)
+
+Will asked for a round of visuals with no new features. His picks: fix parts that poke through or float, characters that look more like their names (real object details), a board map that's more 3D and more fun (hills and heights, living junk, bigger landmarks, a lower camera), sticker-style panels, and more squash and stretch.
+
+- **Board map:**
+  - **Hills:** the path climbs a blue book ramp up the left, runs along the top of a long row of colourful books, slides down a giant ruler on the right, and crosses raised spools at the bottom. The way-out path steps down. Pieces hop up and down between heights.
+  - **Living junk:** a wind-up robot waddles around the middle with its key turning, a phone buzzes and lights up every 7 seconds, a pen rolls back and forth, and the tape roll turns.
+  - **Landmarks:** hangout pieces are 1.6× bigger.
+  - **Camera:** lower and more dramatic, so the drawer's depth shows.
+- **Characters:**
+  - **Battery:** a "+" on the cap, an "AA +" band and a "1.5V" stripe.
+  - **Charger:** a USB port and a seam.
+  - **Remote:** an IR window, a d-pad and a volume rocker.
+  - **Earbud:** speaker grill dots and a silver tip.
+  - **Crayon:** a zigzag wrapper reading "CRAYON / ORANGE".
+  - **Receipt:** line items, a TOTAL 9.99 and a barcode.
+  - **Coin:** a ridged edge and an embossed "1" on the back.
+  - **Seed:** seed-coat stripes on the sides.
+  - **Bug:** shell shine, and its side legs moved to sit on the shell.
+- **Panels:** every panel is now a sticker: a soft drop shadow, a white die-cut border, the coloured edge and a glossy top.
+- **Squash and stretch:** toys stretch while moving fast up or down, squash harder when they land on the board, and squash on minigame landings based on how hard they hit.
+
+## v1.2: second graphics pass (Nov 29)
+
+Will's picks: rim light and shine, fix stretched wood, room backdrops, a title screen glow-up, dust that settles. Looks only, no new features.
+
+- **Rim light and shine:** every 3D scene has a warm back light, so toys get a bright outline glow. Toy plastic is glossier (stronger, sharper clear coat).
+- **Wood fixed:** rounded boxes map textures flat per face, so wood grain no longer smears at the edges and printed faces (signs, book spines) stay sharp. The Joust table uses a top-down wood map.
+- **Room backdrops:** every minigame sits inside a softly blurred room (a window glow, a lamp, shelves of clutter) instead of an empty void, with a mood per game: warm, cool (Vacuum, Glue, Fan), sink blue (Soap), sunset (Mug, Joust, Slingshot).
+- **Title screen:** a big wooden 3D sign with the DRAWERBOUND logo hangs over a lit two-tier shelf with all 12 toys. They glance around and take turns doing their victory dances, under a spotlight with the room glowing behind.
+- **Dust that settles:** dust from landings, slams and hits drifts out, slows, sinks, flattens on the ground and fades, instead of popping and vanishing. Glowing sparks and coins still burst as before.
+
+## v1.3: must-fixes before the playtest (Nov 29)
+
+Will's picks from the "absolutely needs tackling" cards: sound with only controllers, pause and quit, the turns setting bug, merging to main, and a private link.
+
+- **Sound splash:** browsers only allow sound after a click or a key press, and a gamepad button doesn't count, so with only controllers the game would be silent. The game now opens on a "Click anywhere or press any key to start" screen. Pressing A there also continues, but without sound. If sound is still off, the title screen says "No sound? Click the screen once."
+- **Pause:** START on any joined controller, or Esc, pauses during a game or practice minigame. The menu has Resume, How to play (a one-page rules card) and Quit to title (reloads the page). B or START resumes.
+- **Turns setting:** the setting wrapped around (Down from 10 jumped to 25), which explains the earlier "picked 10, got 15" result. It now stops at 10 and 25. A test that holds Down for 6 seconds lands on 10.
+- **Tests:** `tests/pause.js` covers the splash, the turns setting, pause, help and resume. `playthrough.js` and `pad.js` were updated for the splash screen.
+- The play sheet was updated with the click-to-start step and the START pause button.
