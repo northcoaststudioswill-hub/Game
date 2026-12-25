@@ -147,7 +147,8 @@ export class Panels {
     R.isNew = null;
     if (!this.pick.foes.length) this.pick.foes = [g.pref.foe && R.met().includes(g.pref.foe) ? g.pref.foe : R.met()[0]].filter(Boolean); // prettier-ignore
     this.add();
-    this.m.open('rg', null, this.tab === 'duel' || R.has(this.tab) ? this.tab : 'duel');
+    const to = this.tab === 'duel' || R.has(this.tab) ? this.tab : 'duel';
+    this.m.on && this.m.top.id === 'rg' ? this.m.to(to) : this.m.open('rg', null, to);
   }
   shut() {
     this.c.show(null);

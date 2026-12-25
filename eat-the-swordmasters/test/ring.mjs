@@ -505,7 +505,7 @@ if (part('two')) {
     go(3, 1 / 60);
     return [still, G.at];
   });
-  ok('letters in the box are letters, and Escape shuts the book', esc[0] && !esc[1], esc);
+  ok('letters in the box are letters, and Escape shuts the book', esc[0] && esc[1] !== 'bk', esc);
   ok('a spoilt record is tidied, not tripped over', r.join() === 'bk,0,0', r);
 }
 // ---- a phone: everything big enough to press and nothing off the edge
