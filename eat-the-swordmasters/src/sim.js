@@ -1719,6 +1719,7 @@ export class Sim {
   // may this string be used now?
   may(e, s) {
     if (
+      !s.steps.length || // whoever is standing still for a lesson, with somebody going straight through them
       s.opener ||
       (s.p || 1) > (this.T.crowd ? Math.max(2, e.phase) : e.phase) ||
       (s.n || 0) > (e.n || 0) ||

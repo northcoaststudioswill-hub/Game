@@ -91,7 +91,7 @@ if (main && !A.length) {
   const { ok, part, done } = await import('./lib.mjs'),
     { bot, SKILL } = await import('./bot.mjs'),
     { Sim } = await import('../src/sim.js'),
-    { MASTERS, SEATS, ENEMIES } = await import('../src/data.js'),
+    { SEATS, ENEMIES } = await import('../src/data.js'),
     H = await import('../src/hardhand.js'),
     F = await import('../src/firsthand.js'),
     { ease } = await import('../src/run.js'),
@@ -172,7 +172,22 @@ if (main && !A.length) {
     ok('it is on the tape, and reads back the same', d.s.hardH === 0.8 && check(d).ok && open(mendStart({ ...d.s, hardH: 7 })).sim.hardH === H.TOP); // prettier-ignore
     // help comes sooner to somebody who was already in trouble, and to nobody else
     ok('a first fall is believed at once, if the rooms before it said so', F.help(0.1, 1) > F.help(0, 1) + 0.3 && F.help(0, 1) < 0.2 && F.learn(0, 0, 0.3, 0, 0.7) > 0 && F.learn(0, 0, 0.9, 0, 0.1) === 0); // prettier-ignore
-    (void ENEMIES, MASTERS);
+    // the one who stands still in the lesson has a string with nothing in it, and somebody can dash straight through them
+    const Q0 = new Sim({ seed: 3 }),
+      dummy = Q0.spawn('skit', 0, 3);
+    Object.assign(dummy, { spawnT: 0, d: { ...ENEMIES.skit, speed: 0, strings: [{ range: 0, steps: [] }] } });
+    Q0.state = 'fight';
+    let broke = '';
+    try {
+      for (let i = 0; i < 30; i++) {
+        Object.assign(Q0.p, { x: dummy.x, z: dummy.z, st: 'dash', t: 0 });
+        dummy.cool = 0;
+        Q0.step({ mx: 0, mz: 0, aim: null });
+      }
+    } catch (e) {
+      broke = e.message;
+    }
+    ok('whoever only stands there can be gone straight through', !broke, broke);
   }
   // The two halves of the promise. Few lives, so the lines are drawn well away from where they usually fall: the table is for looking closer
   if (part('able')) {
