@@ -903,7 +903,7 @@ The rule: no guns inside a pressurised hull; where they do make sense, something
 - **The mess** (`systems/28d-what-everybody-knows.js`): six scenes on the Silence, the Asking, the Long Stoppage, Halima Castellanos and the certificate. After a drop there's one scene about the drop and, if she stays, one of these. The certificate one doesn't wait.
 - **The certificate**: Ruth nearly tells her in the cell (21); the crate makes her notice she's never seen it (28); Ruslan says the rest. What it was traded for is for the Return.
 - **Voice**: Tender's lines and all of the laser's sounds are recorded (`lines.cjs` groups `lamp` and `lore`; sounds `lp-*`).
-- **Tests**: `tests/lamp.cjs` (25), `tests/mess-lore.cjs` (3).
+- **Tests**: `tests/lamp.cjs` (26), `tests/mess-lore.cjs` (3).
 
 ### The Return begins: Good Paper (24 Dec)
 Act Three's first chapter (`game/levels/paper.js`, `#paper`), in the Berth Hall, ninety days after she's read out dead.

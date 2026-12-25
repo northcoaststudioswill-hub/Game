@@ -5179,7 +5179,7 @@ Object.assign(FOES.do, { gunDo, gunFire, gunHit, bossPick, machVent, smash, ally
 //     DODGE            puts it away
 //   Where it hits counts: head, body, the thing in his hand, his legs (LZONE). No magazine, only heat: too much and it shuts itself down till it's cool.
 // The code calls it LAMP, which is what the ships called it, and what's in everybody's saves. 16h: what it does to what it hits, and the wardens' own.
-const LAMPT = { range: 22, near: 8, far: .5, tap: 13, beam: 36, burn: 36, ready: .62, raise: .1, snap: .3, gap: .17, hTap: .17, hBeam: .4, hHold: .05, hBurn: .4, cool: .17, wait: .5, slow: .5, stun: 1.6, cone: .75, thru: .6, magnet: .034, thumb: .075 }; window.LAMPT = LAMPT;
+const LAMPT = { range: 22, near: 8, far: .5, tap: 13, beam: 36, burn: 36, ready: .62, raise: .1, snap: .3, gap: .17, hTap: .17, hBeam: .4, hHold: .05, hBurn: .4, cool: .17, wait: .5, slow: .5, stun: 1.6, cone: 1, thru: .6, magnet: .034, thumb: .075 }; window.LAMPT = LAMPT;
 const LAMP = window.LAMP = { heat: 0, hot: false, held: false, t: null, z: 'body', at: 0, stunT: -9, said: {}, marks: [], k: 0, u: 0, el: 0, lit: 0, pt: new THREE.Vector3(), have: () => PR || KL || HB && !CO && (FF || !!SAVE.lamp), on: () => player.state === 'lamp' };
 // what a hit in each place is worth
 const LZONE = { head: 1.55, body: 1, hand: .7, legs: .8, thing: 1 };
@@ -5215,8 +5215,9 @@ function lampZone(e, k, o) { const P = e.h && e.h.parts, s = e.T.scale || 1, at 
   if (k === 'head' && P && at(P.head, .1)) return o; if (k === 'hand' && e.h.hand && at(e.h.hand, 0)) return o; if (k === 'legs' && P && P.lKnee && P.rKnee) { P.lKnee.getWorldPosition(o); P.rKnee.getWorldPosition(_l4); return o.lerp(_l4, .5); } if (k === 'body' && P && at(P.chest, .06)) return o; return o.set(e.x, lampY(e), e.z); }
 const zoneR = (e, k) => ({ head: .17, body: .27, hand: .14, legs: .24 })[k] * (e.T.scale || 1), armed = e => e.T.weapon && e.T.weapon !== 'none' && !e.disarmed && !e.gunOff && !e.T.net;
 const lampOk = e => e.alive && !e.fled && !e.yield && !e.stop;
-// who it's for, before she's looked anywhere: the stick says, or else whoever's nearest the middle of the picture
-function lampPick(p) { const aim = (p.wishM || 0) > .3, a0 = aim ? Math.atan2(p.wishX, p.wishZ) : viewYaw() + Math.PI, R = lampReach(); let b = null, bs = 1e9;
+// who it's for, before she's looked anywhere: the stick says, and if there's nobody that way (she's only stepping sideways) whoever's nearest the middle of the picture
+function lampPick(p) { return (p.wishM || 0) > .3 && lampPickBy(p, true) || lampPickBy(p, false); }
+function lampPickBy(p, aim) { const a0 = aim ? Math.atan2(p.wishX, p.wishZ) : viewYaw() + Math.PI, R = lampReach(); let b = null, bs = 1e9;
   for (const e of enemies) { if (!lampOk(e)) continue; const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > R || d < .3) continue; const off = Math.abs(angDiff(a0, Math.atan2(dx, dz))); if (off > (aim ? LAMPT.cone : 1.15) && !(d < 5 && !aim && off < 2)) continue; if (lampClear(p.x, p.z, e.x, e.z) < 1) continue;
     const s = off * (aim ? 9 : 6) + d * .35 - (e === LAMP.t ? 1.6 : 0) - (!aim && e === p.face ? 1.5 : 0); if (s < bs) { bs = s; b = e; } } return b; }
 // where the middle of the picture is pointing: at a place on somebody, at a thing that would burn, or at a bit of the world. A little help, more for a thumb
