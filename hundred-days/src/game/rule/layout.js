@@ -28,13 +28,13 @@ export const WALK = { y: 3.25 };
 
 /* ------------------------------------------------------------ the Same Share */
 
-export const TABLE = { a0: -73, a1: -6, r: 10.05, w: 0.84, y: 0.76, seats: 16 };
-export const BELL = { a: -2.6, r: 10.05 };
+export const TABLE = { a0: 5.5, a1: 73, r: 10.05, w: 0.84, y: 0.76, seats: 16 };
+export const BELL = { a: -2.2, r: 10.05 };
 
 /* ------------------------------------------------------------ the Menders' */
 
 export const GANTRY = { x: 4.55, z: 6.2, top: 9.2, tx: 2.3 }; // four feet, (±x, ±z), leaning in to a beam over the Heartwell
-export const WARD = { a: -23.5, r: 11.35, w: 5.0, d: 2.5 }; // an awning with four cots under it
+export const WARD = { a: -14.5, r: 11.1, w: 5.0, d: 2.5 }; // an awning with four cots under it
 export const SAW = { x: 9.6, z: 6.1 };
 
 const list = {};
@@ -48,9 +48,9 @@ for (const n of KEPT) {
 for (let i = 0; i < 8; i++) put(`line:${i}`, V(LINE.x0 + 0.95 * i, LINE.z), -Math.PI / 2, { of: 'watch' });
 put('line', V(LINE.x1 + 0.4, LINE.z), -Math.PI / 2, { of: 'watch' });
 { const p = V(6.1, -4.4); put('numbers', p, facing(p, BOARD), { of: 'watch' }); }
-{ const t = TABLE, m = polar(-24, t.r + 1.1); put('table', m, facing(m), { of: 'share' }); const e = polar(0.5, t.r); put('table:end', e, facing(e, polar(-20, t.r)), { of: 'share' });
+{ const t = TABLE, m = polar(38, t.r + 1.25); put('table', m, facing(m), { of: 'share' }); const e = polar(3.0, t.r + 0.5); put('table:end', e, facing(e, polar(20, t.r)), { of: 'share' });
   for (let i = 0; i < t.seats; i++) { const a = t.a0 + 4 + ((t.a1 - t.a0 - 8) * Math.floor(i / 2)) / (t.seats / 2 - 1), inn = i % 2 === 0, p = polar(a, t.r + (inn ? -0.86 : 0.86)); put(`seat:${i}`, p, facing(p, polar(a, t.r)), { of: 'share', seatY: 0.46, kind: 'seat' }); }
-  const b = polar(3.2, BELL.r + 0.35); put('bell', b, facing(b, polar(BELL.a, BELL.r)), { of: 'share' }); }
+  const b = polar(-6.5, BELL.r + 0.3); put('bell', b, facing(b, polar(BELL.a, BELL.r)), { of: 'share' }); }
 { const g = GANTRY, foot = V(g.x + 0.5, g.z + 0.35); put('gantry', foot, facing(foot, { x: 0, z: 0 }), { of: 'mend' }); put('gantry:top', V(0, 0.4, g.top), 0, { of: 'mend' });
   const w = polar(WARD.a, WARD.r), out = facing(w); put('ward', polar(WARD.a, WARD.r - 1.75), out + Math.PI, { of: 'mend' });
   const c = Math.cos(out), s = Math.sin(out); for (let i = 0; i < 4; i++) { const lx = -1.8 + i * 1.2; put(`cot:${i}`, V(w.x + c * lx, w.z - s * lx), out, { of: 'mend', seatY: 0.42, kind: 'bed', approach: V(w.x + c * (lx + 0.55) + s * 0.4, w.z - s * (lx + 0.55) + c * 0.4) }); }
