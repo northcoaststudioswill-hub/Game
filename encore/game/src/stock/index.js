@@ -15,7 +15,7 @@ export default function create(G) {
 
   // ---------- setting up
   function levelStart(level) { levelEnd(); floorsY = (level.floors || []).map(f => f.y); if (!floorsY.length) floorsY = [0]; litter.reset(); add(level.stock || []); }
-  function levelEnd() { for (const g of groups.values()) { root.remove(g.mesh); g.mesh.dispose(); } items = []; byId.clear(); grid.clear(); active.clear(); groups.clear(); dirty.clear(); S.missiles.clear(); chainN = 0; litter.reset(); }
+  function levelEnd() { for (const g of groups.values()) { root.remove(g.mesh); g.mesh.dispose(); if (g.far) { root.remove(g.far); g.far.dispose(); } } items = []; byId.clear(); grid.clear(); active.clear(); groups.clear(); dirty.clear(); S.missiles.clear(); chainN = 0; litter.reset(); }
   function add(defs) {
     const touched = new Set(), fresh = [];
     for (const d of defs) {
@@ -27,6 +27,24 @@ export default function create(G) {
     for (const g of touched) build(g);
     return fresh;
   }
+  // Far version of small ware: read the outline and the blue of the near model at six heights and turn a six-sided copy of it. 64 triangles.
+  const fars = new Map(), LOD = 17;
+  function farGeometry(type) {
+    if (fars.has(type)) return fars.get(type); const g = geometry(type), p = g.attributes.position, c = g.attributes.color, h = STOCK[type].h, lv = [0, .16, .42, .68, .84, 1], N = 6, rr = [], cc = [];
+    for (let k = 0; k < lv.length; k++) { let r = .02, best = null, bd = 9; for (let i = 0; i < p.count; i++) { const d = Math.abs(p.getY(i) / h - lv[k]); if (d < bd - .02) { bd = d; } } for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) / h - lv[k]) <= bd + .05) r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i))); rr.push(r * .9); void best; }
+    // colour of a band = blue if a fair share of it is blue. An average would turn cobalt on white into grey.
+    for (let k = 0; k < lv.length - 1; k++) { const blue = [0, 0, 0], pale = [0, 0, 0]; let nb = 0, np = 0; if (c) for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h; if (y < lv[k] - .02 || y > lv[k + 1] + .02) continue; const R = c.getX(i), Gc = c.getY(i), B = c.getZ(i); if (B > R * 1.35) { nb++; blue[0] += R; blue[1] += Gc; blue[2] += B; } else { np++; pale[0] += R; pale[1] += Gc; pale[2] += B; } } const b = nb ? blue.map(v => v / nb) : [.1, .2, .7], w = np ? pale.map(v => v / np) : [.93, .92, .88]; cc.push([b, w, nb / (nb + np || 1)]); }
+    const P = [], C = [], pt = (k, i) => { const a = i / N * 6.2832; return [Math.cos(a) * rr[k], lv[k] * h, Math.sin(a) * rr[k]]; }, tri = (a, b, d, col) => { P.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) C.push(...col); };
+    for (let k = 0; k < lv.length - 1; k++) for (let i = 0; i < N; i++) { const [b, w, share] = cc[k], col = share > .55 ? b : share > .22 ? (i % 2 ? b : w) : w, a = pt(k, i), a2 = pt(k, i + 1), d = pt(k + 1, i), e = pt(k + 1, i + 1); tri(a, d, a2, col); tri(a2, d, e, col); } for (let i = 1; i < N - 1; i++) tri(pt(lv.length - 1, 0), pt(lv.length - 1, i + 1), pt(lv.length - 1, i), cc[cc.length - 1][1]);
+    if (STOCK[type].box) { const [bx, bz] = STOCK[type].box, b = new THREE.BoxGeometry(bx * 1.9, h, bz * 1.9).toNonIndexed().translate(0, h / 2, 0); P.length = C.length = 0; P.push(...b.attributes.position.array); const [bl, wh] = cc[2]; for (let i = 0; i < 36; i++) C.push(...(i % 6 < 3 ? bl : wh)); }   // square things stay square: 12 triangles
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); for (const [k, a] of Object.entries(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) { const v = new Float32Array(P.length / 3 * a.itemSize); for (let i = 0; i < v.length; i++) v[i] = a.array[i % a.itemSize]; o.setAttribute(k, new THREE.BufferAttribute(v, a.itemSize)); }
+    o.computeVertexNormals(); fars.set(type, o); return o;
+  }
+  const small = D => D.h <= 1.6 && D.w === 0 && !D.hang && !D.loose;
+  // every quarter second the ware near the camera gets the good model and the rest the simple one; both lists stay packed
+  let lodT = 0; const lodP = V(1e9, 0, 0);
+  function relod(force) { const c = G.camera.position; if (!force && c.distanceToSquared(lodP) < 4) return; lodP.copy(c); for (const g of groups.values()) if (g.far && (force || g.mesh.visible)) sortLod(g, c); }
+  function sortLod(g, c) { let a = 0, b = 0; for (const it of g.list) { if (!it.alive) continue; const near = it.st || it.pos.distanceToSquared(c) < LOD * LOD; it.m = near ? g.mesh : g.far; it.slot = near ? a++ : b++; put(it); } g.mesh.count = a; g.far.count = b; dirty.add(g); }
   function geometry(type) {
     if (geos.has(type)) return geos.get(type); let g = null; const M = STOCK[type]; try { g = G.chars.stockGeometry?.(M.model && !G.chars.stockGeometry(type)?.geometry ? M.model : type)?.geometry || null; if (g && M.model && M.ms && !G.chars.stockGeometry(type)?.geometry) g = g.clone().scale(M.ms, M.ms, M.ms); } catch (e) { console.warn('stockGeometry', type, e); }
     if (g) { geos.set(type, g); return g; } const D = STOCK[type]; g = D.box ? new THREE.BoxGeometry(D.box[0] * 2, D.h, D.box[1] * 2) : new THREE.CylinderGeometry(D.r * .92, D.r * .7, D.h, 9); g.translate(0, D.h / 2, 0); return g;   // grey box until Pip's model lands
@@ -36,15 +54,17 @@ export default function create(G) {
   function build(g) {
     if (g.mesh) { root.remove(g.mesh); g.mesh.dispose(); }
     const m = g.mesh = new THREE.InstancedMesh(geometry(g.type), material(), g.list.length); m.name = 'stock:' + g.type; m.castShadow = STOCK[g.type].h > .7; m.receiveShadow = true; for (const it of g.list) it.alive ? draw(it) : m.setMatrixAt(it.slot, ZERO);
-    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); m.boundingSphere.radius += 6; root.add(m); m.userData.stock = true; seenF = -1;
+    if (small(STOCK[g.type]) && g.list.length > 6) { if (g.far) { root.remove(g.far); g.far.dispose(); } g.far = new THREE.InstancedMesh(farGeometry(g.type), material(), g.list.length); g.far.name = 'far:' + g.type; g.far.castShadow = false; g.far.receiveShadow = true; g.far.count = 0; g.far.visible = m.visible; } else for (const it of g.list) it.m = m;
+    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); m.boundingSphere.radius += 6; root.add(m); m.userData.stock = true; seenF = -1; if (g.far) { g.far.boundingSphere = m.boundingSphere.clone(); root.add(g.far); sortLod(g, G.camera.position); }
   }
-  function refreshModels() { geos.clear(); for (const g of groups.values()) build(g); }
+  function refreshModels() { geos.clear(); fars.clear(); for (const g of groups.values()) build(g); }
   S.refreshModels = refreshModels;
-  function draw(it) {
+  function draw(it) { put(it); dirty.add(it.g); }
+  function put(it) {
     q1.setFromAxisAngle(Y, it.yaw); if (it.tilt) { v1.set(it.dir.z, 0, -it.dir.x); q2.setFromAxisAngle(v1, it.tilt); q1.premultiply(q2); }
-    m4.compose(it.pos, q1, v2.setScalar(it.s)); it.g.mesh?.setMatrixAt(it.slot, m4); dirty.add(it.g);
+    m4.compose(it.pos, q1, v2.setScalar(it.s)); (it.m || it.g.mesh)?.setMatrixAt(it.slot, m4);
   }
-  function hide(it) { it.g.mesh?.setMatrixAt(it.slot, ZERO); dirty.add(it.g); }
+  function hide(it) { (it.m || it.g.mesh)?.setMatrixAt(it.slot, ZERO); dirty.add(it.g); }
   function place(it) { it.key = key(it.floor, it.pos.x, it.pos.z); let c = grid.get(it.key); if (!c) grid.set(it.key, c = []); c.push(it); }
   function lift(it) { const c = grid.get(it.key); if (c) { const i = c.indexOf(it); if (i >= 0) { c[i] = c[c.length - 1]; c.pop(); } } it.key = -1; }
   function move(it) { it.floor2 = floorOf(it.pos.y); const k = key(it.floor2, it.pos.x, it.pos.z); if (k !== it.key) { lift(it); it.key = k; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(it); } }
@@ -85,7 +105,8 @@ export default function create(G) {
     if (!it.alive) return; shake(it, dir, speed * .6); it.st = 3; it.vel = V(dir.x * speed, 0, dir.z * speed); it.w = ((it.i % 2) ? 1 : -1) * Math.min(5, speed * .3); it.cd = .3; it.t = 0; active.add(it); S.missiles.add(it); G.events.emit('shove', { type: it.type, pos: it.pos.clone(), speed });
   }
   function topple(it, dir, { speed = 6 } = {}) {
-    if (!it?.alive || it.st) return; if (!it.D.topple) return void breakIt(it, { dir, speed }); shake(it, dir, 3); it.st = 2; it.dir = V(dir.x, 0, dir.z).normalize(); if (it.dir.lengthSq() < .5) it.dir.set(0, 0, 1); it.tilt = .02; it.w = .5 + Math.min(2.2, speed * .1); it.t = 0; it.line = new Set(); active.add(it); G.events.emit('topple', { type: it.type, pos: it.pos.clone(), id: it.id });
+    if (!it?.alive || it.st) return; if (!it.D.topple) return void breakIt(it, { dir, speed }); shake(it, dir, 3); it.st = 2; it.dir = V(dir.x, 0, dir.z).normalize(); const am = it.def.aim; if (am && it.dir.x * am[0] + it.dir.z * am[1] > .1) it.dir.set(am[0], 0, am[1]).normalize();   // set pieces lean the way they were stood up to fall
+    if (it.dir.lengthSq() < .5) it.dir.set(0, 0, 1); it.tilt = .02; it.w = .5 + Math.min(2.2, speed * .1); it.t = 0; it.line = new Set(); active.add(it); G.events.emit('topple', { type: it.type, pos: it.pos.clone(), id: it.id });
   }
   function drop(it) { if (!it.alive || it.st) return; it.st = 4; it.vel = V(0, -.5, 0); it.gy = undefined; active.add(it); lift(it); G.events.emit('topple', { type: it.type, pos: it.pos.clone(), id: it.id }); }
 
@@ -158,8 +179,8 @@ export default function create(G) {
     move(it); draw(it);
   }
   // only the floors you can see through the atrium: yours, one up and one down
-  let seenF = -1; function cull() { const f = floorOf((G.player?.pos.y ?? 0) + .5); if (f === seenF) return; seenF = f; for (const g of groups.values()) if (g.mesh) g.mesh.visible = Math.abs(g.floor - f) <= 1; }
-  function frame() { cull(); for (const g of dirty) if (g.mesh) g.mesh.instanceMatrix.needsUpdate = true; dirty.clear(); litter.frame(); }
+  let seenF = -1; function cull() { const f = floorOf((G.player?.pos.y ?? 0) + .5); if (f === seenF) return; seenF = f; for (const g of groups.values()) if (g.mesh) { g.mesh.visible = Math.abs(g.floor - f) <= 1; if (g.far) g.far.visible = g.mesh.visible; } relod(true); }
+  function frame() { cull(); if ((lodT += G.time.dt || .016) > .25) { lodT = 0; relod(); } for (const g of dirty) if (g.mesh) { g.mesh.instanceMatrix.needsUpdate = true; if (g.far) g.far.instanceMatrix.needsUpdate = true; } dirty.clear(); litter.frame(); }
 
   // ---------- shards that stay on the floor. Colour is what was inside, so you can read your own path on the way back.
   const litter = (() => {

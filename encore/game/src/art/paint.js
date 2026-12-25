@@ -23,7 +23,7 @@ export function createPaint(r, quality) {
 }
 
 // The same paint on walls and counters: flat stamps that sit on whatever upright or raised surface is close, with runs that drip down.
-export function createSplats(G, max = 260) {
+export function createSplats(G, max = 320) {
   const g = new THREE.PlaneGeometry(2, 2), m = new THREE.MeshLambertMaterial({ vertexColors: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(max), 1));
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSeed; varying vec3 vSp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = vec3(position.xy, aSeed);');
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vSp; float sh(float x) { return fract(sin(x * 91.7 + vSp.z * 13.1) * 437.5); }\nvoid main() {`).replace('#include <color_fragment>', `#include <color_fragment>
@@ -35,7 +35,7 @@ export function createSplats(G, max = 260) {
   return {
     mesh, clear() { n = 0; mesh.count = 0; },
     add(pos, radius, color) {
-      const a = pos.z < -22 && Math.random() < .6 ? -1.57 + (Math.random() - .5) : Math.random() * 6.283, top = Math.random() < .35; o.set(pos.x, pos.y + .7 + Math.random() * .9, pos.z); let h; if (top) { d.set(0, -1, 0); o.x += Math.cos(a) * 1.4; o.z += Math.sin(a) * 1.4; o.y = pos.y + 2.2; h = G.physics.raycast(o, d, 2); if (h && Math.abs(h.point.y - Math.round(h.point.y / 11) * 11) < .25) h = null; } else { d.set(Math.cos(a), .1, Math.sin(a)); h = G.physics.raycast(o, d, 3.2); }
+      const a = pos.z < -22 && Math.random() < .6 ? -1.57 + (Math.random() - .5) : Math.random() * 6.283, top = Math.random() < .5; o.set(pos.x, pos.y + .7 + Math.random() * .9, pos.z); let h; if (top) { d.set(0, -1, 0); o.x += Math.cos(a) * 1.4; o.z += Math.sin(a) * 1.4; o.y = pos.y + 2.2; h = G.physics.raycast(o, d, 2); if (h && Math.abs(h.point.y - Math.round(h.point.y / 11) * 11) < .25) h = null; } else { d.set(Math.cos(a), .1, Math.sin(a)); h = G.physics.raycast(o, d, 4.2); }
       if (!h || h.mover || (top ? h.normal.y < .9 : Math.abs(h.normal.y) > .25)) return; const i = n++ % max, R = Math.min(top ? .55 : 1.5, radius * (.7 + Math.random() * .5)); p.copy(h.point).addScaledVector(h.normal, h.point.z < -26.2 && !top ? .30 : .02);   // the back wall has panels standing in front of it q.setFromUnitVectors(z, h.normal); if (!top) q.setFromRotationMatrix(M.lookAt(h.normal, o.set(0, 0, 0), d.set(0, 1, 0))); mesh.setMatrixAt(i, M.compose(p, q, s.set(R, R, 1))); mesh.setColorAt(i, c.set(color)); mesh.geometry.attributes.aSeed.setX(i, top ? -Math.random() * 9 - .1 : Math.random() * 9 + .1);
       mesh.count = Math.min(n, max); mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = mesh.geometry.attributes.aSeed.needsUpdate = true;
     },

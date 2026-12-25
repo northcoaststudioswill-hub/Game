@@ -30,4 +30,8 @@ export default function (K, G, { Y, cz }) {
   // atrium: the dragon's tail curls round a ring of grand vases
   for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; K.put(i % 2 ? 'vase_big' : 'vase', Math.cos(a) * 9.4, Math.sin(a) * 5.8); } K.podium(0, 0, 7, 4.4, .5);
   for (const s of [-1, 1]) { K.counter(s * 17, 0, 0.01 + 5, { yaw: T / 2, w: 1.2 }); K.row(['cup'], s * 17, -2.2, s * 17, 2.2, 12, { y: 1.05 }); }
+  // and then crowd it. The runway (z -18 +-1.9), the first lane (z 19.5 +-1.9) and the doors stay open, the rest is one long invitation
+  const plates = { r: .5, make: (x, z) => K.tower('plates', x, z, 3 + Math.floor(rand() * 4)) }, bowls = { r: .5, make: (x, z) => K.tower('bowl', x, z, 5) }, cups = { r: 1, make: (x, z, a) => { for (let i = 0; i < 9; i++) K.put('cup', x + (i % 3 - 1) * .55, z + (Math.floor(i / 3) - 1) * .55, { yaw: a }); } }, tea = { r: 1.3, make: (x, z, a) => K.furn('table', x, z, a, TEA, { fill: 1 }) }, big = { r: .7, make: (x, z) => K.put('vase_big', x, z) }, et = { r: 1.1, make: (x, z, a) => K.furn('etagere', x, z, Math.round(a / 1.571) * 1.571, FINE, { fill: 1 }) }, all = [plates, plates, bowls, cups, tea, big, et];
+  const keep = [[-3.2, 13, 3.2, 27], [6, 17.6, 28, 21.4], [-13, -20, 27, -15.9], [0, -18, 6.5], [27.6, -12, 31.4, 13], [-28.4, -12, -26, 12], [-35, 9, -28, 20], [25, -16, 33, -10], [-10, 11, 1.8]];
+  K.fill([-36, 9, 36, 27], 60, all, { keep }); K.fill([-36, -27, 36, -9], 46, all, { keep }); K.fill([12.5, -9, 36, 9], 26, all, { keep }); K.fill([-28.6, -9, -12.5, 9], 18, all, { keep }); K.fill([-11.5, -7.5, 11.5, 7.5], 16, [plates, cups, big, bowls], { keep: [[0, 0, 5.4]] });
 }

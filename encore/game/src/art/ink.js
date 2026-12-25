@@ -5,21 +5,21 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z), col = h => ({ value: new THR
 export const ATLAS = { cols: 2, rows: 3, x0: -38, z0: -29, w: 76, d: 58, storey: 11 };   // where paint on the floors is stored
 export const U = {
   csSun: { value: v3(.56, .40, .80).normalize() }, csSunTint: col('#ffeac2'), csShade: col('#d9c1c3'), csFill: { value: v3(-.42, .80, .42).normalize() }, csHi: col('#fffbee'), csSky: col('#f2c879'),
-  csTime: { value: 0 }, csPaint: { value: null }, csPaintOn: { value: 0 }, csHero: { value: v3(0, -99, 0) }, csAtlas: { value: new THREE.Vector4(ATLAS.x0, ATLAS.z0, ATLAS.w, ATLAS.d) },
+  csTime: { value: 0 }, csRamp: { value: 0 }, csPaint: { value: null }, csPaintOn: { value: 0 }, csHero: { value: v3(0, -99, 0) }, csAtlas: { value: new THREE.Vector4(ATLAS.x0, ATLAS.z0, ATLAS.w, ATLAS.d) },
 };
 export const PARS = /* glsl */`
 #ifndef CS_PARS
 #define CS_PARS
-uniform vec3 csSun, csSunTint, csShade, csFill, csHi, csSky, csHero; uniform float csTime, csPaintOn; uniform vec4 csAtlas; uniform sampler2D csPaint;
-float csGloss = 0., csMetal = 0., csKey = 0.; vec3 csNW = vec3(0., 1., 0.);
+uniform vec3 csSun, csSunTint, csShade, csFill, csHi, csSky, csHero; uniform float csTime, csPaintOn, csRamp; uniform vec4 csAtlas; uniform sampler2D csPaint;
+float csGloss = 0., csMetal = 0., csKey = 0., csUnlit = 0.; vec3 csNW = vec3(0., 1., 0.);
 float csStep(float e, float x) { float w = max(fwidth(x), 1e-5) * .75; return smoothstep(e - w, e + w, x); }
 float csLine(float d, float w) { float a = max(fwidth(d), 1e-5); return 1. - smoothstep(w - a * .5, w + a, d); }   // 1 inside |d| < w
 float csHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
 // flat ink: a = the ink, n = world normal, sh = sun reaches it
 vec3 csInk(vec3 a, vec3 n, float sh, vec3 w) {
   float ndl = dot(n, csSun), lit = csStep(.05, ndl) * sh, f = dot(n, csFill) * .5 + .5;
-  float st = .76 + .14 * csStep(.36, f) + .12 * csStep(.80, f);
-  vec3 dark = a * csShade * st, c = mix(dark, min(a * csSunTint * (1.02 + .08 * csStep(.62, ndl)), vec3(.95, .90, .80)), lit);
+  float st = .77 + .14 * csStep(.36, f) + .13 * csStep(.80, f); if (n.y > .5 && w.y < 1.2 && abs(w.x) < 11.6 && abs(w.z) < 7.6) st *= 1.2;   // daylight falling down the atrium
+  vec3 dark = a * csShade * st; dark = max(mix(vec3(dot(dark, vec3(.3, .6, .1))), dark, 1.28), 0.); vec3 c = mix(dark, min(a * csSunTint * (1.24 + .12 * csStep(.62, ndl)), vec3(1., .955, .83)), lit);
   { float dk = 1. - smoothstep(.01, .06, dot(a, vec3(.3, .6, .1))); c += dk * vec3(.0065, .0085, .020) * (lit * (1.2 + 1.8 * csStep(.55, ndl)) + csStep(.40, f) * .35 + csStep(.80, f) * .6); }   // black ink needs its own lit step: cobalt grey
   if (csGloss > .01) { // the tall shop windows, reflected as hard bars
     vec3 r = reflect(normalize(w - cameraPosition), n); float az = atan(r.x, r.z) * 1.5915, pane = abs(fract(az) - .5), up = r.y;
@@ -47,7 +47,7 @@ float csSh = 1.; csNW = normalize(transpose(mat3(viewMatrix)) * normal);
 C.lights_fragment_maps = ''; C.lights_fragment_end = '';
 C.opaque_fragment = `
 #if defined(CS_LIT) && defined(USE_FOG)
- outgoingLight = csInk(diffuseColor.rgb, csNW, csSh, vCsW) + totalEmissiveRadiance;
+ outgoingLight = mix(csInk(diffuseColor.rgb, csNW, csSh, vCsW), diffuseColor.rgb, csUnlit) + totalEmissiveRadiance;
 #endif
 gl_FragColor = vec4(outgoingLight, diffuseColor.a);
 #ifdef OPAQUE

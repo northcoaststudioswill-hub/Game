@@ -73,7 +73,7 @@ export default function create(G) {
       if (P.cup.held) P.cup.bump(Math.min(.3, L * .05) + M * .2 + H * .4, 'smash');
     }
     if (r.push && (r.blocked || r.clonk)) { P.pos.x += r.push.x; P.pos.z += r.push.z; if (!P.grounded) P.pos.y += r.push.y; const l = Math.hypot(r.push.x, r.push.z); if (l > 1e-5) { const x = r.push.x / l, z = r.push.z / l, into = -(P.vel.x * x + P.vel.z * z); if (into > 0) { P.vel.x += x * into; P.vel.z += z * into; } } }
-    if (r.clonk && P.state !== 'clonk') P.clonk({});
+    if (r.clonk && P.state !== 'clonk') { if (P.cup.held && SI.speed < 11.5) { if (clonkCd > 0) return; P.cup.bump(.14, 'bump'); clonkCd = Math.max(clonkCd, .35); G.events.emit('player:scrape', { pos: nose.clone(), speed: SI.speed }); } else P.clonk({}); }   // with the cup he pulls up short instead of ramming
   }
   function feet(up, drop) {
     let best = null; const top = P.pos.y + up; for (let i = 0; i < PROBES.length; i++) { if (i === 1 && best) break; const g = G.physics.raycast(ro.set(P.pos.x + PROBES[i][0], top, P.pos.z + PROBES[i][1]), DOWN, up + drop, m => m.userData.ghost || (m.userData.oneWay && P.vel.y > .5)); if (g && g.normal.y >= T.slopeMin && (!best || g.point.y > best.point.y)) best = g; } return best;
@@ -81,7 +81,7 @@ export default function create(G) {
   function land(y0) {
     const fell = Math.max(0, y0 - P.pos.y), g = feet(T.step + fell, .03); if (!g || g.point.y < P.pos.y - .03) return; const v = -P.vel.y, was = P.state; P.visualOffset -= Math.max(0, g.point.y - P.pos.y - fell); P.pos.y = g.point.y; P.grounded = true; mover = P.groundMover = g.mover; P.groundNormal.copy(g.normal); P.surface = g.mesh.userData.surface || 'wood'; P.vel.y = 0;
     if (mover) { G.physics.pointVelocity(mover, P.pos, moverVel); P.vel.x -= moverVel.x; P.vel.z -= moverVel.z; }
-    G.events.emit('player:land', { speed: v, surface: P.surface, pos: P.pos.clone(), stomp: was === 'stomp' }); if (was === 'stomp') return stompLand(g); P.cup.bump(clamp((v - CUP.lands) * CUP.landK, 0, .5), 'landing'); if (v > 14) { G.cam?.shake?.(clamp(v / 60, .1, .4), .2); G.haptics.play('land', v / 20); }
+    G.events.emit('player:land', { speed: v, surface: P.surface, pos: P.pos.clone(), stomp: was === 'stomp' }); if (was === 'stomp') return stompLand(g); P.cup.bump(v > 23 ? 1.2 : clamp((v - CUP.lands) * CUP.landK, 0, .5), 'landing'); if (v > 14) { G.cam?.shake?.(clamp(v / 60, .1, .4), .2); G.haptics.play('land', v / 20); }
     if (was !== 'dead' && was !== 'cine') { if (lockT > 0 && (was === 'hurt' || was === 'clonk')) return; set(hspeed() > 2 && mag ? (chargeOn ? 'charge' : 'trot') : 'land'); }
   }
   function snap() {

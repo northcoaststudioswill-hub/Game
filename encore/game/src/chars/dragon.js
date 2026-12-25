@@ -26,13 +26,14 @@ export function makeDragon(G, { centre = V(), radius = 3.3, y0 = 1.5, y1 = 47, t
   function at(d, out) { let s = total - d; if (s <= cum[0]) { const k = cum[0] - s; a.subVectors(path[1], path[0]).normalize(); return out.copy(path[0]).addScaledVector(a, -k); } let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const md = lo + hi >> 1; cum[md] > s ? hi = md : lo = md; } const k = (s - cum[lo]) / Math.max(1e-5, cum[hi] - cum[lo]); return out.lerpVectors(path[lo], path[hi], k); }
   const thick = i => { const u = i / N; return u < .06 ? lerp(.78, 1, u / .06) : lerp(1, .16, Math.pow(Math.max(0, (u - .3) / .7), 1.5)); };
   sleep();
-  return {
+  const api = {
+    clear: null,                                             // (point) -> 0..1, thins the body where it would hide the bull (Juno)
     object, head: H.object, count: N, get awake() { return awake; }, wake() { awake = true; }, sleep, radiusAt: thick, body(i, out = V()) { return out.copy(PT[clamp(Math.round(i), 0, N - 1)]); },
     set(o) { if (o.pos) { pos.copy(o.pos); if (awake) push(pos); } if (o.dir) dir.copy(o.dir).normalize(); if (o.jaw != null) tJaw = o.jaw; dirty = true; },
     frame(dt) {
       t += dt; jaw = damp(jaw, tJaw + (awake ? .05 * Math.sin(t * 3) : 0), 9, dt); H.B.jaw.rotation.x = jaw; H.B.whL.rotation.set(Math.sin(t * 2.1) * .12, Math.sin(t * 1.7) * .16, 0); H.B.whR.rotation.set(Math.sin(t * 2.1 + 1) * .12, -Math.sin(t * 1.7 + .6) * .16, 0); H.B.mane.scale.set(1 + jaw * .25, 1 + jaw * .25, 1); if (!awake && !dirty) return; dirty = false;
       const back = .9; for (let i = 0; i < N; i++) { at(i * 1.02 + back, PT[i]); if (awake) { const w = Math.sin(t * 3.2 - i * .24) * .22 * Math.min(1, i / 8); PT[i].y += w; } } H.object.position.copy(pos); q.setFromUnitVectors(Z.set(0, 0, 1), dir); up.set(0, 1, 0); m.lookAt(a.copy(pos).add(dir), pos, up); H.object.quaternion.setFromRotationMatrix(m);
-      let c = 0; for (let i = 0; i < N; i++) { const p = PT[i], f = i ? PT[i - 1] : pos; Z.subVectors(f, p).normalize(); up.set(0, 1, 0); if (Math.abs(Z.y) > .98) up.set(Math.cos(i), 0, Math.sin(i)); X.crossVectors(up, Z).normalize(); up.crossVectors(Z, X); m.makeBasis(X, up, Z); q.setFromRotationMatrix(m); const s = thick(i); body.setMatrixAt(i, m.compose(p, q, sc.set(s, s, 1.0))); if (c < 8 && (i === 9 || i === 10 || i === 34 || i === 35 || i === 52 || i === 53)) { const sd = i % 2 ? 1 : -1; claws.setMatrixAt(c++, m.compose(a.copy(p).addScaledVector(X, sd * s * .7), q, sc.set(sd * s * 1.25, s * 1.25, s * 1.25))); } } claws.count = c; body.instanceMatrix.needsUpdate = claws.instanceMatrix.needsUpdate = true;
+      let c = 0; for (let i = 0; i < N; i++) { const p = PT[i], f = i ? PT[i - 1] : pos; Z.subVectors(f, p).normalize(); up.set(0, 1, 0); if (Math.abs(Z.y) > .98) up.set(Math.cos(i), 0, Math.sin(i)); X.crossVectors(up, Z).normalize(); up.crossVectors(Z, X); m.makeBasis(X, up, Z); q.setFromRotationMatrix(m); let s = thick(i); if (awake && api.clear) s *= api.clear(p); body.setMatrixAt(i, m.compose(p, q, sc.set(s, s, 1.0))); if (c < 8 && (i === 9 || i === 10 || i === 34 || i === 35 || i === 52 || i === 53)) { const sd = i % 2 ? 1 : -1; claws.setMatrixAt(c++, m.compose(a.copy(p).addScaledVector(X, sd * s * .7), q, sc.set(sd * s * 1.25, s * 1.25, s * 1.25))); } } claws.count = c; body.instanceMatrix.needsUpdate = claws.instanceMatrix.needsUpdate = true;
     }, dispose() { body.dispose(); claws.dispose(); },
-  };
+  }; return api;
 }

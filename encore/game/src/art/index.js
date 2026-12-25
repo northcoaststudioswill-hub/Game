@@ -14,25 +14,31 @@ export default function create(G) {
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; G.scene.fog = new THREE.Fog('#ffffff', 1, 1000); G.scene.background = null;
   const sun = new THREE.DirectionalLight('#ffffff', 1); sun.castShadow = true; sun.shadow.bias = -.0007; sun.shadow.normalBias = .03; G.scene.add(sun, sun.target);
   const post = createPost(r), paint = createPaint(r, Q()), splats = createSplats(G), city = createCity(); G.scene.add(city.dome); const dressing = new THREE.Group(); dressing.name = 'dressing'; G.scene.add(dressing, splats.mesh);
-  let W = 1, H = 1, scale = 1, flash = 0; const tmp = new THREE.Vector3(), t2 = new THREE.Vector3(), fcol = new THREE.Color('#fff4d8');
+  let tickN = 0; const stockList = []; let W = 1, H = 1, scale = 1, flash = 0; const tmp = new THREE.Vector3(), t2 = new THREE.Vector3(), fcol = new THREE.Color('#fff4d8');
   function setupShadow() { const s = { low: 1024, medium: 2048, high: 3072 }[Q()], e = { low: 24, medium: 30, high: 34 }[Q()], c = sun.shadow.camera; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 210; c.updateProjectionMatrix(); sun.shadow.radius = 1.2; }
   const ratio = () => Math.min(devicePixelRatio || 1, { low: 1, medium: 1.35, high: 2 }[Q()]) * scale;
-  const LIGHT = { up: { sun: [.56, .40, .80], tint: '#ffeac2', shade: '#d9c1c3', vig: .16 }, down: { sun: [-.62, .36, .74], tint: '#ffd694', shade: '#c5aec6', vig: .34 } }; let cur = LIGHT.up, from = cur, to = cur, lightK = 1; const cA = new THREE.Color(), cB = new THREE.Color(), sA = new THREE.Vector3();
-  function setLight(a, b = a, k = 0) { U.csSun.value.set(...a.sun).lerp(sA.set(...b.sun), k).normalize(); U.csSunTint.value.copy(cA.set(a.tint).lerp(cB.set(b.tint), k)); U.csShade.value.copy(cA.set(a.shade).lerp(cB.set(b.shade), k)); post.u.vig.value = a.vig + (b.vig - a.vig) * k; }
+  const LIGHT = { up: { sun: [.58, .27, .80], tint: '#ffedb8', shade: '#d6d0e0', vig: .08 }, down: { sun: [-.66, .22, .72], tint: '#ffcf86', shade: '#b5a9cf', vig: .28 } }; let cur = LIGHT.up, from = cur, to = cur, lightK = 1; const shade0 = new THREE.Color(), tint0 = new THREE.Color(), hotA = new THREE.Color('#ffb3c0'), hotB = new THREE.Color('#fff06a'), cA = new THREE.Color(), cB = new THREE.Color(), sA = new THREE.Vector3();
+  function setLight(a, b = a, k = 0) { U.csSun.value.set(...a.sun).lerp(sA.set(...b.sun), k).normalize(); U.csSunTint.value.copy(cA.set(a.tint).lerp(cB.set(b.tint), k)); U.csShade.value.copy(cA.set(a.shade).lerp(cB.set(b.shade), k)); shade0.copy(U.csShade.value); tint0.copy(U.csSunTint.value); post.u.vig.value = a.vig + (b.vig - a.vig) * k; }
   const art = {
     material, prop, INKS, PROPS, U, sun, post, info: post.info,
-    paint(pos, radius = .8, color = '#e8432e') { paint.add(pos, radius, color); for (let i = 0; i < 2; i++) splats.add(pos, Math.max(.5, radius), color); }, clearPaint() { paint.clear(); splats.clear(); },
+    paint(pos, radius = .8, color = '#e8432e') { paint.add(pos, radius, color); for (let i = 0; i < 4; i++) splats.add(pos, Math.max(.5, radius), color); }, clearPaint() { paint.clear(); splats.clear(); },
     flash(a = .4, color) { flash = Math.max(flash, a); fcol.set(color || '#fff4d8'); },
     // up = gold morning from the east; down = the light has gone round to the west and turned to honey
-    mood(name, now) { const M = LIGHT[name] || LIGHT.up; if (now) { lightK = 1; setLight(M); cur = M; } else { from = cur; to = M; lightK = 0; } }, levelStart(level) { art.mood(G.game.phase, true); paint.clear(); splats.clear(); dressing.clear(); dressShop(level, dressing, G); setupShadow(); }, levelEnd() { dressing.clear(); },
+    mood(name, now) { const M = LIGHT[name] || LIGHT.up; if (now) { lightK = 1; setLight(M); cur = M; } else { from = cur; to = M; lightK = 0; } }, dragon: null, levelStart(level) { art.mood(G.game.phase, true); paint.clear(); splats.clear(); dressing.clear(); dressShop(level, dressing, G); setupShadow();
+      if (level.id === 'store') { art.dragon = G.chars?.dragon?.() || null; if (art.dragon) dressing.add(art.dragon.object); } }, levelEnd() { art.dragon?.dispose?.(); art.dragon = null; dressing.clear(); },
     // the street and the city are only drawn when a window or the front door could show them
 
-    frame(dt, dtReal) { U.csTime.value = G.time.t; if (G.player?.pos) U.csHero.value.copy(G.player.pos); flash = Math.max(0, flash - dtReal * 3); if (lightK < 1) { lightK = Math.min(1, lightK + dtReal / 4); setLight(from, to, lightK * lightK * (3 - 2 * lightK)); if (lightK === 1) cur = to; } },
+    frame(dt, dtReal) { U.csTime.value = G.time.t; { const k = Math.min(1, Math.max(0, ((G.player?.rampage || 0) - .62) / .3)); U.csRamp.value += (k - U.csRamp.value) * Math.min(1, dtReal * 4); post.u.ramp.value = U.csRamp.value * Math.min(1, G.save.data.settings.shake ?? 1); post.u.beat.value = Math.floor(G.time.real * 9); if (lightK >= 1) { U.csShade.value.copy(shade0).lerp(hotA, U.csRamp.value * .75); U.csSunTint.value.copy(tint0).lerp(hotB, U.csRamp.value * .8); } } if (G.player?.pos) U.csHero.value.copy(G.player.pos); flash = Math.max(0, flash - dtReal * 3); if (lightK < 1) { lightK = Math.min(1, lightK + dtReal / 4); setLight(from, to, lightK * lightK * (3 - 2 * lightK)); if (lightK === 1) cur = to; } },
     resize(w, h) { W = w; H = h; r.setPixelRatio(ratio()); r.setSize(w, h, false); post.resize(r.domElement.width, r.domElement.height, Q() === 'low' ? 2 : 4); },
     setQuality(q) { G.quality = q; scale = 1; setupShadow(); art.resize(W, H); },
     render() {
       const cam = G.camera, p = G.player?.pos || tmp.set(0, 0, 0); cam.updateMatrixWorld(); inPaint = true; paint.flush(); inPaint = false;
       const c = sun.shadow.camera, step = (c.right - c.left) / sun.shadow.mapSize.x * 4; cam.getWorldDirection(t2); const L = U.csSun.value; tmp.set(p.x + t2.x * 12, p.y + 2, p.z + t2.z * 12); tmp.set(Math.round(tmp.x / step) * step, Math.round(tmp.y / step) * step, Math.round(tmp.z / step) * step); sun.target.position.copy(tmp); sun.position.copy(L).multiplyScalar(110).add(tmp); sun.target.updateMatrixWorld();
+      for (const o of dressing.children) if (o.userData.floor !== undefined) o.visible = Math.abs(o.position.y + 4 - cam.position.y) < 14;
+      // goods on the storey above or below are only visible through the atrium: skip them when the camera is not near its edge
+      if (++tickN % 120 === 1) { stockList.length = 0; G.scene.traverse(o => { if (o.isInstancedMesh && o.name.startsWith('stock:')) { if (!o.boundingSphere) o.computeBoundingSphere(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const R = o.geometry.boundingSphere.radius; if (Q() !== 'high' && R < (Q() === 'low' ? .9 : .45)) o.castShadow = false; stockList.push(o); } }); }
+      { const cx = Math.max(0, Math.abs(cam.position.x) - 12), cz = Math.max(0, Math.abs(cam.position.z) - 8), away = Math.hypot(cx, cz), my = Math.floor(cam.position.y / 11 + .02); for (const o of stockList) { const f = Math.floor((o.boundingSphere?.center.y ?? 0) / 11 + .02), d = f - my, show = d === 0 || (Math.abs(d) === 1 && away < (d > 0 ? 7 : 5)); if (show) o.layers.enable(0); else o.layers.disable(0); } }
+      if (art.dragon && G.foes?.dragon) { art.dragon.dispose?.(); dressing.remove(art.dragon.object); art.dragon = null; }   // Juno's hunting dragon takes over
       post.u.flash.value.set(fcol.r, fcol.g, fcol.b, flash); post.render(G.scene, cam); art.info = post.info; if (!G.TEST) { const n = performance.now(); adapt(lastReal ? (n - lastReal) / 1000 : 1 / 60); lastReal = n; }
     },
   };
@@ -57,5 +63,7 @@ export default function create(G) {
     const jobs = [...seen.values()]; for (let i = 0; i < jobs.length; i++) { start(jobs[i], G.scene, post.target); P(.4 * i / jobs.length); await tick(); } start(post.pass, bare, null); inPaint = true; start(paint.mesh, bare, paint.target); inPaint = false; await tick();
     const t0 = performance.now(); let left = r.info.programs.filter(p => !done.has(p)); const all = left.length || 1; while (left.length && performance.now() - t0 < 15000) { if (parallel) { left = left.filter(p => !(p.isReady() && done.add(p))); await new Promise(res => setTimeout(res, 12)); } else { const p = left.pop(); gl.getProgramParameter(p.program, gl.LINK_STATUS); done.add(p); await tick(); } P(.4 + .6 * (1 - left.length / all)); } void box;
   };
-  G.events.on('phase', e => art.mood(e.phase)); setupShadow(); return art;
+  const RIOT = ['#e8321f', '#f2b21f', '#1f9a62', '#e8508a', '#f2d23a', '#2f6fd8'];
+  G.events.on('centre:break', e => { const c = G.game.level?.floors?.[e.floor]?.centre; if (!c || G.game.restoring) return; for (let i = 0; i < 22; i++) { const a = i * 2.4, d = 2 + i * .42; tmp.set(c.x + Math.cos(a) * d, c.y, c.z + Math.sin(a) * d * .8); art.paint(tmp, 1 + Math.random() * 1.6, RIOT[i % 6]); } art.flash(.55, '#fff3c0'); });
+  G.events.on('phase', e => art.mood(e.phase)); setLight(LIGHT.up); setupShadow(); return art;
 }

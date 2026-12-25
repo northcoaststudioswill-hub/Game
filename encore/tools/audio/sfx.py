@@ -120,6 +120,48 @@ def _(): return S['till'][0]()
 def _(): t = T(1.9); f = 62 + 46 * (t / 1.9) ** 2 + 5 * filt(noise(1.9), None, 9, 2) * 40; stick = (np.sin(TAU * np.cumsum(f) / SR) > .82).astype(float); b = shape(stick * (.6 + .4 * noise(1.9)), [(60, .3), (170, 1), (310, .6), (620, .9), (1100, .4), (2400, .2), (6000, .03)]) * np.sin(np.pi * t / 1.9) ** .7; [add(b, wood(U(200, 500), .08, .9), at, .9) for at in (.7, 1.15, 1.5, 1.62, 1.7)]; return b
 @d('shutter')
 def _(): b = np.zeros(int(1.5 * SR)); [add(b, modes((U(700, 900), .06, .6), (U(1700, 2300), .04, .5), (U(3200, 4100), .03, .3)), k * .034, .3 + .02 * k) for k in range(26)]; add(b, thump(120, 50, .25), .92, 1.3); return add(b, modes((410, .5, .6), (930, .4, .5), (1660, .3, .3)), .92, .9)
+@d('pour')   # tea into a cup: a stream whose pitch climbs as it fills
+def _():
+    sec = 1.9; t = T(sec); b = shape(noise(sec), [(200, .1), (900, .5), (2400, 1), (6000, .4), (12000, .05)]) * .12
+    for i in range(150): at = U(0, sec - .1); f = (520 + 900 * at / sec) * U(.8, 1.5); d = U(.015, .05); q = T(d); add(b, np.sin(TAU * f * (1 + .5 * q / d) * q) * np.sin(np.pi * q / d), at, U(.1, .5))
+    return b * np.minimum(1, t / .15) * np.minimum(1, (sec - t) / .3)
+@d('sip')
+def _(): t = T(.5); return glideNoise(.5, 900, 2600, 5, .1) * 3 * np.sin(np.pi * t / .5)
+@d('van', 80)   # a small tradesman's van, and its horn
+def _():
+    sec = 3.4; t = T(sec); f = 46 + 10 * np.sin(np.pi * t / sec) + 2 * np.sin(TAU * 9 * t); ph = TAU * np.cumsum(f) / SR; x = sum(np.sin(ph * h + h) / h ** .6 for h in range(1, 14)) * (.7 + .3 * np.sin(ph / 2)); b = shape(x + .5 * noise(sec), [(40, .6), (110, 1), (300, .6), (900, .3), (2500, .08), (6000, .02)]) * np.minimum(1, t / 1.2) * .5
+    for at in (1.5, 1.85): w = T(.24); add(b, sat(sum(np.sin(TAU * 415 * h * w) / h ** .7 + np.sin(TAU * 494 * h * w) / h ** .7 for h in range(1, 9)) * .25, 1.5) * np.minimum(1, w / .01) * np.minimum(1, (.24 - w) / .04), at, 1.1)
+    return b
+@d('van_door')
+def _(): b = np.zeros(int(1.2 * SR)); add(b, modes((310, .2, .6), (720, .12, .4), (1330, .08, .3))); add(b, thump(130, 60, .14), .02, 1); add(b, modes((290, .22, .7), (690, .12, .4)), .55); return add(b, thump(120, 52, .18), .57, 1.2)
+@d('spring')
+def _(): b = np.zeros(int(.9 * SR)); add(b, spring(210, .8), 0, .9); return add(b, thump(150, 70, .1), 0, .6)
+@d('drum')
+def _(): b = np.zeros(int(.6 * SR)); add(b, thump(190, 95, .22)); return add(b, filt(noise(.12), 800, 5000, 1) * np.exp(-T(.12) / .025), 0, .4)
+@d('winch')   # a brass pawl running out over its teeth, then the chain goes
+def _():
+    b = np.zeros(int(1.5 * SR)); at = 0
+    for i in range(26): add(b, modes((U(1500, 1900), .05, .7), (U(2800, 3400), .03, .4), (U(600, 700), .05, .5)), at, .5); at += .075 * .93 ** i + .012
+    return add(b, slither(.8, 60, 1.3), .5, .6)
+@d('train', 80)   # a tin train at full tilt: wheels, a bell and a whistle
+def _():
+    b = np.zeros(int(3.0 * SR)); 
+    for i in range(22): add(b, modes((U(900, 1300), .06, .6), (U(2100, 2700), .04, .4)), i * .125 + (.035 if i % 2 else 0), .5 * np.sin(np.pi * (i + 1) / 23))
+    w = T(.75); [add(b, np.sin(TAU * f * w * (1 + .004 * np.sin(TAU * 7 * w))) * np.minimum(1, w / .04) * np.minimum(1, (.75 - w) / .15), .15, g) for f, g in ((1175, .5), (1480, .45), (1760, .3))]; return b
+@d('whistle')
+def _(): w = T(.8); return sum(np.sin(TAU * f * w) * g for f, g in ((1175, .5), (1480, .45), (1760, .3))) * np.minimum(1, w / .04) * np.minimum(1, (.8 - w) / .2)
+# ---- the dragon: ninety metres of porcelain scales sliding over each other
+def slither(sec, rate, bright=1.0):
+    b = np.zeros(int(sec * SR)); n = int(sec * rate)
+    for i in range(n): at = (i + U(-.3, .3)) / rate; f = U(1300, 3400) * bright; env = np.sin(np.pi * min(.99, max(.01, at / sec))) ** .6; add(b, modes((f, U(.03, .09), 1), (f * U(1.5, 1.9), .04, .5), (f * 2.7, .02, .25)), max(0, at), U(.15, .6) * env)
+    return add(b, shape(noise(sec), [(200, .1), (900, .5), (2600, 1), (6000, .3), (11000, .05)]) * np.sin(np.pi * T(sec) / sec) ** .8 * .1)
+def breath(sec, f0, f1): t = T(sec); x = reed(f0 + (f1 - f0) * t / sec + 3 * np.sin(TAU * 23 * t), sec, None, buzz=.6); return shape(x + 2.5 * noise(sec), [(50, .5), (160, 1), (420, .6), (900, .7), (1800, .25), (4000, .15), (9000, .03)]) * np.sin(np.pi * t / sec) ** .5
+@d('dragon_wake', 80)
+def _(): b = np.zeros(int(4.2 * SR)); add(b, norm(slither(3.2, 34)), 0, .7); add(b, norm(breath(2.2, 38, 62)), 1.7, .8); return add(b, modes((98, 3, .6), (147, 2.6, .4), (233, 2, .3)), 1.7, .9)
+@d('dragon_strike', 80)
+def _(): b = np.zeros(int(2.0 * SR)); add(b, norm(breath(.6, 90, 45)), 0, .8); add(b, norm(slither(.7, 60, 1.2)), 0, .5); add(b, thump(100, 28, .8), .5, 1.6); return add(b, norm(burst(1.4, 60, 500, 5200, .1, crack=(200, 6000, .04, 1), spread=.25)), .5, .8)
+@d('dragon_hiss')
+def _(): b = np.zeros(int(1.4 * SR)); add(b, norm(slither(1.3, 26)), 0, .5); return add(b, norm(shape(noise(1.3), [(500, .02), (2500, .5), (5200, 1), (9000, .4)]) * np.sin(np.pi * T(1.3) / 1.3) ** 1.5), 0, .45)
 # ---- the cup
 for v in range(3): d(f'cup_tink{v}')(lambda: modes((U(2050, 2250), .34, 1), (U(5300, 5700), .2, .35), (U(3650, 3900), .24, .25)))
 @d('cup_crack')

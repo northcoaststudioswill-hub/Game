@@ -18,13 +18,14 @@ export default function (K, G) {
     // balustrades
     if (f) { K.balustrade([[-12.2, -8.2], [12.2, -8.2], [12.2, 8.2], [-12.2, 8.2], [-12.2, -8.2]]); const [x0, z0, x1, z1] = wellIn(f); if (f % 2) K.balustrade([[x1 + .2, z0], [x1 + .2, z1 + .2], [x0 + .4, z1 + .2]]); else K.balustrade([[x0 - .2, z1], [x0 - .2, z0 - .2], [x1 - .4, z0 - .2]]); }
     // stairs to the next floor, with their shutter
-    if (f < 4) { const west = f % 2 === 0, x = west ? WEST : EAST, z0 = west ? 10 : -10, z1 = west ? -8 : 8, s = west ? 1 : -1; K.stairs(x, z0, z1, 6, H); K.box(x - 3.5, 0, z0 + s * 1.2, .8, 6.2, .9, 'wood', {}); K.box(x + 3.5, 0, z0 + s * 1.2, .8, 6.2, .9, 'wood', {}); K.box(x, 5.2, z0 + s * 1.2, 7.8, 1.5, 1, 'wood', { solid: false }); K.box(x, 5.7, z0 + s * 1.75, 4.4, .5, .1, 'brass', { solid: false, collide: false }); K.entity({ type: 'gate', pos: V(x, Y, z0 + s * 1.2), width: 6.2, height: 5.2, floor: f }); K.carpet(x, z0 + s * 5, 6, 5.4, { checkpoint: true, yaw: west ? Math.PI : 0 }); }
-    if (f) { const west = f % 2 === 1; K.carpet(west ? WEST : EAST, west ? -11.6 : 11.6, 6, 5, { checkpoint: true, yaw: west ? 0 : Math.PI }); }
-    floors.push({ name: NAMES[f], y: Y, spawn: { pos: f === 0 ? V(0, .1, 22) : V(f % 2 ? WEST : EAST, Y + .1, f % 2 ? -11.6 : 11.6), yaw: f === 0 ? Math.PI : f % 2 ? 0 : Math.PI }, bounds: [-36, -27, 36, 27], centre: V(0, Y, CZ(f)) });
+    if (f < 4) { const west = f % 2 === 0, x = west ? WEST : EAST, z0 = west ? 10 : -10, z1 = west ? -8 : 8, s = west ? 1 : -1; K.stairs(x, z0, z1, 6, H); K.box(x - 3.5, 0, z0 + s * 1.2, .8, 6.2, .9, 'wood', {}); K.box(x + 3.5, 0, z0 + s * 1.2, .8, 6.2, .9, 'wood', {}); K.box(x, 5.2, z0 + s * 1.2, 7.8, 1.5, 1, 'wood', { solid: false }); K.entity({ type: 'gate', pos: V(x, Y, z0 + s * 1.2), width: 6.2, height: 5.2, floor: f, face: s }); K.carpet(x, z0 + s * 5, 6, 5.4, { checkpoint: true, yaw: west ? Math.PI : 0 }); }
+    if (f) { const west = f % 2 === 1; K.carpet(west ? WEST : EAST, west ? -11.6 : 11.6, 6, 5, { checkpoint: true, yaw: west ? Math.PI / 2 : -Math.PI / 2 }); }
+    floors.push({ name: NAMES[f], y: Y, spawn: { pos: f === 0 ? V(0, .1, 22) : V(f % 2 ? WEST : EAST, Y + .1, f % 2 ? -11.6 : 11.6), yaw: f === 0 ? Math.PI : f % 2 ? Math.PI / 2 : -Math.PI / 2 }, bounds: [-36, -27, 36, 27], centre: V(0, Y, CZ(f)) });
     K.entity({ type: 'centre', floor: f, pos: f === 4 ? V(0, Y + .5, -23.6) : V(0, Y, CZ(f)) });   // the cup's case stands on a podium behind the stage
     [f0, f1, f2, f3, f4][f](K, G, { Y, cz: CZ(f) });
   }
   // roof light over the atrium, and the street outside
+  K.entity({ type: 'finder', pos: V(0, 0, 0) });
   K.on(4, 5 * H + 1); K.slab([-36, -27, 36, 27], [[-12, -8, 12, 8]], { top: 'wood', under: 'plaster', th: .8 }); for (let i = -2; i <= 2; i++) K.box(i * 4.8, -.9, 0, .3, .5, 16, 'iron', { solid: false, collide: false }); for (const z of [-4, 0, 4]) K.box(0, -.9, z, 24, .5, .3, 'iron', { solid: false, collide: false });
   K.on(0, 0); K.box(0, -.6, 40, 90, .55, 26, 'cobble', { solid: false }); K.carpet(0, 32, 6, 10); for (const x of [-9, 9]) K.box(x, -.1, 40, .5, 1.6, 22, 'iron', { solid: false }); K.box(0, -.1, 51, 18, 1.6, .5, 'iron', { solid: false }); K.entity({ type: 'frontdoor', pos: V(0, 0, 27), width: 7.6, height: 5.8 });
   return { name: 'Pym & Daughters', floors, spawn: floors[0].spawn, killY: -12, mood: 'morning', atrium: ATR, height: 5 * H + 1 };

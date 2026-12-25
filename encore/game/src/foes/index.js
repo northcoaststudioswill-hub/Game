@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { installGuards } from './guards.js';
 import { installBeasts } from './beasts.js';
 import { installCentres } from './centres.js';
+import { installDragon } from './dragon.js';
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 export const vec = p => Array.isArray(p) ? new THREE.Vector3(...p) : new THREE.Vector3(p.x, p.y, p.z);
 export const TELL = 0xe8321f;
@@ -13,6 +14,11 @@ export default function create(G) {
     get fight() { for (const e of F.encounters) if (e.state === 'fight') return e; return null; },
     playing: () => G.game.state === 'playing',
     // Shocks from the shop: stomp, kick, falling statues and chandeliers, goods landing on heads.
+    // On the way down nobody is after his life any more. A mended guard goes for the cup.
+    strike(E, { knock = 9 } = {}) {
+      const P = G.player; if (!E.mended || !P.cup?.held) return P.hurt({ damage: 1, from: E.pos.clone(), knock }) !== false;
+      if (['hurt', 'dead', 'cine'].includes(P.state)) return false; P.cup.bump(.5, 'guard'); const x = P.pos.x - E.pos.x, z = P.pos.z - E.pos.z, d = Math.hypot(x, z) || 1; P.vel.x += x / d * 5; P.vel.z += z / d * 5; F.lastHurt = G.time.t; G.cam?.shake?.(.2, .2); G.events.emit('cup:grab', { pos: E.pos.clone() }); return true;
+    },
     hit({ pos, radius = 1, power = 10, dir = null, source = '' }) { for (const f of [...F.list]) { if (f.dead) continue; v1.copy(f.pos).sub(pos); if (Math.abs(v1.y) > 2.6) continue; const d = Math.hypot(v1.x, v1.z); if (d > radius + f.r) continue; f.shock({ power, source, d, dir: dir ? v2.copy(dir).clone() : v1.clone().setY(0).normalize() }); } },
     step(dt) {
       while (F.queue.length) G.removeEntity(F.queue.pop());
@@ -24,24 +30,32 @@ export default function create(G) {
     },
     levelEnd() { F.list.clear(); F.encounters.clear(); F.tokens = 0; F.lastTell = F.lastHurt = -9; },
   };
-  installGuards(G, F); installBeasts(G, F); installCentres(G, F);
+  installGuards(G, F); installBeasts(G, F); installCentres(G, F); installDragon(G, F);
   G.events.on('player:hurt', () => { F.lastHurt = G.time.t; });   // one lesson at a time: no second counter within 3 s
   G.events.on('player:respawn', e => { F.tokens = 0; for (const f of F.list) f.reset?.(); for (const n of F.encounters) n.reset(e); });
 
+  G.events.on('phase', e => { if (e.phase === 'down') for (const n of F.encounters) n.down(); });
   // encounter: foes come down off their shelves when the bull walks in. def {id, pos, radius, foes | waves:[[defs]], floor}
   G.spawners.encounter = def => {
-    const pos = vec(def.pos), r = def.radius ?? 9, waves = def.waves || [def.foes || []], ents = []; let state = 'wait', wave = 0, pause = 0, fails = 0;
+    const pos = vec(def.pos), r = def.radius ?? 9, waves = def.waves || [def.foes || []], ents = []; let state = G.game.phase === 'down' ? 'mend' : 'wait', wave = 0, pause = 0, fails = 0;
+    // what comes back, with gold in the cracks: at most two of the guards who fell here
+    const mended = waves.flat().filter(d => ['shield', 'spear', 'guard_shield', 'guard_spear'].includes(d.type || d)).slice(0, 2);
+    const rise = () => { for (const [i, d] of mended.entries()) { const e = G.spawn({ ...d, type: d.type || d, awake: true, order: i, mended: true }); if (e) { ents.push(e); e.ctl.rise?.(); G.fx.burst?.('gold', e.ctl.pos.clone(), { n: 18 }); } } if (ents.length) G.events.emit('foe:mend', { id: def.id, pos }); };
     const send = () => waves[wave].forEach((d, i) => { const e = G.spawn({ ...d, type: d.type || d, awake: true, order: i, ease: fails >= 2 ? 1 : 0 }); if (e) { ents.push(e); G.fx.burst?.('dust', e.ctl.pos.clone(), { n: 8 }); } });
     const E = { id: def.id, pos, radius: r, get state() { return state; }, get wave() { return wave; }, get fails() { return fails; }, get foes() { return ents.map(e => e.ctl); },
       tick(dt) {
         const P = G.player.pos;
+        if (state === 'mend') { if (F.playing() && Math.abs(P.y - pos.y) < 3 && Math.hypot(P.x - pos.x, P.z - pos.z) < r + 3) { state = 'guarded'; rise(); } return; }
+        if (state === 'guarded') return;
         if (state === 'wait') { if (F.playing() && Math.abs(P.y - pos.y) < 4 && Math.hypot(P.x - pos.x, P.z - pos.z) < r) { state = 'fight'; wave = 0; pause = 0; send(); G.events.emit('encounter:start', { id: def.id, pos }); } }
         else if (state === 'fight' && ents.every(e => e.ctl.dead)) {
           if (wave < waves.length - 1) { if ((pause += dt) > .8) { pause = 0; wave++; send(); G.events.emit('encounter:wave', { id: def.id, wave }); } return; }
           state = 'clear'; G.events.emit('encounter:clear', { id: def.id, pos });
         }
       },
-      reset(e) { if (state !== 'fight') return; if (!e?.soft) fails++; state = 'wait'; for (const x of ents) G.removeEntity(x); ents.length = 0; } };
+      skip() { for (const x of ents) G.removeEntity(x); ents.length = 0; state = G.game.phase === 'down' ? 'mend' : 'clear'; },   // a fight won stays won after a resume
+      down() { for (const x of ents) G.removeEntity(x); ents.length = 0; state = 'mend'; },
+      reset(e) { if (state === 'guarded') return E.down(); if (state !== 'fight') return; if (!e?.soft) fails++; state = 'wait'; for (const x of ents) G.removeEntity(x); ents.length = 0; } };
     F.encounters.add(E); return { encounter: E, dispose() { F.encounters.delete(E); } };
   };
   return F;

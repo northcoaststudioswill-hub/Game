@@ -1,5 +1,17 @@
-// Floor 1, Toys and dolls. Arrive north-west, west aisle south, carousel at the front, east aisle north to the next stairs. (blocked out)
-import { ring } from './common.js';
-export default function (K, G, { Y, cz }) { const { V } = K, T = Math.PI; ring(K, Y, { wall: ['etagere', 'toybox', 'cabinet'], wares: ['doll', 'tin', 'block', 'block'], island: 'toybox', floorWare: ['block', 'tin', 'doll', 'block'], odd: true });
-  K.carpet(-22, 18, 6, 5, { checkpoint: true, yaw: T / 2 }); K.entity({ type: 'encounter', id: 'toys', floor: 1, pos: V(-22, Y, 6), radius: 10, foes: [{ type: 'shield', pos: V(-22, Y, 9), yaw: T }, { type: 'spear', pos: V(-18, Y, 12), yaw: T }] });
-  for (let y = 0; y < 4; y++) for (let i = 0; i < 9 - y * 2; i++) K.put('block', -26 + (i - (9 - y * 2) / 2) * .55, 22, { y: y * .5 }); }
+// Floor 1, Toys and dolls. Arrive north-west, west aisle south through the block city, carousel at the front, east aisle north past the doll shelves.
+//  Toy: the tin train that never stops, ride it. Also: block walls to burst through, jacks-in-the-box that throw you, dominoes of doll stands.
+export default function (K, G, { Y, cz }) {
+  const { V, rand } = K, T = Math.PI, TOYS = ['doll', 'tin', 'block', 'tin'], SMALL = ['block', 'tin', 'block', 'doll'];
+  K.entity({ type: 'train', half: [16, 11.4], r: 3.2, y: Y, speed: 5, cars: 6 });
+  const wallX = (x0, x1, z, h, gate) => { const n = Math.floor((x1 - x0) / .5); for (let j = 0; j < h; j++) for (let i = 0; i < n - (j % 2); i++) { const x = x0 + .25 + i * .5 + (j % 2) * .25; if (Math.abs(x - gate) < 1.6) continue; K.put('block', x, z, { y: j * .48 }); } }, tower = (x, z, h) => { for (const [a, b] of [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]]) K.tower('block', x + a, z + b, h, {}); K.put('tin', x, z, { y: h * .47 }); };
+  wallX(-28.2, -18.4, -5, 4, -26.4); wallX(-28.2, -18.4, 2, 5, -20.2); wallX(-28.2, -18.4, 9, 4, -26.4); for (const [x, z] of [[-28, -3.6], [-18.8, -3.6], [-28, 3.4], [-18.8, 3.4], [-22.6, 7.4], [-24.4, 7.4]]) tower(x, z, 6);
+  K.carpet(-25, 18, 6, 5, { checkpoint: true, yaw: T / 2 }); K.entity({ type: 'encounter', id: 'toys', floor: 1, pos: V(-21, Y, 17), radius: 8, waves: [[{ type: 'shield', pos: V(-16, Y, 16), yaw: -T / 2 }, { type: 'spear', pos: V(-15, Y, 21), yaw: -T / 2 }], [{ type: 'teapot', pos: V(-30, Y, 15), yaw: T / 2 }, { type: 'shield', pos: V(-29, Y, 21), yaw: T / 2 }]] });
+  for (const [x, z, p] of [[-23, -15.5, 15], [23.5, 17.6, 15], [22, -17.4, 15]]) K.entity({ type: 'jack', pos: V(x, Y, z), power: p });
+  for (let i = 0; i < 9; i++) { K.furn('etagere', 27.7, 10.6 - i * 1.95, -T / 2, ['doll', 'doll', 'tin']); if (i < 5) K.furn('etagere', 20.2, 8 - i * 1.95, T / 2, ['doll', 'tin']); }
+  for (let i = 0; i < 6; i++) K.furn('toybox', 34.6, 14 + i * 1.9, -T / 2, SMALL); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) K.furn(i % 2 ? 'toybox' : 'cabinet', s * (12 + i * 3.4), 25.5, T, TOYS, { fill: 1 }); for (let i = 0; i < 7; i++) K.furn(i % 2 ? 'cabinet' : 'etagere', -31 + i * 2.9, -25.6, 0, TOYS); for (let i = 0; i < 7; i++) K.furn(i % 2 ? 'cabinet' : 'toybox', 13 + i * 2.9, -25.6, 0, TOYS);
+  for (let i = 0; i < 6; i++) K.furn('toybox', -34.7, 14.2 + i * 1.9, T / 2, SMALL); K.put('barrel_organ', 30.5, 21.4, { yaw: -T / 2 }); K.put('barrel_organ', -31, -20, { yaw: T / 2 });
+  for (let i = 0; i < 46; i++) { const a = i * .42, r = .8 + i * .055; K.put('block', 17 + Math.cos(a) * r, -21 + Math.sin(a) * r); }
+  const dolls = { r: 1.5, make: (x, z) => { K.furn('table', x, z, rand(), ['doll', 'cup'], { fill: 1 }); for (let i = 0; i < 4; i++) K.put('doll', x + Math.cos(i * 1.57) * 1.35, z + Math.sin(i * 1.57) * 1.3, { yaw: -i * 1.57 - T / 2 }); } }, squad = { r: 1, make: (x, z) => { for (let i = 0; i < 12; i++) K.put('tin', x + (i % 4 - 1.5) * .5, z + (Math.floor(i / 4) - 1) * .55, { yaw: T }); } }, stack = { r: .5, make: (x, z) => K.tower('block', x, z, 3 + Math.floor(rand() * 5)) }, box = { r: 1, make: (x, z, a) => K.furn('toybox', x, z, a, SMALL, { fill: 1 }) }, all = [dolls, squad, stack, stack, box];
+  const keep = [[0, 18, 7.4], [-11.5, -22.6, 11.5, -13.4], [-17.6, -13, 17.6, -9.6], [-17.6, 9.8, 17.6, 13], [-17.6, -13, -14.2, 13], [14.2, -13, 17.6, 13], [-35, -15, -28.6, 5], [28.4, -20, 36, -8], [20.8, -15, 27.2, 13], [13, -5, 24, -1], [-29, 15, -21, 21], [-16, 16.6, 16, 19.4]];
+  K.fill([-36, 11, 36, 27], 44, all, { keep }); K.fill([-36, -27, 36, -11], 34, all, { keep }); K.fill([17.6, -13, 36, 13], 14, all, { keep });
+}

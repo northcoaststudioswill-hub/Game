@@ -91,7 +91,7 @@ export function makeCreature(type, G, { mended = false } = {}) {
     object, dims: { ...D.dims }, weapon: tip, bones: B, state: s, mended, partPos(p, out = V()) { return (B[p] || B.body || B.root).getWorldPosition(out); },
     set(o) { for (const k in o) if (o[k] !== undefined && k !== 'broken') s[k] = o[k]; if (o.broken) for (const p of Object.keys(B)) { const l = o.broken.includes(p); if (l !== s.lost.has(p)) { l ? s.lost.add(p) : s.lost.delete(p); B[p].scale.setScalar(l ? .0001 : 1); } } if (o.anim) flash.visible = o.anim === 'tell' || o.anim === 'aim'; },
     lose(p) { if (B[p] && !s.lost.has(p)) { s.lost.add(p); B[p].scale.setScalar(.0001); } }, hit(dir) { s.sq.v -= 2.4; if (dir) { const c = Math.cos(object.rotation.y), n = Math.sin(object.rotation.y); s.kx.v += (dir.x * n + dir.z * c) * 6; s.kz.v -= (dir.x * c - dir.z * n) * 6; } else s.kx.v -= 5; },
-    frame(dt) { if (!object.visible) return; tip.scale.setScalar(D.tipBone ? .6 : 1); t += dt; s.dt = dt; s.phase += dt * (.35 + (s.speed || 0) * .42); spring(s.sq, 0, 300, 12, dt); spring(s.kx, 0, 120, 7, dt); spring(s.kz, 0, 120, 7, dt); D.pose(B, s, t, clamp((s.speed || 0) / 3), type === 'spear'); if (flash.visible) flash.scale.setScalar(1 + Math.sin(t * 40) * .12); },
+    frame(dt) { if (!object.visible) return; tip.scale.setScalar(D.tipBone ? 1 : 1.3); t += dt; s.dt = dt; s.phase += dt * (.35 + (s.speed || 0) * .42); spring(s.sq, 0, 300, 12, dt); spring(s.kx, 0, 120, 7, dt); spring(s.kz, 0, 120, 7, dt); D.pose(B, s, t, clamp((s.speed || 0) / 3), type === 'spear'); if (flash.visible) flash.scale.setScalar(1 + Math.sin(t * 40) * .12); },
     dispose() { },
   };
 }

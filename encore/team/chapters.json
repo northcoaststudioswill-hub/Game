@@ -16,6 +16,11 @@
    "from": 64,
    "title": "First audits and sprint two",
    "text": "Twenty minutes in the bull, the building, the print look and the first guards all work together. The leader's biggest complaint: the light is wrong and the shop is half empty."
+  },
+  {
+   "from": 78,
+   "title": "The shop is the key",
+   "text": "Moss notices the bot can run past everything, and invents the rule that ties the game together: shutters open only when a floor's bill has been paid in breakages."
   }
  ],
  "audits": [
@@ -39,6 +44,34 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Seventy-seven sounds and a waltz in four layers, all computed, plus a shop tannoy and a receipt with everything you broke"
+  },
+  {
+   "when": "22:49",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Bull, staff and dragon. Then took on the old woman, the manager and both story scenes"
+  },
+  {
+   "when": "22:56",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "The gold morning finally arrived, every floor got its own face, and the cover came straight out of the game"
+  },
+  {
+   "when": "22:56",
+   "who": "Knox",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Four centrepieces broken by the real bull, and the weak dancer reported by Knox before anyone else found it"
+  },
+  {
+   "when": "22:58",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Farm prologue and homecoming, and Mr. Pym falling apart floor by floor. Next: the daughters"
   }
  ],
  "gallery": [
@@ -61,6 +94,22 @@
   {
    "img": "Echo-receipt.png",
    "text": "The receipt that ends the game"
+  },
+  {
+   "img": "Pip-farm.png",
+   "text": "The farm: the opening on top, the homecoming below. The cup shows exactly as many gold seams as you cracked it"
+  },
+  {
+   "img": "Leader-floors.png",
+   "text": "Four floors with the new light: Tableware, Toys and dolls, Garden, Lamps and clocks"
+  },
+  {
+   "img": "Pip-dragon.png",
+   "text": "The porcelain dragon that coils through all five floors"
+  },
+  {
+   "img": "Knox-mended.png",
+   "text": "On the way down, broken guards come back mended with gold"
   }
  ],
  "people": {
@@ -73,5 +122,5 @@
    "Movement and camera. Pitched the winning concept"
   ]
  },
- "cover": "Vera-print-sheet.png"
+ "cover": "Vera-cover.png"
 }

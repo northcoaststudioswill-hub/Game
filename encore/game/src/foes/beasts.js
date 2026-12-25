@@ -3,8 +3,10 @@
 //   teapot: leave her alone and the floor gets hot.                                   gnome: he puts a rake down. You know what happens.
 import * as THREE from 'three';
 import { vec, TELL } from './index.js';
+import { facing } from './facing.js';
 const clamp = THREE.MathUtils.clamp, PI2 = Math.PI * 2, v = new THREE.Vector3(), diff = (a, b) => { let e = (a - b) % PI2; if (e > Math.PI) e -= PI2; if (e < -Math.PI) e += PI2; return e; };
 const K = {
+  // a straight line never catches her. A drift does, so does a stomp, or waiting out her pirouette. Chase her three times running and she gets giddy.
   dancer: { r: .45, walk: 3.4, see: 17, keep: 2.4, reach: 2.6, tell: .5, strike: .55, recover: 1.05, cool: 1.2, value: 140, colour: 0xf2468c, n: 22 },
   tiger: { r: .75, walk: 3.2, see: 19, keep: 6.5, reach: 9, tell: .65, strike: .8, recover: 1.5, cool: .7, value: 480, colour: 0xf57c1f, n: 34 },
   teapot: { r: .55, walk: 1.2, see: 20, keep: 9, reach: 16, tell: .7, strike: .25, recover: 1.2, cool: 1.9, value: 120, colour: 0xf0b01e, n: 24 },
@@ -15,8 +17,8 @@ export function installBeasts(G, F) {
   for (const type of Object.keys(K)) G.spawners[type] = def => make(type, def);
 
   function make(type, def) {
-    const T = K[type], home = vec(def.pos), model = G.chars.creature(type, { mended: G.game.phase === 'down' }), object = model.object, pos = object.position; pos.copy(home);
-    const E = { type, kind: type, T, pos, r: T.r, state: 'idle', t: 0, yaw: def.yaw ?? 0, dead: false, token: false, vel: new THREE.Vector3() }; let awake = !!def.awake, cool = .6 + (def.order || 0) * .6, hit = false, step2 = 0, stepDir = 1, contact = 0, blocks = 0;
+    const T = K[type], home = vec(def.pos), model = G.chars.creature(type, { mended: def.mended ?? G.game.phase === 'down' }), object = model.object, pos = object.position; pos.copy(home);
+    const E = { type, kind: type, T, pos, r: T.r, state: 'idle', t: 0, yaw: def.yaw ?? 0, dead: false, token: false, vel: new THREE.Vector3() }; let awake = !!def.awake, cool = .6 + (def.order || 0) * .6, hit = false, step2 = 0, stepDir = 1, contact = 0, blocks = 0, dizzy = 0;
     const go = s => { if (E.token && s !== 'thrust') { E.token = false; F.tokens = Math.max(0, F.tokens - 1); } E.state = s; E.t = 0; hit = false; };
     E.open = () => E.state === 'recover' || E.state === 'stagger' || (E.state === 'idle' && !awake); E.fronts = () => false; E.reset = () => { if (!E.dead) { pos.copy(home); E.yaw = def.yaw ?? 0; go('idle'); cool = 1; } };
     E.smash = (dir, speed = 9, how = 'charge') => {
@@ -39,19 +41,19 @@ export function installBeasts(G, F) {
       if (P.speed > (type === 'tiger' ? 8 : 5) || P.state === 'butt' || P.state === 'kick') { if (type === 'tiger' && P.state === 'butt' && !E.open()) return go('stagger'); E.smash(dir, P.speed); }
     }
     function step(dt) {
-      if (E.dead) return; E.t += dt; cool -= dt; contact -= dt; const P = G.player, dx = P.pos.x - pos.x, dz = P.pos.z - pos.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(P.pos.y - pos.y), live = F.playing(); if (d > 45 || dy > 8) return;
+      if (E.dead) return; E.t += dt; cool -= dt; contact -= dt; dizzy = Math.max(0, dizzy - dt * .3); const P = G.player, dx = P.pos.x - pos.x, dz = P.pos.z - pos.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(P.pos.y - pos.y), live = F.playing(); if (d > 45 || dy > 8) return;
       const want = Math.atan2(dx, dz), turn = r => { E.yaw += clamp(diff(want, E.yaw), -r * dt, r * dt); }, head = P.speed > (type === 'dancer' ? 5.5 : 10.5) && (P.vel.x * -dx + P.vel.z * -dz) / (P.speed * d) > .88;
       if (!awake) { if (live && d < (def.see ?? T.see) && dy < 2.5) { awake = true; cool = .8; go('march'); } }
       else if (E.state === 'idle' || E.state === 'march') {
         if (!live) go('idle'); else {
           if (E.state === 'idle') E.state = 'march'; turn(type === 'tiger' ? 3.5 : 5);
-          if (type === 'dancer' && head && d < 2.6 + P.speed * .22 && P.state !== 'drift' && contact <= 0) { contact = 1.5; const s = Math.sign(P.vel.x * dz - P.vel.z * dx) || 1, n = Math.hypot(P.vel.x, P.vel.z); stepDir = s; E.vel.set(-P.vel.z / n * -s, 0, P.vel.x / n * -s); go('sidestep'); }
+          if (type === 'dancer' && head && d < 2.7 + P.speed * .135 && P.state !== 'drift' && contact <= 0) { contact = .36; dizzy += 1; const s = Math.sign(P.vel.x * dz - P.vel.z * dx) || 1, n = Math.hypot(P.vel.x, P.vel.z); stepDir = s; E.vel.set(-P.vel.z / n * -s, 0, P.vel.x / n * -s); go('sidestep'); }
           else if (type === 'gnome' && head && d < 9) go('plant');
           else if (type === 'tiger' && head && d < 11 && d > 4 && cool <= .6) { go('tell'); E.t = T.tell * .5; G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell * .5 }); }   // you charge, he charges
           else if (T.reach && d < T.reach && (type !== 'tiger' || d > 3) && Math.abs(diff(want, E.yaw)) < .35 && cool <= 0 && F.tokens < F.maxTokens && G.time.t - F.lastTell > .45) { go('tell'); E.token = true; F.tokens++; F.lastTell = G.time.t; if (type === 'teapot') aim(); G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell }); }
           else if (d > T.keep) walk(dx / d, dz / d, T.walk, dt); else if (d < T.keep * .7 && type !== 'gnome' && type !== 'teapot') walk(-dx / d, -dz / d, T.walk * .8, dt); else if (type === 'tiger') walk(-dz / d, dx / d, T.walk * .7, dt);
         }
-      } else if (E.state === 'sidestep') { walk(E.vel.x, E.vel.z, 9.5, dt); E.yaw = want; if (!hit && E.t > .08 && d < 2.9 && dy < 1.4 && P.state !== 'drift' && P.hurt({ damage: 1, from: pos.clone(), knock: 7 }) !== false) hit = true; if (E.t > .32) { cool = .3; go('march'); } }   // out of the way, one pointed foot left behind
+      } else if (E.state === 'sidestep') { walk(E.vel.x, E.vel.z, 12.5, dt); E.yaw = want; if (!hit && P.speed > 11.5 && E.t > .05 && d < 2.9 && dy < 1.4 && P.state !== 'drift' && G.time.t - F.lastHurt > 2.5 && P.hurt({ damage: 1, from: pos.clone(), knock: 7 }) !== false) hit = true; if (E.t > .3) { cool = .3; if (dizzy >= 3) { dizzy = 0; go('stagger'); } else go('march'); } }   // out of the way, one pointed foot left behind
       else if (E.state === 'plant') { if (E.t > 1.2) go('march'); }
       else if (E.state === 'tell') { if (E.t < T.tell * .65) turn(3.5); if (E.t >= T.tell) { go('thrust'); E.vel.set(Math.sin(E.yaw), 0, Math.cos(E.yaw)); if (type === 'teapot') pour(); } }
       else if (E.state === 'thrust') {
@@ -66,11 +68,12 @@ export function installBeasts(G, F) {
     function aim() { const P = G.player; at.copy(P.pos).addScaledVector(P.vel, .55); const y = walkable(at.x, at.z); at.y = (y ?? pos.y) + .04; mark ??= ringMesh(); mark.position.copy(at); mark.visible = true; }
     function pour() { G.addEntity(tea(pos.clone().setY(pos.y + 1.1), at.clone(), mark)); mark = null; }
     function frame() {
-      if (E.dead) return; object.rotation.y = E.yaw; object.position.y = pos.y; const s = E.state, k = s === 'tell' ? E.t / T.tell : s === 'thrust' ? E.t / T.strike : s === 'recover' ? E.t / T.recover : s === 'stagger' ? E.t / 1.7 : s === 'sidestep' ? E.t / .3 : s === 'plant' ? Math.min(1, E.t / .15) : 0;
+      print?.frame(awake); if (E.dead) return; object.rotation.y = E.yaw; object.position.y = pos.y; const s = E.state, k = s === 'tell' ? E.t / T.tell : s === 'thrust' ? E.t / T.strike : s === 'recover' ? E.t / T.recover : s === 'stagger' ? E.t / 1.7 : s === 'sidestep' ? E.t / .3 : s === 'plant' ? Math.min(1, E.t / .15) : 0;
       model.set({ anim: type === 'tiger' && s === 'thrust' ? 'pounce' : s, k: clamp(k, 0, 1), t: E.t, dir: G.player.pos, speed: s === 'march' ? T.walk : 0, side: stepDir, tell: s === 'tell' ? 1 : 0 });
     }
+    const print = type === 'teapot' ? null : facing(G, E, { dancer: 3.14, tiger: .99, gnome: .99 }[type]); object.scale.setScalar(1.18);
     F.list.add(E); if (awake) go('march'); frame();
-    return { object, ctl: E, step, frame, dispose() { F.list.delete(E); if (E.token) F.tokens = Math.max(0, F.tokens - 1); E.dead = true; if (mark) G.scene.remove(mark); model.dispose?.(); } };
+    return { object, ctl: E, step, frame, dispose() { F.list.delete(E); if (E.token) F.tokens = Math.max(0, F.tokens - 1); E.dead = true; if (mark) G.scene.remove(mark); print?.dispose(); model.dispose?.(); } };
   }
   const flat = () => flat.m ??= new THREE.MeshBasicMaterial({ color: TELL }), geoR = new THREE.RingGeometry(1.15, 1.4, 28).rotateX(-Math.PI / 2), geoD = new THREE.CircleGeometry(1.35, 24).rotateX(-Math.PI / 2), geoB = new THREE.SphereGeometry(.26, 10, 8);
   function ringMesh() { const m = new THREE.Mesh(geoR, flat()); G.scene.add(m); return m; }

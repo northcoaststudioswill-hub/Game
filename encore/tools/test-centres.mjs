@@ -8,7 +8,7 @@ for (const f of process.argv[3] ? [+process.argv[3]] : [0, 1, 2, 3]) { const g =
       if (f === 0) run(V(C.x + [0, 4, -4, 2, -2, 0][k], .1, C.z + 15), V(C.x + [1.7, -.5, .5, 2.4, -2.4, 0][k], 0, C.z), 1.6);
       if (f === 1) { const z = C.z + (k % 2 ? 5 : -5), x = k % 2 ? -1 : 1; run(V(C.x + (k % 2 ? 13 : -13) * 1, C.y + .1, z), V(C.x + (k % 2 ? -13 : 13), C.y, z), 1.5); }
       if (f === 2) run(V(C.x + (k % 2 ? 11 : 0), C.y + .1, C.z + (k % 2 ? 0 : 11)), C, 1.5);
-      if (f === 3) { const L = G.stock.items.filter(i => i.tag === 'centre3line' && i.alive).sort((a, b) => b.pos.distanceTo(C) - a.pos.distanceTo(C)), o = L[0]; if (o) { const d = o.pos.clone().sub(C).setY(0).normalize(); run(o.pos.clone().addScaledVector(d, 11).setY(C.y + .1), o.pos, 1); } }
+      if (f === 3) { const L = G.stock.items.filter(i => i.tag === 'centre3line' && i.type === 'lamp_tall' && i.alive).sort((a, b) => Math.abs(b.pos.x) - Math.abs(a.pos.x)), o = L[0]; if (o) { const d = o.pos.clone().sub(C).setY(0).normalize(); run(o.pos.clone().addScaledVector(d, 8).setY(C.y + .1), o.pos, .8); } }
       G.test.run(3.5, {}, 60, () => { R.t += 1 / 60; return !R.broken; }); } G.test.run(.5); return { ...R, left: G.stock.left('centre' + f), at: P0() }; function P0() { return G.player.pos.toArray().map(v => +v.toFixed(1)); } }, f);
   ok(['pyramid', 'carousel', 'glasshouse', 'great clock'][f], r.broken, r); if (shots) await g.shot('Knox-cent' + f); const er = await g.eval(() => G.errors.slice(0, 3)); if (er.length) console.log(er); await g.close(); }
 console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exitCode = bad ? 1 : 0;
