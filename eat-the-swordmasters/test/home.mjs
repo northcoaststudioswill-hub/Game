@@ -62,13 +62,16 @@ if (part('lose')) {
   await adv(p, 30);
   await p.evaluate(() => {
     const s = __ets.sim;
+    // whoever has been eaten may have been the last of them, and nobody falls in a room that they have won
+    if (((window.was = s.state), s.state !== 'fight' || !s.enemies.some((e) => s.alive(e))))
+      ((s.state = 'fight'), s.spawn('skit', 6, 5));
     s.p.hp = 1;
     s.p.inv = 0;
     s.p.st = 'free';
     s.damage(50, 0, false);
     adv(100);
   });
-  ok('fell', (await st(p)).panel === 'dead');
+  ok('fell', (await st(p)).panel === 'dead', await p.evaluate(() => window.was));
   await p.waitForTimeout(400);
   await p.click('#b-dquit');
   await adv(p, 80);
