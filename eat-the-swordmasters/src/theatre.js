@@ -4,6 +4,7 @@ import { Reel } from './replay.js';
 import { clamp, damp } from './gfx.js';
 import { el, icon } from './ringui.js';
 import { mmss } from './ringui.js';
+import { called } from './sofa.js';
 const SPEEDS = [0.25, 0.5, 1, 2],
   VIEWS = ['close', 'fight', 'free'],
   VNAME = { close: 'Close', fight: 'As it was', free: 'Look around' },
@@ -176,15 +177,27 @@ export class Theatre {
     if (this.o.peek) {
       b.append(
         el('div', 'tp-n d', 'Again'),
-        but(null, 'Enough', () => this.leave(), 'Enough'),
+        called(
+          but(null, 'Enough', () => this.leave(), 'Enough'),
+          'ok',
+        ),
       );
       b.className = 'peek';
       document.body.append(b);
       return;
     }
-    this.play = but('play', 'Play or pause', () => this.toggle());
-    this.spd = but(null, 'Speed', () => ((this.sp = (this.sp + 1) % SPEEDS.length), this.buttons()), '');
-    this.vw = but(null, 'Where to stand', () => this.look(VIEWS[(VIEWS.indexOf(this.view) + 1) % 3]), '');
+    this.play = called(
+      but('play', 'Play or pause', () => this.toggle()),
+      'ok',
+    );
+    this.spd = called(
+      but(null, 'Speed', () => ((this.sp = (this.sp + 1) % SPEEDS.length), this.buttons()), ''),
+      'swap',
+    );
+    this.vw = called(
+      but(null, 'Where to stand', () => this.look(VIEWS[(VIEWS.indexOf(this.view) + 1) % 3]), ''),
+      'tech',
+    );
     this.rg = el('input');
     Object.assign(this.rg, { type: 'range', min: 0, max: this.d.n, step: 1, value: 0 });
     this.rg.setAttribute('aria-label', 'Where in the fight');
@@ -204,13 +217,29 @@ export class Theatre {
     const row = el('div', 'tp-r');
     row.append(
       this.play,
-      but('back', 'One step back', () => this.by(-1)),
-      but('on', 'One step on', () => this.by(1)),
+      called(
+        but('back', 'One step back', () => this.by(-1)),
+        14,
+      ),
+      called(
+        but('on', 'One step on', () => this.by(1)),
+        15,
+      ),
       this.spd,
       this.vw,
       this.tm,
-      ...(R.has('album') || R.g.watched > 0 ? [but('photo', 'Make a picture', () => R.album.open(), 'Picture')] : []),
-      but(null, 'Done', () => this.leave(), 'Done'),
+      ...((this.pics = R.has('album') || R.g.watched > 0)
+        ? [
+            called(
+              but('photo', 'Make a picture', () => R.album.open(), 'Picture'),
+              'atk',
+            ),
+          ]
+        : []),
+      called(
+        but(null, 'Done', () => this.leave(), 'Done'),
+        'back',
+      ),
     );
     const n = el('div', 'tp-n d', this.R.on.name);
     b.append(n, line, row);
@@ -308,6 +337,7 @@ export class Theatre {
       return true;
     }
     if (i.pause || i.back) return (this.leave(), true);
+    if (i.atk && this.pics && this.c.device() === 'pad') return ((i.atk = false), this.R.album.open(), true);
     if (i.ok || i.guardP) this.toggle();
     // left and right step through it when it is stopped; otherwise they are for looking about
     if (i.nav === 'l' || i.nav === 'r') this.by((i.nav === 'l' ? -1 : 1) * (this.frozen ? 1 : 120));

@@ -201,6 +201,11 @@ export class Menu {
       ...more.map(([a, t, fn]) => key(dev === 'touch' ? '' : a === 'tech' ? (dev === 'kb' ? 'T' : L.tech) : dev === 'kb' ? 'R' : L.swap, t, () => (fn(), this.c.A.play('ui')))), // prettier-ignore
     );
     if (this.d.backId) down.id = this.d.backId;
+    // and at both ends of the names of the pages, the two that turn them
+    const T = $('mn-tabs').dataset,
+      two = dev === 'pad' && this.tabs().length > 1;
+    T.l = two ? I.picOf(4) : '';
+    T.r = two ? I.picOf(5) : '';
     this.fdev = dev;
   }
   // whatever is picked decides who is standing there

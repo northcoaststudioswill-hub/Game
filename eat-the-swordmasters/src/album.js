@@ -233,10 +233,18 @@ export class Album {
       if (i.pause || i.back) this.R.ui.photoBack();
       return true;
     }
+    // with a pad the right stick is a hand on the picture, and the left one goes on choosing (sofa.js)
+    const b = i.raw,
+      w = 460 * dt;
+    if (b) {
+      if (i.turn || i.look) this.move(b[4] ? { slide: [-i.turn * w, -i.look * w] } : { turn: [-i.turn * w, i.look * w] });
+      if (b[6] !== b[7]) this.move({ zoom: Math.exp((b[6] ? 1.3 : -1.3) * dt) });
+      i.turn = i.look = 0;
+    }
     const v = 420 * dt,
       a = document.activeElement,
       typing = a && a.tagName === 'INPUT';
-    if (!typing && this.c.device() !== 'touch' && (Math.abs(i.mx) > 0.2 || Math.abs(i.mz) > 0.2) && !(a && a.closest && a.closest('#ph .opts'))) this.move({ turn: [-i.mx * v, i.mz * v] }); // prettier-ignore
+    if (!typing && this.c.device() === 'kb' && (Math.abs(i.mx) > 0.2 || Math.abs(i.mz) > 0.2) && !(a && a.closest && a.closest('#ph .opts'))) this.move({ turn: [-i.mx * v, i.mz * v] }); // prettier-ignore
     if (i.pause || (i.back && !typing)) this.close();
     i.pause = i.back = false;
     return true;

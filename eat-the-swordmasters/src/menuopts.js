@@ -176,7 +176,7 @@ export class Options {
     try {
       await (v ? document.documentElement.requestFullscreen() : document.exitFullscreen());
     } catch (e) {
-      this.cap('This window is not allowed to fill the screen. Your browser may have a button that can.');
+      this.cap(this.c.I.device === 'pad' ? 'A browser will not do that for a pad. F11 on the keyboard does it, or pressing this with a mouse.' : 'This window is not allowed to fill the screen. Your browser may have a button that can.'); // prettier-ignore
     }
     this.sync();
   }

@@ -92,8 +92,12 @@ export function start() {
     Smp.open(E.ac);
   } catch (e) {
     E = null;
+    mute = 1; // there is not going to be any
   }
 }
+let mute = 0;
+// it has been asked to start, and the browser has not let it
+export const asleep = () => (!E && !mute) || (!!E && !off && E.ac.state !== 'running' && !want.away);
 // this life of the page is over (shipshell.js): give the machine its sound back
 export function bye() {
   if (E) E.ac.close().catch(() => {});

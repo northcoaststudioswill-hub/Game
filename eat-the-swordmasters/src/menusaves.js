@@ -187,7 +187,10 @@ export function savesScreen(F) {
       moved(n);
     }, { id: 'sv-put', snd: 'ok' }); // prettier-ignore
     go.disabled = true;
-    t.placeholder = 'Paste it here. It starts with EATS1.';
+    t.placeholder =
+      c.I.device === 'pad'
+        ? 'Press this to paste it, or to spell it. It starts with EATS1.'
+        : 'Paste it here. It starts with EATS1.';
     t.setAttribute('aria-label', 'A save, as text');
     t.setAttribute('autocapitalize', 'off');
     t.spellcheck = false;
@@ -204,7 +207,7 @@ export function savesScreen(F) {
       ms,
       menu.line(
         go,
-        menu.btn('choose', 'Choose a file', () => file.click(), { c: 'alt' }),
+        menu.btn('choose', 'Choose a file', () => (c.I.device === 'pad' ? (ms.textContent = 'Files belong to the browser, and it only opens them for a mouse or a key. Press this with one of those.') : file.click()), { c: 'alt' }), // prettier-ignore
         file,
       ),
     );

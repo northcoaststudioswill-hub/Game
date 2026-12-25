@@ -217,7 +217,13 @@ export function firstScreen(F) {
     body(box) {
       const s = step(),
         dev = I.device,
-        ready = s ? '' : dev === 'kb' ? 'Enter, when you are ready' : dev === 'pad' ? 'Menu, when you are ready' : '';
+        ready = s
+          ? ''
+          : dev === 'kb'
+            ? 'Enter, when you are ready'
+            : dev === 'pad'
+              ? `${I.LABEL.pad.pause} when you are ready`
+              : '';
       const top = el('div', 'frgo');
       top.append(menu.word('next', s === 2 ? 'Into the water' : 'Go on', () => go(1), { small: ready, first: 1, id: 'fr-next' }));
       box.append(top);

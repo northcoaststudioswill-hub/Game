@@ -26,6 +26,8 @@ export const inp = {
   any: false,
   tab: 0, // in a menu: the page before or after
   turn: 0, // in a menu: the other stick, for turning somebody round
+  look: 0, // and up and down on it, for reading on (sofa.js)
+  raw: null, // every button of the pad, down or not, by its place: for what is only true in a menu (sofa.js, album.js)
   key: null, // in a menu: which key it was, by its place
   smart: false, // one thumb: a tap, which is a cut or a parry depending on what is coming (firstplay.js)
 };
@@ -507,6 +509,8 @@ export function poll(toWorld) {
   inp.aim = null;
   if (device === 'kb' && mouse && performance.now() - mouseT < 4000) inp.aim = toWorld(mouse[0], mouse[1]);
   const gps = padsOf();
+  inp.raw = null;
+  inp.look = 0;
   // the one somebody has just touched. Some machines have a pad that is not a pad, and it comes first
   let gp = gps.find((g) => g.index === padAt) || gps[0];
   for (const g of gps) {
@@ -554,6 +558,8 @@ export function poll(toWorld) {
       if (e(BACK[madeBy()])) inp.back = true;
       inp.tab = e(4) ? -1 : e(5) ? 1 : inp.tab;
       inp.turn = Math.abs(rx) > 0.25 ? rx : 0;
+      inp.look = Math.abs(ry) > 0.25 ? ry : 0;
+      inp.raw = b;
       if (b.some((v, i) => v && !padPrev[i])) inp.any = true;
       const now = performance.now();
       if (Math.hypot(x, z) > 0.6) {

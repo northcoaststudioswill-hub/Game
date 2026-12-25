@@ -7,6 +7,7 @@ import { nameOf } from './ringside.js';
 import { icon, pips } from './ringui.js';
 import { bout } from './menubout.js';
 import { el } from './menu.js';
+import { called } from './sofa.js';
 const SPEED = [[0.5, 'Half'], [0.75, 'Three quarters'], [1, 'Full']], // prettier-ignore
   who = (k) => (MASTERS[k] || k === 'pell' ? nameOf(k) : FOE[k].name);
 export class Yard {
@@ -253,6 +254,7 @@ export class Yard {
         if (say) q.setAttribute('aria-label', say);
         return q;
       },
+      no = (q) => (q.classList.add('pa-no'), q), // it is on the page behind Change, and there is no button of a pad left over for it
       set = () => {
         const R = ring.c.sim().R,
           q = L.find((w) => w.i === f.str),
@@ -272,9 +274,9 @@ export class Yard {
     low0.id = 'coach';
     const pick = el('div', 'pickb');
     if (!f.s.tw.still && L.length)
-      pick.append(b('‹', () => turn(-1), 'The one before'), mid, b('›', () => turn(1), 'The next one')); // prettier-ignore
+      pick.append(no(b('‹', () => turn(-1), 'The one before')), mid, (this.c.ring.c.sim().p.techs.length > 1 ? no : (q) => called(q, 'swap'))(b('›', () => turn(1), 'The next one'))); // prettier-ignore
     else pick.append(mid);
-    bar.append(pick, sp, b('Again', () => ring.stand(f), 'From the beginning'), b('Change', () => this.hold()), b('Leave', () => this.leave())); // prettier-ignore
+    bar.append(pick, no(sp), no(b('Again', () => ring.stand(f), 'From the beginning')), called(b('Change', () => this.hold()), 'pause'), no(b('Leave', () => this.leave()))); // prettier-ignore
     const w = el('b'),
       d = el('u'),
       cv = el('canvas'),
