@@ -217,4 +217,22 @@ function page(k) {
   d.body.append(x);
   delete d.body.dataset.panel;
   row.firstChild.focus();
+  // nothing else is running, and somebody may have nothing but a pad: the cross or the stick goes along, and any of the four under a thumb presses
+  let held = 9;
+  const pad = () => {
+    if (!x.isConnected) return;
+    own.set(pad, 60);
+    let g;
+    try {
+      g = [...navigator.getGamepads()].find((q) => q && q.connected && q.buttons.length > 9);
+    } catch (e) {}
+    if (!g) return;
+    const b = (i) => g.buttons[i] && g.buttons[i].pressed,
+      v = b(15) || b(13) || g.axes[0] > 0.6 ? 1 : b(14) || b(12) || g.axes[0] < -0.6 ? -1 : [0, 1, 2, 3].some(b) ? 5 : 0,
+      L = [...row.children],
+      at = Math.max(0, L.indexOf(d.activeElement));
+    if (v && !held) v === 5 ? L[at].click() : L[(at + v + L.length) % L.length].focus();
+    held = v;
+  };
+  pad();
 }

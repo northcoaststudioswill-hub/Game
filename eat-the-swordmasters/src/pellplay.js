@@ -1119,9 +1119,9 @@ export class PellPlay {
       if (c.getMode() !== 'dead') return;
       const s = this.sim.stats,
         w = ['gold', 'red', 'early'].sort((a, b) => s[b] - s[a])[0],
-        L = document.body.dataset.dev === 'touch' ? { guard: 'Catch', dash: 'Hop' } : c.label(),
+        L = () => (document.body.dataset.dev === 'touch' ? { guard: 'Catch', dash: 'Hop' } : c.label()),
         easy = run.fell >= 3 && run.diff !== 'tide',
-        why = easy ? 'It could be gentler. Nobody up there would know.' : run.fell > 1 && s[w] ? T.FELLAT[w].replace('{guard}', L.guard).replace('{dash}', L.dash) : T.FELL[(run.deaths - 1) % 3]; // prettier-ignore
+        why = easy ? 'It could be gentler. Nobody up there would know.' : run.fell > 1 && s[w] ? () => T.FELLAT[w].replace('{guard}', L().guard).replace('{dash}', L().dash) : T.FELL[(run.deaths - 1) % 3]; // prettier-ignore
       c.held().fell({ who: this.sim.foe ? this.sim.foe.k : null, pell: 1, n: run.deaths, sub: 'Over you go', easy, why });
     }, 1200);
   }
@@ -1665,7 +1665,7 @@ export class PellPlay {
         seams,
         tw,
         aw,
-        touch,
+        touch || c.label().tech,
         kept,
         p.pell.button,
       ].join();

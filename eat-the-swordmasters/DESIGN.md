@@ -226,6 +226,22 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
 - A page with little on it is `slim`, so that the picture has the room and not the paper.
 - `panel` is 'menu' for all of them, and `__ets.at` is which one it is. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
+## A pad and nothing else (`sofa*.js`)
+
+Somebody is on a sofa, three metres from the picture, with no keyboard and no mouse. From the first launch to the last ending they never need one, and always know what to press.
+
+- `sofa.nav()` moves about on everything that has buttons on it, for the arrows of a keyboard as well: it looks at where things are drawn. It stops at the edges; along the names of the pages, left and right
+  turn them. What stays along an edge (`STUCK`) comes after what goes by. The other stick reads on (`inp.look`). If what was chosen has been read past, the next press goes on from what can be seen, and A brings it back first.
+- `#pa-cur` is the frame, drawn over whatever has the focus, with the button that presses it on its corner. So a new page needs nothing: any `button`, `input` or `textarea` with a `tabIndex` of 0 can be got to, is framed, and
+  says A. If something goes from under somebody they are put on the nearest thing to it. Never give the focus to anything that is not there to be seen.
+- A button that is over a fight and not on a page: `called(button, 'tech')`, or a number for a button by its place. Its picture is put on it, and is right whatever happens. Then answer to it yourself (`theatre.js` keys).
+- Words that depend on what is in somebody's hands: `live(el, () => words)`. A page with a `kbd` or a picture of a button on it is drawn again by itself when that changes; `first.tell()` takes a function for either half.
+  Never keep the name of a button in a string that outlives the frame.
+- Words to spell: any text box, by pressing A on it. `#pa-keys` writes into it and sends it `input`, so the page does not know the difference.
+- What a browser will not do for a pad is said once, in one line (`sofa.say(k, f, over)`), and never pretended: sound before a key or a click, filling the screen, choosing a file, reading what was copied.
+- Pressing with the raw button (`inp.raw`, which are down, by place) is for things that only exist in one spot: letters, a picture being made. Everything else goes by action, or it does not follow what somebody has chosen.
+- `test/sofa.mjs`: add a page to `PAGES` in `test/sofalib.mjs`, and where B goes from it to `NAMES`, and it is walked all over.
+
 ## The shore has a map: ask it for a place
 
 `src/firstplots.js` is where everything on the shore stands. It is a long island now, the camera goes with you, and it is only as big as the people on it.

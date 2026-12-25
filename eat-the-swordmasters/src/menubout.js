@@ -7,6 +7,7 @@
 //   bars         how much of them there is, over their head
 //   alone        there is nobody else          home 0: you do not go back to where you were
 //   on(v, b)     what has happened. Give back true and nothing is seen or heard of it       rate, glint, win, loud, drill (0: they can be beaten)
+import { live } from './sofa.js';
 import * as THREE from 'three';
 import { FX, V, TAU, clamp, damp, C } from './gfx.js';
 import { RIGS, Squid, INKCOL } from './rigs.js';
@@ -141,9 +142,8 @@ export class Bout {
   }
   // the button, over your head, for as long as it matters. k: an action, w: what it is called
   say(k, w, T = 0.7) {
-    const L = I.LABEL[I.device];
-    this.now.firstChild.textContent = I.device === 'touch' ? '' : L[k];
-    this.now.lastChild.textContent = I.device === 'touch' ? L[k] : w;
+    live(this.now.firstChild, () => (I.device === 'touch' ? '' : I.LABEL[I.device][k]));
+    live(this.now.lastChild, () => (I.device === 'touch' ? I.LABEL.touch[k] : w));
     this.now.className = 'setnow on ' + k;
     this.sayT = this.t + T;
   }

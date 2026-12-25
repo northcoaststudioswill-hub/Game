@@ -126,7 +126,7 @@ export function overScreens(H) {
         st = H.strip(w),
         b = el('div', 'heldfar');
       if (st) b.append(st);
-      const p = el('p', 'heldwhy', a.why || '');
+      const p = el('p', 'heldwhy', (typeof a.why === 'function' ? a.why() : a.why) || '');
       p.id = 'dead-p';
       p.hidden = !a.why;
       box.append(a.who ? q : el('p', 'heldsaid', line), p, W, b);

@@ -296,8 +296,7 @@ export class First {
       L = I.LABEL[I.device],
       n = $('now');
     this.hold = { id, k: s.k, e, hard, t: 0 };
-    n.querySelector('i').textContent = I.device === 'touch' ? '' : L[s.k];
-    n.querySelector('u').textContent = I.device === 'touch' && I.feel.one ? L[s.k] : s.now;
+    this.paPress(s);
     n.className = 'on' + (s.red ? ' red' : '');
     document.body.dataset.now = s.k;
     this.air.stop();
@@ -344,33 +343,47 @@ export class First {
     if (s.now) return this.begin(s.id, s.e || sim.enemies.find((e) => e.st === 'broken' && !e.bit));
     if (SAY[s.id].all) return this.keys(0);
     const q = SAY[s.id];
-    this.tell(q.k && I.device !== 'touch' ? I.LABEL[I.device][q.k] : '', q.t, 0, q.k);
+    this.tell(() => (q.k && I.device !== 'touch' ? I.LABEL[I.device][q.k] : ''), q.t, 0, q.k);
   }
-  // k: the button it is about, which lights up on glass
+  // k: the button it is about, which lights up on glass. key and text may be ways of finding out, because what is in somebody's hands can change
   tell(key, text, T, k) {
-    const e = $('tip');
+    const e = $('tip'),
+      say = (t) => (typeof t === 'function' ? t() : t),
+      put = () => (($('tip-k').textContent = say(key)), ($('tip-t').textContent = say(text)));
     this.air.put(
       'tip',
-      text,
-      T || reading(text) + 0.8,
+      say(text),
+      T || reading(say(text)) + 0.8,
       () => {
-        $('tip-k').textContent = key;
-        $('tip-t').textContent = text;
+        put();
+        this.paTip = put;
         e.className = 'on told';
         if (k) document.body.dataset.tell = k;
-        this.c.say([text, key].filter(Boolean).join('. '));
+        this.c.say([say(text), say(key)].filter(Boolean).join('. '));
       },
-      () => ((e.className = ''), delete document.body.dataset.tell),
+      () => ((e.className = ''), (this.paTip = null), delete document.body.dataset.tell),
       1,
     );
   }
+  // somebody has put one thing down and picked another up, and this is still on the screen
+  paAgain() {
+    if (this.paTip) this.paTip();
+    if (this.hold) this.paPress(SAY[this.hold.id]);
+  }
+  paPress(s) {
+    const L = I.LABEL[I.device],
+      n = $('now');
+    n.querySelector('i').textContent = I.device === 'touch' ? '' : L[s.k];
+    n.querySelector('u').textContent = I.device === 'touch' && I.feel.one ? L[s.k] : s.now;
+  }
   // which button is which, all four, for a few seconds
   keys(wait) {
-    const L = I.LABEL[I.device],
-      t =
-        I.device === 'touch'
-          ? 'Gold: parry as it lands. Red: dash'
-          : `${L.atk} cuts. ${L.guard} parries gold. ${L.dash} dashes red`;
+    const t = () => {
+      const L = I.LABEL[I.device];
+      return I.device === 'touch'
+        ? 'Gold: parry as it lands. Red: dash'
+        : `${L.atk} cuts. ${L.guard} parries gold. ${L.dash} dashes red`;
+    };
     this.c.later(() => this.c.mode() === 'fight' && this.tell('', t, 5), wait * 1000);
   }
   // on the pause sheet, first of all: which button is which, for whoever has just forgotten
@@ -402,15 +415,16 @@ export class First {
   }
   why() {
     const k = blame(this.c.sim(), this.watch),
-      L = I.LABEL[I.device];
+      L = () => I.LABEL[I.device];
     return !k
       ? ''
-      : {
-          gold: `Mostly gold ones. ${L.guard}, as it lands and not as it glints.`,
-          red: `Mostly red ones. Red cannot be turned away. ${L.dash}, and be somewhere else.`,
-          early: 'Your sword was up too soon. Wait for it to land.',
-          greed: 'It hits back when you cut and it is ready. Let it swing, then cut.',
-        }[k];
+      : () =>
+          ({
+            gold: `Mostly gold ones. ${L().guard}, as it lands and not as it glints.`,
+            red: `Mostly red ones. Red cannot be turned away. ${L().dash}, and be somewhere else.`,
+            early: 'Your sword was up too soon. Wait for it to land.',
+            greed: 'It hits back when you cut and it is ready. Let it swing, then cut.',
+          })[k];
   }
 
   // ---------------------------------------------------------- the lesson

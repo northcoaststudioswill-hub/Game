@@ -30,6 +30,8 @@ export const inp = {
   any: false,
   tab: 0, // in a menu: the page before or after
   turn: 0, // in a menu: the other stick, for turning somebody round
+  look: 0, // and up and down on it, for reading on (sofa.js)
+  raw: null, // every button of the pad, down or not, by its place: for what is only true in a menu (sofa.js, album.js)
   key: null, // in a menu: which key it was, by its place
   smart: false, // one thumb: a tap, which is a cut or a parry depending on what is coming (firstplay.js)
 };
@@ -678,7 +680,8 @@ export function poll(toWorld) {
   if (device === 'kb' && mouse && performance.now() - mouseT < 4000) inp.aim = toWorld(mouse[0], mouse[1]);
   peek();
   const P = readPads();
-  inp.turn = 0;
+  inp.turn = inp.look = 0;
+  inp.raw = null;
   if (!P && device === 'pad') padGuard = hold.guard = false;
   if (P && device === 'pad') {
     const { r, hits } = P,
@@ -687,6 +690,7 @@ export function poll(toWorld) {
       o = feel.stick ? r.l : r.r,
       mine = [...YES, ...NO, PREV, NEXT]; // what a page has a use for already
     held = r.b.map((v, i) => v || !!hits[i]); // down and up again since we last looked is still a press
+    inp.raw = held;
     [x, z] = walk(r, held, page);
     const rx = o.x - o.cx,
       ry = o.y - o.cy;
@@ -711,7 +715,7 @@ export function poll(toWorld) {
     if (YES.some((i) => e(i) && (page || i < 4))) inp.ok = true;
     if (NO.some((i) => e(i) && (page || i < 4))) inp.back = true;
     inp.tab = e(PREV) ? -1 : e(NEXT) ? 1 : inp.tab;
-    if (o.far > 0.25) inp.turn = rx;
+    if (o.far > 0.25) ((inp.turn = rx), (inp.look = ry));
     if (hits.length) inp.any = true;
     const now = performance.now(),
       l = Math.hypot(x, z),

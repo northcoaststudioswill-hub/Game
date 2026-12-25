@@ -1,5 +1,6 @@
 // Every panel and strip that belongs to the ring. ringside.js decides; this draws. The styles are here too, so index.html stays small.
-import { holdOn } from './input.js';
+import * as I from './input.js';
+import { live } from './sofa.js';
 import { MASTERS, BLADES, TECHS, LESSONS, ENEMIES, HUNTER } from './data.js';
 import { INKCOL, RIGS } from './rigs.js';
 import { phrase, match, fusesOf } from './ring.js';
@@ -58,7 +59,7 @@ const CSS = `
 .phr{display:inline-flex;gap:5px;align-items:center;vertical-align:middle}.phr i{width:16px;height:16px;border-radius:50%;background:var(--gold);border:3px solid var(--ink);flex:none}.phr .red{border-radius:0;background:var(--red);rotate:45deg;scale:.86;margin:0 2px}.phr .feint{background:none;border-style:dashed}.phr .shot{width:11px;height:11px}.phr .wave{background:none;border-color:#d89400;box-shadow:inset 0 0 0 3px var(--cream),0 0 0 2px var(--ink)}.phr .zone{border-radius:0;background:var(--red);height:9px;width:18px;border-width:2px}
 
 .mks{display:inline-flex;gap:4px}.mks i{width:15px;height:15px;border:3px solid var(--ink);rotate:45deg;background:#fff}.mks .on{background:var(--gold)}
-#tape{position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:clamp(8px,2vh,18px);width:min(900px,calc(100vw - 20px));background:var(--ink);color:var(--cream);padding:9px 14px 11px;display:grid;gap:5px}#tape .tp-n{position:absolute;left:0;bottom:100%;background:var(--cream);color:var(--ink);font-size:20px;padding:4px 14px 8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tape.peek{width:auto;display:flex;align-items:center;gap:14px;background:none;padding:0;left:auto;right:20px;transform:none}#tape.peek .tp-n{position:static}#tape.peek .tpb{background:var(--ink);padding:0 18px}
+#tape{opacity:.999;position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:clamp(8px,2vh,18px);width:min(900px,calc(100vw - 20px));background:var(--ink);color:var(--cream);padding:9px 14px 11px;display:grid;gap:5px}#tape .tp-n{position:absolute;left:0;bottom:100%;background:var(--cream);color:var(--ink);font-size:20px;padding:4px 14px 8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tape.peek{width:auto;display:flex;align-items:center;gap:14px;background:none;padding:0;left:auto;right:20px;transform:none}#tape.peek .tp-n{position:static}#tape.peek .tpb{background:var(--ink);padding:0 18px}
 .tp-r{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tpb{min-height:44px;min-width:44px;padding:0 11px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;justify-content:center;color:var(--cream)}.tpb:hover,.tpb:focus-visible{background:var(--red)}.tpb svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:3;stroke-linejoin:round}.tp-t{margin-left:auto;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;padding:0 8px}
 .tp-l{position:relative;height:30px}.tp-l input{position:absolute;inset:0;width:100%;height:30px;margin:0;accent-color:var(--gold);cursor:pointer;opacity:1;background:none;-webkit-appearance:none;appearance:none}.tp-l input::-webkit-slider-runnable-track{height:6px;background:color-mix(in srgb,var(--cream) 38%,transparent)}.tp-l input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:28px;margin-top:-11px;background:var(--cream);border:0;border-radius:0}.tp-l input::-moz-range-track{height:6px;background:color-mix(in srgb,var(--cream) 38%,transparent)}.tp-l input::-moz-range-thumb{width:14px;height:28px;background:var(--cream);border:0;border-radius:0}.tp-k{position:absolute;left:7px;right:7px;top:0;bottom:0}.tp-k i{position:absolute;width:3px;margin-left:-1px;bottom:19px;height:7px;background:var(--gold)}.tp-k .hurt{background:var(--red);bottom:auto;top:19px;height:7px}.tp-k .slip{background:#7de3ff}.tp-k .break,.tp-k .kneel,.tp-k .dead,.tp-k .phase{height:11px;width:5px;background:#fff}
 body[data-tape] :is(.tb,#t-pause,#boss,#free,#nub,#prog){visibility:hidden}body[data-tape=on] #ban,body[data-panel=ph] #tape{display:none}body[data-tape]:not([data-view=fight]) :is(#hud,#floats,#chain){visibility:hidden}
@@ -577,7 +578,9 @@ export class Panels {
       }
       if (g) g.style.left = `${(e ? Math.max(0, e.hp / e.max) : 0) * 100}%`;
     }
-    const B = this.bubs || [];
+    const B = this.bubs || [],
+      bar = $('dril'),
+      top = B.length && bar ? bar.getBoundingClientRect().bottom + 6 : 6; // under what is written along the top
     for (let i = B.length - 1; i >= 0; i--) {
       const b = B[i];
       if ((b.T -= dt) <= 0 || b.who.st === 'dead') {
@@ -588,7 +591,7 @@ export class Panels {
       const p = this.c.proj(b.who.x, 3.7, b.who.z),
         w = b.e.offsetWidth,
         h = b.e.offsetHeight;
-      b.e.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, p[0] - w / 2))}px,${Math.max(6, p[1] - h)}px)`;
+      b.e.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, p[0] - w / 2))}px,${Math.max(top, p[1] - h)}px)`;
     }
   }
   // ------------------------------------------------------------ composing a picture
@@ -648,7 +651,7 @@ export class Panels {
       ib('Tilt left', 'Tilt left', () => tilt(-0.05)), ib('Tilt right', 'Tilt right', () => tilt(0.05)),
       ib('Start over', 'Start over', () => (Object.assign(A.k, A.home), (A.dirty = 1))),
     ); // prettier-ignore
-    mv.append(el('h3', '', 'The moment'), mr, el('p', 'mnote', this.c.device() === 'touch' ? 'Drag to walk round it. Two fingers to slide and come closer.' : 'Drag to walk round it, right drag to slide, wheel to come closer.')); // prettier-ignore
+    mv.append(el('h3', '', 'The moment'), mr, live(el('p', 'mnote'), () => ({ touch: 'Drag to walk round it. Two fingers to slide and come closer.', kb: 'Drag to walk round it, right drag to slide, wheel to come closer.', pad: `${I.picOf(I.feel.stick ? 17 : 18)} to walk round it, and with ${I.picOf(4)} held, to slide. ${I.picOf(7)} comes closer and ${I.picOf(6)} goes back.` })[this.c.device()])); // prettier-ignore
     const row = el('div', 'mline');
     row.append(
       this.btn('mbtn', 'Print it', () => this.printed(), { first: 1, snd: 'ok' }),
@@ -662,7 +665,7 @@ export class Panels {
     let pinch = 0;
     st.onpointerdown = (e) => {
       if (A.shot) return;
-      holdOn(st, e.pointerId);
+      I.holdOn(st, e.pointerId);
       P.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button });
     };
     st.onpointermove = (e) => {
@@ -702,12 +705,10 @@ export class Panels {
     im.src = s.src;
     im.alt = s.title || 'A picture of a fight';
     st.replaceChildren(im);
-    const ms = el(
-      'p',
-      'say',
-      this.c.device() === 'touch' ? 'Press and hold the picture to keep it.' : 'Right click the picture to save it or copy it.',
-    );
+    const ms = live(el('p', 'say'), () =>
+      ({ touch: 'Press and hold the picture to keep it.', kb: 'Right click the picture to save it or copy it.', pad: 'Hang it up and it will be on the shore. To save it as a file takes a mouse.' })[this.c.device()]); // prettier-ignore
     const hang = this.btn('mbtn', 'Hang it up', () => {
+      delete ms.dataset.paf;
       const ok = A.hang();
       hang.disabled = true;
       hang.textContent = ok ? 'On the line' : 'Until you leave';
@@ -715,6 +716,7 @@ export class Panels {
     }, { first: 1, snd: 'ok' }); // prettier-ignore
     const cp = this.btn('mbtn setalt', 'Copy it', async () => {
       const r = await copyPicture(s.cv, s.src);
+      delete ms.dataset.paf;
       ms.textContent = r === 'yes' ? 'Copied. Paste it anywhere.' : r === 'page' ? 'Copied, the old way. It will paste into a letter or a document, but not into everything. If it does not, use the picture itself.' : 'It would not copy. Hold or right click the picture itself, and keep it from there.'; // prettier-ignore
     });
     const row = el('div', 'mline');

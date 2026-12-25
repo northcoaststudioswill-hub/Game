@@ -173,7 +173,7 @@ export class Menu {
     box.scrollTop = t.y || 0;
     this.foot();
     this.was = null;
-    const f = (t.k && box.querySelector(`[data-k="${CSS_(t.k)}"]`)) || this.first();
+    const f = (t.k && box.querySelector(`[data-k="${CSS_(t.k)}"]`)) || this.first() || on; // with nothing on it to press, the name of the page
     if (this.c.I.device !== 'touch' && f) f.focus({ preventScroll: true });
     this.seen(f);
     this.fit();
@@ -201,6 +201,11 @@ export class Menu {
       ...more.map(([a, t, fn]) => key(dev === 'touch' ? '' : a === 'tech' ? (dev === 'kb' ? 'T' : L.mtech) : dev === 'kb' ? 'R' : L.mswap, t, () => (fn(), this.c.A.play('ui')))), // prettier-ignore
     );
     if (this.d.backId) down.id = this.d.backId;
+    // and at both ends of the names of the pages, the two that turn them
+    const T = $('mn-tabs').dataset,
+      two = dev === 'pad' && this.tabs().length > 1;
+    T.l = two ? I.picOf(4) : '';
+    T.r = two ? I.picOf(5) : '';
     this.fdev = dev;
   }
   // whatever is picked decides who is standing there

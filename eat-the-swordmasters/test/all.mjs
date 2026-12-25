@@ -71,6 +71,7 @@ const T = [
   ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
   ['pads', ['test/pads.mjs'], { edges: 14, lost: 14, odd: 16, layouts: 40, page: 60, page2: 60, two: 10 }],
   ['release', ['test/release.mjs'], 14],
+  ['sofa', ['test/sofa.mjs'], { pages1: 30, pages2: 45, pages3: 60, pages4: 45, hunt: 40, spell: 35, words: 30, mash: 60, quiet: 25, far: 40 }],
   ['last', ['test/last.mjs'], { keys: 60, pad: 40, mouse: 60, sea: 40, thumb: 70, fits: 60, fits2: 70, fits3: 60 }],
   ['set', ['test/set.mjs'], { opts: 14, binds: 6, how: 20, yard: 60, ways: 16, books: 14, cards: 30, fits: 30 }],
 ]; // prettier-ignore

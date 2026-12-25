@@ -764,6 +764,7 @@ if (SIZES.length) {
         document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish());
         const e = at();
         if (!e.closest('#mn-b')) return;
+        if (G.sofa.off(e)) return; // the next is a long way down, so the page goes by first, to be read
         const q = e.getBoundingClientRect(),
           x = Math.min(innerWidth - 2, q.x + Math.min(q.width / 2, 30)),
           h = document.elementFromPoint(x, q.y + q.height / 2);
@@ -785,7 +786,9 @@ if (SIZES.length) {
               dx = b.x + b.width / 2 - a.x - a.width / 2,
               slide = at().type === 'range';
             await press(Math.abs(dy) > 12 || slide ? (dy > 0 ? 13 : 12) : dx > 0 ? 15 : 14);
-            if (at() === was) await press(slide ? way : dx > 0 ? 15 : 14);
+            // the page may be going by under it, and that takes a moment
+            if (at() === was && !slide) (await wait(160), adv(1, null, false));
+            if (at() === was && (slide || Math.abs(dy) <= 12)) await press(slide ? way : dx > 0 ? 15 : 14);
           }
           if (k() !== id) out.bad.push(['never got to', id, 'stopped at', k()]);
           return k() === id;

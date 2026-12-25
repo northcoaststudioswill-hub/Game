@@ -15,6 +15,7 @@ import { Stage, HUSH } from './scenes.js';
 import * as D from './deeds.js';
 import * as A from './audio.js';
 import * as I from './input.js';
+import { Sofa } from './sofa.js'; // a pad and nothing else: moving about, spelling, prompts, the screen staying on
 import { Shore } from './shore.js';
 import { homes } from './shoretalk.js';
 import { Frame, DIR } from './frame.js';
@@ -245,61 +246,6 @@ function show(id, first) {
         if (panel === id) b.focus({ preventScroll: true });
       }, 60);
   } else if (document.activeElement) document.activeElement.blur();
-}
-function navUI() {
-  const P = panel && $(panel === 'menu' && !$('mn-ask').hidden ? 'mn-ask' : panel);
-  if (!P || !(I.inp.nav || I.inp.ok)) return; // looking for every button on the page is not cheap
-  const F = [...P.querySelectorAll('button,input,textarea,summary')].filter(
-    (b) => b.offsetParent && !b.disabled && b.tabIndex >= 0,
-  );
-  if (!F.length) return;
-  const a = document.activeElement,
-    i = F.indexOf(a),
-    n = I.inp.nav;
-  if (n) {
-    if (a && a.type === 'range' && (n === 'l' || n === 'r')) {
-      n === 'r' ? a.stepUp() : a.stepDown();
-      a.dispatchEvent(new Event('input'));
-    } else {
-      if (i < 0) F[0].focus();
-      else {
-        const r = a.getBoundingClientRect(),
-          cx = r.x + r.width / 2,
-          cy = r.y + r.height / 2;
-        let b = null,
-          bs = 1e9;
-        for (const f of F) {
-          if (f === a) continue;
-          const q = f.getBoundingClientRect(),
-            dx = q.x + q.width / 2 - cx,
-            dy = q.y + q.height / 2 - cy,
-            m = n === 'l' ? -dx : n === 'r' ? dx : n === 'u' ? -dy : dy,
-            // how far apart they are across the way we are going: nothing, if they overlap
-            o =
-              n === 'l' || n === 'r'
-                ? Math.max(0, q.top - r.bottom, r.top - q.bottom) * 4 + Math.abs(dy) * 1.6
-                : Math.max(0, q.left - r.right, r.left - q.right) * 2 + Math.abs(dx) * 0.1;
-          if (m < 6) continue;
-          if ((n === 'r' && q.left - r.left < 6) || (n === 'l' && r.left - q.left < 6)) continue; // it is only wider, and under this one
-          const s = m + o * 1.6;
-          if (s < bs) {
-            bs = s;
-            b = f;
-          }
-        }
-        if (b) {
-          b.focus();
-          A.play('ui');
-        }
-        // nothing to choose that way, but there may be more to read
-        const sc = a.closest('.sheet,#mn-b');
-        if (sc && (n === 'u' || n === 'd') && (!b || Math.abs(b.getBoundingClientRect().y - r.y) > innerHeight * 0.7))
-          sc.scrollBy({ top: (n === 'u' ? -0.4 : 0.4) * innerHeight, behavior: still() ? 'auto' : 'smooth' });
-      }
-    }
-  }
-  if (I.inp.ok && panel !== 'cards' && a && ['BUTTON', 'SUMMARY'].includes(a.tagName) && F.includes(a) && !fresh())
-    (menu.hand(), a.click());
 }
 // someone still mashing when a choice appears has not chosen anything
 const fresh = () =>
@@ -3998,7 +3944,8 @@ function step(dt, rest = false) {
   const i = I.poll(aimAt);
   if (I.device === 'pad') Pf.hand.read(i, dt, I.feel.stick);
   else Pf.hand.eye = null;
-  if (i.any) woke();
+  if (i.any || i.look) woke();
+  sofa.first(i, dt);
   front.frame(dt, i);
   if (mode === 'wipe' && menu.on) ((i.back = i.pause = i.ok = false), (i.nav = null)); // it is on its way out
   menu.frame(dt, i);
@@ -4022,7 +3969,7 @@ function step(dt, rest = false) {
     i.pause = false;
   }
   if (panel) {
-    navUI();
+    sofa.nav(i, dt);
     // Enter on the button is already a click
     if (panel === 'cards' && !fresh() && (i.ok || i.atk || i.dash || (i.enter && document.activeElement !== $('card-b'))))
       nextCard();
@@ -4035,6 +3982,7 @@ function step(dt, rest = false) {
   if (mode === 'grow' && i.any) pay.hurry();
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
   first.frame(i, paused ? 0 : dt);
+  sofa.last(i, dt);
   if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
     i.swap = 0;
@@ -4102,7 +4050,22 @@ const dev = (d) => {
   O.redraw();
   document.body.dataset.dev = d;
   lastH = '';
+  sofa.dev();
 };
+// what to press where there is only a pad to press it with
+const sofa = new Sofa({
+  menu: () => menu,
+  panel: () => panel,
+  mode: () => mode,
+  paused: () => paused,
+  still,
+  fresh,
+  A,
+  opt,
+  first,
+  say: (s) => O.say(s),
+  told: (k, on) => (on ? ship.set({ [k]: 1 }) : ship.led[k]),
+});
 I.onDevice(dev);
 dev(matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb');
 const on = (id, f) => {
@@ -4208,6 +4171,7 @@ function self0() {
   setTimeout(start, 4000);
 }
 window.__ets = {
+  sofa,
   bout,
   sets,
   options: O,
