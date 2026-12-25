@@ -7,6 +7,7 @@ import { picture, ACTS } from './menupads.js';
 import { DIFFS } from './data.js';
 import { Teller } from './babble.js';
 import { el, $ } from './menu.js';
+import { hum, lead } from './padfeel.js';
 const pct = (v) => Math.round(v * 100) + '%',
   ONOFF = [[0, 'Off'], [1, 'On']]; // prettier-ignore
 // k: the setting. t: what it is called. d: what it does, if that is not plain. r: from, to, by. s: [value, word]. g: what it is now, when that is worked out
@@ -54,7 +55,10 @@ const ROWS = {
   pad: [
     { k: 'pads', t: 'Pictures of the buttons', s: [[-1, 'Match the pad'], [0, '\ue000\ue001\ue002\ue003'], [1, '\ue020\ue021\ue022\ue023'], [2, '\ue040\ue041\ue042\ue043'], [3, '\ue060']], say: ['Match the pad', 'A, B, X, Y', 'Shapes', 'B, A, Y, X', 'By where they are'] },
     { k: 'stick', t: 'Walk with', s: [[0, 'Left stick'], [1, 'Right stick']] },
-    { k: 'buzz', t: 'Buzz', d: 'In a pad that can.', r: [0, 1, 0.1] },
+    { k: 'buzz', t: 'Buzz', d: 'How hard, in a pad that can. At nothing it never does.', r: [0, 1, 0.1] },
+    { k: 'pfTrig', t: 'Buzz in the triggers', d: 'Some pads have two more motors there. The rest take no notice.', s: ONOFF },
+    { k: 'pfMenu', t: 'Buzz in menus', d: 'A light touch as you move, and a little more when you choose.', s: ONOFF },
+    { k: 'pfMarks', t: 'Feel the marks', d: 'A double knock when you stand in one, and then one more when it is time. In the right hand, parry. In the left, dash.', s: ONOFF },
   ],
 }; // prettier-ignore
 const TABS = [['sound', 'Sound'], ['picture', 'Picture'], ['keys', 'Controls'], ['fight', 'The fight'], ['read', 'Reading'], ['copy', 'This copy']], // prettier-ignore
@@ -436,6 +440,9 @@ const SHOW = {
   hand: (q) => ['', bout(q.m, 'walk', WALK)],
   btn: (q) => ['', bout(q.m, 'walk', WALK)],
   swipe: (q) => ['', bout(q.m, 'dash', DASH)],
+  pfTrig: (q) => ['', bout(q.m, 'guard', { foe: 'skit', steps: GOLD, ...NEAR, hand: answer })],
+  pfMenu: () => ['', { who: 'you', yaw: 0.35 }],
+  pfMarks: (q) => [q.o.pfMarks ? 'Right hand: parry. Left hand: dash.' : 'You would have to look.', bout(q.m, 'feel' + q.o.pfMarks, { foe: 'skit', steps: [GOLD[0], { ...RED[0], pre: 0.9 }], ...NEAR, hand: answer, frame: q.o.pfMarks ? touch : null })],
   buzz: (q) => ['', bout(q.m, 'guard', { foe: 'skit', steps: GOLD, ...NEAR, hand: answer })],
   pads: (q) => ['', bout(q.m, 'walk', WALK)],
   stick: (q) => ['', bout(q.m, 'walk', WALK)],
@@ -527,6 +534,12 @@ const knock = (q) => (b) => {
   if (b.left < 0.1 && b.kn === 1) ((b.kn = 2), q.c.A.play('count', { red: true, x: 0 }));
   if (b.left > 9 - 1e-6) b.kn = 0;
 };
+// the same for the hands
+const touch = (b) => {
+  if (b.left > 9 - 1e-6) b.kn = 0;
+  else if (!b.kn) ((b.kn = 1), hum(b.red ? 'inD' : 'inP'));
+  else if (b.kn === 1 && b.left < lead(b.sim, b.red)) ((b.kn = 2), hum(b.red ? 'goD' : 'goP'));
+};
 // a fight with what is on the screen in one, drawn in the gap: the same pieces, in a frame
 function hud(q) {
   return bout(q.m, 'hud', {
@@ -559,6 +572,7 @@ const DID = {
   said: speak,
   shake: (q) => q.m.stand && (q.m.stand.jolt = O.still(q.o) ? 0 : 0.8 * q.o.shake),
   flash: (q) => q.m.bout && q.m.bout.ouch(),
-  buzz: (q) => q.c.I.rumble(0.8, 0.8, 160, 60),
+  buzz: (q) => (q.c.I.device === 'pad' ? hum('parry') : q.c.I.rumble(0.8, 0.8, 160, 60)),
+  pfTrig: () => hum('pull'),
   setMono: (q) => (q.c.A.play('parry', { x: -9 }), q.m.later(() => q.c.A.play('parry', { x: 9, n: 2 }), 0.45)),
 };

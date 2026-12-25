@@ -134,6 +134,11 @@ export class Duo {
     this.hit[i] = {};
     return o;
   }
+  // whose hands feel it: the number of a pad, or -2 for somebody with keys
+  hands(sim) {
+    const w = this.live && this.with[sim === this.P.S[0] ? 0 : 1];
+    return Number.isInteger(w) ? w : -2;
+  }
   // main.js steps the left one. The right one goes just before or just after, turn about
   next() {
     const I = [this.read(0), this.read(1)],

@@ -18,7 +18,7 @@ const MUS = 0.44,
 let E = null, // the running engine: one audio context and everything hanging off it
   off = false, // rendering offline, for tests
   boost = 1,
-  onPlay = null;
+  onPlay = []; // who wants to know what is played
 const want = { id: 'tide', l: 0, place: 'surf', low: false, hush: false, heat: 0.5 };
 let raw = null;
 
@@ -144,7 +144,7 @@ export function lite(on) {
   if (E) E.lite = on;
 }
 export const onSound = (f) => {
-  onPlay = f;
+  onPlay.push(f);
 };
 // where the next effects come from, in arena units from the middle of the screen
 export function from(x) {
@@ -1106,7 +1106,7 @@ Object.assign(BOOST, {
 // o: n strength or count, w your sword, k whose body, x where in the arena, at delay
 export function play(k, o = {}) {
   if (k in HOT) spike = Math.min(0.5, spike + HOT[k]);
-  if (onPlay && !off) onPlay(k, o, E ? E.x : 0);
+  if (!off) onPlay.forEach((f) => f(k, o, E ? E.x : 0));
   if (!live() || !FXS[k]) return;
   const ac = E.ac,
     now = ac.currentTime,

@@ -86,12 +86,31 @@ export function frame(dt, sim, proj) {
   if (caps && caps.firstElementChild && performance.now() - caps.firstElementChild.dataset.t > 1600)
     caps.firstElementChild.remove();
 }
+// every mark and everything on its way to you: see(which, how long until it lands, red, are you in it). near: how soon counts as soon, for what
+// has no mark. Called by whoever says it aloud (listen) and whoever says it to your hands (padfeel.js), so that they cannot disagree
+export function marks(sim, near, see) {
+  const p = sim.p;
+  for (const e of sim.enemies)
+    if (e.st === 'glint' && e.atk && e.atk.shape)
+      see(e.atk.shape, sim.glint - e.t, !!e.atk.s.red, sim.inShape(e.atk.shape, p.x, p.z, p.r));
+  for (const q of sim.after) see(q, q.T - q.t, q.red, sim.inShape(q.shape, p.x, p.z, p.r));
+  for (const z of sim.zones) see(z, z.T - z.t, true, Math.hypot(p.x - z.x, p.z - z.z) < z.r + p.r * 0.4);
+  for (const r of sim.rings) {
+    const d = Math.hypot(p.x - r.x, p.z - r.z) - r.R;
+    if (d > 0) see(r, d / r.v, r.red, d / r.v < near(r.red) + 0.02 && r.R + d < r.max);
+  }
+  for (const s of sim.shots)
+    if (!s.own) {
+      const d = Math.hypot(p.x - s.x, p.z - s.z) - p.r - s.r,
+        a = Math.atan2(p.x - s.x, p.z - s.z) - s.a;
+      if (d / s.v < near(false) + 0.02 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.6) see(s, d / s.v, false, true);
+    }
+}
 // called once per simulation step
 const LEAD = 0.1;
 export function listen(sim) {
   if (!O.hear) return;
-  const p = sim.p;
-  const see = (key, left, red, inside) => {
+  marks(sim, () => LEAD, (key, left, red, inside) => {
     if (inside && left > 0.16 && !inn.has(key)) {
       inn.add(key);
       A.play('inside', { x: 0 });
@@ -100,27 +119,7 @@ export function listen(sim) {
       told.add(key);
       if (inside) A.play('count', { red, x: 0 });
     }
-  };
-  for (const e of sim.enemies)
-    if (e.st === 'glint' && e.atk && e.atk.shape)
-      see(e.atk.shape, sim.glint - e.t, !!e.atk.s.red, sim.inShape(e.atk.shape, p.x, p.z, p.r));
-  for (const q of sim.after) see(q, q.T - q.t, q.red, sim.inShape(q.shape, p.x, p.z, p.r));
-  for (const z of sim.zones) see(z, z.T - z.t, true, Math.hypot(p.x - z.x, p.z - z.z) < z.r + p.r * 0.4);
-  for (const r of sim.rings) {
-    const d = Math.hypot(p.x - r.x, p.z - r.z) - r.R;
-    if (d > 0) see(r, d / r.v, r.red, d / r.v < LEAD + 0.02 && r.R + d < r.max);
-  }
-  for (const s of sim.shots)
-    if (!s.own) {
-      const d = Math.hypot(p.x - s.x, p.z - s.z) - p.r - s.r,
-        near = d / s.v < LEAD + 0.02;
-      if (
-        near &&
-        Math.abs(Math.atan2(Math.sin(Math.atan2(p.x - s.x, p.z - s.z) - s.a), Math.cos(Math.atan2(p.x - s.x, p.z - s.z) - s.a))) <
-          0.6
-      )
-        see(s, d / s.v, false, true);
-    }
+  }); // prettier-ignore
 }
 export function clear() {
   cue.forEach((c) => {
