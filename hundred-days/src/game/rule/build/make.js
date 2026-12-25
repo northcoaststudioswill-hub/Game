@@ -89,7 +89,7 @@ export class Works {
   _shift(g, x, z) { const a = x - g.center.x, b = z - g.center.z; for (const q of g.slots) { q.pos.x += a; q.pos.z += b; } g.center.x = x; g.center.z = z; }
   /** A number for something that gives way to the camera, kept for the next city when this one has gone. */
   _prop(s, caps) {
-    const X = s.world, list = caps.map(([ax, ay, az, bx, by, bz, r]) => ({ ax, ay, az, ex: bx - ax, ey: by - ay, ez: bz - az, r })), a = caps[0]; let id = X.props.findIndex((p) => p.free); if (id < 0) { if (X.props.length >= 191) return 0; id = X.props.length; X.props.push(null); }
+    const X = s.world, list = caps.map(([ax, ay, az, bx, by, bz, r]) => ({ ax, ay, az, ex: bx - ax, ey: by - ay, ez: bz - az, r })), a = caps[0]; let id = X.props.findIndex((p) => p.free); if (id < 0) { if (X.props.length >= 191) return 1; /* (point by point, then: city/lens.js) */ id = X.props.length; X.props.push(null); }
     let reach = 0; for (const c of caps) reach = Math.max(reach, Math.hypot(c[0] - a[0], c[2] - a[2]) + c[6], Math.hypot(c[3] - a[0], c[5] - a[2]) + c[6]);
     X.props[id] = { caps: list, x: a[0], z: a[2], reach, fade: 1, thin: list.every((c) => c.r < 0.35), over: caps.over }; this._fades(s)[id] = 1; s.ids.push(id); return id;
   }

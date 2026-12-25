@@ -10,6 +10,7 @@ import { Room } from '../rooms/room.js';
 import * as P from '../rooms/parts.js';
 import { Kit, F, tint } from '../city/kit.js';
 import { FIXED_ID } from '../city/lens.js';
+import { drawClimb } from '../move/routes.js';
 
 export const PI = Math.PI, S = 6, H = 12.4, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (t) => t * t * (3 - 2 * t);
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -24,7 +25,7 @@ export class Hall extends Room {
     const D = T.kiosk; super(T.G, { X: S, Z: S, x0: -S + 0.35, x1: S - 0.35, z0: -S + 0.35, z1: S - 0.35, top: H - 0.35, camDist: 5.8, z: 1400 + 200 * def.n, seed: 71 + def.n,
       planes: [['n', 0, 0, 1, S, 0.1, 0], ['s', 0, 0, -1, S, 0.1, 0], ['w', 1, 0, 0, S, 0.1, 0], ['e', -1, 0, 0, S, 0.1, 0]] /* the lens stays in */, door: { x: 0, side: 's', look: { style: 'plank', c: '#5a5148' } }, house: D, ...def });
     this.space.inner = this.space.p(def.n < 2 ? 1.3 : 0, 3.4); // (not in front of what there is to see)
-    this.T = T; this.hall = true; this.n = def.n; this.ledges = []; this.pieces = []; this.winders = []; this.climbs = []; this.bars = []; this.run = 0; this.warm = 0; this.heat = V(0, 4, 0); this.space.climb = true;
+    this.T = T; this.hall = true; this.n = def.n; this.ledges = []; this.pieces = []; this.winders = []; this.climbs = []; this.bars = []; this.run = 0; this.warm = 0; this.faders = 0; this.heat = V(0, 4, 0); this.space.climb = true;
     this.view = { at: [0, def.up || 8, 7], up: def.up || 8, wide: 1.4, every: 90, tilt: -0.28 };
     this.draw((k) => this._shell(k)); this.draw((k) => this.build(k)); this.finish();
     if (def.windows !== false) this.onWall('s', T.G.rooms.view.panes(this.space, WIN, S + 0.17));
@@ -73,7 +74,8 @@ export class Hall extends Room {
     const o = { id: `${this.id}:${this.ledges.length}`, pos: this.w(x, y, z), half: { x: hw, y: 0, z: hd }, yaw: 0, taken: () => this.T.hall === this && (!there || there()), wake: () => {} }; this.ledges.push(o); return o;
   }
   /** A ladder up a wall, from (x, y0, z); yaw: which way she faces on it. */
-  ladder(k, x, z, y0, y1, yaw) { this.climbs.push({ id: `${this.id}:up`, kind: 'ladder', pts: [this.w(x, y0, z), this.w(x, y1, z)], yaw, tower: true }); this.trap(k, x - Math.sin(yaw) * 0.4, z - Math.cos(yaw) * 0.4); }
+  ladder(k, x, z, y0, y1, yaw) {
+    const c = { id: `${this.id}:up`, kind: 'ladder', pts: [this.w(x, y0, z), this.w(x, y1, z)], yaw }, o = this.space.o; this.climbs.push(c); k.at(-o.x, 0, -o.z, 0, () => drawClimb(k, c)); this.trap(k, x - Math.sin(yaw) * 0.4, z - Math.cos(yaw) * 0.4); }
   /** The hole in the ceiling: light falls through it. */
   trap(k, x, z) { k.with({ chunk: 'top', cast: false }, () => { k.use(F.iron); k.at(x, H - 0.36, z, 0, () => { for (const s of [-1, 1]) { k.rbox(s * 0.62, 0, 0, 0.12, 0.16, 1.4, 0.02, true); k.rbox(0, 0, s * 0.62, 1.4, 0.16, 0.12, 0.02, true); } }); k.use(tint(F.paint, '#fff3d8')); k.with({ lit: 255, glow: P.LAMP }, () => k.box(x, H - 0.3, z, 1.14, 0.02, 1.14, 'b')); }); this.hole = [x, z]; }
   /** Where a key goes in: a square of brass in an iron post. */
@@ -86,12 +88,14 @@ export class Hall extends Room {
   /* ------------------------------------------------------------ what does */
 
   /** A part of the machine, drawn round its own middle; hw, hd: how much of its top she can stand on (its origin is that top). */
-  piece(fn, hw = 0, hd = 0, there = null) {
-    const k = new Kit(), g = new THREE.Group(); k.rng = this.space.rng; k.chunk = 'p'; k.glow = P.LAMP; k.cast = true; fn(k); k.flush(g, this.G.world.mat); this.group.add(g); g.matrixAutoUpdate = true; for (const m of g.children) { m.matrixAutoUpdate = false; m.updateMatrix(); }
-    const q = { g, hw, hd, d: V(), stand: hw ? this._stand(0, -50, 0, hw, hd, there) : null }; if (q.stand) q.stand.moves = true; this.pieces.push(q); return q;
+  piece(fn, hw = 0, hd = 0, there = null, body = null) { // body: [r, below, above]: what of it can come between the lens and her, and then fades like a lamp post (World.updateFades)
+    const W = this.G.world, id = (body && this.T.fades[this.faders++]) || 0, k = new Kit(), g = new THREE.Group(); k.rng = this.space.rng; k.chunk = 'p'; k.glow = P.LAMP; k.cast = true; k.prop = id; fn(k); k.flush(g, this.G.world.mat); this.group.add(g); g.matrixAutoUpdate = true; for (const m of g.children) { m.matrixAutoUpdate = false; m.updateMatrix(); }
+    const q = { g, hw, hd, body, prop: id || null, d: V(), stand: hw ? this._stand(0, -50, 0, hw, hd, there) : null }; if (q.stand) q.stand.moves = true; this.pieces.push(q); return q;
   }
   /** Put it somewhere. What it has moved by is kept for whoever stands on it. */
   move(q, x, y, z, turn = 0) { const g = q.g.position, o = this.space.o; q.d.set(o.x + x - g.x, y - g.y, o.z + z - g.z); g.set(o.x + x, y, o.z + z); q.g.rotation.z = turn; if (q.stand) { q.was = q.was || V(); q.was.copy(q.stand.pos); q.stand.pos.copy(g); } }
+  /** Where the things are that may have to fade: one set of eight for the whole tower, lent to whichever floor she's on. */
+  lend() { const P = this.G.world.props; for (const q of this.pieces) if (q.prop) { const p = P[q.prop], c = p.caps[0], g = q.g.position; c.ax = p.x = g.x; c.az = p.z = g.z; c.ay = g.y - q.body[1]; c.ey = q.body[1] + q.body[2]; c.r = p.reach = q.body[0]; } }
   /** She goes where it goes. */
   carry() {
     const P0 = this.G.player, M = P0.move, p = P0.body.pos, act = M.mode === 'act', T = this._drift ||= V(); let on = null;

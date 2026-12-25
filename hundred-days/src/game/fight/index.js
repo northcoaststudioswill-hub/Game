@@ -293,7 +293,7 @@ export class Fight {
     this.settle = d; this.phase = null; this._begin().catch((e) => { console.error(e); this._over('won'); }); }
   _end(result, verdict = null) {
     if (this.ended) return; this.ended = result; const G = this.G, I = this.ilse; this.phase = 'ending'; this.asking = null; this.board.ask({}); this.hands.reset(); const drag = result === 'lost';
-    this.last = { result, verdict, turns: I.turns, from: this.turns0, time: this.time, tries: this.o.tries || 0, mortal: !!this.o.mortal, stats: this.stats, foes: this.foes.map((f) => f.kind) }; this.count[result === 'lost' ? 'lost' : 'won']++;
+    this.last = { result, verdict, turns: I.turns, from: this.turns0, time: this.time, tries: this.o.tries || 0, mortal: !!this.o.mortal, stats: this.stats, foes: this.foes.map((f) => f.kind), gone: this.foes.filter((f) => !f.live).map((f) => f.kind) }; this.count[result === 'lost' ? 'lost' : 'won']++;
     const gone = (this.turns0 - I.turns) / I.max; if (!this.lesson.on && this.assist !== 'story') G.player.energy = clamp(this.e0 - gone * 0.42 * this.cap * (drag ? 1 : 1), 0.06, 1); this.tune = null;
     const over = () => this._over(result);
     if (drag) { this.tune = 'fightLost'; this._dark().then(() => { const p = I.pos; if (!this.lesson.on) { const q = V(p.x + 0.5, 0, p.z + 0.5); G.world.resolve(q, 0.3); G.player.body.pos.copy(q); } over(); setTimeout(() => this._light(), 350); }); return; }

@@ -30,7 +30,8 @@ export class Tower {
   constructor(G) {
     this.G = G; this.S = this._fresh(); this.hall = null; this.halls = null; this.quiet = 0; const at = DOOR.clone(), W = G.world;
     this.kiosk = { building: { pos: TOWER }, yaw: Math.PI, outside: V(at.x, 0, at.z + 0.95), stand: V(at.x, 0, at.z + 0.95), inside: V(at.x, 0, at.z), open: 0, want: 0, hold: 0 };
-    W.regulator = this; W.obstacles.push({ x: at.x, z: at.z, r: 0.8 }); this._outside();
+    W.regulator = this; this.fades = Array.from({ length: 8 }, () => W._prop([[0, -60, 0, 0, -59, 0, 0.5]])); // (hall.js, lend)
+    W.obstacles.push({ x: at.x, z: at.z, r: 0.8 }); this._outside();
     // the balcony, under the great dial: only there when she is
     this.balcony = { id: 'regulator', pos: up(0, 6.55, TOP), half: { x: 2.4, y: 0, z: 2.5 }, yaw: TURN, taken: () => true, wake() {} }; W.routes.stopped.push(this.balcony);
     this.line = { id: 'regulator', a: LINE[0], b: LINE[1], sag: 0.6 }; settle({ climbs: [], ropes: [this.line] }, W.field, true);
@@ -53,7 +54,7 @@ export class Tower {
     }); }); this.wire.visible = false;
   }
   /** Is there any going in today? */
-  get open() { const G = this.G; return G.day >= FROM && G.day < 100 && !!G.still?.taken('regulator') | 0 && !this.S.done; }
+  get open() { const G = this.G; return G.day >= FROM && G.day < 100 && G.hour < 21.5 && !this.S.done && !!G.still?.taken('regulator'); }
   _build() {
     if (this.halls) return; const G = this.G, W = G.world; this.halls = [[Weights, 'weights', 9], [Train, 'train', 17], [Pendulum, 'pendulum', 25], [Dial, 'dial', 33]].map(([C, id, high], n) => new C(this, { id: 'tower:' + id, name: 'the Great Regulator', n, up: high, windows: n < 3 }));
     for (const h of this.halls) { G.rooms.list.push(h); G.scene.add(h.group); W.rooms.push(h.space); h.space.field = shaft(h.space); settle({ climbs: h.climbs, ropes: [] }, h.space.field, true); for (const c of h.climbs) { c.foot.y = c.pts[0].y; c.open = false; } /* (it stands on a ledge, and not on the floor under that) */ W.routes.climbs.push(...h.climbs); W.routes.stopped.push(...h.ledges); W.routes.bars.push(...h.bars); }
@@ -72,7 +73,7 @@ export class Tower {
   leave() { const G = this.G, h = this.hall; if (!h) return; G.rooms.go(h, false); this._spent(1); G.later(900, () => G.toast(T_.out)); }
   _spent(hours) { const G = this.G; if (G.hour < 21) G.hour = Math.min(21, G.hour + hours); }
   /** Beaten: she comes round on the same floor, with less of the day left, and may go at it again, or go home. */
-  _thrown() { const G = this.G, h = this.hall; this._cut(() => { h.reset(); G.rooms.put(h); G.player.energy = Math.max(0.3, G.player.energy); this.since = -5; this._spent(1); G.toast(T_.thrown); }); }
+  _thrown() { const G = this.G, h = this.hall; this._cut(() => { h.reset(); G.rooms.put(h); G.player.energy = Math.max(Math.min(0.8, G.player.cap(G.reserveNow())), G.player.energy); this.since = -5; this._spent(1); G.toast(T_.thrown); }); }
 
   /** What the top line says meanwhile, and where its mark is (ui/hud.js). */
   get goal() { const h = this.hall; if (!h) return null; const n = h.n === 3 && this.S.jack ? 4 : h.n, g = (this._goals ||= T_.goals.map((short, i) => ({ line: 'tower' + i, short, pos: i === 3 ? null : () => this.hall?.way || this.G.player.pos })))[n]; return g; }
@@ -91,9 +92,10 @@ export class Tower {
     for (const t of [0, 0.17, 0.34]) G.sound.fx?.('ratchet', { gain: 0.4, t: (G.sound.ctx?.currentTime || 0) + t }); G.rumble(0.3, 0.55, 420, 'city', 'act'); h.wind(w); this.since = 0; if (!S.said['w' + h.n] && T_.wound[h.n]) { S.said['w' + h.n] = 1; G.toast(T_.wound[h.n]); }
     if (h.n === 1 && !S.woke) this.fight = 1.5;
   }
+  /** Whoever has been beaten stays beaten: at the second try only the rest of them are there. */
   _fight(foes, words, won) {
-    const G = this.G, h = this.hall, was = S0(this); this.fight = 0; const at = h.w(0, 0, 1.6);
-    G.fight.start({ foes, place: at, can: { flee: false, yield: false }, words }).then((how) => { if (this.S !== was) return; if (['won', 'spared', 'stilled'].includes(how)) { won(); G.save(); } else if (this.hall) this._thrown(); });
+    const G = this.G, h = this.hall, was = this.S, down = (was.down ||= {}); foes = foes.filter((f) => !down[f.kind]); this.fight = 0; if (!foes.length) return won(); const at = h.w(0, 0, 1.6);
+    G.fight.start({ foes, place: at, can: { flee: false, yield: false }, words }).then((how) => { if (this.S !== was) return; if (['won', 'spared', 'stilled'].includes(how)) { won(); G.save(); } else if (this.hall) { for (const f of G.fight.last?.gone || []) down[f] = 1; this._thrown(); } });
   }
   _choose() {
     const G = this.G, C = T_.choice, go = (k) => () => { G.closeDialog(); this._end(k); }; G.panel(C.title, C.sub, C.html + (G.loop.knows('pallet') ? C.known : ''), [[C.strike[0], go('struck'), C.strike[1]], [C.keep[0], go('kept'), C.keep[1]], ['Not yet', () => G.closeDialog()]].map(([l, f, more]) => (more ? [l, f, more] : [l, f])));
@@ -117,7 +119,7 @@ export class Tower {
   update(dt, ctx) {
     const G = this.G, P = G.player, p = P.pos, S = this.S, r = p.x > 500 ? G.rooms.of(p) : null, h = r?.hall ? r : null; void ctx; this.hall = h;
     if (!h) { this._street(dt); return; }
-    for (const q of h.pieces) q.d.set(0, 0, 0); h.tick(dt); h.carry(); this.since = (this.since || 0) + dt;
+    for (const q of h.pieces) q.d.set(0, 0, 0); h.tick(dt); h.carry(); h.lend(); this.since = (this.since || 0) + dt;
     if (h.climbs.length && p.y > 10.3 && P.move.mode === 'climb') this._up();
     if (this.fight > 0 && P.state === 'free' && p.y < 0.5 && !G.fadeTo) { this.fight -= dt; if (this.fight <= 0) this._fight([{ kind: 'door' }, { kind: 'toller' }], T_.woke, () => { S.woke = true; G.toast(T_.after); }); }
     if (h.n === 3 && !S.jack && !this.cutting && P.state === 'free' && !G.fadeTo && !G.dialog && this.since > 2.4) this._fight([{ kind: 'jack', level: 1 }], null, () => { S.jack = true; G.toast(T_.jack); });
@@ -130,8 +132,13 @@ export class Tower {
     if (this.over) { // on the balcony, and on the way down from it
       if (P.move.mode === 'rope') this.over = 2; else if (p.y < 3 && this.over === 2) { this.over = 0; } else if (p.y < TOP - 4 && this.over !== 2 && !this.cutting) this._cut(() => this._stand());
       if (p.y > TOP - 1 && !P.move.mode) G.arrows.put('tower', 'key', (this._w ||= V()).copy(this.line.a), ''); }
-    if (!this.open) return; if ((this.quiet += dt) > 4 && !S.told && G.hour > 8.6 && !G.dialog && !G.fadeTo && P.state === 'free' && !G.room) { S.told = true; G.toast(T_.told); }
+    if (S.done) this._talk(dt); if (!this.open) return; if ((this.quiet += dt) > 4 && !S.told && G.hour > 8.6 && !G.dialog && !G.fadeTo && P.state === 'free' && !G.room) { S.told = true; G.toast(T_.told); }
     if (!G.room && p.y < 2) G.arrows.put('tower', 'key', (this._w ||= V()).copy(DOOR).setY(2.6), T_.door, { main: S.told && flat(p, DOOR) < 34 });
+  }
+  /** What people say of it: three of them, in passing, that day and the days after. */
+  _talk(dt) {
+    const G = this.G, P = G.player, S = this.S, n = S.said.talk || 0, L = S.done === 'struck' ? T_.heard : T_.missed; if (n >= L.length || (S.said.on === G.day && n) || G.dialog || G.fadeTo || G.room || P.state !== 'free' || P.move.owns || (this.quiet += dt) < 14) return;
+    const c = G.citizens.find((q) => q.awake && !q.busy && !q.stopped && q.trust && flat(q.pos, P.pos) < 3.2); if (!c) return; S.said.talk = n + 1; S.said.on = G.day; this.quiet = 0; G.toast(`<b>${c.name.split(' ')[0]}:</b> ${L[n]}`);
   }
   interactables(offer, score) { if (this.open && !this.hall) offer(score(this.kiosk.stand, 1.7) + 0.3, { label: this.S.at ? 'Go back up the winders’ stair' : 'Go up the winders’ stair', act: () => this.enter() }); }
   journal() { return this.open ? [T_.journal] : []; }
@@ -144,4 +151,3 @@ export class Tower {
   save() { return this.S; }
   load(s) { this.S = { ...this._fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; this.over = 0; this._ropes(); }
 }
-const S0 = (t) => t.S;

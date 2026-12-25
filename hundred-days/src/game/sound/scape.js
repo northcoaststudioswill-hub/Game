@@ -173,7 +173,8 @@ export class Scape {
     if (room && (N.clock = (N.clock ?? 0) - dt) < 0) { N.clock = 1; S.fx((this._c = !this._c) ? 'heartTick' : 'heartTock', { gain: room === 'mender' ? 0.05 : 0.035, rate: 1.7, pan: 0.6, lp: 5000 }); if (room === 'mender') S.fx('heartTick', { gain: 0.03, rate: 2.1, pan: -0.7, t: now + 0.31 }); }
     if (room === 'tavern' && (N.mug -= dt) < 0) { N.mug = 2 + rnd() * 6; S.fx('mug', { gain: 0.12, pan: rnd() * 1.6 - 0.8, lp: 6000 }); }
     // the tower strikes the hours, unless they're flying by; late in the season it isn't always sure
-    const hr = Math.floor(st.hour); if (this._hr !== undefined && hr !== this._hr && st.fast < 2 && Math.abs(st.hour - this._h) < 0.3 && ![6, 12, 18].includes(hr)) { let n = hr % 12 || 12; if (st.R < 0.35 && rnd() < 0.3) n = Math.max(1, n + (rnd() < 0.6 ? -1 : 1)); const gap = 1.7 + quiet * 1.1; if (S.bank.has('bell')) for (let i = 0; i < n; i++) { const p = this.place(TOWER.x, TOWER.z); S.strike(50, { t: now + 1 + i * gap, gain: 0.085 * (room ? 0.6 : 1), pan: p.pan * 0.8, lp: 1100, to: S.mix.out, dur: 5 }); } }
+    const hr = Math.floor(st.hour); if (this._hr !== undefined && hr !== this._hr && st.fast < 2 && Math.abs(st.hour - this._h) < 0.3 && ![6, 12, 18].includes(hr) && !(G.still?.taken('regulator') && G.campaign?.S.tower !== 'struck')) { // (a stopped clock doesn't)
+      let n = hr % 12 || 12; if (st.R < 0.35 && rnd() < 0.3) n = Math.max(1, n + (rnd() < 0.6 ? -1 : 1)); const gap = 1.7 + quiet * 1.1; if (S.bank.has('bell')) for (let i = 0; i < n; i++) { const p = this.place(TOWER.x, TOWER.z); S.strike(50, { t: now + 1 + i * gap, gain: 0.085 * (room ? 0.6 : 1), pan: p.pan * 0.8, lp: 1100, to: S.mix.out, dur: 5 }); } }
     this._hr = hr; this._h = st.hour;
   }
 }
