@@ -83,6 +83,36 @@ if (part('said')) {
   ok('a word that was picked does not happen to somebody who has gone back', r.at === 'plcamp' && r.cut && r.mode === 'shore' && !r.on && !r.run, r); // prettier-ignore
 }
 
+if (part('said')) {
+  // the page is still up while the screen closes, and what was chosen on it, or is pressed on it now, has to be harmless
+  const p = await open(b, { save: { ...SAVE, led: { ...SAVE.led, m: { reed: { ate: 1, spared: 0 } } } } });
+  const r = await p.evaluate(() => {
+    const G = __ets;
+    G.toTitle();
+    adv(90);
+    G.menu.open('hunt');
+    adv(30);
+    document.querySelector('#fr-go').click();
+    adv(2);
+    G.menu.shut(null);
+    adv(60);
+    const out = { set: G.mode, run: !!G.run };
+    for (let i = 0; i < 40 && G.mode !== 'fight'; i++) adv(5);
+    adv(40);
+    key('Escape');
+    adv(30);
+    key('Escape', 1);
+    const again = document.querySelector('#b-again');
+    out.held = G.at;
+    leaveIt();
+    adv(30);
+    again.click();
+    for (let i = 0; i < 60 && G.mode !== 'shore'; i++) (adv(10), document.querySelector('#menu.on #b-on')?.click());
+    return { ...out, home: G.mode };
+  });
+  ok('a page that is on its way out does no harm', r.run && r.held === 'held' && r.home === 'shore', r);
+}
+
 if (part('asked')) {
   // three people ask something of their own when they go down on one knee. You stop, and leave without answering. The next one is asked nothing of the kind
   const p = await open(b, { save: { ...SAVE, ends: { school: 1, eater: 1 }, led: { ...SAVE.led, m: { reed: { ate: 1, spared: 1 } } } } }); // prettier-ignore
