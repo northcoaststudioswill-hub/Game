@@ -39,7 +39,7 @@ The junk fight is phase `fight` in `game.js` (`setFight` to `brawler`), with its
 
 `node tests/all.js` runs everything, three at a time (`node tests/all.js xbox` for the controller suite alone: every button, every screen by stick, every on-screen promise, every remap, four at once, unplugging anywhere). Fuzz is drawn in one instanced call per body part (`furMat`, `fuzzy` in `art.js`). Settings live in `settings` in `ui.js` and are saved under `halfupfront.options`.
 
-Hats are built on a tipped-back table (`tip` in `puppet`, `art.js`) so the eyes stay clear, and `topper` is whatever comes off when a bought hat goes on. `tests/heads.js` looks everybody in the eye. For looking yourself: `tests/turn.js`, `tests/poses.js` and `tests/hatsheet.js` photograph heads, poses and hats.
+Hats are built on a tipped-back table (`tip` in `puppet`, `art.js`) so the eyes stay clear, and `topper` is whatever comes off when a bought hat goes on. `tests/heads.js` looks everybody in the eye. `tests/things.js` photographs the junk, critters and props, front and back. For looking yourself: `tests/turn.js`, `tests/poses.js` and `tests/hatsheet.js` photograph heads, poses and hats.
 
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
