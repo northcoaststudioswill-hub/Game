@@ -995,6 +995,10 @@ body[data-still] #menu .heldin {
     font-size: 24px;
   }
 }
+body[data-big] .heldread {
+  max-height: calc(44vh / var(--ts, 1));
+  overflow: auto;
+}
 /* the largest words on the smallest screens: the pictures give way, not the words */
 @media (max-aspect-ratio: 9/10) {
   body[data-big] .heldread {

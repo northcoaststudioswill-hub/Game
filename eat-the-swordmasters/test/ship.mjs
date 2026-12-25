@@ -427,9 +427,8 @@ if (part('pads')) {
     D.with = [1, 3];
     D.blade = ['drowned', 'needle'];
     const note = (() => {
-      const B = document.createElement('div'),
-        F = document.createElement('div');
-      D.setup(B, F, G.ring.ui);
+      const B = document.createElement('div');
+      D.setup(B, G.ring.ui);
       return I.words(B.textContent).replace(/\s+/g, ' ');
     })();
     D.start();
