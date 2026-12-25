@@ -49,3 +49,10 @@ export function navigate(root, I, sound) {
 export function follow(root) {
   root.addEventListener('pointermove', (e) => { const b = e.target.closest('button, a.btn'); if (b && root.contains(b) && !b.classList.contains('padfocus') && e.pointerType === 'mouse') setFocus(root, b, false); });
 }
+
+/** A finger drawn sideways along a slider is the slider's. Left alone, the browser takes it for a scroll it isn't allowed to
+ * make, goes on thinking so for a while, and swallows the next touch anywhere on the page. */
+export function sideways(b) {
+  let x = 0, y = 0, on = false; b.addEventListener('touchstart', (e) => { const t = e.touches[0]; x = t.clientX; y = t.clientY; on = false; }, { passive: true });
+  b.addEventListener('touchmove', (e) => { const t = e.touches[0]; on ||= Math.abs(t.clientX - x) > Math.abs(t.clientY - y); if (on && e.cancelable) e.preventDefault(); }, { passive: false });
+}

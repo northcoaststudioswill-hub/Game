@@ -8,7 +8,7 @@ import { Sheet } from './sheet.js';
 import { STICK, TRIGGER, VIB, title } from './store.js';
 import { shape } from './device.js';
 import { controller, show, AT } from './draw.js';
-import { setFocus } from '../ui/nav.js';
+import { setFocus, sideways } from '../ui/nav.js';
 
 const CSS = `.ctl .who { margin: 1.2rem 0 1rem; } .ctl .who b { display: block; font: italic 500 var(--f5)/1.35 var(--serif); } .ctl .who span { display: block; font-size: var(--f2); opacity: .75; margin-top: .3rem; } .ctl h4 { margin: 3rem 0 .2rem; font: italic 500 1.9rem/1.3 var(--serif); }
 .pic { display: block; width: 100%; height: auto; } .pic .halo { fill: #ff7d61; stroke: #ff7d61; stroke-width: 6; opacity: 0; transition: opacity .12s; } .pic .fill { fill: #fff; opacity: 0; } .pic .at .halo { opacity: .55; } .pic .down .halo { opacity: 1; } .pic .done { opacity: 1; } .pic.tick [data-b]:not(.done) { opacity: .4; } .pic [data-b] { transition: opacity .2s; }
@@ -35,7 +35,7 @@ function slider(label, get, set, a, z, step, word = pct) {
   const b = el('<button type="button" class="set slide"></button>'), put = (x) => { set(Math.max(a, Math.min(z, Math.round(x / step) * step))); b._draw(); };
   b._draw = () => { b.innerHTML = `<span>${label}<i class="sr">: </i></span><em><u style="width:${(100 * (get() - a)) / (z - a)}%"></u></em><b>${word(get())}</b>`; }; b._step = (d) => put(get() + d * step); b.onclick = () => {};
   const drag = (e) => { const r = b.querySelector('em').getBoundingClientRect(); if (e.clientX > r.left - 12) put(a + ((z - a) * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)))); };
-  b.addEventListener('pointerdown', (e) => { drag(e); b.setPointerCapture(e.pointerId); }); b.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); }); b._draw(); return b;
+  b.addEventListener('pointerdown', (e) => { drag(e); b.setPointerCapture(e.pointerId); }); sideways(b); b.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); }); b._draw(); return b;
 }
 const press = (label, fn, cls = 'bb') => { const b = el(`<button type="button" class="${cls}">${label}</button>`); b.onclick = fn; return b; };
 
@@ -56,7 +56,7 @@ export function mountPad(node, G) {
   const FEEL = { steps: [0.35, 0.2, 120], fights: [0.7, 0.4, 150], city: [0.4, 0.5, 260], ui: [0.12, 0.32, 40] }; for (const [k, t] of Object.entries(VIB)) add(slider(t, () => S.vib[k], (v) => { S.vib[k] = v; save(); I.rumble(...FEEL[k], k); }, 0, 1.5, 0.25));
   node.append(el('<p class="note">Kept for each controller by itself: the layout, the sticks and the triggers. View and Menu held together for three seconds put the buttons back from anywhere.</p>')); { const p = node.lastChild; p.innerHTML = I.say(p.textContent.replace('View and Menu', '{b:8} and {b:9}')); }
 
-  const draw = () => { const gp = I.pad(); who.querySelector('b').textContent = gp ? title(gp) : 'No controller yet'; who.querySelector('span').textContent = gp ? '' : 'Plug one in and press any button on it.'; for (const r of rows) r._draw?.(); };
+  const draw = () => { const gp = I.pad(); const no = !gp && I.pads.refused; who.querySelector('b').textContent = gp ? title(gp) : no ? 'This page can’t see controllers' : 'No controller yet'; who.querySelector('span').textContent = gp ? '' : no ? 'The app or page it’s shown in doesn’t let it. Open the game’s link in a browser by itself, and it should. Fingers and keys work here as ever.' : 'Connect one by cable or Bluetooth, and press any button on it.'; for (const r of rows) r._draw?.(); };
   node._shown = draw; node._sheet = sheet; let last = performance.now(), had; node._input = (J) => { const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t; const gp = I.pad()?.id; if (gp !== had) { had = gp; draw(); } return sheet.input(J, dt); };
   sheet.onclose = draw; B.on(draw); draw(); return node;
 }

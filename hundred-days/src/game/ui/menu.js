@@ -6,7 +6,7 @@
 import { TitleScene } from './title.js';
 import { keyed } from './kit.js';
 import { prefs, setPref } from './prefs.js';
-import { navigate, setFocus, follow, controls } from './nav.js';
+import { navigate, setFocus, follow, controls, sideways } from './nav.js';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 
 /** The words of a line that can be chosen, behind its key (kit.js). small: a quieter word after it. */
@@ -33,7 +33,7 @@ export class Menu {
       vol._step = (d) => { S()[set](Math.round((S()[key] + d * 0.1) * 10) / 10); show(); };
       vol.onclick = () => {};
       const drag = (e) => { const r = vol.querySelector('em').getBoundingClientRect(); if (e.clientX > r.left - 12) { S()[set](Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 20) / 20); show(); } };
-      vol.addEventListener('pointerdown', (e) => { drag(e); vol.setPointerCapture(e.pointerId); }); vol.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); }); return show;
+      vol.addEventListener('pointerdown', (e) => { drag(e); vol.setPointerCapture(e.pointerId); }); sideways(vol); vol.addEventListener('pointermove', (e) => { if (e.buttons) drag(e); }); return show;
     });
     this.showVolume = () => shows.forEach((f) => f());
   }

@@ -20,6 +20,7 @@ import { SHARED } from '../look.js';
 import { setLevel, move, updateScene, sortFrom } from '../crowdlod.js';
 import { blankIcons } from './icons.js';
 import { calm } from './prefs.js';
+import { lens } from '../city/lens.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const FADE = `uniform sampler2D tA, tB; uniform vec4 uK; uniform vec2 uDim; varying vec2 vUv; // k, how much larger each of them is just now; and how far each is turned down
@@ -57,11 +58,11 @@ export class Stage {
   move(shot) { const s = this.stack.at(-1); if (s) s.shot = shot; this.live = shot; }
 
   /** What the game has to put back: half-faded lamps, and where the camera was. */
-  _keep() { const W = this.G.world, Q = W.quarter, f = (l) => (l || []).map((p) => p && [p.fade, p.aim]); this.kept = { W: [f(W.props), W.fades.slice()], Q: Q?.props ? [f(Q.props), Q.U.uFade.value.slice()] : null }; }
+  _keep() { const W = this.G.world, Q = W.quarter, f = (l) => (l || []).map((p) => p && [p.fade, p.aim]); this.kept = { eye: lens.uEye.value.w, W: [f(W.props), W.fades.slice()], Q: Q?.props ? [f(Q.props), Q.U.uFade.value.slice()] : null }; lens.uEye.value.w = 0; }
   _restore() {
     const G = this.G, W = G.world, Q = W.quarter, c = G.camera, back = (o, fades, [l, v]) => { l.forEach((q, i) => { if (q && o[i]) { o[i].fade = q[0]; o[i].aim = q[1]; } }); fades.set ? fades.set(v) : v.forEach((x, i) => (fades[i] = x)); };
     c.position.copy(this.was.p); c.quaternion.copy(this.was.q); if (c.fov !== this.was.fov) { c.fov = this.was.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
-    if (this.kept) { back(W.props, W.fades, this.kept.W); if (this.kept.Q) back(Q.props, Q.U.uFade.value, this.kept.Q); this.kept = null; }
+    if (this.kept) { lens.uEye.value.w = this.kept.eye; back(W.props, W.fades, this.kept.W); if (this.kept.Q) back(Q.props, Q.U.uFade.value, this.kept.Q); this.kept = null; }
     G.rooms.peek = undefined; G.rooms.swap(G.rooms.current); G.sky.relight(); this.scaled !== undefined && (G.post.scale = this.scaled); this.scaled = undefined; G.world.quarter.dress(c); if (G.player.body.char.group) G.player.body.char.group.visible = true;
   }
 

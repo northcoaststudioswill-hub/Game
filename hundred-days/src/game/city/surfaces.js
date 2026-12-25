@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { STILL_VERT } from '../still/glsl.js';
+import { lens, LENS_FRAG, FIXED_ID } from './lens.js';
 import { makeRng } from '../../core/rng.js';
 
 export const MAX_PROPS = 192, MAX_MOVERS = 40, MAX_GLOW = 32;
@@ -397,7 +398,7 @@ export { canvas, noiseField };
 export const shared = {
   uTime: { value: 0 }, uDecline: { value: 0 }, uWind: { value: 0.5 }, uAge: { value: 0 },
   uGlow: { value: new Float32Array(MAX_GLOW) }, uFade: { value: new Float32Array(MAX_PROPS).fill(1) },
-  uMove: { value: Array.from({ length: MAX_MOVERS }, () => new THREE.Matrix4()) },
+  uMove: { value: Array.from({ length: MAX_MOVERS }, () => new THREE.Matrix4()) }, ...lens,
 };
 /** Desktop fades through the multisampling (a smooth ghost: whole quarters are flat, a little dither carries it between them); phones, without it, dither whole pixels. */
 export const SOFT_FADE = !matchMedia('(pointer: coarse)').matches;
@@ -451,23 +452,23 @@ const float TILE[${LAYERS}] = ${arr(TILE.map((t) => (t ? 1 / t : 1)))};`)
   int ly = int(aMat.x + 0.5); vCityUv = vec3(uv * TILE[ly], float(ly)); vCityPos = transformed;
   { int gi = int(aFx.x + 0.5); vLit = aFx.y / 255.0 * uGlow[gi / 4][gi % 4]; }
 #ifdef CITY_FADE
-  { int fi = int(aMat.w + 0.5); vFade = uFade[fi / 4][fi % 4]; }
+  { int fi = int(aMat.w + 0.5); vFade = fi == ${FIXED_ID} ? 2.0 : uFade[fi / 4][fi % 4]; } // 2: point by point (lens.js)
 #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
 varying vec3 vCol; varying vec3 vCityUv; varying vec2 vRM; varying vec3 vCityPos; varying vec3 vCityN; varying float vLit;
 uniform sampler2DArray uSurf; uniform float uAge;
 #ifdef CITY_FADE
-varying float vFade;
+varying float vFade; float cityFade; ${LENS_FRAG}
 #endif
 const float BUMP[${LAYERS}] = ${arr(BUMP.map((b) => b / 100))};
 const float WEATHER[${LAYERS}] = ${arr(WEATHER)};
 float cityGrime;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 #ifdef CITY_FADE
-  ${SOFT_FADE ? 'if (vFade < 0.01) discard;' : `if (vFade < 0.995 && ${DITHER} >= vFade) discard;`}
+  cityFade = vFade > 1.5 ? lensFade(vCityPos) : vFade; ${SOFT_FADE ? 'if (cityFade < 0.01) discard;' : `if (cityFade < 0.995 && ${DITHER} >= cityFade) discard;`}
 #endif`)
-      .replace('#include <opaque_fragment>', `${fade ? COVER('vFade') : ''}\n#include <opaque_fragment>`)
+      .replace('#include <opaque_fragment>', `${fade ? COVER('cityFade') : ''}\n#include <opaque_fragment>`)
       .replace('#include <map_fragment>', `
   vec3 cuv = vec3(vCityUv.xy, floor(vCityUv.z + 0.5)); int cl = int(cuv.z);
   vec4 surf = texture(uSurf, cuv);

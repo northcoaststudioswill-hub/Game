@@ -51,6 +51,7 @@ import { UI } from './ui/index.js';
 import { setRow, words } from './ui/menu.js';
 import { Shots } from './ui/shots.js';
 import { navigate } from './ui/nav.js';
+import { applyPrefs } from './ui/prefs.js';
 
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -158,6 +159,7 @@ async function build() {
   mountPad($('[data-of="controller"]'), G); G.input.glyphs.refresh();
   // whose hands these are: anything with a page open wants the menu's buttons, a fight its own
   G.input.where = () => (!G.started || G.paused || G.ended || G.dialog || G.ui.notices.holding || G.ui.satchel.isOpen || !$('#menu').hidden ? 'menu' : G.fight?.busy && G.fight.hands.on ? 'fight' : 'city');
+  G.input.onMode = () => { applyPrefs(); G.ui.satchel._resized?.(); }; // a controller means a sofa, and bigger words
   G.input.onPad = (ev, name, used, how) => {
     const playing = !G.ended && G.started && $('#menu').hidden;
     if (ev === 'connected') { toast(how === 'guess' ? 'A controller the game doesn’t know. Settings, Controller, Test can teach it which button is which.' : 'Controller connected. The buttons are in the settings, under Controller.'); G.input.rumble(0.3, 0.5, 180, 'ui'); }

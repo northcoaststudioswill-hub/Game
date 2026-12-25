@@ -34,6 +34,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { surfaceTexture, pavingTexture, cityMaterial, cityDepthMaterial, groundMaterial, shared, canvas, noiseField, DITHER, MAX_PROPS } from './city/surfaces.js';
 import { Kit, F, tint, until, from, SHADOW_LAYER, BODY_SHADOW } from './city/kit.js';
 import { Movers } from './city/movers.js';
+import { tellApart, lens } from './city/lens.js';
 import { Leaves } from './city/foliage.js';
 import { HOUSES, rowHouse, doorLeaf } from './city/buildings.js';
 import { buildHeartwell, buildWinder, coreMaterial, HEART } from './city/heartwell.js';
@@ -120,7 +121,7 @@ export class District {
     this.windows = []; // { type, seed } per building: its slot in the window lights
     this.glow = shared.uGlow.value;
     this.solids = [];
-    this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
+    this.props = [{ caps: [], fade: 1 }, { caps: [], fade: 1 }]; // id 0 never fades; 1 is what is fixed to the houses (city/lens.js)
     this.fades = shared.uFade.value.fill(1); this.fadeLevels = 4; // samples per pixel, set by the picture quality
     this.rooms = []; // Space per room (rooms/): places a kilometre off that answer the same questions
     this.time = 0; this.age = -1;
@@ -171,6 +172,7 @@ export class District {
     const ground = new THREE.Mesh(this._groundPlane(), m.ground);
     ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 3; g.add(ground); // under everything: drawn last, so only the stones you see are shaded
     this._drawPlan();
+    this.nearLens = tellApart(k, this.solids, { not: (x, z) => x * x + z * z < 42 });
     this.fadeMeshes = k.flush(g, m); // compiled up front with the fading shader; swapped for the cheaper one while nothing fades
     this.movers.flush(g, m); this.leaves.flush(g);
     this.chimneys = k.smokes; // chimney tops, for whoever draws the smoke
@@ -851,8 +853,8 @@ export class District {
   updateFades(dt, cam, focus, snap = false) {
     const dx = (focus.x - cam.x) * 0.94, dy = (focus.y - cam.y) * 0.94, dz = (focus.z - cam.z) * 0.94;
     const len = Math.hypot(dx, dz), out = 1 - Math.exp(-dt * 11), back = 1 - Math.exp(-dt * 4.5);
-    let active = false;
-    this.focus.copy(focus);
+    let active = !!this.nearLens?.(cam, focus);
+    this.focus.copy(focus); lens.uEye.value.set(cam.x, cam.y, cam.z, 1); lens.uWho.value.copy(focus);
     for (let i = 1; i < this.props.length; i++) {
       const p = this.props[i];
       let want = 1;

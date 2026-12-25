@@ -40,7 +40,9 @@ export class Pads {
     this.point = point; this.taught = taught; this.event = event; this.st = new Map(); this.cur = null; this.first = true; this.away = false; this.t = 0;
     addEventListener('gamepadconnected', (e) => this.st.delete(e.gamepad.index)); // even if it went and came between two frames
   }
-  list() { let l = []; try { l = [...(navigator.getGamepads?.() || [])]; } catch (e) { /* not allowed in this frame */ } return l.filter((g) => g && g.connected && g.buttons.length); }
+  /** Is the page kept from seeing controllers at all? One shown inside another page can be. */
+  get refused() { return !!this._no || !navigator.getGamepads || (document.permissionsPolicy || document.featurePolicy)?.allowsFeature?.('gamepad') === false; }
+  list() { let l = []; try { l = [...(navigator.getGamepads?.() || [])]; this._no = false; } catch (e) { this._no = true; } return l.filter((g) => g && g.connected && g.buttons.length); }
   /** The one in use, or the first there is. */
   get pad() { const l = this.list(); return l.find((g) => g.index === this.cur) || l[0] || null; }
   _new(gp) { const w = wiring(gp, this.taught(gp)); return { id: gp.id, gp, w, since: this.t, down: null, was: null, value: new Array(17).fill(0), axes: [0, 0, 0, 0], calm: [false, false], primed: {}, near: [false, false] }; }

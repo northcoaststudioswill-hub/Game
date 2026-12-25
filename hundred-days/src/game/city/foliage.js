@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { STILL_VERT } from '../still/glsl.js';
 import { canvas, shared, SOFT_FADE, COVER, DITHER, MAX_PROPS } from './surfaces.js';
+import { LENS_FRAG } from './lens.js';
 import { makeRng } from '../../core/rng.js';
 import { F } from './kit.js';
 
@@ -132,22 +133,22 @@ attribute vec4 aCol, aLeaf; uniform float uAge, uTime, uWind; varying vec2 vLeaf
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, shared, { uLeaf: { value: map } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VP}
-varying vec3 vCol; varying float vFade; uniform vec4 uFade[${MAX_PROPS / 4}];`).replace('#include <begin_vertex>', `#include <begin_vertex>${VE}
+varying vec3 vCol, vAt; varying float vFade; uniform vec4 uFade[${MAX_PROPS / 4}];`).replace('#include <begin_vertex>', `#include <begin_vertex>${VE}
   vec3 c0 = pow(aCol.rgb, vec3(2.2)); float lum = dot(c0, vec3(0.3, 0.6, 0.1)) * 4.2, hue = fract(drop * 37.0);
   vec3 fall = mix(vec3(0.72, 0.42, 0.06), vec3(0.50, 0.10, 0.03), hue) * lum;
   if (kind == 0) c0 = mix(c0, fall, smoothstep(drop - 0.34, drop - 0.1, uAge));
   if (kind == 1) c0 = mix(c0, c0 * vec3(1.0, 0.72, 0.55), uAge * 0.7);
   if (kind == 2) c0 = mix(c0, vec3(0.20, 0.13, 0.06), smoothstep(drop - 0.2, drop, uAge) * 0.85);
-  vCol = c0; { int fi = int(aLeaf.w + 0.5); vFade = uFade[fi / 4][fi % 4]; }`);
+  vCol = c0; vAt = transformed; { int fi = int(aLeaf.w + 0.5); vFade = fi == 0 ? 2.0 : uFade[fi / 4][fi % 4]; } // ivy and window boxes go point by point (lens.js)`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vCol; varying vec2 vLeafUv; varying float vFade; uniform sampler2D uLeaf;`)
+varying vec3 vCol, vAt; varying vec2 vLeafUv; varying float vFade; uniform sampler2D uLeaf; ${LENS_FRAG}`)
         .replace('#include <map_fragment>', `
   vec4 lf = texture2D(uLeaf, vLeafUv);
   vec2 td = fwidth(vLeafUv * vec2(${CELL * COLS}.0, ${CELL * ROWS}.0)); float mipl = max(0.0, log2(max(td.x, td.y)));
   if (lf.a * (1.0 + mipl * 0.3) < 0.45) discard; // smaller mips lose their edges: give some back
-  ${SOFT_FADE ? 'if (vFade < 0.01) discard;' : `if (vFade < 0.995 && ${DITHER} >= vFade) discard;`}
+  float leafFade = vFade > 1.5 ? lensFade(vAt) : vFade; ${SOFT_FADE ? 'if (leafFade < 0.01) discard;' : `if (leafFade < 0.995 && ${DITHER} >= leafFade) discard;`}
   diffuseColor.rgb = vCol * lf.rgb * 1.75;`)
-        .replace('#include <opaque_fragment>', `${COVER('vFade')}\n#include <opaque_fragment>`)
+        .replace('#include <opaque_fragment>', `${COVER('leafFade')}\n#include <opaque_fragment>`)
         // the shading normal belongs to the whole crown, whichever side of a card is seen
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };

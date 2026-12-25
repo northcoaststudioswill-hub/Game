@@ -73,7 +73,7 @@ export class Input {
   plain(t) { return this.glyphs.plain(t); }
   paint(g, a, x, y, h) { return this.glyphs.paint(g, a, x, y, h); }
 
-  _mode(m) { if (this.mode === m) return; this.mode = m; document.body.classList.toggle('pad', m === 'pad'); this.glyphs.refresh(); }
+  _mode(m) { if (this.mode === m) return; this.mode = m; document.body.classList.toggle('pad', m === 'pad'); this.onMode?.(m); this.glyphs.refresh(); }
   /** Nothing is down any more: the window has gone, or somebody else wants the hands. */
   letGo() { this.keys.clear(); this.fingers.clear(); this.touchMove = null; this.touchRun = false; }
   /** An action went down. */
@@ -227,7 +227,6 @@ export class Input {
     else if (dir) { this.nav.t -= dt; if (this.nav.t <= 0) { this.nav.t = 0.13; this.pressed.add(dir); } }
     this.move.x = x; this.move.y = y;
     this.run = this.held('run') || this.runToggle || !!this.touchRun;
-    document.body.classList.toggle('pad', this.mode === 'pad');
   }
 
   endFrame() { this.look.x = 0; this.look.y = 0; this.zoom = 0; this.scroll = 0; this.pressed.clear(); this.taps.clear(); }

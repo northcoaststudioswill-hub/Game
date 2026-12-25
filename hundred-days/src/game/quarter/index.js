@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { Kit, F } from '../city/kit.js';
 import { Movers } from '../city/movers.js';
+import { tellApart } from '../city/lens.js';
 import { Leaves } from '../city/foliage.js';
 import { cityMaterial, surfaceTexture } from '../city/surfaces.js';
 import { doorLeaf } from '../city/buildings.js';
@@ -38,7 +39,7 @@ class Works extends Movers {
 export class Quarter {
   constructor(world) {
     this.world = world; this.group = new THREE.Group(); this.group.name = 'low water'; world.group.add(this.group);
-    this.obstacles = []; this.solids = []; this.props = [{ caps: [], fade: 1 }]; this.stations = []; this.gatherings = []; this.doors = []; this.homes = {}; this.climbs = [];
+    this.obstacles = []; this.solids = []; this.props = [{ caps: [], fade: 1 }, { caps: [], fade: 1 }]; this.stations = []; this.gatherings = []; this.doors = []; this.homes = {}; this.climbs = [];
     this.down = 0; // the bridge: 0 raised, 1 down
     this.level = 1; // water in the lock chamber: 0 the basin's, 1 the canal's
     this.tide = 0; this.low = LOW - 0.72; this.engine = null; this.fire = 1; this.time = 0;
@@ -61,10 +62,12 @@ export class Quarter {
     this.far = new THREE.Group(); this.far.name = 'low water, inner'; this.group.add(this.far); this.far.matrixAutoUpdate = false; this.group.matrixAutoUpdate = false;
     this.field = new Field(k, this.solids, { cx: -76, half: 34, reach: 2.6, base: (x, z) => this.plan.floor(x, z), over: (x, z) => this.plan.over(x, z), street: (x, z) => !(this.shut && x < -46) && this.plan.room(x, z) > 0.05, yards: () => false, routes: { skip: [], posts: [], spans: [], low: [] } }); // roofs to stand on (move/)
     this.fronts = new Fronts(k, this.solids, { base: (x, z) => this.plan.floor(x, z) });
+    this.nearLens = tellApart(k, this.solids, { cx: -76, half: 34, base: (x, z) => this.plan.over(x, z) });
     this.fadeMeshes = k.flush(this.group, this.mat);
     for (const m of [...this.group.children]) if (/^(solid|fade):(basin|lane)/.test(m.name)) this.far.add(m); // shadows stay: they are only drawn near the player
     this.movers.flush(this.group, this.mat);
-    const reach = new THREE.Sphere(new THREE.Vector3(-74, 0, 2), 36); for (const m of this.group.children.slice(-2)) { m.geometry.boundingSphere = reach; m.frustumCulled = true; } // the parts are written round their own origins const leaves = k.leaves.flush(this.group); leaves.frustumCulled = true;
+    const reach = new THREE.Sphere(new THREE.Vector3(-74, 0, 2), 36); for (const m of this.group.children.slice(-2)) { m.geometry.boundingSphere = reach; m.frustumCulled = true; } // the parts are written round their own origins
+    const leaves = k.leaves.flush(this.group); leaves.frustumCulled = true;
     this.floor_ = floors(this.plan); this.group.add(this.floor_);
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(61, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1d2320', roughness: 1 })); bed.position.set(-77.6, -4.45, 0); bed.updateMatrix(); bed.matrixAutoUpdate = false; this.group.add(bed);
     this.smokes = k.smokes; this._hands(k.stopped); this._sign(this.sign);
@@ -118,7 +121,7 @@ export class Quarter {
     this.props.push({ caps: list, x: c.ax, z: c.az, reach, fade: 1, thin: list.every((q) => q.r < 0.35) }); return this.props.length - 1;
   }
   /** The same fading as the plaza's, for this side's things. */
-  updateFades(dt, cam, focus, snap) { if (cam.x > -50 || cam.x < -500) return; const f = (this.fader ||= { focus: new THREE.Vector3(), props: this.props, fades: this.U.uFade.value, lamps: [], fadeMeshes: this.fadeMeshes, mat: this.mat }); f.fadeLevels = this.world.fadeLevels; this.world.constructor.prototype.updateFades.call(f, dt, cam, focus, snap); }
+  updateFades(dt, cam, focus, snap) { if (cam.x > -50 || cam.x < -500) return; const f = (this.fader ||= { focus: new THREE.Vector3(), props: this.props, fades: this.U.uFade.value, lamps: [], fadeMeshes: this.fadeMeshes, mat: this.mat, nearLens: this.nearLens }); f.fadeLevels = this.world.fadeLevels; this.world.constructor.prototype.updateFades.call(f, dt, cam, focus, snap); }
   seat(x, z, yaw, y, group) { const f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), pos = new THREE.Vector3(x, y, z); this.stations.push({ id: `low:${group}${this.stations.length}`, kind: 'seat', group, pos, yaw, seatY: y + 0.465, approach: pos.clone().addScaledVector(f, 0.36), occupant: null, zone: 'low' }); }
   crateSeat(u, z, yaw, y, group) { this.seat(-u, z, yaw, y, group); this.stations.at(-1).seatY = y + 0.455; }
   stand(u, z, yaw, group) { const pos = new THREE.Vector3(-u, this.plan.floor(-u, z), z); this.stations.push({ id: `low:${group}`, kind: 'stand', group, pos, yaw, approach: pos.clone(), occupant: null, zone: 'low' }); }
