@@ -57,7 +57,7 @@ const Input = (() => {
       if (HUF.opts.photo && menu === $('lensbar')) { const F = HUF.opts.photo, a = R.R[0] || R.L[0], b = R.R[1] || R.L[1]; if (a || b) HUF.turnView(src, a * 5, b * 2); const z = R.v(7) - R.v(6); if (Math.abs(z) > .1) F.d = Math.max(1.8, Math.min(11, F.d - z * .09)); if (hit(4)) UI.pose(-1); if (hit(5)) UI.pose(1); if (hit(0)) $('lsnap').click(); if (hit(1) || hit(9) || hit(8)) $('ldone').click(); continue; }
       if (ph === 'scene') { if (hit(0)) line(); if (hit(9) || hit(1)) HUF.skipScene(); if (hit(0) || hit(9)) Sound.wake(); continue; }
       if ((hit(0) || hit(9)) && !seated(i) && !(menu && !UI.lobby() && typed && !UI.lostOne())) { Sound.wake(); claim(i); continue; }
-      if (UI.playing()) { if (!seated(i)) continue; if (act('pause')) UI.pause(src); else if (act('photo')) UI.photoNow(src); continue; }
+      if (UI.playing() && !menu) { if (!seated(i)) continue; if (act('pause')) UI.pause(src); else if (act('photo')) UI.photoNow(src); continue; }
       if (!menu) continue; if (hit(0) || hit(9)) Sound.wake();
       if (hit(0)) UI.press(); else if (hit(9)) { if (HUF.paused) UI.pause(src); else UI.press(true); } else if (hit(1)) UI.out(src); else if (hit(2)) UI.quick('x'); else if (hit(3)) UI.quick('y'); else if (hit(4) || hit(5)) UI.bumper(src, hit(5) ? 1 : -1);
       if (menu.id === 'panel' && R.R[1]) menu.scrollTop += R.R[1] * 16;
