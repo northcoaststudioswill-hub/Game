@@ -19,9 +19,11 @@ export default function create(G) {
     hurt(from, { damage = 1, knock = 9 } = {}) { if (!C.hittable()) return false; return G.player.hurt({ damage, from: _v.copy(from).clone(), knock }) !== false; },
     // Spines: a hit you take WHILE keeping your bounce, so a chain is never cut. player.hurt() refuses during a ring by design, hence its own path.
     sting(from, type) {
-      const P = G.player; if (G.game.state !== 'playing' || G.time.t - C.lastSting < 1.3) return false; C.lastSting = G.time.t; C.stings++;
-      P.health = Math.max(0, P.health - 1); G.events.emit('player:hurt', { health: P.health, damage: 1, from: from.clone(), sting: true }); G.events.emit('enemy:sting', { type, pos: from.clone() }); G.hitstop(.07); G.cam?.shake?.(.4, .25);
-      if (C.stings === 2) G.ui?.prompt?.('throw', 'Wait until it opens'); if (P.health <= 0) G.game.die('hurt'); return true;
+      const P = G.player; if (G.game.state !== 'playing' || G.time.t - C.lastSting < 5) return false;
+      if (G.game.levelId === 'mesas') { C.lastSting = G.time.t - 2; if (++C.stings === 3) G.ui?.prompt?.('throw', 'Wait until it opens'); return false; }   // the first place only ever shoves you back
+      C.lastSting = G.time.t; C.stings++;
+      P.hurt({ damage: 1, from: from.clone(), knock: 0, force: true }); G.events.emit('enemy:sting', { type, pos: from.clone() });
+      if (C.stings === 2) G.ui?.prompt?.('throw', 'Wait until it opens'); return true;
     },
     // spherical test against Tolly's bell (centre .75 m above the feet)
     touches(pos, r) { return C.playerCenter.distanceToSquared(pos) < (r + .5) ** 2; },
@@ -35,6 +37,8 @@ export default function create(G) {
       C.playerCenter.copy(G.player.pos).y += .75;
       for (const e of C.encounters) e.tick(dt);
     },
+    // the fight that is going on right now, for anyone who should keep out of it: {pos, radius} or null
+    get fight() { for (const e of C.encounters) if (e.state === 'fight') return { pos: e.pos, radius: e.radius }; const B = C.boss; return B && B.phase && !B.dead ? { pos: B.base, radius: 30 } : null; },
     levelEnd() { C.enemies.clear(); C.encounters.clear(); C.tokens = 0; C.lastTell = -9; },
   };
   installHazards(G, C); installEnemies(G, C); installBoss(G, C); installFlood(G, C);
@@ -44,14 +48,14 @@ export default function create(G) {
     if (info.kind !== 'slam') return;
     for (const t of G.targets.near(info.pos, info.radius ?? 4)) if (t !== info.target && t.onSlam) t.onSlam(info);
   });
-  G.events.on('player:respawn', () => { C.tokens = 0; for (const e of C.enemies) e.reset(); for (const e of C.encounters) e.reset(); });
+  G.events.on('player:respawn', ev => { C.tokens = 0; for (const e of C.enemies) e.reset(); for (const e of C.encounters) e.reset(ev); });
 
   // encounter: foes sleep until Tolly walks in; clears when all are broken (def.foes, or def.waves = [[defs], [defs]]); then opens a gate and/or drops a reward.
   G.spawners.encounter = def => {
-    const pos = vec(def.pos), r = def.radius ?? 12, foes = [], waves = def.waves || [def.foes]; let state = 'wait', wave = 0, pause = 0;
-    const send = () => waves[wave].forEach((f, i) => { const e = G.spawn({ ...f, respawn: 0, awake: true, order: i }); if (e) { foes.push(e); G.fx.burst('dust', e.object.position, { count: 14 }); } });
+    const pos = vec(def.pos), r = def.radius ?? 12, foes = [], waves = def.waves || [def.foes]; let state = 'wait', wave = 0, pause = 0, fails = 0;
+    const send = () => waves[wave].forEach((f, i) => { const e = G.spawn({ ...f, respawn: 0, awake: true, order: i, ease: fails >= 2 ? 1 : 0 }); if (e) { foes.push(e); G.fx.burst('dust', e.object.position, { count: 14 }); } });
     const E = {
-      get state() { return state; }, id: def.id, foes,
+      get state() { return state; }, id: def.id, pos, radius: r + 4, foes, get fails() { return fails; },
       get wave() { return wave; },
       tick(dt) {
         if (state === 'wait' && G.game.state === 'playing' && Math.hypot(G.player.pos.x - pos.x, G.player.pos.z - pos.z) < r && Math.abs(G.player.pos.y - pos.y) < (def.height ?? 6)) {
@@ -63,7 +67,7 @@ export default function create(G) {
           if (def.reward) G.spawn(def.reward);
         }
       },
-      reset() { if (state !== 'fight') return; state = 'wait'; wave = 0; pause = 0; for (const f of foes) G.removeEntity(f); foes.length = 0; },
+      reset(e) { if (state !== 'fight') return; if (!e?.soft) fails++; state = 'wait'; wave = 0; pause = 0; for (const f of foes) G.removeEntity(f); foes.length = 0; },
     };
     C.encounters.add(E);
     return { encounter: E, dispose() { C.encounters.delete(E); } };

@@ -25,6 +25,11 @@
    "from": 129,
    "title": "The mash bot",
    "text": "Moss proves that the fights can be won by mashing. Knox's work is sent back, and the team builds a deliberately clumsy bot to stand in for a first-time player."
+  },
+  {
+   "from": 146,
+   "title": "The frozen start",
+   "text": "A test of the real release build shows the page locking up while it prepares its shaders. Vera and Echo fix it together, while the others polish toward the 22:55 feature stop."
   }
  ],
  "audits": [
@@ -118,6 +123,20 @@
    "ok": true,
    "verdict": "Passed on re-audit.",
    "text": "The Leader re-ran the fight test: mashing went from winning in 2 seconds to taking about 50, reading the wind-ups wins in about 11 without a hit. Told to soften it, because it now overshoots for children"
+  },
+  {
+   "when": "22:17",
+   "who": "Knox",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Cathedral level finished, and the boss now has three phases built on three different ideas"
+  },
+  {
+   "when": "22:21",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "The Leader found the page froze at start while shaders compiled. Vera cut the heavy ones from 13 to 2 and spread the rest out"
   }
  ],
  "gallery": [
@@ -188,6 +207,14 @@
   {
    "img": "Knox-clench.png",
    "text": "The fix for mashing: shells clench and bristle when you hit them closed"
+  },
+  {
+   "img": "Vera-s2-sheet.png",
+   "text": "Stained glass in Kelp Cathedral, Lantern Deep and the drowned city around the boss"
+  },
+  {
+   "img": "Knox-boss-phases.png",
+   "text": "The boss: bait its charge into a pillar, then fight in the flood"
   }
  ],
  "cover": "Leader-cover.png"

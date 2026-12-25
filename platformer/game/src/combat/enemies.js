@@ -13,7 +13,7 @@ const T = {  // tuning. radius = body, reach = distance at which it commits, tel
 };
 // Reading versus mashing. A closed hit makes the shell CLENCH and bristle: it stays shut for as long as you keep hitting it, it will not open for a wind-up,
 // and from the second hit in the same clench the spines cost you a hit. You always get the full bounce, so a chain never breaks: you just pay for not looking.
-const CLENCH = .8, EARLY = .17;
+const CLENCH = .8, EARLY = .17, STUBBORN = 18;
 const G0 = 24, clamp = THREE.MathUtils.clamp, UP = new THREE.Vector3(0, 1, 0);
 const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
 const turn = (from, to, max) => { let e = (to - from) % (Math.PI * 2); if (e > Math.PI) e -= 2 * Math.PI; if (e < -Math.PI) e += 2 * Math.PI; return from + clamp(e, -max, max); };
@@ -32,7 +32,7 @@ export function installEnemies(G, C) {
   function make(type, def) {
     const K = T[type], home = vec(def.pos), model = G.chars.creature(type), object = model.object;
     const pos = object.position, vel = new THREE.Vector3(), aim = new THREE.Vector3(0, 0, 1), aimPt = new THREE.Vector3();
-    const leash = def.leash ?? 9, respawn = def.respawn ?? K.respawn ?? 0, maxCracks = Math.max(def.cracks ?? K.cracks, def.awake ? 2 : 1);
+    const leash = def.leash ?? 9, respawn = def.respawn ?? K.respawn ?? 0, maxCracks = Math.max(1, Math.max(def.cracks ?? K.cracks, def.awake ? 2 : 1) - (def.ease || 0));
     const E = { type, state: 'idle', time: 0, cracks: 0, dead: false, pos, vel, home, K, hasToken: false };
     let yaw = def.yaw ?? 0, cool = .3, hop = 0, deadT = 0, open = 0, phase = home.x * 1.7 + home.z * .9, hitDone = false, bounceY = 0, bounceV = 0, wander = 0, flung = null, guard = 0, spoiled = false, angry = 0, spine = 0, stubborn = 0;
     const target = { pos: new THREE.Vector3(), radius: K.radius, kind: 'enemy', active: true, bounce: 1, owner: E, onRing, onSlam };
@@ -55,7 +55,7 @@ export function installEnemies(G, C) {
     function onSlam(info) { if (E.dead || flung) return; if (isOpen()) perfect(info); else crack(info); }
     function crack() {
       model.hit?.(); bounceV -= 5; if (E.state === 'tell') spoiled = true;
-      if (!soft && guard > 0 && ++stubborn % 40) {   // sheer stubbornness gets through one time in forty, so nobody can be locked in a fight
+      if (!soft && guard > 0 && ++stubborn % STUBBORN) {   // sheer stubbornness gets through now and then: hammering is slow and silly, not a wall
         guard = CLENCH; cool = Math.max(cool, CLENCH + .35); alarm(); angry = ++C.anger; G.hitstop(.02); G.fx.burst('spark', target.pos, { count: 5 }); G.events.emit('enemy:hit', { type, pos: target.pos, perfect: false, clenched: true });
         if (angry >= 2) C.sting(target.pos, type);
         return 'clenched';
@@ -106,11 +106,11 @@ export function installEnemies(G, C) {
       if (E.dead) { if (respawn && (deadT += dt) > respawn && C.playerCenter.distanceTo(home) > 1.6) { revive(); G.fx.burst('ring', home, { count: 8 }); } return; }
       if (flung) return fly(dt);
       const P = G.player.pos; d.copy(P).sub(pos); const dist = Math.hypot(d.x, d.z), dy = d.y - (K.float ? 0 : 0);
-      if (pos.y < (G.game.level.killY ?? -50)) return die(false);        // nobody can be locked in by a foe that fell out of the world
+      if (pos.y < Math.max(G.game.level.killY ?? -50, def.awake ? home.y - 6 : -1e9)) return die(false);        // nobody can be locked in by a foe that fell out of the world
       if (dist > 48) return;                                            // asleep far away: costs nothing
       E.time += dt; cool -= dt; guard -= dt; if (guard <= 0) angry = 0; phase += dt;
       const alive = G.game.state === 'playing', homeD = Math.hypot(P.x - home.x, P.z - home.z);
-      const sees = alive && dist < (def.awake ? 40 : K.see) && Math.abs(dy) < (type === 'spitter' ? 7 : 4.5) && (homeD < leash + K.reach || def.awake);
+      const sees = alive && dist < (def.awake ? 40 : def.see ?? K.see) && Math.abs(dy) < (type === 'spitter' ? 7 : 4.5) && (homeD < leash + K.reach || def.awake);
       const want = Math.atan2(d.x, d.z);
 
       if (E.state === 'idle' || E.state === 'move') {

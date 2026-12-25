@@ -32,12 +32,12 @@ export default function (K, G) {
   lamp(-9.5, 27.6, 77, { group: 'd1', hold: 8, reach: 17, note: 1, drop: 4 }); lamp(10, 27.6, 78, { group: 'd1', hold: 8, reach: 17, note: 2, yaw: Math.PI, drop: 4 }); { const [x, z] = at(0, WZ1); E({ type: 'lampdoor', pos: [x, 24, z + .4], group: 'd1', count: 2, width: 7.4, height: 8 }); } K.hop([cx(77) - 8, 25, 77], [cx(78) + 8, 25, 78], 7, 1.2);
 
   // ---------- 3. Glimmer bridge: solid only while its lamp burns
-  put('checkpoint', -4, 65.5, { face: Math.PI }); lamp(3.6, 27.4, 63.4, { group: 'g1', hold: 9, reach: 20, note: 3, drop: 4 }); glim(1.4, 24.3, 57.4, 'g1', 2.1); glim(-1.2, 24.6, 52.8, 'g1', 2.1); pearl(1.4, 25.4, 57.4); pearl(-1.2, 25.7, 52.8);
-  { const [x, z] = at(0, 45.5); K.mesa(x, z, 4.8, 25, { base: -40, strata: .8 }); } put('checkpoint', 2.6, 47, { face: Math.PI }); lamp(1.6, 28.4, 42.6, { group: 'g2', hold: 9, reach: 20, note: 4, drop: 4 });
-  glim(1.8, 24.6, 37.7, 'g2', 1.9); glim(-1.6, 24, 34, 'g2', 1.9); pearl(1.8, 25.7, 37.7); pearl(-1.6, 25.1, 34);
+  put('checkpoint', -4, 65.5, { face: Math.PI }); lamp(7.6, 27.4, 65.2, { group: 'g1', hold: 13, reach: 20, note: 3, drop: 4 }); glim(1.4, 24.3, 57.4, 'g1', 2.5); glim(-1.2, 24.6, 53.6, 'g1', 2.3); pearl(1.4, 25.4, 57.4); pearl(-1.2, 25.7, 53.6);
+  { const [x, z] = at(0, 45.5); K.mesa(x, z, 6, 25, { base: -40, strata: .8 }); } put('checkpoint', -2.6, 49, { face: Math.PI }); lamp(3.8, 28.4, 45.4, { group: 'g2', hold: 13, reach: 20, note: 4, drop: 4 });
+  glim(1.4, 24.6, 36.6, 'g2', 2.4); glim(-1.2, 24, 32.9, 'g2', 2.4); pearl(1.4, 25.7, 36.6); pearl(-1.2, 25.1, 32.9);
   E({ type: 'drifter', pos: [cx(55) + 6, 27, 55], respawn: 4 });
   // relic 2: same lamp, look left. Ghost plates climb to a coral shelf on the wall
-  glim(-7.4, 26.6, 44, 'g2', 1.6); glim(-11, 28.6, 41, 'g2', 1.6); K.table(cx(38) - 14, 38, 2.6, 30.4, { base: -38, mat: 'coral_a' }); E({ type: 'relic', index: 1, pos: [cx(38) - 14.6, 31.8, 38] }); lamp(-13.2, 33.6, 36.4, { group: 'g2', hold: 9, reach: 14, note: 6, stand: true, drop: 3.2, side: 1.2, yaw: Math.PI, r: .6 }); pearl(-7.4, 27.8, 44);   // the shelf has its own lamp, so you can light the way back
+  glim(-8.4, 26.6, 44, 'g2', 1.7); glim(-11.6, 28.6, 40.8, 'g2', 1.7); K.table(cx(38) - 14, 38, 2.6, 30.4, { base: -38, mat: 'coral_a' }); E({ type: 'relic', index: 1, pos: [cx(38) - 14.6, 31.8, 38] }); lamp(-13.2, 33.6, 36.4, { group: 'g2', hold: 13, reach: 14, note: 6, stand: true, drop: 3.2, side: 1.2, yaw: Math.PI, r: .6 }); pearl(-8.4, 27.8, 44);   // the shelf has its own lamp, so you can light the way back
   pearl(-11, 29.8, 41);
 
   // ---------- 4. The grotto. A dead end with a gong hanging over a low mound

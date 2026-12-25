@@ -106,18 +106,19 @@ export default function create(G) {
   let warm, lastReal = 0, warming = false; const tick = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => res(); c.port2.postMessage(0); }), parallel = r.extensions.has('KHR_parallel_shader_compile');
   // one object per distinct material use found under `root`
   function jobsIn(root) { const seen = new Map(); root.traverse(o => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : ''); if (!seen.has(k)) { const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : o.isPoints ? new THREE.Points(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.instanceColor) c.instanceColor = o.instanceColor; c.receiveShadow = o.receiveShadow; seen.set(k, c); } } }); return [...seen.values()]; }
-  function start(o, target) { const rt = r.getRenderTarget(), tm = r.toneMapping; if (target !== undefined) { r.setRenderTarget(target); r.toneMapping = THREE.NoToneMapping; } else if (Q() !== 'low') { r.setRenderTarget(post.target); r.toneMapping = THREE.NoToneMapping; } try { r.compile(o, G.camera, G.scene); } catch (e) { console.warn('compile', e); } r.setRenderTarget(rt); r.toneMapping = tm; }
+  const bare = new THREE.Scene(); function start(o, target) { const rt = r.getRenderTarget(), tm = r.toneMapping; if (target !== undefined) { r.setRenderTarget(target); r.toneMapping = THREE.NoToneMapping; } else if (Q() !== 'low') { r.setRenderTarget(post.target); r.toneMapping = THREE.NoToneMapping; } try { r.compile(o, G.camera, target !== undefined ? bare : G.scene); } catch (e) { console.warn('compile', e); } r.setRenderTarget(rt); r.toneMapping = tm; }
   // wait until the driver has linked everything; without the parallel extension each link is forced alone, with the page free in between
   const done = new WeakSet(), gl = r.getContext();
   async function linked(limit = 15000, progress) { const t0 = performance.now(); let left = r.info.programs.filter(p => !done.has(p)); const all = left.length || 1; while (left.length && performance.now() - t0 < limit) { if (parallel) { left = left.filter(p => !(p.isReady() && done.add(p))); await new Promise(res => setTimeout(res, 12)); } else { const p = left.pop(); gl.getProgramParameter(p.program, gl.LINK_STATUS); done.add(p); await tick(); } progress?.(1 - left.length / all); } }
   Object.assign(art, {
     adapt,
     // resolves when everything in the current scene can be drawn without compiling. progress(0..1) is optional
-    async compile(progress) {
+    async compile(cb) {
+      const progress = p => { cb?.(p); if (!G.booted) G.events.emit('boot:progress', { p: .4 + .55 * p, what: 'shaders' }); };
       const jobs = jobsIn(G.scene); let t = performance.now(); G.scene.updateMatrixWorld(true);
-      for (let i = 0; i < jobs.length; i++) { start(jobs[i]); if (performance.now() - t > 10) { progress?.(.4 * i / jobs.length); await tick(); t = performance.now(); } }
+      for (let i = 0; i < jobs.length; i++) { start(jobs[i]); if (performance.now() - t > 10) { progress(.4 * i / jobs.length); await tick(); t = performance.now(); } }
       if (Q() !== 'low') for (const [m, target] of post.passes()) { start(m, target); await tick(); }
-      await linked(15000, p => progress?.(.4 + .6 * p));
+      await linked(15000, p => progress(.4 + .6 * p));
     },
     // variants other levels will need, one at a time, only when the driver is idle
     prewarm() { const b = new THREE.BoxGeometry(.01, .01, .01), D = THREE.DoubleSide; warm = [new THREE.Mesh(b, material('shell', { side: D })), new THREE.InstancedMesh(b, material('stone'), 1), new THREE.Mesh(b, material('brass')), ...dress.warmList()]; return warm.length; },

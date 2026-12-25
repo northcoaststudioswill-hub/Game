@@ -57,7 +57,7 @@ export function installBoss(G, C) {
     const mode = (w, m) => { w.mode = m; w.t = 0; w.hit = false; w.from.copy(w.pos); };
     const reach = v => { b.copy(v).sub(base).setY(0); const L = b.length() || 1; b.multiplyScalar(clamp(L, 8.5, 21) / L); return v.set(base.x + b.x, base.y, base.z + b.z); };
     const setPhase = n => { phase = n; hits = 0; rest = 1.6; toll = 4; G.events.emit('boss:phase', { phase: n }); if (n > 1) G.player.heal(2); post = null; misses = 0;
-      if (n === 2) { for (const w of claws) { w.target.active = false; w.lit = 0; mode(w, 'home'); } }
+      if (n === 2) { G.game.setCheckpoint(local(0, .2, 0, a).set(origin.x, origin.y + .2, origin.z + 25), Math.PI); for (const w of claws) { w.target.active = false; w.lit = 0; mode(w, 'home'); } }
       if (n === 3) { tide = 0; posts.forEach(shatter); G.events.emit('flood', { level: 'hermit', pos: base }); const p = posts.reduce((m, q) => q.pos.distanceTo(G.player.pos) < m.pos.distanceTo(G.player.pos) ? q : m); G.game.setCheckpoint(p.pos.clone().setY(p.pos.y + 2.85), Math.atan2(-p.pos.x, -p.pos.z)); G.player.heal(4); } };
     for (const w of claws) homeOf(w, w.pos);
 
@@ -87,7 +87,7 @@ export function installBoss(G, C) {
     function choose(force) {
       const far = Math.hypot(G.player.pos.x - base.x, G.player.pos.z - base.z), opts = phase === 1 ? (hits ? ['stomp', 'sweep', 'stomp'] : ['stomp']) : phase === 2 ? ['cTell'] : ['double', 'spit'];
       const o = opts.filter(x => x !== last || opts.length === 1); last = typeof force === 'string' ? force : o[Math.floor((G.time.t * 7.31 + far) % o.length)]; state = last; t = 0;
-      const w = near(); if (state === 'stomp' || state === 'sweep') { mode(w, 'raise'); w.sweep = state === 'sweep'; } else if (state === 'double') { mode(w, 'raise'); w.sweep = false; } else if (state === 'cTell') { maw.active = true; G.events.emit('enemy:tell', { type: 'hermit', pos: E.target.pos, time: PH[2].tell }); } else { spitN = 3; G.events.emit('enemy:tell', { type: 'hermit', pos: E.target.pos, time: .8 }); }
+      const w = near(); if (state === 'stomp' || state === 'sweep') { mode(w, 'raise'); w.sweep = state === 'sweep'; } else if (state === 'double') { mode(w, 'raise'); w.sweep = false; } else if (state === 'cTell') { maw.active = true; G.audio.sfx?.('whale', { pos: base, gain: 1.4, rate: 1.5 }); G.events.emit('enemy:tell', { type: 'hermit', pos: E.target.pos, time: PH[2].tell }); } else { spitN = 3; G.events.emit('enemy:tell', { type: 'hermit', pos: E.target.pos, time: .8 }); }
     }
     const near = () => { b.copy(G.player.pos).sub(base).applyAxisAngle(Y, -yaw); return claws[b.x < 0 ? 0 : 1]; };
 
@@ -95,7 +95,8 @@ export function installBoss(G, C) {
       const ridden = G.player.grounded && G.player.groundMover === w.mover; w.stood = ridden ? (w.stood || 0) + dt : 0;
       const i = claws.indexOf(w), mk = marks[i], K = PH[phase] || PH[1]; w.t += dt; w.lit = Math.max(0, (w.lit || 0) - dt);
       if ((w.mode === 'raise' || w.mode === 'tell') && claws[1 - i].mode === 'ride') { mk.visible = false; w.target.active = false; w.second = false; mode(w, 'home'); }   // it will not swat its own claw
-      if (w.mode === 'home') { homeOf(w, a); w.pos.lerp(a, 1 - Math.exp(-6 * dt)); w.open += (0 - w.open) * dt * 8; }
+      if (w.mode === 'home') { homeOf(w, a); if (state === 'cTell') local(w.side * 8.4, 8.4 + Math.sin(t * 9 + w.side) * .5, 3.5, a);   // both claws thrown wide and high: a wind-up no single pillar can hide
+        w.pos.lerp(a, 1 - Math.exp(-6 * dt)); w.open += ((state === 'cTell' ? 1 : 0) - w.open) * dt * 8; }
       else if (w.mode === 'raise') { aimAt(w, false); w.pos.lerpVectors(w.from, hover(w, a), ease(Math.min(1, w.t / .5))); if (w.t >= .5) { mode(w, 'tell'); w.target.active = true; G.events.emit('enemy:tell', { type: 'hermit', pos: w.pos, time: K.tell }); } }
       else if (w.mode === 'tell') {
         if (w.t < K.tell - .24) aimAt(w, true); w.open = Math.min(1, w.open + dt * 7); w.pos.lerp(hover(w, a), 1 - Math.exp(-10 * dt)); w.pos.y += Math.sin(w.t * 60) * .03;
@@ -146,7 +147,7 @@ export function installBoss(G, C) {
         if (!['stagger', 'reel', 'charge', 'crash', 'skid'].includes(state) && !(state === 'cTell' && t > PH[2].tell - .28)) { const want = Math.atan2(P.x - base.x, P.z - base.z); let e = (want - yaw) % (Math.PI * 2); if (e > Math.PI) e -= 2 * Math.PI; if (e < -Math.PI) e += 2 * Math.PI; const pinned = claws.some(w => w.mode === 'stuck' || w.mode === 'slam' || w.mode === 'sweep'); yaw += clamp(e, -1, 1) * dt * (pinned ? .12 : 1.5); }
         if (state === 'idle') { if (live && (rest -= dt) <= 0 && (phase !== 3 || base.distanceTo(origin) < .3)) choose(); }
         else if (state === 'cTell') {
-          face = Math.min(1, face + dt * 6); dirC.set(Math.sin(yaw), 0, Math.cos(yaw));
+          face = Math.min(1, face + dt * 6); if (Math.floor(t * 9) !== Math.floor((t - dt) * 9)) for (const s of [-1, 1]) G.fx.burst('dust', local(s * 6.5, .3, -3, a).clone(), { n: 6, scale: 2.4 }); dirC.set(Math.sin(yaw), 0, Math.cos(yaw));
           good.visible = false; let L = 30; for (const p of posts) if (p.up) { b.copy(p.pos).sub(base).setY(0); const D = b.length(), an = b.divideScalar(D || 1).dot(dirC); if (an > .955 && D < L + 3) { if (t > PH[2].tell - .28) { dirC.copy(b); yaw = Math.atan2(b.x, b.z); } L = D - 1; good.visible = true; good.position.copy(p.pos).y += 2.9; good.rotation.y = p.an; } }   // a little generous: near enough to a pillar counts as lined up
           lane.visible = true; lane.position.copy(base).y += .07; lane.rotation.y = Math.atan2(dirC.x, dirC.z); lane.scale.set(8.5, 1, L); lane.material.uniforms.k.value = Math.min(1, t / .45); lane.material.uniforms.t.value = t;
           if (t >= PH[2].tell) { state = 'charge'; t = 0; v = 6; maw.active = false; G.events.emit('boss:charge', { pos: base }); G.audio.sfx?.('boss_roar', { pos: base, gain: .7 }); }
@@ -181,7 +182,7 @@ export function installBoss(G, C) {
       finale?.frame(dt, real);
       shake = Math.max(0, shake - dt * 1.3); object.position.copy(base); object.rotation.y = yaw; G.art.water?.(sea > origin.y - 2.5 && phase === 3 ? sea + Math.sin(G.time.t * 1.4) * .06 : null); const sag = state === 'stagger' ? .22 * Math.min(1, t * 4) : 0;
       object.rotation.z = Math.sin(G.time.t * 26) * .05 * shake; const lean = state === 'cTell' ? -.2 * Math.min(1, t * 2.5) - .02 * Math.sin(t * 50) : state === 'charge' ? .2 : state === 'crash' ? -.1 : 0; tilt += (lean - tilt) * Math.min(1, dt * 14); object.rotation.x = tilt + sag * .5 + Math.sin(G.time.t * 21) * .04 * shake;
-      const show = arms > .4 && !dead || dead; const anim = state === 'open' || state === 'crash' ? 'stagger' : state === 'cTell' ? 'spit' : state === 'charge' || state === 'skid' ? 'sweep' : state === 'idle' ? 'idle' : state;
+      const show = arms > .4 || dead || state === 'cTell' || (state === 'charge' && t < .15); const anim = state === 'open' || state === 'crash' ? 'stagger' : state === 'cTell' ? 'spit' : state === 'charge' || state === 'skid' ? 'sweep' : state === 'idle' ? 'idle' : state;
       rig.set({ anim, t, k: 0, open: face, crack: phase ? (phase - 1) + hits / PH[phase].hits * .9 : 0, look: G.player.pos, clawL: show ? { pos: claws[0].pos, open: claws[0].open } : undefined, clawR: show ? { pos: claws[1].pos, open: claws[1].open } : undefined });
       [claws[0].jointT, claws[1].jointT, crown].forEach((tg, i) => { const o = orbs[i]; o.visible = tg.active; if (tg.active) { o.position.copy(tg.pos); o.children[1].lookAt(G.camera.position); o.scale.setScalar(1 + Math.sin(G.time.t * 9) * .08); } });
     }

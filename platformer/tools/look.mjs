@@ -1,7 +1,7 @@
 // node tools/look.mjs <Name> <level> <q> <sec> "x,y,z,tx,ty,tz" ["..."]   several pictures from one page load; "p:dx,dy,dz,tx,ty,tz" = relative to the player; "game" = game camera
 import { openGame } from './lib.mjs';
 const [name, level = 'mesas', q = 'low', sec = '0.2', ...cams] = process.argv.slice(2);
-const g = await openGame({ level, q, params: process.env.PARAMS || '' }); const err = await g.eval(() => G.errors.slice(0, 6)); if (err.length) console.log('ERR', err.join('\n').slice(0, 3000));
+const g = await openGame({ level, q, params: process.env.PARAMS || '', w: +(process.env.W || 960), h: +(process.env.H || 540) }); const err = await g.eval(() => G.errors.slice(0, 6)); if (err.length) console.log('ERR', err.join('\n').slice(0, 3000));
 if (await g.eval(() => !!G.game)) {
   await g.run(+sec); let i = 0; if (process.env.TP) { await g.eval(v => { const [x, y, z] = v.split(',').map(Number); G.player.teleport(new G.THREE.Vector3(x, y, z), Math.PI); }, process.env.TP); await g.run(.4); }
   if (process.env.PRE) console.log('PRE', JSON.stringify(await g.eval(process.env.PRE)));

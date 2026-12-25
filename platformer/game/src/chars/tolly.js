@@ -1,6 +1,6 @@
 // Tolly (Pip): a kid under a bell far too big for them. Model, procedural animation, rope tail, clapper, target marker, landing shadow.
 import * as THREE from 'three';
-import { part, merge, sph, cyl, tor, lathe, tube, charMaterial, lerp, clamp, ease, damp, spring, outBack } from './build.js';
+import { WHITE, part, merge, sph, cyl, tor, lathe, tube, charMaterial, lerp, clamp, ease, damp, spring, outBack } from './build.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0);
 export const SCARLET = 0xff3b2f, GOLD = 0xffe7a0;
 const HIP = .88, RIM = .42;
@@ -125,7 +125,7 @@ export function makeTolly(G) {
   const sleeveG = part(cyl(.05, .062, 1, 9).translate(0, .5, 0), (c, x, y) => c.set(y > .78 ? CREAM : NAVY)), sleeves = [0, 1].map(() => add(kid, sleeveG, cloth)), shoulder = V();
   // wardrobe
   const reef = new THREE.Group(); bell.add(reef); reef.visible = false; let texId = {}, finish = null;
-  function setFinish(id) { const F = FINISHES.find(f => f.id === id) || FINISHES[0]; if (finish === F.id) return F; finish = F.id; const T = texId[F.id] ??= bellTextures(F); brass.map = T.map; brass.bumpMap = T.bump; brass.bumpScale = 2.2 * (F.bump ?? 1); brass.metalness = F.metal ?? .88; brass.roughness = F.rough ?? .24; brass.emissive.set(F.em); brass.emissiveIntensity = F.ei; brass.emissiveMap = T.em; brass.needsUpdate = true;
+  function setFinish(id) { const F = FINISHES.find(f => f.id === id) || FINISHES[0]; if (finish === F.id) return F; finish = F.id; const T = texId[F.id] ??= bellTextures(F); brass.map = T.map; brass.bumpMap = T.bump; brass.bumpScale = 2.2 * (F.bump ?? 1); brass.metalness = F.metal ?? .88; brass.roughness = F.rough ?? .24; brass.emissive.set(F.em); brass.emissiveIntensity = F.ei; brass.emissiveMap = T.em || WHITE();
     const u = trim.userData.u.uTint.value; u.w = F.tint ? F.ts : 0; if (F.tint) { const c = new THREE.Color(F.tint); u.x = c.r; u.y = c.g; u.z = c.b; }
     if (F.art === 'reef' && !reef.children.length) { const b = [], cols = [0xe8604a, 0xf0a24a, 0x2aa79a, 0xd9679a, 0xe8c8a0]; let sd = 21; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, n = V(); for (let i = 0; i < 46; i++) { const f = 1.3 + R() * 3.9, y = R() * .86 + .03, c = cols[i % 5], r = radiusAt(y), s = .032 + R() * .034, p = [Math.sin(f) * r, y, Math.cos(f) * r]; n.set(Math.sin(f), .35, Math.cos(f)).normalize(); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, n)), r0 = [e.x, e.y, e.z];
         if (i % 3 === 0) b.push(part(lathe([[1, 0], [.65, 1], [.45, 1.05], [.35, .7], [.001, .5]], 8), 0xdcbfa6, { p, r: r0, s })); else if (i % 3 === 1) for (let k = 0; k < 3; k++) { const h = .06 + R() * .08, a = R() * 6; b.push(part(cyl(.018, .026, h, 6), c, { p: [p[0] + n.x * h * .5 + Math.cos(a) * .04, p[1] + h * .3, p[2] + n.z * h * .5 + Math.sin(a) * .04], r: r0 }), part(sph(.022, 7, 5), 0xe8cdb0, { p: [p[0] + n.x * h + Math.cos(a) * .04, p[1] + h * .5, p[2] + n.z * h + Math.sin(a) * .04] })); } else b.push(part(sph(s * 1.3, 9, 7), c, { p, s: [1, .8, 1] })); } add(reef, merge(b), cloth); }

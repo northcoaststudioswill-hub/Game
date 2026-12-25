@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRoute, BANDS, HANG, bandOf } from '../peal-gen.js';
 export const seed = 23;
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PER = 9.2, SEA = 250, AHEAD = 42;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PER = 9.2, SEA = 250, AHEAD = 42, SKY = ['cathedral', 'mesas', 'wrecks', 'hermit', 'wrecks'];   // the light changes every 50 m
 export default function (K, G) {
   K.terrain({ x0: -70, x1: 70, z0: -70, z1: 70, step: 2.5, tile: 70, h: (x, z) => { const r = Math.hypot(x, z); return -.6 + 1.4 * K.n3(x * .04, 2, z * .04) * Math.min(1, r / 14) + Math.max(0, r - 26) * .22 + Math.max(0, r - 44) * .5; } });
   G.spawners.peal = def => makePeal(G, def); K.entity({ type: 'peal', pos: [0, 0, 0] });
@@ -29,7 +29,7 @@ function makePeal(G, def) {
   // A coral branch from the chain, thick at the root and thin at the tip, bowing under a shelf or arching over a gong.
   function arm(n, y0, lift) {
     const r = Math.hypot(n.x, n.z), ux = n.x / r, uz = n.z / r, side = (n.i % 2 ? 1 : -1) * 1.1, at = (k, y, w) => V(ux * r * k - uz * side * w, y, uz * r * k + ux * side * w), over = lift < 0, c = new THREE.CatmullRomCurve3([at(.12, y0 - Math.abs(lift) * (over ? 1.5 : 1.1), 0), at(.4, y0 - lift * (over ? .2 : 1), 1), at(.75, y0 - lift * (over ? 1 : .55), .8), at(.95, y0 - lift * (over ? .75 : .15), .1), at(1, y0, 0)]), g = new THREE.TubeGeometry(c, 18, 1, 7), p = g.attributes.position, q = V();
-    for (let i = 0; i <= 18; i++) { c.getPointAt(i / 18, q); const w = .42 * (1 - i / 18) ** 1.3 + .1 + .03 * Math.sin(i * 2.1); for (let j = 0; j < 8; j++) { const k = i * 8 + j; p.setXYZ(k, q.x + (p.getX(k) - q.x) * w, q.y + (p.getY(k) - q.y) * w, q.z + (p.getZ(k) - q.z) * w); } }
+    for (let i = 0; i <= 18; i++) { c.getPointAt(i / 18, q); const w = .27 * (1 - i / 18) ** 1.3 + .09 + .03 * Math.sin(i * 2.1); for (let j = 0; j < 8; j++) { const k = i * 8 + j; p.setXYZ(k, q.x + (p.getX(k) - q.x) * w, q.y + (p.getY(k) - q.y) * w, q.z + (p.getZ(k) - q.z) * w); } }
     const m = new THREE.Mesh(g, G.art.material(n.i % 3 ? 'coral_b' : 'coral_a')); m.castShadow = true; return m;
   }
   function solid(piece, geo, mat, pos) { const o = new THREE.Group(), m = new THREE.Mesh(geo, G.art.material(mat)); m.castShadow = m.receiveShadow = true; Object.assign(m.userData, { surface: 'coral', oneWay: true, camIgnore: true }); o.add(m); o.position.copy(pos); root.add(o); o.updateMatrixWorld(true); piece.obj.push(o); piece.mover = G.physics.addMover({ object: o, colliders: [m], oneWay: true }); return o; }
@@ -52,7 +52,7 @@ function makePeal(G, def) {
   // Footholds count when you touch them. Springs and vents throw you off again before you ever "land", so this looks at where you are.
   function touch(P) { const p = P.pos; for (const L of live.values()) { const n = L.n; if (n.i <= cur || HANG[n.type]) continue; const dy = p.y - L.at.y; if (dy < -.4 || dy > (n.type === 'vent' ? 6 : 1.3) || Math.hypot(L.at.x - p.x, L.at.z - p.z) > n.r + .5 || (!P.grounded && n.type !== 'vent' && n.type !== 'spring')) continue; if (n.type === 'rest' && P.health < P.maxHealth) { P.heal(1); G.events.emit('player:heal', { health: P.health, pos: p.clone() }); } reach(n.i); } }
   function finish() {
-    if (S.over) return; S.over = true; const height = Math.round(S.height), ch = G.game.stats.bestChain, old = G.save.data.peal || { height: 0, chain: 0 }, record = height > old.height; G.save.data.peal = { height: Math.max(old.height, height), chain: Math.max(old.chain, ch) }; G.save.write(); S.best = G.save.data.peal.height; S.bestChain = G.save.data.peal.chain;
+    if (S.over) return; S.over = true; G.player.setCine(true); const height = Math.round(S.height), ch = G.game.stats.bestChain, old = G.save.data.peal || { height: 0, chain: 0 }, record = height > old.height; G.save.data.peal = { height: Math.max(old.height, height), chain: Math.max(old.chain, ch) }; G.save.write(); S.best = G.save.data.peal.height; S.bestChain = G.save.data.peal.chain;
     G.game.setState('clear'); G.events.emit('peal:over', { height, best: S.best, previous: old.height, chain: ch, bestChain: S.bestChain, record });
   }
   off.push(G.events.on('player:death', () => { dead = .001; }));
@@ -67,8 +67,8 @@ function makePeal(G, def) {
       if (!t) { const n = route.nodes[2] || route.nodes[1]; G.cam.yaw = Math.atan2(n.x - G.player.pos.x, n.z - G.player.pos.z); G.player.teleport(G.player.pos.clone(), G.cam.yaw); G.cam.snap(); }
       t += dt; const P = G.player, y = P.pos.y, on = G.game.state === 'playing'; for (const L of live.values()) L.step?.();
       if (dead) { G.game._respawn = 1e9; dead += dt; if (dead > 1.15) finish(); return; } if (S.over || !on) return;
-      if (y > S.height && (P.grounded || P.chain || y < S.height + 9)) S.height = y; const b = bandOf(S.height); if (b > band) { band = b; const name = BANDS[Math.min(b, BANDS.length - 1)].name; G.events.emit('peal:band', { band: b, height: b * 50, name }); G.art.pulse?.(a.set(0, y, 0), 60, 1.2); G.haptics?.play('perfect'); }
-      grow(); touch(P); cool -= dt; wait -= dt; grace += dt; const go = S.height > 5 || grace > 12, gap = y - water, base = Math.min(2.5, .85 + S.height * .0055), want = !go || wait > 0 ? 0 : gap > 26 ? 7 + (gap - 26) * .8 : gap > 18 ? base * 1.6 : gap < 5 ? base * .7 : base; speed += (want - speed) * Math.min(1, dt * 1.5); water += speed * dt; if (P.pos.y < water - .3 && cool <= 0 && P.state !== 'zip') soak();
+      if (y > S.height && (P.grounded || P.chain || y < S.height + 9)) S.height = y; const b = bandOf(S.height); if (b > band) { band = b; const name = BANDS[Math.min(b, BANDS.length - 1)].name; G.events.emit('peal:band', { band: b, height: b * 50, name }); G.art.pulse?.(a.set(0, y, 0), 60, 1.2); G.haptics?.play('perfect'); G.art.mood(SKY[b % SKY.length]); G.art.setSea?.(SEA); }
+      grow(); touch(P); cool -= dt; wait -= dt; grace += dt; const go = S.height > 5 || grace > 12, gap = y - water, base = Math.min(4.2, .85 + S.height * .0055), want = !go || wait > 0 ? 0 : gap > 26 ? 7 + (gap - 26) * .8 : gap > 18 ? base * 1.6 : gap < 5 ? base * .7 : base; speed += (want - speed) * Math.min(1, dt * 1.5); water += speed * dt; if (P.pos.y < water - .3 && cool <= 0 && P.state !== 'zip') soak();
       const c = a.copy(P.pos); c.y += .75; pool.forEach((it, i) => { if (!it.on) return; const d = it.p.distanceTo(c); if (!it.fly && d < 2.6) it.fly = .001; if (it.fly) { it.fly += dt; const sp = 9 + it.fly * 60; if (d < .55 + sp * dt) { it.on = false; got++; G.game.collect('pearl', i); G.fx.burst('pearl', it.p); if (got % 40 === 0 && P.health < P.maxHealth) { P.heal(1); G.events.emit('player:heal', { health: P.health, pos: P.pos.clone() }); } } else it.p.lerp(c, Math.min(1, sp * dt / d)); } if (it.p.y < water) it.on = false; });
       const n1 = route.nodes[cur + 1], n2 = route.nodes[cur + 2] || n1; if (n1) { const p = S.posOf(n1); look.set((p.x + n2.x) / 2, (p.y + n2.y) / 2, (p.z + n2.z) / 2); }
     },

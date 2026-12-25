@@ -4,6 +4,7 @@ const V = () => new THREE.Vector3(), clamp = (v, a, b) => Math.min(b, Math.max(a
 const DOWN = new THREE.Vector3(0, -1, 0);
 export function createCinema(G) {
   const pos = V(), look = V(), a = V(), b = V(), d = V(), seen = new Set(); let cin = null, pending = null, drift = 0;
+  G.events.on('level:unload', () => { cin = null; pending = null; });   // the bell shot moves Tolly: it must be over before the next level places them
   G.events.on('level:start', ({ id }) => { cin = null; pending = (!G.TEST || G.params.has('intro')) && !seen.has(id) ? id : null; });
   G.events.on('bell:great', ({ pos: p }) => finish(p));
   const free = (from, dir, want) => { const g = G.physics.raycast(from, dir, want + .5); return g ? Math.max(0, g.distance - .6) : want; };

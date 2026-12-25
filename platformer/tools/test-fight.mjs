@@ -1,4 +1,5 @@
 // node tools/test-fight.mjs [level] [trials]   Mashing versus reading, on the real encounters, through real inputs. (Knox)
+// Target (Leader #150): mashing takes 20 to 30 s and 3 to 6 hits (none in mesas), reading can finish unhurt.
 // masher: runs at the nearest foe and presses throw on a fixed beat. reader: keeps its distance, waits for an open shell, reacts after a human delay, sidesteps.
 import { openGame } from './lib.mjs';
 const only = process.argv[2], levels = only && only !== 'all' ? [only] : ['mesas', 'wrecks', 'deep', 'cathedral']; const rows = [];
@@ -28,4 +29,4 @@ for (const level of levels) {
   for (const [id, kind, r] of res) { const m = k => r.reduce((s, x) => s + x[k], 0) / r.length; rows.push([level + '/' + id, kind, m('t'), m('hurts'), r.filter(x => !x.hurts && x.clear).length]); console.log(`${level}/${id}`.padEnd(18), r.length === 2 ? 'slow' : kind, 'mean', m('t').toFixed(1).padStart(5), 's  hits', m('hurts').toFixed(1), ' unhurt', r.filter(x => !x.hurts && x.clear).length + '/' + r.length, ' | ' + r.map(x => `${x.t}s ${x.hurts}h ${x.perf}p${x.falls ? ' ' + x.falls + 'fall' : ''}${x.clear ? '' : ' NOT CLEARED [' + x.left + ']'}`).join(', ')); }
   const er = await g.eval(() => G.errors.slice(0, 3)); if (er.length) console.log(er); await g.close();
 }
-for (const id of [...new Set(rows.map(r => r[0]))]) { const a = rows.find(r => r[0] === id && r[1] === 'mash'), b = rows.find(r => r[0] === id && r[1] === 'read'); console.log(id.padEnd(18), 'mash/read time', (a[2] / b[2]).toFixed(1) + 'x', ' mash hits', a[3].toFixed(1), ' read unhurt', b[4] + '/4', a[2] / b[2] >= 3 && a[3] >= 2 && b[4] >= 1 ? 'PASS' : 'FAIL'); }
+for (const id of [...new Set(rows.map(r => r[0]))]) { const a = rows.find(r => r[0] === id && r[1] === 'mash'), b = rows.find(r => r[0] === id && r[1] === 'read'); console.log(id.padEnd(18), 'mash/read time', (a[2] / b[2]).toFixed(1) + 'x', ' mash hits', a[3].toFixed(1), ' read unhurt', b[4] + '/4', a[2] / b[2] >= 2 && a[2] <= 32 && (id.startsWith('mesas') ? a[3] === 0 : a[3] >= 2 && a[3] <= 7) && b[4] >= 1 ? 'PASS' : 'FAIL'); }

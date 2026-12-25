@@ -32,6 +32,7 @@ export const lathe = (pts, n = 28) => new THREE.LatheGeometry(pts.map(p => new T
 export const tube = (pts, r, seg = 12, n = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, n);
 
 // Reflection picture for metal and wet shells: jade ceiling with a bright window, warm sand below.
+let white = null; export const WHITE = () => { if (!white) { white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true; } return white; };
 let env = null;
 export function charEnv(G) {
   if (env) return env;
@@ -47,6 +48,8 @@ export function charEnv(G) {
 // One lit material for all characters. uniforms: uOpen (tell glow), uCrack 0..3, uFlash (white hit flash)
 export function charMaterial(G, { rough = .55, metal = 0, env = .55, rim = .5, rimColor = 0xfff0cf, transparent = false, opacity = 1, side, wave = 0, crackScale = 1, iris = 0, move = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMap: charEnv(G), envMapIntensity: env, transparent, opacity, side: side ?? THREE.FrontSide });
+  // every character material carries the same texture slots, so they all share one program per side and instancing kind
+  m.map = WHITE(); m.emissiveMap = WHITE(); m.bumpMap = WHITE(); m.bumpScale = 0;
   m.userData.char = true; const u = m.userData.u = { uOpen: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 }, uRim: { value: rim }, uRimC: { value: new THREE.Color(rimColor) }, uTell: { value: new THREE.Color(TELL) }, uTime: { value: 0 }, uWave: { value: wave }, uCrS: { value: crackScale }, uIris: { value: iris }, uMove: { value: new THREE.Vector3(...(move || [0, 0, 0])) }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);

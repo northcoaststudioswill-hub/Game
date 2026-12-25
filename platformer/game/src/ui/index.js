@@ -130,7 +130,7 @@ export default function create(G) {
   const L = set.learned ??= {}, LESSONS = [['move', 'Run'], ['jump', 'Jump, and once more in the air'], ['throw', 'Throw your clapper at the gong']]; let lesson = null, lessonWait = 0, walked = 0;
   function learn(k) { if (L[k]) return; L[k] = 1; G.save.write(); if (lesson === k) { lesson = null; lessonWait = .7; prompt(null); sfx('ui_ok'); } }
   function teach(real) {
-    if (L.move && L.jump && L.throw) return; const P = G.player; if (P.grounded) walked += Math.hypot(P.vel.x, P.vel.z) * real; if (walked > 4) learn('move'); if (lesson || G.cam.cinematic || (lessonWait -= real) > 0 || (promptT > 0 && promptA)) return;
+    if ((L.move && L.jump && L.throw) || G.game.levelId === 'hermit' || G.game.levelId === 'peal') return; const P = G.player; if (P.grounded) walked += Math.hypot(P.vel.x, P.vel.z) * real; if (walked > 4) learn('move'); if (lesson || G.cam.cinematic || (lessonWait -= real) > 0 || (promptT > 0 && promptA)) return;
     const n = LESSONS.find(l => !L[l[0]]); if (!n || (n[0] === 'throw' && !P.aimTarget)) return; lesson = n[0]; prompt(n[0], n[1], 1e9);
   }
   G.events.on('player:jump', () => learn('jump')); G.events.on('player:latch', () => learn('throw'));

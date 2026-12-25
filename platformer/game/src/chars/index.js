@@ -2,6 +2,7 @@
 import { makeTolly, FINISHES } from './tolly.js';
 import { makeLife } from './life.js';
 import { makeAngler } from './angler.js';
+import { makeHome } from './home.js';
 import { makeStory } from './story.js';
 import { makeGhost } from './ghost.js';
 import { makeCreature } from './creatures.js';
@@ -10,10 +11,10 @@ import * as DEV from './devices.js';
 import { makeHermit } from './hermit.js';
 export default function create(G) {
   const live = new Set(), life = makeLife(G), tolly = makeTolly(G); tolly.setFinish(G.save.data.finish || 'brass');
-  const story = makeStory(G);
+  const story = makeStory(G), home = makeHome(G);
   const track = c => { const d = c.dispose; live.add(c); c.dispose = () => { live.delete(c); d?.call(c); }; return c; };
   return {
-    prologue: () => story.prologue(), epilogue: () => story.epilogue(), story, get storyOn() { return story.on; },
+    home, prologue: () => story.prologue(), epilogue: () => story.epilogue(), story, get storyOn() { return story.on; },
     tolly, ghost: () => makeGhost(G), angler: () => makeAngler(G),
     // wardrobe: pearls banked = sum of the best pearls of every level
     finishes: FINISHES.map(({ id, name, cost }) => ({ id, name, cost })), get pearlsBanked() { return Object.values(G.save.data.levels || {}).reduce((s, l) => s + (l.pearls || 0), 0); },
@@ -21,7 +22,7 @@ export default function create(G) {
     creature(type, opts) { const c = makeCreature(type, G, opts), d = c.dispose; live.add(c); c.dispose = () => { live.delete(c); d?.call(c); }; return c; },
     hermit: () => makeHermit(G),
 gong: o => track(makeGong(G, o)), finishBell: o => track(DEV.finishBell(G, o)), checkpoint: o => track(DEV.checkpoint(G, o)), spring: o => track(DEV.springPad(G, o)), ventRim: o => track(DEV.ventRim(G, o)), relic: o => track(DEV.relic(G, o)), pearl: () => DEV.pearl(G),
-    life, levelStart(level) { tolly.reset(); life.start(level); }, levelEnd() { story.stop(); life.clear(); },
-    frame(dt, real) { tolly.frame(dt, real); life.frame(dt); for (const c of live) c.frame?.(dt, real); },
+    life, levelStart(level) { tolly.reset(); life.start(level); home.build(); }, levelEnd() { story.stop(); home.clear(); life.clear(); },
+    frame(dt, real) { tolly.frame(dt, real); life.frame(dt); home.frame(dt); for (const c of live) c.frame?.(dt, real); },
   };
 }

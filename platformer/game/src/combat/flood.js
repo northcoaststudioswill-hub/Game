@@ -21,12 +21,12 @@ export function installFlood(G, C) {
         wait -= dt; const stuck = t - lastUp > 6 ? .6 : 1;                                   // no progress for six seconds: it eases off
         const want = !live || wait > 0 || y >= def.to ? 0 : gap > 24 ? 7 : gap > 15 ? 3.2 : gap > 9 ? 1.5 : gap > 5 ? .95 : .6; speed += ((want > 3 ? want : want * help * stuck) - speed) * Math.min(1, dt * 1.5); y = Math.min(def.to, y + speed * dt);
         if (live && P.pos.y < y - .35 && cool <= 0 && !['zip', 'swim', 'cine'].includes(P.state)) {
-          cool = .5; const out = Math.max(Math.abs(P.pos.x - pos.x), Math.abs(P.pos.z - pos.z)) > (def.half || 99);
+          cool = .5; help = Math.max(.4, help * .85); wait = 4; const out = Math.max(Math.abs(P.pos.x - pos.x), Math.abs(P.pos.z - pos.z)) > (def.half || 99);
           G.fx.burst('splash', a.set(P.pos.x, y, P.pos.z), { scale: 1.6 }); G.audio.sfx?.('splash', { pos: P.pos });
           // It throws you back to the ledge you fell from, or to the nearest one still dry. You lose a hit, never your place in the climb.
           let to = out ? home : safe && safe.y > y + 1.5 ? safe : null; if (!to) { let bd = 1e9; for (const l of def.ledges || []) if (l[1] > y + 1.5) { const D = Math.hypot(l[0] - P.pos.x, l[2] - P.pos.z) + (l[1] - y) * 1.2; if (D < bd) { bd = D; to = b.set(...l); } } }
           if (!out && !P.invulnerable) P.hurt({ damage: 1, from: a.copy(P.pos).setY(y - 2), knock: 0 });
-          if (P.state !== 'dead' && G.game.state === 'playing') { P.pos.y = y; const up = to ? Math.sqrt(2 * 36 * (Math.max(1, to.y - y) + 1.6)) : 21, T = up / 36 + .22, v = new THREE.Vector3(0, Math.min(up, 46), 0); if (to) { v.x = (to.x - P.pos.x) / T; v.z = (to.z - P.pos.z) / T; const h = Math.hypot(v.x, v.z); if (h > 22) { v.x *= 22 / h; v.z *= 22 / h; } } P.launch(v, { state: 'bounce' }); }
+          if (P.state !== 'dead' && G.game.state === 'playing') { P.pos.y = y; const up = to ? Math.sqrt(2 * 36 * (Math.max(1, to.y - y) + 1.6)) : 21, T = up / 36 + .22, v = new THREE.Vector3(0, Math.min(up, 46), 0); if (to) { if (!out) y = Math.min(y, to.y - 10); v.x = (to.x - P.pos.x) / T; v.z = (to.z - P.pos.z) / T; const h = Math.hypot(v.x, v.z); if (h > 22) { v.x *= 22 / h; v.z *= 22 / h; } } P.launch(v, { state: 'bounce' }); }
         }
       },
       frame() { G.art.water?.(on ? y + Math.sin(G.time.t * 1.3) * .12 : null); },

@@ -14,7 +14,7 @@ function textures() {
   const t = (c, srgb) => { const x = new THREE.CanvasTexture(c); x.anisotropy = 4; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; }; return { map: t(A, 1), bump: t(B), glow: t(E, 1) };
 }
 function build() {
-  const g = part(lathe([[.001, .2], [.12, .19], [.22, .13], [.29, .06], [.34, .05], [.6, .07], [.76, .06], [.82, .1], [.9, .13], [.97, .1], [1, 0], [.97, -.1], [.9, -.13], [.82, -.1], [.76, -.06], [.6, -.07], [.34, -.05], [.29, -.06], [.22, -.13], [.12, -.19], [.001, -.2]].reverse(), 44), 0xffffff, { r: [Math.PI / 2, 0, 0] });
+  const g = part(lathe([[.001, .2], [.12, .19], [.22, .13], [.29, .06], [.34, .05], [.6, .07], [.76, .06], [.82, .1], [.9, .13], [.97, .1], [1, 0], [.97, -.1], [.9, -.13], [.82, -.1], [.76, -.06], [.6, -.07], [.34, -.05], [.29, -.06], [.22, -.13], [.12, -.19], [.001, -.2]].reverse(), 30), 0xffffff, { r: [Math.PI / 2, 0, 0] });
   const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) * .5 + .5; uv[i * 2 + 1] = p.getY(i) * .5 + .5; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo = g;
   strap = merge([...[-1, 1].flatMap(q => [part(cyl(.05, .05, .78, 7), 0xb98d5a, { p: [q * .56, 1.14, 0] }), part(tor(.1, .035, 6, 12), 0x5a3a1a, { p: [q * .56, .84, 0] }), part(sph(.085, 10, 7), 0x2f8f86, { p: [q * .56, 1.02, 0] })]), part(cyl(.02, .02, .28, 5), 0xb98d5a, { p: [0, -1.12, 0] }), part(sph(.09, 10, 7), 0x2f8f86, { p: [0, -1.24, 0] }), part(cyl(.05, .13, .34, 9), 0x7a4fc0, { p: [0, -1.46, 0] })]);
 }
