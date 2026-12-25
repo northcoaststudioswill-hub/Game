@@ -55,7 +55,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 9 (C.4)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 12 : day === 50 || day === 100 ? 14 : 11); // Lantern Night and the last one take their time. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
+const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 11 : day === 50 || day === 100 ? 14 : 11); // Lantern Night and the last one take their time. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 18.8;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
@@ -491,7 +491,7 @@ function turnWinder() {
     save();
     const playing = G.action.rhythm.play({
       title: 'The hand-winder', hint: friends.length ? 'Everyone pulls together. Turn when a ring closes on the still one.' : 'Turn when a ring meets the brass.',
-      bpm: 70, beats: 16, seed: 100, onHit: () => { W.spin = Math.max(W.spin, 0.35); },
+      bpm: 70, beats: 12, seed: 100, onHit: () => { W.spin = Math.max(W.spin, 0.35); },
     }, (score) => {
       const extra = G.quest.steady(score), total = G.quest.bonus;
       W.spin = 1.4; G.events.boostUntil = G.hour + 0.6;

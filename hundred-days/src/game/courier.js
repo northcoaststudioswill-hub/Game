@@ -177,14 +177,14 @@ export class Courier {
     const due = PIECES.filter((p) => !this.pieces[p.id] && day >= p.day && (p.any || day < p.day + 8) && (!p.when || p.when(S, G.campaign)) && (typeof p.to === 'function' || ok(p.to)) && (!p.from || typeof p.from === 'function' || ok(p.from)));
     const plan = PACKED[day], over = KEYS.filter((k) => this.who(k)?.low && ok(k));
     // a life is short, and so is a round: four things in the sack, or five (each says a little more than it did when there were twice as many days to carry them)
-    if (plan) { for (const [a, b, t, o] of plan.slice(0, G.loop?.again ? 2 : 4)) if (a === '!') { const p = due.find((q) => q.id === b); if (p) piece(p); } else kind(a || null, b || null, t, { ...o }); return used; }
+    if (plan) { for (const [a, b, t, o] of plan.slice(0, G.loop?.again ? 2 : day >= 14 ? 3 : 4)) if (a === '!') { const p = due.find((q) => q.id === b); if (p) piece(p); } else kind(a || null, b || null, t, { ...o }); return used; }
     if (day < 3 || day >= 100) return used;
     due.slice(0, 1).forEach(piece);
     // one for the other side of the bridge, or from it; it can wait a day or two, and it had better
     if (over.length && day % 2 === 0) { const k = r.pick(over), here = KEYS.filter((x) => ok(x) && !this.who(x).low), out = r.next() < 0.7; kind(out ? r.pick(here) : k, out ? k : r.pick(here), out && r.next() < 0.3 ? 'P' : 'L', { due: day + 3 }); }
     // ordinary days: a few letters (two of them, if it can be managed, for the same door), a parcel, and something with a mind of its own
     const alive = KEYS.filter((k) => ok(k) && !this.who(k).low), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
-    const letters = G.loop?.again ? 1 : 2; // she has done this round before // towards the end people go round themselves, while they can
+    const letters = G.loop?.again || day >= 14 ? 1 : 2; // she has done this round before // towards the end people go round themselves, while they can
     let door = null, last = null;
     for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.75 ? { by: r.pick([7.5, 8, 8, 8.5, 9]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
     const pool = [day >= 3 && 'G', day >= 6 && 'H', day >= 6 && 'S', day >= 11 && 'W', day >= 11 && '?', day >= 15 && 'Q', 'P'].filter(Boolean), odd = r.pick(pool), odd2 = r.pick(pool.filter((x) => x !== odd));
