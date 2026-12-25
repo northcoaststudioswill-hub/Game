@@ -149,7 +149,7 @@ if (what === 'icons') {
 async function title(p) {
   await p.evaluate(() => {
     go(60);
-    hide('#title .row', '#diff', '#diff-d', '#t-foot', '#t-note', '#mk');
+    hide('#title .row', '#diff', '#diff-d', '#t-foot', '#t-note', '#t-press', '#mk');
     go(20);
   });
 }
@@ -177,7 +177,7 @@ const SCENES = {
   '02-parry': () => {
     // chance decides who comes, so it may take more than one go
     for (let t = 0, n = 0; t < 8 && !n; t++) {
-      reseed(7 + t);
+      reseed(21 + t);
       __ets.goto(0, 2);
       go(30);
       const s = __ets.sim,
@@ -284,8 +284,13 @@ const SCENES = {
     go(90);
   },
 }; // prettier-ignore
-const FIGHT = (f, r, eat, seats, grow, blade, up) => {
+const FIGHT = (f, r, eat, seats, grow, blade, up, turn = 0) => {
+  reseed(7 + turn * 13);
   __ets.goto(f, r, eat, seats);
+  // nobody but whoever the picture is of
+  Object.assign(__ets.run.hunt, { done: 1 });
+  __ets.run.paceq = null;
+  __ets.redo();
   if (up != null) {
     go(20);
     __ets.run.upper = { v: 1, f: up, seats: ['clay', 'grower', 'joiner'], fates: {}, met: ['top', 'tock', 'daub', 'pod', 'pip', 'snip', 'nod'], from: 'stair' }; // prettier-ignore
@@ -305,20 +310,24 @@ const FIGHT = (f, r, eat, seats, grow, blade, up) => {
     dry = 0;
   // and then the moment somebody's sword is about to come down and there is something to look at
   go(420, () => ((s().p.hp = Math.max(60, s().p.hp)), false));
+  let found = 0;
   go(3000, () => {
     s().p.hp = Math.max(74, s().p.hp);
     dry = s().stats.hurt === h ? dry + 1 : 0;
     h = s().stats.hurt;
     if (dry < 420) return false;
     const e = s().enemies.find((q) => q.st === 'glint' && q.atk && q.atk.shape && (q.master || s().enemies.length > 2));
-    return (
+    return (found =
       e &&
       e.t > s().glint * 0.55 &&
       Math.hypot(e.x - s().p.x, e.z - s().p.z) < 6 &&
-      __ets.fx.sl.length + __ets.fx.stars.length > 0
-    );
+      __ets.fx.sl.length + __ets.fx.stars.length > 0);
   });
   bots(0);
+  if (!found && turn < 5) return window.fight(f, r, eat, seats, grow, blade, up, turn + 1);
+  // advice is for whoever is playing
+  for (const e of document.querySelectorAll('#hud > *, #tip, #fed, #ban'))
+    if (/ready for that|too soon|cannot be turned|as it lands/.test(e.textContent)) e.style.visibility = 'hidden';
 };
 if (what === 'shots' || what === 'phone') {
   const only = (process.argv[3] || '').split(',').filter(Boolean);
@@ -456,7 +465,7 @@ if (what === 'trailer') {
       };
       // when, and what
       const plan = [
-        [0, () => (hide('#title .row', '#diff', '#diff-d', '#t-foot'), $('#title .in').style.visibility = 'hidden')],
+        [0, () => (hide('#title .row', '#diff', '#diff-d', '#t-foot', '#t-press'), $('#title .in').style.visibility = 'hidden')],
         [0.6, () => say('You are a thing from the tide')],
         [3.4, () => say('You know one cut')],
         [6, () => (say(''), reseed(11), room(0, 2, [], ['reed', 'cook', 'thread', 'moth', 'first'], ['long']), bots('good'), (each = hold))],

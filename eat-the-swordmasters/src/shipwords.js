@@ -16,6 +16,7 @@ export const NEWS = [
       'What comes of a choice is said on your way to the next thing, instead of stopping you.',
       'Somebody who would rather not read can skip the story. It is in Options.',
       'The lesson could leave you alone in a room with nothing to do. It does not any more.',
+      'On a phone, what is said in capitals is no longer behind somebody’s health.',
     ],
   },
   {

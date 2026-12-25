@@ -185,6 +185,36 @@ const PEOPLE = {
   sam: { w: 1280, h: 720, pad: 1, slow: 15, sees: 0.45 },
   jo: { w: 390, h: 844, touch: 1, one: 1, slow: 30, sees: 0.46 },
 }; // prettier-ignore
+// what is said in capitals has somewhere of its own to be: not on top of what a master has left, nor of you, at any size of anything
+if (part('said')) {
+  const bad = [];
+  for (const [w, h, touch, text, setHud] of [[390, 844, 1, 1, 1], [390, 844, 1, 1.36, 1], [360, 640, 1, 1, 1.5], [844, 390, 1, 1, 1], [667, 375, 1, 1.36, 1], [768, 1024, 1, 1.36, 1], [1024, 768, 1, 1, 1.5], [1280, 720, 0, 1, 1], [1000, 600, 0, 1.36, 1]]) {
+    const p = await page({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch, save: { tutDone: 1, opt: { text, setHud } } });
+    const r = await p.evaluate((touch) => {
+      const G = __ets,
+        $ = (s) => document.querySelector(s),
+        R = (s) => $(s).getBoundingClientRect(),
+        over = (a, b) => a.width && b.width && a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      if (touch) dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', clientX: 2, clientY: 2 }));
+      G.goto(0, 3, [], ['toad', 'cook', 'thread', 'moth', 'first']);
+      adv(200, null, false);
+      G.endIntro();
+      adv(60);
+      const out = [];
+      for (const [a, b, low] of [['The second lesson', '', 'low '], ['The second lesson', '', ''], ['Crossed', 'Cut just after a dash', ''], ['Crossed', 'Cut just after a dash', 'low ']]) {
+        $('#ban').className = low + 'on';
+        $('#ban-a').textContent = a;
+        $('#ban-b').textContent = b;
+        $('#ban-b').hidden = !b;
+        document.getAnimations().forEach((q) => q.effect.getTiming().iterations !== Infinity && q.finish());
+        for (const s of ['#boss-n', '#boss .b', '#boss .s', '#hp', '#t-pause', '#prog', '#tech-n']) if ([R('#ban-a'), ...(b ? [R('#ban-b')] : [])].some((q) => over(q, R(s)))) out.push(low + a + ' ' + s);
+      }
+      return $('#boss').classList.contains('on') ? out : ['no master'];
+    }, touch);
+    if (r.length) bad.push([w, h, text, setHud, ...r]);
+  }
+  ok('what is said in capitals is never on top of anybody’s health', !bad.length, bad);
+} // prettier-ignore
 // whatever they do in it, there is always something left to do it to: the one to eat can die another way, and the last two before any art is let out
 if (part('stuck')) {
   const p = await page();

@@ -1918,9 +1918,22 @@ body[data-panel='doors'] #floats {
 #ban.pacesay #ban-a {
   display: none;
 }
-@media (min-height: 481px) and (max-aspect-ratio: 1/1) {
-  body[data-dev='touch'] #ban.pacesay {
-    top: 146px;
+/* what is said goes under what a master has left, however large either of them is. (Both of these are drawn larger with the words, and the bar with its own size as well) */
+#ban:not(.low) {
+  top: max(13%, calc(80px * var(--hs, 1)));
+}
+body[data-dev='touch']:is(:not([data-kl]), [data-kl='duel']):has(#boss.on) #ban {
+  top: calc(150px * var(--hs, 1));
+}
+@media (max-height: 480px) {
+  #ban:not(.low) {
+    top: 9px;
+  }
+  body[data-dev='touch']:is(:not([data-kl]), [data-kl='duel']):has(#boss.on) #ban.low {
+    top: auto;
+  }
+  body[data-dev='touch']:is(:not([data-kl]), [data-kl='duel']):has(#boss.on) #ban:not(.low) {
+    top: calc(58px * var(--hs, 1));
   }
 }
 #ban-b {
