@@ -261,6 +261,7 @@ export function places(X) {
           if (S.length) box.append(m.h(q.h), m.rows(...S.map((s) => m.row(s.id, s.name, null, 'Watch', () => m.open('lardscene', { id: s.id }), { cut: 0 })))); // prettier-ignore
         }
       }
+      if (L.length < 4) box.append(el('p', '', 'Anything else that happens will be here afterwards.'));
     },
     view: (k) => (k && SHOWS.some((q) => q.id === k) ? frame0(k) : undefined),
   });

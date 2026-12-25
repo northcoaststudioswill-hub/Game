@@ -199,6 +199,7 @@ export function more(X) {
         box.append(m.h('To wear'), m.rows(...W.map((k) => m.row('w_' + k, WEAR[k] ? WEAR[k].name : `Something of ${X.nameOf(k).replace(/^The /, 'the ')}’s`.replace('s’s', 's’'), WEAR[k] ? WEAR[k].desc : null, null, () => {})))); // prettier-ignore
       const H = WANTS.filter((w) => (grow().met || {})[w.id] != null);
       if (H.length) box.append(m.h('Wanted, and had'), m.rows(...H.map((w) => m.row('none', w.was || w.t, opened(w.open).name))));
+      if (!P.length || !F.length) box.append(el('p', '', 'There is more of it about. Some comes in on the tide, and some was put where nobody would look.')); // prettier-ignore
     },
     view(k) {
       if (!k) return;

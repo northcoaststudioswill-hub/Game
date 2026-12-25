@@ -84,6 +84,18 @@
     400 20px/1 Dela,
     Impact;
 }
+#menu[data-screen='larder'] .lardfew .mrow {
+  min-height: calc(12vh / var(--ts, 1));
+  b {
+    font-size: 23px;
+  }
+  span {
+    font-size: 16.5px;
+  }
+}
+#menu[data-screen='larder'] #mn-b > p:last-child {
+  margin-top: 18px;
+}
 .lardpips {
   display: flex;
   gap: 3px;

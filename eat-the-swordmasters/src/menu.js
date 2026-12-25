@@ -419,9 +419,6 @@ export class Menu {
   h(t) {
     return el('h3', '', t);
   }
-  p(t, c = '') {
-    return el('p', c, t);
-  }
   // are you sure? yes and no are what the buttons say. Whichever is safe is picked first
   ask(title, text, yes, no, f) {
     const q = $('mn-ask'),
