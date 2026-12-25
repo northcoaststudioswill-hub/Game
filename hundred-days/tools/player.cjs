@@ -130,7 +130,7 @@ const inPage = function (cfg) {
       // the camera: turned when the way ahead is well off to the side, until it is about straight
       if (Math.abs(rel) > 0.75) turning = true; else if (Math.abs(rel) < 0.2) turning = false;
       look(turning ? Math.max(-0.75, Math.min(0.75, -rel * 1.1)) : 0, 0);
-      set(7, run && d > 5 && !(cfg.mode !== 'careless' && J.round.carrying.fragile && !(cfg.mode === 'average' && Math.floor(now() / 9) % 3 === 0)) && P.energy > (A.rescue.cur || A.lamprun.run || G.errands.race ? 0.05 : 0.35) ? 1 : 0);
+      set(7, run && d > 5 && !(cfg.mode !== 'careless' && J.round.carrying.fragile && !(cfg.mode === 'average' && Math.floor(now() / 9) % 3 === 0)) && P.energy > (A.rescue.cur || A.lamprun.run || G.errands.race || A.strays?.cur || (G.high?.run && !G.high.run.perch) ? 0.05 : 0.35) ? 1 : 0);
       if (now() - t0 > max) { rest(); note('slow', `gave up walking to ${target?.called || target?.name || 'a place'} after ${max} s, ${d.toFixed(1)} m left`); return 'time'; }
       yield;
     }

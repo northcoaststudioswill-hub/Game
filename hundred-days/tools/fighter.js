@@ -14,7 +14,7 @@
     let s = (seed * 7919 + 17) % 2147483647; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647), real = Math.random; void real; Math.random = rnd;
     G.player.energy = G.player.cap(G.reserveNow()); if (G.dialog) G.closeDialog(); if (!place) { G.player.body.pos.set(8, 0, 10); G.player.state = 'free'; }
     B = { S: SK[skill], rnd, t: 0, release: {}, ax: [0, 0], look: 0, res: null, e0: G.player.energy, plan: null, planT: 0, handled: null, mode: '', wait: 0 }; for (let i = 0; i < 17; i++) set(i, 0); pad.axes.fill(0);
-    F.start({ foes: [foe], place }).then((r) => { B.res = { result: r, ...(F.last || {}), foes: undefined, spent: B.e0 - G.player.energy }; });
+    F.start({ foes: foe.all || [foe], place }).then((r) => { B.res = { result: r, ...(F.last || {}), foes: undefined, spent: B.e0 - G.player.energy }; });
   };
   const gauss = () => Math.sqrt(-2 * Math.log(B.rnd() + 1e-9)) * Math.cos(6.2832 * B.rnd());
   const tap = (i, ms = 0.08) => { set(i, 1); B.release[i] = B.t + ms; };

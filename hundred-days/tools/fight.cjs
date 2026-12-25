@@ -3,7 +3,7 @@
 // Reads the game's state the way eyes would (with a delay and mistakes), and only ever writes to window.__pad.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), has = (k) => process.argv.includes(k);
-const list = (process.argv[2] || 'watch:1').split(',').map((s) => { const [kind, n, level] = s.split(':'); return { kind, n: n ? +n : undefined, level: level ? +level : undefined }; });
+const list = (process.argv[2] || 'watch:1').split(',').map((s) => { const [a, ...more] = s.split('+'), [kind, n, level] = a.split(':'); if (more.length) return { kind: s, all: s.split('+').map((q) => { const [k, m, l] = q.split(':'); return { kind: k, n: m ? +m : undefined, level: l ? +l : undefined }; }) }; return { kind, n: n ? +n : undefined, level: level ? +level : undefined }; });
 const skills = arg('--skill', 'average') === 'all' ? ['good', 'average', 'careless'] : arg('--skill', 'average').split(','), runs = +arg('--runs', 6), shots = arg('--shots', null);
 const clock = fs.readFileSync(path.join(__dirname, 'player.cjs'), 'utf8').match(/const clock = (\(\) => \{[\s\S]*?\n\});/)[1];
 const hands = fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8');

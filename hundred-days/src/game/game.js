@@ -55,7 +55,7 @@ import { navigate } from './ui/nav.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
-const BUILD = 'playtest 10 (C.5)';
+const BUILD = 'playtest 11 (C.6)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 10 : day === 50 || day === 100 ? 14 : h >= 22 || h < 5 ? 6 : 10.5); // Lantern Night and the last one take their time; on others there’s nothing after ten but going to bed. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 18.8;

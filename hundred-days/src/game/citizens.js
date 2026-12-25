@@ -306,8 +306,10 @@ export class Citizen {
     this.body.play('idle', { fade: instant ? 0 : 0.3, from: this.rng.next() * 4 });
   }
 
+  /** The house has gone (still/people.js) while they had a hand on the door. */
+  _noDoor() { this.env.targets = {}; this.body.setVisible(true); this.body.play('idle', { fade: 0.3 }); this.state = 'idle'; this.timer = 1; this.actKey = null; }
   _enterHome() {
-    const d = this.home.door;
+    const d = this.home?.door; if (!d) return this._noDoor();
     this._turnTo(d.yaw, () => {
       this.body.pos.copy(d.stand);
       this.env.targets = { handle: d.handle };
@@ -403,13 +405,14 @@ export class Citizen {
         }
         break;
       case 'door-in': {
-        const t = B.anim.base.t, d = this.home.door;
+        const t = B.anim.base.t, d = this.home?.door; if (!d) { this._noDoor(); break; }
         if (t > 1.0) { d.want = 1; d.hold = 3; }
         if (t >= 2.3) { this.env.targets = {}; this.state = 'enter'; this.path = [d.inside.clone()]; this.then = () => this._goInside(); B.play('walk', { fade: 0.3 }); }
         break;
       }
       case 'enter': this._stepWalk(dt, ctx, true); break;
       case 'door-out':
+        if (!this.home) { this._noDoor(); break; }
         this.timer -= dt;
         if (this.timer <= 0) { this.state = 'exit'; this.path = [this.home.door.outside.clone()]; this.then = () => this._goTo(this.act); B.play('walk', { fade: 0.3 }); this.speed = B.anim.strideLength('walk') / B.anim.clipDur(CLIPS.walk); }
         break;

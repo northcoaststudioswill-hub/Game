@@ -19,14 +19,15 @@ import { greyBody, greyDna, greyMaterial } from './fight/grey.js';
 
 /** Day -> what comes, and from what hour. */
 const TABLE = {
-  1: { foes: [{ kind: 'file', n: 3 }] }, 6: { at: 14, foes: [{ kind: 'patient' }] }, 10: { at: 8.5, foes: [{ kind: 'door' }] }, 14: { at: 15.5, foes: [{ kind: 'file', n: 4 }] }, 22: { at: 11.5, foes: [{ kind: 'echo' }] },
-  30: { at: 8.5, foes: [{ kind: 'file', n: 5 }] }, 40: { at: 17.6, foes: [{ kind: 'toller' }] }, 60: { at: 13.5, foes: [{ kind: 'patient', level: 2 }] }, 70: { at: 18, foes: [{ kind: 'door', level: 2 }] }, 80: { at: 10, foes: [{ kind: 'grey', n: 2, level: 1 }] }, 96: { at: 16.5, foes: [{ kind: 'echo', level: 2 }] },
+  1: { foes: [{ kind: 'file', n: 3 }] }, 6: { at: 14, foes: [{ kind: 'patient' }] }, 10: { at: 8.5, foes: [{ kind: 'door' }] }, 14: { at: 15.5, say: 'front', foes: [{ kind: 'file', n: 3 }, { kind: 'patient' }] }, 22: { at: 11.5, foes: [{ kind: 'echo' }] },
+  30: { at: 8.5, say: 'brought', foes: [{ kind: 'file', n: 4 }, { kind: 'door' }] }, 40: { at: 17.6, foes: [{ kind: 'toller' }] }, 60: { at: 13.5, say: 'coat', foes: [{ kind: 'file', n: 3 }, { kind: 'echo' }] }, 70: { at: 18, foes: [{ kind: 'door', level: 2 }] }, 80: { at: 10, foes: [{ kind: 'grey', n: 2, level: 1 }] }, 96: { at: 16.5, foes: [{ kind: 'echo', level: 2 }] },
 };
 /** What it is, seen from across a plaza. */
 const SEEN = {
   file: ['Some people have formed a queue', 'There isn’t anything at the front of it but {x}.'], patient: ['Somebody in a tall hat is waiting for {x}', 'It has been closer every time you’ve looked.'],
   door: ['There’s a front door walking across the plaza', 'It’s going to {x}’s.'], echo: ['Somebody in your coat is running to meet {x}', 'It’s a very good likeness. It hasn’t any colour.'],
   toller: ['A bell is being carried in, and nobody can hear it', '{x} has stopped to listen.'], grey: ['Two of them, this time', 'They’ve both seen {x}.'],
+  front: ['The queue’s back', 'It has found somebody to stand behind. It’s going for {x}.'], brought: ['The queue’s back, and it has brought a door', '{x} is backing away from it.'], coat: ['The queue’s back', 'Whoever’s at the front of it is wearing your coat. It’s going for {x}.'],
 };
 const AFTER = ['“Is it gone? …What did it WANT?”', '“I couldn’t remember what I was going to say. I couldn’t remember that I was going to.”', '“Thank you. I’d like to sit down. I’d like to sit down somewhere with a door that stays where it is.”', '“It was ever so polite,” they say. “That was the horrible part.”', '“You were quick.” They count their fingers. All there.'];
 const NEAR = 3.3, GRIP = 9, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -41,7 +42,9 @@ export class Strays {
   /* ------------------------------------------------------------ when, and whom */
 
   /** Is one still to come today? */
-  due(day = this.G.day) { return !!TABLE[day] && this.S.day !== day && !!this.G.fight?.armed && !this.G.campaign.S.away; }
+  due(day = this.G.day) { return !!TABLE[day] && this.S.day !== day && !!this.G.fight?.armed && !this.G.campaign.S.away && !this._surge(day); }
+  /** On a day when the grey comes up a whole street, that's enough. */
+  _surge(day) { const U = this.G.action.high?.surge; return !!U && (U.S.log.some((l) => l.day === day) || U.S.day === day || U.today(day)); }
   /** The first one waits for its scene, and won't wait for anything else. */
   get opening() { const C = this.G.campaign; return this.G.day === 1 && !this.S.first && !!C.S.done.keep && !C.S.done.first; }
   _ready(ctx) {
@@ -52,7 +55,7 @@ export class Strays {
   /** Somebody she knows, out in the open and not wanted for anything, a run away. */
   _whom() {
     const G = this.G, C = G.campaign, W = G.world, P = G.player.pos, S = this.S; if (this.opening) { const q = C.c('quill'); if (q && !q.stopped) return q; }
-    const ok = (c) => c.awake && !c.low && !c.stopped && !c.busy && !c.chatWith && !c.sentry && KEY_OF[c.dna.id] && ['walk', 'idle', 'social', 'seated', 'station', 'turn'].includes(c.state) && Math.hypot(c.pos.x, c.pos.z) < 27 && G.still.near(c.pos) > 5 && !C.needs(c) && !S.log.slice(-2).some((l) => l.who === KEY_OF[c.dna.id]);
+    const ok = (c) => c.awake && !c.low && !c.stopped && !c.busy && !c.chatWith && !c.sentry && KEY_OF[c.dna.id] && ['walk', 'idle', 'social', 'seated', 'station', 'turn'].includes(c.state) && Math.hypot(c.pos.x, c.pos.z) < 27 && G.still.near(c.pos) > 5 && !C.needs(c) && !S.log.slice(-4).some((l) => l.who === KEY_OF[c.dna.id]);
     return G.citizens.filter(ok).map((c) => ({ c, d: flat(c.pos, P) })).filter((q) => q.d > 8 && q.d < 34 && W.path(P.clone(), q.c.pos.clone()).length).sort((a, b) => (b.c.trust || 0) - (a.c.trust || 0) + (Math.abs(a.d - 17) - Math.abs(b.d - 17)) * 0.12)[0]?.c || null;
   }
   /** Where it comes in: open ground a dozen steps from them, on the far side from her if there is any. */
@@ -73,13 +76,13 @@ export class Strays {
   }
   _begin() {
     const G = this.G, P = G.player, W = G.world, day = G.day, T = TABLE[day], c = T && this._whom(), at = c && this._from(c); if (!at) { if (this.opening && (this.tries = (this.tries || 0) + 1) > 20) this.S.first = true; return; }
-    const foes = T.foes, kind = foes[0].kind, kinds = kind === 'grey' ? ['door', 'toller'] : Array(foes[0].n || 1).fill(kind), run = W.path(P.pos.clone(), c.pos.clone()); let l = 0, a = P.pos; for (const p of run) { const q = p.portal || p; l += flat(a, q); a = q; }
-    const walk = Math.max(this.opening ? 16 : 8, l / P.runSpeed * 1.5 - 2), v = clamp(at.l / walk, 0.35, 1.7);
+    const foes = T.foes, kind = foes[0].kind, kinds = kind === 'grey' ? [['door', 0], ['toller', 1]] : foes.slice().reverse().flatMap((f) => Array.from({ length: f.n || 1 }, (_, i) => [f.kind, i])), run = W.path(P.pos.clone(), c.pos.clone()); let l = 0, a = P.pos; for (const p of run) { const q = p.portal || p; l += flat(a, q); a = q; }
+    const walk = Math.max(this.opening ? 16 : 8, l / P.runSpeed * 1.6 + 0.5), v = clamp(at.l / walk, 0.35, 1.7);
     c._release(); c.path = null; c.busy = true; c.state = 'hold'; c.body.play('idle', { fade: 0.3 }); c.body.overlay(null, 0.2);
-    const bodies = kinds.map((k, i) => this._body(k, i)), yaw = Math.atan2(c.pos.x - at.p.x, c.pos.z - at.p.z), pos = at.p.clone();
+    const bodies = kinds.map(([k, i]) => this._body(k, i)), yaw = Math.atan2(c.pos.x - at.p.x, c.pos.z - at.p.z), pos = at.p.clone();
     bodies.forEach((b, i) => { b.body.pos.copy(this._behind(pos, yaw, i)); b.body.yaw = yaw; b.body.setVisible(true); b.body.play('walk', { fade: 0 }); b.body.anim.base.t = i * 0.37; b.mat.userData.u.uFade.value = 1; b.mat.userData.u.uOpen.value = 0; });
     this.cur = { c, kind, foes, bodies, pos, yaw, v, path: W.path(pos.clone(), c.pos.clone()), t: 0, all: at.l / v + GRIP, left: at.l / v + GRIP, held: false, tick: 0, prey: { pos, struck: () => this._fight() } }; this.S.day = day;
-    const [say, more] = SEEN[kind], x = c.trust || day === 1 ? first(c) : 'somebody'; G.toast(`<b>${say.replace('{x}', x)}.</b> ${more.replace('{x}', x)}`, { urgent: true }); G.rumble(0.5, 0.3, 500); G.sound.bank?.want?.(['fCrumble'], true); G.sound.bell?.(1); G.life?.manner?.glance?.(pos, 16, c, 3);
+    const [say, more] = SEEN[T.say || kind], x = c.trust || day === 1 ? first(c) : 'somebody'; G.toast(`<b>${say.replace('{x}', x)}.</b> ${more.replace('{x}', x)}`, { urgent: true }); G.rumble(0.5, 0.3, 500); G.sound.bank?.want?.(['fCrumble'], true); G.sound.bell?.(1); G.life?.manner?.glance?.(pos, 16, c, 3);
   }
   /** As the fight has it: the same body, so that what walks in is what she fights. */
   _body(kind, i) {
