@@ -37,7 +37,7 @@ export class Street {
       if (up('line:0')) { const l = here.filter((k) => !C.c(k).low && !['vesna', 'rosamund', 'casimir', 'corra'].includes(k)).sort((a, b) => turn(a, 0) - turn(b, 0)); l.slice(0, 5).forEach((k, i) => put(k, 7.6, 9.4, `spot:rule~line.${i}`)); l.slice(5, 9).forEach((k, i) => put(k, 14.2, 15.8, `spot:rule~line.${i}`)); }
       if (day !== 50) { const at = {}; for (const k of here) if (!['rosamund', 'vesna'].includes(k) && C.c(k).home) { const n = C.c(k).home.name, i = (at[n] = (at[n] ?? -1) + 1); put(k, CURFEW - 0.2 + i * 0.3, 24, 'home'); } } // (one at a time through each door)
     }
-    if (w === 'share' || w === 'all') if (up('seat:0')) { const l = [...here].sort((a, b) => turn(a, 1) - turn(b, 1)); l.slice(0, 16).forEach((k, i) => { put(k, noon + (i % 5) * 0.08, 14.7 + (i % 4) * 0.1, `spot:rule~seat.${i}`); if (day !== 50 && w === 'share') put(k, 18.2 + (i % 5) * 0.08, 19.8, `spot:rule~seat.${(i * 5 + 3) % 16}`); if (this.stage >= 3 && w === 'share' && i < 12) put(k, 15.1 + (i % 4) * 0.1, 16.9 + (i % 3) * 0.1, `spot:rule~seat.${(i * 3 + 1) % 16}`); }); }
+    if (w === 'share' || w === 'all') if (up('seat:0')) { const l = [...here].sort((a, b) => turn(a, 1) - turn(b, 1)); l.slice(0, 16).forEach((k, i) => { put(k, noon + (i % 5) * 0.08, this.stage >= 3 && w === 'share' ? 16.9 + (i % 4) * 0.1 : 14.7 + (i % 4) * 0.1, `spot:rule~seat.${i}`); if (day !== 50 && w === 'share') put(k, 18.2 + (i % 5) * 0.08, 19.8, `spot:rule~seat.${(i * 5 + 3) % 16}`); }); }
     if (w === 'mend' && up('cot:0')) here.filter((k) => !C.c(k).low && !MEMBERS.mend.includes(k)).sort((a, b) => turn(a, 2) - turn(b, 2)).slice(0, 3).forEach((k, i) => put(k, 9.5 + i * 0.7, 16 + i * 0.6, `spot:rule~cot.${i}`));
   }
   override(c, hour) {
