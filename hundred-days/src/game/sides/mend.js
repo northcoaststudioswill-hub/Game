@@ -68,7 +68,7 @@ export const MEND_BEATS = [
     short: 'Go to the gantry this afternoon', goal: 'There’s a chain down from the gantry, with a hook on it. Fen and Brann mean to have the third ring off. Casimir means that they shan’t. The gauge, on the south side of the Heartwell, this afternoon.',
     scene: [
       ['fen', 'It’s a splint. Somebody put a splint on it forty years ago, and never came back to look. I want to look.', '…'],
-      ['casimir', 'And if you take the splint off, and it falls? There are four hundred people standing round it. You’ll forgive me. I’ve seen four hundred people all want to be somewhere else.', '…'],
+      ['casimir', 'And if it falls? There are four hundred people standing round it. You’ll forgive me. I’ve seen four hundred people all want to be somewhere else.', '…'],
       ['brann', 'It’s four bolts. I put them in. I’d know them in the dark.', '…'],
       ['casimir', 'My father’s name is on that ring. I’ve brought two of the Watch, and this. I had lessons. I was told that I had a pretty wrist.'],
       ['-', 'It’s a stick with a blade in it. He’s holding it quite correctly. The end of it is going round and round, very slightly, like a bee.'],
@@ -134,7 +134,7 @@ export const MEND_BEATS = [
           good: [
             ['-', `It holds. There’s a lamp moving about, behind the brass, and a good deal of breathing. Then ${C.first(who)} says, “Oh.” And then, “Come and look at this. Hold it, you lot. Courier. Put your arm in here.”`, 'Put your arm in'],
             ['-', 'You find it with your fingers. A thing like a tooth. It’s meant to have an edge, and hold what’s been wound. There isn’t an edge. It’s worn as smooth as a step.', '…'],
-            [who, 'That’s the catch. That’s all that stops it running back. When the wind’s gone right down to nothing, that’ll slip, and the whole spring’ll go home, all at once, back where it started. You’d never mend it, not with it moving. It’d have your hand off. You’d have to stop the thing. On purpose. The whole Heartwell. And who’s going to stand still for that?'],
+            [who, 'That’s the catch. When the wind’s gone right down to nothing, that’ll slip, and the whole spring’ll go home, all at once, back where it started. You’d never mend it, not with it moving. You’d have to stop the thing. On purpose. The whole Heartwell. And who’s going to stand still for that?'],
             { learn: 'mend.catch', line: 'Behind the third ring there’s a catch, worn smooth. When the wind runs right out it slips, and everything flies back to where it was wound from. It can’t be mended while the Heartwell’s moving. You’d have to stop it on purpose.' },
             (S2) => ({ safe: who }), { set: { behind: 'good', catch: 'seen' }, stand: { mend: 2 }, all: 0.5 },
           ],
@@ -154,7 +154,7 @@ export const MEND_BEATS = [
     short: 'Help carry the cots out', goal: 'They’re carrying the last of the cots out of the Mender’s, to the awning on the plaza. The grey has got into the west side. Go and lend a hand.',
     scene: [
       [null, 'It came in under the back door. There were two in the end cots, and I turned round for a cloth. They’re just stopped, with their mouths open, as if they’d been going to say something. I’ve got eleven more in there, and it’s slow, and I’m slower.'],
-      ['-', 'You can see down the passage from here. It’s tidy. It’s the tidiest you’ve ever seen it. And there’s somebody standing at the end, with their back to you, doing up an apron. Nobody’s doing up an apron. ' + MORTAL],
+      ['-', 'You can see down the passage from here. It’s the tidiest you’ve ever seen it. And there’s somebody standing at the end, with their back to you, doing up an apron. Nobody’s doing up an apron. ' + MORTAL],
       { choose: [
         ['Draw the key. “Get them out behind me.”', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 1 }], place: 'mender', mortal: true, can: { flee: true } },
           won: [['-', 'It comes apart like wet paper. It was only the shape of somebody. Behind you eleven cots go down the step, one, two, three, with Quill counting, and somebody in the last one says, “Is it breakfast?”', '…'], [null, 'Eleven. That’s all of them. I counted twice. Nobody’s ever stood in front of that door before. They’ve only ever come in at it.'], { set: { ward: 'held' }, stand: { mend: 2 }, all: 0.5 }],
@@ -169,7 +169,7 @@ export const MEND_BEATS = [
     id: 'm_stop', day: 96, main: true, only: true, when: mend, who: (S, C) => C.firstOf('fen', 'brann', 'quill'), spot: 'gauge', cast: { brann: 'gauge:1', quill: 'gauge:3' }, hours: [6, 21], label: 'You want to stop it',
     short: 'Decide it, at the gauge', goal: 'They’re standing under the gantry, not talking, with a bag of tools. There’s a thing that has to be decided. The south side of the Heartwell.',
     scene: [
-      (S) => [null, S.catch === 'seen' ? 'You can’t mend a thing that’s running. I tell people that. I say, lie down, you’ll have to lie down for it. So. It lies down. An hour. We’d have the catch out, and a new one in. And for an hour there’s no wind, for anybody, anywhere. I’ve got nobody who can tell me what happens to them in that hour.' : 'There’s something worn in there, and we never got a proper look at it. We could stop the whole thing, and look. An hour. I’ve got nobody who can tell me what happens to four hundred people in that hour.', '…'],
+      (S) => [null, S.catch === 'seen' ? 'You can’t mend a thing that’s running. I say, lie down, you’ll have to lie down for it. So. It lies down. An hour. We’d have the catch out, and a new one in. And for an hour there’s no wind, for anybody, anywhere. I’ve got nobody who can tell me what happens to them in that hour.' : 'There’s something worn in there, and we never got a proper look at it. We could stop the whole thing, and look. An hour. I’ve got nobody who can tell me what happens to four hundred people in that hour.', '…'],
       (S, C) => [C.firstOf('quill', 'brann', 'fen'), 'I’d hold somebody’s hand. If it was me. I don’t know if that’s medical.'],
       (S) => ({ choose: [
         S.tap === 'post' ? ['There’s a queue. I’ll see to that first.', [

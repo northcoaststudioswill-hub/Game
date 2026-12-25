@@ -85,7 +85,7 @@ export const NONE_BEATS = [
     short: (S, C) => `Look in on ${C.first(S.mark)}`, goal: (S, C) => `${C.first(S.mark)} has been seen sitting down a good deal, and won’t see the seventieth like that. Look in on them, by the benches.`,
     scene: [
       (S) => [S.mark, { dmitri: 'Don’t get up. I shan’t. I’ve told my legs a joke and I’m waiting for them to get it.', perrin: 'Friend. Sit. I’ve nothing to sell you. I’ve been trying to think of a price for that.', lunet: 'I’ve threaded this needle. It took me the whole morning. Would you look at it? I’m so proud of it. I can’t lift it.', bastien: 'I’m not tired. I’m resting on purpose. It’s training.', corra: 'You’ve got a passing sort of face on. You weren’t passing.' }[S.mark] || 'I’m perfectly all right. I’ve only sat down. …I sat down yesterday.', '…'],
-      ['-', 'You listen. It’s the tick you’d know anywhere by now: quick, and light, with nothing behind it. There’s a week in it, perhaps. Not more, the way things are being shared out.'],
+      ['-', 'You listen. It’s the tick you’d know anywhere by now: quick, and light, with nothing behind it. There’s a week in it, perhaps.'],
       (S) => ({ choose: [
         ['Come by every morning, and give them a turn of yours.', [['-', 'So that’s what you do. You don’t talk much. By the fourth day there’s a chair put out for you.'], { safe: S.mark }], { looked: 'gave' }, { trust: { [S.mark]: 4 }, energy: -0.3 }],
         [S.side ? `Tell ${SIDE_NAME[S.side]}. They’ll have to find it from somewhere.` : 'Tell everyone. Vesna, Ulric, Fen. Make them argue over it.', [['-', S.side && (S.standing[S.side] || 0) < 0 ? 'You tell them. They say they’ll make a note of it. You can see the note from where you’re standing. It’s quite a long note, and it’s got a good many names on it.' : 'You tell them, and you go on telling them, and you stand there. It’s remarkable what a person can find when somebody’s standing there.'], S.side && (S.standing[S.side] || 0) < 0 ? null : { safe: S.mark }].filter(Boolean), { looked: 'told' }, { trust: { [S.mark]: 2 } }],
@@ -112,7 +112,7 @@ export const NONE_BEATS = [
     id: 'n_door', day: 90, main: true, only: true, after: ['winding90'], when: none, who: 'tamsin', spot: 'home', hours: [13, 22], label: 'Why are you whispering?', title: 'Rookery Row',
     short: 'Go to Tamsin, at your door', goal: 'The grey has got into the streets. Tamsin’s standing with their back against your front door.',
     scene: [
-      ['tamsin', 'It’s at the end of the street. It’s got a bag on. It’s going to every house. It gets to the door, and it stops, and then that’s that one done. It’s doing it in ORDER. It’s doing my round.', '…'],
+      ['tamsin', 'It’s at the end of the street. It’s got a bag on. It gets to a door, and it stops, and then that’s that one done. It’s doing it in ORDER. It’s doing my round.', '…'],
       (S) => ['-', `${{ open: 'There are eleven people behind that door, and a kettle.', placed: 'There’s somebody behind every one of those doors that you put there yourself.', shut: 'There are lights in some of those houses.' }[S.step] || 'There are lights in some of those houses.'} You can see it now. It’s got no face to speak of. It’s got a very good walk. ` + MORTAL],
       { choose: [
         ['Draw the key, and go and meet it.', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 2 }], place: 'home', mortal: true, can: { flee: true } },

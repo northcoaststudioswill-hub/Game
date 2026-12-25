@@ -48,7 +48,7 @@ export const WATCH_BEATS = [
     scene: [
       ['vesna', 'Eighteen slips came through that rope this morning. Somebody’s printing them. They’re good. Ours smudge. I could turn everybody out and check. I’d sooner not turn anybody out.', 'Which ones aren’t you sure of?'],
       reading({ ask: 'Three of them. An old man with a stick, a woman with a basket, and a boy’s father holding a very small coat.', who: [
-        { name: 'the man with the stick', look: 'His slip is soft with being taken out and looked at. The fold has gone furry. He’s had it since the first morning, and he still doesn’t believe it.' },
+        { name: 'the man with the stick', look: 'His slip is soft with being taken out and looked at. He’s had it since the first morning, and he still doesn’t believe it.' },
         { name: 'the woman with the basket', look: 'She’s reading the poster about the by-laws, and moving her lips. She’s cross about the queue. Nobody’s cross about a queue who thinks they might be put out of it.' },
         { name: 'the man with the small coat', look: 'His slip is new, and flat, and he’s holding it by the edges so as not to smudge it. He’s looking at nobody at all. He’s doing it very hard. There’s printer’s ink on the coat’s cuff.' },
       ], then: (i) => (i === 2 ? [
@@ -168,7 +168,7 @@ export const WATCH_BEATS = [
       ['casimir', 'It sticks. I had always supposed that was why.', 'What’s in it?'],
       ['casimir', 'The order for the third ring. It’s two pages about polish. And then, at the foot, the words for taking it off again.', 'Read them to me'],
       ['-', '“To let go the ring: the Assessor at the gauge, and the Watch at the crank, and both to say, together, and loud enough to be heard by all present: <b>IT IS NOT OURS TO HOLD.</b>” And underneath, in pencil, in the same hand: “Not to be used.”', '…'],
-      ['vesna', 'It’s a lock. It’s a lock, and it’s got words for a key. Thirty years I’ve — my brother stood guard on that. He never knew he was half of how it opens.', '…'],
+      ['vesna', 'It’s a lock, and it’s got words for a key. My brother stood guard on that. He never knew he was half of how it opens.', '…'],
       ['casimir', 'You’ll see the difficulty. It lets go. That’s all it does. The needle would drop to wherever it honestly is, and the whole city would stand still. There’s nothing here about what one does next. I think that’s what frightened him.'],
       { learn: 'watch.ring', line: 'The third ring lets go if the Assessor and the Watch say together: “It is not ours to hold.” But then the whole city stands still, and somebody has to know what to do next.' },
       { set: { drawer: 'read' }, stand: { watch: 1 }, trust: { casimir: 2, vesna: 1 } },
@@ -181,7 +181,7 @@ export const WATCH_BEATS = [
     short: 'Hold the line of lanterns', goal: 'The grey has got under the ropes. The Watch means to hold a line of lanterns across the west street tonight, and they’re short. The Watch House.',
     scene: [
       (S, C) => (alive(C, 'rosamund') ? [
-        ['rosamund', 'It came up to the rope last night, and went under it. It’s as tall as the lamps. It’s made of lamps, I think, and benches, and a street’s worth of coats. It puts them out, one at a time, ever so gently. It’s doing my round, only backwards. I thought, if somebody walked behind it and lit them again, it’d have to wait.', 'Who’s walking it?'],
+        ['rosamund', 'It came up to the rope last night, and went under it. It’s made of lamps, I think, and benches, and a street’s worth of coats. It puts them out, one at a time, ever so gently. It’s doing my round, only backwards. I thought, if somebody walked behind it and lit them again, it’d have to wait.', 'Who’s walking it?'],
         ['rosamund', 'Me. I’ve done nine years of it. I’m only afraid of the dark, and it isn’t dark, is it? It’s grey.'],
         { warn: 'rosamund', text: 'Rosamund means to walk the grey line alone tonight. If nobody goes with them, or goes instead, they won’t come back.', until: 90 },
         { choose: [

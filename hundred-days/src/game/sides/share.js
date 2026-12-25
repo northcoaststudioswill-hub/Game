@@ -79,8 +79,8 @@ export const SHARE_BEATS = [
           lost: [['-', 'They’re quite careful with you. They put you down on a sack. When you’ve got your wind back, the green door’s open, and Odile Ember is standing in it with her arms folded.'], { set: { storeBy: 'sack' } }],
           talk: [['-', 'They look at it. They look at each other. “It’s only by the hour,” one says, and holds the door for you.'], { set: { storeBy: 'key' } }] }]],
       ] },
-      ['-', 'Inside it’s jars, on shelves, each with a ticket: a name, a weight, and what was paid. Two hundred turns. And Odile Ember, with folded arms.', 'You’re buying their wind.'],
-      ['odile', 'Off people who’d sell it to somebody worse. They’d take two pence for a day of their life. So I pay four, and write the name on it, and when they’re on their knees I go round, and leave it on the step.', 'Who told you that you could?'],
+      ['-', 'Inside it’s jars, each with a ticket: a name, a weight, and what was paid. And Odile Ember, with folded arms.', 'You’re buying their wind.'],
+      ['odile', 'Off people who’d sell it to somebody worse. So I pay double, and write the name on it, and when they’re on their knees I go round, and leave it on the step.', 'Who told you that you could?'],
       ['odile', 'Nobody! You gave them all the same and called it finished. Same’s not finished. Same’s where you START. Your lot can’t see who’s going under. I can. They come to me to do it.'],
       { choose: [
         ['Open the store. Give it all back today.', [['odile', 'They’ll be back here with it by Friday. …They will, you know. Take it. Take the tickets off first. They needn’t all know who else.']], { store: 'open' }, { stand: { share: 2 }, trust: { odile: -1 } }],
@@ -113,7 +113,7 @@ export const SHARE_BEATS = [
         ] : [['ulric', S.bell === 'said' ? 'They wouldn’t open to you. I’m sorry. You’ve been seen on both sides of the table.' : 'They’d tell you that they were fine. You’ve never once said it yourself, you see. Not where they could hear.'], { set: { tried: 'bag' } }, ask], {}, {}],
         [down(S) ? 'Carry the motion. Shut the pipe.' : 'Carry the motion.', [
           ['ulric', 'I see. …I see. I’ll need it in writing. I’m sorry. I need everything in writing, it’s how I’ve got this far without having to notice anything.', '…'],
-          (S2) => (down(S2) ? ['-', 'You go down with Vesna, and turn it off. It’s a small tap for a thing like that. Under the bridge you can hear somebody, a long way down the pipe, tap twice, as you’d knock at a door.'] : ['-', 'Vesna goes round to the eleven doors. You go with them. You’ve carried something to every one.']),
+          (S2) => (down(S2) ? ['-', 'You go down with Vesna, and turn it off. It’s a small tap for a thing like that. You can hear somebody, a long way down the pipe, knock twice, as you would at a door.'] : ['-', 'Vesna goes round to the eleven doors. You go with them. You’ve carried something to every one.']),
           { warn: 'ulric', text: 'They’ve been putting their own share back in the jar for days, and they’ve put the pen away. Ulric won’t see the seventieth like that.', until: 69 },
         ], { crumb: 'cut', low: down(S) ? 'apart' : S.low }, { stand: { share: -2, watch: 1 }, trust: { ulric: -3, marrow: -5, nettle: -4, jory: -2, corra: -2 } }],
         ['It’s failed, Ulric. It has to be somebody’s to decide.', [
@@ -161,9 +161,9 @@ export const SHARE_BEATS = [
     id: 's_marrow', day: 90, main: true, only: true, after: ['winding90'], when: (S, C) => share(S) && down(S) && alive(C, 'marrow'), who: (S, C) => (alive(C, 'jory') ? 'jory' : 'ulric'), spot: 'canal:1', hours: [13, 22], label: 'Where’s Marrow?', title: 'The west bridge',
     short: 'Fetch the small one back', goal: 'The grey has got across the quays. Everyone’s over the bridge but one. There’s somebody small at the end of the west street, looking at the other side.',
     scene: [
-      [null, 'They said “somebody’s got to see to the lamps”. And I said, “There’s no one to see them, Gran.” And they said, “There’s you. You’ll look.” And I am looking. And there’s one lamp left.', '…'],
+      [null, 'I said, “There’s no one to see the lamps, Gran.” And they said, “There’s you. You’ll look.” And I am looking. And there’s one lamp left.', '…'],
       { warn: 'marrow', text: 'Marrow is still at the lock, on the wrong side of the bridge, and the grey is on the steps. If nobody goes over tonight, they won’t be coming back.', until: 90 },
-      ['-', 'You can see it from here. It’s quite quiet. It goes up the lock stairs a step at a time, like somebody who doesn’t want to wake the house. There are people standing in it. ' + MORTAL],
+      ['-', 'You can see it from here. It goes up the lock stairs a step at a time, like somebody who doesn’t want to wake the house. There are people standing in it. ' + MORTAL],
       { choose: [
         ['Draw the key, and go over.', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 1 }], place: 'footing:0', mortal: true, can: { flee: true } },
           won: [
@@ -196,7 +196,7 @@ export const SHARE_BEATS = [
         ], { shared: 'round' }, { stand: { share: 1 }, all: 0.5 }] : null,
         ASK_OVER(S),
         ['Don’t share it out. Pass it round.', [
-          ['-', 'It takes a while to say. You get everybody to sit, first, which isn’t easy, and take hands, which is harder. Then somebody at the front has the whole of it, everything that’s left; and gasps; and gives it to the next one.', '…'],
+          ['-', 'You get everybody to sit, first, which isn’t easy, and take hands, which is harder. Then somebody at the front has the whole of it, everything that’s left; and gasps; and gives it to the next one.', '…'],
           (S2, C) => [C.firstOf('corra', 'ulric', 'vesna'), S2.passing === 'told' ? 'Don’t hang on to it! That’s it. That’s right. You’ve had it. You’ll have it again. Let go.' : 'What do I do with it? …Oh. You just — oh. There’s more coming. There’s always more coming, isn’t there? If nobody stops.'],
         ], { shared: 'passed' }, { stand: { share: 3 }, all: 1 }],
         ['The same for everyone. A crumb each. That’s what we said.', [

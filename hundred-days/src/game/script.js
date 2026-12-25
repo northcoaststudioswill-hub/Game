@@ -447,7 +447,7 @@ export const BEATS = [
     short: 'Help Rosamund with three lamps', goal: 'Three lamps are out on the north street, and Rosamund has roped it off. She’s at the Watch House, looking at the roofs.',
     scene: [
       ['rosamund', 'North street’s shut. I’ve put a rope across it. It’s too dark to walk down, and you can’t see to mend a lamp when there’s no lamp to see by.', 'And the roofs?'],
-      ['rosamund', 'There were four up there once. Before the streets had any. Lantern House, the Mender, Tallow, Sundial. Still on their hooks. I can see them. I can’t get to them. I’ve got the boots for standing.', 'Give me the flame'],
+      ['rosamund', 'There were four up there once. Lantern House, the Mender, Tallow, Sundial. Still on their hooks. I can’t get to them. I’ve got the boots for standing.', 'Give me the flame'],
       { do: 'high', id: 'beacons' },
     ],
   },
@@ -582,7 +582,7 @@ export const BEATS = [
     short: 'Go to Quill. Now', goal: 'Quill needs you inside the Mender’s, on the west side. Now.',
     scene: [
       ['quill', 'It’s Fen. They sat down and they didn’t get up. I’ve got the key. I’ve never done it on someone I’m related to.', 'Quarter turns.'],
-      ['quill', 'And hum if I’m nervous. I know. They taught me. …Will you hold their other hand? It’s supposed to help. I don’t know if it’s supposed to help them or me.', '…'],
+      ['quill', 'And hum if I’m nervous. I know. …Will you hold their other hand? I don’t know if it’s supposed to help them or me.', '…'],
       ['-', 'Nineteen turns. Quill hums the whole way, one note, slightly flat. At fourteen Fen says “sorry” to nobody in the room.', '…'],
       ['fen', 'What time is it? Who’s on the — why are you all standing there?'],
       { choose: [
@@ -617,8 +617,8 @@ export const BEATS = [
     id: 'clock', day: 90, eve: true, until: 95, who: 'ione', spot: 'board', hours: [17.4, 21.4], label: 'What are you listening for?', when: (S, C) => C.G.action.enabled && !C.c('ione').stopped, soon: 'a gale, by the look of it',
     short: 'Fetch Ione in from the wind', goal: 'It’s blowing hard. Ione Gearing is out in it by the notice board, with one ear to the wind.',
     scene: [
-      ['ione', 'Nothing. That’s what. It should have gone eight. The big hand on Clockmaker Court’s iced up at twenty to, and it’s got twelve days of hours behind it, pushing.', 'Can it be freed?'],
-      ['ione', 'You’d lean on it. That’s all. Out over the front, in that. I’d go. I’d have gone last year, whistling. …Look. Look at them. I can’t even do up my coat.', 'I’ve got gloves'],
+      ['ione', 'Nothing. It should have gone eight. The big hand on Clockmaker Court’s iced up at twenty to, and it’s got twelve days of hours behind it, pushing.', 'Can it be freed?'],
+      ['ione', 'You’d lean on it. That’s all. Out over the front, in that. I’d have gone last year, whistling. …Look at them. I can’t even do up my coat.', 'I’ve got gloves'],
       ['ione', 'Then keep low when it blows, and go when it doesn’t. And if she strikes, count. I’d like to know if she’s flat.'],
       { do: 'high', id: 'clock' },
     ],
@@ -628,7 +628,7 @@ export const BEATS = [
     id: 'reckoning', day: 96, main: true, who: 'casimir', spot: 'board', hours: [6, 21], label: 'You’re without a coat, my lord',
     short: 'Ask Casimir why he’s in shirtsleeves', goal: 'Casimir Vantreuil is at the notice board, by The Slack Spring, in his shirtsleeves. Ask him why.',
     scene: [
-      (S) => ['casimir', { list: 'I’ve taken it down. The List. With four days to go, I know. It worked, you see. That’s what I can’t get past. Nobody was trodden on. I used to lie awake being grateful for how quiet it was. …It was very quiet, courier.', shares: 'I owe you an apology with a number in it. The number is nought. I’ve counted, every morning for sixty-six days, how many people were crushed. I’d no other plan, you know. If you’d been wrong I had nothing.', need: 'I went and sat in the Mender’s queue. I wanted to hear how they chose. Do you know what Fen does? They ask you your name, and then they ask how you slept. That’s all. That was the whole of the thing I thought couldn’t be done.' }[three(S)]],
+      (S) => ['casimir', { list: 'I’ve taken it down. The List. With four days to go, I know. It worked, you see. Nobody was trodden on. I used to lie awake being grateful for how quiet it was. …It was very quiet, courier.', shares: 'I owe you an apology with a number in it. The number is nought. I’ve counted, every morning for sixty-six days, how many people were crushed. I’d no other plan, you know. If you’d been wrong I had nothing.', need: 'I went and sat in the Mender’s queue. I wanted to hear how they chose. Do you know what Fen does? They ask you your name, and then they ask how you slept. That’s all. That was the whole of the thing I thought couldn’t be done.' }[three(S)]],
       { choose: [
         ['You were trying to keep people safe.', [['casimir', 'I was trying to keep people still. I’ve only lately noticed there’s a difference. …Thank you, though.']], { casimir: 'thanked' }, { trust: { casimir: 2 } }],
         ['You could have asked them.', [['casimir', 'Yes. I’ve been standing here thinking exactly that. It would have taken one afternoon and a bell.']], { casimir: 'told' }, { trust: { casimir: 1 } }],
