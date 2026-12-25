@@ -34,12 +34,12 @@ export function createFinale(G, base, rigParts, H) {
       t += dt; const P = G.player;
       if (state === 'fall') {                                          // drop through the crown
         const k = Math.min(1, t / .95); P.pos.lerpVectors(from, a.copy(base).setY(base.y + H - 1), ease(k)); P.pos.y += Math.sin(k * Math.PI) * 3.5; white = clamp((k - .72) * 4, 0, 1);
-        if (k === 1) { state = 'swing'; t = 0; w = 1.3; show(true); G.events.emit('boss:finale', { step: 'inside' }); G.audio.setMuffle?.(.75); G.ui.prompt?.('throw', 'Swing'); }
+        if (k === 1) { state = 'swing'; t = 0; th = .02; w = .34; show(true); G.events.emit('boss:finale', { step: 'inside' }); G.audio.setMuffle?.(.75); G.ui.prompt?.('throw', 'Swing'); }
       } else if (state === 'swing') {
-        white = Math.max(0, white - dt * 2.2); const g = 15 / LEN; w += -Math.sin(th) * g * dt; w += Math.sign(w || 1) * .1 * dt;
-        if (Math.abs(G.input.move.x) > .3 && Math.sign(G.input.move.x) === Math.sign(w)) w += Math.sign(w) * .28 * dt;
+        white = Math.max(0, white - dt * 2.2); const g = 26 / LEN; w += -Math.sin(th) * g * dt; w += Math.sign(w || 1) * .035 * dt;
+        if (Math.abs(G.input.move.x) > .3 && Math.sign(G.input.move.x) === Math.sign(w)) w += Math.sign(w) * .07 * dt;
         sweet = Math.max(0, 1 - Math.abs(th) / .24); passed = Math.max(0, passed - dt);
-        if ((G.input.throw.pressed || G.input.jump.pressed) && passed <= 0) { passed = .45; const good = sweet > 0; w += Math.sign(w || 1) * (good ? .34 : .06); pushes += good; glow = good ? 1 : .25; G.events.emit('boss:swing', { good, n: pushes }); if (good) { G.hitstop(.03); G.cam?.shake?.(.15, .15); } }
+        if ((G.input.throw.pressed || G.input.jump.pressed) && passed <= 0) { passed = .45; const good = sweet > 0; w += Math.sign(w || 1) * (good ? .23 : .05); pushes += good; glow = good ? 1 : .25; G.events.emit('boss:swing', { good, n: pushes }); if (good) { G.hitstop(.03); G.cam?.shake?.(.15, .15); } }
         th += w * dt; bobPos(P.pos); if (Math.abs(th) >= WALL) strike(); if (t > 40) strike();
       } else if (state === 'strike') {                                 // silence. nothing moves but the light
         uni.s.value = Math.min(1, t / 1.6); white = clamp(1 - t * .8, 0, 1) + clamp((t - 1.5) * 1.6, 0, 1); if (t > 2.2) { state = 'out'; t = 0; show(false); P.pos.copy(base).y += H + .4; G.audio.setMuffle?.(0); G.art.pulse?.(a.copy(base).setY(base.y + 6), 420, 3); G.fx.ringWave?.(a, 60, GOLD); G.cam?.shake?.(.6, 1.2); G.events.emit('boss:finale', { step: 'ring' }); }

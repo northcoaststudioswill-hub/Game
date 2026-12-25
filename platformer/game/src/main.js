@@ -30,14 +30,14 @@ G.quality = q.get('q') || G.save.data.settings.quality || (matchMedia('(pointer:
 
 // Load order = step order. Each module default-exports create(G) and returns a system.
 const MODULES = [
-  ['art', './art/index.js'], ['input', './player/input.js'], ['physics', './player/physics.js'], ['world', './world/index.js'],
-  ['fx', './chars/fx.js'], ['chars', './chars/index.js'],
-  ['player', './player/player.js'], ['combat', './combat/index.js'], ['cam', './player/camera.js'],
-  ['audio', './audio/index.js'], ['ui', './ui/index.js'],
+  ['art', () => import('./art/index.js')], ['input', () => import('./player/input.js')], ['physics', () => import('./player/physics.js')], ['world', () => import('./world/index.js')],
+  ['fx', () => import('./chars/fx.js')], ['chars', () => import('./chars/index.js')],
+  ['player', () => import('./player/player.js')], ['combat', () => import('./combat/index.js')], ['cam', () => import('./player/camera.js')],
+  ['audio', () => import('./audio/index.js')], ['ui', () => import('./ui/index.js')],
 ];
 async function boot() {
-  for (const [key, url] of MODULES) {
-    const mod = await import(url);
+  for (const [key, load] of MODULES) {
+    const mod = await load();
     const sys = await mod.default(G); sys.name = key; G[key] = sys; G.systems.push(sys);
   }
   G.game = createGame(G);

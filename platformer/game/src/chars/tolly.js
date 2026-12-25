@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { part, merge, sph, cyl, tor, lathe, charMaterial, lerp, clamp, ease, damp, spring, outBack } from './build.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0);
 export const SCARLET = 0xff3b2f, GOLD = 0xffe7a0;
-const HIP = .78, RIM = .27;
+const HIP = .82, RIM = .34;
 // bell outline from rim to crown: radius, height above the rim
 const PROFILE = new THREE.CatmullRomCurve3([[.62, 0], [.6, .05], [.535, .15], [.485, .3], [.455, .46], [.44, .62], [.41, .76], [.335, .88], [.2, .955], [.001, .975]].map(p => V(p[0], p[1], 0)), false, 'centripetal').getSpacedPoints(90);
 const radiusAt = y => { if (y <= 0) return PROFILE[0].x; for (let i = 1; i < PROFILE.length; i++) if (PROFILE[i].y >= y) { const a = PROFILE[i - 1], b = PROFILE[i], t = (y - a.y) / Math.max(1e-5, b.y - a.y); return lerp(a.x, b.x, t); } return 0; };
@@ -25,7 +25,7 @@ function bellGeometry() {
 function bellTextures() {
   const W = 1024, H = 512, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, A = mk(), B = mk(), a = A.getContext('2d'), b = B.getContext('2d');
   let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, Y = v => (1 - v) * H;
-  const gr = a.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, '#c98225'); gr.addColorStop(.14, '#f2b23c'); gr.addColorStop(.6, '#ffc552'); gr.addColorStop(1, '#e39a30'); a.fillStyle = gr; a.fillRect(0, 0, W, H); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
+  const gr = a.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, '#a85f1c'); gr.addColorStop(.14, '#e0952f'); gr.addColorStop(.6, '#f7ae45'); gr.addColorStop(1, '#cc7d26'); a.fillStyle = gr; a.fillRect(0, 0, W, H); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) { const x = R() * W, y = R() * H, r = 8 + R() * 38; const g = a.createRadialGradient(x, y, 0, x, y, r); const c = R() > .5 ? '255,214,120' : '170,96,28'; g.addColorStop(0, `rgba(${c},.16)`); g.addColorStop(1, `rgba(${c},0)`); a.fillStyle = g; a.fillRect(x - r, y - r, 2 * r, 2 * r); }
   const both = f => { f(a, 0); f(b, 1); }, band = (v, h, raise) => both((c, k) => { c.fillStyle = k ? (raise ? '#e8e8e8' : '#202020') : (raise ? '#ffd377' : '#8a4c17'); c.fillRect(0, Y(v) - h / 2, W, h); });
   band(.085, 7, 0); band(.115, 12, 1); band(.145, 5, 0); band(.3, 5, 0); band(.325, 9, 1); band(.655, 9, 1); band(.68, 5, 0); band(.85, 6, 0); band(.875, 10, 1);
@@ -81,13 +81,13 @@ export function makeTolly(G) {
   root.name = 'tolly'; root.add(body); body.add(inner); inner.position.y = -HIP; inner.add(kid, bell); bell.position.y = RIM;
   const add = (p, g, m, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = false; p.add(o); return o; };
   // bell
-  const tex = bellTextures(), brass = charMaterial(G, { rough: .27, metal: .82, env: 1.15, rim: .55, rimColor: 0xffe2a8 }); brass.map = tex.map; brass.bumpMap = tex.bump; brass.bumpScale = 2.2; brass.emissive = new THREE.Color(0x4a2406); brass.emissiveIntensity = .75;
+  const tex = bellTextures(), brass = charMaterial(G, { rough: .24, metal: .88, env: .95, rim: .55, rimColor: 0xffe2a8 }); brass.map = tex.map; brass.bumpMap = tex.bump; brass.bumpScale = 2.2; brass.emissive = new THREE.Color(0x5a2404); brass.emissiveIntensity = .5;
   const trim = charMaterial(G, { rough: .32, metal: .75, env: 1.1, rim: .5, rimColor: 0xffe2a8 });
   const cloth = charMaterial(G, { rough: .8, env: .35, rim: .55 });
   const bg = bellGeometry(); add(bell, bg, brass); add(bell, bg, new THREE.MeshBasicMaterial({ color: 0x1d0c0c, side: THREE.BackSide }), false);
   const lip = []; for (let j = 0; j < 72; j++) { const phi = j / 72 * 2 * PI, y = arch(phi), p = V(); bellPoint(phi, y, p); lip.push(p); }
   const lipG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip, true, 'centripetal'), 150, .038, 8, true);
-  add(bell, merge([part(lipG, (c, x, y) => c.set(y < .1 ? 0xb9802c : 0xf0ad3e)),
+  add(bell, merge([part(lipG, (c, x, y) => c.set(y < .1 ? 0xa56a22 : 0xe89a35)),
     part(tor(.1, .036, 8, 18), 0xe8a436, { p: [0, 1.045, 0], r: [0, PI / 2, 0] }), part(cyl(.13, .19, .05, 16), 0xc98225, { p: [0, .965, 0] }),
     part(tor(.055, .03, 7, 14), SCARLET, { p: [0, 1.12, -.02], r: [.3, PI / 2, 0] })]), trim);
   // the kid: dark head with glowing eyes, boots, mittens
@@ -97,7 +97,7 @@ export function makeTolly(G) {
     part(cyl(.085, .09, .3, 12), (c, x, y) => c.set(Math.floor((y + .2) * 14) % 2 ? 0xfff0d2 : 0xe2473c), { p: [0, -.09, 0] }),
     part(cyl(.125, .115, .16, 14), NAVY, { p: [0, -.27, -.01] }), part(tor(.125, .034, 7, 18), CREAM, { p: [0, -.19, -.01], r: [PI / 2, 0, 0] }),
     part(sph(.15, 16, 12), NAVY, { p: [0, -.335, .1], s: [1, .78, 1.28] }), part(sph(.118, 12, 9), 0x3d51a0, { p: [0, -.32, .17], s: [1, .7, .95] }),
-    part(cyl(.15, .158, .05, 18), CREAM, { p: [0, -.418, .09], s: [1, 1, 1.32] }), part(cyl(.028, .028, .04, 8), 0xffc552, { p: [side * .115, -.29, .03], r: [0, 0, PI / 2] })]);
+    part(cyl(.15, .158, .05, 18), CREAM, { p: [0, -.418, .09], s: [1, 1, 1.32] }), part(cyl(.1, .1, .02, 14), 0xe2473c, { p: [0, -.448, .15], s: [1, 1, 1.05] }), part(tor(.115, .012, 5, 20), 0xc9a98a, { p: [0, -.444, .09], r: [PI / 2, 0, 0], s: [1, 1.32, 1] }), part(cyl(.028, .028, .04, 8), 0xffc552, { p: [side * .115, -.29, .03], r: [0, 0, PI / 2] })]);
   const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .19, .44, 0); add(g, boot(s), cloth); kid.add(g); return g; });
   const mittG = merge([part(sph(.1, 14, 10), CREAM, { s: [.95, 1.05, .8] }), part(sph(.048, 10, 8), CREAM, { p: [.075, .03, .04] }), part(tor(.07, .03, 7, 14), SCARLET, { p: [0, -.085, 0], r: [PI / 2, 0, 0] })]);
   const mitts = [-1, 1].map(s => { const m = add(kid, mittG, cloth); m.scale.x = -s; return m; });
@@ -146,7 +146,7 @@ export function makeTolly(G) {
   function curve() { for (let i = 0; i < RINGS; i++) { const f = i / (RINGS - 1) * (N - 1), k = Math.min(N - 2, Math.floor(f)), u = f - k, A = node[Math.max(0, k - 1)], B = node[k], C = node[k + 1], D = node[Math.min(N - 1, k + 2)], u2 = u * u, u3 = u2 * u; for (const x of ['x', 'y', 'z']) pts[i][x] = .5 * (2 * B[x] + (C[x] - A[x]) * u + (2 * A[x] - 5 * B[x] + 4 * C[x] - D[x]) * u2 + (3 * B[x] - A[x] - 3 * C[x] + D[x]) * u3); } }
 
   const api = {
-    root, rope: rope.mesh, clapper: clap,
+    root, rope: rope.mesh, fidget(k, at = 0) { fidK = k; fidT = Math.max(0, at); fid = 5; }, clapper: clap,
     reset() { first = true; S.sq.x = 1; S.sq.v = S.tx.v = S.tz.v = S.by.v = 0; S.tx.x = S.tz.x = S.by.x = 0; ringT = flipT = throwT = 9; },
     frame(dt, real) {
       const P = G.player, st = P.state, T = P.stateTime || 0; t += dt; ringT += real; flipT += dt; throwT += dt; hurtT += dt; landT += dt; fidT += dt;

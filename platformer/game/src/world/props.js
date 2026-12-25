@@ -30,7 +30,7 @@ export function createPearls(G) {
       t += dt; const P = G.player; if (!P || G.game.state !== 'playing') return; c.copy(P.pos).y += .75; const mag = ['zip', 'ring', 'slam'].includes(P.state) ? 3.1 : 2.3;
       items.forEach((it, i) => {
         if (it.got) return; const d = it.pos.distanceTo(c); if (!it.fly && d < mag) it.fly = .001;
-        if (it.fly) { it.fly += dt; const sp = 9 + it.fly * 60; if (d < .55 + sp * dt) { it.got = true; G.game.collect('pearl', i); G.fx.burst('pearl', it.pos); } else it.pos.lerp(c, Math.min(1, sp * dt / d)); }
+        if (it.fly) { it.fly += dt; const sp = 9 + it.fly * 60; if (d < .55 + sp * dt) { it.got = true; G.game.collect('pearl', i); } else it.pos.lerp(c, Math.min(1, sp * dt / d)); }
       });
     }, frame,
   };
@@ -48,7 +48,7 @@ export function registerProps(G, pearls) {
     const pos = toV(d.pos), g = [], N = 26; for (let i = 0; i < N; i++) { const a = i * .42, r = .085 * Math.exp(a * .165), R = r * 2.1; g.push(at(new THREE.SphereGeometry(r * 1.25, 10, 8), Math.cos(a) * R, Math.sin(a) * R, 0)); }
     mats.relic ??= new THREE.MeshStandardMaterial({ color: 0xffb8a0, emissive: 0xff8f70, emissiveIntensity: .5, roughness: .2, metalness: .35 }); mats.beam ??= beamMat(0xffe9d0, .3);
     const object = new THREE.Group(), shell = new THREE.Mesh(merge(...g), mats.relic), ray = new THREE.Mesh(new THREE.CylinderGeometry(.35, .8, 5, 16, 1, true), mats.beam); shell.scale.setScalar(.95); ray.position.y = 1.4; object.add(shell, ray); object.position.copy(pos); let got = false, t = 0;
-    const e = { object, step(dt) { t += dt; if (got) { shell.position.y += dt * 4; shell.scale.multiplyScalar(1 - dt * 2.2); if (t > 1) G.removeEntity(e); return; } const P = G.player.pos; if (playing() && Math.hypot(P.x - pos.x, P.y + .75 - pos.y, P.z - pos.z) < 1.7) { got = true; t = 0; ray.visible = false; G.game.collect('relic', d.index || 0); G.fx.burst('relic', pos); G.art.pulse(pos, 14, .7); } },
+    const e = { object, step(dt) { t += dt; if (got) { shell.position.y += dt * 4; shell.scale.multiplyScalar(1 - dt * 2.2); if (t > 1) G.removeEntity(e); return; } const P = G.player.pos; if (playing() && Math.hypot(P.x - pos.x, P.y + .75 - pos.y, P.z - pos.z) < 1.7) { got = true; t = 0; ray.visible = false; G.game.collect('relic', d.index || 0); G.art.pulse(pos, 14, .7); } },
       frame(dt) { shell.rotation.y += dt * (got ? 14 : 1.6); if (!got) shell.position.y = Math.sin(t * 1.8) * .14; } }; return e;
   };
 
@@ -57,7 +57,7 @@ export function registerProps(G, pearls) {
     const post = new THREE.Mesh(merge(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v3(side, -.6, 0), v3(side * 1.12, 1.2, 0), v3(side * .85, 2.5, 0), v3(.1, 2.75, 0)]), 14, .13, 8), at(new THREE.SphereGeometry(.17, 8, 6), 0, 2.74, 0), at(new THREE.CylinderGeometry(.75, .95, .3, 14), side * .5, .02, 0)), G.art.material('wood_dark'));
     const mat = ringable(G, .12), bell = new THREE.Mesh(bellGeo(.42, 20), mat); bell.position.set(0, 2.6, 0); object.add(post, bell); object.position.copy(pos); object.rotation.y = (d.yaw || 0); shadow(object);
     const target = G.targets.add({ pos: pos.clone().add(v3(0, 2.2, 0)), radius: .7, kind: 'bell', onRing() { sw = 1; light(); }, onLatch() { } });
-    function light() { if (on) return; on = true; sw = 1; const c = pos.clone(); c.x -= Math.cos(d.yaw || 0) * .3; c.y += .1; for (const o of G.entities) if (o.checkpointOff && o !== e) o.checkpointOff(); G.game.setCheckpoint(c, d.face ?? 0); G.player.heal(4); G.fx.burst('ring', target.pos); G.art.pulse(pos, 10, .5); }
+    function light() { if (on) return; on = true; sw = 1; const c = pos.clone(); c.x -= Math.cos(d.yaw || 0) * .3; c.y += .1; for (const o of G.entities) if (o.checkpointOff && o !== e) o.checkpointOff(); G.game.setCheckpoint(c, d.face ?? 0); G.player.heal(4); G.art.pulse(pos, 10, .5); }
     const e = { object, target, checkpointOff() { on = false; }, step(dt) { t += dt; sw = Math.max(0, sw - dt * .45); if (!on && playing() && near(pos, 3.2, 3)) light(); }, frame() { bell.rotation.z = Math.sin(t * 9) * sw * .55; mat.emissiveIntensity += ((on ? 1.0 : .12) - mat.emissiveIntensity) * .08; } }; return e;
   };
 
@@ -86,12 +86,12 @@ export function registerProps(G, pearls) {
       const lm = ringable(G, .25); lid = new THREE.Group(); // six shell wedges around a bell-shaped boss: "something bell-shaped lands here"
       for (let i = 0; i < 6; i++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(R * .98, R * 1.08, .34, 6, 1, false, i / 6 * TAU + .03, TAU / 6 - .06), G.art.material('shell')); w.position.y = .16; w.castShadow = w.receiveShadow = true; lid.add(w); shards.push({ m: w, a: (i + .5) / 6 * TAU }); }
       const mark = new THREE.Mesh(merge(at(new THREE.TorusGeometry(R * .62, .07, 6, 30), 0, .36, 0, Math.PI / 2), at(new THREE.TorusGeometry(R * .3, .05, 6, 24), 0, .36, 0, Math.PI / 2)), lm); lid.add(mark); lid.userData.mark = mark; lid.userData.mat = lm; object.add(lid); col.visible = false;
-      off = G.events.on('ring', i => { if (open || i.kind !== 'slam') return; if (Math.hypot(i.pos.x - pos.x, i.pos.z - pos.z) < R + 2.2 && Math.abs(i.pos.y - pos.y) < 2.5) { open = .001; col.visible = true; lid.userData.mark.visible = false; for (const s of shards) { s.v = v3(Math.sin(s.a) * 6, 9 + Math.random() * 4, Math.cos(s.a) * 6); s.w = v3(Math.random() * 9 - 4, 3, Math.random() * 9 - 4); } G.audio.sfx('shellbreak', { pos }); G.fx.burst('shell', pos); G.fx.burst('column', pos, { height: H }); G.events.emit('vent:open', { id: d.id, pos }); } });
+      off = G.events.on('ring', i => { if (open || i.kind !== 'slam') return; if (Math.hypot(i.pos.x - pos.x, i.pos.z - pos.z) < R + 2.2 && Math.abs(i.pos.y - pos.y) < 2.5) { open = .001; col.visible = true; lid.userData.mark.visible = false; for (const s of shards) { s.v = v3(Math.sin(s.a) * 6, 9 + Math.random() * 4, Math.cos(s.a) * 6); s.w = v3(Math.random() * 9 - 4, 3, Math.random() * 9 - 4); } G.audio.sfx('shellbreak', { pos }); G.fx.burst('shell', pos); G.fx.burst('column', pos, { height: H, radius: R }); G.events.emit('vent:open', { id: d.id, pos }); } });
     }
     return { object, get open() { return open > 0; }, dispose() { off?.(); mat.dispose(); }, step(dt) {
       t += dt; mat.uniforms.t.value = t; if (lid && open > 0 && shards.length) { for (const s of shards) { s.v.y -= 26 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += s.w.x * dt; s.m.rotation.z += s.w.z * dt; } if (shards[0].m.position.y < -14) { object.remove(lid); shards = []; } }
       if (!open) return; open = Math.min(1, open + dt * 1.8); col.scale.y = open; const P = G.player, x = P.pos.x - pos.x, z = P.pos.z - pos.z, top = pos.y + H * open, inn = playing() && x * x + z * z < R * R * 1.15 && P.pos.y > pos.y - 1 && P.pos.y < top;
-      if (inn && P.state !== 'slam' && P.state !== 'zip') { const want = Math.min(17, 3 + Math.sqrt(Math.max(0, 2 * 40 * (top - P.pos.y - 1.2)))); if (!inside) { P.launch(v3(P.vel.x, Math.max(P.vel.y, 9), P.vel.z), { keepH: true, state: 'bounce' }); refund(); G.audio.sfx('vent', { pos: P.pos }); G.fx.burst('splash', P.pos); } if (P.vel.y < want) P.vel.y = Math.min(want, P.vel.y + 95 * dt); } inside = inn;
+      if (inn && P.state !== 'slam' && P.state !== 'zip') { const want = Math.min(17, 3 + Math.sqrt(Math.max(0, 2 * 40 * (top - P.pos.y - 1.2)))); if (!inside) { P.launch(v3(P.vel.x, Math.max(P.vel.y, 9), P.vel.z), { keepH: true, state: 'bounce' }); refund(); G.audio.sfx('vent', { pos: P.pos }); G.fx.burst('splash', P.pos, { scale: .6 }); } if (P.vel.y < want) P.vel.y = Math.min(want, P.vel.y + 95 * dt); } inside = inn;
     }, frame() { if (lid?.userData.mat) lid.userData.mat.emissiveIntensity = .35 + .3 * Math.sin(t * 4); } };
   };
 
@@ -99,7 +99,7 @@ export function registerProps(G, pearls) {
   S.spring = d => {
     const pos = toV(d.pos), object = new THREE.Group(), r = d.r || 1.25, cap = new THREE.Mesh(merge(lathe([[0, .78], [.5, .8], [.85, .72], [1, .5], [.92, .28], [.6, .18], [0, .18]].map(p => [p[0] * r, p[1]]), 26), ...Array.from({ length: 7 }, (_, i) => at(new THREE.SphereGeometry(.13, 8, 6), Math.cos(i / 7 * TAU) * r * .68, .76, Math.sin(i / 7 * TAU) * r * .68))), mats.spring ??= new THREE.MeshStandardMaterial({ color: 0xffa05c, emissive: 0xff7a3c, emissiveIntensity: .18, roughness: .55 })), stem = new THREE.Mesh(new THREE.CylinderGeometry(r * .45, r * .7, .9, 14).translate(0, -.1, 0), G.art.material('coral_c'));
     object.add(cap, stem); object.position.copy(pos); shadow(object); let sq = 0, sv = 0, cool = 0;
-    return { object, step(dt) { cool -= dt; sv += (-sq * 260 - sv * 9) * dt; sq += sv * dt; const P = G.player; if (cool <= 0 && playing() && P.vel.y <= 1 && P.pos.y > pos.y - .1 && P.pos.y < pos.y + 1.15 && Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z) < r + .3) { cool = .25; sv = -9; const D = d.dir || [0, 0]; P.pos.y = Math.max(P.pos.y, pos.y + .9); P.launch(v3(d.dir ? D[0] : P.vel.x, d.power || 20, d.dir ? D[1] : P.vel.z), { keepH: !d.dir, state: 'bounce' }); refund(); G.audio.sfx('spring', { pos }); G.fx.burst('jump', pos); } }, frame() { cap.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5); } };
+    return { object, step(dt) { cool -= dt; sv += (-sq * 260 - sv * 9) * dt; sq += sv * dt; const P = G.player; if (cool <= 0 && playing() && P.vel.y <= 1 && P.pos.y > pos.y - .1 && P.pos.y < pos.y + 1.15 && Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z) < r + .3) { cool = .25; sv = -9; const D = d.dir || [0, 0]; P.pos.y = Math.max(P.pos.y, pos.y + .9); P.launch(v3(d.dir ? D[0] : P.vel.x, d.power || 20, d.dir ? D[1] : P.vel.z), { keepH: !d.dir, state: 'bounce' }); refund(); G.audio.sfx('spring', { pos }); } }, frame() { cap.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5); } };
   };
 
   // crumbling coral plate. def {pos (top), r=1.8, hold=.65, back=3.2}
@@ -126,7 +126,7 @@ export function registerProps(G, pearls) {
     const pos = toV(d.pos), R = d.radius || 4, W = d.swim || 16, H = d.depth || 14; pos.y = G.game.level.seaY ?? G.art.seaY ?? pos.y; let inn = false, t = 0;
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform float t; void main(){ float r=length(u), a=atan(u.y,u.x); float s=.5+.5*sin(a*5.+r*14.-t*2.4); float e=smoothstep(1.,.55,r); float c=e*(.25+.55*s*smoothstep(.1,.7,r))+smoothstep(.12,0.,abs(r-.72))*.7; gl_FragColor=vec4(vec3(1.,.93,.74)*c,c); }' });
     const object = new THREE.Group(), eye = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.7, R * 2.7).rotateX(Math.PI / 2), mat), ray = new THREE.Mesh(new THREE.CylinderGeometry(R * .8, R * 1.1, 26, 24, 1, true).translate(0, -13, 0), mats.eyebeam ??= beamMat(0xfff0c8, .22)); eye.position.y = -.5; object.add(eye, ray); object.position.copy(pos);
-    const go = on => { inn = on; G.player.setSwim(on); G.events.emit('breach', { enter: on, pos }); G.fx.burst('splash', G.player.pos, { big: true }); };
+    const go = on => { inn = on; G.player.setSwim(on); G.events.emit('breach', { enter: on, pos }); G.fx.burst('splash', G.player.pos, { scale: 2 }); };
     return { object, dispose() { if (inn) go(false); mat.dispose(); }, step(dt) {
       t += dt; mat.uniforms.t.value = t; const P = G.player, x = P.pos.x - pos.x, z = P.pos.z - pos.z, r = Math.hypot(x, z); if (!playing()) { if (inn && G.game.state === 'dead') go(false); return; }
       if (!inn) { if (P.pos.y > pos.y - 1.2 && P.pos.y < pos.y + H && r < W) go(true); return; }
