@@ -75,3 +75,8 @@ gap: their eyes slide off it. Her notch on the door frame has no letter by it. C
 3. **The night** (doors, waves, people), then **the Bargain**.
 4. **The Stair**, and the way in from the end of Chapter 4.
 5. **Morning**, the sisters in Starhaven, voices, the full run through.
+
+## Built so far
+- **Home and making ready** (`src/below.js`, `src/cottage.js`, `St.jumpBelow`, test `tests/below.js`): the lane, the door, the room, the salt, five jobs of which there is light for three, and the dark. No voices recorded yet: 126 lines, about 6,900 characters.
+- What it leaves behind for the night: `save.below` = `{ knock, salt, jobs: { mara, tam, hob, pip: 'look'|'in', corvin: 'forgive'|'use'|'cold' } }`, and `F.fatherBow`.
+- Not joined to the end of Chapter 4 yet; it is in the chapter list.
