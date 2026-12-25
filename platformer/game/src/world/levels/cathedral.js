@@ -19,10 +19,10 @@ export default function (K, G) {
 
   // ---------- masonry
   // Box with worn edges: displaced by a function of position only, so seams stay closed. top = walkable height
-  function block(x, top, z, w, t, d, { mat = 'stone', yaw = 0, wear = .16, oneWay = false } = {}) {
+  function block(x, top, z, w, t, d, { mat = 'stone', yaw = 0, wear = .16 } = {}) {
     const g = new THREE.BoxGeometry(w, t, d, Math.max(1, Math.round(w / 1.6)), Math.max(1, Math.round(t / 1.6)), Math.max(1, Math.round(d / 1.6))), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), low = Y < t / 2 - .01, k = low ? wear * 2.2 : wear; const ex = Math.abs(X) > w / 2 - .01, ez = Math.abs(Z) > d / 2 - .01; p.setXYZ(i, X + (ex ? k * n(X + x + 9, Z + z, .9, Y) - (low ? .12 : 0) * Math.sign(X) * Math.min(t, 2) : 0), Y + (low && t < 4 ? -k * 2 * Math.abs(n(X + x, Z + z, .5, 2)) : 0), Z + (ez ? k * n(Z + z, X + x, .9, Y + 4) - (low ? .12 : 0) * Math.sign(Z) * Math.min(t, 2) : 0)); }
-    g.rotateY(yaw); g.translate(x, top - t / 2, z); g.computeVertexNormals(); return K.add(g, mat, { oneWay });
+    g.rotateY(yaw); g.translate(x, top - t / 2, z); g.computeVertexNormals(); return K.add(g, mat);
   }
   const windows = [];   // every opening: {pos: centre, w, h, round, yaw: plane faces local z}. Vera hangs glass in them.
   const gothic = (cx, y0, w, hh) => { const r = w * .95, p = new THREE.Path(), a = w / 2, spring = y0 + hh - w * .8, tip = y0 + hh; p.moveTo(cx - a, y0); p.lineTo(cx + a, y0); p.lineTo(cx + a, spring); p.quadraticCurveTo(cx + a, spring + w * .5, cx, tip); p.quadraticCurveTo(cx - a, spring + w * .5, cx - a, spring); p.closePath(); void r; return p; };
@@ -112,7 +112,7 @@ export default function (K, G) {
   // p runs round the inside: 0 front, 1 west, 2 back, 3 east; fraction = along that wall
   const at = (p, d = 4.5) => { const s = Math.floor(p), f = 11 - 22 * (p - s), q = W - 1 - d / 2; return s === 0 ? [f, F - 1 - d / 2, 0] : s === 1 ? [-q, CZ + f, Math.PI / 2] : s === 2 ? [-f, Bk + 1 + d / 2, 0] : [q, CZ - f, Math.PI / 2]; };
   const stones = [];
-  const ledge = (p, y, w = 4.9, o = {}) => { const [x, z, yaw] = at(p, o.d); block(x, y, z, w, 1.1, o.d || 4.5, { yaw, mat: o.mat || 'stone_trim', wear: .12, oneWay: true }); K.boulder(x, y - 1.7, z, 1.5, { mat: 'stone', sy: .7, rough: .25, detail: 2, collide: false });   // jump up through a ledge from below: nobody bumps their head in a hurry if (o.pearl !== 0) K.pearl(x, y + 1, z); stones.push([x, y, z]); return [x, y, z]; };
+  const ledge = (p, y, w = 4.9, o = {}) => { const [x, z, yaw] = at(p, o.d); block(x, y, z, w, 1.1, o.d || 4.5, { yaw, mat: o.mat || 'stone_trim', wear: .12 }); K.boulder(x, y - 1.7, z, 1.5, { mat: 'stone', sy: .7, rough: .25, detail: 2 }); if (o.pearl !== 0) K.pearl(x, y + 1, z); stones.push([x, y, z]); return [x, y, z]; };
   const crumb = (p, y) => { const [x, z] = at(p, 4.2); K.entity({ type: 'crumble', pos: [x, y, z], r: 2.15, hold: .95, back: 3.5 }); K.pearl(x, y + 1, z); }, cp = (p, y, off = 0) => { const [x, z] = at(p, 3.8); K.entity({ type: 'checkpoint', pos: [x + (Math.floor(p) % 2 ? 0 : off), y, z + (Math.floor(p) % 2 ? off : 0)], face: 0 }); };
   K.entity({ type: 'flood', pos: [0, 3, CZ], trigger: 'lowbell', from: 5, to: 79, home: [0, 87, Bk + 3.5], half: W + 2, ledges: stones }); K.gong(0, 12.4, CZ, { mount: 'chain', sky: 23, r: 1.7, id: 'lowbell', bounce: 1.1 }); K.put('checkpoint', 7, CZ + 8, { from: 14, face: Math.PI });
   // the shaft is dressed so it never reads as four blank walls: string courses, corner shafts, shelf corals that glow at your height
