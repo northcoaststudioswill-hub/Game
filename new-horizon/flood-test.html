@@ -5409,10 +5409,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var pp = 0; pp < 3; pp++) box(Eg, 4, 2 + pp * 7.5, 90, 2.2 + pp * 7.5, DECKS.E.H - 0.35, 0.12, 0x5A5E64);
     box(B, 44.2, 13.2, 47.8, 15.6, 0, 0.05, 0xD2C4A4); box(B, 44.2, 13.2, 44.35, 15.6, 0, 1.0, 0xC79A3E); box(B, 47.65, 13.2, 47.8, 15.6, 0, 1.0, 0xC79A3E);
   })();
+  var LAMP_ROSE = new THREE.CylinderGeometry(0.16, 0.2, 0.03, 14, 1, true), LAMP_BULB = new THREE.SphereGeometry(0.11, 12, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); // (one of each for the whole ship; the rose has no top: it is against the deckhead)
   function addLamp(D, x, z, color, intensity) {
     var l = new THREE.PointLight(color, intensity * 1.35, 8.5, 1.9); l.position.set(x, D.H - 0.22, z); D.group.add(l);
-    var rose = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.03, 18), mat(0xC79A3E)); rose.position.set(x, D.H - 0.015, z); D.group.add(rose);
-    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: color })); bulb.position.set(x, D.H - 0.03, z); D.group.add(bulb);
+    var rose = new THREE.Mesh(LAMP_ROSE, mat(0xC79A3E)); rose.position.set(x, D.H - 0.015, z); D.group.add(rose);
+    var bulb = new THREE.Mesh(LAMP_BULB, new THREE.MeshBasicMaterial({ color: color })); bulb.position.set(x, D.H - 0.03, z); D.group.add(bulb);
     D.lamps.push({ l: l, bulb: bulb, x: x, z: z, base: intensity, color: color, bulbMat: bulb.material, dead: false });
   }
   [14, 24, 34, 46, 56, 64, 72, 80].forEach(function (x) { addLamp(DECKS.D, x, 10, 0xFFB868, 0.95); }); addLamp(DECKS.D, 8, 10, 0xFFB868, 0.8); addLamp(DECKS.D, 60, 14, 0xFFB868, 0.8);
