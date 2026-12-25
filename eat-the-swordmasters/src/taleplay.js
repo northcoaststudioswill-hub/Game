@@ -8,6 +8,7 @@ import './talescenes.js';
 import { homes } from './shoretalk.js';
 import { MASTERS, TECHS, LESSONS, HUNTER } from './data.js';
 import { plainBody, match } from './ring.js';
+import { zoomed } from './options.js';
 const { min, max, hypot } = Math;
 const $ = (id) => document.getElementById(id);
 export class Story {
@@ -196,7 +197,8 @@ export class Story {
     if (!e || e.hidden || !S || !S.on) return;
     const n = $('sh-name'),
       on = n.classList.contains('on'),
-      y = on ? n.offsetTop + n.offsetHeight + 8 : n.offsetTop,
+      r = n.getBoundingClientRect(), // as big as it is on the screen, which is not what it thinks it is (options.js, fit)
+      y = Math.round((on ? r.bottom + 8 : r.top) / zoomed(e)),
       k = y + '|' + !!S.panel();
     if (this.tellWere && !S.panel() && !S.say0) {
       this.tellWere = 0;

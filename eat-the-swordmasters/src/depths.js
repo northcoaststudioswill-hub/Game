@@ -163,6 +163,7 @@ export class Depths {
     this.fire = this.chick = null;
     this.ghosts.clear();
     $('goal').className = '';
+    if (this.reset) this.reset();
   }
   master(B0) {
     const { run, sim } = this.c;
@@ -842,6 +843,7 @@ export class Depths {
           box.classList.remove('three');
           E.firstChild.textContent = 'Eat';
           S.firstChild.textContent = 'Spare';
+          this.reset = null;
         },
         third = () => {
           if (!b3.hidden) return;
@@ -871,6 +873,7 @@ export class Depths {
         third();
       };
       this.reset = reset;
+      if ($('ch-see')) $('ch-see').hidden = true;
       c.show('choice', '#ch-eat');
     }, 1300);
   }
@@ -908,12 +911,6 @@ export class Depths {
   }
   dispose() {
     this.undress();
-  }
-  tideRow() {
-    const T = this.T;
-    return this.after()
-      ? [['The water', T.done ? `${T.done} of ${MAXTIDE}: ${TIDES[T.done - 1].name.toLowerCase()}` : 'has started to rise', 1]]
-      : [];
   }
 }
 export { GLY };

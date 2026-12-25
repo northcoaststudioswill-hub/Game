@@ -517,7 +517,7 @@ Object.assign(TALK, {
       ['I have done one for each of you. That is yours, with the eight handles.', 'It does not stand up. Neither do you, much.'],
       [
         'They all come out different.',
-        { ask: [['"Is that bad?"', ['I used to think so. I had a shelf for the ones that were right.', 'There has never been anything on it.'], 'right'], ['"Which is the best one?"', ['*He thinks.*', 'The next one.', 'No. That is him upstairs, talking. The one you are drinking out of.'], 'best']] }, // prettier-ignore
+        { ask: [['“Is that bad?”', ['I used to think so. I had a shelf for the ones that were right.', 'There has never been anything on it.'], 'right'], ['“Which is the best one?”', ['*He thinks.*', 'The next one.', 'No. That is him upstairs, talking. The one you are drinking out of.'], 'best']] }, // prettier-ignore
       ],
       ['The lady with the pot came to look at my pots. She did not say anything. She picked one up and she took it.', 'I have been trying to work out if that was a compliment since Monday.'], // prettier-ignore
       ['Here. It is a second. They are all seconds.', { gift: 'cup' }],
@@ -565,7 +565,7 @@ Object.assign(TALK, {
       ],
       [
         'Then one day it was half past, and nobody went by.',
-        { ask: [['"What did you do?"', ['I waited. I am built for it.', 'I did not want to go on to the next bit without her.'], 'waited'], ['"What time is it really?"', ['*Both of her hands go up. They go down again.*', 'I have been afraid to look.'], 'really']] }, // prettier-ignore
+        { ask: [['“What did you do?”', ['I waited. I am built for it.', 'I did not want to go on to the next bit without her.'], 'waited'], ['“What time is it really?”', ['*Both of her hands go up. They go down again.*', 'I have been afraid to look.'], 'really']] }, // prettier-ignore
       ],
       [
         'The one with the sun up its nose says that it is mostly morning here.',
@@ -610,7 +610,7 @@ Object.assign(TALK, {
       ['Nobody has ever told me that I was the gardener. They say, ask the gardener. I say, I am only the under-gardener.', 'We have all been waiting for him. He is a very quiet man.'], // prettier-ignore
       [
         'I have been under-gardener for two hundred years.',
-        { ask: [['"There is nobody else."', ['*Both of his eyes come round to look at you.*', 'I have thought that. In the winter, mostly.', 'You will not tell the lettuces.'], 'nobody'], ['"What is he like?"', ['He leaves everything to me. He never says a word against it.', 'I think he must be very pleased.'], 'pleased']] }, // prettier-ignore
+        { ask: [['“There is nobody else.”', ['*Both of his eyes come round to look at you.*', 'I have thought that. In the winter, mostly.', 'You will not tell the lettuces.'], 'nobody'], ['“What is he like?”', ['He leaves everything to me. He never says a word against it.', 'I think he must be very pleased.'], 'pleased']] }, // prettier-ignore
       ],
       ['Something has come up. There, look. By your foot. By your other foot.', 'I do not know what it is! I have not planted anything!', '*He has put a very small fence round it.*'], // prettier-ignore
       [
@@ -659,7 +659,7 @@ Object.assign(TALK, {
       ['I used to have nine coats. I give them to people. Somebody is always cold.', 'You had one. No. SHE had one. You have got the scarf that went with it.'], // prettier-ignore
       [
         'I try to think about something else. I think about buttons.',
-        { ask: [['"Does it work?"', ['It does until I think about who did them up.'], 'buttons'], ['"You could just cry."', ['*He has never thought of that.*', 'What, on PURPOSE?'], 'purpose']] }, // prettier-ignore
+        { ask: [['“Does it work?”', ['It does until I think about who did them up.'], 'buttons'], ['“You could just cry.”', ['*He has never thought of that.*', 'What, on PURPOSE?'], 'purpose']] }, // prettier-ignore
       ],
       ['I cried on purpose. I went round behind the big rock and I had a proper one.', 'It only took ten minutes. I did not know what to do with the rest of the afternoon.'], // prettier-ignore
       ['I will not be needing this one. It is only a bit damp. It is quite a lot damp.', { gift: 'hanky' }],
@@ -710,7 +710,7 @@ Object.assign(TALK, {
       ['I like to have the next one in my hand before I have finished the last one. Then there is not a gap.', '*He is holding a piece of wood. He does not appear to know that he is.*'], // prettier-ignore
       [
         'You sleep, do you? All of you? At once?',
-        { ask: [['"You could try it."', ['*He lies down. He folds, and he folds. He is about the size of a loaf.*', 'What do I do now?', 'Nothing? For how LONG?'], 'sleep'], ['"What do you do at night?"', ['One more.', 'There is always light enough to do one more.'], 'night']] }, // prettier-ignore
+        { ask: [['“You could try it.”', ['*He lies down. He folds, and he folds. He is about the size of a loaf.*', 'What do I do now?', 'Nothing? For how LONG?'], 'sleep'], ['“What do you do at night?”', ['One more.', 'There is always light enough to do one more.'], 'night']] }, // prettier-ignore
       ],
       ['She counted. That was all that she did. She went up them, and down them, and she said the number.', 'You would be surprised how much of a thing it is, to have somebody say the number.'], // prettier-ignore
       ['You had better have this. It is flat, so that it does not roll away from you. I was always losing the other kind down the stairs.', { gift: 'pencil' }], // prettier-ignore

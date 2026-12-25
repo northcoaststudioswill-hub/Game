@@ -118,8 +118,6 @@ export const BOTH = [
   ['window', 'Somebody has left a boot outside. It has a plant in it.'],
   ['window', 'You did not put the kettle on. The kettle is on.'],
 ];
-export const NONAME = 'An empty scabbard';
-
 // ---------------------------------------------------------------- the seventeen, to a scabbard
 // hi: the first time. again: every time after. bit: if the wet one has mostly eaten them. knock: what they remember about her, once.
 // keep, back: what comes of keeping their sword, or of giving it back
@@ -430,13 +428,3 @@ export const HINT = {
   raise: 'Its sword is up. Let it come to you',
   undo: 'It has lost its balance. Get close, and have the thing off it',
 }; // prettier-ignore
-export const TIP = {
-  atk: 'Draw',
-  guard: 'Catch',
-  dash: 'Hop',
-  tech: 'Click',
-  spit: 'Spit',
-  knock: 'Knock',
-  lash: 'Strap',
-  undo: 'Undo',
-};

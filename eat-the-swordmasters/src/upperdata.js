@@ -152,7 +152,7 @@ export const UPPER = {
     down: 'There. That is a dent I did not put there. I think I will leave it in.',
     eat: 'He is cool all the way down. Now there is a thumb in there that is not yours, and you find that you cannot leave a thing alone until it is round.',
     spare:
-      'He puts a cup in your hand. It is not very good. "Nor was the first one," he says. "Nor any of the others. Mind. It is still wet."',
+      'He puts a cup in your hand. It is not very good. “Nor was the first one,” he says. “Nor any of the others. Mind. It is still wet.”',
     strings: [
       { range: 8, steps: [{ pre: 0.44, shape: line(7.4, 1.2), uForm: 'tall', dmg: 14, lunge: 1.4, rec: 0.7 }] },
       {
@@ -217,7 +217,7 @@ export const UPPER = {
     down: 'Oh. That was twenty-five to.',
     eat: 'There is a very small door in you now, and behind it something goes back and forth. You will never again be able to say that you had not noticed the time.',
     spare:
-      'You wait with her. It is not for anything. After some time she says: "That was a minute. So that is what one is like."',
+      'You wait with her. It is not for anything. After some time she says: “That was a minute. So that is what one is like.”',
     strings: [
       {
         range: 6.4,
@@ -305,7 +305,7 @@ export const UPPER = {
     down: 'You have let a draught in. No, leave it. One or two of them like it.',
     eat: 'It takes all night, and he does not hold it against you. In the morning there is something green behind your eye. It has two leaves. You turn your head so that it can see the sun.',
     spare:
-      'He gives you a seed, and you plant it at once, with one of your feet. "Now for the hard part," he says, and the two of you look at the ground.',
+      'He gives you a seed, and you plant it at once, with one of your feet. “Now for the hard part,” he says, and the two of you look at the ground.',
     strings: [
       { range: 7.4, steps: [{ pre: 0.46, shape: line(7.6, 1.0), uCross: 0.72, dmg: 14, rec: 0.75 }] },
       { range: 5.4, steps: [{ pre: 0.5, shape: arc(4.7, 2.7), dmg: 14, lunge: 0.6, rec: 0.75 }] },
@@ -367,7 +367,7 @@ export const UPPER = {
     down: 'That was the last coat. I always wondered. It is only a smaller one of me.',
     eat: 'You cry the whole time, and you do not know what about. It is the best meal you have ever had. You would not wish it on anybody.',
     spare:
-      'You lend him an elbow to cry on, since you have no shoulders. He is there for most of the afternoon. "It was a lovely fight," he says. "It was a lovely fight."',
+      'You lend him an elbow to cry on, since you have no shoulders. He is there for most of the afternoon. “It was a lovely fight,” he says. “It was a lovely fight.”',
     strings: [
       {
         range: 5.6,

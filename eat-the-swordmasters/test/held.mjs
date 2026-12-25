@@ -455,7 +455,8 @@ if (part('fall')) {
       n = 0;
       while (!(G.mode === 'fight' || G.mode === 'intro') && n < 200) (adv(1, null, false), n++);
       o.again = n;
-      o.whole = G.sim.p.hp === G.sim.p.max; // before anybody has had time to do anything about it
+      const P = G.sim.p;
+      o.whole = P.hp === (P.mut.famine ? Math.ceil(P.max * 0.5) : P.max); // Famine never lets you past half. Before anybody has had time to do anything about it
       o.fell = G.run === r0 && G.run.deaths === d0 + 1;
       fighting();
       o.on = [G.mode, o.whole];

@@ -331,4 +331,3 @@ export function finale(T, c, save = () => {}) {
   return f;
 }
 // anything that names a tide or a trial should be able to
-export const tideName = (n) => (TIDES[n - 1] ? TIDES[n - 1].name.toLowerCase() : 'slack water');

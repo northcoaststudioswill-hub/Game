@@ -200,10 +200,10 @@ export const MASTERS = {
     keep: 4.6,
     cd: [0.3, 0.75],
     intro: ['You smell of my student.', 'You smell of my student from the inside.'],
-    down: "My knees have gone. How strange. Go on, then, tide-thing. Do it or don't.",
+    down: 'My knees have gone. How strange. Go on, then, tide-thing. Do it, or do not.',
     eat: 'She tastes of cold mornings. You know now why she stood on one leg: the other was always already moving.',
     spare:
-      'She sits in the shallows and laughs until she coughs. "Weight in the back foot," she says. "Do you have a back foot?"',
+      'She sits in the shallows and laughs until she coughs. “Weight in the back foot,” she says. “Do you have a back foot?”',
     strings: [
       { range: 7.5, steps: [{ pre: 0.42, shape: line(6.4, 1.0), dmg: 15, lunge: 1.8, rec: 0.6 }] },
       {
@@ -260,7 +260,7 @@ export const MASTERS = {
     down: 'Point. Yours. You have no idea how long I have wanted to give that to somebody.',
     eat: 'He does not hurry, even now. Inside him is every duel ever fought here, in order, and he was fair about all of them.',
     spare:
-      '"Next time," he says, "try not moving." You wait for the rest of it. Some hours later he opens one eye. "There," he says. "You see?"',
+      '“Next time,” he says, “try not moving.” You wait for the rest of it. Some hours later he opens one eye. “There,” he says. “You see?”',
     strings: [
       {
         range: 14,
@@ -316,7 +316,7 @@ export const MASTERS = {
     intro: ['I have been hit by the sea every day of my life.', 'You are a very small part of it.'],
     down: 'Ah. A crack. I had wondered what I kept in there.',
     eat: 'It takes a long time. Inside the shell is another, and inside that a soft old man humming a hymn. You know the hymn now.',
-    spare: 'He turns the broken plate over in his hands. "Air," he says, astonished. "It gets in."',
+    spare: 'He turns the broken plate over in his hands. “Air,” he says, astonished. “It gets in.”',
     strings: [
       { range: 5, steps: [{ pre: 0.62, shape: arc(4.2, 2.9), dmg: 16, lunge: 1, rec: 0.8 }] },
       {
@@ -372,7 +372,7 @@ export const MASTERS = {
     intro: ['There were two of us in the egg.', 'There are two of us still. Look behind you.'],
     down: 'Which of us did you beat? No. Tell me. Which?',
     eat: 'You eat one and the other is simply gone, like a held breath. Now there is a second one of you, standing where you are not looking.',
-    spare: 'They lean on each other, back to back. "We never learned to stand," they say. "Only to lean."',
+    spare: 'They lean on each other, back to back. “We never learned to stand,” they say. “Only to lean.”',
     strings: [
       {
         range: 9,
@@ -631,7 +631,7 @@ export const MASTERS = {
     cd: [0.35, 0.8],
     intro: ['Are you watching? I will not begin until you are watching.', 'I know every part. Tonight I am playing all of them.'],
     down: 'Was that the end? Nobody told me which scene was the end.',
-    eat: "She is mostly dust and other people's lines. You will find yourself bowing at odd moments. It is not the worst thing to have caught.",
+    eat: 'She is mostly dust and other people’s lines. You will find yourself bowing at odd moments. It is not the worst thing to have caught.',
     spare: 'She waits for the applause. There is only you. You put your tentacles together, badly, for quite a long time.',
     strings: [
       {
@@ -992,7 +992,7 @@ export const DIFFS = {
 // the four cards over the water, before anything
 export const OPENING = [
   'You were a thing in the tide.',
-  "A swordmaster drowned in you. It was nobody's fault. You ate them.",
+  'A swordmaster drowned in you. It was nobody’s fault. You ate them.',
   'Now you know one cut, and that they had teachers.',
   'You have never been hungry like this before.',
 ];
@@ -1041,7 +1041,7 @@ export const BLADES = {
     ],
   },
   needle: {
-    name: "Heron's Needle",
+    name: 'Heron’s Needle',
     from: 'reed',
     desc: 'Long, straight thrusts. Fight from where they cannot reach.',
     combo: [
@@ -1254,21 +1254,21 @@ export const HEARD = {
 // Offered before the fight, if you left the right person alive. fx codes are read by bond() in run.js.
 export const TERMS = {
   cook: {
-    text: ['She puts a bowl down in front of you, and one in front of herself.', '"Nobody fights hungry in my kitchen."'],
+    text: ['She puts a bowl down in front of you, and one in front of herself.', '“Nobody fights hungry in my kitchen.”'],
     opts: [
       { t: 'Eat with her', d: 'Heal fully. So does she: 8% more health.', id: 'yes' },
       { t: 'Leave it', d: 'She takes it personally. Her stance is 25% weaker, and she starts with the pot.', id: 'no' },
     ],
   },
   lamp: {
-    text: ['"I would like to see you without all of it," they say. "Shall we put the lights out?"'],
+    text: ['“I would like to see you without all of it,” they say. “Shall we put the lights out?”'],
     opts: [
       { t: 'Lights out', d: 'You use no arts. They drop no fire, and have 8% less health.', id: 'yes' },
       { t: 'Leave them on', d: 'You both fight as you are.', id: 'no' },
     ],
   },
   moth: {
-    text: ['"Could we try it plain?" she says. "No dust. No tricks. I have never dared."'],
+    text: ['“Could we try it plain?” she says. “No dust. No tricks. I have never dared.”'],
     opts: [
       { t: 'Plain', d: 'You use no arts. She uses no dust, and has 8% less health.', id: 'yes' },
       { t: 'The full show', d: 'You both fight as you are.', id: 'no' },
@@ -1291,7 +1291,7 @@ export const EARLY = {
       'He is not meant to be down here, dear. Send him back when you have finished.',
     ],
     left: [
-      '"That was my first one!" he shouts, going up through the ceiling.',
+      '“That was my first one!” he shouts, going up through the ceiling.',
       'He will be slower tomorrow. He is very proud of why.',
     ],
   },
@@ -1368,14 +1368,14 @@ export const HUNTER = {
         'It used to be in my scabbard. I live in the scabbard. It is complicated. Put it down.',
       ],
       left: [
-        '"It is fine," it says, from inside. "It is a very roomy scabbard. That is what is wrong with it."',
+        '“It is fine,” it says, from inside. “It is a very roomy scabbard. That is what is wrong with it.”',
         'It hops away down the stair and hits every step.',
       ],
     },
     {
       intro: ['I have been practising on a post.', 'The post was very good.'],
       left: [
-        '"The one you ate used to talk to me," it says. "Through the lacquer. Mostly about the weather."',
+        '“The one you ate used to talk to me,” it says. “Through the lacquer. Mostly about the weather.”',
         'It waits a moment, in case you have anything to add.',
       ],
     },
@@ -1383,13 +1383,13 @@ export const HUNTER = {
       intro: ['Do they still talk about the weather? In you?', 'Never mind. Draw.'],
       left: [
         'You tell it what the weather is. It listens with its whole body.',
-        '"Yes," it says. "That is just how they would have put it."',
+        '“Yes,” it says. “That is just how they would have put it.”',
       ],
     },
     {
       intro: ['I have worked something out, and I do not like it.', 'If the sword goes back in here, there is no room for me.'],
       left: [
-        '"So I am not sure what I have been asking you for," it says.',
+        '“So I am not sure what I have been asking you for,” it says.',
         'You sit on the step together. Neither of you brings it up.',
       ],
     },
@@ -1399,7 +1399,7 @@ export const HUNTER = {
         'It climbs out. It is much smaller than you thought, and does not know where to put its arms.',
         'You slide the sword home. It clicks.',
         'Neither of you says anything. It is the best sound either of you has ever heard.',
-        'Then it pulls the sword out again and hands it to you, handle first. "Too cramped," it says, climbing in. "I like it empty."',
+        'Then it pulls the sword out again and hands it to you, handle first. “Too cramped,” it says, climbing in. “I like it empty.”',
       ],
       end: 'Pell has sharpened it. It did not mention this. Your blade cuts 12% harder on every hunt from now on.',
     },
@@ -1407,18 +1407,18 @@ export const HUNTER = {
   after: [
     {
       intro: ['I was passing.', 'I was not passing. Draw.'],
-      left: ['"Better," it says, meaning itself.', 'It leaves you half a rice cake. The other half has been eaten very neatly.'],
+      left: ['“Better,” it says, meaning itself.', 'It leaves you half a rice cake. The other half has been eaten very neatly.'],
     },
     {
       intro: ['I told the post about you.', 'It was not surprised.'],
       left: [
-        '"Listen," it says, and holds the scabbard to where your ear would be. You can hear the sea. You both know it is not the sea.',
+        '“Listen,” it says, and holds the scabbard to where your ear would be. You can hear the sea. You both know it is not the sea.',
         'It leaves something warm on the step.',
       ],
     },
     {
       intro: ['It is raining up there. I thought you would want to know.', 'One of you would.'],
-      left: ['"Tell them it cleared up," it says.', 'You do. You feel somebody be glad about it.'],
+      left: ['“Tell them it cleared up,” it says.', 'You do. You feel somebody be glad about it.'],
     },
   ],
 };
@@ -1475,7 +1475,7 @@ export const STRANGERS = [
     id: 'collector',
     k: 'jelly',
     name: 'A collector of appetites',
-    text: ['"I will give you something from very deep," it says. "I only want a little of your roundness."'],
+    text: ['“I will give you something from very deep,” it says. “I only want a little of your roundness.”'],
     opts: [
       {
         t: 'Trade',
@@ -1483,7 +1483,7 @@ export const STRANGERS = [
         fx: 'trade',
         then: 'It pockets something. You feel narrower, and much, much older.',
       },
-      { t: 'Keep your shape', d: 'Heal 25.', fx: 'heal25', then: '"Sensible," it says, disappointed.' },
+      { t: 'Keep your shape', d: 'Heal 25.', fx: 'heal25', then: '“Sensible,” it says, disappointed.' },
     ],
   },
   {
@@ -1510,7 +1510,7 @@ export const STRANGERS = [
     id: 'gambler',
     k: 'clam',
     name: 'A snapper with two cups',
-    text: ['"One cup has a pearl. One has my eye. I honestly forget."'],
+    text: ['“One cup has a pearl. One has my eye. I honestly forget.”'],
     opts: [
       { t: 'Lift the left cup', d: 'Even odds: +35 maximum health, or lose 35 health.', fx: 'bet', then: '' },
       { t: 'Lift the right cup', d: 'Even odds: +35 maximum health, or lose 35 health.', fx: 'bet', then: '' },
@@ -1518,7 +1518,7 @@ export const STRANGERS = [
         t: 'Decline',
         d: 'Gain one art charge.',
         fx: 'charge',
-        then: '"Nobody ever plays," says the snapper, and gives you something for stopping.',
+        then: '“Nobody ever plays,” says the snapper, and gives you something for stopping.',
       },
     ],
   },
@@ -1527,8 +1527,8 @@ export const STRANGERS = [
     k: 'shell',
     name: 'Two barnacles, mid-argument',
     text: [
-      '"Tell him," says one, "that a good fighter hits first."',
-      '"Tell HIM," says the other, "that a good fighter is still here at the end."',
+      '“Tell him,” says one, “that a good fighter hits first.”',
+      '“Tell HIM,” says the other, “that a good fighter is still here at the end.”',
     ],
     opts: [
       { t: 'Hit first', d: 'Your blade cuts 12% harder.', fx: 'whet', then: 'The first one is unbearable about it.' },
@@ -1541,20 +1541,20 @@ export const STRANGERS = [
     name: 'Someone your own shape',
     text: [
       'It is much bigger than you, and it is sitting very still, facing the stair.',
-      '"Are you full yet?" it asks, without turning round.',
+      '“Are you full yet?” it asks, without turning round.',
     ],
     opts: [
       {
-        t: '"Yes."',
+        t: '“Yes.”',
         d: 'Heal fully. +10 maximum health.',
         fx: 'yes',
-        then: '"No, you are not," it says. "But it is good to practise."',
+        then: '“No, you are not,” it says. “But it is good to practise.”',
       },
       {
-        t: '"No."',
+        t: '“No.”',
         d: 'Your blade cuts 12% harder. Lose 25 health.',
         fx: 'no',
-        then: '"No," it agrees. You sit together until the tide turns.',
+        then: '“No,” it agrees. You sit together until the tide turns.',
       },
     ],
   },
@@ -1562,7 +1562,7 @@ export const STRANGERS = [
     id: 'quitter',
     k: 'spear',
     name: 'A stilt without a spear',
-    text: ['"I was going to be a master. Then one day I lost, and it was fine."', '"Would you like to know how to do that?"'],
+    text: ['“I was going to be a master. Then one day I lost, and it was fine.”', '“Would you like to know how to do that?”'],
     opts: [
       {
         t: 'Learn how to lose',
@@ -1574,7 +1574,7 @@ export const STRANGERS = [
         t: 'Ask what happened to the spear',
         d: 'Gain Long Arm: your blade reaches 22% further.',
         fx: 'long',
-        then: '"Oh, it is around," the stilt says. "Here, look, hold it further back."',
+        then: '“Oh, it is around,” the stilt says. “Here, look, hold it further back.”',
       },
     ],
   },

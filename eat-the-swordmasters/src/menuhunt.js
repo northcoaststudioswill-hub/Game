@@ -16,7 +16,7 @@ const SKY = { tide: 'sea', swim: 'weir', abyss: 'night' },
   NAME = { new: 'New hunt', rush: 'Five courses', road: 'Along the coast', short: 'The short way up' },
   SUB = {
     new: '',
-    rush: 'Every master in a row, against the clock',
+    rush: 'One master after another, against the clock',
     road: 'A different sea every time',
     short: 'You start behind the chair',
   },
@@ -94,7 +94,8 @@ export function huntScreen(F) {
       if (c.kid.going) K.answered(c.kid.k, true);
     }
     if (H.k === 'road') c.coast.pick0 = { art: H.art, lesson: H.les1 };
-    F.leave(() => c.shore.up(H.k, 2));
+    const k = H.k; // the page forgets what was chosen on it as soon as it is gone
+    F.leave(() => c.shore.up(k, 2));
   };
   // ---- the parts of it
   const again = () => menu.draw();

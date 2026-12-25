@@ -1101,7 +1101,8 @@ function home(o = {}) {
   paused = false;
   tut = null;
   wipe(() => {
-    run = null;
+    run = parting = null;
+    passing.quiet(); // nobody finishes what they were saying in the next hunt
     cine = null;
     wipeRigs();
     sim = new Sim({});
@@ -1556,7 +1557,7 @@ function onBond(v) {
             d: MASTERS.puppet,
           };
         friends.push({ r, o, T: 2.6 });
-        banner('"Hello! I came back!"', 'Little Marrow', 1);
+        banner('“Hello! I came back!”', 'Little Marrow', 1);
         fx.slash(e.x, 1.4, e.z, 1, 3, 2.6, 1, INKCOL.puppet, { w: 1.4, T: 0.35 });
         A.play('walkon');
       }
@@ -1947,7 +1948,7 @@ function ripen(rest, then) {
     k = run.rush || !(unfold.has('fork') || (Fg.ripe(p, rest) && unfold.at('grow') === 'fork')) ? null : Fg.ripe(p, rest);
   if (!k) return then();
   mode = 'reward';
-  sitDown();
+  cine = { k: 'rest' }; // and not whatever you were looking at by the pool, which is much too near
   tx($('rw-t'), `${TECHS[k].name} is changing`);
   tx(
     $('rw-s'),
@@ -2063,6 +2064,7 @@ function onKneel() {
   slowT = 0.9;
   A.music(k, 0);
   later(() => {
+    if (mode !== 'wait') return;
     cine = { k: 'kneel', e };
     world.hush(HUSH[world.id][0], 1, HUSH[world.id][1]);
     e.x = clamp(e.x, -5, 6);
@@ -2381,7 +2383,7 @@ const facing = () => (run && !run.road && !run.below && !run.upper && run.room >
 function retry() {
   if (pell.on) return pell.again();
   if (ring.on) return ring.again();
-  if ((run.rush || run.below) && !run.p) snap();
+  if (!run.p) snap();
   const p = run.p;
   p.hp = p.max;
   p.saved = 0;
@@ -2430,6 +2432,7 @@ function title() {
 const menu = new Menu({
   R, A, I, show, still, glyph,
   panel: () => panel,
+  wiping: () => mode === 'wipe', // something has been decided already, and the screen is closing on it
   opt: () => opt,
   led,
   store,
@@ -3300,6 +3303,7 @@ function camera(dt) {
           puppet: 1.35,
           toad: 1.3,
           moth: 1.3,
+          thread: 1.25,
           pell: 0.85,
           nobody: 1.5,
           horse: 1.5,
@@ -3545,6 +3549,7 @@ function draw(dt) {
     flash: p.gone > 0.03 ? 0.55 : p.frenzy > 0 ? 0.25 + 0.2 * Math.sin(clock * 14) : 0,
     y: p.y || 0,
     low: 0,
+    bgDown: npc && mode !== 'fight', // nobody has a sword in their face while they are talking
     sag: run && !stage.on ? clamp(0.75 - (p.hp / p.max) * 1.5, 0, 0.6) : 0, // you hang when there is not much of you left
   });
   if (stage.on) {
@@ -3949,6 +3954,7 @@ function step(dt, rest = false) {
   front.frame(dt, i);
   if (mode === 'wipe' && menu.on) ((i.back = i.pause = i.ok = false), (i.nav = null)); // it is on its way out
   menu.frame(dt, i);
+  if (lost) i.any ? (lost = 0) : stay();
   lard.tick(world.id);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (ring.keys(i, dt));
@@ -4033,7 +4039,7 @@ const stoppable = () =>
 function pause() {
   if (!ring.hold()) heldUI.pause();
 }
-const freeze = (v) => ((paused = v), A.hush(v));
+const freeze = (v) => (v && pay.unpress(), (paused = v), A.hush(v));
 function opts() {
   menu.open('options');
 }
@@ -4129,7 +4135,11 @@ X.init(opt);
 addEventListener('pointerdown', () => A.start());
 addEventListener('keydown', () => A.start());
 // they have clicked on something else, and can still see us
-addEventListener('blur', () => opt.setLeave && mode === 'fight' && !panel && !paused && run && pause());
+// or it was a door closing, and there was nothing to stop yet: then it stops as soon as there is
+let lost = 0;
+const stay = () => mode === 'fight' && !panel && !paused && run && ((lost = 0), pause(), 1);
+addEventListener('blur', () => opt.setLeave && !stay() && run && (lost = 1));
+for (const k of ['focus', 'pointerdown', 'keydown']) addEventListener(k, () => (lost = 0));
 addEventListener('visibilitychange', () => {
   A.away(document.hidden);
   if (document.hidden && mode === 'fight' && !paused && run) pause();

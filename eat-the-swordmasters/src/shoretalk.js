@@ -45,8 +45,8 @@ export const TALK = {
         'Which one is your back foot?',
         {
           ask: [
-            ['"This one."', ['No.', '*She does not say which one it is instead.*']],
-            ['"All of them."', ['Good. Then never be in front of yourself.'], 'backfoot'],
+            ['“This one.”', ['No.', '*She does not say which one it is instead.*']],
+            ['“All of them.”', ['Good. Then never be in front of yourself.'], 'backfoot'],
           ],
         },
       ],
@@ -131,8 +131,8 @@ export const TALK = {
         'Should I ask it for rent?',
         {
           ask: [
-            ['"Yes."', ['It has offered me a song.', 'I have accepted. We both feel cheated.'], 'rent'],
-            ['"No."', ['No. That is what I thought too.', 'It has started bringing friends.'], 'norent'],
+            ['“Yes.”', ['It has offered me a song.', 'I have accepted. We both feel cheated.'], 'rent'],
+            ['“No.”', ['No. That is what I thought too.', 'It has started bringing friends.'], 'norent'],
           ],
         },
       ],
@@ -209,10 +209,10 @@ export const TALK = {
         {
           ask: [
             [
-              '"I do not remember."',
+              '“I do not remember.”',
               ['Then eat slower.', 'If you are going to do a thing like that, you can at least be there for it.'],
             ],
-            ['"Of them."', ['Hm.', 'That is the right answer. It is a terrible answer, and it is the right one.'], 'ofthem'],
+            ['“Of them.”', ['Hm.', 'That is the right answer. It is a terrible answer, and it is the right one.'], 'ofthem'],
           ],
         },
       ],
@@ -224,11 +224,11 @@ export const TALK = {
         {
           ask: [
             [
-              '"The good one."',
+              '“The good one.”',
               ['*She turns away and is busy with the pot for quite a long time.*', 'It was the visitors’. But thank you.'],
               'goodsalt',
             ],
-            ['"The other one."', ['Hm.', 'You will get the good one when you stop bolting it.']],
+            ['“The other one.”', ['Hm.', 'You will get the good one when you stop bolting it.']],
           ],
         },
       ],
@@ -306,7 +306,7 @@ export const TALK = {
         {
           ask: [
             [
-              '"The pale one."',
+              '“The pale one.”',
               [
                 '*They do not look at each other.*',
                 'It is only an opinion.',
@@ -315,7 +315,7 @@ export const TALK = {
               'pale',
             ],
             [
-              '"The dark one."',
+              '“The dark one.”',
               [
                 '2:Oh.',
                 '*She says it very quietly. It is the first thing she has ever said that the other one has not.*',
@@ -341,12 +341,12 @@ export const TALK = {
         {
           ask: [
             [
-              '"Share it."',
+              '“Share it.”',
               ['Week about, then.', '2:I will have it first. I have already thought of some things to be called to.'],
               'share',
             ],
             [
-              '"Get another one."',
+              '“Get another one.”',
               [
                 'Get another one.',
                 '2:You can just get another one?',
@@ -415,9 +415,9 @@ export const TALK = {
         'What do you do with the other foot, while the first one is busy?',
         {
           ask: [
-            ['"Nothing. Wait."', ['Wait! Like a secret!', '*He does it. It works for two whole steps.*'], 'wait'],
+            ['“Nothing. Wait.”', ['Wait! Like a secret!', '*He does it. It works for two whole steps.*'], 'wait'],
             [
-              '"I have eight."',
+              '“I have eight.”',
               ['EIGHT?', '*He has to sit down.*', '2:You have upset him, dear. He will be up all night.'],
               'eight',
             ],
@@ -490,8 +490,8 @@ export const TALK = {
         'You were down there once, in the dark, with your mouth open. I used to drop you things. Did you ever get them?',
         {
           ask: [
-            ['"Yes."', ['*The light goes up a little.*', 'Oh. Nobody ever said.'], 'gotthem'],
-            ['"What things?"', ['Crumbs, mostly. A spoon, once.', 'I am sorry about the spoon.'], 'spoon'],
+            ['“Yes.”', ['*The light goes up a little.*', 'Oh. Nobody ever said.'], 'gotthem'],
+            ['“What things?”', ['Crumbs, mostly. A spoon, once.', 'I am sorry about the spoon.'], 'spoon'],
           ],
         },
       ],
@@ -571,9 +571,9 @@ export const TALK = {
         'Are you full yet?',
         {
           ask: [
-            ['"Yes."', ['No, you are not. But you said it faster than last time.'], 'saidyes'],
+            ['“Yes.”', ['No, you are not. But you said it faster than last time.'], 'saidyes'],
             [
-              '"No."',
+              '“No.”',
               ['No. Nor am I.', 'Look at the water. It has eaten everything there is, and it still comes back to see.'],
               'saidno',
             ],
@@ -665,11 +665,11 @@ export const TALK = {
         {
           ask: [
             [
-              '"Guilty."',
+              '“Guilty.”',
               ['Noted.', 'Sentence will be passed when I have thought of one. Go about your business. It may be years.'],
               'guilty',
             ],
-            ['"Hungry."', ['That is not a plea.', '*The tide goes out. The tide comes in.*', 'I will allow it.'], 'hungry'],
+            ['“Hungry.”', ['That is not a plea.', '*The tide goes out. The tide comes in.*', 'I will allow it.'], 'hungry'],
           ],
         },
       ],
@@ -731,7 +731,7 @@ export const TALK = {
         {
           ask: [
             [
-              '"The death."',
+              '“The death.”',
               [
                 '*She dies for several minutes. Near the end she gets up to move a stool, and lies down again.*',
                 'You may breathe.',
@@ -739,7 +739,7 @@ export const TALK = {
               'death',
             ],
             [
-              '"The dinner."',
+              '“The dinner.”',
               [
                 '*She sits at no table and passes nobody the salt. You find that you are hungry, and a little heartbroken.*',
                 'Everyone asks for the death. Thank you.',

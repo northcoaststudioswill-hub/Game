@@ -141,7 +141,11 @@ export function larder(menu, base) {
       const p = at();
       left(p);
       box.classList.toggle('lardhome', !p);
-      if (p) return p.body(box, m);
+      if (p) {
+        p.body(box, m);
+        // a short list is not a long one with the end missing: what there is has the room
+        return void box.classList.toggle('lardfew', box.querySelectorAll('.mrow').length < 6);
+      }
       box.append(
         m.words(
           ...L().map((q, i) => {

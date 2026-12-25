@@ -79,6 +79,7 @@ export class Menu {
   open(id, arg, tab) {
     if (!this.on) {
       this.from = this.c.panel();
+      this.going = 0;
       this.stack = [];
       this.stand.shut(); // whoever was there last time may have changed since
     } else this.keep();
@@ -356,7 +357,7 @@ export class Menu {
       this.later(() => {
         this.cutting = 0;
         // somebody has gone back in the meantime, and it is not to happen to them somewhere else
-        if (then && at() === was && (was || b.isConnected)) then();
+        if (then && !this.c.wiping() && at() === was && (was || b.isConnected)) then();
       }, 0.24);
     this.later(() => ([...L, s].forEach((q) => q.remove()), b.classList.remove('halved')), 0.32);
   }
@@ -423,9 +424,6 @@ export class Menu {
   }
   h(t) {
     return el('h3', '', t);
-  }
-  p(t, c = '') {
-    return el('p', c, t);
   }
   // are you sure? yes and no are what the buttons say. Whichever is safe is picked first
   ask(title, text, yes, no, f) {

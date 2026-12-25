@@ -145,7 +145,6 @@ export function follow(A, wet, dt) {
     v.set(h.x, h.z, h.r * u * (1 + 0.02 * sin(h.t * 5)), 0);
   });
 }
-export const landId = () => seen.id;
 
 // ================================================================ pieces
 const gull = (f, x, y, z, s, c) => f.add(ribbon([[-1, 0.3], [-0.45, 0.42], [0, 0], [0.45, 0.42], [1, 0.3]], 0.1, 0.04), c, { p: [x, y, z], s, haze: -9 }); // prettier-ignore

@@ -1540,7 +1540,7 @@ function edges() {
     const q = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     q.setAttribute('viewBox', '0 0 100 95');
     q.innerHTML = `<path d="${D[k]}" fill="#7a35dc" stroke="#1b0d2b" stroke-width="4"/><path d="M14 9Q30 14 56 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="68" cy="11" r="3" fill="#fff"/><path d="${k ? 'M58 44q-1 8 0 13' : 'M36 58q-2 14-4 22'}" fill="none" stroke="#ff6fd0" stroke-width="5" stroke-linecap="round"/>`;
-    q.style.cssText = `--w:${w};--r:${r}deg;--d:${(i * 0.035).toFixed(3)}s;left:${x}%;top:${y}%;margin-left:${r ? `calc(var(--w)*var(--k,1)*min(-.5vw,-.85vh))` : 0}`;
+    q.style.cssText = `--w:${w};--r:${r}deg;--d:${(i * 0.035).toFixed(3)}s;left:${x}%;top:${y}%;margin-left:${r ? `calc(var(--w)*var(--k,1)*max(-.5vw,-.85vh))` : 0}`;
     E.append(q);
   });
   document.body.append(E);

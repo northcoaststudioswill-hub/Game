@@ -5,6 +5,7 @@ import { WHICH, span, ago } from './ship.js';
 import { FLOORS } from './data.js';
 import { mendLedger } from './save.js';
 import { el } from './menu.js';
+import { give } from './files.js';
 import { Round, kit } from './frontset.js';
 import { Squid } from './rigs.js';
 import { orb } from './kit.js';
@@ -138,11 +139,14 @@ export function savesScreen(F) {
         if (!ok) t.select();
         c.say(ms.textContent);
       }, { id: 'sv-cp', snd: 'ok', first: 1 }), // prettier-ignore
-      fl = menu.btn('file', 'Save a file', () => {
+      fl = menu.btn('file', 'Save a file', async () => {
+        const name = `eat-the-swordmasters-${n + 1}.txt`,
+          r = await give(name, t.value, 'The text above is the same thing: copy it, and keep it in a note.');
+        if (r !== null) return c.say((ms.textContent = r || 'You have it. Put it somewhere you will find it.'));
         // some windows quietly refuse to hand over files, and do not say so
         const a = el('a');
         a.href = URL.createObjectURL(new Blob([t.value], { type: 'text/plain' }));
-        a.download = `eat-the-swordmasters-${n + 1}.txt`;
+        a.download = name;
         document.body.append(a);
         a.click();
         setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 4000);

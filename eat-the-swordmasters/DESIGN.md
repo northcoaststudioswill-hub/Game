@@ -15,7 +15,7 @@ what it is; make it deeper, richer and better made. He plays on a computer and i
 7. One self-contained `dist/index.html`: no external requests, no alert/confirm/prompt, audio and fullscreen only after a click, localStorage in try/catch. Old saves (`eat-the-swordmasters.v1`) must keep loading: add fields, never rename.
 8. Everything works with keyboard and mouse, gamepad, and touch, at 390x844, 740x360 and 1280x720. Tap targets 44px, no text under 13px.
 
-## Where it is: 1.3
+## Where it is: 1.4
 
 Eight floors, eleven swords, seventeen masters, a story in ten chapters, since 1.1 a second game inside it, and since 1.2 menus made of the same stuff as the rest, and since 1.3 a stair that pushes back and people passing through it. The owner has said "keep going" throughout. What he has said before outranks anything below:
 
@@ -43,6 +43,9 @@ meet two or three of the late masters before a first ending, and not go much mor
 Timing the page in Firefox: a script run by its driver lives in a sandbox, and a global it sets is not one the game can see. Put it in the page as a `<script>`, or you will time something else. All three engines
 take the same time over a frame.
 
+1.4 is the pad, in three pieces, and a hunt for bugs: `padread.js`, `padways.js`, `menupad.js` (`cp*`: what a pad says, ready-made ways, its page), `sofa.js`, `sofakeys.js` (`pa*`: a pad and nothing else,
+everywhere), `padshapes.js`, `padfeel.js`, `padhand.js` (`pf*`: what things feel like), and `bugs.mjs`, `moments.mjs`. No real pad has ever been plugged in: everything was driven by a pretend one.
+
 What went wrong when four branches met before, so do not repeat it:
 
 - The same name used for two things on a shared object, every round (`squid.worn`, `grow`, `sim.look`, two creatures both called `pod`, a bot writing `atk.key`). Prefix every field you add to `sim`, `sim.p`, `run`, a rig or `led` with your branch's name.
@@ -55,13 +58,20 @@ What went wrong when four branches met before, so do not repeat it:
 - Whoever stands about must not stand on something you can look at. `test/first.mjs` walks to every single thing: run it after adding one.
 - `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `coast`, `ring`, `kid`) and one-line calls.
 
+- Something placed by a script while `options.js` had made it bigger: `translate(1500px)` inside a `zoom` of 1.36 is 2040. In a window of 1920 by 1080 people on the shore talked
+  off the edge of the screen. Divide by `zoomed(e)`, and look at every page at 1920x1080, 768x1024 and with the largest words, not only at 1280x720. Sizes in `vh` inside it want `/ var(--ts, 1)`.
+- A picture that decides that the screen is upright by its shape, and words that decide by its width. Use `(max-aspect-ratio: ...)` for both.
+- Things kept outside the hunt that belong to it (`parting`, `passing`): they came out in the next one. `home()` is where they are put away.
+- Work that waits (`later`) and does not ask whether it is still wanted. `node test/moments.mjs 200 7` interrupts every kind of moment there is, in twelve ways, and says where it cannot be got out of. Run it after
+  adding a way of getting from one place to another, and give it a way in (`IN`) if what you added is a place of its own.
+
 Replays: a fight is its start and what was pressed.
 
 - Files that decide a fight import `{ Exact as Math }` from `./exact.js`, and never use `Math.random`, `Date` or `performance`.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: about 1580 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
+`node test/all.mjs` must pass before you finish: about 1900 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 

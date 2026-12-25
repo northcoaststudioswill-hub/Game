@@ -219,7 +219,7 @@ export function tower(g, F, o) {
     who: () => rig && rig.o,
     update(dt, t, still) {
       const f = F0(),
-        to = o.level ? -o.level(dt) : f ? -f.y : 0;
+        to = o.level ? -o.level(dt) : f ? -f.y - (f.flat ? 2.2 : 0) : 0; // from the sand you look up
       y = y == null || still || o.level ? to : damp(y, to, 6, dt);
       T.position.y = y;
       if (late > 0 && (late -= dt) <= 0 && f && f.who[0] && RIGS[f.who[0]]) {

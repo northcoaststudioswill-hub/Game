@@ -33,7 +33,7 @@ const LIFE = (o = {}) => ({
     m: { reed: { ate: 1, spared: 3 }, toad: { ate: 0, spared: 2 }, cook: { ate: 1, spared: 2 }, lamp: { ate: 0, spared: 2 }, moth: { ate: 0, spared: 1 }, puppet: { ate: 1, spared: 2 }, thread: { ate: 1, spared: 0 }, abbot: { ate: 1, spared: 0 } },
     pellrun: { v: 1, n: 3, taught: 1, told: { weather: 1, wet: 1, excuse: 1, post: 1, three: 1, way0: 1, way1: 1 }, buttons: 12, caught: { reed: 3, rush: 9 }, met: { reed: { n: 2, kept: 1, back: 1 } }, wets: 3 },
     pace: { v: 1, rooms: 200, homes: 16, open: {}, all: 9, last: -1 },
-    ship: { v: 1, t: 30000, at: 1, marks: {}, show: [], seen: '1.3' },
+    ship: { v: 1, t: 30000, at: 1, marks: {}, show: [], seen: '1.4' },
     grow: { v: 1, n: 16, want: [], met: {}, open: { 'wear:hat': 1 }, finds: ['ladle'], worn: [] },
     ...o.led,
   },
@@ -382,7 +382,7 @@ A swordmaster drowned in you. It was nobody's fault. Now you know one cut, and t
 - If you are good at it, they have heard, and do more. If you are not, it helps, and does not mention it.
 - Drawn like a print and played like a duel. No blood.
 
-**Plays with** keyboard and mouse, a pad, or two thumbs. Keys and buttons can all be changed. Sounds can be drawn, marks can be sounded, the parry can be widened, and motion can be turned down.
+**Plays with** keyboard and mouse, a pad (all of it, menus too, with rumble), or two thumbs. Keys and buttons can all be changed. Sounds can be drawn, marks can be sounded, the parry can be widened, and motion can be turned down.
 
 **Needs** a browser with WebGL 2: Chrome, Edge, Firefox or Safari from the last few years. No installation, no account, no connection once it is open, no adverts, nothing to buy.
 

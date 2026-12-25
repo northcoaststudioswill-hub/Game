@@ -399,6 +399,7 @@ export class Held {
     };
   }
   again() {
+    if (!this.on) return; // they have left, and the page is only still there because the screen has not closed yet
     this.resume();
     this.x.again();
   }

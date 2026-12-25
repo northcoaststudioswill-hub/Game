@@ -578,16 +578,16 @@ export const NEWSTRANGERS = [
     id: 'toller',
     k: 'bell',
     name: 'A toller who has lost the hour',
-    text: ['It has one arm on the rope. It has had one arm on the rope for some time.', '"Is it now?" it asks.'],
+    text: ['It has one arm on the rope. It has had one arm on the rope for some time.', '“Is it now?” it asks.'],
     opts: [
       {
-        t: '"It is now."',
+        t: '“It is now.”',
         d: 'Gain two art charges. The noise costs you 15 health.',
         fx: (sim) => (hurt(sim, 15), charge(sim, 2)),
         then: 'It rings. Up and down the stair, a great many people put down what they were doing and feel better.',
       },
       {
-        t: '"Not yet."',
+        t: '“Not yet.”',
         d: 'Gain Quick Eye: your parry window is 35% wider.',
         fx: (sim) => ((sim.p.mut.eye = 1), null),
         then: 'You wait with it. You get quite good at the moment just before.',
@@ -621,7 +621,7 @@ export const NEWSTRANGERS = [
     id: 'angler',
     k: 'angler',
     name: 'An angler, catching nothing',
-    text: ['"There is something enormous down there," it says.', '"I have sat here for eleven years, so as not to catch it."'],
+    text: ['“There is something enormous down there,” it says.', '“I have sat here for eleven years, so as not to catch it.”'],
     opts: [
       {
         t: 'Hold the rod',
@@ -636,13 +636,13 @@ export const NEWSTRANGERS = [
           p.tech = k;
           return `Something swims up the line and into your arm. It used to be ${MASTERS[k].name}, or somebody who knew them.`;
         },
-        then: 'It bites at once. "Oh no," says the angler. "Oh, well done. Oh no."',
+        then: 'It bites at once. “Oh no,” says the angler. “Oh, well done. Oh no.”',
       },
       {
         t: 'Cut the line',
         d: 'Your blade cuts 12% harder.',
         fx: 'whet',
-        then: 'The angler sits looking at the water. "I might get up," it says. It does not get up. But it might.',
+        then: 'The angler sits looking at the water. “I might get up,” it says. It does not get up. But it might.',
       },
     ],
   },
@@ -650,7 +650,7 @@ export const NEWSTRANGERS = [
     id: 'nurse',
     k: 'nurse',
     name: 'A midwife between births',
-    text: ['She has a very small egg and nobody to give it to.', '"Only while I look for my other shoe," she says.'],
+    text: ['She has a very small egg and nobody to give it to.', '“Only while I look for my other shoe,” she says.'],
     opts: [
       {
         t: 'Hold the egg',
@@ -734,14 +734,14 @@ export const WEAR = {
 export const FINDS = [
   { id: 'whistle', f: 0, to: 'reed', name: 'A reed whistle', note: 'It only works if you breathe in.' },
   { id: 'summons', f: 0, to: 'toad', name: 'A summons, very wet', note: 'It is addressed to you. The date is eleven years ago.' },
-  { id: 'elbow', f: 0, name: 'A practice sword', note: 'Wooden. Somebody has written "elbow" on the handle, twice, and underlined it.' },
+  { id: 'elbow', f: 0, name: 'A practice sword', note: 'Wooden. Somebody has written “elbow” on the handle, twice, and underlined it.' },
   { id: 'egg', f: 0, name: 'Something else’s egg', note: 'It has a little door in it. The door is shut.' },
   { id: 'oil', f: 1, to: 'abbot', name: 'An oil can', note: 'Empty. It has been polished by somebody who was sorry.' },
   { id: 'ladle', f: 1, to: 'cook', name: 'A ladle with a bite out of it', note: 'The bite is quite small. It is about your size.' },
   { id: 'plate', f: 1, name: 'A plate', note: 'Too good to use. It says so, on the back.' },
   { id: 'comb', f: 2, to: 'thread', name: 'A comb with two handles', note: 'You would both have to be very patient.' },
   { id: 'glove', f: 2, to: 'puppet', name: 'An enormous glove', note: 'One finger is much more worn than the others.' },
-  { id: 'letter', f: 2, name: 'A letter', note: 'The question has run. All that is left is: "yes, of course, come whenever you like."' },
+  { id: 'letter', f: 2, name: 'A letter', note: 'The question has run. All that is left is: “yes, of course, come whenever you like.”' },
   { id: 'stub', f: 3, to: 'lamp', name: 'A candle stub', note: 'It has been blown out very gently.' },
   { id: 'programme', f: 3, to: 'moth', name: 'A programme', note: 'Every part is played by the same person, except one, which has been left open.' },
   { id: 'cushion', f: 4, to: 'first', name: 'A cushion', note: 'It is the exact size of the chair. Nobody had mentioned that there was a cushion.' },
@@ -751,7 +751,7 @@ export const FINDS = [
   { id: 'map', name: 'A map of the stair', note: 'It has six floors. Somebody has crossed one of them out by hand.' },
   { id: 'jar', name: 'An empty jar', note: 'There is a label for a name. You practise yours at it.' },
   { id: 'boot', name: 'A boot', note: 'Occupied.' },
-  { id: 'bottle', name: 'A message in a bottle', note: 'It says: "Sorry, wrong sea."' },
+  { id: 'bottle', name: 'A message in a bottle', note: 'It says: “Sorry, wrong sea.”' },
   { id: 'button', name: 'A lacquer button', note: 'It smells of the inside of a scabbard. Somebody will be holding their coat shut.' },
   { id: 'string', name: 'A piece of string', note: 'It is only string. After everything, you find you are pleased.' },
   { id: 'kettle', to: 'cook', name: 'A kettle', note: 'It has been to the bottom and it still has an opinion.' },

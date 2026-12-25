@@ -1,9 +1,24 @@
 // What the front of the game says. Everything here has to be true.
-export const VERSION = '1.3';
+export const VERSION = '1.4';
 // ---- THE MAKER'S NAME GOES BETWEEN THESE QUOTES. While there is nothing there, the game says nothing about it.
 export const MAKER = '';
 // newest first. what: short lines, one thing each
 export const NEWS = [
+  {
+    v: '1.4',
+    name: 'In both hands',
+    what: [
+      'A pad will do for all of it now, from the first page to the last. There are letters on the screen for when something wants a name.',
+      'Every blow feels like what it was. So does nearly being hit by one.',
+      'Ready-made ways to hold a pad, left-handed and one-handed among them, and a picture of yours that moves when it does.',
+      'Feel the marks: a knock when you are standing in one, and another when it is time. It is in Options.',
+      'If a pad goes to sleep in the middle of a fight, the fight waits.',
+      'A dash goes the way you were going when you let go of the stick.',
+      'Nothing that was still in the air can hurt you once you have won.',
+      'If you walk away from a question, the next person is not asked it.',
+      'People on the shore talk over their own heads, however big the window is.',
+    ],
+  },
   {
     v: '1.3',
     name: 'Passing through',

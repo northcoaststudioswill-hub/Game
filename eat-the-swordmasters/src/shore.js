@@ -12,6 +12,7 @@ import { AIRS } from './world.js';
 import * as T from './shoretalk.js';
 import { batch, unbatch } from './batch.js';
 import { pace, sound, hush } from './babble.js';
+import { zoomed } from './options.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs } = Math;
 const $ = (id) => document.getElementById(id);
 const DT = 1 / 60,
@@ -1738,7 +1739,7 @@ gl_FragColor=vec4(q,1.);}`,
     $('talk-n').className =
       w && !['thread2', 'puppet2'].includes(w) && C(HOT[w] ?? INKCOL[w] ?? 0).getHSL({}).l > 0.6 ? 'd ink' : 'd';
     this.tale.tell([{ el: $('talk-t'), who: w, text: t }], () => A && A.q.kick && A.q.kick(0.8));
-    b.style.minWidth = w ? min($('talk-n').offsetWidth + 34, innerWidth - 24) + 'px' : '';
+    b.style.minWidth = w ? min($('talk-n').offsetWidth + 34, innerWidth / zoomed(b) - 24) + 'px' : '';
     b.className = cls || (w ? '' : 'aside');
     void b.offsetWidth;
     b.classList.add('pop');
@@ -1751,10 +1752,11 @@ gl_FragColor=vec4(q,1.);}`,
     if (!s) return;
     const b = $('talk-b'),
       A = s.who,
-      W = innerWidth,
-      H = innerHeight;
+      Z = zoomed(b), // it has a size of its own, and counts in that
+      W = innerWidth / Z,
+      H = innerHeight / Z;
     if (!A) return;
-    let q = s.hand ? this.proj(A.x, A.top() + 1.9 * A.S, A.z - 0.8) : this.proj(A.x, A.top(), A.z);
+    const q = (s.hand ? this.proj(A.x, A.top() + 1.9 * A.S, A.z - 0.8) : this.proj(A.x, A.top(), A.z)).map((v) => v / Z);
     const w = b.offsetWidth,
       h = b.offsetHeight,
       pad = 12,
