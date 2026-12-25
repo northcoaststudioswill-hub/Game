@@ -130,7 +130,7 @@ export class Events {
     const G = this.game, h = ctx.hour;
     for (const e of this.plan) {
       if (e.done || h < e.hour || h > 19.5) continue;
-      const c = G.citizens.find((q) => q.dna.id === e.id);
+      const c = G.citizens.find((q) => q.dna.id === e.id); if (!c) { e.done = true; continue; } // (over the canal, and the bridge has gone up since this morning)
       // only out in the open, not mid-door or mid-conversation; try again a little later otherwise
       if (!c.awake || c.chatWith || G.world.roomAt(c.pos.x, c.pos.z) || !['walk', 'idle', 'station', 'social', 'turn'].includes(c.state)) { e.hour = h + 0.25; continue; }
       e.done = true;
