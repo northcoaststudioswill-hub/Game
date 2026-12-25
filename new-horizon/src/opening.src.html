@@ -182,6 +182,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   var MIRROR = new NH_POST.Mirror({ scale: 0.5 }), mirrorSheet = MIRROR.overlay(new THREE.CircleGeometry(3.6, 48), { strength: 0.42, rough: 0.0035, tint: 0xFFE6C2 });
   // the moon's shadow map: full size on Ultra only (it covers the whole room, so half size is still a few centimetres a texel)
   NH_GFX.onChange = function (t) { var sz = t >= 3 ? 2048 : 1024; if (moon.shadow.mapSize.x !== sz) { moon.shadow.mapSize.set(sz, sz); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } } };
+  NH_POST.ssr.on = true; NH_POST.ssr.water = -99; NH_POST.ssr.room = [0.16, 0.11, 0.06]; // polished floors mirror the room, on High as well as Ultra (src/post.js)
   NH_GFX.fast = true; // this page: one window far under 30 fps is enough to drop to Low (see NH_GFX.tick)
   NH_GFX.init({ renderer: renderer, scene: scene, mirror: MIRROR, setPixelRatio: function (pr) { renderer.setPixelRatio(pr); renderer.setSize(window.innerWidth, window.innerHeight, false); } });
   mirrorSheet.rotation.x = -Math.PI / 2; mirrorSheet.position.y = 0.014; mirrorSheet.renderOrder = 2; ball.add(mirrorSheet);
@@ -302,27 +303,85 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   function dustTick(dt) { for (var i = 0; i < dustN; i++) { var y = dustA[i * 3 + 1] + dt * 0.04; if (y > 5) y = 0; dustA[i * 3 + 1] = y; dustA[i * 3] += Math.sin(i + performance.now() / 2000) * dt * 0.03; } dustG.attributes.position.needsUpdate = true; }
 
   // ================= CORRIDOR (Deck D) =================
+  // The same deck he wakes up on in the sinking: painted plate and rivets, a worn plank floor with a polish down the middle, pipes and cable
+  // under the deckhead, caged lamps that throw his shadow. It is the last of the ship he sees whole.
   var corr = new THREE.Group(); corr.visible = false; scene.add(corr);
-  box(corr, 0, -0.05, 9, 2.2, 0.05, 22, 0x3A3F47);
-  box(corr, -1.15, 0, 9, 0.12, 2.1, 22, 0xB8AE98, true); box(corr, 1.15, 0, 9, 0.12, 2.1, 22, 0xB8AE98, true);
-  box(corr, 0, 2.1, 9, 2.4, 0.08, 22, 0x2A2218);
-  for (var p = 0; p < 22; p += 2.2) { box(corr, -1.08, 0, p, 0.04, 2.1, 0.08, 0x8A8070); box(corr, 1.08, 0, p, 0.04, 2.1, 0.08, 0x8A8070); }
-  var pipes = box(corr, 0.9, 1.85, 9, 0.12, 0.12, 22, 0x6A6A70);
-  box(corr, -1.1, 0, 9, 0.04, 0.75, 22, 0x6A5E4E); box(corr, 1.1, 0, 9, 0.04, 0.75, 22, 0x6A5E4E); box(corr, -1.08, 0.75, 9, 0.05, 0.04, 22, 0xB08A3A); box(corr, 1.08, 0.75, 9, 0.05, 0.04, 22, 0xB08A3A);
-  glowPts(corr, [-1.0, 1.4, 4, 1.0, 1.4, 7, -1.0, 1.4, 11, 1.0, 1.4, 15, -1.0, 1.4, 19], 1.0, 0xFFB868);
-  var corrLights = [];
-  [2, 8, 14].forEach(function (z) { var l = new THREE.PointLight(0xFFB868, 0.9, 7, 1.6); l.position.set(0, 1.9, z); corr.add(l); corrLights.push(l); var b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFB868 })); b.position.set(0, 2.0, z); corr.add(b); });
-  // washroom at the end (z 18..22)
-  box(corr, 0, 0, 19.9, 2.3, 2.1, 0.1, 0xB8AE98, true).visible = false;
-  box(corr, 0, -0.04, 21, 4, 0.05, 4, 0x7B868A);
-  box(corr, -2, 0, 21, 0.12, 2.1, 4, 0xA8B0B4, true); box(corr, 2, 0, 21, 0.12, 2.1, 4, 0xA8B0B4, true); box(corr, 0, 0, 23, 4, 2.1, 0.12, 0xA8B0B4, true);
-  box(corr, -1.15, 0, 19.1, 0.12, 2.1, 0.2, 0xB8AE98); box(corr, 1.15, 0, 19.1, 0.12, 2.1, 0.2, 0xB8AE98);
-  box(corr, -1.5, 0, 22.4, 0.8, 0.8, 0.5, 0xE8ECEC, true); box(corr, 1.4, 0.8, 22.85, 0.9, 0.6, 0.04, 0x9FB8C8); // sink, mirror
-  var port = new THREE.Mesh(new THREE.CircleGeometry(0.28, 24), new THREE.MeshBasicMaterial({ color: 0x0A1A2A })); port.position.set(1.93, 1.35, 21.2); port.rotation.y = -Math.PI / 2; corr.add(port);
-  var portRim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 24), mat(0xC79A3E)); portRim.position.copy(port.position); portRim.rotation.y = -Math.PI / 2; corr.add(portRim);
+  var CR = { lamps: [], spots: [], t: 0 };
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function speck(x, s, n, k) { for (var i = 0; i < n; i++) { x.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0,' : '255,250,235,') + (Math.random() * k).toFixed(3) + ')'; var r = Math.random() * 2.2 + 0.4; x.fillRect(Math.random() * s, Math.random() * s, r, r); } }
+  function rust(x, px, py, r) { var g = x.createRadialGradient(px, py, 1, px, py, r); g.addColorStop(0, 'rgba(112,60,26,.42)'); g.addColorStop(1, 'rgba(112,60,26,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
+  // painted plate: a seam each side, a double row of rivets along it, drips of rust under some of them
+  var plateT = ctex(512, function (x, s) { x.fillStyle = '#C8BD9F'; x.fillRect(0, 0, s, s); speck(x, s, 5200, 0.05); for (var b = 0; b < 7; b++) { x.fillStyle = 'rgba(90,70,40,' + rnd(0.02, 0.06) + ')'; x.fillRect(0, rnd(0, s), s, rnd(20, 90)); }
+    x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, 4, s); x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(4, 0, 2, s); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(0, s * 0.5, s, 3); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(0, s * 0.5 + 3, s, 2);
+    for (var i = 16; i < s; i += 32) [[20, i], [s - 14, i], [i, s * 0.5 - 14], [i, s * 0.5 + 18]].forEach(function (q) { x.fillStyle = 'rgba(0,0,0,.34)'; x.beginPath(); x.arc(q[0] + 1.5, q[1] + 2, 5, 0, 7); x.fill(); x.fillStyle = '#D6CBAE'; x.beginPath(); x.arc(q[0], q[1], 4.2, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.arc(q[0] - 1.2, q[1] - 1.4, 1.5, 0, 7); x.fill(); if (Math.random() < 0.13) { var g = x.createLinearGradient(0, q[1], 0, q[1] + 70); g.addColorStop(0, 'rgba(120,64,26,.5)'); g.addColorStop(1, 'rgba(120,64,26,0)'); x.fillStyle = g; x.fillRect(q[0] - 2, q[1], rnd(3, 6), 70); } });
+    for (var r = 0; r < 5; r++) rust(x, rnd(0, s), rnd(s * 0.6, s), rnd(16, 50)); });
+  var dadoT = ctex(256, function (x, s) { x.fillStyle = '#4E4338'; x.fillRect(0, 0, s, s); for (var i = 0; i < 8; i++) { x.fillStyle = shd(0x57493B, rnd(0.82, 1.12)); x.fillRect(i * 32, 0, 31, s); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(i * 32 + 30, 0, 2, s); x.fillStyle = 'rgba(255,240,210,.1)'; x.fillRect(i * 32, 0, 2, s); } speck(x, s, 1800, 0.07); var g = x.createLinearGradient(0, s * 0.6, 0, s); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,2,.55)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
+  var plankT = ctex(512, function (x, s) { for (var i = 0; i < 8; i++) { var y = 0, w = s / 8; while (y < s) { var L = rnd(120, 300); x.fillStyle = shd(0x5E4A36, rnd(0.72, 1.14)); x.fillRect(i * w, y, w, L); for (var g = 0; g < 9; g++) { x.fillStyle = 'rgba(20,10,4,' + rnd(0.05, 0.2) + ')'; x.fillRect(i * w + rnd(0, w), y, 1, L); } x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(i * w, y, w, 2); x.fillStyle = 'rgba(0,0,0,.5)'; [[6, 7], [w - 8, 7]].forEach(function (q) { x.beginPath(); x.arc(i * w + q[0], y + q[1], 2, 0, 7); x.fill(); }); y += L; } x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(i * w, 0, 2, s); } speck(x, s, 2600, 0.08); });
+  var headT = ctex(512, function (x, s) { x.fillStyle = '#A7A290'; x.fillRect(0, 0, s, s); speck(x, s, 4200, 0.07); x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(0, 0, s, 4); x.fillRect(0, 0, 4, s); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(0, 4, s, 2); for (var i = 20; i < s; i += 40) [[i, 18], [18, i]].forEach(function (q) { x.fillStyle = 'rgba(0,0,0,.34)'; x.beginPath(); x.arc(q[0] + 1.5, q[1] + 1.5, 5, 0, 7); x.fill(); x.fillStyle = '#B8B3A0'; x.beginPath(); x.arc(q[0], q[1], 4, 0, 7); x.fill(); }); for (var r = 0; r < 6; r++) rust(x, rnd(0, s), rnd(0, s), rnd(20, 60)); });
+  var tileT = ctex(256, function (x, s) { x.fillStyle = '#8E938F'; x.fillRect(0, 0, s, s); for (var i = 0; i < 8; i++) for (var j = 0; j < 8; j++) { x.fillStyle = shd(0xD6DAD2, rnd(0.88, 1.06)); x.fillRect(i * 32 + 1.5, j * 32 + 1.5, 29, 29); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(i * 32 + 2, j * 32 + 2, 28, 2); } speck(x, s, 500, 0.08); });
+  var chequT = ctex(256, function (x, s) { for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { x.fillStyle = shd((i + j) % 2 ? 0x2E3236 : 0xC2C4BA, rnd(0.88, 1.06)); x.fillRect(i * 64, j * 64, 64, 64); x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 2; x.strokeRect(i * 64, j * 64, 64, 64); } speck(x, s, 900, 0.09); });
+  // how polished a floor is goes into the picture's alpha, for the reflections (src/post.js, P.ssr)
+  function polished(m, k, wear) { m.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n#ifdef USE_MAP\nfloat pw = texture2D(map, vUv * 0.37 + 0.13).g; gl_FragColor.a = 1.0 - ' + k.toFixed(2) + ' * (1.0 - ' + wear.toFixed(2) + ' + ' + wear.toFixed(2) + ' * smoothstep(0.1, 0.45, pw));\n#else\ngl_FragColor.a = 1.0 - ' + k.toFixed(2) + ';\n#endif'); }; m.customProgramCacheKey = function () { return 'pol' + k + '/' + wear; }; return m; }
+  function tex(t, o) { return new THREE.MeshLambertMaterial(Object.assign({ map: t }, o || {})); }
+  // a box whose picture is laid by its size, not stretched over it
+  function tbox(parent, x, y, z, w, h, d, m, per, cast) { var g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dim = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (var f = 0; f < 6; f++) for (var i = 0; i < 4; i++) { var q = f * 4 + i; uv.setXY(q, uv.getX(q) * dim[f][0] / per, uv.getY(q) * dim[f][1] / per); } var o = new THREE.Mesh(g, m); o.position.set(x, y + h / 2, z); o.castShadow = !!cast; o.receiveShadow = true; parent.add(o); return o; }
+  function cyl(parent, r, L, x, y, z, axis, c, seg) { var o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, seg || 12), typeof c === 'number' ? mat(c) : c); if (axis === 'z') o.rotation.x = Math.PI / 2; else if (axis === 'x') o.rotation.z = Math.PI / 2; o.position.set(x, y, z); o.receiveShadow = true; parent.add(o); return o; }
+  var plateM = tex(plateT), dadoM = tex(dadoT), headM = tex(headT, { emissive: 0xFFFFFF, emissiveMap: headT, emissiveIntensity: 0.2 }), tileM = tex(tileT), ironM = new THREE.MeshLambertMaterial({ color: 0x4A4C4E }), doorM = new THREE.MeshLambertMaterial({ color: 0x5E3E26 });
+  var plankM = polished(tex(plankT), 0.34, 0.6), chequM = polished(tex(chequT), 0.42, 0.35);
+  (function corridor() {
+    var L = 19, zc = L / 2 - 0.5, z, sd;
+    tbox(corr, 0, -0.05, zc, 2.3, 0.05, L + 1, plankM, 1.6);
+    [-1, 1].forEach(function (s) { tbox(corr, s * 1.16, 0.78, zc, 0.12, 1.34, L + 1, plateM, 1.34, true); tbox(corr, s * 1.13, 0, zc, 0.12, 0.78, L + 1, dadoM, 0.78, true); box(corr, s * 1.07, 0.76, zc, 0.05, 0.045, L + 1, 0xA8803A); box(corr, s * 1.06, 0, zc, 0.03, 0.09, L + 1, 0x2A2018); });
+    var hd = new THREE.Mesh(new THREE.PlaneGeometry(2.3, L + 1), headM); hd.geometry.attributes.uv.array.forEach(function (v, i, a) { a[i] = i % 2 ? v * (L + 1) / 2 : v * 1.15; }); hd.rotation.x = Math.PI / 2; hd.position.set(0, 2.12, zc); corr.add(hd);
+    // frames: a rib down each wall and a beam across, every couple of metres
+    for (z = 1.2; z < L; z += 2.4) { [-1, 1].forEach(function (s) { tbox(corr, s * 1.06, 0.78, z, 0.08, 1.34, 0.1, plateM, 0.9, true); }); tbox(corr, 0, 1.99, z, 2.2, 0.13, 0.1, ironM, 1, true); [-0.9, -0.45, 0, 0.45, 0.9].forEach(function (x) { cyl(corr, 0.018, 0.014, x, 1.985, z, 'y', 0x6A6C6E, 6); }); }
+    // services under the deckhead: two pipes with their flanges and hangers, a tray of cable
+    cyl(corr, 0.05, L + 1, 0.92, 1.86, zc, 'z', 0x8A8E90); cyl(corr, 0.034, L + 1, 0.79, 1.9, zc, 'z', 0x8E5A34); box(corr, -0.86, 1.93, zc, 0.22, 0.02, L + 1, 0x3A3C3E); [-0.93, -0.87, -0.8].forEach(function (x, i) { cyl(corr, 0.016, L + 1, x, 1.965, zc, 'z', [0x1A1A1A, 0x3A2018, 0x20262A][i], 6); });
+    for (z = 2; z < L; z += 3.1) { cyl(corr, 0.078, 0.035, 0.92, 1.86, z, 'z', 0x6A6E70, 10); cyl(corr, 0.078, 0.035, 0.92, 1.86, z + 0.045, 'z', 0x6A6E70, 10); box(corr, 0.86, 1.86, z + 0.7, 0.24, 0.02, 0.03, 0x3A3C3E); }
+    var wh = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 6, 18), mat(0xA8322A)); wh.position.set(0.8, 1.72, 6.2); wh.rotation.y = Math.PI / 2; corr.add(wh); cyl(corr, 0.012, 0.14, 0.87, 1.78, 6.2, 'x', 0xA8803A, 6);
+    // doors: cabins one side, stores the other, each with its frame, handle and brass number
+    function plate(txt) { var c = document.createElement('canvas'); c.width = 128; c.height = 48; var x = c.getContext('2d'); x.fillStyle = '#B08A3A'; x.fillRect(0, 0, 128, 48); x.strokeStyle = '#6A4A1A'; x.lineWidth = 4; x.strokeRect(3, 3, 122, 42); x.fillStyle = '#2A1A0A'; x.font = 'bold 28px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 26); var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return new THREE.MeshLambertMaterial({ map: t }); }
+    [[-1, 3.9, 'D 14'], [1, 5.1, 'LINEN'], [-1, 8.7, 'D 16'], [1, 11.1, 'STORES'], [-1, 13.5, 'D 18'], [1, 16.0, 'PUMPS']].forEach(function (q) { var s = q[0], zz = q[1]; box(corr, s * 1.075, 0, zz, 0.07, 1.86, 0.9, 0x3A2A1C, true); box(corr, s * 1.055, 0.02, zz, 0.06, 1.8, 0.76, 0x6A472C); [[0.34, 0.62], [1.12, 0.58]].forEach(function (h) { box(corr, s * 1.022, h[0], zz, 0.012, h[1], 0.52, 0x5A3A22); }); var kn = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mat(0xC79A3E)); kn.position.set(s * 1.0, 0.95, zz + 0.3); corr.add(kn);
+      var pl = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.1), plate(q[2])); pl.position.set(s * 1.012, 1.52, zz); pl.rotation.y = -s * Math.PI / 2; corr.add(pl); });
+    // what a crew passage collects
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 8, 24), mat(0xC23A2A)); ring.position.set(-1.0, 1.3, 6.4); ring.rotation.y = Math.PI / 2; corr.add(ring); [0, 1, 2, 3].forEach(function (i) { var b = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.054, 8, 5, 0.42), mat(0xEDE6D4)); b.position.copy(ring.position); b.rotation.set(0, Math.PI / 2, 0); b.rotateZ(i * Math.PI / 2 + 0.6); corr.add(b); });
+    cyl(corr, 0.065, 0.42, 0.98, 0.98, 9.2, 'y', 0xB02A20); cyl(corr, 0.02, 0.08, 0.98, 1.22, 9.2, 'y', 0x1A1A1A); box(corr, 1.05, 0.9, 9.2, 0.02, 0.3, 0.16, 0x2A2A2A);
+    box(corr, -1.045, 1.12, 11.2, 0.02, 0.5, 0.7, 0x4A3018); [[-0.2, 0.24, 0xE8DFC6], [0.06, 0.3, 0xD8CDA8], [0.25, 0.2, 0xC8D0C4]].forEach(function (n, i) { box(corr, -1.03, 1.2 + i * 0.03, 11.2 + n[0], 0.006, n[1], 0.18, n[2]); });
+    [[0.86, 13.2, 0.34, 0x6A5232], [0.88, 13.62, 0.28, 0x5A4430]].forEach(function (c) { box(corr, c[0], 0, c[1], c[2], c[2], c[2], c[3], true); box(corr, c[0], c[2] * 0.42, c[1], c[2] + 0.012, 0.03, c[2] + 0.012, 0x2A1E12); });
+    [[-0.9, 15.2], [-0.84, 15.45]].forEach(function (b, i) { cyl(corr, 0.13, 0.26, b[0], 0.13, b[1], 'y', i ? 0x5A6A72 : 0x6A6E72, 16).castShadow = true; }); var mop = cyl(corr, 0.012, 1.3, -0.98, 0.7, 15.2, 'y', 0x8A6A42, 6); mop.rotation.z = -0.12;
+    // the washroom: tile, a row of basins under a long mirror, a stall, the porthole
+    tbox(corr, 0, -0.05, 21, 4.1, 0.05, 4.1, chequM, 1.2); [-1, 1].forEach(function (s) { tbox(corr, s * 2.06, 0, 21, 0.12, 2.12, 4.1, tileM, 1, true); tbox(corr, s * 1.6, 0, 19.0, 0.9, 2.12, 0.12, tileM, 1, true); }); tbox(corr, 0, 0, 23.06, 4.2, 2.12, 0.12, tileM, 1, true); box(corr, 0, 1.95, 19.0, 2.3, 0.17, 0.14, 0x4A4C4E, true);
+    [-1, 1].forEach(function (s) { box(corr, s * 1.13, 0, 18.94, 0.08, 1.95, 0.2, 0x4A4C4E, true); }); var h2 = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), headM); h2.geometry.attributes.uv.array.forEach(function (v, i, a) { a[i] = v * 2.1; }); h2.rotation.x = Math.PI / 2; h2.position.set(0, 2.12, 21); corr.add(h2);
+    [-1.45, -0.55].forEach(function (x) { box(corr, x, 0.72, 22.72, 0.6, 0.13, 0.46, 0xE8EAE6, true); var bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.05, 20), mat(0xB8BEBE)); bowl.position.set(x, 0.846, 22.7); corr.add(bowl); cyl(corr, 0.035, 0.72, x, 0.36, 22.84, 'y', 0xA8ACAC); cyl(corr, 0.014, 0.16, x, 0.93, 22.9, 'y', 0xC79A3E, 8); cyl(corr, 0.012, 0.13, x, 1.0, 22.84, 'z', 0xC79A3E, 8); });
+    var mir = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.66), new THREE.MeshStandardMaterial({ color: 0xC8D4D8, metalness: 1, roughness: 0.08 })); mir.position.set(-1.0, 1.45, 22.985); mir.rotation.y = Math.PI; corr.add(mir); [[-1.0, 1.1, 1.78, 0.04], [-1.0, 1.77, 1.78, 0.04]].forEach(function (f) { box(corr, f[0], f[1], 22.98, f[2], f[3], 0.03, 0xA8803A); });
+    box(corr, 0.95, 0.12, 22.2, 0.05, 1.7, 1.6, 0x56615E, true); box(corr, 1.92, 1.5, 22.5, 0.1, 0.34, 0.3, 0xE0E2DC); cyl(corr, 0.03, 0.6, 1.92, 2.0, 22.5, 'y', 0x8A8E90);
+    cyl(corr, 0.04, 4, -1.9, 1.96, 21, 'z', 0x8E5A34); box(corr, -1.97, 1.0, 20.2, 0.02, 0.34, 0.24, 0xEDE6D4); box(corr, -1.9, 1.3, 20.8, 0.1, 0.02, 0.6, 0xA8803A); box(corr, -1.9, 0.86, 20.8, 0.02, 0.44, 0.5, 0xD8D0BC);
+  })();
+  // caged lamps along the deckhead; the two nearest him give most of their light through a shadow
+  var bulbM = new THREE.MeshBasicMaterial({ color: 0xFFD9A0 }), corrLights = [], capV = new THREE.Vector3();
+  [2.4, 7.2, 12, 16.8].forEach(function (z) { var l = new THREE.PointLight(0xFFB868, 1.5, 7.5, 1.7); l.position.set(0, 1.9, z); corr.add(l); corrLights.push(l); var b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), bulbM); b.position.set(0, 1.97, z); corr.add(b); cyl(corr, 0.1, 0.05, 0, 2.085, z, 'y', 0x3A3C3E, 14); [0, 1, 2, 3].forEach(function (i) { var w = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 5, 14, Math.PI), mat(0x2A2C2E)); w.position.set(0, 2.05, z); w.rotation.set(Math.PI, i * Math.PI / 4, 0); corr.add(w); }); CR.lamps.push({ l: l, z: z, k: 1, base: 1.5 }); });
+  var corrHalo = glowPts(corr, [].concat.apply([], CR.lamps.map(function (q) { return [0, 1.93, q.z]; })), 1.15, 0xFFC890); corrHalo.material.opacity = 0.55;
+  var washLight = new THREE.PointLight(0xEFF4FF, 1.5, 7, 1.7); washLight.position.set(-0.3, 1.9, 21); corr.add(washLight); var washB = new THREE.MeshBasicMaterial({ color: 0xEFF4FF }), wb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 8), washB); wb.position.set(-0.3, 2.04, 21); corr.add(wb); CR.lamps.push({ l: washLight, z: 21, k: 1, base: 1.5, wash: true });
+  [0, 1].forEach(function () { var l = new THREE.SpotLight(0xFFFFFF, 0, 7.5, 1.36, 0.6, 1.7); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 0.2; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.015; l.shadow.radius = 2; corr.add(l); corr.add(l.target); CR.spots.push({ l: l, src: null, w: 0 }); });
+  // the porthole: deep brass, thick glass, black water behind it
+  var port = new THREE.Mesh(new THREE.CircleGeometry(0.27, 32), new THREE.MeshBasicMaterial({ color: 0x0A1A2A })); port.position.set(1.985, 1.35, 21.2); port.rotation.y = -Math.PI / 2; corr.add(port);
+  var portRim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.055, 12, 36), new THREE.MeshStandardMaterial({ color: 0xC79A3E, metalness: 0.85, roughness: 0.32 })); portRim.position.set(1.97, 1.35, 21.2); portRim.rotation.y = -Math.PI / 2; corr.add(portRim);
+  for (var pb = 0; pb < 8; pb++) { var pa = pb / 8 * 6.283, bt = cyl(corr, 0.022, 0.03, 1.915, 1.35 + Math.sin(pa) * 0.31, 21.2 + Math.cos(pa) * 0.31, 'x', 0x8A6A2A, 6); }
+  var portHalo = glowPts(corr, [1.9, 1.35, 21.2], 2.6, 0x3AF0D0); portHalo.material.opacity = 0;
   var glow = new THREE.PointLight(0x3AF0D0, 0, 8, 1.4); glow.position.set(1.6, 1.35, 21.2); corr.add(glow);
-  var washLight = new THREE.PointLight(0xEFF4FF, 0.9, 6, 1.6); washLight.position.set(0, 1.9, 21); corr.add(washLight);
-  var crate = null;
+  // the light of the blast is there from the start, dark: a light that arrives with the bang would have every shader rebuilt in that frame
+  var fireL = new THREE.PointLight(0xFF8A3A, 0, 14, 1.5); fireL.position.set(1.2, 1.35, 21.1); corr.add(fireL);
+  var redLamp = new THREE.MeshBasicMaterial({ color: 0x3A0A08 }), rl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.08), redLamp); rl.position.set(0, 1.88, 18.86); corr.add(rl);
+  function corrTick(dt) {
+    if (!corr.visible) return; CR.t += dt; var t = CR.t, i, j;
+    // power: steady with a flicker now and then; once she is hit the lamps stutter, die one after another and the red comes on
+    CR.lamps.forEach(function (q, n) { var k = 1; if (G.alarm) { var h = CR.hitT == null ? 9 : t - CR.hitT, die = 0.25 + (21 - q.z) * 0.05; k = h < die ? (Math.random() < 0.5 ? 1.5 : 0.2) : h < die + 0.5 ? (Math.random() < 0.3 ? 0.8 : 0.03) : Math.random() < 0.012 ? 0.5 : 0.02; } else if (n === 2 && Math.sin(t * 0.9) > 0.985) k = Math.random() < 0.5 ? 0.45 : 1; q.k = k; });
+    var near = CR.lamps.slice().sort(function (a, b) { return Math.abs(a.z - E.z) - Math.abs(b.z - E.z); }).slice(0, 2);
+    CR.spots.forEach(function (s, n) { var keep = near.indexOf(s.src) >= 0; if (!keep && s.w <= 0.001) { s.src = null; for (j = 0; j < 2; j++) if (CR.spots[1 - n].src !== near[j]) { s.src = near[j]; keep = true; break; } } s.w = Math.max(0, Math.min(1, s.w + (keep && s.src ? 1 : -1) * dt * 3)); if (s.src) { s.l.position.copy(s.src.l.position); s.l.target.position.set(s.l.position.x, 0, s.l.position.z + 0.001); s.l.color.copy(s.src.l.color); } });
+    CR.lamps.forEach(function (q) { var sp = 0; CR.spots.forEach(function (s) { if (s.src === q) { sp = s.w; s.l.intensity = q.base * q.k * s.w * 0.85; } }); q.l.intensity = q.base * q.k * (1 - 0.85 * sp); });
+    var a = 0; for (i = 0; i < 4; i++) a += CR.lamps[i].k; a = Math.min(1.1, a / 4); bulbM.color.setRGB(1 * a + 0.04, 0.85 * a + 0.03, 0.63 * a + 0.03); corrHalo.material.opacity = 0.55 * a; washB.color.setRGB(0.93 * CR.lamps[4].k + 0.03, 0.95 * CR.lamps[4].k + 0.03, CR.lamps[4].k + 0.03);
+    if (G.alarm) { glow.intensity = 0.7 + 0.9 * (0.5 + 0.5 * Math.sin(t * 5.2)); var pu = 0.55 + 0.45 * Math.sin(t * 5.2); redLamp.color.setRGB(1 * pu + 0.1, 0.1 * pu, 0.06 * pu); headM.emissiveIntensity = 0.07; headM.emissive.setRGB(1, 0.32, 0.26); hemi.color.setHex(0xFF6A50); hemi.intensity = 0.16 + 0.1 * pu; } 
+  }
 
   // ================= PEOPLE =================
   var SKIN = [0xE0B896, 0xC68E64, 0x8D5A3B, 0xF0CFAE, 0xA8714C, 0x6E4630];
@@ -422,7 +481,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     a1.pose = a2.pose = 'dance'; a1.expr = a2.expr = 'smile'; couples.push({ a: a1, b: a2, ang: cpl / 5 * Math.PI * 2, r: cpl < 3 ? 2.2 : 2.9 });
   }
   var rafael = person(fromRoster('rafael'), corr); rafael.pose = 'carry'; rafael.root.visible = false;
-  crate = box(rafael.fig, 0, 0.75, 0.32, 0.5, 0.36, 0.36, 0x5A4430, true);
+  var crate = box(rafael.fig, 0, 0.75, 0.32, 0.5, 0.36, 0.36, 0x5A4430, true);
 
   // ================= FAR GUESTS =================
   // Forty-odd built figures at a hundred meshes each was most of the frame. Everyone but the two leads now has a light
@@ -495,7 +554,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
         var m = new THREE.Mesh(geo, L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.name = 'nhWeld'; space.add(m);
       });
     }
-    try { weld(chand, false); weld(ball, true); } catch (e) { if (window.console) console.warn('room weld', e); }
+    try { weld(chand, false); weld(ball, true); weld(corr, false); } catch (e) { if (window.console) console.warn('room weld', e); }
   })();
 
   // ================= INPUT & CAMERA =================
@@ -730,7 +789,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     G.step = 'transit'; $('black').style.transition = 'opacity .3s'; $('black').style.opacity = 0.85; if (musicGain && AC) musicGain.gain.setTargetAtTime(0.12, AC.currentTime, 0.4);
     setTimeout(function () {
       ball.visible = false; corr.visible = true; G.here = 'corr'; E.x = 0; E.z = 0.6; CAM.yaw = 0; CAM.pitch = 0.2;
-      scene.fog.near = 6; scene.fog.far = 30; stars.visible = false; sky.visible = false; sea.visible = false; moon.intensity = 0.1; hemi.intensity = 0.25;
+      scene.fog.near = 6; scene.fog.far = 30; stars.visible = false; sky.visible = false; sea.visible = false; moon.intensity = 0; hemi.intensity = 0.2; hemi.color.setHex(0xFFE0B4); NH_POST.look('sink', 0.75); CR.dressed = true;
       ezra.root.parent.remove(ezra.root); corr.add(ezra.root);
       rafael.root.visible = true; rafael.x = 0.5; rafael.z = 15; rafael.root.position.set(0.5, 0, 15);
       $('black').style.transition = 'opacity .6s'; $('black').style.opacity = 0; card('Deck D', '9:42 PM', 2600);
@@ -757,30 +816,66 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   function blast() {
     G.step = 'blast'; setObj(null); $('prompt').hidden = true;
     var t0 = performance.now();
-    var grow = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / 3200); glow.intensity = k * 6; port.material.color.setRGB(0.1 + k * 0.2, 0.2 + k * 0.75, 0.25 + k * 0.6); if (hum) hum.g.gain.value = k * 0.4; ezra.expr = 'worried'; if (k >= 1) { clearInterval(grow); hit(); } }, 30);
+    var grow = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / 3200); glow.intensity = k * 4.5; portHalo.material.opacity = k * 0.8; port.material.color.setRGB(0.1 + k * 0.2, 0.2 + k * 0.75, 0.25 + k * 0.6); if (hum) hum.g.gain.value = k * 0.4; ezra.expr = 'worried'; if (k >= 1) { clearInterval(grow); hit(); } }, 30);
   }
-  // fireball through the porthole, flying debris, smoke rolling down the corridor, and a ringing in the ears
-  var BFX = null;
+  // THE BLAST. Fire boils in through the porthole and burns out, smoke rolls after it along the deckhead, sparks and bits of the ship fly,
+  // and then the sea comes in where the glass was, across the tiles, with the red lamp lying in it. All of it is built at the start and
+  // kept out of sight, so nothing has to be made ready in the frame the bang happens.
+  var BFX = null, BF = (function () {
+    var g = new THREE.Group(); g.visible = false; corr.add(g);
+    var puffT = ctex(128, function (x, s) { x.clearRect(0, 0, s, s); for (var i = 0; i < 46; i++) { var a = Math.random() * 6.283, d = Math.pow(Math.random(), 0.7) * 34, r = 10 + Math.random() * 18, px = 64 + Math.cos(a) * d, py = 64 + Math.sin(a) * d, gr = x.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(255,255,255,.26)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, s, s); } }); puffT.encoding = THREE.LinearEncoding;
+    // soft round things, each with its own size, turn and colour; they thin out right before the lens instead of filling it
+    function cloud(n, add) {
+      var geo = new THREE.BufferGeometry(), P = [], i; geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('col', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); geo.setAttribute('sr', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+      var m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { map: { value: puffT }, scale: { value: 600 } },
+        vertexShader: 'attribute vec4 col; attribute vec2 sr; uniform float scale; varying vec4 vC; varying float vR; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); float z = -mv.z; vC = col; vC.a *= smoothstep(0.35, 1.3, z); vR = sr.y; gl_PointSize = min(1400.0, sr.x * scale / max(z, 0.2)); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform sampler2D map; varying vec4 vC; varying float vR; void main() { vec2 q = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); q = mat2(c, -s, s, c) * q + 0.5; float a = texture2D(map, clamp(q, 0.0, 1.0)).a * vC.a; if (a < 0.004) discard; gl_FragColor = vec4(vC.rgb, a); }' });
+      var pts = new THREE.Points(geo, m); pts.frustumCulled = false; g.add(pts); for (i = 0; i < n; i++) P.push({ x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, t0: 9, life: 1, s0: 0.2, s1: 1, rot: 0, vr: 0 }); return { pts: pts, P: P, m: m, n: n };
+    }
+    var fire = cloud(54, true), smoke = cloud(80, false), spark = cloud(150, true), spray = cloud(170, false); smoke.pts.renderOrder = 4; fire.pts.renderOrder = 5; spark.pts.renderOrder = 6; spray.pts.renderOrder = 5;
+    var deb = []; for (var i = 0; i < 60; i++) { var d = box(g, 0, -5, 0, 0.03 + Math.random() * 0.1, 0.012 + Math.random() * 0.04, 0.03 + Math.random() * 0.14, [0x5A5C5E, 0x6A5232, 0x9A9EA4, 0x2A1A10, 0xC79A3E, 0xD6DAD2][i % 6], true); deb.push({ m: d, v: new THREE.Vector3(), r: new THREE.Vector3() }); }
+    // the water: a hard jet from the porthole and a sheet of it on the floor
+    var jetT = ctex(128, function (x, s) { x.fillStyle = 'rgba(150,190,196,.55)'; x.fillRect(0, 0, s, s); for (var i = 0; i < 90; i++) { x.fillStyle = 'rgba(235,248,250,' + rnd(0.1, 0.7) + ')'; x.fillRect(rnd(0, s), rnd(0, s), rnd(1, 4), rnd(14, 60)); } });
+    var path = []; for (var k = 0; k <= 10; k++) { var u = k / 10; path.push(new THREE.Vector3(1.98 - u * 2.3, 1.35 - 1.33 * u * u, 21.2 - u * 0.5)); }
+    var jet = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 24, 0.17, 10, false), new THREE.MeshLambertMaterial({ map: jetT, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, emissive: 0x223033 })); jetT.repeat.set(1, 2); g.add(jet);
+    var sh = new THREE.Shape(); for (var q = 0; q <= 40; q++) { var a2 = q / 40 * 6.283, rr = 1 + Math.sin(a2 * 3 + 1) * 0.13 + Math.sin(a2 * 5) * 0.08 + Math.sin(a2 * 9 + 2) * 0.03; if (q) sh.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); else sh.moveTo(Math.cos(a2) * rr, Math.sin(a2) * rr); }
+    var pud = new THREE.Mesh(new THREE.ShapeGeometry(sh, 8), polished(new THREE.MeshLambertMaterial({ color: 0x141C1E }), 0.47, 0)); pud.rotation.x = -Math.PI / 2; pud.position.set(-0.1, 0.006, 20.7); pud.receiveShadow = true; g.add(pud);
+    return { g: g, fire: fire, smoke: smoke, spark: spark, spray: spray, deb: deb, jet: jet, jetT: jetT, pud: pud };
+  })();
+  function bfSet(C, i, x, y, z, s, rot, cr, cg, cb, a) { var g = C.pts.geometry.attributes, p = g.position.array, c = g.col.array, q = g.sr.array; p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; c[i * 4] = cr; c[i * 4 + 1] = cg; c[i * 4 + 2] = cb; c[i * 4 + 3] = a; q[i * 2] = s; q[i * 2 + 1] = rot; }
+  function bfDone(C) { var g = C.pts.geometry.attributes; g.position.needsUpdate = g.col.needsUpdate = g.sr.needsUpdate = true; C.m.uniforms.scale.value = renderer.domElement.height * 0.9; }
   function blastFx() {
-    var g = new THREE.Group(); corr.add(g);
-    var fb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0xFFB050, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); fb.position.copy(port.position); g.add(fb);
-    var core = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 10), new THREE.MeshBasicMaterial({ color: 0xFFF2D0, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })); core.position.copy(port.position); g.add(core);
-    var deb = []; for (var i = 0; i < 46; i++) { var d = box(g, 0, 0, 0, 0.03 + Math.random() * 0.09, 0.02 + Math.random() * 0.05, 0.03 + Math.random() * 0.12, [0x3A3A3A, 0x6A5232, 0x9A9EA4, 0x2A1A10][i % 4], false); d.position.copy(port.position); deb.push({ m: d, v: new THREE.Vector3(-1.5 - Math.random() * 4, (Math.random() - 0.2) * 3, (Math.random() - 0.6) * 5), r: new THREE.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9) }); }
-    var sn = 220, sp = new Float32Array(sn * 3), sv = []; for (var k = 0; k < sn; k++) { sp[k * 3] = port.position.x; sp[k * 3 + 1] = port.position.y; sp[k * 3 + 2] = port.position.z; sv.push([-0.4 - Math.random() * 1.4, (Math.random() - 0.3) * 0.5, -Math.random() * 2.2]); }
-    var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    var smoke = new THREE.Points(sg, new THREE.PointsMaterial({ map: GLOWT, color: 0x2A2622, size: 1.6, transparent: true, opacity: 0.0, depthWrite: false })); g.add(smoke);
-    var fire = new THREE.PointLight(0xFF8A3A, 9, 12, 1.6); fire.position.copy(port.position); g.add(fire);
-    BFX = { t: 0, fb: fb, core: core, deb: deb, smoke: smoke, sv: sv, fire: fire };
-    if (AC && !muted) { var o = AC.createOscillator(), gg = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.value = 3600; gg.gain.setValueAtTime(0.0001, now); gg.gain.linearRampToValueAtTime(0.06, now + 0.25); gg.gain.exponentialRampToValueAtTime(0.0001, now + 6); o.connect(gg); gg.connect((window.NH_AUDIO && NH_AUDIO.on && NH_AUDIO.head) || AC.destination); o.start(now); o.stop(now + 6.2); if (master) { master.gain.setValueAtTime(master.gain.value, now); master.gain.linearRampToValueAtTime(0.12, now + 0.1); master.gain.linearRampToValueAtTime(0.5, now + 5); } }
+    var o0 = port.position; BF.g.visible = true; BFX = { t: 0, deb: BF.deb, smoke: BF.smoke.pts, fb: BF.fire.pts }; BF.jet.visible = false; BF.pud.scale.setScalar(0.001);
+    BF.fire.P.forEach(function (p, i) { p.t0 = i < 20 ? Math.random() * 0.05 : Math.random() * 0.32; p.life = rnd(0.45, 1.0); p.x = o0.x - 0.05; p.y = o0.y + rnd(-0.12, 0.12); p.z = o0.z + rnd(-0.12, 0.12); p.vx = -rnd(2.2, 6.5); p.vy = rnd(-0.9, 1.6); p.vz = rnd(-2.4, 1.4); p.s0 = rnd(0.25, 0.5); p.s1 = rnd(1.2, 2.3); p.rot = Math.random() * 6.3; p.vr = rnd(-2, 2); });
+    BF.smoke.P.forEach(function (p) { p.t0 = 0.12 + Math.random() * 1.5; p.life = rnd(2.4, 5); p.x = o0.x - rnd(0.2, 1.6); p.y = o0.y + rnd(-0.2, 0.3); p.z = o0.z + rnd(-0.5, 0.4); p.vx = -rnd(0.3, 1.4); p.vy = rnd(0.25, 0.7); p.vz = -rnd(0.3, 2.0); p.s0 = rnd(0.35, 0.6); p.s1 = rnd(1.2, 2.0); p.rot = Math.random() * 6.3; p.vr = rnd(-0.5, 0.5); });
+    BF.spark.P.forEach(function (p) { p.t0 = Math.random() * 0.12; p.life = rnd(0.5, 1.7); p.x = o0.x - 0.1; p.y = o0.y; p.z = o0.z; p.vx = -rnd(1, 9); p.vy = rnd(-1, 4.5); p.vz = rnd(-6, 3); });
+    BF.deb.forEach(function (d) { d.m.position.copy(o0); d.v.set(-1.5 - Math.random() * 5, (Math.random() - 0.25) * 4, (Math.random() - 0.65) * 5); d.r.set(rnd(-14, 14), rnd(-14, 14), rnd(-14, 14)); });
+    if (AC && !muted) { var o = AC.createOscillator(), gg = AC.createGain(), now = AC.currentTime; o.type = 'sine'; o.frequency.value = 3600; gg.gain.setValueAtTime(0.0001, now); gg.gain.linearRampToValueAtTime(0.06, now + 0.25); gg.gain.exponentialRampToValueAtTime(0.0001, now + 6); o.connect(gg); gg.connect(master); o.start(); o.stop(now + 6.1); }
   }
   function blastTick(dt) {
-    if (!BFX) return; var B = BFX; B.t += dt; var t = B.t;
-    var k = Math.min(1, t / 0.35); B.fb.scale.setScalar(0.2 + k * 4.5); B.fb.material.opacity = Math.max(0, 1 - Math.max(0, t - 0.2) / 0.9); B.core.scale.setScalar(0.2 + k * 2.2); B.core.material.opacity = Math.max(0, 1 - t / 0.45);
-    B.fire.intensity = Math.max(0, 9 * (1 - t / 1.2)) + (t > 1.2 ? 1.2 + Math.random() * 0.8 : 0);
-    B.deb.forEach(function (d) { if (d.m.position.y <= 0.02 && t > 0.3) return; d.v.y -= 9.8 * dt; d.m.position.addScaledVector(d.v, dt); if (d.m.position.x < -1.05) { d.m.position.x = -1.05; d.v.x *= -0.3; } if (d.m.position.y < 0.02) { d.m.position.y = 0.02; d.v.multiplyScalar(0.2); } d.m.rotation.x += d.r.x * dt; d.m.rotation.y += d.r.y * dt; });
-    var a = B.smoke.geometry.attributes.position, arr = a.array; B.smoke.material.opacity = Math.min(0.75, t * 0.5); B.smoke.material.size = 1.6 + t * 0.5;
-    for (var i = 0; i < B.sv.length; i++) { var v = B.sv[i], sl = Math.max(0.15, 1 - t * 0.25); arr[i * 3] = Math.max(-1.0, Math.min(1.0, arr[i * 3] + v[0] * dt * sl)); arr[i * 3 + 1] = Math.min(2.0, arr[i * 3 + 1] + (v[1] + 0.25) * dt * sl); arr[i * 3 + 2] += v[2] * dt * sl; }
-    a.needsUpdate = true;
+    if (!BFX) return; BFX.t += dt; var t = BFX.t, C, i, p, a, u, k;
+    fireL.intensity = t < 0.08 ? 7 : Math.max(0, 7 * Math.exp(-(t - 0.08) * 3.2)) * (0.8 + Math.random() * 0.4); fireL.position.x = 1.2 - Math.min(1, t * 2) * 0.8;
+    for (C = BF.fire, i = 0; i < C.n; i++) { p = C.P[i]; a = t - p.t0; if (a < 0 || a > p.life) { bfSet(C, i, 0, -9, 0, 0, 0, 0, 0, 0, 0); continue; }
+      u = a / p.life; k = Math.exp(-2.6 * dt); p.vx *= k; p.vz *= k; p.vy = p.vy * k + 1.6 * dt; p.x = Math.max(-1.9, p.x + p.vx * dt); p.y = Math.min(1.95, Math.max(0.15, p.y + p.vy * dt)); p.z += p.vz * dt; p.rot += p.vr * dt; var h = 1 - u;
+      bfSet(C, i, p.x, p.y, p.z, p.s0 + (p.s1 - p.s0) * Math.sqrt(u), p.rot, 1.7 * Math.pow(h, 0.35), 0.85 * Math.pow(h, 1.1), 0.36 * Math.pow(h, 2.6), 0.5 * Math.min(1, a * 14) * Math.pow(h, 0.8)); }
+    bfDone(C);
+    for (C = BF.smoke, i = 0; i < C.n; i++) { p = C.P[i]; a = t - p.t0; if (a < 0 || a > p.life) { bfSet(C, i, 0, -9, 0, 0, 0, 0, 0, 0, 0); continue; }
+      u = a / p.life; k = Math.exp(-0.7 * dt); p.vx *= k; p.vz *= k; p.vy *= k; var lim = p.z < 19 ? 0.95 : 1.8; p.x = Math.max(-lim, Math.min(lim, p.x + p.vx * dt)); p.y = Math.min(1.92, p.y + p.vy * dt); p.z += p.vz * dt; p.rot += p.vr * dt;
+      var lit = Math.max(0, 1 - t * 1.1) * 0.7, red = 0.04 + 0.03 * Math.sin(CR.t * 5.2);
+      bfSet(C, i, p.x, p.y, p.z, p.s0 + (p.s1 - p.s0) * Math.sqrt(u), p.rot, 0.075 + lit + red, 0.06 + lit * 0.45, 0.055 + lit * 0.16, 0.34 * Math.min(1, a * 3) * Math.pow(1 - u, 0.7)); }
+    bfDone(C);
+    for (C = BF.spark, i = 0; i < C.n; i++) { p = C.P[i]; a = t - p.t0; if (a < 0 || a > p.life) { bfSet(C, i, 0, -9, 0, 0, 0, 0, 0, 0, 0); continue; }
+      u = a / p.life; p.vy -= 7 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.x < -1.95) { p.x = -1.95; p.vx *= -0.35; } if (p.y < 0.02) { p.y = 0.02; p.vy *= -0.35; p.vx *= 0.6; p.vz *= 0.6; }
+      bfSet(C, i, p.x, p.y, p.z, 0.05 * (1 - u * 0.6), 0, 2.4, 1.2 * (1 - u), 0.35 * (1 - u), 1 - u); }
+    bfDone(C);
+    BF.deb.forEach(function (d) { var q = d.m.position; if (q.y <= 0.021 && t > 0.3) return; d.v.y -= 9.8 * dt; q.addScaledVector(d.v, dt); if (q.x < -1.9) { q.x = -1.9; d.v.x *= -0.3; } if (q.z < 19 && Math.abs(q.x) > 1.0) { q.x = Math.sign(q.x); d.v.x *= -0.3; } if (q.z > 22.9) { q.z = 22.9; d.v.z *= -0.3; }
+      d.m.rotation.x += d.r.x * dt; d.m.rotation.y += d.r.y * dt; if (q.y < 0.02) { q.y = 0.02; d.v.multiplyScalar(0.2); d.m.rotation.x = d.m.rotation.z = 0; } });
+    // the sea
+    var w = t - 0.45; if (w > 0) {
+      BF.jet.visible = true; BF.jet.material.opacity = 0.85 * Math.min(1, w * 5); BF.jetT.offset.y -= dt * 5; BF.jet.position.y = Math.sin(t * 23) * 0.012; BF.pud.scale.set(0.25 + Math.min(1.75, w * 0.72), 0.25 + Math.min(2.6, w * 0.85), 1);
+      for (C = BF.spray, i = 0; i < C.n; i++) { p = C.P[i]; p.t0 -= dt; if (p.t0 <= 0 || p.t0 > 5) { p.t0 = p.life = rnd(0.25, 0.75); var on = i % 3; p.x = on ? -0.32 + rnd(-0.15, 0.15) : 1.9; p.y = on ? 0.06 : 1.35 + rnd(-0.1, 0.1); p.z = (on ? 20.7 : 21.2) + rnd(-0.15, 0.15); p.vx = on ? rnd(-2.4, 1.2) : -rnd(2.5, 4.4); p.vy = on ? rnd(0.8, 3) : rnd(-0.4, 1); p.vz = rnd(-1.6, 1.2); p.s0 = rnd(0.06, 0.2); }
+        p.vy -= 9 * dt; p.x = Math.max(-1.95, p.x + p.vx * dt); p.y = Math.max(0.02, p.y + p.vy * dt); p.z += p.vz * dt; u = p.t0 / p.life; bfSet(C, i, p.x, p.y, p.z, p.s0 * (1.6 - u * 0.6) * Math.min(1, w * 4), i, 0.5, 0.44, 0.44, 0.34 * u); }
+      bfDone(C); }
   }
   function hit() {
     // the cut: the music stops dead, a white frame, a black frame, then the corridor in red
@@ -789,8 +884,8 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     setTimeout(function () { $('black').style.transition = 'none'; $('black').style.opacity = 0; }, 560);
     boom(); G.shake = 2.2; $('flash').style.transition = 'none'; $('flash').style.opacity = 0.95;
     setTimeout(function () { $('flash').style.transition = 'opacity 1.6s'; $('flash').style.opacity = 0; }, 60);
-    corrLights.forEach(function (l) { l.color.set(0xB0281E); l.intensity = 0.4; }); washLight.color.set(0xB0281E); washLight.intensity = 0.5; glow.intensity = 0;
-    port.material.color.set(0x050A10); ezra.pose = 'brace'; ezra.expr = 'fear'; G.alarm = true;
+    CR.hitT = CR.t; CR.lamps.forEach(function (q) { q.l.color.set(q.wash ? 0xFFB9A0 : 0xFF9A60); }); glow.color.setHex(0xFF3A22); glow.position.set(0, 1.8, 18.7); glow.intensity = 1.1; glow.distance = 9; portHalo.material.opacity = 0; // (the porthole's light becomes the red lamp's: no new lights)
+    port.material.color.set(0x020406); ezra.pose = 'brace'; ezra.expr = 'fear'; G.alarm = true;
     blastFx();
     // the blast throws Ezra off his feet (Greybox ragdoll): away from the porthole, into the corridor wall
     if (ezra.N && window.NH_RIG) NH_RIG.ragdollStart(ezra, new THREE.Vector3(-3.2, 2.6, -2.2), 3.5, { floor: 0, walls: [{ x0: -3, z0: -2, x1: -1.09, z1: 25 }, { x0: 1.09, z0: -2, x1: 3, z1: 19 }, { x0: 2.2, z0: 19, x1: 4, z1: 25 }] });
@@ -807,7 +902,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     // night falls through the evening
     var targetNight = { intro: 0, table: 0.15, talk: G.night, band: 0.35, fetch: 0.5, dancing: 0.7, lookup: 1, restroom: 1 }[G.step];
     if (targetNight != null) G.night += (targetNight - G.night) * Math.min(1, dt * 0.25);
-    paintSky(G.night); stars.material.opacity = Math.max(0, G.night - 0.3) * 1.3; moon.intensity = 0.55 - G.night * 0.35; hemi.intensity = 0.55 - G.night * 0.2;
+    if (G.here === 'ball') { if (G.skyN == null || Math.abs(G.skyN - G.night) > 0.004) { G.skyN = G.night; paintSky(G.night); } stars.material.opacity = Math.max(0, G.night - 0.3) * 1.3; moon.intensity = 0.55 - G.night * 0.35; hemi.intensity = 0.55 - G.night * 0.2; }
     flames.forEach(function (f, i) { f.scale.setScalar(0.9 + Math.sin(G.t * 9 + i) * 0.15); });
     chand.rotation.y += dt * 0.05;
     // move
@@ -930,7 +1025,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (G.here === 'corr') dist = Math.min(dist, 2.6);
     var bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
     var cx = E.x + bx * dist + Math.cos(CAM.yaw) * 0.3, cz = E.z + bz * dist - Math.sin(CAM.yaw) * 0.3, cy = Math.max(0.35, hy + sp2 * dist);
-    if (G.here === 'corr') { cx = Math.max(-0.95, Math.min(0.95, cx)); cy = Math.min(1.95, cy); if (cz < 0.2) cz = 0.2; }
+    if (G.here === 'corr') { cx = Math.max(-0.95, Math.min(0.95, cx)); cy = Math.min(1.66, cy); if (cz < 0.2) cz = 0.2; }
     if (G.step === 'intro') { var a = G.t * 0.08; cx = Math.cos(a) * 7.5; cz = Math.sin(a) * 7.5; cy = 3.2; }
     if (G.dance) { var mx = (E.x + NO.x) / 2, mz = (E.z + NO.z) / 2, oa = G.t * (G.song === 'slow' ? 0.22 : 0.4); cx = mx + Math.cos(oa) * 1.75; cz = mz + Math.sin(oa) * 1.75; cy = 1.5 + Math.sin(G.t * 0.3) * 0.12; G.danceLook = [mx, 1.42, mz]; } else G.danceLook = null;
     var sh = G.shake > 0 ? G.shake * 0.06 * (OPTS.lessMotion ? 0 : 1) : 0; G.shake = Math.max(0, G.shake - dt * 0.8);
@@ -955,7 +1050,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
   function frame(now) {
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     var pf0 = performance.now(); if (G.running || G.step === 'intro') update(dt); PF.u += performance.now() - pf0; PF.n++;
-    alarmTick(dt); musicTick(); if (ball.visible) dustTick(dt); blastTick(dt);
+    alarmTick(dt); corrTick(dt); musicTick(); if (ball.visible) dustTick(dt); blastTick(dt);
     updateCamera(dt);
     // shadows: drawn once a frame at most (the floor mirror used to draw them a second time), every other frame on High
     frameN++; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = NH_GFX.tier >= 3 || (frameN & 1) === 0;
