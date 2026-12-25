@@ -417,7 +417,7 @@ export function run(skill, diff, seed, opt = {}) {
     const who = typeof rm === 'string' && FLOORS[f] && rm === M[f] ? rm : null;
     while (true) {
       const took = sim.stats.hurt;
-      ease(sim, fell + (by[who] || 0), 1, carry, opt.hardW === null ? null : name);
+      ease(sim, fell + (by[who] || 0), 1, carry, opt.hardW === null ? null : name, opt.tide || 0);
       st.hardH = sim.hardH;
       start();
       const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: opt.duets } : SKILL[skill], R),

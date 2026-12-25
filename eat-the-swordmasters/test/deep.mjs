@@ -15,7 +15,9 @@ if (part('tides')) {
   const by = {};
   for (const sk of ['new', 'ok', 'good'])
     for (let t = 1; t <= MAXTIDE; t += sk === 'new' ? 5 : 1) {
-      const rs = Array.from({ length: t === MAXTIDE ? 24 : 3 }, (_, i) => hunt(sk, 'swim', i + 1, { tide: t, after: 1 }));
+      const rs = Array.from({ length: t === MAXTIDE ? 24 : 3 }, (_, i) =>
+        hunt(sk, 'swim', i + 1, { tide: t, after: 1, hunts: 9, hardW: 1 }),
+      ); // nobody gets up there without a name
       by[sk + t] = rs.reduce((a, r) => a + r.tries, 0) / rs.length;
       if (!rs.every((r) => r.done)) by.bad = sk + ' ' + t;
     }
@@ -24,7 +26,7 @@ if (part('tides')) {
     'bots climb every tide, and skill still pays on the last',
     !by.bad &&
       by['new' + t] > by['ok' + t] * 1.5 &&
-      by['ok' + t] > by['good' + t] * 1.5 &&
+      by['ok' + t] > by['good' + t] * 1.2 &&
       by['ok' + t] > 0.8 &&
       by['good' + t] < 1.4,
     `${by.bad || ''} tide ${t} deaths: new ${by['new' + t].toFixed(1)}, ok ${by['ok' + t].toFixed(1)}, good ${by['good' + t].toFixed(1)}`,

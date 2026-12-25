@@ -226,9 +226,10 @@ for whatever is being taught. A banner that cannot wait (a master's second lesso
 `src/hardhand.js` is the other hand, and its table is `PRESS`. A bot of ordinary skill used to live two hours here and hardly ever fall: nearly every cut made the small ones flinch, so about
 one blow in ten seconds ever reached it, and masters were down in twenty seconds with half of what they know never seen. So:
 
-- `led.hardW`, 0 to 1, is how much of a name you have. Masters beaten well raise it, falls lower it, and one hunt is never enough to have much of one. It mends itself from any save within a hunt or two.
-- `sim.hardH`, 0 to 1, is how much of that is in one fight. Fixed before it begins, on the tape (`SIDE`). None on low water, half after one fall in a room and none after two, less for whoever is being
-  helped, some from the first step in the trench. Never on trials, in practice, duels, the rush, under the step, on the coast or for Pell: they pass nothing to `ease`, and nothing is what they get.
+- `led.hardW` is how much of a name you have: 1 is a good one, and it goes on to 1.5 over many hunts. Masters beaten well raise it, falls lower it, nothing raises it on a hunt that had you down, and one
+  hunt is never enough to have much of one. It settles where somebody falls about once in two or three hunts, and stays at nothing for whoever does already. A save without one has it back within a few hunts.
+- `sim.hardH` is how much of that is in one fight. Fixed before it begins, on the tape (`SIDE`). None on low water, half after one fall in a room and none after two, less for whoever is being
+  helped, less on a high tide, some from the first step in the trench. Above the chair only the small ones and the waiting change: whoever lives there has three lessons already. Never on trials, in practice, duels, the rush, under the step, on the coast or for Pell: they pass nothing to `ease`, and nothing is what they get.
 - Nobody hits harder for it, no glint is shorter, no mark is bigger. Masters wait less, last longer, begin the second lesson sooner, go from one string into another, and from half a name on have a third
   lesson. Whoever answers three blows running in the same way gets a string with one more in it, and that one is the other colour (`hardseen`; a ring round them says which). Small ones flinch
   at fewer cuts and swing back, take fewer turns, and there are more of them in a room.

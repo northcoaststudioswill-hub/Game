@@ -139,11 +139,11 @@ export function claim(sim, door, shut) {
 // each time you fall in a room, it hits a little less hard the next time, and there is a little longer to parry it. Nobody says so
 // carry: what earlier rooms have said about whoever this is (firsthand.js)
 // hard: how much of a name they have (hardhand.js), or nothing where it has no business
-export function ease(sim, fell = 0, parry = 1, carry = 0, hard = null) {
+export function ease(sim, fell = 0, parry = 1, carry = 0, hard = null, tide = 0) {
   sim.firstH = help(carry, fell) * (sim.diff === DIFFS.abyss ? 0.5 : 1); // whoever chose the trench chose it
   // and past five there is no bottom to it, so that nobody is ever stuck behind one door
   sim.mercy = Math.max(0.2, 1 - Math.min(0.6, 0.15 * fell) - GIVE.soft * sim.firstH - 0.03 * Math.max(0, fell - 5));
-  sim.hardH = hard == null ? 0 : press(hard, diffOf(sim), fell, carry);
+  sim.hardH = hard == null ? 0 : press(hard, diffOf(sim), fell, carry, tide);
   sim.assist = widen(sim, fell, parry);
 }
 const diffOf = (sim) => Object.keys(DIFFS).find((k) => DIFFS[k] === sim.diff) || 'swim';

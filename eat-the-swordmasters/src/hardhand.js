@@ -14,7 +14,7 @@ export const PRESS = {
   join: 0.75, // chance that a master in their second lesson goes from one string straight into another
   third: 0.5, // from this much on there is a third lesson, for whoever only ever needed two. In it they nearly always do
   last: 0.33, // and it begins when they have this much left
-  early: 0.33, // of their health sooner, the second lesson begins
+  early: 0.3, // of their health sooner, the second lesson begins
   hp: 0.65, // more health for a master, so that there is time to see what they have
   low: 0.4, // and more on top for whoever is on the first floor, which you came up from long ago. None of it by the fourth
   post: 0.55, // and a steadier stance
@@ -34,10 +34,11 @@ export function word(w, fell, took, master, hunts = 0, carry = 0, down = 0) {
   // nobody has a name after one hunt
   return Math.round(clamp(v, 0, Math.min(TOP, 0.45 + 0.2 * hunts)) * 1000) / 1000;
 }
-// how much of it there is in a fight. fell: in this room. carry: firsthand.js, and whoever is being helped is not also being pressed
-export function press(w, diff, fell = 0, carry = 0) {
+// how much of it there is in a fight. fell: in this room. carry: firsthand.js, and whoever is being helped is not also being pressed.
+// tide: a high one is asking enough by itself
+export function press(w, diff, fell = 0, carry = 0, tide = 0) {
   if (diff === 'tide') return 0; // for the story
-  const v = clamp(+w || 0, 0, TOP) - 1.5 * (carry || 0);
+  const v = clamp(+w || 0, 0, TOP) * (1 - 0.045 * (tide || 0)) - 1.5 * (carry || 0);
   // the trench does not wait to be told who you are
   return Math.round(clamp(Math.max(v, diff === 'abyss' ? 0.3 : 0) * (fell > 1 ? 0 : fell ? 0.5 : 1), 0, TOP) * 1000) / 1000;
 }
@@ -49,11 +50,12 @@ const on = (S, e) => S.hardH > 0 && (!e || (e.master && !e.guest)),
 export function meet(S, e) {
   if (!nine(S, e)) return;
   // whoever keeps this far off is a long time catching as it is
-  const far = e.d.keep > 5 ? 0.5 : 1;
-  e.hp = e.max *= 1 + S.hardH * far * (PRESS.hp + PRESS.low * Math.max(0, 1 - S.floor / 3));
-  e.postMax *= 1 + PRESS.post * S.hardH;
+  const far = e.d.keep > 5 ? 0.5 : 1,
+    h = Math.min(1.2, S.hardH); // past that it is only what they do, and not how long they last
+  e.hp = e.max *= 1 + h * far * (PRESS.hp + PRESS.low * Math.max(0, 1 - S.floor / 3));
+  e.postMax *= 1 + PRESS.post * h;
 }
-export const sooner = (S) => (S.hardH > 0 ? PRESS.early * S.hardH : 0);
+export const sooner = (S) => (S.hardH > 0 ? PRESS.early * Math.min(1, S.hardH) : 0);
 const deeper = (S, e) => nine(S, e) && S.hardH >= PRESS.third && e.k !== 'first';
 export const third = (S, e) => deeper(S, e) && e.phase === 2 && e.hp < e.max * PRESS.last;
 // seconds until the next string

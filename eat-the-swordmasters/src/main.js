@@ -2348,7 +2348,7 @@ const facing = () => (run && !run.road && !run.below && !run.upper && run.room >
   fallen = () => (run.fell || 0) + first.by(facing()),
   // how much of a name you have goes with you up the stair, and nowhere else (hardhand.js)
   soften = () => {
-    ease(sim, fallen(), opt.parry, first.carry, first.stair() ? first.name : null);
+    ease(sim, fallen(), opt.parry, first.carry, first.stair() ? first.name : null, (run && run.tide) || 0);
     if (run) run.hardH = sim.hardH;
   };
 function retry() {
