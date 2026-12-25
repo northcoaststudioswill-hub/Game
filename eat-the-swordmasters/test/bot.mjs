@@ -419,6 +419,7 @@ export function run(skill, diff, seed, opt = {}) {
       const took = sim.stats.hurt;
       ease(sim, fell + (by[who] || 0), 1, carry, opt.hardW === null ? null : name, opt.tide || 0);
       st.hardH = sim.hardH;
+      if (fell) sim.ev.length = 0; // the blow that ended the last try was timed by the last try's glint
       start();
       const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: opt.duets } : SKILL[skill], R),
         t0 = sim.t;
