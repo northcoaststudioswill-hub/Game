@@ -29,6 +29,8 @@ The first shift is a guided one (`TRAINING` in `words.js`, `teach` in `game.js`)
 
 Channel Six takes one still per job (`still` and `develop` in `game.js`, captions in `STILLS`). Photo mode is `photoMode` in `game.js` and `photo` in `ui.js`.
 
+Couch co-op lives in `ui.js`. Whoever presses first gets the first seat (`p1`), and it can be the keyboard or a controller; `p2` is the arrow keys; `pad1` to `pad4` are controllers. `claim` seats a controller, `dropIn` hands a bot to a friend mid-shift, `leave` hands them back. `tests/couch.js` plays it from the title screen with fake controllers, and `tests/duo.js` plays whole jobs with two stand-ins to check the rent is fair.
+
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
 `hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.

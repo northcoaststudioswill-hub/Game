@@ -4,27 +4,65 @@ const Input = (() => {
   const keys = {}, touch = { mx: 0, mz: 0, use: false, move: false }, $ = id => document.getElementById(id); let lastKind = 'key';
   const K1 = { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], use: ['Space', 'KeyE'], move: ['KeyQ', 'KeyF', 'ShiftLeft'], tl: ['KeyZ'], tr: ['KeyC'] };
   const K2 = { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], use: ['Enter', 'Slash'], move: ['ShiftRight', 'Period'], tl: ['BracketLeft', 'Comma'], tr: ['BracketRight', 'Quote'] };
-  const on = a => a.some(k => keys[k]), padWas = {};
+  const on = a => a.some(k => keys[k]), padWas = {}, ALL1 = Object.values(K1).flat(), ALL2 = Object.values(K2).flat();
+  // Seats. The first one is always 'p1': the left half of the keyboard, plus a controller if one got there first.
+  // 'p2' is the right half of the keyboard. 'pad1' to 'pad4' are controllers, by the number the browser gave them.
+  let typed = false, p1Pad = null, padsBlocked = false, lastP1 = 'key', lineT = 0;
   const crew = () => HUF.crew, joined = s => crew().some(c => c.src === s), count = () => crew().filter(c => c.src != null).length;
+  const line = () => { const n = performance.now(); if (n - lineT < 260) return; lineT = n; HUF.nextLine(); }; // two people pressing at once is one press
   addEventListener('keydown', e => {
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; lastKind = 'key'; Sound.wake();
-    if (HUF.S.ph === 'scene') { if (e.code === 'Escape') HUF.skipScene(); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) HUF.nextLine(); return; }
-    if (e.code === 'Escape' || e.code === 'KeyP') UI.pause(); if (e.code === 'KeyM') UI.sound(); if (e.code === 'KeyV' && UI.playing()) HUF.opts.far = !HUF.opts.far;
-    if (HUF.S.ph === 'select') { const two = joined('p2'); if (e.code === 'ArrowUp') join('p2'); if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') UI.cycle(two ? 'p2' : 'p1', e.code === 'ArrowRight' ? 1 : -1); if (e.code === 'KeyA' || e.code === 'KeyD') UI.cycle('p1', e.code === 'KeyD' ? 1 : -1); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return; const el = document.activeElement, menu = UI.menu(), foreign = el && el !== document.body && !/^(BUTTON|CANVAS)$/.test(el.tagName);
+    if (foreign && menu && e.code !== 'Escape') return;
+    if ([...ALL1, ...ALL2].includes(e.code)) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; lastKind = 'key'; Sound.wake();
+    if (HUF.S.ph === 'scene') { if (e.code === 'Escape') HUF.skipScene(); else if (['Space', 'Enter', 'KeyE', 'Slash'].includes(e.code)) line(); return; }
+    // with two people on one keyboard, P, M and V are too close to somebody's elbow. Escape still pauses
+    if (e.code === 'Escape') UI.pause(); if (!joined('p2')) { if (e.code === 'KeyP') UI.pause(); if (e.code === 'KeyM') UI.sound(); if (e.code === 'KeyV' && UI.playing()) HUF.opts.far = !HUF.opts.far; }
+    if (UI.lobby()) {
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) { typed = true; if (p1Pad != null) { UI.bumpPad(); return; } }
+      if (e.code === 'ArrowUp' && !joined('p2')) { UI.join('p2'); return; } if (e.code === 'ArrowDown' && joined('p2')) { UI.leave('p2'); return; }
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { UI.cycle(joined('p2') ? 'p2' : 'p1', e.code === 'ArrowRight' ? 1 : -1); return; } if (e.code === 'KeyA' || e.code === 'KeyD') { UI.cycle('p1', e.code === 'KeyD' ? 1 : -1); return; }
+      if (e.code === 'KeyW' || e.code === 'KeyS') return;
+    }
+    if (e.code === 'Tab') return;
+    if (!menu) { if (ALL1.includes(e.code) || ALL2.includes(e.code)) typed = true; return; }
+    const d = { KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0], KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1] }[e.code]; if (d) UI.steer(d[0], d[1]); else if (['Space', 'Enter', 'KeyE', 'Slash'].includes(e.code)) UI.press();
   });
-  addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-  function join(s) { if (!joined(s)) UI.join(s); }
-  function pads() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected); } catch (e) { return []; } }
-  const padId = i => 'pad' + (i + 1);
-  function poll() { pads().forEach((p, i) => { const id = padId(i), a = p.buttons[0] && p.buttons[0].pressed, st = p.buttons[9] && p.buttons[9].pressed, was = padWas[id] || {}; if (a && !was.a) { Sound.wake(); if (HUF.S.ph === 'select') join(id); else if (HUF.S.ph === 'scene') HUF.nextLine(); else if (!UI.playing()) UI.go(); } { const x = (p.axes[0] || 0) + (p.buttons[15] && p.buttons[15].pressed ? 1 : 0) - (p.buttons[14] && p.buttons[14].pressed ? 1 : 0), dir = x > .6 ? 1 : x < -.6 ? -1 : 0; if (dir && dir !== was.dir && HUF.S.ph === 'select' && joined(id)) UI.cycle(id, dir); padWas[id] = { a, st, dir }; if (st && !was.st) { if (UI.playing() || HUF.paused) UI.pause(); else UI.go(); } } }); }
+  // Space and Enter are handled above, once, on the way down. A button that still has focus must not fire a second time
+  addEventListener('keyup', e => { keys[e.code] = false; const el = document.activeElement; if (e.code === 'Space' && el && el.tagName === 'BUTTON') e.preventDefault(); }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  function pads() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected); } catch (e) { padsBlocked = true; return []; } }
+  const padId = i => 'pad' + (i + 1), padOf = src => src === 'p1' ? p1Pad : /^pad/.test(src || '') ? +src.slice(3) - 1 : null, seated = i => p1Pad === i || joined(padId(i)), brand = p => /057e|nintendo|joy-con|pro controller/i.test(p.id) ? 'n' : /054c|dualsense|dualshock|playstation/i.test(p.id) ? 's' : 'x';
+  const NAMES = { x: ['A', 'X'], s: ['Cross', 'Square'], n: ['B', 'Y'] }, padAt = i => pads().find(p => p.index === i), padName = (src, k) => { const p = padAt(padOf(src)); return NAMES[p ? brand(p) : 'x'][k]; };
+  // somebody pressed a button on a controller nobody is using
+  function claim(i) {
+    const live = pads().map(p => p.index), lost = crew().map(c => c.src).filter(s => padOf(s) != null && !live.includes(padOf(s)));
+    if (lost.length) { if (lost[0] === 'p1') p1Pad = i; else UI.reseat(lost[0], padId(i)); UI.back(); return; } // same person, new socket
+    if (!typed && p1Pad == null && document.body.classList.contains('touch') === false && !(UI.playing() && count() > 1)) { p1Pad = i; lastP1 = 'pad'; UI.back(); if (!UI.lobby() && !UI.playing()) UI.press(); return; }
+    if (UI.lobby()) UI.join(padId(i)); else if (UI.playing()) UI.dropIn(padId(i)); else return UI.press();
+  }
+  function poll() {
+    const live = pads();
+    for (const id in padWas) if (!live.some(p => padId(p.index) === id)) { const i = +id.slice(3) - 1; delete padWas[id]; if (seated(i)) UI.unplugged(p1Pad === i ? 'p1' : id); }
+    for (const p of live) {
+      const i = p.index, id = padId(i), b = k => !!(p.buttons[k] && p.buttons[k].pressed), was = padWas[id] || { a: b(0), b: b(1), st: b(9), dx: 0, dy: 0 }, ax = k => p.axes[k] || 0, src = p1Pad === i ? 'p1' : id;
+      const x = ax(0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), y = ax(1) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0), flip = (v, w) => v > .6 ? 1 : v < -.6 ? -1 : Math.abs(v) < .35 ? 0 : w, now = padWas[id] = { a: b(0), b: b(1), st: b(9), dx: flip(x, was.dx), dy: flip(y, was.dy), rep: was.rep || 0 }, ph = HUF.S.ph, menu = UI.menu(), t = performance.now();
+      if (p1Pad === i && (now.a || now.dx || now.dy)) lastP1 = 'pad'; if (HUF.opts.photo && Math.abs(ax(2)) + Math.abs(ax(3)) > .3) HUF.turnView(src, ax(2) * 5, ax(3) * 2);
+      if (now.a && !was.a) { Sound.wake(); if (ph === 'scene') line(); else if (!seated(i)) claim(i); else if (menu) UI.press(); }
+      if (now.st && !was.st) { if (ph === 'scene') HUF.skipScene(); else if (!seated(i)) claim(i); else if (UI.playing() || HUF.paused) UI.pause(src); else if (menu) UI.press(true); }
+      if (now.b && !was.b && seated(i)) { if (UI.lobby()) UI.leave(src); else if (HUF.paused) UI.pause(src); }
+      let dx = now.dx !== was.dx ? now.dx : 0, dy = now.dy !== was.dy ? now.dy : 0; if (dx || dy) now.rep = t + 380; else if ((now.dx || now.dy) && t > now.rep) { dx = now.dx; dy = now.dy; now.rep = t + 130; }
+      if ((dx || dy) && menu && seated(i)) { if (UI.lobby() && dx && !dy) UI.cycle(src, dx); else UI.steer(dx, dy); }
+    }
+  }
+  function buzz(src, strong, ms) { const p = padOf(src) != null && padAt(padOf(src)), v = p && p.vibrationActuator; if (v && v.playEffect) try { const r = v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .7 }); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
   function read(c) {
-    const I = c.inp; let mx = 0, mz = 0, use = false, move = false, look = 0; const kb = K => { look += on(K.tr) - on(K.tl); mx += on(K.r) - on(K.l); mz += on(K.d) - on(K.u); use = use || on(K.use); move = move || on(K.move); };
+    const I = c.inp; let mx = 0, mz = 0, use = false, move = false, look = 0; const kb = K => { look += on(K.tr) - on(K.tl); const m0 = on(K.r) || on(K.l) || on(K.u) || on(K.d) || on(K.use); if (m0 && c.src === 'p1') lastP1 = 'key'; mx += on(K.r) - on(K.l); mz += on(K.d) - on(K.u); use = use || on(K.use); move = move || on(K.move); };
     const pad = p => { const dz = v => Math.abs(v) < .22 ? 0 : v; look += dz(p.axes[2] || 0); const b = i => p.buttons[i] && p.buttons[i].pressed; mx += dz(p.axes[0] || 0) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); mz += dz(p.axes[1] || 0) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); use = use || b(0); move = move || b(2) || b(1); };
     if (c.src === 'p1') { kb(K1); if (!joined('p2')) kb(K2); mx += touch.mx; mz += touch.mz; use = use || touch.use; move = move || touch.move; }
-    if (c.src === 'p2') kb(K2); pads().forEach((p, i) => { if (c.src === padId(i)) pad(p); });
+    if (c.src === 'p2') kb(K2); { const g = padOf(c.src), p = g != null && padAt(g); if (p) pad(p); }
     const d = Math.hypot(mx, mz); if (d > 1) { mx /= d; mz /= d; } const y = HUF.opts.far ? 0 : c.yaw || 0, s = Math.sin(y), k = Math.cos(y); I.look = look; I.mx = mx * k + mz * s; I.mz = -mx * s + mz * k; I.use = use; I.move = move;
   }
-  const label = c => c.src === 'p1' ? (lastKind === 'touch' ? '' : 'SPACE') : c.src === 'p2' ? 'ENTER' : 'A';
+  const byPad = src => padOf(src) != null && (src !== 'p1' || lastP1 === 'pad');
+  const label = (c, move) => { const s = c.src; return byPad(s) ? padName(s, move ? 1 : 0) : s === 'p1' ? (lastKind === 'touch' ? '' : move ? 'Q' : 'SPACE') : move ? 'PERIOD' : 'ENTER'; };
   // thumbs
   const pad = $('stick'), nub = $('nub'); let id = null, sx = 0, sy = 0;
   const zone = $('zone');
@@ -33,19 +71,32 @@ const Input = (() => {
   const up = e => { if (e.pointerId !== id) return; id = null; touch.mx = touch.mz = 0; nub.style.transform = ''; pad.classList.remove('on'); }; zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   for (const [b, k] of [['bUse', 'use'], ['bMove', 'move']]) { const el = $(b); el.addEventListener('pointerdown', e => { e.preventDefault(); lastKind = e.pointerType === 'mouse' ? lastKind : 'touch'; touch[k] = true; el.classList.add('dn'); Sound.wake(); }); for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(x, () => { touch[k] = false; el.classList.remove('dn'); }); el.addEventListener('contextmenu', e => e.preventDefault()); }
   // drag anywhere that is not a control to look around
-  let did = null, dx0 = 0, dy0 = 0, who = 'p1'; const cvs = $('cv'); cvs.addEventListener('pointerdown', e => { did = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; const v = HUF.views; who = v.length === 2 && v[0].w < 1 && e.clientX > innerWidth / 2 && v[1].c ? v[1].c.src : 'p1'; if (e.pointerType !== 'mouse') { lastKind = 'touch'; document.body.classList.add('touch'); } try { cvs.setPointerCapture(did); } catch (x) { } Sound.wake(); });
+  let did = null, dx0 = 0, dy0 = 0, who = 'p1'; const cvs = $('cv'); cvs.addEventListener('pointerdown', e => { did = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; const v = HUF.views; { const h = v.find(q => e.clientX / innerWidth >= q.x && e.clientX / innerWidth < q.x + q.w && 1 - e.clientY / innerHeight >= q.y && 1 - e.clientY / innerHeight < q.y + q.h); who = h && h.c ? h.c.src : 'p1'; } if (e.pointerType !== 'mouse') { lastKind = 'touch'; document.body.classList.add('touch'); } try { cvs.setPointerCapture(did); } catch (x) { } Sound.wake(); });
   cvs.addEventListener('pointermove', e => { if (e.pointerId !== did) return; HUF.turnView(who, e.clientX - dx0, e.clientY - dy0); dx0 = e.clientX; dy0 = e.clientY; });
   cvs.addEventListener('wheel', e => { const p = HUF.opts.photo; if (p) { e.preventDefault(); p.d = Math.max(1.8, Math.min(11, p.d + e.deltaY * .006)); } }, { passive: false }); for (const x of ['pointerup', 'pointercancel']) cvs.addEventListener(x, e => { if (e.pointerId === did) did = null; });
   if (matchMedia('(pointer:coarse)').matches) { lastKind = 'touch'; document.body.classList.add('touch'); }
-  return { poll, read, label, count, joined };
+  return { poll, read, label, count, joined, buzz, byPad, padOf, get blocked() { return padsBlocked; }, get p1Pad() { return p1Pad; }, set p1Pad(v) { p1Pad = v; lastP1 = v == null ? 'key' : 'pad'; }, get typed() { return typed; }, set typed(v) { typed = v; } };
 })();
 
 const UI = (() => {
   const $ = id => document.getElementById(id), P = $('panel'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const say = s => esc(HUF.clean(s)), money = n => '$' + Math.round(n).toLocaleString('en-US');
-  let go = null, noteT;
-  function show(html, cls, next) { P.className = cls || ''; P.innerHTML = html; P.hidden = false; P.scrollTop = 0; go = next || null; const b = P.querySelector('[data-go]'); if (b && next) b.onclick = next; if (b && !document.body.classList.contains('touch')) b.focus({ preventScroll: true }); }
-  const hide = () => { P.hidden = true; P.innerHTML = ''; go = null; if (document.activeElement) document.activeElement.blur(); };
+  let go = null, noteT, openAt = 0, shut = 0, first = 0;
+  // Menus work from anything: keys, sticks, thumbs. When one pops up, whoever is still hammering the work button has to let up first
+  const menu = () => !$('lensbar').hidden ? $('lensbar') : !P.hidden ? P : null, picks = m => [...m.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent);
+  const lobby = () => HUF.S.ph === 'select' && P.classList.contains('select');
+  const cur = m => { const l = picks(m), e = document.activeElement; return l.includes(e) ? e : m.querySelector('[data-go]') || (m.id === 'lensbar' ? $('lsnap') : l[0]); };
+  function steer(dx, dy) {
+    const m = menu(); if (!m) return; const from = cur(m); if (!from) return; const a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, low = 1e9;
+    for (const b of picks(m)) { if (b === from) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, al = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (al < 8 || (dx && off > a.height * .8 + 8)) continue; const v = al + off * (dx ? 3 : .6); if (v < low) { low = v; best = b; } }
+    document.body.classList.add('steer'); if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); Sound.fx('grab'); } else if (dy) { from.focus({ preventScroll: true }); m.scrollBy({ top: dy * 150, behavior: 'smooth' }); }
+  }
+  function press(main) {
+    const m = menu(); if (!m) return; const t = performance.now(); if (t < openAt) { if (t < shut) openAt = Math.min(shut, t + 380); return; }
+    const b = main ? m.querySelector('[data-go]') : cur(m); if (b) b.click(); else if (go) go();
+  }
+  function show(html, cls, next) { P.className = cls || ''; P.innerHTML = html; P.hidden = false; P.scrollTop = 0; go = next || null; { const t = performance.now(), w = /select/.test(cls || '') ? 220 : /shot/.test(cls || '') ? 800 : 280; openAt = t + w; shut = t + 2600; } const b = P.querySelector('[data-go]'); if (b && next) b.onclick = next; if (b && !document.body.classList.contains('touch')) b.focus({ preventScroll: true }); }
+  const hide = () => { delete P.dataset.who; P.hidden = true; P.innerHTML = ''; go = null; if (document.activeElement) document.activeElement.blur(); };
   const playing = () => ['build', 'open', 'collapse', 'holds'].includes(HUF.S.ph) && !HUF.paused;
   const btn = (t, a = 'data-go', c = '') => `<button type="button" ${a} class="${c}">${t}</button>`;
 
@@ -66,7 +117,31 @@ const UI = (() => {
   }
   // who is playing whom. Bots take whatever is left
   let people = [{ src: 'p1', key: 'zeke' }], showing = 'zeke';
-  const hired = k => !HERO[k].jobs || HUF.jobsDone >= HERO[k].jobs, who = s => s === 'p1' ? 'You' : s === 'p2' ? 'Player 2' : 'Controller ' + s.slice(3);
+  const hired = k => !HERO[k].jobs || HUF.jobsDone >= HERO[k].jobs, seatNo = src => people.findIndex(p => p.src === src) + 1, who = s => people.length < 2 ? 'You' : 'Player ' + seatNo(s);
+  const kit = src => Input.byPad(src) ? 'Controller ' + (Input.padOf(src) + 1) : src === 'p2' ? 'Arrows, Enter' : document.body.classList.contains('touch') ? 'Touch' : 'WASD, Space';
+  // everybody who has a seat, and how to get one
+  const seats = () => { const t = document.body.classList.contains('touch'), l = people.map(p => `<button type="button" class="seat" data-seat="${p.src}" style="--c:${HERO[p.key].color}" ${people.length > 1 ? `aria-label="${who(p.src)} leaves"` : 'disabled'}><b>${people.length > 1 ? 'Player ' + seatNo(p.src) : 'You'}</b><i>${kit(p.src)}</i></button>`);
+    if (people.length < 4) l.push(`<div class="seat open"><b>${people.length < 2 ? 'Player 2?' : 'Room for more'}</b><i>${[!t && Input.p1Pad != null && 'W', !t && !people.some(p => p.src === 'p2') && 'Up arrow', !Input.blocked && 'A on a controller'].filter(Boolean).join(', or ') || 'Four at most'}</i></div>`); return `<div class="seats">${l.join('')}</div>`; };
+  const refresh = () => { if (lobby()) cards(); else if (P.dataset.who) shift(); };
+  function setSrc(from, to) { const p = people.find(p => p.src === from), c = HUF.crew.find(c => c.src === from); if (p) p.src = to; if (c) c.src = to; }
+  function reseat(from, to) { setSrc(from, to); }
+  // the keyboard wants the first seat back: the controller that had it keeps its character and moves over
+  function bumpPad() { if (people.length > 3) return; const i = Input.p1Pad, key = ORDER.find(k => hired(k) && !people.some(p => p.key === k)); if (!key) return; setSrc('p1', 'pad' + (i + 1)); Input.p1Pad = null; people.push({ src: 'p1', key }); showing = key; Sound.fx('boing'); refresh(); }
+  function leave(src) {
+    if (people.length < 2 || !people.some(p => p.src === src)) return; const crew = HUF.crew, off = c => { if (c) { c.src = null; c.job = null; c.inp.use = c.inp.move = false; c.inp.mx = c.inp.mz = 0; } }; Sound.fx('grab');
+    if (src === 'p1') { const n = people.find(p => p.src !== 'p1'), i = Input.padOf(n.src); off(crew.find(c => c.src === 'p1')); people = people.filter(p => p.src !== 'p1'); setSrc(n.src, 'p1'); Input.p1Pad = i; if (i != null) Input.typed = false; showing = n.key; } else { off(crew.find(c => c.src === src)); people = people.filter(p => p.src !== src); }
+    refresh();
+  }
+  // a friend walks in halfway through: they take over one of the bots
+  function dropIn(src) { const c = HUF.crew.find(c => c.src == null && !(c.stun > 0)) || HUF.crew.find(c => c.src == null); if (!c || people.some(p => p.src === src)) return; people = people.filter(p => p.key !== c.key); people.push({ src, key: c.key }); c.src = src; c.job = null; c.yaw = 0; HUF.hello(c); Sound.fx('boing'); note(`Player ${seatNo(src)} is ${c.hero.name} now.`); hud(); }
+  function unplugged(src) { if (playing()) pause(src); if (HUF.paused && !P.hidden) { const w = P.querySelector('.where') || P.querySelector('table'); if (w) w.insertAdjacentHTML('beforebegin', `<p class="rule tw" id="lost"><b>${who(src)}'s controller came unplugged.</b> Plug it back in and press a button. Or open Players and hand ${HERO[(people.find(p => p.src === src) || people[0]).key].name} to a bot.</p>`); } else refresh(); }
+  function back() { const l = $('lost'); if (l) l.remove(); refresh(); }
+  function shift() { // pause menu: who is on shift
+    const bots = HUF.crew.filter(c => c.src == null), t = document.body.classList.contains('touch');
+    show(`<div class="paper"><header><b>Who's on shift</b><span>${people.length} of 4</span></header><p class="where">${bots.length ? 'A friend can take over a bot at any time.' : 'Everybody is a person. That is on you.'}</p><div class="col">${people.map(p => `<div class="on" style="--c:${HERO[p.key].color}"><b>${who(p.src)}: ${HERO[p.key].name}</b><i>${kit(p.src)}</i>${people.length > 1 ? btn('Leave', `data-off="${p.src}"`, 'alt small') : ''}</div>`).join('')}
+      ${bots.length && !t && !people.some(p => p.src === 'p2') ? btn('Add a player on the arrow keys', 'id="addk"', 'alt') : ''}${btn('Back')}</div><p class="where">${Input.blocked ? 'This view does not allow controllers. Try opening the game in its own browser tab.' : bots.length ? 'Controllers: press A while the game is running to jump in.' : ''}</p></div>`, 'mid', () => { delete P.dataset.who; HUF.pause(false); document.body.classList.remove('paused'); hide(); pause(); });
+    P.dataset.who = 1; P.querySelectorAll('[data-off]').forEach(b => b.onclick = () => leave(b.dataset.off)); if ($('addk')) $('addk').onclick = () => { Input.typed = true; dropIn('p2'); shift(); };
+  }
   function team() { const keys = people.map(p => p.key); for (const k of ORDER) if (keys.length < 4 && !keys.includes(k) && hired(k)) keys.push(k); return ORDER.filter(k => keys.includes(k)).map(key => ({ key, src: (people.find(p => p.key === key) || {}).src || null })); }
   function select(sv) {
     pending = sv; HUF.mode('select'); Sound.fx('place');
@@ -74,14 +149,14 @@ const UI = (() => {
   }
   function pickFor(src, key) { const me = people.find(p => p.src === src); if (!me || !hired(key) || people.some(p => p.key === key && p !== me)) return false; me.key = key; if (src === 'p1') showing = key; cards(); const c = HUF.crew.find(c => c.key === key); if (c) { c.dance = 1; setTimeout(() => c.dance = 0, 900); Sound.voice(key, 'Hey hey hey.', 1); } return true; }
   function cycle(src, dir) { const me = people.find(p => p.src === src); if (!me) return; let i = ORDER.indexOf(me.key); for (let n = 0; n < ORDER.length; n++) { i = (i + dir + ORDER.length) % ORDER.length; if (pickFor(src, ORDER[i])) { Sound.fx('boing'); return; } } }
-  function join(src) { if (people.length > 3) return; const key = ORDER.find(k => hired(k) && !people.some(p => p.key === k)); if (!key) return; people.push({ src, key }); Sound.fx('boing'); cards(); }
+  function join(src) { if (people.length > 3 || people.some(p => p.src === src)) return; const key = ORDER.find(k => hired(k) && !people.some(p => p.key === k)); if (!key) return; people.push({ src, key }); Sound.fx('boing'); cards(); }
   function cards() {
-    const tm = team(), t = document.body.classList.contains('touch'), h = HERO[showing]; HUF.lineup(tm);
+    const tm = team(), t = document.body.classList.contains('touch'), h = HERO[showing], had = lobby() && document.activeElement && document.activeElement.id; HUF.lineup(tm);
     show(`<h2>Who's working?</h2><div class="cards">${ORDER.map((k, i) => { const x = HERO[k], m = tm.find(q => q.key === k), ok = hired(k); return `<button type="button" class="pick${m && m.src ? ' me' : ''}${ok ? '' : ' no'}${k === showing ? ' on' : ''}" data-i="${i}" style="--c:${x.color}"><b>${ok ? x.name : '???'}</b><i>${m && m.src ? who(m.src) : m ? 'Bot' : ok ? 'Off today' : x.jobs + (x.jobs > 1 ? ' jobs' : ' job')}</i></button>`; }).join('')}</div>
-      <p class="about" style="--c:${h.color}">${hired(showing) ? `<b>${h.name}.</b> ${h.does} <em>${h.but}.</em>` : `<b>Not hired yet.</b> Finish ${h.jobs} ${h.jobs > 1 ? 'jobs' : 'job'} and they'll show up. You've finished ${HUF.jobsDone}.`}</p>
-      <div class="row">${btn('Clock in')}${btn('Hats: ' + money(HUF.career().wallet), 'id="trunk"', 'alt')}${btn((MOODS[HUF.career().mood] || MOODS.normal).name, 'id="mood"', 'alt')}</div><p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click or use A and D to choose. Second player: up arrow to join, or A on a controller, then left and right.'}</p>`, 'select', begin);
-    HUF.S.trunk = 0; $('trunk').onclick = trunk; $('mood').onclick = () => { const c = HUF.career(), k = Object.keys(MOODS); c.mood = k[(k.indexOf(c.mood || 'normal') + 1) % k.length]; HUF.keep(c); Sound.fx('grab'); $('mood').textContent = MOODS[c.mood].name; };
-    P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const k = ORDER[+b.dataset.i], o = people.find(p => p.key === k); Sound.wake(); showing = k; if (o && o.src !== 'p1') { people = people.filter(p => p !== o); Sound.fx('grab'); } if (!hired(k)) { Sound.fx('no'); cards(); return; } Sound.fx('boing'); if (!pickFor('p1', k)) cards(); });
+      ${seats()}<p class="about" style="--c:${h.color}">${hired(showing) ? `<b>${h.name}.</b> ${h.does} <em>${h.but}.</em>` : `<b>Not hired yet.</b> Finish ${h.jobs} ${h.jobs > 1 ? 'jobs' : 'job'} and they'll show up. You've finished ${HUF.jobsDone}.`}</p>
+      <div class="row">${btn('Clock in')}${btn('Hats: ' + money(HUF.career().wallet), 'id="trunk"', 'alt')}${btn((MOODS[HUF.career().mood] || MOODS.normal).name, 'id="mood"', 'alt')}</div><p class="fine">${t && people.length < 2 ? 'Tap who you want to be. Bots cover the rest.' : people.length > 1 ? 'Left and right to choose. Bots cover the rest.' : 'Click, or A and D, to choose. Bots cover the rest.'}</p>`, 'select', begin);
+    P.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => leave(b.dataset.seat)); HUF.S.trunk = 0; $('trunk').onclick = trunk; $('mood').onclick = () => { const c = HUF.career(), k = Object.keys(MOODS); c.mood = k[(k.indexOf(c.mood || 'normal') + 1) % k.length]; HUF.keep(c); Sound.fx('grab'); $('mood').textContent = MOODS[c.mood].name; }; if (had && $(had)) $(had).focus({ preventScroll: true });
+    P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const k = ORDER[+b.dataset.i], o = people.find(p => p.key === k); Sound.wake(); showing = k; if (Input.p1Pad == null) Input.typed = true; if (o && o.src !== 'p1') { Sound.fx('no'); cards(); return; } if (!hired(k)) { Sound.fx('no'); cards(); return; } Sound.fx('boing'); if (!pickFor('p1', k)) cards(); });
   }
   // Brick's trunk: hats, on top of whatever hat they already have
   let fit = null;
@@ -111,17 +186,17 @@ const UI = (() => {
     const S = HUF.S; if (!playing()) return; const t = Math.max(0, Math.ceil(S.t)); put($('clock'), S.ph === 'holds' ? '' : t < 60 ? '0:' + String(t).padStart(2, '0') : '1:' + String(t - 60).padStart(2, '0')); $('clock').classList.toggle('hot', t <= 10);
     put($('phase'), { build: 'Build', open: 'Open', collapse: 'Salvage', holds: '...' }[S.ph]); put($('till'), money(S.till)); $('bar').style.width = Math.min(100, S.till / S.due * 100) + '%'; $('bar').classList.toggle('ok', S.till >= S.due);
     const me = HUF.crew.find(c => c.src === 'p1'); if (me) { $('bMove').style.setProperty('--k', (me.cd / me.hero.cd * 100) + '%'); put($('bUse').firstElementChild, me.tgt ? me.tgt.label.split(' +')[0] : me.carry.length ? 'Drop' : 'Use'); }
-    const R0 = S.ph === 'open' && RULES[S.rule]; put($('rule'), !R0 ? '' : S.rule === 'air' ? 'Air ' + Math.round(S.air * 100) + '%' : S.rule === 'plate' ? 'Plates ' + ((me && me.plates) || 0) + '/3' : S.rule === 'beef' ? (S.beef.on ? 'Beef is working' : S.beef.rest > 0 ? 'Beef is on break' : 'Beef is free') : R0.chip); $('rule').hidden = !R0;
+    const R0 = S.ph === 'open' && RULES[S.rule]; put($('rule'), !R0 ? '' : S.rule === 'air' ? 'Air ' + Math.round(S.air * 100) + '%' : S.rule === 'plate' ? (Input.count() > 1 ? 'Plates' : 'Plates ' + ((me && me.plates) || 0) + '/3') : S.rule === 'beef' ? (S.beef.on ? 'Beef is working' : S.beef.rest > 0 ? 'Beef is on break' : 'Beef is free') : R0.chip); $('rule').hidden = !R0;
     coach(S, me);
   }
   function coach(S, me) {
-    let t = ''; const touch = document.body.classList.contains('touch'), empt = S.slots.filter(s => !s.piece), us = touch ? 'the big button' : 'Space'; S.coachCash = false;
+    let t = ''; const touch = document.body.classList.contains('touch'), empt = S.slots.filter(s => !s.piece), ppl = HUF.crew.filter(c => c.src != null).sort((a, b) => seatNo(a.src) - seatNo(b.src)), list = l => l.length > 2 ? l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1] : l.join(' or '), keysOf = m => list([...new Set(ppl.map(c => { const l = Input.label(c, m); return l === 'SPACE' ? 'Space' : l === 'ENTER' ? 'Enter' : l === 'PERIOD' ? 'Period' : l; }).filter(Boolean))]), us = touch ? 'the big button' : keysOf(false), mv = touch ? 'the small button' : keysOf(true); S.coachCash = false;
     if (S.ph === 'build') t = !me ? '' : me.carry.length ? (empt.length ? 'Carry it to an empty outline. Yellow outlines serve customers, white ones hold the place up. Anything goes anywhere.' : 'Everything is full. Drop it.') : empt.length ? (S.i < 2 ? `Grab junk from the blue tarp or the pallet with ${us}.` : 'Fill the outlines.') : 'It stands. Kind of. Hold ' + us + ' at the till to open early.';
-    if (S.ph === 'open' && S.i === 0 && me) { const e = S.dur - S.t; if (e < 14) t = `Stand by a customer at the front of a line and hold ${us}.`; else if (e < 30) { t = 'They throw money on the floor. Walk over it, then walk it to the till.'; S.coachCash = true; } else if (e < 44) t = 'When something leans, hold ' + us + ' to tape it. Beef always knows which one is next.'; else if (e < 56) t = `Your move is ${me.hero.move}: ${touch ? 'the small button' : 'Q'}.`; else if (e < 70) t = "Cash you don't bank stays in your pocket. The credits will mention it."; }
+    if (S.ph === 'open' && S.i === 0 && me) { const e = S.dur - S.t; if (e < 14) t = `Stand by a customer at the front of a line and hold ${us}.`; else if (e < 30) { t = 'They throw money on the floor. Walk over it, then walk it to the till.'; S.coachCash = true; } else if (e < 44) t = 'When something leans, hold ' + us + ' to tape it. Beef always knows which one is next.'; else if (e < 56) t = ppl.length > 1 ? `Everybody has their own move: ${mv}.` : `Your move is ${me.hero.move}: ${mv}.`; else if (e < 70) t = "Cash you don't bank stays in your pocket. The credits will mention it."; }
     if (S.ph === 'open' && me && RULES[S.rule]) { const lim = S.i === 6 ? 5 : S.i === 0 ? 0 : 15; if (S.ruleT < lim) t = RULES[S.rule].coach.replace('{use}', us); if (S.i === 0 && S.dur - S.t > 14 && S.dur - S.t < 22) t = RULES.air.coach.replace('{use}', us); }
     if (S.ph === 'collapse' && S.boom) t = `Saved ${S.pieces.filter(p => p.state === 'pile').length}. ` + (me && me.carry.length ? 'Get it to the blue tarp.' : 'Grab anything and run. Let go while running to throw it.');
     const C = $('coach'), tr = S.teach && TRAINING[S.teach.i]; C.classList.toggle('lesson', !!tr);
-    if (tr && me) { const show = S.teach.pause > 0 ? '' : tr.text.replace('{use}', us).replace('{move}', touch ? 'the small button' : 'Q').replace('{name}', me.hero.move).replace('{walk}', touch ? 'Left thumb to walk, right thumb to look' : 'W, A, S and D. Drag the mouse to look'); t = tr.id === 'serve' && S.ph === 'build' && show ? 'Now fill the gaps with the crew. The doors open when it is full.' : tr.id === 'save' && S.ph !== 'collapse' ? "That's the job. Keep it standing until the clock runs out." : show; }
+    if (tr && me) { const show = S.teach.pause > 0 ? '' : tr.text.replace('{use}', us).replace('{move}', mv).replace(' for yours: {name}', ppl.length > 1 ? ' for yours' : ': ' + me.hero.move).replace('{walk}', touch ? 'Left thumb to walk, right thumb to look' : ppl.map(c => Input.byPad(c.src) ? 'Left stick' : c.src === 'p2' ? 'Arrow keys' : 'W, A, S and D').filter((x, i, l) => l.indexOf(x) === i).join(', or ') + (ppl.length > 1 ? '' : Input.byPad('p1') ? '. Right stick to look' : '. Drag the mouse to look')); t = tr.id === 'serve' && S.ph === 'build' && show ? 'Now fill the gaps with the crew. The doors open when it is full.' : tr.id === 'save' && S.ph !== 'collapse' ? "That's the job. Keep it standing until the clock runs out." : show; }
     put(C, t); C.hidden = !t;
   }
   function note(t) { $('note').textContent = t; $('note').classList.add('on'); $('hud').classList.add('noting'); clearTimeout(noteT); noteT = setTimeout(() => { $('note').classList.remove('on'); $('hud').classList.remove('noting'); }, 3600); }
@@ -140,9 +215,9 @@ const UI = (() => {
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .93)); try { await files.save({ filename: 'half-up-front-' + p.biz.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '') + '.jpg', data: blob }); b.textContent = 'Saved'; } catch (e) { b.textContent = e && e.code === 'declined' ? 'Save photo' : "Can't save here"; }
   }
   function photo() {
-    hide(); document.body.classList.add('photo'); HUF.photoMode(true); $('lensbar').hidden = false; const cap = () => { const b = HUF.S.biz.name; return HUF.S.ph === 'collapse' ? 'It was open all day.' : 'Everything is fine.'; };
+    hide(); document.body.classList.add('photo'); HUF.photoMode(true, star); $('lensbar').hidden = false; const cap = () => { const b = HUF.S.biz.name; return HUF.S.ph === 'collapse' ? 'It was open all day.' : 'Everything is fine.'; };
     $('lpose').onclick = () => { HUF.lens.pose++; HUF.strike(); Sound.fx('grab'); }; $('lin').onclick = () => { HUF.opts.photo.d = Math.max(1.8, HUF.opts.photo.d - .7); }; $('lout').onclick = () => { HUF.opts.photo.d = Math.min(11, HUF.opts.photo.d + .7); };
-    const done = () => { $('lensbar').hidden = true; document.body.classList.remove('photo'); HUF.photoMode(false); HUF.pause(false); pause(); }; $('ldone').onclick = done;
+    const done = () => { $('lensbar').hidden = true; document.body.classList.remove('photo'); HUF.photoMode(false); HUF.pause(false); pause(star); }; $('ldone').onclick = done;
     $('lsnap').onclick = () => { HUF.draw(0); const p = { src: HUF.snapNow(), cap: cap(), biz: HUF.S.biz.name }; Sound.fx('snap'); $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); $('lensbar').hidden = true;
       show(`<div class="shotout">${polaroid(p, 3)}<div class="row">${files ? btn('Save photo', 'id="psave"') : ''}${btn('Take another', 'data-go', files ? 'alt' : '')}</div>${files ? '' : '<p class="fine">Saving is off in this view. A screenshot works too.</p>'}</div>`, 'pics', () => { hide(); $('lensbar').hidden = false; }); if (files) $('psave').onclick = e => savePic(p, e.target); };
   }
@@ -176,13 +251,14 @@ const UI = (() => {
       <h3>Money that never made it to the till</h3><div class="pk">${pk.map(([n, v]) => `<div><span>${HERO[n].name}${(HUF.crew.find(c => c.key === n) || {}).src ? '' : ' (bot)'}</span><i><u style="width:${tot ? Math.max(1, v / Math.max(1, pk[0][1]) * 100) : 0}%;background:${HERO[n].color}"></u></i><b>${money(v)}</b></div>`).join('')}</div>
       <p class="where">${tot ? `${HERO[pk[0][0]].name} kept the most. Everyone saw.` : 'Nobody pocketed a cent. June is suspicious.'}</p>
       <table>${best('served', 'Served the most')}${best('fixed', 'Taped the most')}${best('placed', 'Hauled the most')}${best('bonk', 'Got flattened the most')}${best('calls', 'Took the most calls from HER')}<tr><td>Invoices paid</td><td>${run.paid} of ${run.last + 1}</td></tr><tr><td>Vern</td><td>${win ? 'He turned a card over, looked at it, and put it back.' : 'Two stars.'}</td></tr></table>
-      <div class="row">${btn(win ? 'Season ' + ((run.season || 1) + 1) : 'Do it once more')}</div></div>`, 'mid', () => { if (win) { HUF.run = HUF.store.get() || HUF.newRun(2); HUF.startBiz(0); return; } HUF.titleScene(); title(); });
+      <div class="row">${btn(win ? 'Season ' + ((run.season || 1) + 1) : 'Do it once more')}</div></div>`, 'mid shot', () => { if (win) { HUF.run = HUF.store.get() || HUF.newRun(2); HUF.startBiz(0); return; } HUF.titleScene(); title(); });
   }
-  function pause() {
-    const S = HUF.S; if (HUF.opts.photo) { $('ldone').click(); return; } if (HUF.paused) { HUF.pause(false); hide(); document.body.classList.remove('paused'); return; } if (!playing()) return; HUF.pause(true); document.body.classList.add('paused');
-    show(`<div class="paper"><header><b>Smoke break</b><span>${esc(S.biz.short)}</span></header><table class="keys"><tr><td>Move</td><td>WASD or arrows, left stick, left thumb</td></tr><tr><td>Grab, place, hold to work</td><td>Space or E, A, the big button</td></tr><tr><td>Your own move</td><td>Q or F, X, the small button</td></tr><tr><td>Look around</td><td>Drag, or Z and C, right stick</td></tr><tr><td>Player 2</td><td>Arrows, Enter, right Shift, [ and ]</td></tr></table>
-      <div class="col">${btn('Back to work')}${btn('Take a photo', 'id="pix"', 'alt')}${btn('Start this job over', 'id="redo"', 'alt')}${btn('Sound: ' + (Sound.muted ? 'off' : 'on'), 'id="snd"', 'alt')}${btn('Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'), 'id="camb"', 'alt')}${btn('Picture: ' + HUF.QN[HUF.quality()].n + ' (' + Math.round(HUF.fps) + ' fps)', 'id="pic"', 'alt')}${btn('Laugh track: ' + (Sound.laughs ? 'on' : 'off'), 'id="lgh"', 'alt')}${btn('TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'), 'id="blp"', 'alt')}${btn('Quit to title', 'id="quit"', 'alt')}</div><claude-share></claude-share></div>`, 'mid', pause);
-    $('pix').onclick = photo; $('redo').onclick = () => { pause(); HUF.startBiz(S.i); }; $('quit').onclick = () => { pause(); HUF.titleScene(); Sound.song('title'); title(); };
+  let star = 'p1';
+  function pause(src) {
+    if (typeof src === 'string') star = src; else if (!HUF.paused) star = 'p1'; const S = HUF.S; if (HUF.opts.photo) { $('ldone').click(); return; } if (HUF.paused) { HUF.pause(false); hide(); document.body.classList.remove('paused'); return; } if (!playing()) return; HUF.pause(true); document.body.classList.add('paused');
+    show(`<div class="paper"><header><b>Smoke break</b><span>${esc(S.biz.short)}</span></header><table class="keys"><tr><td>Move</td><td>WASD or arrows, left stick, left thumb</td></tr><tr><td>Grab, place, hold to work</td><td>Space or E, A, the big button</td></tr><tr><td>Your own move</td><td>Q or F, X, the small button</td></tr><tr><td>Look around</td><td>Drag, or Z and C, right stick</td></tr><tr><td>Player 2, same keyboard</td><td>Arrows, Enter, Period, [ and ]</td></tr></table>
+      <div class="col">${btn('Back to work')}${btn('Players: ' + people.length, 'id="ppl"', 'alt')}${btn('Take a photo', 'id="pix"', 'alt')}${btn('Start this job over', 'id="redo"', 'alt')}${btn('Sound: ' + (Sound.muted ? 'off' : 'on'), 'id="snd"', 'alt')}${btn('Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'), 'id="camb"', 'alt')}${btn('Picture: ' + HUF.QN[HUF.quality()].n + ' (' + Math.round(HUF.fps) + ' fps)', 'id="pic"', 'alt')}${btn('Laugh track: ' + (Sound.laughs ? 'on' : 'off'), 'id="lgh"', 'alt')}${btn('TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'), 'id="blp"', 'alt')}${btn('Quit to title', 'id="quit"', 'alt')}</div><claude-share></claude-share></div>`, 'mid', pause);
+    $('ppl').onclick = shift; $('pix').onclick = photo; $('redo').onclick = () => { pause(); HUF.startBiz(S.i); }; $('quit').onclick = () => { pause(); HUF.titleScene(); Sound.song('title'); title(); };
     $('camb').onclick = e => { HUF.opts.far = !HUF.opts.far; e.target.textContent = 'Camera: ' + (HUF.opts.far ? 'Camera Two (whole set)' : 'over the shoulder'); }; $('pic').onclick = e => { HUF.quality((HUF.quality() + 1) % HUF.QN.length, true); e.target.textContent = 'Picture: ' + HUF.QN[HUF.quality()].n; };
     $('lgh').onclick = e => { Sound.laughs = !Sound.laughs; e.target.textContent = 'Laugh track: ' + (Sound.laughs ? 'on' : 'off'); if (Sound.laughs) Sound.laugh(); };
     $('snd').onclick = e => { sound(); e.target.textContent = 'Sound: ' + (Sound.muted ? 'off' : 'on'); }; $('blp').onclick = e => { HUF.opts.bleep = !HUF.opts.bleep; e.target.textContent = 'TV-14 bleeps: ' + (HUF.opts.bleep ? 'on' : 'off'); };
@@ -190,7 +266,7 @@ const UI = (() => {
   function sound() { Sound.mute(!Sound.muted); $('snd0').textContent = Sound.muted ? 'Sound off' : 'Sound on'; }
   $('bPause').onclick = pause; $('snd0').onclick = () => { Sound.wake(); sound(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) pause(); });
-  return { sceneOn, sceneOff, caption, title, select, cards, cycle, join, pickFor, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, go() { if (go) go(); } };
+  return { sceneOn, sceneOff, caption, title, select, cards, cycle, join, pickFor, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, menu, lobby, steer, press, leave, bumpPad, reseat, dropIn, unplugged, back, seatNo };
 })();
 
 (async () => {

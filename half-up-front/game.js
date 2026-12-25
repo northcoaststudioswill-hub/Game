@@ -98,7 +98,7 @@ const HUF = (() => {
 
   function bonk(a, dx = 0, dz = 0, dur = 1.25) {
     if (a.stun > 0 || a.dead) return false;
-    if (a === S.brick) still('brickHit', a, 7.5, .3);
+    if (a === S.brick) still('brickHit', a, 7.5, .3); if (a.src != null) Input.buzz(a.src, .8, 260);
     a.stun = a.stunMax = has('helmets') && a.key ? dur * .5 : dur; a.vx = dx; a.vz = dz; a.spin = any([-1, 1]);
     Sound.fx('bonk'); puff(a.x, 1, a.z, 7, ['#fffaf0', '#f4ead8'], 2.4);
     if (a.key) {
@@ -250,7 +250,7 @@ const HUF = (() => {
   function cashOut(c) { const r = c.ride; c.ride = null; if (r && r.cust.stn && r.cust.st === 'queue') served(r.cust, c, Math.round(r.pot)); }
   function objector() { if (S.obj) return; const c = customer(null, true); c.st = 'object'; c.objT = 16; S.obj = c; UI.note('Somebody objects. No weddings until they leave.'); }
   function startBiz(i) {
-    sewAll(); S = baseState(i); const tw = run.twist === 'none' ? null : run.single ? (run.twist || any(Object.keys(TWISTS))) : run.season > 1 ? any(Object.keys(TWISTS).filter(k => k !== 'half' || i < 6)) : null; S.twist = tw === 'half' && i === 6 ? 'rain' : tw; S.mood = MOODS[career().mood] || MOODS.normal; S.due = Math.round(BIZ[i].due * S.mood.due * (1 + .2 * (heads() - 1)) * (1 + .14 * ((run.season || 1) - 1)) * (S.twist === 'half' ? .75 : S.twist === 'rush' ? 1.2 : 1) / 10) * 10; dress(i); makeCrew(crew.map(c => ({ key: c.key, src: c.src })));
+    sewAll(); S = baseState(i); const tw = run.twist === 'none' ? null : run.single ? (run.twist || any(Object.keys(TWISTS))) : run.season > 1 ? any(Object.keys(TWISTS).filter(k => k !== 'half' || i < 6)) : null; S.twist = tw === 'half' && i === 6 ? 'rain' : tw; S.mood = MOODS[career().mood] || MOODS.normal; S.due = Math.round(BIZ[i].due * S.mood.due * (1 + .14 * ((run.season || 1) - 1)) * (S.twist === 'half' ? .75 : S.twist === 'rush' ? 1.2 : 1) / 10) * 10; dress(i); makeCrew(crew.map(c => ({ key: c.key, src: c.src })));
     S.brick = actor(puppet('brick'), 5.2, 4.4, { h: 2.5, r: .55, npc: 1, wx: 3, wz: 4.6, wt: 3, face: Math.PI });
     const bf = Art.beef(); S.beef = { pup: bf, x: -5, z: 4.4, face: 0, walk: 0, t: 4, h: 1.35, talk: 0 }; world.add(bf.root);
     let pile = run.pile.slice(0, SAVE_MAX); const min = i === 6 ? 9 : 7, spare = ['cardboard', 'tin', 'plywood', 'dryer', 'carpet', 'slushie', 'cardboard', 'vending', 'bubble'];
@@ -372,11 +372,11 @@ const HUF = (() => {
     }
   }
   function served(c, w, pot) {
-    const s = c.stn, p = s.piece, pay = pot == null ? payFor(c) : pot;
+    const s = c.stn || {}, p = s.piece, pay = pot == null ? payFor(c) : pot;
     leaveQ(c); c.st = 'out'; c.happy = 1; { const k = GIFTS[S.rule]; if (k && !c.pup.gift && c.guest !== 'sum') { c.pup.gift = Art.gift(k, Math.floor(c.seed * 7)); c.pup.body.add(c.pup.gift); c.hold = k === 'sushi' || k === 'bag' || k === 'bouquet'; } } if (S.rule === 'air') { c.hop = 1; still('hop', c, 3.2, .42); } if (S.rule === 'soak') still('soak', c, 3.4, 1.2); FX.feel(pay === 0 || S.rule === 'ride' ? 'cash' : 'heart', c.x, 2.3, c.z); if (S.rule === 'soak' && !s.busy && c.guest !== 'glenn') { c.st = 'soak'; c.tubAt = s; s.busy = c; c.dripT = 3; c.soakT = 0; if (p.kind === 'tub') Sound.fx('slip'); }
     if (pay === 0) { say(c, any(SAY.bust), 1.6); float(c.x, 2.5, c.z, 'THEY WON', '#ff8a7a'); Sound.fx('no'); tally(w, 'busts'); return; }
     if (c.guest !== 'sum') { bill(c.x + R(-.4, .4), c.z + .7, pay); Sound.fx('cash'); } else say(c, 'Noted.', 1.4);
-    float(c.x, 2.5, c.z, c.guest === 'sum' ? 'No fine' : '$' + pay, '#8affa0'); tally(w, 'served'); hurt(p, 3);
+    float(c.x, 2.5, c.z, c.guest === 'sum' ? 'No fine' : '$' + pay, '#8affa0'); tally(w, 'served'); if (p) hurt(p, 3); // the altar may have gone down on the first 'I do'
     if (c.guest === 'glenn') { S.freeze = 11; say(c, 'Temporarily.', 2); float(0, 3, -1, 'NOTHING BREAKS. TEMPORARILY.', '#d8c8ff'); }
   }
 
@@ -418,18 +418,18 @@ const HUF = (() => {
   // ---------- the first shift ----------
   const TI = Object.fromEntries(TRAINING.map((t, i) => [t.id, i]));
   function teach(dt) {
-    const T0 = S.teach; if (!T0) return; const me = crew.find(c => c.src === 'p1'); if (!me) { S.teach = null; return; } const st = TRAINING[T0.i], per = (run.per[me.key] || {}); T0.t += dt; let at = null, done = false; const near = (l, f = a => a) => l.slice().sort((a, b) => D(f(a), me) - D(f(b), me))[0];
+    const T0 = S.teach; if (!T0) return; const me = crew.find(c => c.src === 'p1'); if (!me) { S.teach = null; return; } const st = TRAINING[T0.i], hs = crew.filter(isHuman), per = {}, holding = hs.some(c => c.carry.length); for (const h of hs) for (const k in run.per[h.key] || {}) per[k] = (per[k] || 0) + run.per[h.key][k]; T0.t += dt; let at = null, done = false; const near = (l, f = a => a) => l.slice().sort((a, b) => D(f(a), me) - D(f(b), me))[0];
     if (T0.pause > 0) { T0.pause -= dt; FX.arrow.visible = false; return; }
-    if (st.id === 'walk') { T0.walked = (T0.walked || 0) + Math.hypot(me.vx, me.vz) * dt; done = T0.walked > 3.2; }
-    if (st.id === 'grab') { at = near(S.pieces.filter(loose)); done = me.carry.length > 0; }
-    if (st.id === 'place') { if (!me.carry.length && !(per.placed > 0)) { T0.i = TI.grab; return; } at = near(S.slots.filter(s => !s.piece && s.type === 'stn')) || near(S.slots.filter(s => !s.piece)); done = per.placed > 0; }
+    if (st.id === 'walk') { for (const h of hs) h.walked = (h.walked || 0) + Math.hypot(h.vx, h.vz) * dt; const w = Math.max(...hs.map(h => h.walked)); done = hs.every(h => h.walked > 3.2) || (w > 3.2 && (T0.wt = (T0.wt || 0) + dt) > 9); }
+    if (st.id === 'grab') { at = near(S.pieces.filter(loose)); done = holding; }
+    if (st.id === 'place') { if (!holding && !(per.placed > 0)) { T0.i = TI.grab; return; } at = near(S.slots.filter(s => !s.piece && s.type === 'stn')) || near(S.slots.filter(s => !s.piece)); done = per.placed > 0; }
     if (st.id === 'serve') { const lines = S.slots.filter(s => s.q && s.piece && s.q[0]), ready = lines.filter(s => s.q[0].at); if (!T0.stn || !lines.includes(T0.stn) || (!T0.stn.q[0].at && ready.length)) T0.stn = near(ready) || near(lines); const s = T0.stn; if (s) { at = { x: s.x, z: s.z + .9, y: 3.3 }; for (const q of s.q) q.pat = Math.max(q.pat, 8); } done = per.served > 0; }
-    if (st.id === 'cash') { at = near(S.bills); done = me.cash > 0 || per.banked > 0; }
+    if (st.id === 'cash') { at = near(S.bills); done = hs.some(h => h.cash > 0) || per.banked > 0; }
     if (st.id === 'bank') { at = { x: TILL.x, z: TILL.z - .6, y: 2.6 }; done = per.banked > 0; }
     if (st.id === 'tape') { if (!T0.wreck || T0.wreck.state !== 'slot' || (T0.wreck.hp > 66 && !((per.fixed || 0) > T0.fix0))) { T0.wreck = near(S.pieces.filter(p => p.state === 'slot')); if (T0.wreck) { T0.wreck.hp = 20; T0.wreck.jolt = 1; Sound.fx('snap'); T0.fix0 = per.fixed || 0; } } if (T0.wreck) { T0.wreck.hp = Math.max(T0.wreck.hp, 14); at = { x: T0.wreck.x, z: T0.wreck.z, y: 3.1 }; } done = (per.fixed || 0) > (T0.fix0 || 0); }
     if (st.id === 'pump') { if (!T0.low) { T0.low = 1; S.air = Math.min(S.air, .3); T0.p0 = per.pumps || 0; } at = S.prop && { x: S.prop.x, z: S.prop.z - .4, y: 3.1 }; done = (per.pumps || 0) > T0.p0 || !S.prop; }
-    if (st.id === 'move') { if (!T0.cd) { T0.cd = 1; me.cd = 0; } done = me.cd > 0 || (T0.t > .2 && me.inp.move); }
-    if (st.id === 'save') { if (S.ph !== 'collapse') { at = null; if (S.ph === 'open') { FX.arrow.visible = false; return; } } else { at = me.carry.length ? { x: TARP.x, z: TARP.z, y: 2.2 } : near(S.pieces.filter(p => p.state === 'loose')); done = S.saved > 0 && T0.t > 3; } }
+    if (st.id === 'move') { if (!T0.cd) { T0.cd = 1; hs.forEach(h => h.cd = 0); } done = hs.some(h => h.cd > 0 || (T0.t > .2 && h.inp.move)); }
+    if (st.id === 'save') { if (S.ph !== 'collapse') { at = null; if (S.ph === 'open') { FX.arrow.visible = false; return; } } else { at = holding ? { x: TARP.x, z: TARP.z, y: 2.2 } : near(S.pieces.filter(p => p.state === 'loose')); done = S.saved > 0 && T0.t > 3; } }
     T0.at = at; const A = FX.arrow; A.visible = !!at; if (at) { A.position.set(at.x, (at.y || 1.9) + Math.sin(S.time * 5) * .16, at.z); A.rotation.y = Math.atan2(me.x - at.x, me.z - at.z) + Math.sin(S.time * 2) * .3; A.scale.setScalar(1.05); }
     if (S.ph !== 'open' || (!at && st.id !== 'move')) T0.t = Math.min(T0.t, st.id === 'save' ? 99 : 0); // only count time they could have used
     if (!done && S.ph === 'open' && T0.t > 26) done = 'late'; // nobody gets stuck in training
@@ -733,7 +733,7 @@ const HUF = (() => {
       S.hush += real; S.groan = clamp(S.hush, 0, 1);
       if (S.hush < 1.7) dt = real * .16;
       else if (!S.boom) {
-        S.boom = 1; if (S.ph === 'collapse') still('fall', { x: 0, z: -1.6 }, 5.6, 2.1, { h: 1.5, d: 8.6, a: Math.random() < .5 ? .4 : -.4 }); else still('held', { x: 0, z: -1 }, 12, 3.2, { h: 1.9, d: 10.5, a: 0 });
+        S.boom = 1; for (const c of crew) if (c.src != null) Input.buzz(c.src, 1, 700); if (S.ph === 'collapse') still('fall', { x: 0, z: -1.6 }, 5.6, 2.1, { h: 1.5, d: 8.6, a: Math.random() < .5 ? .4 : -.4 }); else still('held', { x: 0, z: -1 }, 12, 3.2, { h: 1.9, d: 10.5, a: 0 });
         if (S.ph === 'collapse') { Sound.fx('snap'); if (S.i === 6) Sound.fx('honest'); Sound.song('salvage'); booth('collapse', true); UI.banner(S.i === 6 ? 'ONE LONG, HONEST NOISE' : 'SAVE THE GOOD STUFF', S.i === 6 ? '' : 'Drag it to the blue tarp'); let k = .05; for (const p of S.pieces.filter(p => p.state === 'slot').sort(() => Math.random() - .5)) { p.fallAt = k; k += R(.12, .5); } }
       }
       if (S.ph === 'holds') {
@@ -752,7 +752,7 @@ const HUF = (() => {
       const ramp = (S.rule === 'air' && S.air <= .02 ? 2.2 : 1) * (1 + pr * 1.0) * (1 + S.i * TUNE.grow) * (S.boost > 0 ? 1.5 : 1);
       if (!cold) {
       S.nextC -= dt * (S.boost > 0 ? 1.8 : 1); if (S.nextC <= 0 && S.t > 6) { if (S.cust.length < 13) customer(); S.nextC = S.surge > 0 ? .7 : S.biz.crowd * .74 / (1 + .13 * (heads() - 1)) * (S.twist === 'rush' ? .62 : 1) * R(.7, 1.25) * (1.1 - pr * .3); if (S.surge > 0) S.surge--; }
-      S.nextInc -= dt * ramp; if (S.nextInc <= 0) { if (S.rule === 'pair' && Math.random() < .28) objector(); else incident(); S.nextInc = S.biz.gap * TUNE.gap * S.mood.gap * R(.75, 1.25) / (1 + .16 * (heads() - 1)); }
+      S.nextInc -= dt * ramp; if (S.nextInc <= 0) { if (S.rule === 'pair' && Math.random() < .28) objector(); else incident(); S.nextInc = S.biz.gap * TUNE.gap * S.mood.gap * R(.75, 1.25) / (1 + .06 * (heads() - 1)); }
       if (!calm()) S.nextG -= dt; if (S.nextG <= 0 && S.t > 12) { S.nextG = R(19, 27); S.gl = (S.gl || []).length ? S.gl : Object.keys(GUESTS).filter(k => !crew.some(c => c.key === k)).sort(() => Math.random() - .5); customer(S.gl.pop()); }
       }
       if (S.freeze <= 0 && !cold) for (const p of S.pieces) if (p.state === 'slot') { hurt(p, dt * TUNE.wear * S.mood.wear * ramp); if (p.fire > 0) { p.fire = S.twist === 'rain' ? Math.max(0, p.fire - dt * .05) : Math.min(1, p.fire + dt * .2); hurt(p, dt * 8.5 * p.fire); if (p.fire > .75 && !p.shot) { p.shot = 1; still('fire', p, 5, .1, { d: 6.4, h: 1.4 }); } if (p.fire > .8 && Math.random() < dt * .16) { const o = S.pieces.filter(q => q.state === 'slot' && !q.fire && q.K.burn && D(p, q) < 3.1)[0]; if (o) { o.fire = .2; Sound.fx('fire'); } } } }
@@ -810,7 +810,7 @@ const HUF = (() => {
   function pickViews() {
     if (!playing()) { put(story, 0, 0, 1, 1); return [story]; }
     if (opts.far) { put(far, 0, 0, 1, 1); return [far]; }
-    const hs = crew.filter(isHuman); if (!hs.length) hs.push(crew[1]); const vs = hs.map(c => { const v = chase[c.key] = chase[c.key] || mkView(c); if (v.c !== c) { v.c = c; v.fresh = true; } return v; }), wide = vw > vh * 1.15;
+    const hs = crew.filter(isHuman).sort((a, b) => UI.seatNo(a.src) - UI.seatNo(b.src)); if (!hs.length) hs.push(crew[1]); /* player one is always on the left */ const vs = hs.map(c => { const v = chase[c.key] = chase[c.key] || mkView(c); if (v.c !== c) { v.c = c; v.fresh = true; } return v; }), wide = vw > vh * 1.15;
     if (vs.length === 1) put(vs[0], 0, 0, 1, 1); else if (vs.length === 2) vs.forEach((v, i) => wide ? put(v, i * .5, 0, .5, 1) : put(v, 0, .5 - i * .5, 1, .5));
     else { if (vs.length === 3) vs.push(far); vs.forEach((v, i) => put(v, (i % 2) * .5, i < 2 ? .5 : 0, .5, .5)); } return vs;
   }
@@ -866,9 +866,9 @@ const HUF = (() => {
   }
   // photo mode: time stops, everybody poses
   const POSES = [[-.2, -.35, -.2, .35, 0, -.5], [-2.8, -.5, -2.8, .5, -.45, -1.1], [-1.5, .5, -1.5, -.5, -.1, -.2], [-2.9, -.2, -.3, .9, -.3, -.6], [-.4, -1.3, -.4, 1.3, .12, .25], [-1.2, .9, -2.7, .3, -.2, -1.1]];
-  const strike = () => { const a = opts.photo; if (!a) return; crew.forEach((c, i) => { const p = c.pup, q = POSES[(lens.pose + (c.src === 'p1' ? 0 : i * 2 + 1)) % POSES.length]; if (c.src !== 'p1' && D(c, a.me) > 7) return; p.arms[0].rotation.set(q[0], 0, q[1]); p.arms[1].rotation.set(q[2], 0, q[3]); p.head.rotation.x = q[4]; if (p.lids) p.lids.rotation.x = q[5]; p.legs.forEach(l => l.rotation.set(0, 0, 0)); p.body.rotation.set(0, 0, 0); p.body.position.set(0, 0, 0); const q0 = p.root.position, m0 = a.me.pup.root.position; p.root.rotation.y = c === a.me ? a.yaw : Math.atan2(m0.x + Math.sin(a.yaw) * a.d - q0.x, m0.z + Math.cos(a.yaw) * a.d - q0.z); }); };
+  const strike = () => { const a = opts.photo; if (!a) return; crew.forEach((c, i) => { const p = c.pup, q = POSES[(lens.pose + (c === a.me ? 0 : i * 2 + 1)) % POSES.length]; if (c !== a.me && D(c, a.me) > 7) return; p.arms[0].rotation.set(q[0], 0, q[1]); p.arms[1].rotation.set(q[2], 0, q[3]); p.head.rotation.x = q[4]; if (p.lids) p.lids.rotation.x = q[5]; p.legs.forEach(l => l.rotation.set(0, 0, 0)); p.body.rotation.set(0, 0, 0); p.body.position.set(0, 0, 0); const q0 = p.root.position, m0 = a.me.pup.root.position; p.root.rotation.y = c === a.me ? a.yaw : Math.atan2(m0.x + Math.sin(a.yaw) * a.d - q0.x, m0.z + Math.cos(a.yaw) * a.d - q0.z); }); };
   const unhide = a => { if (a) { a.gone.forEach(m => m.visible = true); a.gone = []; } };
-  function photoMode(on) { if (!on) { unhide(opts.photo); opts.photo = null; for (const c of [...crew, ...S.cust, S.brick]) if (!(c.away > 0)) c.pup.root.visible = true; if (S.mark) S.mark.m.visible = true; for (const k in chase) chase[k].fresh = true; return; } const me = crew.find(c => c.src === 'p1') || crew[0]; opts.photo = { gone: [], me, yaw: (me.yaw || 0) + .35, up: .5, d: 4.4, y: 1.25 }; lens.pose = 0; strike(); }
+  function photoMode(on, star) { if (!on) { unhide(opts.photo); opts.photo = null; for (const c of [...crew, ...S.cust, S.brick]) if (!(c.away > 0)) c.pup.root.visible = true; if (S.mark) S.mark.m.visible = true; for (const k in chase) chase[k].fresh = true; return; } const me = crew.find(c => c.src === (star || 'p1')) || crew.find(c => c.src === 'p1') || crew[0]; opts.photo = { gone: [], me, yaw: (me.yaw || 0) + .35, up: .5, d: 4.4, y: 1.25 }; lens.pose = 0; strike(); }
   function snapNow() { return print(1600, 1200, .92); }
   function draw(dt) {
     const wet = S.twist === 'rain' && S.ph !== 'title' && S.ph !== 'select', tod = clamp((S.tod || 0) + (wet && S.tod < .5 ? .3 : 0) + (S.ph === 'open' && S.dur ? (1 - S.t / S.dur) * .08 : 0), 0, 1), dk = S.dark > 0 ? .3 : 1;
@@ -962,7 +962,7 @@ const HUF = (() => {
       S.pieces.filter(p => p.state === 'slot' && p.hp < 24 && !p.fire).slice(0, 3).forEach(p => { if (S.fr % 8 < 6) flag(p.x, 2.7, p.z, 'Falling', '#e02a2a', '#fff', 13 * u); });
       for (const c of S.crit) if (!c.leave) flag(c.x, 1.5, c.z, c.kind === 'goat' ? 'Goat' : c.kind === 'spawn' ? 'Spawn' : 'Reedkin', '#e02a2a', '#fff', 13 * u);
       for (const c of S.cust) if ((c.st === 'thief' && c.loot) || c.st === 'eat') flag(c.x, 2.6, c.z, c.st === 'eat' ? 'Desmond' : 'Thief', '#e02a2a', '#fff', 14 * u); else if (c.st === 'object') flag(c.x, 2.7, c.z, 'Objects', '#e02a2a', '#fff', 14 * u);
-      if (S.teach && S.teach.at && me && me.src === 'p1' && !(S.teach.pause > 0)) { const a = S.teach.at, [x, y, d, off] = pt(a.x, 1.6, a.z); if (off) flag(a.x, 1.6, a.z, 'This way', '#ffd24a', '#2a1a3a', 16 * u); }
+      if (S.teach && S.teach.at && me && !(S.teach.pause > 0)) { const a = S.teach.at, [x, y, d, off] = pt(a.x, 1.6, a.z); if (off) flag(a.x, 1.6, a.z, 'This way', '#ffd24a', '#2a1a3a', 16 * u); }
       if (S.boss && S.boss.st !== 'go') flag(DEN.x - 2, .6, DEN.z, 'Grand Organ ' + S.boss.fed + '/' + S.boss.need, '#7a2c22', '#ffe45c', 16 * u);
       if (S.phone && S.phone.st === 'ring') flag(S.phone.x, 1.9, S.phone.z, 'HER', '#ff3a7a', '#fff', 15 * u);
       if (S.dark > 0 && S.gen) flag(S.gen.x, 1.6, S.gen.z, 'Hit the generator', '#ffe45c', '#1c1626', 14 * u);
@@ -980,9 +980,11 @@ const HUF = (() => {
     for (const f of S.floats) { const [x, y, d, off] = pt(f.x, f.y, f.z); if (off || d > 22) continue; const k = clamp(9 / d, .65, 1.3) * u; ox.globalAlpha = clamp(f.t * 2, 0, 1); ox.font = 19 * k + 'px ' + FONT; ox.lineWidth = 5; ox.strokeStyle = '#1c1626'; ox.lineJoin = 'round'; ox.strokeText(f.text, x, y); ox.fillStyle = f.color; ox.fillText(f.text, x, y); ox.globalAlpha = 1; }
     if (!me) return; if (me.phone && me.phone.st === 'talk') { pill('On with HER, one hand free: ' + Math.ceil(me.phone.t), V.rx + V.rw / 2, V.ry + V.rh * .72, '#ff3a7a', '#fff', 15 * u); } const t = me.tgt, key = Input.label(me), cx = V.rx + V.rw / 2;
     if (t && me.stun <= 0) { const tx = t.type === 'stow' ? me.x : t.x; let [x, y, d, off] = pt(tx, t.type === 'grab' || t.type === 'mop' ? .8 : 1.35, t.type === 'stow' ? me.z : t.z); if (off) { x = cx; y = V.ry + V.rh * .62; } x = clamp(x, V.rx + 90, V.rx + V.rw - 90); y = clamp(y, V.ry + 100, V.ry + V.rh - 104); if (me.work > 0 && t.time) ring(x, y - 32 * u, 15 * u, me.prog || 0, '#ffe45c'); ox.lineWidth = 3; pill((key ? key + '  ' : '') + t.label, x, y, '#ffe45c', '#1c1626', 15 * u); }
+    // whose half is this
+    if (views.length > 1 && me.src != null && !opts.photo) { const age = S.tick - (me.hi || S.playAt || 0); if (age < 5.5 && (S.ph === 'build' || me.hi)) { ox.globalAlpha = clamp((5.5 - age) * 2, 0, 1); pill('Player ' + UI.seatNo(me.src) + ': ' + me.hero.name, V.rx + V.rw / 2, V.ry + V.rh * .3, me.hero.color, '#1c1626', 24 * u); ox.globalAlpha = 1; } }
     // name, move, pockets
     const touch = document.body.classList.contains('touch'), fs = 13 * u, y0 = V.ry + V.rh - 24 * u; let x0 = V.rx + 14 + (V.rx > 5 && V.ry + V.rh > vh - 5 && vw <= 1000 ? 102 * clamp(Math.min(vw / 1100, vh / 620), .62, 1.1) : 0); const chip = (s, bg, fg, k) => { ox.font = face(fs); const w = ox.measureText(s).width + fs * 1.8, H = fs * 2.35; patch(x0, y0 - H / 2, w, H, bg, fg, fs * .85); if (k > 0) { ox.save(); ox.beginPath(); ox.roundRect(x0, y0 - H / 2, w, H, fs * .85); ox.clip(); ox.fillStyle = 'rgba(28,22,38,.5)'; ox.fillRect(x0 + w * (1 - k), y0 - H / 2, w * k, H); ox.restore(); } ox.fillStyle = fg; ox.fillText(s, x0 + w / 2, y0 + fs * .12); x0 += w + 10; };
-    if (!touch) chip((me.src === 'p1' ? 'Q  ' : me.src === 'p2' ? 'R-SHIFT  ' : 'X  ') + me.hero.move, me.hero.color, '#1c1626', me.cd / me.hero.cd); if (me.cash || open) chip('$' + me.cash + ' on you', '#fffdf4', me.cash ? '#1f7a36' : '#8a8496', 0); if (me.plates) chip('Plates ' + me.plates, '#26305e', '#fff', 0);
+    if (!touch) chip(Input.label(me, true) + '  ' + me.hero.move, me.hero.color, '#1c1626', me.cd / me.hero.cd); if (me.cash || open) chip('$' + me.cash + ' on you', '#fffdf4', me.cash ? '#1f7a36' : '#8a8496', 0); if (me.plates) chip('Plates ' + me.plates, '#26305e', '#fff', 0);
   }
 
   // ---------- title: a building that should not be standing ----------
@@ -1002,7 +1004,7 @@ const HUF = (() => {
     acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
-    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, bossIn, feed, photoMode, snapNow, strike, lens, still, nextLine, skipScene: pitchNow, seen, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
+    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, bossIn, feed, photoMode, snapNow, strike, lens, still, nextLine, skipScene: pitchNow, hello(c) { c.hi = S.tick; if (chase[c.key]) chase[c.key].fresh = true; }, seen, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
     pause(p) { paused = p; }, get paused() { return paused; },
     start() { size(); titleScene(); last = performance.now(); requestAnimationFrame(frame); }
   };
