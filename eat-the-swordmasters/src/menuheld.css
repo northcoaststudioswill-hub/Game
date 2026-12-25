@@ -483,6 +483,9 @@ body:not([data-big]) .heldgrid .heldwords .word {
     overflow: auto;
     align-content: start;
   }
+  .heldrooms {
+    grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  }
   .heldst .mrow {
     min-height: 44px;
     scroll-margin-top: calc(28vh / var(--ts, 1));

@@ -94,7 +94,6 @@ export function lay(S) {
 }
 const inside = (q, x, z, more = 0) => hyp(x - q.x, z - q.z) < q.r + more;
 const at = (S, k, x, z) => S.wst.find((q) => q.k === k && !q.gone && inside(q, x, z));
-export const onHigh = (S) => !!at(S, 'high', S.p.x, S.p.z);
 // who they think is where, when you have gone quiet in the grass
 export const hidden = (S) => (S.whid && S.whidT > 0.42 ? S.whid : null);
 export function reveal(S) {

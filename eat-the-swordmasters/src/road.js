@@ -28,7 +28,6 @@ export const REGION = {
   deck: { name: 'The Good Ship', sub: 'It is still going, in its way', who: null },
   open1: { name: 'As Far as It Goes', sub: '', who: 'rest' },
 };
-export const SEATOF = Object.fromEntries(Object.keys(REGION).map((k) => [REGION[k].who, k]));
 const BETWEEN = ['back', 'deck'];
 export const LEGS = 3,
   ENDCOL = LEGS * 4 + 1;

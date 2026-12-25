@@ -395,4 +395,3 @@ export const EASEL = {
   look: ['*It is the beach. There is one more person in it than there was the last time you looked.*', '*It is the beach. It is raining in it. It was not raining when they started.*', '*It is the beach. Everybody is in it. There is a gap at the back, with a pencil mark round it.*'],
   put: 'Put yourself in', leave: 'Leave it',
 }; // prettier-ignore
-export const CRAB = { name: 'A crab, with washing', desc: 'It does not want to be followed' };

@@ -1,5 +1,6 @@
 // Every panel and strip that belongs to the ring. ringside.js decides; this draws. The styles are here too, so index.html stays small.
 import { holdOn } from './input.js';
+import { can, give } from './files.js';
 import { MASTERS, BLADES, TECHS, LESSONS, ENEMIES, HUNTER } from './data.js';
 import { INKCOL, RIGS } from './rigs.js';
 import { phrase, match, fusesOf } from './ring.js';
@@ -477,6 +478,10 @@ export class Panels {
             ta.select();
             this.tell('It would not copy by itself. It is all in the box now: copy it from there.');
           }),
+          can() &&
+            sb(id + 'f', 'Save a file', async () =>
+              this.tell((await give('eat-the-swordmasters-fight.txt', f.code, 'Copy it instead: it is the same thing.')) || 'You have it. Paste what is in it into any book.'),
+            ),
           kept
             ? sb(id + 'k', 'Tear out', () => (K.fights.splice(K.fights.indexOf(f), 1), R.keep(), this.openBook()))
             : sb(id + 'k', 'Keep', () => (K.recent.splice(K.recent.indexOf(f), 1), K.fights.unshift(f), (K.fights.length = Math.min(K.fights.length, 30)), R.keep(), this.openBook())),
@@ -717,9 +722,21 @@ export class Panels {
       const r = await copyPicture(s.cv, s.src);
       ms.textContent = r === 'yes' ? 'Copied. Paste it anywhere.' : r === 'page' ? 'Copied, the old way. It will paste into a letter or a document, but not into everything. If it does not, use the picture itself.' : 'It would not copy. Hold or right click the picture itself, and keep it from there.'; // prettier-ignore
     });
+    const sv =
+      can() &&
+      this.btn('mbtn setalt', 'Save it', async () => {
+        const b = Uint8Array.from(atob(s.src.split(',')[1]), (q) => q.charCodeAt(0)),
+          r = await give(
+            'eat-the-swordmasters.png',
+            new Blob([b], { type: 'image/png' }),
+            'Copy it, or hold or right click the picture itself.',
+          );
+        ms.textContent = r === '' ? 'You have it.' : r || 'Hold or right click the picture itself, and keep it from there.';
+      });
     const row = el('div', 'mline');
     row.append(
       hang,
+      ...(sv ? [sv] : []),
       cp,
       this.btn('mbtn setalt', 'Change it', () => this.photoBack()),
     );
@@ -727,7 +744,7 @@ export class Panels {
       el('h2', 'd', s.title || 'Printed'),
       ms,
       row,
-      el('p', 'mnote', 'This page is not allowed to hand you a file, so there is no save button. The picture is the real thing, full size.'), // prettier-ignore
+      el('p', 'mnote', sv ? 'The picture is the real thing, full size.' : 'This page is not allowed to hand you a file, so there is no save button. The picture is the real thing, full size.'), // prettier-ignore
       this.btn('mbtn setalt', 'Done', () => ((A.shot = null), A.close())),
     );
     this.c.A.play('charge');

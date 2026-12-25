@@ -1044,7 +1044,6 @@ class Plank extends Small {
   }
 }
 // ================================================================ Bunting. A mast with a gull's idea of a coat, and a flag for everything
-export const FLAG = { up: null };
 class Bunting extends Small {
   constructor(s) {
     super(s, 1);

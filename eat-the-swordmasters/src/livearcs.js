@@ -1,6 +1,6 @@
 // The stories of the five from above the chair, in the same shape as everybody else's (see the top of talepeople.js). They only come down once the
 // way up past the chair is open, so nothing here is asked for before that. Words only.
-const go = (yes, no = '"Not today."') => ({ go: [yes, no] });
+const go = (yes, no = '“Not today.”') => ({ go: [yes, no] });
 export const LIVEARCS = {
   // ------------------------------------------------------------ the potter, who has never finished one
   clay: [
@@ -12,8 +12,8 @@ export const LIVEARCS = {
         'I might do one, and then be done with it. What should it be?',
         {
           ask: [
-            ['"Something small."', ['I could nearly do that by accident.'], 'small'],
-            ['"Something for somebody."', ['Oh.', 'I had only ever thought of the shape.'], 'gift'],
+            ['“Something small.”', ['I could nearly do that by accident.'], 'small'],
+            ['“Something for somebody.”', ['Oh.', 'I had only ever thought of the shape.'], 'gift'],
           ],
         },
       ],
@@ -33,7 +33,7 @@ export const LIVEARCS = {
       say: [
         'There was air in it. Somebody has to get the air out before you start.',
         'You have to hit it. I have never liked to.',
-        go('"Hold still."'),
+        go('“Hold still.”'),
       ],
       do: { fight: ['clay'], hard: 0.4, name: 'Getting the air out', sub: 'He has never liked to' },
       won: ['*He is quite flat. A bubble comes up, and goes pop.*', 'That has been in there since I was a lad.', 'Do you know, I think that it was a sneeze.'],
@@ -64,8 +64,8 @@ export const LIVEARCS = {
         'I do not know what to wear.',
         {
           ask: [
-            ['"Do you want company?"', ['For NOTHING?', '*She writes you in. She writes: and friend.*'], 'friend'],
-            ['"You will be very good at it."', ['Do you think so? I have only ever done half of it.'], 'good'],
+            ['“Do you want company?”', ['For NOTHING?', '*She writes you in. She writes: and friend.*'], 'friend'],
+            ['“You will be very good at it.”', ['Do you think so? I have only ever done half of it.'], 'good'],
           ],
         },
       ],
@@ -85,7 +85,7 @@ export const LIVEARCS = {
       say: [
         'I would like to lose a minute. People say that it is so restful.',
         'I cannot do it by myself, dear. I always know where it is.',
-        go('"Come here, then."'),
+        go('“Come here, then.”'),
       ],
       do: { fight: ['clock'], hard: 0.4, name: 'Losing a minute', sub: 'She always knows where it is' },
       won: ['It was twenty-one minutes to. It is nineteen minutes to. Where did it GO?', '*You both look under things.*'],
@@ -111,7 +111,7 @@ export const LIVEARCS = {
         'It came up about a hundred years ago. I thought it best not to pull it. It has a bud on it.',
         {
           ask: [
-            ['"What is it?"', ['It has not said. I do not like to press it.'], 'what'],
+            ['“What is it?”', ['It has not said. I do not like to press it.'], 'what'],
             ['Say hello to it', ['*It leans over a bit.*', 'It has never done that for anybody. It has not met anybody.'], 'hello'],
           ],
         },
@@ -147,7 +147,7 @@ export const LIVEARCS = {
         '*It is a flower. It is about as big as your eye. It is brown.*',
         {
           ask: [
-            ['"It is lovely."', ['*He looks to see if you are only saying it. You are not.*', 'It said good morning. In her voice. I never taught it that.'], 'lovely'],
+            ['“It is lovely.”', ['*He looks to see if you are only saying it. You are not.*', 'It said good morning. In her voice. I never taught it that.'], 'lovely'],
             ['Say nothing', ['No. I could not think of anything either.', '*You stand there, the three of you, until it has had enough sun.*'], 'quiet'],
           ],
         },
@@ -174,7 +174,7 @@ export const LIVEARCS = {
         {
           ask: [
             ['Open it for him', ['*It says: “You were very good company today.” It does not say what day.*', '*He has to be wrung out.*'], 'read'],
-            ['"Then keep it."', ['Yes! *He puts it back where it was. He pats it.* It is almost certainly nice.'], 'shut'],
+            ['“Then keep it.”', ['Yes! *He puts it back where it was. He pats it.* It is almost certainly nice.'], 'shut'],
           ],
         },
       ],
@@ -193,7 +193,7 @@ export const LIVEARCS = {
       say: [
         'I would like to be cross. It always comes out as the other thing.',
         'You will have to be horrible. You need not mean it.',
-        go('"Your buttons are wrong."'),
+        go('“Your buttons are wrong.”'),
       ],
       do: { fight: ['onion'], hard: 0.4, name: 'Cross', sub: 'He has never tried it before' },
       won: ['I was FURIOUS! I was absolutely', '*He looks at his hand.*', 'These are not the sad ones. These are SALTIER.'],
@@ -220,8 +220,8 @@ export const LIVEARCS = {
         'Where do I put it?',
         {
           ask: [
-            ['"Use it now."', ['*He sits down.*', 'Is it going? I cannot feel it going.'], 'now'],
-            ['"Keep it for a wet day."', ['*He gets out a pencil. He puts it away.*', 'I will not measure it.'], 'wet'],
+            ['“Use it now.”', ['*He sits down.*', 'Is it going? I cannot feel it going.'], 'now'],
+            ['“Keep it for a wet day.”', ['*He gets out a pencil. He puts it away.*', 'I will not measure it.'], 'wet'],
           ],
         },
       ],
@@ -240,7 +240,7 @@ export const LIVEARCS = {
       say: [
         'I have measured everything there is. Nobody has ever done me.',
         'I do not know where I stop.',
-        go('"Stand up straight."'),
+        go('“Stand up straight.”'),
       ],
       do: { fight: ['joiner'], hard: 0.3, name: 'To length', sub: 'He would like to know where he stops' },
       won: ['*He makes a mark in the sand, with his heel, just where he is.*', 'There. I had always thought that it was further on.'],
@@ -254,7 +254,7 @@ export const LIVEARCS = {
         {
           ask: [
             ['Sit on it', ['*You can see the whole of the stair from here. It is getting on perfectly well.*', 'There is nothing wrong with it, you know.'], 'sat'],
-            ['"What comes after it?"', ['Nothing.', '*He says it like the name of somewhere he had been on holiday.*'], 'none'],
+            ['“What comes after it?”', ['Nothing.', '*He says it like the name of somewhere he had been on holiday.*'], 'none'],
           ],
         },
       ],

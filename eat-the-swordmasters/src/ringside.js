@@ -547,7 +547,4 @@ export class Ringside {
     if (this.on && this.on.k === 'drill') this.yard.keys(i);
     return false;
   }
-  diffName() {
-    return DIFFS[this.c.opt.diff].name.toLowerCase();
-  }
 }

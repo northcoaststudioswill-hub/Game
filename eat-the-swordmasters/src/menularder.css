@@ -1,6 +1,7 @@
 /* the larder (menularder*.js). Only what menu.css has no word for */
 .lardw {
   font-size: clamp(24px, calc(5.1vh / var(--ts, 1)), 50px);
+  white-space: nowrap;
 }
 .lardw i {
   font:
@@ -98,10 +99,9 @@
   background: var(--red);
 }
 .lardpips i.none {
-  background: none;
-}
-button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
-  box-shadow: inset 0 0 0 2px var(--cream);
+  background: currentColor;
+  box-shadow: none;
+  opacity: 0.22;
 }
 .lardsay {
   font-size: 19px;
@@ -174,7 +174,6 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
 @media (max-aspect-ratio: 9/10) {
   .lardw {
     font-size: min(calc(7.2vw / var(--ts, 1)), 34px);
-    white-space: nowrap;
     min-height: 44px;
   }
   .lardw i {
@@ -213,7 +212,6 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
     column-gap: 20px;
   }
   .lardw {
-    white-space: nowrap;
     min-height: 44px;
     font-size: 21px;
   }

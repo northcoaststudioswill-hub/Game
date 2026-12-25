@@ -16,7 +16,7 @@ const SKY = { tide: 'sea', swim: 'weir', abyss: 'night' },
   NAME = { new: 'New hunt', rush: 'Five courses', road: 'Along the coast', short: 'The short way up' },
   SUB = {
     new: '',
-    rush: 'Every master in a row, against the clock',
+    rush: 'One master after another, against the clock',
     road: 'A different sea every time',
     short: 'You start behind the chair',
   },

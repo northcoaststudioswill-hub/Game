@@ -625,6 +625,11 @@ export class Squid extends Rig {
       h.set(0.6, 0.7, -0.5);
       d.set(0.3, 0.05, -1);
       k = 40;
+    } else if (q.bgDown) {
+      // put down behind you, because somebody is being talked to
+      h.set(0.72, 0.62, 0);
+      d.set(0.2, -0.3, -1);
+      k = 9;
     } else if (st === 'reed') {
       h.set(0.2, 0.9, 1.1);
       d.set(0, 0, 1);

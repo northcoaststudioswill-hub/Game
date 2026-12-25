@@ -196,7 +196,7 @@ export function more(X) {
           m.rows(...F.map((f) => m.row('f_' + f.id, f.name, f.note, gave['gave_' + f.id] != null ? `given to ${MASTERS[f.to].name.replace(/^The /, 'the ')}` : null, () => {}))), // prettier-ignore
         );
       if (W.length)
-        box.append(m.h('To wear'), m.rows(...W.map((k) => m.row('w_' + k, WEAR[k] ? WEAR[k].name : `Something of ${X.nameOf(k).replace(/^The /, 'the ')}’s`, WEAR[k] ? WEAR[k].desc : null, null, () => {})))); // prettier-ignore
+        box.append(m.h('To wear'), m.rows(...W.map((k) => m.row('w_' + k, WEAR[k] ? WEAR[k].name : `Something of ${X.nameOf(k).replace(/^The /, 'the ')}’s`.replace('s’s', 's’'), WEAR[k] ? WEAR[k].desc : null, null, () => {})))); // prettier-ignore
       const H = WANTS.filter((w) => (grow().met || {})[w.id] != null);
       if (H.length) box.append(m.h('Wanted, and had'), m.rows(...H.map((w) => m.row('none', w.was || w.t, opened(w.open).name))));
     },

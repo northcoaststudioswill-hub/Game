@@ -383,7 +383,7 @@ export const VISITS = [
     '*It is extremely pleased.*',
   ],
   ['There is somebody sitting on your bottom step. With nine hats.', 'I know them. I have been looking for them as well.', '*It does not say how long.*'], // prettier-ignore
-  ['Are you eating?', { ask: [['"Yes."', ['You are thin.', '*You are not thin. You have never been thin. You are mostly soup.*']], ['"Everybody."', ['Well. As long as it is hot.']]] }], // prettier-ignore
+  ['Are you eating?', { ask: [['“Yes.”', ['You are thin.', '*You are not thin. You have never been thin. You are mostly soup.*']], ['“Everybody.”', ['Well. As long as it is hot.']]] }], // prettier-ignore
   ['I was not going to come today.', 'I thought, let them get on. I got as far as the horizon.', '*It looks at its feet, which are everywhere.*', 'It is further back than it is there. Have you noticed that?'], // prettier-ignore
   ['The one on one leg stands in me every morning. She has never once said thank you.', 'It is very restful.'],
   ['I had a dream that you were small, and I knew where you were.', '*It goes out a little way, and comes in again.*', 'I like this better. I get to see your face.'], // prettier-ignore
@@ -438,7 +438,7 @@ Object.assign(TALK, {
       ['When I was small they told me: the cavalry will come.', 'I looked and looked. In the end I thought, well. It must be me.'], // prettier-ignore
       [
         'You have noticed the saddle.',
-        { ask: [['"Who is it for?"', ['I had it made. In case.', 'I ordered it in a medium.'], 'saddle'], ['"What saddle?"', ['*She looks at you for some time.*', 'You are very kind. It squeaks, I know it does.']]] }, // prettier-ignore
+        { ask: [['“Who is it for?”', ['I had it made. In case.', 'I ordered it in a medium.'], 'saddle'], ['“What saddle?”', ['*She looks at you for some time.*', 'You are very kind. It squeaks, I know it does.']]] }, // prettier-ignore
       ],
       [
         'Somebody dropped a spoon this morning and I was THERE.',
@@ -487,7 +487,7 @@ Object.assign(TALK, {
       ],
       [
         'Forty years is a long time to think.',
-        { ask: [['"Perhaps he moved."', ['*He takes his glass out, and polishes it, and puts it back in.*', 'Yes. Yes, I expect he had to move.'], 'moved'], ['"Perhaps it was lost."', ['In the post?', '*He is very quiet.*', 'It is what I tell people. I had not thought that it might be true.'], 'lost']] }, // prettier-ignore
+        { ask: [['“Perhaps he moved.”', ['*He takes his glass out, and polishes it, and puts it back in.*', 'Yes. Yes, I expect he had to move.'], 'moved'], ['“Perhaps it was lost.”', ['In the post?', '*He is very quiet.*', 'It is what I tell people. I had not thought that it might be true.'], 'lost']] }, // prettier-ignore
       ],
       ['One of the reedlings has asked me to teach it to write. It has written “ELBOW”.', 'I have had it framed.'],
       ['I happen to have one left over. You need only lick it.', 'You will find that everything tastes of glue for a bit.', { gift: 'stamp' }], // prettier-ignore
@@ -521,7 +521,7 @@ Object.assign(TALK, {
       ['People used to come for the week. Buckets. Sand in the beds.', 'Then the sea came up a bit and it was only the ones who had missed the boat.', 'I liked those best. They were so pleased to see a light on.'], // prettier-ignore
       [
         'They always say they will write.',
-        { ask: [['"Did they?"', ['There was one. It said: thank you for the egg.', 'It is over the fireplace. Do not look at it, I shall be embarrassed.'], 'egg'], ['"I will write."', ['*The curtain moves.*', 'You live forty feet away.', 'You may put it through the door.'], 'willwrite']] }, // prettier-ignore
+        { ask: [['“Did they?”', ['There was one. It said: thank you for the egg.', 'It is over the fireplace. Do not look at it, I shall be embarrassed.'], 'egg'], ['“I will write.”', ['*The curtain moves.*', 'You live forty feet away.', 'You may put it through the door.'], 'willwrite']] }, // prettier-ignore
       ],
       ['Somebody came in the night. I heard the stairs. I did not say anything. In the morning there was a pair of sandals on the mat, side by side.', 'Nobody has the room at the back now. I leave the lamp on.'], // prettier-ignore
       ['You will want this. It is the good soap. I had been keeping it for a guest.', { gift: 'soap' }],

@@ -152,7 +152,7 @@ export const COAST = {
     down: 'So this was it. This was what I was coming for. I am glad it was a fight, and not something I could have missed.',
     eat: 'You keep hearing hooves. It is only your heart. It would like it known that it is on its way.',
     spare:
-      '"If you ever need somebody," she says. She waits. You say that you might, on Thursday. She has to go and stand somewhere else for a while.',
+      '“If you ever need somebody,” she says. She waits. You say that you might, on Thursday. She has to go and stand somewhere else for a while.',
     strings: [
       { range: 30, w: 2.2, steps: [{ pre: 3.2, gallop: 11.5, shape: line(8.6, 1.5), charge: 1, dmg: 15, rec: 0.75 }] },
       {
@@ -212,7 +212,7 @@ export const COAST = {
     down: 'Game, I think. I had the next nine written out. Would you like them? No. No, of course. You would only have to answer.',
     eat: 'Forty years of letters, folded very small. They all begin the same way. Your arm keeps trying to finish one.',
     spare:
-      'You write to him. It takes all evening, because you have to go round to his side to post it. He reads it with his back to you. "Well," he says, "they were bound to write in the end."',
+      'You write to him. It takes all evening, because you have to go round to his side to post it. He reads it with his back to you. “Well,” he says, “they were bound to write in the end.”',
     strings: [
       { range: 30, w: 3, steps: [{ pre: 0.55, rally: { n: 1, v: 8.2 }, dmg: 7.5, rec: 0.8 }] },
       { range: 4.4, w: 2, steps: [{ pre: 0.42, shape: arc(4.0, 2.3), dmg: 10, rec: 0.12 }, { pre: 0.34, shape: disc(1.9), leap: 1, across: 1, dmg: 8, rec: 0.7 }] }, // prettier-ignore

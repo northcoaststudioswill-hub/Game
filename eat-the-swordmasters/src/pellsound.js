@@ -26,4 +26,3 @@ export function make(A, id, o = {}) {
   for (const [k, at, q] of SOUND[id] || []) A.play(k, { ...q, ...o, ...(at ? { at: (o.at || 0) + at } : {}) });
 }
 // three rooms for it to be in: on the stair it hops along, at home it is thinking
-export const HOMETUNE = 'plhome';

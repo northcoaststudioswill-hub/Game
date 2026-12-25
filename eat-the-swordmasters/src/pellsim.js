@@ -1146,11 +1146,4 @@ export class PellSim extends Sim {
   }
 }
 // what somebody weighs out as, for the save and for the start of a fight
-export const pellBody = (p) => ({
-  hp: Math.ceil(p.hp),
-  max: p.max,
-  whet: p.whet || 0,
-  curse: p.curse || 0,
-  pell: mendPell(p.pell),
-});
 void F;

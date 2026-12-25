@@ -179,7 +179,7 @@ export const ARC = {
       'I forgot everything. I stood there. And someone in the front said, take your time, dear.',
       'So I took it. It was mine, apparently. It had been the whole while.',
     ],
-    ['I have had a notice. It is one word. The heron wrote it.', '"Standing."', 'I cannot tell you. I have been up since four.'],
+    ['I have had a notice. It is one word. The heron wrote it.', '“Standing.”', 'I cannot tell you. I have been up since four.'],
     [
       'They asked me who I am playing, in the evenings, when I bring the cups back.',
       'I said: nobody.',
@@ -332,7 +332,7 @@ export const GIVE = {
     '*It is the spoon.*',
     give(
       'Give it back',
-      ['I heard it land. I thought: well, that is somebody who will never like me.', '*They are both hands round it.*', 'You brought it all the way up.'],
+      ['I heard it land. I thought: well, that is somebody who will never like me.', '*They have both hands round it.*', 'You brought it all the way up.'],
       ['Yes. It is yours. It is the least I could do. I mean that it is the least I did.'],
       'spoon',
     ),
@@ -490,7 +490,7 @@ export const LATELY = {
     { id: 'dry', if: (l) => l.dry >= 3, say: (l) => [`There were ${num(l.dry)} rooms where nobody could find you.`, '2:We do that to each other. It is a good game, until you are the one that is left.'] },
   ],
   puppet: [
-    { id: 'by', if: got, say: (l) => [`I heard that ${WHO[l.by]} got you! I am going to have a WORD with it!`, '2:He has been practising the word, dear. It is "Oi".'] },
+    { id: 'by', if: got, say: (l) => [`I heard that ${WHO[l.by]} got you! I am going to have a WORD with it!`, '2:He has been practising the word, dear. It is “Oi”.'] },
     { id: 'top', if: (l) => l.how === 'won', say: () => ['You went to the TOP! Again! Is it still THERE?', '2:He worries, dear. About it being left up there on its own.'] },
   ],
   lamp: [
@@ -516,7 +516,7 @@ export const NAG = {
   reed: ['That thing I said. I am not waiting for it.', 'I am standing here. It is different.'],
   toad: [
     'There is no hurry about that other matter.',
-    '*He has written "no hurry" on a stone, and has put it where you will see it.*',
+    '*He has written “no hurry” on a stone, and has put it where you will see it.*',
   ],
   abbot: [
     'I asked you for something, a while ago. I have been thinking about how I put it.',
@@ -585,7 +585,7 @@ export const MORE = [
       ['thread', 'Stand against the post. We are writing down how tall everyone is.'],
       ['reed', 'With the leg, or without?'],
       ['lamp', 'I am different heights.'],
-      ['thread2', 'We have put you down as "evening".'],
+      ['thread2', 'We have put you down as “evening”.'],
     ],
   },
   {

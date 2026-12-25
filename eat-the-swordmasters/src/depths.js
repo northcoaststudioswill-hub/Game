@@ -909,12 +909,6 @@ export class Depths {
   dispose() {
     this.undress();
   }
-  tideRow() {
-    const T = this.T;
-    return this.after()
-      ? [['The water', T.done ? `${T.done} of ${MAXTIDE}: ${TIDES[T.done - 1].name.toLowerCase()}` : 'has started to rise', 1]]
-      : [];
-  }
 }
 export { GLY };
 // the one from upstairs, open handed this time

@@ -1336,6 +1336,7 @@ export class Sim {
   }
   damage(d, a, blocked) {
     const p = this.p;
+    if (this.state === 'clear') return; // it is over, and whatever was still in the air is not going to change that
     d = Math.max(1, Math.round(d * (this.mercy ?? 1) * (1 + 0.12 * (p.curse || 0)) * (p.mut.thin ? 1.25 : 1)));
     p.hp -= d;
     this.stats.hurt += d;
