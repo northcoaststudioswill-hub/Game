@@ -1,9 +1,23 @@
 // What the front of the game says. Everything here has to be true.
-export const VERSION = '1.2';
+export const VERSION = '1.3';
 // ---- THE MAKER'S NAME GOES BETWEEN THESE QUOTES. While there is nothing there, the game says nothing about it.
 export const MAKER = '';
 // newest first. what: short lines, one thing each
 export const NEWS = [
+  {
+    v: '1.3',
+    name: 'Passing through',
+    what: [
+      'People who live a long way off turn up early, on their way somewhere. You can beat them. You will have to go and find them to eat them.',
+      'If you are good at this, the masters have heard. They wait less, and they notice when you always do the same thing.',
+      'If it is going badly, help comes sooner, and does not mention it.',
+      'The coast has a proper map, with a tide in it. The tide has a stair in it.',
+      'At the end of a hunt you see all of it again, and who is still there.',
+      'What comes of a choice is said on your way to the next thing, instead of stopping you.',
+      'Somebody who would rather not read can skip the story. It is in Options.',
+      'The lesson could leave you alone in a room with nothing to do. It does not any more.',
+    ],
+  },
   {
     v: '1.2',
     name: 'Somewhere to stand',

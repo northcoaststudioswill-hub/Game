@@ -15,9 +15,9 @@ what it is; make it deeper, richer and better made. He plays on a computer and i
 7. One self-contained `dist/index.html`: no external requests, no alert/confirm/prompt, audio and fullscreen only after a click, localStorage in try/catch. Old saves (`eat-the-swordmasters.v1`) must keep loading: add fields, never rename.
 8. Everything works with keyboard and mouse, gamepad, and touch, at 390x844, 740x360 and 1280x720. Tap targets 44px, no text under 13px.
 
-## Where it is: 1.2
+## Where it is: 1.3
 
-Eight floors, eleven swords, seventeen masters, a story in ten chapters, since 1.1 a second game inside it, and since 1.2 menus made of the same stuff as the rest. The owner has said "keep going" throughout. What he has said before outranks anything below:
+Eight floors, eleven swords, seventeen masters, a story in ten chapters, since 1.1 a second game inside it, and since 1.2 menus made of the same stuff as the rest, and since 1.3 a stair that pushes back and people passing through it. The owner has said "keep going" throughout. What he has said before outranks anything below:
 
 - What he loves most is "the swords and how they hit". Never dull it.
 - The hero should be "really slimy", and is. Any new limb, on anybody, has to be as good as the hero's: he hates amateur bodies, arms and shoulders above all.
@@ -35,6 +35,13 @@ Eight floors, eleven swords, seventeen masters, a story in ten chapters, since 1
 
 1.2 is the menus, and they came in four pieces as well: `menufront/play/hunt/saves/first/credits` and `front*` (before you start), `menularder*` (what you have met),
 `menuheld/stair/tower/shore/over` (in the middle and afterwards), `menusets/opts/pads/how/yard/marks/records/cards/bout` (learning and choosing). All of them stand on `menu.js`.
+
+1.3 came in three: `hardhand.js` (`hard*` fields: how much of a name you have, and what is done about it), `pace*.js` (late masters turning up early, and nothing stopping you that need not), and
+`menulast.*` with `menucoast.js` (the last of the old pages). How to measure all of it is `test/whole.mjs`, which plays whole lives: whoever is average should fall three to eight times in two hours,
+meet two or three of the late masters before a first ending, and not go much more than six minutes with nothing new.
+
+Timing the page in Firefox: a script run by its driver lives in a sandbox, and a global it sets is not one the game can see. Put it in the page as a `<script>`, or you will time something else. All three engines
+take the same time over a frame.
 
 What went wrong when four branches met before, so do not repeat it:
 
@@ -54,7 +61,7 @@ Replays: a fight is its start and what was pressed.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: about 1450 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
+`node test/all.mjs` must pass before you finish: about 1580 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 
