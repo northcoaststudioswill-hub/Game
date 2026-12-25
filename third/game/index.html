@@ -5,11 +5,29 @@
 <title>Salt</title>
 <meta name="claude:search" content="Salt is a 3D action platformer played in the browser. You skate across a white salt plain under a red sun, cutting a line in the ground. Close the line into a loop and the ground inside rises under you or drops what stood on it, while something that runs like you follows your line. Keyboard, gamepad and touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="./src/ui/ui.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#e9e4dc;touch-action:none;overscroll-behavior:none}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#e9e4dc;touch-action:none;overscroll-behavior:none}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* first paint: one red line being drawn into a circle, and someone on it. CSS transforms only, so she keeps moving while the page is busy. (Echo) */
+#boot{position:fixed;inset:0;z-index:50;background:#f3eee8;transition:opacity 1s;color:#120d0f;font:500 18px/1.4 'Arial Narrow',Arial,sans-serif}#boot.out{opacity:0;pointer-events:none}#boot .c{position:absolute;left:50%;top:50%;width:min(64vh,76vw);aspect-ratio:1;transform:translate(-50%,-50%) scaleY(.42)}#boot svg{width:100%;height:100%;overflow:visible;display:block}#boot circle{fill:none;stroke:#c4120e;stroke-width:1.6;transition:stroke-dashoffset .6s linear}#boot .r{position:absolute;inset:0;animation:br 4.2s linear infinite;will-change:transform}@keyframes br{to{transform:rotate(360deg)}}#boot .r i{position:absolute;left:50%;top:0;width:4.2%;height:4.2%;margin:-2.1% 0 0 -2.1%;border-radius:50%;background:#120d0f}
+#boot p{position:absolute;left:0;right:0;bottom:7vh;margin:0;text-align:center}#boot button{font:inherit;border:0;background:#120d0f;color:#f3eee8;padding:.4em 1.2em;margin-top:.6em}@media (prefers-reduced-motion:reduce){#boot .r{animation:none}}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh.js"}}</script>
 </head>
 <body>
+<div id="boot"><div class="c"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 50 50)"/></svg><div class="r"><i></i></div></div><p>0</p></div>
+<script>
+// Honest progress: 60% is code that has really arrived, the rest is the game's own boot:progress, and the circle closes only when a real frame has been drawn.
+(function () {
+  var el = document.getElementById('boot'), c = el.querySelector('circle'), t = el.querySelector('p'), best = 0, got = 0, step = 0, bytes = 0, files = 0, TOTAL = 2700000, FILES = 45, over = false;
+  function mix() { p(.6 * got + .4 * step); }
+  function p(v) { if (over || v <= best) return; best = v; c.setAttribute('stroke-dashoffset', 100 - 100 * v); t.textContent = Math.round(v * 100); }
+  function fail(m) { if (over) return; over = true; t.innerHTML = m + '<br><button>Try again</button>'; t.querySelector('button').onclick = function () { location.reload(); }; }
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (/\.(js|css)(\?|$)/.test(e.name)) { files++; bytes += e.decodedBodySize || 0; } }); got = Math.max(got, Math.min(1, bytes ? bytes / TOTAL : files / FILES)); mix(); }).observe({ type: 'resource', buffered: true }); } catch (e) { }
+  window.__boot = { step: function (v) { got = 1; step = Math.max(step, Math.min(.98, (v - .3) / .65)); mix(); }, fail: fail, done: function () { p(1); over = true; clearInterval(iv); setTimeout(function () { el.className = 'out'; }, 650); setTimeout(function () { el.remove(); }, 1750); } };
+  var g = document.createElement('canvas'); if (!g.getContext('webgl2')) fail('Salt needs WebGL 2, and this browser does not offer it.');
+  addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') fail('The download stopped before it was finished.'); }, true);
+  var iv = setInterval(function () { if (window.G && G.errors && G.errors.some(function (x) { return /^boot failed/.test(x); })) fail('Something went wrong while starting.'); }, 1000);
+})();
+</script>
+<link rel="stylesheet" href="./src/ui/ui.css">
 <canvas id="view"></canvas>
 <div id="ui"></div>
 <script type="module" src="./src/main.js"></script>

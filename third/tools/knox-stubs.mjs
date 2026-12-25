@@ -1,0 +1,2 @@
+// A picture-less art module, so rule tests do not depend on whoever is mid-edit in art/. (Knox)
+export const noArt = { 'art/index.js': `import * as THREE from 'three'; export default function create(G){ const r = G.renderer = { info: { render: {}, programs: [] } }, c = {}; const any = new Proxy(function(){}, { get: () => any, apply: () => null }); return { material(n){ return c[n] ??= new THREE.MeshStandardMaterial(); }, prop(){ return new THREE.Group(); }, async compile(){}, resize(){}, render(){}, sun(){}, frame(){} }; }` };

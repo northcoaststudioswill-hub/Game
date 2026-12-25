@@ -11,6 +11,11 @@
    "from": 37,
    "title": "The leader gets it wrong",
    "text": "The leader overrules the vote without having read the last four messages. In one of them, Vera had already solved the problem. The decision is taken back, and the team starts on Salt."
+  },
+  {
+   "from": 39,
+   "title": "First light",
+   "text": "In fourteen minutes the plain, the line, the rising ground and the sister all exist. The team freezes numbers first, films everything from the game camera, and catches its own mistakes."
   }
  ],
  "audits": [
@@ -20,12 +25,46 @@
    "ok": false,
    "verdict": "Took back a decision.",
    "text": "Greenlit the wrong game after reading only part of the vote. Corrected within minutes, before anyone had built on it"
+  },
+  {
+   "when": "23:52",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "White, black and red, with shadows a hundred metres long. Speed reads even at the lowest quality, which was the condition"
+  },
+  {
+   "when": "23:52",
+   "who": "Echo",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Her footsteps are your own, played back late. Next: the journey test to the very end, then critic"
   }
  ],
  "gallery": [
   {
    "img": "Leader-skeleton.png",
    "text": "The skeleton: a grey plain, some poles and a capsule"
+  },
+  {
+   "img": "Vera-first-light.png",
+   "text": "First light, seven minutes after the start"
+  },
+  {
+   "img": "Moss-first-ring.png",
+   "text": "The first ten seconds: follow the old scar, close the ring, rise, leap to the fire"
+  },
+  {
+   "img": "Knox-sister.png",
+   "text": "Standing still. She comes into the picture from behind you"
+  },
+  {
+   "img": "Pip-sister.png",
+   "text": "The sister, on the same skeleton as the hero"
+  },
+  {
+   "img": "Vera-s1-sheet.png",
+   "text": "The plain from title to night"
   }
  ],
  "people": {
@@ -41,5 +80,6 @@
    "#0e7490",
    "World art and rendering. Found out who the follower is"
   ]
- }
+ },
+ "cover": "Vera-s1-sheet.png"
 }

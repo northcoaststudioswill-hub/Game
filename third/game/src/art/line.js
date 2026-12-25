@@ -1,0 +1,20 @@
+// The cut: a red line lying in the crust, never thinner than a couple of pixels, and a low blade of salt standing out of it.
+import * as THREE from 'three';
+import { U } from './light.js';
+const MAX = 3000;
+export function createLine(G) {
+  const pos = new Float32Array(MAX * 4 * 3), dir = new Float32Array(MAX * 4 * 3), info = new Float32Array(MAX * 4 * 4), idx = new Uint32Array(MAX * 12), g = new THREE.BufferGeometry(), D = THREE.DynamicDrawUsage;
+  const aP = new THREE.BufferAttribute(pos, 3).setUsage(D), aD = new THREE.BufferAttribute(dir, 3).setUsage(D), aI = new THREE.BufferAttribute(info, 4).setUsage(D), ix = new THREE.BufferAttribute(idx, 1).setUsage(D); g.setAttribute('position', aP); g.setAttribute('aD', aD); g.setAttribute('aI', aI); g.setIndex(ix); g.setDrawRange(0, 0);
+  const m = new THREE.ShaderMaterial({ fog: false, side: THREE.DoubleSide, uniforms: { ...U }, vertexShader: `attribute vec3 aD; attribute vec4 aI; varying vec4 v; varying vec3 w; void main() { vec3 p = position; float d = distance(p, cameraPosition), wide = max(.13, d * .0042) * aI.z; v = aI; if (aI.x < .5) p += aD * aI.y * wide; else { p.y += aI.y * (.18 + .30 * fract(sin(aI.w * 12.7) * 43.7)) * aI.z; p += aD * (fract(sin(aI.w * 7.1) * 91.3) - .5) * .10; } w = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); gl_Position.z -= .0005 * gl_Position.w; }`,
+    fragmentShader: `varying vec4 v; varying vec3 w; uniform vec3 uRed, uLit, uShade; void main() { vec3 c = uRed; if (v.x > .5) { c = mix(uRed * .85, vec3(.93, .80, .76) * uLit, smoothstep(.45, .95, v.y)); } else c = mix(uRed * 1.05, uRed * .62, smoothstep(.0, .5, .5 - abs(v.y) * .5)); gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}` });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.name = 'cut';
+  // the shape about to close, laid on the ground as thin red
+  const pv = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#c41a14', transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide, fog: false })); pv.frustumCulled = false; pv.visible = false; pv.renderOrder = 3; pv.name = 'preview';
+  return { mesh, preview: pv, frame() {
+    const L = G.line, P = L?.points || [], n0 = Math.max(0, P.length - MAX + 2), T = G.time.t; let k = 0, q = 0, s = 0;
+    for (let i = n0; i < P.length && k < MAX - 1; i++) { const p = P[i], a = P[Math.max(n0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; let dx = b.x - a.x, dz = b.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i > n0) s = i; const age = Math.min(1, (T - (p.t ?? 0)) * 5 + .15), y = p.y + .03; for (let j = 0; j < 4; j++) { const o = (k * 4 + j); pos[o * 3] = p.x; pos[o * 3 + 1] = y; pos[o * 3 + 2] = p.z; dir[o * 3] = -dz; dir[o * 3 + 1] = 0; dir[o * 3 + 2] = dx; info[o * 4] = j < 2 ? 0 : 1; info[o * 4 + 1] = j === 0 ? -1 : j === 1 ? 1 : j - 2; info[o * 4 + 2] = age; info[o * 4 + 3] = Math.round((p.x * 3.1 + p.z * 7.7) * 10) % 977; }
+      if (i > n0 && !p.gap && !p.brk && !p.air && !P[i - 1].air) { const A = (k - 1) * 4, B = k * 4; for (const o of [0, 2]) { idx[q++] = A + o; idx[q++] = A + o + 1; idx[q++] = B + o + 1; idx[q++] = A + o; idx[q++] = B + o + 1; idx[q++] = B + o; } } k++; }
+    void s; for (const [a, c] of [[aP, k * 12], [aD, k * 12], [aI, k * 16], [ix, q]]) { a.clearUpdateRanges(); a.addUpdateRange(0, c); a.needsUpdate = true; } g.setDrawRange(0, q);
+    const R = L?.preview, on = R && R.k > .02 && P.length > 4; pv.visible = !!on; if (on) { const S = [], st = Math.max(1, Math.floor((R.to - R.from) / 60)); for (let i = R.from; i <= R.to && i < P.length; i += st) S.push(new THREE.Vector2(P[i].x, P[i].z)); let t = []; try { t = THREE.ShapeUtils.triangulateShape(S, []); } catch { } const v = []; for (const f of t) for (const i of f) v.push(S[i].x, G.ground.height(S[i].x, S[i].y) + .10, S[i].y); pv.geometry.dispose(); pv.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); pv.material.opacity = .06 + .28 * R.k; }
+  } };
+}

@@ -25,11 +25,23 @@ export function createGame(G) {
       if (game.state !== 'playing') return; game.stats.deaths++; const p = G.player, s = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.lastState || 'skate' };
       (G.save.data.statues ??= []).push(s); if (G.save.data.statues.length > 24) G.save.data.statues.shift(); G.save.write(); game.setState('dead'); game._respawn = 3.2; G.events.emit('statue', { pos: p.pos.clone(), s });
     },
-    finish() { const b = G.save.data.best; b.done = true; b.time = Math.min(b.time || 1e9, game.stats.time); G.save.write(); game.setState('ending'); G.events.emit('ending', { stats: game.stats }); },
+    finish() { const b = G.save.data.best; G.save.data.run = null; b.done = true; b.time = Math.min(b.time || 1e9, game.stats.time); G.save.write(); game.setState('ending'); G.events.emit('ending', { stats: game.stats }); },
+    // ---- go on later (Echo): saved at every fire and whenever a walker lies down. The ground you made stays made.
+    restoring: false,
+    saveRun() { if (game.levelId !== 'plain' || game.restoring || !['playing', 'cutscene'].includes(game.state)) return; G.save.data.run = { v: 1, cp: [cp.pos.x, cp.pos.y, cp.pos.z, cp.yaw], stats: JSON.parse(JSON.stringify(game.stats)), ground: G.ground.save?.() }; G.save.write(); },
+    async resume(run = G.save.data.run) {
+      if (!run) return game.load('plain'); await game.load('plain', { keepState: true }); game.restoring = true;
+      try {
+        G.ground.load?.(run.ground); const names = ['table', 'heron', 'rib']; for (const n of run.stats.walkers) G.foes.fell?.(names.indexOf(n));
+        game.stats = Object.assign(fresh(), JSON.parse(JSON.stringify(run.stats))); game.sun = 1 - run.stats.walkers.length * .3; cp.pos.set(run.cp[0], Math.max(run.cp[1], G.ground.height(run.cp[0], run.cp[2]) + .05), run.cp[2]); cp.yaw = run.cp[3]; G.player.teleport(cp.pos, cp.yaw); G.time.freeze = 0; G.cam?.snap?.();
+      } finally { game.restoring = false; }
+      G.events.emit('sun', { v: game.sun }); G.events.emit('resume', { run }); game.setState('playing');
+    },
     step(dt) {
       if (game.state === 'playing') game.stats.time += dt;
       if (game.state === 'dead' && (game._respawn -= dt) <= 0) { G.player.teleport(cp.pos, cp.yaw); G.player.revive(); G.cam?.snap?.(); game.setState('playing'); G.events.emit('player:respawn', {}); }
     },
   };
+  for (const e of ['fire', 'walker:down']) G.events.on(e, () => game.saveRun());
   return game;
 }
