@@ -44,7 +44,9 @@ export class Mover {
   get H() { return HELP[this.help] || HELP.some; }
   get pos() { return this.P.body.pos; }
   /** The height map she is in: the plaza's or the Low Water's. */
-  get F() { return this.W.fieldAt(this.pos.x); }
+  get F() { return this.W.fieldAt(this.pos.x, this.pos.z); }
+  /** Indoors, where there's a ceiling; the inside of a clock tower is another matter (tower/). */
+  get shut() { return this.pos.x > 400 && !this.F.tower; }
   /** How high she is over the street there. */
   get up() { const p = this.pos; return p.y - this.F.base(p.x, p.z); }
   /** On a roof, a wall or in the air: not somewhere to talk to people. */
@@ -69,7 +71,7 @@ export class Mover {
   begin(dt, input, ctx) {
     const P = this.P, p = this.pos;
     // whatever goes wrong, there's ground: back to the last she stood on
-    if (P.state === 'free' && !this.mode && P.moving && p.x < 400 && this.up > -0.5 && (this.aloft || this.W.inWalkable(p.x, p.z, 0.1))) (this.firm ||= V()).copy(p); else if (this.mode && p.y < this.F.base(p.x, p.z) - 7 && this.firm) { const q = this.firm; P.state = 'free'; this.reset(); p.copy(q); this.aloft = this.up > 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); P.body.play('idle', { fade: 0 }); P.game.cam.cur = null; }
+    if (P.state === 'free' && !this.mode && P.moving && !this.shut && this.up > -0.5 && (this.aloft || this.W.inWalkable(p.x, p.z, 0.1))) (this.firm ||= V()).copy(p); else if (this.mode && p.y < this.F.base(p.x, p.z) - 7 && this.firm) { const q = this.firm; P.state = 'free'; this.reset(); p.copy(q); this.aloft = this.up > 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); P.body.play('idle', { fade: 0 }); P.game.cam.cur = null; }
     if (this.last && (Math.hypot(p.x - this.last.x, p.z - this.last.z) > 3 || (this.mode && P.state !== 'move'))) { if (P.state === 'move') P.state = 'free'; this.reset(); }
     if (P.state === 'move' && !this.mode) { P.state = 'free'; }
     if (!(this.mode === 'act' && this.act.t > this.act.T * 0.4)) this.buffer = Math.max(0, this.buffer - dt); /* (a press in the second half of something waits for the end of it) */ this.noT = Math.max(0, this.noT - dt); this.noFront = Math.max(0, (this.noFront || 0) - dt); this.turning = Math.max(0, (this.turning || 0) - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt); this.cool = Math.max(0, (this.cool || 0) - dt);
@@ -101,10 +103,10 @@ export class Mover {
     const P = this.P, p = this.pos, W = this.W, F = this.F, yaw = P.body.yaw;
     if (this.barQ > 0) { this.barQ -= dt; if (run && this._barAhead(yaw)) { const q = this.plan(yaw, sp, true); if (q?.r.bar) { this.barQ = 0; this._launch(q); return true; } } if (this.barQ <= 0) this.buffer = 0.05; } // pressed a little early for a bar: now, or else a plain leap
     if (this.frontQ > 0) { this.frontQ -= dt; if (m < 0.4 || Math.abs(wrap(want - yaw)) > 1) this.frontQ = 0; else { const f = this._front(yaw, true); if (f) { this.frontQ = 0; return this._scaleOn(f); } } } // pressed on the way to a house: she waits till she's there
-    if (!this.aloft && this.F.loose.length && p.x < 400) { const h = this.F.floor(p.x, p.z, p.y); if (h > this.F.base(p.x, p.z) + 0.05 && this.F.looseAt(p.x, p.z, h)) this.aloft = true; } // up on to the first of something
+    if (!this.aloft && this.F.loose.length && !this.shut) { const h = this.F.floor(p.x, p.z, p.y); if (h > this.F.base(p.x, p.z) + 0.05 && this.F.looseAt(p.x, p.z, h)) this.aloft = true; } // up on to the first of something
     if (!this.aloft) {
       const nx = p.x, nz = p.z; W.resolve(p, P.radius); this.narrow = false;
-      if (p.x > 400) { this.buffer = 0; return false; }
+      if (this.shut) { this.buffer = 0; return false; }
       if (this.buffer > 0) { this.buffer = 0; return this.leap(m > 0.3 ? want : yaw, m, run, sp); }
       if (run && m > 0.6 && Math.abs(wrap(want - yaw)) < 0.6) { void nx; void nz; return this._flow(yaw, sp); }
       return false;
@@ -180,7 +182,7 @@ export class Mover {
     const plan = this.plan(yaw, Math.max(sp, m > 0.3 ? 2.1 : 0), true), held = plan && (plan.r.bar || plan.r.pole || plan.r.on);
     if (held) { this._launch(plan); return true; }
     // no run at it, and a long way down: over the edge, and hang
-    if (this.aloft && !run && edge < 0.85 && this.up > 2.3 && !(plan?.gap && m > 0.3 && p.y - plan.r.h < 1.6) && this._lower(yaw)) return true;
+    if (this.aloft && !run && edge < 0.85 && this.up > 2.3 && !(F.tower && m > 0.3) /* (in there, forward is forward) */ && !(plan?.gap && m > 0.3 && p.y - plan.r.h < 1.6) && this._lower(yaw)) return true;
     // a little early: at the edge, then, unless this is already a good leap to somewhere she can stand
     if (run && edge < this.H.wait && edge > 0.3 && !(plan?.gap && !plan.r.grab && !plan.r.climb && plan.r.firm !== false && p.y - plan.r.h < 1.6)) { this.queue = 0.12 + edge / Math.max(2.5, sp); return false; }
     // at a wall, along it or straight at it
@@ -523,7 +525,7 @@ export class Mover {
   /* ------------------------------------------------------------ what the button would do */
 
   look() {
-    const P = this.P; if (P.state !== 'free' || this.mode || this.pos.x > 400) return (this.hint = null);
+    const P = this.P; if (P.state !== 'free' || this.mode || this.shut) return (this.hint = null);
     const yaw = P.body.yaw, p = this.pos, c = this._climbAt(yaw, 1.15, 0.15), names = { ladder: 'Climb', rungs: 'Climb', pipe: 'Climb the pipe', trellis: 'Climb the trellis', lift: 'Ride the hoist' };
     const r = this._ropeAt(), h = !c && this._climbHead(yaw); if (r && ((!c && !h) || Math.cos(wrap(r.yaw - yaw)) > 0.4)) return (this.hint = 'Slide down the line');
     if (c) return (this.hint = names[c.kind]);

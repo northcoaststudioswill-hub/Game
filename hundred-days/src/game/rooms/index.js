@@ -56,7 +56,7 @@ export class Rooms {
   /** Where to send someone looking for a point: itself, or the door between. */
   lead(p) {
     const a = this.of(this.G.player.pos), b = this.of(p); if (a === b) return p;
-    return a ? a.space.inner : b.space.outside;
+    return a ? (a.hall ? a.way : a.space.inner) : b.space.outside;
   }
   /** Walking distance across a door, roughly; as the crow flies on one side of it. */
   gap(a, b) {
@@ -155,10 +155,11 @@ export class Rooms {
   options(c, ui) { return this.doings.options(c, ui); }
   interactables(offer, score) {
     const G = this.G, here = this.of(G.player.pos);
+    if (here?.hall) return; // (tower/index.js has its own)
     if (here) { offer(score(here.space.sill, 1.7) + 0.15, { label: here.id === 'home' ? 'Go down to the street' : 'Go outside', act: () => this.leave() }); this.doings.interactables(here, offer, score); return; }
     if (G.action.lamprun.run) return; // not with a flame in her hand
     const shut = G.campaign.nightIn && G.hour >= 19; // everybody’s in, and the door’s locked (sides/evenings.js)
-    for (const r of this.list) if (!shut || r.id === 'home') offer(score(r.space.house.stand, 1.6) + 0.22, { label: r.id === 'home' ? 'Go up to your room' : `Go into ${r.name}`, act: () => this.go(r, true) });
+    for (const r of this.list) if (!r.hall && (!shut || r.id === 'home')) offer(score(r.space.house.stand, 1.6) + 0.22, { label: r.id === 'home' ? 'Go up to your room' : `Go into ${r.name}`, act: () => this.go(r, true) });
   }
 
   /** Whose walls are standing: a room's, or (null) the city's. */

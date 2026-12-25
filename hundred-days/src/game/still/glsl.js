@@ -5,6 +5,7 @@
  *
  * uStill     how far in the edge is (metres), one over the map's width, how high the bare sky has come, on (and how much later roofs go)
  * uStillMe   the little that goes on round Ilse while she is in there: x, z, radius
+ * uStillHall, uStillWarm   inside the Regulator (tower/): the colour round her, and round what has been wound: x, y, z, radius
  * uStillMap  field.js
  * look.js puts STILL into every material that has haze, and calls `lhdStill` and `stillPaint`.
  */
@@ -13,7 +14,7 @@ import * as THREE from 'three';
  *  objects) into every material that takes its uniforms from the common list; this stand-in keeps it one texture for all. */
 export const MAP = new THREE.DataTexture(new Uint16Array(256 * 256), 256, 256, THREE.RedFormat, THREE.HalfFloatType);
 MAP.minFilter = MAP.magFilter = THREE.LinearFilter; MAP.needsUpdate = true;
-export const UNIFORMS = { uStill: { value: { x: 400, y: 1 / 300, z: 0, w: 0 } }, uStillMe: { value: { x: 0, y: 0, z: 0, w: 0 } }, uStillMap: { value: Object.create(MAP, { isTexture: { value: false } }) } };
+export const UNIFORMS = { uStill: { value: { x: 400, y: 1 / 300, z: 0, w: 0 } }, uStillMe: { value: { x: 0, y: 0, z: 0, w: 0 } }, uStillHall: { value: { x: 0, y: 0, z: 0, w: 0 } }, uStillWarm: { value: { x: 0, y: 0, z: 0, w: 0 } }, uStillMap: { value: Object.create(MAP, { isTexture: { value: false } }) } };
 
 /** For vertex shaders: true where nothing sways. */
 export const STILL_VERT = /* glsl */`
@@ -21,12 +22,17 @@ uniform sampler2D uStillMap; uniform vec4 uStill, uStillMe;
 bool stopped(vec2 p) { return uStill.w > 0.5 && p.x < 400.0 && textureLod(uStillMap, p * uStill.y + 0.5, 0.0).r > uStill.x && distance(p, uStillMe.xy) > uStillMe.z; }`;
 
 export const STILL = /* glsl */`
-uniform sampler2D uStillMap; uniform vec4 uStill, uStillMe;
+uniform sampler2D uStillMap; uniform vec4 uStill, uStillMe, uStillHall, uStillWarm;
 float stHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float stNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(stHash(i), stHash(i + vec2(1, 0)), f.x), mix(stHash(i + vec2(0, 1)), stHash(i + vec2(1, 1)), f.x), f.y); }
 // x: how still, 0..1.  y: the dust along the edge
 vec2 lhdStill(vec3 p) {
-  if (uStill.w < 0.5 || p.x > 400.0) return vec2(0.0); // (the rooms stand a long way off to the east)
+  if (p.x > 400.0) { // the rooms stand a long way off to the east, and only the tower's are still
+    if (uStillHall.w < 0.01) return vec2(0.0);
+    float n = (stNoise(p.xz * 1.3 + p.y) - 0.5) * 0.9 + (stNoise(p.xy * 4.1 + p.z) - 0.5) * 0.35, r = uStillWarm.w;
+    return vec2(smoothstep(uStillHall.w * 0.7, uStillHall.w, distance(p, uStillHall.xyz) + n * 0.4) * (r > 0.01 ? smoothstep(r - 1.2, r, distance(p, uStillWarm.xyz) + n) : 1.0), 0.0);
+  }
+  if (uStill.w < 0.5) return vec2(0.0);
   float f = textureLod(uStillMap, p.xz * uStill.y + 0.5, 0.0).r - uStill.x; // metres past the edge
   if (f < -9.0) return vec2(0.0);
   vec2 q = p.xz + vec2(p.y * 0.71, p.y * 0.53);

@@ -65,7 +65,7 @@ export class High {
     const cam = G.camera.position, far = cam.x > -62 && (cam.y > 3.6 || Math.hypot(cam.x, cam.z) > 19.5); (this.lots ||= this.world.group.children.filter((o) => /:lot/.test(o.name))).forEach((o) => { o.visible = far; });
     // the hint
     if (G.frame % 5 === 0) {
-      let h = !G.dialog && !G.action.busy && !G.fadeTo && outdoors && P.state === 'free' && G.started ? M.look() : null;
+      let h = !G.dialog && !G.action.busy && !G.fadeTo && (outdoors || G.action.tower?.hall) && P.state === 'free' && G.started ? M.look() : null;
       if (h && /^(Over|Climb up|Jump|Swing|Hang)/.test(h) && (this.hintN[h] || 0) > 5) h = null; // she knows
       if (h !== this._hint) { if (h) this.hintN[h] = (this.hintN[h] || 0) + 1; this._hint = h; }
       this.el.hidden = !h; if (h) this.el.lastChild.textContent = h;

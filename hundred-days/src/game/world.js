@@ -573,7 +573,7 @@ export class District {
   /* ------------------------------------------------------------ walkable + collision */
 
   /** The height map that answers for this side of the canal (move/field.js). */
-  fieldAt(x) { return x < SHORE - 1.6 && x > -500 && this.quarter?.field ? this.quarter.field : this.field; }
+  fieldAt(x, z) { if (x > 500) return this.roomAt(x, z)?.field || this.field; return x < SHORE - 1.6 && x > -500 && this.quarter?.field ? this.quarter.field : this.field; }
   /** The room a point is in, or null outdoors. Everything below hands over to it. */
   roomAt(x, z) { return x > 500 ? this.rooms.find((r) => Math.abs(z - r.o.z) < 100) || null : null; }
   /** Whatever answers for this point: a room, or the district itself. */
@@ -843,6 +843,7 @@ export class District {
       if (p.y + dy * t < top) best = t;
       else if (dy < 0) { const tt = (top - p.y) / dy; if (tt < t2) best = Math.min(best, tt); }
     }
+    if (p.y > 38 && this.regulator) return this.regulator.ray(p, dx, dz, best);
     return this.field.ray(p, dx, dy, dz, best, margin); // houses, by what is drawn of them: over a roof is free, through one isn't
   }
 

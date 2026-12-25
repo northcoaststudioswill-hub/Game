@@ -103,8 +103,8 @@ export const Tricks = {
   _edgeOf(ny) {
     if (this.vy > 1 || this.airT < 0.15) return false; const p = this.pos, lots = this.help === 'lots' ? 0.12 : 0; for (const L of this.F.loose) {
       if (!L.of.wake) continue; const up = L.y - ny; if (up < 0.01 || up > 0.42 + lots) continue; const a = p.x - L.x, b = p.z - L.z, u = a * L.c - b * L.s, v = a * L.s + b * L.c, ou = Math.max(0, Math.abs(u) - L.hw), ov = Math.max(0, Math.abs(v) - L.hd), out = Math.hypot(ou, ov); if (out < 0.01 || out > 0.42 + lots) continue; // (right over it she simply lands)
-      const to = Math.atan2(-a, -b), fwd = this.v.x * -a + this.v.z * -b; if (out > 0.02 && fwd < 0 && !this.holding) continue; const U = clamp(u, 0.12 - L.hw, L.hw - 0.12), W = clamp(v, 0.12 - L.hd, L.hd - 0.12), x1 = L.x + U * L.c + W * L.s, z1 = L.z - U * L.s + W * L.c, x0 = p.x, y0 = ny, z0 = p.z, y = L.y; L.of.wake('hand');
-      this._do({ clip: this.side > 0 ? 'stepUp' : 'stepUpR', T: 0.24, yaw: out > 0.05 ? to : this.yaw, fade: 0.06, out: 2, at: (k, o) => { const e = smooth(0, 1, k); o.x = x0 + (x1 - x0) * e; o.z = z0 + (z1 - z0) * e; o.y = y0 + (y - y0) * smooth(0, 0.75, k); }, then: () => { this.aloft = true; p.y = y; this.goal = null; this.walls = null; } }); return true;
+      const to = Math.atan2(-a, -b), fwd = this.v.x * -a + this.v.z * -b; if (out > 0.02 && fwd < 0 && !this.holding) continue; const U = clamp(u, 0.12 - L.hw, L.hw - 0.12), W = clamp(v, 0.12 - L.hd, L.hd - 0.12), x1 = L.x + U * L.c + W * L.s, z1 = L.z - U * L.s + W * L.c, x0 = p.x, y0 = ny, z0 = p.z, y = L.y, at = L.of.pos, a0 = at.clone(); L.of.wake('hand');
+      this._do({ rides: true, clip: this.side > 0 ? 'stepUp' : 'stepUpR', T: 0.24, yaw: out > 0.05 ? to : this.yaw, fade: 0.06, out: 2, at: (k, o) => { const e = smooth(0, 1, k); o.x = x0 + (x1 - x0 + at.x - a0.x) * e; o.z = z0 + (z1 - z0 + at.z - a0.z) * e; o.y = y0 + (y - y0 + at.y - a0.y) * smooth(0, 0.75, k); }, then: () => { this.aloft = true; p.y = y + at.y - a0.y; this.goal = null; this.walls = null; } }); return true;
     } return false;
   },
 
@@ -270,7 +270,8 @@ export const Tricks = {
   _letDown() { this.did('drop'); const y = this.pos.y; this.lipWas = this.w?.lip ?? 99; this._launch({ yaw: this.yaw, v: 0, vy: 0, quiet: true, clip: 'drop' }); this.peak = this.from = y; this.dropping = true; },
   /** Over the edge backwards, to hang from it. */
   _lower(yaw) {
-    const p = this.pos, F = this.F, s = Math.sin(yaw), c = Math.cos(yaw); let e = this._edge(yaw, 0.9); if (e > 1) return false; e = Math.max(0, e - 0.1); const ex = p.x + s * e, ez = p.z + c * e, lip = F.floor(ex - s * 0.12, ez - c * 0.12, p.y), X = ex + s * 0.34, Z = ez + c * 0.34; if (p.y - F.floor(X, Z, p.y) < 2.2 || F.wall(X, Z, lip - 1.9)) return false;
+    const p = this.pos, F = this.F; if (F.loose.length && F.looseAt(p.x, p.z, p.y)?.of.moves) return false; // nobody hangs from what won't keep still (tower/)
+    const s = Math.sin(yaw), c = Math.cos(yaw); let e = this._edge(yaw, 0.9); if (e > 1) return false; e = Math.max(0, e - 0.1); const ex = p.x + s * e, ez = p.z + c * e, lip = F.floor(ex - s * 0.12, ez - c * 0.12, p.y), X = ex + s * 0.34, Z = ez + c * 0.34; if (p.y - F.floor(X, Z, p.y) < 2.2 || F.wall(X, Z, lip - 1.9)) return false;
     const x0 = p.x, y0 = p.y, z0 = p.z, y1 = lip - 1.87, back = yaw + Math.PI, H = this.hands; H.L.set(ex - s * 0.05 - c * 0.2, lip + 0.02, ez - c * 0.05 + s * 0.2); H.R.set(ex - s * 0.05 + c * 0.2, lip + 0.02, ez - c * 0.05 - s * 0.2);
     this._do({ clip: 'lower', T: 0.55, yaw: back, fade: 0.1, at: (u, o) => { const a = smooth(0, 0.6, u), b = smooth(0.25, 1, u); o.x = x0 + (X - x0) * a; o.z = z0 + (Z - z0) * a; o.y = y0 + (y1 - y0) * b * (0.4 + 0.6 * b); }, hold: (u, R) => { const w = smooth(0.2, 0.45, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this.vy = -1; this._hangOn(X, Z, y1, back, 0.34, lip, 'drop'); this.w.t = 0.13; this.w.stale = this._st.m > 0.3 ? [this._st.x, this._st.y] : null; } }); this.turning = 0.9; return true; // (the camera goes round to the other side of her: the thumb's old direction means nothing until it moves)
   },

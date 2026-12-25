@@ -12,7 +12,7 @@ import { moodOf } from './music.js';
 
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const STALLS = [0.38, 0.72, -0.38, -0.72].map((a) => a + Math.PI / 2).map((a) => ({ x: Math.cos(a) * 13.2, z: Math.sin(a) * 13.2 }));
-const TOWER = { x: -60, z: -95 }; // the clock tower, over the roofs to the north-west
+const TOWER = { x: 21, z: -74 }; // the clock tower, over the roofs to the north-west
 const HEAVY = { worker: 1.2, soldier: 1.35, merchant: 1, scholar: 0.75, elder: 0.7, youth: 0.7, aristocrat: 0.8, outcast: 0.65 };
 
 /** How flat the Heartwell has gone, in cents: a quarter tone by the fortieth day, a whole one at the end. */

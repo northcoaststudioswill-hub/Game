@@ -384,6 +384,7 @@ function findInteractable() {
     return pickOf([{ label: 'Let the time pass', act: () => G.wait.ask() }, { label: 'Stand up', act: () => P.standUp() }]);
   }
   if (P.state !== 'free') return null;
+  if (G.action.tower?.hall) return G.action.tower.prompt(P);
   if (P.move.high) return G.strands.high(P) || G.high?.prompt(P) || null; // doors and people are for the street
   const fwd = new THREE.Vector3(Math.sin(P.body.yaw), 0, Math.cos(P.body.yaw));
   const score = (q, maxD) => {
@@ -850,7 +851,7 @@ function tick(now) {
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
   const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
-  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / hourSecs(G.day, G.hour) * (G.strands?.kept && fast < 2 ? 0.5 : 1); // (half a minute of somebody else's business isn't half the afternoon)
+  const gameDt = paused || G.dialog || G.fight.busy || G.action.tower?.hall ? 0 /* (nothing passes in a stopped clock) */ : (rawDt * fast) / hourSecs(G.day, G.hour) * (G.strands?.kept && fast < 2 ? 0.5 : 1); // (half a minute of somebody else's business isn't half the afternoon)
   if (!paused) {
     G.hour += gameDt;
     if (G.hour >= 24) {

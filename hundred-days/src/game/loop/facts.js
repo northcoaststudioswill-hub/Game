@@ -33,6 +33,7 @@ export const TURNS = {
   side: [30, 'Whose side', { watch: 'stood with the List', share: 'stood with the same for everyone', mend: 'stood with whoever needs it' }],
   policy: [30, 'The council', { list: 'the List was carried', shares: 'shares were carried', need: 'Fen was given the tap' }],
   line: [30, 'The cellar at Copperleaf', { kept: 'said nothing about the cellar', told: 'told them about the cellar', given: 'Penwick opened the cellar', lost: 'never found where it went' }],
+  tower: [40, 'The Great Regulator', { struck: 'let it strike', kept: 'kept what was in it' }],
   low: [40, 'Sixty-one people', { book: 'the Low Water was written in', apart: 'the Low Water was left out', asking: 'Ulric said “I’m short”' }],
   names: [40, 'Nineteen names', { said: 'Casimir said the names', sent: 'the names went by letter' }],
   truth: [50, 'Lantern Night', { brann: 'Brann told them himself', told: 'you told them about the shaft', hushed: 'nobody was told' }],

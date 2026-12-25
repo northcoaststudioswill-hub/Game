@@ -53,6 +53,7 @@ const LOOKS = {
   patient: () => { const d = randomCitizen(5113, 'aristocrat'); d.body.height = 1.86; d.body.build = 0.16; d.outfit = d.outfit.filter((g) => g.type !== 'hat').concat([{ type: 'hat', style: 'top', color: '#444444', trim: '#444444' }]); return d; },
   echo: () => cloneDNA(PRESETS.ilse), door: () => { const d = randomCitizen(6007, 'merchant'); d.body.height = 1.74; return d; },
   toller: () => { const d = randomCitizen(7019, 'worker'); d.body.height = 1.94; d.body.build = 1; d.body.shoulders = 1.24; d.body.posture = -0.8; d.outfit = d.outfit.filter((g) => g.type !== 'hat' && g.type !== 'glasses'); d.hair.style = 'none'; return d; },
+  jack: () => { const d = LOOKS.toller(); d.body.height = 2.12; return d; },
   file: (i) => { const d = randomCitizen(8111 + i * 131, ['worker', 'scholar', 'merchant', 'worker'][i % 4]); d.body.build = Math.min(0.4, d.body.build); d.body.height = 1.66 + 0.06 * (i % 3); return d; },
 };
 export const greyDna = (kind, i = 0) => cloneDNA({ ...LOOKS[kind](i), condition: { energy: 1, legDamage: 0, armDamage: 0, wear: 0 }, persona: { confidence: 0.5, vigor: 0.5, anxiety: 0, discipline: 0.5, grace: 0.4, age: 0.3 } });
@@ -67,6 +68,7 @@ export const GREY = {
   echo: { grey: true, name: 'The one who was you', stance: 'ilse', arms: ['keyblade'], hp: 12, speed: 2.3, dist: 2.5, guard: 1, attacks: [], trick: 'It does what you did, a moment later. Do something, and don’t be there.' },
   door: { grey: true, name: 'Somebody’s front door', stance: 'hold', arms: ['door'], hp: 17, speed: 1.25, dist: 1.9, guard: 1, shield: true, firm: true, wide: 82, cool: 0.75, weight: 0.4, attacks: [atk('reach', 'foeOpenDoor', 1.75, 30, 1, { parry: false, sure: true, dash: 0.7, after: 0.35, w: 1.4 }), atk('slam', 'foeSlam', 1.5, 45, 1, { dash: 1.0, push: 5 })], trick: 'Nothing gets through a shut door. Watch the handle.' },
   toller: { grey: true, name: 'The bell that isn’t rung', stance: 'toll', arms: ['maul'], hp: 20, speed: 1.0, dist: 3.4, guard: 0, armor: true, cool: 0.95, weight: 0.2, stands: 9, attacks: [atk('toll', 'foeToll', 4.2, 0, 1, { parry: false, harmless: true, toll: true, w: 1.6 }), atk('sweep', 'foeSide', 2.0, 85, 1, { dash: 0.3 })], trick: 'Go through the ring as it reaches you. Then it’s only a tired man with a bell.' },
+  jack: { grey: true, name: 'The Jack of the Hour', stance: 'toll', arms: ['maul'], hp: 22, speed: 1.15, dist: 3.2, guard: 0, armor: true, cool: 1.05, weight: 0.15, stands: 9, attacks: [atk('toll', 'foeToll', 4.2, 0, 1, { parry: false, harmless: true, toll: true, w: 1.3 }), atk('sweep', 'foeSide', 2.2, 85, 1, { dash: 0.6 }), atk('drop', 'foeMaul', 2.1, 25, 1.25, { parry: false, sure: true, dash: 0.8, down: true, slam: true, after: 0.9 })], trick: 'It has only ever done one thing. Count the strokes, and go through the rings.' },
   file: { grey: true, name: 'The queue', stance: 'file', arms: [], hp: 1, speed: 1.5, dist: 1.15, guard: 0, cool: 1.4, attacks: [atk('press', 'foePress', 1.35, 50, 0.75, { dash: 0.3, slow: 1.35 })], trick: 'One at a time, they only close up. Wind up, and take all of them.' },
 };
 class Grey extends Foe {
@@ -122,13 +124,18 @@ class Toller extends Grey {
   get rung() { return !this.waves?.some((w) => !w.rung); }
   update(dt) {
     super.update(dt); const F = this.F, I = F.ilse; if (!this.waves) return;
-    this.waves.forEach((w, i) => { const was = w.r; w.r += dt * 5.2; const d = Math.hypot(I.pos.x - this.from.x, I.pos.z - this.from.z); F.fx.ring(i, this.from, Math.max(0, w.r), clamp((7 - w.r) / 2.5, 0, 0.85), { w: 0.5, fill: 0.12 }); if (was < 0 && w.r >= 0) F.sfx('fToll', { at: this, gain: 0.6, rate: 1.2 });
+    this.waves.forEach((w, i) => { const was = w.r; w.r += dt * 5.2; const d = Math.hypot(I.pos.x - this.from.x, I.pos.z - this.from.z); F.fx.ring(w.k ?? i, this.from, Math.max(0, w.r), clamp((7 - w.r) / 2.5, 0, 0.85), { w: 0.5, fill: 0.12 }); if (was < 0 && w.r >= 0) F.sfx('fToll', { at: this, gain: 0.6, rate: 1.2 });
       if (w.rung || w.r < 0.1 || Math.abs(d - w.r) > 0.32) { if (w.r > d + 0.5) w.rung = true; return; } w.rung = true;
       if (I.safe > 0 || I.h > 0.2 || (I.s === 'strike' && I.m?.safe)) { F.stats.through = (F.stats.through || 0) + 1; F.learnt('toller'); } else if (I.s !== 'down') { I.lose(F.harm * 0.75); F.met(this, { ...this.K.attacks[0], dmg: 1 }, 'hit'); if (F.phase === 'on') I.freeze((F.knows('hush') ? 0.5 : 0.9) * F.kind.harm); F.stats.stiff = (F.stats.stiff || 0) + 1; F.say('The ring goes through you, and you stop. Step through it as it comes.', 1); } });
-    if (this.waves.every((w) => w.r > 7)) { this.waves.forEach((w, i) => F.fx.ring(i, this.from, 0, 0)); this.waves = null; }
+    if (this.waves.every((w) => w.r > 7)) { this.waves.forEach((w, i) => F.fx.ring(w.k ?? i, this.from, 0, 0)); this.waves = null; }
   }
-  fall(f) { this.waves = null; this.F.fx.rings[0].visible = this.F.fx.rings[1].visible = false; super.fall(f); }
+  fall(f) { this.waves = null; for (const i of [0, 1, 3]) this.F.fx.rings[i].visible = false; super.fall(f); }
   wound(dmg, m, from) { return super.wound(this.opened ? dmg : dmg * 0.5, m, from); }
+}
+/** He strikes once to begin with, then twice, then three times, and after every stroke he has to get the hammer back up. */
+class Jack extends Toller {
+  get stroke() { return this.hp > this.max * 0.66 ? 1 : this.hp > this.max * 0.33 ? 2 : 3; }
+  struck(a) { super.struck(a); if (!a.toll) return; const n = this.stroke; if (n !== this.said) { this.said = n; this.F.say(['', 'One.', 'Two. They come one behind the other.', 'Three.'][n], 1.4, true); } this.waves = Array.from({ length: n }, (_, i) => ({ r: 0.3 - i * 3.1, k: [0, 1, 3][i] /* 2 is the mark under whoever she's looking at */ })); }
 }
 class File extends Grey {
   _stance(dt) { // they close up round her, evenly
@@ -140,5 +147,5 @@ class File extends Grey {
   fall(from) { const others = this.F.foes.filter((f) => f.kind === 'file' && f !== this); super.fall(from); if (others.some((f) => f.live)) this.back = 5.5 * (this.F.kind.tell > 1.2 ? 1.6 : 1) - (this.level - 1) * 0.6; else if ((this.F.fileN = (this.F.fileN || 0) + 1) < 2 + this.level) { this.F.say('They pick themselves up, and stand a little closer.', 2, true); for (const f of this.F.foes) if (f.kind === 'file') { f.back = 1.7 + Math.random() * 0.5; f.again = true; } } }
   _gone(dt) { if (!this.back) return; const F = this.F, alive = F.foes.some((f) => f.kind === 'file' && f.live); if (!alive && !this.again) { this.back = 0; return; } this.back -= this.F.dt; void dt; if (this.back <= 0) { this.back = 0; this.again = false; this.hp = this.max; this.mat.userData.u.uFade.value = 0; this.body.setVisible(true); this.set('stance'); this.cool = 1.5; this.play('fg_file', 0.0); const a = Math.random() * 6.283; this.pos.set(this.F.ilse.pos.x + Math.sin(a) * 3.2, 0, this.F.ilse.pos.z + Math.cos(a) * 3.2); this.F.world.resolve(this.pos, 0.3); this.F.sfx('fScrape', { at: this, gain: 0.7 }); this.F.fx.puff(this.pos, 4); this.F.say('The queue closes up again. All of them, at once.', 1); } }
 }
-export const GREYS = { patient: Patient, echo: Echo, door: Door, toller: Toller, file: File };
+export const GREYS = { patient: Patient, echo: Echo, door: Door, toller: Toller, jack: Jack, file: File };
 export { Grey, wrap, clamp };

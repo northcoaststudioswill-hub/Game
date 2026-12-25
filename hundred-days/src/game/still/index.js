@@ -91,16 +91,16 @@ export class Still {
     const d = sg != null ? 0 : this.true - this.e; this.e += Math.abs(d) < 0.02 ? d : Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(0.35, Math.abs(d) * (d > 0 ? 0.5 : 0.8)));
     if (d > 1.5 && !this.pushing && dt > 0) { this.pushing = true; if (!G.room) G.toast('Far off, the grey lets go of something. Colour goes back up the streets like a blind being raised.'); G.sound.at?.('awning', P.pos.x, P.pos.z, {}); } else if (Math.abs(d) < 0.3) this.pushing = false;
     const s = U.uStill.value; const tw = title ? G.ui.menu.scene.wind : 0; s.x = title ? Math.min(this.e, edge(tw)) : this.e; s.z = title ? Math.min(G.ui.menu.scene.shot.sky, line(SKY, tw)) : line(SKY, this.R); this.shown = title ? tw : this.R; s.w = 1 + (this.G.high?.surge?.lag || 0) / 0.11; if (sg != null && !title) s.z = Math.max(s.z, line(SKY, reserveAt(this.e))); // (behind the main menu it is as the last life left it)
-    this._inside(dt, ctx);
+    this._inside(dt, ctx); G.action.tower?.paint(dt);
     this.hush = G.room ? 0 : clamp01(1 - (this.near(P.pos) + 0.6) / 11);
     this.show.update(dt, camera, ctx);
     this.people.update(dt, ctx); this.walkers.update(dt, ctx); this.path.update(dt);
   }
 
   /** She can go in. Something of the plaza goes with her, and it doesn't last. */
-  get limit() { return 7 + 11 * Math.min(1, this.G.player.energy * 1.2); }
+  get limit() { return (7 + 11 * Math.min(1, this.G.player.energy * 1.2)) * (this.G.loop?.knows('pallet') ? 1.6 : 1); } // (tower/: a clock's worth of time in her pocket)
   _inside(dt, ctx) {
-    const G = this.G, P = G.player, me = UNIFORMS.uStillMe.value, in_ = !G.room && this.near(P.pos) < -0.4, live = G.started && !G.dialog && !G.fadeTo && !G.ended && dt > 0;
+    const G = this.G, P = G.player, me = UNIFORMS.uStillMe.value, high = !G.room && P.pos.y > 20 && this.near(P.pos) < -0.4 /* out on the Regulator: over it, not in it */, in_ = !G.room && !high && this.near(P.pos) < -0.4, live = G.started && !G.dialog && !G.fadeTo && !G.ended && dt > 0;
     if (in_ && live) {
       if (!this.inT && P.state === 'free') { this.entered = (this.entered || 0) + 1; G.toast(this.entered === 1 ? 'Nothing here is moving but you. What little you carry with you won’t last: <b>be quick</b>.' : 'It closes behind you like a book.'); G.rumble(0.3, 0.1, 500); }
       this.inT += dt; P.energy = Math.max(0.02, P.energy - dt * 0.012);
@@ -108,7 +108,7 @@ export class Still {
       if (k > 0.55 && !this._warned) { this._warned = true; G.toast('Your spring is slowing. Get back to the colour.', { urgent: true }); }
       if (k >= 1 && P.state === 'free') this._caughtIn();
     } else if (!in_ && live) { this.inT = Math.max(0, this.inT - dt * 1.6); if (!this.inT) this._warned = false; }
-    const want = in_ || this.inT > 0.01 ? 0.4 + 3.1 * (1 - Math.min(1, this.inT / this.limit)) : 0; this.me += (want - this.me) * Math.min(1, dt * 5);
+    const want = high ? 3.5 : in_ || this.inT > 0.01 ? 0.4 + 3.1 * (1 - Math.min(1, this.inT / this.limit)) : 0; this.me += (want - this.me) * Math.min(1, dt * 5);
     me.x = P.pos.x; me.y = P.pos.z; me.z = this.me < 0.05 ? 0 : this.me;
   }
   /** How the Stillness slows her: read by whoever moves her. */

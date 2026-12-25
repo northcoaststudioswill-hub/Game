@@ -55,7 +55,7 @@ export class Thumbs {
     if (I.touchMove && !this.walked) { this.walked = true; document.querySelector('#stick').classList.remove('new'); } // it is only drawn until it has been found
     const p = G.prompt, o = p && !G.action.busy ? this._other() : ''; show(this.what, !!p); if (p) text(this.what, p.label); show(this.or, !!o); if (o) text(this.or, o); show(this.b.e, false);
     this.b.a.classList.toggle('dim', !p && !G.action.busy); this.b.a.classList.toggle('lit', !!p);
-    const h = document.querySelector('#leapHint'), leap = h && !h.hidden ? h.lastElementChild.textContent.trim() : ''; word('b', leap && leap.length < 18 ? leap : 'Jump'); this.b.b.classList.toggle('lit', !!leap);
+    const h = document.querySelector('#leapHint'), leap = h && !h.hidden ? h.lastElementChild.textContent.trim() : ''; word('b', leap && leap.length < 20 ? leap : 'Jump'); this.b.b.classList.toggle('lit', !!leap);
     show(this.b.c, !!G.fight?.armed); word('c', G.wheel?.drawn ? 'Put up' : 'Blade');
   }
   _other() { const m = document.querySelector('#promptMore'); return m && !m.hidden ? m.lastElementChild.textContent : ''; }

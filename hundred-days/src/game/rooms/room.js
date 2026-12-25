@@ -11,7 +11,7 @@ const PI = Math.PI;
 export class Room {
   /** def: Space's, plus building (its real house), door: { x, side: 's' | 'n', look } */
   constructor(G, def) {
-    this.G = G; this.id = def.id; this.name = def.name; this.def = def; this.building = G.world.buildings.find((b) => b.name === def.building);
+    this.G = G; this.id = def.id; this.name = def.name; this.def = def; this.building = def.house ? { door: def.house } : G.world.buildings.find((b) => b.name === def.building);
     const S = this.space = new Space(G.world, def), k = this.k = new Kit(); S.rng = k.rng = makeRng(def.seed || 9); S.room = this;
     k.chunk = 'mid'; k.glow = LAMP;
     this.group = new THREE.Group(); this.group.name = 'room:' + def.id; this.group.matrixAutoUpdate = false; this.group.visible = false;

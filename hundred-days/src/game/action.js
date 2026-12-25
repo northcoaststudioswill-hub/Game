@@ -20,6 +20,7 @@ import { Rhythm } from './rhythm.js';
 import { High } from './move/high.js';
 import { Strays } from './strays.js';
 import { Blown } from './move/blown.js';
+import { Tower } from './tower/index.js';
 
 const KEY = 'lhd-action';
 
@@ -31,7 +32,7 @@ export class Action {
     this.rescue = new RescueSprint(game);
     this.lamprun = new LampRun(game);
     this.rhythm = new Rhythm(game);
-    this.modules = { rescue: this.rescue, lamprun: this.lamprun, rhythm: this.rhythm, high: (this.high = new High(game)), strays: (this.strays = new Strays(game)), blown: (this.blown = new Blown(game)) };
+    this.modules = { rescue: this.rescue, lamprun: this.lamprun, rhythm: this.rhythm, high: (this.high = new High(game)), strays: (this.strays = new Strays(game)), blown: (this.blown = new Blown(game)), tower: (this.tower = new Tower(game)) };
     this.owner = null;
   }
   get list() { return Object.values(this.modules); }

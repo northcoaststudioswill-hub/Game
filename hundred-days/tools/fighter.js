@@ -36,7 +36,7 @@
       }
     } else B.handled = null;
     // the ring: through it as it comes
-    const tl = F.foes.find((f) => f.kind === 'toller' && f.live && f.r > 0 && !f.rung); if (tl) { const dd = Math.hypot(I.pos.x - tl.from.x, I.pos.z - tl.from.z), left = (dd - tl.r) / 5.2; if (left > 0.3) B.ringOk = B.rnd() < S.ring; if (left > 0 && left < 0.17 && B.ringOk) { go(Math.atan2(tl.pos.x - I.pos.x, tl.pos.z - I.pos.z)); tap(1); fin(0, 0, 0); return; } if (left > 0 && left < 0.6) { fin(0, 0, 0); return; } }
+    const tl = F.foes.find((f) => (f.kind === 'toller' || f.kind === 'jack') && f.live && f.r > 0 && !f.rung); if (tl) { const dd = Math.hypot(I.pos.x - tl.from.x, I.pos.z - tl.from.z), left = (dd - tl.r) / 5.2; if (left > 0.3) B.ringOk = B.rnd() < S.ring; if (left > 0 && left < 0.17 && B.ringOk) { go(Math.atan2(tl.pos.x - I.pos.x, tl.pos.z - I.pos.z)); tap(1); fin(0, 0, 0); return; } if (left > 0 && left < 0.6) { fin(0, 0, 0); return; } }
     const G_ = F.foes.find((f) => f.kind === 'lamplighter'); if (G_ && G_.advice) { const a = G_.advice(I); if (a) { if (!a.dodge) B.dgOk = B.rnd() < S.ring + 0.08; if (a.dodge && B.dgOk) { go(a.yaw); tap(1); fin(0, 0, 0); return; } if (a.yaw !== undefined && (!a.dodge || !B.dgOk)) { go(a.yaw); run = !!a.run; if (a.hold !== undefined) hold = a.hold; if (a.strike && B.t > (B.next || 0)) { B.next = B.t + 0.16 + 0.1 * B.rnd(); tap(2); } fin(0, run, 0, hold); return; } } }
     if (I.unarmed && F.lost) { go(Math.atan2(F.lost.x - I.pos.x, F.lost.z - I.pos.z)); fin(0, 0, 0); return; }
     // the ones with a trick to them

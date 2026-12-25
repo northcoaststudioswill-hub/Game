@@ -37,7 +37,7 @@ export class Hud {
   /** text: one line, null clears. pos: a point, [x, z], or anyone with a position. slot 'guide' gives way to the story's own ('main'), and that to whatever she has in hand ('now'). */
   /** more.short: the same in five or six words, which is what stands on the screen; `line` is for the Today page. more.when: 'from six', 'before five'. */
   objective(line, pos = null, slot = 'main', { short = line, when = '' } = {}) { if (line) this.goals[slot] = { line, short, when, pos, slot }; else delete this.goals[slot]; }
-  get current() { return this.goals.now || this.goals.main || this.goals.guide || null; }
+  get current() { return this.game.action?.tower?.goal || this.goals.now || this.goals.main || this.goals.guide || null; }
   _where(p) { if (typeof p === 'function') p = p(); if (!p) return null; if (Array.isArray(p)) return this.at.set(p[0], 0, p[1]); return this.at.copy(this.game.lead ? this.game.lead(p.pos || p) : p.pos || p); }
 
   /** o: { day, hour, reserve, energy, cap, bag: { n, cap, next, sub, stride }, known, prompt, other }: ten times a second */
