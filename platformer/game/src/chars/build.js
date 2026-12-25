@@ -50,7 +50,7 @@ export function charMaterial(G, { rough = .55, metal = 0, env = .55, rim = .5, r
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMap: charEnv(G), envMapIntensity: env, transparent, opacity, side: side ?? THREE.FrontSide });
   // every character material carries the same texture slots, so they all share one program per side and instancing kind
   m.map = WHITE(); m.emissiveMap = WHITE(); m.bumpMap = WHITE(); m.bumpScale = 0;
-  m.userData.char = true; const u = m.userData.u = { uOpen: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 }, uRim: { value: rim }, uRimC: { value: new THREE.Color(rimColor) }, uTell: { value: new THREE.Color(TELL) }, uTime: { value: 0 }, uWave: { value: wave }, uCrS: { value: crackScale }, uIris: { value: iris }, uMove: { value: new THREE.Vector3(...(move || [0, 0, 0])) }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) } };
+  m.userData.char = true; const u = m.userData.u = { uOpen: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 }, uRim: { value: rim }, uRimC: { value: new THREE.Color(rimColor) }, uTell: { value: new THREE.Color(TELL) }, uTime: { value: 0 }, uFade: { value: 0 }, uWave: { value: wave }, uCrS: { value: crackScale }, uIris: { value: iris }, uMove: { value: new THREE.Vector3(...(move || [0, 0, 0])) }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFx; varying vec2 vFx; varying vec3 vOP; uniform float uTime,uWave; uniform vec3 uMove;')
@@ -60,10 +60,11 @@ export function charMaterial(G, { rough = .55, metal = 0, env = .55, rim = .5, r
 #endif
  transformed.x+=sin(ph+position.z*5.)*uMove.x*max(0.,.35-position.z); float ax=abs(position.x); transformed.y+=sin(ph-ax*1.3)*uMove.y*pow(max(0.,ax-.35),1.4); } if(uWave>0.){ float k=clamp(-position.y,0.,3.); transformed.xz+=vec2(sin(uTime*3.+position.y*5.+position.x*3.),cos(uTime*2.6+position.y*4.3+position.z*3.))*k*uWave; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vFx; varying vec3 vOP; uniform float uIris,uCrS,uOpen,uCrack,uFlash,uRim,uTime; uniform vec3 uRimC,uTell; uniform vec4 uTint;
+      varying vec2 vFx; varying vec3 vOP; uniform float uFade,uIris,uCrS,uOpen,uCrack,uFlash,uRim,uTime; uniform vec3 uRimC,uTell; uniform vec4 uTint;
       vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.11369,.13787)); p+=dot(p,p.yxz+19.19); return fract((p.xxy+p.yxx)*p.zyx); }
       float cell(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){ vec3 g=vec3(x,y,z); float d=length(g+h3(i+g)-f); if(d<a){b=a;a=d;} else if(d<b) b=d; } return b-a; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if(uFade>.01){ vec2 sp=mod(gl_FragCoord.xy,4.); float bay=fract((sp.x*2.+sp.y*3.+floor(sp.x*.5)+floor(sp.y*.5)*2.)/8.+.06); if(bay<uFade) discard; }   // screen-door fade when it would hide the hero
       if(uTint.w>0.){ float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,uTint.rgb*(.35+lm*1.5),uTint.w*smoothstep(.12,.22,diffuseColor.g/max(diffuseColor.r,.001))); }
       float crk=0.; if(uCrack>.05&&vFx.x>.5){ float n=h3(floor(vOP*uCrS*1.7+4.)).x; crk=(1.-smoothstep(.02,.05+.03*uCrack,cell(vOP*uCrS*2.6)))*step(n,uCrack*.36+.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.01,.04),crk); totalEmissiveRadiance+=uTell*crk*.35; }
       totalEmissiveRadiance+=uTell*vFx.y*uOpen*(.62+.22*sin(uTime*22.));

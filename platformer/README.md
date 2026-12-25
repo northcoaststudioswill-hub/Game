@@ -16,8 +16,8 @@ or open `skytide.html`, the whole game in one offline file.
 |---|---|---|---|
 | Run | WASD or arrows | Left stick | Left thumb |
 | Jump, again in the air | Space | A | Up arrow |
-| Throw your clapper | J or left mouse | see Settings, Controls | Clapper button |
-| Drop bell-first, slide on the ground | K, right mouse or Shift | see Settings, Controls | Down arrow |
+| Throw your clapper | J or left mouse | X, RB or RT | Clapper button |
+| Drop bell-first, slide on the ground | K, right mouse or Shift | B, Y, LB or LT | Down arrow |
 | Look | Mouse, or Q and E | Right stick | Right thumb |
 
 ## Places

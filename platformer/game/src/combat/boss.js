@@ -140,7 +140,7 @@ export function installBoss(G, C) {
           tide += dt; sea = Math.min(origin.y + (tide < 3.4 ? .1 : 1.5), sea + dt * (sea < origin.y - .1 ? 4 : .5));   // a film of water first: you have three and a half seconds to find a footing
           washCool -= dt;
           if (live && P.y < sea - .3 && washCool <= 0 && !['zip', 'cine'].includes(G.player.state)) {   // the tide costs one hit and throws you at the nearest footing
-            washCool = .6; const p = posts.reduce((m, q) => q.pos.distanceToSquared(P) < m.pos.distanceToSquared(P) ? q : m); G.fx.burst('splash', a.set(P.x, sea, P.z), { scale: 1.6 }); G.audio.sfx?.('splash', { pos: P }); if (!G.player.invulnerable) G.player.hurt({ damage: 1, from: a.copy(P).setY(sea - 2), knock: 0 });
+            washCool = .9; const p = posts.reduce((m, q) => q.pos.distanceToSquared(P) < m.pos.distanceToSquared(P) ? q : m); G.fx.burst('splash', a.set(P.x, sea, P.z), { scale: 1.6 }); G.audio.sfx?.('splash', { pos: P }); if (!G.player.invulnerable) G.player.hurt({ damage: 1, from: a.copy(P).setY(sea - 2), knock: 0 });
             if (G.game.state === 'playing' && G.player.state !== 'dead') { b.copy(p.pos).sub(P).setY(0).divideScalar(1.05).clampLength(0, 16); P.y = sea; G.player.launch(b.setY(20).clone(), { state: 'bounce' }); }
           }
         }
@@ -174,7 +174,7 @@ export function installBoss(G, C) {
       for (const w of claws) { stepClaw(w, dt); if (dead) w.open = Math.max(0, w.open - dt * 6); }
       holder.position.copy(base); crown.pos.copy(base).y += H; crown.active = crownT > 0 && !dead; local(0, 2.6, 6.1, E.target.pos);
     }
-    function reset() { if (dead || state === 'sleep') return; const p = Math.max(1, phase); for (const w of claws) { mode(w, 'home'); w.lit = 0; w.second = false; w.target.active = false; } for (const m of marks) m.visible = false; crownT = stagger = rideT = 0; phase = p; hits = 0; misses = 0; if (post) { shatter(post); post = null; } if (phase < 3) for (const q of posts) if (!q.up) raise(q); toll = 5; maw.active = false; lane.visible = false; base.copy(origin); v = 0; state = 'idle'; rest = 2; G.events.emit('boss:reset', { phase }); }  // you keep the phase you reached
+    function reset() { if (dead || state === 'sleep') return; const p = Math.max(1, phase); for (const w of claws) { homeOf(w, w.pos); w.body.position.copy(w.pos); w.mover.enabled = false; w.stood = 0; mode(w, 'home'); w.lit = 0; w.second = false; w.target.active = false; } for (const m of marks) m.visible = false; crownT = stagger = rideT = 0; phase = p; hits = 0; misses = 0; if (post) { shatter(post); post = null; } if (phase < 3) for (const q of posts) if (!q.up) raise(q); toll = 5; maw.active = false; lane.visible = false; base.copy(origin); v = 0; state = 'idle'; rest = 2; G.events.emit('boss:reset', { phase }); }  // you keep the phase you reached
     const off = G.events.on('player:respawn', reset);
 
     let tilt = 0;

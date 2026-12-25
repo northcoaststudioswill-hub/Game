@@ -33,7 +33,7 @@ export function installEnemies(G, C) {
     const K = T[type], home = vec(def.pos), model = G.chars.creature(type), object = model.object;
     const pos = object.position, vel = new THREE.Vector3(), aim = new THREE.Vector3(0, 0, 1), aimPt = new THREE.Vector3();
     const leash = def.leash ?? 9, respawn = def.respawn ?? K.respawn ?? 0, maxCracks = Math.max(1, Math.max(def.cracks ?? K.cracks, def.awake ? 2 : 1) - (def.ease || 0));
-    const E = { type, state: 'idle', time: 0, cracks: 0, dead: false, pos, vel, home, K, hasToken: false };
+    const E = { type, maxCracks, state: "idle", time: 0, cracks: 0, dead: false, pos, vel, home, K, hasToken: false };
     let yaw = def.yaw ?? 0, cool = .3, hop = 0, deadT = 0, open = 0, phase = home.x * 1.7 + home.z * .9, hitDone = false, bounceY = 0, bounceV = 0, wander = 0, flung = null, guard = 0, spoiled = false, angry = 0, spine = 0, stubborn = 0;
     const target = { pos: new THREE.Vector3(), radius: K.radius, kind: 'enemy', active: true, bounce: 1, owner: E, onRing, onSlam };
 

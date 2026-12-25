@@ -1,14 +1,14 @@
 // Light, sky and palette per level.
 export const MOODS = {
   mesas: { // mid-morning: jade sea, peach horizon, rose and apricot sand
-    seaY: 90, sun: [.46, .78, .42], sunCol: '#fff0cc', sunI: 3.8, sky: '#a79cf0', ground: '#c97a9c', amb: 1.45,
+    seaY: 90, sun: [.46, .78, .42], sunCol: '#fff0cc', sunI: 3.45, sky: '#a79cf0', ground: '#c97a9c', amb: 1.45,
     hor: '#b9ecd6', horSun: '#ffcf9c', up: '#17907f', down: '#35809a', fog: [.0034, 24, -6, .93],
     deep: '#04515c', sea: '#0f9c8c', bright: '#a8ffd8', whale: '#04414f', cau: 1, bloom: .5, lo: [.030, .0, .055], hi: [1.03, 1, .98], sat: 1.14, env: .9, shafts: '#fff2c4',
   },
   wrecks: { // violet dusk, amber low sun coming in under the ceiling
     seaY: 66, glow: .6, sun: [.74, .56, .38], sunCol: '#ffc890', sunI: 4.3, sky: '#7d9af2', ground: '#c26a86', amb: 1.75,
     hor: '#c9b8ea', horSun: '#ffcb8e', up: '#3f4fae', down: '#1f6f8c', fog: [.0026, 34, -6, .86],
-    deep: '#1a1658', sea: '#4548b4', bright: '#ffd0b0', whale: '#15124a', cau: .9, bloom: .5, lo: [.02, .0, .075], hi: [1.03, .98, 1.0], sat: 1.12, env: .85, shafts: '#ffd0a0',
+    deep: '#1a1658', sea: '#4548b4', bright: '#ffd0b0', whale: '#15124a', cau: .9, bloom: .5, lo: [.02, .0, .075], hi: [1.03, .98, 1.0], sat: 1.12, env: .85, shafts: '#ffb45c', shaftW: .5,
     pal: { cliff: ['#27306e', '#46589c', '#8f93c4', '#b8a8cc'], sand: ['#4f6aa8', '#d3a08f', '#ffd8a8', '#f0b8a0'], rock: ['#3a2a62', '#94526e', '#e59a80', '#f6c39c'], wood: ['#3b234f', '#8e5358', '#dd9a70', '#c79aa8'], wood_dark: ['#231a42', '#54385f', '#8f6478', '#9a86a8'],
       metal_rust: ['#2c1f4d', '#a1483f', '#f0954f', '#3fa8b4'], stone: ['#3f3a7a', '#8580bd', '#d9c4e0', '#74c4c4'] },
   },
@@ -31,6 +31,18 @@ export const MOODS = {
     pal: { cliff: ['#1f1a48', '#4a2f66', '#a05a70', '#c07878'], sand: ['#40265f', '#8d4a78', '#ee9a72', '#d9827c'], rock: ['#261c4c', '#6a3568', '#d0705c', '#efa070'], stone: ['#2f2c5e', '#756aa0', '#d8b8c0', '#4f9fa0'] },
   },
 };
+// The Peal: one continuous climb of light. h in metres; index.js blends between neighbours by height.
+const P0 = MOODS.cathedral, pal = { ...MOODS.mesas.pal, rock: ['#2a3470', '#7a6a9c', '#e0b89a', '#7fc48a'], sand: ['#1f4a6a', '#4f9a90', '#d8d89a', '#cfe0b0'], coral_a: ['#a02c55', '#f0685a', '#ffc08a', '#ffd2a8'], coral_b: ['#0f4f6e', '#17a398', '#7fe6bd', '#b6f5cf'] };
+const AIR = { seaY: 250, cau: 0, bloom: .55, sat: 1.12, env: 1, mir: .8, skyHaze: 1, glow: 1 };
+export const CLIMB = [
+  { h: 0, ...P0, ...AIR, sun: [.4, .85, .3], sunCol: '#b8f0c0', sunI: 1.9, sky: '#3f8f8a', ground: '#2a5a5e', amb: 1.15, hor: '#2f7f78', horSun: '#5fae84', up: '#0a4a4c', down: '#082c3a', deep: '#02262e', sea: '#0a6a5c', bright: '#9fe8a8', whale: '#021f26', fog: [.0085, 10, -10, .95], lo: [0, .012, .04], hi: [1, 1.02, .98], shafts: '#c8ffb0', cau: .8 },
+  { h: 70, ...P0, ...AIR, sun: [.55, .70, .36], sunCol: '#ffe39a', sunI: 3.4, sky: '#86a08c', ground: '#8a6a4a', amb: 1.4, hor: '#c8b468', horSun: '#ffd06a', up: '#2a7a66', down: '#1a4a52', deep: '#0c4a44', sea: '#2a9a78', bright: '#ffeaa0', whale: '#0a3330', fog: [.0055, 16, -10, .94], lo: [.015, .008, .035], hi: [1.04, 1, .94], shafts: '#ffe08a', cau: .9 },
+  { h: 150, ...P0, ...AIR, sun: [.62, .62, .40], sunCol: '#ffc88a', sunI: 4, sky: '#b09cf0', ground: '#c87a74', amb: 1.5, hor: '#f2b89a', horSun: '#ffc070', up: '#3a7fa0', down: '#5a5a9a', deep: '#0a3f6a', sea: '#1f8fa8', bright: '#ffe8b8', whale: '#08304a', fog: [.0036, 24, -20, .92], lo: [.03, 0, .06], hi: [1.03, 1, .97], shafts: '#ffd49a', cau: .9 },
+  { h: 235, ...P0, ...AIR, sun: [.50, .78, .38], sunCol: '#fffbe6', sunI: 4.4, sky: '#a8e8f0', ground: '#7fd0c8', amb: 1.8, hor: '#bff4ea', horSun: '#fff2c8', up: '#2fb8b4', down: '#2a8fa4', deep: '#0a7f96', sea: '#25c4b8', bright: '#f0fff0', whale: '#0a5f74', fog: [.0030, 24, -20, .92], lo: [0, .008, .05], hi: [1.02, 1.02, 1.02], shafts: '#f4ffe0', cau: 1 },
+  { h: 285, ...P0, ...AIR, sun: [.72, .40, .56], sunCol: '#ffd9a6', sunI: 4.4, sky: '#9ab8ff', ground: '#e8b0b8', amb: 1.6, hor: '#ffd0b4', horSun: '#ffc478', up: '#3f6fd0', down: '#4fa8b8', deep: '#0c6f8c', sea: '#2fb4bc', bright: '#fff4d8', whale: '#0a5f74', fog: [.0016, 60, 285, .9], lo: [.02, 0, .05], hi: [1.03, 1.0, .99], shafts: '#ffe9c0', cau: 0 },
+  { h: 420, ...P0, ...AIR, sun: [.80, .28, .52], sunCol: '#ffc49a', sunI: 4, sky: '#7f8cf0', ground: '#d08ab0', amb: 1.5, hor: '#e8a8c4', horSun: '#ffb070', up: '#1f2f80', down: '#5a6fb0', deep: '#1c3f7c', sea: '#4f7fc0', bright: '#ffe0d0', whale: '#0a3f64', fog: [.0014, 70, 285, .9], lo: [.03, 0, .07], hi: [1.02, .98, 1.02], shafts: '#ffd0b0', cau: 0 },
+];
+MOODS.peal = { ...CLIMB[0], pal };
 MOODS.arena = MOODS.mesas;
 // the light after the sea has come home
 export const HOME = { ...MOODS.mesas, sunCol: '#f4ffe2', sunI: 4.2, sky: '#9fe8ee', ground: '#d8a0b0', amb: 1.9, deep: '#0b6c8c', sea: '#1fc4b4', bright: '#e2ffe6', hor: '#8fe8d8', horSun: '#fff0b8', whale: '#0a5570', mir: .8, skyHaze: 1, glow: 1, lo: [.0, .012, .05], hi: [1.02, 1.02, 1], cau: 1.15 };

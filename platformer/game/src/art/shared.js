@@ -92,7 +92,7 @@ float skFogAmt(vec3 w) {
 float skCaustic(vec3 w) {
   vec2 p = (w.xz + skSun.xz / max(skSun.y, .78) * (skCauP.w - w.y)) * skCauP.x; float t = skTime * skCauP.z;
   float a = texture2D(skCau, p + vec2(t, t * .6)).r, b = skQ < .5 ? a : texture2D(skCau, mat2(.8, .6, -.6, .8) * p * 1.23 + vec2(-t * .7, t * .9)).r;
-  float c = min(a, b) * 4.4; return c * c * c * .42 + c * .2;
+  float c = min(a, b) * (skQ < .5 ? 3.3 : 4.4); return c * c * c * .42 + c * .2;
 }
 // Lantern Deep: soft lamps that every lit material understands. xyz + radius, colour * strength
 vec3 skLampAt(vec3 w, vec3 n) {

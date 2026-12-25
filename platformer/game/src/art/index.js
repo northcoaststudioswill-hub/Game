@@ -2,15 +2,16 @@
 import * as THREE from 'three';
 import { U, patch, PULSES, LAMPS } from './shared.js';
 import { material, setPalette, setLow } from './materials.js';
-import { MOODS, HOME } from './moods.js';
+import { MOODS, HOME, CLIMB } from './moods.js';
 import { createSky } from './sky.js';
 import { createPost } from './post.js';
 import { prop, PROPS } from './props.js';
 import { createDress } from './dress.js';
 
 export default function create(G) {
+  const auto = G.save.data.settings; if (!G.params.get('q') && !auto.quality && auto.qualityAuto) G.quality = auto.qualityAuto;   // what this machine settled on last time
   const Q = () => G.quality;
-  const r = G.renderer = new THREE.WebGLRenderer({ canvas: G.canvas, antialias: Q() === 'low', powerPreference: 'high-performance' });
+  const r = G.renderer = new THREE.WebGLRenderer({ canvas: G.canvas, antialias: false, powerPreference: 'high-performance' });
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1; r.info.autoReset = true;
   G.scene.fog = new THREE.Fog('#bfeedd', 1, 1000);
   const sun = new THREE.DirectionalLight('#ffffff', 3), hemi = new THREE.HemisphereLight('#ffffff', '#ffffff', 1.5);
@@ -19,7 +20,7 @@ export default function create(G) {
   const pmrem = new THREE.PMREMGenerator(r), envScene = new THREE.Scene(); let env = null;
   const post = createPost(r, Q()); let W = 1, H = 1, scale = 1;
   const pulses = Array.from({ length: PULSES }, () => ({ age: 99, dur: 1, reach: 1, power: 0 })); let next = 0;
-  const lamps = []; let M = MOODS.mesas, flash = 0, seaBase = 70, flood = null, end = null, swell = null, wasIn = false; const tmp = new THREE.Vector3(), tmpQ = new THREE.Vector3();
+  const lamps = []; let M = MOODS.mesas, flash = 0, seaBase = 70, flood = null, climbing = false, climbY = 0, envAt = 0, end = null, swell = null, wasIn = 0; const tmp = new THREE.Vector3(), tmpQ = new THREE.Vector3();
   const dress = createDress(G);
 
   // colours of the haze when the camera is inside the ocean above, or back out of it
@@ -29,7 +30,7 @@ export default function create(G) {
   function applyLight(M, full) {
     const c = (u, h) => u.value.set(h);
     U.skSun.value.set(...M.sun).normalize(); c(U.skSunCol, M.sunCol); c(U.skHor, M.hor); c(U.skHorSun, M.horSun); c(U.skUp, M.up); c(U.skDown, M.down); U.skFog.value.set(...M.fog);
-      if (full === true) { seaBase = M.seaY; U.skCauP.value.w = seaBase; U.skInSea.value = 0; wasIn = false; setPalette(M.pal); } U.skCauP.value.y = M.cau; U.skDark.value = M.dark || 0; U.skGradeLo.value.set(...M.lo); U.skGradeHi.value.set(...M.hi); U.skSat.value = M.sat;
+      if (full === true) { seaBase = M.seaY; U.skCauP.value.w = seaBase; U.skInSea.value = 0; wasIn = 0; setPalette(M.pal); } U.skCauP.value.y = M.cau; U.skDark.value = M.dark || 0; U.skGradeLo.value.set(...M.lo); U.skGradeHi.value.set(...M.hi); U.skSat.value = M.sat;
       sun.color.set(M.sunCol); sun.intensity = M.sunI; hemi.color.set(M.sky); hemi.groundColor.set(M.ground); hemi.intensity = M.amb;
       c(sky.u.uDeep, M.deep); c(sky.u.uSea, M.sea); c(sky.u.uBright, M.bright); sky.u.uMir.value = M.mir ?? .8; sky.u.uGlow.value = M.glow ?? 1; sky.u.uHaze.value = M.skyHaze ?? 1; G.scene.fog.color.set(M.hor); if (!full) return;
       G.scene.remove(sky.dome); envScene.add(sky.dome); const e = pmrem.fromScene(envScene, 0, .1, 10); env?.dispose(); env = e; G.scene.environment = e.texture; G.scene.environmentIntensity = M.env; G.scene.add(sky.dome); post.cu.bloom.value = M.bloom;
@@ -40,6 +41,7 @@ export default function create(G) {
   const art = {
     material, prop, patch, U, skyU: sky.u, sun, hemi, PROPS, MOODS, get seaY() { return U.skCauP.value.w; }, get ceiling() { return seaBase; },
     mood(name) {
+      if (climbing && G.game?.levelId === 'peal') return;   // The Peal's light follows height by itself
       M = MOODS[name] || MOODS.mesas; applyLight(M, true);
     },
     // where the bright eye in the sea sits, so the goal can be found from anywhere
@@ -59,7 +61,7 @@ export default function create(G) {
     setSea(y) { flood = swell = null; U.skCauP.value.w = y ?? seaBase; },
     // a rising water surface seen from above; y in metres, null to remove
     water(y) { dress.water(y); },
-    levelStart(level) { flood = end = swell = null; art.mood(level.mood || level.id); if (level.seaY) { seaBase = level.seaY; U.skCauP.value.w = seaBase; } const f = level.goal || (level.entities || []).find(e => e.type === 'finish')?.pos; if (f) art.goal(f); else sky.u.uGoal.value.set(0, 0, -9999, 1); setupShadow(); art.dress(level); },
+    levelStart(level) { flood = end = swell = null; climbing = false; sky.u.uAir.value = 1e5; art.mood(level.mood || level.id); if (level.seaY) { seaBase = level.seaY; U.skCauP.value.w = seaBase; } const f = level.goal || (level.entities || []).find(e => e.type === 'finish')?.pos; if (f) art.goal(f); else sky.u.uGoal.value.set(0, 0, -9999, 1); setupShadow(); art.dress(level); climbing = level.id === 'peal'; climbY = envAt = 0; if (climbing) sky.u.uAir.value = seaBase + 32; },
     levelEnd() { dress.clear(); lamps.length = 0; },
     frame(dt, dtReal) {
       U.skTime.value = G.time.t; const p = G.player?.pos; if (p) U.skHero.value.copy(p);
@@ -72,31 +74,37 @@ export default function create(G) {
       if (end) { end.t += dtReal; const k = Math.min(1, end.t / 6.2), e = Math.max(0, (end.t - .9) / 4.6), y = end.y + (end.top - end.y) * (1 - Math.min(1, e) ** 2.4); U.skCauP.value.w = y; if (k < 1 || !end.done) { end.done = k >= 1; M = blend(end.from, HOME, k * k * (3 - 2 * k)); applyLight(M, end.done && 'env'); if (wasIn) seaLight(true); } if (!end.hit && end.t > 1.1) { end.hit = true; art.pulse(end.pos, 30, 1.6, 90); } if (!end.home && e >= 1) { end.home = true; art.pulse(end.pos, 30, 1.2, 140); } }
       if (swell) { swell.t += dtReal; const k = Math.min(1, swell.t / 5); U.skCauP.value.w = seaBase - Math.sin(k * Math.PI) ** 2 * 16; if (k >= 1) swell = null; }
       if (flood) { flood.t += dtReal; const k = Math.min(1, flood.t / flood.d), s = k * k * (3 - 2 * k), y = flood.to ?? G.camera.position.y - 3; U.skCauP.value.w = flood.from + (y - flood.from) * s; }
+      if (climbing && p) { climbY += (Math.max(0, p.y) - climbY) * Math.min(1, dtReal * 1.6); let i = 0; while (i < CLIMB.length - 2 && CLIMB[i + 1].h < climbY) i++; const a = CLIMB[i], b = CLIMB[i + 1], k = Math.min(1, Math.max(0, (climbY - a.h) / (b.h - a.h))); M = blend(a, b, k); const env2 = Math.abs(climbY - envAt) > 45; if (env2) envAt = climbY; applyLight(M, env2 && 'env'); if (wasIn === 1) seaLight(true); if (wasIn === 2) U.skFog.value.set(M.fog[0], M.fog[1], sky.u.uAir.value - 2, .92); }
       dress.frame(dt, dtReal);
     },
-    resize(w, h) { W = w; H = h; r.setPixelRatio(ratio()); r.setSize(w, h, false); if (Q() !== 'low') post.resize(r.domElement.width, r.domElement.height, 4); },
+    resize(w, h) { W = w; H = h; r.setPixelRatio(ratio()); r.setSize(w, h, false); post.resize(r.domElement.width, r.domElement.height, Q() === 'low' ? 2 : 4, Q() !== 'low'); },
     setQuality(q) { G.quality = q; scale = 1; setLow(q === 'low'); setupShadow(); G.scene.traverse(o => { if (o.material?.name && o.material.userData.sk) o.material.needsUpdate = true; }); art.resize(W, H); if (G.game?.level) art.dress(G.game.level); },
     render(dt) {
       const cam = G.camera, p = G.player?.pos || tmp.set(0, 0, 0); cam.updateMatrixWorld();
-      const inSea = cam.position.y > U.skCauP.value.w; if (inSea !== wasIn) { wasIn = inSea; U.skInSea.value = inSea ? 1 : 0; G.events.emit('art:sea', { inside: inSea }); seaLight(inSea); }
+      const inSea = cam.position.y > sky.u.uAir.value ? 2 : cam.position.y > U.skCauP.value.w ? 1 : 0; if (inSea !== wasIn) { const was = wasIn; wasIn = inSea; U.skInSea.value = inSea; if ((was === 1) !== (inSea === 1)) G.events.emit('art:sea', { inside: inSea === 1 }); seaLight(inSea === 1); }
       // shadow box follows the hero, snapped to texels so edges do not crawl
       const c = sun.shadow.camera, step = (c.right - c.left) / sun.shadow.mapSize.x * 4; tmpQ.copy(p); tmpQ.x = Math.round(tmpQ.x / step) * step; tmpQ.y = Math.round(tmpQ.y / step) * step; tmpQ.z = Math.round(tmpQ.z / step) * step;
       cam.getWorldDirection(tmp); tmpQ.x += Math.round(tmp.x * 12 / step) * step; tmpQ.z += Math.round(tmp.z * 12 / step) * step; sun.target.position.copy(tmpQ); sun.position.copy(U.skSun.value).multiplyScalar(90).add(tmpQ); sun.target.updateMatrixWorld();
       dress.cull(cam);
-      if (Q() === 'low') { r.setRenderTarget(null); r.render(G.scene, cam); }
-      else {
+      {
         tmp.copy(U.skSun.value).multiplyScalar(100).add(cam.position).project(cam); cam.getWorldDirection(tmpQ); const f = tmpQ.dot(U.skSun.value), on = Q() === 'high' && f > .1; post.cu.uSun.value.set(tmp.x * .5 + .5, tmp.y * .5 + .5, on ? Math.min(1, f * 1.6) : 0); post.cu.flash.value = flash;
         post.render(G.scene, cam);
       }
-      art.info = post.info && Q() !== 'low' ? post.info : { calls: r.info.render.calls, triangles: r.info.render.triangles };
+      art.info = post.info;
       if (!G.TEST) { adapt(lastReal ? (performance.now() - lastReal) / 1000 : 1 / 60); lastReal = performance.now(); if (G.booted) { if (warm === undefined) art.prewarm(); art.warmStep(); } }
     },
   };
   // Drop resolution when the machine cannot keep up, climb back when it can. If two drops in a row do not make frames
   // shorter, pixels are not the problem (a 30 Hz screen, a slow CPU), so go back to full sharpness and leave it alone for a while.
+  // If the floor is reached and it is still slow for 4 s, the quality tier itself steps down once per tier and stays there.
+  const TIER = { high: 'medium', medium: 'low' }; let floorT = 0;
+  function stepTier() { const set = G.save.data.settings, to = TIER[Q()]; floorT = 0; if (!to || set.quality || G.params.get('q')) return false; set.qualityAuto = to; G.save.write(); art.setQuality(to); A.ema = 1 / 60; A.slow = 0; A.settle = 2; A.before = 0; A.useless = 0; A.hold = 0; G.events.emit('quality:auto', { quality: to }); return true; }
   const A = { ema: 1 / 60, slow: 0, fast: 0, before: 0, settle: 0, useless: 0, hold: 0 };
   function adapt(dt) {
-    if (dt > .2 || (typeof document !== 'undefined' && document.hidden && !G.TEST)) return; A.ema += (dt - A.ema) * .08; if (A.hold > 0) { A.hold -= dt; return; }
+    if (dt > .2 || (typeof document !== 'undefined' && document.hidden && !G.TEST)) return; A.ema += (dt - A.ema) * .08;
+    const locked = Math.abs(A.ema - 1 / 30) < .0012;   // steady 30 Hz is a screen or battery setting, not a weak machine
+    if (A.ema > 1 / 45 && !locked && (scale <= .56 || A.hold > 0)) { if ((floorT += dt) > 4 && stepTier()) return; } else floorT = Math.max(0, floorT - dt);
+    if (A.hold > 0) { A.hold -= dt; return; }
     if (A.settle > 0) { if ((A.settle -= dt) > 0) return; if (A.before) { if (A.ema > A.before * .93) A.useless++; else A.useless = 0; A.before = 0; if (A.useless >= 2) { A.useless = 0; A.hold = 40; scale = 1; art.resize(W, H); return; } } }
     if (A.ema > 1 / 50) { A.slow += dt; A.fast = 0; } else { A.slow = Math.max(0, A.slow - dt); if (A.ema < 1 / 57) A.fast += dt; else A.fast = 0; }
     if (A.slow > 1 && scale > .56) { A.before = A.ema; scale = Math.max(.55, scale * (A.ema > 1 / 32 ? .72 : .85)); A.slow = 0; A.settle = 1; art.resize(W, H); }
@@ -106,7 +114,7 @@ export default function create(G) {
   let warm, lastReal = 0, warming = false; const tick = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => res(); c.port2.postMessage(0); }), parallel = r.extensions.has('KHR_parallel_shader_compile');
   // one object per distinct material use found under `root`
   function jobsIn(root) { const seen = new Map(); root.traverse(o => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : ''); if (!seen.has(k)) { const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : o.isPoints ? new THREE.Points(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.instanceColor) c.instanceColor = o.instanceColor; c.receiveShadow = o.receiveShadow; seen.set(k, c); } } }); return [...seen.values()]; }
-  const bare = new THREE.Scene(); function start(o, target) { const rt = r.getRenderTarget(), tm = r.toneMapping; if (target !== undefined) { r.setRenderTarget(target); r.toneMapping = THREE.NoToneMapping; } else if (Q() !== 'low') { r.setRenderTarget(post.target); r.toneMapping = THREE.NoToneMapping; } try { r.compile(o, G.camera, target !== undefined ? bare : G.scene); } catch (e) { console.warn('compile', e); } r.setRenderTarget(rt); r.toneMapping = tm; }
+  const bare = new THREE.Scene(); function start(o, target) { const rt = r.getRenderTarget(), tm = r.toneMapping; if (target !== undefined) { r.setRenderTarget(target); r.toneMapping = THREE.NoToneMapping; } else { r.setRenderTarget(post.target); r.toneMapping = THREE.NoToneMapping; } try { r.compile(o, G.camera, target !== undefined ? bare : G.scene); } catch (e) { console.warn('compile', e); } r.setRenderTarget(rt); r.toneMapping = tm; }
   // wait until the driver has linked everything; without the parallel extension each link is forced alone, with the page free in between
   const done = new WeakSet(), gl = r.getContext();
   async function linked(limit = 15000, progress) { const t0 = performance.now(); let left = r.info.programs.filter(p => !done.has(p)); const all = left.length || 1; while (left.length && performance.now() - t0 < limit) { if (parallel) { left = left.filter(p => !(p.isReady() && done.add(p))); await new Promise(res => setTimeout(res, 12)); } else { const p = left.pop(); gl.getProgramParameter(p.program, gl.LINK_STATUS); done.add(p); await tick(); } progress?.(1 - left.length / all); } }
@@ -117,7 +125,7 @@ export default function create(G) {
       const progress = p => { cb?.(p); if (!G.booted) G.events.emit('boot:progress', { p: .4 + .55 * p, what: 'shaders' }); };
       const jobs = jobsIn(G.scene); let t = performance.now(); G.scene.updateMatrixWorld(true);
       for (let i = 0; i < jobs.length; i++) { start(jobs[i]); if (performance.now() - t > 10) { progress(.4 * i / jobs.length); await tick(); t = performance.now(); } }
-      if (Q() !== 'low') for (const [m, target] of post.passes()) { start(m, target); await tick(); }
+      for (const [m, target] of post.passes()) { start(m, target); await tick(); }
       await linked(15000, p => progress(.4 + .6 * p));
     },
     // variants other levels will need, one at a time, only when the driver is idle

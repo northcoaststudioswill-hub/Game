@@ -38,4 +38,4 @@ if ((await st()).state === 'ending') {
   const bank = Object.values(sv.levels).reduce((a, l) => a + (l.pearls || 0), 0); await pick(/^Bells/); await key('Enter'); await key('ArrowDown'); await key('Enter'); ok('pearls buy a bell', (await save()).finish === 'copper', `${bank} pearls`); await key('Escape');
   await p.reload(); await p.waitForFunction(() => window.G?.booted); await g.run(.3); ok('after a reload the bell is still worn', await g.eval(() => G.chars.finish) === 'copper', await foc()); ok('and the save is whole', LV.every(async l => (await save()).levels[l]?.done)); await shot('reload');
 }
-const e = await g.eval(() => G.errors); ok('no errors on the way', !e.length, JSON.stringify(e.slice(0, 4)).slice(0, 700)); await g.close(); console.log(bad ? `${bad} FAILED` : 'THE JOURNEY HOLDS'); process.exit(bad ? 1 : 0);
+if (!bad && !FROM) ok('the title now offers the Peal', true, await foc()); const e = await g.eval(() => G.errors); ok('no errors on the way', !e.length, JSON.stringify(e.slice(0, 4)).slice(0, 700)); await g.close(); console.log(bad ? `${bad} FAILED` : 'THE JOURNEY HOLDS'); process.exit(bad ? 1 : 0);

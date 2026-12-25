@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRoute, BANDS, HANG, bandOf } from '../peal-gen.js';
 export const seed = 23;
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PER = 9.2, SEA = 250, AHEAD = 42, SKY = ['cathedral', 'mesas', 'wrecks', 'hermit', 'wrecks'];   // the light changes every 50 m
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), PER = 9.2, SEA = 250, AHEAD = 42;   // Vera's light for this place follows Tolly's height by itself
 export default function (K, G) {
   K.terrain({ x0: -70, x1: 70, z0: -70, z1: 70, step: 2.5, tile: 70, h: (x, z) => { const r = Math.hypot(x, z); return -.6 + 1.4 * K.n3(x * .04, 2, z * .04) * Math.min(1, r / 14) + Math.max(0, r - 26) * .22 + Math.max(0, r - 44) * .5; } });
   G.spawners.peal = def => makePeal(G, def); K.entity({ type: 'peal', pos: [0, 0, 0] });
@@ -67,7 +67,7 @@ function makePeal(G, def) {
       if (!t) { const n = route.nodes[2] || route.nodes[1]; G.cam.yaw = Math.atan2(n.x - G.player.pos.x, n.z - G.player.pos.z); G.player.teleport(G.player.pos.clone(), G.cam.yaw); G.cam.snap(); }
       t += dt; const P = G.player, y = P.pos.y, on = G.game.state === 'playing'; for (const L of live.values()) L.step?.();
       if (dead) { G.game._respawn = 1e9; dead += dt; if (dead > 1.15) finish(); return; } if (S.over || !on) return;
-      if (y > S.height && (P.grounded || P.chain || y < S.height + 9)) S.height = y; const b = bandOf(S.height); if (b > band) { band = b; const name = BANDS[Math.min(b, BANDS.length - 1)].name; G.events.emit('peal:band', { band: b, height: b * 50, name }); G.art.pulse?.(a.set(0, y, 0), 60, 1.2); G.haptics?.play('perfect'); G.art.mood(SKY[b % SKY.length]); G.art.setSea?.(SEA); }
+      if (y > S.height && (P.grounded || P.chain || y < S.height + 9)) S.height = y; const b = bandOf(S.height); if (b > band) { band = b; const name = BANDS[Math.min(b, BANDS.length - 1)].name; G.events.emit('peal:band', { band: b, height: b * 50, name }); G.art.pulse?.(a.set(0, y, 0), 60, 1.2); G.haptics?.play('perfect'); G.art.setSea?.(SEA); }
       grow(); touch(P); cool -= dt; wait -= dt; grace += dt; const go = S.height > 5 || grace > 12, gap = y - water, base = Math.min(4.2, .85 + S.height * .0055), want = !go || wait > 0 ? 0 : gap > 26 ? 7 + (gap - 26) * .8 : gap > 18 ? base * 1.6 : gap < 5 ? base * .7 : base; speed += (want - speed) * Math.min(1, dt * 1.5); water += speed * dt; if (P.pos.y < water - .3 && cool <= 0 && P.state !== 'zip') soak();
       const c = a.copy(P.pos); c.y += .75; pool.forEach((it, i) => { if (!it.on) return; const d = it.p.distanceTo(c); if (!it.fly && d < 2.6) it.fly = .001; if (it.fly) { it.fly += dt; const sp = 9 + it.fly * 60; if (d < .55 + sp * dt) { it.on = false; got++; G.game.collect('pearl', i); G.fx.burst('pearl', it.p); if (got % 40 === 0 && P.health < P.maxHealth) { P.heal(1); G.events.emit('player:heal', { health: P.health, pos: P.pos.clone() }); } } else it.p.lerp(c, Math.min(1, sp * dt / d)); } if (it.p.y < water) it.on = false; });
       const n1 = route.nodes[cur + 1], n2 = route.nodes[cur + 2] || n1; if (n1) { const p = S.posOf(n1); look.set((p.x + n2.x) / 2, (p.y + n2.y) / 2, (p.z + n2.z) / 2); }

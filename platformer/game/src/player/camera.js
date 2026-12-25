@@ -90,6 +90,8 @@ export default function create(G) {
         const g = G.physics.raycast(tmp, off, full + SKIN, skip); if (g) { const d = Math.max(.7, g.distance - SKIN); if (i === 0) blocked = true; if (i === 0 || d > 1.4) free = Math.min(free, d); }
       }
       room = free < room ? (blocked ? free : room + (free - room) * e(16)) : room + (free - room) * e(3.2); if (free >= full - .01 && Math.abs(full - room) < .15) room = full;
+      // Squeezed right up against Tolly: turn quickly to the nearest angle with room, whatever the player last did with the stick.
+      if (room < 2.7 && ctl && !zone?.yaw) { let by = 0, bq = 0, bc = 1e9; for (const q of [.3, .75, 1.15]) for (const a of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3]) { const c = Math.abs(a) + Math.abs(q - vp) * .8; if (c < bc && armHit(yaw + a, q) * full > 4.6) { bc = c; by = a; bq = q; } } if (bc < 1e9) { yaw = wrap(yaw + clamp(by, -7 * real, 7 * real)); lift += clamp(bq - vp, -5 * real, 5 * real); } }
       camPos.copy(org).addScaledVector(off, Math.min(room, full)); const near = G.physics.capsule(tmp.set(camPos.x, camPos.y - SKIN, camPos.z), SKIN * .9, SKIN * 2); if (near && near.push.lengthSq() < 1) camPos.add(near.push);
       // ---- cinematic blend
       if (foc) { foc.left -= real; if (foc.left <= 0) foc = null; else { fl.copy(foc.pos); fp.set(fl.x - Math.sin(foc.y) * foc.d, fl.y + foc.height, fl.z - Math.cos(foc.y) * foc.d); tmp.copy(fp).sub(fl); const l = tmp.length(), g = G.physics.raycast(fl, tmp, l, m => skip(m) || false); if (g && g.distance > 3) fp.copy(fl).addScaledVector(tmp.normalize(), g.distance - .4); } }

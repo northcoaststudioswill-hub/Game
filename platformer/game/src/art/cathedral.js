@@ -32,8 +32,8 @@ export function buildGlass(windows = []) {
     vertexShader: `attribute vec2 aF; varying vec3 vW; varying vec2 vF; void main() { vF = aF; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `varying vec3 vW; varying vec2 vF; ${COMMON}
       void main() { vec3 g = skHue(fract(vW.z * .31 + vF.y * 2.3 + sin(vF.y * 9. + vW.z) * .1)); vec3 v = normalize(cameraPosition - vW); vec3 n = normalize(cross(skSun, vec3(0., 1., 0.))); float face = smoothstep(.05, .5, abs(dot(v, n)));
-        float dust = texture2D(skNoise, vec2(vF.x * .5 + skTime * .006, vW.y * .05 - skTime * .008)).r; float a = (1. - vF.x) * smoothstep(0., .06, vF.x) * smoothstep(0., .12, vF.y) * smoothstep(1., .88, vF.y) * face * (.4 + 1.2 * dust) * smoothstep(2., 9., distance(vW, cameraPosition));
-        gl_FragColor = vec4(min(g, vec3(1.4)) * a * .085, 1.);
+        float dust = texture2D(skNoise, vec2(vF.x * .5 + skTime * .006, vW.y * .05 - skTime * .008)).r; float a = (1. - vF.x) * smoothstep(0., .06, vF.x) * smoothstep(0., .12, vF.y) * smoothstep(1., .88, vF.y) * face * (.4 + 1.2 * dust) * smoothstep(9., 24., distance(vW, cameraPosition));
+        gl_FragColor = vec4(min(g, vec3(1.4)) * a * .034, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));

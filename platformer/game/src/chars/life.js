@@ -25,7 +25,7 @@ export function makeLife(G) {
       if (K.length) { crabs = g(new THREE.InstancedMesh(once.c ??= crabGeo(), mat({ rough: .5, env: .4, rim: .35 }), K.length)); G.scene.add(crabs); } }
     const mid = pick(.45), kind = L[2]; B = { c: mid.clone().add(V(0, 17, 0)), r: 24, w: .13, ph: R() * 6, p: V(), roll: 0, yaw: 0, kind }; B.ok = clear2(B, .75, 22); const bm = mat({ rough: .5, env: .4, rim: .45, move: kind === 'turtle' ? [0, .34, 2.1] : [0, .3, 1.7] }); if (deep) { bm.userData.u.uTell.value.set(L[1]); bm.userData.u.uOpen.value = .9; } big = g(new THREE.Mesh(once[kind + deep] ??= kind === 'turtle' ? turtleGeo() : mantaGeo(deep), bm)); big.castShadow = true; big.scale.setScalar(kind === 'turtle' ? 1.35 : 1.7); G.scene.add(big);
   }
-  return { start, clear, scare, count: () => [F.length, K.length], where: () => ({ shoals: shoals.map(s => s.p.toArray()), crabs: K.map(c => c.p.toArray()), big: B?.p.toArray(), clear: [...shoals.map(s => s.ok), B?.ok] }),
+  return { start, clear, scare, dug: () => K.filter(c => c.hide > .5).length, count: () => [F.length, K.length], where: () => ({ shoals: shoals.map(s => s.p.toArray()), crabs: K.map(c => c.p.toArray()), big: B?.p.toArray(), clear: [...shoals.map(s => s.ok), B?.ok] }),
     frame(dt) {
       if (!fish || dt <= 0) return; t += dt; for (const m of mats) m.userData.u.uTime.value = t; const P = G.player.pos;
       for (const s of shoals) { const w = t * s.w + s.ph; s.p.set(s.c.x + Math.cos(w) * s.r, s.c.y + Math.sin(t * .5 + s.ph) * 1.1, s.c.z + Math.sin(w) * s.r); s.dir.set(-Math.sin(w) * s.w, 0, Math.cos(w) * s.w).multiplyScalar(s.r); }

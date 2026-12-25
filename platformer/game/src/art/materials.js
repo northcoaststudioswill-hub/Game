@@ -4,7 +4,7 @@ import { U, patch } from './shared.js';
 
 // lo = shaded crevices, mid = body, hi = lit strokes, top = what settles on upward faces
 export const PALETTE = {
-  sand: ['#b87391', '#fbb091', '#ffe2b4', '#ffc48f'], rock: ['#5e2a62', '#cd6450', '#f8a878', '#ffc79a'],
+  sand: ['#93557f', '#e08a82', '#ffc79e', '#ffc48f'], rock: ['#5e2a62', '#cd6450', '#f8a878', '#ffc79a'],
   cliff: ['#66508f', '#8a689e', '#c495a8', '#e0bcc0'],   // backdrop terrain where it is steep: cooler and quieter than the route's rock
   coral_a: ['#a02c55', '#f0685a', '#ffb58a', '#ffd2a8'], coral_b: ['#0f4f6e', '#17a398', '#7fe6bd', '#b6f5cf'], coral_c: ['#7a4aa0', '#c98ad8', '#ffd0dc', '#ffe6d8'],
   wood: ['#4f2b4a', '#a4614c', '#dd9a6a', '#e9b58a'], wood_dark: ['#2b1c40', '#5e3a55', '#94606a', '#a97b7a'],
@@ -86,6 +86,10 @@ if (skKind == 0)
     vec3 cl = mix(skCliffA, skCliffB, v) * mix(.68, 1., smoothstep(.0, .09, f) * smoothstep(1., .93, f)) * (.84 + skT.g * .34);
     skCol = mix(cl, skCol, smoothstep(.62, .76, skWN.y + (skT.r - .5) * .18));
     skWN = normalize(skWN - vec3(.41, 0., .91) * cos(ln * 5.2) * rip * .7 * rk);
+    // fine second ripple and grain close to the camera, so the ground has a texture to run over
+    float r2 = sin(vSkW.x * 7.1 - vSkW.z * 3.3 + m2.r * 22. + rp * 1.2), nn = 1. - smoothstep(6., 22., skDist); skCol *= 1. + (r2 * .055 + (texture2D(skNoise, vSkW.xz * .55).a - .5) * .30) * nn * fl; skWN = normalize(skWN + vec3(.9, 0., -.42) * r2 * .07 * nn * fl);
+    // the ground is a touch deeper around Tolly, so the bell always stands out from it
+    skCol *= 1. - .26 * smoothstep(5.5, .6, length(vSkW.xz - skHero.xz)) * smoothstep(7., 0., abs(vSkW.y - skHero.y));
     float gl = step(.93, texture2D(skNoise, vSkW.xz * 1.7).a) * skNear * smoothstep(.75, 1., sin(dot(floor(vSkW.xz * 22.), vec2(12.98, 78.2)) + dot(skV, vec3(40.))));
     skEmit += skSunCol * gl * .9;
   }
@@ -158,7 +162,7 @@ if (skR.y > .01) { // the ground a ring passes over remembers the sea: jade ligh
   float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), w = skR.y * (1. - .65 * skDark) * (.55 + .45 * smoothstep(.35, .6, skT.r)); w *= mix(.35, 1., skUpF);   // walls stay quiet
   if (skKind == 7) { w *= .12; skEmit += skRingCol * skCol * (.16 + .34 * skUpF) * skR.y; }                            // cut stone, the ledges you climb, lights up instead
   vec3 jade = mix(vec3(.06, .52, .55), vec3(.42, 1., .80), smoothstep(.1, .8, l));
-  diffuseColor.rgb = mix(diffuseColor.rgb, jade * (.26 + l * .62), w * .74); skEmit += vec3(.3, 1., .85) * skCaustic(vSkW * 1.7) * w * .16 * skUpF; }
+  diffuseColor.rgb = mix(diffuseColor.rgb, jade * (.26 + l * .62), w * .74); float net = skCaustic(vSkW * 1.7); skEmit += vec3(.3, 1., .85) * net * net / (1.5 + net) * w * .11 * skUpF; }
 skEmit += skRingCol * skCol * mix(.4, 1., skUpF) * min(skR.x, 1.6) * (.35 + .65 * smoothstep(.35, .65, skT.g)) * .75;
 if (skDark > .01) { // in the deep: living things and dust on ledges glow by themselves, and wake when light reaches them
   float lit = min(1., dot(skLampAt(vSkW, skWN), vec3(.4)) + skR.x);

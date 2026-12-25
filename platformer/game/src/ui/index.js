@@ -56,11 +56,11 @@ export default function create(G) {
   }
   async function story() { busy = true; root.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); screen = null; items = []; try { await G.chars.prologue(); } catch (e) { console.error(e); } set.seenPrologue = true; G.save.write(); busy = false; }
   const places = () => [...G.LEVELS, ...(G.BONUS || [])];
-  const nextPlace = () => G.LEVELS.find((l, i) => i < S.unlocked && !S.levels[l]?.done) || G.LEVELS[Math.min(S.unlocked, G.LEVELS.length) - 1];
+  const nextPlace = () => G.LEVELS.find((l, i) => i < S.unlocked && !S.levels[l]?.done) || (S.levels.hermit?.done && G.BONUS?.[0]) || G.LEVELS[Math.min(S.unlocked, G.LEVELS.length) - 1];
   const BUILD = {
     title() {
       const m = $('.title .menu'), started = S.unlocked > 1 || S.levels.mesas?.done, id = nextPlace(); m.replaceChildren(...[
-        btn(started ? 'Continue' : 'Play', async () => { grab(); if (!started && !set.seenPrologue && G.chars.prologue) await story(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); } else go(id); }), btn('Places', () => open('levels')), G.chars.finishes?.length && btn('Bells', () => open('bells')), btn('Settings', () => open('settings'))].filter(Boolean));
+        btn(id === 'peal' ? 'Climb the Peal' : started ? 'Continue' : 'Play', async () => { grab(); if (!started && !set.seenPrologue && G.chars.prologue) await story(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); } else go(id); }), btn('Places', () => open('levels')), G.chars.finishes?.length && btn('Bells', () => open('bells')), btn('Settings', () => open('settings'))].filter(Boolean));
       const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); collect();
     },
     pause() {
@@ -71,7 +71,7 @@ export default function create(G) {
       $('.cards').replaceChildren(...places().map((id, i) => { const p = PLACES[id], r = S.levels[id], bonus = !G.LEVELS.includes(id), top = S.peal, locked = (bonus ? !S.levels.hermit?.done : i >= S.unlocked) && !G.params.has('all');
         const c = h(`<button class="card" data-ui aria-disabled="${locked}" style="--c1:${p.c1};--c2:${p.c2};--img:url(${pic(id)})"><div class="pic"></div><div class="tx"><b class="fat">${p.name}</b><div class="st">${locked ? (bonus ? 'Opens after the credits' : 'Ring the bell before it') : bonus ? (top?.height ? `<span>Best ${Math.round(top.height)} m</span><span>×${top.chain}</span>` : 'How high can you go?') : r?.done ? `${r.pearlsTotal ? `<span><span class="dot"></span>${r.pearls}/${r.pearlsTotal}</span>` : ''}<span>Best ${clock(r.time)}</span>${r.pearlsTotal ? `<div class="relics">${three(r.relics)}</div>` : ''}` : 'Not rung yet'}</div></div></button>`);
         c.addEventListener('click', () => { if (locked) { sfx('clank', { gain: .4 }); return; } sfx('ui_ok'); grab(); go(id); }); return c; }));
-      const gl = () => `Race your ghost: ${set.ghost === false ? 'off' : 'on'}`, gb = btn(gl(), () => { set.ghost = set.ghost === false; G.save.write(); gb.textContent = gl(); }); $('.levels .menu').replaceChildren(...[gb, G.chars.prologue && set.seenPrologue && G.game.state === 'title' && btn('Watch the beginning', async () => { const st = stack.slice(); await story(); stack = st; open('levels', false); }), btn('Back', back)].filter(Boolean)); collect(Math.max(0, G.LEVELS.indexOf(nextPlace())));
+      const gl = () => `Race your ghost: ${set.ghost === false ? 'off' : 'on'}`, gb = btn(gl(), () => { set.ghost = set.ghost === false; G.save.write(); gb.textContent = gl(); }); $('.levels .menu').replaceChildren(...[gb, G.chars.prologue && set.seenPrologue && G.game.state === 'title' && btn('Watch the beginning', async () => { const st = stack.slice(); await story(); stack = st; open('levels', false); }), btn('Back', back)].filter(Boolean)); collect(Math.max(0, places().indexOf(nextPlace())));
     },
     settings() {
       $('[data-s=settings] .menu').replaceChildren(range('Sound', 'master', .9), range('Music', 'music', .7), range('Effects', 'sfx', .9), range('Camera shake', 'shake', 1),
@@ -109,7 +109,7 @@ export default function create(G) {
     if (!screen || busy) return; const c = e.code, d = c === 'ArrowDown' || c === 'KeyS' || (c === 'Tab' && !e.shiftKey) ? 1 : c === 'ArrowUp' || c === 'KeyW' || c === 'Tab' ? -1 : 0, x = c === 'ArrowRight' || c === 'KeyD' ? 1 : c === 'ArrowLeft' || c === 'KeyA' ? -1 : 0;
     if (d || x) { e.preventDefault(); nav(x, d); } else if ((c === 'Enter' || c === 'Space') && !e.repeat) { e.preventDefault(); act(); }
   });
-  function nav(x, y) { const n = items[fi]; if (n?.nudge && x) return n.nudge(x); if (screen === 'levels') { const L = places().length; if (fi < L && x) return focus(Math.min(L - 1, Math.max(0, fi + x))); if (y) return focus(fi < L ? (y > 0 ? L : fi) : fi === L && y < 0 ? Math.max(0, G.LEVELS.indexOf(nextPlace())) : Math.min(items.length - 1, fi + y)); return; } focus(fi + (y || (screen === 'clear' ? x : 0) || 0)); }
+  function nav(x, y) { const n = items[fi]; if (n?.nudge && x) return n.nudge(x); if (screen === 'levels') { const L = places().length; if (fi < L && x) return focus(Math.min(L - 1, Math.max(0, fi + x))); if (y) return focus(fi < L ? (y > 0 ? L : fi) : fi === L && y < 0 ? Math.max(0, places().indexOf(nextPlace())) : Math.min(items.length - 1, fi + y)); return; } focus(fi + (y || (screen === 'clear' ? x : 0) || 0)); }
   function act() { const n = items[fi]; if (n?.nudge) return; n?.click(); }
   function padMenu(real) {
     let gp = null; try { for (const g of navigator.getGamepads?.() || []) if (g?.connected) { gp = g; break; } } catch { } if (!gp) return; const b = i => !!gp.buttons[i]?.pressed, ax = i => gp.axes[i] || 0, now = { a: b(0), b: b(1), x: b(15) || ax(0) > .6 ? 1 : b(14) || ax(0) < -.6 ? -1 : 0, y: b(13) || ax(1) > .6 ? 1 : b(12) || ax(1) < -.6 ? -1 : 0 };

@@ -70,7 +70,7 @@ export function makeCreature(type, G) {
   const R = RIGS[type] || RIGS.snapper, object = new THREE.Group(), pose = new THREE.Group(), muzzle = new THREE.Object3D(), mats = new Map(), base = COMBO[type] || {}; object.add(pose); object.name = type;
   const M = (parent, g, o) => { const key = o ? JSON.stringify(o) : ''; if (!mats.has(key)) mats.set(key, charMaterial(G, { ...base, ...o })); const m = new THREE.Mesh(g, mats.get(key)); m.castShadow = true; parent.add(m); return m; };
   const run = R.build(pose, M, muzzle); if (!muzzle.parent) { muzzle.position.set(0, R.dims.hitY, R.dims.radius); pose.add(muzzle); }
-  const s = { anim: 'idle', t: null, k: 0, open: 0, crack: 0, dir: null, speed: 0, phase: Math.random() * 9, at: 0, dt: 0, b: 0, localDir: new THREE.Vector3(0, 0, 1) }, sq = { x: 1, v: 0 }, op = { x: 0, v: 0 }, tz = { x: 0, v: 0 }; let clock = Math.random() * 9, flash = 0, lastAnim = 'idle', stars = null, lastCrack = 0, tilt = 0, lean = 0; const v = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), HOLD = R.dims.hitY === 0;
+  const s = { anim: 'idle', t: null, k: 0, open: 0, crack: 0, dir: null, speed: 0, phase: Math.random() * 9, at: 0, dt: 0, b: 0, localDir: new THREE.Vector3(0, 0, 1) }, sq = { x: 1, v: 0 }, op = { x: 0, v: 0 }, tz = { x: 0, v: 0 }; let fade = 0, clock = Math.random() * 9, flash = 0, lastAnim = 'idle', stars = null, lastCrack = 0, tilt = 0, lean = 0; const v = new THREE.Vector3(), UPV = new THREE.Vector3(0, 1, 0), HOLD = R.dims.hitY === 0;
   return {
     object, muzzle, dims: { ...R.dims }, state: s,
     set(o) { for (const k in o) if (o[k] !== undefined) s[k] = o[k]; },
@@ -84,7 +84,10 @@ export function makeCreature(type, G) {
       tilt = damp(tilt, dz ? Math.sin(t * 5) * .16 : 0, 10, dt); lean = damp(lean, l, 14, dt); s.sy = damp(s.sy || 1, y, 18, dt); const sy = clamp(s.sy * wob, .5, 1.5), sx = 1 / Math.sqrt(sy);
       const K = pose.userData.k || 1; pose.scale.set(sx * K, sy * K, sx * K); pose.rotation.set(lean, 0, tilt + clamp(tz.x, -.4, .4)); pose.position.x = px; run(s, o, t);
       if (dz && !stars) { starG ??= merge([0, 1, 2, 3].map(i => part(new THREE.OctahedronGeometry(.1, 0), 0xffd257, { p: [Math.cos(i * PI / 2) * .5, Math.sin(i * PI) * .05, Math.sin(i * PI / 2) * .5], s: [1, 1.5, 1], r: [0, i, .4] }))); stars = new THREE.Mesh(starG, new THREE.MeshBasicMaterial({ color: 0xffd257 })); object.add(stars); } if (stars) { stars.visible = dz; stars.position.y = (HOLD ? .8 : R.dims.height + .25) + Math.sin(t * 6) * .05; stars.rotation.y = t * 5; }
-      for (const m of mats.values()) { const u = m.userData.u; u.uOpen.value = clamp(o) * (dz ? .75 : 1); u.uCrack.value = s.crack || 0; u.uFlash.value = flash * .55; u.uTime.value = t; }
+      { // see-through while it stands between the camera and Tolly
+        const c = G.camera.position, P = G.player.pos, ox = object.position.x - c.x, oy = object.position.y + R.dims.hitY - c.y, oz = object.position.z - c.z, px2 = P.x - c.x, py = P.y + .8 - c.y, pz = P.z - c.z, L2 = px2 * px2 + py * py + pz * pz, L = Math.sqrt(L2) || 1, along = (ox * px2 + oy * py + oz * pz) / L, off = Math.sqrt(Math.max(0, ox * ox + oy * oy + oz * oz - along * along)), rad = R.dims.radius * (type === 'puffer' ? 1 + s.open * 1.15 : 1);
+        fade = damp(fade, along > -.5 && along < L - rad * .6 && off < rad + .5 + (along < 3 ? 1 : 0) ? .72 : 0, 10, dt); }
+      for (const m of mats.values()) { const u = m.userData.u; u.uFade.value = fade; u.uOpen.value = clamp(o) * (dz ? .75 : 1); u.uCrack.value = s.crack || 0; u.uFlash.value = flash * .55; u.uTime.value = t; }
     },
     dispose() { for (const m of mats.values()) m.dispose(); stars?.material.dispose(); },
   };

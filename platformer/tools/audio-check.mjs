@@ -2,7 +2,7 @@
 import { openGame } from './lib.mjs'; import fs from 'fs';
 const [out, secs = '24'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const g = await openGame({ level: 'mesas' });
-const jobs = ['title', 'wrecks', 'cathedral', 'hermit', 'deep', 'breach', 'ending', 'mesas', 'chain', 'sfx'];
+const jobs = (process.argv[4] || 'title,wrecks,deep,cathedral,hermit,breach,ending,mesas,chain,sfx').split(',');
 for (const j of jobs) {
   const b64 = await g.eval(async ([j, secs]) => {
     const { buildEngine, SOUNDS } = await import('./src/audio/index.js'); const ctx = new OfflineAudioContext(2, 44100 * secs, 44100), files = {};
