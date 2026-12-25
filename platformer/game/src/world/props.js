@@ -30,7 +30,7 @@ export function createPearls(G) {
       t += dt; const P = G.player; if (!P || G.game.state !== 'playing') return; c.copy(P.pos).y += .75; const mag = ['zip', 'ring', 'slam'].includes(P.state) ? 3.1 : 2.3;
       items.forEach((it, i) => {
         if (it.got) return; const d = it.pos.distanceTo(c); if (!it.fly && d < mag) it.fly = .001;
-        if (it.fly) { it.fly += dt; const sp = 9 + it.fly * 60; if (d < .55 + sp * dt) { it.got = true; G.game.collect('pearl', i); } else it.pos.lerp(c, Math.min(1, sp * dt / d)); }
+        if (it.fly) { it.fly += dt; const sp = 9 + it.fly * 60; if (d < .55 + sp * dt) { it.got = true; G.game.collect('pearl', i); G.fx.burst('pearl', it.pos); } else it.pos.lerp(c, Math.min(1, sp * dt / d)); }
       });
     }, frame,
   };
@@ -48,7 +48,7 @@ export function registerProps(G, pearls) {
     const pos = toV(d.pos), g = [], N = 26; for (let i = 0; i < N; i++) { const a = i * .42, r = .085 * Math.exp(a * .165), R = r * 2.1; g.push(at(new THREE.SphereGeometry(r * 1.25, 10, 8), Math.cos(a) * R, Math.sin(a) * R, 0)); }
     mats.relic ??= new THREE.MeshStandardMaterial({ color: 0xffb8a0, emissive: 0xff8f70, emissiveIntensity: .5, roughness: .2, metalness: .35 }); mats.beam ??= beamMat(0xffe9d0, .3);
     const object = new THREE.Group(), shell = new THREE.Mesh(merge(...g), mats.relic), ray = new THREE.Mesh(new THREE.CylinderGeometry(.35, .8, 5, 16, 1, true), mats.beam); shell.scale.setScalar(.95); ray.position.y = 1.4; object.add(shell, ray); object.position.copy(pos); let got = false, t = 0;
-    const e = { object, step(dt) { t += dt; if (got) { shell.position.y += dt * 4; shell.scale.multiplyScalar(1 - dt * 2.2); if (t > 1) G.removeEntity(e); return; } const P = G.player.pos; if (playing() && Math.hypot(P.x - pos.x, P.y + .75 - pos.y, P.z - pos.z) < 1.7) { got = true; t = 0; ray.visible = false; G.game.collect('relic', d.index || 0); G.art.pulse(pos, 14, .7); } },
+    const e = { object, step(dt) { t += dt; if (got) { shell.position.y += dt * 4; shell.scale.multiplyScalar(1 - dt * 2.2); if (t > 1) G.removeEntity(e); return; } const P = G.player.pos; if (playing() && Math.hypot(P.x - pos.x, P.y + .75 - pos.y, P.z - pos.z) < 1.7) { got = true; t = 0; ray.visible = false; G.game.collect('relic', d.index || 0); G.fx.burst('relic', pos); G.art.pulse(pos, 14, .7); } },
       frame(dt) { shell.rotation.y += dt * (got ? 14 : 1.6); if (!got) shell.position.y = Math.sin(t * 1.8) * .14; } }; return e;
   };
 

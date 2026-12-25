@@ -4,7 +4,8 @@ import { U, patch } from './shared.js';
 
 // lo = shaded crevices, mid = body, hi = lit strokes, top = what settles on upward faces
 export const PALETTE = {
-  sand: ['#d9759a', '#ffb48f', '#ffe2b4', '#ffc48f'], rock: ['#5e2a62', '#cd6450', '#f8a878', '#ffc79a'],
+  sand: ['#b87391', '#fbb091', '#ffe2b4', '#ffc48f'], rock: ['#5e2a62', '#cd6450', '#f8a878', '#ffc79a'],
+  cliff: ['#5a3f86', '#8a5f9e', '#cf96a8', '#e8c0c0'],   // backdrop terrain where it is steep: cooler and quieter than the route's rock
   coral_a: ['#a02c55', '#f0685a', '#ffb58a', '#ffd2a8'], coral_b: ['#0f4f6e', '#17a398', '#7fe6bd', '#b6f5cf'], coral_c: ['#7a4aa0', '#c98ad8', '#ffd0dc', '#ffe6d8'],
   wood: ['#4f2b4a', '#a4614c', '#dd9a6a', '#e9b58a'], wood_dark: ['#2b1c40', '#5e3a55', '#94606a', '#a97b7a'],
   metal_rust: ['#3a2350', '#a34d3c', '#e08a4c', '#4fb3a0'], brass: ['#7a4a22', '#e0a23a', '#ffe09a', '#ffe09a'],
@@ -12,7 +13,7 @@ export const PALETTE = {
   kelp: ['#0f4a45', '#2f9a5a', '#c9e06a', '#e2f08a'], rope: ['#6d4a48', '#cfa06a', '#f2d9a0', '#f2d9a0'],
   shell: ['#c77a9c', '#f7cdbf', '#fff4e4', '#fff4e4'], bone: ['#a883a6', '#efdccb', '#fffaf0', '#fffaf0'],
 };
-const KIND = { sand: 0, rock: 1, coral_a: 2, coral_b: 2, coral_c: 2, wood: 3, wood_dark: 3, metal_rust: 4, brass: 5, stone: 6, stone_trim: 7, kelp: 8, rope: 9, shell: 10, bone: 10 };
+const KIND = { sand: 0, rock: 1, cliff: 1, coral_a: 2, coral_b: 2, coral_c: 2, wood: 3, wood_dark: 3, metal_rust: 4, brass: 5, stone: 6, stone_trim: 7, kelp: 8, rope: 9, shell: 10, bone: 10 };
 const palettes = {};   // name -> {skA,skB,skC,skD} shared by every variant of that material
 for (const n in PALETTE) palettes[n] = { skA: { value: new THREE.Color() }, skB: { value: new THREE.Color() }, skC: { value: new THREE.Color() }, skD: { value: new THREE.Color() } };
 export function setPalette(over = {}) { for (const n in PALETTE) { const p = over[n] || PALETTE[n], u = palettes[n]; u.skA.value.set(p[0]); u.skB.value.set(p[1]); u.skC.value.set(p[2]); u.skD.value.set(p[3]); } }
@@ -124,7 +125,10 @@ float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
     float rid = fract(sin(row * 31.7 + floor(bx) * 71.3) * 413.7), side = 1. - smoothstep(.5, .7, an.y);
     float jt = smoothstep(0., .05, s) * smoothstep(1., .95, s) * smoothstep(0., .03, t) * smoothstep(1., .97, t); jt = mix(1., jt, side * SK_JOINT);
     skCol = skRamp(.3 + (rid - .5) * .35 * side * SK_JOINT + skT.r * .5 + (skT.g - .5) * .3) * mix(.55, 1., jt);
-    skCol = mix(skCol, skD, smoothstep(.45, .7, skT.r + skUpF * .35 - .2 * SK_JOINT) * skUpF * .8);
+    // paving: broad quiet slabs, a little growth in the low spots only
+    if (an.y > .6) { vec2 sl = vSkL.xz / 3.4; sl.x += mod(floor(sl.y), 2.) * .5; vec2 sf = fract(sl); float sj = smoothstep(0., .022, sf.x) * smoothstep(1., .978, sf.x) * smoothstep(0., .022, sf.y) * smoothstep(1., .978, sf.y), si = fract(sin(dot(floor(sl), vec2(31.7, 71.3))) * 413.7);
+      skCol = skRamp(.50 + (si - .5) * .16 + (skT.r - .5) * .22) * mix(.72, 1., sj); }
+    skCol = mix(skCol, skD, smoothstep(.56, .72, skMac.r * .8 + skT.r * .25) * skUpF * .55);
   }
 #elif SK_KIND == 8
   { float v = texture2D(skNoise, vec2(vSkL.x * .8, vSkL.y * .05)).g; skCol = skRamp(.18 + v * .6 + (skMac.r - .5) * .4);
@@ -134,7 +138,9 @@ float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
 #else
   { float rb = sin(skT.r * 9. + vSkL.y * 5.) * .5 + .5; skCol = skRamp(.45 + skT.r * .5 + rb * .12); }
 #endif
+#ifndef SK_LOW
 skWN = normalize(skWN - skGrad(vSkL, vSkN, SK_SCALE, SK_BUMP) * skNear);
+#endif
 #ifdef USE_COLOR
   skCol *= vColor.rgb;
 #endif
@@ -144,11 +150,14 @@ diffuseColor.rgb = skCol * diffuse;
 float skFr = pow(clamp(1. - dot(skWN, skV), 0., 1.), 3.5);
 skEmit += skHaze(vec3(-skV.x, .1, -skV.z)) * skFr * .26 * (.4 + .6 * smoothstep(-.3, .6, skWN.y)) * (.4 + skCol);
 vec2 skR = skRing(vSkW);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (1.1 + .5 * skC), skR.y * .8);
-skEmit += (skRingCol * .8 + skC * .5) * skR.x * (.35 + .65 * skT.g) * .8;
+if (skR.y > .01) { // the ground a ring passes over remembers the sea: jade light and a net of ripples, fading in seconds
+  float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), w = skR.y * (.55 + .45 * smoothstep(.35, .6, skT.r)); vec3 jade = mix(vec3(.06, .52, .55), vec3(.42, 1., .80), smoothstep(.1, .8, l));
+  diffuseColor.rgb = mix(diffuseColor.rgb, jade * (.26 + l * .62), w * .74); skEmit += vec3(.3, 1., .85) * skCaustic(vSkW * 1.7) * w * .16; }
+skEmit += skRingCol * skCol * min(skR.x, 1.6) * (.35 + .65 * smoothstep(.35, .65, skT.g)) * .75;
 totalEmissiveRadiance += skEmit;
 `;
-const cache = new Map();
+const cache = new Map(); let low = false;
+export function setLow(v) { if (v === low) return; low = v; for (const m of cache.values()) { if (v) m.defines.SK_LOW = 1; else delete m.defines.SK_LOW; m.needsUpdate = true; } }
 // opts: vertexColors, sway (bend strength per metre of local height), side, flatShading, color (tint)
 export function material(name, opts) {
   if (!(name in PALETTE)) { console.warn('art.material: unknown', name); name = 'rock'; }
@@ -156,9 +165,9 @@ export function material(name, opts) {
   const kind = KIND[name], o = opts || {}, metal = kind === 5 || kind === 4, base = { vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, flatShading: !!o.flatShading, color: o.color ?? '#ffffff' };
   m = metal ? new THREE.MeshStandardMaterial({ ...base, metalness: kind === 5 ? .92 : .35, roughness: kind === 5 ? .3 : .6 }) : new THREE.MeshLambertMaterial(base);
   m.name = name; m.defines = { ...(m.defines || {}), SK_KIND: kind, SK_SCALE: { 0: '.09', 1: '.12', 2: '.22', 3: '.2', 4: '.16', 5: '.25', 6: '.16', 7: '.2', 8: '.2', 9: '.4', 10: '.2' }[kind], SK_JOINT: kind === 6 ? '1.' : '0.', SK_BUMP: { 0: '.35, .0', 1: '1.3, 1.2', 2: '1.1, .2', 3: '.3, .5', 4: '.8, .2', 5: '.35, .0', 6: '.9, .5', 7: '.5, .3', 8: '.2, .3', 9: '.1, .1', 10: '.7, .2' }[kind] };
-  if (o.sway) m.defines.SK_SWAY = o.sway.toFixed(3);
+  if (low) m.defines.SK_LOW = 1; if (o.sway) m.defines.SK_SWAY = o.sway.toFixed(3);
   m.onBeforeCompile = s => {
-    for (const k in U) s.uniforms[k] = U[k]; Object.assign(s.uniforms, palettes[name], { skCliffA: palettes.rock.skA, skCliffB: palettes.rock.skC });
+    for (const k in U) s.uniforms[k] = U[k]; Object.assign(s.uniforms, palettes[name], { skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <begin_vertex>', VERT);
     s.fragmentShader = s.fragmentShader.replace('void main() {', FRAG_PARS + 'void main() {').replace('#include <normal_fragment_maps>', FRAG);
   };

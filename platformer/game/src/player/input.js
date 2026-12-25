@@ -13,7 +13,7 @@ export default function create(G) {
 
   addEventListener('keydown', e => {
     if (SWALLOW.has(e.code) && playing()) e.preventDefault();
-    if (e.repeat) return; keys.add(e.code); tapped.add(e.code); I.device = 'kb';
+    if (e.repeat) return; keys.add(e.code); tapped.add(e.code); if (e.code === 'KeyV' && playing()) G.cam?.recenter?.(); I.device = 'kb';
   });
   addEventListener('keyup', e => keys.delete(e.code));
   const drop = () => { keys.clear(); mouse.l = mouse.r = false; };
@@ -24,10 +24,11 @@ export default function create(G) {
   };
   document.addEventListener('pointerlockerror', () => { freeLook = true; });
   addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') I.device = 'touch';
     if (e.pointerType !== 'mouse' || !playing() || onUI(e)) return;
     I.device = 'kb';
     if (!document.pointerLockElement && !freeLook) return lock();   // first click only grabs the mouse
-    if (e.button === 0) mouse.l = mouse.tl = true; if (e.button === 2) mouse.r = mouse.tr = true;
+    if (e.button === 0) mouse.l = mouse.tl = true; if (e.button === 2) mouse.r = mouse.tr = true; if (e.button === 1) G.cam?.recenter?.();
   });
   addEventListener('pointerup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
   addEventListener('mousemove', e => {
@@ -51,6 +52,7 @@ export default function create(G) {
     let [mx, my] = dead(ax(0), ax(1)); const [lx, ly] = dead(ax(2), ax(3));
     if (bt(14)) mx = -1; if (bt(15)) mx = 1; if (bt(12)) my = -1; if (bt(13)) my = 1;
     const s = { move: { x: mx, y: -my }, lx: lx * Math.abs(lx), ly: ly * Math.abs(ly), jump: bt(0), throw: bt(2, 5, 7), slam: bt(1, 3, 4, 6), pause: bt(9) };
+    if (bt(11) && playing()) G.cam?.recenter?.();
     if (mx || my || lx || ly || s.jump || s.throw || s.slam || s.pause) I.device = 'pad';
     return s;
   }

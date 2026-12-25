@@ -5,7 +5,7 @@ import { U, COMMON } from './shared.js';
 const VS = /* glsl */`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`;
 const FS = /* glsl */`
 varying vec3 vD; ${COMMON}
-uniform vec3 uDeep, uSea, uBright; uniform vec4 uGoal; uniform float uFlood, uScale, uHaze;
+uniform vec3 uDeep, uSea, uBright; uniform vec4 uGoal; uniform float uFlood, uScale, uHaze, uMir, uGlow;
 // height and slope of the sea; long swells plus wind chop
 vec3 sea(vec2 p, float lod) {
   float t = skTime; vec3 r = vec3(0.); p *= uScale;
@@ -37,7 +37,7 @@ void main() {
     // light coming through the water: thin crests glow, troughs go deep
     float thin = smoothstep(-3.2, 3.6, s.x); vec3 w = mix(uDeep, uSea, thin * .95 + .05);
     float sd = max(dot(normalize(d + vec3(n.x, 0., n.z) * .55), skSun), 0.);
-    w += uSea * pow(sd, 4.) * .9 + mix(uBright, skSunCol, .6) * (pow(sd, 28.) * .9 + pow(sd, 260.) * 7.);
+    w += uSea * pow(sd, 4.) * .9 * uGlow + uGlow * mix(uBright, skSunCol, .6) * (pow(sd, 28.) * .9 + pow(sd, 260.) * 7.);
     // the caustic net where the surface focuses
     vec2 cp = p * .0135 * uScale * 1.4 + n.xz * .12; float c = min(texture2D(skCau, cp + skTime * vec2(.005, .003)).r, texture2D(skCau, mat2(.8, .6, -.6, .8) * cp * 1.3 - skTime * vec2(.004, .006)).r) * 4.;
     w += uBright * c * c * .30 * (.35 + thin) * lod;
@@ -47,7 +47,7 @@ void main() {
     float gd = distance(p, uGoal.xz) / max(uGoal.w, .01); float eye = exp(-gd * gd * 2.2), ringl = exp(-49. * pow(abs(gd - 1.15 + sin(atan(p.x - uGoal.x, p.y - uGoal.z + .01) * 5. + skTime * .7) * .06), 2.));
     w += (skSunCol * 1.25 + uBright * .5) * eye * 1.5 + uBright * ringl * .55;
     // grazing angles mirror the land's horizon
-    vec3 rf = reflect(d, n); rf.y = -abs(rf.y); w = mix(w, mix(skHorSun, skDown, .35) * .95, fr * fr * .8 * smoothstep(-.1, .25, n.x * d.x + n.z * d.z + .12));
+    vec3 rf = reflect(d, n); rf.y = -abs(rf.y); w = mix(w, mix(skHorSun, skDown, .35) * .95, fr * fr * uMir * smoothstep(-.1, .25, n.x * d.x + n.z * d.z + .12));
     float f = 1. - exp(-max(0., t - 120.) * .00145 * uHaze); col = mix(w, skHaze(vec3(d.x, .03, d.z)), f);
   } 
   gl_FragColor = vec4(col, 1.);
@@ -55,8 +55,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 export function createSky(G) {
-  const u = { ...U, toneMappingExposure: { value: 1 }, uDeep: { value: new THREE.Color() }, uSea: { value: new THREE.Color() }, uBright: { value: new THREE.Color() }, uGoal: { value: new THREE.Vector4(0, 0, -9999, 1) }, uFlood: { value: 0 }, uScale: { value: .6 }, uHaze: { value: 1 } };
-  const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false, fog: false, defines: G.quality === 'low' ? {} : { SK_HQ: 1 } });
+  const u = { ...U, toneMappingExposure: { value: 1 }, uDeep: { value: new THREE.Color() }, uSea: { value: new THREE.Color() }, uBright: { value: new THREE.Color() }, uGoal: { value: new THREE.Vector4(0, 0, -9999, 1) }, uFlood: { value: 0 }, uScale: { value: .6 }, uHaze: { value: 1 }, uMir: { value: .8 }, uGlow: { value: 1 } };
+  const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false, fog: false, defines: G.quality === 'high' ? { SK_HQ: 1 } : {} });
   const dome = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), m); dome.frustumCulled = false; dome.renderOrder = 5; dome.name = 'sky';
   return { dome, u };
 }

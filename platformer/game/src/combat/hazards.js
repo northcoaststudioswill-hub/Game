@@ -46,7 +46,7 @@ export function installHazards(G, C) {
     const wall = new THREE.Mesh(wallGeo, m), flat = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false })); wall.frustumCulled = flat.frustumCulled = false; object.add(wall, flat);
     object.position.copy(at); let r = .6, hit = false, gone = false; const H = air ? 1.6 : height;
     const ent = {
-      object,
+      object, shock: true, get r() { return r; },
       step(dt) {
         if (gone) return; r += speed * dt; const P = C.playerCenter, dd = Math.hypot(P.x - object.position.x, P.z - object.position.z), dy = air ? Math.abs(P.y - object.position.y) : G.player.pos.y - object.position.y;
         if (!hit && Math.abs(dd - r) < .45 && dy < H && dy > -1.2 && C.hurt(a.copy(object.position), { damage, knock: 8 })) hit = true;
@@ -81,9 +81,9 @@ export function installHazards(G, C) {
   G.spawners.sweeper = def => {
     const pos = vec(def.pos), R = def.radius ?? 6, w = def.speed ?? 1.5, h = def.height ?? .6, object = new THREE.Group(), arm = new THREE.Group(); object.position.copy(pos); object.add(arm);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, h + 1.1, 10).translate(0, (h + 1.1) / 2, 0), G.art.material('metal_rust')); object.add(post);
-    const n = Math.floor(R / .42), link = new THREE.InstancedMesh(new THREE.TorusGeometry(.17, .055, 5, 9), G.art.material('metal_rust'), n), m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
-    for (let i = 0; i < n; i++) { q.setFromEuler(e.set(i % 2 ? Math.PI / 2 : 0, 0, 0)); m.compose(a.set((i + 1) * .42 * .95, h, 0), q, b.set(1.35, 1, 1)); link.setMatrixAt(i, m); } arm.add(link);
-    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(.62, 1), G.art.material('metal_rust')); ball.position.set(R, h, 0); arm.add(ball); object.traverse(o => { o.castShadow = true; }); let ang = def.phase || 0;
+    const n = Math.floor(R / .42), link = new THREE.InstancedMesh(new THREE.TorusGeometry(.22, .085, 6, 10), G.art.material('metal_rust'), n), m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
+    for (let i = 0; i < n; i++) { q.setFromEuler(e.set(i % 2 ? Math.PI / 2 : 0, 0, 0)); m.compose(a.set((i + 1) * .42 * .95, h, 0), q, b.set(1.35, 1, 1)); link.setMatrixAt(i, m); } link.frustumCulled = false; arm.add(link);
+    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(.85, 1), G.art.material('metal_rust')); ball.position.set(R, h, 0); arm.add(ball); object.traverse(o => { o.castShadow = true; }); let ang = def.phase || 0;
     return { object, step(dt) { ang += w * dt; const P = G.player.pos, x = P.x - pos.x, z = P.z - pos.z, r = Math.hypot(x, z), y = P.y - pos.y; if (y > h + .3 || y < -1.4 || r > R + 1) return; const c = Math.cos(ang), s = -Math.sin(ang), along = x * c + z * s, side = Math.abs(-x * s + z * c); if ((along > .5 && along < R && side < .5) || Math.hypot(along - R, side) < 1.05) C.hurt(a.set(pos.x + c * along, pos.y, pos.z + s * along), { knock: 10 }); }, frame() { arm.rotation.y = ang; } };
   };
 }

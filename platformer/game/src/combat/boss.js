@@ -20,7 +20,7 @@ export function installBoss(G, C) {
       w.jointT = { pos: w.joint, radius: .9, kind: 'boss', active: false, bounce: 1, owner: 'hermit', onRing: () => { crownT = Math.max(crownT, 3.6); C.feel('crack', w.joint); G.events.emit('boss:step', { step: 2 }); return { bounce: 1.25, perfect: false }; } };
       G.targets.add(w.target); G.targets.add(w.jointT); return w; });
     const crown = { pos: new THREE.Vector3(), radius: 1.3, kind: 'boss', active: false, bounce: 1, owner: 'hermit', onRing: onCrown, onSlam: onCrown }; G.targets.add(crown);
-    const E = { get state() { return state; }, get phase() { return phase; }, get hits() { return hits; }, claws, crown, base, get crownLit() { return crownT > 0; }, get dead() { return dead; }, get finale() { return finale; }, _skip(n) { setPhase(n); state = 'idle'; },
+    const E = { get state() { return state; }, get phase() { return phase; }, get hits() { return hits; }, claws, crown, base, get crownLit() { return crownT > 0; }, get dead() { return dead; }, get finale() { return finale; }, _do(name) { for (const w of claws) { homeOf(w, w.pos); mode(w, 'home'); w.lit = 0; w.target.active = false; } choose(name); }, _skip(n) { setPhase(n); state = 'idle'; },
       // the spit's owner: rung-back urchins fly to this point
       target: { pos: new THREE.Vector3() }, K: { radius: 2 }, hitByShot() { if (dead) return; staggerNow(3.4); C.feel('perfect', E.target.pos); G.events.emit('boss:hit', { by: 'return' }); }, smash() { E.hitByShot(); } };
     C.boss = E;
@@ -38,7 +38,7 @@ export function installBoss(G, C) {
     const homeOf = (w, v) => local(w.side * 7.2, 1.6 + Math.sin(G.time.t * 1.6 + w.side) * .25, 5.4, v);
     const mode = (w, m) => { w.mode = m; w.t = 0; w.hit = false; w.from.copy(w.pos); };
     const reach = v => { b.copy(v).sub(base).setY(0); const L = b.length() || 1; b.multiplyScalar(clamp(L, 8.5, 21) / L); return v.set(base.x + b.x, base.y, base.z + b.z); };
-    const setPhase = n => { phase = n; hits = 0; rest = 1.6; toll = 4; G.events.emit('boss:phase', { phase: n }); if (n === 2) for (const s of [-1, 1]) G.spawn({ type: 'snapper', pos: local(s * 15, 0, 12, new THREE.Vector3()), awake: true, respawn: 0 }); };
+    const setPhase = n => { phase = n; hits = 0; rest = 1.6; toll = 4; G.events.emit('boss:phase', { phase: n }); if (n > 1) G.player.heal(2); if (n === 2) for (const s of [-1, 1]) G.spawn({ type: 'snapper', pos: local(s * 15, 0, 12, new THREE.Vector3()), awake: true, respawn: 0 }); };
     for (const w of claws) homeOf(w, w.pos);
 
     function onClaw(w, info) {
@@ -61,9 +61,9 @@ export function installBoss(G, C) {
     }
     function win() { dead = true; state = 'open'; t = 0; for (const w of claws) w.target.active = w.jointT.active = false; for (const m of marks) m.visible = false; for (const e of [...C.enemies]) if (!e.dead) e.smash(); G.events.emit('boss:die', { pos: base }); }
 
-    function choose() {
+    function choose(force) {
       const far = Math.hypot(G.player.pos.x - base.x, G.player.pos.z - base.z), opts = phase === 1 ? ['stomp'] : phase === 2 ? ['stomp', 'sweep', 'spit'] : ['double', 'sweep', 'spit', 'double'];
-      const o = opts.filter(x => x !== last || opts.length === 1); last = o[Math.floor((G.time.t * 7.31 + far) % o.length)]; state = last; t = 0;
+      const o = opts.filter(x => x !== last || opts.length === 1); last = typeof force === 'string' ? force : o[Math.floor((G.time.t * 7.31 + far) % o.length)]; state = last; t = 0;
       const w = near(); if (state === 'stomp' || state === 'sweep') { mode(w, 'raise'); w.sweep = state === 'sweep'; } else if (state === 'double') { mode(w, 'raise'); w.sweep = false; } else { spitN = 3; G.events.emit('enemy:tell', { type: 'hermit', pos: E.target.pos, time: .8 }); }
     }
     const near = () => { b.copy(G.player.pos).sub(base).applyAxisAngle(Y, -yaw); return claws[b.x < 0 ? 0 : 1]; };
@@ -82,8 +82,8 @@ export function installBoss(G, C) {
           if (C.playerCenter.distanceTo(w.pos) < 3) C.hurt(w.mark, { knock: 11 }); C.shock(w.mark, { max: phase === 3 ? 20 : 16, speed: 10.5, height: 1 }); if (state === 'double' && !w.second) { const o = claws[1 - i]; o.second = true; o.sweep = false; mode(o, 'raise'); } }
       } else if (w.mode === 'stuck') { w.pos.y = base.y + 1.1 + Math.sin(w.t * 34) * .05 * clamp((w.t - K.stuck + .8) * 2, 0, 1); if (w.t > K.stuck && !(w.lit > 0)) { w.target.active = false; w.second = false; mode(w, 'home'); } }
       else if (w.mode === 'sweep') {
-        const k = Math.min(1, w.t / .95), s = -w.side, e = k * k * (3 - 2 * k), an = w.ang - s * 1.25 + s * 2.5 * e; w.pos.lerp(a.set(base.x + Math.sin(an) * w.rad, base.y + 1.2, base.z + Math.cos(an) * w.rad), Math.min(1, w.t * 7)); w.open = 1 - k;
-        if (!w.hit && w.t > .1 && G.player.pos.y - base.y < 2.1 && Math.hypot(w.pos.x - G.player.pos.x, w.pos.z - G.player.pos.z) < 2.1 && C.hurt(w.pos, { knock: 12 })) w.hit = true;
+        const k = Math.min(1, w.t / 1.6), s = -w.side, e = k * .55 + k * k * (3 - 2 * k) * .45, an = w.ang - s * 1.25 + s * 2.5 * e; w.pos.lerp(a.set(base.x + Math.sin(an) * w.rad, base.y + 1.2, base.z + Math.cos(an) * w.rad), Math.min(1, w.t * 7)); w.open = 1 - k;
+        if (!w.hit && w.t > .1 && G.player.pos.y - base.y < 1.7 && Math.hypot(w.pos.x - G.player.pos.x, w.pos.z - G.player.pos.z) < 2.1 && C.hurt(w.pos, { knock: 12 })) w.hit = true;
         if (k === 1) { mode(w, 'stuck'); w.target.active = true; G.cam?.shake?.(.3, .2); }
       } else if (w.mode === 'reel') { local(w.side * 8.2, .9, 6.4, a); w.pos.lerp(a, 1 - Math.exp(-7 * dt)); w.open += (.25 - w.open) * dt * 5; if (state !== 'stagger' && state !== 'reel' && !dead) { w.second = false; mode(w, 'home'); } }
       // the elbow: up and outward between shoulder and claw. Lit while the claw is pinned and you have rung it, or during a stagger.
@@ -106,12 +106,13 @@ export function installBoss(G, C) {
         else if (state === 'reel') { if (t > .75 && t - dt <= .75) { C.shock(a.copy(base), { max: 22, speed: 10, height: 1 }); G.audio.sfx?.('boss_roar', { pos: base }); G.cam?.shake?.(.4, .5); } if (t > reel) { if (hits >= PH[phase].hits) setPhase(phase + 1); state = 'idle'; } }
         else if (state === 'spit') { face = Math.min(1, face + dt * 5); if (t > .8 && spitN && t > .8 + (3 - spitN) * .42) { spitN--; a.copy(P).setY(P.y + .7).addScaledVector(G.player.vel, .25); b.copy(a).sub(E.target.pos).normalize(); C.shoot(c.copy(E.target.pos).addScaledVector(b, 1.5), b, { owner: E, speed: 13 }); G.audio.sfx?.('spit', { pos: E.target.pos }); } if (t > 2.6) { state = 'idle'; rest = PH[phase].rest; } }
         else if ((state === 'stomp' || state === 'sweep' || state === 'double') && t > 1 && claws.every(w => w.mode === 'home')) { state = 'idle'; rest = PH[phase].rest; }
-        if (state !== 'spit') face = Math.max(0, face - dt * 4);
+        
         if (phase === 3 && (toll -= dt) <= 0) { toll = 6.5; if (state !== 'stagger' && state !== 'reel') { C.shock(a.copy(base), { max: 24, speed: 9, height: .9 }); shake = .6; G.fx.ringWave?.(crown.pos, 14, TELL); } }
         // it will not carry you around on its head: linger on top while the crown is dark and it bucks you off
         if (P.y > base.y + H - 3.5 && d < 4.5 && G.player.grounded) { if ((onTop += dt) > (crownT > 0 ? 3 : .8)) { onTop = 0; shake = 1; b.copy(P).sub(base).setY(0); if (b.lengthSq() < .1) b.set(Math.sin(yaw), 0, Math.cos(yaw)); G.player.launch(b.normalize().multiplyScalar(13).setY(11), {}); } } else onTop = 0;
       }
-      for (const w of claws) stepClaw(w, dt);
+      if (state !== 'spit') face = Math.max(0, face - dt * 4);
+      for (const w of claws) { stepClaw(w, dt); if (dead) w.open = Math.max(0, w.open - dt * 6); }
       crown.pos.copy(base).y += H; crown.active = crownT > 0 && !dead; local(0, 2.6, 6.1, E.target.pos);
     }
     function reset() { if (dead || state === 'sleep') return; const p = Math.max(1, phase); for (const w of claws) { mode(w, 'home'); w.lit = 0; w.second = false; w.target.active = false; } for (const m of marks) m.visible = false; crownT = stagger = 0; phase = p; hits = 0; state = 'idle'; rest = 2; G.events.emit('boss:reset', { phase }); }  // you keep the phase you reached

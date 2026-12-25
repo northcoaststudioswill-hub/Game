@@ -2,7 +2,7 @@
 // Route steps: ['go',x,z,{r,air,y}] run there, jumping gaps and walls  ['ring',x,y,z] get to that target and ring it  ['slam',x,z]  ['wait',sec]  ['until',fnString]  ['swim',x,y,z]
 import { openGame } from './lib.mjs';
 const [level = 'mesas', from = '0', prefix] = process.argv.slice(2); const route = (await import(`./routes/${level}.mjs`)).default, start = +from;
-const g = await openGame({ level, q: 'low' }); if (g.logs.length) console.log(g.logs.slice(0, 5));
+const g = await openGame({ level: level.split('-')[0], q: 'low' }); if (g.logs.length) console.log(g.logs.slice(0, 5));
 await g.eval(() => {
   const B = window.B = { deaths: [], hurts: [] }; G.events.on('player:death', e => B.deaths.push(e.pos.toArray().map(v => +v.toFixed(1)).join(',') + ' ' + e.reason)); G.events.on('player:hurt', () => B.hurts.push(G.player.pos.toArray().map(v => +v.toFixed(1)).join(','))); G.events.on('level:clear', () => B.clear = true);
   const toStick = (wx, wz) => { const y = G.cam.yaw, s = Math.sin(y), c = Math.cos(y); return { x: -c * wx + s * wz, y: s * wx + c * wz }; };
@@ -13,7 +13,7 @@ await g.eval(() => {
       const tx = op === 'ring' || op === 'swim' ? a[0] : a[0], tz = op === 'ring' || op === 'swim' ? a[2] : a[1], dx = tx - P.pos.x, dz = tz - P.pos.z, d = Math.hypot(dx, dz), move = k => { r.move = toStick(dx / (d || 1) * k, dz / (d || 1) * k); };
       if (op === 'go') {
         move(Math.min(1, d / (o.r || 1.2) * .8 + .25)); const ux = dx / d, uz = dz / d, sp = P.speed;
-        const g1 = G.physics.groundAt(P.pos.x + ux * 1.1, P.pos.y + 1.2, P.pos.z + uz * 1.1, 4), gT = G.physics.groundAt(tx, (o.y ?? P.pos.y + 12), tz, 60);
+        const g1 = G.physics.groundAt(P.pos.x + ux * 1.1, P.pos.y + 1.2, P.pos.z + uz * 1.1, 1.2 + (o.drop ?? 1.1)), gT = G.physics.groundAt(tx, (o.y ?? P.pos.y + 12), tz, 60);
         if (P.grounded) { S.air = false; S.stuck = sp < 2.2 && S.t > .3 ? S.stuck + 1 : 0; if ((!g1 && d > 2) || S.stuck > 6 || (o.jump && S.t > .1)) { r.jump = true; S.jumped = S.t; S.stuck = 0; } }
         else { r.jump = P.vel.y > 0; const under = G.physics.groundAt(P.pos.x + ux * .8, P.pos.y + .5, P.pos.z + uz * .8, 5); if (P.vel.y < 1 && !S.air && (!under || (gT && gT.point.y > P.pos.y + .6)) && d > 1.2) { S.air = true; r.jump = !G.input.jump.down; if (!r.jump) S.air = false; } }
         S.done = d < (o.r || 1.2) && P.grounded && (o.y === undefined || Math.abs(P.pos.y - o.y) < 2.5);
@@ -34,7 +34,7 @@ await g.eval(() => {
   };
 });
 let fails = 0, T = 0, prev = null;
-if (start) { const at = route.slice(0, start).filter(s => s[0] === 'go').pop(); await g.eval(([x, z, y]) => { const h = G.physics.groundAt(x, y ?? 60, z, 120); G.player.teleport(h.point.clone(), Math.PI); G.game.setCheckpoint(h.point, Math.PI); G.cam.snap(); }, [at[1], at[2], at[3]?.y !== undefined ? at[3].y + 3 : undefined]); }
+if (start || route[0][3]?.cp) { const at = route.slice(0, start || 1).filter(s => s[0] === 'go').pop(); await g.eval(([x, z, y]) => { const h = G.physics.groundAt(x, y ?? 60, z, 120); G.player.teleport(h.point.clone(), Math.PI); G.game.setCheckpoint(h.point, Math.PI); G.cam.snap(); }, [at[1], at[2], at[3]?.y !== undefined ? at[3].y + 3 : undefined]); }
 for (let i = start; i < route.length; i++) {
   let r; for (let k = 0; k < 4; k++) { r = await g.eval(([s, t]) => B.step(s, t), [route[i], route[i].at(-1)?.t || 10]); T += r.t; if (r.why === 'ok') break; console.log(`   step ${i} ${JSON.stringify(route[i])} try ${k + 1}: ${JSON.stringify(r)}`); fails++; if (prefix) await g.shot(`${prefix}-fail${i}`); const cp = route.slice(0, i).map((s, j) => s.at(-1)?.cp ? j : -1).filter(j => j >= 0).pop(); if (r.why === 'died' && k < 3 && cp !== undefined) { i = cp; r.why = 'retry'; break; } }
   if (r.why === 'retry') { if (fails > 14) break; continue; }

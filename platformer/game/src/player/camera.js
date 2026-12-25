@@ -1,19 +1,26 @@
 // Follow camera. Yaw convention matches the player: forward = (sin yaw, 0, cos yaw). Owned by Juno.
 import * as THREE from 'three';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), V = () => new THREE.Vector3();
-const DIST = 9.2, PITCH = .35, EYE = 1.35, SKIN = .32;
+const DIST = 9.4, PITCH = .38, EYE = 1.35, SKIN = .32;
 export default function create(G) {
-  const look = V(), lead = V(), dir = V(), tmp = V(), off = V(), right = V(), up = V(), fp = V(), fl = V(), camPos = V(), camLook = V();
-  let yaw = Math.PI, pitch = PITCH, dist = DIST, room = DIST, idle = 9, baseY = 0, lookY = 0, trauma = 0, traumaT = .3, fovKick = 0, fov = 62, foc = null, fw = 0, pk = 0, zone = null, orbit = 0, occl = 0;
+  const look = V(), lead = V(), dir = V(), tmp = V(), off = V(), right = V(), up = V(), fp = V(), fl = V(), camPos = V(), camLook = V(), org = V(), hs = V(), hd = V(), wn = V();
+  let yaw = Math.PI, pitch = PITCH, dist = DIST, room = DIST, idle = 9, baseY = 0, lookY = 0, trauma = 0, traumaT = .3, fovKick = 0, fov = 62, foc = null, fw = 0, pk = 0, zone = null, orbit = 0, recen = 0, lift = 0, swing = 0, side = 1;
   const skip = m => m.userData.camIgnore || m.userData.ghost;
+  // How much of the arm is free at this angle, 0..1 (1 = clear view of Tolly).
+  function armHit(y, q) {
+    q = Math.min(1.3, q); const cq = Math.cos(q), sn = Math.sin(y), cs = Math.cos(y); let f = 1;
+    for (let i = -1; i < 2; i++) { const w = i * SKIN * 1.3; hs.set(org.x - cs * w, org.y, org.z + sn * w); hd.set(camLook.x - sn * cq * dist, camLook.y + Math.sin(q) * dist - .35, camLook.z - cs * cq * dist).sub(org); const l = hd.length(), g = G.physics.raycast(hs, hd, l, skip); if (g && (i === 0 || g.distance > 1)) f = Math.min(f, g.distance / l); }
+    return f;
+  }
   const cam = {
     get yaw() { return yaw; }, set yaw(v) { yaw = wrap(v); }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, baseDist: DIST,
-    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = p.pos.y; lead.set(0, 0, 0); look.copy(p.pos); room = dist = cam.baseDist; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; cam.frame(0, 1 / 60); },
+    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = p.pos.y; lead.set(0, 0, 0); look.copy(p.pos); dist = cam.baseDist; room = 99; wn.set(0, 0, 0); lift = 0; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; cam.frame(0, 1 / 60); },
     shake(a = .3, t = .3) { trauma = Math.min(1, Math.max(trauma, a)); traumaT = t; },
     kick(f = 5) { fovKick = Math.max(fovKick, f); },
     // cinematic: look at pos from `dist` away, `height` above it, for `time` seconds (0 = until release()). yaw = view direction, default current.
     focus({ pos, dist: d = 12, height = 4, time = 2, yaw: y = yaw, ease = 3 }) { foc = { pos, d, height, left: time || Infinity, y, ease }; },
     release() { foc = null; },
+    recenter() { recen = .5; pk = 0; },
     levelStart() { foc = null; fw = 0; zone = null; },
     frame(dt, real) {
       const p = G.player, st = G.game.state; if (st === 'paused') return; const e = r => 1 - Math.exp(-r * real);
@@ -23,11 +30,12 @@ export default function create(G) {
       const I = G.input, man = Math.abs(I.look.x) + Math.abs(I.look.y) > 1e-4, ctl = st === 'playing' || st === 'dead' || st === 'clear';
       if (man && ctl) { yaw = wrap(yaw - I.look.x); pk += I.look.y; idle = 0; } else idle += real;
       const sp = Math.hypot(p.vel.x, p.vel.z), swim = p.state === 'swim';
+      if (man) recen = 0; if (recen > 0) { recen -= real; yaw = wrap(yaw + wrap(p.yaw - yaw) * e(11)); }
       zone = null; for (const z of G.game.level?.cameraZones || []) if (z.min && p.pos.x > z.min.x && p.pos.x < z.max.x && p.pos.y > z.min.y && p.pos.y < z.max.y && p.pos.z > z.min.z && p.pos.z < z.max.z) { zone = z; break; }
       if (zone?.yaw != null) { if (idle > 1) yaw = wrap(yaw + wrap(zone.yaw - yaw) * e(1.6)); }
       else if (idle > .9 && sp > 2 && ctl && !['zip', 'wall', 'hurt', 'dead', 'cine'].includes(p.state)) {   // ease round behind the run; running at the camera leaves it alone
         const err = wrap(Math.atan2(p.vel.x, p.vel.z) - yaw), a = Math.abs(err), w = a < 2.3 ? Math.sin(Math.min(a, Math.PI / 2)) : clamp((2.9 - a) / .6, 0, 1), air = p.grounded ? 1 : p.chain ? .35 : .6;
-        yaw = wrap(yaw + Math.sign(err) * Math.min(a, w * .95 * Math.min(1, sp / 9) * air * clamp((idle - .9) * 1.5, 0, 1) * real));
+        const sg = Math.sign(err); if (armHit(yaw + sg * .3, pitch + .32) >= 1) yaw = wrap(yaw + sg * Math.min(a, w * .95 * Math.min(1, sp / 9) * air * clamp((idle - .9) * 1.5, 0, 1) * real));
       }
       // ---- height: ignore ordinary jumps, follow real climbs and falls
       const under = p.grounded || p.state === 'swim' || p.state === 'wall';
@@ -44,12 +52,32 @@ export default function create(G) {
       camLook.set(look.x + lead.x, lookY + EYE + (drawY - lookY) * .32, look.z + lead.z);
       // ---- arm, shortened by walls
       const base = (zone?.dist ?? cam.baseDist) * (st === 'title' ? .8 : 1) * (1 + clamp((sp - 11) / 40, 0, .15) + (swim ? .15 : 0)) * (pitch < 0 ? 1 + pitch * .55 : 1); dist += (base - dist) * e(3);
-      const cp = Math.cos(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw); dir.set(-sy * cp, Math.sin(pitch), -cy * cp); right.set(-cy, 0, sy); up.crossVectors(right, dir).multiplyScalar(-1);
-      let free = dist;
-      tmp.set(p.pos.x, camLook.y, p.pos.z); off.copy(camLook).sub(tmp); const ol = off.length(); if (ol > .05) { const g = G.physics.raycast(tmp, off, ol + .3, skip); if (g) camLook.copy(tmp).addScaledVector(off.normalize(), Math.max(0, g.distance - .3)); }
-      let blocked = 0; for (let i = 0; i < 5; i++) { const a = i === 1 ? SKIN : i === 2 ? -SKIN : 0, b = i === 3 ? SKIN : i === 4 ? -SKIN : 0; tmp.copy(camLook).addScaledVector(right, a).addScaledVector(up, b); const g = G.physics.raycast(tmp, dir, dist + SKIN, skip); if (g) { const d = Math.max(.9, g.distance - SKIN); if (i === 0) { free = Math.min(free, d); blocked = 1; } else if (d > 1.2) free = Math.min(free, d); } }
-      room = free < room ? room + (free - room) * e(blocked ? 60 : 18) : room + (free - room) * e(3.5); if (blocked) room = Math.min(room, free);
-      camPos.copy(camLook).addScaledVector(dir, room);
+      org.set(p.pos.x, drawY + 1.05, p.pos.z);
+      // A dune or step behind us: climb over it instead of zooming into Tolly's back.
+      let wantLift = 0, turn = 0; if (st !== 'title') {
+        const n = armHit(yaw, pitch); if (n < .97) {
+          let i = 1; for (; i < 4; i++) if (armHit(yaw, pitch + i * .14) >= .97) break; if (i < 4) wantLift = i * .14;
+          if (i > 2) {                                      // a wall, not a bump: swing out to whichever side clears it soonest (climbing round a mesa puts the camera on the open side)
+            let best = n + .1; for (const a of [.2, .4, .65, .95, 1.3]) { for (const sg of side >= 0 ? [1, -1] : [-1, 1]) { const f = armHit(yaw + a * sg, pitch + .14); if (f > best + .08) { best = f; turn = a * sg; } } if (best >= .97) break; }
+            if (turn && best > .6) wantLift = .14; else if (i === 4) for (wantLift = .56; wantLift < 1.3 - pitch; wantLift += .15) if (armHit(yaw, pitch + wantLift) > .7) break;   // boxed in: look down from above
+          }
+        }
+      }
+      if (turn && idle > .35 && !zone?.yaw) { side = Math.sign(turn); swing = Math.min(3, swing + real * 12); yaw = wrap(yaw + side * Math.min(Math.abs(turn), swing * real)); } else swing = Math.max(0, swing - real * 8);
+      lift += (wantLift - lift) * e(wantLift > lift ? 9 : 1.6); const vp = Math.min(1.35, pitch + lift), cp = Math.cos(vp), sy = Math.sin(yaw), cy = Math.cos(yaw); dir.set(-sy * cp, Math.sin(vp), -cy * cp); right.set(-cy, 0, sy); up.crossVectors(right, dir).multiplyScalar(-1);
+      camPos.copy(camLook).addScaledVector(dir, dist);
+      // Everything is measured from Tolly, so whatever blocks the view of Tolly is what pulls the camera in.
+      off.copy(camPos).sub(org); const full = off.length(); off.divideScalar(full);
+      // hugging a wall: slide the arm along it, so the wall never squeezes the camera into Tolly
+      const w0 = G.physics.raycast(org, off, full, skip); if (w0 && w0.distance < 5 && Math.abs(w0.normal.y) < .7) wn.lerp(w0.normal, e(14)); else wn.multiplyScalar(Math.exp(-2 * real)); const wl = wn.length();
+      if (wl > .02) { hd.copy(wn).divideScalar(wl); off.addScaledVector(hd, Math.max(0, .34 - off.dot(hd)) * Math.min(1, wl * 1.2)).normalize(); }
+      let free = full, blocked = false;
+      for (let i = 0; i < 5; i++) {
+        const a = i === 1 ? SKIN : i === 2 ? -SKIN : 0, b = i === 3 ? SKIN : i === 4 ? -SKIN : 0; tmp.copy(org).addScaledVector(right, a).addScaledVector(up, b);
+        const g = G.physics.raycast(tmp, off, full + SKIN, skip); if (g) { const d = Math.max(.7, g.distance - SKIN); if (i === 0) blocked = true; if (i === 0 || d > 1.4) free = Math.min(free, d); }
+      }
+      room = free < room ? (blocked ? free : room + (free - room) * e(16)) : room + (free - room) * e(3.2); if (free >= full - .01 && Math.abs(full - room) < .15) room = full;
+      camPos.copy(org).addScaledVector(off, Math.min(room, full)); const near = G.physics.capsule(tmp.set(camPos.x, camPos.y - SKIN, camPos.z), SKIN * .9, SKIN * 2); if (near && near.push.lengthSq() < 1) camPos.add(near.push);
       // ---- cinematic blend
       if (foc) { foc.left -= real; if (foc.left <= 0) foc = null; else { fl.copy(foc.pos); fp.set(fl.x - Math.sin(foc.y) * foc.d, fl.y + foc.height, fl.z - Math.cos(foc.y) * foc.d); tmp.copy(fp).sub(fl); const l = tmp.length(), g = G.physics.raycast(fl, tmp, l, m => skip(m) || false); if (g && g.distance > 3) fp.copy(fl).addScaledVector(tmp.normalize(), g.distance - .4); } }
       fw = clamp(fw + (foc ? 1 : -1) * real * 1.1, 0, 1); if (fw > 0) { const k = fw * fw * (3 - 2 * fw); camPos.lerp(fp, k); camLook.lerp(fl, k); }

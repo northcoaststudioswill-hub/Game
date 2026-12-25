@@ -10,9 +10,22 @@
    "from": 40,
    "title": "Greenlight and sprint one",
    "text": "The leader merges the pitches into one game, writes the technical contract and a skeleton that boots, and everyone starts building on it at once."
+  },
+  {
+   "from": 82,
+   "title": "First audits and sprint two",
+   "text": "With the basics working early, the scope goes up: the cathedral becomes a full level with water rising from below."
   }
  ],
- "audits": [],
+ "audits": [
+  {
+   "when": "21:31",
+   "who": "Knox",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Leader re-ran both test suites: 19 of 19 combat checks, and the boss bot reaches the ending. Given a whole level to build as a result."
+  }
+ ],
  "gallery": [
   {
    "img": "Leader-skeleton.png",
@@ -25,6 +38,10 @@
   {
    "img": "Pip-tolly1.png",
    "text": "Pip's first pose sheet for Tolly. The ring flash was too strong and got cut back"
+  },
+  {
+   "img": "Knox-b1-tell.png",
+   "text": "Twenty minutes in: the boss fight already plays from start to finish, with a stand-in model"
   }
  ]
 }

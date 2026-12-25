@@ -10,6 +10,9 @@ const RECORDED = { mesas: { file: 'mus_mesas', beat: 60 / 112, root: 62, scale: 
 const SCALES = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10] };
 const LIM = { step_sand: [2, .09], step_stone: [2, .09], step_wood: [2, .09], shellbreak: [3, .05], clank: [2, .08], spit: [3, .06], column: [2, .1], whale: [1, 4], boss_step: [3, .1] };
 
+// the single-file build carries the sounds inside the page as data URIs
+const bytes = async n => { const d = window.__ASSETS?.[`assets/audio/${n}.mp3`]; if (d) { const b = atob(d.slice(d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; } const r = await fetch(URL_(n)); if (!r.ok) throw r.status; return r.arrayBuffer(); };
+
 export function buildEngine(ctx, { files = {}, volumes = {} } = {}) {
   const node = (t, o = {}) => { const n = ctx['create' + t](); for (const k in o) n[k]?.setValueAtTime ? n[k].value = o[k] : n[k] = o[k]; return n; };
   const lim = node('DynamicsCompressor', { threshold: -5, knee: 3, ratio: 20, attack: .002, release: .16 }), out = node('Gain'), silence = node('Gain'); out.gain.value = volumes.master ?? .9;
@@ -99,11 +102,11 @@ export const SOUNDS = {
 };
 
 export default function create(G) {
-  const set = G.save.data.settings, vol = k => (set[k] ?? { master: .9, music: .7, sfx: .9 }[k]); let ctx = null, E = null, mus = null, wanted = null, muffle = .12, tMuffle = 0, heat = 0, amb = null, flood = null, pearlN = 0, pearlT = -9, whaleT = 12, silenced = false, silentTimer = 0;
+  const set = G.save.data.settings, vol = k => (set[k] ?? { master: .9, music: .7, sfx: .9 }[k]); let ctx = null, E = null, mus = null, wanted = null, muffle = .12, tMuffle = 0, heat = 0, amb = null, flood = null, pearlN = 0, pearlT = -9, whaleT = 12, silenced = false, silentTimer = 0, pendingSilence = null;
   const files = {}, log = [], raw = {};
   // decoding needs no user gesture, so everything is ready before the first tap
   const off = () => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
-  const load = n => raw[n] ??= fetch(URL_(n)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => off().decodeAudioData(b)).then(b => { files[n] = b; if (RECORDED[wanted]?.file === n && mus) restart(); return b; }).catch(() => null);
+  const load = n => raw[n] ??= bytes(n).then(b => off().decodeAudioData(b)).then(b => { files[n] = b; if (RECORDED[wanted]?.file === n && mus) restart(); return b; }).catch(() => null);
   const quiet = G.TEST && !G.params.has('audio');
   const right = { x: 1, y: 0, z: 0 };
   function space(pos) { if (!pos) return { pan: 0, g: 1 }; const c = G.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = pos.y - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz) || 1; return { pan: Math.max(-.85, Math.min(.85, (dx * e[0] + dy * e[1] + dz * e[2]) / d * Math.min(1, d / 6))), g: d < 14 ? 1 : Math.max(0, 1 - (d - 14) / 48) ** 1.6 }; }
@@ -124,7 +127,7 @@ export default function create(G) {
     levelStart() { },
     frame(dt, real) {
       flushRing(); const P = G.player, st = G.game?.state; if (!P || !E) return;
-      if (silenced && (silentTimer -= real) <= 0) A.silence(0);
+      if (pendingSilence && (pendingSilence.in -= real) <= 0) { A.silence(pendingSilence.time + 1); pendingSilence = null; } if (silenced && (silentTimer -= real) <= 0) A.silence(0);
       tMuffle = Math.max(0, tMuffle - real); const sub = st === 'paused' ? .62 : st === 'dead' ? .5 : tMuffle > 0 ? .45 : P.state === 'swim' ? 0 : P.health === 1 && st === 'playing' ? .3 : muffle; if (Math.abs(sub - (A._m ?? -1)) > .01) { A._m = sub; E.muffle(sub, .12); }
       heat = Math.max(0, heat - real * .09); const sp = Math.hypot(P.vel.x, P.vel.z), want = Math.min(1, heat + Math.min(.55, (P.chain || 0) * .11) + (sp > 5 ? .22 : 0)); A.intensity = (A.intensity || 0) + (want - (A.intensity || 0)) * Math.min(1, real * (want > (A.intensity || 0) ? 3 : .5)); if (((A._i = (A._i || 0) + real)) > .25) { A._i = 0; mus?.intensity(G.game.levelId === 'hermit' ? Math.max(A.intensity, A.phase * .3) : A.intensity); }
       if ((whaleT -= real) < 0 && st !== 'paused') { whaleT = 26 + Math.random() * 30; A.sfx('whale', { rate: .85 + Math.random() * .3 }); }
@@ -140,7 +143,7 @@ export default function create(G) {
   const on = (n, f) => G.events.on(n, f), sfx = A.sfx; let stepN = 0;
   const levelMusic = () => G.game.levelId;
   on('level:start', ({ id }) => { A.phase = 0; heat = 0; flood?.stop(.5); flood = null; A.silence(0); ambience(id); if (G.game.state === 'title' || G.game.state === 'boot') A.music('title'); else A.music(id); });
-  on('state', ({ state, from }) => { if (state === 'title') A.music('title'); else if (state === 'playing' && (from === 'title' || from === 'clear' || from === 'ending')) A.music(levelMusic()); else if (state === 'ending') { A.silence(0); A.music('ending', .3); } if (state === 'paused') sfx('ui_back'); });
+  on('state', ({ state, from }) => { if (state === 'title') A.music('title'); else if (state === 'playing' && (from === 'boot' || from === 'title' || from === 'clear' || from === 'ending')) A.music(levelMusic()); else if (state === 'ending') { A.silence(0); A.music('ending', 2); } if (state === 'paused') sfx('ui_back'); });
   on('player:jump', e => sfx(e.long ? 'longjump' : e.air ? 'flutter' : 'jump'));
   on('player:land', e => { sfx('land', { gain: Math.min(1.4, .3 + (e.speed || 0) / 22) }); sfx(stepName(e.surface), { gain: 1.4 }); });
   const stepName = s => SOUNDS['step_' + s] ? 'step_' + s : 'step_sand';
@@ -159,13 +162,22 @@ export default function create(G) {
   on('chain:end', e => { if (e.count >= 4 && E && ctx.state === 'running') E.chord(Math.min(5, e.count - 1), .2); });
   on('player:hurt', () => { sfx('hurt'); tMuffle = .5; E?.duck(.6, .6); }); on('player:death', () => sfx('death')); on('player:respawn', () => sfx('respawn'));
   on('collect', e => { if (e.kind === 'pearl') { const t = G.time.real; pearlN = t - pearlT < 1.1 ? pearlN + 1 : 0; pearlT = t; sfx('pearl', { note: pearlN }); } else if (e.kind === 'relic') { sfx('relic'); E?.duck(.55, 1.6); } });
-  on('checkpoint', () => sfx('checkpoint'));
-  on('level:clear', () => { flood?.stop(1); flood = null; if (G.game.levelId !== 'hermit') { sfx('greatbell'); E?.duck(.7, 3); setTimeout(() => sfx('clear'), 700); } });
+  on('checkpoint', () => sfx('checkpoint')); on('player:heal', () => sfx('heal'));
+  on('level:clear', () => { flood?.stop(1); flood = null; if (G.game.levelId !== 'hermit') setTimeout(() => sfx('clear'), 900); });
   on('breach', e => { sfx('splash', { gain: 1.1 }); if (e.enter) { A.music('breach', 1.5); } else A.music(levelMusic(), 1); });
   on('flood', () => { E && load('floodrise').then(() => { if (!flood) flood = E.loop('floodrise', .45, 3); }); heat = 1; });
-  on('boss:start', () => { load('seareturn'); A.phase = 1; sfx('boss_roar'); }); on('boss:phase', e => { A.phase = e.phase; sfx('boss_crack'); E?.duck(.5, 1.2); });
-  // the last ring: music stops dead, one great bell, then nothing at all until the ending brings the sea home
-  on('boss:die', () => { A.music(null, .05); amb?.stop(.2); amb = null; sfx('greatbell'); setTimeout(() => A.silence(9), 2600); });
-  on('ending', () => { A.silence(0); sfx('seareturn'); });
+  on('boss:start', () => { load('seareturn'); A.phase = 1; sfx('boss_roar'); }); on('boss:phase', e => { A.phase = e.phase; });
+  on('player:bounce', () => sfx('spring', { gain: .5 })); on('player:slide', () => sfx('throw', { rate: .55, gain: .7 })); on('player:skid', () => sfx('step_sand', { rate: .6, gain: 1.6 })); on('player:stroke', () => sfx('splash', { gain: .35, rate: 1.3 }));
+  on('vent:open', e => sfx('vent', { pos: e.pos, gain: 1.3 })); on('gong', () => { heat = Math.min(1, heat + .08); }); on('bell:great', e => { sfx('greatbell', { pos: e.pos }); E?.duck(.7, 3); });
+  on('enemy:return', e => { sfx('spit', { pos: e.pos, rate: 1.4 }); if (E && ctx.state === 'running') E.ring(E.degree(9), { gain: .35 }); }); on('enemy:bonk', e => sfx('clank', { pos: e.pos, rate: .8 })); on('enemy:bowl', e => sfx('shellbreak', { pos: e.pos, rate: 1.2 }));
+  on('encounter:start', () => { heat = 1; }); on('encounter:clear', () => { heat = 0; if (E && ctx.state === 'running') E.chord(5, .3); });
+  on('boss:stomp', e => { sfx('boss_step', { pos: e.pos }); E?.duck(.25, .3); }); on('boss:step', e => { if (E && ctx.state === 'running') { E.chord(2 + (e.step || 1) * 2, .32); } }); on('boss:hit', e => { if (e.by === 'crown') { sfx('boss_crack'); sfx('greatbell', { gain: .7 }); E?.duck(.6, 1.4); } }); on('boss:stagger', () => sfx('boss_roar', { rate: 1.2, gain: .7 })); on('boss:reset', () => { A.phase = 1; });
+  // the finale (Knox's events): the shell opens and the music goes; inside, every good swing tolls lower and wider;
+  // the last strike lands for a third of a second and then there is nothing at all, until the ring gets out and the sea comes home
+  on('boss:die', () => { A.phase = 0; A.music(null, 1.5); sfx('boss_crack', { rate: .8 }); E?.chord(5, .3); });
+  on('boss:finale', e => { if (e.step === 'fall') sfx('zip', { rate: .55 }); else if (e.step === 'inside') { amb?.stop(.4); amb = null; sfx('land', { rate: .8 }); } else if (e.step === 'ring') { A.silence(0); sfx('greatbell'); if (E && ctx.state === 'running') E.chord(5, .35); } });
+  on('boss:swing', e => { if (e.good) sfx('greatbell', { gain: .22 + Math.min(.4, e.n * .07), rate: 1 }), E && ctx.state === 'running' && E.ring(E.degree(e.n + 1), { gain: .45 }); else sfx('step_wood', { gain: .8, rate: .7 }); });
+  on('boss:bell', () => sfx('greatbell', { gain: 1.2 })); on('silence', e => { pendingSilence = { in: .34, time: e.time || 2.6 }; });
+  on('ending', () => { sfx('seareturn'); A.music('ending', 2.5); });
   return A;
 }

@@ -34,7 +34,7 @@ export default function create(G) {
     heal(n = 1) { P.health = Math.min(P.maxHealth, P.health + n); },
     teleport(p, yaw = 0) {
       P.pos.copy(p); P.vel.set(0, 0, 0); P.yaw = yaw; P.facing.set(Math.sin(yaw), 0, Math.cos(yaw)); P.grounded = false; mover = P.groundMover = null; C.state = 'home'; C.target = null; P.aimTarget = null; P.visualOffset = 0;
-      airJumps = airThrows = 1; lockT = hurtT = 0; safe.length = 0; P.chain = 0; held = false; sure = 0; lastRung = null; set('air');
+      airJumps = airThrows = 1; lockT = hurtT = 0; safe.length = 0; for (const n of ['jump', 'throw', 'slam']) if (G.input) G.input[n].buffer = 0; P.chain = 0; held = false; sure = 0; lastRung = null; set('air');
       const g = G.physics.raycast(ro.set(p.x, p.y + .6, p.z), DOWN, 1.4); if (g) { P.pos.y = g.point.y; P.grounded = true; P.groundNormal.copy(g.normal); set('idle'); }
     },
     revive() { P.health = P.maxHealth; invuln = 1.2; hurtT = 0; set(P.grounded ? 'idle' : 'air'); },

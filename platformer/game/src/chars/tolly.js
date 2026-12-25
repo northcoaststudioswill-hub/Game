@@ -1,13 +1,14 @@
 // Tolly (Pip): a kid under a bell far too big for them. Model, procedural animation, rope tail, clapper, target marker, landing shadow.
 import * as THREE from 'three';
-import { part, merge, sph, cyl, tor, lathe, charMaterial, lerp, clamp, ease, damp, spring, outBack } from './build.js';
+import { part, merge, sph, cyl, tor, lathe, tube, charMaterial, lerp, clamp, ease, damp, spring, outBack } from './build.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0);
 export const SCARLET = 0xff3b2f, GOLD = 0xffe7a0;
-const HIP = .82, RIM = .34;
+const HIP = .88, RIM = .42;
 // bell outline from rim to crown: radius, height above the rim
 const PROFILE = new THREE.CatmullRomCurve3([[.62, 0], [.6, .05], [.535, .15], [.485, .3], [.455, .46], [.44, .62], [.41, .76], [.335, .88], [.2, .955], [.001, .975]].map(p => V(p[0], p[1], 0)), false, 'centripetal').getSpacedPoints(90);
 const radiusAt = y => { if (y <= 0) return PROFILE[0].x; for (let i = 1; i < PROFILE.length; i++) if (PROFILE[i].y >= y) { const a = PROFILE[i - 1], b = PROFILE[i], t = (y - a.y) / Math.max(1e-5, b.y - a.y); return lerp(a.x, b.x, t); } return 0; };
-const arch = p => { p = Math.atan2(Math.sin(p), Math.cos(p)); const a = Math.abs(p) / (p > 0 ? .86 : .8); return a >= 1 ? 0 : .47 * Math.pow(1 - a * a * a, .75) + (p < 0 ? .02 * Math.sin(a * PI) : 0); };   // the face opening, a big chip in the front
+const chip = p => { p = Math.atan2(Math.sin(p - 3.0), Math.cos(p - 3.0)); const a = Math.abs(p) / .62; return a >= 1 ? 0 : .15 * Math.pow(1 - a * a, .8) + .02 * Math.sin(p * 9) * (1 - a); };
+const arch = p => { p = Math.atan2(Math.sin(p), Math.cos(p)); if (Math.abs(p) > 2) return chip(p); const a = Math.abs(p) / (p > 0 ? .86 : .8); return a >= 1 ? 0 : .47 * Math.pow(1 - a * a * a, .75) + (p < 0 ? .02 * Math.sin(a * PI) : 0); };   // the face opening, a big chip in the front
 
 function bellPoint(phi, y, out) { let r = radiusAt(y); const dent = Math.exp(-(((phi - 2.25) / .3) ** 2) - (((y - .42) / .15) ** 2)) * .055; r -= dent; return out.set(Math.sin(phi) * r, y, Math.cos(phi) * r); }
 function bellGeometry() {
@@ -37,9 +38,11 @@ function bellTextures() {
   // patina: sea green, thick at the rim and in patches under the crown
   for (let i = 0; i < 230; i++) { const x = R() * W, top = R() > .72, y = top ? Y(.9 + R() * .1) : Y(R() * R() * .16), r = 5 + R() * 20, g = a.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(64,168,148,.75)'); g.addColorStop(.7, 'rgba(64,168,148,.4)'); g.addColorStop(1, 'rgba(64,168,148,0)'); a.fillStyle = g; a.fillRect(x - r, y - r, 2 * r, 2 * r); }
   for (let i = 0; i < 9; i++) { const x = R() * W; a.fillStyle = 'rgba(70,170,150,.35)'; a.fillRect(x, Y(.3), 4 + R() * 6, 30 + R() * 50); }
-  // riveted repair plate on the back
-  const px = W * .43, py = Y(.42); a.save(); b.save(); for (const c of [a, b]) { c.translate(px, py); c.rotate(-.12); } a.fillStyle = '#6e3f16'; a.fillRect(-66, -48, 132, 96); a.fillStyle = '#c4632f'; a.fillRect(-60, -42, 120, 84); a.fillStyle = 'rgba(255,190,130,.35)'; a.fillRect(-60, -42, 120, 12); b.fillStyle = '#f4f4f4'; b.fillRect(-60, -42, 120, 84);
-  for (const [x, y] of [[-48, -30], [48, -30], [-48, 30], [48, 30], [0, -30], [0, 30]]) { a.fillStyle = '#ffd98c'; a.beginPath(); a.arc(x, y, 6.5, 0, 7); a.fill(); b.fillStyle = '#fff'; b.beginPath(); b.arc(x, y, 6.5, 0, 7); b.fill(); } a.restore(); b.restore();
+  // the back is what players see most: a big riveted copper patch and a stapled crack running up from the chip
+  const px = W * .575, py = Y(.47); a.save(); b.save(); for (const c of [a, b]) { c.translate(px, py); c.rotate(.13); } a.fillStyle = '#4a2208'; a.fillRect(-72, -84, 144, 168); a.fillStyle = '#c2502c'; a.fillRect(-65, -77, 130, 154); a.fillStyle = 'rgba(255,190,130,.4)'; a.fillRect(-65, -77, 130, 14); a.fillStyle = 'rgba(80,20,10,.3)'; a.fillRect(-65, 58, 130, 19); b.fillStyle = '#f6f6f6'; b.fillRect(-65, -77, 130, 154);
+  for (const c of [a, b]) { c.strokeStyle = c === a ? '#ffd98c' : '#fff'; c.lineWidth = 9; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 10; i++) { const r = i % 2 ? 15 : 35, q = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(q) * r, Math.sin(q) * r * 1.1); } c.closePath(); c.stroke(); }
+  for (const [x, y] of [[-51, -62], [51, -62], [-51, 62], [51, 62], [-51, 0], [51, 0], [0, -64], [0, 64]]) { a.fillStyle = '#ffe2a0'; a.beginPath(); a.arc(x, y, 8, 0, 7); a.fill(); b.fillStyle = '#fff'; b.beginPath(); b.arc(x, y, 8, 0, 7); b.fill(); } a.restore(); b.restore();
+  const crack = [[.452, .12], [.462, .22], [.448, .33], [.463, .45], [.452, .58], [.459, .68]]; for (const c of [a, b]) { c.strokeStyle = c === a ? '#3a1806' : '#000'; c.lineWidth = 9; c.lineJoin = 'round'; c.beginPath(); for (const [u, v] of crack) c.lineTo(u * W, Y(v)); c.stroke(); for (let i = 0; i < 5; i++) { const x = (crack[i][0] + crack[i + 1][0]) / 2 * W, y = Y((crack[i][1] + crack[i + 1][1]) / 2); c.strokeStyle = c === a ? '#fff0c8' : '#fff'; c.lineWidth = 9; c.beginPath(); c.moveTo(x - 20, y - 4); c.lineTo(x + 20, y + 4); c.stroke(); } }
   a.strokeStyle = 'rgba(255,240,200,.45)'; a.lineWidth = 1.5; for (let i = 0; i < 40; i++) { const x = R() * W, y = Y(.15 + R() * .6); a.beginPath(); a.moveTo(x, y); a.lineTo(x + (R() - .5) * 60, y + (R() - .5) * 26); a.stroke(); }
   const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; }; const map = T(A); map.colorSpace = THREE.SRGBColorSpace; return { map, bump: T(B) };
 }
@@ -51,7 +54,7 @@ function eyeMaterial() {
       float eye(vec2 p,float s){ p.x*=s; vec2 r=vec2(.062,.098)*uWide; r.y*=max(.07,1.-uBlink); float e=(length(p/r)-1.)*min(r.x,r.y); e=max(e,(p.y-(.075-p.x*.9)*mix(1.,.2,uLid)-(1.-uLid)*.2));
         float h=abs(length(p-vec2(0.,-.035))-.066)-.02; h=max(h,-(p.y+.02)); e=mix(e,h,step(.5,uHappy)); vec2 q=abs(p); float x=max(abs(q.x-q.y)*.7-.017,max(q.x,q.y)-.062); return mix(e,x,step(.5,uDizzy)); }
       void main(){ vec3 c=mix(vec3(.018,.008,.02),vec3(.07,.025,.04),pow(1.-abs(vN.z),2.));
-        if(vP.z>0.){ vec2 p=vP.xy-uLook; float d=min(eye(p-vec2(.135,0.),1.),eye(p+vec2(.135,0.),-1.)); float a=1.-smoothstep(-.004,.006,d); c+=vec3(1.,.55,.16)*exp(-max(d,0.)*17.)*.34*uGlow; vec3 e=mix(vec3(1.,.8,.36),vec3(1.,.97,.82),smoothstep(0.,-.045,d))*1.5*uGlow; c=mix(c,e,a);} gl_FragColor=vec4(c,1.);
+        if(vP.z>0.){ vec2 p=vP.xy-uLook; float d=min(eye(p-vec2(.135,0.),1.),eye(p+vec2(.135,0.),-1.)); float a=1.-smoothstep(-.004,.006,d); c+=vec3(1.,.55,.16)*exp(-max(d,0.)*17.)*.34*uGlow; vec3 e=mix(vec3(1.,.72,.26),vec3(1.,.93,.68),smoothstep(0.,-.05,d))*1.12*uGlow; c=mix(c,e,a);} gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -83,22 +86,23 @@ export function makeTolly(G) {
   // bell
   const tex = bellTextures(), brass = charMaterial(G, { rough: .24, metal: .88, env: .95, rim: .55, rimColor: 0xffe2a8 }); brass.map = tex.map; brass.bumpMap = tex.bump; brass.bumpScale = 2.2; brass.emissive = new THREE.Color(0x5a2404); brass.emissiveIntensity = .5;
   const trim = charMaterial(G, { rough: .32, metal: .75, env: 1.1, rim: .5, rimColor: 0xffe2a8 });
-  const cloth = charMaterial(G, { rough: .8, env: .35, rim: .55 });
+  const cloth = charMaterial(G, { rough: .8, env: .35, rim: .55 }), rag = charMaterial(G, { rough: .75, env: .35, rim: .4, rimColor: 0xffb090 }); rag.emissive = new THREE.Color(SCARLET); rag.emissiveIntensity = .16;
   const bg = bellGeometry(); add(bell, bg, brass); add(bell, bg, new THREE.MeshBasicMaterial({ color: 0x1d0c0c, side: THREE.BackSide }), false);
   const lip = []; for (let j = 0; j < 72; j++) { const phi = j / 72 * 2 * PI, y = arch(phi), p = V(); bellPoint(phi, y, p); lip.push(p); }
   const lipG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip, true, 'centripetal'), 150, .038, 8, true);
   add(bell, merge([part(lipG, (c, x, y) => c.set(y < .1 ? 0xa56a22 : 0xe89a35)),
     part(tor(.1, .036, 8, 18), 0xe8a436, { p: [0, 1.045, 0], r: [0, PI / 2, 0] }), part(cyl(.13, .19, .05, 16), 0xc98225, { p: [0, .965, 0] }),
     part(tor(.055, .03, 7, 14), SCARLET, { p: [0, 1.12, -.02], r: [.3, PI / 2, 0] })]), trim);
+  add(bell, merge([...[0, 1, 2].map(i => part(tor([.29, .26, .21][i], .036, 8, 30), i % 2 ? 0xd62a22 : SCARLET, { p: [0, .895 + i * .04, 0], r: [PI / 2 + (i - 1) * .05, 0, 0] })), part(sph(.075, 12, 9), SCARLET, { p: [0, .86, -.34] }), ...[-1, 1].map(q => part(tor(.1, .034, 8, 18), SCARLET, { p: [q * .13, .87, -.35], r: [.35, q * .5, 0], s: [1.15, .72, 1] })), ...[-1, 1].map(q => part(tube([[0, .86, -.36], [q * .07, .76, -.44], [q * .1, .62, -.475]], .03, 8, 7), 0xd62a22))]), rag);
   // the kid: dark head with glowing eyes, boots, mittens
-  const eyeM = eyeMaterial(), head = add(kid, new THREE.SphereGeometry(.4, 24, 16), eyeM, false); head.position.set(0, .56, .05); head.scale.set(1, .95, .98);
+  const eyeM = eyeMaterial(), head = add(kid, new THREE.SphereGeometry(.4, 24, 16), eyeM, false); head.position.set(0, .64, .05); head.scale.set(1, .95, .98);
   const NAVY = 0x2b3a78, CREAM = 0xfff0d2;
   const boot = side => merge([
-    part(cyl(.085, .09, .3, 12), (c, x, y) => c.set(Math.floor((y + .2) * 14) % 2 ? 0xfff0d2 : 0xe2473c), { p: [0, -.09, 0] }),
-    part(cyl(.125, .115, .16, 14), NAVY, { p: [0, -.27, -.01] }), part(tor(.125, .034, 7, 18), CREAM, { p: [0, -.19, -.01], r: [PI / 2, 0, 0] }),
-    part(sph(.15, 16, 12), NAVY, { p: [0, -.335, .1], s: [1, .78, 1.28] }), part(sph(.118, 12, 9), 0x3d51a0, { p: [0, -.32, .17], s: [1, .7, .95] }),
-    part(cyl(.15, .158, .05, 18), CREAM, { p: [0, -.418, .09], s: [1, 1, 1.32] }), part(cyl(.1, .1, .02, 14), 0xe2473c, { p: [0, -.448, .15], s: [1, 1, 1.05] }), part(tor(.115, .012, 5, 20), 0xc9a98a, { p: [0, -.444, .09], r: [PI / 2, 0, 0], s: [1, 1.32, 1] }), part(cyl(.028, .028, .04, 8), 0xffc552, { p: [side * .115, -.29, .03], r: [0, 0, PI / 2] })]);
-  const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .19, .44, 0); add(g, boot(s), cloth); kid.add(g); return g; });
+    part(cyl(.09, .095, .34, 12), (c, x, y) => c.set(Math.floor((y + .2) * 14) % 2 ? 0xfff0d2 : 0xe2473c), { p: [0, -.07, 0] }),
+    part(cyl(.125, .115, .16, 14), NAVY, { p: [0, -.3, -.01] }), part(tor(.125, .034, 7, 18), CREAM, { p: [0, -.225, -.01], r: [PI / 2, 0, 0] }),
+    part(sph(.15, 16, 12), NAVY, { p: [0, -.365, .1], s: [1, .78, 1.28] }), part(sph(.118, 12, 9), 0x3d51a0, { p: [0, -.35, .17], s: [1, .7, .95] }),
+    part(cyl(.15, .158, .05, 18), CREAM, { p: [0, -.445, .09], s: [1, 1, 1.32] }), part(cyl(.1, .1, .02, 14), 0xe2473c, { p: [0, -.473, .15], s: [1, 1, 1.05] }), part(tor(.115, .012, 5, 20), 0xc9a98a, { p: [0, -.47, .09], r: [PI / 2, 0, 0], s: [1, 1.32, 1] }), part(cyl(.028, .028, .04, 8), 0xffc552, { p: [side * .115, -.32, .03], r: [0, 0, PI / 2] })]);
+  const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .2, .47, 0); add(g, boot(s), cloth); kid.add(g); return g; });
   const mittG = merge([part(sph(.1, 14, 10), CREAM, { s: [.95, 1.05, .8] }), part(sph(.048, 10, 8), CREAM, { p: [.075, .03, .04] }), part(tor(.07, .03, 7, 14), SCARLET, { p: [0, -.085, 0], r: [PI / 2, 0, 0] })]);
   const mitts = [-1, 1].map(s => { const m = add(kid, mittG, cloth); m.scale.x = -s; return m; });
   G.scene.add(root);
@@ -109,7 +113,7 @@ export function makeTolly(G) {
   // hidden helper: soft landing disc
   const disc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { a: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float a,k; void main(){ float r=length(v); float s=(1.-smoothstep(.25,.8,r))*.5; float ring=smoothstep(.1,0.,abs(r-.86)-.02)*k; gl_FragColor=vec4(mix(vec3(.05,.02,.08),vec3(1.,.9,.6),ring),max(s,ring*.8)*a);\n#include <colorspace_fragment>\n}' })); disc.renderOrder = 2; G.scene.add(disc);
   // target marker: three brackets that close around whatever the clapper would grab
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: 0 }, r: { value: 0 }, c: { value: new THREE.Color(GOLD) } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float a,r; uniform vec3 c; void main(){ float d=length(v),t=atan(v.y,v.x)+r; float s=abs(fract(t/6.28318*3.)-.5); float w=fwidth(d)*1.5; float arc=smoothstep(.09+w,.09,abs(d-.76))*smoothstep(.17,.19,s); float tip=smoothstep(.03+w,.03,abs(v.x))*0.; float o=smoothstep(.15+w,.15,abs(d-.76))*smoothstep(.15,.17,s); gl_FragColor=vec4(mix(vec3(.1,.03,.08),c*1.25,arc),max(arc,o*.55)*a);\n#include <colorspace_fragment>\n}' })); mark.renderOrder = 50; mark.visible = false; G.scene.add(mark);
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: 0 }, r: { value: 0 }, c: { value: new THREE.Color(0xfff0a8) } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float a,r; uniform vec3 c; void main(){ float d=length(v),t=atan(v.y,v.x)+r; float s=abs(fract(t/6.28318*3.)-.5); float w=fwidth(d)*1.5; float arc=smoothstep(.075+w,.075,abs(d-.78))*smoothstep(.17,.18,s); float tip=smoothstep(.03+w,.03,abs(v.x))*0.; float o=smoothstep(.15+w,.15,abs(d-.78))*smoothstep(.135,.145,s); gl_FragColor=vec4(mix(vec3(.16,.02,.12),c,arc),max(arc,o*.8)*a);\n#include <colorspace_fragment>\n}' })); mark.renderOrder = 50; mark.visible = false; G.scene.add(mark);
 
   // ---- animation state
   const S = { sq: { x: 1, v: 0 }, tx: { x: 0, v: 0 }, tz: { x: 0, v: 0 }, by: { x: 0, v: 0 } }, cur = { pitch: 0, roll: 0, lift: 0, stretch: 1, twist: 0, bx: 0, bz: 0, ly: [0, 0], lr: [0, 0], lz: [0, 0], lx: [0, 0], wide: 1, lid: 0, lookX: 0, lookY: 0 };
@@ -151,11 +155,11 @@ export function makeTolly(G) {
     frame(dt, real) {
       const P = G.player, st = P.state, T = P.stateTime || 0; t += dt; ringT += real; flipT += dt; throwT += dt; hurtT += dt; landT += dt; fidT += dt;
       const sp = Math.hypot(P.vel.x, P.vel.z), run = clamp(sp / 9), vy = P.vel.y, ground = P.grounded;
-      root.position.copy(P.pos); let dy = P.yaw - prevYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); prevYaw = P.yaw; if (dt > 0) turn = damp(turn, clamp(dy / dt, -9, 9), 14, dt); root.rotation.y = P.yaw;
+      root.position.copy(P.pos); root.position.y += P.visualOffset || 0; let dy = P.yaw - prevYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); prevYaw = P.yaw; if (dt > 0) turn = damp(turn, clamp(dy / dt, -9, 9), 14, dt); root.rotation.y = P.yaw;
       // targets
       const o = { pitch: 0, roll: 0, lift: 0, str: 1, bell: 0, lx: [0, 0], ly: [0, 0], lz: [0, 0], wide: 1, lid: 0, happy: 0, dizzy: 0, squint: 0, look: [0, 0], center: 0, k: 14, twist: 0 };
-      const M0 = [-.44, .33, .12], M = [M0.slice(), [-M0[0], M0[1], M0[2]]]; let show = 0, spin = 0, flip = 0;
-      const mit = (i, x, y, z) => { M[i][0] = (i ? 1 : -1) * x; M[i][1] = y; M[i][2] = z; };
+      const M0 = [-.44, .42, .12], M = [M0.slice(), [-M0[0], M0[1], M0[2]]]; let show = 0, spin = 0, flip = 0;
+      const mit = (i, x, y, z) => { M[i][0] = (i ? 1 : -1) * x; M[i][1] = y + .08; M[i][2] = z; };
       if (st !== 'idle') { fid = 3.5; fidT = 9; }
       switch (st) {
         case 'idle': case 'cine': {
@@ -201,10 +205,10 @@ export function makeTolly(G) {
       body.scale.set(sx, sy, sx); body.rotation.set(cur.pitch + flip * 2 * PI, spin * 2 * PI, 0, 'YXZ'); body.rotation.z = cur.roll; body.position.y = lerp(HIP * sy, HIP, air * .8) + cur.lift;
       const wob = ringT < .9 ? Math.sin(ringT * 62) * Math.exp(-ringT * 5) * ringAmp : 0;
       bell.scale.set(1 + wob, 1 - Math.abs(wob) * .4, 1 - wob); const tilt = clamp(S.tx.x, -.4, .4), tz = clamp(S.tz.x, -.4, .4); bell.rotation.set(tilt, cur.twist, tz); bell.position.y = RIM + clamp((S.by.x + D2('bell', o.bell, k, dt)), -.1, .3);
-      for (let i = 0; i < 2; i++) { cur.lx[i] = D(cur.lx[i], o.lx[i], 1.6); cur.ly[i] = D(cur.ly[i], o.ly[i], 1.6); legs[i].rotation.x = cur.lx[i]; legs[i].position.y = .44 + cur.ly[i]; legs[i].rotation.z = (i ? 1 : -1) * .03;
+      for (let i = 0; i < 2; i++) { cur.lx[i] = D(cur.lx[i], o.lx[i], 1.6); cur.ly[i] = D(cur.ly[i], o.ly[i], 1.6); legs[i].rotation.x = cur.lx[i]; legs[i].position.y = .47 + cur.ly[i]; legs[i].rotation.z = (i ? 1 : -1) * .03;
         const f = show ? 1 : 0; mt[i].x = D(mt[i].x, f ? M[i][0] : (i ? .3 : -.3), 1.3); mt[i].y = D(mt[i].y, f ? M[i][1] : .55, 1.3); mt[i].z = D(mt[i].z, f ? M[i][2] : 0, 1.3); mitts[i].position.copy(mt[i]); mitts[i].rotation.z = (i ? -1 : 1) * clamp((mt[i].y - .4) * -1.2, -1, 1); mitts[i].visible = Math.hypot(mt[i].x, mt[i].z) > .36; }
       // eyes
-      if ((blink -= dt) < 0) { blink = 1.6 + Math.random() * 3.2; blinkT = 0; if (Math.random() < .25) blink = .22; } blinkT += dt; const bl = blinkT < .13 ? Math.sin(blinkT / .13 * PI) : 0, U = eyeM.uniforms; U.uBlink.value = Math.max(bl, 0); U.uWide.value = cur.wide; U.uLid.value = cur.lid; U.uLook.value.set(cur.lookX, cur.lookY); U.uHappy.value = o.happy; U.uDizzy.value = o.dizzy; U.uGlow.value = 1 + Math.min(.8, (P.chain || 0) * .08); head.position.y = .56 + (bell.position.y - RIM) * .35;
+      if ((blink -= dt) < 0) { blink = 1.6 + Math.random() * 3.2; blinkT = 0; if (Math.random() < .25) blink = .22; } blinkT += dt; const bl = blinkT < .13 ? Math.sin(blinkT / .13 * PI) : 0, U = eyeM.uniforms; U.uBlink.value = Math.max(bl, 0); U.uWide.value = cur.wide; U.uLid.value = cur.lid; U.uLook.value.set(cur.lookX, cur.lookY); U.uHappy.value = o.happy; U.uDizzy.value = o.dizzy; U.uGlow.value = 1 + Math.min(.8, (P.chain || 0) * .08); head.position.y = .64 + (bell.position.y - RIM) * .35;
       const inv = hurtT < 1.4 && hurtT > .1 && Math.sin(hurtT * 38) > .2 ? .55 : hurtT < .1 ? 1 : 0; for (const m of [brass, trim, cloth]) m.userData.u.uFlash.value = inv; ropeM.userData.u.uFlash.value = 0;
       // rope
       root.updateMatrixWorld(true); const cs = P.clapper?.state || 'home', out = cs !== 'home';

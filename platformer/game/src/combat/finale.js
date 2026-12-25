@@ -42,7 +42,7 @@ export function createFinale(G, base, rigParts, H) {
         if ((G.input.throw.pressed || G.input.jump.pressed) && passed <= 0) { passed = .45; const good = sweet > 0; w += Math.sign(w || 1) * (good ? .23 : .05); pushes += good; glow = good ? 1 : .25; G.events.emit('boss:swing', { good, n: pushes }); if (good) { G.hitstop(.03); G.cam?.shake?.(.15, .15); } }
         th += w * dt; bobPos(P.pos); if (Math.abs(th) >= WALL) strike(); if (t > 40) strike();
       } else if (state === 'strike') {                                 // silence. nothing moves but the light
-        uni.s.value = Math.min(1, t / 1.6); white = clamp(1 - t * .8, 0, 1) + clamp((t - 1.5) * 1.6, 0, 1); if (t > 2.2) { state = 'out'; t = 0; show(false); P.pos.copy(base).y += H + .4; G.audio.setMuffle?.(0); G.art.pulse?.(a.copy(base).setY(base.y + 6), 420, 3); G.fx.ringWave?.(a, 60, GOLD); G.cam?.shake?.(.6, 1.2); G.events.emit('boss:finale', { step: 'ring' }); }
+        uni.s.value = Math.min(1, t / 1.6); white = clamp(1 - t * .8, 0, 1) + clamp((t - 1.5) * 1.6, 0, 1); if (t > 2.2) { state = 'out'; t = 0; show(false); P.pos.copy(base).y += H - .1; G.audio.setMuffle?.(0); G.art.pulse?.(a.copy(base).setY(base.y + 6), 420, 3); G.fx.ringWave?.(a, 60, GOLD); G.cam?.shake?.(.6, 1.2); G.events.emit('boss:finale', { step: 'ring' }); }
       } else if (state === 'out') {
         white = Math.max(0, 1 - t * .9); if (t > 1.4 && !flood) { flood = true; G.events.emit('ending', { pos: base }); }
         if (t > 9 && !done) { done = true; G.game.completeLevel(); }

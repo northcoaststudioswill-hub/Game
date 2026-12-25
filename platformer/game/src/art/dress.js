@@ -1,1 +1,128 @@
-export function createDress(G) { return { build() { }, clear() { }, frame() { }, cull() { }, beacon() { } }; }
+// Set dressing per level: small scatter on the ground, ships and whales in the sky-sea, light shafts, drifting motes, the dune sea below, the goal beacon.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { U, rng, COMMON } from './shared.js';
+import { material } from './materials.js';
+import { geo, shipParts } from './props.js';
+
+const N = { low: .4, medium: .75, high: 1 };
+const RECIPES = {
+  mesas: { floor: 'sand', ships: 5, whales: 3, scatter: [['grass', 'coral_b', 900, .7, 1.5, { sway: .6, two: 1 }], ['grass', 'coral_c', 420, .6, 1.2, { sway: .6, two: 1 }], ['anemone', 'coral_c', 90, .8, 1.5, { sway: .5 }], ['anemone', 'coral_b', 70, .8, 1.6, { sway: .5 }], ['coral_fan', 'coral_c', 60, .8, 1.5, { sway: .18, two: 1, edge: 1 }], ['coral_branch', 'coral_a', 60, .7, 1.4, { edge: 1 }], ['coral_tube', 'coral_b', 55, .6, 1.1, { edge: 1, two: 1 }], ['shell', 'shell', 90, .7, 1.4, {}], ['starfish', 'coral_a', 70, .7, 1.4, { flat: 1 }]] },
+  wrecks: { floor: 'sand', ships: 7, whales: 2, scatter: [['grass', 'coral_b', 700, .7, 1.4, { sway: .6, two: 1 }], ['anemone', 'coral_a', 90, .8, 1.5, { sway: .5 }], ['coral_branch', 'coral_c', 60, .7, 1.4, { edge: 1 }], ['coral_shelf', 'coral_b', 40, .7, 1.2, { edge: 1 }], ['shell', 'shell', 80, .7, 1.4, {}], ['starfish', 'coral_a', 70, .7, 1.4, { flat: 1 }]] },
+  cathedral: { floor: 'sand', ships: 2, whales: 3, scatter: [['grass', 'kelp', 1100, .9, 2.0, { sway: .6, two: 1 }], ['anemone', 'coral_c', 120, .8, 1.6, { sway: .5 }], ['coral_fan', 'coral_b', 70, .9, 1.8, { sway: .18, two: 1, edge: 1 }], ['coral_tube', 'coral_c', 50, .7, 1.2, { edge: 1, two: 1 }], ['shell', 'shell', 70, .7, 1.3, {}]] },
+  hermit: { floor: 'sand', ships: 6, whales: 2, scatter: [['grass', 'coral_c', 400, .7, 1.5, { sway: .6, two: 1 }], ['coral_branch', 'coral_b', 50, .8, 1.8, { edge: 1 }], ['anemone', 'coral_a', 60, .9, 1.6, { sway: .5 }], ['shell', 'shell', 80, .7, 1.4, {}]] },
+};
+RECIPES.arena = RECIPES.mesas;
+
+export function createDress(G) {
+  const root = new THREE.Group(); root.name = 'dress'; G.scene.add(root);
+  let chunks = [], whales = [], shafts = null, motes = null, beacon = null, surface = null, bob = [];
+  const shaftGeo = new THREE.PlaneGeometry(1, 1, 1, 6).translate(0, -.5, 0), dummy = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), q = new THREE.Quaternion();
+  const shaftMat = new THREE.ShaderMaterial({
+    uniforms: { ...U, uCol: { value: new THREE.Color() }, uA: { value: .16 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: `varying vec2 vU; varying float vF, vS; uniform vec3 skSun; void main() { vU = uv; vec3 b = instanceMatrix[3].xyz; float w = instanceMatrix[0].x, l = instanceMatrix[1].y; vS = instanceMatrix[2].z;
+      vec3 ax = skSun, p = b + ax * position.y * l; vec3 s = normalize(cross(ax, cameraPosition - b)); p += s * position.x * w * (1.15 - .5 * uv.y); vF = smoothstep(6., 34., distance(cameraPosition.xz, b.xz + ax.xz * position.y * l)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: `varying vec2 vU; varying float vF, vS; uniform vec3 uCol; uniform float uA, skTime; uniform sampler2D skNoise; void main() { float x = vU.x - .5, e = 1. - smoothstep(.1, .5, abs(x)); float r = texture2D(skNoise, vec2(x * .16 + vS, skTime * .02 + vS * 3.)).r; r = smoothstep(.38, .72, r); float a = e * r * vF * smoothstep(.12, .8, vU.y) * (1.1 - vU.y * .2);
+      gl_FragColor = vec4(uCol * a * uA, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` });
+  const beaconMat = new THREE.ShaderMaterial({ uniforms: { ...U, uCol: { value: new THREE.Color('#ffe9b0') } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: `varying vec2 vU; varying vec3 vN, vW; void main() { vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vN, vW; uniform vec3 uCol; uniform float skTime; uniform sampler2D skNoise; void main() { vec3 v = normalize(cameraPosition - vW); float f = pow(abs(dot(vN, normalize(vec3(v.x, 0., v.z)))), 2.2), d = distance(cameraPosition.xz, vW.xz); float r = texture2D(skNoise, vec2(vU.x * .8, vU.y * .12 + skTime * .015)).r; float a = f * (.45 + r) * smoothstep(0., .25, vU.y) * smoothstep(10., 60., d) * .22; gl_FragColor = vec4(uCol * a, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` });
+  const whaleMat = new THREE.ShaderMaterial({ uniforms: { ...U, uCol: { value: new THREE.Color() }, uSea: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1 } }, transparent: true, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vN, vW; uniform float skTime; attribute float dummy; void main() { vec3 p = position; float ph = modelMatrix[3].x * .05; float k = smoothstep(4., -10., p.z); p.y += sin(skTime * .9 + ph + p.z * .28) * k * 1.5; float w = smoothstep(2.4, 6., abs(p.x)) * step(0., p.z); p.y += sin(skTime * .7 + ph) * w * 1.1; vec4 W = modelMatrix * vec4(p, 1.); vW = W.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * W; }`,
+    fragmentShader: `varying vec3 vN, vW; uniform vec3 uCol, uSea; ${COMMON} void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float below = smoothstep(4., -3., vW.y - skCauP.w); vec3 c = mix(uCol, mix(uCol * 1.8, uSea * .75, .5 - .5 * n.y), .6) ; c += skHorSun * pow(1. - abs(dot(n, v)), 3.) * .25 * below + uSea * skCaustic(vW) * .12; float d = distance(vW, cameraPosition); float f = 1. - exp(-max(0., d - 120.) * .0014); float a = mix(.62, .97, below); gl_FragColor = vec4(mix(c, skHaze(vec3(-v.x, .03, -v.z)), f), a * (1. - f * .5));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` });
+  const surfMat = new THREE.ShaderMaterial({ uniforms: { ...U, uSea: { value: new THREE.Color() }, uBright: { value: new THREE.Color() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    vertexShader: `varying vec3 vW; uniform float skTime; void main() { vec4 w = modelMatrix * vec4(position, 1.); w.y += sin(w.x * .21 + skTime) * .25 + sin(w.z * .17 + skTime * 1.3) * .25; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec3 vW; uniform vec3 uSea, uBright; ${COMMON} void main() { float d = distance(vW.xz, cameraPosition.xz); vec2 p = vW.xz * .05; float c = min(texture2D(skCau, p + skTime * .02).r, texture2D(skCau, p.yx * 1.2 - skTime * .017).r) * 4.; vec3 v = normalize(cameraPosition - vW); float fr = pow(1. - abs(v.y), 3.); float a = (.16 + fr * .55 + c * c * .3) * (1. - smoothstep(60., 190., d)); gl_FragColor = vec4(uSea * .9 + uBright * c * c * .5, clamp(a, 0., .95));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` });
+
+  const colMat = new THREE.ShaderMaterial({ uniforms: { ...U, uT: { value: 0 }, uSea: surfMat.uniforms.uSea, uBright: surfMat.uniforms.uBright }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    vertexShader: `varying vec2 vU; varying vec3 vN, vW; varying float vTip; uniform float uT, skTime; void main() { vU = uv; vec3 b = instanceMatrix[3].xyz; float w = instanceMatrix[0].x, l = instanceMatrix[1].y, delay = instanceMatrix[2].z; float fall = clamp((uT - delay) / .55, 0., 1.); fall *= fall; float s = 1. - uv.y; float R = w * (1. + .5 * pow(s, 8.) + .6 * pow(uv.y, 10.) + .08 * sin(s * 40. - skTime * 14. + b.x)); vTip = step(delay, uT) * (1. - smoothstep(delay + 2.2, delay + 3.4, uT)); R *= .3 + .7 * vTip; vec3 p = vec3(position.x * R, -s * l * fall, position.z * R) + b; vW = p; vN = vec3(position.x, 0., position.z); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vN, vW; varying float vTip; uniform vec3 uSea, uBright; ${COMMON} void main() { if (vTip < .02) discard; float a = texture2D(skNoise, vec2(vU.y * .55 + skTime * .55, vU.x * 1.)).g, b = texture2D(skNoise, vec2(vU.y * 1.1 + skTime * .9, vU.x * 2. + .3)).g; vec3 v = normalize(cameraPosition - vW); float f = 1. - abs(dot(normalize(vN), v)); float foam = smoothstep(.5, .78, a * .6 + b * .45 + f * .22 + smoothstep(.12, 0., vU.y) * .5); vec3 c = mix(uSea * 1.1, uBright * 1.3, foam) + skSunCol * pow(f, 3.) * .35; gl_FragColor = vec4(c, clamp(.42 + foam * .5 + f * .2, 0., 1.) * vTip);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` });
+  let cols = null, fish = null, pool = null; const waterMat = new THREE.ShaderMaterial({ uniforms: { ...U, uSea: surfMat.uniforms.uSea, uBright: surfMat.uniforms.uBright, uDeep: { value: new THREE.Color() } }, side: THREE.DoubleSide, transparent: true, fog: false, vertexShader: surfMat.vertexShader,
+    fragmentShader: `varying vec3 vW; uniform vec3 uSea, uBright, uDeep; ${COMMON} void main() { vec2 p = vW.xz * .06; float n = texture2D(skNoise, p * .7 + skTime * .03).r; float c = min(texture2D(skCau, p + n * .1 + skTime * .03).r, texture2D(skCau, p.yx * 1.2 - skTime * .025).r) * 4.2; vec3 v = normalize(cameraPosition - vW); float fr = pow(1. - abs(v.y), 3.); vec3 col = mix(uDeep, uSea, .35 + n * .6) + uBright * (c * c * .45 + smoothstep(.62, .75, n) * .25); col = mix(col, skHaze(vec3(-v.x, .05, -v.z)), clamp(fr * .5 + skFogAmt(vW) * .8, 0., 1.)); gl_FragColor = vec4(col, .9);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` });
+  function motesFor(count) { const g = new THREE.BufferGeometry(), p = new Float32Array(count * 3), r = rng(5); for (let i = 0; i < count * 3; i++) p[i] = r(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.ShaderMaterial({ uniforms: { ...U, uH: { value: 700 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: `uniform float skTime, uH; varying float vA; void main() { vec3 b = vec3(46., 24., 46.), o = cameraPosition - b * .5; vec3 w = position * b + vec3(sin(skTime * .2 + position.y * 40.), -skTime * .35, cos(skTime * .17 + position.x * 40.)) * vec3(1.2, 1., 1.2); w = o + mod(w - o, b); vec4 v = viewMatrix * vec4(w, 1.); float d = -v.z; vA = smoothstep(1., 5., d) * smoothstep(25., 12., d) * (.35 + .65 * pow(.5 + .5 * sin(skTime * (.6 + position.z) + position.x * 90.), 3.)); gl_PointSize = clamp(uH * (.012 + .02 * fract(position.x * 71.)) / max(d, .5), 1., 9.); gl_Position = projectionMatrix * v; }`,
+      fragmentShader: `varying float vA; uniform vec3 skSunCol; void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(skSunCol * vA * smoothstep(.5, .1, d) * .7, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }` });
+    const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 9; return o; }
+
+  const api = {
+    clear() { for (const c of [...root.children]) { root.remove(c); if (c.isInstancedMesh) c.dispose(); } chunks = []; whales = []; bob = []; shafts = beacon = surface = cols = fish = pool = null; },
+    water(y) { if (y == null) { if (pool) pool.visible = false; return; } if (!pool) { pool = new THREE.Mesh(surface.geometry, waterMat); pool.scale.set(1.6, 1, 1.6); pool.renderOrder = 4; root.add(pool); } pool.visible = true; pool.position.y = y; },
+    columns(pos, top) {
+      const n = 13, r = rng(4); colMat.uniforms.uT.value = 0; cols = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 24, true), colMat, n); cols.frustumCulled = false; cols.renderOrder = 7; cols.userData.hits = [];
+      for (let i = 0; i < n; i++) { const a = i * 2.399 + .4, d = i ? 24 + (i % 4) * 9 : 0, w = i ? 1.6 + r() * 2.2 : 5, x = pos.x + Math.cos(a) * d, z = pos.z + Math.sin(a) * d, delay = i ? .5 + i * .24 : .15; dummy.position.set(x, top, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(w, top - pos.y + 6, delay); dummy.updateMatrix(); cols.setMatrixAt(i, dummy.matrix); cols.userData.hits.push([delay + .5, new THREE.Vector3(x, pos.y, z), w]); } root.add(cols);
+      const fg = new THREE.ConeGeometry(.16, .8, 5).rotateX(Math.PI / 2).scale(.5, 1.2, 1), tail = new THREE.ConeGeometry(.2, .3, 4).rotateX(-Math.PI / 2).scale(.25, 1.2, 1).translate(0, 0, -.5), m = 260; fish = new THREE.InstancedMesh(mergeGeometries([fg, tail]), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ff9a6a', emissiveIntensity: .35, fog: true }), m); fish.userData.f = Array.from({ length: m }, (_, i) => { const s = i % 5; return [r() * .9 + s * 1.3, 13 + s * 5 + r() * 5, 5 + s * 3.5 + r() * 4, .32 + r() * .06, r() * 6, .8 + r() * .8]; }); fish.position.copy(pos); fish.frustumCulled = false; fish.visible = false; root.add(fish); for (let i = 0; i < m; i++) fish.setColorAt(i, new THREE.Color(['#ff9d7a', '#ffe08a', '#7af0d8', '#f7a0d0', '#fff2dc'][i % 5]));
+    },
+    beacon(pos) { api._goal = pos.clone ? pos.clone() : new THREE.Vector3(...pos); },
+    build(level, M) {
+      const goal = api._goal; api._goal = null; api.clear(); const R = RECIPES[level.mood] || RECIPES[level.id] || RECIPES.mesas, k = N[G.quality] ?? 1, r = rng(level.id.length * 97 + 5), sea = U.skCauP.value.w;
+      const box = new THREE.Box3(); for (const c of level.colliders) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); box.union(c.geometry.boundingBox.clone().applyMatrix4(c.matrixWorld)); }
+      const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, sx = box.max.x - box.min.x, sz = box.max.z - box.min.z;
+      scatter(level, R, k, r, box);
+      // the dune sea the whole country stands in
+      if (!level.noFloor) { const g = new THREE.PlaneGeometry(1600, 1600, 64, 64).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, Math.sin(x * .021 + Math.sin(z * .013) * 2) * 7 + Math.sin(z * .034 + x * .011) * 4); } g.computeVertexNormals(); const f = new THREE.Mesh(g, material(R.floor)); f.position.set(cx, Math.min(level.killY ?? -20, box.min.y + 4) - 16, cz); f.receiveShadow = false; f.name = 'dunesea'; root.add(f); }
+      // ships still afloat on a sea that fell upward: they hang keel-up, masts down
+      const spots = []; for (let i = 0; i < R.ships; i++) { const L = 34 + r() * 22, a = i / R.ships * 6.283 + r() * .7, d = Math.max(sx, sz) * .32 + 30 + r() * 70; spots.push([cx + Math.cos(a) * d, cz + Math.sin(a) * d, L, r() * 6.28, i]); }
+      const sp = level.spawn.pos, gl = goal || new THREE.Vector3(cx, 0, cz), dx = gl.x - sp.x, dz = gl.z - sp.z; [[.42, 34, 46, .9], [.8, -58, 54, 2.2], [.22, -46, 34, .3]].forEach(([f, side, L, yaw], i) => { if (!spots[i]) return; const l = Math.hypot(dx, dz) || 1; spots[i] = [sp.x + dx * f - dz / l * side, sp.z + dz * f + dx / l * side, L, yaw + Math.atan2(dx, dz), i]; });
+      for (const [x, z, L, yaw, i] of spots) { const s = shipParts(30, 3 + i % 2, .05, 2 + i % 2), g = new THREE.Group(); for (const [ge, m] of [[s.hull, material('wood')], [s.frame, material('wood_dark')], [s.sail, material('shell', { side: THREE.DoubleSide })]]) { const o = new THREE.Mesh(ge, m); g.add(o); } g.scale.setScalar(L / 30); g.position.set(x, sea + .5, z); g.rotation.set(Math.PI + (r() - .5) * .16, yaw, (r() - .5) * .2); root.add(g); bob.push({ g, y: sea - 1.2, p: r() * 6, rx: g.rotation.x, rz: g.rotation.z }); }
+      whaleMat.uniforms.uCol.value.set(M.whale); whaleMat.uniforms.uSea.value.set(M.sea);
+      for (let i = 0; i < R.whales; i++) { const o = new THREE.Mesh(geo('whale'), whaleMat); o.renderOrder = 6; o.frustumCulled = false; const s = 1.6 + r() * 1.6; o.scale.setScalar(s); root.add(o); whales.push({ o, s, R: 60 + i * 46 + r() * 20, a: r() * 6.28, v: (.028 + r() * .016) * (i % 2 ? -1 : 1), y: sea + 3 + i * 2, cx: sp.x + dx * .5, cz: sp.z + dz * .5, dive: 14 + i * 9 }); }
+      const ww = Math.max(sx, 170), wd = Math.max(sz, 170), ns = Math.max(4, Math.round(Math.min(34, ww * wd / 1900) * k * (G.quality === 'low' ? .6 : 1))); shafts = new THREE.InstancedMesh(shaftGeo, shaftMat, ns); shaftMat.uniforms.uCol.value.set(M.shafts); shafts.frustumCulled = false; shafts.renderOrder = 8; for (let i = 0; i < ns; i++) { const x = cx + (r() - .5) * ww, z = cz + (r() - .5) * wd, S = U.skSun.value; dummy.position.set(x + S.x / S.y * sea, sea, z + S.z / S.y * sea); dummy.rotation.set(0, 0, 0); dummy.scale.set(7 + r() * 13, sea / S.y * (.9 + r() * .3), r() * 10); dummy.updateMatrix(); shafts.setMatrixAt(i, dummy.matrix); } root.add(shafts);
+      motes = motesFor(Math.round(420 * k)); motes.material.uniforms.uH.value = innerHeight; root.add(motes);
+      surface = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 60, 60).rotateX(-Math.PI / 2), surfMat); surface.renderOrder = 7; surface.visible = false; surfMat.uniforms.uSea.value.set(M.sea); surfMat.uniforms.uBright.value.set(M.bright); root.add(surface);
+      if (goal) { const h = sea - goal.y, c = new THREE.CylinderGeometry(15, 7, h, 28, 1, true).translate(0, h / 2, 0); beacon = new THREE.Mesh(c, beaconMat); beaconMat.uniforms.uCol.value.set(M.shafts); beacon.position.copy(goal); beacon.renderOrder = 8; root.add(beacon); }
+      root.updateMatrixWorld(true);
+    },
+    frame(dt, dtReal) {
+      const t = G.time.t, sea = U.skCauP.value.w; whaleMat.uniforms.uSea.value.copy(G.art.skyU.uSea.value); surfMat.uniforms.uSea.value.copy(G.art.skyU.uSea.value); surfMat.uniforms.uBright.value.copy(G.art.skyU.uBright.value); waterMat.uniforms.uDeep.value.copy(G.art.skyU.uDeep.value);
+      if (cols) { const T = colMat.uniforms.uT.value += dtReal; cols.visible = T < 7; for (const h of cols.userData.hits) if (h[0] < T) { h[0] = 99; G.fx?.burst?.('splash', h[1], { scale: 1 + h[2] * .5 }); G.cam?.shake?.(.15 + h[2] * .05, .25); }
+        fish.visible = sea < G.camera.position.y; if (fish.visible) { fish.userData.f.forEach((f, i) => { const a = f[0] + T * f[3], y = f[2] + Math.sin(T * .8 + f[4]) * .8; dummy.position.set(Math.cos(a) * f[1], y, Math.sin(a) * f[1]); dummy.rotation.set(0, -a + Math.sin(T * 9 + f[4]) * .18, 0); dummy.scale.setScalar(f[5]); dummy.updateMatrix(); fish.setMatrixAt(i, dummy.matrix); }); fish.instanceMatrix.needsUpdate = true; } }
+      if (!whales.length && !bob.length) return;
+      for (const w of whales) { w.a += w.v * dt; const o = w.o, d = Math.sin(t * .11 + w.dive); o.position.set(w.cx + Math.cos(w.a) * w.R, sea + 2.5 * w.s - Math.max(0, d - .35) * 6.5 * w.s, w.cz + Math.sin(w.a) * w.R); o.rotation.set(-Math.cos(t * .11 + w.dive) * .10 * (d > .2 ? 1 : 0), -w.a + (w.v > 0 ? 0 : Math.PI), Math.PI, 'YXZ'); }
+      for (const b of bob) { b.g.position.y = sea - 1.2 + Math.sin(t * .5 + b.p) * .7; b.g.rotation.x = b.rx + Math.sin(t * .37 + b.p) * .035; b.g.rotation.z = b.rz + Math.sin(t * .43 + b.p) * .045; }
+      const c = G.camera.position; if (surface) { surface.visible = c.y > sea - 12; surface.position.set(Math.round(c.x / 7) * 7, sea, Math.round(c.z / 7) * 7); } if (shafts) shafts.visible = c.y < sea; if (beacon) beacon.visible = c.y < sea;
+    },
+    cull(cam) { for (const c of chunks) c.o.visible = Math.hypot(c.x - cam.position.x, c.z - cam.position.z) < c.far; },
+  };
+
+  // drop scatter on upward faces of the real colliders, in chunks so far ones can be skipped
+  function scatter(level, R, k, r, box) {
+    if (!G.physics.raycast) return; const CELL = 48, cells = new Map(), keep = []; const v = p => p.isVector3 ? p : new THREE.Vector3(...p);
+    for (const e of level.entities || []) if (e.pos) keep.push([v(e.pos), 2.6]); keep.push([level.spawn.pos, 4]); for (const p of level.pearls || []) { const w = p.pos || p; if (w && (w.isVector3 || Array.isArray(w))) keep.push([v(w), 1.3]); }
+    const down = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3(), area = (box.max.x - box.min.x) * (box.max.z - box.min.z), dens = Math.min(2.2, Math.max(.25, area / 40000)), noise = (x, z) => Math.sin(x * .11 + Math.sin(z * .07) * 2) + Math.sin(z * .13 + Math.sin(x * .05) * 2);
+    R.scatter.forEach(([name, mat, count, s0, s1, op], idx) => {
+      const want = Math.round(count * k * dens); let clump = null, left = 0; const clr = level.arena || (level.id === 'hermit' ? { x: 0, z: 0, r: 27 } : null);
+      for (let i = 0, tries = 0; i < want && tries < want * 4; tries++) {
+        if (left <= 0) { clump = [box.min.x + r() * (box.max.x - box.min.x), box.min.z + r() * (box.max.z - box.min.z)]; left = op.edge ? 1 + r() * 3 : 4 + r() * 9; } left--;
+        const x = clump[0] + (r() + r() - 1) * (op.edge ? 5 : 3.4), z = clump[1] + (r() + r() - 1) * (op.edge ? 5 : 3.4); if (clr && Math.hypot(x - clr.x, z - clr.z) < clr.r) { left = 0; continue; } o.set(x, Math.min(box.max.y + 2, U.skCauP.value.w - 4), z);
+        let h = G.physics.raycast(o, down, 300); if (!h || h.normal.y < (op.edge ? .7 : .8) || h.mover || h.mesh?.userData.hazard) { left = 0; continue; }
+        if (keep.some(([p, d]) => Math.abs(p.y - h.point.y) < 6 && Math.hypot(p.x - x, p.z - z) < d * (op.edge ? 1.7 : 1))) continue;
+        const s = s0 + r() * (s1 - s0), key = idx + '|' + Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = cells.get(key); if (!c) cells.set(key, c = { name, mat, op, x: (Math.floor(x / CELL) + .5) * CELL, z: (Math.floor(z / CELL) + .5) * CELL, m: [], seed: 1 + (Math.abs(Math.floor(x / CELL) * 3 + Math.floor(z / CELL))) % 2 });
+        n.copy(h.normal); q.setFromUnitVectors(up, n.lerp(up, op.flat ? 0 : .5).normalize()); dummy.position.copy(h.point); dummy.position.y -= .03; dummy.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(up, r() * 6.283)); dummy.scale.setScalar(s); dummy.updateMatrix(); c.m.push(dummy.matrix.clone()); i++;
+      }
+    });
+    for (const c of cells.values()) { const small = c.name === 'grass' || c.name === 'shell' || c.name === 'starfish', opts = {}; if (c.op.sway) opts.sway = c.op.sway; if (c.op.two) opts.side = THREE.DoubleSide; const im = new THREE.InstancedMesh(geo(c.name, c.seed), material(c.mat, opts), c.m.length); c.m.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !small && G.quality !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); chunks.push({ o: im, x: c.x, z: c.z, far: small ? 75 : 130 }); }
+  }
+  return api;
+}

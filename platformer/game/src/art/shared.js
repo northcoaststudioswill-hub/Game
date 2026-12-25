@@ -24,7 +24,7 @@ function tex(data, n, wrap = THREE.RepeatWrapping) {
 // R soft cloud fbm, G brush strokes (stretched along x), B polyp dots (tileable cells), A fine grain
 function makeNoise() {
   const n = TS, d = new Uint8Array(n * n * 4), a = pnoise(6, 1), b = pnoise(12, 2), c = pnoise(24, 3), e = pnoise(48, 4), s1 = pnoise(64, 5), s2 = pnoise(32, 6), gr = pnoise(128, 7);
-  const cells = 26, r = rng(9), px = [], py = [], pr = []; for (let i = 0; i < cells * cells; i++) { px.push(.2 + r() * .6); py.push(.2 + r() * .6); pr.push(.55 + r() * .45); }
+  const gw = rng(31), cells = 26, r = rng(9), px = [], py = [], pr = []; for (let i = 0; i < cells * cells; i++) { px.push(.2 + r() * .6); py.push(.2 + r() * .6); pr.push(.55 + r() * .45); }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const u = x / n, v = y / n, i = (y * n + x) * 4;
     const f = a(u * 6, v * 6) * .55 + b(u * 12, v * 12) * .28 + c(u * 24, v * 24) * .14 + e(u * 48, v * 48) * .07;
@@ -32,7 +32,7 @@ function makeNoise() {
     const cx = u * cells, cy = v * cells, X = Math.floor(cx), Y = Math.floor(cy); let m = 9;
     for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const q = ((Y + j + cells) % cells) * cells + (X + k + cells) % cells, dx = X + k + px[q] - cx, dy = Y + j + py[q] - cy; m = Math.min(m, Math.sqrt(dx * dx + dy * dy) / pr[q]); }
     d[i] = Math.max(0, Math.min(255, (f * 1.1 + .5) * 255)); d[i + 1] = Math.max(0, Math.min(255, (st * .8 + .5) * 255));
-    d[i + 2] = Math.max(0, 1 - m * 1.5) ** .7 * 255; d[i + 3] = Math.max(0, Math.min(255, (gr(u * 128, v * 128) * .9 + .5) * 255));
+    d[i + 2] = Math.max(0, 1 - m * 1.5) ** .7 * 255; d[i + 3] = 128 + (gw() - .5) * 150;
   }
   // slopes of R and G, so bumps can be lit without screen-space derivatives
   const g = new Uint8Array(n * n * 4), q = v => Math.max(0, Math.min(255, v * 1.6 + 127.5)), at = (x, y, c) => d[(((y + n) % n) * n + (x + n) % n) * 4 + c];
@@ -100,7 +100,7 @@ vec2 skRing(vec3 w) {
     vec4 b = skPulseB[i]; if (b.x + b.y < .002) continue;
     float d = distance(w, skPulse[i].xyz), e = (d - skPulse[i].w) / b.w;
     float edge = 1. - smoothstep(b.z * .6, b.z, d);
-    r.x += b.x * edge * (e < 0. ? exp(e * 1.6) : exp(-e * 7.)); r.y += b.y * edge * step(e, 0.);
+    r.x += b.x * edge * (e < 0. ? exp(e * 3.2) : exp(-e * 7.)); r.y += b.y * edge * step(e, 0.);
   }
   return min(r, vec2(2.5, 1.));
 }
@@ -149,7 +149,10 @@ C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomTo
 // caustics multiply the sun on everything that takes light, after shadows
 const before = C.lights_fragment_begin, k = before.indexOf('NUM_DIR_LIGHTS > 0'), tail = before.slice(k).replace('RE_Direct( directLight', `
 #if defined(USE_FOG) && UNROLLED_LOOP_INDEX == 0
- directLight.color *= mix(1., skCaustic(vSkW), skCauP.y * .72);
+ { // full light net on walls and far land, held back on ground you walk on so pearls and tells stay the brightest things
+   float skc = skCaustic(vSkW), sku = smoothstep(.45, .85, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * (1. - smoothstep(35., 90., vFogDepth));
+   skc = mix(skc, .62 + skc * .5 / (1. + skc * .45), sku); directLight.color *= mix(1., skc, skCauP.y * .72);
+ }
 #endif
 RE_Direct( directLight`);
 C.lights_fragment_begin = before.slice(0, k) + tail;

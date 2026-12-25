@@ -14,6 +14,7 @@ const SURFACE = { sand: 'sand', rock: 'stone', stone: 'stone', stone_trim: 'ston
 export function createKit(G, seed = 7) {
   const rand = rng(seed), noise = new SimplexNoise({ random: rand }), n3 = (x, y, z) => noise.noise3d(x, y, z);
   const root = new THREE.Group(), parts = [], colliders = [], movers = [], entities = [], cameraZones = [], pearls = [], updaters = [], obstacles = [];
+  let M = null;                                             // local frame, see at()
   const ray = new THREE.Ray(), down = new THREE.Vector3(0, -1, 0);
 
   function clean(g) {
@@ -23,7 +24,7 @@ export function createKit(G, seed = 7) {
   }
   // world-space geometry in. chunk: group key so far parts can be culled
   function add(geo, mat, { collide = true, surface, shadow = true, hazard, bounce, oneWay } = {}) {
-    clean(geo); geo.computeBoundingBox(); geo.computeBoundingSphere();
+    clean(geo); if (M) geo.applyMatrix4(M); geo.computeBoundingBox(); geo.computeBoundingSphere();
     parts.push({ geo, mat, collide, shadow, surface: surface || SURFACE[mat] || 'stone', hazard, bounce, oneWay, box: geo.boundingBox }); return geo;
   }
   // ground height at x,z looking down from `from`. null if nothing there
@@ -112,10 +113,14 @@ export function createKit(G, seed = 7) {
     g.computeVertexNormals(); return add(g, mat, { collide });
   }
   // Heightfield. h(x,z) -> height or null (hole). Cells with a hole corner are skipped.
-  function terrain({ x0, x1, z0, z1, step = 1.5, h, mat = 'sand', tile = 60 }) {
+  function terrain({ x0, x1, z0, z1, step = 1.5, h: h0, mat = 'sand', tile = 60, stitch = 0 }) {
+    // stitch: outer border follows a neighbour with this coarser step, so there are no cracks between resolutions
+    const mix = (v, w, f) => { const a = Math.floor(v / stitch + 1e-6) * stitch, k = (v - a) / stitch; return k < 1e-4 ? f(a) : lerp(f(a), f(a + stitch), k); };
+    const h = !stitch ? h0 : (x, z) => Math.abs(x - x0) < 1e-4 || Math.abs(x - x1) < 1e-4 ? mix(z - z0, 0, d => h0(x, z0 + d)) : Math.abs(z - z0) < 1e-4 || Math.abs(z - z1) < 1e-4 ? mix(x - x0, 0, d => h0(x0 + d, z)) : h0(x, z);
+    const eps = step * .8;
     for (let bx = x0; bx < x1; bx += tile) for (let bz = z0; bz < z1; bz += tile) {
       const nx = Math.round((Math.min(x1, bx + tile) - bx) / step), nz = Math.round((Math.min(z1, bz + tile) - bz) / step), pos = [], nor = [], idx = [];
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const X = bx + i * step, Z = bz + j * step, Y = h(X, Z), e = .6, dx = h(X + e, Z) - h(X - e, Z), dz = h(X, Z + e) - h(X, Z - e), l = Math.hypot(dx, 2 * e, dz); pos.push(X, Y, Z); nor.push(-dx / l, 2 * e / l, -dz / l); }
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const X = bx + i * step, Z = bz + j * step, Y = h(X, Z), e = eps, dx = h0(X + e, Z) - h0(X - e, Z), dz = h0(X, Z + e) - h0(X, Z - e), l = Math.hypot(dx, 2 * e, dz); pos.push(X, Y, Z); nor.push(-dx / l, 2 * e / l, -dz / l); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; Math.abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1]) ? idx.push(a, c, d, a, d, b) : idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); add(g, mat);
     }
@@ -158,6 +163,33 @@ export function createKit(G, seed = 7) {
   // Crumbling plate on its own broken stalk
   function crumble(x, yy, z, o = {}) { const b = o.base ?? (y(x, z, yy) ?? yy - 12) - 1.5, r = o.r || 1.8; tube([[x, b, z, r * .75], [x + r * .3, lerp(b, yy, .5), z, r * .3], [x, yy - .75, z, r * .34]], r * .4, { mat: 'coral_b', segs: 9, step: 1.6 }); return entity({ type: 'crumble', pos: V(x, yy, z), ...o }); }
 
+  // Build in a local frame: at({pos, yaw, pitch, roll} or Matrix4, () => {...}). w(x,y,z) converts local to world for entities.
+  function at(f, fn) { const old = M; let m = f; if (!f.isMatrix4) m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(f.pitch || 0, f.yaw || 0, f.roll || 0, 'YXZ')).setPosition(...f.pos); M = old ? old.clone().multiply(m) : m; const r = fn((x, y, z) => V(x, y, z).applyMatrix4(M)); M = old; return r; }
+  // Ship hull as [[geometry, material]...]. Deck at y=0, bow at +z. holds: [[z0,z1]] deck openings, gaps: [[side,z0,z1]] missing rail, broken: chance of missing strakes
+  function hullParts({ L = 34, B = 10, D = 6, holds = [], gaps = [], broken = .12, deck = true, rail = .42, ribs = true, sheerK = .035, cut = null } = {}) {
+    const wood = [], dark = [], rail_ = [], half = z => { const t = Math.abs(2 * z / L); return B / 2 * Math.pow(Math.max(0, 1 - Math.pow(t, z > 0 ? 2.3 : 4.5)), .62); }, sheer = z => sheerK * L * Math.pow(Math.abs(2 * z / L), 2.4), sec = (z, u) => [half(z) * Math.pow(Math.max(0, u), .5), sheer(z) - D * (1 - Math.pow(Math.max(0, u), 1.7)) * (1 - .35 * Math.pow(Math.abs(2 * z / L), 4))];
+    const N = Math.round(L / 1.9), Zs = i => -L / 2 + .02 + (L - .04) * i / N, rows = 7;
+    const slab = (q, th, out) => { // q: 4 corner points [z0u0, z1u0, z1u1, z0u1]; thickens inwards
+      const a = q.map(p => V(...p)), n = a[1].clone().sub(a[0]).cross(a[3].clone().sub(a[0])).normalize().multiplyScalar(th), b = a.map(p => p.clone().add(n)), P = []; const f = (...v) => { P.push(...v[0].toArray(), ...v[1].toArray(), ...v[2].toArray(), ...v[0].toArray(), ...v[2].toArray(), ...v[3].toArray()); };
+      f(a[0], a[3], a[2], a[1]); f(b[0], b[1], b[2], b[3]); f(a[0], a[1], b[1], b[0]); f(a[2], a[3], b[3], b[2]); f(a[1], a[2], b[2], b[1]); f(a[3], a[0], b[0], b[3]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const v = new THREE.Vector3(), i = clean(g); void v; out.push(i); };
+    for (const sd of [-1, 1]) for (let r = 0; r <= rows; r++) for (let i = 0; i < N; i++) {
+      const z0 = Zs(i), z1 = Zs(i + 1) - .03, zm = (z0 + z1) / 2; if (cut && (zm < cut[0] || zm > cut[1])) continue; const isRail = r === rows; if (!isRail && r > 0 && rand() < broken) continue; if (isRail && (!rail || gaps.some(g => g[0] === sd && zm > g[1] && zm < g[2]))) continue;
+      const u0 = r / rows, u1 = (r + 1) / rows - .012, pt = (z, u) => { if (isRail) { const p = sec(z, 1); return [sd * (p[0] + .05), p[1] + (u > 1.01 ? rail : -.05), z]; } const p = sec(z, u); return [sd * p[0], p[1], z]; };
+      const q = [pt(z0, isRail ? 1 : u0), pt(z1, isRail ? 1 : u0), pt(z1, isRail ? 1.1 : u1), pt(z0, isRail ? 1.1 : u1)]; if (sd > 0) q.reverse(); slab(q, isRail ? .26 : .2, isRail ? dark : r % 3 === 2 ? dark : wood);
+    }
+    if (deck) for (let z = -L / 2 + .5; z < L / 2 - .6; z += .82) { if (cut && (z < cut[0] || z > cut[1])) continue; if (holds.some(h => z > h[0] && z < h[1])) continue; const w = half(z) * .985; if (w < .3) continue; const g = new THREE.BoxGeometry(w * 2, .2, .78); g.rotateX(-Math.atan2(sheer(z + .4) - sheer(z - .4), .8)); g.translate(0, sheer(z) - .1 + (rand() - .5) * .04, z); wood.push(clean(g)); }
+    for (const h of holds) for (const e of [h[0], h[1]]) { const g = new THREE.BoxGeometry(half(e) * 1.96, .34, .3); g.translate(0, sheer(e) - .1, e); dark.push(clean(g)); }
+    if (ribs) for (let z = -L / 2 + 2; z < L / 2 - 1.5; z += 3.1) { if (cut && (z < cut[0] || z > cut[1])) continue; for (const sd of [-1, 1]) { const pts = []; for (let k = 0; k <= 6; k++) { const p = sec(z, .02 + k / 6 * .98); pts.push(new THREE.Vector3(sd * p[0] * .95, p[1] + .1, z)); } dark.push(clean(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 7, .17, 5))); } }
+    const k = new THREE.CatmullRomCurve3([-.5, -.3, 0, .3, .5].map(t => { const z = t * L * .99; if (cut && (z < cut[0] || z > cut[1])) return null; const p = sec(z, 0); return new THREE.Vector3(0, p[1], z); }).filter(Boolean)); if (k.points.length > 2) dark.push(clean(new THREE.TubeGeometry(k, 14, .34, 6)));
+    const j = l => mergeGeometries(l.map(g => { const n = g.toNonIndexed ? g.toNonIndexed() : g; n.deleteAttribute('normal'); n.computeVertexNormals(); return clean(n); })); return Object.assign([[j(wood), 'wood'], [j(dark), 'wood_dark']], { sheer, half });
+  }
+  const hull = o => { const p = hullParts(o); for (const [g, m] of p) add(g, m); return p; };
+  // Log you can walk on: round body, flattened walkable top
+  function log(a, b, r = .6, { mat = 'wood_dark', taper = .85, collide = true } = {}) { const A = V(a), B = V(b), L = A.distanceTo(B), g = new THREE.CylinderGeometry(r * taper, r, L, 12, Math.max(1, Math.round(L / 3))), p = g.attributes.position, q = new THREE.Quaternion(), d = B.clone().sub(A).normalize(), flat = Math.abs(d.y) < .7; q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); g.applyQuaternion(q); if (flat) for (let i = 0; i < p.count; i++) if (p.getY(i) - 0 > 0) { const along = p.getX(i) * d.x + p.getZ(i) * d.z, h = along / Math.max(1e-3, Math.hypot(d.x, d.z)) * d.y / Math.max(1e-3, Math.hypot(d.x, d.z)); p.setY(i, Math.min(p.getY(i), h + r * .72)); } g.deleteAttribute('normal'); g.computeVertexNormals(); g.translate(...A.lerp(B, .5).toArray()); return add(g, mat, { collide }); }
+  function nest(x, yy, z, r = 1.7, { mat = 'wood', rim = false } = {}) { const g = mergeGeometries([clean(new THREE.CylinderGeometry(r, r * .9, .28, 14).translate(x, yy - .14, z)), clean(new THREE.CylinderGeometry(r * .75, .3, .9, 10).translate(x, yy - .72, z))]); add(g, mat); for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(r * (1 - i * .28), .05, 5, 18).rotateX(Math.PI / 2).translate(x, yy + .01, z), 'wood_dark', { collide: false }); if (rim) void 0; }
+  // Upright mast with crow's nests at given heights and yards [height, halfLength]
+  function mast(x, y0, z, h, { nests = [], yards = [], yaw = 0, r = .5, tilt = [0, 0], sails = true } = {}) { const X = k => [x + tilt[0] * k, y0 + h * k, z + tilt[1] * k]; log([x, y0 - 1.5, z], X(1), r, { taper: .55 }); for (const n of nests) { const p = X((n[0] - y0) / h); nest(p[0], n[0], p[2], n[1] || 1.7); } for (const [hh, l] of yards) { const p = X((hh - y0) / h), c = Math.cos(yaw), s = Math.sin(yaw); log([p[0] - c * l, hh, p[2] + s * l], [p[0] + c * l, hh, p[2] - s * l], .34); if (sails) prop('sail', p[0] + c * .1, hh - .2, p[2], { yaw: yaw, w: l * 1.5, h: l * 1.1, seed: Math.floor(rand() * 9) + 1 }); } }
+
   function prop(name, x, yy, z, { yaw = rand() * 6.28, scale = 1, collide = false, ...o } = {}) { const p = G.art.prop(name, o); if (!p) return null; p.position.set(x, yy ?? gy(x, z), z); p.rotation.y = yaw; p.scale.setScalar(scale); root.add(p); if (collide) { p.updateMatrixWorld(true); p.traverse(m => { if (m.isMesh && !m.isInstancedMesh) { m.userData.surface ??= 'stone'; colliders.push(m); } }); } return p; }
 
   function bake(cell = 80) {
@@ -168,5 +200,5 @@ export function createKit(G, seed = 7) {
       m.castShadow = p.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; Object.assign(m.userData, { surface: p.surface, hazard: p.hazard, bounce: p.bounce, oneWay: p.oneWay, mat: p.mat, camIgnore: p.oneWay }); root.add(m); if (p.collide) colliders.push(m);
     }
   }
-  return { V, gong, chain, crumble, G, root, parts, colliders, movers, entities, cameraZones, pearls, updaters, obstacles, rand, n3, add, y, gy, mesa, table, path, tube, arch, boulder, terrain, beam, planks, mover, entity, put, pearl, trail, hop, ringOf, prop, bake, radial, outlineOf, update: fn => updaters.push(fn), zone: z => cameraZones.push(z) };
+  return { util: { mergeGeometries: l => mergeGeometries(l.map(clean)) }, at, hull, hullParts, log, nest, mast, V, gong, chain, crumble, G, root, parts, colliders, movers, entities, cameraZones, pearls, updaters, obstacles, rand, n3, add, y, gy, mesa, table, path, tube, arch, boulder, terrain, beam, planks, mover, entity, put, pearl, trail, hop, ringOf, prop, bake, radial, outlineOf, update: fn => updaters.push(fn), zone: z => cameraZones.push(z) };
 }

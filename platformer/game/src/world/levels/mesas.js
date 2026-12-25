@@ -7,27 +7,31 @@ export const seed = 23;
 export default function (K, G) {
   const n = (x, z, f, o = 0) => K.n3(x * f, o, z * f), SEA = 72, TOP = 44, MZ = -100, MR = 24;
   // ---------- seabed
-  const zShelf = x => 78 + 3 * n(x, 0, .06, 1), zCleftA = x => 45 + 3.5 * n(x, 0, .05, 2) + Math.abs(x) * .12, zCleftB = x => -8 + 4 * n(x, 0, .05, 3) - Math.abs(x) * .06;
+  const zShelf = x => 78 + 3 * n(x, 0, .06, 1), zCleftA = x => 45 + 3.5 * n(x, 0, .05, 2) + Math.abs(x) * .12, zCleftB = x => -8 + 4 * n(x, 0, .05, 3) - Math.abs(x) * .06 + 3.5 * Math.exp(-(((x + 34) / 9) ** 2));
   function h(x, z) {
     const beach = 4 + 1.1 * n(x, z, .05, 4) + .3 * n(x, z, .16, 5) + smooth(118, 138, z) * 4.5, shelf = 11 + .35 * n(x, z, .09, 6), plat = 24 + .5 * n(x, z, .06, 7) + .25 * n(x, z, .17, 8);
+    const t1 = smooth(1, .88, Math.hypot((x - 30) / 20, (z + 35) / 18) + .13 * n(x, z, .12, 15)), t2 = smooth(1, .86, Math.hypot((x - 34) / 11, (z + 38) / 11) + .13 * n(x, z, .15, 16)), t3 = smooth(1, .88, Math.hypot((x + 36) / 16, (z + 52) / 20) + .13 * n(x, z, .13, 17)), bowl = smooth(1, .75, Math.hypot(x + 9, z + 39) / 15);
+    const garden = plat + 2.3 * t1 + 2.2 * t2 + 2.4 * t3 - 1.1 * bowl;   // stepped banks round a shallow fighting bowl
     let y = lerp(shelf, beach, smooth(zShelf(x) - 1.6, zShelf(x) + 1.9, z));
     const rx = Math.abs(x + 1.5 * Math.sin(z)), rift = Math.exp(-(((z - 103 - 1.5 * Math.sin(x * .2)) / 2.1) ** 4)) * (1 - smooth(9, 17, rx)); y -= rift * 2.6;          // small safe ditch: first jump
-    const a = smooth(zCleftA(x) + 1.2, zCleftA(x) - 5, z), b = smooth(zCleftB(x) - 1.2, zCleftB(x) + 5, z); y = z < 18 ? plat : y; y = lerp(y, -48 + 6 * n(x, z, .04, 9), a * b);
+    const a = smooth(zCleftA(x) + 1.2, zCleftA(x) - 5, z), b = smooth(zCleftB(x) - 1.2, zCleftB(x) + 5, z); y = z < 18 ? garden : y; y = lerp(y, -48 + 6 * n(x, z, .04, 9), a * b);
     const hw = lerp(lerp(56, 38, smooth(-20, 50, z)), 33, smooth(70, 90, z)) + 7 * n(x * .3, z, .045, 10), w = Math.abs(x) - hw, wall = smooth(0, 7, w) * (13 + 7 * n(x, z, .035, 11)) + smooth(8, 26, w) * (9 + 9 * n(x, z, .03, 12)) + smooth(30, 80, w) * 12;
     y += Math.max(0, wall) * (1 - a * b * .96) + 60 * a * b * smooth(92, 118, Math.abs(x) + 6 * n(x, z, .05, 14)) + smooth(147, 156, z) * 16 * (1 - smooth(0, 7, w)) + smooth(-142, -156, z) * (20 + 8 * n(x, z, .04, 13)) * (1 - smooth(0, 7, w));
     return y;
   }
-  K.terrain({ x0: -130, x1: 130, z0: -190, z1: 180, step: 2, h, mat: 'sand', tile: 65 });
+  { const T = (x0, x1, z0, z1, step, stitch) => K.terrain({ x0, x1, z0, z1, step, h, tile: 64, stitch }); // fine grid where the cliffs are played on, coarse elsewhere
+    T(-64, 64, -72, 88, 1, 2); T(-128, -64, -72, 88, 2); T(64, 128, -72, 88, 2); T(-128, 128, -190, -72, 2); T(-128, 128, 88, 180, 2); }
 
+  K.zone({ min: K.V(-60, 0, 100), max: K.V(60, 40, 160), pitch: .06, dist: 8.5 });   // look a little up at the start: the bell sits inside the arch
   // ---------- 1. Beach: run and jump
   K.arch([-17, 4, 117], [15, 4, 115], 23, 2.9); K.boulder(-21, 5, 119, 4); K.boulder(18.5, 5, 111.5, 2.6);  // frames the great bell from the first frame
   K.trail([[0, 133], [2, 124], [0, 115], [-1, 107]], 9); K.hop([-1, K.gy(-1, 106.5), 106.5], [0, K.gy(0, 98.5), 98.5], 4, 2.2);
   K.table(-10, 95, 3.6, 5.9); K.table(-17, 90, 3.2, 8.2, { mat: 'coral_b' }); K.ringOf(-17, 9.1, 90, 1.6, 6);                           // optional hop-up, pays pearls
   K.entity({ type: 'hint', pos: [0, 4, 108], radius: 10, delay: 7, until: 'player:jump', action: 'jump', text: 'Jump' });
   // relic 1: in plain sight on the high east ledge, up a staircase of corals that starts beside the arch
-  K.mesa(17, 97, 4.2, 6.4, { topMat: 'sand' }); K.table(23, 89.5, 3, 8.9); K.table(26.5, 97.5, 2.8, 11.4, { mat: 'coral_b' }); K.table(24.5, 106.5, 2.7, 13.9); K.mesa(24, 116.5, 4.6, 16.2, { base: 0 });
-  for (const [x, y, z] of [[17, 6.4, 97], [23, 8.9, 89.5], [26.5, 11.4, 97.5], [24.5, 13.9, 106.5]]) K.pearl(x, y + .9, z);
-  K.entity({ type: 'relic', index: 0, pos: [24, 17.7, 117.5] });
+  K.mesa(17, 97, 4.2, 5.5, { topMat: 'sand' }); K.table(23, 89.5, 3, 7.8); K.table(26.5, 97.5, 2.8, 10.2, { mat: 'coral_b' }); K.table(24.5, 106.5, 2.7, 12.6); K.mesa(24, 116.5, 4.6, 15, { base: 0 });
+  for (const [x, y, z] of [[17, 5.5, 97], [23, 7.8, 89.5], [26.5, 10.2, 97.5], [24.5, 12.6, 106.5]]) K.pearl(x, y + .9, z);
+  K.entity({ type: 'relic', index: 0, pos: [24, 16.4, 117.5] });
 
   // ---------- 2. Shelf cliff: 7 m, too high to jump. The gong hangs in front of it.
   K.gong(0, 8.1, 84, { id: 'first', side: 2.6 }); K.trail([[1, 97], [0, 89]], 3); K.hop([0, 9.5, 84], [0, 11, 73], 4, 2.4);
@@ -44,18 +48,18 @@ export default function (K, G) {
   // relic 2: a plate far below the island's east side. Look down to see it. A vent brings you back.
   K.table(14.5, 18, 4.6, -.5, { base: -50, mat: 'coral_a' }); K.entity({ type: 'relic', index: 1, pos: [13, .9, 21] }); K.entity({ type: 'vent', pos: [15.8, -.55, 15.8], height: 15.5, radius: 1.3 }); K.pearl(10.5, 9, 18); K.pearl(11.5, 5.5, 18); K.pearl(12.3, 2.5, 18.5);
   // crumbling plates to the west island
-  for (const [x, y, z] of [[-12.6, 12.5, 14.6], [-18.4, 13.4, 11.8], [-24, 14.4, 8.6]]) { K.crumble(x, y, z, { base: -50, r: 1.9 }); K.pearl(x, y + 1, z); }
-  K.mesa(-33, 2.5, 8, 15.5, { base: -50, strata: .9 }); K.put('checkpoint', -29, 7.5, { face: Math.PI });
+  for (const [x, y, z] of [[-12.6, 12.5, 14.6], [-18.6, 13.4, 11], [-24.4, 14.4, 6.8]]) { K.crumble(x, y, z, { base: -50, r: 1.9 }); K.pearl(x, y + 1, z); }
+  K.mesa(-33, -.5, 8, 15.5, { base: -50, strata: .9 }); K.put('checkpoint', -29.5, 4, { face: Math.PI });
 
   // ---------- 4. The shell lid: drop on it bell-first and the vent opens
-  K.entity({ type: 'vent', pos: [-34, 15.5, -1.5], height: 16, radius: 1.7, capped: true, id: 'lid' }); for (let i = 0; i < 6; i++) K.pearl(-34, 17.5 + i * 2.3, -1.5);
-  K.entity({ type: 'hint', pos: [-34, 15.5, -1], radius: 8, delay: 7, until: 'vent:open', action: 'slam', text: 'Jump, then drop bell-first' });
+  K.entity({ type: 'vent', pos: [-34, 15.5, -4.6], height: 16, radius: 1.7, capped: true, id: 'lid' }); for (let i = 0; i < 6; i++) K.pearl(-34, 17.5 + i * 2.3, -4.6);
+  K.entity({ type: 'hint', pos: [-34, 15.5, -4], radius: 8, delay: 7, until: 'vent:open', action: 'slam', text: 'Jump, then drop bell-first' });
 
   // ---------- 5. Garden plateau (24 m): first fight, springs, sightline to the Great Mesa
   K.put('checkpoint', -30, -19, { face: 2.6 }); K.trail([[-33, -15], [-26, -26], [-14, -34]], 6);
   K.put('encounter', -9, -39, { radius: 13, id: 'garden', foes: [{ type: 'snapper', pos: K.V(-13, K.gy(-13, -43), -43) }, { type: 'snapper', pos: K.V(-4, K.gy(-4, -35), -35) }, { type: 'charger', pos: K.V(-5, K.gy(-5, -45), -45) }], reward: { type: 'pearls', pos: K.V(-9, K.gy(-9, -39) + 1.2, -39), n: 8 } });
-  K.put('spring', -24, -45, { power: 24 }); K.mesa(-31, -51, 5, 31.5); K.ringOf(-31, 32.4, -51, 2.4, 8);
-  K.arch([18, 24, -30], [30, 24, -44], 11, 2, { mat: 'rock' }); K.table(20, -22, 4, 27); K.table(27, -25, 3, 29.6, { mat: 'coral_b' }); K.table(34, -31, 3.4, 32.4); K.ringOf(34, 33.3, -31, 1.8, 6);
+  K.put('spring', -24, -45, { power: 24 }); K.mesa(-31, -51, 5, 33); K.ringOf(-31, 33.9, -51, 2.4, 8);
+  K.arch([17, 24, -29], [30, K.gy(30, -46), -46], 12, 2.2, { mat: 'rock' }); K.table(24, -20, 4, 29.4); K.table(31, -22, 3, 32, { mat: 'coral_b' }); K.table(38, -28, 3.4, 34.6); K.ringOf(38, 35.5, -28, 1.8, 6);
   K.boulder(9, 24.6, -26, 2.6); K.boulder(-42, 25, -34, 4); K.boulder(40, 25, -52, 5); K.boulder(12, 24.4, -52, 1.8);
 
   // ---------- 6. The Great Mesa: climb round it to the bell
@@ -66,7 +70,7 @@ export default function (K, G) {
   K.trail([[-3, -52], [4, -62], [4, -70]], 4); { const p = P(84, 23.4); K.path([[4, K.gy(4, -62) - .3, -62], [p[0] + .5, 24, p[2] + 2.4], P(74, 24.8)], 6, { th: 2, mat: 'rock' }); }
   spiral(80, 22, 24.4, 29, 6, 5); along(76, 26, 25, 29, 6); on('snapper', 40, 27.6, { leash: 3 });
   // gap 1: a coral lift swinging between two ledges
-  { const a = P(12, 29.6), b = P(-10, 32.2); const g = new THREE.CylinderGeometry(2.3, 1.5, .8, 18, 1).translate(0, -.4, 0); K.mover([[g, 'coral_a'], [new THREE.CylinderGeometry(.5, .16, 2.6, 8).translate(0, -1.9, 0), 'coral_b']], (t, o) => { const k = .5 - .5 * Math.cos(clamp((t * .22 % 1) * 2 - (t * .22 % 1 > .5 ? 1 : 0), 0, 1) * Math.PI), f = t * .22 % 1 > .5 ? 1 - k : k; o.position.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)); }); K.pearl(...P(1, 32.4)); }
+  { const a = P(12, 29.6), b = P(-10, 32.2); const g = new THREE.CylinderGeometry(2.3, 1.5, .8, 18, 1).translate(0, -.4, 0); K.mover([[g, 'coral_a'], [new THREE.CylinderGeometry(.5, .16, 2.6, 8).translate(0, -1.9, 0), 'coral_b']], (t, o) => { const u = t / 7 % 1, f = smooth(.2, .5, u) - smooth(.7, 1, u); o.position.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)); }); K.pearl(...P(1, 32.4)); }
   spiral(-20, -72, 32.4, 35.4); on('checkpoint', -26, 33, { face: Math.PI, off: -.8 }); on('spitter', -62, 35, { off: -.6 }); along(-30, -58, 33.4, 35, 4);
   // gap 2: drifters as stepping stones round the back, over the drop
   for (const [d, y] of [[-85, 38], [-101, 39.2], [-117, 40.2]]) { const p = P(d, y, 0, 1.2); K.entity({ type: 'drifter', pos: p.slice(0, 3), respawn: 3 }); K.pearl(p[0], p[1] + 3.2, p[2]); }

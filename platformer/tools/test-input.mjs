@@ -1,0 +1,13 @@
+// Real browser events (keyboard, mouse, touch object) into the live loop. node tools/test-input.mjs
+import { openGame } from './lib.mjs';
+const g = await openGame({ level: 'gym', w: 320, h: 180, live: true }), p = g.page, k = p.keyboard, W = ms => p.waitForTimeout(ms), out = [];
+const S = () => p.evaluate(() => ({ p: G.player.pos.toArray(), st: G.player.state, yaw: G.cam.yaw, game: G.game.state, dev: G.input.device, sp: G.player.speed, c: G.player.clapper.state })), ok = (n, c, v) => out.push(`${c ? 'PASS' : 'FAIL'}  ${n}: ${v}`);
+await p.evaluate(() => { window.J = 0; window.TH = 0; window.SL = 0; G.events.on('player:jump', () => J++); G.events.on('player:throw', () => TH++); G.events.on('player:slam', () => SL++); G.events.on('player:slide', () => SL++); });
+let a = await S(); await k.down('w'); await W(900); let b = await S(); ok('W runs away from the camera', a.p[2] - b.p[2] > 2, (a.p[2] - b.p[2]).toFixed(1) + ' m'); await k.press(' '); await W(300); await k.up('w'); ok('Space, pressed and released inside one frame', await p.evaluate(() => J) >= 1, await p.evaluate(() => J));
+await W(900); await k.press('j'); await W(300); ok('J throws', await p.evaluate(() => TH) === 1, await p.evaluate(() => TH)); await W(1500); await k.press('Shift'); await W(300); ok('Shift slams or slides', await p.evaluate(() => SL) === 1, await p.evaluate(() => SL));
+await k.down('e'); await W(700); await k.up('e'); b = await S(); ok('E turns the camera right', Math.sin(b.yaw - Math.PI) < -.2, b.yaw.toFixed(2));
+await p.mouse.move(100, 90); await p.mouse.down(); await p.mouse.up(); await W(400); const lock = await p.evaluate(() => !!document.pointerLockElement); a = await S(); await p.mouse.move(150, 90, { steps: 5 }); await W(200); b = await S(); ok('mouse turns the camera', Math.abs(b.yaw - a.yaw) > .03, `locked=${lock} dyaw ${(b.yaw - a.yaw).toFixed(2)}`);
+await p.mouse.down(); await W(250); await p.mouse.up(); ok('second click throws', await p.evaluate(() => TH) === 2, await p.evaluate(() => TH));
+await p.evaluate(() => { document.exitPointerLock?.(); }); await W(900); b = await S(); ok('losing the mouse lock asks for pause', b.game === 'paused' || !lock, b.game); await p.evaluate(() => G.game.setState('playing')); await W(500);
+a = await S(); await p.evaluate(() => { G.input.touch.move.x = 0; G.input.touch.move.y = 1; G.input.touch.look.x += 60; }); await W(500); b = await S(); await p.evaluate(() => { G.input.touch.move.y = 0; }); ok('touch object moves and looks', Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]) > 1 && Math.abs(b.yaw - a.yaw) > .2, (b.yaw - a.yaw).toFixed(2) + ' ' + b.game + ' ' + JSON.stringify([a.p, b.p]));
+console.log(out.join('\n')); console.log(await p.evaluate(() => G.errors.slice(0, 4))); await g.close();

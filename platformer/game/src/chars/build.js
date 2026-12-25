@@ -45,20 +45,20 @@ export function charEnv(G) {
   const pm = new THREE.PMREMGenerator(G.renderer); env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); return env;
 }
 // One lit material for all characters. uniforms: uOpen (tell glow), uCrack 0..3, uFlash (white hit flash)
-export function charMaterial(G, { rough = .55, metal = 0, env = .55, rim = .5, rimColor = 0xfff0cf, transparent = false, opacity = 1, side, wave = 0 } = {}) {
+export function charMaterial(G, { rough = .55, metal = 0, env = .55, rim = .5, rimColor = 0xfff0cf, transparent = false, opacity = 1, side, wave = 0, crackScale = 1 } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMap: charEnv(G), envMapIntensity: env, transparent, opacity, side: side ?? THREE.FrontSide });
-  const u = m.userData.u = { uOpen: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 }, uRim: { value: rim }, uRimC: { value: new THREE.Color(rimColor) }, uTell: { value: new THREE.Color(TELL) }, uTime: { value: 0 }, uWave: { value: wave } };
+  m.userData.char = true; const u = m.userData.u = { uOpen: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 }, uRim: { value: rim }, uRimC: { value: new THREE.Color(rimColor) }, uTell: { value: new THREE.Color(TELL) }, uTime: { value: 0 }, uWave: { value: wave }, uCrS: { value: crackScale } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFx; varying vec2 vFx; varying vec3 vOP; uniform float uTime,uWave;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx=aFx; vOP=position; if(uWave>0.){ float k=clamp(-position.y,0.,3.); transformed.xz+=vec2(sin(uTime*3.+position.y*5.+position.x*3.),cos(uTime*2.6+position.y*4.3+position.z*3.))*k*uWave; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vFx; varying vec3 vOP; uniform float uOpen,uCrack,uFlash,uRim,uTime; uniform vec3 uRimC,uTell;
+      varying vec2 vFx; varying vec3 vOP; uniform float uCrS,uOpen,uCrack,uFlash,uRim,uTime; uniform vec3 uRimC,uTell;
       vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.11369,.13787)); p+=dot(p,p.yxz+19.19); return fract((p.xxy+p.yxx)*p.zyx); }
       float cell(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){ vec3 g=vec3(x,y,z); float d=length(g+h3(i+g)-f); if(d<a){b=a;a=d;} else if(d<b) b=d; } return b-a; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      float crk=0.; if(uCrack>.05&&vFx.x>.5){ float n=h3(floor(vOP*1.7+4.)).x; crk=(1.-smoothstep(.02,.05+.03*uCrack,cell(vOP*2.6)))*step(n,uCrack*.36+.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.01,.04),crk); totalEmissiveRadiance+=uTell*crk*.35; }
-      totalEmissiveRadiance+=uTell*vFx.y*uOpen*(1.7+.5*sin(uTime*22.));
+      float crk=0.; if(uCrack>.05&&vFx.x>.5){ float n=h3(floor(vOP*uCrS*1.7+4.)).x; crk=(1.-smoothstep(.02,.05+.03*uCrack,cell(vOP*uCrS*2.6)))*step(n,uCrack*.36+.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.01,.04),crk); totalEmissiveRadiance+=uTell*crk*.35; }
+      totalEmissiveRadiance+=uTell*vFx.y*uOpen*(.62+.22*sin(uTime*22.));
       diffuseColor.rgb=mix(diffuseColor.rgb,uTell,vFx.y*uOpen*.8);`)
       .replace('#include <opaque_fragment>', `float fr=pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),3.); outgoingLight+=uRimC*fr*uRim*(.35+.65*saturate(normal.y*.6+.5)); outgoingLight=mix(outgoingLight,vec3(1.6,1.5,1.3),uFlash);
       #include <opaque_fragment>`);

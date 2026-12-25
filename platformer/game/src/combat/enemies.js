@@ -63,7 +63,8 @@ export function installEnemies(G, C) {
       if (E.hasToken) { E.hasToken = false; C.tokens = Math.max(0, C.tokens - 1); }
       E.dead = true; E.state = 'dead'; flung = null; object.visible = false; target.active = false; deadT = 0;
       G.events.emit('enemy:die', { type, pos: target.pos.clone(), perfect: byPerfect });
-      if (!respawn && def.pearls !== 0) G.events.emit('enemy:drop', { pos: target.pos.clone(), count: byPerfect ? 3 : 1 });
+      // reading the wind-up pays: a PERFECT break gives back one hit of health
+      if (byPerfect && !respawn && G.player.health > 0 && G.player.health < G.player.maxHealth) { G.player.heal(1); G.events.emit('player:heal', { health: G.player.health, pos: target.pos.clone() }); }
     }
     E.die = die; E.smash = () => { if (E.dead || flung) return; C.feel('break', target.pos); die(true); };
 

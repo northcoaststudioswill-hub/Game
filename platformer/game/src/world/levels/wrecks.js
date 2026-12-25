@@ -1,0 +1,82 @@
+// Level 2: Wreck Graveyard (Moss). You travel east (+x). Landmark from the first frame: a galleon standing on its nose, great bell in its stern.
+//  Ribs: chargers in a corridor. Tilted deck: open hold, wind. Cargo swings: moving platforms. Anchor island: fight. Hanging ship: slung from the sea on chains.
+//  Turning masts, then the Standing Ship: its deck is a cliff and its masts are your shelves.
+import * as THREE from 'three';
+import { lerp, smooth, clamp } from '../kit.js';
+export const seed = 41;
+export default function (K, G) {
+  const n = (x, z, f, o = 0) => K.n3(x * f, o, z * f), SEA = 80, E = K.entity, V = K.V, SX = 86;
+  const blob = (x, z, cx, cz, rx, rz, k = .7) => smooth(1, k, Math.hypot((x - cx) / rx, (z - cz) / rz) + .16 * n(x, z, .09, cx));
+  function h(x, z) {
+    const d = -34 + 7 * n(x, z, .03, 1) + 2 * n(x, z, .09, 2), land = [[blob(x, z, -132, 0, 46, 36, .92), 6 + 2.5 * smooth(-122, -138, x)], [blob(x, z, -26, 4, 17.5, 19, .9), 13], [blob(x, z, SX + 18, 0, 34, 34, .86), 6], [blob(x, z, -62, 52, 19, 14, .9), 4]];
+    let y = d; for (const [k, t] of land) y = lerp(y, t + .7 * n(x, z, .07, 5) + .25 * n(x, z, .2, 6), k);
+    const w = Math.abs(z) - 74 - 12 * n(x * .5, z, .03, 7), wall = smooth(0, 14, w) * (44 + 16 * n(x, z, .03, 8)) + smooth(18, 50, w) * 14, ends = smooth(-158, -172, x) * 44 + smooth(138, 154, x) * 60; return Math.max(y, -36) + Math.max(wall, ends * (1 - smooth(0, 14, w)));
+  }
+  { const T = (x0, x1, z0, z1, step, stitch) => K.terrain({ x0, x1, z0, z1, step, h, tile: 64, stitch }); T(-172, 148, -40, 72, 2); T(-172, 148, -124, -40, 4); T(-172, 148, 72, 132, 4); }
+
+  // ---------- 1. Rib corridor: run through a buried hull while chargers use the same lane
+  K.trail([[-146, 0], [-137, 2], [-128, 0]], 6);
+  K.at({ pos: [-113, 5.2, 0], yaw: Math.PI / 2, roll: .05 }, () => K.hull({ L: 40, B: 17, D: 6, deck: false, broken: .62, rail: 0 }));
+  for (let i = 0; i < 7; i++) { const x = -127 + i * 4.6, s = 8.4 - Math.abs(i - 3) * .5; K.tube([[x, 1, -s, .45], [x + .4, 10, -s * .95, .38], [x + .8, 16.5, -s * .42, .28], [x + .9, 18, (i % 2 ? -.4 : .6), .16]], .4, { mat: 'wood_dark', segs: 8 }); if (i !== 4) K.tube([[x, 1, s, .45], [x + .4, 10, s * .95, .38], [x + .8, 16.5, s * .42, .28], [x + .9, 18, (i % 2 ? 1 : -.2), .16]], .4, { mat: 'wood_dark', segs: 8 }); }
+  K.put('charger', -112, 1, { leash: 11, yaw: -Math.PI / 2 }); K.trail([[-124, 3], [-116, -3], [-108, 3], [-99, 0]], 10); K.put('checkpoint', -98, 5, { face: Math.PI / 2 });
+
+  // ---------- 2. Tilted deck across the Drop
+  const S1 = { pos: [-72, 9.4, 0], yaw: Math.PI / 2, pitch: -.09, roll: .1 };
+  K.at(S1, w => {
+    K.hull({ L: 42, B: 12, D: 7, holds: [[-7, -1.2], [8.5, 13.5]], gaps: [[1, -21, -13], [-1, -21, -13], [1, 14, 21], [-1, 14, 21]], broken: .14 });
+    K.add(new THREE.BoxGeometry(6, 2.5, 5.4).translate(0, 1.2, -14.5), 'wood'); K.add(new THREE.BoxGeometry(6.8, .3, 6.4).translate(0, 2.55, -14.5), 'wood_dark'); K.add(new THREE.BoxGeometry(2.4, 1.2, 1.4).translate(1.4, .58, -18), 'wood_dark');       // stern cabin, step beside it
+    K.log([0, -5, 3.5], [0, 17, 3.5], .55, { taper: .6 }); K.log([-5, 9, 3.6], [5, 9.4, 3.6], .3);
+    K.pearls.push(w(0, 4, -14.5), w(-1.5, 4, -14.5), w(1.5, 4, -14.5), w(0, 1, -8), w(0, 2.6, -4), w(0, 1, 0), w(2.5, 1, 4), w(1.5, 1, 7), w(0, 2.8, 11), w(0, 1, 15.5), w(0, 1.2, 18.5), w(0, -4.6, -4), w(1, -4.6, -4), w(-1, -4.6, -4));
+    E({ type: 'spring', pos: w(-1.8, -6, -5.6), power: 22, r: 1 }); E({ type: 'snapper', pos: w(-1, .05, 6), leash: 4 });
+  });
+  K.planks([-95, 6.2, 0], [-91.3, 9.2, 0], 3, { sag: 0, rail: false }); { const p = [-79, 0, 0]; void p; }
+  // relic 1: off the south side of the deck, on a drowned wreck you see from the rail
+  K.at({ pos: [-60, 5.6, 50], yaw: 2.2, roll: -.5, pitch: .1 }, () => K.hull({ L: 26, B: 10, D: 6, deck: false, broken: .4, rail: 0 })); for (const [x, y, z] of [[-70, 10, 15], [-68, 9.5, 23], [-65, 9, 31]]) K.gong(x, y, z, { yaw: 0, base: -36, mat: 'coral_a' }); E({ type: 'relic', index: 0, pos: [-60, K.gy(-60, 50) + 1.6, 50] });
+  E({ type: 'vent', pos: [-64, K.gy(-64, 43), 43], height: 14, radius: 1.5 }); for (const [x, y, z] of [[-65, 14.5, 34], [-68.5, 14.5, 26], [-70.5, 14, 18]]) K.pearl(x, y - 1, z); K.put('drifter', -66.5, 33, {}); K.entities.at(-1).pos.set(-66, 15.5, 35); E({ type: 'drifter', pos: [-69, 15, 26] }); E({ type: 'drifter', pos: [-70.5, 14.5, 17] });
+
+  // ---------- 3. Cargo swings over the Drop
+  const crate = () => { const g = new THREE.BoxGeometry(4.6, .5, 4.6).translate(0, -.25, 0), a = new THREE.BoxGeometry(4.9, .3, .5).translate(0, -.5, 1.5), b = a.clone().translate(0, 0, -3), ropes = [[-2, -2], [2, -2], [-2, 2], [2, 2]].map(([x, z]) => new THREE.CylinderGeometry(.05, .05, 7.3, 4).translate(0, 3.65, 0).applyMatrix4(new THREE.Matrix4().makeShear(0, -x / 7.3, 0, 0, 0, 0)).applyMatrix4(new THREE.Matrix4().set(1, -x / 7.3, 0, x, 0, 1, 0, 0, 0, -z / 7.3, 1, z, 0, 0, 0, 1))); return [[g, 'wood'], [a, 'wood_dark'], [b, 'wood_dark']]; };
+  const swing = (x, y, z, amp, ph, axis = 'x', per = 4.6) => { const L = 26, top = y + L; const mv = K.mover(crate(), (t, o) => { const a = Math.sin(t / per * 6.283 + ph) * amp / L; o.position.set(x + (axis === 'x' ? Math.sin(a) * L : 0), top - Math.cos(a) * L, z + (axis === 'z' ? Math.sin(a) * L : 0)); }); const m = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, SEA - y, 5).translate(0, (SEA - y) / 2, 0), G.art.material('rope')); mv.object.add(m); return mv; };
+  swing(-46.5, 13, -1, 2.6, 0, 'z'); K.pearl(-46.5, 14.4, -1);
+
+  // ---------- 4. Anchor island: a clean fight, then up
+  K.tube([[-30, 11, -11, .9], [-27, 19, -8, .8], [-23, 27, -4, .75]], .8, { mat: 'metal_rust', lump: .08 }); K.tube([[-36, 13.4, -7, .5], [-31.5, 11.6, -11, 1], [-25, 13.2, -13.5, .5]], .8, { mat: 'metal_rust', lump: .06 }); K.add(new THREE.TorusGeometry(1.6, .35, 8, 20).translate(-22.4, 29, -3.6), 'metal_rust'); K.boulder(-31, 13, 15, 3); K.boulder(-19, 12.5, 15, 2.4);
+  K.put('checkpoint', -37, 3.5, { face: Math.PI / 2 }); K.put('encounter', -26, 4, { radius: 11, id: 'anchor', foes: [{ type: 'charger', pos: V(-22, K.gy(-22, 8), 8), yaw: -Math.PI / 2 }, { type: 'snapper', pos: V(-24, K.gy(-24, -2), -2) }, { type: 'spitter', pos: V(-17, K.gy(-17, 6), 6) }], reward: { type: 'pearls', pos: V(-26, 14.4, 4), n: 8 } });
+  E({ type: 'vent', pos: [-14.5, K.gy(-14.5, 1), 1], height: 13.5, radius: 1.6 }); for (let i = 0; i < 4; i++) K.pearl(-14.5, 16 + i * 2.6, 1);
+
+  // ---------- 5. The Hanging Ship: slung from the sea, swaying, with a cross wind on deck
+  const HP = [13, 23.5, 0], hp = K.hullParts({ L: 38, B: 11, D: 6.5, holds: [[-3, 3]], gaps: [[1, -19, -11], [-1, -19, -11], [1, 12, 19], [-1, 12, 19]], broken: .1 }), xs = [[4.4, 9], [-4.4, 9], [4.4, -9], [-4.4, -9]], ch = [];
+  { const g = []; for (const [x, z] of xs) for (let i = 0; i < 34; i++) { const l = new THREE.TorusGeometry(.62, .17, 5, 9); l.scale(.75, 1.2, 1); if (i % 2) l.rotateY(Math.PI / 2); l.translate(x * (1 + i * .004), .4 + i * 1.72, z); g.push(l); } ch.push(...g); }
+  const { mergeGeometries } = K.util; const hang = [...hp, [mergeGeometries(ch), 'metal_rust'], [new THREE.CylinderGeometry(.35, .5, 13, 10).translate(0, 4, 6), 'wood_dark'], [new THREE.CylinderGeometry(1.8, 1.6, .3, 14).translate(0, 10.4, 6), 'wood']];
+  K.mover(hang, (t, o) => { o.rotation.set(Math.sin(t * .37) * .012, Math.PI / 2, Math.sin(t * .55) * .045, 'YXZ'); o.position.set(HP[0], HP[1] + Math.sin(t * .4) * .35, HP[2] + Math.sin(t * .55) * 1.1); });
+  for (const x of [-3, 0, 3, 6]) K.pearl(x, 25, -1); for (const x of [12, 13, 14]) K.pearl(x, 27.6, 0); for (const x of [19, 23, 27]) K.pearl(x, 25.2, 1.5); K.ringOf(19, 35.6, 0, 1.2, 5);
+  E({ type: 'current', pos: [21, 25.5, 0], size: [8, 7, 14], push: [0, 0, 9] }); E({ type: 'drifter', pos: [15.5, 31, -3.5] });
+  // relic 2: a crow's nest under the keel. Drop off the side where the pearls hang.
+  K.mast(16, -34, -11, 48, { nests: [[13.6, 2.4]], sails: false }); E({ type: 'relic', index: 1, pos: [16, 15.2, -11] }); K.pearl(15.5, 21, -8); K.pearl(15.8, 18, -9.6); K.gong(9, 17.5, -13, { mount: 'chain', sky: 23, yaw: 1.4 }); K.gong(4, 22, -11, { mount: 'chain', sky: SEA, yaw: 1.4 });
+  // breach: mast nest -> gongs -> eye
+  for (const [x, y, z] of [[20, 41, -8], [15, 47, -14], [8, 53, -15], [2, 59, -11], [0, 65, -4], [4, 71, 2]]) K.gong(x, y, z, { mount: 'chain', sky: SEA, yaw: .6 }); E({ type: 'breach', pos: [9, SEA, 5], radius: 5, swim: 18, depth: 15 }); E({ type: 'relic', index: 2, pos: [9, SEA + 11, 5] }); for (let i = 0; i < 10; i++) { const a = i * .9; K.pearl(9 + Math.cos(a) * (3 + i * .8), SEA + 2.5 + i * .9, 5 + Math.sin(a) * (3 + i * .8)); }
+
+  // ---------- 6. Turning masts: crow's nests and a slow windmill of yards
+  K.mast(39, -34, 1, 72, { nests: [[25.5, 2.6]], yards: [[34, 7]], yaw: .3 }); K.put('checkpoint', 39.8, 2.2, { from: 27, face: Math.PI / 2 });
+  { const arm = [[new THREE.BoxGeometry(15, .5, 2.2).translate(0, -.25, 0), 'wood'], [new THREE.BoxGeometry(2.2, .5, 15).translate(0, -.26, 0), 'wood'], [new THREE.CylinderGeometry(1.3, 1.5, 1.4, 14).translate(0, -.5, 0), 'metal_rust']]; K.mast(51.5, -34, 0, 59.4, { r: .6 }); K.mover(arm, (t, o) => { o.position.set(51.5, 26.6, 0); o.rotation.y = t * .42; }); for (let i = 0; i < 6; i++) K.pearl(51.5 + Math.cos(i * 1.047) * 5, 27.7, Math.sin(i * 1.047) * 5); }
+
+  // ---------- 7. The Standing Ship. Local z = up, local y (deck normal) = towards you (-x)
+  const F = new THREE.Matrix4().makeBasis(V(0, 0, -1), V(-1, 0, 0), V(0, 1, 0)).setPosition(SX, 24, 0), L7 = 74;
+  K.at(F, () => { K.hull({ L: L7, B: 26, D: 13, holds: [[-9, -2]], broken: .06, sheerK: .02, rail: .8 }); });    // spans y -13 .. 61, bow buried
+  const X = SX - .1, shelf = (y, z, w = 4.4, d = 3.4) => { K.add(new THREE.BoxGeometry(d, .45, w).translate(X - d / 2, y - .22, z), 'wood'); for (const s of [-1, 1]) K.beam([X, y - 2, z + s * w * .36], [X - d * .85, y - .35, z + s * w * .36], .28, .28, { mat: 'wood_dark' }); };
+  K.log([X + 6, 28.4, 0], [62.5, 28, 0], 1.05, { taper: .85 }); K.at({ pos: [63.4, 28.3, 0] }, () => K.nest(0, 0, 0, 2.5)); K.log([72, 28, -7.5], [72, 28, 7.5], .42);                             // lower mast = landing stage
+  K.put('checkpoint', 80, 0, { from: 31, face: Math.PI / 2 }); K.trail([[64, 0], [70, 0], [76, 0]], 4, { from: 31 });
+  shelf(31.6, 6, 4.6); shelf(34.6, 10.4, 4); K.pearl(X - 1.8, 32.7, 6); K.pearl(X - 1.8, 35.7, 10.4); K.put('spitter', X - 1.7, 11.2, { from: 36 });
+  K.gong(X - 4, 38.6, 5.5, { mount: 'chain', sky: 46, yaw: 0 }); K.gong(X - 4, 40.4, -2, { mount: 'chain', sky: 46, yaw: 0 }); K.pearl(X - 4, 41, 1.8); shelf(41, -8.6, 5.4, 4); K.put('checkpoint', X - 1.4, -10, { from: 43, face: 0 });
+  K.log([X + 6, 46, 0], [SX - 20, 46, 0], .95, { taper: .8 }); K.log([SX - 13, 46, -8], [SX - 13, 46, 8], .4); K.put('spring', X - 1.9, -7.2, { from: 43, power: 21, r: 1 }); K.trail([[X - 2, 0], [X - 9, 0], [X - 17, 0]], 5, { from: 48 }); K.put('snapper', X - 7, 0, { from: 48, leash: 3 });
+  { const boom = [[new THREE.BoxGeometry(5.4, .45, 3).translate(0, -.22, 0), 'wood'], [new THREE.BoxGeometry(.5, .5, 3.4).translate(-2.3, -.4, 0), 'wood_dark'], [new THREE.BoxGeometry(.5, .5, 3.4).translate(2.3, -.4, 0), 'wood_dark']]; K.mover(boom, (t, o) => { const u = t / 6.4 % 1, f = smooth(.12, .5, u) - smooth(.62, 1, u); o.position.set(X - 3.4, lerp(46.3, 57.6, f), 6.4); }); for (const y of [49, 52, 55, 58]) K.pearl(X - 3.4, y, 6.4); }
+  // stern gallery: a broad floor nailed across the top, bell under the sprung spar
+  for (let i = 0; i < 14; i++) K.add(new THREE.BoxGeometry(1.2, .4, 21 - Math.abs(i - 7) * .5).translate(SX - 13 + i * 1.28, 60.8 + K.rand() * .05, -2), i % 4 ? 'wood' : 'wood_dark'); for (const z of [-10, -3, 4]) K.beam([SX - 1, 53, z], [SX - 12, 60.4, z], .5, .5, { mat: 'wood_dark' });
+  K.put('checkpoint', SX - 8, 5.5, { from: 64, face: Math.PI }); K.tube([[SX + 3, 59, -12, .8], [SX + 1, 70, -10, .7], [SX - 4, 75.5, -5, .5], [SX - 6, 75.8, -2, .35]], .7, { mat: 'wood_dark', lump: .1 }); K.tube([[SX + 3, 59, 6, .8], [SX + 1, 70, 5, .7], [SX - 4, 75.5, 1, .5], [SX - 6, 75.8, -2, .35]], .7, { mat: 'wood_dark', lump: .1 });
+  E({ type: 'finish', pos: [SX - 5.5, 75, -3], r: 3.4 }); K.gong(SX - 9, 65.2, 2.5, { side: 2, yaw: 1.2 });
+
+  // ---------- backdrop wrecks and stacks
+  for (const [x, y, z, yaw, pitch, roll, L, B] of [[-20, -14, -50, .5, .35, .3, 44, 13], [40, -20, 46, -1.1, -.5, -.25, 50, 14], [-108, 2, -46, 1.2, .12, .6, 34, 10], [104, 2, 44, 2.3, .9, .2, 40, 12], [62, -12, -56, 0, .7, -.4, 46, 13], [-40, -22, 54, 2.6, .2, .4, 40, 12]]) K.at({ pos: [x, y, z], yaw, pitch, roll }, () => { K.hull({ L, B, D: B * .6, broken: .22, ribs: true }); K.log([0, -4, 2], [0, L * .42, 2], .5, { taper: .5 }); K.log([0, -4, -L * .28], [0, L * .3, -L * .28], .45, { taper: .5 }); });
+  for (const [x, z, r, t] of [[-90, 34, 7, -6], [-44, -30, 6, 4], [28, 30, 7, 8], [58, 26, 5, 14], [2, -36, 7, 10], [70, -30, 6, 22], [-100, -28, 6, 13]]) K.mesa(x, z, r, t, { base: -40, strata: 1, wob: .24, shoulder: .4 });
+  return { name: 'Wreck Graveyard', spawn: { pos: [-148, h(-148, 0) + .1, 0], yaw: Math.PI / 2 }, killY: -12, mood: 'wrecks', seaY: SEA, bounds: { min: [-172, -40, -124], max: [148, SEA, 132] }, heightAt: h };
+}
