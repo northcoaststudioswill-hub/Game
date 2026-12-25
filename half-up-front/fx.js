@@ -81,6 +81,9 @@ const FX = (() => {
   const rain = (() => { const n = 1500, P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = R(-17, 17), y = R(0, 13), z = R(-11, 14); for (let j = 0; j < 2; j++) { P.set([x, y, z], i * 6 + j * 3); E[i * 2 + j] = j; } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('e', new T.BufferAttribute(E, 1));
     const m = new T.LineSegments(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: clock }, vertexShader: 'attribute float e; uniform float t; varying float a; void main(){ vec3 p=position; p.y=mod(p.y-t*(15.+fract(p.x*7.)*4.),13.)+e*1.05; p.x+=e*.1; a=mix(.85,.12,e); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(.82*1.3,.93*1.3,1.3,a); }' })); m.frustumCulled = false; m.visible = false; root.add(m); return m; })();
 
+  // the arrow that says HERE
+  const arrow = (() => { const s = new T.Shape(); s.moveTo(0, -.62); s.lineTo(.5, -.02); s.lineTo(.2, -.02); s.lineTo(.2, .55); s.lineTo(-.2, .55); s.lineTo(-.2, -.02); s.lineTo(-.5, -.02); s.closePath(); const o = { depth: .16, curveSegments: 2, bevelEnabled: true, bevelThickness: .08, bevelSize: .05, bevelSegments: 4 }, k = new Kit(); k.add(welded(new T.ExtrudeGeometry(s, Object.assign({}, o, { depth: .05, bevelSize: .12 }))), '#2a1a3a', [0, 0, -.1], [0, 0, 0], 1, 'stuff').add(welded(new T.ExtrudeGeometry(s, o)), '#ffd24a', [0, 0, -.04], [0, 0, 0], 1, 'stuff'); const g = k.build(false); g.visible = false; root.add(g); return g; })();
+
   // ---------- hats ----------
   const hatBox = {};
   function hat(id) {
@@ -97,5 +100,5 @@ const FX = (() => {
   }, made = {};
   const tool = n => { if (!made[n]) made[n] = TOOLS[n](); return made[n].clone(); };
 
-  return { hat, root, wave, waving, rain, feel, feelings, flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
+  return { arrow, hat, root, wave, waving, rain, feel, feelings, flame, smokeMesh: puffM, puff, steam, smoke, dust, update, blob, letters, width, tool, clock };
 })();

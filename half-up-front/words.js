@@ -130,3 +130,18 @@ const TWISTS = {
   half: { name: 'Half of the half showed up', how: 'Only three new pieces came. The invoice is a quarter lighter.', say: 'Bro, the guy had a guy, bro. That guy kept half.' }
 };
 const GIFTS = { air: 'balloon', soak: 'ring', beef: 'balloon', plate: 'sushi', ride: 'bag', pair: 'bouquet' };
+
+// The first shift. {use} and {move} become whatever this player is holding. Brick has no training in training.
+const TRAINING = [
+  { id: 'walk', text: 'Walk around. {walk}.', done: "Bro. You're a natural." },
+  { id: 'grab', text: 'Go to the arrow and press {use} to grab some junk.', done: 'Bro, careful, that was a business.' },
+  { id: 'place', text: 'Carry it to the arrow and press {use}. Anything goes anywhere.', done: "Bro. That's a wall now." },
+  { id: 'serve', text: 'A customer. Stand by the front of the line and hold {use}.', done: 'Bro. MONEY.' },
+  { id: 'cash', text: 'They throw money on the floor. Walk over it.', done: "Bro, it's on you now. Literally." },
+  { id: 'bank', text: 'Walk it to the till. That pays the rent. Whatever you keep buys hats.', done: "Bro, or don't. I didn't see anything." },
+  { id: 'tape', text: 'That one is coming down. Face it and hold {use} to tape it.', done: 'Bro. Better than new, bro.' },
+  { id: 'pump', text: 'This place runs on air. Hold {use} at the yellow pump.', done: "Bro, air's free." },
+  { id: 'move', text: 'Everybody has one move. Press {move} for yours: {name}.', done: "Bro. I've got a guy. The guy is you." },
+  { id: 'save', text: 'It always falls down. Grab junk and get it to the blue tarp. Let go while running to throw it.', done: "Bro. That's tomorrow's building." }
+];
+const MOODS = { easy: { name: 'Slow day', due: .72, wear: .7, gap: 1.35 }, normal: { name: 'Normal day', due: 1, wear: 1, gap: 1 }, rough: { name: 'Long day', due: 1.28, wear: 1.35, gap: .78 } };

@@ -19,7 +19,7 @@ const Art = (() => {
   const CUT_HEAD = 'uniform vec3 uSpot; uniform float uCut;';
   const CUT = `
     if(uCut>.5){ float fd=-uSpot.z, d=vViewPosition.z; if(d<fd-.75){ float tt=d/fd; vec2 off=-vViewPosition.xy-uSpot.xy*tt; float rr=mix(.32,1.2,tt);
-      float keep=smoothstep(rr*.62,rr,length(off*vec2(1.,.8))); float dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(keep<dth+.02) discard; } if(d<.7) discard; }`;
+      float keep=smoothstep(rr*.62,rr,length(off*vec2(1.,.8))); float dth=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(keep<.995 && keep<dth+.02) discard; } float nr=smoothstep(1.4,3.6,d); if(nr<.995 && nr<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.01) discard; }`;
   const mats = [], waterT = { value: 0 };
   function seeThrough(m) {
     const old = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => {

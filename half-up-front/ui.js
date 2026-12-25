@@ -58,7 +58,8 @@ const UI = (() => {
   }
   let pending = null, twist = '';
   function jobs() {
-    show(`<div class="paper"><header><b>Pick a bad idea</b><span>No strikes, no season</span></header><p class="where">Tonight's problem: <button type="button" id="tw" class="alt small"></button></p><div class="jobs">${BIZ.map((b, i) => `<button type="button" class="job" data-i="${i}" style="background:${b.colors[0]};color:${b.colors[1]}"><b>${esc(b.short)}</b></button>`).join('')}</div><div class="row">${btn('Back', 'data-go', 'alt')}</div></div>`, 'mid', title);
+    show(`<div class="paper"><header><b>Pick a bad idea</b><span>No strikes, no season</span></header><p class="where">Tonight's problem: <button type="button" id="tw" class="alt small"></button></p><div class="jobs">${BIZ.map((b, i) => `<button type="button" class="job" data-i="${i}" style="background:${b.colors[0]};color:${b.colors[1]}"><b>${esc(b.short)}</b></button>`).join('')}</div><div class="row">${btn('Training shift', 'id="train"')}${btn('Back', 'data-go', 'alt')}</div></div>`, 'mid', title);
+    $('train').onclick = () => { const r = HUF.newRun(); r.single = true; r.train = true; r.twist = 'none'; select(r); };
     const opt = ['', 'none', ...Object.keys(TWISTS)], nm = () => $('tw').textContent = !twist ? 'Surprise me' : twist === 'none' ? 'None' : TWISTS[twist].name; nm(); $('tw').onclick = () => { twist = opt[(opt.indexOf(twist) + 1) % opt.length]; nm(); Sound.fx('grab'); };
     P.querySelectorAll('.job').forEach(b => b.onclick = () => { const i = +b.dataset.i, r = HUF.newRun(); r.i = i; r.single = true; r.twist = twist; r.pile = HUF.stock(i); select(r); });
   }
@@ -77,8 +78,8 @@ const UI = (() => {
     const tm = team(), t = document.body.classList.contains('touch'), h = HERO[showing]; HUF.lineup(tm);
     show(`<h2>Who's working?</h2><div class="cards">${ORDER.map((k, i) => { const x = HERO[k], m = tm.find(q => q.key === k), ok = hired(k); return `<button type="button" class="pick${m && m.src ? ' me' : ''}${ok ? '' : ' no'}${k === showing ? ' on' : ''}" data-i="${i}" style="--c:${x.color}"><b>${ok ? x.name : '???'}</b><i>${m && m.src ? who(m.src) : m ? 'Bot' : ok ? 'Off today' : x.jobs + (x.jobs > 1 ? ' jobs' : ' job')}</i></button>`; }).join('')}</div>
       <p class="about" style="--c:${h.color}">${hired(showing) ? `<b>${h.name}.</b> ${h.does} <em>${h.but}.</em>` : `<b>Not hired yet.</b> Finish ${h.jobs} ${h.jobs > 1 ? 'jobs' : 'job'} and they'll show up. You've finished ${HUF.jobsDone}.`}</p>
-      <div class="row">${btn('Clock in')}${btn('Hats: ' + money(HUF.career().wallet), 'id="trunk"', 'alt')}</div><p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click or use A and D to choose. Second player: up arrow to join, or A on a controller, then left and right.'}</p>`, 'select', begin);
-    HUF.S.trunk = 0; $('trunk').onclick = trunk;
+      <div class="row">${btn('Clock in')}${btn('Hats: ' + money(HUF.career().wallet), 'id="trunk"', 'alt')}${btn((MOODS[HUF.career().mood] || MOODS.normal).name, 'id="mood"', 'alt')}</div><p class="fine">${t ? 'Tap who you want to be. Bots cover the rest.' : 'Click or use A and D to choose. Second player: up arrow to join, or A on a controller, then left and right.'}</p>`, 'select', begin);
+    HUF.S.trunk = 0; $('trunk').onclick = trunk; $('mood').onclick = () => { const c = HUF.career(), k = Object.keys(MOODS); c.mood = k[(k.indexOf(c.mood || 'normal') + 1) % k.length]; HUF.keep(c); Sound.fx('grab'); $('mood').textContent = MOODS[c.mood].name; };
     P.querySelectorAll('.pick').forEach(b => b.onclick = () => { const k = ORDER[+b.dataset.i], o = people.find(p => p.key === k); Sound.wake(); showing = k; if (o && o.src !== 'p1') { people = people.filter(p => p !== o); Sound.fx('grab'); } if (!hired(k)) { Sound.fx('no'); cards(); return; } Sound.fx('boing'); if (!pickFor('p1', k)) cards(); });
   }
   // Brick's trunk: hats, on top of whatever hat they already have
@@ -118,7 +119,9 @@ const UI = (() => {
     if (S.ph === 'open' && S.i === 0 && me) { const e = S.dur - S.t; if (e < 14) t = `Stand by a customer at the front of a line and hold ${us}.`; else if (e < 30) { t = 'They throw money on the floor. Walk over it, then walk it to the till.'; S.coachCash = true; } else if (e < 44) t = 'When something leans, hold ' + us + ' to tape it. Beef always knows which one is next.'; else if (e < 56) t = `Your move is ${me.hero.move}: ${touch ? 'the small button' : 'Q'}.`; else if (e < 70) t = "Cash you don't bank stays in your pocket. The credits will mention it."; }
     if (S.ph === 'open' && me && RULES[S.rule]) { const lim = S.i === 6 ? 5 : S.i === 0 ? 0 : 15; if (S.ruleT < lim) t = RULES[S.rule].coach.replace('{use}', us); if (S.i === 0 && S.dur - S.t > 14 && S.dur - S.t < 22) t = RULES.air.coach.replace('{use}', us); }
     if (S.ph === 'collapse' && S.boom) t = `Saved ${S.pieces.filter(p => p.state === 'pile').length}. ` + (me && me.carry.length ? 'Get it to the blue tarp.' : 'Grab anything and run. Let go while running to throw it.');
-    put($('coach'), t); $('coach').hidden = !t;
+    const C = $('coach'), tr = S.teach && TRAINING[S.teach.i]; C.classList.toggle('lesson', !!tr);
+    if (tr && me) { const show = S.teach.pause > 0 ? '' : tr.text.replace('{use}', us).replace('{move}', touch ? 'the small button' : 'Q').replace('{name}', me.hero.move).replace('{walk}', touch ? 'Left thumb to walk, right thumb to look' : 'W, A, S and D. Drag the mouse to look'); t = tr.id === 'serve' && S.ph === 'build' && show ? 'Now fill the gaps with the crew. The doors open when it is full.' : tr.id === 'save' && S.ph !== 'collapse' ? "That's the job. Keep it standing until the clock runs out." : show; }
+    put(C, t); C.hidden = !t;
   }
   function note(t) { $('note').textContent = t; $('note').classList.add('on'); $('hud').classList.add('noting'); clearTimeout(noteT); noteT = setTimeout(() => { $('note').classList.remove('on'); $('hud').classList.remove('noting'); }, 3600); }
   function banner(a, b) { const e = $('banner'); e.innerHTML = `<b>${esc(a)}</b><span>${esc(b || '')}</span>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }

@@ -25,6 +25,8 @@ Each business has its own rule (`rule` in `BIZ`, text in `RULES`, both in `words
 New to the lore, so it can be struck: the seven businesses, the salvage tarp, each character's move, the upgrades,
 Gary's seven lines, and all the Hal and Nigel calls.
 
+The first shift is a guided one (`TRAINING` in `words.js`, `teach` in `game.js`). Difficulty is `MOODS`.
+
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
 `hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.
