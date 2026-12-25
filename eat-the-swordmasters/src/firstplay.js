@@ -551,6 +551,9 @@ export class First {
     if (t.i === 4 && e && e.st !== 'broken' && e.postT < 0.4) e.postT = 0.4; // it does not run out while somebody is finding the button
     if (t.i === 5 && e && e.st === 'broken') e.t = Math.min(e.t, 0.5);
     if (t.i === 6 && p.meter < 1 && !t.tech) p.meter = 1;
+    // whatever this step is about has died some other way: here is another, for as long as it takes
+    if (!e && !t.ok && ((t.i === 5 && !t.ate) || (t.i === 6 && !t.tech)) && (t.gone = (t.gone || 0) + DT) > 0.7)
+      ((t.gone = 0), S.on(t));
     // the moment to do it in
     if (!this.hold && e && !t.ok && e.st === 'glint' && e.atk && e.atk.shape && sim.inShape(e.atk.shape, p.x, p.z, p.r)) {
       const left = sim.glint - e.t,

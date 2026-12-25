@@ -185,6 +185,52 @@ const PEOPLE = {
   sam: { w: 1280, h: 720, pad: 1, slow: 15, sees: 0.45 },
   jo: { w: 390, h: 844, touch: 1, one: 1, slow: 30, sees: 0.46 },
 }; // prettier-ignore
+// whatever they do in it, there is always something left to do it to: the one to eat can die another way, and the last two before any art is let out
+if (part('stuck')) {
+  const p = await page();
+  const r = await p.evaluate(() => {
+    const G = __ets,
+      k = () => document.body.dataset.tut,
+      left = () => G.sim.enemies.filter((e) => e.st !== 'dead'),
+      wait = (f, n) => {
+        for (let i = 0; i < n && !f(); i++) adv(1, null, false);
+        return f();
+      },
+      press = (c) => (key(c), adv(1, null, false), key(c, true)),
+      kill = () => left().forEach((e) => G.sim.hurt(e, 1e6, 0, 0, 'tech'));
+    document.querySelector('#b-new').click();
+    adv(60);
+    for (let i = 0; i < 12 && G.panel === 'cards'; i++) (G.tale.finish(), document.querySelector('#card-b').click(), adv(4));
+    adv(60);
+    const near = () => left()[0] && Object.assign(G.sim.p, { x: left()[0].x, z: left()[0].z + 1.3 });
+    let n = 0;
+    while (+k() < 5 && n++ < 3600) {
+      const e = left()[0],
+        s = +k();
+      if (e && s === 0) near();
+      if (e && (s === 1 || s === 4) && n % 12 === 0) (near(), press('KeyJ'));
+      if (e && s === 2 && e.st === 'glint' && G.sim.glint - e.t < 0.06) press('KeyK');
+      if (e && s === 3 && e.st === 'glint' && G.sim.glint - e.t < 0.08) (key('KeyD'), press('Space'), key('KeyD', true));
+      adv(1, null, false);
+    }
+    const out = { at: k() };
+    kill();
+    out.gone = left().length;
+    out.back = wait(() => left()[0] && left()[0].st === 'broken', 240);
+    for (let i = 0; i < 40 && k() === '5'; i++) (near(), press('KeyJ'), adv(12, null, false));
+    out.on = wait(() => k() === '6', 120);
+    adv(30, null, false);
+    kill();
+    out.none = left().length;
+    out.two = wait(() => left().length === 2, 240);
+    press('KeyQ');
+    adv(40, null, false);
+    kill();
+    out.end = wait(() => k() == null, 400);
+    return out;
+  });
+  ok('nobody is left alone in the lesson with something still to do', r.at === '5' && !r.gone && r.back && r.on && !r.none && r.two && r.end, r); // prettier-ignore
+}
 if (part('lesson'))
   for (const [who, h] of Object.entries(PEOPLE)) {
     const p = await page({ viewport: { width: h.w, height: h.h }, hasTouch: !!h.touch, isMobile: !!h.touch, save: h.one ? { opt: { hand: 'one' } } : null }); // prettier-ignore
