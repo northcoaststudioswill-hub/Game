@@ -1183,9 +1183,16 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   [24, 36, 56, 70, 82].forEach(function (x) { addLamp(DECKS.B, x, 2.5, 0xFFC27A, 1.0); }); [30, 62, 80].forEach(function (x) { addLamp(DECKS.B, x, 17.5, 0xFFC27A, 0.9); }); addLamp(DECKS.B, 48, 10, 0xFFE2A8, 2.2); addLamp(DECKS.B, 10, 10, 0xFFC27A, 0.9);
   [22, 30, 44, 52, 66, 80].forEach(function (x) { addLamp(DECKS.A, x, 2, 0xFFD69A, 0.9); }); [36, 56, 70].forEach(function (x) { addLamp(DECKS.A, x, 18, 0xFFD69A, 0.9); }); addLamp(DECKS.A, 49, 10, 0xFFE2A8, 1.8);
   [8, 16, 30, 36, 45, 56, 67, 80, 86].forEach(function (x) { addLamp(DECKS.E, x, 10, 0xFFB060, 0.85); }); addLamp(DECKS.E, 30, 14, 0xFFB060, 0.8);
+  // LAMPLIGHT: every room has a lamp of its own (they were lit through their walls by the passage outside). Added after the others: some of those are known by number.
+  ['B', 'C', 'D', 'E'].forEach(function (k) { var D = DECKS[k], hol = holesFor(k, 'ceil'), had = D.lamps.slice(); D.rooms.forEach(function (rm) {
+    var x0 = rm[2], z0 = rm[3], w = rm[4], h = rm[5], own = had.filter(function (L) { return L.x > x0 && L.x < x0 + w && L.z > z0 && L.z < z0 + h; }), i, n, big = w * h > 60; own.forEach(function (L) { L.l.userData.rm = [x0, z0, x0 + w, z0 + h]; }); n = Math.max(1, Math.round(Math.max(w, h) / 7)); if (own.length && (own.length > 1 || n < 3 || k === 'E' || /landing|foot|atrium/i.test(rm[1]))) return;
+    for (i = 0; i < n; i++) { var u = (i + 0.5) / n, x = w >= h ? x0 + w * u : x0 + w / 2, z = w >= h ? z0 + h / 2 : z0 + h * u; if (own.some(function (L) { return Math.hypot(L.x - x, L.z - z) < 4; }) || hol.some(function (q) { return x > q[0] - 0.3 && x < q[2] + 0.3 && z > q[1] - 0.3 && z < q[3] + 0.3; })) continue;
+      addLamp(D, x, z, k === 'E' ? 0xFFB060 : k === 'D' ? 0xFFB868 : /galley|wash|cold|laundry|infirm/i.test(rm[1]) ? 0xFFE6C0 : 0xFFC27A, k === 'E' ? 0.75 : big ? 1.0 : 0.85); D.lamps[D.lamps.length - 1].l.userData.rm = [x0, z0, x0 + w, z0 + h]; } }); });
   var GLOWTEX = canvasTex(64, function (x, s) { var g2 = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g2.addColorStop(0, 'rgba(255,220,160,1)'); g2.addColorStop(0.25, 'rgba(255,180,100,.45)'); g2.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g2; x.fillRect(0, 0, s, s); });
   GLOWTEX.encoding = THREE.LinearEncoding;
   var ROUNDTEX = canvasTex(32, function (x) { var g2 = x.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,255,255,1)'); g2.addColorStop(0.55, 'rgba(255,255,255,.75)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, 32, 32); }); ROUNDTEX.encoding = THREE.LinearEncoding;
+  // a scallop of light: bright at the lamp, wide above it, thin below
+  var WASHG = new THREE.PlaneGeometry(1.9, 1.5), WASHTEX = canvasTex(128, function (x, s) { var im = x.createImageData(s, s); for (var j = 0; j < s; j++) for (var i = 0; i < s; i++) { var u = (i + 0.5) / s * 2 - 1, v = 1 - (j + 0.5) / s * 2 + 0.2, d = Math.hypot(u * 1.05, v > 0 ? v * 0.85 : v * 1.5), e = Math.max(0, 1 - d); e = e * e * (3 - 2 * e) * (0.35 + 0.65 * e); var o = (j * s + i) * 4; im.data[o] = 255 * e; im.data[o + 1] = 255 * e; im.data[o + 2] = 255 * e; im.data[o + 3] = 255; } x.putImageData(im, 0, 0); }); WASHTEX.wrapS = WASHTEX.wrapT = THREE.ClampToEdgeWrapping;
   var FAN = new THREE.CircleGeometry(0.12, 12, 0, Math.PI), DISC = new THREE.CircleGeometry(0.17, 20), RIMG = new THREE.RingGeometry(0.17, 0.23, 20);
   ORDER.forEach(function (k) {
     var D = DECKS[k]; if (D.open) return;
@@ -1204,13 +1211,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       }
     });
     var m4 = new THREE.Matrix4(), e3 = new THREE.Euler(), qq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
-    var fanM = new THREE.MeshBasicMaterial({ color: k === 'E' ? 0xFFB060 : 0xFFC880, side: THREE.DoubleSide }), fans = new THREE.InstancedMesh(FAN, fanM, Math.max(1, sc.length));
+    var fanM = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide }), fans = new THREE.InstancedMesh(FAN, fanM, Math.max(1, sc.length));
     var pts = [];
-    sc.forEach(function (p, i) { qq.setFromEuler(e3.set(0, p[2], 0)); m4.compose(new THREE.Vector3(p[0], sy, p[1]), qq, one); fans.setMatrixAt(i, m4); pts.push(p[0] + Math.sin(p[2]) * 0.08, sy + 0.06, p[1] + Math.cos(p[2]) * 0.08); });
+    sc.forEach(function (p, i) { qq.setFromEuler(e3.set(0, p[2], 0)); m4.compose(new THREE.Vector3(p[0], sy, p[1]), qq, one); fans.setMatrixAt(i, m4); pts.push(p[0] + Math.sin(p[2]) * 0.2, sy + 0.08, p[1] + Math.cos(p[2]) * 0.2); });
     fans.count = sc.length; D.group.add(fans);
     var gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    var glowM = new THREE.PointsMaterial({ map: GLOWTEX, size: k === 'E' ? 1.3 : 1.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xFFC890, opacity: 0.75, fog: true });
-    D.group.add(new THREE.Points(gg, glowM));
+    var glowM = new THREE.PointsMaterial({ map: GLOWTEX, size: k === 'E' ? 1.3 : 1.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xFFFFFF, vertexColors: true, opacity: 0.55, fog: true });
+    gg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pts.length), 3)); D.group.add(new THREE.Points(gg, glowM));
+    // the light a wall lamp throws on its own wall (LAMPLIGHT lights and puts out all three together)
+    var wash = new THREE.InstancedMesh(WASHG, new THREE.MeshBasicMaterial({ map: WASHTEX, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }), Math.max(1, sc.length));
+    sc.forEach(function (p, i) { qq.setFromEuler(e3.set(0, p[2], 0)); m4.compose(new THREE.Vector3(p[0] + Math.sin(p[2]) * 0.035, sy + 0.16, p[1] + Math.cos(p[2]) * 0.035), qq, one); wash.setMatrixAt(i, m4); });
+    wash.count = sc.length; wash.name = 'wash'; D.group.add(wash); D.sconces = { list: sc, y: sy, fans: fans, glow: gg, wash: wash, warm: new THREE.Color(k === 'E' ? 0xFFB060 : 0xFFC880), sig: '' };
     var portM = new THREE.MeshBasicMaterial({ color: k === 'B' ? 0x2A3E58 : 0x22344C }), ports = new THREE.InstancedMesh(DISC, portM, Math.max(1, ph.length)), rims = new THREE.InstancedMesh(RIMG, mat(0xC79A3E, { side: THREE.DoubleSide }), Math.max(1, ph.length));
     var py = Math.min(WH3 - 0.45, k === 'B' ? 1.4 : 1.1);
     ph.forEach(function (p, i) { qq.setFromEuler(e3.set(0, p[2], 0)); m4.compose(new THREE.Vector3(p[0], py, p[1]), qq, one); ports.setMatrixAt(i, m4); m4.compose(new THREE.Vector3(p[0] + Math.sin(p[2]) * 0.005, py, p[1] + Math.cos(p[2]) * 0.005), qq, one); rims.setMatrixAt(i, m4); });
@@ -4422,9 +4433,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // lights fail down a corridor toward you: pop, spark, dark, then the red emergency lamps
   function lightsCascade(dk, director) {
     var D = DECKS[dk], E = G.ezra; if (D.open || D.cascading) return; D.cascading = true;
-    var lamps = D.lamps.filter(function (L) { return !L.dead; }).sort(function (a2, b2) { return Math.abs(b2.x - E.x) - Math.abs(a2.x - E.x); });
-    lamps.forEach(function (L, i) { setTimeout(function () { if (!G || G.over) return; if (!L.dead) { killLamp(L); if (dk === G.ezra.deck) { sparks(dk, L.x, L.z || 10, 12); pop(); } } }, 180 + i * 140 + Math.random() * 60); });
-    setTimeout(function () { if (!G || G.over) return; D.powerOut = true; D.cascading = false; if (dk === G.ezra.deck) { think(director ? ['The lights are going. One after another. Toward me.', 'Dark. Okay. Flashlight. Flashlight.'][Math.floor(Math.random() * 2)] : 'Dark. Okay. Okay. Flashlight.', true); } }, 220 + lamps.length * 140);
+    var lamps = D.lamps.filter(function (L) { return !L.dead; }).sort(function (a2, b2) { return Math.abs(b2.x - E.x) - Math.abs(a2.x - E.x); }), step = Math.min(140, 1800 / Math.max(1, lamps.length));
+    lamps.forEach(function (L, i) { setTimeout(function () { if (!G || G.over) return; if (!L.dead) { killLamp(L); if (dk === G.ezra.deck && (Math.abs(L.x - G.ezra.x) < 16 || !L.l.userData.rm)) { sparks(dk, L.x, L.z || 10, 12); pop(); } } }, 180 + i * step + Math.random() * 60); });
+    setTimeout(function () { if (!G || G.over) return; D.powerOut = true; D.cascading = false; if (dk === G.ezra.deck) { think(director ? ['The lights are going. One after another. Toward me.', 'Dark. Okay. Flashlight. Flashlight.'][Math.floor(Math.random() * 2)] : 'Dark. Okay. Okay. Flashlight.', true); } }, 220 + lamps.length * step);
     if (dk === E.deck) G.shake = Math.max(G.shake, 0.4);
   }
   // ---- the plunge: if she goes with you still aboard, you go with her
@@ -5484,7 +5495,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ---------- test hook ----------
   window.__night = {
     kind: function () { return RUN.kind; }, plan: function () { return RUN.n3; }, pieces: function () { return RUN.pieces3; }, timeline: function () { return N3 ? N3.log : []; },
-    state: function () { return N3 ? { on: N3.on, rt: N3.rt, tension: N3.tension, peak: N3.peak, hold: N3.hold, lastBig: N3.lastBig, lastAny: N3.lastAny, quiets: N3.quiets, fills: N3.fills, bigs: N3.bigs, flare: N3.flare, hemi: HEMI.intensity, flares: N3.fl ? N3.fl.left : null, steam: N3.st ? { dk: N3.st.dk, x: N3.st.x, z: N3.st.z } : null, dark: N3.dr ? { i: N3.dr.i, seq: N3.dr.seq } : null, slide: !!N3.sl, foul: N3.foul ? N3.foul.name : null, flick: !!N3.flick, hung: N3.hung, staged: N3.staged, quietUsed: N3.quietUsed, crush: !!N3.crush, engStopped: !!G.engStopped, firesLit: N3.firesLit, gusts: N3.gusts, deferred: N3.deferred } : null; },
+    state: function () { return N3 ? { on: N3.on, rt: N3.rt, tension: N3.tension, peak: N3.peak, hold: N3.hold, lastBig: N3.lastBig, lastAny: N3.lastAny, quiets: N3.quiets, fills: N3.fills, bigs: N3.bigs, flare: N3.flare, hemi: LC.b ? LC.b[0] : HEMI.intensity, flares: N3.fl ? N3.fl.left : null, steam: N3.st ? { dk: N3.st.dk, x: N3.st.x, z: N3.st.z } : null, dark: N3.dr ? { i: N3.dr.i, seq: N3.dr.seq } : null, slide: !!N3.sl, foul: N3.foul ? N3.foul.name : null, flick: !!N3.flick, hung: N3.hung, staged: N3.staged, quietUsed: N3.quietUsed, crush: !!N3.crush, engStopped: !!G.engStopped, firesLit: N3.firesLit, gusts: N3.gusts, deferred: N3.deferred } : null; },
     piece: function (k) { return stagePiece3(k); }, quiet: function (k) { return n3Quiet(k); }, theBreak: function () { n3TheBreak(); }, freeFoul: function () { var b = N3.foul; if (b) freeFoul(b); return !!b; }, plannerOn: function (v) { N3.on = !!v; if (!RUN.n3) RUN.n3 = { kind: 'plain', hold: [16, 26], deadLim: 40, fillBig: 0.5, quietK: 1, crushP: 0, engAt: 1e9, breakAt: null, fires: [], gust: 0, boatShift: 0 }; },
     cam: function (yaw, pitch) { if (yaw != null) CAM.yaw = yaw; if (pitch != null) CAM.pitch = pitch; return { yaw: CAM.yaw, pitch: CAM.pitch }; },
     lines: function () { return night3Lines(); }, sheet: function () { return night3Sheet(); }, death: function () { return night3Death(); },
@@ -7970,15 +7981,65 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   ORDER.forEach(function (k) { (DECKS[k].emerg || []).forEach(function (l) { DECK_LIGHTS.push(l); }); });
   var LPOOL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function () { var l = new THREE.PointLight(0xFFFFFF, 0, 8.5, 1.9); scene.add(l); return l; }), lpV = new THREE.Vector3(), lpE = new THREE.Vector3();
   function poolOn() { return NH_GFX.tier <= 1; }
-  function poolApply() { var on = poolOn(); FINE.forEach(function (m) { if (m) m.visible = NH_GFX.tier > 0; }); document.body.classList.toggle('lowgfx', on); DECK_LIGHTS.forEach(function (l) { l.visible = false; }); LPOOL.forEach(function (l, i) { l.visible = i < lightCap(); l.intensity = 0; }); }
+  function poolApply() { var on = poolOn(); FINE.forEach(function (m) { if (m) m.visible = NH_GFX.tier > 0; }); document.body.classList.toggle('lowgfx', on); DECK_LIGHTS.forEach(function (l) { l.visible = false; }); LPOOL.forEach(function (l, i) { l.visible = i < lightCap(); l.intensity = 0; }); if (typeof lcApply === 'function' && LC) lcApply(); }
   function poolTick() {
     if (!G || (poolOn() && (G.climb || G.cap))) return; var D = DECKS[G.ezra.deck]; if (!D) return;
-    G.ezra.m.root.getWorldPosition(lpE);
+    G.ezra.m.root.getWorldPosition(lpE); var here = false;
     var cand = poolCand(D).filter(function (l) { return l.intensity > 0.02; });
-    cand.forEach(function (l) { l.getWorldPosition(lpV); l.userData.pd = lpV.distanceToSquared(lpE); l.userData.wp = l.userData.wp || new THREE.Vector3(); l.userData.wp.copy(lpV); });
-    cand.sort(function (a, b) { return a.userData.pd - b.userData.pd; });
-    LPOOL.forEach(function (pl, i) { var src = cand[i]; if (!pl.visible) return; if (!src) { pl.intensity = 0; return; } pl.position.copy(src.userData.wp); pl.color.copy(src.color); pl.intensity = src.intensity; pl.distance = src.distance; pl.decay = src.decay; });
+    cand.forEach(function (l) { l.getWorldPosition(lpV); l.userData.pd = lpV.distanceToSquared(lpE); l.userData.wp = l.userData.wp || new THREE.Vector3(); l.userData.wp.copy(lpV);
+      // a lamp in another room is behind a wall: the lamps he can see come first
+      var rm = l.userData.rm, E = G.ezra, inr = rm && l.parent === D.group && E.x > rm[0] - 0.2 && E.x < rm[2] + 0.2 && E.z > rm[1] - 0.2 && E.z < rm[3] + 0.2; l.userData.inr = !!inr; if (inr) here = true; });
+    // High and up: what comes from behind a wall is only what a doorway lets by. It eases over as he goes from room to room.
+    cand.forEach(function (l) { var u = l.userData, k = NH_GFX.tier < 2 || D.open || l.parent !== D.group ? 1 : u.inr ? 1 : u.rm ? 0.22 : here ? 0.4 : 1; u.leak = u.leak == null ? k : u.leak + (k - u.leak) * 0.08; });
+    cand.forEach(function (l) { l.userData.pk = l.userData.pd * (l.userData.inr ? 0.5 : l.userData.rm ? 2.5 : here ? 1.6 : 1); });
+    cand.sort(function (a, b) { return a.userData.pk - b.userData.pk; });
+    LPOOL.forEach(function (pl, i) { var src = cand[i]; if (!pl.visible) return; pl.userData.src = src || null; if (!src) { pl.intensity = 0; return; } pl.position.copy(src.userData.wp); pl.color.copy(src.color); pl.intensity = src.intensity * src.userData.leak * (src.userData.gain || 1); pl.distance = src.distance; pl.decay = src.decay; });
   }
+  // ================= LAMPLIGHT: indoors, shadows come from the lamps =================
+  // The nearest lamps on his deck (two on High, three on Ultra) give most of their light through a spotlight that casts shadows and
+  // the rest through the plain light it had: same reach, same falloff, so a room is as bright as before and only the shadows are new.
+  // The number of lights is fixed per tier, so no shader is rebuilt as he walks; a lamp fades in and out of the job.
+  var LC = { N: 3, K: 0.9, s: [], t: 0, sunT: 0, on: true }, lcV = new THREE.Vector3(), lcU = new THREE.Vector3(), lcC = new THREE.Color();
+  (function () { for (var i = 0; i < LC.N; i++) { var l = new THREE.SpotLight(0xFFFFFF, 0, 8.5, 1.42, 0.62, 1.9); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 0.25; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.015; l.shadow.radius = 2.2; /* the bias is in lens depth, where 0.004 is 7 cm under the lamp but half a metre across the room: it ate every shadow */ l.visible = false; scene.add(l); scene.add(l.target); LC.s.push({ l: l, src: null, w: 0 }); }
+    ORDER.forEach(function (k) { var D = DECKS[k]; if (D.open || !D.lamps.length) return; var P = []; D.lamps.forEach(function (L) { P.push(L.x, D.H - 0.16, L.z); }); var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(P.length), 3)); var m = new THREE.Points(g, new THREE.PointsMaterial({ map: GLOWTEX, size: 1.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, opacity: 0.5, fog: true })); m.name = 'lampHalo'; D.group.add(m); D.lampHalo = m; });
+  })();
+  function lcCount() { return !LC.on || NH_GFX.tier < 2 ? 0 : NH_GFX.tier === 2 ? 2 : 3; }
+  function lcApply() { var n = lcCount(); LC.s.forEach(function (q, i) { q.l.visible = i < n; q.l.intensity = 0; q.src = null; q.w = 0; }); sun.shadow.autoUpdate = n === 0; sun.shadow.needsUpdate = true; ORDER.forEach(function (k) { if (DECKS[k].lampHalo) DECKS[k].lampHalo.visible = NH_GFX.tier > 0; if (DECKS[k].sconces) DECKS[k].sconces.wash.visible = NH_GFX.tier > 0; }); }
+  // the glow round every lamp follows the lamp: it flickers, reddens and dies with it. A wall lamp goes with the nearest lamp overhead.
+  function lcGlow(D) {
+    var H = D.lampHalo, i, j; if (H) { var c = H.geometry.attributes.color, a = c.array; for (i = 0; i < D.lamps.length; i++) { var L = D.lamps[i], q = L.dead ? 0 : Math.min(1.2, L.l.intensity / Math.max(0.1, L.base * 1.35)); lcC.copy(L.l.color).multiplyScalar(q); a[i * 3] = lcC.r; a[i * 3 + 1] = lcC.g; a[i * 3 + 2] = lcC.b; } c.needsUpdate = true; }
+    var S = D.sconces; if (!S) return; var sig = D.powerOut ? 'x' : ''; for (i = 0; i < D.lamps.length; i++) sig += D.lamps[i].dead ? 1 : 0; if (sig === S.sig) return; S.sig = sig; var g = S.glow.attributes.color;
+    for (i = 0; i < S.list.length; i++) { var p = S.list[i], bd = 1e9, dead = !!D.powerOut; if (!dead) for (j = 0; j < D.lamps.length; j++) { var dx = D.lamps[j].x - p[0], dz = D.lamps[j].z - p[1], dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; dead = D.lamps[j].dead; } }
+      var k = dead ? 0 : 1; lcC.copy(S.warm).multiplyScalar(k); g.setXYZ(i, lcC.r, lcC.g, lcC.b); S.wash.setColorAt(i, lcC.multiplyScalar(0.34)); lcC.copy(S.warm); if (dead) lcC.setRGB(0.05, 0.04, 0.035); S.fans.setColorAt(i, lcC); }
+    g.needsUpdate = true; if (S.wash.instanceColor) S.wash.instanceColor.needsUpdate = true; if (S.fans.instanceColor) S.fans.instanceColor.needsUpdate = true;
+  }
+  // Who lights a room. The sun used to shine on every deck of the ship, and two even skies did most of the rest, so a lamp was a twentieth
+  // of what you saw and no shadow could show. Indoors the sun is out, the skies are turned down to a glow off the walls and the lamps
+  // are turned up to match. Done to the numbers just before the picture is drawn and undone at the top of the next frame (lcUndo), so
+  // lightning, flares and blasts go on reckoning with their own.
+  LC.ind = 0; LC.fk = 1; LC.b = null; LC.GAIN = 3; LC.FILL = 0.42;
+  function lcUndo() { var b = LC.b; if (!b) return; HEMI.intensity = b[0]; LOOK.fill.intensity = b[1]; sun.intensity = b[2]; LC.b = null; }
+  function lcMix(D, n, dt) {
+    var ind = n && !D.open && !G.cine && !G.cap ? 1 : 0, q = LC.gRef !== G ? 1 : Math.min(1, dt * 4), dead = 0, i; LC.gRef = G; for (i = 0; i < D.lamps.length; i++) if (D.lamps[i].dead) dead++;
+    var dk = D.powerOut ? 1 : D.lamps.length ? dead / D.lamps.length : 1; LC.ind += (ind - LC.ind) * q; LC.fk += (LC.FILL + (1.05 - LC.FILL) * dk - LC.fk) * q;
+    ORDER.forEach(function (k) { DECKS[k].lamps.forEach(function (L) { L.l.userData.gain = L.dead || DECKS[k].open ? 1 : 1 + (Math.min(LC.GAIN, Math.max(1, 2.6 / L.base)) - 1) * LC.ind; }); }); // (the few big lamps are already strong)
+    lcUndo(); var b = LC.b = [HEMI.intensity, LOOK.fill.intensity, sun.intensity], cut = LC.ind * (1 - LC.fk); HEMI.intensity = b[0] - Math.min(b[0], 0.3) * cut; LOOK.fill.intensity = b[1] - Math.min(b[1], 0.4) * cut; sun.intensity = b[2] * (1 - LC.ind);
+  }
+  function lcTick(dt) {
+    if (!G || !G.ezra) return; var D = DECKS[G.ezra.deck], n = lcCount(), i, j; if (!D) return; ORDER.forEach(function (k) { if (DECKS[k].group.visible) lcGlow(DECKS[k]); });
+    lcMix(D, n, dt); if (!n) return;
+    // the sun's shadow falls on the outer decks only: indoors it is redrawn a few times a second, which pays for the lamps
+    if (D.open || (LC.sunT -= dt) <= 0) { sun.shadow.needsUpdate = true; LC.sunT = 0.25; }
+    var want = []; if (!D.open && !G.cine && !G.cap) { var c = D.lamps.map(function (L) { return L.l; }).concat(D.emerg || []).filter(function (l) { return l.intensity > 0.12 && l.userData.wp; }); c.forEach(function (l) { l.userData.ld = l.userData.pk * (l.userData.rm && !l.userData.inr ? 3 : 1) / Math.max(0.3, l.intensity); }); c.sort(function (a, b) { return a.userData.ld - b.userData.ld; }); want = c.slice(0, n); }
+    lcU.set(0, 1, 0).transformDirection(D.group.matrixWorld);
+    for (i = 0; i < n; i++) { var q = LC.s[i], keep = q.src && want.indexOf(q.src) >= 0;
+      if (!keep && q.w <= 0.001) { q.src = null; for (j = 0; j < want.length; j++) if (!LC.s.some(function (o) { return o.src === want[j]; })) { q.src = want[j]; keep = true; break; } }
+      q.w = Math.max(0, Math.min(1, q.w + (keep && q.src ? 1 : -1) * dt * 3)); var l = q.l; if (!q.src || q.w <= 0) { l.intensity = 0; l.shadow.autoUpdate = false; continue; }
+      l.shadow.autoUpdate = true; l.position.copy(q.src.userData.wp); l.target.position.copy(l.position).sub(lcU); l.target.updateMatrixWorld(); l.color.copy(q.src.color); l.distance = q.src.distance; l.decay = q.src.decay; var k = LC.K * q.w * (q.w * (3 - 2 * q.w)); l.intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * k;
+      for (j = 0; j < LPOOL.length; j++) if (LPOOL[j].userData.src === q.src) LPOOL[j].intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * (1 - k); }
+  }
+  window.__lamplight = { on: function (v) { LC.on = v !== false; lcApply(); }, state: function () { return { n: lcCount(), s: LC.s.map(function (q) { return { on: q.l.visible, w: q.w, i: q.l.intensity, at: q.l.position.toArray() }; }), sun: sun.shadow.autoUpdate, K: LC.K }; }, LC: LC, tick: lcTick };
+  // ================= end LAMPLIGHT =================
   NH_GFX.init({ renderer: renderer, scene: scene, mirror: MIRROR, setPixelRatio: function (pr) { window.GOVBASE = pr; renderer.setPixelRatio(pr * (GOV ? GOV.pr : 1)); resize(); } }); poolApply();
   function buzz(p) { if (navigator.vibrate && document.body.classList.contains('touchui')) try { navigator.vibrate(p); } catch (e) {} if (window.NH_PAD && NH_PAD.active()) { var ms = [].concat(p).reduce(function (a, b) { return a + b; }, 0); NH_PAD.rumble(Math.min(1, ms / 400), 0.6, Math.min(900, ms)); } }
   function perfTick(now) { if (!govTick(now)) NH_GFX.tick(now); }
@@ -8892,7 +8953,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     lookPuffTick(LOOK.dark, live ? dt : 0, dk, !!cine); lookPuffTick(LOOK.glow, live ? dt : 0, dk, !!cine); if (live) lookDebrisTick(dt);
   }
   window.__look = { plunge: function () { plunge(); }, fire: function (dk, x, z) { blastFire(dk, x, z); }, fires: true,
-    state: function () { return { smokeK: LOOK.smokeK, fireK: LOOK.fireK, fill: LOOK.fill.intensity, fillRed: LOOK.fill.color.r - LOOK.fill.color.b, expo: LOOK.expo, flash: LOOK.flashT, key: LOOK.key.intensity, dark: LOOK.dark.live, glow: LOOK.glow.live, debris: LOOK.deb.filter(function (p) { return !!p; }).length, scorch: LOOK.scorch.length, srcs: LOOK.srcs.length, under: NH_POST.under }; } };
+    state: function () { return { smokeK: LOOK.smokeK, fireK: LOOK.fireK, fill: LC.b ? LC.b[1] : LOOK.fill.intensity, fillRed: LOOK.fill.color.r - LOOK.fill.color.b, expo: LOOK.expo, flash: LOOK.flashT, key: LOOK.key.intensity, dark: LOOK.dark.live, glow: LOOK.glow.live, debris: LOOK.deb.filter(function (p) { return !!p; }).length, scorch: LOOK.scorch.length, srcs: LOOK.srcs.length, under: NH_POST.under }; } };
   // ================= end THE LOOK II =================
   // ================= SHIP SURFACES, part two (agent/ship): signs, contact shadows, per-frame hook =================
   (function () {
@@ -9013,6 +9074,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return B.bands[id] = { id: id, g: g, cx: id === 'L' ? null : (id + 0.5) * BAKE.CH };
   }
   var bakeM = new THREE.Matrix4(), bakeN = new THREE.Matrix3(), bakeV = new THREE.Vector3(), bakeS = new THREE.Vector3();
+  // LAMPLIGHT: a piece that stands on the deck and has some bulk throws a shadow; rugs, trim, small ware and what hangs from the deckhead do not
+  var bakeB3 = new THREE.Box3();
+  function bakeCasts(g, rel, D) { if (!g.boundingBox) g.computeBoundingBox(); bakeB3.copy(g.boundingBox).applyMatrix4(rel); var h = bakeB3.max.y - bakeB3.min.y, w = Math.max(bakeB3.max.x - bakeB3.min.x, bakeB3.max.z - bakeB3.min.z); return bakeB3.max.y > 0.12 && bakeB3.min.y < 1.25 && bakeB3.max.y < D.H - 0.3 && (h > 0.16 || (w > 0.3 && bakeB3.min.y > 0.12)) && w > 0.03 && w < 24; }
   // try to take one child of a deck group: returns the unit, or null if any part of it is not plain still geometry
   function bakeUnit(dk, root) {
     var parts = [], nodes = [], hid = [], ok = true, x0 = 1e9, x1 = -1e9, wide = false; if (!root.visible) return null;
@@ -9024,7 +9088,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         var sig = bakeMeshOk(o) && bakeSig(o.material); if (!sig) { ok = false; return; }
         var g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bakeV.copy(g.boundingSphere.center).applyMatrix4(rel); var r = g.boundingSphere.radius * rel.getMaxScaleOnAxis();
         x0 = Math.min(x0, bakeV.x - r); x1 = Math.max(x1, bakeV.x + r); if (!o.frustumCulled || !o.material.fog) wide = true; // never culled before, or not fogged: goes in the always-drawn band
-        parts.push({ m: o, rel: rel, sig: sig, key: sig + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) });
+        var cs = o.castShadow || bakeCasts(g, rel, DECKS[dk]); parts.push({ m: o, rel: rel, sig: sig, cs: cs, key: sig + '|' + (cs ? 1 : 0) + (o.receiveShadow ? 1 : 0) });
       }
       for (var i = 0; i < o.children.length && ok; i++) walk(o.children[i], rel);
     })(root, null);
@@ -9043,7 +9107,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var D = DECKS[u.dk], B = D.bake, band = bakeBand(B, u.band), ch = u.par.children, i = ch.indexOf(u.root); if (i < 0) return false; ch.splice(i, 1);
     u.hid.forEach(function (o) { bakeTrap(o, u, false); }); u.nodes.forEach(function (o) { bakeTrap(o, u, true); B.nodes.push({ o: o, u: u, s: bakeSnap(o), par: o.parent, mat: o.isMesh ? o.material : null, geo: o.isMesh ? o.geometry : null }); });
     u.parts.forEach(function (p) {
-      var k = u.band + '|' + p.key, b = B.batches[k]; if (!b && p.m.__fab) { k = bakeFabKey(B, u.band, p) || k; b = B.batches[k]; } /* ship dressing joins a batch that is already drawn (see SHIP FABRIC) */ if (!b) { b = B.batches[k] = { band: band, parts: [], mesh: null, dirty: true, mat: bakeMat(p.sig, p.m.material), cast: p.m.castShadow, recv: p.m.receiveShadow }; B.list.push(b); }
+      var k = u.band + '|' + p.key, b = B.batches[k]; if (!b && p.m.__fab) { k = bakeFabKey(B, u.band, p) || k; b = B.batches[k]; } /* ship dressing joins a batch that is already drawn (see SHIP FABRIC) */ if (!b) { b = B.batches[k] = { band: band, parts: [], mesh: null, dirty: true, mat: bakeMat(p.sig, p.m.material), cast: p.cs, recv: p.m.receiveShadow }; B.list.push(b); }
       b.parts.push(p); b.dirty = true; p.u = u; p.b = b;
       var m = p.m.material, w = m.__bkw; if (!w) { w = bakeSet(m, '__bkw', { m: m, sig: p.sig, hex: m.color.getHex(), ver: m.version, em: m.emissive ? m.emissive.getHex() : 0, parts: [], hits: 0 }); BAKE.mats.push(w); } w.parts.push(p);
     });
@@ -13832,7 +13896,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= end LOOSE THINGS AND WATER =================
   function frame(now) {
     if (EZX.man && !EZX.stepping) { requestAnimationFrame(frame); return; } // (agent/ezra) test clock: window.__ezra.step() drives the frames
-    if (PROF.on) { PF('idle'); PROF.frames++; }
+    lcUndo(); if (PROF.on) { PF('idle'); PROF.frames++; }
     costFrame((now - prev) / 1000);
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (G.slowT > 0) { G.slowT -= dt; dt *= G.slowT > 0.25 ? 0.25 : 0.25 + 0.75 * (1 - Math.max(0, G.slowT) / 0.25); if (G.slowT <= 0) document.body.classList.remove('slowmo'); } if (G.slowCd > 0) G.slowCd -= dt;
@@ -13850,7 +13914,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     PF('misc'); underTick(subm, dt); lookTick(subm, dt); PF('look');
     var desat = Math.max(0, Math.min(1, Math.max(0.6 - G.breath, 0) * 1.6 + Math.max(0, 0.4 - (G.warm == null ? 1 : G.warm)) * 1.2));
     var fk = (desat * 20 | 0); if (fk !== G.fk) { G.fk = fk; canvas.style.filter = G.bk && NH_GFX.tier >= 2 ? 'blur(' + (G.bk / 4).toFixed(2) + 'px)' : ''; } G.desat = desat;
-    perfTick(now); poolTick(); SEA_T.value = now / 1000 * 1.6;
+    perfTick(now); poolTick(); lcTick(dt); SEA_T.value = now / 1000 * 1.6;
     // close moments pull focus: a hug, someone pinned in front of you, reading a clue, someone going down beside you
     var close = G.running && (G.hugT > 0 || $('hold').hidden === false || (G.toastT > 2.5 && G.toast && /journal|Crew locker/.test(G.toast.name || '')) || G.ents.some(function (e) { return e.m.rd && e.deck === G.ezra.deck && dist(e, G.ezra) < 4; }));
     document.body.classList.toggle('close', (!!close || !!G.cine) && !OPTS.lessMotion);
