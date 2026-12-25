@@ -29,8 +29,7 @@ const kit = () => {
     for (let i = 0; i < 40 && !['fight', 'intro', 'choice', 'cards', 'end'].includes(__ets.mode); i++) adv(20);
   };
   window.read = (n = 60) => {
-    for (let i = 0; i < n && __ets.at === 'cards'; i++)
-      (__ets.tale.finish(), document.querySelector('#card-b').click(), adv(14));
+    for (let i = 0; i < n && __ets.at === 'cards'; i++) (__ets.tale.finish(), document.querySelector('#card-b').click(), adv(14));
   };
   window.where = () => {
     const r = __ets.run;

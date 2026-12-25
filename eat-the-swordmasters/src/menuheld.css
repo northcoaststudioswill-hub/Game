@@ -320,7 +320,7 @@ body:not([data-big]) .heldgrid .heldwords .word {
 }
 .heldst .mrow {
   /* as tall as there is room for: a short stair is not a short list */
-  min-height: clamp(44px, (100vh - 180px) / var(--n), 78px);
+  min-height: clamp(44px, (100vh / var(--ts, 1) - 180px) / var(--n), 78px);
   margin: 0 0 0 -12px;
   padding: 4px 10px 5px 12px;
 }

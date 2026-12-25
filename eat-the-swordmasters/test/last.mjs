@@ -17,6 +17,7 @@ const b = await launch(),
       deeds: { hunt: 20, won: 3, kill: 300, parry: 200, died: 20, floor: 5, streak: 9 },
       best: 1000,
       rush: 500,
+      mast: { needle: { n: 90, lv: 3 } },
       pell: { n: 6 },
       tide: { v: 1, best: 5, done: 4, open: 1, below: 1, asked: 5, set: 2, heard: { pool: 1, chair: 1, elder: 1 } },
       ship: { v: 1, marks: {} },
@@ -327,6 +328,7 @@ for (const [name, L] of Object.entries(SIZES))
             if (e.tagName === 'BUTTON' && (r.height < 43.5 || r.width < 43.5)) out.push(`${id}: ${t} is hard to press, ${r.width | 0}x${r.height | 0}`); // prettier-ignore
           }
           if (root === '#menu') {
+            if (!G.menu.world && !G.menu.stand.r && !G.menu.stand.set) out.push(`${id}: nobody is standing there`);
             const B = $('#mn-b');
             if (B.scrollWidth > B.clientWidth + 2) out.push(`${id}: it goes on to one side`);
             if (B.getBoundingClientRect().bottom > foot + 2 || foot > innerHeight) out.push(`${id}: the bottom of it is behind the bottom`); // prettier-ignore
@@ -372,6 +374,10 @@ for (const [name, L] of Object.entries(SIZES))
         until(() => G.mode === 'fight' && !G.panel);
         G.I.inp.pause = true;
         adv(3, null, false);
+        $('#b-you').click(); // with a sword that has two ways of being held
+        adv(4, null, false);
+        look('heldyou');
+        G.menu.back();
         $('#b-pic').click();
         adv(3, null, false);
         look('ph', '#ph');

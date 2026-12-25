@@ -527,7 +527,7 @@ export class Held {
       field: () => (x.pell.on ? 'rose' : 'gold'),
       leaf: () => (this.parts().flatMap((g) => g.L).length < 4 ? spare() : 'half'),
       view: (k) => {
-        if (k === 'form') return;
+        if (k === 'form') return this.body('wind');
         const q = tell(k);
         return this.body(q && q.act);
       },
@@ -542,7 +542,10 @@ export class Held {
             m.h(g.h),
             m.tiles(
               ...g.L.map((q) => {
-                const b = m.tile(q.k, q.name, q.svg, () => (tell(q.k), q.f && q.f()), { on: q.on });
+                const b = m.tile(q.k, q.name, q.svg, () => (tell(q.k), q.f && q.f()), {
+                  on: q.on,
+                  first: g === P[0] && q === g.L[0],
+                });
                 if (q.col) b.style.setProperty('--fc', q.col);
                 if (q.col) b.classList.add('col');
                 if (q.dots != null) {

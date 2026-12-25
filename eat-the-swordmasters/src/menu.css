@@ -467,7 +467,7 @@ button.mtile:focus-visible {
   position: relative;
   display: grid;
   align-content: center;
-  min-height: clamp(74px, 14.4vh, 150px);
+  min-height: clamp(74px, 14.4vh / var(--ts, 1), 150px);
   padding: 9px 26px 11px calc(clamp(64px, 11vh, 96px) + 16px);
   background: color-mix(in srgb, var(--ink) 9%, var(--paper));
   clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
