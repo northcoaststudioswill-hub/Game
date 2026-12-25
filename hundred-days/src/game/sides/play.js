@@ -40,10 +40,11 @@ export const play = {
     const S = this.S, G = this.G;
     if (what === 'arm') { if (G.fight) G.fight.armed = true; }
     if (what === 'bridgeUp') { S.bridge = 'up'; S.at.bridge = G.day; for (const c of G.low?.people || []) this.safe(this.key(c)); G.low?.sync(); G.sound.at?.('creak', -47, 0); G.rumble(0.8, 0.5, 900); }
-    if (what === 'castOut') { this.stand(S.side || S.double, -4); this.stand(S.double, -4); S.side = null; S.double = null; }
+    if (what === 'castOut') { this.stand(S.side || S.double, -4); this.stand(S.double, -4); S.side = null; S.double = null; this.sideDo('shutOut'); }
+    if (what === 'shutOut') { S.shut = 'yes'; S.at.shut = G.day; for (const s of SIDES) this.stand(s, Math.min(0, -2 - this.stand(s))); }
     if (what === 'markCorra') this.warnQuiet('corra', 'They’ve been put out of the Watch House, and below a line of seven.', 69);
     if (what === 'warnFen') this.warnQuiet('fen', 'They haven’t slept for days, and nobody has made them stop.', 69);
-    if (what === 'loseMarrow') this.lose('marrow', 'is standing at the lock, with one hand on the gate, beside a lamp that’s still going');
+    if (what === 'loseMarrow') if (!S.danger.marrow) S.lockmarrow = 'carried'; /* nobody goes who wasn’t warned of */ else this.lose('marrow', 'is standing at the lock, with one hand on the gate, beside a lamp that’s still going');
   },
   sideEffects(e) {
     const S = this.S, said = [];

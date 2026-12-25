@@ -2,14 +2,15 @@
  * Nobody's side: the Post, and what it is for when everyone has stopped talking to each other. And looking in on whoever
  * the city is being least careful of, which anybody can do.
  *
- * Flags: post1.. · corner 'clear'|'robbed' · table 'laid'|'refused' · step 'open'|'shut' · door 'held'|'lost' · noneEnd 'door'|'post'
+ * Flags: post1.. · corner 'clear'|'robbed' · table 'laid'|'refused' · step 'open'|'shut' · door 'held'|'lost' · noneEnd 'door'|'post'|'knock'
+ *        shut 'yes' (no side will open to her: found out and not sorry, or asked by all three and went to none), then 'no'
  */
-import { FACE, MORTAL, SIDE_NAME, alive, down, round } from './nodes.js';
+import { FACE, MORTAL, SIDES, SIDE_NAME, alive, heart, round } from './nodes.js';
 
-const none = (S) => !S.side && !!S.vote && !S.out && !S.double;
+const none = (S) => !S.side && !!S.vote && !S.out && !S.double, shut = (S) => none(S) && S.shut === 'yes', open = (S) => none(S) && S.shut !== 'yes';
 
 export const NONE_BEATS = [
-  ...round({ id: 'n_post', day: 40, main: true, until: 59, when: none, hours: [6.5, 20.5], short: (k) => ({ fen: 'Take Vesna’s note to Fen', ulric: 'Take Fen’s note to Ulric', vesna: 'Take Ulric’s note to Vesna' }[k]), goal: (k) => ({ fen: 'Vesna won’t be seen at the Mender’s, so there’s a note. It’s for Fen, on the west side.', ulric: 'Fen won’t set foot in the Hall of Records, so there’s a note. It’s for Ulric.', vesna: 'Ulric has crossed the plaza to avoid the Watch House, twice. There’s a note, for Vesna.' }[k]) }, [
+  ...round({ id: 'n_post', day: 40, main: true, until: 59, when: open, hours: [6.5, 20.5], short: (k) => ({ fen: 'Take Vesna’s note to Fen', ulric: 'Take Fen’s note to Ulric', vesna: 'Take Ulric’s note to Vesna' }[k]), goal: (k) => ({ fen: 'Vesna won’t be seen at the Mender’s, so there’s a note. It’s for Fen, on the west side.', ulric: 'Fen won’t set foot in the Hall of Records, so there’s a note. It’s for Ulric.', vesna: 'Ulric has crossed the plaza to avoid the Watch House, twice. There’s a note, for Vesna.' }[k]) }, [
     ['fen', 'mender:1', 'From the Watch', [
       { do: 'give' },
       ['fen', '“Are you eating? V.” …Is this a trick? Is it an order? What does it say on the back?', 'There isn’t anything on the back.'],
@@ -32,10 +33,10 @@ export const NONE_BEATS = [
     ], { main: false, eve: true }],
   ]),
   {
-    id: 'n_corner', day: 50, eve: true, until: 59, when: none, who: (S, C) => C.firstOf('rosamund', 'corra', 'vesna'), spot: 'post', hours: [6.5, 19.5], label: 'You’re walking people home',
+    id: 'n_corner', day: 50, eve: true, until: 59, when: open, who: (S, C) => C.firstOf('rosamund', 'corra', 'vesna'), spot: 'post', hours: [6.5, 19.5], label: 'You’re walking people home',
     short: 'Stop the thief, after dark', goal: 'Somebody on the north street is being stopped after dark, and relieved of their share. They’d like it to be somebody who isn’t on a side who goes. By the Watch House.',
     scene: [
-      [null, 'There’s a corner where the lamp’s out. Two of them. They say it’s for the common good. They don’t say which common, so it’s nobody’s business: the Watch says ask Ulric, and Ulric says ask Fen, and Fen says hold this. I thought, who’s nobody’s? And I thought of you. I mean it nicely.', 'Walk up there'],
+      [null, 'There’s a corner on the wrong side of the rope, where the lamp’s out. Two of them. They say it’s for the common good. They don’t say which common: the Watch says ask Ulric, and Ulric says ask Fen, and Fen says hold this. I thought, who’s nobody’s? And I thought of you. I mean it nicely.', 'Walk up there'],
       ['-', 'There’s an old man against the wall, with his coat undone, being talked to very reasonably. “It’s only what’s over,” someone’s saying. “You’ll not miss it till Thursday.”'],
       { choose: [
         ['Hold the key low. “Is that yours?”', [['-', 'It’s a question. They think about it. It’s dark, and you’ve walked straight up to them, and your scarf’s the only bright thing in the street. “It’s his,” says one, finally, as though you’d caught him out in a sum. They do his coat up for him.']], { corner: 'clear' }, { all: 0.5 }],
@@ -48,7 +49,7 @@ export const NONE_BEATS = [
     miss: { corner: 'robbed' },
   },
   {
-    id: 'n_table', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 19, line: 'There are three people at The Slack Spring who each think that they’re having supper with you. They’ve all seen each other. Nobody’s ordered.' }, when: none, who: (S, C) => C.firstOf('odile', 'dmitri', 'perrin'), spot: 'slack:0', hours: [15, 23], soon: 'three people have booked the same table', label: 'All three of them?', title: 'The Slack Spring',
+    id: 'n_table', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 19, line: 'There are three people at The Slack Spring who each think that they’re having supper with you. They’ve all seen each other. Nobody’s ordered.' }, when: (S) => open(S) && !S.was && S.order !== 'sold', who: (S, C) => C.firstOf('odile', 'dmitri', 'perrin'), spot: 'slack:0', hours: [15, 23], soon: 'three people have booked the same table', label: 'All three of them?', title: 'The Slack Spring',
     short: 'Supper with all three of them', goal: 'Vesna, Ulric and Fen have each sent word that they’d like you for supper at The Slack Spring. Separately. At the same time.',
     scene: [
       [null, 'I’ve got the Watch by the door, the ledger under the clock, and the Mender in the kitchen, seeing to the cook. They’ve all said “a table for two”. I’ve put out one table. I thought I’d see what you did.', 'Sit down at it'],
@@ -61,10 +62,22 @@ export const NONE_BEATS = [
           ['-', 'It doesn’t settle anything. They argue until the lamps are turned down. But they argue across the salt, and each of them has somebody else’s bread. You go home, and nobody’s asked you for anything.'],
           { set: { table: 'laid' }, stand: { watch: 1, share: 1, mend: 1 }, all: 1 },
         ] : [['-', 'They come, and they stand behind the chairs. Somebody says something about the thirtieth. Somebody else says something about a coat-stand. The soup’s still there when they’ve gone, three bowls, with a skin on.'], { set: { table: 'spoiled' } }], {}, {}],
-        ['Eat your supper by yourself.', [['-', 'It’s good soup. You’re aware, from three directions, of being looked at the way you’d look at a letter that you’d sent, and that had come back.']], { table: 'refused' }, { stand: { watch: -1, share: -1, mend: -1 } }],
+        ['Eat your supper by yourself.', [['-', 'It’s good soup. You’re aware, from three directions, of being looked at the way you’d look at a letter that you’d sent, and that had come back.', '…'], [null, 'They’ve paid, and gone. All three. They held the door for each other. …I’d not go knocking on any of those tomorrow.']], { table: 'refused', shut: 'yes' }, { stand: { watch: -2, share: -2, mend: -2 } }],
       ] }),
     ],
-    miss: { table: 'refused' },
+    miss: { table: 'refused', shut: 'yes' }, missDo: 'shutOut', missToast: 'Three people waited for you at The Slack Spring last night, at three tables. They went home together. This morning nobody’s door is open to you.',
+  },
+  {
+    id: 'n_back', day: 60, main: true, until: 79, when: (S, C) => shut(S) && (S.at.shut || 0) < C.G.day, who: (S, C) => C.firstOf('dmitri', 'odile', 'perrin'), spot: 'slack:0', hours: [8, 21.5], label: 'Is there any soup?', title: 'The Slack Spring',
+    short: 'See if The Slack Spring’s open', goal: 'No door in the city opens when you knock. There’s always The Slack Spring.',
+    scene: [
+      [null, 'I’m not talking to you. I’ve been asked not to, by three different people. It’s the first thing they’ve agreed on since the thirtieth. You ought to be proud.', 'Is there anywhere I can sit?'],
+      [null, 'Not where I’d have to see it. …There’s a hatch, round the back. Or there’s going and saying that you’re sorry. I’m told it’s very quick, and you feel sick for a week.'],
+      { choose: [
+        ['Go and say it. At all three doors.', [(S, C) => ['-', `It takes the whole afternoon. ${[['vesna', 'Vesna hears it standing up.'], ['ulric', 'Ulric writes it down, and gives you the paper.'], ['fen', 'Fen says “fine,” through a door.']].filter(([k]) => alive(C, k)).map(([, t]) => t).join(' ')} Nobody says that you’re forgiven. But there’s a chair, after that, at the end, in the draught.`]], { shut: 'no' }, { stand: { watch: 2, share: 2, mend: 2 } }],
+        ['Go round to the hatch.', [['-', 'It’s good soup. You have it standing up, in the yard, with the bag on. You’ve still got a round. Nobody will hand you anything, so you take what’s been left out on steps, and you put it through slots, and you know every door in the city by the paint.']], { hatch: 'yes' }, { energy: 0.1 }],
+      ] },
+    ],
   },
   /* ---------------------------------------------------------- whoever isn't being looked after, in any life */
   {
@@ -85,7 +98,7 @@ export const NONE_BEATS = [
     id: 'n_step', day: 80, main: true, until: 89, when: none, who: 'tamsin', spot: 'home', hours: [6.5, 16.5], label: 'What’s all this on my step?',
     short: 'See who’s on your doorstep', goal: 'There are eleven people on your doorstep, and Tamsin is giving them numbers.',
     scene: [
-      ['tamsin', 'They’re not on a list. They’re not getting a share, they fell out with somebody. They’re not ill enough. So they’ve come to the Post. I said we’d keep them till called for. That’s right, isn’t it? That’s what it says on the shelf.', '“To be kept till called for.”'],
+      ['tamsin', 'They’re not on a list. They fell out with somebody. They’re not ill enough. So they’ve come to the Post. I said we’d keep them till called for. That’s right, isn’t it? That’s what it says on the shelf.', '“To be kept till called for.”'],
       ['tamsin', 'I know it’s only for parcels.'],
       { choose: [
         ['Open the door. Clear the big table.', [['-', 'It’s a small house. It was built for somebody who was never in. By the evening there’s a person on every stair, and somebody has found the good lamp, and there’s a smell of other people’s coats.', '…'], ['tamsin', 'I’ve labelled them. Only on the coat. …Only so they’d know they were addressed to somewhere.']], { step: 'open' }, { all: 1, trust: { tamsin: 3 } }],
@@ -115,11 +128,12 @@ export const NONE_BEATS = [
     id: 'n_last', day: 96, main: true, only: true, when: none, who: 'tamsin', spot: 'crates', hours: [6, 21], label: 'What do we do with the last four days?',
     short: 'Help Tamsin sort the days', goal: 'Tamsin has turned out the bag, and sorted what’s left of the days into two piles. By the crates, on the north side.',
     scene: [
-      ['tamsin', 'I’ve worked it out. We could do the whole round, every door, right up to midnight. Everybody would have had one more knock. Or we could stop. We could open the old Post Office, and light the stove, and be somewhere people could come. We can’t do both. I’ve tried it on paper. I tried it with two bags.'],
-      { choose: [
+      (S) => ['tamsin', S.shut === 'yes' ? 'I’ve asked at every door if they’d have you in. They all said that I could come in. …We could do the round, right up to midnight, even so. Or we could open the old Post Office, and light the stove, and see if anybody comes. We can’t do both. I tried it with two bags.' : 'I’ve worked it out. We could do the whole round, every door, right up to midnight. Everybody would have had one more knock. Or we could stop. We could open the old Post Office, and light the stove, and be somewhere people could come. We can’t do both. I’ve tried it with two bags.'],
+      (S) => ({ choose: [
+        S.shut === 'yes' ? ['Do the round. Every door. I’ll knock, and I won’t wait.', [['tamsin', 'They won’t open. I’m only saying.', 'I know. Twice, so that they’ll know it isn’t the wind.'], ['tamsin', 'What’ll you say?', 'What I noticed on the way.']], { noneEnd: 'knock' }, { trust: { tamsin: 2 } }] :
         ['Do the round. Every door.', [['tamsin', 'Yes! I mean, yes. I’ll take the hill.', 'You hate the hill.'], ['tamsin', 'I know. That’s why.']], { noneEnd: 'post' }, { trust: { tamsin: 2 } }],
         ['Open the doors. Light the stove.', [['tamsin', 'It’ll need sweeping. It’ll need a sign.', 'What’ll you put?'], ['tamsin', '“Open.” …I might put “Come in”. In case they only read it.']], { noneEnd: 'door' }, { trust: { tamsin: 2 }, all: 1 }],
-      ] },
+      ] }),
     ],
     miss: { noneEnd: 'post' },
   },
@@ -127,7 +141,7 @@ export const NONE_BEATS = [
     id: 'n_end', day: 100, main: true, only: true, when: none, place: 'board', hours: [8, 18.8], label: 'Take down your notice', title: 'The notice board',
     short: 'Read what’s on your notice', goal: 'Your notice is still up on the board, by The Slack Spring. There’s something written on it.',
     scene: [
-      (S, C) => ['-', `<b>EVERYTHING WILL ARRIVE.</b> And underneath, in pencil, in different hands: ${['“It did.”', alive(C, 'vesna') ? '“Confirmed. V. Hask, Sgt.”' : null, alive(C, 'ulric') ? '“Substantially. U.V.”' : null, alive(C, 'fen') ? '“left knee much better”' : null, S.table === 'laid' ? '“We should have soup again.”' : null].filter(Boolean).join(' ')}`],
+      (S, C) => ['-', S.shut === 'yes' ? '<b>EVERYTHING WILL ARRIVE.</b> And underneath, in pencil, so small that you have to come right up to it: “Are you all right?” It isn’t signed. Somebody’s had a go at rubbing it out.' : `<b>EVERYTHING WILL ARRIVE.</b> And underneath, in pencil, in different hands: ${['“It did.”', alive(C, 'vesna') ? '“Confirmed. V. Hask, Sgt.”' : null, alive(C, 'ulric') ? '“Substantially. U.V.”' : null, alive(C, 'fen') ? '“left knee much better”' : null, S.table === 'laid' ? '“We should have soup again.”' : null].filter(Boolean).join(' ')}`],
       { choose: [
         ['Leave it up.', [['-', 'It isn’t in anybody’s way.']], { notice100: 'up' }, { all: 0.5 }],
         ['Fold it up, and put it in the bag.', [['-', 'It’s addressed to you, when you think about it. It’s the only thing in there that is.']], { notice100: 'kept' }, { all: 0.5 }],
@@ -137,13 +151,17 @@ export const NONE_BEATS = [
 ];
 
 export function noneEnding(S, C, days, turned) {
-  const heart = turned ? `The Heartwell didn’t stop at midnight. There were ${days} days on it, won by hand, by people who weren’t speaking to each other.` : 'The Heartwell stopped at midnight.';
+  if (S.noneEnd === 'knock') return { id: 'none-knock', apart: true, title: 'Knocked back', paras: [
+    `${heart(turned, days)} You’d done every door in the city by then, and not one had opened. ${S.found ? 'You’d told two lots of people that you were theirs.' : 'You’d been asked to three tables, and gone to none.'} So you’d knocked, twice, and said who it was, and that there was nothing today, and whatever you had noticed on the way: a loose slate, a lamp that wanted oil, that it sounded as if next door had a cough. And then you’d gone on to the next.`,
+    'It was nearly twelve when somebody knocked back. It was only twice, on the inside of a wall. It’s what one does, to say that one has heard. Then there was one over the road; and it went off down Rookery Row and round by the tavern, house after house, all of them behind a shut door. You stood in the middle of the street with your sore knuckles, and listened to it go the whole way round the city and come back.',
+    'Nobody opened. It’s the best post you ever had.',
+  ] };
   if (S.noneEnd === 'door') return { id: 'none-door', title: 'Come in', paras: [
-    `${heart} The old Post Office had its lamps lit and its doors propped open with a sack of string, and it was full. There were people on the counter. There were people in the pigeonholes, the small ones. ${S.step === 'open' ? 'Eleven of them had labels on.' : ''} Vesna’s lot were by the stove and Ulric’s lot were by the window and Fen’s lot were lying down, and by eleven you couldn’t have said which was which.`,
-    'You’d never taken anybody’s side. You used to think that meant standing in the middle by yourself. It turned out that there was room.',
+    `${heart(turned, days, 'won by hand, by people who weren’t speaking to each other')} The old Post Office had its lamps lit and its doors propped open with a sack of string, and it was full. There were people on the counter. There were people in the pigeonholes, the small ones. ${S.step === 'open' ? 'Eleven of them had labels on.' : ''} Vesna’s lot were by the stove and Ulric’s lot were by the window and Fen’s lot were lying down, and by eleven you couldn’t have said which was which.`,
+    S.found || S.shut ? 'You’d thought that nobody would come. You’d put out the one cup. They came because it was warm, and they stayed because it was full, and nobody said a word about any of it. It turned out that there was room.' : 'You’d never taken anybody’s side. You used to think that meant standing in the middle by yourself. It turned out that there was room.',
   ] };
   return { id: 'none-post', title: 'One more knock', paras: [
-    `${heart} You were on the hill at the time, between one door and the next. You had done all of them but four. At every one you’d knocked, and somebody had come, and you’d said, “Nothing today. I only wanted to see how you were.” It took a long time. Nobody would let you go.`,
+    `${heart(turned, days, 'won by hand, by people who weren’t speaking to each other')} You were on the hill at the time, between one door and the next. You had done all of them but four. At every one you’d knocked, and somebody had come, and you’d said, “Nothing today. I only wanted to see how you were.” It took a long time. Nobody would let you go.`,
     `${alive(C, 'tamsin') ? 'Tamsin did the last four, in the dark, by feel. They were all in.' : 'The last four had left a lamp in the window.'} ${S.table === 'laid' ? 'Vesna, Ulric and Fen were sitting on the same step, with one blanket.' : 'Nobody had made anything up with anybody. But everyone had heard, that night, from someone, how the others were.'}`,
   ] };
 }

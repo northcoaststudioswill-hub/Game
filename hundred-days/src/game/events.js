@@ -43,7 +43,7 @@ export class Events {
     const day = this.game.day;
     if (this.carried.length && this.isCarried(c, hour)) return this.carried.find((e) => e.id === c.dna.id).ward ? 'ward' : 'home';
     const early = c.low ? 2.3 : 0; // over the canal, they set out in good time
-    if (day >= 100 && hour >= VIGIL_START - early) return 'ritual';
+    if (day >= 100 && hour >= VIGIL_START - early) return this.game.campaign?.lastNight(c, hour) || 'ritual';
     const wanted = this.game.campaign?.override(c, hour); // a scene is waiting for them (campaign.js)
     if (day === LANTERN_DAY && wanted) return wanted;
     if (day === LANTERN_DAY && hour >= LANTERN_START - early && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
@@ -161,7 +161,7 @@ export class Events {
     // the last evening
     if (ctx.day >= 100 && h >= VIGIL_START && !this.vigilSaid) {
       this.vigilSaid = true;
-      G.toast?.('The last evening. One by one, the citizens come to stand with the Heartwell.');
+      G.toast?.(G.campaign?.nightIn ? 'The last evening. All round the plaza you can hear people going in, and shutting the door.' : 'The last evening. One by one, the citizens come to stand with the Heartwell.');
     }
     // lamps going out for good
     const out = w.lampsOut || 0;

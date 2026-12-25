@@ -209,15 +209,15 @@ export const LOW_NEWS_DAYS = [
 ];
 
 /** For the last page. */
-export function lowEnding(S, C) {
+export function lowEnding(S, C, apart = false) {
   const out = [], G = C.G, here = (k) => C.c(k) && !C.c(k).stopped;
   if (!down(S)) {
     if (S.raised === 'yes') out.push('The west bridge was up. You’d seen to that. On the last night there was a light over there, going on, and off, and on, and people on the plaza had stopped looking at it.');
-    else if (G.day >= 24) out.push(S.signal ? 'The west bridge was still up. You had meant to go back. There was a window on the other side with a light in it, and on the last night it went on, and off, and on, and everybody on the plaza agreed how pretty it was.' : 'At the end of the west street the bridge stood up on end, as it always had. On the last night there was a light over there, going on and off. Somebody said it was probably the wind.');
+    else if (G.day >= 24) out.push(S.signal ? 'The west bridge was still up. You had meant to go back. There was a window on the other side with a light in it, and on the last night it went on, and off, and on, and ' + (apart ? 'there was only you out to see it.' : 'everybody on the plaza agreed how pretty it was.') : 'At the end of the west street the bridge stood up on end, as it always had. On the last night there was a light over there, going on and off. Somebody said it was probably the wind.');
     return out;
   }
   const how = { asking: 'By then nobody could have told you which ones were from over the canal, except that they were the ones who said “I’m short” without going red.', book: 'Ulric read all the names that night, the whole book, and nobody noticed where the canal had been.', apart: 'They stood together, a little to one side, because nobody had quite got round to asking them to come in. Then Quill went and took Jory’s hand, and that was the edge gone.' }[S.low || 'apart'];
-  out.push(`The Low Water came over the bridge at dusk, with chairs. ${how}`);
+  out.push(apart ? 'The bridge was down. There were lamps lit along both sides of it, and nobody on it at all.' : `The Low Water came over the bridge at dusk, with chairs. ${how}`);
   if (S.engine === 'heart') out.push('Some of what turned the rings, at the end, was the tide. It had come sixty yards under a canal, from a wheel that everyone had been told was finished.');
   else if (S.engine === 'low') out.push(`Across the canal the tide wheel went on turning by itself, and the lamps burned all down the empty quay. ${here('marrow') ? 'Marrow said it was a waste. Marrow kept looking round at them.' : 'You could see them from the plaza, if you knew where to look, and by then everybody did.'}`);
   if (S.names === 'said') out.push('At ten past four in the afternoon nineteen clocks had struck, one after another, for some time. Casimir Vantreuil had stood under them with his hat off, among a great many people, very close together.');

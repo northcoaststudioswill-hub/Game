@@ -22,7 +22,7 @@ import { REMEMBER } from './loop/words.js';
 import { BEATS, CAMPAIGN_DAYS, CHAPTERS, COLD_OPEN, DAYS, EFFECTS, LETTERS, LOSABLE, NEEDLE, NEWS, STANCES, chapterOf, ending } from './script.js';
 
 import { isAct, isList, leaves, play } from './sides/play.js';
-import { TURNED } from './sides/index.js';
+import { TURNED, nightOf } from './sides/index.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -307,6 +307,13 @@ export class Campaign {
     }
     const stand = !this.G.events.isRitualDay(day) || hour > 13 ? this.sideStand(k, hour) : null; if (stand) return `spot:${stand}`;
     return null;
+  }
+  /** The last night is spent at home, and not round the Heartwell. */
+  get nightIn() { return this.G.day >= 100 && ['home', 'round', 'knock'].includes(nightOf(this.S)); }
+  /** Where the last evening has somebody, if it isn't in the ring with the rest (events.js). */
+  lastNight(c, hour) {
+    if (this.nightIn) return 'home'; if (!nightOf(this.S) || hour < 19) return null; const k = this.key(c);
+    for (const b of this._staged()) if (b.spot && this.whoKey(b) === k) return `spot:${val(b.spot, this.S, this)}`; return null;
   }
   /** Open beats that put people somewhere. Asked for every citizen every frame, so looked up once a frame. */
   _staged() {
@@ -633,6 +640,7 @@ export class Campaign {
       else if (!b.who || !this.run) { const p = this._where(b); if (p && G.still.at(p) > 0.5) { this._miss(b, true); if (b.main) G.toast('The Stillness has got there first. That one will have to go unsaid.'); } }
     }
     if (S.dawned !== G.day && ctx.hour >= 5.9 && !G.dialog && !G.fadeTo && !G.ui.notices.holding && !G.ended && G.player.state === 'free') { if (this.muted) S.dawned = G.day; else this._dawn(); }
+    if (this.nightIn && ctx.hour >= 19) for (const c of G.citizens) if (!c.home && !c.stopped && c.awake && c.state !== 'rundown' && !c.chatWith) { c._release(); G.events._indoors(c); } // somebody has taken them in
     this.fetch(ctx);
     this._objective();
   }

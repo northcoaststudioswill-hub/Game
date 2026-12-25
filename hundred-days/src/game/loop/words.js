@@ -1,9 +1,16 @@
 /** Waking again. Plain, dry, warm. */
 const p = (...a) => a.join('<br><br>');
+/** What’s still in her ears, by the last page of the life before. */
+const EAR = {
+  'list-gate': 'You’d have liked to give somebody those three hours.', 'list-line': 'You can still feel a hand in each of yours. You’ve got a fist shut on nothing.', 'list-home': 'It’s so quiet that you hold your breath. Then somebody drops a pan, over the road, and swears, and you could kiss them.',
+  'share-hungry': 'It was all so fair. You’re starving.', 'share-passed': 'Your hand’s still open. You were waiting for it to come round.', 'share-round': 'You reach for the bag. It’s empty. It’s a great weight off, and you lie there, missing it.',
+  'mend-broken': 'You’d been just about to hold the light.', 'mend-open': 'You could draw it, now. All of it, with the small wheels.', 'mend-after': 'You feel quite well. It’s the best you’ve slept in a month. You wonder who won.',
+  'none-door': 'It smells of nobody’s coat but your own.', 'none-post': 'You’d four doors left.', 'none-knock': 'You knock on the wall, twice, before you know that you’re doing it. Nobody’s going to answer. It’s seven in the morning, and they’ve no idea who you are.', both: 'You were in the middle of a sentence. It wasn’t yours.',
+};
 /** The first morning, by how the last life went and how many there have been. Returns [title, sub, html, button]. */
 export function waking(L) {
   const n = L.life, last = L.lives[L.lives.length - 1], early = last && last.day < 100, sub = 'Day 1 · seven in the morning · again';
-  const how = !last ? '' : last.ending === 'still' ? 'You put the other foot down. It’s your own floor.' : early ? 'You’re lying in your own bed, on your own side of it, with every limb you started with.' : 'The last tick, and the silence after it, and then the kettle.';
+  const how = !last ? '' : last.ending === 'still' ? 'You put the other foot down. It’s your own floor.' : early ? 'You’re lying in your own bed, on your own side of it, with every limb you started with.' : `The last tick, and the silence after it, and then the kettle. ${EAR[last.ending] || ''}`.trim();
   if (n === 2) return ['The Commons Post', sub, p(how, 'The Post closed last night, for good. You’d swept up. You’d hung up your whistle. You know this, because you’ve done it before; and there, at the back of the top shelf, is one parcel.', '<b>HELD. INSUFFICIENT POSTAGE.</b> The stamp is forty-one years old. You could tell them what’s in it.', 'There’s something in your hand. It’s a winding key, as long as your arm. Nothing else came with you. Out of the window the grey is back on the hills, where it started. <b>One hundred.</b>'), 'Get up, then'];
   if (n === 3) return ['The Commons Post', sub, p(how, 'The parcel. The whistle. The key in your fist. You lie there a moment and do the names, in order, so as not to say one to somebody who hasn’t told you it yet.', `You’ve had ${n - 1} goes at this. You’re the only one keeping count.`), 'Get up'];
   return ['The Commons Post', sub, p(how, [`Life number ${n}. The parcel’s on the shelf. Nobody has touched it but you.`, 'You could do this street with your eyes shut. You did, once, for a morning, to see.', 'There’s a crack in the ceiling, shaped like the canal. You’ve never told anybody. It’d take too long to explain.'][n % 3]), 'Get up'];

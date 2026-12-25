@@ -2,20 +2,20 @@
  * The Watch: the List, and the line under it. They are right that somebody has to hold a door, and wrong about what a
  * door is for. Rival: Perrin Fallow, last name above the line, who forges places on it for the people underneath.
  *
- * Flags: slips.. · forger 'named'|'passed' · stamp 'taken'|'left'|'ours' · order 'hard'|'soft'|'sold' · band 'kept'|'off'
- *        drawer 'read' · west 'held'|'walked'|'lost' · gate 'shut'|'open'
+ * Flags: slips.. · forger 'named'|'passed' · stamp 'taken'|'left'|'ours' · order 'hard'|'soft'|'post'|'sold' · band 'kept'|'off'
+ *        drawer 'read' · west 'held'|'walked'|'lost' · gate 'shut'|'open'|'home' (order 'post': she wrote it herself, and they do as it says)
  */
-import { MORTAL, alive, down, on, reading, round } from './nodes.js';
+import { ASK_OVER, MORTAL, alive, down, heart, on, reading, round } from './nodes.js';
 
 const watch = on('watch'), hard = (S) => watch(S) && S.order === 'hard';
 
 export const WATCH_BEATS = [
   /* ---------------------------------------------------------- job: carry */
-  ...round({ id: 'w_slip', day: 40, main: true, until: 49, when: watch, hours: [6.5, 20.5], short: (k) => ({ lunet: 'Take a slip to Lunet', dmitri: 'Take a slip to Dmitri', corra: 'Take a slip to Corra' }[k]), goal: (k) => ({ lunet: 'Vesna has given you three slips, folded once. One’s for Lunet Sallow. They’re by the benches.', dmitri: 'A slip from the Watch, for Dmitri Lattimer, on the bench they’ve named Tuesday.', corra: 'Another slip is for Corra Brindle, at the crates by the north street.' }[k]) }, [
-    ['lunet', 'benches:4', 'Something from the Watch', [
+  ...round({ id: 'w_slip', day: 40, main: true, until: 49, when: watch, hours: [6.5, 20.5], short: (k) => ({ lunet: 'Take a slip to Lunet', dmitri: 'Take a slip to Dmitri', corra: 'Take a slip to Corra' }[k]), goal: (k) => ({ lunet: 'Vesna has given you three slips, folded once. One’s for Lunet Sallow, who has joined the end of the queue without a number.', dmitri: 'A slip from the Watch, for Dmitri Lattimer, on the bench they’ve named Tuesday.', corra: 'Another slip is for Corra Brindle, at the crates by the north street.' }[k]) }, [
+    ['lunet', 'rule~line', 'Something from the Watch', [
       { do: 'give' },
       ['-', '“You are not at present on the List. You may apply.” Under it there’s a space for reasons. It’s about as long as your thumb.', '…'],
-      ['lunet', 'I made that coat. The one he’s wearing, in the picture, on the stairs. I made the coat he’ll have been wearing when he wrote this.'],
+      ['lunet', 'I made the coat he’ll have been wearing when he wrote this.'],
       { choose: [
         ['I’m to wait for an answer.', [['lunet', 'Tell them the hem’s coming down at the back. Tell them I noticed.']], { slip1: 'stood' }, { stand: { watch: 1 }, trust: { lunet: -1 } }],
         ['I’m sorry, Lunet.', [['lunet', 'I know you are. You’ve got a face for it. I expect that’s why it’s you they send.']], { slip1: 'sorry' }, {}],
@@ -33,9 +33,8 @@ export const WATCH_BEATS = [
     ], { main: false, eve: true, until: 59 }],
     ['corra', 'crates', 'Something from the Watch', [
       { do: 'give' },
-      ['corra', 'I can’t read that. …I can read it. I’m not going to. What’s it say?', '“You are not at present on the List.”'],
       ['corra', 'Six years I’ve been not on it. It’s nice to have it in writing. Is it stiff? It’ll do for the draught.', 'Vesna asked me to bring it.'],
-      ['corra', 'Vesna asked you. And who’s wearing the band?'],
+      ['corra', 'And who’s wearing the band?'],
       { choose: [
         ['I am.', [['corra', 'Good. I can’t stand it when they say “the Watch”, as if it was weather.']], { slip3: 'owned' }, { stand: { watch: 1 } }],
         ['Take the band off to talk to her.', [['corra', 'Don’t do that. Put it back. I’d sooner know which one I’m talking to.']], { slip3: 'off' }, { trust: { corra: 1 } }],
@@ -44,10 +43,10 @@ export const WATCH_BEATS = [
   ]),
   /* ---------------------------------------------------------- job: reading people */
   {
-    id: 'w_forger', day: 50, main: true, until: 59, when: watch, who: 'vesna', spot: 'stools', hours: [6.5, 17.5], label: 'You’ve one too many',
-    short: 'Help Vesna count the queue', goal: 'There are eighteen people at the stools with a place on the List. There are seventeen places. Vesna would like your eyes.',
+    id: 'w_forger', day: 50, main: true, until: 59, when: watch, who: 'vesna', spot: 'rule~numbers', hours: [6.5, 17.5], label: 'You’ve one too many',
+    short: 'Help Vesna count the queue', goal: 'There are seventeen numbers on the board by the stools, and eighteen people under it. Vesna would like your eyes.',
     scene: [
-      ['vesna', 'Eighteen slips. Somebody’s printing them. They’re good. They’re better than ours, ours smudge. I could turn everybody out and check. I’d sooner not turn anybody out.', 'Which ones aren’t you sure of?'],
+      ['vesna', 'Eighteen slips came through that rope this morning. Somebody’s printing them. They’re good. Ours smudge. I could turn everybody out and check. I’d sooner not turn anybody out.', 'Which ones aren’t you sure of?'],
       reading({ ask: 'Three of them. An old man with a stick, a woman with a basket, and a boy’s father holding a very small coat.', who: [
         { name: 'the man with the stick', look: 'His slip is soft with being taken out and looked at. The fold has gone furry. He’s had it since the first morning, and he still doesn’t believe it.' },
         { name: 'the woman with the basket', look: 'She’s reading the poster about the by-laws, and moving her lips. She’s cross about the queue. Nobody’s cross about a queue who thinks they might be put out of it.' },
@@ -59,8 +58,8 @@ export const WATCH_BEATS = [
           ['Give it back to him. “This one’s all right.”', [['vesna', 'You’re sure?', 'I’m sure.'], ['vesna', 'Then I must have miscounted. I do, at this time of day. …Who’s printing them, though? I’ve got to ask that out loud. I’ve got a witness.', '“Fallow,” he says, before you can stop him. He thinks he’s helping.']], { forger: 'passed' }, { stand: { watch: -1 }, trust: { vesna: 1 } }],
         ] },
       ] : [
-        ['-', 'It isn’t. You can tell by the way everybody goes quiet. You’ve asked somebody, in front of forty people, whether they’ve a right to be wound, and they have, and now they always will have been asked.', '…'],
-        ['vesna', 'It’s all right. Sit down, you’re all right. …It’s that one, then. With the coat. He’s crying. I’ll see to it. He says it’s Fallow, courier. He says Fallow wouldn’t take any money.'],
+        ['-', 'It isn’t. You’ve asked somebody, in front of forty people, whether they’ve a right to be wound, and they have, and now they always will have been asked.', '…'],
+        ['vesna', 'It’s that one, then. With the coat. He’s crying. I’ll see to it. He says it’s Fallow, courier. He says Fallow wouldn’t take any money.'],
         { set: { forger: 'wrong' }, stand: { watch: -1 } },
       ]) }),
     ],
@@ -71,13 +70,13 @@ export const WATCH_BEATS = [
     id: 'w_stamp', day: 50, eve: true, until: 59, after: ['w_forger'], when: (S, C) => watch(S) && !S.missed?.w_forger && alive(C, 'perrin'), who: 'vesna', spot: 'watch', hours: [6.5, 19], label: 'Where’s Perrin’s press?',
     short: 'Go to Perrin, for Vesna', goal: 'Vesna knows where Perrin is printing. She’d like it to be you who goes. The Watch House.',
     scene: [
-      ['vesna', 'There’s a light on the leads at Copperleaf, by the big chimney. You can’t get a ladder up there without the whole street coming to hold it. Fallow knows that. Fallow’s the last name on the List, you know. Seventeenth of seventeen. And they’re up there making eighteens.', 'I’ll go'],
+      ['vesna', 'There’s a light on the leads at Copperleaf, by the big chimney. I can’t get a ladder up there without the whole street coming to hold it. Fallow’s seventeenth of seventeen, you know. And they’re up there making eighteens.', 'I’ll go'],
       { climb: { at: [10, -1.9, -4.9], name: 'The light', task: 'Climb to the light on Copperleaf’s roof before Perrin has packed up the press.', label: 'Put your head round the chimney', who: 'perrin', limit: 100 },
         won: [
           ['perrin', 'Friend! Mind the ink. …Is that a post-key? It’s much bigger from the front. I yield. I should like it known that I yielded before you’d got both feet on the roof.', 'Draw the key, or don’t'],
           { choose: [
             ['Hold it low. “Why, Perrin?”', [
-              ['perrin', 'Because I got in. By one. There’s a woman I sold a cracked jug to, who’s under the line, and I’m on it, for “trade”. I’ve been selling people things they didn’t need all my life. I thought I’d find out what it’s like to do the other thing. It’s awful, friend. You don’t sleep.', '…'],
+              ['perrin', 'Because I got in. By one. There’s a woman I sold a cracked jug to, who’s under the line, and I’m on it, for “trade”. I’ve sold people things they didn’t need all my life. I thought I’d try the other thing. It’s awful, friend. You don’t sleep.', '…'],
               { choose: [
                 ['Take the stamp. Leave Perrin.', [['perrin', 'You’ll say I’d gone? …You’re a terrible policeman. I mean that as a man of business.']], { stamp: 'taken' }, { trust: { perrin: 3 }, stand: { watch: 1 } }],
                 ['Print me ten.', [['perrin', '…Friend. FRIEND. What name shall I put?', 'All different.']], { stamp: 'ours' }, { trust: { perrin: 4 }, stand: { watch: -1 } }],
@@ -100,14 +99,14 @@ export const WATCH_BEATS = [
   },
   /* ---------------------------------------------------------- the turning point */
   {
-    id: 'w_order', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 16.5, line: 'Vesna’s been standing in the Watch House since this morning with a bit of paper. Vesna isn’t reading it. Vesna’s waiting for you to be there. I’d come now. I’d run.' }, when: watch, who: 'vesna', spot: 'watch', cast: { casimir: 'watch:1' }, hours: [6, 21], label: 'You’ve got a paper in your hand', title: 'The Watch House',
+    id: 'w_order', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 16.5, line: 'Vesna’s been standing in the Watch House since this morning with a bit of paper. Vesna isn’t reading it. Vesna’s waiting for you to be there. I’d come now. I’d run.' }, when: (S) => watch(S) && !S.was, who: 'vesna', spot: 'watch', cast: { casimir: 'watch:1' }, hours: [6, 21], label: 'You’ve got a paper in your hand', title: 'The Watch House',
     short: 'Hear the order with Vesna', goal: 'Vesna has had an order, and wants you there while it’s read. The Watch House, on the north side.',
     scene: [
-      ['casimir', 'It’s seven. It has to be seven, now, not seventeen. I’ve been over it with a ruler. I’m sorry. I’ve got so good at saying that.', '…'],
-      (S) => ['casimir', down(S) ? 'And the bridge is to go up again. Until tempers cool. I know whose words those are. I looked for others, and I found that they’re the only ones there are for it.' : 'And the street ends are to be roped, and nobody let in. We can’t wind who we can’t count.', '…'],
-      ['vesna', 'I’ve read it four times. I’ve got a pen. It’s the order I always thought I’d get, one day. I used to lie awake and wonder what I’d do. And here it is, and it’s got a crest on it, and I still don’t know.', '…'],
+      ['casimir', 'It has to be seven, now, not seventeen. I’ve been over it with a ruler. I’m sorry. I’ve got so good at saying that.', '…'],
+      (S) => ['casimir', down(S) ? 'And the bridge is to go up again. Until tempers cool. I know whose words those are. I looked for others, and I found that they’re the only ones there are for it.' : 'And the ropes are to stay across, day and night. We can’t wind who we can’t count.', '…'],
+      ['vesna', 'I’ve got a pen. It’s the order I always thought I’d get, one day. I used to lie awake and wonder what I’d do. And here it is, and I still don’t know.', '…'],
       ['vesna', 'Corra Brindle’s asleep in my back office. This puts Corra out in the frost with a week to live. I’m just reading out what it says.'],
-      (S, C) => ({ choose: [
+      function ask(S, C) { return { choose: [
         ['It’s an order. We’ll do it, and do it gently.', [
           ['vesna', '…Gently. Right. That’s what I’ll put.', 'Sign it'],
           { set: { order: 'hard' } }, { warn: 'corra', text: 'Out of the Watch House, and below a line of seven. Corra won’t see the seventieth unless somebody takes them in.', until: 69 },
@@ -126,17 +125,25 @@ export const WATCH_BEATS = [
           ['casimir', '…I believe that’s exactly how it goes. I’ve waited a good many years for somebody to say it to me. I had begun to think I’d have to do it myself.'],
           { safe: 'corra' },
         ], { order: 'soft' }, { stand: { watch: 3, share: 1 }, trust: { vesna: 3, casimir: 1, corra: 2 } }],
+        S.tried ? null : ['Give me the pen.', C.stand('watch') >= 4 ? [
+          ['casimir', 'It’s an Assessor’s pen. One has to… Yes. Of course. It drips.'],
+          ['-', '“EVERYBODY HOME BY DUSK. THE WATCH WILL WALK YOU. THE POST KNOWS THE DOORS.” There isn’t a line on it. There isn’t a question in it, either.', '…'],
+          ['casimir', 'I’ve never seen one with a verb in it.', '…'],
+          ['vesna', 'Corra hasn’t got a door.', 'Then it’s yours.'],
+          ['vesna', 'Mine. Yes, ma’am. …I don’t know why I said that.'],
+          { set: { order: 'post' }, stand: { watch: 1 }, trust: { corra: 1 } }, { safe: 'corra' },
+        ] : [['casimir', 'I can’t. It has to be somebody who has never once looked the other way. Vesna wrote down each time that you did. …It’s to your credit, I think. It’s only that it’s written down.'], { set: { tried: 'pen' } }, ask], {}, {}],
         ['Take off the band. Read it out on the plaza.', [
           ['-', 'You read it the way you’d read an address. By the time you get to “seven” there’s nobody on the plaza who isn’t listening. By the time you get to “Corra Brindle” there’s nobody behind you on the steps.', '…'],
           { safe: 'corra' },
           ['casimir', 'That was given to you in confidence, courier.', 'It was about them.'],
           { choose: [
-            ['Give the stools to Ulric. The same for everyone.', [['ulric', 'I’ve a form of words ready. I’ve had it since the thirtieth. I’m ashamed to say that I practised it.']], { side: 'share', order: 'sold' }, { power: 'share', stand: { share: 3, watch: -5 } }],
-            ['Give the tap to Fen. Whoever needs it.', [['fen', 'Now? I’ve only got — yes. Yes. Give it here. Has anyone seen my other hand?']], { side: 'mend', order: 'sold' }, { power: 'mend', stand: { mend: 3, watch: -5 } }],
+            ['Give the stools to Ulric. The same for everyone.', [['ulric', 'I’ve a form of words ready. I’ve had it since the thirtieth. I’m ashamed to say that I practised it.']], { side: 'share', order: 'sold', was: 'watch' }, { power: 'share', stand: { share: 3, watch: -5 } }],
+            ['Give the tap to Fen. Whoever needs it.', [['fen', 'Now? I’ve only got — yes. Yes. Give it here. Has anyone seen my other hand?']], { side: 'mend', order: 'sold', was: 'watch' }, { power: 'mend', stand: { mend: 3, watch: -5 } }],
             ['Nobody’s. I’ve finished with sides.', [['-', 'You hang the band on the nail where the notices go. It’s there for days. Nobody likes to be the one to take it down.']], { side: null, order: 'sold' }, { stand: { watch: -4 } }],
           ] },
         ], { band: 'off' }, { trust: { vesna: 1, corra: 2 } }],
-      ] }),
+      ].filter(Boolean) }; },
     ],
     miss: { order: 'hard' }, missDo: 'markCorra', missToast: 'Vesna waited until dark, and signed it. It’s a List of seven now.<br><b>Corra Brindle is in danger.</b> They’ve been put out of the Watch House, and it’s freezing.',
   },
@@ -144,8 +151,8 @@ export const WATCH_BEATS = [
     id: 'w_corra', day: 60, main: true, until: 69, after: ['w_order'], when: (S, C) => hard(S) && !!S.danger.corra && alive(C, 'corra'), who: 'corra', spot: 'crates', hours: [6, 22.5], label: 'You can’t stay out here',
     short: 'Find Corra somewhere warm', goal: 'Corra has been put out in the frost, and won’t see the seventieth like that. Find them somewhere. They’re at the crates, by the north street.',
     scene: [
-      ['corra', 'I can, you know. I’ve had practice. It’s the starting that’s hard, and I started years ago.', 'You’ll stop, Corra.'],
-      ['corra', 'Everyone’s going to stop. I’m only going to be punctual. …What’ve you come for? You’ve got the band on. Are you moving me along?'],
+      ['corra', 'I can, you know. It’s the starting that’s hard, and I started years ago.', 'You’ll stop, Corra.'],
+      ['corra', 'Everyone’s going to stop. I’m only going to be punctual. …You’ve got the band on. Are you moving me along?'],
       { choose: [
         ['Come home with me. There’s a chair by the kettle.', [['corra', 'You’d lose your band.', 'Yes.'], ['-', 'Corra looks at the good crate for a bit, and pats it, the way you’d pat a dog that isn’t coming. Then they get up. They weigh nothing at all. They’ve brought their own cup. “You don’t fight it off, the cold,” says Corra, on the way. “You let it think you’ve stopped, and then you haven’t.”'], { teach: 'hush' }, { safe: 'corra' }], { corraHome: 'post' }, { stand: { watch: -2 }, trust: { corra: 4 } }],
         ['Have my place. I’m on the seven.', [['corra', 'And what’ll you run on?', 'Less.'], ['corra', '…I’ll take it. I’m going to say thank you, and you’re not going to make a face. Thank you. You made a face.'], { safe: 'corra' }], { corraHome: 'place' }, { stand: { watch: -1 }, trust: { corra: 4 }, energy: -0.3 }],
@@ -159,10 +166,10 @@ export const WATCH_BEATS = [
     short: 'See what Casimir has opened', goal: 'Casimir has opened a drawer at the Hall of Records that he’s been walking round for thirty years. He’d like a witness.',
     scene: [
       ['casimir', 'It sticks. I had always supposed that was why.', 'What’s in it?'],
-      ['casimir', 'The order for the third ring. My father’s copy. I expected… I don’t know. A reason. It’s two pages about polish. And then, at the foot, the words for taking it off again.', 'Read them to me'],
+      ['casimir', 'The order for the third ring. It’s two pages about polish. And then, at the foot, the words for taking it off again.', 'Read them to me'],
       ['-', '“To let go the ring: the Assessor at the gauge, and the Watch at the crank, and both to say, together, and loud enough to be heard by all present: <b>IT IS NOT OURS TO HOLD.</b>” And underneath, in pencil, in the same hand: “Not to be used.”', '…'],
       ['vesna', 'It’s a lock. It’s a lock, and it’s got words for a key. Thirty years I’ve — my brother stood guard on that. He never knew he was half of how it opens.', '…'],
-      ['casimir', 'You’ll see the difficulty. It lets go. That’s all it does. The needle would drop to wherever it honestly is. Everything the ring’s been pretending would come out at once, and the whole city would stand still. There’s nothing here about what one does next. I don’t think he knew. I think that’s what frightened him.'],
+      ['casimir', 'You’ll see the difficulty. It lets go. That’s all it does. The needle would drop to wherever it honestly is, and the whole city would stand still. There’s nothing here about what one does next. I think that’s what frightened him.'],
       { learn: 'watch.ring', line: 'The third ring lets go if the Assessor and the Watch say together: “It is not ours to hold.” But then the whole city stands still, and somebody has to know what to do next.' },
       { set: { drawer: 'read' }, stand: { watch: 1 }, trust: { casimir: 2, vesna: 1 } },
       ['vesna', 'Put it back, my lord. …No. Leave it open. I’m tired of drawers.'],
@@ -171,10 +178,10 @@ export const WATCH_BEATS = [
   /* ---------------------------------------------------------- the last ten days */
   {
     id: 'w_west', day: 90, main: true, only: true, after: ['winding90'], when: (S, C) => watch(S) && (alive(C, 'rosamund') || alive(C, 'vesna')), who: (S, C) => C.firstOf('rosamund', 'vesna'), spot: 'post', hours: [13, 22], label: 'That’s a lot of lanterns', title: 'The west street',
-    short: 'Hold the line of lanterns', goal: 'The grey has got into the streets. The Watch means to hold a line of lanterns across the west street tonight, and they’re short. The Watch House.',
+    short: 'Hold the line of lanterns', goal: 'The grey has got under the ropes. The Watch means to hold a line of lanterns across the west street tonight, and they’re short. The Watch House.',
     scene: [
       (S, C) => (alive(C, 'rosamund') ? [
-        ['rosamund', 'There’s a big one. It’s as tall as the lamps. It’s made of lamps, I think, and benches, and a street’s worth of coats. It comes along after dark and puts them out, one at a time, ever so gently. It’s doing my round, only backwards. I thought, if somebody walked behind it and lit them again, it’d have to wait.', 'Who’s walking it?'],
+        ['rosamund', 'It came up to the rope last night, and went under it. It’s as tall as the lamps. It’s made of lamps, I think, and benches, and a street’s worth of coats. It puts them out, one at a time, ever so gently. It’s doing my round, only backwards. I thought, if somebody walked behind it and lit them again, it’d have to wait.', 'Who’s walking it?'],
         ['rosamund', 'Me. I’ve done nine years of it. I’m only afraid of the dark, and it isn’t dark, is it? It’s grey.'],
         { warn: 'rosamund', text: 'Rosamund means to walk the grey line alone tonight. If nobody goes with them, or goes instead, they won’t come back.', until: 90 },
         { choose: [
@@ -197,12 +204,16 @@ export const WATCH_BEATS = [
   },
   {
     id: 'w_gate', day: 96, main: true, only: true, when: watch, who: (S, C) => C.firstOf('vesna', 'casimir'), spot: 'stools', cast: { casimir: 'stools:1' }, hours: [6, 21], label: 'What’s the rope for?',
-    short: 'Say if the rope goes up', goal: 'There’s a rope on the ground at the stools, in a very neat coil. Somebody has to say whether it goes up.',
+    short: 'Say if the rope goes up', goal: 'The Watch has taken in the ropes from the streets. They’re on the ground at the stools, in one very neat coil. Somebody has to say whether it goes up.',
     scene: [
-      (S, C) => [C.firstOf('casimir', 'vesna'), S.order === 'hard' ? 'The last order. On the hundredth night there’s to be a rope round the Heartwell, and seven people inside it. They’ll have a little longer than the rest. Perhaps by hours. I find that I can’t remember what we were going to do with the hours.' : 'It’s only a question of the last night. People will want to stand close. All of them, all at once, in the dark. I’ve seen that. A rope would keep a space. I’m asking, this time. I’m not ordering.', '…'],
-      (S, C) => [C.firstOf('vesna', 'casimir'), 'I’ll do what the Post says. I’ve thought about it. You’re the only one of us who’s been in all the houses.'],
-      { choose: [
-        ['Put it up. Hold the line to the end.', [(S, C) => (alive(C, 'vesna') && S.order !== 'hard' ? [
+      (S, C) => [C.firstOf('casimir', 'vesna'), S.order === 'post' ? 'It’s only a question of the last night. We didn’t know what you’d like. I find that I’m rather looking forward to being told.' : S.order === 'hard' ? 'On the hundredth night there’s to be a rope round the Heartwell, and seven people inside it. They’ll have a little longer than the rest. Perhaps by hours. I find that I can’t remember what we were going to do with the hours.' : 'It’s only a question of the last night. People will want to stand close. All of them, all at once, in the dark. I’ve seen that. A rope would keep a space. I’m asking, this time. I’m not ordering.', '…'],
+      (S, C) => [C.firstOf('vesna', 'casimir'), 'I’ll do what the Post says. You’re the only one of us who’s been in all the houses.'],
+      (S) => ({ choose: [
+        S.order === 'post' ? ['We won’t need it. Everybody home, with the door shut.', [
+          (S2, C) => [C.firstOf('vesna', 'casimir'), 'On the last night? All of them? …They’ll go. That’s what bothers me. If it’s you that says it, they’ll just go.'],
+        ], { gate: 'home' }, { stand: { watch: 1 } }] : null,
+        ASK_OVER(S),
+        ['Put it up. Hold the line to the end.', [(S, C) => (alive(C, 'vesna') && !['hard', 'post'].includes(S.order) ? [
           ['vesna', 'No. …I said I’d do what you said, and I meant it, and I’m not going to. I’ve got nothing left to hold it with, courier, but me. So you’ll have to come through me.', 'Hold the key low'],
           { choose: [
             ['Draw it.', [{ fight: { foes: ['vesna'], place: 'stools', can: { spare: true, yield: true, flee: true } },
@@ -216,7 +227,7 @@ export const WATCH_BEATS = [
           (S, C) => [C.firstOf('casimir', 'vesna'), 'Hold… With whom?', 'Whoever’s next to you.'],
           (S, C) => [C.firstOf('vesna', 'casimir'), 'You can’t push somebody if you’re holding their hand. Nor can they. …It’s a line. It’s just a line with everybody in it.'],
         ], { gate: 'open' }, { stand: { watch: 1, share: 1, mend: 1 }, trust: { vesna: 2, casimir: 2 } }],
-      ] },
+      ].filter(Boolean) }),
     ],
     miss: { gate: 'open', gateAlone: true },
   },
@@ -237,7 +248,12 @@ export const WATCH_BEATS = [
 
 /** What the last page says of a life on this side. */
 export function watchEnding(S, C, days, turned) {
-  const stop = turned ? `The Heartwell didn’t stop at midnight. There were ${days} days won by hand, and the Watch wrote them on the board, and stood beside the number.` : 'The Heartwell stopped at midnight.';
+  const stop = heart(turned, days, 'won by hand, and the Watch wrote them on the board, and stood beside the number');
+  if (S.gate === 'home') return { id: 'list-home', apart: true, title: 'Everybody in', paras: [
+    `${heart(turned, days)} There was nobody there to see it. They were at home, all of them, with the door shut and a lamp lit, because you’d said so. Nobody was trodden on. Nobody was out in the cold. And in the whole of the city there was nobody standing next to anybody they hadn’t been standing next to all their life.`,
+    `You’d tried every handle. ${alive(C, 'rosamund') ? 'Rosamund did that for nine years, hoping that somebody would ask them in, and' : 'It’s a long round, and'} you’d never understood it before. ${{ own: 'At ten to twelve you got as far as your own. It was locked. You’re very thorough.', knocked: 'At ten to twelve you knocked on one. They came at once. They stood up straight. They asked you if they’d done something wrong.' }[S.lastDoor] || 'By midnight there was only yours left to try, and there was nobody behind it.'}`,
+    'You could see all the lamps from the Heartwell. There’s never been anywhere so safe. You’d have given a good deal to hear somebody say “after you”.',
+  ] };
   if (S.gate === 'shut') return { id: 'list-gate', title: 'The rope', paras: [
     `${stop} There was a rope round it, and seven people inside, wound tight, in good order, with a great deal of room. You were one of them. You had a very good view. ${S.vesnaGone ? 'Vesna Hask wasn’t on either side of it. Vesna was out on the north street, trying the doors, telling whoever answered that it was all right.' : 'Vesna Hask stood at the knot with both hands on it, and didn’t look round.'}`,
     `Nobody pushed. That’s what you’d want people to know. All those people, and nobody pushed. They only looked at you. ${turned ? 'In the morning the rope was still up, and nobody could think what to say to anybody.' : 'You had three hours more than they did. You’ve never known three hours take so long.'}`,
