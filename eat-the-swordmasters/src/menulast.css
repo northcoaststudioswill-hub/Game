@@ -907,6 +907,32 @@
     font-size: 19px;
   }
 }
+/* the largest words on the smallest screens: what there is to press comes first */
+@media (max-height: 480px) {
+  body[data-big] .lastsay .mline {
+    order: -1;
+  }
+  body[data-big] .lastwater {
+    order: 1;
+  }
+  body[data-big] .lastask .word {
+    font-size: 22px;
+  }
+  body[data-big] .lastask {
+    gap: 4px;
+  }
+  body[data-big] .lastask .word[data-first] {
+    order: -1;
+  }
+  body[data-big] #menu[data-screen='plcamp'] #mn-s {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  body[data-big] .lastsay.stay .lastmarks {
+    display: none;
+  }
+}
 /* ================================ what is not a page. It is where it was and as big as it was; it is only cut from the same paper */
 /* somebody talking: a scrap of it, torn off square on three sides and cut on the other */
 #talk-b,
@@ -981,6 +1007,46 @@
 }
 #duo .dh1 :is(i, u) {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%);
+}
+/* a picture, and what is said under it. The blade has left its two lines here as well */
+:is(#cards, #fuse).panel.panel {
+  filter: drop-shadow(0 -6px 0 #fff) drop-shadow(0 -7px 0 var(--ink));
+}
+#cards > .in.in.in {
+  padding: 46px clamp(20px, 3.4vw, 54px) max(20px, env(safe-area-inset-bottom));
+  align-items: end;
+  gap: 8px clamp(20px, 4vw, 70px);
+}
+#card-t {
+  font-size: clamp(25px, 4.8vh, 48px);
+}
+#card-p p {
+  font-size: clamp(18px, 3.2vh, 28px);
+  line-height: 1.34;
+  max-width: 44em;
+  text-wrap: pretty;
+}
+#card-b {
+  min-height: 52px;
+  padding: 7px 34px 11px 18px;
+  font:
+    400 clamp(19px, 3.2vh, 28px) / 1.1 Dela,
+    Impact;
+}
+#card-b:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 -6px 0 var(--gold);
+}
+@media (max-height: 480px) {
+  #cards > .in.in.in {
+    padding: 22px 22px 10px;
+  }
+  #card-p p {
+    font-size: 16px;
+  }
+  #card-b {
+    min-height: 44px;
+  }
 }
 /* two that have become one: they come in from either side of the cut, and what is left is under both */
 #fuse.panel.panel {

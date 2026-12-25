@@ -98,12 +98,20 @@ body[data-big]
     [data-screen='heldwear'],
     [data-screen='dead'],
     [data-screen='ending'],
-    [data-screen='results']
+    [data-screen='results'],
+    [data-screen='shask'],
+    [data-screen='tides'],
+    [data-screen='pack'],
+    [data-screen='road'],
+    [data-screen='upage'],
+    [data-screen='rg'],
+    [data-screen='rt'],
+    [data-screen='plcamp']
   ) {
   #mn-h {
     zoom: var(--ts, 1);
   }
-  :is(#mn-t, .word) {
+  :is(#mn-t, .word, .mslab b, .lastsay > b) {
     zoom: calc(1 / var(--ts, 1));
   }
   .word small {
@@ -484,6 +492,7 @@ button.mtile:focus-visible {
 }
 .mslab > div {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   justify-items: start;
 }

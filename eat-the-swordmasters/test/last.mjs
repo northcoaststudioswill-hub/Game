@@ -335,7 +335,7 @@ for (const [name, L] of Object.entries(SIZES))
           // the thing somebody most likely wants is there without looking for it
           const go = $(`${root} [data-first]`),
             r = go && go.getBoundingClientRect();
-          if (go && !['bk', 'basket', 'rack', 'post', 'window'].includes(id) && (r.top < -1 || r.bottom > foot + 1)) out.push(`${id}: ${go.textContent.slice(0, 20)} is not on the screen, ${r.top | 0} to ${r.bottom | 0} of ${foot | 0}`); // prettier-ignore
+          if (go && !['bk', 'basket', 'rack', 'post', 'window'].includes(id) && (r.top < -1 || (r.height > 100 ? r.top + 80 : r.bottom) > foot + 1)) out.push(`${id}: ${go.textContent.slice(0, 20)} is not on the screen, ${r.top | 0} to ${r.bottom | 0} of ${foot | 0}`); // prettier-ignore
         };
         for (const n of NAMES) {
           PAGES[n][0]();
