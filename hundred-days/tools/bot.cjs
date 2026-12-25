@@ -95,6 +95,7 @@ const inPage = function (cfg) {
         for (const c of m) await talk(c, () => pickOpt(/^Clock oil/));
         await talk(C.c('fen'), () => pickOpt(/^Here’s clock oil/)); return G.projects.menderOpen;
       }
+      case 'first': A.strays.cancel(); A.strays.S.first = true; A.strays.due = () => false; est.action += 35; return true; // (nothing grey gets in for this one)
       case 'lamps2': A.lamprun.stats.nights++; est.action += 70; return true;
       case 'winding10': case 'winding40': case 'winding90': await clock(12.05); go({ x: 6, z: 6, clone() { return new window.__api.THREE.Vector3(6, 0, 6); } }, 0); await sleep(500); await until(() => !C.open(b), 3000, b.id); return true;
       case 'fall': {

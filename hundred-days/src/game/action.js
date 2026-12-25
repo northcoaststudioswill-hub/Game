@@ -2,7 +2,7 @@
  * The action layer: short, urgent moments on top of the calm days. The player can switch it off in
  * the menu ("Action moments"), and the game then plays exactly as it did without it.
  *
- * Each module (rescue.js, lamprun.js, rhythm.js) is a class taking the game, and may define:
+ * Each module (rescue.js, lamprun.js, rhythm.js, strays.js) is a class taking the game, and may define:
  *   update(dt, ctx, camera)      every unpaused frame (real seconds, same ctx as events)
  *   interactables(offer, score)  same contract as errands, projects and stories
  *   newDay(day)                  after the day number changes, however it changed
@@ -18,6 +18,7 @@ import { RescueSprint } from './rescue.js';
 import { LampRun } from './lamprun.js';
 import { Rhythm } from './rhythm.js';
 import { High } from './move/high.js';
+import { Strays } from './strays.js';
 
 const KEY = 'lhd-action';
 
@@ -29,7 +30,7 @@ export class Action {
     this.rescue = new RescueSprint(game);
     this.lamprun = new LampRun(game);
     this.rhythm = new Rhythm(game);
-    this.modules = { rescue: this.rescue, lamprun: this.lamprun, rhythm: this.rhythm, high: (this.high = new High(game)) };
+    this.modules = { rescue: this.rescue, lamprun: this.lamprun, rhythm: this.rhythm, high: (this.high = new High(game)), strays: (this.strays = new Strays(game)) };
     this.owner = null;
   }
   get list() { return Object.values(this.modules); }

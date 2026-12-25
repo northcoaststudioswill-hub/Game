@@ -14,25 +14,18 @@ const ANSWER = (side, yes, wait, no) => (S) => ({ choose: [
 
 export const COURT_BEATS = [
   {
-    id: 'postkey', day: 6, main: true, until: 13, who: 'kesh', spot: 'gauge', hours: [6, 19], label: (S, C) => (C.life > 1 ? 'You’re looking at my key' : 'You wanted to give me something'),
-    short: 'See what Kesh has for you', goal: (S, C) => (C.life > 1 ? 'Kesh Dunmore keeps looking at what’s on your back. They’re at the gauge, on the south side of the Heartwell.' : 'Kesh Dunmore has something of Anselm’s for you. They’re at the gauge, on the south side of the Heartwell.'),
-    scene: [(S, C) => (C.life > 1 ? [
-      ['kesh', 'That’s Anselm’s post-key. That’s his notch. It’s in my cupboard, that key, behind the good plates. I was going to give it to you this morning.', 'Look in the cupboard'],
-      ['kesh', 'I have looked in the cupboard. There’s a long clean mark on the shelf, and no key. …I’ve been burgled by somebody I was about to give a present to.'],
+    id: 'postkey', day: 6, main: true, until: 13, who: 'kesh', spot: 'gauge', hours: [6, 19], label: 'You wanted to see me hold it',
+    short: 'Show Kesh how you hold the key', goal: 'Kesh Dunmore wants a word about how you hold Anselm’s key. They’re at the gauge, on the south side of the Heartwell.',
+    scene: [
+      { do: 'arm' },
+      ['kesh', 'You had it up here, like a broom. Let me see. No. Low. …He never drew it on anybody. He did once hold it, outside The Slack Spring, in a way that people noticed. And everybody went home.', 'Low, like that?'],
+      ['kesh', 'Low’s a question, he said. High’s an answer. You want to be very sure what they asked.'],
       { choose: [
-        ['You gave it to me. A while ago.', [['kesh', 'Did I? When?', 'Today.'], ['-', 'Kesh looks at you the way you’d look at a clock that had just struck thirteen: not cross, only counting back.', '…'], ['kesh', 'Well. I hope I said something sensible.', '“Low’s a question.”'], ['kesh', 'Ha! Yes. I was saving that.']], { keshTold: 'some' }, { trust: { kesh: 2 }, uncanny: 1 }],
-        ['It must have been somebody else’s cupboard.', [['kesh', 'At my age one does start to wonder. You might have let me go on doing it in private.']], { keshTold: 'no' }, { trust: { kesh: -1 } }],
+        ['Sling it on your back.', [['kesh', 'It suits you. I’m sorry to say so. …It’ll wind a person, too. It’s the same square. He said he liked it that it did both.']], { key: 'worn' }, { trust: { kesh: 1 } }],
+        ['I’d rather not need it.', [['kesh', 'So would anybody. Keep it anyway. They’ll be reading out orders in the street before long, Ilse.']], { key: 'borne' }, { trust: { kesh: 1 } }],
       ] },
-    ] : [
-      ['kesh', 'This came with Anselm’s things. It’s been behind my good plates for years. It’s a post-key. There used to be a clock on every corner, and the Post wound them all, going round.', 'It’s four foot long.'],
-      ['kesh', 'They were tall clocks. …It’s got an edge on it, there. He said that was for string.', 'And was it?'],
-      ['kesh', 'He never drew it on anybody. He did once hold it, outside The Slack Spring, in a way that people noticed. Low, like that. And everybody went home. Low’s a question, he said. High’s an answer. You want to be very sure what they asked.'],
-      { choose: [
-        ['Sling it on your back.', [['kesh', 'It suits you. I’m sorry to say so. …It’ll wind a person, too, if it comes to it. It’s the same square. He said he liked it that it did both.']], { key: 'worn' }, { trust: { kesh: 1 } }],
-        ['I’d rather not need it.', [['kesh', 'So would anybody. Take it anyway. They’ll be reading out orders in the street before long, Ilse. I’d like you to have something longer than a pencil.']], { key: 'borne' }, { trust: { kesh: 1 } }],
-      ] },
-    ]), { do: 'arm' }],
-    miss: { key: 'worn' }, missDo: 'arm', missToast: 'There’s a long parcel on your step, tied with red thread. It’s Anselm’s old post-key, from Kesh. “You never came, so it did. Low’s a question. High’s an answer. K.D.”',
+    ],
+    miss: { key: 'worn' }, missDo: 'arm', missToast: 'A note on your step, from Kesh. “You never came, so this did. Low’s a question. High’s an answer. K.D.”',
   },
   /* ---------------------------------------------------------- the twenty-second: three rooms */
   {

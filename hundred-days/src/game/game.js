@@ -39,6 +39,7 @@ import { Action } from './action.js';
 import { Fight } from './fight/index.js';
 import { Wait } from './wait.js';
 import { Low } from './quarter/low.js';
+import { ASK } from './still/lines.js';
 import { Still } from './still/index.js';
 import { Loop } from './loop/index.js';
 import { Guide } from './guide.js';
@@ -56,7 +57,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 10 (C.5)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 11 : day === 50 || day === 100 ? 14 : h >= 22 || h < 5 ? 6 : 11); // Lantern Night and the last one take their time; on others there’s nothing after ten but going to bed. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
+const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 10 : day === 50 || day === 100 ? 14 : h >= 22 || h < 5 ? 6 : 10.5); // Lantern Night and the last one take their time; on others there’s nothing after ten but going to bed. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 18.8;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
@@ -653,11 +654,14 @@ const courierUI = {
 function renderChat(c) {
   const story = nextStory(c, personOf(c));
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
-  const opts = [...G.campaign.options(c, qui), ...G.loop.options(c, qui), ...G.still.options(c, qui).slice(0, 1), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.low.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.high.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...G.fight.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
+  const opts = [...G.campaign.options(c, qui), ...G.loop.options(c, qui), ...G.still.options(c, qui).slice(0, 1), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.low.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.high.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...G.fight.options(c, qui), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust || G.loop.knowsName(c) ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${G.life.says(c) || describe(c.act || parseActivity('wander'))}`;
   G.dialog.name = name; G.dialog.sub = sub;
-  showDialog(name, sub, G.dialog.text, opts.length > 7 ? [...opts.slice(0, 6), opts[opts.length - 1]] : opts);
+  // what there is to do comes first; what one asks anybody is behind one line of its own, when there's something to do
+  const bye = opts.pop(), small = opts.filter((o) => o[0] === ASK), main = opts.filter((o) => o[0] !== ASK).slice(0, 5); small.push(...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]));
+  if (!small.length || !main.length) G.dialog.more = false; const fold = main.length && small.length > 1;
+  showDialog(name, sub, G.dialog.text, fold && G.dialog.more ? [...small.slice(0, 4), ['Back', () => { G.dialog.more = false; renderChat(c); }], bye] : fold ? [...main, ['Ask something else', () => { G.dialog.more = true; renderChat(c); }], bye] : [...main, ...small.slice(0, 4), bye]);
   if (c.trust === 1) G.dialog.introduced = true;
 }
 function tell(c, story) {

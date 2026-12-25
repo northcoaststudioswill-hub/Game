@@ -53,8 +53,8 @@ export const DAYS = {
 };
 export const CAMPAIGN_DAYS = Object.keys(DAYS).map(Number);
 
-export const COLD_OPEN = ['The Commons Post', 'Day 1 · seven in the morning', 'The Post closed last night, for good. You’d swept up. You’d hung up your whistle. And there, at the back of the top shelf, was one parcel.<br><br>It’s about the size of a loaf. The label says <b>Kesh Dunmore, at the Heartwell</b>, and across it, in red: <b>HELD. INSUFFICIENT POSTAGE.</b> The date stamp is forty-one years old.<br><br>You are Ilse Varrow. You were a courier until yesterday. You have never lost a letter, and you’re not going to start with somebody else’s.', 'One more, then'];
-export const NEEDLE = ['The needle', 'The first day', 'The needle on the Heartwell has sat at FULL since before you were born. Everybody took that for good news.<br><br>It drops. It goes down past a thousand, past five hundred, without a sound, and stops with a click that you feel in your teeth.<br><br>The dial is marked in days. Nobody had ever needed to know that.<br><br><b>One hundred.</b>', 'Look round'];
+export const COLD_OPEN = ['The Commons Post', 'Day 1 · seven in the morning', 'The Post closed last night, for good. There was one parcel left, at the back of the top shelf.<br><br>It says <b>Kesh Dunmore, at the Heartwell</b>, and across it, in red: <b>HELD. INSUFFICIENT POSTAGE.</b> The stamp is forty-one years old.<br><br>You’re Ilse Varrow. You’ve never lost a letter, and you’re not going to start with somebody else’s.', 'One more, then'];
+export const NEEDLE = ['The needle', 'The first day', 'The needle on the Heartwell has sat at FULL since before you were born.<br><br>It drops. It goes past a thousand, past five hundred, without a sound, and stops with a click that you feel in your teeth. The dial is marked in days. Nobody had ever needed to know that.<br><br><b>One hundred.</b>', 'Look round'];
 
 const three = (S) => S.policy || 'list';
 
@@ -65,9 +65,8 @@ export const BEATS = [
     short: 'Take the parcel to Kesh', goal: 'Take the last parcel to Kesh Dunmore, at the Heartwell in the middle of the plaza.',
     scene: [
       { do: 'give' },
-      ['kesh', 'For me? Nobody sends me anything. Put it — no, I’ll have it from your hand. Forty-one years late. How much was owing on it?', 'A ha’penny.'],
-      ['kesh', 'A ha’penny. …I know this writing. He’s been gone since the year of the plums and he still can’t do a K.', 'Aren’t you going to open it?'],
-      ['kesh', 'Not this minute. I’ve a feeling it’s the sort of letter that has been right for a very long time, and it can stay right until —', 'Until?'],
+      ['kesh', 'For me? Nobody sends me anything. Forty-one years late! How much was owing on it?', 'A ha’penny.'],
+      ['kesh', 'A ha’penny. …I know this writing. No, I’ll not open it this minute. It’s been right for a very long time, that letter, and it can stay right until —', 'Until?'],
       ['-', 'Behind you, the Heartwell misses a beat.', 'Turn round'],
       { do: 'needle' },
     ],
@@ -76,35 +75,45 @@ export const BEATS = [
     id: 'keep', day: 1, main: true, until: 3, when: (S) => !S.missed?.parcel, after: ['parcel'], who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'What happens now?',
     short: 'Ask Kesh what happens now', goal: 'Ask Kesh Dunmore what happens now.',
     scene: [
-      ['kesh', 'Fourteen seconds to the turn. It’s been slow for years. I told myself it was me.', 'Can it be stopped?'],
-      ['kesh', 'I should think it’ll do that by itself. …Look at them. A whole plaza, and not one of them saying a word to another. What have you got in that bag?', 'Nothing. The Post’s closed.'],
-      ['kesh', 'Is it? Well. Every one of those people has something to say to somebody, and a hundred days to go on not saying it. I’d call that a full bag.', 'I’m not a courier any more.'],
-      ['kesh', 'You brought me this. Start with whoever’s holding an envelope and looking at their shoes.'],
+      ['kesh', 'Fourteen seconds to the turn. It’s been slow for years. I told myself it was me.', 'Who are those people, by Quill?'],
+      ['kesh', 'What people? …Oh. They’ve no colour. That’s OUT there, that is, that’s on the hills. It’s never been let in.'],
+      (S, C) => (C.life > 1 ? { choose: [
+        ['Draw the key.', [['kesh', 'Here, take my — where’s my stick? That’s my stick! It was by my chair!', 'You gave it to me. A while ago.'], ['kesh', 'Did I? When?', 'Today.'], ['-', 'Kesh looks at you the way you’d look at a clock that had just struck thirteen: not cross, only counting back.']], { keshTold: 'some' }, { trust: { kesh: 2 }, uncanny: 1 }],
+        ['Draw the key, and say nothing.', [['kesh', 'Here, take my stick. …Where’s my stick? At my age one does start to wonder. GO ON, then!']], { keshTold: 'no' }, {}],
+      ] } : null),
+      (S, C) => (C.life > 1 ? null : ['kesh', 'Here. Take my stick.', 'It’s four foot of iron.']),
+      (S, C) => (C.life > 1 ? null : ['kesh', 'It’s Anselm’s post-key. The Post used to wind the corner clocks with it. It’s got an edge on it, there. He said that was for string. Go ON!', 'Run']),
+      { do: 'arm' }, { do: 'go' },
+    ],
+    missDo: 'arm',
+  },
+  {
+    id: 'first', day: 1, main: true, only: true, after: ['keep'], skip: (S, C) => !C.G.action.enabled || C.G.day > 1, test: (S, C) => !C.G.action.strays || !!C.G.action.strays.S.first,
+    short: 'Keep it off Quill', goal: 'Get to Quill before they do.', pos: (S, C) => C.G.action.strays?.cur?.pos || C.c('quill')?.pos,
+  },
+  {
+    id: 'count', day: 1, main: true, teach: true, until: 3, after: ['keep'], who: 'quill', spot: 'gauge', hours: [6, 19.5], label: 'Are you all right?', when: (S, C) => !!S.done.first || !!S.missed?.first || C.G.day > 1,
+    short: 'See to Quill', goal: 'See if Quill Dunmore’s all right. They’re by the gauge, on the south side of the Heartwell.',
+    scene: [
+      ['quill', 'I was only counting. It says a hundred. I’ve looked four times and it keeps on saying it. And then there was a QUEUE.', 'It’s gone now.'],
+      ['quill', 'Everybody’s being very calm at me. Are you being calm at me?'],
+      { choose: [
+        ['I’m being calm at myself.', [['quill', 'Oh. Is it working?', 'Not very.']], { count: 'honest' }, { trust: { quill: 1 } }],
+        ['It’ll be all right.', [['quill', 'That’s the voice. That’s the one everybody’s doing.']], { count: 'voice' }],
+        ['A hundred’s a lot, if you say them one at a time.', [['-', 'Quill tries it, under their breath. You get as far as eleven together.', '…'], ['quill', '…It is, actually.']], { count: 'said' }, { trust: { quill: 1 } }],
+      ] },
+      ['quill', 'You’ve still got the bag on. There’s people who’ve been holding envelopes since breakfast, and looking at their shoes. You could ask them. I would, if I’d got a bag.'],
+      { do: 'gauge' },
     ],
   },
   {
-    id: 'round', day: 1, main: true, until: 3, after: ['keep'],
+    id: 'round', day: 1, main: true, until: 3, after: ['count'],
     short: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel' : 'Find someone with something to send'), goal: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel. Follow the arrow.' : 'Find someone with an envelope over their head, and take what they’re sending.'),
     pos: (S, C) => C.parcelPos(), test: (S, C) => C.G.courier.delivered > 0,
     done: 'One parcel. It’s a start.',
   },
   {
-    id: 'count', day: 1, main: true, teach: true, until: 3, after: ['round'], who: 'quill', spot: 'gauge', hours: [6, 19.5], label: 'What are you counting?',
-    short: 'See what Quill is counting', goal: 'Quill Dunmore is at the gauge, on the south side of the Heartwell, with a pencil.',
-    scene: [
-      ['quill', 'I’m checking it. It says a hundred. I’ve looked four times and it keeps on saying it.', 'Did you think it would change its mind?'],
-      ['quill', 'It did this morning. …Everybody’s being very calm at me. Are you being calm at me?'],
-      { choose: [
-        ['I’m being calm at myself.', [['quill', 'Oh. Is it working?', 'Not very.'], ['quill', 'All right. Then you can stand here.']], { count: 'honest' }, { trust: { quill: 1 } }],
-        ['It’ll be all right.', [['quill', 'That’s the voice. That’s the one everybody’s doing.']], { count: 'voice' }],
-        ['A hundred’s a lot, if you say them one at a time.', [['-', 'Quill tries it, under their breath. You get as far as eleven together.', '…'], ['quill', '…It is, actually.']], { count: 'said' }, { trust: { quill: 1 } }],
-      ] },
-      ['quill', 'You can read it yourself. The needle’s the days, and underneath it says how far anybody can be wound. Kesh says a keeper looks twice a day, and never when people are watching.'],
-      { do: 'gauge' },
-    ],
-  },
-  {
-    id: 'steps', day: 1, main: true, knock: true, after: ['count'], who: 'rosamund', spot: 'home', hours: [17.5, 23], label: 'Are you looking for someone?', soon: 'the night watch comes round',
+    id: 'steps', day: 1, main: true, knock: true, after: ['round'], who: 'rosamund', spot: 'home', hours: [17.5, 23], label: 'Are you looking for someone?', soon: 'the night watch comes round',
     short: 'Go home. Someone’s trying the doors', goal: 'It’s getting dark. Somebody’s going along Rookery Row, trying all the door handles. Go home, and see who.',
     scene: [
       ['rosamund', 'Only the handles. It’s what I do. Nine years, and tonight’s the first night they’ve all been unlocked.', 'All of them?'],

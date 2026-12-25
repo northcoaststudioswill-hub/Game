@@ -127,7 +127,7 @@ export class High {
     if (this.at_work) G.hour = Math.min(G.hour, 23.85); // midnight waits for whoever is on a roof
     if (this.run && !G.dialog) { if (!G.fadeTo) this.run.update?.(dt, ctx); } else if (!this.run) this._bird(dt, ctx);
     if (!G.dialog && !G.fadeTo) { this.surge.update(dt, ctx); this.chase.update(dt, ctx); }
-    const r = this.run; const m = r?.mark; this.mark.visible = !!m; if (m) { this.mark.position.copy(m).setY(m.y + 1.5 + 0.06 * Math.sin(this.t * 3)); G.arrows.put('high', 'goal', this.mark.position, r.name || ''); }
+    const r = this.run; const m = r?.mark; const hush = !!r?.perch && !!G.action?.strays?.cur; this.mark.visible = !!m && !hush; if (m && !hush) { this.mark.position.copy(m).setY(m.y + 1.5 + 0.06 * Math.sin(this.t * 3)); G.arrows.put('high', 'goal', this.mark.position, r.name || ''); }
   }
   /** Something with a clock on it is under way (the bird keeps no hours). */
   get at_work() { return !!this.run && !this.run.perch; }

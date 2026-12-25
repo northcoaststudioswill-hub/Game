@@ -451,6 +451,7 @@ export class Campaign {
     if (n.do === 'gauge') G.guide.note('gauge');
     if (n.do === 'race') { const c = this.run.c; this._endScene(); G.closeDialog(); G.errands.dare(c, n.to); return true; }
     if (n.do === 'high') { this._endScene(); G.closeDialog(); G.high.begin(n.id, b.id); return true; }
+    if (n.do === 'go') { this._endScene(); G.closeDialog(); return true; } // off she runs
     if (n.do === 'needle') { this._endScene(); G.closeDialog(); this._needle(); return true; }
     if (n.do === 'bridge') { this._endScene(); G.closeDialog(); G.low.lowerBridge(); return true; }
     if (n.do === 'midnight') { this._endScene(); G.closeDialog(); G.fadeOut(() => { G.hour = 23.97; G.player.state = 'free'; }); return true; }
@@ -532,6 +533,8 @@ export class Campaign {
   rest(carried) {
     if (!carried && this.knock()) return;
     const G = this.G, S = this.S, day = G.day, h = G.hour, next = nextDayAfter(day), early = h > 5 && h < 17.5;
+    // in the small hours of a day that hasn't begun: it's still to come, and nothing of it is over
+    if (h < 5 && CAMPAIGN_DAYS.includes(day) && !passBy.has(day)) { const L = G.rooms.letter(true); G.ui.night.show({ title: 'Good night', aside: `Gone ${h < 1 ? 'midnight' : clock(Math.floor(h))}. The kettle, the chair, the other chair.`, html: L ? `<p class="letter"><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small>${L[1]}</p>` : '', opts: [['Sleep until morning', () => { G.closeDialog(); G.sleep(false); }], ['Not yet', () => G.closeDialog()]] }); return; }
     const main = this.current().filter((b) => b.main && !this._idle(b)), left = main.filter((b) => lastDay(b) === day), later = main.filter((b) => lastDay(b) > day);
     const now = main.filter((b) => (b.day === day || lastDay(b) === day) && (day <= 4 || lastDay(b) < next) && (!b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1])));
     if (early && h < 15 && now.length && G.player.energy > 0.2) { G.toast(`Not yet. ${this.goalOf(now[0])}`); return; }

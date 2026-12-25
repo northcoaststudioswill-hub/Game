@@ -105,7 +105,7 @@ const inPage = function (cfg) {
       if (G.ended || G.fadeTo || P.state === 'collapsed') { rest(); return 'over'; }
       if (P.state === 'seated') { rest(); yield* press(1); yield* wait(0.3); continue; }
       if (P.state !== 'free') { stick(0, 0); yield; if (now() - t0 > max) return 'time'; continue; }
-      if (!calm && A.rescue.cur && wantsRescue()) { rest(); return 'rescue'; }
+      if (!calm && (A.rescue.cur && wantsRescue() || wantsStray())) { rest(); return 'rescue'; }
       if (now() > seen) { seen = now() + M().react; const q = spotOf(target); if (!q) { rest(); return 'lost'; } goal.copy(q); wob = gauss() * M().aim; }
       if (done?.()) { rest(); return 'ok'; }
       if (roomOf(goal) !== roomOf(P.pos)) { rest(); const r = yield* door(goal); if (r !== 'ok') return r; rp = 0; stuckAt.copy(P.pos); stuckT = now(); continue; }
@@ -145,6 +145,9 @@ const inPage = function (cfg) {
     yield* wait(MODE.react); return ok ? 'ok' : 'stuck';
   }
   const M = () => MODE;
+  const strayed = new Map(); function wantsStray() { const r = A.strays?.cur; if (!r || G.fight.busy) return false; if (!strayed.has(G.day)) strayed.set(G.day, G.day === 1 || rnd() < MODE.rescue); return strayed.get(G.day); }
+  /** Something grey, after somebody: get there first. */
+  function* stray() { const t0 = now(), r = A.strays.cur; note('stray', `${r.kind} after ${r.c.name}, ${flat(r.pos, P.pos).toFixed(0)} m, ${r.left.toFixed(0)} s`); strayGo = true; yield* go(r.prey, { reach: 1.2, max: 40, calm: true, done: () => A.strays.cur !== r || G.fight.busy }); strayGo = false; yield* wait(1.2); const l = A.strays.S.log.at(-1); note('stray', `${l?.how} ${l?.kind || ''} in ${(now() - t0).toFixed(0)} s; ${G.fight.last ? `${G.fight.last.turns} of ${G.fight.last.from} turns left` : ''}`); return 'ok'; } let strayGo = false; void strayGo;
   const rescued = new Map();
   function wantsRescue() { const c = A.rescue.cur?.c; if (!c) return false; const k = G.day + c.dna.id; if (!rescued.has(k)) rescued.set(k, rnd() < MODE.rescue || C.goal().beat === 'fall'); return rescued.get(k); }
 
@@ -301,7 +304,7 @@ const inPage = function (cfg) {
   function* say(re) {
     const d = G.dialog; if (!d?.opts) return false;
     const i = d.opts.findIndex((o) => (re instanceof RegExp ? re.test(label(o)) : label(o) === re));
-    if (i < 0) return false;
+    if (i < 0) { const k = d.opts.findIndex((o) => /^Ask something else/.test(label(o))); if (k < 0) return false; yield* choose(k); yield* wait(0.12); return yield* say(re); }
     const want = label(d.opts[i]); yield* choose(i); yield* wait(0.12); if (G.dialog) yield* read(); return want;
   }
   const gaveUp = new Map();
@@ -333,6 +336,7 @@ const inPage = function (cfg) {
     if (b.scene && b.place) { const r = yield* use(C.spot(b.place).pos, b.label); if (r !== 'ok') return r; yield* scene(); if (C.away) yield* errandOf(b); yield* leave(); yield* settle(); return 'ok'; }
     const S = C.S;
     switch (b.id) {
+      case 'first': { if (A.strays.cur) return yield* stray(); yield* wait(0.5); return 'ok'; }
       case 'round': { const j = G.courier.carrying()[0]; return yield* (j ? deliver(j) : parcel()); }
       case 'table': return yield* sort();
       case 'crate': return yield* crate();
@@ -492,7 +496,7 @@ const inPage = function (cfg) {
         const q = by(e.from); if (q.state !== 'seated') continue;
         const s = G.world.stations.filter((x) => x.kind === 'seat' && !x.occupant && flat(x.pos, q.pos) < 3).sort((a, b) => flat(a.pos, q.pos) - flat(b.pos, q.pos))[0]; if (!s && !G.wait) { fail(e.id, 'company: no seat'); return 'fail'; }
         const r = yield* (G.wait ? use(q, /^Keep .* company/) : use(s.approach, /^Sit/)); if (r !== 'ok') { fail(e.id, `company: ${r}`); return r; }
-        const t = now() + 20; while (now() < t && e.state === 'active' && !G.dialog && !(A.rescue.cur && wantsRescue())) yield; if (P.state === 'seated') yield* press(1); yield* wait(1); if (e.state === 'active') fail(e.id, 'company: not done after 20 s'); return 'ok';
+        const t = now() + 20; while (now() < t && e.state === 'active' && !G.dialog && !(A.rescue.cur && wantsRescue()) && !wantsStray()) yield; if (P.state === 'seated') yield* press(1); yield* wait(1); if (e.state === 'active') fail(e.id, 'company: not done after 20 s'); return 'ok';
       }
     }
     if (D.errands >= MODE.errands) return 'later';
@@ -557,7 +561,7 @@ const inPage = function (cfg) {
     const s = G.world.stations.filter((x) => x.group === 'stool' && !x.occupant).sort((a, b) => flat(a.approach, P.pos) - flat(b.approach, P.pos))[0]; if (!s || P.rationed) return 'later';
     const r = yield* use(s.approach, 'Sit and draw wind'); if (r !== 'ok') return r;
     const t0 = now(); D.winds++; yield* wait(1);
-    while ((P.state === 'seated' || P.state === 'sitdown' || P.state === 'turnToSeat') && P.energy < P.cap(G.reserveNow()) * upTo && now() - t0 < 60 && !(A.rescue.cur && wantsRescue()) && !G.dialog) yield;
+    while ((P.state === 'seated' || P.state === 'sitdown' || P.state === 'turnToSeat') && P.energy < P.cap(G.reserveNow()) * upTo && now() - t0 < 60 && !(A.rescue.cur && wantsRescue()) && !wantsStray() && !G.dialog) yield;
     D.winding += now() - t0; if (P.state === 'seated') yield* press(1); yield* wait(0.8); return 'ok';
   }
   /** Let the time go by until an hour: from a bench, or at home. */
@@ -585,7 +589,7 @@ const inPage = function (cfg) {
     const it = G.waitOption?.(P); // set by the game if there is a way to pass the time
     idle = true;
     if (cfg.wait === 'bench') { /* reserved */ }
-    while (!until() && !G.dialog && !G.fadeTo && !G.ended && !(A.rescue.cur && wantsRescue()) && now() - t0 < 240 && P.energy > 0.12) yield;
+    while (!until() && !G.dialog && !G.fadeTo && !G.ended && !(A.rescue.cur && wantsRescue()) && !wantsStray() && now() - t0 < 240 && P.energy > 0.12) yield;
     idle = false; note('idle', `${(now() - t0).toFixed(0)} s, ${h0.toFixed(1)}h to ${G.hour.toFixed(1)}h: ${why}`);
   }
   const early = () => !G.wait && G.hour > 5 && G.hour < (C.busyDay ? 17.5 : 15) && P.energy > 0.3;
@@ -614,6 +618,7 @@ const inPage = function (cfg) {
       if (G.dialog) { if (G.dialog.panel || C.run) yield* scene(); else yield* leave(); continue; }
       if (G.fadeTo || P.state === 'collapsed') continue;
       if (P.state === 'seated' && !A.rescue.cur) yield* press(1);
+      if (wantsStray()) { yield* T('stray', stray()); continue; }
       if (A.rescue.cur && wantsRescue()) { yield* T('rescue', rescue()); continue; }
       const cap = P.cap(G.reserveNow());
       if (P.energy < 0.3 && !P.rationed && cap > P.energy + 0.12) { const r = yield* T('wind', wind()); if (r === 'ok') continue; }
@@ -732,7 +737,7 @@ const inPage = function (cfg) {
     D = null; if (!G.ended) break; { let q = 0; while (document.querySelector('#ending').hidden && q++ < 900) yield; yield* wait(6); const o = G.loop.lives[G.loop.lives.length - 1]; if (o) L.push(`LIFE ${o.life} over on day ${o.day}: ${o.ending}, side ${o.side}, ${o.min} min by the game’s clock, lost ${o.lost.map((x) => x.k + (x.still ? '*' : '')).join(' ') || 'nobody'}; ${o.turns.length} turns; knows ${Object.keys(G.loop.D.know).join(' ')}`); L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + document.querySelector('#endText').textContent.replace(/^/gm, '  ')); }
       if (life + 1 >= cfg.lives) break;
       // the page is read, and A wakes her
-      yield* wait(document.querySelector('#endText').textContent.length / MODE.cps * 0.6); let k = 0; while (G.ended && k++ < 6) { yield* press(0); yield* wait(1); } raced = 0; gaveUp.clear(); asked.clear(); poked.clear(); sorted.clear(); rescued.clear();
+      yield* wait(document.querySelector('#endText').textContent.length / MODE.cps * 0.6); let k = 0; while (G.ended && k++ < 6) { yield* press(0); yield* wait(1); } raced = 0; gaveUp.clear(); asked.clear(); poked.clear(); sorted.clear(); rescued.clear(); strayed.clear();
     }
   }
   function* capersOnly() {
