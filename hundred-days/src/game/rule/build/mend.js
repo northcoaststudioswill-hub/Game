@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { F, tint } from '../../city/kit.js';
 import { GANTRY, SAW, STREET, WARD, facing, inStreet, polar } from '../layout.js';
-import { C, E, PI, arc, benches, cloth, hang, lamp, paint, patch, rope, sail, spar, stripe, timber, wood } from './shapes.js';
+import { C, E, PI, SWEPT, arc, benches, cloth, hang, lamp, paint, patch, rope, sail, spar, stripe, timber, wood } from './shapes.js';
 
 const RAW = wood(C.raw, 0.85), PINE = wood(C.pine, 0.85), DARK = wood('#8c6238', 0.85), HOSE = tint(F.copper, '#b5673a', { r: 0.45, m: 0.5 }), IRON = F.iron;
 const vec = (a) => new THREE.Vector3(...a);
@@ -53,7 +53,7 @@ export function cot(k, i, used) {
 }
 export function sawhorse(k) { for (const s of [-1, 1]) { for (const q of [-1, 1]) timber(k, [s * 0.55, 0, q * 0.3], [s * 0.5, 0.72, q * 0.05], 0.065, RAW); } k.use(RAW); k.box(0, 0.75, 0, 1.4, 0.1, 0.12, 'lrtbfk'); }
 /** Boards on the ground, laid end to end by somebody who meant to come back and straighten them. */
-function boards(k, pts, w = 0.62) { for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(x1 - x0, z1 - z0); k.at((x0 + x1) / 2, 0, (z0 + z1) / 2, yaw + (i % 2 ? 0.03 : -0.025), () => { for (const s of [-1, 1]) { k.use(s > 0 === (i % 2 > 0) ? RAW : PINE); k.with({ cast: false }, () => k.box(s * w * 0.26, 0.03 + (s > 0 ? 0.006 : 0), 0, w * 0.48, 0.05, L * 0.97, 'lrtfk')); } }); } }
+function boards(k, pts, w = 0.62) { for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(x1 - x0, z1 - z0); k.at((x0 + x1) / 2, 0, (z0 + z1) / 2, yaw + (i % 2 ? 0.03 : -0.025), () => { for (const s of [-1, 1]) { k.use(wood(s > 0 === (i % 2 > 0) ? C.raw : C.pine, SWEPT)); k.with({ cast: false }, () => k.box(s * w * 0.26, 0.03 + (s > 0 ? 0.006 : 0), 0, w * 0.48, 0.05, L * 0.97, 'lrtfk')); } }); } }
 function stack(k, n = 9, L = 2.4) { for (let i = 0; i < n; i++) { k.use(i % 3 ? RAW : PINE); const row = Math.floor(i / 4); k.at((i % 4 - 1.5) * 0.24 + (row % 2) * 0.1, 0.09 + row * 0.12, (i % 3 - 1) * 0.07, (i % 5 - 2) * 0.012, () => k.box(0, 0, 0, 0.21, 0.1, L, 'lrtfk')); } }
 function barrow(k) { k.use(tint(F.plank, C.raw)); k.at(0, 0.48, 0, 0, () => k.box(0, 0, 0, 0.6, 0.28, 0.8, 'lrbfk'), 0.12); k.use(tint(F.soil, C.dust)); k.box(0, 0.58, 0, 0.52, 0.05, 0.7, 't'); for (const s of [-1, 1]) timber(k, [s * 0.27, 0.34, 0.75], [s * 0.3, 0.55, -1.0], 0.05, DARK); k.use(IRON); k.at(0, 0.24, 0.72, E, () => { k.ring(0.23, 0.035, 14, 4); k.box(0, 0, 0, 0.44, 0.04, 0.04, 'tbfk'); k.box(0, 0, 0, 0.04, 0.44, 0.04, 'lrfk'); }); for (const s of [-1, 1]) timber(k, [s * 0.22, 0, -0.4], [s * 0.22, 0.4, -0.36], 0.05, DARK); }
 
@@ -89,7 +89,7 @@ export function mend(T, { stage, last, only }) {
 
   /* ---------------- hoses ---------------- */
   out.push({ id: 'hoses', x: 0, z: 0, reach: 16, draw: (k) => {
-    hose(k, ringPts(14.35, 0.16, 6.1, 0.07, 64), 0.06, 8); hose(k, [[3.2, 0.5, -0.75], [3.9, 0.1, -0.95], [5.6, 0.07, -1.5], [8.6, 0.07, -1.9], [11.5, 0.07, -0.95], [14.3, 0.07, -1.7], [18.4, 0.07, -2.3], [44, 0.07, -2.4]], 0.06, 2); hose(k, [[-3.2, 0.5, 0.8], [-3.9, 0.1, 1.2], [-7.6, 0.07, 1.6], [-14.3, 0.07, 2.1], [-20, 0.07, 2.35], [-45.4, 0.07, 2.4]], 0.06, 2); hose(k, [[0.8, 0.5, 3.2], [1.2, 0.1, 4.0], [1.9, 0.07, 8.9], [2.0, 0.07, 14.3], [2.35, 0.07, 20], [2.4, 0.07, 44]], 0.06, 2); hose(k, [[-0.8, 0.5, -3.2], [-1.2, 0.1, -4.0], [-1.7, 0.07, -9], [-2.3, 0.07, -20], [-2.4, 0.07, -44]], 0.06, 2);
+    hose(k, ringPts(14.35, 0.16, 6.1, 0.07, 44), 0.06, 6); hose(k, [[3.2, 0.5, -0.75], [3.9, 0.1, -0.95], [5.6, 0.07, -1.5], [8.6, 0.07, -1.9], [11.5, 0.07, -0.95], [14.3, 0.07, -1.7], [18.4, 0.07, -2.3], [44, 0.07, -2.4]], 0.06, 2); hose(k, [[-3.2, 0.5, 0.8], [-3.9, 0.1, 1.2], [-7.6, 0.07, 1.6], [-14.3, 0.07, 2.1], [-20, 0.07, 2.35], [-45.4, 0.07, 2.4]], 0.06, 2); hose(k, [[0.8, 0.5, 3.2], [1.2, 0.1, 4.0], [1.9, 0.07, 8.9], [2.0, 0.07, 14.3], [2.35, 0.07, 20], [2.4, 0.07, 44]], 0.06, 2); hose(k, [[-0.8, 0.5, -3.2], [-1.2, 0.1, -4.0], [-1.7, 0.07, -9], [-2.3, 0.07, -20], [-2.4, 0.07, -44]], 0.06, 2);
   } });
 
   /* ---------------- scaffolds, and the way up ---------------- */
