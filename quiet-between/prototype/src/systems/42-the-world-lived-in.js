@@ -3,14 +3,14 @@
 // working screens, Harbor's real ground and sea, and windows that look out on something.
 const WRNG = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(MISSION.length * 7331 + 101);
 const wr = (a, b) => a + WRNG() * (b - a);
-// merge indexed geometries (position + normal) into one draw call
+// merge indexed geometries (position + normal, and their colours if every piece has them) into one draw call
 function mergeGeos(list) {
   let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni); let vo = 0, io = 0;
-  for (const g of list) { const p = g.attributes.position, n = g.attributes.normal; pos.set(p.array, vo * 3); if (n) nor.set(n.array, vo * 3);
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni), col = list.length && list.every(g => g.attributes.color && g.attributes.color.itemSize === 3) ? new Float32Array(nv * 3) : null; let vo = 0, io = 0;
+  for (const g of list) { const p = g.attributes.position, n = g.attributes.normal; pos.set(p.array, vo * 3); if (n) nor.set(n.array, vo * 3); if (col) col.set(g.attributes.color.array, vo * 3);
     if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo; io += a.length; } else { for (let i = 0; i < p.count; i++) idx[io + i] = vo + i; io += p.count; }
     vo += p.count; g.dispose(); }
-  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); m.setIndex(new THREE.BufferAttribute(idx, 1)); return m;
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); if (col) m.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.setIndex(new THREE.BufferAttribute(idx, 1)); return m;
 }
 const bakeGeo = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)); g.applyMatrix4(m); return g; };
 
@@ -258,7 +258,7 @@ if (HB && !LD) {
   // outcrops: weathered stone shouldered out of the dunes, a few in clusters near the site's edge
   const N = COARSE ? 60 : 110, im = new THREE.InstancedMesh(lumpGeo(3, .32, 11), new THREE.MeshStandardMaterial({ color: 0x6a5c44, roughness: .95, metalness: .05 }), N);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let k = 0;
-  for (let t = 0; t < N * 6 && k < N; t++) { const x = wr(-300, 300), z = wr(-380, 260), d = Math.max(PB.x0 - x, x - PB.x1, PB.z0 - z, z - PB.z1); if (d < 3 || (HL && x > 18)) continue;
+  for (let t = 0; t < N * 6 && k < N; t++) { const x = wr(-300, 300), z = wr(-380, 260), d = Math.max(PB.x0 - x, x - PB.x1, PB.z0 - z, z - PB.z1); if (d < 3 || (HL && x > 18) || x > -18 && x < 12 && z > 0 && z < 21 /* where the landing is filmed from */) continue;
     const big = d > 25 && WRNG() < .3, s = big ? wr(4, 12) : wr(.6, 3); m4.compose(new THREE.Vector3(x, hgt(x, z) + s * .15, z), q.setFromEuler(e.set(wr(-.3, .3), wr(0, 6), wr(-.3, .3))), new THREE.Vector3(s * wr(.8, 1.6), s * wr(.45, .9), s * wr(.8, 1.4))); im.setMatrixAt(k++, m4); }
   im.count = k; im.castShadow = true; im.receiveShadow = true; scene.add(im);
 }

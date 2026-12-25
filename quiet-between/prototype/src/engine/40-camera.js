@@ -16,11 +16,19 @@ function camClear() {
     if (h.camHid) { if (off || d > 1.02 * sc || !inY) { h.camHid = false; h.root.children[0].visible = true; } }
     else if (!off && inY && d < .86 * sc && h.root.visible) { h.camHid = true; h.root.children[0].visible = false; } }
 }
+// every site scatters its own wreckage, so the pad camera looks before it settles: the first of these places with nothing solid close in front of the lens
+function padClear(tp, lk) {
+  const r = new THREE.Raycaster(), c = new THREE.PerspectiveCamera(camera.fov, camera.aspect, .1, 50), o = new THREE.Vector3(), v = new THREE.Vector2(), L = []; r.far = 7.5; r.camera = c; r.layers.enableAll();
+  scene.traverseVisible(m => { if (m.isMesh && !m.isSkinnedMesh && !m.material.transparent && !(HBS.skiff && (m === HBS.skiff || m.parent === HBS.skiff))) L.push(m); });
+  let best = null, most = 1e9; for (const q of [[0, 0, 0], [-1.6, .2, .4], [0, 1.5, .6], [1.8, .3, 0], [-1.6, 1.8, 1.4], [-3, 1, -1], [0, 3, 1.5]]) { c.position.copy(tp).add(o.fromArray(q)); c.lookAt(lk); c.updateMatrixWorld(); let n = 0; for (const p of [[-.8, .1], [-.4, .3], [0, 0], [.4, .3], [.8, .1], [.6, -.25], [.1, .6]]) { r.setFromCamera(v.set(...p), c); if (r.intersectObjects(L, false).length) n++; } if (n < most) { most = n; best = q; } if (!n) break; }
+  return new THREE.Vector3(...best); }
 function camStep(dt) {
   if (HB && HBS.finale) { camera.position.set(...HBS.finale.p); camera.lookAt(...HBS.finale.l); applyShake(dt); return; } // the end of the Exile, above the weather
   if (HB && !CO && HBS.skiff && ((HBS.dropT !== undefined && !HBS.landed) || HBS.liftT > .5)) {
-    // the skiff coming down or going up: pull back and watch it
-    const sk = HBS.skiff.position, tp = new THREE.Vector3(sk.x + 8, Math.max(3.5, sk.y * .5 + 3), sk.z - 9), lk = new THREE.Vector3(sk.x, sk.y + 1, sk.z);
+    // the skiff coming down or going up, from low on the seaward side of the pad, so what's behind it is the place she's come to
+    const sk = HBS.skiff.position, tall = innerWidth < innerHeight, up = HBS.liftT > .5, e = HBS.dropT === undefined || up ? 0 : 1 - Math.min(1, HBS.dropT / HBS.dropD), tp = tall ? new THREE.Vector3(-6.6, 1.7, 14.6) : new THREE.Vector3(-2 - e * 1.6, 1.55 + e * .9, 11.9 + e * .8), lk = new THREE.Vector3(lerp(tall ? -7.4 : -5.6, sk.x, up ? .5 : .3), 2.5 + sk.y * (up ? .8 : .36), -6);
+    if (!HBS.padCam || up && !HBS.padCam.up) { HBS.padCam = padClear(tp, new THREE.Vector3(lk.x, 3, -6)); HBS.padCam.up = up; } tp.add(HBS.padCam);
+    if (e > .97) { camPos.copy(tp); camLook.copy(lk); }
     camPos.lerp(tp, 1 - Math.exp(-4 * dt)); camLook.lerp(lk, 1 - Math.exp(-6 * dt)); camera.position.copy(camPos); camera.lookAt(camLook); applyShake(dt); return;
   }
   if (G.photo) { camera.position.set(...G.photo.p); camera.lookAt(...G.photo.l); return; }

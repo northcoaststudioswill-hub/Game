@@ -140,7 +140,7 @@ function atmoTick(dt) {
   if (!HB) return;
   const S = HBS, cam = camera.position;
   // coming down: blue-white sky first, curdling to yellow as the skiff drops through the haze
-  let hi = 0; if (S.dropT !== undefined) { ATMO.dT = (ATMO.dT || 0) + dt; hi = 1 - clamp(ATMO.dT / 6, 0, 1); }
+  let hi = 0; if (S.dropT !== undefined) { ATMO.dT = (ATMO.dT || 0) + dt; hi = .6 * (1 - clamp(ATMO.dT / 3.4, 0, 1)); } // the camera's already on the ground, so only the last of the high air
   if (S.liftT !== undefined && S.liftT > 0) hi = Math.max(hi, clamp((S.liftT - .5) / 3, 0, 1));
   const U = ATMO.sky.material.uniforms; ATMO.sky.position.copy(cam);
   const storm = typeof EVS !== 'undefined' && EVS.stormT > 0 ? 1 : 0;
@@ -282,8 +282,8 @@ if (HB) MH.world = dt => {
     if (!S.beats.bank) { S.beats.bank = 1; say('Into the skiff. My shoulders thank me. My filter thanks me. Sealer would charge me for the thanks.'); } }
   if (S.lastLoad !== S.load) { S.lastLoad = S.load; $('haul').hidden = false; $('haulbar').style.width = Math.min(100, S.load / haulCap() * 100) + '%'; $('haullbl').textContent = `HAUL · ${S.load} / ${haulCap()} KG`; }
   // the drop: the skiff comes down out of the cloud and she steps off
-  if (S.dropT !== undefined && !S.landed) { S.dropT += dt; const k = Math.min(1, S.dropT / 2.8); sk.position.y = 30 * (1 - k) * (1 - k); S.skFlame.visible = true; S.skFlame.scale.setScalar(1 + Math.sin(G.t * 40) * .2); shake(.04);
-    if (k >= 1) { S.landed = true; S.landT = G.t; S.skFlame.visible = false; SFX.clang(); shake(.35); spark(-8.5, .2, 3, 0xcfc49a, 20, 5); player.h.root.visible = true; G.input = true; } }
+  if (S.dropT !== undefined && !S.landed) { S.dropT += dt; const k = Math.min(1, S.dropT / S.dropD), q = (1 - k) ** 2.3; sk.position.set(-8.5 + 13 * q, 25 * q + 1.5 * (1 - k) * k * k, 3 - 62 * q); sk.rotation.set(-.34 * Math.sin(k * Math.PI) * (1 - k * .4), -.2 * q, -.16 * Math.sin(k * Math.PI * 2) * (1 - k)); /* in over the place itself, nose up, and down on the pad */ S.skFlame.visible = true; S.skFlame.scale.setScalar(1 + Math.sin(G.t * 40) * .2); shake(.04);
+    if (k >= 1) { sk.rotation.set(0, 0, 0); sk.position.set(-8.5, 0, 3); S.landed = true; S.landT = G.t; S.skFlame.visible = false; SFX.clang(); shake(.35); spark(-8.5, .2, 3, 0xcfc49a, 20, 5); player.h.root.visible = true; G.input = true; } }
   // the lift: she boards, it goes
   if (S.done) { S.liftT = (S.liftT || 0) + dt; if (S.liftT > .5) player.h.root.visible = false; if (S.liftT > .8) { sk.position.y += dt * (3 + S.liftT * 9); S.skFlame.visible = true; S.skFlame.scale.setScalar(1.3 + Math.sin(G.t * 40) * .2); } }
   // rain follows the camera, slanted by the wind

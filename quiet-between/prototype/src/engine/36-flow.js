@@ -4,7 +4,7 @@ function begin() {
   solidStart();
   audio(); $('title').hidden = true; G.phase = 'play'; G.started = performance.now(); G.t0 = G.t; /* the game clock: stops while paused */ SFX.ui();
   SAVE.at = MISSION === 'run' || MISSION === 'daily' ? 'tug' : MISSION; saveGame(); // where Continue picks up
-  if (HB && !CO) { HBS.dropT = 0; G.input = false; player.x = -6.4; player.z = 1.4; if (!inWalk(player.x, player.z, .38)) player.x = -5.4; /* step off onto the pad, wherever it ends */ SFX.rumble(3); }
+  if (HB && !CO) { HBS.dropT = 0; HBS.dropD = 3.8; G.input = false; player.x = -2.6; player.z = .4; /* off the ramp and clear of the engine, or that's all the lens sees */ SFX.rumble(3); }
   if (HB) { gasLay(); tinsLay(); } /* 16h */
   if (!OX) { MH.intro && MH.intro(); return; }
   objective('Board the Patient Ox · the airlock is cycling');

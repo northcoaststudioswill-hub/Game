@@ -293,8 +293,19 @@ crate(-1.5, -37, 1.3, true); crate(2.2, -38.6, 1.3, true); crate(-4.2, -36.8, 1.
 var engine, core, rings = [], consoleM, consoleScr, helm;
 if (OX) {
 engine = new THREE.Group(); engine.position.set(0, 0, -53); level.add(engine);
-core = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.3, 8, 24, 1, true), mat(null, 0x3b4148, .4, .8)); core.position.y = 4; engine.add(core);
-for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.35, .09, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff6a2a })); r.rotation.x = Math.PI / 2; r.position.y = 1.2 + i * 1.8; engine.add(r); rings.push(r); }
+// what's burning: a rope of fire turning in the middle of her, seen through the slots in the vessel (the vessel's in 06c)
+core = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 1.28, 7.6, 40, 1, true), new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, hot: { value: 0 }, cold: { value: 0 } },
+  vertexShader: 'varying vec3 p; varying vec3 n; varying vec3 v; void main(){ p = position; n = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.); v = normalize(-q.xyz); gl_Position = projectionMatrix * q; }',
+  fragmentShader: `varying vec3 p; varying vec3 n; varying vec3 v; uniform float t, hot, cold;
+    float h(vec3 a){ return fract(sin(dot(a, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+    float s(vec3 a){ vec3 i = floor(a), f = fract(a); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    void main(){ float w = p.y * .9 + t * .35, c = cos(w), q = sin(w); vec3 a = vec3(c * p.x - q * p.z, p.y * .55 - t * (1.1 + hot * 2.), q * p.x + c * p.z);
+      float f = s(a * vec3(2.6, 1.2, 2.6)) * .62 + s(a * vec3(6.5, 2.4, 6.5) + t) * .38, e = abs(dot(n, v)); f = smoothstep(.26, .82, f * (.62 + .5 * e));
+      vec3 lo = mix(vec3(.5, .045, .008), vec3(.01, .1, .2), cold), mi = mix(vec3(2.1, .55, .07), vec3(.1, .75, 1.15), cold), hi = mix(vec3(3.4, 2.1, .85), vec3(.8, 1.8, 2.3), cold);
+      vec3 k = mix(mix(lo, mi, smoothstep(0., .55, f)), hi, smoothstep(.5, 1., f)); gl_FragColor = vec4(k * (.75 + hot * .9) * (1. - cold * .35), 1.); #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`.replace('1.); #include', '1.);\n      #include') })); core.position.y = 4; engine.add(core);
+for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.06, .035, 6, 48), new THREE.MeshBasicMaterial({ color: 0xff6a2a })); r.rotation.x = Math.PI / 2; r.position.y = [1.42, 3.22, 5.02, 5.88][i]; engine.add(r); rings.push(r); }
 blockers.push({ x0: -2.4, x1: 2.4, z0: -55.4, z1: -50.6 });
 consoleM = new THREE.Group(); consoleM.position.set(6.2, 0, -50.5); level.add(consoleM);
 box(.9, 1.1, 1.6, M.dark, 0, .55, 0, consoleM); consoleScr = box(.05, .55, 1.3, M.stripRed, -.47, 1.05, 0, consoleM);
