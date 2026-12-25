@@ -43,7 +43,7 @@ export function hum(S, k = 1, stretch = 1, one, pad = now()) {
   return of(pad).m.play(S, k, stretch, one);
 }
 // as it was asked for before there was any of this: how hard for each motor, how long, and what a phone does
-export const raw = (s, w, ms, beat) => hum({ p: 3, s: [[0, ms, s, s]], w: [[0, ms, w, w]], b: beat || Math.min(60, ms * 0.4) });
+export const raw = (s, w, ms, beat) => hum({ p: 2, s: [[0, ms, s, s]], w: [[0, ms, w, w]], b: beat || Math.min(60, ms * 0.4) });
 function send(i, h, L, ms) {
   const g = padsOf().find((q) => q.index === i),
     n = h.sore > 0 ? 0 : Math.min(able(g), h.dual || !pf.trig ? 2 : 3);
@@ -184,7 +184,7 @@ export function frame(dt, q) {
     }
     Object.assign(was, { a, v: k });
     // the heart: a few beats, and a long rest, and two more. Never on top of anything
-    if (!q.low || q.paused || q.panel) beat = beats = 0;
+    if (!q.low || q.paused || q.panel || q.two) beat = beats = 0;
     else if ((beat -= dt) <= 0 && !of(i).m.on) {
       hum('heart');
       beat = HEART[+(++beats > 3 && beats % 2 === 0)];

@@ -698,6 +698,9 @@ if (part('same')) {
         out: out.join('|'),
         tape: JSON.stringify(T && T.i),
         log: gp.log.length,
+        marks: gp.log.filter(
+          (q) => q.rightTrigger > 0.7 && q.weakMagnitude > 0.7 && q.strongMagnitude < 0.2 && q.leftTrigger < 0.2,
+        ).length,
         hp: s().p.hp,
         type: [...new Set(gp.log.map((q) => q.type))],
       };
