@@ -39,9 +39,9 @@ day 30     council ── The List ───────────── The s
 | ending | whose | needs | what goes on that evening |
 | --- | --- | --- | --- |
 | `list-line` The line held · `list-gate` The rope | Watch | 96: rope down · rope up | with everybody |
-| `list-home` Everybody in | Watch | 60: the pen (standing 4: never once looked the other way; if not, Casimir says so) ▸ 96: everybody home | she tries the handles: three doors |
+| `list-home` Everybody in | Watch | 60: the pen (never once looked the other way: `slip1`, `forger`, `stamp`; if she did, Casimir says so) ▸ 96: everybody home | she tries the handles: three doors |
 | `share-passed` Pass it on · `share-hungry` Exactly the same | Same Share | 96: pass it round · share it out | with everybody |
-| `share-round` Next door | Same Share | 40: said “I’m short” at the bell ▸ 60: I’ll take it to them (standing 4; if not, Ulric says why) ▸ 96: in the bag | three doors, each sends her to the next |
+| `share-round` Next door | Same Share | 40: said “I’m short” at the bell ▸ 60: I’ll take it to them (standing 3; if not, Ulric says why) ▸ 96: in the bag | three doors, each sends her to the next |
 | `mend-broken` With the lid off · `mend-open` Whoever needs it | Menders | 96: stop it · let them look | with everybody |
 | `mend-after` After you | Menders | 60: take the key from Fen (trust 3), and keep it ▸ 96: there’s a queue | the awning |
 | `both` To save you the walk | changed on the 60th | 60: hand it over ▸ 70: carry for the ones she left ▸ 96: ask them | to and fro across the plaza |

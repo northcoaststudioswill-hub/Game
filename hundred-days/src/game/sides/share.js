@@ -104,7 +104,7 @@ export const SHARE_BEATS = [
           ['ulric', 'Yes. Thank you. I’d have liked it to be the other way, for about a minute, at four this morning. I’m glad that you weren’t there.'],
           { warn: 'ulric', text: 'They’ve been putting their own share back in the jar for days, and won’t say so. Ulric won’t see the seventieth on that.', until: 69 },
         ], { crumb: 'all' }, { stand: { share: 3 }, trust: { ulric: 2, marrow: 2, nettle: 1 } }],
-        S.tried ? null : [down(S) ? 'Everyone. And whoever can’t come for it, I’ll take it to them.' : 'They can’t come for it. I’ll take it to them.', S.bell === 'said' && C.stand('share') >= 4 ? [
+        S.tried ? null : [down(S) ? 'Everyone. And whoever can’t come for it, I’ll take it to them.' : 'They can’t come for it. I’ll take it to them.', S.bell === 'said' && C.stand('share') >= 3 ? [
           ['ulric', 'To the door? All of them?', 'I know where they live.'],
           ['-', 'Ulric goes out to the end of the long table, and unhooks the clapper from the bell, and puts it in your bag, and does up the buckle.', '…'],
           ['ulric', 'Then it’s you who’ll be asking. They’d tell you. I believe they’d tell you anything. …It’s four hundred and six doors, courier. You’ll want to start at once.'],

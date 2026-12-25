@@ -8,6 +8,8 @@
 import { ASK_OVER, MORTAL, alive, down, heart, on, reading, round } from './nodes.js';
 
 const watch = on('watch'), hard = (S) => watch(S) && S.order === 'hard';
+/** Has she let anybody through who wasn't on it, or told a slip that nobody was in? */
+const looked = (S) => S.slip1 === 'lost' || S.forger === 'passed' || S.stamp === 'ours';
 
 export const WATCH_BEATS = [
   /* ---------------------------------------------------------- job: carry */
@@ -125,14 +127,14 @@ export const WATCH_BEATS = [
           ['casimir', '…I believe that’s exactly how it goes. I’ve waited a good many years for somebody to say it to me. I had begun to think I’d have to do it myself.'],
           { safe: 'corra' },
         ], { order: 'soft' }, { stand: { watch: 3, share: 1 }, trust: { vesna: 3, casimir: 1, corra: 2 } }],
-        S.tried ? null : ['Give me the pen.', C.stand('watch') >= 4 ? [
+        S.tried ? null : ['Give me the pen.', !looked(S) && C.stand('watch') >= 2 ? [
           ['casimir', 'It’s an Assessor’s pen. One has to… Yes. Of course. It drips.'],
           ['-', '“EVERYBODY HOME BY DUSK. THE WATCH WILL WALK YOU. THE POST KNOWS THE DOORS.” There isn’t a line on it. There isn’t a question in it, either.', '…'],
           ['casimir', 'I’ve never seen one with a verb in it.', '…'],
           ['vesna', 'Corra hasn’t got a door.', 'Then it’s yours.'],
           ['vesna', 'Mine. Yes, ma’am. …I don’t know why I said that.'],
           { set: { order: 'post' }, stand: { watch: 1 }, trust: { corra: 1 } }, { safe: 'corra' },
-        ] : [['casimir', 'I can’t. It has to be somebody who has never once looked the other way. Vesna wrote down each time that you did. …It’s to your credit, I think. It’s only that it’s written down.'], { set: { tried: 'pen' } }, ask], {}, {}],
+        ] : [['casimir', looked(S) ? 'I can’t. It has to be somebody who has never once looked the other way. Vesna has it written down that you did. …It’s to your credit, I think. It’s only that it’s written down.' : 'I can’t. It has to be somebody that they’d get out of the way for. I don’t believe that they’ve made up their minds about you.'], { set: { tried: 'pen' } }, ask], {}, {}],
         ['Take off the band. Read it out on the plaza.', [
           ['-', 'You read it the way you’d read an address. By the time you get to “seven” there’s nobody on the plaza who isn’t listening. By the time you get to “Corra Brindle” there’s nobody behind you on the steps.', '…'],
           { safe: 'corra' },
