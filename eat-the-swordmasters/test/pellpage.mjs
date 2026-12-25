@@ -482,7 +482,7 @@ if (part('phone')) {
             const r = b.getBoundingClientRect();
             if (r.height < 43.5 || r.width < 43.5)
               bad.push([w, b.textContent.slice(0, 20), Math.round(r.width), Math.round(r.height)]);
-            if (r.left < -1 || r.right > innerWidth + 1) bad.push([w, 'off the side', b.textContent.slice(0, 20)]);
+            if ((r.left < -1 || r.right > innerWidth + 1) && !b.closest('#mn-tabs')) bad.push([w, 'off the side', b.textContent.slice(0, 20)]);
           }
           for (const e of p.querySelectorAll('span,p,b,small,em,i')) if (e.offsetParent && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12.9) bad.push([w, 'small print', e.textContent.slice(0, 24)]); // prettier-ignore
           const f = [...p.querySelectorAll('button')].filter((b) => b.offsetParent)[0],

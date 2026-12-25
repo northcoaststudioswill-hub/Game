@@ -413,7 +413,7 @@ for (const [name, L] of [
         if (G.at === 'results') pastResults();
         until(() => G.shore.on || G.at === 'plcamp', 400);
         const kept = G.store.get().run;
-        return { q, safe, stay, went, where: G.shore.on ? 'shore' : G.panel, was, kept: kept && [kept.floor, kept.room].join(), paused: G.held.on }; // prettier-ignore
+        return { q, safe, stay, went, where: G.shore.on ? 'shore' : G.at, was, kept: kept && [kept.floor, kept.room].join(), paused: G.held.on }; // prettier-ignore
       }, w);
       asks[w] = r.q;
       const home = /pell|Pell|minute/.test(w) ? 'plcamp' : 'shore';
