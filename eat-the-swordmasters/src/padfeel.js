@@ -79,9 +79,10 @@ onSound((k, o, x) => k === 'lthunder' && hum('thunder', 1 - Math.min(0.5, Math.a
 // ---- a step of the fight
 const inn = new WeakSet(),
   told = new WeakSet();
-// how long before it lands the tick comes: as soon as a parry pressed then would still be up when it lands, or a dash not yet be over. Less
-// what it takes a pad to get going. So whoever presses when they feel it is always in time, and has as long to do it in as there is
-export const lead = (sim, red) => (red ? 0.21 : Math.min(0.24, sim.parryWin - 0.03));
+// how long before it lands the tick comes. As soon as an answer pressed then would do: a parry has to be still up when it lands (parryWin), and
+// a dash not yet over when it has finished landing, which takes 0.07 of its 0.27. So whoever presses when they feel it is in time, and
+// has as long to do it in as there is. test/feel.mjs plays with its eyes shut
+export const lead = (sim, red) => (red ? 0.175 : Math.min(0.25, sim.parryWin - 0.03));
 export function warned(sim) {
   if (!pf.marks || !feel.buzz) return;
   marks(sim, (red) => lead(sim, red), (key, left, red, inside) => {
@@ -141,7 +142,7 @@ export function event(v, sim, pad) {
       if (DO[v.k]) say(...[DO[v.k]].flat());
   }
 }
-const DO = { block: 'block', kill: 'fell', dash: 'dash', slip: 'slip', break: 'break', charge: 'charge', drawn: 'charge', empty: 'empty', slam: 'slam', phase: 'phase', kneel: 'last', dead: 'dead', guest: ['arrive', 0.7], hearts: 'burst', wavelet: 'burst', wbox: 'burst', plfirst: 'first' }; // prettier-ignore
+const DO = { block: 'block', ward: 'ward', kill: 'fell', dash: 'dash', slip: 'slip', break: 'break', charge: 'charge', drawn: 'charge', empty: 'empty', slam: 'slam', phase: 'phase', kneel: 'last', dead: 'dead', guest: ['arrive', 0.7], hearts: 'burst', wavelet: 'burst', wbox: 'burst', plfirst: 'first' }; // prettier-ignore
 // ---- a frame. q: { sim, mode, paused, panel, two: people, low: there is not much of you left }
 let was = {},
   pad0 = -1,

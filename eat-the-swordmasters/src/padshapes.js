@@ -14,7 +14,7 @@ export const SHAPES = {
   pick: { p: 1, w: [[0, 30, 0.42, 0.42]], s: [[30, 40, 0.26, 0.2]] },
   // ---- you
   haul: { p: 1, w: [[0, 160, 0, 0.16]], r: [[0, 160, 0.05, 0.4]] }, // a big one on its way back, before it goes. As long as that takes
-  fell: { p: 2, s: [[60, 90, 0.6, 0.3], [150, 50, 0.2, 0.1]] }, // whoever it was goes down
+  fell: { p: 2, s: [[70, 190, 0.55, 0.05]] }, // whoever it was goes down
   parry: { p: 3, b: 24, s: [[0, 40, 1, 1]], w: [[0, 40, 1, 1], [105, 230, 0.7, 0]], l: [[0, 35, 1, 1]], r: [[0, 35, 1, 1], [105, 150, 0.5, 0]] },
   early: { p: 3, b: 24, w: [[0, 35, 0.6, 0.6], [105, 110, 0.4, 0.1]], s: [[35, 60, 0.75, 0.5]], r: [[0, 35, 0.7, 0.7]] },
   block: { p: 3, s: [[0, 60, 0.7, 0.5], [60, 130, 0.42, 0.3]], w: [[0, 30, 0.45, 0.45]], l: [[0, 70, 0.5, 0.5]] },
@@ -26,13 +26,14 @@ export const SHAPES = {
   bite: { p: 3, b: [18, 40, 34], s: [[0, 150, 0.25, 1], [235, 110, 0.75, 0.1]], l: [[0, 150, 0.2, 0.9]], r: [[0, 150, 0.2, 0.9]] },
   burst: { p: 3, s: [[0, 110, 1, 0.5]], w: [[130, 30, 0.8, 0.8], [185, 30, 0.6, 0.6], [270, 30, 0.75, 0.75], [330, 30, 0.45, 0.45]], l: [[130, 30, 0.6, 0.6], [270, 30, 0.6, 0.6]], r: [[185, 30, 0.6, 0.6], [330, 30, 0.6, 0.6]] },
   charge: { p: 1, w: [[0, 130, 0.06, 0.34]], r: [[0, 130, 0.05, 0.4]] },
+  ward: { p: 1, w: [[0, 26, 0.42, 0.42], [70, 26, 0.22, 0.22]], r: [[0, 60, 0.5, 0.1]] }, // it is turned aside
   empty: { p: 1, w: [[0, 30, 0.3, 0.3], [120, 30, 0.22, 0.22]] },
   // ---- two heavy blows: it closes on you until it is time (hitclash.js), and then they undo each other
   lock: { p: 3, s: [[0, 440, 0.06, 0.6]], w: [[0, 440, 0, 0.5]], l: [[0, 440, 0.1, 1]], r: [[0, 440, 0.1, 1]] },
   clash: { p: 3, b: [30, 30, 12, 30, 12], s: [[0, 80, 1, 1], [330, 120, 0.4, 0.05]], w: [[0, 80, 1, 1], ...at(3, 70, 30, 0.8, 0.4).map(([t, ...q]) => [t + 125, ...q])], l: [[0, 80, 1, 1]], r: [[0, 80, 1, 1]] },
   // ---- arts: how it leaves you
   wave: { p: 2, s: [[0, 130, 0.2, 0.75], [130, 120, 0.5, 0]], w: [[130, 330, 0.5, 0]], r: [[0, 60, 0.5, 0.5]] },
-  thrust: { p: 2, w: [[0, 220, 0.75, 0.5]], s: [[0, 50, 0.7, 0.4]], r: [[0, 220, 0.9, 0.3]] },
+  thrust: { p: 2, w: [[0, 230, 0.6, 0.4]], s: [[0, 230, 0.5, 0.2]], r: [[0, 220, 0.9, 0.3]] },
   leap: { p: 2, s: [[0, 40, 0.5, 0.2]], w: [[0, 120, 0.35, 0]] },
   slam: { p: 3, s: [[0, 80, 1, 0.9], [80, 300, 0.42, 0]], w: [[0, 35, 0.9, 0.9], [150, 30, 0.6, 0.6], [225, 30, 0.45, 0.45], [300, 30, 0.3, 0.3]], l: [[0, 90, 1, 0.3]], r: [[0, 90, 1, 0.3]] },
   toll: { p: 2, s: [[0, 60, 0.85, 0.6], [160, 60, 0.6, 0.4], [320, 60, 0.38, 0.2]], w: [[60, 90, 0.3, 0.1], [220, 90, 0.22, 0.05]] },
@@ -79,9 +80,9 @@ const HILT = {
 const TAIL = {
   // shut, and it cracks    the grain of it    it rings    it chatters
   shell: (h) => ({ s: [[60, 34, 0.7 * h, 0.7 * h]], w: [[60, 30, 0.8 * h, 0.8 * h]] }),
-  wood: (h) => ({ s: [[0, 60, 0.3, 0.3], [95, 40, 0.5 * h, 0.4 * h]] }),
+  wood: (h) => ({ s: [[90, 40, 0.85 * h, 0.7 * h]], w: [[90, 28, 0.5 * h, 0.5 * h]] }),
   bell: (h) => ({ w: [[40, 90 + 200 * h, 0.55 * h, 0]] }),
-  glass: (h) => ({ w: [[60, 28, 0.6 * h, 0.6 * h], [115, 28, 0.5 * h, 0.5 * h], [170, 28, 0.35 * h, 0.35 * h]] }),
+  glass: (h) => ({ w: [[70, 28, 0.6 * h, 0.6 * h], [140, 28, 0.5 * h, 0.5 * h], [210, 28, 0.35 * h, 0.35 * h]] }),
   // it goes in, and gives
   jelly: (h) => ({ s: [[35, 90 + 90 * h, 0.15, 0.5 * h], [125 + 90 * h, 60, 0.3 * h, 0.05]] }),
   flesh: (h) => ({ s: [[30, 70 + 80 * h, 0.55 * h, 0.1]] }),
@@ -93,7 +94,7 @@ const TAIL = {
 }; // prettier-ignore
 export function cut(S, m, hard, big) {
   const e = S.e ?? 0.6,
-    k = (big ? 1 : 0.55) * (0.6 + 0.4 * hard),
+    k = (big ? 1 : 0.45) * (0.6 + 0.4 * hard),
     T = (TAIL[m] || TAIL.flesh)(k),
     H = HILT[S.m] && HILT[S.m](k, S.l),
     long = (24 + 46 * S.w + 40 * S.l) * (big ? 1.5 : 1),
@@ -128,7 +129,7 @@ export const level = (S, c, a, b) => {
 // ---- everything that is going on, as four numbers
 const LAY = 6, // so many at once, and the least of them goes
   REST = 24000, // how long hands take to forget most of what they have had, and
-  FULL = 1500; // how much of the heavy motor flat out they can have in that time before it is turned down
+  FULL = 900; // how much of the heavy motor flat out they can have in that time before it is turned down
 export class Mixer {
   constructor() {
     this.v = [];
@@ -154,7 +155,7 @@ export class Mixer {
   step(ms) {
     const out = [0, 0, 0, 0],
       top = this.v.reduce((m, q) => Math.max(m, q.t < long(q.S) * q.stretch ? q.S.p : 0), 0),
-      dull = Math.min(1, (FULL / Math.max(1, this.had)) ** 0.7);
+      dull = Math.min(1, FULL / Math.max(1, this.had));
     for (const q of this.v) {
       const p = q.S.p,
         // room for whoever has something to say. An answer or a warning is never turned down as far as the rest for being one too many
