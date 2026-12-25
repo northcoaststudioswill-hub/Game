@@ -66,3 +66,13 @@ Each has its own last evening of up to a minute, its own page, its own line on L
 - `node tools/rule.cjs --turn`: power changes hands on day 60 and nothing of the old city is left but what is meant to be.
 - `node tools/bot.cjs` reaches every ending. Old saves (playtest 9, days 14, 44, 66, 96) load into the right city.
 - `--cost` within rule 7. Strands, quarter, loop, touch, satchel and lines still pass.
+
+## As built: the people (`rule/folk/`)
+- **mood.js.** Asked of the save every second: how her side and theirs stand, then what she did to that person (`DID`), then how well they know her. `shut` is never more than four, never a child, never anybody the story, a strand,
+  a hand-winder part or something to be signed wants today (`needed`): those are `cold`. A shut person says their line over their head, turns their back and walks off; there is no prompt for them till tomorrow, and a parcel goes on their step.
+- **The ways back** (`BACK` in `words.js`): one for each side (a step swept, a turn in the jar, bandages rolled) and one for each person who can be wronged. Somebody who isn't one of them says so in ordinary talk; the next time she talks to one of them, they say what they thought of it.
+- **sentry.js.** Tace, Hobb and Merrin: three bodies of their own, not citizens. A rope is only ever shut while its sentry is asking. It lifts unasked for the Post at work (`beyond`: a scene, a parcel, a strand or somebody in trouble on the far side), for one of their own, for
+  whoever walks up, and for the rest of the day once she has been asked there. Past it: her number, one lent to her, nothing at all said honestly, a parcel, a shoulder (`G.fight` with `{ kind, cit }`), over the top, or, from day 70, a sentry who has stopped and can be wound.
+- **bell.js**: they gather a little before noon (12:45 on a tenth day). **hold.js**: the first and third time it is a thing to hold, the second an arm to the cots. **escort.js**: seen home after the whistle. **street.js**: the queue, the table, the cots, curfew, crossing the road, hush, a door closing, a chair pushed out, and what shows from day 70.
+- **How often** is in `rule.met`: each asking three times in a life, twice a day in all. **scene.js** borrows people the way `life/` does (`c.doing.R`), so the story takes them back at once.
+- **Checks:** `node tools/folk.cjs --asks [--touch]` every way past every asking · `--days [who] --day n` whole days: jams, ropes, who was shut · `--moods` · `--shot name out.jpg`.

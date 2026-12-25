@@ -35,7 +35,7 @@ export class Street {
     const here = KEYS.filter((k) => { const c = C.c(k); return c && !c.stopped; }), turn = (k, n) => (KEYS.indexOf(k) * 7 + day * 5 + n) % 24, noon = G.events.isRitualDay(day) ? 13.3 : 12.5;
     if (w === 'watch') {
       if (up('line:0')) { const l = here.filter((k) => !C.c(k).low && !['vesna', 'rosamund', 'casimir', 'corra'].includes(k)).sort((a, b) => turn(a, 0) - turn(b, 0)); l.slice(0, 5).forEach((k, i) => put(k, 7.6, 9.4, `spot:rule~line.${i}`)); l.slice(5, 9).forEach((k, i) => put(k, 14.2, 15.8, `spot:rule~line.${i}`)); }
-      if (day !== 50) for (const k of here) if (!['rosamund', 'vesna'].includes(k) && C.c(k).home) put(k, CURFEW, 24, 'home');
+      if (day !== 50) { const at = {}; for (const k of here) if (!['rosamund', 'vesna'].includes(k) && C.c(k).home) { const n = C.c(k).home.name, i = (at[n] = (at[n] ?? -1) + 1); put(k, CURFEW - 0.2 + i * 0.3, 24, 'home'); } } // (one at a time through each door)
     }
     if (w === 'share' || w === 'all') if (up('seat:0')) { const l = [...here].sort((a, b) => turn(a, 1) - turn(b, 1)); l.slice(0, 16).forEach((k, i) => { put(k, noon + (i % 5) * 0.08, 14.7 + (i % 4) * 0.1, `spot:rule~seat.${i}`); if (day !== 50 && w === 'share') put(k, 18.2 + (i % 5) * 0.08, 19.8, `spot:rule~seat.${(i * 5 + 3) % 16}`); if (this.stage >= 3 && w === 'share' && i < 12) put(k, 15.1 + (i % 4) * 0.1, 16.9 + (i % 3) * 0.1, `spot:rule~seat.${(i * 3 + 1) % 16}`); }); }
     if (w === 'mend' && up('cot:0')) here.filter((k) => !C.c(k).low && !MEMBERS.mend.includes(k)).sort((a, b) => turn(a, 2) - turn(b, 2)).slice(0, 3).forEach((k, i) => put(k, 9.5 + i * 0.7, 16 + i * 0.6, `spot:rule~cot.${i}`));
@@ -58,6 +58,7 @@ export class Street {
     if (this.chair) this._chair(dt); for (const n of this.naps) this._nap(n, dt); if (this.naps.length) this.naps = this.naps.filter((n) => !n.over);
     if ((this.t -= dt) > 0) return; this.t = 0.2; const P = this.G.player; if (P.pos.x > 500) return; this._passing(P); this._hush(P); this._ajar(P, ctx);
     if (this.who === 'watch' && this.stage >= 2 && !this.said.whistle && ctx.hour >= CURFEW && ctx.hour < CURFEW + 0.4 && this.G.day !== 50) { this.said.whistle = 1; this.folk.rule.whistle('sentry:north', true); this.folk.rule.whistle('sentry:south', false); }
+    this._doors();
     if (this.stage >= 3 && this.who === 'share') this._four(ctx); else if (this.stoppedAt) this._wake();
     if (this.stage >= 3 && this.who === 'mend') this._limps(P); else if (this.limp.size) this._straight();
     if (!this.chair && this.stage >= 2 && this.chaired !== this.G.day) this._keepChair(P);
@@ -71,6 +72,8 @@ export class Street {
       c._cross = L.t + (ok ? 40 : 4); if (!ok) continue; c.path = [ok, ...G.world.path(ok.clone(), c.path.at(-1).clone())]; c.eye = { at: new THREE.Vector3(c.pos.x + Math.sin(y + side) * 9, 1.8, c.pos.z + Math.cos(y + side) * 9), t: 3.4, w: 0.95 }; this.crossed = (this.crossed || 0) + 1;
     }
   }
+  /** Two people at one door, each waiting for the other to stand aside: after a few seconds, somebody goes in. */
+  _doors() { for (const c of this.G.citizens) { const d = c.home?.door; if (c.state !== 'walk' || c.act?.kind !== 'home' || !d || c.path?.length !== 1 || flat(c.pos, d.stand) > 0.9) { c._door = 0; continue; } if ((c._door = (c._door || 0) + 0.2) > 2.5) { c._door = 0; c.pos.x = d.stand.x; c.pos.z = d.stand.z; } } }
   /** A circle with one of them in it goes quiet when she walks up. */
   _hush(P) {
     const G = this.G; for (const g of G.world.gatherings) {
