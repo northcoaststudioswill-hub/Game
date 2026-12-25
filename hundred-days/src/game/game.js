@@ -56,7 +56,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 10 (C.5)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 11 : day === 50 || day === 100 ? 14 : 11); // Lantern Night and the last one take their time. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
+const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 11 : day === 50 || day === 100 ? 14 : h >= 22 || h < 5 ? 6 : 11); // Lantern Night and the last one take their time; on others there’s nothing after ten but going to bed. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 18.8;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';

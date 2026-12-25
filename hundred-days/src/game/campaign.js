@@ -595,7 +595,7 @@ export class Campaign {
       const w = this.c('rosamund'); if (!w.stopped) G.bond(w, 2.5, 'lamps', true);
     }
     lines.unshift(STANCES.find((s) => s.id === stance).did(n));
-    for (let d = Math.ceil((from + 1) / 10) * 10; d < to; d += 10) if (d > from) lines.push(`The winding came round on the ${d}th. You stood where you always stand.`);
+    for (let d = Math.ceil((from + 1) / 10) * 10; d < to; d += 10) if (d > from && d < 30) lines.push(`The winding came round on the ${d}th. You stood where you always stand.`);
     if (stance !== 'mend' && fell) lines.push(G.projects.menderOpen ? `${plural(fell, 'person').replace('persons', 'people')} ran down, and Fen’s back room had all of them up by supper.` : `${plural(fell, 'person').replace('persons', 'people')} ran down. The Watch’s cart was out until late.`);
     for (const l of lost) lines.push(`<b>${l} stopped.</b> The Watch couldn’t wake them.`);
     G.hour = 6; G.day = to;
@@ -608,7 +608,7 @@ export class Campaign {
     S.dawned = day; this.passed = null;
     const unheard = NEWS.filter(([d, who, , yes, no]) => d > S.news && d < day && this.c(who) && !this.c(who).stopped && (yes || no)).filter(([, , cond, , no]) => this.holds(cond) || no);
     S.news = Math.max(S.news, day - 1);
-    const told = unheard.filter(([, who]) => this.c(who).trust || day > 20).slice(-4).map(([, , cond, yes, no]) => (this.holds(cond) ? yes : no));
+    const told = unheard.filter(([, who]) => this.c(who).trust || day > 20).slice(-2).map(([, , cond, yes, no]) => (this.holds(cond) ? yes : no));
     if (day === 1 && !S.done.parcel) { this._card(G.loop?.again ? G.loop.card() : COLD_OPEN); return; }
     told.push(...(G.still?.news(pass?.from || day, day) || []));
     told.push(...(G.strands?.news() || []));

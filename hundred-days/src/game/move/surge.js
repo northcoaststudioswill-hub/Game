@@ -37,7 +37,7 @@ export class Surge {
     const st = this.G.still, e = st.true, l = STREET.map(([s], i) => { let d = 41; while (d > 20 && Math.max(...[-1, 1].map((q) => st.field.metres(...onStreet(s, d, q)))) > e - 4) d -= 0.5; return [i, d]; }).filter((q) => q[1] >= 28); if (!l.length) return null;
     const life = this.G.loop?.life || 1; return l[(life + this.S.n + day) % l.length];
   }
-  news(day) { return this.today(day) ? [`<b>The grey is restless this morning.</b> It goes out a little and comes in a little, at the end of ${STREET[this.S.st][1]}. Ulric has stopped working it out and started looking at it. If it comes, it will come along the ground, and it’ll go back again. The roofs last longer.`] : []; }
+  news(day) { const again = this.S.log.length > 0; return this.today(day) ? [again ? `<b>The grey is restless this morning</b>, at the end of ${STREET[this.S.st][1]}. If it comes, get up on a roof.` : `<b>The grey is restless this morning.</b> It goes out a little and comes in a little, at the end of ${STREET[this.S.st][1]}. Ulric has stopped working it out and started looking at it. If it comes, it will come along the ground, and it’ll go back again. The roofs last longer.`] : []; }
 
   /** Who is up there: somebody she knows, whom nothing else today is waiting for. */
   _who() {

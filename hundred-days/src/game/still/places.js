@@ -25,7 +25,7 @@ export const PLACES = [
   { id: 'plaza', name: 'the plaza', at: [0, 13], took: 'It’s on the plaza.' },
   { id: 'heartwell', name: 'the Heartwell', at: [0, 4.2], took: '' },
 ];
-export const HOUSE = (b) => ({ id: `house:${b.name}`, name: b.name, at: [b.door.outside.x, b.door.outside.z], house: b, took: `${b.name} has gone grey from the step to the chimneys.` });
+export const HOUSE = (b) => ({ id: `house:${b.name}`, name: b.name, at: [b.door.outside.x, b.door.outside.z], house: b, took: `${/^(Watch|Hall)/.test(b.name) ? 'The ' : ''}${b.name} has gone grey from the step to the chimneys.` });
 export const FIGURES = [ // people nobody on the plaza knew: [street, along, across, turned, archetype, clip, seconds in, seed]
   [3, 44.6, 0.9, PI(0.95), 'soldier', 'guard', 0.6, 31], [3, 36.5, -2.1, PI(0.3), 'worker', 'push', 0.5, 7], [3, 28.5, 2.0, PI(-0.6), 'youth', 'wave', 0.9, 12],
   [0, 44.7, -0.7, PI(1), 'merchant', 'wave', 1.2, 5], [0, 37.5, 1.9, PI(-0.4), 'elder', 'walk', 0.4, 22], [0, 30, -2.0, PI(0.5), 'worker', 'carry', 0.4, 9],

@@ -93,5 +93,6 @@ Each has its own last evening of up to a minute, its own page, its own line on L
 - Fourteen: `list-home`, `share-round`, `mend-after`, `both` and `none-knock` are new. Each comes from something said on the sixtieth or thereabouts, and says why when it is refused (Casimir and the pen, Ulric and the bell).
   What she signed is kept to: with `order` `post` people are in by dusk (`campaign.curfew`), with `crumb` `post` nobody rings the bell.
 - **`evenings.js`**: the last evenings that aren't spent at the Heartwell. `nightOf(S)` says which; `campaign.nightIn` when everybody is at home and the doors are locked.
+  On such an evening the Stillness waits on the doorsteps round the plaza (`campaign.doorsteps`, `DOORSTEPS` in `still/index.js`), so a stop has to be within twelve metres or so of the Heartwell: the houses further out went days before.
 - **The picture** (`shots.city`): the plaza at lamp-lighting from the roof that shows what stands there best; by itself for three and a half seconds, then the words come up.
 - **Checks:** `node tools/roads.cjs [road] [--read|--any n]`, `node tools/endings.cjs [road ...] [--shots dir] [--roof dir] [--lives road ...]`, `node tools/bot.cjs <road>`.

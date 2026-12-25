@@ -72,9 +72,9 @@ export class Still {
     const S = this.G.campaign.S, said = (S.stillSaid ||= {}), out = [];
     if (day <= 1) return out;
     const went = this.places.filter((p) => this.took.has(p.id) && !said[p.id] && p.took); for (const p of went) said[p.id] = day;
-    for (const p of went.slice(-2)) out.push(p.took);
+    for (const p of went.slice(day >= 30 ? -1 : -2)) out.push(p.took);
     const back = Object.keys(said).filter((id) => this.by[id] && !this.took.has(id)); for (const id of back) delete said[id]; if (back.length) out.push(`${this.by[back[0]].name[0].toUpperCase()}${this.by[back[0]].name.slice(1)} is back${back.length > 1 ? ', and more besides' : ''}. People came out of it in the middle of what they were saying.`);
-    const n = this.next(); if (n && day >= 6 && day < 100) out.push(`<i>Next, as Ulric reckons it: ${n.name}, ${n.days <= 1 ? 'tomorrow' : `in ${n.days} days`}.</i>`);
+    const n = this.next(); if (n && day >= 6 && day < 100) out.push(`<i>Next, as Ulric reckons it: ${/^(Watch|Hall)/.test(n.name) ? 'the ' : ''}${n.name}, ${n.days <= 1 ? 'tomorrow' : `in ${n.days} days`}.</i>`);
     out.push(...(this.G.high?.surge?.news(day) || []), ...this.people.news(), ...this.walkers.news(day));
     return out;
   }
