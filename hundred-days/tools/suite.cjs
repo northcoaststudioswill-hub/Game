@@ -31,7 +31,7 @@ const kit = () => {
 async function open(q = '', ls = {}) {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 640, height: 400 } }), err = []; p.on('pageerror', (e) => err.push(e.stack.slice(0, 600))); p.on('console', (m) => { if (m.type() === 'error') err.push(m.text()); });
   await p.addInitScript(`(${clock})()`); await p.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8')); await p.addInitScript((o) => { for (const k in o) localStorage.setItem(k, o[k]); }, ls);
-  await p.goto('file://' + path.join(root, PAGE) + `?new&debug&quality=low&day=8&h=10${q}`); await p.waitForFunction('window.__done === true', null, { timeout: 300000 }); await p.evaluate(kit); await p.evaluate(() => K.go(0.5));
+  await p.goto('file://' + path.resolve(root, PAGE) + `?new&debug&quality=low&day=8&h=10${q}`); await p.waitForFunction('window.__done === true', null, { timeout: 300000 }); await p.evaluate(kit); await p.evaluate(() => K.go(0.5));
   return { p, run: async (f, a) => { let r = null; try { r = await p.evaluate(f, a); } catch (e) { line(false, 'threw: ' + e.message.slice(0, 500)); } for (const [ok, t] of await p.evaluate(() => K.out.splice(0))) line(ok, t); return r; }, close: async () => { if (err.length) line(false, 'console: ' + [...new Set(err)].join('\n')); await b.close(); } };
 }
 
@@ -93,7 +93,8 @@ async function moves() {
   for (const l of layouts) {
     console.log(`moves, ${l}`);
     await run(async (l) => {
-      const { G, I, ok } = K, B = I.bindings, P = G.player, M = P.move, W = G.world; await K.clear(); __layout(l); await K.go(0.1); __effects = [];
+      const { G, I, ok } = K, B = I.bindings, P = G.player, M = P.move, W = G.world; await K.clear(); __layout(l); await K.go(0.1); __effects = []; G.action.high.hintN = {}; G.ui.hud.walls = 0; // (both reminders stop after a few times)
+     
       const s = W.solids.find((q) => { for (let u = -q.hw + 1; u < q.hw - 1; u += 0.5) { const x = q.x + q.c * u + q.s * 3.2, z = q.z - q.s * u + q.c * 3.2; if (W.inWalkable(x, z, 0.5) && !W.obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.5)) { q.try = [x, z]; return true; } } return false; }), yaw = Math.atan2(-s.s, -s.c);
       const put = () => { M.reset(); P.state = 'free'; P.energy = 1; P.body.pos.set(s.try[0], W.floor(...s.try), s.try[1]); P.body.yaw = yaw; G.cam.yaw = yaw + Math.PI; G.cam.cur = null; };
       // run at a house, press what the picture says, and go on pushing

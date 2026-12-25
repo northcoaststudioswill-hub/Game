@@ -97,6 +97,24 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.8: bugs, polish and the controller (build "playtest 13 (C.8)")
+
+![The same places before and after: nothing between the lens and her, and leaves on the canal's trees](img/lens.jpg)
+
+- **What gets in the way goes** (`city/lens.js`). Awnings, ivy, shutters, lanterns, garden walls and the bridge's piers are one mesh with the houses, so they never faded. They are told apart once,
+  when the city is built, and go point by point: near the lens, or near the line from the lens to her. Three to five more draws a frame, nothing measurable otherwise.
+- **The fight camera finds the open side** of a street (`fight/cam.js`, `_open`). `tools/seen.cjs` counts, in six awkward places, how often she is hidden: about 9% of the time before, 2.5% now,
+  and never for longer than 0.3 s (1.6 before); the lens covered 17% before, 4% now. The fights don't run the same way twice, so these are rough.
+- **Text for a sofa:** bigger words for a controller were there, but only came on when the window changed size. Now they come with the controller (17 px to the rem at 1080p, not 14).
+- **A slider dragged sideways swallowed the next tap** anywhere on the page (`sideways` in `ui/nav.js`): 5 taps of 72 in the test.
+- **The Low Water had no leaves:** the line that draws them had ended up behind a comment.
+- **Controller:** run, guard and long presses can be pressed once instead of held; what to press while on a wall; a page that isn't allowed to see controllers says so and what to do; the whole
+  screen, refused by the browser, says why. `tools/suite.cjs moves` goes up a house, hangs, comes down and fetches a letter under four layouts.
+- **Checked on the release build:** every older check, the controller suite whole (four layouts), 109 of 111 house fronts and all the letters, saves from playtests 9 and 12, and one hurried life
+  from the first day to its ending (54 minutes, no errors). The length of an average life wasn’t measured again.
+- **Not checked:** a real phone, a real pad, by ear; whether the page an artifact is shown in lets a controller through.
+
+---
 ## Pass C.7: up the fronts (build "playtest 12 (C.7)")
 
 ![Up the front of Lantern House, by the door frame, the flower box and the window arch](img/fronts.jpg)
@@ -108,7 +126,7 @@ the houses themselves, by whatever sticks out of them. `PARKOUR.md` has how; `to
 - **Mended:** hanging on a wall with nothing under her there was no way down (found by the test lives); once in a while a new game began on the title's roof.
 - **Length:** four whole lives by the average pad player, who fetches five to ten of the letters: 90, 91, 94 and 96 minutes. The page that asks how the days between will go says what each way comes to
   three times, and then only its name (the pad player's clock doesn't count that).
-- **Known:** in the upright menu check a tap on “The controller”, a tenth of a second after the page is scrolled, is now and then ignored (playtest 11 does it as well).
+- **Known:** in the upright menu check a tap on “The controller” is now and then ignored (mended in C.8: the slider before it was to blame).
 - **Not checked:** a real phone, a real pad, by ear.
 
 ---

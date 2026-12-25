@@ -87,5 +87,8 @@ button's name in a text. Actions and layouts are in `actions.js`; sixteen action
 - `G.wheel` (wheel.js): six places that never move. Add nothing to it lightly. `rate` slows the whole tick; a tap leaves it open.
 - `mountPad(node, G)` (section.js) is the settings section; its pages open on `sheet.js`.
 
-**Checking.** `node tools/suite.cjs [checks|trouble|fight|climb|day]`. `tools/pad.js` lets every tool write as if the layout were the standard one, and can drift, wear
+- `settings.once` (`run`, `guard`, `act`): pressed once instead of held. `held()` and `interactHeld` answer for both, so nobody else needs to know.
+- `I.onMode(mode)`: the hands have changed (the size of the words follows it). `I.pads.refused`: this page isn't allowed to see controllers.
+
+**Checking.** `node tools/suite.cjs [checks|moves|trouble|fight|climb|day]`. `tools/pad.js` lets every tool write as if the layout were the standard one, and can drift, wear
 out, unplug, look away and be wired wrongly; `fight.cjs` and `player.cjs` take `--layout` and `--sim`.
