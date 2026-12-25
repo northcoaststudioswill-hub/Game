@@ -7439,7 +7439,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var shoulder = 0.5 * CAM.sideK, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = ezCamLen(EZ.afloat ? Math.min(CAM.dist, CAM.under ? SWIM.camUnderDist : SWIM.camDist) : CAM.dist * ctxK, dt) + (E.running && Math.hypot(E.vx, E.vz) > 3 ? 0.35 : 0) + (G.drag || G.lift ? 0.4 : 0) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
     for (; dd2 < wantD; dd2 += 0.08) {
       var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2, hit = false;
-      if (py > H - 0.18) { dd2 -= 0.08; break; }
+      if (py > H + 0.15) { dd2 -= 0.08; break; } // (it slides along under the deckhead, below; only looking steeply down brings it in)
       for (var c = 0; c < D.coll.length; c++) { var b = D.coll[c]; if (px > b.x0 - 0.12 && px < b.x1 + 0.12 && pz > b.z0 - 0.12 && pz < b.z1 + 0.12) { hit = true; break; } }
       if (hit) { dd2 -= 0.08; break; }
     }
@@ -7450,7 +7450,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var swimB = EZ.afloat ? Math.sin(EZ.swimPh * 6.28) * (CAM.under ? 0.03 : 0.012) * MOTION() : 0, mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = (0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02) * MOTION(), hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
     // height eases: stairs and the step between decks don't jitter; in water it rides the surface, or goes under
     // under water the boom stays level or below him, so a low flooded ceiling doesn't squash it into his back
-    var camY = D.y + Math.min(H - 0.15, hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2 + lift), wl = depthAt(E.deck, E.x, t, E.z) * VIS;
+    // clear of the pipes and beams under the deckhead: at fifteen centimetres one of them filled a corner of every picture in a passage
+    var camY = D.y + Math.min(H - (D.open ? 0.15 : H < 1.9 ? 0.36 : 0.32), hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2 + lift), wl = depthAt(E.deck, E.x, t, E.z) * VIS;
     camY = ezCamWater(camY, D, wl, E.x + bx * dd2 + ox, E.z + bz * dd2 + oz, t, dt);
     if (CAM.ys == null || Math.abs(CAM.ys - camY) > 1.6 || G.changing) CAM.ys = camY; else CAM.ys += (camY - CAM.ys) * Math.min(1, dt * (EZ.camX > 0 ? SWIM.camCross : 9));
     if (EZX.floorY != null && CAM.ys < EZX.floorY) CAM.ys = EZX.floorY; else if (EZX.capY != null && CAM.ys > EZX.capY) CAM.ys = EZX.capY; // (agent/ezra)
@@ -8054,7 +8055,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // of what you saw and no shadow could show. Indoors the sun is out, the skies are turned down to a glow off the walls and the lamps
   // are turned up to match. Done to the numbers just before the picture is drawn and undone at the top of the next frame (lcUndo), so
   // lightning, flares and blasts go on reckoning with their own.
-  LC.ind = 0; LC.fk = 1; LC.b = null; LC.GAIN = 3; LC.FILL = 0.42; LC.DARK = 0.42; // (how much of the even fill is left with the lamps burning, and with the power gone)
+  LC.ind = 0; LC.fk = 1; LC.b = null; LC.GAIN = 3; LC.FILL = 0.42; LC.DARK = 0.62; // (how much of the even fill is left with the lamps burning, and with the power gone)
   function lcUndo() { var b = LC.b; if (!b) return; HEMI.intensity = b[0]; LOOK.fill.intensity = b[1]; sun.intensity = b[2]; LC.b = null; }
   function lcMix(D, n, dt) {
     var ind = n && !D.open && !G.cine && !G.cap ? 1 : 0, q = LC.gRef !== G ? 1 : Math.min(1, dt * 4), dead = 0, i; LC.gRef = G; for (i = 0; i < D.lamps.length; i++) if (D.lamps[i].dead) dead++;
@@ -8078,11 +8079,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // the sun's shadow falls on the outer decks only: indoors it is redrawn a few times a second, which pays for the lamps
     if (D.open || (LC.sunT -= dt) <= 0) { sun.shadow.needsUpdate = true; LC.sunT = 0.25; }
     var want = []; if (!D.open && !G.cine && !G.cap) { var c = D.lamps.map(function (L) { return L.l; }).concat(D.emerg || []).filter(function (l) { return l.intensity > 0.12 && l.userData.wp; }); c.forEach(function (l) { l.userData.ld = l.userData.pk * (l.userData.rm && !l.userData.inr ? 3 : 1) / Math.max(0.3, l.intensity); }); c.sort(function (a, b) { return a.userData.ld - b.userData.ld; }); want = c.slice(0, n); }
-    lcU.set(0, 1, 0).transformDirection(D.group.matrixWorld);
+    lcU.set(0, 1, 0).transformDirection(D.group.matrixWorld); LC.t = (LC.t + 1) % 6;
     for (i = 0; i < n; i++) { var q = LC.s[i], keep = q.src && want.indexOf(q.src) >= 0;
       if (!keep && q.w <= 0.001) { q.src = null; for (j = 0; j < want.length; j++) if (!LC.s.some(function (o) { return o.src === want[j]; })) { q.src = want[j]; keep = true; break; } }
       q.w = Math.max(0, Math.min(1, q.w + (keep && q.src ? 1 : -1) * dt * 3)); var l = q.l; if (!q.src || q.w <= 0) { l.intensity = 0; l.shadow.autoUpdate = false; continue; }
-      l.shadow.autoUpdate = true; l.position.copy(q.src.userData.wp); if (q.src.userData.dir) l.target.position.copy(lcV.copy(q.src.userData.dir).transformDirection(D.group.matrixWorld)).add(l.position); else l.target.position.copy(l.position).sub(lcU); l.target.updateMatrixWorld(); l.color.copy(q.src.color); l.distance = q.src.distance; l.decay = q.src.decay; var k = LC.K * q.w * (q.w * (3 - 2 * q.w)); l.intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * k;
+      // the lamps take turns to redraw their shadows, one each frame, unless one is swinging hard or has just been taken up: at sixty
+      // frames a second nobody sees it, and it is a tenth of the frame
+      var mv = q.at ? q.at.distanceToSquared(q.src.userData.wp) : 1; if (!q.at) q.at = new THREE.Vector3(); l.shadow.autoUpdate = q.w < 1 || mv > 0.0004 || (LC.t + i) % Math.max(1, n) === 0; if (l.shadow.autoUpdate) q.at.copy(q.src.userData.wp);
+      l.position.copy(q.src.userData.wp); if (q.src.userData.dir) l.target.position.copy(lcV.copy(q.src.userData.dir).transformDirection(D.group.matrixWorld)).add(l.position); else l.target.position.copy(l.position).sub(lcU); l.target.updateMatrixWorld(); l.color.copy(q.src.color); l.distance = q.src.distance; l.decay = q.src.decay; var k = LC.K * q.w * (q.w * (3 - 2 * q.w)); l.intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * k;
       for (j = 0; j < LPOOL.length; j++) if (LPOOL[j].userData.src === q.src) LPOOL[j].intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * (1 - k); }
   }
   window.__lamplight = { on: function (v) { LC.on = v !== false; lcApply(); }, state: function () { return { n: lcCount(), s: LC.s.map(function (q) { return { on: q.l.visible, w: q.w, i: q.l.intensity, at: q.l.position.toArray() }; }), sun: sun.shadow.autoUpdate, K: LC.K, ripple: NH_POST.ssr.ripple }; }, LC: LC, swing: function () { return { x: ATT.sw.x, z: ATT.sw.z }; }, kick: function (x, z) { ATT.sw.vx += x; ATT.sw.vz += z; }, tick: lcTick };
@@ -14010,7 +14014,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   window.__G = function () { return G; }; window.__cam = camera; window.__R = renderer; window.__scene = scene; window.__DECKS = DECKS; window.__api = { nearJam: function () { return nearJam(); }, knock: function (e, vx, vz) { knockDown(e, vx, vz, 3, 6); }, spray: function () { return SPRAY; }, nsd: function () { return !!nearStuckDoor(); }, depth: depthAt, RUN: function () { return RUN; }, showDeck: showDeck, CAM: CAM, changeDeck: changeDeck, STAIRS: function () { return STAIRS; }, newGame: newGame, start: start, hullBreak: function () { hullBreakFx(); }, crowdReact: function () { crowdReact(false); }, jump: function () { jump(); }, lastBoat: function () { return lastBoat(); }, boatCine: function () { var b = BOATS[0]; cine('boat', b, [G.ezra], function () {}); }, surge: function (dir) { var E = G.ezra; spawnSurge(E.deck, E.x - dir * 7, dir, 1.2); }, lows: function () { return G.lows; }, capsize: function () { capsizeStart(); }, nav: function (tx, tz) { var E = G.ezra, D = DECKS[E.deck], dd = bfs(D, [cellOf(tx, tz)]), c = cellOf(E.x, E.z); if (dd[c] < 0) return null; var cur = c; for (var st = 0; st < 3; st++) { var best = cur, bv = dd[cur]; [cur + 1, cur - 1, cur + GW, cur - GW].forEach(function (n) { if (n >= 0 && n < GW * GH && dd[n] >= 0 && dd[n] < bv && canStep(D, cur, n)) { bv = dd[n]; best = n; } }); if (best === cur) break; cur = best; } return [((cur % GW) + 0.5) * CS - E.x, (((cur / GW) | 0) + 0.5) * CS - E.z, dd[c] * CS]; },
       goesUp: function (st, dk) { return stairGoesUp(st, dk); }, goesDown: function (st, dk) { return stairGoesDown(st, dk); }, boats: function () { return BOATS.map(function (b) { return { name: b.name, x: b.x, z: b.z, time: b.time, seats: b.seats, gone: G.t > b.time }; }); }, order: ORDER,
       ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); }, PROPS: function () { return PROPS; }, BOMBS: function () { return BOMBS; }, blow: function (i) { blowBomb(BOMBS[i]); }, DIR: function () { return DIR; }, spectacle: function (k) { if (k === 'lights') lightsCascade(G.ezra.deck, true); else if (k === 'pipe') pipeBurst(); else if (k === 'ceiling') ceilingFall(); else spectacle(2); } };
-  night2Api(window.__api);
+  night2Api(window.__api); window.__api.blastFire = blastFire;
   solApi(window.__api); // (agent/solid) the test bot's way-finder steers round the furniture
 })();
 </script>

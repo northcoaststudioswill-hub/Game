@@ -373,6 +373,7 @@
     G.info = gpu || 'unknown GPU';
     if (/SwiftShader|llvmpipe|Software|Basic Render/i.test(gpu)) return 0;
     if (G.isMobile()) return 1; // phones start at Medium: the post stack at full phone resolution is what made iPhones crawl
+    if (/Radeon(\(TM\)|™)?\s*(\d{3}M?\s*)?Graphics|Vega (?!56|64)\d+\b|GeForce (MX|GT )/i.test(gpu)) return 2; // graphics built into the processor, or a small laptop chip: the makers' names alone put these on Ultra
     if (/NVIDIA|GeForce|RTX|Radeon|AMD|Apple M\d/i.test(gpu)) return 3;
     if (/Apple|Intel|Iris|UHD|Mali|Adreno/i.test(gpu)) return 2;
     return 2;
