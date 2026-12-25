@@ -21,6 +21,237 @@ screenshots and a changelog from here on, every build.*
 
 ---
 
+## v6.0 — one button, like Sprouts; who chops what; quieter people (Fable)
+
+From Will's notes and a real-time playtest of my own.
+
+**Controls now match the original Sprouts.**
+- A does everything. Face something sprouts can work and the ring locks on to it; A throws, and holding A keeps throwing. B only calls them back (which is what the handheld's B button says).
+- The ring locks on in a wide cone in front of you and to anything right beside you, so you do not have to line up.
+- The right kind of sprout steps up by itself: PEB for heavy loads, DEW for berries, the matching kind for a gate, the buddy's own kind for a wild. SELECT overrides for a few seconds. If the squad lacks the kind a gate needs, the ring turns red and says which.
+- Holding A spreads the squad: a load that already has enough carriers is passed over for the next one.
+- With nothing locked on, A throws nothing. Idle sprouts walk back by themselves after a few seconds.
+
+**Who does what.**
+- Sprouts pick berries and carry. They no longer chop trees or crack rocks.
+- Trees are felled by a buddy with LUMBER (leaf kinds), rocks by a buddy with MINE (rock kinds): stand next to one and press A. Or do it yourself by hand, slowly.
+- What a buddy fells drops as a log or stone for the sprouts to carry home.
+
+**People talk less.** One speech bubble at a time with a pause between them, each a single short line. Idle chatter starts only after the opening and comes every half-minute or so, when you are nearby.
+
+**Found in my playtest.**
+- The opening stalled: all three sprouts piled onto one berry. Fixed by the spreading above; the Lantern now wakes about 12 seconds after the first throw.
+- Louie stood where you greet your first buddy, so A petted him instead. Louie and people are now the last thing A considers.
+- A stray press of A threw sprouts at empty ground and left them behind. Fixed by throwing nothing without a target.
+- The three dim buddies now walk in toward the light instead of appearing.
+- KISS ambushed you three steps into the Meadow, before your first wild fight. He now waits near the north gate.
+- The ring's label read "1 · 1" for berries. It names the load and its weight now.
+
+Tests: `field-lab.js` 76/76.
+
+## v5.9 — its own letters, and people who talk (Fable)
+
+From Will's iPhone screenshots.
+
+**Text.** On the iPhone every label sat a few pixels low and spilled out of its box: menu rows, name tabs, signs, the bottom bar. The game was using the device's monospace font, which is placed differently on iOS than on the machine the layouts were made on. Sproutwild now carries its own pixel font (`sw-text.js`), so every device draws the same pixels in the same place. Sprouts and Rootdeep keep the system font.
+
+**The start is taught by people, in the world** (`sw-cast.js`).
+- The story before the game is three scenes instead of six.
+- You load in at the Lantern with control straight away. Erin and Marcus walk up and talk in speech bubbles over their heads; Louie barks. They react to what you do: the first pluck, the berries, the Lantern waking, your first buddy, your first catch.
+- After the opening they keep wandering the base, turn to look at you, and quip about what is going on: a new building, workers, ore, fiber, a Sigil, night.
+- Louie answers in a bubble too. Bubbles never overlap; one that has to move away from its speaker gets a name tag instead of a tail.
+- People are now the lowest priority for the A button, so someone walking past cannot steal it from what you are facing.
+
+Tests: `field-lab.js` 72/72. `tests-fable/render-phone.js` shoots the opening at an iPhone-shaped screen.
+
+## v5.8 — save files, and text that cannot clip (Fable)
+
+Will hit an error and clipped text before the game even started. I could not reproduce an error with saves made by five older builds, an empty save or a deliberately damaged one, but three real weaknesses turned up and are fixed.
+
+- **Save files.** Press A on the title for a file list. Three files: pick one to CONTINUE, pick an empty one for a NEW GAME, SELECT erases after asking. START > SAVE AND QUIT returns to the title. File 1 is the save older builds used.
+- **Saves are cleaned on load.** Unknown buddies, buildings and sectors are dropped and missing fields filled in, so an old or damaged save cannot crash the game. (A damaged save did crash it before: a buddy the game did not know broke drawing.)
+- **Clipped text.** Speech boxes were fixed at three lines. With a slightly wider font, which is likely what an iPhone uses, the opening story ran to a fourth line that was cut off. Speech boxes, message bars and area banners now grow with their text. Found by forcing a 12% wider font in the test browser.
+- **Cloud save switched off in the page build.** The trilogy's cloud save asked the claude.ai page for storage it was never given; that may have been the error. Local saves are unaffected.
+
+Tests: `field-lab.js` 71/71 (9 new for the save flow).
+
+## v5.7 — after the first catch (Fable)
+
+Found by playing on past the opening and looking at every screen.
+- **Healing had no home early on.** Before you could afford a cottage there was nowhere to heal. The Great Lantern now has REST IN THE LIGHT.
+- **First fights could one-shot your starter.** Before your first Sigil nothing takes more than 45% of its HP in one hit.
+- **Ore did nothing.** The kiln now smelts ORE into ingots and sits idle without it. Axe and pickaxe upgrades cost ore. New CLIMBING ROPE (fiber + ore): climb ledges from below, which opens shortcuts and high ground in every sector.
+- **You could teleport anywhere from the pause menu.** The pause map is now read-only. Travel is from a Lantern post or the Great Lantern, and only to sectors whose post you have walked to.
+- **No direction after the tutorial.** The strip under the top bar now shows the next thing Sunkeep needs.
+- **"Deploy 1 sprout worker" ignored buddies.** Missions count everyone working at home.
+- **Lore leftovers.** The cottage no longer sells sprouts. The "Buddy Nursery" grew buddies from sprouts; it is now the Lantern Nook, where a dim buddy follows berries and light in. The keeper's guide is rewritten for how the game works now.
+- **Small things.** The build cursor starts next to you. Buildings cannot block the lane to the south road or the camp fire. The placing prompt no longer sits on other text. Pause rows renamed MAP and WORK BOARD.
+
+Tests: `field-lab.js` 62/62.
+
+## v5.6 — the battle screen (Fable)
+
+Same rules, new stage (`sw-battle.js`). Nothing here changes an outcome.
+- A backdrop for each sector; buddies drawn on the pixel grid.
+- Each "X used Y!" line plays: a lunge, a bolt in the move's colour, a white flash and shake on the target. That HP bar drains only after its own hit lands.
+- Your keeper stands behind your buddy and your sprouts wait in a row. SWARM sends them hopping across to latch on; a bloom glows gold, a failed swarm gets thrown clear and those sprouts lie dazed.
+- Wild buddies show TIRING and WORN OUT tags so you know when to swarm. Trainers show how many buddies they have left.
+- Fainting sinks and fades; new buddies slide in.
+- One panel style for text, commands, moves (with type and power), the swarm picker (KIN / GOOD / WEAK) and the party list (with HP bars).
+
+Tests: `field-lab.js` 56/56, soak run OK.
+
+## v5.5 — the loop makes sense (Fable)
+
+Written after playing the opening from a fresh save. What was wrong: you spawned in an empty field, the first interaction was a five-row dog menu, then three pages of text and 15 seconds of watching sprouts carry apples, three starter buddies appeared for no reason, and a sprout was thrown like a ball. (`sw-story.js`)
+
+**Why sprouts can take buddies.** Sprouts are Lantern light with legs. Wild buddies went dim when the Lantern cracked. Tire one out and your sprouts SWARM it: they latch on and bloom, it remembers the light, it joins you. Up to five of one kind go at once; kin blooms best. No sprout is used up; a swarm that gets shaken off sits out the rest of that fight.
+
+**The opening is played, not read** (about a minute):
+1. Wake at the foot of the dark Great Lantern. Three seeds glow in its roots. Pluck them: a squad of three.
+2. Louie runs to a pile of berries. B throws the sprouts; they carry the berries to the Lantern.
+3. The Lantern stirs. The garden wakes, the camp fire lights, three dim buddies creep toward the light.
+4. Walk up and greet one. It is your first buddy.
+5. The south road opens. Walk out to the Meadow.
+
+**Who gathers what**
+- Sprouts carry wood, stone, berries and treasure. Every four deliveries, at home or at a Lantern post, the Lantern grows a new sprout.
+- Buddies fetch what sprouts cannot: ORE veins and FIBER thickets in every sector (A next to one sends your lead buddy; the right species brings back more). Wilds you beat drop ore or fiber instead of a free sprout.
+- At home both work the stations, and the bench turns fiber into a SEED POUCH: the squad starts at 8 and grows by 4 per pouch, to 24.
+
+**Sunkeep**
+- You start at the Great Lantern and leave on foot by the south road, which joins the Meadow both ways. The blue gate arch is gone.
+- The Great Lantern is reimagined: an old tree cradling a cracked lantern, dark until you feed it. It is the hub: grow the base, buy plans, see the work board, travel to any Lantern post.
+- Louie is a dog again, not a menu. He runs ahead to whatever is next and waits for you. A pets him and he says one thing: the next step, or a tip. In the sectors he follows you and herds stray sprouts back.
+
+Tests: `field-lab.js` 56/56 (15 new: the whole opening, swarming, fetching, the pouch, the south road).
+Older suites: 4 of 23 pass (including the soak run). The rest script the old opening, Louie menu and gate, which no longer exist; they need rewriting or retiring, not fixing.
+
+## v5.4 — Sunkeep at work, and one art style (Fable)
+
+**Sunkeep runs like a Palworld camp** (`sw-base.js`)
+- Buddies you are not adventuring with work at home, on screen: everyone in the box, plus party buddies behind your leader. They pick their own jobs.
+- Every worker has work skills with levels 1 to 3: KINDLE (kiln), WATER and PLANT (garden bed, nursery), MINE (quarry), LUMBER (sawmill), CRAFT (Tinker Bench), HAUL, LUCK (extra yield). Species bring their own; Lv16 and 40 work XP each add a level.
+- Sprouts you pin to a building work it and haul what it makes.
+- Buildings now make real pellets that someone has to carry to the Lantern: a worker, or your own thrown squad.
+- The Tinker Bench is a crafting queue: Tonic, Axe, Pickaxe, Lantern Oil, Lucky Charm. CRAFT workers build it; with none, stand at the bench and build by hand.
+- Workers sleep at night around the camp fire. START > BASE is now the work board (who is doing what, and their skills).
+- While you are away the old timed production tick still pays out for pinned sprouts.
+
+**Art pass** (`sw-art.js`), aimed at the first areas you see
+- One sprite builder for every human (keeper, Erin, Marcus, townsfolk, trainers, King Bibi), with four facings and a walk cycle.
+- Nothing is drawn at a fractional scale any more; buddies sit on the pixel grid.
+- Trees are outlined, cel-shaded in three tones with a hard cast shadow, and sway. Trees with fruit are the ones you can chop.
+- Ground: grass in two-tone drifts with tufts, paths with a dark rim and pebbles, water with an outline and a shallow band.
+- Buildings redrawn larger with outlines, smoke, fire, a spinning saw, progress bars. They sort in front of and behind you.
+- Sunkeep: new Lantern shrine with banners, new Lantern Gate, a camp fire.
+- Light and air: drifting cloud shadows, sun shafts, a warm grade by day, fire and lantern glow at night, butterflies and fireflies, a soft vignette.
+
+Tests: `field-lab.js` 41/41 (7 new work-system checks). `tests-fable/render-base.js` for screenshots.
+Older suites: 10 pass. sw17 joins the failing list because the bench menu it drives is now the crafting queue.
+
+## v5.3 — Sunkeep joins the new engine; King Bibi's voice (Fable)
+
+- **The squad works at home.** Your sprouts follow you around Sunkeep, B throws, hold B whistles, SELECT picks the kind. Thrown sprouts fell Sunkeep's trees and rocks and carry the pellets to the Lantern. Sunkeep keeps its own layout, buildings, garden and tutorial; the squad, throwing, carrying and path-home all run on the field engine.
+- Replaced at Sunkeep: the SPROUT/BUDDY command toggle and "B sends your buddy to a node". Old follower trains are folded into the pouch on load.
+- **King Bibi** no longer says "bzzt" (that is Bottie's). His lines are rewritten as satire of the man: the chart and the red line drawn in marker, thirty years of "weeks away", "everything is self-defense", the witch hunt, the new coalition by morning, the postponed trial.
+
+Tests: `field-lab.js` 34/34. Older suites: 11 pass; sw12 and sw20 join the failing list because they test the two commands this version replaces.
+
+## v5.2 — the first hour (Fable)
+
+What you see before you ever leave Sunkeep was still the old game. This pass rebuilds it (`sw-front.js`).
+
+- **Text no longer overlaps.** One HUD for Sunkeep and the field, laid out in fixed rows from the bottom of the screen: status row, then the A prompt, then messages. The stray "SEL: BUDDY" and "SIGILS" labels that sat on top of messages are gone. All dialogue uses one speech box with a name tab and its prompt on a separate row.
+- **Title screen** redrawn: sunrise behind the Lantern, the logo, a parade of buddies and sprouts.
+- **Opening story** redone as six animated scenes: the Lantern cracks, seeds fall and sprout, Erin at the dark lantern, a sprout taking command of a buddy, Marcus and the Sigils, King Bibi raising the Iron Dome with Bottie glinting overhead.
+- **Cut-ins** ("joined you", keeper swap, Bottie's arrival) redrawn with rays, a name banner and the speech box.
+- **Menus** restyled; long lists scroll instead of shrinking, and the description box holds three lines.
+- **Sunkeep's ground** repainted: dirt lanes, a stone plaza under the Lantern, a fenced garden, flower beds, a forest edge.
+
+Not done yet: Sunkeep still uses the old walker, so the sprout squad does not follow you at home, and buildings and battle screens keep their old art.
+
+Tests: `tests-fable/render-front.js` (screenshots). `field-lab.js` 31/31. The older suites are unchanged from v5.1: 13 pass, the same 10 fail on the old sector layout.
+
+## v5.1 — the field engine (Fable)
+
+Everything outside Sunkeep Base was rebuilt. The old sectors were one flat 480x360 screen with randomly scattered props; they are now hand-drawn scrolling tile maps with their own engine (`sw-field.js`, spliced in by `build_fable.py`).
+
+**Sprouts work like the latest Sprouts**
+- Your pouch sprouts walk with you as a squad (up to 24 on the field). The pouch and the squad are the same thing.
+- B throws one at the ring in front of you; the ring locks on to the nearest thing a sprout can work. Hold B to whistle them back. SELECT picks which kind goes next.
+- Thrown sprouts break trees, rocks and bushes into pellets, then carry the pellets home to the Lantern beacon. Carrying uses weight against strength, and PEB counts double.
+- Idle sprouts pick up nearby loot by themselves and rejoin you when you walk past.
+
+**Level design**
+- Six maps: Verdant Meadow, Lantern Town, Ember Wastes, Dewmist Shore, Gloom Hollow, Zephyr Peak. Each has its own tiles, trees and weather.
+- Treasures with names and weights (13 in all), some on islands that need a bridge built, some behind type gates: boulders need PEB, fire needs EMBER, vines need LEAF, spark gates need ZIP, thirsty blooms need DEW.
+- Buried wild sprouts to pluck, placed so the kind you need for a gate is nearby.
+- Wild buddies are visible and live in the tall grass. A sleeping ALPHA guards the best treasure in the Meadow and the Gloom.
+- Ledges hop one way. Sectors join edge to edge (Meadow - Town - Wastes/Shore - Peak/Gloom); the Lantern Gate map is still fast travel. Roads still need Sigils.
+
+**Trainers and the villain**
+- Trainers watch the road and challenge you on sight: KISS, DEREK (with the broken-down Flow Pros truck), MAMA (with the Yukon), and DOME GUARDS.
+- KING BIBI is the villain. His IRON DOME blocks the road to the Peak; he waits outside his fortress in Gloom Hollow with a three-buddy team. Beating him drops the dome.
+
+**Not done yet**
+- Sunkeep Base still runs on the old walker and old art. The squad does not follow you there yet.
+- Battles, menus and the title screen are unchanged apart from the v5.0 buddy sprites.
+
+**Tests**
+- New: `tests-fable/field-lab.js` (31 checks, headless Chromium) and `tests-fable/render-field.js` (screenshots).
+- Of the 23 older suites, 13 still pass. The 10 that fail (sw2, 4, 6, 8, 10, 13, 14, 18, 19, 23) check the old sector layout: fixed gym and NPC coordinates, the old grass rectangles, the follower train and the SPROUT/BUDDY command toggle, all of which this version replaces.
+
+## v5.0 — "New buddies" (2026-11-15, Fable)
+
+Will, handing Sproutwild to Fable: total overhaul, everything is a
+placeholder. The buddies need a lot of work; the sprouts should work
+the way they do in the latest Sprouts; the level design needs a major
+rework drawing on Pikmin, Palworld and Pokemon; the fighting game's
+cast can appear and King Bibi is a villain too; it stays its own file
+for now and merges into Pocket Lantern later. This version is the
+first slice of that: **the buddies.** Nothing else changed.
+
+- **All 15 buddies are redrawn** by a new renderer (`swbMake`,
+  `SWBUD` in sw-module.js). Each one is built from shapes at twice the
+  old detail, then finished like a sprite: hard pixels, a lit top
+  edge, a shaded underside, one dark outline. They have big eyes and
+  readable silhouettes, and they all face left.
+  Cindercap is a mushroom imp with a flame on its cap; Magmoss a
+  cracked, glowing boulder under a moss cap; Pebblit a rock-eared pup;
+  Boulderhound a hound with stone plates down its back; Drizzlet a
+  teardrop with antennae; Tidebud a bulb on a lily pad; Zipwig a
+  beetle with a bolt on its shell; Volthare a hare with lightning
+  ears; Fernfang a small fern-crested raptor with fangs; Bloomboar a
+  boar carrying a flower bed; Cloverimp a pink imp under a clover;
+  Auricorn a golden foal; Embercap a volcano-capped mushroom;
+  Tidestag a stag with coral antlers; Fernhowl a fern-maned wolf.
+- Names, types, stats, moves and catch rates are unchanged, and the
+  species IDs are the same, so saves load as before. The old
+  letter-grid art is kept as a fallback (`s._old`).
+- **Your buddy faces the wild one in battle** (yours is flipped to
+  face right).
+- **The game builds from this repo now.** `build_fable.py` runs the
+  original build.py with its paths pointed here and writes
+  `muse/games/Sprouts+Rootdeep+Sproutwild-v5.html`. The v4.7 file is
+  untouched. Before any change, this build reproduced v4.7 byte for
+  byte. `sw-cartart.js` (the cartridge label, which build.py needs)
+  was missing from the repo and was recovered from the built file.
+- Test hook: `SWF.species()`.
+
+**Verification:** all 23 `test-harness-sw*.js` suites green on the v5
+file, 0 console errors. Renders looked at: every buddy next to its old
+sprite (`shots/v5.0-buddy-lineup.png`), a wild battle and the Meadow
+in a real browser (`shots/v5.0-battle-and-meadow.png`; scripts in
+`tests-fable/`). Not run: the soak and Rootdeep's own harness.
+**Phone status: unconfirmed, awaiting Will's verdict.**
+
+**Next, in the order I'd take them:** (1) sprouts that behave like
+the latest Sprouts (read its code first); (2) level design, one
+sector at a time; (3) King Bibi as a villain and cameos from the
+fighting game's cast; (4) the HUD and text overlaps seen in the
+first look (cryptic "W0 S0 P30" line, labels colliding).
+
 ## v4.7 — "Your move" (2026-11-14)
 
 Will: keep playing, play the original Sprouts, look up
