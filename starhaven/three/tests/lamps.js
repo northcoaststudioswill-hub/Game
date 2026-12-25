@@ -28,7 +28,7 @@ const { chromium } = require('playwright'); const path = require('path');
     check('Starts on a dark Lamp Road: four lamps out, glass on each, Mirelle in the square', r.step === 'lamps' && r.lit === 0 && r.shells === 4 && r.heart && r.hour === 'blackout' && /0 of 4/.test(r.goal) && r.fires === 0 && r.mir, r);
     check('She carries the bow here', r.bow); }
   await shot('lamps-start');
-  check('In the chapter list (last) and the menu', await ev(() => SH.CHAPTERS[SH.CHAPTERS.length - 1][0] === 'jumpLamps' && SH.menu.chapter() === 'jumpLamps'));
+  check('In the chapter list and the menu', await ev(() => SH.CHAPTERS.some(c => c[0] === 'jumpLamps') && SH.menu.chapter() === 'jumpLamps'));
   // lamp 3, nearest the square: only glass
   { const s = await shell(3); await go(s.x - Math.sign(s.lx) * 2.2, s.z + 1.5); await page.waitForTimeout(500); await shot('lamps-shell', 300);
     check('The first lamp: no pack round it', await ev(() => SH.siege.foes.filter(w => w.kind === 'glassling' && !w.dead).length === 0));

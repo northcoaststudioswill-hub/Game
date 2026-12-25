@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
       check(tag + ' title: everything inside the window, no touch controls', bad.length === 0 && (t.touch === 'none' || t.stick === 'none'), { bad: bad.slice(0, 4), t }); }
     await page.click('#chapters-btn'); await page.waitForTimeout(350); await shot('chapters');
     { const r = await ev(() => { const bs = [...document.querySelectorAll('#chapters button')], H = innerHeight, c = document.getElementById('chapters'); return { n: bs.length, off: bs.filter(b => { const r = b.getBoundingClientRect(); return r.bottom > H + 1 || r.top < -1 || r.right > innerWidth + 1; }).length, scroll: c.scrollHeight > c.clientHeight + 2, ovf: getComputedStyle(c).overflowY }; });
-      check(tag + ' chapter list: all 16 reachable', r.n === 16 && (r.off === 0 || (r.scroll && /auto|scroll/.test(r.ovf))), r); }
+      check(tag + ' chapter list: all 17 reachable', r.n === 17 && (r.off === 0 || (r.scroll && /auto|scroll/.test(r.ovf))), r); }
     // the first-run how-to, then the hub
     await ev(() => { SH.test.fast = true; SH.startAt('jumpHub'); }); await page.waitForTimeout(1500);
     if (await ev(() => { const e = document.getElementById('howto'); return e && getComputedStyle(e).display !== 'none' && !e.hidden; })) { await shot('howto'); const bad = await audit(page, '#howto *'); check(tag + ' how-to card fits', bad.length === 0, bad.slice(0, 4)); }
