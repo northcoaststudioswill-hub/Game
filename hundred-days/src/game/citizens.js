@@ -230,7 +230,7 @@ export class Citizen {
     }
     if (act.kind === 'spot') { const s = this.game.campaign.spot(act.clip ? `${act.group}:${act.clip}` : act.group); return s.occupant && s.occupant !== this ? { point: (s.approach || s.pos).clone() } : s.kind ? { station: s } : { slot: s, gather: null }; }
     const out = (act.kind === 'patrol' || act.kind === 'wander') && this.game.life?.outing(this, act); if (out) return out;
-    return { point: W.randomPoint(this.rng, this) };
+    return { point: this.game.rule?.folk.street.point(this) || W.randomPoint(this.rng, this) }; // (some keep to the walls, in some cities)
   }
 
   /** How much a circle of people draws this one: friends in it, or somebody they don't speak to. */
@@ -337,6 +337,7 @@ export class Citizen {
   /* ---------------- talking to the player ---------------- */
 
   startChat(player) {
+    if (this.halted) this.game.rule.folk.street.halt(this, false);
     this.chatWith = player;
     this.chatPrev = this.state;
     if (['walk', 'idle', 'turn', 'social', 'station', 'rest', 'escort'].includes(this.state) && this.claim?.kind !== 'seat') {
@@ -360,7 +361,7 @@ export class Citizen {
   /* ---------------- per frame ---------------- */
 
   update(dt, ctx) {
-    if (this.caught) return;
+    if (this.caught || (this.halted && !this.stopped)) return; // (in the Stillness; or stopped where they sit, for a minute: rule/folk/street.js)
     this.body.lying = this.state === 'bed';
     // schedule
     if (this.stopped) { if (this.state !== 'inside') { this._release(); this.state = 'inside'; this.body.setVisible(false); } return; }
@@ -490,6 +491,7 @@ export class Citizen {
   _stepSocial(dt, ctx) {
     const g = this.gather;
     if (!g) return;
+    if (g.hushed) { if (!this.fid) this.body.overlay(null, 0.4); return; } // somebody has walked up whom they don't talk in front of
     // a conversation circle passes the word around
     if (g._tick !== ctx.frame) {
       g._tick = ctx.frame;

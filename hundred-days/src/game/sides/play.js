@@ -95,7 +95,7 @@ export const play = {
     const S = this.S, k = this.key(c), day = this.G.day, L = GREET[k], s = sideOf(k), said = (S.said ||= {});
     if ((S.uncanny || 0) >= 2 && UNCANNY[k] && !said[`u${k}`]) { said[`u${k}`] = day; return UNCANNY[k]; }
     if (!L || !s || day < 30 || S.out) return null;
-    const n = this.stand(s), lv = n <= -4 ? 'shut' : n <= -2 ? 'cold' : n >= 2 && S.side === s ? 'warm' : S.side && S.side !== s ? 'with' : null;
+    const n = this.stand(s), lv = n <= -4 && this.G.rule?.mood(c) !== 'cold' ? 'shut' : n <= -2 ? 'cold' : n >= 2 && S.side === s ? 'warm' : S.side && S.side !== s ? 'with' : null;
     if (!lv || !L[lv]) return null;
     const last = said[`${lv}${k}`]; if (last && day - last < 20) return null;
     said[`${lv}${k}`] = day; const all = L[lv].split('|'); return all[Math.floor(day / 10) % all.length];

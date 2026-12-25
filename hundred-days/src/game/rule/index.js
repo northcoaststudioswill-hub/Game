@@ -46,7 +46,7 @@ export class Rule {
   near(id, r = 3) { const p = PLACES[id]; return !!p && p.pos.distanceTo(this.G.player.pos) < r; }
   /** For campaign.spot: somewhere for a person to be. */
   spot(id) {
-    id = id.replaceAll('.', ':'); let s = this.slots.get(id); if (s) return s; const p = PLACES[id]; if (!p) return null;
+    id = id.split(':')[0].replaceAll('.', ':'); /* (anything after a colon is what they do there) */ let s = this.slots.get(id); if (s) return s; const p = PLACES[id]; if (!p) return null;
     s = { id: `rule~${id}`, group: 'rule', pos: p.pos.clone(), yaw: p.yaw, occupant: null }; if (p.kind) Object.assign(s, { kind: p.kind, seatY: p.seatY, approach: p.approach?.clone() || p.pos.clone().add(new THREE.Vector3(Math.sin(p.yaw) * 0.36, 0, Math.cos(p.yaw) * 0.36)) });
     this.slots.set(id, s); return s;
   }

@@ -298,7 +298,7 @@ export class Courier {
   slotOf(c) { return c.home ? c.home.name : c.low ? 'boat' : 'crates'; }
   /** Can it go through a slot? */
   through(j) { return this.size(j) === 1 && !j.sign && !j.turn && !j.quiet && !j.piece && !j.anon; }
-  doorDrops() { return this.carrying().map((j) => ({ job: j, c: this.byId(j.to) })).filter(({ job, c }) => !this.through(job) && !job.sign && !job.turn && !job.quiet && !job.piece && !job.anon && c.home && !c.stopped && c.state === 'inside'); }
+  doorDrops() { return this.carrying().map((j) => ({ job: j, c: this.byId(j.to) })).filter(({ job, c }) => !this.through(job) && !job.sign && !job.turn && !job.quiet && !job.piece && !job.anon && c.home && !c.stopped && (c.state === 'inside' || this.game.rule?.mood(c) === 'shut')); } // (or they won't take it from her hand)
 
   interactables(offer, score) {
     const G = this.game, bag = this.carrying(), P = G.player;

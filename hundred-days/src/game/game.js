@@ -396,6 +396,7 @@ function findInteractable() {
   for (const c of G.citizens) {
     if (!c.awake || ['door-in', 'enter', 'exit', 'door-out', 'getup'].includes(c.state)) continue;
     if (c.state === 'rundown') { if (!G.action.rescue.holds(c)) offer(score(c.pos, 2.3) + 0.5, { label: `Lend ${c.trust ? c.name.split(' ')[0] : 'them'} a turn of your spring`, act: () => lendWind(c) }); continue; }
+    if (G.rule.folk.away(c)) continue; // they've said it once
     offer(score(c.pos, 2.3) + (wanted === c ? 0.55 : G.courier.parcelsFor(c).length ? 0.35 : 0.15), { label: `Talk to ${c.trust || G.loop.knowsName(c) ? c.name.split(' ')[0] : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c), who: c });
   }
   for (const s of G.world.stations) {
@@ -599,7 +600,7 @@ function lastDayRest() {
 function eyes(body, out) { return body.headPos(out).add(_up.set(0, body.char.M.headH * 0.3, 0)); }
 const _up = new THREE.Vector3();
 function openChat(c) {
-  const P = G.player;
+  const P = G.player; if (G.rule.folk.refuse(c)) return; // one line, and their back
   G.dialog = { c, n: 0 };
   c.startChat(P);
   P.state = 'chat';
