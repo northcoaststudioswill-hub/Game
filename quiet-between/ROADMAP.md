@@ -29,6 +29,9 @@ Will's answer on guns: not inside a pressurised hull, and wherever they do make 
   3. *The Reckoning* (`reckoning`, done 24 Dec): the Council, sitting in the Berth Hall, with everybody she's met this year in the room. The choice.
   4. *Bulkhead Eight* (`eight`, done 24 Dec): Lowmarket, again, and this time the door stays open. Then the ending, which depends on what she chose. The story's finished, start to end.
 
+### Polish
+- **The ugly places** (done 25 Dec): Bulkhead Eight's missing street, the Rigger's Walk, one proper Meridian from outside, Harbor's landings, and a dozen smaller ones. See the README.
+
 ## Gameplay and systems
 5. **Enemy variety** (done 30 Nov): each family fights its own way (wardens hold a line with shields, rival convicts grab salvage and run, colony machines don't flinch).
 6. **Rival crew stories** (done 30 Nov): the other tugs get names, captains and grudges, and remember what you did to them.

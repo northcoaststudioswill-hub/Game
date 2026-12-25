@@ -1014,3 +1014,13 @@ The Reckoning's first chapter (`game/levels/keel.js`, `#keel`): outside, on foot
 
 ### Reading speed (24 Dec)
 Captions used to hurry whenever anything was queued behind them, including the rest of the same conversation: in a long scene everybody without a recorded voice went by in half a second. They only hurry now for a backlog of separate chatter. In a scene, Enter or a tap on the line goes to the next one, and an end card waits for the last thing anybody says.
+
+### The ugly places (25 Dec)
+A pass over every chapter with one question: does this look wrong?
+
+- **Bulkhead Eight's street was missing.** Its paving, walls and ivy had been hung on the next door along, which moves. It played through perfectly, so no test noticed. `node tests/whole.cjs <port> [chapter ...]` now looks straight down from everywhere she can stand and checks something is drawn. The crowd carries its quilts and lanterns.
+- **One Meridian.** `systems/42g-meridian-outside.js` is the ship from outside: six hulls end to end, turning. The Patient Ox, the tug, the orbit jobs and the Spine all use it. Two of them used to show the hulls side by side.
+- **The Rigger's Walk** is painted, rusted and lit by work floods, with plates bolted over the painted cracks and three that have gone right through. It was black because `mergeGeos` threw vertex colours away. It keeps them now if every piece has them.
+- **Harbor landings and take-offs** are filmed from the seaward side, facing the place she's come to. The skiff comes in over the site. No boulders land where the camera stands (`padClear` in `engine/40-camera.js` looks first), and the sky from orbit no longer bleaches a storm site.
+- **Chapter One:** the fly-past keeps pace with the talk, and the engine core is a column of plasma in its rings.
+- **Smaller:** the drowning beacon in the Exile's last shot goes down under water you can see into; the pale patches on the climb are cloud; the Council's ninety get a look along their galleries; the Assembly has real drapes; the Price's chain links touch; no rail through His Own Files; the pew no longer hides Ruth.
