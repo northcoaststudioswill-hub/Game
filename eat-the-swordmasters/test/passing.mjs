@@ -55,6 +55,7 @@ if (part('rules')) {
     ),
     L[0],
   );
+  ok('and a second one only when there has been nothing else new for a while', [0, 1].every((dry) => !!P.waveFor({ paceq: { L: [{ k: 'clay', f: 1, done: 1 }, { k: 'pen', f: 2, dry: 1, done: 0 }] }, pacedry: dry, floor: 2, room: 1, door: 'hunt' }) === !!dry)); // prettier-ignore
   const slow = Array.from({ length: 200 }, () => live(12, () => 2, 0.7));
   ok('somebody who never gets past the second floor meets all of them in the end', slow.every((m) => m.length >= 5 && new Set(m.map((q) => q[1])).size === m.length), slow[0]); // prettier-ignore
   const led = { m: { horse: { ate: 1, spared: 0 }, pen: { ate: 0, spared: 1 } } },

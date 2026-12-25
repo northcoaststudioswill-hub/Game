@@ -82,8 +82,8 @@ export function plan(rnd, led, homes) {
   const L = homes < 1 ? [] : ORDER.filter((k) => !known(led, k) && !been(led, k)),
     q = { L: [], seat: null };
   if (L.length) q.L.push({ k: L[0], f: homes < 3 ? 1 : (rnd() * 2) | 0, done: 0 });
-  // a longer stair, by then, and room for another of them higher up it
-  if (homes >= 4 && L.length > 1) q.L.push({ k: L[1], f: 2 + ((rnd() * 2) | 0), done: 0 });
+  // and another higher up, but only if there has been nothing else new for a while (run.pacedry, which main.js keeps)
+  if (homes >= 3 && L.length > 1) q.L.push({ k: L[1], f: 2, dry: 1, done: 0 });
   // and once, when somebody has gone out for a minute
   if (homes >= 3 && !known(led, 'onion') && !been(led, 'onion')) q.seat = { k: 'onion', f: homes > 5 ? 1 : 2, done: 0 };
   return q;
@@ -97,7 +97,7 @@ export function mendQ(run) {
 // is one of them in this room? Gives the whole of it: she likes to have somebody to ride through on the way
 export function waveFor(run) {
   const q = o1(run.paceq),
-    r = (q.L || []).find((s) => !s.done && run.floor >= s.f);
+    r = (q.L || []).find((s) => !s.done && run.floor >= s.f && (!s.dry || run.pacedry));
   if (!r || run.room < 1 || run.rush || run.door === 'elite') return null;
   return { k: r.k, crowd: r.k === 'horse' ? CROWD.slice(0, 4 + Math.min(1, run.floor)) : null };
 }

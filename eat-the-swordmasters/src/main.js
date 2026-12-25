@@ -1224,6 +1224,7 @@ function startRoom() {
   cine = null;
   if (!run.fell) (unfold.tick('rooms'), run.rush || unfold.at('room'));
   run.shy = unfold.shy('pell', 'early', 'pacefolk');
+  run.pacedry = unfold.quiet ? 1 : 0;
   passing.late();
   wide.step(run);
   wipeRigs();

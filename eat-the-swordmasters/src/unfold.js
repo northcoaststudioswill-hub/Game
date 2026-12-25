@@ -130,6 +130,10 @@ export class Unfold {
   has(id) {
     return has(this.pace, id);
   }
+  // nothing new for a while, whatever today has been like
+  get quiet() {
+    return beat(this.pace) - this.pace.last >= SPELL;
+  }
   // opened a moment ago, so it ought to be in front of you
   fresh(id) {
     return this.pace.open[id] === beat(this.pace);
