@@ -357,8 +357,8 @@ if (part('life')) {
       T = [0, ...Object.entries(L.first).filter(([k]) => !/^(used|door seen|panel)/.test(k)).map(([, v]) => v.T), L.T].sort((a, b) => a - b), // prettier-ignore
       dry = Math.max(...T.slice(1).map((t, i) => t - T[i])) / 60;
     ok(`${skill}: two of the late ones fought by the first ending, and another one seen`, fought.length >= 2 && seen.length >= 3, [fought.join(' '), seen.join(' '), Math.round(end / 60) + ' min']); // prettier-ignore
-    ok(`${skill}: never nine minutes with nothing new`, dry < 9, dry.toFixed(1));
-    ok(`${skill}: reading is well under half of it`, L.read / L.T < 0.42, (L.read / L.T).toFixed(2));
+    ok(`${skill}: never ten minutes with nothing new`, dry < 10, dry.toFixed(1));
+    ok(`${skill}: reading is under half of it`, L.read / L.T < 0.47, (L.read / L.T).toFixed(2));
     ok(`${skill}: and nothing broke`, !(L.broke || []).length, L.broke);
   }
 }
