@@ -187,6 +187,7 @@ export const inPage = (seed) => {
     turn: () => turned(...(innerWidth > 500 ? [390, 844] : [640, 360])),
     die() {
       const m = G.sim;
+      if (G.first.c.tut() || (G.run && G.run.drill)) return; // nobody can be hurt in there
       Object.assign(m.p, { hp: 1, inv: 0 });
       if (m.p.pell) m.p.pell.button = 0;
       if (['fight', 'wait'].includes(G.mode)) for (let i = 0; i < 4 && m.p.st !== 'dead'; i++) ((m.p.inv = 0), m.strike(900, true, null, m.p.x + 1, m.p.z)); // prettier-ignore
@@ -218,7 +219,7 @@ export const inPage = (seed) => {
     if (G.mode === 'wipe') return bad;
     if (since > 60 && $('#wipe').className) bad.push('the curtain is still ' + $('#wipe').className);
     if (since > 110 && $('#maw').className) bad.push('the jaws are still ' + $('#maw').className);
-    if (!$('#skip').hidden && !(G.first.tut || (G.pell.on && G.pell.tut) || (G.run && G.run.kidL) || G.run)) bad.push('skip'); // prettier-ignore
+    if (!$('#skip').hidden && !(G.first.c.tut() || (G.pell.on && G.pell.tut) || (G.run && G.run.kidL) || G.run)) bad.push('skip'); // prettier-ignore
     if (G.mode === 'fight' && !G.panel && since > 40) {
       if (!G.run) bad.push('a fight with no run');
       if (G.cine) bad.push('still looking at ' + G.cine.k);
@@ -268,7 +269,7 @@ export const inPage = (seed) => {
     }
     for (let i = 0; i < 60 && !(G.mode === 'shore' && !G.panel && since > 30); i++) {
       if (G.mode === 'shore' && G.panel) tap('Escape');
-      else if (G.at === 'plcamp') $('#mn-b [data-k=out]')?.click();
+      else if (G.at === 'plcamp' && G.mode !== 'wipe') $('#mn-b [data-k=out]')?.click();
       else if (G.mode === 'title') G.home({ from: 'new' });
       else if (G.panel) act(1);
       step(10);

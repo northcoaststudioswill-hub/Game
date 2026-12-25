@@ -2429,7 +2429,7 @@ const facing = () => (run && !run.road && !run.below && !run.upper && run.room >
 function retry() {
   if (pell.on) return pell.again();
   if (ring.on) return ring.again();
-  if ((run.rush || run.below) && !run.p) snap();
+  if (!run.p) snap();
   const p = run.p;
   p.hp = p.max;
   p.saved = 0;
@@ -2478,6 +2478,7 @@ function title() {
 const menu = new Menu({
   R, A, I, show, still, glyph,
   panel: () => panel,
+  wiping: () => mode === 'wipe', // something has been decided already, and the screen is closing on it
   opt: () => opt,
   led,
   store,

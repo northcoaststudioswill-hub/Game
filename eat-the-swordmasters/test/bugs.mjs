@@ -59,6 +59,30 @@ if (part('said')) {
   ok('what somebody was going to say does not come out in the next hunt', r.left && r.panel === 'reward' && !/scabbard|Click|\bit says|hops/i.test(r.text), r); // prettier-ignore
 }
 
+if (part('said')) {
+  // one word is being cut in two, and before it has come apart you have gone back
+  const p = await open(b, { save: { ...SAVE, ends: { school: 1 }, led: { ...SAVE.led, pellrun: { v: 1, n: 3, taught: 1, told: { weather: 1, wet: 1, excuse: 1, post: 1, three: 1 } } } } }); // prettier-ignore
+  const r = await p.evaluate(() => {
+    const G = __ets;
+    G.home({ from: 'new' });
+    adv(90);
+    G.pell.enter('shore');
+    for (let i = 0; i < 60 && G.at !== 'plcamp'; i++) (adv(8), G.panel === 'cards' && (key('Enter'), adv(2), key('Enter', 1)));
+    adv(40);
+    const at = G.at;
+    G.menu.hand();
+    document.querySelector('#mn-b [data-first]').click();
+    adv(2);
+    const cut = G.menu.cutting;
+    key('Escape');
+    adv(2);
+    key('Escape', 1);
+    adv(200);
+    return { at, cut, mode: G.mode, on: G.pell.on, tut: !!G.pell.tut, run: !!G.run };
+  });
+  ok('a word that was picked does not happen to somebody who has gone back', r.at === 'plcamp' && r.cut && r.mode === 'shore' && !r.on && !r.run, r); // prettier-ignore
+}
+
 if (part('window')) {
   const p = await open(b, { save: SAVE });
   const r = await p.evaluate(() => {

@@ -351,7 +351,7 @@ export class Menu {
       this.later(() => {
         this.cutting = 0;
         // somebody has gone back in the meantime, and it is not to happen to them somewhere else
-        if (then && at() === was && (was || b.isConnected)) then();
+        if (then && !this.c.wiping() && at() === was && (was || b.isConnected)) then();
       }, 0.24);
     this.later(() => ([...L, s].forEach((q) => q.remove()), b.classList.remove('halved')), 0.32);
   }
