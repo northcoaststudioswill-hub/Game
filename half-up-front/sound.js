@@ -26,6 +26,8 @@ const Sound = (() => {
     s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .8); s.stop(t + len + .02);
   }
   const FX = {
+    catch() { hiss(1200, 1, .05, .5); tone('triangle', 330, 660, .12, .35); },
+    five() { hiss(2200, .7, .05, 1); hiss(900, 1, .08, .6); tone('square', 520, 1040, .1, .18); },
     grab() { tone('triangle', 240, 420, .09, .25); hiss(1800, 1, .06, .12); },
     place() { tone('sine', 170, 70, .16, .6); hiss(700, 1, .09, .3); },
     tape() { hiss(2600, 3, .22, .4, undefined, undefined, 'bandpass', 5200); },

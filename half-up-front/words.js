@@ -162,3 +162,27 @@ const STILLS = {
   fall: ['It was open all day.', 'And there it is.', 'Structurally, it was a phase.'],
   held: ['It held.']
 };
+
+// Two or more people on the couch: everybody gets one award on the invoice. {n} is the number, whichever job it was.
+// [what is counted, how much one of them is worth, the title, the line under it]
+const AWARDS = [
+  ['served', 1, 'Employee of the Day', 'Served {n}. There is no prize.'],
+  ['fixed', 1.1, 'Tape Person', 'Taped {n} things that needed a carpenter.'],
+  ['placed', 1.3, 'Load-Bearing', 'Put up {n} pieces. Some of them stayed.'],
+  ['caught', 2.4, 'Soft Hands', 'Caught {n} out of the air.'],
+  ['bonk', 2, 'Floor Manager', 'Spent the shift on it. Flattened {n} times.'],
+  ['beaned', 2.4, 'Workplace Hazard', 'Hit {n} people with a building.'],
+  ['kept', .04, 'Light Fingers', 'Forgot to bank ${n}. Forgot.'],
+  ['banked', .012, 'Suspiciously Honest', 'Put ${n} in the till. Voluntarily.'],
+  ['calls', 4, 'Good Listener', 'Took {n} of HER calls.'],
+  ['busts', 3, 'The House Lost', 'Gambled away {n} sure things.'],
+  ['shooed', 1.8, 'Animal Control', 'Had words with {n} goats, or similar.'],
+  ['fires', 2.2, 'Fire Marshal', 'Stomped {n} fires. In those shoes.'],
+  ['hauled', 1.5, 'Lifeguard', 'Pulled {n} people out of tubs. They were fine.'],
+  ['marks', 3, 'Yes Man', 'Did {n} things because Brick pointed.'],
+  ['pumps', 1.2, 'Full of Air', 'Pumped {n} times.'],
+  ['hung', 3.5, 'Left Hanging', 'Offered {n} high fives to nobody.'],
+  ['fed', 3, 'Organ Donor', 'Fed it {n} pieces of the building.'],
+  ['tossed', 1, 'Good Arm', 'Threw {n} pieces. Aimed some of them.']
+];
+const HANDS = { caught: ['Got it!', 'MINE.', 'Hands!', 'Oh, nice.'], five: ['YES.', 'Up top!', 'Team!'], hung: ['...', 'Cool. Cool.', 'Fine.'] };
