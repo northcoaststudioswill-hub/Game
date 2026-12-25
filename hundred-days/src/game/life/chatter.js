@@ -45,7 +45,7 @@ export class Chatter {
     ALONE.forEach((e, i) => { const k0 = this.is(e[0], c); if (!k0 || (busy && !e[1]?.doing) || !this._fresh('a' + i, day) || !this.fits(e[1], c)) return; const k = k0 * (e[1] ? 1.5 : 1) * (0.4 + Math.random()); if (k > bw) { bw = k; best = { id: 'a' + i, lines: [e[2]], who: [c], loud: ['hawk', 'chase', 'crates', 'ladder'].includes(e[1]?.doing), low: !['hawk', 'aloud', 'chase', 'crates', 'ladder'].includes(e[1]?.doing) }; } });
     return best;
   }
-  _can(c) { return c.awake && !c.stopped && !c.chatWith && !(c.busy) && !['rundown', 'getup', 'door-in', 'door-out', 'enter', 'exit', 'bed', 'sitdown', 'standup'].includes(c.state); }
+  _can(c) { return c.awake && !c.stopped && !c.halted && !c.gather?.hushed && !c.chatWith && !(c.busy) && !['rundown', 'getup', 'door-in', 'door-out', 'enter', 'exit', 'bed', 'sitdown', 'standup'].includes(c.state); }
 
   /** Is this a moment when two people could be overheard? */
   get open() { const G = this.G; return G.started && !G.dialog && !G.fadeTo && !G.ended && !G.action.busy && !G.errands.race && !G.errands.quarrel && !(G.wait?.on) && !G.input.fastHeld && G.speed <= 1 && !G.campaign.run && ['free', 'seated'].includes(G.player.state); }

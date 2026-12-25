@@ -131,6 +131,7 @@ export class Campaign {
   newsFor(c) {
     const k = this.key(c), p = CAST[k]; if (!p) return null;
     const heard = (this.S.heard[k] ||= []);
+    const back = this.G.rule?.folk.tell(c); if (back) return back; // what they thought of it, or what might be done about it
     const side = this.sideGreet(c); if (side) return side;
     const hint = this.G.strands?.hint(c); if (hint) return hint;
     const i = p.news.findIndex(([cond], n) => !heard.includes(n) && this.holds(cond));
