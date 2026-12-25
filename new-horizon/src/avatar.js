@@ -144,10 +144,10 @@
     // the night on this body: its own materials (sharing the textures) carry soot, oil and wet, and the passenger's
     // own skin tone (the base body's measured skin colour taken to theirs)
     // uWear.w is the far-figure cross-fade (0 = all here, 1 = gone): a screen-door dissolve, so nothing pops and nothing needs sorting
-    var U = { uWear: { value: new T.Vector4(0, 0, 0, 0) }, uTone: { value: new T.Vector3(1, 1, 1) }, uSkinLo: { value: 0.02 } };
+    var U = { uWear: { value: new T.Vector4(0, 0, 0, 0) }, uTone: { value: new T.Vector3(1, 1, 1) }, uSkinLo: { value: 0.02 }, uDress: { value: new T.Vector4(0, 0, 0, 0) }, uDress0: { value: new T.Vector4(0, 0, 0, 0) } }, matN = 0;
     if (m._skin != null && M_SKIN(A)) { var tc = new T.Color(m._skin), bs = A.meta.skin; U.uSkinLo.value = 0.5 * Math.pow(Math.max(bs[0], bs[1], bs[2]), 2.2); ['r', 'g', 'b'].forEach(function (c, i) { U.uTone.value.setComponent(i, Math.max(0.25, Math.min(1.8, tc[c] / Math.max(0.004, Math.pow(bs[i], 2.2))))); }); }
-    av.mesh.material = [].concat(av.mesh.material).map(function (mt) { var c = mt.clone(); c.onBeforeCompile = function (sh) { sh.uniforms.uWear = U.uWear; sh.uniforms.uTone = U.uTone; sh.uniforms.uSkinLo = U.uSkinLo; sh.uniforms.uRim = ENV.uRim; sh.uniforms.uFill = ENV.uFill; sh.uniforms.uCut = ENV.uCut;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uWear; uniform vec3 uTone; uniform float uSkinLo; uniform vec4 uRim; uniform vec3 uFill; uniform vec2 uCut; float nhSkin = 0.0; float nhN = 0.5;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + CUT_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\n' + WEAR_GLSL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH_GLSL).replace('#include <output_fragment>', RIM_GLSL + '\n#include <output_fragment>'); };
+    av.mesh.material = [].concat(av.mesh.material).map(function (mt) { var c = mt.clone(), dyed = /body|opacity/.test(A.meta.mats[matN++] || '') && !/head|opacity/.test(A.meta.mats[matN - 1]); c.onBeforeCompile = function (sh) { sh.uniforms.uDress = dyed ? U.uDress : U.uDress0; sh.uniforms.uWear = U.uWear; sh.uniforms.uTone = U.uTone; sh.uniforms.uSkinLo = U.uSkinLo; sh.uniforms.uRim = ENV.uRim; sh.uniforms.uFill = ENV.uFill; sh.uniforms.uCut = ENV.uCut;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uWear; uniform vec4 uDress; uniform vec3 uTone; uniform float uSkinLo; uniform vec4 uRim; uniform vec3 uFill; uniform vec2 uCut; float nhSkin = 0.0; float nhN = 0.5;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + CUT_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\n' + WEAR_GLSL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH_GLSL).replace('#include <output_fragment>', RIM_GLSL + '\n#include <output_fragment>'); };
       c.customProgramCacheKey = function () { return 'nhav2' + (c.transparent ? 't' : ''); }; return c; });
     // (agent/ezra) the waterline on his clothes: wet below a height on the body as it was built (so it stays put when he
     // moves), not all over. uWet = (line, softness, how wet above the line 0..1, how wet below it at least). The
@@ -177,6 +177,8 @@
     'vec3 wc = diffuseColor.rgb; float wmx = max(wc.r, max(wc.g, wc.b)), wmn = min(wc.r, min(wc.g, wc.b)), wsat = (wmx - wmn) / max(wmx, 1e-3);',
     'float wskin = step(wc.b, wc.g) * step(wc.g, wc.r) * smoothstep(0.12, 0.25, wsat) * (1.0 - smoothstep(0.66, 0.8, wsat)) * smoothstep(uSkinLo, uSkinLo * 1.5, wmx); nhSkin = wskin;',
     'diffuseColor.rgb = mix(wc, wc * uTone, wskin);',
+    // the same clothes dyed another colour for another guest: the weave and the folds stay, the skin is left alone (dress())
+    'if (uDress.w > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, uDress.rgb * (0.35 + 1.5 * sqrt(max(dot(wc, vec3(0.3, 0.6, 0.1)), 0.0))), uDress.w * (1.0 - max(wskin, step(wc.b, wc.g) * smoothstep(0.62, 0.52, wc.g / max(wc.r, 1e-3)) * smoothstep(uSkinLo * 0.55, uSkinLo, wmx))));',
     'float wn = fract(sin(dot(floor(vUv * 52.0), vec2(12.9898, 78.233))) * 43758.5453), wn2 = fract(sin(dot(floor(vUv * 11.0), vec2(39.3, 11.1))) * 1531.7);',
     'float wsm = smoothstep(0.3, 0.95, wn2 * 0.75 + wn * 0.25); nhN = dot(wc, vec3(0.3, 0.6, 0.1));',
     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008, 0.006, 0.005), clamp((uWear.x * 0.85 + uWear.z * 0.6) * wsm, 0.0, 0.85));',
@@ -211,6 +213,8 @@
   function due(st) { if (FID <= 0) return true; if (st.skipFid === FID) { st.fid = FID; return false; } if (st.fid === FID) return false; st.fid = FID; return !(st.every > 1 && st.posed && (FID + st.k) % st.every); }
   // level of detail from the page: lod 0 = everything (face, fingers, eyes), 1 = body only; every = pose it each Nth frame
   function lod(m, level, every, eyes) { var st = m.avatar; if (!st) return; st.lod = level; st.every = every || 1; st.eyes = !!eyes; }
+  // dye the clothes: a colour, and how far to take them to it (0 = as they came)
+  function dress(m, color, k) { var st = m.avatar; if (!st) return; var c = new T.Color(color); st.U.uDress.value.set(c.r, c.g, c.b, k == null ? 1 : k); }
   // cross-fade with the far figure: k = 1 all here, 0 gone
   function fade(m, k) { var st = m.avatar; if (st) st.U.uWear.value.w = k >= 1 ? 0 : 1 - k; }
   // soot, wet, oil from the page (0..1 each)
@@ -417,5 +421,5 @@
   function locoW(m) { var st = m.avatar; return st && st.on ? st.w || 0 : 0; }
   // cost counters: call NH_AVATAR.perf.roll() once a frame; ms/n are the last frame's time in drive() and how many bodies it posed
   var PERF = { acc: 0, cnt: 0, ms: 0, n: 0, roll: function () { PERF.ms = PERF.acc; PERF.n = PERF.cnt; PERF.acc = 0; PERF.cnt = 0; } };
-  root.NH_AVATAR = { perf: PERF, attach: attach, build: build, setOn: setOn, wear: wear, wetLine: wetLine, cut: cut, env: ENV, frame: frame, lod: lod, fade: fade, now: now, joint: joint, hand: hand, locoW: locoW, swatchBase: swatchBase, quality: root.NH_AVATAR && root.NH_AVATAR.quality };
+  root.NH_AVATAR = { perf: PERF, attach: attach, build: build, setOn: setOn, wear: wear, wetLine: wetLine, cut: cut, env: ENV, frame: frame, lod: lod, fade: fade, dress: dress, now: now, joint: joint, hand: hand, locoW: locoW, swatchBase: swatchBase, quality: root.NH_AVATAR && root.NH_AVATAR.quality };
 })(typeof window !== 'undefined' ? window : this);
