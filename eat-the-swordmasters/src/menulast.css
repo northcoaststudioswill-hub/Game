@@ -936,6 +936,10 @@
   }
 }
 @media (max-aspect-ratio: 9/10) {
+  body[data-big] .lastgift {
+    display: flex;
+    flex-wrap: wrap;
+  }
   body[data-big] .lastsay.stay .lastmarks {
     display: none;
   }

@@ -3,9 +3,9 @@
 // upperplay.js); this knows how they look. Being Pell's pages are in pellplay.js, and the ring's in ringui.js. What they are made of is menulast.css.
 import * as THREE from 'three';
 import { el, $ } from './menu.js';
-import { svg, face, mark, cap } from './menuheld.js';
+import { face } from './menuheld.js';
 import { floors, towerView } from './menustair.js';
-import { tower, TALL } from './menutower.js';
+import { tower } from './menutower.js';
 import { Places } from './frontplaces.js';
 import { roadScreen } from './menucoast.js';
 import { C, damp } from './gfx.js';
@@ -305,4 +305,3 @@ export class Last {
     };
   }
 }
-void [svg, mark, cap, TALL];
