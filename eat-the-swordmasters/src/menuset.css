@@ -1482,7 +1482,7 @@ button.setbar:focus-visible {
   }
   /* somebody is saying something above the cards: there is less to look at, and room for all of it */
   :is(#reward, #doors).panel.panel:has(.pacesaid:not([hidden])) {
-    --head: 25vh;
+    --head: 22vh;
   }
   :is(#reward, #doors, #came)::before,
   :is(#reward, #doors, #came)::after,

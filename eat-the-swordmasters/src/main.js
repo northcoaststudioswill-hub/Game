@@ -10,7 +10,7 @@ import { About } from './firstshore.js'; // marks, and a list of where to go, on
 import { First, reading } from './firstplay.js'; // the lesson, help, one voice
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
-import { World, PAL } from './world.js';
+import { World, PAL, warmed as inFront } from './world.js';
 import { Stage, HUSH } from './scenes.js';
 import * as D from './deeds.js';
 import * as A from './audio.js';
@@ -3311,7 +3311,7 @@ function camera(dt) {
     k = 14;
   } else if (cine && cine.k === 'rest' && panel === 'reward') {
     p.a = 0.25 + 0.45 * Math.sin(clock * 0.7);
-    tp = V(p.x, 2.5, p.z + (pt ? 15 : 9));
+    tp = V(p.x, 2.5, p.z + (pt ? (passing.loud ? 23 : 15) : 9));
     tl = V(p.x, 1.25, p.z);
     k = 7;
   } else if (cine && cine.k === 'rest') {
@@ -3436,7 +3436,7 @@ function aside(dt) {
     pt = cam.aspect < 0.9,
     k = 1 - Math.exp(-(still() ? 99 : 7) * dt);
   off[0] += ((on && !pt ? 0.325 : 0) - off[0]) * k;
-  off[1] += ((on ? (pt ? -0.31 : 0.02) : 0) - off[1]) * k;
+  off[1] += ((on ? (pt ? (passing.loud ? -0.4 : -0.31) : 0.02) : 0) - off[1]) * k;
   if (Math.hypot(...off) < 0.002) return void (cam.view && cam.view.enabled && cam.clearViewOffset());
   cam.setViewOffset(innerWidth, innerHeight, -off[0] * innerWidth, -off[1] * innerHeight, innerWidth, innerHeight);
 }
@@ -4170,6 +4170,7 @@ function self0() {
       FF.warmed(g);
       wet.warmed(g);
       hits.warmed(g);
+      inFront(g);
       g.add(orbM(1), new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })));
     },
     later,

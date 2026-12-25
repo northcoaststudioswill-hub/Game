@@ -376,7 +376,7 @@ if (part('floor')) {
     };
     brawl(420, true);
     // and until the last of them has: on a busy machine that is later (warm.js)
-    for (let i = 0; i < 40 && G.scene && G.scene.children.some((o) => o.position.y === -60); i++)
+    for (let i = 0; i < 600 && G.scene && G.scene.children.some((o) => o.position.y === -60); i++)
       (await new Promise((f) => setTimeout(f, 50)), brawl(6, true)); // long enough for everything that is drawn under the floor to have been drawn (warm.js)
   });
   const c = await p.context().newCDPSession(p);
@@ -386,6 +386,7 @@ if (part('floor')) {
     includeObjectsCollectedByMajorGC: true,
     includeObjectsCollectedByMinorGC: true,
   });
+  ok('what is made ready beforehand is ready', await p.evaluate(() => !__ets.scene.children.some((o) => o.position.y === -60)));
   const g0 = await p.evaluate(() => ({ p: __ets.R.info.programs.length, k: __ets.sim.stats.eaten }));
   await p.evaluate(() => brawl(360, true));
   const { profile } = await c.send('HeapProfiler.stopSampling');
@@ -409,6 +410,9 @@ if (part('floor')) {
     }
     return o;
   });
+  ok('no shader is built for any of it', r.programs === g0.p, [g0.p, r.programs]);
+  ok('pieces lie about, no more than forty', r.left > 4 && r.left <= 40, r.left);
+  ok('under 90 draw calls and 130 thousand triangles', r.calls < 90 && r.tris < 13e4, `${r.calls}, ${r.tris}`);
   // and somebody large opens up when they stand in the way
   const see = await p.evaluate(() => {
     const G = __ets,
@@ -418,6 +422,8 @@ if (part('floor')) {
     s.waves = [];
     const e = s.spawn('shell', 0, 0); // z towards you
     let opened = 0;
+    // the reeds at the front of the picture, which the camera only sometimes sees
+    G.scene.traverse((o) => o.material && o.material.uniforms && o.material.uniforms.uWind && (o.visible = true));
     for (let i = 0; i < 120; i++) {
       Object.assign(e, { x: 0, z: 1.2, hp: e.max, st: 'idle', cool: 9 });
       Object.assign(s.p, { x: 0, z: 0.6 - i / 40, hp: 100, st: 'free' }); // further and further behind them
@@ -428,9 +434,6 @@ if (part('floor')) {
     return [opened, n, G.R.info.programs.length];
   });
   ok('or when somebody large opens up in front of you', see[0] > 5 && see[1] === see[2], see);
-  ok('no shader is built for any of it', r.programs === g0.p, [g0.p, r.programs]);
-  ok('pieces lie about, no more than forty', r.left > 4 && r.left <= 40, r.left);
-  ok('under 90 draw calls and 130 thousand triangles', r.calls < 90 && r.tris < 13e4, `${r.calls}, ${r.tris}`);
   // they stay, and then the next room is a clean one
   const k = await p.evaluate(() => {
     const G = __ets,

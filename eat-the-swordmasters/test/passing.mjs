@@ -233,18 +233,28 @@ if (part('page')) {
   }
   ok('six of them come in, say who they are, are beaten, leave something, and nothing extra stops for it', !bad.length, bad);
   ok('nobody has been eaten or let off, so nobody is missing where they live', await p.evaluate((L) => L.every((k) => !(__ets.store.get().led.m || {})[k]), P.ORDER)); // prettier-ignore
-  // upright, on a phone: what they say on their way out leaves room for the name of the page and all three cards
+  // upright, on a phone: what they say on their way out leaves room for the name of the page and all three cards, even the three wordiest there are
   await p.setViewportSize({ width: 390, height: 844 });
   const cutoff = [];
   for (const k of P.ORDER) {
     await meet(p, k);
     await beat1(p);
     const r = await p.evaluate(() => {
+      const L = [...document.querySelectorAll('#rw .pick')];
       adv(30);
-      document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish());
-      const q = document.querySelector('#reward .in'),
-        cut = innerWidth * 0.07;
-      return [document.querySelector('#rw-t').getBoundingClientRect().top - q.getBoundingClientRect().top - cut, innerHeight - Math.max(...[...document.querySelectorAll('#rw .pick')].map((e) => e.getBoundingClientRect().bottom))].map(Math.round); // prettier-ignore
+      const see = () => {
+        document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish());
+        const q = document.querySelector('#reward .in');
+        return [document.querySelector('#rw-t').getBoundingClientRect().top - q.getBoundingClientRect().top - innerWidth * 0.07, innerHeight - Math.max(...L.map((e) => e.getBoundingClientRect().bottom))].map(Math.round); // prettier-ignore
+      };
+      const as = see();
+      L.forEach((e) => {
+        e.querySelector('span').textContent =
+          'After a parry, your next cut crosses the room to whoever you parried and hits twice as hard.';
+        const w = e.querySelector('.kin') || e.appendChild(Object.assign(document.createElement('em'), { className: 'kin' }));
+        w.textContent = 'Would go with Barbed Suckers or Somebody Else’s Ending';
+      });
+      return [...as, ...see()];
     });
     if (Math.min(...r) < 0) cutoff.push([k, ...r]);
   }

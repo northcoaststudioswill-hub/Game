@@ -384,6 +384,16 @@ const fgMat = () =>
     vertexShader: `attribute vec3 aC;attribute vec4 aS;uniform float uT,uWind;uniform vec4 uK;varying vec3 c;void main(){c=aC;vec2 p=position.xy;p.x+=sin(uT*1.1+aS.y)*aS.x*uWind*.35;p*=min(1.,uK.y*.72);p.x-=uK.z*.7;p.y-=uK.z*.25;gl_Position=vec4(uK.x*(1.-p.x/uK.y)+uK.w,p.y-1.,0.,1.);}`,
     fragmentShader: `varying vec3 c;void main(){gl_FragColor=vec4(c,1.);}`,
   });
+// what grows at the very front of the picture is not drawn until the camera lines up with it, which may be in the middle of something: see warm.js
+export function warmed(g) {
+  const q = new THREE.PlaneGeometry(0.1, 0.1);
+  q.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(12), 3));
+  q.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(16), 4));
+  const m = new THREE.Mesh(q, fgMat());
+  m.material.uniforms.uK.value.z = 9; // a long way off the side
+  m.frustumCulled = false;
+  g.add(m);
+}
 export const BIRD = {
   tide: [0xffffff, 0x1b0d2b],
   reeds: [0xffffff, 0x1b0d2b],

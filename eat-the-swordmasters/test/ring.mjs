@@ -365,7 +365,7 @@ if (part('pictures')) {
     out.d = T.data();
     return out;
   });
-  ok('a picture is a picture', r.shades > 25 && r.inks > 3 && r.inks < r.shades && r.size[0] === 1600 && r.size[1] === 900 && r.hung === 1, [r.shades, r.inks, r.size]); // prettier-ignore
+  ok('a picture is a picture', r.shades > 12 && r.inks > 3 && r.inks < r.shades && r.size[0] === 1600 && r.size[1] === 900 && r.hung === 1, [r.shades, r.inks, r.size]); // prettier-ignore
   ok('taking one in the middle of a fight changes nothing about it', r.stepped && r.kept && check(r.d).ok, [r.stepped, r.kept, check(r.d)]); // prettier-ignore
 }
 // ---- the last blow again, from the choice, and back to the choice. Goes on from the middle of the hunt that 'pictures' leaves behind

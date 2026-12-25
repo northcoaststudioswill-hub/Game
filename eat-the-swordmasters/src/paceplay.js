@@ -117,8 +117,10 @@ export class Passing {
       p.className = 'pacesaid';
       box.querySelector('h2').after(p);
     }
+    this.loud = false;
     if (id === 'reward' && s && !s.hidden) return void (p.hidden = true); // that page has something of its own to say
     p.hidden = !this.said.length;
+    this.loud = !p.hidden; // and on a phone there is less room to stand in, so the camera steps back (main.js)
     p.textContent = this.said.join(' ');
     if (this.said.length) this.c.say(p.textContent);
     this.said = [];
