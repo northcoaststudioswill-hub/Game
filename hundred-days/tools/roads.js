@@ -38,4 +38,4 @@ const ROADS = {
 const label = (t) => t.replace(/^\d+\s*/, '').replace(/ · last time$/, '');
 /** Which of these answers, on this road? */
 function prefer(R, beat, labels) { for (const re of [...(R.say[beat] || ALL[beat] || []), ...GOOD]) { const i = labels.findIndex((t) => re.test(label(t))); if (i >= 0) return i; } return 0; }
-module.exports = { ROADS, prefer, GOOD };
+module.exports = { ROADS, prefer, GOOD, ALL };

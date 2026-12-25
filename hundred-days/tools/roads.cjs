@@ -1,6 +1,7 @@
 // The campaign without the city: plays whole lives of script.js and sides/ in node, in a few milliseconds each, with nobody walking anywhere.
 //   node tools/roads.cjs                     every road below: which ending, how many words from day 40 on, whether anybody went unwarned
 //   node tools/roads.cjs <road> --read [from] the same life as it is read, from that day
+//   node tools/roads.cjs <road> --state 100  what has been said and done by the last evening, for tools/endings.cjs
 //   node tools/roads.cjs --any 3000          lives at random, with people lost at random: every ending there is, and anything said that shouldn't be
 // SRC=<another worktree>/src plays that one (for words before and after). tools/bot.cjs plays the same roads on the real page.
 const path = require('path'), fs = require('fs'), os = require('os'), { ROADS, prefer } = require('./roads.js');
@@ -56,6 +57,7 @@ async function live(how) {
     if (day === 60 && how.turn && G.quest.stage < 2) G.quest.stage = 3;
     for (let i = 0; i < 80 && n < 4000; i++, n++) {
       const l = ready().filter((b) => (b.main || (b.eve && how.eve !== false)) && !(b.hours && G.hour >= b.hours[1]) && !how.skip?.(b.id, C.S, b)); const b = l.sort((x, y) => (x.hours?.[0] ?? 12) - (y.hours?.[0] ?? 12))[0]; if (!b) break;
+      if (how.until && b.day === 100 && b.hours?.[0] >= 19) { L.late[b.id + G.day] = 1; continue; }
       if (b.skip?.(C.S, C)) { C.finish(b, true); continue; }
       if (b.hours && G.hour < b.hours[0]) G.hour = b.hours[0] + 0.05;
       if (b.scene) { for (const f of ['label', 'goal', 'short']) { const t = val(b[f], C.S, C); if (b.goal && f !== 'label' && (!t || /undefined|null/.test(t))) L.wrong.push(`${b.id}.${f}: ${t}`); } await lastly(b); if (!C.S.done[b.id]) { if (G.fell) { L.fell = b.id; return L; } L.late[b.id + G.day] = 1; } }
@@ -80,6 +82,7 @@ const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
     }
     console.log(Object.entries(ends).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k.padEnd(14)} ${n}`).join('\n')); console.log(`words from day 40, on average: ${Math.round(w / N)}`); const never = M.BEATS.filter((b) => b.scene && !scenes.has(b.id)).map((b) => b.id); console.log(never.length ? `never played: ${never.join(' ')}` : 'every scene has been played'); console.log(wrong.size ? `WRONG\n${[...wrong].map(([x, n]) => `  ${n}x ${x}`).join('\n')}` : 'nothing wrong'); process.exit(wrong.size ? 1 : 0);
   }
+  if (flag('--state')) { const R = ROADS[args.find((a) => ROADS[a])], L = await live({ life: R.life || 1, know: R.know, turn: R.turn, until: true, choose: (b, labels) => prefer(R, b, labels) }); console.log(JSON.stringify({ S: L.C.S, turned: L.G.quest.stage >= 4, bonus: L.G.quest.bonus, open: L.G.projects.menderOpen })); return; }
   const only = args.filter((a) => !a.startsWith('--') && ROADS[a]); let bad = 0;
   for (const id of only.length ? only : Object.keys(ROADS)) {
     const R = ROADS[id], L = await live({ life: R.life || 1, know: R.know, eve: !flag('--brisk') && R.eve !== false, turn: R.turn, came: R.lose ? (q) => (q.wind ? 'poor' : 'lost') : null, skip: (b) => R.skip?.includes(b), choose: (b, labels) => prefer(R, b, labels) });

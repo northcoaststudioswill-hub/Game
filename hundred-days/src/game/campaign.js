@@ -640,7 +640,7 @@ export class Campaign {
       else if (!b.who || !this.run) { const p = this._where(b); if (p && G.still.at(p) > 0.5) { this._miss(b, true); if (b.main) G.toast('The Stillness has got there first. That one will have to go unsaid.'); } }
     }
     if (S.dawned !== G.day && ctx.hour >= 5.9 && !G.dialog && !G.fadeTo && !G.ui.notices.holding && !G.ended && G.player.state === 'free') { if (this.muted) S.dawned = G.day; else this._dawn(); }
-    if (this.nightIn && ctx.hour >= 19) for (const c of G.citizens) if (!c.home && !c.stopped && c.awake && c.state !== 'rundown' && !c.chatWith) { c._release(); G.events._indoors(c); } // somebody has taken them in
+    if (this.nightIn && ctx.hour >= 19) for (const c of G.citizens) if (!c.stopped && c.awake && !c.chatWith && (!c.home || c.state === 'rundown') && !G.action.rescue.holds(c)) { c._release(); G.events._indoors(c); } // somebody has taken them in
     this.fetch(ctx);
     this._objective();
   }
