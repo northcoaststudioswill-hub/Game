@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skytide</title>
+<meta name="claude:search" content="Skytide is a 3D action platformer played in the browser. You are Tolly, a small kid under a big brass bell, throwing a clapper on a rope and ringing your way across a dry seabed while the ocean hangs overhead as the sky. Three worlds and a boss, with keyboard, gamepad and touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="./src/ui/ui.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0d3b3a;touch-action:none;overscroll-behavior:none}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="ui"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

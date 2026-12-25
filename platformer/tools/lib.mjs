@@ -1,0 +1,32 @@
+// const g = await openGame({level:'mesas', q:'low'}); await g.run(2, {move:{x:0,y:1}}); await g.shot('Moss-start'); await g.close()
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { serve } from './serve.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url)), shots = path.join(here, '../team/shots');
+const SLOTS = 4, lock = i => `/tmp/skytide-slot-${i}`;
+async function slot() {
+  for (let n = 0; ; n++) {
+    for (let i = 0; i < SLOTS; i++) {
+      try { fs.writeFileSync(lock(i), String(process.pid), { flag: 'wx' }); return i; } catch {
+        try { const pid = +fs.readFileSync(lock(i), 'utf8'); if (pid) process.kill(pid, 0); } catch (e) { if (e.code === 'ESRCH') fs.rmSync(lock(i), { force: true }); }
+      }
+    }
+    if (n === 20) console.log('waiting for a browser slot...'); await new Promise(r => setTimeout(r, 500));
+  }
+}
+export async function openGame({ level, q = 'low', w = 960, h = 540, params = '', live = false, touch = false } = {}) {
+  const s = await slot(), free = () => fs.rmSync(lock(s), { force: true }); process.on('exit', free);
+  const srv = await serve(), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+  const logs = []; page.on('console', m => { if (m.type() !== 'log' && !/GPU stall|swiftshader/i.test(m.text())) logs.push(`${m.type()}: ${m.text()}`); }); page.on('pageerror', e => logs.push('pageerror: ' + e.message));
+  page.on('requestfailed', r => logs.push('failed: ' + r.url())); page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) logs.push(r.status() + ' ' + r.url()); });
+  await page.goto(`http://localhost:${srv.port}/?${live ? '' : 'test=1&'}${level ? 'level=' + level + '&' : ''}q=${q}${params ? '&' + params : ''}`);
+  await page.waitForFunction(() => window.G?.booted || window.G?.errors?.length, null, { timeout: 90000 }).catch(() => logs.push('BOOT TIMEOUT'));
+  return {
+    page, logs, eval: (f, a) => page.evaluate(f, a),
+    run: (sec, input = null) => page.evaluate(([s, i]) => G.test.run(s, i), [sec, input]),
+    state: () => page.evaluate(() => ({ p: G.player.pos.toArray().map(v => +v.toFixed(2)), v: G.player.vel.toArray().map(v => +v.toFixed(2)), st: G.player.state, gr: G.player.grounded, hp: G.player.health, game: G.game.state, stats: G.game.stats })),
+    async shot(name) { if (!live) await page.evaluate(() => G.test.draw()); const f = path.join(shots, name + '.png'); await page.screenshot({ path: f }); return f; },
+    async close() { await browser.close(); srv.close(); free(); if (logs.length) console.log('PAGE LOG:\n' + [...new Set(logs)].slice(0, 25).join('\n')); },
+  };
+}
