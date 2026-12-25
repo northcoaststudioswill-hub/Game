@@ -2184,6 +2184,15 @@ const CHECKS = [
     for (const t of ['1', '0']) { await ev((t) => window.NH_GFX.set(t), t); await go('B', 32, 12.6, 3.1); const m = await mix(); if (process.env.SHOW) console.log('    tier', t, J(m)); if (m.spots || m.sun < 0.3) fails.push('tier ' + t + ' has changed ' + J(m)); }
     await ev(() => window.__ezra.free());
     if (p.errs.length) fails.push(p.errs[0]); return fails.length ? fails.join(' | ') : true;
+  }],
+  ['nobody in the lens: a passenger between the camera and Ezra dissolves, one against the camera is gone, one beside him is whole', async (b) => {
+    const p = await page(b, 'flood-test.html#debug', { viewport: { width: 320, height: 180 }, storage: { 'nh.testWater': '1', 'nh.testCrowd': '1', 'nh.testBombs': '0' } }); await FLOOD.start(p); await p.waitForFunction(() => window.NH_AVATARS && Object.keys(window.NH_AVATARS).length > 3, null, { timeout: 60000 }).catch(() => {}); const fails = [];
+    await FLOOD.tp(p, 34, 10, 'C'); const r = await p.evaluate(() => { const G = window.__G(), E = G.ezra, A = window.__api; G.t = 0; window.__flood.pin(true); window.__flood.snap(); A.CAM.yaw = Math.PI / 2; A.CAM.pitch = 0.15; const e = G.ents.find((q) => q.state === 'idle' && !q.family && !q.child && !q.leader && q._avBase) || G.ents.find((q) => q.state === 'idle' && !q.family && !q.child); G.ents.forEach((q) => { if (q !== e && q.deck === 'C' && Math.hypot(q.x - 34, q.z - 10) < 7) q.x += q.x > 34 ? 12 : -12; }); if (e.deck !== 'C') { e.m.root.parent.remove(e.m.root); e.deck = 'C'; window.__DECKS.C.group.add(e.m.root); }
+      window.__ezra.step(1 / 30, 30, true); for (let i = 0; i < 40 && !e.m.avatar; i++) { e.x = E.x + 0.8; e.z = E.z + 0.3; window.__ezra.step(1 / 30, 3, true); }
+      const at = (f) => { let c; for (let i = 0; i < 24; i++) { c = window.__cam.position.clone(); window.__DECKS.C.group.worldToLocal(c); e.x = c.x + (E.x - c.x) * f + (f === 1 ? 0.2 : 0); e.z = c.z + (E.z - c.z) * f + (f === 1 ? 0.7 : 0); e.vx = e.vz = 0; e.state = 'idle'; window.__ezra.step(1 / 30, 1, true); } const u = e.m.avatar && e.m.avatar.U; return { see: e.m._see, gone: u ? u.uWear.value.w : e.m.fig.visible ? 0 : 1 }; };
+      const o = { body: !!e.m.avatar, between: at(0.5), lens: at(0.08), beside: at(1) }; window.__ezra.free(); return o; });
+    if (process.env.SHOW) console.log('   ', JSON.stringify(r)); if (!r.body) fails.push('no realistic body to test'); if (!(r.between.gone > 0.5)) fails.push('someone in the way is not dissolved ' + JSON.stringify(r.between)); if (!(r.lens.gone > 0.9)) fails.push('someone fills the lens ' + JSON.stringify(r.lens)); if (r.beside.gone > 0.05) fails.push('someone beside him is faded ' + JSON.stringify(r.beside));
+    if (p.errs.length) fails.push(p.errs[0]); return fails.length ? fails.join(' | ') : true;
   }]
 ];
 

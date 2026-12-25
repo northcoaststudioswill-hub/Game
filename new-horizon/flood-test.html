@@ -10492,13 +10492,25 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var inView = d < 3.5 || CH.fr.intersectsSphere(CH.sph), shown = (inView || must) && lv < 3;
       var tgt = lv <= 1 ? 1 : 0, K = m._lodK == null ? tgt : m._lodK;
       if (!inView || !hasAv || cur == null || cur === 3) K = tgt; else K += Math.max(-dt / 0.3, Math.min(dt / 0.3, tgt - K));
-      m._lodK = K; m._lod = shown ? lv : 3;
+      m._lodK = K; m._lod = shown ? lv : 3; var see = chClear(e, m, dt);
       m._skip = !must && (!shown || (lv >= 2 && K <= 0));
       m._far = shown && inView && K < 1;
-      if (hasAv) { if (!m._skip) { NH_AVATAR.setOn(m, true); NH_AVATAR.lod(m, lv === 0 ? 0 : 1, lv === 0 ? 1 : CH_EVERY[tier], lv === 0 && (e.family || d < 4)); } NH_AVATAR.fade(m, K); m.avatar.av.mesh.visible = inView; m.avatar.av.mesh.castShadow = lv === 0 || tier >= 3; }
+      if (hasAv) { if (!m._skip) { NH_AVATAR.setOn(m, true); NH_AVATAR.lod(m, lv === 0 ? 0 : 1, lv === 0 ? 1 : CH_EVERY[tier], lv === 0 && (e.family || d < 4)); } NH_AVATAR.fade(m, K * see); m.avatar.av.mesh.visible = inView; m.avatar.av.mesh.castShadow = lv === 0 || tier >= 3; }
       else if (lv <= 1 && shown) CH.proc++;
       n[!shown || (lv >= 2 && !inView) ? 3 : lv]++;
     }
+  }
+  // Nobody stands in the lens. Whoever is right against the camera, or between it and him, dissolves until they are out of the way
+  // (1 = all there). Not the person he is holding, helping or carrying: that is what the picture is of.
+  var CHV = { c: new THREE.Vector3() };
+  function chClear(e, m, dt) {
+    var E = G.ezra, D = DECKS[E.deck], want = 1; CHV.c.copy(camera.position); D.group.worldToLocal(CHV.c);
+    var c = CHV.c, hold = e._tcOn || e.carried || e === E.carrying || e.state === 'towed' || G.cine || G.cap || G.climb || G.hugT > 0;
+    if (!hold && e._chD < 6) { var y = Math.max((e.sy || 0) + 0.2, Math.min((e.sy || 0) + (e.child ? 1.0 : 1.55), c.y)), d = Math.sqrt((e.x - c.x) * (e.x - c.x) + (e.z - c.z) * (e.z - c.z) + (y - c.y) * (y - c.y)); want = ezSm((d - 0.5) / 0.5);
+      var ax = E.x - c.x, az = E.z - c.z, L = ax * ax + az * az; if (L > 0.2) { var u = ((e.x - c.x) * ax + (e.z - c.z) * az) / L; if (u > 0 && u < 0.86) { var px = c.x + ax * u - e.x, pz = c.z + az * u - e.z, off = Math.sqrt(px * px + pz * pz), eye = c.y + ((E.sy || 0) + 1.2 - c.y) * u; if (eye < (e.sy || 0) + (e.child ? 1.1 : 1.75)) want = Math.min(want, 0.3 + 0.7 * ezSm((off - 0.2) / 0.25)); } } }
+    var k = m._see == null ? 1 : m._see; k += Math.max(-dt / 0.18, Math.min(dt / 0.3, want - k)); m._see = k;
+    if (!m.avatar) { var hide = k < 0.4; if (hide !== !!m._seeHid) { m._seeHid = hide; m.fig.visible = !hide; } } else if (m._seeHid) { m._seeHid = false; m.fig.visible = true; } // the built figure cannot dissolve: it goes
+    return k;
   }
   // someone far off or out of sight: where they are, which way they face and how wet they are, and nothing else
   function chSkip(e, m, dt, t) {
