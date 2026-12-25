@@ -27,6 +27,8 @@ Gary's seven lines, and all the Hal and Nigel calls.
 
 The first shift is a guided one (`TRAINING` in `words.js`, `teach` in `game.js`). Difficulty is `MOODS`.
 
+Channel Six takes one still per job (`still` and `develop` in `game.js`, captions in `STILLS`). Photo mode is `photoMode` in `game.js` and `photo` in `ui.js`.
+
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
 `hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.

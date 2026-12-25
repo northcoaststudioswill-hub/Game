@@ -145,3 +145,20 @@ const TRAINING = [
   { id: 'save', text: 'It always falls down. Grab junk and get it to the blue tarp. Let go while running to throw it.', done: "Bro. That's tomorrow's building." }
 ];
 const MOODS = { easy: { name: 'Slow day', due: .72, wear: .7, gap: 1.35 }, normal: { name: 'Normal day', due: 1, wear: 1, gap: 1 }, rough: { name: 'Long day', due: 1.28, wear: 1.35, gap: .78 } };
+
+// Channel Six takes one good picture per job. These go underneath it.
+const STILLS = {
+  brickHit: ['Local owner meets own inventory.', 'He supervised that.', 'Brick, briefly horizontal.'],
+  brickOut: ['Owner asked to leave own business.', 'Management has left the building.'],
+  thrown: ['Customer shown the sky.', 'Service with a trajectory.', 'They were asked nicely first.'],
+  flat: ['It was load-bearing.', 'The wall had feelings about it.', 'Workplace safety: pending.'],
+  slip: ['Wet floor discovered.', 'The puddle was there first.'],
+  fire: ['Kitchen described as "spicy".', 'Warm. Inviting. On fire.'],
+  goat: ['Goat, on break.', 'Health inspector reports for duty.'],
+  hop: ['One bounce.', 'Air: still free.'],
+  soak: ['They live there now.', 'Do not ask them to leave.'],
+  wed: ['They met in line.', 'It is binding. We checked.'],
+  organ: ['Candidate stays for lunch.', 'He would like your vote and your wall.'],
+  fall: ['It was open all day.', 'And there it is.', 'Structurally, it was a phase.'],
+  held: ['It held.']
+};
