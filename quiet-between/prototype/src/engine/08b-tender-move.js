@@ -71,6 +71,7 @@ function tenderMove(p, s) { const st = s.state;
   if (st === 'charging' && ((s.mv || {}).v || 0) > .04) { const q = JSON.parse(JSON.stringify(p)); tmGait(q, { ...s, guard: true }, s.mv); // nobody near, so no placed feet: her walk under the cocked shoulder
     p.spine[1] += p.hips[1] - q.hips[1]; for (const k of ['hips', 'lLeg', 'rLeg', 'lKnee', 'rKnee', 'lAnkle', 'rAnkle', 'lToe', 'rToe']) p[k] = q[k]; p.crouch = Math.max(q.crouch, .1); return p; }
   if (FMOVES[st]) return p; // strikes belong to tenderFight
+  if (st === 'lamp' || st === 'lampshot') { const F = s.mv && s.mv.feet, w = F && F.on ? tmS(0, 1, LH.walk) : 0; if (w > .01) { const q = JSON.parse(JSON.stringify(p)); q.crouch = Math.min(q.crouch, .17) + .02 * F.give; q.hips[1] = p.hips[1] * .8; tmStepLegs(q, s, s.mv); p.spine[1] += (p.hips[1] - q.hips[1]) * w; for (let i = 0; i < 3; i++) p.hips[i] = lerp(p.hips[i], q.hips[i], w); tmMixLeg(p, 'l', q, w); tmMixLeg(p, 'r', q, w); p.crouch = lerp(p.crouch, q.crouch, w); } return p; } // walking with the laser up: her feet, under the aim (16j)
   if (st === 'idle') tmLocomote(p, s, s.mv || {});
   else if (st === 'skid') tmSkid(p, s);
   else if (st === 'pant') tmPant(p, s);
@@ -129,7 +130,7 @@ function tmStepTick(pl, dt, o) { const mv = pl.mv, S = TMOVE.shuffle, SC = tmSca
   const e = Math.min(1, dt * 16); if (mv.dx === undefined || mv.still) { mv.dx = tx; mv.dz = tz; } mv.dx += (tx - mv.dx) * e; mv.dz += (tz - mv.dz) * e; mv.still = V <= .08; mv.dir = Math.atan2(mv.dx, mv.dz);
   const run = mv.running = o.inCombat && V > (mv.running ? S.run[1] : S.run[0]) && Math.abs(mv.dir) < S.run[2] * (mv.running ? 1.2 : 1); mv.sh = clamp((mv.sh ?? 1) + (run ? -1 : 1) * dt * 7, 0, 1);
   F.px = pl.x; F.pz = pl.z; F.yaw = pl.yaw; F.vy = pl.visY || 0; F.give = Math.max(0, F.give - dt * 7);
-  if (!((o.inCombat && (pl.state === 'idle' || pl.state === 'run' || pl.state === 'charging') && (mv.sh > .001 || !run) && !G.zeroG && !G.burn) || hop)) { F.on = false; return; }
+  if (!(((pl.state === 'lamp' || pl.state === 'lampshot') && LH.walk > .02 && !G.zeroG) || (o.inCombat && (pl.state === 'idle' || pl.state === 'run' || pl.state === 'charging') && (mv.sh > .001 || !run) && !G.zeroG && !G.burn) || hop)) { F.on = false; return; }
   if (!F.on) { F.on = true; F.hop = null; F.k = 0; F.c = 0; F.go = false; // take over from wherever the last pose left her feet
     for (const [s] of TM_SIDES) { const f = F[s], q = pl.h.parts[s + 'Ankle']; q.updateWorldMatrix(true, false); _tv[0].setFromMatrixPosition(q.matrixWorld); f.x = _tv[0].x; f.z = _tv[0].z; f.y = Math.max(0, _tv[0].y - (FIG.hip - FIG.thigh - FIG.shin) * SC); f.st = .3;
       _tv[1].set(0, 0, 1).transformDirection(q.matrixWorld); f.yaw = pl.yaw + clamp(angDiff(pl.yaw, Math.atan2(_tv[1].x, _tv[1].z)), -1, .6); f.pitch = 0; f.u = -1; if (f.y > .03) { tmLift(f, .16); f.u = .4; } else f.y = 0; } }

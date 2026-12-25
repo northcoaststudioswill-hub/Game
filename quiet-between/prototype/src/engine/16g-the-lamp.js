@@ -4,7 +4,7 @@
 //   Where: on Harbor, with nothing behind a man but a planet, and out on the hull. Never inside one: that's the Cordon's rule, and it's a good one (17, the Ox).
 //   Harbor's air is thick and wet: the beam shows, and the further it goes the less of it arrives. A storm eats a third of the reach.
 //   LASER, tapped      a pulse at whoever's in front of her, from the hip
-//   LASER, held        it folds out, and the picture comes in over her shoulder: a sight, on whoever she's nearest pointing at. Looking moves it. While it's up:
+//   LASER, held        it folds out, and the picture comes in over that shoulder: a sight, on whoever she's nearest pointing at. Looking moves it. While it's up:
 //     let go           once it's drawn in (.6 s), a full shot: it goes through him, his guard, his balance, and into the one behind
 //     STRIKE, tapped   a pulse, or the full shot if it's had time to draw; the sight stays up
 //     STRIKE, held     it stays lit. Sweep it. (A thumb that just keeps holding LASER on a phone gets the same)
@@ -90,7 +90,7 @@ function lampBurn(p, dt) { const L = LAMP, T = lampTrace(L.t, L.z, false), h = T
   if ((L.bt = (L.bt || 0) - dt) <= 0) { L.bt += .1; if (L.bt < 0) L.bt = 0; const at = _l1.clone(); L.hits = (L.hits || 0) + (h ? 1 : 0); if (h && h.e.hit) h.e.hit(LAMPT.burn * .16, false, true); else if (h && lampFront(h.e)) laserOff(h.e, at, T.d, false, true); else if (h) laserBurn(h.e, h.z, LAMPT.burn * (SAVE.coil ? 1.4 : 1) * .1 * lampLoss(h.al) * LZONE[h.z], T.d, at); spark(at.x, at.y, at.z, h ? 0xffe0a0 : 0xc8ffd8, COARSE ? 1 : 3, 3.4); if (Math.random() < (COARSE ? .25 : .5)) smoke(at.x, at.y, at.z, 1, .5, .55, .9); }
   if (T.wall) scorchLine(_l1, T.n); L.heat += LAMPT.hBurn * (SAVE.sink ? .78 : 1) * dt; if (!L.said.burn && !FF && L.lit > .7 && !captionsBusy()) { L.said.burn = 1; say('It hums while it\'s lit. I don\'t love that it hums.'); } if (L.heat >= 1) { L.lit = 0; L.eat = 1; lampHeat(0); p.state = 'lampshot'; p.st = 0; p.dur = .3; } }
 function lampCool(dt, p) { const L = LAMP; if (G.t - L.at > LAMPT.wait && !L.on()) { L.heat = Math.max(0, L.heat - LAMPT.cool * (SAVE.sink ? 1.5 : 1) * dt); if (L.hot && L.heat <= 0) { L.hot = false; tone(1320, .08, 'sine', .05); tone(1760, .12, 'sine', .04); } }
-  const out = L.on() || p.state === 'lampshot' || G.t - L.at < .9; L.u = damp(L.u, out ? 1 : 0, out ? 17 : 6, dt); if (L.u < .002) L.u = 0; lampShape(L.u); L.flare = Math.max(0, (L.flare || 0) - dt * 5); L.kick = Math.max(0, (L.kick || 0) - dt * 6);
+  const out = lasOut(); L.u = damp(L.u, out, out > L.u ? 17 : lasShut() ? 26 : 9, dt); /* 16j */ if (L.u < .002) L.u = 0; lampShape(L.u); L.flare = Math.max(0, (L.flare || 0) - dt * 5); L.kick = Math.max(0, (L.kick || 0) - dt * 6);
   if (L.glass) { const c = L.on() ? clamp((L.draw || 0) / LAMPT.ready, 0, 1) : 0, A = L.A; L.glass.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.lit ? 3 : L.on() ? 1 + 1.4 * c : L.hot ? .5 + .4 * Math.sin(G.t * 9) : .55); A.tube.color.setHex(L.hot ? 0xff5a2a : LAMP_C).multiplyScalar(L.lit ? 2.6 : .35 + 1.5 * c + (c >= 1 ? .3 * Math.sin(G.t * 30) : 0)); A.muz.material.opacity = Math.max(L.lit ? .75 + .2 * Math.sin(G.t * 50) : 0, L.flare, c * .4); A.muz.scale.setScalar(.12 + .42 * Math.max(L.flare, L.lit ? .34 : 0) + .12 * c); L.fins.emissive.setHex(0xff3a10); L.fins.emissiveIntensity = Math.max(0, L.heat - .3) * 1.7; } }
 function lampHeat(h) { LAMP.heat += h; if (LAMP.heat < 1 || LAMP.hot) return; LAMP.heat = 1; LAMP.hot = true; lampSfx('lp-hot', .9, () => { noise(1.1, .1, 3000, 'highpass'); tone(420, .5, 'triangle', .06, -240); }); lampLens(_l1); smoke(_l1.x, _l1.y + .1, _l1.z, COARSE ? 2 : 4, .4, 1.1, 1.4); if (!SAVE.tLampHot) { SAVE.tLampHot = 1; hint('Too hot · it\'s shut itself down till it cools', 3.5); } else if (!LAMP.said.hot && !captionsBusy()) { LAMP.said.hot = 1; say('And now it\'s a very warm bracelet.'); } }
 // stops him in his tracks now and then, not every time: a tap from fifteen metres isn't a fight
@@ -121,17 +121,14 @@ function lampTick(p, dt, busy, m) { const L = LAMP, want = pressed.has('lamp'); 
   // fire. STRIKE while it's up is the trigger
   if (pressed.has('atk') && G.input) { pressed.delete('atk'); L.eat = 1; G.atkHoldT = 0; if (p.st >= LAMPT.raise && G.t - L.shotT > LAMPT.gap) { L.shotT = G.t; lampFire(p, ready, true); L.rd = 0; if (L.hot) { p.state = 'lampshot'; p.st = 0; p.dur = .3; return lampFace; } } }
   const lit = L.eat && G.atkHeld && G.t - L.shotT > .2 || COARSE && L.held && !L.eat && (L.lit || L.draw > LAMPT.ready + .55); if (lit && p.st > .2) { if (!L.lit) { L.bt = 0; L.used = 1; } lampBurn(p, dt); if (!L.on()) return lampFace; } else if (L.lit) { L.lit = 0; L.draw = 0; L.rd = 0; }
-  if (!L.held && p.st >= LAMPT.raise && !L.lit) { if (L.used) { p.state = 'idle'; L.at = G.t; } else if (square || p.st > .34) lampFire(p, ready); }
+  if (!L.held && p.st >= LAMPT.raise && !L.lit) { if (L.used) { p.state = 'idle'; L.at = G.t; } else if (square || p.st > .34 || LH.kind === 'bk' && LH.bk > .5) lampFire(p, ready); } /* or behind her, without waiting to turn round (16j) */
   return lampFace; }
 const padRumbleSafe = ms => { try { padRumble(ms, .3); } catch (e) { } };
 // Noor gives it to her aboard, after the first drop (28). If she went straight back down without stopping to talk, it's in the skiff
 function lampHandOver(dt) { const L = LAMP; if (!HB || CO || FF || SAVE.lamp || !(SAVE.drops || {}).harbor || G.phase !== 'play' || !G.input || captionsBusy() || G.enc) return; if ((L.late = (L.late || 0) + dt) < 4) return; SAVE.lamp = 1; saveGame(); lampSfx('lp-strap', .8, () => SFX.ui());
   say(L_LAMP('There\'s a box under your seat with a strap on it. Left arm. You didn\'t stop long enough for me to be rude about it.'), L_LAMP('It\'s a ship\'s signal laser. I\'ve taken out the part that made it polite. Never inside anything with air in it.')); }
 const L_LAMP = t => ({ who: 'NOOR~', text: t });
-// ---- how she holds it: left arm out along the line, the other hand under the wrist, and her cheek down behind it. It tips with where she's pointing it
-Object.assign(TREACT, {
-  lamp: (p, k) => { const b = Math.sin(G.t * 2.1) * .012 + (LAMP.lit ? .012 * Math.sin(G.t * 47) : 0), e = ZG.on ? 0 : LAMP.el, q = LAMP.kick || 0; p.hips[1] = -.5; p.spine = [.14 - e * .3, -.34, -.03]; p.head = [.16 - e * .5, .74, .16]; p.lArm = [-1.5 + b - e * .7 - .09 * q, 0, .62]; p.lFore[0] = -.1 - .13 * q; p.lClav[2] = .12; p.rArm = [-1.12 + b - e * .6, 0, .95]; p.rFore[0] = -.36; p.lKnee[0] = .36; p.rKnee[0] = .42; p.crouch = .1; },
-  lampshot: (p, k) => { TREACT.lamp(p, k); } });
+// ---- how she holds it: 16j
 // after the pose: the barrel points exactly where the shot goes, whatever her elbow's doing (37, just before she's drawn)
 function lampTrue() { const g = LAMP.g; if (!g || !g.parent || !g.visible) return; const on = (LAMP.on() || player.state === 'lampshot') && !ZG.on; _lq2.identity(); if (on) { g.parent.updateWorldMatrix(true, false); _l4.copy(LAMP.pt).applyMatrix4(_lm.copy(g.parent.matrixWorld).invert()).sub(g.position).normalize(); if (_l4.dot(_ldn) > .55) _lq2.setFromUnitVectors(_ldn, _l4); } g.quaternion.slerp(_lq2, on ? .7 : .2); }
 const _lm = new THREE.Matrix4();

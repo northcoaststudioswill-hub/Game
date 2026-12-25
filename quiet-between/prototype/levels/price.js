@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { E, G, KEY, L, LAMP, MH, REC, SAVE, SFX, SIDE, TICKS, USES, XS, ZG, after, camera, choose, clamp, countLine, damageEnemy, damp, endMission, enemies, floatPose, hint, humanoid, learn, objective, player, puff, saveGame, say, shake, smooth, spark, tone } = ctx;
+  const { E, G, KEY, L, LAMP, MH, REC, SAVE, SFX, SIDE, TICKS, USES, XS, ZG, after, camera, choose, clamp, countLine, damageEnemy, damp, endMission, enemies, floatPose, hemi, hint, humanoid, learn, objective, player, puff, saveGame, say, shake, smooth, spark, tone } = ctx;
   const PI = Math.PI, A = XS.aft, { kit, outLight, bar, cyl, ball, tor, strut, word, put, solid, beam, V3, C } = A.K, OUT = A.OUT, SPC = A.SPC, by = w => t => L(w, t), T = by('TENDER'), D = by('DERYA~'), Y = by('KARACA~'), I = by('IDRIS~'), W = by('WARDEN~'), TW = by('CUTTER TWELVE~');
   const S = XS.price = { step: 'in', busy: 1, cut: 0, twelve: 0, engines: 2, lit: 0, litTo: 0 }, tall = () => innerWidth < innerHeight, sfx = (n, v = 1, r = 1) => { if (REC.on) REC.sfx(n, v, r); }, asked = (SAVE.hour || {}).asked;
   const navy = [.075, .14, .29], white = [.62, .63, .62], orange = [.74, .3, .06], dark = [.13, .14, .155], iron = [.2, .205, .21], yel = [.78, .5, .09], rust = [.4, .15, .07];
@@ -60,7 +60,9 @@ export function build(ctx) {
   const adrift = dt => { const h = player.h, t = G.t, p = floatPose(t * .9, 4); if (S.aimF) { p.lArm = [-1.55, 0, .2]; p.lFore[0] = -.08; } h.pose(p, 5, dt); h.root.position.set(player.x, player.fy + Math.sin(t * .6) * .06, player.z); h.root.rotation.set(.06, player.yaw, Math.sin(t * .4) * .05); };
   const shot = (p, l, fov, o = {}) => { SIDE.frame(p, l, fov, o); SIDE.on.her = adrift; }, cut = (p, l, fov, o) => ({ fn: () => shot(p, l, fov, { cut: true, ...o }) });
   const place = (x, y, z, yaw) => { player.x = x; player.fy = y - 1; player.z = z; player.yaw = yaw; ZG.v.set(0, 0, 0); G.checkpoint = { x, y: y - 1, z }; };
-  const two = () => cut(tall() ? [17.4, 33.2, -392.6] : [15.2, 32.9, -391.4], [10.3, tall() ? 31.4 : 32, tall() ? -395.4 : -395.6], tall() ? 58 : 36), his = () => cut([12.4, 32.9, -394.3], [10.5, 32.35, -397.4], tall() ? 40 : 32), hers = () => cut([8.6, 33, -397], [10.2, 32.3, -393.4], tall() ? 40 : 32);
+  // somebody's hung a work lamp off the mast for this: while there's a camera on them they can be seen, and then it's only the sun again
+  let glow = 0; TICKS.push(dt => { glow = damp(glow, SIDE.on && S.busy && S.step !== 'in' ? 1 : 0, 9, dt); if (glow > .002) hemi.intensity = .95 + 2.3 * glow; });
+  const two = () => cut(tall() ? [11.35, 33.2, -389.9] : [11.9, 33.05, -390.6], [tall() ? 9.87 : 10.3, tall() ? 31.4 : 32.1, -396.6], tall() ? 50 : 40), his = () => cut([12.4, 32.9, -394.3], [10.5, 32.35, -397.4], tall() ? 40 : 32), hers = () => cut([8.6, 33, -397], [10.2, 32.3, -393.4], tall() ? 40 : 32);
   const back = (yaw = 0) => { SIDE.stop(); ctx.camYaw = yaw; ctx.camPitch = -.05; S.busy = 0; G.input = true; };
 
   // ================ it begins

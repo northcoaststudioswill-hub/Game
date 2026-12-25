@@ -30,6 +30,8 @@ Will's answer on guns: not inside a pressurised hull, and wherever they do make 
   4. *Bulkhead Eight* (`eight`, done 24 Dec): Lowmarket, again, and this time the door stays open. Then the ending, which depends on what she chose. The story's finished, start to end.
 
 ### Polish
+- **How she holds the laser** (done 25 Dec): a hold for wherever she is when she fires, real footwork under the aim, and the camera over the shoulder it's on. See the README.
+- **Weak spots, third pass** (done 25 Dec): how everybody else holds a gun, a Charter you can read, the ends of houses, Karaca's talk, two burnt-out faces. See the README.
 - **More of her** (done 25 Dec): nine moves that come out of where she already is, fifteen-odd idles that are hers, eight things for her hands to say, and quicker answers to the stick. See the README.
 - **Holes in the walls** (done 25 Dec): six places she could walk into or out through a wall, and a second pass over ugly spots.
 - **The ugly places** (done 25 Dec): Bulkhead Eight's missing street, the Rigger's Walk, one proper Meridian from outside, Harbor's landings, and a dozen smaller ones. See the README.

@@ -892,7 +892,7 @@ The rule: no guns inside a pressurised hull; where they do make sense, something
 
 - **What it is** (`engine/16g-the-lamp.js`): the voyage ships' signal laser with the limiter out, on her left forearm. The code and the saves still call it the lamp (`LAMP`, `SAVE.lamp`); everything the player reads says laser. Heat instead of ammunition: about five quick ones and it shuts down till it's cold. It weakens past eight metres and reaches 22 (40% more with the lens, a third less in a storm).
 - **Where**: Harbor only, and never in the prologue. R or the right mouse button, RT, or the LASER button on a phone, which only appears when she has it.
-- **Aiming**: tap for a pulse from the hip. Hold, and the barrel runs out past her fist and the camera comes in over her right shoulder with a sight (`#sight`: four ticks that close as it draws, a ring for the heat, and the name of what it's on). It starts on whoever she's nearest pointing at; looking moves it, and it settles when she stops looking (`lampSight`). Let go for a full shot. STRIKE or the left button is a trigger while it's up, and held down keeps the beam lit; on a phone, just keep holding LASER. On a pad, LT aims and RT fires.
+- **Aiming**: tap for a pulse from the hip. Hold, and the barrel runs out past her fist and the camera comes in over her left shoulder (the arm it's on) with a sight (`#sight`: four ticks that close as it draws, a ring for the heat, and the name of what it's on). It starts on whoever she's nearest pointing at; looking moves it, and it settles when she stops looking (`lampSight`). Let go for a full shot. STRIKE or the left button is a trigger while it's up, and held down keeps the beam lit; on a phone, just keep holding LASER. On a pad, LT aims and RT fires.
 - **Where it lands** (`LZONE`, `laserHit` in `engine/16h-what-it-burns.js`): a head shot does half as much again and blinds him for a bit, the hand makes him drop what he's holding, the legs put him on the ground. A full shot goes through him into the one behind. A lit beam sets his suit smoking and he stops to pat it out. A warden's shield throws it back at an angle, and it can hit somebody else. Machines vent.
 - **What else it burns**: black lines with glowing edges on walls and ground (`scorch`), and pairs of cutting-gas bottles on contract sites and drops, though not at the Landing (`gasLay`, placed from the site's name, never within reach of the pad or anything she uses). They go up on a full shot, or whistle for .75 s first if they're only nicked, and hurt anybody within four metres, her included. `LAMP.marks` holds everything that isn't a person.
 - **Five tins on a plank** by the pad on contracts, till she's done it. Noor asks to see. All five pays ten hours, once (`SAVE.tins`).
@@ -1050,3 +1050,26 @@ Every chapter filmed again at new moments. Two of these were faults, not looks.
 - **Repairs on the walls** were blank rectangles hung in front of them. They're cut plate now, with a weld bead, rivets, rust and somebody's date, laid on the wall that's really there. Stencils find a clear stretch of wall too (`bareWall`, `systems/42`): HOLD 1 isn't half behind the galley door any more.
 - **Harbor's far wrecks** go dark against a storm front. They were lit by a horizon that had gone, and glowed.
 - **Smaller:** the taper stays in her hand for all three lanterns; the tea seller holds the joke book out in both hands; the Archive's lamp doesn't burn her helmet white; she doesn't point out Meridian through a break in the cloud from inside a bunker, or say "from down here" on the way up.
+
+### How she holds the laser (25 Dec)
+It had one pose. Now where she is and what she's just done decide it (`engine/16j-how-she-holds-it.js`, weights in `LH`, numbers in `LHOLD`).
+
+- **Quick**: from the hip, one hand. Straight after another: across her body, elbow high, the way she would swing a bar back.
+- **Aiming**: up along the line, her other hand under the wrist. She sinks as it draws and rocks when it goes, and tips the barrel up after a full shot. With the beam lit she goes low and wide and leans on it.
+- **Within reach of him**: his collar in one hand and the barrel in his ribs.
+- **Behind her**: fired past her own hip without turning round, and no wait for the turn any more; then she comes round.
+- **After a roll**: down on one knee. **After a leap back**: leaning away from it. **Behind low cover**: up over the top. **Zero g**: the same arms, and her body hangs from them.
+- **Too hot**: she holds it away from herself and shakes it. If there's nobody there, she fans it as well.
+- **Done**: barrel shut against her palm, sleeve down.
+- **Her feet** never moved while she aimed: she slid about in a standing pose. She walks under it now, on the fight's own footwork (`tmStepTick`).
+- **The camera** aims over her left shoulder, since that's the arm it's on. From the right all you saw of the weapon was a beam coming out of her helmet.
+- **Checks:** `node tests/lamp.cjs <port>`: the hold, her feet, the shot behind her, and that the barrel is clear of her helmet on screen.
+
+### How they hold theirs, and more weak spots (25 Dec)
+- **Guns in shoulders** (`engine/16k-how-they-hold-theirs.js`, `RIFLE`): anybody with a gun used to stick both arms out and go flat peach from end to end. Now the butt's in his shoulder, the other hand's under the barrel, and the shot kicks. A warden's coils go dull, red, then white for the last quarter second. The aiming line and the beam start at the end of the barrel.
+- **The warning glow** (`foeGlow`) is red and stays red, on visors and on bars and mauls. It used to burn out to cream.
+- **The Charter can be read** (`charterTex`, `levels/29`). It was rows of dashes in its own close-up. The words are the ones read out in The Reckoning (`CL` there): change them in both places. The names have run, because it was signed in the rain.
+- **Karaca's talk**: over her shoulder, with Harbor behind him, and lit while there's a camera on them.
+- **The ends of houses** (`ends`, `levels/42c`): where there's a lane, a wall gets a plinth, a course, corners, sills and shutters, and either a painting or a back door. The paintings are the six hulls, "Look up. Wave back.", a goal under "No ball games", and the allotments. Walls nobody can see get nothing.
+- **Marguerite and Tobias** have faces in the Berth Hall. Their skin and hair were so near white that any light burned them out.
+- **The sleeper's pillow** on day sixty-three was a slab. It's a pillow.

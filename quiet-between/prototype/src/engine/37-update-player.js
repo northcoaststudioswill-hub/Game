@@ -198,13 +198,14 @@ function updatePlayer(dt) {
   const guard = inCombat || LAMP.on();
   let st = p.state; if (st === 'idle' && brace) st = 'brace'; if (st === 'run') st = 'idle';
   const mv = tenderMoveTick(p, dt, { free, inCombat }); // sprint build, the stop, the turn: her movement layer (08b) reads these
+  lasTick(p, dt); // 16j
   const tgt = poseFor({ tender: true, state: st, t: G.t, phase: p.phase, speed: free || st === 'charging' ? Math.min(p.speed, 5.5) : 0, guard, k: p.dur ? clamp(p.st / p.dur, 0, 1) : 0, mv });
   p.lastYaw = p.yaw;
   const look = p.face || nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
-  tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt); if (st === 'held') heldPose(p, tgt);
+  tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt); if (st === 'held') heldPose(p, tgt); lasManner(tgt, p, dt, { inCombat }); /* 16j */
   LITE.pose(tgt, dt); if (LITE.a < .05) tenderPlant(p, tgt, dt); LITE.heels(tgt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] && p.st < ACTIONS[p.state].hit + .05 ? 62 : ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
-  p.root.position.set(p.x, p.visY || 0, p.z); mannerShift(p); p.root.rotation.y = p.yaw + bodyTurn(p, dt); lampTrue(); /* 16g */
+  p.root.position.set(p.x, p.visY || 0, p.z); mannerShift(p); p.root.rotation.y = p.yaw + bodyTurn(p, dt); lasArms(p, dt); lampTrue(); /* 16j, 16g */
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
   else if (p.state === 'dodge' && p.rolling) tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2, p.st / p.dur); // over her hips, the deck under her (08b)
   else if (p.state === 'slide') slideFloor(p); // 16i

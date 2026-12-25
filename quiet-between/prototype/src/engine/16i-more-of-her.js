@@ -40,6 +40,7 @@ function bodyTurnStart(p, from, name) { const o = angDiff(p.yaw, from); p.bodyOf
 function bodyTurn(p, dt) { const A = ACTIONS[p.state], k = p.dur ? clamp(p.st / p.dur, 0, 1) : 1;
   if (A && (p.state === 'backkick' || p.state === 'backelbow')) { const h = A.hit / A.dur; if (k < h + .1) { p.bodyOff = damp(p.bodyOff || 0, Math.PI * p.bodySgn, 30, dt); return p.bodyOff; } p.bodyOff = Math.PI * p.bodySgn * (1 - hsm(h + .1, .96, k)); return p.bodyOff; }
   if (p.state === 'backfist') { const h = A.hit / A.dur; p.bodyOff = 0; return -(k < h ? 1.5 * Math.PI * Math.pow(hsm(0, h * 1.1, k) / hsm(0, h * 1.1, h), 1.15) : lerp(1.5, 2, hsm(h, .8, k)) * Math.PI); }
+  if (lasBack(p)) return p.bodyOff = angDiff(p.yaw, LH.yaw); // 16j
   if (p.bodyOff) { p.bodyOff *= Math.exp(-26 * dt); if (Math.abs(p.bodyOff) < .004) p.bodyOff = 0; } return p.bodyOff || 0; }
 // ---- the shapes. Same terms as 08e: e -.22 wound back, 0 stance, 1 contact
 Object.assign(FMOVES, {

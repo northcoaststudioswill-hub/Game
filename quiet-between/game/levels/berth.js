@@ -203,7 +203,7 @@ function rooms(ctx) {
   K.shine();
   // one lamp that moves the people too: over the new plate in the morning, then up in the hall
   const lamp = GFXQ === 'low' ? null : new THREE.PointLight(0xffd8a0, 0, 10, 1.4); if (lamp) scene.add(lamp);
-  TICKS.push(dt => { const hall = camera.position.x < 30; for (const [m, k] of K.meshes) m.visible = (k === 'hall') === hall; if (!lamp) return; if (hall) { lamp.color.set(0xa8ccff); lamp.position.set(1, 3.6, -21.6); lamp.intensity = 14; } else { lamp.color.set(0xffd8a0); lamp.position.set(60, 2.9, -12.3); lamp.intensity += ((BHS.read ? 15 : 6) - lamp.intensity) * Math.min(1, dt * 1.2); } });
+  TICKS.push(dt => { const hall = camera.position.x < 30; for (const [m, k] of K.meshes) m.visible = (k === 'hall') === hall; if (!lamp) return; if (hall) { lamp.color.set(0xc2d8f8); lamp.position.set(1, 4.2, -23.2); lamp.intensity = 5; /* any more and a pale face under white hair is a light bulb */ } else { lamp.color.set(0xffd8a0); lamp.position.set(60, 2.9, -12.3); lamp.intensity += ((BHS.read ? 15 : 6) - lamp.intensity) * Math.min(1, dt * 1.2); } });
 }
 
 // ================================================================ THE SOUND: a room for the dead, then a room that never stops talking
