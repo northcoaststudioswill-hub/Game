@@ -50,7 +50,7 @@ export default function create(G) {
       if (under) baseY = drawY; else if (drawY < baseY - .4) baseY = drawY + .4; else if (drawY > baseY + 3) baseY = drawY - 3;
       lookY += (baseY - lookY) * e(!under && p.vel.y < -8 ? 14 : 7);
       const high = clamp((drawY - lookY - 1.6) / 4, 0, 1), rising = p.vel.y > 6 && !p.grounded, falling = p.vel.y < -12 && !p.grounded;
-      const want = (zone?.pitch ?? PITCH) + (falling ? .2 : 0) - (rising ? .1 + high * .16 : 0);
+      const want = (zone?.pitch ?? PITCH) + (falling ? .18 + clamp((-p.vel.y - 18) / 13, 0, 1) * .34 : 0) - (rising ? .1 + high * .16 : 0);
       if (idle > 2.2) pk *= Math.exp(-1.1 * real * Math.min(1, sp / 6)); pk = clamp(pk, -.95 - PITCH + .3, 1.2 - PITCH);
       if (st !== 'title') pitch += (clamp(want + pk, -.65, 1.25) - pitch) * e(man ? 30 : 3.2);
       // ---- where to look

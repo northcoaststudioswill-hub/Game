@@ -1,6 +1,7 @@
+// (waits are game time, so a busy machine cannot fail it)
 // Real browser events (keyboard, mouse, touch object) into the live loop. node tools/test-input.mjs
 import { openGame } from './lib.mjs';
-const g = await openGame({ level: 'gym', w: 320, h: 180, live: true }), p = g.page, k = p.keyboard, W = ms => p.waitForTimeout(ms), out = [];
+const g = await openGame({ level: 'gym', w: 320, h: 180, live: true }), p = g.page, k = p.keyboard, W = async ms => { const t = await p.evaluate(() => G.time.real); await p.waitForFunction(e => G.time.real >= e, t + ms / 1000, { timeout: 60000 }); }, out = [];
 const S = () => p.evaluate(() => ({ p: G.player.pos.toArray(), st: G.player.state, yaw: G.cam.yaw, game: G.game.state, dev: G.input.device, sp: G.player.speed, c: G.player.clapper.state })), ok = (n, c, v) => out.push(`${c ? 'PASS' : 'FAIL'}  ${n}: ${v}`);
 await p.evaluate(() => { window.J = 0; window.TH = 0; window.SL = 0; G.events.on('player:jump', () => J++); G.events.on('player:throw', () => TH++); G.events.on('player:slam', () => SL++); G.events.on('player:slide', () => SL++); });
 let a = await S(); await k.down('w'); await W(900); let b = await S(); ok('W runs away from the camera', a.p[2] - b.p[2] > 2, (a.p[2] - b.p[2]).toFixed(1) + ' m'); await k.press(' '); await W(300); await k.up('w'); ok('Space, pressed and released inside one frame', await p.evaluate(() => J) >= 1, await p.evaluate(() => J));

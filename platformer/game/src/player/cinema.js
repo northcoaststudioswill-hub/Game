@@ -48,7 +48,7 @@ export function createCinema(G) {
         const narrow = G.camera.aspect < 1 ? 1.5 : 1, r = (8.4 + Math.sin(drift * .17) * .9) * narrow; pos.copy(P).addScaledVector(d, -r); const g = G.physics.groundAt(pos.x, P.y + 8, pos.z, 16); pos.y = Math.max(P.y + .5, g ? g.point.y + .75 : P.y + .75) + Math.sin(drift * .23) * .12;
         a.set(P.x, P.y + .9, P.z); b.copy(pos).sub(a); const f = free(a, b, b.length()); if (f < b.length() - .3) pos.copy(a).addScaledVector(b.normalize(), Math.max(3, f)); look.copy(P).addScaledVector(d, 6); look.y = P.y + 4.6; put(cam); return true;
       }
-      if (pending && st === 'playing') { const id = pending; pending = null; intro(id); }
+      if (pending && st === 'playing' && !G.chars.storyOn) { const id = pending; pending = null; intro(id); }
       if (!cin) return false; cin.t += real; if (cin.kind === 'intro' && cin.t > .15 && G.input.any) cin.t = 1e3;
       if (cin.t >= cin.dur || (cin.alive && !cin.alive()) || (cin.kind === 'intro' && G.game.state !== 'cutscene')) { const c = cin; cin = null; c.over?.(); return false; }
       cin.update(cam, cin.t, live, liveLook); put(cam); return true;

@@ -157,7 +157,7 @@ export function makeTolly(G) {
   function resetRope() { anchor(a0); const y = G.player.yaw; for (let i = 0; i < N; i++) { const k = i / (N - 1); node[i].set(a0.x - Math.sin(y) * (.62 * Math.min(1, k * 1.8)), a0.y - k * 1.05, a0.z - Math.cos(y) * (.62 * Math.min(1, k * 1.8))); prev[i].copy(node[i]); } }
   let acc = 0;
   function simRope(dt, P, water) {
-    acc = Math.min(acc + dt, .05); const h = 1 / 120; bell.updateWorldMatrix(true, false); anchor(a0); const inv = m4.copy(bell.matrixWorld).invert(), floor = P.grounded ? P.pos.y + .17 : -1e9;
+    acc = Math.min(acc + dt, .05); const h = 1 / 120; bell.updateWorldMatrix(true, false); anchor(a0); const inv = m4.copy(bell.matrixWorld).invert(), floor = P.grounded || api.story ? P.pos.y + .17 : -1e9;
     if (node[0].distanceTo(a0) > 5) { resetRope(); }
     const steps = Math.floor(acc / h); acc -= steps * h; a1.copy(node[0]);
     for (let s = 0; s < steps; s++) {
@@ -179,6 +179,7 @@ export function makeTolly(G) {
 
   const api = {
     setFinish, get finish() { return finish; }, geos: { bg, trimG, bootG: [-1, 1].map(boot) },
+    story: null, show(v) { shown = v; root.visible = rope.mesh.visible = clap.visible = v; },
     root, rope: rope.mesh, fidget(k, at = 0) { fidK = k; fidT = Math.max(0, at); fid = 5; }, clapper: clap,
     reset() { first = true; S.sq.x = 1; S.sq.v = S.tx.v = S.tz.v = S.by.v = 0; S.tx.x = S.tz.x = S.by.x = 0; ringT = flipT = throwT = 9; },
     frame(dt, real) {
@@ -236,8 +237,11 @@ export function makeTolly(G) {
       bell.scale.set(1 + wob, 1 - Math.abs(wob) * .4, 1 - wob); const tilt = clamp(S.tx.x, -.4, .4), tz = clamp(S.tz.x, -.4, .4); bell.rotation.set(tilt, cur.twist, tz); bell.position.y = RIM + clamp((S.by.x + D2('bell', o.bell, k, dt)), -.1, .3);
       for (let i = 0; i < 2; i++) { cur.lx[i] = D(cur.lx[i], o.lx[i], 1.6); cur.ly[i] = D(cur.ly[i], o.ly[i], 1.6); legs[i].rotation.x = cur.lx[i]; legs[i].position.y = .47 + cur.ly[i]; cur.sp = D(cur.sp || 0, o.splay, .5); legs[i].rotation.z = (i ? 1 : -1) * cur.sp;
         const f = show ? 1 : 0; mt[i].x = D(mt[i].x, f ? M[i][0] : (i ? .3 : -.3), 1.3); mt[i].y = D(mt[i].y, f ? M[i][1] : .55, 1.3); mt[i].z = D(mt[i].z, f ? M[i][2] : 0, 1.3); mitts[i].position.copy(mt[i]); mitts[i].rotation.z = (i ? -1 : 1) * clamp((mt[i].y - .4) * -1.2, -1, 1); mitts[i].visible = Math.hypot(mt[i].x, mt[i].z) > .36; const sl = sleeves[i]; sl.visible = mitts[i].visible; shoulder.set((i ? 1 : -1) * .3, .6 + (bell.position.y - RIM) * .5, .02); sl.position.copy(shoulder); loc.subVectors(mt[i], shoulder); sl.scale.set(1, Math.max(.05, loc.length() - .06), 1); sl.quaternion.setFromUnitVectors(UP, loc.normalize()); }
+      const Q = api.story; if (Q) { // the bookends pose the kid by hand
+        const y = Q.sq ?? 1; body.rotation.set(Q.pitch || 0, 0, Q.roll || 0, 'YXZ'); body.position.y = Q.y; body.scale.set(1 / Math.sqrt(y), y, 1 / Math.sqrt(y)); bell.position.y = RIM - (1 - Q.boots) * .1; for (let i = 0; i < 2; i++) { const bo = i ? Q.boots2 ?? Q.boots : Q.boots; legs[i].visible = bo > .03; legs[i].position.y = .47 + (1 - bo) * .4; legs[i].rotation.x = (i ? -1 : 1) * (Q.kick || 0); mitts[i].visible = sleeves[i].visible = false; } } else legs[0].visible = legs[1].visible = true;
       // eyes
       if ((blink -= dt) < 0) { blink = 1.6 + Math.random() * 3.2; blinkT = 0; if (Math.random() < .25) blink = .22; } blinkT += dt; const bl = blinkT < .13 ? Math.sin(blinkT / .13 * PI) : 0, U = eyeM.uniforms; U.uBlink.value = Math.max(bl, 0); U.uWide.value = cur.wide; U.uLid.value = cur.lid; U.uLook.value.set(cur.lookX, cur.lookY); U.uHappy.value = o.happy; U.uDizzy.value = o.dizzy; const deep = G.game?.levelId === 'deep'; U.uGlow.value = (deep ? 1.5 : 1) + Math.min(.8, (P.chain || 0) * .08) + (deep ? Math.sin(t * 2.4) * .08 : 0); lamp.visible = deep; if (deep) { lamp.material.uniforms.a.value = .5 + Math.min(.4, (P.chain || 0) * .07) + Math.exp(-ringT * 1.6) * .5; if ((moteT -= dt) < 0 && dt > 0) { moteT = .16; loc.copy(clap.position); G.fx.burst('trail', loc, { color: 0xffd08a, scale: .55, shape: 'glow' }); } } head.position.y = .64 + (bell.position.y - RIM) * .35;
+      if (Q) { U.uBlink.value = 1 - Q.eyes; U.uWide.value = Q.wide || 1; U.uLid.value = 0; U.uLook.value.set(Q.lookX || 0, Q.look || 0); U.uHappy.value = Q.happy || 0; U.uGlow.value = Q.eyes < .05 ? 0 : 1.1; }
       const inv = hurtT < 1.4 && hurtT > .1 && Math.sin(hurtT * 38) > .2 ? .4 : hurtT < .1 ? .7 : 0; for (const m of [brass, trim, cloth]) m.userData.u.uFlash.value = inv; ropeM.userData.u.uFlash.value = 0;
       // rope
       root.updateMatrixWorld(true); const cs = P.clapper?.state || 'home', out = cs !== 'home';
@@ -248,7 +252,7 @@ export function makeTolly(G) {
       wasClap = cs; curve(); const thin = out ? .8 : 1; rope.update(pts, u => (.05 + .012 * Math.sin(u * PI)) * thin);
       const e = node[N - 1], d = node[N - 3]; clap.position.copy(e); loc.subVectors(d, e); if (loc.lengthSq() > 1e-6) { q.setFromUnitVectors(UP, loc.normalize()); clap.quaternion.slerp(q, clamp(dt * 22, first ? 1 : 0, 1)); } const pulse = cs === 'hang' ? 1.25 + Math.sin(t * 26) * .1 : out ? 1.18 : 1; clap.scale.setScalar(damp(clap.scale.x, pulse, 24, dt || .01)); trim.userData.u.uOpen.value = 0;
       // landing disc
-      const g = ground ? null : G.physics.groundAt?.(P.pos.x, P.pos.y + .3, P.pos.z, 40); if (g && st !== 'swim') { disc.visible = true; disc.position.copy(g.point).addScaledVector(g.normal || UP, .04); disc.quaternion.setFromUnitVectors(UP, g.normal || UP); const hgt = P.pos.y - g.point.y; disc.scale.setScalar(1.35 + Math.min(.6, hgt * .05)); disc.material.uniforms.a.value = clamp(hgt * 1.5) * clamp(1.4 - hgt / 34, .35, 1); disc.material.uniforms.k.value = clamp((hgt - .8) / 1.5); } else disc.visible = false;
+      const g = ground ? null : G.physics.groundAt?.(P.pos.x, P.pos.y + .3, P.pos.z, 40); if (g && st !== 'swim' && shown && !api.story) { disc.visible = true; disc.position.copy(g.point).addScaledVector(g.normal || UP, .04); disc.quaternion.setFromUnitVectors(UP, g.normal || UP); const hgt = P.pos.y - g.point.y; disc.scale.setScalar(1.35 + Math.min(.6, hgt * .05)); disc.material.uniforms.a.value = clamp(hgt * 1.5) * clamp(1.4 - hgt / 34, .35, 1); disc.material.uniforms.k.value = clamp((hgt - .8) / 1.5); } else disc.visible = false;
       // marker
       const aim = out ? null : P.aimTarget; if (aim !== markT && aim) { markA = 0; markT = aim; tapT = 0; } markA = damp(markA, aim ? 1 : 0, aim ? 18 : 14, real); mark.visible = markA > .02 && !!markT; if (mark.visible) { loc.subVectors(G.camera.position, markT.pos).normalize(); mark.position.copy(markT.pos).addScaledVector(loc, (markT.radius || 1) + .25); mark.quaternion.copy(G.camera.quaternion); const dist = G.camera.position.distanceTo(markT.pos); mark.scale.setScalar(Math.max(1.5, (markT.radius || 1) * 2.3 + .5, dist * .085) * (1.9 - .9 * markA + Math.sin(t * 6) * .03)); mark.material.uniforms.a.value = markA; mark.material.uniforms.r.value = t * 1.1 + (1 - markA) * 2; }
     },

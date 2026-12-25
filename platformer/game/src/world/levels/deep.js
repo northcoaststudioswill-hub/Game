@@ -48,7 +48,7 @@ export default function (K, G) {
 
   // ---------- 5. Lamp garden: fight by the light you make, then three lamps at once
   put('checkpoint', -3.5, -11.5, { face: Math.PI, from: 60 }); lamp(3, 51.4, -14, { group: 'garden', hold: 12, reach: 22, note: 5, drop: 4 });
-  { const z = -26, x = cx(z); E({ type: 'encounter', pos: V(x, K.gy(x, z), z), radius: 10, id: 'deep', foes: [{ type: 'snapper', pos: V(x - 6, K.gy(x - 6, z), z), cracks: 2 }, { type: 'snapper', pos: V(x + 5, K.gy(x + 5, z - 3), z - 3), cracks: 2 }, { type: 'charger', pos: V(x - 2, K.gy(x - 2, z - 7), z - 7), cracks: 3 }, { type: 'puffer', pos: V(x, 51.5, z - 6) }], reward: { type: 'pearls', pos: V(x, 50, z), n: 8 } }); }
+  { const z = -26, x = cx(z); E({ type: 'encounter', pos: V(x, K.gy(x, z), z), radius: 10, id: 'deep', waves: [[{ type: 'snapper', pos: V(x - 6, K.gy(x - 6, z), z) }, { type: 'snapper', pos: V(x + 5, K.gy(x + 5, z - 3), z - 3), cracks: 2 }], [{ type: 'charger', pos: V(x - 2, K.gy(x - 2, z - 7), z - 7), cracks: 2 }, { type: 'puffer', pos: V(x + 3, 51.5, z - 5) }, { type: 'puffer', pos: V(x - 5, 52, z + 2) }]], reward: { type: 'pearls', pos: V(x, 50, z), n: 8 } }); }
   lamp(-10.5, 51.8, -30, { group: 'd2', hold: 14, reach: 17, note: 6, drop: 4.4 }); { const [x, z] = at(10.5, -24); K.mesa(x, z, 3.6, 51.6, { base: 44 }); K.table(x - 6, z + 4, 2.2, 49.8, { mat: 'coral_b' }); } lamp(11.5, 55, -24.5, { group: 'd2', hold: 14, reach: 17, note: 7, yaw: Math.PI, drop: 4 }); lamp(5.5, 51.6, -38.5, { group: 'd2', hold: 14, reach: 17, note: 8, drop: 4.2 });
   { const [x, z] = at(0, WZ2); E({ type: 'lampdoor', pos: [x, 48, z + .4], group: 'd2', count: 3, width: 7.4, height: 8 }); } K.mesa(cx(-20) - 12, -20, 3, 50.6, { base: 44 }); K.boulder(cx(-34) - 3, 48, -34, 1.7);
 

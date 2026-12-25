@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { lerp, smooth, clamp } from '../kit.js';
 export const seed = 23;
 export default function (K, G) {
-  const n = (x, z, f, o = 0) => K.n3(x * f, o, z * f), SEA = 72, TOP = 44, MZ = -100, MR = 24;
+  const n = (x, z, f, o = 0) => K.n3(x * f, o, z * f), SEA = 72, E = K.entity, TOP = 44, MZ = -100, MR = 24;
   // ---------- seabed
   const zShelf = x => 78 + 3 * n(x, 0, .06, 1), zCleftA = x => 45 + 3.5 * n(x, 0, .05, 2) + Math.abs(x) * .12, zCleftB = x => -8 + 4 * n(x, 0, .05, 3) - Math.abs(x) * .06 + 3.5 * Math.exp(-(((x + 34) / 9) ** 2));
   function h(x, z) {
@@ -31,10 +31,10 @@ export default function (K, G) {
   // relic 1: in plain sight on the high east ledge, up a staircase of corals that starts beside the arch
   K.mesa(17, 97, 4.2, 5.5, { topMat: 'sand' }); K.table(23, 89.5, 3, 7.8); K.table(26.5, 97.5, 2.8, 10.2, { mat: 'coral_b' }); K.table(24.5, 106.5, 2.7, 12.6); K.mesa(24, 116.5, 4.6, 15, { base: 0 });
   for (const [x, y, z] of [[17, 5.5, 97], [23, 7.8, 89.5], [26.5, 10.2, 97.5], [24.5, 12.6, 106.5]]) K.pearl(x, y + .9, z);
-  K.entity({ type: 'relic', index: 0, pos: [24, 16.4, 117.5] });
+  E({ type: 'relic', index: 0, pos: [24, 16.4, 117.5] });
 
   // ---------- 2. Shelf cliff: 7 m, too high to jump. The gong hangs in front of it.
-  K.gong(0, 8.1, 84, { id: 'first', side: 2.6 }); K.trail([[1, 97], [0, 89]], 3); K.hop([0, 9.5, 84], [0, 11, 73], 4, 2.4);
+  K.gong(0, 8.9, 84, { id: 'first', side: 2.6 }); K.trail([[1, 97], [0, 89]], 3); K.hop([0, 10, 84], [0, 11, 73], 4, 2.4);
   K.boulder(-8, 5, 80, 3.2); K.boulder(9.5, 5, 79.5, 3.6);
   K.entity({ type: 'hint', pos: [0, 4, 86], radius: 11, delay: 6, until: 'gong', action: 'throw', text: 'Throw your clapper at the gong' });
   K.put('checkpoint', 5, 68.5, { face: Math.PI });
@@ -48,16 +48,17 @@ export default function (K, G) {
   // relic 2: a plate far below the island's east side. Look down to see it. A vent brings you back.
   K.table(14.5, 18, 4.6, -.5, { base: -50, mat: 'coral_a' }); K.entity({ type: 'relic', index: 1, pos: [13, .9, 21] }); K.entity({ type: 'vent', pos: [15.8, -.55, 15.8], height: 15.5, radius: 1.3 }); K.pearl(10.5, 9, 18); K.pearl(11.5, 5.5, 18); K.pearl(12.3, 2.5, 18.5);
   // crumbling plates to the west island
-  for (const [x, y, z] of [[-12.6, 12.5, 14.6], [-18.6, 13.4, 11], [-24.4, 14.4, 6.8]]) { K.crumble(x, y, z, { base: -50, r: 1.9 }); K.pearl(x, y + 1, z); }
+  for (const [x, y, z] of [[-12.6, 12.5, 14.6], [-18.6, 13.4, 11], [-24.4, 14.4, 6.8]]) { K.crumble(x, y, z, { base: -50, r: 2.4, hold: 1.1 }); K.pearl(x, y + 1, z); }
   K.mesa(-33, -.5, 8, 15.5, { base: -50, strata: .9 }); K.put('checkpoint', -29.5, 4, { face: Math.PI });
 
   // ---------- 4. The shell lid: drop on it bell-first and the vent opens
   K.entity({ type: 'vent', pos: [-34, 15.5, -4.6], height: 16, radius: 1.7, capped: true, id: 'lid' }); for (let i = 0; i < 6; i++) K.pearl(-34, 17.5 + i * 2.3, -4.6);
+  K.mesa(-34, -14, 4.8, 24.3, { base: -20, rz: 1.05, wob: .08 });   // landing shelf that reaches towards the vent
   K.entity({ type: 'hint', pos: [-34, 15.5, -4], radius: 8, delay: 7, until: 'vent:open', action: 'slam', text: 'Jump, then drop bell-first' });
 
   // ---------- 5. Garden plateau (24 m): first fight, springs, sightline to the Great Mesa
   K.put('checkpoint', -30, -19, { face: 2.6 }); K.trail([[-33, -15], [-26, -26], [-14, -34]], 6);
-  K.put('encounter', -9, -39, { radius: 13, id: 'garden', foes: [{ type: 'snapper', pos: K.V(-13, K.gy(-13, -43), -43) }, { type: 'snapper', pos: K.V(-4, K.gy(-4, -35), -35) }, { type: 'charger', pos: K.V(-5, K.gy(-5, -45), -45) }], reward: { type: 'pearls', pos: K.V(-9, K.gy(-9, -39) + 1.2, -39), n: 8 } });
+  K.put('encounter', -9, -39, { radius: 13, id: 'garden', waves: [[{ type: 'snapper', pos: K.V(-13, K.gy(-13, -43), -43) }, { type: 'snapper', pos: K.V(-4, K.gy(-4, -35), -35) }], [{ type: 'charger', pos: K.V(-5, K.gy(-5, -45), -45) }, { type: 'snapper', pos: K.V(-14, K.gy(-14, -36), -36) }]], reward: { type: 'pearls', pos: K.V(-9, K.gy(-9, -39) + 1.2, -39), n: 8 } });
   K.put('spring', -24, -45, { power: 24 }); K.mesa(-31, -51, 5, 33); K.ringOf(-31, 33.9, -51, 2.4, 8);
   K.arch([17, 24, -29], [30, K.gy(30, -46), -46], 12, 2.2, { mat: 'rock' }); K.table(24, -20, 4, 29.4); K.table(31, -22, 3, 32, { mat: 'coral_b' }); K.table(38, -28, 3.4, 34.6); K.ringOf(38, 35.5, -28, 1.8, 6);
   K.boulder(9, 24.6, -26, 2.6); K.boulder(-42, 25, -34, 4); K.boulder(40, 25, -52, 5); K.boulder(12, 24.4, -52, 1.8);
@@ -71,11 +72,13 @@ export default function (K, G) {
   spiral(80, 22, 24.4, 29, 6, 5); along(76, 26, 25, 29, 6); on('snapper', 40, 27.6, { leash: 3 });
   // gap 1: a coral lift swinging between two ledges
   { const a = P(12, 29.6), b = P(-10, 32.2); const g = new THREE.CylinderGeometry(2.3, 1.5, .8, 18, 1).translate(0, -.4, 0); K.mover([[g, 'coral_a'], [new THREE.CylinderGeometry(.5, .16, 2.6, 8).translate(0, -1.9, 0), 'coral_b']], (t, o) => { const u = t / 7 % 1, f = smooth(.2, .5, u) - smooth(.7, 1, u); o.position.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)); }); K.pearl(...P(1, 32.4)); }
+  // Fall off the climb and a vent below brings you back to where you slipped, not to the foot of the mesa
+  for (const [d, o, top] of [[-15, 4.6, 36.5], [-122, 5, 42.5]]) { const p = P(d, 30, 0, o), y = K.gy(p[0], p[2], 34); E({ type: 'vent', pos: [p[0], y, p[2]], height: top - y, radius: 1.5 }); }
   spiral(-20, -72, 32.4, 35.4); on('checkpoint', -26, 33, { face: Math.PI, off: -.8 }); on('spitter', -62, 35, { off: -.6 }); along(-30, -58, 33.4, 35, 4);
   // gap 2: drifters as stepping stones round the back, over the drop
   for (const [d, y] of [[-85, 38], [-101, 39.2], [-117, 40.2]]) { const p = P(d, y, 0, 2.2); K.entity({ type: 'drifter', pos: p.slice(0, 3), respawn: 3 }); K.pearl(p[0], p[1] + 3.2, p[2]); }
   spiral(-130, -246, 37.6, 41.6, 5.4, 6.4); on('checkpoint', -136, 38.2, { face: 0, off: -.8 }); along(-142, -232, 38.2, 41.2, 7); on('snapper', -178, 39.4, { leash: 3 });
-  on('spring', -243, 41.6, { power: 19, off: -.3 });   // the climb ends on the garden side, so you can see where it goes from below
+  on('spring', -243, 41.6, { power: 23, off: -.3 });   // the climb ends on the garden side, so you can see where it goes from below
 
   // ---------- 7. Summit: whale-rib arch and the great bell
   const bz = MZ - 4; K.arch([-11, TOP, bz], [11, TOP, bz], 17, 1.5, { mat: 'bone' }); K.arch([-10, TOP, bz - 8], [10, TOP, bz - 8], 12, 1.1, { mat: 'bone' }); K.arch([-9.5, TOP, bz + 8], [9.5, TOP, bz + 8], 13, 1.1, { mat: 'bone' });

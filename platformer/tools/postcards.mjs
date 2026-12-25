@@ -4,9 +4,9 @@ const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game/ass
 const S = { // tp: where Tolly stands, cam/look absolute, lamps for the deep
   mesas: { rel: 1, cam: [-7, 5, 12], look: [9, 14, -50] },
   wrecks: { tp: [108, 40, 14], cam: [24, 30, 40], look: [120, 24, 0] },
-  deep: { tp: [6, 49, -15], rel: 1, cam: [1.5, 5.5, 13], look: [-4, 3.5, -20], ring: 45 },
+  deep: { tp: [6, 49, -15], rel: 1, cam: [1.5, 6.6, 12], look: [-4, 3.5, -20], ring: 45 },
   cathedral: { tp: [-7.6, 11.2, -13], cam: [5.5, 22, 20], look: [-3, 14.5, -40] },
-  hermit: { cam: [-3, 4.5, 33], look: [1, 11, -10], tp: [-1.5, .3, 25] },
+  hermit: { cam: [-4.5, 4.6, 34], look: [1, 7.5, -10], tp: [-1.5, .3, 25] },
 };
 const want = process.argv[2]?.split(',') || Object.keys(S);
 for (const id of want) { const s = S[id], g = await openGame({ level: id, q: 'high', w: 1280, h: 800 }); await g.run(.4);

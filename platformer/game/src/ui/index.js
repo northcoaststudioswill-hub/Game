@@ -48,11 +48,12 @@ export default function create(G) {
     if (busy) return; busy = true; const v = el.veil; v.querySelector('span').textContent = title ? '' : PLACES[id]?.name || id; v.classList.add('on'); await wait(600);
     try { open(null); await G.game.startLevel(id, { keepState: title }); if (title) G.game.setState('title'); } catch (e) { console.error(e); } await wait(180); v.classList.remove('on'); busy = false;
   }
+  async function story() { busy = true; root.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); screen = null; items = []; try { await G.chars.prologue(); } catch (e) { console.error(e); } set.seenPrologue = true; G.save.write(); busy = false; }
   const nextPlace = () => G.LEVELS.find((l, i) => i < S.unlocked && !S.levels[l]?.done) || G.LEVELS[Math.min(S.unlocked, G.LEVELS.length) - 1];
   const BUILD = {
     title() {
       const m = $('.title .menu'), started = S.unlocked > 1 || S.levels.mesas?.done, id = nextPlace(); m.replaceChildren(...[
-        btn(started ? 'Continue' : 'Play', () => { grab(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); } else go(id); }), btn('Places', () => open('levels')), G.chars.finishes?.length && btn('Bells', () => open('bells')), btn('Settings', () => open('settings'))].filter(Boolean));
+        btn(started ? 'Continue' : 'Play', async () => { grab(); if (!started && !set.seenPrologue && G.chars.prologue) await story(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); } else go(id); }), btn('Places', () => open('levels')), G.chars.finishes?.length && btn('Bells', () => open('bells')), btn('Settings', () => open('settings'))].filter(Boolean));
       const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); collect();
     },
     pause() {
@@ -63,7 +64,7 @@ export default function create(G) {
       $('.cards').replaceChildren(...G.LEVELS.map((id, i) => { const p = PLACES[id], r = S.levels[id], locked = i >= S.unlocked && !G.params.has('all');
         const c = h(`<button class="card" data-ui aria-disabled="${locked}" style="--c1:${p.c1};--c2:${p.c2};--img:url(${pic(id)})"><div class="pic"></div><div class="tx"><b class="fat">${p.name}</b><div class="st">${locked ? 'Ring the bell before it' : r?.done ? `<span><span class="dot"></span>${r.pearls}/${r.pearlsTotal || r.pearls}</span><span>Best ${clock(r.time)}</span><div class="relics">${three(r.relics)}</div>` : 'Not rung yet'}</div></div></button>`);
         c.addEventListener('click', () => { if (locked) { sfx('clank', { gain: .4 }); return; } sfx('ui_ok'); grab(); go(id); }); return c; }));
-      const gl = () => `Race your ghost: ${set.ghost === false ? 'off' : 'on'}`, gb = btn(gl(), () => { set.ghost = set.ghost === false; G.save.write(); gb.textContent = gl(); }); $('.levels .menu').replaceChildren(gb, btn('Back', back)); collect(Math.max(0, G.LEVELS.indexOf(nextPlace())));
+      const gl = () => `Race your ghost: ${set.ghost === false ? 'off' : 'on'}`, gb = btn(gl(), () => { set.ghost = set.ghost === false; G.save.write(); gb.textContent = gl(); }); $('.levels .menu').replaceChildren(...[gb, G.chars.prologue && set.seenPrologue && G.game.state === 'title' && btn('Watch the beginning', async () => { const st = stack.slice(); await story(); stack = st; open('levels', false); }), btn('Back', back)].filter(Boolean)); collect(Math.max(0, G.LEVELS.indexOf(nextPlace())));
     },
     settings() {
       $('[data-s=settings] .menu').replaceChildren(range('Sound', 'master', .9), range('Music', 'music', .7), range('Effects', 'sfx', .9), range('Camera shake', 'shake', 1),
@@ -128,6 +129,7 @@ export default function create(G) {
   const on = (n, f) => G.events.on(n, f); let perfectNow = false, bossBase = 0;
   on('collect', e => { if (e.kind === 'pearl') { pearls(); el.dot.classList.remove('pop'); void el.dot.offsetWidth; el.dot.classList.add('pop'); } else if (e.kind === 'relic') { relics(); const n = G.game.stats.relics.filter(Boolean).length; toast(n === 3 ? 'All three relics' : `Relic ${n} of 3`); } });
   on('enemy:hit', e => { perfectNow = e.perfect; if (e.perfect) chain(G.player.chain, true); }); on('ring', e => { if (e.target) chain(e.chain); }); on('chain:end', endChain); on('player:hurt', e => health(e.health, true)); on('checkpoint', () => { if (!set.sawBell) { set.sawBell = true; toast('This bell will remember you', 2.2); } });
+  on('ghost:split', e => { const a = Math.abs(e.delta); toast(a < .05 ? 'Level with your best' : `${a.toFixed(1)} s ${e.delta < 0 ? 'ahead of' : 'behind'} your best`, 2); });
   on('boss:start', () => { el.boss.classList.add('on'); bossHp(0); }); on('boss:phase', e => { bossBase = [0, 0, 2, 5][e.phase] || 0; bossHp(bossBase); }); on('boss:hit', e => { if (e.hits != null) bossHp(bossBase + e.hits); }); on('boss:die', () => el.boss.classList.remove('on')); on('level:unload', () => el.boss.classList.remove('on'));
   function bossHp(done) { const n = 7;   // Knox's phases take 2, 3 and 2 cracks
     el.boss.querySelectorAll('.hp').forEach(x => x.remove()); for (let i = 0; i < n; i++) el.boss.append(h(`<div class="hp${i < n - done ? '' : ' off'}">${ICON.bell}</div>`)); }
@@ -148,7 +150,7 @@ export default function create(G) {
   async function ending() {
     const total = Object.values(S.levels).reduce((a, l) => a + (l.pearls || 0), 0), rel = Object.values(S.levels).reduce((a, l) => a + (l.relics || []).filter(Boolean).length, 0), box = $('.ending .in'); stack = []; screen = null; open('ending', false); items = [];
     const lines = [['One ring, and the sea came home.', 5], ['The fish were very surprised.', 4], [`You carried home ${total} pearls and ${rel} relic${rel === 1 ? '' : 's'}.`, 4.5], [`<span class="cr">Skytide<br>Movement and camera, Juno. Levels, Moss. World art, Vera.<br>Characters and effects, Pip. Combat, Knox. Sound and screens, Echo. Directed by the Leader.</span>`, 8]];
-    await wait(3500); for (const [t, s] of lines) { if (G.game.state !== 'ending') return; const p = h(`<p>${t}</p>`); box.replaceChildren(p); await wait(60); p.classList.add('on'); await wait(s * 1000); p.classList.remove('on'); await wait(1300); }
+    if (G.chars.epilogue) { try { await G.chars.epilogue(); } catch (e) { console.error(e); } } else await wait(3500); for (const [t, s] of lines) { if (G.game.state !== 'ending') return; const p = h(`<p>${t}</p>`); box.replaceChildren(p); await wait(60); p.classList.add('on'); await wait(s * 1000); p.classList.remove('on'); await wait(1300); }
     if (G.game.state !== 'ending') return; const p = h('<p class="fat" style="font-size:clamp(34px,5vw,64px)">Thank you for playing</p>'), b = btn('Back to the seabed', () => go('mesas', { title: true })); box.replaceChildren(p, b); await wait(60); p.classList.add('on'); b.classList.add('on'); collect();
   }
 

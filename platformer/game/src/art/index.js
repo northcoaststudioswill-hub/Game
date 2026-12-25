@@ -56,6 +56,8 @@ export default function create(G) {
     flood(seconds = 6, y = null) { flood = { from: U.skCauP.value.w, to: y, t: 0, d: seconds }; },
     // the ocean comes home (boss ending): columns of water, then the whole ceiling falls past the camera and the light clears
     ending(pos) { if (end) return; const p = pos || G.player.pos; end = { t: 0, pos: p.clone(), y: Math.min(p.y, 0) - 4, top: U.skCauP.value.w, from: { ...M } }; dress.columns(p, U.skCauP.value.w); },
+    // put the ocean's surface at height y (story scenes); null returns it to the level's own height
+    setSea(y) { flood = swell = null; U.skCauP.value.w = y ?? seaBase; },
     // a rising water surface seen from above; y in metres, null to remove
     water(y) { dress.water(y); },
     levelStart(level) { flood = end = swell = null; art.mood(level.mood || level.id); if (level.seaY) { seaBase = level.seaY; U.skCauP.value.w = seaBase; } const f = level.goal || (level.entities || []).find(e => e.type === 'finish')?.pos; if (f) art.goal(f); else sky.u.uGoal.value.set(0, 0, -9999, 1); setupShadow(); art.dress(level); },

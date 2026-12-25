@@ -20,6 +20,11 @@
    "from": 110,
    "title": "The game grows a fifth place",
    "text": "Every first audit passed with time to spare, so the leader adds Lantern Deep, a dark trench lit only by your own ringing."
+  },
+  {
+   "from": 129,
+   "title": "The mash bot",
+   "text": "Moss proves that the fights can be won by mashing. Knox's work is sent back, and the team builds a deliberately clumsy bot to stand in for a first-time player."
   }
  ],
  "audits": [
@@ -64,6 +69,41 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Both levels finished by the bot in front of the Leader. Told to fix one bad jump, then given a new fifth place where the bell is the only light"
+  },
+  {
+   "when": "21:56",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Anglerfish ride, device models, wildlife, seven bell finishes. Next: the prologue and epilogue"
+  },
+  {
+   "when": "21:59",
+   "who": "Moss",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Lantern Deep finished and proven with the bot, and Moss found the biggest design flaw of the night"
+  },
+  {
+   "when": "21:59",
+   "who": "Knox",
+   "ok": false,
+   "verdict": "Sent back.",
+   "text": "A bot that only mashes one button cleared every fight in under three seconds without a scratch. The Leader's first audit had missed it. Knox gets one round to fix it or loses combat tuning"
+  },
+  {
+   "when": "22:03",
+   "who": "Echo",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Pre-rendered music, bell wardrobe, assists, portrait layout. Next: a full journey test from fresh save to credits"
+  },
+  {
+   "when": "22:07",
+   "who": "Juno",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Camera on the cliff climb went from rock filling the view in 24% of frames to none. Next: haptics and an endless bonus climb"
   }
  ],
  "gallery": [
@@ -106,6 +146,30 @@
   {
    "img": "Moss-wrecks-play.png",
    "text": "Wreck Graveyard, played by Moss's bot from the beach to the standing galleon"
+  },
+  {
+   "img": "Moss-deep-play.png",
+   "text": "Lantern Deep. The mound under the gong is an anglerfish, and Tolly is standing on it"
+  },
+  {
+   "img": "Leader-cath-tour.png",
+   "text": "The Leader's walk-round of Kelp Cathedral. The key prompt covered the hero and was moved"
+  },
+  {
+   "img": "Pip-wardrobe.png",
+   "text": "Pip's seven bell finishes, unlocked with pearls"
+  },
+  {
+   "img": "Echo-s2-sheet.png",
+   "text": "Echo's wardrobe, places, controls and touch layout"
+  },
+  {
+   "img": "Juno-cine2.png",
+   "text": "Title shot, level fly-bys and the great bell shot"
+  },
+  {
+   "img": "Pip-prologue-strip.png",
+   "text": "The wordless prologue: the day the sea fell up"
   }
  ],
  "cover": "Leader-cover.png"

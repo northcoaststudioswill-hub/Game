@@ -128,6 +128,12 @@ float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
     float rid = fract(sin(row * 31.7 + floor(bx) * 71.3) * 413.7), side = 1. - smoothstep(.5, .7, an.y);
     float jt = smoothstep(0., .05, s) * smoothstep(1., .95, s) * smoothstep(0., .03, t) * smoothstep(1., .97, t); jt = mix(1., jt, side * SK_JOINT);
     skCol = skRamp(.3 + (rid - .5) * .35 * side * SK_JOINT + skT.r * .5 + (skT.g - .5) * .3) * mix(.55, 1., jt);
+    #if SK_KIND == 6
+    { // age on big walls: pale and warm blocks, damp streaks from above, growth in broad patches
+      float odd = fract(rid * 7.31); skCol = mix(skCol, skC * vec3(1.04, .97, .86), step(.84, odd) * side * .5); skCol = mix(skCol, skB * vec3(1.12, .86, .92), step(odd, .13) * side * .45);
+      vec2 dp = vec2((vSkW.x + vSkW.z) * .055, vSkW.y * .006); float drip = texture2D(skNoise, dp).r * .65 + texture2D(skNoise, dp * vec2(4.1, 2.)).r * .35;
+      skCol *= mix(1., .66, smoothstep(.50, .68, drip) * side); float gr = smoothstep(.55, .72, texture2D(skNoise, vSkW.xy * .021 + vSkW.z * .017).r * .7 + skT.r * .32) * side; skCol = mix(skCol, skD * (.45 + .5 * skT.g), gr * .6); }
+    #endif
     // paving: broad quiet slabs, a little growth in the low spots only
     if (an.y > .6) { vec2 sl = vSkL.xz / 3.4; sl.x += mod(floor(sl.y), 2.) * .5; vec2 sf = fract(sl); float sj = smoothstep(0., .022, sf.x) * smoothstep(1., .978, sf.x) * smoothstep(0., .022, sf.y) * smoothstep(1., .978, sf.y), si = fract(sin(dot(floor(sl), vec2(31.7, 71.3))) * 413.7);
       skCol = skRamp(.50 + (si - .5) * .16 + (skT.r - .5) * .22) * mix(.72, 1., sj); }
@@ -155,7 +161,7 @@ skEmit += skHaze(vec3(-skV.x, .1, -skV.z)) * skFr * .26 * (.4 + .6 * smoothstep(
 vec2 skR = skRing(vSkW);
 if (skR.y > .01) { // the ground a ring passes over remembers the sea: jade light and a net of ripples, fading in seconds
   float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), w = skR.y * (1. - .65 * skDark) * (.55 + .45 * smoothstep(.35, .6, skT.r)); vec3 jade = mix(vec3(.06, .52, .55), vec3(.42, 1., .80), smoothstep(.1, .8, l));
-  diffuseColor.rgb = mix(diffuseColor.rgb, jade * (.26 + l * .62), w * .74); skEmit += vec3(.3, 1., .85) * skCaustic(vSkW * 1.7) * w * .16; }
+  diffuseColor.rgb = mix(diffuseColor.rgb, jade * (.26 + l * .62), w * .74); skEmit += vec3(.3, 1., .85) * skCaustic(vSkW * 1.7) * w * .16 * skUpF; }
 skEmit += skRingCol * skCol * min(skR.x, 1.6) * (.35 + .65 * smoothstep(.35, .65, skT.g)) * .75;
 if (skDark > .01) { // in the deep: living things and dust on ledges glow by themselves, and wake when light reaches them
   float lit = min(1., dot(skLampAt(vSkW, skWN), vec3(.4)) + skR.x);
@@ -164,7 +170,7 @@ if (skDark > .01) { // in the deep: living things and dust on ledges glow by the
   #elif SK_KIND == 8
     skEmit += skC * (.08 + .5 * lit) * skDark;
   #else
-    skEmit += vec3(.10, .55, .62) * skDark * (skUpF * (.030 + .22 * smoothstep(.60, .78, skT.r) * smoothstep(.45, .7, skT.a)) + skFr * .30);
+    skEmit += vec3(.10, .55, .62) * skDark * (skUpF * (.030 + .22 * smoothstep(.60, .78, skT.r) * smoothstep(.45, .7, skT.a)) + skFr * .16 * (.35 + .65 * skNear));
   #endif
 }
 totalEmissiveRadiance += skEmit;

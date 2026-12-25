@@ -50,7 +50,7 @@ export default function (K, G) {
   K.table(-17, 71, 2.8, 6.3); K.pearl(-17, 7.3, 71); K.pearl(-9, 13, 74);
   // graveyard clearing: the gate opens when the yard is quiet
   for (const [x, z, r] of [[-9, 66, .3], [8, 69, -.2], [-12, 58, .15], [12, 60, .35], [6, 55, -.1]]) block(x, h(x, z) + 2.2, z, 1.7, 3.4, .55, { yaw: r, mat: 'stone_trim', wear: .08 });
-  K.put('encounter', 0, 62, { radius: 11, id: 'yard', foes: [['snapper', -6, 60], ['snapper', 6, 63], ['charger', 0, 54], ['puffer', 3, 58, 1.6]].map(([type, x, z, l = 0]) => ({ type, pos: K.V(x, h(x, z) + l, z), leash: 14 })), reward: { type: 'pearls', pos: K.V(0, h(0, 60) + 1.2, 60), n: 10 } });
+  K.put('encounter', 0, 62, { radius: 11, id: 'yard', waves: [[['snapper', -6, 60], ['snapper', 6, 63]], [['charger', 0, 54], ['puffer', 4, 60, 1.6]]].map(w => w.map(([type, x, z, l = 0]) => ({ type, pos: K.V(x, h(x, z) + l, z), leash: 14 }))), reward: { type: 'pearls', pos: K.V(0, h(0, 60) + 1.2, 60), n: 10 } });
   wall([-34, 50], [34, 50], -1, 13, { jag: 2.4, holes: [[34, 0, 6, 11.5]] }); K.entity({ type: 'gate', id: 'yard', pos: [0, 3.6, 50], width: 6.4, height: 8 });
 
   // ---------- 2. The facade: in through the rose window
@@ -59,7 +59,7 @@ export default function (K, G) {
   K.add(new THREE.TorusGeometry(5.8, .6, 8, 40).translate(0, 25, FZ + 1.4), 'stone_trim'); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3; if (Math.sin(a) < -.1 || i % 4 === 1) continue; K.beam([Math.cos(a) * 5.6, 25 + Math.sin(a) * 5.6, FZ], [Math.cos(a) * 3.6, 25 + Math.sin(a) * 3.6, FZ], .4, .5, { mat: 'stone_trim', roll: a }); }
   for (const x of [-19, 19]) { block(x, 44, FZ, 5, 46, 5, { wear: .22 }); K.add(new THREE.ConeGeometry(3.2, 11, 6).translate(x, 49.4, FZ), 'stone_trim'); }
   K.boulder(-3, 4, FZ + 3.4, 4, { mat: 'stone', rough: .4 }); K.boulder(4, 4, FZ + 3, 3.4, { mat: 'stone', rough: .4 });                                        // the buried doors
-  K.put('checkpoint', 3, 45, { face: Math.PI }); K.mesa(-6, 38, 2.9, 6.3, { base: 1, flare: .12, topMat: 'stone_trim', sideMat: 'stone', strata: .2 }); K.table(-11.5, 34, 2.7, 9.2, { mat: 'coral_b' }); block(-12, 12, FZ + 3.2, 8, 1.3, 4);
+  K.put('checkpoint', 3, 45, { face: Math.PI }); K.trail([[1, 43.5], [-3, 41]], 3); K.hop([-3, 4, 41], [-6, 6.3, 38], 1, 1.4); K.hop([-6, 6.3, 38], [-11.5, 9.2, 34], 2, 1.6); K.hop([-11.5, 9.2, 34], [-12, 12, 30], 1, 1.4); K.mesa(-6, 38, 2.9, 6.3, { base: 1, flare: .12, topMat: 'stone_trim', sideMat: 'stone', strata: .2 }); K.table(-11.5, 34, 2.7, 9.2, { mat: 'coral_b' }); block(-12, 12, FZ + 3.2, 8, 1.3, 4);
   for (const [x, y, z] of [[-6, 6.4, 38], [-11.5, 9.2, 34], [-13, 12, FZ + 3.2]]) K.pearl(x, y + 1, z);
   K.gong(-4.4, 16.4, FZ + 6, { side: -2.8, base: 0 }); K.gong(3, 19.4, FZ + 6, { side: 2.8, base: 0 }); K.hop([-9, 13, FZ + 4], [-4.4, 16, FZ + 6], 2, 1); K.pearl(-1, 20.6, FZ + 6);
   block(0, 19.6, FZ + 1.2, 9, 1.2, 3.4, { mat: 'stone_trim' }); K.pearl(0, 21.5, FZ + 1); K.pearl(0, 21.5, FZ - 3);
@@ -98,7 +98,7 @@ export default function (K, G) {
   K.table(-4, -30, 4.4, -2, { base: -36, mat: 'coral_b', th: .8 }); K.entity({ type: 'relic', index: 1, pos: [-6, -.6, -30] }); K.entity({ type: 'vent', pos: [-3, -2, -28], height: 17, radius: 1.4 }); for (let i = 0; i < 4; i++) K.pearl(-3, 2 + i * 3, -28);
   // the dais
   block(0, 8, -49, 25.6, 3, 16); for (const x of [-9, 0, 9]) column(x, -44, -34, 5.2, 1.6); K.put('checkpoint', 9, -45, { from: 14, face: Math.PI });
-  K.entity({ type: 'encounter', id: 'dais', pos: [0, 8, -49], radius: 9, foes: [{ type: 'snapper', pos: K.V(-6, 8, -50), leash: 9 }, { type: 'puffer', pos: K.V(5, 9.7, -51), leash: 9 }, { type: 'puffer', pos: K.V(-2, 9.7, -46), leash: 9 }], reward: { type: 'pearls', pos: K.V(0, 9.2, -50), n: 8 } }); K.entity({ type: 'gate', id: 'dais', pos: [0, 8, -57], width: 8, height: 9 });
+  K.entity({ type: 'encounter', id: 'dais', pos: [0, 8, -49], radius: 9, waves: [[{ type: 'puffer', pos: K.V(5, 9.7, -51), leash: 9 }, { type: 'puffer', pos: K.V(-5, 9.7, -50), leash: 9 }], [{ type: 'charger', pos: K.V(0, 8, -53), leash: 9, cracks: 3 }, { type: 'snapper', pos: K.V(-7, 8, -46), leash: 9 }]], reward: { type: 'pearls', pos: K.V(0, 9.2, -50), n: 8 } }); K.entity({ type: 'gate', id: 'dais', pos: [0, 8, -57], width: 8, height: 9 });
 
   // ---------- 4. The tower
   const F = CZ + W, Bk = CZ - W, T1 = 84;

@@ -11,9 +11,20 @@ const T = {  // tuning. radius = body, reach = distance at which it commits, tel
   drifter: { radius: .85, hitY: 0, cracks: 3, see: 7, reach: 3.4, tell: .75, attack: .45, recover: 1.2, speed: .8, cool: 1.6, float: true, respawn: 4 },
   puffer: { radius: .7, hitY: 0, cracks: 1, see: 11, reach: 3, tell: .6, attack: 1, recover: 1.1, speed: 2.1, cool: .6, float: true },
 };
+// Reading versus mashing. A closed hit makes the shell CLENCH and bristle: it stays shut for as long as you keep hitting it, it will not open for a wind-up,
+// and from the second hit in the same clench the spines cost you a hit. You always get the full bounce, so a chain never breaks: you just pay for not looking.
+const CLENCH = .8, EARLY = .17;
 const G0 = 24, clamp = THREE.MathUtils.clamp, UP = new THREE.Vector3(0, 1, 0);
 const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
 const turn = (from, to, max) => { let e = (to - from) % (Math.PI * 2); if (e > Math.PI) e -= 2 * Math.PI; if (e < -Math.PI) e += 2 * Math.PI; return from + clamp(e, -max, max); };
+
+let sg = null, sm = null;   // needles: the same dark, bone-tipped spines as the spike beds, so the player already knows what they mean
+const spineMat = () => sm ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4 });
+function spineGeo() {
+  if (sg) return sg; const p = [], c = [], n = 26, v = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 1.5, r = Math.sqrt(Math.max(0, 1 - y * y)), an = i * 2.399; v.set(Math.cos(an) * r, y, Math.sin(an) * r).normalize(); q.setFromUnitVectors(up, v); const g = new THREE.ConeGeometry(.075, .62, 5).toNonIndexed().translate(0, 1.12, 0).applyQuaternion(q), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const d = Math.hypot(P.getX(k), P.getY(k), P.getZ(k)), t = clamp((d - .8) / .62, 0, 1); p.push(P.getX(k), P.getY(k), P.getZ(k)); c.push(.13 + t * .8, .07 + t * .72, .17 + t * .55); } }
+  sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); sg.computeVertexNormals(); return sg;
+}
 
 export function installEnemies(G, C) {
   for (const type of Object.keys(T)) G.spawners[type] = def => make(type, def).entity;
@@ -21,32 +32,40 @@ export function installEnemies(G, C) {
   function make(type, def) {
     const K = T[type], home = vec(def.pos), model = G.chars.creature(type), object = model.object;
     const pos = object.position, vel = new THREE.Vector3(), aim = new THREE.Vector3(0, 0, 1), aimPt = new THREE.Vector3();
-    const leash = def.leash ?? 9, respawn = def.respawn ?? K.respawn ?? 0, maxCracks = def.cracks ?? K.cracks;
+    const leash = def.leash ?? 9, respawn = def.respawn ?? K.respawn ?? 0, maxCracks = Math.max(def.cracks ?? K.cracks, def.awake ? 2 : 1);
     const E = { type, state: 'idle', time: 0, cracks: 0, dead: false, pos, vel, home, K, hasToken: false };
-    let yaw = def.yaw ?? 0, cool = .3, hop = 0, deadT = 0, open = 0, phase = home.x * 1.7 + home.z * .9, hitDone = false, bounceY = 0, bounceV = 0, wander = 0, flung = null;
+    let yaw = def.yaw ?? 0, cool = .3, hop = 0, deadT = 0, open = 0, phase = home.x * 1.7 + home.z * .9, hitDone = false, bounceY = 0, bounceV = 0, wander = 0, flung = null, guard = 0, spoiled = false, angry = 0, spine = 0, stubborn = 0;
     const target = { pos: new THREE.Vector3(), radius: K.radius, kind: 'enemy', active: true, bounce: 1, owner: E, onRing, onSlam };
 
     const go = s => { if (E.hasToken && s !== 'attack') { E.hasToken = false; C.tokens = Math.max(0, C.tokens - 1); } E.state = s; E.time = 0; hitDone = false; };
-    const isOpen = () => E.state === 'tell' || E.state === 'stun';
+    const isOpen = () => (E.state === 'tell' && !spoiled && E.time > EARLY) || E.state === 'stun';
+    const soft = type === 'drifter';   // stepping stones never bristle
     E.isOpen = isOpen; E.tellLeft = () => E.state === 'tell' ? K.tell - E.time : 0;
     E.reset = () => { if (E.dead && !respawn) return; revive(); };
-    function revive() { E.dead = false; E.cracks = 0; flung = null; pos.copy(home); vel.set(0, 0, 0); yaw = def.yaw ?? 0; object.rotation.set(0, yaw, 0); object.visible = true; target.active = true; cool = .8; go('idle'); place(); }
+    function revive() { E.dead = false; E.cracks = 0; flung = null; pos.copy(home); vel.set(0, 0, 0); yaw = def.yaw ?? 0; object.rotation.set(0, yaw, 0); object.visible = true; target.active = true; cool = .8; guard = 0; angry = 0; go('idle'); place(); }
     function place() { target.pos.copy(pos); target.pos.y += K.hitY; }
 
     // ---- being hit ----
     function onRing(info = {}) {
       if (E.dead || flung) return { bounce: 1, perfect: false };
       if (isOpen()) { perfect(info); return { bounce: 1.6, perfect: true }; }
-      crack(info); return { bounce: 1, perfect: false };
+      if (crack(info) === 'clenched') { a.copy(G.player.pos).sub(pos).setY(0); if (a.lengthSq() < .04) a.copy(G.player.facing).negate(); a.normalize().multiplyScalar(6.5); return { bounce: 1, perfect: false, launch: new THREE.Vector3(a.x, 16.8, a.z) }; }   // full height, shoved back
+      return { bounce: 1, perfect: false };
     }
     function onSlam(info) { if (E.dead || flung) return; if (isOpen()) perfect(info); else crack(info); }
     function crack() {
-      E.cracks++; model.hit?.(); bounceV -= 5;
+      model.hit?.(); bounceV -= 5; if (E.state === 'tell') spoiled = true;
+      if (!soft && guard > 0 && ++stubborn % 40) {   // sheer stubbornness gets through one time in forty, so nobody can be locked in a fight
+        guard = CLENCH; cool = Math.max(cool, CLENCH + .35); alarm(); angry = ++C.anger; G.hitstop(.02); G.fx.burst('spark', target.pos, { count: 5 }); G.events.emit('enemy:hit', { type, pos: target.pos, perfect: false, clenched: true });
+        if (angry >= 2) C.sting(target.pos, type);
+        return 'clenched';
+      }
+      guard = CLENCH; angry = 0; C.anger = 0; alarm(); E.cracks++;
       G.events.emit('enemy:hit', { type, pos: target.pos, perfect: false });
       if (E.cracks >= maxCracks) { C.feel('break', target.pos); die(false); return; }
       C.feel('crack', target.pos);
-      // the counter-attack: a cracked shell answers sooner, so standing there and mashing is the slow, painful way
-      cool = Math.min(cool, .12); if (E.state === 'idle' || E.state === 'recover' || E.state === 'move') go('notice');
+      // it opens again once you have left it alone
+      if (soft) cool = Math.min(cool, .3); else cool = CLENCH + .35; if (E.state === 'idle' || E.state === 'recover' || E.state === 'move') go('notice');
     }
     function perfect(info) {
       G.events.emit('enemy:hit', { type, pos: target.pos, perfect: true });
@@ -66,6 +85,9 @@ export function installEnemies(G, C) {
       // reading the wind-up pays: a PERFECT break gives back one hit of health
       if (byPerfect && !respawn && G.player.health > 0 && G.player.health < G.player.maxHealth) { G.player.heal(1); G.events.emit('player:heal', { health: G.player.health, pos: target.pos.clone() }); }
     }
+    // the others nearby clench too, so hopping from shell to shell on one beat is no way round it
+    function alarm() { for (const o of C.enemies) if (o !== E && !o.dead && o.pos.distanceToSquared(pos) < 100) o.scare(CLENCH); }
+    E.scare = t => { if (soft || !E.awake || E.state === 'tell' || E.state === 'stun' || E.state === 'attack') return; guard = Math.max(guard, t); cool = Math.max(cool, t + .2); };
     E.die = die; E.smash = () => { if (E.dead || flung) return; C.feel('break', target.pos); die(true); };
 
     // ---- moving ----
@@ -86,7 +108,7 @@ export function installEnemies(G, C) {
       const P = G.player.pos; d.copy(P).sub(pos); const dist = Math.hypot(d.x, d.z), dy = d.y - (K.float ? 0 : 0);
       if (pos.y < (G.game.level.killY ?? -50)) return die(false);        // nobody can be locked in by a foe that fell out of the world
       if (dist > 48) return;                                            // asleep far away: costs nothing
-      E.time += dt; cool -= dt; phase += dt;
+      E.time += dt; cool -= dt; guard -= dt; if (guard <= 0) angry = 0; phase += dt;
       const alive = G.game.state === 'playing', homeD = Math.hypot(P.x - home.x, P.z - home.z);
       const sees = alive && dist < (def.awake ? 40 : K.see) && Math.abs(dy) < (type === 'spitter' ? 7 : 4.5) && (homeD < leash + K.reach || def.awake);
       const want = Math.atan2(d.x, d.z);
@@ -94,8 +116,8 @@ export function installEnemies(G, C) {
       if (E.state === 'idle' || E.state === 'move') {
         if (sees) {
           if (E.state === 'idle' && !E.awake) { E.awake = true; go('notice'); }
-          else if (dist < K.reach && cool <= 0 && C.tokens < C.maxTokens && Math.abs(dy) < (type === 'spitter' ? 7 : 3) && !(def.calm)) {
-            E.hasToken = true; C.tokens++; E.state = 'tell'; E.time = 0; hitDone = false; G.events.emit('enemy:tell', { type, pos: target.pos, time: K.tell });
+          else if (dist < K.reach && cool <= 0 && C.tokens < C.maxTokens && guard <= 0 && G.time.t - C.lastTell > .5 && Math.abs(dy) < (type === 'spitter' ? 7 : 3) && !(def.calm)) {
+            E.hasToken = true; C.tokens++; E.state = 'tell'; E.time = 0; hitDone = spoiled = false; C.lastTell = G.time.t; G.events.emit('enemy:tell', { type, pos: target.pos, time: K.tell });
           } else roam(want, dist > K.reach * .55 ? K.speed : 0, dt);
         } else { E.awake = false; b.copy(home).sub(pos); const far = Math.hypot(b.x, b.z);
           if (far > .6) roam(Math.atan2(b.x, b.z), K.speed * .7, dt); else { if (E.state !== 'idle') go('idle'); wander -= dt; if (wander < 0) { wander = 2 + (phase * 7 % 3); aimPt.x = yaw + ((phase * 13) % 2 - 1) * 1.4; } yaw = turn(yaw, aimPt.x || yaw, dt * 1.5); } }
@@ -158,14 +180,16 @@ export function installEnemies(G, C) {
 
     function frame() {
       if (E.dead) return;
+      spine += ((guard > 0 && !soft ? 1 + Math.min(angry, 2) * .22 : 0) - spine) * .35; spines.visible = spine > .04; if (spines.visible) { spines.scale.setScalar(K.radius * (.55 + .55 * spine)); spines.rotation.y = Math.sin(G.time.t * 46) * .05; }
       const s = E.state, k = s === 'tell' ? E.time / K.tell : s === 'attack' ? Math.min(1, E.time / K.attack) : s === 'recover' ? E.time / K.recover : s === 'stun' ? E.time / 1.7 : s === 'notice' ? E.time / .32 : undefined;
-      const wantOpen = s === 'tell' ? Math.min(1, E.time / .16) : s === 'stun' ? 1 : type === 'puffer' && s === 'attack' ? 1 : type === 'snapper' && s === 'attack' ? 1 - k * .9 : 0;
+      const wantOpen = s === 'tell' ? (spoiled ? 0 : Math.min(1, E.time / .16)) : s === 'stun' ? 1 : type === 'puffer' && s === 'attack' ? 1 : type === 'snapper' && s === 'attack' ? 1 - k * .9 : 0;
       open += (wantOpen - open) * .5;
       if (s !== 'fly') object.rotation.set(0, yaw, 0);
       model.set({ anim: s === 'fly' ? 'flung' : s === 'stun' ? 'stagger' : s, t: E.time, k: k ?? 0, open, crack: E.cracks, dir: aim, speed: s === 'move' ? 1 : s === 'attack' ? 1 : 0 });
     }
-    E.target = target; pos.copy(home); object.rotation.y = yaw; place(); C.enemies.add(E); G.targets.add(target);
-    if (def.awake) { E.awake = true; go('notice'); }
+    const spines = new THREE.Mesh(spineGeo(), spineMat()); spines.visible = false; object.add(spines); spines.position.y = K.hitY;
+    E.target = target; E.clenched = () => guard > 0 && !soft; pos.copy(home); object.rotation.y = yaw; place(); C.enemies.add(E); G.targets.add(target);
+    if (def.awake) { E.awake = true; go('notice'); cool = 1.2 + (def.order || 0) * .7; }   // grace: look at them first
     const entity = { object, target, ctl: E, step, frame, dispose() { C.enemies.delete(E); if (E.hasToken) C.tokens = Math.max(0, C.tokens - 1); E.dead = true; model.dispose?.(); } };
     return { entity };
   }

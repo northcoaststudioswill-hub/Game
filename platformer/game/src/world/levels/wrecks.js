@@ -41,7 +41,7 @@ export default function (K, G) {
 
   // ---------- 4. Anchor island: a clean fight, then up
   K.tube([[-30, 11, -11, .9], [-27, 19, -8, .8], [-23, 27, -4, .75]], .8, { mat: 'metal_rust', lump: .08 }); K.tube([[-36, 13.4, -7, .5], [-31.5, 11.6, -11, 1], [-25, 13.2, -13.5, .5]], .8, { mat: 'metal_rust', lump: .06 }); K.add(new THREE.TorusGeometry(1.6, .35, 8, 20).translate(-22.4, 29, -3.6), 'metal_rust'); K.boulder(-31, 13, 15, 3); K.boulder(-19, 12.5, 15, 2.4);
-  K.put('checkpoint', -37, 3.5, { face: Math.PI / 2 }); K.put('encounter', -26, 4, { radius: 11, id: 'anchor', foes: [{ type: 'charger', pos: V(-22, K.gy(-22, 8), 8), yaw: -Math.PI / 2, cracks: 3 }, { type: 'charger', pos: V(-30, K.gy(-30, -3), -3), cracks: 2 }, { type: 'snapper', pos: V(-24, K.gy(-24, -2), -2), cracks: 2 }, { type: 'spitter', pos: V(-17, K.gy(-17, 6), 6), cracks: 2 }], reward: { type: 'pearls', pos: V(-26, 14.4, 4), n: 8 } });
+  K.put('checkpoint', -37, 3.5, { face: Math.PI / 2 }); K.put('encounter', -26, 4, { radius: 11, id: 'anchor', waves: [[{ type: 'charger', pos: V(-22, K.gy(-22, 8), 8), yaw: -Math.PI / 2, cracks: 2 }, { type: 'snapper', pos: V(-24, K.gy(-24, -2), -2) }], [{ type: 'spitter', pos: V(-17, K.gy(-17, 6), 6) }, { type: 'charger', pos: V(-30, K.gy(-30, -3), -3), cracks: 2 }, { type: 'snapper', pos: V(-20, K.gy(-20, -4), -4), cracks: 2 }]], reward: { type: 'pearls', pos: V(-26, 14.4, 4), n: 8 } });
   E({ type: 'vent', pos: [-12.8, K.gy(-12.8, 1), 1], height: 16, radius: 1.6 }); for (let i = 0; i < 4; i++) K.pearl(-12.8, 16 + i * 3, 1);
 
   // ---------- 5. The Hanging Ship: slung from the sea, swaying, with a cross wind on deck

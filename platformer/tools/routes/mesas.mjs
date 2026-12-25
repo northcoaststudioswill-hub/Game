@@ -1,8 +1,10 @@
 // Must match the spiral formula in game/src/world/levels/mesas.js
 const c01 = x => Math.min(1, Math.max(0, x)), R = y => 24 * (.94 + .2 * c01((44 - y) / 28) ** 2 + .02) + 2.1, P = (deg, y, o = 0) => { const a = deg * Math.PI / 180, r = R(y) + o; return [+(Math.cos(a) * r).toFixed(1), +(-100 + Math.sin(a) * r).toFixed(1), y]; };
 const go = (deg, y, o = {}) => { const p = P(deg, y, o.off); return ['go', p[0], p[1], { y, r: 1.6, ...o }]; }, drift = (deg, y) => { const p = P(deg, y, 2.2); return ['ring', p[0], y, p[1]]; };
+const rv = (deg, o, top, step) => { const p = P(deg, 30, o); return [p[0], p[1], 24, top - 2, step]; };
+export const rescue = [rv(-15, 4.6, 36.5, 29), rv(-122, 5, 42.5, 36)];
 export default [
-  ['go', 0, 108], ['go', 0, 94], ['ring', 0, 8.1, 84], ['go', 1, 71], ['go', 4, 68.5, { cp: 1 }], ['go', 0, 48],
+  ['go', 0, 108], ['go', 0, 94], ['ring', 0, 8.9, 84], ['go', 1, 71], ['go', 4, 68.5, { cp: 1 }], ['go', 0, 48],
   ['ring', 0, 14.2, 37.6], ['ring', 0, 15, 30], ['go', 0, 21, { y: 12 }], ['go', 3, 19, { cp: 1 }], ['go', -6, 16.5],
   ['go', -12.6, 14.6, { r: 1.6 }], ['go', -18.6, 11, { r: 1.6 }], ['go', -24.4, 6.8, { r: 1.6 }], ['go', -30, 3, { cp: 1 }], ['slam', -34, -4.6], ['go', -34, -4.6, { done: 'G.player.pos.y > 30', r: .1 }], ['go', -33, -15, { r: 2 }],
   ['go', -29, -19, { cp: 1 }], ['go', -16, -44, { r: 2 }], ['go', 3, -58, { r: 2 }], ['go', 4, -68, { r: 2 }],

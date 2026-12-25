@@ -19,7 +19,7 @@ export const MOODS = {
     pal: { sand: ['#2f5f9c', '#6fa9b4', '#f4dcae', '#cfe0b0'], cliff: ['#1e2f66', '#3f6a94', '#86b4ac', '#a0cfae'], rock: ['#2a3470', '#5f74a4', '#d8c4a8', '#7fc48a'], stone: ['#5a4a80', '#b8a4b4', '#f6e2c4', '#86c890'], stone_trim: ['#9a7f9c', '#f0dcbc', '#fff8dc', '#f0ecb8'], kelp: ['#0d4a52', '#2a8f62', '#c4dc6a', '#e2f08a'] },
   },
   deep: { // Lantern Deep: below the sea's light. Your ring is the lamp.
-    seaY: 170, dark: 1, mir: .1, skyHaze: 1.4, glow: .25, sun: [.28, .92, -.28], sunCol: '#8fc4ff', sunI: .4, sky: '#4a6ad0', ground: '#4a2f8a', amb: .46,
+    seaY: 170, dark: 1, mir: .1, skyHaze: 1.4, glow: .25, sun: [.28, .92, -.28], sunCol: '#8fc4ff', sunI: .4, sky: '#4a6ad0', ground: '#4a2f8a', amb: .64,
     hor: '#0f3557', horSun: '#1a5a72', up: '#09224a', down: '#0a1238', fog: [.0065, 14, -40, .95],
     deep: '#04203f', sea: '#0d5080', bright: '#8fe8ff', whale: '#031228', cau: 0, bloom: .85, lo: [.0, .012, .05], hi: [1, 1.02, 1.05], sat: 1.12, env: .5, shafts: '#9fdcff',
     pal: { sand: ['#23346e', '#4f6aa0', '#9ab8cc', '#7fb0c0'], cliff: ['#161c4c', '#2c3f78', '#5a7aa4', '#6f9ab4'], rock: ['#1d2258', '#3f4f94', '#8a9ac8', '#8fc0c8'], coral_a: ['#7a2f4a', '#f08a4a', '#ffd08a', '#ffb45a'], coral_b: ['#0a4a6a', '#1cc4b0', '#8ffff0', '#5affe0'], coral_c: ['#4a2f9a', '#9a7af0', '#e0c8ff', '#b89aff'], stone: ['#2a2c66', '#66709f', '#b8c0dc', '#6fc0b8'] },
