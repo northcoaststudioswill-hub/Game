@@ -55,6 +55,13 @@ What went wrong when four branches met before, so do not repeat it:
 - Whoever stands about must not stand on something you can look at. `test/first.mjs` walks to every single thing: run it after adding one.
 - `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `coast`, `ring`, `kid`) and one-line calls.
 
+- Something placed by a script while `options.js` had made it bigger: `translate(1500px)` inside a `zoom` of 1.36 is 2040. In a window of 1920 by 1080 people on the shore talked
+  off the edge of the screen. Divide by `zoomed(e)`, and look at every page at 1920x1080, 768x1024 and with the largest words, not only at 1280x720. Sizes in `vh` inside it want `/ var(--ts, 1)`.
+- A picture that decides that the screen is upright by its shape, and words that decide by its width. Use `(max-aspect-ratio: ...)` for both.
+- Things kept outside the hunt that belong to it (`parting`, `passing`): they came out in the next one. `home()` is where they are put away.
+- Work that waits (`later`) and does not ask whether it is still wanted. `node test/moments.mjs 200 7` interrupts every kind of moment there is, in twelve ways, and says where it cannot be got out of. Run it after
+  adding a way of getting from one place to another, and give it a way in (`IN`) if what you added is a place of its own.
+
 Replays: a fight is its start and what was pressed.
 
 - Files that decide a fight import `{ Exact as Math }` from `./exact.js`, and never use `Math.random`, `Date` or `performance`.
