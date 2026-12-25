@@ -7,13 +7,13 @@ const SWALLOW = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRig
 export default function create(G) {
   const b = () => ({ down: false, pressed: false, released: false, buffer: 0 });
   const keys = new Set(), tapped = new Set(), mouse = { dx: 0, dy: 0, l: false, r: false, tl: false, tr: false };
-  let ov = null, lost = false, freeLook = false, lastPX = null, lastPY = null;
+  let ov = null, anyKey = false, lost = false, freeLook = false, lastPX = null, lastPY = null;
   const S = () => G.save.data.settings, playing = () => G.game?.state === 'playing';
   const onUI = e => !!e.target?.closest?.('button,input,select,a,[data-ui],[role=button],[role=slider]');
 
   addEventListener('keydown', e => {
     if (SWALLOW.has(e.code) && playing()) e.preventDefault();
-    if (e.repeat) return; keys.add(e.code); tapped.add(e.code); if (e.code === 'KeyV' && playing()) G.cam?.recenter?.(); I.device = 'kb';
+    if (e.repeat) return; keys.add(e.code); tapped.add(e.code); if (e.code === 'KeyV' && playing()) G.cam?.recenter?.(); I.device = 'kb'; anyKey = true;
   });
   addEventListener('keyup', e => keys.delete(e.code));
   const drop = () => { keys.clear(); mouse.l = mouse.r = false; };
@@ -24,6 +24,7 @@ export default function create(G) {
   };
   document.addEventListener('pointerlockerror', () => { freeLook = true; });
   addEventListener('pointerdown', e => {
+    anyKey = true;
     if (e.pointerType === 'touch') I.device = 'touch';
     if (e.pointerType !== 'mouse' || !playing() || onUI(e)) return;
     I.device = 'kb';
@@ -62,7 +63,7 @@ export default function create(G) {
     // {move:{x,y} | world:{x,z}, look:{x,y} (-1..1 like a stick), jump, throw, slam, pause}. world = a direction in level space, turned into stick input for you.
     override(o) { ov = o; },
     take(n) { if (I[n].buffer > 0) { I[n].buffer = 0; return true; } return false; },
-    requestLock: lock,
+    requestLock: lock, any: false,
     frame(dt) {
       const hit = c => keys.has(c) || tapped.has(c), any = l => l.some(hit), sens = S().sensitivity ?? 1, inv = S().invertY ? -1 : 1, t = I.touch;
       let mx = 0, my = 0, lx = 0, ly = 0, B;
@@ -85,6 +86,7 @@ export default function create(G) {
         const d = !!B[n], o = I[n]; o.pressed = d && !o.down; o.released = !d && o.down; o.down = d;
         if (!frozen) o.buffer = Math.max(0, o.buffer - dt); if (o.pressed) o.buffer = TUNE.buffer;
       }
+      I.any = anyKey || BTN.some(n => I[n].pressed); anyKey = false;                 // any press at all: skips fly-bys
       tapped.clear(); mouse.tl = mouse.tr = false;
     },
     endFrame() { for (const n of BTN) I[n].pressed = I[n].released = false; },

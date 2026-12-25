@@ -23,28 +23,45 @@ function bellGeometry() {
   const n = pos.length / 3; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute('aFx', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   return g;
 }
-function bellTextures() {
-  const W = 1024, H = 512, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, A = mk(), B = mk(), a = A.getContext('2d'), b = B.getContext('2d');
+// Bell finishes, bought with pearls banked over all levels. g = metal gradient, d/l = engraving dark/light, pat = patina amount
+export const FINISHES = [
+  { id: 'brass', name: 'Old Brass', cost: 0, g: ['#a85f1c', '#e0952f', '#f7ae45', '#cc7d26'], d: '#8a4c17', l: '#ffd377', pat: 1, tint: null, em: 0x5a2404, ei: .5 },
+  { id: 'copper', name: 'Kettle Copper', cost: 30, g: ['#7a2f18', '#c4552c', '#e8794a', '#a8432a'], d: '#5a1c10', l: '#ffb48a', pat: .5, tint: 0xd8693c, ts: .9, em: 0x5a1a08, ei: .5 },
+  { id: 'verdigris', name: 'Sea Green', cost: 80, g: ['#1d5c55', '#3f9c88', '#62bda2', '#2f7d70'], d: '#123f3c', l: '#f0b85a', pat: 0, metal: .35, rough: .55, tint: 0xd9983c, ts: .6, em: 0x0c3a34, ei: .5 },
+  { id: 'porcelain', name: 'Blue Porcelain', cost: 140, g: ['#a9b4c4', '#bcc6d3', '#c6cfda', '#aab6c6'], d: '#1c3f9e', l: '#2a57c4', pat: 0, metal: .02, rough: .14, bump: .5, tint: 0x2f56b8, ts: 1, em: 0x1a2030, ei: .25, art: 'porcelain' },
+  { id: 'reef', name: 'Reef Crust', cost: 200, g: ['#5b3a6e', '#8a5596', '#a86fae', '#6d4584'], d: '#3a2050', l: '#ffb6a0', pat: .5, metal: .15, rough: .7, tint: 0xe8806a, ts: .9, em: 0x2a1236, ei: .4, art: 'reef' },
+  { id: 'midnight', name: 'Midnight', cost: 270, g: ['#141a4a', '#1c2560', '#141c52', '#0c1238'], d: '#070a26', l: '#6f86e8', pat: 0, metal: .55, rough: .22, tint: 0xb9c8ff, ts: .95, em: 0xffffff, ei: 1.1, art: 'stars' },
+  { id: 'kintsugi', name: 'Mended Gold', cost: 340, g: ['#17171c', '#26262e', '#30303a', '#1c1c24'], d: '#0c0c10', l: '#4a4a58', pat: 0, metal: .3, rough: .3, tint: 0xffc048, ts: .4, em: 0xffffff, ei: .9, art: 'kintsugi' },
+];
+function bellTextures(F) {
+  const W = 1024, H = 512, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, A = mk(), B = mk(), a = A.getContext('2d'), b = B.getContext('2d'), metalish = !F.art || F.art === 'reef';
   let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, Y = v => (1 - v) * H;
-  const gr = a.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, '#a85f1c'); gr.addColorStop(.14, '#e0952f'); gr.addColorStop(.6, '#f7ae45'); gr.addColorStop(1, '#cc7d26'); a.fillStyle = gr; a.fillRect(0, 0, W, H); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
-  for (let i = 0; i < 260; i++) { const x = R() * W, y = R() * H, r = 8 + R() * 38; const g = a.createRadialGradient(x, y, 0, x, y, r); const c = R() > .5 ? '255,214,120' : '170,96,28'; g.addColorStop(0, `rgba(${c},.16)`); g.addColorStop(1, `rgba(${c},0)`); a.fillStyle = g; a.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  const both = f => { f(a, 0); f(b, 1); }, band = (v, h, raise) => both((c, k) => { c.fillStyle = k ? (raise ? '#e8e8e8' : '#202020') : (raise ? '#ffd377' : '#8a4c17'); c.fillRect(0, Y(v) - h / 2, W, h); });
+  const gr = a.createLinearGradient(0, H, 0, 0); F.g.forEach((c, i) => gr.addColorStop([0, .14, .6, 1][i], c)); a.fillStyle = gr; a.fillRect(0, 0, W, H); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) { const x = R() * W, y = R() * H, r = 8 + R() * 38; const g = a.createRadialGradient(x, y, 0, x, y, r); const c = R() > .5 ? '255,232,190' : '40,14,20'; g.addColorStop(0, `rgba(${c},${metalish ? .13 : .04})`); g.addColorStop(1, `rgba(${c},0)`); a.fillStyle = g; a.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  const both = f => { f(a, 0); f(b, 1); }, band = (v, h, raise) => both((c, k) => { c.fillStyle = k ? (raise ? '#e8e8e8' : '#202020') : (raise ? F.l : F.d); c.fillRect(0, Y(v) - h / 2, W, h); });
   band(.085, 7, 0); band(.115, 12, 1); band(.145, 5, 0); band(.3, 5, 0); band(.325, 9, 1); band(.655, 9, 1); band(.68, 5, 0); band(.85, 6, 0); band(.875, 10, 1);
   // engraved sea scroll and little fish round the waist
-  both((c, k) => { c.strokeStyle = k ? '#141414' : '#8a4c17'; c.lineWidth = 8; c.lineCap = 'round'; const n = 12, s = W / n;
+  both((c, k) => { c.strokeStyle = k ? '#141414' : F.d; c.lineWidth = 8; c.lineCap = 'round'; const n = 12, s = W / n;
     for (let i = 0; i < n; i++) { const x = i * s + s / 2, y = Y(.43); c.beginPath(); for (let t = 0; t <= 1; t += .04) { const an = -.4 + t * 5.2, r = (1 - t * .82) * 30; c.lineTo(x + Math.cos(an) * r, y - Math.sin(an) * r); } c.stroke(); c.beginPath(); c.moveTo(x + 27, y + 12); c.quadraticCurveTo(x + s * .55, y + 40, x + s - 30, y + 4); c.stroke();
       if (i % 2) { const fx = x + s * .5, fy = Y(.575); c.beginPath(); c.ellipse(fx, fy, 17, 8, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(fx - 17, fy); c.lineTo(fx - 30, fy - 9); c.lineTo(fx - 30, fy + 9); c.closePath(); c.stroke(); } else { c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(x + s * .5, Y(.575), 6, 0, 7); c.fill(); } } });
-  both((c, k) => { for (let i = 0; i < 44; i++) { c.fillStyle = k ? '#fff' : '#ffe2a0'; c.beginPath(); c.arc((i + .5) * W / 44, Y(.765), 7, 0, 7); c.fill(); } });
+  both((c, k) => { for (let i = 0; i < 44; i++) { c.fillStyle = k ? '#fff' : F.l; c.beginPath(); c.arc((i + .5) * W / 44, Y(.765), 7, 0, 7); c.fill(); } });
   // patina: sea green, thick at the rim and in patches under the crown
-  for (let i = 0; i < 230; i++) { const x = R() * W, top = R() > .72, y = top ? Y(.9 + R() * .1) : Y(R() * R() * .16), r = 5 + R() * 20, g = a.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(64,168,148,.75)'); g.addColorStop(.7, 'rgba(64,168,148,.4)'); g.addColorStop(1, 'rgba(64,168,148,0)'); a.fillStyle = g; a.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  for (let i = 0; i < 9; i++) { const x = R() * W; a.fillStyle = 'rgba(70,170,150,.35)'; a.fillRect(x, Y(.3), 4 + R() * 6, 30 + R() * 50); }
+  for (let i = 0; i < 230 * F.pat; i++) { const x = R() * W, top = R() > .72, y = top ? Y(.9 + R() * .1) : Y(R() * R() * .16), r = 5 + R() * 20, g = a.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(64,168,148,.75)'); g.addColorStop(.7, 'rgba(64,168,148,.4)'); g.addColorStop(1, 'rgba(64,168,148,0)'); a.fillStyle = g; a.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  for (let i = 0; i < 9 * F.pat; i++) { const x = R() * W; a.fillStyle = 'rgba(70,170,150,.35)'; a.fillRect(x, Y(.3), 4 + R() * 6, 30 + R() * 50); }
   // the back is what players see most: a big riveted copper patch and a stapled crack running up from the chip
   const px = W * .575, py = Y(.47); a.save(); b.save(); for (const c of [a, b]) { c.translate(px, py); c.rotate(.13); } a.fillStyle = '#4a2208'; a.fillRect(-72, -84, 144, 168); a.fillStyle = '#c2502c'; a.fillRect(-65, -77, 130, 154); a.fillStyle = 'rgba(255,190,130,.4)'; a.fillRect(-65, -77, 130, 14); a.fillStyle = 'rgba(80,20,10,.3)'; a.fillRect(-65, 58, 130, 19); b.fillStyle = '#f6f6f6'; b.fillRect(-65, -77, 130, 154);
   for (const c of [a, b]) { c.strokeStyle = c === a ? '#ffd98c' : '#fff'; c.lineWidth = 9; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 10; i++) { const r = i % 2 ? 15 : 35, q = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(q) * r, Math.sin(q) * r * 1.1); } c.closePath(); c.stroke(); }
   for (const [x, y] of [[-51, -62], [51, -62], [-51, 62], [51, 62], [-51, 0], [51, 0], [0, -64], [0, 64]]) { a.fillStyle = '#ffe2a0'; a.beginPath(); a.arc(x, y, 8, 0, 7); a.fill(); b.fillStyle = '#fff'; b.beginPath(); b.arc(x, y, 8, 0, 7); b.fill(); } a.restore(); b.restore();
   const crack = [[.452, .12], [.462, .22], [.448, .33], [.463, .45], [.452, .58], [.459, .68]]; for (const c of [a, b]) { c.strokeStyle = c === a ? '#3a1806' : '#000'; c.lineWidth = 9; c.lineJoin = 'round'; c.beginPath(); for (const [u, v] of crack) c.lineTo(u * W, Y(v)); c.stroke(); for (let i = 0; i < 5; i++) { const x = (crack[i][0] + crack[i + 1][0]) / 2 * W, y = Y((crack[i][1] + crack[i + 1][1]) / 2); c.strokeStyle = c === a ? '#fff0c8' : '#fff'; c.lineWidth = 9; c.beginPath(); c.moveTo(x - 20, y - 4); c.lineTo(x + 20, y + 4); c.stroke(); } }
-  a.strokeStyle = 'rgba(255,240,200,.45)'; a.lineWidth = 1.5; for (let i = 0; i < 40; i++) { const x = R() * W, y = Y(.15 + R() * .6); a.beginPath(); a.moveTo(x, y); a.lineTo(x + (R() - .5) * 60, y + (R() - .5) * 26); a.stroke(); }
-  const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; }; const map = T(A); map.colorSpace = THREE.SRGBColorSpace; return { map, bump: T(B) };
+  if (metalish) { a.strokeStyle = 'rgba(255,240,200,.45)'; a.lineWidth = 1.5; for (let i = 0; i < 40; i++) { const x = R() * W, y = Y(.15 + R() * .6); a.beginPath(); a.moveTo(x, y); a.lineTo(x + (R() - .5) * 60, y + (R() - .5) * 26); a.stroke(); } }
+  let E = null; const glow = () => { E = mk(); const e = E.getContext('2d'); e.fillStyle = '#000'; e.fillRect(0, 0, W, H); return e; };
+  if (F.art === 'porcelain') { // brushed waves, clouds and herons in two blues
+    a.lineCap = 'round'; for (let i = 0; i < 15; i++) { const x = (i + .5) * W / 15; for (let k = 0; k < 4; k++) { a.strokeStyle = k % 2 ? '#5f86dc' : '#1f449f'; a.lineWidth = 5; a.beginPath(); a.arc(x, Y(.17), 30 - k * 8, Math.PI, 0); a.stroke(); } }
+    for (let i = 0; i < 7; i++) { const x = (i + .2) * W / 7, y = Y(.74 - (i % 2) * .02); a.fillStyle = 'rgba(60,105,205,.5)'; for (const [dx, r] of [[-18, 9], [0, 13], [18, 9]]) { a.beginPath(); a.arc(x + dx, y, r, 0, 7); a.fill(); } } }
+  if (F.art === 'stars') { const e = glow(); a.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const x = R() * W, y = R() * H, r = 60 + R() * 110, q = a.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${R() > .5 ? '90,60,170' : '30,90,160'},.5)`); q.addColorStop(1, 'rgba(0,0,0,0)'); a.fillStyle = q; a.fillRect(x - r, y - r, 2 * r, 2 * r); } a.globalCompositeOperation = 'source-over';
+    const star = (c, x, y, r) => { c.beginPath(); for (let k = 0; k < 8; k++) { const q = k * Math.PI / 4, p = k % 2 ? r * .28 : r; c.lineTo(x + Math.cos(q) * p, y + Math.sin(q) * p); } c.closePath(); c.fill(); }; for (let i = 0; i < 170; i++) { const x = R() * W, y = R() * H, r = i < 26 ? 9 + R() * 9 : 1.6 + R() * 3, col = ['#fff4c8', '#bcd2ff', '#ffd9f0'][i % 3]; for (const c of [a, e]) { c.fillStyle = col; star(c, x, y, r); } } }
+  if (F.art === 'kintsugi') { const e = glow(); const vein = (x, y, q, n, w) => { const p = [[x, y]]; for (let i = 0; i < n; i++) { q += (R() - .5) * 1.1; x += Math.cos(q) * 34; y += Math.sin(q) * 34; p.push([x, y]); if (w > 5 && R() < .33) vein(x, y, q + (R() > .5 ? 1 : -1), 4, w * .6); } for (const [c, col, k] of [[a, '#ffcf5a', 1], [b, '#fff', 1.2], [e, '#ffb938', .8]]) { c.strokeStyle = col; c.lineWidth = w * k; c.lineJoin = c.lineCap = 'round'; c.beginPath(); for (const [u, v] of p) c.lineTo(u, v); c.stroke(); } }; for (let i = 0; i < 9; i++) vein((i + R() * .6) * W / 9, H * (R() > .4 ? 1 : .1), R() > .5 ? -1.3 : -1.8, 11, 9); }
+  const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; }; const map = T(A); map.colorSpace = THREE.SRGBColorSpace; const em = E && T(E); if (em) em.colorSpace = THREE.SRGBColorSpace; return { map, bump: T(B), em };
 }
 function eyeMaterial() {
   return new THREE.ShaderMaterial({
@@ -84,15 +101,15 @@ export function makeTolly(G) {
   root.name = 'tolly'; root.add(body); body.add(inner); inner.position.y = -HIP; inner.add(kid, bell); bell.position.y = RIM;
   const add = (p, g, m, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = false; p.add(o); return o; };
   // bell
-  const tex = bellTextures(), brass = charMaterial(G, { rough: .24, metal: .88, env: .95, rim: .55, rimColor: 0xffe2a8 }); brass.map = tex.map; brass.bumpMap = tex.bump; brass.bumpScale = 2.2; brass.emissive = new THREE.Color(0x5a2404); brass.emissiveIntensity = .5;
+  const brass = charMaterial(G, { rough: .24, metal: .88, env: .95, rim: .55, rimColor: 0xffe2a8 }); brass.emissive = new THREE.Color();
   const trim = charMaterial(G, { rough: .32, metal: .75, env: 1.1, rim: .5, rimColor: 0xffe2a8 });
   const cloth = charMaterial(G, { rough: .8, env: .35, rim: .55 }), rag = charMaterial(G, { rough: .75, env: .35, rim: .4, rimColor: 0xffb090 }); rag.emissive = new THREE.Color(SCARLET); rag.emissiveIntensity = .16;
   const bg = bellGeometry(); add(bell, bg, brass); add(bell, bg, new THREE.MeshBasicMaterial({ color: 0x1d0c0c, side: THREE.BackSide }), false);
   const lip = []; for (let j = 0; j < 72; j++) { const phi = j / 72 * 2 * PI, y = arch(phi), p = V(); bellPoint(phi, y, p); lip.push(p); }
   const lipG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip, true, 'centripetal'), 150, .038, 8, true);
-  add(bell, merge([part(lipG, (c, x, y) => c.set(y < .1 ? 0xa56a22 : 0xe89a35)),
+  const trimG = merge([part(lipG, (c, x, y) => c.set(y < .1 ? 0xa56a22 : 0xe89a35)),
     part(tor(.1, .036, 8, 18), 0xe8a436, { p: [0, 1.045, 0], r: [0, PI / 2, 0] }), part(cyl(.13, .19, .05, 16), 0xc98225, { p: [0, .965, 0] }),
-    part(tor(.055, .03, 7, 14), SCARLET, { p: [0, 1.12, -.02], r: [.3, PI / 2, 0] })]), trim);
+    part(tor(.055, .03, 7, 14), SCARLET, { p: [0, 1.12, -.02], r: [.3, PI / 2, 0] })]); add(bell, trimG, trim);
   add(bell, merge([...[0, 1, 2].map(i => part(tor([.29, .26, .21][i], .036, 8, 30), i % 2 ? 0xd62a22 : SCARLET, { p: [0, .895 + i * .04, 0], r: [PI / 2 + (i - 1) * .05, 0, 0] })), part(sph(.075, 12, 9), SCARLET, { p: [0, .86, -.34] }), ...[-1, 1].map(q => part(tor(.1, .034, 8, 18), SCARLET, { p: [q * .13, .87, -.35], r: [.35, q * .5, 0], s: [1.15, .72, 1] })), ...[-1, 1].map(q => part(tube([[0, .86, -.36], [q * .07, .76, -.44], [q * .1, .62, -.475]], .03, 8, 7), 0xd62a22))]), rag);
   // the kid: dark head with glowing eyes, boots, mittens
   const eyeM = eyeMaterial(), head = add(kid, new THREE.SphereGeometry(.4, 24, 16), eyeM, false); head.position.set(0, .64, .05); head.scale.set(1, .95, .98);
@@ -106,7 +123,16 @@ export function makeTolly(G) {
   const mittG = merge([part(sph(.1, 14, 10), CREAM, { s: [.95, 1.05, .8] }), part(sph(.048, 10, 8), CREAM, { p: [.075, .03, .04] }), part(tor(.07, .03, 7, 14), SCARLET, { p: [0, -.085, 0], r: [PI / 2, 0, 0] })]);
   const mitts = [-1, 1].map(s => { const m = add(kid, mittG, cloth); m.scale.x = -s; return m; });
   const sleeveG = part(cyl(.05, .062, 1, 9).translate(0, .5, 0), (c, x, y) => c.set(y > .78 ? CREAM : NAVY)), sleeves = [0, 1].map(() => add(kid, sleeveG, cloth)), shoulder = V();
+  // wardrobe
+  const reef = new THREE.Group(); bell.add(reef); reef.visible = false; let texId = {}, finish = null;
+  function setFinish(id) { const F = FINISHES.find(f => f.id === id) || FINISHES[0]; if (finish === F.id) return F; finish = F.id; const T = texId[F.id] ??= bellTextures(F); brass.map = T.map; brass.bumpMap = T.bump; brass.bumpScale = 2.2 * (F.bump ?? 1); brass.metalness = F.metal ?? .88; brass.roughness = F.rough ?? .24; brass.emissive.set(F.em); brass.emissiveIntensity = F.ei; brass.emissiveMap = T.em; brass.needsUpdate = true;
+    const u = trim.userData.u.uTint.value; u.w = F.tint ? F.ts : 0; if (F.tint) { const c = new THREE.Color(F.tint); u.x = c.r; u.y = c.g; u.z = c.b; }
+    if (F.art === 'reef' && !reef.children.length) { const b = [], cols = [0xe8604a, 0xf0a24a, 0x2aa79a, 0xd9679a, 0xe8c8a0]; let sd = 21; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, n = V(); for (let i = 0; i < 46; i++) { const f = 1.3 + R() * 3.9, y = R() * .86 + .03, c = cols[i % 5], r = radiusAt(y), s = .032 + R() * .034, p = [Math.sin(f) * r, y, Math.cos(f) * r]; n.set(Math.sin(f), .35, Math.cos(f)).normalize(); const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, n)), r0 = [e.x, e.y, e.z];
+        if (i % 3 === 0) b.push(part(lathe([[1, 0], [.65, 1], [.45, 1.05], [.35, .7], [.001, .5]], 8), 0xdcbfa6, { p, r: r0, s })); else if (i % 3 === 1) for (let k = 0; k < 3; k++) { const h = .06 + R() * .08, a = R() * 6; b.push(part(cyl(.018, .026, h, 6), c, { p: [p[0] + n.x * h * .5 + Math.cos(a) * .04, p[1] + h * .3, p[2] + n.z * h * .5 + Math.sin(a) * .04], r: r0 }), part(sph(.022, 7, 5), 0xe8cdb0, { p: [p[0] + n.x * h + Math.cos(a) * .04, p[1] + h * .5, p[2] + n.z * h + Math.sin(a) * .04] })); } else b.push(part(sph(s * 1.3, 9, 7), c, { p, s: [1, .8, 1] })); } add(reef, merge(b), cloth); }
+    reef.visible = F.art === 'reef'; return F; }
   G.scene.add(root);
+  // lantern glow for the deep: a soft halo at the mouth of the bell
+  let moteT = 0; const lamp = new THREE.Sprite(new THREE.SpriteMaterial()); lamp.material = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { a: { value: .5 } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.); m.xy+=position.xy*4.6; gl_Position=projectionMatrix*m; }', fragmentShader: 'varying vec2 v; uniform float a; void main(){ float r=length(v); float k=pow(max(0.,1.-r),2.6); gl_FragColor=vec4(vec3(1.,.66,.3)*k*a*.55,1.); }' }); lamp.frustumCulled = false; lamp.position.set(0, .6, 0); lamp.visible = false; root.add(lamp);
   // rope and clapper
   const ropeM = charMaterial(G, { rough: .7, env: .4, rim: .35, rimColor: 0xffb090 }); ropeM.map = ropeTexture(); ropeM.emissive = new THREE.Color(SCARLET); ropeM.emissiveIntensity = .28;
   const RINGS = 34, N = 12, SEG = 1.2 / (N - 1), rope = new Tube(RINGS, 7, ropeM), pts = Array.from({ length: RINGS }, () => V()), node = Array.from({ length: N }, () => V()), prev = Array.from({ length: N }, () => V()); G.scene.add(rope.mesh);
@@ -152,6 +178,7 @@ export function makeTolly(G) {
   function curve() { for (let i = 0; i < RINGS; i++) { const f = i / (RINGS - 1) * (N - 1), k = Math.min(N - 2, Math.floor(f)), u = f - k, A = node[Math.max(0, k - 1)], B = node[k], C = node[k + 1], D = node[Math.min(N - 1, k + 2)], u2 = u * u, u3 = u2 * u; for (const x of ['x', 'y', 'z']) pts[i][x] = .5 * (2 * B[x] + (C[x] - A[x]) * u + (2 * A[x] - 5 * B[x] + 4 * C[x] - D[x]) * u2 + (3 * B[x] - A[x] - 3 * C[x] + D[x]) * u3); } }
 
   const api = {
+    setFinish, get finish() { return finish; }, geos: { bg, trimG, bootG: [-1, 1].map(boot) },
     root, rope: rope.mesh, fidget(k, at = 0) { fidK = k; fidT = Math.max(0, at); fid = 5; }, clapper: clap,
     reset() { first = true; S.sq.x = 1; S.sq.v = S.tx.v = S.tz.v = S.by.v = 0; S.tx.x = S.tz.x = S.by.x = 0; ringT = flipT = throwT = 9; },
     frame(dt, real) {
@@ -210,7 +237,7 @@ export function makeTolly(G) {
       for (let i = 0; i < 2; i++) { cur.lx[i] = D(cur.lx[i], o.lx[i], 1.6); cur.ly[i] = D(cur.ly[i], o.ly[i], 1.6); legs[i].rotation.x = cur.lx[i]; legs[i].position.y = .47 + cur.ly[i]; cur.sp = D(cur.sp || 0, o.splay, .5); legs[i].rotation.z = (i ? 1 : -1) * cur.sp;
         const f = show ? 1 : 0; mt[i].x = D(mt[i].x, f ? M[i][0] : (i ? .3 : -.3), 1.3); mt[i].y = D(mt[i].y, f ? M[i][1] : .55, 1.3); mt[i].z = D(mt[i].z, f ? M[i][2] : 0, 1.3); mitts[i].position.copy(mt[i]); mitts[i].rotation.z = (i ? -1 : 1) * clamp((mt[i].y - .4) * -1.2, -1, 1); mitts[i].visible = Math.hypot(mt[i].x, mt[i].z) > .36; const sl = sleeves[i]; sl.visible = mitts[i].visible; shoulder.set((i ? 1 : -1) * .3, .6 + (bell.position.y - RIM) * .5, .02); sl.position.copy(shoulder); loc.subVectors(mt[i], shoulder); sl.scale.set(1, Math.max(.05, loc.length() - .06), 1); sl.quaternion.setFromUnitVectors(UP, loc.normalize()); }
       // eyes
-      if ((blink -= dt) < 0) { blink = 1.6 + Math.random() * 3.2; blinkT = 0; if (Math.random() < .25) blink = .22; } blinkT += dt; const bl = blinkT < .13 ? Math.sin(blinkT / .13 * PI) : 0, U = eyeM.uniforms; U.uBlink.value = Math.max(bl, 0); U.uWide.value = cur.wide; U.uLid.value = cur.lid; U.uLook.value.set(cur.lookX, cur.lookY); U.uHappy.value = o.happy; U.uDizzy.value = o.dizzy; U.uGlow.value = 1 + Math.min(.8, (P.chain || 0) * .08); head.position.y = .64 + (bell.position.y - RIM) * .35;
+      if ((blink -= dt) < 0) { blink = 1.6 + Math.random() * 3.2; blinkT = 0; if (Math.random() < .25) blink = .22; } blinkT += dt; const bl = blinkT < .13 ? Math.sin(blinkT / .13 * PI) : 0, U = eyeM.uniforms; U.uBlink.value = Math.max(bl, 0); U.uWide.value = cur.wide; U.uLid.value = cur.lid; U.uLook.value.set(cur.lookX, cur.lookY); U.uHappy.value = o.happy; U.uDizzy.value = o.dizzy; const deep = G.game?.levelId === 'deep'; U.uGlow.value = (deep ? 1.5 : 1) + Math.min(.8, (P.chain || 0) * .08) + (deep ? Math.sin(t * 2.4) * .08 : 0); lamp.visible = deep; if (deep) { lamp.material.uniforms.a.value = .5 + Math.min(.4, (P.chain || 0) * .07) + Math.exp(-ringT * 1.6) * .5; if ((moteT -= dt) < 0 && dt > 0) { moteT = .16; loc.copy(clap.position); G.fx.burst('trail', loc, { color: 0xffd08a, scale: .55, shape: 'glow' }); } } head.position.y = .64 + (bell.position.y - RIM) * .35;
       const inv = hurtT < 1.4 && hurtT > .1 && Math.sin(hurtT * 38) > .2 ? .4 : hurtT < .1 ? .7 : 0; for (const m of [brass, trim, cloth]) m.userData.u.uFlash.value = inv; ropeM.userData.u.uFlash.value = 0;
       // rope
       root.updateMatrixWorld(true); const cs = P.clapper?.state || 'home', out = cs !== 'home';

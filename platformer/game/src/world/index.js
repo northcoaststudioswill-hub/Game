@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { createKit } from './kit.js';
 import { registerProps, createPearls } from './props.js';
+import { registerDevices } from './devices.js';
 export default function create(G) {
-  const pearls = createPearls(G); registerProps(G, pearls); let level = null, t0 = 0;
+  const pearls = createPearls(G); registerProps(G, pearls); registerDevices(G); let level = null, t0 = 0;
   return {
     pearls,
     async build(id) {

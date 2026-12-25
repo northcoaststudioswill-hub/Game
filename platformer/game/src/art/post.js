@@ -24,7 +24,7 @@ export function createPost(r, quality) {
   let rt, mips = [], ready = false;
   const draw = (m, target) => { mesh.material = m; r.setRenderTarget(target); r.render(mesh, cam); };
   return {
-    cu,
+    cu, get target() { return rt; },
     resize(w, h, samples) {
       rt?.dispose(); mips.forEach(m => m.dispose()); mips = [];
       rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthBuffer: true }); cu.asp.value = w / h;

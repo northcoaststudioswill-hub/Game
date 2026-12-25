@@ -56,23 +56,23 @@ html{scroll-padding-top:130px}
 <dialog id="dlg"><img alt=""></dialog>
 <script>{
 const D=/*DATA*/;
-const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pic=n=>D.pics[n]||'';const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const P=Object.assign({Leader:['#07413d','Director. Architecture, integration, audits, final call'],Juno:['#c2410c','Movement and camera'],Moss:['#3f7d20','Level design'],Vera:['#0e7490','World art and rendering'],Pip:['#b02a6b','Characters and effects'],Knox:['#6d3fb0','Combat, enemies and boss'],Echo:['#8a6100','Audio, HUD, menus and touch']},D.people||{});
 const col=n=>(P[n]||['#555'])[0],av=n=>`<span class="av" style="background:${col(n)}" aria-hidden="true">${esc(n[0])}</span>`;
 const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 $('sum').textContent=D.summary;
 const M=D.msgs,mins=Math.round((new Date(M.at(-1).t)-new Date(M[0].t))/6e4);
 $('facts').innerHTML=[[M.length,'messages'],[Object.keys(P).length,'teammates'],[Math.floor(mins/60)+' h '+mins%60+' m','from kickoff to last message'],...(D.facts||[])].map(([a,b])=>`<div><b>${esc(a)}</b>${esc(b)}</div>`).join('');
-if(D.cover){$('cover').src=D.cover;$('cover').hidden=false}
+if(D.cover){$('cover').src=pic(D.cover);$('cover').hidden=false}
 $('team').innerHTML=Object.entries(P).map(([n,v])=>`<div>${av(n)}<div><b>${esc(n)}</b><p>${esc(v[1])}${v[2]?'. '+esc(v[2]):''}</p></div></div>`).join('');
-$('gal').innerHTML=D.gallery.map(g=>`<figure><img loading="lazy" src="${esc(g.img)}" alt="${esc(g.text)}"><figcaption>${esc(g.text)}</figcaption></figure>`).join('');$('galsec').hidden=!D.gallery.length;
+$('gal').innerHTML=D.gallery.map(g=>`<figure><img loading="lazy" src="${pic(g.img)}" alt="${esc(g.text)}"><figcaption>${esc(g.text)}</figcaption></figure>`).join('');$('galsec').hidden=!D.gallery.length;
 $('aud').innerHTML=D.audits.map(a=>`<div><span>${esc(a.when)}</span><b>${esc(a.who)}</b><span><span class="${a.ok?'ok':'bad'}">${esc(a.verdict)}</span> ${esc(a.text)}</span></div>`).join('');$('audsec').hidden=!D.audits.length;
 const types=[...new Set(M.map(m=>m.type))],F={who:'',type:'',q:''};
 $('bar').innerHTML=`<button data-w="" aria-pressed="true">Everyone</button>`+[...new Set(M.map(m=>m.from))].map(n=>`<button data-w="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join('')+`<select id="ty" aria-label="Kind of message"><option value="">All kinds</option>${types.map(t=>`<option>${esc(t)}</option>`).join('')}</select><input id="q" type="search" placeholder="Search messages" aria-label="Search messages">`;
 const draw=()=>{let h='',k=0,n=0;const ch=D.chapters;
  for(const m of M){let c='';while(k<ch.length&&ch[k].from<=m.id){c+=`<div class="chap"><h3>${esc(ch[k].title)}</h3><p>${esc(ch[k].text)}</p></div>`;k++}
   h+=c;if(F.who&&m.from!==F.who)continue;if(F.type&&m.type!==F.type)continue;if(F.q&&!(m.text+m.from+m.to).toLowerCase().includes(F.q))continue;n++;
-  h+=`<div class="m ${/decision|review|pitch|vote/.test(m.type)?'key':''}" id="m${m.id}">${av(m.from)}<div class="h"><b>${esc(m.from)}</b><span>to ${esc(m.to==='all'?'everyone':m.to.replaceAll(',',', '))}</span><span>${esc(m.type)}</span>${m.ref?`<a href="#m${m.ref}">answering message ${m.ref}</a>`:''}<span>${time(m.t)}</span></div><div class="t">${esc(m.text)}</div>${m.img?`<img loading="lazy" src="${esc(m.img)}" alt="Screenshot posted by ${esc(m.from)}">`:''}</div>`}
+  h+=`<div class="m ${/decision|review|pitch|vote/.test(m.type)?'key':''}" id="m${m.id}">${av(m.from)}<div class="h"><b>${esc(m.from)}</b><span>to ${esc(m.to==='all'?'everyone':m.to.replaceAll(',',', '))}</span><span>${esc(m.type)}</span>${m.ref?`<a href="#m${m.ref}">answering message ${m.ref}</a>`:''}<span>${time(m.t)}</span></div><div class="t">${esc(m.text)}</div>${m.img?`<img loading="lazy" src="${pic(m.img)}" alt="Screenshot posted by ${esc(m.from)}">`:''}</div>`}
  $('log').innerHTML=h+(n?'':'<p class="none">No messages match.</p>')};
 draw();
 $('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.who=b.dataset.w;for(const x of $('bar').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);draw()});

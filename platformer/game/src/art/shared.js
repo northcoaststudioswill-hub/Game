@@ -55,7 +55,7 @@ function makeCaustics() {
   return tex(d, n);
 }
 
-export const PULSES = 4;
+export const PULSES = 4, LAMPS = 12;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), COL = h => ({ value: new THREE.Color(h) });
 export const U = {
   skTime: { value: 0 }, skNoise: { value: null }, skSlope: { value: null }, skCau: { value: makeCaustics() },
@@ -66,7 +66,8 @@ export const U = {
   skPulse: { value: Array.from({ length: PULSES }, () => new THREE.Vector4(0, -999, 0, 0)) },   // centre, radius
   skPulseB: { value: Array.from({ length: PULSES }, () => new THREE.Vector4(0, 0, 0, 0)) },     // band strength, wake strength, reach, band width
   skRingCol: COL('#ffe7a0'), skHero: { value: V3(0, -99, 0) }, skBloomed: { value: 0 },
-  skGradeLo: { value: V3(.0, .0, .0) }, skGradeHi: { value: V3(1, 1, 1) }, skSat: { value: 1.12 }, skInSea: { value: 0 }, skWarp: { value: 0 },
+  skGradeLo: { value: V3(.0, .0, .0) }, skGradeHi: { value: V3(1, 1, 1) }, skSat: { value: 1.12 }, skInSea: { value: 0 }, skQ: { value: 2 }, skGlassOn: { value: 0 }, skDark: { value: 0 }, skLampN: { value: 0 },
+  skLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 1)) }, skLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) }, skWarp: { value: 0 },
 };
 makeNoise();
 
@@ -74,7 +75,7 @@ export const COMMON = /* glsl */`
 #ifndef SK_COMMON
 #define SK_COMMON
 uniform float skTime; uniform sampler2D skNoise, skCau; uniform vec3 skSun, skSunCol, skHor, skHorSun, skUp, skDown, skRingCol, skHero;
-uniform vec4 skFog, skCauP; uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform float skBloomed, skInSea;
+uniform vec4 skFog, skCauP; uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform float skBloomed, skInSea, skQ, skGlassOn, skDark; uniform int skLampN; uniform vec4 skLamp[${LAMPS}]; uniform vec3 skLampC[${LAMPS}];
 // haze colour looking along d: glowing band at the horizon, warmer toward the sun
 vec3 skHaze(vec3 d) {
   float s = dot(normalize(d.xz + 1e-4), normalize(skSun.xz)) * .5 + .5; s = s * s * s;
@@ -89,9 +90,14 @@ float skFogAmt(vec3 w) {
 }
 // light net thrown down by the ocean: two copies of a refracted-light map, projected along the sun, crossing each other
 float skCaustic(vec3 w) {
-  vec2 p = (w.xz + skSun.xz / skSun.y * (skCauP.w - w.y)) * skCauP.x; float t = skTime * skCauP.z;
-  float a = texture2D(skCau, p + vec2(t, t * .6)).r, b = texture2D(skCau, mat2(.8, .6, -.6, .8) * p * 1.23 + vec2(-t * .7, t * .9)).r;
+  vec2 p = (w.xz + skSun.xz / max(skSun.y, .78) * (skCauP.w - w.y)) * skCauP.x; float t = skTime * skCauP.z;
+  float a = texture2D(skCau, p + vec2(t, t * .6)).r, b = skQ < .5 ? a : texture2D(skCau, mat2(.8, .6, -.6, .8) * p * 1.23 + vec2(-t * .7, t * .9)).r;
   float c = min(a, b) * 4.4; return c * c * c * .42 + c * .2;
+}
+// Lantern Deep: soft lamps that every lit material understands. xyz + radius, colour * strength
+vec3 skLampAt(vec3 w, vec3 n) {
+  vec3 c = vec3(0.); for (int i = 0; i < ${LAMPS}; i++) { if (i >= skLampN) break; vec3 d = skLamp[i].xyz - w; float l = length(d), a = clamp(1. - l / skLamp[i].w, 0., 1.); if (a <= 0.) continue; c += skLampC[i] * a * a * (.35 + .65 * clamp(dot(n, d / max(l, .01)) * .6 + .4, 0., 1.)); }
+  return c;
 }
 // x = travelling bright band, y = the coloured wake behind it
 vec2 skRing(vec3 w) {
@@ -103,6 +109,25 @@ vec2 skRing(vec3 w) {
     r.x += b.x * edge * (e < 0. ? exp(e * 3.2) : exp(-e * 7.)); r.y += b.y * edge * step(e, 0.);
   }
   return min(r, vec2(2.5, 1.));
+}
+// stained glass: colour of the pane at (z, y); a = 1 on glass, 0 on the lead
+vec3 skHue(float h) { return h < .24 ? vec3(1., .62, .16) : h < .44 ? vec3(.10, .80, .62) : h < .64 ? vec3(.12, .34, 1.) : h < .82 ? vec3(.50, .22, .95) : vec3(1., .86, .62); }
+vec4 skPane(vec2 p) {
+  vec2 q = vec2(p.x + p.y * .62, p.x - p.y * .62) * .78, i = floor(q), f = fract(q); float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 437.58);
+  vec2 e = min(f, 1. - f); float lead = smoothstep(.02, .06, min(e.x, e.y));
+  vec2 r = vec2(mod(p.x + 3., 10.) - 5., mod(p.y - 12.2, 4.6) - 2.3); float d = length(r); if (d < 1.15) { h = fract(floor(p.y / 4.6) * .37 + .13); lead = smoothstep(.02, .07, abs(d - .5)); } lead *= smoothstep(.02, .07, abs(d - 1.15));
+  return vec4(skHue(h), lead);
+}
+vec4 skRose(vec2 p) { float r = length(p), a = atan(p.y, p.x) / 6.2832 * 12.; vec2 f = vec2(fract(a), fract(r * .72)); float h = fract(sin(floor(a) * 17.3 + floor(r * .72) * 41.7) * 91.7), l = min(min(f.x, 1. - f.x) * r * .5, min(f.y, 1. - f.y) * 1.3); return vec4(skHue(h), smoothstep(.03, .09, l)); }
+// colour of sunlight at w after passing the cathedral's windows (the shadow map already cuts the window shapes)
+vec3 skGlass(vec3 w, bool surf) {
+  if (w.x < -14.6 || w.x > 13.9 || w.z > 25.6 || w.z < -83.5) return vec3(1.);
+  float tx = (13.7 - w.x) / skSun.x, tz = (26. - w.z) / max(skSun.z, .01); vec3 h = w + skSun * min(tx, tz);
+  if (h.y > (w.z < -57. ? 61. : 31.)) return vec3(1.);
+  vec4 g = tz < tx ? skRose(h.xy - vec2(0., 25.)) : skPane(h.zy); if (tx <= tz) { // only what falls inside a window opening is lit
+    vec2 q; float hh; if (h.z > -57.) { q = vec2(mod(h.z - 17. + 5., 10.) - 5., h.y - 12.2); hh = 13.; q.x /= 2.2; } else { q = vec2(mod(h.z + 64. + 6., 12.) - 6., mod(h.y - 29., 19.)); hh = 8.; q.x /= 1.5; if (h.y < 29.) q.x = 9.; }
+    float ap = hh - max(0., abs(q.x) - .1) * hh * .16; if (abs(q.x) > 1. || q.y < 0. || q.y > ap) return vec3(.10, .12, .2); }
+  vec3 c = g.rgb * mix(.35, 1., g.a) * 1.7; return surf ? mix(vec3(dot(c, vec3(.33))), c, .92) : c;
 }
 #endif
 `;
@@ -151,11 +176,15 @@ const before = C.lights_fragment_begin, k = before.indexOf('NUM_DIR_LIGHTS > 0')
 #if defined(USE_FOG) && UNROLLED_LOOP_INDEX == 0
  { // full light net on walls and far land, held back on ground you walk on so pearls and tells stay the brightest things
    float skc = skCaustic(vSkW), sku = mix(.75, 1., smoothstep(.3, .85, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz))) * (1. - smoothstep(35., 100., vFogDepth));
-   skc = mix(skc, .62 + skc * .5 / (1. + skc * .45), sku); directLight.color *= mix(1., skc, skCauP.y * .72);
+   skc = mix(skc, .62 + skc * .5 / (1. + skc * .45), sku); directLight.color *= mix(1., skc, skCauP.y * .72); if (skGlassOn > .5) directLight.color *= skGlass(vSkW, true);
  }
 #endif
 RE_Direct( directLight`);
-C.lights_fragment_begin = before.slice(0, k) + tail;
+C.lights_fragment_begin = before.slice(0, k) + tail + `
+#ifdef USE_FOG
+ if (skLampN > 0) reflectedLight.directDiffuse += material.diffuseColor * skLampAt(vSkW, normalize(transpose(mat3(viewMatrix)) * normal));
+#endif
+`;
 
 // Any material, even one with its own onBeforeCompile, receives the shared uniforms: the hook is an accessor on the prototype.
 const bind = s => { for (const k in U) s.uniforms[k] = U[k]; };

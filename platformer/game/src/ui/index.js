@@ -3,12 +3,13 @@ import { ICON } from './icons.js';
 import { createTouch } from './touch.js';
 export const PLACES = {
   mesas: { name: 'Coral Mesas', sub: 'Where the sea used to be', c1: '#d9729b', c2: '#3a9c98' }, wrecks: { name: 'Wreck Graveyard', sub: 'Every ship that was sailing that morning', c1: '#7a5a9e', c2: '#3a5f7d' },
+  deep: { name: 'Lantern Deep', sub: 'Nothing down here has heard a bell before', c1: '#2b4f8a', c2: '#151d45' },
   cathedral: { name: 'Kelp Cathedral', sub: 'Climb. The water is coming with you.', c1: '#2f8f6a', c2: '#17595c' }, hermit: { name: 'The Grand Hermit', sub: 'It has been wearing the last bell', c1: '#b8574f', c2: '#5a3264' },
 };
 const h = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
 const clock = s => { s = Math.max(0, s || 0); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
 const three = r => [0, 1, 2].map(i => `<div class="relic${r?.[i] ? ' on' : ''}">${ICON.relic}</div>`).join('');
-const KEYS = { kb: { move: 'WASD', jump: 'Space', throw: 'J', slam: 'K' }, pad: { move: 'L', jump: 'A', throw: 'X', slam: 'B' }, touch: { jump: ICON.jump, throw: ICON.throw, slam: ICON.slam } };
+const KEYS = { kb: { move: 'WASD', jump: 'Space', throw: 'J', slam: 'K' }, pad: { move: 'L', jump: 'A', throw: 'X', slam: 'B' }, touch: { move: ICON.stick, jump: ICON.jump, throw: ICON.throw, slam: ICON.slam } };
 
 const pic = id => window.__ASSETS?.[`assets/ui/${id}.jpg`] || new URL(`../../assets/ui/${id}.jpg`, import.meta.url).href;
 
@@ -17,14 +18,17 @@ export default function create(G) {
   root.innerHTML = `
   <div class="hud" data-off>
     <div class="tl"></div><div class="tr"><div class="relics"></div><div class="pearls"><div class="dot"></div><span>0</span></div></div>
-    <div class="boss"><span class="fat">The Grand Hermit</span></div><div class="chain"><b class="fat"></b></div><div class="name"><b class="fat"></b><span></span></div>
-    <div class="prompt"><div class="key"></div><span></span></div><div class="toast"></div>
+    <div class="boss"><span class="fat">The Grand Hermit</span></div><div class="chain"><b class="fat"></b></div><div class="prompt"><div class="key"></div><span></span></div><div class="toast"></div>
   </div>
+  <div class="name"><b class="fat"></b><span></span></div>
   <div class="screen title see" data-s="title"><h1 class="fat" aria-label="Skytide"><span aria-hidden="true">${[...'Skytide'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</span></h1><div class="menu"></div><div class="hint"></div></div>
   <div class="screen pause shade" data-s="pause"><div class="col"><h2 class="fat">Paused</h2><div class="sum"></div><div class="menu"></div></div></div>
   <div class="screen settings shade" data-s="settings"><div class="col"><h2 class="fat">Settings</h2><div class="menu"></div></div></div>
+  <div class="screen settings shade" data-s="assists"><div class="col"><h2 class="fat">Assists</h2><p class="note">Set the game up the way you like it. Change these at any time.</p><div class="menu"></div></div></div>
+  <div class="screen settings shade" data-s="controls"><div class="col"><h2 class="fat">Controls</h2><div class="menu"></div></div></div>
+  <div class="screen bells see" data-s="bells"><div class="side shade2"><h2 class="fat">Bells</h2><p class="note"></p><div class="menu"></div></div></div>
   <div class="screen levels" data-s="levels"><div class="in"><h2 class="fat">Places</h2><div class="cards"></div><div class="menu"></div></div></div>
-  <div class="screen clear" data-s="clear"><div class="in"><h2 class="fat"></h2><div class="stats"></div><div class="menu"></div></div></div>
+  <div class="screen clear" data-s="clear"><div class="in"><h2 class="fat"></h2><div class="stats"></div><div class="new"></div><div class="menu"></div></div></div>
   <div class="screen ending" data-s="ending"><div class="in"></div></div>
   <div class="veil"><div></div>${ICON.wave}<span class="fat"></span></div>`;
   const el = { hud: $('.hud'), tl: $('.tl'), tr: $('.tr'), pearls: $('.pearls span'), dot: $('.pearls .dot'), relics: $('.relics'), chain: $('.chain'), chainN: $('.chain b'), prompt: $('.prompt'), toast: $('.toast'), name: $('.name'), boss: $('.boss'), veil: $('.veil') };
@@ -33,7 +37,7 @@ export default function create(G) {
 
   // ------------------------------------------------------------ menus: one focus model for mouse, keys, pad and touch
   const btn = (label, fn) => { const b = h(`<button class="btn" data-ui>${label}</button>`); b.addEventListener('click', () => { if (busy) return; sfx('ui_ok'); fn(); }); return b; };
-  function focus(i, quiet) { if (!items.length) return; i = (i + items.length) % items.length; items[fi]?.classList.remove('f'); fi = i; const n = items[fi]; n.classList.add('f'); if (document.activeElement !== n) n.focus?.({ preventScroll: true }); n.scrollIntoView?.({ block: 'nearest' }); if (!quiet) sfx('ui_move'); }
+  function focus(i, quiet) { if (!items.length) return; i = (i + items.length) % items.length; items[fi]?.classList.remove('f'); fi = i; const n = items[fi]; n.classList.add('f'); if (document.activeElement !== n) n.focus?.({ preventScroll: true }); n.scrollIntoView?.({ block: 'nearest' }); n.dispatchEvent(new Event('preview')); if (!quiet) sfx('ui_move'); }
   function collect(first = 0) { const s = root.querySelector(`[data-s="${screen}"]`); items = [...s.querySelectorAll('.card,.btn,.row')]; items.forEach((n, i) => { n.onpointerenter = e => { if (e.pointerType === 'mouse' && fi !== i) focus(i); }; }); fi = 0; items.forEach(n => n.classList.remove('f')); focus(Math.max(0, first), true); }
   function open(name, push = true) { if (screen && push) stack.push(screen); root.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.dataset.s === name)); screen = name; if (!name) { stack = []; items = []; document.activeElement?.blur?.(); return; } BUILD[name]?.(); }
   function back() { if (busy) return; if (stack.length) { sfx('ui_back'); const p = stack.pop(); screen = null; open(p, false); } else if (screen === 'pause') resume(); }
@@ -47,8 +51,8 @@ export default function create(G) {
   const nextPlace = () => G.LEVELS.find((l, i) => i < S.unlocked && !S.levels[l]?.done) || G.LEVELS[Math.min(S.unlocked, G.LEVELS.length) - 1];
   const BUILD = {
     title() {
-      const m = $('.title .menu'), started = S.unlocked > 1 || S.levels.mesas?.done, id = nextPlace(); m.replaceChildren(
-        btn(started ? 'Continue' : 'Play', () => { grab(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); arrive(); } else go(id); }), btn('Places', () => open('levels')), btn('Settings', () => open('settings')));
+      const m = $('.title .menu'), started = S.unlocked > 1 || S.levels.mesas?.done, id = nextPlace(); m.replaceChildren(...[
+        btn(started ? 'Continue' : 'Play', () => { grab(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); } else go(id); }), btn('Places', () => open('levels')), G.chars.finishes?.length && btn('Bells', () => open('bells')), btn('Settings', () => open('settings'))].filter(Boolean));
       const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); collect();
     },
     pause() {
@@ -57,23 +61,46 @@ export default function create(G) {
     },
     levels() {
       $('.cards').replaceChildren(...G.LEVELS.map((id, i) => { const p = PLACES[id], r = S.levels[id], locked = i >= S.unlocked && !G.params.has('all');
-        const c = h(`<button class="card" data-ui aria-disabled="${locked}" style="--c1:${p.c1};--c2:${p.c2};--img:url(${pic(id)})"><div class="pic"></div><div class="tx"><b class="fat">${p.name}</b><div class="st">${locked ? 'Ring the bell before it' : r?.done ? `<span><span class="dot"></span>${r.pearls}/${r.pearlsTotal || r.pearls}</span><span>${clock(r.time)}</span><div class="relics">${three(r.relics)}</div>` : 'Not rung yet'}</div></div></button>`);
+        const c = h(`<button class="card" data-ui aria-disabled="${locked}" style="--c1:${p.c1};--c2:${p.c2};--img:url(${pic(id)})"><div class="pic"></div><div class="tx"><b class="fat">${p.name}</b><div class="st">${locked ? 'Ring the bell before it' : r?.done ? `<span><span class="dot"></span>${r.pearls}/${r.pearlsTotal || r.pearls}</span><span>Best ${clock(r.time)}</span><div class="relics">${three(r.relics)}</div>` : 'Not rung yet'}</div></div></button>`);
         c.addEventListener('click', () => { if (locked) { sfx('clank', { gain: .4 }); return; } sfx('ui_ok'); grab(); go(id); }); return c; }));
-      $('.levels .menu').replaceChildren(btn('Back', back)); collect(Math.max(0, G.LEVELS.indexOf(nextPlace())));
+      const gl = () => `Race your ghost: ${set.ghost === false ? 'off' : 'on'}`, gb = btn(gl(), () => { set.ghost = set.ghost === false; G.save.write(); gb.textContent = gl(); }); $('.levels .menu').replaceChildren(gb, btn('Back', back)); collect(Math.max(0, G.LEVELS.indexOf(nextPlace())));
     },
     settings() {
-      const range = (label, key, def, max = 1, min = 0) => { const v = set[key] ?? def, r = h(`<div class="row"><label>${label}</label><input type="range" data-ui tabindex="-1" aria-label="${label}" min="${min}" max="${max}" step="${(max - min) / 20}" value="${v}"></div>`), i = r.querySelector('input'); const paint = () => i.style.setProperty('--v', (i.value - min) / (max - min) * 100 + '%'); paint(); i.addEventListener('input', () => { set[key] = +i.value; paint(); G.save.write(); G.audio.volumes?.(); }); i.addEventListener('change', () => sfx('pearl', { note: Math.round(i.value * 8) })); r.nudge = d => { i.value = +i.value + d * (max - min) / 10; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); }; return r; };
-      const pick = (label, opts, get, put) => { const r = h(`<div class="row"><label>${label}</label><div class="seg">${opts.map(o => `<button data-ui tabindex="-1">${o[0]}</button>`).join('')}</div></div>`), bs = [...r.querySelectorAll('button')], paint = () => bs.forEach((b, i) => b.classList.toggle('on', opts[i][1] === get())); bs.forEach((b, i) => b.addEventListener('click', () => { put(opts[i][1]); G.save.write(); paint(); sfx('ui_ok'); })); paint(); r.nudge = d => { const i = opts.findIndex(o => o[1] === get()); bs[Math.min(opts.length - 1, Math.max(0, i + d))].click(); }; return r; };
-      $('.settings .menu').replaceChildren(range('Sound', 'master', .9), range('Music', 'music', .7), range('Effects', 'sfx', .9), range('Look speed', 'sensitivity', 1, 2, .2), range('Camera shake', 'shake', 1),
-        pick('Look up and down', [['Normal', false], ['Inverted', true]], () => !!set.invertY, v => { set.invertY = v; }), pick('Picture', [['Low', 'low'], ['Medium', 'medium'], ['High', 'high']], () => G.quality, v => { set.quality = v; if (G.art.setQuality) { G.art.setQuality(v); G.quality = v; } else { G.quality = v; note.textContent = 'The new picture setting applies when you reload.'; } }), btn('Back', back));
-      const note = h('<div style="min-height:1.4em;opacity:.8"></div>'); $('.settings .menu').append(note); collect();
+      $('[data-s=settings] .menu').replaceChildren(range('Sound', 'master', .9), range('Music', 'music', .7), range('Effects', 'sfx', .9), range('Camera shake', 'shake', 1),
+        pick('Picture', [['Low', 'low'], ['Medium', 'medium'], ['High', 'high']], () => G.quality, v => { set.quality = v; G.art.setQuality?.(v); G.quality = v; }), pick('Ghost of your best run', [['Off', false], ['On', true]], () => set.ghost !== false, v => { set.ghost = v; }),
+        btn('Controls', () => open('controls')), btn('Assists', () => open('assists')), btn('Back', back)); collect();
+    },
+    assists() {
+      $('[data-s=assists] .menu').replaceChildren(pick('Extra hits', [['None', 0], ['+2', 2], ['+4', 4]], () => set.assistHits || 0, v => { set.assistHits = v; }), pick('Game speed', [['100%', 1], ['85%', .85], ['70%', .7]], () => set.assistSpeed || 1, v => { set.assistSpeed = v; }),
+        pick('Falling off costs a hit', [['Yes', false], ['No', true]], () => !!set.assistNoFall, v => { set.assistNoFall = v; }), pick('Throw reach', [['Normal', false], ['Longer', true]], () => !!set.assistAim, v => { set.assistAim = v; }), btn('Back', back)); collect();
+    },
+    controls() {
+      const T = { kb: [['Run', 'W A S D or arrows'], ['Jump, then again in the air', 'Space'], ['Throw your clapper', 'J or left click'], ['Drop bell-first in the air, slide on the ground', 'K, Shift or right click'], ['Look', 'Mouse, or Q and E'], ['Pause', 'Esc or P']], pad: [['Run', 'Left stick'], ['Jump, then again in the air', 'A'], ['Throw your clapper', 'X or right trigger'], ['Drop bell-first in the air, slide on the ground', 'B or left trigger'], ['Look', 'Right stick'], ['Pause', 'Start']], touch: [['Run', 'Left thumb, anywhere'], ['Jump, then again in the air', ICON.jump], ['Throw your clapper', ICON.throw], ['Drop bell-first in the air, slide on the ground', ICON.slam], ['Look', 'Drag on the right side']] };
+      let d = T[G.input.device] ? G.input.device : 'kb'; const tab = h('<dl class="keys"></dl>'), paint = () => { tab.innerHTML = T[d].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); }; paint();
+      $('[data-s=controls] .menu').replaceChildren(pick('Show', [['Keyboard', 'kb'], ['Gamepad', 'pad'], ['Touch', 'touch']], () => d, v => { d = v; paint(); }), tab, range('Look speed', 'sensitivity', 1, 2, .2), pick('Look up and down', [['Normal', false], ['Inverted', true]], () => !!set.invertY, v => { set.invertY = v; }), btn('Back', back)); collect();
+    },
+    bells() {
+      const F = G.chars.finishes || [], have = banked(), cur = S.finish || F[0]?.id; $('.bells .note').innerHTML = `<span class="dot"></span> ${have} pearl${have === 1 ? '' : 's'} brought home`;
+      const bs = F.map(f => { const lock = f.cost > have && !G.params.has('all'), b = h(`<button class="btn bell${lock ? ' lock' : ''}" data-ui><span>${f.name}</span><small>${lock ? `${f.cost - have} more pearl${f.cost - have === 1 ? '' : 's'}` : f.id === cur ? 'Wearing it' : ''}</small></button>`);
+        b.addEventListener('click', () => { if (lock) { sfx('clank', { gain: .4 }); return; } S.finish = f.id; G.save.write(); G.chars.setFinish(f.id); sfx('checkpoint'); bs.forEach((x, i) => { if (!x.classList.contains('lock')) x.querySelector('small').textContent = F[i].id === f.id ? 'Wearing it' : ''; }); spin = 9; });
+        b.addEventListener('preview', () => G.chars.setFinish(f.id)); return b; });
+      $('.bells .menu').replaceChildren(...bs, btn('Back', back)); collect(Math.max(0, F.findIndex(f => f.id === cur)));
     },
   };
+  const banked = () => Object.values(S.levels).reduce((a, l) => a + (l.pearls || 0), 0); let spin = 0, turn = 0, wasBells = false;
+  function range(label, key, def, max = 1, min = 0) {
+    const v = set[key] ?? def, r = h(`<div class="row"><label>${label}</label><input type="range" data-ui tabindex="-1" aria-label="${label}" min="${min}" max="${max}" step="${(max - min) / 20}" value="${v}"></div>`), i = r.querySelector('input'), paint = () => i.style.setProperty('--v', (i.value - min) / (max - min) * 100 + '%'); paint();
+    i.addEventListener('input', () => { set[key] = +i.value; paint(); G.save.write(); G.audio.volumes?.(); }); i.addEventListener('change', () => sfx('pearl', { note: Math.round(i.value * 8) })); r.nudge = d => { i.value = +i.value + d * (max - min) / 10; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); }; return r;
+  }
+  function pick(label, opts, get, put) {
+    const r = h(`<div class="row"><label>${label}</label><div class="seg">${opts.map(o => `<button data-ui tabindex="-1">${o[0]}</button>`).join('')}</div></div>`), bs = [...r.querySelectorAll('button')], paint = () => bs.forEach((b, i) => { const on = opts[i][1] === get(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    bs.forEach((b, i) => b.addEventListener('click', () => { put(opts[i][1]); G.save.write(); paint(); sfx('ui_ok'); })); paint(); r.nudge = d => { const i = opts.findIndex(o => o[1] === get()); bs[Math.min(opts.length - 1, Math.max(0, i + d))].click(); }; return r;
+  }
   addEventListener('keydown', e => {
     if (!screen || busy) return; const c = e.code, d = c === 'ArrowDown' || c === 'KeyS' || (c === 'Tab' && !e.shiftKey) ? 1 : c === 'ArrowUp' || c === 'KeyW' || c === 'Tab' ? -1 : 0, x = c === 'ArrowRight' || c === 'KeyD' ? 1 : c === 'ArrowLeft' || c === 'KeyA' ? -1 : 0;
     if (d || x) { e.preventDefault(); nav(x, d); } else if ((c === 'Enter' || c === 'Space') && !e.repeat) { e.preventDefault(); act(); }
   });
-  function nav(x, y) { const n = items[fi]; if (n?.nudge && x) return n.nudge(x); if (screen === 'levels') { const L = G.LEVELS.length; if (fi < L && x) return focus(Math.min(L - 1, Math.max(0, fi + x))); if (y) return focus(y > 0 ? items.length - 1 : fi >= L ? 0 : fi); return; } focus(fi + (y || (screen === 'clear' ? x : 0) || 0)); }
+  function nav(x, y) { const n = items[fi]; if (n?.nudge && x) return n.nudge(x); if (screen === 'levels') { const L = G.LEVELS.length; if (fi < L && x) return focus(Math.min(L - 1, Math.max(0, fi + x))); if (y) return focus(fi < L ? (y > 0 ? L : fi) : fi === L && y < 0 ? Math.max(0, G.LEVELS.indexOf(nextPlace())) : Math.min(items.length - 1, fi + y)); return; } focus(fi + (y || (screen === 'clear' ? x : 0) || 0)); }
   function act() { const n = items[fi]; if (n?.nudge) return; n?.click(); }
   function padMenu(real) {
     let gp = null; try { for (const g of navigator.getGamepads?.() || []) if (g?.connected) { gp = g; break; } } catch { } if (!gp) return; const b = i => !!gp.buttons[i]?.pressed, ax = i => gp.axes[i] || 0, now = { a: b(0), b: b(1), x: b(15) || ax(0) > .6 ? 1 : b(14) || ax(0) < -.6 ? -1 : 0, y: b(13) || ax(1) > .6 ? 1 : b(12) || ax(1) < -.6 ? -1 : 0 };
@@ -90,22 +117,31 @@ export default function create(G) {
   function arrive() { const p = PLACES[G.game.levelId]; if (!p) return; el.name.children[0].textContent = p.name; el.name.children[1].textContent = p.sub; el.name.classList.add('on'); nameT = 3.4; }
   function chain(n, perfect) { if (n < 2) return; chainMax = n; chainT = 0; el.chain.classList.remove('done'); el.chain.classList.add('on'); steps.forEach((s, i) => s.classList.toggle('on', i < n)); const s = steps[Math.min(n, 12) - 1]; s.classList.toggle('perf', !!perfect); el.chainN.textContent = '×' + n; el.chainN.classList.remove('pop'); void el.chainN.offsetWidth; el.chainN.classList.add('pop'); }
   function endChain() { if (!el.chain.classList.contains('on')) return; el.chain.classList.remove('on'); if (chainMax >= 3) el.chain.classList.add('done'); chainT = .7; chainMax = 0; }
+  // the first minute: one prompt at a time, each gone the moment you do it (or never shown if you already have)
+  const L = set.learned ??= {}, LESSONS = [['move', 'Run'], ['jump', 'Jump, and once more in the air'], ['throw', 'Throw your clapper at the gong']]; let lesson = null, lessonWait = 0, walked = 0;
+  function learn(k) { if (L[k]) return; L[k] = 1; G.save.write(); if (lesson === k) { lesson = null; lessonWait = .7; prompt(null); sfx('ui_ok'); } }
+  function teach(real) {
+    if (L.move && L.jump && L.throw) return; const P = G.player; if (P.grounded) walked += Math.hypot(P.vel.x, P.vel.z) * real; if (walked > 4) learn('move'); if (lesson || G.cam.cinematic || (lessonWait -= real) > 0 || (promptT > 0 && promptA)) return;
+    const n = LESSONS.find(l => !L[l[0]]); if (!n || (n[0] === 'throw' && !P.aimTarget)) return; lesson = n[0]; prompt(n[0], n[1], 1e9);
+  }
+  G.events.on('player:jump', () => learn('jump')); G.events.on('player:latch', () => learn('throw'));
   const on = (n, f) => G.events.on(n, f); let perfectNow = false, bossBase = 0;
   on('collect', e => { if (e.kind === 'pearl') { pearls(); el.dot.classList.remove('pop'); void el.dot.offsetWidth; el.dot.classList.add('pop'); } else if (e.kind === 'relic') { relics(); const n = G.game.stats.relics.filter(Boolean).length; toast(n === 3 ? 'All three relics' : `Relic ${n} of 3`); } });
   on('enemy:hit', e => { perfectNow = e.perfect; if (e.perfect) chain(G.player.chain, true); }); on('ring', e => { if (e.target) chain(e.chain); }); on('chain:end', endChain); on('player:hurt', e => health(e.health, true)); on('checkpoint', () => { if (!set.sawBell) { set.sawBell = true; toast('This bell will remember you', 2.2); } });
   on('boss:start', () => { el.boss.classList.add('on'); bossHp(0); }); on('boss:phase', e => { bossBase = [0, 0, 2, 5][e.phase] || 0; bossHp(bossBase); }); on('boss:hit', e => { if (e.hits != null) bossHp(bossBase + e.hits); }); on('boss:die', () => el.boss.classList.remove('on')); on('level:unload', () => el.boss.classList.remove('on'));
   function bossHp(done) { const n = 7;   // Knox's phases take 2, 3 and 2 cracks
     el.boss.querySelectorAll('.hp').forEach(x => x.remove()); for (let i = 0; i < n; i++) el.boss.append(h(`<div class="hp${i < n - done ? '' : ' off'}">${ICON.bell}</div>`)); }
-  on('level:start', () => { endChain(); el.chain.classList.remove('on', 'done'); hpN = -1; pearls(); relics(); if (G.game.state !== 'title' && G.game.state !== 'boot') setTimeout(arrive, G.TEST ? 0 : 500); });
+  let before = 0; on('level:start', () => { before = banked(); endChain(); el.chain.classList.remove('on', 'done'); hpN = -1; pearls(); relics(); if (G.game.state === 'playing' || G.game.state === 'paused') arrive(); });
   on('state', ({ state, from }) => {
     const play = state === 'playing' || state === 'dead'; hudOn = play || state === 'cutscene'; el.hud.toggleAttribute('data-off', !hudOn); touch?.show(state === 'playing' || state === 'dead');
-    if (state === 'title') { stack = []; screen = null; open('title', false); } else if (state === 'paused') { stack = []; screen = null; open('pause', false); } else if (state === 'playing' && screen) open(null);
+    if (state === 'title') { stack = []; screen = null; open('title', false); } else if (state === 'paused') { stack = []; screen = null; open('pause', false); } else if (state === 'playing' && screen) open(null); if (state === 'playing' && ['boot', 'title', 'clear', 'ending'].includes(from)) arrive();
     if (state === 'ending') ending();
   });
   on('level:clear', e => { if (G.game.state === 'clear' || e.next) clear(e); });
   async function clear({ id, stats, next }) {
     await wait(1500); if (G.game.state !== 'clear') return; $('.clear h2').textContent = 'It rings again'; const best = S.levels[id];
     const box = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`; $('.clear .stats').innerHTML = box(`<div class="dot" style="font-size:.8em"></div><span class="n">0</span>`, `pearls of ${stats.pearlsTotal}`) + box(three(stats.relics), 'relics') + box(clock(stats.time), best && best.time < stats.time - .5 ? `best ${clock(best.time)}` : '<em>best time</em>') + box('×' + stats.bestChain, 'longest chain');
+    const got = (G.chars.finishes || []).filter(f => f.cost > before && f.cost <= banked()); before = banked(); $('.clear .new').innerHTML = got.length ? `<span class="dot"></span> New bell to wear: ${got.map(f => f.name).join(', ')}` : '';
     stack = []; screen = null; open('clear', false); $('.clear .menu').replaceChildren(...[next && btn('Next place', () => { grab(); go(next); }), btn('Again', () => { grab(); go(id); }), btn('Title', () => go('mesas', { title: true }))].filter(Boolean)); collect();
     const ss = [...root.querySelectorAll('.stat')]; for (const s of ss) { await wait(170); s.classList.add('on'); sfx('ui_move'); } const n = $('.clear .n'), N = stats.pearls; for (let i = 0; i <= 24; i++) { if (screen !== 'clear') return; n.textContent = Math.round(N * i / 24); if (N && i % 2) sfx('ui_count', { note: i }); await wait(28); }
   }
@@ -114,6 +150,17 @@ export default function create(G) {
     const lines = [['One ring, and the sea came home.', 5], ['The fish were very surprised.', 4], [`You carried home ${total} pearls and ${rel} relic${rel === 1 ? '' : 's'}.`, 4.5], [`<span class="cr">Skytide<br>Movement and camera, Juno. Levels, Moss. World art, Vera.<br>Characters and effects, Pip. Combat, Knox. Sound and screens, Echo. Directed by the Leader.</span>`, 8]];
     await wait(3500); for (const [t, s] of lines) { if (G.game.state !== 'ending') return; const p = h(`<p>${t}</p>`); box.replaceChildren(p); await wait(60); p.classList.add('on'); await wait(s * 1000); p.classList.remove('on'); await wait(1300); }
     if (G.game.state !== 'ending') return; const p = h('<p class="fat" style="font-size:clamp(34px,5vw,64px)">Thank you for playing</p>'), b = btn('Back to the seabed', () => go('mesas', { title: true })); box.replaceChildren(p, b); await wait(60); p.classList.add('on'); b.classList.add('on'); collect();
+  }
+
+  // the wardrobe borrows the real Tolly: camera in close, Tolly turning on the spot
+  let near = 0; const cp = new G.THREE.Vector3(), cl = new G.THREE.Vector3(), dir = new G.THREE.Vector3();
+  function bellsView(real) {
+    const on = screen === 'bells', y = G.game.level?.spawn.yaw || 0, P = G.player, c = G.camera; near = Math.min(1, Math.max(0, near + (on ? 1.6 : -2.4) * real));
+    if (on) { spin = Math.max(.75, spin - real * 9); turn += spin * real; P.yaw = y + Math.PI + turn; P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); } else if (wasBells) { G.chars.setFinish(S.finish || G.chars.finishes[0].id); P.yaw = y; P.facing.set(Math.sin(y), 0, Math.cos(y)); }
+    wasBells = on; if (near <= 0 || G.game.state !== 'title') { near = 0; return; }
+    // runs after the title camera and eases over it; Tolly sits right of centre, clear of the list
+    const k = near * near * (3 - 2 * near), tall = c.aspect < 1, d = tall ? 4.6 : 3.6, side = tall ? 0 : d * Math.tan(c.fov * Math.PI / 360) * c.aspect * .42; c.getWorldDirection(dir); cl.copy(c.position).add(dir); cp.set(P.pos.x + Math.cos(y) * side - Math.sin(y) * d, P.pos.y + 1.25, P.pos.z - Math.sin(y) * side - Math.cos(y) * d);
+    c.position.lerp(cp, k); cp.set(Math.sin(y), tall ? .22 : -.1, Math.cos(y)); dir.lerp(cp, k); cl.copy(c.position).add(dir); c.lookAt(cl); c.updateMatrixWorld();
   }
 
   return {
@@ -126,7 +173,8 @@ export default function create(G) {
       padMenu(real); if (st === 'paused') return;
       if (P.health !== hpN) health(P.health); const still = P.state === 'idle' && P.stateTime > 1.6; restHp -= real; restPearl -= real;
       const a = P.health >= P.maxHealth && restHp <= 0 && !still, b = restPearl <= 0 && !still; if (a !== el.a) el.tl.classList.toggle('rest', el.a = a); if (b !== el.b) el.tr.classList.toggle('rest', el.b = b);
-      if (toastT > 0 && (toastT -= real) <= 0) el.toast.classList.remove('on'); if (nameT > 0 && (nameT -= real) <= 0) el.name.classList.remove('on'); if (promptT > 0 && ((promptT -= real) <= 0 || I[promptA]?.pressed)) { promptT = 0; el.prompt.classList.remove('on'); }
+      if (toastT > 0 && (toastT -= real) <= 0) el.toast.classList.remove('on'); if (nameT > 0 && (nameT -= real) <= 0) el.name.classList.remove('on'); if (promptT > 0 && ((promptT -= real) <= 0 || (lesson !== 'throw' && I[promptA]?.pressed))) { promptT = 0; if (lesson) learn(lesson); el.prompt.classList.remove('on'); }
+      if (G.game.state === 'playing') teach(real); const cine = !!G.cam.cinematic; if (cine !== el.cine) el.hud.classList.toggle('cine', el.cine = cine); bellsView(real);
       if (chainT > 0 && (chainT -= real) <= 0) el.chain.classList.remove('done'); touch?.frame();
     },
   };

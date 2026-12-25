@@ -4,7 +4,7 @@ import { openGame } from './lib.mjs';
 const [level = 'mesas', from = '0', prefix] = process.argv.slice(2); const route = (await import(`./routes/${level}.mjs`)).default, start = +from;
 const g = await openGame({ level: level.split('-')[0], q: 'low' }); if (g.logs.length) console.log(g.logs.slice(0, 5));
 await g.eval(() => {
-  const B = window.B = { deaths: [], hurts: [] }; G.events.on('player:death', e => B.deaths.push(e.pos.toArray().map(v => +v.toFixed(1)).join(',') + ' ' + e.reason)); G.events.on('player:hurt', () => B.hurts.push(G.player.pos.toArray().map(v => +v.toFixed(1)).join(','))); G.events.on('level:clear', () => B.clear = true);
+  const B = window.B = { deaths: [], hurts: [] }; G.events.on('player:death', e => B.deaths.push(e.pos.toArray().map(v => +v.toFixed(1)).join(',') + ' ' + e.reason)); G.events.on('player:hurt', () => B.hurts.push(G.player.pos.toArray().map(v => +v.toFixed(1)).join(','))); G.events.on('level:clear', () => B.clear = true); B.door = 0; B.enc = 0; G.events.on('encounter:clear', () => B.enc++); G.events.on('lamp:door', () => B.door++);
   const toStick = (wx, wz) => { const y = G.cam.yaw, s = Math.sin(y), c = Math.cos(y); return { x: -c * wx + s * wz, y: s * wx + c * wz }; };
   B.step = (st, timeout) => {
     const [op, ...a] = st, P = G.player, o = typeof a.at(-1) === 'object' ? a.pop() : {}, S = { t: 0, jumped: 0, stuck: 0, thrown: 0, slam: 0, done: false }; let died = B.deaths.length, rung = false; const off = G.events.on('ring', e => { if (e.target && op === 'ring' && Math.hypot(e.target.pos.x - a[0], e.target.pos.y - a[1], e.target.pos.z - a[2]) < 3) rung = true; });
@@ -27,6 +27,10 @@ await g.eval(() => {
       } else if (op === 'slam') {
         move(d > .5 ? Math.min(1, d / 2) : 0); if (P.grounded && d < 1.2 && !S.slam) { r.jump = true; S.jumped = 1; } else if (!P.grounded && S.jumped) { r.jump = P.vel.y > 2; if (P.vel.y < 2 && d < 1.2) { r.slam = true; S.slam = 1; } } S.done = S.slam && P.stateTime > .05 && P.state !== 'slam' && S.t > .6;
       } else if (op === 'swim') { move(d > .5 ? 1 : 0); r.jump = P.pos.y < a[1] - .6 && Math.floor(S.t * 5) % 2 === 0; r.slam = P.pos.y > a[1] + 2; S.done = d < 2 && Math.abs(P.pos.y - a[1]) < 2.2; }
+      else if (op === 'fight') { // walk at the nearest foe near (x,z), jump, throw whenever something is in the lock
+        let f = null, bd = 1e9; for (const t of G.targets.list) if (t.active && t.kind === 'enemy' && Math.hypot(t.pos.x - tx, t.pos.z - tz) < 20) { const q = t.pos.distanceTo(P.pos); if (q < bd) { bd = q; f = t; } }
+        if (f) { const fx = f.pos.x - P.pos.x, fz = f.pos.z - P.pos.z, l = Math.hypot(fx, fz) || 1, back = bd < 3 && P.grounded ? -1 : 1; r.move = toStick(fx / l * back, fz / l * back); r.throw = P.aimTarget?.kind === 'enemy' && Math.floor(S.t * 60) % 14 === 0; r.jump = P.grounded && bd < 7 && Math.floor(S.t * 4) % 3 === 0; } else move(d > 2 ? 1 : 0); S.enc ??= B.enc; S.done = B.enc > S.enc;
+      }
       else if (op === 'wait') S.done = S.t >= a[0]; else if (op === 'until') { S.done = !!(new Function('G', 'B', 'return ' + a[0])(G, B)); if (a.length > 2) move(1); }
       if (o.done) S.done = !!(new Function('G', 'B', 'return ' + o.done)(G, B)); return r;
     };

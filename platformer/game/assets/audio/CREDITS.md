@@ -2,7 +2,7 @@
 
 Recorded with the ElevenLabs API on 2026-12-25 through the client's connected account: 29 sound effects and 1 music track. Five more music requests were refused because the account's quota was nearly used up; generation stopped there.
 
-Everything else is synthesised in code (`src/audio/instruments.js`, `src/audio/score.js`): the scale bells, pearls, menus, jumps, and the music for the title, Wreck Graveyard, Kelp Cathedral, the Grand Hermit, the breach and the ending.
+Everything else is synthesised in code (`src/audio/instruments.js`, `src/audio/score.js`): the scale bells, pearls, menus and jumps, and the music for the title, Wreck Graveyard, Lantern Deep, Kelp Cathedral, the Grand Hermit, the breach and the ending. That music is rendered from the code to the `mus_*_calm.mp3` and `mus_*_hot.mp3` loops by `tools/render-music.mjs`.
 
 Fonts: Bagel Fat One and Gabarito, both SIL Open Font License (see assets/fonts).
 

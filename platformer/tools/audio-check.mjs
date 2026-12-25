@@ -2,11 +2,11 @@
 import { openGame } from './lib.mjs'; import fs from 'fs';
 const [out, secs = '24'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 const g = await openGame({ level: 'mesas' });
-const jobs = ['title', 'wrecks', 'cathedral', 'hermit', 'breach', 'ending', 'mesas', 'chain', 'sfx'];
+const jobs = ['title', 'wrecks', 'cathedral', 'hermit', 'deep', 'breach', 'ending', 'mesas', 'chain', 'sfx'];
 for (const j of jobs) {
   const b64 = await g.eval(async ([j, secs]) => {
     const { buildEngine, SOUNDS } = await import('./src/audio/index.js'); const ctx = new OfflineAudioContext(2, 44100 * secs, 44100), files = {};
-    for (const n of ['mus_mesas', 'clank', 'shellbreak', 'slam', 'step_sand', 'step_stone', 'step_wood', 'throw', 'zip', 'splash', 'column', 'tell_snapper', 'tell_charger', 'tell_spitter', 'tell_drifter', 'tell_puffer', 'spit', 'greatbell', 'boss_step', 'boss_roar', 'boss_crack', 'whale', 'seareturn']) files[n] = await fetch(`./assets/audio/${n}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+    for (const n of [...(j === 'mesas' ? ['mus_mesas'] : ['chain', 'sfx'].includes(j) ? [] : [`mus_${j}_calm`, ...(['wrecks', 'cathedral', 'deep', 'hermit'].includes(j) ? [`mus_${j}_hot`] : [])]), 'clank', 'shellbreak', 'slam', 'step_sand', 'step_stone', 'step_wood', 'throw', 'zip', 'splash', 'column', 'tell_snapper', 'tell_charger', 'tell_spitter', 'tell_drifter', 'tell_puffer', 'spit', 'greatbell', 'boss_step', 'boss_roar', 'boss_crack', 'whale', 'seareturn']) files[n] = await fetch(`./assets/audio/${n}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
     const E = buildEngine(ctx, { files }), t0 = performance.now(); E.musVol.gain.value = .7 ** 1.5; E.sfxVol.gain.value = .9; const at = (t, f) => ctx.suspend(Math.round(t * 44100 / 128) * 128 / 44100).then(() => { f(); ctx.resume(); });
     if (j === 'chain') { for (let i = 1; i <= 14; i++) at(.2 + i * .45, () => E.chainBell(i, { perfect: i % 5 === 0 })); at(8, () => E.chord(5, .2)); for (let i = 0; i < 12; i++) at(10 + i * .1, () => SOUNDS.pearl(E, { gain: 1, rate: 1, pan: 0, note: i })); at(13, () => SOUNDS.relic(E, { gain: 1, rate: 1, pan: 0 })); at(16, () => SOUNDS.checkpoint(E, { gain: 1, rate: 1, pan: 0 })); }
     else if (j === 'sfx') { window.__names = Object.keys(SOUNDS); __names.forEach((n, i) => at(.05 + i * .5, () => SOUNDS[n](E, { gain: 1, rate: 1, pan: 0, note: 0 }))); }

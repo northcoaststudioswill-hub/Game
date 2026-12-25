@@ -1,6 +1,7 @@
 // Tolly's controller: running, jumping, throw / fly / ring, slam, slide, walls, damage. Owned by Juno.
 // Collision model: the body capsule floats a step above the feet (so steps and seams never catch) and the feet are placed by ground rays.
 import * as THREE from 'three';
+import { createGhost } from './ghost.js';
 import { TUNE as T, METRICS, gravity, launchSpeed } from './metrics.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), DOWN = V(0, -1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
@@ -12,7 +13,7 @@ export default function create(G) {
   const wish = V(), aim = V(), h = V(), a1 = V(), a2 = V(), a3 = V(), ro = V(), moverVel = V(), zipFrom = V(), zipTo = V(), zipDir = V(), wallN = V(), lastWallN = V(), throwDir = V(), contacts = [];
   let mag = 0, coyote = 0, mover = null, held = false, sure = 0, airJumps = 1, airThrows = 1, lockT = 0, hurtT = 0, invuln = 0, zipT = 0, zipDur = 0, zipSpeed = 0, zipGo = 0, wallCo = 0, wallTop = 0, wallUsed = false, hang = 0,
     slamFrom = 0, slamKeep = V(), stepAcc = 0, throwCd = 0, lastRung = null, lastRungT = 0, safeT = 0, cine = false, swim = false, surface = 'sand', skidDir = V(), aimT = 0, landT = 0, flew = 0, holding = false, heldFor = 0;
-  const safe = [], C = { state: 'home', pos: V(), target: null, vel: V() };
+  let long = 0, slowed = false; const safe = [], C = { state: 'home', pos: V(), target: null, vel: V() };
 
   const P = {
     pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, grounded: false, groundNormal: V(0, 1, 0), groundMover: null, state: 'idle', stateTime: 0,
@@ -45,14 +46,19 @@ export default function create(G) {
       if (!mover || !P.grounded || !mover.moved || mover.enabled === false) return;
       P.pos.applyMatrix4(mover.delta); const e = mover.delta.elements, dy = Math.atan2(e[8], e[10]); if (Math.abs(dy) > 1e-6) turnTo(P.yaw + dy);
     },
-    levelStart() { cine = swim = false; P.health = P.maxHealth; invuln = 0; },
-    step, frame(dt, real) { P.visualOffset *= Math.exp(-16 * real); if (Math.abs(P.visualOffset) < .002) P.visualOffset = 0; },
+    levelStart(l) { cine = swim = false; assist(); P.health = P.maxHealth; invuln = 0; P.ghost.levelStart(l); }, levelEnd() { P.ghost.levelEnd(); }, ghost: createGhost(G),
+    step, frame(dt, real) { assist(); P.ghost.frame(); P.visualOffset *= Math.exp(-16 * real); if (Math.abs(P.visualOffset) < .002) P.visualOffset = 0; },
   };
   const set = s => { if (P.state !== s) { P.prevState = P.state; P.state = s; P.stateTime = 0; } };
   const turnTo = y => { P.yaw = wrap(y); P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); };
   const faceDir = (x, z) => { if (x * x + z * z > 1e-6) turnTo(Math.atan2(x, z)); };
   const leaveGround = () => { P.grounded = false; P.groundMover = mover = null; coyote = 0; };
   function endChain() { if (P.chain > 0) { const count = P.chain; P.chain = 0; G.events.emit('chain:end', { count }); } }
+  // Settings the player can change at any time (Echo draws the switches). Full health grows with the extra hits.
+  function assist() {
+    const s = G.save.data.settings, m = 4 + (s.assistHits || 0); if (P.maxHealth !== m) { const up = m - P.maxHealth; P.maxHealth = m; P.health = clamp(P.health + (P.health > 0 ? Math.max(0, up) : 0), 0, m); }
+    long = s.assistAim ? 1 : 0; const st = G.game?.state; if (st === 'playing' || st === 'dead') { slowed = true; G.time.scale = s.assistSpeed || 1; } else if (slowed) { slowed = false; G.time.scale = 1; }
+  }
   const playing = () => G.game.state === 'playing' && !cine;
 
   function readStick() {
@@ -63,11 +69,11 @@ export default function create(G) {
 
   // ---- aiming ----------------------------------------------------------------------------------------------------------
   function findAim() {
-    const cx = P.pos.x, cy = P.pos.y + MID, cz = P.pos.z, dx = mag ? wish.x : P.facing.x, dz = mag ? wish.z : P.facing.z, cone = mag ? T.zipCone : T.zipCone * 1.5;
+    const cx = P.pos.x, cy = P.pos.y + MID, cz = P.pos.z, dx = mag ? wish.x : P.facing.x, dz = mag ? wish.z : P.facing.z, cone = (mag ? T.zipCone : T.zipCone * 1.5) * (1 + long * .5), range = T.zipRange + long * 4;
     let best = null, bs = Infinity;
     for (const t of G.targets.list) {
       if (!t.active || t.noAim) continue; const x = t.pos.x - cx, y = t.pos.y - cy, z = t.pos.z - cz, d = Math.hypot(x, y, z), r = t.radius;
-      if (d > T.zipRange + r || d < .3) continue; const f = Math.hypot(x, z);
+      if (d > range + r || d < .3) continue; const f = Math.hypot(x, z);
       let a = f < .01 ? 0 : Math.acos(clamp((x * dx + z * dz) / f, -1, 1)); a = Math.max(0, a - Math.atan2(r, f)); if (f < 1.6 + r) a *= clamp((f - .3) / 1.6, 0, 1) * .5;   // nearly above or below: heading hardly matters
       if (a > cone) continue; const el = Math.abs(Math.atan2(y, f));
       const s = a * 9 + Math.max(0, d - r) * .45 + el * 1.2 - (t === P.aimTarget ? 1 : 0) + (t === lastRung && lastRungT > 0 ? 5 : 0);
@@ -243,21 +249,21 @@ export default function create(G) {
     safe.push(P.pos.clone()); if (safe.length > 4) safe.shift();
   }
   function fell() {
-    if (G.game.state !== 'playing') { P.vel.set(0, 0, 0); return; } P.health--; G.events.emit('player:hurt', { health: P.health, fall: true }); endChain();
+    if (G.game.state !== 'playing') { P.vel.set(0, 0, 0); return; } if (!G.save.data.settings.assistNoFall) { P.health--; G.events.emit('player:hurt', { health: P.health, fall: true }); } endChain();
     if (P.health <= 0) { set('dead'); G.game.die('fall'); return; }
     const hp = P.health, to = (safe[safe.length - 2] || safe[0] || G.game.checkpoint.pos).clone(), yaw = P.yaw; P.teleport(to, yaw); P.health = hp; invuln = 1.5; G.cam?.snap?.(); G.events.emit('player:respawn', { soft: true });
   }
 
   function step(dt) {
-    P.stateTime += dt; invuln = Math.max(0, invuln - dt); P.invulnerable = invuln > 0; lastRungT -= dt; throwCd -= dt; landT -= dt; if (!G.game.level) return;
+    P.ghost.step(); P.stateTime += dt; invuln = Math.max(0, invuln - dt); P.invulnerable = invuln > 0; lastRungT -= dt; throwCd -= dt; landT -= dt; if (!G.game.level) return;
     if (P.pos.y < G.game.level.killY) { if (!cine && G.game.state !== 'dead') fell(); return; }
-    if (cine) { clapperStep(dt); return; }
+    if (cine) { P.aimTarget = null; clapperStep(dt); return; }
     const I = G.input, on = playing(); readStick();
     if (P.state === 'dead') { mag = 0; P.vel.x *= Math.exp(-3 * dt); P.vel.z *= Math.exp(-3 * dt); if (!P.grounded) { P.vel.y = Math.max(-T.maxFall, P.vel.y - 30 * dt); sweep(dt); } return; }
     if (swim) return swimStep(dt, on);
     if (hurtT > 0) { hurtT -= dt; mag = 0; }
     if (lockT > 0) lockT -= dt;
-    if (on && hurtT <= 0) { if ((aimT -= dt) <= 0) { aimT = 1 / 45; P.aimTarget = C.state === 'home' || C.state === 'back' ? findAim() : C.target; } if (P.aimTarget && !P.aimTarget.active) P.aimTarget = null; } else P.aimTarget = null;
+    if (on && hurtT <= 0) { if ((aimT -= dt) <= 0) { aimT = 1 / 45; P.aimTarget = C.state === 'home' || C.state === 'back' ? findAim() : C.target; } if (P.aimTarget && (!P.aimTarget.active || (P.aimTarget === lastRung && lastRungT > 0 && C.state !== 'latched' && C.state !== 'fly'))) P.aimTarget = null; } else P.aimTarget = null;
     if (on && hurtT <= 0) {
       if (I.throw.buffer > 0) {
         if (C.state === 'hang') { I.throw.buffer = 0; zipToHang(); }

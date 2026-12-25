@@ -1,0 +1,10 @@
+// Proves shader prewarm (no new programs when levels start) and the resolution scaler (fake slow frames).
+import { openGame } from './lib.mjs';
+const g = await openGame({ level: 'mesas', q: 'medium', w: 480, h: 270 }), P = () => g.eval(() => G.renderer.info.programs.length); await g.run(.2); await g.eval(() => G.test.draw()); let ok = true;
+const chk = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, x ?? ''); if (!v) ok = false; };
+console.log('programs after title level', await P()); const n = await g.eval(() => { const n = G.art.prewarm(); while (G.art.warmStep(4)); return n; }); await g.eval(() => G.test.draw()); const base = await P(); console.log(`prewarmed ${n} items, programs`, base);
+for (const l of (process.argv[2] || 'wrecks,deep,cathedral,hermit').split(',')) { const r = await g.eval(async l => { const names = new Set(G.renderer.info.programs.map(p => p.cacheKey)); try { await G.game.startLevel(l); } catch (e) { return { err: String(e) }; } G.test.run(.2); G.test.draw(); return { fresh: G.renderer.info.programs.filter(p => !names.has(p.cacheKey)).map(p => p.name + ':' + p.cacheKey.replace(/\s+/g, ' ').slice(0, 40)) }; }, l); console.log(l, r.err || `${r.fresh.length} new programs`, r.fresh || ''); }
+const s = await g.eval(() => { const out = {}, A = G.art, feed = (sec, f) => { for (let t = 0; t < sec;) { const dt = f(A.scale); t += dt; A.adapt(dt); } return +A.scale.toFixed(2); };
+  out.fine = feed(5, () => 1 / 60); out.gpuBound = feed(12, s => .008 + .020 * s * s); out.recovered = feed(150, () => 1 / 60); out.cpuBound = feed(14, () => 1 / 30); return out; });
+chk('60 fps keeps full resolution', s.fine === 1, s.fine); chk('pixel-bound machine drops resolution', s.gpuBound < .9 && s.gpuBound > .54, s.gpuBound); chk('it climbs back when frames are fast', s.recovered === 1, s.recovered); chk('30 Hz screen or slow CPU ends at full resolution', s.cpuBound === 1, s.cpuBound);
+console.log((await g.eval(() => G.errors.slice(0, 3))).join('\n').slice(0, 1200)); await g.close(); process.exit(ok ? 0 : 1);

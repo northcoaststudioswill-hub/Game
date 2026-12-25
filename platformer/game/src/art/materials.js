@@ -53,6 +53,9 @@ const FRAG_PARS = /* glsl */`
 varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB;
 vec4 skTri(vec3 p, vec3 n, float s) {
   vec3 w = pow(abs(n), vec3(5.)); w /= w.x + w.y + w.z; p *= s;
+  #ifdef SK_LOW
+    return texture2D(skNoise, w.y > .5 ? p.xz : w.x > w.z ? p.zy : p.xy);
+  #endif
   vec4 r = vec4(0.);
   if (w.x > .02) r += texture2D(skNoise, p.zy) * w.x; if (w.y > .02) r += texture2D(skNoise, p.xz) * w.y; if (w.z > .02) r += texture2D(skNoise, p.xy) * w.z; return r;
 }
@@ -139,7 +142,7 @@ float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
   { float rb = sin(skT.r * 9. + vSkL.y * 5.) * .5 + .5; skCol = skRamp(.45 + skT.r * .5 + rb * .12); }
 #endif
 #ifndef SK_LOW
-skWN = normalize(skWN - skGrad(vSkL, vSkN, SK_SCALE, SK_BUMP) * skNear);
+if (skNear > .01) skWN = normalize(skWN - skGrad(vSkL, vSkN, SK_SCALE, SK_BUMP) * skNear);
 #endif
 #ifdef USE_COLOR
   skCol *= vColor.rgb;
@@ -151,9 +154,19 @@ float skFr = pow(clamp(1. - dot(skWN, skV), 0., 1.), 3.5);
 skEmit += skHaze(vec3(-skV.x, .1, -skV.z)) * skFr * .26 * (.4 + .6 * smoothstep(-.3, .6, skWN.y)) * (.4 + skCol);
 vec2 skR = skRing(vSkW);
 if (skR.y > .01) { // the ground a ring passes over remembers the sea: jade light and a net of ripples, fading in seconds
-  float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), w = skR.y * (.55 + .45 * smoothstep(.35, .6, skT.r)); vec3 jade = mix(vec3(.06, .52, .55), vec3(.42, 1., .80), smoothstep(.1, .8, l));
+  float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), w = skR.y * (1. - .65 * skDark) * (.55 + .45 * smoothstep(.35, .6, skT.r)); vec3 jade = mix(vec3(.06, .52, .55), vec3(.42, 1., .80), smoothstep(.1, .8, l));
   diffuseColor.rgb = mix(diffuseColor.rgb, jade * (.26 + l * .62), w * .74); skEmit += vec3(.3, 1., .85) * skCaustic(vSkW * 1.7) * w * .16; }
 skEmit += skRingCol * skCol * min(skR.x, 1.6) * (.35 + .65 * smoothstep(.35, .65, skT.g)) * .75;
+if (skDark > .01) { // in the deep: living things and dust on ledges glow by themselves, and wake when light reaches them
+  float lit = min(1., dot(skLampAt(vSkW, skWN), vec3(.4)) + skR.x);
+  #if SK_KIND == 2
+    skEmit += skD * (skT.b * 1.1 + .10) * (.16 + 1.1 * lit) * skDark;
+  #elif SK_KIND == 8
+    skEmit += skC * (.08 + .5 * lit) * skDark;
+  #else
+    skEmit += vec3(.10, .55, .62) * skDark * (skUpF * (.030 + .22 * smoothstep(.60, .78, skT.r) * smoothstep(.45, .7, skT.a)) + skFr * .30);
+  #endif
+}
 totalEmissiveRadiance += skEmit;
 `;
 const cache = new Map(); let low = false;
