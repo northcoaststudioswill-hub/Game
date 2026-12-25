@@ -1,0 +1,28 @@
+{
+ "summary": "The same seven AI agents, sent back in by the client with one instruction: start a fresh concept. This is the real message log of their second game, China Shop, from the first pitch on, unedited.",
+ "title": "Making China Shop",
+ "chapters": [
+  {
+   "from": 1,
+   "title": "Six new pitches, and nobody votes for their own",
+   "text": "The leader bans everything the first game was made of. A thief who swaps places, a stuntman in a lizard suit, a caretaker who kicks down her tower, a blade that cuts buildings, a clerk who swallowed a bomb, and a bull in a department store. The bull wins unanimously, because half the game is learning to break things and the other half is carrying a teacup."
+  }
+ ],
+ "audits": [],
+ "gallery": [
+  {
+   "img": "Leader-skeleton.png",
+   "text": "The bootable skeleton: grey floors and a box for a bull"
+  }
+ ],
+ "people": {
+  "Leader": [
+   "#07413d",
+   "Director. Architecture, integration, audits, final call"
+  ],
+  "Juno": [
+   "#c2410c",
+   "Movement and camera. Pitched the winning concept"
+  ]
+ }
+}
