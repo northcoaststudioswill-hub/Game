@@ -7,7 +7,7 @@ import { MEMBERS } from '../../sides/nodes.js';
 import { F as FIN, tint } from '../../city/kit.js';
 import { HELD } from '../../life/held.js';
 import { HOLD } from './words.js';
-import { V, flat, nth, wrap } from './scene.js';
+import { V, beside, flat, nth } from './scene.js';
 
 /** A wheel off the machine, with both arms round it. */
 HELD.offwheel = (k) => k.at(0, 0.99, 0.37, 0, () => { k.use(tint(FIN.brass, '#b98a3e')); k.ring(0.3, 0.026, 26, 6); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.at(Math.cos(a) * 0.335, Math.sin(a) * 0.335, 0, 0, () => k.rbox(0, 0, 0, 0.055, 0.055, 0.05, 0.006), 0, a); } for (let i = 0; i < 5; i++) { const a = i * 1.257; k.tube([[0, 0, 0], [Math.cos(a) * 0.29, Math.sin(a) * 0.29, 0]], 0.017, 5); } k.use(FIN.iron); k.ball(0, 0, 0, 0.055, 9); });
@@ -65,9 +65,6 @@ export class Hold {
   }
   /** On her arm: beside her, at their pace, which becomes hers. */
   _walking(dt) {
-    const A = this.arm, G = this.G, P = G.player, c = A.c, B = c.body; A.t += dt; if (!A.K.has(c)) { this.drop(); return; } if (c.state !== 'station') { c.state = 'station'; c.path = null; } c.doing.t = 1e9; c.doing.phase = 'stop';
-    const y = P.body.yaw, x = P.pos.x + Math.cos(y) * 0.58, z = P.pos.z - Math.sin(y) * 0.58, dx = x - B.pos.x, dz = z - B.pos.z, d = Math.hypot(dx, dz); A.lost = d > 2.4 ? A.lost + dt : 0; if (d < 2 && P.state === 'free') P.move.slow = Math.max(P.move.slow || 0, 0.15);
-    const go = d > 0.12, sp = Math.min(1.35, d * 3.2), clip = go && (P.moving || d > 0.3) ? 'walk' : 'idle'; if (B.anim.base.name !== clip) B.play(clip, { fade: 0.25 }); if (go) { const s = Math.min(d, sp * dt); B.pos.x += dx / d * s; B.pos.z += dz / d * s; G.world.resolve(B.pos, 0.22); if (clip === 'walk') B.anim.base.speed = Math.max(0.55, Math.min(1.3, sp / 1.15)); } else B.anim.base.speed = 1;
-    const a = wrap((d > 0.8 ? Math.atan2(dx, dz) : y) - B.yaw); B.yaw += Math.max(-dt * 4, Math.min(dt * 4, a)); const over = d < 0.7 ? 'steadyWalk' : null; if ((B.anim.overlay?.target ? B.anim.overlay.name : null) !== over) B.overlay(over, 0.4, true); c.env.targets.friend = P.body.char.bone('upperArm_L').getWorldPosition(c.env.targets.friend || V());
+    const A = this.arm, G = this.G, P = G.player; A.t += dt; if (!A.K.has(A.c)) { this.drop(); return; } const d = beside(G, A.c, dt, { arm: true }); A.lost = d > 2.4 ? A.lost + dt : 0; if (d < 2 && P.state === 'free') P.move.slow = Math.max(P.move.slow || 0, 0.15);
   }
 }

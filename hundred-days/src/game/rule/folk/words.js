@@ -102,6 +102,12 @@ export const PASSING = {
   limp: ['It comes and goes. It goes when they do.', 'It’s this leg. …It’s this other leg.'],
 };
 
+/** Being seen home, by one of the Watch who is glad to have her. */
+export const ESCORT = {
+  vesna: { out: ['I’ll see you to your door. It’s on my way. It isn’t.', 'Eyes front. We’re not chatting. We’re proceeding.', 'I’ve got you down as a patrol.'], on: ['You walk faster than a watchman. It’s bad for the city. People think something’s happened.', 'It’s quiet. I did that. …It’s very quiet.', 'I used to do this for my mother. She’d hold the lantern. I’d hold her.'], door: ['There. In. Lock it. …Don’t lock it. It’s only that I have to say so.', 'One citizen, delivered. That’s your line, that is.', 'Goodnight, colleague.'], lost: 'Well. You know the way.' },
+  rosamund: { out: ['Walk with me? It’s only lamps. They don’t say much.', 'I’m going past yours. I go past everybody’s.', 'There you are. I’d a feeling the corner was empty.'], on: ['That one flickers. I’ve asked it not to.', 'I count them on the way round. Then I count them back.', 'It’s nice, two sets of boots. I never know where to put my feet for one.'], door: ['That’s you. I’ll try the handle after. I’ll try not to rattle it.', 'In you go. I’ll leave this one lit.', 'Night. Mind the second stair.'], lost: 'Mind how you go, then. It’s darker that side.' },
+};
+
 /**
  * The ways back. With a side, or with one person: a thing to do, out in the street, where they'll see it was done.
  *   side | k    whose it is            when    (S) => is there anything to be sorry for, besides standing
