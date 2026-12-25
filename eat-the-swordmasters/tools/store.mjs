@@ -74,6 +74,15 @@ const open = async (vp, { save = LIFE(), dsf = 1, touch = false, init } = {}) =>
     window.hide = (...L) =>
       document.head.append(Object.assign(document.createElement('style'), { textContent: L.join(',') + '{visibility:hidden!important}' }));
     window.$ = (s) => document.querySelector(s);
+    // somebody who lives a long way off comes into the next room, as far as their first words
+    window.passer = (k, f, r, eat) => {
+      G.goto(f, r, eat);
+      G.run.wide = undefined;
+      G.run.hunt.done = 1;
+      G.run.paceq = { L: [{ k, f, done: 0 }], seat: null };
+      G.redo();
+      go(2400, () => ((G.sim.p.hp = G.sim.p.max), G.panel === 'minfo'));
+    };
   });
   return p;
 }; // prettier-ignore
@@ -255,6 +264,25 @@ const SCENES = {
     if (!__ets.sim.p.pl.b) __ets.sim.plPut('reed', 3);
     go(6);
   },
+  '18-only-passing': () => {
+    passer('horse', 1, 1, ['reed']);
+    go(70);
+    __ets.tale.finish();
+    go(20);
+  },
+  '19-the-larder': () => {
+    __ets.home({ from: 'new' });
+    go(60);
+    __ets.menu.open('lardwho', { k: 'lamp' }, 'blows');
+    go(90);
+  },
+  '20-how-high-is-the-water': () => {
+    __ets.setLed({ tide: { v: 1, best: 5, done: 4, open: 1, below: 1, asked: 5, set: 2, heard: {} } });
+    __ets.home({ from: 'new' });
+    go(60);
+    __ets.depths.mark(null, () => 0);
+    go(90);
+  },
 }; // prettier-ignore
 const FIGHT = (f, r, eat, seats, grow, blade, up) => {
   __ets.goto(f, r, eat, seats);
@@ -341,7 +369,8 @@ A swordmaster drowned in you. It was nobody's fault. Now you know one cut, and t
 - Every hunt is short, and can be left in the middle and picked up again.
 - Eleven swords, and none of them is only a better one. A bell on a rope, an oar, one that answers when it is spoken to.
 - A story in ten chapters, a coast, a ring with thirty odd challenges in it, and somebody small who wants to know how you do that.
-- Eight endings. It takes about three to six hours to get to the last of the stair, and there is a good deal left to do after that.
+- Eight endings. The first of them is about an hour away, and most of the game is after it.
+- If you are good at it, they have heard, and do more. If you are not, it helps, and does not mention it.
 - Drawn like a print and played like a duel. No blood.
 
 **Plays with** keyboard and mouse, a pad, or two thumbs. Keys and buttons can all be changed. Sounds can be drawn, marks can be sounded, the parry can be widened, and motion can be turned down.
@@ -364,7 +393,7 @@ Not filled in, because only you know: the maker's name (src/shipwords.js, MAKER)
 // ------------------------------------------------------------ the trailer. Every frame is the game, stepped by hand, and the sound is what the
 // game's own engine made while that happened: it plays into an offline context which stops at every frame and waits for the picture
 if (what === 'trailer') {
-  const SEC = +(process.argv[3] || 69),
+  const SEC = +(process.argv[3] || 79),
     FPS = 30,
     dir = `${OUT}/frames`,
     W = +(process.env.W || 1280);
@@ -446,15 +475,22 @@ if (what === 'trailer') {
         [42, () => ((G.live.force = { h: 'dusk', w: 'wind', a: 1 }), reseed(8), room(2, 3, ['reed', 'abbot'], ['toad', 'abbot', 'puppet', 'moth', 'first'], ['twodash', 'long', 'wake']), (G.sim.p.blade = 'oar'), G.setBlade('oar'), bots('good'))],
         [46.4, () => ((G.live.force = null), reseed(3), room(3, 3, ['reed', 'cook', 'thread'], ['reed', 'cook', 'thread', 'moth', 'first'], ['knives', 'hearts', 'streak', 'eye']), bots('good'))],
         [48.7, () => (reseed(4), room(4, 0, ['reed', 'abbot'], ['reed', 'abbot', 'puppet', 'moth', 'first'], ['eye', 'long']), (G.run.upper = { v: 1, f: 1, seats: ['clay', 'grower', 'joiner'], fates: {}, met: ['pod', 'pip', 'snip', 'nod'], from: 'stair' }), (G.run.room = 2), G.upper.arrived(), (G.sim.p.blade = 'reply'), G.setBlade('reply'), bots('good'))],
-        [51, () => ((each = () => {}), bots(0), G.sim.clearField(), G.home({ from: 'new' }))],
-        [52.2, () => say('Or let them live')],
-        [55.4, () => say('')],
-        [55.6, () => ((G.live.force = { h: 'dawn', w: 'clear', a: 1 }), G.pell.enter('x'))],
-        [56.6, () => (G.pell.set(), say('There is another side to it'))],
-        [57.6, () => (bots('good'), (each = () => (hold(), G.sim.gt > 0.5 && G.sim.p.pl && !G.sim.p.pl.b && G.sim.gt % 2 < 0.1 && G.sim.plPut('reed', 3))))],
-        [59.4, () => say('')],
-        [63, () => ((each = () => {}), bots(0), (G.live.force = null), G.toTitle())],
-        [64, () => (($('#title .in').style.visibility = ''), Object.assign(document.head.appendChild(document.createElement('style')), { textContent: '#title h1{font-size:150px!important}' }))],
+        // somebody on her way somewhere else
+        [51, () => ((each = () => {}), bots(0), passer('horse', 1, 1, ['reed']))],
+        [51.6, () => say('Some of them are only passing through')],
+        [54.2, () => (say(''), G.endIntro(), reseed(6), bots('good'), (each = hold))],
+        [57.4, () => ((each = () => {}), bots(0), (G.live.force = null), G.sim.clearField(), G.setLed({ road: { n: 1, asked: 1 } }), G.home({ from: 'new' }), go(60), (G.coast.pick0 = {}), G.shore.up('road', 1), go(300, () => (G.panel === 'cards' && $('#card-b').click(), G.at === 'road')))],
+        [57.8, () => say('There is a coast')],
+        [60.2, () => say('')],
+        [60.6, () => ((each = () => {}), bots(0), G.sim.clearField(), G.home({ from: 'new' }))],
+        [61.8, () => say('Or let them live')],
+        [65, () => say('')],
+        [65.2, () => ((G.live.force = { h: 'dawn', w: 'clear', a: 1 }), G.pell.enter('x'))],
+        [66.2, () => (G.pell.set(), say('There is another side to it'))],
+        [67.2, () => (bots('good'), (each = () => (hold(), G.sim.gt > 0.5 && G.sim.p.pl && !G.sim.p.pl.b && G.sim.gt % 2 < 0.1 && G.sim.plPut('reed', 3))))],
+        [69, () => say('')],
+        [72.6, () => ((each = () => {}), bots(0), (G.live.force = null), G.toTitle())],
+        [73.6, () => (($('#title .in').style.visibility = ''), Object.assign(document.head.appendChild(document.createElement('style')), { textContent: '#title h1{font-size:150px!important}' }))],
       ]; // prettier-ignore
       A.start();
       V.on = true;
