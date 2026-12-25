@@ -681,10 +681,37 @@ if (part('layouts')) {
         gp.axes = [0, 0, 0, 0];
         out.hp = Math.round(s.p.hp);
       }
-      // stop, by its own button, and go down the page and back, by its own two
-      G.goto(0, 1);
+      // every action there is, by every button it has
+      G.goto(0, 1, ['reed']);
       adv(100, null, false);
       calm();
+      const p = G.sim.p,
+        em = G.sim.emit;
+      let last = {};
+      G.sim.emit = function (k, d) {
+        last[k] = 1;
+        em.call(this, k, d);
+      };
+      out.dead = [];
+      for (const [a, k] of [
+        ['atk', 'swing'],
+        ['guard', 'guard'],
+        ['dash', 'dash'],
+        ['tech', 'tech'],
+      ])
+        for (const b of w.b[a]) {
+          Object.assign(p, { x: 0, z: 0, meter: 3, st: 'free' });
+          last = {};
+          tap(b);
+          adv(50, null, false);
+          if (!last[k]) out.dead.push([a, b]);
+        }
+      for (const b of w.b.swap) {
+        const was = p.tech;
+        tap(b);
+        if (p.tech === was) out.dead.push(['swap', b]);
+      }
+      // stop, by its own button, and go down the page and back, by its own two
       tap(w.b.pause[0]);
       out.stop = G.at;
       const a = document.activeElement,
@@ -713,7 +740,7 @@ if (part('layouts')) {
       out.you = G.at;
       return out;
     }, w);
-    ok(`${w.t}: a fight won with it, and stopping, choosing, turning the page, going back and going on`, r.won && r.n.swing && r.n.guard && r.stop === 'held' && r.moved && r.tab === 'picture' && r.back === 'held' && r.on === 'null' && r.you === 'heldyou', { ...r, n: { swing: r.n.swing, guard: r.n.guard, parry: r.n.parry, dash: r.n.dash } }); // prettier-ignore
+    ok(`${w.t}: a fight won with it, every button of it does what it says, and stopping, choosing, turning the page, going back and going on`, r.won && !r.dead.length && r.stop === 'held' && r.moved && r.tab === 'picture' && r.back === 'held' && r.on === 'null' && r.you === 'heldyou', { ...r, n: { swing: r.n.swing, guard: r.n.guard, parry: r.n.parry, dash: r.n.dash } }); // prettier-ignore
   }
 }
 

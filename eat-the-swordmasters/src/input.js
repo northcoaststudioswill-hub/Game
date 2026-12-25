@@ -572,8 +572,8 @@ const reads = new Map(),
 export const lost = { gone: false, name: '' };
 export const found = () => ((lost.gone = false), (lost.name = ''));
 export const lose = (id) => ((lost.gone = true), (lost.name = padName(id)));
-export const padName = (id = '') =>
-  id
+export const padName = (id) =>
+  (id || '')
     .replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '')
     .replace(/\s*\(.*$/, '')
     .trim() || 'The pad';
