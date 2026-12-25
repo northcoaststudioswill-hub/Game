@@ -128,7 +128,7 @@ export class LampRun {
     const rng = makeRng(day * 6151 + 29), n = day < 20 ? 3 : day < 45 ? 4 : 5;
     const rain = this.game.weather.window, wet = !!rain && rain[0] < 20.5 && rain[1] > OPEN;
     const want = { 3: 60, 4: 85, 5: 104 }[n] * (wet ? 0.8 : 1);
-    const all = this.lamps.map((_, i) => i).filter((i) => !this.lamps[i].fed || this._dead(i));
+    const all = this.lamps.map((_, i) => i).filter((i) => !this.lamps[i].off && (!this.lamps[i].fed || this._dead(i)));
     const from = this._watchPost(), lp = this.lamps;
     let best = null, bs = Infinity;
     for (let k = 0; k < 60; k++) {

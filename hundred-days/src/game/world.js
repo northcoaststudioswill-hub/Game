@@ -664,6 +664,21 @@ export class District {
     Q.setBridge(0);
   }
 
+  /**
+   * Things have come or gone (rule/build/make.js, which has put them among the obstacles): the paths go round what stands there now, and
+   * back where they were when it has gone. obs: what is new on the plaza; null: only the far side of the canal has changed.
+   */
+  relay(obs) {
+    const N = this.nav, E = (this.nav0 ||= N.map((n) => n.e)), put = (this.put = obs || this.put || []), all = [...put, ...this.quarter.obstacles.filter((o) => o.rule)];
+    N.length = E.length; N.forEach((n, i) => (n.e = E[i])); if (!all.length) return; const Q = this.quarter, down = Q.down; Q.setBridge(1);
+    const cuts = (a, b, o) => { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / L)) : 0; return (a.x + dx * t - o.x) ** 2 + (a.z + dz * t - o.z) ** 2 < (o.r + 0.33) ** 2; };
+    N.forEach((n, i) => { n.e = E[i].filter(([j]) => !all.some((o) => cuts(n.p, N[j].p, o))); });
+    // corners of what has been put up, for the way round it
+    const more = []; for (const o of all) for (let a = 0; a < 8; a++) { const x = o.x + Math.cos(a * 0.785) * (o.r + 0.62), z = o.z + Math.sin(a * 0.785) * (o.r + 0.62); if (more.some((p) => Math.hypot(p.x - x, p.z - z) < 1.3) || !this.inWalkable(x, z, 0.4) || [...this.obstacles, ...this.quarter.obstacles].some((q) => Math.hypot(q.x - x, q.z - z) < q.r + (q.rule || q.bench ? 0.45 : 0.85))) continue; more.push(new THREE.Vector3(x, this.floor(x, z), z)); }
+    for (const p of more) { const i = N.length, n = { p, tag: 'round', e: [] }; for (let j = 0; j < i; j++) { const d = N[j].p.distanceTo(p); if (d < 6 && this.los(N[j].p, p)) { n.e.push([j, d]); N[j].e = [...N[j].e, [i, d]]; } } N.push(n); }
+    Q.setBridge(down);
+  }
+
   _nearestNode(p, W = this) {
     let best = -1, bd = Infinity;
     W.nav.forEach((n, i) => { const d = n.p.distanceTo(p); if (d < bd && W.los(p, n.p, 0.25)) { bd = d; best = i; } });
@@ -765,8 +780,8 @@ export class District {
     for (let i = 0; i < this.lamps.length; i++) {
       const l = this.lamps[i];
       const margin = reserve - l.death;
-      const lit = l.dark ? 0 : margin < 0 ? 0 : margin < 0.012 ? (Math.sin(this.time * 9 + l.phase * 7) > 0.3 ? 1 : 0.15) : 1;
-      if (!lit && !l.dark) this.lampsOut++; // (dark: waiting for the night watch and her pole, life/)
+      const lit = l.dark || l.off ? 0 : margin < 0 ? 0 : margin < 0.012 ? (Math.sin(this.time * 9 + l.phase * 7) > 0.3 ? 1 : 0.15) : 1;
+      if (!lit && !l.dark && !l.off) this.lampsOut++; // (off: whoever holds the city wants it so, rule/; dark: waiting for the night watch and her pole, life/)
       if (lit !== l.lit) {
         l.lit = lit; dirty = true;
         this.bulbAttr.setX(i, lit === 1 ? 1 : lit > 0 ? 0.25 : 0); this.bulbAttr.needsUpdate = true;

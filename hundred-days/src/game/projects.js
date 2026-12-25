@@ -110,7 +110,7 @@ export class Projects {
   interactables(offer, score) {
     const G = this.game, L = this.lamps;
     if (L.carry > 0) for (const l of G.world.lamps) {
-      if (l.lit !== 0) continue;
+      if (l.lit !== 0 || l.off) continue;
       offer(score(new THREE.Vector3(l.x, 0, l.z), 1.6) + 0.25, { label: 'Fill the lamp with oil', act: () => {
         l.death = Math.max(0, (G.reserveNow() - 0.1));
         L.carry--; L.relit++;
