@@ -97,6 +97,25 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.9: the Great Regulator (build "playtest 14 (C.9)")
+
+![Up the Great Regulator: the weights, the wheel, the pendulum, the Jack of the Hour, the balcony and the line home](img/tower.jpg)
+
+A stopped clock tower to be climbed from the inside: the first of the places *in* the Stillness (`src/game/tower/`). The way in is a winders' stair by the barricade at the end of the north street, from
+the thirtieth day, once the grey has the tower. No time passes outside meanwhile; going home costs an hour, the top an hour and a half.
+
+- **Everything in there is grey** but for the little she carries with her. What she winds gets its colour back for as long as it runs, and stays where it stops.
+- **Four floors, one thing to learn on each:** two weights on one rope (ride the one, change to the other); the great wheel, and whoever else that wakes, and a bar to swing from; the pendulum, and
+  pins that come out of the wall with every tick; the dial, and the Jack of the Hour, who strikes once, then twice, then three times.
+- **A choice at the top.** Let it strike: four days of wind, seen from the balcony, the grey going back up the streets. Or keep the piece of brass that stopped it: over half as long again in the grey,
+  in this life and every other (`G.loop.knows('pallet')`). Then a long line over the roofs to the Heartwell. The page of lives remembers which.
+- **Fair:** a fall costs one floor at most; sailcloth under the pins; every floor is kept once reached; beaten, she comes round on the same floor, wound, and whoever she had beaten stays beaten.
+- **It never needed a new way of moving:** ledges and machinery are `routes.stopped` (`hall.js`), and take her along (`carry`). The height map in there is `shaft.js`.
+- **Mended on the way:** the city's clock went on striking after it had stopped.
+- RESULT
+- **Not checked:** a real phone, a real pad, by ear.
+
+---
 ## Pass C.8: bugs, polish and the controller (build "playtest 13 (C.8)")
 
 ![The same places before and after: nothing between the lens and her, and leaves on the canal's trees](img/lens.jpg)

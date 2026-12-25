@@ -5,7 +5,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 ## Where things stand
 
 - **Branch:** `claude/last-hundred-days-game-c5xd9b`. Everything is committed and pushed.
-- **Build label:** `playtest 13 (C.8)` (`BUILD` in `src/game/game.js`).
+- **Build label:** `playtest 14 (C.9)` (`BUILD` in `src/game/game.js`).
 - **Published artifact:** https://claude.ai/artifact/NFFX2Tm2huX51NWgmz6Qp9 (slug `ac0d457f-68d5-4a79-b0fe-dc837e1bf502`). Republish from `dist/game.html` (as `index.html`) and `dist/lab.html` (as `lab.html`) after `npm run build` in `hundred-days/`. Pass the live version as `base_version`.
 - **Playtest focus:** the player is on a phone first, then the Xbox controller, then desktop.
 
@@ -43,6 +43,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
 - **Days of their own** (`src/game/strands/`, contract and notes in `docs/STRANDS.md`, `node tools/strands.cjs`): twelve small stories that go on with or without the courier. `index.js` state, hints, endings, what is left standing; `stage.js` plays one moment; `page.js` the People and Today pages.
 - **Whose city** (`src/game/rule/`, docs/CITY.md, `node tools/rule.cjs`): what is built, hung and heard under each power, and who does what there (`folk/`).
+- **The Great Regulator** (`src/game/tower/`; `node tools/tower.cjs [--fight real] [--end kept] [--help off] [--sloppy 0.2]`): a room (`rooms/`) that can be climbed. A new floor is a `Hall` with `build`, `tick`, `wind` and `way`.
 - **The lens** (`src/game/city/lens.js`; `node tools/seen.cjs`): what is fixed to a house and comes between the camera and her dissolves there, point by point.
 - **Climbing** (`src/game/move/`, docs/PARKOUR.md; `tools/fronts.cjs`, `tools/flow.cjs`, `tools/lines.cjs`, `tools/climb.cjs`): the mover and its tricks, `flow`, roof routes, lines, set pieces and the Climbing help setting.
 

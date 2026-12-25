@@ -53,6 +53,7 @@ export function follow(root) {
 /** A finger drawn sideways along a slider is the slider's. Left alone, the browser takes it for a scroll it isn't allowed to
  * make, goes on thinking so for a while, and swallows the next touch anywhere on the page. */
 export function sideways(b) {
-  let x = 0, y = 0, on = false; b.addEventListener('touchstart', (e) => { const t = e.touches[0]; x = t.clientX; y = t.clientY; on = false; }, { passive: true });
+  // (a slider is written afresh as it moves, and a touch belongs to whatever it began on: so it has to begin on the slider, not on a piece of it that is about to go)
+  b.classList.add('whole'); let x = 0, y = 0, on = false; b.addEventListener('touchstart', (e) => { const t = e.touches[0]; x = t.clientX; y = t.clientY; on = false; }, { passive: true });
   b.addEventListener('touchmove', (e) => { const t = e.touches[0]; on ||= Math.abs(t.clientX - x) > Math.abs(t.clientY - y); if (on && e.cancelable) e.preventDefault(); }, { passive: false });
 }
