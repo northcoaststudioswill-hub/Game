@@ -15,7 +15,7 @@ export default function (K, G) {
     const side = Math.abs(x) - 44 - 6 * n(x, z, .03, 9); y += smooth(0, 14, side) * (16 + 9 * n(x, z, .035, 11)) + smooth(14, 60, side) * 16; y += smooth(140, 152, z) * 18 + smooth(-104, -130, z) * 18;
     return y;
   }
-  K.terrain({ x0: -60, x1: 60, z0: -96, z1: 152, step: 1.5, h, tile: 62 }); K.terrain({ x0: -140, x1: -60, z0: -96, z1: 152, step: 4, h, tile: 80 }); K.terrain({ x0: 60, x1: 140, z0: -96, z1: 152, step: 4, h, tile: 80 }); K.terrain({ x0: -140, x1: 140, z0: -176, z1: -96, step: 4, h, tile: 80 });
+  K.terrain({ x0: -60, x1: 60, z0: -96, z1: 153, step: 1.5, h, tile: 60 }); K.terrain({ x0: -140, x1: -60, z0: -96, z1: 152, step: 4, h, tile: 80 }); K.terrain({ x0: 60, x1: 140, z0: -96, z1: 152, step: 4, h, tile: 80 }); K.terrain({ x0: -140, x1: 140, z0: -176, z1: -96, step: 4, h, tile: 80 });
 
   // ---------- masonry
   // Box with worn edges: displaced by a function of position only, so seams stay closed. top = walkable height
@@ -56,7 +56,7 @@ export default function (K, G) {
   K.add(new THREE.TorusGeometry(5.8, .6, 8, 40).translate(0, 25, FZ + 1.4), 'stone_trim'); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3; if (Math.sin(a) < -.1 || i % 4 === 1) continue; K.beam([Math.cos(a) * 5.6, 25 + Math.sin(a) * 5.6, FZ], [Math.cos(a) * 3.6, 25 + Math.sin(a) * 3.6, FZ], .4, .5, { mat: 'stone_trim', roll: a }); }
   for (const x of [-19, 19]) { block(x, 44, FZ, 5, 46, 5, { wear: .22 }); K.add(new THREE.ConeGeometry(3.2, 11, 6).translate(x, 49.4, FZ), 'stone_trim'); }
   K.boulder(-3, 4, FZ + 3.4, 4, { mat: 'stone', rough: .4 }); K.boulder(4, 4, FZ + 3, 3.4, { mat: 'stone', rough: .4 });                                        // the buried doors
-  K.put('checkpoint', 3, 45, { face: Math.PI }); K.table(-6, 38, 2.8, 6.4); K.table(-11.5, 34, 2.7, 9.2, { mat: 'coral_b' }); block(-12, 12, FZ + 3.2, 8, 1.3, 4);
+  K.put('checkpoint', 3, 45, { face: Math.PI }); K.mesa(-6, 38, 2.9, 6.3, { base: 1, flare: .12, topMat: 'stone_trim', sideMat: 'stone', strata: .2 }); K.table(-11.5, 34, 2.7, 9.2, { mat: 'coral_b' }); block(-12, 12, FZ + 3.2, 8, 1.3, 4);
   for (const [x, y, z] of [[-6, 6.4, 38], [-11.5, 9.2, 34], [-13, 12, FZ + 3.2]]) K.pearl(x, y + 1, z);
   K.gong(-4.4, 16.4, FZ + 6, { side: -2.8, base: 0 }); K.gong(3, 19.4, FZ + 6, { side: 2.8, base: 0 }); K.hop([-9, 13, FZ + 4], [-4.4, 16, FZ + 6], 2, 1); K.pearl(-1, 20.6, FZ + 6);
   block(0, 19.6, FZ + 1.2, 9, 1.2, 3.4, { mat: 'stone_trim' }); K.pearl(0, 21.5, FZ + 1); K.pearl(0, 21.5, FZ - 3);

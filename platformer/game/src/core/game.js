@@ -1,6 +1,6 @@
 // Game flow: states, level loading, checkpoints, run stats. Owned by the Leader.
 import * as THREE from 'three';
-export const LEVELS = ['mesas', 'wrecks', 'cathedral', 'hermit'];
+export const LEVELS = ['mesas', 'wrecks', 'deep', 'cathedral', 'hermit'];
 export function createGame(G) {
   const cp = { pos: new THREE.Vector3(), yaw: 0 };
   const game = {

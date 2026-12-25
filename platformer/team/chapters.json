@@ -15,6 +15,11 @@
    "from": 82,
    "title": "First audits and sprint two",
    "text": "With the basics working early, the scope goes up: the cathedral becomes a full level with water rising from below."
+  },
+  {
+   "from": 110,
+   "title": "The game grows a fifth place",
+   "text": "Every first audit passed with time to spare, so the leader adds Lantern Deep, a dark trench lit only by your own ringing."
   }
  ],
  "audits": [
@@ -52,6 +57,13 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Stopped at the sound budget and reported it. Told to pre-render the music, because composing it live would be too heavy for phones"
+  },
+  {
+   "when": "21:41",
+   "who": "Moss",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Both levels finished by the bot in front of the Leader. Told to fix one bad jump, then given a new fifth place where the bell is the only light"
   }
  ],
  "gallery": [
@@ -90,6 +102,11 @@
   {
    "img": "Echo-screens.png",
    "text": "Echo's first pass at every screen"
+  },
+  {
+   "img": "Moss-wrecks-play.png",
+   "text": "Wreck Graveyard, played by Moss's bot from the beach to the standing galleon"
   }
- ]
+ ],
+ "cover": "Leader-cover.png"
 }

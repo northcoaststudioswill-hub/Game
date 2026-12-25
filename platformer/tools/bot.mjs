@@ -34,6 +34,7 @@ await g.eval(() => {
     return { why, t: +S.t.toFixed(1), p: P.pos.toArray().map(v => +v.toFixed(1)), st: P.state, hp: P.health, aim: P.aimTarget ? P.aimTarget.pos.toArray().map(v => +v.toFixed(0)).join(',') : null };
   };
 });
+if (process.env.FILM) await (await import('./juno-film.mjs')).start(g);
 let fails = 0, T = 0, prev = null;
 if (start || route[0][3]?.cp) { const at = route.slice(0, start || 1).filter(s => s[0] === 'go').pop(); await g.eval(([x, z, y]) => { const h = G.physics.groundAt(x, y ?? 60, z, 120); G.player.teleport(h.point.clone(), Math.PI); G.game.setCheckpoint(h.point, Math.PI); G.cam.snap(); }, [at[1], at[2], at[3]?.y !== undefined ? at[3].y + 3 : undefined]); }
 for (let i = start; i < route.length; i++) {
@@ -42,4 +43,4 @@ for (let i = start; i < route.length; i++) {
   if (r.why !== 'ok') { console.log('STUCK at step', i); await g.shot(`Moss-stuck`); break; }
   if (i % 3 === 0 || process.env.V) console.log(i, JSON.stringify(route[i]), JSON.stringify(r)); if (prefix && (route[i].at(-1)?.shot || (process.env.SHOTS || '').split(',').includes(String(i)))) { await g.run(.05); await g.shot(`${prefix}-${i}`); }
 }
-await g.run(1); const s = await g.state(); console.log('RESULT', JSON.stringify({ clear: await g.eval(() => !!B.clear), simTime: +T.toFixed(1), retries: fails, deaths: await g.eval(() => B.deaths), hurts: await g.eval(() => B.hurts), stats: s.stats, game: s.game, errors: await g.eval(() => G.errors.slice(0, 4)) })); await g.close();
+await g.run(1); const s = await g.state(); console.log('RESULT', JSON.stringify({ clear: await g.eval(() => !!B.clear), simTime: +T.toFixed(1), retries: fails, deaths: await g.eval(() => B.deaths), hurts: await g.eval(() => B.hurts), stats: s.stats, game: s.game, errors: await g.eval(() => G.errors.slice(0, 4)) })); if (process.env.FILM) await (await import('./juno-film.mjs')).end(g); await g.close();
