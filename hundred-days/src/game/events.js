@@ -113,10 +113,11 @@ export class Events {
   }
   isCarried(c, hour) { const t = this._abs(hour); return this.carried.some((e) => e.id === c.dna.id && t >= e.from && t < e.until); }
   /** Off the street at once, whether or not they have a home of their own. */
-  _indoors(c) { if (this.carried.find((e) => e.id === c.dna.id)?.ward) { c.path = null; c.placeForHour(this.game.hour); return; } c.act = parseActivity('home'); c.actKey = 'home'; c.path = null; c._goInside(true); }
+  _indoors(c) { if (!c) return; if (this.carried.find((e) => e.id === c.dna.id)?.ward) { c.path = null; c.placeForHour(this.game.hour); return; } c.act = parseActivity('home'); c.actKey = 'home'; c.path = null; c._goInside(true); }
 
   /** In the last weeks, some don't wake. True if they stopped. */
   _wake(c, ctx) {
+    if (!c) return false;
     if (!this.wontWake(c, ctx.day, ctx.reserve)) return false;
     c.stopped = true;
     this.stopped.push({ id: c.dna.id, day: ctx.day });
