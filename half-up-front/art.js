@@ -277,10 +277,10 @@ const Art = (() => {
       for (const s of [-1, 1]) {
         if (!L.shades) h.add(G.ball(.158, 26, 18), '#fffdf6', at(s * .165, 1.5, .32), [0, 0, 0], [1, 1.08, .75], 'gloss');
         h.add(G.ball(.085, 14, 8), '#ef8274', at(s * .3, 1.29, .3), [0, s * .6, 0], [1, .7, .3], F).add(G.ball(.1, 14, 10), L.skin, at(s * .44, 1.38, 0), [0, 0, 0], [.6, 1, .8], F).add(G.ball(.055, 10, 8), dark(L.skin), at(s * .475, 1.38, .03), [0, 0, 0], [.5, 1, .8], F);
-        if (L.brow && L.hat !== 'visor') h.add(G.cap(.03, .15), L.brow, at(s * .17, 1.7, .335), [0, 0, 1.57 + s * -(L.mad || .1)], 1, H);
+        if (L.brow) h.add(G.cap(.03, .15), L.brow, L.hat && L.hat !== 'sun' ? at(s * .17, 1.638, .425) : at(s * .17, 1.7, .335), [0, 0, 1.57 + s * -(L.mad || .1)], 1, H);
       }
       if (L.freckles) for (let i = 0; i < 6; i++) h.add(G.ball(.013, 6, 5), '#b86a4a', at((i % 2 ? 1 : -1) * (.24 + (i % 3) * .035), 1.35 + (i % 3) * .02, .365 - (i % 3) * .02), [0, 0, 0], 1, 'junk');
-      stitch(10, t => { const a = -1.45 + t * 1.5; return [at(0, 1.3 + Math.cos(a) * .507, Math.sin(a) * .418), [a - 1.57 + 1.57, 0, 0]]; }, dark(L.skin), h);
+      stitch(10, t => { const a = -1.45 + t * 1.5; return [at(0, 1.3 + Math.cos(a) * .505, Math.sin(a) * .416), [a, 0, 1.571]]; }, dark(L.skin), h);
       if (!L.shades) {
         const p = new Kit(); for (const s of [-1, 1]) p.add(G.ball(.072, 18, 12), '#120e12', [s * .148, 0, 0], [0, 0, 0], [1, 1, .42], 'gloss').add(G.ball(.02, 8, 6), '#ffffff', [s * .148 - .024, .028, .028], [0, 0, 0], [1, 1, .5], 'glow'); pupils = p.build(false); pupils.position.set(...at(0, 1.49, .428));
         const l = new Kit(), lc = '#' + col(L.skin).multiplyScalar(1.02).getHexString(); for (const s of [-1, 1]) l.add(G.dome(.172, 0, .5, 22), L.lidc || lc, [s * .165, 0, 0], [0, 0, 0], [1, 1.08, .84], F); lids = l.build(false); lids.position.set(...at(0, 1.5, .322)); lids.rotation.x = L.lid;
@@ -289,50 +289,57 @@ const Art = (() => {
     if (L.shades) { for (const s of [-1, 1]) h.add(G.box(.36, .24, .1, .08), '#0c0b10', at(s * .185, 1.5, .37), [0, s * .14, 0], 1, 'gloss').add(G.box(.05, .06, .42, .02), '#0c0b10', at(s * .42, 1.55, .16), [0, s * -.12, 0], 1, 'gloss'); h.add(G.box(.1, .05, .06, .02), '#0c0b10', at(0, 1.55, .42), [0, 0, 0], 1, 'gloss'); }
     if (L.glasses) { for (const s of [-1, 1]) h.add(G.torus(.188, .03, 34), L.glasses, at(s * .19, 1.5, .41), [0, s * .1, 0], 1, 'gloss').add(G.box(.03, .035, .42, .01), L.glasses, at(s * .415, 1.52, .2), [0, s * -.1, 0], 1, 'gloss'); h.add(G.box(.08, .035, .04, .01), L.glasses, at(0, 1.52, .44), [0, 0, 0], 1, 'gloss').add(G.box(.09, .07, .05, .01), '#f4f0e6', at(-.4, 1.52, .27), [0, .1, .2], 1, 'gloss'); }
     if (L.stache) for (const s of [-1, 1]) h.add(G.cap(.08, .16), L.stache, at(s * .13, 1.21, .42), [0, 0, 1.57 + s * .35], [1, 1, .8], H).add(G.ball(.05, 10, 8), L.stache, at(s * .27, 1.17, .38), [0, 0, 0], 1, H);
+    const topper = new Kit(); // whatever has to come off before another hat goes on
     // hair
-    const hair = L.hair;
+    const covers = ['cap', 'helmet', 'hood', 'sun', 'visor'].includes(L.hat), hair = covers && ['curls', 'spikes', 'swoop', 'bun', 'mohawk'].includes(L.hair) ? 'buzz' : L.hair;
     if (hair === 'buzz') h.add(G.dome(.47, 0, .34, 28), L.hairc, at(0, 1.31, -.02), [-.12, 0, 0], [1, 1.12, .95], H).add(G.dome(.468, .3, .47, 28), L.hairc, at(0, 1.31, -.03), [-.5, 0, 0], [1, 1.1, .95], H);
     if (hair === 'bob') {
       h.add(G.dome(.51, 0, .4, 28), L.hairc, at(0, 1.3, -.04), [-.25, 0, 0], [1, 1.1, .95], H).add(G.box(.98, .55, .5, .2), L.hairc, at(0, 1.3, -.22), [0, 0, 0], 1, H);
       for (const s of [-1, 1]) h.add(G.box(.18, .52, .4, .08), L.hairc, at(s * .43, 1.3, .02), [0, 0, 0], 1, H); for (let i = 0; i < 7; i++) h.add(G.ball(.1, 10, 8), L.hairc, at((i - 3) * .13, 1.05, -.36 + Math.abs(i - 3) * .03), [0, 0, 0], [1, .9, 1], H);
     }
     if (hair === 'curls') for (let i = 0; i < 34; i++) { const a = i * 2.4, r = Math.sqrt(i / 34), y = 1.9 - r * .52, f = Math.sin(a) * r; if (f > .5) { h.add(G.torus(.09, .062, 12), L.hairc, at(Math.cos(a) * r * .5, 1.86, .24), [a, i, 0], 1, H); continue; } h.add(G.torus(.09, .062, 12), L.hairc, at(Math.cos(a) * r * .56, y, f * .5 - .1), [a, i, 0], 1, H); }
-    if (hair === 'spikes') for (let i = 0; i < 15; i++) { const a = ((i % 5) - 2) * .5, d = Math.floor(i / 5); h.add(G.cone(.12, .46, 10), L.hairc, at(Math.sin(a) * .36, 1.68 + Math.cos(a) * .24 - d * .05, .16 - d * .2), [-d * .4 + .2, 0, -a], 1, H); }
+    if (hair === 'spikes') h.add(G.dome(.478, 0, .33, 28), L.hairc, at(0, 1.312, -.03), [-.2, 0, 0], [1, 1.11, .94], H);
+    if (hair === 'spikes') for (let i = 0; i < 15; i++) { const a = ((i % 5) - 2) * .5, d = Math.floor(i / 5); topper.add(G.cone(.12, .46, 10), L.hairc, at(Math.sin(a) * .36, 1.68 + Math.cos(a) * .24 - d * .05, .16 - d * .2), [-d * .4 + .2, 0, -a], 1, H); }
     if (hair === 'swoop') { h.add(G.dome(.48, 0, .3, 28), L.hairc, at(0, 1.33, -.03), [-.2, 0, -.12], [1.02, 1.1, .97], H).add(G.cap(.12, .42), L.hairc, at(.06, 1.78, .22), [0, .2, 1.4], 1, H).add(G.dome(.472, .25, .52, 28), L.hairc, at(0, 1.31, -.04), [-.55, 0, 0], [1, 1.08, .95], H); }
     if (hair === 'long') h.add(G.dome(.51, 0, .42, 28), L.hairc, at(0, 1.3, -.05), [-.25, 0, 0], [1, 1.1, .95], H).add(G.box(.94, .95, .36, .16), L.hairc, at(0, 1.12, -.28), [0, 0, 0], 1, H);
     if (hair === 'bun') h.add(G.dome(.48, 0, .36, 28), L.hairc, at(0, 1.31, -.04), [-.2, 0, 0], [1, 1.1, .95], H).add(G.ball(.2, 16, 12), L.hairc, at(0, 1.9, -.1), [0, 0, 0], 1, H).add(G.dome(.475, .25, .5, 28), L.hairc, at(0, 1.31, -.04), [-.5, 0, 0], [1, 1.08, .95], H).add(G.torus(.13, .03, 16), '#ff7fa8', at(0, 1.8, -.09), [1.57, 0, 0], 1, F);
     if (hair === 'mohawk') for (let i = 0; i < 9; i++) h.add(G.ball(.13, 10, 8), L.hairc, at(0, 1.78 - Math.abs(i - 3) * .06 - (i > 6 ? .1 : 0), .26 - i * .1), [0, 0, 0], [.6, 1.4, 1], H);
-    // hats
-    const hat = L.hat, hc = L.hatc, W = 'junk';
+    // hats. Every one of them is tipped back: high in front so the eyes are clear, low behind.
+    // tip(y, z, a) is a tilted table to build on: put(x, y, z) gives the place, and rx is the lean to add to whatever stands there
+    const hat = L.hat, hc = L.hatc, W = 'junk', tip = (y0, z0, a) => { const c = Math.cos(a), q = Math.sin(a); return { a, put: (x, y, z) => at(x, y0 + y * c - z * q, z0 + y * q + z * c) }; }, big = hair && !covers ? 1.13 : 1;
+    // stitches lying down around a ring
+    const sewn = (t, n, rx, rz, y, c, l = 1) => { for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.283 * l; h.add(G.box(.05, .014, .014, .004), c, t.put(Math.cos(a) * rx, y, Math.sin(a) * rz), [t.a, -a + 1.571, 0], 1, 'junk'); } };
     if (hat === 'sun') {
-      for (let i = 0; i < 7; i++) h.add(G.torus(.5 + i * .062, .036, 44), i % 2 ? hc : '#e4be62', at(0, 1.69 - i * .008, -.02), [1.62, 0, 0], 1, W); for (let i = 0; i < 7; i++) { const a = i / 7 * 1.5; h.add(G.torus(.45 * Math.cos(a), .042, 36), i % 2 ? hc : '#e4be62', at(0, 1.72 + Math.sin(a) * .36, -.02), [1.62, 0, 0], 1, W); }
-      h.add(G.ball(.12, 14, 8), hc, at(0, 2.07, -.02), [0, 0, 0], [1, .4, 1], W).add(G.cyl(.488, .492, .1, 32), L.hatb || '#d8452f', at(0, 1.775, -.02), [.05, 0, 0], 1, F).add(G.box(.12, .3, .03, .012), L.hatb || '#d8452f', at(.06, 1.62, -.62), [.9, 0, .2], 1, F).add(G.box(.12, .26, .03, .012), L.hatb || '#d8452f', at(-.07, 1.63, -.6), [.9, 0, -.25], 1, F);
-      h.add(G.ball(.05, 10, 8), '#ffe45c', at(.3, 1.8, .36), [0, 0, 0], 1, F); for (let i = 0; i < 7; i++) h.add(G.ball(.045, 10, 6), '#fff', at(.3 + Math.cos(i * .9) * .07, 1.8 + Math.sin(i * .9) * .07, .35), [0, 0, 0], [1, 1, .5], F);
+      const t = tip(1.735, -.03, -.13), R = 1.571 + t.a;
+      for (let i = 0; i < 7; i++) h.add(G.torus(.5 + i * .062, .036, 44), i % 2 ? hc : '#e4be62', t.put(0, -i * .008, 0), [R, 0, 0], 1, W); for (let i = 0; i < 7; i++) { const a = i / 7 * 1.5; h.add(G.torus(.46 * Math.cos(a), .042, 36), i % 2 ? hc : '#e4be62', t.put(0, .03 + Math.sin(a) * .36, 0), [R, 0, 0], 1, W); }
+      h.add(G.ball(.12, 14, 8), hc, t.put(0, .38, 0), [t.a, 0, 0], [1, .4, 1], W).add(G.cyl(.498, .502, .1, 32), L.hatb || '#d8452f', t.put(0, .085, 0), [t.a, 0, 0], 1, F).add(G.box(.12, .3, .03, .012), L.hatb || '#d8452f', t.put(.07, -.02, -.66), [1.25 + t.a, 0, .2], 1, F).add(G.box(.12, .26, .03, .012), L.hatb || '#d8452f', t.put(-.07, -.01, -.64), [1.25 + t.a, 0, -.25], 1, F);
+      const f = t.put(.31, .1, .41); h.add(G.ball(.05, 10, 8), '#ffe45c', [f[0], f[1], f[2] + .03], [0, 0, 0], 1, F); for (let i = 0; i < 7; i++) h.add(G.ball(.045, 10, 6), '#fff', [f[0] + Math.cos(i * .9) * .07, f[1] + Math.sin(i * .9) * .07, f[2] + .01], [0, 0, 0], [1, 1, .5], F);
     }
     if (hat === 'cap') {
-      h.add(G.dome(.485, 0, .46, 30), hc, at(0, 1.42, -.02), [-.06, 0, 0], [1, 1, .95], F).add(G.cyl(.36, .36, .05, 28), hc, at(0, 1.5, .38), [.12, 0, 0], [1, 1, .95], F).add(G.cyl(.365, .35, .02, 28), dark(hc), at(0, 1.475, .38), [.12, 0, 0], [1, 1, .95], F).add(G.ball(.05, 10, 8), hc, at(0, 1.91, -.04), [0, 0, 0], 1, F);
-      for (let q = 0; q < 6; q++) stitch(7, t => { const a = t * 1.25 + .1, c = q * 1.047 + .52; return [at(Math.sin(a) * Math.cos(c) * .488, 1.42 + Math.cos(a) * .488, Math.sin(a) * Math.sin(c) * .465 - .03), [Math.sin(c) * a, 0, -Math.cos(c) * a]]; }, dark(hc), h);
-      h.add(G.box(.24, .07, .04, .02), dark(hc), at(0, 1.42, -.475), [0, 0, 0], 1, F).add(G.box(.05, .09, .05, .01), '#e0b850', at(.02, 1.42, -.48), [0, 0, 0], 1, 'metal');
+      const t = tip(1.47, -.04, -.32); h.add(G.dome(.5, 0, .43, 32), hc, at(0, 1.47, -.04), [t.a, 0, 0], [1, 1, .95], F).add(G.cyl(.36, .37, .045, 32), hc, at(0, 1.775, .41), [.07, 0, 0], [1.02, 1, .95], F).add(G.cyl(.355, .345, .018, 32), dark(hc), at(0, 1.746, .41), [.07, 0, 0], [1.02, 1, .95], F).add(G.ball(.045, 10, 8), hc, t.put(0, .505, 0), [0, 0, 0], [1, .7, 1], F);
+      // six seams, sewn flat, from the button down to the edge
+      for (let q = 0; q < 6; q++) { const c = q * 1.047 + .52; for (let i = 0; i < 6; i++) { const a = .24 + i * .185, p = t.put(Math.sin(a) * Math.cos(c) * .507, Math.cos(a) * .507, Math.sin(a) * Math.sin(c) * .483); h.add(G.box(.05, .013, .012, .004), dark(hc), p, [t.a, -c, -a], 1, 'junk'); } }
+      const k = t.put(0, .165, -.45); h.add(G.box(.2, .05, .03, .012), dark(hc), k, [t.a + .3, 0, 0], 1, F).add(G.box(.04, .07, .035, .01), '#e0b850', [k[0] + .02, k[1], k[2] - .008], [t.a + .3, 0, 0], 1, 'metal');
     }
     if (hat === 'visor') { // band and brim, bald on top
-      h.add(G.cyl(.335, .432, .15, 32), hc, at(0, 1.63, -.01), [-.1, 0, 0], [1, 1, .95], F).add(G.cyl(.42, .42, .045, 32), hc, at(0, 1.64, .37), [.2, 0, 0], [1.08, 1, .9], F).add(G.cyl(.4, .4, .02, 32), '#2f7a4a', at(0, 1.612, .37), [.2, 0, 0], [1.06, 1, .88], F).add(G.torus(.42, .02, 34), '#c85a14', at(0, 1.64, .37), [1.77, 0, 0], [1.08, .9, 1], F);
-      stitch(16, t => { const a = t * 6.283; return [at(Math.cos(a) * .398, 1.66 + Math.sin(a) * .03, Math.sin(a) * .375 - .01), [0, -a, 1.57]]; }, '#ffd8a0', h);
-      h.add(G.box(.24, .1, .06, .03), '#f4f0e6', at(0, 1.55, -.42), [0, 0, 0], 1, F).add(G.box(.05, .13, .07, .01), '#d8dce0', at(.03, 1.55, -.43), [0, 0, 0], 1, 'metal').add(G.ball(.07, 14, 8), '#fff2e6', at(-.13, 1.778, .06), [0, 0, .3], [1.5, .25, 1], 'gloss');
-      for (let i = 0; i < 13; i++) { const a = 3.5 + i / 12 * 2.42; h.add(G.ball(.075, 8, 6), L.stache, at(Math.cos(a) * .43, 1.4, Math.sin(a) * .39), [0, 0, 0], [1, 1.2, .8], H); }
-      for (let i = 0; i < 3; i++) h.add(G.cyl(.006, .006, .16, 5), L.stache, at(i * .04 - .04, 1.87, -.04), [.3, 0, (i - 1) * -.4], 1, 'junk');
+      const t = tip(1.665, -.03, -.32); h.add(G.cyl(.315, .43, .14, 34), hc, t.put(0, 0, 0), [t.a, 0, 0], [1, 1, .95], F).add(G.cyl(.4, .4, .042, 34), hc, at(0, 1.762, .4), [.17, 0, 0], [1.12, 1, .88], F).add(G.cyl(.385, .38, .018, 34), '#2f7a4a', at(0, 1.735, .396), [.17, 0, 0], [1.11, 1, .87], F).add(G.torus(.4, .018, 36), '#c85a14', at(0, 1.762, .4), [1.741, 0, 0], [1.12, .88, 1], F);
+      sewn(t, 18, .386, .367, .005, '#ffd8a0');
+      const k = t.put(0, -.01, -.385); h.add(G.box(.22, .1, .05, .025), '#f4f0e6', k, [t.a, 0, 0], 1, F).add(G.box(.05, .13, .06, .01), '#d8dce0', [k[0] + .03, k[1], k[2]], [t.a, 0, 0], 1, 'metal').add(G.ball(.06, 14, 8), '#fff2e6', at(-.1, 1.792, -.02), [-.1, 0, .25], [1.4, .12, 1], 'gloss');
+      for (let i = 0; i < 13; i++) { const a = 3.5 + i / 12 * 2.42; h.add(G.ball(.075, 8, 6), L.stache, at(Math.cos(a) * .43, 1.36, Math.sin(a) * .39), [0, 0, 0], [1, 1.2, .8], H); }
+      for (let i = 0; i < 3; i++) h.add(G.cyl(.006, .006, .16, 5), L.stache, at(i * .04 - .04, 1.86, -.06), [-.1, 0, (i - 1) * -.4], 1, 'junk');
     }
     if (hat === 'bucket') {
-      h.add(G.cyl(.4, .5, .26, 32), hc, at(0, 1.96, 0), [0, 0, 0], 1, F).add(G.cyl(.5, .66, .1, 32), hc, at(0, 1.83, 0), [0, 0, 0], 1, F).add(G.cyl(.503, .508, .05, 32), '#7a3fc0', at(0, 1.88, 0), [0, 0, 0], 1, F).add(G.cyl(.015, .015, .26, 8), '#aab', at(0, 2.18, 0), [0, 0, .1], 1, 'metal').add(G.ball(.06, 14, 10), '#ff4a3a', at(-.01, 2.33, 0), [0, 0, 0], 1, 'glow');
-      for (const r of [.55, .62]) stitch(30, t => { const a = t * 6.283; return [at(Math.cos(a) * r, 1.885 - (r - .5) * .62, Math.sin(a) * r), [0, -a, 1.57]]; }, '#b8a8d8', h);
+      h.add(G.cyl(.4, .5, .26, 32), hc, at(0, 1.96, 0), [0, 0, 0], 1, F).add(G.cyl(.5, .66, .1, 32), hc, at(0, 1.83, 0), [0, 0, 0], 1, F).add(G.cyl(.503, .508, .05, 32), '#7a3fc0', at(0, 1.88, 0), [0, 0, 0], 1, F); topper.add(G.cyl(.015, .015, .26, 8), '#aab', at(0, 2.18, 0), [0, 0, .1], 1, 'metal').add(G.ball(.06, 14, 10), '#ff4a3a', at(-.01, 2.33, 0), [0, 0, 0], 1, 'glow');
+      { const t = tip(1.885, 0, 0); sewn(t, 30, .55, .55, -.018, '#b8a8d8'); sewn(t, 34, .62, .62, -.062, '#b8a8d8'); }
     }
-    if (hat === 'helmet') h.add(G.dome(.53, 0, .5, 30), hc, at(0, 1.45, -.02), [-.08, 0, 0], [1, .95, 1], 'gloss').add(G.torus(.53, .025, 34), dark(hc), at(0, 1.45, -.02), [1.5, 0, 0], 1, 'gloss').add(G.box(.14, .14, .02, .01), '#ffe45c', at(0, 1.72, .43), [-.5, 0, .78], 1, 'gloss');
-    if (hat === 'crown') { h.add(G.cyl(.32, .32, .1, 24), '#ffd23c', at(0, 1.78, -.02), [0, 0, 0], 1, 'metal'); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; h.add(G.cone(.09, .26, 6), '#ffd23c', at(Math.cos(a) * .3, 1.92, Math.sin(a) * .28 - .02), [0, 0, 0], 1, 'metal').add(G.ball(.035, 8, 6), i % 2 ? '#e02a5a' : '#2f8fe0', at(Math.cos(a) * .3, 2.06, Math.sin(a) * .28 - .02), [0, 0, 0], 1, 'gloss'); } }
-    if (hat === 'band') h.add(G.cyl(.462, .47, .1, 30), hc, at(0, 1.62, -.01), [0, 0, 0], [1, 1, .95], F).add(G.cyl(.465, .47, .03, 30), '#e84c3d', at(0, 1.62, -.01), [0, 0, 0], [1, 1, .95], F);
+    if (hat === 'helmet') { const t = tip(1.47, -.05, -.34), e = t.put(0, .52 * Math.cos(1.0), .538 * Math.sin(1.0)); h.add(G.dome(.535, 0, .44, 32), hc, at(0, 1.47, -.05), [t.a, 0, 0], [1, .97, 1], 'gloss').add(G.torus(.526, .026, 36), dark(hc), t.put(0, .535 * .97 * Math.cos(1.382), 0), [1.571 + t.a, 0, 0], 1, 'gloss').add(G.box(.13, .13, .02, .008), '#ffe45c', e, [-.92, 0, 0], 1, 'gloss'); }
+    if (hat === 'crown') { const t = tip(1.8, -.04, -.12); h.add(G.cyl(.32, .33, .1, 28), '#ffd23c', t.put(0, 0, 0), [t.a, 0, 0], 1, 'metal'); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; h.add(G.cone(.09, .24, 6), '#ffd23c', t.put(Math.cos(a) * .29, .14, Math.sin(a) * .29), [t.a, 0, 0], 1, 'metal').add(G.ball(.035, 8, 6), i % 2 ? '#e02a5a' : '#2f8fe0', t.put(Math.cos(a) * .29, .28, Math.sin(a) * .29), [0, 0, 0], 1, 'gloss'); } }
+    if (hat === 'band') { const t = tip(1.67, -.03, -.27); h.add(G.cyl(.325 * big, .415 * big, .1, 32), hc, t.put(0, 0, 0), [t.a, 0, 0], [1, 1, .95], F).add(G.cyl(.36 * big, .387 * big, .03, 32), '#e84c3d', t.put(0, 0, 0), [t.a, 0, 0], [1.02, 1, .97], F); }
     if (hat === 'foil') h.add(G.cone(.42, .6, 9), '#c9ced6', at(0, 1.98, 0), [0, 0, .08], 1, 'metal');
-    if (hat === 'crownlet') { h.add(G.cyl(.4, .43, .1, 30), '#e8b83a', at(0, 1.66, -.02), [-.08, 0, 0], [1, 1, .95], 'metal'); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; h.add(G.cone(.07, .17, 6), '#e8b83a', at(Math.cos(a) * .4, 1.78, Math.sin(a) * .38 - .02), [0, 0, 0], 1, 'metal'); } }
-    if (hat === 'hood') h.add(G.dome(.55, 0, .62, 28), hc, at(0, 1.34, -.1), [-.5, 0, 0], [1, 1.15, 1], F);
-    if (L.headset) { h.add(G.torus(.5, .025, 26), '#26262e', at(0, 1.42, 0), [0, 0, 0], 1, 'gloss'); for (const s of [-1, 1]) h.add(G.cyl(.12, .12, .1, 18), '#26262e', at(s * .48, 1.4, 0), [0, 0, 1.57], 1, 'gloss'); h.add(G.cyl(.012, .012, .36, 6), '#26262e', at(.38, 1.24, .26), [1.1, 0, .5], 1, 'gloss').add(G.ball(.04, 10, 8), '#26262e', at(.24, 1.18, .43), [0, 0, 0], 1, F); }
-    head.add(h.build(true, fuzz)); if (lids) head.add(lids); if (pupils) head.add(pupils); head.position.set(0, cut, -hz); body.add(head);
+    if (hat === 'crownlet') { const t = tip(1.715, -.05, -.24); topper.add(G.cyl(.385, .425, .1, 32), '#e8b83a', t.put(0, 0, 0), [t.a, 0, 0], [1, 1, .97], 'metal'); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .35; topper.add(G.cone(.065, .17, 6), '#e8b83a', t.put(Math.cos(a) * .385, .12, Math.sin(a) * .373), [t.a, 0, 0], 1, 'metal'); } }
+    if (hat === 'hood') { const t = tip(1.33, -.07, -.86); h.add(G.dome(.56, 0, .57, 34), hc, at(0, 1.33, -.07), [t.a, 0, 0], [1, 1.12, 1], F).add(G.torus(.545, .045, 40), dark(hc), t.put(0, .56 * 1.12 * Math.cos(1.791), 0), [1.571 + t.a, 0, 0], 1, F); }
+    if (L.headset) { h.add(G.torus(.5, .025, 26), '#26262e', at(0, 1.42, 0), [0, 0, 0], 1, 'gloss'); for (const s of [-1, 1]) h.add(G.cyl(.12, .12, .1, 18), '#26262e', at(s * .48, 1.4, 0), [0, 0, 1.57], 1, 'gloss'); h.add(G.cyl(.012, .012, .49, 6), '#26262e', at(.4, 1.255, .33), [1.929, 0, .512], 1, 'gloss').add(G.ball(.042, 10, 8), '#26262e', at(.27, 1.185, .54), [0, 0, 0], 1, F); }
+    const crown = topper.parts.length ? topper.build(true, fuzz) : null; if (crown) head.add(crown); head.add(h.build(true, fuzz)); if (lids) head.add(lids); if (pupils) head.add(pupils); head.position.set(0, cut, -hz); body.add(head);
 
     // limbs
     const slv = L.sleeve || L.top, hand = L.robot ? '#c8d2d0' : L.glove || L.skin, hk = L.robot ? 'metal' : F;
@@ -349,8 +356,9 @@ const Art = (() => {
     // stuffing that pops out when they get hurt, and the tape that puts it back. It is on their back, where you can see it.
     const st = new Kit(); [[-.2, .86, .13], [-.27, .78, .1], [-.13, .8, .1], [-.21, .72, .08]].forEach(([x, y, r]) => st.add(G.ball(r, 10, 8), '#fffaf0', [x, y, bz * .98], [0, 0, 0], 1, 'plush')); const stuffing = st.build(true, fuzz); stuffing.visible = false; body.add(stuffing);
     const tp = new Kit(); for (const r of [.6, -.6]) tp.add(G.box(.36, .11, .03, .01), '#c2c0ba', [-.2, .8, bz * 1.12], [.05, .3, r], 1, 'gloss'); const taped = tp.build(); taped.visible = false; body.add(taped);
-    const furs = [], fine = [], soft = new Set([MAT.felt, MAT.hair]); root.traverse(o => { if (o.userData.fur != null) furs.push(o); else if (o.isMesh) { if (!soft.has(o.material) && !(L.robot && o.material === MAT.gloss) && o.material !== MAT.plush && !(L.hat === 'sun' && o.material === MAT.junk && o.geometry.attributes.position.count > 2500)) o.castShadow = false; if (o.material === MAT.junk && o.geometry.attributes.position.count < 2500 || o.material === MAT.metal) fine.push(o); } });
-    return { root, body, head, arms, legs, stuffing, taped, lids, pupils, furs, fine, px: pupils ? pupils.position.clone() : null, look: L };
+    for (const g of [...legs, crown]) if (g) g.traverse(o => { o.userData.keep = 1; }); // shoes and crowns can be seen from across the lot
+    const furs = [], fine = [], soft = new Set([MAT.felt, MAT.hair]); root.traverse(o => { if (o.userData.fur != null) furs.push(o); else if (o.isMesh) { if (!soft.has(o.material) && !(L.robot && o.material === MAT.gloss) && o.material !== MAT.plush && !(L.hat === 'sun' && o.material === MAT.junk && o.geometry.attributes.position.count > 2500)) o.castShadow = false; if (!o.userData.keep && (o.material === MAT.junk && o.geometry.attributes.position.count < 2500 || o.material === MAT.metal)) fine.push(o); } });
+    return { root, body, head, topper: crown, arms, legs, stuffing, taped, lids, pupils, furs, fine, px: pupils ? pupils.position.clone() : null, look: L };
   }
 
   const LOOKS = {
@@ -391,7 +399,7 @@ const Art = (() => {
     k.add(G.ball(.36, 16, 12), c, [0, .42, -.1], [0, 0, 0], [.95, .85, 1.35], F);
     k.add(G.ball(.2, 10, 8), br, [.16, .56, -.3], [0, 0, 0], [1, .8, 1.2], F);
     for (const x of [-.2, .2]) for (const z of [-.4, .22]) k.add(G.cap(.09, .14), c, [x, .15, z], [0, 0, 0], 1, F);
-    k.add(G.torus(.27, .04, 18), '#d8322c', [0, .56, .26], [.5, 0, 0], 1, F);
+    k.add(G.torus(.29, .045, 26), '#d8322c', [0, .545, .17], [-.6, 0, 0], 1, F).add(G.cyl(.05, .05, .02, 14), '#ffd23c', [0, .29, .375], [1.2, 0, 0], 1, 'metal');
     g.add(k.build(true, 1));
     const h = new Kit();
     h.add(G.ball(.34, 16, 12), c, [0, 0, 0], [0, 0, 0], [1.1, .92, .95], F);

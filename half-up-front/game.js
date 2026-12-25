@@ -65,7 +65,7 @@ const HUF = (() => {
   // jobs finished, ever: this is what gets people hired
   const career = add => { let c = career.mem; if (!c) try { c = JSON.parse(localStorage.getItem('halfupfront.career')); } catch (e) { } if (!isObj(c)) c = { jobs: (store.get() || { i: 0 }).i || 0 }; if (!career.ok) { career.ok = 1; c.jobs = num(c.jobs, 0); c.wallet = num(c.wallet, 0); c.hats = (Array.isArray(c.hats) ? c.hats : []).filter(h => HATS[h]); const w = isObj(c.wear) ? c.wear : {}; c.wear = {}; for (const k in w) if (HERO[k] && HATS[w[k]]) c.wear[k] = w[k]; if (!MOODS[c.mood]) delete c.mood; if (!isObj(c.wins)) c.wins = {}; keep(c); } c.wallet = c.wallet || 0; c.hats = c.hats || []; c.wear = c.wear || {}; if (add) { c.jobs += add; keep(c); } return c; };
   const keep = c => { try { localStorage.setItem('halfupfront.career', JSON.stringify(c)); } catch (e) { career.mem = c; } };
-  function dress1(c) { const p = c.pup, id = career().wear[c.key]; if (p.hatId === id) return; if (p.hatM) p.head.remove(p.hatM); p.hatId = id; p.hatM = null; if (id && HATS[id]) { p.hatM = FX.hat(id); p.hatM.position.set(0, (CROWN[c.key] || 1.85) - 1.13, .28); p.head.add(p.hatM); } }
+  function dress1(c) { const p = c.pup, id = career().wear[c.key]; if (p.hatId === id) return; if (p.hatM) p.head.remove(p.hatM); p.hatId = id; p.hatM = null; if (id && HATS[id]) { p.hatM = FX.hat(id); p.hatM.position.set(0, (CROWN[c.key] || 1.85) - 1.13 + (HATS[id].up || 0), .28); p.head.add(p.hatM); } if (p.topper) p.topper.visible = !p.hatM; }
   const newRun = (season = 1) => ({ season, i: 0, bank: 60, strikes: 0, pile: [], ups: [], pocket: {}, stat: { served: 0, placed: 0, bonk: 0, thrown: 0, tape: 0 }, per: {}, paid: 0 });
   const has = id => run && run.ups.includes(id);
   const tally = (c, k, n = 1) => { if (!run) return; run.stat[k] = (run.stat[k] || 0) + n; if (c && c.key) { const p = run.per[c.key] = run.per[c.key] || {}; p[k] = (p[k] || 0) + n; } };
@@ -143,6 +143,8 @@ const HUF = (() => {
   }
   const unstow = p => { if (p.cell != null) { S.cells[p.cell] = null; p.cell = null; } };
   function grab(c, p) { unstow(p); p.state = 'held'; p.by = c; p.prog = 0; c.carry.push(p); Sound.fx('grab'); if (isHuman(c)) Input.buzz(c.src, .08, 45, .3); if (isHuman(c) && !S.seen[p.kind]) { S.seen[p.kind] = 1; float(p.x, 2, p.z, p.K.n + ': ' + p.K.trait, '#fff'); } }
+  // how tall and how deep a piece is, measured once
+  const v3b = new T.Box3(), sizeOf = p => { if (p.size) return p.size; const o = p.obj.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); v3b.setFromObject(o); return p.size = { h: Math.max(.3, v3b.max.y), d: Math.max(.1, v3b.max.z - v3b.min.z), z: (v3b.max.z + v3b.min.z) / 2 }; };
   function dropAll(c, thrown) {
     for (const p of c.carry) {
       p.by = null; const a = R(0, 6.28), d = thrown ? R(.5, 1.3) : .7, x = clamp(c.x + (thrown ? Math.sin(a) * d : Math.sin(c.face) * d), -9.9, 9.9), z = clamp(c.z + (thrown ? Math.cos(a) * d : Math.cos(c.face) * d), -2.9, 5);
@@ -314,7 +316,9 @@ const HUF = (() => {
     } else if (p.state === 'tip') {
       p.tip += dt * 1.9; const k = Math.min(1, p.tip); rx = k * k * 1.5 * p.tipDir; s = 1; b.position.set(0, .1 * k, 0); if (p.tip >= 1) land(p);
     } else if (p.state === 'held') {
-      const c = p.by, i = c.carry.indexOf(p); s = .5; p.x = c.x; p.z = c.z; p.ry = c.face; y = .92 + i * .3 + Math.abs(Math.sin(c.walk)) * .07; b.position.set(0, 0, 0); rx = -1.22; rz = Math.sin(c.walk) * .06; b.position.z = p.fix ? .72 : 1.08;
+      const c = p.by, M = sizeOf(p), grip = q => { const m = sizeOf(q); return q.fix ? Math.min(.5, .72 / m.h) : Math.min(.5, 1 / m.h); }; let up = 0; for (const q of c.carry) { if (q === p) break; up += q.fix ? sizeOf(q).h * grip(q) : sizeOf(q).d * grip(q) + .05; }
+      // panels go out flat, boxes stand up, and the near edge stays an inch off the shirt
+      s = grip(p); p.x = c.x; p.z = c.z; p.ry = c.face; y = (p.fix ? .62 : .84) + up + Math.abs(Math.sin(c.walk)) * .07; const chest = .46 * (c.pup.look && c.pup.look.fat || 1); rx = p.fix ? -.06 : -1.5; rz = Math.sin(c.walk) * .05; b.position.set(0, 0, p.fix ? chest + M.d * s / 2 - M.z * s : chest + M.h * s + .02);
     } else if (p.state === 'fly') { fly(p, dt); if (p.state !== 'fly') return; s = .5; b.position.set(0, 0, 0); rx = -1.2 - p.tumble; }
     else { b.position.set(0, .14, .45); rx = -1.05; s = .5; }
     const q = 1 - Math.pow(.0001, dt); p.s = lerp(p.s, s, q); const pop = 1 + Math.sin(p.pop * Math.PI) * .16;
@@ -622,7 +626,7 @@ const HUF = (() => {
       if (f.t <= 0) { world.remove(f.m); S.phone = null; S.brick.panic = 6; say(S.brick, 'BRO SHE LEFT A VOICEMAIL', 2); Sound.fx('no'); }
     } else {
       const c = f.by; if (f.t <= 0 || c.stun > 0) { world.remove(f.m); c.phone = null; if (f.t <= 0) { say(c, any(SAY.won), 2); const v = 25; bill(c.x, c.z + .6, v); float(c.x, 2.5, c.z, "Brick owes you", '#8affa0'); tally(c, 'calls'); } S.phone = null; return; }
-      f.m.position.set(c.x + Math.cos(c.face) * .48, 1.15, c.z - Math.sin(c.face) * .48); f.m.rotation.set(0, c.face, -.2); if (Math.random() < dt * .8) say(c, any(['Uh huh.', 'Mhm.', 'No, he\'s right here.', 'You\'re right.', 'He said WHAT?']), .7);
+      f.m.position.set(c.x + Math.cos(c.face) * .64 + Math.sin(c.face) * .3, 1.04, c.z - Math.sin(c.face) * .64 + Math.cos(c.face) * .3); f.m.rotation.set(0, c.face, -.2); if (Math.random() < dt * .8) say(c, any(['Uh huh.', 'Mhm.', 'No, he\'s right here.', 'You\'re right.', 'He said WHAT?']), .7);
     }
   }
 
@@ -838,15 +842,15 @@ const HUF = (() => {
     B.position.y = Math.abs(w) * .1 * go; B.rotation.z = w * .09 * go; B.rotation.x = go * .1; ll.rotation.set(w * .95 * go, 0, 0); rl.rotation.set(-w * .95 * go, 0, 0);
     la.rotation.set(-w * .9 * go, 0, -.28 - go * .25 - Math.abs(Math.sin(t * 2)) * .05); ra.rotation.set(w * .9 * go, 0, .28 + go * .25 + Math.abs(Math.sin(t * 2)) * .05);
     if (a.throwT > 0) { a.throwT -= dt * 5; la.rotation.set(-1.9, 0, .1); ra.rotation.set(-1.9, 0, -.1); B.rotation.x = .3; }
-    else if (a.slap > 0) { ra.rotation.set(-2.5, 0, -.1); B.rotation.x = .16; }
-    else if (a.five > 0 || a.wave > 0) { ra.rotation.set(-2.75, 0, .1 + Math.sin(t * 9) * .12); B.position.y += .05; }
-    else if (a.dog) { la.rotation.set(-2.85, 0, .22); ra.rotation.set(-2.85, 0, -.22); }
+    else if (a.slap > 0) { ra.rotation.set(-2.15, 0, .12); B.rotation.x = .16; }
+    else if (a.five > 0 || a.wave > 0) { ra.rotation.set(-2.7, 0, .62 + Math.sin(t * 9) * .12); B.position.y += .05; }
+    else if (a.dog) { la.rotation.set(-2.85, 0, -.5); ra.rotation.set(-2.85, 0, .5); }
     else if (a.carry && a.carry.length) { la.rotation.set(-1.32, 0, .1); ra.rotation.set(-1.32, 0, -.1); B.rotation.x = -.1; }
-    else if (a.plates > 0) { la.rotation.set(-1.5, 0, .1); ra.rotation.set(-1.5, 0, -.1); }
+    else if (a.plates > 0) { la.rotation.set(-1.15, 0, .2); ra.rotation.set(-1.15, 0, -.2); }
     else if (a.st === 'soak') { la.rotation.set(-.3, 0, -1.5); ra.rotation.set(-.3, 0, 1.5); B.rotation.x = -.15; }
-    else if (a.phone) { ra.rotation.set(-2.3, 0, -.5); B.rotation.z = .1; }
-    else if (a.work > 0) { la.rotation.set(-1.5 + Math.sin(t * 22) * .7, 0, .2); ra.rotation.set(-1.5 - Math.sin(t * 22) * .7, 0, -.2); B.rotation.x = .18; }
-    else if (a.brace > 0) { la.rotation.set(-2.9, 0, -.5); ra.rotation.set(-2.9, 0, .5); }
+    else if (a.phone) { ra.rotation.set(-2.3, 0, .42); B.rotation.z = .1; }
+    else if (a.work > 0) { la.rotation.set(-1.15 + Math.sin(t * 22) * .5, 0, .16); ra.rotation.set(-1.15 - Math.sin(t * 22) * .5, 0, -.16); B.rotation.x = .18; }
+    else if (a.brace > 0) { la.rotation.set(-2.9, 0, -.62); ra.rotation.set(-2.9, 0, .62); }
     else if (a.point > 0) ra.rotation.set(-1.55, 0, .1);
     else if (a.panic > 0 || a.st === 'panic') { la.rotation.set(-2.7 + Math.sin(t * 20) * .4, 0, -.4); ra.rotation.set(-2.7 - Math.sin(t * 20) * .4, 0, .4); }
     else if (a.st === 'queue' && a.pat < a.patMax * .4) { B.position.x = Math.sin(t * 16) * .03; la.rotation.set(-.5, 0, .9); ra.rotation.set(-.5, 0, -.9); }
@@ -1008,7 +1012,7 @@ const HUF = (() => {
     const st = World.studio.visible, hl = crew.map(c => c.halo && c.halo.visible); World.studio.visible = false; crew.forEach(c => { if (c.halo) c.halo.visible = false; }); Post.render(scene, [lens], S.time, true); S.bestStill = f.score; S.photo = { src: print(480, 360, .84), cap: any(STILLS[f.kind]), biz: S.biz.name, kind: f.kind }; for (const c of gone) c.pup.root.visible = true; if (turn) turn.rotation.y = ry0; World.studio.visible = st; crew.forEach((c, i) => { if (c.halo) c.halo.visible = hl[i]; });
   }
   // photo mode: time stops, everybody poses
-  const POSES = [[-.2, -.35, -.2, .35, 0, -.5], [-2.8, -.5, -2.8, .5, -.45, -1.1], [-1.5, .5, -1.5, -.5, -.1, -.2], [-2.9, -.2, -.3, .9, -.3, -.6], [-.4, -1.3, -.4, 1.3, .12, .25], [-1.2, .9, -2.7, .3, -.2, -1.1]];
+  const POSES = [[-.2, -.35, -.2, .35, 0, -.5], [-2.8, -.5, -2.8, .5, -.45, -1.1], [-1.5, .5, -1.5, -.5, -.1, -.2], [-2.9, -.58, -.3, .9, -.3, -.6], [-.4, -1.3, -.4, 1.3, .12, .25], [-1.05, .7, -2.7, .6, -.2, -1.1]];
   const strike = () => { const a = opts.photo; if (!a) return; crew.forEach((c, i) => { const p = c.pup, q = POSES[(lens.pose + (c === a.me ? 0 : i * 2 + 1)) % POSES.length]; if (c !== a.me && D(c, a.me) > 7) return; p.arms[0].rotation.set(q[0], 0, q[1]); p.arms[1].rotation.set(q[2], 0, q[3]); p.head.rotation.x = q[4]; if (p.lids) p.lids.rotation.x = q[5]; p.legs.forEach(l => l.rotation.set(0, 0, 0)); p.body.rotation.set(0, 0, 0); p.body.position.set(0, 0, 0); const q0 = p.root.position, m0 = a.me.pup.root.position; p.root.rotation.y = c === a.me ? a.yaw : Math.atan2(m0.x + Math.sin(a.yaw) * a.d - q0.x, m0.z + Math.cos(a.yaw) * a.d - q0.z); }); };
   const unhide = a => { if (a) { a.gone.forEach(m => m.visible = true); a.gone = []; } };
   function photoMode(on, star) { if (!on) { unhide(opts.photo); opts.photo = null; for (const c of [...crew, ...S.cust, S.brick]) if (!(c.away > 0)) c.pup.root.visible = true; if (S.mark) S.mark.m.visible = true; for (const k in chase) chase[k].fresh = true; return; } const me = crew.find(c => c.src === (star || 'p1')) || crew.find(c => c.src === 'p1') || crew[0]; opts.photo = { gone: [], me, yaw: (me.yaw || 0) + .35, up: .5, d: 4.4, y: 1.25 }; lens.pose = 0; strike(); }
@@ -1051,7 +1055,7 @@ const HUF = (() => {
   }
   let envI = -1, tock = 9, shT = 0; // shadows move at 30 a second, which nobody has ever noticed
   // plates ride on whoever is holding them
-  function plates() { for (const c of crew) { const n = c.plates || 0; c.pl = c.pl || []; while (c.pl.length < n) { const m = Art.plate(); m.position.set(0, .98 + c.pl.length * .17, .62); c.pup.body.add(m); c.pl.push(m); } while (c.pl.length > n) c.pup.body.remove(c.pl.pop()); } }
+  function plates() { for (const c of crew) { const n = c.plates || 0, pl = c.pup.pl = c.pup.pl || []; /* they belong to the puppet, so they cannot outlive the shift */ while (pl.length < n) { const m = Art.plate(); m.position.set(0, .8 + pl.length * .135, .6); c.pup.body.add(m); pl.push(m); } while (pl.length > n) c.pup.body.remove(pl.pop()); } }
 
   // ---------- what gets written on top, once per player ----------
   const FONT = '"Bagel Fat One",Impact,sans-serif', HAND = '"Grandstander","Comic Sans MS",cursive';
