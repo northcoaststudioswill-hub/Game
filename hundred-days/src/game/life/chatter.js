@@ -106,13 +106,14 @@ export class Chatter {
 
   /** The words follow the head, kept off the edges of the screen and off each other. */
   _draw(dt) {
-    const cam = this.G.camera, W = innerWidth, H = innerHeight; let prev = null;
+    const cam = this.G.camera, W = innerWidth, H = innerHeight, news = this.G.ui?.notices.box; let prev = null;
     for (const q of this.tags) {
       if (!q.c) continue; const c = q.c; q.t -= dt; c.saying = q.t;
       c.body.headPos(v); const d = v.distanceTo(cam.position); v.y += c.body.char.M.headH * 1.25 + 0.06; v.project(cam);
       const on = q.t > 0 && c.awake && v.z < 1 && Math.abs(v.x) < 1.02 && v.y < 1.1 && v.y > -1 && d < q.far;
       if (!q.w || q.size !== W) { q.size = W; const r = q.el.getBoundingClientRect(); q.w = r.width || 1; q.h = r.height || 1; }
       let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; const h2 = q.w / 2 + 8; x = Math.max(h2, Math.min(W - h2, x)); y = Math.max(q.h + 70, y); if (q.own) { const k = H > W ? W / 390 : Math.min(1.6, H / 390); y = Math.min(H * (H > W ? 0.6 : 0.68), y); if (H > W) y = Math.max(210 * k + q.h * 0.5, y); else if (y - q.h < 150 * k) x = Math.max(Math.min(x, W - 200 * k - q.w / 2), Math.min(W / 2, 300 * k + q.w / 2)); } // clear of the thumbs, the prompt, the news and the clock
+      if (news && x - q.w / 2 < news.right + 6 && y - q.h - 8 < news.bottom + 6) y = Math.min(H * 0.7, news.bottom + q.h + 14); // under the news, not behind it
       if (prev && Math.abs(prev.x - x) < (prev.w + q.w) / 2 && Math.abs(prev.y - y) < q.h + 6) y = prev.y - prev.h - 8;
       if (on) { q.el.style.transform = `translate(${(x - q.w / 2).toFixed(1)}px,${(y - q.h - 8).toFixed(1)}px) scale(${Math.max(0.9, Math.min(1, 1.15 - d * 0.02)).toFixed(3)})`; prev = { x, y, w: q.w, h: q.h }; }
       if (q.on !== on) { q.on = on; q.el.classList.toggle('on', on); }

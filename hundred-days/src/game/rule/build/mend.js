@@ -100,7 +100,8 @@ export function mend(T, { stage, last, only }) {
   { const b = B['Tallow House'], p = at(b, -2.9, 0, 0.95); out.push({ id: 'hoist', x: p[0], z: p[2], reach: 2, y: 3, solid: [[p[0], p[2], 0.3]], climbs: [{ id: 'hoist', kind: 'lift', pts: [vec(at(b, -2.9, 0.1, 0.95)), vec(at(b, -2.9, 6.75, 0.95))], yaw: b.yaw + PI }] }); }
 
   /* ---------------- the steps are shut while they're working ---------------- */
-  out.push({ id: 'hurdles', x: 0, z: 0, reach: 4, draw: (k) => { for (const deg of [22.5, 157.5, 202.5, 247.5, -22.5, 292.5]) { const p = polar(deg, 3.62); k.at(p.x, 0, p.z, Math.atan2(p.x, p.z), () => { for (const s of [-1, 1]) timber(k, [s * 0.62, 0, 0.16], [s * 0.62, 0.95, 0], 0.055, RAW); for (const y of [0.45, 0.78]) { k.use(y > 0.6 ? paint(C.teal, 0.6) : PINE); k.box(0, y, 0.05, 1.5, 0.13, 0.03, 'lrtbfk'); } }); } }, solid: [] });
+  const HURDLES = [22.5, 157.5, 202.5, 247.5, -22.5, 292.5].map((deg) => polar(deg, 3.62)); // they stop her, and she can hop them
+  out.push({ id: 'hurdles', x: 0, z: 0, reach: 4, draw: (k) => { for (const p of HURDLES) { k.at(p.x, 0, p.z, Math.atan2(p.x, p.z), () => { for (const s of [-1, 1]) timber(k, [s * 0.62, 0, 0.16], [s * 0.62, 0.95, 0], 0.055, RAW); for (const y of [0.45, 0.78]) { k.use(y > 0.6 ? paint(C.teal, 0.6) : PINE); k.box(0, y, 0.05, 1.5, 0.13, 0.03, 'lrtbfk'); } }); } }, solid: HURDLES.flatMap((p) => { const a = Math.atan2(p.x, p.z); return [-0.6, -0.2, 0.2, 0.6].map((o) => [p.x + Math.cos(a) * o, p.z - Math.sin(a) * o, 0.14]); }), low: HURDLES.map((p) => [p.x, p.z, Math.atan2(p.x, p.z), 0.75, 0.1, 0.85]) });
 
   /* ---------------- the streets, and over the canal ---------------- */
   out.push({ id: 'streets', x: 0, z: 0, reach: 40, draw: (k, T2) => {

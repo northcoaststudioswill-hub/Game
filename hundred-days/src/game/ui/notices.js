@@ -32,6 +32,8 @@ export class Notices {
     if (this.queue.length > 5) this.queue.splice(0, this.queue.length - 5);
     if (!this.now && this.gap <= 0) this._show(this.queue.shift());
   }
+  /** Where the news is on the screen, for whatever has to keep clear of it (or null). */
+  get box() { if (!this.now || !this.el.classList.contains('on')) return null; const k = `${this.now}|${innerWidth}x${innerHeight}`; if (this.boxK !== k) { const r = (this.el.querySelector('div') || this.el).getBoundingClientRect(); if (!r.height) return null; this.boxK = k; this.boxR = { right: r.right, bottom: r.bottom }; } return this.boxR; }
   _html(t) { const h = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;(\/?[bi])>/g, '<$1>'); return /\{\w+\}/.test(h) ? this.game.input.say(h) : h; }
   _show(t) {
     const [icon, page] = this.about?.get(t) || ['bubble', null]; const grave = !!this.grave?.has(t); this.now = t; this.left = this.full = grave ? Math.max(9, read(t) * 1.3) : read(t); this.gap = 0; this.el.classList.toggle('grave', grave); if (grave) { this.game.sound?.fx?.('mend', { gain: 0.34, rate: 0.5, pri: 3 }); this.game.rumble?.(0.5, 0.3, 320); }
