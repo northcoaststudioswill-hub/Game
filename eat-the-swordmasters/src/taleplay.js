@@ -8,7 +8,7 @@ import './talescenes.js';
 import { homes } from './shoretalk.js';
 import { MASTERS, TECHS, LESSONS, HUNTER } from './data.js';
 import { plainBody, match } from './ring.js';
-import { zoomed } from './options.js';
+import { zoomed } from './zoomed.js';
 const { min, max, hypot } = Math;
 const $ = (id) => document.getElementById(id);
 export class Story {

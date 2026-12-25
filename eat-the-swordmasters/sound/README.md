@@ -208,7 +208,7 @@ Your cut lands, with heavier swords. 0.6 seconds, 6 different ones.
 > A heavy steel sword chops deep and stops. A crack at the very start, a thick low thud, a short dark ring of the blade. Close, dry, single sound, no music, no voices, no echo.
 
 `cut_thin-1.mp3` to `cut_thin-6.mp3`  
-Your cut lands, with Heron's Needle. 0.6 seconds, 6 different ones.
+Your cut lands, with Heron’s Needle. 0.6 seconds, 6 different ones.
 
 > A long thin rapier punches a small exact hole. A needle-sharp click at the start, then a high thin singing of the blade. Close, dry, single sound, no music, no voices, no echo.
 

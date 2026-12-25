@@ -1,4 +1,4 @@
-// Things that were wrong once. Each of these fails without what was done about it. PART=rules,said,asked,window,looks,sizes,words,files
+// Things that were wrong once. Each of these fails without what was done about it. PART=rules,said,asked,window,looks,sizes,words,files,coast
 import { launch, open, ok, done, part, until } from './lib.mjs';
 import { Sim } from '../src/sim.js';
 const b = process.env.PART === 'rules' ? null : await launch();
@@ -260,6 +260,44 @@ if (part('looks')) {
     ok(`${w}x${h}: you can be seen while an art of yours is changing`, r.pool.join() === 'reward,rest', r.pool);
   }
 } // prettier-ignore
+
+if (part('coast')) {
+  // the first way along that is open may be the third on the page, and on a short screen that was under the edge of it
+  const p = await open(b, { save: { ...SAVE, ends: { eater: 1 }, led: { ...SAVE.led, road: { n: 2, done: 1, asked: 1 } } }, viewport: { width: 740, height: 360 } }); // prettier-ignore
+  const r = await p.evaluate(() => {
+    const G = __ets,
+      out = [];
+    let third = 0;
+    G.home({ from: 'new' });
+    for (let i = 0; i < 80 && G.mode !== 'shore'; i++) adv(5, null, false);
+    G.coast.pick0 = {};
+    G.shore.up('road', 1);
+    for (let i = 0; i < 200 && G.at !== 'road'; i++) (G.panel === 'cards' && (G.tale.finish(), document.querySelector('#card-b').click()), adv(5, null, false)); // prettier-ignore
+    // the page is drawn again with each of them in turn as the first that is open
+    const d = G.menu.S.road,
+      was = d.body;
+    for (let n = 0; n < 4; n++) {
+      let f = null;
+      d.body = (box, ...a) => {
+        was.call(d, box, ...a);
+        const L = [...box.querySelectorAll('.way')];
+        L.forEach((q, i) =>
+          i === n ? ((f = q), (q.dataset.first = 1)) : (q.classList.add('no'), (q.disabled = true), delete q.dataset.first),
+        );
+      };
+      G.menu.top.y = 0;
+      G.menu.top.k = null;
+      G.menu.draw(true); // as if it had just been opened
+      if (!f) break;
+      third = n;
+      const q = f.getBoundingClientRect();
+      if (q.bottom > document.querySelector('#mn-f').getBoundingClientRect().top + 1) out.push([n, Math.round(q.bottom)]);
+    }
+    d.body = was;
+    return { at: G.at, third, out };
+  });
+  ok('the first way along that is open is on the screen', r.at === 'road' && r.third > 0 && !r.out.length, r);
+}
 
 if (part('sizes')) {
   // a big window makes the words bigger, but there has to be room for all of them. And somebody with a name is not to be behind it

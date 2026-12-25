@@ -12,7 +12,7 @@ import { AIRS } from './world.js';
 import * as T from './shoretalk.js';
 import { batch, unbatch } from './batch.js';
 import { pace, sound, hush } from './babble.js';
-import { zoomed } from './options.js';
+import { zoomed } from './zoomed.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs } = Math;
 const $ = (id) => document.getElementById(id);
 const DT = 1 / 60,

@@ -176,6 +176,7 @@ export class Menu {
     this.was = null;
     const f = (t.k && box.querySelector(`[data-k="${CSS_(t.k)}"]`)) || this.first() || on; // with nothing on it to press, the name of the page
     if (this.c.I.device !== 'touch' && f) f.focus({ preventScroll: true });
+    if (d.near && f && !t.y) f.scrollIntoView({ block: 'nearest' }); // the first of them that can be chosen may be the third, on a short screen
     this.seen(f);
     this.fit();
   }

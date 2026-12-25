@@ -59,6 +59,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `sound/*.mp3`, if there are any, go next to the page. Ask for one with an ordinary `fetch('sound/name.mp3')`, and be ready for it to fail: a page opened from a disk cannot. In `release/to open` the same fetch is answered from script files, and `release/to host` keeps them for playing offline. Names are letters, digits, `-` and `_`. The credits mention what made them only when they are there
 - `tools/pack.mjs` makes `release/`; `tools/store.mjs icons|cover|shots|trailer|page` has the game take its own pictures (icons go in `art/`, which is committed)
 - `src/padread.js`, `src/padways.js`, `src/menupad.js`: a pad. What it says made into what it means (triggers, sticks that drift, pads that do not say where anything is, being shown); the ready-made ways to hold one; its part of the Controls page, `padteach`, and `padgone` for when it goes away in the middle of a fight
+- `src/zoomed.js`: how much bigger something is drawn than it thinks it is
 - `src/files.js`: giving somebody a file, by way of the page around this one if it does that (`claude.use('downloads')`), and saying so if it does not
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 - `src/widedata.js`: the longer climb's tables: five swords, eleven small ones, thirteen growths and what they fuse into. `src/widerun.js` how many rooms a floor has (`rooms(run, floor)`, the only place that says), and what is in them
