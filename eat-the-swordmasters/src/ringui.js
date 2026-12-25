@@ -119,7 +119,7 @@ export class Panels {
     m.add('rg', {
       name: 'The ring',
       tabs: () => [['duel', 'Duel'], ['trials', 'Trials'], ['table', 'The long table'], ['two', 'Two people']].filter(([k]) => k === 'duel' || this.R.has(k)).map(([id, name]) => ({ id, name })),
-      field: 'sun', leaf: (tab) => (tab === 'table' ? 'slim' : 'half'), out, view: (k, tab) => this['view_' + tab](k),
+      field: 'sun', leaf: (tab) => (tab === 'table' && innerHeight > 480 ? 'slim' : 'half'), out, view: (k, tab) => this['view_' + tab](k),
       body: page('rg', (b, tab) => {
         this.tab = tab;
         this.R.via = tab === 'table' ? 'longtable' : 'ring';

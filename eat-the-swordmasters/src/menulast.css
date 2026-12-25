@@ -834,6 +834,13 @@
   .lastring {
     gap: 9px;
   }
+  .lasttris .mrow b {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .lasttris .mks {
+    padding: 0;
+  }
   #rg .mtile {
     min-height: 66px;
     font-size: 13px;
