@@ -32,7 +32,7 @@ export class TitleScene {
   /** Every frame, before anybody looks at where she is. If she has been put somewhere meanwhile (a new life, a loaded day), that is where she goes back to. */
   stage() {
     const P = this.G.player, B = P.body, s = this.spot();
-    if (!this.on || B.pos.distanceToSquared(this.p) > 1e-4) {
+    if (!this.on || B.pos.distanceToSquared(this.p) > 4) { // (a breath off it isn't somewhere else: taken for it, the roof would be her home)
       const A = B.anim; this.home = { pos: B.pos.clone(), yaw: B.yaw, clip: A.base?.name || 'idle' }; this.on = true; P.move.reset(); B.overlay(null, 0); B.play('idle', { fade: 0 }); this.p.set(s.x, s.y, s.z);
     }
     P.move.aloft = true; B.pos.copy(this.p); B.yaw = Math.atan2(-S, -K) + this.shot.turn; const t = this.t, g = 0.62 + 0.24 * Math.sin(t * 0.9) + 0.14 * Math.sin(t * 2.3 + 1);
@@ -40,7 +40,7 @@ export class TitleScene {
     (B.anim.hangings.breeze ||= new THREE.Vector3()).set(S, 0.1, K).multiplyScalar(6.5 * g).addScaledVector(V.set(K, 0, -S), 5 * g);
   }
   leave() {
-    if (!this.on) return; this.on = false; const P = this.G.player, B = P.body, h = this.home; P.move.reset(); B.anim.hangings.breeze = null; if (B.pos.distanceToSquared(this.p) < 1e-4 && h) { B.pos.copy(h.pos); B.yaw = h.yaw; B.play(h.clip, { fade: 0 }); }
+    if (!this.on) return; this.on = false; const P = this.G.player, B = P.body, h = this.home; P.move.reset(); B.anim.hangings.breeze = null; if (B.pos.distanceToSquared(this.p) < 4 && h) { B.pos.copy(h.pos); B.yaw = h.yaw; B.play(h.clip, { fade: 0 }); }
     this.G.cam.cur = null;
   }
 

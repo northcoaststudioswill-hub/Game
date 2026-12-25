@@ -99,10 +99,14 @@ export const Scale = {
       if (Math.abs(side) > 0.55) { this.did('kick'); this.sfx('kick'); const a = this.yaw + (side > 0 ? -1 : 1) * 1.25, q = this._aim(a, 4, 4.4 * this.k); this._launch(q ? { ...q, quiet: true, clip: 'kick' } : { yaw: a, v: 3.6, vy: 4.2 * this.k, quiet: true, clip: 'kick' }); return; } // off the end of the house
       this.sfx('rub', 0.5); return;
     }
-    if (w.still < 0.03 || (Math.abs(into) < 0.3 && Math.abs(side) < 0.3)) { w.drift = 0; return; }
+    if (w.still < 0.03 || (Math.abs(into) < 0.3 && Math.abs(side) < 0.3)) { w.drift = 0; w.down = 0; return; }
     if (Math.abs(into) > 0.45 && Math.abs(into) > Math.abs(side) * 0.6) {
       const c = this._next(Math.abs(side) > 0.35 ? side : 0, Math.sign(into), false); if (c && (into > 0 || c.h.y - HANG > this.F.base(p.x, p.z) - 0.25)) { this._go(c, input.run ? 0.86 : 1); return; }
-      if (into < 0) { const g = this.F.floor(p.x + f.nx * 0.25, p.z + f.nz * 0.25, p.y); if (p.y - g < 2.7) { this._offFront(); return; } }
+      if (into < 0) { // down: a drop, if it's short; along to where there's something under her; and if there's nothing at all, she lets go
+        const g = this.F.floor(p.x + f.nx * 0.25, p.z + f.nz * 0.25, p.y), drop = p.y - g; if (drop < 2.9) { this._offFront(); return; }
+        let to = 0, best = 9; for (const h of f.holds) { const dy = h.y - w.h.y; if (dy > -0.28 || dy < -2.6 || h.y - HANG < g - 0.25) continue; const v = this._along1(h, w.u) - w.u; if (Math.abs(v) < best) { best = Math.abs(v); to = Math.sign(v); } }
+        w.down = (w.down || 0) + dt; if ((to && this._shimmy(to, dt)) || w.down < 0.45) return; this._offFront(); return;
+      }
       if (into > 0 && w.drift) this._shimmy(w.drift, dt); return;
     }
     if (Math.abs(side) > 0.35 && !this._shimmy(Math.sign(side), dt)) { const c = this._next(Math.sign(side), 0, false); if (c) this._go(c, 1); }
