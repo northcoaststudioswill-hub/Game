@@ -48,7 +48,9 @@ const on = (S, e) => S.hardH > 0 && (!e || (e.master && !e.guest)),
   nine = (S, e) => on(S, e) && SEATS.some((s) => s.includes(e.k));
 export function meet(S, e) {
   if (!nine(S, e)) return;
-  e.hp = e.max *= 1 + S.hardH * (PRESS.hp + PRESS.low * Math.max(0, 1 - S.floor / 3));
+  // whoever keeps this far off is a long time catching as it is
+  const far = e.d.keep > 5 ? 0.5 : 1;
+  e.hp = e.max *= 1 + S.hardH * far * (PRESS.hp + PRESS.low * Math.max(0, 1 - S.floor / 3));
   e.postMax *= 1 + PRESS.post * S.hardH;
 }
 export const sooner = (S) => (S.hardH > 0 ? PRESS.early * S.hardH : 0);
