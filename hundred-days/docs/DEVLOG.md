@@ -108,6 +108,7 @@ the houses themselves, by whatever sticks out of them. `PARKOUR.md` has how; `to
 - **Mended:** hanging on a wall with nothing under her there was no way down (found by the test lives); once in a while a new game began on the title's roof.
 - **Length:** four whole lives by the average pad player, who fetches five to ten of the letters: 90, 91, 94 and 96 minutes. The page that asks how the days between will go says what each way comes to
   three times, and then only its name (the pad player's clock doesn't count that).
+- **Known:** in the upright menu check a tap on “The controller”, a tenth of a second after the page is scrolled, is now and then ignored (playtest 11 does it as well).
 - **Not checked:** a real phone, a real pad, by ear.
 
 ---
