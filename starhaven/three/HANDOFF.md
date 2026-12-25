@@ -175,3 +175,11 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - **Chapter 4:** the Night of Glass and the Lamplighter.
 - **Phones:** lines go on only by a tap (`U.touch` in `ui.js`); `tests/phone.js` holds a phone both ways round. Wide ground and crowds of one thing are cut up by place so what is behind her is not drawn (`G.tiles`, `G.cells` in `gfx.js`; the bay fell from about a million triangles to half that). More pieces means more draws: worth it for the bay's pines, not for the village's.
 - **Sound and music:** waiting on ElevenLabs credits. Samples go to the user first, then the full set.
+
+## How it stays quick (read before adding a place or a chapter)
+- **Each part opens on a fresh page.** `main.js` builds the village only for the parts set in it (`NEAR`). Everywhere else `S.lite` is true: no homes, pines, wolves or villagers, and `S.actors.npcs` starts empty. A new part set in Hollowmere or its wood must be added to `NEAR`. `S.unlite()` builds the village late, if it is ever needed. `tests/handoff.js` checks all of this; to run any other test without the village, set `window.SH_LITE = true` before the page loads.
+- **What she wears is guessed before she is built** (`wear` in `build()`), so she is only built once. A part that dresses her in something new should be added there. A wrong guess is only slower.
+- **Nothing is drawn under a full black fade.** `S.ui.fade(false)` draws the first picture before it lifts. While a title card is up, `S.gfx.ready()` gets the paints ready.
+- **Shadows** are refreshed every other frame on Medium and below. Parts of a person smaller than a dot of the shadow map do not cast one.
+- **People off the screen** are posed one frame in six (in a scene, one in three).
+- **build.py** takes the comments and spaces out with esbuild, through npx. `python3 build.py --plain` leaves them in, for reading line numbers.
