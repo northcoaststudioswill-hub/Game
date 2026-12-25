@@ -1,4 +1,4 @@
-// Things that were wrong once. Each of these fails without what was done about it. PART=rules,said,window,files
+// Things that were wrong once. Each of these fails without what was done about it. PART=rules,said,asked,window,looks,sizes,words,files
 import { launch, open, ok, done, part, until } from './lib.mjs';
 import { Sim } from '../src/sim.js';
 const b = process.env.PART === 'rules' ? null : await launch();
@@ -82,6 +82,54 @@ if (part('said')) {
   });
   ok('a word that was picked does not happen to somebody who has gone back', r.at === 'plcamp' && r.cut && r.mode === 'shore' && !r.on && !r.run, r); // prettier-ignore
 }
+
+if (part('asked')) {
+  // three people ask something of their own when they go down on one knee. You stop, and leave without answering. The next one is asked nothing of the kind
+  const p = await open(b, { save: { ...SAVE, ends: { school: 1, eater: 1 }, led: { ...SAVE.led, m: { reed: { ate: 1, spared: 1 } } } } }); // prettier-ignore
+  const r = await p.evaluate(() => {
+    const G = __ets,
+      $ = (q) => document.querySelector(q),
+      E = $('#ch-eat').onclick,
+      S = $('#ch-sp').onclick,
+      out = {},
+      home = () => {
+        for (let i = 0; i < 80 && !(G.mode === 'shore' && !G.panel); i++) (adv(10), $('#menu.on #b-on')?.click(), G.panel === 'talk' && G.shore.skip());
+      };
+    const ask = {
+      coast() {
+        G.shore.up('road', 1);
+        for (let i = 0; i < 60 && !G.run?.road; i++) adv(5);
+        adv(30);
+        G.menu.on && G.menu.shut(null);
+        G.sim.spawn('rest', 0, 0);
+        G.coast.kneel(G.sim.enemies.find((q) => q.k === 'rest'));
+      },
+      below() {
+        G.goto(0, 0);
+        adv(10);
+        G.sim.spawn('nobody', 0, 0);
+        G.depths.kneel(G.sim.enemies.find((q) => q.k === 'nobody'));
+      },
+    };
+    for (const k in ask) {
+      G.home({ from: 'new' });
+      home();
+      ask[k]();
+      for (let i = 0; i < 60 && G.panel !== 'choice'; i++) adv(5);
+      adv(20);
+      const asked = G.panel === 'choice' && $('#ch-eat').onclick !== E;
+      key('Escape');
+      adv(30);
+      key('Escape', 1);
+      const held = G.at;
+      leaveIt();
+      home();
+      out[k] = [asked, held, $('#ch-eat').onclick === E && $('#ch-sp').onclick === S && $('#ch-eat').firstChild.textContent === 'Eat' && !$('#ch-3:not([hidden])')]; // prettier-ignore
+    }
+    return out;
+  });
+  ok('a question that nobody answered is not asked by the next one to kneel', Object.values(r).every(([a, h, k]) => a && h === 'held' && k), r); // prettier-ignore
+} // prettier-ignore
 
 if (part('window')) {
   const p = await open(b, { save: SAVE });
@@ -167,7 +215,7 @@ if (part('looks')) {
   }
 } // prettier-ignore
 
-if (part('looks')) {
+if (part('sizes')) {
   // a big window makes the words bigger, but there has to be room for all of them. And somebody with a name is not to be behind it
   for (const [w, h] of [[1920, 1080], [2560, 1440], [768, 1024]]) {
     const p = await open(b, { save: { ...SAVE, led: { ...SAVE.led, m: { reed: { ate: 1, spared: 1 }, abbot: { ate: 1, spared: 0 }, lamp: { ate: 1, spared: 0 } }, deeds: { hunt: 9 } } }, viewport: { width: w, height: h } });
@@ -197,7 +245,7 @@ if (part('looks')) {
   }
 } // prettier-ignore
 
-if (part('looks')) {
+if (part('words')) {
   // the note in the corner of the shore goes under the name of the place, however big either of them is; and a choice is as wide as the glass
   for (const [w, h, text] of [[1920, 1080, 1], [390, 844, 1.4], [1280, 720, 1.4]]) {
     const p = await open(b, { save: { ...SAVE, opt: { ...SAVE.opt, text }, led: { ...SAVE.led, m: Object.fromEntries(['reed', 'abbot', 'cook', 'lamp'].map((k) => [k, { ate: 0, spared: 2 }])), tale: { v: 1, open: { bite: 0, student: 1 }, shut: {} }, pace: { v: 1, rooms: 40, homes: 6, all: 3, last: -1, open: { t_sand: 1 } } } }, viewport: { width: w, height: h } });

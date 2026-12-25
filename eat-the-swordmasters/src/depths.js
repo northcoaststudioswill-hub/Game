@@ -163,6 +163,7 @@ export class Depths {
     this.fire = this.chick = null;
     this.ghosts.clear();
     $('goal').className = '';
+    if (this.reset) this.reset();
   }
   master(B0) {
     const { run, sim } = this.c;
@@ -842,6 +843,7 @@ export class Depths {
           box.classList.remove('three');
           E.firstChild.textContent = 'Eat';
           S.firstChild.textContent = 'Spare';
+          this.reset = null;
         },
         third = () => {
           if (!b3.hidden) return;
@@ -871,6 +873,7 @@ export class Depths {
         third();
       };
       this.reset = reset;
+      if ($('ch-see')) $('ch-see').hidden = true;
       c.show('choice', '#ch-eat');
     }, 1300);
   }

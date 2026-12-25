@@ -588,9 +588,7 @@ export class Coast {
         was = [E.onclick, S.onclick],
         set = (went) => () => {
           if (this.x.panel() !== 'choice') return;
-          [E.onclick, S.onclick] = was;
-          E.firstChild.textContent = 'Eat';
-          S.firstChild.textContent = 'Spare';
+          this.unask();
           c.A.play('ok');
           this.end(went);
         };
@@ -598,6 +596,7 @@ export class Coast {
         [E.onclick, S.onclick] = was;
         E.firstChild.textContent = 'Eat';
         S.firstChild.textContent = 'Spare';
+        this.unask = null;
       };
       E.firstChild.textContent = T.END.go.t;
       $('ch-eat-d').textContent = T.END.go.d;
@@ -605,6 +604,7 @@ export class Coast {
       $('ch-sp-d').textContent = T.END.stay.d;
       E.onclick = set(true);
       S.onclick = set(false);
+      if ($('ch-see')) $('ch-see').hidden = true;
       c.show('choice', '#ch-sp');
       this.x.say($('ch-l'), 'rest', `“${T.END.down}”`);
     }, 1700);
@@ -776,6 +776,7 @@ export class Coast {
     }
     if (this.ch) this.ch.g.visible = false;
     this.clean();
+    if (this.unask) this.unask(); // they left without answering, and the next one to kneel asks something else
   }
   // the horse who has just been told
   gallop(shape, T0, first) {

@@ -84,7 +84,7 @@ export const inPage = (seed) => {
     if (p) return (press(any(vis(`#${p} button`))), step(10));
     if (G.mode === 'shore') {
       if (same < 2) return step(20);
-      const T = G.shore.things.filter((t) => t.use);
+      const T = G.shore.things.filter((t) => t.use && t.verb());
       if (R() < 0.35 || calm) return (G.shore.up('new'), step(10));
       const t = any(T),
         a = Math.hypot(t.x, t.z) || 1;
