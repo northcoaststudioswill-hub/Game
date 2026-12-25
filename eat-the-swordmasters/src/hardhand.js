@@ -1,41 +1,45 @@
 // The other hand. firsthand.js is for somebody who keeps falling; this is for somebody who does not. Word goes up the stair ahead of
 // you, and whoever is up there takes you a little more seriously: they do more of what they can do, not the same thing harder.
-//   hardW   0 to 1, how much of a name you have (led.hardW). A master beaten well raises it, a fall lowers it. A save without it starts
+//   hardW   0 to TOP, how much of a name you have (led.hardW). A master beaten well raises it, a fall lowers it. A save without it starts
 //           at nothing and has it back within a hunt or two
-//   hardH   0 to 1, how much of that is in this one fight (sim.hardH). Fixed before it begins and written on its tape (SIDE in replay.js)
+//   hardH   the same, how much of that is in this one fight (sim.hardH). Fixed before it begins and written on its tape (SIDE in replay.js)
 // At 0, or with no hardH at all, nothing is different: practice, trials, duels, the coast, the rush, under the step and being Pell have
 // none. Nobody is hit harder for any of it, no glint is shorter and no mark is smaller. One table, PRESS, and every use of it is below.
 import { SEATS } from './data.js';
 import { Exact as Math } from './exact.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const TOP = 1.5; // 1 is a good name. The rest is for whoever has been up the stair many times and still does not fall
 export const PRESS = {
-  haste: 0.75, // of the wait between one string and the next, off
-  join: 0.6, // chance that a master in their second lesson goes from one string straight into another
+  haste: 0.85, // of the wait between one string and the next, off
+  join: 0.75, // chance that a master in their second lesson goes from one string straight into another
   third: 0.5, // from this much on there is a third lesson, for whoever only ever needed two. In it they nearly always do
   last: 0.33, // and it begins when they have this much left
   early: 0.33, // of their health sooner, the second lesson begins
-  hp: 0.5, // more health for a master, so that there is time to see what they have
-  post: 0.4, // and a steadier stance
+  hp: 0.65, // more health for a master, so that there is time to see what they have
+  low: 0.4, // and more on top for whoever is on the first floor, which you came up from long ago. None of it by the fourth
+  post: 0.55, // and a steadier stance
   flinch: 2, // cuts fewer before somebody small stops flinching and swings back
   same: 3, // times the same answer works on a master in a row. Then the next string has one more in it, and it is the other colour
   room: 1.4, // more in each wave: a cost, as in run.js. Five of them at most, where it was four
 };
 // ------------------------------------------------------------ what is remembered
 // fell: how often it took them. took: how much it took from them in all, as a share of what they have. master: a long fight, which is the
-// only sort that says much. hunts: how many they have been on. carry: firsthand.js, and nobody makes a name while they are being helped
-export function word(w, fell, took, master, hunts = 0, carry = 0) {
-  let v = clamp(+w || 0, 0, 1);
-  if (fell) v -= 0.13 * Math.min(3, fell);
-  else if (carry < 0.2) v += (master ? 0.17 : 0.012) * clamp(1.1 - took, 0, 1);
+// only sort that says much. hunts: how many they have been on. carry: firsthand.js. down: how often they have fallen on this hunt. Nobody makes
+// a name while they are being helped, or on a day like that
+export function word(w, fell, took, master, hunts = 0, carry = 0, down = 0) {
+  let v = clamp(+w || 0, 0, TOP);
+  // so that it settles where somebody falls about once a hunt, and stays at nothing for whoever does already
+  if (fell) v -= 0.3 * Math.min(2, fell);
+  else if (carry < 0.05 && !down) v += (master ? 0.2 : 0.012) * clamp(0.9 - took, 0, 1);
   // nobody has a name after one hunt
-  return Math.round(clamp(v, 0, Math.min(1, 0.45 + 0.2 * hunts)) * 1000) / 1000;
+  return Math.round(clamp(v, 0, Math.min(TOP, 0.45 + 0.2 * hunts)) * 1000) / 1000;
 }
 // how much of it there is in a fight. fell: in this room. carry: firsthand.js, and whoever is being helped is not also being pressed
 export function press(w, diff, fell = 0, carry = 0) {
   if (diff === 'tide') return 0; // for the story
-  const v = clamp(+w || 0, 0, 1) - 1.5 * (carry || 0);
+  const v = clamp(+w || 0, 0, TOP) - 1.5 * (carry || 0);
   // the trench does not wait to be told who you are
-  return Math.round(clamp(Math.max(v, diff === 'abyss' ? 0.3 : 0) * (fell > 1 ? 0 : fell ? 0.5 : 1), 0, 1) * 1000) / 1000;
+  return Math.round(clamp(Math.max(v, diff === 'abyss' ? 0.3 : 0) * (fell > 1 ? 0 : fell ? 0.5 : 1), 0, TOP) * 1000) / 1000;
 }
 
 // ------------------------------------------------------------ in the fight. Every one of them is nothing at all without hardH
@@ -43,8 +47,8 @@ const on = (S, e) => S.hardH > 0 && (!e || (e.master && !e.guest)),
   // the nine of the stair. Whoever lives above the chair has three lessons already, and ways of their own
   nine = (S, e) => on(S, e) && SEATS.some((s) => s.includes(e.k));
 export function meet(S, e) {
-  if (!on(S, e)) return;
-  e.hp = e.max *= 1 + PRESS.hp * S.hardH;
+  if (!nine(S, e)) return;
+  e.hp = e.max *= 1 + S.hardH * (PRESS.hp + PRESS.low * Math.max(0, 1 - S.floor / 3));
   e.postMax *= 1 + PRESS.post * S.hardH;
 }
 export const sooner = (S) => (S.hardH > 0 ? PRESS.early * S.hardH : 0);
@@ -53,10 +57,10 @@ export const third = (S, e) => deeper(S, e) && e.phase === 2 && e.hp < e.max * P
 // seconds until the next string
 export function wait(S, e, c) {
   if (!on(S) || e.hunter) return c;
-  return c * (1 - PRESS.haste * S.hardH);
+  return c * (1 - Math.min(0.92, PRESS.haste * S.hardH));
 }
 // how many cuts it takes for somebody small to stop flinching
-export const flinch = (S) => 4 - (S.hardH > 0 ? Math.round(PRESS.flinch * S.hardH) : 0);
+export const flinch = (S) => (S.hardH > 0 ? Math.max(2, 4 - Math.round(PRESS.flinch * S.hardH)) : 4);
 export const turns = (S) => (S.hardH >= 0.4 ? 1 : 0);
 // how you answered: 'parry', 'dash', or null for not at all
 export function answered(S, e, how) {
@@ -94,7 +98,7 @@ const ODD = ['open', 'need', 'pull', 'feint', 'up', 'dust', 'light'],
 // a master is about to begin this string. It may be longer than it was
 export function string(S, e, str) {
   if (!nine(S, e) || !whole(str)) return str;
-  if (e.phase > 1 && str.steps.length < 4 && S.rnd() < (deeper(S, e) && e.phase > 2 ? 0.8 : PRESS.join * S.hardH)) {
+  if (e.phase > 1 && str.steps.length < 4 && S.rnd() < (deeper(S, e) && e.phase > 2 ? 0.9 : PRESS.join * S.hardH)) {
     const L = e.d.strings.filter((s) => s !== str && s.steps.length < 4 && whole(s) && S.may(e, s));
     if (L.length) str = tie(str, L[Math.floor(S.rnd() * L.length)].steps);
   }

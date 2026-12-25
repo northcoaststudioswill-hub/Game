@@ -454,8 +454,8 @@ export function run(skill, diff, seed, opt = {}) {
         stuck: sim.state === 'fight',
       });
       if (sim.state !== 'dead') {
-        st.hardW = name = word(name, fell, (sim.stats.hurt - took) / p.max, !!who, hunts, carry);
-        st.carry = carry = learn(carry, fell, p.hp / p.max, !!who, (sim.stats.hurt - took) / p.max);
+        st.hardW = name = word(name, fell, (sim.stats.hurt - took) / p.max, !!who, hunts, carry, tries);
+        st.carry = carry = learn(carry, fell, p.hp / p.max, !!who, (sim.stats.hurt - took) / p.max, sim.hardH);
         if (who) by[who] = recall(by[who], fell, 'won', p.hp / p.max);
         return true;
       }

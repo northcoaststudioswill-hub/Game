@@ -158,7 +158,7 @@ if (main && !A.length) {
     for (let i = 0; i < 30; i++) w = H.word(w, 0, 0.1, 1, 0);
     ok('nobody has much of a name on their first hunt', w <= 0.45 && H.word(w, 2, 1, 1, 0) < w - 0.2, w);
     const odd = [undefined, null, 'x', NaN, {}, -4, 99, Infinity].map((v) => mendLedger({ hardW: v }).hardW ?? 0);
-    ok('any save, old or damaged, has a name between none and all', odd.every((v) => v >= 0 && v <= 1) && [undefined, NaN, 'x'].every((v) => H.word(v, 0, 0.2, 1, 3) > 0), odd); // prettier-ignore
+    ok('any save, old or damaged, has a name between none and all', odd.every((v) => v >= 0 && v <= H.TOP) && [undefined, NaN, 'x'].every((v) => H.word(v, 0, 0.2, 1, 3) > 0), odd); // prettier-ignore
     // on the tape
     const sim = new Sim({ seed: 8, diff: 'swim' }),
       T = new Tape();
@@ -169,14 +169,32 @@ if (main && !A.length) {
       hunt = { sim, hunt: { on() {}, tick() {} } };
     while (sim.state === 'fight' && T.n < 4000) advance(hunt, b());
     const d = T.end(sim, sim.state !== 'dead');
-    ok('it is on the tape, and reads back the same', d.s.hardH === 0.8 && check(d).ok && open(mendStart({ ...d.s, hardH: 7 })).sim.hardH === 1); // prettier-ignore
+    ok('it is on the tape, and reads back the same', d.s.hardH === 0.8 && check(d).ok && open(mendStart({ ...d.s, hardH: 7 })).sim.hardH === H.TOP); // prettier-ignore
     // help comes sooner to somebody who was already in trouble, and to nobody else
     ok('a first fall is believed at once, if the rooms before it said so', F.help(0.1, 1) > F.help(0, 1) + 0.3 && F.help(0, 1) < 0.2 && F.learn(0, 0, 0.3, 0, 0.7) > 0 && F.learn(0, 0, 0.9, 0, 0.1) === 0); // prettier-ignore
     (void ENEMIES, MASTERS);
   }
+  // The two halves of the promise. Few lives, so the lines are drawn well away from where they usually fall: the table is for looking closer
   if (part('able')) {
+    // somebody average, who used never to fall in two hours, or once
+    const L = lives('ok', 3),
+      G = lives('good', 2);
+    ok('somebody average falls now and then, and not all the time', L.falls >= 1.5 && L.falls <= 14, `${L.falls.toFixed(1)} in two hours, most at ${top(L.at, 3)}`); // prettier-ignore
+    ok('but not on the first floor of their first hunt, and nobody is stopped by it', L.first <= 0.7 && !L.home && L.ended === 3, [L.first, L.home, L.ended]); // prettier-ignore
+    ok('and being better still helps', G.perhunt < L.perhunt * 1.25 + 0.1 && G.ended === 2, `${G.perhunt.toFixed(2)} a hunt, against ${L.perhunt.toFixed(2)}`); // prettier-ignore
   }
   if (part('learning')) {
+    const L = [lives('first', 3), lives('poor', 2)],
+      over = L.reduce((a, l) => a + Object.entries(l.wall).reduce((b, [n, v]) => b + (n > 2 ? v : 0), 0), 0),
+      all = L.reduce((a, l) => a + Object.values(l.wall).reduce((b, v) => b + v, 0), 0);
+    ok('a beginner is hardly ever stopped in one place more than twice', over <= Math.max(3, all * 0.12), `${over} of ${all} places where they fell`); // prettier-ignore
+    ok('and gets to the top', L[0].ended >= 2 && L[1].ended === 2, L.map((l) => `${l.falls.toFixed(0)} falls in two hours, first ending after ${l.end.toFixed(0)} minutes of fighting`).join('; ')); // prettier-ignore
+    ok(
+      'without giving up more than now and then',
+      L[0].home <= 2.5 && L[1].home <= 1,
+      L.map((l) => l.home),
+    );
+    ok('and it knows that they are not to be pressed', L[0].Q.every((q) => q.C.some((c) => c > 0.15))); // prettier-ignore
   }
   await done();
 }

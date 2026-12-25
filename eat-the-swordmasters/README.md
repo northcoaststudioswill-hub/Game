@@ -13,6 +13,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/score.js`, `src/voices.js`, `src/audio.js`: the music as notes, the instruments, and what plays them and makes the effects
 - `src/slime.js`: what you are made of (`Goo`, one soft see-through shape worked out every frame) and what you leave on the floor, on them and on the glass (`Wet`)
 - `src/firstplay.js`: the lesson, the one queue all messages wait in, and the hands (what a thumb, a stick or keys alone are aiming at); `src/firstcoach.js`: what somebody has not understood yet; `src/firsthand.js`: quiet help for whoever keeps falling, and the rooms of the very first hunt (rules, no DOM in either)
+- `src/hardhand.js`: the other hand: how much of a name you have, and what the masters and the small ones do about it (rules, no DOM)
 - `src/firstplots.js`: the map of the shore, and how to ask it for a place; `src/firstshore.js`: the marks over people, and the list of where to go
 - `src/unfold.js`: the one table of what turns up when; `src/ui.css`: the one system the panels are made of, which comes last and wins
 - `src/growth.js`: what lasts between hunts: wants, ways to set out, finds, what you wear. Rules only; `src/wants.js` and `src/longtalk.js` hold its tables and words
@@ -77,6 +78,7 @@ Tests:
 - `node test/ship.mjs`, `node test/release.mjs`: saves, damage, storage that is full or refused, two windows, breaking and starting again, marks, pads; the zips, the hosted one with the server gone
 - `node test/score.mjs`, `rules`, `options`, `life`, `fuzz`: harmony; every rule and the parry; options and touch; saves, tabs, turning and leaks; random mashing
 - `node test/bot.mjs 40`: bots of five skill levels (`first` and `poor` are people who are bad at this: late, muddled, and they panic) play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
+- `node test/hard.mjs`: is it fair at both ends: two hours of a life by the rules alone, for people who are bad at this and people who are not. `node test/hard.mjs table 6 ok,first` prints falls, where, and when they got to the top (`DIFF=abyss`, `ROOT=` another copy of the game to compare with)
 - `node test/builds.mjs 24 styles`: bots draft toward each style and are timed against no plan (also `crowned`, `fusions`, `muts`, `forks`, `duets`, `swords`, `learn`, `chance`, `skill`)
 - `node test/forge.mjs`: fusing, a changing art, a sword learning and holding cut, in the real page
 - `node test/play.mjs eat good swim`: a bot plays the real page from title to ending

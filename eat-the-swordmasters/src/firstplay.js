@@ -164,14 +164,14 @@ export class First {
   }
   told(fell, took, k) {
     if (!this.stair()) return;
-    const w = word(this.name, fell || 0, took, !!k, deed(this.c.led().deeds, 'hunt'), this.carry);
+    const w = word(this.name, fell || 0, took, !!k, deed(this.c.led().deeds, 'hunt'), this.carry, this.c.run().deaths);
     if (w !== this.name) this.c.setLed({ hardW: w });
   }
   // k: which master it was, if it was one
   won(sim, fell, k) {
     const took = Math.max(0, sim.stats.hurt - (this.hardT || 0)) / sim.p.max;
     this.told(fell, took, k);
-    const n = learn(this.carry, fell || 0, sim.p.hp / sim.p.max, !!k, took),
+    const n = learn(this.carry, fell || 0, sim.p.hp / sim.p.max, !!k, took, sim.hardH || 0),
       m = k && remember(this.by(k), fell || 0, 'won', sim.p.hp / sim.p.max);
     if (n !== this.carry || (k && m !== this.by(k))) this.set({ carry: n, ...(k ? { by: { ...this.led.by, [k]: m } } : {}) });
   }

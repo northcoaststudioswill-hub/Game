@@ -101,7 +101,7 @@ export function climb(skill, diff, seed, o = {}) {
     for (;;) {
       if (o.tape) sim.tape = new Tape(() => run);
       const H = o.tape && new Hunt(run, sim);
-      ease(sim, fell);
+      ease(sim, fell, 1, 0, o.hardW ?? null); // o.hardW: how much of a name they have (hardhand.js)
       sim.ev.length = 0;
       start();
       const b = upbot(sim, SKILL[skill], R),

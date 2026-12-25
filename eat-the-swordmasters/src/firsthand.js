@@ -24,10 +24,12 @@ export function remember(m, fell, how, hp = 1) {
 }
 // what a room said about somebody. fell: how often it took them; hp: how much of them was left when it was over; master: a long fight
 // took: how much was taken from them in all, as a share of what they have. A room that was won and hurt says something too, before anybody falls
-export function learn(carry, fell, hp, master, took = 0) {
+// pressed: hardhand.js. Whoever was being pressed on purpose has said that much less by it
+export function learn(carry, fell, hp, master, took = 0, pressed = 0) {
   let c = clamp(+carry || 0, 0, TOP);
-  if (fell) c += 0.05 + 0.06 * Math.min(4, fell - 1);
-  else if (!master && took > 0.3) c += 0.2 * Math.min(0.7, took - 0.3);
+  const k = 1 - 0.8 * Math.min(1, pressed);
+  if (fell) c += k * (0.05 + 0.06 * Math.min(4, fell - 1));
+  else if (!master && took > 0.3 && pressed < 0.3) c += k * 0.2 * Math.min(0.7, took - 0.3);
   else if (!fell && hp > 0.6 && took < 0.5) c -= master ? 0.1 : 0.015; // an easy room says very little. A master beaten well says a lot
   return clamp(Math.round(c * 1000) / 1000, 0, TOP);
 }
@@ -42,9 +44,9 @@ export const GIVE = {
   calm: 0.5, // seconds between one string and the next, always
   down: 1.4, // seconds a broken stance lasts, on top
   parry: 0.4, // the parry window, times 1 + this. On top of what each fall adds
-  soft: 0.2, // of what a blow takes from you, off
+  soft: 0.25, // of what a blow takes from you, off
   last: 0.25, // from this much help on, the blow that would have been the last one of a fight is not, once
-  tired: 0.2, // of a master's health, off. A long fight is a lot of chances to be hit
+  tired: 0.32, // of a master's health, off. A long fight is a lot of chances to be hit
 };
 // the first hunt of all, a room at a time. Nobody turns up before there has been a chance to understand the one before:
 // one of them, two of them; somebody with a long reach; and then red, from somebody slow. After the first master it is anybody's

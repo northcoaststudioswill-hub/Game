@@ -15,6 +15,7 @@ import { isRival, mendRivals } from './widerivals.js';
 import { mendWx } from './liverules.js';
 import { PellSim, mendPell } from './pellsim.js'; // the other one: their body is p.pell
 import { mendHabits } from './pellslime.js';
+import { TOP as HARDEST } from './hardhand.js';
 export const FORMAT = 1; // of the text. Raise it if the bytes change
 export const CHECK = 240,
   LONGEST = 60 * 60 * 15;
@@ -633,7 +634,7 @@ export function mendStart(s) {
     if (g && g.pool && !(Array.isArray(g.pool) && g.pool.length && g.pool.every(small))) return null;
     o.a = [a[0].map((w) => w.slice()), num(a[1], 0, 0, 40), typeof a[2] === 'string' || Array.isArray(a[2]) ? plain(a[2]) : null, g];
   } else return null;
-  for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'hitduels' ? (s[f] ? 1 : 0) : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : f === 'firstH' || f === 'hardH' ? num(s[f], 0, 0, 1) : plain(s[f]); // prettier-ignore
+  for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'hitduels' ? (s[f] ? 1 : 0) : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : f === 'firstH' ? num(s[f], 0, 0, 1) : f === 'hardH' ? num(s[f], 0, 0, HARDEST) : plain(s[f]); // prettier-ignore
   if (o.wriv) o.wriv = mendRivals(o.wriv);
   if (o.livewx) o.livewx = mendWx(o.livewx);
   if (o.pellyou) o.pellyou = mendHabits(s.pellyou);

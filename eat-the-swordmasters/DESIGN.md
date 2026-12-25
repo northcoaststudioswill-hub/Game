@@ -216,8 +216,24 @@ for whatever is being taught. A banner that cannot wait (a master's second lesso
 - `src/firsthand.js`: `sim.firstH`, 0 to 1, is how much quiet help a fight is given. It comes from falls in this room and from what earlier rooms said (`led.first.carry`), it is fixed before
   the fight starts, and it is on the tape. It makes the glint longer (a blow still lands exactly at `sim.glint`), and gives time in a few other places: one table, `GIVE`. At 0 nothing is different.
   New blows get it for free if they use `sim.glint`. Bots have it too: `ease(sim, fell, parry, carry)`.
+  It hears of trouble before anybody falls: a room that was won and cost a third of you or more says so (`learn`), and then the first fall is believed at once. From a quarter
+  of it upwards (`GIVE.last`) the blow that would have ended a fight leaves you standing on 1, once a fight.
 - `src/firstcoach.js`: what somebody has not understood (`NOTES`), told once or twice ever, at the moment it happens. A new rule somebody could miss: one line there and one in `SAY`.
 - The first hunt of all has rooms of its own (`ROOMS` in `firsthand.js`, `run.firstW`), and starts with Mother Reed. Nothing new in the first two floors.
+
+## And pressing, for whoever does not need helping
+
+`src/hardhand.js` is the other hand, and its table is `PRESS`. A bot of ordinary skill used to live two hours here and hardly ever fall: nearly every cut made the small ones flinch, so about
+one blow in ten seconds ever reached it, and masters were down in twenty seconds with half of what they know never seen. So:
+
+- `led.hardW`, 0 to 1, is how much of a name you have. Masters beaten well raise it, falls lower it, and one hunt is never enough to have much of one. It mends itself from any save within a hunt or two.
+- `sim.hardH`, 0 to 1, is how much of that is in one fight. Fixed before it begins, on the tape (`SIDE`). None on low water, half after one fall in a room and none after two, less for whoever is being
+  helped, some from the first step in the trench. Never on trials, in practice, duels, the rush, under the step, on the coast or for Pell: they pass nothing to `ease`, and nothing is what they get.
+- Nobody hits harder for it, no glint is shorter, no mark is bigger. Masters wait less, last longer, begin the second lesson sooner, go from one string into another, and from half a name on have a third
+  lesson. Whoever answers three blows running in the same way gets a string with one more in it, and that one is the other colour (`hardseen`; a ring round them says which). Small ones flinch
+  at fewer cuts and swing back, take fewer turns, and there are more of them in a room.
+- `node test/hard.mjs table 6 ok,first` is two hours of somebody's life by the rules alone: how often they fell, where, and what was thought of them. It is kinder to beginners and harder on good
+  players than the page is (`test/whole.mjs`), so use it to compare one version with another, not to say how often anybody falls.
 
 ## Voice
 

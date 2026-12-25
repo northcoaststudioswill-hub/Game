@@ -12,6 +12,7 @@ import { mend as mendTale } from './tale.js';
 import { mend as mendShip } from './shipmarks.js';
 import { mendUp, mendUpLed } from './upper.js';
 import { mend as mendLiveLed, mendLive } from './liverules.js';
+import { TOP as HARDEST } from './hardhand.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -102,7 +103,7 @@ export function mendLedger(l) {
     ...(l.wide ? { wide: { seen: {}, ...(obj(l.wide) || {}), riv: mendRivals((obj(l.wide) || {}).riv) } } : {}),
     ...(l.tale ? { tale: mendTale(l.tale) || undefined } : {}),
     ...(l.upper ? { upper: mendUpLed(l.upper) } : {}),
-    ...(l.hardW !== undefined ? { hardW: num(l.hardW, 0, 0, 1) } : {}), // how much of a name you have (hardhand.js)
+    ...(l.hardW !== undefined ? { hardW: num(l.hardW, 0, 0, HARDEST) } : {}), // how much of a name you have (hardhand.js)
     ...(l.live ? { live: mendLiveLed(l.live) || undefined } : {}),
   };
 }
