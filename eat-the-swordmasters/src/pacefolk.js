@@ -78,13 +78,14 @@ const known = (led, k) => {
 export const been = (led, k) => !!o1(o1(led.pacemet).beat)[k];
 
 // who sets out for the stair when you do. homes: how often you have come home
-export function plan(rnd, led, homes, top = 4) {
+export function plan(rnd, led, homes) {
   const L = homes < 1 ? [] : ORDER.filter((k) => !known(led, k) && !been(led, k)),
     q = { L: [], seat: null };
   if (L.length) q.L.push({ k: L[0], f: homes < 3 ? 1 : (rnd() * 2) | 0, done: 0 });
+  // a longer stair, by then, and room for another of them higher up it
+  if (homes >= 4 && L.length > 1) q.L.push({ k: L[1], f: 2 + ((rnd() * 2) | 0), done: 0 });
   // and once, when somebody has gone out for a minute
   if (homes >= 3 && !known(led, 'onion') && !been(led, 'onion')) q.seat = { k: 'onion', f: homes > 5 ? 1 : 2, done: 0 };
-  void top;
   return q;
 }
 export function mendQ(run) {
