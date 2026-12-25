@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { installEnemies } from './enemies.js';
 import { installHazards } from './hazards.js';
 import { installBoss } from './boss.js';
+import { installFlood } from './flood.js';
 
 export const TELL = 0xff2e9a;   // reserved: only ever means "this is about to hit you, and it is open"
 const _v = new THREE.Vector3();
@@ -30,7 +31,7 @@ export default function create(G) {
     },
     levelEnd() { C.enemies.clear(); C.encounters.clear(); C.tokens = 0; },
   };
-  installHazards(G, C); installEnemies(G, C); installBoss(G, C);
+  installHazards(G, C); installEnemies(G, C); installBoss(G, C); installFlood(G, C);
 
   // A slam rings everything around it; the struck target itself is handled by the player's own onRing call.
   G.events.on('ring', info => {

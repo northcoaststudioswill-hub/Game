@@ -105,6 +105,7 @@ export function makeTolly(G) {
   const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .2, .47, 0); add(g, boot(s), cloth); kid.add(g); return g; });
   const mittG = merge([part(sph(.1, 14, 10), CREAM, { s: [.95, 1.05, .8] }), part(sph(.048, 10, 8), CREAM, { p: [.075, .03, .04] }), part(tor(.07, .03, 7, 14), SCARLET, { p: [0, -.085, 0], r: [PI / 2, 0, 0] })]);
   const mitts = [-1, 1].map(s => { const m = add(kid, mittG, cloth); m.scale.x = -s; return m; });
+  const sleeveG = part(cyl(.05, .062, 1, 9).translate(0, .5, 0), (c, x, y) => c.set(y > .78 ? CREAM : NAVY)), sleeves = [0, 1].map(() => add(kid, sleeveG, cloth)), shoulder = V();
   G.scene.add(root);
   // rope and clapper
   const ropeM = charMaterial(G, { rough: .7, env: .4, rim: .35, rimColor: 0xffb090 }); ropeM.map = ropeTexture(); ropeM.emissive = new THREE.Color(SCARLET); ropeM.emissiveIntensity = .28;
@@ -113,17 +114,17 @@ export function makeTolly(G) {
   // hidden helper: soft landing disc
   const disc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { a: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float a,k; void main(){ float r=length(v); float s=(1.-smoothstep(.25,.8,r))*.5; float ring=smoothstep(.1,0.,abs(r-.86)-.02)*k; gl_FragColor=vec4(mix(vec3(.05,.02,.08),vec3(1.,.9,.6),ring),max(s,ring*.8)*a);\n#include <colorspace_fragment>\n}' })); disc.renderOrder = 2; G.scene.add(disc);
   // target marker: three brackets that close around whatever the clapper would grab
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { a: { value: 0 }, r: { value: 0 }, c: { value: new THREE.Color(0xfff0a8) } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float a,r; uniform vec3 c; void main(){ float d=length(v),t=atan(v.y,v.x)+r; float s=abs(fract(t/6.28318*3.)-.5); float w=fwidth(d)*1.5; float arc=smoothstep(.075+w,.075,abs(d-.78))*smoothstep(.17,.18,s); float tip=smoothstep(.03+w,.03,abs(v.x))*0.; float o=smoothstep(.15+w,.15,abs(d-.78))*smoothstep(.135,.145,s); gl_FragColor=vec4(mix(vec3(.16,.02,.12),c,arc),max(arc,o*.8)*a);\n#include <colorspace_fragment>\n}' })); mark.renderOrder = 50; mark.visible = false; G.scene.add(mark);
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { a: { value: 0 }, r: { value: 0 }, c: { value: new THREE.Color(0xfff0a8) } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float a,r; uniform vec3 c; void main(){ float d=length(v),t=atan(v.y,v.x)+r; float s=abs(fract(t/6.28318*3.)-.5); float w=fwidth(d)*1.5; float arc=smoothstep(.05+w,.05,abs(d-.8))*smoothstep(.17,.18,s); float tip=smoothstep(.03+w,.03,abs(v.x))*0.; float o=smoothstep(.095+w,.095,abs(d-.8))*smoothstep(.135,.145,s); gl_FragColor=vec4(mix(vec3(.16,.02,.12),c,arc),max(arc,o*.8)*a);\n#include <colorspace_fragment>\n}' })); mark.renderOrder = 50; mark.visible = false; G.scene.add(mark);
 
   // ---- animation state
   const S = { sq: { x: 1, v: 0 }, tx: { x: 0, v: 0 }, tz: { x: 0, v: 0 }, by: { x: 0, v: 0 } }, cur = { pitch: 0, roll: 0, lift: 0, stretch: 1, twist: 0, bx: 0, bz: 0, ly: [0, 0], lr: [0, 0], lz: [0, 0], lx: [0, 0], wide: 1, lid: 0, lookX: 0, lookY: 0 };
   const mt = [V(), V()]; let phase = 0, t = 0, prevYaw = 0, turn = 0, blink = 2, blinkT = 0, ringT = 9, ringAmp = 0, flipT = 9, flipDur = .5, flipN = 1, throwT = 9, hurtT = 9, fid = 4, fidK = 0, fidT = 9, mood = 0, wasClap = 'home', flyT = 0, markA = 0, markT = null, last = V(), first = true, landT = 9, tapT = 9, shown = true;
   const a0 = V(), a1 = V(), q = new THREE.Quaternion(), loc = V(), sideV = V(), lastV = V(), prevVy = { v: 0 };
-  const ev = G.events;
+  const ev = G.events; let jr = 1;
   ev.on('player:land', e => { const s = clamp((e?.speed || 6) / 22); S.sq.v -= 3 + s * 7; S.by.v -= 1.2 + s * 2.6; landT = 0; });
-  ev.on('player:jump', e => { S.sq.v += 5.5; S.by.v -= 1.4; if (e?.air) { flipT = 9; } });
+  ev.on('player:jump', e => { jr = -jr; S.sq.v += 5.5; S.by.v -= 1.4; if (e?.air) { flipT = 9; } });
   ev.on('player:throw', () => { throwT = 0; S.tx.v += 5; });
-  ev.on('ring', e => { ringT = 0; ringAmp = e?.kind === 'air' ? .05 : .11; S.sq.v = -9; S.sq.x = .72; S.by.v -= 1.5; if (e?.target && ((e.chain || 0) >= 2 || e.perfect)) { flipT = 0; flipN = (e.chain || 0) >= 6 ? 2 : 1; flipDur = .42 + .12 * flipN; } });
+  ev.on('ring', e => { ringT = 0; ringAmp = e?.kind === 'air' ? .05 : .11; S.sq.v = -9; S.sq.x = .72; S.by.v -= 1.5; if (e?.kind !== 'slam') { cur.pitch *= .2; jr = -jr; } if (e?.target && ((e.chain || 0) >= 2 || e.perfect)) { flipT = 0; flipN = (e.chain || 0) >= 6 ? 2 : 1; flipDur = .42 + .12 * flipN; } });
   ev.on('player:hurt', () => { hurtT = 0; S.sq.v -= 6; S.tx.v -= 6; });
   ev.on('player:respawn', () => { hurtT = 9; api.reset(); });
   function anchor(out) { return bell.localToWorld(out.set(0, 1.14, -.04)); }
@@ -134,12 +135,13 @@ export function makeTolly(G) {
     if (node[0].distanceTo(a0) > 5) { resetRope(); }
     const steps = Math.floor(acc / h); acc -= steps * h; a1.copy(node[0]);
     for (let s = 0; s < steps; s++) {
-      const g = water ? 1.5 : -24;
+      const g = water ? 1.5 : -58;
       for (let i = 1; i < N; i++) { const p = node[i], o = prev[i], dr = i === N - 1 ? .991 : .972; const x = (p.x - o.x) * dr, y = (p.y - o.y) * dr, z = (p.z - o.z) * dr; o.copy(p); p.x += x; p.y += y + g * h * h; p.z += z; }
       node[0].lerpVectors(a1, a0, (s + 1) / steps); prev[0].copy(node[0]);
       for (let it = 0; it < 7; it++) {
         for (let i = 0; i < N - 1; i++) { const p = node[i], b = node[i + 1], dx = b.x - p.x, dy = b.y - p.y, dz = b.z - p.z, d = Math.hypot(dx, dy, dz) || 1e-5, wa = i === 0 ? 0 : 1, wb = i + 1 === N - 1 ? .22 : 1, f = (d - SEG) / d / (wa + wb); p.x += dx * f * wa; p.y += dy * f * wa; p.z += dz * f * wa; b.x -= dx * f * wb; b.y -= dy * f * wb; b.z -= dz * f * wb; }
       }
+      for (let i = 1; i < N; i++) { const p = node[i], b = node[i - 1], d = p.distanceTo(b); if (d > SEG * 1.04) p.sub(b).multiplyScalar(SEG * 1.04 / d).add(b); }   // never stretch
       for (let i = 1; i < N; i++) { // stay outside the bell, above the floor
         const p = node[i], pad = i === N - 1 ? .2 : .06; loc.copy(p).applyMatrix4(inv); if (loc.y > -.1 && loc.y < 1.02) { const rr = radiusAt(clamp(loc.y, 0, .97)) + pad, r = Math.hypot(loc.x, loc.z); if (r < rr) { if (r < 1e-3) loc.z = -rr; else { loc.x *= rr / r; loc.z *= rr / r; } loc.applyMatrix4(bell.matrixWorld); p.copy(loc); } }
         if (p.y < floor - (i === N - 1 ? 0 : .1)) { p.y = floor - (i === N - 1 ? 0 : .1); prev[i].x = lerp(prev[i].x, p.x, .3); prev[i].z = lerp(prev[i].z, p.z, .3); }
@@ -157,7 +159,7 @@ export function makeTolly(G) {
       const sp = Math.hypot(P.vel.x, P.vel.z), run = clamp(sp / 9), vy = P.vel.y, ground = P.grounded;
       root.position.copy(P.pos); root.position.y += P.visualOffset || 0; let dy = P.yaw - prevYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); prevYaw = P.yaw; if (dt > 0) turn = damp(turn, clamp(dy / dt, -9, 9), 14, dt); root.rotation.y = P.yaw;
       // targets
-      const o = { pitch: 0, roll: 0, lift: 0, str: 1, bell: 0, lx: [0, 0], ly: [0, 0], lz: [0, 0], wide: 1, lid: 0, happy: 0, dizzy: 0, squint: 0, look: [0, 0], center: 0, k: 14, twist: 0 };
+      const o = { pitch: 0, roll: 0, lift: 0, str: 1, bell: 0, lx: [0, 0], ly: [0, 0], lz: [0, 0], wide: 1, lid: 0, happy: 0, dizzy: 0, squint: 0, look: [0, 0], center: 0, k: 14, twist: 0, splay: .03 };
       const M0 = [-.44, .42, .12], M = [M0.slice(), [-M0[0], M0[1], M0[2]]]; let show = 0, spin = 0, flip = 0;
       const mit = (i, x, y, z) => { M[i][0] = (i ? 1 : -1) * x; M[i][1] = y + .08; M[i][2] = z; };
       if (st !== 'idle') { fid = 3.5; fidT = 9; }
@@ -187,9 +189,9 @@ export function makeTolly(G) {
         case 'swim': { const w = t * 4.2, k = Math.sin(w); o.pitch = clamp(.55 + sp * .1 - vy * .12, -.4, 1.4); o.center = 1; o.lx = [.25 + k * .5, .25 - k * .5]; o.str = 1 + k * .03; o.bell = .08; show = 1; mit(0, .72 + k * .16, .6, .3 - k * .3); mit(1, .72 + k * .16, .6, .3 - k * .3); o.k = 7; o.wide = 1.15; break; }
         case 'throw': o.pitch = .3; o.str = 1.06; break;
         default: { // jump, air, bounce, ring
-          o.center = 1; const up = clamp(vy / 12, -1.4, 1); o.str = 1 + Math.max(0, up) * .13 + Math.max(0, -up - .3) * .08; o.pitch = clamp(run * .2 - up * .1, -.2, .4); o.roll = -turn * .03;
-          if (up > 0) { o.lx = [-.75 * up, .4 * up]; o.ly = [.13 * up, 0]; o.look[1] = .025; }
-          else { const w = t * 15, f = clamp(-up * 1.3); o.lx = [Math.sin(w) * .4 * f, -Math.sin(w) * .4 * f]; o.ly = [.03, .03]; o.bell = .2 * f; o.wide = 1 + .22 * f; o.look[1] = -.04 * f; if (f > .55) { show = 1; mit(0, .72, .72 + Math.sin(t * 22) * .07, .1); mit(1, .72, .72 - Math.sin(t * 22) * .07, .1); } }
+          o.center = 1; const up = clamp(vy / 12, -1.4, 1); o.str = 1 + Math.max(0, up) * .13 + Math.max(0, -up - .3) * .08; o.pitch = clamp(run * (up > 0 ? .16 + up * .3 : .16 + up * .34), -.32, .5); o.roll = -turn * .03 + jr * .17 * clamp(1 - Math.abs(up) * .55) * (.4 + run * .6); o.twist = jr * .22 * clamp(1 - Math.abs(up)); o.splay = .1 + .3 * clamp(-up * 1.2); const tuck = Math.max(0, 1 - Math.abs(up) * 2.2);
+          if (up > 0) { const A = jr > 0 ? 0 : 1; o.lx[A] = -.95 * up - .7 * tuck; o.lx[1 - A] = .75 * up - .5 * tuck; o.ly[A] = .15 * up + .13 * tuck; o.ly[1 - A] = -.05 * up + .1 * tuck; o.look[1] = .025; }
+          else { const w = t * 15, f = clamp(-up * 1.3); o.lx = [Math.sin(w) * .55 * f - .6 * tuck, -Math.sin(w) * .55 * f - .6 * tuck]; o.ly = [.12 * tuck - .05 * f, .12 * tuck - .05 * f]; o.bell = .2 * f; o.wide = 1 + .22 * f; o.look[1] = -.04 * f; if (f > .55) { show = 1; mit(0, .72, .72 + Math.sin(t * 22) * .07, .1); mit(1, .72, .72 - Math.sin(t * 22) * .07, .1); } }
           if (flipT < flipDur) { flip = ease(flipT / flipDur) * flipN; o.ly = [.12, .12]; o.happy = 1; o.str = 1; } else if ((st === 'bounce' || st === 'ring') && T < .5) { o.happy = (P.chain || 0) >= 2 ? 1 : 0; show = 1; mit(0, .7, .95, .1); mit(1, .7, .95, .1); } } }
       if (hurtT < .5) o.dizzy = 1;
       if (throwT < .24) { const f = throwT / .24, w = f < .25 ? -f * 4 * .35 : lerp(.6, 0, ease((f - .25) / .75)); o.pitch += w * (ground ? 1 : .7); show = 1; mit(1, .5, .7, .35 + .4 * Math.sin(f * PI)); o.lid = Math.max(o.lid, .8); }
@@ -205,11 +207,11 @@ export function makeTolly(G) {
       body.scale.set(sx, sy, sx); body.rotation.set(cur.pitch + flip * 2 * PI, spin * 2 * PI, 0, 'YXZ'); body.rotation.z = cur.roll; body.position.y = lerp(HIP * sy, HIP, air * .8) + cur.lift;
       const wob = ringT < .9 ? Math.sin(ringT * 62) * Math.exp(-ringT * 5) * ringAmp : 0;
       bell.scale.set(1 + wob, 1 - Math.abs(wob) * .4, 1 - wob); const tilt = clamp(S.tx.x, -.4, .4), tz = clamp(S.tz.x, -.4, .4); bell.rotation.set(tilt, cur.twist, tz); bell.position.y = RIM + clamp((S.by.x + D2('bell', o.bell, k, dt)), -.1, .3);
-      for (let i = 0; i < 2; i++) { cur.lx[i] = D(cur.lx[i], o.lx[i], 1.6); cur.ly[i] = D(cur.ly[i], o.ly[i], 1.6); legs[i].rotation.x = cur.lx[i]; legs[i].position.y = .47 + cur.ly[i]; legs[i].rotation.z = (i ? 1 : -1) * .03;
-        const f = show ? 1 : 0; mt[i].x = D(mt[i].x, f ? M[i][0] : (i ? .3 : -.3), 1.3); mt[i].y = D(mt[i].y, f ? M[i][1] : .55, 1.3); mt[i].z = D(mt[i].z, f ? M[i][2] : 0, 1.3); mitts[i].position.copy(mt[i]); mitts[i].rotation.z = (i ? -1 : 1) * clamp((mt[i].y - .4) * -1.2, -1, 1); mitts[i].visible = Math.hypot(mt[i].x, mt[i].z) > .36; }
+      for (let i = 0; i < 2; i++) { cur.lx[i] = D(cur.lx[i], o.lx[i], 1.6); cur.ly[i] = D(cur.ly[i], o.ly[i], 1.6); legs[i].rotation.x = cur.lx[i]; legs[i].position.y = .47 + cur.ly[i]; cur.sp = D(cur.sp || 0, o.splay, .5); legs[i].rotation.z = (i ? 1 : -1) * cur.sp;
+        const f = show ? 1 : 0; mt[i].x = D(mt[i].x, f ? M[i][0] : (i ? .3 : -.3), 1.3); mt[i].y = D(mt[i].y, f ? M[i][1] : .55, 1.3); mt[i].z = D(mt[i].z, f ? M[i][2] : 0, 1.3); mitts[i].position.copy(mt[i]); mitts[i].rotation.z = (i ? -1 : 1) * clamp((mt[i].y - .4) * -1.2, -1, 1); mitts[i].visible = Math.hypot(mt[i].x, mt[i].z) > .36; const sl = sleeves[i]; sl.visible = mitts[i].visible; shoulder.set((i ? 1 : -1) * .3, .6 + (bell.position.y - RIM) * .5, .02); sl.position.copy(shoulder); loc.subVectors(mt[i], shoulder); sl.scale.set(1, Math.max(.05, loc.length() - .06), 1); sl.quaternion.setFromUnitVectors(UP, loc.normalize()); }
       // eyes
       if ((blink -= dt) < 0) { blink = 1.6 + Math.random() * 3.2; blinkT = 0; if (Math.random() < .25) blink = .22; } blinkT += dt; const bl = blinkT < .13 ? Math.sin(blinkT / .13 * PI) : 0, U = eyeM.uniforms; U.uBlink.value = Math.max(bl, 0); U.uWide.value = cur.wide; U.uLid.value = cur.lid; U.uLook.value.set(cur.lookX, cur.lookY); U.uHappy.value = o.happy; U.uDizzy.value = o.dizzy; U.uGlow.value = 1 + Math.min(.8, (P.chain || 0) * .08); head.position.y = .64 + (bell.position.y - RIM) * .35;
-      const inv = hurtT < 1.4 && hurtT > .1 && Math.sin(hurtT * 38) > .2 ? .55 : hurtT < .1 ? 1 : 0; for (const m of [brass, trim, cloth]) m.userData.u.uFlash.value = inv; ropeM.userData.u.uFlash.value = 0;
+      const inv = hurtT < 1.4 && hurtT > .1 && Math.sin(hurtT * 38) > .2 ? .4 : hurtT < .1 ? .7 : 0; for (const m of [brass, trim, cloth]) m.userData.u.uFlash.value = inv; ropeM.userData.u.uFlash.value = 0;
       // rope
       root.updateMatrixWorld(true); const cs = P.clapper?.state || 'home', out = cs !== 'home';
       if (first) { resetRope(); first = false; }
@@ -221,7 +223,7 @@ export function makeTolly(G) {
       // landing disc
       const g = ground ? null : G.physics.groundAt?.(P.pos.x, P.pos.y + .3, P.pos.z, 40); if (g && st !== 'swim') { disc.visible = true; disc.position.copy(g.point).addScaledVector(g.normal || UP, .04); disc.quaternion.setFromUnitVectors(UP, g.normal || UP); const hgt = P.pos.y - g.point.y; disc.scale.setScalar(1.35 + Math.min(.6, hgt * .05)); disc.material.uniforms.a.value = clamp(hgt * 1.5) * clamp(1.4 - hgt / 34, .35, 1); disc.material.uniforms.k.value = clamp((hgt - .8) / 1.5); } else disc.visible = false;
       // marker
-      const aim = out ? null : P.aimTarget; if (aim !== markT && aim) { markA = 0; markT = aim; tapT = 0; } markA = damp(markA, aim ? 1 : 0, aim ? 18 : 14, real); mark.visible = markA > .02 && !!markT; if (mark.visible) { mark.position.copy(markT.pos); mark.quaternion.copy(G.camera.quaternion); const dist = G.camera.position.distanceTo(markT.pos); mark.scale.setScalar(Math.max(1.5, (markT.radius || 1) * 2.3 + .5, dist * .085) * (1.9 - .9 * markA + Math.sin(t * 6) * .03)); mark.material.uniforms.a.value = markA; mark.material.uniforms.r.value = t * 1.1 + (1 - markA) * 2; }
+      const aim = out ? null : P.aimTarget; if (aim !== markT && aim) { markA = 0; markT = aim; tapT = 0; } markA = damp(markA, aim ? 1 : 0, aim ? 18 : 14, real); mark.visible = markA > .02 && !!markT; if (mark.visible) { loc.subVectors(G.camera.position, markT.pos).normalize(); mark.position.copy(markT.pos).addScaledVector(loc, (markT.radius || 1) + .25); mark.quaternion.copy(G.camera.quaternion); const dist = G.camera.position.distanceTo(markT.pos); mark.scale.setScalar(Math.max(1.5, (markT.radius || 1) * 2.3 + .5, dist * .085) * (1.9 - .9 * markA + Math.sin(t * 6) * .03)); mark.material.uniforms.a.value = markA; mark.material.uniforms.r.value = t * 1.1 + (1 - markA) * 2; }
     },
   };
   const mem = {}; function D2(k, v, r, dt) { return mem[k] = damp(mem[k] ?? v, v, r, dt); }

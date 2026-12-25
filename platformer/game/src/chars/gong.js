@@ -1,0 +1,26 @@
+// The gong (Pip): hammered bronze face with a raised boss, engraved fish and rays that glow pale gold. Faces +Z and -Z, centre at the origin.
+import * as THREE from 'three';
+import { part, merge, sph, cyl, tor, lathe, charMaterial, spring } from './build.js';
+let T = null, geo = null, strap = null;
+function textures() {
+  const N = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.translate(N / 2, N / 2); return [c, x]; }, [A, a] = mk(), [B, b] = mk(), [E, e] = mk(); let s = 3; const R = () => (s = s * 16807 % 2147483647) / 2147483647, r = N / 2;
+  const g = a.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, '#ffd070'); g.addColorStop(.24, '#e79a35'); g.addColorStop(.3, '#8a4a18'); g.addColorStop(.36, '#cf8530'); g.addColorStop(.74, '#b86a24'); g.addColorStop(.8, '#6e3812'); g.addColorStop(.86, '#f0ac48'); g.addColorStop(1, '#a5601f'); a.fillStyle = g; a.fillRect(-r, -r, N, N); b.fillStyle = '#808080'; b.fillRect(-r, -r, N, N); e.fillStyle = '#000'; e.fillRect(-r, -r, N, N);
+  for (let i = 0; i < 520; i++) { const q = R() * 6.283, d = (.34 + R() * .42) * r, x = Math.cos(q) * d, y = Math.sin(q) * d, k = 6 + R() * 9; for (const [c, l] of [[a, 'rgba(255,205,120,.5)'], [b, 'rgba(255,255,255,.55)']]) { const h = c.createRadialGradient(x - k * .3, y - k * .3, 0, x, y, k); h.addColorStop(0, l); h.addColorStop(.6, 'rgba(60,20,0,.22)'); h.addColorStop(1, 'rgba(60,20,0,0)'); c.fillStyle = h; c.fillRect(x - k, y - k, 2 * k, 2 * k); } }
+  const cut = f => { for (const [c, col, w] of [[a, '#5a2a0c', 12], [b, '#000', 12], [e, '#ffe7a0', 7], [a, '#ffe9ae', 5]]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; f(c); } };
+  cut(c => { for (const k of [.335, .77]) { c.beginPath(); c.arc(0, 0, r * k, 0, 7); c.stroke(); } });
+  for (let i = 0; i < 6; i++) { const q = i / 6 * 6.2832; cut(c => { c.save(); c.rotate(q); c.translate(r * .555, 0); c.rotate(Math.PI / 2); c.beginPath(); c.ellipse(5, 0, 33, 17, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(-27, 0); c.lineTo(-50, -17); c.lineTo(-44, 0); c.lineTo(-50, 17); c.closePath(); c.stroke(); c.beginPath(); c.arc(21, -4, 2, 0, 7); c.stroke(); c.restore(); c.save(); c.rotate(q + .5236); c.beginPath(); c.moveTo(r * .42, 0); c.lineTo(r * .68, 0); c.stroke(); c.beginPath(); c.arc(r * .68, 0, 6, 0, 7); c.stroke(); c.restore(); }); }
+  for (let i = 0; i < 20; i++) { const q = i / 20 * 6.283, x = Math.cos(q) * r * .905, y = Math.sin(q) * r * .905; a.fillStyle = '#ffe2a0'; a.beginPath(); a.arc(x, y, 9, 0, 7); a.fill(); b.fillStyle = '#fff'; b.beginPath(); b.arc(x, y, 9, 0, 7); b.fill(); }
+  for (let i = 0; i < 46; i++) { const q = R() * 6.283, d = (.78 + R() * .2) * r, x = Math.cos(q) * d, y = Math.sin(q) * d, k = 8 + R() * 20, h = a.createRadialGradient(x, y, 0, x, y, k); h.addColorStop(0, 'rgba(70,165,145,.6)'); h.addColorStop(1, 'rgba(70,165,145,0)'); a.fillStyle = h; a.fillRect(x - k, y - k, 2 * k, 2 * k); }
+  const t = (c, srgb) => { const x = new THREE.CanvasTexture(c); x.anisotropy = 4; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; }; return { map: t(A, 1), bump: t(B), glow: t(E, 1) };
+}
+function build() {
+  const g = part(lathe([[.001, .2], [.12, .19], [.22, .13], [.29, .06], [.34, .05], [.6, .07], [.76, .06], [.82, .1], [.9, .13], [.97, .1], [1, 0], [.97, -.1], [.9, -.13], [.82, -.1], [.76, -.06], [.6, -.07], [.34, -.05], [.29, -.06], [.22, -.13], [.12, -.19], [.001, -.2]].reverse(), 44), 0xffffff, { r: [Math.PI / 2, 0, 0] });
+  const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) * .5 + .5; uv[i * 2 + 1] = p.getY(i) * .5 + .5; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo = g;
+  strap = merge([...[-1, 1].flatMap(q => [part(cyl(.05, .05, .78, 7), 0xb98d5a, { p: [q * .56, 1.14, 0] }), part(tor(.1, .035, 6, 12), 0x5a3a1a, { p: [q * .56, .84, 0] }), part(sph(.085, 10, 7), 0x2f8f86, { p: [q * .56, 1.02, 0] })]), part(cyl(.02, .02, .28, 5), 0xb98d5a, { p: [0, -1.12, 0] }), part(sph(.09, 10, 7), 0x2f8f86, { p: [0, -1.24, 0] }), part(cyl(.05, .13, .34, 9), 0x7a4fc0, { p: [0, -1.46, 0] })]);
+}
+// gong({r}) -> {object, disc, ring(power), frame(dt)}: chars ticks it; call ring() when struck. object swings from your own pivot.
+export function makeGong(G, { r = .95 } = {}) {
+  T ??= textures(); if (!geo) build(); const object = new THREE.Group(), m = charMaterial(G, { rough: .3, metal: .72, env: 1, rim: .5, rimColor: 0xffe2a8 }), cloth = charMaterial(G, { rough: .8, env: .3 }); m.map = T.map; m.bumpMap = T.bump; m.bumpScale = 3; m.emissiveMap = T.glow; m.emissive = new THREE.Color(0xffd98a); m.emissiveIntensity = .9;
+  const disc = new THREE.Mesh(geo, m), s = new THREE.Mesh(strap, cloth); disc.castShadow = s.castShadow = true; object.add(disc, s); object.scale.setScalar(r); let hit = 9, pw = 0, t = Math.random() * 9;
+  return { object, disc, ring(p = 1) { hit = 0; pw = p; }, frame(dt) { t += dt; hit += dt; const e = Math.exp(-hit * 2.6) * pw, w = Math.sin(hit * 58) * Math.exp(-hit * 4) * .13 * pw; disc.scale.set(1 + w, 1 - w, 1 + Math.abs(w) * 1.5); m.emissiveIntensity = .75 + .25 * Math.sin(t * 2.6) + e * 2.4; m.userData.u.uFlash.value = hit < .5 ? Math.exp(-hit * 14) * .35 * pw : 0; }, dispose() { m.dispose(); cloth.dispose(); } };
+}

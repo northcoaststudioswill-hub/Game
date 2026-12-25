@@ -60,7 +60,7 @@ export function charMaterial(G, { rough = .55, metal = 0, env = .55, rim = .5, r
       float crk=0.; if(uCrack>.05&&vFx.x>.5){ float n=h3(floor(vOP*uCrS*1.7+4.)).x; crk=(1.-smoothstep(.02,.05+.03*uCrack,cell(vOP*uCrS*2.6)))*step(n,uCrack*.36+.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.01,.04),crk); totalEmissiveRadiance+=uTell*crk*.35; }
       totalEmissiveRadiance+=uTell*vFx.y*uOpen*(.62+.22*sin(uTime*22.));
       diffuseColor.rgb=mix(diffuseColor.rgb,uTell,vFx.y*uOpen*.8);`)
-      .replace('#include <opaque_fragment>', `float fr=pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),3.); outgoingLight+=uRimC*fr*uRim*(.35+.65*saturate(normal.y*.6+.5)); outgoingLight=mix(outgoingLight,vec3(1.6,1.5,1.3),uFlash);
+      .replace('#include <opaque_fragment>', `float fr=pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),3.); outgoingLight+=uRimC*fr*uRim*(.35+.65*saturate(normal.y*.6+.5)); outgoingLight=mix(outgoingLight,vec3(1.05,.95,.8),uFlash);
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'skychar' + (transparent ? 't' : '');

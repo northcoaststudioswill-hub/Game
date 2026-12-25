@@ -84,6 +84,7 @@ export function installEnemies(G, C) {
       if (E.dead) { if (respawn && (deadT += dt) > respawn && C.playerCenter.distanceTo(home) > 1.6) { revive(); G.fx.burst('ring', home, { count: 8 }); } return; }
       if (flung) return fly(dt);
       const P = G.player.pos; d.copy(P).sub(pos); const dist = Math.hypot(d.x, d.z), dy = d.y - (K.float ? 0 : 0);
+      if (pos.y < (G.game.level.killY ?? -50)) return die(false);        // nobody can be locked in by a foe that fell out of the world
       if (dist > 48) return;                                            // asleep far away: costs nothing
       E.time += dt; cool -= dt; phase += dt;
       const alive = G.game.state === 'playing', homeD = Math.hypot(P.x - home.x, P.z - home.z);

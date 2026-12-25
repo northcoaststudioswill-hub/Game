@@ -16,6 +16,7 @@ await g.eval(() => {
         const g1 = G.physics.groundAt(P.pos.x + ux * 1.1, P.pos.y + 1.2, P.pos.z + uz * 1.1, 1.2 + (o.drop ?? 1.1)), gT = G.physics.groundAt(tx, (o.y ?? P.pos.y + 12), tz, 60);
         if (P.grounded) { S.air = false; S.stuck = sp < 2.2 && S.t > .3 ? S.stuck + 1 : 0; if ((!g1 && d > 2) || S.stuck > 6 || (o.jump && S.t > .1)) { r.jump = true; S.jumped = S.t; S.stuck = 0; } }
         else { r.jump = P.vel.y > 0; const under = G.physics.groundAt(P.pos.x + ux * .8, P.pos.y + .5, P.pos.z + uz * .8, 5); if (P.vel.y < 1 && !S.air && (!under || (gT && gT.point.y > P.pos.y + .6)) && d > 1.2) { S.air = true; r.jump = !G.input.jump.down; if (!r.jump) S.air = false; } }
+        if (o.nojump) r.jump = false;
         S.done = d < (o.r || 1.2) && P.grounded && (o.y === undefined || Math.abs(P.pos.y - o.y) < 2.5);
       } else if (op === 'ring') {
         move(d > .6 ? 1 : 0); const at = P.aimTarget, dy = a[1] - P.pos.y - .75, D = Math.hypot(d, dy), ok = at && Math.hypot(at.pos.x - a[0], at.pos.y - a[1], at.pos.z - a[2]) < 3;
@@ -37,8 +38,8 @@ let fails = 0, T = 0, prev = null;
 if (start || route[0][3]?.cp) { const at = route.slice(0, start || 1).filter(s => s[0] === 'go').pop(); await g.eval(([x, z, y]) => { const h = G.physics.groundAt(x, y ?? 60, z, 120); G.player.teleport(h.point.clone(), Math.PI); G.game.setCheckpoint(h.point, Math.PI); G.cam.snap(); }, [at[1], at[2], at[3]?.y !== undefined ? at[3].y + 3 : undefined]); }
 for (let i = start; i < route.length; i++) {
   let r; for (let k = 0; k < 4; k++) { r = await g.eval(([s, t]) => B.step(s, t), [route[i], route[i].at(-1)?.t || 10]); T += r.t; if (r.why === 'ok') break; console.log(`   step ${i} ${JSON.stringify(route[i])} try ${k + 1}: ${JSON.stringify(r)}`); fails++; if (prefix) await g.shot(`${prefix}-fail${i}`); const cp = route.slice(0, i).map((s, j) => s.at(-1)?.cp ? j : -1).filter(j => j >= 0).pop(); if (r.why === 'died' && k < 3 && cp !== undefined) { i = cp; r.why = 'retry'; break; } }
-  if (r.why === 'retry') { if (fails > 14) break; continue; }
+  if (r.why === 'retry') { if (fails > 5) break; continue; }
   if (r.why !== 'ok') { console.log('STUCK at step', i); await g.shot(`Moss-stuck`); break; }
-  if (i % 3 === 0 || process.env.V) console.log(i, JSON.stringify(route[i]), JSON.stringify(r)); if (prefix && route[i].at(-1)?.shot) { await g.run(.05); await g.shot(`${prefix}-${i}`); }
+  if (i % 3 === 0 || process.env.V) console.log(i, JSON.stringify(route[i]), JSON.stringify(r)); if (prefix && (route[i].at(-1)?.shot || (process.env.SHOTS || '').split(',').includes(String(i)))) { await g.run(.05); await g.shot(`${prefix}-${i}`); }
 }
 await g.run(1); const s = await g.state(); console.log('RESULT', JSON.stringify({ clear: await g.eval(() => !!B.clear), simTime: +T.toFixed(1), retries: fails, deaths: await g.eval(() => B.deaths), hurts: await g.eval(() => B.hurts), stats: s.stats, game: s.game, errors: await g.eval(() => G.errors.slice(0, 4)) })); await g.close();

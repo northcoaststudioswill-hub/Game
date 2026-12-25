@@ -29,9 +29,10 @@ function bellTex() {
   const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; }, map = T(A); map.colorSpace = THREE.SRGBColorSpace; return { map, bump: T(B) };
 }
 const spots = base => (c, x, y, z) => { const n = Math.sin(x * 3.1 + 1) * Math.sin(y * 3.7) * Math.sin(z * 2.9 + 2); c.set(n > .34 ? SPOT : n < -.42 ? DARK : base); };
+let TX = null; export const greatBellTextures = () => TX ??= bellTex(); export { spots, rAt, PROF };
 export function makeHermit(G) {
   const object = new THREE.Group(), pose = new THREE.Group(), shell = new THREE.Group(), crab = new THREE.Group(); object.add(pose); pose.add(crab, shell); object.name = 'hermit';
-  const skin = charMaterial(G, { rough: .42, env: .6, rim: .55, rimColor: 0xffc0a0 }), tx = bellTex(), bronze = charMaterial(G, { rough: .42, metal: .7, env: .85, rim: .4, rimColor: 0xbff5e0, crackScale: .17 }); bronze.map = tx.map; bronze.bumpMap = tx.bump; bronze.bumpScale = 5; const crust = charMaterial(G, { rough: .8, env: .3, rim: .5 });
+  const skin = charMaterial(G, { rough: .42, env: .6, rim: .55, rimColor: 0xffc0a0 }), tx = TX ??= bellTex(), bronze = charMaterial(G, { rough: .42, metal: .7, env: .85, rim: .4, rimColor: 0xbff5e0, crackScale: .17 }); bronze.map = tx.map; bronze.bumpMap = tx.bump; bronze.bumpScale = 5; const crust = charMaterial(G, { rough: .8, env: .3, rim: .5 });
   const add = (p, g, m, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = true; p.add(o); return o; };
   const bg = bellGeo(); add(shell, bg, bronze); add(shell, bg, new THREE.MeshBasicMaterial({ color: 0x160912, side: THREE.BackSide }), false);
   const lip = []; for (let j = 0; j < 90; j++) { const f = j / 90 * 2 * PI, y = hood(f), r = rAt(y); lip.push(new THREE.Vector3(Math.sin(f) * r, y, Math.cos(f) * r)); }
@@ -58,7 +59,7 @@ export function makeHermit(G) {
   let clock = 0, last = '', up = 0, rock = { x: 0, v: 0 }, rockZ = { x: 0, v: 0 }, lidK = 1, lean = 0, first = true, flash = 0, lastCrack = 0, bob = { x: 0, v: 0 };
   return {
     object, parts,
-    dispose() { G.scene.remove(...parts); tx.map.dispose(); tx.bump.dispose(); },
+    dispose() { G.scene.remove(...parts); for (const m of [skin, bronze, crust, mawM, ...claws.map(c => c.m)]) m.dispose(); },
     set(o) {
       const dt = G.time.dt || 0, t = clock += dt, A = o.anim, T = o.t || 0; if (first) { up = A === 'sleep' ? 0 : 1; }
       if (A !== last) { if (A === 'reel') { rock.v += 5.5; rockZ.v += 4; flash = 1; } if (A === 'stagger') { rockZ.v += 3; bob.v -= 7; } if (A === 'wake') bob.v += 6; if (A === 'spit') bob.v -= 4; last = A; }
@@ -72,7 +73,7 @@ export function makeHermit(G) {
       feelers.forEach((f, i) => { f.rotation.set(Math.sin(t * 1.9 + i) * .16 - op * .3, Math.sin(t * 1.3 + i * 2) * .2, 0); });
       bronze.userData.u.uCrack.value = o.crack || 0; if ((o.crack || 0) > lastCrack + .01) flash = 1; lastCrack = o.crack || 0; bronze.userData.u.uFlash.value = flash * .35; skin.userData.u.uFlash.value = flash * .5;
       // arms
-      object.updateMatrixWorld(true); const yaw = object.rotation.y; claws.forEach((c, i) => { const s = i ? o.clawR : o.clawL; if (!s) return; const h = s.pos.y - object.position.y; if (first) c.prev.copy(s.pos);
+      object.updateMatrixWorld(true); const yaw = object.rotation.y; claws.forEach((c, i) => { const s = i ? o.clawR : o.clawL; if (s === undefined || !s) { if (!c.off) { c.off = true; for (const m of [c.g, ...c.seg, c.joint]) m.visible = false; } return; } if (c.off) { c.off = false; for (const m of [c.g, ...c.seg, c.joint]) m.visible = true; } const h = s.pos.y - object.position.y; if (first) c.prev.copy(s.pos);
         const vy = dt > 0 ? (s.pos.y - c.prev.y) / dt : 0; c.prev.copy(s.pos); c.pitch = damp(c.pitch, h > 3 ? lerp(-.5, .42, s.open) : vy < -8 ? .7 : h < 1.5 ? .22 : 0, 13, dt); c.m.userData.u.uOpen.value = clamp(s.open); c.m.userData.u.uTime.value = t; if (vy < -20) c.sq.v = -2; if (h < 1.3 && vy < -8) c.sq.v -= 6; spring(c.sq, 1, 300, 12, dt);
         c.g.position.copy(s.pos); v.subVectors(s.pos, object.position); const out = Math.atan2(v.x, v.z); let d = out - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); e3.set(c.pitch, yaw + clamp(d, -1, 1) * .7 - c.s * .25, c.s * .18); c.g.quaternion.slerp(q.setFromEuler(e3), first ? 1 : 1 - Math.exp(-16 * dt)); const y = clamp(c.sq.x, .6, 1.3), k = c.big * (1 + s.open * .2); c.g.scale.set(k / Math.sqrt(y), k * y, k / Math.sqrt(y)); c.j.rotation.x = -(.1 + s.open * 1.25 + Math.sin(t * 2.2 + i) * .03);
         sh.set(c.s * 4.1, 4.4, 2.7).applyMatrix4(pose.matrixWorld); v.set(c.s * 4.6, 5.2, 3).applyMatrix4(object.matrixWorld); el.lerpVectors(v, s.pos, .42).y = object.position.y + 6.2; v.copy(el).sub(object.position).setY(0).normalize(); el.addScaledVector(v, .8); if (A === 'sleep') el.y -= 2.5; c.joint.position.copy(el); c.joint.lookAt(s.pos);

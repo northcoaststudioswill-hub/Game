@@ -57,17 +57,15 @@ export function registerProps(G, pearls) {
     const post = new THREE.Mesh(merge(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v3(side, -.6, 0), v3(side * 1.12, 1.2, 0), v3(side * .85, 2.5, 0), v3(.1, 2.75, 0)]), 14, .13, 8), at(new THREE.SphereGeometry(.17, 8, 6), 0, 2.74, 0), at(new THREE.CylinderGeometry(.75, .95, .3, 14), side * .5, .02, 0)), G.art.material('wood_dark'));
     const mat = ringable(G, .12), bell = new THREE.Mesh(bellGeo(.42, 20), mat); bell.position.set(0, 2.6, 0); object.add(post, bell); object.position.copy(pos); object.rotation.y = (d.yaw || 0); shadow(object);
     const target = G.targets.add({ pos: pos.clone().add(v3(0, 2.2, 0)), radius: .7, kind: 'bell', onRing() { sw = 1; light(); }, onLatch() { } });
-    function light() { if (on) return; on = true; sw = 1; const c = pos.clone(); c.x -= Math.cos(d.yaw || 0) * .3; c.y += .1; for (const o of G.entities) if (o.checkpointOff && o !== e) o.checkpointOff(); G.game.setCheckpoint(c, d.face ?? 0); G.player.heal(4); G.art.pulse(pos, 10, .5); }
+    function light() { if (on) return; on = true; sw = 1; target.active = false; const c = pos.clone(); c.x -= Math.cos(d.yaw || 0) * .3; c.y += .1; for (const o of G.entities) if (o.checkpointOff && o !== e) o.checkpointOff(); G.game.setCheckpoint(c, d.face ?? 0); G.player.heal(4); G.art.pulse(pos, 10, .5); }
     const e = { object, target, checkpointOff() { on = false; }, step(dt) { t += dt; sw = Math.max(0, sw - dt * .45); if (!on && playing() && near(pos, 3.2, 3)) light(); }, frame() { bell.rotation.z = Math.sin(t * 9) * sw * .55; mat.emissiveIntensity += ((on ? 1.0 : .12) - mat.emissiveIntensity) * .08; } }; return e;
   };
 
-  function gongGeo(r) { return merge(at(lathe([[0, .1], [.22, .1], [.3, .05], [.62, .045], [.78, .08], [.93, .05], [1, 0], [.93, -.05], [.78, -.08], [.62, -.045], [.3, -.05], [.22, -.1], [0, -.1]].map(p => [p[0] * r, p[1] * r]), 30), 0, 0, 0, Math.PI / 2), at(new THREE.TorusGeometry(r * .98, r * .07, 6, 30), 0, 0, 0)); }
   // gong: ring it, launch off it. def {pos, yaw, r=.95, bounce, hang: length of short strap, id}
   S.gong = d => {
-    const pos = toV(d.pos), r = d.r || .95, object = new THREE.Group(), mat = ringable(G), disc = new THREE.Mesh(gongGeo(r), mat), strap = new THREE.Mesh(merge(new THREE.CylinderGeometry(.045, .045, .75, 5).translate(-r * .55, r + .22, 0), new THREE.CylinderGeometry(.045, .045, .75, 5).translate(r * .55, r + .22, 0)), G.art.material('rope'));
-    const sw = new THREE.Group(); sw.position.y = r + .6; disc.position.y = -(r + .6); strap.position.y = -(r + .6); sw.add(disc, strap); object.add(sw); object.position.copy(pos); object.rotation.y = d.yaw || 0; shadow(object); let a = 0, w = 0, glow = 0;
-    const target = G.targets.add({ pos: pos.clone(), radius: r, kind: 'gong', bounce: d.bounce ?? 1, id: d.id, onRing(i) { glow = 1; w += 7; G.events.emit('gong', { id: d.id, pos }); return d.launch ? { launch: toV(d.launch) } : undefined; } });
-    return { object, target, step(dt) { w += (-a * 60 - w * 1.8) * dt; a += w * dt; glow = Math.max(0, glow - dt * 1.4); }, frame() { sw.rotation.x = a * .8 + Math.sin(G.time.t * 1.1 + pos.x) * .03; mat.emissiveIntensity = .5 + .12 * Math.sin(G.time.t * 3 + pos.x) + glow * 2.2; } };
+    const pos = toV(d.pos), r = d.r || .95, object = new THREE.Group(), sw = new THREE.Group(), g = G.chars.gong({ r }); sw.position.y = r + .6; g.object.position.y = -(r + .6); sw.add(g.object); object.add(sw); object.position.copy(pos); object.rotation.y = d.yaw || 0; shadow(object); let a = 0, w = 0;
+    const target = G.targets.add({ pos: pos.clone(), radius: r, kind: 'gong', bounce: d.bounce ?? 1, id: d.id, onRing(i) { g.ring(1); w += 7; G.events.emit('gong', { id: d.id, pos }); return d.launch ? { launch: toV(d.launch) } : undefined; } });
+    return { object, target, dispose() { g.dispose?.(); }, step(dt) { w += (-a * 60 - w * 1.8) * dt; a += w * dt; }, frame() { sw.rotation.x = a * .8 + Math.sin(G.time.t * 1.1 + pos.x) * .03; } };
   };
   // hook: a ring with an arrow fin. Throws you along def.launch.
   S.hook = d => {

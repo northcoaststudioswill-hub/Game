@@ -5,7 +5,7 @@ import { U, patch } from './shared.js';
 // lo = shaded crevices, mid = body, hi = lit strokes, top = what settles on upward faces
 export const PALETTE = {
   sand: ['#b87391', '#fbb091', '#ffe2b4', '#ffc48f'], rock: ['#5e2a62', '#cd6450', '#f8a878', '#ffc79a'],
-  cliff: ['#5a3f86', '#8a5f9e', '#cf96a8', '#e8c0c0'],   // backdrop terrain where it is steep: cooler and quieter than the route's rock
+  cliff: ['#66508f', '#8a689e', '#c495a8', '#e0bcc0'],   // backdrop terrain where it is steep: cooler and quieter than the route's rock
   coral_a: ['#a02c55', '#f0685a', '#ffb58a', '#ffd2a8'], coral_b: ['#0f4f6e', '#17a398', '#7fe6bd', '#b6f5cf'], coral_c: ['#7a4aa0', '#c98ad8', '#ffd0dc', '#ffe6d8'],
   wood: ['#4f2b4a', '#a4614c', '#dd9a6a', '#e9b58a'], wood_dark: ['#2b1c40', '#5e3a55', '#94606a', '#a97b7a'],
   metal_rust: ['#3a2350', '#a34d3c', '#e08a4c', '#4fb3a0'], brass: ['#7a4a22', '#e0a23a', '#ffe09a', '#ffe09a'],

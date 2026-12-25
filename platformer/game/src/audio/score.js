@@ -43,14 +43,14 @@ const tone = (c, i) => c.r + c.iv[((i % 3) + 3) % 3] + 12 * Math.floor(i / 3);
 export function playTrack(ctx, bank, id, dest, t0 = ctx.currentTime + 0.1) {
   const T = TRACKS[id], sec = 60 / T.bpm / (T.steps === 16 ? 4 : 6),   // 12 steps = a 6/8 bar: two beats of six sixteenths
      chords = T.chords.map(s => s === 'As' ? { r: midi('A2'), iv: CH.s } : chord(s));
-  const layers = T.layers.map(l => { const g = ctx.createGain(); g.gain.value = l.at <= 0 ? 1 : 0; g.connect(dest); return { ...l, g }; }); let step = 0, live = true;
+  const layers = T.layers.map(l => { const g = ctx.createGain(); g.gain.value = l.at <= 0 ? 1 : 0; g.connect(dest); return { ...l, g, want: l.at <= 0 ? 1 : 0 }; }); let step = 0, live = true;
   function at(step, t) {
     const bar = Math.floor(step / T.steps), s = step % T.steps, ch = chords[bar % chords.length]; if (T.once && bar >= T.once) { live = false; return; }
     for (const l of layers) {
-      if (l.bars && (bar < l.bars[0] || bar >= l.bars[1])) continue; const o = l.oct || 0, w = t + (l.pad ? 0 : Math.random() * .006);
+      if (l.want === 0) continue; if (l.bars && (bar < l.bars[0] || bar >= l.bars[1])) continue; const o = l.oct || 0, w = t + (l.pad ? 0 : Math.random() * .006);
       if (l.pad) { if (s === 0) for (const iv of [0, 1, 2]) bank.note(l.inst, tone(ch, iv) + o, w, { gain: l.gain, dur: T.steps * sec - .1, attack: .35, release: .5, dest: l.g }); }
       else if (l.bass) { const c = l.bass[s % l.bass.length]; if (c !== '.') bank.note(l.inst, ch.r + (c === 'x' ? ch.iv[2] - 12 : 0) + (ch.r > 45 ? -12 : 0), w, { gain: l.gain * (c === 'o' ? .5 : 1), dest: l.g, dur: T.bpm > 130 ? .22 : .7, damp: true }); }
-      else if (l.arp || l.ost) { const a = l.arp || l.ost; if (s % l.every === 0) { const i = s / l.every; bank.note(l.inst, tone(ch, a[i % a.length]) + o, w, { gain: l.gain * (s % (l.every * 4) ? .7 : 1), dur: sec * l.every * .55, attack: .015, release: .06, dest: l.g }); } }
+      else if (l.arp || l.ost) { const a = l.arp || l.ost; if (s % l.every === 0) { const i = s / l.every; bank.note(l.inst, tone(ch, a[i % a.length]) + o, w, { gain: l.gain * (s % (l.every * 4) ? .7 : 1), dur: l.inst === 'harp' || l.inst === 'piano' ? 1 : l.inst === 'marimba' ? .3 : sec * l.every * .55, attack: .015, release: .06, dest: l.g, damp: true }); } }
       else if (l.pat) { const p = l.pat, k = step % p.len, h = p.hits.find(h => h[0] === k); if (h) bank.note(l.inst, 60 + (l.inst === 'taiko' && h[1] < .5 ? 5 : 0) + (l.inst === 'rim' || l.inst === 'anvil' ? 24 : 0), w, { gain: l.gain * h[1], dest: l.g }); }
       else if (l.root) { if (step % l.root === 0) bank.note(l.inst, 38, w, { gain: l.gain, dest: l.g }); }
       else if (l.mel) { const k = (step - (l.start || 0) * T.steps) % l.mel.len; for (const [a, d, m] of l.mel.notes) if (a === k) bank.note(l.inst, m, w, { gain: l.gain, dur: d * sec * .92, attack: .06, release: .18, dest: l.g }); }
@@ -60,7 +60,7 @@ export function playTrack(ctx, bank, id, dest, t0 = ctx.currentTime + 0.1) {
     id, T, beat: sec * (T.steps === 16 ? 4 : 6), get live() { return live; },
     pump(ahead = .25) { while (live && t0 + step * sec < ctx.currentTime + ahead) { const t = t0 + step * sec; if (t > ctx.currentTime - .02) at(step, Math.max(t, ctx.currentTime)); step++; } },
     renderAll(secs) { while (live && step * sec < secs) at(step, t0 + step++ * sec); },
-    intensity(x, t = ctx.currentTime) { for (const l of layers) if (l.at > 0) l.g.gain.setTargetAtTime(Math.min(1, Math.max(0, (x - l.at + .15) / .15)), t, x > l.at ? .5 : 1.6); },
+    intensity(x, t = ctx.currentTime) { for (const l of layers) if (l.at > 0) { const w = Math.min(1, Math.max(0, (x - l.at + .15) / .15)); if (w === l.last) continue; l.last = w; if (w) l.want = w; else setTimeout(() => { if (l.last === 0) l.want = 0; }, 4000); l.g.gain.setTargetAtTime(w, t, w > .5 ? .5 : 1.6); } },   // silent layers cost nothing
     stop() { live = false; },
   };
 }

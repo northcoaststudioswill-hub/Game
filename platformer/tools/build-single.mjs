@@ -9,7 +9,7 @@ const alias = { name: 'alias', setup(b) {
 } };
 const r = await esbuild.build({ entryPoints: [path.join(game, 'src/main.js')], bundle: true, format: 'iife', minify: true, write: false, plugins: [alias], target: 'es2022', logLevel: 'warning', define: { 'import.meta.url': '__base' }, banner: { js: 'var __base=location.href;' } });
 const assets = {}; const dir = path.join(game, 'assets');
-(function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.mp3')) assets[path.relative(game, p)] = 'data:audio/mpeg;base64,' + fs.readFileSync(p).toString('base64'); } })(dir);
+(function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (/\.(mp3|jpg|png)$/.test(f)) assets[path.relative(game, p)] = (f.endsWith('.mp3') ? 'data:audio/mpeg' : f.endsWith('.jpg') ? 'data:image/jpeg' : 'data:image/png') + ';base64,' + fs.readFileSync(p).toString('base64'); } })(dir);
 let html = fs.readFileSync(path.join(game, 'index.html'), 'utf8'); const css = fs.readFileSync(path.join(game, 'src/ui/ui.css'), 'utf8'), esc = s => s.replace(/<\/script/gi, '<\\/script');
 html = html.replace(/<link rel="stylesheet" href="\.\/src\/ui\/ui\.css">/, () => `<style>${css}</style>`).replace(/<script type="importmap">.*?<\/script>\n?/s, '')
   .replace(/<script type="module" src="\.\/src\/main\.js"><\/script>/, () => `<script>window.__ASSETS=${JSON.stringify(assets)};</script>\n<script>${esc(r.outputFiles[0].text)}</script>`);

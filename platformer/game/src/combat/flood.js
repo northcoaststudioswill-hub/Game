@@ -1,0 +1,61 @@
+// The rising sea, and the bell that falls into it. (Knox)
+import * as THREE from 'three';
+import { vec } from './index.js';
+const a = new THREE.Vector3(), b = new THREE.Vector3(), clamp = THREE.MathUtils.clamp;
+
+export function installFlood(G, C) {
+  // def {trigger: gong id, from, to, home:[x,y,z] where it throws people who fall outside, half: tower half width}
+  // Fairness: it never kills outright. It costs one hit and throws you up with everything refunded. It hurries when you are far ahead and waits when you are close.
+  G.spawners.flood = def => {
+    const pos = vec(def.pos), home = vec(def.home); let y = def.from, on = false, cp = def.from, help = 1, wait = 0, cool = 0, high = 0, lastUp = 0, t = 0;
+    const F = { get y() { return on ? y : -Infinity; }, get on() { return on; }, get speed() { return speed; }, start, _set(v) { y = v; } }; let speed = 0; C.flood = F;
+    function start() { if (on) return; on = true; y = def.from; wait = 2.2; cp = G.player.pos.y; high = cp; G.events.emit('flood', { level: G.game.levelId, pos }); G.audio.sfx?.('greatbell', { pos }); G.cam?.shake?.(.5, 1.4); G.art.pulse?.(pos, 90, 2); }
+    const offs = [G.events.on('gong', e => { if (e.id === def.trigger) start(); }), G.events.on('checkpoint', e => { cp = e.pos.y; }), G.events.on('player:death', () => { if (on) help = Math.max(.5, help - .15); }),
+      G.events.on('player:respawn', e => { if (on && !e?.soft) { y = Math.max(def.from - 4, Math.min(y, cp - 13)); wait = 1.6; high = cp; } })];
+    return {
+      flood: F,
+      step(dt) {
+        t += dt; cool -= dt; if (!on) return; const P = G.player, live = G.game.state === 'playing', gap = P.pos.y - y;
+        if (P.pos.y > high + .5) { high = P.pos.y; lastUp = t; }
+        wait -= dt; const stuck = t - lastUp > 6 ? .6 : 1;                                   // no progress for six seconds: it eases off
+        const want = !live || wait > 0 || y >= def.to ? 0 : gap > 24 ? 7 : gap > 15 ? 3.2 : gap > 9 ? 1.75 : gap > 5 ? 1.15 : .75; speed += ((want > 3 ? want : want * help * stuck) - speed) * Math.min(1, dt * 1.5); y = Math.min(def.to, y + speed * dt);
+        if (live && P.pos.y < y - .35 && cool <= 0 && !['zip', 'swim', 'cine'].includes(P.state)) {
+          cool = .5; const out = Math.max(Math.abs(P.pos.x - pos.x), Math.abs(P.pos.z - pos.z)) > (def.half || 99);
+          G.fx.burst('splash', a.set(P.pos.x, y, P.pos.z), { scale: 1.6 }); G.audio.sfx?.('splash', { pos: P.pos });
+          if (out) { b.copy(home).sub(P.pos); const T = 1.75, up = Math.max(20, (home.y - P.pos.y) / T + 19 * T + 2); P.pos.y = y; P.launch(new THREE.Vector3(b.x / T, Math.min(up, 42), b.z / T), { state: 'bounce' }); }   // the sea carries you back to the tower
+          else { const had = P.health; if (!P.invulnerable) P.hurt({ damage: 1, from: a.copy(P.pos).setY(y - 2), knock: 0 }); if (P.state !== 'dead' && G.game.state === 'playing') { P.pos.y = y; P.launch(new THREE.Vector3(0, 21, 0), { state: 'bounce' }); } void had; }
+        }
+      },
+      frame() { G.art.water?.(on ? y + Math.sin(G.time.t * 1.3) * .12 : null); },
+      dispose() { for (const o of offs) o(); G.art.water?.(null); C.flood = null; },
+    };
+  };
+
+  // The end of the cathedral: ring the great bell, its rope snaps, it falls into the flood, and something puts it on.
+  G.spawners.greatfall = def => {
+    const pos = vec(def.pos), R = def.r || 4.4, object = new THREE.Group(), prof = [[0, 0], [.34, -.02], [.52, -.12], [.6, -.35], [.64, -.75], [.72, -1.15], [.88, -1.45], [1, -1.62], [.97, -1.68], [.86, -1.5], [.68, -1.12], [.56, -.6], [.4, -.2], [0, -.12]].map(p => new THREE.Vector2(p[0] * R, p[1] * R));
+    const mat = new THREE.MeshStandardMaterial({ color: 0xb98a35, emissive: 0xffe7a0, emissiveIntensity: .25, roughness: .32, metalness: .75, side: THREE.DoubleSide }), bell = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), mat); for (const y of [-.42, -1.28]) { const band = new THREE.Mesh(new THREE.TorusGeometry((y < -1 ? .8 : .63) * R, .05 * R, 8, 48).rotateX(Math.PI / 2), mat); band.position.y = y * R; bell.add(band); }
+    bell.castShadow = true; const rope = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 1.4, 7).translate(0, .6, 0), new THREE.MeshStandardMaterial({ color: 0xc7a46b, roughness: .9 })); object.add(bell, rope); object.position.copy(pos);
+    let st = 0, t = 0, vy = 0, rig = null, splashed = false; const W = def.water ?? pos.y - 20;
+    const target = G.targets.add({ pos: pos.clone().setY(pos.y - R * .85), radius: R * .8, kind: 'bell', bounce: 1, active: true, onRing() { if (st) return; st = 1; t = 0; target.active = false; G.game.setState('cutscene'); G.player.setCine(true); C.flood?._set(W); G.events.emit('bell:great', { pos: target.pos }); G.hitstop(.14); G.cam?.shake?.(.7, 1); G.art.pulse?.(target.pos, 260, 2); } });
+    const view = new THREE.Vector3(), look = new THREE.Vector3(), seat = new THREE.Vector3(pos.x + 11, pos.y - 15.4, pos.z + 4);
+    return {
+      object, target, get stage() { return st; },
+      step(dt) {
+        t += dt; if (!st) return;
+        if (st === 1) { G.player.pos.lerp(seat, 1 - Math.exp(-3 * dt)); if (t > 1.7) { st = 2; t = 0; rope.visible = false; G.audio.sfx?.('crumble', { pos }); G.events.emit('bell:fall', { pos }); } }
+        else if (st === 2) { G.player.pos.copy(seat); vy -= 22 * dt; bell.position.y += vy * dt; bell.rotation.z += dt * .35; if (!splashed && pos.y + bell.position.y - R < W) { splashed = true; G.cam?.shake?.(.9, .8); for (let i = 0; i < 7; i++) { const an = i / 7 * 6.28; G.fx.burst('splash', a.set(pos.x + Math.cos(an) * 5, W, pos.z + Math.sin(an) * 5), { scale: 2.6 }); } G.fx.column?.(a.set(pos.x, W, pos.z).clone(), { height: 20, radius: 3.4, life: 1.3 }); G.audio.sfx?.('splash', { pos, gain: 1 }); G.audio.sfx?.('slam', { pos }); } if (bell.position.y < W - pos.y - 9) { st = 3; t = 0; object.visible = false; G.events.emit('silence', { time: 1.2 }); } }
+        else if (st === 3 && t > 1.3) { st = 4; t = 0; rig = G.chars.hermit?.(); if (rig) { G.scene.add(rig.object); G.audio.sfx?.('boss_roar', { pos }); G.cam?.shake?.(.5, 1.6); G.events.emit('hermit:wake', { pos }); } }
+        else if (st === 4 && t > 3.6) { st = 5; G.player.setCine(false); G.game.completeLevel(); }
+      },
+      frame(dt) {
+        if (!st) { bell.rotation.x = Math.sin(G.time.t * .8) * .02; return; } if (st === 1) bell.rotation.x = Math.sin(t * 4.4) * .34 * Math.exp(-t * .3);
+        mat.emissiveIntensity = st === 1 ? .25 + 1.2 * Math.exp(-t * 1.4) : .2;
+        if (rig && st >= 4) { const k = clamp(t / 1.9, 0, 1), e = 1 - (1 - k) ** 3, y = W - 15 + e * 9; rig.object.position.set(pos.x, y, pos.z); rig.object.rotation.y = Math.atan2(G.camera.position.x - pos.x, G.camera.position.z - pos.z); const s = Math.sin(rig.object.rotation.y), c = Math.cos(rig.object.rotation.y), claw = sd => a.set(pos.x + c * sd * 8.5 + s * 4.5, y + 5.5 + e * 1.5, pos.z - s * sd * 8.5 + c * 4.5).clone(); rig.set({ anim: 'wake', t, k, open: k * .4, crack: 0, look: G.camera.position, clawL: { pos: claw(-1), open: 0 }, clawR: { pos: claw(1), open: 0 } }); }
+        const C0 = G.camera; if (st <= 1) { view.set(pos.x + 15, pos.y - 9, pos.z + 15); look.set(pos.x, pos.y - 4, pos.z); } else if (st === 2) { view.set(pos.x + 9.5, pos.y - 6, pos.z + 10); look.set(pos.x, Math.max(W, pos.y + bell.position.y - 3), pos.z); } else { view.set(pos.x + 8.5, pos.y - 8.5, pos.z + 9.5); look.set(pos.x, W + 1, pos.z); }
+        C0.position.copy(view); C0.position.x += Math.sin(G.time.t * 31) * (st === 4 ? .06 * Math.max(0, 1.6 - t) : 0); C0.lookAt(look);
+      },
+      dispose() { if (rig) { G.scene.remove(rig.object, ...(rig.parts || [])); rig.dispose?.(); } mat.dispose(); bell.geometry.dispose(); },
+    };
+  };
+}

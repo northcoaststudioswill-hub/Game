@@ -6,11 +6,12 @@ const meta = JSON.parse(fs.readFileSync(path.join(dir, 'chapters.json'), 'utf8')
 const used = new Set();
 function img(p) {
   if (!p) return null; const src = path.isAbsolute(p) ? p : fs.existsSync(path.join(dir, '..', p)) ? path.join(dir, '..', p) : path.join(dir, 'shots', path.basename(p)); if (!fs.existsSync(src)) return null;
-  const st = Math.floor(fs.statSync(src).mtimeMs / 1000).toString(36), name = path.basename(src).replace(/\.\w+$/, '') + '.jpg', dst = path.join(out, 'img', name);
+  const name = (src.includes('/posted/') ? 'm' : '') + path.basename(src).replace(/\.\w+$/, '') + '.jpg', dst = path.join(out, 'img', name);
   if (!fs.existsSync(dst) || fs.statSync(dst).mtimeMs < fs.statSync(src).mtimeMs) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-vf', "scale='min(1280,iw)':-2", '-q:v', '4', dst]);
   used.add(name); return 'img/' + name;
 }
-const msgs = log.map(m => ({ ...m, img: img(m.img?.split(',')[0]) }));
+const kept = id => ['.png', '.jpg'].map(e => path.join(dir, 'shots/posted', id + e)).find(f => fs.existsSync(f));
+const msgs = log.map(m => ({ ...m, img: m.img ? img(kept(m.id) || m.img.split(',')[0]) : undefined }));
 meta.gallery = (meta.gallery || []).map(g => ({ ...g, img: img(g.img) })).filter(g => g.img); if (meta.cover) meta.cover = img(meta.cover);
 for (const f of fs.readdirSync(path.join(out, 'img'))) if (!used.has(f)) fs.rmSync(path.join(out, 'img', f));
 const data = JSON.stringify({ msgs, ...meta, updated: new Date().toISOString() }).replace(/</g, '\\u003c');

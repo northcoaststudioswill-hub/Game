@@ -1,6 +1,6 @@
 // Must match the spiral formula in game/src/world/levels/mesas.js
 const c01 = x => Math.min(1, Math.max(0, x)), R = y => 24 * (.94 + .2 * c01((44 - y) / 28) ** 2 + .02) + 2.1, P = (deg, y, o = 0) => { const a = deg * Math.PI / 180, r = R(y) + o; return [+(Math.cos(a) * r).toFixed(1), +(-100 + Math.sin(a) * r).toFixed(1), y]; };
-const go = (deg, y, o = {}) => { const p = P(deg, y, o.off); return ['go', p[0], p[1], { y, r: 1.6, ...o }]; }, drift = (deg, y) => { const p = P(deg, y, 1.2); return ['ring', p[0], y, p[1]]; };
+const go = (deg, y, o = {}) => { const p = P(deg, y, o.off); return ['go', p[0], p[1], { y, r: 1.6, ...o }]; }, drift = (deg, y) => { const p = P(deg, y, 2.2); return ['ring', p[0], y, p[1]]; };
 export default [
   ['go', 0, 108], ['go', 0, 94], ['ring', 0, 8.1, 84], ['go', 1, 71], ['go', 4, 68.5, { cp: 1 }], ['go', 0, 48],
   ['ring', 0, 14.2, 37.6], ['ring', 0, 15, 30], ['go', 0, 21, { y: 12 }], ['go', 3, 19, { cp: 1 }], ['go', -6, 16.5],

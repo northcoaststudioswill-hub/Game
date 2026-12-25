@@ -58,6 +58,7 @@ const res = await g.eval(() => {
   at(0, 0, 20); T.run(.4, { jump: true }); T.run(.05, { slam: true }); k = 0; while (P.state !== 'bounce' && k++ < 60) T.run(1 / 60, { jump: true }); r = fly({ jump: true }); ok('slam bounce, jump held, beats a plain jump', r.h > M.jumpHeight, f2(r.h));
   mk(0, 1, 10); rung = 0; at(0, 0, 20); P.teleport(new V(0, 8, 10), 0); T.run(.05, { slam: true }); T.run(.5, {}); ok('slam onto a target rings it', rung === 1 && last.kind === 'slam', `${rung} ${last?.kind}`);
   G.targets.clear();
+  at(0, 0, 20); P.launch(new V(0, 20, 0)); T.run(.05, {}); T.run(.05, { jump: true }); T.run(.02, {}); ok('air jump pressed during a fast rise is not wasted and does not slow it', P.airJumps === 1 && P.vel.y > 15, `vy ${f2(P.vel.y)} left ${P.airJumps}`);
   // damage and falling
   at(0, 0, 20); T.run(1.4, {}); const hp = P.health; P.hurt({ damage: 1, from: new V(0, 0, 18) }); P.hurt({ damage: 1 }); ok('hurt once, then invulnerable', P.health === hp - 1 && P.vel.z > 4, `${P.health} vz ${f2(P.vel.z)}`);
   at(0, 0, 20); T.run(1.5, { world: { x: 1, z: 0 } }); P.pos.y = -30; T.run(.1, {}); ok('falling costs 1 and returns to safe ground', P.health === 3 && P.pos.y > -.1 && P.pos.y < .1, `hp ${P.health} y ${f2(P.pos.y)}`);

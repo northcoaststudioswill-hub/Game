@@ -14,7 +14,11 @@ if (cmd === 'post') {
   let text = rest.join(' '); if (text === '-' || !text) text = fs.readFileSync(0, 'utf8').trim();
   if (!o.from || !text) { console.error('need --from and text'); process.exit(1); }
   fs.appendFileSync(log, JSON.stringify({ t: new Date().toISOString(), from: o.from, to: o.to || 'all', type: o.type || 'status', ref: o.ref ? +o.ref : undefined, img: o.img, text }) + '\n');
-  console.log('posted #' + all().length);
+  const id = all().length; console.log('posted #' + id);
+  if (o.img) { // freeze the picture as it was when posted, so later overwrites do not rewrite history
+    const src = o.img.split(',')[0], f = [src, path.join(dir, '..', src), path.join(dir, 'shots', path.basename(src))].find(x => fs.existsSync(x)), keep = path.join(dir, 'shots/posted');
+    if (f) { fs.mkdirSync(keep, { recursive: true }); fs.copyFileSync(f, path.join(keep, id + path.extname(f))); }
+  }
 } else if (cmd === 'read') {
   const f = path.join(dir, `.read-${o.me}`), last = fs.existsSync(f) ? +fs.readFileSync(f, 'utf8') : 0, ms = all();
   const mine = ms.filter(m => m.id > last && m.from !== o.me && (m.to === 'all' || m.to.split(',').includes(o.me)));

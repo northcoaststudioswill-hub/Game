@@ -150,7 +150,7 @@ C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomTo
 const before = C.lights_fragment_begin, k = before.indexOf('NUM_DIR_LIGHTS > 0'), tail = before.slice(k).replace('RE_Direct( directLight', `
 #if defined(USE_FOG) && UNROLLED_LOOP_INDEX == 0
  { // full light net on walls and far land, held back on ground you walk on so pearls and tells stay the brightest things
-   float skc = skCaustic(vSkW), sku = smoothstep(.45, .85, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)) * (1. - smoothstep(35., 90., vFogDepth));
+   float skc = skCaustic(vSkW), sku = mix(.75, 1., smoothstep(.3, .85, dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz))) * (1. - smoothstep(35., 100., vFogDepth));
    skc = mix(skc, .62 + skc * .5 / (1. + skc * .45), sku); directLight.color *= mix(1., skc, skCauP.y * .72);
  }
 #endif

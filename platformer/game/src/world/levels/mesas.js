@@ -73,7 +73,7 @@ export default function (K, G) {
   { const a = P(12, 29.6), b = P(-10, 32.2); const g = new THREE.CylinderGeometry(2.3, 1.5, .8, 18, 1).translate(0, -.4, 0); K.mover([[g, 'coral_a'], [new THREE.CylinderGeometry(.5, .16, 2.6, 8).translate(0, -1.9, 0), 'coral_b']], (t, o) => { const u = t / 7 % 1, f = smooth(.2, .5, u) - smooth(.7, 1, u); o.position.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)); }); K.pearl(...P(1, 32.4)); }
   spiral(-20, -72, 32.4, 35.4); on('checkpoint', -26, 33, { face: Math.PI, off: -.8 }); on('spitter', -62, 35, { off: -.6 }); along(-30, -58, 33.4, 35, 4);
   // gap 2: drifters as stepping stones round the back, over the drop
-  for (const [d, y] of [[-85, 38], [-101, 39.2], [-117, 40.2]]) { const p = P(d, y, 0, 1.2); K.entity({ type: 'drifter', pos: p.slice(0, 3), respawn: 3 }); K.pearl(p[0], p[1] + 3.2, p[2]); }
+  for (const [d, y] of [[-85, 38], [-101, 39.2], [-117, 40.2]]) { const p = P(d, y, 0, 2.2); K.entity({ type: 'drifter', pos: p.slice(0, 3), respawn: 3 }); K.pearl(p[0], p[1] + 3.2, p[2]); }
   spiral(-130, -246, 37.6, 41.6, 5.4, 6.4); on('checkpoint', -136, 38.2, { face: 0, off: -.8 }); along(-142, -232, 38.2, 41.2, 7); on('snapper', -178, 39.4, { leash: 3 });
   on('spring', -243, 41.6, { power: 19, off: -.3 });   // the climb ends on the garden side, so you can see where it goes from below
 
@@ -88,6 +88,6 @@ export default function (K, G) {
 
   // ---------- scenery that explains the scale: mesas standing in the Cleft and along the rim
   for (const [x, z, r, t] of [[42, 22, 9, 6], [64, 12, 12, 19], [-62, 22, 11, 9], [88, 28, 14, 14], [-92, 14, 15, 22], [30, 6, 5, -4], [-12, 34, 4, -12], [22, 36, 5, -8]]) K.mesa(x, z, r, t, { base: -52, strata: 1, wob: .26, shoulder: .35 });
-  for (const [x, z, r, t] of [[34, -78, 8, 34], [46, -96, 9, 41], [40, -122, 10, 37], [-42, -80, 7, 36], [-50, -104, 10, 45], [-34, -132, 9, 33], [14, -138, 8, 31]]) K.mesa(x, z, r, t, { strata: .9, wob: .28, shoulder: .5, flare: .4 });
+  for (const [x, z, r, t] of [[43, -74, 8, 34], [54, -96, 9, 41], [47, -124, 10, 37], [-42, -80, 7, 36], [-50, -104, 10, 45], [-34, -132, 9, 33], [14, -138, 8, 31]]) K.mesa(x, z, r, t, { strata: .9, wob: .28, shoulder: .5, flare: .4 });
   return { name: 'Coral Mesas', spawn: { pos: [0, h(0, 137) + .1, 137], yaw: Math.PI }, killY: -14, mood: 'mesas', seaY: SEA, landmark: { x: 0, z: bz }, bounds: { min: [-130, -50, -190], max: [130, SEA, 180] }, heightAt: h };
 }

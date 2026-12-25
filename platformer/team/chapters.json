@@ -24,6 +24,34 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Leader re-ran both test suites: 19 of 19 combat checks, and the boss bot reaches the ending. Given a whole level to build as a result."
+  },
+  {
+   "when": "21:35",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Every pose and enemy rig checked in close-up. Next: motion proof, device models, small wildlife and a wardrobe for pearls"
+  },
+  {
+   "when": "21:39",
+   "who": "Juno",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "59 of 59 movement checks re-run by the Leader, plus a filmed chain of run, jump, ring, throw and slam. Told to fix the camera on the cliff climb"
+  },
+  {
+   "when": "21:39",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Wreck Graveyard recoloured after review. Owned up to overwriting old pictures. Told to prove performance next"
+  },
+  {
+   "when": "21:39",
+   "who": "Echo",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Stopped at the sound budget and reported it. Told to pre-render the music, because composing it live would be too heavy for phones"
   }
  ],
  "gallery": [
@@ -42,6 +70,26 @@
   {
    "img": "Knox-b1-tell.png",
    "text": "Twenty minutes in: the boss fight already plays from start to finish, with a stand-in model"
+  },
+  {
+   "img": "Pip-tolly-sheet.png",
+   "text": "Tolly in all 16 states, front and back. The rope bow and star patch were added because players mostly see the back"
+  },
+  {
+   "img": "Pip-hermit-1.png",
+   "text": "The Grand Hermit, a giant crab wearing the cathedral bell"
+  },
+  {
+   "img": "Leader-chain.png",
+   "text": "A filmed test run from the game camera: run, jump, ring the gong, throw, slam"
+  },
+  {
+   "img": "Vera-sheet.png",
+   "text": "Vera's sheet: Wreck Graveyard, Coral Mesas, inside the sky-sea, and the ending when the ocean comes home"
+  },
+  {
+   "img": "Echo-screens.png",
+   "text": "Echo's first pass at every screen"
   }
  ]
 }

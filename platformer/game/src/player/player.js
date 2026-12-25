@@ -66,7 +66,7 @@ export default function create(G) {
     const cx = P.pos.x, cy = P.pos.y + MID, cz = P.pos.z, dx = mag ? wish.x : P.facing.x, dz = mag ? wish.z : P.facing.z, cone = mag ? T.zipCone : T.zipCone * 1.5;
     let best = null, bs = Infinity;
     for (const t of G.targets.list) {
-      if (!t.active) continue; const x = t.pos.x - cx, y = t.pos.y - cy, z = t.pos.z - cz, d = Math.hypot(x, y, z), r = t.radius;
+      if (!t.active || t.noAim) continue; const x = t.pos.x - cx, y = t.pos.y - cy, z = t.pos.z - cz, d = Math.hypot(x, y, z), r = t.radius;
       if (d > T.zipRange + r || d < .3) continue; const f = Math.hypot(x, z);
       let a = f < .01 ? 0 : Math.acos(clamp((x * dx + z * dz) / f, -1, 1)); a = Math.max(0, a - Math.atan2(r, f)); if (f < 1.6 + r) a *= clamp((f - .3) / 1.6, 0, 1) * .5;   // nearly above or below: heading hardly matters
       if (a > cone) continue; const el = Math.abs(Math.atan2(y, f));
@@ -215,7 +215,7 @@ export default function create(G) {
       if (P.state === 'slide' && P.speed > 5) { const s = clamp(Math.max(T.longH, P.speed), 0, T.maxH); a1.copy(mag ? wish : P.facing); P.vel.set(a1.x * s, T.longV, a1.z * s); faceDir(a1.x, a1.z); kind = 'long'; }
       else { P.vel.y = T.jumpV; if (P.state === 'skid' && mag) { P.vel.x = wish.x * T.run * .8; P.vel.z = wish.z * T.run * .8; } }
       leaveGround(); if (m) addMover(m);
-    } else { airJumps = 0; P.vel.y = T.airJumpV; if (mag) { const s = Math.max(P.speed * .92, T.run * mag); h.set(P.vel.x, 0, P.vel.z); if (h.dot(wish) < 0 || h.length() < T.run) { P.vel.x = wish.x * T.run * mag; P.vel.z = wish.z * T.run * mag; } else { a1.copy(h).normalize().lerp(wish, .6).normalize(); P.vel.x = a1.x * s; P.vel.z = a1.z * s; } faceDir(wish.x, wish.z); } }
+    } else { airJumps = 0; P.vel.y = Math.max(P.vel.y, T.airJumpV); if (mag) { const s = Math.max(P.speed * .92, T.run * mag); h.set(P.vel.x, 0, P.vel.z); if (h.dot(wish) < 0 || h.length() < T.run) { P.vel.x = wish.x * T.run * mag; P.vel.z = wish.z * T.run * mag; } else { a1.copy(h).normalize().lerp(wish, .6).normalize(); P.vel.x = a1.x * s; P.vel.z = a1.z * s; } faceDir(wish.x, wish.z); } }
     held = true; sure = 0; coyote = 0; set(kind === 'air' ? 'flutter' : kind === 'long' ? 'longjump' : 'jump'); G.events.emit('player:jump', { air: kind === 'air', long: kind === 'long', pos: P.pos.clone() });
   }
   function wallJump() {
@@ -272,7 +272,7 @@ export default function create(G) {
     if (on && hurtT <= 0 && I.jump.buffer > 0) {
       if (canGround) { I.jump.buffer = 0; jump('ground'); }
       else if (wallCo > 0 && P.state !== 'slam') { I.jump.buffer = 0; wallJump(); }
-      else if (airJumps > 0 && P.state !== 'slam' && !nearGround()) { I.jump.buffer = 0; jump('air'); }
+      else if (airJumps > 0 && P.state !== 'slam' && P.vel.y < T.airJumpV * .8 && !nearGround()) { I.jump.buffer = 0; jump('air'); }
     }
     if (held && !I.jump.down) held = false; if (!on) held = false;
     if (on && hurtT <= 0 && I.slam.buffer > 0) {
