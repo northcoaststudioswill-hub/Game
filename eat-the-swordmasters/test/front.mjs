@@ -125,7 +125,7 @@ if (part('words')) {
   // the words for three sorts of people
   const words = (s) => p.evaluate((s) => [...document.querySelectorAll(s + ' .word')].filter((e) => e.offsetParent).map((e) => e.firstChild.data), s); // prettier-ignore
   const mid = await words('#t-words');
-  ok('half way up: what it goes back to is the first word', mid[0] === 'Continue' && /Shell Abbey, 2 deaths/.test(await p.textContent('#b-cont-d')), mid); // prettier-ignore
+  ok('half way up: what it goes back to is the first word', mid[0] === 'Continue' && /Shell Abbey, 2 falls/.test(await p.textContent('#b-cont-d')), mid); // prettier-ignore
   ok('never more than six', mid.length <= 6, mid.length);
   p = await page(FULL);
   const full = await words('#t-words');

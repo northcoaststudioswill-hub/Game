@@ -389,7 +389,7 @@ body[data-big]
 }
 .mrow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(42%);
   gap: 4px 18px;
   align-items: center;
   min-height: 48px;

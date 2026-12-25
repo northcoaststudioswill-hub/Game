@@ -398,7 +398,7 @@ export class PellPlay {
             return b;
           });
         box.append(m.h(h), m.rows(...R));
-        if (un) box.append(el('p', 'mnote', `${un === K.length ? 'None' : `${un} more`} ${un === K.length ? 'of them has' : un === 1 ? 'has' : 'have'} never been in here.`)); // prettier-ignore
+        if (un) box.append(el('p', 'mnote', un === K.length ? 'None of them has been in here yet.' : `${un} more ${un === 1 ? 'has' : 'have'} never been in here.`)); // prettier-ignore
       };
     box.append(el('p', '', hook ? 'Choose one to hang by the door. It goes with you, and is there at the start of every floor.' : 'Quick, still, and hopping: what each of them does when it comes out.')); // prettier-ignore
     row(
