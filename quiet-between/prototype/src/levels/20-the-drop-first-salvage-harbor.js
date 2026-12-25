@@ -136,6 +136,9 @@ if (HB) {
     }
   });
 }
+// a wreck with the storm wall behind it isn't lit by the horizon, because the horizon's gone: it's a dark shape on a dark cloud
+const _silV = new THREE.Vector3(); let silT = 0;
+function silTick(dt) { const F = ATMO.front; if (!F || (silT -= dt) > 0) return; silT = .5; F.wall.updateMatrixWorld(); for (const s of ATMO.sil) { F.wall.worldToLocal(_silV.copy(s.m.position)); const x = _silV.x, z = _silV.z - F.r, a = Math.abs(Math.atan2(x, -z)); s.w = F.wall.visible && Math.hypot(x, z) < F.r + 40 ? 1 - clamp((a - .95) / .25, 0, 1) : 0; } }
 function atmoTick(dt) {
   if (!HB) return;
   const S = HBS, cam = camera.position;
@@ -147,7 +150,7 @@ function atmoTick(dt) {
   U.top.value.copy(ATMO.ground.top).multiplyScalar(1 - .35 * storm).lerp(ATMO.orbit.top, hi); U.hor.value.copy(ATMO.ground.hor).lerp(ATMO.orbit.hor, hi);
   U.sunK.value = (S.noRain ? 1.4 : .8) * (1 - .8 * storm) + hi;
   scene.fog.color.copy(ATMO.fog0).lerp(ATMO.orbit.hor, hi); scene.background.copy(scene.fog.color);
-  for (const s of ATMO.sil) s.m.material.color.copy(_silA.set(0x2b281f)).lerp(U.hor.value, s.k + (1 - s.k) * hi);
+  silTick(dt); for (const s of ATMO.sil) { s.m.material.color.copy(_silA.set(0x2b281f)).lerp(U.hor.value, s.k + (1 - s.k) * hi); if (s.w) s.m.material.color.lerp(ATMO.front.c, s.w * (1 - hi)); }
   // mist follows the camera but stays pinned to the world
   const inside = player.z < (S.insideZ ?? -1e9), wind = G.t;
   for (const L of ATMO.mist) { L.m.position.x = cam.x; L.m.position.z = cam.z;

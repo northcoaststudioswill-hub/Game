@@ -10,7 +10,7 @@ Object.assign(HIT_W, { hook: .6, bodyhook: .55, elbow: .65, lowkick: .5, headbut
 const STRINGS = [['jab', 'cross', 'hook', 'knee'], ['jab', 'bodyhook', 'elbow', 'roundhouse'], ['cross', 'hook', 'lowkick', 'roundhouse'], ['jab', 'elbow', 'headbutt', 'teep'], ['lowkick', 'cross', 'bodyhook', 'knee'], ['jab', 'cross', 'lowkick', 'teep']]; window.STRINGS = STRINGS;
 const LAST = STRINGS.map(s => s[3]), LINK_T = .5, FINISH_HP = 18;
 let stringN = -1;
-function stringPick(p) { let n; const first = G.t - (p.comboT || -9) > 6, d = (t => t ? Math.hypot(t.x - p.x, t.z - p.z) : 9)(strikeTarget()); if (first) n = 0; else { const ok = STRINGS.map((s, i) => i).filter(i => i !== stringN && !(d > 2.4 && s0far(i))); n = ok[(Math.random() * ok.length) | 0] ?? 0; } stringN = n; p.string = STRINGS[n]; p.link = 0; return p.string[0]; }
+function stringPick(p) { let n; const first = G.t - (p.comboT || -9) > 6, d = (t => t ? Math.hypot(t.x - p.x, t.z - p.z) : 9)(strikeTarget()); if (first) n = 0; else { const suit = stringSuits(p, strikeTarget()) /* the way the stick's pushed (16i) */, ok = suit ? suit.filter(i => suit.length < 2 || i !== stringN) : STRINGS.map((s, i) => i).filter(i => i !== stringN && !(d > 2.4 && s0far(i))); n = ok[(Math.random() * ok.length) | 0] ?? 0; } stringN = n; p.string = STRINGS[n]; p.link = 0; return p.string[0]; }
 const s0far = i => STRINGS[i][0] === 'lowkick'; // that one needs him near
 const inString = p => !!p.string && p.string[p.link] === p.state;
 // the next blow, or null at the end of the string. A man who's reeling and nearly done gets finished instead

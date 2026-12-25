@@ -78,7 +78,7 @@ const ROOMS = OX ? {
   // Terraforming Station Six: landing pad, machine yard, and the processor hall
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
   yard: { x0: -14, x1: 14, z0: -28, z1: -8, h: 40, open: true, floor: 'ground' },
-  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', window: { side: 'x1', a0: -46.6, a1: -29.4, y0: 6.2, y1: 9 }, holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }] } },
+  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', window: { side: 'x1', a0: -46.6, a1: -29.4, y0: 6.2, y1: 9 }, holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }], z0: [] } },
 } : SP ? {
   lift: { x0: -3, x1: 3, z0: -3, z1: 3, h: 4.2, strip: 'amber', name: 'Spoke Seven car', link: true, window: { side: 'x1', a0: -2.2, a1: 2.2, y0: .8, y1: 3.4 }, holes: { z0: [{ a0: -1.2, a1: 1.2, y1: 2.6 }] } },
   hub: { x0: -14, x1: 14, z0: -40, z1: -3, h: 20, strip: 'cold', name: 'Spoke Seven hub', link: true, window: { side: 'x0', a0: -36, a1: -7, y0: 2, y1: 18 }, holes: { z1: [{ a0: -1.2, a1: 1.2, y1: 2.6 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
@@ -125,6 +125,10 @@ const KWALK = KL ? [[-2.6, 2.6, -68.4, -62.6], [-1.4, 1.4, -92.8, -67.4], [-8, 8
 // (underfoot they run on into each other, so nobody has to thread the join)
 WALK.push(...KWALK.map(r => { const on = z => KWALK.some(q => q !== r && q.x1 - q.x0 >= r.x1 - r.x0 - .1 && z > q.z0 && z < q.z1 && (r.x0 + r.x1) / 2 > q.x0 && (r.x0 + r.x1) / 2 < q.x1); return { ...r, z0: r.z0 - (on(r.z0 - .1) ? 1 : 0), z1: r.z1 + (on(r.z1 + .1) ? 1 : 0) }; }));
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
+// a room that links to the next has its floor run on a metre under the end wall, so the two meet in the doorway. Everywhere else along that wall it's
+// still a wall: without these she could back half a metre into it, or out through it, and take the camera with her (holes: z0 / z1 say where the doors are)
+for (const r of Object.values(ROOMS)) if (r.link && !r.open && r.holes) for (const [k, z0, z1] of [['z0', r.z0 - .3, r.z0], ['z1', r.z1, r.z1 + .3]]) { if (!r.holes[k]) continue;
+  let x = r.x0 - .4; for (const h of [...r.holes[k]].sort((a, b) => a.a0 - b.a0).concat({ a0: r.x1 + .5, a1: r.x1 + .5 })) { if (h.a0 - .1 > x) blockers.push({ x0: x, x1: h.a0 - .1, z0, z1, wall: true }); x = h.a1 + .1; } }
 function inWalk(x, z, r) {
   let ok = false;
   for (const a of WALK) if (x > a.x0 + r && x < a.x1 - r && z > a.z0 + r && z < a.z1 - r) { ok = true; break; }

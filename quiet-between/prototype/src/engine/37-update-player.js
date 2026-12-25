@@ -35,7 +35,7 @@ function doUse(t) {
 function updatePlayer(dt) {
   if (SIDE.on) { SIDE.player(dt); return; } // sitting down to something (40c)
   if (ZG.on) { ZG.player(dt); return; } // no floor: the Spine (37c)
-  const p = player; p.st += dt; p.inv = Math.max(0, p.inv - dt); LITE.tick(dt); const grip = LITE.grip(); // how much of a hold her feet have on the deck (37d)
+  const p = player; cameFrom(p); /* 16i */ p.st += dt; p.inv = Math.max(0, p.inv - dt); LITE.tick(dt); const grip = LITE.grip(); // how much of a hold her feet have on the deck (37d)
   if (p.state === 'ragdoll') { // limp until the body settles, then up the way she landed
     const rd = p.h.rd, pel = rd.R.pel.p; p.x = pel.x; p.z = pel.z; pressed.clear();
     if ((rd.still > .5 && rd.t > 1) || rd.t > 4) {
@@ -65,13 +65,14 @@ function updatePlayer(dt) {
   if (G.atkHeld && G.atkHoldT > HOLD_HEAVY && (p.state === 'idle' || p.state === 'run' || (inString(p) && p.link === 0 && p.st > p.dur * .6)) && G.input) {
     p.state = 'charging'; p.st = 0; p.buffer = false; if (!G.heavyHint) { G.heavyHint = true; hint('Charging · let go to swing', 2.5); } tone(220, .25, 'sawtooth', .03, 200); }
   if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
-    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= HEAVY_READY) startAction('heavy'); else { p.string = STRINGS[0]; p.link = 1; startAction('cross'); } } } /* let go before it's ready: not nothing, the next blow of the chain */
+    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= HEAVY_READY) { p.string = ['heavy', 'backfist']; p.link = 0; startAction('heavy'); } else { p.string = STRINGS[0]; p.link = 1; startAction('cross'); } } } /* let go before it's ready: not nothing, the next blow of the chain */
   if (!G.atkHeld) G.atkHoldT = 0;
   if (p.armedT > 0) { p.armedT -= dt; if (p.armedT <= 0 && p.bar) { p.bar.parent && p.bar.parent.remove(p.bar); p.bar = null; hint('The bar\'s bent past use. She drops it.', 2.5); } }
   // a press made a moment too early (mid-swing, mid-roll, getting up) is remembered for BUF_T (under a third of a second) and played when she's free
   // (a dodge too, pressed mid-roll or in the first moment of being hit, when it can't come out yet)
   const dodgeNow = p.state !== 'dodge' && (p.state !== 'hit' || p.st > .15);
   for (const a of ['atk', 'shove', 'dodge']) if (pressed.has(a) && busy && !(a === 'atk' && inString(p) && p.link < p.string.length - 1) && !(a === 'dodge' && dodgeNow)) { p.buf = a; p.bufT = G.t; }
+  if (p.buf === 'atk' && ['dodge', 'vault', 'getup'].includes(p.state)) p.bufT = Math.max(p.bufT, G.t - .1); /* pressed anywhere in a roll, it's meant for the end of it */
   if (p.buf && !busy && G.t - p.bufT < BUF_T && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= BUF_T) p.buf = null;
   if (ACTIONS[p.state] === undefined) p.runHit = false;
   const lampAt = lampTick(p, dt, busy, m), face = lampAt || tenderFace(p, dt), aimYaw = m > .3 ? Math.atan2(mx, mz) : p.yaw; // the one she squares up to (08b); and where she means to go for things her body isn't turned to: the stick first
@@ -89,6 +90,7 @@ function updatePlayer(dt) {
     if (face && !strikeTarget() && (pressed.has('atk') || pressed.has('shove')) && !busy) p.yaw = aimYaw; // nobody in reach: the blow (or the crate she shoves) goes where the stick points, not at the man across the room
     if (revT) { p.target = revT; p.special = 'reversal'; startAction('counter', revT); p.inv = .6; }
     else if (counterT) { p.target = counterT; if (['bar', 'gun'].includes(counterT.T.weapon) && !counterT.disarmed) p.special = 'disarm'; startAction('counter', counterT); p.inv = .45; }
+    else if (pressed.has('shove') && !busy && p.sprinting && (p.sprintT || 0) > .6 && !G.zeroG) { p.runHit = true; p.string = null; startAction('slide'); p.inv = Math.max(p.inv, .34); REC.sfx('roll') || SFX.skid(); puff(p.x, .08, p.z, DUST, 4, .7, .8, .5); } // under it, whatever it is (16i)
     else if (wallT) { p.target = wallT; p.special = 'wallslam'; startAction('throw', wallT); }
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) finish(p, finishT); /* 16d */
@@ -104,7 +106,7 @@ function updatePlayer(dt) {
     else if (pressed.has('atk')) {
       if (!busy && p.sprinting && (p.sprintT || 0) > .7) { // a strike thrown from a sprint: a running knee, all her weight in it
         p.runHit = true; p.string = null; startAction('knee'); after(() => bark('runknee', .4), 700); if (!G.runHint) { G.runHint = true; hint('Running knee · a strike thrown from a sprint hits harder', 3.5); } }
-      else if (!busy) { if (!(p.string && G.t - p.comboT < LINK_T && stringNext(p))) startAction(stringPick(p)); }
+      else if (!busy) { if (strikeFrom(p)) { /* 16i */ } else if (!(p.string && G.t - p.comboT < LINK_T && stringNext(p))) startAction(stringPick(p)); }
       else if (inString(p)) p.buffer = true;
     }
   }
@@ -115,7 +117,8 @@ function updatePlayer(dt) {
     if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; const st = p.state; resolveHit(st); if (LITE.k) LITE.recoil(st, p.landed || !!p.hold || ['counter', 'takedown', 'grapple'].includes(st)); }
     // a jab or cross that landed can be followed as soon as it has struck (about two thirds through); one that missed plays out in full
     if (p.buffer && inString(p) && p.hitDone && p.landed && p.st >= Math.max(A.hit + .09, p.dur * .62)) { p.buffer = false; p.comboT = G.t; if (!stringNext(p) && p.st >= p.dur) p.state = 'idle'; }
-    else if (p.st >= p.dur) { const was = inString(p); p.state = 'idle'; p.comboT = G.t; if (p.buffer && was) { p.buffer = false; stringNext(p); } else p.buffer = false; }
+    // the blow has landed and she's only bringing it home: push the stick and she's off (a hold is seen through)
+    else if (p.st >= p.dur || p.hitDone && m > .6 && !p.buffer && !p.hold && !G.atkHeld && isBlow(p.state) && p.state !== 'slide' && p.st > Math.max(A.hit + .17, p.dur * .74)) { const was = inString(p); p.state = 'idle'; p.comboT = G.t; if (p.buffer && was) { p.buffer = false; stringNext(p); } else p.buffer = false; }
   } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup', 'lampshot'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
   if (!ACTIONS[p.state]) p.lunge = 0;
   // locomotion
@@ -136,9 +139,10 @@ function updatePlayer(dt) {
     if (k >= 1) { p.vault = null; p.vaultOff = .2; p.visY = 0; p.state = 'idle'; p.vx = v.dx * v.sp * .9; p.vz = v.dz * v.sp * .9; }
   }
   else if (free && m > .08) {
-    p.vx = damp(p.vx, mx * topSp * m, (wantSprint ? 6 : 14) * grip, dt); p.vz = damp(p.vz, mz * topSp * m, (wantSprint ? 6 : 14) * grip, dt);
+    const push = (wantSprint && p.speed > maxSp * .85 ? 6 : 14) * grip; /* the sprint builds; the first step of it is as quick as any other */ p.vx = damp(p.vx, mx * topSp * m, push, dt); p.vz = damp(p.vz, mz * topSp * m, push, dt);
     if (!face || wantSprint) { if (G.t < (p.faceOff || 0)) tenderTurn(p, Math.atan2(mx, mz), dt); else p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt)); } // she faces where she goes; in a fight, below a sprint, she faces him (just below)
     if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
+  } else if (p.state === 'dodge' && p.rolling && p.st > p.dur * .62 && m > .3) { p.vx = damp(p.vx, mx * maxSp * m, 9 * grip, dt); p.vz = damp(p.vz, mz * maxSp * m, 9 * grip, dt); // up out of a roll already moving: no dead step between the two
   } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
   else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr * grip, dt); p.vz = damp(p.vz, 0, fr * grip, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
   if (face && !wantSprint && !p.vault && (free || (p.state === 'dodge' && (!p.rolling || p.st > p.dur * TMOVE.roll.to)))) { tenderTurn(p, Math.atan2(face.x - p.x, face.z - p.z), dt); p.faceOff = G.t + .4; }
@@ -165,6 +169,7 @@ function updatePlayer(dt) {
     }
   }
   if (!p.vault) p.visY = p.state === 'dodge' && !p.rolling ? .1 * Math.sin(Math.PI * clamp((p.st / p.dur - .1) / .55, 0, 1)) : 0; // the leap back clears the floor
+  if (p.state === 'spring') p.visY = .15 * Math.sin(Math.PI * clamp(p.st / ACTIONS.spring.hit, 0, 1)); // both feet off it on the way in
   const sp0 = Math.hypot(p.vx, p.vz), bx = p.x, bz = p.z;
   const hitW = p.vault ? false : moveCircle(p, p.vx * dt, p.vz * dt, .38);
   // into a wall too fast: stagger, or flat on your back at a full sprint (Greybox's bonk and knockdown)
@@ -199,9 +204,10 @@ function updatePlayer(dt) {
   tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt); if (st === 'held') heldPose(p, tgt);
   LITE.pose(tgt, dt); if (LITE.a < .05) tenderPlant(p, tgt, dt); LITE.heels(tgt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] && p.st < ACTIONS[p.state].hit + .05 ? 62 : ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
-  p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw; lampTrue(); /* 16g */
+  p.root.position.set(p.x, p.visY || 0, p.z); mannerShift(p); p.root.rotation.y = p.yaw + bodyTurn(p, dt); lampTrue(); /* 16g */
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
   else if (p.state === 'dodge' && p.rolling) tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2, p.st / p.dur); // over her hips, the deck under her (08b)
+  else if (p.state === 'slide') slideFloor(p); // 16i
   else if (p.state === 'getup') getupFloor(p); // off her back or her face, never through the deck (16b)
   else { p.tilt.rotation.x = p.tilt.rotation.y = 0; p.tilt.rotation.z = damp(p.tilt.rotation.z, tenderBank(p), 10, dt); p.tilt.position.set(0, 0, 0); if (p.vaultOff > 0 || p.vault && p.vault.s > p.vault.s1) { p.vaultOff -= dt; p.tilt.position.y = tenderLandLift(p) / p.h.scale; } p.soleT = ACTIONS[p.state] ? .35 : (p.soleT || 0) - dt; if (p.soleT > 0 && !(p.mv.feet && p.mv.feet.on) && !(LITE.y > .02)) shoesOnDeck(p); LITE.tip(dt); if (LITE.k || p.h.shadow.position.y !== .015) { p.h.shadow.position.y = .015 - LITE.y; for (const o of p.h.root.children) if (o.isMesh && o.geometry.type === 'RingGeometry') o.position.y = .03 - LITE.y; } /* 16b: through the move, and while she straightens up after it */ }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);

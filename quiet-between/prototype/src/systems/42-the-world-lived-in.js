@@ -14,6 +14,13 @@ function mergeGeos(list) {
 }
 const bakeGeo = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)); g.applyMatrix4(m); return g; };
 
+// is there w by h of bare wall here, facing (nx, nz)? How far its face stands in from x, z; or null if anything's in the way: a frame, a door, a sign,
+// a console. Five rays, from a metre out. solids: wallSolids(), taken once for a batch
+function wallSolids() { const L = []; level.updateMatrixWorld(true); level.traverse(m => { if (m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && m.visible) L.push(m); }); return L; }
+const _wR = new THREE.Raycaster(), _wO = new THREE.Vector3(), _wD = new THREE.Vector3();
+function bareWall(L, x, y, z, nx, nz, w, h) { _wR.camera = camera; _wR.far = 1.4; let lo = 9, hi = -9; for (const [a, b] of [[0, 0], [-.5, -.5], [.5, .5], [-.5, .5], [.5, -.5]]) { _wR.set(_wO.set(x + nz * w * a + nx, y + h * b, z - nx * w * a + nz), _wD.set(-nx, 0, -nz)); const q = _wR.intersectObjects(L, false)[0]; if (!q || q.distance < .5 || !q.face || q.object.material.transparent || q.object.material.isMeshBasicMaterial) return null; lo = Math.min(lo, 1 - q.distance); hi = Math.max(hi, 1 - q.distance); }
+  return hi - lo > .03 ? null : hi; }
+
 // a weathered lump: an icosphere pushed about by noise, smooth-shaded
 function lumpGeo(detail, amt, seed) { const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const n = Math.sin(v.x * 2.1 + seed) * Math.sin(v.y * 2.7 + seed * .7) * Math.sin(v.z * 1.9 + seed * 1.3) + .5 * Math.sin(v.x * 5.3 + v.z * 4.1 + seed);
@@ -145,7 +152,7 @@ function screensTick(dt) {
     s.t.needsUpdate = true; }
 }
 {
-  const stencilTex = (txt, col = '#e8e0c8') => canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = col; g.font = 'bold 64px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2);
+  const stencilTex = (txt, col = '#e8e0c8') => canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = col; g.font = 'bold 64px monospace'; { const tw = g.measureText(txt).width; if (tw > w - 16) g.font = `bold ${Math.floor(64 * (w - 16) / tw)}px monospace`; } /* the long ones lost their first and last letters */ g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2);
     g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .8})`; g.fillRect(Math.random() * w, Math.random() * h, Math.random() * 10, Math.random() * 4); } }, false);
   const wearTex = canvasTex(64, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(0,0,0,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { const x = w / 2 + (Math.random() + Math.random() - 1) * w * .4; g.fillStyle = `rgba(${Math.random() < .35 ? '255,250,240' : '0,0,0'},${Math.random() * .05})`; g.fillRect(x, Math.random() * h, 1 + Math.random() * 2, 20 + Math.random() * 80); } }, true);
@@ -154,23 +161,25 @@ function screensTick(dt) {
   const ventM = new THREE.MeshStandardMaterial({ map: ventTex, roughness: .6, metalness: .6 }), cab = [], ore = [], wearM = new THREE.MeshBasicMaterial({ map: wearTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const consoleM = mat(null, 0x2a2f34, .55, .6), netM = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: .2 });
   const STEN = { hold1: ['HOLD 1', 'MAX LOAD 4000 T'], hold2: ['HOLD 2', 'NO NAKED LIGHTS'], engine: ['ENGINE HALL', 'BURN ZONE · CLEAR'], bridge: ['BRIDGE'], airlock: ['DORSAL LOCK', 'SUIT CHECK'], bay: ['DROP BAY', 'MIND THE SKIFF'], mess: ['MESS', 'WASH YOUR CUP'], vaults: ['THE VAULTS', 'DEPOSITS · ROLL'], car: ['SPOKE CAR 3', 'HOLD THE RAIL'], hull: ['VOYAGE STORE 7', 'PRESERVE · DO NOT OPEN'], bunker: ['SURVEY 12', 'FILTERS IN · FILTERS OUT'], hall: TF ? ['PROCESSOR 6', 'ATMOSPHERE WORKS'] : [], archive: ['RECORDS', 'QUIET PLEASE'] };
-  for (const [key, r] of Object.entries(ROOMS)) {
+  const solids = OWNROOMS ? [] : wallSolids(); for (const [key, r] of Object.entries(ROOMS)) {
     if (r.corr || r.open || !r.strip || OWNROOMS) continue; // Chapters Two and Four dress their own rooms
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     // a path worn into the deck by three centuries of boots, down the middle
     const wear = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4, w * .4), d - .6), wearM); wear.rotation.x = -Math.PI / 2; wear.position.set(cx, .006, cz); level.add(wear);
     // stencils on the walls, chipped
+    const conS = r.window && r.window.side === 'x1' ? -1 : 1, conZ = cz + d * .18, con = !['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key) && !(OX && key === 'hold1'); /* not in the Ox's hold one: the galley door is on that wall */ // where the console's going to stand
     const st = STEN[key] || [];
     st.forEach((txt, i) => { const side = i % 2 ? 1 : -1, x = side < 0 ? r.x0 + .03 : r.x1 - .03, winSide = r.window && r.window.side === (side < 0 ? 'x0' : 'x1');
-      if (winSide) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(i ? 2.2 : 2.6, i ? .55 : .65), new THREE.MeshBasicMaterial({ map: stencilTex(txt, i ? '#d9a21b' : '#e8e0c8'), transparent: true, depthWrite: false, opacity: .75 }));
-      m.position.set(x, i ? 1.3 : 2.2, r.z1 - 3.5 - i * .1); m.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(m); });
+      if (winSide) return; const W_ = i ? 2.2 : 2.6, H_ = i ? .55 : .65, y = i ? 1.3 : 2.2; let z = r.z1 - 3.5 - i * .1, on = null; for (let k = 0; k < 24 && on === null; k++) { const q = r.z1 - 3.5 - i * .1 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5; if (q > r.z1 - 1.5 || q < r.z0 + 1.5 || con && side === conS && Math.abs(q - conZ) < W_ / 2 + .7) continue; on = bareWall(solids, side < 0 ? r.x0 : r.x1, y, q, -side, 0, W_, H_); z = q; } if (on === null) return; // on a clear stretch of wall, or not at all: not half behind a door frame
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(i ? 2.2 : 2.6, i ? .55 : .65), new THREE.MeshBasicMaterial({ map: stencilTex(txt, i ? '#d9a21b' : '#e8e0c8'), transparent: true, depthWrite: false, opacity: .75 }));
+      m.position.set(side < 0 ? r.x0 + on + .012 : r.x1 - on - .012, y, z); m.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(m); });
     // cable runs sagging between the ribs on both walls (cables, not pipework: bundles of power and data lines)
     for (const side of [-1, 1]) { if (r.h < 3.5) continue; const x = side < 0 ? r.x0 + .42 : r.x1 - .42;
       for (let z = r.z1 - 2; z - 3 > r.z0 + .5; z -= 3) for (const [dy, sag, rad] of [[-.75, .35, .03], [-.85, .5, .022]]) {
         const y = r.h + dy, curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y - sag * 2, z - 1.5), new THREE.Vector3(x, y, z - 3));
         cab.push(new THREE.TubeGeometry(curve, 8, rad, 4, false)); } }
     // a console with a working screen, on the wall without a window
-    if (!['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key) && !(OX && key === 'hold1')) { /* not in the Ox's hold one: the galley door is on that wall */ const side = r.window && r.window.side === 'x1' ? -1 : 1, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = cz + d * .18;
+    if (con) { const side = conS, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = conZ;
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(g);
       box(1.2, 1, .5, consoleM, 0, .5, 0, g); const scr = new THREE.Mesh(new THREE.PlaneGeometry(1, .62), new THREE.MeshBasicMaterial({ map: liveScreen((WRNG() * 3) | 0), color: new THREE.Color(1.3, 1.3, 1.3) }));
       scr.position.set(0, 1.3, -.05); scr.rotation.x = -.35; g.add(scr); box(1.2, .7, .1, consoleM, 0, 1.3, -.2, g).rotation.x = -.35;

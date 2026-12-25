@@ -60,7 +60,7 @@ export function build(ctx) {
   const adrift = dt => { const h = player.h, t = G.t, p = floatPose(t * .9, 4); if (S.aimF) { p.lArm = [-1.55, 0, .2]; p.lFore[0] = -.08; } h.pose(p, 5, dt); h.root.position.set(player.x, player.fy + Math.sin(t * .6) * .06, player.z); h.root.rotation.set(.06, player.yaw, Math.sin(t * .4) * .05); };
   const shot = (p, l, fov, o = {}) => { SIDE.frame(p, l, fov, o); SIDE.on.her = adrift; }, cut = (p, l, fov, o) => ({ fn: () => shot(p, l, fov, { cut: true, ...o }) });
   const place = (x, y, z, yaw) => { player.x = x; player.fy = y - 1; player.z = z; player.yaw = yaw; ZG.v.set(0, 0, 0); G.checkpoint = { x, y: y - 1, z }; };
-  const two = () => cut(tall() ? [17.4, 33.2, -392.6] : [15.2, 32.9, -391.4], [10.3, tall() ? 31.4 : 32, tall() ? -395.4 : -395.6], tall() ? 58 : 40), his = () => cut([12.4, 32.9, -394.3], [10.5, 32.35, -397.4], tall() ? 40 : 32), hers = () => cut([8.6, 33, -397], [10.2, 32.3, -393.4], tall() ? 40 : 32);
+  const two = () => cut(tall() ? [17.4, 33.2, -392.6] : [15.2, 32.9, -391.4], [10.3, tall() ? 31.4 : 32, tall() ? -395.4 : -395.6], tall() ? 58 : 36), his = () => cut([12.4, 32.9, -394.3], [10.5, 32.35, -397.4], tall() ? 40 : 32), hers = () => cut([8.6, 33, -397], [10.2, 32.3, -393.4], tall() ? 40 : 32);
   const back = (yaw = 0) => { SIDE.stop(); ctx.camYaw = yaw; ctx.camPitch = -.05; S.busy = 0; G.input = true; };
 
   // ================ it begins

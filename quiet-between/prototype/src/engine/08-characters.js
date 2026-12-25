@@ -362,16 +362,16 @@ function tenderFight(p, s) { const st = s.state, k = s.k || 0, sp = clamp((s.spe
     else { const e = blow(Math.min(k, c + .1), c), base = JSON.parse(JSON.stringify(p)); M(p, e, s);
       if (k > c + .1) { const r = (k - c - .1) / (1 - c - .1), q = r * r * (3 - 2 * r), hit = JSON.parse(JSON.stringify(p)); // after the beat, home to the stance
         for (const key in base) { if (key === 'crouch') p.crouch = fmix(hit.crouch, base.crouch, q); else if (Array.isArray(base[key])) for (let i = 0; i < 3; i++) p[key][i] = fmix(hit[key][i], base[key][i], q); }
-        for (const h of ['lHeel', 'rHeel', 'rPoint']) if (p[h]) p[h] *= 1 - q; } }
+        for (const h of ['lHeel', 'rHeel', 'rPoint', 'fRaw']) if (p[h]) p[h] *= 1 - q; } }
     if (!(st === 'charging' && s.moving)) fPlant(p); }
   for (const key of FKEYS) delete p[key];
   // feet: keep the soles level under the new leg angles; a heel that comes up rolls onto the ball of the foot
-  for (const [L, K, A, T, H] of [['lLeg', 'lKnee', 'lAnkle', 'lToe', 'lHeel'], ['rLeg', 'rKnee', 'rAnkle', 'rToe', 'rHeel']]) { const flat = -(p[L][0] + p[K][0]) * .85, hl = p[H] || 0;
-    p[A] = [flat + .55 * hl, 0, -p[L][2] * .6]; p[T] = [Math.max(0, -flat) * .4 + .5 * hl, 0, 0]; }
+  for (const [L, K, A, T, H] of [['lLeg', 'lKnee', 'lAnkle', 'lToe', 'lHeel'], ['rLeg', 'rKnee', 'rAnkle', 'rToe', 'rHeel']]) { const raw = p.fRaw && (st !== 'backkick' || L === 'rLeg') ? p.fRaw : 0 /* off the deck: the foot is where the move put it (16i) */, own = p[A], flat = -(p[L][0] + p[K][0]) * .85 * (1 - raw), hl = p[H] || 0;
+    p[A] = [flat + .55 * hl + (own ? own[0] : 0) * raw, 0, -p[L][2] * .6 * (1 - raw)]; p[T] = [Math.max(0, -flat) * .4 + .5 * hl, 0, 0]; }
   if (p.rPoint) { p.rAnkle[0] = .55 * p.rPoint + p.rAnkle[0] * (1 - p.rPoint); p.rToe[0] = 0; }
   // the chest follows the spine's turn, the neck carries some of the head's
   p.chest[1] = p.spine[1] * .3; p.neck = [p.head[0] * .35, p.head[1] * .35, p.head[2] * .3];
-  delete p.lHeel; delete p.rHeel; delete p.rPoint; return p; }
+  delete p.lHeel; delete p.rHeel; delete p.rPoint; delete p.fRaw; return p; }
 function poseDetail(p, s) {
   const st = s.state, ph = s.phase || 0, sp = s.speed || 0, t = s.t || 0, run = Math.min(1, sp / 4), moving = sp > .2 && (st === 'idle' || st === 'run');
   const fist = ['jab', 'cross', 'heavy', 'charging', 'takedown', 'counter', 'strike', 'windup', 'brace', 'knee'].includes(st) || s.guard;

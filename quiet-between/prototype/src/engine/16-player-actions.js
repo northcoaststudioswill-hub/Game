@@ -22,16 +22,17 @@ function strikeTarget() {
     if (s < best) { best = s; t = e; } }
   return t;
 }
-function startAction(name, forced) {
+function startAction(name, forced) { const yaw0 = player.yaw + (player.bodyOff || 0); if (!forced && isBlow(name)) { const n = blowFits(name, strikeTarget()); /* 16i */ if (n !== name) { if (player.string && player.string[player.link] === name) { player.string = player.string.slice(); player.string[player.link] = n; } name = n; } }
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.hold = null; player.landed = false; player.lunge = 0; player.strikeN = (player.strikeN || 0) + 1; SFX.swing();
-  let t = forced || strikeTarget(); const P = player; if (!forced) foeSees(t, name); /* 16e */
+  let t = forced || strikeTarget() || (name === 'spring' ? player.face : null); const P = player; if (!forced) foeSees(t, name); /* 16e */
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
+  if (!forced) bodyTurnStart(player, yaw0, name); else player.bodyOff = 0; /* 16i */
   if (LITE.k) LITE.leap(t);
   if (forced) { player.vx *= .2; player.vz *= .2; holdStart(player, forced, player.special || name); return; }
   // and she closes the gap: a short lunge that lands her just inside reach as the blow lands (further for a strike thrown from a sprint).
   // It is walked out by distance, not time (see lungeStep), so it neither falls short on a slow frame nor slides past him on a fast one.
   const f = facingVec(player.yaw), d = t ? Math.hypot(t.x - P.x, t.z - P.z) : 0, reach = (ACTIONS[name] && ACTIONS[name].reach) || 1.5;
-  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, land = reach - .35, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - land)) : 0;
+  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, land = reach - .35, gap = t ? Math.min(P.runHit ? 3 : name === 'spring' ? 3.7 : name === 'backelbow' || name === 'backkick' ? .5 : 2.2, Math.max(0, d - land)) : 0;
   if (gap > .05) { P.lunge = gap + .3; P.lungeV = gap / hitT * 1.15; P.lungeTo = t; P.lungeLand = land; P.vx = P.vz = 0; }
   else { player.vx = player.vx * .3 + f[0] * (P.runHit ? 9 : 2.2); player.vz = player.vz * .3 + f[1] * (P.runHit ? 9 : 2.2); }
 }
@@ -95,15 +96,15 @@ function resolveHit(name) {
   }
   for (const e of enemies) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
-    if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
+    if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > (A.arc || 1.1)) continue;
     const air = G.zeroG ? 2.5 : LITE.push();
-    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air + LITE.lift(), name); any = true; if (A.down) floorHim(e, f, A.push);
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air + LITE.lift(), KIN[name] || name); any = true; if (name === 'slide' && e.alive && e.T.poise) { e.state = 'stagger'; e.st = Math.min(e.st, -.3); } if (A.down) floorHim(e, f, A.push);
   }
-  if (name === 'shove') for (const c of crates) {
+  if (name === 'shove' || name === 'slide') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);
     if (d < 1.6 && Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) < .9) { c.vx = f[0] * 11; c.vz = f[1] * 11; c.vy = G.zeroG ? 2 : 1.2; SFX.clang(); any = true; G.kicked = true; }
   }
-  if (any) shake(.02 + (HIT_W[name] || .3) * .26); // the pause comes from hitFeel, by weight
+  if (any) shake(.02 + (HIT_W[KIN[name] || name] || .3) * .26); // the pause comes from hitFeel, by weight
   else SFX.whiff(!!A.down); // a miss is air: no thump, no pause, and (see the chain) no early follow-up
   player.landed = any;
 }

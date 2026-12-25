@@ -233,6 +233,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
     else { S.fuelT += dt; if (S.fuelT > T.wait) ZG.fuel = Math.min(1, ZG.fuel + dt / T.refill); if (ZG.fuel > .6) S.low = false; }
     p.sprinting = S.boost;
     actions(I, busy, dt); if (p.state === 'down') { keepV(p); return; }
+    if (S.set) { S.set = false; ZG.pos(C); if (SIDE.on) ZG.v.set(0, 0, 0); keepV(p); return; } // what she used has put her somewhere (a talk, a seat): that's where she is, not where this step started
     // ---- momentum
     const v0 = _d.copy(ZG.v).clone(), free = !ACTIONS[p.state] && !['dodge', 'hit', 'use', 'getup'].includes(p.state), wl = W.length(); const slow = (p.state === 'charging' ? .5 : 1) * (S.line && S.line.on ? .55 : 1) * (p.netT > G.t ? .5 : 1);
     if (I.brake && p.state !== 'dodge') { const l = ZG.v.length(); if (l > .02) ZG.v.multiplyScalar(Math.max(0, l - T.brake * dt) / l); }
@@ -281,7 +282,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
       if (pressed.has('dodge') && dodgeNow) { const c = !busy && foe(3.4, e => e.state === 'windup' && !e.zg.dive && e.st > (e.zg.wd || e.T.windup) * .4);
         if (S.line && S.line.on) S.strain += .45; const dir = S.wish.lengthSq() > .05 ? S.wish : LF;
         if (c) { begin_('counter', c); p.inv = .5; } else if (!(S.near && S.near.n && S.near.d < ZGT.reach && kick(dir))) burst(I); }
-      else if (pressed.has('use') && ut && !busy) doUse(ut);
+      else if (pressed.has('use') && ut && !busy) { const x = p.x, y = p.fy, z = p.z; doUse(ut); S.set = !!SIDE.on || Math.hypot(p.x - x, p.fy - y, p.z - z) > .05; }
       else if (pressed.has('shove') && !busy) { const t = ZG.target(3.1); if (t && (!t.T.poise || t.state === 'stagger')) grab(t); else begin_('shove', t); }
       else if (pressed.has('atk')) { if (!busy && (S.boost || ZG.v.length() > 8.5)) { const t = ZG.target(9); begin_('flykick', t); S.fk = false; }
         else if (!busy) { const t = ZG.target(); if (t && (t.open > G.t || t.state === 'stagger' && t.hp <= 16)) begin_('takedown', t); else { p.combo = G.t - p.comboT < .5 ? (p.combo + 1) % 3 : 0; begin_(['jab', 'cross', 'knee'][p.combo], t); } } else if (['jab', 'cross'].includes(p.state)) p.buffer = true; }

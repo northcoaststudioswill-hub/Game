@@ -71,9 +71,10 @@ $('pzReset').onclick = () => { const b = $('pzReset');
 $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'paper', 'files', 'hour', 'assembly', 'price', 'keel', 'keeper', 'reckoning', 'eight', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
-  ['Fighting', [[KEY.atk, 'Tap for a string of four blows; it changes every time. Point the stick at who you want: she steps in to reach them. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
+  ['Fighting', [[KEY.atk, 'Tap for a string of four blows; it changes every time. Point the stick at who you want: she steps in to reach them. In a string, push in at him for close work, pull away for boots, go across for hooks. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it. Straight off a vault it\'s her boots.'], [KEY.sh + ' from a sprint', 'Slide: under his swing, and take his legs.'],
+    [KEY.atk + ' out of a roll', 'She comes up from the floor and the fist comes with her. After a leap back, she springs straight in again.'], [KEY.atk + ' at somebody behind her', 'An elbow if he\'s close, a heel if he isn\'t. She doesn\'t turn round first.'], [KEY.atk + ' again after a heavy', 'Back fist: round with the weight of it, and everybody within reach.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     ...(SAVE.lamp || FF ? [[KEY.lamp, 'The signal laser, on Harbor. Tap for a pulse. Hold to aim: let go once it narrows for a full shot, or use ' + KEY.atk + ' as the trigger and hold it to keep the beam lit. Where you hit matters. Too much in a hurry shuts it down.']] : []),
-    [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
+    [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar and use it. It bends in the end.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
   ['Moving', [[KEY.sprint, 'Sprint. Too long and she has to stop for breath.'], ['Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
   ['On Harbor', [['Suit filter', 'Drains outside, faster in storms. Shelter indoors; carry spares.'], ['Haul', 'Salvage has weight. Heavy hauls slow you. Bank it at the skiff.'],
@@ -180,7 +181,7 @@ function tutTick() {
   if (!tut.on || G.phase !== 'play') return;
   const p = player; if (tut.sx === null) { tut.sx = p.x; tut.sz = p.z; }
   if (Math.hypot(p.x - tut.sx, p.z - tut.sz) > 3) tut.done.move = 1;
-  if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
+  if (p.sprinting) tut.done.sprint = 1; if ((isBlow(p.state) || p.state === 'heavy' || p.state === 'charging')) tut.done.strike = 1;
   if (p.state === 'shove' || p.state === 'throw') tut.done.shove = 1; if (p.state === 'dodge') tut.done.dodge = 1; if (p.state === 'use' || G.choosing || !$('panel').hidden) tut.done.use = 1;
   const el = $('tut'); el.hidden = false;
   setHTML(el, '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
@@ -226,7 +227,7 @@ TIPS.push(
 function tipTick(dt) {
   weekTick();
   if (G.phase === 'play' && !G.paused) G.playT = (G.playT || 0) + dt;
-  const st = player.state; if (st !== tip.last) { if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee'].includes(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
+  const st = player.state; if (st !== tip.last) { if (isBlow(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
   const el = $('tip');
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there

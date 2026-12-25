@@ -226,12 +226,14 @@ function tmGait(p, s, mv) { const v = mv.v !== undefined ? mv.v : s.speed || 0, 
   tmFinish(p); if (!g) tmBreath(p, s, 1 - w); return p; }
 
 // standing: the breath lifts her shoulders a little; the weight drifts from one leg to the other and the pelvis follows it
-function tmIdle(p, s, amt, settle) { if (amt <= 0) return; const t = s.t || 0, ws = Math.sin((t + (s.phase || 0)) * .33), br = Math.sin(t * 1.7);
+function tmIdle(p, s, amt, settle) { if (amt <= 0) return; const t = s.t || 0, ws = Math.sin((t + (s.phase || 0)) * .33), side = tmS(-.35, .35, Math.sin(t * .19)) * 2 - 1, br = Math.sin(t * 1.7);
   const hz = .03 * ws * amt; p.hips[2] += hz; p.lLeg[2] -= hz; p.rLeg[2] -= hz; p.spine[2] -= hz * .6;
   p.chest[0] += br * .012 * amt;
   p.crouch += .012 * amt; p.spine[0] += .025 * amt; for (const k of ['lKnee', 'rKnee']) p[k][0] += .05 * amt; for (const k of ['lLeg', 'rLeg']) p[k][0] -= .025 * amt; // never locked out: knees soft, a little forward
-  if (settle) { p.crouch += .06 * settle * amt; p.spine[0] += .1 * settle * amt; p.head[0] -= .05 * settle * amt; for (const k of ['lKnee', 'rKnee']) p[k][0] += .18 * settle * amt;
-    for (const k of ['lLeg', 'rLeg']) p[k][0] -= .09 * settle * amt; } }
+  if (settle) { p.crouch += .06 * settle * amt; p.spine[0] += .1 * settle * amt; p.head[0] -= .05 * settle * amt; }
+  // and she stands on one leg more than the other, changing over now and then: that hip up, the shoulders level over it, the free foot turned out and a little ahead
+  p.hips[2] += .05 * side * amt; p.spine[2] -= .07 * side * amt; p.chest[2] += .02 * side * amt; p.hips[1] += .06 * side * amt; p.spine[1] -= .06 * side * amt; p.crouch += .012 * amt;
+  const f = Math.max(0, -side), g = Math.max(0, side), q = { hips: p.hips, crouch: p.crouch }; for (const [sd, sg, X, Z, Y] of [['l', 1, .1 + .035 * f, .0 + .075 * f, .14 + .2 * f], ['r', -1, -.1 - .035 * g, -.03 + .1 * g, .18 + .2 * g]]) { for (const k of ['Leg', 'Knee', 'Ankle', 'Toe']) q[sd + k] = p[sd + k].slice(); tmPlace(q, sd, sg, X, tmAnkleY(0, 0), Z, sg * Y, 0, 0); tmMixLeg(p, sd, q, amt); } }
 
 const tmBreath = (p, s, amt) => { const br = Math.max(0, Math.sin((s.t || 0) * 1.7)) * .025 * amt; p.lClav[2] += br; p.rClav[2] -= br; };
 // the skid: a hockey stop. Hips turned across the slide, the lead leg braced out ahead with the heel dug in, low,

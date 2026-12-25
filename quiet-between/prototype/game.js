@@ -854,7 +854,7 @@ const ROOMS = OX ? {
   // Terraforming Station Six: landing pad, machine yard, and the processor hall
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
   yard: { x0: -14, x1: 14, z0: -28, z1: -8, h: 40, open: true, floor: 'ground' },
-  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', window: { side: 'x1', a0: -46.6, a1: -29.4, y0: 6.2, y1: 9 }, holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }] } },
+  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', window: { side: 'x1', a0: -46.6, a1: -29.4, y0: 6.2, y1: 9 }, holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }], z0: [] } },
 } : SP ? {
   lift: { x0: -3, x1: 3, z0: -3, z1: 3, h: 4.2, strip: 'amber', name: 'Spoke Seven car', link: true, window: { side: 'x1', a0: -2.2, a1: 2.2, y0: .8, y1: 3.4 }, holes: { z0: [{ a0: -1.2, a1: 1.2, y1: 2.6 }] } },
   hub: { x0: -14, x1: 14, z0: -40, z1: -3, h: 20, strip: 'cold', name: 'Spoke Seven hub', link: true, window: { side: 'x0', a0: -36, a1: -7, y0: 2, y1: 18 }, holes: { z1: [{ a0: -1.2, a1: 1.2, y1: 2.6 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
@@ -901,6 +901,10 @@ const KWALK = KL ? [[-2.6, 2.6, -68.4, -62.6], [-1.4, 1.4, -92.8, -67.4], [-8, 8
 // (underfoot they run on into each other, so nobody has to thread the join)
 WALK.push(...KWALK.map(r => { const on = z => KWALK.some(q => q !== r && q.x1 - q.x0 >= r.x1 - r.x0 - .1 && z > q.z0 && z < q.z1 && (r.x0 + r.x1) / 2 > q.x0 && (r.x0 + r.x1) / 2 < q.x1); return { ...r, z0: r.z0 - (on(r.z0 - .1) ? 1 : 0), z1: r.z1 + (on(r.z1 + .1) ? 1 : 0) }; }));
 const blockers = []; // static AABBs {x0,x1,z0,z1,on}
+// a room that links to the next has its floor run on a metre under the end wall, so the two meet in the doorway. Everywhere else along that wall it's
+// still a wall: without these she could back half a metre into it, or out through it, and take the camera with her (holes: z0 / z1 say where the doors are)
+for (const r of Object.values(ROOMS)) if (r.link && !r.open && r.holes) for (const [k, z0, z1] of [['z0', r.z0 - .3, r.z0], ['z1', r.z1, r.z1 + .3]]) { if (!r.holes[k]) continue;
+  let x = r.x0 - .4; for (const h of [...r.holes[k]].sort((a, b) => a.a0 - b.a0).concat({ a0: r.x1 + .5, a1: r.x1 + .5 })) { if (h.a0 - .1 > x) blockers.push({ x0: x, x1: h.a0 - .1, z0, z1, wall: true }); x = h.a1 + .1; } }
 function inWalk(x, z, r) {
   let ok = false;
   for (const a of WALK) if (x > a.x0 + r && x < a.x1 - r && z > a.z0 + r && z < a.z1 - r) { ok = true; break; }
@@ -1530,16 +1534,16 @@ function tenderFight(p, s) { const st = s.state, k = s.k || 0, sp = clamp((s.spe
     else { const e = blow(Math.min(k, c + .1), c), base = JSON.parse(JSON.stringify(p)); M(p, e, s);
       if (k > c + .1) { const r = (k - c - .1) / (1 - c - .1), q = r * r * (3 - 2 * r), hit = JSON.parse(JSON.stringify(p)); // after the beat, home to the stance
         for (const key in base) { if (key === 'crouch') p.crouch = fmix(hit.crouch, base.crouch, q); else if (Array.isArray(base[key])) for (let i = 0; i < 3; i++) p[key][i] = fmix(hit[key][i], base[key][i], q); }
-        for (const h of ['lHeel', 'rHeel', 'rPoint']) if (p[h]) p[h] *= 1 - q; } }
+        for (const h of ['lHeel', 'rHeel', 'rPoint', 'fRaw']) if (p[h]) p[h] *= 1 - q; } }
     if (!(st === 'charging' && s.moving)) fPlant(p); }
   for (const key of FKEYS) delete p[key];
   // feet: keep the soles level under the new leg angles; a heel that comes up rolls onto the ball of the foot
-  for (const [L, K, A, T, H] of [['lLeg', 'lKnee', 'lAnkle', 'lToe', 'lHeel'], ['rLeg', 'rKnee', 'rAnkle', 'rToe', 'rHeel']]) { const flat = -(p[L][0] + p[K][0]) * .85, hl = p[H] || 0;
-    p[A] = [flat + .55 * hl, 0, -p[L][2] * .6]; p[T] = [Math.max(0, -flat) * .4 + .5 * hl, 0, 0]; }
+  for (const [L, K, A, T, H] of [['lLeg', 'lKnee', 'lAnkle', 'lToe', 'lHeel'], ['rLeg', 'rKnee', 'rAnkle', 'rToe', 'rHeel']]) { const raw = p.fRaw && (st !== 'backkick' || L === 'rLeg') ? p.fRaw : 0 /* off the deck: the foot is where the move put it (16i) */, own = p[A], flat = -(p[L][0] + p[K][0]) * .85 * (1 - raw), hl = p[H] || 0;
+    p[A] = [flat + .55 * hl + (own ? own[0] : 0) * raw, 0, -p[L][2] * .6 * (1 - raw)]; p[T] = [Math.max(0, -flat) * .4 + .5 * hl, 0, 0]; }
   if (p.rPoint) { p.rAnkle[0] = .55 * p.rPoint + p.rAnkle[0] * (1 - p.rPoint); p.rToe[0] = 0; }
   // the chest follows the spine's turn, the neck carries some of the head's
   p.chest[1] = p.spine[1] * .3; p.neck = [p.head[0] * .35, p.head[1] * .35, p.head[2] * .3];
-  delete p.lHeel; delete p.rHeel; delete p.rPoint; return p; }
+  delete p.lHeel; delete p.rHeel; delete p.rPoint; delete p.fRaw; return p; }
 function poseDetail(p, s) {
   const st = s.state, ph = s.phase || 0, sp = s.speed || 0, t = s.t || 0, run = Math.min(1, sp / 4), moving = sp > .2 && (st === 'idle' || st === 'run');
   const fist = ['jab', 'cross', 'heavy', 'charging', 'takedown', 'counter', 'strike', 'windup', 'brace', 'knee'].includes(st) || s.guard;
@@ -1787,12 +1791,14 @@ function tmGait(p, s, mv) { const v = mv.v !== undefined ? mv.v : s.speed || 0, 
   tmFinish(p); if (!g) tmBreath(p, s, 1 - w); return p; }
 
 // standing: the breath lifts her shoulders a little; the weight drifts from one leg to the other and the pelvis follows it
-function tmIdle(p, s, amt, settle) { if (amt <= 0) return; const t = s.t || 0, ws = Math.sin((t + (s.phase || 0)) * .33), br = Math.sin(t * 1.7);
+function tmIdle(p, s, amt, settle) { if (amt <= 0) return; const t = s.t || 0, ws = Math.sin((t + (s.phase || 0)) * .33), side = tmS(-.35, .35, Math.sin(t * .19)) * 2 - 1, br = Math.sin(t * 1.7);
   const hz = .03 * ws * amt; p.hips[2] += hz; p.lLeg[2] -= hz; p.rLeg[2] -= hz; p.spine[2] -= hz * .6;
   p.chest[0] += br * .012 * amt;
   p.crouch += .012 * amt; p.spine[0] += .025 * amt; for (const k of ['lKnee', 'rKnee']) p[k][0] += .05 * amt; for (const k of ['lLeg', 'rLeg']) p[k][0] -= .025 * amt; // never locked out: knees soft, a little forward
-  if (settle) { p.crouch += .06 * settle * amt; p.spine[0] += .1 * settle * amt; p.head[0] -= .05 * settle * amt; for (const k of ['lKnee', 'rKnee']) p[k][0] += .18 * settle * amt;
-    for (const k of ['lLeg', 'rLeg']) p[k][0] -= .09 * settle * amt; } }
+  if (settle) { p.crouch += .06 * settle * amt; p.spine[0] += .1 * settle * amt; p.head[0] -= .05 * settle * amt; }
+  // and she stands on one leg more than the other, changing over now and then: that hip up, the shoulders level over it, the free foot turned out and a little ahead
+  p.hips[2] += .05 * side * amt; p.spine[2] -= .07 * side * amt; p.chest[2] += .02 * side * amt; p.hips[1] += .06 * side * amt; p.spine[1] -= .06 * side * amt; p.crouch += .012 * amt;
+  const f = Math.max(0, -side), g = Math.max(0, side), q = { hips: p.hips, crouch: p.crouch }; for (const [sd, sg, X, Z, Y] of [['l', 1, .1 + .035 * f, .0 + .075 * f, .14 + .2 * f], ['r', -1, -.1 - .035 * g, -.03 + .1 * g, .18 + .2 * g]]) { for (const k of ['Leg', 'Knee', 'Ankle', 'Toe']) q[sd + k] = p[sd + k].slice(); tmPlace(q, sd, sg, X, tmAnkleY(0, 0), Z, sg * Y, 0, 0); tmMixLeg(p, sd, q, amt); } }
 
 const tmBreath = (p, s, amt) => { const br = Math.max(0, Math.sin((s.t || 0) * 1.7)) * .025 * amt; p.lClav[2] += br; p.rClav[2] -= br; };
 // the skid: a hockey stop. Hips turned across the slide, the lead leg braced out ahead with the heel dug in, low,
@@ -4483,7 +4489,7 @@ function trailDraw(o) { const n = o.pts.length, P = o.m.geometry.attributes.posi
   P.needsUpdate = C.needsUpdate = true; }
 // hers: read off her body after it's posed, from the start of the out-stroke to a little past contact
 function strikeTrail(p) { const D = TRAIL_OF[p.state], A = ACTIONS[p.state]; let o = p.trail; if (!o) o = p.trail = trailNew();
-  const live = D && A && p.st > A.hit * .15 && p.st < A.hit + (ZG.on ? .14 : .07); if (live) { const k = p.state + (p.strikeN || 0); if (o.key !== k || o.fade <= 0) { o.key = k; o.pts.length = 0; o.c.set(D[2]); o.w = D[1]; } const t = p.h.parts[D[0]]; if (t) { t.getWorldPosition(_ta); trailPush(o, _ta); o.fade = 1; } }
+  const live = D && A && p.st > A.hit * .15 && p.st < A.hit + (ZG.on ? .14 : .07); if (live) { const k = p.state + (p.strikeN || 0); if (o.key !== k || o.fade <= 0) { o.key = k; o.pts.length = 0; o.c.set(D[2]); o.w = D[1]; } const t = p.h.parts[D[0]]; if (D[0] === 'bar' ? barTip(p, _ta) : t) { if (t) t.getWorldPosition(_ta); trailPush(o, _ta); o.fade = 1; } }
   else if (o.fade > 0) { o.fade = Math.max(0, o.fade - .09); if (o.pts.length > 2) o.pts.shift(); } else if (!o.m.visible) return; trailDraw(o); }
 // theirs: the swing of whatever's in his hand, hot, so a miss can be seen going by
 function swingTrail(e) { const live = e.alive && e.state === 'strike' && e.st < .24 && e.h.hand; let o = e.trail; if (!o && !live) return; if (!o) { o = TRAILS.find(t => t !== player.trail && (!t.who || !t.who.alive) && !t.fade) || trailNew(); o.who = e; e.trail = o; o.c.set(0xff5a30); o.w = .16; o.pts.length = 0; }
@@ -4496,8 +4502,8 @@ function burst(x, y, z, k, col = 0xffe0a0) { const o = BURSTS.find(b => !b.on) |
 function burstTick(rdt) { for (const o of BURSTS) if (o.on) { o.t += rdt; const u = o.t / (.09 + .06 * o.k); if (u >= 1) { o.on = false; o.m.visible = false; continue; } const g = 1 - (1 - u) * (1 - u); o.m.quaternion.copy(camera.quaternion); o.m.rotateZ(o.r); o.m.scale.setScalar((.12 + .42 * g) * (.6 + o.k)); o.m.material.opacity = 1 - u * u; } }
 // where her blow met him: the end of the limb that threw it, pulled onto the front of him
 function contactPoint(e, from) { if (ZG.on) { const S = e.T.scale || 1, D = TRAIL_OF[from]; _ta.set(e.x, (e.y || 0) + S, e.z); _tb.set(player.x, player.fy + 1, player.z).sub(_ta); _ta.addScaledVector(_tb, Math.min(.5, .3 * S / (_tb.length() || 1))); /* no up or down out here: the near side of him */ if (D && player.h.parts[D[0]]) { player.h.parts[D[0]].getWorldPosition(_tb); if (_tb.distanceTo(_ta) < .7) _ta.lerp(_tb, .5); } return _ta; }
- const D = TRAIL_OF[from], sc = e.T.scale || 1, y = { lowkick: .5, bodyhook: 1.08, teep: 1.05, roundhouse: 1.12, knee: 1.05, heavy: 1.5 }[from] ?? 1.45, dx = player.x - e.x, dz = player.z - e.z, d = Math.hypot(dx, dz) || 1; _ta.set(e.x + dx / d * .2 * sc, (e.y || 0) + y * sc, e.z + dz / d * .2 * sc);
-  if (D && player.h.parts[D[0]]) { player.h.parts[D[0]].getWorldPosition(_tb); if (_tb.distanceTo(_ta) < .55) _ta.lerp(_tb, .5); } return _ta; }
+ const D = TRAIL_OF[from], M = KIN[player.state] === from ? TRAIL_OF[player.state] : D, sc = e.T.scale || 1, y = { lowkick: .5, bodyhook: 1.08, teep: 1.05, roundhouse: 1.12, knee: 1.05, heavy: 1.5 }[from] ?? 1.45, dx = player.x - e.x, dz = player.z - e.z, d = Math.hypot(dx, dz) || 1; _ta.set(e.x + dx / d * .2 * sc, (e.y || 0) + y * sc, e.z + dz / d * .2 * sc);
+  if (M && player.h.parts[M[0]]) { player.h.parts[M[0]].getWorldPosition(_tb); if (_tb.distanceTo(_ta) < .55) _ta.lerp(_tb, .5); } return _ta; }
 // ================================================================ THE GANNET'S CREW, dressed
 // Captain Fletcher's people wear what they've pulled out of wrecks: slate suits gone grey at the seams, a piece of somebody's
 // hull for a shoulder, and the tug's bird painted on their backs. No two the same, and none of them the colour of Tender.
@@ -4587,16 +4593,17 @@ function strikeTarget() {
     if (s < best) { best = s; t = e; } }
   return t;
 }
-function startAction(name, forced) {
+function startAction(name, forced) { const yaw0 = player.yaw + (player.bodyOff || 0); if (!forced && isBlow(name)) { const n = blowFits(name, strikeTarget()); /* 16i */ if (n !== name) { if (player.string && player.string[player.link] === name) { player.string = player.string.slice(); player.string[player.link] = n; } name = n; } }
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.hold = null; player.landed = false; player.lunge = 0; player.strikeN = (player.strikeN || 0) + 1; SFX.swing();
-  let t = forced || strikeTarget(); const P = player; if (!forced) foeSees(t, name); /* 16e */
+  let t = forced || strikeTarget() || (name === 'spring' ? player.face : null); const P = player; if (!forced) foeSees(t, name); /* 16e */
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
+  if (!forced) bodyTurnStart(player, yaw0, name); else player.bodyOff = 0; /* 16i */
   if (LITE.k) LITE.leap(t);
   if (forced) { player.vx *= .2; player.vz *= .2; holdStart(player, forced, player.special || name); return; }
   // and she closes the gap: a short lunge that lands her just inside reach as the blow lands (further for a strike thrown from a sprint).
   // It is walked out by distance, not time (see lungeStep), so it neither falls short on a slow frame nor slides past him on a fast one.
   const f = facingVec(player.yaw), d = t ? Math.hypot(t.x - P.x, t.z - P.z) : 0, reach = (ACTIONS[name] && ACTIONS[name].reach) || 1.5;
-  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, land = reach - .35, gap = t ? Math.min(P.runHit ? 3 : 2.2, Math.max(0, d - land)) : 0;
+  const hitT = (ACTIONS[name] && ACTIONS[name].hit) || .12, land = reach - .35, gap = t ? Math.min(P.runHit ? 3 : name === 'spring' ? 3.7 : name === 'backelbow' || name === 'backkick' ? .5 : 2.2, Math.max(0, d - land)) : 0;
   if (gap > .05) { P.lunge = gap + .3; P.lungeV = gap / hitT * 1.15; P.lungeTo = t; P.lungeLand = land; P.vx = P.vz = 0; }
   else { player.vx = player.vx * .3 + f[0] * (P.runHit ? 9 : 2.2); player.vz = player.vz * .3 + f[1] * (P.runHit ? 9 : 2.2); }
 }
@@ -4660,15 +4667,15 @@ function resolveHit(name) {
   }
   for (const e of enemies) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
-    if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
+    if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > (A.arc || 1.1)) continue;
     const air = G.zeroG ? 2.5 : LITE.push();
-    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air + LITE.lift(), name); any = true; if (A.down) floorHim(e, f, A.push);
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air + LITE.lift(), KIN[name] || name); any = true; if (name === 'slide' && e.alive && e.T.poise) { e.state = 'stagger'; e.st = Math.min(e.st, -.3); } if (A.down) floorHim(e, f, A.push);
   }
-  if (name === 'shove') for (const c of crates) {
+  if (name === 'shove' || name === 'slide') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);
     if (d < 1.6 && Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) < .9) { c.vx = f[0] * 11; c.vz = f[1] * 11; c.vy = G.zeroG ? 2 : 1.2; SFX.clang(); any = true; G.kicked = true; }
   }
-  if (any) shake(.02 + (HIT_W[name] || .3) * .26); // the pause comes from hitFeel, by weight
+  if (any) shake(.02 + (HIT_W[KIN[name] || name] || .3) * .26); // the pause comes from hitFeel, by weight
   else SFX.whiff(!!A.down); // a miss is air: no thump, no pause, and (see the chain) no early follow-up
   player.landed = any;
 }
@@ -4869,7 +4876,7 @@ Object.assign(HIT_W, { hook: .6, bodyhook: .55, elbow: .65, lowkick: .5, headbut
 const STRINGS = [['jab', 'cross', 'hook', 'knee'], ['jab', 'bodyhook', 'elbow', 'roundhouse'], ['cross', 'hook', 'lowkick', 'roundhouse'], ['jab', 'elbow', 'headbutt', 'teep'], ['lowkick', 'cross', 'bodyhook', 'knee'], ['jab', 'cross', 'lowkick', 'teep']]; window.STRINGS = STRINGS;
 const LAST = STRINGS.map(s => s[3]), LINK_T = .5, FINISH_HP = 18;
 let stringN = -1;
-function stringPick(p) { let n; const first = G.t - (p.comboT || -9) > 6, d = (t => t ? Math.hypot(t.x - p.x, t.z - p.z) : 9)(strikeTarget()); if (first) n = 0; else { const ok = STRINGS.map((s, i) => i).filter(i => i !== stringN && !(d > 2.4 && s0far(i))); n = ok[(Math.random() * ok.length) | 0] ?? 0; } stringN = n; p.string = STRINGS[n]; p.link = 0; return p.string[0]; }
+function stringPick(p) { let n; const first = G.t - (p.comboT || -9) > 6, d = (t => t ? Math.hypot(t.x - p.x, t.z - p.z) : 9)(strikeTarget()); if (first) n = 0; else { const suit = stringSuits(p, strikeTarget()) /* the way the stick's pushed (16i) */, ok = suit ? suit.filter(i => suit.length < 2 || i !== stringN) : STRINGS.map((s, i) => i).filter(i => i !== stringN && !(d > 2.4 && s0far(i))); n = ok[(Math.random() * ok.length) | 0] ?? 0; } stringN = n; p.string = STRINGS[n]; p.link = 0; return p.string[0]; }
 const s0far = i => STRINGS[i][0] === 'lowkick'; // that one needs him near
 const inString = p => !!p.string && p.string[p.link] === p.state;
 // the next blow, or null at the end of the string. A man who's reeling and nearly done gets finished instead
@@ -5443,6 +5450,104 @@ let gasT = 0; function laserTick(dt) { const S = SCORCH; if (S.g && S.hot !== un
   if (REC.on) REC.loop('lp-burn', LAMP.lit && G.phase === 'play' && !G.paused ? .55 : 0, 1 + .12 * LAMP.heat, .05); else if (LAMP.lit && (LAMP.bz = (LAMP.bz || 0) - dt) < 0) { LAMP.bz = .1; noise(.12, .05, 3000, 'highpass'); tone(110 + 40 * LAMP.heat, .12, 'sawtooth', .03); }
   for (const e of enemies) if (e.burnT > 0 && G.t - e.burnAt > .4) { e.burnT = Math.max(0, e.burnT - dt * .7); if (e.alive && Math.random() < dt * 5) smoke(e.x, 1.2 * (e.T.scale || 1), e.z, 1, .5, .5, 1.2); }
   if (TINS.on && !TINS.told && HBS.landed !== false && G.input && !G.enc && !captionsBusy() && G.phase === 'play' && (TINS.w = (TINS.w || 0) + dt) > 5 && player.z > TINS.z - 4) { TINS.told = 1; TINS.n0 = LAMP.n || 0; if (SAVE.tinsTold) return; SAVE.tinsTold = 1; say(L_LAMP('I had the skiff drop a plank and five tins by the pad. Sealer\'s been saving them. Show me.'), 'I\'ve had worse range days.'); hint(lampHow(), 7); } }
+// ---------------------------------------------------------------- more of how she fights: what she does from where she already is
+// No new buttons. STRIKE and SHOVE read where her body is at that moment and make use of it:
+//   out of a roll, or up off the floor   the rise: legs first, and the fist comes up with them
+//   out of a leap back                   the spring: off the back foot and straight in again, long
+//   over cover, or off a sprint          the boot she's already swinging; SHOVE from a sprint takes his legs in a slide
+//   somebody behind her                  she doesn't turn round first: the elbow if he's close, the heel if he isn't
+//   after a heavy                        the weight's still going round, so she goes with it: a back fist, at whoever's in the way
+//   a bar in her hand                    she uses the bar
+//   the stick, in a string               pushed in at him: close work. pulled away: boots, to make room. across: hooks and the long kick
+// Everything here is close, quick, and takes what the room gives her; none of it is a show (LORE-BIBLE, "Fights").
+Object.assign(ACTIONS, {
+  rise: { dur: .46, hit: .16, dmg: 16, reach: 1.5, push: 3.4, up: .4 }, spring: { dur: .54, hit: .23, dmg: 15, reach: 1.7, push: 5, up: 0 },
+  slide: { dur: .74, hit: .25, dmg: 14, reach: 1.75, push: 2.6, up: .3, down: true }, backelbow: { dur: .44, hit: .14, dmg: 13, reach: 1.45, push: 4, up: 0 },
+  backkick: { dur: .56, hit: .2, dmg: 18, reach: 2.2, push: 10, up: .5, down: true }, backfist: { dur: .58, hit: .24, dmg: 19, reach: 1.85, push: 7, up: .6, arc: 2.3, down: true },
+  barside: { dur: .46, hit: .18, dmg: 11, reach: 2, push: 4, up: 0, arc: 1.5 }, barback: { dur: .44, hit: .17, dmg: 11, reach: 2, push: 4, up: 0, arc: 1.5 }, barover: { dur: .6, hit: .26, dmg: 20, reach: 1.95, push: 5, up: .3, down: true } });
+// what each of them is, to whoever it lands on: how hard, where, whether it opens a guard. Everything that asks about a blow by name (15, 16d, 16f, hour) hears this
+const KIN = { rise: 'headbutt', spring: 'elbow', slide: 'lowkick', backelbow: 'elbow', backkick: 'teep', backfist: 'roundhouse', barside: 'hook', barback: 'elbow', barover: 'heavy' };
+const HAND_BLOW = ['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'headbutt'], FOOT_BLOW = ['knee', 'teep', 'roundhouse', 'lowkick'], isBlow = n => HAND_BLOW.includes(n) || FOOT_BLOW.includes(n) || n in KIN;
+Object.assign(TRAIL_OF, { rise: ['rWrist', .13, 0xffc070], spring: ['rWrist', .13, 0xffc070], slide: ['rAnkle', .15, 0xffc070], backelbow: ['rFore', .13, 0xffd890], backkick: ['rAnkle', .16, 0xffb060], backfist: ['rWrist', .17, 0xffb060], barside: ['bar', .16, 0xffc070], barback: ['bar', .16, 0xffc070], barover: ['bar', .2, 0xffa050] });
+const MORE = { behind: 2.05, near: 1.35, far: 2.4, after: .3 }; window.MORE = MORE;
+// ---- the blow she means turns into the one that fits (from startAction, before anything else is decided)
+function blowFits(name, t) { const P = player; if (!t || P.runHit) return P.armedT > 0 ? barFits(name) : name; const d = Math.hypot(t.x - P.x, t.z - P.z);
+  if ((HAND_BLOW.includes(name) || FOOT_BLOW.includes(name)) && d < MORE.far && Math.abs(angDiff(P.yaw, Math.atan2(t.x - P.x, t.z - P.z))) > MORE.behind) { tellMove('back', 'She doesn\'t have to turn round · point at somebody behind her and strike'); return d < MORE.near * (t.T.scale || 1) ? 'backelbow' : 'backkick'; }
+  return P.armedT > 0 ? barFits(name) : name; }
+let barN = 0; const barFits = n => !player.bar ? n : HAND_BLOW.includes(n) ? (barN++ % 2 ? 'barback' : 'barside') : n === 'knee' && !player.runHit || n === 'teep' || n === 'roundhouse' ? 'barover' : n;
+const told = {}; function tellMove(k, line) { if (told[k]) return; told[k] = 1; hint(line, 3.5); }
+// ---- STRIKE when she isn't already in a string: is there a better way to start than a jab? Returns true if it began one
+function strikeFrom(p) { const far = p.was === 'hop' && p.face && p.face.alive && !p.face.fled ? p.face : null, t = strikeTarget() || far, since = G.t - (p.wasT ?? -9), d = t ? Math.hypot(t.x - p.x, t.z - p.z) : 9; if (since > MORE.after || !t) return false;
+  if (p.was === 'roll' || p.was === 'getup') { p.string = ['rise', 'elbow', 'lowkick', 'roundhouse']; p.link = 0; startAction('rise'); tellMove('rise', `Out of a roll · ${KEY.atk || 'STRIKE'} comes up from the floor with her`); return true; }
+  if (p.was === 'hop' && d < 5) { p.string = ['spring', 'hook', 'elbow', 'teep']; p.link = 0; startAction('spring'); tellMove('spring', `Leap back, then ${KEY.atk || 'STRIKE'} · she's in again before they've finished missing`); return true; }
+  if (p.was === 'vault') { p.runHit = true; p.string = null; startAction('teep'); tellMove('vault', 'Over the top and boots first'); return true; }
+  return false; }
+// remembered from one frame to the next: what she's just come out of (run at the top of her update)
+function cameFrom(p) { const s = p.state; if (s !== p.wasSt) { const o = p.wasSt; if (s === 'idle' || s === 'run') { if (o === 'dodge') { p.was = p.wasRoll ? 'roll' : 'hop'; p.wasT = G.t; } else if (o === 'vault' || o === 'getup') { p.was = o; p.wasT = G.t; } } p.wasSt = s; } if (s === 'dodge') p.wasRoll = p.rolling; }
+// ---- the stick in a string: which strings suit the way she's pushing
+function stringSuits(p, t) { if (!t || (p.wishM || 0) < .35) return null; const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz) || 1, c = (dx * p.wishX + dz * p.wishZ) / (d * (Math.hypot(p.wishX, p.wishZ) || 1)); return c > .75 ? [1, 3] : c < -.35 ? [5] : [2, 4]; }
+// ---- her body and the way the blow goes aren't the same thing: she's drawn turned from it by this much. A snap of the head toward somebody new is eased
+// over a few frames, a back strike keeps her back to him until it's landed, a spin goes all the way round
+function bodyTurnStart(p, from, name) { const o = angDiff(p.yaw, from); p.bodyOff = o; p.bodySgn = o < 0 ? -1 : 1; }
+function bodyTurn(p, dt) { const A = ACTIONS[p.state], k = p.dur ? clamp(p.st / p.dur, 0, 1) : 1;
+  if (A && (p.state === 'backkick' || p.state === 'backelbow')) { const h = A.hit / A.dur; if (k < h + .1) { p.bodyOff = damp(p.bodyOff || 0, Math.PI * p.bodySgn, 30, dt); return p.bodyOff; } p.bodyOff = Math.PI * p.bodySgn * (1 - hsm(h + .1, .96, k)); return p.bodyOff; }
+  if (p.state === 'backfist') { const h = A.hit / A.dur; p.bodyOff = 0; return -(k < h ? 1.5 * Math.PI * Math.pow(hsm(0, h * 1.1, k) / hsm(0, h * 1.1, h), 1.15) : lerp(1.5, 2, hsm(h, .8, k)) * Math.PI); }
+  if (p.bodyOff) { p.bodyOff *= Math.exp(-26 * dt); if (Math.abs(p.bodyOff) < .004) p.bodyOff = 0; } return p.bodyOff || 0; }
+// ---- the shapes. Same terms as 08e: e -.22 wound back, 0 stance, 1 contact
+Object.assign(FMOVES, {
+  // up out of the roll: everything folded, then the legs, the hips and last the fist, straight up the middle of him
+  rise: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22, low = Math.max(u, 1 - Math.min(1, g * 1.6 + .001)) * (g > 0 || u > 0 ? 1 : 0);
+    p.hips[1] = -.42 - .2 * u + 1.0 * g; p.spine = [.16 + .34 * low - .24 * g, .2 - .1 * u + .1 * g, .1 * g]; p.head = [.2 - .34 * g, .26 - .7 * g, 0];
+    p.rArm = [-.5 + .45 * low - 1.35 * g, 0, -.14 + .3 * g]; p.rFore[0] = -1.75 - .1 * low + .62 * g; p.rClav[2] = -.18 * g; p.rWrist = [-.1, -.6 * g, 0]; p.lArm = [-1.05, 0, .1 + .1 * g]; p.lFore[0] = -2.2;
+    p.lStep[2] = .12 * g; p.rStep[2] = .06 * g; p.fYaw[1] = .8 * g; p.lKnee[0] = .32 + .7 * low - .14 * g; p.rKnee[0] = .38 + .7 * low - .12 * g; p.crouch = .1 + .27 * low - .08 * g; p.rHeel = 1.05 * g; },
+  // back in: she's landed on the back foot, and the back foot throws her
+  spring: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22;
+    p.hips[1] = -.42 - .22 * u + .98 * g; p.hips[0] = .1 * g; p.fYaw[0] = .3 * g; p.spine = [.2 + .12 * u + .16 * g, .2 - .12 * u + .52 * g, 0]; p.head = [.1 - .1 * g, .26 - .72 * g, 0];
+    p.rArm = [-.62 + .3 * u - .98 * g, 0, -.12 - .3 * u + .02 * g]; p.rFore[0] = -2.1 + 1.98 * g; p.rClav[2] = -.2 * g; p.rWrist = [-.05, 0, .4 * g]; p.lArm = [-1.0 + .5 * g, 0, .06 + .1 * g]; p.lFore[0] = -2.1 - .1 * g;
+    p.lStep[2] = .2 * g; p.fFree[1] = Math.min(1, g * 3); p.rLeg = [.22 + .72 * g, 0, -.12]; p.rKnee[0] = .38 + .3 * u + .42 * g; p.rPoint = .8 * g; p.lKnee[0] = .36 + .4 * u + .22 * g; p.crouch = .1 + .16 * u + .06 * g; },
+  // the slide: down onto the left hip, that leg folded under, the right one out in front of her at the height of his ankles
+  slide: (p, e) => { const g = Math.min(1, Math.max(0, e + .22) / .8), u = Math.sin(Math.PI * Math.min(1, g)), a = g * g * (3 - 2 * g); p.fRaw = a;
+    p.fFree = [Math.min(1, a * 2.5), Math.min(1, a * 2.5), 0]; p.hips = [-.84 * a, -.42 + .1 * a, .3 * a]; p.spine = [.12 + .36 * a, .2 - .1 * a, -.22 * a]; p.head = [.14 + .1 * a, .26 - .1 * a, -.1 * a]; p.crouch = .09 + .645 * a + .02 * u;
+    p.rLeg = [.22 - .94 * a, .1 * a, -.12 + .2 * a]; p.rKnee[0] = .38 - .22 * a + .7 * u * (1 - a); p.lLeg = [-.24 - .5 * a, .5 * a, .1 + .62 * a]; p.lKnee[0] = .32 + 1.8 * a; p.rAnkle = [-.12 * a, 0, 0]; p.lAnkle = [0, 0, 0];
+    { const q = { hips: p.hips, crouch: p.crouch }; for (const k of ['Leg', 'Knee', 'Ankle', 'Toe']) q['l' + k] = p['l' + k].slice(); tmPlace(q, 'l', 1, -.04, .13, .27, 1.25, .5, 0); tmMixLeg(p, 'l', q, a); } // that shin flat on the deck under the other knee
+    p.lArm = [-1.0 + 1.62 * a, 0, .02 + .6 * a]; p.lFore[0] = -1.94 + 1.5 * a; p.lWrist = [-.9 * a, 0, 0]; p.rArm = [-.76 - .3 * a, 0, -.12 - .5 * a]; p.rFore[0] = -2.18 + 1.2 * a; },
+  // the elbow, straight back. She looks first, over that shoulder; the other hand's on her own fist to push it
+  backelbow: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22;
+    p.hips[1] = -.42 + .3 * u - .5 * g; p.spine = [.14 + .1 * u - .2 * g, .2 + .3 * u - .62 * g, -.08 * g]; p.head = [.12, .1 - .9 * Math.max(u, g), .06 * g];
+    p.rArm = [-1.0 - .35 * u + 1.92 * g, 0, -.08 - .16 * g]; p.rFore[0] = -1.75 - .1 * g; p.rClav[2] = -.08 * g; p.lArm = [-1.05 + .25 * g, 0, -.3 * g]; p.lFore[0] = -1.9 + .2 * g;
+    p.rStep[2] = -.1 * g; p.fYaw[1] = -.35 * g; p.rKnee[0] = .38 + .22 * g; p.lKnee[0] = .32; p.crouch = .1 + .04 * u + .07 * g; p.lHeel = .4 * g; },
+  // the heel, straight back, her weight thrown the other way to pay for it
+  backkick: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22, ch = Math.min(1, Math.max(0, e + .22) * 2.4) * (1 - g);
+    p.fRaw = Math.min(1, ch + g); p.fFree[1] = Math.min(1, ch * 3 + g * 3); p.hips = [.5 * g + .15 * ch, -.42 - .06 * g, .1 * g]; p.spine = [.14 + .52 * g + .2 * ch, .2 - .34 * g, 0]; p.head = [-.1 - .3 * g, -.2 - .92 * g, .1 * g];
+    p.rLeg = [.22 - 1.25 * ch + .72 * g, 0, -.08 * g]; p.rKnee[0] = .38 + 1.55 * ch - .3 * g; p.rAnkle = [-.42 * g, 0, 0];
+    p.lArm = [-1.15, 0, .16]; p.lFore[0] = -1.7; p.rArm = [-.8 + .3 * g, 0, -.3 - .2 * g]; p.rFore[0] = -1.8 + .3 * g; p.lKnee[0] = .36 + .2 * u + .06 * g; p.crouch = .1 + .06 * u; },
+  // round after a heavy: the arm's a rope with a fist on the end. At contact it points at him and she's side on
+  backfist: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22, q = Math.min(1, g * 1.5);
+    p.hips[1] = -.42 + .3 * u + .1 * g; p.spine = [.16 - .04 * g, .2 + .25 * u - .42 * g, -.06 * g]; p.head = [.08, .26 - 1.25 * q, 0];
+    p.rArm = [-.76 + .5 * q, 0, -.12 - 1.38 * q]; p.rFore[0] = -2.18 + 1.5 * q + .55 * g; p.rClav[2] = -.18 * g; p.rWrist = [-.25 * g, 0, 0]; p.lArm = [-1.1, 0, .05]; p.lFore[0] = -2.3;
+    p.fFree[1] = .85 * Math.sin(Math.PI * Math.min(1, g)); p.rLeg = [.3, 0, -.2]; p.rKnee[0] = .5 + .2 * u; p.lKnee[0] = .38; p.crouch = .1 + .05 * u + .02 * g; p.lHeel = .7 * q * (1 - .6 * g); },
+  // the bar, forehand: from behind her shoulder, level, hips first
+  barside: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22;
+    p.hips[1] = -.42 - .34 * u + .86 * g; p.spine = [.14 + .1 * g, .2 - .34 * u + .16 * g, -.05 * u]; p.head = [.18, .26 + .3 * u - .5 * g, 0];
+    p.rArm = [-1.0 + .1 * u - .3 * g, 0, -.4 - .85 * u + .5 * g]; p.rFore[0] = -1.75 - .25 * u + 1.45 * g; p.rWrist = [-.3 * u + .95 * g, .2 * g, -.25 * g]; p.rClav[2] = -.14 * g; p.lArm = [-1.0 + .75 * g, 0, .08 + .3 * g]; p.lFore[0] = -1.95 + .4 * g;
+    p.lStep[2] = .1 * g; p.fYaw[1] = .85 * g; p.lKnee[0] = .34 + .16 * g; p.rKnee[0] = .4 + .06 * u; p.crouch = .1 + .05 * u + .03 * g; p.rHeel = .9 * g; },
+  // and back again along the same line, from her far hip
+  barback: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22;
+    p.hips[1] = -.42 + .62 * u - .1 * g; p.spine = [.16 + .06 * u, .2 + .4 * u - .5 * g, .04 * g]; p.head = [.18, .26 - .75 * u + .2 * g, 0];
+    p.rArm = [-.95 - .05 * u - .42 * g, 0, .5 * u - .42 * g]; p.rFore[0] = -1.7 - .1 * u + 1.4 * g; p.rWrist = [.2 * u + .85 * g, 0, .5 * u + .1 * g]; p.lArm = [-.9, 0, .1 + .3 * g]; p.lFore[0] = -2.0 + .2 * g;
+    p.lStep[2] = .06 * g; p.fYaw[0] = -.3 * g; p.lKnee[0] = .36 + .1 * g; p.rKnee[0] = .4; p.crouch = .1 + .06 * u; p.lHeel = .3 * u; },
+  // both hands, and down
+  barover: (p, e) => { const g = Math.max(0, e), u = Math.max(0, -e) / .22, up = Math.max(u, Math.sin(Math.PI * Math.min(1, g * .9)) * (1 - g) * 1.1);
+    p.hips[1] = -.42 + .3 * g; p.spine = [.12 - .3 * up + .5 * g, .2 - .16 * g, 0]; p.head = [.16 + .12 * up - .22 * g, .26 - .14 * g, 0];
+    p.rArm = [-1.2 - 1.45 * up + .12 * g, 0, -.02 + .1 * g]; p.lArm = [-1.2 - 1.4 * up + .1 * g, 0, -.22 - .1 * g]; p.rFore[0] = -1.5 - .1 * up + 1.15 * g; p.lFore[0] = -1.55 - .1 * up + 1.1 * g; p.rWrist = [-.45 * up + .8 * g, 0, 0]; p.lWrist = [-.2 * up + .4 * g, 0, 0];
+    p.lStep[2] = .2 * g; p.rStep[2] = .04 * g; p.lKnee[0] = .34 + .34 * g; p.rKnee[0] = .4 + .24 * g; p.crouch = .1 - .02 * up + .13 * g; p.rHeel = 1 * g; },
+});
+Object.assign(FCONTACT, { rise: .35, spring: .43, slide: .34, backelbow: .32, backkick: .36, backfist: .41, barside: .39, barback: .39, barover: .43 });
+// in the slide it's whatever of her is lowest that's on the deck, not her shoes: measured off the suit, the way the roll is (08b)
+function slideFloor(p) { const H = p.h, hull = tmHull(H); H.tilt.rotation.set(0, 0, 0); H.tilt.position.set(0, 0, 0); H.root.updateMatrixWorld(true); let lo = 9; for (const [, o, pts] of hull) { const e = o.matrixWorld.elements; for (const v of pts) lo = Math.min(lo, e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13]); } H.tilt.position.y = clamp((H.root.position.y - lo) / H.scale, -.4, .4); }
+// the end of the bar, for the streak behind it
+function barTip(p, v) { return p.bar && p.bar.parent ? (p.bar.updateWorldMatrix(true, false), v.set(0, 0, p.h.vrm ? -.4 : .4).applyMatrix4(p.bar.matrixWorld)) : null; }
+setTimeout(() => { Object.assign(window.QB, { armPlayer, startAction, KIN }); }, 0); // for scripted checks
 // ---------------------------------------------------------------- encounters & story
 const ENC = [];
 function E(def) { ENC.push(def); return def; }
@@ -6122,6 +6227,9 @@ if (HB) {
     }
   });
 }
+// a wreck with the storm wall behind it isn't lit by the horizon, because the horizon's gone: it's a dark shape on a dark cloud
+const _silV = new THREE.Vector3(); let silT = 0;
+function silTick(dt) { const F = ATMO.front; if (!F || (silT -= dt) > 0) return; silT = .5; F.wall.updateMatrixWorld(); for (const s of ATMO.sil) { F.wall.worldToLocal(_silV.copy(s.m.position)); const x = _silV.x, z = _silV.z - F.r, a = Math.abs(Math.atan2(x, -z)); s.w = F.wall.visible && Math.hypot(x, z) < F.r + 40 ? 1 - clamp((a - .95) / .25, 0, 1) : 0; } }
 function atmoTick(dt) {
   if (!HB) return;
   const S = HBS, cam = camera.position;
@@ -6133,7 +6241,7 @@ function atmoTick(dt) {
   U.top.value.copy(ATMO.ground.top).multiplyScalar(1 - .35 * storm).lerp(ATMO.orbit.top, hi); U.hor.value.copy(ATMO.ground.hor).lerp(ATMO.orbit.hor, hi);
   U.sunK.value = (S.noRain ? 1.4 : .8) * (1 - .8 * storm) + hi;
   scene.fog.color.copy(ATMO.fog0).lerp(ATMO.orbit.hor, hi); scene.background.copy(scene.fog.color);
-  for (const s of ATMO.sil) s.m.material.color.copy(_silA.set(0x2b281f)).lerp(U.hor.value, s.k + (1 - s.k) * hi);
+  silTick(dt); for (const s of ATMO.sil) { s.m.material.color.copy(_silA.set(0x2b281f)).lerp(U.hor.value, s.k + (1 - s.k) * hi); if (s.w) s.m.material.color.lerp(ATMO.front.c, s.w * (1 - hi)); }
   // mist follows the camera but stays pinned to the world
   const inside = player.z < (S.insideZ ?? -1e9), wind = G.t;
   for (const L of ATMO.mist) { L.m.position.x = cam.x; L.m.position.z = cam.z;
@@ -6611,6 +6719,7 @@ const makeHarborKit = () => {
   // and close to, three banks of the same cloud stacked in front of each other, each rolling its own way, so it has depth when it fills the view
   const banks = [[360, 104, 6, 3, .006], [320, 66, 13, 4, -.012], [290, 36, 20, 6, .024]].map(([w, h, z, rep, sp], i) => { const t = WL[0].t.clone(); t.needsUpdate = true; t.repeat.set(rep, 1); t.offset.x = i * .37; const ge = new THREE.PlaneGeometry(w, h, 16, 1), uv = ge.attributes.uv, col = new Float32Array(uv.count * 4); for (let k = 0; k < uv.count; k++) col.set([1, 1, 1, Math.min(1, Math.min(uv.getX(k), 1 - uv.getX(k)) / .2)], k * 4); ge.setAttribute('color', new THREE.BufferAttribute(col, 4)); ge.translate(0, h / 2 - 5, 0);
     const m = new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ map: t, transparent: true, vertexColors: true, fog: false, depthWrite: false })); m.position.z = z; m.renderOrder = -4 + (i + 1) * .1; wall.add(m); return { m, t, sp, i }; });
+  if (ATMO.sil) ATMO.front = { wall, r: WR, c: new THREE.Color().setRGB(...[0, 1, 2].map(i => (look.dark[i] * .62 + look.low[i] * .2) / 255), THREE.SRGBColorSpace) }; // the wrecks on the horizon go dark against it (20)
   return { wall, tick(dt, o) { const D = o.D;
     const fy = o.fy || 0; wall.position.set(o.x || 0, 0, o.z); for (const w of WL) { w.t.offset.x += dt * w.sp; { const fl = Math.max(0, o.flash || 0) * 4, sun = 1 - D; w.m.material.color.setRGB(1 + sun * far[0] + fl, 1 + sun * far[1] + fl, 1 + sun * far[2] + fl); } } // the sun's still on it when it's far off
     for (const q of inner) { q.t -= dt; if (q.t <= 0) { q.t = rnd(.8, 4.2) * (1.3 - D * .7); q.o = rnd(.5, 1); q.s.position.set(rnd(-1, 1) * (90 + o.near * .8), rnd(24, 105), 9); { const r = rnd(70, 130); q.s.scale.set(r * 1.9, r, 1); } } q.o *= Math.pow(.0025, dt); q.s.material.opacity = q.o * (Math.random() < .25 ? .35 : 1) * .34; }
@@ -8418,7 +8527,7 @@ function doUse(t) {
 function updatePlayer(dt) {
   if (SIDE.on) { SIDE.player(dt); return; } // sitting down to something (40c)
   if (ZG.on) { ZG.player(dt); return; } // no floor: the Spine (37c)
-  const p = player; p.st += dt; p.inv = Math.max(0, p.inv - dt); LITE.tick(dt); const grip = LITE.grip(); // how much of a hold her feet have on the deck (37d)
+  const p = player; cameFrom(p); /* 16i */ p.st += dt; p.inv = Math.max(0, p.inv - dt); LITE.tick(dt); const grip = LITE.grip(); // how much of a hold her feet have on the deck (37d)
   if (p.state === 'ragdoll') { // limp until the body settles, then up the way she landed
     const rd = p.h.rd, pel = rd.R.pel.p; p.x = pel.x; p.z = pel.z; pressed.clear();
     if ((rd.still > .5 && rd.t > 1) || rd.t > 4) {
@@ -8448,13 +8557,14 @@ function updatePlayer(dt) {
   if (G.atkHeld && G.atkHoldT > HOLD_HEAVY && (p.state === 'idle' || p.state === 'run' || (inString(p) && p.link === 0 && p.st > p.dur * .6)) && G.input) {
     p.state = 'charging'; p.st = 0; p.buffer = false; if (!G.heavyHint) { G.heavyHint = true; hint('Charging · let go to swing', 2.5); } tone(220, .25, 'sawtooth', .03, 200); }
   if (p.state === 'charging') { player.h.visorMat.emissiveIntensity = .5 + Math.min(1, p.st / .5) * 3;
-    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= HEAVY_READY) startAction('heavy'); else { p.string = STRINGS[0]; p.link = 1; startAction('cross'); } } } /* let go before it's ready: not nothing, the next blow of the chain */
+    if (!G.atkHeld) { player.h.visorMat.emissiveIntensity = .5; if (p.st >= HEAVY_READY) { p.string = ['heavy', 'backfist']; p.link = 0; startAction('heavy'); } else { p.string = STRINGS[0]; p.link = 1; startAction('cross'); } } } /* let go before it's ready: not nothing, the next blow of the chain */
   if (!G.atkHeld) G.atkHoldT = 0;
   if (p.armedT > 0) { p.armedT -= dt; if (p.armedT <= 0 && p.bar) { p.bar.parent && p.bar.parent.remove(p.bar); p.bar = null; hint('The bar\'s bent past use. She drops it.', 2.5); } }
   // a press made a moment too early (mid-swing, mid-roll, getting up) is remembered for BUF_T (under a third of a second) and played when she's free
   // (a dodge too, pressed mid-roll or in the first moment of being hit, when it can't come out yet)
   const dodgeNow = p.state !== 'dodge' && (p.state !== 'hit' || p.st > .15);
   for (const a of ['atk', 'shove', 'dodge']) if (pressed.has(a) && busy && !(a === 'atk' && inString(p) && p.link < p.string.length - 1) && !(a === 'dodge' && dodgeNow)) { p.buf = a; p.bufT = G.t; }
+  if (p.buf === 'atk' && ['dodge', 'vault', 'getup'].includes(p.state)) p.bufT = Math.max(p.bufT, G.t - .1); /* pressed anywhere in a roll, it's meant for the end of it */
   if (p.buf && !busy && G.t - p.bufT < BUF_T && !pressed.has('dodge')) { pressed.add(p.buf); p.buf = null; } else if (p.buf && G.t - p.bufT >= BUF_T) p.buf = null;
   if (ACTIONS[p.state] === undefined) p.runHit = false;
   const lampAt = lampTick(p, dt, busy, m), face = lampAt || tenderFace(p, dt), aimYaw = m > .3 ? Math.atan2(mx, mz) : p.yaw; // the one she squares up to (08b); and where she means to go for things her body isn't turned to: the stick first
@@ -8472,6 +8582,7 @@ function updatePlayer(dt) {
     if (face && !strikeTarget() && (pressed.has('atk') || pressed.has('shove')) && !busy) p.yaw = aimYaw; // nobody in reach: the blow (or the crate she shoves) goes where the stick points, not at the man across the room
     if (revT) { p.target = revT; p.special = 'reversal'; startAction('counter', revT); p.inv = .6; }
     else if (counterT) { p.target = counterT; if (['bar', 'gun'].includes(counterT.T.weapon) && !counterT.disarmed) p.special = 'disarm'; startAction('counter', counterT); p.inv = .45; }
+    else if (pressed.has('shove') && !busy && p.sprinting && (p.sprintT || 0) > .6 && !G.zeroG) { p.runHit = true; p.string = null; startAction('slide'); p.inv = Math.max(p.inv, .34); REC.sfx('roll') || SFX.skid(); puff(p.x, .08, p.z, DUST, 4, .7, .8, .5); } // under it, whatever it is (16i)
     else if (wallT) { p.target = wallT; p.special = 'wallslam'; startAction('throw', wallT); }
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) finish(p, finishT); /* 16d */
@@ -8487,7 +8598,7 @@ function updatePlayer(dt) {
     else if (pressed.has('atk')) {
       if (!busy && p.sprinting && (p.sprintT || 0) > .7) { // a strike thrown from a sprint: a running knee, all her weight in it
         p.runHit = true; p.string = null; startAction('knee'); after(() => bark('runknee', .4), 700); if (!G.runHint) { G.runHint = true; hint('Running knee · a strike thrown from a sprint hits harder', 3.5); } }
-      else if (!busy) { if (!(p.string && G.t - p.comboT < LINK_T && stringNext(p))) startAction(stringPick(p)); }
+      else if (!busy) { if (strikeFrom(p)) { /* 16i */ } else if (!(p.string && G.t - p.comboT < LINK_T && stringNext(p))) startAction(stringPick(p)); }
       else if (inString(p)) p.buffer = true;
     }
   }
@@ -8498,7 +8609,8 @@ function updatePlayer(dt) {
     if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; const st = p.state; resolveHit(st); if (LITE.k) LITE.recoil(st, p.landed || !!p.hold || ['counter', 'takedown', 'grapple'].includes(st)); }
     // a jab or cross that landed can be followed as soon as it has struck (about two thirds through); one that missed plays out in full
     if (p.buffer && inString(p) && p.hitDone && p.landed && p.st >= Math.max(A.hit + .09, p.dur * .62)) { p.buffer = false; p.comboT = G.t; if (!stringNext(p) && p.st >= p.dur) p.state = 'idle'; }
-    else if (p.st >= p.dur) { const was = inString(p); p.state = 'idle'; p.comboT = G.t; if (p.buffer && was) { p.buffer = false; stringNext(p); } else p.buffer = false; }
+    // the blow has landed and she's only bringing it home: push the stick and she's off (a hold is seen through)
+    else if (p.st >= p.dur || p.hitDone && m > .6 && !p.buffer && !p.hold && !G.atkHeld && isBlow(p.state) && p.state !== 'slide' && p.st > Math.max(A.hit + .17, p.dur * .74)) { const was = inString(p); p.state = 'idle'; p.comboT = G.t; if (p.buffer && was) { p.buffer = false; stringNext(p); } else p.buffer = false; }
   } else if (['dodge', 'hit', 'use', 'skid', 'pant', 'getup', 'lampshot'].includes(p.state) && p.st >= p.dur) { p.state = 'idle'; p.rolling = false; }
   if (!ACTIONS[p.state]) p.lunge = 0;
   // locomotion
@@ -8519,9 +8631,10 @@ function updatePlayer(dt) {
     if (k >= 1) { p.vault = null; p.vaultOff = .2; p.visY = 0; p.state = 'idle'; p.vx = v.dx * v.sp * .9; p.vz = v.dz * v.sp * .9; }
   }
   else if (free && m > .08) {
-    p.vx = damp(p.vx, mx * topSp * m, (wantSprint ? 6 : 14) * grip, dt); p.vz = damp(p.vz, mz * topSp * m, (wantSprint ? 6 : 14) * grip, dt);
+    const push = (wantSprint && p.speed > maxSp * .85 ? 6 : 14) * grip; /* the sprint builds; the first step of it is as quick as any other */ p.vx = damp(p.vx, mx * topSp * m, push, dt); p.vz = damp(p.vz, mz * topSp * m, push, dt);
     if (!face || wantSprint) { if (G.t < (p.faceOff || 0)) tenderTurn(p, Math.atan2(mx, mz), dt); else p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt)); } // she faces where she goes; in a fight, below a sprint, she faces him (just below)
     if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
+  } else if (p.state === 'dodge' && p.rolling && p.st > p.dur * .62 && m > .3) { p.vx = damp(p.vx, mx * maxSp * m, 9 * grip, dt); p.vz = damp(p.vz, mz * maxSp * m, 9 * grip, dt); // up out of a roll already moving: no dead step between the two
   } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
   else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr * grip, dt); p.vz = damp(p.vz, 0, fr * grip, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
   if (face && !wantSprint && !p.vault && (free || (p.state === 'dodge' && (!p.rolling || p.st > p.dur * TMOVE.roll.to)))) { tenderTurn(p, Math.atan2(face.x - p.x, face.z - p.z), dt); p.faceOff = G.t + .4; }
@@ -8548,6 +8661,7 @@ function updatePlayer(dt) {
     }
   }
   if (!p.vault) p.visY = p.state === 'dodge' && !p.rolling ? .1 * Math.sin(Math.PI * clamp((p.st / p.dur - .1) / .55, 0, 1)) : 0; // the leap back clears the floor
+  if (p.state === 'spring') p.visY = .15 * Math.sin(Math.PI * clamp(p.st / ACTIONS.spring.hit, 0, 1)); // both feet off it on the way in
   const sp0 = Math.hypot(p.vx, p.vz), bx = p.x, bz = p.z;
   const hitW = p.vault ? false : moveCircle(p, p.vx * dt, p.vz * dt, .38);
   // into a wall too fast: stagger, or flat on your back at a full sprint (Greybox's bonk and knockdown)
@@ -8582,9 +8696,10 @@ function updatePlayer(dt) {
   tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt); if (st === 'held') heldPose(p, tgt);
   LITE.pose(tgt, dt); if (LITE.a < .05) tenderPlant(p, tgt, dt); LITE.heels(tgt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] && p.st < ACTIONS[p.state].hit + .05 ? 62 : ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
-  p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw; lampTrue(); /* 16g */
+  p.root.position.set(p.x, p.visY || 0, p.z); mannerShift(p); p.root.rotation.y = p.yaw + bodyTurn(p, dt); lampTrue(); /* 16g */
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
   else if (p.state === 'dodge' && p.rolling) tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2, p.st / p.dur); // over her hips, the deck under her (08b)
+  else if (p.state === 'slide') slideFloor(p); // 16i
   else if (p.state === 'getup') getupFloor(p); // off her back or her face, never through the deck (16b)
   else { p.tilt.rotation.x = p.tilt.rotation.y = 0; p.tilt.rotation.z = damp(p.tilt.rotation.z, tenderBank(p), 10, dt); p.tilt.position.set(0, 0, 0); if (p.vaultOff > 0 || p.vault && p.vault.s > p.vault.s1) { p.vaultOff -= dt; p.tilt.position.y = tenderLandLift(p) / p.h.scale; } p.soleT = ACTIONS[p.state] ? .35 : (p.soleT || 0) - dt; if (p.soleT > 0 && !(p.mv.feet && p.mv.feet.on) && !(LITE.y > .02)) shoesOnDeck(p); LITE.tip(dt); if (LITE.k || p.h.shadow.position.y !== .015) { p.h.shadow.position.y = .015 - LITE.y; for (const o of p.h.root.children) if (o.isMesh && o.geometry.type === 'RingGeometry') o.position.y = .03 - LITE.y; } /* 16b: through the move, and while she straightens up after it */ }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
@@ -8596,9 +8711,10 @@ function updatePlayer(dt) {
 // ---------------------------------------------------------------- Tender's manner: how she stands, listens, talks and carries herself
 // A layer over the pose the game has already chosen (idle, walk, fight), blended on top just before it's applied.
 // Nothing here changes what she can do; it's who she is while she does it.
-//   standing still   fidgets, one at a time: her father's check (hand to the clip at her hip), a rolled shoulder, arms
-//                    folded with her weight on one hip, a slow look round the room, knuckles rubbed after a fight,
-//                    hands on her hips, the filter gauge on her wrist, a hand to her neck, weight onto the other leg
+//   standing still   hers and nobody else's, one at a time: her father's check, all three parts of it (and after the lander, no clip
+//                    to find); her hair, tied back again; an orbit worked out on her fist; a palm on the deck, listening; the
+//                    light's glass; a wall, if there's one behind her; the Cordon's way of standing while she's still in it;
+//                    her statue's chin. Which one depends on where she is, what she's wearing and what's just happened
 //   someone speaks   she turns her head to them and listens, weight shifted, chin a little down
 //   a radio voice    two fingers to her ear, head tipped, eyes off to one side
 //   she speaks       her hands talk: small, clipped gestures, a nod on the stress. She's from the Vaults; she talks with her hands
@@ -8609,21 +8725,103 @@ function updatePlayer(dt) {
 const MANNER = { w: {}, fid: null, next: 4, lastSp: 0, acc: 0, gest: 0, lineT: -9, still: 0 };
 const _mix = (a, b, w) => { a[0] += (b[0] - a[0]) * w; a[1] += (b[1] - a[1]) * w; a[2] += (b[2] - a[2]) * w; };
 const _ease = k => k * k * (3 - 2 * k);
-// the fidgets: each returns the pose pieces it wants at progress k (0..1)
+// ---- what she does with herself. Hands are placed, not angled (09j's arm solve): L and R are [where, elbow, grip, wrist], metres in front of her
+// chest (x to her left, y up, z out). feet: [across, forward, turned out, heel up]. hd, sp, ch, hp add to head, spine, chest, hips; cr is how low
+// she goes. t is the clock, k 0..1 through it, w how far it's come on
+const mS = (k, a, b) => { const u = clamp((k - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, mUp = (k, a, b, c, d) => mS(k, a, b) * (1 - mS(k, c, d));
+const mV = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+const M_HANG = [.2, -.17, .035], M_EL = [.5, -1, -.45], M_FEET = { l: [.115, .02, .16, 0], r: [-.125, -.05, .34, 0] };
+const mR = (P, el, g, w) => [P, el || [.8, -1, -.2], g || [.4, .1, .45], w || [0, 0, 0]], mHang = s => [s * M_HANG[0], M_HANG[1], M_HANG[2]];
+// is her clip on her belt? She set it down in a lander once, and it was a while before anybody gave her another
+const clipGone = () => SAVE.left === 'clip' && !SAVE.clip2 && !FF && !CO;
+const onGrit = () => HB && !(HBS.insideZ !== undefined && player.z < HBS.insideZ), mWet = () => onGrit() && (typeof WXF !== 'undefined' && WXF && WXF.state === 'here' || !!(HBS.rainMesh && HBS.rainMesh.visible));
+const mTap = (id, at) => { const F = MANNER.fid; if (!F || F.k !== id || F['s' + at]) return; const L = FID_LEN[id]; if (F.t / L >= at) { F['s' + at] = 1; return true; } };
+const mClick = v => { tone(1900, .03, 'square', .028 * v, -400); after(() => tone(1500, .03, 'square', .02 * v, -300), 110); };
 const FIDGETS = {
-  line(t, k) { const reach = Math.min(1, k * 4) * Math.min(1, (1 - k) * 4), tug = Math.sin(k * Math.PI * 6) * .06 * reach; // hands, clip, breath
-    return { rArm: [-.2 + tug, 0, .2], rFore: [-1.1 - tug, 0, 1], rWrist: [.2, 0, .3], head: [.32 * reach, .28 * reach, 0], spine: [.06, .1 * reach, 0], lArm: [-.1, 0, .16], rGrip: [.6, .2, .6] }; },
-  shoulder(t, k) { const r = Math.sin(k * Math.PI * 2); return { lClavX: 1, lArm: [-.1 + r * .25, 0, .22 + Math.abs(r) * .12], head: [-.08, -.2 * Math.sin(k * Math.PI), .16 * r], spine: [0, 0, -.05 * r], chest: [-.05 * Math.abs(r), 0, 0] }; },
-  fold(t, k) { return { lArm: [-.3, -1.2, .05], rArm: [-.3, 1.2, -.05], lFore: [-1.6, 0, 0], rFore: [-1.7, 0, 0], spine: [-.03, 0, .06], head: [.04, Math.sin(t * .5) * .12, -.05], lLeg: [0, 0, .09], rLeg: [.05, 0, -.02], rKnee: [.16, 0, 0], crouch: .012, lGrip: [.4, .1, .4], rGrip: [.4, .1, .4] }; },
-  look(t, k) { const a = Math.sin(k * Math.PI * 2) * .75; return { head: [-.06, a, 0], spine: [0, a * .22, 0], chest: [0, a * .15, 0] }; },
-  knuckles(t, k) { const r = Math.sin(t * 7) * .08; return { lArm: [-.42, 0, -.3], rArm: [-.4, 0, .32], lFore: [-1.45, 0, 0], rFore: [-1.5 + r, 0, 0], rWrist: [.1, r * 3, .2], head: [.28, .05, 0], spine: [.08, 0, 0], lGrip: [.9, .1, .9], rGrip: [.3, .3, .3] }; },
-  hips(t, k) { const sw = Math.sin(t * .6) * .03; return { lArm: [.3, 0, .7], rArm: [.3, 0, -.7], lFore: [-1.3, 0, -1.2], rFore: [-1.3, 0, 1.2], spine: [-.05, 0, sw], chest: [-.04, 0, 0], head: [-.05, Math.sin(k * Math.PI * 2) * .3, 0], lLeg: [0, 0, .06], rLeg: [0, 0, -.06] }; }, /* hands on her hips, taking the room in */
-  gauge(t, k) { const tap = Math.max(0, Math.sin(k * Math.PI * 8)) * (k > .3 && k < .7 ? .12 : 0); /* the filter gauge on her left wrist: look, tap it twice, believe it */
-    return { lArm: [-.5, 0, -.25], lFore: [-1.7, 0, 0], lWrist: [0, .6, 0], head: [.35, .2, 0], spine: [.05, 0, 0], rArm: [-.45, 0, .35], rFore: [-1.6 - tap, 0, 0], rGrip: [.2, .6, .7] }; },
-  neck(t, k) { const r = Math.sin(t * 3.2) * .07; return { lArm: [-.35, 0, .3], lFore: [-2.6 + r, 0, 0], lWrist: [.2, 0, r * 2], head: [.26, .1 + r * .6, -.12], spine: [.04, 0, -.03], lGrip: [.5, .2, .5] }; }, /* a hand to the back of her neck, head rolled into it */
-  settle(t, k) { const s = Math.sin(k * Math.PI); return { spine: [0, 0, .07 * s], chest: [0, 0, -.03 * s], lLeg: [0, 0, .1 * s], rLeg: [.06 * s, 0, 0], rKnee: [.2 * s, 0, 0], head: [0, 0, -.05 * s], crouch: .015 * s }; }, /* weight onto the other leg */
+  // Hands. Clip. Breath. Her father's check, the whole of it: turn them over and look, find the clip and tug it twice, let one go
+  line(t, k) { const a = mUp(k, .02, .1, .27, .35), c = mUp(k, .33, .43, .68, .77), b = mUp(k, .74, .84, .93, 1), gone = clipGone(), turn = mS(k, .13, .2), tug = gone ? 0 : (mUp(k, .45, .47, .48, .51) + mUp(k, .54, .56, .57, .6));
+    if (!gone && (mTap('line', .465) || mTap('line', .555))) mClick(1); const pat = gone ? .02 * Math.sin(mS(k, .45, .62) * Math.PI * 4) : 0, HR = mV(mHang(-1), [-.09, .07, .25], a), HL = mV(mHang(1), [.085, .05, .25], a);
+    return { L: mR(HL, [.7, -1, -.3], [.36 - .28 * a, .1 + .2 * a, .4 - .3 * a], [-.1 * a, (1.5 - 2.6 * turn) * a, 0]), R: mR(mV(HR, [-.165 + (gone ? .03 : 0), -.135 + .035 * tug + pat, .13 + .03 * tug], c), mV([.7, -1, -.3], [1, -.3, -.8], c), gone ? [.36 - .28 * a - .2 * c, .1, .4 - .2 * c] : [.36 - .28 * a + .4 * c, .1 + .2 * a, .4 - .3 * a + .4 * c], [-.1 * a, (-1.5 + 2.6 * turn) * a, .2 * c]),
+      hd: [.3 * a + (gone ? .34 : .24) * c - .1 * b, -.26 * c, .05 * c], sp: [.05 * a + .03 * c - .06 * b, -.07 * c, 0], ch: [-.07 * b, 0, 0], clav: .1 * b }; },
+  // the pins are never long enough: both hands up behind, gathered, round twice, pulled tight
+  hair(t, k) { const u = mUp(k, .02, .16, .86, 1), tw = Math.sin(mS(k, .3, .66) * Math.PI * 4) * .018, pull = mUp(k, .68, .74, .78, .84);
+    return { L: mR(mV(mHang(1), [.05 + tw + .03 * pull, .47 + tw * .6, -.105 - .02 * pull], u), [1, .35 * u - (1 - u), .1], [.4 + .3 * u, .15, .4 + .3 * u], [-.3 * u, 0, -.3 * u]), R: mR(mV(mHang(-1), [-.05 + tw - .03 * pull, .48 - tw * .6, -.105 - .02 * pull], u), [1, .35 * u - (1 - u), .1], [.4 + .35 * u, .15, .4 + .35 * u], [-.3 * u, 0, .3 * u]), hd: [.24 * u - .1 * pull, .1 * Math.sin(k * 9) * u, .05 * tw * 50 * u], sp: [.04 * u, 0, 0] }; },
+  // working something out: her left fist's the planet, the flat of the other hand's a ship, and it goes round once, faster in close, and away
+  orbit(t, k) { const u = mUp(k, .02, .13, .84, 1), q = mS(k, .15, .68), a = -1.2 + Math.PI * 2 * (q - .1 * Math.sin(q * Math.PI * 2)), r = .13 - .035 * Math.cos(a + 1.9), out = mS(k, .68, .8), F = [.06, -.05, .25], S = [F[0] - Math.cos(a) * r - .16 * out, F[1] + .15 + .06 * out, F[2] + Math.sin(a) * r * .75 + .05 * out];
+    return { L: mR(mV(mHang(1), F, u), [.8, -1, -.2], [.36 + .6 * u, .05, .5 + .4 * u], [0, 0, -.2 * u]), R: mR(mV(mHang(-1), S, u), [1, -.5, -.1], [.36 - .3 * u, .02, .35 - .3 * u], [-.35 * u, .5 * u, 0]), hd: [.26 * u - .16 * out * u, (-.1 + .22 * Math.cos(a) * (1 - out) - .3 * out) * u, .09 * u], sp: [.03 * u, 0, 0] }; },
+  // down on her heels with a palm on the deck, listening. A ship this size is never quiet. (Outside it's a pinch of grit, looked at and let go)
+  deck(t, k) { const u = mUp(k, .02, .24, .78, 1), G_ = onGrit(), rub = G_ ? Math.sin(t * 6) * .008 * mUp(k, .4, .45, .7, .75) : 0, up = G_ ? mS(k, .36, .46) : 0, cr = .46 * u, sp = .92 * u, sc = Math.cos(sp), ss = Math.sin(sp), wy = -(FIG.hip - cr) + .045, wz = .4, cy = wy - FIG.chestY * sc, cz = wz - FIG.chestY * ss, fl = [-.11, cy * sc + cz * ss, -cy * ss + cz * sc];
+    return { R: mR(mV(mV(mHang(-1), fl, u), [-.05 + rub, .03, .3], up * u), [.7, -.6, -.6], G_ ? [.36 + .4 * u, .1, .4 + .4 * u] : [.36 - .34 * u, .1 + .3 * u, .4 - .4 * u], G_ ? [0, 0, 0] : [-1.15 * u, 0, 0]), L: mR(mV(mHang(1), [.13, -.17, .23], u), [1, -.4, -.3], [.4, .1, .4], [0, 0, -.2 * u]),
+      cr, sp: [sp, 0, 0], hd: [(-.5 + (G_ ? .42 * up : .1)) * u, (G_ ? 0 : .5) * u, (G_ ? 0 : .22) * u], feet: { l: [.13, .13, .24, 0], r: [-.13, -.1, .3, .75 * u] } }; },
+  // hands locked and turned out over her head, up on her toes, one side and then the other
+  stretch(t, k) { const u = mUp(k, .02, .26, .82, 1), lean = Math.sin(mS(k, .3, .84) * Math.PI * 2), toe = mUp(k, .22, .34, .46, .58);
+    return { L: mR(mV(mHang(1), [.1, .7, -.05], u), [1, -.4, .6 * u - .3], [.36 + .2 * u, .1, .4], [-1.0 * u, 0, 0]), R: mR(mV(mHang(-1), [-.1, .7, -.05], u), [1, -.4, .6 * u - .3], [.36 + .2 * u, .1, .4], [-1.0 * u, 0, 0]), sp: [-.09 * u, 0, .2 * lean * u], ch: [-.07 * u, 0, .08 * lean * u], hd: [-.2 * u, 0, .1 * lean * u], hp: [0, 0, -.06 * lean * u], clav: .3 * u, cr: -.012 * toe, feet: { l: [.115, .0, .16, .42 * toe], r: [-.125, -.03, .26, .42 * toe] } }; },
+  // the light on her forearm: a thumb round the glass, then she looks along it at nothing
+  lens(t, k) { const u = mUp(k, .02, .15, .86, 1), w = mUp(k, .16, .2, .46, .52), s = mUp(k, .54, .64, .8, .88), A = t * 7;
+    return { L: mR(mV(mV(mHang(1), [.0, .02, .23], u), [.07, .2, .3], s), [1, -.7, .1], [.36 + .4 * u, .1, .5], [0, .5 * u, 0]), R: mR(mV(mHang(-1), [-.13 + .018 * Math.cos(A) * w, .1 + .018 * Math.sin(A) * w, .235], u * (1 - s)), [1, -.8, 0], [.36 + .2 * u, .1, .4 + .4 * u]), hd: [.3 * u * (1 - s) + .02, .14 * u, -.16 * s], sp: [.05 * u * (1 - s), -.08 * s, 0] }; },
+  // the filter gauge on her left wrist: look, tap it twice, believe it
+  gauge(t, k) { const u = mUp(k, .02, .16, .84, 1), tap = mUp(k, .36, .4, .41, .46) + mUp(k, .5, .54, .55, .6), n = mS(k, .64, .72);
+    return { L: mR(mV(mHang(1), [.0, .06, .235], u), [1, -.8, -.1], [.36 + .4 * u, .1, .5], [.1 * u, .7 * u, 0]), R: mR(mV(mHang(-1), [-.075 + .045 * tap, .115 - .012 * tap, .27], u * (1 - n * .9)), [1, -.7, .1], [.36 + .35 * u, .1, .3], [.2 * u, 0, 0]), hd: [.36 * u - .12 * n * u, .1 * u, .1 * n * u], sp: [.05 * u, 0, 0] }; },
+  shoulder(t, k) { const r = Math.sin(k * Math.PI * 2), u = Math.sin(k * Math.PI); return { L: mR([.2 + .03 * Math.abs(r), -.16 + .035 * r, .03 - .06 * Math.cos(k * Math.PI * 2) * u], [.9, -.6, -.6]), hd: [-.05 * u, -.24 * u, .15 * r], sp: [0, -.05 * r, -.05 * r], ch: [-.05 * Math.abs(r), 0, 0] }; },
+  // arms folded, one hip out, and three taps of a toe. Then a rest. Then three
+  fold(t, k) { const u = mUp(k, .0, .09, .9, 1), b = (t * 1.05) % 4, tap = b < 1.5 && u > .9 ? Math.max(0, Math.sin(b * Math.PI * 4)) * .3 : 0; return { L: mR(mV(mHang(1), [-.1, .055, .165], u), [.9, -1, .1], [.5, .1, .4]), R: mR(mV(mHang(-1), [.085, .085, .19], u), [.9, -1, .1], [.45, .1, .4]), sp: [-.03 * u, 0, .05 * u], hd: [.04, Math.sin(t * .5) * .14, -.05], hp: [0, 0, .07 * u], feet: { l: [.105, .0, .14, 0], r: [-.15, .09, .42, -tap] } }; },
+  look(t, k) { const a = Math.sin(k * Math.PI * 2) * .8, sh = onGrit() ? mUp(k, .08, .2, .82, .95) : 0; /* outside, a hand up against the wind */ return { ...(sh ? { R: mR(mV(mHang(-1), [-.075, .47, .185], sh), [1, -.3, .3], [.12, .02, .3], [-.5 * sh, 0, 1.2 * sh]) } : {}), hd: [-.05, a, 0], sp: [0, a * .24, 0], ch: [0, a * .14, 0] }; },
+  // knuckles, then a hand shaken out: that one had a hard head
+  knuckles(t, k) { const u = mUp(k, .02, .16, .56, .66), s = mUp(k, .62, .68, .84, .94), r = Math.sin(t * 9) * .012, sh = Math.sin(t * 38) * .02 * s; return { L: mR(mV(mHang(1), [.045, -.02, .215], u), [1, -.6, -.2], [.36 + .2 * u, .1, .45]), R: mR(mV(mV(mHang(-1), [-.03 + r, .0, .235], u), [-.21 + sh, -.12, .1 + sh], s), [1, -.6, -.2], [.36 + .55 * u - .3 * s, .1 + .4 * s, .45], [0, 0, sh * 14]), hd: [.24 * u + .1 * s, -.2 * s, 0], sp: [.05 * u, 0, 0] }; },
+  hips(t, k) { const u = mUp(k, 0, .12, .88, 1), a = Math.sin(k * Math.PI * 2); return { L: mR(mV(mHang(1), [.18, -.115, .035], u), [1, .1, -.5], [.4 + .3 * u, .1, .2], [.2 * u, 0, .5 * u]), R: mR(mV(mHang(-1), [-.18, -.115, .035], u), [1, .1, -.5], [.4 + .3 * u, .1, .2], [.2 * u, 0, -.5 * u]), sp: [-.05 * u, .08 * a, 0], ch: [-.04 * u, 0, 0], hd: [-.04, .34 * a, 0], feet: { l: [.15, .02, .24, 0], r: [-.15, -.03, .3, 0] } }; },
+  neck(t, k) { const u = mUp(k, .02, .18, .82, 1), r = Math.sin(t * 3.2); return { L: mR(mV(mHang(1), [.05, .35, -.075 + .014 * r], u), [.9, .5 * u - .5, .4], [.45, .1, .4]), hd: [.24 * u, (.1 + .05 * r) * u, -.14 * u], sp: [.04 * u, 0, -.03 * u] }; },
+  // hands in her pockets, and one boot has a conversation with something on the floor
+  scuff(t, k) { const u = mUp(k, .02, .14, .86, 1), a = k * Math.PI * 6, m = mUp(k, .2, .3, .72, .82); return { L: mR(mV(mHang(1), [.17, -.15, .075], u), [.9, -.6, -.8], [.5 + .3 * u, 0, .6]), R: mR(mV(mHang(-1), [-.17, -.15, .075], u), [.9, -.6, -.8], [.5 + .3 * u, 0, .6]), hd: [.26 * u, -.16 * u, 0], sp: [.05 * u, 0, .03 * u], clav: .05 * u, hp: [0, 0, .05 * u], feet: { l: [.09, .0, .12, 0], r: [-.13 + .05 * Math.cos(a) * m, .1 * u + .06 * Math.sin(a) * m, .3 + .2 * Math.cos(a) * m, .28 * m] } }; },
+  // light on her feet, for nobody: a jab, another, the right, and she's slightly pleased with it
+  shadow(t, k) { const u = mUp(k, .02, .12, .84, 1), j = mUp(k, .2, .25, .26, .33) + mUp(k, .36, .41, .42, .49), c = mUp(k, .52, .58, .59, .68), bob = Math.abs(Math.sin(t * 6)) * .02 * u; return { L: mR(mV(mV(mHang(1), [.07, .24, .2], u), [.03, .24, .44], j), [.7, -1, 0], [.36 + .6 * u, .1, .9], [0, 0, -.3 * j]), R: mR(mV(mV(mHang(-1), [-.07, .22, .18], u), [-.01, .24, .44], c), [.7, -1, 0], [.36 + .6 * u, .1, .9], [0, 0, .3 * c]), hp: [0, (-.3 - .12 * j + .55 * c) * u, 0], sp: [.08 * u, (.12 - .1 * j + .25 * c) * u, 0], hd: [.08 * u, (.18 + .2 * j - .7 * c) * u, 0], cr: .06 * u + bob, feet: { l: [.12, .1 * u, .05, 0], r: [-.13, -.13 * u, .5, .3 * u + .5 * c] } }; },
+  // the Cordon taught her to stand: hands behind, heels, chin. Then the hem of the tunic, which never did sit right
+  parade(t, k) { const u = mUp(k, 0, .1, .66, .76), h = mUp(k, .76, .81, .88, .97), rock = mUp(k, .3, .36, .42, .48); return { L: mR(mV(mV(mHang(1), [.05, -.12, -.15], u), [.1, -.2, .12], h), [1, -.4, -.5], [.6, .1, .5]), R: mR(mV(mV(mHang(-1), [-.045, -.1, -.165], u), [-.1, -.2, .12], h), [1, -.4, -.5], [.6, .1, .5]), sp: [-.05 * u + .05 * h, 0, 0], ch: [-.05 * u, 0, 0], hd: [-.05 * u + .2 * h, .2 * Math.sin(k * 7) * u, 0], feet: { l: [.13, 0, .24, .34 * rock], r: [-.13, 0, .24, .34 * rock] } }; },
+  // this planet: arms round herself, shoulders up, one foot and then the other
+  cold(t, k) { const u = mUp(k, .02, .12, .88, 1), s = Math.sin(t * 5.2), sh = Math.sin(t * 31) * .004; return { L: mR(mV(mHang(1), [-.13 + sh, .08, .15], u), [.9, -1, .3], [.4, .1, .4]), R: mR(mV(mHang(-1), [.13 - sh, .04 + .012 * s, .175], u), [.9, -1, .3], [.4, .1, .4]), sp: [.13 * u, 0, .03 * s * u], hd: [.14 * u, .1 * s * u, 0], clav: .16 * u, cr: .03 * u, feet: { l: [.09, 0, .1, .3 * Math.max(0, s) * u], r: [-.09, -.01, .1, .3 * Math.max(0, -s) * u] } }; },
+  // her statue. She does the chin
+  chin(t, k) { const u = mUp(k, .02, .14, .86, 1), up = mUp(k, .3, .4, .62, .72), y = MANNER.stat || 0; return { R: mR(mV(mHang(-1), [-.03, .345 + .03 * up, .165], u * (1 - mS(k, .24, .32)) + mUp(k, .66, .74, .84, .96) * .98), [.9, -.8, .1], [.65, .1, .5], [-.3 * u, 0, 0]), sp: [-.1 * up, .1 * y * u, 0], ch: [-.1 * up, 0, 0], hd: [(.1 - .36 * up) * u, y * (u - up * .4), .06 * u * (1 - up)], cr: -.01 * up }; },
+  settle(t, k) { const s = Math.sin(k * Math.PI); return { sp: [0, 0, .07 * s], ch: [0, 0, -.03 * s], hp: [0, 0, -.06 * s], hd: [0, 0, -.05 * s], feet: { l: [.14, .07 * mS(k, .1, .3) * (1 - mS(k, .8, 1)), .3, 0], r: [-.11, -.02, .16, 0] } }; }, // weight onto the other leg
+  // back against the wall, one boot up behind her (only where there's a wall: see mannerWall)
+  lean(t, k) { const u = mUp(k, .04, .16, .92, 1), F = Math.sin(t * .4) > -.2 ? 1 : 0; return { L: mR(mV(mHang(1), [-.1, .055, .165], u), [.9, -1, .1], [.5, .1, .4]), R: mR(mV(mHang(-1), [.085, .085, .19], u), [.9, -1, .1], [.45, .1, .4]), sp: [.02 * u, 0, 0], hd: [.1 * u, .34 * Math.sin(t * .45) * u, .04 * u], lean: u }; },
 };
-const FID_LEN = { line: 2.6, shoulder: 2.2, fold: 6.5, look: 3.2, knuckles: 2.8, hips: 5.5, gauge: 3.4, neck: 3, settle: 4 };
+const FID_LEN = { line: 4.8, hair: 4.4, orbit: 5.6, deck: 5.4, stretch: 4.4, lens: 4.6, gauge: 3.8, shoulder: 2.2, fold: 8, look: 3.6, knuckles: 3.6, hips: 5.5, neck: 3.2, scuff: 5.2, shadow: 3.6, parade: 6.5, cold: 5.5, chin: 4.8, settle: 4, lean: 16 };
+window.FIDGETS = FIDGETS; window.FID_LEN = FID_LEN;
+// put one onto a pose that's otherwise standing: what the pose doesn't name is left alone
+const _mA = [0, 0, 0], _mF = [0, 0, 0];
+function mannerPut(p, f, w, wl = w) { if (w <= 0) return; for (const [k, to] of [['hd', 'head'], ['sp', 'spine'], ['ch', 'chest'], ['hp', 'hips']]) if (f[k]) for (let i = 0; i < 3; i++) p[to][i] += f[k][i] * w;
+  if (f.cr) p.crouch += f.cr * w; if (f.clav) { p.lClav[2] += f.clav * w; p.rClav[2] -= f.clav * w; }
+  for (const [s, q, a, fo, g, wr] of [[1, f.L, 'lArm', 'lFore', 'lGrip', 'lWrist'], [-1, f.R, 'rArm', 'rFore', 'rGrip', 'rWrist']]) if (q) { cmArm(s, FIG.shX, q[0], q[1], _mA, _mF); _mix(p[a], _mA, w); _mix(p[fo], _mF, w); _mix(p[g], q[2], w); _mix(p[wr], q[3], w); }
+  if ((f.feet || f.cr || f.hp) && wl > .01) mannerFeet(p, f.feet || M_FEET, wl); if (f.lean) mannerLean(p, f.lean * w); }
+function mannerFeet(p, F, w) { const q = { hips: p.hips, crouch: p.crouch }; for (const [s, sg] of [['l', 1], ['r', -1]]) { for (const k of ['Leg', 'Knee', 'Ankle', 'Toe']) q[s + k] = p[s + k].slice(); const f = F[s], up = f[3] || 0; tmPlace(q, s, sg, f[0], tmAnkleY(0, Math.max(0, up)) - (up < 0 ? .02 * up : 0), f[1], sg * f[2], up, Math.max(0, up)); tmMixLeg(p, s, q, w); } }
+// ---- a wall to lean on: close behind her, tall and solid all the way up
+function mannerWall(p) { if (HB || G.zeroG || LITE.k > .02 || SP || BH || ST) return null; /* and never on the Roll: those are names */ const solid = (x, z) => [.5, 1, 1.35].every(y => !camFree(x, y, z, .02));
+  for (const a of [0, .35, -.35, .7, -.7, 1.05, -1.05]) { const y = p.yaw + Math.PI + a, sx = Math.sin(y), sz = Math.cos(y); let D = 0; for (let d = .24; d < .85; d += .03) if (solid(p.x + sx * d, p.z + sz * d)) { D = d; break; } if (!D) continue;
+    // square to it: the same distance a little to either side
+    let ok = true; for (const o of [-.22, .22]) if (!solid(p.x + sx * (D + .06) + sz * o, p.z + sz * (D + .06) - sx * o) || solid(p.x + sx * (D - .1) + sz * o, p.z + sz * (D - .1) - sx * o)) ok = false; if (!ok) continue; const d = wallSeen(p, sx, sz); if (d > .2 && d < .95) return { yaw: y - Math.PI, d, sx, sz }; } return null; }
+// and where it really is: what stops her feet is often set a hand's breadth out from what she'd be leaning on. Asked once, as she goes to lean
+const _mRay = new THREE.Raycaster(), _mO = new THREE.Vector3(), _mD = new THREE.Vector3(); function wallSeen(p, sx, sz) { _mRay.far = 1; _mRay.camera = camera; let D = 0; for (const y of [.85, 1.25]) { _mRay.set(_mO.set(p.x, y, p.z), _mD.set(sx, 0, sz)); let d = 9; for (const o of scene.children) { if (o === p.root || !o.visible) continue; const h = _mRay.intersectObject(o, true).find(q => q.object.isMesh && q.object.visible && !(q.object.material && q.object.material.transparent)); if (h && h.distance < d) d = h.distance; } D = Math.max(D, d); } return D; }
+const M_LEAN = { gap: .36, pack: .47, tip: .24 };
+// how far she's drawn from where she stands: back onto the wall, and nothing else
+function mannerShift(p) { const M_ = MANNER, w = M_.fid && M_.fid.k === 'lean' && M_.wall ? _ease(M_.w.fid || 0) * mS(M_.fid.t / FID_LEN.lean, .04, .16) * (1 - mS(M_.fid.t / FID_LEN.lean, .92, 1)) : 0; if (w <= 0) return; const g = clamp(M_.wall.d - (p.h.pack && p.h.pack.visible === false || inCordon || !HB && !TG ? M_LEAN.gap : M_LEAN.pack), -.3, .55) * w; p.root.position.x += M_.wall.sx * g; p.root.position.z += M_.wall.sz * g; }
+function mannerLean(p, w) { const a = M_LEAN.tip * w; p.hips[0] -= a; p.spine[0] += a * .22; p.head[0] += a * .5; p.crouch += .035 * w; // her feet are out from the wall and her back's on it
+  const Z = .17 * w, q = { l: [.1, Z, .14, 0], r: [-.11, Z - .02, .2, 0] }; mannerFeet(p, q, w); const r = { hips: p.hips, crouch: p.crouch }; for (const k of ['Leg', 'Knee', 'Ankle', 'Toe']) r['r' + k] = p['r' + k].slice(); tmPlace(r, 'r', -1, -.1, .32, -.13, .1, .95, 0); tmMixLeg(p, 'r', r, w * mS(MANNER.fid ? MANNER.fid.t : 9, 1.6, 2.4)); }
+// ---- which one next: what suits where she is and what's just happened, out of a bag, so she's been through them before one comes round again
+const inCordon = !(ST || PR || KL || HB || TG || OR || DP || DOCKED || PA || FI || HR || AS || KP || RK); // still in the uniform (11 dresses her)
+function mannerPick(p) { const M_ = MANNER; if (M_.forceLine) { M_.forceLine = false; return 'line'; } const bag = M_.bag || (M_.bag = []), had = k => bag.includes(k), bare = !p.h.helmet, late = M_.still > 26;
+  if (typeof MER !== 'undefined' && MER.statue && !M_.chin) { const s = MER.statue.root.position, d = Math.hypot(s.x - p.x, s.z - p.z); if (d < 11) { M_.chin = 1; M_.stat = clamp(angDiff(p.yaw, Math.atan2(s.x - p.x, s.z - p.z)), -1.1, 1.1); if (Math.abs(M_.stat) < 1.05) return 'chin'; M_.chin = 0; } }
+  const O = ['look', 'settle', 'orbit', 'neck', 'line']; if (inCordon) O.push('parade', 'parade', 'hips'); else O.push('fold', 'scuff', 'deck', 'shoulder', 'hips');
+  if (bare) O.push('hair'); if (LAMP.g && LAMP.g.visible) O.push('lens'); if (HB) O.push('gauge', 'gauge', 'deck'); if (mWet()) O.push('cold', 'cold'); if (late) O.push('stretch', 'shadow'); if (G.t - M_.lineT < 24) O.push('knuckles', 'knuckles');
+  if (M_.still > 7 && !had('lean')) { const wl = mannerWall(p); if (wl) { M_.wall = wl; bag.push('lean'); return 'lean'; } }
+  let left = O.filter(k => !had(k)); if (!left.length) { M_.bag = [M_.lastFid]; left = O.filter(k => k !== M_.lastFid); } const k = left[(Math.random() * left.length) | 0]; M_.bag.push(k); if (M_.bag.length > 9) M_.bag.shift(); return k; }
+// ---- what her hands say while she talks. She's from the Vaults: small, close in, exact. b keeps the beat of the sentence
+const TALK_ORDER = ['offer', 'exact', 'hip', 'size', 'offer', 'count', 'rest', 'exact', 'away', 'hip'];
+function talkHands(k, t) { const b = Math.max(0, Math.sin(t * 5.2)) * .03, s = Math.sin(t * 2.6) * .015, h = q => mR(mHang(q)), hip = mR([.18, -.115, .035], [1, .1, -.5], [.7, .1, .2], [.2, 0, .5]), Q = (P, g, w) => mR(P, [.8, -1, -.15], g, w);
+  return { offer: { L: h(1), R: Q([-.17 + s, .0 - b, .26], [.16, .2, .15], [0, -1.3, -.2]) }, // there it is. Look at it
+    exact: { L: h(1), R: Q([-.09 + s, .1 - b, .27], [.55, .05, .75], [-.25, -.4, 0]) }, // finger and thumb: this much, no more
+    size: { L: Q([.11 - s, .02 - b, .27], [.1, .06, .2], [0, .1, 0]), R: Q([-.11 + s, .02 - b, .27], [.1, .06, .2], [0, -.1, 0]) }, // a thing about so big, set down between them
+    count: { L: Q([.03, .03, .24], [.2, .3, .3], [0, 1.2, 0]), R: Q([-.03 + s, .06 - b, .26], [.7, .1, .6], [0, -.2, 0]) }, // one, and two, on the fingers of the other hand
+    away: { L: h(1), R: Q([-.23, .1 + b, .2], [.75, .05, .0], [0, .2, .7]) }, // a thumb over her shoulder at whoever it was
+    hip: { L: hip, R: Q([-.15 + s, -.05 - b * .7, .23], [.3, .15, .3], [0, -.9, 0]) }, rest: { L: hip, R: h(-1) } }[k]; }
 function mannerSpeaker() { // who's talking, and where they are, if they're in the room
   if (typeof capCur === 'undefined' || !capCur) return null; const who = capCur.who || '';
   if (!who) return { inner: true }; const radio = /~$/.test(who), name = who.replace(/[~!]$/, '');
@@ -8639,25 +8837,25 @@ function tenderManner(tgt, p, dt, s) { // s: { free, inCombat, moving, m }
   const want = { self: sp && sp.self && calm ? 1 : 0, listen: sp && sp.other && calm ? 1 : 0, radio: sp && sp.radio && calm && still ? 1 : 0, inner: sp && sp.inner && calm && still ? 1 : 0, hurt: p.hp < 34 && p.state !== 'down' ? 1 : 0, fid: 0 };
   // ---- fidgets: only when she's been standing a while and nobody's talking
   if (still && !sp && M_.still > 2.5) { M_.next -= dt;
-    if (!M_.fid && M_.next <= 0) { const pool = ['line', 'shoulder', 'look', 'fold', 'settle', 'hips', 'neck', 'settle', 'look']; pool.push('gauge'); if (HB) pool.push('gauge', 'gauge'); /* on the surface the filter is the clock */ if (M_.still > 40) pool.push('fold', 'hips', 'neck'); /* a long wait wears on her */ if (G.t - M_.lineT < 20) pool.push('knuckles', 'knuckles');
-      let k = pool[(Math.random() * pool.length) | 0]; if (M_.forceLine) { k = 'line'; M_.forceLine = false; } else if (k === M_.lastFid) k = pool[(pool.indexOf(k) + 1) % pool.length]; M_.fid = { k, t: 0 }; M_.lastFid = k; } }
-  if (M_.fid && (!still || sp)) M_.fid.t = Math.max(M_.fid.t, FID_LEN[M_.fid.k] - .35); // cut it short, gracefully
-  if (M_.fid) { M_.fid.t += dt; const L = FID_LEN[M_.fid.k], k = M_.fid.t / L; if (k >= 1) { M_.fid = null; M_.next = 3.5 + Math.random() * 5; } else want.fid = Math.min(1, k * 5) * Math.min(1, (1 - k) * 5); }
-  for (const key in want) W[key] = (W[key] || 0) + (want[key] - (W[key] || 0)) * Math.min(1, dt * (want[key] > (W[key] || 0) ? 6 : 8));
+    if (!M_.fid && M_.next <= 0) { const k = mannerPick(p); M_.fid = { k, t: 0 }; M_.lastFid = k; } }
+  const cut = M_.fid && (!still || sp); // cut it short, from wherever it's got to
+  if (M_.fid) { M_.fid.t += dt; const L = FID_LEN[M_.fid.k], k = M_.fid.t / L; if (cut) M_.fid.t -= dt; /* held, and faded */ if (k >= 1 || cut && (W.fid || 0) < .03) { M_.fid = null; M_.next = 2.2 + Math.random() * 4; } else want.fid = cut ? 0 : 1; }
+  for (const key in want) W[key] = (W[key] || 0) + (want[key] - (W[key] || 0)) * Math.min(1, dt * (key === 'fid' ? (cut ? 11 : 9) : want[key] > (W[key] || 0) ? 6 : 8));
   const t = G.t, put = (f, w) => { for (const key in f) { if (key === 'crouch') tgt.crouch += (f.crouch - tgt.crouch) * w; else if (key === 'lClavX') { } else if (tgt[key]) _mix(tgt[key], f[key], w); } };
-  if (M_.fid && W.fid > .01) put(FIDGETS[M_.fid.k](t, M_.fid.t / FID_LEN[M_.fid.k]), _ease(W.fid));
+  if (M_.fid && W.fid > .01) mannerPut(tgt, FIDGETS[M_.fid.k](t, M_.fid.t / FID_LEN[M_.fid.k]), _ease(W.fid), _ease(W.fid) * clamp(1 - p.speed * 1.2, 0, 1));
+  if (M_.fid && M_.fid.k === 'lean' && M_.wall && !cut) { p.yaw += clamp(angDiff(p.yaw, M_.wall.yaw), -1.5 * dt, 1.5 * dt); }
   // ---- someone in the room is speaking: look at them, listen
   if (W.listen > .01) { const w = _ease(W.listen); let yaw = 0;
     if (sp && sp.at) { yaw = clamp(angDiff(p.yaw, Math.atan2(sp.at.x - p.x, sp.at.z - p.z)), -1.25, 1.25); M_.lastYawTo = yaw; } else yaw = M_.lastYawTo || 0;
     tgt.head[1] += (yaw * .72 - tgt.head[1]) * w; tgt.head[0] += .05 * w; tgt.head[2] += Math.sign(yaw || 1) * -.06 * w; tgt.spine[1] += yaw * .16 * w; tgt.spine[2] += .03 * w; tgt.rKnee[0] += .1 * w; tgt.lLeg[2] += .04 * w; }
   // ---- a voice on the radio: fingers to her ear
-  if (W.radio > .01) { const w = _ease(W.radio); put({ rArm: [-.35, 0, -.3], rFore: [-2.5, 0, 0], rWrist: [.1, 0, -.3], head: [.1, -.22, .14], rGrip: [.75, .2, .2] }, w); }
+  if (W.radio > .01) { const hat = p.h.helmet ? 1 : 0; mannerPut(tgt, { R: mR([-.105 - .05 * hat, .41, .035], [1, -.2, .25], [.7, .2, .2], [-.2, 0, .3]), hd: [.08, -.2, -.12], sp: [.02, 0, 0] }, _ease(W.radio)); }
   // ---- her own thoughts: inward
   if (W.inner > .01) { const w = _ease(W.inner) * (1 - W.fid); tgt.head[0] += .11 * w; tgt.spine[0] += .02 * w; }
   // ---- she speaks: her hands do too
   if (W.self > .01) { const w = _ease(W.self), beat = Math.sin(t * 5.2), b2 = Math.sin(t * 3.1 + 1), open = .5 + .5 * Math.sin(t * 1.3);
-    put({ rArm: [-.42 - beat * .08, 0, -.2 - open * .12], rFore: [-1.35 - beat * .22, 0, 0], rWrist: [-.1, b2 * .35, .25 * open], rGrip: [.25 + open * .3, .5, .2] }, w * (still ? 1 : .45));
-    put({ lArm: [-.2 - b2 * .05, 0, .2], lFore: [-.7 - b2 * .15, 0, 0], lWrist: [.05, 0, -.15 * open] }, w * (still ? .7 : .2));
+    const n = Math.floor(t / 2.3), u = mS(t / 2.3 - n, 0, .24), A = talkHands(TALK_ORDER[n % TALK_ORDER.length], t), B = talkHands(TALK_ORDER[(n + 1) % TALK_ORDER.length], t), mix = (a, b) => a.map((v, i) => mV(v, b[i], u)); // from the last thing they were saying to the next
+    mannerPut(tgt, { L: mix(A.L, B.L), R: mix(A.R, B.R) }, w * (still ? 1 : .4), 0);
     tgt.head[0] += (Math.max(0, beat) * .07 - .02) * w; tgt.head[2] += b2 * .04 * w; tgt.spine[0] += -.03 * w;
     if (sp && M_.lastYawTo) tgt.head[1] += (M_.lastYawTo * .5 - tgt.head[1]) * w * .6; } // she talks to whoever spoke last
   // ---- moving: lean with the acceleration, head into the turn
@@ -8666,12 +8864,13 @@ function tenderManner(tgt, p, dt, s) { // s: { free, inCombat, moving, m }
     /* the walk itself (arms, stride) is the movement layer's now (08b) */
     if (p.speed > 1 && !p.face) { const turn = clamp(angDiff(p.yaw, Math.atan2(p.wishX || 0, p.wishZ || 0)), -.9, .9) * (p.wishM > .3 ? 1 : 0); tgt.head[1] += turn * .5; } }
   // ---- something she could use is close: a glance at it
-  if (calm && !sp && !M_.fid && typeof useTarget === 'function') { const u = useTarget(); if (u && Number.isFinite(u.x)) { const yaw = clamp(angDiff(p.yaw, Math.atan2(u.x - p.x, u.z - p.z)), -1.1, 1.1); W.glance = (W.glance || 0) + (1 - (W.glance || 0)) * Math.min(1, dt * 5); tgt.head[1] += (yaw * .7 - tgt.head[1]) * W.glance; tgt.head[0] += .12 * W.glance; } else W.glance = (W.glance || 0) * Math.max(0, 1 - dt * 6); }
+  if (calm && !sp && (!M_.fid || M_.fid.k === 'settle') && typeof useTarget === 'function') { const u = useTarget(); if (u && Number.isFinite(u.x)) { const yaw = clamp(angDiff(p.yaw, Math.atan2(u.x - p.x, u.z - p.z)), -1.1, 1.1); W.glance = (W.glance || 0) + (1 - (W.glance || 0)) * Math.min(1, dt * 5); tgt.head[1] += (yaw * .7 - tgt.head[1]) * W.glance; tgt.head[0] += .12 * W.glance; } else W.glance = (W.glance || 0) * Math.max(0, 1 - dt * 6); }
   // ---- hurt: an arm across the ribs, one shoulder low
   if (W.hurt > .01) { const w = _ease(W.hurt) * (ACTIONS[p.state] ? .15 : 1); put({ lArm: [-.3, 0, -.38], lFore: [-1.5, 0, 0] }, w * .85); tgt.spine[0] += .14 * w; tgt.spine[2] += .07 * w; tgt.head[0] += .08 * w; tgt.crouch += .03 * w; }
 }
 // after a fight she checks her line: the next time she's still, that's the fidget she does first
-function mannerAfterFight() { MANNER.lineT = G.t; MANNER.fid = null; MANNER.next = .6; MANNER.lastFid = 'look'; MANNER.forceLine = true; }
+function mannerAfterFight() { MANNER.lineT = G.t; MANNER.fid = null; MANNER.next = .6; MANNER.lastFid = 'look'; MANNER.forceLine = player.hp >= 34; /* when she stops checking, she's in trouble (LORE-BIBLE) */ }
+setTimeout(() => { Object.assign(window.QB, { mannerAfterFight, talk: (p, k, t = 1) => mannerPut(p, k === 'radio' ? { R: mR([-.105, .41, .035], [1, -.2, .25], [.7, .2, .2], [-.2, 0, .3]) } : talkHands(k, t), 1), fidget: (p, id, k, t = 1) => mannerPut(p, FIDGETS[id](t, k), 1), MANNER, mannerWall }); }, 0); // for the strips and checks
 // ---------------------------------------------------------------- zero-g flight (the Spine): her body flown like a ship
 // Real six-degree flight for her and for whoever she fights up there. Used only while ZG.on (the Spine, once the lift car has let go
 // of gravity). Everyone else keeps their feet: the Ox's engine trick has its own mag-boot rules and never touches this.
@@ -8907,6 +9106,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
     else { S.fuelT += dt; if (S.fuelT > T.wait) ZG.fuel = Math.min(1, ZG.fuel + dt / T.refill); if (ZG.fuel > .6) S.low = false; }
     p.sprinting = S.boost;
     actions(I, busy, dt); if (p.state === 'down') { keepV(p); return; }
+    if (S.set) { S.set = false; ZG.pos(C); if (SIDE.on) ZG.v.set(0, 0, 0); keepV(p); return; } // what she used has put her somewhere (a talk, a seat): that's where she is, not where this step started
     // ---- momentum
     const v0 = _d.copy(ZG.v).clone(), free = !ACTIONS[p.state] && !['dodge', 'hit', 'use', 'getup'].includes(p.state), wl = W.length(); const slow = (p.state === 'charging' ? .5 : 1) * (S.line && S.line.on ? .55 : 1) * (p.netT > G.t ? .5 : 1);
     if (I.brake && p.state !== 'dodge') { const l = ZG.v.length(); if (l > .02) ZG.v.multiplyScalar(Math.max(0, l - T.brake * dt) / l); }
@@ -8955,7 +9155,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
       if (pressed.has('dodge') && dodgeNow) { const c = !busy && foe(3.4, e => e.state === 'windup' && !e.zg.dive && e.st > (e.zg.wd || e.T.windup) * .4);
         if (S.line && S.line.on) S.strain += .45; const dir = S.wish.lengthSq() > .05 ? S.wish : LF;
         if (c) { begin_('counter', c); p.inv = .5; } else if (!(S.near && S.near.n && S.near.d < ZGT.reach && kick(dir))) burst(I); }
-      else if (pressed.has('use') && ut && !busy) doUse(ut);
+      else if (pressed.has('use') && ut && !busy) { const x = p.x, y = p.fy, z = p.z; doUse(ut); S.set = !!SIDE.on || Math.hypot(p.x - x, p.fy - y, p.z - z) > .05; }
       else if (pressed.has('shove') && !busy) { const t = ZG.target(3.1); if (t && (!t.T.poise || t.state === 'stagger')) grab(t); else begin_('shove', t); }
       else if (pressed.has('atk')) { if (!busy && (S.boost || ZG.v.length() > 8.5)) { const t = ZG.target(9); begin_('flykick', t); S.fk = false; }
         else if (!busy) { const t = ZG.target(); if (t && (t.open > G.t || t.state === 'stagger' && t.hp <= 16)) begin_('takedown', t); else { p.combo = G.t - p.comboT < .5 ? (p.combo + 1) % 3 : 0; begin_(['jab', 'cross', 'knee'][p.combo], t); } } else if (['jab', 'cross'].includes(p.state)) p.buffer = true; }
@@ -9749,6 +9949,13 @@ function mergeGeos(list) {
 }
 const bakeGeo = (g, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)); g.applyMatrix4(m); return g; };
 
+// is there w by h of bare wall here, facing (nx, nz)? How far its face stands in from x, z; or null if anything's in the way: a frame, a door, a sign,
+// a console. Five rays, from a metre out. solids: wallSolids(), taken once for a batch
+function wallSolids() { const L = []; level.updateMatrixWorld(true); level.traverse(m => { if (m.isMesh && !m.isInstancedMesh && !m.isSkinnedMesh && m.visible) L.push(m); }); return L; }
+const _wR = new THREE.Raycaster(), _wO = new THREE.Vector3(), _wD = new THREE.Vector3();
+function bareWall(L, x, y, z, nx, nz, w, h) { _wR.camera = camera; _wR.far = 1.4; let lo = 9, hi = -9; for (const [a, b] of [[0, 0], [-.5, -.5], [.5, .5], [-.5, .5], [.5, -.5]]) { _wR.set(_wO.set(x + nz * w * a + nx, y + h * b, z - nx * w * a + nz), _wD.set(-nx, 0, -nz)); const q = _wR.intersectObjects(L, false)[0]; if (!q || q.distance < .5 || !q.face || q.object.material.transparent || q.object.material.isMeshBasicMaterial) return null; lo = Math.min(lo, 1 - q.distance); hi = Math.max(hi, 1 - q.distance); }
+  return hi - lo > .03 ? null : hi; }
+
 // a weathered lump: an icosphere pushed about by noise, smooth-shaded
 function lumpGeo(detail, amt, seed) { const g = new THREE.IcosahedronGeometry(1, detail), P = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const n = Math.sin(v.x * 2.1 + seed) * Math.sin(v.y * 2.7 + seed * .7) * Math.sin(v.z * 1.9 + seed * 1.3) + .5 * Math.sin(v.x * 5.3 + v.z * 4.1 + seed);
@@ -9880,7 +10087,7 @@ function screensTick(dt) {
     s.t.needsUpdate = true; }
 }
 {
-  const stencilTex = (txt, col = '#e8e0c8') => canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = col; g.font = 'bold 64px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2);
+  const stencilTex = (txt, col = '#e8e0c8') => canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = col; g.font = 'bold 64px monospace'; { const tw = g.measureText(txt).width; if (tw > w - 16) g.font = `bold ${Math.floor(64 * (w - 16) / tw)}px monospace`; } /* the long ones lost their first and last letters */ g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2);
     g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .8})`; g.fillRect(Math.random() * w, Math.random() * h, Math.random() * 10, Math.random() * 4); } }, false);
   const wearTex = canvasTex(64, 512, (g, w, h) => { g.clearRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(0,0,0,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { const x = w / 2 + (Math.random() + Math.random() - 1) * w * .4; g.fillStyle = `rgba(${Math.random() < .35 ? '255,250,240' : '0,0,0'},${Math.random() * .05})`; g.fillRect(x, Math.random() * h, 1 + Math.random() * 2, 20 + Math.random() * 80); } }, true);
@@ -9889,23 +10096,25 @@ function screensTick(dt) {
   const ventM = new THREE.MeshStandardMaterial({ map: ventTex, roughness: .6, metalness: .6 }), cab = [], ore = [], wearM = new THREE.MeshBasicMaterial({ map: wearTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
   const consoleM = mat(null, 0x2a2f34, .55, .6), netM = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: .2 });
   const STEN = { hold1: ['HOLD 1', 'MAX LOAD 4000 T'], hold2: ['HOLD 2', 'NO NAKED LIGHTS'], engine: ['ENGINE HALL', 'BURN ZONE · CLEAR'], bridge: ['BRIDGE'], airlock: ['DORSAL LOCK', 'SUIT CHECK'], bay: ['DROP BAY', 'MIND THE SKIFF'], mess: ['MESS', 'WASH YOUR CUP'], vaults: ['THE VAULTS', 'DEPOSITS · ROLL'], car: ['SPOKE CAR 3', 'HOLD THE RAIL'], hull: ['VOYAGE STORE 7', 'PRESERVE · DO NOT OPEN'], bunker: ['SURVEY 12', 'FILTERS IN · FILTERS OUT'], hall: TF ? ['PROCESSOR 6', 'ATMOSPHERE WORKS'] : [], archive: ['RECORDS', 'QUIET PLEASE'] };
-  for (const [key, r] of Object.entries(ROOMS)) {
+  const solids = OWNROOMS ? [] : wallSolids(); for (const [key, r] of Object.entries(ROOMS)) {
     if (r.corr || r.open || !r.strip || OWNROOMS) continue; // Chapters Two and Four dress their own rooms
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     // a path worn into the deck by three centuries of boots, down the middle
     const wear = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4, w * .4), d - .6), wearM); wear.rotation.x = -Math.PI / 2; wear.position.set(cx, .006, cz); level.add(wear);
     // stencils on the walls, chipped
+    const conS = r.window && r.window.side === 'x1' ? -1 : 1, conZ = cz + d * .18, con = !['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key) && !(OX && key === 'hold1'); /* not in the Ox's hold one: the galley door is on that wall */ // where the console's going to stand
     const st = STEN[key] || [];
     st.forEach((txt, i) => { const side = i % 2 ? 1 : -1, x = side < 0 ? r.x0 + .03 : r.x1 - .03, winSide = r.window && r.window.side === (side < 0 ? 'x0' : 'x1');
-      if (winSide) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(i ? 2.2 : 2.6, i ? .55 : .65), new THREE.MeshBasicMaterial({ map: stencilTex(txt, i ? '#d9a21b' : '#e8e0c8'), transparent: true, depthWrite: false, opacity: .75 }));
-      m.position.set(x, i ? 1.3 : 2.2, r.z1 - 3.5 - i * .1); m.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(m); });
+      if (winSide) return; const W_ = i ? 2.2 : 2.6, H_ = i ? .55 : .65, y = i ? 1.3 : 2.2; let z = r.z1 - 3.5 - i * .1, on = null; for (let k = 0; k < 24 && on === null; k++) { const q = r.z1 - 3.5 - i * .1 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5; if (q > r.z1 - 1.5 || q < r.z0 + 1.5 || con && side === conS && Math.abs(q - conZ) < W_ / 2 + .7) continue; on = bareWall(solids, side < 0 ? r.x0 : r.x1, y, q, -side, 0, W_, H_); z = q; } if (on === null) return; // on a clear stretch of wall, or not at all: not half behind a door frame
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(i ? 2.2 : 2.6, i ? .55 : .65), new THREE.MeshBasicMaterial({ map: stencilTex(txt, i ? '#d9a21b' : '#e8e0c8'), transparent: true, depthWrite: false, opacity: .75 }));
+      m.position.set(side < 0 ? r.x0 + on + .012 : r.x1 - on - .012, y, z); m.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(m); });
     // cable runs sagging between the ribs on both walls (cables, not pipework: bundles of power and data lines)
     for (const side of [-1, 1]) { if (r.h < 3.5) continue; const x = side < 0 ? r.x0 + .42 : r.x1 - .42;
       for (let z = r.z1 - 2; z - 3 > r.z0 + .5; z -= 3) for (const [dy, sag, rad] of [[-.75, .35, .03], [-.85, .5, .022]]) {
         const y = r.h + dy, curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x, y, z), new THREE.Vector3(x, y - sag * 2, z - 1.5), new THREE.Vector3(x, y, z - 3));
         cab.push(new THREE.TubeGeometry(curve, 8, rad, 4, false)); } }
     // a console with a working screen, on the wall without a window
-    if (!['bridge', 'mess', 'car', 'archive', 'airlock'].includes(key) && !(OX && key === 'hold1')) { /* not in the Ox's hold one: the galley door is on that wall */ const side = r.window && r.window.side === 'x1' ? -1 : 1, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = cz + d * .18;
+    if (con) { const side = conS, x = side < 0 ? r.x0 + .35 : r.x1 - .35, z = conZ;
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; level.add(g);
       box(1.2, 1, .5, consoleM, 0, .5, 0, g); const scr = new THREE.Mesh(new THREE.PlaneGeometry(1, .62), new THREE.MeshBasicMaterial({ map: liveScreen((WRNG() * 3) | 0), color: new THREE.Color(1.3, 1.3, 1.3) }));
       scr.position.set(0, 1.3, -.05); scr.rotation.x = -.35; g.add(scr); box(1.2, .7, .1, consoleM, 0, 1.3, -.2, g).rotation.x = -.35;
@@ -12743,22 +12952,32 @@ const AIRWAVES = {
 function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || (FF && !CO) ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing || HB && HBS.done) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy() || SIDE.on) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
-// ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
-// some stencilled with the year somebody fixed it. Merged into a few draws per mission.
-{ const tints = [0x8a8478, 0x6e7278, 0x9a8a6a, 0x5e6a6e, 0x7a6a5a], G_ = tints.map(() => []), dates = [], rng = mulberry(MISSION.length * 977 + 31);
-  if (!OWNROOMS) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
-    for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = .5 + rng() * 1.3, ph = .4 + rng() * 1, y = .6 + rng() * Math.max(.4, r.h - 1.8), k = (rng() * tints.length) | 0;
-      let x, z, ry; if (side < 2) { x = r.x0 + .5 + rng() * (w - 1); z = side ? r.z1 - .16 : r.z0 + .16; ry = 0; } else { z = r.z0 + .5 + rng() * (d - 1); x = side === 2 ? r.x0 + .16 : r.x1 - .16; ry = Math.PI / 2; }
-      if (Math.abs(x) < 1.6 && (side < 2)) continue; // keep doorways clear
-      const W_ = r.window; if (W_ && ({ z0: 0, z1: 1, x0: 2, x1: 3 })[W_.side] === side && (side < 2 ? x : z) > W_.a0 - pw / 2 && (side < 2 ? x : z) < W_.a1 + pw / 2 && y + ph / 2 > (W_.y0 || 0)) continue; // not over the glass
-      G_[k].push(bakeGeo(new THREE.BoxGeometry(pw, ph, .03), x, y, z, 0, ry, (rng() - .5) * .06));
-      for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) G_[k].push(bakeGeo(new THREE.BoxGeometry(.04, .04, .05), x + (ry ? 0 : ox * (pw / 2 - .06)), y + oy * (ph / 2 - .06), z + (ry ? ox * (pw / 2 - .06) : 0), 0, ry));
-      if (rng() < .22) dates.push([x, y - ph * .1, z, ry, side]); } }
-  G_.forEach((l, i) => { if (l.length) level.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshStandardMaterial({ color: tints[i], roughness: .55, metalness: .6, envMap: ENV.rt.texture, envMapIntensity: .4 }))); });
-  const yrs = ['WY 141', 'WY 188', 'WY 203', 'WY 236', 'WY 251', 'WY 270', 'WY 289', 'WY 301', 'WY 312', 'WY 317'];
-  const dt = canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); yrs.slice(0, 8).forEach((y, i) => { g.fillStyle = ['rgba(232,220,190,.75)', 'rgba(217,162,27,.8)', 'rgba(200,90,70,.7)'][i % 3]; g.font = `bold ${22 + (i % 3) * 3}px monospace`; g.fillText(`FIXED ${y}`, (i % 4) * 128 + 4, (i < 4 ? 50 : 112)); }); }, false);
-  for (const [x, y, z, ry, side] of dates.slice(0, 24)) { const q = ((rng() * 8) | 0), m = new THREE.Mesh(new THREE.PlaneGeometry(.55, .17), new THREE.MeshBasicMaterial({ map: dt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
-    const uv = m.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, ((q % 4) + uv.getX(j)) / 4, (q < 4 ? .5 : 0) + uv.getY(j) * .5); m.position.set(x + (ry ? (side === 2 ? .02 : -.02) : 0), y, z + (ry ? 0 : side ? -.02 : .02)); m.rotation.y = side === 0 ? 0 : side === 1 ? Math.PI : side === 2 ? Math.PI / 2 : -Math.PI / 2; level.add(m); } }
+// ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): a plate cut from whatever was going, welded or bolted
+// over the bad place, some stencilled with the year somebody fixed it. Each one is laid on the wall that's really there (bareWall, 42): never
+// hung in front of it, never over a sign, a frame or a doorway. One draw for the lot
+{ const rng = mulberry(MISSION.length * 977 + 31), R_ = (a, b) => a + (b - a) * rng(), yrs = ['WY 141', 'WY 188', 'WY 203', 'WY 236', 'WY 251', 'WY 289', 'WY 301', 'WY 312'], list = [];
+  if (!OWNROOMS) { const solids = wallSolids();
+    for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, l = r.z1 - r.z0, n = Math.round((w + l) * .3), mine = [];
+      for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = R_(.34, .95), ph = R_(.28, .7), y = R_(.55, Math.min(r.h - .6, 3.6)), nx = side === 2 ? 1 : side === 3 ? -1 : 0, nz = side === 0 ? 1 : side === 1 ? -1 : 0, c = (rng() * 8) | 0, v = R_(.72, 1), a = R_(-.03, .03), at_ = side < 2 ? R_(r.x0 + .6, r.x1 - .6) : R_(r.z0 + .6, r.z1 - .6);
+        const x = nx ? nx > 0 ? r.x0 : r.x1 : at_, z = nz ? nz > 0 ? r.z0 : r.z1 : at_; if (mine.some(q => q[0] === side && Math.abs(q[1] - at_) < (q[2] + pw) / 2 + .3 && Math.abs(q[3] - y) < (q[4] + ph) / 2 + .2)) continue;
+        const e = bareWall(solids, x, y, z, nx, nz, pw, ph); if (e === null) continue;
+        mine.push([side, at_, pw, y, ph]); list.push({ x: x + nx * e, y, z: z + nz * e, nx, nz, tx: nz, tz: -nx, pw, ph, c, v, a }); } } }
+  if (list.length) {
+    const T = canvasTex(1024, 512, (g, W, H) => { const cw = 256, ch = 256, base = ['#8d8a7e', '#767b80', '#9c8b66', '#667276', '#83705c', '#6f7a68', '#8f7466', '#7d8288'];
+      for (let c = 0; c < 8; c++) { const X = (c % 4) * cw, Y = (c / 4 | 0) * ch; g.save(); g.beginPath(); g.rect(X, Y, cw, ch); g.clip(); g.translate(X, Y); g.fillStyle = '#4a3a2e'; g.fillRect(0, 0, cw, ch); // burnt round the edge, where the torch went
+        for (let i = 0; i < 230; i++) { const u = i / 230 * 4, k = u | 0, t = (u - k) * cw, b = R_(4, 8); g.fillStyle = `rgb(${R_(90, 150) | 0},${R_(84, 128) | 0},${R_(76, 108) | 0})`; g.beginPath(); g.arc(k === 0 ? t : k === 1 ? cw - b : k === 2 ? cw - t : b, k === 0 ? b : k === 1 ? t : k === 2 ? ch - b : ch - t, R_(3, 5.5), 0, 7); g.fill(); } // the bead
+        g.fillStyle = base[c]; g.fillRect(13, 13, cw - 26, ch - 26); if (c % 3 === 1) { g.fillStyle = ['rgba(190,60,36,.55)', 'rgba(214,160,40,.55)', 'rgba(70,120,130,.6)'][(c / 3) | 0]; g.fillRect(13, R_(40, 120), cw - 26, R_(26, 60)); } // it was a piece of something else once
+        for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${rng() < .6 ? '34,28,22' : '255,246,226'},${R_(.02, .07)})`; g.beginPath(); g.ellipse(R_(0, cw), R_(0, ch), R_(4, 34), R_(3, 14), R_(0, 3), 0, 7); g.fill(); }
+        for (let i = 0; i < 9; i++) { const x = R_(14, cw - 14), y = R_(14, 120), l = R_(40, 130), q = g.createLinearGradient(0, y, 0, y + l); q.addColorStop(0, `rgba(116,62,30,${R_(.25, .5)})`); q.addColorStop(1, 'rgba(116,62,30,0)'); g.fillStyle = q; g.fillRect(x, y, R_(3, 10), l); }
+        for (let i = 0; i < 16; i++) { g.strokeStyle = `rgba(${rng() < .5 ? '255,250,236' : '24,20,18'},${R_(.12, .34)})`; g.lineWidth = R_(.7, 2); const x = R_(16, cw - 60), y = R_(16, ch - 20); g.beginPath(); g.moveTo(x, y); g.lineTo(x + R_(14, 60), y + R_(-12, 12)); g.stroke(); }
+        g.strokeStyle = 'rgba(20,16,14,.6)'; g.lineWidth = 3; g.strokeRect(13, 13, cw - 26, ch - 26); g.strokeStyle = 'rgba(255,248,230,.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, ch - 16); g.lineTo(16, 16); g.lineTo(cw - 16, 16); g.stroke();
+        for (const x of c % 2 ? [32, cw - 32] : [32, cw / 2, cw - 32]) for (const y of [32, ch - 32]) { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(x + 1.5, y + 2.5, 9, 0, 7); g.fill(); g.fillStyle = '#a59c8c'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - 2, y - 2, 2.6, 0, 7); g.fill(); }
+        if (c > 3) { g.fillStyle = ['rgba(240,228,198,.85)', 'rgba(236,184,60,.85)', 'rgba(224,110,84,.85)', 'rgba(240,228,198,.85)'][c - 4]; g.font = '800 34px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FIXED', cw / 2, ch / 2 - 16); g.fillText(yrs[c + (MISSION.length % 2) * -3], cw / 2, ch / 2 + 20); } g.restore(); } }, false);
+    const p = [], n = [], u = [], c = [], ix = [], quad = (A, N, U, v) => { const k = p.length / 3; for (let i = 0; i < 4; i++) { p.push(...A[i]); n.push(...N); u.push(...U[i]); c.push(v, v, v); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); }, D = .014;
+    for (const q of list) { const X = (q.c % 4) / 4, Y = q.c < 4 ? .5 : 0, C = Math.cos(q.a), S = Math.sin(q.a), P = (s, t, o_) => { const a = s * q.pw / 2, b = t * q.ph / 2, i = a * C - b * S; return [q.x + q.tx * i + q.nx * o_, q.y + a * S + b * C, q.z + q.tz * i + q.nz * o_]; }, B = [[-1, -1], [1, -1], [1, 1], [-1, 1]], e = .004, U = [[X + e, Y + e], [X + .25 - e, Y + e], [X + .25 - e, Y + .5 - e], [X + e, Y + .5 - e]];
+      quad(B.map(b => P(...b, D)), [q.nx, 0, q.nz], U, q.v); for (let i = 0; i < 4; i++) { const a = B[i], b = B[(i + 1) % 4], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; quad([P(...a, -.03), P(...b, -.03), P(...b, D), P(...a, D)], [q.tx * m[0], m[1], q.tz * m[0]], [U[0], U[0], U[0], U[0]], q.v * .7); } }
+    const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: T, vertexColors: true, roughness: .7, metalness: .15 })); m.receiveShadow = true; m.name = 'repairs'; level.add(m); } }
 // ---- Harbor's sky: yellow-grey and starless under cloud, and once in a while a break, and Meridian in it, a moving point of light
 const MLIGHT = { t: 0 };
 if (HB) { MLIGHT.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3.2, 3, 2.6), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false, transparent: true, opacity: 0 })); MLIGHT.s.scale.setScalar(5); scene.add(MLIGHT.s); MLIGHT.next = rnd(40, 90); }
@@ -12767,7 +12986,7 @@ function mlightTick(dt) { if (!MLIGHT.s || G.phase !== 'play') return; const p =
   if (!MLIGHT.on) return; MLIGHT.t += dt; const u = MLIGHT.t / 40, a = MLIGHT.a + u * 1.4, el = .5 + Math.sin(u * Math.PI) * .35;
   MLIGHT.s.position.set(p.x + Math.cos(a) * Math.cos(el) * 600, 40 + Math.sin(el) * 600, p.z + Math.sin(a) * Math.cos(el) * 600);
   MLIGHT.s.material.opacity = Math.sin(Math.min(1, u) * Math.PI) * (.6 + .4 * Math.sin(G.t * 3.1) * Math.sin(G.t * 1.7));
-  if (u > .2 && !SAVE.sawMeridian && !captionsBusy() && !inAGame() && !(HB && HBS.done) && !(LD && LDS.stormed) && !(FF && TOW.lid)) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
+  if (u > .2 && !SAVE.sawMeridian && G.input && !G.cut && ceilingAt(p.x, p.z) > 20 /* she has to be under the sky to see it */ && !captionsBusy() && !inAGame() && !(HB && HBS.done) && !(LD && LDS.stormed) && !(FF && TOW.lid)) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
   if (u >= 1) { MLIGHT.on = false; MLIGHT.s.material.opacity = 0; MLIGHT.next = rnd(70, 140); } }
 // ---- the world tick
 const TICKS = []; // per-frame hooks from lifted system modules
@@ -13156,9 +13375,10 @@ $('pzReset').onclick = () => { const b = $('pzReset');
 $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'paper', 'files', 'hour', 'assembly', 'price', 'keel', 'keeper', 'reckoning', 'eight', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
-  ['Fighting', [[KEY.atk, 'Tap for a string of four blows; it changes every time. Point the stick at who you want: she steps in to reach them. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
+  ['Fighting', [[KEY.atk, 'Tap for a string of four blows; it changes every time. Point the stick at who you want: she steps in to reach them. In a string, push in at him for close work, pull away for boots, go across for hooks. Hold to charge a heavy blow.'], [KEY.atk + ' from a sprint', 'Running knee: all her weight in it. Straight off a vault it\'s her boots.'], [KEY.sh + ' from a sprint', 'Slide: under his swing, and take his legs.'],
+    [KEY.atk + ' out of a roll', 'She comes up from the floor and the fist comes with her. After a leap back, she springs straight in again.'], [KEY.atk + ' at somebody behind her', 'An elbow if he\'s close, a heel if he isn\'t. She doesn\'t turn round first.'], [KEY.atk + ' again after a heavy', 'Back fist: round with the weight of it, and everybody within reach.'], [KEY.atk + ' after a counter', 'The opening: her next strike lands half again as hard.'], [KEY.sh, 'Shove; grab and throw anyone who isn\'t heavy. With the grapple: pull at range.'],
     ...(SAVE.lamp || FF ? [[KEY.lamp, 'The signal laser, on Harbor. Tap for a pulse. Hold to aim: let go once it narrows for a full shot, or use ' + KEY.atk + ' as the trigger and hold it to keep the beam lit. Where you hit matters. Too much in a hurry shuts it down.']] : []),
-    [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar, hit harder for a while.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
+    [KEY.dg, 'Dodge. Late in a windup (red ring): counter.'], [KEY.atk + ' on a beaten enemy', 'Takedown, when they\'re staggered and low.'], ['Walls, acid, crates', 'Throw them into it. The room does the work.'], [KEY.sh + ' with a wall behind them', 'Wall slam: drive them into it.'], [KEY.dg + ' on an armed swing', 'Disarm: take the bar and use it. It bends in the end.'], [KEY.dg + ' into a charge', 'Reversal: send him on, faster, into whatever\'s there.']]],
   ['Moving', [[KEY.sprint, 'Sprint. Too long and she has to stop for breath.'], ['Sprint at cover', 'Vault anything waist high.'],
     ['Reverse at speed', 'Skid. Too fast into a wall and she goes down.'], [KEY.dg + ' while moving', 'Roll.'], [KEY.use, 'Use, talk, take whatever\'s in reach.']]],
   ['On Harbor', [['Suit filter', 'Drains outside, faster in storms. Shelter indoors; carry spares.'], ['Haul', 'Salvage has weight. Heavy hauls slow you. Bank it at the skiff.'],
@@ -13265,7 +13485,7 @@ function tutTick() {
   if (!tut.on || G.phase !== 'play') return;
   const p = player; if (tut.sx === null) { tut.sx = p.x; tut.sz = p.z; }
   if (Math.hypot(p.x - tut.sx, p.z - tut.sz) > 3) tut.done.move = 1;
-  if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
+  if (p.sprinting) tut.done.sprint = 1; if ((isBlow(p.state) || p.state === 'heavy' || p.state === 'charging')) tut.done.strike = 1;
   if (p.state === 'shove' || p.state === 'throw') tut.done.shove = 1; if (p.state === 'dodge') tut.done.dodge = 1; if (p.state === 'use' || G.choosing || !$('panel').hidden) tut.done.use = 1;
   const el = $('tut'); el.hidden = false;
   setHTML(el, '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
@@ -13311,7 +13531,7 @@ TIPS.push(
 function tipTick(dt) {
   weekTick();
   if (G.phase === 'play' && !G.paused) G.playT = (G.playT || 0) + dt;
-  const st = player.state; if (st !== tip.last) { if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee'].includes(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
+  const st = player.state; if (st !== tip.last) { if (isBlow(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
   const el = $('tip');
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there
@@ -13708,6 +13928,7 @@ const QB_CTX = {
   get LAMP() { return LAMP; },
   get lampZero() { return lampZero; },
   get scorch() { return scorch; },
+  get told() { return told; },
   get E() { return E; },
   get enc() { return enc; },
   get HULL() { return HULL; },

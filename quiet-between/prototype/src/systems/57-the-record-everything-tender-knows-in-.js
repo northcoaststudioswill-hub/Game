@@ -140,22 +140,32 @@ const AIRWAVES = {
 function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || (FF && !CO) ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing || HB && HBS.done) return;
   G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy() || SIDE.on) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
-// ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
-// some stencilled with the year somebody fixed it. Merged into a few draws per mission.
-{ const tints = [0x8a8478, 0x6e7278, 0x9a8a6a, 0x5e6a6e, 0x7a6a5a], G_ = tints.map(() => []), dates = [], rng = mulberry(MISSION.length * 977 + 31);
-  if (!OWNROOMS) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
-    for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = .5 + rng() * 1.3, ph = .4 + rng() * 1, y = .6 + rng() * Math.max(.4, r.h - 1.8), k = (rng() * tints.length) | 0;
-      let x, z, ry; if (side < 2) { x = r.x0 + .5 + rng() * (w - 1); z = side ? r.z1 - .16 : r.z0 + .16; ry = 0; } else { z = r.z0 + .5 + rng() * (d - 1); x = side === 2 ? r.x0 + .16 : r.x1 - .16; ry = Math.PI / 2; }
-      if (Math.abs(x) < 1.6 && (side < 2)) continue; // keep doorways clear
-      const W_ = r.window; if (W_ && ({ z0: 0, z1: 1, x0: 2, x1: 3 })[W_.side] === side && (side < 2 ? x : z) > W_.a0 - pw / 2 && (side < 2 ? x : z) < W_.a1 + pw / 2 && y + ph / 2 > (W_.y0 || 0)) continue; // not over the glass
-      G_[k].push(bakeGeo(new THREE.BoxGeometry(pw, ph, .03), x, y, z, 0, ry, (rng() - .5) * .06));
-      for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) G_[k].push(bakeGeo(new THREE.BoxGeometry(.04, .04, .05), x + (ry ? 0 : ox * (pw / 2 - .06)), y + oy * (ph / 2 - .06), z + (ry ? ox * (pw / 2 - .06) : 0), 0, ry));
-      if (rng() < .22) dates.push([x, y - ph * .1, z, ry, side]); } }
-  G_.forEach((l, i) => { if (l.length) level.add(new THREE.Mesh(mergeGeos(l), new THREE.MeshStandardMaterial({ color: tints[i], roughness: .55, metalness: .6, envMap: ENV.rt.texture, envMapIntensity: .4 }))); });
-  const yrs = ['WY 141', 'WY 188', 'WY 203', 'WY 236', 'WY 251', 'WY 270', 'WY 289', 'WY 301', 'WY 312', 'WY 317'];
-  const dt = canvasTex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); yrs.slice(0, 8).forEach((y, i) => { g.fillStyle = ['rgba(232,220,190,.75)', 'rgba(217,162,27,.8)', 'rgba(200,90,70,.7)'][i % 3]; g.font = `bold ${22 + (i % 3) * 3}px monospace`; g.fillText(`FIXED ${y}`, (i % 4) * 128 + 4, (i < 4 ? 50 : 112)); }); }, false);
-  for (const [x, y, z, ry, side] of dates.slice(0, 24)) { const q = ((rng() * 8) | 0), m = new THREE.Mesh(new THREE.PlaneGeometry(.55, .17), new THREE.MeshBasicMaterial({ map: dt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
-    const uv = m.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, ((q % 4) + uv.getX(j)) / 4, (q < 4 ? .5 : 0) + uv.getY(j) * .5); m.position.set(x + (ry ? (side === 2 ? .02 : -.02) : 0), y, z + (ry ? 0 : side ? -.02 : .02)); m.rotation.y = side === 0 ? 0 : side === 1 ? Math.PI : side === 2 ? Math.PI / 2 : -Math.PI / 2; level.add(m); } }
+// ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): a plate cut from whatever was going, welded or bolted
+// over the bad place, some stencilled with the year somebody fixed it. Each one is laid on the wall that's really there (bareWall, 42): never
+// hung in front of it, never over a sign, a frame or a doorway. One draw for the lot
+{ const rng = mulberry(MISSION.length * 977 + 31), R_ = (a, b) => a + (b - a) * rng(), yrs = ['WY 141', 'WY 188', 'WY 203', 'WY 236', 'WY 251', 'WY 289', 'WY 301', 'WY 312'], list = [];
+  if (!OWNROOMS) { const solids = wallSolids();
+    for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, l = r.z1 - r.z0, n = Math.round((w + l) * .3), mine = [];
+      for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = R_(.34, .95), ph = R_(.28, .7), y = R_(.55, Math.min(r.h - .6, 3.6)), nx = side === 2 ? 1 : side === 3 ? -1 : 0, nz = side === 0 ? 1 : side === 1 ? -1 : 0, c = (rng() * 8) | 0, v = R_(.72, 1), a = R_(-.03, .03), at_ = side < 2 ? R_(r.x0 + .6, r.x1 - .6) : R_(r.z0 + .6, r.z1 - .6);
+        const x = nx ? nx > 0 ? r.x0 : r.x1 : at_, z = nz ? nz > 0 ? r.z0 : r.z1 : at_; if (mine.some(q => q[0] === side && Math.abs(q[1] - at_) < (q[2] + pw) / 2 + .3 && Math.abs(q[3] - y) < (q[4] + ph) / 2 + .2)) continue;
+        const e = bareWall(solids, x, y, z, nx, nz, pw, ph); if (e === null) continue;
+        mine.push([side, at_, pw, y, ph]); list.push({ x: x + nx * e, y, z: z + nz * e, nx, nz, tx: nz, tz: -nx, pw, ph, c, v, a }); } } }
+  if (list.length) {
+    const T = canvasTex(1024, 512, (g, W, H) => { const cw = 256, ch = 256, base = ['#8d8a7e', '#767b80', '#9c8b66', '#667276', '#83705c', '#6f7a68', '#8f7466', '#7d8288'];
+      for (let c = 0; c < 8; c++) { const X = (c % 4) * cw, Y = (c / 4 | 0) * ch; g.save(); g.beginPath(); g.rect(X, Y, cw, ch); g.clip(); g.translate(X, Y); g.fillStyle = '#4a3a2e'; g.fillRect(0, 0, cw, ch); // burnt round the edge, where the torch went
+        for (let i = 0; i < 230; i++) { const u = i / 230 * 4, k = u | 0, t = (u - k) * cw, b = R_(4, 8); g.fillStyle = `rgb(${R_(90, 150) | 0},${R_(84, 128) | 0},${R_(76, 108) | 0})`; g.beginPath(); g.arc(k === 0 ? t : k === 1 ? cw - b : k === 2 ? cw - t : b, k === 0 ? b : k === 1 ? t : k === 2 ? ch - b : ch - t, R_(3, 5.5), 0, 7); g.fill(); } // the bead
+        g.fillStyle = base[c]; g.fillRect(13, 13, cw - 26, ch - 26); if (c % 3 === 1) { g.fillStyle = ['rgba(190,60,36,.55)', 'rgba(214,160,40,.55)', 'rgba(70,120,130,.6)'][(c / 3) | 0]; g.fillRect(13, R_(40, 120), cw - 26, R_(26, 60)); } // it was a piece of something else once
+        for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${rng() < .6 ? '34,28,22' : '255,246,226'},${R_(.02, .07)})`; g.beginPath(); g.ellipse(R_(0, cw), R_(0, ch), R_(4, 34), R_(3, 14), R_(0, 3), 0, 7); g.fill(); }
+        for (let i = 0; i < 9; i++) { const x = R_(14, cw - 14), y = R_(14, 120), l = R_(40, 130), q = g.createLinearGradient(0, y, 0, y + l); q.addColorStop(0, `rgba(116,62,30,${R_(.25, .5)})`); q.addColorStop(1, 'rgba(116,62,30,0)'); g.fillStyle = q; g.fillRect(x, y, R_(3, 10), l); }
+        for (let i = 0; i < 16; i++) { g.strokeStyle = `rgba(${rng() < .5 ? '255,250,236' : '24,20,18'},${R_(.12, .34)})`; g.lineWidth = R_(.7, 2); const x = R_(16, cw - 60), y = R_(16, ch - 20); g.beginPath(); g.moveTo(x, y); g.lineTo(x + R_(14, 60), y + R_(-12, 12)); g.stroke(); }
+        g.strokeStyle = 'rgba(20,16,14,.6)'; g.lineWidth = 3; g.strokeRect(13, 13, cw - 26, ch - 26); g.strokeStyle = 'rgba(255,248,230,.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, ch - 16); g.lineTo(16, 16); g.lineTo(cw - 16, 16); g.stroke();
+        for (const x of c % 2 ? [32, cw - 32] : [32, cw / 2, cw - 32]) for (const y of [32, ch - 32]) { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(x + 1.5, y + 2.5, 9, 0, 7); g.fill(); g.fillStyle = '#a59c8c'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - 2, y - 2, 2.6, 0, 7); g.fill(); }
+        if (c > 3) { g.fillStyle = ['rgba(240,228,198,.85)', 'rgba(236,184,60,.85)', 'rgba(224,110,84,.85)', 'rgba(240,228,198,.85)'][c - 4]; g.font = '800 34px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FIXED', cw / 2, ch / 2 - 16); g.fillText(yrs[c + (MISSION.length % 2) * -3], cw / 2, ch / 2 + 20); } g.restore(); } }, false);
+    const p = [], n = [], u = [], c = [], ix = [], quad = (A, N, U, v) => { const k = p.length / 3; for (let i = 0; i < 4; i++) { p.push(...A[i]); n.push(...N); u.push(...U[i]); c.push(v, v, v); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); }, D = .014;
+    for (const q of list) { const X = (q.c % 4) / 4, Y = q.c < 4 ? .5 : 0, C = Math.cos(q.a), S = Math.sin(q.a), P = (s, t, o_) => { const a = s * q.pw / 2, b = t * q.ph / 2, i = a * C - b * S; return [q.x + q.tx * i + q.nx * o_, q.y + a * S + b * C, q.z + q.tz * i + q.nz * o_]; }, B = [[-1, -1], [1, -1], [1, 1], [-1, 1]], e = .004, U = [[X + e, Y + e], [X + .25 - e, Y + e], [X + .25 - e, Y + .5 - e], [X + e, Y + .5 - e]];
+      quad(B.map(b => P(...b, D)), [q.nx, 0, q.nz], U, q.v); for (let i = 0; i < 4; i++) { const a = B[i], b = B[(i + 1) % 4], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; quad([P(...a, -.03), P(...b, -.03), P(...b, D), P(...a, D)], [q.tx * m[0], m[1], q.tz * m[0]], [U[0], U[0], U[0], U[0]], q.v * .7); } }
+    const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: T, vertexColors: true, roughness: .7, metalness: .15 })); m.receiveShadow = true; m.name = 'repairs'; level.add(m); } }
 // ---- Harbor's sky: yellow-grey and starless under cloud, and once in a while a break, and Meridian in it, a moving point of light
 const MLIGHT = { t: 0 };
 if (HB) { MLIGHT.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3.2, 3, 2.6), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false, transparent: true, opacity: 0 })); MLIGHT.s.scale.setScalar(5); scene.add(MLIGHT.s); MLIGHT.next = rnd(40, 90); }
@@ -164,7 +174,7 @@ function mlightTick(dt) { if (!MLIGHT.s || G.phase !== 'play') return; const p =
   if (!MLIGHT.on) return; MLIGHT.t += dt; const u = MLIGHT.t / 40, a = MLIGHT.a + u * 1.4, el = .5 + Math.sin(u * Math.PI) * .35;
   MLIGHT.s.position.set(p.x + Math.cos(a) * Math.cos(el) * 600, 40 + Math.sin(el) * 600, p.z + Math.sin(a) * Math.cos(el) * 600);
   MLIGHT.s.material.opacity = Math.sin(Math.min(1, u) * Math.PI) * (.6 + .4 * Math.sin(G.t * 3.1) * Math.sin(G.t * 1.7));
-  if (u > .2 && !SAVE.sawMeridian && !captionsBusy() && !inAGame() && !(HB && HBS.done) && !(LD && LDS.stormed) && !(FF && TOW.lid)) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
+  if (u > .2 && !SAVE.sawMeridian && G.input && !G.cut && ceilingAt(p.x, p.z) > 20 /* she has to be under the sky to see it */ && !captionsBusy() && !inAGame() && !(HB && HBS.done) && !(LD && LDS.stormed) && !(FF && TOW.lid)) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
   if (u >= 1) { MLIGHT.on = false; MLIGHT.s.material.opacity = 0; MLIGHT.next = rnd(70, 140); } }
 // ---- the world tick
 const TICKS = []; // per-frame hooks from lifted system modules

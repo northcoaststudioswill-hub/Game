@@ -1024,3 +1024,29 @@ A pass over every chapter with one question: does this look wrong?
 - **Harbor landings and take-offs** are filmed from the seaward side, facing the place she's come to. The skiff comes in over the site. No boulders land where the camera stands (`padClear` in `engine/40-camera.js` looks first), and the sky from orbit no longer bleaches a storm site.
 - **Chapter One:** the fly-past keeps pace with the talk, and the engine core is a column of plasma in its rings.
 - **Smaller:** the drowning beacon in the Exile's last shot goes down under water you can see into; the pale patches on the climb are cloud; the Council's ninety get a look along their galleries; the Assembly has real drapes; the Price's chain links touch; no rail through His Own Files; the pew no longer hides Ruth.
+
+### More of her (25 Dec)
+What she can do, what she does when nothing's happening, and how quickly she answers.
+
+- **Moves from where she already is** (`engine/16i-more-of-her.js`). No new buttons:
+  - STRIKE out of a roll, or up off the floor: **the rise**, an uppercut that comes up with her.
+  - STRIKE after a leap back: **the spring**, straight in again, from as far as the leap took her.
+  - SHOVE from a sprint: **the slide**, down on one hip and through his ankles. STRIKE straight off a vault: boots first.
+  - STRIKE at somebody behind her: **an elbow** if he's close, **a heel** if he isn't. She keeps her back to him until it has landed.
+  - STRIKE again after a heavy: **the back fist**, all the way round, at everybody within reach.
+  - With a taken bar she uses the bar: across, back, and over the top.
+  - The stick steers a string: pushed in, close work; pulled away, boots; across, hooks and the long kick.
+  - `KIN` says what each new blow counts as (an elbow, a heavy), so guards, balance, drops and the rival who reads her all understand it without knowing its name.
+- **Idles that are hers** (`engine/37b-tender-manner.js`). Hands are placed with the cast's arm solve, feet with her own. Her father's check is all three parts now (and there's no clip to find once she's left it in a lander). She ties her hair back, works an orbit out on her fist, puts a palm to the deck and listens, wipes the laser's glass, leans on a wall if a real one is behind her (never on the Roll), stands the Cordon's way while she's in the uniform, and does the chin at her statue. Which one depends on where she is, what she's wearing and what just happened; she goes through them before one repeats. Badly hurt after a fight, she doesn't check her line.
+- **She stands on one leg more than the other** and changes over, instead of standing like a post. Her hands have eight things to say when she talks.
+- **Quicker to answer.** A strike pressed anywhere in a roll is kept for the end of it. She comes out of a roll already running. Once a blow has landed, the stick takes her out of it. The first step of a sprint is as quick as any other. Turning to somebody new is eased over a few frames, not snapped.
+- **Checks:** `node tests/more-moves.cjs <port> [moves|idles]`, 16 of them.
+
+### More ugly places, and holes in the walls (25 Dec)
+Every chapter filmed again at new moments. Two of these were faults, not looks.
+
+- **She could get through walls.** A room that links to the next has its floor run on a metre under the end wall, so the two meet in the doorway. Along the rest of that wall it was still floor. In the Spoke Seven lift a scuffle in a front corner went straight out through the side and left her in empty space; in Station Six, the outpost, the Landing's archive, the coast lander and the contract bunkers she could back into the wall and the camera went out through it. The walls are walls now (`levels/06`, under `blockers`). `node tests/walls.cjs <port> [chapter ...]` looks for it.
+- **Tender was missing from her own talk with Karaca.** Anything used in zero g that moved her was undone at the end of the same step, so the close-ups were of an empty shed (`engine/37c`).
+- **Repairs on the walls** were blank rectangles hung in front of them. They're cut plate now, with a weld bead, rivets, rust and somebody's date, laid on the wall that's really there. Stencils find a clear stretch of wall too (`bareWall`, `systems/42`): HOLD 1 isn't half behind the galley door any more.
+- **Harbor's far wrecks** go dark against a storm front. They were lit by a horizon that had gone, and glowed.
+- **Smaller:** the taper stays in her hand for all three lanterns; the tea seller holds the joke book out in both hands; the Archive's lamp doesn't burn her helmet white; she doesn't point out Meridian through a break in the cloud from inside a bunker, or say "from down here" on the way up.
