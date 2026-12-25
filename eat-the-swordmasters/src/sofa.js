@@ -118,6 +118,8 @@ export class Sofa {
       n = i.nav,
       sc = this.scroller(F.includes(a) ? a.parentElement : P),
       by = (k) => sc && sc.scrollBy({ top: k * innerHeight, behavior: this.c.still() ? 'auto' : 'smooth' });
+    // it is further on than the page has been turned to yet
+    if (F.includes(a) && this.off(a, sc) === { u: -1, d: 1 }[n]) this.see(a);
     if (n) {
       if (!F.length) return void (n === 'u' ? by(-0.4) : n === 'd' && by(0.4));
       if (range(a) && (n === 'l' || n === 'r')) {
@@ -308,8 +310,8 @@ export class Sofa {
       c.told('paMenu', 1);
       this.say('menu', () => `${I.LABEL.pad.pause} stops everything, here or in a fight. The rest of it is in there.`, () => c.panel() === 'menu', 8); // prettier-ignore
     }
-    // a big picture, seen from a long way off. Nobody new is told: they are asked how big the words should be before they begin
-    if (innerWidth >= 1600 && innerHeight >= 850 && c.opt.text === 1 && this.here > 20 && c.mode() === 'shore' && !c.panel() && !this.line && !c.told('paFar')) {
+    // a big picture, seen from a long way off, on another evening than that. Nobody new is told: they are asked how big the words should be before they begin
+    if (innerWidth >= 1600 && innerHeight >= 850 && c.opt.text === 1 && this.here > 20 && c.mode() === 'shore' && !c.panel() && !this.line && !(this.said || {}).menu && !c.told('paFar')) {
       c.told('paFar', 1);
       this.say('far', () => 'Sitting a long way back? The words can be bigger: Options, then Reading.', () => c.opt.text !== 1 || (c.panel() && c.panel() !== 'menu'), 9);
     } // prettier-ignore

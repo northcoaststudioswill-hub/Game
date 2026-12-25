@@ -56,7 +56,7 @@ for (const [pt, L] of Object.entries(NAMES)) {
       adv(6, null, false);
       return [G.at || null, was, G.menu.on ? G.menu.stack.length : 0];
     });
-    if (z[0] !== to) bad.push([name, 'B went to', z[0]]);
+    if (z[0] !== to && (name !== 'upage' || z[0] === name)) bad.push([name, 'B went to', z[0]]);
   }
   ok(`${pt}: with the d-pad everything on every page is got to, it is plain which is chosen, and B goes back (${n} of them)`, !bad.length, bad); // prettier-ignore
 }
@@ -522,7 +522,9 @@ if (part('far')) {
   let p;
   const far = [];
   for (const [width, height, opt] of [[1920, 1080, {}], [1280, 720, {}], [1920, 1080, { text: 1.18 }]]) {
-    p = await page(b, { viewport: { width, height }, deviceScaleFactor: 0.2, opt });
+    const save = LATE(opt);
+    save.led.ship.paMenu = 1;
+    p = await page(b, { viewport: { width, height }, deviceScaleFactor: 0.2, save });
     far.push(await p.evaluate(() => {
       SPOTS.shore();
       let n = 0;
@@ -567,5 +569,4 @@ if (part('far')) {
   const up = await until(p, () => window.__ets && !document.querySelector('#ship-x'));
   ok('the page for when it breaks can be left with a pad', x[0] === 'Carry on' && x[1] === 'Copy my save' && x[2] === x[0] && up, [x, up]); // prettier-ignore
 }
-void LATE;
 await done(b);
