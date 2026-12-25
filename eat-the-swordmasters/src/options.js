@@ -36,6 +36,7 @@ export const DEF = {
   setAim: 1, // for hands that cannot point: 0 none, 1 as made, 2 for a mouse as well
   setLatch: 0, // the sword stays up until it is pressed again
   setLeave: 1, // stop when somebody clicks away
+  setStory: 1, // 0: no pages of story, straight on to whatever comes after them
   setGlass: null, // who sits where on the glass: four actions, the biggest place first
 };
 export const SEATS = ['atk', 'guard', 'dash', 'tech'];
@@ -58,7 +59,7 @@ export function clean(o) {
   if (!['left', 'one'].includes(r.hand)) r.hand = 'right';
   num('pads', -1, 3);
   r.stick = r.stick ? 1 : 0;
-  for (const k of ['setMono', 'setHudOn', 'setDmg', 'setLatch', 'setLeave']) r[k] = r[k] ? 1 : 0;
+  for (const k of ['setMono', 'setHudOn', 'setDmg', 'setLatch', 'setLeave', 'setStory']) r[k] = r[k] ? 1 : 0;
   for (const k of ['setSharp', 'setAim']) r[k] = [0, 1, 2].includes(r[k]) ? r[k] : DEF[k];
   if (r.setFps !== 30) r.setFps = 60;
   num('setHud', 0.8, 1.5);

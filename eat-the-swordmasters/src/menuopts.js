@@ -42,6 +42,7 @@ const ROWS = {
   read: [
     { k: 'text', t: 'Size of words', s: [[1, 'As made'], [1.18, 'Large'], [1.36, 'Larger']] },
     { k: 'said', t: 'Speech', s: [[1, 'As it is said'], [0, 'All at once']] },
+    { k: 'setStory', t: 'Pages of story', d: 'Skipped: straight on to whatever comes next. People still talk to you, and you can still ask them things.', s: [[1, 'Shown'], [0, 'Skipped']] },
     { k: 'marks', t: 'Marks on the ground', d: 'Patterned: gold ones are plain and pale, red ones are dark and crossed out.', s: [[0, 'By colour'], [1, 'Patterned']] },
   ],
   glass: [
@@ -429,6 +430,7 @@ const SHOW = {
   marks: (q) => ['', bout(q.m, 'marks', { foe: 'skit', steps: [GOLD[0], { ...RED[0], pre: 0.9 }], ...NEAR, hand: answer })],
   text: (q) => ['“Sit down. You must be full.”', { who: friend(q), yaw: 0.35 }],
   said: (q) => [null, { who: friend(q), yaw: 0.35 }],
+  setStory: (q) => [q.o.setStory ? '' : 'Right. Where were we?', { who: 'you', yaw: 0.35 }],
   copy: () => ['', { who: 'you', yaw: 0.35 }],
   keys: (q) => ['', bout(q.m, 'walk', WALK)],
   hand: (q) => ['', bout(q.m, 'walk', WALK)],

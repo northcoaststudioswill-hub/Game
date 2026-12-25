@@ -2,6 +2,7 @@
 // read, going home when it has had enough, talking to whoever is there, trying what is new. It writes down when everything turned up.
 //   node test/whole.mjs [first,poor,new,ok,good] [hours of their life] [lives each]     the report      (about 100 times real speed)
 //   DIFF=tide starts them on the gentle water    EASY=1 they accept a gentler way when it is offered   FROM=save.json starts from there
+//   MUTE=1 no pages of story
 //   OUT=out/whole.json keeps every number, and the save at the end of each life
 // It knows nothing about any one screen beyond what is in KNOWN below: anything else it reads, and presses what it has not pressed before.
 // So what other branches add is met by it too. What a whole life never met is listed at the end, from the tables of the game itself.
@@ -402,7 +403,7 @@ function never() {
 const b = await launch(),
   from = process.env.FROM
     ? fs.readFileSync(process.env.FROM, 'utf8')
-    : JSON.stringify({ opt: { diff: process.env.DIFF || 'swim', still: 1, said: 0 } }),
+    : JSON.stringify({ opt: { diff: process.env.DIFF || 'swim', still: 1, said: 0, setStory: process.env.MUTE ? 0 : 1 } }),
   errs = [],
   t0 = Date.now();
 const one = async (skill, n) => {

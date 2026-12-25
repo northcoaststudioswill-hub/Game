@@ -439,7 +439,7 @@ export const MASTERS = {
     heavy: 1,
     cd: [0.35, 0.8],
     intro: ['You ate her raw? Standing up?', 'Wash your hands. All of them.'],
-    down: 'Thigh first. Then the shoulder. Do not you dare use the good salt.',
+    down: 'Thigh first. Then the shoulder. Don’t you dare use the good salt.',
     eat: 'You follow the instructions. She is right about everything. You will never again be able to eat without thinking.',
     spare: 'She hands you a bowl. She does not say anything. She watches you until it is empty, and then she fills it.',
     strings: [

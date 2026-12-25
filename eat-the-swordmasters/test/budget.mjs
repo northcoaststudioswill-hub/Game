@@ -72,17 +72,23 @@ if (part('fight')) {
   {
     const c = await p.context().newCDPSession(p);
     await c.send('HeapProfiler.enable');
-    await c.send('HeapProfiler.startSampling', {
-      samplingInterval: 8192,
-      includeObjectsCollectedByMajorGC: true,
-      includeObjectsCollectedByMinorGC: true,
-    });
-    await p.evaluate(() => go(240, true));
-    const { profile } = await c.send('HeapProfiler.stopSampling');
-    let t = 0;
-    const w = (n) => ((t += n.selfSize), n.children.forEach(w));
-    w(profile.head);
-    ok('a busy frame makes under 130 KB of rubbish', t / 240 / 1024 < 130, (t / 240 / 1024).toFixed(0) + ' KB');
+    // the middle one of three: how much of it there is in the first of them depends on how warm the browser is
+    const KB = [];
+    for (let k = 0; k < 3; k++) {
+      await c.send('HeapProfiler.startSampling', {
+        samplingInterval: 8192,
+        includeObjectsCollectedByMajorGC: true,
+        includeObjectsCollectedByMinorGC: true,
+      });
+      await p.evaluate(() => go(240, true));
+      const { profile } = await c.send('HeapProfiler.stopSampling');
+      let t = 0;
+      const w = (n) => ((t += n.selfSize), n.children.forEach(w));
+      w(profile.head);
+      KB.push(t / 240 / 1024);
+    }
+    KB.sort((a, b) => a - b);
+    ok('a busy frame makes under 130 KB of rubbish', KB[1] < 130, KB.map((q) => q.toFixed(0)).join(', ') + ' KB');
   }
   {
     const r = await p.evaluate(() => {

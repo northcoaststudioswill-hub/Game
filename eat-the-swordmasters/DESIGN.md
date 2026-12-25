@@ -263,6 +263,11 @@ one blow in ten seconds ever reached it, and masters were down in twenty seconds
 - `node test/hard.mjs table 6 ok,first` is two hours of somebody's life by the rules alone: how often they fell, where, and what was thought of them. It is kinder to beginners and harder on good
   players than the page is (`test/whole.mjs`), so use it to compare one version with another, not to say how often anybody falls.
 
+## Whoever would rather not read
+
+Options, Reading, "Pages of story" (`opt.setStory`). Skipped, `cards()` in `main.js` goes straight on to what comes after it, so anything a page of story does has to be done by what comes after and never by
+the page. `MUTE=1 node test/whole.mjs ok 2` plays a life that way. Reading and choosing is about two fifths of somebody's first two hours, most of it choosing; the story itself is a line or two on a page.
+
 ## Voice
 
 Dry, brief, tender. Things are strange and nobody remarks on it. Jokes come from people being themselves, never from winking.

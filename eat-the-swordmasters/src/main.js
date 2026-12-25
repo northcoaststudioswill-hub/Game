@@ -332,6 +332,12 @@ function cards(lines, done, title, who) {
   cardI = 0;
   cardsDone = done;
   mode = 'cards';
+  if (!opt.setStory) {
+    // somebody who would rather not. What comes after it comes at once, though not before whoever asked for this has finished
+    show(null);
+    cardsDone = null;
+    return void later(() => done && done(), 60);
+  }
   tx($('card-t'), title || '');
   $('card-t').hidden = !title;
   $('card-p').replaceChildren(

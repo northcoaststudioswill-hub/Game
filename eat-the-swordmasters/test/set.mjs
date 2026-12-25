@@ -223,9 +223,9 @@ if (part('opts')) {
     f30 = await rate(30);
   ok('thirty pictures a second is half as many, and the fight is no slower', f60[0] === 120 && Math.abs(f30[0] - 60) <= 1 && Math.abs(f30[1] - f60[1]) < 0.12, [f60, f30]); // prettier-ignore
   // odd things in an old save are put right, one at a time
-  p = await get({ save: { ...MID, opt: { setAim: 9, setHud: 'big', setGlass: ['atk', 'atk'], buzz: 1, setFps: 12, music: 0.3 } } }); // prettier-ignore
+  p = await get({ save: { ...MID, opt: { setAim: 9, setHud: 'big', setGlass: ['atk', 'atk'], buzz: 1, setFps: 12, setStory: 'no', music: 0.3 } } }); // prettier-ignore
   const m = await p.evaluate(() => (__ets.menu.open('options'), __ets.menu.to('fight'), $('#o-parry').children[1].click(), __ets.store.get().opt)); // prettier-ignore
-  ok('a spoilt setting is put right and the rest are kept', m.setAim === 1 && m.setHud === 1 && !m.setGlass && m.setFps === 60 && m.music === 0.3 && m.buzz === 1, m); // prettier-ignore
+  ok('a spoilt setting is put right and the rest are kept', m.setAim === 1 && m.setHud === 1 && !m.setGlass && m.setFps === 60 && m.setStory === 1 && m.music === 0.3 && m.buzz === 1, m); // prettier-ignore
   // a pad alone: along to the next page, down to something that slides, and slide it
   const q = await p.evaluate(async () => {
     const G = __ets,
