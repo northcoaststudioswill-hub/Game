@@ -31,8 +31,8 @@ export class Sentries {
 
   /** The ropes have gone up, or come down. */
   change() {
-    const G = this.G, ropes = this.folk.rule.ropes; for (const s of this.list) { s.rope.shut = false; s.c.body.setVisible(false); s.c.state = 'inside'; }
-    this.list = ropes.map((rope, i) => { const w = SENTRIES[i % SENTRIES.length], c = (this.made[i] ||= this._make(w, i)); return { rope, w, c, k: 1, hold: 0, asked: false, away: 0 }; }); this.settle();
+    const ropes = (this.from = this.folk.rule.ropes); for (const s of this.list) { s.rope.shut = false; s.c.body.setVisible(false); s.c.state = 'inside'; }
+    this.list = ropes.map((rope) => { const i = Math.max(0, this.folk.rule.gates.indexOf(rope)), w = SENTRIES[i % SENTRIES.length], c = (this.made[i] ||= this._make(w, i)); return { rope, w, c, i, k: 1, hold: 0, asked: false, away: 0 }; }); this.settle();
   }
   _make(w, i) {
     const G = this.G, dna = G.fight._dress(KINDS.halberd, i); dna.name = w.name; dna.id = `rope-${w.id}`; dna.condition.energy = 0.9; const c = new Citizen(G, dna, { home: null, schedule: 'soldier', offset: 0, seed: w.seed });
@@ -40,8 +40,8 @@ export class Sentries {
   }
   /** Everybody at their post, as they would be in the morning. */
   settle() {
-    const G = this.G, day = G.day; this.list.forEach((s, i) => {
-      const c = s.c; s.asked = false; s.rope.shut = false; s.k = s.hold = 0; s.lined = null; s.side = null; s.gone = G.still && G.still.near(s.rope.pos) < 1.5; c.chatWith = null; c.busy = true; c.path = null; c.env.targets = {}; c.body.setVisible(!s.gone); c.pos.copy(s.rope.box); c.body.yaw = s.home = yawTo(s.rope.out, { x: 0, z: 0 }); c.state = 'hold'; c.body.overlay(null, 0);
+    const G = this.G, day = G.day; this.list.forEach((s) => {
+      const c = s.c, i = s.i; s.asked = false; s.rope.shut = false; s.k = s.hold = 0; s.lined = null; s.side = null; s.gone = G.still && G.still.near(s.rope.pos) < 1.5; c.chatWith = null; c.busy = true; c.path = null; c.env.targets = {}; c.body.setVisible(!s.gone); c.pos.copy(s.rope.box); c.body.yaw = s.home = yawTo(s.rope.out, { x: 0, z: 0 }); c.state = 'hold'; c.body.overlay(null, 0);
       s.asleep = this.folk.rule.stage >= 3 && !this.folk.M.wound?.[s.w.id] && (day * 7 + i * 5) % 3 === 0; c.body.play(s.asleep ? 'windDown' : 'idle', { fade: 0, from: s.asleep ? 1.5 : i * 1.3 }); c.body.anim.base.speed = s.asleep ? 0 : 1; if (!s.asleep) c.body.overlay('behind', 0);
     });
   }
@@ -53,7 +53,7 @@ export class Sentries {
   /* ------------------------------------------------------------ every frame */
 
   update(dt, ctx) {
-    const G = this.G, P = G.player, B = G.bodies; if (!this.list.length) return; const off = this.off, up = P.move.high || P.pos.y > 1.6, fight = G.fight.busy;
+    const G = this.G, P = G.player, B = G.bodies; if (this.from !== this.folk.rule.ropes) this.change(); /* (they go up, and come down, while she isn't looking) */ if (!this.list.length) return; const off = this.off, up = P.move.high || P.pos.y > 1.6, fight = G.fight.busy;
     for (const s of this.list) {
       const { rope, c } = s; if (!B.includes(c)) B.push(c); if (s.gone) { rope.shut = false; rope.gate(1); continue; }
       if (!fight && !s.fight) this._one(s, dt, ctx, off, up); s.hold -= dt; const want = s.hold > 0 ? 1 : 0; s.k += Math.sign(want - s.k) * Math.min(Math.abs(want - s.k), dt * (want ? 2.6 : 1.5)); rope.gate(s.k * s.k * (3 - 2 * s.k));

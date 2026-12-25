@@ -39,7 +39,7 @@ export class Folk {
   /** Has she nothing else on her hands? */
   quiet() {
     const G = this.G, P = G.player, A = G.action; return G.started && P.state === 'free' && !G.dialog && !G.fadeTo && !G.ended && !G.room && !G.campaign.run && !G.campaign.away && !A.busy && !A.lamprun.run && !A.rescue.prompt() && !G.errands.race && !G.errands.quarrel && !G.fight.busy && !G.strands.on && !G.high?.run && !G.wait.on
-      && !G.ui.notices.holding && P.energy > 0.1 && !G.citizens.some((c) => c.state === 'rundown' && c.pos.distanceTo(P.pos) < 14);
+      && !G.ui.notices.holding && !this.rule.look?.on && P.energy > 0.1 && !G.citizens.some((c) => c.state === 'rundown' && c.pos.distanceTo(P.pos) < 14);
   }
   /** Is there something for her to do on the other side of a rope? Then nobody stands in her way. */
   beyond(rope) {

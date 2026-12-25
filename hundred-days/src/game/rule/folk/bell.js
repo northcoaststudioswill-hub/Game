@@ -20,7 +20,7 @@ export class Bell {
     const T = this.at, near = !!T && G.player.pos.distanceTo(T.pos) < 21 && G.player.pos.y < 9; if (near && F.may('bell') && !F.scene) { if (!F.quiet() || G.player.move.high) { if (h < h0 + 0.8) return; } else if (this._begin(T)) { this.rung = G.day; return; } else if (h < h0 + 0.8) return; }
     this.rung = G.day; this._ring();
   }
-  _ring() { const G = this.G, p = this.folk.rule.place('bell')?.pos || { x: 0, z: 0 }; if (this.folk.rule.ring) this.folk.rule.ring(); else { G.life.noise('mug', p.x, p.z, { gain: 0.7, ref: 9, rate: 0.55 }); G.sound?.bell?.(1); } }
+  _ring() { this.folk.rule.ring(); }
   _begin(T) {
     const G = this.G, F = this.folk, C = G.campaign, S = this;
     return F.play('bell', function* (R) {

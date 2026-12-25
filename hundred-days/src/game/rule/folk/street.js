@@ -37,10 +37,11 @@ export class Street {
       if (up('line:0')) { const l = here.filter((k) => !C.c(k).low && !['vesna', 'rosamund', 'casimir', 'corra'].includes(k)).sort((a, b) => turn(a, 0) - turn(b, 0)); l.slice(0, 5).forEach((k, i) => put(k, 7.6, 9.4, `spot:rule~line.${i}`)); l.slice(5, 9).forEach((k, i) => put(k, 14.2, 15.8, `spot:rule~line.${i}`)); }
       if (day !== 50) for (const k of here) if (!['rosamund', 'vesna'].includes(k) && C.c(k).home) put(k, CURFEW, 24, 'home');
     }
-    if (w === 'share' || w === 'all') if (up('seat:0')) { const l = [...here].sort((a, b) => turn(a, 1) - turn(b, 1)); l.slice(0, 16).forEach((k, i) => { put(k, noon + (i % 5) * 0.08, 14.2 + (i % 4) * 0.1, `spot:rule~seat.${i}`); if (day !== 50 && w === 'share') put(k, 18.2 + (i % 5) * 0.08, 19.8, `spot:rule~seat.${(i * 5 + 3) % 16}`); }); }
+    if (w === 'share' || w === 'all') if (up('seat:0')) { const l = [...here].sort((a, b) => turn(a, 1) - turn(b, 1)); l.slice(0, 16).forEach((k, i) => { put(k, noon + (i % 5) * 0.08, 14.7 + (i % 4) * 0.1, `spot:rule~seat.${i}`); if (day !== 50 && w === 'share') put(k, 18.2 + (i % 5) * 0.08, 19.8, `spot:rule~seat.${(i * 5 + 3) % 16}`); if (this.stage >= 3 && w === 'share' && i < 12) put(k, 15.1 + (i % 4) * 0.1, 16.9 + (i % 3) * 0.1, `spot:rule~seat.${(i * 3 + 1) % 16}`); }); }
     if (w === 'mend' && up('cot:0')) here.filter((k) => !C.c(k).low && !MEMBERS.mend.includes(k)).sort((a, b) => turn(a, 2) - turn(b, 2)).slice(0, 3).forEach((k, i) => put(k, 9.5 + i * 0.7, 16 + i * 0.6, `spot:rule~cot.${i}`));
   }
   override(c, hour) {
+    if (c.doing?.R?.folk) return null; // (in the middle of being asked something)
     const l = this.plan.get(this.key(c)), rest = this.folk.hold.rests; if (rest && rest.id === c.dna.id) { if (rest.day === this.G.day && hour < rest.to) return rest.spot; this.folk.hold.rests = null; }
     if (!l) return null; for (const [a, b, act] of l) if (hour >= a && hour < b) { if (act !== 'home' && this.G.weather.raining) return null; return act; } return null;
   }
@@ -56,6 +57,7 @@ export class Street {
   update(dt, ctx) {
     if (this.chair) this._chair(dt); for (const n of this.naps) this._nap(n, dt); if (this.naps.length) this.naps = this.naps.filter((n) => !n.over);
     if ((this.t -= dt) > 0) return; this.t = 0.2; const P = this.G.player; if (P.pos.x > 500) return; this._passing(P); this._hush(P); this._ajar(P, ctx);
+    if (this.who === 'watch' && this.stage >= 2 && !this.said.whistle && ctx.hour >= CURFEW && ctx.hour < CURFEW + 0.4 && this.G.day !== 50) { this.said.whistle = 1; this.folk.rule.whistle('sentry:north', true); this.folk.rule.whistle('sentry:south', false); }
     if (this.stage >= 3 && this.who === 'share') this._four(ctx); else if (this.stoppedAt) this._wake();
     if (this.stage >= 3 && this.who === 'mend') this._limps(P); else if (this.limp.size) this._straight();
     if (!this.chair && this.stage >= 2 && this.chaired !== this.G.day) this._keepChair(P);
@@ -79,7 +81,7 @@ export class Street {
   }
   /** A door that was open a hand's breadth, and isn't. */
   _ajar(P, ctx) {
-    const G = this.G; if (ctx.hour < 7 || ctx.hour > 21.5 || P.move.high) return; for (const c of G.citizens) {
+    const G = this.G; if (ctx.hour < 7 || ctx.hour > 21.8 || P.move.high || this.who === 'share') return; /* (there, they're all propped open: ways.js) */ for (const c of G.citizens) {
       const d = c.home?.door; if (!d || c.state !== 'inside' || c.stopped || c.low) continue; const m = this.folk.mood(c); if (m !== 'cold' && m !== 'shut') continue; const r = flat(d.outside, P.pos), was = this.doors.get(d.id); if (was === 'shut' || r > 12) continue;
       if (r > 5) { if (d.open < 0.05 || was === 'ajar') { this.doors.set(d.id, 'ajar'); d.want = 0.3; d.hold = 0.5; } } else if (was === 'ajar') { this.doors.set(d.id, 'shut'); d.want = 0; d.hold = 0; G.life.noise('latch', d.outside.x, d.outside.z, { ref: 5, gain: 0.8 }); this.closed = (this.closed || 0) + 1; }
     }
