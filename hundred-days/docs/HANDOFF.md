@@ -5,7 +5,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 ## Where things stand
 
 - **Branch:** `claude/last-hundred-days-game-c5xd9b`. Everything is committed and pushed.
-- **Build label:** `playtest 11 (C.6)` (`BUILD` in `src/game/game.js`).
+- **Build label:** `playtest 12 (C.7)` (`BUILD` in `src/game/game.js`).
 - **Published artifact:** https://claude.ai/artifact/NFFX2Tm2huX51NWgmz6Qp9 (slug `ac0d457f-68d5-4a79-b0fe-dc837e1bf502`). Republish from `dist/game.html` (as `index.html`) and `dist/lab.html` (as `lab.html`) after `npm run build` in `hundred-days/`. Pass the live version as `base_version`.
 - **Playtest focus:** the player is on a phone first, then the Xbox controller, then desktop.
 
@@ -43,7 +43,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
 - **Days of their own** (`src/game/strands/`, contract and notes in `docs/STRANDS.md`, `node tools/strands.cjs`): twelve small stories that go on with or without the courier. `index.js` state, hints, endings, what is left standing; `stage.js` plays one moment; `page.js` the People and Today pages.
 - **Whose city** (`src/game/rule/`, docs/CITY.md, `node tools/rule.cjs`): what is built, hung and heard under each power, and who does what there (`folk/`).
-- **Climbing** (`src/game/move/`, docs/PARKOUR.md; `tools/flow.cjs`, `tools/lines.cjs`, `tools/climb.cjs`): the mover and its tricks, `flow`, roof routes, lines, set pieces and the Climbing help setting.
+- **Climbing** (`src/game/move/`, docs/PARKOUR.md; `tools/fronts.cjs`, `tools/flow.cjs`, `tools/lines.cjs`, `tools/climb.cjs`): the mover and its tricks, `flow`, roof routes, lines, set pieces and the Climbing help setting.
 
 - **Fighting** (`src/game/fight/`, clips in `src/animation/clips-fight.js`, checks in `tools/fight.cjs` and `tools/strip.cjs`): the contract and how to
   call it are at the end of `docs/OVERHAUL.md`. Who fights how is all in `roster.js` and `grey.js`; Ilse's timings are the table at the top of `ilse.js`.

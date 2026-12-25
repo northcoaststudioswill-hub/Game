@@ -82,3 +82,14 @@ At the end of each is a find, once a life (`still.people.S.finds`). One plain me
 - About six minutes of a life if she does all of it.
 
 **Checks:** `node tools/lines.cjs [--only lines|air|names] [--by pad,touch] [--skill ..] [--help ..]`; `--shot name out.jpg` for a strip.
+
+## As built: up the fronts (playtest 12, C.7)
+Running at a house and pressing jump used to be a foot on the wall and a bounce off it: from 7 of 111 places did that lead anywhere high. Now 109 of them go to the roof, in about 3.6 s, with
+one press and the stick held at the wall (`node tools/fronts.cjs`; the other two have a bench before them).
+- **What there is to hold** (`move/fronts.js`): every sill, ledge, hood, beam and cornice on the front of every house, read from the triangles they are drawn with before those are sent off, as
+  `field.js` reads the roofs. `W.frontsAt(x)`: the plaza's 40 houses, or the Low Water's. Nothing to write down when a house is changed.
+- **Going up** (`move/scale.js`, mode `scale`): towards the wall is up, along is along, away is down, and nothing needs holding but the stick. The button is a longer reach; with the stick away
+  from the wall it kicks off. She reads the wall once (`_wayUp`: every hold's distance from the roof), so that at the end of one way she goes along to the next. A press on the way to a
+  wall waits till she's there (`frontQ`). There is always a way down: a hold, a short drop, or she lets go. From the edge of a roof, hanging, away goes on down the front.
+- **Blown letters** (`move/blown.js`, `G.action.blown`): three on every played day, on ledges she can climb to. The outside is read; it's a breath of wind and a little from whoever it was for;
+  every fifth is another turn in her spring. The first is part of the first day.

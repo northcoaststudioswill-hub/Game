@@ -563,8 +563,8 @@ export class Campaign {
   _chooseStance(to) {
     const G = this.G, n = to - G.day - 1, list = STANCES.filter((s) => G.day >= (s.from || 0));
     const go = (s) => { G.closeDialog(); G.fadeOut(() => { this.pass(to, s.id); G.wake(to); }); };
-    if (list.length < 2) return go(list[0]);
-    G.ui.night.show({ title: n === 1 ? 'The day between' : `${words(n)[0].toUpperCase()}${words(n).slice(1)} days`, aside: `Until day ${words(to)}. How will you spend ${n === 1 ? 'it' : 'them'}?`, opts: [...list.map((s) => [s.label, () => go(s), s.text]), ['Think again', () => { G.closeDialog(); this.rest(); }]] });
+    if (list.length < 2) return go(list[0]); const said = (this.S.stanced ||= {}); // (what each of them comes to is said three times; after that she knows)
+    G.ui.night.show({ title: n === 1 ? 'The day between' : `${words(n)[0].toUpperCase()}${words(n).slice(1)} days`, aside: `Until day ${words(to)}. How will you spend ${n === 1 ? 'it' : 'them'}?`, opts: [...list.map((s) => [s.label, () => go(s), (said[s.id] = (said[s.id] || 0) + 1) <= 3 ? s.text : undefined]), ['Think again', () => { G.closeDialog(); this.rest(); }]] });
   }
 
   /** Live the days up to (not including) `to`. */

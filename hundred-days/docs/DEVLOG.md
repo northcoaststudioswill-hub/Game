@@ -97,6 +97,21 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.7: up the fronts (build "playtest 12 (C.7)")
+
+![Up the front of Lantern House, by the door frame, the flower box and the window arch](img/fronts.jpg)
+
+"Better parkour." A newcomer's test (run at every house front, press jump) showed what was wrong: the moves were there, but only on 38 ladders and pipes that one had to know of. Now she climbs
+the houses themselves, by whatever sticks out of them. `PARKOUR.md` has how; `tools/fronts.cjs` runs the test.
+
+- **Blown letters** on the ledges give a reason to look up, and the first day teaches the climb with one.
+- **Mended:** hanging on a wall with nothing under her there was no way down (found by the test lives); once in a while a new game began on the title's roof.
+- **Length:** four whole lives by the average pad player, who fetches five to ten of the letters: 90, 91, 94 and 96 minutes. The page that asks how the days between will go says what each way comes to
+  three times, and then only its name (the pad player's clock doesn't count that).
+- **Not checked:** a real phone, a real pad, by ear.
+
+---
+
 ## Pass C.6: something gets in (build "playtest 11 (C.6)")
 
 ![The first morning: a grey queue is after Quill, and the key comes off her back](img/strays.jpg)
