@@ -134,6 +134,12 @@ def _():
     return b
 @d('van_door')
 def _(): b = np.zeros(int(1.2 * SR)); add(b, modes((310, .2, .6), (720, .12, .4), (1330, .08, .3))); add(b, thump(130, 60, .14), .02, 1); add(b, modes((290, .22, .7), (690, .12, .4)), .55); return add(b, thump(120, 52, .18), .57, 1.2)
+for v in range(3):   # a shopper startled: a slide whistle that thinks it is a person
+    def _(v=v):
+        sec = .42 + .1 * v; t = T(sec); f = (620 + 130 * v) * (1 + 1.1 * np.sin(np.pi * np.minimum(1, t / sec * 1.15)) ** .8) * (1 + .025 * np.sin(TAU * 13 * t)); ph = TAU * np.cumsum(f) / SR; return shape(np.sin(ph) + .35 * np.sin(2 * ph) + .2 * np.sin(3 * ph) + .05 * noise(sec), [(300, .3), (900, 1), (1800, .8), (3200, .5), (7000, .05)]) * np.minimum(1, t / .02) * np.minimum(1, (sec - t) / .09)
+    d(f'shriek{v}')(_)
+@d('lot')   # something of hers: three low, warm, wooden notes, like a hand put down on a table
+def _(): b = np.zeros(int(2.6 * SR)); [add(b, modes((f, 2.2, .7, .02), (f * 2, 1.2, .25, .02), (f * 3.01, .6, .1, .02), (f * 1.004, 2.2, .5, .03)), at, g) for f, at, g in ((196, 0, .8), (246.9, .34, .7), (293.7, .68, .7))]; return add(b, wood(170, .1, .15), 0, .3)
 @d('spring')
 def _(): b = np.zeros(int(.9 * SR)); add(b, spring(210, .8), 0, .9); return add(b, thump(150, 70, .1), 0, .6)
 @d('drum')

@@ -54,7 +54,7 @@ export function installGuards(G, F) {
       if (dy > .7 && P.vel.y < 0) return smash(dir, 9, 'landing');            // hooves first, from above
       if (!front) { if (sp > 6.5 || P.state === 'butt' || P.state === 'kick') { if (P.state === 'butt' && sp < 10.5) { if (contact <= 0) { contact = .45; crack(1, dir); if (!E.dead) { go('stagger'); E.t = .8; } } } else smash(dir, sp, 'charge'); } else shoveOut(P, db); return; }
       // the front. No.
-      if (kind === 'spear' && (E.state === 'plant' || E.state === 'tell' || E.state === 'thrust') && sp > 8) { if (G.time.t - F.lastHurt < F.grace() && !E.mended) { if (contact <= 0) { contact = .5; P.clonk?.({ from: pos.clone() }); } } else if (F.strike(E, { knock: T.knock + sp * .35 })) { crack(1); if (!E.dead) go('recover'); } return; }
+      if (kind === 'spear' && (E.state === 'plant' || E.state === 'tell' || E.state === 'thrust') && sp > 11) { if (G.time.t - F.lastHurt < F.grace() && !E.mended) { if (contact <= 0) { contact = .5; P.clonk?.({ from: pos.clone() }); } } else if (F.strike(E, { knock: T.knock + sp * .35 })) { crack(1); if (!E.dead) go('recover'); } return; }
       if (sp > 7 && contact <= 0) { contact = .5; if (P.clonk?.({ from: pos.clone() }) !== false) { G.events.emit('foe:block', { type, pos: pos.clone() }); model.hit?.(); if (++blocks % 2 === 0) crack(1); if (!E.dead && E.state !== 'thrust' && G.time.t - F.lastHurt < F.grace()) { go('plant'); cool = .6; } else if (!E.dead && E.state !== 'thrust') { go('tell'); riposte = true; G.events.emit('foe:tell', { type, pos: pos.clone(), time: .7 }); } } }   // he takes it on the shield and answers
       shoveOut(P, db);
     }
@@ -78,8 +78,8 @@ export function installGuards(G, F) {
           else if (d > T.keep) walk(T.walk, dt); else if (d < T.keep * .6) walk(-T.walk * .6, dt);
         }
       } else if (E.state === 'plant') { turn(.35); if (E.t > T.plant && !(P.speed > 10.5 && d < 5)) go('march'); if (E.t > 1.9) go('march'); }     // feet set: he can hardly turn. This is your moment to swerve.
-      else if (E.state === 'tell') { turn(E.t < T.tell * .45 ? 2 : .1); if (E.t >= (riposte ? .7 : T.tell)) go('thrust'); }
-      else if (E.state === 'thrust') { if (E.t < T.strike * .8) walk((kind === 'spear' ? 5 : 7) + (riposte ? 6 : 0), dt); if (!hitDone && d < T.reach + .55 && dy < 1.5 && Math.abs(diff(want, E.yaw)) < .55) { if (F.strike(E, { knock: T.knock })) hitDone = true; } if (E.t >= T.strike) go(hitDone ? 'march' : 'recover'); if (E.state === 'march') cool = T.cool; }
+      else if (E.state === 'tell') { turn(E.t < T.tell * .45 ? 2 : .1); if (!riposte && E.t > T.tell - .3 && G.player.state === 'clonk') E.t = T.tell - .3; if (E.t >= (riposte ? .7 : T.tell)) go('thrust'); }
+      else if (E.state === 'thrust') { if (E.t < T.strike * .8) walk((kind === 'spear' ? 4 : 5) + (riposte ? 6 : 0), dt); if (!hitDone && d < T.reach + .15 && dy < 1.5 && Math.abs(diff(want, E.yaw)) < .45) { if (F.strike(E, { knock: T.knock })) hitDone = true; } if (E.t >= T.strike) go(hitDone ? 'march' : 'recover'); if (E.state === 'march') cool = T.cool; }
       else if (E.state === 'recover') { if (E.t > T.recover) { cool = T.cool; go('march'); } }
       else if (E.state === 'stagger') { if (E.t > 1.7) { cool = T.cool * .6; go('march'); } }
       if (live) meet();

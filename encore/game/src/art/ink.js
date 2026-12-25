@@ -5,12 +5,12 @@ const v3 = (x, y, z) => new THREE.Vector3(x, y, z), col = h => ({ value: new THR
 export const ATLAS = { cols: 2, rows: 3, x0: -38, z0: -29, w: 76, d: 58, storey: 11 };   // where paint on the floors is stored
 export const U = {
   csSun: { value: v3(.56, .40, .80).normalize() }, csSunTint: col('#ffeac2'), csShade: col('#d9c1c3'), csFill: { value: v3(-.42, .80, .42).normalize() }, csHi: col('#fffbee'), csSky: col('#f2c879'),
-  csTime: { value: 0 }, csRamp: { value: 0 }, csPaint: { value: null }, csPaintOn: { value: 0 }, csHero: { value: v3(0, -99, 0) }, csAtlas: { value: new THREE.Vector4(ATLAS.x0, ATLAS.z0, ATLAS.w, ATLAS.d) },
+  csTime: { value: 0 }, csRamp: { value: 0 }, csDown: { value: 0 }, csSale: { value: 0 }, csPaint: { value: null }, csPaintOn: { value: 0 }, csHero: { value: v3(0, -99, 0) }, csAtlas: { value: new THREE.Vector4(ATLAS.x0, ATLAS.z0, ATLAS.w, ATLAS.d) },
 };
 export const PARS = /* glsl */`
 #ifndef CS_PARS
 #define CS_PARS
-uniform vec3 csSun, csSunTint, csShade, csFill, csHi, csSky, csHero; uniform float csTime, csPaintOn, csRamp; uniform vec4 csAtlas; uniform sampler2D csPaint;
+uniform vec3 csSun, csSunTint, csShade, csFill, csHi, csSky, csHero; uniform float csTime, csPaintOn, csRamp, csDown, csSale; uniform vec4 csAtlas; uniform sampler2D csPaint;
 float csGloss = 0., csMetal = 0., csKey = 0., csUnlit = 0.; vec3 csNW = vec3(0., 1., 0.);
 float csStep(float e, float x) { float w = max(fwidth(x), 1e-5) * .75; return smoothstep(e - w, e + w, x); }
 float csLine(float d, float w) { float a = max(fwidth(d), 1e-5); return 1. - smoothstep(w - a * .5, w + a, d); }   // 1 inside |d| < w

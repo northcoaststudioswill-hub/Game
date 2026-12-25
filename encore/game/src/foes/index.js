@@ -14,9 +14,9 @@ export default function create(G) {
     queue: [], list: new Set(), encounters: new Set(), tokens: 0, maxTokens: 2, lastTell: -9, lastHurt: -9, G,
     get fight() { for (const e of F.encounters) if (e.state === 'fight') return e; return null; },
     playing: () => G.game.state === 'playing',
-    // May this foe wind up now? One at a time on floors 0 to 2, two above. Never from outside the picture or from behind a column. Never right after a hit, never while the bull is still dizzy.
+    // May this foe wind up now? One at a time on floors 0 to 3, two in the gallery. Never from outside the picture or from behind a column. Never right after a hit, never while the bull is still dizzy.
     turn(E) {
-      const max = G.game.levelId === 'store' && G.game.floor >= 3 ? 2 : 1, P = G.player; if (F.tokens >= max || G.time.t - F.lastTell < (max > 1 ? .9 : .5) || G.time.t - F.lastHurt < 1.6 || P.state === 'clonk' || P.state === 'hurt') return false;
+      const max = G.game.levelId === 'store' && G.game.floor >= 4 ? 2 : 1, P = G.player; if (F.tokens >= max || G.time.t - F.lastTell < (max > 1 ? .9 : .5) || G.time.t - F.lastHurt < 1.6 || P.state === 'clonk' || P.state === 'hurt') return false;
       return F.sees(E);
     },
     sees(E) {
@@ -67,7 +67,7 @@ export default function create(G) {
       skip() { for (const x of ents) G.removeEntity(x); ents.length = 0; state = G.game.phase === 'down' ? 'mend' : 'clear'; },   // a fight won stays won after a resume
       down() { for (const x of ents) G.removeEntity(x); ents.length = 0; state = 'mend'; },
       reset(e) { if (state === 'guarded') return E.down(); if (state !== 'fight') return; if (!e?.soft) fails++; state = 'wait'; for (const x of ents) G.removeEntity(x); ents.length = 0; } };
-    G.stock.clearRing(pos, def.ring ?? 7, i => String(i.tag || '').startsWith('centre'));   // you cannot read a facing you cannot see
+    if (def.ring) G.stock.clearRing(pos, def.ring, i => String(i.tag || '').startsWith('centre'));   // store.js already keeps tall goods 6.5 m away from every fight
     F.encounters.add(E); return { encounter: E, dispose() { F.encounters.delete(E); } };
   };
   return F;

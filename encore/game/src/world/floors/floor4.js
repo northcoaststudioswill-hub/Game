@@ -10,4 +10,5 @@ export default function (K, G, { Y, cz }) { const { V, rand } = K, T = Math.PI;
   const urn = { r: .8, make: (x, z) => K.put('urn', x, z) }, fig = { r: .8, make: (x, z) => { K.put('stool', x, z); K.put('figurine', x, z, { y: .62 }); K.put('vase', x + .7, z + .3); } }, big = { r: .7, make: (x, z) => K.put('vase_big', x, z) };
   const keep = [[-11.6, -22.6, 11.6, -13.4], [-4.5, -27, 4.5, -10], [21, -23, 27, 12], [-27.4, -23, -20.4, 17], [-24, 11.4, 24, 15.8], [28.5, 5, 36, 18], [12, -15.6, 27, -10], [26, 17, 2, 21]];
   K.fill([-36, 14, 36, 27], 22, [fig, big, urn], { keep }); K.fill([-36, -27, 36, 14], 26, [fig, big, urn, fig], { keep });
+  K.entity({ type: 'lot', n: 5, key: 'cowbell', pos: V(-24.6, Y + 2.1, 15 - 8 * 1.9), on: 'cow8', ground: Y });   // Lot 5: his own bell, round the neck of the last statue in the west file
 }

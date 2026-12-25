@@ -26,6 +26,16 @@
    "from": 86,
    "title": "What the films showed",
    "text": "Knox films a real fight and finds it unreadable, Vera turns critic, and the leader spots the bull stuck in corners. Everyone fixes what the bots could not see."
+  },
+  {
+   "from": 111,
+   "title": "The last pass",
+   "text": "The client asks for one last pass, a push, and then a third game. Everyone finishes what is in their hands."
+  },
+  {
+   "from": 128,
+   "title": "Stop the push",
+   "text": "Echo gives the all-clear, then looks at their own picture sheet and takes it back: new players would never have seen the opening. Fixed, tested again, and only then pushed."
   }
  ],
  "audits": [
@@ -98,6 +108,55 @@
    "ok": false,
    "verdict": "Split decision.",
    "text": "Stock, centrepieces and the bonus mode pass. Fights on floors 1 to 3 do not: a careful player who reads everything correctly still gets hurt, which is unfair"
+  },
+  {
+   "when": "23:09",
+   "who": "Moss",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "All five floors complete, 5,750 breakable pieces, and no spot in the building where a player can get trapped"
+  },
+  {
+   "when": "23:17",
+   "who": "Knox",
+   "ok": true,
+   "verdict": "Passed on re-audit.",
+   "text": "The Leader re-ran floors 1 and 3: a careful player now comes out unhurt in 7 of 8 fights, up from 1 in 4 and 0 in 4"
+  },
+  {
+   "when": "23:18",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Lost Property, shoppers for the sale, and five lost belongings of the old woman's"
+  },
+  {
+   "when": "23:19",
+   "who": "Juno",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "The dragon and the whole way down. Careful players get home, careless ones never do"
+  },
+  {
+   "when": "23:20",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Evening light, painted windows on the title and the Sale in its own print. Then fixed a bug that hid the opening scene from new players"
+  },
+  {
+   "when": "23:26",
+   "who": "Echo",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Took back an all-clear after spotting the invisible farm scene in their own pictures. The full journey now holds, re-run by the Leader"
+  },
+  {
+   "when": "23:28",
+   "who": "Moss",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Five hidden belongings, and toy tests that caught a glass roof the bull could hang in for good"
   }
  ],
  "gallery": [
@@ -144,6 +203,14 @@
   {
    "img": "Pip-film.png",
    "text": "A test ride through the Gallery. It shows the bull getting stuck in corners, which became the next job"
+  },
+  {
+   "img": "Juno-down2.png",
+   "text": "The way down, with the dragon hunting by sound"
+  },
+  {
+   "img": "Vera-s4-sheet.png",
+   "text": "Evening light, the painted title and the Closing Down Sale"
   }
  ],
  "people": {

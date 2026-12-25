@@ -1,6 +1,7 @@
 // The porcelain dragon and the way down (Juno). Rig by Pip. Asleep it is the atrium's decoration; when the cup is lifted it wakes and hunts by NOISE.
 // It strikes where you were, not where you are. While it chews, the shop can beat it: chandelier (3), decoys (2), toy train (1), the great chandelier (0).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), H = 11, RED = 0xe8321f;
 // where it lies in wait on each floor: at the mouth of the ramp down, or in front of the doors. mouth = the spot it guards.
 const HOME = { 4: { at: [0, 5, 0], free: 1 }, 3: { at: [7.5, 2.7, 18], mouth: [11, 18] }, 2: { at: [-7.5, 2.7, -18], mouth: [-11, -18] }, 1: { at: [7.5, 2.7, 18], mouth: [11, 18] }, 0: { at: [0, 2.7, 23.4], mouth: [0, 23] } };
@@ -62,7 +63,7 @@ function makeDragonFoe(G, F) {
   }
   function makeTrain(d) {
     const T = { ...d, st: 'armed', z: d.z0, v: 0 }, y = yf(d.floor), L = d.z1 - d.z0 + 3, w = T.w = winch(d.winch[0], d.winch[1], d.floor), o = new THREE.Group(), B = (w, h, l, x, yy, z) => new THREE.BoxGeometry(w, h, l).translate(x, yy, z);
-    for (const s of [-1, 1]) root.add(Object.assign(mesh(B(.14, .1, L, d.x + s * .85, y + .06, (d.z0 + d.z1) / 2), mat('brass')))); for (let i = 0; i <= L / 1.3; i++) root.add(mesh(B(2.3, .05, .34, d.x, y + .025, d.z0 - 1.5 + i * 1.3), mat('wood')));
+    for (const s of [-1, 1]) root.add(Object.assign(mesh(B(.14, .1, L, d.x + s * .85, y + .06, (d.z0 + d.z1) / 2), mat('brass')))); { const ties = []; for (let i = 0; i <= L / 1.3; i++) ties.push(B(2.3, .05, .34, d.x, y + .025, d.z0 - 1.5 + i * 1.3)); const m = mesh(mergeGeometries(ties), mat('wood')); m.castShadow = false; root.add(m); }
     const boiler = mesh(cyl(.72, .72, 2.3, 18).rotateX(Math.PI / 2).translate(0, 1.2, .5), mat('carpet')), cab = mesh(B(1.6, 1.7, 1.2, 0, 1.45, -1.2), mat('cobalt')), roof = mesh(B(1.9, .18, 1.6, 0, 2.4, -1.2), mat('brass')), stack = mesh(cyl(.32, .18, .9, 12).translate(0, 2.2, 1.2), mat('brass')), nose = mesh(cyl(.12, .78, .5, 16).rotateX(Math.PI / 2).translate(0, 1.2, 1.9), mat('brass')), plough = mesh(new THREE.ConeGeometry(.95, .8, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4).translate(0, .45, 2), mat('brass')); o.add(boiler, cab, roof, stack, nose, plough); const wh = []; for (const s of [-1, 1]) for (const z of [-1.3, 0, 1.2]) { const q = mesh(cyl(.42, .42, .16, 16).rotateZ(Math.PI / 2), mat('brass')); q.position.set(s * .86, .5, z); o.add(q); wh.push(q); } root.add(o); let puff = 0, struck = false;
     T.pull = () => { if (T.st !== 'armed') return false; T.st = 'run'; T.v = 4; w.spin = 14; struck = false; G.audio?.sfx?.('train', { pos: o.position }); G.events.emit('train', { pos: o.position.clone() }); sound(.2, o.position); return true; };
     T.step = dt => {

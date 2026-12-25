@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export function createGame(G) {
   const cp = { pos: new THREE.Vector3(), yaw: 0 };
-  const fresh = () => ({ till: 0, broken: 0, foes: 0, falls: 0, time: 0, bestRampage: 0, items: {}, cupCracks: 0 });   // items: {type: count} for the receipt
+  const fresh = () => ({ till: 0, broken: 0, foes: 0, falls: 0, time: 0, bestRampage: 0, items: {}, lots: [], cupCracks: 0 });   // items: {type: count} for the receipt
   const game = {
     state: 'boot',               // boot | title | playing | paused | dead | cutscene | ending
     levelId: null, level: null, phase: 'up', floor: 0, checkpoint: cp, stats: fresh(),
@@ -35,15 +35,18 @@ export function createGame(G) {
     restoring: false,
     saveRun() {
       if (game.levelId !== 'store' || game.restoring || G.sale?.active || !['playing', 'cutscene'].includes(game.state)) return; const c = G.player.cup || {}, e = [...(G.foes?.encounters || [])].filter(x => x.state === 'clear').map(x => x.id);
-      G.save.data.run = { v: 1, floor: Math.max(0, Math.min(4, Math.round(cp.pos.y / 11))), phase: game.phase, cp: [cp.pos.x, cp.pos.y, cp.pos.z, cp.yaw], stats: JSON.parse(JSON.stringify(game.stats)), stock: G.stock.state?.(), bills: G.world.bills?.slice(), fights: e, cup: c.held ? { cracks: c.cracks, breaks: c.breaks } : null, health: G.player.health }; G.save.write();
+      G.save.data.run = { v: 1, floor: Math.max(0, Math.min(4, Math.round(cp.pos.y / 11))), phase: game.phase, cp: [cp.pos.x, cp.pos.y, cp.pos.z, cp.yaw], stats: JSON.parse(JSON.stringify(game.stats)), stock: G.stock.state?.(), bills: G.world.bills?.slice(), centres: [0, 1, 2, 3, 4].filter(f => G.centreBroken?.(f)), fights: e, cup: c.held ? { cracks: c.cracks, breaks: c.breaks } : null, health: G.player.health }; G.save.write();
     },
     async resume(run = G.save.data.run) {
       if (!run) return game.load('store'); await game.load('store', { floor: run.floor, phase: run.phase, keepState: true }); game.restoring = true;
       try {
-        const ok = !run.stock || G.stock.restore?.(run.stock) !== false; if (!ok) console.warn('the shop has changed since this visit was saved: stock is back on the shelves');
+        const ok = !run.stock || G.stock.restore?.(run.stock) !== false; if (!ok) {   // the shop was refitted since that visit: break the same centrepieces and about as much stock, so nobody is locked in by an update
+          console.warn('the shop has changed since this visit was saved: breaking about as much'); const its = G.stock.items, cs = run.centres || [0, 1, 2, 3, 4].filter(f => run.phase === 'down' || f < run.floor); for (const i of its) if (i.alive && cs.some(f => i.tag === 'centre' + f)) G.stock.smash(i, { quiet: true });
+          const loose = its.filter(i => i.alive && !i.tag && !i.D.w && (run.phase === 'down' || i.pos.y < run.floor * 11 + 9)), want = Math.min(loose.length * .6, run.stats.broken * .8); for (let n = 0; n < want; n++) { const i = loose[Math.random() * loose.length | 0]; if (i.alive) G.stock.smash(i, { quiet: true }); }
+        }
         for (const e of G.foes?.encounters || []) if (run.fights?.includes(e.id)) e.skip?.();
         cp.pos.set(run.cp[0], run.cp[1], run.cp[2]); cp.yaw = run.cp[3]; G.player.teleport(cp.pos, cp.yaw);
-        const paid = () => { G.world.step?.(.4); if (run.bills) G.world.restoreBills?.(run.bills); G.world.step?.(.4); };
+        const paid = () => { G.world.step?.(.4); G.world.restoreBills?.([0, 1, 2, 3, 4].map(f => Math.max(run.bills?.[f] || 0, run.phase === 'down' || f < run.floor ? G.world.quota?.[f] || 0 : 0))); G.world.step?.(.4); };
         for (let i = 0; i < 200; i++) { if (i === 8 || i === 20) paid(); G.time.t += .025; for (const e of [...G.entities]) if (G.entities.has(e)) e.step?.(.025); G.stock.step?.(.025); }   // the building catches up: centrepieces, gates, stages
         if (G.art.paint) { let n = 0; for (const it of G.stock.items || []) if (!it.alive && it.D && n < 1500 && (it.D.w || it.i % 3 === 0)) { n++; G.art.paint(it.pos0 || it.pos, .5 + Math.random() * .5, it.D.colour); } }
         if (run.cup) { G.player.cup.take?.(); G.player.cup.cracks = run.cup.cracks; G.player.cup.breaks = run.cup.breaks; } G.player.health = Math.max(2, Math.min(G.player.maxHealth, run.health || 4));
