@@ -15,9 +15,6 @@
   font-size: clamp(25px, 4.6vh, 42px);
 }
 /* a list with a small drawing at the front of each */
-.lardrow {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
 /* what is coming, as a bar: grey is the wind-up, white the glint, and the colour is when it lands */
 #lardnow {
   position: sticky;

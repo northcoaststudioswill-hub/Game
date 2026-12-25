@@ -423,7 +423,7 @@ if (part('shore'))
       document.querySelector('#sh-up').click();
       let n = 0;
       while (S.on && n < 1500) (adv(5, null, false), (n += 5));
-      o.left = !S.on || ['tides', 'talk', 'shask'].includes(G.panel) ? n : 'still there'; // or somebody has something to say before you go
+      o.left = !S.on || ['tides', 'talk', 'shask'].includes(G.at) ? n : 'still there'; // or somebody has something to say before you go
       return o;
     }); // prettier-ignore
     ok(`${w}x${h}: everybody and everything can be walked to from the list`, r.n > 25 && !r.stuck.length && !r.far.length, r);

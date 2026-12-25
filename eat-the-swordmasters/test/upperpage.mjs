@@ -29,12 +29,12 @@ const kit = () => {
     for (let i = 0; i < 40 && !['fight', 'intro', 'choice', 'cards', 'end'].includes(__ets.mode); i++) adv(20);
   };
   window.read = (n = 60) => {
-    for (let i = 0; i < n && __ets.panel === 'cards'; i++)
+    for (let i = 0; i < n && __ets.at === 'cards'; i++)
       (__ets.tale.finish(), document.querySelector('#card-b').click(), adv(14));
   };
   window.where = () => {
     const r = __ets.run;
-    return r && [r.upper ? 'u' + r.upper.f : 'f' + r.floor, r.room, r.door, __ets.panel || __ets.mode].join();
+    return r && [r.upper ? 'u' + r.upper.f : 'f' + r.floor, r.room, r.door, __ets.at || __ets.mode].join();
   };
 };
 const resume = async (p) => {
@@ -70,8 +70,8 @@ const resume = async (p) => {
     if (!t) return null;
     t.use();
     adv(30);
-    const say = G.panel;
-    for (let i = 0; i < 20 && G.panel === 'talk'; i++) (G.shore.next(), adv(12));
+    const say = G.at;
+    for (let i = 0; i < 20 && G.at === 'talk'; i++) (G.shore.next(), adv(12));
     return { say, looked: G.upper.L.dust, back: G.shore.things.some((k) => k.id === 'backstair') };
   });
   ok(
@@ -94,14 +94,14 @@ const resume = async (p) => {
     document.querySelector('#ch-sp').click();
     adv(60);
     return {
-      panel: G.panel,
+      panel: G.at,
       t: document.querySelector('#mt-n').textContent,
       n: document.querySelectorAll('#mt-o button').length,
     };
   });
   ok('the one who ate first goes down, and then there is the chair', c.panel === 'meet' && c.n === 2 && /chair/i.test(c.t), c);
   await resume(p);
-  const d = await p.evaluate(() => [__ets.panel, document.querySelector('#mt-n').textContent]);
+  const d = await p.evaluate(() => [__ets.at, document.querySelector('#mt-n').textContent]);
   ok('somebody who leaves it there is asked again', d[0] === 'meet' && /chair/i.test(d[1]), d);
   const up = await p.evaluate(() => {
     const G = __ets;
@@ -137,21 +137,21 @@ const resume = async (p) => {
             if (e) e.click();
             adv(60);
           };
-        if (G.panel === 'meet') (press('#mt-o button'), read());
-        else if (G.panel === 'cards') read();
+        if (G.at === 'meet') (press('#mt-o button'), read());
+        else if (G.at === 'cards') read();
         else win();
         adv(110);
         for (let i = 0; i < 12; i++) {
-          if (G.panel === 'reward') press('#rw button');
-          else if (G.panel === 'fuse') press('#fuse button');
-          else if (G.panel === 'cards') read();
-          else if (G.panel === 'doors') {
+          if (G.at === 'reward') press('#rw button');
+          else if (G.at === 'fuse') press('#fuse button');
+          else if (G.at === 'cards') read();
+          else if (G.at === 'doors') {
             const L = [...document.querySelectorAll('#dr button')],
               q = L.find((k) => /stranger|pool/.test(k.className)) || L[0];
             q.click();
             adv(90);
             break;
-          } else if (r === 3 && G.panel === 'choice') {
+          } else if (r === 3 && G.at === 'choice') {
             if (G.run.upper.f === 2) break;
             press(G.run.upper.f ? '#ch-sp' : '#ch-eat');
             adv(160);
@@ -177,17 +177,17 @@ const resume = async (p) => {
     adv(120);
     const n = document.querySelectorAll('#card-p p').length;
     read(4);
-    return { n, panel: __ets.panel, ends: __ets.upper.L.ends, won: __ets.setLed && __ets.store.get().led.deeds.won };
+    return { n, panel: __ets.at, ends: __ets.upper.L.ends, won: __ets.setLed && __ets.store.get().led.deeds.won };
   });
   ok('the end is a long one', g.panel === 'cards' && g.n >= 14 && g.ends.bottom === 1, g);
   await resume(p);
   const h = await p.evaluate(() => {
     const G = __ets,
-      again = G.panel;
+      again = G.at;
     read();
     adv(40);
     const t = document.querySelector('#upage').textContent;
-    return { again, panel: G.panel, t, ends: G.upper.L.ends, won: G.store.get().led.deeds.won, m: G.store.get().led.m.joiner };
+    return { again, panel: G.at, t, ends: G.upper.L.ends, won: G.store.get().led.deeds.won, m: G.store.get().led.m.joiner };
   });
   ok('left half way through the end, it is told again and counted once', h.again === 'cards' && h.panel === 'upage' && h.ends.bottom === 1 && h.won === g.won && h.m.spared === 1, { ...h, t: '' }); // prettier-ignore
   ok('the last page says who, and what else there is', /The First Step/.test(h.t) && /You ate/.test(h.t) && /Joiner/.test(h.t) && !/undefined|NaN/.test(h.t)); // prettier-ignore
@@ -196,8 +196,8 @@ const resume = async (p) => {
     document.querySelector('#up-go').click();
     pastResults();
     adv(200);
-    if (G.panel === 'came') (G.grow.skip(), adv(30), G.grow.skip(), adv(30));
-    for (let i = 0; i < 30 && G.panel === 'talk'; i++) (G.shore.next(), adv(12));
+    if (G.at === 'came') (G.grow.skip(), adv(30), G.grow.skip(), adv(30));
+    for (let i = 0; i < 30 && G.at === 'talk'; i++) (G.shore.next(), adv(12));
     const L = G.shore.things.map((t) => t.id);
     const T = larderText();
     return {
@@ -214,15 +214,15 @@ const resume = async (p) => {
     const G = __ets;
     G.shore.things.find((t) => t.id === 'backstair').use();
     adv(40);
-    const ask = G.panel;
+    const ask = G.at;
     document.querySelector('#sa-o button').click();
     adv(200);
     read();
     adv(120);
     let n = 0;
     for (let i = 0; i < 30 && !/^u0,0,hunt,fight/.test(where()); i++) {
-      if (G.panel === 'reward') (n++, document.querySelector('#rw button').click());
-      else if (G.panel === 'fuse') document.querySelector('#fuse button').click();
+      if (G.at === 'reward') (n++, document.querySelector('#rw button').click());
+      else if (G.at === 'fuse') document.querySelector('#fuse button').click();
       adv(150);
     }
     return { ask, n, at: where(), arts: G.sim.p.techs.length, max: G.sim.p.max };
@@ -272,7 +272,7 @@ for (const [w, h] of [
     p.evaluate((id) => {
       const P = document.getElementById(id),
         bad = [];
-      if (!P.classList.contains('on')) return [id + ' is not open, ' + __ets.panel];
+      if (!P.classList.contains('on')) return [id + ' is not open, ' + __ets.at];
       const box = P.querySelector('.in') || P;
       for (const e of P.querySelectorAll('button,p,h2,b,span,dd,dt,small')) {
         if (!e.offsetParent || !e.textContent.trim()) continue;

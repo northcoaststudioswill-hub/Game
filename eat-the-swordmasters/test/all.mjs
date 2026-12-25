@@ -68,6 +68,7 @@ const T = [
   ['front', ['test/front.mjs'], { 'words,first': 30, 'hunt,saves': 30, 'ways,alone': 30, sizes: 60, odd: 20 }],
   ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
   ['release', ['test/release.mjs'], 14],
+  ['last', ['test/last.mjs'], { keys: 60, pad: 40, mouse: 60, sea: 40, thumb: 70, fits: 60, fits2: 70, fits3: 60 }],
   ['set', ['test/set.mjs'], { opts: 14, binds: 6, how: 20, yard: 60, ways: 16, books: 14, cards: 30, fits: 30 }],
 ]; // prettier-ignore
 const asked = process.argv.slice(2);

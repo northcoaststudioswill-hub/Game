@@ -99,7 +99,7 @@ const KIT = () => {
     away();
     G.coast.pick0 = {};
     G.shore.up('road', 1);
-    until(() => (cards(), G.panel === 'road'));
+    until(() => (cards(), G.at === 'road'));
   };
   // every place there is to be stopped in: how to get there
   window.WAYS = {
@@ -125,20 +125,20 @@ const KIT = () => {
     'the long table': () => {
       away();
       G.ring.sitDown('needle');
-      until(() => G.panel === 'rt');
+      until(() => G.at === 'rt');
       G.ring.takeCard(G.ring.meal, 0);
       fighting();
     },
     'the student': () => (away(), G.kid.lesson('hit'), until(() => G.kid.L && G.mode === 'fight' && !G.panel)),
-    pell: () => (away(), G.pell.enter('x'), until(() => G.panel === 'plcamp'), G.pell.set(), fighting()),
+    pell: () => (away(), G.pell.enter('x'), until(() => G.at === 'plcamp'), G.pell.set(), fighting()),
     'being Pell, practising': () => (
       away(),
       G.pell.enter('x'),
-      until(() => G.panel === 'plcamp'),
+      until(() => G.at === 'plcamp'),
       G.pell.practise('reed'),
       fighting()
     ),
-    'the first minute': () => (away(), G.pell.enter('x'), until(() => G.panel === 'plcamp'), G.pell.lesson(), fighting()),
+    'the first minute': () => (away(), G.pell.enter('x'), until(() => G.at === 'plcamp'), G.pell.lesson(), fighting()),
     'the first lesson': () => (away(), G.held.x.lesson(), fighting()),
   };
   window.esc = () => (key('Escape'), adv(1, null, false), key('Escape', 1));
@@ -216,13 +216,14 @@ if (part('hands')) {
     const G = __ets,
       o = [];
     const stop = (id) => {
-      const was = G.panel,
-        x = document.querySelector('#' + was).innerText;
+      const was = G.at,
+        what = () => document.querySelector('#' + G.panel).innerText,
+        x = what();
       esc();
       const at = G.at;
       adv(400, null, false); // for as long as it takes a master to have finished, and to be tired of waiting
       esc();
-      const same = G.panel === was && document.querySelector('#' + was).innerText.length >= x.length;
+      const same = G.at === was && what().length >= x.length;
       o.push([id, was, at, same]);
     };
     G.goto(0, 0);
@@ -242,7 +243,7 @@ if (part('hands')) {
     away();
     G.coast.pick0 = {};
     G.shore.up('road', 1);
-    until(() => (G.panel === 'cards' && (G.tale.finish(), document.querySelector('#card-b').click()), G.panel === 'road'));
+    until(() => (G.panel === 'cards' && (G.tale.finish(), document.querySelector('#card-b').click()), G.at === 'road'));
     stop('the map');
     return o;
   });
@@ -408,9 +409,9 @@ for (const [name, L] of [
         adv(2, null, false);
         const stay = G.at === 'held' && $('#mn-ask').hidden;
         leaveIt();
-        const went = until(() => ['shore', 'reward'].includes(G.mode) && (G.shore.on || G.panel === 'plcamp' || G.at === 'results'), 400); // prettier-ignore
+        const went = until(() => ['shore', 'reward'].includes(G.mode) && (G.shore.on || G.at === 'plcamp' || G.at === 'results'), 400); // prettier-ignore
         if (G.at === 'results') pastResults();
-        until(() => G.shore.on || G.panel === 'plcamp', 400);
+        until(() => G.shore.on || G.at === 'plcamp', 400);
         const kept = G.store.get().run;
         return { q, safe, stay, went, where: G.shore.on ? 'shore' : G.panel, was, kept: kept && [kept.floor, kept.room].join(), paused: G.held.on }; // prettier-ignore
       }, w);
@@ -620,7 +621,7 @@ if (part('over')) {
     until(() => G.at === 'results');
     o.pell = [...read(), $('#mn-b').innerText.replace(/\s+/g, ' ')];
     $('#b-on').click();
-    o.camp = until(() => (G.panel === 'cards' && (G.tale.finish(), $('#card-b').click()), G.panel === 'plcamp'));
+    o.camp = until(() => (G.panel === 'cards' && (G.tale.finish(), $('#card-b').click()), G.at === 'plcamp'));
     return o;
   }); // prettier-ignore
   ok('a duel, a trial and the long table end on the same page', q.duel.join() === 'results,Theirs,Again/Back' && /Again/.test(q.trial[2]) && /Sit down again/.test(q['the long table'][2]) && q.out && q.again === 'duel', q); // prettier-ignore

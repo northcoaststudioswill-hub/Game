@@ -139,7 +139,7 @@ if (part('buttons')) {
     }
     window.__etsBot = null;
     const at = G.ring.meal;
-    return { n, panel: G.panel, at: at && at.n, best: G.ring.g.table.best || 0 };
+    return { n, panel: G.at, at: at && at.n, best: G.ring.g.table.best || 0 };
   });
   ok(
     'the long table is laid, eaten at and remembered',
@@ -162,7 +162,7 @@ if (part('trials')) {
       go(16000, 1 / 60, shown('results'));
       window.__etsBot = null;
       if (G.at !== 'results' || document.querySelectorAll('#mn-b .heldmarks p').length !== 3)
-        bad.push([id, G.panel, G.sim.won, G.sim.state]);
+        bad.push([id, G.at, G.sim.won, G.sim.state]);
     }
     return bad;
   });
@@ -262,7 +262,7 @@ if (part('book')) {
     out.refuse = ['', 'hello', code.slice(0, -20), code.replace('eat1', 'eat9')].map((t) => {
       ta().value = t;
       btn('bk', 'Watch it');
-      return [G.panel, msg()];
+      return [G.at, msg()];
     });
     ta().value = ' "' + code.replace(/(.{50})/g, '$1\n') + '" ';
     btn('bk', 'Watch it');
@@ -492,7 +492,7 @@ if (part('two')) {
     go(90, 1 / 60);
     ['duel', 'drill', 'trials', 'table'].forEach((t) => G.ring.ui.open(t));
     G.ring.ui.openBook();
-    return [G.panel, G.ring.book.fights.length, G.ring.book.pics.length];
+    return [G.at, G.ring.book.fights.length, G.ring.book.pics.length];
   });
   const esc = await q.evaluate(() => {
     const G = __ets,
@@ -503,7 +503,7 @@ if (part('two')) {
     const still = document.activeElement === ta;
     key('Escape');
     go(3, 1 / 60);
-    return [still, G.panel];
+    return [still, G.at];
   });
   ok('letters in the box are letters, and Escape shuts the book', esc[0] && !esc[1], esc);
   ok('a spoilt record is tidied, not tripped over', r.join() === 'bk,0,0', r);

@@ -18,7 +18,7 @@ import * as D from './deeds.js';
 import './supper.js';
 const $ = (id) => document.getElementById(id),
   list = (L) => (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]);
-const CSS = `.door.shut{--pc:#5b2a9d!important;--ac:#2b1260}.door.hold{--pc:#ffb01f!important;--ac:#ff5a2f}.door.ward{--pc:#fff4dc!important;--ac:#ff7a4a}.door.stake{--pc:#7fe8c4!important;--ac:#6a3fd0}.door.dark{--pc:#1b1430!important;--ac:#5b46d0}.door.dark svg{stroke:#fff4dc}.door.dark svg .mis{stroke:#ff2f4e}.door.shut svg{stroke:#fff4dc}.door.shut svg .mis{stroke:#ff2f4e}.door.chase{--pc:#8fb8ff!important;--ac:#3f7bff}.door.feast{--pc:#ffc9d8!important;--ac:#ff3f6b}
+const CSS = `
 #floats .eb em{white-space:nowrap}#goal{position:absolute;left:50%;top:clamp(12px,2.6vw,26px);transform:translateX(-50%);background:var(--ink);color:var(--cream);font-weight:700;font-size:17px;padding:4px 16px 6px;display:none;white-space:nowrap}#goal.on{display:block}#goal u{display:block;height:6px;background:linear-gradient(var(--gold) 0 0) 0 0/calc(100%*var(--v,0)) 100% no-repeat #4a3a5c;margin-top:3px;text-decoration:none}
 @media(min-width:900px){#mt-o:has(.opt:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 body[data-place=shore][data-knock] #t-gd{display:block}

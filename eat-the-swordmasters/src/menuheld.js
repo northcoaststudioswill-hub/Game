@@ -525,6 +525,7 @@ export class Held {
         return `${Math.ceil(p.hp)} of ${p.max} health`;
       },
       field: () => (x.pell.on ? 'rose' : 'gold'),
+      leaf: () => (this.parts().flatMap((g) => g.L).length < 4 ? 'slim' : 'half'),
       view: (k) => {
         if (k === 'form') return;
         const q = tell(k);

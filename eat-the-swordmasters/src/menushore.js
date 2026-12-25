@@ -208,6 +208,7 @@ export function shoreScreens(H) {
       return n ? `${cap(few(n, 'person', 'people'))} ${n === 1 ? 'lives' : 'live'} here` : 'Nobody lives here yet';
     },
     field: 'sun',
+    leaf: 'slim',
     foot: () => [],
     view: (k) => {
       if (k === 'stair') return towerView(H, 'shore');

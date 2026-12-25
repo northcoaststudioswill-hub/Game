@@ -35,22 +35,22 @@ if (part('map')) {
     const t = G.shore.things.find((q) => q.id === 'raft');
     t.use();
     adv(5);
-    const told = G.panel;
-    for (let i = 0; i < 30 && G.panel === 'talk'; i++) (G.shore.next(), adv(10));
+    const told = G.at;
+    for (let i = 0; i < 30 && G.at === 'talk'; i++) (G.shore.next(), adv(10));
     adv(30);
     t.use();
     adv(2);
-    return { told, pack: G.panel, art: document.querySelector('#pk-l').textContent };
+    return { told, pack: G.at, art: document.querySelector('#pk-l').textContent };
   });
   ok('the raft explains itself once, then asks what you are taking', r.told === 'talk' && r.pack === 'pack' && /Verdict/.test(r.art) && /Back Foot/.test(r.art), r.told + ' ' + r.pack); // prettier-ignore
   await p.click('#pk-go');
   const m = await p.evaluate(() => {
     const G = __ets;
     adv(90);
-    for (let i = 0; i < 20 && G.panel !== 'road'; i++) (document.querySelector('#card-b').click(), adv(8));
+    for (let i = 0; i < 20 && G.at !== 'road'; i++) (document.querySelector('#card-b').click(), adv(8));
     adv(30);
     const p = G.sim.p;
-    return { panel: G.panel, tech: p.tech, lesson: Object.keys(p.lesson).join(), ways: document.querySelectorAll('#rm-l .way').length, saved: !!G.store.get().run.road }; // prettier-ignore
+    return { panel: G.at, tech: p.tech, lesson: Object.keys(p.lesson).join(), ways: document.querySelectorAll('#rm-l .way').length, saved: !!G.store.get().run.road }; // prettier-ignore
   });
   ok(
     'what you packed comes with you, and there is a map',
@@ -65,7 +65,7 @@ if (part('map')) {
     const { freeze } = await import('./lib.mjs');
     await freeze(p);
     await p.click('#b-cont');
-    return p.evaluate(() => (adv(120), __ets.panel));
+    return p.evaluate(() => (adv(120), __ets.at));
   };
   const kinds = ['start', 'hunt', 'someone', 'pool', 'flotsam', 'elite', 'master', 'end'],
     lost = [];
@@ -80,7 +80,7 @@ if (part('map')) {
       G.coast.c.snap();
       if (k !== 'start') G.coast.arrived();
       adv(100);
-      return G.panel || G.mode;
+      return G.at || G.mode;
     }, k);
     if (!there) continue;
     const a = await state(),
@@ -109,13 +109,13 @@ if (part('map')) {
     const paused = G.at;
     document.querySelector('#b-res').click();
     adv(5);
-    return { moved, paused, after: G.panel };
+    return { moved, paused, after: G.at };
   });
   ok('the map answers the keyboard, and pausing gives it back', key.moved && key.paused === 'held' && key.after === 'road', key);
   const at0 = await p.evaluate(() => __ets.run.road.at);
   await p.waitForTimeout(450);
   await p.evaluate(() => {
-    const g = document.querySelector('#rm-map .nd.go');
+    const g = document.querySelector('.lastspots .nd.go');
     g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     adv(40);
   });
@@ -124,15 +124,15 @@ if (part('map')) {
 if (part('end')) {
   // going down out here
   const p = await open(b, { save: { ...fresh, led: { ...led, road: { n: 1, asked: 1 } } } });
-  const go = `const G=__ets;G.home({from:'new'});adv(60);G.coast.pick0={};G.shore.up('road',1);adv(90);for(let i=0;i<20&&G.panel!='road';i++){document.querySelector('#card-b').click();adv(8)}`;
+  const go = `const G=__ets;G.home({from:'new'});adv(60);G.coast.pick0={};G.shore.up('road',1);adv(90);for(let i=0;i<20&&G.at!='road';i++){document.querySelector('#card-b').click();adv(8)}`;
   const r = await p.evaluate(`(()=>{${go}
     const J=G.run.road,N=G.coast.R.chart(J).N,n=N.find(q=>q.kind==='master');
     G.forge.grow(['eye','barbs']);J.grown.push('eye','barbs');
     J.path=[0,N.find(q=>q.c===1).id,N.find(q=>q.c===2).id,N.find(q=>q.c===3).id,n.id];J.path.forEach(i=>i!==n.id&&(J.done[i]=1));J.at=n.id;J.sea=n.c-2;
     G.coast.arrived();adv(60);G.endIntro();adv(10);G.sim.p.hp=1;G.sim.damage(50,0,false);adv(200);
     const said=document.querySelector('#card-p').textContent;
-    for(let i=0;i<20&&G.panel!=='road';i++){(document.querySelector('#card-b').click(),adv(20))}adv(60);
-    return {said,panel:G.panel,c:G.coast.R.node(J).c,kept:J.kept.join(),has:!!G.sim.p.mut.barbs,hp:G.sim.p.hp===G.sim.p.max,dead:G.at==='dead'}})()`);
+    for(let i=0;i<20&&G.at!=='road';i++){(document.querySelector('#card-b').click(),adv(20))}adv(60);
+    return {said,panel:G.at,c:G.coast.R.node(J).c,kept:J.kept.join(),has:!!G.sim.p.mut.barbs,hp:G.sim.p.hp===G.sim.p.max,dead:G.at==='dead'}})()`);
   ok('going down is being carried back two places, whole, less one thing', r.panel === 'road' && r.c === 2 && r.kept === 'barbs' && !r.has && r.hp && !r.dead && /Barbed Suckers/.test(r.said), r); // prettier-ignore
   // and with something that only grows in people who have wanted it
   const late = await p.evaluate(() => {
@@ -145,9 +145,9 @@ if (part('end')) {
     G.coast.carried();
     adv(200);
     const said = document.querySelector('#card-p').textContent;
-    for (let i = 0; i < 20 && G.panel !== 'road'; i++) (document.querySelector('#card-b').click(), adv(20));
+    for (let i = 0; i < 20 && G.at !== 'road'; i++) (document.querySelector('#card-b').click(), adv(20));
     adv(60);
-    return { said: said.length, kept: J.kept.join(), panel: G.panel };
+    return { said: said.length, kept: J.kept.join(), panel: G.at };
   });
   ok('the ones that only grow in people who wanted them can be lost too', late.kept === 'crowd' && late.panel === 'road', late);
   // the end, both ways
@@ -156,7 +156,7 @@ if (part('end')) {
       const J=G.run.road,n=G.coast.R.chart(J).N.find(q=>q.kind==='end');G.run.deeds.kill=9;J.at=n.id;J.path=[0,n.id];J.sea=n.c-2;J.kept=['eye'];G.coast.arrived();adv(60);G.endIntro();adv(20);
       const e=G.sim.enemies[0];e.hp=e.max*.6;G.sim.hurt(e,1,1,0,'tech');adv(80);const land1=G.sim.A.id;G.sim.brk(e);G.sim.bite(e);adv(3);const back=!!G.sim.p.mut.eye;
       e.hp=e.max*.2;G.sim.hurt(e,1,1,0,'tech');adv(80);const land2=G.sim.A.id;e.hp=1;e.st='idle';G.sim.hurt(e,9,1,0,'tech');adv(180);
-      return {land1,land2,back,panel:G.panel,b:document.querySelector('#ch-eat').textContent}})()`);
+      return {land1,land2,back,panel:G.at,b:document.querySelector('#ch-eat').textContent}})()`);
     await p.waitForTimeout(420);
     const z = await p.evaluate((went) => {
       const G = __ets;

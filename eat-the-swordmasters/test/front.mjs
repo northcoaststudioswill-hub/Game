@@ -334,7 +334,7 @@ if (part('ways')) {
     if (at() === 'hunt') ($('#fr-go').click(), adv(20, null, false));
     adv(120, null, false);
     const r = G.run || {};
-    return [seen, G.mode, G.panel || '', r.rush ? 'rush' : r.road ? 'road' : r.upper ? 'upper' : r.below ? 'below' : G.run ? 'stair' : '', G.pell.on ? 'pell' : ''].join(); // prettier-ignore
+    return [seen, G.mode, G.at || '', r.rush ? 'rush' : r.road ? 'road' : r.upper ? 'upper' : r.below ? 'below' : G.run ? 'stair' : '', G.pell.on ? 'pell' : ''].join(); // prettier-ignore
   }, id); // prettier-ignore
   const WANT = { hunt: 'true,fight,,stair,', shore: 'true,shore,,,', tides: 'true,fight,,stair,', rush: 'true,reward,reward,rush,', short: 'true,cards,cards,upper,', under: 'true,cards,cards,below,', duel: 'true,shore,rg,,', trials: 'true,shore,rg,,', table: 'true,shore,rg,,', two: 'true,shore,rg,,', book: 'true,shore,bk,,', road: 'true,cards,cards,road,', pell: 'true,cards,cards,,pell' }; // prettier-ignore
   for (const id of Object.keys(WANT)) {

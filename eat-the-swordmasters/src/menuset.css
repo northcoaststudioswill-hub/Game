@@ -1265,6 +1265,83 @@ button.setbar:focus-visible {
   max-width: none !important;
   margin-top: 8px;
 }
+/* what a door is, by its colour */
+.pick {
+  --pc: #7fe0cf;
+}
+.pick:nth-child(2) {
+  --pc: #ffd36b;
+}
+.pick:nth-child(3) {
+  --pc: #ff9f86;
+}
+.pick svg {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pick .mis {
+  stroke: #fff;
+  stroke-width: 4.4;
+  transform: translate(1.8px, 1.5px);
+}
+.pick em {
+  font-style: normal;
+  font-weight: 700;
+  width: max-content;
+  max-width: 100%;
+}
+.door:is(.hunt, .pl_stairs) {
+  --pc: #7fe0cf !important;
+}
+.door:is(.whet, .pl_stone) {
+  --pc: #c9c4ff !important;
+}
+.door:is(.shell, .pl_box) {
+  --pc: #ffb596 !important;
+}
+.door:is(.stranger, .pl_knock) {
+  --pc: #ffc400 !important;
+}
+.door.pool {
+  --pc: #9fdcff !important;
+}
+.door.hold {
+  --pc: #ffb01f !important;
+}
+.door.ward {
+  --pc: #ffd9a0 !important;
+}
+.door.stake {
+  --pc: #7fe8c4 !important;
+}
+.door.chase {
+  --pc: #8fb8ff !important;
+}
+.door.feast {
+  --pc: #ffc9d8 !important;
+}
+.door.pl_line {
+  --pc: #bfe8f2 !important;
+}
+.door.pl_basket {
+  --pc: #c8f03c !important;
+}
+.door.dark {
+  --pc: #1b1430 !important;
+}
+.door:is(.elite, .shut, .pl_crowd),
+#reward.deep .pick {
+  --pc: #5b2a9d !important;
+}
+:is(.door:is(.elite, .shut, .pl_crowd, .dark), #reward.deep .pick, .door.road) svg {
+  stroke: #fff4dc;
+}
+:is(.door:is(.elite, .shut, .pl_crowd, .dark), #reward.deep .pick) .mis {
+  stroke: #ff2f4e;
+}
 /* a strip of it, to be picked */
 :is(#reward, #doors) .pick.pick.pick {
   --tilt: 0deg;
@@ -1318,8 +1395,10 @@ button.setbar:focus-visible {
   margin: 0 !important;
 }
 :is(#reward, #doors) .pick.pick > b {
-  font-size: clamp(20px, 3.4vh, 30px);
-  line-height: 1.08;
+  font:
+    400 clamp(20px, 3.4vh, 30px) / 1.08 Dela,
+    Impact;
+  text-wrap: balance;
 }
 :is(#reward, #doors) .pick.pick > span {
   font-size: 16px;
@@ -1783,36 +1862,11 @@ button.setbar:focus-visible {
   padding: 8px 24px 9px 15px;
   clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
-#fuse.panel.panel {
-  padding: 0;
-  align-items: flex-end;
-}
-#fuse > .in.in {
-  width: 100%;
-  zoom: 1;
-  outline: 0;
-  box-shadow: none;
-  background: var(--gold);
-  padding: 54px clamp(18px, 7vw, 130px) max(22px, env(safe-area-inset-bottom));
-  clip-path: polygon(0 38px, 100% 0, 100% 100%, 0 100%);
-}
-#fuse .in > * {
-  zoom: var(--ts, 1);
-}
-#fuse .in svg {
-  background: var(--fc);
-  border: 0;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-}
 @media (max-height: 480px) {
   #cards > .in.in,
   #cards.one > .in.in {
     padding: 22px 22px 10px;
     clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 100%);
-  }
-  #fuse > .in.in {
-    padding: 24px 20px 10px;
-    clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%);
   }
 }
 body[data-still] :is(#reward, #doors, #choice, #came) :is(.in, .pick, .big, .pl),
@@ -1824,9 +1878,6 @@ body[data-still] :is(#reward, #doors, #came)::after {
 /* it is on the page already */
 body:is([data-panel='reward'], [data-panel='doors']) #vit {
   visibility: hidden;
-}
-:is(#doors, #reward) .door.ward {
-  --pc: #ffd9a0 !important;
 }
 /* a page is a page: nothing of the fight shows through where there is no paper */
 body[data-panel='menu'] :is(#floats, #hud, #shore),

@@ -131,7 +131,7 @@ const open = async (save, o = {}) => {
       was = 1e9,
       stuck = 0;
     for (let i = 0; i < 160; i++) {
-      const [dx, dz, pan] = await p.g(([x, z]) => [x - __ets.sim.p.x, z - __ets.sim.p.z, __ets.panel], [x, z]);
+      const [dx, dz, pan] = await p.g(([x, z]) => [x - __ets.sim.p.x, z - __ets.sim.p.z, __ets.at], [x, z]);
       // people wander about, and may be standing in the way: go round
       const d = Math.hypot(dx, dz);
       stuck = d > was - 0.05 ? stuck + 1 : Math.max(0, stuck - 1);

@@ -107,6 +107,7 @@ export function overScreens(H) {
     name: (a) => (a.who ? nameOf(a.who) : 'The tide takes you back'),
     sub: (t, a) => a.sub,
     field: 'ink',
+    leaf: 'slim',
     hold: 1,
     stay: 1,
     view: () => over(Q.who, Q.pell),
@@ -143,6 +144,7 @@ export function overScreens(H) {
   const ending = {
     name: (a) => a.title,
     sub: (t, a) => a.sub || '',
+    leaf: 'slim',
     world: true,
     hold: 1,
     stay: 1,
@@ -167,6 +169,8 @@ export function overScreens(H) {
     name: (a) => a.name,
     sub: (t, a) => a.sub || '',
     esc: 'Go on',
+    // when there is not much to say, you have more of the page than the words do
+    leaf: (t, a) => (t !== 'rest' && !(a.people || []).length && !(a.news || []).length && !a.marks ? 'slim' : 'half'),
     world: (t, a) => !!a.world,
     field: (t, a) => a.field || 'gold',
     hold: 1,

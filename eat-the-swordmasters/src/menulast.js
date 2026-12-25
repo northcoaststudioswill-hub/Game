@@ -110,6 +110,7 @@ export class Last {
           go = m.word('go', a.go ? 'Go up' : 'Leave it there', () => a.done(n, sword), { first: 1, id: 'td-go' }),
           s = a.T.below && m.btn('sword', '', () => ((sword = !sword), draw()), { id: 'td-s', c: 'setalt' });
         L.id = 'td-l';
+        L.style.setProperty('--n', min(MAXTIDE, a.T.best + 1) + 1);
         say.setAttribute('aria-live', 'polite');
         L.append(
           ...Array.from({ length: min(MAXTIDE, a.T.best + 1) + 1 }, (_, i) => {

@@ -38,7 +38,7 @@ const PLAY = async (o) => {
   const t0 = performance.now();
   for (let i = 0; i < (o.max || 4000); i++) {
     if (performance.now() - t0 > (o.ms || 50000))
-      return { seen, end: 'time', at: P.run && [P.run.floor, P.run.room, P.run.door], mode: G.mode, panel: G.panel };
+      return { seen, end: 'time', at: P.run && [P.run.floor, P.run.room, P.run.door], mode: G.mode, panel: G.at };
     const run = P.run,
       p = G.at,
       m = G.mode;
@@ -81,7 +81,7 @@ const PLAY = async (o) => {
     else if (p === 'plcamp') return { seen, end: 'camp' };
     adv(24, null, false);
   }
-  return { seen, end: 'max', mode: G.mode, panel: G.panel };
+  return { seen, end: 'max', mode: G.mode, panel: G.at };
 };
 const b = await launch();
 const go = async (save, o = {}) => {
@@ -90,7 +90,7 @@ const go = async (save, o = {}) => {
   return p;
 };
 const L = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swordmasters.v1')).led.pellrun || null);
-const shut = (p) => p.evaluate(() => [__ets.mode, __ets.panel]);
+const shut = (p) => p.evaluate(() => [__ets.mode, __ets.at]);
 
 if (part('find')) {
   // before Pell has been met a time or two, there is nothing there
@@ -107,7 +107,7 @@ if (part('find')) {
     const title = G.front.modes.some((m) => m.id === 'pell');
     G.home({ from: 'left' });
     adv(120);
-    for (let i = 0; i < 40 && G.panel; i++) (document.querySelector(`#${G.panel} button`).click(), adv(40));
+    for (let i = 0; i < 40 && G.at; i++) (document.querySelector(`#${G.panel} button`).click(), adv(40));
     const open = G.unfold.pace.open.pellrun != null,
       T = G.shore.things.find((t) => t.id === 'pellrun');
     return { title, open, there: !!T, desc: T && T.desc(), verb: T && T.verb(), was: JSON.stringify(localStorage).length };
@@ -126,7 +126,7 @@ if (part('find')) {
     const two = [G.mode, T.desc()];
     T.use();
     adv(120);
-    return { one, two, panel: G.panel, name: document.getElementById('card-t').textContent, on: G.pell.on };
+    return { one, two, panel: G.at, name: document.getElementById('card-t').textContent, on: G.pell.on };
   });
   ok('one knock is only a knock', /light on/.test(knock.one), knock.one);
   ok('three, and it opens', knock.on && knock.panel === 'cards' && knock.name === 'The Weather', knock);
@@ -237,8 +237,8 @@ if (part('badly')) {
     document.getElementById('b-dquit').click();
     const went = pastResults();
     adv(120);
-    for (let i = 0; i < 12 && __ets.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(40));
-    return [__ets.panel, !!__ets.pell.saved, went];
+    for (let i = 0; i < 12 && __ets.at === 'cards'; i++) (document.getElementById('card-b').click(), adv(40));
+    return [__ets.at, !!__ets.pell.saved, went];
   });
   ok('and going home from there is the end of that climb', home[0] === 'plcamp' && !home[1] && home[2], home);
   const s = await L(q);
@@ -274,26 +274,26 @@ if (part('leave')) {
       Object.assign(P.run, { floor: f, room: r, door, fell: 0 });
       P.floorOr();
       adv(60, null, false);
-      const was = [G.mode, G.panel, G.sim.enemies.length > 0];
+      const was = [G.mode, G.at, G.sim.enemies.length > 0];
       G.toTitle();
       adv(90, null, false);
       const t = G.mode;
       G.front.modes.find((m) => m.id === 'pell').go();
       adv(120, null, false);
-      for (let i = 0; i < 12 && G.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(40, null, false));
+      for (let i = 0; i < 12 && G.at === 'cards'; i++) (document.getElementById('card-b').click(), adv(40, null, false));
       const on = document.querySelector('[data-pl=on]');
       if (!on) {
-        out.push([f, r, door, 'no way on', G.panel, t]);
+        out.push([f, r, door, 'no way on', G.at, t]);
         P.set();
         adv(60);
         continue;
       }
       on.click();
       adv(90, null, false);
-      const now = [G.mode, G.panel, G.sim.enemies.length > 0];
+      const now = [G.mode, G.at, G.sim.enemies.length > 0];
       if (now.join() !== was.join() || P.run.floor !== f || P.run.room !== r)
         out.push([f, r, door, was, now, P.run.floor, P.run.room]);
-      if (G.panel) (G.panel === 'cards' && document.getElementById('card-b').click(), adv(30, null, false));
+      if (G.at) (G.at === 'cards' && document.getElementById('card-b').click(), adv(30, null, false));
     }
     return out;
   });
@@ -308,10 +308,10 @@ if (part('leave')) {
       try {
         G.pell.enter('x');
         adv(100, null, false);
-        for (let i = 0; i < 30 && G.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(40, null, false));
+        for (let i = 0; i < 30 && G.at === 'cards'; i++) (document.getElementById('card-b').click(), adv(40, null, false));
         const b = document.querySelector('[data-pl=on]') || document.querySelector('[data-pl=up]');
         if (b) (b.click(), adv(120, null, false));
-        return [G.mode, G.panel, !!(G.pell.run && G.pell.run.seats)];
+        return [G.mode, G.at, !!(G.pell.run && G.pell.run.seats)];
       } catch (e) {
         return String(e.stack).slice(0, 300);
       }
@@ -330,8 +330,8 @@ if (part('home')) {
       out = {};
     P.enter('x');
     adv(100);
-    for (let i = 0; i < 20 && G.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(60));
-    out.camp = G.panel;
+    for (let i = 0; i < 20 && G.at === 'cards'; i++) (document.getElementById('card-b').click(), adv(60));
+    out.camp = G.at;
     $('[data-pl=basket]').click();
     adv(4);
     let n = 0;
@@ -357,21 +357,21 @@ if (part('home')) {
     adv(4);
     $('[data-page=weather]').click();
     adv(60);
-    out.told = [G.panel, document.getElementById('card-t').textContent];
-    for (let i = 0; i < 20 && G.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(60));
-    out.again = G.panel;
+    out.told = [G.at, document.getElementById('card-t').textContent];
+    for (let i = 0; i < 20 && G.at === 'cards'; i++) (document.getElementById('card-b').click(), adv(60));
+    out.again = G.at;
     $('[data-pl=post]').click();
     adv(4);
     $('[data-post=reed]').click();
     adv(90, null, false);
-    out.post = [G.mode, G.panel, G.sim.enemies[0] && G.sim.enemies[0].k];
+    out.post = [G.mode, G.at, G.sim.enemies[0] && G.sim.enemies[0].k];
     G.endIntro();
     adv(30, null, false);
     G.sim.enemies[0].hp = 1;
     G.sim.p.inv = 9;
     G.sim.hurt(G.sim.enemies[0], 50, 0, 0, 'tech');
     adv(300, null, false);
-    out.home = G.panel;
+    out.home = G.at;
     out.n = P.L.n;
     $('[data-pl=up]').click();
     adv(90, null, false);
@@ -403,7 +403,7 @@ if (part('again')) {
     G.ring.set({ has: { ...G.ring.g.has, ring: 1, book: 1, trials: 1, album: 1 } });
     P.enter('x');
     adv(100, null, false);
-    for (let i = 0; i < 20 && G.panel === 'cards'; i++) (document.getElementById('card-b').click(), adv(60, null, false));
+    for (let i = 0; i < 20 && G.at === 'cards'; i++) (document.getElementById('card-b').click(), adv(60, null, false));
     P.set();
     adv(60, null, false);
     P.run.room = 3;
@@ -419,22 +419,22 @@ if (part('again')) {
     adv(30, null, false);
     window.__etsBot = null;
     const b = document.getElementById('ch-see');
-    out.mode = [G.mode, G.panel, !!b && !b.hidden];
+    out.mode = [G.mode, G.at, !!b && !b.hidden];
     out.last = G.ring.last && [G.ring.last.s.p.pell != null, G.ring.last.s.a[0]];
     G.ring.peek();
     adv(60, null, false);
     out.peek = [!!G.ring.on, !!G.you.isPell, G.sim !== P.sim, !!G.sim.pellrun];
     adv(500, null, false);
-    out.back = [!!G.ring.on, G.mode, G.panel, G.sim === P.sim, !!G.you.isPell];
+    out.back = [!!G.ring.on, G.mode, G.at, G.sim === P.sim, !!G.you.isPell];
     if (G.ring.on)
-      (G.ring.show.leave(), adv(20, null, false), (out.back = [!!G.ring.on, G.mode, G.panel, G.sim === P.sim, !!G.you.isPell]));
+      (G.ring.show.leave(), adv(20, null, false), (out.back = [!!G.ring.on, G.mode, G.at, G.sim === P.sim, !!G.you.isPell]));
     document.getElementById('ch-sp').click();
     adv(120, null, false);
-    out.on = [G.panel, P.run.spared.length];
+    out.on = [G.at, P.run.spared.length];
     out.book = G.ring.book.recent.length;
     P.back('left');
     adv(90, null, false);
-    for (let j = 0; j < 20 && G.panel === 'cards'; j++) (document.getElementById('card-b').click(), adv(60, null, false));
+    for (let j = 0; j < 20 && G.at === 'cards'; j++) (document.getElementById('card-b').click(), adv(60, null, false));
     P.out();
     adv(120, null, false);
     // and from the book, on the shore, when you are somebody else

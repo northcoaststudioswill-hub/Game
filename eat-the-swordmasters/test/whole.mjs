@@ -226,7 +226,7 @@ function live(cfg) {
     came: () => (click($('#cm-go')), click($('#cm-go'))),
     tides: () => (vis('#td-l button').length && R() < 0.6 && click(vis('#td-l button').pop()), click($('#td-go'))),
     pack: () => click($('#pk-go')),
-    road: () => pick(vis('#rm-l .way:not(.no)')) || pick(vis('#road button')),
+    road: () => pick(vis('#rm-l .way:not(.no)')),
     shask: () => pick(vis('#sa-o button')),
     talk: () => {
       const O = vis('#talk-o button');
@@ -240,16 +240,14 @@ function live(cfg) {
     results: () => (same < 1 && R() < 0.4 ? (G.menu.turn(1), 1) : click($('#b-on')) || click(vis('#mn-b .word')[0]) || (G.menu.turn(1), 1)),
     // the ring: a trial or two, a duel, and out again. Not the one for two people
     rg: () => {
-      const back = vis('#rg .x')[0];
-      if (ringT > L.T - 60 || same > 14) return ((ringT = 0), click(back));
-      const tab = vis('#rg [data-tab]').filter((b) => b.dataset.tab !== 'two');
-      // practice never ends, so it is not where most of an evening goes
-      if (same < 2 && tab.length) return click(tab.find((b) => b.dataset.tab === ['trials', 'trials', 'trials', 'table', 'duel', 'drill'][(R() * 6) | 0]) || tab[0]);
-      const go1 = vis('#rg .rf .btn')[0];
+      if (ringT > L.T - 60 || same > 14) return ((ringT = 0), G.menu.back(), 1);
+      const tab = vis('#mn-tabs [data-tab]').filter((b) => b.dataset.tab !== 'two');
+      if (same < 2 && tab.length) return click(tab.find((b) => b.dataset.tab === ['trials', 'trials', 'trials', 'table', 'duel'][(R() * 5) | 0]) || tab[0]);
+      const go1 = vis('#rg #rg-go')[0];
       if (same > 4 && go1) return ((ringT = L.T), note('ring', $('#rg [aria-pressed=true]')?.textContent || 'a fight'), click(go1));
-      return pick(vis('#rg .rb button')) || click(go1 || back);
+      return pick(vis('#rg button').filter((b) => b !== go1)) || click(go1) || (G.menu.back(), 1);
     },
-    bk: () => click(vis('#bk .x')[0] || vis('#bk button').pop()),
+    bk: () => (G.menu.back(), 1),
     ph: () => (G.ring.album.close(), 1),
   }; // prettier-ignore
   // any page of the menus that is not above: read it, try something on it, and go back. A question over the top of one gets an answer

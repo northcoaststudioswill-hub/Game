@@ -133,7 +133,16 @@ export function larder(menu, base) {
     name: () => 'The larder',
     sub: () => (at() ? (at().sub ? at().sub() : '') : 'Everybody you have met is in here somewhere'),
     field: () => (at() ? at().field || 'sea' : 'sun'),
-    leaf: () => (at() ? (at().leaf ? at().leaf() : 'half') : innerHeight < 480 && innerWidth > innerHeight ? 'wide' : 'half'),
+    leaf: () =>
+      at()
+        ? at().leaf
+          ? at().leaf()
+          : Object.keys(c.led().m).length < 3
+            ? 'slim'
+            : 'half'
+        : innerHeight < 480 && innerWidth > innerHeight
+          ? 'wide'
+          : 'slim', // somebody who has met hardly anybody has a short list
     // the home page has no tabs. Every page behind it has all of them, so that a shoulder button goes from one to the next
     tabs: () => (menu.top.tab && menu.top.tab !== 'home' ? L().map((p) => ({ id: p.id, name: p.name })) : []),
     body(box, tab, arg, m) {

@@ -228,6 +228,7 @@ export function stairScreen(H) {
         }).reverse(),
       );
       const G = el('div', 'heldst');
+      G.style.setProperty('--n', D0.F.length);
       G.append(L, say);
       box.append(G);
       pick(sel);

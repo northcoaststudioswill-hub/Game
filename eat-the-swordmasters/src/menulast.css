@@ -1,10 +1,13 @@
 /* the pages in menulast.js, the coast's map, the ring's and Pell's, and whatever is said over the shore and the fight. All of it is .last something, or has a name of its own */
-.lastask .word {
-  max-width: 100%;
-}
 .lastask {
-  gap: 8px;
-  padding-top: 4px;
+  gap: 14px;
+  padding-top: 6px;
+}
+.lastask .word {
+  font-size: clamp(27px, 7.2vh, 72px);
+}
+.lastask .word small {
+  font-size: clamp(15px, 2.3vh, 20px);
 }
 /* what there is to press stays where the thumb is, however much there is above it */
 .laststay.laststay {
@@ -38,7 +41,8 @@
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  min-height: 44px;
+  /* as tall as there is room for */
+  min-height: clamp(44px, (100vh - 200px) / var(--n) - 3px, 66px);
   font-weight: 700;
   font-size: 17px;
   line-height: 1.1;
@@ -86,6 +90,9 @@
     400 clamp(24px, 4.4vh, 38px) / 1.06 Dela,
     Impact;
   text-wrap: balance;
+}
+.lastsay .word {
+  font-size: clamp(24px, 4.6vh, 42px);
 }
 #mn-b .lastsay p:not(.mnote) {
   font-size: 19px;
@@ -601,7 +608,6 @@
 }
 #came > .in.in {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto 1fr;
   align-content: start;
   gap: 14px;
 }
@@ -621,9 +627,9 @@
   gap: 12px;
 }
 #came .pl {
-  font-size: 18px;
+  font-size: clamp(18px, 3vh, 26px);
   font-weight: 600;
-  line-height: 1.38;
+  line-height: 1.34;
   text-wrap: pretty;
   animation: pl 0.3s both cubic-bezier(0.2, 1.3, 0.5, 1);
 }
@@ -633,13 +639,13 @@
 #came .pl b {
   display: block;
   font:
-    400 clamp(20px, 3.2vh, 28px) / 1.12 Dela,
+    400 clamp(21px, 4vh, 36px) / 1.12 Dela,
     Impact;
-  margin: 2px 0 4px;
+  margin: 2px 0 6px;
 }
 #came .pl small {
   display: block;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
 }
 #came .pl.say {
@@ -675,7 +681,7 @@
   color: var(--cream);
 }
 #cm-go {
-  align-self: end;
+  align-self: start;
   justify-self: start;
   position: sticky;
   bottom: 0;
@@ -758,6 +764,9 @@
   #came > .in.in {
     gap: 9px;
   }
+  #came .pl b {
+    font-size: 19px;
+  }
   #cm-t {
     font-size: 30px;
     padding-bottom: 8px;
@@ -775,9 +784,6 @@
   }
   #came .pl:is(.met, .want, .find, .best) {
     padding: 8px 28px 10px 14px;
-  }
-  #came .pl b {
-    font-size: 19px;
   }
   #cm-go {
     min-height: 48px;
@@ -936,9 +942,116 @@
 #duo .dh1 :is(i, u) {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%);
 }
-/* two that have become one: they come in from either side, and what is left is under both */
+/* two that have become one: they come in from either side of the cut, and what is left is under both */
+#fuse.panel.panel {
+  padding: 0;
+  align-items: flex-end;
+  pointer-events: none;
+}
+#fuse > .in.in {
+  --w: clamp(150px, 23vw, 330px);
+  pointer-events: auto;
+  position: relative;
+  width: 100%;
+  zoom: 1;
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  min-height: 37vh;
+  padding: 54px clamp(18px, 7vw, 130px) max(24px, env(safe-area-inset-bottom)) calc(var(--w) + 46px);
+  background: var(--gold);
+  color: var(--ink);
+  clip-path: polygon(0 38px, 100% 0, 100% 100%, 0 100%);
+  animation: lastup 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes lastup {
+  from {
+    translate: 0 40vh;
+  }
+}
+#fuse .in > :not(svg) {
+  zoom: var(--ts, 1);
+}
+#fuse h2 {
+  font-size: clamp(30px, 6.4vh, 64px);
+  text-wrap: balance;
+}
+#fuse p {
+  font-size: 18px;
+  line-height: 1.35;
+  max-width: 48em;
+}
+#fu-of {
+  font-weight: 700;
+}
+#fu-b {
+  justify-self: start;
+  margin-top: 8px;
+  min-height: 50px;
+  padding: 8px 34px 11px 18px;
+  font:
+    400 25px/1.1 Dela,
+    Impact;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+#fu-b:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 -6px 0 var(--cream);
+}
 #fuse .in > svg {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  height: 100%;
+  padding: 34px 40px 12px 26px;
   overflow: hidden;
+  background: var(--fc);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#fuse svg .mis {
+  stroke: #fff;
+  transform: translate(1.8px, 1.5px);
+}
+@media (max-aspect-ratio: 9/10) {
+  #fuse > .in.in {
+    --w: 116px;
+    padding: 46px 16px max(18px, env(safe-area-inset-bottom)) calc(var(--w) + 16px);
+    clip-path: polygon(0 7vw, 100% 0, 100% 100%, 0 100%);
+  }
+  #fuse h2 {
+    font-size: 28px;
+  }
+  #fuse p {
+    font-size: 16px;
+  }
+  #fuse .in > svg {
+    padding: 30px 22px 4px 12px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  }
+}
+@media (max-height: 480px) {
+  #fuse > .in.in {
+    gap: 2px;
+    min-height: 0;
+    padding: 24px 20px 10px calc(var(--w) + 20px);
+    clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%);
+  }
+  #fuse h2 {
+    font-size: 25px;
+  }
+  #fuse p {
+    font-size: 15px;
+  }
+  #fu-b {
+    min-height: 44px;
+    font-size: 19px;
+    margin-top: 2px;
+  }
 }
 #fuse svg g:first-child {
   animation: lasta 0.42s 0.1s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;

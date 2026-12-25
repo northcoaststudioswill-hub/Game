@@ -319,7 +319,8 @@ body:not([data-big]) .heldgrid .heldwords .word {
   align-items: start;
 }
 .heldst .mrow {
-  min-height: 44px;
+  /* as tall as there is room for: a short stair is not a short list */
+  min-height: clamp(44px, (100vh - 180px) / var(--n), 78px);
   margin: 0 0 0 -12px;
   padding: 4px 10px 5px 12px;
 }
@@ -483,6 +484,7 @@ body:not([data-big]) .heldgrid .heldwords .word {
     align-content: start;
   }
   .heldst .mrow {
+    min-height: 44px;
     scroll-margin-top: calc(28vh / var(--ts, 1));
   }
 }
@@ -1046,5 +1048,69 @@ body[data-still] #menu .heldin {
   }
   .heldnums {
     order: -1;
+  }
+}
+/* where there is room for it, it is given some */
+@media (min-height: 640px) and (min-aspect-ratio: 9/10) {
+  body:not([data-big]) .heldfloor {
+    gap: 14px;
+  }
+  body:not([data-big]) .heldfloor > b {
+    font-size: 32px;
+  }
+  body:not([data-big]) #mn-b .heldfloor p {
+    font-size: 18px;
+  }
+  body:not([data-big]) .heldrooms {
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  }
+  body:not([data-big]) .heldrooms li {
+    padding: 13px 4px 11px;
+    gap: 5px;
+  }
+  body:not([data-big]) .heldrooms svg {
+    width: 42px;
+    height: 42px;
+  }
+  body:not([data-big]) .heldrooms li > b {
+    line-height: 42px;
+    font-size: 27px;
+  }
+  body:not([data-big]) .heldwho {
+    gap: 12px 14px;
+  }
+  body:not([data-big]) .heldwho > div {
+    grid-template-columns: 46px minmax(0, 1fr);
+    font-size: 16.5px;
+  }
+  body:not([data-big]) :is(.heldwho svg, .heldwho b) {
+    width: 46px;
+    height: 46px;
+    line-height: 46px;
+  }
+  body:not([data-big]) #menu[data-leaf='slim'] .heldg .mtile {
+    width: 150px;
+    min-height: 148px;
+    font-size: 16px;
+  }
+  body:not([data-big]) #menu[data-leaf='slim'] .heldg .mtile svg {
+    width: 78px;
+    height: 78px;
+  }
+  body:not([data-big]) #menu[data-leaf='slim'] .heldread {
+    gap: 8px;
+    padding-bottom: 18px;
+  }
+  body:not([data-big]) #menu[data-leaf='slim'] .heldread b {
+    font-size: 32px;
+  }
+  body:not([data-big]) #menu[data-leaf='slim'] .heldread p {
+    font-size: 18px;
+  }
+  body:not([data-big]) #menu[data-leaf='slim'] :is(.heldwords, .lardhome) .word {
+    font-size: clamp(28px, 6vh, 60px);
+  }
+  body:not([data-big]) #menu[data-leaf='slim'] .heldstrip {
+    max-width: 100%;
   }
 }

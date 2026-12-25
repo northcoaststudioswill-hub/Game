@@ -57,7 +57,7 @@ if (part('before')) {
     o.dead = G.depths.know.st;
     G.shore.leave('up');
     fwd(60);
-    o.panel = G.panel;
+    o.panel = G.at;
     o.after = G.run && G.run.after;
     o.tide = G.run && G.run.tide;
     G.goto(1, 1);
@@ -145,7 +145,7 @@ if (part('down')) {
       const c = { cards: '#card-b', meet: '#mt-o button', dead: '#b-retry' }[G.at];
       look(24);
       if (c) click(c);
-      if (G.panel === 'choice') {
+      if (G.at === 'choice') {
         if ($$('#ch-eat').disabled) {
           if ($$('#ch-sp').disabled) click('#ch-3');
           else click('#ch-sp');
@@ -190,11 +190,11 @@ if (part('down')) {
     n.use();
     fwd(10);
     const said = $$('#talk-t').textContent;
-    for (let i = 0; i < 6 && G.panel === 'talk'; i++) (G.shore.next(), fwd(40), G.shore.next(), fwd(5));
+    for (let i = 0; i < 6 && G.at === 'talk'; i++) (G.shore.next(), fwd(40), G.shore.next(), fwd(5));
     G.shore.leave('up');
     fwd(5);
-    const ask = G.panel;
-    G.shore.askBack && G.panel === 'shask' && $$('#sa-o').children[1].click();
+    const ask = G.at;
+    G.shore.askBack && G.at === 'shask' && $$('#sa-o').children[1].click();
     fwd(5);
     return {
       mode: G.mode,
@@ -204,7 +204,7 @@ if (part('down')) {
       freed: T.freed,
       said,
       ask,
-      panel: G.panel,
+      panel: G.at,
       ends: G.store.get().ends,
       sword: !$$('#td-s').hidden,
       bare: G.sim.bare,
@@ -268,8 +268,8 @@ if (part('rooms')) {
       until = (f, n = 9000) => {
         while (n-- > 0 && !f()) {
           if (G.mode === 'fight') G.sim.p.hp = Math.max(G.sim.p.hp, 60);
-          if (G.panel === 'minfo') G.endIntro();
-          if (G.panel === 'cards') $$('#card-b').click();
+          if (G.at === 'minfo') G.endIntro();
+          if (G.at === 'cards') $$('#card-b').click();
           adv(1, null, false);
         }
         return n > 0;
@@ -277,20 +277,20 @@ if (part('rooms')) {
     let f = 0;
     for (const d of ['hold', 'ward', 'stake', 'dark', 'chase', 'feast', 'hunt', 'whet', 'elite']) {
       go(f++ % 4, 1, d);
-      if (G.panel === 'meet') {
+      if (G.at === 'meet') {
         fwd(30);
         $$('#mt-o button:last-child').click();
         fwd(60);
       }
       const room = G.run.room;
-      if (!until(() => ['reward', 'doors', 'minfo'].includes(G.panel) && G.run.room + (G.panel === 'reward') > room))
-        w.push(d + ' ' + G.mode + ' ' + G.panel);
+      if (!until(() => ['reward', 'doors', 'minfo'].includes(G.at) && G.run.room + (G.at === 'reward') > room))
+        w.push(d + ' ' + G.mode + ' ' + G.at);
     }
     // the masters of a full tide, with company
     for (let i = 0; i < 5; i++) {
       go(i, 3, 'hunt', { help: ['chick', 'hand', 'barnacle'], loaf: 1 });
-      if (G.panel === 'meet') $$('#mt-o button').click();
-      if (!until(() => G.panel === 'choice', 60 * 200)) w.push(seats[i] + ' ' + G.mode + ' ' + G.panel);
+      if (G.at === 'meet') $$('#mt-o button').click();
+      if (!until(() => G.at === 'choice', 60 * 200)) w.push(seats[i] + ' ' + G.mode + ' ' + G.at);
     }
     return w;
   });
@@ -319,7 +319,7 @@ if (part('rooms')) {
         fwd(40);
         const L = [...document.querySelectorAll('#mt-o button')];
         const had = G.store.get().led.tide.met?.[id]?.n || 0;
-        if (G.panel !== 'meet' || L.length < 2) w.push(id + n);
+        if (G.at !== 'meet' || L.length < 2) w.push(id + n);
         L[n % L.length].click();
         fwd(40);
         if (G.store.get().led.tide.met[id].n !== had + 1) w.push(id + n + ' forgotten');
@@ -338,11 +338,11 @@ if (part('rooms')) {
       fwd(80);
       G.shore.leave('up');
       fwd(5);
-      if (G.panel === 'shask') $$('#sa-o').children[1].click();
-      const small = [...$$('#tides').querySelectorAll('button')].filter(
+      if (G.at === 'shask') $$('#sa-o').children[1].click();
+      const small = [...$$('#mn-b').querySelectorAll('button')].filter(
         (b) => !b.hidden && b.offsetParent && b.getBoundingClientRect().height < 43.5,
       ).length;
-      out.push(G.panel, small, $$('#tides .in').getBoundingClientRect().right <= innerWidth);
+      out.push(G.at, small, $$('#td-l').getBoundingClientRect().right <= innerWidth);
     }
     return out;
   });

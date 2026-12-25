@@ -71,25 +71,9 @@ export function both(a, b) {
 const CSS = `
 .kin{display:block;font-size:14px!important;line-height:1.35;margin-top:auto!important;padding-top:7px;border-top:2px dashed color-mix(in srgb,var(--ink) 38%,transparent)}
 .kin b{display:inline!important;font:700 14px/1.35 Familjen,system-ui,sans-serif!important}
-.pick.fuses{background:#fff;box-shadow:inset 0 0 0 5px var(--gold),inset 0 0 0 7px var(--ink),7px 7px 0 var(--ink)}
-.pick.fuses .kin{border:0;background:var(--gold);padding:7px 9px;margin:auto 8px 0!important}
-.pick.fuses .kin i{display:block;font-style:normal;margin-top:2px}
-#reward .in.duo #rw{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px}
-#rw-s{color:var(--cream);font-size:16px;margin-top:-14px}
-#fuse{align-items:flex-end;justify-content:center;pointer-events:none}#fuse .in{pointer-events:auto;position:relative;background:var(--cream);width:min(680px,100%);padding:20px 26px 20px;display:grid;grid-template-columns:108px 1fr;column-gap:22px;row-gap:5px;align-items:center;box-shadow:inset 0 0 0 5px var(--gold),inset 0 0 0 8px var(--ink),8px 8px 0 var(--ink);animation:deal .4s cubic-bezier(.2,1.3,.4,1) both}
-#fuse svg{width:108px;height:108px;grid-row:1/5;fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;background:radial-gradient(circle,#fff4dc 2.1px,transparent 2.6px) 0 0/7px 7px,var(--fc);border:4px solid var(--ink);animation:fz .5s .1s cubic-bezier(.2,1.6,.4,1) both}
-#fuse svg .mis{stroke:#fff;transform:translate(1.8px,1.5px)}#fuse h2{font-size:clamp(26px,4vw,40px)}#fuse p{font-size:17px}#fuse .btn{justify-self:start;margin-top:8px;min-height:44px}
-@keyframes fz{from{transform:scale(.2) rotate(-25deg)}}
-.dots{display:flex;gap:5px;margin:0 8px}.dots i{width:13px;height:13px;border:3px solid var(--ink);border-radius:50%}.dots i.on{background:var(--gold)}
-#bl-g{grid-template-columns:repeat(3,minmax(0,1fr))}#blades{overflow:auto}#blades .in{margin:auto}.bw{display:flex;flex-direction:column;gap:9px}.bw .blade{flex:1;width:100%}.blade .teach{font-size:14px;margin-top:auto;padding-top:6px}
-.formb{min-height:44px;background:var(--cream);box-shadow:inset 0 0 0 3px var(--ink);padding:7px 12px;font-weight:700;font-size:15px}.formb[aria-pressed=true]{background:var(--gold)}
-.bw:nth-child(3n+2) .pick{--pc:#ffd36b;--ac:#ff5fa8}.bw:nth-child(3n) .pick{--pc:#ff9f86;--ac:#fff4dc}.blade.pick.pick{gap:5px;animation:none;min-height:0}
-@media(min-width:761px){#blades h2{font-size:38px}#blades .in{gap:14px}.blade.pick svg,.blade.pick:nth-child(n) svg{height:58px;padding:5px 0}.blade.pick.pick>span{font-size:15px;line-height:1.35}}
-@media(max-width:760px){#bl-g{grid-template-columns:1fr}.kin,.dots{grid-column:2}.pick svg,.pick:nth-child(n) svg{grid-row:1/6}.kin{margin-top:2px!important}.dots{margin:0 6px}#fuse{padding:12px}#fuse .in{grid-template-columns:76px 1fr;padding:16px 18px;column-gap:14px}#fuse svg{width:76px;height:76px}#fuse p{font-size:16px}#reward .in{max-height:100%;overflow:auto;touch-action:pan-y;padding:0 8px 8px 0}body[data-panel=reward] #hud,body[data-panel=blades] #hud{opacity:0}}
-@media(max-width:559px){#reward .in.duo #rw{grid-template-columns:1fr}}
-@media(max-height:480px){body[data-panel=reward] #hud,body[data-panel=blades] #hud{opacity:0}#rw-s{margin-top:-6px}.kin{padding-top:4px}#fuse{padding:8px}#fuse .in{padding:12px 18px;grid-template-columns:76px 1fr auto}#fuse svg{width:70px;height:70px}#fuse .btn{grid-column:3;grid-row:1/5;margin:0}#fuse p{font-size:15px;line-height:1.3}#reward{padding:10px 18px}#reward h2{font-size:26px}}
-@media(max-height:480px) and (min-width:560px){#rw{grid-template-columns:repeat(3,minmax(0,1fr))}#reward .pick{display:flex;flex-direction:column;padding:8px 6px 10px}#reward .pick svg,#reward .pick:nth-child(n) svg{width:100%;height:40px;min-height:0;padding:4px 0;border-right:0;border-bottom:3px solid var(--ink)}#reward .pick b{font-size:16px}#reward .pick>span{font-size:13.5px;line-height:1.28}.kin,.kin b{font-size:13px!important;line-height:1.25!important}.sty{display:none}.pick.fuses .kin{padding:4px 7px}#bl-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){#fuse .in,#fuse svg{animation:none}}`;
+@media(max-width:760px){.kin{grid-column:2}.kin{margin-top:2px!important}body[data-panel=reward] #hud{opacity:0}}
+@media(max-height:480px){body[data-panel=reward] #hud{opacity:0}.kin{padding-top:4px}}
+@media(max-height:480px) and (min-width:560px){.kin,.kin b{font-size:13px!important;line-height:1.25!important}}`;
 export function init(h) {
   H = h;
   const st = el('style');
@@ -150,14 +134,6 @@ export function reveal(f, then) {
 // shows any number of them, one after another
 export const reveals = (L, then) => (L.length ? H.fused(L[0], () => reveals(L.slice(1), then)) : then());
 
-const dots = (lv) => {
-  const d = el('div', 'dots');
-  d.setAttribute('role', 'img');
-  d.setAttribute('aria-label', `${lv} of 3 learned`);
-  for (let i = 0; i < 3; i++) d.append(el('i', i < lv ? 'on' : ''));
-  return d;
-};
-// under a sword on the card you pick it from. Returns the card in a wrapper, with a choice of form once it has two
 // between the first form of a sword and the second
 export function turnForm(k) {
   const m = structuredClone(H.led().mast || {});
@@ -165,18 +141,6 @@ export function turnForm(k) {
   H.setLed({ mast: m });
   H.play('ui');
   H.armed(k);
-}
-function formB(k) {
-  const b = el('button', 'formb'),
-    f = () => {
-      const q = F.mastery(H.led().mast, k);
-      b.setAttribute('aria-pressed', String(!!q.form));
-      b.textContent = q.form ? `Second form: ${q.second.name}` : 'First form';
-      b.title = q.second.desc;
-    };
-  b.onclick = () => (turnForm(k), f());
-  f();
-  return b;
 }
 const row = (name, desc, c, col) => {
   const d = el('div', c);

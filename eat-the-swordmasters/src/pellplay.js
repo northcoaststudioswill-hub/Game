@@ -44,7 +44,6 @@ body[data-pellrun=tut] #hp{visibility:hidden}
 #plhint{position:absolute;left:50%;top:15%;transform:translate(-50%,-10px);background:var(--cream);padding:6px 16px 8px;font-weight:700;font-size:17px;box-shadow:inset 0 0 0 3px var(--ink);opacity:0;transition:.3s;width:max-content;max-width:min(88vw,560px);text-align:center}#plhint.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:760px){#plb{width:40px;height:40px}}
 .pick.pl em{background:var(--ink);color:var(--cream);width:max-content;max-width:100%}.pick .kin{display:block;font-size:13px;font-weight:700;margin-top:4px}
-.door.pl_stairs,.door.pl_stone,.door.pl_line,.door.pl_box,.door.pl_knock,.door.pl_basket{background:var(--cream)}.door.pl_stairs{--pc:#7fe0cf!important;--ac:#0f8f92}.door.pl_crowd{background:var(--cream);--pc:#5b2a9d!important;--ac:#ff5fa8}.door.pl_crowd svg{stroke:#fff4dc}.door.pl_stone{--pc:#c9c4ff!important;--ac:#7a68f0}.door.pl_line{--pc:#bfe8f2!important;--ac:#fff}.door.pl_box{--pc:#ffb596!important;--ac:#ff5a3c}.door.pl_knock{--pc:#ffc400!important;--ac:#ff5fa8}.door.pl_basket{--pc:#c8f03c!important;--ac:#0f8f92}
 `;
 export const GLYPHS = {
   pl_stairs: 'M6 42h9v-9h9v-9h9v-9h9V6',

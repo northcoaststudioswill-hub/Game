@@ -108,32 +108,16 @@ function afloat(k, n, x, z) {
       k.add(orb(8, 6), P.edge, { p: [x - 1.95, 0.24, z + s * 0.28], s: [0.34, 0.07, 0.24], r: [0, s * -0.7, 0.3] });
     k.add(orb(6, 5), INK, { p: [x + 1.28, 0.08, z + 0.52], s: 0.08, glow: 1 });
   } else {
-    k.add(poly3(x, z), P.floor);
-    k.add(cyl(0.7, 1, 6), P.edge, { p: [x - 0.55, 0.2, z - 0.1], s: [0.07, 2.1, 0.07] });
-    k.add(
-      poly([
-        [0, 0],
-        [1.25, 0.2],
-        [0.8, 1.1, 0, 1.6],
-      ]),
-      0xfff1d8,
-      { p: [x - 0.52, 0.55, z - 0.1], glow: 1 },
-    );
-    k.add(
-      poly([
-        [0, 1.6],
-        [0.8, 1.1, 1.25, 0.2],
-        [0, 0],
-      ]),
-      P.prop2,
-      { p: [x - 0.52, 0.55, z - 0.13], glow: 1 },
-    );
+    // cut like the paper is, and going the same way as you
+    k.add(hull(), P.edge, { p: [x, -0.32, z], s: [1.05, 0.62, 1.05] });
+    k.add(hull(), P.floor, { p: [x, 0.3, z], s: [1.12, 0.12, 1.14] });
+    k.add(cyl(0.7, 1, 6), P.edge, { p: [x - 0.75, 0.3, z - 0.15], s: [0.06, 1.9, 0.06] });
+    k.add(cone(4), 0xfff1d8, { p: [x - 0.42, 0.75, z - 0.15], s: [0.5, 1.3, 0.04], glow: 1 });
+    k.add(box(), P.prop2, { p: [x - 0.75, 2.12, z - 0.15], s: [0.4, 0.2, 0.03], glow: 1 });
   }
 }
-const poly3 = (x, z) => {
-  const g = new THREE.ExtrudeGeometry(new THREE.Shape([[-1.2, 0.34], [1.3, 0.52], [0.95, -0.3], [-0.85, -0.3]].map((p) => new THREE.Vector2(...p))), { depth: 0.95, bevelEnabled: false }); // prettier-ignore
-  return g.translate(x, 0, z - 0.5);
-};
+let H0;
+const hull = () => (H0 = H0 || new THREE.ExtrudeGeometry(new THREE.Shape([[-1.2, -0.42], [0.6, -0.48], [1.5, 0], [0.6, 0.48], [-1.2, 0.42]].map((p) => new THREE.Vector2(...p))), { depth: 1, bevelEnabled: false }).rotateX(-PI / 2)); // prettier-ignore
 // ------------------------------------------------------------ all of it
 // J: the journey. o: { still(), met(k): do you know them, blade, path(kind): a picture for a sort of place }
 export function coast3(g, stand, J, o) {
@@ -205,7 +189,7 @@ export function coast3(g, stand, J, o) {
   sea.renderOrder = 1;
   T.add(bed, sea);
   const dash = new Kit();
-  for (let i = 0; i < 70; i++) dash.add(box(), i % 3 ? 0x7fb6ff : 0xffffff, { p: [X0 + ((i * 7.37) % (X1 - X0)), 0.02, 2.9 + ((i * 2.31) % 11)], s: [0.6 + (i % 4) * 0.35, 0.012, 0.05], glow: 1 }); // prettier-ignore
+  for (let i = 0; i < 70; i++) dash.add(box(), i % 3 ? 0x7fb6ff : 0xffffff, { p: [X0 + ((i * 7.37) % (X1 - X0)), 0.02, 2.9 + ((i * 2.31) % 11)], s: [0.6 + (i % 4) * 0.35, 0.012, 0.05], haze: -9 }); // prettier-ignore
   const lines = dash.flat();
   lines.renderOrder = 2;
   T.add(lines);
@@ -376,7 +360,7 @@ export function coast3(g, stand, J, o) {
               lie = Math.atan2(r[1] - p[1], hypot(r[0] - p[0], r[2] - p[2]));
             if (abs(lie) > 1.2) continue; // up the face of it
             const l = all || e.way === 'path' ? ((len - 1.3) / n) * 1.12 : e.way === 'raft' ? 0.36 : 0.15;
-            f.add(box(), c, { p: [p[0], p[1] + y, p[2]], s: [l, 0.03, w], r: [0, turn, lie], glow: 1 });
+            f.add(box(), c, { p: [p[0], p[1] + y, p[2]], s: [l, 0.03, w], r: [0, turn, lie], haze: -9 });
           }
         };
       if (go) put(0.34, 0, GOLD, 1);
@@ -458,9 +442,9 @@ export function coast3(g, stand, J, o) {
       seaX = go(seaX, J0.sea, 1.6);
       it.position.set(seaX * S - 1.15, lv + (still ? 0 : 0.12 * sin(t * 0.9)) - 0.1, 0);
       for (const e of eyes) {
-        const z = 0.7 + e.s * 1.15,
+        const z = -0.75 + e.s * 1.2,
           [x, y] = curl(z, 2);
-        e.position.set(x + 0.1, y + 0.55, z);
+        e.position.set(x + 0.15, y + 0.95, z);
         e.scale.set(1, (t + 1) % 5.3 < 0.13 && !still ? 0.08 : 1, 1);
         e.p.position.set(0, 0.06 * sin(t * 0.7), 0.1 * sin(t * 0.31));
       }
