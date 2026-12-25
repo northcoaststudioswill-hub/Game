@@ -63,6 +63,8 @@ ORDER = [
     'menu.js',       # the tabbed pause menu: where you are, journal, log, settings, accessibility
     'hud.js',        # context buttons with icons, the resting goal, the way-marker, first-time hints
     'story.js',      # the prologue: what happens, in order, and what sets it off
+    'cottage.js',    # Chapter 5: the inside of the Hale cottage; door flames, pots and goats for the evening before
+    'below.js',      # Chapter 5, The Road Below: home, where nobody can remember her name
     'builder.js',
     'arena.js',      # the studio's fight mode: Wren against anything that fights, slowed, logged, seen from any side
     'studio.js',     # the studio: every character, animal and enemy with sliders; an animator; the maps with pins; requests to Claude    # the character builder: one of the cast on a turntable, their moves, their look, saved to the game

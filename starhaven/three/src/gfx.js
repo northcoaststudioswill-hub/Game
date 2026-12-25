@@ -307,6 +307,9 @@
   G.HOURS = {
     tide: { top: '#4a8ad0', mid: '#f0c8b0', low: '#ffd8a0', fog: '#f8dcc0', near: 60, far: 420, key: '#ffd8a8', ki: 1.75, kp: [-50, 26, 20], hemiTop: '#dcecff', hemiLow: '#c8a888', hi: 1.3, stars: 0.0, rim: '#ffd0a0' },
     dusk: { top: '#4a5ac0', mid: '#e0a8c8', low: '#ffc890', fog: '#f0c8b8', near: 30, far: 150, key: '#ffd0a0', ki: 1.65, kp: [-40, 18, 30], hemiTop: '#e4dcff', hemiLow: '#b08898', hi: 1.28, stars: 0.25, rim: '#ffc8a0' },
+    gloam: { top: '#34409a', mid: '#b890c0', low: '#f0a890', fog: '#c0a0b8', near: 27, far: 138, key: '#ffc8a8', ki: 1.35, kp: [-46, 14, 26], hemiTop: '#c8c4f4', hemiLow: '#80688c', hi: 1.18, stars: 0.5, rim: '#ffb8a0' },   // Chapter 5's last evening, going: after dusk
+    lastlight: { top: '#262e7a', mid: '#7a70b0', low: '#c88aa0', fog: '#8a7ca8', near: 24, far: 128, key: '#e8c8e0', ki: 1.15, kp: [-30, 30, 20], hemiTop: '#b0b4f0', hemiLow: '#5c5080', hi: 1.1, stars: 0.8, rim: '#d8b0d8' },
+    hearth: { top: '#0a0818', mid: '#1a1430', low: '#3a2838', fog: '#2a1c24', near: 16, far: 70, key: '#ffd8b0', ki: 0.85, kp: [-6, 30, -14], hemiTop: '#d8c0c8', hemiLow: '#6a4838', hi: 1.15, stars: 0, rim: '#ffc890' },   // inside, by the stove
     night: { top: '#1c2460', mid: '#4a5aa8', low: '#9a8ac8', fog: '#5a5a98', near: 22, far: 120, key: '#d0dcff', ki: 1.1, kp: [30, 50, -20], hemiTop: '#a8b8f0', hemiLow: '#4a4878', hi: 1.1, stars: 1, rim: '#b8c8ff' },
     dawnless: { top: '#2a3070', mid: '#7a78b8', low: '#f0c0c0', fog: '#9a90c0', near: 24, far: 130, key: '#fff0d8', ki: 1.35, kp: [60, 30, 0], hemiTop: '#c8d0ff', hemiLow: '#7a6a98', hi: 1.15, stars: 0.7, rim: '#ffe8d0' },
     morning: { top: '#88b0f0', mid: '#ffc8c0', low: '#ffe8b8', fog: '#ffdcd0', near: 40, far: 170, key: '#ffe4c0', ki: 1.7, kp: [60, 16, 10], hemiTop: '#fff0e8', hemiLow: '#d8a0b0', hi: 1.35, stars: 0, rim: '#ffd8b0' },

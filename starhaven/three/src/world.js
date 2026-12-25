@@ -32,7 +32,10 @@
   W.inRoofs = x => x >= 1700 && x < 2000;
   W.inWall = x => x >= 2000 && x < 2300;
   W.inHouse = x => x >= 2300 && x < 2700;
-  W.inTide = x => x >= 3900;   // Chapter 3's open country: the Tide's Bay round Halcyon
+  W.inCot = x => x >= 4700;   // Chapter 5: the inside of the Hale cottage
+  W.COT_AREA = { id: 'cottage', name: 'HOME', sub: 'One room, a stove, a table laid for three', hour: 'hearth' };
+  W.indoors = x => W.inHouse(x) || W.inCot(x);
+  W.inTide = x => x >= 3900 && x < 4700;   // Chapter 3's open country: the Tide's Bay round Halcyon
   W.TIDE_AREA = { id: 'tide', name: 'THE TIDE\'S BAY', sub: 'Halcyon, the Tide House, white stone on the water', hour: 'tide' };
   W.inVault = x => x >= 2700 && x < 3900;   // Chapter 3's Hanging Vault, its floors further east again
   W.VAULT_AREA = { id: 'vault', name: 'THE HANGING VAULT', sub: 'A drowned palace in the clouds', hour: 'starhaven' };   // the Five's house, the common room
@@ -44,7 +47,7 @@
   W.ASH_AREA = { id: 'ashyard', name: 'THE ASH YARD', sub: 'The burned quarter, where the ash gets up and walks', hour: 'ash' };
   W.inUmbra = z => z < -150;  // and the Umbra the other way (it runs from about -460 to -230)
   W.UMBRA_AREA = { id: 'umbra', name: 'THE UMBRA', sub: 'The dark between the stars', hour: 'umbra' };
-  W.areaAt = (x, z) => W.inTide(x) ? W.TIDE_AREA : W.inVault(x) ? W.VAULT_AREA : W.inHouse(x) ? W.HOUSE_AREA : W.inWall(x) ? W.WALL_AREA : W.inRoofs(x) ? W.ROOFS_AREA : W.inLib(x) ? W.LIB_AREA : W.inRing(x) ? W.RING_AREA : W.inAsh(x) ? W.ASH_AREA : W.inStar(x) ? W.STAR_AREA : (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
+  W.areaAt = (x, z) => W.inCot(x) ? W.COT_AREA : W.inTide(x) ? W.TIDE_AREA : W.inVault(x) ? W.VAULT_AREA : W.inHouse(x) ? W.HOUSE_AREA : W.inWall(x) ? W.WALL_AREA : W.inRoofs(x) ? W.ROOFS_AREA : W.inLib(x) ? W.LIB_AREA : W.inRing(x) ? W.RING_AREA : W.inAsh(x) ? W.ASH_AREA : W.inStar(x) ? W.STAR_AREA : (z != null && W.inUmbra(z)) ? W.UMBRA_AREA : (z != null && W.inDawn(z)) ? W.DAWN_AREA : W.AREAS.find(a => x >= a.x0 && x < a.x1) || W.AREAS[0];
 
   // ---- the height of the ground: gentle snowfields, hills rising at the edges, the creek's cut, the old crater
   const flatSq = (x, z) => { const d = Math.hypot(x, z); return d < 14 ? 1 : d < 22 ? 1 - (d - 14) / 8 : 0; };
@@ -58,6 +61,7 @@
     const r = S.clamp((f - 0.25) / 0.25, 0, 1); return top(k) + (k + 1 < s.n ? s.rise * r * r * (3 - 2 * r) : 0); };
   W.height = function (x, z) {
     if (W.stair && x < 700) { const h = W.stairAt(x, z); if (h != null) return h; }
+    if (x >= 4700) return 0;
     if (x >= 3900) return S.tide.height(x, z);
     if (x >= 2700) return S.vault.height(x, z);
     if (x >= 2300) return S.house.height(x, z);
@@ -108,7 +112,8 @@
       }
     }
     if (cam && (W.inTide(x) || W.inWall(x) || W.inRoofs(x) || W.inRing(x))) return [x, z];
-    if (W.inTide(x)) { const c = S.tide.clamp(x, z); x = c[0]; z = c[1]; }
+    if (W.inCot(x)) { const c = S.cottage.clamp(x, z); x = c[0]; z = c[1]; }
+    else if (W.inTide(x)) { const c = S.tide.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inVault(x)) { /* the Vault's rooms hold her (see W.blocked) */ }
     else if (W.inHouse(x)) { const c = S.house.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inWall(x)) { const c = S.wall.clamp(x, z); x = c[0]; z = c[1]; }
@@ -128,6 +133,7 @@
   // the walls the camera must stay inside that are not colliders: rooms, the Library's drum and its floors, the burned
   // quarter's ruins; a point in them stops the camera's ray, so it comes in close instead of going through
   W.camWall = function (x, y, z) {
+    if (W.inCot(x)) return S.cottage.camWall(x, y, z);
     if (W.inTide(x)) return S.tide.camWall(x, y, z);
     if (W.inVault(x)) return S.vault.camWall(x, y, z);
     if (W.inWall(x)) { const lx = Math.abs(x - S.wall.WX); return Math.hypot(lx - 23, z) < 3.9 || lx > 23; }   /* the towers at the ends of the walk */

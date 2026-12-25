@@ -57,6 +57,7 @@
       if (F.bridge && b && b.on && !S.world.onBridge(p.pos.x, p.pos.z) && (p.pos.x < b.x0) !== (g.x < b.x0)) { const w = p.pos.x < b.x0, n0 = w ? b.x0 - 1 : b.x1 + 1, end = Math.hypot(p.pos.x - n0, p.pos.z - b.bz) < 4 ? (w ? b.x1 + 1 : b.x0 - 1) : n0; return { x: end, z: b.bz, y: S.world.height(end, b.bz) + 1.6 }; }   // over the creek by the fallen pine: its near end first
       return g; } }
     if (St.step === 'hub') return St.hubTarget && St.hubTarget();
+    if (St.step === 'below') return S.below.target();
     if ((St.step === 'tide' || St.step === 'tideNight' || St.step === 'tideAfter') && S.tide.built) { const Td = S.tide, TX = Td.TX; if (Td.fight) return null;
       const ts = things.filter(q => /^t-(lamp|glass|chain|up|left)/.test(q.id)), t = ts.length ? near(ts) : things.find(q => q.id === 't-board'); if (t) return { x: t.x, z: t.z, y: S.world.height(t.x, t.z) + 2.2 };
       const left = Td.ORDER.filter(k => !Td.won(k)).map(k => { const s = Td.SITES[k]; if (k === 'wreck') { const b = things.find(q => /^t-b-/.test(q.id)); if (b) return { x: b.x, z: b.z, y: 1.8 }; } return { x: TX + s.at[0], z: s.at[1], y: S.world.height(TX + s.at[0], s.at[1]) + 3 }; });

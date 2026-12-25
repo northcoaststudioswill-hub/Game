@@ -10,7 +10,7 @@ def key(who, text): return hashlib.sha1((who + '|' + text).encode()).hexdigest()
 def lines():
     names = set(re.findall(r"(?:^|[{,\s])([a-zA-Z]\w*): (?:'|\")", (HERE / 'src/ui.js').read_text().split('U.NAMES = {')[1].split('};')[0]))
     known = names | {'wren', 'mind'}; out, seen = [], set()
-    order = ['story', 'side', 'lowtown', 'vault', 'tide', 'siege', 'lamps', 'wall', 'tether']; files = [HERE / f'src/{n}.js' for n in order] + [pathlib.Path(f) for f in sorted(glob.glob(str(HERE / 'src/*.js'))) if pathlib.Path(f).stem not in order]
+    order = ['story', 'side', 'lowtown', 'vault', 'tide', 'siege', 'lamps', 'wall', 'tether', 'below']; files = [HERE / f'src/{n}.js' for n in order] + [pathlib.Path(f) for f in sorted(glob.glob(str(HERE / 'src/*.js'))) if pathlib.Path(f).stem not in order]
     for f in files:
         s = f.read_text(); found = []
         for m in re.finditer(r"\[\s*'(\w+)'\s*,\s*" + STR + r"\s*(?:,\s*'(\w+)')?\s*\]", s): found.append((m.start(), m.group(1), un(m.group(2)), m.group(3)))

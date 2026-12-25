@@ -78,9 +78,9 @@
       want = S.lerp(want, (S.gfx.portrait ? 3.0 : 2.3) - (p.state === 'bow' ? 0.25 * S.smooth(S.clamp(p.draw, 0, 1)) : 0), cam.aimK);   /* in a touch closer as the string comes back */
       cam.airK = S.damp(cam.airK || 0, p.climb && p.air ? 1 : 0, p.air ? 3 : 2, dt); want += cam.airK * 1.4;   // in the Climb, the camera draws back while she's in the air   // drawing the bow brings the camera in over her right shoulder
       cam.revealK = Math.max(0, (cam.revealK || 0) - dt * 0.35); ease('rv', S.smooth(Math.min(1, cam.revealK * 1.6)), 0.8, dt); want += cam.rv * 5;   /* a new place: the camera pulls back for a wider look */
-      if (S.world.inHouse && S.world.inHouse(p.pos.x)) want = Math.min(want, 2.6);   // indoors, the camera stays inside the room
+      if (S.world.indoors(p.pos.x)) want = Math.min(want, 2.6);   // indoors, the camera stays inside the room
       let lift = 0, best = -1;
-      const indoor = S.world.inHouse(p.pos.x) || S.world.inLib(p.pos.x);   // under a ceiling, rising over a wall only looks down on her head
+      const indoor = S.world.indoors(p.pos.x) || S.world.inLib(p.pos.x);   // under a ceiling, rising over a wall only looks down on her head
       for (let i = 0; i < (indoor ? 2 : 5); i++) { const cl = clearance(Math.min(1.25, cam.pitch + i * 0.24), cam.yaw, want); if (cl >= Math.min(want, 3.3)) { lift = i * 0.24; best = cl; break; } if (cl > best + 0.25) { best = cl; lift = i * 0.24; } }
       // backed against a wall: rather than tip up over her head, swing round along the wall toward open space (unless she is steering the camera)
       if (best < 2.2 && cam.sinceLook > 0.8 && !cam.lock) { let by = 0, bc = best; for (const dy of [0.5, -0.5, 1.0, -1.0, 1.5, -1.5]) { const cl = clearance(cam.pitch, cam.yaw + dy, want); if (cl > bc + 0.6) { bc = cl; by = dy; } }
