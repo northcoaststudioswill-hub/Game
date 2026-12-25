@@ -978,7 +978,14 @@ export const DIFFS = {
     parry: 1.5,
     hp: 0.85,
   },
-  swim: { name: 'Open water', desc: 'The intended fight.', dmg: 1, glint: 1, parry: 1, hp: 1 },
+  swim: {
+    name: 'Open water',
+    desc: 'The intended fight. The better you do, the more of it they show you.',
+    dmg: 1,
+    glint: 1,
+    parry: 1,
+    hp: 1,
+  },
   abyss: { name: 'The trench', desc: 'Faster, harder, crueller.', dmg: 1.6, glint: 0.86, parry: 0.85, hp: 1.2 },
 };
 

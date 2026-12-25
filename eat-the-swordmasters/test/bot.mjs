@@ -19,6 +19,7 @@ import {
   resolve,
 } from '../src/run.js';
 import { learn, remember as recall } from '../src/firsthand.js';
+import { word } from '../src/hardhand.js';
 import { plan, whole } from '../src/widerun.js';
 import { prizeOf } from '../src/wideset.js';
 import { errand, dues } from '../src/wideerrands.js';
@@ -394,7 +395,9 @@ export function run(skill, diff, seed, opt = {}) {
     p = sim.p,
     log = [];
   let tries = 0,
-    carry = opt.carry || 0; // what has been learned about them so far (firsthand.js), and by whom
+    carry = opt.carry || 0, // what has been learned about them so far (firsthand.js), and by whom
+    name = opt.hardW || 0; // and how much of a name they have (hardhand.js). opt.hunts: how many they have been on. opt.hardW null: none of that
+  const hunts = opt.hunts || 0;
   const by = opt.by || {};
   p.blade = opt.blade || 'drowned';
   if (opt.kid) sim.kid = Kf.make(opt.kid);
@@ -413,8 +416,10 @@ export function run(skill, diff, seed, opt = {}) {
     let fell = 0;
     const who = typeof rm === 'string' && FLOORS[f] && rm === M[f] ? rm : null;
     while (true) {
+      const took = sim.stats.hurt;
+      ease(sim, fell + (by[who] || 0), 1, carry, opt.hardW === null ? null : name);
+      st.hardH = sim.hardH;
       start();
-      ease(sim, fell + (by[who] || 0), 1, carry);
       const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: opt.duets } : SKILL[skill], R),
         t0 = sim.t;
       let n = 0;
@@ -449,7 +454,8 @@ export function run(skill, diff, seed, opt = {}) {
         stuck: sim.state === 'fight',
       });
       if (sim.state !== 'dead') {
-        st.carry = carry = learn(carry, fell, p.hp / p.max, !!who);
+        st.hardW = name = word(name, fell, (sim.stats.hurt - took) / p.max, !!who, hunts, carry);
+        st.carry = carry = learn(carry, fell, p.hp / p.max, !!who, (sim.stats.hurt - took) / p.max);
         if (who) by[who] = recall(by[who], fell, 'won', p.hp / p.max);
         return true;
       }
@@ -460,7 +466,8 @@ export function run(skill, diff, seed, opt = {}) {
       // opt.fed: how many times in one place before they go home for the day
       if (fell > 25 || (opt.fed && fell >= opt.fed)) {
         if (who) by[who] = recall(by[who], fell, 'left');
-        st.carry = carry;
+        st.carry = learn(carry, fell, 0, !!who);
+        st.hardW = word(name, fell, 1, !!who, hunts, carry);
         return false;
       }
       p.hp = p.max;
@@ -504,6 +511,7 @@ export function run(skill, diff, seed, opt = {}) {
       spec: [],
       rooms: {},
       door: 'hunt',
+      firstW: opt.firstW ? 1 : 0, // the first hunt of all has rooms of its own
       bonds: {},
       lost: {},
       guests: {},

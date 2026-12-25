@@ -86,6 +86,8 @@ function stair(i) {
   arm(sim.p, { [sim.p.blade]: { lv: b.know, form: b.form } });
   sim.uid = 1 + ((R() * 400) | 0);
   sim.mercy = pick([1, 1, 0.76]);
+  if (R() < 0.6) sim.hardH = pick([0.3, 0.5, 0.8, 1]); // how much of a name they have (hardhand.js)
+  else if (R() < 0.5) sim.firstH = pick([0.17, 0.3, 0.7, 1]); // or a hand on their back
   if (R() < 0.6) sim.livewx = { h: pick(HOURS), w: pick(SKIES), a: pick([1, -1]) }; // whatever it was doing outside
   if (R() < 0.5) newTide(R, run, 1 + ((R() * 11) | 0), {});
   const T = new Tape(() => run);

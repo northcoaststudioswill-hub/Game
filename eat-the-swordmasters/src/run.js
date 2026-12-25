@@ -8,6 +8,7 @@ import { enterPiece } from './wideset.js';
 import { isRival, lines as rivalLines } from './widerivals.js';
 import { collector } from './wideerrands.js';
 import { help, GIVE, ROOMS as FIRST } from './firsthand.js';
+import { press, PRESS } from './hardhand.js';
 export { ROOMS, rooms, isPiece, isErrand } from './widerun.js'; // rooms(run) says how many there are on a floor. ROOMS is only how many there used to be
 const ROOMS0 = 3,
   COST = {
@@ -50,14 +51,15 @@ export const DOORS = {
   ...WDOORS, // set pieces and errands, on a longer climb: widerun.js
   ...SPECIAL, // one kind of room each; only after a first ending (run.after)
 };
-export function waves(rnd, floor, room, door, more = []) {
+// hard: how much more there is in each (hardhand.js)
+export function waves(rnd, floor, room, door, more = [], hard = 0) {
   const P = POOL[floor].concat(more, more), // whoever is new turns up more than their share
     n = room === 0 ? 2 : 3,
     W = [];
   for (let j = 0; j < n; j++) {
-    let b = 2 + floor * 0.75 + room * 0.35 + j * 0.45;
+    let b = 2 + floor * 0.75 + room * 0.35 + j * 0.45 + hard;
     const w = [];
-    while (b >= 0.9 && w.length < 4) {
+    while (b >= 0.9 && w.length < (hard > 0.8 ? 5 : 4)) {
       const c = P.filter(
         (k) =>
           COST[k] <= b + 0.25 &&
@@ -136,12 +138,15 @@ export function claim(sim, door, shut) {
 }
 // each time you fall in a room, it hits a little less hard the next time, and there is a little longer to parry it. Nobody says so
 // carry: what earlier rooms have said about whoever this is (firsthand.js)
-export function ease(sim, fell = 0, parry = 1, carry = 0) {
+// hard: how much of a name they have (hardhand.js), or nothing where it has no business
+export function ease(sim, fell = 0, parry = 1, carry = 0, hard = null) {
   sim.firstH = help(carry, fell) * (sim.diff === DIFFS.abyss ? 0.5 : 1); // whoever chose the trench chose it
   // and past five there is no bottom to it, so that nobody is ever stuck behind one door
   sim.mercy = Math.max(0.2, 1 - Math.min(0.6, 0.15 * fell) - GIVE.soft * sim.firstH - 0.03 * Math.max(0, fell - 5));
+  sim.hardH = hard == null ? 0 : press(hard, diffOf(sim), fell, carry);
   sim.assist = widen(sim, fell, parry);
 }
+const diffOf = (sim) => Object.keys(DIFFS).find((k) => DIFFS[k] === sim.diff) || 'swim';
 export const widen = (sim, fell = 0, parry = 1) => parry * (1 + Math.min(0.6, 0.12 * fell) + GIVE.parry * (sim.firstH || 0));
 export const HAZ = [null, 'shells', 'threads', 'lamps'];
 
@@ -317,7 +322,14 @@ export function room(rnd, run) {
   if (F1) return F1.map((w) => w.slice());
   const all = rooms(run),
     // however many rooms there are, the first is the easiest and the last is the hardest, and neither is harder than it was
-    W = waves(rnd, run.floor, all > ROOMS0 ? (run.room * (ROOMS0 - 1)) / (all - 1) : run.room, run.door, folk(run)),
+    W = waves(
+      rnd,
+      run.floor,
+      all > ROOMS0 ? (run.room * (ROOMS0 - 1)) / (all - 1) : run.room,
+      run.door,
+      folk(run),
+      PRESS.room * (run.hardH || 0),
+    ),
     k = (run.seats || [])[run.floor],
     B = bond(run),
     H = run.hunt,

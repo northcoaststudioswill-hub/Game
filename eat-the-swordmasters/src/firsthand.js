@@ -9,9 +9,12 @@
 import { Exact as Math } from './exact.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const TOP = 0.6; // the most that is carried from one room to the next
-// the first fall is anybody's, so it says little. It is the second and the third that say something
-const FELL = [0, 0.17, 0.46, 0.7, 0.88, 1];
-export const help = (carry = 0, fell = 0) => clamp((carry || 0) + FELL[clamp(fell | 0, 0, 5)], 0, 1);
+// the first fall is anybody's, so it says little. It is the second and the third that say something. Unless the rooms before have already
+// said it (carry): then the first is believed at once, and nobody has to fall three times to be helped
+const FELL = [0, 0.17, 0.46, 0.7, 0.88, 1],
+  DOUBT = 0.03;
+export const help = (carry = 0, fell = 0) =>
+  clamp((carry || 0) + FELL[clamp((fell | 0) + (fell > 0 && carry > DOUBT ? 1 : 0), 0, 5)], 0, 1);
 // one master in particular (led.first.by). Whoever went home after four falls to the cook does not start again from nothing with her.
 // m: what is remembered, 0 to 4, in falls. how: 'won' or 'left'. It goes down again one at a time, for as long as they are beaten well
 export function remember(m, fell, how, hp = 1) {
@@ -20,10 +23,12 @@ export function remember(m, fell, how, hp = 1) {
   return fell ? clamp(Math.max(m, fell), 0, 4) : hp > 0.5 ? Math.max(0, m - 1) : m;
 }
 // what a room said about somebody. fell: how often it took them; hp: how much of them was left when it was over; master: a long fight
-export function learn(carry, fell, hp, master) {
+// took: how much was taken from them in all, as a share of what they have. A room that was won and hurt says something too, before anybody falls
+export function learn(carry, fell, hp, master, took = 0) {
   let c = clamp(+carry || 0, 0, TOP);
-  if (fell > 1) c += 0.06 * Math.min(4, fell - 1);
-  else if (!fell && hp > 0.6) c -= master ? 0.1 : 0.015; // an easy room says very little. A master beaten well says a lot
+  if (fell) c += 0.05 + 0.06 * Math.min(4, fell - 1);
+  else if (!master && took > 0.3) c += 0.2 * Math.min(0.7, took - 0.3);
+  else if (!fell && hp > 0.6 && took < 0.5) c -= master ? 0.1 : 0.015; // an easy room says very little. A master beaten well says a lot
   return clamp(Math.round(c * 1000) / 1000, 0, TOP);
 }
 // how much longer, or slower, or shorter, each thing is with all the help there is. One table, so that it can be tuned in one place
@@ -38,6 +43,7 @@ export const GIVE = {
   down: 1.4, // seconds a broken stance lasts, on top
   parry: 0.4, // the parry window, times 1 + this. On top of what each fall adds
   soft: 0.2, // of what a blow takes from you, off
+  last: 0.25, // from this much help on, the blow that would have been the last one of a fight is not, once
   tired: 0.2, // of a master's health, off. A long fight is a lot of chances to be hit
 };
 // the first hunt of all, a room at a time. Nobody turns up before there has been a chance to understand the one before:

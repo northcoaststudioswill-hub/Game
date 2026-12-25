@@ -563,7 +563,13 @@ export class Depths {
     }
   }
   phaseName(e) {
-    return e.k === 'nobody' ? B.TEXT.phase[e.phase - 2] : e.phase === 3 ? 'All of them at once' : 'The second lesson';
+    return e.k === 'nobody'
+      ? B.TEXT.phase[e.phase - 2]
+      : e.phase !== 3
+        ? 'The second lesson'
+        : e.k === 'first'
+          ? 'All of them at once'
+          : 'There is a third lesson';
   }
   // what the word over an open enemy says
   eatWord(e) {

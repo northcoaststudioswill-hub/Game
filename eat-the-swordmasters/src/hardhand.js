@@ -1,0 +1,107 @@
+// The other hand. firsthand.js is for somebody who keeps falling; this is for somebody who does not. Word goes up the stair ahead of
+// you, and whoever is up there takes you a little more seriously: they do more of what they can do, not the same thing harder.
+//   hardW   0 to 1, how much of a name you have (led.hardW). A master beaten well raises it, a fall lowers it. A save without it starts
+//           at nothing and has it back within a hunt or two
+//   hardH   0 to 1, how much of that is in this one fight (sim.hardH). Fixed before it begins and written on its tape (SIDE in replay.js)
+// At 0, or with no hardH at all, nothing is different: practice, trials, duels, the coast, the rush, under the step and being Pell have
+// none. Nobody is hit harder for any of it, no glint is shorter and no mark is smaller. One table, PRESS, and every use of it is below.
+import { SEATS } from './data.js';
+import { Exact as Math } from './exact.js';
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const PRESS = {
+  haste: 0.75, // of the wait between one string and the next, off
+  join: 0.6, // chance that a master in their second lesson goes from one string straight into another
+  third: 0.5, // from this much on there is a third lesson, for whoever only ever needed two. In it they nearly always do
+  last: 0.33, // and it begins when they have this much left
+  early: 0.33, // of their health sooner, the second lesson begins
+  hp: 0.5, // more health for a master, so that there is time to see what they have
+  post: 0.4, // and a steadier stance
+  flinch: 2, // cuts fewer before somebody small stops flinching and swings back
+  same: 3, // times the same answer works on a master in a row. Then the next string has one more in it, and it is the other colour
+  room: 1.4, // more in each wave: a cost, as in run.js. Five of them at most, where it was four
+};
+// ------------------------------------------------------------ what is remembered
+// fell: how often it took them. took: how much it took from them in all, as a share of what they have. master: a long fight, which is the
+// only sort that says much. hunts: how many they have been on. carry: firsthand.js, and nobody makes a name while they are being helped
+export function word(w, fell, took, master, hunts = 0, carry = 0) {
+  let v = clamp(+w || 0, 0, 1);
+  if (fell) v -= 0.13 * Math.min(3, fell);
+  else if (carry < 0.2) v += (master ? 0.17 : 0.012) * clamp(1.1 - took, 0, 1);
+  // nobody has a name after one hunt
+  return Math.round(clamp(v, 0, Math.min(1, 0.45 + 0.2 * hunts)) * 1000) / 1000;
+}
+// how much of it there is in a fight. fell: in this room. carry: firsthand.js, and whoever is being helped is not also being pressed
+export function press(w, diff, fell = 0, carry = 0) {
+  if (diff === 'tide') return 0; // for the story
+  const v = clamp(+w || 0, 0, 1) - 1.5 * (carry || 0);
+  // the trench does not wait to be told who you are
+  return Math.round(clamp(Math.max(v, diff === 'abyss' ? 0.3 : 0) * (fell > 1 ? 0 : fell ? 0.5 : 1), 0, 1) * 1000) / 1000;
+}
+
+// ------------------------------------------------------------ in the fight. Every one of them is nothing at all without hardH
+const on = (S, e) => S.hardH > 0 && (!e || (e.master && !e.guest)),
+  // the nine of the stair. Whoever lives above the chair has three lessons already, and ways of their own
+  nine = (S, e) => on(S, e) && SEATS.some((s) => s.includes(e.k));
+export function meet(S, e) {
+  if (!on(S, e)) return;
+  e.hp = e.max *= 1 + PRESS.hp * S.hardH;
+  e.postMax *= 1 + PRESS.post * S.hardH;
+}
+export const sooner = (S) => (S.hardH > 0 ? PRESS.early * S.hardH : 0);
+const deeper = (S, e) => nine(S, e) && S.hardH >= PRESS.third && e.k !== 'first';
+export const third = (S, e) => deeper(S, e) && e.phase === 2 && e.hp < e.max * PRESS.last;
+// seconds until the next string
+export function wait(S, e, c) {
+  if (!on(S) || e.hunter) return c;
+  return c * (1 - PRESS.haste * S.hardH);
+}
+// how many cuts it takes for somebody small to stop flinching
+export const flinch = (S) => 4 - (S.hardH > 0 ? Math.round(PRESS.flinch * S.hardH) : 0);
+export const turns = (S) => (S.hardH >= 0.4 ? 1 : 0);
+// how you answered: 'parry', 'dash', or null for not at all
+export function answered(S, e, how) {
+  if (!e || !nine(S, e) || (how && e.st !== 'act')) return;
+  e.hardN = how && how === e.hardK ? e.hardN + 1 : how ? 1 : 0;
+  e.hardK = how;
+}
+const disc = (r) => ({ t: 'disc', r }),
+  arc = (r, a) => ({ t: 'arc', r, a }),
+  line = (len, w) => ({ t: 'line', len, w });
+// one more, for whoever has only one answer. Slower to come than anything else in the string, and a long rest after it
+function more(e) {
+  const d = e.d,
+    far = d.keep >= 5;
+  if (e.hardK === 'parry')
+    return far
+      ? { pre: 0.52, shape: line(10, 1.5), red: 1, dmg: 15, rec: 1.05, hard: 1 }
+      : {
+          pre: 0.46,
+          shape: disc(2.7 + d.r * 0.4),
+          red: 1,
+          dmg: 16,
+          rec: 1.05,
+          hard: 1,
+          ...(d.speed ? { lunge: 2.4 } : { leap: 4.6 }),
+        };
+  return far
+    ? { pre: 0.42, shape: line(10, 1.4), dmg: 13, rec: 1.0, hard: 1 }
+    : { pre: 0.36, shape: arc(4.2, 3), dmg: 14, rec: 1.0, hard: 1, lunge: d.speed ? 2.4 : 0 };
+}
+const ODD = ['open', 'need', 'pull', 'feint', 'up', 'dust', 'light'],
+  whole = (s) => !s.opener && !s.enter && !s.greed && !s.steps.some((q) => ODD.some((k) => q[k])),
+  // a short breath between them, so that it can be seen that there is more
+  tie = (str, L) => ({ ...str, steps: [...str.steps.slice(0, -1), { ...str.steps[str.steps.length - 1], rec: 0.26 }, ...L] });
+// a master is about to begin this string. It may be longer than it was
+export function string(S, e, str) {
+  if (!nine(S, e) || !whole(str)) return str;
+  if (e.phase > 1 && str.steps.length < 4 && S.rnd() < (deeper(S, e) && e.phase > 2 ? 0.8 : PRESS.join * S.hardH)) {
+    const L = e.d.strings.filter((s) => s !== str && s.steps.length < 4 && whole(s) && S.may(e, s));
+    if (L.length) str = tie(str, L[Math.floor(S.rnd() * L.length)].steps);
+  }
+  if (e.hardN >= PRESS.same) {
+    e.hardN = 0;
+    S.emit('hardseen', { e, how: e.hardK });
+    str = tie(str, [more(e)]);
+  }
+  return str;
+}

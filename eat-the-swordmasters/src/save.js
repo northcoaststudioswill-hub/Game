@@ -102,6 +102,7 @@ export function mendLedger(l) {
     ...(l.wide ? { wide: { seen: {}, ...(obj(l.wide) || {}), riv: mendRivals((obj(l.wide) || {}).riv) } } : {}),
     ...(l.tale ? { tale: mendTale(l.tale) || undefined } : {}),
     ...(l.upper ? { upper: mendUpLed(l.upper) } : {}),
+    ...(l.hardW !== undefined ? { hardW: num(l.hardW, 0, 0, 1) } : {}), // how much of a name you have (hardhand.js)
     ...(l.live ? { live: mendLiveLed(l.live) || undefined } : {}),
   };
 }

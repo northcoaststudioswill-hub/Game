@@ -16,6 +16,7 @@ import * as U from './uppersim.js'; // above the chair: more ground, and what pe
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
 import * as Hc from './hitclash.js'; // two heavy blows that meet
+import * as Hd from './hardhand.js'; // and more to think about, for somebody who does not. this.hardH, 0 to 1
 import { GIVE } from './firsthand.js'; // more time, for somebody who keeps falling. this.firstH is how much of it: 0 to 1
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
@@ -200,6 +201,7 @@ export class Sim {
       vz: 0,
       st: 'free',
       t: 0,
+      hardL: 0,
       inv: 0.6,
       combo: 0,
       buf: null,
@@ -253,6 +255,7 @@ export class Sim {
       e.learned = this.T.learned;
       if (this.T.crowd) e.elite = 'echoing';
     }
+    Hd.meet(this, e);
     if (B) this.pact(e, B);
     R.meet(this, e, B);
     F.fresh(this);
@@ -970,7 +973,17 @@ export class Sim {
     if (e.post >= e.postMax && e.st !== 'broken') return this.brk(e);
     if (e.master && !e.guest && e.phase < 3) {
       const n =
-        e.k === 'first' || e.d.three ? (e.hp < e.max * 0.34 ? 3 : e.hp < e.max * 0.67 ? 2 : 1) : e.hp < e.max * 0.55 ? 2 : 1;
+        e.k === 'first' || e.d.three
+          ? e.hp < e.max * 0.34
+            ? 3
+            : e.hp < e.max * (0.67 + Hd.sooner(this) * 0.5)
+              ? 2
+              : 1
+          : Hd.third(this, e)
+            ? 3
+            : e.hp < e.max * (0.55 + Hd.sooner(this))
+              ? 2
+              : 1;
       if (n > e.phase) {
         e.phase = n;
         e.y = 0;
@@ -987,11 +1000,12 @@ export class Sim {
     }
     if (!e.master && !g && how !== 'ink' && how !== 'self') {
       e.poise = (e.poise || 0) + 1;
+      const pf = Hd.flinch(this);
       const armored =
         ((e.st === 'glint' || e.st === 'act') && !(this.p.mut.thin && (how === 'cut' || how === 'heavy') && !e.elite)) ||
         ((e.d.heavy || e.elite) && how !== 'tech') ||
-        (e.poise > 3 && how !== 'tech');
-      if (e.poise === 4) e.cool = 0;
+        (e.poise >= pf && how !== 'tech');
+      if (e.poise === pf) e.cool = 0;
       if (!armored) {
         e.st = 'stag';
         e.t = 0;
@@ -1225,6 +1239,7 @@ export class Sim {
       if (p.st === 'dash' && !p.slipped) {
         p.slipped = true;
         this.stats.slips++;
+        Hd.answered(this, from, 'dash');
         this.gain(0.2);
         this.cheer();
         if (p.mut.slip) p.slip = 2;
@@ -1262,6 +1277,7 @@ export class Sim {
     const hp = p.hp,
       streak = p.streak;
     this.stats[red ? 'red' : 'gold']++;
+    Hd.answered(this, from, null);
     this.damage(dmg, a, false);
     p.late = red && !p.mut.tongue ? null : { t: this.t, d: hp - p.hp, a, from, dmg, streak };
     return 'hurt';
@@ -1285,6 +1301,7 @@ export class Sim {
   parried(a, d = 0) {
     const p = this.p;
     this.stats.parry++;
+    Hd.answered(this, this.foe, 'parry');
     p.streak++;
     p.third++;
     p.lastGuard = 9;
@@ -1342,7 +1359,12 @@ export class Sim {
     if (!blocked && p.hp > 0) F.wounded(this, d, a);
     if (p.hp <= 0) {
       if (p.frenzy > 0) p.hp = 1;
-      else if (p.mut.hearts && !p.saved) {
+      else if (this.firstH >= GIVE.last && !p.hardL) {
+        // only just. Nobody says why
+        p.hardL = 1;
+        p.hp = 1;
+        p.inv = 1.3;
+      } else if (p.mut.hearts && !p.saved) {
         p.saved = 1;
         p.hp = 25;
         p.inv = 1.4;
@@ -1442,7 +1464,7 @@ export class Sim {
         if (Wd.round3(this, e)) return;
         e.st = 'idle';
         e.post = e.postMax * 0.35;
-        e.cool = 0.4;
+        e.cool = Hd.wait(this, e, 0.4);
       }
       return;
     }
@@ -1506,7 +1528,10 @@ export class Sim {
       e.unseen = 0;
       if (e.cool <= 0 && you.st !== 'dead') {
         const busy = this.enemies.filter((o) => o !== e && o.atk).length;
-        if (busy < (this.T.turns ? 3 : this.floor > 0 || this.enemies.length > 2 ? 2 : 1) || (e.master && !e.second)) {
+        if (
+          busy < (this.T.turns ? 3 : this.floor > 0 || this.enemies.length > 2 ? 2 : 1) + Hd.turns(this) ||
+          (e.master && !e.second)
+        ) {
           if (e.next && dist < e.next.range + you.r) {
             const s = e.next;
             e.next = null;
@@ -1678,7 +1703,8 @@ export class Sim {
           e.atk = null;
           e.st = 'idle';
           e.t = 0;
-          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite && !e.master ? 0.4 : 1) + this.breath(e);
+          e.cool =
+            Hd.wait(this, e, (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite && !e.master ? 0.4 : 1)) + this.breath(e);
         }
       }
     }
@@ -1714,6 +1740,7 @@ export class Sim {
           ...str.steps.slice(1),
         ],
       };
+    str = Hd.string(this, e, str);
     e.atk = { str, i: 0, s: str.steps[0] };
     e.ward = Math.min(e.ward || 0, 1);
     if (this.kid) Kid.notice(this, e, str);

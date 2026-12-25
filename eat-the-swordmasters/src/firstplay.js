@@ -5,6 +5,7 @@
 //   the coach   notices what somebody has not understood and shows it once (firstcoach.js), holding the moment still until they do it
 //   the lesson  six things, each taught by doing it
 import { learn, remember } from './firsthand.js';
+import { word } from './hardhand.js';
 import { Watch, blame } from './firstcoach.js';
 import * as I from './input.js';
 import { ENEMIES, DIFFS } from './data.js';
@@ -113,6 +114,7 @@ const SAY = {
   early: { k: 'guard', t: 'Too soon. Press as the gold lands' },
   greed: { t: 'It was ready for that. Let it swing first, then cut' },
   far: { t: 'Too far away. Walk right up to it' },
+  same: { t: 'It has noticed that you always do the same thing. Parry some, dash some' },
   art: { k: 'tech', t: 'You have eggs to spend. Each one is an art' },
   lost: { all: 1 },
 };
@@ -152,19 +154,40 @@ export class First {
   by(k) {
     return (k && +(this.led.by || {})[k]) || 0;
   }
+  // how much of a name they have (hardhand.js), and whether this is a place where it counts for anything
+  get name() {
+    return +this.c.led().hardW || 0;
+  }
+  stair() {
+    const r = this.c.run();
+    return !!r && !r.road && !r.below && !r.rush && !r.kidL;
+  }
+  told(fell, took, k) {
+    if (!this.stair()) return;
+    const w = word(this.name, fell || 0, took, !!k, deed(this.c.led().deeds, 'hunt'), this.carry);
+    if (w !== this.name) this.c.setLed({ hardW: w });
+  }
   // k: which master it was, if it was one
   won(sim, fell, k) {
-    const n = learn(this.carry, fell || 0, sim.p.hp / sim.p.max, !!k),
+    const took = Math.max(0, sim.stats.hurt - (this.hardT || 0)) / sim.p.max;
+    this.told(fell, took, k);
+    const n = learn(this.carry, fell || 0, sim.p.hp / sim.p.max, !!k, took),
       m = k && remember(this.by(k), fell || 0, 'won', sim.p.hp / sim.p.max);
     if (n !== this.carry || (k && m !== this.by(k))) this.set({ carry: n, ...(k ? { by: { ...this.led.by, [k]: m } } : {}) });
   }
   // somebody has had enough of one of them, for today
   left(k, fell) {
-    if (k && fell) this.set({ by: { ...this.led.by, [k]: remember(this.by(k), fell, 'left') } });
+    if (!fell) return;
+    this.told(fell, 1, k);
+    this.set({
+      carry: learn(this.carry, fell, 0, !!k),
+      ...(k ? { by: { ...this.led.by, [k]: remember(this.by(k), fell, 'left') } } : {}),
+    });
   }
   // ---------------------------------------------------------- a fight begins
   began(sim) {
     this.end();
+    this.hardT = sim.stats.hurt; // so that it can be told how much was taken from them by the end
     this.air.shut = false;
     if (!this.watch) {
       const L = this.led,

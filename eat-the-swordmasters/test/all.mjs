@@ -42,6 +42,7 @@ const T = [
   ['held', ['test/held.mjs'], { stop: 40, stop2: 40, hands: 30, leave: 30, leave2: 30, fall: 40, over: 40, 'map,shore': 25, fits: 30, fits2: 50 }],
   ['home', ['test/home.mjs'], { 'lose,want': 16, end: 12, fits: 18 }],
   ['bots', ['test/bot.mjs', '8', '--check'], 8],
+  ['hard', ['test/hard.mjs'], { rules: 10, able: 60, learning: 60 }],
   ['replay', ['test/replay.mjs', '500'], 14],
   ['trials', ['test/trials.mjs', '160'], 16],
   ['table', ['test/table.mjs', '90'], 30],

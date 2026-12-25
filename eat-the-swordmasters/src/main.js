@@ -2346,7 +2346,11 @@ function onDead() {
 // somebody who has a name, and has had the better of you before, is remembered (firstplay.js)
 const facing = () => (run && !run.road && !run.below && !run.upper && run.room >= rooms(run) ? F().master : null),
   fallen = () => (run.fell || 0) + first.by(facing()),
-  soften = () => ease(sim, fallen(), opt.parry, first.carry);
+  // how much of a name you have goes with you up the stair, and nowhere else (hardhand.js)
+  soften = () => {
+    ease(sim, fallen(), opt.parry, first.carry, first.stair() ? first.name : null);
+    if (run) run.hardH = sim.hardH;
+  };
 function retry() {
   if (pell.on) return pell.again();
   if (ring.on) return ring.again();
@@ -2776,6 +2780,12 @@ function onEvent(v) {
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(hv ? 0.35 : 0.14);
       if (hv) I.rumble(0.3, 0.5, 60, 14);
       if (opt.setDmg && v.dmg) float(v.dmg, v.x, v.z, hv ? '' : 'dim');
+      break;
+    }
+    case 'hardseen': {
+      // it has seen you do that three times. The ring is the colour of what is coming
+      const c = v.how === 'parry' ? 0xff3b2f : 0xffc400;
+      fx.ring(e.x, e.z, 3, 0.6, 0.5, c, 0.6);
       break;
     }
     case 'ward':
