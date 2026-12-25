@@ -13,11 +13,11 @@ const named = process.argv.slice(2).filter((a) => ROADS[a]), roads = named.lengt
   const src = fs.readFileSync(path.join(__dirname, 'player.cjs'), 'utf8'); await page.addInitScript(`${src.slice(src.indexOf('const clock = '), src.indexOf('const inPage'))}; clock();`);
   await page.goto('file://' + path.resolve(root, process.env.PAGE || 'game.html') + '?nomenu&new&quality=low'); await page.waitForFunction('window.__done === true', null, { timeout: 150000 });
   await page.evaluate(() => {
-    const { G } = window.__api, V = window.__v, real = G.post.render.bind(G.post); let draw = false; G.post.render = (...a) => (draw || G.ui.stage.state !== "off" ? real(...a) : 0); V.start(); window.E = {
+    const { G } = window.__api, V = window.__v, real = G.post.render.bind(G.post); let draw = false; G.post.render = (...a) => (draw || G.ui.stage.state !== "off" ? real(...a) : 0); V.start(); G.campaign.auto = (n) => (n.wind ? 'good' : 'won'); window.E = {
       step: (n = 1, ms = 1000 / 30) => { for (let i = 0; i < n; i++) V.step(ms); }, see: (n = 2) => { draw = true; for (let i = 0; i < n; i++) V.step(1000 / 30); draw = false; },
       /** The hundredth day, with everything that had been said and done by then. */
       set: ({ S, day, hour, bonus, turned, open }) => { const C = G.campaign; if (!document.querySelector('#ending').hidden) window.__api.newGame(); C.load(S); G.day = day; G.hour = hour; G.ended = G.finale = false; if (S.bridge === 'down') G.low.sync(); G.events.stopped = S.losses.filter((l) => C.c(l.key)).map((l) => ({ id: C.c(l.key).dna.id, day: l.day })); for (const c of G.citizens) { c.trust = Math.max(c.trust, 4); c.stopped = G.events.stopped.some((e) => e.id === c.dna.id); } G.quest.stage = turned ? 4 : 2; G.quest.bonus = bonus || 0; G.projects.menderOpen = open; C.S.upto = day; C.S.dawned = day; C.S.news = day; if (S.bridge === 'down') G.low.sync(); G.loop.closed = null; window.__api.startDay(false); G.campaign.S.dawned = day; G.player.energy = 0.9; G.player.state = 'free'; G.closeDialog(); },
-      page: () => ({ text: document.querySelector('#dlgText')?.textContent || '', opts: [...document.querySelectorAll('#dlgOpts button')].map((b) => b.textContent), on: !!G.dialog, run: G.campaign.run?.b.id || null }), answer: (i) => document.querySelectorAll('#dlgOpts button')[i]?.click(),
+      page: () => ({ text: document.querySelector('#dlgText')?.textContent || '', opts: [...document.querySelectorAll('#dlgOpts button')].map((b) => b.textContent), on: !!G.dialog, run: G.campaign.run?.b.id || null, away: !!G.campaign.away }), answer: (i) => document.querySelectorAll('#dlgOpts button')[i]?.click(),
     };
   });
   const T0 = Date.now(), lap = (w) => { if (has('--time')) console.log(w, ((Date.now() - T0) / 1000).toFixed(1)); };
@@ -54,7 +54,7 @@ const named = process.argv.slice(2).filter((a) => ROADS[a]), roads = named.lengt
         const want = typeof b.label === 'function' ? b.label(C.S, C) : b.label; if (c) { openChat(c); window.E.step(2); const o = [...document.querySelectorAll('#dlgOpts button')].findIndex((x) => x.textContent.includes(want)); if (o < 0) return { id: b.id, no: want, have: [...document.querySelectorAll('#dlgOpts button')].map((x) => x.textContent) }; window.E.answer(o); } else { const it = findInteractable(); if (it?.label !== want) return { id: b.id, no: want, have: it?.label }; it.act(); } window.E.step(2); return { id: b.id }; });
       if (b.end) break; if (b.none !== undefined || b.no || b.hidden) { ok(`${id}: ${b.id || 'the evening'} can be played`, false, JSON.stringify(b)); break; }
       if (shots) await snap(`${id}-${b.id}`);
-      for (let i = 0; i < 40; i++) { const q = await ev(() => window.E.page()); if (!q.on || !q.run) break; said.push(q.text); await ev((i) => window.E.answer(i), q.opts.length > 1 ? prefer(R, b.id, q.opts) : 0); await step(3); }
+      for (let i = 0; i < 60; i++) { const q = await ev(() => window.E.page()); if (q.away && !q.run) { await step(8); continue; } if (!q.on || !q.run) break; said.push(q.text); await ev((i) => window.E.answer(i), q.opts.length > 1 ? prefer(R, b.id, q.opts) : 0); await step(3); }
       await ev(() => { const { G } = window.__api; if (G.dialog && !G.campaign.run) G.closeDialog(); }); await step(40);
       if (!t0) t0 = 1; const h = await ev(() => window.__api.G.hour); if (h > 23.8) { await step(400, 33); }
     }
