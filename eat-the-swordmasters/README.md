@@ -12,6 +12,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/main.js`, `src/input.js`, `src/index.html`: game flow, controls, interface
 - `src/score.js`, `src/voices.js`, `src/audio.js`: the music as notes, the instruments, and what plays them and makes the effects
 - `src/slime.js`: what you are made of (`Goo`, one soft see-through shape worked out every frame) and what you leave on the floor, on them and on the glass (`Wet`)
+- `src/sofa.js`: a pad and nothing else: moving about on whatever is up, the frame round what is chosen, prompts that follow what is held, the sound, the screen staying on; `src/sofakeys.js`: letters to spell with, for every box that takes words. `test/sofa.mjs` goes to every page there is (`test/sofalib.mjs` knows how)
 - `src/firstplay.js`: the lesson, the one queue all messages wait in, and the hands (what a thumb, a stick or keys alone are aiming at); `src/firstcoach.js`: what somebody has not understood yet; `src/firsthand.js`: quiet help for whoever keeps falling, and the rooms of the very first hunt (rules, no DOM in either)
 - `src/hardhand.js`: the other hand: how much of a name you have, and what the masters and the small ones do about it (rules, no DOM)
 - `src/firstplots.js`: the map of the shore, and how to ask it for a place; `src/firstshore.js`: the marks over people, and the list of where to go

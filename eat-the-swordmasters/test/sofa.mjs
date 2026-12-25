@@ -1,7 +1,7 @@
 // Somebody on a sofa with a pad and nothing else: every page there is, everything on it, and back out with B; a whole first hunt from a fresh save; spelling;
 // prompts for whatever is in somebody's hands, on a page that is already open too; a long mash; no sound, a sleeping screen and a big picture a long way off.
-//   PART=pages1,pages2,pages3,pages4,hunt,spell,words,mash,quiet node test/sofa.mjs
-import { launch, open, ok, done, part } from './lib.mjs';
+//   PART=pages1,pages2,pages3,pages4,hunt,spell,words,mash,quiet,far node test/sofa.mjs
+import { launch, open, ok, done, part, errs } from './lib.mjs';
 import { page, go, until, PAD, KIT, LATE } from './sofalib.mjs';
 const b = await launch();
 // ---------------------------------------------------------------- every page, everything on it, and out again
@@ -27,6 +27,8 @@ for (const [pt, L] of Object.entries(NAMES)) {
           e = document.activeElement,
           c = document.querySelector('#pa-cur');
         adv(2, null, false);
+        still0();
+        adv(1, null, false);
         still0();
         const z = c.getBoundingClientRect(),
           q = e.getBoundingClientRect(),
@@ -454,6 +456,10 @@ if (part('quiet')) {
   let p = await open(b, { front: true, viewport: { width: 640, height: 360 }, init: PAD });
   await p.evaluate(KIT);
   const r = await p.evaluate(() => {
+    // as a browser that is strict about it has it: asleep until there is a key
+    let up = 0;
+    addEventListener('keydown', () => (up = 1), true);
+    Object.defineProperty(AudioContext.prototype, 'state', { configurable: true, get: () => (up ? 'running' : 'suspended') });
     const G = __ets,
       A = G.audio,
       line = () => $('#pa-line')?.textContent || '',
@@ -467,7 +473,7 @@ if (part('quiet')) {
     o.quiet = A.asleep();
     return o;
   });
-  ok('with a pad and no sound it says why, once, in one line, and not before', !r.before && !r.soon && (!r.quiet || /key or a click/.test(r.said)), r); // prettier-ignore
+  ok('with a pad and no sound it says why, once, in one line, and not before', !r.before && !r.soon && r.quiet && /key or a click/.test(r.said), r); // prettier-ignore
   await p.keyboard.press('ShiftLeft');
   const s = await p.waitForFunction(() => (adv(2, null, false), !document.querySelector('#pa-line')), null, { timeout: 8000 }).then(() => 1, () => 0); // prettier-ignore
   const again = await p.evaluate(() => (tap(13, 200), !!$('#pa-line')));
@@ -510,7 +516,10 @@ if (part('quiet')) {
     return Object.fromEntries(o);
   });
   ok('the screen is kept on for the shore and a fight, with a pad, and let go when it is stopped or out of sight', w.shore === 1 && w.fight === 1 && w.pad === 1 && !w.title && !w['a menu'] && !w.stopped && !w.keys && !w.hidden && w.asked < 8, w); // prettier-ignore
+}
+if (part('far')) {
   // a big picture
+  let p;
   const far = [];
   for (const [width, height, opt] of [[1920, 1080, {}], [1280, 720, {}], [1920, 1080, { text: 1.18 }]]) {
     p = await page(b, { viewport: { width, height }, deviceScaleFactor: 0.2, opt });
@@ -541,7 +550,22 @@ if (part('quiet')) {
     });
   });
   ok('it does not pretend that a pad can fill the screen', f);
+  // and when something has come loose there is nothing left running but the page that says so
+  p = await page(b);
+  await p.evaluate(() => (__ship.broke(new Error('a test'), true), 1)).catch(() => 0);
+  errs.length = 0; // that one was on purpose
+  const hold = async (i) => {
+      await p.evaluate((i) => (gp.buttons[i].pressed = true), i);
+      await p.waitForTimeout(250);
+      await p.evaluate((i) => (gp.buttons[i].pressed = false), i).catch(() => 0);
+      await p.waitForTimeout(250);
+    },
+    on = () => p.evaluate(() => document.activeElement.textContent);
+  await p.waitForTimeout(700);
+  const x = [await on()];
+  (await hold(15), x.push(await on()), await hold(14), x.push(await on()), await hold(0));
+  const up = await until(p, () => window.__ets && !document.querySelector('#ship-x'));
+  ok('the page for when it breaks can be left with a pad', x[0] === 'Carry on' && x[1] === 'Copy my save' && x[2] === x[0] && up, [x, up]); // prettier-ignore
 }
-void until;
 void LATE;
 await done(b);
