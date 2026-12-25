@@ -5,6 +5,7 @@
  */
 import { F, tint } from '../../city/kit.js';
 import { BOARD, KEPT, LINE, ROPE, STREET, WALK, inStreet, outward } from '../layout.js';
+import { paper } from '../../city/props.js';
 import { C, E, PI, hang, mast, number, paint, rope, stripe, timber, wood } from './shapes.js';
 
 const BLUE = paint(C.blue, 0.45), WHITE = paint(C.white, 0.55), BOARDS = tint(F.plank, '#3f6aa8', { r: 0.6 });
@@ -66,12 +67,12 @@ export function watch(T, { stage, order, post }) {
   })) });
 
   /* ---------------- flags ---------------- */
-  out.push({ id: 'flags', x: 0, z: 0, reach: 17, draw: (k) => {
+  out.push({ id: 'flags', x: 0, z: 0, reach: 17, draw: (k, T2) => {
     for (const l of W.lamps) { const d = Math.hypot(l.x, l.z); if (d > 20 && Math.abs(l.z) < 3 && l.x > 0) continue; // (the east street isn't kept, and hasn't any)
       const a = Math.atan2(l.x, l.z), street = d > 20, y = l.h - 0.35, w = street ? 0.6 : 0.52, h = street ? 2.0 : 1.75, tx = Math.cos(a), tz = -Math.sin(a), s = street ? (Math.abs(l.x) > Math.abs(l.z) ? (l.z < 0 ? -1 : 1) * Math.sign(-tz || 1) * -1 : 1) : 1;
       k.with({ prop: l.prop }, () => { k.use(F.brass); const cx = l.x + tx * s * (w / 2 + 0.12), cz = l.z + tz * s * (w / 2 + 0.12); k.with({ cast: false }, () => k.tube([[l.x, y, l.z], [l.x + tx * s * (w + 0.22), y, l.z + tz * s * (w + 0.22)]], 0.018, 4)); hang(k, cx, y, cz, a, w, h, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); }); }
-    for (const n of ['Watch House', 'Lantern House', 'Hall of Records', 'Clockmaker Court', 'The Mender', 'Weller House', 'The Slack Spring', 'Tallow House', 'Gearwright Hall', 'Sundial House', 'Copperleaf']) for (const s of [-1, 1]) flag(k, B[n], s * 3.4, 6.1, 3.9);
-    for (const n of KEPT) for (const d of [29, 33.5, 38, 42.4]) for (const s of [-1, 1]) { const p = inStreet(n, d, s * 2.72), a = outward(n); k.with({ cast: false }, () => { k.use(F.brass); const q = inStreet(n, d, s * 3.25), r = inStreet(n, d, s * 2.3); k.tube([[q.x, 5.3, q.z], [r.x, 5.3, r.z]], 0.022, 4); }); hang(k, p.x, 5.27, p.z, a, 0.74, 2.5, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); }
+    for (const n of ['Watch House', 'Lantern House', 'Hall of Records', 'Clockmaker Court', 'The Mender', 'Weller House', 'The Slack Spring', 'Tallow House', 'Gearwright Hall', 'Sundial House', 'Copperleaf']) T2.prop([-1, 1].map((s) => { const p = at(B[n], s * 3.4, 0, 0.36); return [p[0], 2.5, p[2], p[0], 5.8, p[2], 0.32]; }), () => { for (const s of [-1, 1]) flag(k, B[n], s * 3.4, 6.1, 3.9); });
+    for (const n of KEPT) for (const d of [29, 33.5, 38, 42.4]) T2.prop([-1, 1].map((s) => { const p = inStreet(n, d, s * 2.72); return [p.x, 3, p.z, p.x, 5.2, p.z, 0.36]; }), () => { for (const s of [-1, 1]) { const p = inStreet(n, d, s * 2.72), a = outward(n); k.with({ cast: false }, () => { k.use(F.brass); const q = inStreet(n, d, s * 3.25), r = inStreet(n, d, s * 2.3); k.tube([[q.x, 5.3, q.z], [r.x, 5.3, r.z]], 0.022, 4); }); hang(k, p.x, 5.27, p.z, a, 0.74, 2.5, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); } });
   } });
 
   /* ---------------- the ropes ---------------- */
@@ -83,13 +84,15 @@ export function watch(T, { stage, order, post }) {
       climbs: [{ id: 'gallery', kind: 'ladder', pts: [vec(at(L, -3.8, 0, 0.72)), vec(at(L, -3.8, y, 0.72))], yaw: L.yaw + E }, { id: 'gallery-up', kind: 'rungs', pts: [vec(at(G, -3.05, y + 0.05, 0.2)), vec(at(G, -3.05, 7.27, 0.2))], yaw: G.yaw + PI }],
       draw: (k, T2) => { void foot; const deck = (x0, x1, open) => { k.use(tint(F.plank, '#8fa5c0', { r: 0.8 })); k.box((x0 + x1) / 2, y - 0.05, 0.72, x1 - x0, 0.08, 1.04, 'lrtbfk'); k.use(BLUE); k.box((x0 + x1) / 2, y - 0.16, 1.24, x1 - x0, 0.22, 0.06, 'lrbfk'); k.use(WHITE); k.box((x0 + x1) / 2, y + 0.92, 1.22, x1 - x0, 0.07, 0.07, 'lrtbfk'); const n = Math.max(2, Math.round((x1 - x0) / 0.62)); for (let i = 0; i <= n; i++) { k.use(i % 2 ? WHITE : BLUE); k.box(x0 + (x1 - x0) * i / n, y + 0.46, 1.22, 0.05, 0.9, 0.05, 'lrfk'); } if (!open) for (let x = x0 + 0.5; x < x1; x += 2.4) timber(k, [x, y - 1.1, 0.05], [x, y - 0.1, 1.05], 0.09, WHITE); };
         k.at(L.pos.x, 0, L.pos.z, L.yaw, () => deck(-3.3, 3.75)); k.at(G.pos.x, 0, G.pos.z, G.yaw, () => deck(-3.75, -2.1));
-        const w = Math.abs(b[0] - a[0]); T2.prop([[a[0], y + 0.3, a[2], b[0], y + 0.3, b[2], 0.6]], () => { k.at((a[0] + b[0]) / 2, 0, a[2] - 0.72, 0, () => deck(-w / 2 - 0.1, w / 2 + 0.1, true)); hang(k, 0, y - 0.22, a[2] + 0.5, 0, 1.5, 0.0001, C.blue, { n: 1 }); });
+        const w = Math.abs(b[0] - a[0]); const caps = [[a[0], y + 0.3, a[2], b[0], y + 0.3, b[2], 1.0]]; T2.prop(caps, () => { k.at((a[0] + b[0]) / 2, 0, a[2] - 0.72, 0, () => deck(-w / 2 - 0.1, w / 2 + 0.1, true)); hang(k, 0, y - 0.22, a[2] + 0.5, 0, 1.5, 0.0001, C.blue, { n: 1 }); });
         // a cloth over the parapet, with the hour glass of the Watch on it
-        hang(k, 0, y + 0.86, a[2] + 0.56, 0, 1.7, 1.25, C.blue, { bottom: C.white, n: 2, sway: 0.4 }); k.use(WHITE); k.with({ cast: false }, () => { for (const s of [1, -1]) k.tri3([0, y + 0.35, a[2] + 0.6], [s * 0.26, y + 0.35 + 0.4, a[2] + 0.6], [s * -0.26, y + 0.35 + 0.4, a[2] + 0.6], null); k.tri3([0, y + 0.35, a[2] + 0.6], [-0.26, y - 0.05, a[2] + 0.6], [0.26, y - 0.05, a[2] + 0.6]); k.tri3([0, y + 0.35, a[2] + 0.6], [0.26, y + 0.75, a[2] + 0.6], [-0.26, y + 0.75, a[2] + 0.6]); });
+        const veil = [[-0.8, y + 0.3, a[2] + 0.56, 0.8, y + 0.3, a[2] + 0.56, 1.15]]; T2.prop(veil, () => { hang(k, 0, y + 0.86, a[2] + 0.56, 0, 1.5, 1.05, C.blue, { bottom: C.white, n: 2, sway: 0.4 }); k.use(WHITE); k.with({ cast: false }, () => { for (const s of [1, -1]) k.tri3([0, y + 0.35, a[2] + 0.6], [s * 0.26, y + 0.35 + 0.4, a[2] + 0.6], [s * -0.26, y + 0.35 + 0.4, a[2] + 0.6], null); k.tri3([0, y + 0.35, a[2] + 0.6], [-0.26, y - 0.05, a[2] + 0.6], [0.26, y - 0.05, a[2] + 0.6]); k.tri3([0, y + 0.35, a[2] + 0.6], [0.26, y + 0.75, a[2] + 0.6], [-0.26, y + 0.75, a[2] + 0.6]); }); });
       } }); }
 
   /* ---------------- what it does to the houses ---------------- */
   if (stage >= 3 && !post) for (const n of NAILED) { const b = W.buildings.find((q) => q.id === n), p = at(b, 0, 1.2, 0.4); out.push({ id: `nailed:${n}`, x: p[0], z: p[2], reach: 1.2, y: 1, draw: (k) => k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { for (const [y, r] of [[0.75, 0.16], [1.3, -0.12], [1.85, 0.08]]) k.at(0, y, 0.12, 0, () => { k.use(wood('#b99a6c', 0.9)); k.box(0, 0, 0, 1.5, 0.17, 0.045, 'lrtbf'); k.use(F.iron); k.with({ cast: false }, () => { for (const s of [-1, 1]) k.box(s * 0.66, 0, 0.026, 0.035, 0.035, 0.012, 'lrtbf'); }); }, 0, r); k.use(paint('#f6f2e6', 0.9)); k.with({ cast: false }, () => { k.at(0.08, 1.56, 0.16, 0, () => k.box(0, 0, 0, 0.3, 0.4, 0.004, 'f'), 0, -0.06); k.use(BLUE); k.at(0.08, 1.56, 0.163, 0, () => { k.box(0, 0.13, 0, 0.22, 0.05, 0.004, 'f'); }, 0, -0.06); }); }) }); }
+
+  if (stage >= 3) out.push({ id: 'slips:3', x: 0, z: 0, reach: 30, draw: (k) => { for (const b of W.buildings) if (b.type === 'scenery' ? Math.abs(b.pos.x) < 4 || b.pos.x < 0 : ['Tallow House', 'Weller House', 'Clockmaker Court', 'Lantern House', 'Copperleaf'].includes(b.name)) k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { for (let i = 0; i < 3; i++) paper(k, 0.92 + (i % 2) * 0.33, 1.42 + i * 0.3, 0.13, 0.27, (i - 1) * 0.07, 0, 3 + i * 2); }); } });
 
   /* ---------------- over the canal: the bridge's far end ---------------- */
   out.push({ id: 'west:bridge', west: true, x: -57, z: 0, reach: 4, solid: [[-57.2, -2.6, 0.55], [-57.0, 2.35, 0.12], [-58.7, 2.7, 0.12], [-59.6, -2.9, 0.12]], draw: (k, T2) => {

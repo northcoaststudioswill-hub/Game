@@ -21,6 +21,8 @@ export function hang(k, x, y, z, yaw, w, h, col, { band = null, tail = null, n =
     k.sway = 0; if (bottom && !tail) { k.use(cloth(bottom)); face(-w / 2, w / 2, -h, -h - 0.12, 30 * sway, 31 * sway); } k.sway = 0;
   }));
 }
+/** Each bench round the Heartwell: fn(i) in the bench's own frame, fading with it. */
+export function benches(k, W, fn) { for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * PI * 2, x = Math.cos(a) * 8, z = Math.sin(a) * 8, p = W.props.findIndex((q) => Math.abs(q.x - x) < 0.8 && Math.abs(q.z - z) < 0.8 && q.caps.length === 1 && Math.abs(q.caps[0].ay - 0.5) < 0.01); k.with({ prop: Math.max(0, p) }, () => k.at(x, 0, z, Math.atan2(-Math.cos(a), -Math.sin(a)), () => fn(i))); } }
 /** Paint on the stones: a straight stroke w wide. */
 /** (put down in lengths, no two quite alike, with a crack of stone between them) */
 export function stripe(k, x0, z0, x1, z1, w, col, y = 0.014) { const D = Math.hypot(x1 - x0, z1 - z0); if (D > 3) { const n = Math.min(24, Math.round(D / 1.35)), c = new THREE.Color(); for (let i = 0; i < n; i++) { const a = i / n + (i ? 0.012 / D : 0), b = (i + 1) / n - (i < n - 1 ? 0.012 / D : 0), v = 0.9 + 0.2 * Math.abs(Math.sin(i * 7.3 + x0 + z0)); c.set(col).multiplyScalar(v); stripe(k, x0 + (x1 - x0) * a, z0 + (z1 - z0) * a, x0 + (x1 - x0) * b, z0 + (z1 - z0) * b, w * (0.97 + 0.03 * Math.sin(i * 3.1)), `#${c.getHexString()}`, y); } return; }
