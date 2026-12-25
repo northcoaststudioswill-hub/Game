@@ -51,7 +51,7 @@ export const TURNS = {
 export const ENDED = { still: 'walked into the Stillness', grey: 'was held by the grey', duel: 'lost a fight that couldn’t be lost', broken: 'ran down, and wasn’t found' };
 /** Something half noticed in a life, about a way it didn’t go: [the ending it leads to, whose life, what she remembers]. The first that hasn’t been seen is told, on the page of lives. */
 export const LOOSE = [
-  ['list-line', 'watch', 'There was a rope, in a very neat coil. It needn’t have gone up.'],
+  ['list-line', 'watch', 'There was a rope, in a very neat coil. They’d have stood quite well without it, if they’d had each other to hold on to.'],
   ['list-home', 'watch', 'There was a pen, on the sixtieth, that nobody wanted to hold. Casimir would have liked to be asked for it, by somebody who’d never looked the other way.'],
   ['list-gate', 'watch', 'There was a rope, in a very neat coil. You did wonder what it was for.'],
   ['share-passed', 'share', 'Somebody ought to have said, on the ninety-sixth, that it didn’t have to be shared out at all.'],

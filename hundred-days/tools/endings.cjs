@@ -1,5 +1,6 @@
 // Every ending on the real page: its last evening, walked with a clock of our own, the city from the roof, and the words.
 //   node tools/endings.cjs [road ...] [--shots dir] [--size 390x760]     roads as in tools/roads.js; without any, all of them
+//   node tools/endings.cjs --lives watch-home share ... [--shots dir]    those lives one after another: the morning after each, and the page of lives
 //   node tools/endings.cjs --roof dir [--only watch|share|mend|all] [--at deg,r,y,towards,down,hour/...]   only the picture from the roof, for each city
 // The choices up to the evening are made in node (tools/roads.cjs --state) and put into the page; the evening is played by its prompts.
 // PAGE=dist/game.html for the release build.
@@ -32,6 +33,16 @@ const named = process.argv.slice(2).filter((a) => ROADS[a]), roads = named.lengt
       }
     }
     console.log(errors.length ? 'ERRORS\n' + [...new Set(errors)].join('\n') : 'no console errors'); await browser.close(); return;
+  }
+  if (has('--lives')) { // one road after another, as lives: the morning after each, and the page of lives at the end
+    const see = async (n) => { await page.waitForTimeout(700); await ev(() => window.E.see(3)); await page.waitForTimeout(900); if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
+    for (const id of roads) {
+      const st = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'roads.cjs'), id, '--state', '100'], { encoding: 'utf8' })); await ev((s) => { const C = window.__api.G.campaign; C.load(s.S); const { G } = window.__api; G.day = 100; G.closeDialog(); window.__api.endGame(); }, st); await step(6);
+      await ev(() => { document.querySelector('#restart').click(); }); await step(320); const q = await ev(() => document.querySelector('#dlgText').innerText); ok(`${id}: the morning after`, /^The last tick/.test(q), q.split('\n').filter(Boolean)[0]); await see(`${id}-wake`); await ev(() => { window.__api.G.closeDialog(); }); await step(5);
+    }
+    await ev(() => { const { G } = window.__api; G.day = 22; G.player.state = 'free'; G.ui.satchel.open('lives'); }); await step(20);
+    for (let i = 0; i < roads.length; i++) { await ev((i) => { const v = window.__api.G.ui.satchel.pages.lives; v.P.at = i; v.redraw(); }, i); await step(5); const w = await ev(() => document.querySelector('.p-lives .of').innerText); ok(`${roads[i]}: something is remembered of it`, !!(await ev(() => document.querySelector('.p-lives .of .aside')?.textContent)), w.replace(/\n+/g, ' / ').slice(0, 900)); if (i === 0 || i === roads.length - 1) await see(`lives-${i}`); }
+    console.log(errors.length ? 'ERRORS\n' + [...new Set(errors)].join('\n') : 'no console errors'); await browser.close(); process.exit(bad || errors.length ? 1 : 0);
   }
   for (const id of roads) {
     const R = ROADS[id], st = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'roads.cjs'), id, '--state', '100', '--evening'], { encoding: 'utf8' }));
