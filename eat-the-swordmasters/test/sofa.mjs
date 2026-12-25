@@ -359,7 +359,7 @@ if (part('words')) {
       const P = [...document.querySelectorAll('.panel.on,#tip.on,#sh-go:not([hidden]),#tape,#dril,#now.on,.tag.on,#plhud')];
       return P.map((e) => [...e.querySelectorAll('kbd,b,p,small,i,button,u')].map((x) => (x.offsetParent && !x.closest('.setnow:not(.on)') && x.firstChild && x.firstChild.nodeType === 3 ? x.firstChild.data : '')).join(' ')).join(' ').replace(/\s+/g, ' '); // prettier-ignore
     });
-  for (const n of ['held', 'how', 'first', 'album', 'shore', 'lesson']) {
+  for (const n of ['held', 'how', 'first', 'album', 'shore', 'lesson', 'kid']) {
     await go(p, n);
     const a = await read();
     if (!/[\ue000-\ue07f]/.test(a)) bad.push([n, 'no picture of a button on a pad', a.slice(0, 80)]);

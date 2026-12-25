@@ -96,8 +96,7 @@ export class Sofa {
   // ------------------------------------------------------------ before anything else has heard
   first(i, dt) {
     if (this.pad) {
-      if (i.any) this.idle = this.away = 0;
-      if (Math.abs(i.mx) + Math.abs(i.mz) > 0.3) this.away = 0;
+      if (i.any || i.look || Math.abs(i.mx) + Math.abs(i.mz) > 0.3) this.idle = this.away = 0;
     }
     if (this.spell.on) this.spell.step(i, dt);
     const sk = !!i.raw && i.raw[this.free];
@@ -298,7 +297,7 @@ export class Sofa {
     if (q && ((q.T -= dt) < 0 || q.over() || !this.pad)) (q.e.remove(), (this.line = null));
     if (!this.pad) return;
     const { A, c } = this,
-      quiet = A.asleep();
+      quiet = A.asleep() && c.opt.music + c.opt.sfx + c.opt.voice > 0;
     // a browser will not start the sound for a pad. It has been asked, and a second later there is still none
     if (quiet) {
       if (!((this.ask = (this.ask || 0) - dt) > 0)) ((this.ask = 1.5), A.start());

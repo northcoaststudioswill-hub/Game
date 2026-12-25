@@ -191,6 +191,21 @@ const KIT = () => {
       adv(100, null, false);
     },
     album: () => (SPOTS.watch(), tap(2, 6)),
+    // the student, and the first thing it is shown
+    kid: () => {
+      const K = G.kid.K;
+      away();
+      G.kid.forget();
+      Object.assign(G.kid.k, K.blank(), { n: 1 });
+      K.accept(G.kid.k, 1);
+      Object.assign(G.kid.k, { at: K.AGES[1] + 2, lead: 'quick', mood: 'glad', trust: 6, hunts: 2 });
+      G.kid.k.age = K.ageOf(G.kid.k.at);
+      G.kid.save();
+      away();
+      G.kid.lesson('parry');
+      until(() => G.mode === 'fight', 400);
+      adv(60, null, false);
+    },
     drill: () => (
       away(),
       G.sets.yard.show({ who: 'reed', str: 0, still: 0 }),
