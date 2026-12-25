@@ -37,6 +37,8 @@ Controllers live in `pad.js`: the actions and their default buttons (`ACTIONS`),
 
 The junk fight is phase `fight` in `game.js` (`setFight` to `brawler`), with its words in `FIGHT` and its two panels, `fightCard` and `fightOver`, in `ui.js`. `tests/fight.js rules|bots|look|over` checks it.
 
+`node tests/all.js` runs everything, three at a time (`node tests/all.js xbox` for the controller suite alone: every button, every screen by stick, every on-screen promise, every remap, four at once, unplugging anywhere). Fuzz is drawn in one instanced call per body part (`furMat`, `fuzzy` in `art.js`). Settings live in `settings` in `ui.js` and are saved under `halfupfront.options`.
+
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
 `hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.

@@ -2,24 +2,24 @@
 'use strict';
 const Sound = (() => {
   let ac, master, music, muted = false, playing = null, job = 0, step = 0, next = 0, tempo = 116;
-  let noiseBuf;
+  let noiseBuf, fxG, vox; const STEP = [0, .4, 1, 1.7], vol = { music: 2, fx: 2, voice: 2 }, level = () => { if (ac) { music.gain.value = .5 * STEP[vol.music]; fxG.gain.value = STEP[vol.fx]; vox.gain.value = STEP[vol.voice]; } };
   function wake() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : .5;
     const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
-    music = ac.createGain(); music.gain.value = .5; music.connect(master);
+    music = ac.createGain(); fxG = ac.createGain(); vox = ac.createGain(); for (const g of [music, fxG, vox]) g.connect(master); level();
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     next = ac.currentTime + .1; setInterval(pump, 60);
   }
-  function tone(type, f0, f1, len, vol, t = ac.currentTime, out = master, a = .005) {
+  function tone(type, f0, f1, len, vol, t = ac.currentTime, out = fxG, a = .005) {
     const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len);
     g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + len);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02); return o;
   }
-  function hiss(freq, q, len, vol, t = ac.currentTime, out = master, type = 'bandpass', f1) {
+  function hiss(freq, q, len, vol, t = ac.currentTime, out = fxG, type = 'bandpass', f1) {
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true;
     f.type = type; f.frequency.setValueAtTime(freq, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + len); f.Q.value = q;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
@@ -63,7 +63,7 @@ const Sound = (() => {
       l.type = 'square'; l.frequency.setValueAtTime(34, t); l.frequency.linearRampToValueAtTime(9, t + 5.6); lg.gain.value = 26; l.connect(lg); lg.connect(o.frequency);
       f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(260, t + 5.6);
       g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.8, t + .06); g.gain.setValueAtTime(.7, t + 4.2); g.gain.exponentialRampToValueAtTime(.0001, t + 5.7);
-      o.connect(f); f.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + 5.8); l.stop(t + 5.8); hiss(1200, .5, 5, .12, t);
+      o.connect(f); f.connect(g); g.connect(fxG); o.start(t); l.start(t); o.stop(t + 5.8); l.stop(t + 5.8); hiss(1200, .5, 5, .12, t);
     }
   };
   // A cheap band: slap bass, kit, and something that is nearly a kazoo.
@@ -120,12 +120,12 @@ const Sound = (() => {
     const o = ac.createOscillator(), a = ac.createBiquadFilter(), b = ac.createBiquadFilter(), g = ac.createGain(), out = ac.createGain(), radio = who === 'HAL' || who === 'NIGEL'; o.type = type || 'sawtooth'; a.type = b.type = 'bandpass'; a.Q.value = 2.6; b.Q.value = 4; g.gain.value = .0001; out.gain.value = Math.min(1, vol) * (radio ? 1 : 1.35) * (f0 < 100 ? 1.35 : 1); const body = ac.createBiquadFilter(), bg = ac.createGain(); body.type = 'lowpass'; body.frequency.value = 420; bg.gain.value = .22; o.connect(body); body.connect(bg); bg.connect(g);
     const q = /\?/.test(text), loud = /[A-Z]{3}|!/.test(text) ? 1.25 : 1;
     for (let i = 0; i < syl; i++) { const t = t0 + i * d * 1.12, v = VOW[Math.floor(Math.random() * 6)], k = 1 + (Math.random() - .5) * wob * .5 + (q && i > syl - 3 ? .22 : 0) - (i / syl) * .12, sz = f0 > 180 ? 1.16 : f0 < 95 ? .88 : 1; o.frequency.setValueAtTime(f0 * k * loud, t); o.frequency.linearRampToValueAtTime(f0 * k * loud * (.9 + Math.random() * .2), t + d); a.frequency.linearRampToValueAtTime(v[0] * sz, t + d * .4); b.frequency.linearRampToValueAtTime(v[1] * sz, t + d * .4); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.55 + Math.random() * .25, t + d * .28); g.gain.linearRampToValueAtTime(.02, t + d * (.8 + Math.random() * .25)); }
-    g.gain.linearRampToValueAtTime(.0001, t0 + len + .04); o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(out); if (radio) { const h = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 520; out.connect(h); h.connect(master); } else out.connect(master); o.start(t0); o.stop(t0 + len + .08); return len;
+    g.gain.linearRampToValueAtTime(.0001, t0 + len + .04); o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(out); if (radio) { const h = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 520; out.connect(h); h.connect(vox); } else out.connect(vox); o.start(t0); o.stop(t0 + len + .08); return len;
   }
   // the studio audience: a few dozen people with nowhere to be
   let laughs = true;
   function laugh(size = 1) {
-    if (!ac || ac.state !== 'running' || muted || !laughs) return; const t0 = ac.currentTime + .04, bus = ac.createGain(), lp = ac.createBiquadFilter(); bus.gain.value = .85; lp.type = 'lowpass'; lp.frequency.value = 2100; bus.connect(lp); lp.connect(master);
+    if (!ac || ac.state !== 'running' || muted || !laughs) return; const t0 = ac.currentTime + .04, bus = ac.createGain(), lp = ac.createBiquadFilter(); bus.gain.value = .85; lp.type = 'lowpass'; lp.frequency.value = 2100; bus.connect(lp); lp.connect(fxG);
     for (let p = 0; p < 11; p++) { const o = ac.createOscillator(), f1 = ac.createBiquadFilter(), g = ac.createGain(), base = p % 2 ? 150 + Math.random() * 70 : 240 + Math.random() * 110, n = 4 + Math.floor(Math.random() * 6 * size), st = .13 + Math.random() * .05; let t = t0 + Math.random() * .3; o.type = 'sawtooth'; f1.type = 'bandpass'; f1.frequency.value = 700 + Math.random() * 500; f1.Q.value = 1.6; g.gain.value = .0001; o.frequency.setValueAtTime(base * 1.25, t);
       for (let i = 0; i < n; i++, t += st) { o.frequency.linearRampToValueAtTime(base * (1.25 - i * .035), t + .03); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2 * (1 - i / n * .75), t + .025); g.gain.exponentialRampToValueAtTime(.004, t + st * .8); } g.gain.linearRampToValueAtTime(.0001, t); o.connect(f1); f1.connect(g); g.connect(bus); o.start(t0); o.stop(t + .05); }
     for (let i = 0; i < 9; i++) hiss(1100 + Math.random() * 900, 1.2, .09, .07, t0 + i * .13 + Math.random() * .05, bus);
@@ -136,6 +136,7 @@ const Sound = (() => {
     laugh, applause, sting, get laughs() { return laughs; }, set laughs(v) { laughs = v; },
     voice, wake, song(n, j = 0) { if (playing !== n || (n === 'open' && job !== j)) { playing = n; job = j; step = 0; } }, speed(x) { tempo = x; },
     fx(n) { if (ac && ac.state === 'running' && !muted) try { FX[n](); } catch (e) { } },
+    level(k, v) { if (v != null) { vol[k] = v; level(); } return vol[k]; },
     mute(m) { muted = m; if (master) master.gain.value = m ? 0 : .5; }, get muted() { return muted; }
   };
 })();

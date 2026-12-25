@@ -62,16 +62,21 @@ const Art = (() => {
       vec2 wq=vOP.xz*5.; float w1=vn(vec3(wq+uT*.7,uT*.6)),w2=vn(vec3(wq.yx*1.3-uT*.6,uT*.5+4.)); normal=normalize(normal+vec3(w1-.5,w2-.5,0.)*.55);`).replace('#include <output_fragment>', 'outgoingLight+=vec3(.5,.8,.95)*pow(max(0.,1.-abs(w1-w2)*7.),3.)*.35;\n#include <output_fragment>'); }; W.customProgramCacheKey = () => 'water'; }
   // Fuzz: the same mesh drawn again and again, a hair further out, with most of it missing.
   const FUZZ = { stuff: [.016, 95, .46], felt: [.013, 74, .47], hair: [.045, 50, .44], plush: [.034, 58, .45] }, SHELLS = 6, fur = {};
-  function furMat(kind, i) {
-    const key = kind + i; if (fur[key]) return fur[key];
-    const [len, freq, thr] = FUZZ[kind], q = (i + 1) / SHELLS, m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-    const uF = { value: new T.Vector4(len, q, freq, thr) }; // one program for every shell; only these four numbers change
+  // All the layers go to the graphics card in one trip: it draws the mesh n times and works out for itself which layer it is on.
+  // n is how many layers this mesh gets right now: 6, 3 or 2. [spacing, first]
+  const LAYERS = { 6: [1, 1], 3: [2, 2], 2: [3, 2] }, SAME = (() => { const a = new Float32Array(SHELLS * 16); for (let i = 0; i < SHELLS; i++) for (let k = 0; k < 4; k++) a[i * 16 + k * 5] = 1; return new T.InstancedBufferAttribute(a, 16); })();
+  function fuzzy(f, n) { if (!n) { f.visible = false; return; } n = n >= SHELLS ? SHELLS : n >= 3 ? 3 : 2; f.visible = true; if (f.count !== n) { f.count = n; f.material = furMat(f.userData.kind, n); } }
+  function furMesh(g, kind) { const f = new T.InstancedMesh(g, furMat(kind, 3), 0); f.instanceMatrix = SAME; f.count = 3; f.frustumCulled = true; f.receiveShadow = true; f.userData.fur = 1; f.userData.kind = kind; f.visible = false; return f; }
+  function furMat(kind, n) {
+    const key = kind + n; if (fur[key]) return fur[key];
+    const [len, freq, thr] = FUZZ[kind], m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    const uF = { value: new T.Vector4(len, 0, freq, thr) }, uL = { value: new T.Vector2(LAYERS[n][0] / SHELLS, LAYERS[n][1] / SHELLS) }; // one program for all of it; only these numbers change
     m.onBeforeCompile = sh => {
-      sh.uniforms.uF = uF;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; uniform vec4 uF;').replace('#include <begin_vertex>', `#include <begin_vertex>
-        vOP=position; float fq=uF.x*uF.y; transformed+=normal*fq; transformed.y-=fq*uF.y*.55; transformed.x+=sin(position.y*31.)*fq*uF.y*.3;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uF;\n' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
-        float hr=vn(vOP*uF.z)*.72+vn(vOP*uF.z*.37+7.)*.28; if(hr<uF.w+uF.y*.2) discard; diffuseColor.rgb*=.74+uF.y*.42;`)
+      sh.uniforms.uF = uF; sh.uniforms.uL = uL;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying float vQ; uniform vec4 uF; uniform vec2 uL;').replace('#include <begin_vertex>', `#include <begin_vertex>
+        vOP=position; vQ=float(gl_InstanceID)*uL.x+uL.y; float fq=uF.x*vQ; transformed+=normal*fq; transformed.y-=fq*vQ*.55; transformed.x+=sin(position.y*31.)*fq*vQ*.3;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uF; varying float vQ;\n' + NOISE).replace('#include <color_fragment>', `#include <color_fragment>
+        float hr=vn(vOP*uF.z)*.72+vn(vOP*uF.z*.37+7.)*.28; if(hr<uF.w+vQ*.2) discard; diffuseColor.rgb*=.74+vQ*.42;`)
         .replace('#include <output_fragment>', 'outgoingLight+=diffuseColor.rgb*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.)*.55;\n#include <output_fragment>');
     };
     m.customProgramCacheKey = () => 'fur'; return fur[key] = seeThrough(m);
@@ -146,7 +151,7 @@ const Art = (() => {
         const me = new T.Mesh(bg, MAT[k]);
         me.castShadow = shadow && k !== 'glow' && k !== 'clear' && k !== 'window'; me.receiveShadow = k !== 'glow' && k !== 'window';
         out.add(me);
-        if (fuzz && FUZZ[k]) for (let i = 0; i < SHELLS; i++) { const f = new T.Mesh(bg, furMat(k, i)); f.receiveShadow = true; f.userData.fur = i; f.visible = false; out.add(f); }
+        if (fuzz && FUZZ[k]) out.add(furMesh(bg, k));
       }
       return out;
     }
@@ -738,5 +743,5 @@ const Art = (() => {
     return g;
   }
 
-  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, grandOrgan, gift, piccoling, junk, KINDS, tapeStrip, cone, weld, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
+  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, fuzzy, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, grandOrgan, gift, piccoling, junk, KINDS, tapeStrip, cone, weld, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
 })();

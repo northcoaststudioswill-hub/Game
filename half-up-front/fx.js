@@ -70,7 +70,7 @@ const FX = (() => {
   // ---------- feelings: small stuffed things that float up ----------
   const heart = (() => { const s = new T.Shape(); s.moveTo(0, -.42); s.bezierCurveTo(-.2, -.22, -.52, -.02, -.5, .22); s.bezierCurveTo(-.48, .48, -.12, .5, 0, .24); s.bezierCurveTo(.12, .5, .48, .48, .5, .22); s.bezierCurveTo(.52, -.02, .2, -.22, 0, -.42); return welded(new T.ExtrudeGeometry(s, { depth: .1, curveSegments: 8, bevelEnabled: true, bevelThickness: .09, bevelSize: .05, bevelSegments: 4 })); })();
   const FEEL = { heart: () => { const k = new Kit(); k.add(heart, '#ff4a78', [0, 0, 0], [0, 0, 0], .62, 'stuff'); return k.build(false); }, cash: () => letters('$', ['#5fc86a'], .85, { shadow: false }), mad: () => letters('!', ['#e8322c'], 1, { shadow: false }), huh: () => letters('?', ['#8a5aff'], .85, { shadow: false }) }, pops = [], root = new T.Group();
-  function feel(kind, x, y, z) { let p = pops.find(p => p.t <= 0 && p.kind === kind); if (!p) { if (pops.length > 26) return; p = { kind, m: FEEL[kind]() }; p.m.traverse(o => { if (o.userData.fur != null) o.visible = o.userData.fur % 2 === 1; }); root.add(p.m); pops.push(p); } Object.assign(p, { t: 1.5, x: x + R(-.25, .25), y, z, s: R(-.4, .4), r: R(0, 6) }); p.m.visible = true; }
+  function feel(kind, x, y, z) { let p = pops.find(p => p.t <= 0 && p.kind === kind); if (!p) { if (pops.length > 26) return; p = { kind, m: FEEL[kind]() }; p.m.traverse(o => { if (o.userData.fur != null) Art.fuzzy(o, 3); }); root.add(p.m); pops.push(p); } Object.assign(p, { t: 1.5, x: x + R(-.25, .25), y, z, s: R(-.4, .4), r: R(0, 6) }); p.m.visible = true; }
   function feelings(dt) { for (const p of pops) if (p.t > 0) { p.t -= dt; const k = 1 - p.t / 1.5; p.m.position.set(p.x + Math.sin(k * 7 + p.r) * .14, p.y + Math.sqrt(k) * 1.25, p.z); p.m.rotation.y = Math.sin(k * 6 + p.r) * .8; p.m.rotation.z = p.s; p.m.scale.setScalar(Math.max(.001, Math.min(1, k * 8) * Math.min(1, p.t * 3) * .8)); if (p.t <= 0) p.m.visible = false; } }
 
   const waves = [], waveG = new T.TorusGeometry(1, .06, 8, 56); waveG.rotateX(Math.PI / 2);
@@ -87,7 +87,7 @@ const FX = (() => {
   // ---------- hats ----------
   const hatBox = {};
   function hat(id) {
-    const H = HATS[id], g = new T.Group(); if (H.alive) { const p = Art.goat(); p.root.scale.setScalar(.62); p.root.position.y = -.04; const turn = new T.Group(); turn.rotation.y = .75; turn.add(p.root); g.add(turn); g.userData.alive = p.root; p.root.traverse(o => { if (o.userData.fur != null) o.visible = o.userData.fur % 2 === 1; }); return g; }
+    const H = HATS[id], g = new T.Group(); if (H.alive) { const p = Art.goat(); p.root.scale.setScalar(.62); p.root.position.y = -.04; const turn = new T.Group(); turn.rotation.y = .75; turn.add(p.root); g.add(turn); g.userData.alive = p.root; p.root.traverse(o => { if (o.userData.fur != null) Art.fuzzy(o, 3); }); return g; }
     if (!hatBox[id]) { const k = new Kit(); H.draw(k, G); const o = { base: k.build() }; if (H.top) { const t = new Kit(); H.top(t, G); o.top = t.build(); } hatBox[id] = o; } g.add(hatBox[id].base.clone()); if (hatBox[id].top) { const t = hatBox[id].top.clone(); t.position.y = H.topY; g.add(t); g.userData.spin = t; } return g;
   }
 

@@ -57,5 +57,5 @@ const Pads = (() => {
       ${[[12, 160, 158], [13, 160, 200], [14, 139, 179], [15, 181, 179]].map(([b, x, y]) => `<g data-b="${b}"><rect x="${x - 10}" y="${y - 10}" width="20" height="20" rx="4"/><text x="${x}" y="${y + 1}" style="font-size:9px">${n[b]}</text></g>`).join('')}</svg>`;
   }
   function light(svg, r) { for (const g of svg.querySelectorAll('[data-b]')) { g.classList.toggle('lit', r.on(+g.dataset.b)); if (g.dataset.s) { const a = g.dataset.s === '0' ? r.L : r.R; g.setAttribute('transform', `translate(${a[0] * 9} ${a[1] * 9})`); } } }
-  return { ACTIONS, SHOUT, NAME, WORD, brand, conf, set, bind, keysFor, read, swallow, buzz, still, html, draw, width, picture, light, reset(i) { all[i] = null; cfg(i); set(i, {}); } };
+  return { ACTIONS, SHOUT, NAME, WORD, brand, conf, set, bind, keysFor, read, swallow, buzz, still, html, draw, width, picture, light, reset(i) { conf(i); all[i] = null; cfg(i); set(i, {}); } };
 })();

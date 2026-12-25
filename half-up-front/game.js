@@ -51,7 +51,7 @@ const HUF = (() => {
   // Everything ever taken off the lot. Its memory is handed back between jobs. Freeing something still in use is safe: it is just sent to the graphics card again
   const trash = new Set(); { const rm = world.remove; world.remove = (...a) => { a.forEach(o => trash.add(o)); return rm.apply(world, a); }; }
   function sweep() { const keep = new Set(Object.values(box).map(p => p.root)); for (const o of trash) if (o && !o.parent && !keep.has(o)) o.traverse(q => { if (q.geometry) q.geometry.dispose(); for (const m of [].concat(q.material || [])) if (m.map && m.map.isCanvasTexture) m.map.dispose(); }); trash.clear(); }
-  const opts = { bleep: false, far: false, skits: true }; const seen = new Set();
+  const opts = { bleep: false, far: false, skits: true, shake: 1 }; const seen = new Set();
   const SAVE = 'halfupfront.v1';
   const clean = s => opts.bleep ? s.replace(/bullshit/gi, 'bull****').replace(/\bshit\b/gi, '****').replace(/asshole/gi, 'a**hole').replace(/pissed/gi, 'p****d') : s;
   // A save can be old, cut off or edited. Keep what makes sense, and never let it stop the game from opening
@@ -934,10 +934,10 @@ const HUF = (() => {
   // ---------- picture ----------
   // Every human gets a camera behind their puppet. Story moments get one camera of their own.
   let vw = 1, vh = 1, dpr = 1, drag = 1; const v3 = new T.Vector3(), M4 = new T.Matrix4(), reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const LOOKS_Q = [{ n: 'Fast', dpr: 1, fur: 0, fancy: false, sh: 1024, ms: 0 }, { n: 'Nice', dpr: 1.25, fur: 3, fancy: true, sh: 1536, ms: 4 }, { n: 'Full fuzz', dpr: 1.75, fur: 6, fancy: true, sh: 2048, ms: 4 }];
+  const LOOKS_Q = [{ n: 'Fast', px: 1.4, dpr: 1, fur: 0, fancy: false, sh: 1024, ms: 0 }, { n: 'Nice', px: 2.3, dpr: 1.25, fur: 3, fancy: true, sh: 1536, ms: 4 }, { n: 'Full fuzz', px: 4, dpr: 1.75, fur: 6, fancy: true, sh: 2048, ms: 4 }];
   let q = matchMedia('(pointer:coarse)').matches ? 1 : 2; try { const s = localStorage.getItem('halfupfront.look'); if (s != null && LOOKS_Q[+s]) q = +s; } catch (e) { }
   function quality(n, save) { if (n == null) return q; q = n; drag = 1; if (save) try { localStorage.setItem('halfupfront.look', n); } catch (e) { } const L = LOOKS_Q[q]; sun.shadow.mapSize.set(L.sh, L.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } Post.samples = L.ms; size(); return q; }
-  function size() { vw = innerWidth; vh = innerHeight; const L = LOOKS_Q[q]; dpr = Math.min(devicePixelRatio || 1, L.dpr) * drag; gl.setPixelRatio(dpr); gl.setSize(vw, vh, false); Post.size(Math.floor(vw * dpr), Math.floor(vh * dpr), L.fancy); const o = Math.min(devicePixelRatio || 1, 2); ov.width = vw * o; ov.height = vh * o; ox.setTransform(o, 0, 0, o, 0, 0); }
+  function size() { vw = innerWidth; vh = innerHeight; const L = LOOKS_Q[q]; dpr = Math.min(devicePixelRatio || 1, L.dpr, Math.sqrt(L.px * 1e6 / (vw * vh || 1))) * drag; /* a big TV does not get a bigger bill */ gl.setPixelRatio(dpr); gl.setSize(vw, vh, false); Post.size(Math.floor(vw * dpr), Math.floor(vh * dpr), L.fancy); const o = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(3.2e6 / (vw * vh || 1)))); ov.width = vw * o; ov.height = vh * o; ox.setTransform(o, 0, 0, o, 0, 0); }
   addEventListener('resize', size);
   const wrap = a => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
   const C1 = new T.Color(), day = { a: '#dcecff', b: '#a08468', s: '#fff0d2' }, dusk = { a: '#e8b0c0', b: '#80506c', s: '#ffa45c' }, night = { a: '#8a80e8', b: '#3a2c68', s: '#9aa8ff' };
@@ -993,8 +993,8 @@ const HUF = (() => {
   }
   function farCam(v, dt) { const a = v.asp, d = Math.max(12.6 / (.268 * a), 23.6); aim(v, 0, .95 + .8 * d, -.35 + .6 * d, 0, .95, -.35, 30, 1, [d, 60, 120]); }
   function fuzz(a) {
-    const p = a.pup; if (!p.furs) { p.furs = []; p.root.traverse(o => { if (o.userData.fur != null) p.furs.push(o); }); } let d = 1e9; for (const v of views) d = Math.min(d, Math.hypot(v.pos.x - a.x, v.pos.z - a.z)); const F = LOOKS_Q[q].fur, m = d < 9 * (views.length > 1 ? .85 : 1) ? F : d < 14 ? Math.min(F, 2) : 0;
-    if (p.fine) { const near = d < 11; if (p.nr !== near) { p.nr = near; for (const f of p.fine) f.visible = near; } } if (p.fz === m) return; p.fz = m; const N = Art.SHELLS; for (const f of p.furs) { const i = f.userData.fur; f.visible = m >= N || (m === 3 && i % 2 === 1) || (m === 2 && (i === 1 || i === 4)); }
+    const p = a.pup; if (!p.furs) { p.furs = []; p.root.traverse(o => { if (o.userData.fur != null) p.furs.push(o); }); } let d = 1e9; for (const v of views) d = Math.min(d, Math.hypot(v.pos.x - a.x, v.pos.z - a.z)); const F = views.length > 2 ? Math.min(3, LOOKS_Q[q].fur) : LOOKS_Q[q].fur, m = d < 9 * (views.length > 1 ? .85 : 1) ? F : d < 14 ? Math.min(F, 2) : 0;
+    if (p.fine) { const near = d < 11; if (p.nr !== near) { p.nr = near; for (const f of p.fine) f.visible = near; } } if (p.fz === m) return; p.fz = m; for (const f of p.furs) Art.fuzzy(f, m); 
   }
   function frameUp(v, x, y, z, a, h, d, fov) { put(v, 0, 0, 1, 1); v.pos.set(x + Math.sin(a) * d, Math.max(.6, y + h), z + Math.cos(a) * d); v.look.set(x, y, z); v.focus = [Math.hypot(d, h), 1.6, 17]; const m = v.cam; m.position.copy(v.pos); m.fov = v.asp < 1.2 ? fov * 1.35 : fov; m.aspect = v.asp; m.updateProjectionMatrix(); m.lookAt(v.look); m.updateMatrixWorld(); v.before = () => { const vis = m.position.z > -4.2 || S.ph === 'x'; if (S.marquee) S.marquee.visible = S.poles.visible = vis; Art.VIEW.uCut.value = v === lens && v.free ? 0 : 1; Art.VIEW.uSpot.value.set(x, y, z).applyMatrix4(m.matrixWorldInverse); }; }
   const print = (w, h, q) => { const s = Math.min(cv.width / w, cv.height / h), a = w * s, b = h * s; roll.width = w; roll.height = h; const c = roll.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, (cv.width - a) / 2, (cv.height - b) / 2, a, b, 0, 0, w, h); return roll.toDataURL('image/jpeg', q); };
@@ -1022,7 +1022,7 @@ const HUF = (() => {
     if (playing() && !S.playAt) S.playAt = S.tick; if (S.ph === 'collapse' && S.boom && !S.cut2) { S.cut2 = 1; for (const k in chase) chase[k].fresh = true; }
     views = pickViews(); if (opts.photo) { const a = opts.photo; lens.free = true; const P0 = a.me.pup.root.position; frameUp(lens, P0.x, a.y + P0.y, P0.z, a.yaw, a.up, a.d, 38);
       for (const c of [...crew, S.brick, ...S.cust]) if (c && c !== a.me && !(c.away > 0)) { const q = c.pup.root.position, dx = q.x - P0.x, dz = q.z - P0.z, al = dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw), off = Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)); c.pup.root.visible = !((al > .5 && al < a.d + .5 && off < .95 + al * .12) || Math.hypot(q.x - lens.pos.x, q.z - lens.pos.z) < 1.9); } if (S.mark) S.mark.m.visible = false;
-      unhide(a); for (const o of [...S.pieces, S.prop]) { const M = o && (o.g || o.m); if (!M || !M.visible) continue; const dx = M.position.x - P0.x, dz = M.position.z - P0.z, al = dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw), off = Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)); if (al > .4 && al < a.d + 1.6 && off < 1.15 + al * .1) { M.visible = false; a.gone.push(M); } } lens.focus = [Math.hypot(a.d, a.up), 1.3, 15]; views = [lens]; } World.studio.visible = views[0] !== story; const sh = reduce ? 0 : (S.shake || 0) * .13;
+      unhide(a); for (const o of [...S.pieces, S.prop]) { const M = o && (o.g || o.m); if (!M || !M.visible) continue; const dx = M.position.x - P0.x, dz = M.position.z - P0.z, al = dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw), off = Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)); if (al > .4 && al < a.d + 1.6 && off < 1.15 + al * .1) { M.visible = false; a.gone.push(M); } } lens.focus = [Math.hypot(a.d, a.up), 1.3, 15]; views = [lens]; } World.studio.visible = views[0] !== story; const sh = reduce || !opts.shake ? 0 : (S.shake || 0) * .13;
     for (const v of views) {
       if (v === lens) continue; if (v === story) storyCam(v, dt); else if (v === far) farCam(v, dt); else chaseCam(v, dt); const m = v.cam; m.position.copy(v.pos); m.position.x += Math.sin(S.time * 61) * sh; m.position.y = Math.max(.5, m.position.y + Math.sin(S.time * 73) * sh); m.fov = v.fov; m.aspect = v.asp; m.updateProjectionMatrix(); m.lookAt(v.look); m.updateMatrixWorld();
       v.before = () => { Art.VIEW.uCut.value = v.c && !(v.c.slap > 0 || v.c.five > 0) ? 1 : 0; if (v.c) Art.VIEW.uSpot.value.set(v.c.x, 1.15, v.c.z).applyMatrix4(m.matrixWorldInverse); if (S.marquee) { const vis = S.ph !== 'select' && S.ph !== 'title' && m.position.z > -4.2; S.marquee.visible = S.poles.visible = vis; } };
@@ -1045,7 +1045,7 @@ const HUF = (() => {
   function logo() {
     if (LG) LG.visible = S.ph === 'title'; if (S.ph !== 'title') return; const h = document.querySelector('.title h1'); if (!h) { if (LG) LG.visible = false; return; }
     if (!LG) { LG = new T.Group(); const a = FX.letters('HALF', ['#ffcb2e'], 1.0, { each: 1, back: '#2a1a3a', fuzz: 1, gap: .02 }), b = FX.letters('UP FRONT', ['#ff6a56', '#fff4da', '#2fb8b0'], 1.0, { each: 1, back: '#2a1a3a', fuzz: 1, gap: .02 }); a.scale.setScalar(4 / a.userData.w); b.scale.setScalar(4 / b.userData.w); a.position.y = .52; b.position.y = -.62; LG.add(a, b); LG.furs = []; LG.traverse(o => { if (o.userData.fur != null) LG.furs.push(o); if (o.isMesh) o.castShadow = false; }); scene.add(LG); }
-    const F = LOOKS_Q[q].fur; for (const f of LG.furs) f.visible = F >= 6 || (F && f.userData.fur % 2 === 1); const r = h.getBoundingClientRect(), m = story.cam, D = 5.6; m.getWorldDirection(fwd);
+    const F = LOOKS_Q[q].fur; for (const f of LG.furs) Art.fuzzy(f, F >= 6 ? 6 : F ? 3 : 0); const r = h.getBoundingClientRect(), m = story.cam, D = 5.6; m.getWorldDirection(fwd);
     v3.set((r.left + r.width / 2) / vw * 2 - 1, 1 - (r.top + r.height / 2) / vh * 2, .5).unproject(m).sub(m.position).normalize(); LG.position.copy(m.position).addScaledVector(v3, D / v3.dot(fwd)); LG.quaternion.copy(m.quaternion); LG.scale.setScalar(r.width / vw * 2 * Math.tan(m.fov * Math.PI / 360) * m.aspect * D / 4.05);
     LG.children.forEach((w, j) => w.children.forEach(l => { const t = S.time * 1.3 + l.userData.i * .9 + j * 2; l.rotation.set(Math.sin(t * .8) * .09, Math.sin(t) * .16, Math.sin(t * .7) * .05); l.position.y = Math.sin(t) * .035; }));
   }
@@ -1154,10 +1154,10 @@ const HUF = (() => {
   }
 
   // ---------- loop ----------
-  let fps = 60, last = 0, paused = false, acc = 0, slowN = 0;
+  let rest = 0, fps = 60, last = 0, paused = false, acc = 0, slowN = 0;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; Input.poll(); if (dt > 0 && !document.hidden) fps = fps * .95 + .05 / dt;
-    if (!paused) update(dt); draw(paused ? 0 : dt);
+    if (!paused) { update(dt); draw(dt); rest = 0; } else if (opts.photo || !(rest++ % 8)) draw(0); // nothing moves on a smoke break, so barely draw it
     acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
