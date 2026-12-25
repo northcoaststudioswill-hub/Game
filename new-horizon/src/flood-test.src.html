@@ -1186,7 +1186,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // LAMPLIGHT: every room has a lamp of its own (they were lit through their walls by the passage outside). Added after the others: some of those are known by number.
   ['B', 'C', 'D', 'E'].forEach(function (k) { var D = DECKS[k], hol = holesFor(k, 'ceil'), had = D.lamps.slice(); D.rooms.forEach(function (rm) {
     var x0 = rm[2], z0 = rm[3], w = rm[4], h = rm[5], own = had.filter(function (L) { return L.x > x0 && L.x < x0 + w && L.z > z0 && L.z < z0 + h; }), i, n, big = w * h > 60; own.forEach(function (L) { L.l.userData.rm = [x0, z0, x0 + w, z0 + h]; }); n = Math.max(1, Math.round(Math.max(w, h) / 7)); if (own.length && (own.length > 1 || n < 3 || k === 'E' || /landing|foot|atrium/i.test(rm[1]))) return;
-    for (i = 0; i < n; i++) { var u = (i + 0.5) / n, x = w >= h ? x0 + w * u : x0 + w / 2, z = w >= h ? z0 + h / 2 : z0 + h * u; if (own.some(function (L) { return Math.hypot(L.x - x, L.z - z) < 4; }) || hol.some(function (q) { return x > q[0] - 0.3 && x < q[2] + 0.3 && z > q[1] - 0.3 && z < q[3] + 0.3; })) continue;
+    for (i = 0; i < n; i++) { var u = (i + 0.5) / n, x = w >= h ? x0 + w * u : x0 + w / 2, z = w >= h ? z0 + h / 2 : z0 + h * u; if (own.some(function (L) { return Math.hypot(L.x - x, L.z - z) < 4; }) || !(function () { // clear of a stairwell overhead: the middle of its share if it can be, else a step to one side
+        var tr = [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.6], [0, -1.6], [1.4, 1.6], [-1.4, 1.6], [1.4, -1.6], [-1.4, -1.6], [2.6, 0], [-2.6, 0]], q, bx = x, bz = z; for (q = 0; q < tr.length; q++) { x = bx + tr[q][0]; z = bz + tr[q][1]; if (x > x0 + 0.4 && x < x0 + w - 0.4 && z > z0 + 0.4 && z < z0 + h - 0.4 && !hol.some(function (o) { return x > o[0] - 0.3 && x < o[2] + 0.3 && z > o[1] - 0.3 && z < o[3] + 0.3; })) return true; } return false; })()) continue;
       addLamp(D, x, z, k === 'E' ? 0xFFB060 : k === 'D' ? 0xFFB868 : /galley|wash|cold|laundry|infirm/i.test(rm[1]) ? 0xFFE6C0 : 0xFFC27A, k === 'E' ? 0.75 : big ? 1.0 : 0.85); D.lamps[D.lamps.length - 1].l.userData.rm = [x0, z0, x0 + w, z0 + h]; } }); });
   var GLOWTEX = canvasTex(64, function (x, s) { var g2 = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g2.addColorStop(0, 'rgba(255,220,160,1)'); g2.addColorStop(0.25, 'rgba(255,180,100,.45)'); g2.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g2; x.fillRect(0, 0, s, s); });
   GLOWTEX.encoding = THREE.LinearEncoding;
@@ -1417,7 +1418,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var a = D.dress.dust.geometry.attributes.position; for (var i = 0; i < a.count; i++) { var y = a.getY(i) + dt * 0.05; if (y > D.H) y = 0; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * 0.5 + i) * dt * 0.04); } a.needsUpdate = true;
   }
   ORDER.forEach(function (k) { var D = DECKS[k]; if (D.open) return; D.emerg = [24, 66].map(function (x) { var l = new THREE.PointLight(0xFF2A1A, 0, 14, 1.4); l.position.set(x, D.H - 0.3, 10); D.group.add(l); var b = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0x401010 })); b.position.copy(l.position); D.group.add(b); l.userData.bulb = b; return l; }); });
-  var TORCH = new THREE.SpotLight(0xFFF2D8, 0, 16, 0.42, 0.5, 1.2); var TORCH_T = new THREE.Object3D();
+  var TORCH = new THREE.SpotLight(0xFFF2D8, 0, 18, 0.5, 0.95, 1.2); var TORCH_T = new THREE.Object3D();
   function powerTick(dk, t) {
     deckheadTick(dk);
     var D = DECKS[dk]; if (D.open || !D.emerg) return;
@@ -1430,7 +1431,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var E = G.ezra; if (TORCH.parent !== E.m.fig) { E.m.fig.add(TORCH); E.m.fig.add(TORCH_T); TORCH.position.set(0.15, 1.1, 0.2); TORCH_T.position.set(0, 0.6, 4); TORCH.target = TORCH_T; }
     if (G.torchOn) { var was = G.battery; G.battery = Math.max(0, G.battery - (1 / 60) / 140); if (was > 0.25 && G.battery <= 0.25) think('The flashlight\'s going yellow. Batteries. Crew lockers have batteries.', true); if (was > 0 && G.battery <= 0) think('And the flashlight\'s dead. Great. Great.', true); }
     var bk = G.battery, fl = bk < 0.25 ? (Math.random() < 0.15 ? 0.1 : 0.55 + bk) : 1;
-    TORCH.intensity = G.torchOn && bk > 0 ? 2.2 * fl * (0.4 + 0.6 * Math.min(1, bk * 3)) : 0; TORCH.color.setRGB(1, 0.92 - (1 - bk) * 0.2, 0.82 - (1 - bk) * 0.4);
+    TORCH.intensity = G.torchOn && bk > 0 ? 1.55 * fl * (0.4 + 0.6 * Math.min(1, bk * 3)) : 0; TORCH.color.setRGB(1, 0.92 - (1 - bk) * 0.2, 0.82 - (1 - bk) * 0.4);
   }
   function killLamp(L) { L.dead = true; L.l.color.set(0xB0281E); L.l.intensity = 0.35; L.bulb.material = new THREE.MeshBasicMaterial({ color: 0x601010 }); }
 
@@ -8017,13 +8018,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // of what you saw and no shadow could show. Indoors the sun is out, the skies are turned down to a glow off the walls and the lamps
   // are turned up to match. Done to the numbers just before the picture is drawn and undone at the top of the next frame (lcUndo), so
   // lightning, flares and blasts go on reckoning with their own.
-  LC.ind = 0; LC.fk = 1; LC.b = null; LC.GAIN = 3; LC.FILL = 0.42;
+  LC.ind = 0; LC.fk = 1; LC.b = null; LC.GAIN = 3; LC.FILL = 0.42; LC.DARK = 0.42; // (how much of the even fill is left with the lamps burning, and with the power gone)
   function lcUndo() { var b = LC.b; if (!b) return; HEMI.intensity = b[0]; LOOK.fill.intensity = b[1]; sun.intensity = b[2]; LC.b = null; }
   function lcMix(D, n, dt) {
     var ind = n && !D.open && !G.cine && !G.cap ? 1 : 0, q = LC.gRef !== G ? 1 : Math.min(1, dt * 4), dead = 0, i; LC.gRef = G; for (i = 0; i < D.lamps.length; i++) if (D.lamps[i].dead) dead++;
-    var dk = D.powerOut ? 1 : D.lamps.length ? dead / D.lamps.length : 1; LC.ind += (ind - LC.ind) * q; LC.fk += (LC.FILL + (1.05 - LC.FILL) * dk - LC.fk) * q;
-    ORDER.forEach(function (k) { DECKS[k].lamps.forEach(function (L) { L.l.userData.gain = L.dead || DECKS[k].open ? 1 : 1 + (Math.min(LC.GAIN, Math.max(1, 2.6 / L.base)) - 1) * LC.ind; }); }); // (the few big lamps are already strong)
-    lcUndo(); var b = LC.b = [HEMI.intensity, LOOK.fill.intensity, sun.intensity], cut = LC.ind * (1 - LC.fk); HEMI.intensity = b[0] - Math.min(b[0], 0.3) * cut; LOOK.fill.intensity = b[1] - Math.min(b[1], 0.4) * cut; sun.intensity = b[2] * (1 - LC.ind);
+    var dk = D.powerOut ? 1 : D.lamps.length ? dead / D.lamps.length : 1; LC.ind += (ind - LC.ind) * q; LC.fk += (LC.FILL + (LC.DARK - LC.FILL) * dk - LC.fk) * q;
+    ORDER.forEach(function (k) { DECKS[k].lamps.forEach(function (L) { L.l.userData.gain = L.dead || DECKS[k].open ? 1 : 1 + (Math.min(LC.GAIN, Math.max(1, 2.6 / L.base)) - 1) * LC.ind; }); (DECKS[k].emerg || []).forEach(function (l) { l.userData.gain = 1 + 0.9 * LC.ind; }); }); // (the few big lamps are already strong)
+    lcUndo(); var b = LC.b = [HEMI.intensity, LOOK.fill.intensity, sun.intensity], cut = LC.ind * (1 - LC.fk); HEMI.intensity = b[0] - Math.min(b[0], 0.3) * cut; LOOK.fill.intensity = b[1] - Math.min(b[1], 0.4 + 0.35 * dk) * cut; sun.intensity = b[2] * (1 - LC.ind);
   }
   function lcTick(dt) {
     if (!G || !G.ezra) return; var D = DECKS[G.ezra.deck], n = lcCount(), i, j; if (!D) return; ORDER.forEach(function (k) { if (DECKS[k].group.visible) lcGlow(DECKS[k]); });
@@ -10509,7 +10510,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!(W2.otherN = ((W2.otherN || 0) + 1) % 6)) ORDER.forEach(function (k) { if (k !== dk && DECKS[k].group.visible) w2Sheet(k, t, 0); });
     W2.U.uUp.value.set(0, 1, 0).transformDirection(D.w2U.uDeckInv.value);
     W2.U.uSlosh.value = sl; W2.U.uCaus.value = D.powerOut ? 0.35 : 1;
-    var fill = LOOK.fill, fk = 0.22 + fill.intensity * 0.8; W2.U.uAmb.value.copy(fill.color).multiplyScalar(fk);
+    var fill = LOOK.fill, fk = (0.22 + fill.intensity * 0.8) * (LC ? 1 - LC.ind * (1 - LC.fk) * 0.7 : 1) /* the water dims with the room (LAMPLIGHT) */; W2.U.uAmb.value.copy(fill.color).multiplyScalar(fk);
     if (D.open) W2.U.uEnv.value.setRGB(0.03, 0.045, 0.075).multiplyScalar(1 + STORM.flash * 7); else W2.U.uEnv.value.copy(fill.color).multiplyScalar(fk * 0.14);
     if (W2.tier > 0 && (any || WX.pools.length)) {
       var S = W2.bestS, i2; S[0] = S[1] = S[2] = S[3] = 0; for (i2 = 0; i2 < 4; i2++) W2.U.uLampC.value[i2].setRGB(0, 0, 0);
