@@ -76,3 +76,14 @@ Each has its own last evening of up to a minute, its own page, its own line on L
 - **bell.js**: they gather a little before noon (12:45 on a tenth day). **hold.js**: the first and third time it is a thing to hold, the second an arm to the cots. **escort.js**: seen home after the whistle. **street.js**: the queue, the table, the cots, curfew, crossing the road, hush, a door closing, a chair pushed out, and what shows from day 70.
 - **How often** is in `rule.met`: each asking three times in a life, twice a day in all. **scene.js** borrows people the way `life/` does (`c.doing.R`), so the story takes them back at once.
 - **Checks:** `node tools/folk.cjs --asks [--touch]` every way past every asking · `--days [who] --day n` whole days: jams, ropes, who was shut · `--moods` · `--shot name out.jpg`.
+## As built: the streets (`src/game/rule/`)
+- **`index.js`** works out who holds the city and how far it has gone (`_sync`, overnight and every tenth frame), keeps the gates, the lamps and what is nailed. **`layout.js`** has every
+  position in metres: the builders and `G.rule.place(id)` read the same numbers. Places: `rope:`, `sentry:<street>[:1|:out]`, `line[:0-7]`, `numbers`; `table[:end]`, `seat:0-15`, `bell`, `through:<house>`,
+  `back:<house>`; `gantry[:top]`, `ward`, `cot:0-3`, `hold:0-3`, `saw`, `steps`, `tap`; `letterbox:<house>`, `step:<house>`. To send somebody: `spot:rule~seat.3`.
+- **`build/`**: `watch.js`, `share.js`, `mend.js`, `post.js` each give a list of parts; `index.js` says which stand (and mixes them for the last life); `make.js` writes them as one mesh and one shadow for each side of
+  the canal, with their collisions, things to vault, decks (`W.routes.decks`, one over the other), ladders and lines, moves a circle of talkers that is in the way, and has the paths laid again (`District.relay`).
+  A part comes or goes overnight; by day only when she can't see it, and nothing new goes up where something old still stands. What gives way to the camera is given a number with `T.prop`; there are 191 for each side.
+- **Roped:** north, south and west, 20.6 m out; hers, the east one, isn't, and its lamps are dark. A gate that is `shut` stops only her. She can hop over it, lean on it, or go by the garden walls and the gallery.
+- **`ways.js`** the front rooms of the Same Share's city; **`look.js`** the first sight of it; **`build/noise.js`** its sounds; `ring()` and `whistle()` are for `folk/`.
+- **Nailed doors** are in the rows (`s16`, `s17`, `s20`, `s21`, `s24`, `s26`), where nobody the game knows lives.
+- **Checks:** `node tools/rule.cjs --walk | --turn | --cost | --saves old.html | --ways | --first out.jpg | --shots out.jpg | --look out.jpg x,z,yaw`.
