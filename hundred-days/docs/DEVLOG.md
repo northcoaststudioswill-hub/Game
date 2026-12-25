@@ -97,6 +97,31 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.5: whose city (build "playtest 10 (C.5)")
+
+![Day 60 under the Watch, the Same Share and the Menders, at noon and at dusk](img/city.jpg)
+
+"Choices that change the city." Whose side holds the city can be seen from the front door by the middle of a life, heard in the street, and felt in who
+will talk to the courier. The plan, the contract (`G.rule`) and the as-built notes are in `CITY.md`; the code is `src/game/rule/`; the tools are
+`tools/rule.cjs`, `tools/folk.cjs`, `tools/roads.cjs` and `tools/endings.cjs`.
+
+- **The streets:** ropes, sentry boxes and a board of numbers; a long table and seven houses with a way through; a gantry over the Heartwell and cots under
+  canvas. First signs on the evening of the vote, all of it from day 40, worse from day 70, gone by the next morning if power changes hands on day 60.
+- **The people:** sentries who ask for a number (seven ways past them), the noon bell ("Who's short?"), an arm to the cots. People who mind what she did cross
+  the road or shut the door, and there are eight ways back.
+- **Fourteen endings:** five more, each with a last evening of its own, and every one opens on the city from a roof.
+- **The last evening:** where it is a walk from door to door, the Stillness waits on the doorsteps (`campaign.doorsteps`).
+- **A shorter life:** the bag is packed from day 6, the hours are 11 seconds and 6 after ten at night, the mornings are about a fifth shorter, and the
+  winding takes 12 beats. Four whole lives by the average pad player, one for each side and one for nobody's: 93, 93, 96 and 90 minutes (105 and 114 in
+  playtest 9). A hurried one took 60.
+- **Checked on the release build:** 22 roads to all fourteen endings and their last evenings on the page; the five new evenings walked with the pad; every way past
+  every asking by finger and pad; every place reachable in every city; playtest 9 saves; strands, quarter, loop, satchel, fights and touch both ways up; 19 of 19 roof lines by touch.
+- **Draw cost:** one or two more draws, at most 4% more triangles.
+- **Known:** the noon bell sometimes only rings, if too few people are free near it. `window.card` is still missed if nobody sits with Bastien.
+- **Not checked:** a real phone, a real pad, by ear.
+
+---
+
 ## Pass C.4: days of their own (build "playtest 9 (C.4)")
 
 ![A table for the Colonel, the good coat, the spoon market, and a person's line of days](img/stories.jpg)
