@@ -10,8 +10,8 @@ import { C, E, PI, hang, mast, number, paint, rope, stripe, timber, wood } from 
 const BLUE = paint(C.blue, 0.45), WHITE = paint(C.white, 0.55), BOARDS = tint(F.plank, '#3f6aa8', { r: 0.6 });
 /** Numbers on the board, in the Assessor's order. */
 const SEVENTEEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
-/** Houses whose people are under the line: from day 70 their doors are shut for them. */
-export const NAILED = ['Tallow House', 'Clockmaker Court', 'Copperleaf'];
+/** Row houses in the kept streets whose people are under the line: from day 70 their doors are shut for them. (Nobody the game knows lives there.) */
+export const NAILED = ['s16', 's17', 's20', 's21', 's24', 's26'];
 
 export function sentryBox(k) {
   for (let i = 0; i < 6; i++) { k.use(i % 2 ? WHITE : BLUE); const y = 0.1 + i * 0.35; k.box(0, y + 0.175, -0.42, 0.94, 0.35, 0.05, 'fk'); for (const s of [-1, 1]) k.box(s * 0.46, y + 0.175, -0.02, 0.05, 0.35, 0.84, 'lrf'); }
@@ -89,12 +89,12 @@ export function watch(T, { stage, order, post }) {
       } }); }
 
   /* ---------------- what it does to the houses ---------------- */
-  if (stage >= 3 && !post) for (const n of NAILED) { const b = B[n], p = at(b, 0, 1.2, 0.4); out.push({ id: `nailed:${n}`, x: p[0], z: p[2], reach: 1.2, y: 1, draw: (k) => k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { for (const [y, r] of [[0.75, 0.16], [1.3, -0.12], [1.85, 0.08]]) k.at(0, y, 0.12, 0, () => { k.use(wood('#b99a6c', 0.9)); k.box(0, 0, 0, 1.5, 0.17, 0.045, 'lrtbf'); k.use(F.iron); k.with({ cast: false }, () => { for (const s of [-1, 1]) k.box(s * 0.66, 0, 0.026, 0.035, 0.035, 0.012, 'lrtbf'); }); }, 0, r); k.use(paint('#f6f2e6', 0.9)); k.with({ cast: false }, () => { k.at(0.08, 1.56, 0.16, 0, () => k.box(0, 0, 0, 0.3, 0.4, 0.004, 'f'), 0, -0.06); k.use(BLUE); k.at(0.08, 1.56, 0.163, 0, () => { k.box(0, 0.13, 0, 0.22, 0.05, 0.004, 'f'); }, 0, -0.06); }); }) }); }
+  if (stage >= 3 && !post) for (const n of NAILED) { const b = W.buildings.find((q) => q.id === n), p = at(b, 0, 1.2, 0.4); out.push({ id: `nailed:${n}`, x: p[0], z: p[2], reach: 1.2, y: 1, draw: (k) => k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { for (const [y, r] of [[0.75, 0.16], [1.3, -0.12], [1.85, 0.08]]) k.at(0, y, 0.12, 0, () => { k.use(wood('#b99a6c', 0.9)); k.box(0, 0, 0, 1.5, 0.17, 0.045, 'lrtbf'); k.use(F.iron); k.with({ cast: false }, () => { for (const s of [-1, 1]) k.box(s * 0.66, 0, 0.026, 0.035, 0.035, 0.012, 'lrtbf'); }); }, 0, r); k.use(paint('#f6f2e6', 0.9)); k.with({ cast: false }, () => { k.at(0.08, 1.56, 0.16, 0, () => k.box(0, 0, 0, 0.3, 0.4, 0.004, 'f'), 0, -0.06); k.use(BLUE); k.at(0.08, 1.56, 0.163, 0, () => { k.box(0, 0.13, 0, 0.22, 0.05, 0.004, 'f'); }, 0, -0.06); }); }) }); }
 
   /* ---------------- over the canal: the bridge's far end ---------------- */
-  out.push({ id: 'west:bridge', west: true, x: -57, z: 0, reach: 4, solid: [[-57.2, -2.6, 0.55], [-57.0, 2.35, 0.12], [-59.6, 2.35, 0.12], [-59.6, -2.35, 0.12]], draw: (k, T2) => {
+  out.push({ id: 'west:bridge', west: true, x: -57, z: 0, reach: 4, solid: [[-57.2, -2.6, 0.55], [-57.0, 2.35, 0.12], [-58.7, 2.7, 0.12], [-59.6, -2.9, 0.12]], draw: (k, T2) => {
     T2.prop([[-57.2, 0.4, -2.6, -57.2, 2.4, -2.6, 0.55]], () => k.at(-57.2, 0, -2.6, -E, () => sentryBox(k)));
-    for (const [x, z] of [[-57.0, 2.35], [-59.6, 2.35], [-59.6, -2.35]]) T2.prop([[x, 0, z, x, 4.2, z, 0.12]], () => { mast(k, x, z, 4.2, C.blue, C.white, { r: 0.065, bands: 8, n: 8 }); k.use(F.brass); k.with({ cast: false }, () => k.tube([[x, 4.0, z], [x, 4.0, z - Math.sign(z) * 0.86]], 0.02, 4)); hang(k, x, 3.98, z - Math.sign(z) * 0.46, E, 0.68, 2.3, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); });
+    for (const [x, z] of [[-57.0, 2.35], [-58.7, 2.7], [-59.6, -2.9]]) T2.prop([[x, 0, z, x, 4.2, z, 0.12]], () => { mast(k, x, z, 4.2, C.blue, C.white, { r: 0.065, bands: 8, n: 8 }); k.use(F.brass); k.with({ cast: false }, () => k.tube([[x, 4.0, z], [x, 4.0, z - Math.sign(z) * 0.86]], 0.02, 4)); hang(k, x, 3.98, z - Math.sign(z) * 0.46, E, 0.68, 2.3, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); });
     for (const s of [-1, 1]) { stripe(k, -56.6, s * 1.25, -63.6, s * 1.25, 0.13, C.white, 0.016); stripe(k, -56.6, s * 1.45, -63.6, s * 1.45, 0.14, C.blue, 0.016); }
   } });
   void STREET; return out;
