@@ -23,6 +23,11 @@ export default function (K, G) {
     floors.push({ name: NAMES[f], y: Y, spawn: { pos: f === 0 ? V(0, .1, 22) : V(f % 2 ? WEST : EAST, Y + .1, f % 2 ? -11.6 : 11.6), yaw: f === 0 ? Math.PI : f % 2 ? Math.PI / 2 : -Math.PI / 2 }, bounds: [-36, -27, 36, 27], centre: V(0, Y, CZ(f)) });
     K.entity({ type: 'centre', floor: f, pos: f === 4 ? V(0, Y + .5, -23.6) : V(0, Y, CZ(f)) });   // the cup's case stands on a podium behind the stage
     [f0, f1, f2, f3, f4][f](K, G, { Y, cz: CZ(f) });
+    // corners carry him round, goods stand on the seat
+    const CR = 4.6, IX = 35.7, IZ = 26.7; K.dropStock(d => Math.abs(d.pos.x) > IX - CR - .3 && Math.abs(d.pos.z) > IZ - CR - .3 && Math.hypot(Math.abs(d.pos.x) - (IX - CR), Math.abs(d.pos.z) - (IZ - CR)) > CR - 1.1);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { K.corner(sx, sz, IX, IZ, CR); const w = [['vase', 'plates', 'teapot'], ['doll', 'tin', 'block'], ['pot', 'gnome', 'pot'], ['clock_small', 'lamp', 'clock_small'], ['figurine', 'vase', 'jar']][f]; for (let i = 0; i < 7; i++) { const a = (i + 1) / 8 * Math.PI / 2, r = CR + .55; K.put(w[i % 3], sx * (IX - CR + Math.cos(a) * r), sz * (IZ - CR + Math.sin(a) * r), { y: 1.05 }); } K.put(['vase_big', 'figurine', 'jug', 'lamp', 'vase_big'][f], sx * (IX - .75), sz * (IZ - .75), { y: 1.05 }); }
+    // fighting rings: nothing taller than the bull's knee near an encounter, and half of the rest gone, so a player can see which way a guard faces
+    for (const e of K.entities) if (e.type === 'encounter' && e.floor === f) { const near = d => Math.hypot(d.pos.x - e.pos.x, d.pos.z - e.pos.z) < 6.5, gone = new Set(); K.dropStock(d => { const top = d.pos.y - Y + (K.STOCK[d.type]?.h || .5); if (near(d) && !d.id?.startsWith?.('domino') && d.type !== 'chandelier' && (top > .95 || d.on || K.rand() < .5)) { if (d.id) gone.add(d.id); return true; } return false; }); K.dropStock(d => d.on && gone.has(d.on)); }
   }
   // roof light over the atrium, and the street outside
   K.entity({ type: 'finder', pos: V(0, 0, 0) });

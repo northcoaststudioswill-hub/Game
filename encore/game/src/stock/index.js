@@ -8,7 +8,7 @@ const Y = V(0, 1, 0), ONE = V(1, 1, 1), ZERO = new THREE.Matrix4().makeScale(0, 
 export default function create(G) {
   let items = [], byId = new Map(), grid = new Map(), active = new Set(), groups = new Map(), dirty = new Set(), geos = new Map(), stamp = 0, floorsY = [0], chainN = 0, chainV = 0, chainT = 0, fxLeft = 12, paintLeft = 6, inStep = 0;
   const push = V(), normal = V(), hit = [], root = new THREE.Group(); root.name = 'stock'; G.scene.add(root);
-  const S = { STOCK, dress, missiles: new Set(), get items() { return items; }, get count() { return items.length; }, add, collide, blast, topple: (id, dir, o) => { const i = get(id); if (i) topple(i, dir, o); }, drop: id => { const i = get(id); if (i) drop(i); }, smash: (id, o) => { const i = get(id); if (i) breakIt(i, o || {}); }, litterAt, state, restore, near, left, get: id => typeof id === "object" ? id : byId.get(id), step, frame, levelStart, levelEnd, ground, spill, moved: it => { move(it); draw(it); } };
+  const S = { STOCK, dress, missiles: new Set(), get items() { return items; }, get count() { return items.length; }, add, collide, blast, topple: (id, dir, o) => { const i = get(id); if (i) topple(i, dir, o); }, drop: id => { const i = get(id); if (i) drop(i); }, smash: (id, o) => { const i = get(id); if (i) breakIt(i, o || {}); }, litterAt, state, restore, near, left, get: id => typeof id === "object" ? id : byId.get(id), step, frame, levelStart, levelEnd, ground, spill, restock, clearRing, moved: it => { move(it); draw(it); } };
   const get = S.get;
   const floorOf = y => { let f = 0; for (let i = 0; i < floorsY.length; i++) if (y > floorsY[i] - 1.5) f = i; return f; };
   const key = (f, x, z) => f * 1048576 + (Math.floor(x / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512;
@@ -21,7 +21,7 @@ export default function create(G) {
     for (const d of defs) {
       const D = STOCK[d.type]; if (!D) { console.warn('stock: no type', d.type); continue; }
       const it = { i: items.length, def: d, type: d.type, D, id: d.id, tag: d.tag, pos: d.pos.isVector3 ? d.pos.clone() : V(...d.pos), yaw: d.yaw || 0, s: d.scale || 1, alive: true, st: 0, vel: null, kids: null, on: null, hits: 0, knocks: 0, cd: 0, tilt: 0, dir: null, w: 0, stamp: 0 };
-      it.floor = floorOf(it.pos.y); it.r = D.rad * it.s; it.h = D.h * it.s; items.push(it); fresh.push(it); if (d.id != null) byId.set(d.id, it); place(it); const k = it.type + '|' + it.floor; let g = groups.get(k); if (!g) groups.set(k, g = { type: it.type, floor: it.floor, list: [], mesh: null }); it.g = g; it.slot = g.list.length; g.list.push(it); touched.add(g);
+      it.floor = it.floor0 = floorOf(it.pos.y); it.home = it.pos.clone(); it.r = D.rad * it.s; it.h = D.h * it.s; items.push(it); fresh.push(it); if (d.id != null) byId.set(d.id, it); place(it); const k = it.type + '|' + it.floor; let g = groups.get(k); if (!g) groups.set(k, g = { type: it.type, floor: it.floor, list: [], mesh: null }); it.g = g; it.slot = g.list.length; g.list.push(it); touched.add(g);
     }
     for (const it of fresh) if (it.def.on != null) { const p = byId.get(it.def.on); if (p) { it.on = p; (p.kids ??= []).push(it); } }
     for (const g of touched) build(g);
@@ -199,8 +199,17 @@ export default function create(G) {
   S.litterMesh = litter.mesh;
 
   // ---------- remembering. Broken stays broken, on the way down and in the save.
-  function state() { const b = new Uint8Array(Math.ceil(items.length / 8)); for (const i of items) if (!i.alive) b[i.i >> 3] |= 1 << (i.i & 7); let s = ''; for (const x of b) s += String.fromCharCode(x); return { n: items.length, broken: btoa(s) }; }
+  function state() { const b = new Uint8Array(Math.ceil(items.length / 8)); for (const i of items) if (!i.alive && !i.gone) b[i.i >> 3] |= 1 << (i.i & 7); let s = ''; for (const x of b) s += String.fromCharCode(x); return { n: items.length, broken: btoa(s) }; }
   function restore(st) { if (!st || st.n !== items.length) return false; const s = atob(st.broken); for (const it of items) if (it.alive && s.charCodeAt(it.i >> 3) & (1 << (it.i & 7))) { it.kids = null; breakIt(it, { quiet: true }); if (it.D.w || it.i % 3 === 0) litter.scatter(it.pos.x, ground(it.pos.x, it.pos.y, it.pos.z) ?? it.pos.y, it.pos.z, it.D, null, 4); } return true; }
+  // Taken out before opening time: no noise, no bill, never restocked. Used by encounters for a floor you can read.
+  function clearRing(pos, r, keep) { for (const it of near(pos, r)) { if (it.gone || keep?.(it) || Math.abs(it.home.y - pos.y) > 3) continue; const out = [it, ...(it.kids || [])]; for (const o of out) { if (!o.alive) continue; o.gone = true; o.alive = false; lift(o); active.delete(o); hide(o); } } for (const g of groups.values()) if (g.far) sortLod(g, G.camera.position); }
+  // the sale: put back what is broken on a floor, out of the bull's way. Furniture first, then what stands on it.
+  function restock(floor, clear = 7) {
+    const P = G.player.pos, list = items.filter(i => i.floor0 === floor && !i.gone && (!i.alive || (i.D.loose && !i.st)) && Math.hypot(i.home.x - P.x, i.home.z - P.z) > clear).sort((a, b) => (a.def.on != null) - (b.def.on != null)); let n = 0; const gs = new Set();
+    for (const it of list) { if (it.alive) { if (it.pos.distanceToSquared(it.home) < .1) continue; lift(it); } else { const p = it.def.on != null ? byId.get(it.def.on) : null; if (it.def.on != null && (!p || !p.alive || p.st)) continue; if (p) { it.on = p; (p.kids ??= []).push(it); } n++; }
+      it.alive = true; it.st = 0; it.vel = null; it.tilt = 0; it.dir = null; it.hits = it.knocks = 0; it.line = null; it.pos.copy(it.home); it.yaw = it.def.yaw || 0; it.floor = it.floor0; place(it); gs.add(it.g); }
+    for (const g of gs) { if (g.far) sortLod(g, G.camera.position); else for (const it of g.list) if (it.alive) draw(it); dirty.add(g); } return n;
+  }
   function left(tag) { let n = 0; for (const i of items) if (i.alive && i.tag === tag) n++; return n; }
   return S;
 }

@@ -34,8 +34,8 @@ export function createGame(G) {
     // ---- carry on later (Echo). Saved at every carpet and when the cup is lifted; everything broken stays broken.
     restoring: false,
     saveRun() {
-      if (game.levelId !== 'store' || game.restoring || !['playing', 'cutscene'].includes(game.state)) return; const c = G.player.cup || {}, e = [...(G.foes?.encounters || [])].filter(x => x.state === 'clear').map(x => x.id);
-      G.save.data.run = { v: 1, floor: Math.max(0, Math.min(4, Math.round(cp.pos.y / 11))), phase: game.phase, cp: [cp.pos.x, cp.pos.y, cp.pos.z, cp.yaw], stats: JSON.parse(JSON.stringify(game.stats)), stock: G.stock.state?.(), fights: e, cup: c.held ? { cracks: c.cracks, breaks: c.breaks } : null, health: G.player.health }; G.save.write();
+      if (game.levelId !== 'store' || game.restoring || G.sale?.active || !['playing', 'cutscene'].includes(game.state)) return; const c = G.player.cup || {}, e = [...(G.foes?.encounters || [])].filter(x => x.state === 'clear').map(x => x.id);
+      G.save.data.run = { v: 1, floor: Math.max(0, Math.min(4, Math.round(cp.pos.y / 11))), phase: game.phase, cp: [cp.pos.x, cp.pos.y, cp.pos.z, cp.yaw], stats: JSON.parse(JSON.stringify(game.stats)), stock: G.stock.state?.(), bills: G.world.bills?.slice(), fights: e, cup: c.held ? { cracks: c.cracks, breaks: c.breaks } : null, health: G.player.health }; G.save.write();
     },
     async resume(run = G.save.data.run) {
       if (!run) return game.load('store'); await game.load('store', { floor: run.floor, phase: run.phase, keepState: true }); game.restoring = true;
@@ -43,7 +43,8 @@ export function createGame(G) {
         const ok = !run.stock || G.stock.restore?.(run.stock) !== false; if (!ok) console.warn('the shop has changed since this visit was saved: stock is back on the shelves');
         for (const e of G.foes?.encounters || []) if (run.fights?.includes(e.id)) e.skip?.();
         cp.pos.set(run.cp[0], run.cp[1], run.cp[2]); cp.yaw = run.cp[3]; G.player.teleport(cp.pos, cp.yaw);
-        for (let i = 0; i < 200; i++) { G.time.t += .025; for (const e of [...G.entities]) if (G.entities.has(e)) e.step?.(.025); G.stock.step?.(.025); }   // the building catches up: centrepieces, gates, stages
+        const paid = () => { G.world.step?.(.4); if (run.bills) G.world.restoreBills?.(run.bills); G.world.step?.(.4); };
+        for (let i = 0; i < 200; i++) { if (i === 8 || i === 20) paid(); G.time.t += .025; for (const e of [...G.entities]) if (G.entities.has(e)) e.step?.(.025); G.stock.step?.(.025); }   // the building catches up: centrepieces, gates, stages
         if (G.art.paint) { let n = 0; for (const it of G.stock.items || []) if (!it.alive && it.D && n < 1500 && (it.D.w || it.i % 3 === 0)) { n++; G.art.paint(it.pos0 || it.pos, .5 + Math.random() * .5, it.D.colour); } }
         if (run.cup) { G.player.cup.take?.(); G.player.cup.cracks = run.cup.cracks; G.player.cup.breaks = run.cup.breaks; } G.player.health = Math.max(2, Math.min(G.player.maxHealth, run.health || 4));
         game.stats = Object.assign(fresh(), JSON.parse(JSON.stringify(run.stats))); game.phase = run.phase; game.floor = run.floor; cp.pos.set(run.cp[0], run.cp[1], run.cp[2]); cp.yaw = run.cp[3]; G.player.teleport(cp.pos, cp.yaw); G.time.freeze = 0; G.cam?.snap?.();

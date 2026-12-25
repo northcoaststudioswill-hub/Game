@@ -12,7 +12,7 @@ export default function (K, G, { Y, cz }) {
   for (const [x, z] of [[31, 24.5], [33.8, 21.5], [33.8, 17.5], [30, 14.6]]) K.furn('cabinet', x, z, z > 20 ? T : -T / 2, FINE); K.put('urn', 29.5, 20.5); K.put('urn', 31.6, 18.6);
   for (let i = 0; i < 4; i++) K.furn('dresser', -11 - i * 5.2, 25.3, T, TEA); for (let i = 0; i < 6; i++) { K.put('stool', -12 - i * 3, 17 + (i % 2) * 2.4); if (i % 2) K.furn('table', -13.5 - i * 3, 20.4, rand(), TEA); }
   // C. east aisle: leap the counters (or go round), stands on the outer side fall like dominoes
-  for (const [z, x] of [[10.4, 21], [4.4, 25], [-1.6, 21]]) { K.counter(x, z, 8.6); for (const q of [-.35, .35]) K.row(q > 0 ? TEA : FINE, x - 3.8, z + q, x + 3.8, z + q, 15, { y: 1.05, jit: .08 }); } for (let i = 0; i < 9; i++) K.furn('etagere', 33.4, 11.5 - i * 2.05, -T / 2, FINE);
+  for (const [z, x] of [[10.4, 19.6], [4.4, 24.4], [-1.6, 19.6]]) { K.counter(x, z, 6.4); for (const q of [-.35, .35]) K.row(q > 0 ? TEA : FINE, x - 2.8, z + q, x + 2.8, z + q, 12, { y: 1.05, jit: .08 }); } for (let i = 0; i < 9; i++) K.furn('etagere', 33.4, 11.5 - i * 2.05, -T / 2, FINE);
   for (let i = 0; i < 8; i++) K.put(i % 2 ? 'vase' : 'jar', 15.4, 7 - i * 2); K.entity({ type: 'hint', pos: V(21, Y, 12.5), radius: 5, delay: 6, until: 'player:leap', action: 'jump', text: 'Leap' });
   // D. first guards
   K.carpet(29, -13, 7, 5, { checkpoint: true, yaw: -T / 2 }); K.entity({ type: 'encounter', id: 'tea', floor: 0, pos: V(24, Y, -18), radius: 9, foes: [{ type: 'shield', pos: V(19, Y, -16), yaw: T / 2 }, { type: 'shield', pos: V(18, Y, -21), yaw: T / 2 }] });

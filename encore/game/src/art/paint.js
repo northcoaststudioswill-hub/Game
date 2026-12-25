@@ -7,8 +7,8 @@ export function createPaint(r, quality) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'attribute vec4 aS; varying vec2 v; varying vec3 c; varying float s; void main() { v = position.xy * 2.; s = aS.w; c = aS.rgb; gl_Position = projectionMatrix * instanceMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec2 v; varying vec3 c; varying float s; float h(float x) { return fract(sin(x * 91.7 + s * 13.1) * 437.5); }
-    void main() { float a = atan(v.y, v.x), r = length(v), R = .42; for (int i = 1; i < 6; i++) { float f = float(i); R += (.16 / f) * sin(a * (f * 2. + 1.) + h(f) * 6.28); } float k = smoothstep(R + .035, R - .035, r);
-      for (int i = 0; i < 9; i++) { float f = float(i), t = h(f + 9.) * 6.28, d = .58 + h(f + 20.) * .34, w = .03 + .07 * h(f + 31.); k = max(k, smoothstep(w + .03, w - .01, length(v - vec2(cos(t), sin(t)) * d))); } if (k < .02) discard; gl_FragColor = vec4(c, k); }` });
+    void main() { float a = atan(v.y, v.x), r = length(v), R = .42; for (int i = 1; i < 6; i++) { float f = float(i); R += (.16 / f) * sin(a * (f * 2. + 1.) + h(f) * 6.28); } float fw = max(length(vec2(dFdx(v.x), dFdy(v.y))), .004); float k = 1. - smoothstep(-fw, fw, r - R);
+      for (int i = 0; i < 9; i++) { float f = float(i), t = h(f + 9.) * 6.28, d = .58 + h(f + 20.) * .34, w = .03 + .07 * h(f + 31.); k = max(k, 1. - smoothstep(-fw, fw, length(v - vec2(cos(t), sin(t)) * d) - w)); } if (k < .02) discard; gl_FragColor = vec4(c, k); }` });
   const aS = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); g.setAttribute('aS', aS); const mesh = new THREE.InstancedMesh(g, m, MAX); mesh.frustumCulled = false; scene.add(mesh); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), P = new THREE.Vector3(), Sc = new THREE.Vector3(), c = new THREE.Color(); let dirty = true;
   return {
     mesh, scene, target: rt,

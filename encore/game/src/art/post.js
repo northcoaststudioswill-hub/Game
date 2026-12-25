@@ -17,7 +17,7 @@ export function createPost(r) {
       float line = max(l1, l2 * .85) * step(.012, la); if (d0 >= .99999) line *= far;
       vec3 a = texture2D(t, v + px * w * (vec2(.9, -.6) * (1. + 2.6 * ramp) + jt * 4.)).rgb; a = mix(c.rgb, vec3(a.r, c.g, mix(c.b, texture2D(t, v - px * w * (vec2(2.2, .8) + jt * 3.)).b, ramp)), .8);                     // warm plate slightly out of register
       vec3 lc = ink; vec3 col = mix(a, lc, line);
-      vec2 g = floor(gl_FragCoord.xy / max(1., w)); float gr = h21(g) * .6 + h21(floor(g * .5) + 9.) * .4; col *= .972 + .05 * gr; { float L = dot(col, vec3(.3, .6, .1)); col = mix(vec3(L), col, 1. + .55 * ramp) * (1. + .10 * ramp); col = max(col, 0.); } vec2 q = v - .5; col *= 1. - vig * dot(q, q) * 1.6; col = mix(col, flash.rgb, flash.a);
+      vec2 g = floor(gl_FragCoord.xy / max(1., w)); float gr = h21(g) * .6 + h21(floor(g * .5) + 9.) * .4; col *= .972 + .05 * gr; { float L = dot(col, vec3(.3, .6, .1)); col = mix(vec3(L), col, 1. + .34 * ramp) * (1. + .06 * ramp); col = max(col, 0.); } vec2 q = v - .5; col *= 1. - vig * dot(q, q) * 1.6; col = mix(col, flash.rgb, flash.a);
       vec3 lo = col * 12.92, hi = 1.055 * pow(max(col, 1e-5), vec3(1. / 2.4)) - .055; gl_FragColor = vec4(mix(lo, hi, step(.0031308, col)), 1.); }` });
   const mesh = new THREE.Mesh(tri, m), cam = new THREE.Camera(); mesh.frustumCulled = false; let rt = null; const scene = new THREE.Scene(); scene.add(mesh);
   return { u, get target() { return rt; }, pass: mesh, info: { calls: 0, triangles: 0 },

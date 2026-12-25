@@ -7,8 +7,8 @@ import { vec, TELL } from './index.js';
 import { facing } from './facing.js';
 const clamp = THREE.MathUtils.clamp, PI2 = Math.PI * 2, v = new THREE.Vector3();
 const K = {
-  shield: { r: .55, h: 1.9, walk: 2.3, turn: 2.5, see: 16, keep: 2.2, reach: 2.7, tell: .55, strike: .22, recover: 1, cracks: 4, front: .34, plantAt: 9, plant: .95, cool: 1.1, knock: 11, value: 85, name: 'China guard' },
-  spear: { r: .5, h: 1.9, walk: 2.5, turn: 2.8, see: 18, keep: 3.8, reach: 4.9, tell: .65, strike: .2, recover: 1.35, cracks: 4, front: .5, plantAt: 11, plant: .85, cool: 1.3, knock: 15, value: 95, name: 'China lancer' },
+  shield: { r: .55, h: 1.9, walk: 2.3, turn: 2.5, see: 16, keep: 2.2, reach: 2.7, tell: .8, strike: .22, recover: 1, cracks: 4, front: .34, plantAt: 9, plant: .95, cool: 1.1, knock: 11, value: 85, name: 'China guard' },
+  spear: { r: .5, h: 1.9, walk: 2.5, turn: 2.8, see: 18, keep: 3.8, reach: 4.9, tell: .85, strike: .2, recover: 1.35, cracks: 4, front: .5, plantAt: 11, plant: .85, cool: 1.3, knock: 15, value: 95, name: 'China lancer' },
 };
 // Mended: slower, more patient, and two kicks take him apart again.
 const SLOW = { walk: 2, turn: 1.7, tell: .85, recover: 1.7, cool: 1.6, cracks: 4, plantAt: 6, value: 260 };
@@ -54,8 +54,8 @@ export function installGuards(G, F) {
       if (dy > .7 && P.vel.y < 0) return smash(dir, 9, 'landing');            // hooves first, from above
       if (!front) { if (sp > 6.5 || P.state === 'butt' || P.state === 'kick') { if (P.state === 'butt' && sp < 10.5) { if (contact <= 0) { contact = .45; crack(1, dir); if (!E.dead) { go('stagger'); E.t = .8; } } } else smash(dir, sp, 'charge'); } else shoveOut(P, db); return; }
       // the front. No.
-      if (kind === 'spear' && (E.state === 'plant' || E.state === 'tell' || E.state === 'thrust') && sp > 8) { if (G.time.t - F.lastHurt < 3.2 && !E.mended) { if (contact <= 0) { contact = .5; P.clonk?.({ from: pos.clone() }); } } else if (F.strike(E, { knock: T.knock + sp * .35 })) { crack(1); if (!E.dead) go('recover'); } return; }
-      if (sp > 7 && contact <= 0) { contact = .5; if (P.clonk?.({ from: pos.clone() }) !== false) { G.events.emit('foe:block', { type, pos: pos.clone() }); model.hit?.(); if (++blocks % 3 === 0) crack(1); if (!E.dead && E.state !== 'thrust' && G.time.t - F.lastHurt < 3.2) { go('plant'); cool = .6; } else if (!E.dead && E.state !== 'thrust') { go('tell'); riposte = true; G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell * .7 }); } } }   // he takes it on the shield and answers
+      if (kind === 'spear' && (E.state === 'plant' || E.state === 'tell' || E.state === 'thrust') && sp > 8) { if (G.time.t - F.lastHurt < F.grace() && !E.mended) { if (contact <= 0) { contact = .5; P.clonk?.({ from: pos.clone() }); } } else if (F.strike(E, { knock: T.knock + sp * .35 })) { crack(1); if (!E.dead) go('recover'); } return; }
+      if (sp > 7 && contact <= 0) { contact = .5; if (P.clonk?.({ from: pos.clone() }) !== false) { G.events.emit('foe:block', { type, pos: pos.clone() }); model.hit?.(); if (++blocks % 2 === 0) crack(1); if (!E.dead && E.state !== 'thrust' && G.time.t - F.lastHurt < F.grace()) { go('plant'); cool = .6; } else if (!E.dead && E.state !== 'thrust') { go('tell'); riposte = true; G.events.emit('foe:tell', { type, pos: pos.clone(), time: .7 }); } } }   // he takes it on the shield and answers
       shoveOut(P, db);
     }
     function shoveOut(P, d) { const need = .95 + T.r - d; if (need <= 0) return; const x = (P.pos.x - pos.x) / (d || 1), z = (P.pos.z - pos.z) / (d || 1); P.pos.x += x * need * .7; P.pos.z += z * need * .7; const into = P.vel.x * x + P.vel.z * z; if (into < 0) { P.vel.x -= x * into; P.vel.z -= z * into; } }
@@ -74,12 +74,12 @@ export function installGuards(G, F) {
         if (!live) { if (E.state !== 'idle') go('idle'); } else {
           turn(T.turn); if (E.state === 'idle') go('march'); const coming = P.speed > 10.5 && d < T.plantAt + P.speed * .15 && (P.vel.x * -dx + P.vel.z * -dz) / (P.speed * d || 1) > .8;
           if (coming) go('plant');
-          else if (d < T.reach && Math.abs(diff(want, E.yaw)) < .5 && cool <= 0 && F.tokens < F.maxTokens && G.time.t - F.lastTell > .45) { go('tell'); E.token = true; F.tokens++; F.lastTell = G.time.t; G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell }); }
+          else if (d < T.reach && Math.abs(diff(want, E.yaw)) < .5 && cool <= 0 && F.turn(E)) { go('tell'); E.token = true; F.tokens++; F.lastTell = G.time.t; G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell }); }
           else if (d > T.keep) walk(T.walk, dt); else if (d < T.keep * .6) walk(-T.walk * .6, dt);
         }
       } else if (E.state === 'plant') { turn(.35); if (E.t > T.plant && !(P.speed > 10.5 && d < 5)) go('march'); if (E.t > 1.9) go('march'); }     // feet set: he can hardly turn. This is your moment to swerve.
-      else if (E.state === 'tell') { turn(E.t < T.tell * .6 ? 2 : .2); if (E.t >= T.tell * (riposte ? .7 : 1)) go('thrust'); }
-      else if (E.state === 'thrust') { if (E.t < T.strike * .8) walk((kind === 'spear' ? 5 : 7) + (riposte ? 6 : 0), dt); if (!hitDone && d < T.reach + .55 && dy < 1.5 && Math.abs(diff(want, E.yaw)) < .55) { if (F.strike(E, { knock: T.knock })) hitDone = true; } if (E.t >= T.strike) go('recover'); }
+      else if (E.state === 'tell') { turn(E.t < T.tell * .45 ? 2 : .1); if (E.t >= (riposte ? .7 : T.tell)) go('thrust'); }
+      else if (E.state === 'thrust') { if (E.t < T.strike * .8) walk((kind === 'spear' ? 5 : 7) + (riposte ? 6 : 0), dt); if (!hitDone && d < T.reach + .55 && dy < 1.5 && Math.abs(diff(want, E.yaw)) < .55) { if (F.strike(E, { knock: T.knock })) hitDone = true; } if (E.t >= T.strike) go(hitDone ? 'march' : 'recover'); if (E.state === 'march') cool = T.cool; }
       else if (E.state === 'recover') { if (E.t > T.recover) { cool = T.cool; go('march'); } }
       else if (E.state === 'stagger') { if (E.t > 1.7) { cool = T.cool * .6; go('march'); } }
       if (live) meet();

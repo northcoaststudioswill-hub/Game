@@ -26,8 +26,8 @@ const FP = `varying vec3 vCsL, vCsN; uniform int csKind; uniform float csNoLine,
 vec2 csFace(vec3 p, vec3 n) { vec3 a = abs(n); return a.y > .6 ? p.xz : a.x > a.z ? p.zy : p.xy; }
 `;
 const FC = `#include <color_fragment>
-float goldK = 0.;
-{ if (csNear > 0.) { float nd = distance(vCsW, cameraPosition); if (nd < csNear * (.75 + .5 * csHash(floor(gl_FragCoord.xy * .5)))) discard; }
+float goldK = 0., thinK = 0.;
+{ if (csNear > 0.) { float nd = distance(vCsW, cameraPosition); float k = smoothstep(csNear * .55, csNear * 1.1, nd); if (k < .999) thinK = 1.; if (k < .999 && length(fract(gl_FragCoord.xy / 9.) - .5) > k * .72) discard; }   // too close to the lens: thins out into halftone dots
  vec3 ink = csA; vec3 an = abs(vCsN); vec2 q = csFace(vCsL, vCsN) * csP.x, wq = csFace(vCsW, vCsN) * csP.x; float near = 1. - smoothstep(24., 60., distance(vCsW, cameraPosition)), up = step(.7, vCsN.y);
  csGloss = csP.y; csMetal = csP.z; csKey = fract(float(csKind) * .37); int fl = int(clamp(floor(vCsW.y / 11. + .02), 0., 4.)); vec3 inkB = csB;
  if (csKind == 5) { if (fl == 1) { ink = vec3(.86, .46, .33); inkB = vec3(.78, .34, .24); } else if (fl == 2) { ink = vec3(.60, .72, .44); inkB = vec3(.42, .57, .28); } else if (fl == 3) { ink = vec3(.040, .150, .200); inkB = vec3(.026, .105, .150); } else if (fl == 4) { ink = vec3(.87, .81, .69); inkB = vec3(.80, .73, .59); } if (vCsN.y < -.5 && fl == 3) { ink = vec3(.10, .27, .32); inkB = vec3(.05, .17, .22); } }   // every storey has its own paper
@@ -65,7 +65,7 @@ float goldK = 0.;
  if (fl == 3 && vCsN.y > .6) { vec2 p = mod(vCsW.xz + 3., 6.) - 3.; ink *= mix(1., 1.9, 1. - csStep(1.7, length(p))); ink *= mix(1., 1.25, 1. - csStep(1.05, length(p))); }   // pools under the pendant lamps
  // the riot: paint that burst out of broken things, kept per storey
  if (csPaintOn > .5 && vCsN.y > .6) { float st = floor(vCsW.y / 11. + .5); if (st >= 0. && st < 5. && abs(vCsW.y - st * 11.) < .14) { vec2 uv = (vCsW.xz - csAtlas.xy) / csAtlas.zw; uv = (uv + vec2(mod(st, 2.), floor(st * .5))) / vec2(2., 3.); vec4 pt = texture2D(csPaint, uv); float k = csStep(.42, pt.a); ink = mix(ink, pt.rgb / max(pt.a, .02), k); csKey += k * .35; } }
- if (csNoLine > .5) csKey = -9.; diffuseColor.rgb = mix(ink * diffuseColor.rgb, vec3(.82, .47, .045), goldK); csMetal = max(csMetal, goldK); csGloss *= 1. - goldK; }
+ if (csNoLine + thinK > .5) csKey = -9.; diffuseColor.rgb = mix(ink * diffuseColor.rgb, vec3(.82, .47, .045), goldK); csMetal = max(csMetal, goldK); csGloss *= 1. - goldK; }
 `;
 const cache = new Map();
 export function material(name, opts) {

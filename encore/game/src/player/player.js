@@ -10,7 +10,7 @@ const notSolid = m => m.userData.ghost || m.userData.oneWay;
 export default function create(G) {
   G.haptics = createHaptics(G);
   const wish = V(), ro = V(), a1 = V(), a2 = V(), contacts = [], nose = V(), wallN = V(), moverVel = V(), safe = [];
-  let mag = 0, mover = null, coyote = 0, press = -1, chargeOn = false, coastT = 0, driftT = 0, driftSide = 1, boostT = 0, buttCd = 0, lockT = 0, invuln = 0, stompFrom = 0, stepAcc = 0, safeT = 0, cine = false, sinceSmash = 9, rampLevel = 0, airT = 0, leapSpeed = 0, lastV = 0, thrust = 0, clonkCd = 0, wallCd = 0, fallCd = 0;
+  let mag = 0, mover = null, coyote = 0, press = -1, chargeOn = false, coastT = 0, driftT = 0, driftSide = 1, boostT = 0, buttCd = 0, lockT = 0, invuln = 0, stompFrom = 0, stepAcc = 0, safeT = 0, cine = false, sinceSmash = 9, rampLevel = 0, airT = 0, leapSpeed = 0, lastV = 0, thrust = 0, clonkCd = 0, wallCd = 0, fallCd = 0, steerLock = 0, skimYaw = 0, skimNX = 0, skimNZ = 0, spinT = 0;
   const P = {
     pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, grounded: false, groundNormal: V(0, 1, 0), groundMover: null, surface: 'wood', state: 'idle', prevState: 'idle', stateTime: 0, speed: 0,
     charge: 0, rampage: 0, drift: 0, driftPower: 0, lean: 0, accelF: 0, turn: 0, boost: 0, health: 4, maxHealth: 4, invulnerable: false, visualOffset: 0, metrics: METRICS, tune: T, nose, wish,
@@ -39,7 +39,7 @@ export default function create(G) {
   const turnTo = y => { P.yaw = wrap(y); P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); }, placeNose = () => nose.set(P.pos.x + P.facing.x * T.radius, P.pos.y + .95, P.pos.z + P.facing.z * T.radius), leave = () => { P.grounded = false; P.groundMover = mover = null; coyote = 0; };
   function endCharge() { if (chargeOn) { chargeOn = false; G.events.emit('charge', { on: false }); } P.charge = 0; if (P.state === 'drift') { P.drift = 0; G.events.emit('player:drift', { on: false, boost: 0 }); } driftT = 0; }
   function assist() { const s = G.save.data.settings, m = 4 + (s.assistHits || 0); if (P.maxHealth !== m) { P.health = clamp(P.health + Math.max(0, m - P.maxHealth), 0, m); P.maxHealth = m; } const st = G.game?.state; if (st === 'playing' || st === 'dead') G.time.scale = s.assistSpeed || 1; }
-  function stick() { if (!playing() || lockT > 0) { mag = 0; wish.set(0, 0, 0); return; } const m = G.input.move, y = G.cam?.yaw ?? Math.PI, s = Math.sin(y), c = Math.cos(y); wish.set(s * m.y - c * m.x, 0, c * m.y + s * m.x); mag = Math.min(1, wish.length()); if (mag > .05) wish.normalize(); else { mag = 0; wish.set(0, 0, 0); } }
+  function stick() { if (!playing() || lockT > 0) { mag = 0; wish.set(0, 0, 0); return; } const m = G.input.move, y = G.cam?.yaw ?? Math.PI, s = Math.sin(y), c = Math.cos(y); wish.set(s * m.y - c * m.x, 0, c * m.y + s * m.x); mag = Math.min(1, wish.length()); if (mag > .05) wish.normalize(); else { mag = 0; wish.set(0, 0, 0); } if (steerLock > 0 && mag) { const sx = Math.sin(skimYaw), sz = Math.cos(skimYaw); if (wish.x * sx + wish.z * sz > -.75 && wish.x * skimNX + wish.z * skimNZ < .3) wish.set(sx, 0, sz); } }
   const angleTo = (x, z) => wrap(Math.atan2(x, z) - P.yaw), hspeed = () => Math.hypot(P.vel.x, P.vel.z), ramp = () => Math.min(3, Math.floor(P.rampage * 3.999));
 
   // ---- collision -------------------------------------------------------------------------------------------------------
@@ -56,13 +56,20 @@ export default function create(G) {
         for (const { normal: q, mesh } of contacts) {
           if (mesh?.userData.hazard) P.hurt({ damage: 1, from: a2.copy(P.pos).addScaledVector(q, -1) }); if (P.grounded) { q.y = 0; if (q.lengthSq() < .01) continue; q.normalize(); } const into = -P.vel.dot(q); if (into <= 0) continue; wallN.copy(q);
           if (P.grounded && ox > 0 && mag && into > 1 && Math.abs(q.y) < .4 && scramble()) return;                             // knee-high lip: up and over, without losing the run
-          const front = ox > 0 && -(q.x * P.facing.x + q.z * P.facing.z) > .8; if (front && into > 12 && Math.abs(q.y) < .4 && !bouncing) { P.clonk({ back: 5 }); break; }   // full tilt into a wall
+          if (P.grounded && Math.abs(q.y) < .4 && !bouncing && hspeed() > 8 && wall(q, into)) return;               // building, not goods: skim or bounce, never stars
           P.vel.addScaledVector(q, into); if (into > 5 && Math.abs(q.y) < .4 && wallCd <= 0) { wallCd = .3; P.cup.bump(clamp((into - 4) * .06, .05, .4), 'wall'); G.events.emit('player:scrape', { pos: nose.clone(), speed: into }); }
         } } if (!any) break; }
       if (P.state === 'clonk' && !bouncing) break;
     }
   }
   const lifts = [0, 0], BODY = [[-T.tail, T.radius * .92, T.height], [T.nose, T.noseR, T.height]], SI = { pos: P.pos, radius: T.radius, height: T.height, vel: P.vel, speed: 0, facing: P.facing, state: '', nose, noseR: T.noseR, cup: false };
+  // Full tilt into the building. At a slant he skims along it; head-on he bounces and swings round to the open side, still able to charge.
+  function wall(q, into) {
+    const sp = hspeed(), c = into / sp; if (into < 4) return false; skimNX = q.x; skimNZ = q.z; let tx = -q.z, tz = q.x; const along = P.vel.x * tx + P.vel.z * tz;
+    if (c < .82) { if (along < 0) { tx = -tx; tz = -tz; } const s = sp * (1 - .22 * c), y = Math.atan2(tx, tz); P.vel.x = tx * s + q.x * .6; P.vel.z = tz * s + q.z * .6; turnTo(P.yaw + clamp(wrap(y - P.yaw), -.35, .35)); steerLock = Math.max(steerLock, .16); if (c > .35) { skimYaw = y; G.cam?.swing?.(y, .5); } if (wallCd <= 0) { wallCd = .3; P.cup.bump(c * .3, 'wall'); G.cam?.shake?.(.12 + c * .15, .15); G.events.emit('player:scrape', { pos: nose.clone(), speed: into }); } return true; }
+    const open = s => { const g = G.physics.raycast(a2.set(P.pos.x + q.x * .4, P.pos.y + 1.1, P.pos.z + q.z * .4), a1.set(tx * s, 0, tz * s), 14, notSolid); return g ? g.distance : 14; }, l = open(-1), r = open(1), sd = Math.abs(l - r) < 1.5 && Math.abs(along) > .5 ? Math.sign(along) : r > l ? 1 : -1; tx *= sd; tz *= sd; const y = Math.atan2(tx, tz), s = Math.max(6.5, sp * .45);
+    P.vel.x = tx * s + q.x * 2.6; P.vel.z = tz * s + q.z * 2.6; skimYaw = y; steerLock = .5; spinT = .16; if (P.state === 'drift') { P.drift = 0; driftT = 0; G.events.emit('player:drift', { on: false, boost: 0 }); set(chargeOn ? 'charge' : 'trot'); } G.cam?.swing?.(y, .5); G.cam?.shake?.(clamp(sp / 34, .2, .6), .25); G.hitstop(.04); G.haptics.play('clonk', .7); P.cup.bump(.35, 'wall'); P.rampage *= .9; G.events.emit('player:bounce', { pos: nose.clone(), speed: into, normal: { x: q.x, z: q.z } }); return true;
+  }
   // Everything breakable. Knox's grid says what broke and what refused; this turns it into feeling.
   function stock() {
     SI.speed = P.vel.length(); SI.state = P.state; SI.cup = P.cup.held; SI.butt = P.state === 'butt'; const r = G.stock?.collide?.(SI); if (!r) return; const n = r.n || {};
@@ -73,7 +80,7 @@ export default function create(G) {
       if (P.cup.held) P.cup.bump(Math.min(.3, L * .05) + M * .2 + H * .4, 'smash');
     }
     if (r.push && (r.blocked || r.clonk)) { P.pos.x += r.push.x; P.pos.z += r.push.z; if (!P.grounded) P.pos.y += r.push.y; const l = Math.hypot(r.push.x, r.push.z); if (l > 1e-5) { const x = r.push.x / l, z = r.push.z / l, into = -(P.vel.x * x + P.vel.z * z); if (into > 0) { P.vel.x += x * into; P.vel.z += z * into; } } }
-    if (r.clonk && P.state !== 'clonk') { if (P.cup.held && SI.speed < 11.5) { if (clonkCd > 0) return; P.cup.bump(.14, 'bump'); clonkCd = Math.max(clonkCd, .35); G.events.emit('player:scrape', { pos: nose.clone(), speed: SI.speed }); } else P.clonk({}); }   // with the cup he pulls up short instead of ramming
+    if (r.clonk && P.state !== 'clonk') { if (P.cup.held && SI.speed < 11.5) { if (clonkCd > 0) return; P.cup.bump(.14, 'bump'); clonkCd = 1; G.events.emit('player:scrape', { pos: nose.clone(), speed: SI.speed }); } else P.clonk({}); }   // with the cup he pulls up short instead of ramming
   }
   function feet(up, drop) {
     let best = null; const top = P.pos.y + up; for (let i = 0; i < PROBES.length; i++) { if (i === 1 && best) break; const g = G.physics.raycast(ro.set(P.pos.x + PROBES[i][0], top, P.pos.z + PROBES[i][1]), DOWN, up + drop, m => m.userData.ghost || (m.userData.oneWay && P.vel.y > .5)); if (g && g.normal.y >= T.slopeMin && (!best || g.point.y > best.point.y)) best = g; } return best;
@@ -105,7 +112,7 @@ export default function create(G) {
     set('leap'); G.events.emit('player:leap', { speed: s, pos: P.pos.clone() });
   }
   function butt() {
-    buttCd = T.buttCool; if (P.cup.held) { set('kick'); lockT = 0; a1.copy(P.pos).addScaledVector(P.facing, -1.7); a1.y += .6; G.stock.blast?.({ pos: a1.clone(), radius: 1.9, power: .6, dir: P.facing.clone().negate(), source: 'kick' }); P.cup.bump(.06, 'kick'); G.events.emit('player:kick', { pos: a1.clone(), dir: P.facing.clone().negate() }); return; }
+    buttCd = T.buttCool; if (P.cup.held) { set('kick'); lockT = 0; a1.copy(P.pos).addScaledVector(P.facing, -1.7); a1.y += .6; G.stock.blast?.({ pos: a1.clone(), radius: 1.9, power: .6, dir: P.facing.clone().negate(), source: 'kick' }); P.cup.bump(.04, 'kick'); G.events.emit('player:kick', { pos: a1.clone(), dir: P.facing.clone().negate() }); return; }
     set('butt'); if (mag) turnTo(P.yaw + clamp(angleTo(wish.x, wish.z), -.9, .9)); const s = Math.max(hspeed(), T.buttSpeed); P.vel.x = P.facing.x * s; P.vel.z = P.facing.z * s; G.events.emit('player:butt', { pos: nose.clone(), dir: P.facing.clone() });
   }
   function release(quiet = false) {                          // let go of the drift: the horns fire you out of the corner
@@ -124,7 +131,7 @@ export default function create(G) {
 
   // ---- one slice -------------------------------------------------------------------------------------------------------
   function step(dt) {
-    if (!G.game.level) return; P.stateTime += dt; invuln = Math.max(0, invuln - dt); P.invulnerable = invuln > 0; buttCd -= dt; clonkCd -= dt; wallCd -= dt; fallCd -= dt; boostT -= dt; sinceSmash += dt; P.boost = boostT > 0 ? P.boost : 0; if (P.pos.y < G.game.level.killY) { if (!cine) fell(); return; }
+    if (!G.game.level) return; P.stateTime += dt; invuln = Math.max(0, invuln - dt); P.invulnerable = invuln > 0; buttCd -= dt; clonkCd -= dt; wallCd -= dt; fallCd -= dt; boostT -= dt; steerLock -= dt; if (spinT > 0) { spinT -= dt; turnTo(P.yaw + wrap(skimYaw - P.yaw) * Math.min(1, dt * 22)); } sinceSmash += dt; P.boost = boostT > 0 ? P.boost : 0; if (P.pos.y < G.game.level.killY) { if (!cine) fell(); return; }
     if (sinceSmash > T.rampHold) P.rampage = Math.max(0, P.rampage - T.rampFade * dt * (P.cup.held ? 3 : 1)); const rl = ramp(); if (rl !== rampLevel) { rampLevel = rl; G.events.emit('rampage', { level: rl }); } if (G.game.stats) G.game.stats.bestRampage = Math.max(G.game.stats.bestRampage || 0, P.rampage);
     P.cup.step(dt); if (cine) { P.speed = hspeed(); return; }
     const I = G.input, on = playing(); stick(); if (lockT > 0 && (lockT -= dt) <= 0 && (P.state === 'clonk' || P.state === 'hurt')) set(P.grounded ? 'idle' : 'fall'); const free = on && lockT <= 0 && P.state !== 'dead', yaw0 = P.yaw, v0 = hspeed(); if (P.grounded) coyote = T.coyote; else coyote -= dt;
@@ -151,9 +158,9 @@ export default function create(G) {
         const top = cap(), acc = sp < T.trot ? T.trotAccel * .8 : T.chargeAccel * (P.rampage > .5 ? 1.25 : 1); sp = sp < top ? Math.min(top, sp + acc * dt) : Math.max(top, sp - 5 * dt); steer(dt, lerp(T.turnTrot, T.turnCharge, clamp((sp - T.trot) / (T.charge - T.trot), 0, 1))); aim(sp); set('charge');
       } else {
         if (chargeOn) endCharge(); if (mag) { const goal = T.trot * mag; steer(dt, lerp(T.turnTrot, T.turnCharge, clamp((sp - T.trot) / 9, 0, 1)) * (sp < 3 ? 1.7 : 1)); const off = Math.abs(angleTo(wish.x, wish.z)), g2 = goal * clamp(1.25 - off * .55, .25, 1); sp = sp < g2 ? Math.min(g2, sp + T.trotAccel * dt) : Math.max(g2, sp - (sp > T.trot + .5 ? (boostT > 0 ? 3 : 14) : 30) * dt); aim(sp); set(sp > T.trot + 2 && boostT > 0 ? 'charge' : 'trot'); }
-        else { const over = sp > T.trot + 1; sp = Math.max(0, sp - T.brake * dt); if (sp > .01) { const k = sp / hspeed(); P.vel.x *= k; P.vel.z *= k; } if (over && st !== 'skid' && sp > T.trot) set('charge'); if (sp < 1 && (st !== 'land' || P.stateTime > .16)) set('idle'); }
+        else { const over = sp > T.trot + 1; sp = Math.max(0, sp - T.brake * dt); if (sp > .01) { const k = sp / hspeed(); P.vel.x *= k; P.vel.z *= k; } else P.vel.x = P.vel.z = 0; if (over && st !== 'skid' && sp > T.trot) set('charge'); if (sp < 1 && (st !== 'land' || P.stateTime > .16)) set('idle'); }
       }
-      const n = P.groundNormal; if (n.y < .985 && sp > 1) { const s2 = hspeed(), sl = (P.vel.x * n.x + P.vel.z * n.z) / s2, k = clamp(s2 + sl * 14 * dt, 0, T.maxSpeed) / s2; P.vel.x *= k; P.vel.z *= k; }
+      const n = P.groundNormal; if (n.y < .985 && sp > 1 && !(P.cup.held && !chargeOn)) { const s2 = hspeed(), sl = (P.vel.x * n.x + P.vel.z * n.z) / s2, k = clamp(s2 + sl * 14 * dt, 0, T.maxSpeed) / s2; P.vel.x *= k; P.vel.z *= k; }
     }
     finish(dt);
   }

@@ -20,7 +20,7 @@ export function createKit(G, seed = 5) {
   // rectangle minus holes -> list of rects [x0,z0,x1,z1]
   function cut(rects, h) { const out = []; for (const [x0, z0, x1, z1] of rects) { const a = Math.max(x0, h[0]), b = Math.max(z0, h[1]), c = Math.min(x1, h[2]), d = Math.min(z1, h[3]); if (a >= c || b >= d) { out.push([x0, z0, x1, z1]); continue; } if (z0 < b) out.push([x0, z0, x1, b]); if (d < z1) out.push([x0, d, x1, z1]); if (x0 < a) out.push([x0, b, a, d]); if (c < x1) out.push([c, b, x1, d]); } return out; }
   function slab(rect, holes, { top = 'parquet', under = 'plaster', th = .9 } = {}) {
-    let r = [rect]; for (const h of holes) r = cut(r, h); for (const [x0, z0, x1, z1] of r) { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; add(new THREE.BoxGeometry(w, .22, d).translate(cx, Y - .11, cz), top); if (under) add(new THREE.BoxGeometry(w + .04, th - .22, d + .04).translate(cx, Y - .22 - (th - .22) / 2, cz), under, { shadow: false }); }
+    let r = [rect]; for (const h of holes) r = cut(r, h); for (const [x0, z0, x1, z1] of r) { const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; add(new THREE.BoxGeometry(w + .03, .22, d + .03).translate(cx, Y - .11, cz), top); if (under) add(new THREE.BoxGeometry(w + .04, th - .22, d + .04).translate(cx, Y - .22 - (th - .22) / 2, cz), under, { shadow: false }); }
     for (const [x0, z0, x1, z1] of holes) for (const [a, b, w, d] of [[(x0 + x1) / 2, z0, x1 - x0 + .3, .3], [(x0 + x1) / 2, z1, x1 - x0 + .3, .3], [x0, (z0 + z1) / 2, .3, z1 - z0 + .3], [x1, (z0 + z1) / 2, .3, z1 - z0 + .3]]) add(new THREE.BoxGeometry(w, th + .1, d).translate(a, Y - th / 2 - .05, b), 'wood', { shadow: false });
     return r;
   }
@@ -54,6 +54,12 @@ export function createKit(G, seed = 5) {
   // counter: dark wood, marble top, brass rail. Structure: it guides you, you can leap on it. Stock sits on top.
   function counter(x, z, len, { yaw = 0, h = 1.05, w = 1.5, top = 'marble' } = {}) { box(x, 0, z, len, h - .12, w, 'wood', { yaw }); box(x, h - .12, z, len + .24, .12, w + .24, top, { yaw, solid: false }); box(x, .22, z, len + .06, .1, w + .1, 'brass', { yaw, collide: false }); return Y + h; }
   const podium = (x, z, w, d, h = .5, mat = 'wood') => { box(x, 0, z, w, h, d, mat); box(x, h - .14, z, w + .16, .1, d + .16, 'brass', { collide: false }); return Y + h; };
+  // window seat across an outer corner: concave quarter circle, so a bull who runs into the corner is carried round it. sx, sz = which corner, X, Z = inner wall faces
+  function corner(sx, sz, X, Z, R = 4.6, h = 1.05) {
+    const N = 16, arc = r => Array.from({ length: N + 1 }, (_, i) => { const a = i / N * Math.PI / 2; return [Math.cos(a) * r, Math.sin(a) * r]; }), solid = (r, y0, hh, mat, o) => { const s = new THREE.Shape(), p = arc(r); s.moveTo(R, R); s.lineTo(R, p[0][1]); for (const q of p) s.lineTo(...q); s.lineTo(p[N][0], R); s.closePath(); let g = new THREE.ExtrudeGeometry(s, { depth: hh, bevelEnabled: false, curveSegments: 1 }); g.rotateX(Math.PI / 2); g.translate(0, hh, 0); g.scale(sx, 1, sz); if (sx * sz < 0) { g = g.index ? g.toNonIndexed() : g; const a = g.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; } g.computeVertexNormals(); } g.translate(sx * (X - R), Y + y0, sz * (Z - R)); add(g, mat, o); };
+    solid(R, 0, h - .1, 'panel'); solid(R - .1, h - .1, .1, 'carpet', { surface: 'carpet' }); solid(R - .05, .2, .1, 'brass', { collide: false });
+  }
+  const dropStock = fn => { for (let i = stock.length - 1; i >= 0; i--) if (stock[i].floor === floor && fn(stock[i])) stock.splice(i, 1); };
   // red carpet. checkpoint:true makes it the safe place you come back to
   function carpet(x, z, w, d, { checkpoint = false, yaw = Math.PI, name } = {}) { add(new THREE.BoxGeometry(w, .05, d).translate(x, Y + .025, z), 'carpet', { shadow: false }); for (const k of [-1, 1]) add(w > d ? new THREE.BoxGeometry(w, .055, .14).translate(x, Y + .028, z + k * (d / 2 - .22)) : new THREE.BoxGeometry(.14, .055, d).translate(x + k * (w / 2 - .22), Y + .028, z), 'brass', { shadow: false, collide: false }); if (checkpoint) entity({ type: 'carpet', pos: V(x, Y, z), size: [w, d], yaw, floor, name }); }
   const entity = d => { entities.push(d); return d; };
@@ -76,5 +82,5 @@ export function createKit(G, seed = 5) {
       const fr = floorRoots[g.floor] ??= (() => { const o = new THREE.Group(); o.name = 'floor' + g.floor; root.add(o); return o; })(), m = new THREE.Mesh(mergeGeometries(g.geos), g.hidden ? (G.art.material('glass')) : G.art.material(g.mat)); m.visible = !g.hidden; m.castShadow = g.shadow && !g.hidden; m.receiveShadow = true; m.matrixAutoUpdate = false; Object.assign(m.userData, { surface: g.surface, floor: g.floor, mat: g.mat, camIgnore: g.camIgnore }); fr.add(m); if (g.collide) colliders.push(m);
     } return floorRoots;
   }
-  return { G, root, rand, V, add, box, cyl, slab, wall, column, balustrade, stairs, ramp, counter, podium, carpet, entity, put, tower, fill, furn, row, STOCK, mover, bake, colliders, movers, entities, stock, windows, cameraZones, updaters, solids, get Y() { return Y; }, get floor() { return floor; }, on(f, y) { floor = f; Y = y; } };
+  return { G, root, rand, V, add, box, cyl, slab, wall, column, balustrade, stairs, ramp, counter, podium, corner, dropStock, carpet, entity, put, tower, fill, furn, row, STOCK, mover, bake, colliders, movers, entities, stock, windows, cameraZones, updaters, solids, get Y() { return Y; }, get floor() { return floor; }, on(f, y) { floor = f; Y = y; } };
 }

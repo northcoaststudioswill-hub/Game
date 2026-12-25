@@ -21,6 +21,11 @@
    "from": 78,
    "title": "The shop is the key",
    "text": "Moss notices the bot can run past everything, and invents the rule that ties the game together: shutters open only when a floor's bill has been paid in breakages."
+  },
+  {
+   "from": 86,
+   "title": "What the films showed",
+   "text": "Knox films a real fight and finds it unreadable, Vera turns critic, and the leader spots the bull stuck in corners. Everyone fixes what the bots could not see."
   }
  ],
  "audits": [
@@ -72,6 +77,27 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Farm prologue and homecoming, and Mr. Pym falling apart floor by floor. Next: the daughters"
+  },
+  {
+   "when": "23:04",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Pym's three daughters, the chip in the cup, and mustard on every guard so players can find them"
+  },
+  {
+   "when": "23:05",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Critic round over the whole building. Found a bull that never quite stops sliding, and brought every floor under its performance budget"
+  },
+  {
+   "when": "23:05",
+   "who": "Knox",
+   "ok": false,
+   "verdict": "Split decision.",
+   "text": "Stock, centrepieces and the bonus mode pass. Fights on floors 1 to 3 do not: a careful player who reads everything correctly still gets hurt, which is unfair"
   }
  ],
  "gallery": [
@@ -110,6 +136,14 @@
   {
    "img": "Knox-mended.png",
    "text": "On the way down, broken guards come back mended with gold"
+  },
+  {
+   "img": "Pip-daughters.png",
+   "text": "Pym and his daughters. The youngest scores your smashing out of ten"
+  },
+  {
+   "img": "Pip-film.png",
+   "text": "A test ride through the Gallery. It shows the bull getting stuck in corners, which became the next job"
   }
  ],
  "people": {

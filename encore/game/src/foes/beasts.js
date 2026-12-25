@@ -6,10 +6,10 @@ import { vec, TELL } from './index.js';
 import { facing } from './facing.js';
 const clamp = THREE.MathUtils.clamp, PI2 = Math.PI * 2, v = new THREE.Vector3(), diff = (a, b) => { let e = (a - b) % PI2; if (e > Math.PI) e -= PI2; if (e < -Math.PI) e += PI2; return e; };
 const K = {
-  // a straight line never catches her. A drift does, so does a stomp, or waiting out her pirouette. Chase her three times running and she gets giddy.
-  dancer: { r: .45, walk: 3.4, see: 17, keep: 2.4, reach: 2.6, tell: .5, strike: .55, recover: 1.05, cool: 1.2, value: 140, colour: 0xf2468c, n: 22 },
-  tiger: { r: .75, walk: 3.2, see: 19, keep: 6.5, reach: 9, tell: .65, strike: .8, recover: 1.5, cool: .7, value: 480, colour: 0xf57c1f, n: 34 },
-  teapot: { r: .55, walk: 1.2, see: 20, keep: 9, reach: 16, tell: .7, strike: .25, recover: 1.2, cool: 1.9, value: 120, colour: 0xf0b01e, n: 24 },
+  // charge her and she takes your horn and waltzes you round, so you gallop off the wrong way. Stop short and butt her, or come in a drift.
+  dancer: { r: .45, walk: 3.4, see: 17, keep: 2.4, reach: 2.6, tell: .75, strike: .55, recover: 1.05, cool: 1.2, value: 140, colour: 0xf2468c, n: 22 },
+  tiger: { r: .75, walk: 3.2, see: 19, keep: 6.5, reach: 9, tell: .85, strike: .8, recover: 1.5, cool: .7, value: 480, colour: 0xf57c1f, n: 34 },
+  teapot: { r: .55, walk: 1.2, see: 20, keep: 9, reach: 16, tell: .85, strike: .25, recover: 1.2, cool: 1.9, value: 120, colour: 0xf0b01e, n: 24 },
   gnome: { r: .38, walk: 2.6, see: 13, keep: 2.6, reach: 0, tell: 0, strike: 0, recover: 1, cool: 1, value: 19, colour: 0x149a5a, n: 12 },
 };
 
@@ -35,27 +35,28 @@ export function installBeasts(G, F) {
       const dir = v.copy(P.vel).setY(0).normalize().clone(), front = Math.cos(diff(Math.atan2(dx, dz), E.yaw)) > .55;
       if (dy > .6 && P.vel.y < 0) return E.smash(dir, 9, 'landing');
       if (type === 'gnome') { if (front && E.state === 'plant' && P.speed > 9) { if (contact <= 0) { contact = .8; P.clonk?.({ from: pos.clone() }); G.events.emit('foe:block', { type, pos: pos.clone() }); go('recover'); } return; } if (P.speed > 2) E.smash(dir, P.speed); return; }
-      if (type === 'tiger' && E.state === 'thrust' && front) { if (!hit) { hit = true; if (++blocks % 7 === 0) return E.smash(dir, 12); if (G.time.t - F.lastHurt < 3 || P.hurt({ damage: 1, from: pos.clone(), knock: 13 }) === false) P.clonk?.({ from: pos.clone() }); E.vel.multiplyScalar(.3); } solid(P, dx, dz, d); return; }
-      if (type === 'tiger' && front && !E.open() && P.speed > 7) { if (contact <= 0) { contact = .5; if (++blocks % 7 === 0) return E.smash(dir, 12); if (G.time.t - F.lastHurt > 3.2 && P.hurt({ damage: 1, from: pos.clone(), knock: 11 + P.speed * .3 }) !== false) cool = .3; else P.clonk?.({ from: pos.clone() }); G.events.emit('foe:block', { type, pos: pos.clone() }); } solid(P, dx, dz, d); return; }   // teeth first
+      if (type === 'tiger' && E.state === 'thrust' && front) { if (!hit) { hit = true; if (++blocks % 7 === 0) return E.smash(dir, 12); if (G.time.t - F.lastHurt < F.grace() || P.hurt({ damage: 1, from: pos.clone(), knock: 13 }) === false) P.clonk?.({ from: pos.clone() }); E.vel.multiplyScalar(.3); } solid(P, dx, dz, d); return; }
+      if (type === 'tiger' && front && !E.open() && P.speed > 7) { if (contact <= 0) { contact = .5; if (++blocks % 7 === 0) return E.smash(dir, 12); if (G.time.t - F.lastHurt > F.grace() && P.hurt({ damage: 1, from: pos.clone(), knock: 11 + P.speed * .3 }) !== false) cool = .3; else P.clonk?.({ from: pos.clone() }); G.events.emit('foe:block', { type, pos: pos.clone() }); } solid(P, dx, dz, d); return; }   // teeth first
       if (type === 'dancer' && (E.state === 'thrust' || E.state === 'sidestep')) return;       // her spin does its own hurting
       if (P.speed > (type === 'tiger' ? 8 : 5) || P.state === 'butt' || P.state === 'kick') { if (type === 'tiger' && P.state === 'butt' && !E.open()) return go('stagger'); E.smash(dir, P.speed); }
     }
+    function twirl(P) { const a = -stepDir * 2.3, c = Math.cos(a), s = Math.sin(a), x = P.vel.x, z = P.vel.z; P.vel.x = x * c + z * s; P.vel.z = -x * s + z * c; P.yaw += a; P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); G.cam?.shake?.(.25, .25); G.fx.burst?.('ring', P.pos.clone()); G.events.emit('dance', { pos: pos.clone() }); }
     function step(dt) {
       if (E.dead) return; E.t += dt; cool -= dt; contact -= dt; dizzy = Math.max(0, dizzy - dt * .3); const P = G.player, dx = P.pos.x - pos.x, dz = P.pos.z - pos.z, d = Math.hypot(dx, dz) || 1, dy = Math.abs(P.pos.y - pos.y), live = F.playing(); if (d > 45 || dy > 8) return;
-      const want = Math.atan2(dx, dz), turn = r => { E.yaw += clamp(diff(want, E.yaw), -r * dt, r * dt); }, head = P.speed > (type === 'dancer' ? 5.5 : 10.5) && (P.vel.x * -dx + P.vel.z * -dz) / (P.speed * d) > .88;
+      const want = Math.atan2(dx, dz), turn = r => { E.yaw += clamp(diff(want, E.yaw), -r * dt, r * dt); }, head = P.speed > 10.5 && (P.vel.x * -dx + P.vel.z * -dz) / (P.speed * d) > .88;
       if (!awake) { if (live && d < (def.see ?? T.see) && dy < 2.5) { awake = true; cool = .8; go('march'); } }
       else if (E.state === 'idle' || E.state === 'march') {
         if (!live) go('idle'); else {
           if (E.state === 'idle') E.state = 'march'; turn(type === 'tiger' ? 3.5 : 5);
           if (type === 'dancer' && head && d < 2.7 + P.speed * .135 && P.state !== 'drift' && contact <= 0) { contact = .36; dizzy += 1; const s = Math.sign(P.vel.x * dz - P.vel.z * dx) || 1, n = Math.hypot(P.vel.x, P.vel.z); stepDir = s; E.vel.set(-P.vel.z / n * -s, 0, P.vel.x / n * -s); go('sidestep'); }
           else if (type === 'gnome' && head && d < 9) go('plant');
-          else if (type === 'tiger' && head && d < 11 && d > 4 && cool <= .6) { go('tell'); E.t = T.tell * .5; G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell * .5 }); }   // you charge, he charges
-          else if (T.reach && d < T.reach && (type !== 'tiger' || d > 3) && Math.abs(diff(want, E.yaw)) < .35 && cool <= 0 && F.tokens < F.maxTokens && G.time.t - F.lastTell > .45) { go('tell'); E.token = true; F.tokens++; F.lastTell = G.time.t; if (type === 'teapot') aim(); G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell }); }
+          else if (type === 'tiger' && head && d < 13 && d > 5 && cool <= .6 && F.turn(E)) { go('tell'); E.t = T.tell - .7; E.token = true; F.tokens++; F.lastTell = G.time.t; G.events.emit('foe:tell', { type, pos: pos.clone(), time: .7 }); }   // you charge, he charges
+          else if (T.reach && d < T.reach && (type !== 'tiger' || d > 3) && Math.abs(diff(want, E.yaw)) < .35 && cool <= 0 && F.turn(E)) { go('tell'); E.token = true; F.tokens++; F.lastTell = G.time.t; if (type === 'teapot') aim(); G.events.emit('foe:tell', { type, pos: pos.clone(), time: T.tell }); }
           else if (d > T.keep) walk(dx / d, dz / d, T.walk, dt); else if (d < T.keep * .7 && type !== 'gnome' && type !== 'teapot') walk(-dx / d, -dz / d, T.walk * .8, dt); else if (type === 'tiger') walk(-dz / d, dx / d, T.walk * .7, dt);
         }
-      } else if (E.state === 'sidestep') { walk(E.vel.x, E.vel.z, 12.5, dt); E.yaw = want; if (!hit && P.speed > 11.5 && E.t > .05 && d < 2.9 && dy < 1.4 && P.state !== 'drift' && G.time.t - F.lastHurt > 2.5 && P.hurt({ damage: 1, from: pos.clone(), knock: 7 }) !== false) hit = true; if (E.t > .3) { cool = .3; if (dizzy >= 3) { dizzy = 0; go('stagger'); } else go('march'); } }   // out of the way, one pointed foot left behind
+      } else if (E.state === 'sidestep') { walk(E.vel.x, E.vel.z, 12.5, dt); E.yaw = want; if (!hit && P.speed > 10.5 && E.t > .05 && d < 3 && dy < 1.4 && P.state !== 'drift') { hit = true; twirl(P); } if (E.t > .3) { cool = .3; if (dizzy >= 4) { dizzy = 0; go('stagger'); } else go('march'); } }   // out of the way, and she hands you on, facing the wrong way
       else if (E.state === 'plant') { if (E.t > 1.2) go('march'); }
-      else if (E.state === 'tell') { if (E.t < T.tell * .65) turn(3.5); if (E.t >= T.tell) { go('thrust'); E.vel.set(Math.sin(E.yaw), 0, Math.cos(E.yaw)); if (type === 'teapot') pour(); } }
+      else if (E.state === 'tell') { if (E.t < T.tell * .45) turn(3.5); if (E.t >= T.tell) { go('thrust'); E.vel.set(Math.sin(E.yaw), 0, Math.cos(E.yaw)); if (type === 'teapot') pour(); } }
       else if (E.state === 'thrust') {
         if (type === 'dancer') { walk(E.vel.x, E.vel.z, 4.5, dt); if (!hit && d < 2.25 && dy < 1.4 && P.hurt({ damage: 1, from: pos.clone(), knock: 9 }) !== false) hit = true; }
         else if (type === 'tiger') { const k = E.t / T.strike; if (!walk(E.vel.x, E.vel.z, 15 * (1 - k * .5), dt) && E.t > .15) { G.fx.burst?.('clonk', pos.clone()); G.stock.blast({ pos: pos.clone().addScaledVector(E.vel, 1.4), radius: 1.2, power: 12, dir: E.vel.clone(), source: 'tiger' }); go('stagger'); } else G.stock.near(pos, T.r).forEach(i => { if (i.D.w === 0 && !i.D.loose && i.alive && !i.st) G.stock.smash(i, { dir: E.vel.clone(), speed: 9, src: 'tiger' }); }); }

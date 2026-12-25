@@ -5,7 +5,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b)
 // where it lies in wait on each floor: at the mouth of the ramp down, or in front of the doors. mouth = the spot it guards.
 const HOME = { 4: { at: [0, 5, 0], free: 1 }, 3: { at: [7.5, 2.7, 18], mouth: [11, 18] }, 2: { at: [-7.5, 2.7, -18], mouth: [-11, -18] }, 1: { at: [7.5, 2.7, 18], mouth: [11, 18] }, 0: { at: [0, 2.7, 23.4], mouth: [0, 23] } };
 export const TRAPS = [
-  { floor: 3, kind: 'chandelier', zone: [23, 0], r: 4.2, winch: [14.6, 3], top: 9.6, scale: 2.6 }, { floor: 1, kind: 'train', x: 24, z0: -14, z1: 12, winch: [14.6, -3] }, { floor: 0, kind: 'grand', zone: [0, 0], r: 5, winch: [-10, 11], top: 54.5, scale: 5.2, base: .5 },
+  { floor: 3, kind: 'chandelier', zone: [23, 0], r: 4.2, winch: [14.6, 3], top: 9.6, scale: 2.6 }, { floor: 1, kind: 'train', x: 24, z0: -14, z1: 12, winch: [19.6, -4.6] }, { floor: 0, kind: 'grand', zone: [0, 0], r: 5, winch: [-10, 11], top: 54.5, scale: 3.7, base: .5 },
 ], DECOYS = [[-24, 6], [-18, 0], [-25, -6]];
 const TELL = .95, BITE = .75, CHEW = 2.1, REACH = 2.2;
 
@@ -77,7 +77,7 @@ function makeDragonFoe(G, F) {
     T.step = dt => { T.t += dt; if (T.st === 'wound') { key.rotation.y += dt * 12; if (T.t > 2.5) { T.st = 'drum'; T.t = 0; } } else if (T.st === 'drum') { o.rotation.z = Math.sin(T.t * 50) * .14; o.position.y = y + Math.abs(Math.sin(T.t * 25)) * .15; if ((T.b = (T.b || 0) - dt) < 0) { T.b = .3; ringAt(T.pos, 11); G.audio?.sfx?.('drum', { pos: T.pos }); G.events.emit('decoy', { pos: T.pos.clone() }); if (floor === 2 && ['home', 'travel'].includes(state)) hear(T.pos); } if (T.t > 3.4) { T.st = 'ready'; T.t = 0; o.rotation.z = 0; } } else if (T.st === 'gone' && T.t > 14) { T.st = 'ready'; o.visible = true; } if (T.st !== 'gone' && state === 'strike' && floor === 2 && head.distanceTo(T.pos) < 3) { T.st = 'gone'; T.t = 0; o.visible = false; o.rotation.z = 0; o.position.y = y; G.fx.shards?.(T.pos.clone().setY(y + 1), { colour: RED, n: 16, speed: 7 }); chew = 3.6; } }; return T;
   }
   for (const d of TRAPS) D.traps.push(d.kind === 'train' ? makeTrain(d) : makeLamp(d)); DECOYS.forEach((d, i) => D.decoys.push(makeDecoy(d, i)));
-  const tap = () => { if (G.game.phase !== 'down') return; const P = G.player.pos; for (const T of D.traps) if (Math.hypot(P.x - T.w.pos.x, P.z - T.w.pos.z) < 3.1 && Math.abs(P.y - T.w.pos.y) < 2) { if (T.pull()) { G.events.emit('winch', { kind: T.kind, pos: T.w.pos.clone() }); G.hitstop(.03); } } for (const T of D.decoys) if (Math.hypot(P.x - T.pos.x, P.z - T.pos.z) < 3 && Math.abs(P.y - T.pos.y) < 2) T.kick(); }; on('player:kick', tap);
+  const tap = () => { if (G.game.phase !== 'down') return; const P = G.player.pos; for (const T of D.traps) if (Math.hypot(P.x - T.w.pos.x, P.z - T.w.pos.z) < 3.7 && Math.abs(P.y - T.w.pos.y) < 2) { if (T.pull()) { G.events.emit('winch', { kind: T.kind, pos: T.w.pos.clone() }); G.hitstop(.03); } } for (const T of D.decoys) if (Math.hypot(P.x - T.pos.x, P.z - T.pos.z) < 3 && Math.abs(P.y - T.pos.y) < 2) T.kick(); }; on('player:kick', tap);
   function beaten(kind) {
     hits++; unmark(); G.events.emit('foe:hit', { type: 'dragon', pos: head.clone(), part: kind }); G.fx.shards?.(head.clone(), { colour: 0xf3efe2, n: 40, speed: 11 }); G.art.paint?.(head.clone().setY(yf(floor) + .1), 4, '#e8321f'); say('hit', { by: kind }); if (kind === 'grand') { go('dying'); dying = 0; } else go('stun');
   }
@@ -88,7 +88,7 @@ function makeDragonFoe(G, F) {
   on('player:respawn', e => { if (!awake() || e?.soft) return; unmark(); noise = 0; grace = 3.5; if (state !== 'stun') travel(clamp(Math.round(G.player.pos.y / H), 0, 4)); }); on('floor', e => { if (awake() && e.phase === 'down' && e.floor < 4 && !e.first) { G.game.setCheckpoint(G.player.pos.clone(), G.player.yaw); G.player.heal(1); } });
   let hinted = {}; const hint = (k, a1, text) => { if (hinted[k]) return; hinted[k] = 1; G.ui?.prompt?.(a1, text); };
   function step(dt) {
-    t += dt; loudT -= dt; for (const T of D.traps) T.step(dt); for (const T of D.decoys) T.step(dt); const P = G.player, st = G.game.state;
+    if (G.game.restoring) return; t += dt; loudT -= dt; for (const T of D.traps) T.step(dt); for (const T of D.decoys) T.step(dt); const P = G.player, st = G.game.state;
     if (state === 'sleep' || state === 'dead') { if (state === 'sleep' && G.game.phase === 'down' && P.cup.held && st === 'playing') start(); return; } if (state === 'wake') return wake(dt); if (state === 'dying') return die(dt); if (st !== 'playing' && st !== 'dead') { rig.set({ pos: head, dir }); return; }
     grace -= dt; const live = st === 'playing', sp = P.speed, here = clamp(Math.floor((P.pos.y + 2) / H), 0, 4); if (live && P.grounded) { if (sp > 10) sound((sp - 9) * .11 * dt); const l = sp > 3 ? G.stock.litterAt?.(P.pos.x, P.pos.z, P.pos.y) || 0 : 0; if (l) sound(l * .5 * dt); if (noise > .3) heard.copy(P.pos); } noise = Math.max(0, noise - .24 * dt); quiet += dt; D.near = P.pos.distanceTo(head);
     if (here !== floor && ['home', 'travel', 'chew'].includes(state) && P.grounded) { say('lost'); travel(here); grace = Math.max(grace, 2.4); }
