@@ -77,7 +77,7 @@
       const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#d8d0e4'; x.fillRect(0, 0, 512, 256);
       for (let k = 0; k < 40; k++) { x.fillStyle = 'rgba(80,70,110,' + (0.05 + (k % 4) * 0.03) + ')'; x.fillRect((k * 97) % 512, (k * 53) % 256, 30 + (k % 5) * 20, 8); }
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; St.mural = { ctx: x, tex, canvas: c };
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(13, 5.6), new THREE.MeshToonMaterial({ map: tex, gradientMap: S.gfx.gmap })); face.position.set(0, 3.2, -0.41); face.rotation.y = Math.PI; g.add(face);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(13, 5.6), new THREE.MeshToonMaterial({ map: tex, gradientMap: S.gfx.gmap })); face.position.set(0, 3.2, -0.45); face.rotation.y = Math.PI; g.add(face);
       W.box(SX, St.WALL.z, 7.2, 0.6, 0, 7);
       for (const sd of [-1, 1]) { const fw = new THREE.Mesh(new THREE.BoxGeometry(6.2, 5, 0.8), S.gfx.texMat('#5e5878', 'stone', 3, 2)); fw.castShadow = true; S.gfx.ink(fw, 0.8); fw.position.set(SX + sd * 10.1, H(SX + sd * 10.1, St.WALL.z) + 2.5, St.WALL.z + 0.2); scene.add(fw);   // the square closed either side of the mural wall
         const fc = M(new THREE.BoxGeometry(6.3, 0.25, 1.0), '#8a84a8', { ink: false }); fc.position.set(fw.position.x, fw.position.y + 2.6, fw.position.z); scene.add(fc); W.box(SX + sd * 10.1, St.WALL.z + 0.2, 3.1, 0.4, 0, 5); } }
