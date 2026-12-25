@@ -41,3 +41,12 @@ export class Scene {
   }
   stop() { if (this.over) return; this.over = true; this.offers = []; try { this.gen.return(); } catch (e) { /* (it was in the middle of a word) */ } this.cast.done(); }
 }
+
+/** Somebody keeps beside her, wherever she goes (r metres to her left, `max` metres a second at most). Returns how far off they are. */
+export function beside(G, c, dt, { r = 0.58, max = 1.35, arm = false } = {}) {
+  const P = G.player, B = c.body, y = P.body.yaw, dx = P.pos.x + Math.cos(y) * r - B.pos.x, dz = P.pos.z - Math.sin(y) * r - B.pos.z, d = Math.hypot(dx, dz), sp = Math.min(max, d * 3.2), clip = d < 0.12 || (!P.moving && d < 0.3) ? 'idle' : sp > 1.9 ? 'run' : 'walk';
+  if (c.state !== 'station') { c.state = 'station'; c.path = null; } if (c.doing) { c.doing.t = 1e9; c.doing.phase = 'stop'; } if (B.anim.base.name !== clip) B.play(clip, { fade: 0.25 });
+  if (d > 0.12) { const s = Math.min(d, sp * dt); B.pos.x += dx / d * s; B.pos.z += dz / d * s; G.world.resolve(B.pos, 0.22); } B.anim.base.speed = clip === 'idle' ? 1 : Math.max(0.55, Math.min(1.3, sp / (clip === 'run' ? 2.4 : 1.15)));
+  const a = wrap((d > 0.8 ? Math.atan2(dx, dz) : y) - B.yaw); B.yaw += Math.max(-dt * 4, Math.min(dt * 4, a)); const over = arm && d < 0.7 ? 'steadyWalk' : null; if (!c.fid && (B.anim.overlay?.target ? B.anim.overlay.name : null) !== over) B.overlay(over, 0.4, true);
+  if (arm) c.env.targets.friend = P.body.char.bone('upperArm_L').getWorldPosition(c.env.targets.friend || V()); return d;
+}

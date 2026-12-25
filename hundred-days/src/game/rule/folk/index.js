@@ -4,6 +4,7 @@
  *   mood.js     how each of them takes her now, who won't speak to her, and the ways back
  *   sentry.js   the Watch's ropes, and what can be said at them
  *   bell.js     the Same Share's noon: "Who's short?"          hold.js    the Menders' "Hold this", and somebody walked a street
+ *   escort.js   being seen home, after the Watch's whistle
  *   street.js   what it does to a crowd: where they keep to, how they hold themselves, crossing the road, hush, chairs, curfew
  *   scene.js    a small scene, and the people borrowed for it   words.js   everything that is said
  *
@@ -11,6 +12,7 @@
  * her and somewhere she has to be. It is counted in `rule.met` (saved): { rope, bell, hold, day, today, gate, asked, how, back, told, wound }.
  */
 import { Bell } from './bell.js';
+import { Escort } from './escort.js';
 import { Hold } from './hold.js';
 import { Moods } from './mood.js';
 import { Sentries } from './sentry.js';
@@ -20,7 +22,7 @@ import { Scene } from './scene.js';
 const TIMES = 3, A_DAY = 2;
 
 export class Folk {
-  constructor(rule) { this.rule = rule; this.G = rule.G; this.scene = null; this.moods = new Moods(this); this.ropes = new Sentries(this); this.street = new Street(this); this.bell = new Bell(this); this.hold = new Hold(this); }
+  constructor(rule) { this.rule = rule; this.G = rule.G; this.scene = null; this.moods = new Moods(this); this.ropes = new Sentries(this); this.street = new Street(this); this.bell = new Bell(this); this.hold = new Hold(this); this.escort = new Escort(this); }
   /** What has been met, kept by the rule. */
   get M() { return this.rule.met; }
   mood(c) { return this.moods.of(c); }
@@ -39,7 +41,7 @@ export class Folk {
   /** Has she nothing else on her hands? */
   quiet() {
     const G = this.G, P = G.player, A = G.action; return G.started && P.state === 'free' && !G.dialog && !G.fadeTo && !G.ended && !G.room && !G.campaign.run && !G.campaign.away && !A.busy && !A.lamprun.run && !A.rescue.prompt() && !G.errands.race && !G.errands.quarrel && !G.fight.busy && !G.strands.on && !G.high?.run && !G.wait.on
-      && !G.ui.notices.holding && P.energy > 0.1 && !G.citizens.some((c) => c.state === 'rundown' && c.pos.distanceTo(P.pos) < 14);
+      && !G.ui.notices.holding && !this.rule.look?.on && P.energy > 0.1 && !G.citizens.some((c) => c.state === 'rundown' && c.pos.distanceTo(P.pos) < 14);
   }
   /** Is there something for her to do on the other side of a rope? Then nobody stands in her way. */
   beyond(rope) {
@@ -73,11 +75,11 @@ export class Folk {
   /* ------------------------------------------------------------ called by the rule */
 
   change() { if (this.scene) this.scene.stop(); this.scene = null; this.moods.sync(); this.moods.ways = null; this.ropes.change(); this.street.change(); }
-  newDay() { this.cancel(); this._today(); this.moods.sync(); this.moods.ways = null; this.ropes.settle(); this.street.newDay(); this.bell.newDay(); this.hold.newDay(); }
-  cancel() { this.scene?.stop(); this.scene = null; this.hold.drop(); this.street.cancel(); }
+  newDay() { this.cancel(); this._today(); this.moods.sync(); this.moods.ways = null; this.ropes.settle(); this.street.newDay(); this.bell.newDay(); this.hold.newDay(); this.escort.newDay(); }
+  cancel() { this.scene?.stop(); this.scene = null; this.hold.drop(); this.escort.drop(); this.street.cancel(); }
   update(dt, ctx) {
     if (!this.rule.who) return; const G = this.G; this.moods.update(dt); if (ctx.frame % 120 === 0) this.moods.ways = null; this.ropes.update(dt, ctx); this._scene(dt);
-    if (!G.dialog && !G.fight.busy && ctx.fast < 4) { this.street.update(dt, ctx); this.bell.update(dt, ctx); this.hold.update(dt, ctx); }
+    if (!G.dialog && !G.fight.busy && ctx.fast < 4) { this.street.update(dt, ctx); this.bell.update(dt, ctx); this.hold.update(dt, ctx); this.escort.update(dt); }
   }
   interactables(offer, score) {
     if (this.G.room || !this.rule.who) return; if (this.scene) for (const o of this.scene.offers) { const q = score(o.pos, o.r || 2.4); if (q > 0) offer(q + (o.w ?? 0.7), { label: o.label, act: o.act }); }

@@ -54,7 +54,7 @@ export const SENTRIES = [
     won: 'I did say I shouldn’t know how. You were very gentle. Could you tell the Sergeant that I wasn’t?', lost: 'Oh no. I’ve won. I didn’t mean to win. Can you stand?', quits: 'Oh, thank you. I’d got something in my eye the whole time.',
     over: ['Were you… up? I’ve nothing to say about up. I’m so relieved.', 'I heard you, and I thought, that’s the Post, and I looked the other way.', 'I’ve started leaving the gutter clear.'],
     warm: ['It’s up. I saw you coming, so it’s up.', 'I’ve been holding it since you turned the corner.'], work: 'You’re busy. Go on. Sorry.', again: 'You’ve said it once. That’s plenty.',
-    woken: 'Oh! I was thinking about bread. …I wasn’t thinking about anything, was I? I’d stopped. Thank you. Go through whenever you like.', sees: 'Thank you. In you go. Sorry.',
+    woken: 'I was thinking about bread. …I’d stopped, hadn’t I? Thank you. Go through whenever you like.', sees: 'Thank you. In you go. Sorry.',
   },
 ];
 
@@ -100,6 +100,12 @@ export const PASSING = {
   chair: ['Sit down. It’s warm. I’ve been on it.', 'Here. Saved you one. I told everybody that it wobbled.', 'Sit. You look like a coat on a hook.', 'That one’s yours. It’s been yours since Tuesday.'],
   sat: ['There. That’s better than talking.', 'Stop as long as you like. Nobody’s counting. …Ulric’s counting.', 'Good, isn’t it? Sitting. I don’t know why we don’t do it more.'],
   limp: ['It comes and goes. It goes when they do.', 'It’s this leg. …It’s this other leg.'],
+};
+
+/** Being seen home, by one of the Watch who is glad to have her. */
+export const ESCORT = {
+  vesna: { out: ['I’ll see you to your door. It’s on my way. It isn’t.', 'Eyes front. We’re not chatting. We’re proceeding.', 'I’ve got you down as a patrol.'], on: ['You walk faster than a watchman. It’s bad for the city. People think something’s happened.', 'It’s quiet. I did that. …It’s very quiet.', 'I used to do this for my mother. She’d hold the lantern. I’d hold her.'], door: ['There. In. Lock it. …Don’t lock it. It’s only that I have to say so.', 'One citizen, delivered. That’s your line, that is.', 'Goodnight, colleague.'], lost: 'Well. You know the way.' },
+  rosamund: { out: ['Walk with me? It’s only lamps. They don’t say much.', 'I’m going past yours. I go past everybody’s.', 'There you are. I’d a feeling the corner was empty.'], on: ['That one flickers. I’ve asked it not to.', 'I count them on the way round. Then I count them back.', 'It’s nice, two sets of boots. I never know where to put my feet for one.'], door: ['That’s you. I’ll try the handle after. I’ll try not to rattle it.', 'In you go. I’ll leave this one lit.', 'Night. Mind the second stair.'], lost: 'Mind how you go, then. It’s darker that side.' },
 };
 
 /**

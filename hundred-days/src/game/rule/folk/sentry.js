@@ -31,8 +31,8 @@ export class Sentries {
 
   /** The ropes have gone up, or come down. */
   change() {
-    const G = this.G, ropes = this.folk.rule.ropes; for (const s of this.list) { s.rope.shut = false; s.c.body.setVisible(false); s.c.state = 'inside'; }
-    this.list = ropes.map((rope, i) => { const w = SENTRIES[i % SENTRIES.length], c = (this.made[i] ||= this._make(w, i)); return { rope, w, c, k: 1, hold: 0, asked: false, away: 0 }; }); this.settle();
+    const ropes = (this.from = this.folk.rule.ropes); for (const s of this.list) { s.rope.shut = false; s.c.body.setVisible(false); s.c.state = 'inside'; }
+    this.list = ropes.map((rope) => { const i = Math.max(0, this.folk.rule.gates.indexOf(rope)), w = SENTRIES[i % SENTRIES.length], c = (this.made[i] ||= this._make(w, i)); return { rope, w, c, i, k: 1, hold: 0, asked: false, away: 0 }; }); this.settle();
   }
   _make(w, i) {
     const G = this.G, dna = G.fight._dress(KINDS.halberd, i); dna.name = w.name; dna.id = `rope-${w.id}`; dna.condition.energy = 0.9; const c = new Citizen(G, dna, { home: null, schedule: 'soldier', offset: 0, seed: w.seed });
@@ -40,9 +40,9 @@ export class Sentries {
   }
   /** Everybody at their post, as they would be in the morning. */
   settle() {
-    const G = this.G, day = G.day; this.list.forEach((s, i) => {
-      const c = s.c; s.asked = false; s.rope.shut = false; s.k = s.hold = 0; s.lined = null; s.side = null; s.gone = G.still && G.still.near(s.rope.pos) < 1.5; c.chatWith = null; c.busy = true; c.path = null; c.env.targets = {}; c.body.setVisible(!s.gone); c.pos.copy(s.rope.box); c.body.yaw = s.home = yawTo(s.rope.out, { x: 0, z: 0 }); c.state = 'hold'; c.body.overlay(null, 0);
-      s.asleep = this.folk.rule.stage >= 3 && !this.folk.M.wound?.[s.w.id] && (day * 7 + i * 5) % 3 === 0; c.body.play(s.asleep ? 'windDown' : 'idle', { fade: 0, from: s.asleep ? 1.5 : i * 1.3 }); c.body.anim.base.speed = s.asleep ? 0 : 1; if (!s.asleep) c.body.overlay('behind', 0);
+    const G = this.G, day = G.day; this.list.forEach((s) => {
+      const c = s.c, i = s.i; s.asked = s.wait = false; s.rope.shut = false; s.k = s.hold = 0; s.lined = null; s.side = null; s.gone = G.still && G.still.near(s.rope.pos) < 1.5; c.chatWith = null; c.busy = true; c.path = null; c.env.targets = {}; c.body.setVisible(!s.gone); c.pos.copy(s.rope.box); c.body.yaw = s.home = yawTo(s.rope.out, { x: 0, z: 0 }); c.state = 'hold'; c.body.overlay(null, 0);
+      s.asleep = this.folk.rule.stage >= 3 && !this.folk.M.wound?.[s.w.id] && (day * 7 + i * 5) % 3 === 0; c.body.play(s.asleep ? 'windDown' : 'idle', { fade: 0, from: s.asleep ? 2.5 : i * 1.3 }); c.body.anim.base.speed = s.asleep ? 0 : 1; if (!s.asleep) c.body.overlay('behind', 0);
     });
   }
   of(c) { return this.list.find((s) => s.c === c); }
@@ -53,7 +53,7 @@ export class Sentries {
   /* ------------------------------------------------------------ every frame */
 
   update(dt, ctx) {
-    const G = this.G, P = G.player, B = G.bodies; if (!this.list.length) return; const off = this.off, up = P.move.high || P.pos.y > 1.6, fight = G.fight.busy;
+    const G = this.G, P = G.player, B = G.bodies; if (this.from !== this.folk.rule.ropes) this.change(); /* (they go up, and come down, while she isn't looking) */ if (!this.list.length) return; const off = this.off, up = P.move.high || P.pos.y > 1.6, fight = G.fight.busy;
     for (const s of this.list) {
       const { rope, c } = s; if (!B.includes(c)) B.push(c); if (s.gone) { rope.shut = false; rope.gate(1); continue; }
       if (!fight && !s.fight) this._one(s, dt, ctx, off, up); s.hold -= dt; const want = s.hold > 0 ? 1 : 0; s.k += Math.sign(want - s.k) * Math.min(Math.abs(want - s.k), dt * (want ? 2.6 : 1.5)); rope.gate(s.k * s.k * (3 - 2 * s.k));
@@ -101,7 +101,7 @@ export class Sentries {
 
   interactables(offer, score) {
     const G = this.G; for (const s of this.list) {
-      if (s.gone || s.fight) continue; if (s.asked) { const q = score(s.c.pos, 3); if (q > 0) offer(q + 1.1, { label: `Answer ${first(s.w.name)}`, act: () => this.talk(s) }); }
+      if (s.gone || s.fight || s.wait) continue; if (s.asked) { const q = score(s.c.pos, 3); if (q > 0) offer(q + 1.1, { label: `Answer ${first(s.w.name)}`, act: () => this.talk(s) }); }
       else if (s.asleep && G.player.energy > 0.2) { const q = score(s.c.pos, 2.3); if (q > 0) offer(q + 0.5, { label: 'Wind the sentry', act: () => this.wind(s) }); }
     }
   }
@@ -111,9 +111,9 @@ export class Sentries {
   }
   /** What she can say for herself: [key, label]. There is always something that works. */
   ways(s) {
-    const G = this.G, S = G.campaign.S, F = this.folk, who = this.lender(s), struck = G.campaign.stand('watch') <= -3 || (S.order === 'hard' && S.side !== 'watch'), out = []; const has = S.place !== 'given' && !struck;
+    const G = this.G, S = G.campaign.S, who = this.lender(s), struck = G.campaign.stand('watch') <= -3 || (S.order === 'hard' && S.side !== 'watch'), out = []; const has = S.place !== 'given' && !struck;
     if (has) out.push(['nine', SAY.nine]); if (who) out.push(['borrow', fill(SAY.borrow, first(who.name)), who]); if (!has && !who) out.push([S.place === 'given' ? 'gave' : struck ? 'struck' : 'none', S.place === 'given' ? SAY.gave : SAY.none]);
-    if (G.courier.carrying().length) out.push(['parcel', SAY.parcel]); if (G.fight.armed && G.action.enabled) out.push(['push', SAY.push]); out.push(['leave', SAY.leave]); void F; return out;
+    if (G.courier.carrying().length) out.push(['parcel', SAY.parcel]); if (G.fight.armed && G.action.enabled) out.push(['push', SAY.push]); out.push(['leave', SAY.leave]); return out;
   }
   talk(s) {
     const F = this.folk, w = s.w, c = s.c; F.page(c, nth(w.page, F.met('rope') - 1), this.ways(s).map(([k, label, who]) => [label, () => this.answer(s, k, who)]), { title: w.name, sub: 'The Watch · at the rope' });
@@ -122,9 +122,8 @@ export class Sentries {
     const G = this.G, F = this.folk, w = s.w, c = s.c, M = F.M, used = M.how?.[k] || 0, close = () => G.closeDialog(), sub = { title: w.name, sub: 'The Watch · at the rope' };
     if (k === 'leave') { close(); F.say(c, w.leave); return; }
     if (k === 'push') { close(); this.push(s); return; }
-    if (k === 'borrow') { const x = first(who.name), key = KEY_OF[who.dna.id]; close(); c.eye = null; const line = F.rule.post ? nth(QUIETLY, used) : LENDS[key] || nth(LENDS.any, used); F.say(who, line, { loud: true }); if (who.state !== 'seated' && !who.doing?.a?.clip) { who.eye = { at: c, t: 5, w: 1 }; G.life.manner.habit(who, 'wave'); } G.bond(who, 0.5, 'moment', true); s.rope.shut = true; G.later(2100, () => { if (!s.asked) return; F.say(c, fill(w.borrow, x)); this.grant(s, 'borrow'); }); return; }
-    const text = Array.isArray(w[k]) ? nth(w[k], used) : w[k]; if (k === 'nine') G.life.ilse.stop?.(); this.grant(s, k); F.page(c, text, [['Go through', close]], sub);
-    if (['gave', 'struck', 'none'].includes(k)) { s.turned = true; }
+    if (k === 'borrow') { const x = first(who.name), key = KEY_OF[who.dna.id]; close(); c.eye = null; const line = F.rule.post ? nth(QUIETLY, used) : LENDS[key] || nth(LENDS.any, used); F.say(who, line, { loud: true }); if (who.state !== 'seated' && !who.doing?.a?.clip) { who.eye = { at: c, t: 5, w: 1 }; G.life.manner.habit(who, 'wave'); } G.bond(who, 0.5, 'moment', true); s.rope.shut = s.wait = true; G.later(2100, () => { s.wait = false; if (!s.asked) return; F.say(c, fill(w.borrow, x)); this.grant(s, 'borrow'); }); return; }
+    const text = Array.isArray(w[k]) ? nth(w[k], used) : w[k]; this.grant(s, k); F.page(c, text, [['Go through', close]], sub);
   }
   /** Not a word: a shoulder. */
   async push(s) {
