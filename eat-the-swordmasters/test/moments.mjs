@@ -140,7 +140,24 @@ export const inPage = (seed) => {
       G.run.upper = { v: 1, f: (R() * 3) | 0, seats: [R() < 0.5 ? 'clay' : 'clock', R() < 0.5 ? 'grower' : 'onion', 'joiner'], fates: {}, met: [] }; // prettier-ignore
       G.upper.arrived();
     },
-    below: () => G.depths.go && G.depths.go(),
+    below() {
+      G.depths.set({ open: 1, at: (R() * 4) | 0 });
+      G.depths.under(R() < 0.8);
+    },
+    // whoever has a question of their own at the end of it
+    ends: () =>
+      any([
+        () => (G.depths.set({ open: 1, at: 3 }), G.depths.under(true)),
+        () => (IN.upper(), Object.assign(G.run, { room: 9 }), (G.run.upper.f = 2), (G.run.upper.won = 0), G.upper.arrived()),
+        () => {
+          G.shore.up('road', 1);
+          for (let i = 0; i < 60 && !(G.run && G.run.road); i++) step(5);
+          step(30);
+          if (G.menu.on) G.menu.shut(null);
+          G.sim.spawn('rest', 0, 0);
+          G.coast.kneel(G.sim.enemies.find((q) => q.k === 'rest'));
+        },
+      ])(),
     rush: () => G.shore.up('rush', 1),
     pell: () => G.pell.enter(any(['title', 'shore'])),
     pelltut: () => (G.setLed({ pellrun: { ...G.pell.L, taught: 0 } }), G.pell.enter('shore')),
@@ -195,7 +212,7 @@ export const inPage = (seed) => {
     twice() {
       if (deaf()) return;
       const L = vis('.panel.on button');
-      if (L.length) for (const b of [any(L), any(L)]) G.mode !== 'wipe' && b.isConnected && (say('twice ' + (b.id || b.dataset.k || b.textContent.slice(0, 20))), b.click()); // prettier-ignore
+      if (L.length) for (const b of [any(L), any(L)]) G.mode !== 'wipe' && b.offsetParent && (say('twice ' + (b.id || b.dataset.k || b.textContent.slice(0, 20))), b.click()); // prettier-ignore
     },
     mash() {
       for (let i = 0; i < 30; i++) tap(any(['KeyJ', 'Space', 'Enter', 'KeyK', 'KeyQ', 'Escape', 'Enter', 'KeyJ']));
@@ -231,6 +248,12 @@ export const inPage = (seed) => {
     }
     if (G.mode === 'shore' && !G.panel && since > 40) {
       if (!G.shore.on) bad.push('no shore');
+      const left = ['tut', 'tape', 'view', 'two', 'drill', 'kl', 'fin', 'pellrun', 'nohud'].filter(
+        (k) => k in document.body.dataset,
+      );
+      if (left.length) bad.push('still says ' + left);
+      if ($('#ch-eat').textContent.slice(0, 3) !== 'Eat') bad.push('eat is ' + $('#ch-eat').textContent.slice(0, 20));
+      for (const q of ['#tip.on', '#boss.on', '#goal.on', '#lick.on', '.half.on', '#cutline.on', '.halfword', '.slashline']) if ($(q) && $(q).offsetParent) bad.push('left over ' + q); // prettier-ignore
       if (G.run) bad.push('a run on the shore');
       if (G.stage.on) bad.push('a stage on the shore');
       if (G.cine) bad.push('cine on the shore ' + G.cine.k);
@@ -272,6 +295,7 @@ export const inPage = (seed) => {
       else if (G.at === 'plcamp' && G.mode !== 'wipe') $('#mn-b [data-k=out]')?.click();
       else if (G.mode === 'title') G.home({ from: 'new' });
       else if (G.panel) act(1);
+      else if (G.mode === 'fight' && i % 20 === 19) G.held.x.leave();
       step(10);
     }
     if (G.mode !== 'shore') return { inn, hit, from: '?', bad: ['could not be put away: ' + where()], log: log.slice() };

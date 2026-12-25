@@ -3988,10 +3988,10 @@ function step(dt, rest = false) {
   }
   const i = I.poll(aimAt);
   if (i.any) woke();
-  if (lost) stay();
   front.frame(dt, i);
   if (mode === 'wipe' && menu.on) ((i.back = i.pause = i.ok = false), (i.nav = null)); // it is on its way out
   menu.frame(dt, i);
+  if (lost) i.any ? (lost = 0) : stay();
   lard.tick(world.id);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (ring.keys(i, dt));
@@ -4156,7 +4156,7 @@ addEventListener('keydown', () => A.start());
 // or it was a door closing, and there was nothing to stop yet: then it stops as soon as there is
 let lost = 0;
 const stay = () => mode === 'fight' && !panel && !paused && run && ((lost = 0), pause(), 1);
-addEventListener('blur', () => opt.setLeave && !stay() && (lost = 1));
+addEventListener('blur', () => opt.setLeave && !stay() && run && (lost = 1));
 for (const k of ['focus', 'pointerdown', 'keydown']) addEventListener(k, () => (lost = 0));
 addEventListener('visibilitychange', () => {
   A.away(document.hidden);

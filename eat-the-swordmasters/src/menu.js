@@ -79,6 +79,7 @@ export class Menu {
   open(id, arg, tab) {
     if (!this.on) {
       this.from = this.c.panel();
+      this.going = 0;
       this.stack = [];
       this.stand.shut(); // whoever was there last time may have changed since
     } else this.keep();

@@ -154,6 +154,22 @@ if (part('window')) {
     document.querySelector('#b-res')?.click();
     adv(60);
     out.once = G.at !== 'held' && G.mode === 'fight';
+    // and on the way out of a page, which has to be a page that can be got out of afterwards
+    G.home({ from: 'new' });
+    adv(90);
+    G.toTitle();
+    adv(90);
+    G.menu.open('hunt');
+    adv(30);
+    document.querySelector('#fr-go').click();
+    document.querySelector('#mn-ask:not([hidden]) .yes')?.click();
+    for (let i = 0; i < 60 && !G.run; i++) adv(1);
+    blur();
+    adv(120);
+    out.left = G.at;
+    document.querySelector('#b-res')?.click();
+    adv(30);
+    out.left += ' ' + G.mode + ' ' + G.at;
     // gone and come back before the door was open: nothing to stop for
     up();
     blur();
@@ -171,7 +187,7 @@ if (part('window')) {
     out.floor = G.world.g.visible;
     return out;
   });
-  ok('somebody who has looked away while a door closes is not hit behind it', r.mode === 'wipe' && r.stopped && r.once && r.back, r); // prettier-ignore
+  ok('somebody who has looked away while a door closes is not hit behind it', r.mode === 'wipe' && r.stopped && r.once && r.back && r.left === 'held fight null', r); // prettier-ignore
   ok('stopping in the middle of a heavy blow shows the room, and not only its shadow', r.inks && r.held && r.floor, r);
 }
 
