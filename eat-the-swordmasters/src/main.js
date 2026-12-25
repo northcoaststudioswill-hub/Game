@@ -684,6 +684,7 @@ const depths = new Depths({
   rigs,
   show,
   cards,
+  pass,
   wipe,
   banner,
   float,
@@ -1481,7 +1482,8 @@ function masterIntro() {
     sim.heal(999);
   }
   A.music(k, 0);
-  introduce(e, M.name, M.epithet, story.heard(k, run.floor, depths.heard(heard(run, led().m))));
+  const L = story.heard(k, run.floor, depths.heard(heard(run, led().m)));
+  introduce(e, M.name, M.epithet, (run.terms || {})[k] && L.length > 1 ? L.slice(1) : L); // the first of it was said over the bowl
 }
 function introduce(e, name, epithet, lines) {
   // whoever has just got up knows who this is, and has heard it
@@ -1492,6 +1494,9 @@ function introduce(e, name, epithet, lines) {
   tx($('mi-n'), name);
   $('mi-n').style.fontSize = /\S{12,}/.test(name) ? 'clamp(28px,4.3vw,60px)' : '';
   tx($('mi-e'), epithet);
+  // somebody you have met before says one thing standing there, and the next as they come at you
+  const m = (run && !pell.on && led().m[e.k]) || { ate: 0, spared: 0 };
+  if (m.ate + m.spared) lines = passing.brief(name, lines);
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
   speech($('mi-l'), lines, e.k, true, 0.6);
@@ -1534,7 +1539,7 @@ function guestIntro(e) {
   tx($('mi-n'), L.name || e.d.name);
   $('mi-n').style.fontSize = /\S{12,}/.test(L.name || e.d.name) ? 'clamp(28px,4.3vw,60px)' : '';
   tx($('mi-e'), L.epithet || e.d.epithet);
-  const lines = depths.guest(L.intro);
+  const lines = passing.brief(L.name || e.d.name, depths.guest(L.intro)); // nobody who has only walked in keeps you standing about
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
   speech($('mi-l'), lines, e.k, true, 0.6);
@@ -1780,6 +1785,7 @@ function endIntro() {
   if (M) M.cool = Math.max(M.cool, 0.8);
   const who = M || sim.enemies[0];
   if (who) A.music(who.k, 2);
+  passing.go();
 }
 function onClear() {
   const p = sim.p;

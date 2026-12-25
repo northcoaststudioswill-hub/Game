@@ -249,8 +249,8 @@ export class Home {
   // and you can read that while you walk about
   walked(sh, t) {
     const e = $('sh-s'),
-      somebody = sh.newcomer ? e.textContent : '', // whoever has just come to live here goes first
-      s = [somebody, t.well[0], t.find && `The sea brought something in. ${t.find.name}.`].filter(Boolean).slice(0, 2).join(' ');
+      // whoever has just come to live here goes first
+      s = [sh.newcomer && `${e.textContent}.`, t.find && `The sea brought something in. ${t.find.name}.`, t.well[0]].filter(Boolean).slice(0, 2).join(' '); // prettier-ignore
     if (!s) return;
     e.textContent = s;
     sh.nameT = 3 + s.split(' ').length * 0.28;

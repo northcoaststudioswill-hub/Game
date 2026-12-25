@@ -276,7 +276,7 @@ export class Depths {
       run.spec.push('feast');
       resolve(sim, run, o.fx, Math.random);
       this.clue(o.clue);
-      c.cards([o.then], () => this.onward(), q.name);
+      c.pass([o.then], () => this.onward(), q.name);
     });
   }
   pie(x, z) {

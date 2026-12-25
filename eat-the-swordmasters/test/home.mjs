@@ -388,17 +388,13 @@ if (part('fits'))
     over.push(...(await fits('menu')));
     await p.evaluate(() => (__ets.menu.turn(1), pastResults(), adv(120)));
     await p.waitForTimeout(1000);
-    // what is left to say is under the name of the place, and the writing in the sand is below that
+    // what is left to say is under the name of the place, and the writing in the sand is going to be below that (it slides, so ask where to)
     over.push(
       ...(await p.evaluate(() => {
         const [n, s] = ['sh-name', 'sh-sand'].map((k) => document.getElementById(k)),
           a = n.getBoundingClientRect(),
-          b = s && !s.hidden && s.getBoundingClientRect();
-        return [
-          n.innerText.length < 14 && 'nothing said',
-          a.right > innerWidth && 'the name is too wide',
-          b && b.top < a.bottom && 'the sand is over the name',
-        ].filter(Boolean);
+          to = s && !s.hidden ? +(/,\s*([\d.]+)px/.exec(s.style.transform) || [0, 999])[1] : 999;
+        return [n.innerText.length < 14 && 'nothing said', a.right > innerWidth && 'the name is too wide', to < n.offsetTop + n.offsetHeight && 'the sand is over the name'].filter(Boolean); // prettier-ignore
       })),
     );
     await p.evaluate(() => (__ets.grow.showWants(), adv(5)));

@@ -112,7 +112,8 @@ export function dress(b, p, m) {
     const s = el('span', 'kin');
     s.append('With ', el('b', '', k.with), ' it becomes ', el('b', '', k.f.name), el('i', '', k.f.desc));
     L.push(s);
-  } else if (k.goes) {
+  } else if (k.goes && Object.keys(p.mut).length < 4) {
+    // after that there is enough of you to be getting on with
     const s = el('span', 'kin');
     s.append('Would go with ' + k.goes);
     L.push(s);

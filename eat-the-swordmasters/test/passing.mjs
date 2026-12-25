@@ -61,7 +61,7 @@ if (part('rules')) {
     W = Array.from({ length: 60 }, () => P.plan(R, led, 5));
   ok(
     'whoever you have met at home does not come all this way',
-    W.every((q) => q.L.every((r) => !['horse', 'pen'].includes(r.k))) && W[0].L.length === 1,
+    W.every((q) => q.L.length <= 2 && q.L.every((r) => !['horse', 'pen'].includes(r.k))),
   );
   // nobody says where that is
   const said = Object.entries(P.PASSING).flatMap(([k, q]) => [...q.intro, q.again, ...q.left].map((t) => [k, t]));
