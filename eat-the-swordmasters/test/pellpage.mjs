@@ -72,7 +72,9 @@ const PLAY = async (o) => {
       const L = [...document.querySelectorAll('#mt-o .opt')];
       if (document.getElementById('mt-n').textContent === 'It is still holding it out') L[o.end === 'click' ? 0 : 1].click();
       else L[(R() * L.length) | 0].click();
-    } else if (p === 'reward' || p === 'doors') any[(R() * Math.min(3, any.length)) | 0].click();
+    } else if (p === 'reward' || p === 'doors')
+      // whoever is on the handrail is only met by somebody who goes and looks
+      (any.find((b) => /handrail is wet/.test(b.textContent)) || any[(R() * Math.min(3, any.length)) | 0]).click();
     else if (p === 'dead') document.getElementById('b-retry').click();
     else if (p === 'ending') {
       note('end:' + document.getElementById('mn-t').textContent);
