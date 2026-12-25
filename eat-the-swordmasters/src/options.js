@@ -3,6 +3,7 @@ import * as A from './audio.js';
 import * as I from './input.js';
 import { G } from './gfx.js';
 import { cleanMaps } from './padread.js';
+import { pf } from './padfeel.js';
 const mq = matchMedia('(prefers-reduced-motion:reduce)'),
   calm = () => mq.matches;
 export const DEF = {
@@ -46,6 +47,9 @@ export const DEF = {
   setLatch: 0, // the sword stays up until it is pressed again
   setLeave: 1, // stop when somebody clicks away
   setStory: 1, // 0: no pages of story, straight on to whatever comes after them
+  pfTrig: 1, // the motors behind the triggers, on a pad that has them
+  pfMarks: 0, // feel the marks
+  pfMenu: 1, // a light touch in menus
   setGlass: null, // who sits where on the glass: four actions, the biggest place first
 };
 export const SEATS = ['atk', 'guard', 'dash', 'tech'];
@@ -68,7 +72,8 @@ export function clean(o) {
   if (!['left', 'one'].includes(r.hand)) r.hand = 'right';
   num('pads', -1, 3);
   r.stick = r.stick ? 1 : 0;
-  for (const k of ['setMono', 'setHudOn', 'setDmg', 'setLatch', 'setLeave', 'setStory']) r[k] = r[k] ? 1 : 0;
+  for (const k of ['setMono', 'setHudOn', 'setDmg', 'setLatch', 'setLeave', 'setStory', 'pfTrig', 'pfMarks', 'pfMenu'])
+    r[k] = r[k] ? 1 : 0;
   for (const k of ['setSharp', 'setAim']) r[k] = [0, 1, 2].includes(r[k]) ? r[k] : DEF[k];
   for (const k of ['cpOther', 'cpCross']) r[k] = [0, 1, 2].includes(r[k]) ? r[k] : DEF[k];
   r.cpHalf = r.cpHalf ? 1 : 0;
@@ -139,6 +144,7 @@ export function apply() {
   G.uSafe.value = O.marks ? 1 : 0;
   I.feel.swipe = !!O.swipe;
   I.feel.buzz = O.buzz;
+  Object.assign(pf, { trig: O.pfTrig, marks: O.pfMarks, menu: O.pfMenu });
   I.feel.stick = O.stick;
   Object.assign(I.feel, { other: O.cpOther, cross: O.cpCross, dead: O.cpDead, full: O.cpFull, trig: O.cpTrig, half: O.cpHalf, maps: O.cpMaps }); // prettier-ignore
   I.feel.latch = !!O.setLatch;

@@ -1,5 +1,6 @@
 // Keyboard + mouse, gamepad and touch all reduce to the same small set of actions. What a pad says is sorted out in padread.js first.
 import { PadRead, mapOf, goodCode, XTRA, OWN } from './padread.js';
+import { raw } from './padfeel.js';
 // keep hold of a finger that wanders off. It may already have gone
 export const holdOn = (el, id) => {
   try {
@@ -743,19 +744,7 @@ export function clear() {
 }
 // the two shoulder buttons, by whatever is printed on this pad
 export const TURN = () => `${picOf(PREV)} ${picOf(NEXT)}`;
-// beat: on a phone, how long on, off, on (thousandths of a second), so that a parry and a wound are not the same thing to a thumb
-export function rumble(s, w, ms, beat) {
-  if (!feel.buzz) return;
-  try {
-    if (device === 'touch') {
-      const L = [beat || Math.min(60, ms * 0.4)].flat();
-      return void (navigator.vibrate && navigator.vibrate(L.map((q, i) => (i % 2 ? q : Math.round(q * feel.buzz)))));
-    }
-    if (device !== 'pad') return;
-    for (const g of padsOf())
-      if (g.index === padAt && g.vibrationActuator)
-        g.vibrationActuator
-          .playEffect('dual-rumble', { strongMagnitude: s * feel.buzz, weakMagnitude: w * feel.buzz, duration: ms })
-          .catch(() => {});
-  } catch (e) {}
-}
+// which pad is in somebody's hands
+export const pfPad = () => padAt;
+// s, w: how hard, for each motor. beat: on a phone, how long on, off, on (thousandths of a second). What things feel like is padshapes.js
+export const rumble = (s, w, ms, beat) => raw(s, w, ms, beat);

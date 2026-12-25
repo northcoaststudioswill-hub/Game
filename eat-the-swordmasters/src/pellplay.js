@@ -1333,7 +1333,6 @@ export class PellPlay {
         }
         c.sh(0.32);
         c.nudge(v.a, -0.25);
-        c.rumble(0.8, 0.6, 90);
         c.dab(v);
         if (this.tut && this.tut.id === 'catch') this.tut.n++;
         this.pop();
@@ -1391,7 +1390,6 @@ export class PellPlay {
           fx.ring(p.x, p.z, 0.3, 2.6, 0.3, 0xffffff, 0.3, 1);
           c.sh(0.4);
           c.slow(0.4, 0.14);
-          c.rumble(1, 0.7, 90);
         } else c.sh(0.2);
         if (this.tut && this.tut.id === 'click') this.tut.n++;
         return true;
@@ -1414,7 +1412,6 @@ export class PellPlay {
         fx.ring(e.x, e.z, 0.4, 3, 0.35, 0xffc400, 0.4, 0.9);
         c.sh(0.55);
         c.slow(0.25, 0.22);
-        c.rumble(1, 1, 130);
         return true;
       case 'plstomp':
         make(A, 'plstomp');
@@ -1493,7 +1490,6 @@ export class PellPlay {
         c.sh(big ? 0.34 : 0.1);
         c.rigKick(e, big ? -5 : -2);
         c.nudge(v.a, big ? 0.4 : 0.1);
-        if (big) c.rumble(0.3, 0.5, 60);
         return true;
       } // prettier-ignore
       case 'hurt':
@@ -1505,7 +1501,6 @@ export class PellPlay {
         y.kick(-5);
         y.nudge(4 * sin(v.a - p.a), -9);
         c.ouch();
-        c.rumble(1, 0.4, 160);
         return true;
       case 'block':
         A.play('block');
@@ -1525,7 +1520,6 @@ export class PellPlay {
         c.float('undone', e.x, e.z, 'good');
         c.sh(0.4);
         y.kick(6);
-        c.rumble(1, 1, 120);
         this.pop();
         return true;
       case 'kill':

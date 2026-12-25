@@ -4,6 +4,7 @@
 //   the hand    more time for whoever keeps falling (firsthand.js). Nobody says so
 //   the coach   notices what somebody has not understood and shows it once (firstcoach.js), holding the moment still until they do it
 //   the lesson  six things, each taught by doing it
+import { hand as padHand } from './padfeel.js';
 import { learn, remember } from './firsthand.js';
 import { word } from './hardhand.js';
 import { Watch, blame } from './firstcoach.js';
@@ -252,6 +253,8 @@ export class First {
     if (i.smart) this.tapped(i, sim);
     if (this.wait && (this.wait.t -= dt * (this.hold ? 9 : 1)) <= 0) ((this.wait = null), (i.guardP = true));
     const help = this.c.opt().setAim ?? 1; // 0 none, 1 as made, 2 for whoever can point as well (options.js)
+    // somebody with a pad can point, very nearly (padhand.js)
+    if (I.device === 'pad') return void padHand.aim(i, sim, I.feel.stick, help);
     if ((i.aim != null && help < 2) || !(i.atk || i.tech)) return;
     const to = (e) => Math.atan2(e.x - p.x, e.z - p.z),
       dir = i.aim ?? (hyp(i.mx, i.mz) > 0.2 ? Math.atan2(i.mx, i.mz) : p.a),

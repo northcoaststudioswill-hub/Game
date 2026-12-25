@@ -53,6 +53,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/menusets.js` with `src/menuopts.js`, `src/menupads.js`, `src/menuhow.js`, `src/menuyard.js`, `src/menumarks.js`, `src/menurecords.js`, `src/menucards.js`, `src/menubout.js`: options and buttons, how to play, the practice yard, marks, records, the cards in a hunt, and the small fights that show things
 - `src/ship.js`, `src/shipwords.js`: what is kept, marks, and the words of the front. The version, what is new and **the maker's name** (`MAKER`, empty) are at the top of the second
 - `src/shipmarks.js`: every mark and how it is earned, read from `deeds.js` and the ledger. To add one, add a line
+- `src/padshapes.js`, `src/padfeel.js`, `src/padhand.js`: what a pad does in your hands (a table and a mixer), how it is sent, and what two thumbs meant
 - `src/shippads.woff2`: pictures of pad buttons as a font, drawn by `tools/padfont.py`. `I.LABEL.pad` is written in it; `I.words(s)` says it out loud
 - `sound/*.mp3`, if there are any, go next to the page. Ask for one with an ordinary `fetch('sound/name.mp3')`, and be ready for it to fail: a page opened from a disk cannot. In `release/to open` the same fetch is answered from script files, and `release/to host` keeps them for playing offline. Names are letters, digits, `-` and `_`. The credits mention what made them only when they are there
 - `tools/pack.mjs` makes `release/`; `tools/store.mjs icons|cover|shots|trailer|page` has the game take its own pictures (icons go in `art/`, which is committed)
@@ -109,7 +110,7 @@ Tests:
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture
-- `node test/cost.mjs`: draw calls and milliseconds for fights and a full shore; `node test/voices.mjs`: every voice by analysis; `node test/feel.mjs`: arithmetic
+- `node test/cost.mjs`: draw calls and milliseconds for fights and a full shore; `node test/voices.mjs`: every voice by analysis
 - `node test/hunts.mjs new 15`: a bot plays from the first launch and writes down every new idea it meets and in which room; `node test/unfold.mjs` checks the table
 - `node test/budget.mjs`: what a phone can afford, as limits: size, first picture, rubbish per frame, how often a pixel is painted, what a pause costs
 - `node test/colour.mjs`: how far apart you, foes, marks and floors are, for four kinds of eye
@@ -117,6 +118,7 @@ Tests:
 - `node test/last.mjs` (`PART=keys|pad|mouse|thumb|sea|fits`): the pages in `menulast.js`, the coast's map, the ring's and Pell's: by every kind of hand, back from all of them, and at every size
 - `node test/kid.mjs`: two hundred whole lives of a student, every line, and bots who take it along. `lives 40`, `help 24` and `duel 24` print the tables
 - `node test/kidpage.mjs`: the same in the page: arriving, every moment and lesson, hunts together, six last duels, old and broken saves, phones
+- `node test/feel.mjs`: drawing sharpness, and a pad: every feeling told apart, what ten minutes of them comes to, five sorts of pad, parrying with your eyes shut, where dashes and cuts go, how soon a press is seen, and that a fight is the same felt or not. `PART=table,pads`
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
 
 Rules the design keeps:

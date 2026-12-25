@@ -28,6 +28,7 @@ import * as B from './babble.js';
 import { dress } from './grow.js';
 import * as O from './options.js';
 import * as X from './access.js';
+import * as Pf from './padfeel.js';
 import { mendRun, mendLedger } from './save.js';
 import { warm } from './warm.js';
 import * as Grow from './growth.js';
@@ -181,6 +182,7 @@ const hits = new Hits({
   sh: (v) => sh(v),
   float: (...a) => float(...a),
   off: (x, z) => (fx.off ? !!fx.off(x, z) : Math.hypot(x / 11.6, z / 8.2) > 1),
+  eye: () => Pf.hand.eye,
 });
 // the first two hours (firstplay.js). It is told: start, next, tick, stop, began, frame, rate, event, step, won
 const first = new First({
@@ -1507,6 +1509,7 @@ function introduce(e, name, epithet, lines) {
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
   A.play('gong');
+  Pf.hum('arrive');
   tx($('mi-n'), name);
   $('mi-n').style.fontSize = /\S{12,}/.test(name) ? 'clamp(28px,4.3vw,60px)' : '';
   tx($('mi-e'), epithet);
@@ -1867,6 +1870,7 @@ function takeHold(id, deep) {
   mode = 'grow';
   sim.p.a = -0.1;
   cine = { k: 'grow' };
+  Pf.hum('grow');
   pay.takeHold(id, deep, () => {
     if (mode !== 'grow') return;
     mode = 'reward';
@@ -1984,6 +1988,7 @@ GU.init({
       wear(you, f.id, true);
       you.kick(9);
       A.play('bite');
+      Pf.hum('burst');
       const p = sim.p;
       fx.burst(p.x, 1.4, p.z, 34, 0, TAU, 7, f.col, { up: 6, s: 0.15, T: 0.9 });
       fx.ring(p.x, p.z, 0.3, 3.2, 0.5, f.col, 0.5);
@@ -2221,6 +2226,7 @@ function decide(k, eat) {
 }
 function choose(eat) {
   if (mode !== 'choice') return;
+  Pf.hum(eat ? 'take' : 'let');
   if (pell.on) return pell.chose(eat);
   const { moved, found } = decide(cine.e.k, eat);
   const fnd = [
@@ -2764,7 +2770,9 @@ function huntOver(r, how) {
     lastHunt: { how, deeds: r.deeds, eaten: r.eaten, spared: r.spared, time: r.time, diff: r.diff },
   });
 }
+const ringIs = (k) => !!ring.on && ring.on.k === k;
 function onEvent(v) {
+  if (!front.att && !ringIs('watch')) Pf.event(v, sim, ringIs('two') ? ring.duo.hands(sim) : undefined);
   if (sim.pellrun && pell.event(v)) return;
   const rung = !sim.pellrun && ring.event(v);
   if (run && !tut && !rung && !run.kidL && !pell.on) {
@@ -2857,7 +2865,6 @@ function onEvent(v) {
       const r = rigs.get(e.id);
       r && r.kick(hv ? -5 : -3);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(hv ? 0.35 : 0.14);
-      if (hv) I.rumble(0.3, 0.5, 60, 14);
       if (opt.setDmg && v.dmg) float(v.dmg, v.x, v.z, hv ? '' : 'dim');
       break;
     }
@@ -2885,7 +2892,6 @@ function onEvent(v) {
       sh(0.3);
       you.kick(-4);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(-0.25);
-      I.rumble(0.8, 0.6, 90, 24);
       if (p.mut.streak && p.streak > 1) float(`x${Math.min(5, p.streak)}`, p.x, p.z, 'good');
       break;
     case 'block':
@@ -2900,7 +2906,6 @@ function onEvent(v) {
       sh(0.55);
       you.kick(-6);
       flashA = 0.5 * opt.flash;
-      I.rumble(1, 0.4, 160, [55, 30, 55]);
       break;
     case 'glint': {
       if (!e.atk) break; // cut short in the same step it began
@@ -2971,7 +2976,6 @@ function onEvent(v) {
     case 'break':
       A.play('break');
       A.sting('break');
-      I.rumble(0.7, 0.9, 120, [12, 26, 12, 26, 30]);
       fx.ring(e.x, e.z, 0.4, 3, 0.4, 0xffffff, 0.5, 0.9);
       fx.burst(e.x, 1.3, e.z, 24, 0, TAU, 9, 0xffe45c, { s: 0.1, up: 5 });
       sh(0.5);
@@ -2986,7 +2990,6 @@ function onEvent(v) {
       fx.burst(e.x, 1.1, e.z, 30, p.a, 4, 8, col, { spl: 1, s: 0.17, up: 6 });
       sh(0.5);
       you.kick(6);
-      I.rumble(1, 1, 140, [18, 40, 34]);
       break;
     case 'kill':
       A.play('kill', { k: e.k });
@@ -3897,6 +3900,7 @@ function sims(dt) {
       const T = sim.p.techs;
       sim.p.tech = T[(T.indexOf(sim.p.tech) + i.swap + T.length) % T.length];
       A.play('ui');
+      Pf.hum('tick');
     }
     i.swap = 0;
     const own = run && !tut && !ring.on && !run.kidL && !pell.on;
@@ -3905,6 +3909,7 @@ function sims(dt) {
     if (ring.on) ring.tick();
     else if (own) grow.tick(DT);
     X.listen(sim);
+    if (!ringIs('two') && !ringIs('watch')) Pf.warned(sim);
     footfall();
     i.atk = i.dash = i.tech = i.guardP = false;
     if (run && mode === 'fight' && !pell.on) run.time += DT / opt.speed; // the clock on the wall, so slowing the game does not flatter a record
@@ -3991,6 +3996,8 @@ function step(dt, rest = false) {
     tale.update(dt);
   }
   const i = I.poll(aimAt);
+  if (I.device === 'pad') Pf.hand.read(i, dt, I.feel.stick);
+  else Pf.hand.eye = null;
   if (i.any) woke();
   front.frame(dt, i);
   if (mode === 'wipe' && menu.on) ((i.back = i.pause = i.ok = false), (i.nav = null)); // it is on its way out
@@ -4034,6 +4041,7 @@ function step(dt, rest = false) {
     i.cpArt = null;
   }
   sims(dt);
+  Pf.frame(dt, { sim, mode, paused, panel, two: ringIs('two'), low: danger() });
   if (menu.on && !menu.world) {
     // somebody is standing beside the page, and nothing else is drawn
     menu.draw3(dt, quietT);
@@ -4235,6 +4243,7 @@ window.__ets = {
   R,
   fx,
   frm,
+  feel: Pf,
   masters: { ...ENEMIES, ...MASTERS },
   pay,
   hits,

@@ -29,7 +29,7 @@ const SNIP = {
   nettle: (r) => [r.sc, [0, 1]], plank: (r) => [r.tape, [0]], clock: (r) => [r.sp, [0]], bunting: (r) => [r.rope, [0, 1]], hat: (r) => [r.sc, [0, 2]], lamp: (r) => [r.tn, [1]],
 }; // prettier-ignore
 export class Hits {
-  // c: { scene, fx, cam, world, A, pay, you(), sim(), rig(e), still(), later(f, ms), sh(v), off(x, z), tut() }
+  // c: { scene, fx, cam, world, A, pay, you(), sim(), rig(e), still(), later(f, ms), sh(v), off(x, z), tut(), eye() }
   constructor(c) {
     Object.assign(this, c);
     this.lit = HB.lit = new Litter(c.scene, {
@@ -101,7 +101,8 @@ export class Hits {
         const s = hypot(e.x - p.x, e.z - p.z) - (e.atk ? 5 : 0);
         if (s < bs) ((bs = s), (b = e));
       }
-    HB.foe = b;
+    const T = this.eye && this.eye(); // somebody is being pointed at
+    HB.foe = on && T && S.enemies.includes(T) && !b?.atk ? T : b;
   }
   after(dt) {
     this.lit.update(dt, this.you());
