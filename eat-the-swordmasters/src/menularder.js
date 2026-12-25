@@ -7,7 +7,7 @@
 //   menulardermore.js    people, things found, music
 //   menulardernote.js    what is written down
 // Nothing here changes a hunt or the shore. What has not been met is a shape, or is not there.
-import { el } from './menu.js';
+import { el, spare } from './menu.js';
 import CSS from './menularder.css';
 import { Yard } from './menularderyard.js';
 import { Notes } from './menulardernote.js';
@@ -133,16 +133,8 @@ export function larder(menu, base) {
     name: () => 'The larder',
     sub: () => (at() ? (at().sub ? at().sub() : '') : 'Everybody you have met is in here somewhere'),
     field: () => (at() ? at().field || 'sea' : 'sun'),
-    leaf: () =>
-      at()
-        ? at().leaf
-          ? at().leaf()
-          : Object.keys(c.led().m).length < 3
-            ? 'slim'
-            : 'half'
-        : innerHeight < 480 && innerWidth > innerHeight
-          ? 'wide'
-          : 'slim', // somebody who has met hardly anybody has a short list
+    // somebody who has met hardly anybody has a short list
+    leaf: () => (at() ? (at().leaf ? at().leaf() : Object.keys(c.led().m).length < 3 ? spare() : 'half') : innerHeight < 480 && innerWidth > innerHeight ? 'wide' : spare()), // prettier-ignore
     // the home page has no tabs. Every page behind it has all of them, so that a shoulder button goes from one to the next
     tabs: () => (menu.top.tab && menu.top.tab !== 'home' ? L().map((p) => ({ id: p.id, name: p.name })) : []),
     body(box, tab, arg, m) {

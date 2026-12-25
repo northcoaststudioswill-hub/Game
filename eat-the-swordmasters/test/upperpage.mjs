@@ -272,6 +272,7 @@ for (const [w, h] of [
     p.evaluate((id) => {
       const P = document.getElementById(id),
         bad = [];
+      document.getAnimations().forEach((a) => a.effect.getComputedTiming().iterations < 9 && a.finish()); // the paper has come in
       if (!P.classList.contains('on')) return [id + ' is not open, ' + __ets.at];
       const box = P.querySelector('.in') || P;
       for (const e of P.querySelectorAll('button,p,h2,b,span,dd,dt,small')) {

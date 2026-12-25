@@ -2,7 +2,7 @@
 // Falling happens hundreds of times, so that page asks for one press, takes it at once, and says something new only in small.
 // Nothing on any of them waits: whatever moves is done moving in about a second, and a press does not wait for that either.
 import * as THREE from 'three';
-import { el } from './menu.js';
+import { el, spare } from './menu.js';
 import { MASTERS, ENEMIES, HUNTER, BLADES, TECHS, LESSONS, FLOORS } from './data.js';
 import { RINGTALK } from './ringtalk.js';
 import { RIGS, Squid } from './rigs.js';
@@ -107,7 +107,7 @@ export function overScreens(H) {
     name: (a) => (a.who ? nameOf(a.who) : 'The tide takes you back'),
     sub: (t, a) => a.sub,
     field: 'ink',
-    leaf: 'slim',
+    leaf: spare,
     hold: 1,
     stay: 1,
     view: () => over(Q.who, Q.pell),
@@ -144,7 +144,7 @@ export function overScreens(H) {
   const ending = {
     name: (a) => a.title,
     sub: (t, a) => a.sub || '',
-    leaf: 'slim',
+    leaf: spare,
     world: true,
     hold: 1,
     stay: 1,
@@ -170,7 +170,7 @@ export function overScreens(H) {
     sub: (t, a) => a.sub || '',
     esc: 'Go on',
     // when there is not much to say, you have more of the page than the words do
-    leaf: (t, a) => (t !== 'rest' && !(a.people || []).length && !(a.news || []).length && !a.marks ? 'slim' : 'half'),
+    leaf: (t, a) => (t !== 'rest' && !(a.people || []).length && !(a.news || []).length && !a.marks ? spare() : 'half'),
     world: (t, a) => !!a.world,
     field: (t, a) => a.field || 'gold',
     hold: 1,

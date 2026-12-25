@@ -1,7 +1,7 @@
 // The menus: one place they all live, so that they all work the same way. A screen is a line in a table: menu.add('larder', { ... }) and menu.open('larder').
 //   name    what it says at the top: a word or f(arg)          sub     a short line beside it: f(tab, arg)
 //   field   the colour of the place behind it (FIELDS in menustand.js), or f(tab, arg)
-//   leaf    how much of the screen the paper takes: slim, half (left out), wide, full, none
+//   leaf    how much of the screen the paper takes: slim, half (left out), wide, full, none, or a function. spare: slim if there is room for that
 //   tabs    f(arg) => [{ id, name, n (a small number), fresh (a dot) }]. Leave it out if there is only one page
 //   body    f(box, tab, arg, menu): fill it. Called again by menu.draw(), which keeps your place
 //   view    f(k, tab, arg) => who stands there (menustand.js). k is data-k of whatever is picked. Return undefined to leave them as they are
@@ -23,6 +23,8 @@ export const el = (t, c, s) => {
   if (s != null) e.textContent = s;
   return e;
 };
+// for a page with little on it: the picture has the room, where there is room to spare
+export const spare = () => (innerHeight > 600 && innerWidth > innerHeight ? 'slim' : 'half');
 const val = (f, ...a) => (typeof f === 'function' ? f(...a) : f);
 export class Menu {
   // c: R, A, I, show, panel, still, dress, opt

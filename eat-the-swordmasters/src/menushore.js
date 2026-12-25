@@ -1,6 +1,6 @@
 // The menu on the shore (`shoremenu`), and what is in it that belongs to the shore: where everybody is (`heldgo`), what you want (`heldwants`), what you wear (`heldwear`).
 // firstshore.js knows what there is to walk to, homecoming.js what you want and what you have on. This only shows them.
-import { el } from './menu.js';
+import { el, spare } from './menu.js';
 import { MASTERS } from './data.js';
 import { WANTS } from './wants.js';
 import { INKCOL, RIGS } from './rigs.js';
@@ -208,7 +208,7 @@ export function shoreScreens(H) {
       return n ? `${cap(few(n, 'person', 'people'))} ${n === 1 ? 'lives' : 'live'} here` : 'Nobody lives here yet';
     },
     field: 'sun',
-    leaf: 'slim',
+    leaf: spare,
     foot: () => [],
     view: (k) => {
       if (k === 'stair') return towerView(H, 'shore');

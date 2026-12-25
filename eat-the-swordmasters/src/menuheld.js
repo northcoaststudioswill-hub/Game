@@ -3,7 +3,7 @@
 // main.js makes one Held and tells it: pause, resume, shore, fell, end, results, began. Everything it may touch is x, where it is made.
 // Whatever it keeps in a hunt is run.held*, and what lasts is counted in the deeds, under held*.
 import * as THREE from 'three';
-import { el } from './menu.js';
+import { el, spare } from './menu.js';
 import CSS from './menuheld.css';
 import * as GU from './growui.js';
 import * as Fg from './forge.js';
@@ -525,7 +525,7 @@ export class Held {
         return `${Math.ceil(p.hp)} of ${p.max} health`;
       },
       field: () => (x.pell.on ? 'rose' : 'gold'),
-      leaf: () => (this.parts().flatMap((g) => g.L).length < 4 ? 'slim' : 'half'),
+      leaf: () => (this.parts().flatMap((g) => g.L).length < 4 ? spare() : 'half'),
       view: (k) => {
         if (k === 'form') return;
         const q = tell(k);

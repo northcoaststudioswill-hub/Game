@@ -9,6 +9,7 @@ import { pack, unpack } from './replay.js';
 import { PAPERS, BORDERS, SHAPES, copyText, copyPicture } from './album.js';
 import { nameOf } from './ringside.js';
 import { GLY } from './growui.js';
+import { spare } from './menu.js';
 import { Places } from './frontplaces.js';
 import { them, face } from './menuheld.js';
 const NS = 'http://www.w3.org/2000/svg',
@@ -119,7 +120,7 @@ export class Panels {
     m.add('rg', {
       name: 'The ring',
       tabs: () => [['duel', 'Duel'], ['trials', 'Trials'], ['table', 'The long table'], ['two', 'Two people']].filter(([k]) => k === 'duel' || this.R.has(k)).map(([id, name]) => ({ id, name })),
-      field: 'sun', leaf: (tab) => (tab === 'table' && innerHeight > 480 ? 'slim' : 'half'), out, view: (k, tab) => this['view_' + tab](k),
+      field: 'sun', leaf: (tab) => (tab === 'table' ? spare() : 'half'), out, view: (k, tab) => this['view_' + tab](k),
       body: page('rg', (b, tab) => {
         this.tab = tab;
         this.R.via = tab === 'table' ? 'longtable' : 'ring';
