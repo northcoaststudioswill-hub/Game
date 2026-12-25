@@ -24,6 +24,6 @@ const STEPS = [
 ];
 export function post(T) {
   const { W } = T, houses = W.buildings.filter((b) => b.door); return [{ id: 'boxes', x: 0, z: 0, reach: 18, draw: (k) => cast0(k, () => houses.forEach((b, i) => k.at(b.pos.x, 0, b.pos.z, b.yaw, () => {
-    k.at(0.98, 1.28, 0.1, 0, () => { k.use(wood('#8a6238')); k.box(0, -0.02, 0.0, 0.1, 0.62, 0.03, 'lrtbf'); BOXES[i % BOXES.length](k); }); number(k, i + 1, 0.98, 1.78, 0.13, 0.15, C.white, 0.2); k.at(-0.92, 0, 0.62, i * 0.7, () => STEPS[i % STEPS.length](k)); if (i % 3 === 0) k.at(1.35, 0, 0.6, i, () => STEPS[(i + 1) % 4](k));
+    k.at(0.98, 1.28, 0.1, 0, () => { k.use(wood('#8a6238')); k.box(0, -0.02, 0.0, 0.1, 0.62, 0.03, 'lrtbf'); BOXES[i % BOXES.length](k); }, 0, 0, 1.45); number(k, i + 1, 0.98, 1.95, 0.14, 0.2, C.white, 0.2); k.at(-0.92, 0, 0.62, i * 0.7, () => STEPS[i % STEPS.length](k), 0, 0, 1.4); if (i % 3 === 0) k.at(1.35, 0, 0.6, i, () => STEPS[(i + 1) % 4](k), 0, 0, 1.4);
     hang(k, 0.98, 1.0, 0.14, 0, 0.09, 0.3, ['#edb62f', '#ece8dc', '#7f9a45'][i % 3], { n: 1, sway: 0.7 });
   }))) }]; }

@@ -8,6 +8,8 @@ export const C = {
   sun: '#edb62f', cream: '#f4e9c8', leaf: '#7f9a45', plum: '#7d4a63', // the Same Share
   raw: '#d3a56a', pine: '#e6c48e', canvas: '#ece2cb', rust: '#a5603a', teal: '#3f7f78', dust: '#c9ab7a', // the Menders
 };
+/** Kept swept when it snows: a roughness nothing else has, which the city's material knows (surfaces.js, LHD_TROD). */
+export const SWEPT = 246 / 255;
 export const wood = (c, r = 0.75) => tint(F.wood, c, { r }), paint = (c, r = 0.6) => tint(F.paint, c, { r }), cloth = (c) => tint(F.cloth, c);
 
 /** A hanging cloth seen from both sides, top edge at y, w wide, h long; tail: 'swallow' | 'point' | null. It stirs more the lower down. */
@@ -26,9 +28,9 @@ export function benches(k, W, fn) { for (let i = 0; i < 8; i++) { const a = (i +
 /** Paint on the stones: a straight stroke w wide. */
 /** (put down in lengths, no two quite alike, with a crack of stone between them) */
 export function stripe(k, x0, z0, x1, z1, w, col, y = 0.014) { const D = Math.hypot(x1 - x0, z1 - z0); if (D > 3) { const n = Math.min(24, Math.round(D / 1.35)), c = new THREE.Color(); for (let i = 0; i < n; i++) { const a = i / n + (i ? 0.012 / D : 0), b = (i + 1) / n - (i < n - 1 ? 0.012 / D : 0), v = 0.9 + 0.2 * Math.abs(Math.sin(i * 7.3 + x0 + z0)); c.set(col).multiplyScalar(v); stripe(k, x0 + (x1 - x0) * a, z0 + (z1 - z0) * a, x0 + (x1 - x0) * b, z0 + (z1 - z0) * b, w * (0.97 + 0.03 * Math.sin(i * 3.1)), `#${c.getHexString()}`, y); } return; }
-  const L = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2; k.use(paint(col, 0.92)); k.with({ cast: false }, () => k.quad([x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], [x0 - nx, y, z0 - nz], null, [0, 1, 0])); }
+  const L = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2; k.use(paint(col, SWEPT)); k.with({ cast: false }, () => k.quad([x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], [x0 - nx, y, z0 - nz], null, [0, 1, 0])); }
 export function arc(k, r, a0, a1, w, col, { y = 0.014, seg = 0, x = 0, z = 0, dash = 0 } = {}) {
-  k.use(paint(col, 0.92)); const n = seg || Math.max(3, Math.ceil(Math.abs(a1 - a0) * r / 0.7)), p = (a, q) => [x + Math.cos(a) * q, y, z + Math.sin(a) * q];
+  k.use(paint(col, SWEPT)); const n = seg || Math.max(3, Math.ceil(Math.abs(a1 - a0) * r / 0.7)), p = (a, q) => [x + Math.cos(a) * q, y, z + Math.sin(a) * q];
   k.with({ cast: false }, () => { for (let i = 0; i < n; i++) { if (dash && i % 2) continue; const a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n; k.quad(p(b, r - w / 2), p(b, r + w / 2), p(a, r + w / 2), p(a, r - w / 2), null, [0, 1, 0]); } });
 }
 /** A patch of something on the ground with a ragged edge: sawdust, a spill. */
