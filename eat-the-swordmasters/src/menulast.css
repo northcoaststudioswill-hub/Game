@@ -1029,10 +1029,10 @@
   gap: 8px clamp(20px, 4vw, 70px);
 }
 #card-t {
-  font-size: clamp(25px, 4.8vh, 48px);
+  font-size: clamp(24px, min(4.8vh, 7.4vw), 48px);
 }
 #card-p p {
-  font-size: clamp(18px, 3.2vh, 28px);
+  font-size: clamp(18px, min(3.2vh, 5.2vw), 28px);
   line-height: 1.34;
   max-width: 44em;
   text-wrap: pretty;

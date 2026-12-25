@@ -186,7 +186,7 @@ const resume = async (p) => {
       again = G.at;
     read();
     adv(40);
-    const t = document.querySelector('#upage').textContent;
+    const t = document.querySelector('#mn-leaf').textContent;
     return { again, panel: G.at, t, ends: G.upper.L.ends, won: G.store.get().led.deeds.won, m: G.store.get().led.m.joiner };
   });
   ok('left half way through the end, it is told again and counted once', h.again === 'cards' && h.panel === 'upage' && h.ends.bottom === 1 && h.won === g.won && h.m.spared === 1, { ...h, t: '' }); // prettier-ignore
@@ -313,7 +313,7 @@ for (const [w, h] of [
     bad.push(...(await fits('choice')));
   }
   await p.evaluate(() => (document.querySelector('#ch-sp').click(), adv(120), read(), adv(40)));
-  bad.push(...(await fits('upage')));
+  bad.push(...(await fits('menu')));
   const reach = await p.evaluate(() => { const r = document.querySelector('#up-go').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; }); // prettier-ignore
   ok(`it fits on a screen of ${w} by ${h}`, !bad.length && reach, bad.slice(0, 5).join('; ') || (reach ? '' : 'the way out is not on the screen')); // prettier-ignore
 }
