@@ -423,7 +423,7 @@ const VERT_END = `
 /** The district's one material. fade: props can dither out; move: parts follow uMove (their prop id is the mover). */
 export function cityMaterial(surf, { fade = false, move = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, alphaToCoverage: fade && SOFT_FADE });
-  m.defines = { ...m.defines, ...(fade ? { CITY_FADE: '' } : {}), ...(move ? { CITY_MOVE: '' } : {}) };
+  m.defines = { ...m.defines, LHD_TROD: '(abs(vRM.x - 0.9647) < 0.0016 ? 0.92 : 0.0)', ...(fade ? { CITY_FADE: '' } : {}), ...(move ? { CITY_MOVE: '' } : {}) };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, { uSurf: { value: surf } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>

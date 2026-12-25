@@ -35,7 +35,7 @@ function gate(name, still) {
 /** Straight lines on the stones from a street to the middle. */
 const avenue = (k, name, d0, d1) => { for (const s of [-1, 1]) { const a = inStreet(name, d0, s * 1.25), b = inStreet(name, d1, s * 1.25); stripe(k, a.x, a.z, b.x, b.z, 0.13, C.white); const c = inStreet(name, d0, s * 1.45), d = inStreet(name, d1, s * 1.45); stripe(k, c.x, c.z, d.x, d.z, 0.14, C.blue); } };
 
-export function watch(T, { stage, order, post }) {
+export function watch(T, { stage, order, post, few }) {
   const { W } = T, out = [], B = Object.fromEntries(W.buildings.map((b) => [b.name || b.id, b])), at = (b, lx, y, lz) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); return [b.pos.x + c * lx + s * lz, y, b.pos.z - s * lx + c * lz]; };
   const flag = (k, b, lx, top, h, w = 0.62) => { const p = at(b, lx, top, 0.34); k.at(p[0], 0, p[2], b.yaw, () => { k.use(F.brass); k.with({ cast: false }, () => { k.tube([[-w / 2 - 0.08, top + 0.02, 0], [w / 2 + 0.08, top + 0.02, 0]], 0.02, 4); k.tube([[0, top + 0.02, -0.36], [0, top + 0.02, 0.02]], 0.018, 4); }); }); hang(k, p[0], top, p[2], b.yaw, w, h, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 4 }); };
 
@@ -68,11 +68,11 @@ export function watch(T, { stage, order, post }) {
 
   /* ---------------- flags ---------------- */
   out.push({ id: 'flags', x: 0, z: 0, reach: 17, draw: (k, T2) => {
-    for (const l of W.lamps) { const d = Math.hypot(l.x, l.z); if (d > 20 && Math.abs(l.z) < 3 && l.x > 0) continue; // (the east street isn't kept, and hasn't any)
+    for (const l of W.lamps) { const d = Math.hypot(l.x, l.z); if (d > 20 && (few || (Math.abs(l.z) < 3 && l.x > 0))) continue; // (the east street isn't kept, and hasn't any)
       const a = Math.atan2(l.x, l.z), street = d > 20, y = l.h - 0.35, w = street ? 0.6 : 0.52, h = street ? 2.0 : 1.75, tx = Math.cos(a), tz = -Math.sin(a), s = street ? (Math.abs(l.x) > Math.abs(l.z) ? (l.z < 0 ? -1 : 1) * Math.sign(-tz || 1) * -1 : 1) : 1;
       k.with({ prop: l.prop }, () => { k.use(F.brass); const cx = l.x + tx * s * (w / 2 + 0.12), cz = l.z + tz * s * (w / 2 + 0.12); k.with({ cast: false }, () => k.tube([[l.x, y, l.z], [l.x + tx * s * (w + 0.22), y, l.z + tz * s * (w + 0.22)]], 0.018, 4)); hang(k, cx, y, cz, a, w, h, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); }); }
     for (const n of ['Watch House', 'Lantern House', 'Hall of Records', 'Clockmaker Court', 'The Mender', 'Weller House', 'The Slack Spring', 'Tallow House', 'Gearwright Hall', 'Sundial House', 'Copperleaf']) T2.prop([-1, 1].map((s) => { const p = at(B[n], s * 3.4, 0, 0.36); return [p[0], 2.5, p[2], p[0], 5.8, p[2], 0.32]; }), () => { for (const s of [-1, 1]) flag(k, B[n], s * 3.4, 6.1, 3.9); });
-    for (const n of KEPT) for (const d of [29, 33.5, 38, 42.4]) T2.prop([-1, 1].map((s) => { const p = inStreet(n, d, s * 2.72); return [p.x, 3, p.z, p.x, 5.2, p.z, 0.36]; }), () => { for (const s of [-1, 1]) { const p = inStreet(n, d, s * 2.72), a = outward(n); k.with({ cast: false }, () => { k.use(F.brass); const q = inStreet(n, d, s * 3.25), r = inStreet(n, d, s * 2.3); k.tube([[q.x, 5.3, q.z], [r.x, 5.3, r.z]], 0.022, 4); }); hang(k, p.x, 5.27, p.z, a, 0.74, 2.5, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); } });
+    for (const n of KEPT) for (const d of few ? [29, 38] : [29, 33.5, 38, 42.4]) T2.prop([-1, 1].map((s) => { const p = inStreet(n, d, s * 2.72); return [p.x, 3, p.z, p.x, 5.2, p.z, 0.36]; }), () => { for (const s of [-1, 1]) { const p = inStreet(n, d, s * 2.72), a = outward(n); k.with({ cast: false }, () => { k.use(F.brass); const q = inStreet(n, d, s * 3.25), r = inStreet(n, d, s * 2.3); k.tube([[q.x, 5.3, q.z], [r.x, 5.3, r.z]], 0.022, 4); }); hang(k, p.x, 5.27, p.z, a, 0.74, 2.5, C.blue, { band: C.white, tail: 'swallow', bottom: C.white, n: 3 }); } });
   } });
 
   /* ---------------- the ropes ---------------- */
