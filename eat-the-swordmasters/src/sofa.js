@@ -101,7 +101,7 @@ export class Sofa {
     }
     if (this.spell.on) this.spell.step(i, dt);
     const sk = !!i.raw && i.raw[this.free];
-    if (sk && !this.skip && !this.c.panel() && there($('skip'))) $('skip').click();
+    if (sk && !this.skip && !this.c.panel() && there($('skip'))) ($('skip').click(), (i.you = false));
     this.skip = sk;
   }
   // ------------------------------------------------------------ moving about
@@ -262,11 +262,12 @@ export class Sofa {
   // ------------------------------------------------------------ prompts written for whatever was in somebody's hands before
   dev() {
     // the lesson can be left with whichever button is not doing anything else
-    const free = [8, 10, 11, 16].find((n) => !Object.values(I.binds.pad).some((L) => L.includes(n)));
+    const free = [8, 10, 11, 16].find((n) => !Object.entries(I.binds.pad).some(([a, L]) => a !== 'you' && L.includes(n)));
     $('skip').dataset.pa = this.free = free ?? 8;
     document.querySelectorAll('[data-pa]').forEach(write);
     document.querySelectorAll('[data-paf]').forEach((e) => (e.textContent = e.paF()));
     this.stale = 1;
+    if (this.c.menu()) this.c.menu().fdev = null; // what is along the bottom of a page is put right at once
   }
   again() {
     if (!this.stale || this.down) return;
@@ -283,7 +284,8 @@ export class Sofa {
   say(k, text, over, T = 14) {
     if (this.line || (this.said ||= {})[k]) return;
     this.said[k] = 1;
-    const e = el('div', '', text);
+    const e = el('div');
+    live(e, text);
     e.id = 'pa-line';
     e.setAttribute('role', 'status');
     document.body.append(e);
@@ -298,12 +300,18 @@ export class Sofa {
     // a browser will not start the sound for a pad. It has been asked, and a second later there is still none
     if (quiet) {
       if (!((this.ask = (this.ask || 0) - dt) > 0)) ((this.ask = 1.5), A.start());
-      if ((this.mute = (this.mute || 0) + dt) > 1.2) this.say('snd', 'No sound yet. Browsers wait for a key or a click before they allow any, and a pad does not count. One of either will do it, once.', () => !A.asleep()); // prettier-ignore
+      if ((this.mute = (this.mute || 0) + dt) > 1.2) this.say('snd', () => 'No sound yet. Browsers wait for a key or a click before they allow any, and a pad does not count. One of either will do it, once.', () => !A.asleep()); // prettier-ignore
     } else this.mute = 0;
+    // there is a great deal behind one button, and nothing on the shore says so. Once ever
+    if (c.mode() === 'shore' && !c.panel()) this.here = (this.here || 0) + dt;
+    if (this.here > 4 && !this.line && !c.panel() && !c.told('paMenu')) {
+      c.told('paMenu', 1);
+      this.say('menu', () => `${I.LABEL.pad.pause} stops everything, here or in a fight. The rest of it is in there.`, () => c.panel() === 'menu', 8); // prettier-ignore
+    }
     // a big picture, seen from a long way off. Nobody new is told: they are asked how big the words should be before they begin
-    if (innerWidth >= 1600 && innerHeight >= 850 && c.opt.text === 1 && c.mode() === 'shore' && !c.panel() && !c.told('paFar') && (this.far = (this.far || 0) + dt) > 6) {
+    if (innerWidth >= 1600 && innerHeight >= 850 && c.opt.text === 1 && this.here > 20 && c.mode() === 'shore' && !c.panel() && !this.line && !c.told('paFar')) {
       c.told('paFar', 1);
-      this.say('far', 'Sitting a long way back? The words can be bigger: Options, then Reading.', () => c.opt.text !== 1 || (c.panel() && c.panel() !== 'menu'), 9);
+      this.say('far', () => 'Sitting a long way back? The words can be bigger: Options, then Reading.', () => c.opt.text !== 1 || (c.panel() && c.panel() !== 'menu'), 9);
     } // prettier-ignore
   }
   get A() {

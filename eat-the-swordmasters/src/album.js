@@ -243,7 +243,7 @@ export class Album {
     }
     const v = 420 * dt,
       a = document.activeElement,
-      typing = a && a.tagName === 'INPUT';
+      typing = a && a.tagName === 'INPUT' && !b;
     if (!typing && this.c.device() === 'kb' && (Math.abs(i.mx) > 0.2 || Math.abs(i.mz) > 0.2) && !(a && a.closest && a.closest('#ph .opts'))) this.move({ turn: [-i.mx * v, i.mz * v] }); // prettier-ignore
     if (i.pause || (i.back && !typing)) this.close();
     i.pause = i.back = false;

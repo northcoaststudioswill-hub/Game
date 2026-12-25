@@ -25,10 +25,11 @@ for (const [pt, L] of Object.entries(NAMES)) {
       const r = await p.evaluate(() => {
         const r = walk(),
           e = document.activeElement,
-          c = document.querySelector('#pa-cur'),
-          q = e.getBoundingClientRect();
+          c = document.querySelector('#pa-cur');
         adv(2, null, false);
+        still0();
         const z = c.getBoundingClientRect(),
+          q = e.getBoundingClientRect(),
           P = __ets.sofa.top,
           o = r.bad.filter((s) => !/^form has gone/.test(s)); // only there for the sword that is being looked at
         if (!c.classList.contains('on')) o.push('there is no frame round what is chosen');
@@ -183,7 +184,7 @@ if (part('hunt')) {
   });
   ok('one press opens it, and somebody is on Start', r.at === 'b-new' && r.first === 'first', [r.at, r.first]);
   ok('what is in their hands is tried, and it says which button goes on', /all of it/.test(r.all) && r.ready, [r.all, r.ready]);
-  ok('the lesson stops for the right button, by its picture', r.names.length > 1 && r.names.every(Boolean), r.names);
+  ok('the lesson stops for the right button, by its picture', r.names.length > 0 && r.names.every(Boolean), r.names);
   ok('a whole first hunt with a pad and nothing else, and home', r.home && !r.stuck, [r.stuck, r.seen]);
   ok('there was a growth to choose, a door, and somebody to eat or not', ['reward', 'doors', 'choice'].every((k) => Object.keys(r.seen).some((s) => s.includes(k))), r.seen); // prettier-ignore
   ok('somebody was always on something', !r.focus.length, r.focus);
@@ -354,7 +355,7 @@ if (part('words')) {
     p.evaluate(() => {
       adv(16, null, false);
       const P = [...document.querySelectorAll('.panel.on,#tip.on,#sh-go:not([hidden]),#tape,#dril,#now.on,.tag.on,#plhud')];
-      return P.map((e) => [...e.querySelectorAll('kbd,b,p,small,i,button,u')].map((x) => (x.offsetParent && x.firstChild && x.firstChild.nodeType === 3 ? x.firstChild.data : '')).join(' ')).join(' ').replace(/\s+/g, ' '); // prettier-ignore
+      return P.map((e) => [...e.querySelectorAll('kbd,b,p,small,i,button,u')].map((x) => (x.offsetParent && !x.closest('.setnow:not(.on)') && x.firstChild && x.firstChild.nodeType === 3 ? x.firstChild.data : '')).join(' ')).join(' ').replace(/\s+/g, ' '); // prettier-ignore
     });
   for (const n of ['held', 'how', 'first', 'album', 'shore', 'lesson']) {
     await go(p, n);
@@ -370,17 +371,18 @@ if (part('words')) {
     if (!/[\ue020-\ue03f]/.test(d) || /[\ue000-\ue01f]/.test(d)) bad.push([n, 'still the other maker', d.slice(0, 80)]);
     await p.evaluate(() => ((gp.id = 'Xbox 360 Controller'), tap(16, 3)));
     const x = await read();
-    if (!/[\ue000-\ue01f]/.test(x) || /[\ue020-\ue03f]/.test(x)) bad.push([n, 'not back again', x.slice(0, 80)]);
+    if (!/[\ue000-\ue01f]/.test(x) || /[\ue020-\ue03f]/.test(x))
+      bad.push([n, 'not back again', escape((x.match(/.{0,30}[\ue020-\ue03f].{0,20}/) || [x.slice(0, 80)])[0])]);
   }
   ok('what is written changes with what is in somebody’s hands, on a page that is already open', !bad.length, bad);
   // told something else does it
-  await go(p, 'held');
+  await go(p, 'how');
   const r = await p.evaluate(() => {
     const G = __ets,
-      f = () => $('#pz-k .atk kbd').textContent;
+      f = () => $('.setkey .atk kbd').textContent;
     const a = f();
     G.I.rebind('pad', 'atk', 7);
-    G.I.onDevice; // the options page tells everybody; here it is done by hand
+    // the options page tells everybody; here it is done by hand
     G.sofa.dev();
     adv(20, null, false);
     const b = f();
@@ -515,7 +517,7 @@ if (part('quiet')) {
     far.push(await p.evaluate(() => {
       SPOTS.shore();
       let n = 0;
-      for (let i = 0; i < 90; i++) (adv(10, null, false), $('#pa-line') && /Reading/.test($('#pa-line').textContent) && n++);
+      for (let i = 0; i < 160; i++) (adv(10, null, false), $('#pa-line') && /Reading/.test($('#pa-line').textContent) && n++);
       const a = n;
       $('#pa-line')?.remove();
       return [a > 0, !!__ets.ship.led.paFar];

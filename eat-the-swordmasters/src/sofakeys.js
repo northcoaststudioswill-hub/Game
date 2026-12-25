@@ -173,7 +173,9 @@ export class Spell {
       }
       if (to) (to.focus({ preventScroll: true }), S.c.A.play('ui'));
     }
-    if (b) {
+    if (i.back) this.shut(0);
+    else if (i.ok && b) this.box.contains(a) && a.click();
+    else if (b) {
       if (hit(3)) this.type(' ');
       if (hit(4)) this.move(-1);
       if (hit(5)) this.move(1);
@@ -183,15 +185,8 @@ export class Spell {
       this.held = h && this.prev.includes(h) ? this.held + dt : 0;
       if (this.held > 0.45) ((this.held -= 0.06), h === 2 ? this.rub() : this.move(h === 4 ? -1 : 1));
       if (hit(9)) this.shut(1);
-      else if (hit(1) && i.back) this.shut(0);
-      else if (i.ok && this.box.contains(a)) a.click();
-      else if (i.back) this.shut(0);
-      this.prev = b.map((v, n) => (v ? n : -1)).filter((n) => n >= 0);
-    } else {
-      this.prev = [];
-      if (i.back) this.shut(0);
-      if (i.enter && !this.box.contains(a)) this.shut(1);
-    }
+    } else if (i.enter && !this.box.contains(a)) this.shut(1);
+    this.prev = b ? b.map((v, n) => (v ? n : -1)).filter((n) => n >= 0) : [];
     I.clear();
     i.atk = i.dash = i.tech = i.guardP = false;
     i.swap = i.mx = i.mz = i.turn = i.look = 0;

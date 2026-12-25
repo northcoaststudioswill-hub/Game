@@ -578,7 +578,9 @@ export class Panels {
       }
       if (g) g.style.left = `${(e ? Math.max(0, e.hp / e.max) : 0) * 100}%`;
     }
-    const B = this.bubs || [];
+    const B = this.bubs || [],
+      bar = $('dril'),
+      top = B.length && bar ? bar.getBoundingClientRect().bottom + 6 : 6; // under what is written along the top
     for (let i = B.length - 1; i >= 0; i--) {
       const b = B[i];
       if ((b.T -= dt) <= 0 || b.who.st === 'dead') {
@@ -589,7 +591,7 @@ export class Panels {
       const p = this.c.proj(b.who.x, 3.7, b.who.z),
         w = b.e.offsetWidth,
         h = b.e.offsetHeight;
-      b.e.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, p[0] - w / 2))}px,${Math.max(6, p[1] - h)}px)`;
+      b.e.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, p[0] - w / 2))}px,${Math.max(top, p[1] - h)}px)`;
     }
   }
   // ------------------------------------------------------------ composing a picture

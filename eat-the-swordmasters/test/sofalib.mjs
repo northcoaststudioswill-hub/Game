@@ -178,7 +178,7 @@ const KIT = () => {
       G.store.set({ tutDone: 0 }),
       G.home({ from: 'new' }),
       $('#b-new').click(),
-      until(() => G.mode === 'fight' && $('#tip').classList.contains('on'))
+      until(() => (read(), G.mode === 'fight' && $('#tip').classList.contains('on')))
     ),
     watch: () => {
       away();

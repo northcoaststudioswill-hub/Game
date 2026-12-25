@@ -73,6 +73,9 @@ body[data-dev='pad'] #talk-go {
     sans-serif;
   font-style: normal;
 }
+body[data-dev='pad'] #talk-t:has(~ #talk-go:not([hidden])) {
+  padding-right: 1.5em;
+}
 #talk-go::before {
   margin: 0 !important;
 }
@@ -215,5 +218,19 @@ body[data-dev='pad'] .pa-no {
   }
   #pa-keys .pk {
     gap: 3px;
+  }
+}
+/* a big picture is one that is a long way off */
+@media (min-width: 1500px) and (min-height: 800px) {
+  #dril,
+  #tape,
+  #coach,
+  #toast,
+  #sh-go {
+    zoom: var(--ts, 1);
+  }
+  .bub {
+    font-size: calc(17px * var(--ts, 1));
+    max-width: calc(270px * var(--ts, 1));
   }
 }
