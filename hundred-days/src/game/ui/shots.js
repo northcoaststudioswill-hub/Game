@@ -118,8 +118,8 @@ export class Shots {
   roof() { const G = this.G, W = G.world, a = (248 * Math.PI) / 180, s = Math.sin(a), k = Math.cos(a), R = 21.5, y = Math.max(W.field?.floor(s * R, k * R, 40) || 0, 6.5) + 2.4; return { key: 'roof', pos: V(s * R, y, k * R), at: V(-s * 9, y - 5.2, -k * 9), fov: tall() ? 56 : 42, all: false, blur: 8, focus: V() }; }
   /** The last picture of a life: the city she made, from the roofs, with whatever stands in it and whoever is out. out: the hundred and first morning, with the grey gone back. */
   city(out = false) {
-    const G = this.G, who = G.rule?.who, t = tall(), [deg, R, y, d] = { watch: [150, 22, 15, 1], share: [150, 22, 15, 1], mend: [150, 22, 15, 1] }[who] || [150, 22, 15, 1], a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), wind = out ? 1 : Math.max(0.17, G.reserveNow());
-    return { key: 'city', pos: V(c * R, y, s * R), at: V(-c * d, t ? -4 : 0, -s * d), fov: t ? 62 : 44, hour: out ? 8.4 : 19.3, her: false, all: false, focus: V(), wind: wind, prepare: () => { const u = UNIFORMS.uStill.value, x = u.x; u.x = Math.max(x, edge(wind)); return () => { u.x = x; }; } }; // (the plaza itself is always left)
+    const G = this.G, who = G.rule?.who, t = tall(), [deg, R, y, d] = { watch: [73, 19, 13, 3], share: [38, 18.5, 13, 4], mend: [72, 19, 13, 3] }[who] || [72, 19, 13, 3], a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), wind = out ? 1 : Math.max(0.17, G.reserveNow());
+    return { key: 'city', pos: V(c * R, y, s * R), at: V(-c * d, t ? -3 : 0.8, -s * d), fov: t ? 62 : 44, hour: out ? 8.4 : 19.3, her: false, all: false, focus: V(), wind, light: () => { SHARED.uSurface.value.w *= 0.3; } /* somebody has swept */, prepare: () => { const u = UNIFORMS.uStill.value, x = u.x; u.x = Math.max(x, edge(wind)); return () => { u.x = x; }; } }; // (the plaza itself is always left)
   }
   /** The Heartwell, close, with its rings. */
   heart() { return { key: 'heart', pos: V(5.4, 1.5, 9.4), at: V(0, 3.1, 0), fov: tall() ? 52 : 38, blur: 5, her: false, focus: V(0, 0, 3) }; }
