@@ -7,7 +7,7 @@
  *   place(id)     { pos, yaw, seatY?, up } or null: a spot by name, where it will be even when it isn't up (`up`)
  *   near(id, r)   is she within r metres of it?              spot(id)  the same as a standing place for people, dots for colons: 'spot:rule~seat.3'
  *   ropes         in the Watch's city, one for each kept street: { id, pos, out, half, box, gate(k), shut, push }
- *   nailed        names of the houses whose doors have been nailed (the Watch's, stage 3)
+ *   nailed        ids of the row houses whose doors have been nailed (the Watch's, stage 3)
  *   ring()        the noon bell      whistle(id, long)   the Watch's      at the place named
  *   on('change' | 'rope', fn)        met   what has been met in the street (folk/ writes in it)
  *
@@ -21,6 +21,7 @@ import { parts } from './build/index.js';
 import { NAILED } from './build/watch.js';
 import { ropeOf } from './build/gate.js';
 import { Noise } from './build/noise.js';
+import { Sparks } from './build/sparks.js';
 import { FirstLook } from './look.js';
 import { Ways } from './ways.js';
 
@@ -31,7 +32,7 @@ export class Rule {
     this.G = G; this.met = {}; this.ears = []; this.nailed = new Set(); this.slots = new Map(); this.ropes = []; this.key = '';
     this.gates = KEPT.map((id) => { const o = STREET[id]; return { id, pos: inStreet(id, ROPE.d), out: new THREE.Vector3(Math.cos(o), 0, Math.sin(o)), half: ROPE.half, box: PLACES[`sentry:${id}`].pos.clone(), shut: false, push: 0, k: 0, gate(k) { this.k = k; } }; });
     this.works = new Works(this); for (const g of this.gates) ropeOf(this, g);
-    this.ways = new Ways(this); this.look = new FirstLook(this); this.noise = new Noise(this); this.folk = new Folk(this);
+    this.ways = new Ways(this); this.look = new FirstLook(this); this.noise = new Noise(this); this.sparks = new Sparks(this); this.folk = new Folk(this);
   }
 
   /* ------------------------------------------------------------ whose, and how far */
@@ -85,7 +86,7 @@ export class Rule {
   cancel() { this.folk.cancel(); }
   update(dt, ctx) {
     if (ctx.frame % 10 === 0) this._sync(false); this.works.update(dt); if (dt <= 0) return;
-    this._gates(dt); this.ways.update(dt); this.look.update(dt); this.noise.update(dt); this.folk.update(dt, ctx);
+    this._gates(dt); this.ways.update(dt); this.look.update(dt); this.noise.update(dt); this.sparks.update(dt); this.folk.update(dt, ctx);
   }
   /** A gate that is shut stops her, and only her: she can lean on it (`push`, in seconds), or go over it. */
   _gates(dt) {

@@ -54,7 +54,7 @@ export function bell(k) {
   k.use(F.brass); k.at(0, 1.9, 0, 0, () => k.lathe([[0.3, 0], [0.27, 0.06], [0.19, 0.24], [0.15, 0.42], [0.06, 0.52], [0, 0.54]], 14)); k.use(tint(F.brass, '#7d5f2e')); k.at(0, 1.9, 0, 0, () => k.with({ cast: false }, () => k.lathe([[0, 0.3], [0.14, 0.28], [0.28, 0.0]], 12))); k.use(F.iron); k.with({ cast: false }, () => { k.ball(0, 1.86, 0, 0.05, 6); k.tube([[0, 2.44, 0], [0, 2.6, 0]], 0.03, 5); }); rope(k, [0, 1.84, 0], [0.02, 0.95, 0.04], 0, '#e8d9ae', 0.014, 2); k.with({ cast: false }, () => { k.use(cloth(C.sun)); k.ball(0.02, 0.92, 0.04, 0.04, 6); });
 }
 
-export function share(T, { stage, last }) {
+export function share(T, { stage, last, few }) {
   const { W } = T, out = [], poor = stage >= 3 && !last, B = Object.fromEntries(W.buildings.map((b) => [b.name || b.id, b])), at = (b, lx, y, lz) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); return [b.pos.x + c * lx + s * lz, y, b.pos.z - s * lx + c * lz]; };
   const tl = polar((TABLE.a0 + TABLE.a1) / 2, TABLE.r);
   if (stage === 1) { // the first evening: one door on two trestles by the stools, a line with a basket on it, a tally begun
@@ -82,15 +82,15 @@ export function share(T, { stage, last }) {
     // from the lamps round the Heartwell to the lamps by the houses, and from house to house over the mouths of the streets
     run(L(0, 7.45, 3.5), L(-15, 15.6, 3.9), 0.55, 8, 0); run(L(-45, 7.45, 3.5), L(-45, 15.6, 3.9), 0.6, 8, 1); run(L(0, 7.45, 3.5), L(15, 15.6, 3.9), 0.5, 8, 2); run(L(-45, 7.45, 3.5), L(-15, 15.6, 3.9), 0.6, 8, 2);
     run(L(180, 7.45, 3.5), L(165, 15.6, 3.9), 0.55, 8, 0); run(L(180, 7.45, 3.5), L(-165, 15.6, 3.9), 0.55, 8, 1); run(L(-90, 7.45, 3.5), L(-105, 15.6, 3.9), 0.55, 8, 2); run(L(-135, 7.45, 3.5), L(-135, 15.6, 3.9), 0.6, 8, 0); run(L(-90, 7.45, 3.5), L(-75, 15.6, 3.9), 0.55, 8, 1);
-    for (const n of ['west', 'south', 'north', 'east']) for (const [d, y, q] of [[19.5, 4.3, 1], [23.6, 4.9, 2], [28.5, 4.6, 0], [32.5, 5.2, 1], [36.6, 4.7, 2], [41, 5.3, 0]]) { const a = inStreet(n, d, -3.25, y), b = inStreet(n, d + 1.1, 3.25, y + 0.2); run(a.toArray(), b.toArray(), 0.42, 6, q); }
+    if (!few) for (const n of ['west', 'south', 'north', 'east']) for (const [d, y, q] of n === 'east' ? [[22, 4.6, 1], [30, 4.9, 2]] : [[19.5, 4.3, 1], [28.5, 4.6, 0], [32.5, 5.2, 2], [39.5, 4.9, 1]]) { const a = inStreet(n, d, -3.25, y), b = inStreet(n, d + 1.1, 3.25, y + 0.2); run(a.toArray(), b.toArray(), 0.42, 5, q); }
     // and sheets sewn together, yellow and cream, for a bit of shade
-    for (const n of ['west', 'south', 'north', 'east']) for (const [d, y] of [[25.2, 5.4], [35, 5.9]]) for (let i = 0; i < 4; i++) { const p = (q, l, h) => inStreet(n, d + q, l, h).toArray(), l0 = -3.2 + i * 1.6; sail(k, p(0, l0, y - 0.5), p(0, l0 + 1.6, y - 0.5), p(1.9, l0 + 1.6, y + 0.9), p(1.9, l0, y + 0.9), 0.12, i % 2 ? C.cream : C.sun, 2, 2); }
+    if (!few) for (const n of ['west', 'south', 'north', 'east']) for (const [d, y] of [[25.2, 5.4], [35, 5.9]]) for (let i = 0; i < 4; i++) { const p = (q, l, h) => inStreet(n, d + q, l, h).toArray(), l0 = -3.2 + i * 1.6; sail(k, p(0, l0, y - 0.5), p(0, l0 + 1.6, y - 0.5), p(1.9, l0 + 1.6, y + 0.9), p(1.9, l0, y + 0.9), 0.12, i % 2 ? C.cream : C.sun, 2, 2); }
   } });
 
   /* ---------------- the doors ---------------- */
   out.push({ id: `doors${stage}`, x: 0, z: 0, reach: 18, draw: (k) => { for (const b of W.buildings) {
     if (!b.door && b.type !== 'scenery') continue; const plaza = b.type !== 'scenery'; if (!plaza && !['s13', 's14', 's16', 's17', 's19', 's20', 's21', 's23', 's26', 's27'].includes(b.id)) continue;
-    k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { tally(k, plaza ? 0.88 : 0.8, 1.72, 0.12, stage >= 3 ? 19 : 11, 0.17); if (plaza) { k.use(cloth(C.sun)); hang(k, -0.98, 2.15, 0.16, 0, 0.17, 0.9, C.sun, { n: 2, tail: 'swallow', sway: 0.6 }); k.with({ cast: false }, () => { k.at(1.15, 0, 0.72, 0.3, () => { k.use(tint(F.plank, '#b98a4c')); k.lathe([[0.17, 0], [0.24, 0.24], [0.25, 0.27], [0.21, 0.25]], 10); if (!poor) { k.use(paint(['#d7b13d', '#8fa551', '#c9803a'][b.id.length + (b.pos.x > 0 ? 1 : 0)] || '#d7b13d')); for (let i = 0; i < 5; i++) k.ball(Math.cos(i * 1.3) * 0.11, 0.26, Math.sin(i * 1.3) * 0.11, 0.075, 6); } }); }); } });
+    k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { tally(k, plaza ? 0.88 : 0.8, 1.72, 0.12, stage >= 3 ? 19 : 11, 0.2); if (plaza) { k.use(cloth(C.sun)); hang(k, -0.98, 2.15, 0.16, 0, 0.17, 0.9, C.sun, { n: 2, tail: 'swallow', sway: 0.6 }); k.with({ cast: false }, () => { k.at(1.15, 0, 0.72, 0.3, () => { k.use(tint(F.plank, '#b98a4c')); k.lathe([[0.17, 0], [0.24, 0.24], [0.25, 0.27], [0.21, 0.25]], 10); if (!poor) { k.use(paint(['#d7b13d', '#8fa551', '#c9803a'][b.id.length + (b.pos.x > 0 ? 1 : 0)] || '#d7b13d')); for (let i = 0; i < 5; i++) k.ball(Math.cos(i * 1.3) * 0.11, 0.26, Math.sin(i * 1.3) * 0.11, 0.075, 6); } }); }); } });
   } } });
 
   out.push({ id: 'bank', x: -42.6, z: 1.9, reach: 1.6, solid: [[-42.2, -2.1, 0.42], [-42.9, -2.1, 0.42]], draw: (k) => { rug(k, -40.2, 0.35, E, 1.6, 3.0, [C.sun, C.cream, C.leaf]); rug(k, -44.0, -0.2, E + 0.1, 1.5, 2.4, ['#d8963a', C.cream, '#6b4a6f']); k.at(-42.55, 0, -2.1, 0, () => { k.use(tint(F.plank, DOORS[2], { r: 0.6 })); k.box(0, 0.73, 0, 1.4, 0.05, 0.72, 'lrtbfk'); for (const s of [-1, 1]) for (const q of [-1, 1]) timber(k, [s * 0.5, 0, q * 0.32], [s * 0.5, 0.7, q * 0.1], 0.05, wood('#a87c4a')); laid(k, 1, poor); hang(k, 0, 0.765, 0.37, 0, 0.9, 0.38, C.sun, { n: 1, sway: 0.3, bottom: C.cream }); }); } });
