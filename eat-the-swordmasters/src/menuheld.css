@@ -44,7 +44,7 @@ body[data-panel='menu'] #mk {
 }
 .heldwords .word,
 .heldbig .word {
-  font-size: clamp(24px, 4.9vh, 50px);
+  font-size: clamp(24px, calc(4.9vh / var(--wz, var(--ts, 1))), 50px);
   min-height: 44px;
 }
 body:not([data-big]) .heldgrid .heldwords .word {
@@ -1115,7 +1115,7 @@ body[data-big] .heldread {
     font-size: 18px;
   }
   body:not([data-big]) #menu[data-leaf='slim'] :is(.heldwords, .lardhome) .word {
-    font-size: clamp(28px, 6vh, 60px);
+    font-size: clamp(28px, calc(6vh / var(--wz, var(--ts, 1))), 60px);
   }
   body:not([data-big]) #menu[data-leaf='slim'] .heldstrip {
     max-width: 100%;

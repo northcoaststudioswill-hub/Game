@@ -68,6 +68,8 @@ const T = [
   ['pellpage', ['test/pellpage.mjs'], { find: 16, climb: 60, badly: 60, 'leave,home': 40, 'again,phone': 34 }],
   ['front', ['test/front.mjs'], { 'words,first': 30, 'hunt,saves': 30, 'ways,alone': 30, sizes: 60, odd: 20 }],
   ['passing', ['test/passing.mjs'], { rules: 3, page: 30, late: 30, life: 110 }],
+  ['bugs', ['test/bugs.mjs'], { 'rules,said': 8, window: 10, looks: 16, files: 14 }],
+  ['moments', ['test/moments.mjs', '40', String(seed)], 45],
   ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
   ['release', ['test/release.mjs'], 14],
   ['last', ['test/last.mjs'], { keys: 60, pad: 40, mouse: 60, sea: 40, thumb: 70, fits: 60, fits2: 70, fits3: 60 }],

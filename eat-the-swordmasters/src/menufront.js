@@ -109,7 +109,7 @@ export class Front {
           : 'The shore'
         : r.road
           ? `Along the coast, ${roadName(r)}`
-          : `${r.upper ? c.upper.name(r) : FLOORS[r.floor].name}, ${few(r.deaths, 'death')}`,
+          : `${r.upper ? c.upper.name(r) : FLOORS[r.floor].name}, ${few(r.deaths, 'fall')}`,
     );
     c.ship.title(s);
     $('b-more').classList.toggle('new', !!c.ship.news);

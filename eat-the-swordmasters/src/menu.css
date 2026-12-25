@@ -112,6 +112,7 @@ body[data-big]
     zoom: var(--ts, 1);
   }
   :is(#mn-t, .word, .mslab b, .lastsay > b) {
+    --wz: 1; /* it is not made bigger with the window, so it need not be made smaller first */
     zoom: calc(1 / var(--ts, 1));
   }
   .word small {
@@ -264,7 +265,7 @@ body[data-big]
 .word {
   position: relative;
   font:
-    400 clamp(27px, 5.6vh, 54px) / 1.06 Dela,
+    400 clamp(27px, calc(5.6vh / var(--wz, var(--ts, 1))), 54px) / 1.06 Dela,
     Impact;
   padding: 0.12em 0.62em 0.2em 0.36em;
   margin-left: -0.36em;

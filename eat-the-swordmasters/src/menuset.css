@@ -1657,7 +1657,7 @@ button.setbar:focus-visible {
   white-space: nowrap;
   line-height: 0.86;
   transition: translate 0.14s;
-  padding: 0 0 0.2em;
+  padding: 0 0 0.32em; /* room under the p for what is written there */
   letter-spacing: -0.02em;
 }
 #choice .big span {
@@ -1762,7 +1762,7 @@ button.setbar:focus-visible {
   }
   #choice .big .d.d {
     font-size: min(10.5vh, 19vw) !important;
-    padding-bottom: 0.14em;
+    padding-bottom: 0.3em;
   }
   #choice .big span {
     font-size: 15px;
@@ -1944,6 +1944,7 @@ body[data-dev='touch']:is(:not([data-kl]), [data-kl='duel']):has(#boss.on) #ban 
   clip-path: polygon(0 -2px, 100% -2px, calc(100% - 12px) calc(100% + 9px), 0 calc(100% + 9px));
 }
 #tip span {
+  text-wrap: balance;
   padding-right: 32px;
 }
 #goal {

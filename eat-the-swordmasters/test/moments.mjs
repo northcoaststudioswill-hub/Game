@@ -268,6 +268,7 @@ export const inPage = (seed) => {
     }
     for (let i = 0; i < 60 && !(G.mode === 'shore' && !G.panel && since > 30); i++) {
       if (G.mode === 'shore' && G.panel) tap('Escape');
+      else if (G.at === 'plcamp') $('#mn-b [data-k=out]')?.click();
       else if (G.mode === 'title') G.home({ from: 'new' });
       else if (G.panel) act(1);
       step(10);

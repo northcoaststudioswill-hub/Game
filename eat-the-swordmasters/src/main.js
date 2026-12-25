@@ -1151,7 +1151,8 @@ function home(o = {}) {
   paused = false;
   tut = null;
   wipe(() => {
-    run = parting = null; // nobody finishes what they were saying in the next hunt
+    run = parting = null;
+    passing.quiet(); // nobody finishes what they were saying in the next hunt
     cine = null;
     wipeRigs();
     sim = new Sim({});
@@ -1994,7 +1995,7 @@ function ripen(rest, then) {
     k = run.rush || !(unfold.has('fork') || (Fg.ripe(p, rest) && unfold.at('grow') === 'fork')) ? null : Fg.ripe(p, rest);
   if (!k) return then();
   mode = 'reward';
-  sitDown();
+  cine = { k: 'rest' }; // and not whatever you were looking at by the pool, which is much too near
   tx($('rw-t'), `${TECHS[k].name} is changing`);
   tx(
     $('rw-s'),

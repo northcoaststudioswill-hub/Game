@@ -1,7 +1,7 @@
 // Things that were wrong once. Each of these fails without what was done about it. PART=rules,said,window,files
 import { launch, open, ok, done, part, until } from './lib.mjs';
 import { Sim } from '../src/sim.js';
-const b = part('rules') && process.env.PART === 'rules' ? null : await launch();
+const b = process.env.PART === 'rules' ? null : await launch();
 const SAVE = { tutDone: 1, opt: { said: 0 }, led: { m: {}, deeds: { hunt: 4 } } };
 
 if (part('rules')) {
@@ -79,7 +79,7 @@ if (part('window')) {
     blur();
     adv(90);
     out.stopped = G.at === 'held';
-    document.querySelector('#b-res').click();
+    document.querySelector('#b-res')?.click();
     adv(60);
     out.once = G.at !== 'held' && G.mode === 'fight';
     // gone and come back before the door was open: nothing to stop for
@@ -102,6 +102,76 @@ if (part('window')) {
   ok('somebody who has looked away while a door closes is not hit behind it', r.mode === 'wipe' && r.stopped && r.once && r.back, r); // prettier-ignore
   ok('stopping in the middle of a heavy blow shows the room, and not only its shadow', r.inks && r.held && r.floor, r);
 }
+
+if (part('looks')) {
+  // on the glass, when you have been hit hard: it runs in from the edges, whichever way up the screen is
+  for (const [w, h] of [[1280, 720], [390, 844]]) {
+    const p = await open(b, { save: { ...SAVE, led: { m: { abbot: { ate: 1, spared: 0 } } } }, viewport: { width: w, height: h } });
+    const r = await p.evaluate(() => {
+      const G = __ets,
+        L = document.getElementById('lick');
+      G.goto(1, 1);
+      adv(20);
+      L.classList.add('on');
+      const gone = [...L.querySelectorAll('svg')].map((q) => {
+        q.style.animation = 'none';
+        q.style.transform = 'rotate(var(--r))';
+        const a = q.getBoundingClientRect(),
+          to = q.style.getPropertyValue('--r');
+        return to === '90deg' ? innerWidth - a.right : to === '-90deg' ? a.left : a.top;
+      });
+      L.classList.remove('on');
+      // and with somebody who only wants to talk, the sword is behind you and not in them
+      G.meet('quitter');
+      adv(90);
+      const s = G.you.sword,
+        end = s.position.clone().set(0, 1, 0).applyQuaternion(s.quaternion);
+      const talk = [G.panel, end.x];
+      // an art that turns into something else by a pool: you, and not your forehead
+      G.goto(1, 1);
+      adv(10);
+      G.sim.p.arts = { cut: 99 };
+      G.run.door = 'pool';
+      G.redo();
+      for (let i = 0; i < 40 && G.panel !== 'reward'; i++) (key('Enter'), adv(3), key('Enter', 1), adv(9));
+      adv(60);
+      return { gone: gone.map(Math.round), talk, pool: [G.panel, G.cine && G.cine.k] };
+    });
+    ok(`${w}x${h}: what runs down the glass comes in from the edge of it`, r.gone.every((d) => d < 8 && d > -w * 0.4), r.gone);
+    ok(`${w}x${h}: nobody is talked to with a sword in them`, r.talk[0] === 'meet' && r.talk[1] < 0, r.talk);
+    ok(`${w}x${h}: you can be seen while an art of yours is changing`, r.pool.join() === 'reward,rest', r.pool);
+  }
+} // prettier-ignore
+
+if (part('looks')) {
+  // a big window makes the words bigger, but there has to be room for all of them. And somebody with a name is not to be behind it
+  for (const [w, h] of [[1920, 1080], [2560, 1440], [768, 1024]]) {
+    const p = await open(b, { save: { ...SAVE, led: { ...SAVE.led, m: { reed: { ate: 1, spared: 1 }, abbot: { ate: 1, spared: 0 }, lamp: { ate: 1, spared: 0 } }, deeds: { hunt: 9 } } }, viewport: { width: w, height: h } });
+    const r = await p.evaluate(() => {
+      const G = __ets,
+        box = document.getElementById('mn-b'),
+        look = () => ({ over: box.scrollHeight - box.clientHeight, tall: Math.max(...[...box.querySelectorAll('.word')].map((q) => q.getBoundingClientRect().height / parseFloat(getComputedStyle(q).fontSize) / (q.currentCSSZoom || 1))) }); // prettier-ignore
+      G.home({ from: 'new' });
+      adv(90);
+      G.menu.open('larder');
+      adv(5);
+      const lard = look();
+      G.menu.shut(null);
+      G.held.shore();
+      adv(5);
+      const shore = look();
+      G.goto(1, 9, [], ['reed', 'abbot', 'thread', 'lamp', 'first']);
+      adv(60);
+      const n = document.querySelector('#mi-n').getBoundingClientRect(),
+        e = G.sim.enemies.find((q) => q.master),
+        v = e && G.cam.position.clone().set(e.x - 0.8, 1.2, e.z).project(G.cam),
+        at = v && [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight];
+      return { lard, shore, hid: !at || (at[0] > n.left && at[0] < n.right && at[1] > n.top && at[1] < n.bottom), at };
+    });
+    ok(`${w}x${h}: all of the larder and all of the shore fit, a line each`, r.lard.over < 6 && r.shore.over < 12 && r.lard.tall < 1.7 && r.shore.tall < 1.7, r); // prettier-ignore
+    ok(`${w}x${h}: nobody stands behind their own name`, !r.hid, r.at);
+  }
+} // prettier-ignore
 
 if (part('files')) {
   // a page that does favours for the page inside it, or does not
