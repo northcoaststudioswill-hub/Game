@@ -30,9 +30,9 @@ const write = (b) => {
   b.dataset.pap = /^\d+$/.test(w) ? I.picOf(+w) : I.LABEL.pad[w] || '';
 };
 export class Sofa {
-  // c: { menu(), panel(), mode(), paused(), still(), fresh(), A, opt, first, tell(k): has this machine been told k? tell(k, 1): it has now }
+  // c: { menu(), panel(), mode(), paused(), still(), fresh(), A, opt, first, say(words) for whoever is having it read, told(k): has this save been told k? told(k, 1): it has now }
   constructor(c) {
-    Object.assign(this, { c, lost: 0, was: null, box: null, wakes: 0, line: null, idle: 0, shift: 0 });
+    Object.assign(this, { c, lost: 0, was: null, box: null, wakes: 0, line: null, idle: 0 });
     document.head.append(el('style', '', CSS));
     this.cur = Object.assign(el('div'), { id: 'pa-cur' });
     this.cur.setAttribute('aria-hidden', 'true');
@@ -86,7 +86,7 @@ export class Sofa {
     return o[1] - o[0] > 80 ? o : [q.top, q.bottom];
   }
   // is it off the edge of what it moves about in? -1, 1 or 0
-  off(e, sc = this.scroller(e)) {
+  off(e, sc = this.scroller(e.parentElement)) {
     if (!sc || !sc.contains(e) || sc === e) return 0;
     if (stuck(e, sc)) return 0;
     const r = e.getBoundingClientRect(),
@@ -116,7 +116,7 @@ export class Sofa {
     const F = this.stops(P),
       a = document.activeElement,
       n = i.nav,
-      sc = this.scroller(F.includes(a) ? a : P),
+      sc = this.scroller(F.includes(a) ? a.parentElement : P),
       by = (k) => sc && sc.scrollBy({ top: k * innerHeight, behavior: this.c.still() ? 'auto' : 'smooth' });
     if (n) {
       if (!F.length) return void (n === 'u' ? by(-0.4) : n === 'd' && by(0.4));
@@ -134,9 +134,10 @@ export class Sofa {
         L.length ? this.go(L[n === 'u' ? L.length - 1 : 0]) : by(n === 'u' ? -0.4 : 0.4);
       } else {
         const b = this.beside(F, a, n),
-          r = a.getBoundingClientRect();
+          r = a.getBoundingClientRect(),
+          q = b && b.getBoundingClientRect();
         // nothing to choose that way, but there may be more to read. And a long way off is past something that should be read first
-        const far = b && Math.abs(b.getBoundingClientRect().y - r.y) > innerHeight * 0.7;
+        const far = b && Math.max(q.top - r.bottom, r.top - q.bottom) > innerHeight * 0.6;
         if (sc && (n === 'u' || n === 'd') && (!b || far)) by(n === 'u' ? -0.4 : 0.4);
         if (b && !(far && this.off(b, sc) && this.more(sc, n))) this.go(b);
       }
@@ -160,8 +161,8 @@ export class Sofa {
   }
   // all of it, and a little of what is next to it
   see(b) {
-    const sc = this.scroller(b);
-    if (!sc || !sc.contains(b) || sc === b) return;
+    const sc = this.scroller(b.parentElement);
+    if (!sc || !sc.contains(b)) return;
     if (stuck(b, sc)) return;
     const r = b.getBoundingClientRect(),
       [t, z] = this.pane(sc),
@@ -210,10 +211,6 @@ export class Sofa {
   // ------------------------------------------------------------ and after everything else has
   last(i, dt) {
     const on = this.pad && !this.away;
-    if (on !== this.shown) {
-      this.shown = on;
-      document.body.classList.toggle('pa-pad', on);
-    }
     document.body.classList.toggle('pa-still', on && !!this.mouse);
     this.idle += dt;
     this.keep(on);
@@ -223,7 +220,9 @@ export class Sofa {
   }
   // a frame round whatever is chosen, and somebody is always on something
   keep(on) {
-    const P = on && (this.spell.on ? this.spell.box : this.top),
+    const m = this.c.menu(),
+      busy = this.c.mode() === 'wipe' || (m.on && (m.going || m.cutting)), // on the way out, or being cut in two
+      P = on && !busy && (this.spell.on ? this.spell.box : this.top),
       a = document.activeElement,
       ok = P && P.contains(a) && a !== P && there(a);
     if (P && !ok) {
@@ -267,6 +266,7 @@ export class Sofa {
     document.querySelectorAll('[data-pa]').forEach(write);
     document.querySelectorAll('[data-paf]').forEach((e) => (e.textContent = e.paF()));
     this.stale = 1;
+    this.box = null;
     if (this.c.menu()) this.c.menu().fdev = null; // what is along the bottom of a page is put right at once
   }
   again() {

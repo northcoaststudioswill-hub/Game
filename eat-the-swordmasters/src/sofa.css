@@ -88,6 +88,9 @@ body[data-dev='pad'] .pa-no {
 #mn-tabs:not([data-r=''], :empty)::after {
   content: attr(data-r);
 }
+#mn-tabs[data-l]:not([data-l='']) {
+  column-gap: 17px;
+}
 #mn-tabs::before,
 #mn-tabs::after {
   font:
@@ -226,7 +229,9 @@ body[data-dev='pad'] .pa-no {
   #tape,
   #coach,
   #toast,
-  #sh-go {
+  #sh-go,
+  #now b,
+  .eb > * {
     zoom: var(--ts, 1);
   }
   .bub {
