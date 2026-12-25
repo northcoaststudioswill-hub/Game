@@ -18,6 +18,7 @@ import { Leaves } from '../city/foliage.js';
 import { cityMaterial, surfaceTexture } from '../city/surfaces.js';
 import { doorLeaf } from '../city/buildings.js';
 import { makeRng } from '../../core/rng.js';
+import { Fronts } from '../move/fronts.js';
 import { Field } from '../move/field.js';
 import { lowPieces } from '../move/lines.js';
 import { Plan, WATER, LOW, HIGH, CANAL } from './plan.js';
@@ -59,6 +60,7 @@ export class Quarter {
     this.mat = { plain: own(cityMaterial(surf)), plainFade: own(cityMaterial(surf, { fade: true })), move: own(cityMaterial(surf, { move: true })), depth: W.depth, moveDepth: depth(W.moveDepth) };
     this.far = new THREE.Group(); this.far.name = 'low water, inner'; this.group.add(this.far); this.far.matrixAutoUpdate = false; this.group.matrixAutoUpdate = false;
     this.field = new Field(k, this.solids, { cx: -76, half: 34, reach: 2.6, base: (x, z) => this.plan.floor(x, z), over: (x, z) => this.plan.over(x, z), street: (x, z) => !(this.shut && x < -46) && this.plan.room(x, z) > 0.05, yards: () => false, routes: { skip: [], posts: [], spans: [], low: [] } }); // roofs to stand on (move/)
+    this.fronts = new Fronts(k, this.solids, { base: (x, z) => this.plan.floor(x, z) });
     this.fadeMeshes = k.flush(this.group, this.mat);
     for (const m of [...this.group.children]) if (/^(solid|fade):(basin|lane)/.test(m.name)) this.far.add(m); // shadows stay: they are only drawn near the player
     this.movers.flush(this.group, this.mat);

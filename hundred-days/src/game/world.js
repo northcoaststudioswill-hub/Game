@@ -42,6 +42,7 @@ import { Birds } from './city/life.js';
 import * as P from './city/props.js';
 import { Quarter, SHORE } from './quarter/index.js';
 import { makeRng } from '../core/rng.js';
+import { Fronts } from './move/fronts.js';
 import { Field } from './move/field.js';
 import { buildRoutes, settle, settleLow, inYard } from './move/routes.js';
 
@@ -166,6 +167,7 @@ export class District {
     skyline(k, this.movers);
     this.routes = buildRoutes(this); // ladders, ropes and planks, and the back roofs (move/)
     this.field = new Field(k, this.solids, { yards: inYard, street: (x, z) => this.inWalkable(x, z, 0.05), routes: this.routes }); settle(this.routes, this.field);
+    this.fronts = new Fronts(k, this.solids); this.frontsAt = (x) => (x > 400 ? null : x < -56 ? this.quarter?.fronts : this.fronts);
     const ground = new THREE.Mesh(this._groundPlane(), m.ground);
     ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 3; g.add(ground); // under everything: drawn last, so only the stones you see are shaded
     this._drawPlan();

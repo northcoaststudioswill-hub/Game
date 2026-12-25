@@ -8,7 +8,7 @@
  *
  *   aloft   she is on something in the height map (field.js) rather than on the street
  *   mode    null: on her feet (Player walks her, through `walk`) · air · act (a vault, a ledge: a path with a clip)
- *           · climb · rope · slide · wall · swing · pole · hang (tricks.js).  While there is one, Player.state is 'move'
+ *           · climb · rope · slide · wall · swing · pole · hang (tricks.js) · scale (scale.js: up a house front).  While there is one, Player.state is 'move'
  *   flow    0..1, how well one thing is following on another: faster, surer, and heard and seen in the music and the scarf
  *   goal    what the leap she is in was for, if it was for something to take hold of
  *
@@ -22,6 +22,7 @@ import { onClimb, onRope } from './routes.js';
 import { WATER } from '../quarter/plan.js';
 import { Lines } from './recorder.js';
 import { Tricks } from './tricks.js';
+import { Scale } from './scale.js';
 import { Splash } from './splash.js';
 
 const V = () => new THREE.Vector3(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -58,7 +59,7 @@ export class Mover {
   }
   /** Set down on the street, wherever the story put her. */
   reset() {
-    this.aloft = false; this.mode = null; this.act = null; this.buffer = 0; this.queue = 0; this.coyote = 0; this.vy = 0; this.hint = null; this.teeter = 0; this.blockT = 0; this.narrow = false; this.slow = 0; this.tryT = 0; this.holdT = 0; this.holding = false; this.letGo = false; this.heldT = 0; this.goal = null; this.walls = null; this.grace = null; this.noT = 0; this.tapped = false; this.dropping = false; this.beamL = 0; this.w = null; this.barQ = 0; this.lastOn = this.cameOff = null; this.diving = null;
+    this.aloft = false; this.mode = null; this.act = null; this.buffer = 0; this.queue = 0; this.coyote = 0; this.vy = 0; this.hint = null; this.teeter = 0; this.blockT = 0; this.narrow = false; this.slow = 0; this.tryT = 0; this.frontQ = 0; this.holdT = 0; this.holding = false; this.letGo = false; this.heldT = 0; this.goal = null; this.walls = null; this.grace = null; this.noT = 0; this.tapped = false; this.dropping = false; this.beamL = 0; this.w = null; this.barQ = 0; this.lastOn = this.cameOff = null; this.diving = null;
     const E = this.P.env; if (E) { E.loose = 0; E.reach = null; E.surfaceY = 0; }
     this.last = null; this.W.aloft = false; const o = this.P.body?.anim.overlay?.name; if (o === 'balance' || o === 'teeter') this.P.body.overlay(null, 0.2);
   }
@@ -71,7 +72,7 @@ export class Mover {
     if (P.state === 'free' && !this.mode && P.moving && p.x < 400 && this.up > -0.5 && (this.aloft || this.W.inWalkable(p.x, p.z, 0.1))) (this.firm ||= V()).copy(p); else if (this.mode && p.y < this.F.base(p.x, p.z) - 7 && this.firm) { const q = this.firm; P.state = 'free'; this.reset(); p.copy(q); this.aloft = this.up > 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); P.body.play('idle', { fade: 0 }); P.game.cam.cur = null; }
     if (this.last && (Math.hypot(p.x - this.last.x, p.z - this.last.z) > 3 || (this.mode && P.state !== 'move'))) { if (P.state === 'move') P.state = 'free'; this.reset(); }
     if (P.state === 'move' && !this.mode) { P.state = 'free'; }
-    if (!(this.mode === 'act' && this.act.t > this.act.T * 0.4)) this.buffer = Math.max(0, this.buffer - dt); /* (a press in the second half of something waits for the end of it) */ this.noT = Math.max(0, this.noT - dt); this.turning = Math.max(0, (this.turning || 0) - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt); this.cool = Math.max(0, (this.cool || 0) - dt);
+    if (!(this.mode === 'act' && this.act.t > this.act.T * 0.4)) this.buffer = Math.max(0, this.buffer - dt); /* (a press in the second half of something waits for the end of it) */ this.noT = Math.max(0, this.noT - dt); this.noFront = Math.max(0, (this.noFront || 0) - dt); this.turning = Math.max(0, (this.turning || 0) - dt); this.coyote = Math.max(0, this.coyote - dt); this.queue = Math.max(0, this.queue - dt); this.slow = Math.max(0, this.slow - dt); this.tryT = Math.max(0, this.tryT - dt); this.cool = Math.max(0, (this.cool || 0) - dt);
     this.ready = P.state === 'free' || P.state === 'move' ? (this.ready || 0) + dt : 0; // the press that closed a conversation isn't a jump
     if (this.ready > 0.12 && input.pressed?.has('leap')) { this.buffer = this.mode ? (this.help === 'off' ? 0.2 : this.help === 'lots' ? 0.34 : 0.26) : 0.16; this.tapped = true; }
     { const h = this.ready > 0.12 && !!input.held?.('leap'); this.letGo = this.holding && !h; this.heldT = h ? this.heldT + dt : 0; this.holding = h; } this._st = this._stick(input);
@@ -99,6 +100,7 @@ export class Mover {
   walk(x0, z0, dt, { m, run, sp, want }) {
     const P = this.P, p = this.pos, W = this.W, F = this.F, yaw = P.body.yaw;
     if (this.barQ > 0) { this.barQ -= dt; if (run && this._barAhead(yaw)) { const q = this.plan(yaw, sp, true); if (q?.r.bar) { this.barQ = 0; this._launch(q); return true; } } if (this.barQ <= 0) this.buffer = 0.05; } // pressed a little early for a bar: now, or else a plain leap
+    if (this.frontQ > 0) { this.frontQ -= dt; if (m < 0.4 || Math.abs(wrap(want - yaw)) > 1) this.frontQ = 0; else { const f = this._front(yaw, true); if (f) { this.frontQ = 0; return this._scaleOn(f); } } } // pressed on the way to a house: she waits till she's there
     if (!this.aloft && this.F.loose.length && p.x < 400) { const h = this.F.floor(p.x, p.z, p.y); if (h > this.F.base(p.x, p.z) + 0.05 && this.F.looseAt(p.x, p.z, h)) this.aloft = true; } // up on to the first of something
     if (!this.aloft) {
       const nx = p.x, nz = p.z; W.resolve(p, P.radius); this.narrow = false;
@@ -171,6 +173,7 @@ export class Mover {
     if (run) { const T = this.help === 'off' ? 0.12 : this.help === 'lots' ? 0.6 : 0.4; if (!this._barAhead(yaw) && this._barAhead(yaw, sp * T)) { const q = this.plan(yaw, sp, true); if (q && (q.r.on || (this.aloft && q.gap))) { this._launch(q); return true; } this.barQ = T + 0.05; return false; } }
     const near = run && this._barAhead(yaw); if (near && near.d < 3.2) { const plan = this.plan(yaw, sp, true); if (plan?.r.bar) { this._launch(plan); return true; } }
     const q = this._probe(yaw, run ? 1.25 : 0.85); if (q && this._over(q, yaw, sp, REACH)) return true;
+    { const f = this._front(yaw, run); if (f) return this._scaleOn(f); if (m > 0.5 && !this.aloft && this._frontAhead(yaw)) { this.frontQ = 0.9; return false; } }
     const edge = this.aloft ? this._edge(yaw, this.H.wait) : 9;
     // down the slates
     if (this.aloft && this.up > 2 && m > 0.3 && edge > 0.9) { const n = F.normal(p.x, p.z, p.y, _n); if (n.y < 0.88 && Math.cos(wrap(Math.atan2(n.x, n.z) - yaw)) > 0.55) return this._slideFrom(Math.atan2(n.x, n.z), Math.max(2, sp)); }
@@ -511,9 +514,10 @@ export class Mover {
     let steep = false, close = 0; const deep = M === 'air' && this.vy < -1.5 ? smooth(2.2, 6, p.y - this.F.floor(p.x, p.z, p.y)) : 0; this.deep = deep; // how much air there is under her
     let yaw = M === 'climb' ? this.c.yaw : M === 'rope' ? this.yaw + 0.42 : M ? this.yaw : this.P.body.yaw, swing = M === 'climb' ? 1.6 : M === 'rope' ? 1.4 : 0, pitch = bell ? 0.02 : high > 0.3 ? (M === 'climb' ? (this.c.kind === 'lift' ? 0.3 : 0.12) : M === 'rope' ? 0.0 : 0.36) : M === 'climb' ? 0.12 : null;
     if (run) { yaw += w.left * (tall ? 0.2 : 0.3); swing = 2.4; pitch = 0.2; } else if (M === 'wall') { yaw = this.P.game.cam.yaw + Math.PI; pitch = 0.14; } // (up a wall and off it again: hold still, or the thumb has to follow)
+    else if (M === 'scale') { swing = 1.5; pitch = up > 6 ? 0.2 : 0.1; }
     else if (M === 'swing') { yaw += tall ? 0.12 : 0.34; swing = 1.3; pitch = 0.12; } else if (M === 'pole') { const c = this.P.game.cam.yaw + Math.PI; yaw = c; const h = up > 0.5 && this._wallAt(w.q.x, w.q.z, p.y, 2.6), over = h && -Math.sin(c) * -h.nx - Math.cos(c) * -h.nz > 0.2; steep = over; if (over) close = 3.7; pitch = over ? 1.25 : up > 2.5 ? 0.62 : 0.26; } // a house behind the lens: from over her head, so that its eaves never come between
     else if (M === 'air' && this.goal?.pole && up > 3) { pitch = 0.95; steep = true; } else if (M === 'hang' || this.act?.clip === 'lower') { swing = this.turning > 0 ? 6 : 0.9; pitch = 0.24; } else if (deep > 0.05) pitch = 0.3 + 0.32 * deep;
-    return { near: bell ? 2.7 : close, moving: M ? 2 : moving, yaw, up: high, swing, fall: ['air', 'slide', 'rope', 'swing', 'pole', 'wall'].includes(M) ? 1 : 0, pitch, quick: steep ? 2.2 : run || deep > 0.05 || M === 'pole' || M === 'swing' ? 1 : 0, flow: this.flow, wide: run || M === 'swing' || M === 'pole' ? 1 : deep, vista: !bell && !moving && !M && up > 10.8 && away === false && this.still > 1.2 ? 1 : 0 };
+    return { near: bell ? 2.7 : close, moving: M ? 2 : moving, yaw, up: high, swing, fall: ['air', 'slide', 'rope', 'swing', 'pole', 'wall'].includes(M) ? 1 : 0, pitch, quick: steep ? 2.2 : run || deep > 0.05 || M === 'pole' || M === 'swing' ? 1 : 0, flow: this.flow, wide: run || M === 'scale' || M === 'swing' || M === 'pole' ? 1 : deep, vista: !bell && !moving && !M && up > 10.8 && away === false && this.still > 1.2 ? 1 : 0 };
   }
 
   /* ------------------------------------------------------------ what the button would do */
@@ -525,10 +529,11 @@ export class Mover {
     if (c) return (this.hint = names[c.kind]);
     if (h) return (this.hint = 'Climb down');
     const q = this._probe(yaw, 0.95); if (q && q.top - p.y <= REACH && q.top - p.y > 0.3) { const s = Math.sin(yaw), k = Math.cos(yaw); if ((q.end - q.d < 1.35 && q.top - p.y < 1.5 && !q.over && this._landing(p.x + s * (q.end + 0.5), p.z + k * (q.end + 0.5), p.y + 0.3)) && !this._people(p.x + s * q.d, p.z + k * q.d, 0.9)) return (this.hint = 'Over it'); if (this._stand(p.x + s * (q.d + 0.45), p.z + k * (q.d + 0.45), q.top) && !this._people(p.x + s * q.d, p.z + k * q.d, 0.8)) return (this.hint = 'Climb up'); }
+    if (P.moving < 2 && this._front(yaw, false)) return (this.hint = 'Climb up');
     if (P.moving === 2 && this._barAhead(yaw)?.d < 3) return (this.hint = 'Swing');
     if (this.aloft && this._edge(yaw, 1.2) < 1.3) { const f = this.plan(yaw, P.runSpeed * 1.15, true); if (f?.gap) return (this.hint = f.r.pole ? 'Jump for the pole' : f.r.bar ? 'Swing' : f.r.h < p.y - 1.5 ? 'Jump down' : 'Jump'); if (P.moving < 2 && this.up > 2.3 && this._edge(yaw, 0.9) < 1) return (this.hint = 'Hang from the edge'); }
     return (this.hint = null);
   }
 }
-Object.defineProperties(Mover.prototype, Object.getOwnPropertyDescriptors(Tricks));
+Object.defineProperties(Mover.prototype, Object.getOwnPropertyDescriptors(Tricks)); Object.defineProperties(Mover.prototype, Object.getOwnPropertyDescriptors(Scale));
 const _n = V(), _a = V(), _b = V();
