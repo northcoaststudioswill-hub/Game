@@ -107,6 +107,18 @@ export class Courier {
     if (!this.fits(job)) return false;
     job.state = 'carrying'; job.ord = Math.max(0, ...this.carrying().map((j) => j.ord || 0)) + 1; if (job.hot) job.hotTo = this.game.hour + COOL; return true;
   }
+  /**
+   * From the sixth day she does the bag in her sleep: whatever is due, in a hurry or on the way, in a sensible order, as much as goes in.
+   * What wants a decision stays on the table: a thing that has stopped (there's the bench for it), and a letter with no name on it.
+   */
+  _ready(day) {
+    const G = this.game, wish = (j) => (j.turn ? 9 : 0) + (j.hot ? 6 : 0) + (j.by ? 5 : 0) + (j.due <= day ? 3 : 0) + (j.piece ? 2 : 0) + (this.through(j) ? 2 : 0) - (this.size(j) >= 4 ? 3 : 0);
+    let room = this.cap - this.used; const seq = [], l = this.table().filter((j) => !j.anon && !(j.stopped && !j.mended) && this.byId(j.to)).sort((a, b) => wish(b) - wish(a)).filter((j) => room >= this.size(j) && ((room -= this.size(j)), true));
+    let at = G.home.door.outside; const cost = (j) => { const q = this.whereTo(j); return (q ? Math.hypot(q.x - at.x, q.z - at.z) : 99) - (j.turn || j.hot ? 40 : j.by ? 25 : 0); };
+    while (l.length) { l.sort((a, b) => cost(a) - cost(b)); const j = l.shift(); seq.push(j); at = this.whereTo(j) || at; }
+    for (const j of seq) if (this.accept(j) && j.hot) j.hotTo += 0.5; // (it's as hot as it was when she went out of the door)
+    if (seq.length) this.told.packed ||= day;
+  }
   /** Out of the bag and back on the table. */
   unpack(job) { job.state = 'table'; delete job.ord; }
 
@@ -128,7 +140,7 @@ export class Courier {
     if (made) return;
     if (this.game.campaign?.S.upto === 1 && day === 1) return this._first();
     const r = makeRng(day * 7919 + 13), cs = this.game.citizens.filter((c) => !c.stopped); if (cs.length < 2) return;
-    const used = this._sack(day, r, cs);
+    const used = this._sack(day, r, cs); if (day >= 6) this._ready(day);
     // and somebody in the open with something in their hand; whoever has something the courier needs, and doesn't trust her yet, first
     const wary = this.game.quest?.wary?.() || [], one = wary.length ? wary[day % wary.length] : null, n = day < 4 ? 2 : 1 + (day % 2);
     for (let k = 0, tries = 0; k < n && tries < 40; tries++) {

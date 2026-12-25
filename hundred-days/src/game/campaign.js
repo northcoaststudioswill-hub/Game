@@ -599,7 +599,7 @@ export class Campaign {
     if (day === 100) { this._lastParcel(told.slice(-2)); return; }
     if (!D && !pass) { if (told.length) G.toast(told[told.length - 1]); return; }
     const span = pass?.from ? (pass.from === pass.to ? `Day ${pass.from}` : `Days ${pass.from} to ${pass.to}`) : '';
-    const html = [...(pass || told.length ? [`<p>${span ? `<small>${span}</small><br>` : ''}${[...(pass?.lines || []), ...told].join('<br>')}</p>`] : []), ...(D?.dawn ? [`<p>${val(D.dawn, S, this)}</p>`] : [])].join('');
+    const html = [...(pass || told.length ? [`<p>${span ? `<small>${span}</small><br>` : ''}${[...(pass?.lines || []), ...told].join('<br>')}</p>`] : []), ...(D?.dawn ? [`<p>${val(D.dawn, S, this)}</p>`] : []), ...(day >= 6 && G.courier.told.packed === day ? ['<p>The bag’s by the door. You’ve taken to packing it before you’re properly awake: whatever’s due, nearest first. The odd things you leave on the table, to look at.</p>'] : [])].join('');
     if (html) this._card([`Day ${day}`, `${ROMAN[ch.n]}. ${ch.name}`, html, 'Get up']);
   }
   /** The hundredth morning: a parcel for the courier. */

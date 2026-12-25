@@ -55,7 +55,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 9 (C.4)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const SECONDS_PER_HOUR = 14; // evenings; by daylight 12. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
+const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 12 : day === 50 || day === 100 ? 14 : 11); // Lantern Night and the last one take their time. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 18.8;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
@@ -842,7 +842,7 @@ function tick(now) {
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
   const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
-  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / (G.hour > 6 && G.hour < 17.5 ? 12 : SECONDS_PER_HOUR) * (G.strands?.kept && fast < 2 ? 0.5 : 1); // (half a minute of somebody else's business isn't half the afternoon)
+  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / hourSecs(G.day, G.hour) * (G.strands?.kept && fast < 2 ? 0.5 : 1); // (half a minute of somebody else's business isn't half the afternoon)
   if (!paused) {
     G.hour += gameDt;
     if (G.hour >= 24) {
