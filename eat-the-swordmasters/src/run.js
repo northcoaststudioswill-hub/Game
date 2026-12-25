@@ -113,9 +113,12 @@ export function offers(rnd, run) {
   while (o.length < 3 && r.length) o.push(r.splice((rnd() * r.length) | 0, 1)[0]);
   // after a first ending the last way is usually somewhere you have not been this hunt
   const s = run.after && !shy.includes('special') ? Object.keys(SPECIAL).filter((k) => !(run.spec || []).includes(k)) : [];
-  if (s.length && rnd() < 0.8) o[2] = s[(rnd() * s.length) | 0];
+  // and one that nobody has ever opened goes before the others (run.pacenew: ways on you have never taken, which main.js keeps)
+  const s1 = s.filter((k) => (run.pacenew || []).includes(k)),
+    s2 = s1.length ? s1 : s;
+  if (s.length && (s1.length || rnd() < 0.8)) o[2] = s2[(rnd() * s2.length) | 0];
   // a door that is shut keeps what is behind it to itself. The first is always open
-  if (run.first === 'special' && s.length && o.length > 2) o[2] = s[(rnd() * s.length) | 0];
+  if (run.first === 'special' && s.length && o.length > 2) o[2] = s2[(rnd() * s2.length) | 0];
   // and now and then a stop where nobody fights and something is decided
   const er = run.first !== o[1] && o.length > 1 ? errandDoor(rnd, run) : null;
   if (er) o[1] = er;

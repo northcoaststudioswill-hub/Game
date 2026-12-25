@@ -1430,6 +1430,7 @@ function doors() {
   mode = 'reward';
   sitDown();
   run.first = unfold.at('door');
+  run.pacenew = passing.unseen(run);
   run.shy = unfold.shy('elite', 'whet', 'shell', 'pool', 'stranger', 'special');
   const o = run.upper ? upper.offers() : offers(Math.random, run);
   if (o.length < 2) {

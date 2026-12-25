@@ -4,6 +4,8 @@ import * as Pc from './pacefolk.js';
 import { MASTERS } from './data.js';
 import { RIGS } from './rigs.js';
 import { put } from './wideground.js';
+import { DOORS } from './run.js';
+import { known } from './strangers.js';
 const $ = (id) => document.getElementById(id);
 // a house, a little way out. What it says is by how many days running you have looked at it
 const HOUSE = [
@@ -42,6 +44,17 @@ export class Passing {
   began(run) {
     run.paceq = Pc.plan(Math.random, this.c.led(), this.c.homes());
     this.said = [];
+  }
+  // ways on you have never taken, and people on the stair you have never met. They go first (run.js, widerun.js, strangers.js)
+  unseen(run) {
+    const d = this.c.led().deeds || {},
+      no = (k) => !d[k] && !(run.deeds || {})[k];
+    return [
+      ...Object.keys(DOORS).filter((k) => no('door_' + k)),
+      ...known({ ...run, met: [] })
+        .map((s) => 'met_' + s.id)
+        .filter(no),
+    ];
   }
   // somebody is in the master’s place who ought not to be. True: that is what this fight is, for now
   seat() {

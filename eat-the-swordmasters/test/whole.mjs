@@ -53,6 +53,7 @@ function live(cfg) {
       left: {},
       menus: {},
       old: 0,
+      told: {},
       by: {}, // where the reading goes: for each panel how often, how long, and how many words, and the same before the first ending
       said: {},
     };
@@ -148,8 +149,13 @@ function live(cfg) {
     for (const k in (l.pacemet || {}).saw || {}) note('glimpsed', k);
     for (const k in (l.ship || {}).marks || {}) note('mark', k);
     for (const k in (l.grow || {}).open || {}) note('opened', k);
-    for (const k in l.deeds || {})
-      if (/^(fuse_|duet_|met_|door_|fork_)/.test(k)) note(k.split('_')[0], k.split('_').slice(1).join('_'));
+    // as it happens, and (told) when it is written down for good, at the end of the hunt, which is all that used to be looked at
+    for (const D of [(r && r.deeds) || {}, l.deeds || {}])
+      for (const k in D)
+        if (/^(fuse_|duet_|met_|door_|fork_)/.test(k)) {
+          note(k.split('_')[0], k.split('_').slice(1).join('_'));
+          if (D === l.deeds) L.told[k] ??= Math.round(L.T);
+        }
     if (l.kid && l.kid.st) note('student', l.kid.st + (l.kid.st === 'here' ? l.kid.age : ''));
     if (l.tide && l.tide.best) note('tide', l.tide.best);
     if (r && r.below) note('under the step', r.level);
@@ -467,7 +473,7 @@ for (const { skill, n, L, miss } of lives) {
 const LATE = ['horse', 'pen', 'house', 'clay', 'clock', 'grower', 'onion', 'joiner'],
   H2 = Math.min(2, HOURS) * 3600;
 console.log(
-  '\n          first ending  late ones by then     by two hours          longest with nothing new   reading    (as it was counted before)  other endings',
+  '\n          first ending  late ones by then     by two hours          longest with nothing new   reading    (each as it was counted before)  other endings',
 );
 for (const { skill, n, L } of lives) {
   const e1 = Math.min(...Object.values(L.ends), 1e9),
@@ -475,8 +481,10 @@ for (const { skill, n, L } of lives) {
     who = (t, kind) => LATE.filter((k) => (L.first[kind + ': ' + k] || { T: 1e9 }).T <= t),
     say = (t) => `${who(t, 'master met').length} fought, ${LATE.filter((k) => who(t, 'glimpsed').includes(k) && !who(t, 'master met').includes(k)).length} seen`,
     T = [0, ...F.filter(([k]) => !/^(used|door seen|panel)/.test(k)).map(([, v]) => v.T).filter((t) => t < H2).sort((a, b) => a - b), Math.min(L.T, H2)],
-    g = T.slice(1).map((t, i) => t - T[i]).sort((a, b) => b - a);
-  console.log(`${(skill + ' ' + n).padEnd(9)} ${(e1 < 1e9 ? hm(e1) : 'none').padEnd(13)} ${say(Math.min(e1, H2)).padEnd(21)} ${say(H2).padEnd(21)} ${g.slice(0, 3).map((q) => (q / 60).toFixed(1)).join(', ').padEnd(26)} ${pc(L.read, L.T).padEnd(10)} ${pc(L.old, L.T - L.read + L.old).padEnd(27)} ${Object.entries(L.ends).filter(([, t]) => t > e1).map(([k, t]) => k + ' ' + hm(t)).join(', ')}`);
+    g = T.slice(1).map((t, i) => t - T[i]).sort((a, b) => b - a),
+    T0 = [0, ...F.filter(([k]) => !/^(used|door seen|panel|fuse|duet|met|door|fork)/.test(k)).map(([, v]) => v.T), ...Object.values(L.told)].filter((t) => t < H2).sort((a, b) => a - b).concat(Math.min(L.T, H2)),
+    g0 = Math.max(...T0.slice(1).map((t, i) => t - T0[i]));
+  console.log(`${(skill + ' ' + n).padEnd(9)} ${(e1 < 1e9 ? hm(e1) : 'none').padEnd(13)} ${say(Math.min(e1, H2)).padEnd(21)} ${say(H2).padEnd(21)} ${(g.slice(0, 3).map((q) => (q / 60).toFixed(1)).join(', ') + ' (' + (g0 / 60).toFixed(1) + ')').padEnd(26)} ${pc(L.read, L.T).padEnd(10)} ${pc(L.old, L.T - L.read + L.old).padEnd(27)} ${Object.entries(L.ends).filter(([, t]) => t > e1).map(([k, t]) => k + ' ' + hm(t)).join(', ')}`);
 } // prettier-ignore
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(lives));
 if (errs.length) console.log('ERRORS', [...new Set(errs)].slice(0, 6));
