@@ -553,7 +553,7 @@ export function roadScreen(m, co) {
       return n.kind === 'start' ? 'Along' : n.name;
     },
     sub: () => co.line(),
-    leaf: 'slim',
+    leaf: () => (innerWidth < innerHeight * 0.9 ? 'half' : 'slim'), // on a phone held up, the ways are what a thumb is after
     hold: 1,
     esc: 'Pause',
     field: () => ({ spit: 'sea', ring: 'gold', bank: 'rose' })[J().order[clamp(R.node(J()).leg, 0, 2)]] || 'sea',

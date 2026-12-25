@@ -2,7 +2,7 @@
 // (`road`, in menucoast.js), and the page after the very last floor of all (`upage`). Whoever knows what they say opens them (shore.js, depths.js, coast.js,
 // upperplay.js); this knows how they look. Being Pell's pages are in pellplay.js, and the ring's in ringui.js. What they are made of is menulast.css.
 import * as THREE from 'three';
-import { el } from './menu.js';
+import { el, $ } from './menu.js';
 import { svg, face, mark, cap } from './menuheld.js';
 import { floors, towerView } from './menustair.js';
 import { tower, TALL } from './menutower.js';
@@ -32,6 +32,7 @@ export class Last {
     return {
       name: 'You were half way up',
       leaf: 'slim',
+      esc: 'Not yet',
       field: (t, a) => (a.at === 'raft' ? 'weir' : 'sea'),
       back: () => (m.top.arg.back(), true),
       out: () => this.places.out(),
@@ -206,6 +207,7 @@ export class Last {
     const m = this.m,
       x = this.H.x;
     let strip = null;
+    const said = el('p', 'lastcap'); // who that is, as you go by
     // the whole stair, from one end of it to the other, with whoever you met standing where you met them. Nothing waits for it
     const view = (k, t, a) => ({
       key: 'end' + a.id, h: 9.4, wide: 10, low: 3.4, bare: 1, yaw: 0, wait: 0,
@@ -225,6 +227,7 @@ export class Last {
           T = tower(g, F, { home: D0.home, blade: x.sim().p.blade, you: a.id === 'bottom' ? null : `${top.key}.${top.n}`, level: () => y }),
           stars = new THREE.Group(),
           skies = ['sea', 'sea', 'sun', 'dusk', 'weir', 'night', 'dusk', 'rose', 'gold'];
+        $('mn-win').append(said);
         let y = F[L[0]].y, at = -1, wait = 0, me = null, mt = 0;
         if (a.id === 'bottom') {
           me = new Squid(g, { size: 0.62 });
@@ -247,6 +250,7 @@ export class Last {
               T.set(L[at]);
               wait = f.flat ? 1.2 : 1.9;
               stand.field(skies[L[at]] || 'gold');
+              said.textContent = f.seats[0] ? `${MASTERS[f.seats[0]].name}. ${f.who.length ? 'Let go' : 'Eaten'}` : f.name;
               if (strip) strip.querySelectorAll('g').forEach((q, i) => q.classList.toggle('on', i === f.key));
             }
             y = still ? F[L[at]].y : damp(y, F[L[at]].y, 2.6, dt);
@@ -269,6 +273,7 @@ export class Last {
     return {
       name: (a) => a.name,
       sub: (t, a) => a.sub,
+      out: () => said.remove(),
       field: 'sea',
       hold: 1,
       esc: 'Go down',

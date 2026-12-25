@@ -275,7 +275,7 @@ export class PellPlay {
     const m = this.c.menu();
     this.add();
     if (m.on && m.top.id === 'plcamp') m.draw();
-    else m.open('plcamp');
+    else (this.c.mode('reward'), m.open('plcamp'));
     this.c.say([T.CAMP.title, this.home.line].join('. '));
   }
   // the pages at home. Once

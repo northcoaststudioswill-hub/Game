@@ -233,7 +233,7 @@ const SCENES = {
     __ets.coast.pick0 = {};
     __ets.shore.up('road', 1);
     go(90);
-    for (let i = 0; i < 20 && __ets.panel !== 'road'; i++) ($('#card-b').click(), go(12));
+    for (let i = 0; i < 20 && __ets.at !== 'road'; i++) ($('#card-b').click(), go(12));
     go(90);
   },
   '11-the-abbey': () => fight(1, 3, ['reed'], ['reed', 'abbot', 'thread', 'moth', 'first'], ['barbs', 'husk', 'eye']),

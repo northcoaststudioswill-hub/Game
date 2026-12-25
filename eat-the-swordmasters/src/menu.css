@@ -201,6 +201,7 @@ body[data-big]
   font:
     400 21px/1.15 Dela,
     Impact;
+  text-wrap: balance;
   margin-top: 8px;
 }
 #mn-b p {

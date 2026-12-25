@@ -220,7 +220,7 @@
   color: var(--cream);
 }
 /* what they are showing you, under them */
-#setcap {
+:is(#setcap, .lastcap) {
   position: absolute;
   left: calc(63vw / var(--ts, 1));
   right: calc(2vw / var(--ts, 1));
@@ -556,7 +556,7 @@
   height: 84px;
 }
 @media (max-aspect-ratio: 9/10) {
-  #setcap {
+  :is(#setcap, .lastcap) {
     left: 0;
     right: 0;
     bottom: auto;
@@ -648,7 +648,7 @@
   }
 }
 @media (max-height: 480px) {
-  #setcap {
+  :is(#setcap, .lastcap) {
     bottom: 46px;
     font-size: 15px;
     padding: 5px 12px 6px;

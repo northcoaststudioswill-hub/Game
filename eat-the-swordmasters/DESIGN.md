@@ -140,8 +140,8 @@ from before never loses what it had. To add a feature:
 
 ## Panels and bodies
 
-- `src/ui.css` comes last and wins. A new panel is a `.panel` holding `.in` or `.sheet`, with `.pick`, `.opt` or `.big` to choose from, one `.btn`
-  for what you most likely want and `.btn.alt` for the rest. Leave sizes, edges, shadows and focus to it. No inline colours on buttons.
+- A page is a screen in the menus (below), not a panel. The few panels there are left show the game behind them: `.pick`, `.opt` or `.big` to choose from, and one `.btn`.
+  No inline colours on buttons.
 - Any `Squid` is slime. `you.goo.shove(x, y, z)` pushes the soft part, `goo.string(A, B)` ties a string between two moving places,
   `goo.swallow(shape, colour, size)` puts something in it. What the head wears follows the head by itself.
 - On a dark floor marks have a pale edge. After changing any floor or body colour run `node test/colour.mjs`.
@@ -190,6 +190,11 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
     stood as you set out. A new sort of ending calls `heldUI.end({ title, facts, lines, found, then })`.
   - The map of the stair is read out of what is kept already: `run.heldway` (what was in each room) and `deeds.heldfell_<floor>_<room>` (where you fell; 9 is under the step).
     A new floor wants a line in `SET` in `menutower.js`, so that you would know it from the other end of the beach.
+- The rest of them: `shask` (a hunt that is waiting; open it with `{ at, opts, back }`), `tides`, `pack`, `road`, `upage` in `menulast.js` and `menucoast.js`; `rg`, `bk`, `rt` in `ringui.js`;
+  `plcamp`, `plbook` in `pellplay.js`. They kept the names their panels had. A stop on the coast is `ON` and `MARK` in `menucoast.js` for a new stretch, and a sign from `MARKS` or `GLY` (`growui.js`).
+  What is chosen every time (a way along the coast, a course) is `menu.slab()`: one press, nothing cut, taken at once. `tower()` can be looked at from any height (`level`): the tide and the last page use it.
+- What is not a page is only cut from the same paper, where it was and as big as it was: `came`, `fuse`, `cards`, `reward`, `doors`, `meet`, `choice` (panels in `index.html`), and talk, plates and the tip. Their looks are in `menulast.css` and `menuset.css`.
+- A page with little on it is `slim`, so that the picture has the room and not the paper.
 - `panel` is 'menu' for all of them, and `__ets.at` is which one it is. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place

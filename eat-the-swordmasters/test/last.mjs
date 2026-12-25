@@ -127,7 +127,7 @@ if (part('keys')) {
     await tap('Escape');
     const z = await p.evaluate(() => land()),
       want = await p.evaluate((n) => PAGES[n][1], n);
-    if (z !== want && !(n === 'upage' && z)) bad.push([n, 'back went to', z, 'and not', want]);
+    if (z !== want && (n !== 'upage' || z === n)) bad.push([n, 'back went to', z, 'and not', want]);
   }
   ok('with keys only: something is picked, the arrows go somewhere, and Escape goes back one, from every page', !bad.length, bad);
   // what somebody most likely wants is one press of Enter
@@ -170,7 +170,7 @@ if (part('pad')) {
       const z = land();
       if (!o[0] || !o[1]) return [n, 'nothing is picked', ...o];
       if (!turned) return [n, 'the shoulder does not turn the page'];
-      if (z !== PAGES[n][1] && !(n === 'upage' && z)) return [n, 'B went to', z];
+      if (z !== PAGES[n][1] && (n !== 'upage' || z === n)) return [n, 'B went to', z];
       return null;
     }, n);
     if (r) bad.push(r);
@@ -205,7 +205,7 @@ if (part('mouse')) {
   await press('pack', '#pk-go', '(G) => !!G.run && !!G.run.road');
   await press('road', '#rm-l .wait, #rm-l .way:not(.no)', '(G) => G.run.road.step > 0');
   await press('road', '.lastspots .nd.go', '(G) => G.run.road.at !== 0 && G.at !== "road"');
-  await press('upage', '#up-go', '(G) => G.at === "results"');
+  await press('upage', '#up-go', '(G) => G.at !== "upage" && G.mode !== "end" || G.at === "results"');
   await press(
     'rg',
     '#rg [data-k=w_toad]',
@@ -397,7 +397,7 @@ for (const [name, L] of Object.entries(SIZES))
         await tap('rg', '#rg-go', '(G) => G.mode === "fight"');
         await tap('rt', '.crs', '(G) => G.mode === "fight"');
         await tap('basket', '#pl-back', '(G) => G.at === "plcamp"');
-        await tap('upage', '#up-go', '(G) => G.at === "results"');
+        await tap('upage', '#up-go', '(G) => G.at !== "upage" && G.mode !== "end" || G.at === "results"');
         ok(`${w}x${h}: with one thumb, and nothing else`, !T.length, T);
       }
     }

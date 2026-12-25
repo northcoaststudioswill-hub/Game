@@ -1385,7 +1385,7 @@ gl_FragColor=vec4(q,1.);}`,
       this.focus.set((w.x * 0.65 + p.x * 0.35) * 0.92, 0.8, w.z * 0.7 + p.z * 0.3);
     }
     if (s && s.low) this.kept.frame(this.focus, this.tall, this.lean);
-    const k = this.lean * (s && s.low ? 0.56 : this.tall ? 0.46 : 0.42),
+    const k = this.lean * (s && s.low ? (this.tall ? 0.72 : 0.56) : this.tall ? 0.46 : 0.42),
       f = this.focus || v.l,
       base = V(lerp(this.at.x, cx, wide), 0, v.l.z + lerp(this.at.z, cz, wide)),
       l = V().lerpVectors(base, f, min(1, this.lean * 0.86)),

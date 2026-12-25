@@ -10,7 +10,7 @@ import { PAPERS, BORDERS, SHAPES, copyText, copyPicture } from './album.js';
 import { nameOf } from './ringside.js';
 import { GLY } from './growui.js';
 import { Places } from './frontplaces.js';
-import { them } from './menuheld.js';
+import { them, face } from './menuheld.js';
 const NS = 'http://www.w3.org/2000/svg',
   $ = (id) => document.getElementById(id),
   hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0'),
@@ -119,7 +119,7 @@ export class Panels {
     m.add('rg', {
       name: 'The ring',
       tabs: () => [['duel', 'Duel'], ['trials', 'Trials'], ['table', 'The long table'], ['two', 'Two people']].filter(([k]) => k === 'duel' || this.R.has(k)).map(([id, name]) => ({ id, name })),
-      field: 'sun', out, view: (k, tab) => this['view_' + tab](k),
+      field: 'sun', leaf: (tab) => (tab === 'table' ? 'slim' : 'half'), out, view: (k, tab) => this['view_' + tab](k),
       body: page('rg', (b, tab) => {
         this.tab = tab;
         this.R.via = tab === 'table' ? 'longtable' : 'ring';
@@ -371,7 +371,7 @@ export class Panels {
         count = cd.foes.length,
         who = M.length ? M.map(nameOf).join(' and ') : [...new Set(flat.map((k) => (ENEMIES[k.split(/[:^]/)[0]] || { name: 'Something' }).name))].join(', '), // prettier-ignore
         b = this.m.slab(
-          'c' + i, icon(M[0] || 'hat'), who,
+          'c' + i, M[0] ? icon(M[0]) : face(flat[0].split(/[:^]/)[0]), who,
           [
             !M.length || !isMaster(n) ? (count === 1 ? 'All at once.' : `In ${['', 'one', 'two', 'three', 'four'][count]} lots${flat.some((k) => /:/.test(k)) ? ', and one of them wears a crown' : ''}.`) : null,
             o.id !== 'none' && what('odd', o.once ? 'This course' : 'From now on', o.name, o.desc),
@@ -390,8 +390,8 @@ export class Panels {
     const v = this.places.view('table'),
       cd = T.cards[k && k[0] === 'c' ? +k[1] : 0] || T.cards[0],
       L = [...new Set(cd.foes.flat().map((q) => q.split(/[:^]/)[0]))].filter((q) => RIGS[q]).slice(0, 3);
-    v.set.with(L.map((q, i) => [q, ...[[2.9, -0.9, -0.95], [-1.4, -2.6, 0.7], [3.1, -3.4, -0.8]][i]]), this.m.stand.scene); // prettier-ignore
-    return { ...v, blade: T.p.blade, wide: 6.6, key: 'table' + T.p.blade };
+    v.set.with(L.map((q, i) => [q, ...[[1.9, 0.9, -1.1], [-1.5, -2.4, 0.7], [2.6, -2.2, -0.9]][i]]), this.m.stand.scene); // prettier-ignore
+    return { ...v, blade: T.p.blade, wide: 5.4, key: 'table' + T.p.blade };
   }
   // ------------------------------------------------------------ how it went
   // the page is the same one a hunt gets (menuover.js), with whoever is left standing in the clear part of it

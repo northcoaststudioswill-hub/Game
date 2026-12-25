@@ -415,7 +415,7 @@ export class Home {
   frame(f, tall) {
     const p = this.sim().p,
       w = this.panel();
-    if (tall) f.set(p.x * 0.7, 0.4, p.z + (w === 'came' ? 13 : 4.4));
+    if (tall) f.set(p.x * 0.7, 0.4, p.z + (w === 'came' ? 8 : 4.4));
     else f.set(p.x - (w === 'came' ? 2.3 : 0), 0.7, p.z + (w === 'came' ? 0.2 : 0)); // you are where there is no paper
   }
   // ------------------------------------------------------------ the rest of the shore

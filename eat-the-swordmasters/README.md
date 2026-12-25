@@ -23,7 +23,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/deeprigs.js`, `src/underworld.js`: bodies and places for all of that; `src/depths.js`: the glue between it and `main.js`
 - `src/road.js`, `src/roadsim.js`, `src/roadarts.js`: the coast, a second way to go after a first ending: its map, its odd ground and what fights on it, what you learn there (rules, no DOM)
 - `src/roaddata.js`, `src/roadtalk.js`, `src/roadwants.js`, `src/roadscore.js`: its tables, every word of it, what its people ask for, its music
-- `src/roadmap.js`, `src/roadlands.js`, `src/roadrigs.js`, `src/roadscenes.js`, `src/roadshore.js`: the drawn map, the places, the bodies, travelling and the ending, and what comes home. `src/coast.js` glues all of it to `main.js`
+- `src/roadlands.js`, `src/roadrigs.js`, `src/roadscenes.js`, `src/roadshore.js`: the places, the bodies, travelling and the ending, and what comes home. The map is `src/menucoast.js`. `src/coast.js` glues all of it to `main.js`
 - `src/upper.js`, `src/uppersim.js`, `src/upperarts.js`: above the chair, floors six to eight: rooms, seats and how it ends; its three kinds of ground and what lives on them; what you learn there (rules, no DOM)
 - `src/upperdata.js`, `src/uppertalk.js`: its people and its every word. `src/upperlands.js`, `src/upperrigs.js`, `src/upperfolk.js`, `src/upperscenes.js`, `src/uppershore.js`: places, masters, small people, the chair and the three ends, and what comes home. `src/upperplay.js` glues all of it to `main.js`
 - `src/payoff.js`, `src/grow.js`: the big moments (chains, breaks, jaws, last blows, how each master goes down) and what mutations look like on you
@@ -48,6 +48,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/menu.js`, `src/menu.css`, `src/menustand.js`: what every page is made of: the paper, the words you cut, and whoever is standing there. `DESIGN.md`, "Menus", says how to add one
 - `src/menularder*.js`: the larder: everybody and everything met, each blow slowed down, places, scenes, music. The top of `src/menularder.js` says which is which
 - `src/menuheld.js`, `src/menustair.js` (and `src/menutower.js`), `src/menushore.js`, `src/menuover.js`: stopping and yourself; the stair as a map; the shore's menu; falling, how it went, and endings
+- `src/menulast.js` (and `src/menulast.css`): a hunt that was half way up, how high the water is, packing for the coast, and the page after the very last floor; `src/menucoast.js`: the coast's map. The ring's pages are in `src/ringui.js` and Pell's in `src/pellplay.js`, on the same system
 - `src/menusets.js` with `src/menuopts.js`, `src/menupads.js`, `src/menuhow.js`, `src/menuyard.js`, `src/menumarks.js`, `src/menurecords.js`, `src/menucards.js`, `src/menubout.js`: options and buttons, how to play, the practice yard, marks, records, the cards in a hunt, and the small fights that show things
 - `src/ship.js`, `src/shipwords.js`: what is kept, marks, and the words of the front. The version, what is new and **the maker's name** (`MAKER`, empty) are at the top of the second
 - `src/shipmarks.js`: every mark and how it is earned, read from `deeds.js` and the ledger. To add one, add a line
@@ -107,6 +108,7 @@ Tests:
 - `node test/budget.mjs`: what a phone can afford, as limits: size, first picture, rubbish per frame, how often a pixel is painted, what a pause costs
 - `node test/colour.mjs`: how far apart you, foes, marks and floors are, for four kinds of eye
 - `node test/hit.mjs`: every sword on every body in the page, five ways to finish for each sword, every master going down, what is left on the floor and what it costs, how loud it is, and that the contest is worth nothing (`PART=duels`, `page`, `floor`, `sound`)
+- `node test/last.mjs` (`PART=keys|pad|mouse|thumb|sea|fits`): the pages in `menulast.js`, the coast's map, the ring's and Pell's: by every kind of hand, back from all of them, and at every size
 - `node test/kid.mjs`: two hundred whole lives of a student, every line, and bots who take it along. `lives 40`, `help 24` and `duel 24` print the tables
 - `node test/kidpage.mjs`: the same in the page: arriving, every moment and lesson, hunts together, six last duels, old and broken saves, phones
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
