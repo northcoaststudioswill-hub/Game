@@ -148,6 +148,12 @@ const inPage = function (cfg) {
   const strayed = new Map(); function wantsStray() { const r = A.strays?.cur; if (!r || G.fight.busy) return false; if (!strayed.has(G.day)) strayed.set(G.day, G.day === 1 || rnd() < MODE.rescue); return strayed.get(G.day); }
   /** Something grey, after somebody: get there first. */
   function* stray() { const t0 = now(), r = A.strays.cur; note('stray', `${r.kind} after ${r.c.name}, ${flat(r.pos, P.pos).toFixed(0)} m, ${r.left.toFixed(0)} s`); strayGo = true; yield* go(r.prey, { reach: 1.2, max: 40, calm: true, done: () => A.strays.cur !== r || G.fight.busy }); strayGo = false; yield* wait(1.2); const l = A.strays.S.log.at(-1); note('stray', `${l?.how} ${l?.kind || ''} in ${(now() - t0).toFixed(0)} s; ${G.fight.last ? `${G.fight.last.turns} of ${G.fight.last.from} turns left` : ''}`); return 'ok'; } let strayGo = false; void strayGo;
+  /** A letter on a house front: at the wall, jump, push, and down again. */
+  function* fetchDown(l) {
+    const r = yield* go(Object.assign(() => l.foot, { called: 'a letter on a wall' }), { reach: 0.9, max: 40 }); if (r !== 'ok') return r; const t0 = now(), yaw = l.yaw + Math.PI; let k = 0;
+    while (!l.got && now() - t0 < 14) { const dx = (l.pos.x - P.pos.x) * Math.cos(yaw) - (l.pos.z - P.pos.z) * Math.sin(yaw); steer(yaw + (MV.mode === 'scale' ? Math.max(-1, Math.min(1, dx * 1.2)) * (P.pos.y + 1.7 > l.pos.y - 0.4 ? 1.4 : 0.5) : Math.atan2(dx, 3.2) * 0.8)); set(7, 1); if (!MV.mode && P.pos.y < 0.3 && k++ % 50 === 12) { set(1, 1); yield* wait(0.1); set(1, 0); } if (P.state === 'free' && P.pos.y > 3 && !l.got) break; yield; }
+    note('blown', `${l.got ? 'got it' : 'not got'} in ${(now() - t0).toFixed(1)} s, ${P.pos.y.toFixed(1)} m up${l.got ? '' : `; ${MV.mode} at ${P.pos.toArray().map((v) => v.toFixed(1))}, it is at ${l.pos.toArray().map((v) => v.toFixed(1))}, holding ${MV.w?.h?.y.toFixed(1)} u ${MV.w?.u?.toFixed(1)}`}`); const t1 = now(); while (MV.mode === 'scale' && now() - t1 < 8) { steer(yaw + Math.PI); set(7, 0); yield; } rest(); yield* wait(0.5); return l.got ? 'ok' : 'fail';
+  }
   const rescued = new Map();
   function wantsRescue() { const c = A.rescue.cur?.c; if (!c) return false; const k = G.day + c.dna.id; if (!rescued.has(k)) rescued.set(k, rnd() < MODE.rescue || C.goal().beat === 'fall'); return rescued.get(k); }
 
@@ -336,6 +342,7 @@ const inPage = function (cfg) {
     if (b.scene && b.place) { const r = yield* use(C.spot(b.place).pos, b.label); if (r !== 'ok') return r; yield* scene(); if (C.away) yield* errandOf(b); yield* leave(); yield* settle(); return 'ok'; }
     const S = C.S;
     switch (b.id) {
+      case 'blown': { const l = A.blown.next; return l ? yield* fetchDown(l) : 'ok'; }
       case 'first': { if (A.strays.cur) return yield* stray(); yield* wait(0.5); return 'ok'; }
       case 'round': { const j = G.courier.carrying()[0]; return yield* (j ? deliver(j) : parcel()); }
       case 'table': return yield* sort();
@@ -629,6 +636,7 @@ const inPage = function (cfg) {
       if (nowOK && !(b.day !== G.day && !b.main)) {
         const t0 = now(); r = yield* T(b.main ? 'story' : 'evening', doBeat(b), b.id);
         if (!['ok', 'later', 'rescue', 'dialog', 'over'].includes(r)) { tries[b.id] = (tries[b.id] || 0) + 1; fail(b.id, r); }
+        if (r === 'ok' && A.blown && G.day > 1 && G.hour > 7 && G.hour < 19 && !A.owner && P.state === 'free' && P.energy > 0.4 && !C.upcoming().some((u) => u.h - G.hour < 1.5 && u.h > G.hour) && rnd() < { helpful: 0.5, average: 0.3, careless: 0.08 }[cfg.mode]) { const l = A.blown.next; if (l && flat(l.foot, P.pos) < 24) yield* T('tops', fetchDown(l)); }
         if (r === 'ok' || r === 'rescue' || r === 'dialog') continue;
         if (r !== 'later') continue;
       }

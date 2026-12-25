@@ -173,7 +173,7 @@ export class Mover {
     if (run) { const T = this.help === 'off' ? 0.12 : this.help === 'lots' ? 0.6 : 0.4; if (!this._barAhead(yaw) && this._barAhead(yaw, sp * T)) { const q = this.plan(yaw, sp, true); if (q && (q.r.on || (this.aloft && q.gap))) { this._launch(q); return true; } this.barQ = T + 0.05; return false; } }
     const near = run && this._barAhead(yaw); if (near && near.d < 3.2) { const plan = this.plan(yaw, sp, true); if (plan?.r.bar) { this._launch(plan); return true; } }
     const q = this._probe(yaw, run ? 1.25 : 0.85); if (q && this._over(q, yaw, sp, REACH)) return true;
-    { const f = this._front(yaw, run); if (f) return this._scaleOn(f); if (m > 0.5 && !this.aloft && this._frontAhead(yaw)) { this.frontQ = 0.9; return false; } }
+    { const f = this._front(yaw, run); if (f) return this._scaleOn(f); if (m > 0.5 && !this.aloft && this._frontAhead(yaw)) { this.frontQ = 2.4; return false; } }
     const edge = this.aloft ? this._edge(yaw, this.H.wait) : 9;
     // down the slates
     if (this.aloft && this.up > 2 && m > 0.3 && edge > 0.9) { const n = F.normal(p.x, p.z, p.y, _n); if (n.y < 0.88 && Math.cos(wrap(Math.atan2(n.x, n.z) - yaw)) > 0.55) return this._slideFrom(Math.atan2(n.x, n.z), Math.max(2, sp)); }

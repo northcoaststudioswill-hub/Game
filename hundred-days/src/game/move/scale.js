@@ -42,7 +42,7 @@ export const Scale = {
     while (open.length) { open.sort((a, b) => a.far - b.far); const t = open.shift(); for (const h of H) { if (h === t) continue; const dy = t.y - h.y, gap = Math.max(0, t.a - h.b, h.a - t.b); const c = dy >= 0.28 && dy <= far && gap < 0.9 ? 1 + Math.abs(dy - 1.45) * 0.3 + gap * 0.6 : Math.abs(dy) <= 0.95 && gap < 1.6 ? 1.7 + gap : dy < -0.28 && dy > -2.2 && gap < 0.8 ? 3 + gap : 0; if (c && t.far + c < h.far - 1e-6) { h.far = t.far + c; h.via = t; if (!open.includes(h)) open.push(h); } } }
   },
   /** Where her soles are, holding h at u. */
-  _hangs(f, h, u, out) { const d = Math.max(h.out, 0) + OFF + (h.roof ? 0.1 : 0), s = f.s; return out.set(s.x + f.tx * u + f.nx * d, h.y - HANG, s.z + f.tz * u + f.nz * d); },
+  _hangs(f, h, u, out) { const d = Math.max(h.out, 0) + OFF + (h.roof ? 0.1 : 0), s = f.s; return out.set(s.x + f.tx * u + f.nx * d, Math.max(h.y - HANG, f.y0), s.z + f.tz * u + f.nz * d); } , // (a low one: she stands to it)
 
   _scaleOn(c, from = 'leap') {
     const P = this.P, p = this.pos, d = p.distanceTo(this._hangs(c.f, c.h, c.u, _p)); this._enter('scale'); this.aloft = true; this.goal = null; this.walls = null; this.yaw = Math.atan2(-c.f.nx, -c.f.nz); this.stats.fronts = (this.stats.fronts || 0) + 1;
@@ -56,7 +56,7 @@ export const Scale = {
   _places(w, out, ground) {
     const { f, h, u } = w, s = f.s, p = this.pos, at = (o, v, y, d) => o.set(s.x + f.tx * v + f.nx * d, y, s.z + f.tz * v + f.nz * d); if (ground) { for (let i = 0; i < 4; i++) out[i].set(p.x, p.y + (i < 2 ? 1.5 : 0.1), p.z); return; }
     const m = Math.min(0.05, (h.b - h.a) / 4); at(out[0], clamp(u - HAND, h.a + m, h.b - m), h.y + 0.015, h.out - 0.05); at(out[1], clamp(u + HAND, h.a + m, h.b - m), h.y + 0.015, h.out - 0.05);
-    const y = h.y - HANG; for (const [i, dy, du] of [[2, w.odd ? 0.44 : 0.2, -0.13], [3, w.odd ? 0.2 : 0.44, 0.13]]) { let d = 0.05, Y = y + dy; for (const q of f.holds) if (q !== h && q.y > y - 0.02 && q.y < y + 0.62 && q.a < u + du && q.b > u + du && Math.abs(q.y - Y) < 0.3) { Y = q.y; d = Math.min(q.out - 0.06, h.out + 0.2); break; } at(out[i], u + du, Y + 0.02, Math.max(0.05, d)); }
+    const y = Math.max(h.y - HANG, f.y0 - 0.1); for (const [i, dy, du] of [[2, w.odd ? 0.44 : 0.2, -0.13], [3, w.odd ? 0.2 : 0.44, 0.13]]) { let d = 0.05, Y = y + dy; for (const q of f.holds) if (q !== h && q.y > y - 0.02 && q.y < y + 0.62 && q.a < u + du && q.b > u + du && Math.abs(q.y - Y) < 0.3) { Y = q.y; d = Math.min(q.out - 0.06, h.out + 0.2); break; } at(out[i], u + du, Y + 0.02, Math.max(0.05, d)); }
   },
   /** The next hold that way. a: along (-1..1), b: up (1) or down (-1) or neither. */
   _next(a, b, big) {
@@ -102,7 +102,7 @@ export const Scale = {
     if (w.still < 0.03 || (Math.abs(into) < 0.3 && Math.abs(side) < 0.3)) { w.drift = 0; return; }
     if (Math.abs(into) > 0.45 && Math.abs(into) > Math.abs(side) * 0.6) {
       const c = this._next(Math.abs(side) > 0.35 ? side : 0, Math.sign(into), false); if (c && (into > 0 || c.h.y - HANG > this.F.base(p.x, p.z) - 0.25)) { this._go(c, input.run ? 0.86 : 1); return; }
-      if (into < 0) { const g = this.F.floor(p.x + f.nx * 0.25, p.z + f.nz * 0.25, p.y); if (p.y - g < 2.7) { this._letDown(); return; } }
+      if (into < 0) { const g = this.F.floor(p.x + f.nx * 0.25, p.z + f.nz * 0.25, p.y); if (p.y - g < 2.7) { this._offFront(); return; } }
       if (into > 0 && w.drift) this._shimmy(w.drift, dt); return;
     }
     if (Math.abs(side) > 0.35 && !this._shimmy(Math.sign(side), dt)) { const c = this._next(Math.sign(side), 0, false); if (c) this._go(c, 1); }
@@ -113,7 +113,12 @@ export const Scale = {
   _over1() {
     const w = this.w, f = w.f, p = this.pos, h = w.h, d = Math.max(0.2, Math.max(h.out, 0) + OFF + 0.1 - h.out), x = p.x - f.nx * (d + 0.45), z = p.z - f.nz * (d + 0.45), top = this.F.floor(x, z, h.y + 0.3); this.did('up'); this._up(p.x, p.z, p.y, this.yaw, d, h.down ? h.y : top, h.y, 2.6, true); if (h.down) { const a = this.act; a.then = () => { this.aloft = true; p.y = h.y; this._launch({ yaw: this.yaw, v: 1.7, vy: 0.9, quiet: true }); }; }
   },
-  _letDown() { const w = this.w; this._launch({ yaw: this.yaw, v: 0, vy: 0.4, quiet: true, clip: 'drop' }); this.v.set(w.f.nx * 0.9, 0, w.f.nz * 0.9); this.noFront = 0.5; this.did('drop'); },
+  _offFront() { const w = this.w; this._launch({ yaw: this.yaw, v: 0, vy: 0.4, quiet: true, clip: 'drop' }); this.v.set(w.f.nx * 0.9, 0, w.f.nz * 0.9); this.noFront = 0.5; this.did('drop'); },
+  /** Hanging from the edge of a roof, and wanting to go on down: whatever there is on the front below it. */
+  _downFront(x, z, y) {
+    const c = this.W.frontsAt?.(x)?.at(x, z, y - 0.6, 1.3); if (!c || Math.sin(this.yaw) * c.f.nx + Math.cos(this.yaw) * c.f.nz > -0.8) return false; let b = null, bs = 9; for (const h of c.f.holds) { const dy = h.y - y; if (dy > -0.35 || dy < -2.7) continue; const v = this._along1(h, c.u), s = Math.abs(dy + 1.3) + Math.abs(v - c.u); if (Math.abs(v - c.u) < 1.35 && s < bs) { bs = s; b = { f: c.f, h, u: v }; } }
+    if (!b || b.h.y - HANG < this.F.base(x, z) - 0.2) return false; return this._scaleOn(b, 'air');
+  },
   /** In the air, by a house front, and meaning it. */
   _scaleCatch(ny) {
     if (this.airT < 0.12 || this.noFront > 0 || this.vy < -9.5) return false; const p = this.pos, c = this.W.frontsAt?.(p.x)?.at(p.x, p.z, ny, 0.8 + (this.help === 'lots' ? 0.3 : 0)); if (!c) return false; const { f } = c, v = Math.hypot(this.v.x, this.v.z), in_ = v > 0.8 ? -(this.v.x * f.nx + this.v.z * f.nz) / v : 0, push = this._st.m > 0.3 ? -(Math.sin(this._st.yaw) * f.nx + Math.cos(this._st.yaw) * f.nz) : 0;

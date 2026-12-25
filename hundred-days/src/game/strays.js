@@ -126,7 +126,7 @@ export class Strays {
     });
   }
   _won(c, r) {
-    const G = this.G, S = this.S; S.n++; S.log.push({ day: G.day, who: KEY_OF[c.dna.id], how: 'won', kind: r.kind }); G.bond(c, 5, 'still'); G.remember(c, { kind: 'surge' }); G.fight.extra = this.days; const n = first(c), k = S.n % 3;
+    const G = this.G, S = this.S; S.n++; S.log.push({ day: G.day, who: KEY_OF[c.dna.id], how: 'won', kind: r.kind }); G.bond(c, 5, 'still'); G.remember(c, { kind: 'surge' }); const n = first(c), k = S.n % 3;
     if (this.opening) { S.first = true; G.toast(`It comes apart like wet paper. There’s nobody in it. There’s only the coats.`); return; }
     if (!k) { G.quest.bonus += 1; G.rumble(0.6, 0.5, 500); G.toast(`<b>That’s a day back.</b> Three of them had about that much in them, and it has gone where it came from. You’ve another turn in your own spring, too.`, { urgent: true }); G.sound.bell?.(1); }
     else G.toast(`${n}: ${AFTER[(S.n + G.day) % AFTER.length]} <i>${k === 1 ? 'Two more like that would make a day.' : 'One more like that would make a day.'}</i>`);
@@ -148,6 +148,6 @@ export class Strays {
   cancel() { const r = this.cur; if (r) { this._end(); r.c.busy = false; r.c.body.overlay(null, 0.2); r.c._release(); } }
   newDay() { this.quiet = 4; }
   save() { return this.S; }
-  load(s) { this.S = { ...this._fresh(), ...(s || {}) }; if (this.G.fight) this.G.fight.extra = this.days; }
-  reset() { this.S = this._fresh(); this.tries = 0; if (this.G.fight) this.G.fight.extra = 0; }
+  load(s) { this.S = { ...this._fresh(), ...(s || {}) }; }
+  reset() { this.S = this._fresh(); this.tries = 0; }
 }

@@ -113,7 +113,12 @@ export const BEATS = [
     done: 'One parcel. It’s a start.',
   },
   {
-    id: 'steps', day: 1, main: true, knock: true, after: ['round'], who: 'rosamund', spot: 'home', hours: [17.5, 23], label: 'Are you looking for someone?', soon: 'the night watch comes round',
+    id: 'blown', day: 1, main: true, teach: true, after: ['round'], skip: (S, C) => !C.G.action.enabled || C.G.day > 1 || C.G.hour > 18 || !C.G.action.blown?.next,
+    short: 'Fetch the letter off the wall', goal: 'There’s a letter caught on the front of The Slack Spring, over the door. Run at the wall and jump, and keep pushing.',
+    pos: (S, C) => C.G.action.blown?.next?.pos, test: (S, C) => !C.G.action.blown || !!C.G.action.blown.S.first,
+  },
+  {
+    id: 'steps', day: 1, main: true, knock: true, after: ['blown'], who: 'rosamund', spot: 'home', hours: [17.5, 23], label: 'Are you looking for someone?', soon: 'the night watch comes round',
     short: 'Go home. Someone’s trying the doors', goal: 'It’s getting dark. Somebody’s going along Rookery Row, trying all the door handles. Go home, and see who.',
     scene: [
       ['rosamund', 'Only the handles. It’s what I do. Nine years, and tonight’s the first night they’ve all been unlocked.', 'All of them?'],

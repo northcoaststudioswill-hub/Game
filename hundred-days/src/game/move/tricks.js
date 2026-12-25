@@ -264,7 +264,7 @@ export const Tricks = {
     if (let_ && to < -0.45 && !this._aim(this.yaw + Math.PI, 3.7, 5 * this.k)) { this._letDown(); return; }
     if ((press || let_) && to < -0.45) { this._kick({ nx: -s, nz: -c, run: false, id: -1 }, st); return; }
     if (press || (let_ && Math.abs(side) < 0.6) || (w.up > 0.16 && !this.holding)) { if (this._stand(w.x + s * 0.75, w.z + c * 0.75, w.lip)) { this._up(p.x, p.z, p.y, this.yaw, w.out, F.floor(w.x + s * 0.75, w.z + c * 0.75, w.lip + 0.3), w.lip, 1.4, true); return; } if (press) { this._letDown(); return; } }
-    if (w.away > 0.22) this._letDown();
+    if (w.away > 0.22 && !this._downFront(w.x, w.z, w.lip)) this._letDown();
   },
   /** Let go, and look for the next thing down. */
   _letDown() { this.did('drop'); const y = this.pos.y; this.lipWas = this.w?.lip ?? 99; this._launch({ yaw: this.yaw, v: 0, vy: 0, quiet: true, clip: 'drop' }); this.peak = this.from = y; this.dropping = true; },

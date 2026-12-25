@@ -49,6 +49,8 @@ export class Fight {
     if (this._armed) this._wear();
   }
   get clips() { return FIGHT_CLIPS; }
+  /** Turns over the usual eight: strays seen off, letters fetched down. */
+  get extra() { const A = this.G.action; return (A?.strays?.days || 0) + (A?.blown?.turns || 0); }
   peek(arms) { return peek(this.G, arms); }
   get foeKinds() { return [...Object.keys(MIXES), ...Object.keys(KINDS), ...Object.keys(GREY), 'lamplighter']; }
   get kind() { return ASSIST[this.assist]; }
@@ -95,7 +97,7 @@ export class Fight {
     const list = this._list(o.foes); if (!list.length) { this._over('won'); return; }
     this.stats = { strikes: 0, hits: 0, blocks: 0, parries: 0, dodges: 0, spins: 0, whiffs: 0, lost: 0 }; this.time = 0; this.stop = 0; this.slowT = 0; this.holders = []; this.freeAt = 0; this.target = null; this.asking = null; this.lost = null; this.ended = null; this.fileR = undefined; this.fileN = 0; this.saidT = 0; this.goneT = 0; this.level = Math.max(...list.map((l) => l.level || 1));
     if (P.seat) { P.seat.occupant = null; P.seat = null; } G.wait?.stop?.(); P.state = 'fight'; P.move.reset(); P.env.surfaceY = 0; P.env.targets = {}; P.body.overlay(null, 0.1); if (!o.again) P.body.play('idle', { fade: 0.2 }); I.reset(); I.grip.put('back');
-    const cap = P.cap(G.reserveNow()); this.e0 = o.again ? this.e0 : P.energy; this.cap = cap; I.max = 8 + (this.extra || 0); I.turns = Math.max(5, Math.min(I.max, Math.round(I.max * (0.55 + 0.45 * this.e0 / Math.max(0.05, cap)) * 2) / 2)); /* (extra: strays.js) */ this.turns0 = I.turns; this.max0 = I.turns;
+    const cap = P.cap(G.reserveNow()); this.e0 = o.again ? this.e0 : P.energy; this.cap = cap; I.max = 8 + this.extra; I.turns = Math.max(5, Math.min(I.max, Math.round(I.max * (0.55 + 0.45 * this.e0 / Math.max(0.05, cap)) * 2) / 2)); /* (extra: strays.js) */ this.turns0 = I.turns; this.max0 = I.turns;
     // where
     const spot = o.place ? (o.place.isVector3 ? { pos: o.place } : typeof o.place === 'object' && 'x' in o.place ? { pos: V(o.place.x, 0, o.place.z) } : G.campaign?.spot?.(o.place)) : null, at = (spot?.pos || P.pos).clone(), big = list.some((l) => l.kind === 'lamplighter'), arena = this._room(at, big ? 7 : 4.2), far = Math.hypot(arena.x - P.pos.x, arena.z - P.pos.z) > 5 || P.pos.y - G.world.floor(P.pos.x, P.pos.z) > 0.4;
     if (o.again || far || big) await this._dark();
