@@ -1,0 +1,14 @@
+// node tools/look.mjs <Name> <level> <q> <sec> "x,y,z,tx,ty,tz" ["..."]   several pictures from one page load; "p:dx,dy,dz,tx,ty,tz" = relative to the player; "game" = game camera
+import { openGame } from './lib.mjs';
+const [name, level = 'mesas', q = 'low', sec = '0.2', ...cams] = process.argv.slice(2);
+const g = await openGame({ level, q, params: process.env.PARAMS || '' }); const err = await g.eval(() => G.errors.slice(0, 6)); if (err.length) console.log('ERR', err.join('\n').slice(0, 3000));
+if (await g.eval(() => !!G.game)) {
+  await g.run(+sec); let i = 0;
+  if (process.env.PRE) console.log('PRE', JSON.stringify(await g.eval(process.env.PRE)));
+  for (const c of cams.length ? cams : ['game']) {
+    if (c !== 'game') await g.eval(c => { const rel = c.startsWith('p:'), v = c.replace('p:', '').split(',').map(Number), o = rel ? G.player.pos : { x: 0, y: 0, z: 0 }; G.camera.position.set(v[0] + o.x, v[1] + o.y, v[2] + o.z); G.camera.lookAt(v[3] + o.x, v[4] + o.y, v[5] + o.z); G.camera.updateMatrixWorld(); }, c);
+    console.log(await g.shot(`${name}-${i++}`), JSON.stringify(await g.eval(() => G.art.info)));
+  }
+  console.log(JSON.stringify(await g.state()), (await g.eval(() => G.errors.slice(0, 4))).join('\n').slice(0, 2500));
+}
+await g.close();

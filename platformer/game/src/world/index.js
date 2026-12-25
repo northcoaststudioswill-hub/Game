@@ -1,9 +1,20 @@
-// STUB by Leader. Moss replaces this.
+// World (Moss): builds a level from levels/<id>.js with the kit, runs its movers, owns pickup and device spawners.
 import * as THREE from 'three';
+import { createKit } from './kit.js';
+import { registerProps, createPearls } from './props.js';
 export default function create(G) {
-  return { async build(id) {
-    const root = new THREE.Group(), colliders = []; const box = (x, y, z, w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), G.art.material(m)); o.position.set(x, y, z); root.add(o); colliders.push(o); };
-    box(0, -1, 0, 60, 2, 60, 'sand'); box(6, 1, -8, 5, 2, 5, 'coral_a'); box(12, 2, -14, 5, 4, 5, 'coral_b'); box(0, 2, -22, 8, 4, 8, 'rock'); root.updateMatrixWorld(true);
-    return { id, name: id, root, spawn: { pos: new THREE.Vector3(0, .1, 8), yaw: Math.PI }, killY: -20, mood: id, colliders, movers: [], entities: [], cameraZones: [] };
-  } };
+  const pearls = createPearls(G); registerProps(G, pearls); let level = null, t0 = 0;
+  return {
+    pearls,
+    async build(id) {
+      const mod = await import(`./levels/${id}.js`), K = createKit(G, mod.seed || 11), info = mod.default(K, G) || {};
+      K.bake(info.cell); const pos = info.spawn.pos.isVector3 ? info.spawn.pos.clone() : new THREE.Vector3(...info.spawn.pos);
+      return Object.assign({ id, name: id, killY: -30, mood: id, ceilingY: 90 }, info, { root: K.root, spawn: { pos, yaw: info.spawn.yaw || 0 }, colliders: K.colliders, movers: K.movers, entities: K.entities, cameraZones: K.cameraZones, pearls: K.pearls, updaters: K.updaters, obstacles: K.obstacles, kit: K });
+    },
+    levelStart(l) { level = l; t0 = G.time.t; pearls.load(l.pearls || []); G.game.stats.pearlsTotal = pearls.total; },
+    levelEnd() { level = null; pearls.clear(); },
+    get time() { return G.time.t - t0; },
+    step(dt) { if (!level) return; const t = G.time.t - t0; for (const u of level.updaters || []) u(t, dt); pearls.step(dt); },
+    frame(dt) { pearls.frame(dt); },
+  };
 }

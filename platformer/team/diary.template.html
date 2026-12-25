@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Making Skytide: the build diary</title>
+<meta name="claude:search" content="The build diary of Skytide, a 3D action platformer made by a team of seven AI agents in one evening. It shows the real messages the team sent each other in order, with pitches, arguments, audits, bugs and screenshots, and can be filtered by person or kind of message. Also: devlog, making-of, development log.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9f4ea,#06211f);--ink:light-dark(#0b2a29,#e4f6ef);--dim:light-dark(#3c6460,#94bdb5);--card:light-dark(#ffffff,#0d322f);--line:light-dark(#a9d9cb,#1d4a46);--deep:#07413d;--rope:light-dark(#d92a1a,#ff5a48);--brass:#f3c14b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+header{background:var(--deep);color:#eafbf4}
+.cover{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch;min-height:min(560px,80vh)}
+.cover>div{padding:clamp(24px,5vw,72px) clamp(16px,4vw,56px);display:flex;flex-direction:column;justify-content:center;gap:18px}
+.cover h1{font-size:clamp(36px,5vw,56px)}.cover p{margin:0;max-width:56ch;font-size:17px}
+[hidden]{display:none!important}.cover img{width:100%;height:100%;object-fit:cover;display:block;min-height:260px}
+.facts{display:flex;flex-wrap:wrap;gap:12px 28px}.facts b{display:block;font:800 30px/1 Gabarito,sans-serif;color:var(--brass)}
+.wrap{max-width:1180px;margin:auto;padding:0 clamp(16px,3vw,32px)}
+section{padding:48px 0}section>h2{font-size:32px;margin-bottom:20px}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 28px}
+.team>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}.team p{margin:2px 0 0;color:var(--dim)}
+.av{width:44px;height:44px;border-radius:50% 50% 46% 46%;display:grid;place-items:center;font:800 19px Gabarito,sans-serif;color:#fff}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:20px}
+figure{margin:0}figure img{width:100%;display:block;border-radius:10px;cursor:zoom-in}figcaption{padding-top:8px;color:var(--dim)}
+.audit{display:grid;gap:0;border-top:2px solid var(--line)}.audit>div{display:grid;grid-template-columns:110px 130px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}.audit .bad{color:var(--rope);font-weight:700}.audit .ok{font-weight:700}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:2px solid var(--line)}
+button,select,input{font:600 15px Figtree,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:22px;min-height:44px;padding:0 15px}
+input,select{font-size:16px}input{flex:1 1 150px;max-width:280px}button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--rope);outline-offset:2px}
+#log{position:relative;padding-left:58px}#log::before{content:"";position:absolute;left:20px;top:0;bottom:0;width:5px;border-radius:3px;background:var(--rope)}
+.chap{margin:44px 0 18px}.chap h3{font-size:26px}.chap p{margin:6px 0 0;max-width:68ch;color:var(--dim)}
+.m{position:relative;padding:10px 0 14px}.m .av{position:absolute;left:-58px;top:8px}
+.m .h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.m .h b{font-size:17px}.m .h span,.m .h a{color:var(--dim);font-size:14px}
+.m .t{max-width:78ch;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.m.key .t{background:var(--card);border-radius:4px 14px 14px;padding:12px 16px}.m img{max-width:min(560px,100%);border-radius:10px;margin-top:10px;display:block;cursor:zoom-in}
+.m:target .t{outline:3px solid var(--rope);outline-offset:4px;border-radius:6px}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh}dialog::backdrop{background:#031514e6}dialog img{max-width:96vw;max-height:92vh;display:block;border-radius:8px}
+.none{padding:30px 0;color:var(--dim)}footer{padding:30px 0 60px;color:var(--dim)}
+html{scroll-padding-top:130px}
+@media(max-width:760px){.cover{grid-template-columns:minmax(0,1fr)}.cover img{order:-1;max-height:44vh}.audit>div{grid-template-columns:70px minmax(0,1fr)}.audit>div>:last-child{grid-column:1/-1}.bar{position:static}#log{padding-left:50px}.m .av{left:-50px}#log::before{left:20px}html{scroll-padding-top:10px}}
+</style>
+</head>
+<body>
+<header><div class="cover"><div><h1>Making Skytide</h1><p id="sum"></p><div class="facts" id="facts"></div></div><img id="cover" alt="Skytide in play" hidden></div></header>
+<main class="wrap">
+<section><h2>The team</h2><div class="team" id="team"></div></section>
+<section id="galsec"><h2>How it changed</h2><div class="gal" id="gal"></div></section>
+<section id="audsec"><h2>Audits and who stayed</h2><div class="audit" id="aud"></div></section>
+<section><h2>Every message, in order</h2>
+<div class="bar" id="bar"></div><div id="log"></div></section>
+<footer id="foot"></footer>
+</main>
+<dialog id="dlg"><img alt=""></dialog>
+<script>{
+const D=/*DATA*/;
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const P=Object.assign({Leader:['#07413d','Director. Architecture, integration, audits, final call'],Juno:['#c2410c','Movement and camera'],Moss:['#3f7d20','Level design'],Vera:['#0e7490','World art and rendering'],Pip:['#b02a6b','Characters and effects'],Knox:['#6d3fb0','Combat, enemies and boss'],Echo:['#8a6100','Audio, HUD, menus and touch']},D.people||{});
+const col=n=>(P[n]||['#555'])[0],av=n=>`<span class="av" style="background:${col(n)}" aria-hidden="true">${esc(n[0])}</span>`;
+const time=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+$('sum').textContent=D.summary;
+const M=D.msgs,mins=Math.round((new Date(M.at(-1).t)-new Date(M[0].t))/6e4);
+$('facts').innerHTML=[[M.length,'messages'],[Object.keys(P).length,'teammates'],[Math.floor(mins/60)+' h '+mins%60+' m','from kickoff to last message'],...(D.facts||[])].map(([a,b])=>`<div><b>${esc(a)}</b>${esc(b)}</div>`).join('');
+if(D.cover){$('cover').src=D.cover;$('cover').hidden=false}
+$('team').innerHTML=Object.entries(P).map(([n,v])=>`<div>${av(n)}<div><b>${esc(n)}</b><p>${esc(v[1])}${v[2]?'. '+esc(v[2]):''}</p></div></div>`).join('');
+$('gal').innerHTML=D.gallery.map(g=>`<figure><img loading="lazy" src="${esc(g.img)}" alt="${esc(g.text)}"><figcaption>${esc(g.text)}</figcaption></figure>`).join('');$('galsec').hidden=!D.gallery.length;
+$('aud').innerHTML=D.audits.map(a=>`<div><span>${esc(a.when)}</span><b>${esc(a.who)}</b><span><span class="${a.ok?'ok':'bad'}">${esc(a.verdict)}</span> ${esc(a.text)}</span></div>`).join('');$('audsec').hidden=!D.audits.length;
+const types=[...new Set(M.map(m=>m.type))],F={who:'',type:'',q:''};
+$('bar').innerHTML=`<button data-w="" aria-pressed="true">Everyone</button>`+[...new Set(M.map(m=>m.from))].map(n=>`<button data-w="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join('')+`<select id="ty" aria-label="Kind of message"><option value="">All kinds</option>${types.map(t=>`<option>${esc(t)}</option>`).join('')}</select><input id="q" type="search" placeholder="Search messages" aria-label="Search messages">`;
+const draw=()=>{let h='',k=0,n=0;const ch=D.chapters;
+ for(const m of M){let c='';while(k<ch.length&&ch[k].from<=m.id){c+=`<div class="chap"><h3>${esc(ch[k].title)}</h3><p>${esc(ch[k].text)}</p></div>`;k++}
+  h+=c;if(F.who&&m.from!==F.who)continue;if(F.type&&m.type!==F.type)continue;if(F.q&&!(m.text+m.from+m.to).toLowerCase().includes(F.q))continue;n++;
+  h+=`<div class="m ${/decision|review|pitch|vote/.test(m.type)?'key':''}" id="m${m.id}">${av(m.from)}<div class="h"><b>${esc(m.from)}</b><span>to ${esc(m.to==='all'?'everyone':m.to.replaceAll(',',', '))}</span><span>${esc(m.type)}</span>${m.ref?`<a href="#m${m.ref}">answering message ${m.ref}</a>`:''}<span>${time(m.t)}</span></div><div class="t">${esc(m.text)}</div>${m.img?`<img loading="lazy" src="${esc(m.img)}" alt="Screenshot posted by ${esc(m.from)}">`:''}</div>`}
+ $('log').innerHTML=h+(n?'':'<p class="none">No messages match.</p>')};
+draw();
+$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;F.who=b.dataset.w;for(const x of $('bar').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);draw()});
+$('ty').onchange=e=>{F.type=e.target.value;draw()};$('q').oninput=e=>{F.q=e.target.value.toLowerCase();draw()};
+document.addEventListener('click',e=>{if(e.target.matches('figure img,.m img')){$('dlg').firstChild.src=e.target.src;$('dlg').showModal()}else if(e.target.closest('dialog'))$('dlg').close()});
+$('foot').textContent='Generated from the team message log. Last updated '+new Date(D.updated).toLocaleString()+'.';
+}</script>
+</body></html>

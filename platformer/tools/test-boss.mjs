@@ -1,0 +1,16 @@
+// node tools/test-boss.mjs [seconds] [shots]   A bot fights the Hermit through real inputs only. (Knox)
+import { openGame } from './lib.mjs';
+const g = await openGame({ level: 'hermit', q: 'low' }), max = +process.argv[2] || 150, god = process.argv[3] === 'god';
+await g.eval(god => { window.L = []; const t0 = G.time.t, say = (n, f) => G.events.on(n, e => L.push(`${(G.time.t - t0).toFixed(1)} ${n}${f ? ' ' + f(e) : ''}`));
+  say('boss:start'); say('boss:phase', e => e.phase); say('boss:hit', e => e.by + ' ' + (e.hits || '')); say('boss:step', e => e.step); say('boss:stagger'); say('boss:die'); say('boss:finale', e => e.step); say('boss:swing', e => e.good + ' ' + e.n); say('boss:bell'); say('ending'); say('player:hurt', e => e.health + (e.fall ? ' fall' : '') + ' boss=' + G.combat.boss?.state); say('player:death'); say('state', e => e.state);
+  if (god) G.events.on('player:hurt', () => { G.player.health = 4; });
+  window.bot = (t) => { const B = G.combat.boss, P = G.player, o = { move: { x: 0, y: 0 }, jump: false, throw: false }; if (!B) return o; if (B.finale?.state === 'swing') { if (!window.inShot) { window.inShot = 1; } o.throw = Math.abs(B.finale.swing) < .15; return o; } if (G.game.state !== 'playing') return o;
+    const to = (v, k = 1) => { const f = new G.THREE.Vector3(); G.camera.getWorldDirection(f); f.y = 0; f.normalize(); const r = new G.THREE.Vector3(-f.z, 0, f.x), d = v.clone().sub(P.pos).setY(0); if (d.length() > .01) d.normalize(); o.move.x = d.dot(r) * k; o.move.y = d.dot(f) * k; };
+    const lit = B.claws.filter(w => w.jointT.active).map(w => w.jointT), stuck = B.claws.filter(w => w.mode === 'stuck');
+    const goal = B.crownLit && P.pos.y > 4 ? B.crown : lit[0] && (P.pos.y > 1.5 || !stuck.length) ? lit[0] : stuck[0] ? stuck[0].target : null;
+    if (goal) { to(goal.pos); const d = goal.pos.distanceTo(P.pos); if (P.grounded && goal !== stuck[0]?.target && d < 9) o.jump = true; if (d < 10.5 && P.aimTarget === goal && P.state !== 'zip') o.throw = Math.floor(t * 12) % 2 === 0; }
+    else { const a = P.pos.clone().sub(B.base).setY(0), L = a.length(); const side = new G.THREE.Vector3(-a.z, 0, a.x).normalize(); to(P.pos.clone().addScaledVector(side, 2).addScaledVector(a.normalize(), 14 - L)); }
+    for (const e of G.entities) if (e.object && !e.target && e.object.children?.length === 2 && e.step && Math.hypot(P.pos.x - e.object.position.x, P.pos.z - e.object.position.z) - e.object.children[1].scale.x < 3.2 && Math.hypot(P.pos.x - e.object.position.x, P.pos.z - e.object.position.z) > e.object.children[1].scale.x && e !== B) o.jump = P.grounded || o.jump;
+    if (B.claws.some(w => w.mode === 'sweep') && P.grounded) o.jump = true; return o; }; }, god);
+let done = 0; while (done < max) { await g.eval(() => { G.test.run(5, t => bot(G.time.t)); }); done += 5; const s = await g.eval(() => ({ st: G.game.state, b: G.combat.boss?.state, ph: G.combat.boss?.phase, crown: G.combat.boss?.crownLit })); if (s.st === 'ending' || s.st === 'clear') break; }
+console.log((await g.eval(() => L)).join('\n')); console.log(JSON.stringify(await g.state()), 'errors', JSON.stringify(await g.eval(() => G.errors.slice(0, 4)))); await g.shot('Knox-bossfight'); await g.close();

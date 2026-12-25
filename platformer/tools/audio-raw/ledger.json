@@ -1,0 +1,282 @@
+[
+ {
+  "kind": "sfx",
+  "name": "bell",
+  "at": "2026-12-25T21:12:38",
+  "prompt": "Single clean strike of one small bronze hand bell, one clear pitched note, bright attack, warm long pure ring, dry close recording, no other sounds",
+  "seconds": 3.5,
+  "result": "ok"
+ },
+ {
+  "kind": "music",
+  "name": "mesas",
+  "at": "2026-12-25T21:12:40",
+  "prompt": "Instrumental adventure game music, D major pentatonic, 112 BPM, joyful and curious exploration. Marimba and kalimba ostinato, plucked upright bass, hand drums and shakers, warm clarinet melody, small bronze bells, light strings swelling in the second half. Bouncy, sunlit, wonder. Steady tempo, no intro, no fade out, loopable. No vocals.",
+  "seconds": 88.0,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "greatbell",
+  "at": "2026-12-25T21:12:58+00:00",
+  "prompt": "One strike of an enormous deep cathedral bell, very low powerful hum, long majestic decay, close and overwhelming",
+  "seconds": 7,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "column",
+  "at": "2026-12-25T21:12:58+00:00",
+  "prompt": "Pressurised water geyser bursting up out of the ground, whooshing bubbles",
+  "seconds": 1.6,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "clank",
+  "at": "2026-12-25T21:12:58+00:00",
+  "prompt": "Dull metal clank against a thick closed clam shell, short, dead, no ring",
+  "seconds": 0.9,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "shellbreak",
+  "at": "2026-12-25T21:12:59+00:00",
+  "prompt": "Big seashell shattering into pieces, satisfying crunchy crack with ceramic shards scattering",
+  "seconds": 1.1,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "boss_step",
+  "at": "2026-12-25T21:12:59+00:00",
+  "prompt": "Colossal crab leg stomping into stone floor, earth shaking low boom, rubble falling",
+  "seconds": 1.8,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "whale",
+  "at": "2026-12-25T21:12:59+00:00",
+  "prompt": "Distant gentle whale song call, one long rising and falling note, deep underwater reverb, beautiful",
+  "seconds": 7,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "slam",
+  "at": "2026-12-25T21:13:00+00:00",
+  "prompt": "Heavy brass bell slamming mouth-down into sand, huge low thump, short metallic boom, sand spraying",
+  "seconds": 1.5,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "boss_roar",
+  "at": "2026-12-25T21:13:00+00:00",
+  "prompt": "Colossal ancient crab creature groaning roar, chitin clicking, resonating inside a giant bronze bell",
+  "seconds": 3.5,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "tell_snapper",
+  "at": "2026-12-25T21:13:01+00:00",
+  "prompt": "Giant clam shell creaking open quickly, rattling warning, cartoon tension",
+  "seconds": 0.7,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "step_sand",
+  "at": "2026-12-25T21:13:01+00:00",
+  "prompt": "One single small boot footstep on dry sand, soft crunch, close",
+  "seconds": 0.6,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "boss_crack",
+  "at": "2026-12-25T21:13:01+00:00",
+  "prompt": "Giant bronze bell cracking, loud splitting metal crack with groaning resonance",
+  "seconds": 2.2,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "tell_charger",
+  "at": "2026-12-25T21:13:01+00:00",
+  "prompt": "Metal cooking pot scraping on stone twice then a snort, small angry crab about to charge",
+  "seconds": 0.8,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "step_stone",
+  "at": "2026-12-25T21:13:02+00:00",
+  "prompt": "One single small boot footstep on stone, crisp light tap, close",
+  "seconds": 0.5,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "floodrise",
+  "at": "2026-12-25T21:13:02+00:00",
+  "prompt": "Rushing water rising fast inside a stone tower, roaring turbulent flood, seamless loop",
+  "seconds": 8,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "step_wood",
+  "at": "2026-12-25T21:13:03+00:00",
+  "prompt": "One single small boot footstep on hollow old ship deck planks, woody knock, close",
+  "seconds": 0.5,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "tell_spitter",
+  "at": "2026-12-25T21:13:03+00:00",
+  "prompt": "Wet gurgling suction building up quickly, creature about to spit, cartoon",
+  "seconds": 0.7,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "throw",
+  "at": "2026-12-25T21:13:04+00:00",
+  "prompt": "Quick whip of a rope being thrown with a light metal jingle, fast airy whoosh",
+  "seconds": 0.7,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "tell_drifter",
+  "at": "2026-12-25T21:13:04+00:00",
+  "prompt": "Glassy electric jellyfish hum swelling up quickly, warning",
+  "seconds": 0.8,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "zip",
+  "at": "2026-12-25T21:13:04+00:00",
+  "prompt": "Very fast rope zip whoosh rising in pitch, tight and snappy",
+  "seconds": 0.6,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "tell_puffer",
+  "at": "2026-12-25T21:13:04+00:00",
+  "prompt": "Rubbery balloon inflating very fast with a squeak",
+  "seconds": 0.7,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "seareturn",
+  "at": "2026-12-25T21:13:05+00:00",
+  "prompt": "An entire ocean falling and rushing back home, immense gentle roar swelling then washing into calm waves",
+  "seconds": 9,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "spit",
+  "at": "2026-12-25T21:13:05+00:00",
+  "prompt": "Wet popping spit of a water bubble projectile, cartoon",
+  "seconds": 0.6,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "splash",
+  "at": "2026-12-25T21:13:05+00:00",
+  "prompt": "Body bursting upward through a water surface, big bright splash with droplets",
+  "seconds": 1.4,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "hurt",
+  "at": "2026-12-25T21:13:06+00:00",
+  "prompt": "Small cracked bell hit with a dull painful thunk, off-key rattle, short",
+  "seconds": 0.9,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "amb_mesas",
+  "at": "2026-12-25T21:13:06+00:00",
+  "prompt": "Calm dry seabed ambience, soft warm wind over sand, faint water lapping far overhead, tiny shell chimes, seamless loop",
+  "seconds": 10,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "amb_wrecks",
+  "at": "2026-12-25T21:13:08+00:00",
+  "prompt": "Wooden shipwreck ambience, slow creaking hull timbers, swaying chains, low wind, seamless loop",
+  "seconds": 10,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "amb_cathedral",
+  "at": "2026-12-25T21:13:11+00:00",
+  "prompt": "Vast flooded cathedral ambience, slow water drips with long echo, soft kelp rustle, deep hum, seamless loop",
+  "seconds": 10,
+  "result": "ok"
+ },
+ {
+  "kind": "sfx",
+  "name": "chime",
+  "at": "2026-12-25T21:13:16+00:00",
+  "prompt": "Single strike of one orchestral tubular bell chime, note A4 440 Hz, mid register, soft felt mallet, warm, rich, clear pitch, long smooth decay, dry studio recording",
+  "seconds": 4,
+  "result": "ok"
+ },
+ {
+  "kind": "music",
+  "name": "hermit",
+  "at": "2026-12-25T21:13:19+00:00",
+  "prompt": "Instrumental boss battle music, D minor, 140 BPM, colossal crab wearing a cathedral bell. Pounding taiko and metal percussion, tolling great bell on downbeats, aggressive low brass, frantic strings and marimba. Thrilling, heavy, playful menace. Steady tempo, no intro, no fade out, loopable. No vocals.",
+  "seconds": 88.0,
+  "result": "failed: quota_exceeded, no audio, not used"
+ },
+ {
+  "kind": "music",
+  "name": "wrecks",
+  "at": "2026-12-25T21:13:19+00:00",
+  "prompt": "Instrumental adventure game music, D minor pentatonic, 104 BPM, a graveyard of shipwrecks at violet dusk. Bowed cello melody, concertina, creaking wood percussion, deep tom groove, plucked bouzouki ostinato, distant bronze bells. Mysterious but driving, sea shanty shadows. Steady tempo, no intro, no fade out, loopable. No vocals.",
+  "seconds": 88.0,
+  "result": "failed: quota_exceeded, no audio, not used"
+ },
+ {
+  "kind": "music",
+  "name": "breach",
+  "at": "2026-12-25T21:13:20+00:00",
+  "prompt": "Instrumental ambient music, D major, very slow and weightless, swimming in a sunlit ocean above the sky. Glass harmonica, soft piano, warm strings, harp glissando, distant whale-like cello. Blissful, tender, spacious, no drums, loopable, no vocals.",
+  "seconds": 60.0,
+  "result": "failed: quota_exceeded, no audio, not used"
+ },
+ {
+  "kind": "music",
+  "name": "cathedral",
+  "at": "2026-12-25T21:13:20+00:00",
+  "prompt": "Instrumental adventure game music, A minor pentatonic, 120 BPM, climbing a sunken cathedral in a giant kelp forest. Harp arpeggios, pipe organ, pulsing low strings, taiko, celesta, rising melody that keeps climbing, awe and urgency. Steady tempo, no intro, no fade out, loopable. No vocals.",
+  "seconds": 88.0,
+  "result": "failed: quota_exceeded, no audio, not used"
+ },
+ {
+  "kind": "music",
+  "name": "ending",
+  "at": "2026-12-25T21:13:21+00:00",
+  "prompt": "Instrumental finale for an adventure game, D major, 92 BPM, begins with solo music box and quiet piano, grows with clarinet and strings to a full joyful orchestra with ringing bronze bells and hand drums, the sea has come home, tears of happiness, then settles gently to a music box ending. No vocals.",
+  "seconds": 88.0,
+  "result": "failed: quota_exceeded, no audio, not used"
+ }
+]

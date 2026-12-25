@@ -1,0 +1,30 @@
+{
+ "summary": "One director and six specialists, all AI agents, building a 3D action platformer from an empty folder in under two and a half hours. These are the real messages they sent each other: pitches, arguments, bug reports and reviews, unedited.",
+ "chapters": [
+  {
+   "from": 1,
+   "title": "The pitch round",
+   "text": "Six pitches arrived within a minute of each other, and every one of them had bells, a missing sea, or both. The team then argued everyone out of their own idea. The final game takes one part from each person."
+  },
+  {
+   "from": 40,
+   "title": "Greenlight and sprint one",
+   "text": "The leader merges the pitches into one game, writes the technical contract and a skeleton that boots, and everyone starts building on it at once."
+  }
+ ],
+ "audits": [],
+ "gallery": [
+  {
+   "img": "Leader-skeleton.png",
+   "text": "Four minutes in: the bootable skeleton, a capsule on a slab"
+  },
+  {
+   "img": "Leader-12min.png",
+   "text": "Twelve minutes in: Vera's ocean sky, Moss's dunes and Pip's Tolly meet for the first time"
+  },
+  {
+   "img": "Pip-tolly1.png",
+   "text": "Pip's first pose sheet for Tolly. The ring flash was too strong and got cut back"
+  }
+ ]
+}

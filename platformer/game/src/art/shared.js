@@ -1,0 +1,164 @@
+// Shared uniforms, textures and GLSL that every material in the game goes through:
+// directional haze that matches the sky, caustics from the ocean ceiling, the ring wave, and the colour grade.
+import * as THREE from 'three';
+
+const TS = 512;
+function rng(seed) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0, (s ^ (s >>> 14)) >>> 0) / 4294967296); }
+export { rng };
+
+// periodic gradient noise, returns function (x,y) in lattice units with period p
+function pnoise(p, seed) {
+  const r = rng(seed), gx = new Float32Array(p * p), gy = new Float32Array(p * p);
+  for (let i = 0; i < p * p; i++) { const a = r() * 6.2832; gx[i] = Math.cos(a); gy[i] = Math.sin(a); }
+  const f = t => t * t * t * (t * (t * 6 - 15) + 10);
+  return (x, y) => {
+    const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = ((X % p) + p) % p, b = (a + 1) % p, c = ((Y % p) + p) % p, d = (c + 1) % p, U = f(u), V = f(v);
+    const n0 = gx[c * p + a] * u + gy[c * p + a] * v, n1 = gx[c * p + b] * (u - 1) + gy[c * p + b] * v, n2 = gx[d * p + a] * u + gy[d * p + a] * (v - 1), n3 = gx[d * p + b] * (u - 1) + gy[d * p + b] * (v - 1);
+    return (n0 + (n1 - n0) * U) * (1 - V) + (n2 + (n3 - n2) * U) * V;
+  };
+}
+function tex(data, n, wrap = THREE.RepeatWrapping) {
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = wrap; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+// R soft cloud fbm, G brush strokes (stretched along x), B polyp dots (tileable cells), A fine grain
+function makeNoise() {
+  const n = TS, d = new Uint8Array(n * n * 4), a = pnoise(6, 1), b = pnoise(12, 2), c = pnoise(24, 3), e = pnoise(48, 4), s1 = pnoise(64, 5), s2 = pnoise(32, 6), gr = pnoise(128, 7);
+  const cells = 26, r = rng(9), px = [], py = [], pr = []; for (let i = 0; i < cells * cells; i++) { px.push(.2 + r() * .6); py.push(.2 + r() * .6); pr.push(.55 + r() * .45); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = x / n, v = y / n, i = (y * n + x) * 4;
+    const f = a(u * 6, v * 6) * .55 + b(u * 12, v * 12) * .28 + c(u * 24, v * 24) * .14 + e(u * 48, v * 48) * .07;
+    const w = a(v * 6, u * 6) * .03, st = s1(u * 8 + b(u * 12, v * 12) * .25, (v + w) * 64) * .6 + s2(u * 4, (v + w) * 32) * .5;
+    const cx = u * cells, cy = v * cells, X = Math.floor(cx), Y = Math.floor(cy); let m = 9;
+    for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const q = ((Y + j + cells) % cells) * cells + (X + k + cells) % cells, dx = X + k + px[q] - cx, dy = Y + j + py[q] - cy; m = Math.min(m, Math.sqrt(dx * dx + dy * dy) / pr[q]); }
+    d[i] = Math.max(0, Math.min(255, (f * 1.1 + .5) * 255)); d[i + 1] = Math.max(0, Math.min(255, (st * .8 + .5) * 255));
+    d[i + 2] = Math.max(0, 1 - m * 1.5) ** .7 * 255; d[i + 3] = Math.max(0, Math.min(255, (gr(u * 128, v * 128) * .9 + .5) * 255));
+  }
+  // slopes of R and G, so bumps can be lit without screen-space derivatives
+  const g = new Uint8Array(n * n * 4), q = v => Math.max(0, Math.min(255, v * 1.6 + 127.5)), at = (x, y, c) => d[(((y + n) % n) * n + (x + n) % n) * 4 + c];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; for (let c = 0; c < 2; c++) { g[i + c * 2] = q(at(x + 1, y, c) - at(x - 1, y, c)); g[i + c * 2 + 1] = q(at(x, y + 1, c) - at(x, y - 1, c)); } }
+  U.skNoise.value = tex(d, n); U.skSlope.value = tex(g, n);
+}
+// Real caustics: refract a grid of light through a tileable wave surface and count where it lands.
+function makeCaustics() {
+  const n = 512, acc = new Float32Array(n * n), r = rng(77), waves = [];
+  for (let i = 0; i < 22; i++) { const kx = Math.round((r() - .5) * 13), ky = Math.round((r() - .5) * 13), k = Math.hypot(kx, ky); if (k < 1.5) continue; waves.push([kx, ky, r() * 6.28, .95 / Math.pow(k, 1.55)]); }
+  const S = 700, D = .021;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const u = i / S, v = j / S; let gx = 0, gy = 0;
+    for (const w of waves) { const c = Math.cos((w[0] * u + w[1] * v) * 6.2832 + w[2]) * w[3]; gx += c * w[0]; gy += c * w[1]; }
+    let x = (u + gx * D) * n, y = (v + gy * D) * n; const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, x0 = X & 511, x1 = (X + 1) & 511, y0 = (Y & 511) * n, y1 = ((Y + 1) & 511) * n;
+    acc[y0 + x0] += (1 - a) * (1 - b); acc[y0 + x1] += a * (1 - b); acc[y1 + x0] += (1 - a) * b; acc[y1 + x1] += a * b;
+  }
+  const d = new Uint8Array(n * n * 4), mean = S * S / (n * n);
+  for (let i = 0; i < n * n; i++) { const v = Math.min(255, Math.pow(acc[i] / mean, .85) * 62); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  return tex(d, n);
+}
+
+export const PULSES = 4;
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), COL = h => ({ value: new THREE.Color(h) });
+export const U = {
+  skTime: { value: 0 }, skNoise: { value: null }, skSlope: { value: null }, skCau: { value: makeCaustics() },
+  skSun: { value: V3(.42, .8, .36).normalize() }, skSunCol: COL('#fff0cf'),
+  skHor: COL('#bfeedd'), skHorSun: COL('#ffd9ae'), skUp: COL('#2aa893'), skDown: COL('#c86f8f'),
+  skFog: { value: new THREE.Vector4(.0075, 14, 0, .97) },          // density, clear distance, low-mist height, max
+  skCauP: { value: new THREE.Vector4(.052, 1.0, .03, 70) },        // scale, strength, speed, sea height
+  skPulse: { value: Array.from({ length: PULSES }, () => new THREE.Vector4(0, -999, 0, 0)) },   // centre, radius
+  skPulseB: { value: Array.from({ length: PULSES }, () => new THREE.Vector4(0, 0, 0, 0)) },     // band strength, wake strength, reach, band width
+  skRingCol: COL('#ffe7a0'), skHero: { value: V3(0, -99, 0) }, skBloomed: { value: 0 },
+  skGradeLo: { value: V3(.0, .0, .0) }, skGradeHi: { value: V3(1, 1, 1) }, skSat: { value: 1.12 }, skInSea: { value: 0 }, skWarp: { value: 0 },
+};
+makeNoise();
+
+export const COMMON = /* glsl */`
+#ifndef SK_COMMON
+#define SK_COMMON
+uniform float skTime; uniform sampler2D skNoise, skCau; uniform vec3 skSun, skSunCol, skHor, skHorSun, skUp, skDown, skRingCol, skHero;
+uniform vec4 skFog, skCauP; uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform float skBloomed, skInSea;
+// haze colour looking along d: glowing band at the horizon, warmer toward the sun
+vec3 skHaze(vec3 d) {
+  float s = dot(normalize(d.xz + 1e-4), normalize(skSun.xz)) * .5 + .5; s = s * s * s;
+  vec3 h = mix(skHor, skHorSun, s);
+  h = mix(h, skDown, smoothstep(.0, -.5, d.y));
+  return mix(h, skUp, smoothstep(.05, .7, d.y) * .75);
+}
+float skFogAmt(vec3 w) {
+  float d = distance(w, cameraPosition), a = 1. - exp(-max(0., d - skFog.y) * skFog.x);
+  float low = smoothstep(skFog.z, skFog.z - 34., w.y) * (1. - exp(-d * .03));
+  return min(skFog.w, a + low * (1. - a)) ;
+}
+// light net thrown down by the ocean: two copies of a refracted-light map, projected along the sun, crossing each other
+float skCaustic(vec3 w) {
+  vec2 p = (w.xz + skSun.xz / skSun.y * (skCauP.w - w.y)) * skCauP.x; float t = skTime * skCauP.z;
+  float a = texture2D(skCau, p + vec2(t, t * .6)).r, b = texture2D(skCau, mat2(.8, .6, -.6, .8) * p * 1.23 + vec2(-t * .7, t * .9)).r;
+  float c = min(a, b) * 4.4; return c * c * c * .42 + c * .2;
+}
+// x = travelling bright band, y = the coloured wake behind it
+vec2 skRing(vec3 w) {
+  vec2 r = vec2(0.);
+  for (int i = 0; i < ${PULSES}; i++) {
+    vec4 b = skPulseB[i]; if (b.x + b.y < .002) continue;
+    float d = distance(w, skPulse[i].xyz), e = (d - skPulse[i].w) / b.w;
+    float edge = 1. - smoothstep(b.z * .6, b.z, d);
+    r.x += b.x * edge * (e < 0. ? exp(e * 1.6) : exp(-e * 7.)); r.y += b.y * edge * step(e, 0.);
+  }
+  return min(r, vec2(2.5, 1.));
+}
+#endif
+`;
+export const PULSE_VERT = /* glsl */`
+uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform float skTime; uniform vec3 skHero;
+float skRingV(vec3 w) { float r = 0.; for (int i = 0; i < ${PULSES}; i++) { vec4 b = skPulseB[i]; float d = distance(w, skPulse[i].xyz), e = (d - skPulse[i].w) / b.w; r += (e < 0. ? b.x * exp(e * .7) + b.y * .6 : b.x * exp(-e * 6.)) * (1. - smoothstep(b.z * .6, b.z, d)); } return min(r, 1.6); }
+`;
+
+const C = THREE.ShaderChunk;
+C.fog_pars_vertex = `#ifdef USE_FOG
+varying float vFogDepth; varying vec3 vSkW;
+#endif`;
+C.fog_vertex = `#ifdef USE_FOG
+vFogDepth = -mvPosition.z; vSkW = transpose(mat3(viewMatrix)) * mvPosition.xyz + cameraPosition;
+#endif`;
+C.fog_pars_fragment = `#ifdef USE_FOG
+uniform vec3 fogColor; varying float vFogDepth; varying vec3 vSkW;
+${COMMON}
+#endif`;
+const FOG = `
+#if defined(USE_FOG) && !defined(SK_FOGGED)
+#define SK_FOGGED
+{ vec3 skd = vSkW - cameraPosition; float skf = skFogAmt(vSkW);
+#ifdef SK_ADDITIVE
+ gl_FragColor.rgb *= 1. - skf;
+#else
+ gl_FragColor.rgb = mix(gl_FragColor.rgb, skHaze(normalize(skd)), skf);
+#endif
+}
+#endif
+`;
+C.fog_fragment = FOG; C.tonemapping_fragment = FOG + C.tonemapping_fragment;
+export const GRADE = /* glsl */`
+uniform vec3 skGradeLo, skGradeHi; uniform float skSat;
+vec3 skTone(vec3 c) {
+  c = max(c, 0.) * skGradeHi; float p = max(c.r, max(c.g, c.b));
+  vec3 k = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); float q = p * (2.51 * p + .03) / (p * (2.43 * p + .59) + .14);
+  k = mix(k, c / max(p, 1e-4) * q, .45);                              // keep hue in the brights instead of bleaching
+  k = mix(k, k * k * (3. - 2. * k), .42);
+  float l = dot(k, vec3(.25, .62, .13)); k = mix(vec3(l), k, skSat);
+  k += skGradeLo * (1. - l) * (1. - l); return clamp(k, 0., 1.);
+}`;
+C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', GRADE + '\nvec3 CustomToneMapping( vec3 color ) { return skTone(color * toneMappingExposure); }');
+// caustics multiply the sun on everything that takes light, after shadows
+const before = C.lights_fragment_begin, k = before.indexOf('NUM_DIR_LIGHTS > 0'), tail = before.slice(k).replace('RE_Direct( directLight', `
+#if defined(USE_FOG) && UNROLLED_LOOP_INDEX == 0
+ directLight.color *= mix(1., skCaustic(vSkW), skCauP.y * .72);
+#endif
+RE_Direct( directLight`);
+C.lights_fragment_begin = before.slice(0, k) + tail;
+
+// Any material, even one with its own onBeforeCompile, receives the shared uniforms: the hook is an accessor on the prototype.
+const bind = s => { for (const k in U) s.uniforms[k] = U[k]; };
+Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
+  configurable: true, get() { return this._skHook || bind; },
+  set(f) { this._skSrc = f.toString(); this._skHook = (s, r) => { bind(s); f.call(this, s, r); }; },
+});
+THREE.Material.prototype.customProgramCacheKey = function () { return this._skSrc || 'sk'; };
+export const patch = m => m;   // kept for callers; no longer needed

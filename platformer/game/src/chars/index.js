@@ -1,3 +1,12 @@
-// STUB by Leader. Pip replaces this.
-import * as THREE from 'three';
-export default function create(G) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.45, .6), new THREE.MeshStandardMaterial({ color: 0xc9962f })); G.scene.add(m); return { creature(type) { const object = new THREE.Mesh(new THREE.SphereGeometry(.7), new THREE.MeshStandardMaterial({ color: 0x884466 })); return { object, set() { }, dispose() { } }; }, frame() { m.position.copy(G.player.pos).y += .75; } }; }
+// Characters (Pip): draws Tolly from G.player, builds creature rigs.
+import { makeTolly } from './tolly.js';
+import { makeCreature } from './creatures.js';
+export default function create(G) {
+  const live = new Set(), tolly = makeTolly(G);
+  return {
+    tolly,
+    creature(type, opts) { const c = makeCreature(type, G, opts), d = c.dispose; live.add(c); c.dispose = () => { live.delete(c); d?.call(c); }; return c; },
+    levelStart() { tolly.reset(); },
+    frame(dt, real) { tolly.frame(dt, real); for (const c of live) c.frame?.(dt, real); },
+  };
+}

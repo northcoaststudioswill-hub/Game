@@ -1,2 +1,63 @@
-// STUB by Leader. Knox replaces this.
-export default function create(G) { return {}; }
+// Combat: enemies, projectiles, hazards, encounters, boss, and the rules that tie them to Tolly's ring. (Knox)
+import * as THREE from 'three';
+import { installEnemies } from './enemies.js';
+import { installHazards } from './hazards.js';
+import { installBoss } from './boss.js';
+
+export const TELL = 0xff2e9a;   // reserved: only ever means "this is about to hit you, and it is open"
+const _v = new THREE.Vector3();
+
+export default function create(G) {
+  const C = {
+    enemies: new Set(),          // live enemy controllers
+    encounters: new Set(),
+    tokens: 0, maxTokens: 2,     // how many enemies may wind up at the same time. Two is a fight, three is noise.
+    playerCenter: new THREE.Vector3(),
+    hittable() { const s = G.player.state; return G.game.state === 'playing' && s !== 'zip' && s !== 'ring' && s !== 'dead' && s !== 'cine' && s !== 'swim'; },
+    // Every source of damage goes through here so a committed ring always wins the trade.
+    hurt(from, { damage = 1, knock = 9 } = {}) { if (!C.hittable()) return false; return G.player.hurt({ damage, from: _v.copy(from).clone(), knock }) !== false; },
+    // spherical test against Tolly's bell (centre .75 m above the feet)
+    touches(pos, r) { return C.playerCenter.distanceToSquared(pos) < (r + .5) ** 2; },
+    feel(kind, pos) {
+      if (kind === 'crack') { G.hitstop(.035); G.cam?.shake?.(.12, .12); G.fx.burst('spark', pos, { count: 8 }); }
+      else if (kind === 'break') { G.hitstop(.055); G.cam?.shake?.(.22, .18); G.fx.burst('shell', pos, { count: 16 }); }
+      else if (kind === 'perfect') { G.hitstop(.11); G.cam?.shake?.(.4, .28); G.cam?.kick?.(7); G.fx.burst('ringPerfect', pos, { count: 26 }); G.fx.ringWave?.(pos, 9, 0xffe7a0); G.art.pulse?.(pos, 18, 1.4); }
+      else if (kind === 'slam') { G.cam?.shake?.(.5, .35); G.fx.burst('slam', pos, { count: 24 }); }
+    },
+    step(dt) {
+      C.playerCenter.copy(G.player.pos).y += .75;
+      for (const e of C.encounters) e.tick(dt);
+    },
+    levelEnd() { C.enemies.clear(); C.encounters.clear(); C.tokens = 0; },
+  };
+  installHazards(G, C); installEnemies(G, C); installBoss(G, C);
+
+  // A slam rings everything around it; the struck target itself is handled by the player's own onRing call.
+  G.events.on('ring', info => {
+    if (info.kind !== 'slam') return;
+    for (const t of G.targets.near(info.pos, info.radius ?? 4)) if (t !== info.target && t.onSlam) t.onSlam(info);
+  });
+  G.events.on('player:respawn', () => { C.tokens = 0; for (const e of C.enemies) e.reset(); for (const e of C.encounters) e.reset(); });
+
+  // encounter: foes sleep until Tolly walks in; clears when all are broken; then opens a gate and/or drops a reward.
+  G.spawners.encounter = def => {
+    const pos = vec(def.pos), r = def.radius ?? 12, foes = []; let state = 'wait';
+    const E = {
+      get state() { return state; }, foes,
+      tick() {
+        if (state === 'wait' && G.game.state === 'playing' && Math.hypot(G.player.pos.x - pos.x, G.player.pos.z - pos.z) < r && Math.abs(G.player.pos.y - pos.y) < (def.height ?? 6)) {
+          state = 'fight'; for (const f of def.foes) { const e = G.spawn({ ...f, respawn: 0, awake: true }); if (e) { foes.push(e); G.fx.burst('dust', e.object.position, { count: 14 }); } }
+          G.events.emit('encounter:start', { id: def.id, pos });
+        } else if (state === 'fight' && foes.length && foes.every(f => f.ctl.dead)) {
+          state = 'clear'; G.events.emit('encounter:clear', { id: def.id, gate: def.gate, pos }); def.onClear?.();
+          if (def.reward) G.spawn(def.reward);
+        }
+      },
+      reset() { if (state !== 'fight') return; state = 'wait'; for (const f of foes) G.removeEntity(f); foes.length = 0; },
+    };
+    C.encounters.add(E);
+    return { encounter: E, dispose() { C.encounters.delete(E); } };
+  };
+  return C;
+}
+export function vec(p) { return Array.isArray(p) ? new THREE.Vector3(...p) : new THREE.Vector3(p.x, p.y, p.z); }
