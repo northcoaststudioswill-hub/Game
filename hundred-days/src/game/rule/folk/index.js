@@ -78,7 +78,7 @@ export class Folk {
   newDay() { this.cancel(); this._today(); this.moods.sync(); this.moods.ways = null; this.ropes.settle(); this.street.newDay(); this.bell.newDay(); this.hold.newDay(); this.escort.newDay(); }
   cancel() { this.scene?.stop(); this.scene = null; this.hold.drop(); this.escort.drop(); this.street.cancel(); }
   update(dt, ctx) {
-    if (!this.rule.who) return; const G = this.G; this.moods.update(dt); if (ctx.frame % 120 === 0) this.moods.ways = null; this.ropes.update(dt, ctx); this._scene(dt);
+    if (!this.rule.who) return; const G = this.G; if (!ctx.bodies) ctx = { ...ctx, player: G.player, bodies: G.bodies }; this.moods.update(dt); if (ctx.frame % 120 === 0) this.moods.ways = null; this.ropes.update(dt, ctx); this._scene(dt);
     if (!G.dialog && !G.fight.busy && ctx.fast < 4) { this.street.update(dt, ctx); this.bell.update(dt, ctx); this.hold.update(dt, ctx); this.escort.update(dt); }
   }
   interactables(offer, score) {
