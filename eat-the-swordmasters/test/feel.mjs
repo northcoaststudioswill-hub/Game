@@ -394,4 +394,321 @@ if (part('marks')) {
   ok('and without it they are not', none.ok < 0.25, say(none));
   Pf.pf.marks = 0;
 }
+// ---- on the page, with a pad that is not there
+const PAD = () => {
+  window.gp = { index: 0, id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), log: [], vibrationActuator: { effects: ['dual-rumble', 'trigger-rumble'], playEffect: (type, o) => (gp.log.push({ type, ...o }), Promise.resolve('complete')) } }; // prettier-ignore
+  navigator.getGamepads = () => [gp];
+  window.put = (i, v) => ((gp.buttons[i].pressed = !!v), (gp.buttons[i].value = v ? 1 : 0));
+  // one frame with that down, and then not
+  window.tap = (i) => (put(i, 1), adv(1, null, false), put(i, 0));
+  window.stick = (a, l, k = 0) => ((gp.axes[k] = Math.sin(a) * l), (gp.axes[k + 1] = Math.cos(a) * l));
+  // a room with people in it who do nothing. L: [x, z] of each, from you
+  window.room = (L = []) => {
+    const G = __ets,
+      s = G.sim;
+    gp.axes.fill(0);
+    adv(40, null, false);
+    s.p.hp = s.p.max;
+    s.goal = null;
+    s.waves = [];
+    while (s.enemies.length > Math.max(1, L.length)) s.enemies.pop();
+    while (s.enemies.length < L.length) s.spawn('skit', 0, -5);
+    s.enemies.forEach((e, i) => Object.assign(e, { x: L[i] ? L[i][0] : 9, z: L[i] ? L[i][1] : 6, d: { ...e.d, strings: [], keep: 0, sp: 0, spd: 0, speed: 0 }, cool: 1e9, st: 'idle', spawnT: 0, hp: 900, max: 900, post: 0, vx: 0, vz: 0, atk: null })); // prettier-ignore
+    Object.assign(s.p, {
+      x: 0,
+      z: 0,
+      a: 0,
+      vx: 0,
+      vz: 0,
+      st: 'free',
+      combo: 0,
+      comboT: 0,
+      dash: 1,
+      dashCd: 0,
+      buf: null,
+      inv: 0,
+      meter: 3,
+    });
+    s.ev = [];
+  };
+  window.near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  __ets.goto(0, 1);
+  adv(120, null, false);
+};
+if (part('hands')) {
+  b = await launch();
+  const p = await open(b, { every: 1 });
+  await p.evaluate(PAD);
+  // a thumb that lets go at about the moment the other one presses. A stick takes a few frames to come back, and goes past the middle
+  const dash = await p.evaluate(() => {
+    const G = __ets,
+      SPRING = [0.55, 0.2, -0.24, -0.1, 0],
+      O = { let: [], one: [], idle: [], cross: [], rise: [] },
+      go = (off, way) => {
+        // off: how many frames after letting go it is pressed
+        room();
+        for (let i = 0; i < 24; i++) {
+          stick(way, 1, G.I.feel.stick ? 2 : 0);
+          adv(1, null, false);
+        }
+        for (let i = 0; i < 20; i++) {
+          stick(way, SPRING[Math.min(4, i)], G.I.feel.stick ? 2 : 0);
+          i === off ? tap(0) : adv(1, null, false);
+          if (G.sim.p.st === 'dash') return near(G.sim.p.da, way);
+        }
+        return 9;
+      };
+    for (let i = 0; i < 16; i++) for (const off of [0, 1, 2, 3, 5]) O.let.push(go(off, (i / 16) * 6.283));
+    G.I.feel.stick = 1;
+    for (let i = 0; i < 8; i++) for (const off of [6, 12]) O.one.push(go(off, (i / 8) * 6.283));
+    G.I.feel.stick = 0;
+    // nobody is pushing anything, and has not been for a while: backwards, as ever
+    room();
+    stick(1.57, 1);
+    adv(20, null, false);
+    gp.axes.fill(0);
+    adv(20, null, false);
+    const a = G.sim.p.a;
+    tap(0);
+    O.idle.push(near(G.sim.p.da, a + Math.PI));
+    // two ways on the cross, one of them let go of a moment before the other
+    for (const k of [1, 2]) {
+      room();
+      put(12, 1);
+      put(15, 1);
+      adv(20, null, false);
+      put(15, 0);
+      adv(k, null, false);
+      tap(0);
+      put(12, 0);
+      O.cross.push(near(G.sim.p.da, (Math.PI * 3) / 4));
+    }
+    // and a push that has only just begun
+    room();
+    stick(2, 0.24);
+    tap(0);
+    O.rise.push(near(G.sim.p.da, 2));
+    return O;
+  });
+  const worst = (L) => +Math.max(...L).toFixed(2);
+  ok('a dash goes where the stick was, whichever thumb lets go first', worst(dash.let) < 0.07, [worst(dash.let), dash.let.filter((v) => v > 0.07).length + ' of ' + dash.let.length]); // prettier-ignore
+  ok(
+    'and with one thumb for both',
+    worst(dash.one) < 0.07,
+    dash.one.map((v) => +v.toFixed(2)),
+  );
+  ok('it is backwards if nothing is being pushed', dash.idle[0] < 0.05, dash.idle);
+  ok('a corner of the cross stays a corner, and a push that has only just begun is a push', worst([...dash.cross, ...dash.rise]) < 0.07, [dash.cross, dash.rise]); // prettier-ignore
+  // ---- who is hit
+  const cut = await p.evaluate(() => {
+    const G = __ets,
+      O = {},
+      at = (a, d) => [Math.sin(a) * d, Math.cos(a) * d],
+      who = (L, way, f) => {
+        room(L);
+        const s = G.sim;
+        f && f(s);
+        stick(way, 1);
+        adv(1, null, false);
+        Object.assign(s.p, { x: 0, z: 0, vx: 0, vz: 0 });
+        tap(2);
+        return s.enemies.findIndex((e) => near(Math.atan2(e.x - s.p.x, e.z - s.p.z), s.p.a) < 0.02);
+      };
+    // straight at the far one, with somebody nearer half a turn of the wrist to one side
+    O.far = [0.45, 0.6, 0.9, -0.5].map((o) => who([at(1 + o, 1.7), at(1, 3.6)], 1));
+    O.near = who([at(1.12, 1.7), at(1, 3.6)], 1); // nearly in the way
+    // two as near as each other: whichever it is nearer to
+    O.two = [-0.6, -0.3, -0.12, 0.12, 0.3, 0.6].map((o) => who([at(-0.7, 2), at(0.7, 2)], o));
+    // between them is whoever you are on
+    who([at(-0.6, 2), at(0.6, 2)], 0.6);
+    adv(24, null, false);
+    stick(0.02, 1);
+    Object.assign(G.sim.p, { x: 0, z: 0 });
+    adv(1, null, false);
+    tap(2);
+    adv(2, null, false);
+    O.same = near(G.sim.p.a, 0.6) < 0.2;
+    // lying down behind you
+    const down = (s) => Object.assign(s.enemies[0], { st: 'broken', t: 0, bit: false });
+    O.down = [who([at(2.6, 2), at(0, 2)], 0, down), who([at(1.3, 2), at(0, 3.9)], 0.7, down)];
+    // pointed at with the other stick, by a thumb that then has to go and press the button
+    O.other = [3, 9, 14].map((n) => {
+      room([at(-0.8, 2), at(2.4, 2.4)]);
+      stick(2.4, 1, 2);
+      adv(10, null, false);
+      gp.axes.fill(0);
+      adv(n, null, false);
+      tap(2);
+      return near(G.sim.p.a, 2.4) < 0.15;
+    });
+    // and pressed while the last one is still going on: it waits its turn, and it is still for them
+    room([at(-0.8, 2), at(2.4, 2.4)]);
+    stick(-0.8, 1);
+    tap(2);
+    stick(2.4, 1);
+    adv(6, null, false);
+    tap(2);
+    gp.axes.fill(0);
+    let n = 0;
+    while (G.sim.p.combo !== 1 && n++ < 40) adv(1, null, false);
+    O.wait = near(G.sim.p.a, 2.4) < 0.5;
+    // nobody that way at all: whoever is near, as it always was
+    O.none = who([at(3, 2)], 0);
+    return O;
+  });
+  ok(
+    'pointed straight at somebody, that is who you cut, whoever is beside them',
+    cut.far.every((v) => v === 1),
+    cut.far,
+  );
+  ok('unless somebody is nearly in the way', cut.near === 0, cut.near);
+  ok('of two, the one it is nearer to', cut.two.join() === '0,0,0,1,1,1', cut.two);
+  ok('and between them, whoever you were on', cut.same);
+  ok('somebody lying down behind you can wait, if you are pointing at somebody else', cut.down.join() === '1,0', cut.down);
+  ok('pointing lasts as long as it takes a thumb to get to the button', cut.other.every(Boolean), cut.other);
+  ok('a cut that has to wait is still for whoever it was for', cut.wait);
+  ok('and with nobody that way it finds whoever is near', cut.none === 0, cut.none);
+  // ---- walking
+  const walk = await p.evaluate(() => {
+    const G = __ets,
+      O = [];
+    for (const l of [0.15, 0.24, 0.3, 0.45, 0.65, 0.92]) {
+      room();
+      stick(1.57, l);
+      adv(30, null, false);
+      const s = G.sim.p,
+        x = s.x;
+      adv(30, null, false);
+      O.push([l, +((s.x - x) * 2).toFixed(2), +near(s.a, 1.57).toFixed(2)]);
+    }
+    // and round
+    stick(-1.57, 1);
+    room();
+    stick(1.57, 1);
+    adv(20, null, false);
+    stick(-1.57, 1);
+    let turn = 0,
+      back = 0;
+    while (G.sim.p.vx > 0 && back++ < 60) adv(1, null, false);
+    turn = back;
+    while (near(G.sim.p.a, -1.57) > 0.1 && turn++ < 60) adv(1, null, false);
+    // up with the sword, and still walking
+    room();
+    stick(1.57, 1);
+    put(5, 1);
+    adv(30, null, false);
+    const x = G.sim.p.x;
+    adv(30, null, false);
+    const up = [G.sim.p.st, +((G.sim.p.x - x) * 2).toFixed(2)];
+    put(5, 0);
+    return { O, back, turn, up };
+  });
+  ok('the further it is pushed the faster you go, and a hair out of the middle is slow', walk.O[0][1] === 0 && walk.O.every((q, i) => !i || q[1] > walk.O[i - 1][1] + 0.3) && walk.O[1][1] < 2 && walk.O.at(-1)[1] > 6, walk.O); // prettier-ignore
+  ok(
+    'and always face the way you are going',
+    walk.O.slice(1).every((q) => q[2] < 0.05),
+    walk.O.map((q) => q[2]),
+  );
+  ok(
+    'turned right round',
+    walk.back <= 4 && walk.turn <= 12,
+    `${walk.back} frames until you are going the other way, ${walk.turn} to face it`,
+  );
+  ok('and you can walk with the sword up', walk.up[0] === 'guard' && walk.up[1] > 1.5, walk.up);
+  // ---- how long from a press to the picture
+  const seen = await p.evaluate(() => {
+    const G = __ets,
+      O = {},
+      c = document.createElement('canvas'),
+      x = c.getContext('2d', { willReadFrequently: true }),
+      gl = G.R.domElement;
+    c.width = 320;
+    c.height = 180;
+    const look = () => (x.drawImage(gl, 0, 0, 320, 180), x.getImageData(0, 0, 320, 180).data.slice()),
+      differ = (a, b) => {
+        let n = 0;
+        for (let i = 0; i < a.length; i += 4)
+          if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++;
+        return n;
+      };
+    for (const [n, i] of [
+      ['cut', 2],
+      ['parry', 5],
+      ['dash', 0],
+      ['art', 3],
+    ]) {
+      room([[0, -3]]);
+      adv(200, null, false);
+      let last = null,
+        quiet = 0;
+      for (let j = 0; j < 5; j++) {
+        adv(1, null, true);
+        const q = look();
+        if (last) quiet = Math.max(quiet, differ(last, q));
+        last = q;
+      }
+      put(i, 1);
+      const L = [];
+      for (let j = 1; j < 7; j++) {
+        adv(1, null, true);
+        put(i, 0);
+        const q = look();
+        L.push(differ(last, q));
+        last = q;
+      }
+      O[n] = [1 + L.findIndex((v) => v > quiet * 1.5 + 8), quiet, L];
+    }
+    return O;
+  });
+  for (const [k, v] of Object.entries(seen))
+    ok(`${k}: the first picture after the press is different`, v[0] === 1, `frame ${v[0]}; still ${v[1]}, then ${v[2]}`);
+}
+if (part('same')) {
+  // the same fight, by the same bot with the same pad, with everything that can be felt and with nothing: on the page, and written down
+  b ||= await launch();
+  const go = async (buzz) => {
+    const p = await open(b, { save: { v: 1, tutDone: 1, opt: { buzz, pfMarks: buzz ? 1 : 0 } } });
+    await p.evaluate(PAD);
+    return p.evaluate(() => {
+      const G = __ets,
+        out = [];
+      let n = 0;
+      Math.random = () => ((n = (n * 16807 + 11) % 2147483647), n / 2147483647);
+      G.goto(0, 3, [], ['reed', 'abbot', 'thread', 'lamp', 'first']);
+      gp.log.length = 0;
+      const s = () => G.sim;
+      s().seed = 12345;
+      for (let i = 0; i < 60 * 50; i++) {
+        const p = s().p,
+          e = s().enemies.find((q) => q.master) || s().enemies[0];
+        if (G.at === 'minfo') tap(0);
+        if (e) {
+          const a = Math.atan2(e.x - p.x, e.z - p.z),
+            d = Math.hypot(e.x - p.x, e.z - p.z);
+          stick(a + (i % 90 < 20 ? 2 : 0), d > 2 ? 1 : 0.3);
+          put(2, i % 23 < 3);
+          put(5, e.st === 'glint' && s().glint - e.t < 0.1);
+          put(3, i % 400 < 3);
+        }
+        adv(1, null, false);
+        if (i % 30 === 0) out.push([p.hp, +p.x.toFixed(6), +p.z.toFixed(6), e ? +e.hp.toFixed(4) : 0].join());
+      }
+      const T = G.ring.rec && G.ring.rec.data();
+      return {
+        out: out.join('|'),
+        tape: JSON.stringify(T && T.i),
+        log: gp.log.length,
+        hp: s().p.hp,
+        type: [...new Set(gp.log.map((q) => q.type))],
+      };
+    });
+  };
+  const A = await go(1),
+    B = await go(0);
+  ok('a fight is the same fight, felt or not', A.out === B.out && A.tape === B.tape && A.out.length > 500, [
+    A.out.length,
+    A.tape.length,
+  ]);
+  ok('and it was felt, once, and not at all', A.log > 100 && B.log === 0, [A.log, B.log, A.type]);
+}
 await done(b);

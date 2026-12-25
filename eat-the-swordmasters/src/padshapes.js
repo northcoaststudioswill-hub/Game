@@ -14,6 +14,7 @@ export const SHAPES = {
   pick: { p: 1, w: [[0, 30, 0.42, 0.42]], s: [[30, 40, 0.26, 0.2]] },
   // ---- you
   haul: { p: 1, w: [[0, 160, 0, 0.16]], r: [[0, 160, 0.05, 0.4]] }, // a big one on its way back, before it goes. As long as that takes
+  draw: { p: 1, w: [[0, 870, 0.04, 0.24]], r: [[0, 870, 0.05, 0.6]] }, // held back, for as long as it is held
   fell: { p: 2, s: [[70, 190, 0.55, 0.05]] }, // whoever it was goes down
   parry: { p: 3, b: 24, s: [[0, 40, 1, 1]], w: [[0, 40, 1, 1], [105, 230, 0.7, 0]], l: [[0, 35, 1, 1]], r: [[0, 35, 1, 1], [105, 150, 0.5, 0]] },
   early: { p: 3, b: 24, w: [[0, 35, 0.6, 0.6], [105, 110, 0.4, 0.1]], s: [[35, 60, 0.75, 0.5]], r: [[0, 35, 0.7, 0.7]] },

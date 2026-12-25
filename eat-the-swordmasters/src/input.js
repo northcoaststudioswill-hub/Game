@@ -587,6 +587,6 @@ export function clear() {
 // the two shoulder buttons, by whatever is printed on this pad
 export const TURN = () => `${picOf(4)} ${picOf(5)}`;
 // which pad is in somebody's hands
-export const padNow = () => padAt;
+export const pfPad = () => padAt;
 // s, w: how hard, for each motor. beat: on a phone, how long on, off, on (thousandths of a second). What things feel like is padshapes.js
 export const rumble = (s, w, ms, beat) => raw(s, w, ms, beat);

@@ -3,16 +3,19 @@
 // ones, thirty times a second at the most, only while there is something to feel, each a little longer than the time until the next.
 //   Chrome and Safari: vibrationActuator.playEffect. Firefox: hapticActuators[0].pulse, which is one number. A pad with neither is left alone
 import { SHAPES, ARTS, Mixer, cut, long } from './padshapes.js';
-import { padsOf, padNow, device, feel, inp } from './input.js';
+import { padsOf, pfPad, device, feel, inp } from './input.js';
 import { profile, MAT, onSound } from './audio.js';
 import { who, hardness } from './hitdata.js';
 import { marks } from './access.js';
 import { DUEL } from './hitclash.js';
+import { PadHand } from './padhand.js';
+// what the thumbs meant (padhand.js)
+export const hand = new PadHand();
 export const pf = { trig: 1, marks: 0, menu: 1 }; // from the options. How hard is feel.buzz
 const GAP = 32, // thousandths of a second between one and the next
   HEART = [1.15, 7], // one beat to the next, and then a rest
   hands = new Map(); // a mixer for each pad, because there can be two people
-const now = () => (device === 'pad' ? padNow() : -1);
+const now = () => (device === 'pad' ? pfPad() : -1);
 function of(i) {
   if (!hands.has(i)) hands.set(i, { m: new Mixer(), since: 1e3, was: 0, bad: 0, sore: 0 });
   return hands.get(i);
@@ -95,7 +98,8 @@ export function warned(sim) {
   }); // prettier-ignore
 }
 // ---- what the rules say has happened. two: the pads of two people at one machine, if that is what this is
-let lock = null;
+let lock = null, // the two that last as long as something does
+  draw = null;
 export function event(v, sim, pad) {
   if (!feel.buzz) return;
   const p = sim.p,
@@ -123,6 +127,9 @@ export function event(v, sim, pad) {
       say('hurt', Math.min(1, 0.55 + 1.8 * k), Math.min(1.7, 0.75 + 3 * k));
       break;
     }
+    case 'draw':
+      draw = say('draw');
+      break;
     case 'hitlock':
       lock = say('lock', 1, DUEL.at / 0.44);
       break;
@@ -177,6 +184,7 @@ export function frame(dt, q) {
   // the squeeze goes by the fight and not by the clock, and lets go when it does
   const D = q.sim.hitduel;
   if (lock) D && D.t < DUEL.at ? (lock.t = D.t * 1000) : (hands.forEach((h) => h.m.stop(SHAPES.lock)), (lock = null));
+  if (draw && q.sim.p.st !== 'wind') (hands.forEach((h) => h.m.stop(SHAPES.draw)), (draw = null));
   Object.assign(was, { paused: q.paused, mode: q.mode, panel: q.panel });
   for (const [n, h] of hands) {
     h.since += ms;

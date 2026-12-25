@@ -181,6 +181,7 @@ const hits = new Hits({
   sh: (v) => sh(v),
   float: (...a) => float(...a),
   off: (x, z) => (fx.off ? !!fx.off(x, z) : Math.hypot(x / 11.6, z / 8.2) > 1),
+  eye: () => Pf.hand.eye,
 });
 // the first two hours (firstplay.js). It is told: start, next, tick, stop, began, frame, rate, event, step, won
 const first = new First({
@@ -3985,6 +3986,8 @@ function step(dt, rest = false) {
     tale.update(dt);
   }
   const i = I.poll(aimAt);
+  if (I.device === 'pad') Pf.hand.read(i, dt, I.feel.stick);
+  else Pf.hand.eye = null;
   if (i.any) woke();
   front.frame(dt, i);
   if (mode === 'wipe' && menu.on) ((i.back = i.pause = i.ok = false), (i.nav = null)); // it is on its way out
@@ -4228,6 +4231,7 @@ window.__ets = {
   R,
   fx,
   frm,
+  feel: Pf,
   masters: { ...ENEMIES, ...MASTERS },
   pay,
   hits,
