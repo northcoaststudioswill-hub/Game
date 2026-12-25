@@ -157,7 +157,7 @@ const HUF = (() => {
   }
   function hurt(p, n) {
     if (p.state !== 'slot' || S.freeze > 0 || (S.ph !== 'open')) return;
-    if (p.held > 0) return;
+    if (p.held > 0 || (S.teach && S.teach.wreck === p && TRAINING[S.teach.i].id === 'tape')) return; // the lesson does not fall down mid-lesson
     p.hp -= n * 100 / p.K.hp; p.jolt = Math.min(1, (p.jolt || 0) + n * .03);
     if (p.hp <= 0) { p.hp = 0; topple(p); booth('fall'); tally(null, 'fell'); S.fellN = (S.fellN || 0) + 1; }
   }
@@ -416,17 +416,17 @@ const HUF = (() => {
     if (st.id === 'walk') { T0.walked = (T0.walked || 0) + Math.hypot(me.vx, me.vz) * dt; done = T0.walked > 3.2; }
     if (st.id === 'grab') { at = near(S.pieces.filter(loose)); done = me.carry.length > 0; }
     if (st.id === 'place') { if (!me.carry.length && !(per.placed > 0)) { T0.i = TI.grab; return; } at = near(S.slots.filter(s => !s.piece && s.type === 'stn')) || near(S.slots.filter(s => !s.piece)); done = per.placed > 0; }
-    if (st.id === 'serve') { const s = S.slots.find(s => s.q && s.piece && s.q[0]); if (s) { at = { x: s.x, z: s.z + .9, y: 3.3 }; for (const q of s.q) q.pat = Math.max(q.pat, 8); } done = per.served > 0; }
+    if (st.id === 'serve') { const lines = S.slots.filter(s => s.q && s.piece && s.q[0]), ready = lines.filter(s => s.q[0].at); if (!T0.stn || !lines.includes(T0.stn) || (!T0.stn.q[0].at && ready.length)) T0.stn = near(ready) || near(lines); const s = T0.stn; if (s) { at = { x: s.x, z: s.z + .9, y: 3.3 }; for (const q of s.q) q.pat = Math.max(q.pat, 8); } done = per.served > 0; }
     if (st.id === 'cash') { at = near(S.bills); done = me.cash > 0 || per.banked > 0; }
     if (st.id === 'bank') { at = { x: TILL.x, z: TILL.z - .6, y: 2.6 }; done = per.banked > 0; }
-    if (st.id === 'tape') { if (!T0.wreck || T0.wreck.state !== 'slot') { T0.wreck = near(S.pieces.filter(p => p.state === 'slot')); if (T0.wreck) { T0.wreck.hp = 20; T0.wreck.jolt = 1; Sound.fx('snap'); T0.fix0 = per.fixed || 0; } } if (T0.wreck) { T0.wreck.hp = Math.max(T0.wreck.hp, 14); at = { x: T0.wreck.x, z: T0.wreck.z, y: 3.1 }; } done = (per.fixed || 0) > (T0.fix0 || 0); }
+    if (st.id === 'tape') { if (!T0.wreck || T0.wreck.state !== 'slot' || (T0.wreck.hp > 66 && !((per.fixed || 0) > T0.fix0))) { T0.wreck = near(S.pieces.filter(p => p.state === 'slot')); if (T0.wreck) { T0.wreck.hp = 20; T0.wreck.jolt = 1; Sound.fx('snap'); T0.fix0 = per.fixed || 0; } } if (T0.wreck) { T0.wreck.hp = Math.max(T0.wreck.hp, 14); at = { x: T0.wreck.x, z: T0.wreck.z, y: 3.1 }; } done = (per.fixed || 0) > (T0.fix0 || 0); }
     if (st.id === 'pump') { if (!T0.low) { T0.low = 1; S.air = Math.min(S.air, .3); T0.p0 = per.pumps || 0; } at = S.prop && { x: S.prop.x, z: S.prop.z - .4, y: 3.1 }; done = (per.pumps || 0) > T0.p0 || !S.prop; }
-    if (st.id === 'move') { if (!T0.cd) { T0.cd = 1; me.cd = 0; } done = me.cd > 0; }
+    if (st.id === 'move') { if (!T0.cd) { T0.cd = 1; me.cd = 0; } done = me.cd > 0 || (T0.t > .2 && me.inp.move); }
     if (st.id === 'save') { if (S.ph !== 'collapse') { at = null; if (S.ph === 'open') { FX.arrow.visible = false; return; } } else { at = me.carry.length ? { x: TARP.x, z: TARP.z, y: 2.2 } : near(S.pieces.filter(p => p.state === 'loose')); done = S.saved > 0 && T0.t > 3; } }
     T0.at = at; const A = FX.arrow; A.visible = !!at; if (at) { A.position.set(at.x, (at.y || 1.9) + Math.sin(S.time * 5) * .16, at.z); A.rotation.y = Math.atan2(me.x - at.x, me.z - at.z) + Math.sin(S.time * 2) * .3; A.scale.setScalar(1.05); }
     if (S.ph !== 'open' || (!at && st.id !== 'move')) T0.t = Math.min(T0.t, st.id === 'save' ? 99 : 0); // only count time they could have used
     if (!done && S.ph === 'open' && T0.t > 26) done = 'late'; // nobody gets stuck in training
-    if (!done) return; if (done !== 'late') { Sound.fx('fixed'); FX.feel('heart', me.x, 2.5, me.z); say(S.brick, st.done, 2); } T0.i++; T0.t = 0; T0.pause = done === 'late' ? .3 : 1.1; if (T0.i >= TRAINING.length) { S.teach = null; FX.arrow.visible = false; const c = career(); c.taught = 1; keep(c); }
+    if (!done) return; if (done !== 'late') { Sound.fx('fixed'); FX.feel('heart', me.x, 2.5, me.z); say(S.brick, st.done, 2); } T0.i++; T0.t = 0; T0.at = null; T0.pause = done === 'late' ? .3 : 1.1; if (T0.i >= TRAINING.length) { S.teach = null; FX.arrow.visible = false; const c = career(); c.taught = 1; keep(c); }
   }
   const calm = () => S.teach && S.teach.i < TI.save; // no errands, calls or guests until they know the job
   const hush = id => S.teach && TRAINING[S.teach.i] && TRAINING[S.teach.i].id === id;
@@ -468,7 +468,7 @@ const HUF = (() => {
     if (b.panic > 0) { b.panic -= dt; if (walkTo(b, b.wx, b.wz, 6, dt)) { const p = any(S.pieces.filter(p => p.state === 'slot')); if (p) { hurt(p, 18); p.jolt = 1; Sound.fx('bonk'); b.wx = p.x; b.wz = Math.min(4, p.z + 1.6); } } if (Math.random() < dt) say(b, any(SAY.phoneLost), .8); return; }
     if (walkTo(b, b.wx, b.wz, 1.9, dt) && b.wt <= 0) {
       b.wt = R(5, 8); b.wx = R(-4.5, 5); b.wz = any([R(3.2, 4.6), R(.9, 1.8)]);
-      if (live && !S.mark && !calm() && Math.random() < .6) { S.mark = { x: R(-4.6, 5), z: R(2.7, 4.7), t: 14, prog: 0 }; const k = new Art.Kit(); k.add(Art.G.torus(.55, .07, 24), '#20e0e8', [0, .05, 0], [1.57, 0, 0], 1, 'glow'); S.mark.m = k.build(false); const qm = FX.letters('?', ['#22c4cc'], 1.0, { back: '#2a1a3a' }); qm.position.y = 1.5; S.mark.m.add(qm); S.mark.m.position.set(S.mark.x, 0, S.mark.z); world.add(S.mark.m); say(b, any(SAY.point), 3.4); b.point = 2.4; turn(b, Math.atan2(S.mark.x - b.x, S.mark.z - b.z), 1); }
+      if (live && !S.mark && !calm() && Math.random() < .6) { S.mark = { x: R(-4.6, 5), z: R(2.7, 4.7), t: 14, prog: 0 }; if (S.prop && Math.hypot(S.mark.x - S.prop.x, S.mark.z - S.prop.z) < 2.6) S.mark.x = S.prop.x + 3.4; const k = new Art.Kit(); k.add(Art.G.torus(.55, .07, 24), '#20e0e8', [0, .05, 0], [1.57, 0, 0], 1, 'glow'); S.mark.m = k.build(false); const qm = FX.letters('?', ['#22c4cc'], 1.0, { back: '#2a1a3a' }); qm.position.y = 1.5; S.mark.m.add(qm); S.mark.m.position.set(S.mark.x, 0, S.mark.z); world.add(S.mark.m); say(b, any(SAY.point), 3.4); b.point = 2.4; turn(b, Math.atan2(S.mark.x - b.x, S.mark.z - b.z), 1); }
       else if (live && Math.random() < .5) say(b, any(SAY.brick));
     }
     b.point = Math.max(0, (b.point || 0) - dt);

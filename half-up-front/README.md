@@ -35,4 +35,5 @@ Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to 
 
 Both need Playwright. `node tests/monkey.js <seed> <seconds>` mashes random keys through random jobs, crews, hats and
 problems, and prints anything that throws. `node tests/play.js '[0,1]'` is a stand-in player that can only press keys;
+`node tests/training.js 40` runs the first shift over and over and reports any lesson that sticks.
 it reports what it served, taped and earned, and how the camera behaved.
