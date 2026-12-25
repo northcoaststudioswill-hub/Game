@@ -32,7 +32,9 @@ export class Works {
   /** now: overnight, or nobody is looking. */
   set(parts, now) { this.want = new Map(parts.map((p) => [p.id, p])); if (now) this._turn(() => true); }
   get settled() { return this.up.size === this.want.size && [...this.want].every(([id, p]) => this.up.get(id) === p); }
-  update(dt) { if ((this.t -= dt) > 0 || this.settled) return; this.t = 0.7; this._turn((p) => !this._watched(p)); }
+  update(dt) { if ((this.t -= dt) > 0) return; this.t = 0.7; this._shutThem(); if (this.settled) return; this._turn((p) => !this._watched(p)); }
+  /** Nobody goes to a place that has something standing on it (whoever was there when it went up is let go first). */
+  _shutThem() { for (const q of this.shut || []) if (!q.occupant) q.occupant = TAKEN; }
   /** Could she see it, or is she at it? */
   _watched(p) { const P = this.G.player.pos, r = p.reach || 2; if (Math.hypot(P.x - p.x, P.z - p.z) < r + 5 && P.x < 500) return true; return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => seen(this.G, v2.set(p.x + a * 0.9, p.y || 0, p.z + b * 0.9))); }
   _turn(may) {
@@ -56,14 +58,14 @@ export class Works {
   _fades(s) { return s.west ? s.world.U.uFade.value : s.world.fades; }
   _build(s) {
     const parts = [...this.up.values()].filter((p) => !!p.west === s.west), X = s.world, R = this.W.routes; if (!parts.length) { if (!s.west) this.W.relay([]); else this.W.relay(null); return; }
-    const k = new Kit(); k.chunk = 'x'; k.rng = makeRng(77);
+    const k = new Kit(); k.chunk = k.solo = 'x'; k.rng = makeRng(77);
     const T = { G: this.G, W: this.W, rule: this.rule, prop: (caps, fn) => k.with({ prop: this._prop(s, caps) }, fn), leaves: null };
     for (const p of parts) {
       p.draw?.(k, T);
       for (const [x, z, r, o] of p.solid || []) { const q = { x, z, r, rule: true, ...o }; s.obs.push(q); X.obstacles.push(q); }
       for (const b of p.low || []) this._cells(s, X.field, b); for (const [x, z, yaw, hw, hd, y] of p.high || []) s.decks.push({ x, z, y, hw, hd, c: Math.cos(yaw), s: Math.sin(yaw), slope: 0, of: { deck: true } });
       for (const c of p.climbs || []) { const q = { ...c, pts: c.pts.map((a) => a.clone()) }; k.at(0, 0, 0, 0, () => drawClimb(k, q)); s.climbs.push(q); R.climbs.push(q); }
-      for (const r of p.ropes || []) { const q = { sag: 0.02 * r.a.distanceTo(r.b), ...r }; T.prop([0, 1, 2, 3].map((i) => [...v.lerpVectors(q.a, q.b, i / 4).toArray(), ...v.lerpVectors(q.a, q.b, (i + 1) / 4).toArray(), 0.1]), () => drawRope(k, q)); s.ropes.push(q); R.ropes.push(q); }
+      for (const r of p.ropes || []) { const q = { sag: 0.02 * r.a.distanceTo(r.b), len: r.a.distanceTo(r.b), ...r }; T.prop([0, 1, 2, 3].map((i) => [...v.lerpVectors(q.a, q.b, i / 4).toArray(), ...v.lerpVectors(q.a, q.b, (i + 1) / 4).toArray(), 0.1]), () => drawRope(k, q)); s.ropes.push(q); R.ropes.push(q); }
     }
     R.decks = this.sides.flatMap((q) => q.decks); { const l = X.field.loose; X.field.loose = R.decks; settle({ climbs: s.climbs, ropes: s.ropes }, X.field); X.field.loose = l; }
     const b = k.bins.get('x'); if (b) {
@@ -74,7 +76,7 @@ export class Works {
     }
     if (!s.west) this.W.relay(s.obs); else this.W.relay(null);
     // what people do in passing isn't done where something stands now
-    const inside = (p) => s.obs.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + 0.22); for (const q of this.G.life?.places || []) if (!q.occupant && inside(q.pos)) q.occupant = TAKEN;
+    const inside = (p) => s.obs.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + 0.22); if (!s.west) this.shut = (this.G.life?.places || []).filter((q) => inside(q.pos)); this._shutThem();
     if (!s.west) for (const g of this.W.gatherings) if (!g.zone && g.slots.some((q) => inside(q.pos))) this._aside(g);
     for (const c of this.G.citizens) if (c.awake && c.claim?.kind !== 'seat' && c.pos.x < 400) { if (inside(c.pos)) this.W.resolve(c.pos, 0.3); if (c.state === 'walk' && c.path?.length && !c.path.some((q) => q.portal || q.door)) c.path = this.W.path(c.pos.clone(), c.path.at(-1).clone()); }
     const P = this.G.player; if (!P.move?.owns && P.state === 'free' && P.pos.x < 400) this.W.resolve(P.body.pos, P.radius);

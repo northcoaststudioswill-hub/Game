@@ -197,7 +197,7 @@ function line(k, r) {
 }
 function lineOf(k, r) {
   const p = [], n = r.len > 20 ? 16 : 10; for (let i = 0; i <= n; i++) { const v = onRope(r, i / n, V()); p.push([v.x, v.y, v.z]); }
-  k.with({ chunk: r.len > 20 ? 'mid' : null, cast: false }, () => {
+  k.with({ chunk: k.solo || (r.len > 20 ? 'mid' : null), cast: false }, () => {
     k.use(tint(F.cloth, '#8f754c')); k.tube(p, 0.0165, 4, { twist: 0.09 }); // three-strand hemp: the weave runs aslant
     k.use(tint(F.cloth, '#5d4a30')); for (const t of [0.018, 0.982]) { const q = onRope(r, t, V()), w = onRope(r, t + 0.004, V()).sub(q).normalize().multiplyScalar(0.11); k.tube([q.clone().sub(w).toArray(), q.clone().add(w).toArray()], 0.027, 6); } // whipped where it is spliced
   });
