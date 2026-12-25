@@ -14,4 +14,4 @@ const HATS = {
   dome: { name: 'Your own Dome', cost: 450, up: .09, line: 'Bro. Temporarily.', draw(k, G) { k.add(G.dome(.62, 0, .5, 32), '#dff4ff', [0, -.08, 0], [0, 0, 0], 1, 'clear').add(G.torus(.62, .03, 36), '#f4f0e6', [0, -.08, 0], [1.57, 0, 0], 1, 'gloss'); for (let i = 0; i < 6; i++) k.add(new THREE.TorusGeometry(.622, .008, 5, 26, Math.PI), '#ffffff', [0, -.08, 0], [0, i * .5236, 0], 1, 'glow'); for (const a of [.35, .75]) k.add(G.torus(.622 * Math.cos(a), .008, 34), '#ffffff', [0, -.08 + .622 * Math.sin(a), 0], [1.57, 0, 0], 1, 'glow'); [['#e86a5a', -.2, .1], ['#f4b83a', .05, -.16], ['#5a9ad8', .22, .12], ['#e88ab0', -.02, .22]].forEach(([c, x, z]) => k.add(G.raw(.14, .15, .13), c, [x, .02, z]).add(G.cone(.12, .1, 4), '#7a4a3a', [x, .145, z], [0, .785, 0], 1, 'junk')); } }
 };
 // how tall everyone's head already is
-const CROWN = { gary: 1.93, zeke: 1.83, june: 2.1, cache: 2.09, volt: 1.86, trish: 1.96, kael: 1.85, mort: 1.92, brick: 1.82, vern: 1.93, glenn: 1.86 };
+const CROWN = { gary: 1.89, zeke: 1.83, june: 2.08, cache: 2.09, volt: 1.86, trish: 1.96, kael: 1.85, mort: 1.88, brick: 1.8, vern: 1.89, glenn: 1.86 };
