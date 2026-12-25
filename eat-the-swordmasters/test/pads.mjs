@@ -333,10 +333,28 @@ if (part('lost')) {
     adv(200, null, false);
     out.later = G.at;
     gp.connected = true;
+    adv(20, null, false);
+    tap(4);
+    // in the practice yard, which has a page of its own for being stopped
+    G.toTitle();
+    adv(60, null, false);
+    tap(4);
+    G.sets.yard.show({ who: 'skit' });
+    for (let i = 0; i < 90 && !(G.mode === 'fight' && !G.panel); i++) adv(5, null, false);
+    gp.connected = false;
+    adv(20, null, false);
+    const y = [G.at];
+    gp.connected = true;
+    adv(20, null, false);
+    tap(0);
+    adv(3, null, false);
+    out.yard = [...y, String(G.at), !!G.sets.yard.on];
+    G.ring.leave();
     return out;
   });
   ok('it goes in the middle of a fight: everything stops within a sixth of a second, and says so', r.stop[0] < 12 && r.stop[1] === 'padgone' && r.stop[2] && /pad has gone/.test(r.stop[3]) && !r.stop[4], r.stop); // prettier-ignore
   ok('it is back with another number: it waits to be pressed, and that press is not a cut', r.back[0] === 'padgone' && /There it is/.test(r.back[1]) && r.back[2] && r.on.join() === 'null,true,0,pad' && r.walks && r.cuts === 1 && r.b === 'null', r); // prettier-ignore
+  ok('in the practice yard as well', r.yard.join() === 'padgone,null,true', r.yard);
   ok('or somebody takes the keys, and it goes on and does not stop again', r.k0 === 'padgone' && r.k.join() === 'kb,null' && r.k2 === 'null', [r.k0, r.k, r.k2]); // prettier-ignore
   ok('Escape leaves it stopped, on the usual page', r.esc === 'held' && r.res.join() === 'null,kb', [r.esc, r.res]);
   ok('a pad that nobody was using can go when it likes', r.shelf.join() === 'null,kb', r.shelf);

@@ -319,7 +319,7 @@ export class Options {
       m.rows(
         yes('It remembers', ok, ok ? 'What you do is kept in this browser, on this machine.' : 'Nothing is kept once this window is closed. Copy your save out before you go.'), // prettier-ignore
         yes('It may fill the screen', !!document.fullscreenEnabled),
-        yes('There is a pad', c.I.padsOf().length > 0),
+        yes('There is a pad', c.I.padsOf().length > 0, c.I.padsOf().length ? null : noPad()),
       ),
       m.rows(
         m.row('saves', 'Saves', 'Three of you, and how to take one somewhere else', '', () => c.ship.saves(), { id: 'o-saves' }),

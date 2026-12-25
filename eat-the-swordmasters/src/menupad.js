@@ -80,6 +80,7 @@ export function look(q, k) {
   if (w && innerHeight < 481) document.querySelector(`[data-k="${k}"]`).scrollIntoView({ block: 'start' });
   const now = w || wayOf(I.binds.pad, q.o);
   $('cp-why').textContent = now ? now.say : 'Your own. Any of these would take its place.';
+  if (w && innerHeight > 480) for (const e of [$('cp-why'), document.activeElement]) e.scrollIntoView({ block: 'nearest' });
 }
 export function tick(q) {
   const s = padIs(),
@@ -143,8 +144,10 @@ export class PadUI {
     const { m, c } = this;
     I.found();
     if (c.held.on && c.held.at !== 'menu') return c.held.resume();
+    this.off = true; // or going back from it would be going on, for ever
     m.back();
-    if (c.held.on) m.back();
+    this.off = false;
+    if (c.held.on || (m.on && c.ring.on && c.ring.on.k === 'drill')) m.back(); // and the page it was stopped with
   }
   gone() {
     const { m } = this;
@@ -177,7 +180,8 @@ export class PadUI {
         );
       },
       // anything at all from the pad is as good as pressing Go on
-      back: () => I.device === 'pad' && !I.lost.gone && !(this.two() && this.two().missing() >= 0) && (this.on(), true),
+      back: () =>
+        !this.off && I.device === 'pad' && !I.lost.gone && !(this.two() && this.two().missing() >= 0) && (this.on(), true),
       every: (dt, i) => {
         const D = this.two(),
           miss = D && D.missing() >= 0;

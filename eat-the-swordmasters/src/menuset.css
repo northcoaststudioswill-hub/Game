@@ -575,7 +575,7 @@
 /* it stays where you can see it while you go down the page, if there is the height for that */
 .cpart {
   position: sticky;
-  top: 0;
+  top: calc(-14px * var(--ts, 1));
   z-index: 2;
   background: var(--paper);
   padding: 12px 0;
@@ -585,7 +585,7 @@
   margin: 0;
 }
 .cpart .setpad {
-  --w: min(84cqw, 58vh);
+  --w: min(94cqw, 58vh);
   --u: calc(var(--w) / 520);
   width: var(--w);
   margin: 0 auto;
