@@ -13,6 +13,7 @@ export const NOTES = {
   early: { need: 3, able: 6 }, // the sword is up too soon
   greed: { need: 5, able: 99 }, // cuts at a master who is ready for it
   far: { need: 7, able: 99 }, // cuts at nothing
+  same: { need: 2, able: 99 }, // one answer to everything, and a master who has seen it (hardhand.js)
   art: { need: 1, able: 2 }, // full of eggs, and never spends one
   lost: { need: 1, able: 99 }, // standing still in a fight
 };
@@ -64,6 +65,7 @@ export class Watch {
     } else if (v.k === 'hit') this.n.far = 0;
     else if (v.k === 'bite') this.right('eat');
     else if (v.k === 'tech') this.right('art');
+    else if (v.k === 'hardseen') this.wrong('same');
   }
   // is this one about to land on you?
   aimed(sim, e) {
@@ -71,7 +73,7 @@ export class Watch {
     return e.st === 'glint' && e.atk && e.atk.shape && sim.inShape(e.atk.shape, p.x, p.z, p.r);
   }
   ripe() {
-    for (const id of ['red', 'gold', 'early', 'greed', 'far'])
+    for (const id of ['red', 'gold', 'early', 'greed', 'far', 'same'])
       if ((this.n[id] || 0) >= NOTES[id].need && !this.known(id)) return id;
     return null;
   }
