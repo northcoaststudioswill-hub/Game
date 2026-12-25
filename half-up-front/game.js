@@ -164,12 +164,12 @@ const HUF = (() => {
   function toss(c) {
     const s = Math.hypot(c.vx, c.vz) || 1; let dx = c.vx / s, dz = c.vz / s, v = 8.2, best = .82;
     if (isHuman(c) && S.ph !== 'collapse') for (const o of crew) if (o !== c && isHuman(o) && canCatch(o)) { const X = o.x + o.vx * .5 - c.x, Z = o.z + o.vz * .5 - c.z, d = Math.hypot(X, Z), k = (X * c.vx + Z * c.vz) / (d * s || 1); if (d > 2 && d < 8.5 && k > best) { best = k; dx = X / d; dz = Z / d; v = clamp((d - .8) / .78, 3.4, 9.6); } }
-    c.carry.forEach((p, i) => { Object.assign(p, { by: null, state: 'fly', fx: dx * (v - i * .9), fz: dz * (v - i * .9), fy: 4.6 + i * .5, y: 1.15 + i * .3, x: c.x + dx * .8, z: c.z + dz * .8, spin: R(4, 8), tumble: 0, from1: c }); });
+    c.carry.forEach((p, i) => { Object.assign(p, { by: null, state: 'fly', fx: dx * (v - i * .9), fz: dz * (v - i * .9), fy: 4.6 + i * .5, y: 1.15 + i * .3, x: c.x + dx * .8, z: c.z + dz * .8, spin: R(4, 8), tumble: 0, from1: c, fed: 0 }); });
     c.carry.length = 0; c.throwT = .3; Sound.fx('throw'); tally(c, 'tossed');
   }
   function fly(p, dt) {
     p.x += p.fx * dt; p.z += p.fz * dt; p.y += p.fy * dt; p.fy -= 13 * dt; p.tumble += p.spin * dt; if (S.boss && p.x > 9.6 && Math.abs(p.z - DEN.z) < 5.5) { if (p.x > 13.8) { world.remove(p.g); S.pieces.splice(S.pieces.indexOf(p), 1); p.state = 'gone'; feed(p); } return; } if (Math.abs(p.x) > 9.9) { p.x = clamp(p.x, -9.9, 9.9); p.fx *= -.4; } if (p.z > 5 || p.z < -2.9) { p.z = clamp(p.z, -2.9, 5); p.fz *= -.4; }
-    if (p.y < 1.9) for (const a of [...crew, ...S.cust, S.brick]) if (a && a !== p.from1 && !(a.away > 0) && a.st !== 'soak' && Math.hypot(a.x - p.x, a.z - p.z) < (a.key && isHuman(a) ? 1.05 : .8)) if (a.key && caught(a, p)) return; else if (Math.hypot(a.x - p.x, a.z - p.z) < .8 && bonk(a, p.fx * .5, p.fz * .5, 1.1)) { p.fx *= -.25; p.fz *= -.25; p.fy = 2.4; S.shake = Math.min(1, S.shake + .35); float(a.x, 2.6, a.z, a === S.brick ? 'BRO' : 'BONK', '#ffe45c'); tally(p.from1, 'beaned'); if (a.loot) { bill(a.x, a.z, a.loot); a.loot = 0; a.st = 'out'; } break; }
+    if (p.y < 1.9 && !p.fed) for (const a of [...crew, ...S.cust, S.brick]) if (a && a !== p.from1 && !(a.away > 0) && a.st !== 'soak' && Math.hypot(a.x - p.x, a.z - p.z) < (a.key && isHuman(a) ? 1.05 : .8)) if (a.key && caught(a, p)) return; else if (Math.hypot(a.x - p.x, a.z - p.z) < .8 && bonk(a, p.fx * .5, p.fz * .5, 1.1)) { p.fx *= -.25; p.fz *= -.25; p.fy = 2.4; S.shake = Math.min(1, S.shake + .35); float(a.x, 2.6, a.z, a === S.brick ? 'BRO' : 'BONK', '#ffe45c'); tally(p.from1, 'beaned'); if (a.loot) { bill(a.x, a.z, a.loot); a.loot = 0; a.st = 'out'; } break; }
     if (p.y > 0) return; p.y = 0;
     const s = S.ph === 'collapse' ? null : S.slots.filter(s => !s.piece).sort((a, b) => D(a, p) - D(b, p))[0];
     if (s && D(s, p) < 1.35) { p.from1.carry.push(p); place(p.from1, s); float(s.x, 2.7, s.z, 'SWISH', '#8affa0'); Sound.fx('fixed'); return; }
@@ -576,7 +576,7 @@ const HUF = (() => {
     if (t.type === 'five') five(c, r);
     if (t.type === 'place') place(c, r);
     if (t.type === 'stow') dropAll(c);
-    if (t.type === 'feed') { const dx = DEN.x - c.x, dz = DEN.z - c.z, d = Math.hypot(dx, dz); c.face = Math.atan2(dx, dz); c.carry.forEach((p, i) => Object.assign(p, { by: null, state: 'fly', fx: dx / .85, fz: dz / .85, fy: 7.4 - i * .3, y: 1.2 + i * .3, x: c.x + dx / d * .6, z: c.z + dz / d * .6, spin: 9, tumble: 0, from1: c })); c.carry.length = 0; c.throwT = .3; Sound.fx('throw'); tally(c, 'fed'); }
+    if (t.type === 'feed') { const dx = DEN.x - c.x, dz = DEN.z - c.z, d = Math.hypot(dx, dz); c.face = Math.atan2(dx, dz); c.carry.forEach((p, i) => Object.assign(p, { by: null, state: 'fly', fx: dx / .85, fz: dz / .85, fy: 7.4 - i * .3, y: 1.2 + i * .3, x: c.x + dx / d * .6, z: c.z + dz / d * .6, spin: 9, tumble: 0, from1: c, fed: 1 })); c.carry.length = 0; c.throwT = .3; Sound.fx('throw'); tally(c, 'fed'); }
     if (t.type === 'open') openUp(true);
     if (t.type === 'stomp') { r.fire = 0; Sound.fx('stomp'); puff(r.x, 1, r.z + .4, 8, ['#8a8a92', '#5a5a62', '#b8b8c0'], 1.8); tally(c, 'fires'); }
     if (t.type === 'tape') { r.hp = Math.min(100, r.hp + TUNE.fix); addTape(r); if (r.hp > 90) addTape(r); r.pop = .8; Sound.fx('fixed'); tally(c, 'fixed'); }
@@ -857,7 +857,9 @@ const HUF = (() => {
       if (sp > 1.2 && Math.hypot(I.mx, I.mz) > .2) c.yaw = wrap(c.yaw + Math.sin(wrap(Math.atan2(-c.vx, -c.vz) - c.yaw)) * 1.75 * dt * Math.min(1, sp / 4));
       else if (c.work > 0) c.yaw = wrap(c.yaw + Math.sin(wrap(c.face + Math.PI - c.yaw)) * .55 * dt);
     }
-    const s = Math.sin(c.yaw), z = Math.cos(c.yaw), tall = v.asp < .75, dist = tall ? 7.6 : v.asp < 1.2 ? 7.0 : 6.6, p = tall ? .52 : .47, h = 1.45, load = Math.min(3, c.carry.length) * .16, run = clamp(sp / 6, 0, 1), since = S.tick - (S.playAt || 0), k = since < 1.6 ? 1 - Math.pow(.09, dt) : 1 - Math.pow(.00006, dt);
+    const s = Math.sin(c.yaw), z = Math.cos(c.yaw), tall = v.asp < .75; let mob = 0; // people between you and the camera: go up and look over their heads
+    for (const o of [...S.cust, ...crew, S.brick]) if (o && o !== c && !(o.away > 0) && !(o.stun > 0)) { const X = o.x - c.x, Z = o.z - c.z, al = X * s + Z * z, off = Math.abs(X * z - Z * s); if (al > .5 && al < 6.4) mob += clamp(1.75 - off / (1.05 - al * .06), 0, 1) * (al > 1.5 ? 1 : .6); }
+    v.lift = lerp(v.lift || 0, clamp(mob * .62, 0, 1), 1 - Math.pow(mob * .62 > (v.lift || 0) ? .3 : .55, dt)); const lift = v.lift, dist = (tall ? 7.6 : v.asp < 1.2 ? 7.0 : 6.6) + lift * .7, p = (tall ? .52 : .47) + lift * .26, h = 1.45, load = Math.min(3, c.carry.length) * .16, run = clamp(sp / 6, 0, 1), since = S.tick - (S.playAt || 0), k = since < 1.6 ? 1 - Math.pow(.09, dt) : 1 - Math.pow(.00006, dt);
     if (since < .1 && S.ph === 'build') { v.fresh = false; v.pos.set(s * 17, 13, z * 17 - 2); v.look.set(0, 0, 0); }
     const B = S.boss, up = v.up = lerp(v.up || 0, B && B.st !== 'go' ? Math.max(0, Math.cos(wrap(Math.atan2(DEN.x - c.x, DEN.z - c.z) - c.yaw - Math.PI)) - .35) * 1.55 * 2.1 : 0, 1 - Math.pow(.05, dt));
     aim(v, c.x + s * dist * Math.cos(p), h + Math.sin(p) * dist + load + (c.dog ? .5 : 0), c.z + z * dist * Math.cos(p), c.x - s * 1.5, h - .12 + load * .4 + up, c.z - z * 1.5, (tall ? 58 : v.asp < 1.2 ? 56 : 48) + run * 3 + (S.boost > 0 ? 7 : 0), k, [dist, 9, 44]);
@@ -966,21 +968,23 @@ const HUF = (() => {
     const w = pill(text, x, y, bg, fg, fs); const side = Math.abs(Math.cos(a)) > .5, ax = side ? x + Math.sign(Math.cos(a)) * (w / 2 + 3) : x, ay = side ? y : y + Math.sign(Math.sin(a)) * (fs * .85 + 3), k = fs * .55, t = side ? (Math.cos(a) > 0 ? 0 : Math.PI) : (Math.sin(a) > 0 ? 1.571 : -1.571);
     ox.fillStyle = bg; ox.beginPath(); ox.moveTo(ax + Math.cos(t) * k, ay + Math.sin(t) * k); ox.lineTo(ax + Math.cos(t + 2.1) * k, ay + Math.sin(t + 2.1) * k); ox.lineTo(ax + Math.cos(t - 2.1) * k, ay + Math.sin(t - 2.1) * k); ox.fill();
   }
+  let mapBox = null;
   function bubble(a) {
     const b = a.bub; if (!b) return; let [x, y, d, off] = pt(a.x, a.h + (a.y || 0), a.z); if (off || d > 17) return; const u = clamp(Math.min(V.rh / 620, V.rw / 560), .78, 1.2) * clamp(9.5 / d, .8, 1.15) * 15; ox.font = '600 ' + u + 'px ' + HAND;
     const words = b.text.split(' '), lines = ['']; for (const w of words) { const q = lines[lines.length - 1] + (lines[lines.length - 1] ? ' ' : '') + w; if (ox.measureText(q).width > u * 13 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = q; }
-    const w = Math.max(...lines.map(l => ox.measureText(l).width)) + u * 1.3, h = lines.length * u * 1.25 + u * .8; x = clamp(x, V.rx + w / 2 + 6, V.rx + V.rw - w / 2 - 6); y = Math.max(y, V.ry + h + (V.ry < 5 ? 70 : 14)); for (let i = 0; i < 4; i++) { const o = said.find(o => Math.abs(o[0] - x) < (o[2] + w) / 2 && y - h < o[1] && y > o[1] - o[3]); if (!o) break; y = o[1] - o[3] - 8; } if (y - h < V.ry + 4) return; said.push([x, y, w, h]);
+    const w = Math.max(...lines.map(l => ox.measureText(l).width)) + u * 1.3, h = lines.length * u * 1.25 + u * .8; x = clamp(x, V.rx + w / 2 + 6, V.rx + V.rw - w / 2 - 6); y = Math.max(y, V.ry + h + (V.ry < 5 ? 70 : 14)); for (let i = 0; i < 4; i++) { const o = said.find(o => Math.abs(o[0] - x) < (o[2] + w) / 2 && y - h < o[1] && y > o[1] - o[3]); if (!o) break; y = o[1] - o[3] - 8; } if (mapBox && x + w / 2 > mapBox[0] - 8 && x - w / 2 < mapBox[0] + mapBox[2] + 8 && y > mapBox[1] - 8 && y - h < mapBox[1] + mapBox[3] + 8) { if (mapBox[1] > vh / 2) y = mapBox[1] - 12; else y = mapBox[1] + mapBox[3] + h + 12; } for (const q of used) if (Math.abs(q[0] - x) < w / 2 + 62 && q[1] > y - h - 12 && q[1] < y + 14) y = q[1] - 26; if (y - h < V.ry + 4) return; said.push([x, y, w, h]);
     ox.fillStyle = 'rgba(26,15,34,.35)'; ox.beginPath(); ox.roundRect(x - w / 2, y - h + 3, w, h, u * .9); ox.fill(); ox.fillStyle = '#fff8e6'; ox.beginPath(); ox.roundRect(x - w / 2, y - h, w, h, u * .9); ox.fill(); ox.beginPath(); ox.moveTo(x - 8, y - 2); ox.quadraticCurveTo(x - 2, y + 4, x + 1, y + 11); ox.quadraticCurveTo(x + 5, y + 4, x + 8, y - 2); ox.fill();
     ox.fillStyle = '#1c1626'; lines.forEach((l, i) => ox.fillText(l, x, y - h + u * 1.02 + i * u * 1.25));
   }
   function overlay() {
-    ox.clearRect(0, 0, vw, vh); ox.textAlign = 'center'; ox.textBaseline = 'middle'; if (!S.floats) return;
+    if (!playing() || opts.far || opts.photo) mapBox = null; ox.clearRect(0, 0, vw, vh); ox.textAlign = 'center'; ox.textBaseline = 'middle'; if (!S.floats) return;
     for (V of views) { V.rx = V.x * vw; V.ry = (1 - V.y - V.h) * vh; V.rw = V.w * vw; V.rh = V.h * vh; used = []; said = []; ox.save(); ox.beginPath(); ox.rect(V.rx, V.ry, V.rw, V.rh); ox.clip(); if (V === story) { if (S.ph === 'holds') bubble(S.brick); } else if (V !== lens) sheet(); ox.restore(); }
     if (views.length > 1) { ox.fillStyle = '#1c1626'; if (views.some(v => v.w < 1)) ox.fillRect(vw / 2 - 3, 0, 6, vh); if (views.some(v => v.h < 1)) ox.fillRect(0, vh / 2 - 3, vw, 6); }
     if (playing() && !opts.far && !opts.photo) { const s = clamp(Math.min(vw / 1100, vh / 620), .62, 1.1), w = 178 * s, h = 96 * s, t = document.body.classList.contains('touch'); views.length > 1 && views[0].w < 1 ? plan(vw / 2 - w / 2, vw > 1000 ? 10 : vh - h - 10, w, h) : views.length > 1 ? plan(vw - w - 10, vh / 2 - h / 2, w, h) : t ? plan(vw - w - 12, 66, w, h) : plan(vw - w - 16, vh - h - 16, w, h); }
   }
   // a floor plan, drawn on the back of an invoice
   function plan(X, Y, w, h) {
+    mapBox = [X, Y, w, h];
     const P = (x, z) => [X + (x + 11) / 22 * w, Y + (z + 5.2) / 10.8 * h], u = w / 178; patch(X, Y, w, h, '#ffeeb4', '#2a1a3a', 12);
     const box = (x, z, a, b, c) => { const [p, q] = P(x, z); ox.fillStyle = c; ox.fillRect(p - a * u / 2, q - b * u / 2, a * u, b * u); }; box(TARP.x, TARP.z, 26, 48, '#2f7fd8'); box(TILL.x, TILL.z - .6, 12, 9, '#20a0a8'); if (S.ph === 'build') box(PALLET.x, PALLET.z, 20, 34, '#c8904c'); if (S.prop) box(S.prop.x, S.prop.z, 11, 9, S.rule === 'air' && S.air < .3 && S.fr % 6 < 3 ? '#e02a2a' : '#e8a020');
     for (const s of S.slots) { const p = s.piece, c = !p ? null : p.fire > 0 && S.fr % 4 < 2 ? '#ff6a00' : p.hp > 55 ? '#2fa84a' : p.hp > 25 ? '#e8a020' : '#e02a2a', side = Math.abs(s.ry) > 1, a = s.type === 'stn' ? 13 : side ? 5 : 20, b = s.type === 'stn' ? 10 : side ? 20 : 5, [x, y] = P(s.x, s.z); if (c) { ox.fillStyle = c; ox.fillRect(x - a * u / 2, y - b * u / 2, a * u, b * u); } else { ox.strokeStyle = '#1c162688'; ox.lineWidth = 1.2; ox.strokeRect(x - a * u / 2, y - b * u / 2, a * u, b * u); } }

@@ -188,6 +188,7 @@ const UI = (() => {
     const me = HUF.crew.find(c => c.src === 'p1'); if (me) { $('bMove').style.setProperty('--k', (me.cd / me.hero.cd * 100) + '%'); put($('bUse').firstElementChild, me.tgt ? me.tgt.label.split(' +')[0] : me.carry.length ? 'Drop' : 'Use'); }
     const R0 = S.ph === 'open' && RULES[S.rule]; put($('rule'), !R0 ? '' : S.rule === 'air' ? 'Air ' + Math.round(S.air * 100) + '%' : S.rule === 'plate' ? (Input.count() > 1 ? 'Plates' : 'Plates ' + ((me && me.plates) || 0) + '/3') : S.rule === 'beef' ? (S.beef.on ? 'Beef is working' : S.beef.rest > 0 ? 'Beef is on break' : 'Beef is free') : R0.chip); $('rule').hidden = !R0;
     coach(S, me);
+    document.body.classList.toggle('split', HUF.views.length > 1 && HUF.views[0].w < 1);
   }
   function coach(S, me) {
     let t = ''; const touch = document.body.classList.contains('touch'), empt = S.slots.filter(s => !s.piece), ppl = HUF.crew.filter(c => c.src != null).sort((a, b) => seatNo(a.src) - seatNo(b.src)), list = l => l.length > 2 ? l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1] : l.join(' or '), keysOf = m => list([...new Set(ppl.map(c => { const l = Input.label(c, m); return l === 'SPACE' ? 'Space' : l === 'ENTER' ? 'Enter' : l === 'PERIOD' ? 'Period' : l; }).filter(Boolean))]), us = touch ? 'the big button' : keysOf(false), mv = touch ? 'the small button' : keysOf(true); S.coachCash = false;
