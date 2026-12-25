@@ -463,7 +463,7 @@ const HUF = (() => {
   }
   function turn(a, to, dt, k = 12) { let d = to - a.face; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; a.face += d * Math.min(1, dt * k); }
   function updCust(c, dt) {
-    if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; c.vx *= .94; c.vz *= .94; return; }
+    if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; { const g = Math.pow(.94, dt * 60); c.vx *= g; c.vz *= g; } return; }
     if (c.st === 'thrown') { c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt; c.vy -= 16 * dt; c.tum = (c.tum || 0) + dt * 13; if (S.boss && c.x > 11 && !c.eaten) { c.eaten = 1; feed(c); gone(c); return; } if (c.y < -4) gone(c); return; }
     if (c.st === 'panic') { c.hop = 0; c.y = Math.max(0, c.y - dt * 7); c.wob = (c.wob || R(0, 6)) + dt * 5; if (walkTo(c, DOOR.x + 1, c.z + Math.sin(c.wob) * 2, 4.6, dt) || c.x > DOOR.x) gone(c); c.talk = .3; return; }
     if (c.hop > 0) { c.hop = Math.max(0, c.hop - dt * 1.15); c.y = Math.sin((1 - c.hop) * Math.PI) * 2.1; if (c.hop === 0) { c.y = 0; Sound.fx('boing'); FX.dust(c.x, c.z, 5, 1.4); } }
@@ -601,7 +601,7 @@ const HUF = (() => {
   // ---------- Brick, who supervises ----------
   function updBrick(b, dt) {
     if (b.away > 0) { b.away -= dt; if (b.y > -4 && b.vy != null) { b.x += b.vx * dt; b.z += b.vz * dt; b.y += b.vy * dt; b.vy -= 16 * dt; b.tum += dt * 12; if (S.boss && b.x > 11 && !b.eaten) { b.eaten = 1; feed(b); b.y = -5; b.away = 2.2; say(crew[0], 'It ate Brick.', 1.6); } } if (b.away <= 0) { Object.assign(b, { x: DOOR.x, z: DOOR.z, y: 0, vy: null, tum: 0, eaten: 0, vx: 0, vz: 0, wt: 4, wx: 5, wz: 4.6 }); say(b, "Bro. That's my own business, bro."); } return; }
-    if (b.stun > 0) { b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= .93; b.vz *= .93; return; }
+    if (b.stun > 0) { b.x += b.vx * dt; b.z += b.vz * dt; { const g = Math.pow(.93, dt * 60); b.vx *= g; b.vz *= g; } return; }
     const live = S.ph === 'open' || S.ph === 'build';
     if (S.ph === 'collapse') { if (S.hush > 1.6) walkTo(b, 6.2, 4.5, 2.4, dt); if (!b.wept && S.hush > 2.4) { b.wept = 1; say(b, any(["Bro. That's a write-off, bro.", 'Bro, save the good stuff! Bro, ALL of it is the good stuff!', 'Bro. I supervised that whole thing.']), 4); } return; }
     b.wt -= dt; if (S.prop && Math.hypot(b.wx - S.prop.x, b.wz - S.prop.z) < 2.2) { b.wx = R(1, 5); } if (S.prop) push(b, S.prop.x, S.prop.z, 1.6);
@@ -797,7 +797,7 @@ const HUF = (() => {
 
   function updCrew(c, dt) {
     c.cd = Math.max(0, c.cd - dt); c.work = Math.max(0, (c.work || 0) - dt); c.brace = Math.max(0, (c.brace || 0) - dt); c.block = Math.max(0, (c.block || 0) - dt); if (c.ride) c.ride.on = false; mitts(c, dt);
-    if (c.stun > 0) c.aimT = null; if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; c.vx *= .93; c.vz *= .93; }
+    if (c.stun > 0) c.aimT = null; if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; { const g = Math.pow(.93, dt * 60); c.vx *= g; c.vz *= g; } }
     else {
       const I = c.inp; if (isHuman(c)) {
         Input.read(c); let best = null, bs = 9e9; for (const t of targets(c)) { const d = Math.hypot(t.x - c.x, t.z - c.z); if (d > t.reach) continue; let v = d - t.pri; if (d > .35) { const f = ((t.x - c.x) * Math.sin(c.face) + (t.z - c.z) * Math.cos(c.face)) / d; v -= f * 1.15; if (f < -.25) v += .7; } if (c.tgt && c.tgt.ref === t.ref && c.tgt.type === t.type) v -= I.use ? 2.2 : .3; if (v < bs) { bs = v; best = t; } }
@@ -1038,7 +1038,7 @@ const HUF = (() => {
     if (dt) for (const c of crew) if (Math.hypot(c.vx, c.vz) > 5 && Math.random() < dt * 4) FX.puff(c.x, .12, c.z, { vy: .25, s0: .18, s1: .6, a: .28, l: .6, c: '#d8c8ac' });
     FX.feelings(dt); FX.rain.visible = wet; if (wet) { hemi.intensity *= 1.05; sun.intensity *= .32; }
     for (const n of neon) { const on = tod > .3; if (n.visible !== on) n.visible = on; }
-    FX.update(dt, S.time, (1 - tod * .5) * (dk < 1 ? .4 : 1)); logo(); FX.waving(dt); { const cold = S.still > 0 && S.ph === 'open'; for (const v of views) v.sat = cold ? .3 : 1.12; } plates(); develop(dt); Post.render(scene, views, S.time, q === 2 || (tock = !tock)); overlay();
+    FX.update(dt, S.time, (1 - tod * .5) * (dk < 1 ? .4 : 1)); logo(); FX.waving(dt); { const cold = S.still > 0 && S.ph === 'open'; for (const v of views) v.sat = cold ? .3 : 1.12; } plates(); develop(dt); { const every = q ? 2 : 3; shT += dt; const due = ++tock >= every || shT > .045 || dt === 0; if (due) { tock = 0; shT = 0; } Post.render(scene, views, S.time, due); } overlay();
   }
   // the title hangs in front of the camera, wherever the page left room for it
   let LG = null; const fwd = new T.Vector3();
@@ -1049,7 +1049,7 @@ const HUF = (() => {
     v3.set((r.left + r.width / 2) / vw * 2 - 1, 1 - (r.top + r.height / 2) / vh * 2, .5).unproject(m).sub(m.position).normalize(); LG.position.copy(m.position).addScaledVector(v3, D / v3.dot(fwd)); LG.quaternion.copy(m.quaternion); LG.scale.setScalar(r.width / vw * 2 * Math.tan(m.fov * Math.PI / 360) * m.aspect * D / 4.05);
     LG.children.forEach((w, j) => w.children.forEach(l => { const t = S.time * 1.3 + l.userData.i * .9 + j * 2; l.rotation.set(Math.sin(t * .8) * .09, Math.sin(t) * .16, Math.sin(t * .7) * .05); l.position.y = Math.sin(t) * .035; }));
   }
-  let envI = -1, tock = false;
+  let envI = -1, tock = 9, shT = 0; // shadows move at 30 a second, which nobody has ever noticed
   // plates ride on whoever is holding them
   function plates() { for (const c of crew) { const n = c.plates || 0; c.pl = c.pl || []; while (c.pl.length < n) { const m = Art.plate(); m.position.set(0, .98 + c.pl.length * .17, .62); c.pup.body.add(m); c.pl.push(m); } while (c.pl.length > n) c.pup.body.remove(c.pl.pop()); } }
 
@@ -1153,16 +1153,32 @@ const HUF = (() => {
     S.brick = actor(puppet('brick'), .95, 4.3, { h: 2.6, npc: 1, point: 1e9 }); const bf = Art.beef(); S.beef = { pup: bf, x: 4.2, z: 5.2, face: -.4, walk: 0, t: 1, h: 1.3, talk: 0 }; world.add(bf.root); document.body.dataset.ph = 'title';
   }
 
+  // ---------- warming up ----------
+  // Evening jobs turn on the neon, and every material has to be rebuilt for the extra lights. All at once that is a freeze,
+  // so it happens here instead: one material at a time, while somebody is reading a menu.
+  const warm = (() => {
+    let jobs = null, W = null, cam = null, done = false; const tiny = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType });
+    function plan() {
+      W = new T.Scene(); W.fog = scene.fog; W.environment = scene.environment; for (const l of [hemi, sun, fill]) W.add(l.clone()); W.neon = neon.map(n => n.clone()); W.add(...W.neon); cam = new T.PerspectiveCamera(); const seen = new Set(); jobs = [];
+      const take = (o, m) => { const k = m.uuid + (o.receiveShadow ? 'r' : '') + (o.isInstancedMesh ? 'i' : ''); if (seen.has(k)) return; seen.add(k); for (const on of [tod0() > .3, !(tod0() > .3)]) jobs.push([o, m, on]); };
+      const look = root => root.traverse(o => { if ((o.isMesh || o.isLine) && o.material) for (const m of [].concat(o.material)) take(o, m); }); look(scene); for (const k in box) look(box[k].root); for (const o of Art.samples()) take(o, o.material); look(FX.flame()); look(Art.sign('BRO', '#20a0a8', '#fff', 1, .3)); look(Art.setPiece(BIZ[3].floor));
+    }
+    const tod0 = () => S.tod || 0;
+    return { get done() { return done; }, get left() { return jobs ? jobs.length : -1; }, step(ms = 5) { // as many as fit in a few milliseconds
+      if (done) return; if (!jobs) return plan(); const t = performance.now(); gl.setRenderTarget(tiny); while (jobs.length && performance.now() - t < ms) { const [o, m, on] = jobs.shift(), q = o.isInstancedMesh ? new T.InstancedMesh(o.geometry, m, 1) : o.isLine ? new T.LineSegments(o.geometry, m) : new T.Mesh(o.geometry, m); q.receiveShadow = o.receiveShadow; q.frustumCulled = false; for (const n of W.neon) n.visible = on; W.add(q); gl.render(W, cam); W.remove(q); } gl.setRenderTarget(null); if (!jobs.length) { done = true; W = jobs = null; tiny.dispose(); }
+    } };
+  })();
   // ---------- loop ----------
-  let rest = 0, fps = 60, last = 0, paused = false, acc = 0, slowN = 0;
+  let beat = false, rest = 0, fps = 60, last = 0, paused = false, acc = 0, slowN = 0;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; Input.poll(); if (dt > 0 && !document.hidden) fps = fps * .95 + .05 / dt;
+    if (!warm.done && now > 1500 && !['build', 'open', 'collapse', 'fight', 'holds'].includes(S.ph) && (beat = !beat)) warm.step();
     if (!paused) { update(dt); draw(dt); rest = 0; } else if (opts.photo || !(rest++ % 8)) draw(0); // nothing moves on a smoke break, so barely draw it
-    acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
+    acc += dt; if (dt > .03 && warm.done) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
-    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, bossIn, feed, photoMode, get POSES() { return POSES.length; }, snapNow, strike, lens, still, nextLine, skipScene: pitchNow, hello(c) { c.hi = S.tick; if (chase[c.key]) chase[c.key].fresh = true; }, seen, lineup, career, think: bot, special, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, newFight, startFight, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
-    pause(p) { if (paused && !p) Input.swallow(); paused = p; if (p) for (const g of Input.pads()) Pads.still(g); }, get paused() { return paused; },
+    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, bossIn, feed, warm, photoMode, get POSES() { return POSES.length; }, snapNow, strike, lens, still, nextLine, skipScene: pitchNow, hello(c) { c.hi = S.tick; if (chase[c.key]) chase[c.key].fresh = true; }, seen, lineup, career, think: bot, special, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, newFight, startFight, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
+    pause(p) { if (paused && !p) Input.swallow(); paused = p; Sound.duck(p); if (p) for (const g of Input.pads()) Pads.still(g); }, get paused() { return paused; },
     start() { size(); titleScene(); last = performance.now(); requestAnimationFrame(frame); }
   };
 })();

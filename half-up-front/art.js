@@ -743,5 +743,7 @@ const Art = (() => {
     return g;
   }
 
-  return { T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, fuzzy, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, grandOrgan, gift, piccoling, junk, KINDS, tapeStrip, cone, weld, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
+  // one of everything, for warming up the graphics card: some of it does not turn up until job six
+  function samples() { const g = G.box(1, 1, 1, .1), o = []; for (const k in MAT) { const m = new T.Mesh(g, MAT[k]); m.receiveShadow = k !== 'glow' && k !== 'window'; o.push(m); } for (const k in FUZZ) for (const n of [6, 3, 2]) { const f = furMesh(g, k); f.material = furMat(k, n); o.push(f); } return o; }
+  return { samples, T, MAT, waterT, VIEW, mats, seeThrough, SHELLS, fuzzy, G, Kit, sign, puppet, LOOKS, randomLook, beef, goat, spawn, grandOrgan, gift, piccoling, junk, KINDS, tapeStrip, cone, weld, puddle, cash, pumpProp, passProp, plate, phone, till, setPiece };
 })();

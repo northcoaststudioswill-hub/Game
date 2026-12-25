@@ -30,7 +30,7 @@ const FX = (() => {
   const dust = (x, z, n = 8, pow = 2, c = '#d8c4a4') => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R(0, .5); puff(x + Math.cos(a) * .4, .25, z + Math.sin(a) * .3, { vx: Math.cos(a) * pow * R(.6, 1.1), vz: Math.sin(a) * pow * R(.6, 1.1), vy: R(.2, .6), s0: .4, s1: 1.3, a: .42, l: R(.6, 1.1), c }); } };
   function update(dt, time, lit) {
     clock.value = time; light.value = lit;
-    for (let i = 0; i < N; i++) { const p = P[i]; if (p.l > 0) { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= .97; p.vz *= .97; const k = 1 - Math.max(0, p.l) / p.L; aP.setXYZ(i, p.x, p.y, p.z); aD.setXYZW(i, p.s0 + (p.s1 - p.s0) * Math.sqrt(k), p.a * Math.min(1, k * 6) * (1 - k), p.r + k * .7, p.w); aC.setXYZ(i, p.col.r, p.col.g, p.col.b); } else aD.setXYZW(i, 0, 0, 0, 0); }
+    for (let i = 0; i < N; i++) { const p = P[i]; if (p.l > 0) { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; { const g = Math.pow(.97, dt * 60); p.vx *= g; p.vz *= g; } const k = 1 - Math.max(0, p.l) / p.L; aP.setXYZ(i, p.x, p.y, p.z); aD.setXYZW(i, p.s0 + (p.s1 - p.s0) * Math.sqrt(k), p.a * Math.min(1, k * 6) * (1 - k), p.r + k * .7, p.w); aC.setXYZ(i, p.col.r, p.col.g, p.col.b); } else aD.setXYZW(i, 0, 0, 0, 0); }
     aP.needsUpdate = aD.needsUpdate = aC.needsUpdate = true;
   }
 

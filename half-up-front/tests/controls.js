@@ -1,0 +1,22 @@
+const LL=[];const {go}=require('./shot.js');(async()=>{const {p,errs,end}=await go({vp:{width:900,height:560}});p.setDefaultTimeout(30000);await p.evaluate(()=>(HUF.quality(0),HUF.opts.skits=false,1));const L=LL;const ok=(n,v)=>L.push((v?'ok   ':'FAIL ')+n);
+await p.click('[data-go]');await p.waitForSelector('.pick');await p.keyboard.press('ArrowUp');ok('second player joins with up arrow',await p.evaluate(()=>Input.count())===2);
+await p.click('.pick[data-i="2"]');ok('click moves player one to June',await p.evaluate(()=>HUF.crew[2].src)==='p1');
+await p.click('.row [data-go]');ok('pitch shown',await p.isVisible('.paper'));await p.click('[data-go]');
+const r=await p.evaluate(()=>{HUF.pause(true);const S=HUF.S,o=[],step=n=>{for(let i=0;i<n;i++)HUF.update(1/30)},key=(c,t)=>dispatchEvent(new KeyboardEvent('key'+t,{code:c})),c=HUF.crew[2];
+ HUF.crew.forEach(x=>{if(x!==c)x.src=x.src||'idle'});
+ const near=S.pieces[0];c.x=near.x;c.z=near.z+.3;const ox=c.x;step(1);o.push(['grab prompt',c.tgt&&c.tgt.type==='grab']);key('Space','down');step(1);key('Space','up');step(1);o.push(['Space grabs',c.carry.length===1]);
+ c.x=-1.4;c.z=-2.9;step(1);o.push(['place prompt',c.tgt&&c.tgt.type==='place']);key('Space','down');step(1);key('Space','up');step(1);o.push(['Space places',c.carry.length===0&&S.slots.some(s=>s.piece)]);
+ c.x=0;c.z=3;const x0=c.x;key('KeyD','down');step(20);key('KeyD','up');o.push(['D walks right',c.x>x0+1]);const z=HUF.crew.find(q=>q.src==='p2'),zx=z.x;key('ArrowLeft','down');step(15);key('ArrowLeft','up');o.push(['arrows drive player two',z.x<zx-.6]);
+ for(const s of S.slots)if(!s.piece){const q=S.pieces.find(q=>q.state==='pile'||q.state==='pallet');if(q){c.carry=[];c.x=q.x;c.z=q.z;step(1);key('Space','down');step(1);key('Space','up');step(1);c.x=s.x;c.z=Math.max(-3,s.z);c.tgt=null;step(1);key('Space','down');step(1);key('Space','up');step(1)}}
+ o.push(['whole building placeable by hand: '+S.slots.filter(s=>s.piece).length+'/12',S.slots.filter(s=>s.piece).length===12]);
+ c.x=7.3;c.z=2.7;key('Space','down');step(60);key('Space','up');o.push(['till opens early',S.ph==='open'&&S.till>0]);
+ S.nextInc=99;for(let i=0;i<400&&!S.cust.some(q=>q.at&&q.first);i++)step(1);const cu=S.cust.find(q=>q.at&&q.first);c.x=cu.x+1.1;c.z=cu.z-.7;step(1);o.push(['serve prompt '+(c.tgt&&c.tgt.label),c.tgt&&c.tgt.type==='serve']);key('Space','down');step(60);key('Space','up');o.push(['serving pays',S.bills.length>0||c.cash>0]);
+ const b=S.bills[0];if(b){c.x=b.x;c.z=b.z;step(30)}o.push(['cash picked up',c.cash>0]);const t0=S.till;c.x=7.2;c.z=2.7;step(3);o.push(['cash banked',S.till>t0&&c.cash===0]);
+ S.brick.x=2;S.brick.z=3;c.x=3.2;c.z=3;c.cd=0;S.cust.forEach(q=>q.x=-9);key('KeyQ','down');step(1);key('KeyQ','up');o.push(['June throws out Brick',S.brick.away>0]);step(330);o.push(['Brick comes back',!(S.brick.away>0)]);
+ const w=S.pieces.find(q=>q.state==='slot'&&q.kind!=='tub');w.fire=.5;w.hp=80;c.x=w.x;c.z=Math.max(-3,w.z+.4);key('Space','down');step(45);key('Space','up');o.push(['fire stomped',w.fire===0]);
+ return o});r.forEach(([n,v])=>ok(n,v));
+await p.evaluate(()=>{HUF.pause(false);HUF.S.t=60});await p.keyboard.press('Escape');ok('pause opens',await p.isVisible('.cheat'));await p.screenshot({path:'e0.png'});await p.keyboard.press('Escape');ok('pause closes',!(await p.isVisible('.cheat')));
+await p.evaluate(()=>{HUF.pause(true);const S=HUF.S;S.till=500;let n=0;while(S.ph!=='bill'&&n++<9000)HUF.update(1/30);HUF.pause(false)});ok('invoice shown',await p.isVisible('.stamp'));await p.click('[data-go]');ok('shop shown',await p.isVisible('.guy'));await p.screenshot({path:'e1.png'});
+await p.click('.guy:not([disabled])');ok('bought and on to job 2',await p.evaluate(()=>HUF.run.ups.length===1&&HUF.S.i===1));await p.reload();await p.waitForSelector('#cont');ok('continue offered after reload',true);await p.click('#cont');await p.click('.row [data-go]');ok('continue resumes job 2',await p.evaluate(()=>HUF.S.i===1&&HUF.run.ups.length===1));
+await p.evaluate(()=>{HUF.run.pocket={gary:0,zeke:41,june:20,cache:188};HUF.run.last=6;HUF.S.i=6;UI.ending('win')});await p.waitForTimeout(300);await p.screenshot({path:'e2.png'});await p.evaluate(()=>UI.ending('lose'));await p.waitForTimeout(200);await p.click('[data-go]');ok('ending returns to title',await p.isVisible('.title h1'));
+console.log(L.join('\n'));console.log(errs.filter(e=>!/GL Driver/.test(e)).join('\n'));await end()})().catch(e=>{console.log(LL.join('\n'),'ERR',e.message);process.exit(1)});

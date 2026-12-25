@@ -365,7 +365,7 @@ const UI = (() => {
   }
   function sound() { Sound.mute(!Sound.muted); $('snd0').textContent = Sound.muted ? 'Sound off' : 'Sound on'; saveOpts(); }
   $('bPause').onclick = pause; $('snd0').onclick = () => { Sound.wake(); sound(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) pause(); Sound.sleep(document.hidden); }); // no kazoo from a tab you are not looking at
   return { sceneOn, sceneOff, caption, title, select, cards, cycle, join, pickFor, pitch, hud, tick, note, banner, bill, shop, ending, pause, sound, playing, menu, lobby, steer, press, leave, bumpPad, reseat, dropIn, unplugged, back, seatNo, out, quick, bumper, pose, legend, fightCard, fightOver, askWho, padPanel, padLive, lostOne, photoNow, settings, loadOpts };
 })();
 

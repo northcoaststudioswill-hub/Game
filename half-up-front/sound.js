@@ -2,7 +2,7 @@
 'use strict';
 const Sound = (() => {
   let ac, master, music, muted = false, playing = null, job = 0, step = 0, next = 0, tempo = 116;
-  let noiseBuf, fxG, vox; const STEP = [0, .4, 1, 1.7], vol = { music: 2, fx: 2, voice: 2 }, level = () => { if (ac) { music.gain.value = .5 * STEP[vol.music]; fxG.gain.value = STEP[vol.fx]; vox.gain.value = STEP[vol.voice]; } };
+  let noiseBuf, fxG, vox, low = false; const STEP = [0, .4, 1, 1.7], vol = { music: 2, fx: 2, voice: 2 }, level = () => { if (ac) { music.gain.setTargetAtTime(.5 * STEP[vol.music] * (low ? .35 : 1), ac.currentTime, .12); fxG.gain.value = STEP[vol.fx]; vox.gain.value = STEP[vol.voice]; } };
   function wake() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -136,6 +136,8 @@ const Sound = (() => {
     laugh, applause, sting, get laughs() { return laughs; }, set laughs(v) { laughs = v; },
     voice, wake, song(n, j = 0) { if (playing !== n || (n === 'open' && job !== j)) { playing = n; job = j; step = 0; } }, speed(x) { tempo = x; },
     fx(n) { if (ac && ac.state === 'running' && !muted) try { FX[n](); } catch (e) { } },
+    duck(on) { if (low !== !!on) { low = !!on; level(); } }, // the band keeps it down during a smoke break
+    sleep(on) { if (ac) on ? ac.suspend() : ac.resume(); },
     level(k, v) { if (v != null) { vol[k] = v; level(); } return vol[k]; },
     mute(m) { muted = m; if (master) master.gain.value = m ? 0 : .5; }, get muted() { return muted; }
   };
