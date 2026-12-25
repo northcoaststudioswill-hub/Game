@@ -347,7 +347,7 @@ if (part('life')) {
   let file = process.env.LIFE;
   if (!file) {
     file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ets-life-')), 'life.json');
-    const r = spawnSync(process.execPath, [new URL('./whole.mjs', import.meta.url).pathname, 'new,ok', '1.25', '1'], { env: { ...process.env, OUT: file, WALL: '900', PART: '' }, encoding: 'utf8' }); // prettier-ignore
+    const r = spawnSync(process.execPath, [new URL('./whole.mjs', import.meta.url).pathname, 'new,ok', '1.25', '1'], { env: { ...process.env, OUT: file, WALL: String(900 * +(process.env.SLOW || 1)), PART: '' }, encoding: 'utf8' }); // prettier-ignore
     if (r.status) console.log(r.stderr.slice(-400));
   }
   for (const { skill, L } of JSON.parse(fs.readFileSync(file, 'utf8'))) {

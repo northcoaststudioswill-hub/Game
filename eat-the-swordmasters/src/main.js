@@ -1489,7 +1489,8 @@ function masterIntro() {
 }
 function introduce(e, name, epithet, lines) {
   // whoever has just got up knows who this is, and has heard it
-  if (run && run.fell && !pell.on && !kid.busy) return ((cine = { k: 'master', t: 0, e }), endIntro());
+  // (along the coast, and under the step, a fall is counted for the whole way and not for the one room)
+  if (run && run.fell && !run.road && !run.below && !pell.on && !kid.busy) return ((cine = { k: 'master', t: 0, e }), endIntro());
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
   A.play('gong');
