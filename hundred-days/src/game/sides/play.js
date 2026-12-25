@@ -81,8 +81,10 @@ export const play = {
   sideNotices() {
     const S = this.S, out = [];
     if (S.order === 'hard') out.push('BY ORDER: the List is revised. There are seven names.');
+    if (S.order === 'post') out.push('EVERYBODY HOME BY DUSK. THE WATCH WILL WALK YOU. THE POST KNOWS THE DOORS.');
     if (S.order === 'soft') out.push('BY THE WATCH: there is a queue. Join it anywhere. The Sergeant will see that it moves.');
     if (S.bell === 'said') out.push('NOON, DAILY: a bell. If you are short, say so. If you aren’t, hush, and pass it.');
+    if (S.crumb === 'post') out.push('IF YOU CAN’T COME FOR IT, it will be brought. Leave a lamp in the window. If you’re all right, say who isn’t.');
     if (S.crumb === 'cut') out.push('BY VOTE: certain shares are discontinued, so as to keep the others equal.');
     if (S.ring === 'open' || S.ring === 'given') out.push('THE THIRD RING is off for repair. Please don’t lean on it. You may look.');
     if (S.table === 'laid') out.push('THE SLACK SPRING: the table under the clock is taken, evenings. You know who you are.');

@@ -141,11 +141,9 @@ const inPage = function (cfg) {
     await free(); go(G.home.door.stand, 0); await sleep(30);
     const day = G.day; G.sleepAsked = 0;
     window.__api.tryRest(); await sleep(30);
-    if (shown()) {
-      est.words += document.querySelector('#dlgText').textContent.split(/\s+/).length;
-      if (!cfg.daily && (await pickOpt(/^Let the days/))) { if (shown() && btns().length) await click(btns().find((b) => ({ helpful: /ones who run down|Keep the lamps/, mixed: /Carry the post/ }[side ? 'helpful' : cfg.mode] || /Keep to yourself/).test(label(b))) || btns()[0]); }
-      else await pickOpt(/^Sleep (until|the day)/);
-    }
+    // the page at bed is a screen of its own (ui/night.js)
+    const night = async (re) => { if (G.dialog?.screen !== G.ui.night) return false; est.words += G.ui.night.el.textContent.split(/\s+/).length; const o = G.dialog.opts, i = Math.max(0, o.findIndex(([t]) => re.test(t))); est.taps++; o[i][1](); await sleep(30); return true; };
+    if (await night(cfg.daily ? /^Sleep (until|the day)/ : /^Let the days|^Sleep (until|the day)/)) await night({ helpful: /ones who run down|Keep the lamps/, mixed: /Carry the post/ }[side ? 'helpful' : cfg.mode] || /Keep to yourself/);
     await until(() => G.day !== day, 9000, 'morning');
     await until(() => !G.fadeTo && G.player.state === 'free' || G.dialog, 9000, 'awake');
   }

@@ -22,10 +22,14 @@ const named = process.argv.slice(2).filter((a) => ROADS[a]), roads = named.lengt
   const T0 = Date.now(), lap = (w) => { if (has('--time')) console.log(w, ((Date.now() - T0) / 1000).toFixed(1)); };
   const ev = (f, a) => page.evaluate(f, a), step = (n, ms) => ev(([n, ms]) => window.E.step(n, ms), [n, ms]), snap = async (n) => { if (shots) { await step(150); await ev(() => window.E.see()); await new Promise((r) => setTimeout(r, 700)); await page.screenshot({ path: path.join(shots, n + '.png') }); } };
   if (has('--roof')) {
-    const at = arg('--at', null);
-    for (const [n, policy, day] of [['watch', 'list', 100], ['share', 'shares', 100], ['mend', 'need', 100], ['all', 'out', 100]]) {
-      if (named.length && !named.includes(n)) continue; const S = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'roads.cjs'), { list: 'watch', shares: 'share', need: 'mend', out: 'last-life' }[policy], '--state', '100'], { encoding: 'utf8' }));
-      lap('state'); await ev((s) => window.E.set(s), { ...S, day, hour: 23.9 }); lap('set'); await step(20); lap('stepped'); await ev(([at, out]) => { const { G } = window.__api; if (at) { const [deg, r, y, d, ty, hour] = at.split(',').map(Number), a = deg * Math.PI / 180, U = G.ui.shots, was = U.city.bind(U); U.city = (o) => { const s = was(o); s.pos.set(Math.cos(a) * r, y, Math.sin(a) * r); s.at.set(-Math.cos(a) * d, ty ?? s.at.y, -Math.sin(a) * d); if (hour) s.hour = hour; return s; }; } if (out) G.campaign.S.out = 'done'; window.__api.endGame(); }, [at, policy === 'out']); lap('over'); await step(4); lap('taken'); await ev(() => { document.querySelector('#ending').style.visibility = 'hidden'; window.E.see(12); }); await page.screenshot({ path: path.join(shots, `roof-${n}.png`) }); console.log(n, await ev(() => Math.round(window.__api.G.ui.stage.ms))); await ev(() => { document.querySelector('#ending').style.visibility = ''; });
+    await page.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important; }' });
+    for (const [n, road] of [['watch', 'watch'], ['share', 'share'], ['mend', 'mend'], ['all', 'last-life']]) {
+      if (has('--only') && arg('--only') !== n) continue; const S = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'roads.cjs'), road, '--state', '100'], { encoding: 'utf8' }));
+      await ev((s) => window.E.set(s), { ...S, day: 100, hour: 23.9 }); await step(20); console.log(n, await ev(() => { const { G } = window.__api, R = G.rule; return JSON.stringify([R.who, R.stage, [...R.works.want.keys()], [...R.works.up.keys()]]); })); await ev(() => { const { G } = window.__api; G.ui.shots.was ||= G.ui.shots.city.bind(G.ui.shots); window.__api.endGame(); });
+      for (const at of arg('--at', '').split('/')) {
+        await ev(([at, out]) => { const { G } = window.__api, s = G.ui.shots.was(out); if (at) { const [deg, r, y, d, ty, hour] = at.split(',').map(Number), a = deg * Math.PI / 180; s.pos.set(Math.cos(a) * r, y, Math.sin(a) * r); s.at.set(-Math.cos(a) * d, ty ?? s.at.y, -Math.sin(a) * d); if (hour) s.hour = hour; } document.body.classList.remove('reading', 'carded'); document.querySelector('#fade').classList.remove('on'); G.ui.stage.show(s); }, [at, n === 'all']);
+        await ev(() => window.E.see(14)); await page.waitForTimeout(150); await page.screenshot({ path: path.join(shots, `roof-${n}${at ? `-${at.split(',')[0]}` : ''}.png`) });
+      }
     }
     console.log(errors.length ? 'ERRORS\n' + [...new Set(errors)].join('\n') : 'no console errors'); await browser.close(); return;
   }

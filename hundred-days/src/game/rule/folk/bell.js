@@ -16,7 +16,7 @@ export class Bell {
   get hour() { return this.G.events.isRitualDay(this.G.day) ? 12.75 : 12; }
   get at() { return this.folk.rule.place('table'); }
   update() {
-    const G = this.G, F = this.folk, h = G.hour, h0 = this.hour; if (this.rung === G.day || F.rule.who !== 'share' || F.rule.stage < 2 || h < h0 || G.day >= 100) return; if (h > h0 + 0.9) { this.rung = G.day; return; }
+    const G = this.G, F = this.folk, h = G.hour, h0 = this.hour; if (this.rung === G.day || F.rule.who !== 'share' || G.campaign.S.crumb === 'post' /* it's in her bag */ || F.rule.stage < 2 || h < h0 || G.day >= 100) return; if (h > h0 + 0.9) { this.rung = G.day; return; }
     const T = this.at, near = !!T && G.player.pos.distanceTo(T.pos) < 21 && G.player.pos.y < 9; if (near && F.may('bell') && !F.scene) { if (!F.quiet() || G.player.move.high) { if (h < h0 + 0.8) return; } else if (this._begin(T)) { this.rung = G.day; return; } else if (h < h0 + 0.8) return; }
     this.rung = G.day; this._ring();
   }

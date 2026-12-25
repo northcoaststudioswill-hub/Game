@@ -309,6 +309,7 @@ export class Campaign {
     const stand = !this.G.events.isRitualDay(day) || hour > 13 ? this.sideStand(k, hour) : null; if (stand) return `spot:${stand}`;
     return null;
   }
+  curfew(c, hour) { return this.S.order === 'post' && this.S.at.order < this.G.day && hour >= 18.2 && !!c.home && !c.low && !['nightwatch', 'soldier'].includes(c.scheduleName); }
   /** The last night is spent at home, and not round the Heartwell. */
   get nightIn() { return this.G.day >= 100 && ['home', 'round', 'knock'].includes(nightOf(this.S)); }
   /** Where the last evening has somebody, if it isn't in the ring with the rest (events.js). */

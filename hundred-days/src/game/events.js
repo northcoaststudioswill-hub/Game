@@ -51,6 +51,7 @@ export class Events {
     if (wanted) return wanted;
     if (this.game.strands?.asking || this.game.strands?.holds(c)) return null; // in the middle of something of their own (strands/)
     const ruled = this.game.rule?.override(c, hour); if (ruled) return ruled; // what whoever holds the city has them at (rule/folk/)
+    if (this.game.campaign?.curfew(c, hour)) return 'home'; // everybody home by dusk: she wrote it herself (sides/watch.js)
     const R = this.game.reserveNow();
     if (R < 0.3 && c.home) {
       if (this.staysIn(c, day, R)) return 'home';
