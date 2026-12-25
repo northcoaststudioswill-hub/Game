@@ -63,7 +63,7 @@ export const STEPS = [
   // the way on past the chair: for somebody who has been to it twice, and has had a look at everything else
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
 ];
-export const SPELL = 5; // rooms with nothing new in them before there is something new whatever has been met today
+export const SPELL = 6; // rooms with nothing new in them before there is something new whatever has been met today
 export const ROUND = 2; // which round of work this is. Old saves have everything from before it
 export const blank = () => ({ v: 1, rooms: 0, homes: 0, open: {}, all: 0, last: -1 });
 const num = (v) => (Number.isFinite(v) ? Math.max(0, v) : 0);
@@ -98,10 +98,9 @@ export function next(p, at, c = {}) {
   const C = { rooms: p.rooms, homes: p.homes, floor: 0, room: 0, hp: 1, muts: 0, arts: 0, fell: 0, ended: false, ripe: false, ...c, has: (k) => has(p, k) }; // prettier-ignore
   // after the first hunt, two new things between one time home and the next is plenty, and whatever does not fit is still there tomorrow
   if (p.day !== p.homes) ((p.day = p.homes), (p.got = 0));
-  // (three for somebody who has seen an ending: they know how all of this works, and there is a great deal of it).
   // But a hunt that goes on for a quarter of an hour is not one evening's worth, so after that there is another whenever there has been
-  // nothing for a while: about five minutes, in rooms
-  if (p.homes && p.got >= (C.ended ? 3 : 2) && !(at !== 'home' && beat(p) - p.last >= SPELL)) return null;
+  // nothing for a while: about five minutes, in rooms. (It used to be three at once for somebody who had seen an ending, and then nothing)
+  if (p.homes && p.got >= 2 && !(at !== 'home' && beat(p) - p.last >= SPELL)) return null;
   // some things only happen further up. Every other hunt the first floor keeps quiet and leaves them the room, or they would wait for ever
   // (unless it has been quiet for long enough already)
   if (

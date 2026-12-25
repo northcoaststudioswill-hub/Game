@@ -79,7 +79,7 @@ const wait = async (p, f, n = 200) => {
   });
   ok(
     'the second time, the first page is turned',
-    q.on === 'tale' && q.panel === 'cards' && q.title === 'Somebody’s Student' && q.n === 4,
+    q.on === 'tale' && q.panel === 'cards' && q.title === 'Somebody’s Student' && q.n === 3,
     q,
   );
   ok(

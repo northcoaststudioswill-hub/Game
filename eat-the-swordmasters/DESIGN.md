@@ -120,8 +120,8 @@ from before never loses what it had. To add a feature:
    `unfold.fresh('road')` is true at the moment it opens, so put it in front of them then. An id that is not in the table is always on.
    Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
    Give anything new this round `since: 3` and leave `ROUND` alone, so that people with older saves meet it one thing at a time too. Test that.
-   Aim for nothing at all in the first two hunts, and at most two new things in any later one, or three after an ending. But a hunt can go on for a
-   quarter of an hour: after five rooms with nothing new in them (`SPELL`) there is one more, however many there have been.
+   Aim for nothing at all in the first two hunts, and at most two new things in any later one. But a hunt can go on for a
+   quarter of an hour: after six rooms with nothing new in them (`SPELL`) there is one more, however many there have been.
 
 ## The first two hours (`pace*.js`)
 
