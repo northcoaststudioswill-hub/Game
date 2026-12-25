@@ -21,8 +21,8 @@
   async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { S.broll.end(true); S.director.end(0.7); if (S.cam.mode === 'follow') S.ui.cine(false); St.convoWith = null; S.input.hush(0.45); p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
 
   // ---- the cast, where they stand at dusk
-  St.setup = function () {
-    const a = A();
+  St.setup = function (lite) {   // lite: a part set far from Hollowmere, where none of these people or animals are
+    const a = A(); if (lite) { St.things = []; return; }
     a.addNpc('nessa', 'nessa', -10.9, 8.0, 1.5, { talk: talkNessa });     // either side of their door, facing out into the square
     a.addNpc('lissa', 'lissa', -11.3, 10.7, 1.8, { talk: talkLissa });
     a.addNpc('corvin', 'corvin', 9.2, -9.2, 0.6, { talk: talkCorvin });

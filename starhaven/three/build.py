@@ -99,6 +99,18 @@ def syntax():
         if r.returncode: raise SystemExit(f"build stopped: src/{name} does not parse:\n{r.stderr.strip()[:600]}")
 
 
+def small(src):
+    """The comments and spaces taken out (a quarter of the page), with esbuild if this machine has it: npx fetches it once.
+    Names are kept, so an error in the feedback report still says where it was. Without it (or with --plain) the page is
+    built as written: bigger, otherwise the same."""
+    import shutil, subprocess, sys
+    if '--plain' in sys.argv or not shutil.which('npx'): return src
+    try: r = subprocess.run(['npx', '--yes', 'esbuild@0.24.2', '--minify-whitespace', '--charset=utf8', '--log-level=error'], input=src, capture_output=True, text=True, timeout=90)
+    except Exception: r = None
+    if not r or r.returncode or len(r.stdout) < len(src) * 0.5 or '</script' in r.stdout: print('(built as written: esbuild was not available)'); return src
+    return r.stdout
+
+
 def build():
     lint(); syntax()
     page = (HERE / 'index.src.html').read_text()
@@ -108,6 +120,7 @@ def build():
     try: rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=HERE, capture_output=True, text=True).stdout.strip()
     except Exception: rev = ''
     src = f"window.SH_BUILD = '{datetime.date.today().isoformat()} {rev}';\n" + src   # shown in the feedback report
+    src = small(src)
     out = page.replace('/*THREE*/', three).replace('/*GAME*/', src)
     dest = HERE / 'starhaven3d.html'
     dest.write_text(out)

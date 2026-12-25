@@ -6,21 +6,40 @@
   S.test = S.test || {};
   S.errors = []; S.logError = e => { S.errors.push(String(e && (e.stack || e.message) || e).slice(0, 300)); if (S.errors.length > 8) S.errors.shift(); };
   window.addEventListener('error', e => S.logError(e.error || e.message)); window.addEventListener('unhandledrejection', e => S.logError(e.reason));
+  // the parts that happen in Hollowmere; every other part opens without the village (S.lite: see W.build)
+  const NEAR = ['begin', 'jumpBelow'];
+  S.unlite = function () { if (!S.lite) return; S.lite = false; const T = S.story.things || []; S.world.build(); S.story.setup(); S.story.things.push(...T); };
+  // ---- the screen is black (a fade between two places): nothing is drawn under it
+  let blackAt = 0, primed = 0; const fadeEl = () => document.getElementById('fade');
+  S.dark = () => blackAt > 0 && performance.now() - blackAt > 640;
+  function underBlack(now) { const on = fadeEl().classList.contains('on'); if (!on) { blackAt = 0; return false; } if (!blackAt) { blackAt = S.bootDark ? now - 1000 : now; S.bootDark = false; primed = 0; } if (!S.dark()) return false;
+    const card = document.getElementById('page').classList.contains('show'); if (!card) { if (primed > 1) primed = 0; }
+    else if (!primed) primed = now;   /* a card is up over the black: once it can be seen, the place behind it is made ready, and drawn once */
+    else if (primed > 1 && now - primed > 260) { primed = 1; S.gfx.ready().then(() => { if (S.dark()) S.gfx.render(); }); }
+    S.gfx.scene.updateMatrixWorld(); return true; }
+  // the menu's Restart this chapter / Chapters / Start over, and the end of each part, come back through a reload
   function boot() {
-    S.gfx.init(); S.input.init(); S.world.build(); S.cam.init(); S.fx.init();
-    S.story.setup();
-    S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2); S.cam.snapBehind(); S.cam.yaw = 1.57;
+    let auto = null, openCh = null; try { auto = sessionStorage.getItem('starhaven3d.autostart'); openCh = sessionStorage.getItem('starhaven3d.openChapters'); sessionStorage.removeItem('starhaven3d.autostart'); sessionStorage.removeItem('starhaven3d.openChapters'); } catch (e) {}
+    { const sv = S.save.get(); if (!auto && sv.auto && Date.now() - (sv.autoAt || 0) < 120000) auto = sv.auto; if (sv.auto) S.save.put('auto', null); }   // the hand-off kept in the save too: a phone that will not keep session storage in a frame still goes straight on
+    if (S.studio && S.studio.wanted() || S.builder && S.builder.wanted()) auto = null;
+    if (!auto) return build(null, openCh);
+    const L = document.getElementById('loading'), f = fadeEl(); f.style.transition = 'none'; f.classList.add('on'); S.ui.title(false); S.bootDark = true;   /* where she is going, on the screen before the work starts: never the title again, never a blank, frozen screen */
+    if (L) { const nm = auto === 'jumpHub' ? 'STARHAVEN' : ((CHAPTERS.find(c => c[0] === auto) || [])[1] || ''); L.querySelector('b').textContent = nm; L.classList.add('on'); }
+    requestAnimationFrame(() => setTimeout(() => { f.style.transition = ''; build(auto, openCh); }, 0));
+  }
+  function build(auto, openCh) {
+    S.lite = !!(auto && !NEAR.includes(auto) || window.SH_LITE);
+    const O = S.story, wear = S.lite && auto ? (auto === 'jumpDawn' ? null : auto === 'jumpUmbra' || auto === 'jumpClimb' ? O.OUTFIT_AURELLE() : auto === 'jumpCh1' || auto === 'jumpAsh' ? O.OUTFIT_LIT() : O.OUTFIT_DUSK()) : auto === 'jumpBelow' ? O.OUTFIT_DUSK() : null;
+    S.gfx.init(); S.input.init(); S.world.build(S.lite); S.cam.init(); S.fx.init();
+    S.story.setup(S.lite);
+    S.actors.makePlayer(-8.3, 9.3, -Math.PI / 2, wear); S.cam.snapBehind(); S.cam.yaw = 1.57;
     S.gfx.setHour('dusk'); S.ui.wings(); S.ui.goal('');
     S.cam.orbit(new THREE.Vector3(-4, 2, 4), 26, 11, 0.06, 2.2, 44);   // the title sits over the village, turning slowly
     if (S.studio && S.studio.wanted()) { S.studioStart = () => { started = true; S.playing = true; }; S.studio.init(); requestAnimationFrame(loopS); return; }   // the studio: the cast, the animator, the maps
     if (S.builder && S.builder.wanted()) { S.builder.init(); requestAnimationFrame(loopB); return; }   // the character builder instead of the game
     document.getElementById('start').onclick = start; titleMenu();
-    // the menu's Restart this chapter / Chapters / Start over come back through a reload
-    let auto = null, openCh = null; try { auto = sessionStorage.getItem('starhaven3d.autostart'); openCh = sessionStorage.getItem('starhaven3d.openChapters'); sessionStorage.removeItem('starhaven3d.autostart'); sessionStorage.removeItem('starhaven3d.openChapters'); } catch (e) {}
-    { const sv = S.save.get(); if (!auto && sv.auto && Date.now() - (sv.autoAt || 0) < 120000) auto = sv.auto; if (sv.auto) S.save.put('auto', null); }   // the hand-off kept in the save too: a phone that will not keep session storage in a frame still goes straight on
     if (openCh) document.getElementById('chapters').hidden = false;
-    if (auto) { const L = document.getElementById('loading'); if (L) { const nm = auto === 'jumpHub' ? 'STARHAVEN' : ((CHAPTERS.find(c => c[0] === auto) || [])[1] || ''); L.querySelector('b').textContent = nm; L.classList.add('on'); }   /* where she is going, while it builds: never a blank, frozen screen */
-      S.ui.title(false); document.getElementById('fade').classList.add('on'); setTimeout(() => auto === 'begin' ? start() : startAt(auto), 300); }   // on from one part to the next: straight on, the title never shows
+    if (auto) setTimeout(() => auto === 'begin' ? start() : startAt(auto), 0);   // on from one part to the next: straight on, the title never shows
     if (new URLSearchParams(location.search).has('fps')) document.getElementById('fps').hidden = false;
     if (new URLSearchParams(location.search).has('debug')) { const d = document.createElement('pre'); d.id = 'debug'; document.body.appendChild(d); S.debugEl = d; }
     requestAnimationFrame(loop);
@@ -29,7 +48,7 @@
     if (started) return; started = true; S.playing = true; S.audio.unlock(); S.ui.title(false);
     for (const k of ['sparks', 'errands', 'hubMet', 'found', 'bonds', 'cp', 'hub', 'choices', 'toldSpark', 'puzzles', 'thoughts']) S.save.put(k, null); if (S.wren) S.wren.reset();   // a new story: what she did last time is gone (the chapters she reached stay open)
     if (!S.ui.howtoSeen()) await S.ui.howto();   // the first time: how to play, for whatever she is being played with
-    document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
+    if (S.lite) S.unlite(); if (!S.bootDark && !S.dark()) { fadeEl().classList.add('on'); await new Promise(r => setTimeout(r, 300)); }
     S.voice.ready('begin'); S.ui.warm(['nessa', 'wren', 'lissa']); S.story.begin();
   }
   S.start = start;
@@ -39,7 +58,8 @@
   async function startAt(jump) {
     S.voice.ready(jump);
     if (started) return; started = true; S.playing = true; S.audio.unlock(); S.ui.title(false);
-    document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
+    if (!S.bootDark && !S.dark()) { fadeEl().classList.add('on'); await new Promise(r => setTimeout(r, 300)); }
+    if (S.lite && NEAR.includes(jump)) S.unlite();
     S.cam.mode = 'follow'; S.cam.shot = null; S.cam.blend = 0; S.ui.cine(false);   // the title's own picture, going round the village, is over: a part she comes back to in the middle has no opening scene to take it down
     S.story.ready = true; S.voice.ready(jump);
     S.story.applyGifts && S.story.applyGifts();   // what has woken in her, from the save
@@ -79,7 +99,9 @@
     if (!S.test.frozen && !S.paused) step(dt);
     else if (S.paused) S.input.frame(dt);   // the game waits, but the controller is still read: it is what works the menu
     { const inf = S.gfx.renderer && S.gfx.renderer.info; if (inf) { inf.autoReset = false; inf.reset(); } }   /* count every pass of a frame, not only the last */
-    if (!S.test.noRender) { S.gfx.render(); if (started && S.ui.face) S.ui.face(dt); } S.gfx.watch(dt);   // a test can run the world without drawing it, and draw only the frames it keeps
+    if (S.lite && started && S.story.ready && !S.story.busy && S.actors.player) { const q = S.actors.player.pos; if (q.x < 260 && q.z > -130 && q.z < 200) S.unlite(); }   // (only the developer's warps can bring her here)
+    const black = started && underBlack(now) || !started && S.bootDark;
+    if (!S.test.noRender) { if (!black) S.gfx.render(); if (started && S.ui.face) S.ui.face(dt); } S.gfx.watch(dt);   // a test can run the world without drawing it, and draw only the frames it keeps
     fpsN++; fpsT += dt; if (fpsT > 0.5) { const f = fpsN / fpsT, el = document.getElementById('fps'); if (!el.hidden) el.textContent = Math.round(f) + ' fps';
       if (started) { S.fpsAvg = S.fpsAvg ? S.fpsAvg * 0.9 + f * 0.1 : f; S.fpsLow = Math.min(S.fpsLow || 999, f); }   // for the feedback report
       if (S.debugEl) debugTick(f); fpsN = 0; fpsT = 0; }

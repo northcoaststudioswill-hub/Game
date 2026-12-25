@@ -249,6 +249,10 @@
     for (let i = 0; i < 16; i++) { const x = S.lerp(48, 140, rnd(i * 3.7 + 50)), z = S.lerp(-36, 36, rnd(i * 6.1 + 50)); const m = S.gfx.glowSprite('#e8eaff', 14 + rnd(i) * 8, 0.18); m.material.blending = THREE.NormalBlending; m.position.set(x, H(x, z) + 0.9, z); m.scale.y *= 0.35; scene.add(m); mist.push(m); }
 
     // motes of light drifting in the wood, and glitter on the snow round the camera
+    D.air();
+  };
+  // what drifts in the air near her, wherever she is
+  D.air = function () { if (motes) return; const scene = S.gfx.scene;
     motes = particles(220, 26, 6, '#fff2c8', 0.16, true);
     glitter = particles(500, 22, 0.15, '#ffffff', 0.07, false);
   };
@@ -321,7 +325,7 @@
     if (!motes) return; const c = S.gfx.camera.position, p = S.actors.player;
     motes.material.uniforms.t.value = t; glitter.material.uniforms.t.value = t;
     const woodK = p ? S.clamp((p.pos.x - 40) / 10, 0, 1) : 0; motes.material.uniforms.k.value = woodK; motes.visible = woodK > 0.01;
-    wrapAround(motes, c, dt, false); if (motes.visible) { const a = motes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { const gy = S.world.height(a[i - 1], a[i + 1]); if (a[i] < gy + 0.3) a[i] = gy + 5.5; if (a[i] > gy + 6) a[i] = gy + 0.4; } }
+    wrapAround(motes, c, dt, false); if (motes.visible) { const wood = c.x < 300 && !S.world.inDawn(c.z) && !S.world.inUmbra(c.z), base = p.pos.y;   /* the ground under each of them is only asked for in the wood; anywhere else, hers will do */ const a = motes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { const gy = wood ? S.world.height(a[i - 1], a[i + 1]) : base; if (a[i] < gy + 0.3) a[i] = gy + 5.5; if (a[i] > gy + 6) a[i] = gy + 0.4; } }
     glitter.visible = !S.world.inDawn(c.z) && !S.world.inUmbra(c.z) && !S.world.inStar(c.x);
     gT -= dt; if (gT <= 0) { gT = 0.25; wrapAround(glitter, c, 0, true); }   // the glitter lies on the snow; re-laid round the camera four times a second
     for (const s of D.shafts) { s.m.visible = s.below ? (!S.world.inDawn(c.z) && !S.world.inUmbra(c.z) && !S.world.inStar(c.x)) : true; s.m.material.opacity = s.base * (0.75 + Math.sin(t * 0.4 + s.ph) * 0.25) * (S.gfx.skyMat.uniforms.stars.value > 0.6 ? 0.3 : 1); }   // they breathe, and dim at night

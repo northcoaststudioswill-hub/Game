@@ -276,6 +276,8 @@
       J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem }); J.shR.rotation.z = sv[0]; J.shL.rotation.z = sv[1]; root.updateMatrixWorld(true); fig.ankH = V().setFromMatrixPosition(J.ankR.matrixWorld).y; fig.hipX = Math.abs(J.hipR.position.x); }   // how high her ankles are when she stands: where IK puts them   // one seamless skin over the bones (src/body.js)
     if (SK && L.strap) strapOn(J, L, H, root);
     compact(root);
+    // a buckle, a ring, a lace: smaller than one dot of the shadow map, and each was drawn into it every frame
+    root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.userData.dyn || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.055) o.castShadow = false; });
     return fig;
   };
 

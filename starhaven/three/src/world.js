@@ -166,8 +166,11 @@
   };
 
   // ---- build it all
-  W.build = function () {
-    const scene = S.gfx.scene;
+  // the village and its wood. Most parts of the story are hundreds of metres from them, and each part opens on a fresh
+  // page: there, lite leaves them out (they were half the wait), and only what goes with her anywhere is made.
+  W.build = function (lite) {
+    const scene = S.gfx.scene; W.put = (obj, x, z, rot) => { obj.position.set(x, W.height(x, z), z); if (rot) obj.rotation.y = rot; scene.add(obj); return obj; };
+    if (lite) { W.homes = []; W.names = []; W.snares = []; W.pineList = []; W.den = { x: 129, z: -27, r: -0.7, sx: 0, sz: 0 }; around(); return; }
     // the ground: one mesh, coloured by where it is (deep snow, trodden road, the square's packed snow, the ice)
     const sx = X1 - X0 + 40, sz = NZ - Z0 + 40, nx = 196, nz = 160;
     const geo = new THREE.PlaneGeometry(sx, sz, nx, nz); geo.rotateX(-Math.PI / 2); geo.translate((X0 + X1) / 2, 0, (Z0 + NZ) / 2);
@@ -187,8 +190,7 @@
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
     const ground = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'snow', 40, 32, { vc: true }));   /* painted snow over the vertex colours */ ground.receiveShadow = true; scene.add(S.gfx.tiles(ground, 5)); W.ground = ground;   // (drawn in tiles that share its points; kept whole for whoever paints on it later)
 
-    const put = (obj, x, z, rot) => { obj.position.set(x, W.height(x, z), z); if (rot) obj.rotation.y = rot; scene.add(obj); return obj; };
-    W.put = put;
+    const put = W.put;
 
     // ---- Hollowmere: cottages round the square, facing in
     const homes = [
@@ -300,14 +302,18 @@
       const flap = S.gfx.mesh(new THREE.BoxGeometry(0.62, 0.05, 0.24), '#5a3828'); flap.position.y = 0.19; flap.rotation.x = 0.12; sat.add(flap);
       const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.02), S.gfx.glow('#d8b060')); buckle.position.set(0, 0.08, 0.12); sat.add(buckle);
       W.den.satchel = sat; sat.updateMatrixWorld(true); const sp = new THREE.Vector3().setFromMatrixPosition(sat.matrixWorld); W.den.sx = sp.x; W.den.sz = sp.z; }
+    around();
+    paintGround(pines);
+    S.north.build();
+    S.decor.build(); S.garnish.snow();
+  };
+  function around() { if (W.snow) return; const scene = S.gfx.scene;
     // the Horizon, beyond the trees to the east: always there
     W.horizon = S.props.horizon(280, 70); W.horizon.position.set(168, -2, 40); W.horizon.rotation.y = -Math.PI / 2; scene.add(W.horizon);
     // drifting snow
     W.snow = makeSnow(); scene.add(W.snow);
-    paintGround(pines);
-    S.north.build();
-    S.decor.build(); S.sky.build(); S.garnish.snow();
-  };
+    S.sky.build(); S.decor.air();
+  }
 
   // ---- the creek: thin ice everywhere but the fallen pine, once it is down
   W.onBridge = (x, z) => { const b = W.bridge; return b && b.on && Math.abs(z - b.bz) < 0.75 && x > b.x0 - 0.6 && x < b.x1 + 0.6; };

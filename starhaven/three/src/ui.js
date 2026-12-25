@@ -98,7 +98,7 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
   function portrait(who, expr) {
     const c = $('d-face'); if (c.width !== 168) { c.width = c.height = 168; }
     const sp = who === 'wren' ? S.actors.player : S.actors.npcs.find(n => n.id === who);
-    if (sp && sp.fig && !sp.hidden && sp.fig.group.visible !== false && S.gfx.post && S.gfx.post.on && S.gfx.q.shadows) { liveFig = sp.fig; try { S.gfx.bust(liveFig, c); return; } catch (e) { liveFig = null; } }
+    if (sp && sp.fig && !sp.hidden && sp.fig.group.visible !== false && S.gfx.post && S.gfx.post.on && S.gfx.q.shadows) { liveFig = sp.fig; try { S.gfx.bustStart(liveFig, c); return; } catch (e) { liveFig = null; } }
     liveFig = null; const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 84, 84);
     const id = FACE[who];
     const bg = (gg, N) => { const gr = gg.createRadialGradient(N * 0.5, N * 0.4, 2, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, who === 'rowan' ? '#5a4a2a' : '#2e2858'); gr.addColorStop(1, '#100c20'); gg.fillStyle = gr; gg.fillRect(0, 0, N, N); };
@@ -242,7 +242,8 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
   U.tipRefresh = function () { if (!U.lastTip) return; $('toast').innerHTML = esc(U.lastTip).replace(/\{(\w+)\}/g, (m, k) => BTN[k] ? U.btn(k) : m); };
   U.tipAgain = function () { if (U.lastTip) U.tip(U.lastTip); const g = $('goal'); if (g) { g.classList.remove('pulse'); void g.offsetWidth; g.classList.add('pulse'); } };
   let areaT = 0; U.area = function (name, sub) { $('toast').classList.remove('show');   /* a new place clears any old hint */ const a = $('area'); a.querySelector('h2').textContent = name; a.querySelector('p').textContent = sub || ''; a.classList.add('show'); clearTimeout(areaT); areaT = setTimeout(() => a.classList.remove('show'), 3200); };
-  U.fade = function (on) { $('fade').classList.toggle('on', on); if (!on && $('loading')) $('loading').classList.remove('on'); return new Promise(r => setTimeout(r, 650)); };
+  U.fade = function (on) { if (!on && S.dark && S.dark() && !(S.test && S.test.noRender)) S.gfx.render();   /* the first picture of a place is the slow one: it is drawn while the screen is still black */
+    $('fade').classList.toggle('on', on); if (!on && $('loading')) $('loading').classList.remove('on'); return new Promise(r => setTimeout(r, 650)); };
   U.cine = function (on) { document.body.classList.toggle('cine', on); };
   U.wings = function () {
     const p = S.actors.player, box = $('wings'); if (!p) return;

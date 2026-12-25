@@ -4,6 +4,17 @@
 // and a quality setting that backs off by itself on a slow phone.
 (function (S) {
   const G = S.gfx = {};
+  // how a surface is smoothed (its normals), done straight over the numbers: hair, cloth and faces are smoothed again every
+  // frame, and the library's own way, a vector object at a time, was a fifth of the work of a frame. The answer is the same.
+  { const slow = THREE.BufferGeometry.prototype.computeVertexNormals, plain = a => a && !a.isInterleavedBufferAttribute && a.array instanceof Float32Array && a.itemSize === 3 && !a.normalized;
+    THREE.BufferGeometry.prototype.computeVertexNormals = function () {
+      const P = this.attributes.position; let N = this.attributes.normal; if (!plain(P) || N && !plain(N) || N && N.count < P.count) return slow.call(this);
+      if (!N) { N = new THREE.BufferAttribute(new Float32Array(P.count * 3), 3); this.setAttribute('normal', N); } else N.array.fill(0);
+      const p = P.array, n = N.array, I = this.index ? this.index.array : null, c = I ? I.length : P.count;
+      for (let i = 0; i + 2 < c; i += 3) { const a = (I ? I[i] : i) * 3, b = (I ? I[i + 1] : i + 1) * 3, d = (I ? I[i + 2] : i + 2) * 3, bx = p[b], by = p[b + 1], bz = p[b + 2], ux = p[d] - bx, uy = p[d + 1] - by, uz = p[d + 2] - bz, vx = p[a] - bx, vy = p[a + 1] - by, vz = p[a + 2] - bz, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+        n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[d] += x; n[d + 1] += y; n[d + 2] += z; }
+      for (let i = 0, e = P.count * 3; i < e; i += 3) { const x = n[i], y = n[i + 1], z = n[i + 2], l = Math.sqrt(x * x + y * y + z * z) || 1; n[i] = x / l; n[i + 1] = y / l; n[i + 2] = z / l; }
+      N.needsUpdate = true; }; }
   G.q = { auto: true, dpr: Math.min(window.devicePixelRatio || 1, 2), shadows: true, ink: true };
   // ---- graphics levels. Each sets how many pixels are drawn, the shadows, the effects, how far away the outlines
   // and the face's bones still work, and how finely the bodies are built (cells per body height, for the body and
@@ -173,10 +184,11 @@
   S.wind = t => 0.35 + 0.25 * Math.sin(t * 0.21) + Math.max(0, Math.sin(t * 0.13 + 1.3)) * 0.6;
   // a material that sways: toon and rim as usual, and its vertices pushed sideways by the wind, more the higher they sit
   G.swayMat = function (color, o) {
-    o = o || {}; const m = new THREE.MeshToonMaterial({ color, gradientMap: G.gmap }); if (o.side) m.side = o.side; G.rimify(m, 0.5, o.soft || 0.8); const rim = m.onBeforeCompile;
+    o = o || {}; const m = new THREE.MeshToonMaterial({ color, gradientMap: G.gmap }); if (o.side) m.side = o.side; if (o.laid) m.vertexColors = true; G.rimify(m, 0.5, o.soft || 0.8); const rim = m.onBeforeCompile;
     m.onBeforeCompile = sh => { rim(sh); sh.uniforms.gust = G.gust; sh.uniforms.gT = G.time;
-      sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float gust; uniform float gT;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec3 ip = instanceMatrix[3].xyz;\n#else\nvec3 ip = vec3(0.0);\n#endif\nfloat sw = (sin(gT * 1.4 + ip.x * 0.31 + ip.z * 0.17) * 0.6 + sin(gT * 2.3 + ip.z * 0.4) * 0.25) * gust * max(position.y + 0.8, 0.0) * ' + (o.amp || 0.06).toFixed(3) + ';\ntransformed.x += sw; transformed.z += sw * 0.4;'); };
-    m.customProgramCacheKey = () => 'sway' + (o.amp || 0.06) + 's' + (o.soft || 0.8);
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float gust; uniform float gT;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec3 ip = instanceMatrix[3].xyz;\n#else\nvec3 ip = vec3(0.0);\n#endif\nfloat sw = (sin(gT * 1.4 + ip.x * 0.31 + ip.z * 0.17) * 0.6 + sin(gT * 2.3 + ip.z * 0.4) * 0.25) * gust * max(position.y + 0.8, 0.0) * ' + (o.amp || 0.06).toFixed(3) + ';\ntransformed.x += sw; transformed.z += sw * 0.4;');
+      if (o.laid) sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec2 sway;\nvoid main() {').replace(/max\(position\.y \+ 0\.8, 0\.0\) \* [\d.]+/, 'sway.x').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, sway.y);\n#endif'); };   /* laid: each point says how far it sways, and whether it takes the copy's tint */
+    m.customProgramCacheKey = () => 'sway' + (o.amp || 0.06) + 's' + (o.soft || 0.8) + (o.laid ? 'L' : '');
     return m;
   };
   const GOLDS = ['#e8c070', '#ffd27a', '#c8a050', '#e0b050', '#d8a840', '#d8b060', '#ffe09a', '#e8c070'];

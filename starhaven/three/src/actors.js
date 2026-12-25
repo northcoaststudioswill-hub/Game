@@ -7,19 +7,19 @@
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
 
   // ---------------------------------------------------------------- Wren
-  A.makePlayer = function (x, z, yaw) {
-    const fig = S.rig.build('wren'); fig.isPlayer = true; S.gfx.scene.add(fig.group);
-    const p = A.player = { fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, speed: 0, vx: 0, vz: 0, state: 'free', t: 0, hp: S.T.hearts, ink: S.T.inkMax, inv: 0, combo: 0, queued: false, hit: {}, draw: 0, control: true, h: 1.66 };
+  A.makePlayer = function (x, z, yaw, over) {   // over: what she will be wearing in the part being opened, so she is only built once
+    const fig = S.rig.build('wren', over); fig.isPlayer = true; S.gfx.scene.add(fig.group);
+    const p = A.player = { fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, speed: 0, vx: 0, vz: 0, state: 'free', t: 0, hp: S.T.hearts, ink: S.T.inkMax, inv: 0, combo: 0, queued: false, hit: {}, draw: 0, control: true, h: 1.66 }; if (over) { p.over = over; p.fresh = true; }
     return p;
   };
   // change what she wears: the figure is rebuilt in place, with the same position and heading
   A.dressPlayer = function (over) {
-    const p = A.player, old = p.fig; S.gfx.scene.remove(old.group); p.over = over;
+    const p = A.player, old = p.fig; if (p.fresh && JSON.stringify(p.over) === JSON.stringify(over)) { p.fresh = false; return; }   /* she was built in these clothes a moment ago */ p.fresh = false; S.gfx.scene.remove(old.group); p.over = over;
     const fig = S.rig.build('wren', over); fig.isPlayer = true; S.gfx.scene.add(fig.group); fig.group.position.copy(p.pos); fig.group.rotation.y = p.yaw; p.fig = fig;
   };
   // the debt: a ring of tiny violet stars round her left wrist (Caelum's name, written in a hand she can't read)
   A.wristRing = function () {
-    const p = A.player, J = p.fig.J, H = p.fig.H, g = new THREE.Group(); g.position.y = -H * 0.01; J.wrL.add(g);
+    const p = A.player, J = p.fig.J, H = p.fig.H, g = new THREE.Group(); p.fresh = false; g.position.y = -H * 0.01; J.wrL.add(g);
     const r = new THREE.Mesh(new THREE.TorusGeometry(H * 0.026, H * 0.003, 4, 20), S.gfx.glow('#c8b8ff')); r.rotation.x = Math.PI / 2; g.add(r);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, s = S.gfx.glowSprite(i % 2 ? '#ffffff' : '#a888ff', H * 0.03, 0.9); s.position.set(Math.cos(a) * H * 0.026, 0, Math.sin(a) * H * 0.026); g.add(s); }
     const gl = S.gfx.glowSprite('#8a7aff', H * 0.12, 0.4); g.add(gl); p.wrist = g;
@@ -614,8 +614,11 @@
     const n = Object.assign({ id, look, fig, pos: v3(x, S.world.height(x, z), z), yaw: yaw || 0, home: yaw || 0, talkR: 2.6, h: fig.H }, o || {});
     n.col = S.world.circle(x, z, 0.42, 2); n.col.noCam = true; A.npcs.push(n); return n;
   };
+  // is someone in the picture, or close to its edge? (behind the camera they still breathe, but only now and then)
+  const _f = v3(0, 0, 0); let viewCos = -1;
+  const inView = (n, d) => ((n.pos.x - S.gfx.camera.position.x) * _f.x + (n.pos.y + 0.9 - S.gfx.camera.position.y) * _f.y + (n.pos.z - S.gfx.camera.position.z) * _f.z) / d > viewCos;
   A.updateNpcs = function (dt) {
-    const p = A.player;
+    const p = A.player; { const c = S.gfx.camera; c.getWorldDirection(_f); viewCos = Math.cos(Math.min(3, Math.atan(Math.tan(c.fov * Math.PI / 360) * Math.hypot(1, c.aspect)) + 0.3)); }
     for (const n of A.npcs) {
       if (n.hidden) { n.fig.group.visible = false; n.col.off = true; continue; } n.fig.group.visible = true; n.col.off = false;
       // a villager going about their work: back and forth along a little route, a pause at each end
@@ -633,10 +636,10 @@
       const a = n.fig.anim; a.speed = n.moving || 0; a.mode = n.talking ? 'talk' : (n.pose || 'idle'); a.speaking = n.talking;
       // far off she cannot see a finger move: people are posed every other frame past 30 m, every fifth past 70, and not
       // drawn at all once the air has swallowed them
-      const cd = S.gfx.camera.position.distanceTo(n.pos), every = cd > 70 ? 5 : cd > 30 ? 2 : 1; n.fdt = (n.fdt || 0) + dt; n.fk = (n.fk == null ? (A.npcs.indexOf(n) * 3) : n.fk) + 1;
+      const cd = S.gfx.camera.position.distanceTo(n.pos), every = cd > 70 ? 5 : !n.talking && cd > 4 && !inView(n, cd) ? 6 : cd > 30 ? 2 : 1; n.fdt = (n.fdt || 0) + dt; n.fk = (n.fk == null ? (A.npcs.indexOf(n) * 3) : n.fk) + 1;
       n.fig.group.visible = cd < (S.gfx.scene.fog ? Math.max(90, S.gfx.scene.fog.far * 0.95) : 150);
       if (S.batch && S.batch.on && (n.fk % 15 === 0 || (n.fig.smallAt && (S.cam.mode !== 'follow' || cd < 14)))) S.batch.small(n.fig, S.cam.mode === 'follow' ? cd : 0);
-      if (n.fk % every === 0 || S.cam.mode !== 'follow') { if (n.fig.group.visible) n.fig.update(Math.min(0.1, n.fdt)); n.fdt = 0; }
+      if (n.fk % (S.cam.mode === 'follow' ? every : n.talking || cd < 4 || inView(n, cd) ? 1 : 3) === 0) {   /* (in a scene: whoever is in the shot, every frame; whoever is not, one in three) */ if (n.fig.group.visible) n.fig.update(Math.min(0.1, n.fdt)); n.fdt = 0; }
     }
   };
 

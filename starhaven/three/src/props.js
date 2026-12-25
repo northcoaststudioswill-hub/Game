@@ -87,14 +87,18 @@
       parts.push([new THREE.ConeGeometry(rr * 0.72, hh * 0.8, 10), i % 2 ? '#3a8682' : '#4a9a90', (t, h) => [0, (y + hh * 0.18) * h, 0, h], { tint: true }]);
       parts.push([new THREE.ConeGeometry(rr * 0.8, hh * 0.38, 10), '#eef2fc', (t, h) => [0, (y + hh * 0.36) * h, 0, h], {}]);
     }
-    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    // a whole pine is one shape: its paint, how far each part sways and whether it takes the tree's own tint are laid into the
+    // points. (It was thirteen shapes, each drawn for the whole wood, wherever she looked.) Then the wood is cut into squares,
+    // so what is behind her, or too far off to throw a shadow here, is not drawn.
+    const P0 = [], N0 = [], C0 = [], A0 = [], P1 = [], N1 = [], mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), c = new THREE.Color(), nm = new THREE.Matrix3();
     parts.forEach(([geo, col, place, f], pi) => {
-      const im = new THREE.InstancedMesh(geo, pi ? S.gfx.swayMat(col, { soft: 1.5, side: f.side ? THREE.DoubleSide : 0, amp: 0.05 + Math.floor((pi - 1) / 3) * 0.02 }) : S.gfx.mat(col, { soft: 1.5 }), n);   /* the boughs sway, the higher tiers more */ im.castShadow = true; im.receiveShadow = pi > 0;
-      const tint = new THREE.Color(), TINTS = ['#ffffff', '#d8f0ff', '#e8ffe0', '#c8dcf0', '#f0f8ff'];
-      list.forEach((t, i) => { const [x, y, z, h] = place(t, t.h); q.setFromAxisAngle(up, (t.rot || 0) + pi * 0.4); sc.set(h * (t.w || 1), h, h * (t.w || 1)); pos.set(t.x + x, t.y + y, t.z + z); mtx.compose(pos, q, sc); im.setMatrixAt(i, mtx);
-        if (f.tint) { tint.set(TINTS[Math.floor(S.rnd(t.x * 3.7 + t.z) * TINTS.length)]); im.setColorAt(i, tint); } });   /* each pine a slightly different green */
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; if (f.ink) S.gfx.inkMany(im, 1.1, null, 1.5); g.add(im);
+      const [x, y, z, h] = place({}, 1), G = geo.toNonIndexed(), p = G.attributes.position, nn = G.attributes.normal, amp = pi ? 0.05 + Math.floor((pi - 1) / 3) * 0.02 : 0; mtx.compose(pos.set(x, y, z), q.setFromAxisAngle(up, pi * 0.4), sc.set(h, h, h)); nm.getNormalMatrix(mtx); c.set(col);
+      for (let i = 0; i < p.count; i++) { A0.push(Math.max(p.getY(i) + 0.8, 0) * amp, f.tint ? 1 : 0); C0.push(c.r, c.g, c.b); v.fromBufferAttribute(p, i).applyMatrix4(mtx); P0.push(v.x, v.y, v.z); if (f.ink) P1.push(v.x, v.y, v.z); v.fromBufferAttribute(nn, i).applyMatrix3(nm).normalize(); N0.push(v.x, v.y, v.z); if (f.ink) N1.push(v.x, v.y, v.z); }
     });
+    const F = a => new THREE.Float32BufferAttribute(a, 3), tree = new THREE.BufferGeometry(), line = new THREE.BufferGeometry(); tree.setAttribute('position', F(P0)); tree.setAttribute('normal', F(N0)); tree.setAttribute('color', F(C0)); tree.setAttribute('sway', new THREE.Float32BufferAttribute(A0, 2)); line.setAttribute('position', F(P1)); line.setAttribute('normal', F(N1));
+    const im = new THREE.InstancedMesh(tree, S.gfx.swayMat('#ffffff', { soft: 1.5, side: THREE.DoubleSide, laid: true }), n), tint = new THREE.Color(), TINTS = ['#ffffff', '#d8f0ff', '#e8ffe0', '#c8dcf0', '#f0f8ff'];
+    list.forEach((t, i) => { sc.set(t.h * (t.w || 1), t.h, t.h * (t.w || 1)); mtx.compose(pos.set(t.x, t.y, t.z), q.setFromAxisAngle(up, t.rot || 0), sc); im.setMatrixAt(i, mtx); im.setColorAt(i, tint.set(TINTS[Math.floor(S.rnd(t.x * 3.7 + t.z) * TINTS.length)])); });   /* each pine a slightly different green */
+    im.castShadow = im.receiveShadow = true; S.gfx.inkMany(im, 1.1, null, 1.5); if (im.children[0]) im.children[0].geometry = line; g.add(im); if (n) S.gfx.cells(im, 30);
     return g;
   };
 
