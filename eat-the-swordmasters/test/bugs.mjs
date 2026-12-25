@@ -176,7 +176,7 @@ if (part('looks')) {
 if (part('looks')) {
   // the note in the corner of the shore goes under the name of the place, however big either of them is; and a choice is as wide as the glass
   for (const [w, h, text] of [[1920, 1080, 1], [390, 844, 1.4], [1280, 720, 1.4]]) {
-    const p = await open(b, { save: { ...SAVE, opt: { ...SAVE.opt, text }, led: { ...SAVE.led, tale: { v: 1, open: { bite: 0, student: 1 }, shut: {} }, pace: { v: 1, rooms: 40, homes: 6, all: 3, last: -1, open: { t_sand: 1 } } } }, viewport: { width: w, height: h } });
+    const p = await open(b, { save: { ...SAVE, opt: { ...SAVE.opt, text }, led: { ...SAVE.led, m: Object.fromEntries(['reed', 'abbot', 'cook', 'lamp'].map((k) => [k, { ate: 0, spared: 2 }])), tale: { v: 1, open: { bite: 0, student: 1 }, shut: {} }, pace: { v: 1, rooms: 40, homes: 6, all: 3, last: -1, open: { t_sand: 1 } } } }, viewport: { width: w, height: h } });
     const r = await p.evaluate(() => {
       const G = __ets,
         q = (id) => document.getElementById(id).getBoundingClientRect();
@@ -189,6 +189,18 @@ if (part('looks')) {
       const a = q('sh-name'),
         n = q('sh-sand'),
         out = { note: n.height > 20, gap: Math.round(n.top - a.bottom) };
+      // and whoever is talking is heard from where they are, and all of it is on the screen
+      out.off = [];
+      for (const t of G.shore.things.filter((t) => ['reed', 'cook', 'lamp', 'abbot'].includes(t.id))) {
+        if (G.panel === 'talk') G.shore.skip();
+        Object.assign(G.sim.p, { x: t.x * 0.8, z: t.z * 0.8 });
+        adv(40);
+        t.use();
+        adv(20);
+        const B = q('talk-b'),
+          at = G.shore.proj(t.x, 1, t.z)[0];
+        if (G.panel !== 'talk' || B.left < 0 || B.top < 0 || B.right > innerWidth + 1 || B.bottom > innerHeight + 1 || at < B.left - 60 || at > B.right + 60) out.off.push([t.id, G.panel, ...[at, B.left, B.top, B.right, B.bottom].map(Math.round)]); // prettier-ignore
+      }
       G.goto(1, 1);
       adv(10);
       G.meet('gambler');
@@ -197,6 +209,7 @@ if (part('looks')) {
       return out;
     });
     ok(`${w}x${h}, words ${text}: the note is under the name and not over it, and there is no gap beside a choice`, r.note && r.gap >= 0 && r.gap < 40 && r.wide >= w - 1, r); // prettier-ignore
+    ok(`${w}x${h}, words ${text}: what people say is over them, and on the screen`, !r.off.length, r.off);
   }
 } // prettier-ignore
 

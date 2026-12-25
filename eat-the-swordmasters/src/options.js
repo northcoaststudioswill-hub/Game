@@ -103,6 +103,8 @@ export function fit() {
   const k = Math.min(innerWidth / 1280, innerHeight / 720);
   document.documentElement.style.setProperty('--ts', (O ? O.text : 1) * (k > 1.08 ? Math.min(2.2, 1 + (k - 1) * 0.72) : 1));
 }
+// how much bigger it is than it thinks
+export const zoomed = (e) => e.currentCSSZoom || +getComputedStyle(e).zoom || 1;
 export function apply() {
   const b = document.body,
     r = document.documentElement.style,
