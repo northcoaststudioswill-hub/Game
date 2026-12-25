@@ -3892,6 +3892,7 @@ function sims(dt) {
       const T = sim.p.techs;
       sim.p.tech = T[(T.indexOf(sim.p.tech) + i.swap + T.length) % T.length];
       A.play('ui');
+      Pf.hum('tick');
     }
     i.swap = 0;
     const own = run && !tut && !ring.on && !run.kidL && !pell.on;

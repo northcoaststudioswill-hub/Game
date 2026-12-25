@@ -78,7 +78,11 @@ function listenIn() {
   addEventListener('blur', hush);
   document.addEventListener('visibilitychange', hush);
 }
-onSound((k, o, x) => k === 'lthunder' && hum('thunder', 1 - Math.min(0.5, Math.abs(x) / 20)));
+// two things that are only ever a sound: thunder, and somebody (a lesson, a door, a student) being satisfied with you
+onSound((k, o, x) => {
+  if (k === 'lthunder') hum('thunder', 1 - Math.min(0.5, Math.abs(x) / 20));
+  if (k === 'ok' && pf.menu && device === 'pad') hum('pick');
+});
 // ---- a step of the fight
 const inn = new WeakSet(),
   told = new WeakSet();
@@ -119,8 +123,8 @@ export function event(v, sim, pad) {
     }
     case 'parry':
       if (pell) say('catch');
-      // pressed sooner than it need have been, or as it landed
-      else say(p.t > p.win * 0.55 && p.t <= p.win ? 'early' : 'parry', Math.min(1, 0.88 + 0.04 * p.streak));
+      // pressed sooner than it need have been, or in time, or as it landed (neat, in hitplay.js, which is when it sparkles)
+      else say(p.t > p.win * 0.55 && p.t <= p.win ? 'early' : 'parry', p.t < 0.075 ? 1 : 0.85);
       break;
     case 'hurt': {
       const k = v.d / p.max;
@@ -145,11 +149,16 @@ export function event(v, sim, pad) {
     case 'plclick':
       if (v.clean) say('click');
       break;
+    case 'kid':
+      if (KID[v.w]) say(KID[v.w], v.w === 'both' ? 1 : 0.7);
+      break;
     default:
       if (DO[v.k]) say(...[DO[v.k]].flat());
   }
 }
 const DO = { block: 'block', ward: 'ward', kill: 'fell', dash: 'dash', slip: 'slip', break: 'break', charge: 'charge', drawn: 'charge', empty: 'empty', slam: 'slam', phase: 'phase', kneel: 'last', dead: 'dead', guest: ['arrive', 0.7], hearts: 'burst', wavelet: 'burst', wbox: 'burst', plfirst: 'first' }; // prettier-ignore
+// and the student: what the two of you do together is as good as anything
+const KID = { both: 'clash', parry: 'early', saved: 'early', now: 'charge', throw: 'charge', thrown: 'thrust', down: 'fell', out: 'fell' }; // prettier-ignore
 // ---- a frame. q: { sim, mode, paused, panel, two: people, low: there is not much of you left }
 let was = {},
   pad0 = -1,

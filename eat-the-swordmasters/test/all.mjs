@@ -22,7 +22,7 @@ const T = [
   ['voices', ['test/voices.mjs'], 5],
   ['cost', ['test/cost.mjs', '--check'], 8],
   ['frame', ['test/frame.mjs', '10', '390x844,740x360', '--check'], 14],
-  ['feel', ['test/feel.mjs'], { 'pace,table,pads': 4, cost: 12, marks: 20 }],
+  ['feel', ['test/feel.mjs'], { 'pace,table,pads': 4, cost: 8, marks: 8, hands: 45, same: 30 }],
   ['input', ['test/input.mjs'], { keys: 12, 'touch,pad': 10, 'cost,rates': 6 }],
   ['options', ['test/options.mjs'], { set: 5, 'keys,pad': 8, 'right,left': 6 }],
   ['fuzz', ['test/fuzz.mjs', String(14 * SLOW), String(seed)], 18],

@@ -171,10 +171,11 @@ export class Hand {
       this.run = damp(this.run, st === 'free' ? clamp(sp / 6, 0, 1) : 0, 10, dt);
       if (st === 'free' || st === 'x' || !st) {
         // weight from side to side, and looking at whatever matters
-        const r = this.run;
-        o.x = 0.045 * sin(t * 1.3) * (1 - r) + 0.07 * r * sin(t * 15);
+        const r = this.run,
+          g = (this.gait = (this.gait || 0) + dt * (5 + 10 * r)); // a slow walk is a slow one all the way up
+        o.x = 0.045 * sin(t * 1.3) * (1 - r) + 0.07 * r * sin(g);
         o.z = 0.14 * r + low * 0.2 + 0.02 * sin(t * 1.9);
-        o.y = 0.05 * r * abs(sin(t * 15));
+        o.y = 0.05 * r * abs(sin(g));
         o.sq = low * (0.05 * sin(t * 6) - 0.05);
         const Y = HB.foe;
         let w = 0;

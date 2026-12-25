@@ -709,6 +709,7 @@ if (part('same')) {
     A.out.length,
     A.tape.length,
   ]);
+  ok('with the marks in it', A.marks > 3, A.marks);
   ok('and it was felt, once, and not at all', A.log > 100 && B.log === 0, [A.log, B.log, A.type]);
 }
 await done(b);

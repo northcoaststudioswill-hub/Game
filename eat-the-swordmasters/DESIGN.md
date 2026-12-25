@@ -240,6 +240,23 @@ It has quarters, each round something you can see from far off: `foot` (of the s
   The one gold mark is whatever the writing in the sand points at (`next().at`). Do not add another.
 - People out of the picture are not updated: `act` still runs, the rig does not.
 
+## In the hands
+
+What a pad does to whoever is holding it is one instrument, in three files. `node test/feel.mjs` is about all of it, and nobody has yet held a real one.
+
+- `src/padshapes.js` is the table and the mixer, with no page in it. `SHAPES`: what each of the four motors does and when. The left one is heavy and slow and is the blow; the right one is light and quick and is
+  the edge of it; the triggers are the steel. Every shape has to be a different shape from every other by when it happens and not by how hard (`SHOW=1 PART=table node test/feel.mjs` prints the nearest pairs), because a cheap pad can
+  only say when. A cut is worked out (`cut`) from the sword (`SWORDS` in `audio.js`), what the sword is made of, what they are made of (`hitdata.js`) and how hard it was, so a new sword or a new body has a feel at once.
+- The mixer lets a warning through whatever else is going on, turns your own cuts down under a parry or a wound, and turns everything down a little for hands that have had a lot. A quarter of an hour of solid
+  fighting comes to about four seconds a minute of the heavy motor flat out. `PART=cost` measures it: look at it after adding anything that happens often.
+- `src/padfeel.js` gives it to a pad. `event` hears what the rules say has happened (Pell and the student too), `hum('name')` is for anything else, `frame` sends. A new effect on a pad takes the place of the last one, so a shape is sent
+  in pieces, thirty times a second at the most, and nothing is sent when there is nothing to feel. Never call `playEffect` anywhere else. Phones have only `b`, and only for what they always had.
+- **Feel the marks** (`pfMarks`) and **Sound the marks** (`hear`) both ask `marks()` in `access.js`, so they cannot disagree. The tick comes at the first moment an answer would work (`lead`). A bot that does nothing but press what it feels
+  answers 19 blows in 20.
+- `src/padhand.js` is what two thumbs meant. A dash goes where the stick was, even if it was let go of a moment before, or has bounced past the middle (four in five of those used to go backwards); pointing with the other stick lasts as long as
+  it takes that thumb to get to a button; pointing straight at somebody is who you cut, however near anybody else is. All of it ends up as `aim` and `dashTo`, which are on the tape, and only a pad comes here: never ask in the rules what is in
+  somebody's hands.
+
 ## One voice
 
 Words over a fight go through one queue, `first.air` (`src/firstplay.js`): `banner(a, b)` as ever, or `air.put(kind, key, seconds, on, off, pri)`. They wait for each other, and

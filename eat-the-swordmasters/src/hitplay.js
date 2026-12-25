@@ -101,7 +101,7 @@ export class Hits {
         const s = hypot(e.x - p.x, e.z - p.z) - (e.atk ? 5 : 0);
         if (s < bs) ((bs = s), (b = e));
       }
-    const T = this.eye(); // somebody is being pointed at
+    const T = this.eye && this.eye(); // somebody is being pointed at
     HB.foe = on && T && S.enemies.includes(T) && !b?.atk ? T : b;
   }
   after(dt) {
