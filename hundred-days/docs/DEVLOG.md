@@ -112,7 +112,10 @@ the thirtieth day, once the grey has the tower. No time passes outside meanwhile
 - **Fair:** a fall costs one floor at most; sailcloth under the pins; every floor is kept once reached; beaten, she comes round on the same floor, wound, and whoever she had beaten stays beaten.
 - **It never needed a new way of moving:** ledges and machinery are `routes.stopped` (`hall.js`), and take her along (`carry`). The height map in there is `shaft.js`.
 - **Mended on the way:** the city's clock went on striking after it had stopped.
-- RESULT
+- **A correction to C.8:** the tap swallowed after a slider was not mended there; it only passed by luck. The slider writes itself afresh under the finger, and a touch belongs to the piece it began on,
+  so the page never heard it. Now it begins on the slider itself (`.whole > *`): 0 taps lost of 48, in the test that had just lost 14.
+- **Checked on the release build:** the tower by an average player in 3 min 40 s with both fights, both ends of it, all three climbing settings, second tries after a loss, saves, a new life, late nights; no
+  memory left behind by going in and out. The Jack: a good player 8 of 8, an average one about half. Two whole lives without the tower: 92 minutes each; so about 96 with it.
 - **Not checked:** a real phone, a real pad, by ear.
 
 ---
