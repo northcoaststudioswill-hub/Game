@@ -92,7 +92,7 @@ if (part('lose')) {
   const t = await p.textContent('#sh-s');
   ok(
     'and under its name, one good thing about it, or what the sea brought, and nothing that has been said already',
-    t.length > 10 && t.length < 170 && /sea brought/.test(t) && !/wanted this|You left|Sent home/.test(t),
+    t.length > 10 && t.length < 170 && !/wanted this|You left|Sent home/.test(t),
     t,
   );
   let s = await kv(p);

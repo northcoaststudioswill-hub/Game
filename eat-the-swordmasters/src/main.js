@@ -2211,10 +2211,11 @@ function choose(eat) {
   if (pell.on) return pell.chose(eat);
   const { moved, found } = decide(cine.e.k, eat);
   const fnd = [
-    // said the first time. After that you know where people go
+    // somebody who lived there is always worth saying. Where people go when you let them is said once
     moved &&
-      Object.values(led().m).reduce((n, r) => n + r[eat ? 'ate' : 'spared'], 0) < 2 &&
-      (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
+      (eat
+        ? 'There will be an empty place on the shore.'
+        : Object.values(led().m).reduce((n, r) => n + r.spared, 0) < 2 && 'They go down to the shore, to see what it is like.'),
   ].filter(Boolean);
   const e = cine.e,
     k = e.k,
