@@ -62,8 +62,9 @@ export class Hud {
   }
   /** What else the hands can do: on request, and in the first moments of a fight. */
   _more(I) {
-    const G = this.game, on = this.t.more > 0; let l = [];
+    const G = this.game, on = this.t.more > 0, up = G.player.move.mode === 'scale'; let l = []; if (up !== this._up) { this._up = up; if (up) this.walls = (this.walls || 0) + 1; } // on the front of a house: said the first few times
     if (G.fight?.busy) { if (this.fightT < 9 || on) l = [['strike', 'Strike'], ['dodge', 'Step clear'], ['guard', 'Guard'], ...(G.fight.foes?.filter((f) => f.live).length > 1 ? [['next', 'The next one']] : [])]; }
+    else if (on ? up : up && this.walls < 5) l = [['stick', 'Up, down, along'], ['leap', 'Kick off, pulling back']];
     else if (on) l = [['map', 'Map'], ['satchel', 'Satchel'], ...(I.mode === 'pad' ? [['wheel', 'Quick pick, held']] : [['tasks', 'Today'], ['wheel', 'Quick pick, held']]), ...(G.courier.gains?.has('whistle') ? [['whistle', 'Whistle']] : []), ['run', 'Run']];
     else if (G.day === 1 && this.still > 6 && G.player.state === 'free' && !this.o?.prompt) l = [['info', 'What matters now']];
     const k = l.map((x) => x[0]).join() + I.mode; if (k !== this._mk) { this._mk = k; this.el.more.innerHTML = l.map(([a, t]) => `<div class="act">${I.glyph(a)}<b>${t}</b></div>`).join(''); }

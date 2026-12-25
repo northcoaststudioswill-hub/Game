@@ -5,7 +5,7 @@
  */
 import { ACTION, ACTIONS, BUTTONS, KEYS, SHORT } from './actions.js';
 import { Sheet } from './sheet.js';
-import { STICK, TRIGGER, VIB, title } from './store.js';
+import { STICK, TRIGGER, VIB, ONCE, title } from './store.js';
 import { shape } from './device.js';
 import { controller, show, AT } from './draw.js';
 import { setFocus, sideways } from '../ui/nav.js';
@@ -52,6 +52,8 @@ export function mountPad(node, G) {
   add(slider('Turning speed', () => S.lookX, (v) => { S.lookX = v; save(); }, 0.3, 2.5, 0.1, speed)); add(slider('Tilting speed', () => S.lookY, (v) => { S.lookY = v; save(); }, 0.3, 2.5, 0.1, speed));
   const onoff = [[false, 'No'], [true, 'Yes']]; add(choice('Left and right turned over', () => S.invertX, (v) => { S.invertX = v; save(); }, onoff)); add(choice('Up and down turned over', () => S.invertY, (v) => { S.invertY = v; save(); }, onoff));
   add(choice('Camera follows her', () => S.assist, (v) => { S.assist = v; save(); }, [['off', 'never'], ['some', 'when left alone'], ['lots', 'closely']])); add(choice('Lock-on help', () => S.lock, (v) => { S.lock = v; save(); }, [['off', 'only while guarding'], ['some', 'some'], ['lots', 'a lot']]));
+  head('Holding'); for (const [k, t] of Object.entries(ONCE)) add(choice(t, () => S.once[k], (v) => { S.once[k] = v; save(); }, [[false, 'while held'], [true, 'press once']]));
+  node.append(el('<p class="note">Pressed once, it goes on until you press again. A run also stops when she does, and a long press when she walks off.</p>'));
   head('Vibration'); add(choice('Vibration', () => S.rumble, (v) => { S.rumble = v; save(); if (v) I.rumble(0.4, 0.4, 200, 'ui'); }, [[true, 'on'], [false, 'off']]));
   const FEEL = { steps: [0.35, 0.2, 120], fights: [0.7, 0.4, 150], city: [0.4, 0.5, 260], ui: [0.12, 0.32, 40] }; for (const [k, t] of Object.entries(VIB)) add(slider(t, () => S.vib[k], (v) => { S.vib[k] = v; save(); I.rumble(...FEEL[k], k); }, 0, 1.5, 0.25));
   node.append(el('<p class="note">Kept for each controller by itself: the layout, the sticks and the triggers. View and Menu held together for three seconds put the buttons back from anywhere.</p>')); { const p = node.lastChild; p.innerHTML = I.say(p.textContent.replace('View and Menu', '{b:8} and {b:9}')); }

@@ -8,6 +8,8 @@ const KEY = 'lhd-pad';
 const num = (x, a, b, d) => (Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : d), one = (x, l, d) => (l.includes(x) ? x : d);
 export const STICK = { left: { inner: 0.16, outer: 0.98, curve: 1.2 }, right: { inner: 0.14, outer: 0.98, curve: 1.7 } };
 export const TRIGGER = 0.3;
+/** Held, or pressed once and pressed again? */
+export const ONCE = { run: 'Run', guard: 'Guard', act: 'Long presses' };
 export const VIB = { steps: 'Steps and climbs', fights: 'Fights', city: 'The city', ui: 'Menus' };
 
 /** Sixteen buttons, sixteen actions, each once. */
@@ -21,6 +23,7 @@ export function load() {
   let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { /* */ }
   const old = o.v === 2 ? 1 : num(o.sensitivity, 0.2, 3, 1); // up to C.0 there was one speed for both ways
   const s = { v: 2, invertX: !!o.invertX, invertY: !!o.invertY, lookX: num(o.lookX, 0.2, 3, old), lookY: num(o.lookY, 0.2, 3, old), rumble: o.rumble !== false, vib: {}, assist: one(o.assist, ['off', 'some', 'lots'], 'some'), lock: one(o.lock, ['off', 'some', 'lots'], 'some'), keys: {}, devices: {}, last: typeof o.last === 'string' ? o.last : '' };
+  s.once = {}; for (const k in ONCE) s.once[k] = o.once?.[k] === true;
   for (const k in VIB) s.vib[k] = num(o.vib?.[k], 0, 1.5, 1);
   for (const k of KEYS) { const v = o.keys?.[k.id]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k.id] = v.slice(0, 3); }
   for (const [id, d] of Object.entries(o.devices || {}).slice(-12)) if (d && typeof d === 'object') s.devices[id] = profile(d);

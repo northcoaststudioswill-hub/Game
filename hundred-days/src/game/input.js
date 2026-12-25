@@ -48,7 +48,7 @@ export class Input {
     this.bindings.on(() => this.glyphs.refresh());
     this.where = () => 'city';
     this.catch = null; // (kind: 'pad' | 'key', what) => true to keep it: whoever is listening for a button. .sticks, .nav: those still work meanwhile
-    this.away = false; this.reset = 0;
+    this.away = false; this.reset = 0; this.latch = { run: false, guard: false, act: false }; // what one press has set going, for hands that would sooner not hold (settings.once)
     this.state = null; // the controller in use, read this frame (pad/device.js)
     this.onPad = null; // (event: 'connected' | 'disconnected' | 'reset', name, used, how) => void
     this.pads = new Pads({ point: (gp) => this.bindings.for(gp)?.trigger ?? 0.3, taught: (gp) => this.bindings.for(gp)?.wiring, event: (ev, gp, used, how) => { if (ev === 'connected' && this.mode !== 'touch') this._mode('pad'); this.onPad?.(ev, title(gp), used, how); } });
@@ -63,9 +63,17 @@ export class Input {
 
   hit(a) { return this.taps.has(ALIAS[a] || a); }
   held(a) {
-    a = ALIAS[a] || a; for (const f of this.fingers.values()) if (f === a) return true; const w = this.where(); if (w === 'menu') return false;
+    a = ALIAS[a] || a; if (this.latch[a] && this.settings.once[a] && this.where() !== 'menu') return true; for (const f of this.fingers.values()) if (f === a) return true; const w = this.where(); if (w === 'menu' || (this.settings.once[a] && this.mode !== 'touch' && this._once(a, w))) return false;
     const s = this.state; if (s && s.down[this.bindings.button(a)] && s.gp.index === this.pads.cur) return true;
     for (const c of this.keys) if ((this.bindings.key(c, w === 'fight') || FIXED[w][c]) === a) return true; return false;
+  }
+  /** Does one press do for this, here? The guard only is one in a fight. */
+  _once(a, w) { return a === 'run' || (a === 'guard' && w === 'fight') || (a === 'act' && w === 'city'); }
+  /** Pressed once: on. Again: off. A long press also ends when she walks, a run when she stands. */
+  _latches(dt, w, menu) {
+    const L = this.latch, S = this.settings.once; if (this.mode === 'touch' || !this.state && this.mode === 'pad') { L.run = L.guard = L.act = false; return; }
+    if (this._at !== w) { this._at = w; L.guard = L.act = false; } for (const a in L) if (!S[a]) L[a] = false; else if (menu ? a === 'act' && this.pressed.has('interact') : this._once(a, w) && this.hit(a)) L[a] = !L[a];
+    const far = Math.hypot(this.move.x, this.move.y) > 0.3; if (!menu && far) L.act = false; this.stood = far ? 0 : (this.stood || 0) + dt; if (this.stood > 0.5) L.run = false;
   }
   glyph(a, o) { return this.glyphs.html(a, o); }
   label(a) { return this.glyphs.label(a); }
@@ -75,7 +83,7 @@ export class Input {
 
   _mode(m) { if (this.mode === m) return; this.mode = m; document.body.classList.toggle('pad', m === 'pad'); this.onMode?.(m); this.glyphs.refresh(); }
   /** Nothing is down any more: the window has gone, or somebody else wants the hands. */
-  letGo() { this.keys.clear(); this.fingers.clear(); this.touchMove = null; this.touchRun = false; }
+  letGo() { this.keys.clear(); this.fingers.clear(); this.latch.run = this.latch.guard = this.latch.act = false; this.touchMove = null; this.touchRun = false; }
   /** An action went down. */
   _tap(a) { this.taps.add(a); for (const w of WORDS[a] || []) this.pressed.add(w); }
 
@@ -217,9 +225,9 @@ export class Input {
       }
     }
     // what is being held
-    if (this.hit('keep')) this.runToggle = !this.runToggle;
+    this._latches(dt, w, menu); if (this.hit('keep')) this.runToggle = !this.runToggle;
     this.fastHeld = !menu && key('hurry');
-    this.interactHeld = menu ? k.has('KeyE') || k.has('Enter') || k.has('Space') || !!(s && this.mode === 'pad' && s.down[MENU.confirm]) : this.held('act');
+    this.interactHeld = menu ? this.latch.act || !S.once.act && (k.has('KeyE') || k.has('Enter') || k.has('Space') || !!(s && this.mode === 'pad' && s.down[MENU.confirm])) : this.held('act');
     if (w === 'city') { if (this.held('out')) this.zoom += 1.6 * dt; if (this.held('in')) this.zoom -= 1.6 * dt; }
     // navigation with repeat: first step at once, then after 0.4 s every 0.13 s
     const dir = navY > 0 ? 'up' : navY < 0 ? 'down' : navX > 0 ? 'right' : navX < 0 ? 'left' : null;

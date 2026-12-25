@@ -796,7 +796,7 @@ function closeMenu() {
 }
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen?.();
-  else document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.documentElement.requestFullscreen?.()?.catch(() => { if (G.input.mode === 'pad') toast('The browser wants a click, a touch or a key for that, not a controller. Once will do.'); });
 }
 /** Playtest shortcut: start the morning of a given day, keeping relationships and progress. */
 function jumpTo(day) {
