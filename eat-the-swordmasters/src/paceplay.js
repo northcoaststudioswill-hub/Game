@@ -136,7 +136,13 @@ export class Passing {
   // there was no such page: over the start of the next room, then
   late(title = this.title) {
     if (this.said.length) this.c.banner(title, this.said.join(' '));
+    this.quiet();
+  }
+  // nothing left over, for whoever uses those pages next
+  quiet() {
     this.said = [];
+    this.next = null;
+    document.querySelectorAll('.pacesaid').forEach((p) => (p.hidden = true));
   }
   // ------------------------------------------------------------ and people who are only seen
   body(k, o, T = 1e9) {
@@ -170,6 +176,7 @@ export class Passing {
   }
   // on the shore: a good way out, and only until you have met
   build(S) {
+    this.quiet();
     const led = this.c.led(),
       day = S.S.day;
     if (
