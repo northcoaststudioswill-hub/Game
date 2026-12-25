@@ -257,7 +257,7 @@ export class Yard {
         const R = ring.c.sim().R,
           q = L.find((w) => w.i === f.str),
           say = q && phrase(q.s).map((k) => (f.s.tw.red ? 'red' : k)); // reddened: nothing about it can be turned away
-        Object.assign(R, { str: f.str, ph: (q && q.s.p) || 1 });
+        if (R) Object.assign(R, { str: f.str, ph: (q && q.s.p) || 1 }); // it can be pressed as you leave, and then there is nobody to tell
         Object.assign(this.o, { str: f.str, speed: f.speed });
         mid.replaceChildren(f.s.tw.still ? 'Standing there' : q ? pips(say) : 'All of it');
         sp.textContent = { 0.5: 'Half speed', 0.75: 'Three quarters', 1: 'Full speed' }[f.speed];

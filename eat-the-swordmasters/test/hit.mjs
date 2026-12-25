@@ -409,6 +409,25 @@ if (part('floor')) {
     }
     return o;
   });
+  // and somebody large opens up when they stand in the way
+  const see = await p.evaluate(() => {
+    const G = __ets,
+      n = G.R.info.programs.length,
+      s = G.sim;
+    s.enemies.length = 0;
+    s.waves = [];
+    const e = s.spawn('shell', 0, 0); // z towards you
+    let opened = 0;
+    for (let i = 0; i < 120; i++) {
+      Object.assign(e, { x: 0, z: 1.2, hp: e.max, st: 'idle', cool: 9 });
+      Object.assign(s.p, { x: 0, z: 0.6 - i / 40, hp: 100, st: 'free' }); // further and further behind them
+      adv(1, null, true);
+      if ([...G.rigs.values()].some((b) => [b, b.q].some((q) => q && q.bt && q.bt.M && q.bt.M[0].material === q.bt.mats[4])))
+        opened++;
+    }
+    return [opened, n, G.R.info.programs.length];
+  });
+  ok('or when somebody large opens up in front of you', see[0] > 5 && see[1] === see[2], see);
   ok('no shader is built for any of it', r.programs === g0.p, [g0.p, r.programs]);
   ok('pieces lie about, no more than forty', r.left > 4 && r.left <= 40, r.left);
   ok('under 90 draw calls and 130 thousand triangles', r.calls < 90 && r.tris < 13e4, `${r.calls}, ${r.tris}`);

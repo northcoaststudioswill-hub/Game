@@ -115,7 +115,7 @@ const v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0))
     uHq: { value: [new THREE.Matrix4(), new THREE.Matrix4()] },
     uHi: { value: new THREE.Color(0xfff4dc) },
   });
-// the shaders for two halves, for warm.js: built once, so that nobody waits for them in a fight
+// the shaders for two halves, and for somebody large opening up in front of whoever is behind them, for warm.js: built once, so that nobody waits for them in a fight
 export function halves(g) {
   const h = marks(),
     q = new THREE.PlaneGeometry(0.1, 0.1);
@@ -123,7 +123,15 @@ export function halves(g) {
   q.setAttribute('aI', new THREE.BufferAttribute(new Float32Array(4), 1));
   const goo = v4(3),
     tex = new THREE.DataTexture(new Float32Array(TX * 4), TX, 1, THREE.RGBAFormat, THREE.FloatType);
-  [inkMat(0, 0, goo, h, 1), edgeMat(0, h, 1), shadeMat(h, 1)].forEach((m) => {
+  [
+    inkMat(0, 0, goo, h, 1),
+    edgeMat(0, h, 1),
+    shadeMat(h, 1),
+    inkMat(1, THREE.FrontSide, goo, h),
+    inkMat(1, THREE.DoubleSide, goo, h),
+    inkMat(0, THREE.DoubleSide, goo, h),
+    edgeMat(1, h),
+  ].forEach((m) => {
     m.uniforms.uP.value = tex;
     const o = new THREE.Mesh(q, m);
     o.frustumCulled = false;
