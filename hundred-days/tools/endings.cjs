@@ -1,8 +1,8 @@
 // Every ending on the real page: its last evening, walked with a clock of our own, the city from the roof, and the words.
 //   node tools/endings.cjs [road ...] [--shots dir] [--size 390x760]     roads as in tools/roads.js; without any, all of them
-//   node tools/endings.cjs --roof dir [--at deg,r,y,towards]             only the picture from the roof, for each city
+//   node tools/endings.cjs --roof dir [--only watch|share|mend|all] [--at deg,r,y,towards,down,hour/...]   only the picture from the roof, for each city
 // The choices up to the evening are made in node (tools/roads.cjs --state) and put into the page; the evening is played by its prompts.
-// SAVE=dir keeps the state each road comes to. PAGE=dist/game.html for the release build.
+// PAGE=dist/game.html for the release build.
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process'), root = path.resolve(__dirname, '..'), { ROADS, prefer } = require('./roads.js');
 const has = (k) => process.argv.includes(k), arg = (k, d) => (has(k) ? process.argv[process.argv.indexOf(k) + 1] : d), [W, H] = arg('--size', '390x760').split('x').map(Number), shots = arg('--shots', arg('--roof', null)); if (shots) fs.mkdirSync(shots, { recursive: true });
 const named = process.argv.slice(2).filter((a) => ROADS[a]), roads = named.length ? named : Object.keys(ROADS); let bad = 0; const ok = (what, v, more = '') => { if (!v) bad++; console.log(`${v ? 'ok    ' : 'NOT ok'} ${what}${more ? `  (${more})` : ''}`); };

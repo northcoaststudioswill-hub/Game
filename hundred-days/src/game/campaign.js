@@ -428,7 +428,11 @@ export class Campaign {
     if (last && R.c && !R.b.T && n[0] === this.key(R.c)) { this._show(R, n, []); this._flush(R); return this._endScene(true); }
     this._show(R, n, [...(R.known && !R.held && !last ? [[REMEMBER, () => { R.skip = true; this._step(); }]] : []), [n[2] || (last ? 'Leave' : 'Go on'), () => this._step()]]);
   }
-  _peek(R) { const q = R.queue[0]; if (typeof q !== 'function') return q; const n = this._expand(q); if (isList(n)) { R.queue.splice(0, 1, ...n); return this._peek(R); } R.queue[0] = n; return n; }
+  _peek(R) {
+    const q = R.queue[0]; if (q === null || q === undefined) { if (!R.queue.length) return undefined; R.queue.shift(); return this._peek(R); }
+    if (isAct(q) && !leaves(q) && !q.do && R.queue[1]?.choose) { R.queue.shift(); this._act(R.b, q); return this._peek(R); } // (what a line sets going needn't have a page to itself before the question)
+    if (typeof q !== 'function') return q; const n = this._expand(q); if (isList(n)) { R.queue.splice(0, 1, ...n); return this._peek(R); } R.queue[0] = n; return n ? n : this._peek(R);
+  }
   _show(R, n, opts) {
     const G = this.G, note = !n || n[0] === '-', c = note ? null : this.c(n[0]), other = c && c !== R.c;
     G.sceneShow({ voice: c, title: c ? c.name : R.b.title || (R.c ? R.c.name : ''), sub: other ? '' : R.c ? null : '', text: n ? n[1] : '', note, opts });

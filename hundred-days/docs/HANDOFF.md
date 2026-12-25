@@ -37,7 +37,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Lives** (`src/game/loop/`, checks in `node tools/loop.cjs saves|uses|page`): `facts.js` what is learned and the turning points,
   `uses.js` what it is good for, `page.js` the threads in the journal, `words.js` waking, early endings, flickers. Kept in
   `lhd-lives-v1` (spare `…v1b`), apart from the life's save `lhd-district-v1`, which carries `lifeNo`.
-- **Whose side** (`src/game/sides/`, map in `docs/SIDES.md`): the three sides, nobody's, the way out; what scenes can ask for besides talk (`play.js`); standing, warnings, losses. `tools/bot.cjs watch|share|mend|none|double-dealer|last-life` plays each.
+- **Whose side** (`src/game/sides/`, map in `docs/SIDES.md`): the three sides, nobody's, the way out; what scenes can ask for besides talk (`play.js`); standing, warnings, losses; fourteen endings and their last evenings (`evenings.js`). `tools/roads.js` has a road to each: `node tools/roads.cjs` plays them in node in a second (and lives at random with `--any`), `tools/endings.cjs` the last evenings on the page, `tools/bot.cjs <road>` the whole life.
 - **Low Water** (`src/game/quarter/`, checks in `tools/quarter.cjs`): the second district, open from day 24. `plan.js` holds its heights.
 - **The post** (`src/game/trade/`, `courier.js`): sorting table, parcels, dead letters, mending.
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
