@@ -56,6 +56,7 @@ import { Front } from './menufront.js'; // the title, setting out, saves, the fi
 import { OPENING } from './data.js';
 import { larder as larderOf } from './menularder.js'; // everybody you have met: menularder*.js
 import { bout } from './menubout.js';
+import { PadUI } from './menupad.js'; // a pad: its page, being shown what is where, and what happens when it goes away
 import { Sets } from './menusets.js'; // options, how to play, the yard, marks, records, the cards in a hunt: menuopts, menuhow, menuyard, menumarks, menurecords, menucards
 import { Last } from './menulast.js';
 import { Held } from './menuheld.js'; // stopping, yourself, the stair, the shore's menu, falling, results, endings
@@ -230,6 +231,7 @@ function show(id, first) {
   panel = id;
   drawn = 0; // a paused picture is only drawn once, and this may be another one
   panelT = performance.now();
+  I.settle();
   document.body.dataset.panel = id || '';
   if (id) {
     const b =
@@ -2577,6 +2579,7 @@ const lard = larderOf(
     carry,
   }),
 );
+const padUI = new PadUI(menu, { A, opt, ring, held: heldUI, mode: () => mode, panel: () => panel, stoppable: () => stoppable(), pause: () => pause(), banner: (...a) => banner(...a) }); // prettier-ignore
 const sets = new Sets(menu, {
   opt, A, I, led, ring, show, later, still, glyph, ship, store,
   setLed: (p) => setLed(p),
@@ -3885,6 +3888,11 @@ function sims(dt) {
       i.atk = i.dash = i.tech = i.guardP = false;
       i.mx = i.mz = 0;
     }
+    if (i.cpArt != null) {
+      const T = sim.p.techs;
+      if (T[i.cpArt]) i.swap = (i.cpArt - T.indexOf(sim.p.tech) + T.length) % T.length;
+      i.cpArt = null;
+    }
     if (i.swap && sim.p.techs.length > 1) {
       const T = sim.p.techs;
       sim.p.tech = T[(T.indexOf(sim.p.tech) + i.swap + T.length) % T.length];
@@ -3930,6 +3938,7 @@ let busyT = 3, // milliseconds of work in a frame, lately
 const lean = () => Math.max(heavy, pace.px < pace.top * 0.9 ? 1 : 0);
 function frame(now) {
   requestAnimationFrame(frame);
+  if (I.peek()) woke(); // a pad is looked at every time, whatever is slept through below
   const raw = (now - last) / 1000;
   if (raw < (opt.setFps === 30 ? 0.0303 : 0.0101)) return;
   last = now;
@@ -3993,6 +4002,7 @@ function step(dt, rest = false) {
     pause();
     i.pause = i.back = i.ok = false;
   }
+  padUI.frame(i);
   if (O.busy()) I.clear();
   if (mode === 'shore') {
     if (panel === 'talk') {
@@ -4021,6 +4031,7 @@ function step(dt, rest = false) {
   if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
     i.swap = 0;
+    i.cpArt = null;
   }
   sims(dt);
   if (menu.on && !menu.world) {

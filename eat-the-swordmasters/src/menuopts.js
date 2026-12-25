@@ -4,6 +4,7 @@ import * as O from './options.js';
 import { DEF, SEATS } from './options.js';
 import { bout } from './menubout.js';
 import { picture, ACTS } from './menupads.js';
+import { padPage, look, tick, noPad } from './menupad.js';
 import { DIFFS } from './data.js';
 import { Teller } from './babble.js';
 import { el, $ } from './menu.js';
@@ -54,6 +55,12 @@ const ROWS = {
   pad: [
     { k: 'pads', t: 'Pictures of the buttons', s: [[-1, 'Match the pad'], [0, '\ue000\ue001\ue002\ue003'], [1, '\ue020\ue021\ue022\ue023'], [2, '\ue040\ue041\ue042\ue043'], [3, '\ue060']], say: ['Match the pad', 'A, B, X, Y', 'Shapes', 'B, A, Y, X', 'By where they are'] },
     { k: 'stick', t: 'Walk with', s: [[0, 'Left stick'], [1, 'Right stick']] },
+    { k: 'cpOther', t: 'The other stick', d: (o) => ['You face the way it is pushed.', 'Push it, and you dash that way. Let it come back before the next.', 'It turns people round in menus, and that is all.'][o.cpOther], s: [[0, 'Aims'], [1, 'Dashes'], [2, 'Nothing']] },
+    { k: 'cpCross', t: 'The cross', d: (o) => ['In a fight it walks. In a menu it always goes about.', 'Up, right, down and left are your first four arts, in the order you ate them.', 'In a fight, nothing. In a menu it goes about.'][o.cpCross], s: [[0, 'Walks'], [1, 'Picks an art'], [2, 'Nothing']] },
+    { k: 'cpDead', t: 'A stick begins at', d: 'If you walk when nobody is touching it, more. The ring in the picture is where it begins, and the dot is where it is.', r: [0.05, 0.5, 0.05] },
+    { k: 'cpFull', t: 'And is all the way at', d: 'From here on it is as fast as you go.', r: [0.6, 1, 0.05] },
+    { k: 'cpTrig', t: 'A trigger counts at', d: 'Less, and it goes off sooner. The line across it in the picture is where.', r: [0.1, 0.9, 0.1] },
+    { k: 'cpHalf', t: 'Yes and no in menus', d: 'On the left half: the trigger is yes, the shoulder is no, and the cross turns the page.', s: [[0, 'Where they are'], [1, 'On the left half']] },
     { k: 'buzz', t: 'Buzz', d: 'In a pad that can.', r: [0, 1, 0.1] },
   ],
 }; // prettier-ignore
@@ -220,6 +227,7 @@ export class Options {
     say.id = 'setsaid';
     say.setAttribute('role', 'status');
     const d = this.dev,
+      P = d === 'pad' && padPage(this),
       rows = d === 'touch' ? (this.o.hand === 'one' ? [] : SEATNAME.map((t, i) => [i, t])) : ACTS.filter(([a]) => I.binds[d][a]);
     for (const [a, t] of rows) {
       const seat = d === 'touch',
@@ -234,19 +242,26 @@ export class Options {
         for (const c0 of I.binds[d][a]) w.append(el('kbd', d === 'pad' ? 'pic' : '', d === 'pad' ? I.picOf(c0) : I.nameOf(c0)));
       b.append(w);
       b.setAttribute('aria-label', `${t}: ${I.words(w.textContent && [...w.children].map((q) => q.textContent).join(', '))}`);
-      list.append(b);
+      if (P) {
+        const q = el('div', 'cpbind'),
+          n = m.btn(`${d}+${act}`, '+', () => this.ask(d, a, 1), { c: 'cpand' });
+        n.setAttribute('aria-label', `${t}: a second button`);
+        q.append(b, n);
+        list.append(q);
+      } else list.append(b);
     }
-    art.append(picture(d, { I, opt: this.o, press: (a) => list.querySelector(`[data-bind="${d}.${a}"]`)?.click() }));
-    box.append(seg, art, say, list, ...(d === 'kb' ? [] : ROWS[d === 'pad' ? 'pad' : 'glass'].map((R) => this.row(R))), this.undo('keys')); // prettier-ignore
+    this.drawn = (w) => picture(d, { I, opt: this.o, w, press: (a) => list.querySelector(`[data-bind="${d}.${a}"]`)?.click() });
+    art.append(this.drawn());
+    if (P) art.classList.add('cpart');
+    box.append(seg, ...(P ? [P[0]] : []), art, say, ...(P ? [P[1]] : []), list, ...(d === 'kb' ? [] : ROWS[d === 'pad' ? 'pad' : 'glass'].map((R) => this.row(R))), ...(P ? [P[2]] : []), this.undo('keys')); // prettier-ignore
     box.lastChild.append(m.btn('how', 'What they are for', () => m.open('how'), { id: 'o-how' }));
   }
   // the next thing pressed is for this
-  ask(d, a) {
+  ask(d, a, second = 0) {
     const { m, c } = this,
       at = `[data-bind="${d}.${a}"]`,
       name = ACTS.find((q) => q[0] === a)[1];
-    if (d === 'pad' && !c.I.padsOf().length)
-      return this.said('There is no pad. Plug one in, or press a button on it to wake it up.');
+    if (d === 'pad' && !c.I.padsOf().length) return this.said(noPad());
     O.ask(d, a, (r) => {
       if (r === undefined) return;
       const who = r && r.lost && ACTS.find((q) => q[0] === r.lost)[1],
@@ -255,14 +270,16 @@ export class Options {
         ? 'Nothing was changed.'
         : who
           ? `${n(r.c)} was ${who}. Now it is ${name}, and ${who} is ${r.now.slice(0, 2).map(n).join(' or ')}.`
-          : `${n(r.c)} is ${name} now.`;
+          : second && !c.I.binds[d][a].includes(r.c)
+            ? `${n(r.c)} is not ${name} any more.`
+            : `${n(r.c)} is ${name} now.`;
       if (m.on && m.d.id === 'options') m.draw();
       O.say(this.msg);
-    });
+    }, second); // prettier-ignore
     const b = $('mn-b').querySelector(at);
     b.classList.add('ask');
     b.lastChild.replaceChildren(el('kbd', '', d === 'kb' ? 'Press a key' : 'Press a button'));
-    this.said(d === 'kb' ? 'Press the key or the mouse button you would like. Escape leaves it as it is.' : 'Press the button you would like. Escape leaves it as it is.'); // prettier-ignore
+    this.said(d === 'kb' ? 'Press the key or the mouse button you would like. Escape leaves it as it is.' : `${second ? 'Press a second one for it. The one it has already comes off again.' : 'Press the button you would like.'} Do nothing, and it stays as it is.`); // prettier-ignore
   }
   // on glass there is nothing to press but what is there, so two of them change places
   swap(i) {
@@ -320,6 +337,7 @@ export class Options {
   }
   // ------------------------------------------------------------ whoever is showing it
   view(k, tab) {
+    if (tab === 'keys') look(this, k);
     k = k || (ROWS[tab] || [{ k: '' }])[0].k; // on glass nothing is picked until it is touched
     if (this.k !== k) {
       this.k = k;
@@ -327,7 +345,7 @@ export class Options {
       this.foot0 = k;
       if (this.m.top) this.m.foot();
     }
-    const f = SHOW[k] || SHOW[(k || '').split('.')[1]] || (tab === 'copy' ? SHOW.copy : tab === 'keys' ? SHOW.keys : null);
+    const f = SHOW[k] || SHOW[(k || '').split(/[.+]/)[1]] || (tab === 'copy' ? SHOW.copy : tab === 'keys' ? SHOW.keys : null);
     if (!f) return undefined;
     const [cap, v] = f(this);
     this.cap(cap);
@@ -361,6 +379,7 @@ export class Options {
   }
   every(dt, i) {
     this.tell.update(dt);
+    if (this.tab === 'keys' && this.dev === 'pad') tick(this);
     if (O.busy() || O.asked()) {
       i.nav = i.tab = i.key = null;
       i.ok = i.back = i.pause = i.enter = false;
@@ -439,6 +458,13 @@ const SHOW = {
   buzz: (q) => ['', bout(q.m, 'guard', { foe: 'skit', steps: GOLD, ...NEAR, hand: answer })],
   pads: (q) => ['', bout(q.m, 'walk', WALK)],
   stick: (q) => ['', bout(q.m, 'walk', WALK)],
+  cpOther: (q) => ['', bout(q.m, q.o.cpOther === 1 ? 'dash' : 'walk', q.o.cpOther === 1 ? DASH : WALK)],
+  cpCross: (q) => (q.o.cpCross === 1 ? SHOW.swap(q) : ['', bout(q.m, 'walk', WALK)]),
+  cpDead: (q) => ['Push it a little, and see.', bout(q.m, 'mine', MINE(q))],
+  cpFull: (q) => ['Push it, and see.', bout(q.m, 'mine', MINE(q))],
+  cpTrig: (q) => ['Squeeze one, and see.', bout(q.m, 'squeeze', { ...dummy, hand: squeeze(q) })],
+  cpHalf: () => ['', { who: 'you', yaw: 0.35 }],
+  you: () => ['You, and what you have grown. On the shore, the stair.', { who: 'you', yaw: 0.35 }],
   up: (q) => ['', bout(q.m, 'walk', WALK)],
   left: (q) => ['', bout(q.m, 'walk', WALK)],
   down: (q) => ['', bout(q.m, 'walk', WALK)],
@@ -451,7 +477,20 @@ const SHOW = {
   pause: () => ['Everything waits.', { who: 'you', yaw: 0.35 }],
 }; // prettier-ignore
 const WALK = { ...dummy, alone: 1, home: 0, you: [-1.1, 0], hand: (i, b) => ((i.mx = 0.45 * Math.sin(b.n / 26)), (i.mz = 0.45 * Math.cos(b.n / 26))), v: { wide: 4.6 } }, // prettier-ignore
-  DASH = { foe: 'skit', steps: RED, ...NEAR, hand: answer };
+  DASH = { foe: 'skit', steps: RED, ...NEAR, hand: answer },
+  // it goes where the pad in your hands says, however little that is
+  MINE = (q) => ({ ...dummy, alone: 1, home: 0, you: [0, 0], v: { wide: 4.6 }, hand: (i, b) => {
+    const r = q.c.I.padNow(), p = b.sim.p;
+    if (r) [i.mx, i.mz] = q.c.I.walk(r);
+    p.x *= 0.985;
+    p.z *= 0.985;
+  } }), // prettier-ignore
+  squeeze = (q) => (i, b) => {
+    const r = q.c.I.padNow(),
+      n = r ? (r.n[6] | 0) + (r.n[7] | 0) : 0;
+    if (b.cpN !== undefined && n !== b.cpN) i.atk = true;
+    b.cpN = n;
+  };
 // ---- things that need a little more than that
 // a press that is a little early every time: it goes in as the gold opens, however wide it is
 const window_ = (q) => (i, b) => {

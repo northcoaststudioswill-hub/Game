@@ -2,7 +2,7 @@
 import { Pair } from './pair.js';
 import { BLADES } from './data.js';
 import { el } from './ringui.js';
-import { padsOf as pads, binds, LABEL } from './input.js';
+import { padsOf as pads, binds, LABEL, padRead, walk, lose, found } from './input.js';
 const FIRST = 3;
 // who has which keys. Everybody gets four fingers of their own
 const HANDS = {
@@ -16,7 +16,8 @@ export class Duo {
     this.hit = [{}, {}];
     this.with = [null, null]; // 'left', 'right', or the number of a pad
     this.blade = [null, null];
-    this.prev = {};
+    this.prev = [[], []]; // which presses of each pad have been taken
+    this.ids = [];
     addEventListener('keydown', (e) => {
       if (!this.live || e.repeat) return;
       this.keys.add(e.code);
@@ -78,6 +79,11 @@ export class Duo {
     c.world.set('tide', 0, null);
     c.A.music('pell', 2);
     this.live = true;
+    this.with.forEach((w, i) => {
+      const r = HANDS[w] ? null : padRead(w);
+      this.ids[i] = r && r.id;
+      this.prev[i] = r ? r.n.slice() : [];
+    });
     this.hold = 1;
     this.hud();
     c.go('fight');
@@ -102,6 +108,33 @@ export class Duo {
     document.body.append(b);
     document.body.dataset.two = 1;
   }
+  // the pad one of them is holding. It may have been away, and come back with another number
+  pad(i) {
+    const w = this.with[i];
+    if (HANDS[w]) return null;
+    let r = padRead(w);
+    if (!r || (this.ids[i] && r.id !== this.ids[i])) {
+      const g = pads().find((q) => q.id === this.ids[i] && q.index !== this.with[1 - i] && padRead(q.index));
+      r = g && padRead(g.index);
+      if (r) ((this.with[i] = g.index), (this.prev[i] = r.n.slice()));
+    }
+    return r || null;
+  }
+  // whoever has nothing in their hands any more. -1: nobody
+  missing() {
+    return this.live ? [0, 1].findIndex((i) => !HANDS[this.with[i]] && !this.pad(i)) : -1;
+  }
+  // which half of the keyboard would be free for them
+  spare() {
+    return ['left', 'right'].find((k) => !this.with.includes(k));
+  }
+  keysOf(k) {
+    return HANDS[k].name;
+  }
+  take(i, k) {
+    this.with[i] = k;
+    found();
+  }
   read(i) {
     const w = this.with[i],
       H = HANDS[w],
@@ -113,19 +146,14 @@ export class Duo {
       o.mz = (k.has(H.down) ? 1 : 0) - (k.has(H.up) ? 1 : 0);
       o.guard = k.has(H.guard);
     } else {
-      const g = pads().find((q) => q.index === w);
-      if (g) {
-        const b = g.buttons.map((q) => q.pressed || q.value > 0.4),
-          p = this.prev[w] || [],
-          e = (...L) => L.some((j) => b[j] && !p[j]),
-          l = Math.hypot(g.axes[0] || 0, g.axes[1] || 0),
-          m = l < 0.2 ? 0 : Math.min(1, (l - 0.2) / 0.7) / l;
-        o.mx = (g.axes[0] || 0) * m + (b[15] ? 1 : 0) - (b[14] ? 1 : 0);
-        o.mz = (g.axes[1] || 0) * m + (b[13] ? 1 : 0) - (b[12] ? 1 : 0);
+      const r = this.pad(i);
+      if (r) {
         // whatever has been moved in the options is moved here too
-        for (const a of ['atk', 'guard', 'dash']) if (e(...binds.pad[a])) h[a] = 1;
-        o.guard = binds.pad.guard.some((j) => b[j]);
-        this.prev[w] = b;
+        [o.mx, o.mz] = walk(r);
+        for (const a of ['atk', 'guard', 'dash'])
+          if (binds.pad[a].some((j) => (r.n[j] || 0) !== (this.prev[i][j] || 0))) h[a] = 1;
+        o.guard = binds.pad.guard.some((j) => r.b[j]);
+        this.prev[i] = r.n.slice();
       }
     }
     o.atk = !!h.atk;
@@ -136,6 +164,8 @@ export class Duo {
   }
   // main.js steps the left one. The right one goes just before or just after, turn about
   next() {
+    const gone = this.missing();
+    if (gone >= 0) (lose(this.ids[gone]), (this.hold = Math.max(this.hold, 0.6)));
     const I = [this.read(0), this.read(1)],
       still = this.hold > 0 || this.P.over;
     if (this.hold > 0) this.hold -= 1 / 60;

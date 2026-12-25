@@ -494,6 +494,91 @@
   gap: 6px;
   align-items: center;
 }
+/* the cross: where there is a button on it, the words stand round it */
+.setpad :is(.b12, .b13, .b14, .b15) i {
+  display: none;
+}
+.setpad :is(.b12, .b13, .b14, .b15) small {
+  position: absolute;
+  translate: -50% -50%;
+}
+.setpad .b12 small {
+  top: -21px;
+}
+.setpad .b13 small {
+  top: 21px;
+}
+.setpad .b14 small {
+  translate: -100% -50%;
+  left: -13px;
+}
+.setpad .b15 small {
+  translate: 0 -50%;
+  left: 13px;
+}
+.setpad svg rect[data-b]:not(.on, .ask, .dn) {
+  opacity: 0;
+}
+.setpad svg .ask {
+  fill: var(--red);
+}
+/* while there is one, the drawing does what it does */
+.setpad .far {
+  display: none;
+}
+.setpad.live .far {
+  display: block;
+}
+.setpad.live :is(.b10, .b11) i {
+  display: none;
+}
+.setpad.live .cap {
+  r: 32px;
+}
+.setpad.live svg .dn {
+  fill: var(--red);
+}
+.setpad .far .rim {
+  fill: none;
+}
+.setpad .far .dz {
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+.setpad .far .dot {
+  fill: var(--cream);
+  stroke: none;
+}
+.setpad .far.go .dot {
+  fill: var(--gold);
+}
+.setpad .far .full {
+  fill: var(--red);
+  stroke: none;
+}
+#mn-b #cp-is {
+  margin-top: 12px;
+}
+/* one of them has a button beside it, for a second one */
+.cpbind {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+}
+.cpbind .mbtn.cpand {
+  margin: 0;
+  padding: 0;
+  min-height: 48px;
+  text-align: center;
+  background: none;
+  clip-path: none;
+  font-size: 22px;
+}
+.cpbind .mbtn.cpand:is(:hover, :focus-visible) {
+  background: var(--ink);
+  color: var(--cream);
+}
 /* the glass */
 .setphone {
   position: relative;

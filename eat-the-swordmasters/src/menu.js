@@ -198,7 +198,7 @@ export class Menu {
       ...(dev !== 'touch' && this.tabs().length > 1
         ? [key(dev === 'kb' ? '[ ]' : I.TURN(), 'Turn the page', () => this.turn(1))]
         : []),
-      ...more.map(([a, t, fn]) => key(dev === 'touch' ? '' : a === 'tech' ? (dev === 'kb' ? 'T' : L.tech) : dev === 'kb' ? 'R' : L.swap, t, () => (fn(), this.c.A.play('ui')))), // prettier-ignore
+      ...more.map(([a, t, fn]) => key(dev === 'touch' ? '' : a === 'tech' ? (dev === 'kb' ? 'T' : L.mtech) : dev === 'kb' ? 'R' : L.mswap, t, () => (fn(), this.c.A.play('ui')))), // prettier-ignore
     );
     if (this.d.backId) down.id = this.d.backId;
     this.fdev = dev;

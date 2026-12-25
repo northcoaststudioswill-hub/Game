@@ -2,6 +2,7 @@
 import * as A from './audio.js';
 import * as I from './input.js';
 import { G } from './gfx.js';
+import { cleanMaps } from './padread.js';
 const mq = matchMedia('(prefers-reduced-motion:reduce)'),
   calm = () => mq.matches;
 export const DEF = {
@@ -25,6 +26,14 @@ export const DEF = {
   buzz: 1,
   stick: 0, // 1: move with the right stick
   pads: -1, // whose pictures of buttons; -1 looks at the pad
+  // a pad (padread.js, padways.js). In a unit of how far it goes, where it is that
+  cpOther: 0, // the stick that does not walk: 0 aims, 1 dashes that way, 2 nothing
+  cpCross: 0, // the cross: 0 walks, 1 picks an art, 2 nothing
+  cpDead: 0.2, // how far before a stick counts
+  cpFull: 0.9, // and before that is as fast as it goes
+  cpTrig: 0.4, // how far a trigger goes before it counts
+  cpHalf: 0, // 1: everything is on the left half, menus too
+  cpMaps: null, // what somebody has told us about a pad that would not say
   keys: null,
   // since the menus were built out. An old save has none of these and is none the worse
   setMono: 0, // both ears get all of it
@@ -61,6 +70,12 @@ export function clean(o) {
   r.stick = r.stick ? 1 : 0;
   for (const k of ['setMono', 'setHudOn', 'setDmg', 'setLatch', 'setLeave', 'setStory']) r[k] = r[k] ? 1 : 0;
   for (const k of ['setSharp', 'setAim']) r[k] = [0, 1, 2].includes(r[k]) ? r[k] : DEF[k];
+  for (const k of ['cpOther', 'cpCross']) r[k] = [0, 1, 2].includes(r[k]) ? r[k] : DEF[k];
+  r.cpHalf = r.cpHalf ? 1 : 0;
+  num('cpDead', 0.05, 0.5);
+  num('cpFull', 0.6, 1);
+  num('cpTrig', 0.1, 0.9);
+  r.cpMaps = cleanMaps(r.cpMaps);
   if (r.setFps !== 30) r.setFps = 60;
   num('setHud', 0.8, 1.5);
   num('buzz', 0, 1);
@@ -68,6 +83,7 @@ export function clean(o) {
   if (!(Array.isArray(g) && g.length === 4 && SEATS.every((k) => g.includes(k)))) r.setGlass = null;
   return r;
 }
+export const maps = () => O.cpMaps;
 export const still = (o) => (o.still == null ? calm() : !!o.still);
 const CSS = `
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -124,6 +140,7 @@ export function apply() {
   I.feel.swipe = !!O.swipe;
   I.feel.buzz = O.buzz;
   I.feel.stick = O.stick;
+  Object.assign(I.feel, { other: O.cpOther, cross: O.cpCross, dead: O.cpDead, full: O.cpFull, trig: O.cpTrig, half: O.cpHalf, maps: O.cpMaps }); // prettier-ignore
   I.feel.latch = !!O.setLatch;
   I.pretend(O.pads);
   I.feel.one = O.hand === 'one';
@@ -188,9 +205,12 @@ export function mount(opt, saver, h = {}) {
 }
 // ---- which button does what. d: 'kb' | 'pad'
 // the next thing pressed on d is for a. done(what else had to move, or null): it is over, whichever way it went
-export function ask(d, a, done) {
+// at 1: a second one for it, beside the one it has
+export function ask(d, a, done, at = 0) {
   if (asking) cancelAsk();
   const me = (asking = { d, a, done });
+  // there is no Escape on a pad, so doing nothing for a while is how to say never mind
+  if (d === 'pad') setTimeout(() => asking === me && cancelAsk(), 8000);
   // let the click or press that opened this finish first
   setTimeout(() => {
     if (asking !== me) return;
@@ -199,7 +219,7 @@ export function ask(d, a, done) {
       quiet = performance.now();
       if (c === null) return done(null);
       const was = JSON.parse(JSON.stringify(I.binds[d]));
-      I.rebind(d, a, c);
+      I.rebind(d, a, c, at);
       O.keys = JSON.parse(JSON.stringify(I.binds));
       save();
       A.play('ok');
@@ -211,6 +231,13 @@ export function ask(d, a, done) {
   }, 120);
 }
 export const asked = () => asking;
+// the whole of the pad at once: { b: buttons, and any settings } (padways.js)
+export function lay(w) {
+  I.setBinds({ ...I.binds, pad: w.b });
+  O.keys = JSON.parse(JSON.stringify(I.binds));
+  for (const k of ['stick', 'cpOther', 'cpCross', 'cpHalf']) O[k] = w[k] || 0;
+  set('stick', O.stick);
+}
 // back to how they were made. d: only those
 export function unbind(d) {
   if (d) I.setBinds({ ...I.binds, [d]: null });
