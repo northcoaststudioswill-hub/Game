@@ -6907,11 +6907,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       else if (G.calmT >= 1) { focus.state = 'idle'; focus.traits = focus.traits.filter(function (x) { return x !== 'panic'; }).concat(['calm']); G.calmed[focus.id] = 1; G.calmT = 0; say(focus.name, 'Okay. Okay. Tell me where to go.'); }
     } else if (keys.e && rrDoorNear()) {
       var R0 = rrDoorNear(); if (!R0.full) { if (!R0.toldWait) { R0.toldWait = 1; say(R0.name, 'The door won\'t budge. The sea outside is leaning on it. When the room is full the pressure evens out.'); } G.holdT = 0; }
-      else { G.holdT += dt / 1.3; holding = true; G.holdKind = 'pull'; G.holdAt = [R0.door.dr.x, R0.door.dr.z]; $('holdLabel').textContent = 'Pulling the door'; if (G.holdT >= 1) { G.holdT = 0; rrOpen(); } }
+      else { doorGrip(R0.door.dr, dt); G.holdT += dt / 1.3; holding = true; G.holdKind = 'pull'; G.holdAt = [R0.door.dr.x, R0.door.dr.z]; $('holdLabel').textContent = 'Pulling the door'; if (G.holdT >= 1) { G.holdT = 0; rrOpen(); } }
     } else if (keys.e && wxDoorNear()) {
       var cd0 = wxDoorNear();
       if (cd0.locked) { if (!cd0.toldLocked) { cd0.toldLocked = 1; say(cd0.name, G.axe ? 'Locked. The axe would do it (X).' : 'Locked from the inside. Whoever locked it is long gone. Find another way, or an axe.'); } G.holdT = 0; }
-      else { var helpD = G.followers.some(function (f) { return !f.child && dist(f, E) < 3; }), rateD = cd0.jammed ? (helpD ? 1.4 : 3.6) : 0.7; G.holdT += dt / rateD; holding = true; G.holdKind = 'cabin'; G.holdAt = [cd0.dr.x, cd0.dr.z]; $('holdLabel').textContent = cd0.jammed ? (helpD ? 'Forcing the door together' : 'Forcing the jammed door') : 'Opening the door'; if (G.holdT >= 1) { G.holdT = 0; burstCabin(cd0, true); if (cd0.family) { G.famDoor = null; think('Noor. NOOR.', true); } } }
+      else { var helpD = G.followers.some(function (f) { return !f.child && dist(f, E) < 3; }), rateD = cd0.jammed ? (helpD ? 1.4 : 3.6) : 0.7; doorGrip(cd0.dr, dt); G.holdT += dt / rateD; holding = true; G.holdKind = 'cabin'; G.holdAt = [cd0.dr.x, cd0.dr.z]; $('holdLabel').textContent = cd0.jammed ? (helpD ? 'Forcing the door together' : 'Forcing the jammed door') : 'Opening the door'; if (G.holdT >= 1) { G.holdT = 0; burstCabin(cd0, true); if (cd0.family) { G.famDoor = null; think('Noor. NOOR.', true); } } }
     } else if (keys.e && !TUT && (G.lift || nearProp(function (q) { return q.wreck && !q.cleared; }))) {
       holding = liftTick(dt, true); G.holdKind = 'lift2';
     } else if (keys.e && !TUT && !G.hold && (G.drag || nearHeavy())) {
@@ -7051,7 +7051,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return { dk: dk, id: id, tag: tag, dr: dr, g: g, coll: c, open: false, rect: roomRect(dk, id), name: D.rooms.filter(function (q) { return q[0] === id; })[0][1] };
   }
   function openCabinDoor(cd) { cd.open = true; setLeaf(cd.dk, cd.id, true); unblock(cd.dk, cd.tag); if (cd.g.parent) cd.g.parent.remove(cd.g); recomputeFlows(); }
-  function wxDoorNear() { var E = G.ezra, r = null; WX.doors.forEach(function (cd) { if (!cd.open && cd.dk === E.deck && Math.abs(E.x - cd.dr.x) < (cd.dr.x1 - cd.dr.x0) / 2 + 0.3 && Math.abs(E.z - cd.dr.z) < 1.0) r = cd; }); return r; }
+  function wxDoorNear() { var E = G.ezra, r = null; WX.doors.forEach(function (cd) { if (!cd.open && cd.dk === E.deck && Math.abs(E.x - cd.dr.x) < (cd.dr.x1 - cd.dr.x0) / 2 + 0.3 && Math.abs(E.z - cd.dr.z) < (EZ.afloat ? 1.35 : 1.0)) r = cd; }); return r; }
+  // a door he can open by hand comes before a heap beside it: a two-person lift used to take E and the door never got its turn
+  function doorFirst() { var d = wxDoorNear(); return !!(d && !d.locked) || !!rrDoorNear(); }
+  // his hand is on the door: the current streams past him but does not carry him off it
+  function doorGrip(dr, dt) { var E = G.ezra, k = Math.min(1, dt * 9), hw = Math.max(0, (dr.x1 - dr.x0) / 2 - 0.3); E.x += (Math.max(dr.x - hw, Math.min(dr.x + hw, E.x)) - E.x) * k; E.z += (dr.z - (dr.inward * (E.z - dr.z) < 0 ? 1 : -1) * dr.inward * 0.62 - E.z) * k; E.vx *= 1 - k; E.vz *= 1 - k; }
   function burstCabin(cd, byEzra) {
     var t = G.t, E = G.ezra, outD = depthAt(cd.dk, cd.dr.x, t, cd.dr.z - cd.dr.inward * 0.8), pool = cd.pool;
     openCabinDoor(cd);
@@ -8462,7 +8466,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (TUT) return false;
     lfActsTick(E, dt);
     if (!C && keys.e && !G.hold && !G.pick && !E.shoulder && !E.carrying && !E.m.rd && !E.gettingUp && !G.vault && !EZX.perch) {
-      var pin = lfPinNear(E), wk = !pin && nearProp(function (q) { return q.wreck && !q.cleared; });
+      var pin = lfPinNear(E), wk = !pin && !doorFirst() && nearProp(function (q) { return q.wreck && !q.cleared; });
       if (pin) C = LF.cur = lfPinBegin(E, pin); else if (wk) C = LF.cur = lfWreckBegin(E, wk);
     }
     if (C) own = C.kind === 'pin' ? lfPinHold(E, C, dt) : lfWreckHold(E, C, dt);
