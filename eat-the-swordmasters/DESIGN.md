@@ -139,6 +139,9 @@ nothing new, and four minutes in ten were spent reading. `node test/whole.mjs fi
   there is one page (how it went), then the story if there is any, then the sand, with one line under the name of the place.
 - Getting up again after a master has knocked you down skips what they say. You have heard it. A master you have beaten before, and anybody who walks in,
   says one thing standing there and the next as they come at you (`passing.brief`). Whatever must be understood goes first, or third.
+- What that did and did not do: there are a quarter fewer pages to press through, but the share of the time spent reading is what it was, about a third for
+  somebody slow and four tenths for somebody quick. Nearly all of it is words nobody has read before, about 9,000 in two hours, and more new things
+  means more of them. To bring it down, take words out: nothing else is left to find.
 - The way to a first ending is as short as it was: whatever makes a hunt longer (`wlong`) waits until after it.
 
 ## Weather, hours, and what lives there (`live*.js`)
