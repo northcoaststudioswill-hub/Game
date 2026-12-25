@@ -131,6 +131,7 @@ export class Campaign {
   newsFor(c) {
     const k = this.key(c), p = CAST[k]; if (!p) return null;
     const heard = (this.S.heard[k] ||= []);
+    const back = this.G.rule?.folk.tell(c); if (back) return back; // what they thought of it, or what might be done about it
     const side = this.sideGreet(c); if (side) return side;
     const hint = this.G.strands?.hint(c); if (hint) return hint;
     const i = p.news.findIndex(([cond], n) => !heard.includes(n) && this.holds(cond));
@@ -607,7 +608,7 @@ export class Campaign {
     if (day === 100) { this._lastParcel(told.slice(-2)); return; }
     if (!D && !pass) { if (told.length) G.toast(told[told.length - 1]); return; }
     const span = pass?.from ? (pass.from === pass.to ? `Day ${pass.from}` : `Days ${pass.from} to ${pass.to}`) : '';
-    const html = [...(pass || told.length ? [`<p>${span ? `<small>${span}</small><br>` : ''}${[...(pass?.lines || []), ...told].join('<br>')}</p>`] : []), ...(D?.dawn ? [`<p>${val(D.dawn, S, this)}</p>`] : [])].join('');
+    const html = [...(pass || told.length ? [`<p>${span ? `<small>${span}</small><br>` : ''}${[...(pass?.lines || []), ...told].join('<br>')}</p>`] : []), ...(D?.dawn ? [`<p>${val(D.dawn, S, this)}</p>`] : []), ...(day >= 6 && G.courier.told.packed === day ? ['<p>The bag’s by the door. You’ve taken to packing it before you’re properly awake: whatever’s due, nearest first. The odd things you leave on the table, to look at.</p>'] : [])].join('');
     if (html) this._card([`Day ${day}`, `${ROMAN[ch.n]}. ${ch.name}`, html, 'Get up']);
   }
   /** The hundredth morning: a parcel for the courier. */

@@ -142,6 +142,7 @@ export function onRope(r, t, out) { out.lerpVectors(r.a, r.b, t); out.y -= 4 * r
 export function plate(k, y) {
   k.with({ cast: false }, () => { k.use(F.oldbrass); k.at(0, y, 0.03, 0, () => k.lathe([[0.115, 0], [0.115, 0.012], [0.1, 0.016]], 16), PI / 2); k.use(tint(F.paint, '#e9e0cb', { r: 0.35 })); k.at(0, y, 0.034, 0, () => k.lathe([[0.102, 0], [0, 0.006]], 16), PI / 2); k.use(tint(F.paint, '#2f6f74', { r: 0.4 })); for (const d of [0, 0.045]) k.extrude([[-0.062, y - 0.045 + d], [0, y + 0.002 + d], [0.062, y - 0.045 + d], [0.062, y - 0.02 + d], [0, y + 0.03 + d], [-0.062, y - 0.02 + d]], 0.042, 0.047, { back: false }); });
 }
+export { draw as drawClimb, lineOf as drawRope };
 function draw(k, c) {
   const n = c.pts.length, f = V(Math.sin(c.yaw), 0, Math.cos(c.yaw)), inv = k.m.clone().invert(); void inv;
   for (let i = 1; i < n; i++) {

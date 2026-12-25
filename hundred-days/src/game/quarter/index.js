@@ -221,7 +221,7 @@ export class Quarter {
   }
   _gate(m, open) { m.out.multiplyMatrices(m.base, R4.makeRotationY(m.s * (0.35 + open * 1.18))); }
   /** After the camera has been placed. */
-  dress(camera, all = false) { this._show(camera, all); } // all: both sides of the canal at once, for the map
+  dress(camera, all = false) { this._show(camera, all); this.world.dressed?.(camera.position.x, all); } // all: both sides of the canal at once, for the map
   ground(x, z) { return { y: this.plan.floor(x, z), n: UP }; }
 }
 const V3 = new THREE.Vector3(), E3 = new THREE.Euler(0, 0, 0, 'YXZ');

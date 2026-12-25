@@ -56,7 +56,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 9 (C.4)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const SECONDS_PER_HOUR = 14; // evenings; by daylight 12. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
+const hourSecs = (day, h) => (h > 6 && h < 17.5 ? 12 : day === 50 || day === 100 ? 14 : 11); // Lantern Night and the last one take their time. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 18.8;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
@@ -396,6 +396,7 @@ function findInteractable() {
   for (const c of G.citizens) {
     if (!c.awake || ['door-in', 'enter', 'exit', 'door-out', 'getup'].includes(c.state)) continue;
     if (c.state === 'rundown') { if (!G.action.rescue.holds(c)) offer(score(c.pos, 2.3) + 0.5, { label: `Lend ${c.trust ? c.name.split(' ')[0] : 'them'} a turn of your spring`, act: () => lendWind(c) }); continue; }
+    if (G.rule.folk.away(c)) continue; // they've said it once
     offer(score(c.pos, 2.3) + (wanted === c ? 0.55 : G.courier.parcelsFor(c).length ? 0.35 : 0.15), { label: `Talk to ${c.trust || G.loop.knowsName(c) ? c.name.split(' ')[0] : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c), who: c });
   }
   for (const s of G.world.stations) {
@@ -599,7 +600,7 @@ function lastDayRest() {
 function eyes(body, out) { return body.headPos(out).add(_up.set(0, body.char.M.headH * 0.3, 0)); }
 const _up = new THREE.Vector3();
 function openChat(c) {
-  const P = G.player;
+  const P = G.player; if (G.rule.folk.refuse(c)) return; // one line, and their back
   G.dialog = { c, n: 0 };
   c.startChat(P);
   P.state = 'chat';
@@ -843,7 +844,7 @@ function tick(now) {
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
   const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
-  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / (G.hour > 6 && G.hour < 17.5 ? 12 : SECONDS_PER_HOUR) * (G.strands?.kept && fast < 2 ? 0.5 : 1); // (half a minute of somebody else's business isn't half the afternoon)
+  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / hourSecs(G.day, G.hour) * (G.strands?.kept && fast < 2 ? 0.5 : 1); // (half a minute of somebody else's business isn't half the afternoon)
   if (!paused) {
     G.hour += gameDt;
     if (G.hour >= 24) {
@@ -957,7 +958,7 @@ function tick(now) {
   if (title) G.ui.menu.camera(G.unpolished.length ? 0 : rawDt, /* holds still until the faces are done */ camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
   if (G._title !== title) { G._title = title; if (!title) G.cam.cur = null; }
   const T = G.ui.talkcam;
-  G.ui.frame(rawDt, camera);
+  G.rule.look.camera(camera, rawDt); G.ui.frame(rawDt, camera);
   // anyone standing right against the lens is hidden for the frame (they'd fill the screen)
   const cp = camera.position;
   for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.pos.y + c.body.H + 0.3; g.visible = c.body.visible && !G.world.quarter.hides(cp.x, c.pos.x) && !T.blockers.has(c) && !(G.dialog?.c === c ? T.hideThem : near); }

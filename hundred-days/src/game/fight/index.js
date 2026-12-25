@@ -80,7 +80,7 @@ export class Fight {
   }
   _list(foes) {
     const out = []; for (let e of [].concat(foes || 'cudgel')) {
-      if (typeof e === 'string') e = { kind: e }; const c = this.G.campaign?.c?.(e.kind) || (keyOf(e.kind) && this.G.low?.people.find((p) => p.dna.id === keyOf(e.kind)));
+      if (typeof e === 'string') e = { kind: e }; if (e.cit) { out.push({ kind: e.kind, cit: e.cit, name: e.cit.name, level: e.level || 1 }); continue; } /* (somebody standing there who isn't in the cast: rule/folk/) */ const c = this.G.campaign?.c?.(e.kind) || (keyOf(e.kind) && this.G.low?.people.find((p) => p.dna.id === keyOf(e.kind)));
       if (c) { const style = KINDS[e.kind]?.duel ? e.kind : styleFor(c); if (!style || c.dna.persona.age > 0.8 || c.stopped) { console.warn(`fight: ${e.kind} doesn't fight`); continue; } out.push({ kind: style, cit: c, name: c.name, level: e.level || 2 }); continue; }
       if (MIXES[e.kind]) { for (const k of MIXES[e.kind](clamp(e.n || (e.kind === 'grey' ? 1 : 2), 1, 4), e.level || 1)) out.push({ kind: k, level: e.level || 1 }); continue; }
       const n = e.kind === 'file' ? Math.max(3, e.n || 4) : e.n || 1; if (!KINDS[e.kind] && !GREY[e.kind] && e.kind !== 'lamplighter') { console.warn('fight: nobody called ' + e.kind); continue; } for (let i = 0; i < Math.min(5, n); i++) out.push({ kind: e.kind, level: e.level || (KINDS[e.kind]?.duel ? 2 : 1), i });

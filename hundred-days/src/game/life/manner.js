@@ -69,7 +69,7 @@ export class Manner {
   _cover(c, wet) {
     const B = c.body, k = this.key(c), snow = this.G.weather.snowing; let want = null;
     if (wet && !c.doing?.a.clip && !c.doing?.trip?.over && ['walk', 'idle', 'social', 'station', 'hold', 'turn', 'chat', 'escort'].includes(c.state)) want = !snow && (BRELLA[k] ?? BRELLA[c.arch]) ? 'umbrella' + (c.dna.seed % 4) : c.state === 'walk' ? 'huddle' : null;
-    if (want === B.cover) return; const was = B.cover; B.cover = want;
+    want ??= this.G.rule?.folk.street.bearing(c) || null; if (want === B.cover) return; const was = B.cover; B.cover = want;
     const now = B.anim.overlay; if (!now || now.target === 0 || now.name === was) B.overlay(null, 0.5);
   }
 
