@@ -275,6 +275,9 @@
   .lastsay > b {
     font-size: 20px;
   }
+  .lastsay .word {
+    font-size: 21px;
+  }
   .lastsay .mline {
     margin: 0;
   }
@@ -285,6 +288,7 @@
   #mn-b .lastsay p:not(.mnote),
   #mn-b :is(.lastde, .lastsaid, .lastnext) {
     font-size: 15px;
+    line-height: 1.25;
   }
   .laststay.laststay {
     padding-bottom: 6px;

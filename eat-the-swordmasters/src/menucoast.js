@@ -130,7 +130,7 @@ export function coast3(g, stand, J, o) {
     legx = (i) => (i <= 0 ? X0 : i >= R.LEGS ? X1 : (4 * i + 0.5) * S);
   g.add(T);
   // the sand, all the way down to where it is only sea bed
-  k.add(skin(run(X0, X1, 110, (x) => run(-2.2, 7.4, 9, (z) => [x, sand(x, z), z]))), 0xffe2a4);
+  k.add(skin(run(X0, X1, 110, (x) => run(-2.2, 9.4, 11, (z) => [x, sand(x, z) - 0.3 * sin(x * 0.4) * max(0, z - 4) * 0.4, z]))), 0xffe2a4); // prettier-ignore
   for (let i = 0; i < R.LEGS; i++) {
     const P = PAL[J.order[i]],
       a = legx(i),
@@ -184,7 +184,7 @@ export function coast3(g, stand, J, o) {
   // the sea: a bed, so that there is something under it, and the water, which you can see the sand through
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 + 80, 60).rotateX(-PI / 2), flat(0x134a9e)),
     sea = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 + 80, 60).rotateX(-PI / 2), flat(0x1f6fd0, { transparent: true, opacity: 0.86, depthWrite: false })); // prettier-ignore
-  bed.position.set((X0 + X1) / 2, -1.5, 36);
+  bed.position.set((X0 + X1) / 2, -1.75, 33);
   sea.position.set((X0 + X1) / 2, 0, 28);
   sea.renderOrder = 1;
   T.add(bed, sea);
@@ -441,11 +441,13 @@ export function coast3(g, stand, J, o) {
       // it. It does not go past you
       seaX = go(seaX, J0.sea, 1.6);
       it.position.set(seaX * S - 1.15, lv + (still ? 0 : 0.12 * sin(t * 0.9)) - 0.1, 0);
+      // it keeps its eyes above it, to see where you have got to
       for (const e of eyes) {
-        const z = -0.75 + e.s * 1.2,
-          [x, y] = curl(z, 2);
-        e.position.set(x + 0.15, y + 0.95, z);
+        const z = 0.1 + e.s * 1.05,
+          [x, y] = curl(z, 6);
+        e.position.set(x - 0.25, y + 0.5, z);
         e.scale.set(1, (t + 1) % 5.3 < 0.13 && !still ? 0.08 : 1, 1);
+        e.rotation.y = -0.7;
         e.p.position.set(0, 0.06 * sin(t * 0.7), 0.1 * sin(t * 0.31));
       }
       // you, walking on from where you were the last time anybody looked at this
