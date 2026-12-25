@@ -40,6 +40,7 @@ export async function open(
       .catch(() => {});
   const c = await b.newContext({ viewport: { width: 640, height: 360 }, ...o }),
     p = await c.newPage();
+  p.setDefaultTimeout(30000 * +(process.env.SLOW || 1)); // a machine that is busy with something else
   if (!keep) openPage = p;
   p.on('pageerror', (e) => errs.push((e.stack || String(e)).slice(0, 400)));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));

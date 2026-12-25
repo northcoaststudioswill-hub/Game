@@ -120,7 +120,23 @@ from before never loses what it had. To add a feature:
    `unfold.fresh('road')` is true at the moment it opens, so put it in front of them then. An id that is not in the table is always on.
    Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
    Give anything new this round `since: 3` and leave `ROUND` alone, so that people with older saves meet it one thing at a time too. Test that.
-   Aim for nothing at all in the first two hunts, and at most two new things in any later one.
+   Aim for nothing at all in the first two hunts, and at most two new things in any later one, or three after an ending. But a hunt can go on for a
+   quarter of an hour: after five rooms with nothing new in them (`SPELL`) there is one more, however many there have been.
+
+## The first two hours (`pace*.js`)
+
+Lives lived by bots said three things: half the masters only existed for people who went on after an ending, there were stretches of ten minutes with
+nothing new, and four minutes in ten were spent reading. `node test/whole.mjs first,poor,new,ok 2` ends with a table of exactly that. Look at it after adding anything.
+
+- **People passing through** (`pacefolk.js`): seven of the eight who live along the coast and above the chair turn up once, in a room that is not theirs,
+  before you know that those places exist. One a hunt from the second hunt on, in the order of `ORDER`, and Many Coats once in some master's chair. They are
+  spelt `@horse` in a wave, like Pell. They are never eaten or spared here, never past their first way of fighting, and never say where they live: only
+  something that does not fit. Whoever you have met at home does not come. The eighth, the Joiner, is only seen from behind.
+- `run.paceq` is who is on the stair this hunt; `led.pacemet` is who has been seen, fought and beaten. `hello` is what they say when you get to where they live.
+- **Words go on the next page, or over the walk, never on a page of their own.** `pass(lines, then)` in `main.js` is `cards` for when there is another page
+  coming straight afterwards: the line is put over whatever that one asks (`passing.carry`). Before a master it is still a card. When you come home
+  there is one page (how it went), then the story if there is any, then the sand, with one line under the name of the place.
+- Getting up again after a master has knocked you down skips what they say. You have heard it.
 
 ## Weather, hours, and what lives there (`live*.js`)
 

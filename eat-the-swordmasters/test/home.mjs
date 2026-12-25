@@ -88,21 +88,16 @@ if (part('lose')) {
   await p.waitForTimeout(400);
   await press(p, 'Enter');
   await adv(p, 80);
-  ok('coming home stops to look at what it came to', (await st(p)).panel === 'came', await p.textContent('#cm-t'));
-  const t = await p.evaluate(() => [...document.querySelectorAll('.pl')].map((e) => e.textContent));
+  ok('and then you are on the sand, without another page', !(await st(p)).panel && (await st(p)).mode === 'shore', await st(p));
+  const t = await p.textContent('#sh-s');
   ok(
-    'then one good thing about it, and one thing the sea brought, and nothing that has been said already',
-    t.length === 2 && /sea brought|want next/.test(t[1]) && !/wanted this|You left|Sent home/.test(t.join()),
+    'and under its name, one good thing about it, or what the sea brought, and nothing that has been said already',
+    t.length > 10 && t.length < 170 && /sea brought/.test(t) && !/wanted this|You left|Sent home/.test(t),
     t,
   );
   let s = await kv(p);
   ok('something lasting: one more thing from the sea, one more hunt', s.led.grow.finds.length === 2 && s.led.grow.n === 5);
   ok('and the hunt can still be gone back to', s.run && s.run.home > 0 && s.run.deeds.eat === 3, s.run && s.run.deeds);
-  await p.waitForTimeout(280);
-  await press(p, 'KeyJ');
-  await p.waitForTimeout(50);
-  await press(p, 'KeyJ');
-  ok('two presses and you are on the sand', !(await st(p)).panel && (await st(p)).mode === 'shore');
   const things = await p.evaluate(() => __ets.shore.things.map((t) => t.id));
   ok(
     'the string, the pool, the plank and three ways out are there',
@@ -308,13 +303,8 @@ if (part('end')) {
   await p.waitForTimeout(400);
   await p.click('#b-on');
   await adv(p, 100);
-  ok('and comes home too', (await st(p)).panel === 'came', await st(p));
+  ok('and comes home too', !(await st(p)).panel && (await st(p)).mode === 'shore', await st(p));
   ok('nothing is left half done', !(await kv(p)).run && (await kv(p)).led.deeds.won === 1);
-  await p.waitForTimeout(300);
-  await p.click('#cm-go');
-  await p.waitForTimeout(60);
-  // on a slow enough machine everything has already come up, and one press was all it needed
-  if ((await st(p)).panel === 'came') await p.click('#cm-go');
   await p.evaluate(() => {
     __ets.shore.S.said.cook = { s: [0], on: {}, day: 0, rday: 99, small: 0 };
     __ets.shore.S.said.cook.rday = __ets.shore.S.day;
@@ -396,10 +386,22 @@ if (part('fits'))
     over.push(...(await fits('menu')));
     await p.evaluate(() => (__ets.menu.turn(1), adv(3)));
     over.push(...(await fits('menu')));
-    await p.evaluate(() => (__ets.menu.turn(1), pastResults(), adv(120), document.getElementById('came').classList.add('all')));
+    await p.evaluate(() => (__ets.menu.turn(1), pastResults(), adv(120)));
     await p.waitForTimeout(1000);
-    over.push(...(await fits('came')));
-    await p.evaluate(() => (__ets.grow.shut(), __ets.grow.showWants(), adv(5)));
+    // what is left to say is under the name of the place, and the writing in the sand is below that
+    over.push(
+      ...(await p.evaluate(() => {
+        const [n, s] = ['sh-name', 'sh-sand'].map((k) => document.getElementById(k)),
+          a = n.getBoundingClientRect(),
+          b = s && !s.hidden && s.getBoundingClientRect();
+        return [
+          n.innerText.length < 14 && 'nothing said',
+          a.right > innerWidth && 'the name is too wide',
+          b && b.top < a.bottom && 'the sand is over the name',
+        ].filter(Boolean);
+      })),
+    );
+    await p.evaluate(() => (__ets.grow.showWants(), adv(5)));
     over.push(...(await fits('menu')));
     await p.evaluate(() => (__ets.menu.back(), __ets.grow.showWear(), adv(5)));
     over.push(...(await fits('menu')));

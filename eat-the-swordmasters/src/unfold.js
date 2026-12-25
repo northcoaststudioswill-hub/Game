@@ -98,7 +98,14 @@ export function next(p, at, c = {}) {
   // nothing for a while: about five minutes, in rooms
   if (p.homes && p.got >= (C.ended ? 3 : 2) && !(at !== 'home' && beat(p) - p.last >= SPELL)) return null;
   // some things only happen further up. Every other hunt the first floor keeps quiet and leaves them the room, or they would wait for ever
-  if (at === 'room' && !C.floor && p.homes % 2 && STEPS.some((q) => q.up && !has(p, q.id) && q.when({ ...C, floor: 1 })))
+  // (unless it has been quiet for long enough already)
+  if (
+    at === 'room' &&
+    !C.floor &&
+    p.homes % 2 &&
+    beat(p) - p.last < SPELL &&
+    STEPS.some((q) => q.up && !has(p, q.id) && q.when({ ...C, floor: 1 }))
+  )
     return null;
   const s = STEPS.find((q) => q.at === at && !has(p, q.id) && q.when(C));
   if (!s) return null;

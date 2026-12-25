@@ -14,19 +14,16 @@ export const PAGES = {
   student: () => [
     ['wake', 'You wake up with one arm out on the sand. It has been busy without you.'],
     ['read:SHE HAD A WHISTLE|SHE WENT UP FIRST', 'It is very good handwriting. You cannot write.'],
-    ['stairs', 'The one you ate was going up to look for somebody.'],
-    ['stairs', 'You could ask, up there. You would have to hit them first.'],
+    ['stairs', 'The one you ate was going up to look for somebody. You could ask. You would have to hit them first.'],
   ],
   chair: () => [
-    ['read:UP|UP|UP', 'It is pressing harder.'],
-    ['stairs', 'Everybody remembers the one with the whistle. Nobody saw her come down.'],
+    ['read:UP|UP|UP', 'It is pressing harder. Everybody remembers the one with the whistle, and nobody saw her come down.'],
     ['chair', 'There is one floor left. There is a chair on it, and somebody has been in the chair for a long time.'],
   ],
   water: () => [
     ['nine', 'There were nine people in the one at the top. One of them could whistle.'],
     ['read:OH', 'You go down to the sand to write it, and your arm has already heard.'],
-    ['tide', 'In the morning the word is gone, and so is a yard of beach.'],
-    ['tide', 'You are still hungry.'],
+    ['tide', 'In the morning the word is gone, and so is a yard of beach. You are still hungry.'],
   ],
   raft: () => [
     ['home', 'Everything that you ever left somewhere has come back with you. It takes up less room than you would think.'],
@@ -245,16 +242,9 @@ export const LAST = (f) =>
 // ---------------------------------------------------------------- when you get to the end of the stair before the stair does. One for each of the first three times
 export const NOSTEP = [
   [
-    'You go to go up, and there is nothing to go up.',
     'There is half of a step, and a pencil line where the rest of it is meant to be.',
     'A long way over your head somebody is hammering. It sounds as though it will be a day or so.',
   ],
-  [
-    'This flight was not here last time. You have just come up it. And then it stops.',
-    'Somebody has left a cup of tea on the top step. It is still warm.',
-  ],
-  [
-    'Another one, and it smells of sawdust.',
-    'You can see the back of a chair from here. There are six steps between you and it. None of them are in yet.',
-  ],
+  ['This flight was not here last time. Somebody has left a cup of tea on the top step, and it is still warm.'],
+  ['Another one, and it smells of sawdust.', 'You can see the back of a chair from here, and six steps that are not in yet.'],
 ];

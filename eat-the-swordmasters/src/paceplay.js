@@ -21,10 +21,6 @@ const WATER = [
   'Somebody very round has been here with a watering can. He nods at you as if you had come up quite well.',
   'He has gone when you look again. There are two leaves by the pool.',
 ];
-const NAILS = [
-  'There is somebody on it, with his back to you and nails in his mouth. “Mm,” he says. “Mmf.”',
-  'You can see the back of a chair from here, and six steps that are not in yet. You leave him to it.',
-];
 
 export class Passing {
   // c: see the call in main.js
@@ -138,16 +134,16 @@ export class Passing {
       !this.c.homes()
     )
       return null;
-    this.body('grower', { x: 3.4, z: -2.2, a: -0.7 });
+    this.body('grower', innerWidth < innerHeight ? { x: 1.5, z: -4.4, a: -0.4 } : { x: 3.4, z: -2.2, a: -0.7 });
     return WATER;
   }
   // where the stair stops, the last time that it does
   nail(L) {
     if (this.c.run.floor !== 3) return L;
-    const e = this.body('joiner', { x: 2, z: -3.4, a: 2.5 });
+    const e = this.body('joiner', { x: 2, z: -4.4, a: 2.5 });
     this.c.cine({ k: 'kneel', e });
     Object.assign(this.c.sim.p, { x: -1.6, z: -2.6, a: 1.7 });
-    return [L[0], ...NAILS];
+    return [`${L[0]} There is somebody on it, with his back to you and nails in his mouth.`, `“Mmf,” he says. ${L[1]}`];
   }
   // on the shore: a good way out, and only until you have met
   build(S) {

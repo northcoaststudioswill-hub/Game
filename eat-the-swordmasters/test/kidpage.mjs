@@ -319,7 +319,7 @@ if (part('home')) {
       pastResults();
       until(() => G.mode === 'shore', 200);
       until(() => false, 40);
-      const came = [...document.querySelectorAll('#cm-l p')].map((q) => q.textContent).join(' ');
+      const came = document.querySelector('#sh-s').textContent;
       return {
         k,
         w,
