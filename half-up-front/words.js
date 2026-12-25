@@ -186,3 +186,14 @@ const AWARDS = [
   ['tossed', 1, 'Good Arm', 'Threw {n} pieces. Aimed some of them.']
 ];
 const HANDS = { caught: ['Got it!', 'MINE.', 'Hands!', 'Oh, nice.'], five: ['YES.', 'Up top!', 'Team!'], hung: ['...', 'Cool. Cool.', 'Fine.'] };
+
+// The junk fight. No rent, no customers, no point. Brick referees.
+const FIGHT = {
+  how: ['Hit somebody with junk: one point.', 'Catch a throw: two points. Face it, hands empty.', 'Hit Brick: lose a point. He is the referee, bro.', 'The last twenty seconds count double.'],
+  moves: { gary: ['Brace', 'Nothing can hit you for five seconds.'], zeke: ['Hotfix', 'The nearest junk is in your hands now.'], june: ['Escort out', 'Throw whoever is closest. One point.'], cache: ['The button', 'You run at double speed. Only you, for once.'], volt: ['Go live', 'Your points count double for eight seconds.'], trish: ['Mom voice', 'Everybody near you drops it.'], kael: ['The valves', 'A burst of water knocks everyone near you over.'], mort: ['Borrowed time', 'Everybody else stops for two seconds.'] },
+  ref: ['Bro! Good hustle, bro!', "Bro, is that legal? I'll allow it.", "Bro, that's a flag. I don't have a flag.", 'Bro, not the face. Bro, okay, the face.', "Bro, I'm neutral. I'm so neutral.", 'Bro, that was my good dryer.'],
+  hit: ["BRO. I'm the REF, bro.", 'Bro! Minus one, bro!', 'Bro, that counts as assault. And minus one.'],
+  start: ['Bro. Fight, bro.', 'Bro, clean fight, bro. Dirty junk.'], double: 'Bro! Double points, bro!', sudden: 'Bro, a tie? Bro. Next hit wins, bro.',
+  win: { gary: 'Yep.', zeke: 'Shipped it.', june: 'I have that on paper now.', cache: 'bzzt. Victory. Oops.', volt: 'Clip that. CLIP that.', trish: 'And THAT is what happens.', kael: 'I was early.', mort: 'I have been at this a while.' },
+  verdict: ['Vern watched the whole thing. He asked for his dryer back.', 'The Gazette calls it "a sporting event, technically."', 'Channel Six has asked everyone to do it again, slower.', 'Nobody was hurt in a way that shows.']
+};

@@ -35,6 +35,8 @@ Things to do to each other: `caught` (face a throw with empty hands), `five` (hi
 
 Controllers live in `pad.js`: the actions and their default buttons (`ACTIONS`), per-controller settings and remapping, dead zones, vibration and the button pictures. `extras` in `game.js` is what the extra buttons do. `tests/xbox.js play|menus|page|solo` presses every button; `tests/padmonkey.js seed seconds` hands two controllers to toddlers.
 
+The junk fight is phase `fight` in `game.js` (`setFight` to `brawler`), with its words in `FIGHT` and its two panels, `fightCard` and `fightOver`, in `ui.js`. `tests/fight.js rules|bots|look|over` checks it.
+
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
 `hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.
