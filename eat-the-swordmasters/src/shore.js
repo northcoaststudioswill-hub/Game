@@ -163,6 +163,7 @@ export class Shore {
     const c = this.c,
       nu = c.home.filter((k) => !(this.S.said[k] || {}).s?.length);
     $('sh-t').textContent = T.placeName(c);
+    this.newcomer = nu.length > 0;
     $('sh-s').textContent = nu.length
       ? T.talkOf(nu[0]).here
       : this.kept && !(this.story && this.story.slip) // once there is writing in the sand, that is the one line there is

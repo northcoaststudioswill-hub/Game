@@ -5,6 +5,7 @@ import { MASTERS, ENDINGS } from './data.js';
 import { isCoast } from './roaddata.js';
 import { isUpper } from './upperdata.js';
 import { isRival } from './widerivals.js';
+import { isPassing } from './pacefolk.js';
 import * as D from './deeds.js';
 import { FUSIONS } from './forge.js';
 import { CHAPTERS } from './tale.js';
@@ -82,11 +83,18 @@ export class Notes {
       m = obj(l.m)[k];
     return !!(this.L.met[k] || (m && m.ate + m.spared) || this.all('kill_' + k) || (k === 'pell' && obj(l.pell).n) || (isRival(k) && obj(obj(obj(l.wide).riv)[k]).n) || (k === 'nobody' && this.ends().supper) || (k === 'rest' && this.ends().tide)); // prettier-ignore
   }
+  // met where they live, and not only on their way through somebody else’s floor (pacefolk.js). Until then nobody says where that is
+  there(k) {
+    if (!isPassing(k)) return this.met(k);
+    const l = this.c.led(),
+      m = obj(l.m)[k];
+    return !!((m && m.ate + m.spared) || (this.L.met[k] || 0) > (obj(obj(l.pacemet).met)[k] || 0));
+  }
   // is there any reason to think that somebody is there at all? What has not even been hinted at is not in the list
   hinted(k) {
     const l = this.c.led();
     if (this.met(k)) return true;
-    if (isCoast(k)) return obj(l.road).n > 0 || Object.keys(MASTERS).some((q) => isCoast(q) && this.met(q));
+    if (isCoast(k)) return obj(l.road).n > 0 || Object.keys(MASTERS).some((q) => isCoast(q) && this.there(q));
     if (isUpper(k)) return !!obj(l.upper).up;
     return !!MASTERS[k];
   }

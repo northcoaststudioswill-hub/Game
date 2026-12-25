@@ -192,6 +192,7 @@ export class Home {
     sh.landed();
     p.a = 0;
     this.lay(sh, t, p);
+    if (t.seen) return this.walked(sh, t);
     const L = [],
       R = [],
       plate = (to, c, ...kids) => {
@@ -201,9 +202,6 @@ export class Home {
         return e;
       };
     // what happened, one thing about it, and one thing on the other side: the best of what you got, or what you are after next
-    // the page before this one (menuover.js) has said who, how far and what was new
-    const seen = t.seen;
-    if (seen) t = { ...t, met: [], best: null, title: 'Home', what: [] };
     [...t.what.slice(0, 1), ...t.well.slice(0, 1)].forEach((s, i) => plate(L, i ? 'say w2' : 'say', el('p', '', s)));
     const M = t.met.filter((m) => !m.old),
       O = t.met.filter((m) => m.old);
@@ -246,6 +244,17 @@ export class Home {
     this.trim();
     this.say([t.title, ...t.what, ...t.well].join(' '));
     sh.close = p;
+  }
+  // The page before this one (menuover.js) has said who, how far and what was new. What is left is a line or two, under the name of the place,
+  // and you can read that while you walk about
+  walked(sh, t) {
+    const e = $('sh-s'),
+      somebody = sh.newcomer ? e.textContent : '', // whoever has just come to live here goes first
+      s = [somebody, t.well[0], t.find && `The sea brought something in. ${t.find.name}.`].filter(Boolean).slice(0, 2).join(' ');
+    if (!s) return;
+    e.textContent = s;
+    sh.nameT = 3 + s.split(' ').length * 0.28;
+    this.say(s);
   }
   // a big hunt on a small screen: say the least important things least
   trim() {

@@ -11,6 +11,7 @@ import { mend as mendKid } from './kid.js';
 import { mend as mendTale } from './tale.js';
 import { mend as mendShip } from './shipmarks.js';
 import { mendUp, mendUpLed } from './upper.js';
+import { mend as mendPace, mendQ } from './pacefolk.js';
 import { mend as mendLiveLed, mendLive } from './liverules.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
@@ -60,6 +61,7 @@ export function mendRun(r) {
   if (r.red && !Array.isArray(r.red)) r.red = [];
   r.kid = obj(r.kid) || undefined;
   mendLive(r);
+  mendQ(r);
   if (!obj(r.owed) || !Array.isArray(r.owed.help)) r.owed = null;
   const p = obj(r.p);
   r.p = p;
@@ -102,6 +104,7 @@ export function mendLedger(l) {
     ...(l.wide ? { wide: { seen: {}, ...(obj(l.wide) || {}), riv: mendRivals((obj(l.wide) || {}).riv) } } : {}),
     ...(l.tale ? { tale: mendTale(l.tale) || undefined } : {}),
     ...(l.upper ? { upper: mendUpLed(l.upper) } : {}),
+    ...(l.pacemet ? { pacemet: mendPace(l.pacemet) } : {}),
     ...(l.live ? { live: mendLiveLed(l.live) || undefined } : {}),
   };
 }

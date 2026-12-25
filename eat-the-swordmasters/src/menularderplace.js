@@ -77,7 +77,7 @@ export function places(X) {
       ...['spit', 'ring', 'bank', 'back', 'deck', 'open1'].map((id) => ({
         id,
         name: { spit: 'The spit', ring: 'The ring of sand', bank: 'The mud', back: 'Something’s back', deck: 'The pier', open1: 'Where it stops' }[id],
-        on: () => seen(id) || (id === 'open1' ? !!notes.ends().tide : id === 'back' || id === 'deck' ? (c.led().road || {}).n > 1 : notes.met(Object.keys(HOMEGROUND).find((k) => HOMEGROUND[k] === id))), // prettier-ignore
+        on: () => seen(id) || (id === 'open1' ? !!notes.ends().tide : id === 'back' || id === 'deck' ? (c.led().road || {}).n > 1 : notes.there(Object.keys(HOMEGROUND).find((k) => HOMEGROUND[k] === id))), // prettier-ignore
         who: () => (id === 'open1' ? ['rest'] : Object.keys(HOMEGROUND).filter((k) => HOMEGROUND[k] === id)),
       })),
       { id: 'under', name: 'Under the bottom step', on: () => notes.told('descend'), who: () => ['nobody'] },

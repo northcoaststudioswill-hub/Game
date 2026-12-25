@@ -1230,7 +1230,8 @@ button.setbar:focus-visible {
   font-size: clamp(28px, 5.2vh, 46px) !important;
   text-wrap: balance;
 }
-#reward .in > #rw-s {
+#reward .in > #rw-s,
+:is(#reward, #doors) .in > .pacesaid {
   grid-area: s;
   color: var(--ink);
   font-weight: 600;

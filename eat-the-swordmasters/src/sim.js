@@ -16,6 +16,7 @@ import * as U from './uppersim.js'; // above the chair: more ground, and what pe
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
 import * as Hc from './hitclash.js'; // two heavy blows that meet
+import * as Pc from './pacefolk.js'; // people who are only passing through
 import { GIVE } from './firsthand.js'; // more time, for somebody who keeps falling. this.firstH is how much of it: 0 to 1
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
@@ -228,7 +229,7 @@ export class Sim {
     this.hazT = 4;
     this.waves = waves.map((w) => w.slice());
     this.state = 'fight';
-    this.endT = 0;
+    this.endT = this.paceT = 0;
     this.goal = goal;
     Wg.lay(this);
     if (goal && GOALS[goal.k].start) GOALS[goal.k].start(this, goal);
@@ -486,6 +487,7 @@ export class Sim {
       R.ground(this);
       Wg.step(this);
       Lv.step(this);
+      if (this.waves.length && this.state === 'fight') Pc.step(this); // somebody who does not wait until they are all down
     }
     U.ground(this);
     if (this.goal && this.state === 'fight') GOALS[this.goal.k].step(this, this.goal);

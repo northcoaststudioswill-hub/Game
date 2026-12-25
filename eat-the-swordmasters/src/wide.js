@@ -285,7 +285,7 @@ export class Wide {
       run.wide.mem[k] = m;
       this.set({ riv: { ...(this.led.riv || {}), [k]: m } });
       if (k === 'nettle' && m.n >= 3 && (m.kind >= 2 || m.n >= 4)) this.earned('after');
-      c.cards([o.then || more, o.then ? more : null].filter(Boolean), () => (c.endMeet(), c.cine(null), then()), P.name, k);
+      c.cards([o.then || more, o.then ? more : null].filter(Boolean), () => (c.endMeet(), c.cine(null), then()), P.name, k, 1);
     });
   }
   dead() {

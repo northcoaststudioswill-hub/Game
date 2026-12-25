@@ -7,6 +7,7 @@ import { put } from './wideground.js';
 import { enterPiece } from './wideset.js';
 import { isRival, lines as rivalLines } from './widerivals.js';
 import { collector } from './wideerrands.js';
+import { waveFor, isPassing } from './pacefolk.js'; // people who live a long way from here
 import { help, GIVE, ROOMS as FIRST } from './firsthand.js';
 export { ROOMS, rooms, isPiece, isErrand } from './widerun.js'; // rooms(run) says how many there are on a floor. ROOMS is only how many there used to be
 const ROOMS0 = 3,
@@ -327,6 +328,8 @@ export function room(rnd, run) {
   if (run.room < 1 || run.rush) return W;
   if (B && B.early && EARLY[k] && !shy.includes('early')) return [W[0], ['@' + k]];
   if (H && !H.done && !shy.includes('pell') && run.floor >= H.f && run.door !== 'elite') return [W[0], ['@pell']];
+  const ps = !shy.includes('pacefolk') && waveFor(run);
+  if (ps) return [ps.crowd || W[0], ['@' + ps.k]];
   const rv = rivalAt(run);
   if (rv) return [W[0], [rv]];
   return W;
@@ -355,6 +358,7 @@ export function beaten(run, e, how) {
     w.fell = 0;
     return null;
   }
+  if (isPassing(e.k)) return null;
   if (!e.hunter) {
     run.came = { ...(run.came || {}), [e.k]: 1 };
     return null;

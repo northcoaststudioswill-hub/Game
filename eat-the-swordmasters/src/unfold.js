@@ -22,6 +22,7 @@ export const STEPS = [
   ...['student', 'chair', 'water', 'raft', 'step', 'kid', 'night', 'door', 'after', 'after2'].map((k) => ({ id: 't_' + k, at: 'home', since: 3, when: (c) => c.tale === k })), // prettier-ignore
   // the hunts after that
   { id: 'pell', at: 'room', up: 1, when: (c) => c.homes >= 1 && c.floor >= 1 }, // somebody is hunting you back
+  { id: 'pacefolk', at: 'room', up: 1, since: 3, when: (c) => c.homes >= 1 && c.floor >= 1 && c.room >= 1 }, // people who do not live here (pacefolk.js)
   { id: 'sword', at: 'room', when: (c) => c.homes >= 2 }, // what your sword has to teach
   { id: 'early', at: 'room', up: 1, when: (c) => c.homes >= 3 && c.floor >= 1 }, // masters who do not wait their turn
   { id: 'wants', at: 'home', when: (c) => c.homes >= 2 },
@@ -57,6 +58,7 @@ export const STEPS = [
   // the way on past the chair: for somebody who has been to it twice, and has had a look at everything else
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
 ];
+export const SPELL = 5; // rooms with nothing new in them before there is something new whatever has been met today
 export const ROUND = 2; // which round of work this is. Old saves have everything from before it
 export const blank = () => ({ v: 1, rooms: 0, homes: 0, open: {}, all: 0, last: -1 });
 const num = (v) => (Number.isFinite(v) ? Math.max(0, v) : 0);
@@ -89,16 +91,18 @@ export const beat = (p) => p.rooms + p.homes;
 export function next(p, at, c = {}) {
   if (p.last === beat(p)) return null;
   const C = { rooms: p.rooms, homes: p.homes, floor: 0, room: 0, hp: 1, muts: 0, arts: 0, fell: 0, ended: false, ripe: false, ...c, has: (k) => has(p, k) }; // prettier-ignore
-  // after the first hunt, two new things between one time home and the next is plenty. Whatever does not fit is still there tomorrow
+  // after the first hunt, two new things between one time home and the next is plenty, and whatever does not fit is still there tomorrow
   if (p.day !== p.homes) ((p.day = p.homes), (p.got = 0));
-  // (Three for somebody who has seen an ending: they know how all of this works, and there is a great deal of it.)
-  if (p.homes && p.got >= (C.ended ? 3 : 2)) return null;
+  // (three for somebody who has seen an ending: they know how all of this works, and there is a great deal of it).
+  // But a hunt that goes on for a quarter of an hour is not one evening's worth, so after that there is another whenever there has been
+  // nothing for a while: about five minutes, in rooms
+  if (p.homes && p.got >= (C.ended ? 3 : 2) && !(at !== 'home' && beat(p) - p.last >= SPELL)) return null;
   // some things only happen further up. Every other hunt the first floor keeps quiet and leaves them the room, or they would wait for ever
   if (at === 'room' && !C.floor && p.homes % 2 && STEPS.some((q) => q.up && !has(p, q.id) && q.when({ ...C, floor: 1 })))
     return null;
   const s = STEPS.find((q) => q.at === at && !has(p, q.id) && q.when(C));
   if (!s) return null;
-  p.got++;
+  if (s.id !== 't_sand') p.got++; // one word in the sand is not something to learn
   p.open[s.id] = p.last = beat(p);
   return s.id;
 }

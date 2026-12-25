@@ -742,8 +742,9 @@ export function floorOf(T, f) {
 const NTH = ['first', 'second', 'third', 'fourth', 'top', 'sixth', 'seventh', 'eighth'];
 export const item = (T, k) => (errand(k, of(T, k).i) || {}).carry || null;
 export function still(k, T) {
-  const d = T ? errand(k, of(T, k).i) : ARCS[k].map((p) => p.do).find((q) => q && (q.carry || q.fetch)),
+  const d = (T && errand(k, of(T, k).i)) || ARCS[k].map((p) => p.do).find((q) => q && (q.carry || q.fetch)) || {},
     who = k === 'pell' ? 'Pell' : MASTERS[k].name.replace(/^The /, 'the ');
+  if (!d.carry && !d.fetch) return `${who} is waiting for you.`; // for something that is not a thing to carry
   return d.carry ? `You are carrying ${lower(d.carry)} for ${who}. It goes on the ${NTH[d.f]} floor.` : `You said that you would look on the ${NTH[d.f]} floor for ${who}: ${lower(d.fetch)}.`;
 } // prettier-ignore
 const lower = (s) => s[0].toLowerCase() + s.slice(1);

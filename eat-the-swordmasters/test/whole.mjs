@@ -52,6 +52,9 @@ function live(cfg) {
       ends: {},
       left: {},
       menus: {},
+      old: 0,
+      by: {}, // where the reading goes: for each panel how often, how long, and how many words, and the same before the first ending
+      said: {},
     };
   window.__skill = cfg.skill;
   window.__etsDry = 40;
@@ -67,14 +70,26 @@ function live(cfg) {
   };
   const words = (s) => (s || '').split(/\s+/).filter(Boolean).length;
   const readOnce = new Set();
+  let lookK = '';
   const read = (e) => {
     let n = 0;
     for (const q of e.querySelectorAll('p,b,span,h2,h3,button,small,em')) {
       if (q.children.length || !q.offsetParent) continue;
       const t = q.textContent.trim();
-      if (t && !readOnce.has(t)) (readOnce.add(t), (n += words(t)));
+      if (t && !readOnce.has(t)) (readOnce.add(t), (n += words(t)), cfg.say && (L.said[G.at] = L.said[G.at] || []).push(t));
     }
-    spend('read', n / P.wps + 0.9);
+    // Looking up at a screen takes a moment, once for each screen. (This used to be charged every time the robot asked whether a screen that
+    // had not changed was ready to be pressed, forty times for some of them. old: what that came to, to compare with what was written down then)
+    const now = G.at + '|' + e.innerText,
+      s = n / P.wps + (now === lookK ? 0 : 0.9),
+      B = (L.by[G.at] = L.by[G.at] || { n: 0, s: 0, w: 0, s1: 0 });
+    if (now !== lookK) B.n++;
+    lookK = now;
+    B.w += n;
+    B.s += s;
+    L.old += n / P.wps + 0.9;
+    if (!Object.keys(L.ends).length) B.s1 += s;
+    spend('read', s);
   };
   const go = (n) => {
     const t = G.sim.gt || 0;
@@ -130,6 +145,7 @@ function live(cfg) {
     for (const k in (l.upper || {}).ends || {}) if (!L.ends[k]) ((L.ends[k] = Math.round(L.T)), note('ending', k));
     if (r && r.upper) note('above the chair', r.upper.f + 1);
     for (const k in l.m || {}) note('master beaten', k);
+    for (const k in (l.pacemet || {}).saw || {}) note('glimpsed', k);
     for (const k in (l.ship || {}).marks || {}) note('mark', k);
     for (const k in (l.grow || {}).open || {}) note('opened', k);
     for (const k in l.deeds || {})
@@ -223,7 +239,13 @@ function live(cfg) {
       vis('#dr .pick').forEach((b) => note('door seen', b.querySelector('b').textContent));
       return pick(vis('#dr .pick'));
     },
-    came: () => (click($('#cm-go')), click($('#cm-go'))),
+    // it can be pressed when everything on it has come in, by the clock on the wall, and this clock is a good deal quicker
+    came: () => {
+      const n0 = performance.now;
+      performance.now = () => n0.call(performance) + 9000;
+      (click($('#cm-go')), click($('#cm-go')));
+      performance.now = n0;
+    },
     tides: () => (vis('#td-l button').length && R() < 0.6 && click(vis('#td-l button').pop()), click($('#td-go'))),
     pack: () => click($('#pk-go')),
     road: () => pick(vis('#rm-l .way:not(.no)')) || pick(vis('#road button')),
@@ -335,7 +357,7 @@ function live(cfg) {
         } else (KNOWN[p] || other)();
         continue;
       }
-      lastPanel = '';
+      lastPanel = lookK = '';
       if (G.mode === 'shore') atHome();
     }
     look();
@@ -387,7 +409,7 @@ const one = async (skill, n) => {
     __ets.R.render = () => {};
     __ets.audio.play = () => {};
   }).catch(() => {}); // prettier-ignore
-  await p.evaluate(live, { skill, hours: HOURS, easy: !!process.env.EASY });
+  await p.evaluate(live, { skill, hours: HOURS, easy: !!process.env.EASY, say: !!process.env.SAY });
   let r = { T: 0 };
   while (r.T < HOURS * 3600 && Date.now() - t0 < WALL * 1000)
     r = await p.evaluate(() => {
@@ -417,6 +439,8 @@ const hm = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60))
   pc = (a, b) => ((a / b) * 100).toFixed(0) + '%';
 for (const { skill, n, L, miss } of lives) {
   console.log(`\n==== ${skill} ${n}: ${hm(L.T)} of their life, ${L.hunts} hunts, home ${L.homes} times. Fighting ${pc(L.fight, L.T)}, reading and choosing ${pc(L.read, L.T)}, walking about ${pc(L.walk, L.T)}, doors opening ${pc(L.wait, L.T)}`);
+  const B = Object.entries(L.by).sort((a, b) => b[1].s - a[1].s);
+  console.log('reading  ' + B.slice(0, 14).map(([k, v]) => `${k} ${(v.s / 60).toFixed(1)} min (${v.n} times, ${v.w} words)`).join(', '));
   console.log('endings  ' + (Object.entries(L.ends).map(([k, t]) => `${k} ${hm(t)}`).join(', ') || 'none'));
   const F = Object.entries(L.first).sort((a, b) => a[1].T - b[1].T);
   if (LIVES < 3) {
@@ -438,6 +462,21 @@ for (const { skill, n, L, miss } of lives) {
   if (L.broke) console.log(`BROKE ${L.broke.length} times  ` + [...new Set(L.broke)].slice(0, 5).join('\n   '));
   if (L.stuck.length) console.log('STUCK  ' + L.stuck.slice(0, 8).map((s) => `${hm(s.T)} ${s.k}${s.ring ? ' ring ' + s.ring : ''}`).join(' ; '));
   console.log('never met  ' + Object.entries(miss).filter(([, [, m]]) => m.length).map(([k, [of, m]]) => `${k} ${m.length} of ${of}${m.length < 9 ? ' (' + m.join(' ') + ')' : ''}`).join('; '));
+} // prettier-ignore
+// in a few numbers. late: the eight who live along the coast and above the chair
+const LATE = ['horse', 'pen', 'house', 'clay', 'clock', 'grower', 'onion', 'joiner'],
+  H2 = Math.min(2, HOURS) * 3600;
+console.log(
+  '\n          first ending  late ones by then     by two hours          longest with nothing new   reading    (as it was counted before)  other endings',
+);
+for (const { skill, n, L } of lives) {
+  const e1 = Math.min(...Object.values(L.ends), 1e9),
+    F = Object.entries(L.first),
+    who = (t, kind) => LATE.filter((k) => (L.first[kind + ': ' + k] || { T: 1e9 }).T <= t),
+    say = (t) => `${who(t, 'master met').length} fought, ${LATE.filter((k) => who(t, 'glimpsed').includes(k) && !who(t, 'master met').includes(k)).length} seen`,
+    T = [0, ...F.filter(([k]) => !/^(used|door seen|panel)/.test(k)).map(([, v]) => v.T).filter((t) => t < H2).sort((a, b) => a - b), Math.min(L.T, H2)],
+    g = T.slice(1).map((t, i) => t - T[i]).sort((a, b) => b - a);
+  console.log(`${(skill + ' ' + n).padEnd(9)} ${(e1 < 1e9 ? hm(e1) : 'none').padEnd(13)} ${say(Math.min(e1, H2)).padEnd(21)} ${say(H2).padEnd(21)} ${g.slice(0, 3).map((q) => (q / 60).toFixed(1)).join(', ').padEnd(26)} ${pc(L.read, L.T).padEnd(10)} ${pc(L.old, L.T - L.read + L.old).padEnd(27)} ${Object.entries(L.ends).filter(([, t]) => t > e1).map(([k, t]) => k + ' ' + hm(t)).join(', ')}`);
 } // prettier-ignore
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(lives));
 if (errs.length) console.log('ERRORS', [...new Set(errs)].slice(0, 6));
