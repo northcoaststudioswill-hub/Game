@@ -1,0 +1,3 @@
+// STUB by Leader. Juno replaces this.
+import * as THREE from 'three';
+export default function create(G) { let yaw = Math.PI; const t = new THREE.Vector3(); const place = k => { const p = G.player.pos; t.set(p.x - Math.sin(yaw) * 9, p.y + 4.2, p.z - Math.cos(yaw) * 9); G.camera.position.lerp(t, k); G.camera.lookAt(p.x, p.y + 1.4, p.z); }; return { snap() { yaw = G.player.yaw; place(1); }, shake() { }, kick() { }, focus() { }, release() { }, frame(dt, real) { let d = G.player.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * (1 - Math.exp(-1.5 * real)); place(1 - Math.exp(-8 * real)); } }; }
