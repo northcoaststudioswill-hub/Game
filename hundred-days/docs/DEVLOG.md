@@ -97,6 +97,25 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.6: something gets in (build "playtest 11 (C.6)")
+
+![The first morning: a grey queue is after Quill, and the key comes off her back](img/strays.jpg)
+
+A look for weak points, by filming whole lives at phone size. The worst: on the first day 35 of 40 pictures were a face with words under it, and a life had one fight in
+it, usually on day 90, though there were eighteen kinds of opponent.
+
+- **Strays** (`src/game/strays.js`, `tools/strays.cjs`): from the first morning, and on most played days, something grey comes in and goes for somebody she knows. Get there and
+  see it off (15 to 25 seconds, a different trick each time), or they run down. Every third is a day's wind back and another turn in her own spring. A life has nine to eleven fights.
+- **The first day** is rewritten round it: Kesh's stick is Anselm's key, and the first run and fight come inside two minutes. The sixth is about how to hold it.
+- **Talking:** what there is to do comes first; small talk is behind "Ask something else".
+- **Mended:** going to bed after midnight threw away the day that hadn't begun; somebody at their own front door when the Stillness took the house stopped the game; a queue kept
+  off by a bench never attacked; hints lay over the pad's labels when the screen was upright.
+- **Length:** the hours are ten seconds. Four whole lives by the average pad player: 84, 91, 91 and 92 minutes.
+- **Known:** she is not given the key in a playtest 10 save that is between the first and the sixth day, until Kesh sends for her on the sixth.
+- **Not checked:** a real phone, a real pad, by ear.
+
+---
+
 ## Pass C.5: whose city (build "playtest 10 (C.5)")
 
 ![Day 60 under the Watch, the Same Share and the Menders, at noon and at dusk](img/city.jpg)

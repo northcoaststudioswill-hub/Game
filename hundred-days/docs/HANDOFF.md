@@ -5,7 +5,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 ## Where things stand
 
 - **Branch:** `claude/last-hundred-days-game-c5xd9b`. Everything is committed and pushed.
-- **Build label:** `playtest 10 (C.5)` (`BUILD` in `src/game/game.js`).
+- **Build label:** `playtest 11 (C.6)` (`BUILD` in `src/game/game.js`).
 - **Published artifact:** https://claude.ai/artifact/NFFX2Tm2huX51NWgmz6Qp9 (slug `ac0d457f-68d5-4a79-b0fe-dc837e1bf502`). Republish from `dist/game.html` (as `index.html`) and `dist/lab.html` (as `lab.html`) after `npm run build` in `hundred-days/`. Pass the live version as `base_version`.
 - **Playtest focus:** the player is on a phone first, then the Xbox controller, then desktop.
 
@@ -47,7 +47,8 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 
 - **Fighting** (`src/game/fight/`, clips in `src/animation/clips-fight.js`, checks in `tools/fight.cjs` and `tools/strip.cjs`): the contract and how to
   call it are at the end of `docs/OVERHAUL.md`. Who fights how is all in `roster.js` and `grey.js`; Ilse's timings are the table at the top of `ilse.js`.
-- **Clock and reserve:** 11 s per game hour, and 14 on the evenings of days 50 and 100 (`hourSecs` in `game.js`); a finished scene also takes an hour of the day, and the first talk with somebody each day about twenty minutes (`campaign.js` `_spend`). `reserve() = clamp(1 - ((day-1) + h/24 - G.quest.bonus)/100, 0, 1)`. Read it with `G.reserveNow()`.
+- **Strays** (`src/game/strays.js`, `node tools/strays.cjs`): what gets into the streets, on which day (`TABLE`), and what seeing it off is worth.
+- **Clock and reserve:** 10 s per game hour, 6 after ten at night, and 14 on the evenings of days 50 and 100 (`hourSecs` in `game.js`); a finished scene also takes an hour of the day, and the first talk with somebody each day about twenty minutes (`campaign.js` `_spend`). `reserve() = clamp(1 - ((day-1) + h/24 - G.quest.bonus)/100, 0, 1)`. Read it with `G.reserveNow()`.
 - **Events** (`src/game/events.js`): rundowns, the 16:00 Mender revive, the 20:00 Watch carts (which can stop people for good), the rain and vigil overrides, and Lantern Night.
 - **Errands** (`src/game/errands.js`): messages, fetches, lost items, company, races (these call `G.rumble`), quarrels, and map markers.
 - **Projects** (`src/game/projects.js`): the Mender's clock oil, lamp oil (relights lamps), and the music box.
