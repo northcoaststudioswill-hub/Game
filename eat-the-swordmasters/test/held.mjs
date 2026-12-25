@@ -107,7 +107,7 @@ const KIT = () => {
     'the first room': () => (G.goto(0, 0), fighting()),
     'a master': () => (G.goto(1, 3, ['reed'], ['reed', 'cook', 'thread', 'lamp', 'first']), fighting()),
     'the chair': () => (G.goto(4, 1, ['reed', 'abbot']), fighting()),
-    'five courses': () => (away(), G.shore.up('rush', 1), grown()),
+    'five courses': () => (away(), G.shore.up('rush', 1), grown(), fighting()), // and past whoever is saying who they are: nobody can fall while they do
     coast: () => {
       road();
       const J = G.run.road,

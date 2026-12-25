@@ -448,7 +448,8 @@ if (what === 'trailer') {
       void FIGHTSRC;
       G.story.mute = 1;
       document.body.append(Object.assign(document.createElement('div'), { id: 'say-t' }));
-      const say = (s) => ($('#say-t').innerHTML = s ? `<b>${s}</b>` : ''),
+      // low: there is something to read at the top already
+      const say = (s, low) => (($('#say-t').innerHTML = s ? `<b>${s}</b>` : ''), ($('#say-t').style.top = low ? '78%' : '')),
         hold = () => (G.sim.p.hp = Math.max(G.sim.p.max * 0.55, G.sim.p.hp)),
         room = (f, r, eat, seats, grow = [], foes) => {
           G.goto(f, r, eat, seats);
@@ -489,13 +490,13 @@ if (what === 'trailer') {
         [51.6, () => say('Some of them are only passing through')],
         [54.2, () => (say(''), G.endIntro(), reseed(6), bots('good'), (each = hold))],
         [57.4, () => ((each = () => {}), bots(0), (G.live.force = null), G.sim.clearField(), G.setLed({ road: { n: 1, asked: 1 } }), G.home({ from: 'new' }), go(60), (G.coast.pick0 = {}), G.shore.up('road', 1), go(300, () => (G.panel === 'cards' && $('#card-b').click(), G.at === 'road')))],
-        [57.8, () => say('There is a coast')],
+        [57.8, () => say('There is a coast', 1)],
         [60.2, () => say('')],
         [60.6, () => ((each = () => {}), bots(0), G.sim.clearField(), G.home({ from: 'new' }))],
-        [61.8, () => say('Or let them live')],
+        [61.8, () => say('Or let them live', 1)],
         [65, () => say('')],
         [65.2, () => ((G.live.force = { h: 'dawn', w: 'clear', a: 1 }), G.pell.enter('x'))],
-        [66.2, () => (G.pell.set(), say('There is another side to it'))],
+        [66.2, () => (G.pell.set(), say('There is another side to it', 1))],
         [67.2, () => (bots('good'), (each = () => (hold(), G.sim.gt > 0.5 && G.sim.p.pl && !G.sim.p.pl.b && G.sim.gt % 2 < 0.1 && G.sim.plPut('reed', 3))))],
         [69, () => say('')],
         [72.6, () => ((each = () => {}), bots(0), (G.live.force = null), G.toTitle())],

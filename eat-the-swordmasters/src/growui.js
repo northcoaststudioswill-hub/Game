@@ -102,7 +102,7 @@ export function dress(b, p, m) {
   if (k.f) {
     b.classList.add('fuses');
     const s = el('span', 'kin');
-    s.append('With ', el('b', '', k.with), ' it becomes ', el('b', '', k.f.name), el('i', '', k.f.desc));
+    s.append('With ', el('b', '', k.with), ' it becomes ', el('b', '', k.f.name), '. ', el('i', '', k.f.desc));
     L.push(s);
   } else if (k.goes && Object.keys(p.mut).length < 4) {
     // after that there is enough of you to be getting on with
