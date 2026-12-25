@@ -1607,7 +1607,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ao: { on: true, radius: 0.55, strength: 0.85 },
     dof: { on: true, focus: 4, range: 6, amount: 0.35 },
     rays: null, raysStrength: 0.45,
-    ssr: { on: false, strength: 1, water: -99, room: [0.05, 0.045, 0.035] }, // reflections (a page whose materials write their polish into alpha switches this on)
+    ssr: { on: false, strength: 1, water: -99, room: [0.05, 0.045, 0.035], ripple: 0, floor: [0, 1, 0, 0] }, // reflections (a page whose materials write their polish into alpha switches this on)
     paint: 0.65, paintMax: 0.65, grain: 0.035, vignette: 0.32, streak: 0.25,
     grade: { lift: [0.012, 0.008, 0.004], gamma: [1, 1, 1], gain: [1.03, 1.0, 0.95], shadows: [0.02, 0.05, 0.07], highlights: [0.07, 0.04, 0.0], sat: 1.06, contrast: 1.06 },
     ready: false, time: 0,
@@ -1675,9 +1675,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // target's alpha (1 = not at all). Water is flat and level, so its pixels are put on the water's plane (P.ssr.water: a world
     // height; the depth buffer holds the floor under it) and rippled a little; a floor takes its slope from the depth buffer.
     // Half size; a miss reflects the picture's softened edge over one colour (P.ssr.room).
-    M.ssr = sm({ tex: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, camW: { value: new T.Matrix4() }, upV: { value: new T.Vector3() }, wY: { value: 0 }, clock: { value: 0 }, k: { value: 1 }, room: { value: new T.Vector3() } },
-      DEPTH + 'uniform sampler2D tex; uniform vec3 room; uniform mat4 proj, camW; uniform vec2 texel; uniform vec3 upV; uniform float wY, clock, k; varying vec2 vUv;\n' +
-      'void main() { gl_FragColor = vec4(0.0); float rf = 1.0 - texture2D(tex, vUv).a; if (rf < 0.05) return;\n' +
+    M.ssr = sm({ tex: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, camW: { value: new T.Matrix4() }, upV: { value: new T.Vector3() }, wY: { value: 0 }, clock: { value: 0 }, k: { value: 1 }, room: { value: new T.Vector3() }, rip: { value: 0 }, flr: { value: new T.Vector4(0, 1, 0, 0) } },
+      DEPTH + 'uniform sampler2D tex; uniform vec3 room; uniform float rip; uniform vec4 flr; uniform mat4 proj, camW; uniform vec2 texel; uniform vec3 upV; uniform float wY, clock, k; varying vec2 vUv;\n' +
+      // the other half of it: lamplight that has struck the water comes up again and runs over whatever stands above it. A web of bright
+      // lines, brightest just over the surface, nothing where the deck is dry (flr: the deck's plane; rip: how much light there is to throw)
+      'float web(vec2 q, float t) { vec2 i = q; float c = 1.0; for (int n = 0; n < 3; n++) { float s = t * (1.0 - 0.28 * float(n + 1)); i = q + vec2(cos(s - i.x) + sin(s + i.y), sin(s - i.y) + cos(s + i.x)); c += 1.0 / length(vec2(q.x / (sin(i.x + s) * 200.0), q.y / (cos(i.y + s) * 200.0))); } c = 1.17 - pow(c / 3.0, 1.4); return pow(abs(c), 8.0); }\n' +
+      'vec4 ripples() { if (rip < 0.01 || wY < -90.0) return vec4(0.0); vec3 p = viewPos(vUv); if (-p.z > 24.0) return vec4(0.0); vec3 q = (camW * vec4(p, 1.0)).xyz; float h = q.y - wY; if (h < 0.02 || h > 3.2) return vec4(0.0);\n' +
+      ' float wet = wY + (dot(flr.xz, q.xz) + flr.w) / flr.y; if (wet < 0.04) return vec4(0.0);\n' +
+      ' vec3 a = viewPos(vUv + vec2(texel.x * 4.0, 0.0)) - p, a2 = p - viewPos(vUv - vec2(texel.x * 4.0, 0.0)), b = viewPos(vUv + vec2(0.0, texel.y * 4.0)) - p, b2 = p - viewPos(vUv - vec2(0.0, texel.y * 4.0)); vec3 n = normalize(cross(abs(a.z) < abs(a2.z) ? a : a2, abs(b.z) < abs(b2.z) ? b : b2)); if (dot(n, p) > 0.0) n = -n; n = mat3(camW) * n; if (n.y > 0.55) return vec4(0.0); n = floor(n * 6.0 + 0.5) / 6.0;\n' +
+      ' vec2 s = q.xz + n.xz * h * 1.3; float w = web(mod(s * 2.3, 6.2832) - 250.0, clock * 0.9) * 4.0 + web(mod(s.yx * 1.45 + 1.7, 6.2832) - 250.0, clock * 0.62) * 2.2;\n' +
+      ' float k2 = rip * smoothstep(0.04, 0.3, wet) * smoothstep(0.02, 0.12, h) * exp(-h * 0.45) * (0.55 + 0.45 * smoothstep(0.2, -0.6, n.y)) * (1.0 - smoothstep(12.0, 24.0, -p.z)); return vec4(vec3(-min(w, 1.6) * k2), 0.0); }\n' +
+      'void main() { gl_FragColor = vec4(0.0); float rf = 1.0 - texture2D(tex, vUv).a; if (rf < 0.05) { gl_FragColor = ripples(); return; }\n' +
       ' vec3 p = viewPos(vUv), v, n; float water = smoothstep(0.52, 0.6, rf);\n' +
       ' if (water > 0.5) { if (wY < -90.0) return; v = normalize(p); vec3 o = camW[3].xyz, d = mat3(camW) * v; if (d.y > -0.004 || o.y < wY + 0.02) return; float t = (wY - o.y) / d.y; vec3 q = o + d * t; p = v * t; float fd = 1.0 / (1.0 + t * 0.1);\n' +
       '  vec2 w = vec2(sin(q.x * 3.1 + clock * 1.3 + sin(q.z * 2.3 + clock * 0.7) * 1.4), cos(q.z * 3.7 - clock * 1.1 + sin(q.x * 1.9 - clock * 0.5) * 1.4)) * 0.6 + vec2(sin(q.x * 9.0 - q.z * 4.0 + clock * 2.1), cos(q.z * 8.0 + q.x * 5.0 - clock * 1.8)) * 0.25;\n' +
@@ -1742,7 +1750,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       '#endif',
       '#ifdef SSR',
       // a small tent over the half-size reflections, so their 4x4 pattern goes and polished wood is not a mirror
-      ' if (underK < 0.5) { vec4 rf = texture2D(refl, vUv) * 0.28; rf += (texture2D(refl, vUv + texel * vec2(3.0, 1.0)) + texture2D(refl, vUv + texel * vec2(-1.0, 3.0)) + texture2D(refl, vUv + texel * vec2(-3.0, -1.0)) + texture2D(refl, vUv + texel * vec2(1.0, -3.0))) * 0.18; c = c * (1.0 - rf.a) + rf.rgb; }',
+      ' if (underK < 0.5) { vec4 rf = vec4(0.0); float lift = 0.0; vec2 to[5]; to[0] = vec2(0.0); to[1] = vec2(3.0, 1.0); to[2] = vec2(-1.0, 3.0); to[3] = vec2(-3.0, -1.0); to[4] = vec2(1.0, -3.0);' +
+      // above nothing: a reflection. Below nothing: how much brighter the light off the water makes what is here; it goes on the full-size
+      // picture, so no colour leaks over an edge, and the two are summed apart, so neither eats the other where they meet
+      '  for (int i = 0; i < 5; i++) { vec4 q = texture2D(refl, vUv + texel * to[i]) * (i == 0 ? 0.28 : 0.18); if (q.a > 0.0) rf += max(q, vec4(0.0)); else lift += max(-q.g, 0.0); } c = c * (1.0 - rf.a) + rf.rgb; c += min(c, vec3(1.0)) * lift; }',
       '#endif',
       '#ifdef DOF',
       ' { float z = -viewPos(vUv).z; float coc = clamp(abs(z - focus) / range, 0.0, 1.0) * dofK; c = mix(c, texture2D(dofT, vUv).rgb, coc); }',
@@ -1837,7 +1848,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     // reflections: half size
     var ssrOn = P.ssr.on && P.quality >= 3 && P.under < 0.5;
-    if (ssrOn) { var F = M.ssr.uniforms; F.tex.value = rtScene.texture; F.tDepth.value = D; F.projInv.value.copy(camera.projectionMatrixInverse); F.proj.value.copy(camera.projectionMatrix); F.texel.value.set(1 / sw, 1 / sh); F.camW.value.copy(camera.matrixWorld); F.upV.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); F.wY.value = P.ssr.water; F.clock.value = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) % 1000; F.k.value = P.ssr.strength; F.room.value.fromArray(P.ssr.room); pass(renderer, M.ssr, rtF); }
+    if (ssrOn) { var F = M.ssr.uniforms; F.tex.value = rtScene.texture; F.tDepth.value = D; F.projInv.value.copy(camera.projectionMatrixInverse); F.proj.value.copy(camera.projectionMatrix); F.texel.value.set(1 / sw, 1 / sh); F.camW.value.copy(camera.matrixWorld); F.upV.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); F.wY.value = P.ssr.water; F.clock.value = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) % 1000; F.k.value = P.ssr.strength; F.room.value.fromArray(P.ssr.room); F.rip.value = P.ssr.ripple * P.ssr.strength; F.flr.value.fromArray(P.ssr.floor); pass(renderer, M.ssr, rtF); }
     // depth of field source: the scene at quarter size, blurred. The bright pass reads the same small copy.
     if (dofOn) { M.down.uniforms.tex.value = rtScene.texture; M.down.uniforms.px.value.set(1 / sw, 1 / sh); pass(renderer, M.down, rtD1); }
     if (bloomOn) {
@@ -5409,12 +5420,31 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var pp = 0; pp < 3; pp++) box(Eg, 4, 2 + pp * 7.5, 90, 2.2 + pp * 7.5, DECKS.E.H - 0.35, 0.12, 0x5A5E64);
     box(B, 44.2, 13.2, 47.8, 15.6, 0, 0.05, 0xD2C4A4); box(B, 44.2, 13.2, 44.35, 15.6, 0, 1.0, 0xC79A3E); box(B, 47.65, 13.2, 47.8, 15.6, 0, 1.0, 0xC79A3E);
   })();
+  // ---- HANGING LAMPS: where the deckhead is high enough (the dining deck, the engine deck) a room's lamp hangs on a rod and swings with
+  // the ship (the same pendulum as the lanterns, ATT.sw), and its light and every shadow it throws swing with it
+  function pendHang(D, L, drop) { D.group.remove(L.bulb); if (L.rose) D.group.remove(L.rose); (D.pend = D.pend || []).push({ L: L, x: L.x, y: D.H - 0.02, z: L.z, drop: drop, ph: (L.x * 1.3 + L.z * 2.1) % 6.283 }); }
+  function pendBuild(D, k) {
+    var P = D.pend; if (!P || !P.length) return; var d = P[0].drop, brass = 0xA8803A, shade = k === 'B' ? 0x7A2A26 : 0x3A463E;
+    var g = attGeo([[new THREE.CylinderGeometry(0.09, 0.05, 0.03, 8), 0, -0.01, 0, brass], [new THREE.BoxGeometry(0.018, d - 0.12, 0.018), 0, -(d - 0.12) / 2, 0, brass], [new THREE.CylinderGeometry(0.045, 0.24, 0.13, 12, 1, true), 0, -d + 0.07, 0, shade], [new THREE.CylinderGeometry(0.242, 0.242, 0.014, 12, 1, true), 0, -d + 0.005, 0, brass]]); g.computeVertexNormals();
+    var gb = new THREE.SphereGeometry(0.085, 10, 6); gb.translate(0, -d + 0.02, 0);
+    var body = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: k === 'B' ? 0x2A0E08 : 0x0A0C0A }), P.length), globe = new THREE.InstancedMesh(gb, new THREE.MeshBasicMaterial({ color: 0xFFFFFF }), P.length);
+    [body, globe].forEach(function (m) { m.__nb = 1; m.material.__nb = 1; m.frustumCulled = false; m.name = 'pendants'; m.matrixAutoUpdate = false; D.group.add(m); }); D.pendM = [body, globe]; pendPose(D, 0, 0, 0, 0);
+  }
+  var pdQ = new THREE.Quaternion(), pdV = new THREE.Vector3(), pdD = new THREE.Vector3(0, -1, 0), pdP = new THREE.Vector3(), pdM = new THREE.Matrix4(), pdO = new THREE.Vector3(1, 1, 1), pdC = new THREE.Color();
+  function pendPose(D, sx, sz, t, idle) {
+    var P = D.pend, i, p, H = D.lampHalo && D.lampHalo.geometry.attributes.position; if (!P) return;
+    for (i = 0; i < P.length; i++) { p = P[i]; var dx = sx + Math.sin(t * 3.4 + p.ph) * idle, dz = sz + Math.cos(t * 3.1 + p.ph) * idle, l = Math.sqrt(dx * dx + dz * dz); if (l > 0.75) { dx *= 0.75 / l; dz *= 0.75 / l; } // (past this the shade is against the deckhead)
+      pdV.set(dx, -1, dz).normalize(); pdQ.setFromUnitVectors(pdD, pdV); pdP.set(p.x, p.y, p.z); pdM.compose(pdP, pdQ, pdO); D.pendM[0].setMatrixAt(i, pdM); D.pendM[1].setMatrixAt(i, pdM);
+      p.L.l.position.set(p.x + pdV.x * p.drop, p.y + pdV.y * p.drop, p.z + pdV.z * p.drop); (p.L.l.userData.dir = p.L.l.userData.dir || new THREE.Vector3()).copy(pdV); D.pendM[1].setColorAt(i, pdC.copy(p.L.bulb.material.color));
+      if (H) { var j = D.lamps.indexOf(p.L); if (j >= 0) H.setXYZ(j, p.L.l.position.x, p.L.l.position.y - 0.02, p.L.l.position.z); } }
+    D.pendM[0].instanceMatrix.needsUpdate = D.pendM[1].instanceMatrix.needsUpdate = true; if (D.pendM[1].instanceColor) D.pendM[1].instanceColor.needsUpdate = true; if (H) H.needsUpdate = true;
+  }
   var LAMP_ROSE = new THREE.CylinderGeometry(0.16, 0.2, 0.03, 10, 1, true), LAMP_BULB = new THREE.SphereGeometry(0.11, 10, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); // (one of each for the whole ship; the rose has no top: it is against the deckhead)
   function addLamp(D, x, z, color, intensity) {
     var l = new THREE.PointLight(color, intensity * 1.35, 8.5, 1.9); l.position.set(x, D.H - 0.22, z); D.group.add(l);
     var rose = new THREE.Mesh(LAMP_ROSE, mat(0xC79A3E)); rose.position.set(x, D.H - 0.015, z); D.group.add(rose);
     var bulb = new THREE.Mesh(LAMP_BULB, new THREE.MeshBasicMaterial({ color: color })); bulb.position.set(x, D.H - 0.03, z); D.group.add(bulb);
-    D.lamps.push({ l: l, bulb: bulb, x: x, z: z, base: intensity, color: color, bulbMat: bulb.material, dead: false });
+    D.lamps.push({ l: l, bulb: bulb, rose: rose, x: x, z: z, base: intensity, color: color, bulbMat: bulb.material, dead: false });
   }
   [14, 24, 34, 46, 56, 64, 72, 80].forEach(function (x) { addLamp(DECKS.D, x, 10, 0xFFB868, 0.95); }); addLamp(DECKS.D, 8, 10, 0xFFB868, 0.8); addLamp(DECKS.D, 60, 14, 0xFFB868, 0.8);
   [14, 22, 30, 38, 54, 62, 70, 77].forEach(function (x) { addLamp(DECKS.C, x, 10, 0xFFC27A, 1.1); }); addLamp(DECKS.C, 46, 7, 0xFFD69A, 1.6); addLamp(DECKS.C, 84, 10, 0xE8F0FF, 0.9);
@@ -5426,7 +5456,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var x0 = rm[2], z0 = rm[3], w = rm[4], h = rm[5], own = had.filter(function (L) { return L.x > x0 && L.x < x0 + w && L.z > z0 && L.z < z0 + h; }), i, n, big = w * h > 60; own.forEach(function (L) { L.l.userData.rm = [x0, z0, x0 + w, z0 + h]; }); n = Math.max(1, Math.round(Math.max(w, h) / 7)); if (own.length && (own.length > 1 || n < 3 || k === 'E' || /landing|foot|atrium/i.test(rm[1]))) return;
     for (i = 0; i < n; i++) { var u = (i + 0.5) / n, x = w >= h ? x0 + w * u : x0 + w / 2, z = w >= h ? z0 + h / 2 : z0 + h * u; if (own.some(function (L) { return Math.hypot(L.x - x, L.z - z) < 4; }) || !(function () { // clear of a stairwell overhead: the middle of its share if it can be, else a step to one side
         var tr = [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.6], [0, -1.6], [1.4, 1.6], [-1.4, 1.6], [1.4, -1.6], [-1.4, -1.6], [2.6, 0], [-2.6, 0]], q, bx = x, bz = z; for (q = 0; q < tr.length; q++) { x = bx + tr[q][0]; z = bz + tr[q][1]; if (x > x0 + 0.4 && x < x0 + w - 0.4 && z > z0 + 0.4 && z < z0 + h - 0.4 && !hol.some(function (o) { return x > o[0] - 0.3 && x < o[2] + 0.3 && z > o[1] - 0.3 && z < o[3] + 0.3; })) return true; } return false; })()) continue;
-      addLamp(D, x, z, k === 'E' ? 0xFFB060 : k === 'D' ? 0xFFB868 : /galley|wash|cold|laundry|infirm/i.test(rm[1]) ? 0xFFE6C0 : 0xFFC27A, k === 'E' ? 0.75 : big ? 1.0 : 0.85); D.lamps[D.lamps.length - 1].l.userData.rm = [x0, z0, x0 + w, z0 + h]; } }); });
+      addLamp(D, x, z, k === 'E' ? 0xFFB060 : k === 'D' ? 0xFFB868 : /galley|wash|cold|laundry|infirm/i.test(rm[1]) ? 0xFFE6C0 : 0xFFC27A, k === 'E' ? 0.75 : big ? 1.0 : 0.85); D.lamps[D.lamps.length - 1].l.userData.rm = [x0, z0, x0 + w, z0 + h]; if (k === 'B' || k === 'E') pendHang(D, D.lamps[D.lamps.length - 1], k === 'B' ? 0.5 : 0.36); } }); pendBuild(D, k); });
   var GLOWTEX = canvasTex(64, function (x, s) { var g2 = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g2.addColorStop(0, 'rgba(255,220,160,1)'); g2.addColorStop(0.25, 'rgba(255,180,100,.45)'); g2.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = g2; x.fillRect(0, 0, s, s); });
   GLOWTEX.encoding = THREE.LinearEncoding;
   var ROUNDTEX = canvasTex(32, function (x) { var g2 = x.createRadialGradient(16, 16, 0, 16, 16, 16); g2.addColorStop(0, 'rgba(255,255,255,1)'); g2.addColorStop(0.55, 'rgba(255,255,255,.75)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 0, 32, 32); }); ROUNDTEX.encoding = THREE.LinearEncoding;
@@ -12276,9 +12306,19 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ORDER.forEach(function (k) { DECKS[k].lamps.forEach(function (L) { L.l.userData.gain = L.dead || DECKS[k].open ? 1 : 1 + (Math.min(LC.GAIN, Math.max(1, 2.6 / L.base), Math.max(1, 3.2 / Math.max(0.1, L.l.intensity))) - 1) * LC.ind; }); /* a lamp that is arcing already burns at five times its strength: turned up as well it whited out the whole passage */ (DECKS[k].emerg || []).forEach(function (l) { l.userData.gain = 1 + 0.9 * LC.ind; }); }); // (the few big lamps are already strong)
     lcUndo(); var b = LC.b = [HEMI.intensity, LOOK.fill.intensity, sun.intensity], cut = LC.ind * (1 - LC.fk); HEMI.intensity = b[0] - Math.min(b[0], 0.3) * cut; LOOK.fill.intensity = b[1] - Math.min(b[1], 0.4 + 0.35 * dk) * cut; sun.intensity = b[2] * (1 - LC.ind);
   }
+  // the lamps swing with the ship, and jump when something goes off; and how much light the water has to throw back up
+  LC.shk = 0; LC.rip = 0; LC.n = new THREE.Vector3(); LC.p = new THREE.Vector3();
+  function lcSwing(D, dt) {
+    var W = ATT.sw, sh = G.shake || 0; if (sh > LC.shk + 0.3 && G.running) { var a = Math.random() * 6.283, kk = Math.min(1.6, (sh - LC.shk) * 1.3); W.vx += Math.cos(a) * kk; W.vz += Math.sin(a) * kk; } LC.shk = sh;
+    if (D.pend) pendPose(D, ATT.off ? 0 : W.x, ATT.off ? 0 : W.z, G.t, 0.012);
+    var R = NH_POST.ssr, E = G.ezra, want = 0; if (NH_GFX.tier >= 2 && !D.open && R.water > -90) { var wet = 0, i, a2; for (i = 0; i < 7; i++) { a2 = i * 1.0472; if (depthAt(E.deck, Math.max(2, Math.min(90, E.x + (i ? Math.cos(a2) * 3 : 0))), G.t, Math.max(1.2, Math.min(18.8, E.z + (i ? Math.sin(a2) * 3 : 0)))) > 0.08) wet++; }
+      var l = 0; D.lamps.forEach(function (L) { var d = (L.x - E.x) * (L.x - E.x) + (L.z - E.z) * (L.z - E.z); if (d < 90 && !L.dead) l += (L.l.intensity / L.base) * (L.l.userData.leak == null ? 1 : L.l.userData.leak) / (1 + d * 0.06); }); if (D.powerOut) l = 0.35; if (G.torchOn && G.battery > 0) l = Math.max(l, 0.45);
+      want = wet / 7 * Math.min(1, l) * (1 + Math.min(1, G.slosh || 0) * 0.4) * (G.underK > 0.5 ? 0 : 1); }
+    LC.rip += (want - LC.rip) * Math.min(1, dt * 2.5); R.ripple = LC.rip * 2.6; LC.n.set(0, 1, 0).transformDirection(D.group.matrixWorld); D.group.localToWorld(LC.p.set(46, 0, 10)); R.floor[0] = LC.n.x; R.floor[1] = LC.n.y; R.floor[2] = LC.n.z; R.floor[3] = -LC.n.dot(LC.p); // height of the water over the deck at (x, z): wY + (n.x x + n.z z + w) / n.y
+  }
   function lcTick(dt) {
     if (!G || !G.ezra) return; var D = DECKS[G.ezra.deck], n = lcCount(), i, j; if (!D) return; ORDER.forEach(function (k) { if (DECKS[k].group.visible) lcGlow(DECKS[k]); });
-    lcMix(D, n, dt); if (!n) return;
+    lcSwing(D, dt); lcMix(D, n, dt); if (!n) return;
     // the sun's shadow falls on the outer decks only: indoors it is redrawn a few times a second, which pays for the lamps
     if (D.open || (LC.sunT -= dt) <= 0) { sun.shadow.needsUpdate = true; LC.sunT = 0.25; }
     var want = []; if (!D.open && !G.cine && !G.cap) { var c = D.lamps.map(function (L) { return L.l; }).concat(D.emerg || []).filter(function (l) { return l.intensity > 0.12 && l.userData.wp; }); c.forEach(function (l) { l.userData.ld = l.userData.pk * (l.userData.rm && !l.userData.inr ? 3 : 1) / Math.max(0.3, l.intensity); }); c.sort(function (a, b) { return a.userData.ld - b.userData.ld; }); want = c.slice(0, n); }
@@ -12286,10 +12326,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (i = 0; i < n; i++) { var q = LC.s[i], keep = q.src && want.indexOf(q.src) >= 0;
       if (!keep && q.w <= 0.001) { q.src = null; for (j = 0; j < want.length; j++) if (!LC.s.some(function (o) { return o.src === want[j]; })) { q.src = want[j]; keep = true; break; } }
       q.w = Math.max(0, Math.min(1, q.w + (keep && q.src ? 1 : -1) * dt * 3)); var l = q.l; if (!q.src || q.w <= 0) { l.intensity = 0; l.shadow.autoUpdate = false; continue; }
-      l.shadow.autoUpdate = true; l.position.copy(q.src.userData.wp); l.target.position.copy(l.position).sub(lcU); l.target.updateMatrixWorld(); l.color.copy(q.src.color); l.distance = q.src.distance; l.decay = q.src.decay; var k = LC.K * q.w * (q.w * (3 - 2 * q.w)); l.intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * k;
+      l.shadow.autoUpdate = true; l.position.copy(q.src.userData.wp); if (q.src.userData.dir) l.target.position.copy(lcV.copy(q.src.userData.dir).transformDirection(D.group.matrixWorld)).add(l.position); else l.target.position.copy(l.position).sub(lcU); l.target.updateMatrixWorld(); l.color.copy(q.src.color); l.distance = q.src.distance; l.decay = q.src.decay; var k = LC.K * q.w * (q.w * (3 - 2 * q.w)); l.intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * k;
       for (j = 0; j < LPOOL.length; j++) if (LPOOL[j].userData.src === q.src) LPOOL[j].intensity = q.src.intensity * q.src.userData.leak * (q.src.userData.gain || 1) * (1 - k); }
   }
-  window.__lamplight = { on: function (v) { LC.on = v !== false; lcApply(); }, state: function () { return { n: lcCount(), s: LC.s.map(function (q) { return { on: q.l.visible, w: q.w, i: q.l.intensity, at: q.l.position.toArray() }; }), sun: sun.shadow.autoUpdate, K: LC.K }; }, LC: LC, tick: lcTick };
+  window.__lamplight = { on: function (v) { LC.on = v !== false; lcApply(); }, state: function () { return { n: lcCount(), s: LC.s.map(function (q) { return { on: q.l.visible, w: q.w, i: q.l.intensity, at: q.l.position.toArray() }; }), sun: sun.shadow.autoUpdate, K: LC.K, ripple: NH_POST.ssr.ripple }; }, LC: LC, swing: function () { return { x: ATT.sw.x, z: ATT.sw.z }; }, kick: function (x, z) { ATT.sw.vx += x; ATT.sw.vz += z; }, tick: lcTick };
   // ================= end LAMPLIGHT =================
   NH_GFX.init({ renderer: renderer, scene: scene, mirror: MIRROR, setPixelRatio: function (pr) { window.GOVBASE = pr; renderer.setPixelRatio(pr * (GOV ? GOV.pr : 1)); resize(); } }); poolApply();
   function buzz(p) { if (navigator.vibrate && document.body.classList.contains('touchui')) try { navigator.vibrate(p); } catch (e) {} if (window.NH_PAD && NH_PAD.active()) { var ms = [].concat(p).reduce(function (a, b) { return a + b; }, 0); NH_PAD.rumble(Math.min(1, ms / 400), 0.6, Math.min(900, ms)); } }
@@ -14650,6 +14690,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     'uniform sampler2D rTex; uniform mat4 rTm; uniform float rK;',
     '#endif',
     'varying vec3 vP, vV, vW; varying vec3 vK;',
+    '#ifndef W_LOW',
+    'float w2web(vec2 q, float t) { vec2 i = q; float c = 1.0; for (int n = 0; n < 3; n++) { float s = t * (1.0 - 0.28 * float(n + 1)); i = q + vec2(cos(s - i.x) + sin(s + i.y), sin(s - i.y) + cos(s + i.x)); c += 1.0 / length(vec2(q.x / (sin(i.x + s) * 200.0), q.y / (cos(i.y + s) * 200.0))); } c = 1.17 - pow(c / 3.0, 1.4); return pow(abs(c), 8.0); }',
+    '#endif',
     'void main() {',
     ' for (int hi = 0; hi < 4; hi++) { vec4 hr = uHold[hi]; if (vP.x > hr.x && vP.x < hr.z && vP.z > hr.y && vP.z < hr.w) discard; }', // a cabin behind a shut door stays dry
     ' if (vK.z < 0.02) discard;', // columns the flood has not reached
@@ -14696,8 +14739,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ' vec3 col = body * a * (1.0 - F) + env * F + spec * max(F, 0.14); float alpha = 1.0 - (1.0 - a) * (1.0 - F);',
     '#ifndef W_LOW',
     // caustics on the floor, seen through the shallows
-    ' vec2 cq = uv * 2.2 + g * 0.25; float ct = uT * 0.733; float c1 = sin(cq.x + ct * 1.3 + sin(cq.y * 1.3 + ct)) + sin(cq.y * 1.1 - ct * 1.1 + sin(cq.x * 0.9 - ct * 0.7)); float c2 = sin((cq.x + cq.y) * 1.7 + ct * 2.1);',
-    ' float ca = pow(max(0.0, 1.0 - abs(c1 + c2 * 0.5) * 0.9), 4.0); col += vec3(0.4, 0.75, 0.6) * ca * ca * 0.26 * uCaus * smoothstep(0.1, 0.3, d) * (1.0 - smoothstep(0.7, 1.1, d)) * (1.0 - F) * (0.4 + lit);',
+    // a fine web of light, thrown by the lamps that burn (it used to be a few long glowing cords, the same in the dark as under a lamp)
+    ' float cd = length(cameraPosition - vW); if (cd < 16.0 && d > 0.05) { vec2 fp = uv - V.xz / max(V.y, 0.3) * d * 0.45 + g * 0.1; vec3 lampL = max(lit - uAmb * 0.8, vec3(0.0));',
+    '  float ca = w2web(mod(fp * 2.6, 6.2832) - 250.0, uT * 0.55) * 2.6 + w2web(mod(fp.yx * 1.7 + 2.1, 6.2832) - 250.0, uT * 0.38) * 1.3; col += (lampL * vec3(0.8, 1.0, 0.88) + uAmb * 0.12) * min(ca, 1.5) * 0.55 * uCaus * smoothstep(0.05, 0.25, d) * (1.0 - smoothstep(0.7, 1.2, d)) * (1.0 - F) * smoothstep(16.0, 7.0, cd); }',
     '#endif',
     // foam: the lapping edge on the floor, the line along walls and furniture, churn
     ' float edge = smoothstep(0.1, 0.0, d + (fn - 0.5) * 0.09 + sin(uT * 0.9 + uv.x * 2.0 + uv.y * 1.3) * 0.015) * 0.75 + (1.0 - smoothstep(0.1, 0.7, vK.z)) * 0.6;',
@@ -14764,7 +14808,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (D.open) W2.U.uEnv.value.setRGB(0.03, 0.045, 0.075).multiplyScalar(1 + STORM.flash * 7); else W2.U.uEnv.value.copy(fill.color).multiplyScalar(fk * 0.14);
     if (W2.tier > 0 && (any || WX.pools.length)) {
       var S = W2.bestS, i2; S[0] = S[1] = S[2] = S[3] = 0; for (i2 = 0; i2 < 4; i2++) W2.U.uLampC.value[i2].setRGB(0, 0, 0);
-      (D.lamps || []).forEach(function (L) { var l = L.l, k = Math.min(2.5, l.intensity / (L.base || 1)); if (Math.abs(L.x - E.x) < 30) w2Lamp(L.x, D.H - 0.25, L.z == null ? 10 : L.z, l.color.r, l.color.g, l.color.b, k, E); });
+      (D.lamps || []).forEach(function (L) { var l = L.l, k = Math.min(2.5, l.intensity / (L.base || 1)); if (Math.abs(L.x - E.x) < 30) w2Lamp(l.position.x, l.position.y, l.position.z, l.color.r, l.color.g, l.color.b, k * (l.userData.leak == null ? 1 : l.userData.leak), E); });
       if (D.emerg && D.powerOut) D.emerg.forEach(function (l) { w2Lamp(l.position.x, l.position.y, l.position.z, 1, 0.16, 0.1, Math.min(1.6, l.intensity * 0.8), E); });
       BLAST_FIRES.forEach(function (F) { if (F.dk === dk) w2Lamp(F.x, 0.7, F.z, 1, 0.5, 0.14, 1.5 + Math.sin(t * 13 + F.x) * 0.3, E); });
       if (D.open) w2Lamp(E.x - 30, 40, E.z + 45, 0.75, 0.78, 0.9, 1.5 * OUT.moonK, E); // the moon
@@ -15497,6 +15541,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     'uniform sampler2D rTex; uniform mat4 rTm; uniform float rK;',
     '#endif',
     'varying vec3 vP, vV, vW; varying vec3 vK; varying vec3 vF;',
+    '#ifndef W_LOW',
+    'float w2web(vec2 q, float t) { vec2 i = q; float c = 1.0; for (int n = 0; n < 3; n++) { float s = t * (1.0 - 0.28 * float(n + 1)); i = q + vec2(cos(s - i.x) + sin(s + i.y), sin(s - i.y) + cos(s + i.x)); c += 1.0 / length(vec2(q.x / (sin(i.x + s) * 200.0), q.y / (cos(i.y + s) * 200.0))); } c = 1.17 - pow(c / 3.0, 1.4); return pow(abs(c), 8.0); }',
+    '#endif',
     'void main() {',
     ' vec2 uv = vP.xz; vec4 n1 = texture2D(uNoise, uv * 0.19 + uT * vec2(0.021, 0.013));',
     // the water's edge: where the wet cells stop, and where the level meets a tilted floor. A line that wanders, not a cell's side.
@@ -15559,8 +15606,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     ' vec3 col = body * a * (1.0 - Fe) + env * Fe + spec * max(F, 0.14) + (lit + uGlint * 0.3) * pow(gl, GLP) * (0.12 + 0.16 * run) * GLK; float alpha = 1.0 - (1.0 - a) * (1.0 - Fe);',
     '#ifndef W_LOW',
     // caustics on the floor, seen through the shallows
-    ' vec2 cq = uv * 2.2 + g * 0.25; float ct = uT * 0.733; float c1 = sin(cq.x + ct * 1.3 + sin(cq.y * 1.3 + ct)) + sin(cq.y * 1.1 - ct * 1.1 + sin(cq.x * 0.9 - ct * 0.7)); float c2 = sin((cq.x + cq.y) * 1.7 + ct * 2.1);',
-    ' float ca = pow(max(0.0, 1.0 - abs(c1 + c2 * 0.5) * 0.9), 4.0); col += vec3(0.4, 0.75, 0.6) * ca * ca * 0.26 * uCaus * smoothstep(0.1, 0.3, d) * (1.0 - smoothstep(0.7, 1.1, d)) * (1.0 - F) * (0.4 + lit);',
+    // a fine web of light, thrown by the lamps that burn (it used to be a few long glowing cords, the same in the dark as under a lamp)
+    ' float cd = length(cameraPosition - vW); if (cd < 16.0 && d > 0.05) { vec2 fp = uv - V.xz / max(V.y, 0.3) * d * 0.45 + g * 0.1; vec3 lampL = max(lit - uAmb * 0.8, vec3(0.0));',
+    '  float ca = w2web(mod(fp * 2.6, 6.2832) - 250.0, uT * 0.55) * 2.6 + w2web(mod(fp.yx * 1.7 + 2.1, 6.2832) - 250.0, uT * 0.38) * 1.3; col += (lampL * vec3(0.8, 1.0, 0.88) + uAmb * 0.12) * min(ca, 1.5) * 0.55 * uCaus * smoothstep(0.05, 0.25, d) * (1.0 - smoothstep(0.7, 1.2, d)) * (1.0 - F) * smoothstep(16.0, 7.0, cd); }',
     '#endif',
     // foam. The lapping line just inside the edge; streaks drawn out along fast water; broken patches where it is churned; the line along walls.
     ' float lap = smoothstep(0.5, 0.56, wk) * (1.0 - smoothstep(0.58, 0.74, wk)) * (1.0 - smoothstep(0.72, 0.92, vK.z)) * (1.0 - uWetAll) * smoothstep(0.3, 0.6, fn + sin(uT * 0.9 + uv.x * 2.0 + uv.y * 1.3) * 0.1) * 0.5;',

@@ -23,7 +23,7 @@
     ao: { on: true, radius: 0.55, strength: 0.85 },
     dof: { on: true, focus: 4, range: 6, amount: 0.35 },
     rays: null, raysStrength: 0.45,
-    ssr: { on: false, strength: 1, water: -99, room: [0.05, 0.045, 0.035] }, // reflections (a page whose materials write their polish into alpha switches this on)
+    ssr: { on: false, strength: 1, water: -99, room: [0.05, 0.045, 0.035], ripple: 0, floor: [0, 1, 0, 0] }, // reflections (a page whose materials write their polish into alpha switches this on)
     paint: 0.65, paintMax: 0.65, grain: 0.035, vignette: 0.32, streak: 0.25,
     grade: { lift: [0.012, 0.008, 0.004], gamma: [1, 1, 1], gain: [1.03, 1.0, 0.95], shadows: [0.02, 0.05, 0.07], highlights: [0.07, 0.04, 0.0], sat: 1.06, contrast: 1.06 },
     ready: false, time: 0,
@@ -91,9 +91,17 @@
     // target's alpha (1 = not at all). Water is flat and level, so its pixels are put on the water's plane (P.ssr.water: a world
     // height; the depth buffer holds the floor under it) and rippled a little; a floor takes its slope from the depth buffer.
     // Half size; a miss reflects the picture's softened edge over one colour (P.ssr.room).
-    M.ssr = sm({ tex: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, camW: { value: new T.Matrix4() }, upV: { value: new T.Vector3() }, wY: { value: 0 }, clock: { value: 0 }, k: { value: 1 }, room: { value: new T.Vector3() } },
-      DEPTH + 'uniform sampler2D tex; uniform vec3 room; uniform mat4 proj, camW; uniform vec2 texel; uniform vec3 upV; uniform float wY, clock, k; varying vec2 vUv;\n' +
-      'void main() { gl_FragColor = vec4(0.0); float rf = 1.0 - texture2D(tex, vUv).a; if (rf < 0.05) return;\n' +
+    M.ssr = sm({ tex: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, camW: { value: new T.Matrix4() }, upV: { value: new T.Vector3() }, wY: { value: 0 }, clock: { value: 0 }, k: { value: 1 }, room: { value: new T.Vector3() }, rip: { value: 0 }, flr: { value: new T.Vector4(0, 1, 0, 0) } },
+      DEPTH + 'uniform sampler2D tex; uniform vec3 room; uniform float rip; uniform vec4 flr; uniform mat4 proj, camW; uniform vec2 texel; uniform vec3 upV; uniform float wY, clock, k; varying vec2 vUv;\n' +
+      // the other half of it: lamplight that has struck the water comes up again and runs over whatever stands above it. A web of bright
+      // lines, brightest just over the surface, nothing where the deck is dry (flr: the deck's plane; rip: how much light there is to throw)
+      'float web(vec2 q, float t) { vec2 i = q; float c = 1.0; for (int n = 0; n < 3; n++) { float s = t * (1.0 - 0.28 * float(n + 1)); i = q + vec2(cos(s - i.x) + sin(s + i.y), sin(s - i.y) + cos(s + i.x)); c += 1.0 / length(vec2(q.x / (sin(i.x + s) * 200.0), q.y / (cos(i.y + s) * 200.0))); } c = 1.17 - pow(c / 3.0, 1.4); return pow(abs(c), 8.0); }\n' +
+      'vec4 ripples() { if (rip < 0.01 || wY < -90.0) return vec4(0.0); vec3 p = viewPos(vUv); if (-p.z > 24.0) return vec4(0.0); vec3 q = (camW * vec4(p, 1.0)).xyz; float h = q.y - wY; if (h < 0.02 || h > 3.2) return vec4(0.0);\n' +
+      ' float wet = wY + (dot(flr.xz, q.xz) + flr.w) / flr.y; if (wet < 0.04) return vec4(0.0);\n' +
+      ' vec3 a = viewPos(vUv + vec2(texel.x * 4.0, 0.0)) - p, a2 = p - viewPos(vUv - vec2(texel.x * 4.0, 0.0)), b = viewPos(vUv + vec2(0.0, texel.y * 4.0)) - p, b2 = p - viewPos(vUv - vec2(0.0, texel.y * 4.0)); vec3 n = normalize(cross(abs(a.z) < abs(a2.z) ? a : a2, abs(b.z) < abs(b2.z) ? b : b2)); if (dot(n, p) > 0.0) n = -n; n = mat3(camW) * n; if (n.y > 0.55) return vec4(0.0); n = floor(n * 6.0 + 0.5) / 6.0;\n' +
+      ' vec2 s = q.xz + n.xz * h * 1.3; float w = web(mod(s * 2.3, 6.2832) - 250.0, clock * 0.9) * 4.0 + web(mod(s.yx * 1.45 + 1.7, 6.2832) - 250.0, clock * 0.62) * 2.2;\n' +
+      ' float k2 = rip * smoothstep(0.04, 0.3, wet) * smoothstep(0.02, 0.12, h) * exp(-h * 0.45) * (0.55 + 0.45 * smoothstep(0.2, -0.6, n.y)) * (1.0 - smoothstep(12.0, 24.0, -p.z)); return vec4(vec3(-min(w, 1.6) * k2), 0.0); }\n' +
+      'void main() { gl_FragColor = vec4(0.0); float rf = 1.0 - texture2D(tex, vUv).a; if (rf < 0.05) { gl_FragColor = ripples(); return; }\n' +
       ' vec3 p = viewPos(vUv), v, n; float water = smoothstep(0.52, 0.6, rf);\n' +
       ' if (water > 0.5) { if (wY < -90.0) return; v = normalize(p); vec3 o = camW[3].xyz, d = mat3(camW) * v; if (d.y > -0.004 || o.y < wY + 0.02) return; float t = (wY - o.y) / d.y; vec3 q = o + d * t; p = v * t; float fd = 1.0 / (1.0 + t * 0.1);\n' +
       '  vec2 w = vec2(sin(q.x * 3.1 + clock * 1.3 + sin(q.z * 2.3 + clock * 0.7) * 1.4), cos(q.z * 3.7 - clock * 1.1 + sin(q.x * 1.9 - clock * 0.5) * 1.4)) * 0.6 + vec2(sin(q.x * 9.0 - q.z * 4.0 + clock * 2.1), cos(q.z * 8.0 + q.x * 5.0 - clock * 1.8)) * 0.25;\n' +
@@ -158,7 +166,10 @@
       '#endif',
       '#ifdef SSR',
       // a small tent over the half-size reflections, so their 4x4 pattern goes and polished wood is not a mirror
-      ' if (underK < 0.5) { vec4 rf = texture2D(refl, vUv) * 0.28; rf += (texture2D(refl, vUv + texel * vec2(3.0, 1.0)) + texture2D(refl, vUv + texel * vec2(-1.0, 3.0)) + texture2D(refl, vUv + texel * vec2(-3.0, -1.0)) + texture2D(refl, vUv + texel * vec2(1.0, -3.0))) * 0.18; c = c * (1.0 - rf.a) + rf.rgb; }',
+      ' if (underK < 0.5) { vec4 rf = vec4(0.0); float lift = 0.0; vec2 to[5]; to[0] = vec2(0.0); to[1] = vec2(3.0, 1.0); to[2] = vec2(-1.0, 3.0); to[3] = vec2(-3.0, -1.0); to[4] = vec2(1.0, -3.0);' +
+      // above nothing: a reflection. Below nothing: how much brighter the light off the water makes what is here; it goes on the full-size
+      // picture, so no colour leaks over an edge, and the two are summed apart, so neither eats the other where they meet
+      '  for (int i = 0; i < 5; i++) { vec4 q = texture2D(refl, vUv + texel * to[i]) * (i == 0 ? 0.28 : 0.18); if (q.a > 0.0) rf += max(q, vec4(0.0)); else lift += max(-q.g, 0.0); } c = c * (1.0 - rf.a) + rf.rgb; c += min(c, vec3(1.0)) * lift; }',
       '#endif',
       '#ifdef DOF',
       ' { float z = -viewPos(vUv).z; float coc = clamp(abs(z - focus) / range, 0.0, 1.0) * dofK; c = mix(c, texture2D(dofT, vUv).rgb, coc); }',
@@ -253,7 +264,7 @@
     }
     // reflections: half size
     var ssrOn = P.ssr.on && P.quality >= 3 && P.under < 0.5;
-    if (ssrOn) { var F = M.ssr.uniforms; F.tex.value = rtScene.texture; F.tDepth.value = D; F.projInv.value.copy(camera.projectionMatrixInverse); F.proj.value.copy(camera.projectionMatrix); F.texel.value.set(1 / sw, 1 / sh); F.camW.value.copy(camera.matrixWorld); F.upV.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); F.wY.value = P.ssr.water; F.clock.value = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) % 1000; F.k.value = P.ssr.strength; F.room.value.fromArray(P.ssr.room); pass(renderer, M.ssr, rtF); }
+    if (ssrOn) { var F = M.ssr.uniforms; F.tex.value = rtScene.texture; F.tDepth.value = D; F.projInv.value.copy(camera.projectionMatrixInverse); F.proj.value.copy(camera.projectionMatrix); F.texel.value.set(1 / sw, 1 / sh); F.camW.value.copy(camera.matrixWorld); F.upV.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); F.wY.value = P.ssr.water; F.clock.value = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) % 1000; F.k.value = P.ssr.strength; F.room.value.fromArray(P.ssr.room); F.rip.value = P.ssr.ripple * P.ssr.strength; F.flr.value.fromArray(P.ssr.floor); pass(renderer, M.ssr, rtF); }
     // depth of field source: the scene at quarter size, blurred. The bright pass reads the same small copy.
     if (dofOn) { M.down.uniforms.tex.value = rtScene.texture; M.down.uniforms.px.value.set(1 / sw, 1 / sh); pass(renderer, M.down, rtD1); }
     if (bloomOn) {
