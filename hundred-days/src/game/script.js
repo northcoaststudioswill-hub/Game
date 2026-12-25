@@ -596,7 +596,7 @@ export const BEATS = [
     short: (S, C) => (C.G.hour < 17.5 ? 'Be at the stools by dusk' : 'Stand with Vesna'), goal: (S, C) => (C.G.hour < 17.5 ? 'Vesna wants you at the stools by dusk. Winding at noon.' : 'There’s a crowd at the stools. Stand with Vesna.'),
     scene: [
       ['vesna', 'Get behind me, courier. …No. All right. Beside me.', '…'],
-      (S, C) => ['-', `There are more people than you’ve ever seen on the plaza after dark, and they’ve stopped talking. The needle is at ${Math.round(C.G.reserveNow() * 100)}${C.turned ? ', and it was higher yesterday' : ''}. `, '…'],
+      (S, C) => ['-', `There are more people than you’ve ever seen on the plaza after dark, and they’ve stopped talking. The needle is at ${Math.round(C.G.reserveNow() * 100)}${C.turned ? ', and it was higher yesterday' : ''}.`, '…'],
       ['ione', 'We only want to see the tap. Just see it. That it’s still running.', '…'],
       ['vesna', 'I believe them. That’s what frightens me. “Nobody pushed.” That’s what he always says about it.'],
       (S, C) => ({ choose: [
