@@ -233,6 +233,23 @@ if (part('page')) {
   }
   ok('six of them come in, say who they are, are beaten, leave something, and nothing extra stops for it', !bad.length, bad);
   ok('nobody has been eaten or let off, so nobody is missing where they live', await p.evaluate((L) => L.every((k) => !(__ets.store.get().led.m || {})[k]), P.ORDER)); // prettier-ignore
+  // upright, on a phone: what they say on their way out leaves room for the name of the page and all three cards
+  await p.setViewportSize({ width: 390, height: 844 });
+  const cutoff = [];
+  for (const k of P.ORDER) {
+    await meet(p, k);
+    await beat1(p);
+    const r = await p.evaluate(() => {
+      adv(30);
+      document.getAnimations().forEach((a) => a.effect.getTiming().iterations !== Infinity && a.finish());
+      const q = document.querySelector('#reward .in'),
+        cut = innerWidth * 0.07;
+      return [document.querySelector('#rw-t').getBoundingClientRect().top - q.getBoundingClientRect().top - cut, innerHeight - Math.max(...[...document.querySelectorAll('#rw .pick')].map((e) => e.getBoundingClientRect().bottom))].map(Math.round); // prettier-ignore
+    });
+    if (Math.min(...r) < 0) cutoff.push([k, ...r]);
+  }
+  ok('and on a phone nothing on that page is cut off', !cutoff.length, cutoff);
+  await p.setViewportSize({ width: 640, height: 360 });
   // the larder has them, and does not say where from
   const text = await p.evaluate(() => {
     const G = __ets;

@@ -1218,7 +1218,7 @@ button.setbar:focus-visible {
 :is(#reward, #doors) > .in.in {
   grid-template: 'h p' auto 's s' auto 'l l' 1fr / minmax(0, 1fr) auto;
   gap: 4px 18px;
-  align-content: center;
+  align-content: safe center;
 }
 :is(#reward, #doors) .in > * {
   zoom: var(--ts, 1);
@@ -1479,6 +1479,10 @@ button.setbar:focus-visible {
   :is(#reward, #doors, #came).panel.panel {
     --cut: 7vw;
     --head: 33vh;
+  }
+  /* somebody is saying something above the cards: there is less to look at, and room for all of it */
+  :is(#reward, #doors).panel.panel:has(.pacesaid:not([hidden])) {
+    --head: 25vh;
   }
   :is(#reward, #doors, #came)::before,
   :is(#reward, #doors, #came)::after,
