@@ -98,7 +98,7 @@ export function registerDevices(G) {
       else if (st === 'down') { const k = Math.min(1, t / 5); y = rise * (1 - k * k * (3 - 2 * k)); wake = 1 - k * .9; if (k >= 1) { st = 'sleep'; y = 0; wake = 0; if (crust) { crustOn = true; crust.o.position.y = pos.y; crust.mv.enabled = true; crust.m.visible = true; G.fx.burst('dust', pos, { scale: 3 }); } } }
       if (!crustOn && cv < 3) { cv += dt; for (const s of slabs) { s.v.y -= 22 * dt; s.q.position.addScaledVector(s.v, dt); s.q.rotation.x += s.v.z * .03 * dt; if (cv >= 3) s.q.visible = false; } }
       object.position.set(pos.x + (y > 0 ? Math.sin(t * .8) * .12 : 0), pos.y + y + (st === 'sleep' ? 0 : Math.sin(G.time.t * 1.7) * .08), pos.z); object.rotation.z = st === 'up' ? Math.sin(t * 1.1) * .02 : 0; object.updateMatrixWorld(true); target.pos.copy(L).applyMatrix4(object.matrixWorld); if (h?.pos) h.pos.copy(target.pos); rp0.copy(rp).applyMatrix4(object.matrixWorld); rel?.moveTo?.(v3().copy(rp).applyMatrix4(object.matrixWorld));
-      breath -= dt; if (rel && !G.game.stats.relics[relic] && (st === 'up' || st === 'top') && breath <= 0) { breath = .55; G.fx.burst('bubbles', v3(0, -1.4, -11.4).applyMatrix4(object.matrixWorld), { count: 7, scale: 1.4 }); }   // it breathes out: follow the bubbles down to the jaw
+      breath -= dt; if (rel && !G.game.stats.relics[relic] && (st === 'up' || st === 'top') && breath <= 0) { breath = .55; G.fx.burst('bubbles', v3(0, -1.4, -11.4).applyMatrix4(object.matrixWorld), { n: 8 }); }   // it breathes out: follow the bubbles down to the jaw
     }, frame() { own?.set?.({ wake, t: G.time.t }); for (const q of eyes) { q.e.material.emissiveIntensity = wake * 1.6; q.lid.rotation.z = -q.s * wake * 1.5; q.lid.visible = wake < .97; } } };
   };
 }

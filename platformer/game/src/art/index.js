@@ -6,7 +6,6 @@ import { MOODS, HOME } from './moods.js';
 import { createSky } from './sky.js';
 import { createPost } from './post.js';
 import { prop, PROPS } from './props.js';
-const kelpSway = [14, 17, 20, 23, 24, 28, 30, 36].map(h => +(1.1 / h).toFixed(3));   // the heights levels use
 import { createDress } from './dress.js';
 
 export default function create(G) {
@@ -90,7 +89,7 @@ export default function create(G) {
         post.render(G.scene, cam);
       }
       art.info = post.info && Q() !== 'low' ? post.info : { calls: r.info.render.calls, triangles: r.info.render.triangles };
-      if (!G.TEST) { adapt(lastReal ? (performance.now() - lastReal) / 1000 : 1 / 60); lastReal = performance.now(); if (G.booted) { if (warm === undefined) warm = prewarm(); warmStep(1); } }
+      if (!G.TEST) { adapt(lastReal ? (performance.now() - lastReal) / 1000 : 1 / 60); lastReal = performance.now(); if (G.booted) { if (warm === undefined) art.prewarm(); art.warmStep(); } }
     },
   };
   // Drop resolution when the machine cannot keep up, climb back when it can. If two drops in a row do not make frames
@@ -103,16 +102,28 @@ export default function create(G) {
     if (A.slow > 1 && scale > .56) { A.before = A.ema; scale = Math.max(.55, scale * (A.ema > 1 / 32 ? .72 : .85)); A.slow = 0; A.settle = 1; art.resize(W, H); }
     else if (A.fast > 20 && scale < 1) { scale = Math.min(1, scale * 1.12); A.fast = 0; A.settle = 1; art.resize(W, H); }
   }
-  // Compile every material variant while the title is on screen, one small batch per frame, so nothing hitches on first sight.
-  let warm, lastReal = 0;
-  function prewarm() {
-    const box = new THREE.BoxGeometry(.01, .01, .01), D = THREE.DoubleSide, items = [], one = (m, inst) => { const o = inst ? new THREE.InstancedMesh(box, m, 1) : new THREE.Mesh(box, m); o.receiveShadow = true; o.castShadow = true; o.frustumCulled = false; items.push(o); };
-    for (const n of ['sand', 'rock', 'coral_a', 'coral_b', 'coral_c', 'wood', 'wood_dark', 'metal_rust', 'brass', 'stone', 'stone_trim', 'kelp', 'rope', 'shell', 'bone']) one(material(n));
-    for (const [n, o] of dress.variants()) one(material(n, o), true); one(material('shell', { side: D })); one(material('stone'), true); one(material('stone_trim'), true); one(material('metal_rust'), true); for (const o of kelpSway) one(material('kelp', { sway: o, side: D }), true); for (const o of dress.warmList()) items.push(o);
-    return items;
-  }
-  function warmStep(n = 1) { if (!warm) return false; const s = new THREE.Group(); for (let i = 0; i < n && warm.length; i++) s.add(warm.pop()); if (!s.children.length) { warm = null; return false; } const rt = r.getRenderTarget(), tm = r.toneMapping; if (Q() !== 'low') { r.setRenderTarget(post.target); r.toneMapping = THREE.NoToneMapping; } try { (r.extensions.has('KHR_parallel_shader_compile') ? r.compileAsync(s, G.camera, G.scene) : r.compile(s, G.camera, G.scene)); } catch (e) { console.warn('prewarm', e); } r.setRenderTarget(rt); r.toneMapping = tm; return true; }
-  Object.assign(art, { adapt, prewarm() { warm = prewarm(); return warm.length; }, warmStep }); Object.defineProperty(art, 'scale', { get: () => scale });
+  // ---- shader compiling, never in one block
+  let warm, lastReal = 0, warming = false; const tick = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => res(); c.port2.postMessage(0); }), parallel = r.extensions.has('KHR_parallel_shader_compile');
+  // one object per distinct material use found under `root`
+  function jobsIn(root) { const seen = new Map(); root.traverse(o => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : ''); if (!seen.has(k)) { const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : o.isPoints ? new THREE.Points(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.instanceColor) c.instanceColor = o.instanceColor; c.receiveShadow = o.receiveShadow; seen.set(k, c); } } }); return [...seen.values()]; }
+  function start(o, target) { const rt = r.getRenderTarget(), tm = r.toneMapping; if (target !== undefined) { r.setRenderTarget(target); r.toneMapping = THREE.NoToneMapping; } else if (Q() !== 'low') { r.setRenderTarget(post.target); r.toneMapping = THREE.NoToneMapping; } try { r.compile(o, G.camera, G.scene); } catch (e) { console.warn('compile', e); } r.setRenderTarget(rt); r.toneMapping = tm; }
+  // wait until the driver has linked everything; without the parallel extension each link is forced alone, with the page free in between
+  const done = new WeakSet(), gl = r.getContext();
+  async function linked(limit = 15000, progress) { const t0 = performance.now(); let left = r.info.programs.filter(p => !done.has(p)); const all = left.length || 1; while (left.length && performance.now() - t0 < limit) { if (parallel) { left = left.filter(p => !(p.isReady() && done.add(p))); await new Promise(res => setTimeout(res, 12)); } else { const p = left.pop(); gl.getProgramParameter(p.program, gl.LINK_STATUS); done.add(p); await tick(); } progress?.(1 - left.length / all); } }
+  Object.assign(art, {
+    adapt,
+    // resolves when everything in the current scene can be drawn without compiling. progress(0..1) is optional
+    async compile(progress) {
+      const jobs = jobsIn(G.scene); let t = performance.now(); G.scene.updateMatrixWorld(true);
+      for (let i = 0; i < jobs.length; i++) { start(jobs[i]); if (performance.now() - t > 10) { progress?.(.4 * i / jobs.length); await tick(); t = performance.now(); } }
+      if (Q() !== 'low') for (const [m, target] of post.passes()) { start(m, target); await tick(); }
+      await linked(15000, p => progress?.(.4 + .6 * p));
+    },
+    // variants other levels will need, one at a time, only when the driver is idle
+    prewarm() { const b = new THREE.BoxGeometry(.01, .01, .01), D = THREE.DoubleSide; warm = [new THREE.Mesh(b, material('shell', { side: D })), new THREE.InstancedMesh(b, material('stone'), 1), new THREE.Mesh(b, material('brass')), ...dress.warmList()]; return warm.length; },
+    warmStep() { if (!warm?.length || warming) return !!warm?.length; warming = true; const o = warm.pop(); start(o); linked(8000).then(() => { warming = false; }); return true; },
+  });
+  Object.defineProperty(art, 'scale', { get: () => scale });
   G.events.on('ring', e => { if (M.dark) art.light(e.pos.clone(), 15 + (e.power || 1) * 7 + Math.min(8, e.chain || 0), 5 + Math.min(4, (e.chain || 0) * .5), e.kind === 'air' ? '#7fd8ff' : '#ffdca0', .9); art.pulse(e.pos, e.radius || 3, (e.power || 1) * (e.kind === 'slam' ? 1.15 : 1)); });
   G.events.on('ending', e => art.ending(e?.pos));
   G.events.on('flood', () => { swell = { t: 0 }; art.pulse(G.player.pos, 20, 1.4, 110); });

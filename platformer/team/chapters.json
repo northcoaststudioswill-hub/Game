@@ -104,6 +104,20 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Camera on the cliff climb went from rock filling the view in 24% of frames to none. Next: haptics and an endless bonus climb"
+  },
+  {
+   "when": "22:14",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "The wordless prologue and epilogue are in. Next: a title beach that fills up as you progress, and a critic pass over the whole game"
+  },
+  {
+   "when": "22:16",
+   "who": "Knox",
+   "ok": true,
+   "verdict": "Passed on re-audit.",
+   "text": "The Leader re-ran the fight test: mashing went from winning in 2 seconds to taking about 50, reading the wind-ups wins in about 11 without a hit. Told to soften it, because it now overshoots for children"
   }
  ],
  "gallery": [
@@ -170,6 +184,10 @@
   {
    "img": "Pip-prologue-strip.png",
    "text": "The wordless prologue: the day the sea fell up"
+  },
+  {
+   "img": "Knox-clench.png",
+   "text": "The fix for mashing: shells clench and bristle when you hit them closed"
   }
  ],
  "cover": "Leader-cover.png"

@@ -31,6 +31,7 @@ export default function create(G) {
       const drawY = p.pos.y + (p.visualOffset || 0);
       if (st === 'title') { orbit += real * .07; yaw = wrap((G.game.level?.spawn?.yaw ?? Math.PI) + Math.sin(orbit) * .5); pitch = .16; }
       const B = G.combat?.boss, boss = B?.base && st === 'playing' && !['sleep', 'dead', 'done', 'gone'].includes(B.state) ? B : null;
+      const guide = G.peal?.active ? G.peal.look : null;
       // ---- turning
       const I = G.input, man = Math.abs(I.look.x) + Math.abs(I.look.y) > 1e-4, ctl = st === 'playing' || st === 'dead' || st === 'clear';
       if (man && ctl) { yaw = wrap(yaw - I.look.x); pk += I.look.y; idle = 0; } else idle += real;
@@ -38,6 +39,9 @@ export default function create(G) {
       if (man) recen = 0; if (recen > 0) { recen -= real; yaw = wrap(yaw + wrap(p.yaw - yaw) * e(11)); }
       zone = null; for (const z of G.game.level?.cameraZones || []) if (z.min && p.pos.x > z.min.x && p.pos.x < z.max.x && p.pos.y > z.min.y && p.pos.y < z.max.y && p.pos.z > z.min.z && p.pos.z < z.max.z) { zone = z; break; }
       if (zone?.yaw != null) { if (idle > 1) yaw = wrap(yaw + wrap(zone.yaw - yaw) * e(1.6)); }
+      else if (guide) {                                       // The Peal: keep turning towards the next two pieces of the climb
+        const gx = guide.x - p.pos.x, gz = guide.z - p.pos.z, gd = Math.hypot(gx, gz); if (idle > .8 && gd > 1.5 && ctl) { const er = wrap(Math.atan2(gx, gz) - yaw); yaw = wrap(yaw + clamp(er * 2.4, -1.9, 1.9) * clamp((gd - 1.5) / 3, 0, 1) * (p.state === 'zip' ? .3 : 1) * real); }
+      }
       else if (boss) {                                        // boss fight: keep the big one in the picture, Tolly in front of it
         const bx = boss.base.x - p.pos.x, bz = boss.base.z - p.pos.z, bd = Math.hypot(bx, bz); if (idle > .8 && bd > 6) { const er = wrap(Math.atan2(bx, bz) - yaw); yaw = wrap(yaw + clamp(er * 2.6, -2, 2) * clamp((idle - .8) * 2, 0, 1) * clamp((bd - 6) / 5, 0, 1) * (p.state === 'zip' ? 0 : 1) * real); }
       }
@@ -50,7 +54,7 @@ export default function create(G) {
       if (under) baseY = drawY; else if (drawY < baseY - .4) baseY = drawY + .4; else if (drawY > baseY + 3) baseY = drawY - 3;
       lookY += (baseY - lookY) * e(!under && p.vel.y < -8 ? 14 : 7);
       const high = clamp((drawY - lookY - 1.6) / 4, 0, 1), rising = p.vel.y > 6 && !p.grounded, falling = p.vel.y < -12 && !p.grounded;
-      const want = (zone?.pitch ?? PITCH) + (falling ? .18 + clamp((-p.vel.y - 18) / 13, 0, 1) * .34 : 0) - (rising ? .1 + high * .16 : 0);
+      const want = (zone?.pitch ?? (guide ? .06 : PITCH)) + (falling ? .18 + clamp((-p.vel.y - 18) / 13, 0, 1) * .34 : 0) - (rising ? .1 + high * .16 : 0);
       if (idle > 2.2) pk *= Math.exp(-1.1 * real * Math.min(1, sp / 6)); pk = clamp(pk, -.95 - PITCH + .3, 1.2 - PITCH);
       if (st !== 'title') pitch += (clamp(want + pk, -.65, 1.25) - pitch) * e(man ? 30 : 3.2);
       // ---- where to look
@@ -60,7 +64,7 @@ export default function create(G) {
       lead.lerp(tmp, e(2.6)); look.x += (p.pos.x - look.x) * e(p.state === 'zip' ? 16 : 24); look.z += (p.pos.z - look.z) * e(p.state === 'zip' ? 16 : 24);
       camLook.set(look.x + lead.x, lookY + EYE + (drawY - lookY) * .32, look.z + lead.z);
       // ---- arm, shortened by walls
-      const base = ((zone?.dist ?? cam.baseDist) + (boss ? 1.5 : 0)) * (st === 'title' ? .8 : 1) * (1 + clamp((sp - 11) / 40, 0, .15) + (swim ? .15 : 0)) * (pitch < 0 ? 1 + pitch * .55 : 1); dist += (base - dist) * e(3);
+      const base = ((zone?.dist ?? cam.baseDist + (guide ? 2 : 0)) + (boss ? 1.5 : 0)) * (st === 'title' ? .8 : 1) * (1 + clamp((sp - 11) / 40, 0, .15) + (swim ? .15 : 0)) * (pitch < 0 ? 1 + pitch * .55 : 1); dist += (base - dist) * e(3);
       org.set(p.pos.x, drawY + 1.05, p.pos.z);
       // A dune or step behind us: climb over it instead of zooming into Tolly's back.
       let wantLift = 0, turn = 0; if (st !== 'title') {
@@ -96,7 +100,7 @@ export default function create(G) {
       fovKick *= Math.exp(-7 * real); const portrait = G.camera.aspect < 1 ? 14 : 0, wantF = (zone?.fov ?? 62) + portrait + clamp((sp - 10) * .7, 0, 7); fov += (wantF - fov) * e(4); const f = fov + fovKick; if (Math.abs(f - c.fov) > .01) { c.fov = f; c.updateProjectionMatrix(); }
       c.updateMatrixWorld();
       // A cliff filling one side of the picture pushes the camera to the open side; `open` keeps it there while the path hugs the cliff.
-      if (ctl && fw === 0 && zone?.yaw == null && !boss) {
+      if (ctl && fw === 0 && zone?.yaw == null && !boss && !guide) {
         let l = 0, r = 0; for (const [x, w] of VIEW) for (const y of [-.15, .45]) { hd.set(x, y, .5).unproject(c).sub(c.position).normalize(); const g = G.physics.raycast(c.position, hd, dist * 1.05, skip); if (g) { const k = w * clamp(1.6 - g.distance / dist * 1.4, 0, 1); if (x < 0) l += k; else r += k; } }
         press += (clamp(l - r, -1, 1) - press) * e(8); const go = Math.abs(press) > .08 ? press : 0; open = go ? clamp(open + go * 2.2 * real, -1.05, 1.05) : open * Math.exp(-.7 * real);
         if (idle > .7 && go && swing <= 0) yaw = wrap(yaw + go * 1.7 * real * clamp((idle - .7) * 2, 0, 1));

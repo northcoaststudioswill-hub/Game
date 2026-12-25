@@ -3,13 +3,89 @@
 <head>
 <meta charset="utf-8">
 <title>Skytide</title>
-<meta name="claude:search" content="Skytide is a 3D action platformer played in the browser. You are Tolly, a small kid under a big brass bell, throwing a clapper on a rope and ringing your way across a dry seabed while the ocean hangs overhead as the sky. Three worlds and a boss, with keyboard, gamepad and touch controls.">
+<meta name="claude:search" content="Skytide is a 3D action platformer played in the browser. You are Tolly, a small kid under a big brass bell, throwing a clapper on a rope and ringing your way across a dry seabed while the ocean hangs overhead as the sky. Four worlds and a boss, with keyboard, gamepad and touch controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="./src/ui/ui.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#0d3b3a;touch-action:none;overscroll-behavior:none}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0d3b3a;touch-action:none;overscroll-behavior:none}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* first paint: the sea lies on the ground and lifts as the game arrives (Echo) */
+#boot{position:fixed;inset:0;z-index:50;overflow:hidden;background:linear-gradient(#8fd6c4 0,#f3cfa6 46%,#e79a86 72%,#c9708c);transition:opacity .7s;font:600 17px/1.4 system-ui,sans-serif;color:#06302f;text-align:center}#boot.out{opacity:0;pointer-events:none}
+#boot .sea{position:absolute;left:-10%;right:-10%;top:0;height:104%;background:linear-gradient(#0d4a48,#178377 55%,#36b39d);transition:transform .9s cubic-bezier(.3,.1,.3,1);will-change:transform}#boot .bob{position:absolute;inset:0;animation:bb 3.4s ease-in-out infinite alternate;will-change:transform}@keyframes bb{from{transform:translateY(-7px)}to{transform:translateY(7px)}}#boot .bell{position:absolute;left:50%;bottom:calc(max(7vh,28px) + 34px);width:44px;margin-left:-22px;transform-origin:50% 0;animation:bs 1.1s ease-in-out infinite alternate;will-change:transform}@keyframes bs{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}#boot .sea svg{position:absolute;left:0;top:99.4%;width:200%;height:44px;fill:#36b39d;animation:bw 5s linear infinite;will-change:transform}@keyframes bw{to{transform:translateX(-25%)}}
+#boot .logo{position:absolute;left:50%;top:40%;width:min(74vw,680px);transform:translate(-50%,-50%);overflow:visible}#boot p{position:absolute;left:0;right:0;bottom:max(7vh,28px);margin:0}#boot button{font:inherit;border:0;border-radius:99px;padding:.5em 1.2em;margin-top:.7em;background:#06302f;color:#f2fff8}
+@media (prefers-reduced-motion:reduce){#boot .sea svg,#boot .bob,#boot .bell{animation:none}}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh.js"}}</script>
 </head>
 <body>
+<div id="boot"><div class="bob"><div class="sea"><svg viewBox="0 0 2400 44" preserveAspectRatio="none"><path d="M0 0H2400V14q-75 30-150 0t-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0-150 0V0z"/></svg></div></div>
+<svg class="logo" viewBox="-60 -900 3785 1330" role="img" aria-label="Skytide"><path fill="#f2fff8" stroke="#06302f" stroke-width="88" stroke-linejoin="round" paint-order="stroke" d="M340 3Q284 3 228 -8Q171 -20 124 -42Q76 -65 47 -98Q18 -130 18 -173Q18 -228 53 -261Q88 -294 135 -292Q172 -291 209 -276Q246 -262 284 -248Q323 -234 362 -234Q401 -234 416 -244Q431 -254 431 -271Q431 -291 410 -304Q389 -317 357 -324L308 -336Q232 -354 172 -376Q112 -399 78 -436Q43 -474 43 -537Q43 -606 81 -650Q119 -693 184 -713Q249 -733 329 -733Q411 -733 473 -716Q535 -699 570 -667Q604 -635 604 -589Q604 -540 578 -512Q551 -485 507 -485Q478 -485 446 -495Q415 -505 380 -514Q346 -524 307 -524Q272 -524 254 -514Q236 -503 236 -486Q236 -465 260 -455Q284 -445 339 -431L395 -418Q464 -401 516 -377Q568 -353 597 -314Q626 -275 626 -212Q626 -136 590 -88Q554 -41 490 -19Q426 3 340 3ZM767 0Q723 0 697 -26Q671 -53 671 -92V-671Q671 -713 696 -742Q722 -771 769 -771Q815 -771 838 -742Q862 -713 862 -670V-367L865 -366Q870 -408 891 -444Q912 -479 950 -501Q988 -523 1043 -523Q1117 -523 1162 -482Q1207 -441 1207 -370Q1207 -321 1188 -292Q1168 -264 1135 -253Q1102 -242 1062 -243V-226Q1151 -226 1188 -190Q1226 -155 1226 -101Q1226 -51 1196 -24Q1166 3 1124 2Q1078 1 1048 -25Q1018 -51 998 -95L955 -186Q942 -213 922 -225Q901 -237 862 -234V-92Q862 -53 836 -26Q811 0 767 0ZM883 -302Q883 -288 898 -282Q912 -275 958 -275Q1003 -275 1018 -281Q1033 -287 1033 -302Q1033 -316 1018 -323Q1003 -330 959 -330Q912 -330 898 -323Q883 -316 883 -302ZM1461 206Q1394 206 1352 184Q1309 162 1285 126Q1265 95 1262 61Q1260 27 1275 -2Q1290 -32 1320 -48Q1351 -65 1382 -62Q1413 -58 1439 -38Q1465 -19 1479 12Q1494 45 1510 60Q1525 76 1550 67Q1574 59 1568 23Q1561 -13 1541 -62H1504Q1461 -62 1418 -93Q1375 -124 1346 -191L1264 -381Q1245 -426 1260 -464Q1276 -502 1317 -519Q1355 -536 1392 -521Q1429 -506 1450 -457L1526 -280Q1545 -237 1568 -218Q1590 -199 1615 -212Q1637 -224 1639 -246Q1641 -267 1618 -298Q1608 -312 1594 -329Q1581 -346 1570 -368Q1560 -391 1560 -419Q1560 -466 1592 -496Q1624 -527 1676 -527Q1723 -527 1752 -497Q1780 -467 1780 -419Q1780 -385 1772 -344Q1764 -303 1754 -268L1682 -5Q1666 54 1640 102Q1614 150 1571 178Q1528 206 1461 206ZM2111 3Q2058 3 2016 -21Q1973 -45 1949 -90Q1925 -134 1925 -194V-370L1888 -365Q1858 -361 1835 -386Q1812 -411 1812 -449Q1812 -487 1835 -512Q1858 -536 1888 -532L1925 -527L1924 -595Q1923 -635 1947 -658Q1971 -682 2017 -682Q2063 -682 2088 -658Q2113 -635 2111 -595L2109 -527L2162 -534Q2216 -542 2244 -514Q2272 -487 2272 -449Q2272 -411 2244 -384Q2217 -356 2165 -363L2109 -370V-221Q2109 -208 2118 -198Q2127 -187 2140 -191Q2155 -195 2172 -208Q2188 -221 2214 -221Q2253 -221 2274 -193Q2295 -165 2295 -124Q2295 -92 2272 -62Q2250 -33 2209 -15Q2168 3 2111 3ZM2336 -639Q2336 -682 2362 -708Q2389 -735 2436 -735Q2486 -735 2510 -709Q2535 -683 2535 -640Q2535 -598 2510 -572Q2486 -547 2436 -547Q2387 -547 2362 -572Q2336 -598 2336 -639ZM2436 0Q2389 0 2366 -26Q2343 -52 2343 -91V-433Q2343 -476 2366 -501Q2389 -526 2436 -526Q2483 -526 2506 -501Q2530 -476 2530 -435V-91Q2530 -52 2506 -26Q2481 0 2436 0ZM2763 0Q2581 0 2581 -268Q2581 -384 2626 -454Q2671 -523 2761 -523Q2810 -523 2840 -503Q2871 -483 2888 -448Q2906 -414 2914 -369L2917 -370V-673Q2917 -714 2942 -742Q2966 -771 3013 -771Q3059 -771 3082 -742Q3104 -714 3104 -671V-221Q3104 -187 3110 -158Q3115 -130 3118 -102Q3121 -64 3102 -36Q3084 -9 3037 -1Q2976 9 2946 -22Q2917 -53 2917 -114V-151H2898Q2898 -78 2862 -39Q2825 0 2763 0ZM2748 -277Q2748 -246 2767 -231Q2786 -216 2835 -216Q2885 -216 2904 -231Q2923 -246 2923 -277Q2923 -309 2904 -324Q2886 -338 2836 -338Q2786 -338 2767 -324Q2748 -309 2748 -277ZM3162 -260Q3162 -339 3194 -399Q3225 -459 3284 -493Q3342 -527 3423 -527Q3486 -527 3536 -504Q3587 -481 3616 -442Q3645 -404 3645 -358Q3645 -310 3617 -290Q3589 -270 3534 -270H3324Q3324 -244 3344 -227Q3365 -210 3414 -210Q3439 -210 3460 -215Q3482 -220 3504 -224Q3527 -229 3555 -229Q3595 -229 3621 -200Q3647 -172 3647 -122Q3647 -63 3586 -30Q3526 3 3428 3Q3359 3 3298 -24Q3238 -51 3200 -110Q3162 -168 3162 -260ZM3486 -303Q3501 -303 3496 -317Q3492 -331 3472 -346Q3452 -361 3414 -361Q3370 -361 3348 -342Q3327 -323 3327 -303Z"/></svg><svg class="bell" viewBox="0 0 36 40"><path fill="#f2b632" stroke="#06302f" stroke-width="2.4" stroke-linejoin="round" d="M18 1.500a3.6 3.6 0 0 0-3.3 5C9.2 8.2 7.4 13 7.2 19c-.2 6-1.4 9-4.4 11.6-1.7 1.5-.8 3.9 1.6 3.900h27.200c2.4 0 3.3-2.4 1.6-3.9-3-2.6-4.2-5.6-4.4-11.6-.2-6-2-10.8-7.5-12.500a3.6 3.6 0 0 0-3.3-5z"/><circle cx="18" cy="36.5" r="3" fill="#ff3b2f" stroke="#06302f" stroke-width="1.6"/></svg><p>Lifting the sea <span>0%</span></p></div>
+<script>
+// Honest progress: bytes of code that have really arrived (60%), then the game's own boot:progress steps (world, shaders), and 100% only when a real frame has been drawn.
+// All movement is CSS transforms, which keep running while the page is busy.
+(function () {
+  var el = document.getElementById('boot'), sea = el.querySelector('.sea'), t = el.querySelector('p'), best = 0, got = 0, step = 0, bytes = 0, files = 0, TOTAL = 3080000, FILES = 57, over = false;
+  function mix() { p(.6 * got + .4 * step); }
+  function p(v) { if (over || v <= best) return; best = v; sea.style.transform = 'translateY(' + -72 * v + '%)'; t.innerHTML = 'Lifting the sea <span>' + Math.round(v * 100) + '%</span>'; }
+  function fail(m) { if (over) return; over = true; el.querySelector('.bell').remove(); t.innerHTML = m + '<br><button>Try again</button>'; t.querySelector('button').onclick = function () { location.reload(); }; }
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (/\.(js|css)(\?|$)/.test(e.name)) { files++; bytes += e.decodedBodySize || 0; } }); got = Math.max(got, Math.min(1, bytes ? bytes / TOTAL : files / FILES)); mix(); }).observe({ type: 'resource', buffered: true }); } catch (e) { }
+  window.__boot = { step: function (v) { got = 1; step = Math.max(step, Math.min(.98, (v - .3) / .65)); mix(); }, fail: fail, done: function () { p(1); over = true; clearInterval(iv); setTimeout(function () { el.className = 'out'; }, 250); setTimeout(function () { el.remove(); }, 1100); } };
+  var c = document.createElement('canvas'); if (!c.getContext('webgl2')) fail('Skytide needs WebGL 2, and this browser does not offer it.');
+  addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') fail('The download stopped before it was finished.'); }, true);
+  var iv = setInterval(function () { if (window.G && G.errors && G.errors.some(function (x) { return /^boot failed/.test(x); })) fail('Something went wrong while starting.'); }, 1000);
+})();
+</script>
+<link rel="stylesheet" href="./src/ui/ui.css">
+<link rel="modulepreload" href="./vendor/three.core.js">
+<link rel="modulepreload" href="./vendor/three.module.js">
+<link rel="modulepreload" href="./vendor/three-mesh-bvh.js">
+<link rel="modulepreload" href="./src/art/cathedral.js">
+<link rel="modulepreload" href="./src/art/dress.js">
+<link rel="modulepreload" href="./src/art/index.js">
+<link rel="modulepreload" href="./src/art/materials.js">
+<link rel="modulepreload" href="./src/art/moods.js">
+<link rel="modulepreload" href="./src/art/post.js">
+<link rel="modulepreload" href="./src/art/props.js">
+<link rel="modulepreload" href="./src/art/shared.js">
+<link rel="modulepreload" href="./src/art/sky.js">
+<link rel="modulepreload" href="./src/audio/index.js">
+<link rel="modulepreload" href="./src/audio/instruments.js">
+<link rel="modulepreload" href="./src/audio/score.js">
+<link rel="modulepreload" href="./src/audio/stems.js">
+<link rel="modulepreload" href="./src/chars/angler.js">
+<link rel="modulepreload" href="./src/chars/build.js">
+<link rel="modulepreload" href="./src/chars/creatures.js">
+<link rel="modulepreload" href="./src/chars/devices.js">
+<link rel="modulepreload" href="./src/chars/fx.js">
+<link rel="modulepreload" href="./src/chars/ghost.js">
+<link rel="modulepreload" href="./src/chars/gong.js">
+<link rel="modulepreload" href="./src/chars/hermit.js">
+<link rel="modulepreload" href="./src/chars/index.js">
+<link rel="modulepreload" href="./src/chars/life.js">
+<link rel="modulepreload" href="./src/chars/story.js">
+<link rel="modulepreload" href="./src/chars/tolly.js">
+<link rel="modulepreload" href="./src/combat/boss.js">
+<link rel="modulepreload" href="./src/combat/enemies.js">
+<link rel="modulepreload" href="./src/combat/finale.js">
+<link rel="modulepreload" href="./src/combat/flood.js">
+<link rel="modulepreload" href="./src/combat/hazards.js">
+<link rel="modulepreload" href="./src/combat/index.js">
+<link rel="modulepreload" href="./src/core/events.js">
+<link rel="modulepreload" href="./src/core/game.js">
+<link rel="modulepreload" href="./src/core/save.js">
+<link rel="modulepreload" href="./src/core/targets.js">
+<link rel="modulepreload" href="./src/player/camera.js">
+<link rel="modulepreload" href="./src/player/cinema.js">
+<link rel="modulepreload" href="./src/player/ghost.js">
+<link rel="modulepreload" href="./src/player/haptics.js">
+<link rel="modulepreload" href="./src/player/input.js">
+<link rel="modulepreload" href="./src/player/metrics.js">
+<link rel="modulepreload" href="./src/player/physics.js">
+<link rel="modulepreload" href="./src/player/player.js">
+<link rel="modulepreload" href="./src/ui/icons.js">
+<link rel="modulepreload" href="./src/ui/index.js">
+<link rel="modulepreload" href="./src/ui/touch.js">
+<link rel="modulepreload" href="./src/world/devices.js">
+<link rel="modulepreload" href="./src/world/index.js">
+<link rel="modulepreload" href="./src/world/kit.js">
+<link rel="modulepreload" href="./src/world/peal-gen.js">
+<link rel="modulepreload" href="./src/world/props.js">
 <canvas id="view"></canvas>
 <div id="ui"></div>
 <script type="module" src="./src/main.js"></script>

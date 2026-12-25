@@ -36,16 +36,21 @@ const MODULES = [
   ['audio', () => import('./audio/index.js')], ['ui', () => import('./ui/index.js')],
 ];
 async function boot() {
+  const breathe = () => new Promise(r => setTimeout(r, 0)), tell = (p, what) => { G.events.emit('boot:progress', { p, what }); const el = document.getElementById('bootbar'); if (el) el.style.transform = `scaleX(${p})`; return breathe(); };
+  let n = 0;
   for (const [key, load] of MODULES) {
+    await tell(.05 + .25 * n++ / MODULES.length, key);
     const mod = await load();
     const sys = await mod.default(G); sys.name = key; G[key] = sys; G.systems.push(sys);
   }
   G.game = createGame(G);
   for (const s of G.systems) s.ready?.();
   resize(); addEventListener('resize', resize);
+  await tell(.35, 'world');
   const direct = q.get('level');
   if (direct) await G.game.startLevel(direct);
   else { await G.game.startLevel('mesas', { keepState: true }); G.game.setState('title'); }
+  await tell(.95, 'ready');
   G.booted = true; G.events.emit('boot', {});
   if (!TEST) requestAnimationFrame(frame);
 }
@@ -76,6 +81,7 @@ let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+  if (G.loading) return;   // a level is being prepared behind the wipe; do not draw half-built scenes
   try { advance(dt); G.art.render(dt); } catch (e) { console.error(e); }
 }
 // Test hooks: ?test=1 stops the automatic loop; drive with G.test.run(seconds, inputOverrides) then G.test.draw()

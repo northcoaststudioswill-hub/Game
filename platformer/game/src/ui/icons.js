@@ -6,5 +6,5 @@ export const ICON = {
   slam: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v16M12 14l8 8 8-8M4 33c3-4 6-6 8-6M36 33c-3-4-6-6-8-6M14 34h12"/></svg>',
   stick: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="14" r="7" fill="currentColor" stroke="none"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#f2fff8"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg>',
-  wave: '<svg viewBox="0 0 1200 60" preserveAspectRatio="none" fill="currentColor"><path d="M0 0h1200v26c-50 26-100 26-150 0s-100-26-150 0-100 26-150 0-100-26-150 0-100 26-150 0-100-26-150 0-100 26-150 0S100 0 50 13C30 18 15 24 0 26z"/></svg>',
+  wave: '<svg viewBox="0 0 1200 60" preserveAspectRatio="none" fill="currentColor"><path d="M0 0H1200V20q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0V0z"/></svg>',
 };

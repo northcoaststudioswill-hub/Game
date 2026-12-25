@@ -24,6 +24,7 @@ export function createPost(r, quality) {
   let rt, mips = [], ready = false;
   const draw = (m, target) => { mesh.material = m; r.setRenderTarget(target); r.render(mesh, cam); };
   return {
+    passes() { return [[down, mips[0]], [up, mips[0]], [comp, null]].map(([m, t]) => [Object.assign(new THREE.Mesh(tri, m), { frustumCulled: false }), t]); },
     cu, get target() { return rt; },
     resize(w, h, samples) {
       rt?.dispose(); mips.forEach(m => m.dispose()); mips = [];

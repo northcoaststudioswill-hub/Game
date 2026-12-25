@@ -2,6 +2,7 @@
 // Collision model: the body capsule floats a step above the feet (so steps and seams never catch) and the feet are placed by ground rays.
 import * as THREE from 'three';
 import { createGhost } from './ghost.js';
+import { createHaptics } from './haptics.js';
 import { TUNE as T, METRICS, gravity, launchSpeed } from './metrics.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), DOWN = V(0, -1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
@@ -15,6 +16,7 @@ export default function create(G) {
     slamFrom = 0, slamKeep = V(), stepAcc = 0, throwCd = 0, lastRung = null, lastRungT = 0, safeT = 0, cine = false, swim = false, surface = 'sand', skidDir = V(), aimT = 0, landT = 0, flew = 0, holding = false, heldFor = 0;
   let long = 0, slowed = false; const safe = [], C = { state: 'home', pos: V(), target: null, vel: V() };
 
+  G.haptics = createHaptics(G);
   const P = {
     pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, grounded: false, groundNormal: V(0, 1, 0), groundMover: null, state: 'idle', stateTime: 0,
     chain: 0, health: 4, maxHealth: 4, clapper: C, aimTarget: null, metrics: METRICS, tune: T, invulnerable: false,
@@ -24,7 +26,10 @@ export default function create(G) {
       if (keepH) { P.vel.x += v.x; P.vel.z += v.z; } else { P.vel.x = v.x; P.vel.z = v.z; }
       P.vel.y = v.y; leaveGround(); sure = 1; if (refund) { airJumps = 1; airThrows = 1; } if (C.state !== 'home') C.state = 'back'; set(state);
     },
-    hurt({ damage = 1, from = null, knock = 8 } = {}) {
+    hurt({ damage = 1, from = null, knock = 8, force = false } = {}) {
+      if (force) {                                           // a sting: costs a hit but never spoils the launch you just earned
+        if (cine || G.game.state !== 'playing' || P.state === 'dead') return false; P.health = Math.max(0, P.health - damage); invuln = Math.max(invuln, .5); G.cam?.shake?.(.35, .2); G.events.emit('player:hurt', { health: P.health, damage, from, sting: true }); if (P.health <= 0) { set('dead'); G.game.die('hurt'); } return true;
+      }
       if (invuln > 0 || cine || G.game.state !== 'playing' || P.state === 'dead') return false;
       if (P.state === 'zip' && zipGo) return false;          // committed to a ring: attack wins
       P.health = Math.max(0, P.health - damage); invuln = 1.3; G.hitstop(.07); G.cam?.shake?.(.5, .3); G.events.emit('player:hurt', { health: P.health, damage, from });

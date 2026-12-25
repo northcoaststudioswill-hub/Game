@@ -10,6 +10,7 @@ const LOOPS = { mus_mesas: [5.93, 74.51009], floodrise: [.1, 7.0], amb_mesas: [.
 // every piece is a calm loop, and most have a second `hot` loop in exact step with it that fades in with the action. Bells are tuned to root and scale.
 const LEVEL = 1.12, MUSIC = { mesas: { calm: 'mus_mesas', beat: 60 / 112, root: 62, scale: 'major', gain: [(STEMS.mesas?.gain?.[0] ?? .9) * LEVEL] } };   // loops are matched to -18 LUFS calm, -15 with the hot layer (tools/match-loudness.py)
 for (const [id, t] of Object.entries(STEMS)) { if (!t.sec) continue; const l = t.once ? null : [.1, .1 + t.sec]; MUSIC[id] = { calm: `mus_${id}_calm`, hot: t.stems.includes('hot') && `mus_${id}_hot`, beat: t.beat, six: t.six, root: t.root, scale: t.scale, gain: (t.gain || [1, 1]).map(g => g * LEVEL), once: t.once }; for (const k of t.stems) LOOPS[`mus_${id}_${k}`] = l; }
+MUSIC.peal = MUSIC.cathedral;
 const musicFiles = id => MUSIC[id] ? [MUSIC[id].calm, MUSIC[id].hot].filter(Boolean) : [];
 const SCALES = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10] };
 const LIM = { step_sand: [2, .09], step_stone: [2, .09], step_wood: [2, .09], shellbreak: [3, .05], clank: [2, .08], spit: [3, .06], column: [2, .1], whale: [1, 4], boss_step: [3, .1] };
@@ -69,7 +70,7 @@ export function buildEngine(ctx, { files = {}, volumes = {} } = {}) {
         E.setScale(R.root, R.scale); echo.delayTime.setTargetAtTime(Math.min(1.4, R.beat * (R.six ? 2 / 3 : .75)), now, .05); if (R.once) srcs[0].onended = () => { ended = true; };
         if (!hot && id === 'mesas') { sh = ctx.createGain(); sh.gain.value = 0; sh.connect(bus); }   // the recording has no second loop: chains add an open D and A shimmer with no beat of its own
         return { id, get live() { return !ended; }, get hot() { return level; }, pump() { while (sh && next < ctx.currentTime + .3) { if (on && next > ctx.currentTime) bank.note('strings', [62, 69, 74, 69][k++ % 4], next, { gain: .1, dur: 1.1, attack: .5, release: .7, dest: sh }); next += .8; } },
-          intensity(x) { if (sh) { on = x > .3; sh.gain.setTargetAtTime(Math.max(0, x - .3) * 1.3, ctx.currentTime, .4); } if (hot) { const w = Math.min(1, Math.max(0, (x - .15) / .45, id === 'cathedral' ? .35 : id === 'hermit' ? .25 : 0)); if (Math.abs(w - level) > .02) { hot.gain.setTargetAtTime(w * (R.gain[1] ?? R.gain[0]), ctx.currentTime, w > level ? .45 : 1.8); level = w; } } }, kill() { for (const s of srcs) try { s.stop(); } catch { } }, stop(f = 1) { stopBus(this, f); } };
+          intensity(x) { if (sh) { on = x > .3; sh.gain.setTargetAtTime(Math.max(0, x - .3) * 1.3, ctx.currentTime, .4); } if (hot) { const w = Math.min(1, Math.max(0, (x - .15) / .45, id === 'cathedral' || id === 'peal' ? .35 : id === 'hermit' ? .25 : 0)); if (Math.abs(w - level) > .02) { hot.gain.setTargetAtTime(w * (R.gain[1] ?? R.gain[0]), ctx.currentTime, w > level ? .45 : 1.8); level = w; } } }, kill() { for (const s of srcs) try { s.stop(); } catch { } }, stop(f = 1) { stopBus(this, f); } };
       }
       const id2 = TRACKS[id] ? id : 'title', T = TRACKS[id2]; E.setScale(T.root, T.scale); const tr = playTrack(ctx, bank, id2, bus, now + .12); echo.delayTime.setTargetAtTime(Math.min(1.4, tr.beat * (T.steps === 16 ? .75 : 2 / 3)), now, .05);
       return { id, get live() { return tr.live; }, pump: a => tr.pump(a), intensity: x => tr.intensity(x), renderAll: s => tr.renderAll(s), stop(f = 1) { tr.stop(); stopBus(this, f); } };
@@ -141,13 +142,13 @@ export default function create(G) {
       flushRing(); const P = G.player, st = G.game?.state; if (!P || !E) return;
       if (pendingSilence && (pendingSilence.in -= real) <= 0) { A.silence(pendingSilence.time + 1); pendingSilence = null; } if (silenced && (silentTimer -= real) <= 0) A.silence(0);
       tMuffle = Math.max(0, tMuffle - real); const sub = st === 'paused' ? .62 : st === 'dead' ? .5 : tMuffle > 0 ? .45 : P.state === 'swim' ? 0 : P.health === 1 && st === 'playing' ? .3 : muffle; if (Math.abs(sub - (A._m ?? -1)) > .01) { A._m = sub; E.muffle(sub, .12); }
-      heat = Math.max(0, heat - real * .09); const sp = Math.hypot(P.vel.x, P.vel.z), want = Math.min(1, heat + Math.min(.55, (P.chain || 0) * .11) + (sp > 5 ? .22 : 0)); A.intensity = (A.intensity || 0) + (want - (A.intensity || 0)) * Math.min(1, real * (want > (A.intensity || 0) ? 3 : .5)); if (((A._i = (A._i || 0) + real)) > .25) { A._i = 0; if (flood && G.combat.flood?.on) flood.g.gain.setTargetAtTime(.1 + .55 * Math.max(0, Math.min(1, 1 - (P.pos.y - G.combat.flood.y - 3) / 16)), ctx.currentTime, .4); mus?.intensity(G.game.levelId === 'hermit' ? Math.max(A.intensity, A.phase * .3) : A.intensity); }
+      heat = Math.max(0, heat - real * .09); const sp = Math.hypot(P.vel.x, P.vel.z), want = Math.min(1, heat + Math.min(.55, (P.chain || 0) * .11) + (sp > 5 ? .22 : 0)); A.intensity = (A.intensity || 0) + (want - (A.intensity || 0)) * Math.min(1, real * (want > (A.intensity || 0) ? 3 : .5)); if (((A._i = (A._i || 0) + real)) > .25) { A._i = 0; if (G.peal?.active) heat = Math.max(heat, Math.min(.8, 1 - G.peal.water / 30)); if (flood && G.combat.flood?.on) flood.g.gain.setTargetAtTime(.1 + .55 * Math.max(0, Math.min(1, 1 - (P.pos.y - G.combat.flood.y - 3) / 16)), ctx.currentTime, .4); mus?.intensity(G.game.levelId === 'hermit' ? Math.max(A.intensity, A.phase * .3) : A.intensity); }
       if ((whaleT -= real) < 0 && st !== 'paused') { whaleT = 26 + Math.random() * 30; A.sfx('whale', { rate: .85 + Math.random() * .3 }); }
     },
     phase: 0, intensity: 0,
   };
   function pump() { if (ctx?.state === 'running' && !document.hidden) mus?.pump?.(.28); if (mus && mus.live === false && wanted === 'ending') A.music('title', 2); }
-  function ambience(id) { if (!E) return; amb?.stop(1.5); amb = null; const f = { mesas: ['amb_mesas', .5], wrecks: ['amb_wrecks', .32], deep: ['amb_cathedral', .55], cathedral: ['amb_cathedral', .5], hermit: ['amb_cathedral', .4] }[id]; if (f) load(f[0]).then(() => { if (G.game.levelId === id && !amb) amb = E.loop(...f); }); E.room({ mesas: 1.3, wrecks: 1, deep: 4.4, cathedral: 3.2, hermit: 2.8 }[id] || 1.2, id === 'mesas' ? .5 : .35); E.revIn.gain.value = id === 'deep' ? .6 : id === 'cathedral' || id === 'hermit' ? .4 : .24; }
+  function ambience(id) { if (!E) return; amb?.stop(1.5); amb = null; const f = { mesas: ['amb_mesas', .5], wrecks: ['amb_wrecks', .32], peal: ['amb_mesas', .5], deep: ['amb_cathedral', .55], cathedral: ['amb_cathedral', .5], hermit: ['amb_cathedral', .4] }[id]; if (f) load(f[0]).then(() => { if (G.game.levelId === id && !amb) amb = E.loop(...f); }); E.room({ mesas: 1.3, wrecks: 1, deep: 4.4, cathedral: 3.2, hermit: 2.8 }[id] || 1.2, id === 'mesas' ? .5 : .35); E.revIn.gain.value = id === 'deep' ? .6 : id === 'cathedral' || id === 'hermit' ? .4 : .24; }
   if (!quiet) FILES.forEach(load);
   for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, () => A.unlock(), { capture: true, passive: true });
   const quietDown = () => ctx?.suspend(), wake = () => { if (!document.hidden) ctx?.resume(); };
@@ -191,6 +192,7 @@ export default function create(G) {
   on('angler:wake', () => { sfx('boss_roar', { rate: .55, gain: .6 }); E?.duck(.7, 2); }); on('angler:rise', () => { sfx('whale', { rate: .6, gain: 2 }); heat = 1; });
   // the cathedral bell goes down into the flood, and something puts it on
   on('bell:fall', () => A.music(null, .3)); on('hermit:wake', () => A.silence(0));
+  on('peal:band', e => { if (e.band && E && ctx.state === 'running') { E.chord(Math.min(5, 2 + e.band), .32); heat = Math.min(1, heat + .3); } }); on('peal:over', e => { sfx('splash', { gain: 1.1 }); setTimeout(() => sfx(e.record ? 'clear' : 'death'), 700); });
   // prologue and epilogue (Pip's events)
   const say = (d, o) => { if (E && ctx.state === 'running') E.ring(E.degree(d), o); };
   on('cine:intro', () => sfx('greatbell', { gain: .28 }));

@@ -20,11 +20,9 @@ export function setPalette(over = {}) { for (const n in PALETTE) { const p = ove
 setPalette();
 
 const VERT_PARS = /* glsl */`
-varying vec3 vSkL; varying vec3 vSkN;
-#ifdef SK_SWAY
+varying vec3 vSkL; varying vec3 vSkN; uniform float skSway;
 uniform float skTime; uniform vec3 skHero; uniform vec4 skPulse[4]; uniform vec4 skPulseB[4];
 float skRingV(vec3 w) { float r = 0.; for (int i = 0; i < 4; i++) { vec4 b = skPulseB[i]; float d = distance(w, skPulse[i].xyz), e = (d - skPulse[i].w) / b.w; r += (e < 0. ? b.x * exp(e * .7) + b.y * .5 : b.x * exp(-e * 6.)) * (1. - smoothstep(b.z * .6, b.z, d)); } return min(r, 1.6); }
-#endif
 `;
 const VERT = /* glsl */`
 #include <begin_vertex>
@@ -38,8 +36,8 @@ const VERT = /* glsl */`
   #ifdef USE_INSTANCING
     vSkL += fract(instanceMatrix[3].xyz * .137) * 37.;
   #endif
-  #ifdef SK_SWAY
-    vec3 o = skm[3].xyz; float hh = max(0., position.y) * SK_SWAY, ph = o.x * .35 + o.z * .27;
+  if (skSway > 0.) {
+    vec3 o = skm[3].xyz; float hh = max(0., position.y) * skSway, ph = o.x * .35 + o.z * .27;
     float ring = skRingV(o);
     transformed.xz *= 1. + ring * .22; transformed.y *= 1. + ring * .16;
     vec3 off = vec3(sin(skTime * 1.1 + ph + position.y * .7), 0., cos(skTime * .9 + ph * 1.3 + position.y * .6)) * hh * hh * .16;
@@ -47,10 +45,10 @@ const VERT = /* glsl */`
     vec3 aw = o - skHero; float ad = length(aw.xz);
     off += vec3(aw.x, -.35 * ad, aw.z) / max(ad, .3) * smoothstep(1.7, .2, ad) * smoothstep(2.2, 0., abs(aw.y)) * min(hh, 1.) * .7;
     transformed += (transpose(mat3(skm)) * off) / (skS * skS);
-  #endif
+  }
 }`;
 const FRAG_PARS = /* glsl */`
-varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB;
+varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform int skKind; uniform vec4 skP; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB;
 vec4 skTri(vec3 p, vec3 n, float s) {
   vec3 w = pow(abs(n), vec3(5.)); w /= w.x + w.y + w.z; p *= s;
   #ifdef SK_LOW
@@ -73,9 +71,9 @@ const FRAG = /* glsl */`
 #include <normal_fragment_maps>
 vec3 skWN = normalize(transpose(mat3(viewMatrix)) * normal), skV = normalize(cameraPosition - vSkW);
 float skDist = distance(cameraPosition, vSkW), skNear = 1. - smoothstep(18., 60., skDist), skUpF = smoothstep(.45, .85, skWN.y);
-vec4 skT = skTri(vSkL, vSkN, SK_SCALE); vec4 skMac = texture2D(skNoise, vSkW.xz * .011 + vSkW.y * .007);
-float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
-#if SK_KIND == 0
+vec4 skT = skTri(vSkL, vSkN, skP.x); vec4 skMac = texture2D(skNoise, vSkW.xz * .011 + vSkW.y * .007);
+float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol = skB;
+if (skKind == 0)
   { // wind-combed sand: broad drifts of colour, ripples close by, glitter
     vec4 m2 = texture2D(skNoise, vSkW.zx * .019 + .3);
     float dr = smoothstep(.22, .62, skMac.r * .55 + m2.r * .45) * .72 + .2;
@@ -91,7 +89,7 @@ float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
     float gl = step(.93, texture2D(skNoise, vSkW.xz * 1.7).a) * skNear * smoothstep(.75, 1., sin(dot(floor(vSkW.xz * 22.), vec2(12.98, 78.2)) + dot(skV, vec3(40.))));
     skEmit += skSunCol * gl * .9;
   }
-#elif SK_KIND == 1
+else if (skKind == 1)
   { // sedimentary ribbons that run through the whole world at the same heights
     float y = vSkW.y + (skMac.r - .5) * 5. + (skT.r - .5) * 1.1, b = y * .42, f = fract(b), id = floor(b);
     float r1 = fract(sin(id * 91.7) * 437.5), r2 = fract(sin((id + 1.) * 91.7) * 437.5), v = mix(r1, r2, smoothstep(.72, .95, f));
@@ -101,14 +99,14 @@ float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
     vec3 top = mix(skD, skC, skT.r) * (.9 + skT.a * .2);
     skCol = mix(skCol, top, smoothstep(.5, .72, skWN.y + (skT.r - .5) * .5));
   }
-#elif SK_KIND == 2
+else if (skKind == 2)
   { // living coral: polyps that light up when a ring passes
     float dots = skT.b, g = clamp(skWN.y * .35 + .45 + (skT.r - .5) * .9, 0., 1.);
     skCol = mix(skRamp(g), skD, dots * .55 * (.4 + .6 * skNear)); skCol *= .86 + .2 * skT.g;
     skCol = mix(skCol, mix(skC, skD, skT.r), skUpF * .6);
     skEmit += skD * dots * skRing(vSkW).x * .8;
   }
-#elif SK_KIND == 3
+else if (skKind == 3)
   { // planks: brush grain along the longest local direction, seams across
     vec3 an = abs(vSkN); vec2 q = an.y > .6 ? vSkL.xz : an.x > .6 ? vSkL.zy : vSkL.xy;
     float w = .42, k = q.y / w, id = floor(k), s = fract(k); float rr = fract(sin(id * 57.3) * 913.1);
@@ -117,38 +115,35 @@ float skH = skT.r, skTone1; vec3 skEmit = vec3(0.); vec3 skCol;
     skCol = skRamp(.2 + gr.g * .55 + (rr - .5) * .32 + (skT.r - .5) * .4) * mix(.45, 1., seam * joint);
     skCol = mix(skCol, skD, skUpF * .28 * skT.r * 2.);
   }
-#elif SK_KIND == 4
+else if (skKind == 4)
   { float r = smoothstep(.38, .62, skT.r + (skMac.r - .5) * .5); skCol = mix(skRamp(.15 + skT.g * .5), skRamp(.55 + skT.a * .4), r);
     skCol = mix(skCol, skD, smoothstep(.56, .7, skT.r * .6 + skMac.r * .5 + skWN.y * .1) * .75); }
-#elif SK_KIND == 5
+else if (skKind == 5)
   { skCol = skRamp(.45 + (skT.r - .5) * .7 + skWN.y * .15); }
-#elif SK_KIND == 6 || SK_KIND == 7
+else if (skKind == 6 || skKind == 7)
   { // cut stone, courses in world height, corners rubbed lighter, moss on top
     vec3 an = abs(vSkN); float hq = an.x > an.z ? vSkL.z : vSkL.x, row = floor(vSkL.y / .9), s = fract(vSkL.y / .9), bx = hq / 1.7 + mod(row, 2.) * .5, t = fract(bx);
     float rid = fract(sin(row * 31.7 + floor(bx) * 71.3) * 413.7), side = 1. - smoothstep(.5, .7, an.y);
-    float jt = smoothstep(0., .05, s) * smoothstep(1., .95, s) * smoothstep(0., .03, t) * smoothstep(1., .97, t); jt = mix(1., jt, side * SK_JOINT);
-    skCol = skRamp(.3 + (rid - .5) * .35 * side * SK_JOINT + skT.r * .5 + (skT.g - .5) * .3) * mix(.55, 1., jt);
-    #if SK_KIND == 6
-    { // age on big walls: pale and warm blocks, damp streaks from above, growth in broad patches
+    float jt = smoothstep(0., .05, s) * smoothstep(1., .95, s) * smoothstep(0., .03, t) * smoothstep(1., .97, t); jt = mix(1., jt, side * skP.y);
+    skCol = skRamp(.3 + (rid - .5) * .35 * side * skP.y + skT.r * .5 + (skT.g - .5) * .3) * mix(.55, 1., jt);
+    if (skKind == 6) { // age on big walls: pale and warm blocks, damp streaks from above, growth in broad patches
       float odd = fract(rid * 7.31); skCol = mix(skCol, skC * vec3(1.04, .97, .86), step(.84, odd) * side * .5); skCol = mix(skCol, skB * vec3(1.12, .86, .92), step(odd, .13) * side * .45);
       vec2 dp = vec2((vSkW.x + vSkW.z) * .055, vSkW.y * .006); float drip = texture2D(skNoise, dp).r * .65 + texture2D(skNoise, dp * vec2(4.1, 2.)).r * .35;
       skCol *= mix(1., .66, smoothstep(.50, .68, drip) * side); float gr = smoothstep(.55, .72, texture2D(skNoise, vSkW.xy * .021 + vSkW.z * .017).r * .7 + skT.r * .32) * side; skCol = mix(skCol, skD * (.45 + .5 * skT.g), gr * .6); }
-    #endif
     // paving: broad quiet slabs, a little growth in the low spots only
     if (an.y > .6) { vec2 sl = vSkL.xz / 3.4; sl.x += mod(floor(sl.y), 2.) * .5; vec2 sf = fract(sl); float sj = smoothstep(0., .022, sf.x) * smoothstep(1., .978, sf.x) * smoothstep(0., .022, sf.y) * smoothstep(1., .978, sf.y), si = fract(sin(dot(floor(sl), vec2(31.7, 71.3))) * 413.7);
       skCol = skRamp(.50 + (si - .5) * .16 + (skT.r - .5) * .22) * mix(.72, 1., sj); }
     skCol = mix(skCol, skD, smoothstep(.56, .72, skMac.r * .8 + skT.r * .25) * skUpF * .55);
   }
-#elif SK_KIND == 8
+else if (skKind == 8)
   { float v = texture2D(skNoise, vec2(vSkL.x * .8, vSkL.y * .05)).g; skCol = skRamp(.18 + v * .6 + (skMac.r - .5) * .4);
     float thru = pow(max(dot(-skV, skSun), 0.), 3.) + .25; skEmit += skC * thru * .35; }
-#elif SK_KIND == 9
+else if (skKind == 9)
   { float tw = sin((vSkL.x + vSkL.y + vSkL.z) * 26.) * .5 + .5; skCol = skRamp(.25 + tw * .5 + skT.a * .2); }
-#else
+else
   { float rb = sin(skT.r * 9. + vSkL.y * 5.) * .5 + .5; skCol = skRamp(.45 + skT.r * .5 + rb * .12); }
-#endif
 #ifndef SK_LOW
-if (skNear > .01) skWN = normalize(skWN - skGrad(vSkL, vSkN, SK_SCALE, SK_BUMP) * skNear);
+if (skNear > .01) skWN = normalize(skWN - skGrad(vSkL, vSkN, skP.x, skP.z, skP.w) * skNear);
 #endif
 #ifdef USE_COLOR
   skCol *= vColor.rgb;
@@ -160,37 +155,38 @@ float skFr = pow(clamp(1. - dot(skWN, skV), 0., 1.), 3.5);
 skEmit += skHaze(vec3(-skV.x, .1, -skV.z)) * skFr * .26 * (.4 + .6 * smoothstep(-.3, .6, skWN.y)) * (.4 + skCol);
 vec2 skR = skRing(vSkW);
 if (skR.y > .01) { // the ground a ring passes over remembers the sea: jade light and a net of ripples, fading in seconds
-  float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), w = skR.y * (1. - .65 * skDark) * (.55 + .45 * smoothstep(.35, .6, skT.r)); vec3 jade = mix(vec3(.06, .52, .55), vec3(.42, 1., .80), smoothstep(.1, .8, l));
+  float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)), w = skR.y * (1. - .65 * skDark) * (.55 + .45 * smoothstep(.35, .6, skT.r)); w *= mix(.35, 1., skUpF);   // walls stay quiet
+  if (skKind == 7) { w *= .12; skEmit += skRingCol * skCol * (.16 + .34 * skUpF) * skR.y; }                            // cut stone, the ledges you climb, lights up instead
+  vec3 jade = mix(vec3(.06, .52, .55), vec3(.42, 1., .80), smoothstep(.1, .8, l));
   diffuseColor.rgb = mix(diffuseColor.rgb, jade * (.26 + l * .62), w * .74); skEmit += vec3(.3, 1., .85) * skCaustic(vSkW * 1.7) * w * .16 * skUpF; }
-skEmit += skRingCol * skCol * min(skR.x, 1.6) * (.35 + .65 * smoothstep(.35, .65, skT.g)) * .75;
+skEmit += skRingCol * skCol * mix(.4, 1., skUpF) * min(skR.x, 1.6) * (.35 + .65 * smoothstep(.35, .65, skT.g)) * .75;
 if (skDark > .01) { // in the deep: living things and dust on ledges glow by themselves, and wake when light reaches them
   float lit = min(1., dot(skLampAt(vSkW, skWN), vec3(.4)) + skR.x);
-  #if SK_KIND == 2
-    skEmit += skD * (skT.b * 1.1 + .10) * (.16 + 1.1 * lit) * skDark;
-  #elif SK_KIND == 8
-    skEmit += skC * (.08 + .5 * lit) * skDark;
-  #else
-    skEmit += vec3(.10, .55, .62) * skDark * (skUpF * (.030 + .22 * smoothstep(.60, .78, skT.r) * smoothstep(.45, .7, skT.a)) + skFr * .16 * (.35 + .65 * skNear));
-  #endif
+  if (skKind == 2) skEmit += skD * (skT.b * 1.1 + .10) * (.16 + 1.1 * lit) * skDark;
+  else if (skKind == 8) skEmit += skC * (.08 + .5 * lit) * skDark;
+  else skEmit += vec3(.10, .55, .62) * skDark * (skUpF * (.030 + .22 * smoothstep(.60, .78, skT.r) * smoothstep(.45, .7, skT.a)) + skFr * .16 * (.35 + .65 * skNear));
 }
 totalEmissiveRadiance += skEmit;
 `;
+// brush scale, bump from soft noise, bump from strokes
+const PARAM = { 0: [.09, .35, 0], 1: [.12, 1.3, 1.2], 2: [.22, 1.1, .2], 3: [.2, .3, .5], 4: [.16, .8, .2], 5: [.25, .35, 0], 6: [.16, .9, .5], 7: [.2, .5, .3], 8: [.2, .2, .3], 9: [.4, .1, .1], 10: [.2, .7, .2] };
 const cache = new Map(); let low = false;
-export function setLow(v) { if (v === low) return; low = v; for (const m of cache.values()) { if (v) m.defines.SK_LOW = 1; else delete m.defines.SK_LOW; m.needsUpdate = true; } }
+export function setLow(v) { if (v === low) return; low = v; for (const m of cache.values()) { if (v) (m.defines ??= {}).SK_LOW = 1; else if (m.defines) delete m.defines.SK_LOW; m.needsUpdate = true; } }
 // opts: vertexColors, sway (bend strength per metre of local height), side, flatShading, color (tint)
 export function material(name, opts) {
   if (!(name in PALETTE)) { console.warn('art.material: unknown', name); name = 'rock'; }
   const key = name + (opts ? JSON.stringify(opts) : ''); let m = cache.get(key); if (m) return m;
-  const kind = KIND[name], o = opts || {}, metal = kind === 5 || kind === 4, base = { vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, flatShading: !!o.flatShading, color: o.color ?? '#ffffff' };
-  m = metal ? new THREE.MeshStandardMaterial({ ...base, metalness: kind === 5 ? .92 : .35, roughness: kind === 5 ? .3 : .6 }) : new THREE.MeshLambertMaterial(base);
-  m.name = name; m.defines = { ...(m.defines || {}), SK_KIND: kind, SK_SCALE: { 0: '.09', 1: '.12', 2: '.22', 3: '.2', 4: '.16', 5: '.25', 6: '.16', 7: '.2', 8: '.2', 9: '.4', 10: '.2' }[kind], SK_JOINT: kind === 6 ? '1.' : '0.', SK_BUMP: { 0: '.35, .0', 1: '1.3, 1.2', 2: '1.1, .2', 3: '.3, .5', 4: '.8, .2', 5: '.35, .0', 6: '.9, .5', 7: '.5, .3', 8: '.2, .3', 9: '.1, .1', 10: '.7, .2' }[kind] };
-  if (low) m.defines.SK_LOW = 1; if (o.sway) m.defines.SK_SWAY = o.sway.toFixed(3);
+  const kind = KIND[name], o = opts || {}, base = { vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, flatShading: !!o.flatShading, color: o.color ?? '#ffffff' };
+  // One shader for every painted material: the kind is a number, not a define, so the whole world needs a handful of programs.
+  m = kind === 5 ? new THREE.MeshStandardMaterial({ ...base, metalness: .92, roughness: .3 }) : new THREE.MeshLambertMaterial(base);
+  m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 };
+  const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
   m.onBeforeCompile = s => {
-    for (const k in U) s.uniforms[k] = U[k]; Object.assign(s.uniforms, palettes[name], { skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC });
+    Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <begin_vertex>', VERT);
     s.fragmentShader = s.fragmentShader.replace('void main() {', FRAG_PARS + 'void main() {').replace('#include <normal_fragment_maps>', FRAG);
   };
-  m.skKey = 'world' + kind; m.customProgramCacheKey = () => m.skKey; m.userData.sk = true;
+  m.customProgramCacheKey = () => 'skworld'; m.userData.sk = true;
   m.userData.surface = { 0: 'sand', 2: 'coral', 3: 'wood', 4: 'metal', 5: 'metal', 8: 'coral' }[kind] || 'stone';
   cache.set(key, m); return m;
 }

@@ -1,7 +1,9 @@
 // Game flow: states, level loading, checkpoints, run stats. Owned by the Leader.
 import * as THREE from 'three';
 export const LEVELS = ['mesas', 'wrecks', 'deep', 'cathedral', 'hermit'];
+export const BONUS = ['peal'];   // opens after the credits, outside the unlock order
 export function createGame(G) {
+  G.BONUS = BONUS;
   const cp = { pos: new THREE.Vector3(), yaw: 0 };
   const game = {
     state: 'boot',               // boot | title | playing | paused | dead | cutscene | clear | ending
@@ -24,6 +26,7 @@ export function createGame(G) {
       for (const s of G.systems) s.levelStart?.(level);
       for (const def of level.entities || []) G.spawn(def);
       G.player.teleport(cp.pos, cp.yaw); G.cam?.snap?.();
+      if (!G.TEST) { G.loading = true; try { await G.art.compile?.(); } catch (e) { console.warn('compile', e); } finally { G.loading = false; } }   // compile shaders off the main thread before the first draw
       G.events.emit('level:start', { id, level });
       if (!keepState) game.setState('playing');
       return level;

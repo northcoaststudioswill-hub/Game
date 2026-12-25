@@ -51,7 +51,7 @@ export default function create(G) {
     const pos = vec(def.pos), r = def.radius ?? 12, foes = [], waves = def.waves || [def.foes]; let state = 'wait', wave = 0, pause = 0;
     const send = () => waves[wave].forEach((f, i) => { const e = G.spawn({ ...f, respawn: 0, awake: true, order: i }); if (e) { foes.push(e); G.fx.burst('dust', e.object.position, { count: 14 }); } });
     const E = {
-      get state() { return state; }, foes,
+      get state() { return state; }, id: def.id, foes,
       get wave() { return wave; },
       tick(dt) {
         if (state === 'wait' && G.game.state === 'playing' && Math.hypot(G.player.pos.x - pos.x, G.player.pos.z - pos.z) < r && Math.abs(G.player.pos.y - pos.y) < (def.height ?? 6)) {
