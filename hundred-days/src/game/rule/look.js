@@ -8,8 +8,8 @@ import { calm } from '../ui/prefs.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const SHOTS = {
   watch: { from: V(18.6, 1.55, -0.9), to: V(12.6, 2.7, -0.35), at: V(4.4, 1.75, -1.4), end: V(1.5, 2.9, -1.5) }, // down the line, dead straight
-  share: { from: V(7.3, 2.0, 13.0), mid: V(12.6, 2.5, 8.6), to: V(14.2, 2.9, 2.6), at: V(6.2, 1.0, 8.2), end: V(5.4, 1.7, 1.8) }, // round the table
-  mend: { from: V(13.4, 1.0, 4.4), to: V(16.4, 5.6, 2.6), at: V(6.4, 1.2, 0.6), end: V(0.4, 4.3, -1.4) }, // up
+  share: { from: V(10.7, 2.1, 9.7), mid: V(12.2, 2.4, 8.3), to: V(12.7, 2.8, 7.1), at: V(5.6, 0.9, 7.6), end: V(6.5, 1.7, 2.9) }, // round the table
+  mend: { from: V(13.8, 1.1, 1.5), to: V(16.6, 5.6, 1.9), at: V(6.4, 1.2, 0.6), end: V(0.4, 4.3, -1.4) }, // up
 };
 SHOTS.all = SHOTS.share;
 const LEN = 6, IN = 0.9, OUT = 1.3;

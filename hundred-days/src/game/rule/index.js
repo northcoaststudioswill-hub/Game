@@ -67,7 +67,7 @@ export class Rule {
   _sync(now) {
     const S = this.S, G = this.G, last = this.who === 'all' && G.day >= 97 && G.day <= 100, k = [this.who, this.stage, this.post, last, S.order === 'hard'].join('|') + (this.who === 'watch' && this.stage >= 2 ? this.gates.map((g) => +(G.still.near(g.pos) > 1.5)).join('') : ''), was = this.key.split('|')[0];
     if (k === this.key) { if (now && !this.works.settled) this.works.set([...this.works.want.values()], true); return; } this.key = k;
-    const list = this.who ? parts({ G, W: G.world, rule: this }, { who: this.who, stage: this.stage, post: this.post, last, order: S.order }) : []; this.works.set(list, now);
+    const list = this.who ? parts({ G, W: G.world, rule: this }, { who: this.who, stage: this.stage, post: this.post, last, order: S.order }) : []; this.works.set(list, now); if (now) G.campaign.slots.clear(); // (where people stand for scenes is worked out round what is there)
     this.nailed.clear(); if (this.who === 'watch' && this.stage >= 3 && !this.post) for (const n of NAILED) this.nailed.add(n);
     for (const g of this.gates) { g.shut = false; g.push = 0; g.gate(0); } this._up(); this._lamps();
     this.folk.change(); this.tell('change', this.who, this.stage, was);
