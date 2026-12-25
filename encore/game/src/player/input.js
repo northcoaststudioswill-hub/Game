@@ -1,13 +1,95 @@
-// STUB by Leader. Juno replaces this.
+// Keyboard, mouse, gamepad, touch and test input, merged into one state per rendered frame. Owned by Juno.
+// Buttons: {down, pressed, released, buffer}. `buffer` is a press waiting to be used by the sim (survives hit-stop); I.take('jump') consumes it.
+import { TUNE } from './metrics.js';
+const BTN = ['jump', 'charge', 'plant', 'pause'];
+const KEYS = { jump: ['Space'], charge: ['ShiftLeft', 'ShiftRight', 'KeyJ', 'KeyF'], plant: ['KeyK', 'KeyC', 'KeyX'], pause: ['Escape', 'KeyP'] };
+const SWALLOW = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
 export default function create(G) {
-  const b = () => ({ down: false, pressed: false, released: false }), keys = new Set(); let ov = null;
-  addEventListener('keydown', e => keys.add(e.code)); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
-  const I = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: b(), charge: b(), plant: b(), pause: b(), world: null, device: 'kb', touch: { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, charge: false, plant: false },
-    override(o) { ov = o; }, endFrame() { },
-    frame() {
-      const k = (...c) => c.some(x => keys.has(x)), s = ov || { move: { x: k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y: k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') }, jump: k('Space'), charge: k('KeyJ', 'ShiftLeft'), plant: k('KeyK'), pause: k('Escape') };
-      I.world = s.world || null; I.move.x = s.move?.x || 0; I.move.y = s.move?.y || 0; I.look.x = s.look?.x || 0; I.look.y = s.look?.y || 0;
-      for (const n of ['jump', 'charge', 'plant', 'pause']) { const d = !!s[n], o = I[n]; o.pressed = d && !o.down; o.released = !d && o.down; o.down = d; }
-    } };
+  const b = () => ({ down: false, pressed: false, released: false, buffer: 0 });
+  const keys = new Set(), tapped = new Set(), mouse = { dx: 0, dy: 0, l: false, r: false, tl: false, tr: false };
+  let ov = null, anyKey = false, lost = false, freeLook = false, lastPX = null, lastPY = null;
+  const S = () => G.save.data.settings, playing = () => G.game?.state === 'playing';
+  const onUI = e => !!e.target?.closest?.('button,input,select,a,[data-ui],[role=button],[role=slider]');
+
+  addEventListener('keydown', e => {
+    if (SWALLOW.has(e.code) && playing()) e.preventDefault();
+    if (e.repeat) return; keys.add(e.code); tapped.add(e.code); if (e.code === 'KeyV' && playing()) G.cam?.recenter?.(); I.device = 'kb'; anyKey = true;
+  });
+  addEventListener('keyup', e => keys.delete(e.code));
+  const drop = () => { keys.clear(); mouse.l = mouse.r = false; };
+  addEventListener('blur', drop); document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); if (playing()) lost = true; } });
+  addEventListener('contextmenu', e => { if (playing()) e.preventDefault(); });
+  const lock = () => {                                       // may be refused inside a sandboxed frame: then plain mouse movement turns the camera
+    try { const p = G.canvas.requestPointerLock?.(); if (!G.canvas.requestPointerLock) freeLook = true; p?.catch?.(() => { freeLook = true; }); } catch { freeLook = true; }
+  };
+  document.addEventListener('pointerlockerror', () => { freeLook = true; });
+  addEventListener('pointerdown', e => {
+    anyKey = true;
+    if (e.pointerType === 'touch') I.device = 'touch';
+    if (e.pointerType !== 'mouse' || !playing() || onUI(e)) return;
+    I.device = 'kb';
+    if (!document.pointerLockElement && !freeLook) return lock();   // first click only grabs the mouse
+    if (e.button === 0) mouse.l = mouse.tl = true; if (e.button === 2) mouse.r = mouse.tr = true; if (e.button === 1) G.cam?.recenter?.();
+  });
+  addEventListener('pointerup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
+  addEventListener('mousemove', e => {
+    if (!playing() || !(document.pointerLockElement || freeLook)) { lastPX = null; return; }
+    let x = e.movementX || 0, y = e.movementY || 0;
+    if (Math.abs(x) > 300 || Math.abs(y) > 300) return;      // some browsers report one huge jump when the lock starts
+    mouse.dx += x; mouse.dy += y;
+  });
+  let hadLock = false;
+  document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (hadLock && !on && playing()) lost = true; hadLock = on; });
+  G.events.on('state', ({ state }) => {
+    for (const n of BTN) I[n].buffer = 0;
+    if (state !== 'playing' && state !== 'dead' && state !== 'cutscene' && document.pointerLockElement) { hadLock = false; document.exitPointerLock?.(); }
+  });
+
+  function pad() {
+    let gp = null; try { for (const g of navigator.getGamepads?.() || []) if (g?.connected) { gp = g; break; } } catch { }
+    if (!gp) return null;
+    const ax = i => gp.axes[i] || 0, bt = (...i) => i.some(k => gp.buttons[k]?.pressed || gp.buttons[k]?.value > .4);
+    const dead = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.94 - d)) / l; return [x * k, y * k]; };
+    let [mx, my] = dead(ax(0), ax(1)); const [lx, ly] = dead(ax(2), ax(3));
+    if (bt(14)) mx = -1; if (bt(15)) mx = 1; if (bt(12)) my = -1; if (bt(13)) my = 1;
+    const s = { move: { x: mx, y: -my }, lx: lx * Math.abs(lx), ly: ly * Math.abs(ly), jump: bt(0), charge: bt(2, 5, 7), plant: bt(1, 3, 4, 6), pause: bt(9) };
+    if (bt(11) && playing()) G.cam?.recenter?.();
+    if (mx || my || lx || ly || s.jump || s.charge || s.plant || s.pause) I.device = 'pad';
+    return s;
+  }
+  const I = {
+    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: b(), charge: b(), plant: b(), pause: b(), device: matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb',
+    touch: { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, charge: false, plant: false, pause: false },
+    // {move:{x,y} | world:{x,z}, look:{x,y} (-1..1 like a stick), jump, charge, plant, pause}. world = a direction in level space, turned into stick input for you.
+    override(o) { ov = o; },
+    take(n) { if (I[n].buffer > 0) { I[n].buffer = 0; return true; } return false; },
+    requestLock: lock, world: null, any: false,
+    frame(dt) {
+      const hit = c => keys.has(c) || tapped.has(c), any = l => l.some(hit), sens = S().sensitivity ?? 1, inv = S().invertY ? -1 : 1, t = I.touch;
+      let mx = 0, my = 0, lx = 0, ly = 0, B;
+      if (ov) {
+        mx = ov.move?.x || 0; my = ov.move?.y || 0; lx = (ov.look?.x || 0) * 3 * dt; ly = (ov.look?.y || 0) * 2 * dt; B = ov;
+        I.world = ov.world || null; if (ov.world) { const y = G.cam?.yaw ?? 0, s = Math.sin(y), c = Math.cos(y); my = ov.world.x * s + ov.world.z * c; mx = -ov.world.x * c + ov.world.z * s; }
+      } else {
+        I.world = null; const g = pad(), ti = I.device === 'touch' || t.move.x || t.move.y || t.jump || t.charge || t.plant;
+        mx = any(['KeyD', 'ArrowRight']) - any(['KeyA', 'ArrowLeft']); my = any(['KeyW', 'ArrowUp']) - any(['KeyS', 'ArrowDown']);
+        if (g && !mx && !my) { mx = g.move.x; my = g.move.y; } if (ti && !mx && !my) { mx = t.move.x; my = t.move.y; }
+        lx = mouse.dx * .0023 * sens + (hit('KeyE') - hit('KeyQ')) * 2.4 * dt; ly = mouse.dy * .0019 * sens * inv;
+        if (g) { lx += g.lx * 3.3 * sens * dt; ly += g.ly * 2.1 * sens * inv * dt; }
+        lx += t.look.x * .0062 * sens; ly += t.look.y * .0045 * sens * inv; t.look.x = t.look.y = 0;
+        B = { jump: any(KEYS.jump) || g?.jump || t.jump, charge: any(KEYS.charge) || mouse.l || mouse.tl || g?.charge || t.charge, plant: any(KEYS.plant) || mouse.r || mouse.tr || g?.plant || t.plant, pause: any(KEYS.pause) || g?.pause || t.pause || lost };
+      }
+      const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
+      I.move.x = mx; I.move.y = my; I.look.x = lx; I.look.y = ly; mouse.dx = mouse.dy = 0; lost = false;
+      const frozen = G.time.freeze > 0;
+      for (const n of BTN) {
+        const d = !!B[n], o = I[n]; o.pressed = d && !o.down; o.released = !d && o.down; o.down = d;
+        if (!frozen) o.buffer = Math.max(0, o.buffer - dt); if (o.pressed) o.buffer = TUNE.buffer;
+      }
+      I.any = anyKey || BTN.some(n => I[n].pressed); anyKey = false;                 // any press at all: skips fly-bys
+      tapped.clear(); mouse.tl = mouse.tr = false;
+    },
+    endFrame() { for (const n of BTN) I[n].pressed = I[n].released = false; },
+  };
   return I;
 }

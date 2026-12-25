@@ -14,12 +14,13 @@ async function slot() {
     if (n === 20) console.log('waiting for a browser slot...'); await new Promise(r => setTimeout(r, 500));
   }
 }
-export async function openGame({ level, floor, phase, q = 'low', w = 960, h = 540, params = '', live = false, touch = false } = {}) {
+export async function openGame({ level, floor, phase, q = 'low', w = 960, h = 540, params = '', live = false, touch = false, stub = {} } = {}) {
   const s = await slot(), free = () => fs.rmSync(lock(s), { force: true }); process.on('exit', free);
   const srv = await serve(), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
   const logs = []; page.on('console', m => { if (m.type() !== 'log' && !/GPU stall|swiftshader/i.test(m.text())) logs.push(`${m.type()}: ${m.text()}`); }); page.on('pageerror', e => logs.push('pageerror: ' + e.message));
   page.on('requestfailed', r => logs.push('failed: ' + r.url())); page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) logs.push(r.status() + ' ' + r.url()); });
+  for (const [f, body] of Object.entries(stub)) await page.route('**/src/' + f, r => r.fulfill({ contentType: 'text/javascript', body }));   // swap a module for a stand-in while its owner is mid-edit
   await page.goto(`http://localhost:${srv.port}/?${live ? '' : 'test=1&'}${level ? 'level=' + level + '&' : ''}${floor != null ? 'floor=' + floor + '&' : ''}${phase ? 'phase=' + phase + '&' : ''}q=${q}${params ? '&' + params : ''}`);
   await page.waitForFunction(() => window.G?.booted || window.G?.errors?.length, null, { timeout: 90000 }).catch(() => logs.push('BOOT TIMEOUT'));
   return {

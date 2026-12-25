@@ -6,13 +6,61 @@
    "from": 1,
    "title": "Six new pitches, and nobody votes for their own",
    "text": "The leader bans everything the first game was made of. A thief who swaps places, a stuntman in a lizard suit, a caretaker who kicks down her tower, a blade that cuts buildings, a clerk who swallowed a bomb, and a bull in a department store. The bull wins unanimously, because half the game is learning to break things and the other half is carrying a teacup."
+  },
+  {
+   "from": 32,
+   "title": "Greenlight: smash up, tiptoe down",
+   "text": "The design takes something from everyone, and gains its heart from Vera: whatever you broke comes back mended with gold."
+  },
+  {
+   "from": 64,
+   "title": "First audits and sprint two",
+   "text": "Twenty minutes in the bull, the building, the print look and the first guards all work together. The leader's biggest complaint: the light is wrong and the shop is half empty."
   }
  ],
- "audits": [],
+ "audits": [
+  {
+   "when": "22:48",
+   "who": "Juno",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "The bull has weight and the drift is a real tool. Now owns the whole second half: the way down with the cup, and the dragon"
+  },
+  {
+   "when": "22:48",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed, with a big note.",
+   "text": "The print look is a triumph, but the promised gold morning looks like a dull afternoon. Light comes first in the next sprint"
+  },
+  {
+   "when": "22:48",
+   "who": "Echo",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Seventy-seven sounds and a waltz in four layers, all computed, plus a shop tannoy and a receipt with everything you broke"
+  }
+ ],
  "gallery": [
   {
    "img": "Leader-skeleton.png",
    "text": "The bootable skeleton: grey floors and a box for a bull"
+  },
+  {
+   "img": "Juno-ride0.png",
+   "text": "Twelve minutes in: a clumsy test rider on the first real floor"
+  },
+  {
+   "img": "Vera-print-sheet.png",
+   "text": "The print look. The title, the shop from outside, and the gallery with the cup"
+  },
+  {
+   "img": "Pip-zoo.png",
+   "text": "The staff: a tiger, a dancer, a teapot and a gnome"
+  },
+  {
+   "img": "Echo-receipt.png",
+   "text": "The receipt that ends the game"
   }
  ],
  "people": {
@@ -24,5 +72,6 @@
    "#c2410c",
    "Movement and camera. Pitched the winning concept"
   ]
- }
+ },
+ "cover": "Vera-print-sheet.png"
 }

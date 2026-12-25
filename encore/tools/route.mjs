@@ -1,0 +1,12 @@
+// Waypoints through the shop. Must match game/src/world/store.js and floors/*.js
+const go = (x, z, y, o = {}) => ['go', x, z, { y, ...o }];
+const westStairs = y => [go(-25, 14.5, y), go(-32, 15, y), go(-32, 10, y, { r: 2.4 }), go(-32, -9.8, y + 11, { r: 2.2 })], eastStairs = y => [go(25, -14.5, y), go(32, -15, y), go(32, -10, y, { r: 2.4 }), go(32, 9.8, y + 11, { r: 2.2 })];
+const slalom = (s, y, dir) => { const l = [go(s * 25, -9, y), go(s * 24.5, -4, y), go(s * 16.5, 1.4, y), go(s * 24.5, 5.6, y), go(s * 25, 11, y)]; return dir > 0 ? l : l.reverse(); };
+export const UP = [
+  [['note', 'F0'], go(0, 17, 0), go(9, 19.6, 0), go(23, 19.6, 0, { charge: 1, shot: 1 }), go(29.5, 13.5, 0), go(29.5, 8, 0), go(29.5, -8, 0), go(29, -13, 0), go(27, -18, 0), ['centre', 0, { shot: 1 }], go(-13, -17.6, 0), go(-27, -18, 0), go(-27.2, -9.5, 0), go(-25.5, -3.6, 0), go(-17, -2.6, 0), go(-17, 2.8, 0), go(-25.5, 4.6, 0), go(-25.5, 11, 0), ...westStairs(0)],
+  [['note', 'F1'], go(-25.5, -11.6, 11), ...slalom(-1, 11, 1), go(-20, 17.6, 11), go(-15, 18, 11), ['centre', 1], go(12.8, 18, 11), go(22, 17, 11), ...slalom(1, 11, -1), ...eastStairs(11)],
+  [['note', 'F2'], go(25.5, 11.6, 22), ...slalom(1, 22, -1), go(20, -17.6, 22), go(15, -18, 22), ['centre', 2], go(-12.8, -18, 22), go(-22, -17, 22), ...slalom(-1, 22, 1), ...westStairs(22)],
+  [['note', 'F3'], go(-25.5, -11.6, 33), ...slalom(-1, 33, 1), go(-20, 17.6, 33), go(-15, 18, 33), ['centre', 3], go(12.8, 18, 33), go(22, 17, 33), ...slalom(1, 33, -1), ...eastStairs(33)],
+  [['note', 'F4'], go(25.5, 11.6, 44), go(24, 2, 44), go(24, -11.5, 44), go(12, -12.5, 44), go(4, -12.5, 44, { shot: 1 }), ['centre', 4], go(0, -22.6, 44.5, { r: 1.4 }), ['until', 'G.game.phase === "down"', { t: 6 }]],
+];
+export const DOWN = [['note', 'D4'], go(-6, -24, 44), go(-13.5, -21.5, 44), go(-13.5, -18, 44, { r: 1.4 }), ['wait', 0], go(8, -18, 33, { r: 2.4, shot: 1 }), ['note', 'D3'], go(16, -18, 33), ...slalom(1, 33, 1), go(22, 17, 33), go(14, 18, 33, { r: 1.4 }), go(-8, 18, 22, { r: 2.4 }), ['note', 'D2'], go(-16, 18, 22), go(-22, 17, 22), ...slalom(-1, 22, -1), go(-22, -17, 22), go(-14, -18, 22, { r: 1.4 }), go(8, -18, 11, { r: 2.4 }), ['note', 'D1'], go(16, -18, 11), ...slalom(1, 11, 1), go(22, 17, 11), go(14, 18, 11, { r: 1.4 }), go(-8, 18, 0, { r: 2.4 }), ['note', 'D0'], go(-3, 21, 0), go(0, 24, 0, { r: 1.5 }), go(0, 34.5, 0, { r: 1 }), ['until', 'B.fin || G.game.state === "ending" || G.game.state === "cutscene"', { t: 12 }]].filter(s => s[0] !== 'wait');

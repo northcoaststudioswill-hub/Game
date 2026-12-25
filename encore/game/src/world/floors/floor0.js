@@ -1,0 +1,33 @@
+// Floor 0, Tableware. The lesson order, clockwise from the street doors (x east, z towards the street):
+//  A doors: a tea table in your way (walking breaks cups)   B east front lane: 14 m run-up into a wall of dressers (CHARGE breaks furniture)
+//  C east aisle: counters to leap, a row of display stands that falls like dominoes   D north-east corner: first two guards, they have backs
+//  E back lane: 24 m straight at the pyramid of teacups   F west aisle: a slalom that wants a DRIFT, then the shutter you just opened.
+export default function (K, G, { Y, cz }) {
+  const { V, rand } = K, T = Math.PI, TEA = ['cup', 'cup', 'plates', 'teapot', 'jug', 'bowl'], FINE = ['vase', 'figurine', 'jar', 'teapot', 'plate'];
+  // A. straight ahead of the door
+  K.carpet(0, 21, 6, 10, { checkpoint: true, yaw: T }); K.furn('table', 0, 13.4, 0, ['cup'], { fill: 1 }); for (const s of [-1, 1]) { K.furn('table', s * 4.2, 15.2, s * .4, TEA); K.counter(s * 6.2, 20.5, 6, { yaw: T / 2 }); K.row(['cup', 'plates', 'cup', 'jug'], s * 6.2, 18, s * 6.2, 23, 11, { y: 1.05 }); K.put('vase_big', s * 4.4, 25.4); }
+  // B. front lanes, both ways (the west one is the lazy way round, and pays less)
+  for (let i = 0; i < 9; i++) { K.put(['plates', 'cup', 'bowl'][i % 3], 10 + i * 1.3, 15.4 + (i % 2) * .7); K.put(['cup', 'teapot', 'plates'][i % 3], 10 + i * 1.3, 24.6 - (i % 2) * .6); }
+  for (let i = 0; i < 5; i++) K.furn('dresser', 25.2, 15.6 + i * 2.05, -T / 2, TEA, { fill: 1 }); K.entity({ type: 'hint', pos: V(18, Y, 19), radius: 9, delay: 7, until: 'charge', action: 'charge', text: 'Hold to charge' });
+  for (const [x, z] of [[31, 24.5], [33.8, 21.5], [33.8, 17.5], [30, 14.6]]) K.furn('cabinet', x, z, z > 20 ? T : -T / 2, FINE); K.put('urn', 29.5, 20.5); K.put('urn', 31.6, 18.6);
+  for (let i = 0; i < 4; i++) K.furn('dresser', -11 - i * 5.2, 25.3, T, TEA); for (let i = 0; i < 6; i++) { K.put('stool', -12 - i * 3, 17 + (i % 2) * 2.4); if (i % 2) K.furn('table', -13.5 - i * 3, 20.4, rand(), TEA); }
+  // C. east aisle: leap the counters (or go round), stands on the outer side fall like dominoes
+  for (const [z, x] of [[10.4, 21], [4.4, 25], [-1.6, 21]]) { K.counter(x, z, 8.6); for (const q of [-.35, .35]) K.row(q > 0 ? TEA : FINE, x - 3.8, z + q, x + 3.8, z + q, 15, { y: 1.05, jit: .08 }); } for (let i = 0; i < 9; i++) K.furn('etagere', 33.4, 11.5 - i * 2.05, -T / 2, FINE);
+  for (let i = 0; i < 8; i++) K.put(i % 2 ? 'vase' : 'jar', 15.4, 7 - i * 2); K.entity({ type: 'hint', pos: V(21, Y, 12.5), radius: 5, delay: 6, until: 'player:leap', action: 'jump', text: 'Leap' });
+  // D. first guards
+  K.carpet(29, -13, 7, 5, { checkpoint: true, yaw: -T / 2 }); K.entity({ type: 'encounter', id: 'tea', floor: 0, pos: V(24, Y, -18), radius: 9, foes: [{ type: 'shield', pos: V(19, Y, -16), yaw: T / 2 }, { type: 'shield', pos: V(18, Y, -21), yaw: T / 2 }] });
+  for (let i = 0; i < 5; i++) K.furn('dresser', 34.6, -14 - i * 2.4, -T / 2, FINE); for (let i = 0; i < 6; i++) K.furn(i % 2 ? 'cabinet' : 'dresser', 31 - i * 3.6, -25.6, 0, TEA);
+  // E. the runway to the pyramid: two rows of tables keep you straight and feed your speed
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) K.put(i % 3 ? 'plates' : 'vase', 9.6 + i * 1.5, cz + s * 2.6); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { K.put('vase_big', s * (7.8 + i * 2.2), -24.8);  }
+  // the wedding banquet: one table 20 m long on the way out of the back lane. Hit the end and it goes off like a string of crackers
+  for (let i = 0; i < 9; i++) { K.furn('table', -12.4 - i * 2.05, -21.6, 0, ['plates', 'cup', 'teapot', 'vase'], { fill: 1 }); K.put('stool', -12.4 - i * 2.05, -20.2, { yaw: T }); K.put('stool', -12.4 - i * 2.05, -23, {}); }
+  // tea room under the first landing: dressed tables, chairs askew
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const x = 13.4 + i * 3.1, z = -11.2 + j * 3; if (Math.hypot(x - 21.6, z + 12.6) < 2) continue; K.furn('table', x, z, rand() * .6 - .3, TEA, { fill: 1 }); K.put('stool', x + 1.4, z + .3); }
+  for (let i = 0; i < 6; i++) { K.furn('table', -8.4 + i * 3.4, -12, rand() * .5, TEA, { fill: 1 }); K.put(i % 2 ? 'armchair' : 'stool', -7 + i * 3.4, -13.4, { yaw: rand() * 6 }); }
+  // F. west aisle: a slalom of counters with 6 m gates, then the stairs
+  for (const [x, z, l] of [[-17, -20, 6], [-24, -14.5, 7], [-19, -6, 8.4], [-24.6, 0, 6.2], [-18.6, 6, 8]]) { K.counter(x, z, l); for (const q of [-.35, .35]) K.row(q > 0 ? TEA : FINE, x - l / 2 + .6, z + q, x + l / 2 - .6, z + q, Math.round(l * 1.7), { y: 1.05, jit: .08 }); }
+  for (let i = 0; i < 6; i++) K.furn(i % 2 ? 'dresser' : 'cabinet', -34.6, -25 + i * 2.5, T / 2, TEA); for (let i = 0; i < 5; i++) K.furn('dresser', -29.6 + i * 2.6, -25.6, 0, FINE); for (let i = 0; i < 9; i++) K.furn('table', -27 + (i % 3) * 3.6, 18 + Math.floor(i / 3) * 2.6, rand() * .5, TEA, { fill: 1 }); for (let i = 0; i < 8; i++) K.furn('etagere', -14.6, 11.4 + (i % 2) * .2 + Math.floor(i / 2) * 2, -T / 2 + (i % 2) * T, FINE);
+  // atrium: the dragon's tail curls round a ring of grand vases
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; K.put(i % 2 ? 'vase_big' : 'vase', Math.cos(a) * 9.4, Math.sin(a) * 5.8); } K.podium(0, 0, 7, 4.4, .5);
+  for (const s of [-1, 1]) { K.counter(s * 17, 0, 0.01 + 5, { yaw: T / 2, w: 1.2 }); K.row(['cup'], s * 17, -2.2, s * 17, 2.2, 12, { y: 1.05 }); }
+}

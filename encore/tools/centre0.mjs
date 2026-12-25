@@ -1,0 +1,6 @@
+import { openGame } from './lib.mjs'; const g = await openGame({ level: 'store', floor: 0, q: process.argv[2] || 'high' });
+await g.eval(() => { window.log = []; G.events.on('centre:break', e => log.push('centre:break ' + e.floor + ' t' + G.time.t.toFixed(1))); G.events.on('chain', e => log.push('chain ' + e.count + ' £' + e.value)); G.events.on('player:clonk', () => log.push('clonk')); G.player.teleport(new G.THREE.Vector3(3, .1, -4), Math.PI); G.cam.snap(); G.test.run(.3); }); await g.shot('Knox-c0a');
+const go = async (sec, tx) => g.eval(([sec, tx]) => G.test.run(sec, () => { const P = G.player.pos; return { world: { x: tx - P.x, z: -18 - P.z }, charge: true }; }), [sec, tx]);
+await go(.95, 1.7); await g.shot('Knox-c0b'); await go(.25, 1.7); await g.shot('Knox-c0c'); await g.eval(() => G.test.run(.8)); await g.shot('Knox-c0d');
+for (const x of [-2.4, 2.4, 0]) { await g.eval(x => { G.player.teleport(new G.THREE.Vector3(x * 2, .1, -4), Math.PI); }, x); await go(1.3, x); await g.eval(() => G.test.run(.6)); } await g.eval(() => G.test.run(1.4)); await g.shot('Knox-c0e');
+console.log(JSON.stringify(await g.eval(() => ({ log, till: G.game.stats.till, broken: G.game.stats.broken, items: G.stock.count, calls: G.renderer.info.render.calls, art: G.art.info, errors: G.errors.slice(0, 4) })))); await g.close();

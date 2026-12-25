@@ -1,3 +1,10 @@
-// STUB by Leader. Pip replaces this.
+// Characters (Pip): draws the bull from G.player, builds creature rigs and stock shapes.
 import * as THREE from 'three';
-export default function create(G) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.5, 2.6), new THREE.MeshStandardMaterial({ color: 0x15131a })); G.scene.add(m); return { creature() { return { object: new THREE.Mesh(new THREE.CylinderGeometry(.4, .6, 1.8), G.art.material('china')), set() { }, dispose() { } }; }, frame() { m.position.copy(G.player.pos).y += .9; m.rotation.y = G.player.yaw; } }; }
+import { stockGeometry, stockTypes } from './stockshapes.js';
+import { makeCreature, creatureTypes } from './creatures.js';
+import { makeDragon } from './dragon.js';
+import { makeBull } from './bull.js';
+export default function create(G) {
+  const bull = makeBull(G), live = new Set(), track = c => { const d = c.dispose; live.add(c); c.dispose = () => { live.delete(c); d?.call(c); }; return c; };
+  return { bull, track, stockGeometry, stockTypes, dragon: opts => track(makeDragon(G, opts)), creatureTypes, creature: (type, opts) => track(makeCreature(type, G, opts)), levelStart() { bull.reset(); }, frame(dt, real) { bull.frame(dt, real); for (const c of live) c.frame?.(dt, real); } };
+}

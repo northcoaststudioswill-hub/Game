@@ -1,0 +1,11 @@
+// The way down in miniature: wreck a floor for a while, take the cup, then walk a loop over it in three styles. node tools/juno-cup.mjs [floor]
+import { openGame } from './lib.mjs'; import { start, end } from './film.mjs'; import fs from 'fs';
+const [floor = '0'] = process.argv.slice(2), g = await openGame({ level: 'store', floor: +floor, q: 'low', w: 640, h: 360 }); if (!(await g.eval(() => !!G.booted))) { console.log(await g.eval(() => G.errors)); process.exit(2); }
+const src = fs.readFileSync(new URL('./juno-ride.mjs', import.meta.url), 'utf8').match(/await g\.eval\((\(\) => \{ window\.EV[\s\S]*?\}; \})\);/)[1]; await g.eval(`(${src})()`); await g.eval(() => G.test.run(25, () => ride())); if (process.env.FILM) await start(g);
+console.log(JSON.stringify(await g.eval(() => {
+  const P = G.player, V = G.THREE.Vector3, y = P.pos.y - .01, L = [[24, 18], [28, 0], [26, -20], [0, -23], [-26, -20], [-28, 0], [-24, 18], [0, 22]], out = {}; G.game.setPhase('down'); let why = {}; G.events.on('cup:crack', e => { why[e.why] = (why[e.why] || 0) + 1; });
+  for (const [name, f] of [['careful', (o, d) => { }], ['hasty', (o, d) => { o.charge = d > 6; }], ['bouncy', (o, d, t) => { o.jump = t % 2 < .06; }]]) {
+    P.revive(); P.teleport(new V(0, G.game.level.floors[G.game.floor].y + .1, 22), Math.PI / 2); P.cup.take(); why = {}; let i = 0, t = 0, sum = 0, n = 0, mx = 0, stuck = 0; const lt = [];
+    while (i < L.length && t < 45) { const dx = L[i][0] - P.pos.x, dz = L[i][1] - P.pos.z, d = Math.hypot(dx, dz); if (d < 4) { i++; continue; } const o = { world: { x: dx / d, z: dz / d } }; f(o, d, t); if (P.speed < 1.5) stuck++; else stuck = Math.max(0, stuck - 1); if (stuck > 25) { o.world = { x: dz / d * (Math.floor(t) % 2 ? 1 : -1), z: -dx / d * (Math.floor(t) % 2 ? 1 : -1) }; o.jump = stuck % 30 === 0; if (stuck > 70) stuck = 0; } G.test.run(1 / 60, o); t += 1 / 60; sum += P.cup.rattle; n++; mx = Math.max(mx, P.cup.rattle); if (G.game.state === 'dead') G.test.run(1.4, {}); }
+    out[name] = { time: +t.toFixed(1), legs: i, meanRattle: +(sum / n).toFixed(2), max: +mx.toFixed(2), cracks: Object.values(why).reduce((a, b) => a + b, 0), why };
+  } return out; }), null, 1)); if (process.env.FILM) await end(g); await g.close();
