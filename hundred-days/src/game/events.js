@@ -163,7 +163,7 @@ export class Events {
     // the last evening
     if (ctx.day >= 100 && h >= VIGIL_START && !this.vigilSaid) {
       this.vigilSaid = true;
-      G.toast?.(G.campaign?.nightIn ? 'The last evening. All round the plaza you can hear people going in, and shutting the door.' : 'The last evening. One by one, the citizens come to stand with the Heartwell.');
+      G.toast?.(G.campaign?.nightIn ? 'The last evening. All round the plaza you can hear people going in, and shutting the door. The grey has come up to the steps, and stopped.' : 'The last evening. One by one, the citizens come to stand with the Heartwell.');
     }
     // lamps going out for good
     const out = w.lampsOut || 0;

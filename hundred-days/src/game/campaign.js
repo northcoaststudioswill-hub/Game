@@ -312,6 +312,8 @@ export class Campaign {
   curfew(c, hour) { return this.S.order === 'post' && this.S.at.order < this.G.day && hour >= 18.2 && !!c.home && !c.low && !['nightwatch', 'soldier'].includes(c.scheduleName); }
   /** The last night is spent at home, and not round the Heartwell. */
   get nightIn() { return this.G.day >= 100 && ['home', 'round', 'knock'].includes(nightOf(this.S)); }
+  /** A last evening that is a walk, and needs somewhere to walk (evenings.js). */
+  get doorsteps() { return this.G.day >= 100 && !!nightOf(this.S); }
   /** Where the last evening has somebody, if it isn't in the ring with the rest (events.js). */
   lastNight(c, hour) {
     if (this.nightIn) return 'home'; if (!nightOf(this.S) || hour < 19) return null; const k = this.key(c);

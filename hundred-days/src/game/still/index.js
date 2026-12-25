@@ -21,6 +21,8 @@ import { Walkers } from './walkers.js';
 import { StillPath } from '../move/still-path.js';
 import { shared } from '../city/surfaces.js';
 
+/** On a last evening spent going from door to door it stops short of the doors round the plaza, and waits. */
+export const DOORSTEPS = 12.8;
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 Object.assign(shared, UNIFORMS); // the city's own shaders ask whether a flag may move
 /** How high the bare sky stands, as the sine of an angle, for a reserve. */
@@ -55,7 +57,7 @@ export class Still {
 
   /** The reserve has changed, or a day has gone by. quiet: nobody was looking (a loaded game, a jump). */
   sync(quiet = false) {
-    const R = (this.R = this.G.reserveNow()), e = (this.true = edge(R)), out = [];
+    const R = (this.R = this.G.reserveNow()), e = (this.true = Math.max(edge(R), this.G.campaign.doorsteps ? DOORSTEPS : 0)), out = [];
     for (const p of this.places) {
       const is = p.m > e; if (is === this.took.has(p.id)) continue;
       if (is) this.took.add(p.id); else this.took.delete(p.id); out.push([is ? 'taken' : 'freed', p]);

@@ -55,7 +55,7 @@ export const EVENING_BEATS = [
   },
 
   /* ---------------------------------------------------------- everybody in */
-  stop('home', 'e_home1', undefined, 'copperleaf', 'Try the handle', 'Copperleaf', 'Try the doors', before('Everybody’s in. You said so. Go round, and try the handles. Copperleaf, on the north side.'),
+  stop('home', 'e_home1', undefined, 'records', 'Try the handle', 'The Hall of Records', 'Try the doors', before('Everybody’s in. You said so. Go round, and try the handles. The Hall of Records first.'),
     [['-', 'It’s locked. There’s a lamp, and the shadow of somebody with a book. The shadow stops reading. “We’re in!” it says. “We’re all in, thank you!”']]),
   stop('home', 'e_home2', ['e_home1'], 'tavern', 'Try the handle', 'The Slack Spring', 'Try The Slack Spring', 'Try the handle of The Slack Spring, on the south side.',
     [['-', 'It’s locked. You can see the chairs, up on the tables, with their legs in the air. You’d never seen that in your life. You’d always supposed that somebody did it.']]),
@@ -67,11 +67,11 @@ export const EVENING_BEATS = [
       ] }, { do: 'midnight' }]),
 
   /* ---------------------------------------------------------- next door */
-  stop('round', 'e_round1', undefined, 'copperleaf', 'Knock', 'Copperleaf', 'Take it round', before('The last of the wind’s in your bag. Somebody must be short. Try Copperleaf, on the north side.'),
+  stop('round', 'e_round1', undefined, 'records', 'Knock', 'The Hall of Records', 'Take it round', before('The last of the wind’s in your bag. Somebody must be short. Try the Hall of Records. Half of the north side is sleeping in there, since the grey had their houses.'),
     [(S, C) => ['-', alive(C, 'penwick') ? '“For us? Oh, my dear, no,” says Auberon Penwick. “I’m only sitting down. You want the Mender’s. They’ve been on their feet all week.”' : '“Not for us,” says somebody. “We’re only sitting down. You want the Mender’s. They’ve been on their feet all week.”']]),
   stop('round', 'e_round2', ['e_round1'], 'mender', 'Knock', 'The Mender’s', 'Try the Mender’s', 'Try the Mender’s, on the west side.',
     [(S, C) => ['-', alive(C, 'fen') ? 'Fen puts a hand on the bag, and takes it off again as if it were hot. “Me? I’m FINE. There’s a watchman out there been standing since Tuesday. Go and give it to them.”' : '“Me? I’m fine,” says Quill, who’s holding the door up, or the other way about. “Give it to the Watch. They’ve been standing since Tuesday.”']]),
-  stop('round', 'e_round3', ['e_round2'], 'watch', 'Knock', 'The Watch House', 'Try the Watch House', 'Try the Watch House, on the north side.',
+  stop('round', 'e_round3', ['e_round2'], 'tavern', 'Knock', 'The Slack Spring', 'Try The Slack Spring', 'Try The Slack Spring, on the south side. The Watch have been in there since they lost their own house.',
     [(S, C) => ['-', alive(C, 'vesna') ? 'Vesna Hask looks at the bag, and straightens up, a bit at a time. “I’ve had mine. …I haven’t. But there’s somebody next door who —”' : 'Somebody in a cap looks at the bag, and straightens up, a bit at a time. “I’ve had mine. …I haven’t. But there’s somebody next door who —”', 'I’ve been next door.'],
       ['-', 'It’s twenty to twelve. It weighs just what it did when you set out.'],
       { choose: [
@@ -97,8 +97,8 @@ export const EVENING_BEATS = [
 
   /* ---------------------------------------------------------- to save you the walk */
   {
-    id: 'e_walk1', day: 100, main: true, only: true, timed: true, soon: 'the last evening', when: on('walk'), who: left, spot: 'crates', hours: EVE, label: 'You’re all over here, then', title: 'The hundredth night',
-    short: (S, C) => (C.G.hour < 19 ? 'Be at the Heartwell by nightfall' : `See ${C.first(left(S, C))}, on the north side`), goal: before('Everybody has come. They’re standing in two lots, with the Heartwell between them. Start with the ones you left. The north side, by the crates.'),
+    id: 'e_walk1', day: 100, main: true, only: true, timed: true, soon: 'the last evening', when: on('walk'), who: left, spot: 'north', hours: EVE, label: 'You’re all over here, then', title: 'The hundredth night',
+    short: (S, C) => (C.G.hour < 19 ? 'Be at the Heartwell by nightfall' : `See ${C.first(left(S, C))}, on the north side`), goal: before('Everybody has come. They’re standing in two lots, with the Heartwell between them. Start with the ones you left. They’re on the north side.'),
     scene: [(S) => [null, OVER[S.was]?.[0] || 'Would you tell them there’s room over here?', 'I’ll tell them']],
   },
   {
@@ -120,7 +120,7 @@ export const EVENING_BEATS = [
   },
 
   /* ---------------------------------------------------------- knocked back */
-  stop('knock', 'e_knock1', undefined, 'watch', 'Knock, twice', 'The Watch House', 'Do the round', before('Every door. Knock, and don’t wait. The Watch House first, on the north side.'),
+  stop('knock', 'e_knock1', undefined, 'tavern', 'Knock, twice', 'The Slack Spring', 'Do the round', before('Every door there is left. Knock, and don’t wait. The Slack Spring first, on the south side.'),
     [['-', 'The lamp behind the blind goes out. Somebody’s standing very still, on the other side. You tell the door that it’s only the Post, that there’s nothing today, and that the lamp on the corner wants oil.']]),
   stop('knock', 'e_knock2', ['e_knock1'], 'records', 'Knock, twice', 'The Hall of Records', 'Knock at the Hall of Records', 'Knock at the Hall of Records.',
     [['-', 'Nothing. Then a small scratching noise. Somebody is writing down the time. You tell the door that it’s got a slate loose, over the porch, and to mind it.']]),
