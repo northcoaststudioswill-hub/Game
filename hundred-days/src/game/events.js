@@ -50,6 +50,7 @@ export class Events {
     if (this.isRitualDay(day) && hour >= RITUAL_START - early && hour < RITUAL_END && !(c.scheduleName === 'nightwatch' && c.state === 'inside')) return 'ritual';
     if (wanted) return wanted;
     if (this.game.strands?.asking || this.game.strands?.holds(c)) return null; // in the middle of something of their own (strands/)
+    const ruled = this.game.rule?.override(c, hour); if (ruled) return ruled; // what whoever holds the city has them at (rule/folk/)
     const R = this.game.reserveNow();
     if (R < 0.3 && c.home) {
       if (this.staysIn(c, day, R)) return 'home';
