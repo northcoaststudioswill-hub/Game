@@ -42,7 +42,7 @@ export class Sentries {
   settle() {
     const G = this.G, day = G.day; this.list.forEach((s) => {
       const c = s.c, i = s.i; s.asked = false; s.rope.shut = false; s.k = s.hold = 0; s.lined = null; s.side = null; s.gone = G.still && G.still.near(s.rope.pos) < 1.5; c.chatWith = null; c.busy = true; c.path = null; c.env.targets = {}; c.body.setVisible(!s.gone); c.pos.copy(s.rope.box); c.body.yaw = s.home = yawTo(s.rope.out, { x: 0, z: 0 }); c.state = 'hold'; c.body.overlay(null, 0);
-      s.asleep = this.folk.rule.stage >= 3 && !this.folk.M.wound?.[s.w.id] && (day * 7 + i * 5) % 3 === 0; c.body.play(s.asleep ? 'windDown' : 'idle', { fade: 0, from: s.asleep ? 1.5 : i * 1.3 }); c.body.anim.base.speed = s.asleep ? 0 : 1; if (!s.asleep) c.body.overlay('behind', 0);
+      s.asleep = this.folk.rule.stage >= 3 && !this.folk.M.wound?.[s.w.id] && (day * 7 + i * 5) % 3 === 0; c.body.play(s.asleep ? 'windDown' : 'idle', { fade: 0, from: s.asleep ? 2.5 : i * 1.3 }); c.body.anim.base.speed = s.asleep ? 0 : 1; if (!s.asleep) c.body.overlay('behind', 0);
     });
   }
   of(c) { return this.list.find((s) => s.c === c); }

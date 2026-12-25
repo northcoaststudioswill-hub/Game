@@ -54,7 +54,7 @@ export const SENTRIES = [
     won: 'I did say I shouldn’t know how. You were very gentle. Could you tell the Sergeant that I wasn’t?', lost: 'Oh no. I’ve won. I didn’t mean to win. Can you stand?', quits: 'Oh, thank you. I’d got something in my eye the whole time.',
     over: ['Were you… up? I’ve nothing to say about up. I’m so relieved.', 'I heard you, and I thought, that’s the Post, and I looked the other way.', 'I’ve started leaving the gutter clear.'],
     warm: ['It’s up. I saw you coming, so it’s up.', 'I’ve been holding it since you turned the corner.'], work: 'You’re busy. Go on. Sorry.', again: 'You’ve said it once. That’s plenty.',
-    woken: 'Oh! I was thinking about bread. …I wasn’t thinking about anything, was I? I’d stopped. Thank you. Go through whenever you like.', sees: 'Thank you. In you go. Sorry.',
+    woken: 'I was thinking about bread. …I’d stopped, hadn’t I? Thank you. Go through whenever you like.', sees: 'Thank you. In you go. Sorry.',
   },
 ];
 

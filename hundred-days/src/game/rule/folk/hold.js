@@ -4,9 +4,13 @@
  */
 import { KEY_OF } from '../../cast.js';
 import { MEMBERS } from '../../sides/nodes.js';
+import { F as FIN, tint } from '../../city/kit.js';
+import { HELD } from '../../life/held.js';
 import { HOLD } from './words.js';
 import { V, flat, nth, wrap } from './scene.js';
 
+/** A wheel off the machine, with both arms round it. */
+HELD.offwheel = (k) => k.at(0, 0.99, 0.37, 0, () => { k.use(tint(FIN.brass, '#b98a3e')); k.ring(0.3, 0.026, 26, 6); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.at(Math.cos(a) * 0.335, Math.sin(a) * 0.335, 0, 0, () => k.rbox(0, 0, 0, 0.055, 0.055, 0.05, 0.006), 0, a); } for (let i = 0; i < 5; i++) { const a = i * 1.257; k.tube([[0, 0, 0], [Math.cos(a) * 0.29, Math.sin(a) * 0.29, 0]], 0.017, 5); } k.use(FIN.iron); k.ball(0, 0, 0, 0.055, 9); });
 const ASKS = ['fen', 'brann', 'quill', 'ione', 'hollis', 'kesh'];
 
 export class Hold {
@@ -28,7 +32,7 @@ export class Hold {
       K.go(c, at.pos.clone().add(side), at.pos.clone().add(V(Math.sin(y) * 0.7, Math.cos(y) * 0.7)), { run: 0.7, say: 'in the middle of something with a pipe' }); yield () => K.there(c) || R.t > 8; if (!K.has(c)) return;
       R.say(c, HOLD.call[k] || HOLD.call.any, { loud: true }); c.eye = { at: P, t: 9, w: 1 }; K.over(c, 'wave'); let took = false; R.offers = [{ pos: at.pos, r: 2.8, label: HOLD.label, w: 0.9, act: () => { took = true; } }];
       const t0 = R.t; yield () => took || R.t - t0 > 15 || !K.has(c); R.offers = []; if (!took) { if (K.has(c)) { R.say(c, HOLD.nobody); K.over(c, null); c.body.play('repair', { fade: 0.4 }); yield 3; } return; }
-      H.mine = { t: 0, at, ok: true }; P.moving = 0; P.state = 'chat'; P.body.pos.x += (at.pos.x - P.pos.x) * 0.6; P.body.pos.z += (at.pos.z - P.pos.z) * 0.6; G.world.resolve(P.body.pos, P.radius); P.body.yaw = y; P.body.play('idle', { fade: 0.2 }); P.body.hands = { B: 'wheel' }; P.body.grip = 'carryCrate'; P.body.overlay('carryCrate', 0.3); G.life.noise('ratchet', at.pos.x, at.pos.z, { ref: 5 }); G.rumble(0.3, 0.2, 200); K.over(c, null); c.body.play('hammer', { fade: 0.4 }); c.eye = null;
+      H.mine = { t: 0, at, ok: true }; P.moving = 0; P.state = 'chat'; P.body.pos.x += (at.pos.x - P.pos.x) * 0.6; P.body.pos.z += (at.pos.z - P.pos.z) * 0.6; G.world.resolve(P.body.pos, P.radius); P.body.yaw = y; P.body.play('idle', { fade: 0.2 }); P.body.hands = { B: at.id === 'hold:0' ? null : 'offwheel' }; /* (at the saw it's the other end of the plank) */ P.body.grip = 'carryCrate'; P.body.overlay('carryCrate', 0.3); G.life.noise('ratchet', at.pos.x, at.pos.z, { ref: 5 }); G.rumble(0.3, 0.2, 200); K.over(c, null); c.body.play('hammer', { fade: 0.4 }); c.eye = null;
       const l = nth(HOLD.during, n); yield 1.2; const m = H.mine, mine = () => H.mine === m; if (mine()) { yield () => (m.t > 3.2 ? true : !mine()); if (mine() && K.has(c)) R.say(c, l[0]); yield () => m.t > 7 || !mine(); if (mine() && K.has(c)) R.say(c, l[1]); yield () => m.t > 9.8 || !mine(); }
       const held = mine(); H.drop(); if (!K.has(c)) return; c.body.play('idle', { fade: 0.4 }); c.eye = { at: P, t: 5, w: 1 };
       if (held) { G.rumble(0.12, 0.3, 200); yield R.say(c, nth(HOLD.done, n)); G.bond(c, 1.2, 'moment'); G.remember(c, { kind: 'moment' }); if (n === 0) G.campaign.stand('mend', 1); }
