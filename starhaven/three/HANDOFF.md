@@ -181,5 +181,5 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - **What she wears is guessed before she is built** (`wear` in `build()`), so she is only built once. A part that dresses her in something new should be added there. A wrong guess is only slower.
 - **Nothing is drawn under a full black fade.** `S.ui.fade(false)` draws the first picture before it lifts. While a title card is up, `S.gfx.ready()` gets the paints ready.
 - **Shadows** are refreshed every other frame on Medium and below. Parts of a person smaller than a dot of the shadow map do not cast one.
-- **People off the screen** are posed one frame in six (in a scene, one in three).
+- **People off the screen** are posed one frame in six while she is playing. In a scene everyone is posed every frame (easing them off made them tremble).
 - **build.py** takes the comments and spaces out with esbuild, through npx. `python3 build.py --plain` leaves them in, for reading line numbers.

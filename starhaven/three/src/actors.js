@@ -639,7 +639,7 @@
       const cd = S.gfx.camera.position.distanceTo(n.pos), every = cd > 70 ? 5 : !n.talking && cd > 4 && !inView(n, cd) ? 6 : cd > 30 ? 2 : 1; n.fdt = (n.fdt || 0) + dt; n.fk = (n.fk == null ? (A.npcs.indexOf(n) * 3) : n.fk) + 1;
       n.fig.group.visible = cd < (S.gfx.scene.fog ? Math.max(90, S.gfx.scene.fog.far * 0.95) : 150);
       if (S.batch && S.batch.on && (n.fk % 15 === 0 || (n.fig.smallAt && (S.cam.mode !== 'follow' || cd < 14)))) S.batch.small(n.fig, S.cam.mode === 'follow' ? cd : 0);
-      if (n.fk % (S.cam.mode === 'follow' ? every : n.talking || cd < 4 || inView(n, cd) ? 1 : 3) === 0) {   /* (in a scene: whoever is in the shot, every frame; whoever is not, one in three) */ if (n.fig.group.visible) n.fig.update(Math.min(0.1, n.fdt)); n.fdt = 0; }
+      if (n.fk % every === 0 || S.cam.mode !== 'follow') {   /* (in a scene everyone, every frame: easing off whoever is out of the shot was tried, and they trembled when it came back to them) */ if (n.fig.group.visible) n.fig.update(Math.min(0.1, n.fdt)); n.fdt = 0; }
     }
   };
 

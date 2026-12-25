@@ -65,7 +65,9 @@
     south: [[-126, -64], [-120, -78]].concat(shoreline(-2.42, -1.62, 7, 9)),
     east: shoreline(-1.62, 0.1, 7, 16).concat([[139, 24]]),
     north: [[-122, 64], [-118, 78]].concat(shoreline(2.5, 1.76, 7, 8)).concat([[-19, 140], [-17, 150], [-16, 157]]) };
-  const pathDist = (lx, z) => { let d = 1e9; for (const k in Td.PATHS) { const P = Td.PATHS[k]; for (let i = 0; i + 1 < P.length; i++) d = Math.min(d, segDist(lx, z, P[i], P[i + 1])); } return d; };
+  // (each stretch of path has its box: one that starts further off than the nearest so far is not measured)
+  let legs = null; const pathDist = (lx, z) => { if (!legs) { legs = []; for (const k in Td.PATHS) { const P = Td.PATHS[k]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; legs.push([a, b, Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]); } } }
+    let d = 1e9; for (const q of legs) { if (lx - q[3] >= d || q[2] - lx >= d || z - q[5] >= d || q[4] - z >= d) continue; const e = segDist(lx, z, q[0], q[1]); if (e < d) d = e; } return d; };
   const HEAD = { x: -14, z: 160, r: 22 }, COVE = { x: 142, z: 30, r: 15 };
   const SKIRT = { x0: -190, x1: -100, z0: -96, z1: 96 };   // the land round the city's walls
   Td.surface = (x, z) => { const lx = x - TX; return inR(PIER, lx, z) ? 'wood' : inR(CITY, lx, z, 0.5) || Td.CITY_BRIDGES.some(c => inR(c, lx, z)) ? 'stone' : onBridge(lx, z) ? 'glass' : edgeOf(lx, z) > 8 ? 'grass' : 'sand'; };   // what is under her feet, for their sound
