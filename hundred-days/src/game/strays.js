@@ -55,7 +55,8 @@ export class Strays {
   /** Somebody she knows, out in the open and not wanted for anything, a run away. */
   _whom() {
     const G = this.G, C = G.campaign, W = G.world, P = G.player.pos, S = this.S; if (this.opening) { const q = C.c('quill'); if (q && !q.stopped) return q; }
-    const ok = (c) => c.awake && !c.low && !c.stopped && !c.busy && !c.chatWith && !c.sentry && KEY_OF[c.dna.id] && ['walk', 'idle', 'social', 'seated', 'station', 'turn'].includes(c.state) && Math.hypot(c.pos.x, c.pos.z) < 27 && G.still.near(c.pos) > 5 && !C.needs(c) && !S.log.slice(-4).some((l) => l.who === KEY_OF[c.dna.id]);
+    const X = G.strands, tonight = new Set((X?.defs || []).flatMap((d) => (d.moments.some((m) => m.day === G.day && !X.D.m[`${d.id}.${m.id}`] && m.hours[1] > G.hour) ? d.who : []))); // (whoever has a small story of their own still to come today: strands/)
+    const ok = (c) => c.awake && !c.low && !c.stopped && !c.busy && !c.chatWith && !c.sentry && KEY_OF[c.dna.id] && ['walk', 'idle', 'social', 'seated', 'station', 'turn'].includes(c.state) && Math.hypot(c.pos.x, c.pos.z) < 27 && G.still.near(c.pos) > 5 && !C.needs(c) && !tonight.has(KEY_OF[c.dna.id]) && !S.log.slice(-4).some((l) => l.who === KEY_OF[c.dna.id]);
     return G.citizens.filter(ok).map((c) => ({ c, d: flat(c.pos, P) })).filter((q) => q.d > 8 && q.d < 34 && W.path(P.clone(), q.c.pos.clone()).length).sort((a, b) => (b.c.trust || 0) - (a.c.trust || 0) + (Math.abs(a.d - 17) - Math.abs(b.d - 17)) * 0.12)[0]?.c || null;
   }
   /** Where it comes in: open ground a dozen steps from them, on the far side from her if there is any. */

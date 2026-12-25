@@ -206,7 +206,7 @@ export class Strands {
     const G = this.G, h = ctx.hour, D = this.D, P = G.player.pos;
     for (const e of this.today) {
       if (D.m[e.key] || this.runs.some((r) => r.e === e) || this._lostOne(e.d)) continue; const [a, b] = e.m.hours;
-      if (h >= b) { this._past(e); continue; }
+      if (h >= b) { if (h > b + 1.5 || !this.runs.some((r) => r.e.d === e.d)) this._past(e); continue; } // (not while what comes before it is still going on)
       if (h > a - 2.6 && !G.fadeTo && !G.fight?.busy && this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false)) this.runs.push(new Run(this, e));
     }
     if (ctx.frame % 60 === 0) for (const d of this.defs) if (this._lostOne(d) && !this.runs.some((r) => r.e.d === d)) this._end(d, true);
