@@ -1497,7 +1497,7 @@ function introduce(e, name, epithet, lines) {
   tx($('mi-e'), epithet);
   // somebody you have met before says one thing standing there, and the next as they come at you
   const m = (run && !pell.on && led().m[e.k]) || { ate: 0, spared: 0 };
-  if (m.ate + m.spared) lines = passing.brief(name, lines);
+  if (m.ate + m.spared) lines = passing.brief(lines);
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
   speech($('mi-l'), lines, e.k, true, 0.6);
@@ -1540,7 +1540,7 @@ function guestIntro(e) {
   tx($('mi-n'), L.name || e.d.name);
   $('mi-n').style.fontSize = /\S{12,}/.test(L.name || e.d.name) ? 'clamp(28px,4.3vw,60px)' : '';
   tx($('mi-e'), L.epithet || e.d.epithet);
-  const lines = passing.brief(L.name || e.d.name, depths.guest(L.intro)); // nobody who has only walked in keeps you standing about
+  const lines = passing.brief(depths.guest(L.intro)); // nobody who has only walked in keeps you standing about
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
   speech($('mi-l'), lines, e.k, true, 0.6);
@@ -2685,11 +2685,12 @@ function lesson() {
 function banner(a, b, pri = 0) {
   first.air.put(
     'ban',
-    a,
+    a || b,
     reading(`${a} ${b || ''}`),
     () => {
       tx($('ban-a'), a);
       tx($('ban-b'), b || '');
+      $('ban').classList.toggle('pacesay', !a); // something said by whoever has their name up already
       $('ban').classList.toggle(
         'low',
         sim.enemies.some((e) => e.master),

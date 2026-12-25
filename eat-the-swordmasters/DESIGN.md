@@ -132,11 +132,14 @@ nothing new, and four minutes in ten were spent reading. `node test/whole.mjs fi
   before you know that those places exist. One a hunt from the second hunt on, in the order of `ORDER`, and Many Coats once in some master's chair. They are
   spelt `@horse` in a wave, like Pell. They are never eaten or spared here, never past their first way of fighting, and never say where they live: only
   something that does not fit. Whoever you have met at home does not come. The eighth, the Joiner, is only seen from behind.
+- Another may turn up higher in the same hunt, but only if there has been nothing else new for `SPELL` rooms (`run.pacedry`).
 - `run.paceq` is who is on the stair this hunt; `led.pacemet` is who has been seen, fought and beaten. `hello` is what they say when you get to where they live.
 - **Words go on the next page, or over the walk, never on a page of their own.** `pass(lines, then)` in `main.js` is `cards` for when there is another page
   coming straight afterwards: the line is put over whatever that one asks (`passing.carry`). Before a master it is still a card. When you come home
   there is one page (how it went), then the story if there is any, then the sand, with one line under the name of the place.
-- Getting up again after a master has knocked you down skips what they say. You have heard it.
+- Getting up again after a master has knocked you down skips what they say. You have heard it. A master you have beaten before, and anybody who walks in,
+  says one thing standing there and the next as they come at you (`passing.brief`). Whatever must be understood goes first, or third.
+- The way to a first ending is as short as it was: whatever makes a hunt longer (`wlong`) waits until after it.
 
 ## Weather, hours, and what lives there (`live*.js`)
 

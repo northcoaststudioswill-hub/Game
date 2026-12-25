@@ -1858,6 +1858,14 @@ body[data-panel='doors'] #floats {
   padding-right: 0.62em;
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.28em) 100%, 0 100%);
 }
+#ban.pacesay #ban-a {
+  display: none;
+}
+@media (min-height: 481px) and (max-aspect-ratio: 1/1) {
+  body[data-dev='touch'] #ban.pacesay {
+    top: 146px;
+  }
+}
 #ban-b {
   padding-right: 20px;
   clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);

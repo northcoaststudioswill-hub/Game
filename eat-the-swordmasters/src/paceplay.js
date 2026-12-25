@@ -111,8 +111,8 @@ export class Passing {
     this.said = [];
   }
   // what they say: the first of it standing there, and the second when it has begun. (A third is something else again, and is not left till then)
-  brief(name, L) {
-    this.next = L.length > 1 ? [name, `“${L[1]}”`] : null;
+  brief(L) {
+    this.next = L.length > 1 ? ['', `“${L[1]}”`] : null;
     return L.filter((_, i) => i !== 1);
   }
   go() {
