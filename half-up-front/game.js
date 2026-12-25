@@ -133,7 +133,7 @@ const HUF = (() => {
     cells[i] = p; p.cell = i; p.state = 'pile'; p.x = TARP.x + (i % 3 - 1) * 1.12; p.z = TARP.z - 2.5 + Math.floor(i / 3) * 1.0; p.ry = R(-.25, .25);
   }
   const unstow = p => { if (p.cell != null) { S.cells[p.cell] = null; p.cell = null; } };
-  function grab(c, p) { unstow(p); p.state = 'held'; p.by = c; p.prog = 0; c.carry.push(p); Sound.fx('grab'); if (isHuman(c) && !S.seen[p.kind]) { S.seen[p.kind] = 1; float(p.x, 2, p.z, p.K.n + ': ' + p.K.trait, '#fff'); } }
+  function grab(c, p) { unstow(p); p.state = 'held'; p.by = c; p.prog = 0; c.carry.push(p); Sound.fx('grab'); if (isHuman(c)) Input.buzz(c.src, .08, 45, .3); if (isHuman(c) && !S.seen[p.kind]) { S.seen[p.kind] = 1; float(p.x, 2, p.z, p.K.n + ': ' + p.K.trait, '#fff'); } }
   function dropAll(c, thrown) {
     for (const p of c.carry) {
       p.by = null; const a = R(0, 6.28), d = thrown ? R(.5, 1.3) : .7, x = clamp(c.x + (thrown ? Math.sin(a) * d : Math.sin(c.face) * d), -9.9, 9.9), z = clamp(c.z + (thrown ? Math.cos(a) * d : Math.cos(c.face) * d), -2.9, 5);
@@ -148,12 +148,45 @@ const HUF = (() => {
     if (!canCatch(o) || (!isHuman(o) && S.ph === 'collapse')) return false; const v = Math.hypot(p.fx, p.fz) || 1; if (-(p.fx * Math.sin(o.face) + p.fz * Math.cos(o.face)) / v < (isHuman(o) ? .1 : .5)) return false;
     const f = p.from1; grab(o, p); o.throwT = .2; o.block = .15; zip(o, 5); if (f) zip(f, 5); if (o.job) o.job = null; tally(o, 'caught'); float(o.x, 2.7, o.z, 'CAUGHT', '#8affa0'); Sound.fx('catch'); FX.feel('heart', o.x, 2.4, o.z); if (Math.random() < .5) say(o, o.key === 'gary' ? 'Yep.' : any(HANDS.caught), .8); if (isHuman(o)) Input.buzz(o.src, .35, 90); return true;
   }
+  // hold to aim: where it would land, and what it would do there
+  function aimAt(c, dt) {
+    const y = c.yaw || 0, dx = -Math.sin(y), dz = -Math.cos(y); c.aimD = clamp((c.aimD || 5.5) - (c.inp.lookY || 0) * 7 * dt, 2, 9.5); let x = clamp(c.x + dx * c.aimD, -9.7, 9.7), z = clamp(c.z + dz * c.aimD, -2.8, 4.9), label = '', feed = false; const at = { x, z };
+    if (S.boss && S.boss.st !== 'go' && c.x > 3 && dx > .45) { x = 9.6; z = clamp(c.z, -2.6, 2); label = 'Feed it'; feed = true; }
+    else { const o = crew.filter(o => o !== c && canCatch(o) && D(o, at) < 1.9).sort((a, b) => D(a, at) - D(b, at))[0], e = S.ph === 'collapse' ? null : S.slots.filter(q => !q.piece && D(q, at) < 1.7).sort((a, b) => D(a, at) - D(b, at))[0]; if (e) { x = e.x; z = Math.max(e.z, -2.85); label = 'Swish'; } else if (o) { x = o.x + o.vx * .4; z = o.z + o.vz * .4; label = 'To ' + o.hero.name; } else if (onTarp(x, z)) label = 'Save it'; }
+    c.aimT = { x, z, label, feed }; turn(c, Math.atan2(x - c.x, z - c.z), dt, 16);
+  }
+  // the second-most useful button: turn my head to whatever is going wrong
+  function trouble(c) {
+    const L = [], put = (o, w, text, x = o.x, z = o.z) => L.push({ x, z, text, w: w - Math.hypot(x - c.x, z - c.z) * 1.2 });
+    for (const p of S.pieces) if (p.state === 'slot') { if (p.fire > 0) put(p, 100, 'Fire'); else if (S.ph === 'open' && p.hp < 45) put(p, 92 - p.hp, 'Falling'); }
+    if (S.ph === 'open') { for (const q of S.cust) { if ((q.st === 'thief' && q.loot) || q.st === 'eat') put(q, 88, q.st === 'eat' ? 'Desmond' : 'Thief'); if (q.st === 'object') put(q, 84, 'Objects'); if (q.st === 'queue' && q.at && q.first) put(q, 30 + (1 - q.pat / q.patMax) * 45, 'Waiting'); } if (S.dark > 0 && S.gen) put(S.gen, 95, 'Generator'); if (S.phone && S.phone.st === 'ring') put(S.phone, 70, 'HER'); if (S.rule === 'air' && S.prop && S.air < .4) put(S.prop, 96 - S.air * 60, 'Pump'); if (c.cash >= 40) put(TILL, 55, 'Till'); for (const b of S.bills) put(b, 26, 'Cash'); }
+    for (const q of S.crit) if (!q.leave) put(q, 80, q.kind === 'goat' ? 'Goat' : q.kind === 'spawn' ? 'Spawn' : 'Reedkin');
+    if (S.ph === 'build') { if (c.carry.length) for (const e of S.slots) { if (!e.piece) put(e, e.type === 'stn' ? 40 : 34, 'Goes here'); } else for (const p of S.pieces) if (loose(p)) put(p, 30, 'Junk'); }
+    if (S.ph === 'collapse') { if (c.carry.length) put(TARP, 90, 'Tarp'); else for (const p of S.pieces) if (p.state === 'loose') put(p, 40, 'Save this'); }
+    const t = L.sort((a, b) => b.w - a.w)[0]; if (!t) { Sound.fx('no'); return; } c.spot = { x: t.x, z: t.z, text: t.text, t: 2 }; if (Math.hypot(t.x - c.x, t.z - c.z) > .6) c.snapYaw = Math.atan2(c.x - t.x, c.z - t.z); Sound.fx('grab');
+  }
+  // four things to yell across a parking lot
+  const YELL = { here: ['Over here!', '#20e0e8'], help: ['HELP!', '#e02a2a'], nice: ['Nice.', '#6fdc5a'], dance: ['', ''] };
+  function yell(c, k) {
+    if (c.yellT > 0) return; c.yellT = .9; if (k === 'dance') { c.danceT = 1.8; Sound.fx('boing'); return; }
+    S.pings = (S.pings || []).filter(p => p.by !== c); S.pings.push({ by: c, k, t: k === 'help' ? 6 : 3.5 }); c.wave = .9; if (c.key !== 'gary') say(c, YELL[k][0], .8); else say(c, 'Yep.', .8);
+    if (k === 'nice') { FX.feel('heart', c.x, 2.4, c.z); return; } const o = crew.filter(o => !isHuman(o) && !(o.stun > 0)).sort((a, b) => D(a, c) - D(b, c))[0]; if (k === 'help' && o) { if (o.job && !['serve'].includes(o.job.type)) o.job = null; o.think = 0; if (o.key !== 'gary') say(o, 'Coming!', .7); }
+  }
+  function extras(c, best, dt) { // everything on a controller that is not walking and working
+    const I = c.inp, W = c.was, hit = k => I[k] && !W[k]; c.aimT = null;
+    if (I.aim && c.carry.length && !['x', 'bill'].includes(S.ph)) { aimAt(c, dt); if (hit('use') || hit('toss')) { if (c.aimT.feed) act(c, { type: 'feed', ref: S.boss, x: 9.3, z: c.z, time: 0 }, true, true, dt); else toss(c, c.aimT); c.aimT = null; c.block = .2; } }
+    else if (hit('toss')) { if (c.carry.length) { const f = S.boss && S.boss.st !== 'go' && c.x > 3 && targets(c).find(t => t.type === 'feed'); if (f) act(c, f, true, true, dt); else toss(c); } else if (c.dog) letGo(c); else reach(c); }
+    if (hit('hand')) reach(c); if (hit('find')) trouble(c); if (hit('back')) c.snapYaw = c.face + Math.PI; if (hit('zoom')) { c.zoom = ((c.zoom || 0) + 1) % 3; Sound.fx('grab'); } if (I.shout && I.shout !== W.shout) yell(c, I.shout);
+  }
+  // offer a hand to whoever is closest
+  function reach(c) { const o = crew.filter(o => o !== c && canCatch(o) && D(o, c) < 2.1 && !(o.fiveCd > 0 && !(o.five > 0))).sort((a, b) => D(a, c) - D(b, c))[0]; if (o && canCatch(c) && !(c.fiveCd > 0) && ['build', 'open'].includes(S.ph)) five(c, o); else if (!(c.wave > 0)) { c.wave = .7; Sound.fx('grab'); } }
   // high fives. Put a hand up; the other one has a second to notice
   function five(c, o) {
     if (o.five > 0 && o.five0 === c) { const x = (c.x + o.x) / 2, z = (c.z + o.z) / 2; for (const q of [c, o]) { q.five = 0; q.fiveCd = 14; zip(q, 8); q.slap = .5; q.five0 = q === c ? o : c; tally(q, 'fives'); if (isHuman(q)) Input.buzz(q.src, .7, 120); } c.face = Math.atan2(o.x - c.x, o.z - c.z); o.face = c.face + Math.PI; Sound.fx('five'); puff(x, 2.2, z, 12, ['#ffe45c', '#fffdf6', c.hero.color, o.hero.color], 3.2); float(x, 2.9, z, 'HIGH FIVE', '#ffe45c'); const w = c.key === 'gary' ? o : c; if (w.key !== 'gary') say(w, any(HANDS.five), .7); return; }
     if (c.five > 0) return; c.five = 1.1; c.five0 = o; c.face = Math.atan2(o.x - c.x, o.z - c.z); Sound.fx('grab');
   }
   function mitts(c, dt) {
+    c.wave = Math.max(0, (c.wave || 0) - dt); c.yellT = Math.max(0, (c.yellT || 0) - dt); if (c.danceT > 0) { c.danceT -= dt; c.dance = c.danceT > 0 && c.stun <= 0 ? 1 : 0; } if (c.spot && (c.spot.t -= dt) <= 0) c.spot = null;
     { const o = c.five0; if (o && (c.five > 0 || c.slap > 0) && !(o.stun > 0)) { const X = o.x - c.x, Z = o.z - c.z, d = Math.hypot(X, Z) || 1, k = clamp((1.72 - d) * .5, 0, dt * 4); if (d < 1.72) { o.x += X / d * k; o.z += Z / d * k; c.x -= X / d * k; c.z -= Z / d * k; } if (c.slap > 0) { c.face = Math.atan2(X, Z); c.vx = c.vz = 0; } } }
     c.zip = Math.max(0, (c.zip || 0) - dt); c.fiveCd = Math.max(0, (c.fiveCd || 0) - dt); c.slap = Math.max(0, (c.slap || 0) - dt); if (c.zip > 0 && Math.hypot(c.vx, c.vz) > 3 && Math.random() < dt * 9) FX.dust(c.x, c.z, 1, .8);
     if (!(c.five > 0)) return; const o = c.five0; c.five -= dt; if (c.stun > 0 || o.stun > 0 || S.ph === 'collapse') { c.five = 0; return; }
@@ -161,11 +194,13 @@ const HUF = (() => {
     if (c.five <= 0) { c.five = 0; c.fiveCd = 4; tally(c, 'hung'); float(c.x, 2.8, c.z, 'LEFT HANGING', '#ffc0d0'); Sound.fx('no'); if (c.key !== 'gary') say(c, any(HANDS.hung), .8); }
   }
   // let go at a run and it goes where you were going
-  function toss(c) {
-    const s = Math.hypot(c.vx, c.vz) || 1; let dx = c.vx / s, dz = c.vz / s, v = 8.2, best = .82;
-    if (isHuman(c) && S.ph !== 'collapse') for (const o of crew) if (o !== c && isHuman(o) && canCatch(o)) { const X = o.x + o.vx * .5 - c.x, Z = o.z + o.vz * .5 - c.z, d = Math.hypot(X, Z), k = (X * c.vx + Z * c.vz) / (d * s || 1); if (d > 2 && d < 8.5 && k > best) { best = k; dx = X / d; dz = Z / d; v = clamp((d - .8) / .78, 3.4, 9.6); } }
+  function toss(c, to) {
+    const s0 = Math.hypot(c.vx, c.vz), fx = s0 > 1.2 ? c.vx : Math.sin(c.face), fz = s0 > 1.2 ? c.vz : Math.cos(c.face), s = Math.hypot(fx, fz) || 1; let dx = fx / s, dz = fz / s, v = 8.2, best = .87;
+    if (to) { const X = to.x - c.x, Z = to.z - c.z, d = Math.hypot(X, Z) || 1; dx = X / d; dz = Z / d; v = clamp((d - .8) / .903, 1, 11); }
+    // straight at Brick means at Brick: only bend a throw that is not already lined up with somebody
+    else if (isHuman(c) && S.ph !== 'collapse' && ![S.brick, ...S.cust, ...S.crit].some(o => { if (!o || o.away > 0) return false; const X = o.x - c.x, Z = o.z - c.z, d = Math.hypot(X, Z); return d < 5 && (o === S.brick || o.st === 'thief' || o.st === 'eat' || o.st === 'object') && (X * fx + Z * fz) / (d * s || 1) > .96; })) for (const o of crew) if (o !== c && isHuman(o) && canCatch(o)) { const X = o.x + o.vx * .5 - c.x, Z = o.z + o.vz * .5 - c.z, d = Math.hypot(X, Z), k = (X * fx + Z * fz) / (d * s || 1); if (d > 2 && d < 8.5 && k > best) { best = k; dx = X / d; dz = Z / d; v = clamp((d - .8) / .78, 3.4, 9.6); } }
     c.carry.forEach((p, i) => { Object.assign(p, { by: null, state: 'fly', fx: dx * (v - i * .9), fz: dz * (v - i * .9), fy: 4.6 + i * .5, y: 1.15 + i * .3, x: c.x + dx * .8, z: c.z + dz * .8, spin: R(4, 8), tumble: 0, from1: c, fed: 0 }); });
-    c.carry.length = 0; c.throwT = .3; Sound.fx('throw'); tally(c, 'tossed');
+    c.carry.length = 0; c.throwT = .3; c.face = Math.atan2(dx, dz); Sound.fx('throw'); tally(c, 'tossed'); if (isHuman(c)) Input.buzz(c.src, .3, 90);
   }
   function fly(p, dt) {
     p.x += p.fx * dt; p.z += p.fz * dt; p.y += p.fy * dt; p.fy -= 13 * dt; p.tumble += p.spin * dt; if (S.boss && p.x > 9.6 && Math.abs(p.z - DEN.z) < 5.5) { if (p.x > 13.8) { world.remove(p.g); S.pieces.splice(S.pieces.indexOf(p), 1); p.state = 'gone'; feed(p); } return; } if (Math.abs(p.x) > 9.9) { p.x = clamp(p.x, -9.9, 9.9); p.fx *= -.4; } if (p.z > 5 || p.z < -2.9) { p.z = clamp(p.z, -2.9, 5); p.fz *= -.4; }
@@ -180,7 +215,7 @@ const HUF = (() => {
     if (p.hp < 45) { p.hp = 50; addTape(p); addTape(p); }
     p.flat = slot.type === 'stn' && !p.fix; p.side = any([-1, 1]);
     if (p.flat && !p.legs) { p.legs = [-.75, .75].map(x => { const k = Art.cone(); k.position.set(x, 0, 0); p.g.add(k); return k; }); }
-    Sound.fx('place'); puff(p.x, .2, p.z + .3, 5, ['#e8d8c0', '#cbb89a'], 1.6); tally(c, 'placed');
+    Sound.fx('place'); puff(p.x, .2, p.z + .3, 5, ['#e8d8c0', '#cbb89a'], 1.6); tally(c, 'placed'); if (isHuman(c)) Input.buzz(c.src, .4, 80);
   }
   function hurt(p, n) {
     if (p.state !== 'slot' || S.freeze > 0 || (S.ph !== 'open')) return;
@@ -567,7 +602,7 @@ const HUF = (() => {
     if (!t) { if (pressed && c.carry.length) { if (Math.hypot(c.vx, c.vz) > 2.4) toss(c); else dropAll(c); } return; }
     const boost = (S.boost > 0 ? 2 : 1) * (c.zip > 0 ? 1.25 : 1) * (c.phone ? .5 : 1) * (S.rule === 'air' && S.air <= 0 && t && t.type === 'serve' ? .5 : 1) * (isHuman(c) ? 1 : (t && t.type === 'serve' ? .12 : .3) + .7 * skill(c));
     if (t.time === 0) { if (!pressed) return; } else {
-      if (!held) return; c.work = .15; if (t.type === 'hush') t.ref.held = .25; if (t.type === 'serve') { t.ref.fun = .25; if (S.rule === 'pair' && t.ref.stn && t.ref.stn.q[1]) t.ref.stn.q[1].fun = .25; } t.ref.prog = (t.ref.prog || 0) + dt * boost / t.time; c.prog = t.ref.prog; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
+      if (!held) return; c.work = .15; if (isHuman(c) && !(c.hum > S.tick)) { c.hum = S.tick + .11; Input.buzz(c.src, .02, 130, .16 + c.prog * .3 || .16, .12 + (c.prog || 0) * .35); } if (t.type === 'hush') t.ref.held = .25; if (t.type === 'serve') { t.ref.fun = .25; if (S.rule === 'pair' && t.ref.stn && t.ref.stn.q[1]) t.ref.stn.q[1].fun = .25; } t.ref.prog = (t.ref.prog || 0) + dt * boost / t.time; c.prog = t.ref.prog; turn(c, Math.atan2(t.x - c.x, t.z - c.z), dt);
       if (t.type === 'tape' && Math.random() < dt * 3) Sound.fx('tape'); if (t.type === 'stomp' && Math.random() < dt * 5) Sound.fx('stomp');
       if (t.ref.prog < 1) return; t.ref.prog = 0; c.prog = 0;
     }
@@ -649,7 +684,7 @@ const HUF = (() => {
         else if (t.type === 'haul') { const s = r.tubAt; if (!s || !s.q.length) continue; v += 48 + s.q.length * 14; } else if (t.type === 'dog') { if (!S.slots.some(s => s.q && s.q.length > 1)) continue; v += 58; } else if (t.type === 'setdog') v += 60 + r.q.length * 30; else if (t.type === 'hush') v += 84;
         else if (t.type === 'mop') v += 34; else if (t.type === 'phone') v += 62; else if (t.type === 'mark') { if (skill(c) < .9 || Math.random() < .7) continue; v += 12; }
         else if (t.type === 'open') { if (crew.some(isHuman) || empt.length) continue; v += 20; } else continue;
-        if (v > bs) { bs = v; best = t; }
+        { const h = !c.plan && (S.pings || []).find(p => p.k === 'help' && Math.hypot(p.by.x - t.x, p.by.z - t.z) < 4.5); if (h) v += 45; } if (v > bs) { bs = v; best = t; }
       }
       if (S.ph === 'collapse' && c.carry.length) { const cap = c.key === 'gary' ? 3 : 1; if (c.carry.length >= cap || !best || D(best, c) > 5 || S.t < 5) best = { type: 'haul', ref: c, x: TARP.x + 1.1, z: clamp(c.z, 1.7, 3.5), reach: .4, time: 0 }; }
       else if (c.carry.length && !best) best = { type: 'haul', ref: c, x: TARP.x + 1.0, z: 2.6, reach: .4, time: 0 };
@@ -693,17 +728,17 @@ const HUF = (() => {
 
   function updCrew(c, dt) {
     c.cd = Math.max(0, c.cd - dt); c.work = Math.max(0, (c.work || 0) - dt); c.brace = Math.max(0, (c.brace || 0) - dt); c.block = Math.max(0, (c.block || 0) - dt); if (c.ride) c.ride.on = false; mitts(c, dt);
-    if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; c.vx *= .93; c.vz *= .93; }
+    if (c.stun > 0) c.aimT = null; if (c.stun > 0) { c.x += c.vx * dt; c.z += c.vz * dt; c.vx *= .93; c.vz *= .93; }
     else {
       const I = c.inp; if (isHuman(c)) {
         Input.read(c); let best = null, bs = 9e9; for (const t of targets(c)) { const d = Math.hypot(t.x - c.x, t.z - c.z); if (d > t.reach) continue; let v = d - t.pri; if (d > .35) { const f = ((t.x - c.x) * Math.sin(c.face) + (t.z - c.z) * Math.cos(c.face)) / d; v -= f * 1.15; if (f < -.25) v += .7; } if (c.tgt && c.tgt.ref === t.ref && c.tgt.type === t.type) v -= I.use ? 2.2 : .3; if (v < bs) { bs = v; best = t; } }
-        c.idle = Math.hypot(I.mx, I.mz) > .1 || I.use ? 0 : (c.idle || 0) + dt; c.tgt = best; act(c, best, I.use && !c.was.use, I.use, dt); if (I.move && !c.was.move) special(c); c.was = { use: I.use, move: I.move };
+        c.idle = Math.hypot(I.mx, I.mz) > .1 || I.use ? 0 : (c.idle || 0) + dt; c.tgt = best; extras(c, best, dt); if (!c.aimT) act(c, best, I.use && !c.was.use, I.use, dt); if (I.move && !c.was.move) special(c); c.was = Object.assign({}, I);
       } else bot(c, dt);
       if (c.ride && !c.ride.on) cashOut(c);
       let sp = c.hero.speed * (has('coffee') ? 1.12 : 1) * (S.boost > 0 ? 1.45 : 1) * (c.zip > 0 ? 1.22 : 1) * (isHuman(c) ? 1.06 : .62 + .4 * skill(c)); if (c.carry.length && c.key !== 'gary') sp *= c.carry[0].fix ? (isHuman(c) ? .82 : .62) : (isHuman(c) ? .95 : .8);
-      if (c.work > 0 && isHuman(c)) sp *= .25;
+      if (c.work > 0 && isHuman(c)) sp *= .25; if (c.aimT) sp *= .45;
       const k = 1 - Math.pow(.00002, dt); c.vx = lerp(c.vx, I.mx * sp, k); c.vz = lerp(c.vz, I.mz * sp, k); c.x += c.vx * dt; c.z += c.vz * dt;
-      if (Math.hypot(I.mx, I.mz) > .15) turn(c, Math.atan2(I.mx, I.mz), dt, 14);
+      if (Math.hypot(I.mx, I.mz) > .15 && !c.aimT) turn(c, Math.atan2(I.mx, I.mz), dt, 14);
       if (!has('clogs')) for (const q of S.pud) if (!q.gone && Math.hypot(q.x - c.x, q.z - c.z) < .62 && Math.hypot(c.vx, c.vz) > 2.6 && !(c.tgt && c.tgt.ref === q && c.work > 0)) { Sound.fx('slip'); booth('slip'); still('slip', c, 5, .34); bonk(c, c.vx * 1.4, c.vz * 1.4, 1); q.gone = 1; break; }
     }
     // solid things
@@ -712,7 +747,7 @@ const HUF = (() => {
     for (const o of crew) if (o !== c) push(c, o.x, o.z, .55, c.work > 0 && isHuman(c) ? .08 : .5);
     for (const s of [-1, 1]) if (c.z < GAP && Math.abs(c.x - s * SIDE) < .5) { const w = S.slots.find(q => q.type === 'wall' && Math.abs(q.x - s * SIDE) < .1 && Math.abs(q.z - c.z) < 1.3); if (w && w.piece) c.x = c.x > s * SIDE ? s * SIDE + .5 : s * SIDE - .5; }
     c.x = clamp(c.x, -10, 10); c.z = clamp(c.z, -3.15, 5.2);
-    for (const b of S.bills) if (!b.gone && b.y < .4 && c.stun <= 0 && Math.hypot(b.x - c.x, b.z - c.z) < .95) { b.gone = 1; c.cash += b.v; Sound.fx('cash'); float(c.x, 2.3, c.z, '+$' + b.v, '#8affa0'); }
+    for (const b of S.bills) if (!b.gone && b.y < .4 && c.stun <= 0 && Math.hypot(b.x - c.x, b.z - c.z) < .95) { b.gone = 1; c.cash += b.v; Sound.fx('cash'); if (isHuman(c)) Input.buzz(c.src, .02, 40, .35); float(c.x, 2.3, c.z, '+$' + b.v, '#8affa0'); }
     if (c.cash > 0 && S.ph === 'open' && Math.hypot(TILL.x - c.x, TILL.z - c.z) < 1.35) { S.till += c.cash; float(TILL.x, 2.1, TILL.z, 'TILL +$' + c.cash, '#ffe45c'); tally(c, 'banked', c.cash); c.cash = 0; Sound.fx('till'); S.tillPop = 1; }
   }
   function push(c, x, z, r, k = 1) { const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d < r && d > .001) { const m = (r - d) * k; c.x += dx / d * m + (-dz / d) * m * .5; c.z += dz / d * m + (dx / d) * m * .5; } }
@@ -735,7 +770,7 @@ const HUF = (() => {
     la.rotation.set(-w * .9 * go, 0, -.28 - go * .25 - Math.abs(Math.sin(t * 2)) * .05); ra.rotation.set(w * .9 * go, 0, .28 + go * .25 + Math.abs(Math.sin(t * 2)) * .05);
     if (a.throwT > 0) { a.throwT -= dt * 5; la.rotation.set(-1.9, 0, .1); ra.rotation.set(-1.9, 0, -.1); B.rotation.x = .3; }
     else if (a.slap > 0) { ra.rotation.set(-2.5, 0, -.1); B.rotation.x = .16; }
-    else if (a.five > 0) { ra.rotation.set(-2.75, 0, .1 + Math.sin(t * 9) * .12); B.position.y += .05; }
+    else if (a.five > 0 || a.wave > 0) { ra.rotation.set(-2.75, 0, .1 + Math.sin(t * 9) * .12); B.position.y += .05; }
     else if (a.dog) { la.rotation.set(-2.85, 0, .22); ra.rotation.set(-2.85, 0, -.22); }
     else if (a.carry && a.carry.length) { la.rotation.set(-1.32, 0, .1); ra.rotation.set(-1.32, 0, -.1); B.rotation.x = -.1; }
     else if (a.plates > 0) { la.rotation.set(-1.5, 0, .1); ra.rotation.set(-1.5, 0, -.1); }
@@ -798,6 +833,7 @@ const HUF = (() => {
     if (S.ph === 'scene') { sceneTick(dt); if (S.ph !== 'scene') return; }
     else if (S.ph === 'pitch' || S.ph === 'bill' || S.ph === 'x') { for (const c of crew) { c.vx = c.vz = 0; posePup(c, dt); } posePup(S.brick, dt); }
     else {
+      if (S.pings) S.pings = S.pings.filter(p => (p.t -= dt) > 0);
       for (const c of crew) { updCrew(c, dt); if (S.ph === 'x' || S.ph === 'bill') return; posePup(c, dt); }
       const live = !(S.still > 0 && S.ph === 'open'); if (live) updBrick(S.brick, dt); if (live) if (!(S.brick.away > 0) || S.brick.y > -4) posePup(S.brick, dt); S.brick.pup.root.visible = !(S.brick.away > 0 && S.brick.y <= -4);
       if (live) for (const c of S.cust) { updCust(c, dt); if (!c.dead) posePup(c, dt); } S.cust = S.cust.filter(c => !c.dead);
@@ -852,14 +888,15 @@ const HUF = (() => {
   function turnView(src, dx, dy = 0) { if (opts.photo) { opts.photo.yaw -= dx * .008; opts.photo.up = clamp(opts.photo.up + dy * .015, -.6, 4.2); strike(); return; } const c = crew.find(c => c.src === src); if (c) { c.yaw = wrap((c.yaw || 0) - dx * .0065); c.freeT = 1.6; } }
   function chaseCam(v, dt) {
     const c = v.c, I = c.inp, sp = Math.hypot(c.vx, c.vz); c.yaw = c.yaw || 0; c.freeT = Math.max(0, (c.freeT || 0) - dt);
-    if (I.look) { c.yaw = wrap(c.yaw - I.look * 2.7 * dt); c.freeT = 1.3; }
+    if (I.look) { c.yaw = wrap(c.yaw - I.look * (c.aimT ? 1.5 : 2.7) * dt); c.freeT = 1.3; c.snapYaw = null; } if (I.lookY && !c.aimT) c.pitch = clamp((c.pitch || 0) + I.lookY * 1.1 * dt, -.26, .5);
+    if (c.aimT) c.freeT = .8; if (c.snapYaw != null) { const d = wrap(c.snapYaw - c.yaw); c.yaw = wrap(c.yaw + d * (1 - Math.pow(.0004, dt))); c.freeT = 1.2; if (Math.abs(d) < .03) c.snapYaw = null; }
     if (!c.freeT && c.stun <= 0) { // drift round behind them; running at the camera never flips it
       if (sp > 1.2 && Math.hypot(I.mx, I.mz) > .2) c.yaw = wrap(c.yaw + Math.sin(wrap(Math.atan2(-c.vx, -c.vz) - c.yaw)) * 1.75 * dt * Math.min(1, sp / 4));
       else if (c.work > 0) c.yaw = wrap(c.yaw + Math.sin(wrap(c.face + Math.PI - c.yaw)) * .55 * dt);
     }
     const s = Math.sin(c.yaw), z = Math.cos(c.yaw), tall = v.asp < .75; let mob = 0; // people between you and the camera: go up and look over their heads
     for (const o of [...S.cust, ...crew, S.brick]) if (o && o !== c && !(o.away > 0) && !(o.stun > 0)) { const X = o.x - c.x, Z = o.z - c.z, al = X * s + Z * z, off = Math.abs(X * z - Z * s); if (al > .5 && al < 6.4) mob += clamp(1.75 - off / (1.05 - al * .06), 0, 1) * (al > 1.5 ? 1 : .6); }
-    v.lift = lerp(v.lift || 0, clamp(mob * .62, 0, 1), 1 - Math.pow(mob * .62 > (v.lift || 0) ? .3 : .55, dt)); const lift = v.lift, dist = (tall ? 7.6 : v.asp < 1.2 ? 7.0 : 6.6) + lift * .7, p = (tall ? .52 : .47) + lift * .26, h = 1.45, load = Math.min(3, c.carry.length) * .16, run = clamp(sp / 6, 0, 1), since = S.tick - (S.playAt || 0), k = since < 1.6 ? 1 - Math.pow(.09, dt) : 1 - Math.pow(.00006, dt);
+    v.lift = lerp(v.lift || 0, clamp(mob * .62, 0, 1), 1 - Math.pow(mob * .62 > (v.lift || 0) ? .3 : .55, dt)); const lift = v.lift, near = v.near = lerp(v.near == null ? 1 : v.near, [1, .74, 1.4][c.zoom || 0], 1 - Math.pow(.004, dt)), dist = ((tall ? 7.6 : v.asp < 1.2 ? 7.0 : 6.6) + lift * .7) * near, p = clamp((tall ? .52 : .47) + lift * .26 + (c.pitch || 0), .17, 1.15), h = 1.45, load = Math.min(3, c.carry.length) * .16, run = clamp(sp / 6, 0, 1), since = S.tick - (S.playAt || 0), k = since < 1.6 ? 1 - Math.pow(.09, dt) : 1 - Math.pow(.00006, dt);
     if (since < .1 && S.ph === 'build') { v.fresh = false; v.pos.set(s * 17, 13, z * 17 - 2); v.look.set(0, 0, 0); }
     const B = S.boss, up = v.up = lerp(v.up || 0, B && B.st !== 'go' ? Math.max(0, Math.cos(wrap(Math.atan2(DEN.x - c.x, DEN.z - c.z) - c.yaw - Math.PI)) - .35) * 1.55 * 2.1 : 0, 1 - Math.pow(.05, dt));
     aim(v, c.x + s * dist * Math.cos(p), h + Math.sin(p) * dist + load + (c.dog ? .5 : 0), c.z + z * dist * Math.cos(p), c.x - s * 1.5, h - .12 + load * .4 + up, c.z - z * 1.5, (tall ? 58 : v.asp < 1.2 ? 56 : 48) + run * 3 + (S.boost > 0 ? 7 : 0), k, [dist, 9, 44]);
@@ -959,6 +996,11 @@ const HUF = (() => {
   }
   const face = fs => fs < 19 ? '800 ' + fs * 1.04 + 'px ' + HAND : fs + 'px ' + FONT;
   function pill(text, x, y, bg, fg, fs) { ox.font = face(fs); const w = ox.measureText(text).width + fs * 1.5, h = fs * 1.95; patch(x - w / 2, y - h / 2, w, h, bg, fg, fs * .72); ox.fillStyle = fg; ox.fillText(text, x, y + fs * .1); return w; }
+  // a prompt: the button as a picture if you are holding one, its name if you are typing
+  function ask(me, act, text, x, y, bg, fg, fs, left) {
+    const g = Input.glyph(me, act), k = g ? '' : Input.label(me, act), t = k ? k + '  ' + text : text; ox.font = face(fs); const h = fs * 1.95, gh = fs * 1.62, gw = g ? Pads.width(ox, g.b, g.br, gh) + fs * .5 : 0; ox.font = face(fs); const tw = ox.measureText(t).width, w = tw + gw + fs * (g ? 1.15 : 1.5), X = left ? x : x - w / 2;
+    patch(X, y - h / 2, w, h, bg, fg, fs * .72); if (g) Pads.draw(ox, g.b, g.br, X + fs * .4, y, gh); ox.font = face(fs); ox.fillStyle = fg; ox.fillText(t, X + gw + (w - gw) / 2 - (g ? fs * .08 : 0), y + fs * .1); return w;
+  }
   function ring(x, y, r, v, c) { ox.lineWidth = r * .42; ox.strokeStyle = 'rgba(20,16,30,.55)'; ox.beginPath(); ox.arc(x, y, r, 0, 7); ox.stroke(); ox.strokeStyle = c; ox.beginPath(); ox.arc(x, y, r, -1.571, -1.571 + 6.283 * clamp(v, 0, 1)); ox.stroke(); }
   // a label on a thing; if the thing is out of shot it slides to the edge and points
   function flag(wx, wy, wz, text, bg, fg, fs) {
@@ -992,6 +1034,10 @@ const HUF = (() => {
     for (const c of S.cust) if (c.st === 'queue' || c.st === 'look' || c.st === 'soak') dot(c, 2.2, '#1c1626aa'); else if (c.st === 'thief' || c.st === 'eat' || c.st === 'object') dot(c, 3.2, '#e02a2a'); for (const c of S.crit) dot(c, 3.4, '#e02a2a'); if (S.phone && S.phone.st === 'ring' && S.fr % 4 < 2) dot(S.phone, 4, '#ff3a7a'); for (const b of S.bills) dot(b, 1.6, '#1f7a36');
     for (const c of crew) { const [x, y] = P(c.x, c.z), hu = isHuman(c); ox.fillStyle = '#1c1626'; ox.beginPath(); ox.arc(x, y, (hu ? 6 : 4.2) * u, 0, 7); ox.fill(); ox.fillStyle = c.hero.color; ox.beginPath(); ox.arc(x, y, (hu ? 4.4 : 3) * u, 0, 7); ox.fill(); if (hu) { ox.strokeStyle = '#1c1626'; ox.lineWidth = 2 * u; ox.beginPath(); ox.moveTo(x + Math.sin(c.face) * 5 * u, y + Math.cos(c.face) * 5 * u); ox.lineTo(x + Math.sin(c.face) * 10 * u, y + Math.cos(c.face) * 10 * u); ox.stroke(); } }
   }
+  function arc(me, u) { // the way it would go
+    const A = me.aimT, X = A.x - me.x, Z = A.z - me.z; for (let i = 1; i < 14; i++) { const k = i / 14, T = k * .903, [x, y, d, off] = pt(me.x + X * k, 1.3 + (A.feed ? 7.4 : 4.6) * T - 6.5 * T * T, me.z + Z * k); if (off) continue; ox.fillStyle = '#1c1626'; ox.beginPath(); ox.arc(x, y, 5.5 * u, 0, 7); ox.fill(); ox.fillStyle = A.label ? '#8affa0' : '#fffdf4'; ox.beginPath(); ox.arc(x, y, 3.8 * u, 0, 7); ox.fill(); }
+    const [x, y, d, off] = pt(A.x, .15, A.z); if (off) return; const w = 34 * u * clamp(9 / d, .5, 1.6); for (const [c, l] of [['#1c1626', 7], [A.label ? '#8affa0' : '#fffdf4', 3.5]]) { ox.strokeStyle = c; ox.lineWidth = l * u; ox.beginPath(); ox.ellipse(x, y, w, w * .42, 0, 0, 7); ox.stroke(); } ask(me, 'toss', A.label || 'Throw', x, y - 44 * u, '#8affa0', '#1c1626', 15 * u);
+  }
   function sheet() { // everything one player needs to know
     const me = V.c, u = clamp(Math.min(V.rh / 640, V.rw / 620), .74, 1.2), open = S.ph === 'open';
     for (const c of S.cust) if (c.st === 'queue' && c.at) { const v = c.pat / c.patMax, [x, y, d, off] = pt(c.x, 2.45, c.z); if (off || d > 19) continue; const k = clamp(9 / d, .6, 1.3) * u; if (c.first || v < .5) ring(x, y, 9 * k, v, v > .5 ? '#7df09a' : v > .25 ? '#ffd23c' : '#ff5a4a'); if (c.guest) pill(GUESTS[c.guest].name, x, y - 22 * k, '#8a4ae0', '#fff', 12 * k); }
@@ -1002,6 +1048,8 @@ const HUF = (() => {
       for (const c of S.cust) if ((c.st === 'thief' && c.loot) || c.st === 'eat') flag(c.x, 2.6, c.z, c.st === 'eat' ? 'Desmond' : 'Thief', '#e02a2a', '#fff', 14 * u); else if (c.st === 'object') flag(c.x, 2.7, c.z, 'Objects', '#e02a2a', '#fff', 14 * u);
       if (S.teach && S.teach.at && me && !(S.teach.pause > 0)) { const a = S.teach.at, [x, y, d, off] = pt(a.x, 1.6, a.z); if (off) flag(a.x, 1.6, a.z, 'This way', '#ffd24a', '#2a1a3a', 16 * u); }
       if (S.boss && S.boss.st !== 'go') flag(DEN.x - 2, .6, DEN.z, 'Grand Organ ' + S.boss.fed + '/' + S.boss.need, '#7a2c22', '#ffe45c', 16 * u);
+      for (const p of S.pings || []) if (p.by !== me && p.k !== 'nice' && isHuman(p.by)) flag(p.by.x, 3, p.by.z, p.by.hero.name + ': ' + YELL[p.k][0], YELL[p.k][1], p.k === 'help' ? '#fff' : '#1c1626', 15 * u);
+      if (me && me.spot && S.fr % 6 < 5) flag(me.spot.x, 2.4, me.spot.z, me.spot.text, '#fffdf4', '#1c1626', 17 * u);
       if (S.phone && S.phone.st === 'ring') flag(S.phone.x, 1.9, S.phone.z, 'HER', '#ff3a7a', '#fff', 15 * u);
       if (S.dark > 0 && S.gen) flag(S.gen.x, 1.6, S.gen.z, 'Hit the generator', '#ffe45c', '#1c1626', 14 * u);
       if (open && S.rule === 'air' && S.prop) { if (S.air < .35) flag(S.prop.x, 2.7, S.prop.z - .5, 'Pump', '#e02a2a', '#fff', 15 * u); else { const [x, y, d, off] = pt(S.prop.x, 2.6, S.prop.z - .5); if (!off) ring(x, y, 12 * u, S.air, S.air > .5 ? '#7df09a' : '#ffd23c'); } }
@@ -1017,12 +1065,13 @@ const HUF = (() => {
     for (const a of [S.brick, S.beef, ...S.cust, ...crew]) if (a && !(a.away > 0)) bubble(a);
     for (const f of S.floats) { const [x, y, d, off] = pt(f.x, f.y, f.z); if (off || d > 22) continue; const k = clamp(9 / d, .65, 1.3) * u; ox.globalAlpha = clamp(f.t * 2, 0, 1); ox.font = 19 * k + 'px ' + FONT; ox.lineWidth = 5; ox.strokeStyle = '#1c1626'; ox.lineJoin = 'round'; ox.strokeText(f.text, x, y); ox.fillStyle = f.color; ox.fillText(f.text, x, y); ox.globalAlpha = 1; }
     if (!me) return; if (me.phone && me.phone.st === 'talk') { pill('On with HER, one hand free: ' + Math.ceil(me.phone.t), V.rx + V.rw / 2, V.ry + V.rh * .72, '#ff3a7a', '#fff', 15 * u); } const t = me.tgt, key = Input.label(me), cx = V.rx + V.rw / 2;
-    if (t && me.stun <= 0) { const tx = t.type === 'stow' ? me.x : t.x; let [x, y, d, off] = pt(tx, t.type === 'grab' || t.type === 'mop' ? .8 : 1.35, t.type === 'stow' ? me.z : t.z); if (off) { x = cx; y = V.ry + V.rh * .62; } x = clamp(x, V.rx + 90, V.rx + V.rw - 90); y = clamp(y, V.ry + 100, V.ry + V.rh - 104); if (me.work > 0 && t.time) ring(x, y - 32 * u, 15 * u, me.prog || 0, '#ffe45c'); ox.lineWidth = 3; pill((key ? key + '  ' : '') + t.label, x, y, '#ffe45c', '#1c1626', 15 * u); }
+    if (t && me.stun <= 0 && me.src != null) { const tx = t.type === 'stow' ? me.x : t.x; let [x, y, d, off] = pt(tx, t.type === 'grab' || t.type === 'mop' ? .8 : 1.35, t.type === 'stow' ? me.z : t.z); if (off) { x = cx; y = V.ry + V.rh * .62; } x = clamp(x, V.rx + 90, V.rx + V.rw - 90); y = clamp(y, V.ry + 100, V.ry + V.rh - 104); if (me.work > 0 && t.time) ring(x, y - 32 * u, 15 * u, me.prog || 0, '#ffe45c'); ox.lineWidth = 3; if (!me.aimT) ask(me, 'use', t.label, x, y, '#ffe45c', '#1c1626', 15 * u); }
+    if (me.aimT) arc(me, u);
     // whose half is this
     if (views.length > 1 && me.src != null && !opts.photo) { const age = S.tick - (me.hi || S.playAt || 0); if (age < 5.5 && (S.ph === 'build' || me.hi)) { ox.globalAlpha = clamp((5.5 - age) * 2, 0, 1); pill('Player ' + UI.seatNo(me.src) + ': ' + me.hero.name, V.rx + V.rw / 2, V.ry + V.rh * .3, me.hero.color, '#1c1626', 24 * u); ox.globalAlpha = 1; } }
     // name, move, pockets
     const touch = document.body.classList.contains('touch'), fs = 13 * u, y0 = V.ry + V.rh - 24 * u; let x0 = V.rx + 14 + (V.rx > 5 && V.ry + V.rh > vh - 5 && vw <= 1000 ? 102 * clamp(Math.min(vw / 1100, vh / 620), .62, 1.1) : 0); const chip = (s, bg, fg, k) => { ox.font = face(fs); const w = ox.measureText(s).width + fs * 1.8, H = fs * 2.35; patch(x0, y0 - H / 2, w, H, bg, fg, fs * .85); if (k > 0) { ox.save(); ox.beginPath(); ox.roundRect(x0, y0 - H / 2, w, H, fs * .85); ox.clip(); ox.fillStyle = 'rgba(28,22,38,.5)'; ox.fillRect(x0 + w * (1 - k), y0 - H / 2, w * k, H); ox.restore(); } ox.fillStyle = fg; ox.fillText(s, x0 + w / 2, y0 + fs * .12); x0 += w + 10; };
-    if (!touch) chip(Input.label(me, true) + '  ' + me.hero.move, me.hero.color, '#1c1626', me.cd / me.hero.cd); if (me.cash || open) chip('$' + me.cash + ' on you', '#fffdf4', me.cash ? '#1f7a36' : '#8a8496', 0); if (me.plates) chip('Plates ' + me.plates, '#26305e', '#fff', 0);
+    if (!touch) { const g = Input.glyph(me, 'move'); if (g) { const w = ask(me, 'move', me.hero.move, x0, y0, me.hero.color, '#1c1626', fs * 1.18, true); if (me.cd > 0) { ox.fillStyle = 'rgba(28,22,38,.5)'; ox.beginPath(); ox.roundRect(x0 + w * (1 - me.cd / me.hero.cd), y0 - fs * 1.15, w * me.cd / me.hero.cd, fs * 2.3, fs * .85); ox.fill(); } x0 += w + 10; if (me.carry.length && !me.aimT) { x0 += ask(me, 'toss', 'Throw', x0, y0, '#fffdf4', '#1c1626', fs * 1.18, true) + 10; if (vw / views.length > 560) x0 += ask(me, 'aim', 'Aim', x0, y0, '#fffdf4', '#1c1626', fs * 1.18, true) + 10; } } else chip(Input.label(me, true) + '  ' + me.hero.move, me.hero.color, '#1c1626', me.cd / me.hero.cd); } if (me.cash || open) chip('$' + me.cash + ' on you', '#fffdf4', me.cash ? '#1f7a36' : '#8a8496', 0); if (me.plates) chip('Plates ' + me.plates, '#26305e', '#fff', 0);
   }
 
   // ---------- title: a building that should not be standing ----------
@@ -1042,8 +1091,8 @@ const HUF = (() => {
     acc += dt; if (dt > .03) slowN++; if (acc > 4) { if (slowN > 70 && !document.hidden) { if (drag > .75) { drag -= .15; size(); } else if (q > 0) quality(q - 1); } acc = 0; slowN = 0; }
   }
   return {
-    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, bossIn, feed, photoMode, snapNow, strike, lens, still, nextLine, skipScene: pitchNow, hello(c) { c.hi = S.tick; if (chase[c.key]) chase[c.key].fresh = true; }, seen, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
-    pause(p) { paused = p; }, get paused() { return paused; },
+    get S() { return S; }, TUNE, setRule, objector, stock, info: gl.info, get run() { return run; }, set run(r) { run = r; }, crew, opts, store, keep, dress1, bossIn, feed, photoMode, get POSES() { return POSES.length; }, snapNow, strike, lens, still, nextLine, skipScene: pitchNow, hello(c) { c.hi = S.tick; if (chase[c.key]) chase[c.key].fresh = true; }, seen, lineup, career, think: bot, get jobsDone() { return career().jobs; }, quality, turnView, get fps() { return fps; }, near, get views() { return views; }, QN: LOOKS_Q, newRun, startBiz, startBuild, titleScene, update, draw, size, mode, clean, has, isHuman, standing,
+    pause(p) { if (paused && !p) Input.swallow(); paused = p; if (p) for (const g of Input.pads()) Pads.still(g); }, get paused() { return paused; },
     start() { size(); titleScene(); last = performance.now(); requestAnimationFrame(frame); }
   };
 })();

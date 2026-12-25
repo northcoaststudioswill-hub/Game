@@ -33,6 +33,8 @@ Couch co-op lives in `ui.js`. Whoever presses first gets the first seat (`p1`), 
 
 Things to do to each other: `caught` (face a throw with empty hands), `five` (high fives, or being left hanging) and `awards` (one per person on the invoice, from `AWARDS` in `words.js`). `tests/hands.js` checks them.
 
+Controllers live in `pad.js`: the actions and their default buttons (`ACTIONS`), per-controller settings and remapping, dead zones, vibration and the button pictures. `extras` in `game.js` is what the extra buttons do. `tests/xbox.js play|menus|page|solo` presses every button; `tests/padmonkey.js seed seconds` hands two controllers to toddlers.
+
 Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to hire them. Career progress lives in `halfupfront.career`.
 
 `hats.js` is Brick's trunk: hats bought with cash the player kept. Wallet, hats and who wears what live in `halfupfront.career`.
