@@ -555,7 +555,7 @@ export function roadScreen(m, co) {
       return n.kind === 'start' ? 'Along' : n.name;
     },
     sub: () => co.line(),
-// on a phone held up, the ways are what a thumb is after, if there are many
+    // on a phone held up, the ways are what a thumb is after, if there are many
     leaf: () => (innerWidth < innerHeight * 0.9 && R.ways(J()).filter((q) => !q.back).length > 1 ? 'half' : 'slim'),
     hold: 1,
     esc: 'Pause',
