@@ -319,7 +319,10 @@ export class Coast {
     c.snap();
     this.x.quiet();
     c.stage.stop();
-    c.menu().open('road'); // menucoast.js
+    // menucoast.js. It may still be open: somewhere you had already been
+    const m = c.menu();
+    if (m.on && m.top.id === 'road') ((m.top.k = null), m.draw(true));
+    else m.open('road');
     c.A.music('coast', R.gap(J) < 1.8 ? 1 : 0);
   }
   wait() {

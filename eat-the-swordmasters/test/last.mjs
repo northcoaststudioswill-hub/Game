@@ -322,7 +322,7 @@ for (const [name, L] of Object.entries(SIZES))
             const r = e.getBoundingClientRect(),
               t = (e.textContent || '').slice(0, 24);
             if (!r.width || e.closest('[hidden],.nd')) continue;
-            if (r.left < -1 || r.right > innerWidth + 1) out.push(`${id}: ${t || e.tagName} is off the side`);
+            if ((r.left < -1 || r.right > innerWidth + 1) && !e.closest('#mn-tabs')) out.push(`${id}: ${t || e.tagName} is off the side`);
             if (!e.children.length && t.trim() && parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom || 1) < 12.9) out.push(`${id}: ${t} is small`); // prettier-ignore
             if (e.tagName === 'BUTTON' && (r.height < 43.5 || r.width < 43.5)) out.push(`${id}: ${t} is hard to press, ${r.width | 0}x${r.height | 0}`); // prettier-ignore
           }

@@ -76,7 +76,7 @@ export function overScreens(H) {
     x = H.x;
   // two of them: whoever it was, and what is left of you
   const over = (k, pell) => ({
-    key: 'over' + k + (pell ? 1 : 0), who: k, h: k && MASTERS[k] ? 3.5 : 2.6, wide: k ? Math.max(4.4, them(k).wide || 0) : 3.6, yaw: 0.12,
+    key: 'over' + k + (pell ? 1 : 0), who: k, low: 0.45, h: k && MASTERS[k] ? 3.5 : 2.6, wide: k ? Math.max(4.4, them(k).wide || 0) : 3.6, yaw: 0.12,
     make: (g) => {
       const G = new THREE.Group(), // a small one is brought nearer, so that it is the one standing over you
         big = MASTERS[k] || k === 'slimy' ? 1.08 : 1.5,

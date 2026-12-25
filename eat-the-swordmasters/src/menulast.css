@@ -31,7 +31,7 @@
   pointer-events: none;
 }
 .laststay.laststay .word {
-  font-size: clamp(22px, min(5vh, 6.6vw), 46px);
+  font-size: clamp(22px, min(5vh, 6vw), 46px);
 }
 /* ---- the water */
 .lasttide {
@@ -270,7 +270,17 @@
     gap: 6px;
   }
   .lastsay {
-    gap: 5px;
+    gap: 4px;
+  }
+  .lastsay > b {
+    font-size: 20px;
+  }
+  .lastsay .mline {
+    margin: 0;
+  }
+  #mn-b .lastmarks p {
+    font-size: 14.5px;
+    min-height: 21px;
   }
   #mn-b .lastsay p:not(.mnote),
   #mn-b :is(.lastde, .lastsaid, .lastnext) {
