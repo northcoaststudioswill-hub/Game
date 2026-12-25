@@ -48,13 +48,22 @@ const HUF = (() => {
   // Bots are staff: they show up, and that is about it. 1 = as good as a decent player.
   const BOT = .4, skill = c => c.skill || BOT, heads = () => Math.max(1, crew.filter(isHuman).length), TUNE = { gap: .66, wear: .55, hit: 58, fix: 80, grow: .065 };
   const world = new T.Group(); scene.add(world);
+  // Everything ever taken off the lot. Its memory is handed back between jobs. Freeing something still in use is safe: it is just sent to the graphics card again
+  const trash = new Set(); { const rm = world.remove; world.remove = (...a) => { a.forEach(o => trash.add(o)); return rm.apply(world, a); }; }
+  function sweep() { const keep = new Set(Object.values(box).map(p => p.root)); for (const o of trash) if (o && !o.parent && !keep.has(o)) o.traverse(q => { if (q.geometry) q.geometry.dispose(); for (const m of [].concat(q.material || [])) if (m.map && m.map.isCanvasTexture) m.map.dispose(); }); trash.clear(); }
   const opts = { bleep: false, far: false, skits: true }; const seen = new Set();
   const SAVE = 'halfupfront.v1';
   const clean = s => opts.bleep ? s.replace(/bullshit/gi, 'bull****').replace(/\bshit\b/gi, '****').replace(/asshole/gi, 'a**hole').replace(/pissed/gi, 'p****d') : s;
-  const store = { get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) { try { localStorage.setItem(SAVE, JSON.stringify(Object.assign({}, v, { photos: [] }))); } catch (e) { } } } };
+  // A save can be old, cut off or edited. Keep what makes sense, and never let it stop the game from opening
+  const isObj = o => o && typeof o === 'object' && !Array.isArray(o), num = (v, d, lo = 0, hi = 1e6) => Number.isFinite(v) ? clamp(v, lo, hi) : d;
+  function mend(v) {
+    if (!isObj(v) || !Number.isInteger(v.i) || v.i < 0 || v.i >= BIZ.length) return null; const n = newRun(num(v.season, 1, 1, 999)), o = Object.assign(n, v, { season: num(v.season, 1, 1, 999), bank: num(v.bank, 60), strikes: num(v.strikes, 0, 0, 2), paid: num(v.paid, 0, 0, 7) });
+    o.pile = (Array.isArray(v.pile) ? v.pile : []).filter(p => isObj(p) && Art.KINDS[p.k]).map(p => ({ k: p.k, f: typeof p.f === 'string' ? p.f : 'old', h: num(p.h, 80, 1, 100), t: num(p.t, 1, 0, 9) })); o.ups = (Array.isArray(v.ups) ? v.ups : []).filter(u => GUYS.some(g => g.id === u)); o.photos = (Array.isArray(v.photos) ? v.photos : []).filter(p => isObj(p) && /^data:image\//.test(p.src)); for (const k of ['pocket', 'per']) if (!isObj(v[k])) o[k] = {}; o.stat = Object.assign(newRun().stat, isObj(v.stat) ? v.stat : {}); return o;
+  }
+  const store = { get() { try { return mend(JSON.parse(localStorage.getItem(SAVE))); } catch (e) { return null; } }, set(v) { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) { try { localStorage.setItem(SAVE, JSON.stringify(Object.assign({}, v, { photos: [] }))); } catch (e) { } } } };
 
   // jobs finished, ever: this is what gets people hired
-  const career = add => { let c = career.mem; if (!c) try { c = JSON.parse(localStorage.getItem('halfupfront.career')); } catch (e) { } if (!c) c = { jobs: (store.get() || { i: 0 }).i || 0 }; c.wallet = c.wallet || 0; c.hats = c.hats || []; c.wear = c.wear || {}; if (add) { c.jobs += add; keep(c); } return c; };
+  const career = add => { let c = career.mem; if (!c) try { c = JSON.parse(localStorage.getItem('halfupfront.career')); } catch (e) { } if (!isObj(c)) c = { jobs: (store.get() || { i: 0 }).i || 0 }; if (!career.ok) { career.ok = 1; c.jobs = num(c.jobs, 0); c.wallet = num(c.wallet, 0); c.hats = (Array.isArray(c.hats) ? c.hats : []).filter(h => HATS[h]); const w = isObj(c.wear) ? c.wear : {}; c.wear = {}; for (const k in w) if (HERO[k] && HATS[w[k]]) c.wear[k] = w[k]; if (!MOODS[c.mood]) delete c.mood; if (!isObj(c.wins)) c.wins = {}; keep(c); } c.wallet = c.wallet || 0; c.hats = c.hats || []; c.wear = c.wear || {}; if (add) { c.jobs += add; keep(c); } return c; };
   const keep = c => { try { localStorage.setItem('halfupfront.career', JSON.stringify(c)); } catch (e) { career.mem = c; } };
   function dress1(c) { const p = c.pup, id = career().wear[c.key]; if (p.hatId === id) return; if (p.hatM) p.head.remove(p.hatM); p.hatId = id; p.hatM = null; if (id && HATS[id]) { p.hatM = FX.hat(id); p.hatM.position.set(0, (CROWN[c.key] || 1.85) - 1.13, .28); p.head.add(p.hatM); } }
   const newRun = (season = 1) => ({ season, i: 0, bank: 60, strikes: 0, pile: [], ups: [], pocket: {}, stat: { served: 0, placed: 0, bonk: 0, thrown: 0, tape: 0 }, per: {}, paid: 0 });
@@ -322,7 +331,7 @@ const HUF = (() => {
   function bill(x, z, v) { const m = Art.cash(); m.rotation.y = R(0, 6); world.add(m); S.bills.push({ x: clamp(x, -9.5, 9.5), z: clamp(z, -2.8, 5), v: Math.round(v), m, y: 1.2, vy: 2 }); }
 
   // ---------- season flow ----------
-  function clearWorld() { while (world.children.length) world.remove(world.children[0]); if (set) scene.remove(set); set = null; }
+  function clearWorld() { while (world.children.length) world.remove(world.children[0]); if (set) { scene.remove(set); trash.add(set); } set = null; sweep(); }
   function baseState(i) {
     return { ph: 'pitch', time: 0, i, biz: BIZ[i], tick: 0, pose: 0, t: BUILD, pieces: [], slots: PLAN.map(s => Object.assign({}, s, { piece: null, q: s.type === 'stn' ? [] : null, prog: 0 })), cells: [], cust: [], crit: [], bills: [], pud: [], floats: [], till: 0, shake: 0, slow: 1, freeze: 0, dark: 0, boost: 0, nextC: 1.2, nextInc: 7, nextG: 17, saved: 0, seen: {}, boothT: 0, reviews: 0, phoneAt: [R(18, 28), R(52, 62)], groan: 0, lob: [], early: 0, fines: 0, marks: 0, rule: BIZ[i].rule === 'all' ? null : BIZ[i].rule, air: 1, obj: null, gigs: [], sprog: 0, surge: 0 };
   }
@@ -814,7 +823,7 @@ const HUF = (() => {
 
   // ---------- puppetry: limbs move on twelves, like somebody nudged them ----------
   const TOOL = { tape: 'tape', mop: 'mop', shoo: 'broom', stomp: 'foam' };
-  function hands(a) { const n = a.work > 0 && a.tgt ? TOOL[a.tgt.type] : null; if (a.toolN === n) return; a.toolN = n; a.tools = a.tools || {}; for (const k in a.tools) a.tools[k].visible = k === n; if (n && !a.tools[n]) { const t = a.tools[n] = FX.tool(n); t.position.set(0, -.48, 0); if (n !== 'tape') t.rotation.x = 1.35; a.pup.arms[1].add(t); } }
+  function hands(a) { const n = a.work > 0 && a.tgt ? TOOL[a.tgt.type] : null; if (a.toolN === n) return; a.toolN = n; a.tools = a.pup.tools = a.pup.tools || {}; for (const k in a.tools) a.tools[k].visible = k === n; if (n && !a.tools[n]) { const t = a.tools[n] = FX.tool(n); t.position.set(0, -.48, 0); if (n !== 'tape') t.rotation.x = 1.35; a.pup.arms[1].add(t); } }
   function posePup(a, dt) {
     if (a.key) hands(a);
     a.stun = Math.max(0, a.stun - dt); a.talk = Math.max(0, a.talk - dt); if (a.bub) { a.bub.t -= dt; if (a.bub.t <= 0) a.bub = null; }

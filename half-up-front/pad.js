@@ -13,7 +13,7 @@ const Pads = (() => {
   const brand = p => /057e|nintendo|joy-con|pro controller/i.test(p.id) ? 'n' : /054c|dualsense|dualshock|playstation/i.test(p.id) ? 's' : 'x';
   // ---- settings, one set per controller socket ----
   const KEY = 'halfupfront.pads', DEF = { look: 1, flip: 0, vib: 2, sticks: 0, dead: 1, dpad: 0, map: {} }; let all = null;
-  function cfg(i) { if (!all) { try { all = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!all || typeof all !== 'object') all = {}; } const c = all[i] = Object.assign({}, DEF, all[i]); c.map = c.map && typeof c.map === 'object' ? Object.assign({}, c.map) : {}; return c; }
+  function cfg(i) { if (!all) { try { all = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (!all || typeof all !== 'object') all = {}; } const c = all[i] = Object.assign({}, DEF, all[i]); for (const [k, n] of [['look', 3], ['flip', 2], ['vib', 3], ['sticks', 2], ['dead', 3], ['dpad', 2]]) if (![0, 1, 2].slice(0, n).includes(c[k])) c[k] = DEF[k]; const m = c.map && typeof c.map === 'object' ? c.map : {}; c.map = {}; for (const a of ACTIONS) if (Array.isArray(m[a[0]]) && m[a[0]].length && m[a[0]].every(b => Number.isInteger(b) && b >= 0 && b < 17)) c.map[a[0]] = m[a[0]].slice(); return c; }
   const set = (i, o) => { Object.assign(cfg(i), o); try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { } };
   const conf = i => all && all[i] && all[i].map ? all[i] : cfg(i);
   const keysFor = (i, act) => conf(i).map[act] || ACTIONS.find(a => a[0] === act)[2];
