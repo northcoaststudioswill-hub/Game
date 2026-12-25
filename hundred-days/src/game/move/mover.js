@@ -90,6 +90,7 @@ export class Mover {
     const p = this.pos, L = (this.F.loose = []), put = (x, z, y, hw, hd, yaw, slope, of) => L.push({ x, z, y, hw, hd, c: Math.cos(yaw), s: Math.sin(yaw), slope, of });
     for (const b of this.R.bounces) if (Math.abs(b.x - p.x) < 12 && Math.abs(b.z - p.z) < 12) put(b.x, b.z, b.y, b.hw, b.hd, b.yaw, b.slope || 0, b);
     for (const q of this.R.stopped) if (Math.abs(q.pos.x - p.x) < 12 && Math.abs(q.pos.z - p.z) < 12 && q.taken()) put(q.pos.x, q.pos.z, q.pos.y + q.half.y, q.half.x, q.half.z, q.yaw || 0, 0, q);
+    if (this.R.decks) for (const d of this.R.decks) if (Math.abs(d.x - p.x) < 12 && Math.abs(d.z - p.z) < 12) L.push(d); // boards that are up for a while, one over the other (rule/build/make.js)
   }
 
   /* ------------------------------------------------------------ on her feet */

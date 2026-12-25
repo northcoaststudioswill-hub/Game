@@ -674,7 +674,7 @@ export class District {
     const cuts = (a, b, o) => { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / L)) : 0; return (a.x + dx * t - o.x) ** 2 + (a.z + dz * t - o.z) ** 2 < (o.r + 0.33) ** 2; };
     N.forEach((n, i) => { n.e = E[i].filter(([j]) => !all.some((o) => cuts(n.p, N[j].p, o))); });
     // corners of what has been put up, for the way round it
-    const more = []; for (const o of all) for (let a = 0; a < 8; a++) { const x = o.x + Math.cos(a * 0.785) * (o.r + 0.62), z = o.z + Math.sin(a * 0.785) * (o.r + 0.62); if (more.some((p) => Math.hypot(p.x - x, p.z - z) < 1.3) || !this.inWalkable(x, z, 0.4) || [...this.obstacles, ...this.quarter.obstacles].some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 0.45)) continue; more.push(new THREE.Vector3(x, this.floor(x, z), z)); }
+    const more = []; for (const o of all) for (let a = 0; a < 8; a++) { const x = o.x + Math.cos(a * 0.785) * (o.r + 0.62), z = o.z + Math.sin(a * 0.785) * (o.r + 0.62); if (more.some((p) => Math.hypot(p.x - x, p.z - z) < 1.3) || !this.inWalkable(x, z, 0.4) || [...this.obstacles, ...this.quarter.obstacles].some((q) => Math.hypot(q.x - x, q.z - z) < q.r + (q.rule || q.bench ? 0.45 : 0.85))) continue; more.push(new THREE.Vector3(x, this.floor(x, z), z)); }
     for (const p of more) { const i = N.length, n = { p, tag: 'round', e: [] }; for (let j = 0; j < i; j++) { const d = N[j].p.distanceTo(p); if (d < 6 && this.los(N[j].p, p)) { n.e.push([j, d]); N[j].e = [...N[j].e, [i, d]]; } } N.push(n); }
     Q.setBridge(down);
   }

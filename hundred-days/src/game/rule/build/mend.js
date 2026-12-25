@@ -6,13 +6,13 @@
 import * as THREE from 'three';
 import { F, tint } from '../../city/kit.js';
 import { GANTRY, SAW, STREET, WARD, facing, inStreet, polar } from '../layout.js';
-import { C, E, PI, arc, cloth, hang, lamp, paint, patch, rope, sail, spar, stripe, timber, wood } from './shapes.js';
+import { C, E, PI, arc, benches, cloth, hang, lamp, paint, patch, rope, sail, spar, stripe, timber, wood } from './shapes.js';
 
 const RAW = wood(C.raw, 0.85), PINE = wood(C.pine, 0.85), DARK = wood('#8c6238', 0.85), HOSE = tint(F.copper, '#b5673a', { r: 0.45, m: 0.5 }), IRON = F.iron;
 const vec = (a) => new THREE.Vector3(...a);
 
 /** A hose along points, with couplings. */
-function hose(k, pts, r = 0.055, every = 0) { k.use(HOSE); k.with({ cast: false }, () => { k.tube(pts, r, 5); k.use(F.oldbrass); if (every) for (let i = every; i < pts.length - 1; i += every) { const p = pts[i], q = pts[i + 1]; k.at(p[0], p[1], p[2], Math.atan2(q[0] - p[0], q[2] - p[2]), () => k.box(0, 0, 0, r * 2.7, r * 2.7, 0.12, 'lrtfk')); } }); }
+function hose(k, pts, r = 0.055, every = 0) { k.use(HOSE); k.with({ cast: false }, () => { k.tube(pts, r, 5); k.use(F.brass); if (every) for (let i = every; i < pts.length - 1; i += every) { const p = pts[i], q = pts[i + 1]; k.at(p[0], p[1], p[2], Math.atan2(q[0] - p[0], q[2] - p[2]), () => k.box(0, 0, 0, r * 2.35, r * 2.35, 0.1, 'lrtfk')); } }); }
 const ringPts = (r, a0, a1, y, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n, q = r + 0.05 * Math.sin(i * 2.3); return [Math.cos(a) * q, y, Math.sin(a) * q]; });
 
 function gantry(k, T, solid) {
@@ -61,12 +61,12 @@ export function mend(T, { stage, last, only }) {
   const { W } = T, out = [], worn = stage >= 3 && !last, B = Object.fromEntries(W.buildings.map((b) => [b.name || b.id, b])), at = (b, lx, y, lz) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); return [b.pos.x + c * lx + s * lz, y, b.pos.z - s * lx + c * lz]; };
   if (stage === 1) {
     out.push({ id: 'm1:chalk', x: 0, z: 0, reach: 7, draw: (k) => { arc(k, 6.9, 0, PI * 2, 0.06, '#f4f1e6', { dash: 1, seg: 60 }); for (const s of [-1, 1]) for (const q of [-1, 1]) { const x = s * GANTRY.x, z = q * GANTRY.z; stripe(k, x - 0.35, z, x + 0.35, z, 0.06, '#f4f1e6'); stripe(k, x, z - 0.35, x, z + 0.35, 0.06, '#f4f1e6'); } } });
-    out.push({ id: 'm1:stack', x: SAW.x, z: SAW.z, reach: 2, solid: [[SAW.x, SAW.z, 0.5], [SAW.x + 0.7, SAW.z, 0.4], [SAW.x - 0.7, SAW.z, 0.4]], draw: (k) => { k.at(SAW.x, 0, SAW.z, E, () => stack(k, 10)); patch(k, SAW.x - 1.2, SAW.z - 0.4, 0.8, C.dust); hose(k, [[3.3, 0.06, 1.8], [4.4, 0.06, 2.9], [6.0, 0.06, 4.6], [8.4, 0.06, 5.4]], 0.05); } }); return out;
+    const x = 10.3, z = 2.7; out.push({ id: 'm1:stack', x, z, reach: 2, solid: [[x, z, 0.5], [x + 0.7, z, 0.4], [x - 0.7, z, 0.4]], draw: (k) => { k.at(x, 0, z, E - 0.1, () => stack(k, 12)); patch(k, x - 1.2, z - 0.9, 0.6, C.dust); hose(k, [[3.2, 0.06, 0.9], [4.4, 0.06, 1.3], [6.0, 0.06, 1.1], [7.9, 0.06, 1.7], [9.2, 0.06, 1.5]], 0.055); } }); return out;
   }
 
   /* ---------------- astride the Heartwell ---------------- */
   { const g = GANTRY, solid = [], L = (t, off = 0.32) => { const x = g.x + (g.tx - g.x) * t, z = g.z + (0.42 - g.z) * t; return vec([x + off * 0.1, g.top * t, z + off]); }; for (const s of [-1, 1]) for (const q of [-1, 1]) solid.push([s * g.x, q * g.z, 0.32]);
-    out.push({ id: 'gantry', x: 0, z: 0, reach: 7.5, solid, high: [[0, 0, 0, g.tx + 0.65, 0.62, g.top + 0.16]], climbs: [{ id: 'gantry', kind: 'ladder', pts: [L(0), L(1.0)], yaw: PI }], draw: (k, T2) => gantry(k, T2) }); }
+    out.push({ id: 'gantry', x: 0, z: 0, reach: 7.5, solid, high: [[0, 0, 0, g.tx + 0.65, 0.62, g.top + 0.16]], climbs: [{ id: 'gantry', kind: 'ladder', pts: [L(0), L(1.0)], yaw: PI }], ropes: [{ id: 'lid-south', a: vec([2.5, 11.62, 0.35]), b: vec(at(B['Tallow House'], -1.2, 9.6, -1.0)) }, { id: 'lid-west', a: vec([-2.5, 11.62, 0.35]), b: vec(at(B['Weller House'], 2.6, 9.85, -1.1)) }], draw: (k, T2) => gantry(k, T2) }); }
 
   /* ---------------- the ward ---------------- */
   { const w = polar(WARD.a, WARD.r), y = facing(w), c = Math.cos(y), s = Math.sin(y), q = (lx, lz) => [w.x + c * lx + s * lz, w.z - s * lx + c * lz], solid = []; for (let i = 0; i < 4; i++) for (const lz of [-0.7, 0, 0.7]) solid.push([...q(-1.8 + i * 1.2, lz), 0.42]); for (const lx of [-2.5, 0, 2.5]) for (const lz of [-1.25, 1.25]) solid.push([...q(lx, lz), 0.12]);
@@ -74,7 +74,7 @@ export function mend(T, { stage, last, only }) {
 
   /* ---------------- wood, dust and chalk ---------------- */
   out.push({ id: 'floor', x: 0, z: 0, reach: 13, draw: (k) => {
-    arc(k, 7.05, 0, PI * 2, 0.07, '#f2eee0', { dash: 1, seg: 64 }); arc(k, 11.6, 0.3, 5.9, 0.06, '#f2eee0', { dash: 1, seg: 90 });
+    arc(k, 7.05, 0, PI * 2, 0.05, '#dcd8ca', { seg: 56 }); arc(k, 8.95, 0, PI * 2, 0.045, '#dcd8ca', { seg: 64 });
     patch(k, SAW.x, SAW.z, 1.5, C.dust, { seed: 2 }); patch(k, SAW.x - 1.3, SAW.z - 1.1, 0.8, '#d9bd8a', { y: 0.016, seed: 3 }); patch(k, 11.4, 3.4, 0.7, C.dust, { seed: 4 }); patch(k, 6.2, -7.6, 1.3, C.dust, { seed: 6 }); patch(k, -6.4, 6.9, 1.4, C.dust, { seed: 7 }); patch(k, -9.6, -5.2, 1.7, C.dust, { seed: 8 }); patch(k, 1.8, 11.4, 1.3, C.dust, { seed: 9 });
     boards(k, [[17.2, 1.3], [14.8, 1.0], [12.4, 1.25], [10.0, 0.95], [7.9, 1.2], [5.6, 1.0]]); boards(k, [[-17.4, -0.6], [-14.9, -0.8], [-12.6, -0.55], [-10.2, -0.8], [-8.2, -0.6]]); boards(k, [[0.7, 17.0], [0.5, 14.6], [0.75, 12.2], [0.55, 9.9]]);
   } });
@@ -83,15 +83,19 @@ export function mend(T, { stage, last, only }) {
     yard('stack', 13.4, 5.4, 0.42, (k) => { stack(k, 12, 2.6); }, [[13.4, 5.4, 0.5], [13.75, 6.2, 0.45], [13.05, 4.6, 0.45]], [[13.4, 5.4, 0.42, 0.5, 1.25, 0.42]]);
     yard('barrow', 5.9, -8.6, 2.2, barrow, [[5.9, -8.6, 0.55]]); yard('stack2', -8.9, 8.6, -0.8, (k) => stack(k, 10, 2.4), [[-8.9, 8.6, 0.5], [-9.5, 9.2, 0.4], [-8.3, 8.0, 0.4]]); }
 
+  // from the seventieth: a crutch or two against every bench, and more of them in a tub than anybody has legs for
+  if (worn) out.push({ id: 'crutches:3', x: 0, z: 0, reach: 9, draw: (k) => { const crutch = (x, z, ax, az) => { timber(k, [x, 0, z], [x + ax, 1.24, z + az], 0.05, PINE); k.at(x + ax, 1.25, z + az, 0.4, () => { k.use(cloth(C.canvas)); k.with({ cast: false }, () => k.box(0, 0, 0, 0.24, 0.06, 0.06, 'lrtbfk')); }); };
+    benches(k, W, (i) => { crutch(i % 2 ? 0.72 : -0.72, 0.3, 0.04, -0.62); if (i % 3 !== 1) crutch(i % 2 ? 0.5 : -0.5, 0.34, -0.03, -0.66); }); k.at(12.9, 0, -6.1, 0, () => { k.use(tint(F.plank, C.raw)); k.lathe([[0.24, 0], [0.3, 0.5], [0.27, 0.5], [0.24, 0.1]], 10); for (let i = 0; i < 7; i++) { const a = i * 0.9; crutch(Math.cos(a) * 0.1, Math.sin(a) * 0.1, Math.cos(a) * 0.22, Math.sin(a) * 0.22); } }); }, solid: [[12.9, -6.1, 0.32]] });
+
   /* ---------------- hoses ---------------- */
   out.push({ id: 'hoses', x: 0, z: 0, reach: 16, draw: (k) => {
     hose(k, ringPts(14.35, 0.16, 6.1, 0.07, 64), 0.06, 8); hose(k, [[3.2, 0.5, -0.75], [3.9, 0.1, -0.95], [5.6, 0.07, -1.5], [8.6, 0.07, -1.9], [11.5, 0.07, -0.95], [14.3, 0.07, -1.7], [18.4, 0.07, -2.3], [44, 0.07, -2.4]], 0.06, 2); hose(k, [[-3.2, 0.5, 0.8], [-3.9, 0.1, 1.2], [-7.6, 0.07, 1.6], [-14.3, 0.07, 2.1], [-20, 0.07, 2.35], [-45.4, 0.07, 2.4]], 0.06, 2); hose(k, [[0.8, 0.5, 3.2], [1.2, 0.1, 4.0], [1.9, 0.07, 8.9], [2.0, 0.07, 14.3], [2.35, 0.07, 20], [2.4, 0.07, 44]], 0.06, 2); hose(k, [[-0.8, 0.5, -3.2], [-1.2, 0.1, -4.0], [-1.7, 0.07, -9], [-2.3, 0.07, -20], [-2.4, 0.07, -44]], 0.06, 2);
   } });
 
   /* ---------------- scaffolds, and the way up ---------------- */
-  const scaffold = (id, name, x0, x1, tops, lad) => { const b = B[name], z0 = 0.35, z1 = 1.35, m = at(b, (x0 + x1) / 2, 0, 0.85), h = tops.at(-1), high = tops.map((y) => [m[0], m[2], b.yaw, (x1 - x0) / 2, 0.5, y]); out.push({ id, x: m[0], z: m[2], reach: 2.4, solid: [[x0, z1], [x1, z1], [x0, z0], [x1, z0]].map(([x, z]) => { const p = at(b, x, 0, z); return [p[0], p[2], 0.1]; }), high,
-    climbs: lad.map(([lx, y0, y1], i) => ({ id: `${id}${i}`, kind: 'ladder', pts: [vec(at(b, lx, y0, z1 + 0.16)), vec(at(b, lx, y1, z1 + 0.16))], yaw: b.yaw + PI })),
-    draw: (k, T2) => { const p = at(b, x0, 0, z1), q = at(b, x1, 0, z1); T2.prop([[p[0], 1, p[2], p[0], h, p[2], 0.2], [q[0], 1, q[2], q[0], h, q[2], 0.2], [m[0], tops[0], m[2], m[0], h, m[2], 0.8]], () => k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { for (const x of [x0, x1]) for (const z of [z0, z1]) spar(k, [x, 0, z], [x, h + 1.05, z], 0.055, 0.045, RAW, 6); tops.forEach((y, i) => { k.use(tint(F.plank, i % 2 ? C.pine : C.raw, { r: 0.9 })); k.box((x0 + x1) / 2, y - 0.035, 0.85, x1 - x0 + 0.5, 0.07, 1.0, 'lrtbfk'); k.with({ cast: false }, () => { for (const z of [z0, z1]) k.with({}, () => spar(k, [x0 - 0.25, y - 0.12, z], [x1 + 0.25, y - 0.12, z], 0.045, 0.045, DARK, 5)); spar(k, [x0 - 0.2, y + 0.95, z1], [x1 + 0.2, y + 0.95, z1], 0.035, 0.035, PINE, 5); }); }); k.with({ cast: false }, () => { spar(k, [x0, 0.2, z1 + 0.05], [x1, tops[0] - 0.1, z1 + 0.05], 0.035, 0.035, DARK, 5); if (tops[1]) spar(k, [x1, tops[0], z1 + 0.05], [x0, tops[1] - 0.1, z1 + 0.05], 0.035, 0.035, DARK, 5); }); hang(k, (x0 + x1) / 2, tops.at(-1) - 0.1, z1 + 0.1, 0, (x1 - x0) * 0.9, 1.75, C.canvas, { n: 2, sway: 0.7, bottom: C.teal }); })); } }); };
+  const scaffold = (id, name, x0, x1, tops, lad) => { const b = B[name], z0 = 0.4, z1 = 1.5, m = at(b, (x0 + x1) / 2, 0, 0.85), h = tops.at(-1), mid = at(b, (x0 + x1) / 2, 0, 0.95), high = tops.map((y) => [mid[0], mid[2], b.yaw, (x1 - x0) / 2 + 0.2, 0.62, y]); out.push({ id, x: m[0], z: m[2], reach: 2.4, solid: [[x0, z1], [x1, z1], [x0, z0], [x1, z0]].map(([x, z]) => { const p = at(b, x, 0, z); return [p[0], p[2], 0.1]; }), high,
+    climbs: lad.map(([lx, y0, y1], i) => ({ id: `${id}${i}`, kind: 'ladder', pts: [vec(at(b, lx, y0, i ? 1.0 : z1 + 0.32)), vec(at(b, lx, y1, i ? 1.0 : z1 + 0.32))], yaw: b.yaw + PI })),
+    draw: (k, T2) => { const p = at(b, x0, 0, z1), q = at(b, x1, 0, z1); T2.prop([[p[0], 1, p[2], p[0], h, p[2], 0.2], [q[0], 1, q[2], q[0], h, q[2], 0.2], [m[0], tops[0], m[2], m[0], h, m[2], 0.8]], () => k.at(b.pos.x, 0, b.pos.z, b.yaw, () => { for (const x of [x0, x1]) for (const z of [z0, z1]) spar(k, [x, 0, z], [x, h + 1.05, z], 0.055, 0.045, RAW, 6); tops.forEach((y, i) => { k.use(tint(F.plank, i % 2 ? C.pine : C.raw, { r: 0.9 })); k.box((x0 + x1) / 2, y - 0.035, 0.95, x1 - x0 + 0.5, 0.07, 1.22, 'lrtbfk'); k.with({ cast: false }, () => { for (const z of [z0, z1]) k.with({}, () => spar(k, [x0 - 0.25, y - 0.12, z], [x1 + 0.25, y - 0.12, z], 0.045, 0.045, DARK, 5)); spar(k, [x0 - 0.2, y + 0.95, z1], [x1 + 0.2, y + 0.95, z1], 0.035, 0.035, PINE, 5); }); }); k.with({ cast: false }, () => { spar(k, [x0, 0.2, z1 + 0.05], [x1, tops[0] - 0.1, z1 + 0.05], 0.035, 0.035, DARK, 5); if (tops[1]) spar(k, [x1, tops[0], z1 + 0.05], [x0, tops[1] - 0.1, z1 + 0.05], 0.035, 0.035, DARK, 5); }); hang(k, (x0 + x1) / 2, tops.at(-1) - 0.1, z1 + 0.1, 0, (x1 - x0) * 0.9, 1.75, C.canvas, { n: 2, sway: 0.7, bottom: C.teal }); })); } }); };
   scaffold('scaffold', 'Sundial House', -3.6, -1.35, [2.3, 4.6, 6.6], [[-2.9, 0, 2.3], [-1.9, 2.3, 4.6], [-2.9, 4.6, 6.6]]); scaffold('scaffold2', 'Clockmaker Court', 1.5, 3.7, [2.3, 4.6, 6.8], [[2.1, 0, 2.3], [3.1, 2.3, 4.6], [2.1, 4.6, 6.8]]); scaffold('scaffold3', 'Weller House', -3.6, -1.3, [2.3, 4.6], [[-2.8, 0, 2.3], [-1.9, 2.3, 4.6]]);
   { const b = B['Tallow House'], p = at(b, -2.9, 0, 0.95); out.push({ id: 'hoist', x: p[0], z: p[2], reach: 2, y: 3, solid: [[p[0], p[2], 0.3]], climbs: [{ id: 'hoist', kind: 'lift', pts: [vec(at(b, -2.9, 0.1, 0.95)), vec(at(b, -2.9, 6.75, 0.95))], yaw: b.yaw + PI }] }); }
 
@@ -102,7 +106,7 @@ export function mend(T, { stage, last, only }) {
   out.push({ id: 'streets', x: 0, z: 0, reach: 40, draw: (k, T2) => {
     for (const n of Object.keys(STREET)) { const a = STREET[n]; for (const [d, s] of [[30.5, 1], [37.8, -1]]) { const p = inStreet(n, d, s * 2.35), yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); // props from the ground to the walls, and a sheet over the gap
       T2.prop([[p.x, 0.3, p.z, p.x, 4, p.z, 0.3]], () => { for (const o of [-0.9, 0.9]) { const q = inStreet(n, d + o, s * 2.0), r = inStreet(n, d + o, s * 3.2, 4.4); timber(k, [q.x, 0, q.z], [r.x, 4.4, r.z], 0.15, RAW); } const u = inStreet(n, d - 1.1, s * 3.0, 4.45), w = inStreet(n, d + 1.1, s * 3.0, 4.45); timber(k, u.toArray(), w.toArray(), 0.14, PINE); }); void yaw; }
-      const A = inStreet(n, 30.6, -3.2, 4.7), B2 = inStreet(n, 34.6, -3.2, 6.6), C2 = inStreet(n, 34.6, 3.2, 6.6), D2 = inStreet(n, 30.6, 3.2, 4.7); sail(k, A.toArray(), B2.toArray(), C2.toArray(), D2.toArray(), 0.0, C.canvas, 2, 5); }
+      const A = inStreet(n, 30.6, -3.2, 4.7), B2 = inStreet(n, 34.6, -3.2, 6.6), C2 = inStreet(n, 34.6, 3.2, 6.6), D2 = inStreet(n, 30.6, 3.2, 4.7); const m = [[...inStreet(n, 32.6, -3, 5.6).toArray(), ...inStreet(n, 32.6, 3, 5.6).toArray(), 1.6]]; m.over = true; T2.prop(m, () => sail(k, A.toArray(), B2.toArray(), C2.toArray(), D2.toArray(), 0.0, C.canvas, 2, 5)); }
   } });
   out.push({ id: 'bank', x: -42.4, z: 1.9, reach: 1.8, solid: [[-41.6, -2.15, 0.35], [-42.4, -2.15, 0.35], [-43.2, -2.15, 0.35]], low: [[-42.4, -2.15, E, 0.42, 1.2, 0.42]], draw: (k) => { k.at(-42.4, 0, -2.15, E, () => stack(k, 12, 2.4)); boards(k, [[-36.4, 0.5], [-38.9, 0.2], [-41.3, 0.5], [-43.7, 0.25], [-46, 0.4]]); patch(k, -40.4, -1.2, 0.8, C.dust, { seed: 5 }); } });
   out.push({ id: 'west:foot', west: true, x: -60, z: 0, reach: 5, solid: [[-58.4, -4.4, 0.5], [-59.6, -4.6, 0.5], [-57.3, 2.45, 0.2], [-57.3, -2.45, 0.2]], draw: (k, T2) => {
