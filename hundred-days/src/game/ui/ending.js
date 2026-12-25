@@ -10,13 +10,19 @@ const $ = (s) => document.querySelector(s);
 export class Ending {
   constructor(game) { this.game = game; this.el = $('#ending'); this.shown = false; for (const b of this.el.querySelectorAll('.endfoot button')) words(b, b.textContent); }
   get open() { return !this.el.hidden; }
+  /** The city she made, seen from the roof, by itself for a moment before the words come up over it. */
+  picture(out) {
+    const G = this.game; this.el.classList.toggle('shown', !calm());
+    G.ui.stage.open('ending'); G.ui.stage.show(G.ui.shots.city(out));
+  }
+  leave() { this.el.classList.remove('shown'); this.game.ui.stage.close('ending'); }
   /** e: the ending; over: what was written down of the life (loop/). A short page first; the whole of it for whoever wants it. */
   tell(e, over) {
-    const P = e.paras, gone = P.findIndex((p, i) => i > 0 && i < P.length - 1 && /stopped before|wasn’t there|missing|lost/.test(p)), short = P.length > 5 && !over?.out ? [P[0], P[1], ...(gone > 1 ? [P[gone]] : []), ...(e.own ? [e.own] : []), P[P.length - 1]] : P;
+    const P = e.paras, gone = P.findIndex((p, i) => i > 0 && i < P.length - 1 && /stopped before|wasn’t there|missing|lost/.test(p)), short = P.length > 5 && !over?.out ? [...P.slice(0, e.lead || 2), ...(gone >= (e.lead || 2) ? [P[gone]] : []), ...(e.own ? [e.own] : []), P[P.length - 1]] : P;
     const more = $('#endMore'), out = !!over?.out; more.hidden = short.length === P.length; more.onclick = () => { more.hidden = true; more.classList.remove('padfocus'); $('#endText').textContent = [...P, ...tail].join('\n'); };
     const tail = out ? [] : ['And then, very faintly, fourteen seconds to the turn. A kettle. Your own ceiling.'];
     $('#endText').textContent = [...short, ...tail].join('\n'); words($('#restart'), out ? 'Begin again' : 'Wake up');
-    this.life = over;
+    this.life = over; this.picture(out);
   }
 
   _set() {
@@ -32,7 +38,7 @@ export class Ending {
   update(dt, I) {
     if (!this.open) { this.shown = false; return; }
     const box = $('#endScroll');
-    if (!this.shown || this.src !== $('#endText').textContent) { this.shown = true; this.src = $('#endText').textContent; this.t = 0; this.y = 0; this.held = false; this._set(); box.scrollTop = 0; $('#restart').classList.add('padfocus'); }
+    if (!this.shown || this.src !== $('#endText').textContent) { this.shown = true; this.src = $('#endText').textContent; this.t = this.el.classList.contains('shown') ? -4 : 0; this.y = 0; this.held = false; this._set(); box.scrollTop = 0; $('#restart').classList.add('padfocus'); }
     this.t += dt;
     let own = I.scroll * 1.2; if (I.pressed.has('up')) own -= box.clientHeight * 0.4; if (I.pressed.has('down')) own += box.clientHeight * 0.4;
     I.pressed.delete('up'); I.pressed.delete('down');

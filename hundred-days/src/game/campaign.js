@@ -22,7 +22,7 @@ import { REMEMBER } from './loop/words.js';
 import { BEATS, CAMPAIGN_DAYS, CHAPTERS, COLD_OPEN, DAYS, EFFECTS, LETTERS, LOSABLE, NEEDLE, NEWS, STANCES, chapterOf, ending } from './script.js';
 
 import { isAct, isList, leaves, play } from './sides/play.js';
-import { TURNED } from './sides/index.js';
+import { TURNED, nightOf } from './sides/index.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -309,6 +309,14 @@ export class Campaign {
     const stand = !this.G.events.isRitualDay(day) || hour > 13 ? this.sideStand(k, hour) : null; if (stand) return `spot:${stand}`;
     return null;
   }
+  curfew(c, hour) { return this.S.order === 'post' && this.S.at.order < this.G.day && hour >= 18.2 && !!c.home && !c.low && !['nightwatch', 'soldier'].includes(c.scheduleName); }
+  /** The last night is spent at home, and not round the Heartwell. */
+  get nightIn() { return this.G.day >= 100 && ['home', 'round', 'knock'].includes(nightOf(this.S)); }
+  /** Where the last evening has somebody, if it isn't in the ring with the rest (events.js). */
+  lastNight(c, hour) {
+    if (this.nightIn) return 'home'; if (!nightOf(this.S) || hour < 19) return null; const k = this.key(c);
+    for (const b of this._staged()) if (b.spot && this.whoKey(b) === k) return `spot:${val(b.spot, this.S, this)}`; return null;
+  }
   /** Open beats that put people somewhere. Asked for every citizen every frame, so looked up once a frame. */
   _staged() {
     if (this._frame !== this.G.frame || this._sday !== this.G.day) { this._frame = this.G.frame; this._sday = this.G.day; this._list = BEATS.filter((b) => b.spot || b.stage || b.cast ? this.open(b) : false); }
@@ -420,7 +428,11 @@ export class Campaign {
     if (last && R.c && !R.b.T && n[0] === this.key(R.c)) { this._show(R, n, []); this._flush(R); return this._endScene(true); }
     this._show(R, n, [...(R.known && !R.held && !last ? [[REMEMBER, () => { R.skip = true; this._step(); }]] : []), [n[2] || (last ? 'Leave' : 'Go on'), () => this._step()]]);
   }
-  _peek(R) { const q = R.queue[0]; if (typeof q !== 'function') return q; const n = this._expand(q); if (isList(n)) { R.queue.splice(0, 1, ...n); return this._peek(R); } R.queue[0] = n; return n; }
+  _peek(R) {
+    const q = R.queue[0]; if (q === null || q === undefined) { if (!R.queue.length) return undefined; R.queue.shift(); return this._peek(R); }
+    if (isAct(q) && !leaves(q) && !q.do && R.queue[1]?.choose) { R.queue.shift(); this._act(R.b, q); return this._peek(R); } // (what a line sets going needn't have a page to itself before the question)
+    if (typeof q !== 'function') return q; const n = this._expand(q); if (isList(n)) { R.queue.splice(0, 1, ...n); return this._peek(R); } R.queue[0] = n; return n ? n : this._peek(R);
+  }
   _show(R, n, opts) {
     const G = this.G, note = !n || n[0] === '-', c = note ? null : this.c(n[0]), other = c && c !== R.c;
     G.sceneShow({ voice: c, title: c ? c.name : R.b.title || (R.c ? R.c.name : ''), sub: other ? '' : R.c ? null : '', text: n ? n[1] : '', note, opts });
@@ -634,6 +646,7 @@ export class Campaign {
       else if (!b.who || !this.run) { const p = this._where(b); if (p && G.still.at(p) > 0.5) { this._miss(b, true); if (b.main) G.toast('The Stillness has got there first. That one will have to go unsaid.'); } }
     }
     if (S.dawned !== G.day && ctx.hour >= 5.9 && !G.dialog && !G.fadeTo && !G.ui.notices.holding && !G.ended && G.player.state === 'free') { if (this.muted) S.dawned = G.day; else this._dawn(); }
+    if (this.nightIn && ctx.hour >= 19) for (const c of G.citizens) if (!c.stopped && c.awake && !c.chatWith && (!c.home || c.state === 'rundown') && !G.action.rescue.holds(c)) { c._release(); G.events._indoors(c); } // somebody has taken them in
     this.fetch(ctx);
     this._objective();
   }

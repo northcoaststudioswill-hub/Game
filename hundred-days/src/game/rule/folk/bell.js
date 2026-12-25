@@ -17,7 +17,7 @@ export class Bell {
   /** On the plaza's side of the table, with their back to it: nobody has to go round. */
   get at() { const T = this.folk.rule.place('table'); return T && { yaw: T.yaw, pos: T.pos.clone().add(V(Math.sin(T.yaw) * 2.75, Math.cos(T.yaw) * 2.75)) }; }
   update() {
-    const G = this.G, F = this.folk, h = G.hour, h0 = this.hour; if (this.rung === G.day || F.rule.who !== 'share' || F.rule.stage < 2 || h < h0 - 0.9 || G.day >= 100) return; /* (they begin to gather a little before) */ if (h > h0 + 0.9) { this.rung = G.day; return; }
+    const G = this.G, F = this.folk, h = G.hour, h0 = this.hour; if (this.rung === G.day || F.rule.who !== 'share' || G.campaign.S.crumb === 'post' /* the clapper's in her bag */ || F.rule.stage < 2 || h < h0 - 0.9 || G.day >= 100) return; /* (they begin to gather a little before) */ if (h > h0 + 0.9) { this.rung = G.day; return; }
     const T = this.at, near = !!T && G.player.pos.distanceTo(T.pos) < 21 && G.player.pos.y < 9; if (near && F.may('bell') && !F.scene) { if (!F.quiet() || G.player.move.high) { if (h < h0 + 0.8) return; } else if (this._begin(T, h0)) { this.rung = G.day; return; } else if (h < h0 + 0.8) return; }
     if (h < h0) return; this.rung = G.day; this._ring();
   }

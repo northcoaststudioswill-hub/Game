@@ -76,6 +76,7 @@ Each has its own last evening of up to a minute, its own page, its own line on L
 - **bell.js**: they gather a little before noon (12:45 on a tenth day). **hold.js**: the first and third time it is a thing to hold, the second an arm to the cots. **escort.js**: seen home after the whistle. **street.js**: the queue, the table, the cots, curfew, crossing the road, hush, a door closing, a chair pushed out, and what shows from day 70.
 - **How often** is in `rule.met`: each asking three times in a life, twice a day in all. **scene.js** borrows people the way `life/` does (`c.doing.R`), so the story takes them back at once.
 - **Checks:** `node tools/folk.cjs --asks [--touch]` every way past every asking · `--days [who] --day n` whole days: jams, ropes, who was shut · `--moods` · `--shot name out.jpg`.
+
 ## As built: the streets (`src/game/rule/`)
 - **`index.js`** works out who holds the city and how far it has gone (`_sync`, overnight and every tenth frame), keeps the gates, the lamps and what is nailed. **`layout.js`** has every
   position in metres: the builders and `G.rule.place(id)` read the same numbers. Places: `rope:`, `sentry:<street>[:1|:out]`, `line[:0-7]`, `numbers`; `table[:end]`, `seat:0-15`, `bell`, `through:<house>`,
@@ -87,3 +88,10 @@ Each has its own last evening of up to a minute, its own page, its own line on L
 - **`ways.js`** the front rooms of the Same Share's city; **`look.js`** the first sight of it; **`build/noise.js`** its sounds; `ring()` and `whistle()` are for `folk/`.
 - **Nailed doors** are in the rows (`s16`, `s17`, `s20`, `s21`, `s24`, `s26`), where nobody the game knows lives.
 - **Checks:** `node tools/rule.cjs --walk | --turn | --cost | --saves old.html | --ways | --first out.jpg | --shots out.jpg | --look out.jpg x,z,yaw`.
+
+## As built: the endings (`sides/`, `docs/SIDES.md`)
+- Fourteen: `list-home`, `share-round`, `mend-after`, `both` and `none-knock` are new. Each comes from something said on the sixtieth or thereabouts, and says why when it is refused (Casimir and the pen, Ulric and the bell).
+  What she signed is kept to: with `order` `post` people are in by dusk (`campaign.curfew`), with `crumb` `post` nobody rings the bell.
+- **`evenings.js`**: the last evenings that aren't spent at the Heartwell. `nightOf(S)` says which; `campaign.nightIn` when everybody is at home and the doors are locked.
+- **The picture** (`shots.city`): the plaza at lamp-lighting from the roof that shows what stands there best; by itself for three and a half seconds, then the words come up.
+- **Checks:** `node tools/roads.cjs [road] [--read|--any n]`, `node tools/endings.cjs [road ...] [--shots dir] [--roof dir] [--lives road ...]`, `node tools/bot.cjs <road>`.

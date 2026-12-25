@@ -2,6 +2,7 @@
  * Whose side she takes: everything the campaign needs of it, gathered for script.js. The words are in
  *   court.js  how she is asked, the council, promises made twice      watch.js, share.js, mend.js   the three sides
  *   none.js   nobody's side, and looking in on people                 out.js      the last life, and the way out of it
+ *   evenings.js  between two sides, for whoever changed on the sixtieth, and the last evenings that aren't spent at the Heartwell
  *   lines.js  how people greet her for it
  * and play.js runs what scenes can ask for (fights, winding, climbing, warnings, losses).
  */
@@ -11,16 +12,17 @@ import { SHARE_BEATS, shareEnding } from './share.js';
 import { MEND_BEATS, mendEnding } from './mend.js';
 import { NONE_BEATS, noneEnding } from './none.js';
 import { OUT_BEATS, outEnding } from './out.js';
-import { SIDES, SIDE_NAME, alive } from './nodes.js';
+import { EVENING_BEATS, bothEnding } from './evenings.js';
+import { SIDES, SIDE_NAME, alive, nightOf } from './nodes.js';
 
-export { AFTER_COUNCIL, VOTES };
+export { AFTER_COUNCIL, VOTES, nightOf };
 
 const worst = (S) => SIDES.filter((s) => S.standing[s] <= -4).sort((a, b) => S.standing[a] - S.standing[b])[0];
 
 const EXTRA = [
   /* ---------------------------------------------------------- people who have had enough of her */
   {
-    id: 'threat', day: 70, main: true, until: 89, when: (S) => !!worst(S) && !S.out, place: 'home', hours: [6.2, 20], label: 'See who’s on your step', title: 'Rookery Row',
+    id: 'threat', day: 70, main: true, until: 89, when: (S) => !!worst(S) && !S.out && !S.was && S.shut !== 'yes', place: 'home', hours: [6.2, 20], label: 'See who’s on your step', title: 'Rookery Row',
     short: 'See who’s on your doorstep', goal: (S) => `There are two people on your doorstep, and they aren’t in a queue. They’re from ${SIDE_NAME[worst(S)]}.`,
     scene: [
       (S) => ['-', { watch: '“We’re not here officially,” says the taller one. It’s a day’s work to get that sentence out of the Watch. “It’s only that you owe the city. You’ve had wind from us, and you sold us. We’d like it back.”', share: '“We don’t want trouble,” says one. “We just want what’s ours. You had a share, same as us, and then you went and told them. We’ll have the share back. That’s all. That’s equal.”', mend: '“There’s nobody hurt,” says one, wiping his hands. “Not here. There’s eleven hurt back there. You could have stopped it, and you went for a walk. We’ve come for a turn. For them. We’re not asking.”' }[worst(S)]],
@@ -64,12 +66,12 @@ const EXTRA = [
   },
 ];
 
-export const SIDE_BEATS = [...COURT_BEATS, ...WATCH_BEATS, ...SHARE_BEATS, ...MEND_BEATS, ...NONE_BEATS, ...OUT_BEATS, ...EXTRA];
+export const SIDE_BEATS = [...COURT_BEATS, ...WATCH_BEATS, ...SHARE_BEATS, ...MEND_BEATS, ...NONE_BEATS, ...OUT_BEATS, ...EVENING_BEATS, ...EXTRA];
 
 /** Dusk at the stools on the eightieth: what else can be tried, by who holds the stools and what's been learned. */
 export const SIDE_NIGHT = (S, C) => [
   ...(S.side === 'share' && S.bell === 'said' && alive(C, 'corra') ? [['Ring the bell. Ask who’s short.', [
-    ['-', 'You ring it. It’s a small bell, and it’s dark, and it’s the wrong time of day. They know what it means, though. It’s been every noon for forty days.', '…'],
+    ['-', 'You ring it. It’s dark, and it’s the wrong time of day. They know what it means, though.', '…'],
     ['corra', 'I’m short! …Well? Come on. I’m not doing it on my own.', '…'],
     ['-', 'Somebody else says it. And somebody else. It goes back through the crowd like a dropped tray, and you can’t shove a person who’s just told you that. They stand there, passing things along.', '…'],
     ['vesna', 'I never had to do a thing. I just stood here. I’m short as well, as it happens.', '…'],
@@ -78,7 +80,10 @@ export const SIDE_NIGHT = (S, C) => [
     ['-', 'You say it the way Fen says it, in that flat, quick voice, with your sleeves up. It stops them. They look at each other. They’d been one thing, and now they’re four hundred people, and some of them are holding somebody up.', '…'],
     ['quill', 'That one! By the lamp! He’s saying “after you”!', '…'], ['-', 'They pass him forward over their heads. Then somebody’s gran. By the time it’s done they’re a queue. Nobody could say when that happened.', '…'],
   ] : [['-', '“Me,” says somebody. “ME,” says somebody else. It was the wrong thing to ask people who’ve seen you guess. The back moves up. It lasts about a minute.', '…']], { night: S.triage === 'right' || S.vent === 'clear' ? 'held' : 'broken', nightBy: 'worst' }, { stand: { mend: 1 }, trust: { quill: 1 } }]] : []),
-  ...(S.side === 'watch' ? [[S.order === 'soft' ? 'Link arms with the Watch, and walk forward. Slowly.' : 'Give the order. “Go home.”', S.order === 'soft' ? [
+  ...(S.side === 'watch' && S.order === 'post' ? [['Say, “Home.”', [
+    ['-', 'You only say the one word. Four hundred people turn round, all at once, like a page. You can hear them going off down four streets, in step; and then the doors.', '…'],
+    ['vesna', 'Nine years I’ve wanted to see that. …They never looked at me. Did you notice? They looked at you.', '…'],
+  ], { night: 'held', nightBy: 'home' }, { stand: { watch: 1 } }]] : S.side === 'watch' ? [[S.order === 'soft' ? 'Link arms with the Watch, and walk forward. Slowly.' : 'Give the order. “Go home.”', S.order === 'soft' ? [
     ['-', 'Eleven of you, in a row, with your arms through each other’s. You don’t push. You walk, very slowly, like people crossing ice. And what do you do, when somebody comes at you like that? You turn round. You find that you’re walking too.', '…'],
     ['vesna', 'We walked them home. We walked four hundred people home. …I’ve not let go of your arm. Sorry.', '…'],
   ] : [['-', 'There’s a voice for it. You hadn’t known you’d got it. It goes out over their heads, and there’s a silence. “Whose home?” somebody says. “You’ve put my mum out of hers.”', '…'], ['-', 'The back moves up. It lasts about a minute.', '…']], { night: S.order === 'soft' ? 'held' : 'broken', nightBy: 'watch' }, { stand: { watch: S.order === 'soft' ? 1 : -1 } }]] : []),
@@ -109,6 +114,11 @@ export const SIDE_NEWS = [
   [55, 'perrin', 'stamp:ours', 'There are twenty-seven people on a List of seventeen. The Watch has counted them four times, and has decided to be tired.'],
   [56, 'odile', 'store:joined', 'Odile and Ulric can be heard disputing from the far side of the plaza. They’ve got a table for it.'],
   [63, 'vesna', 'order:soft', 'There’s an order hanging in the Watch House with nobody’s name on it. The Watch take their hats off going past.'],
+  [64, 'vesna', 'order:post', 'At dusk there’s a sound that goes all round the plaza. It’s doors. Nobody has had to be told twice.'],
+  [66, 'ulric', 'crumb:post', 'Nobody rings the bell now. You’ve got the clapper. At noon they sit at the long table, and look up the street to see if you’re coming.'],
+  [77, 'dmitri', 'order:post', 'Dmitri has been telling the one about the bishop through a letterbox, it being after dusk. He laughs, says Dmitri, but he won’t come out.'],
+  [78, 'ulric', 'crumb:post', 'There was a full jar on a step this morning, with a ticket. “For the Post to give to somebody.” There’s one like it on most steps.'],
+  [77, 'quill', 'tap:post', 'You’ve seen to two hundred and eleven people. Quill has them all written up. There’s a name that isn’t on it, and Quill has left a space.'],
   [64, 'marrow', 'raised:yes', 'The west bridge is up. In the evenings there’s a light over there, going on, and off, and on.'],
   [65, 'brann', 'ring:open', 'The third ring’s off its bolts. People go and look. You can see the dust where it’s been.'],
   [66, 'casimir', 'ring:given', 'Casimir has been seen in his shirtsleeves, holding a spanner by the wrong end, and being told.'],
@@ -121,12 +131,13 @@ export function sideLetter(S, C, day) {
   if (S.out) return { 30: ['Ulric Voss', '“I’ve checked it. I can’t find what’s wrong with it. I’ve never been so uneasy. U.V.”'], 50: ['somebody small', '“I HAD it. I had it TWICE. Can we do it again.”'], 70: ['Vesna Hask', '“If it’s not a rope, and it’s not an order, what do I call it in the book? I’ve put ‘hands’. V.H.”'], 90: ['Quill Dunmore', '“How does it end? You needn’t say. I just thought I’d ask twice.”'] }[day] || null;
   return { 30: s && { watch: ['Vesna Hask', '“Seven sharp. Bring the band. I’ve put you down as ‘one of us’, and then I had to get up and walk about.”'], share: ['Ulric Voss', '“You left your hat. I have weighed it, out of habit. U.V.”'], mend: ['Fen Dunmore', '“tomorrow. early. bring biscuits. not for me. (for me)”'] }[s],
     50: S.found ? ['nobody', 'There’s nothing under the door. There’s a clean square on the mat, where people have been stopping, and deciding.'] : null,
-    60: { hard: ['Vesna Hask', '“It’s signed. I did it with my left hand. I don’t know who I thought that would fool.”'], soft: ['Casimir Vantreuil', '“I slept. I believe I had been waiting for someone to tell me no. C.V.”'], sold: ['the Watch', '“Property of the Watch: one band, grey. We’ve left it on the nail. V.H.”'] }[S.order] || { all: ['Corra Brindle', '“You could’ve had more. You know that? I just wanted to be sure that you knew. C.B.”'], cut: ['nobody', 'It’s a bowl. It’s empty, and it’s been washed. It’s got a Low Water glaze.'] }[S.crumb] || { given: ['Casimir Vantreuil', '“I find it’s righty-tighty. Did everybody know this? C.V.”'], open: ['the Watch', '“Received: one sword-stick. It’s got a very pretty handle. I’ve put it with the umbrellas. V.H.”'] }[S.ring] || (S.table === 'laid' ? ['The Slack Spring', '“Four soups, one table. Paid. We don’t know by who. They all say it was them.”'] : null) }[day] || null;
+    60: { post: ['the Watch', '“All in by ten past. I went round again, so as to have somebody to tell. V.H.”'], hard: ['Vesna Hask', '“It’s signed. I did it with my left hand. I don’t know who I thought that would fool.”'], soft: ['Casimir Vantreuil', '“I slept. I believe I had been waiting for someone to tell me no. C.V.”'], sold: ['the Watch', '“Property of the Watch: one band, grey. We’ve left it on the nail. V.H.”'] }[S.order] || { post: ['Ulric Voss', '“I have been to look at the bell. It’s a very good bell. It seems to be waiting for somebody to say something. U.V.”'], all: ['Corra Brindle', '“You could’ve had more. You know that? I just wanted to be sure that you knew. C.B.”'], cut: ['nobody', 'It’s a bowl. It’s empty, and it’s been washed. It’s got a Low Water glaze.'] }[S.crumb] || { given: ['Casimir Vantreuil', '“I find it’s righty-tighty. Did everybody know this? C.V.”'], open: ['the Watch', '“Received: one sword-stick. It’s got a very pretty handle. I’ve put it with the umbrellas. V.H.”'] }[S.ring] || (S.shut === 'yes' ? ['nobody', 'There’s nothing under the door. There’s a clean square on the mat, where somebody stopped, and thought about it.'] : S.table === 'laid' ? ['The Slack Spring', '“Four soups, one table. Paid. We don’t know by who. They all say it was them.”'] : null), 70: S.tap === 'post' ? ['Quill Dunmore', '“You did 31 people today. I counted. You said ‘I’m fine’ 31 times as well.”'] : null }[day] || null;
 }
 
 /** The last page, by side. Null: script.js's own endings, for a life that came to nothing in particular. */
 export function sideEnding(S, C, days, turned) {
   if (S.out === 'done') return outEnding(S, C, days, turned);
+  if (S.both === 'yes') return bothEnding(S, C, days, turned);
   if (S.side === 'watch' && S.gate) return watchEnding(S, C, days, turned);
   if (S.side === 'share' && S.shared) return shareEnding(S, C, days, turned);
   if (S.side === 'mend' && S.stopit) return mendEnding(S, C, days, turned);
@@ -137,14 +148,12 @@ export function sideEnding(S, C, days, turned) {
 /** What some answers come to, for the page of lives (G.loop.turn). Said when the flag is set. */
 export const TURNED = {
   double: { watch: 'let the Watch think you were theirs', share: 'let the Same Share think you were theirs', mend: 'let the Menders think you were theirs' },
-  found: { yes: 'were found out, on both sides at once' },
+  found: { yes: 'were found out, on both sides at once' }, shut: { yes: 'had every door in the city shut on you', no: 'said sorry at all three doors' },
   stamp: { ours: 'had ten more places printed', turned: 'turned Perrin in' },
-  order: { hard: 'let the List be cut to seven', soft: 'stopped Vesna signing it', sold: 'read the order out on the plaza' },
   raised: { yes: 'raised the west bridge again' }, corraHome: { post: 'took Corra home', place: 'gave Corra your place', none: 'moved Corra along' },
-  store: { joined: 'got Odile and Ulric to one table', open: 'gave the jars back', shut: 'shut the green door again' }, crumb: { all: 'said everyone meant everyone', cut: 'shut off the smallest shares', sold: 'gave up on the same for everyone' }, ulric: { said: 'got Ulric to say it', lent: 'gave Ulric your share', left: 'left Ulric to the sum' },
-  ring: { given: 'got Casimir to hold the lamp', open: 'took the ring off over Casimir', left: 'left the ring on', sold: 'took the tap from Fen' }, behind: { good: 'held the ring up', hurt: 'let the ring slip', out: 'called them out from behind it' },
+  store: { joined: 'got Odile and Ulric to one table', open: 'gave the jars back', shut: 'shut the green door again' }, ulric: { said: 'got Ulric to say it', lent: 'gave Ulric your share', left: 'left Ulric to the sum' },
+  behind: { good: 'held the ring up', hurt: 'let the ring slip', out: 'called them out from behind it' }, tap: { post: 'took the key from Fen, and kept it' }, ways: { carried: 'went on carrying for the ones you’d left', no: 'left the others to it' },
   table: { laid: 'got all three to one table', joined: 'took a side over supper', refused: 'ate by yourself' }, step: { open: 'opened your own door', shut: 'had only the one bed' },
   west: { held: 'held the west street', lost: 'let Rosamund walk it alone', back: 'pulled the line back' }, lockmarrow: { fetched: 'fetched Marrow over', lost: 'waved a lantern at Marrow' }, ward: { held: 'held the Mender’s door' }, door: { held: 'met it in the street' },
-  gate: { shut: 'put the rope up', open: 'left the rope down' }, shared: { passed: 'passed it round', hungry: 'gave out the crumbs' }, stopit: { stopped: 'stopped the Heartwell to mend it', kept: 'left the lid off, and let them look' }, noneEnd: { door: 'lit the stove at the old Post Office', post: 'did every door' },
-  out: { council: 'asked for all three at once', done: 'gave the word' },
+  both: { yes: 'asked the others what they’d do' }, out: { council: 'asked for all three at once', done: 'gave the word' },
 };

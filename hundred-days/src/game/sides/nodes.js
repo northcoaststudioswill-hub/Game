@@ -24,6 +24,16 @@ export const down = (S) => S.bridge === 'down';
 /** What the player is told before a fight that can end a life. */
 export const MORTAL = 'This one won’t stop at a yield. If you lose it, and let it stand, this life ends here, and it’s the first day again.';
 
+/** How the last page begins. */
+export const heart = (turned, days, how = 'won by hand') => (turned ? `The Heartwell didn’t stop at midnight. There were ${days} days on it, ${how}.` : 'The Heartwell stopped at midnight.');
+/** How she spends the hundredth evening, if it isn’t standing at the Heartwell with everybody else (evenings.js). */
+export const nightOf = (S) => (S.out ? null : S.both === 'yes' ? 'walk' : S.side === 'watch' && S.gate === 'home' ? 'home' : S.side === 'share' && S.shared === 'round' ? 'round' : S.side === 'mend' && S.stopit === 'queue' ? 'after' : !S.side && S.noneEnd === 'knock' ? 'knock' : null);
+/** On the ninety-sixth, for somebody who changed sides and has been carrying things between the two of them ever since. */
+export const ASK_OVER = (S) => (S.ways === 'carried' ? [`Ask ${SIDE_NAME[S.was]} what they’d do.`, [
+  (S2, C) => [C.firstOf(FACE[S.side], 'tamsin'), { watch: 'Them? …They’ll only say sit down. They always say sit down. I suppose I could go as far as the lamp-post, and see if anybody was about.', share: 'I had been hoping that somebody would. I’ve had nobody to dispute with since the sixtieth. One’s own side will agree with one so.', mend: 'I’ve been wondering that for a month! I kept having to go and mend something. Go on, then. Tell them Fen says… No. Tell them I asked.' }[S.side]],
+  ['-', 'It isn’t settled. You go across with a question, and come back with another, and by the evening they’re shouting them over your head.'],
+], { both: 'yes' }, { stand: { watch: 1, share: 1, mend: 1 }, all: 0.5 }] : null);
+
 /**
  * Reading people: a few of them, two looks, and then a name.
  *   ask    what is wanted        who   [{ name, look }]        then   (i) => nodes, once somebody has been named

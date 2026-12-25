@@ -90,10 +90,9 @@ export const LOW_BEATS = [
     scene: [
       ['mina', 'They haven’t stopped, dear. I stopped them. Ten past four. It’s when it was over.', 'When what was over?'],
       ['mina', 'There was a rumour, on your side, that the stools were closing. You’ll have heard about that.', 'Nineteen people didn’t get up.'],
-      ['mina', 'Yes. They do always say the number. Has anybody ever told you whose they were?', '…'],
-      ['-', 'Mina goes along the wall with a duster. They don’t have to read anything. “The baker. That’s my Hal; he went to see about a loaf. Old Pellow, and his girl, and the boy. The two who sang.” There’s a hook at the end with nothing on it.', 'They were all from here.'],
-      ['mina', 'We’d the furthest to come. So we were at the back. And everybody was being so polite, and the back moved up.', '…'],
-      ['mina', 'They brought them home over the bridge. And then they raised it. I don’t say one was because of the other. I’ve only ever said they were on the same evening. …You’re the first from over there to be told. I did wonder if you’d all known.'],
+      ['mina', 'Yes. They do always say the number.', '…'],
+      ['-', 'Mina goes along the wall with a duster. “The baker. That’s my Hal; he went to see about a loaf. Old Pellow, and his girl, and the boy. The two who sang.” There’s a hook at the end with nothing on it.', 'They were all from here.'],
+      ['mina', 'We’d the furthest to come. So we were at the back. And the back moved up. …They brought them home over the bridge. And then they raised it. I’ve only ever said they were on the same evening. You’re the first from over there to be told. I did wonder if you’d all known.'],
       { choose: [
         ['None of us knew.', [['mina', 'Somebody did, dear. Somebody had to do the paperwork.']], { nineteen: 'told' }, { trust: { mina: 2 } }],
         ['Casimir Vantreuil knows all their names.', [['mina', 'Does he? …Does he, now. He’ll have been about nine. I’d always thought that they’d thrown them away.']], { nineteen: 'casimir' }, { trust: { mina: 3 } }],
@@ -105,7 +104,7 @@ export const LOW_BEATS = [
     id: 'column', day: 50, eve: true, until: 69, after: ['tally'], when: down, who: 'ulric', spot: 'records:2', hours: [7, 20.5], label: 'Your sum stops at the canal',
     short: 'Have it out with Ulric', goal: 'Ulric Voss’s sum has never counted the people of the Low Water. They’re at the Hall of Records. Have it out with them.',
     scene: [
-      ['ulric', 'It does. I had been wondering when you’d say so. I’ve been wondering since the bridge came down. I had rather hoped you’d shout.', 'Sixty-one people, Ulric.'],
+      ['ulric', 'It does. I had been wondering when you’d say so. I had rather hoped you’d shout.', 'Sixty-one people, Ulric.'],
       ['ulric', 'Four parts in the hundred. I had it down as “loss in transit”. For twenty-two years I’ve been recording a street full of people as a leak.', '…'],
       (S) => ['ulric', { list: 'If I write them in, they fall below the line. All sixty-one. I shall have counted them for the first time in order to leave them out.', shares: 'If I write them in, everyone’s share is smaller by a crumb. It’s a very exact crumb. People will want to know where it went.', need: 'If I write them in, Fen has sixty-one more. And not one of them has ever limped for anybody. They’d be last in every queue there is.' }[S.policy || 'list'] + ' I’ve got the pen here. I should like somebody else to be in the room.'],
       (S, C) => ({ choose: [
@@ -121,7 +120,7 @@ export const LOW_BEATS = [
     short: 'See what Casimir’s waiting for', goal: 'Casimir Vantreuil has been standing at the end of the west street since the morning, looking at the bridge.',
     scene: [
       ['casimir', 'I’m admiring the engineering.', 'You’ve been admiring it for three hours.'],
-      ['casimir', 'It’s excellent engineering. …I was a child. One isn’t told. I had their names out of the newspaper; I used to say them, at night, in order, so that I shouldn’t forget. I thought that was all one could do for them. And I grew up, and I sat in his chair, and in the drawer there was the order for the bridge. It has the same date.', 'You knew where they came from.'],
+      ['casimir', 'It’s excellent engineering. …I had their names out of the newspaper; I used to say them, at night, in order, so that I shouldn’t forget. And I grew up, and I sat in his chair, and in the drawer there was the order for the bridge. It has the same date.', 'You knew where they came from.'],
       ['casimir', 'I knew that there was a drawer. I did not open it again. It’s remarkable, how long one can go on not opening a drawer.'],
       { choose: [
         ['Take my arm. We’ll go now.', [['casimir', 'There’ll be people. …Yes. There’ll be people, won’t there? That’s rather the point. Would you go on the side with the water?', '…'], ['-', 'He crosses it the way you’d cross ice. At the far end he stops, and looks at his feet, and seems surprised that they’re there.']], { names: 'walk' }, { trust: { casimir: 3 } }],
@@ -161,7 +160,7 @@ export const LOW_BEATS = [
     short: 'Help Marrow with the chairs', goal: 'There are people on the west bridge with chairs on their heads. Marrow Tench is at the far end, directing.',
     scene: [
       (S) => ['marrow', { asking: 'Chairs. Your lot asked. Stood up on the plaza, at noon, some tall fellow with a ledger, and said, “We’re rather short of people.” So. We’re not short of people. We’re bringing them.', book: 'Chairs. If it’s the last ten days we’re not spending it looking at you through a window. We’re in the book now. We may as well be in the room.', apart: 'Chairs. Nobody asked us. I know. We’ve decided not to mind. Somebody’s got to go first, and it’s usually whoever’s got furthest to come.' }[S.low || 'apart'], 'The whole quarter?'],
-      ['marrow', 'Everyone who wants. They can sleep where they like. They can sit where they like. Somebody on the plaza took one look at Dob and handed over a hat.', '…'],
+      ['marrow', 'Everyone who wants. Somebody on the plaza took one look at Dob and handed over a hat.', '…'],
       ['jory', 'It’s NOT the sea.', '…'],
       ['marrow', 'I’ll stop till last. Someone’s got to see to the lamps. …Leave it down, won’t you? After. If anybody asks. Leave it down.'],
       { set: { moved: 'yes' }, trust: { marrow: 2 }, all: 0.5 },
@@ -209,15 +208,15 @@ export const LOW_NEWS_DAYS = [
 ];
 
 /** For the last page. */
-export function lowEnding(S, C) {
+export function lowEnding(S, C, apart = false) {
   const out = [], G = C.G, here = (k) => C.c(k) && !C.c(k).stopped;
   if (!down(S)) {
     if (S.raised === 'yes') out.push('The west bridge was up. You’d seen to that. On the last night there was a light over there, going on, and off, and on, and people on the plaza had stopped looking at it.');
-    else if (G.day >= 24) out.push(S.signal ? 'The west bridge was still up. You had meant to go back. There was a window on the other side with a light in it, and on the last night it went on, and off, and on, and everybody on the plaza agreed how pretty it was.' : 'At the end of the west street the bridge stood up on end, as it always had. On the last night there was a light over there, going on and off. Somebody said it was probably the wind.');
+    else if (G.day >= 24) out.push(S.signal ? 'The west bridge was still up. You had meant to go back. There was a window on the other side with a light in it, and on the last night it went on, and off, and on, and ' + (apart ? 'there was only you out to see it.' : 'everybody on the plaza agreed how pretty it was.') : 'At the end of the west street the bridge stood up on end, as it always had. On the last night there was a light over there, going on and off. Somebody said it was probably the wind.');
     return out;
   }
   const how = { asking: 'By then nobody could have told you which ones were from over the canal, except that they were the ones who said “I’m short” without going red.', book: 'Ulric read all the names that night, the whole book, and nobody noticed where the canal had been.', apart: 'They stood together, a little to one side, because nobody had quite got round to asking them to come in. Then Quill went and took Jory’s hand, and that was the edge gone.' }[S.low || 'apart'];
-  out.push(`The Low Water came over the bridge at dusk, with chairs. ${how}`);
+  out.push(apart ? 'The bridge was down. There were lamps lit along both sides of it, and nobody on it at all.' : `The Low Water came over the bridge at dusk, with chairs. ${how}`);
   if (S.engine === 'heart') out.push('Some of what turned the rings, at the end, was the tide. It had come sixty yards under a canal, from a wheel that everyone had been told was finished.');
   else if (S.engine === 'low') out.push(`Across the canal the tide wheel went on turning by itself, and the lamps burned all down the empty quay. ${here('marrow') ? 'Marrow said it was a waste. Marrow kept looking round at them.' : 'You could see them from the plaza, if you knew where to look, and by then everybody did.'}`);
   if (S.names === 'said') out.push('At ten past four in the afternoon nineteen clocks had struck, one after another, for some time. Casimir Vantreuil had stood under them with his hat off, among a great many people, very close together.');

@@ -43,7 +43,7 @@ export class Events {
     const day = this.game.day;
     if (this.carried.length && this.isCarried(c, hour)) return this.carried.find((e) => e.id === c.dna.id).ward ? 'ward' : 'home';
     const early = c.low ? 2.3 : 0; // over the canal, they set out in good time
-    if (day >= 100 && hour >= VIGIL_START - early) return 'ritual';
+    if (day >= 100 && hour >= VIGIL_START - early) return this.game.campaign?.lastNight(c, hour) || 'ritual';
     const wanted = this.game.campaign?.override(c, hour); // a scene is waiting for them (campaign.js)
     if (day === LANTERN_DAY && wanted) return wanted;
     if (day === LANTERN_DAY && hour >= LANTERN_START - early && hour < LANTERN_END && !(c.scheduleName === 'nightwatch' && hour < 21)) return 'ritual';
@@ -51,6 +51,7 @@ export class Events {
     if (wanted) return wanted;
     if (this.game.strands?.asking || this.game.strands?.holds(c)) return null; // in the middle of something of their own (strands/)
     const ruled = this.game.rule?.override(c, hour); if (ruled) return ruled; // what whoever holds the city has them at (rule/folk/)
+    if (this.game.campaign?.curfew(c, hour)) return 'home'; // everybody home by dusk: she wrote it herself (sides/watch.js)
     const R = this.game.reserveNow();
     if (R < 0.3 && c.home) {
       if (this.staysIn(c, day, R)) return 'home';
@@ -112,10 +113,11 @@ export class Events {
   }
   isCarried(c, hour) { const t = this._abs(hour); return this.carried.some((e) => e.id === c.dna.id && t >= e.from && t < e.until); }
   /** Off the street at once, whether or not they have a home of their own. */
-  _indoors(c) { if (this.carried.find((e) => e.id === c.dna.id)?.ward) { c.path = null; c.placeForHour(this.game.hour); return; } c.act = parseActivity('home'); c.actKey = 'home'; c.path = null; c._goInside(true); }
+  _indoors(c) { if (!c) return; if (this.carried.find((e) => e.id === c.dna.id)?.ward) { c.path = null; c.placeForHour(this.game.hour); return; } c.act = parseActivity('home'); c.actKey = 'home'; c.path = null; c._goInside(true); }
 
   /** In the last weeks, some don't wake. True if they stopped. */
   _wake(c, ctx) {
+    if (!c) return false;
     if (!this.wontWake(c, ctx.day, ctx.reserve)) return false;
     c.stopped = true;
     this.stopped.push({ id: c.dna.id, day: ctx.day });
@@ -129,7 +131,7 @@ export class Events {
     const G = this.game, h = ctx.hour;
     for (const e of this.plan) {
       if (e.done || h < e.hour || h > 19.5) continue;
-      const c = G.citizens.find((q) => q.dna.id === e.id);
+      const c = G.citizens.find((q) => q.dna.id === e.id); if (!c) { e.done = true; continue; } // (over the canal, and the bridge has gone up since this morning)
       // only out in the open, not mid-door or mid-conversation; try again a little later otherwise
       if (!c.awake || c.chatWith || G.world.roomAt(c.pos.x, c.pos.z) || !['walk', 'idle', 'station', 'social', 'turn'].includes(c.state)) { e.hour = h + 0.25; continue; }
       e.done = true;
@@ -161,7 +163,7 @@ export class Events {
     // the last evening
     if (ctx.day >= 100 && h >= VIGIL_START && !this.vigilSaid) {
       this.vigilSaid = true;
-      G.toast?.('The last evening. One by one, the citizens come to stand with the Heartwell.');
+      G.toast?.(G.campaign?.nightIn ? 'The last evening. All round the plaza you can hear people going in, and shutting the door.' : 'The last evening. One by one, the citizens come to stand with the Heartwell.');
     }
     // lamps going out for good
     const out = w.lampsOut || 0;

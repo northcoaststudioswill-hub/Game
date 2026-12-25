@@ -1,16 +1,18 @@
 // Plays the whole campaign headlessly, by making its choices and skipping its walks. (tools/player.cjs walks.)
 //   node tools/bot.cjs helpful|mixed|neglectful|random [--daily] [--shots dir] [--from day]
-//   node tools/bot.cjs watch|share|mend|none|double-dealer|last-life [--alt] [--lose]
-//     a side taken and kept; --alt makes the other choice at the turn and the end, --lose loses every fight, climb and winding,
+//   node tools/bot.cjs <road> [--lose]      any of the roads in tools/roads.js: one to every ending
+//     (watch|share|mend|none|double-dealer --alt are the old names of watch-rope, share-crumb, mend-open, none-round and double-shut) --lose loses every fight, climb and winding,
 //     --brisk does only what the day insists on, one parcel and one chat (for how long a life takes)
 // It teleports, answers dialogue by clicking the real buttons, and lets the clock run fast in between.
 // Prints a line per played day, the ending, an estimate of real playing time, and any console errors.
 const { chromium } = require('playwright');
 const path = require('path');
-const mode = process.argv[2] || 'helpful';
+const { ROADS, GOOD, ALL } = require('./roads.js');
+const asked = process.argv[2] || 'helpful', mode = (process.argv.includes('--alt') && { watch: 'watch-rope', share: 'share-crumb', mend: 'mend-open', none: 'none-round', 'double-dealer': 'double-shut' }[asked]) || asked;
+const plain = (l) => l.map((r) => [r.source, r.flags]), road = ROADS[mode] && { ...ROADS[mode], say: Object.fromEntries(Object.entries({ ...ALL, ...ROADS[mode].say }).map(([k, l]) => [k, plain(l)])) };
 const daily = process.argv.includes('--daily');
 const shotsAt = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
-const alt = process.argv.includes('--alt'), lose = process.argv.includes('--lose'), brisk = process.argv.includes('--brisk');
+const lose = process.argv.includes('--lose'), brisk = process.argv.includes('--brisk');
 const from = process.argv.includes('--from') ? +process.argv[process.argv.indexOf('--from') + 1] : 0;
 
 const inPage = function (cfg) {
@@ -28,25 +30,12 @@ const inPage = function (cfg) {
     neglectful: [/^The List/, /Go home/, /Not today|Not now/],
     random: [],
   }[cfg.mode] || null;
-  // the sides (src/game/sides/): by scene, what to say first; anything else as `helpful` would
-  const side = { watch: 'watch', share: 'share', mend: 'mend', none: 'none', 'double-dealer': 'double', 'last-life': 'last' }[cfg.mode], alt = cfg.alt, full = cfg.mode === 'helpful' || !!side;
-  const HELP = [/worse off/, /mend it\./, /Read me this/, /sit in it/, /noon tomorrow/, /didn’t know how to start/, /would Elspeth/, /needle didn’t/, /Take mine/, /bishop/, /run this queue/, /carry something/, /I knew/, /should tell them/, /Tell them\. Now/, /Leave the key/, /back room at night/, /could have asked/, /you’ll need this/, /^(Dmitri|Quill|Corra)/, /I’ll do it|I will|I’ll take it|I’ll look|I’ll ask/, /both frightened/];
-  const yes = [/^I’m with you\.$/], no = [/^No\. Not with you/], turn = !!alt;
-  const PICK = {
-    hearCasimir: side === 'watch' || side === 'double' ? yes : no, hearUlric: side === 'share' || side === 'double' ? yes : no, hearFen: side === 'mend' ? yes : no,
-    council: { watch: [/^The List\./], share: [/^The same for/], mend: [/^Give Fen/], none: alt ? [/^The List\./, /^I voted/] : [/^The Post carries/, /nobody’s/], double: [/^The List\./, /think what they like/], last: [/^All three/] }[side] && [...{ watch: [/^The List\./], share: [/^The same for/], mend: [/^Give Fen/], none: alt ? [/^The List\./, /^I voted/] : [/^The Post carries/, /nobody’s/], double: [/^The List\./, /think what they like/], last: [/^All three/] }[side], /^I’m with you/],
-    double1: alt ? [/^Not that/] : [/^Tell them/], double2: alt ? [/^Draw/] : [/^Yes\. I was both/, /^I’m with the Same Share/],
-    w_forger: [/closely.*coat/, /^It’s the man with the small coat/, alt ? /^Tell Vesna/ : /^Give it back/], w_stamp: alt ? [/^Raise it/] : [/^Hold it low/, /^Print me ten/],
-    w_order: turn ? [/^It’s an order/, /^Draw/] : [/^Don’t sign/], w_corra: alt ? [/^Move along/] : [/^Come home/], w_west: alt ? [/^It’s your round/] : [/^I’ll walk it/, /^Draw/], w_gate: alt ? [/^Put it up/, /^Draw/] : [/^Leave it down/],
-    s_look: [/buttons/], s_store: alt ? [/^Draw/, /^Shut the door/] : [/^Hold the key low/, /^Come and do it/], s_crumb: alt ? [/^Carry the motion/] : [/^Everyone means/], s_ulric: alt ? [/^Leave them/] : [/^Say it/], s_marrow: alt ? [/^Wave/] : [/^Draw/], s_last: alt ? [/^Draw/, /^The same for everyone/] : [/^Don’t share/],
-    m_triage: alt ? [/^It’s the mason/] : [/porter/], m_ring: alt ? [/^Draw/] : [/^Show him/, /^Draw/], m_fen: alt ? [/^There are nine/] : [/^Quill’s got/], m_behind: [/^Take the rope/], m_ward: [/^Draw/], m_stop: alt ? [/^Leave it running/] : [/^Stop it/],
-    n_table: [/^Call them/], n_corner: alt ? [/^Draw/] : [/^Hold/], n_step: [/^Open the door/], n_last: alt ? [/^Do the round/] : [/^Open the doors/], n_door: [/^Draw/], lookin: alt ? [/^Sit with/] : [/^Come by/], threat: alt ? [/^Draw/] : [/^Hold out/],
-    o_words: alt ? [/^You’ve said/] : [/^Say it/], o_quarrel: alt ? [/wrong/] : [/right/], o_grey: [/^Draw/], o_lamp: alt ? [/^I will/] : [/Brann|Ione|Fen/], o_finale: [/not ours to hold/, alt ? /^Sit down/ : /^High/], l_column: [/before\.$/], l_kesh: [/truth/], night: alt ? [/^Draw the key/] : [/^Ring the bell|^“Who’s|^Link arms|sit down|^Call the count/],
-  };
+  // a road (tools/roads.js): by scene, what to say first; anything else as `helpful` would
+  const re = (l) => l.map(([s, f]) => new RegExp(s, f)), PICK = Object.fromEntries(Object.entries(cfg.road?.say || {}).map(([k, l]) => [k, re(l)])), HELP = re(cfg.good), side = !!cfg.road, full = cfg.mode === 'helpful' || side;
   let rnd = cfg.seed; const dice = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
   async function choose() {
     const bs = btns(); if (!bs.length) return;
-    let b = null; const mine = side && PICK[G.campaign.run?.b.id]; for (const re of [...(mine || []), ...(LIKE || HELP)]) { b = bs.find((x) => re.test(label(x))); if (b) break; }
+    let b = null; const mine = PICK[G.campaign.run?.b.id]; for (const re of [...(mine || []), ...(LIKE || HELP)]) { b = bs.find((x) => re.test(label(x))); if (b) break; }
     b ||= bs[cfg.mode === 'random' ? Math.floor(dice() * bs.length) : 0]; est.taps++; b.click();
   }
   /** Read and answer until the scene (or panel) is over. */
@@ -152,11 +141,9 @@ const inPage = function (cfg) {
     await free(); go(G.home.door.stand, 0); await sleep(30);
     const day = G.day; G.sleepAsked = 0;
     window.__api.tryRest(); await sleep(30);
-    if (shown()) {
-      est.words += document.querySelector('#dlgText').textContent.split(/\s+/).length;
-      if (!cfg.daily && (await pickOpt(/^Let the days/))) { if (shown() && btns().length) await click(btns().find((b) => ({ helpful: /ones who run down|Keep the lamps/, mixed: /Carry the post/ }[side ? 'helpful' : cfg.mode] || /Keep to yourself/).test(label(b))) || btns()[0]); }
-      else await pickOpt(/^Sleep (until|the day)/);
-    }
+    // the page at bed is a screen of its own (ui/night.js)
+    const night = async (re) => { if (G.dialog?.screen !== G.ui.night) return false; est.words += G.ui.night.el.textContent.split(/\s+/).length; const o = G.dialog.opts, i = Math.max(0, o.findIndex(([t]) => re.test(t))); est.taps++; o[i][1](); await sleep(30); return true; };
+    if (await night(cfg.daily ? /^Sleep (until|the day)/ : /^Let the days|^Sleep (until|the day)/)) await night({ helpful: /ones who run down|Keep the lamps/, mixed: /Carry the post/ }[side ? 'helpful' : cfg.mode] || /Keep to yourself/);
     await until(() => G.day !== day, 9000, 'morning');
     await until(() => !G.fadeTo && G.player.state === 'free' || G.dialog, 9000, 'awake');
   }
@@ -164,7 +151,7 @@ const inPage = function (cfg) {
     let guard = 0;
     if (side) { // fights, climbs and windings come out as told, without being played (campaign.js `auto`)
       G.campaign.auto = (n) => { est.action += n.climb ? 60 : n.fight ? 45 : 25; return cfg.lose ? (n.wind ? 'poor' : 'lost') : (n.wind ? 'good' : 'won'); };
-      if (side === 'last') { const known = ['watch.ring', 'share.passing', 'mend.catch']; if (G.loop?.learn) { for (const k of known) G.loop.learn(k, k); if (!(G.loop.life > 1)) { if (G.loop.D) { G.loop.D.life = 4; G.loop.uses.begin(G.campaign.S); } else G.loop.life = 4; } } if (!G.loop?.knows?.(known[0])) G.loop = { life: 4, knows: (k) => known.includes(k), learn() {}, ended() {} }; }
+      if (cfg.road.life) { const known = cfg.road.know; if (G.loop?.learn) { for (const k of known) G.loop.learn(k, k); if (!(G.loop.life > 1)) { if (G.loop.D) { G.loop.D.life = 4; G.loop.uses.begin(G.campaign.S); } else G.loop.life = 4; } } if (!G.loop?.knows?.(known[0])) G.loop = { life: 4, knows: (k) => known.includes(k), learn() {}, ended() {} }; }
     }
     G.heroCap = 0; G.renderer.render = () => {}; // nobody is watching
     while (!G.ended && guard++ < 130) {
@@ -199,7 +186,7 @@ const inPage = function (cfg) {
   page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 5).join('\n')));
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game.html') + '?new&nomenu&quality=low');
   await page.waitForFunction('window.__done === true', null, { timeout: 120000 });
-  await page.evaluate(inPage, { mode, daily, alt, lose, brisk, seed: +(process.env.SEED || 7) });
+  await page.evaluate(inPage, { mode, road, good: plain(GOOD), daily, lose, brisk, seed: +(process.env.SEED || 7) });
   if (from) await page.evaluate((d) => window.__api.jumpTo(d), from);
   const t0 = Date.now();
   let seen = 0;
@@ -212,6 +199,7 @@ const inPage = function (cfg) {
   // reading at 200 words a minute, 1.5 s a press, walking and running at about 2.6 m/s, plus the action moments
   const m = e.words / 200 + (e.taps * 1.5) / 60 + e.metres / 2.6 / 60 + e.action / 60;
   console.log(`played ${e.days} days | ${e.words} words, ${e.taps} presses, ${Math.round(e.metres)} m, ${e.action} s of action | about ${(m / 60).toFixed(1)} h directly, ${((m + (e.wait * 25) / 60) / 60).toFixed(1)} h if every wait is sat through | bot took ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  const id = await page.evaluate(() => document.querySelector('#ending').dataset.ending); if (road) console.log(id === road.ends || lose ? `ok     ${mode} ends as ${id}` : `NOT ok ${mode} ends as ${id}, and should end as ${road.ends}`);
   console.log(errors.length ? 'ERRORS\n' + [...new Set(errors)].join('\n') : 'no console errors');
   await browser.close();
 })();

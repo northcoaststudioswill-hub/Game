@@ -108,7 +108,7 @@ export const COURT_BEATS = [
             lost: [['-', 'They take the key off you, and hold it a while, and give it back. That’s worse. “Go home, courier,” somebody says.', '…']],
             talk: [['-', 'Nobody lifts a hand. They only look at the key, and then at you, until it’s too heavy to hold up.', '…']] },
           [FACE[a], 'That’s that, then. You’re nobody’s. You’d better go.'],
-        ], { found: 'yes', side: null, double: null, drew: true }, { stand: { [a]: -5, [b]: -4 } }],
+        ], { found: 'yes', side: null, double: null, drew: true, shut: 'yes' }, { stand: { watch: -2, share: -2, mend: -2, [a]: -5, [b]: -4 } }],
       ] }; },
     ],
     miss: { found: 'yes', foundCold: true }, missDo: 'castOut',

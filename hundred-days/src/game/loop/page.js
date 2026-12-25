@@ -3,7 +3,7 @@
  * went differently. Knots are turning points; a ring is somebody lost; a loose end with nothing on it is a way it hasn't
  * gone yet. Up and down go through the lives; the words below are the chosen one's.
  */
-import { TURNS, SIDES, FACTS } from './facts.js';
+import { LOOSE, TURNS, SIDES, FACTS } from './facts.js';
 import { CAST } from '../cast.js';
 
 const esc = (s) => String(s).replace(/</g, '&lt;');
@@ -43,8 +43,13 @@ export class LivesPage {
   /** What became of one of them: { title, sub, turns: [[day, text, more]], lost } */
   words(l) {
     const L = this.G.loop, name = (k) => CAST[k]?.name || 'Somebody', side = SIDES[l.side || 'none'][0];
-    return { title: l.now ? `Life ${l.life}` : l.title, sub: `${l.now ? `Day ${l.day}` : l.day < 100 ? `Ended on day ${l.day}` : 'A hundred days'}, ${side}`, lost: l.lost.map((q) => `${name(q.k)}${q.still ? ', to the Stillness' : ''}, day ${q.day}`),
+    return { loose: this.loose(l), title: l.now ? `Life ${l.life}` : l.title, sub: `${l.now ? `Day ${l.day}` : l.day < 100 ? `Ended on day ${l.day}` : 'A hundred days'}, ${side}`, lost: l.lost.map((q) => `${name(q.k)}${q.still ? ', to the Stillness' : ''}, day ${q.day}`),
       turns: l.turns.map((t) => { const n = t.v ? L.unseen(t.id) : 0; return [t.day, esc(t.what ? `${t.what}: ${t.text}` : /^[a-z]/.test(t.text) ? `You ${t.text}` : t.text) + '.', n ? (n === 1 ? 'It could have gone another way.' : 'It could have gone other ways.') : '']; }) };
+  }
+  /** A loose end of a life that’s over: one for each, and never one she has followed since. */
+  loose(l) {
+    if (l.now || l.day < 100) return ''; const L = this.G.loop, seen = new Set(L.lives.map((q) => q.ending)), l2 = LOOSE.filter(([id, s]) => !seen.has(id) && (s === '*' || s === l.side)); if (!l2.length) return '';
+    const n = L.lives.filter((q) => q.side === l.side && q.life < l.life).length; return l2[n % l2.length][2]; // (two lives on the same side remember different things)
   }
   know() { const L = this.G.loop; return Object.entries(L.D.know).map(([id, k]) => [k.line, L.again && FACTS[id]?.use ? FACTS[id].use : '']); }
 }

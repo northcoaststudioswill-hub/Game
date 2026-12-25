@@ -157,7 +157,8 @@ export class Rooms {
     const G = this.G, here = this.of(G.player.pos);
     if (here) { offer(score(here.space.sill, 1.7) + 0.15, { label: here.id === 'home' ? 'Go down to the street' : 'Go outside', act: () => this.leave() }); this.doings.interactables(here, offer, score); return; }
     if (G.action.lamprun.run) return; // not with a flame in her hand
-    for (const r of this.list) offer(score(r.space.house.stand, 1.6) + 0.22, { label: r.id === 'home' ? 'Go up to your room' : `Go into ${r.name}`, act: () => this.go(r, true) });
+    const shut = G.campaign.nightIn && G.hour >= 19; // everybody’s in, and the door’s locked (sides/evenings.js)
+    for (const r of this.list) if (!shut || r.id === 'home') offer(score(r.space.house.stand, 1.6) + 0.22, { label: r.id === 'home' ? 'Go up to your room' : `Go into ${r.name}`, act: () => this.go(r, true) });
   }
 
   /** Whose walls are standing: a room's, or (null) the city's. */

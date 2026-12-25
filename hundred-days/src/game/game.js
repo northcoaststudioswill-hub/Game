@@ -358,7 +358,7 @@ function startOver() {
   G.ui.satchel.close(true); G.ui.marker.clear(); G.ui.notices.log.length = 0; G.weather.clear(); G._lastHour = undefined; G.wait.stop(); G.picked = null;
   G.fadeTo = null;
   const f = $('#fade'); f.classList.remove('on'); f.style.transition = '';
-  $('#ending').hidden = true; G.ui.notices.clear();
+  $('#ending').hidden = true; G.ui.ending?.leave(); G.ui.notices.clear();
 }
 
 /* ------------------------------------------------------------------ interaction */
