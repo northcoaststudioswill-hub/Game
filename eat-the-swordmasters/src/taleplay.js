@@ -196,7 +196,8 @@ export class Story {
     if (!e || e.hidden || !S || !S.on) return;
     const n = $('sh-name'),
       on = n.classList.contains('on'),
-      y = on ? n.offsetTop + n.offsetHeight + 8 : n.offsetTop,
+      r = n.getBoundingClientRect(), // as big as it is on the screen, which is not what it thinks it is (options.js, fit)
+      y = Math.round((on ? r.bottom + 8 : r.top) / (e.currentCSSZoom || 1)),
       k = y + '|' + !!S.panel();
     if (this.tellWere && !S.panel() && !S.say0) {
       this.tellWere = 0;

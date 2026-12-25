@@ -74,7 +74,7 @@ const CSS = `
 /* what is on the screen in a fight */
 :is(#vit,#boss,#prog){zoom:calc(var(--ts,1)*var(--hs,1))!important}body[data-nohud] :is(#vit,#boss,#prog){visibility:hidden}
 /* text size */
-.panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip,#mk>*,#talk-b,#sh-name,#sh-gift,#sh-chip>*,#prog{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(#title):not(#cards):not(#minfo){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}
+.panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip,#mk>*,#talk-b,#sh-name,#sh-sand,#sh-gift,#sh-chip>*,#prog{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(:is(#title,#cards,#minfo,#meet,#choice)){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}body[data-big] :is(#meet,#choice).panel.panel{align-items:safe flex-end}
 #hp{max-width:calc(46vw/var(--ts,1))}.pick>*,.opt,.big{min-width:0;overflow-wrap:anywhere}body[data-big] h2{font-size:clamp(24px,4.4vw,40px)!important}
 @media(max-width:760px){.pick{grid-template-columns:52px minmax(0,1fr)}}@media(max-width:760px),(max-height:480px){body[data-big] :is(#title,#cards,#minfo)>.in{zoom:calc(1 + (var(--ts) - 1)*.5)}body[data-big] .big .d{font-size:24px;overflow-wrap:normal}}
 /* touch: size, hand, and what is spent */

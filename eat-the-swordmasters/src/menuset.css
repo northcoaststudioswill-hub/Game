@@ -1798,6 +1798,9 @@ button.setbar:focus-visible {
     flex-direction: column;
     height: 54vh;
   }
+  body[data-big] #choice .two.two {
+    height: 61vh;
+  }
   #choice .three #ch-sp {
     clip-path: polygon(0 7vw, 100% 0, 100% calc(100% - 7vw), 0 100%);
   }

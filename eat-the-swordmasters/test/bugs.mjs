@@ -162,7 +162,7 @@ if (part('looks')) {
       const shore = look();
       G.goto(1, 9, [], ['reed', 'abbot', 'thread', 'lamp', 'first']);
       adv(60);
-      const n = document.querySelector('#mi-n').getBoundingClientRect(),
+      const n = document.querySelector('#minfo .in').getBoundingClientRect(),
         e = G.sim.enemies.find((q) => q.master),
         v = e && G.cam.position.clone().set(e.x - 0.8, 1.2, e.z).project(G.cam),
         at = v && [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight];
@@ -170,6 +170,33 @@ if (part('looks')) {
     });
     ok(`${w}x${h}: all of the larder and all of the shore fit, a line each`, r.lard.over < 6 && r.shore.over < 12 && r.lard.tall < 1.7 && r.shore.tall < 1.7, r); // prettier-ignore
     ok(`${w}x${h}: nobody stands behind their own name`, !r.hid, r.at);
+  }
+} // prettier-ignore
+
+if (part('looks')) {
+  // the note in the corner of the shore goes under the name of the place, however big either of them is; and a choice is as wide as the glass
+  for (const [w, h, text] of [[1920, 1080, 1], [390, 844, 1.4], [1280, 720, 1.4]]) {
+    const p = await open(b, { save: { ...SAVE, opt: { ...SAVE.opt, text }, led: { ...SAVE.led, tale: { v: 1, open: { bite: 0, student: 1 }, shut: {} }, pace: { v: 1, rooms: 40, homes: 6, all: 3, last: -1, open: { t_sand: 1 } } } }, viewport: { width: w, height: h } });
+    const r = await p.evaluate(() => {
+      const G = __ets,
+        q = (id) => document.getElementById(id).getBoundingClientRect();
+      G.home({ from: 'new' });
+      for (let i = 0; i < 40 && G.mode !== 'shore'; i++) adv(5);
+      document.getElementById('sh-s').textContent = 'Somebody has laid a rope in a circle on the sand';
+      document.getElementById('sh-name').className = 'on';
+      document.getElementById('sh-sand').style.transition = 'none';
+      adv(4);
+      const a = q('sh-name'),
+        n = q('sh-sand'),
+        out = { note: n.height > 20, gap: Math.round(n.top - a.bottom) };
+      G.goto(1, 1);
+      adv(10);
+      G.meet('gambler');
+      adv(40);
+      out.wide = Math.round(q('mt-o').width);
+      return out;
+    });
+    ok(`${w}x${h}, words ${text}: the note is under the name and not over it, and there is no gap beside a choice`, r.note && r.gap >= 0 && r.gap < 40 && r.wide >= w - 1, r); // prettier-ignore
   }
 } // prettier-ignore
 
