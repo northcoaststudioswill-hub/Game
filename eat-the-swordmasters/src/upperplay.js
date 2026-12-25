@@ -51,29 +51,11 @@ export const CAM = {
   hh: { clay: 1.5, clock: 2.35, grower: 1.9, onion: 1.75, joiner: 2.35 },
   far: { clock: 1.12, grower: 1.1, joiner: 1.16 },
 };
-const CSS = `#upage{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 72%,transparent)}
-#upage .in{width:min(860px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:var(--cream);color:var(--ink);padding:22px 34px 22px;box-shadow:inset 0 0 0 5px var(--cream),inset 0 0 0 8px var(--ink),8px 8px 0 var(--ink);display:grid;gap:12px}
-#upage small{font-size:15px;font-weight:700}#upage h2{font-size:clamp(32px,5vw,54px);line-height:1}#upage svg{width:100%;height:auto;max-height:19vh;display:block}#upage .row{position:sticky;bottom:-26px;background:var(--cream);padding:10px 0 12px;margin-bottom:-12px}
-#upage dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;font-size:17px;margin:0}#upage dt{font-weight:700}#upage dd{margin:0}
-#upage p{font-size:16px;margin:0}#upage .nx{background:var(--ink);color:var(--cream);padding:10px 16px 12px;font-size:16px}
-#upage .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
-body[data-panel=upage] #hud{opacity:0}
-@media(max-width:760px){#upage{padding:12px}#upage .in{padding:20px 18px;gap:10px}#upage dl{grid-template-columns:minmax(0,1fr);gap:0 0;font-size:16px}#upage dd{margin-bottom:6px}#upage .btn{flex:1 1 100%}}
-@media(max-height:480px){#upage{padding:8px 16px}#upage .in{padding:14px 20px;gap:7px}#upage h2{font-size:30px}#upage dl,#upage p{font-size:14px}#upage .btn{padding:8px 14px}}`;
 export class Upper {
   // c: what depths.js was given. x: the few things only this needs. See the call in main.js
   constructor(c, x) {
     this.c = c;
     this.x = x;
-    const s = document.createElement('style');
-    s.textContent = CSS;
-    document.head.append(s);
-    const p = el('section', 'panel');
-    p.id = 'upage';
-    p.innerHTML = '<div class="in"><small id="up-h"></small><h2 id="up-t"></h2><div id="up-g"></div><dl id="up-l"></dl><div id="up-p"></div><p class="nx" id="up-n"></p><div class="row"><button class="btn" id="up-go" data-first>Go down to the water</button><button class="btn alt" id="up-ag">Go up again, by the chair</button></div></div>'; // prettier-ignore
-    document.body.insertBefore(p, $('maw'));
-    $('up-go').onclick = () => (c.A.play('ok'), this.shut());
-    $('up-ag').onclick = () => (c.A.play('ok'), this.shut(true));
     this.stem = new Map();
     this.pot = new Map();
     this.mud = [];
@@ -182,24 +164,15 @@ export class Upper {
   ask() {
     const { c } = this,
       run = c.store.get().run,
-      O = $('sa-o'),
-      opt = (t, d, f, first) => {
-        const b = el('button', 'opt');
-        if (first) b.dataset.first = 1;
-        b.append(el('b', '', t), el('span', '', d));
-        b.onclick = f;
-        return b;
-      },
       back = () => {
         c.show(null);
         this.x.shore().hold = 0.3;
       };
-    O.replaceChildren(
-      opt(T.SHORT.t, run ? 'The hunt you are on will be over. ' + T.SHORT.d : T.SHORT.d, () => (c.A.play('ok'), c.show(null), this.x.up('short')), 1), // prettier-ignore
-      opt('Not yet', 'Stay a while.', back),
-    );
     this.x.shore().askBack = back;
-    c.show('shask');
+    c.menu().open('shask', {
+      at: 'stair', back,
+      opts: [[T.SHORT.t, run ? 'The hunt you are on will be over. ' + T.SHORT.d : T.SHORT.d, () => (c.A.play('ok'), c.show(null), this.x.up('short')), 1], ['Not yet', 'Stay a while.', back]],
+    }); // prettier-ignore
   }
   // a run has been made; it starts behind the chair
   beganShort(run) {
@@ -606,27 +579,15 @@ export class Upper {
     };
     again ? go() : c.wipe(go);
   }
-  // the last page
+  // the last page. It is in menulast.js; what it says is here
   page(id, K) {
     const { c } = this,
       { run } = c,
       E = T.ENDTEXT[id],
       P = T.PAGE,
-      nm = (L) => names(L.map((k) => MASTERS[k].name)),
       seen = U.ENDS.filter((k) => this.L.ends[k]),
-      m = Math.floor(run.time / 60),
-      ate = run.eaten.filter((k) => MASTERS[k]),
-      sp = run.spared.filter((k) => MASTERS[k]);
+      m = Math.floor(run.time / 60);
     c.mode('end');
-    $('up-h').textContent = P.head;
-    $('up-t').textContent = E.title;
-    $('up-g').innerHTML = this.stairs(run, id);
-    const row = (a, b) => [el('dt', '', a), el('dd', '', b)];
-    $('up-l').replaceChildren(
-      ...row(P.ate, ate.length ? nm(ate) : P.nobody),
-      ...row(P.spared, sp.length ? nm(sp) : P.nobody),
-      ...row('It took', `${m} ${m === 1 ? 'minute' : 'minutes'} of fighting, and ${id === 'bottom' ? P.steps2.toLowerCase().replace('.', '') : P.steps.toLowerCase().replace('.', '')}`), // prettier-ignore
-    );
     const L = [P.fell(run.deaths)];
     if (K.kid) L.push(P.kid(K.kid));
     if (K.pell) L.push(P.pell(K.pell));
@@ -634,13 +595,15 @@ export class Upper {
     if (K.sea) L.push(P.sea);
     const tide = run.upper.from !== 'chair' && run.after ? this.x.depths().after2(run) : '';
     if (tide) L.push(tide);
-    $('up-p').replaceChildren(el('p', '', L.join(' ')));
     const left = U.ENDS.filter((k) => !seen.includes(k));
-    $('up-n').textContent =
-      P.next[id] +
-      ' ' +
-      (!left.length ? P.left.none : left.length === 1 ? P.left.left2[left[0]] : id === 'more' ? P.left.more : K.under ? P.left.left1[0] : P.left.left1[1]); // prettier-ignore
-    c.show('upage', '#up-go');
+    c.menu().open('upage', {
+      id, run, name: E.title, sub: P.head, nobody: P.nobody,
+      who: [[P.ate, run.eaten.filter((k) => MASTERS[k])], [P.spared, run.spared.filter((k) => MASTERS[k])]],
+      took: `${m} ${m === 1 ? 'minute' : 'minutes'} of fighting, and ${id === 'bottom' ? P.steps2.toLowerCase().replace('.', '') : P.steps.toLowerCase().replace('.', '')}`,
+      say: L.join(' '), svg: this.stairs(run, id),
+      next: P.next[id] + ' ' + (!left.length ? P.left.none : left.length === 1 ? P.left.left2[left[0]] : id === 'more' ? P.left.more : K.under ? P.left.left1[0] : P.left.left1[1]),
+      go: (again) => (c.A.play('ok'), this.shut(again)),
+    }); // prettier-ignore
   }
   // eight steps, in the ink of each floor, and whoever you met on it: filled in if you ate them
   stairs(run, id) {
@@ -655,11 +618,11 @@ export class Upper {
       const x = 12 + i * w,
         y = 176 - i * h,
         off = i < from;
-      s += `<path d="M${x} ${y}h${w}V204H${x}z" fill="${hex(PAL[f].floor)}" stroke="#1b0d2b" stroke-width="4"${off ? ' opacity=".35"' : ''}/><path d="M${x} ${y}h${w}v9h-${w}z" fill="${hex(PAL[f].edge)}"${off ? ' opacity=".35"' : ''}/>`; // prettier-ignore
-      if (off) return;
+      s += `<g><path d="M${x} ${y}h${w}V204H${x}z" fill="${hex(PAL[f].floor)}" stroke="#1b0d2b" stroke-width="4"${off ? ' opacity=".35"' : ''}/><path d="M${x} ${y}h${w}v9h-${w}z" fill="${hex(PAL[f].edge)}"${off ? ' opacity=".35"' : ''}/>`; // prettier-ignore
+      if (off) return void (s += '</g>');
       const k = seats[i],
         eat = run.eaten.includes(k);
-      s += `<circle cx="${x + w / 2}" cy="${y - 13}" r="9" fill="${eat ? '#1b0d2b' : '#ffc400'}" stroke="#1b0d2b" stroke-width="4"/>`;
+      s += `<circle cx="${x + w / 2}" cy="${y - 13}" r="9" fill="${eat ? '#1b0d2b' : '#ffc400'}" stroke="#1b0d2b" stroke-width="4"/></g>`;
     });
     if (id === 'bottom') s += '<path d="M-6 192h18v12H-6z" fill="#ffdc96" stroke="#1b0d2b" stroke-width="4"/>';
     if (id === 'more') s += '<path d="M748 16h40" stroke="#1b0d2b" stroke-width="4" stroke-dasharray="7 6" fill="none"/>';

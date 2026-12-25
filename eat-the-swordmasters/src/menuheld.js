@@ -107,6 +107,8 @@ export class Held {
   }
   resume() {
     if (!this.on) return;
+    // it was a page that was open, and it is still under this one
+    if (this.at === 'menu') return void this.menu.back();
     this.menu.shut(this.at);
     this.go();
   }

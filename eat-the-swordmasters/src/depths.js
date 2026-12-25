@@ -18,24 +18,13 @@ import * as D from './deeds.js';
 import './supper.js';
 const $ = (id) => document.getElementById(id),
   list = (L) => (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]);
-const CSS = `#tides{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 66%,transparent)}
-#tides .in{width:min(980px,100%);max-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 26px;align-items:start}
-#tides h2{grid-column:1/3;background:var(--ink);color:var(--cream);width:max-content;max-width:100%;padding:.06em .36em .18em;font-size:clamp(26px,4.4vw,46px)}
-#td-l{display:flex;flex-direction:column-reverse;gap:4px;max-height:min(66vh,620px);overflow:auto;touch-action:pan-y;padding:4px}
-#td-l button{min-height:44px;padding:6px 14px;background:var(--cream);font-weight:700;font-size:17px;border-left:14px solid #18b0a4;display:flex;gap:12px;align-items:center}
-#td-l button i{font:400 17px Dela,Impact;font-style:normal;min-width:1.5em}
-#td-l button.on{background:#7fe0cf;border-color:#0f8f92}#td-l button.top{background:var(--gold);border-color:var(--red)}
-#td-l button:disabled{background:color-mix(in srgb,var(--cream) 40%,var(--ink));cursor:default}
-#td-r{background:var(--ink);color:var(--cream);padding:18px 22px;box-shadow:inset 0 0 0 4px var(--ink),inset 0 0 0 5.5px color-mix(in srgb,var(--cream) 45%,var(--ink));display:grid;gap:10px}
-#td-r b{color:var(--gold);font:400 23px/1.1 Dela,Impact}#td-r p{font-size:17px}#td-r small{font-size:14px;opacity:.85}
-#td-b{display:flex;gap:10px;flex-wrap:wrap}#td-b .btn{color:var(--ink);background:var(--cream)}#td-b #td-go{background:var(--gold)}#td-s[aria-pressed=true]{background:var(--gold)!important}
-.door.shut{--pc:#5b2a9d!important;--ac:#2b1260}.door.hold{--pc:#ffb01f!important;--ac:#ff5a2f}.door.ward{--pc:#fff4dc!important;--ac:#ff7a4a}.door.stake{--pc:#7fe8c4!important;--ac:#6a3fd0}.door.dark{--pc:#1b1430!important;--ac:#5b46d0}.door.dark svg{stroke:#fff4dc}.door.dark svg .mis{stroke:#ff2f4e}.door.shut svg{stroke:#fff4dc}.door.shut svg .mis{stroke:#ff2f4e}.door.chase{--pc:#8fb8ff!important;--ac:#3f7bff}.door.feast{--pc:#ffc9d8!important;--ac:#ff3f6b}
+const CSS = `.door.shut{--pc:#5b2a9d!important;--ac:#2b1260}.door.hold{--pc:#ffb01f!important;--ac:#ff5a2f}.door.ward{--pc:#fff4dc!important;--ac:#ff7a4a}.door.stake{--pc:#7fe8c4!important;--ac:#6a3fd0}.door.dark{--pc:#1b1430!important;--ac:#5b46d0}.door.dark svg{stroke:#fff4dc}.door.dark svg .mis{stroke:#ff2f4e}.door.shut svg{stroke:#fff4dc}.door.shut svg .mis{stroke:#ff2f4e}.door.chase{--pc:#8fb8ff!important;--ac:#3f7bff}.door.feast{--pc:#ffc9d8!important;--ac:#ff3f6b}
 #floats .eb em{white-space:nowrap}#goal{position:absolute;left:50%;top:clamp(12px,2.6vw,26px);transform:translateX(-50%);background:var(--ink);color:var(--cream);font-weight:700;font-size:17px;padding:4px 16px 6px;display:none;white-space:nowrap}#goal.on{display:block}#goal u{display:block;height:6px;background:linear-gradient(var(--gold) 0 0) 0 0/calc(100%*var(--v,0)) 100% no-repeat #4a3a5c;margin-top:3px;text-decoration:none}
 @media(min-width:900px){#mt-o:has(.opt:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 body[data-place=shore][data-knock] #t-gd{display:block}
 #choice .in.three .two{grid-template-columns:repeat(3,minmax(0,1fr))}#choice .big:disabled{background:color-mix(in srgb,var(--cream) 35%,var(--ink));color:var(--cream);transform:none;cursor:default}#ch-3{background:var(--gold)}#choice .three .big .d{font-size:clamp(22px,3.4vw,44px)}
-@media(max-width:760px){#tides .in{grid-template-columns:minmax(0,1fr);gap:10px}#tides h2{grid-column:1}#td-l{max-height:44vh}#td-l button{font-size:16px}#goal{top:92px;font-size:15px}#choice .in.three .two{grid-template-columns:minmax(0,1fr);gap:8px}#choice .three .big{min-height:0;padding:9px 16px 12px}#choice .three .big .d{font-size:23px;padding-bottom:.1em}}
-@media(max-height:480px){#tides{padding:10px 18px}#tides .in{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 18px}#tides h2{grid-column:1/3;font-size:24px}#choice .in.three .two{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#mt-o:has(.opt:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}#td-r .btn{padding:8px 14px}#td-l{max-height:68vh}#td-r{padding:10px 14px;gap:5px}#td-r b{font-size:18px}#td-r p{font-size:15px}#goal{top:10px;font-size:14px}#choice .three .big .d{font-size:19px}}`;
+@media(max-width:760px){#goal{top:92px;font-size:15px}#choice .in.three .two{grid-template-columns:minmax(0,1fr);gap:8px}#choice .three .big{min-height:0;padding:9px 16px 12px}#choice .three .big .d{font-size:23px;padding-bottom:.1em}}
+@media(max-height:480px){#choice .in.three .two{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#mt-o:has(.opt:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}#goal{top:10px;font-size:14px}#choice .three .big .d{font-size:19px}}`;
 const GLY = {
   hold: 'M24 6q12 12 8 22-3 10-12 8-10-4-5-15 3 3 4 7 6-8 5-22zM8 42h32',
   ward: 'M24 8q12 12 12 22a12 12 0 0 1-24 0Q12 20 24 8zM12 26l6 5 6-6 6 6 6-5',
@@ -55,12 +44,6 @@ export class Depths {
     const s = document.createElement('style');
     s.textContent = CSS;
     document.head.append(s);
-    const p = document.createElement('section');
-    p.className = 'panel';
-    p.id = 'tides';
-    p.innerHTML =
-      '<div class="in"><h2>How high is the water?</h2><div id="td-l"></div><div id="td-r"><b id="td-n"></b><p id="td-d"></p><small id="td-k"></small><div id="td-b"><button class="btn" id="td-go" data-first>Go up</button><button class="btn alt" id="td-s" hidden>Leave the sword</button><button class="btn alt" id="td-no">Not yet</button></div></div></div>';
-    document.body.insertBefore(p, $('maw'));
     const g = document.createElement('div');
     g.id = 'goal';
     g.append(document.createElement('span'), document.createElement('u'));
@@ -101,74 +84,21 @@ export class Depths {
   ask(go, back) {
     return this.after() && this.c.has('tides') && this.T.best > (this.T.asked || 0) && this.mark(go, back);
   }
+  // the page for it is in menulast.js
   mark(go, back) {
-    const T = { ...this.T, best: this.top() },
-      bare = !!T.below;
-    let n = go ? T.best : Math.min(T.best, T.set || 0),
-      sword = !T.bare;
-    const L = $('td-l'),
-      draw = () => {
-        [...L.children].forEach((q, i) => {
-          q.classList.toggle('on', i <= n && i > 0);
-          q.classList.toggle('top', i === n);
-          q.setAttribute('aria-pressed', i === n);
-        });
-        const q = TIDES[n - 1];
-        $('td-n').textContent = q ? q.name : 'Slack water';
-        $('td-d').textContent = q ? q.desc : 'The stair as you first met it.';
-        $('td-k').textContent =
-          n > 1
-            ? `Also: ${TIDES.slice(0, n - 1)
-                .map((t) => t.name)
-                .join('. ')}.`
-            : '';
-        const s = $('td-s');
-        s.hidden = !bare;
-        s.setAttribute('aria-pressed', !sword);
-        s.textContent = sword ? 'Leave the sword here' : 'Nothing in your hands';
-        s.title = 'Answering and slipping through blows opens people three times as fast. An empty arm hardly hurts';
-        if (!sword)
-          $('td-k').textContent =
-            'No sword: an open arm hardly hurts, but every parry and every slip counts for nearly three. ' +
-            $('td-k').textContent;
-      };
-    L.replaceChildren(
-      ...Array.from({ length: Math.min(MAXTIDE, T.best + 1) + 1 }, (_, i) => {
-        const b = document.createElement('button'),
-          I = document.createElement('i'),
-          open = i <= T.best;
-        I.textContent = i;
-        b.append(I, open ? (i ? TIDES[i - 1].name : 'Slack water') : 'Not that high yet');
-        b.disabled = !open;
-        b.onclick = () => {
-          n = i;
-          this.c.A.play('ui');
-          draw();
-        };
-        return b;
-      }),
-    );
-    draw();
-    $('td-go').textContent = go ? 'Go up' : 'Leave it there';
-    $('td-s').onclick = () => {
-      sword = !sword;
-      this.c.A.play('ui');
-      draw();
-    };
-    $('td-go').onclick = () => {
-      this.set({ set: n, bare: sword ? 0 : 1, asked: T.best });
-      this.c.A.play('ok');
-      this.c.show(null);
-      if (go) go();
-      else this.S && this.S.build();
-    };
-    this.back = () => {
-      this.c.show(null);
-      back && back();
-    };
-    $('td-no').onclick = this.back;
-    this.c.show('tides', '#td-go');
-    L.children[n].scrollIntoView({ block: 'nearest' });
+    const T = { ...this.T, best: this.top() };
+    this.c.menu().open('tides', {
+      T, go,
+      n: go ? T.best : Math.min(T.best, T.set || 0),
+      done: (n, sword) => {
+        this.set({ set: n, bare: sword ? 0 : 1, asked: T.best });
+        this.c.A.play('ok');
+        this.c.show(null);
+        if (go) go();
+        else this.S && this.S.build();
+      },
+      back: () => (this.c.show(null), back && back()),
+    }); // prettier-ignore
     return true;
   }
   // a new hunt has just been made

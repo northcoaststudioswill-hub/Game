@@ -1815,20 +1815,7 @@ gl_FragColor=vec4(q,1.);}`,
     p.buf = null;
     if (!run) return this.up(way === 'rush' ? 'rush' : 'new');
     // there is a hunt half done. ask, once
-    const O = $('sa-o'),
-      opt = (t, d, f, first) => {
-        const b = document.createElement('button');
-        b.className = 'opt';
-        if (first) b.dataset.first = 1;
-        const B = document.createElement('b'),
-          S = document.createElement('span');
-        B.textContent = t;
-        S.textContent = d;
-        b.append(B, S);
-        b.onclick = f;
-        return b;
-      },
-      back = () => {
+    const back = () => {
         this.show(null);
         this.hold = 0.3;
         if (way === 'up') {
@@ -1836,34 +1823,22 @@ gl_FragColor=vec4(q,1.);}`,
           p.a = 0;
         }
       },
-      F = FLOORS[run.floor] || FLOORS[0];
-    const go = (k) => () => {
-      this.show(null);
-      this.up(k);
-    };
-    O.replaceChildren(
-      ...(way === 'rush'
-        ? [
-            opt('Five courses', run.road ? 'Leave the coast for good.' : `Leave ${F.name} for good.`, go('rush'), 1),
-            opt('Not yet', 'Your hunt keeps.', back),
-          ]
-        : [
-            opt(
-              'Carry on',
-              run.road
-                ? 'You were part of the way along the coast.'
-                : run.upper
-                  ? `${upName(run)}, above the chair.`
-                  : `${F.name}, floor ${run.floor + 1} of ${this.story && this.story.t.open.door != null ? 8 : 5}.`,
-              go('cont'),
-              this.from !== 'new',
-            ),
-            opt('Start again', 'From the bottom, with nothing in you.', go('new'), this.from === 'new'),
-            opt('Not yet', 'Stay a while.', back),
-          ]),
-    );
+      F = FLOORS[run.floor] || FLOORS[0],
+      go = (k) => () => {
+        this.show(null);
+        this.up(k);
+      };
     this.askBack = back;
-    this.show('shask');
+    this.about.c.menu().open('shask', {
+      at: run.road ? 'raft' : 'stair', back,
+      opts: way === 'rush'
+        ? [['Five courses', run.road ? 'Leave the coast for good.' : `Leave ${F.name} for good.`, go('rush'), 1], ['Not yet', 'Your hunt keeps.', back]]
+        : [
+            ['Carry on', run.road ? 'You were part of the way along the coast.' : run.upper ? `${upName(run)}, above the chair.` : `${F.name}, floor ${run.floor + 1} of ${this.story && this.story.t.open.door != null ? 8 : 5}.`, go('cont'), this.from !== 'new'],
+            ['Start again', 'From the bottom, with nothing in you.', go('new'), this.from === 'new'],
+            ['Not yet', 'Stay a while.', back],
+          ],
+    }); // prettier-ignore
   }
   // ------------------------------------------------------------ every frame
   draw(dt) {

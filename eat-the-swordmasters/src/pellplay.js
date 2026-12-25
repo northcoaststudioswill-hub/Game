@@ -15,6 +15,7 @@ import { homeground } from './ring.js';
 import { MASTERS, FLOORS, DIFFS } from './data.js';
 import { INKCOL } from './rigs.js';
 import { TAU, clamp } from './gfx.js';
+import { them } from './menuheld.js';
 import './pellscore.js';
 const $ = (id) => document.getElementById(id),
   { sin, cos, PI, min, max, random } = Math;
@@ -41,22 +42,7 @@ body[data-pellrun] #tech,body[data-pellrun] #me,body[data-pellrun] #sh-chip{disp
 #plface{display:none}body[data-pellrun] #plface{display:block;grid-row:1/3;width:42px;height:46px;align-self:start}
 body[data-pellrun=tut] #hp{visibility:hidden}
 #plhint{position:absolute;left:50%;top:15%;transform:translate(-50%,-10px);background:var(--cream);padding:6px 16px 8px;font-weight:700;font-size:17px;box-shadow:inset 0 0 0 3px var(--ink);opacity:0;transition:.3s;width:max-content;max-width:min(88vw,560px);text-align:center}#plhint.on{opacity:1;transform:translate(-50%,0)}
-#plcamp{justify-content:flex-end;align-items:center;background:none}
-#plcamp .in{width:min(440px,46vw);display:grid;gap:8px;grid-template-columns:1fr 1fr;max-height:100%;overflow:auto;touch-action:pan-y;padding:4px 10px 10px 4px}
-#plcamp h2{background:var(--ink);color:var(--cream);width:max-content;padding:.04em .34em .18em;font-size:clamp(26px,3.6vw,42px)}
-#plcamp p{background:var(--cream);padding:8px 14px 10px;font-size:16px;margin:0}
-#plcamp h2,#plcamp p,#plcamp .opt.go{grid-column:1/3}#plcamp .opt{min-height:48px}#plcamp .opt[data-new]::before{content:'';position:absolute;right:12px;top:12px;width:13px;height:13px;border-radius:50%;background:var(--red)}
-#plcamp .opt{position:relative}
-#plbook{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 66%,transparent)}
-#plbook .in{width:min(980px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:var(--cream);padding:20px 24px 24px;display:grid;gap:12px;box-shadow:inset 0 0 0 5px var(--cream),inset 0 0 0 8px var(--ink),8px 8px 0 var(--ink)}
-#plbook h2{font-size:clamp(26px,3.8vw,42px)}#plbook h3{font:400 18px Dela,Impact;margin:6px 0 0}
-#plbook .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-#plbook .g button,#plbook .g div{text-align:left;background:#fff;box-shadow:inset 0 0 0 3px var(--ink);padding:9px 13px 11px;display:grid;gap:2px;min-height:48px;font-size:14px;align-content:start}
-#plbook .g b{font-size:16px}#plbook .g button[aria-pressed=true]{background:var(--gold)}#plbook .g :disabled{opacity:.55}
-#plbook .g .off{opacity:.5;background:none}#plbook .g small{font-size:13px;font-weight:700}
-#plbook .g .got{background:#c9f2df}
-@media(max-width:760px){body[data-pellrun] :is(#rw,#dr){grid-template-columns:minmax(0,1fr)!important}body[data-pellrun] .pick.pl{grid-template-columns:74px minmax(0,1fr)}#plcamp{align-items:flex-end;justify-content:center;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}#plcamp .in{width:min(480px,100%);max-height:60vh;gap:6px;grid-template-columns:1fr 1fr;padding:0}#plcamp .opt{min-height:46px;padding:9px 14px}#plcamp .opt b{font-size:16px}#plcamp h2,#plcamp p{grid-column:1/3}#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp .opt.go span{display:block}#plbook{padding:10px}#plbook .in{padding:16px 14px}#plbook h2{font-size:23px}#plb{width:40px;height:40px}}
-@media(max-height:480px){#plcamp .in{width:min(420px,52vw);gap:6px;grid-template-columns:1fr 1fr}#plcamp h2,#plcamp p,#plcamp .opt.go{grid-column:1/3}#plcamp .opt span{display:none}#plcamp p{font-size:14px;padding:5px 10px}#plcamp h2{font-size:24px}#plbook .in{padding:12px 16px}}
+@media(max-width:760px){#plb{width:40px;height:40px}}
 .pick.pl em{background:var(--ink);color:var(--cream);width:max-content;max-width:100%}.pick .kin{display:block;font-size:13px;font-weight:700;margin-top:4px}
 .door.pl_stairs,.door.pl_stone,.door.pl_line,.door.pl_box,.door.pl_knock,.door.pl_basket{background:var(--cream)}.door.pl_stairs{--pc:#7fe0cf!important;--ac:#0f8f92}.door.pl_crowd{background:var(--cream);--pc:#5b2a9d!important;--ac:#ff5fa8}.door.pl_crowd svg{stroke:#fff4dc}.door.pl_stone{--pc:#c9c4ff!important;--ac:#7a68f0}.door.pl_line{--pc:#bfe8f2!important;--ac:#fff}.door.pl_box{--pc:#ffb596!important;--ac:#ff5a3c}.door.pl_knock{--pc:#ffc400!important;--ac:#ff5fa8}.door.pl_basket{--pc:#c8f03c!important;--ac:#0f8f92}
 `;
@@ -88,14 +74,6 @@ export class PellPlay {
     const s = document.createElement('style');
     s.textContent = CSS;
     document.head.append(s);
-    const mk = (id, h) => {
-      const p = el('section', 'panel');
-      p.id = id;
-      p.innerHTML = h;
-      document.body.insertBefore(p, $('maw') || null);
-    };
-    mk('plcamp', '<div class="in"></div>');
-    mk('plbook', '<div class="in"></div>');
     const h = el('div');
     h.id = 'plhud';
     h.append(Object.assign(el('div'), { id: 'plb' }), Object.assign(el('div'), { id: 'plw', innerHTML: '<b></b><u></u>' }));
@@ -295,145 +273,162 @@ export class PellPlay {
     this.save();
   }
   menu() {
-    const c = this.c,
-      L = this.L,
-      H = this.home,
-      box = $('plcamp').firstElementChild,
-      b = (id, [t, d], f, o = {}) => {
-        const q = el('button', 'opt' + (o.go ? ' go' : ''));
-        q.dataset.pl = id;
-        if (o.go) q.dataset.first = 1;
-        if (o.new) q.dataset.new = 1;
-        q.append(el('b', '', t), el('span', '', d));
-        q.onclick = () => {
-          if (c.panel() !== 'plcamp') return;
-          c.A.play('ok');
-          f();
+    const m = this.c.menu();
+    this.add();
+    if (m.on && m.top.id === 'plcamp') m.draw();
+    else m.open('plcamp');
+    this.c.say([T.CAMP.title, this.home.line].join('. '));
+  }
+  // the pages at home. Once
+  add() {
+    const m = this.c.menu();
+    if (m.S.plcamp) return;
+    const TABS = ['basket', 'rack', 'post', 'window'],
+      there = (k) => k !== 'post' || Object.keys(this.L.met).length;
+    m.add('plcamp', {
+      name: T.CAMP.title, sub: () => this.home.line, world: true, leaf: 'slim', hold: 1, esc: T.CAMP.out[0],
+      back: () => (this.out(), true),
+      body: (box) => {
+        const L = this.L,
+          sale = PR.forSale(L).some((l) => PR.canBuy(L, l.id)),
+          w = (id, [t, d], f, o = {}) => {
+            const q = m.word(id, t, f, { small: d, ...o });
+            q.dataset.pl = id;
+            return q;
+          },
+          to = (id) => () => m.open('plbook', null, id);
+        const W = m.words(
+          ...(this.saved
+            ? [w('on', T.CAMP.on, () => this.resume(), { first: 1 }), w('up', ['Start again', 'From the bottom.'], () => this.set())]
+            : [w('up', L.won ? [T.CAMP.up[0], `You have been to the top ${L.won === 1 ? 'once' : L.won === 2 ? 'twice' : `${L.won} times`}. ${Math.floor(L.best / 60)}:${String(L.best % 60).padStart(2, '0')} on your feet, at the quickest.`] : T.CAMP.up, () => this.set(), { first: 1 })]),
+          w('basket', T.CAMP.basket, to('basket'), { fresh: sale }),
+          w('rack', T.CAMP.rack, to('rack'), { fresh: L.last.hook && !L.rack && Object.keys(L.caught).length > 0 }),
+          there('post') && w('post', T.CAMP.post, to('post')),
+          w('window', T.CAMP.window, to('window')),
+          w('out', T.CAMP.out, () => this.out()),
+        );
+        W.classList.add('lastcamp');
+        box.append(W);
+      },
+    }); // prettier-ignore
+    // a small book, with a page for each of them
+    m.add('plbook', {
+      name: 'At home',
+      sub: (t) => T.CAMP[t][1],
+      tabs: () => TABS.filter(there).map((id) => ({ id, name: T.CAMP[id][0], fresh: id === 'basket' && PR.forSale(this.L).some((l) => PR.canBuy(this.L, l.id)) })), // prettier-ignore
+      field: (t) => ({ basket: 'rose', rack: 'gold', post: 'sun', window: 'dusk' })[t],
+      backId: 'pl-back',
+      view: (k, t) => (t === 'post' && k && k.startsWith('p_') ? (k === 'p_slimy' ? { who: 'you', key: 'wet' } : them(k.slice(2))) : this.show1(t === 'rack' && k && DRAWS[k.slice(2)] && this.L.caught[k.slice(2)] ? k.slice(2) : null)), // prettier-ignore
+      body: (box, t) => this[t](box),
+    });
+  }
+  // you. k: something out of the rack, each of the three ways it comes out of you
+  show1(k) {
+    return {
+      key: 'pell' + k, h: 2.5, wide: k ? 4.4 : 3, yaw: 0.45, make: (g) => {
+        const r = new PellRig(g),
+          pl = { b: k ? { k, n: 1 } : null, seams: [], out: null },
+          o = { k: 'pell', x: 0, z: 0, y: 0, a: 0, st: 'free', t: 0, flash: 0, spawnT: 0, hp: 1, max: 1, d: {}, r: 0.6 };
+        let T0 = 0, n = 0;
+        r.pl = () => pl;
+        r.worn = () => this.sim.p.pell;
+        r.seams = () => false;
+        r.wearing(this.sim.p.pell);
+        return {
+          update: (dt) => {
+            T0 += dt;
+            o.t += dt;
+            if (k && !this.c.held().x.still()) {
+              if (o.st === 'atk' && o.t > 0.75) Object.assign(o, { st: 'free', t: 0 });
+              if (T0 > 1.5) {
+                const mode = 'qsh'[n++ % 3], D = DRAWS[k][mode];
+                T0 = 0;
+                pl.out = { k, mode, D, sh: D.sh, n: 1 };
+                Object.assign(o, { st: 'atk', t: 0, c: { pre: 0.2, act: 0.16, rec: 0.4 } });
+              }
+            }
+            r.update(o, dt);
+          },
+          dispose: () => r.dispose(),
         };
-        return q;
-      };
-    const sale = PR.forSale(L).some((l) => PR.canBuy(L, l.id));
-    box.replaceChildren(
-      el('h2', 'd', T.CAMP.title),
-      el('p', '', H.line),
-      ...(this.saved
-        ? [b('on', T.CAMP.on, () => this.resume(), { go: 1 }), b('up', ['Start again', 'From the bottom.'], () => this.set())]
-        : [
-            b('up', L.won ? [T.CAMP.up[0], `You have been to the top ${L.won === 1 ? 'once' : L.won === 2 ? 'twice' : `${L.won} times`}. ${Math.floor(L.best / 60)}:${String(L.best % 60).padStart(2, '0')} on your feet, at the quickest.`] : T.CAMP.up, () => this.set(), { go: 1 }), // prettier-ignore
-          ]),
-      b('basket', T.CAMP.basket, () => this.basket(), { new: sale }),
-      b('rack', T.CAMP.rack, () => this.rack(), { new: L.last.hook && !L.rack && Object.keys(L.caught).length > 0 }),
-      ...(Object.keys(L.met).length ? [b('post', T.CAMP.post, () => this.posts())] : []),
-      b('window', T.CAMP.window, () => this.window()),
-      b('out', T.CAMP.out, () => this.out()),
-    );
-    c.mode('reward');
-    c.show('plcamp');
-    c.say([T.CAMP.title, H.line].join('. '));
+      },
+    }; // prettier-ignore
   }
-  // a page of a small book. rows: [heading, [node]]
-  book(title, rows, note) {
-    const box = $('plbook').firstElementChild,
-      top = el('div', 'row'),
-      back = el('button', 'btn alt', 'Back');
-    top.style.cssText = 'justify-content:space-between;align-items:center';
-    back.onclick = () => this.shut();
-    back.id = 'pl-back';
-    top.append(el('h2', '', title), back);
-    box.replaceChildren(
-      top,
-      ...(note ? [el('p', '', note)] : []),
-      ...rows.flatMap(([h, L]) => [...(h ? [el('h3', '', h)] : []), wrap(L)]),
-    ); // prettier-ignore
-    box.scrollTop = 0;
-    this.c.show('plbook', '#pl-back');
+  // something in one of them, to be pressed or only to be read
+  item(k, name, desc, more, f, o = {}) {
+    const b = this.c.menu().row(k, name, desc, more, f, o);
+    if (o.set) Object.assign(b.dataset, o.set);
+    if (o.c) b.classList.add(o.c);
+    return b;
   }
-  shut() {
-    if (this.c.panel() !== 'plbook') return false;
-    this.c.A.play('ui');
-    this.menu();
-    return true;
-  }
-  basket() {
-    const L = this.L;
-    this.book(
-      T.CAMP.basket[0],
-      [
-        ['', LASTS.filter((l) => L.last[l.id] || !l.after || L.last[l.after]).map((l) => {
-          const has = L.last[l.id],
-            b = el(has ? 'div' : 'button', has ? 'got' : '');
-          b.append(el('b', '', l.name), el('span', '', l.desc), el('small', '', has ? 'Done' : `${l.cost} buttons`));
-          if (!has) {
-            b.disabled = !PR.canBuy(L, l.id);
-            b.dataset.buy = l.id;
-            b.onclick = () => {
-              if (!PR.buy(L, l.id)) return;
-              make(this.c.A, 'plfold');
-              this.save();
-              this.basket();
-            };
-          }
-          return b;
-        })],
-      ],
-      `You have ${L.buttons} ${L.buttons === 1 ? 'button' : 'buttons'}. ${L.buttons < 3 ? T.CAMP.poor : ''}`,
-    ); // prettier-ignore
-  }
-  rack() {
+  basket(box) {
     const L = this.L,
+      m = this.c.menu();
+    box.append(
+      m.facts(m.fact(L.buttons, L.buttons === 1 ? 'button' : 'buttons')),
+      ...(L.buttons < 3 ? [el('p', '', T.CAMP.poor)] : []),
+      m.rows(...LASTS.filter((l) => L.last[l.id] || !l.after || L.last[l.after]).sort((a, b) => !!L.last[a.id] - !!L.last[b.id]).map((l) => {
+        const has = L.last[l.id];
+        return this.item('b_' + l.id, l.name, l.desc, has ? 'Done' : `${l.cost} buttons`, has ? null : () => {
+          if (!PR.buy(L, l.id)) return;
+          make(this.c.A, 'plfold');
+          this.save();
+          m.draw();
+        }, { no: !has && !PR.canBuy(L, l.id), set: has ? null : { buy: l.id }, c: has ? 'lastdone' : '' });
+      })),
+    ); // prettier-ignore
+    box.querySelectorAll('[data-buy].no').forEach((b) => (b.disabled = true));
+  }
+  rack(box) {
+    const L = this.L,
+      m = this.c.menu(),
       hook = L.last.hook,
-      row = (K) =>
-        K.map((k) => {
-          const n = L.caught[k],
-            q = DRAWS[k],
-            b = el(hook && n ? 'button' : 'div', n ? '' : 'off');
-          b.append(el('b', '', n ? q.name : 'Somebody’s'), el('span', '', n ? q.d : 'Never been in here'), ...(n ? [el('small', '', `${q.q.name}. ${q.s.name}. ${q.h.name}`)] : [])); // prettier-ignore
-          if (hook && n) {
-            b.setAttribute('aria-pressed', String(L.rack === k));
-            b.dataset.rack = k;
-            b.onclick = () => {
-              L.rack = L.rack === k ? null : k;
-              this.c.A.play('ok');
-              this.save();
-              this.rack();
-            };
-          }
-          return b;
-        });
-    const M = Object.keys(DRAWS).filter((k) => DRAWS[k].m),
-      Y = Object.keys(DRAWS).filter((k) => DRAWS[k].y && (L.caught[k] || k === 'y_drowned'));
-    this.book(T.CAMP.rack[0], [['The wet one’s', row(Y)], ['Out of anybody’s hands', row(KINDS)], ['The people at the ends of floors', row(M)]], hook ? 'Choose one to hang by the door. It goes with you, and is there at the start of every floor.' : 'Quick, still, and hopping: what each of them does when it comes out.'); // prettier-ignore
+      row = (h, K) => {
+        const un = K.filter((k) => !L.caught[k]).length,
+          R = K.filter((k) => L.caught[k]).map((k) => {
+            const q = DRAWS[k],
+              b = this.item('r_' + k, q.name, q.d, null, () => {
+                if (!hook) return;
+                L.rack = L.rack === k ? null : k;
+                this.c.A.play('ok');
+                this.save();
+                m.draw();
+              }, { on: hook ? L.rack === k : null, set: { rack: k } }); // prettier-ignore
+            b.firstChild.append(el('br'), el('small', '', `${q.q.name}. ${q.s.name}. ${q.h.name}`));
+            if (L.rack === k) b.append(el('em', '', 'By the door'));
+            return b;
+          });
+        box.append(m.h(h), m.rows(...R));
+        if (un) box.append(el('p', 'mnote', `${un === K.length ? 'None' : `${un} more`} ${un === K.length ? 'of them has' : un === 1 ? 'has' : 'have'} never been in here.`)); // prettier-ignore
+      };
+    box.append(el('p', '', hook ? 'Choose one to hang by the door. It goes with you, and is there at the start of every floor.' : 'Quick, still, and hopping: what each of them does when it comes out.')); // prettier-ignore
+    row(
+      'The wet one’s',
+      Object.keys(DRAWS).filter((k) => DRAWS[k].y && (L.caught[k] || k === 'y_drowned')),
+    );
+    row('Out of anybody’s hands', KINDS);
+    row(
+      'The people at the ends of floors',
+      Object.keys(DRAWS).filter((k) => DRAWS[k].m),
+    );
   }
-  window() {
+  window(box) {
     const L = this.L,
+      m = this.c.menu(),
       again = [...T.PARTS.map((p) => [p.id, p.name, p.page]), ...['click', 'knock'].flatMap((k) => [['e_' + k, T.ENDS[k].name, T.ENDS[k].page], ['a_' + k, 'Afterwards', T.ENDS[k].after]])].filter(([id]) => L.told[id] || (id.startsWith('e_') && L.ends[id.slice(2)])); // prettier-ignore
-    this.book(
-      'The window',
-      [
-        ['What you remember', again.map(([id, name, page]) => {
-          const b = el('button');
-          b.append(el('b', '', name || 'Tonight'), el('span', '', page[0][1]));
-          b.dataset.page = id;
-          b.onclick = () => this.c.wipe(() => this.story(page, name, () => this.c.wipe(() => this.camp())));
-          return b;
-        })],
-      ],
-      `${T.WEATHER[(L.n * 5 + 3) % T.WEATHER.length]} ${T.LODGERS[this.home.kept.length ? (this.home.back.length ? 'both' : 'kept') : this.home.back.length ? 'back' : 'none'].replace('{n}', this.home.kept.length)}`,
+    box.append(
+      el('p', 'lead', T.WEATHER[(L.n * 5 + 3) % T.WEATHER.length]),
+      el('p', '', T.LODGERS[this.home.kept.length ? (this.home.back.length ? 'both' : 'kept') : this.home.back.length ? 'back' : 'none'].replace('{n}', this.home.kept.length)),
+      m.h('What you remember'),
+      m.rows(...again.map(([id, name, page]) => this.item('w_' + id, name || 'Tonight', page[0][1], null, () => this.c.wipe(() => this.story(page, name, () => this.c.wipe(() => this.camp()))), { set: { page: id } }))),
     ); // prettier-ignore
   }
   // ------------------------------------------------------------ the post: anybody you have met, for nothing
-  posts() {
+  post(box) {
     const L = this.L;
-    this.book(
-      T.CAMP.post[0],
-      [['', [...Object.keys(L.met), ...(L.told.wet ? ['slimy'] : [])].map((k) => {
-        const b = el('button');
-        b.append(el('b', '', this.nameOf(k)), el('span', '', k === 'slimy' ? 'It does the slimy one quite well. It has got the arms.' : `It has only heard about ${MASTERS[k].name.replace(/^The /, 'the ')} from you.`));
-        b.dataset.post = k;
-        b.onclick = () => this.practise(k);
-        return b;
-      })]],
-      'It will be anybody you like. You bring what you have caught before, and whoever falls over, falls over.',
+    box.append(
+      el('p', '', 'It will be anybody you like. You bring what you have caught before, and whoever falls over, falls over.'),
+      this.c.menu().rows(...[...Object.keys(L.met), ...(L.told.wet ? ['slimy'] : [])].map((k) => this.item('p_' + k, this.nameOf(k), k === 'slimy' ? 'It does the slimy one quite well. It has got the arms.' : `It has only heard about ${MASTERS[k].name.replace(/^The /, 'the ')} from you.`, null, () => this.practise(k), { set: { post: k } }))),
     ); // prettier-ignore
   }
   practise(k) {

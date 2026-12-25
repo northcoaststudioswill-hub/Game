@@ -250,12 +250,8 @@ export class Home {
   // a big hunt on a small screen: say the least important things least
   trim() {
     const all = (q) => [...$('came').querySelectorAll(q)],
-      over = () => {
-        const a = $('cm-t').offsetTop,
-          go = $('cm-go'),
-          low = Math.max(...all('.pl').map((e) => e.offsetTop + e.offsetHeight));
-        return a < 4 || go.offsetTop + go.offsetHeight > innerHeight - 6 || low > innerHeight - 6;
-      };
+      box = $('came').firstElementChild,
+      over = () => box.scrollHeight > box.clientHeight + 2;
     for (const q of [
       '.ds',
       '.w2',
@@ -420,7 +416,7 @@ export class Home {
     const p = this.sim().p,
       w = this.panel();
     if (tall) f.set(p.x * 0.7, 0.4, p.z + (w === 'came' ? 13 : 4.4));
-    else f.set(p.x, 0.7, p.z + (w === 'came' ? 0.2 : 0));
+    else f.set(p.x - (w === 'came' ? 2.3 : 0), 0.7, p.z + (w === 'came' ? 0.2 : 0)); // you are where there is no paper
   }
   // ------------------------------------------------------------ the rest of the shore
   plank() {

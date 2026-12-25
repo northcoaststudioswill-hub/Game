@@ -542,12 +542,6 @@ export class Ringside {
   }
   // keys while there is no panel of the ordinary kind in the way
   keys(i, dt) {
-    const P = this.c.panel();
-    if ((i.back || i.pause) && ['rg', 'bk'].includes(P)) {
-      i.back = i.pause = false;
-      this.ui.shut();
-      return true;
-    }
     if (this.album.on) return this.album.keys(i, dt);
     if (this.on && this.on.k === 'watch') return this.show.keys(i, dt);
     if (this.on && this.on.k === 'drill') this.yard.keys(i);

@@ -15,8 +15,8 @@ const R = 2.75,
   INK = 0x1b0d2b,
   GOLD = 0xffc400,
   YOU = 0x8234e0;
-const plate = [[0, -1.5], [0.3, -1.45], [0.62, -0.85], [0.98, -0.42], [1.06, -0.3], [1.06, -0.06], [1, 0], [0, 0]], // prettier-ignore
-  pawn = [[0, 0], [0.62, 0], [0.5, 0.35], [0.34, 1.1], [0.42, 1.5], [0.36, 1.85], [0.18, 2.08], [0, 2.12]]; // prettier-ignore
+const plate = [[0, -1.5], [0.3, -1.45], [0.62, -0.85], [0.98, -0.42], [1.06, -0.3], [1.06, -0.06], [1, 0], [0, 0]]; // prettier-ignore
+export const pawn = [[0, 0], [0.62, 0], [0.5, 0.35], [0.34, 1.1], [0.42, 1.5], [0.36, 1.85], [0.18, 2.08], [0, 2.12]]; // prettier-ignore
 // what stands about on each floor, so that you would know it from the other end of the beach
 const SET = {
   reeds(k, P) {
@@ -96,9 +96,9 @@ const SET = {
   },
 }; // prettier-ignore
 // their shadows are for a floor that goes on for ever
-const flatShade = (g) => g.traverse((q) => q.material && q.material.stencilWrite && (q.visible = false));
+export const flatShade = (g) => g.traverse((q) => q.material && q.material.stencilWrite && (q.visible = false));
 // F: from the bottom, [{ id, y, known, n (rooms), done (how many of them), kinds, fell: [how many times in each], who: [ids], here }]
-// o: { home: [whoever lives on the shore], blade, you: [floor, room] }
+// o: { home: [whoever lives on the shore], blade, you: [floor, room], level(): how high to look, if it is not at a floor }
 export function tower(g, F, o) {
   const T = new THREE.Group(),
     k = new Kit(),
@@ -215,10 +215,12 @@ export function tower(g, F, o) {
   const F0 = () => F[sel];
   return {
     set,
+    // whoever is really there
+    who: () => rig && rig.o,
     update(dt, t, still) {
       const f = F0(),
-        to = f ? -f.y : 0;
-      y = y == null || still ? to : damp(y, to, 6, dt);
+        to = o.level ? -o.level(dt) : f ? -f.y : 0;
+      y = y == null || still || o.level ? to : damp(y, to, 6, dt);
       T.position.y = y;
       if (late > 0 && (late -= dt) <= 0 && f && f.who[0] && RIGS[f.who[0]]) {
         seat = new THREE.Group();

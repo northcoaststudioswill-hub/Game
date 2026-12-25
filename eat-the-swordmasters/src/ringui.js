@@ -1,13 +1,16 @@
 // Every panel and strip that belongs to the ring. ringside.js decides; this draws. The styles are here too, so index.html stays small.
 import { holdOn } from './input.js';
 import { MASTERS, BLADES, TECHS, LESSONS, ENEMIES, HUNTER } from './data.js';
-import { INKCOL } from './rigs.js';
+import { INKCOL, RIGS } from './rigs.js';
 import { phrase, match, fusesOf } from './ring.js';
-import { TRIAL, shelf } from './trials.js';
+import { TRIAL, shelf, startOf } from './trials.js';
 import { ODDS, giftName, giftDesc, isMaster } from './table.js';
 import { pack, unpack } from './replay.js';
 import { PAPERS, BORDERS, SHAPES, copyText, copyPicture } from './album.js';
 import { nameOf } from './ringside.js';
+import { GLY } from './growui.js';
+import { Places } from './frontplaces.js';
+import { them } from './menuheld.js';
 const NS = 'http://www.w3.org/2000/svg',
   $ = (id) => document.getElementById(id),
   hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0'),
@@ -33,7 +36,7 @@ export function icon(k) {
     p = document.createElementNS(NS, 'path');
   s.setAttribute('viewBox', '0 0 48 48');
   s.setAttribute('aria-hidden', 'true');
-  p.setAttribute('d', ICON[k] || ICON.hat);
+  p.setAttribute('d', ICON[k] || GLY[k] || ICON.hat);
   s.append(p);
   return s;
 }
@@ -51,36 +54,20 @@ const marks = (L) => {
   return b;
 };
 const CSS = `
-#rg,#bk,#rt{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 58%,transparent)}
-#rg .in,#bk .in{width:min(1080px,100%);height:min(680px,100%);background:var(--cream);box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 6px var(--ink),7px 7px 0 var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
-.rh{display:flex;gap:6px;align-items:stretch;padding:14px 16px 0;flex-wrap:wrap}.rh button{font:400 19px/1 Dela,Impact;padding:12px 14px 15px;min-height:46px;color:var(--ink)}.rh button[aria-pressed=true]{background:var(--ink);color:var(--cream)}.rh button:hover:not([aria-pressed=true]){background:var(--gold)}.rh .x{margin-left:auto;font:700 17px Familjen;background:none;border:3px solid var(--ink)}.rh button.nu::after{content:'new';font:700 13px Familjen;background:var(--red);color:var(--cream);padding:1px 6px;margin-left:7px;vertical-align:3px}
-.rb{overflow:auto;touch-action:pan-y;padding:16px 20px;border-top:4px solid var(--ink);margin:0 16px;scrollbar-width:thin;overscroll-behavior:contain}
-.rf{display:flex;gap:12px;align-items:center;padding:12px 18px 18px;border-top:4px solid var(--ink);margin:0 16px}.rf p{flex:1;font-size:16px;font-weight:600;line-height:1.3;min-width:0}.rf .btn{white-space:nowrap}
-.rb h3{font:400 19px Dela,Impact;margin:0 0 8px}.rb section+section{margin-top:18px}.duo2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 26px}
-.whos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.who{display:grid;justify-items:center;text-align:center;gap:4px;padding:8px 5px 9px;border:3px solid var(--ink);background:#fff;font-weight:700;font-size:14px;line-height:1.15;align-content:start}.who svg{width:46px;height:46px;fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linejoin:round;stroke-linecap:round}.who u{text-decoration:none;font-weight:600;font-size:13px;opacity:.75}.who[aria-pressed=true]{background:var(--c)}.who:hover{background:color-mix(in srgb,var(--c) 45%,#fff)}.who[aria-pressed=true]:hover{background:var(--c)}
-.chs{display:flex;flex-wrap:wrap;gap:6px}.ch{border:3px solid var(--ink);background:#fff;padding:7px 11px;min-height:44px;font-weight:650;font-size:15px;line-height:1.15}.ch[aria-pressed=true]{background:var(--ink);color:var(--cream)}.ch.f[aria-pressed=true]{background:#5b2a9d}.ch:hover:not([aria-pressed=true]){background:var(--gold)}.note{font-size:15px;line-height:1.35;opacity:.86;margin:8px 0 0}
 .phr{display:inline-flex;gap:5px;align-items:center;vertical-align:middle}.phr i{width:16px;height:16px;border-radius:50%;background:var(--gold);border:3px solid var(--ink);flex:none}.phr .red{border-radius:0;background:var(--red);rotate:45deg;scale:.86;margin:0 2px}.phr .feint{background:none;border-style:dashed}.phr .shot{width:11px;height:11px}.phr .wave{background:none;border-color:#d89400;box-shadow:inset 0 0 0 3px var(--cream),0 0 0 2px var(--ink)}.phr .zone{border-radius:0;background:var(--red);height:9px;width:18px;border-width:2px}
 
-.kv{display:inline-flex;gap:8px;align-items:center;margin-right:18px;min-height:26px}.mks{display:inline-flex;gap:4px}.mks i{width:15px;height:15px;border:3px solid var(--ink);rotate:45deg;background:#fff}.mks .on{background:var(--gold)}
-.tr{display:grid;gap:7px}.tri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-items:center;text-align:left;border:3px solid var(--ink);background:#fff;padding:8px 14px 9px;min-height:48px;width:100%}.tri b{font-size:17px}.tri span:not(.mks){font-size:14.5px;grid-column:1;line-height:1.25}.tri .mks{grid-column:2;grid-row:1/3}.tri[aria-pressed=true]{background:var(--gold)}.tri:hover:not(:disabled):not([aria-pressed=true]){background:color-mix(in srgb,var(--gold) 35%,#fff)}.tri:disabled{opacity:.62;cursor:default;background:none;border-style:dashed}.rb .lock{font-size:15px;font-weight:600;opacity:.8}
-.tl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}.tl section+section{margin-top:0}
-#rt{align-items:center;background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--ink) 58%,transparent) 62%)}#rt .in{width:min(1080px,100%);display:grid;gap:14px;max-height:100%;overflow:auto;touch-action:pan-y;grid-template-columns:minmax(0,1fr);padding:2px 10px 10px 2px}#rt .tp{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}#rt h2{background:var(--ink);color:var(--cream);padding:.06em .36em .18em;font-size:clamp(25px,3.8vw,42px)}#rt .tp p{background:var(--cream);padding:6px 12px;font-weight:600;font-size:15px}#rtc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.crs{background:var(--cream);box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 6px var(--ink),7px 7px 0 var(--ink);padding:18px 18px 20px;display:grid;gap:9px;align-content:start;text-align:left;transition:transform .12s,background .12s}.crs:hover,.crs:focus-visible{background:#fff;transform:translateY(-6px)}.crs h3{font:400 21px/1.08 Dela,Impact}.crs .tag{font-size:13px;font-weight:700;text-transform:none;background:var(--ink);color:var(--cream);padding:2px 9px;width:max-content}.crs .tag.odd{background:var(--red)}.crs .tag.gf{background:var(--gold);color:var(--ink)}.crs b{font-size:17px;line-height:1.15}.crs p{font-size:15px;line-height:1.3}.crs .ics{display:flex;gap:8px}.crs .ics span{background:var(--c);width:58px;height:58px;display:grid;place-items:center;border:3px solid var(--ink)}.crs .ics svg{width:42px;height:42px;fill:none;stroke:var(--ink);stroke-width:3.6;stroke-linejoin:round;stroke-linecap:round}
-.fgt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;border-bottom:3px solid var(--ink);padding:9px 0}.fgt b{font-size:17px;line-height:1.2}.fgt span{font-size:14.5px;opacity:.8;grid-column:1}.fgt .bs{grid-column:2;grid-row:1/3;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.sb{border:3px solid var(--ink);background:#fff;padding:6px 12px;min-height:44px;font-weight:700;font-size:15px}.sb:hover,.sb:focus-visible{background:var(--gold)}
-.ths{display:flex;flex-wrap:wrap;gap:14px}.ths figure{display:grid;gap:6px;justify-items:start}.ths img{height:120px;border:3px solid var(--ink);display:block}
-.code{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.code textarea{font:500 15px/1.35 ui-monospace,Menlo,monospace;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:9px 11px;height:64px;resize:none;user-select:text;-webkit-user-select:text;width:100%;border-radius:0;touch-action:pan-y}.code .btn{min-height:44px}.msg{font-weight:700;font-size:15px;min-height:20px;margin-top:6px}.msg.bad{color:#b3142a}
+.mks{display:inline-flex;gap:4px}.mks i{width:15px;height:15px;border:3px solid var(--ink);rotate:45deg;background:#fff}.mks .on{background:var(--gold)}
 #tape{position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:clamp(8px,2vh,18px);width:min(900px,calc(100vw - 20px));background:var(--ink);color:var(--cream);padding:9px 14px 11px;display:grid;gap:5px}#tape .tp-n{position:absolute;left:0;bottom:100%;background:var(--cream);color:var(--ink);font-size:20px;padding:4px 14px 8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tape.peek{width:auto;display:flex;align-items:center;gap:14px;background:none;padding:0;left:auto;right:20px;transform:none}#tape.peek .tp-n{position:static}#tape.peek .tpb{background:var(--ink);padding:0 18px}
 .tp-r{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.tpb{min-height:44px;min-width:44px;padding:0 11px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;justify-content:center;color:var(--cream)}.tpb:hover,.tpb:focus-visible{background:var(--red)}.tpb svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:3;stroke-linejoin:round}.tp-t{margin-left:auto;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;padding:0 8px}
 .tp-l{position:relative;height:30px}.tp-l input{position:absolute;inset:0;width:100%;height:30px;margin:0;accent-color:var(--gold);cursor:pointer;opacity:1;background:none;-webkit-appearance:none;appearance:none}.tp-l input::-webkit-slider-runnable-track{height:6px;background:color-mix(in srgb,var(--cream) 38%,transparent)}.tp-l input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:28px;margin-top:-11px;background:var(--cream);border:0;border-radius:0}.tp-l input::-moz-range-track{height:6px;background:color-mix(in srgb,var(--cream) 38%,transparent)}.tp-l input::-moz-range-thumb{width:14px;height:28px;background:var(--cream);border:0;border-radius:0}.tp-k{position:absolute;left:7px;right:7px;top:0;bottom:0}.tp-k i{position:absolute;width:3px;margin-left:-1px;bottom:19px;height:7px;background:var(--gold)}.tp-k .hurt{background:var(--red);bottom:auto;top:19px;height:7px}.tp-k .slip{background:#7de3ff}.tp-k .break,.tp-k .kneel,.tp-k .dead,.tp-k .phase{height:11px;width:5px;background:#fff}
 body[data-tape] :is(.tb,#t-pause,#boss,#free,#nub,#prog){visibility:hidden}body[data-tape=on] #ban,body[data-panel=ph] #tape{display:none}body[data-tape]:not([data-view=fight]) :is(#hud,#floats,#chain){visibility:hidden}
-body[data-panel=rt] #vit{visibility:hidden}body[data-drill] :is(#boss,#prog,#vit,#t-pause){visibility:hidden}
+body[data-drill] :is(#boss,#prog,#vit,#t-pause){visibility:hidden}
 .bub{position:fixed;z-index:9;left:0;top:0;pointer-events:none;background:var(--cream);border:4px solid var(--ink);padding:7px 14px 9px;font-weight:650;font-size:17px;line-height:1.2;max-width:min(270px,60vw);animation:pop .16s cubic-bezier(.2,1.6,.5,1)}
 #toast{position:fixed;z-index:46;left:50%;top:clamp(12px,8vh,70px);transform:translateX(-50%);background:var(--gold);color:var(--ink);padding:10px 18px 12px;font-weight:650;font-size:16.5px;line-height:1.3;max-width:min(560px,calc(100vw - 24px));box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 5px var(--ink)}
 #duo{position:fixed;z-index:10;left:0;right:0;top:clamp(12px,2.4vw,24px);display:flex;justify-content:space-between;padding:0 clamp(12px,2.4vw,30px);pointer-events:none}#duo div{width:min(400px,40vw);display:grid;gap:5px}#duo i,#duo u{display:block;height:24px;background:var(--ink);padding:4px;position:relative}#duo i::after{content:'';display:block;height:100%;background:#7a3bd0;width:calc(100%*var(--v,1))}#duo .dh1 i::after{background:#23c7c0;margin-left:auto}#duo u{height:13px;width:70%;padding:3px}#duo u::after{content:'';display:block;height:100%;background:var(--gold);width:calc(100%*var(--v,0))}#duo .dh1 u{margin-left:auto}#duo .dh1 u::after{margin-left:auto}#duo span{display:flex;gap:6px}#duo .dh1 span{justify-content:flex-end}#duo em{width:17px;height:17px;border:4px solid var(--ink);border-radius:50%;background:var(--cream)}#duo em.on{background:var(--red)}body[data-two] :is(#ouch,#vit,#boss,#prog){visibility:hidden}
 #gst{position:absolute;bottom:0;height:100%;width:4px;background:#fff;top:0}
-#ph{padding:0;background:#120820}#ph .in{width:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 330px}#ph .st{position:relative;display:grid;place-items:center;min-width:0;min-height:0;margin:18px;touch-action:none;cursor:grab}#ph .st canvas,#ph .st img{display:block;max-width:100%;max-height:100%;box-shadow:0 0 0 2px #000}#ph .st img{-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;cursor:default;touch-action:auto;object-fit:contain}
-#ph .opts{background:var(--cream);padding:18px 18px 16px;overflow:auto;touch-action:pan-y;display:grid;gap:13px;align-content:start}#ph h2{font-size:28px}#ph h3{font:400 16px Dela,Impact;margin-bottom:5px}#ph .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#ph .sw button{height:46px;border:3px solid var(--ink);padding:0;display:flex;overflow:hidden}#ph .sw button i{flex:1;height:100%}#ph .sw button[aria-pressed=true]{outline:4px solid var(--red);outline-offset:1px}#ph input[type=text]{font:700 16px Familjen;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:9px 11px;width:100%;min-height:46px;border-radius:0;user-select:text;-webkit-user-select:text}#ph .say{font-size:15px;font-weight:600;line-height:1.35}#ph .row{gap:8px}#ph .btn{font-size:17px;min-height:46px;padding:9px 16px}#ph .btn:hover,#ph .btn:focus-visible{transform:none}
-@media(max-width:760px){.duo2,.tl{grid-template-columns:minmax(0,1fr);gap:16px}.duo2>div+div,.tl section+section{margin-top:0}#rg,#bk{padding:8px}#rg .in,#bk .in{height:100%}.rh{padding:9px 9px 0;gap:3px}.rh button{font-size:15px;padding:10px 9px 13px}.rh .x{font-size:15px}.rb{margin:0 9px;padding:13px 8px}.rf{margin:0 9px;padding:10px 6px 12px;gap:8px}.rf p{font-size:14.5px}.whos{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}#rtc{grid-template-columns:minmax(0,1fr);gap:11px}.crs{padding:12px 14px;gap:5px 10px}.crs h3{font-size:18px}.crs .ics{display:none}.crs p{font-size:14.5px}.crs b{font-size:16px}.fgt{grid-template-columns:minmax(0,1fr)}.fgt .bs{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:4px}#tape{padding:7px 8px 8px}.tpb{padding:0 9px;font-size:14.5px}.tp-t{font-size:13.5px;padding:0 4px}#ph .in{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,auto)}#ph .st{margin:10px}#ph .opts{max-height:46vh;padding:12px;gap:10px}#ph h2{display:none}#ph .sw{grid-template-columns:repeat(7,1fr)}#dril .mid{min-width:112px;padding:0 6px}#dril button{padding:0 10px;font-size:14.5px}#coach{bottom:auto;top:74px}#coach b{font-size:17px}#coach canvas{height:48px}}
-@media(max-height:480px){#rg,#bk{padding:6px 10px}#rg .in,#bk .in{height:100%}.rh{padding:7px 9px 0}.rh button{font-size:15px;padding:7px 11px 10px;min-height:44px}.rb{padding:10px 8px;margin:0 9px}.rf{margin:0 9px;padding:6px 6px 9px}.rf p{font-size:14.5px}.tl{grid-template-columns:repeat(2,minmax(0,1fr))}.duo2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#rt .in{gap:8px}#rtc{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.crs{padding:11px 13px 13px;gap:4px}.crs .ics{display:none}.crs h3{font-size:16px}.crs b{font-size:15px}.crs p{font-size:14px;line-height:1.22}#rt h2{font-size:22px}#rt .tp p{font-size:14px;padding:4px 9px}#ph .in{grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr)}#ph .st{margin:8px}#ph .opts{max-height:none;padding:10px;gap:8px}#ph h2{display:none}#ph .sw{grid-template-columns:repeat(4,1fr)}#ph .sw button{height:44px}#coach{top:14px;bottom:auto;left:10px;transform:none;width:max(180px,calc(50vw - 186px))}#coach canvas{height:44px}#coach b{font:700 14.5px/1.2 Familjen;padding:4px 8px}#tape .tp-n{font-size:16px}}
+@media(max-width:760px){#tape{padding:7px 8px 8px}.tpb{padding:0 9px;font-size:14.5px}.tp-t{font-size:13.5px;padding:0 4px}}
+@media(max-height:480px){#tape .tp-n{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.bub{animation:none}}
 `;
 export class Panels {
@@ -89,17 +76,10 @@ export class Panels {
     const s = el('style');
     s.textContent = CSS;
     document.head.append(s);
-    for (const [id, html] of [
-      ['rg', '<div class="in"><div class="rh"></div><div class="rb"></div><div class="rf"></div></div>'],
-      ['bk', '<div class="in"><div class="rh"></div><div class="rb"></div><div class="rf"></div></div>'],
-      ['rt', '<div class="in"><div class="tp"></div><div id="rtc"></div></div>'],
-      ['ph', '<div class="in"><div class="st"></div><div class="opts"></div></div>'],
-    ]) {
-      const p = el('section', 'panel');
-      p.id = id;
-      p.innerHTML = html;
-      document.body.append(p);
-    }
+    const p = el('section', 'panel');
+    p.id = 'ph';
+    p.innerHTML = '<div class="in"><div class="st"></div><div class="opts"></div></div>';
+    document.body.append(p);
     this.tab = 'duel';
     this.pick = { foes: [], blade: null, techs: null, mut: null, lesson: {}, hard: 1, rude: 0 };
     this.seen = {};
@@ -120,7 +100,42 @@ export class Panels {
     if (o.first) b.dataset.first = 1;
     return b;
   }
-  // ------------------------------------------------------------ the ring itself
+  // ------------------------------------------------------------ the ring itself. `rg`, `bk` and `rt` are pages like any other (menu.js)
+  get m() {
+    return this.c.menu();
+  }
+  // once, the first time one of them is wanted
+  add() {
+    const m = this.m;
+    if (m.S.rg) return;
+    this.places = new Places(m, { still: this.c.still });
+    const out = () => this.places.out(),
+      page = (id, f) => (box, tab, a) => {
+        const b = el('div', 'lastring');
+        b.id = id;
+        box.append(b);
+        f(b, tab, a);
+      };
+    m.add('rg', {
+      name: 'The ring',
+      tabs: () => [['duel', 'Duel'], ['trials', 'Trials'], ['table', 'The long table'], ['two', 'Two people']].filter(([k]) => k === 'duel' || this.R.has(k)).map(([id, name]) => ({ id, name })),
+      field: 'sun', out, view: (k, tab) => this['view_' + tab](k),
+      body: page('rg', (b, tab) => {
+        this.tab = tab;
+        this.R.via = tab === 'table' ? 'longtable' : 'ring';
+        this['tab_' + tab](b);
+      }),
+    }); // prettier-ignore
+    m.add('bk', { name: 'The book of fights', sub: () => (this.R.book.fights.length ? `${this.R.book.fights.length} kept` : ''), field: 'sea', out, view: (k) => this.view_book(k), body: page('bk', (b) => this.pages(b)) }); // prettier-ignore
+    m.add('rt', {
+      name: (T) => (T.n ? `Course ${T.n + 1}` : 'Sit down'),
+      sub: (t, T) => `${T.p.hp} of ${T.p.max} health`,
+      field: 'gold', hold: 1, esc: 'Leave the table for now', out,
+      back: () => (this.R.leave(), true),
+      view: (k, t, T) => this.view_course(k, T),
+      body: page('rt', (b, t, T) => this.course(b, T)),
+    }); // prettier-ignore
+  }
   open(tab) {
     const R = this.R,
       g = R.g;
@@ -129,58 +144,18 @@ export class Panels {
     if (tab) this.tab = tab;
     else if (R.isNew && ['trials', 'table', 'two'].includes(R.isNew)) this.tab = R.isNew;
     R.isNew = null;
-    R.via = this.tab === 'table' ? 'longtable' : 'ring';
     if (!this.pick.foes.length) this.pick.foes = [g.pref.foe && R.met().includes(g.pref.foe) ? g.pref.foe : R.met()[0]].filter(Boolean); // prettier-ignore
-    this.ring();
-    this.c.show('rg');
+    this.add();
+    this.m.open('rg', null, this.tab === 'duel' || R.has(this.tab) ? this.tab : 'duel');
   }
   shut() {
     this.c.show(null);
   }
-  ring() {
-    const R = this.R,
-      H = this.q('rg', '.rh'),
-      B = this.q('rg', '.rb'),
-      tabs = [['duel', 'Duel'], ['drill', 'Practice'], ['trials', 'Trials'], ['table', 'The long table'], ['two', 'Two people']].filter(([k]) => k === 'duel' || k === 'drill' || R.has(k)); // prettier-ignore
-    if (!tabs.some(([k]) => k === this.tab)) this.tab = 'duel';
-    H.replaceChildren(
-      ...tabs.map(
-        ([k, n]) =>
-        this.btn('', n, () => (k === 'drill' ? R.yard.open(this.pick.foes[0]) : ((this.tab = k), this.ring(), this.focus('rg', k))), { on: k === this.tab, first: k === this.tab }), // prettier-ignore
-      ),
-      this.btn('x', 'Back', () => this.shut()),
-    );
-    H.querySelectorAll('button').forEach((b, i) => tabs[i] && (b.dataset.tab = tabs[i][0]));
-    const top = this.was === this.tab ? B.scrollTop : 0;
-    this.was = this.tab;
-    this['tab_' + this.tab](B, this.q('rg', '.rf'));
-    B.scrollTop = top;
-  }
-  focus(id, k) {
-    const b = $(id).querySelector(`[data-tab="${k}"]`);
-    if (b && this.c.device() !== 'touch') b.focus({ preventScroll: true });
-  }
   // redraw without losing your place
   redo(f) {
-    const a = document.activeElement,
-      L = [...$('rg').querySelectorAll('button')],
-      i = L.indexOf(a);
     f();
-    this.ring();
-    const b = $('rg').querySelectorAll('button')[i];
-    if (b && this.c.device() !== 'touch') b.focus({ preventScroll: true });
-  }
-  whos(sel, multi, f) {
-    const R = this.R,
-      g = el('div', 'whos');
-    for (const k of R.met()) {
-      const b = this.btn('who', null, () => this.redo(() => f(k)), { on: sel.includes(k) });
-      b.style.setProperty('--c', hex(INKCOL[k] ?? 0xffc400));
-      b.append(icon(k), el('span', '', nameOf(k)), el('u', '', R.spared(k) ? '' : 'from memory'));
-      if (R.spared(k)) b.lastChild.remove();
-      g.append(b);
-    }
-    return g;
+    this.m.draw();
+    this.m.seen(document.activeElement);
   }
   body() {
     const F = this.R.found(),
@@ -193,186 +168,230 @@ export class Panels {
     const m = (this.c.led().mast || {})[P.blade] || {};
     return { blade: P.blade, know: m.lv || 0, form: m.form || 0, techs: P.techs.slice(), tech: P.techs[P.techs.length - 1], mut: { ...P.mut }, lesson: { ...P.lesson }, fork: { ...P.fork } }; // prettier-ignore
   }
-  chips(L, on, f, c = '') {
-    const g = el('div', 'chs');
+  // some names, any of which may be on. id: what they are called among themselves, for the keys
+  chips(id, L, on, f, c = 'setnames') {
+    const g = el('div', c);
     for (const [k, n, d] of L) {
-      const b = this.btn('ch ' + c, n, () => this.redo(() => ((this.tellK = d), f(k))), { on: on(k) });
+      const b = this.m.bind(el('button', '', n), id + k, () => this.redo(() => ((this.tellK = d), f(k))), { on: on(k) });
       if (d) b.title = d;
       g.append(b);
     }
     return g;
   }
+  swords(id, F, on, f) {
+    return this.chips(id, F.map((k) => [k, BLADES[k].name.replace(/^The /, ''), BLADES[k].desc]), on, f); // prettier-ignore
+  }
   sec(t, ...k) {
     const s = el('section');
-    s.append(el('h3', '', t), ...k.filter(Boolean));
+    s.append(this.m.h(t), ...k.filter(Boolean));
     return s;
   }
-  tab_duel(B, foot) {
+  // along the bottom of the page, where a thumb is: go, and what there is to say about it
+  foot(B, say, ...W) {
+    const w = this.m.words(...W),
+      p = el('p', 'mnote', say);
+    w.classList.add('heldbig', 'laststay');
+    p.setAttribute('aria-live', 'polite');
+    if (say) w.append(p);
+    B.append(w);
+  }
+  go(t, f, o) {
+    return this.m.word('go', t, f, { first: 1, id: 'rg-go', ...o });
+  }
+  tab_duel(B) {
     const R = this.R,
       P = this.pick,
       F = R.found(),
       p = this.body(),
-      n = Object.keys(P.mut).length;
-    const L = el('div'),
-      Q = el('div'),
-      duo = el('div', 'duo2');
-    L.append(
-      this.sec('Who', this.whos(P.foes, true, (k) => {
-        const i = P.foes.indexOf(k);
-        i < 0 ? P.foes.push(k) : P.foes.splice(i, 1);
-        if (P.foes.length > 4) P.foes.shift();
-      }), P.foes.length > 1 ? el('p', 'note', 'All of them, at once.') : null),
-      this.sec('How', this.chips([[0, 'Gently'], [1, 'Properly'], [2, 'All the way']], (k) => P.hard === k, (k) => (P.hard = k)),
-        P.foes.length > 1 ? this.chips([[0, 'They take turns'], [1, 'Nobody waits']], (k) => P.rude === k, (k) => (P.rude = k)) : null),
-    ); // prettier-ignore
-    Q.append(
-      this.sec('Your sword', this.chips(F.blades.map((k) => [k, BLADES[k].name.replace(/^The /, ''), BLADES[k].desc]), (k) => P.blade === k, (k) => (P.blade = k))),
-      F.techs.length > 1 ? this.sec('Your arts', this.chips(F.techs.map((k) => [k, TECHS[k].name, TECHS[k].desc]), (k) => P.techs.includes(k), (k) => {
+      m = this.m,
+      n = Object.keys(P.mut).length,
+      many = P.foes.length,
+      f = fusesOf(P.mut),
+      h = match(p),
+      flip = (o) => (k) => (o[k] ? delete o[k] : (o[k] = 1));
+    const T = m.tiles(
+      ...R.met().map((k) => {
+        const b = m.tile('w_' + k, nameOf(k), icon(k), () => this.redo(() => {
+          const i = P.foes.indexOf(k);
+          i < 0 ? P.foes.push(k) : P.foes.splice(i, 1);
+          if (P.foes.length > 4) P.foes.shift();
+        }), { on: P.foes.includes(k) }); // prettier-ignore
+        b.style.setProperty('--fc', hex(INKCOL[k] ?? 0xffc400));
+        b.classList.add('col');
+        if (!R.spared(k)) b.title = 'from memory';
+        return b;
+      }),
+    );
+    B.append(
+      this.sec('Who', T, many > 1 ? el('p', 'mnote', 'All of them, at once.') : null),
+      this.sec('How', this.chips('h_', [[0, 'Gently'], [1, 'Properly'], [2, 'All the way']], (k) => P.hard === k, (k) => (P.hard = k), 'setseg'),
+        many > 1 ? this.chips('r_', [[0, 'They take turns'], [1, 'Nobody waits']], (k) => P.rude === k, (k) => (P.rude = k), 'setseg') : null),
+      this.sec('Your sword', this.swords('b_', F.blades, (k) => P.blade === k, (k) => (P.blade = k))),
+      F.techs.length > 1 ? this.sec('Your arts', this.chips('t_', F.techs.map((k) => [k, TECHS[k].name, TECHS[k].desc]), (k) => P.techs.includes(k), (k) => {
         if (k === 'cut') return;
         P.techs = P.techs.includes(k) ? P.techs.filter((q) => q !== k) : [...P.techs, k];
-      })) : null,
-      F.lessons.length ? this.sec('What you were taught', this.chips(F.lessons.map((k) => [k, LESSONS[k].name, LESSONS[k].desc]), (k) => P.lesson[k], (k) => (P.lesson[k] ? delete P.lesson[k] : (P.lesson[k] = 1)))) : null,
-      F.muts.length ? this.sec('What you have grown', this.chips([...F.muts.map((m) => [m.id, m.name, m.desc])], (k) => P.mut[k], (k) => (P.mut[k] ? delete P.mut[k] : (P.mut[k] = 1)), 'f')) : el('p', 'note', 'What you grow on the stair can be worn here too, once you have grown it.'),
+      })) : '',
+      F.lessons.length ? this.sec('What you were taught', this.chips('l_', F.lessons.map((k) => [k, LESSONS[k].name, LESSONS[k].desc]), (k) => P.lesson[k], flip(P.lesson))) : '',
+      F.muts.length ? this.sec('What you have grown', this.chips('m_', F.muts.map((q) => [q.id, q.name, q.desc]), (k) => P.mut[k], flip(P.mut))) : el('p', 'mnote', 'What you grow on the stair can be worn here too, once you have grown it.'),
+      m.line(m.btn('yard', 'Practice', () => R.yard.open(P.foes[0]), { c: 'setalt' })),
     ); // prettier-ignore
-    duo.append(L, Q);
-    B.replaceChildren(duo);
-    [...Q.children].forEach((q) => q === null && q.remove());
-    const f = fusesOf(P.mut),
-      h = match(p),
-      many = P.foes.length,
-      say = !many ? 'Pick somebody.' : this.tellK && this.tellK.length ? this.tellK : `${n ? `${n} grown${f ? `, ${f} of them grown together` : ''}. ` : ''}${h > 0.2 ? 'They will bring as much as you do.' : 'One sword each, and nothing else.'}`; // prettier-ignore
+    const say = !many ? 'Pick somebody.' : this.tellK && this.tellK.length ? this.tellK : `${n ? `${n} grown${f ? `, ${f} of them grown together` : ''}. ` : ''}${h > 0.2 ? 'They will bring as much as you do.' : 'One sword each, and nothing else.'}`; // prettier-ignore
     this.tellK = null;
-    const go = this.btn('btn', 'Step in', () => {
-      if (!P.foes.length) return;
+    this.foot(B, say, this.go('Step in', () => {
       R.set({ pref: { ...R.g.pref, foe: P.foes[0] } });
       R.duel({ foes: P.foes.slice(), p, hard: P.hard, rude: P.rude });
-    }, { snd: 'ok' }); // prettier-ignore
-    go.disabled = !many;
-    foot.replaceChildren(el('p', '', say), go);
+    }, { no: !many })); // prettier-ignore
+  }
+  // the two of you in the ring, or whoever you are pointing at
+  view_duel(k) {
+    const P = this.pick,
+      w = k && k.startsWith('w_') && k.slice(2);
+    if (w && RIGS[w] && !P.foes.includes(w)) return them(w);
+    const f = w && P.foes.includes(w) ? w : P.foes[0];
+    return { ...this.places.view('duel', RIGS[f] ? f : null), blade: P.blade, key: 'duel' + P.blade };
   }
   // everything they know that can be asked for by itself
   list(k) {
     const d = k === 'pell' ? HUNTER : MASTERS[k] || ENEMIES[k];
     return d.strings.map((s, i) => ({ s, i })).filter(({ s }) => !s.c && !s.opener && !s.steps.some((q) => q.light && !q.shape && s.steps.length === 1)); // prettier-ignore
   }
-  tab_trials(B, foot) {
+  tab_trials(B) {
     const R = this.R,
+      m = this.m,
       S = shelf(R.g.got, R.met()),
-      box = el('div', 'tl'),
-      cur = this.tri && S.flatMap((r) => r.L).find((q) => q.t.id === this.tri && q.open) ? this.tri : (S.flatMap((r) => r.L).find((q) => q.open && !q.marks[0]) || S[0].L[0]).t.id; // prettier-ignore
+      all = S.flatMap((r) => r.L),
+      cur = this.tri && all.find((q) => q.t.id === this.tri && q.open) ? this.tri : (all.find((q) => q.open && !q.marks[0]) || S[0].L[0]).t.id, // prettier-ignore
+      box = el('div', 'lasttris'),
+      say = el('div', 'lastsay stay'),
+      G = el('div', 'lasttide');
     this.tri = cur;
     for (const r of S) {
       if (!r.open) {
         const prev = S[S.indexOf(r) - 1];
-        if (prev.open) box.append(this.sec(r.name, el('p', 'lock', prev.left === 1 ? `One more from ${prev.name} and this is hung up.` : `${cap(['no', 'one', 'two', 'three'][prev.left])} more from ${prev.name} and this is hung up.`))); // prettier-ignore
+        if (prev.open) box.append(this.sec(r.name, el('p', 'mnote', prev.left === 1 ? `One more from ${prev.name} and this is hung up.` : `${cap(['no', 'one', 'two', 'three'][prev.left])} more from ${prev.name} and this is hung up.`))); // prettier-ignore
         continue;
       }
-      const L = el('div', 'tr');
-      for (const { t, marks: m, open, who } of r.L) {
-        const b = this.btn('tri', null, () => this.redo(() => (this.tri = t.id)), { on: t.id === cur });
-        b.disabled = !open;
-        b.append(el('b', '', t.name), el('span', '', open ? t.say : `Needs ${who.map((k) => (R.met().includes(k) ? '' : 'somebody you have not met')).filter((v, i, A) => v && A.indexOf(v) === i)[0] || ''}`)); // prettier-ignore
-        if (open) b.append(marks(m));
-        L.append(b);
-      }
-      box.append(this.sec(r.name, L));
+      box.append(
+        this.sec(
+          r.name,
+          m.rows(
+            ...r.L.map(({ t, marks: mk, open, who }) => {
+              const b = m.row('t_' + t.id, t.name, open ? '' : `Needs ${who.map((k) => (R.met().includes(k) ? '' : 'somebody you have not met')).filter((v, i, A) => v && A.indexOf(v) === i)[0] || ''}`, open ? marks(mk) : null, () => this.redo(() => (this.tri = t.id)), { on: t.id === cur, no: !open }); // prettier-ignore
+              b.disabled = !open;
+              return b;
+            }),
+          ),
+        ),
+      );
     }
-    B.replaceChildren(box);
     const t = TRIAL[cur],
-      m = R.g.got[cur] || [0, 0, 0],
-      ml = el('div', 'mkl');
+      got = R.g.got[cur] || [0, 0, 0],
+      best = R.book.best[cur],
+      ml = el('div', 'lastmarks');
     t.marks.forEach((k, i) => {
       const p = el('p');
-      p.append(marks([m[i]]), k[0]);
+      p.append(marks([got[i]]), k[0]);
       ml.append(p);
     });
-    const best = R.book.best[cur],
-      gh = this.btn('ch', 'With your best', () => this.redo(() => R.set({ pref: { ...R.g.pref, ghost: R.g.pref.ghost === 0 ? 1 : 0 } })), { on: R.g.pref.ghost !== 0 }); // prettier-ignore
-    ml.style.flex = 1;
-    foot.replaceChildren(
+    say.append(
+      el('b', '', t.name),
+      el('p', '', t.say),
       ml,
-      ...(best ? [gh] : []),
-      this.btn('btn', 'Step in', () => R.trial(cur), { snd: 'ok' }),
-    );
+      m.line(
+        this.go('Step in', () => R.trial(cur)),
+        best && this.chips('g', [['', 'With your best']], () => R.g.pref.ghost !== 0, () => R.set({ pref: { ...R.g.pref, ghost: R.g.pref.ghost === 0 ? 1 : 0 } })),
+      ),
+    ); // prettier-ignore
+    G.append(box, say);
+    B.append(G);
   }
-  tab_table(B, foot) {
+  view_trials() {
+    const k = whoIn(startOf(this.tri || 'five'));
+    return k ? them(k) : this.places.view('trials');
+  }
+  tab_table(B) {
     const R = this.R,
       T = R.meal,
       t = R.g.table,
-      F = R.found();
-    const P = this.pick;
+      F = R.found(),
+      P = this.pick,
+      m = this.m;
     if (!F.blades.includes(P.blade)) P.blade = this.c.led().blade;
-    const a = el('div');
-    a.append(
-      el('p', 'ln', 'It goes on until you cannot get up. Every course somebody new sits down, and something about the table is not quite right.'), // prettier-ignore
-      this.sec(
-        'Your best',
-        el(
-          'p',
-          'lock',
-          t.best
-            ? `${t.best} ${t.best === 1 ? 'course' : 'courses'}, with ${(BLADES[t.blade] || BLADES.drowned).name}.${t.last != null && t.last !== t.best ? ` Last time, ${t.last}.` : ''}`
-            : 'Nobody has laid you a place yet.',
-        ),
-      ),
+    B.append(el('p', 'lead', 'It goes on until you cannot get up. Every course somebody new sits down, and something about the table is not quite right.')); // prettier-ignore
+    B.append(
+      t.best
+        ? m.facts(m.fact(t.best, `${t.best === 1 ? 'course' : 'courses'}, with ${(BLADES[t.blade] || BLADES.drowned).name}`), t.last != null && t.last !== t.best && m.fact(t.last, 'last time')) // prettier-ignore
+        : this.sec('Your best', el('p', '', 'Nobody has laid you a place yet.')),
     );
-    if (T) a.append(this.sec('Where you were', el('p', 'lock', `${T.n} ${T.n === 1 ? 'course' : 'courses'} in, ${T.p.hp} of ${T.p.max} health. Your chair has been kept.`))); // prettier-ignore
-    else a.append(this.sec('Bring one sword', this.chips(F.blades.map((k) => [k, BLADES[k].name.replace(/^The /, ''), BLADES[k].desc]), (k) => P.blade === k, (k) => (P.blade = k)))); // prettier-ignore
-    B.replaceChildren(a);
-    a.firstChild.style.cssText = 'font-size:19px;font-weight:600;margin-bottom:18px;max-width:640px';
-    foot.replaceChildren(el('p', '', T ? '' : 'You start with one cut. Everything else is on the table.'));
-    if (T)
-      foot.append(this.btn('btn alt', 'Leave it', () => this.redo(() => R.set({ table: { ...t, at: null, best: Math.max(t.best || 0, T.n), blade: T.n > (t.best || 0) ? T.p.blade : t.blade } }))), this.btn('btn', 'Go back in', () => R.c.wipe(() => R.cards(T)), { snd: 'ok' })); // prettier-ignore
-    else foot.append(this.btn('btn', 'Sit down', () => R.sitDown(P.blade), { snd: 'ok' }));
+    if (T) {
+      B.append(this.sec('Where you were', el('p', '', `${T.n} ${T.n === 1 ? 'course' : 'courses'} in, ${T.p.hp} of ${T.p.max} health. Your chair has been kept.`))); // prettier-ignore
+      this.foot(B, '', this.go('Go back in', () => R.c.wipe(() => R.cards(T))), m.word('leave', 'Leave it', () => this.redo(() => R.set({ table: { ...t, at: null, best: Math.max(t.best || 0, T.n), blade: T.n > (t.best || 0) ? T.p.blade : t.blade } })), { c: 'setsmall' })); // prettier-ignore
+    } else {
+      B.append(this.sec('Bring one sword', this.swords('b_', F.blades, (k) => P.blade === k, (k) => (P.blade = k)))); // prettier-ignore
+      this.foot(
+        B,
+        'You start with one cut. Everything else is on the table.',
+        this.go('Sit down', () => R.sitDown(P.blade)),
+      );
+    }
   }
-  tab_two(B, foot) {
-    this.R.duo.setup(B, foot, this);
+  view_table() {
+    const b = this.pick.blade || this.c.led().blade;
+    return { ...this.places.view('table'), blade: b, key: 'table' + b };
+  }
+  tab_two(B) {
+    this.R.duo.setup(B, this);
+  }
+  view_two() {
+    const v = this.places.view('two'),
+      [a, b] = this.R.duo.blade;
+    if (b && v.set.twin.bl !== b) v.set.twin.setBlade(b);
+    return a ? { ...v, blade: a, key: 'two' + a } : v;
   }
   // ------------------------------------------------------------ the long table, between courses
   table(T) {
+    this.add();
+    this.m.open('rt', T);
+  }
+  course(B, T) {
     const n = T.n + 1,
-      top = this.q('rt', '.tp'),
-      odd = T.odd.map((q) => ODDS[q[0]].name.toLowerCase());
-    top.replaceChildren(
-      el('h2', '', T.n ? `Course ${n}` : 'Sit down'),
-      el('p', '', `${T.p.hp} of ${T.p.max} health`),
-      ...(odd.length ? [el('p', '', `Still true: ${odd.join(', ')}`)] : []),
-      ...(T.gone ? [el('p', '', `Cleared away: ${ODDS[T.gone].name.toLowerCase()}`)] : []),
-    );
-    $('rtc').replaceChildren(
-      ...T.cards.map((cd, i) => {
-        const b = el('button', 'crs'),
-          flat = [...new Set(cd.foes.flat())],
-          M = flat.filter((k) => MASTERS[k] || k === 'pell'),
-          o = ODDS[cd.odd],
-          ics = el('div', 'ics');
-        if (!i) b.dataset.first = 1;
-        M.slice(0, 3).forEach((k) => {
-          const s = el('span');
-          s.style.setProperty('--c', hex(INKCOL[k] ?? 0xffc400));
-          s.append(icon(k));
-          ics.append(s);
-        });
-        const count = cd.foes.length;
-        const who = M.length ? M.map(nameOf).join(' and ') : [...new Set(flat.map((k) => (ENEMIES[k.split(/[:^]/)[0]] || { name: 'Something' }).name))].join(', '); // prettier-ignore
-        if (M.length) b.append(ics);
-        b.append(el('h3', '', who));
-        if (!M.length || !isMaster(n)) b.append(el('p', '', count === 1 ? 'All at once.' : `In ${['', 'one', 'two', 'three', 'four'][count]} lots${flat.some((k) => /:/.test(k)) ? ', and one of them wears a crown' : ''}.`)); // prettier-ignore
-        if (o.id !== 'none') b.append(el('span', 'tag odd', o.once ? 'This course' : 'From now on'), el('b', '', o.name), el('p', '', o.desc)); // prettier-ignore
-        b.append(el('span', 'tag gf', 'You get'), el('b', '', giftName(cd.gift)), el('p', '', giftDesc(cd.gift)));
-        b.onclick = () => {
-          if (!$('rt').classList.contains('on')) return;
-          this.c.A.play('ok');
-          this.R.takeCard(T, i);
-        };
-        return b;
-      }),
-    );
-    if (T.n) {
-      const q = this.btn('sb', 'Leave the table for now', () => this.R.leave());
-      top.append(q);
-    }
-    this.c.show('rt');
+      odd = T.odd.map((q) => ODDS[q[0]].name.toLowerCase()),
+      L = el('div', 'mslabs'),
+      what = (c, t, b, d) => {
+        const e = el('div', 'lastgift ' + c);
+        e.append(el('i', '', t), el('strong', '', b), el('span', '', d));
+        return e;
+      };
+    L.id = 'rtc';
+    if (odd.length || T.gone) B.append(el('p', 'mnote', [odd.length && `Still true: ${odd.join(', ')}`, T.gone && `Cleared away: ${ODDS[T.gone].name.toLowerCase()}`].filter(Boolean).join('. ') + '.')); // prettier-ignore
+    T.cards.forEach((cd, i) => {
+      const flat = [...new Set(cd.foes.flat())],
+        M = flat.filter((k) => MASTERS[k] || k === 'pell'),
+        o = ODDS[cd.odd],
+        count = cd.foes.length,
+        who = M.length ? M.map(nameOf).join(' and ') : [...new Set(flat.map((k) => (ENEMIES[k.split(/[:^]/)[0]] || { name: 'Something' }).name))].join(', '), // prettier-ignore
+        b = this.m.slab(
+          'c' + i, icon(M[0] || 'hat'), who,
+          [
+            !M.length || !isMaster(n) ? (count === 1 ? 'All at once.' : `In ${['', 'one', 'two', 'three', 'four'][count]} lots${flat.some((k) => /:/.test(k)) ? ', and one of them wears a crown' : ''}.`) : null,
+            o.id !== 'none' && what('odd', o.once ? 'This course' : 'From now on', o.name, o.desc),
+            what('', 'You get', giftName(cd.gift), giftDesc(cd.gift)),
+          ],
+          () => this.m.on && this.R.takeCard(T, i),
+          { first: !i, snd: 'ok', col: hex(INKCOL[M[0]] ?? [0x7fe0cf, 0xffd36b, 0xff9f86][i % 3]) },
+        ); // prettier-ignore
+      b.classList.add('crs');
+      L.append(b);
+    });
+    B.append(L);
+  }
+  // whoever would be sitting down opposite
+  view_course(k, T) {
+    const v = this.places.view('table'),
+      cd = T.cards[k && k[0] === 'c' ? +k[1] : 0] || T.cards[0],
+      L = [...new Set(cd.foes.flat().map((q) => q.split(/[:^]/)[0]))].filter((q) => RIGS[q]).slice(0, 3);
+    v.set.with(L.map((q, i) => [q, ...[[2.9, -0.9, -0.95], [-1.4, -2.6, 0.7], [3.1, -3.4, -0.8]][i]]), this.m.stand.scene); // prettier-ignore
+    return { ...v, blade: T.p.blade, wide: 6.6, key: 'table' + T.p.blade };
   }
   // ------------------------------------------------------------ how it went
   // the page is the same one a hunt gets (menuover.js), with whoever is left standing in the clear part of it
@@ -419,45 +438,52 @@ export class Panels {
   // ------------------------------------------------------------ the book
   openBook(msg) {
     this.R.via = 'fights';
+    this.add();
+    this.m.on && this.m.top.id === 'bk' ? this.m.draw() : this.m.open('bk');
+    if (msg) this.tell(msg);
+  }
+  view_book(k) {
+    const f = k && /^[fr]\d/.test(k) && this.R.book[k[0] === 'f' ? 'fights' : 'recent'][parseInt(k.slice(1), 10)],
+      q = f && unpack(f.code),
+      w = q && !q.sorry && whoIn(q.s);
+    return w ? them(w) : this.places.view('book');
+  }
+  pages(B) {
     const R = this.R,
       K = R.book,
-      B = this.q('bk', '.rb'),
-      H = this.q('bk', '.rh'),
-      F = this.q('bk', '.rf');
-    const h = el('h2', 'd', 'The book of fights');
-    h.style.cssText = 'font-size:clamp(22px,3vw,32px);padding:6px 4px 12px';
-    H.replaceChildren(
-      h,
-      this.btn('x', 'Back', () => this.shut(), { first: 1 }),
-    );
-    const row = (f, kept) => {
-      const d = el('div', 'fgt'),
-        bs = el('div', 'bs');
-      d.append(el('b', '', f.name), el('span', '', `${f.won ? 'Won' : 'Lost'}, ${mmss((f.t || 0) / 60)}, ${f.hurt ? `hurt for ${f.hurt}` : 'never hurt'}`)); // prettier-ignore
+      m = this.m,
+      sb = (k, t, f) => m.btn(k, t, f, { c: 'setalt' });
+    const row = (f, i, kept) => {
+      const d = el('div', 'lastfgt'),
+        id = (kept ? 'f' : 'r') + i,
+        L = el('div');
+      L.append(el('b', '', f.name), el('span', '', `${f.won ? 'Won' : 'Lost'}, ${mmss((f.t || 0) / 60)}, ${f.hurt ? `hurt for ${f.hurt}` : 'never hurt'}`)); // prettier-ignore
       const use = (g) => () => {
         const q = unpack(f.code);
         q.sorry ? this.tell(q.sorry, 1) : g(q);
       };
-      bs.append(
-        this.btn('sb', 'Watch', use((q) => R.watch(q, { name: f.name }))),
-        this.btn('sb', 'Try it', use((q) => R.attempt(q, f.name))),
-        this.btn('sb', 'Copy', async () => {
-          const ok = await copyText(f.code);
-          if (ok) return this.tell(`Copied. ${f.code.length} letters. Whoever pastes it into their book can watch this, or try it.`); // prettier-ignore
-          ta.value = f.code;
-          ta.focus();
-          ta.select();
-          this.tell('It would not copy by itself. It is all in the box now: copy it from there.');
-        }),
-        kept
-          ? this.btn('sb', 'Tear out', () => (K.fights.splice(K.fights.indexOf(f), 1), R.keep(), this.openBook()))
-          : this.btn('sb', 'Keep', () => (K.recent.splice(K.recent.indexOf(f), 1), K.fights.unshift(f), (K.fights.length = Math.min(K.fights.length, 30)), R.keep(), this.openBook())),
+      d.append(
+        L,
+        m.line(
+          sb(id + 'w', 'Watch', use((q) => R.watch(q, { name: f.name }))),
+          sb(id + 't', 'Try it', use((q) => R.attempt(q, f.name))),
+          sb(id + 'c', 'Copy', async () => {
+            const ok = await copyText(f.code);
+            if (ok) return this.tell(`Copied. ${f.code.length} letters. Whoever pastes it into their book can watch this, or try it.`);
+            ta.value = f.code;
+            ta.focus();
+            ta.select();
+            this.tell('It would not copy by itself. It is all in the box now: copy it from there.');
+          }),
+          kept
+            ? sb(id + 'k', 'Tear out', () => (K.fights.splice(K.fights.indexOf(f), 1), R.keep(), this.openBook()))
+            : sb(id + 'k', 'Keep', () => (K.recent.splice(K.recent.indexOf(f), 1), K.fights.unshift(f), (K.fights.length = Math.min(K.fights.length, 30)), R.keep(), this.openBook())),
+        ),
       ); // prettier-ignore
-      d.append(bs);
       return d;
     };
-    const none = (t) => el('p', 'note', t);
-    const code = el('div', 'code'),
+    const none = (t) => el('p', '', t);
+    const code = el('div', 'lastcode'),
       ta = el('textarea');
     ta.placeholder = 'Paste a fight here';
     ta.setAttribute('aria-label', 'Paste a fight here');
@@ -468,43 +494,29 @@ export class Panels {
       if (q.sorry) return this.tell(q.sorry, 1);
       g(q);
     };
-    const two = el('div');
-    two.style.cssText = 'display:grid;gap:6px';
-    two.append(
-      this.btn(
-        'sb',
-        'Watch it',
-        read((q) => R.watch(q, { name: titleOf(q) })),
-      ),
-      this.btn(
-        'sb',
-        'Try to beat it',
-        read((q) => R.attempt(q, titleOf(q))),
-      ),
-    );
-    code.append(ta, two);
+    code.append(
+      ta,
+      m.btn('watch', 'Watch it', read((q) => R.watch(q, { name: titleOf(q) }))),
+      m.btn('beat', 'Try to beat it', read((q) => R.attempt(q, titleOf(q)))),
+    ); // prettier-ignore
     this.ms = el('p', 'msg');
-    B.replaceChildren(
-      this.sec('Somebody else’s', code, this.ms),
-      this.sec(
-        'Kept',
-        ...(K.fights.length ? K.fights.map((f) => row(f, 1)) : [none('Nothing yet. Anything below can be kept.')]),
-      ),
+    this.ms.setAttribute('role', 'status');
+    B.append(
+      this.sec('Kept', ...(K.fights.length ? K.fights.map((f, i) => row(f, i, 1)) : [none('Nothing yet. Anything below can be kept.')])), // prettier-ignore
+      this.sec('Lately', ...(K.recent.length ? K.recent.map((f, i) => row(f, i, 0)) : [none('The next fight you have will be written down here.')])), // prettier-ignore
       ...(K.pics.length ? [this.sec('Pictures', this.thumbs(K))] : []),
-      this.sec('Lately', ...(K.recent.length ? K.recent.map((f) => row(f, 0)) : [none('The next fight you have will be written down here.')])), // prettier-ignore
+      this.sec('Somebody else’s', code, this.ms),
+      el('p', 'mnote', 'A fight is kept as what was pressed, so it is short enough to send. If the rules change later, old ones may stop agreeing with themselves. You will be told.'), // prettier-ignore
     );
-    F.replaceChildren(el('p', '', 'A fight is kept as what was pressed, so it is short enough to send. If the rules change later, old ones may stop agreeing with themselves. You will be told.')); // prettier-ignore
-    if (msg) this.tell(msg);
-    this.c.show('bk');
   }
   thumbs(K) {
-    const g = el('div', 'ths');
-    K.pics.forEach((p) => {
+    const g = el('div', 'lastpics');
+    K.pics.forEach((p, i) => {
       const f = el('figure'),
-        i = new Image();
-      i.src = p.src;
-      i.alt = p.title || 'A picture';
-      f.append(i, this.btn('sb', 'Take down', () => (K.pics.splice(K.pics.indexOf(p), 1), this.R.keep(), this.R.c.shore().build(), this.openBook()))); // prettier-ignore
+        im = new Image();
+      im.src = p.src;
+      im.alt = p.title || 'A picture';
+      f.append(im, this.m.btn('p' + i, 'Take down', () => (K.pics.splice(K.pics.indexOf(p), 1), this.R.keep(), this.R.c.shore().build(), this.openBook()), { c: 'setalt' })); // prettier-ignore
       g.append(f);
     });
     return g;
@@ -517,7 +529,7 @@ export class Panels {
     this.c.say(t);
   }
   sorry(t) {
-    $('bk').classList.contains('on') ? this.tell(t, 1) : this.toast(t);
+    this.m.on && this.m.top.id === 'bk' ? this.tell(t, 1) : this.toast(t);
   }
   toast(t) {
     let e = $('toast');
@@ -603,8 +615,8 @@ export class Panels {
         }),
       );
       const seg = (L, k) => {
-        const g = el('div', 'chs');
-        L.forEach((s) => g.append(this.btn('ch', s.name, () => ((o[k] = s.id), ch()), { on: o[k] === s.id })));
+        const g = el('div', 'setnames');
+        L.forEach((s) => g.append(this.btn('', s.name, () => ((o[k] = s.id), ch()), { on: o[k] === s.id })));
         return g;
       };
       bd.replaceChildren(el('h3', '', 'Edge'), seg(BORDERS, 'border'));
@@ -621,10 +633,10 @@ export class Panels {
     inp.setAttribute('aria-label', 'Title');
     inp.oninput = () => ((o.title = inp.value), (A.dirty = 1));
     tt.append(el('h3', '', 'Title'), inp);
-    const mr = el('div', 'chs'),
+    const mr = el('div', 'setnames'),
       tilt = (d) => A.move({ roll: Math.round((A.k.roll + d) * 100) / 100 });
     const ib = (t, n, f) => {
-      const b = this.btn('ch', t, f);
+      const b = this.btn('', t, f);
       b.setAttribute('aria-label', n);
       return b;
     };
@@ -634,11 +646,11 @@ export class Panels {
       ib('Tilt left', 'Tilt left', () => tilt(-0.05)), ib('Tilt right', 'Tilt right', () => tilt(0.05)),
       ib('Start over', 'Start over', () => (Object.assign(A.k, A.home), (A.dirty = 1))),
     ); // prettier-ignore
-    mv.append(el('h3', '', 'The moment'), mr, el('p', 'note', this.c.device() === 'touch' ? 'Drag to walk round it. Two fingers to slide and come closer.' : 'Drag to walk round it, right drag to slide, wheel to come closer.')); // prettier-ignore
-    const row = el('div', 'row');
+    mv.append(el('h3', '', 'The moment'), mr, el('p', 'mnote', this.c.device() === 'touch' ? 'Drag to walk round it. Two fingers to slide and come closer.' : 'Drag to walk round it, right drag to slide, wheel to come closer.')); // prettier-ignore
+    const row = el('div', 'mline');
     row.append(
-      this.btn('btn', 'Print it', () => this.printed(), { first: 1, snd: 'ok' }),
-      this.btn('sb', 'Back', () => A.close()),
+      this.btn('mbtn', 'Print it', () => this.printed(), { first: 1, snd: 'ok' }),
+      this.btn('mbtn setalt', 'Back', () => A.close()),
     );
     O.replaceChildren(el('h2', 'd', 'Make a picture'), row, mv, pa, bd, sh, tt);
     O.scrollTop = 0;
@@ -693,29 +705,28 @@ export class Panels {
       'say',
       this.c.device() === 'touch' ? 'Press and hold the picture to keep it.' : 'Right click the picture to save it or copy it.',
     );
-    const hang = this.btn('btn', 'Hang it up', () => {
+    const hang = this.btn('mbtn', 'Hang it up', () => {
       const ok = A.hang();
       hang.disabled = true;
       hang.textContent = ok ? 'On the line' : 'Until you leave';
       ms.textContent = ok ? 'There is a small one on the line now, down on the shore.' : 'It is on the line, but this page cannot keep things once it is closed.';
     }, { first: 1, snd: 'ok' }); // prettier-ignore
-    const cp = this.btn('btn alt', 'Copy it', async () => {
+    const cp = this.btn('mbtn setalt', 'Copy it', async () => {
       const r = await copyPicture(s.cv, s.src);
       ms.textContent = r === 'yes' ? 'Copied. Paste it anywhere.' : r === 'page' ? 'Copied, the old way. It will paste into a letter or a document, but not into everything. If it does not, use the picture itself.' : 'It would not copy. Hold or right click the picture itself, and keep it from there.'; // prettier-ignore
     });
-    cp.style.background = 'var(--gold)';
-    const row = el('div', 'row');
+    const row = el('div', 'mline');
     row.append(
       hang,
       cp,
-      this.btn('sb', 'Change it', () => this.photoBack()),
+      this.btn('mbtn setalt', 'Change it', () => this.photoBack()),
     );
     O.replaceChildren(
       el('h2', 'd', s.title || 'Printed'),
       ms,
       row,
-      el('p', 'note', 'This page is not allowed to hand you a file, so there is no save button. The picture is the real thing, full size.'), // prettier-ignore
-      this.btn('sb', 'Done', () => ((A.shot = null), A.close())),
+      el('p', 'mnote', 'This page is not allowed to hand you a file, so there is no save button. The picture is the real thing, full size.'), // prettier-ignore
+      this.btn('mbtn setalt', 'Done', () => ((A.shot = null), A.close())),
     );
     this.c.A.play('charge');
     this.c.say('Printed');
@@ -734,6 +745,9 @@ export function keepIt(R, d, name) {
   B.fights.length = Math.min(B.fights.length, 30);
   return R.keep();
 }
+// somebody with a name who is in it, if there is anybody
+const whoIn = (s) =>
+  (s.k === 'r' ? s.foes.flat().map((q) => q.split(/[:^]/)[0]) : [s.a[0]]).find((k) => (MASTERS[k] || k === 'pell') && RIGS[k]);
 export function titleOf(d) {
   const s = d.s;
   if (s.k === 'm') return MASTERS[s.a[0]] ? MASTERS[s.a[0]].name : 'Nobody';

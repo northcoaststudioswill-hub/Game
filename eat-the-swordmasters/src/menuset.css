@@ -1176,19 +1176,19 @@ button.setbar:focus-visible {
   line-height: 1.25;
 }
 /* ================================ in the middle of a hunt. The same paper, cut at the same angle, with the room still there beside it */
-:is(#reward, #doors).panel.panel {
+:is(#reward, #doors, #came).panel.panel {
   --cut: 12.3vh;
   --leaf: 64vw;
   background: none;
   padding: 0;
   display: none;
 }
-:is(#reward, #doors).panel.on {
+:is(#reward, #doors, #came).panel.on {
   display: block;
 }
-:is(#reward, #doors)::before,
-:is(#reward, #doors)::after,
-:is(#reward, #doors) > .in.in {
+:is(#reward, #doors, #came)::before,
+:is(#reward, #doors, #came)::after,
+:is(#reward, #doors, #came) > .in.in {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
@@ -1196,15 +1196,15 @@ button.setbar:focus-visible {
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   animation: mnleaf 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
-:is(#reward, #doors)::before {
+:is(#reward, #doors, #came)::before {
   background: var(--ink);
   transform: translateX(16px);
 }
-:is(#reward, #doors)::after {
+:is(#reward, #doors, #came)::after {
   background: #fff;
   transform: translateX(7px);
 }
-:is(#reward, #doors) > .in.in {
+:is(#reward, #doors, #came) > .in.in {
   z-index: 1;
   zoom: 1;
   background: var(--cream);
@@ -1212,11 +1212,13 @@ button.setbar:focus-visible {
   max-height: none;
   padding: max(20px, 3.4vh) calc(var(--cut) + 14px) max(18px, 2.6vh) clamp(20px, 3.4vw, 54px);
   display: grid;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+:is(#reward, #doors) > .in.in {
   grid-template: 'h p' auto 's s' auto 'l l' 1fr / minmax(0, 1fr) auto;
   gap: 4px 18px;
   align-content: center;
-  overflow: hidden auto;
-  touch-action: pan-y;
 }
 :is(#reward, #doors) .in > * {
   zoom: var(--ts, 1);
@@ -1394,25 +1396,25 @@ button.setbar:focus-visible {
   display: none;
 }
 @media (max-aspect-ratio: 9/10) {
-  :is(#reward, #doors).panel.panel {
+  :is(#reward, #doors, #came).panel.panel {
     --cut: 7vw;
     --head: 33vh;
   }
-  :is(#reward, #doors)::before,
-  :is(#reward, #doors)::after,
-  :is(#reward, #doors) > .in.in {
+  :is(#reward, #doors, #came)::before,
+  :is(#reward, #doors, #came)::after,
+  :is(#reward, #doors, #came) > .in.in {
     inset: var(--head) 0 0 0;
     width: auto;
     clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
     animation-name: setup;
   }
-  :is(#reward, #doors)::before {
+  :is(#reward, #doors, #came)::before {
     transform: translateY(-13px);
   }
-  :is(#reward, #doors)::after {
+  :is(#reward, #doors, #came)::after {
     transform: translateY(-6px);
   }
-  :is(#reward, #doors) > .in.in {
+  :is(#reward, #doors, #came) > .in.in {
     padding: calc(var(--cut) + 4px) 14px max(12px, env(safe-area-inset-bottom)) 18px;
   }
   :is(#reward, #doors) .in > h2 {
@@ -1813,9 +1815,9 @@ button.setbar:focus-visible {
     clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%);
   }
 }
-body[data-still] :is(#reward, #doors, #choice) :is(.in, .pick, .big),
-body[data-still] :is(#reward, #doors)::before,
-body[data-still] :is(#reward, #doors)::after {
+body[data-still] :is(#reward, #doors, #choice, #came) :is(.in, .pick, .big, .pl),
+body[data-still] :is(#reward, #doors, #came)::before,
+body[data-still] :is(#reward, #doors, #came)::after {
   animation: none !important;
 }
 

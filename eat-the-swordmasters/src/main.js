@@ -57,6 +57,7 @@ import { OPENING } from './data.js';
 import { larder as larderOf } from './menularder.js'; // everybody you have met: menularder*.js
 import { bout } from './menubout.js';
 import { Sets } from './menusets.js'; // options, how to play, the yard, marks, records, the cards in a hunt: menuopts, menuhow, menuyard, menumarks, menurecords, menucards
+import { Last } from './menulast.js';
 import { Held } from './menuheld.js'; // stopping, yourself, the stair, the shore's menu, falling, results, endings
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
@@ -297,7 +298,7 @@ function navUI() {
 }
 // someone still mashing when a choice appears has not chosen anything
 const fresh = () =>
-  (['fuse', 'reward', 'doors', 'choice', 'meet', 'cards', 'road'].includes(panel) ||
+  (['fuse', 'reward', 'doors', 'choice', 'meet', 'cards'].includes(panel) ||
     (panel === 'menu' && menu.d && menu.d.hold)) &&
   performance.now() - panelT < 350;
 addEventListener(
@@ -686,6 +687,7 @@ const depths = new Depths({
   has: (k) => unfold.has(k),
   over: (r, how) => huntOver(r, how),
   end: (a) => heldUI.end({ then: home1, ...a }),
+  menu: () => menu,
   floorId: () => F().id,
   device: () => I.device,
   fighting: () => mode === 'fight',
@@ -716,6 +718,8 @@ const ring = new Ringside({
   scene, cam, canvas, R, V, A, fx, world, opt, led, show, later, banner, resize, wipe, home, leaveShore,
   setLed: (p) => setLed(p),
   went: (a) => heldUI.open(a),
+  menu: () => menu,
+  still,
   tale,
   panel: () => panel,
   proj: (...a) => proj(...a),
@@ -800,6 +804,7 @@ const coast = new Coast(depths.c, {
   still,
   shore: () => shore,
   up: (k) => shore.up(k, 1),
+  stop: () => stoppable() && pause(),
   panel: () => panel,
   tide: () => Math.min(depths.top(), depths.T.set || 0),
   path: (k) => glyph(k).firstChild.getAttribute('d'),
@@ -1046,6 +1051,7 @@ const pell = new PellPlay({
   getCine: () => cine,
   sit: () => sitDown(),
   held: () => heldUI,
+  menu: () => menu,
   panel: () => panel,
   say: (s) => O.say(s),
   tell: (el, who, text) => tale.tell([{ el, who, text, wait: 0.25 }], nod),
@@ -2464,6 +2470,7 @@ const heldUI = new Held(menu, {
     retry();
   },
 }); // prettier-ignore
+new Last(menu, heldUI); // and the rest of them: menulast.js
 // the title and everything it leads to (menufront.js). It is told: titled, frame
 const front = new Front(menu, {
   R, A, I, shell, store, led, opt, still, wipe, home, begin, stage, world, shore, ship, ring, pell, depths, coast, upper, kid, grow, unfold, mendRun, tx, glyph, leaveShore, wide, tale,
@@ -3914,8 +3921,7 @@ function step(dt, rest = false) {
         if (I.device === 'kb' && (i.atk || i.dash)) document.activeElement.click();
       } else if (i.ok || i.enter || i.atk || i.dash || i.tech) shore.next();
       if (panel === 'talk' && (i.pause || i.back)) shore.skip();
-    } else if (panel === 'shask' && i.pause) shore.askBack();
-    else if (!panel && i.swap && !i.wheel && shore.about.useful) shore.about.open();
+    } else if (!panel && i.swap && !i.wheel && shore.about.useful) shore.about.open();
     else if (!panel && i.pause) heldUI.shore();
     i.pause = false;
   }
@@ -3927,11 +3933,6 @@ function step(dt, rest = false) {
     if (panel === 'came' && (i.ok || i.atk || i.dash || i.back || (i.enter && document.activeElement !== $('cm-go'))))
       grow.skip();
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
-    if (i.back || i.pause) pell.shut();
-    if (panel === 'tides' && i.back) depths.back();
-    if (panel === 'upage' && i.back) upper.shut();
-    if (panel === 'pack' && (i.back || i.pause)) coast.back();
-    if (panel === 'road' && i.back) pause();
   }
   // they finish what they were saying, and you have a moment to take it in
   if (mode === 'intro' && !paused && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
@@ -3982,7 +3983,7 @@ function step(dt, rest = false) {
 }
 // stopping it. Anywhere on the way up where nothing has just been decided: what has been is not to be done twice
 const stoppable = () =>
-  !!run && !paused && !run.over && (mode === 'fight' ? !panel : ['road', 'reward', 'doors', 'meet', 'choice', 'minfo'].includes(panel) && !run.kidL && mode !== 'wipe' && mode !== 'wait'); // prettier-ignore
+  !!run && !paused && !run.over && (mode === 'fight' ? !panel : ['road', 'reward', 'doors', 'meet', 'choice', 'minfo'].includes(menu.on ? menu.top.id : panel) && !run.kidL && mode !== 'wipe' && mode !== 'wait'); // prettier-ignore
 function pause() {
   if (!ring.hold()) heldUI.pause();
 }

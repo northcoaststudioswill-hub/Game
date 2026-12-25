@@ -38,33 +38,31 @@ export class Duo {
       touch = this.c.device() === 'touch' && !P.length;
     return { P, touch, L: [...(touch ? [] : [['left', HANDS.left.name], ['right', HANDS.right.name]]), ...P.map((g, i) => [g.index, P.length > 1 ? `Pad ${i + 1}` : 'The pad'])] }; // prettier-ignore
   }
-  setup(B, foot, ui) {
+  setup(B, ui) {
     const { P, touch, L } = this.options(),
       F = this.R.found().blades,
       ids = L.map((q) => q[0]);
     if (touch || L.length < 2) {
-      B.replaceChildren(el('p', 'note', 'This one needs two pairs of hands: a keyboard to share, a keyboard and a pad, or two pads. Plug something in and press a button on it, and it will turn up here.')); // prettier-ignore
-      foot.replaceChildren(el('p', '', ''), ui.btn('btn', 'Look again', () => ui.ring()));
-      return;
+      B.append(el('p', 'lead', 'This one needs two pairs of hands: a keyboard to share, a keyboard and a pad, or two pads. Plug something in and press a button on it, and it will turn up here.')); // prettier-ignore
+      return ui.foot(B, '', ui.go('Look again', () => ui.redo(() => 0)));
     }
     if (!ids.includes(this.with[0])) this.with[0] = P.length > 1 ? P[0].index : 'left';
     if (!ids.includes(this.with[1]) || this.with[1] === this.with[0]) this.with[1] = P.length > 1 ? P[1].index : P.length ? P[0].index : 'right';
-    const duo = el('div', 'duo2');
+    const duo = el('div', 'lasttwo');
     [0, 1].forEach((i) => {
       if (!F.includes(this.blade[i])) this.blade[i] = i ? F[F.length - 1] : F[0];
       const d = el('div');
       d.append(
-        ui.sec(i ? 'The green one, on the right' : 'The purple one, on the left', ui.chips(L.map(([k, n]) => [k, n]), (k) => this.with[i] === k, (k) => {
+        ui.sec(i ? 'The green one, on the right' : 'The purple one, on the left', ui.chips('k' + i, L, (k) => this.with[i] === k, (k) => {
           if (this.with[1 - i] === k) this.with[1 - i] = this.with[i];
           this.with[i] = k;
-        })),
-        ui.sec('With', ui.chips(F.map((k) => [k, BLADES[k].name.replace(/^The /, '')]), (k) => this.blade[i] === k, (k) => (this.blade[i] = k))),
-        el('p', 'note', HANDS[this.with[i]] ? HANDS[this.with[i]].say.join(', ') + '.' : `${LABEL.pad.atk} cuts, ${LABEL.pad.guard} parries, ${LABEL.pad.dash} dashes.`),
+        }), el('p', 'mnote', HANDS[this.with[i]] ? HANDS[this.with[i]].say.join(', ') + '.' : `${LABEL.pad.atk} cuts, ${LABEL.pad.guard} parries, ${LABEL.pad.dash} dashes.`)),
+        ui.sec('With', ui.swords('b' + i, F, (k) => this.blade[i] === k, (k) => (this.blade[i] = k))),
       );
       duo.append(d);
     });
-    B.replaceChildren(duo, el('p', 'note', 'Swords only. Every cut takes a breath before it lands, so watch the arm. Parry, and they are the one off balance. Fill the gold bar and they fall over: cut up close to take a bite.'));
-    foot.replaceChildren(el('p', '', `First to ${FIRST}.`), ui.btn('btn', 'Step in', () => this.c.wipe(() => this.start()), { snd: 'ok' }));
+    B.append(duo, el('p', '', 'Swords only. Every cut takes a breath before it lands, so watch the arm. Parry, and they are the one off balance. Fill the gold bar and they fall over: cut up close to take a bite.'));
+    ui.foot(B, `First to ${FIRST}.`, ui.go('Step in', () => this.c.wipe(() => this.start())));
   } // prettier-ignore
   // ---- during
   start() {

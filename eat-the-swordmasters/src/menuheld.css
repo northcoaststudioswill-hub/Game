@@ -20,8 +20,7 @@ body[data-dev='touch']:is(
     [data-panel='doors'],
     [data-panel='meet'],
     [data-panel='choice'],
-    [data-panel='minfo'],
-    [data-panel='road']
+    [data-panel='minfo']
   ):not([data-place='shore'])
   #held-b {
   display: block;

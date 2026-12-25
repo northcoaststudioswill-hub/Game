@@ -10,6 +10,7 @@
 //   out     f(): it has been closed (not only covered)          back    f() => true if it dealt with back itself
 //   world   true, or f(tab, arg): the clear part shows the game as it is, moved over to where there is room, and nobody has to stand in for anybody
 //   esc     what going back is called on this one, if it is not back
+//   backId  what the button that goes back is called in the page, for whoever looks for it by name
 //   stay    true: there is no going back from it, only on
 //   hold    true: for a third of a second it does not listen, because whoever is there was in the middle of hitting something
 // Buttons in a body: give each a data-k that is its own name. Use word(), row(), tile(), fact(), bar(), btn() here before making anything new.
@@ -188,14 +189,16 @@ export class Menu {
         return b;
       },
       L = I.LABEL[dev],
+      down = key(dev === 'kb' ? 'Esc' : dev === 'pad' ? L.back : '', this.d.esc || (this.stack.length > 1 || this.from ? 'Back' : 'Close'), () => this.back()), // prettier-ignore
       more = (this.more = val(this.d.foot, this.tab, this.top.arg) || []);
     f.replaceChildren(
-      ...(this.d.stay ? [] : [key(dev === 'kb' ? 'Esc' : dev === 'pad' ? L.back : '', this.d.esc || (this.stack.length > 1 || this.from ? 'Back' : 'Close'), () => this.back())]), // prettier-ignore
+      ...(this.d.stay ? [] : [down]),
       ...(dev !== 'touch' && this.tabs().length > 1
         ? [key(dev === 'kb' ? '[ ]' : I.TURN(), 'Turn the page', () => this.turn(1))]
         : []),
       ...more.map(([a, t, fn]) => key(dev === 'touch' ? '' : a === 'tech' ? (dev === 'kb' ? 'T' : L.tech) : dev === 'kb' ? 'R' : L.swap, t, () => (fn(), this.c.A.play('ui')))), // prettier-ignore
     );
+    if (this.d.backId) down.id = this.d.backId;
     this.fdev = dev;
   }
   // whatever is picked decides who is standing there
@@ -364,6 +367,16 @@ export class Menu {
     const b = el('div', 'mrows');
     b.append(...L.filter(Boolean));
     return b;
+  }
+  // a strip cut from the paper: a picture on a colour, a name, and a line or two. For whatever is one of a few and leads somewhere at once. o: col, tag, and what bind takes
+  slab(k, svg, name, lines, f, o = {}) {
+    const b = el('button', 'mslab');
+    if (o.col) b.style.setProperty('--sc', o.col);
+    if (svg) b.append(svg);
+    const t = el('div');
+    t.append(el('b', '', name), ...lines.filter(Boolean).map((s, i) => (s instanceof Node ? s : el(i ? 'span' : 'em', '', s))));
+    b.append(t);
+    return this.bind(b, k, f, o);
   }
   tile(k, name, svg, f, o = {}) {
     const b = el('button', 'mtile');

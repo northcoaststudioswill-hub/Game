@@ -1,0 +1,961 @@
+/* the pages in menulast.js, the coast's map, the ring's and Pell's, and whatever is said over the shore and the fight. All of it is .last something, or has a name of its own */
+.lastask .word {
+  max-width: 100%;
+}
+.lastask {
+  gap: 8px;
+  padding-top: 4px;
+}
+/* what there is to press stays where the thumb is, however much there is above it */
+.laststay.laststay {
+  position: sticky;
+  bottom: -26px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 0 0 -26px -0.4em;
+  padding: 4px 0 18px 0.4em;
+  background: var(--paper);
+}
+.laststay.laststay .word {
+  font-size: clamp(24px, 5vh, 46px);
+}
+/* ---- the water */
+.lasttide {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.82fr) minmax(0, 1fr);
+  gap: 14px clamp(20px, 3vw, 48px);
+  align-items: start;
+}
+.lastrungs {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+}
+.lastrungs button {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.1;
+  padding: 0 18px 1px 0;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.lastrungs i {
+  font:
+    400 19px/1 Dela,
+    Impact;
+  text-align: center;
+}
+.lastrungs .on {
+  background: #6fd6cb;
+}
+.lastrungs .top {
+  background: var(--ink);
+  color: var(--cream);
+}
+.lastrungs .top i {
+  color: var(--gold);
+}
+.lastrungs .no {
+  background: none;
+  color: color-mix(in srgb, var(--ink) 70%, var(--paper));
+}
+.lastrungs button:not(.no):is(:hover, :focus-visible) {
+  background: var(--red);
+  color: var(--cream);
+  outline: 0;
+}
+.lastrungs button:focus-visible {
+  box-shadow: inset 7px 0 0 var(--gold);
+}
+.lastsay {
+  display: grid;
+  gap: 10px;
+  align-self: start;
+  position: sticky;
+  top: 0;
+}
+.lastsay > b {
+  font:
+    400 clamp(24px, 4.4vh, 38px) / 1.06 Dela,
+    Impact;
+  text-wrap: balance;
+}
+#mn-b .lastsay p:not(.mnote) {
+  font-size: 19px;
+  line-height: 1.34;
+}
+.lastsay .mline {
+  gap: 10px 16px;
+  margin: 4px 0;
+}
+/* ---- packing */
+.lastpack {
+  display: grid;
+  gap: 8px;
+}
+#mn-b .lastde {
+  font-size: 17px;
+  min-height: 1.4em;
+}
+.lastpack .mtiles {
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 6px;
+}
+.lastpack .mtile {
+  min-height: 92px;
+  padding: 6px 5px 8px;
+}
+.lastpack .mtile svg {
+  width: 42px;
+  height: 42px;
+}
+/* ---- the coast */
+.lastwater {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.lastwater > div {
+  display: grid;
+}
+.lastwater b {
+  font:
+    400 21px/1.15 Dela,
+    Impact;
+}
+.lastwater span {
+  font-size: 15px;
+  font-weight: 600;
+}
+.lastdial {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lastspots button {
+  position: absolute;
+  left: -30px;
+  top: -30px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+/* ---- the very end */
+.laststrip svg {
+  display: block;
+  width: 100%;
+  max-height: 21vh;
+}
+.laststrip g {
+  opacity: 0.38;
+  transition: opacity 0.3s;
+}
+.laststrip :is(g.on, g.on ~ g.never) {
+  opacity: 1;
+}
+.lastwho {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 7px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.lastwho > b {
+  padding-top: 3px;
+}
+.lastwho > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 16px;
+  padding-top: 3px;
+}
+.lastwho span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.lastwho svg {
+  width: 26px;
+  height: 26px;
+  margin: -3px 0;
+}
+#mn-b .lastsaid {
+  font-size: 17px;
+  line-height: 1.38;
+}
+#mn-b .lastnext {
+  border-left: 7px solid var(--gold);
+  padding: 1px 0 3px 14px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.38;
+}
+@media (max-aspect-ratio: 9/10) {
+  .lasttide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lastsay {
+    order: -1;
+    position: static;
+  }
+  #mn-b .lastsay p:not(.mnote) {
+    font-size: 17px;
+  }
+  .lastwho {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+  }
+  .lastwho > div {
+    padding: 0 0 6px;
+  }
+  .lastspots button {
+    left: -24px;
+    top: -24px;
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-height: 480px) {
+  .lasttide {
+    grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1fr);
+    gap: 8px 18px;
+  }
+  .lastrungs button {
+    font-size: 14.5px;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .lastsay {
+    gap: 5px;
+  }
+  #mn-b .lastsay p:not(.mnote),
+  #mn-b :is(.lastde, .lastsaid, .lastnext) {
+    font-size: 15px;
+  }
+  .laststay.laststay {
+    padding-bottom: 6px;
+  }
+  .laststay.laststay .word {
+    font-size: 23px;
+  }
+  .lastdial {
+    width: 38px;
+    height: 38px;
+  }
+  .lastwater b {
+    font-size: 17px;
+  }
+  .laststrip svg {
+    max-height: 26vh;
+  }
+  .lastspots button {
+    left: -22px;
+    top: -22px;
+    width: 44px;
+    height: 44px;
+  }
+}
+/* ---- the ring, its book, and the long table */
+.lastring {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.lastring section {
+  display: grid;
+  gap: 7px;
+}
+#mn-b .lastring h3 {
+  margin: 0;
+}
+.lastring .setseg button {
+  flex: 0 1 auto;
+}
+#rg .mtiles {
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 5px;
+}
+#rg .mtile {
+  min-height: 88px;
+  padding: 0 0 7px;
+  font-size: 13.5px;
+}
+#rg .mtile svg {
+  width: 100%;
+  height: 50px;
+  padding: 6px 0;
+  background: none;
+}
+#rg .mtile[aria-pressed='true'] svg {
+  background: var(--fc);
+  stroke: var(--ink);
+}
+#rg .laststay .mnote {
+  flex: 1 1 200px;
+  align-self: center;
+  max-width: 34em;
+}
+.lasttris {
+  display: grid;
+  gap: 16px;
+}
+.lasttris .mrow {
+  margin: 0;
+}
+.mks {
+  padding: 0 4px;
+}
+#mn-b .lastmarks p {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 600;
+  min-height: 30px;
+}
+.lasttwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 26px;
+}
+.lasttwo > div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.lastgift {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 10px;
+  align-items: baseline;
+  margin-top: 4px;
+}
+.lastgift i {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 0 9px 1px 6px;
+  background: var(--gold);
+  color: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.lastgift.odd i {
+  background: var(--red);
+  color: var(--cream);
+}
+.lastgift strong {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.lastgift span {
+  grid-column: 1/3;
+}
+#rtc .mslab {
+  min-height: clamp(110px, 21vh, 210px);
+}
+.lastfgt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 6px 0 9px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.lastfgt b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.lastfgt span {
+  font-size: 15px;
+}
+.lastring .setalt {
+  min-height: 44px;
+  padding: 7px 16px 8px 12px;
+  font-size: 15px;
+}
+.lastcode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+}
+.lastcode textarea {
+  grid-row: 1/3;
+  resize: none;
+  width: 100%;
+  min-height: 102px;
+  padding: 10px 12px;
+  font:
+    500 15px/1.35 ui-monospace,
+    Menlo,
+    monospace;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, var(--paper));
+  border: 0;
+  border-bottom: 4px solid var(--ink);
+  border-radius: 0;
+  outline: 0;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: pan-y;
+}
+.lastcode textarea:focus {
+  border-color: var(--red);
+}
+#bk .msg {
+  font-weight: 700;
+}
+#bk .msg.bad {
+  color: #b3142a;
+}
+.lastpics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.lastpics figure {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.lastpics img {
+  display: block;
+  height: 124px;
+  rotate: -1.2deg;
+}
+.lastpics figure:nth-child(2n) img {
+  rotate: 1deg;
+}
+/* ---- a picture being made. The paper is on the left, like all of them, and what is on it is what you do to the picture */
+#ph.panel {
+  --cut: 12.3vh;
+  --paper: var(--cream);
+  padding: 0;
+  background: #8ae3cf radial-gradient(circle, #6fd1bd 1.8px, transparent 2.3px) 0 0/9px 9px;
+}
+#ph .in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: clamp(300px, 34vw, 470px) minmax(0, 1fr);
+  zoom: 1;
+  animation: none;
+}
+#ph .in::before,
+#ph .in::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(300px, 34vw, 470px);
+  background: var(--ink);
+  transform: translateX(16px);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+#ph .in::after {
+  background: #fff;
+  transform: translateX(7px);
+}
+#ph .opts {
+  order: -1;
+  position: relative;
+  z-index: 1;
+  background: var(--paper);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  padding: 20px calc(var(--cut) + 4px) 18px clamp(16px, 2.2vw, 34px);
+  overflow: hidden auto;
+  touch-action: pan-y;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+}
+#ph .opts > * {
+  zoom: var(--ts, 1);
+}
+#ph h2 {
+  font-size: clamp(26px, 4.6vh, 40px);
+}
+#ph h3 {
+  font:
+    400 18px/1.15 Dela,
+    Impact;
+  margin-bottom: 6px;
+}
+#ph .st {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 26px 26px 26px 34px;
+  touch-action: none;
+  cursor: grab;
+}
+#ph .st :is(canvas, img) {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  box-shadow: 9px 9px 0 var(--ink);
+}
+#ph .st img {
+  -webkit-touch-callout: default;
+  user-select: auto;
+  -webkit-user-select: auto;
+  cursor: default;
+  touch-action: auto;
+  object-fit: contain;
+  rotate: -1deg;
+}
+#ph .sw {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+#ph .sw button {
+  height: 46px;
+  padding: 0;
+  display: flex;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+#ph .sw i {
+  flex: 1;
+  height: 100%;
+}
+#ph .sw button:is([aria-pressed='true'], :focus-visible) {
+  background: var(--ink);
+  padding: 5px 9px 5px 5px;
+}
+#ph .sw button:focus-visible {
+  background: var(--red);
+}
+#ph input[type='text'] {
+  font: 700 17px Familjen;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, var(--paper));
+  border: 0;
+  border-bottom: 4px solid var(--ink);
+  border-radius: 0;
+  outline: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#ph input[type='text']:focus {
+  border-color: var(--red);
+}
+#ph .say {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+#ph .mbtn:first-child:not(:hover, :focus-visible, :disabled) {
+  background: var(--gold);
+  color: var(--ink);
+}
+/* ---- being Pell, at home */
+.lastcamp .word {
+  font-size: clamp(24px, 4.7vh, 44px);
+}
+.lastcamp .word small {
+  font-size: 14px;
+}
+#mn-b .lastcamp .new::before {
+  z-index: 1;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+}
+.mrow small {
+  font-size: 14px;
+  font-weight: 700;
+}
+.lastdone b::after {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 15px;
+  margin-left: 10px;
+  border: solid var(--red);
+  border-width: 0 4px 4px 0;
+  rotate: 40deg;
+}
+/* ---- what the sea brought: you and all of it on the sand, and the paper beside you */
+#came.panel.panel {
+  --leaf: 46vw;
+}
+#came > .in.in {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  align-content: start;
+  gap: 14px;
+}
+#came .in > * {
+  zoom: var(--ts, 1);
+}
+#cm-t {
+  font-size: clamp(34px, 6.4vh, 66px);
+  line-height: 1;
+  padding-bottom: 14px;
+  border-bottom: 4px solid var(--ink);
+  margin-right: calc(var(--cut) * -1);
+}
+:is(#cm-l, #cm-r) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+#came .pl {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.38;
+  text-wrap: pretty;
+  animation: pl 0.3s both cubic-bezier(0.2, 1.3, 0.5, 1);
+}
+#came.all .pl {
+  animation: none;
+}
+#came .pl b {
+  display: block;
+  font:
+    400 clamp(20px, 3.2vh, 28px) / 1.12 Dela,
+    Impact;
+  margin: 2px 0 4px;
+}
+#came .pl small {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+#came .pl.say {
+  padding: 0 0 12px;
+  border-bottom: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+#came .pl:is(.met, .want, .find, .best) {
+  padding: 12px 36px 14px 18px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+}
+#came .pl.met {
+  background: var(--ink);
+  color: var(--cream);
+}
+#came .pl.met :is(b, .nu) {
+  color: var(--gold);
+}
+#came .pl.met .nu {
+  margin-top: 8px;
+}
+#came .pl.met .ds {
+  font-size: 15px;
+  font-weight: 500;
+}
+#came .pl.want {
+  background: var(--gold);
+}
+#came .pl.find {
+  background: #8ae3cf;
+}
+#came .pl.best {
+  background: var(--red);
+  color: var(--cream);
+}
+#cm-go {
+  align-self: end;
+  justify-self: start;
+  position: sticky;
+  bottom: 0;
+  min-height: 56px;
+  padding: 6px 40px 10px 20px;
+  font:
+    400 clamp(24px, 4.4vh, 40px) / 1.1 Dela,
+    Impact;
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+  outline: 0;
+}
+#cm-go:is(:hover, :focus-visible) {
+  background: var(--ink);
+}
+#cm-go:focus-visible {
+  box-shadow: inset 0 -6px 0 var(--gold);
+}
+@media (max-aspect-ratio: 9/10) {
+  .lasttwo,
+  .lastfgt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #rtc .mslab {
+    min-height: 0;
+  }
+  /* what is picked stays in sight while you look for another */
+  .lastsay.stay {
+    position: sticky;
+    top: -14px;
+    z-index: 2;
+    margin: -14px 0 0;
+    padding: 12px 0 10px;
+    gap: 6px;
+    background: var(--paper);
+    border-bottom: 3px solid var(--ink);
+  }
+  .lastsay.stay .lastmarks p {
+    font-size: 15px;
+    min-height: 22px;
+  }
+  #ph.panel {
+    --cut: 7vw;
+  }
+  #ph .in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 52vh;
+  }
+  #ph .opts {
+    order: 1;
+    clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+    padding: calc(var(--cut) + 8px) 18px 14px;
+  }
+  #ph .in::before,
+  #ph .in::after {
+    inset: 48vh 0 0;
+    width: auto;
+    transform: translateY(-13px);
+    clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+  }
+  #ph .in::after {
+    transform: translateY(-6px);
+  }
+  #ph .st {
+    margin: 14px 14px 22px;
+  }
+  #ph h2 {
+    font-size: 25px;
+  }
+  #ph .sw {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .lastcamp .word {
+    font-size: clamp(22px, 3.3vh, 32px);
+  }
+  #came.panel.panel {
+    --head: 48vh;
+  }
+  #came > .in.in {
+    gap: 9px;
+  }
+  #cm-t {
+    font-size: 30px;
+    padding-bottom: 8px;
+    margin-right: 0;
+  }
+  :is(#cm-l, #cm-r) {
+    gap: 8px;
+  }
+  #came .pl {
+    font-size: 16px;
+    line-height: 1.32;
+  }
+  #came .pl.say {
+    padding-bottom: 8px;
+  }
+  #came .pl:is(.met, .want, .find, .best) {
+    padding: 8px 28px 10px 14px;
+  }
+  #came .pl b {
+    font-size: 19px;
+  }
+  #cm-go {
+    min-height: 48px;
+    font-size: 23px;
+  }
+}
+@media (max-height: 480px) {
+  .lastring {
+    gap: 9px;
+  }
+  #rg .mtile {
+    min-height: 66px;
+    font-size: 13px;
+  }
+  #rg .mtile svg {
+    height: 32px;
+    padding: 3px 0;
+  }
+  #rtc .mslab {
+    min-height: 0;
+  }
+  .lastgift strong {
+    font-size: 15px;
+  }
+  .lastcamp {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lastcamp .word {
+    font-size: 19px;
+  }
+  .lastcamp .word small {
+    display: none;
+  }
+  .lastcamp .word:first-child {
+    grid-column: 1/3;
+    font-size: 24px;
+  }
+  .lastcamp .word:first-child small {
+    display: block;
+    font-size: 13px;
+  }
+  #ph .opts {
+    padding: 10px calc(var(--cut) + 4px) 10px 14px;
+    gap: 9px;
+  }
+  #ph .st {
+    margin: 10px 12px 14px 26px;
+  }
+  #ph h2 {
+    display: none;
+  }
+  #came.panel.panel {
+    --leaf: 54vw;
+  }
+  #came > .in.in {
+    gap: 6px;
+  }
+  #cm-t {
+    font-size: 24px;
+    padding-bottom: 5px;
+  }
+  :is(#cm-l, #cm-r) {
+    gap: 5px;
+  }
+  #came .pl {
+    font-size: 14.5px;
+    line-height: 1.26;
+  }
+  #came .pl.say {
+    padding-bottom: 5px;
+  }
+  #came .pl:is(.met, .want, .find, .best) {
+    padding: 5px 24px 7px 11px;
+  }
+  #came .pl b {
+    font-size: 16px;
+    margin: 0;
+  }
+  #cm-go {
+    min-height: 44px;
+    font-size: 19px;
+  }
+}
+/* ================================ what is not a page. It is where it was and as big as it was; it is only cut from the same paper */
+/* somebody talking: a scrap of it, torn off square on three sides and cut on the other */
+#talk-b,
+.bub {
+  --tb: var(--cream);
+  background: none;
+  border-color: transparent;
+  isolation: isolate;
+}
+:is(#talk-b, .bub)::before,
+:is(#talk-b, .bub)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -4px -14px -4px -4px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+:is(#talk-b, .bub)::after {
+  inset: 0 -8px 0 0;
+  background: var(--tb);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
+}
+#talk-b.aside {
+  --tb: var(--ink);
+  background: none;
+}
+#talk-b.gift {
+  --tb: var(--gold);
+  background: none;
+}
+#talk-n {
+  padding: 4px 22px 7px 12px;
+  top: -21px;
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+#talk-o button {
+  padding: 9px 24px 10px 14px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+#talk-o button:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 -5px 0 var(--gold);
+}
+/* the names of places and things */
+:is(#sh-t, #sh-s, #sh-gift, #sh-chip p, #sh-chip em, #toast, .tp-n) {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+#sh-t {
+  padding-right: 0.7em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.28em) 100%, 0 100%);
+}
+:is(#sh-s, #sh-gift, #sh-chip p, #sh-chip em) {
+  padding-right: 24px;
+}
+#sh-chip p,
+#sh-chip em {
+  padding-left: 20px;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+#toast {
+  box-shadow: none;
+  padding: 11px 34px 13px 18px;
+  font-weight: 700;
+}
+#tape .tp-n {
+  padding-right: 28px;
+}
+:is(#duo i, #duo u) {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+#duo .dh1 :is(i, u) {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%);
+}
+/* two that have become one: they come in from either side, and what is left is under both */
+#fuse .in > svg {
+  overflow: hidden;
+}
+#fuse svg g:first-child {
+  animation: lasta 0.42s 0.1s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+#fuse svg g:last-child {
+  animation: lastb 0.42s 0.1s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+@keyframes lasta {
+  from {
+    translate: -44px 0;
+  }
+}
+@keyframes lastb {
+  from {
+    translate: 44px 0;
+  }
+}
+body[data-still] #fuse svg g {
+  animation: none;
+}

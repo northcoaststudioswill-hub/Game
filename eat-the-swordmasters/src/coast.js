@@ -6,7 +6,6 @@ import * as R from './road.js';
 import { FOLK, REST, isCoast } from './roaddata.js';
 import * as T from './roadtalk.js';
 import * as Talk from './shoretalk.js';
-import { RoadMap, CSS } from './roadmap.js';
 import { follow } from './roadlands.js';
 import { MASTERS, TECHS, LESSONS, BLADES } from './data.js';
 import { mutation } from './forge.js';
@@ -45,18 +44,6 @@ const LAW = {
   back: 'It is alive. When it groans, it is about to lean',
   deck: 'Everything here goes the way the wind goes',
 };
-const CSS2 =
-  CSS +
-  `
-body[data-panel=road] #hud,body[data-panel=pack] #hud{opacity:0}
-#pack{align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 66%,transparent)}
-#pack .in{width:min(920px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:var(--cream);padding:22px 26px 24px;display:grid;gap:12px;box-shadow:inset 0 0 0 5px var(--cream),inset 0 0 0 8px var(--ink),8px 8px 0 var(--ink)}
-#pack h2{font-size:clamp(28px,4vw,46px)}#pack h3{font:400 18px Dela,Impact}#pack .cs{display:flex;flex-wrap:wrap;gap:8px}
-#pack .cs button{min-height:46px;padding:6px 14px 7px;font-weight:700;font-size:16px;background:#fff;box-shadow:inset 0 0 0 3px var(--ink)}#pack .cs button[aria-pressed=true]{background:var(--gold)}
-#pack .de{font-size:15px;min-height:2.7em}#pack .row{margin-top:4px}
-@media(max-height:480px){#pack{padding:8px 16px}#pack .in{padding:12px 18px;gap:6px}#pack h2{font-size:24px}#pack .cs button{min-height:44px;font-size:14px;padding:4px 10px}#pack .de{min-height:0;font-size:14px}#pack .cs{gap:6px}}
-@media(max-width:760px){#pack{padding:12px}#pack .in{padding:18px 16px}}
-.pick.door.road svg{stroke:#fff4dc}`;
 const envelope = (() => {
   let g, m;
   return (own) => {
@@ -98,14 +85,6 @@ export class Coast {
   constructor(c, x) {
     this.c = c;
     this.x = x;
-    const s = document.createElement('style');
-    s.textContent = CSS2;
-    document.head.append(s);
-    const p = el('section', 'panel');
-    p.id = 'pack';
-    p.innerHTML = '<div class="in"><h2>What are you taking?</h2><div id="pk-l"></div><div class="row"><button class="btn" id="pk-go" data-first>Push off</button><button class="btn alt" id="pk-no">Not yet</button></div></div>'; // prettier-ignore
-    document.body.insertBefore(p, $('maw'));
-    this.map0 = new RoadMap({ path: (k) => x.path(k) });
     this.R = R;
     this.letters = [];
     this.hs = [];
@@ -264,86 +243,37 @@ export class Coast {
       return this.S.speak(T.FIRST.map((t) => ({ w: null, t })), { x: this.S.L.raft[0], z: this.S.L.raft[1], top: () => 2.6, S: 1 }, null); // prettier-ignore
     }
     if (!run) return this.pack();
-    const O = $('sa-o'),
-      opt = (t, d, f, first) => {
-        const b = el('button', 'opt');
-        if (first) b.dataset.first = 1;
-        b.append(el('b', '', t), el('span', '', d));
-        b.onclick = f;
-        return b;
-      },
-      back = () => {
+    const back = () => {
         c.show(null);
         this.x.shore().hold = 0.3;
-      };
-    O.replaceChildren(
-      ...(run.road
-        ? [
-            opt('Carry on', `${this.name(run)}. The sea is where you left it.`, () => (c.show(null), this.x.up('cont')), 1),
-            opt('Start again', 'A different way along, with nothing in you.', () => this.pack()),
-          ]
-        : [opt('Go along instead', 'Your hunt up the stair will be over.', () => this.pack())]),
-      opt('Not yet', 'Stay a while.', back, !run.road),
-    );
-    this.x.shore().askBack = back;
-    c.show('shask');
+      },
+      pack = () => this.pack();
+    c.menu().open('shask', {
+      at: 'raft', back,
+      opts: run.road
+        ? [['Carry on', `${this.name(run)}. The sea is where you left it.`, () => (c.show(null), this.x.up('cont')), 1], ['Start again', 'A different way along, with nothing in you.', pack], ['Not yet', 'Stay a while.', back]]
+        : [['Go along instead', 'Your hunt up the stair will be over.', pack], ['Not yet', 'Stay a while.', back, 1]],
+    }); // prettier-ignore
   }
+  // the page for it is in menulast.js
   pack() {
     const { c } = this,
       led = c.led(),
       arts = R.arts(led),
       les = R.lessons(Talk.homes(this.x.shore().S, led)).filter((k) => k !== 'first');
-    let art = arts[0] || null,
-      lesson = les[0] || null;
-    const L = $('pk-l'),
-      group = (title, list, T0, get, set) => {
-        if (!list.length) return [];
-        const de = el('p', 'de'),
-          row = el('div', 'cs'),
-          tell = () => (de.textContent = T0[get()].desc);
-        list.forEach((k) => {
-          const b = el('button', '', T0[k].name);
-          b.setAttribute('aria-pressed', k === get());
-          b.onclick = () => {
-            set(k);
-            c.A.play('ui');
-            [...row.children].forEach((q) => q.setAttribute('aria-pressed', q === b));
-            tell();
-          };
-          row.append(b);
-        });
-        tell();
-        return [el('h3', '', title), row, de];
-      };
-    L.replaceChildren(
-      el('p', '', `${BLADES[led.blade].name}, because you would not go anywhere without it.${arts.length || les.length ? '' : ' There is nothing else.'}`), // prettier-ignore
-      ...group(
-        'One art, from somebody you ate',
-        arts,
-        TECHS,
-        () => art,
-        (k) => (art = k),
-      ),
-      ...group(
-        'One lesson, from somebody at home',
-        les,
-        LESSONS,
-        () => lesson,
-        (k) => (lesson = k),
-      ),
-    );
-    $('pk-go').onclick = () => {
-      c.A.play('ok');
-      c.show(null);
-      this.pick0 = { art, lesson };
-      this.x.up('road');
-    };
-    this.back = () => {
-      c.show(null);
-      this.x.shore().hold = 0.3;
-    };
-    $('pk-no').onclick = this.back;
-    c.show('pack', '#pk-go');
+    c.menu().open('pack', {
+      arts, les, blade: led.blade, art: arts[0] || null, lesson: les[0] || null,
+      go: (art, lesson) => {
+        c.A.play('ok');
+        c.show(null);
+        this.pick0 = { art, lesson };
+        this.x.up('road');
+      },
+      back: () => {
+        c.show(null);
+        this.x.shore().hold = 0.3;
+      },
+    }); // prettier-ignore
   }
   // a run has been made; make it this kind
   began(run) {
@@ -370,7 +300,7 @@ export class Coast {
     c.A.music('coast', 0);
     c.stage.start('along', { way: 'raft', first: 1, gap: 2 });
     const L = this.L;
-    c.cards([L.n > 1 ? T.OFF[L.n % T.OFF.length] : T.OFF[0], ...(L.n > 1 ? [] : ['There is a map. Somebody has drawn it, and somebody else has corrected it.'])], () => this.map(true)); // prettier-ignore
+    c.cards([L.n > 1 ? T.OFF[L.n % T.OFF.length] : T.OFF[0], ...(L.n > 1 ? [] : ['There is a map. Somebody has drawn it, and somebody else has corrected it.'])], () => this.map()); // prettier-ignore
   }
   // ------------------------------------------------------------ the map
   line() {
@@ -380,7 +310,7 @@ export class Coast {
       n = (J.step * 7 + J.seed) % L.length;
     return L[n];
   }
-  map(first) {
+  map() {
     const { c } = this,
       J = this.J();
     c.cine(null);
@@ -389,37 +319,25 @@ export class Coast {
     c.snap();
     this.x.quiet();
     c.stage.stop();
-    c.show('road');
-    this.map0.draw({
-      R: J,
-      line: this.line(),
-      pick: (id) => this.go(id),
-      wait: () => {
-        c.A.play('dash');
-        R.wait(J);
-        c.snap();
-        this.redraw();
-      },
-    });
-    this.focus();
+    c.menu().open('road'); // menucoast.js
     c.A.music('coast', R.gap(J) < 1.8 ? 1 : 0);
-    if (!first) return;
+  }
+  wait() {
+    this.c.A.play('dash');
+    R.wait(this.J());
+    this.c.snap();
+    this.redraw();
   }
   redraw() {
-    const Q = this.map0.Q;
-    Q.line = this.line();
-    this.map0.draw(Q);
-    this.focus();
+    const m = this.c.menu();
+    m.top.k = null;
+    m.draw(true);
     if (R.gap(this.J()) < 0.6) this.c.A.play('knock');
-  }
-  focus() {
-    const b = this.map0.list.querySelector('[data-first]');
-    if (b && this.c.device() !== 'touch') b.focus({ preventScroll: true });
   }
   go(id) {
     const { c } = this,
       J = this.J();
-    if (this.x.panel() !== 'road') return;
+    if (c.menu().going || !c.menu().on) return;
     const q = R.travel(J, id);
     if (!q) return;
     c.A.play('ok');
@@ -725,7 +643,6 @@ export class Coast {
   draw(dt, clock) {
     const { c } = this,
       { sim, rigs, fx } = c;
-    if (this.x.panel() === 'road') this.map0.update(dt, this.x.still());
     if (sim.A.id) follow(sim.A, sim.T.flood, dt);
     // the ground leans, so the picture does
     const A = sim.A,
