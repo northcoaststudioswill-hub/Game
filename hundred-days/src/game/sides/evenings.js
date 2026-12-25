@@ -127,7 +127,7 @@ export const EVENING_BEATS = [
   stop('knock', 'e_knock3', ['e_knock2'], 'mender', 'Knock, twice', 'The Mender’s', 'Knock at the Mender’s', 'Knock at the Mender’s, on the west side.',
     [['-', '“We’re shut,” says somebody. It’s never been shut. You say that you know. You say it sounds as if next door’s got a cough.']]),
   stop('knock', 'e_knock4', ['e_knock3'], 'home', 'Knock, twice', 'Rookery Row', 'Go home', 'That’s all of them. Go home, to Rookery Row.',
-    [['-', 'There’s only your own left. You knock on that as well. You couldn’t say why. And you’ve got your key out when you hear it.', 'Listen'], ['-', 'Two knocks. It’s on the left, from the inside, low down on the wall.'], { do: 'midnight' }]),
+    [(S) => ['-', `${S.step === 'open' ? 'There’s only your own left, and that’s got eleven people behind it who’d open to anybody. You knock on it as well. It seems only fair.' : 'There’s only your own left. You knock on that as well. You couldn’t say why.'} And you’ve got your key out when you hear it.`, 'Listen'], ['-', 'Two knocks. It’s on the left, from the inside, low down on the wall.'], { do: 'midnight' }]),
 ];
 
 /** The two cities, and what had become of the things in them. */

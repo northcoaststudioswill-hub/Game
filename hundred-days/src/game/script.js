@@ -637,7 +637,7 @@ export const BEATS = [
     ],
   },
   {
-    id: 'satchel', day: 100, main: true, who: 'tamsin', spot: 'home', hours: [6, 18.5], label: 'You’re early', when: (S, C) => !C.c('tamsin').stopped,
+    id: 'satchel', day: 100, main: true, who: 'tamsin', spot: 'home', hours: [6, 18.5], label: 'You’re early', when: (S, C) => !C.c('tamsin').stopped && S.shared !== 'round' /* it’s full */,
     short: 'See what Tamsin wants', goal: 'See what Tamsin wants. They’re outside your door.',
     scene: [
       (S) => ['tamsin', S.tamsin === 'hired' ? 'I’ve done the north side. I’ve done the south side. I did it in the night, so you could have the morning.' : 'I know you said no. I’m not asking. I just thought, today’s today, and somebody ought to sweep your step.', 'What do you want to do with it?'],
