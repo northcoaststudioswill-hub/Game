@@ -15,7 +15,7 @@ export class Hold {
   update(dt) {
     if (this.mine) this._holding(dt); if (this.arm) this._walking(dt); const F = this.folk, G = this.G; if ((this.wait -= dt) > 0) return; this.wait = 1.5; const h = G.hour, P = G.player.pos;
     if (F.rule.who !== 'mend' || !F.may('hold') || F.scene || h < 7 || h > 18.5 || (G.events.isRitualDay(G.day) && h > 11 && h < 13) || G.player.move.high || Math.hypot(P.x, P.z) > 17 || !F.quiet()) return;
-    if (F.met('hold') === 1) { if (this._arm()) this.wait = 30; } else if (this._hold()) this.wait = 30;
+    if (F.met('hold') === 1) { if (this._arm()) this.wait = 75; } else if (this._hold()) this.wait = 75; // (not twice in a morning)
   }
   _who(K, at, r) { const a = K.about(at, r), k = (c) => KEY_OF[c.dna.id]; return ASKS.map((q) => a.find((c) => k(c) === q)).find(Boolean) || a.find((c) => MEMBERS.mend.includes(k(c))) || a.find((c) => ['worker', 'youth', 'merchant'].includes(c.arch)); }
 

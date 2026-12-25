@@ -26,11 +26,11 @@ export class Bell {
     return F.play('bell', function* (R) {
       const K = R.cast, about = K.about(T.pos, 26, (c) => !c.low || c.pos.x > -30), key = (c) => KEY_OF[c.dna.id];
       const caller = CALLERS.map((k) => about.find((c) => key(c) === k)).find(Boolean) || about.find((c) => MEMBERS.share.includes(key(c))) || about.find((c) => c.arch !== 'youth'); if (!caller) return;
-      const others = about.filter((c) => c !== caller).slice(0, 5); if (others.length < 2) return; const short = others.find((c) => ['elder', 'outcast'].includes(c.arch)) || others[G.day % others.length], n = (F.count('bell'), F.met('bell') - 1);
+      const others = about.filter((c) => c !== caller).slice(0, 5); if (others.length < 2) return; const n = (F.count('bell'), F.met('bell') - 1);
       const inn = yawTo(T.pos, V()), call = T.pos.clone().add(V(Math.sin(inn) * 0.1, Math.cos(inn) * 0.1)); K.go(caller, call, T.yaw, { run: 0.6, say: 'about to ask something' }); S._ring(); G.life.manner.glance(T.pos, 20, caller, 3);
       const mid = T.pos.clone().add(V(Math.sin(T.yaw) * 2.6, Math.cos(T.yaw) * 2.6)); others.forEach((c, i) => { const a = T.yaw + Math.PI + (i - (others.length - 1) / 2) * 0.62, p = T.pos.clone().add(V(-Math.sin(a) * 2.9, -Math.cos(a) * 2.9)); K.go(c, p, T.pos, { run: c.arch === 'elder' ? 0 : 0.5, say: 'listening for who’s short' }); }); R.at = mid;
-      yield () => R.t > 9 || (R.t > 2.5 && K.there(caller) && others.filter((c) => K.there(c)).length >= Math.min(3, others.length)); if (!K.has(caller)) return;
-      const crowd = others.filter((c) => K.has(c)); for (const c of crowd) c.eye = { at: caller, t: 4, w: 0.9 }; yield R.say(caller, G.events.isRitualDay(G.day) && n === 0 ? BELL.late : nth(BELL.hush, n), { loud: true });
+      yield () => R.t > 8 || (R.t > 2.5 && K.there(caller) && others.filter((c) => K.there(c)).length >= Math.min(3, others.length)); if (!K.has(caller)) return;
+      const crowd = others.filter((c) => K.has(c)); if (!crowd.length) return; const short = crowd.find((c) => ['elder', 'outcast'].includes(c.arch)) || crowd[G.day % crowd.length]; for (const c of crowd) c.eye = { at: caller, t: 4, w: 0.9 }; yield R.say(caller, G.events.isRitualDay(G.day) && n === 0 ? BELL.late : nth(BELL.hush, n), { loud: true });
       // nobody says anything. One of them is very interested in the ground
       let took = null; for (const c of crowd) { K.over(c, c === short ? 'holdKey' : 'behind'); const q = c.pos.clone(); q.x += Math.sin(c.body.yaw) * 1.1; q.z += Math.cos(c.body.yaw) * 1.1; c.eye = { at: c === short ? q : [G.player, caller][c.dna.seed % 2], t: 11, w: 0.9 }; }
       const P = G.player, low = P.energy < P.cap(G.reserveNow()) * 0.62, name = short.trust || G.loop.knowsName?.(short) ? C.first(short) : 'they';
