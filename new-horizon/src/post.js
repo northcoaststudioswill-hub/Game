@@ -247,6 +247,20 @@
     var px = 0; if (on) [rtScene, rtAO, rtAO2, rtA, rtB, rtC, rtD, rtR, rtS, rtD1, rtD2].forEach(function (r) { if (r.width > 4) px += r.width * r.height; });
     return { on: !!on, quality: P.quality, passes: on ? lastPass : 0, scale: +P.scaleNow.toFixed(2), msaa: on ? P.sceneSamples : 0, float: on ? !!P.sceneHdr : false, targets: list, targetPx: px };
   };
+  // Build the shaders these objects will need, for the same target and the same lights they will be drawn with, without drawing them.
+  // The driver finishes the work on its own threads; asking for a few a frame costs next to nothing, while meeting them all at once in
+  // the middle of play stops the picture.
+  P.prepare = function (renderer, scene, camera, objs) {
+    var was = renderer.getRenderTarget(), px = Object.create(scene); px.traverse = function (cb) { objs.forEach(cb); };
+    try { if (P.enabled) { if (!P.ready) init(renderer); makeScene(renderer); renderer.setRenderTarget(rtScene); } else renderer.setRenderTarget(null); renderer.compile(px, camera); } catch (e) { return false; } finally { renderer.setRenderTarget(was); }
+    return true;
+  };
+  // the last pass has a version for each set of effects that is on: under water there are no reflections, and the focus comes and goes
+  P.prepareLast = function (renderer) {
+    var L = P.lastComp; if (!P.enabled || !L) return false; var was = quad.material;
+    [0, 1, 2, 3].forEach(function (v) { quad.material = comp((L[0] ? 'FXAA ' : '') + (P.paint > 0.01 ? 'PAINT ' : '') + (L[1] ? 'AO ' : '') + (P.ssr.on && P.quality >= 3 && (v & 1) ? 'SSR ' : '') + (v & 2 ? 'DOF ' : '') + (L[2] ? 'BLOOM ' : '') + (L[2] && P.raysScale !== 0 ? 'RAYS ' : '') + (L[3] ? 'STREAK ' : '') + (P.grain > 0 ? 'GRAIN ' : '') + (P.debug ? 'DEBUG' : '')); var t = renderer.getRenderTarget(); renderer.setRenderTarget(null); renderer.compile(quadScene, quadCam); renderer.setRenderTarget(t); });
+    quad.material = was; return true;
+  };
   P.render = function (renderer, scene, camera) {
     if (!P.enabled) { renderer.render(scene, camera); return; }
     var aoOn = !!(P.ao && P.ao.on && P.ao.strength > 0), dofOn = !!(P.dof && P.dof.on && P.dof.amount > 0.01), bloomOn = P.bloom !== false && P.strength > 0, streakOn = bloomOn && P.streak > 0, raysOn = false;
@@ -280,6 +294,7 @@
     }
     if (dofOn) blurHV(renderer, rtD1, rtD2, 1.1, 1.1);
     var fx = P.fxaa !== false && !P.sceneSamples;
+    P.lastComp = [fx, aoOn, bloomOn, streakOn, dofOn];
     var cm = comp((fx ? 'FXAA ' : '') + (P.paint > 0.01 ? 'PAINT ' : '') + (aoOn ? 'AO ' : '') + (ssrOn ? 'SSR ' : '') + (dofOn ? 'DOF ' : '') + (bloomOn ? 'BLOOM ' : '') + (bloomOn && P.raysScale !== 0 ? 'RAYS ' : '') + (streakOn ? 'STREAK ' : '') + (P.grain > 0 ? 'GRAIN ' : '') + (P.debug ? 'DEBUG' : ''));
     C.tex.value = rtScene.texture; C.glow.value = rtA.texture; C.glow2.value = rtC.texture; C.rays.value = rtR.texture; C.streak.value = rtS.texture; C.ao.value = rtAO.texture; C.refl.value = rtF.texture; C.dofT.value = rtD1.texture; C.tDepth.value = D;
     C.texel.value.set(1 / sw, 1 / sh); C.k.value = P.strength; C.aoK.value = aoOn ? P.ao.strength : 0; C.raysK.value = rk; C.streakK.value = P.streak; C.dofK.value = dofOn ? P.dof.amount : 0; C.focus.value = P.dof.focus; C.range.value = P.dof.range;

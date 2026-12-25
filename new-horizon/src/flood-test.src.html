@@ -1438,7 +1438,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var a = D.dress.dust.geometry.attributes.position; for (var i = 0; i < a.count; i++) { var y = a.getY(i) + dt * 0.05; if (y > D.H) y = 0; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * 0.5 + i) * dt * 0.04); } a.needsUpdate = true;
   }
   ORDER.forEach(function (k) { var D = DECKS[k]; if (D.open) return; D.emerg = [24, 66].map(function (x) { var l = new THREE.PointLight(0xFF2A1A, 0, 14, 1.4); l.position.set(x, D.H - 0.3, 10); D.group.add(l); var b = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0x401010 })); b.position.copy(l.position); D.group.add(b); l.userData.bulb = b; return l; }); });
-  var TORCH = new THREE.SpotLight(0xFFF2D8, 0, 18, 0.5, 0.95, 1.2); var TORCH_T = new THREE.Object3D();
+  var TORCH = new THREE.SpotLight(0xFFF2D8, 0, 18, 0.5, 0.95, 1.2); var TORCH_T = new THREE.Object3D(); TORCH.target = TORCH_T; scene.add(TORCH); scene.add(TORCH_T);
+  // The flashlight belongs to the scene from the first frame and follows his hand. While it was hung on his body it came and went with
+  // him, and every coming and going changed how many lights there are, which rebuilds every shader in the ship: the picture stood still
+  // the moment the power died. THE NUMBER OF LIGHTS NEVER CHANGES IN PLAY: anything new that shines goes through the pool (poolTick).
+  function torchPose() { var f = G.ezra.m.fig, on = true, o = f; while (o) { if (!o.visible) on = false; o = o.parent; } if (!on || G.cap) TORCH.intensity = 0; f.updateWorldMatrix(true, false); TORCH.position.set(0.15, 1.1, 0.2).applyMatrix4(f.matrixWorld); TORCH_T.position.set(0, 0.6, 4).applyMatrix4(f.matrixWorld); }
   function powerTick(dk, t) {
     deckheadTick(dk);
     var D = DECKS[dk]; if (D.open || !D.emerg) return;
@@ -1448,7 +1452,6 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (D.powerOut) D.lamps.forEach(function (L) { L.l.intensity = Math.random() < 0.02 ? 0.4 : 0.05; });
   }
   function torchTick() {
-    var E = G.ezra; if (TORCH.parent !== E.m.fig) { E.m.fig.add(TORCH); E.m.fig.add(TORCH_T); TORCH.position.set(0.15, 1.1, 0.2); TORCH_T.position.set(0, 0.6, 4); TORCH.target = TORCH_T; }
     if (G.torchOn) { var was = G.battery; G.battery = Math.max(0, G.battery - (1 / 60) / 140); if (was > 0.25 && G.battery <= 0.25) think('The flashlight\'s going yellow. Batteries. Crew lockers have batteries.', true); if (was > 0 && G.battery <= 0) think('And the flashlight\'s dead. Great. Great.', true); }
     var bk = G.battery, fl = bk < 0.25 ? (Math.random() < 0.15 ? 0.1 : 0.55 + bk) : 1;
     TORCH.intensity = G.torchOn && bk > 0 ? 1.55 * fl * (0.4 + 0.6 * Math.min(1, bk * 3)) : 0; TORCH.color.setRGB(1, 0.92 - (1 - bk) * 0.2, 0.82 - (1 - bk) * 0.4);
@@ -1869,6 +1872,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var G = null, flowT = 0;
   function attach(e) { DECKS[e.deck].group.add(e.m.root); }
   function newGame() {
+    try { nightLeave(); } catch (e) {}
     ezReset();
     NOOR_NOTES.forEach(function (nt) { if (nt.g.parent) nt.g.parent.remove(nt.g); }); NOOR_NOTES = []; if (FURN.hch) { FURN.hch.visible = true; FURN.hch.position.y = DECKS.B.H - 0.55; FURN.hch.rotation.set(0, 0, 0); }
     if (FURN.dome) { FURN.dome.visible = true; } GLASS.pts.visible = false; RUNG.debris.forEach(function (d) { if (d.g.parent) d.g.parent.remove(d.g); }); RUNG.debris = [];
@@ -6342,7 +6346,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var BLAST_FIRES = [], WALL_HOLES = [];
   function blastFire(dk, x, z) {
     var D = DECKS[dk], g = new THREE.Group(), fl = []; for (var i = 0; i < 7; i++) { var c = new THREE.Mesh(new THREE.ConeGeometry(0.18 + Math.random() * 0.18, 0.7 + Math.random() * 0.7, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xFF8A2A : 0xFFC04A, transparent: true, opacity: 0.85, depthWrite: false })); c.position.set((Math.random() - 0.5) * 1.6, 0.4, (Math.random() - 0.5) * 1.6); g.add(c); fl.push(c); }
-    var light = new THREE.PointLight(0xFF7A2A, 2.2, 7, 2); light.position.y = 0.9; g.add(light);
+    var light = new THREE.PointLight(0xFF7A2A, 2.2, 7, 2); light.position.y = 0.9; light.visible = false; /* lit through the pool */ g.add(light);
     g.position.set(x, 0, z); D.group.add(g); var tag = 95 + BLAST_FIRES.length, c0 = blockRect(dk, x - 0.9, z - 0.9, x + 0.9, z + 0.9, tag);
     BLAST_FIRES.push({ dk: dk, x: x, z: z, g: g, fl: fl, light: light, t: 0, life: 70 + Math.random() * 40, tag: tag }); recomputeFlows();
   }
@@ -6758,7 +6762,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     PILES.forEach(function (p) { for (var k = 0; k < 5; k++) { var px = p[0] + Math.random() * (p[2] - p[0]), pz = p[1] + Math.random() * (p[3] - p[1]), b = box(g, px - 0.3, pz - 0.25, px + 0.3, pz + 0.25, Math.random() * p[4] * 0.6, 0.3 + Math.random() * 0.4, [0x5A3A22, 0x7A2228, 0xEDE6D6, 0x3A2A1A][k % 4], true); b.rotation.set((Math.random() - 0.5) * 0.8, Math.random() * 3, (Math.random() - 0.5) * 0.8); } });
     // two chandeliers lying where they fell, still flickering
     var lamps = [[6.5, 6.2], [12, 8.4]].map(function (p, i) { var cg = new THREE.Group(), cr = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 6, 24), gilt); cg.add(cr); for (var k = 0; k < 18; k++) { var a2 = k / 18 * 6.28, dr = new THREE.Mesh(new THREE.OctahedronGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0xFFF2D8 })); dr.position.set(Math.cos(a2) * 0.7, Math.sin(a2) * 0.7, -0.15); cg.add(dr); } cg.position.set(p[0], 0.35, p[1]); cg.rotation.set(1.2, i * 1.4, 0.3); g.add(cg); var L = new THREE.PointLight(0xFFC27A, 1.4, 9, 1.6); L.position.set(p[0], 0.8, p[1]); g.add(L); return L; });
-    var glow = new THREE.PointLight(0x3AB0C0, 1.6, 12, 1.4); glow.position.set(cx, 0.6, cz); g.add(glow);
+    var glow = new THREE.PointLight(0x3AB0C0, 1.6, 12, 1.4); glow.position.set(cx, 0.6, cz); glow.visible = false; g.add(glow);
     // wall sconces, upside down now, a few still burning
     var bulbM = new THREE.MeshBasicMaterial({ color: 0xFFD8A0 }), deadM = new THREE.MeshLambertMaterial({ color: 0x3A3020 }), sconces = [];
     [[0.06, 3, Math.PI / 2], [0.06, 11, Math.PI / 2], [W / 2 - 4, 0.06, 0], [W / 2 + 4, 0.06, 0], [W / 2 - 4, Dz - 0.06, Math.PI], [W / 2 + 4, Dz - 0.06, Math.PI]].forEach(function (sc, i) { var sg = new THREE.Group(); box(sg, -0.12, 0, 0.12, 0.25, -0.06, 0.12, 0xB08A44); var sh2 = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 10, 1, true), new THREE.MeshLambertMaterial({ color: 0xF2E2C0, side: THREE.DoubleSide, emissive: 0x6A4A20 })); sh2.position.set(0, -0.2, 0.25); sg.add(sh2); var bl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), i % 3 === 2 ? deadM : bulbM); bl.position.set(0, -0.14, 0.25); sg.add(bl); sg.position.set(sc[0], 2.0, sc[1]); sg.rotation.y = sc[2]; g.add(sg); sconces.push(bl); });
@@ -6772,9 +6776,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var boil = new THREE.Mesh(new THREE.RingGeometry(0.3, R * 0.9, 32, 2), new THREE.MeshBasicMaterial({ color: 0xDDEEEE, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide })); boil.rotation.x = -Math.PI / 2; g.add(boil);
     // the way out: the main doors, upside down, the sill 4.6 m up the forward wall
     var SILL = 4.6; box(g, W - 0.05, 5.6, W + 0.4, 8.4, SILL, 2.4, 0x0A0A0C); box(g, W - 0.2, 5.4, W - 0.05, 5.6, SILL, 2.4, 0xB08A44); box(g, W - 0.2, 8.4, W - 0.05, 8.6, SILL, 2.4, 0xB08A44); box(g, W - 0.25, 5.4, W, 8.6, SILL - 0.12, 0.12, 0xB08A44);
-    var exitL = new THREE.PointLight(0xFF3A2A, 1.2, 6, 1.5); exitL.position.set(W - 0.6, SILL + 1.2, 7); g.add(exitL);
+    var exitL = new THREE.PointLight(0xFF3A2A, 1.2, 6, 1.5); exitL.position.set(W - 0.6, SILL + 1.2, 7); exitL.visible = false; g.add(exitL);
     var mark = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28), new THREE.MeshBasicMaterial({ color: 0xD8A64B, transparent: true, opacity: 0.8, depthWrite: false })); mark.rotation.x = -Math.PI / 2; mark.position.set(W - 0.8, 0.03, 7); g.add(mark);
-    return { g: g, W: W, Dz: Dz, H: H, cx: cx, cz: cz, R: R, SILL: SILL, sea: sea, floats: floats, boil: boil, sconces: sconces, tables: tables, COLS: COLS, PILES: PILES, lamps: lamps, glow: glow, mark: mark };
+    return { g: g, exitL: exitL, W: W, Dz: Dz, H: H, cx: cx, cz: cz, R: R, SILL: SILL, sea: sea, floats: floats, boil: boil, sconces: sconces, tables: tables, COLS: COLS, PILES: PILES, lamps: lamps, glow: glow, mark: mark };
   })();
   function capReset() { CAP.g.visible = false; CAP.tables.forEach(function (tb) { tb.g.position.set(tb.x, CAP.H, tb.z); tb.g.rotation.set(0, 0, 0); tb.fall = 0; }); }
   function capCollide(e) {
@@ -8016,9 +8020,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function poolOn() { return NH_GFX.tier <= 1; }
   function poolApply() { var on = poolOn(); FINE.forEach(function (m) { if (m) m.visible = NH_GFX.tier > 0; }); document.body.classList.toggle('lowgfx', on); DECK_LIGHTS.forEach(function (l) { l.visible = false; }); LPOOL.forEach(function (l, i) { l.visible = i < lightCap(); l.intensity = 0; }); if (typeof lcApply === 'function' && LC) lcApply(); }
   function poolTick() {
-    if (!G || (poolOn() && (G.climb || G.cap))) return; var D = DECKS[G.ezra.deck]; if (!D) return;
+    if (!G || (poolOn() && G.climb)) return; var D = DECKS[G.ezra.deck]; if (!D) return;
     G.ezra.m.root.getWorldPosition(lpE); var here = false;
-    var cand = poolCand(D).filter(function (l) { return l.intensity > 0.02; });
+    var cand = (G.cap ? [CAP.glow, CAP.exitL] : poolCand(D).concat(BLAST_FIRES.filter(function (F) { return DECKS[F.dk].group.visible; }).map(function (F) { return F.light; }))).filter(function (l) { return l.intensity > 0.02; });
     cand.forEach(function (l) { l.getWorldPosition(lpV); l.userData.pd = lpV.distanceToSquared(lpE); l.userData.wp = l.userData.wp || new THREE.Vector3(); l.userData.wp.copy(lpV);
       // a lamp in another room is behind a wall: the lamps he can see come first
       var rm = l.userData.rm, E = G.ezra, inr = rm && l.parent === D.group && E.x > rm[0] - 0.2 && E.x < rm[2] + 0.2 && E.z > rm[1] - 0.2 && E.z < rm[3] + 0.2; l.userData.inr = !!inr; if (inr) here = true; });
@@ -10332,9 +10336,29 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     WARM.done.push(dk); return performance.now() - t0;
   }
+  // Coming straight from the opening there is no title screen to do this behind, and people, props and other tiers bring shaders of their
+  // own: so everything there is to draw goes on a list, one of each kind, and a few are built each frame, for about four milliseconds
+  // Last night's people, props and papers go with last night: what they had on the graphics card is given back once the new night stands
+  // and nothing in it uses the same thing (each restart used to leave some eighty shapes and fifty pictures behind). Letting go of
+  // something that is wanted after all only means it is sent again. Materials are kept: they hold the shaders.
+  var OLDN = { set: null, wait: 0, freed: 0 };
+  function nightHeld() { var H = new Set(); scene.traverse(function (o) { if (o.geometry) H.add(o.geometry); if (o.material) [].concat(o.material).forEach(function (m) { if (m) for (var i = 0; i < PREP_MAPS.length; i++) { var t = m[PREP_MAPS[i]]; if (t && !t.isRenderTargetTexture) H.add(t); } }); if (o.isInstancedMesh) H.add(o); if (o.isSkinnedMesh && o.skeleton) H.add(o.skeleton); /* (a skeleton keeps its bones in a picture of its own) */ }); return H; }
+  function nightLeave() { if (G && G.ezra) { var H = nightHeld(); if (OLDN.set) OLDN.set.forEach(function (x) { H.add(x); }); OLDN.set = H; OLDN.wait = 90; } }
+  function nightSweep() { if (!OLDN.set || --OLDN.wait > 0) return; var now = nightHeld(), n = 0; OLDN.set.forEach(function (x) { if (!now.has(x) && x.dispose) { x.dispose(); n++; } }); OLDN.set = null; OLDN.freed = n; }
+  var PREP_MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'bumpMap', 'specularMap'];
+  function prepList() {
+    var seen = {}, L = [], tex = {}; WARM.tex = []; scene.traverse(function (o) { if (!o.material || !o.geometry) return; [].concat(o.material).forEach(function (m) { if (!m || !m.isMaterial) return; var a = o.geometry.attributes, k = [m.uuid, o.isInstancedMesh ? 1 : 0, o.instanceColor ? 1 : 0, o.isSkinnedMesh ? 1 : 0, o.receiveShadow ? 1 : 0, a.color ? a.color.itemSize : 0, a.uv ? 1 : 0].join('|'); if (seen[k]) return; seen[k] = 1; L.push(o); PREP_MAPS.forEach(function (n) { var t = m[n]; if (t && t.isTexture && !t.isRenderTargetTexture && !tex[t.uuid] && t.image) { tex[t.uuid] = 1; WARM.tex.push(t); } }); }); });
+    WARM.prep = L; WARM.prepN = L.length; WARM.last = 1;
+  }
+  function prepTick() { var t0 = performance.now(), n = 0; if (WARM.last && NH_POST.lastComp) { WARM.last = 0; NH_POST.prepareLast(renderer); return; }
+    while (WARM.tex.length && performance.now() - t0 < 3) { try { renderer.initTexture(WARM.tex.shift()); } catch (e) {} } if (WARM.tex.length) return; // pictures first: each is sent to the card once, a few a frame
+    while (WARM.prep.length && performance.now() - t0 < 4) { if (!NH_POST.prepare(renderer, scene, camera, WARM.prep.splice(0, 3))) { WARM.prep = null; return; } n++; } if (!WARM.prep.length) WARM.prep = null; }
+  function prepSoon() { if (warmAllowed()) prepList(); }
   // called every frame just before the real draw (the warm-up picture is drawn over before anyone sees it)
   function warmTick(now) {
-    if (!G || G.running || !G.ezra) return;
+    if (!G || !G.ezra) return; var av = window.NH_AVATARS ? Object.keys(window.NH_AVATARS).length : 0;
+    if (WARM.gRef !== G || WARM.tier !== NH_GFX.tier || WARM.av !== av) { WARM.gRef = G; WARM.tier = NH_GFX.tier; WARM.av = av; prepSoon(); } // a new night, another tier, the crowd's bodies in: there may be shaders nobody has asked for yet
+    nightSweep(); if (WARM.prep) prepTick(); if (G.running) return;
     if (!WARM.q) { WARM.q = warmAllowed() ? ORDER.filter(function (k) { return k !== G.ezra.deck; }).sort(function (a, b) { return Math.abs(ORDER.indexOf(a) - ORDER.indexOf(G.ezra.deck)) - Math.abs(ORDER.indexOf(b) - ORDER.indexOf(G.ezra.deck)); }) : []; WARM.next = now + 500; return; }
     if (!WARM.q.length || now < WARM.next) return; warmDeck(WARM.q.shift()); WARM.next = performance.now() + 300;
   }
@@ -10381,6 +10405,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     GOV.sum += ms; GOV.n++; if (GOV.sum >= 1000 && GOV.n >= 4) { var fps = GOV.n * 1000 / GOV.sum; GOV.sum = GOV.n = 0; govWindow(fps); }
     return true;
   }
+  window.__prep = { list: prepList, all: function () { prepList(); var n = WARM.prepN, t0 = performance.now(); while (WARM.prep) prepTick(); return { objects: n, ms: Math.round(performance.now() - t0), programs: renderer.info.programs.length }; }, left: function () { return WARM.prep ? WARM.prep.length : 0; }, freed: function () { return OLDN.freed; } };
   window.__gov = { state: function () { return { on: GOV.on, test: GOV.test, tier: NH_GFX.tier, choice: NH_GFX.choice, trim: GOV.trim, pr: GOV.pr, pixelRatio: renderer.getPixelRatio(), post: GOV.post, fx: GOV.fx, animK: GOV.animK, fps: GOV.fps, upNeed: GOV.upNeed, locked: GOV.locked, why: GOV.why, log: GOV.log.slice(), lod: { synced: COST.synced, held: COST.held, gated: COST.gated } }; },
     // tests: take the governor over and feed it whole windows (fps values); nothing is read from the clock or saved
     test: function (on) { GOV.test = !!on; GOV.trim = 0; GOV.locked = false; GOV.fps0 = 0; GOV.upNeed = 5; GOV.sinceUp = 99; GOV.cool = 0; GOV.lowN = GOV.veryLowN = GOV.highN = 0; GOV.log = []; govLoad(); govPost(); NH_GFX.apply(NH_GFX.tier); return GOV.on; },
@@ -13965,7 +13990,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     PF('misc'); underTick(subm, dt); lookTick(subm, dt); PF('look');
     var desat = Math.max(0, Math.min(1, Math.max(0.6 - G.breath, 0) * 1.6 + Math.max(0, 0.4 - (G.warm == null ? 1 : G.warm)) * 1.2));
     var fk = (desat * 20 | 0); if (fk !== G.fk) { G.fk = fk; canvas.style.filter = G.bk && NH_GFX.tier >= 2 ? 'blur(' + (G.bk / 4).toFixed(2) + 'px)' : ''; } G.desat = desat;
-    perfTick(now); poolTick(); lcTick(dt); SEA_T.value = now / 1000 * 1.6;
+    torchPose(); perfTick(now); poolTick(); lcTick(dt); SEA_T.value = now / 1000 * 1.6;
     // close moments pull focus: a hug, someone pinned in front of you, reading a clue, someone going down beside you
     var close = G.running && (G.hugT > 0 || $('hold').hidden === false || (G.toastT > 2.5 && G.toast && /journal|Crew locker/.test(G.toast.name || '')) || G.ents.some(function (e) { return e.m.rd && e.deck === G.ezra.deck && dist(e, G.ezra) < 4; }));
     document.body.classList.toggle('close', (!!close || !!G.cine) && !OPTS.lessMotion);
