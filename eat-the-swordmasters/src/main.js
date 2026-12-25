@@ -2579,7 +2579,7 @@ const lard = larderOf(
     carry,
   }),
 );
-const padUI = new PadUI(menu, { A, opt, ring, held: heldUI, mode: () => mode, panel: () => panel, stoppable: () => stoppable(), pause: () => pause(), banner: (...a) => banner(...a) }); // prettier-ignore
+const padUI = new PadUI(menu, { A, opt, ring, held: heldUI, mode: () => mode, panel: () => panel, stoppable: () => stoppable(), pause: () => pause() }); // prettier-ignore
 const sets = new Sets(menu, {
   opt, A, I, led, ring, show, later, still, glyph, ship, store,
   setLed: (p) => setLed(p),

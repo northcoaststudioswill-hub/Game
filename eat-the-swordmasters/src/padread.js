@@ -56,11 +56,12 @@ class Stick {
     else if (now - this.t > 2500 && hypot(x, y) < 0.34) ((this.cx = this.sx), (this.cy = this.sy));
     const dx = x - this.cx,
       dy = y - this.cy,
-      l = hypot(dx, dy),
+      d = hypot(dx, dy),
+      l = d && d / max(0.5, 1 - (this.cx * dx + this.cy * dy) / d), // there is less room to go on the side it leans to
       m = min(l, hypot(x, y)) <= F.dead ? 0 : min(1, (l - F.dead) / (F.full - F.dead));
     this.m = m;
-    this.ox = m && (dx / l) * m;
-    this.oy = m && (dy / l) * m;
+    this.ox = m && (dx / d) * m;
+    this.oy = m && (dy / d) * m;
     // has it been pushed, just now? Not: is it over to one side
     const was = this.live;
     if (m < 0.15) ((this.armed = 1), (this.live = 0));

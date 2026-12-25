@@ -561,8 +561,7 @@ export function touchState(dash, art, eat) {
 }
 // ---- pads. peek() reads them every time the screen is drawn, whether or not the game works that frame out (main.js, frame), and keeps count of what was
 // pressed. poll() takes what has been counted since it last asked. So a press is never lost to a page that was resting, and never happens twice
-let peeked = 0,
-  pupil = null, // somebody is showing us what is where (Teach in padread.js)
+let pupil = null, // somebody is showing us what is where (Teach in padread.js)
   hush = 0, // whatever is being pushed has to come back to the middle before it moves anything
   held = [],
   padGuard = false,
@@ -604,7 +603,6 @@ export const teaching = (f) => (pupil = f);
 export const settle = () => (hush = 1);
 // true if anything has just been touched
 export function peek() {
-  peeked = 1;
   const now = performance.now(),
     L = padsOf();
   let any = false;
@@ -677,8 +675,7 @@ export function poll(toWorld) {
     z = (isDown('down') || down.has('ArrowDown') ? 1 : 0) - (isDown('up') || down.has('ArrowUp') ? 1 : 0);
   inp.aim = null;
   if (device === 'kb' && mouse && performance.now() - mouseT < 4000) inp.aim = toWorld(mouse[0], mouse[1]);
-  if (!peeked) peek();
-  peeked = 0;
+  peek();
   const P = readPads();
   inp.turn = 0;
   if (!P && device === 'pad') padGuard = hold.guard = false;

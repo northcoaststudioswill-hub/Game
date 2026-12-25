@@ -273,13 +273,14 @@ export class Options {
           : second && !c.I.binds[d][a].includes(r.c)
             ? `${n(r.c)} is not ${name} any more.`
             : `${n(r.c)} is ${name} now.`;
-      if (m.on && m.d.id === 'options') m.draw();
+      if (m.on && m.d.id === 'options') (m.draw(), see(document.activeElement));
       O.say(this.msg);
     }, second); // prettier-ignore
     const b = $('mn-b').querySelector(at);
     b.classList.add('ask');
     b.lastChild.replaceChildren(el('kbd', '', d === 'kb' ? 'Press a key' : 'Press a button'));
     this.said(d === 'kb' ? 'Press the key or the mouse button you would like. Escape leaves it as it is.' : `${second ? 'Press a second one for it. The one it has already comes off again.' : 'Press the button you would like.'} Do nothing, and it stays as it is.`); // prettier-ignore
+    see(b);
   }
   // on glass there is nothing to press but what is there, so two of them change places
   swap(i) {
@@ -395,6 +396,8 @@ export class Options {
     this.c.gone();
   }
 }
+// what is said above it may be longer or shorter than it was
+const see = (e) => e.scrollIntoView({ block: 'nearest' });
 const WORD = { atk: 'Cut', guard: 'Parry', dash: 'Dash', tech: 'Art' },
   SEATNAME = ['The biggest, in the corner', 'Beside it', 'Above that one', 'At the top'],
   HOW = {

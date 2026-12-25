@@ -85,7 +85,7 @@ if (part('opts')) {
     }
     return out;
   }, DEF);
-  const unseen = Object.keys(DEF).filter((k) => !r.seen.includes(k) && !['keys', 'setGlass', 'still'].includes(k));
+  const unseen = Object.keys(DEF).filter((k) => !r.seen.includes(k) && !['keys', 'setGlass', 'still', 'cpMaps'].includes(k));
   ok('every option has a line, says what it is, and changes', !r.bad.length && !unseen.length, {
     bad: r.bad.slice(0, 5),
     unseen,

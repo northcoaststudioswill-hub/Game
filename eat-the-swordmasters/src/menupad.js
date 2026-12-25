@@ -21,7 +21,9 @@ export function padIs() {
     a ? 'It can shake.' : 'It cannot shake.',
     n ? `${n > 1 ? `There are ${n} more` : 'There is another'}: touch ${n > 1 ? 'one' : 'it'} and it is that one instead.` : '',
     sure(r.g, O.maps()) ? '' : 'It does not say where its buttons are. If the picture is wrong, show it.',
-  ].join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 // on the Controls page. q: Options. Returns what goes above the list of buttons and what goes below it
 export function padPage(q) {
@@ -74,6 +76,8 @@ export function look(q, k) {
   if (!art || q.dev !== 'pad' || q.cpSeen === id) return;
   q.cpSeen = id;
   art.replaceChildren(q.drawn(w || null));
+  // no room for both of them: as much of the picture as there is, under the one you are on
+  if (w && innerHeight < 481) document.querySelector(`[data-k="${k}"]`).scrollIntoView({ block: 'start' });
   const now = w || wayOf(I.binds.pad, q.o);
   $('cp-why').textContent = now ? now.say : 'Your own. Any of these would take its place.';
 }
@@ -82,10 +86,14 @@ export function tick(q) {
     e = $('cp-is');
   if (e && e.textContent !== s) e.textContent = s;
   live(document.querySelector('.setpad'), I.padNow(), I.feel);
+  // whatever is picked is not to be behind the picture, which stays where it is when there is the height for it
+  const a = document.querySelector('.cpart'),
+    h = a && innerHeight > 480 ? a.getBoundingClientRect().height / (a.parentNode.currentCSSZoom || 1) : 0;
+  if (Math.abs(h - (q.cpH || 0)) > 1) $('mn-b').style.setProperty('--cp', (q.cpH = h) + 6 + 'px');
 }
 
 export class PadUI {
-  // c: A, opt, held, ring, mode, panel, stoppable, pause, banner
+  // c: A, opt, held, ring, mode, panel, stoppable, pause
   constructor(menu, c) {
     Object.assign(this, { m: menu, c, told: 0 });
     menu.add('padgone', this.gone());
@@ -96,12 +104,21 @@ export class PadUI {
     const { m, c } = this,
       two = this.two();
     if (i.you) this.you(i);
-    if (!I.lost.gone) return void (this.told = 0);
-    if (!two && I.device !== 'pad') return I.found();
+    if (!I.lost.gone) {
+      if (this.told) (($('sh-s').textContent = this.told), (this.told = 0));
+      return;
+    }
     if (c.mode() === 'fight' && !c.panel() && c.stoppable() && !(c.ring.on && c.ring.on.k === 'watch')) {
       c.pause();
       m.open('padgone');
-    } else if (c.mode() === 'shore' && !c.panel() && !this.told++) c.banner('The pad has gone', 'Wake it up, or use the keys');
+    } else if (c.mode() === 'shore' && !this.told) {
+      // nothing here is in a hurry. It is said where the place says what it has to say
+      const e = $('sh-s'),
+        s = 'The pad has gone. Wake it up, or use the keys.';
+      this.told = e.textContent || ' ';
+      e.textContent = s;
+      O.say(s);
+    }
   }
   two() {
     const R = this.c.ring;
@@ -151,7 +168,6 @@ export class PadUI {
           n = D ? D.missing() : -1,
           k = n >= 0 && D.spare();
         s = a;
-        t = 0;
         box.append(
           el('p', 'lead', a),
           el('p', '', b),
@@ -165,10 +181,10 @@ export class PadUI {
       every: (dt, i) => {
         const D = this.two(),
           miss = D && D.missing() >= 0;
-        if (words()[0] !== s) m.draw();
-        if ((t += dt) < 0.3 || miss) return;
-        if ((I.device === 'pad' && !I.lost.gone && i.any) || (!D && i.key)) this.on();
+        if ((t += dt) > 0.3 && !miss && ((I.device === 'pad' && !I.lost.gone && i.any) || (!D && i.key))) this.on();
+        else if (words()[0] !== s) m.draw();
       },
+      out: () => (t = 0),
     };
   }
   // ------------------------------------------------------------ show it which is which

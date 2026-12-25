@@ -270,6 +270,21 @@ one blow in ten seconds ever reached it, and masters were down in twenty seconds
 - `node test/hard.mjs table 6 ok,first` is two hours of somebody's life by the rules alone: how often they fell, where, and what was thought of them. It is kinder to beginners and harder on good
   players than the page is (`test/whole.mjs`), so use it to compare one version with another, not to say how often anybody falls.
 
+## A pad
+
+`src/padread.js` turns what a pad says into what it means, and is the only place that does. `PadRead` is one pad: `b` what is down, `v` how far, `n` how often each has been pressed, `l` and `r` the sticks
+(`ox oy` with the dead zone taken off, `cx cy` where it lies when nobody holds it), `t` how often anything at all was touched. No real pad has ever been plugged into this: all of it is from what browsers say they do.
+
+- `I.peek()` runs every time the screen is drawn, first thing in `frame()`, also in the frames that are slept through. `poll()` takes what has been counted since it last asked. Never ask for a button by
+  looking whether it was up a moment ago: compare `n` with the `n` you last saw (`duo.js` does), and nothing is lost or heard twice.
+- Buttons are 0 to 16 as browsers number them. 17 and 18 are only the pictures of the two sticks. What a browser has after 16 is 3 further on (raw 17, Share, is 20), and on a pad that had to be mapped, 40 and its number.
+- A trigger counts at `cpTrig` and stops counting a good deal below it. The browser's own `pressed` is not believed for the triggers: it says so at an eighth of the way.
+- The device only changes to the pad when something is pressed or a stick is pushed from the middle, never because something is held. `I.settle()` (called by `show()`) makes whatever is held wait for the middle before it moves about a page.
+- In menus yes and no are A and B, the shoulders turn the page and the cross goes about, whatever they do in a fight; with `cpHalf` it is LT, LB, and the cross turns the page. The two extra things along the bottom are
+  `LABEL.pad.mtech` and `mswap`, on the first button of their own that a page has no other use for. View is `inp.you`: you, on the stair; the stair, on the shore.
+- A new ready-made way is one line in `WAYS` (`padways.js`). A new pad that is known is one line in `KNOWN` (`padread.js`). Any other can be shown, one button after another (`Teach`), and is kept in `opt.cpMaps` by its name.
+- A pad that goes away while it is being played with sets `I.lost.gone`. `PadUI.frame` (`menupad.js`) stops the fight the way pausing does and puts `padgone` on top. Not in a replay, and not on the shore, where it is only said.
+
 ## Whoever would rather not read
 
 Options, Reading, "Pages of story" (`opt.setStory`). Skipped, `cards()` in `main.js` goes straight on to what comes after it, so anything a page of story does has to be done by what comes after and never by
