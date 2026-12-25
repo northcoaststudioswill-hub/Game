@@ -104,7 +104,8 @@ export function dress(b, p, m) {
     const s = el('span', 'kin');
     s.append('With ', el('b', '', k.with), ' it becomes ', el('b', '', k.f.name), el('i', '', k.f.desc));
     L.push(s);
-  } else if (k.goes) {
+  } else if (k.goes && Object.keys(p.mut).length < 4) {
+    // after that there is enough of you to be getting on with
     const s = el('span', 'kin');
     s.append('Would go with ' + k.goes);
     L.push(s);
@@ -121,8 +122,7 @@ export function reveal(f, then) {
   b.prepend(both(...f.of));
   b.style.setProperty('--fc', '#' + f.col.toString(16).padStart(6, '0'));
   $('fu-n').textContent = f.name;
-  $('fu-of').textContent =
-    `${f.of.map((m) => F.mutation(m).name).join(' and ')}, grown together.${first ? ' You have never had this before.' : ''}`;
+  $('fu-of').textContent = `${f.of.map((m) => F.mutation(m).name).join(' and ')}, grown together.${first ? ' New.' : ''}`;
   $('fu-d').textContent = f.desc;
   $('fu-b').onclick = () => {
     if (H.panel() !== 'fuse') return;

@@ -285,7 +285,7 @@ if (part('home')) {
       if (G.panel === 'minfo') G.endIntro();
       else if (G.panel === 'cards') G.tale.finish();
       if (G.panel && q) q.click();
-      until(() => false, 80);
+      until(() => false, 150); // what came of it is read on the next page, which comes by itself
       if (G.sim.kid) G.sim.p.hp = G.sim.p.max;
     }
     window.__etsBot = null;
@@ -319,7 +319,7 @@ if (part('home')) {
       pastResults();
       until(() => G.mode === 'shore', 200);
       until(() => false, 40);
-      const came = [...document.querySelectorAll('#cm-l p')].map((q) => q.textContent).join(' ');
+      const came = document.querySelector('#sh-s').textContent;
       return {
         k,
         w,

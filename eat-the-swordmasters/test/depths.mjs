@@ -277,12 +277,12 @@ if (part('rooms')) {
     let f = 0;
     for (const d of ['hold', 'ward', 'stake', 'dark', 'chase', 'feast', 'hunt', 'whet', 'elite']) {
       go(f++ % 4, 1, d);
+      const room = G.run.room; // before anything is answered: what comes of it does not stop you, so you may be on your way already
       if (G.at === 'meet') {
         fwd(30);
         $$('#mt-o button:last-child').click();
         fwd(60);
       }
-      const room = G.run.room;
       if (!until(() => ['reward', 'doors', 'minfo'].includes(G.at) && G.run.room + (G.at === 'reward') > room))
         w.push(d + ' ' + G.mode + ' ' + G.at);
     }

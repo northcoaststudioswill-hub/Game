@@ -5,6 +5,7 @@
 // they made things for her. They are not cross. They would like to know whether she got down all right. And the one at the top put a
 // step on, that night, at the bottom, and did not tell her. Nobody says so until they are asked.
 import { MASTERS } from './data.js';
+import { hello as before } from './pacefolk.js';
 import { TALK, MOMENTS, GIFTS } from './shoretalk.js';
 import { NAG } from './longtalk.js';
 import { UPGIFTS } from './upperdata.js';
@@ -150,6 +151,8 @@ export function hello(k, run, led, o) {
     m = (led.m || {})[k],
     U = led.upper || {};
   if (k === 'joiner' && (U.ends || {}).bottom && m && m.spared) return H.told;
+  const me = before(led, k); // on the stair, once
+  if (me) return me;
   if (o && H[o.k] && H[o.k][o.how]) return H[o.k][o.how];
   if (m && m.ate + m.spared) return H.past[m.ate > m.spared ? 'ate' : 'spared'];
   return MASTERS[k].intro;

@@ -12,6 +12,7 @@ import { enterBelow, LEVELS, dress } from '../src/below.js';
 import { Hunt } from '../src/growth.js';
 import { HOURS, SKIES } from '../src/liverules.js';
 import * as U from '../src/upper.js';
+import { ORDER } from '../src/pacefolk.js';
 import { Tape, Reel, open, advance, pack, unpack, check, sum, mendStart, SORRY, better, FORMAT } from '../src/replay.js';
 const N = +process.argv[2] || 900;
 let s = (+process.argv[3] || 5) * 7919 + 13;
@@ -86,7 +87,8 @@ function stair(i) {
   arm(sim.p, { [sim.p.blade]: { lv: b.know, form: b.form } });
   sim.uid = 1 + ((R() * 400) | 0);
   sim.mercy = pick([1, 1, 0.76]);
-  if (R() < 0.6) sim.hardH = pick([0.3, 0.5, 0.8, 1]); // how much of a name they have (hardhand.js)
+  if (R() < 0.6)
+    sim.hardH = pick([0.3, 0.5, 0.8, 1]); // how much of a name they have (hardhand.js)
   else if (R() < 0.5) sim.firstH = pick([0.17, 0.3, 0.7, 1]); // or a hand on their back
   if (R() < 0.6) sim.livewx = { h: pick(HOURS), w: pick(SKIES), a: pick([1, -1]) }; // whatever it was doing outside
   if (R() < 0.5) newTide(R, run, 1 + ((R() * 11) | 0), {});
@@ -109,6 +111,11 @@ function stair(i) {
     run.door = pick(['hunt', 'elite', 'hold', 'ward', 'stake', 'dark', 'chase', 'hunt']);
     run.stake = 'stake_no';
     sim.hunter = run.hunt;
+    // somebody who is only passing through, on whichever floor it is
+    if (i % 3 === 0)
+      ((run.paceq = { L: [{ k: ORDER[((i / 3) | 0) % ORDER.length], f: 0 }], seat: null }),
+        (run.hunt.done = 1),
+        (run.door = 'hunt'));
     if (run.tide || !['hunt', 'elite'].includes(run.door)) enter(sim, run, R);
     else sim.startWaves(room(R, run), run.floor, HAZ[run.floor]);
   } else if (kind === 4) {

@@ -637,9 +637,10 @@ if (part('cards')) {
   const PANELS = {
     reward: ['G.goto(0, 1); adv(40, null, false); G.sim.enemies = []; G.forge.reward()', '#rw .pick', 'Object.keys(G.sim.p.mut).length'], // prettier-ignore
     doors: ["G.goto(0, 1); adv(40, null, false); G.sim.enemies = []; G.run.room = 2; G.unfold.has = () => true; G.doors()", '#dr .pick', "G.mode === 'wipe' ? 1 : 0"], // prettier-ignore
-    meet: ["G.goto(0, 1); adv(40, null, false); G.meet('elder')", '#mt-o .opt', "G.panel === 'cards' ? 1 : 0"],
+    meet: ["G.goto(0, 1); adv(40, null, false); G.meet('elder')", '#mt-o .opt', "G.panel === 'meet' ? 0 : 1"],
     choice: ["G.goto(0, 3, [], ['reed', 'toad', 'thread', 'lamp', 'first']); adv(60, null, false); G.endIntro(); adv(30, null, false); G.sim.enemies[0].hp = 1; G.sim.hurt(G.sim.enemies[0], 50, 0, 0, 'cut'); for (let i = 0; i < 60 && G.panel !== 'choice'; i++) adv(10, null, false)", '#choice .big:not([hidden])', 'G.run.eaten.length + G.run.spared.length'], // prettier-ignore
-    cards: ["G.goto(0, 1); adv(40, null, false); G.meet('elder'); $('#mt-o .opt').click(); G.tale.finish()", '#card-b', "G.panel === 'cards' && $('#card-t').textContent === 'Someone your own shape' ? 0 : 1"], // prettier-ignore
+    // the last room before a master: anywhere else, what came of it is read on the next page
+    cards: ["G.goto(0, 2); adv(40, null, false); G.meet('elder'); $('#mt-o .opt').click(); G.tale.finish()", '#card-b', "G.panel === 'cards' && $('#card-t').textContent === 'Someone your own shape' ? 0 : 1"], // prettier-ignore
     fuse: ["G.goto(0, 1); adv(40, null, false); G.sim.enemies = []; G.forge.reveal(Object.keys(G.forge.FUSE)[0])", '#fu-b', "G.panel === 'fuse' ? 0 : 1"], // prettier-ignore
     minfo: ["G.goto(0, 3, [], ['reed', 'toad', 'thread', 'lamp', 'first']); for (let i = 0; i < 20 && G.panel !== 'minfo'; i++) adv(5, null, false)", null, "G.mode === 'fight' ? 1 : 0"], // prettier-ignore
   };

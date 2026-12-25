@@ -11,6 +11,7 @@ import { mend as mendKid } from './kid.js';
 import { mend as mendTale } from './tale.js';
 import { mend as mendShip } from './shipmarks.js';
 import { mendUp, mendUpLed } from './upper.js';
+import { mend as mendPace, mendQ } from './pacefolk.js';
 import { mend as mendLiveLed, mendLive } from './liverules.js';
 import { TOP as HARDEST } from './hardhand.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
@@ -61,6 +62,7 @@ export function mendRun(r) {
   if (r.red && !Array.isArray(r.red)) r.red = [];
   r.kid = obj(r.kid) || undefined;
   mendLive(r);
+  mendQ(r);
   if (!obj(r.owed) || !Array.isArray(r.owed.help)) r.owed = null;
   const p = obj(r.p);
   r.p = p;
@@ -104,6 +106,7 @@ export function mendLedger(l) {
     ...(l.tale ? { tale: mendTale(l.tale) || undefined } : {}),
     ...(l.upper ? { upper: mendUpLed(l.upper) } : {}),
     ...(l.hardW !== undefined ? { hardW: num(l.hardW, 0, 0, HARDEST) } : {}), // how much of a name you have (hardhand.js)
+    ...(l.pacemet ? { pacemet: mendPace(l.pacemet) } : {}),
     ...(l.live ? { live: mendLiveLed(l.live) || undefined } : {}),
   };
 }

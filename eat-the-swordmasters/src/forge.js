@@ -1548,7 +1548,8 @@ export function kinship(p, id) {
   if (f) return { f, with: mutation(f.of.find((m) => m !== id)).name };
   const L = kin(id)
     .map((q) => q.of.find((m) => m !== id))
-    .filter((m) => !p.mut[m]);
+    .filter((m) => !p.mut[m])
+    .slice(0, 2); // two of them are a hint, and five are a list
   return {
     goes: list(
       [...new Set(L)].map((m) => mutation(m).name),

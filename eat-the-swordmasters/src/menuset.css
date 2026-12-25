@@ -1232,7 +1232,8 @@ button.setbar:focus-visible {
   font-size: clamp(28px, 5.2vh, 46px) !important;
   text-wrap: balance;
 }
-#reward .in > #rw-s {
+#reward .in > #rw-s,
+:is(#reward, #doors) .in > .pacesaid {
   grid-area: s;
   color: var(--ink);
   font-weight: 600;
@@ -1909,6 +1910,14 @@ body[data-panel='doors'] #floats {
 #ban-a {
   padding-right: 0.62em;
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.28em) 100%, 0 100%);
+}
+#ban.pacesay #ban-a {
+  display: none;
+}
+@media (min-height: 481px) and (max-aspect-ratio: 1/1) {
+  body[data-dev='touch'] #ban.pacesay {
+    top: 146px;
+  }
 }
 #ban-b {
   padding-right: 20px;

@@ -673,7 +673,8 @@ export function visitor(rnd, run, mem) {
   const L = known(run),
     sought = L.find((s) => (run.seek || []).includes(s.id)),
     // somebody you have met before is more likely to be looking for you
-    W = L.map((s) => (run.after && mem && mem[s.id] ? 1.6 : 1)),
+    // and somebody you have never met has been waiting longest of all
+    W = L.map((s) => ((run.pacenew || []).includes('met_' + s.id) ? 5 : run.after && mem && mem[s.id] ? 1.6 : 1)),
     tot = W.reduce((a, b) => a + b, 0);
   if (sought) return meeting(sought, run.after ? mem : {});
   let r = rnd() * tot,

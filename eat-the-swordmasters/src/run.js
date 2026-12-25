@@ -7,6 +7,7 @@ import { put } from './wideground.js';
 import { enterPiece } from './wideset.js';
 import { isRival, lines as rivalLines } from './widerivals.js';
 import { collector } from './wideerrands.js';
+import { waveFor, isPassing } from './pacefolk.js'; // people who live a long way from here
 import { help, GIVE, ROOMS as FIRST } from './firsthand.js';
 import { press, PRESS } from './hardhand.js';
 export { ROOMS, rooms, isPiece, isErrand } from './widerun.js'; // rooms(run) says how many there are on a floor. ROOMS is only how many there used to be
@@ -114,9 +115,12 @@ export function offers(rnd, run) {
   while (o.length < 3 && r.length) o.push(r.splice((rnd() * r.length) | 0, 1)[0]);
   // after a first ending the last way is usually somewhere you have not been this hunt
   const s = run.after && !shy.includes('special') ? Object.keys(SPECIAL).filter((k) => !(run.spec || []).includes(k)) : [];
-  if (s.length && rnd() < 0.8) o[2] = s[(rnd() * s.length) | 0];
+  // and one that nobody has ever opened goes before the others (run.pacenew: ways on you have never taken, which main.js keeps)
+  const s1 = s.filter((k) => (run.pacenew || []).includes(k)),
+    s2 = s1.length ? s1 : s;
+  if (s.length && (s1.length || rnd() < 0.8)) o[2] = s2[(rnd() * s2.length) | 0];
   // a door that is shut keeps what is behind it to itself. The first is always open
-  if (run.first === 'special' && s.length && o.length > 2) o[2] = s[(rnd() * s.length) | 0];
+  if (run.first === 'special' && s.length && o.length > 2) o[2] = s2[(rnd() * s2.length) | 0];
   // and now and then a stop where nobody fights and something is decided
   const er = run.first !== o[1] && o.length > 1 ? errandDoor(rnd, run) : null;
   if (er) o[1] = er;
@@ -339,6 +343,8 @@ export function room(rnd, run) {
   if (run.room < 1 || run.rush) return W;
   if (B && B.early && EARLY[k] && !shy.includes('early')) return [W[0], ['@' + k]];
   if (H && !H.done && !shy.includes('pell') && run.floor >= H.f && run.door !== 'elite') return [W[0], ['@pell']];
+  const ps = !shy.includes('pacefolk') && waveFor(run);
+  if (ps) return [ps.crowd || W[0], ['@' + ps.k]];
   const rv = rivalAt(run);
   if (rv) return [W[0], [rv]];
   return W;
@@ -367,6 +373,7 @@ export function beaten(run, e, how) {
     w.fell = 0;
     return null;
   }
+  if (isPassing(e.k)) return null;
   if (!e.hunter) {
     run.came = { ...(run.came || {}), [e.k]: 1 };
     return null;

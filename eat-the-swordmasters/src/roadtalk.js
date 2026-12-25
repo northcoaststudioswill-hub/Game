@@ -1,5 +1,6 @@
 // Everything said along the coast. No DOM. The house voice: short, dry, and nobody remarks on anything.
 import { MASTERS } from './data.js';
+import { hello as before } from './pacefolk.js';
 import { TALK, MOMENTS, GIFTS } from './shoretalk.js';
 import { ROADGIFTS } from './roaddata.js';
 import { NAG } from './longtalk.js';
@@ -324,6 +325,8 @@ export function hello(k, run, led, o) {
     else if (i === 1) L[1] = n ? H.ate(n) : H.none;
     return L;
   }
+  const me = before(led, k); // on the stair, once
+  if (me) return me;
   if (o && H[o.k]) return H[o.k][o.how];
   if (m && m.ate + m.spared) return H.past[m.ate > m.spared ? 'ate' : 'spared'];
   return MASTERS[k].intro;

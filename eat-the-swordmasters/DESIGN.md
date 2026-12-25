@@ -120,7 +120,29 @@ from before never loses what it had. To add a feature:
    `unfold.fresh('road')` is true at the moment it opens, so put it in front of them then. An id that is not in the table is always on.
    Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
    Give anything new this round `since: 3` and leave `ROUND` alone, so that people with older saves meet it one thing at a time too. Test that.
-   Aim for nothing at all in the first two hunts, and at most two new things in any later one.
+   Aim for nothing at all in the first two hunts, and at most two new things in any later one. But a hunt can go on for a
+   quarter of an hour: after six rooms with nothing new in them (`SPELL`) there is one more, however many there have been.
+
+## The first two hours (`pace*.js`)
+
+Lives lived by bots said three things: half the masters only existed for people who went on after an ending, there were stretches of ten minutes with
+nothing new, and four minutes in ten were spent reading. `node test/whole.mjs first,poor,new,ok 2` ends with a table of exactly that. Look at it after adding anything.
+
+- **People passing through** (`pacefolk.js`): seven of the eight who live along the coast and above the chair turn up once, in a room that is not theirs,
+  before you know that those places exist. One a hunt from the second hunt on, in the order of `ORDER`, and Many Coats once in some master's chair. They are
+  spelt `@horse` in a wave, like Pell. They are never eaten or spared here, never past their first way of fighting, and never say where they live: only
+  something that does not fit. Whoever you have met at home does not come. The eighth, the Joiner, is only seen from behind.
+- Another may turn up higher in the same hunt, but only if there has been nothing else new for `SPELL` rooms (`run.pacedry`).
+- `run.paceq` is who is on the stair this hunt; `led.pacemet` is who has been seen, fought and beaten. `hello` is what they say when you get to where they live.
+- **Words go on the next page, or over the walk, never on a page of their own.** `pass(lines, then)` in `main.js` is `cards` for when there is another page
+  coming straight afterwards: the line is put over whatever that one asks (`passing.carry`). Before a master it is still a card. When you come home
+  there is one page (how it went), then the story if there is any, then the sand, with one line under the name of the place.
+- Getting up again after a master has knocked you down skips what they say. You have heard it. A master you have beaten before, and anybody who walks in,
+  says one thing standing there and the next as they come at you (`passing.brief`). Whatever must be understood goes first, or third.
+- What that did and did not do: there are a quarter fewer pages to press through, but the share of the time spent reading is what it was, about a third for
+  somebody slow and four tenths for somebody quick. Nearly all of it is words nobody has read before, about 9,000 in two hours, and more new things
+  means more of them. To bring it down, take words out: nothing else is left to find.
+- The way to a first ending is as short as it was: whatever makes a hunt longer (`wlong`) waits until after it.
 
 ## Weather, hours, and what lives there (`live*.js`)
 

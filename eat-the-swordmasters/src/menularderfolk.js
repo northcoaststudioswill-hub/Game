@@ -39,6 +39,7 @@ export function folk(X) {
   // what stands there for somebody you have not met
   const shape = (k) => X.body(k, { key: 'shape', sil: 0x2a1440 });
   const seat = (k) => {
+    if (!notes.there(k)) return 'Passing through';
     const f = SEATS.findIndex((L) => L.includes(k));
     if (f >= 0) return FLOORS[f].name;
     const u = UPSEATS.findIndex((L) => L.includes(k));

@@ -61,6 +61,7 @@ import { Last } from './menulast.js';
 import { Held } from './menuheld.js'; // stopping, yourself, the stair, the shore's menu, falling, results, endings
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
+import { Passing } from './paceplay.js'; // people passing through, and what is said on the way: pace*.js
 import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
 import { PellPlay } from './pellplay.js'; // being Pell: another game, from the other side
 const $ = (id) => document.getElementById(id),
@@ -298,8 +299,7 @@ function navUI() {
 }
 // someone still mashing when a choice appears has not chosen anything
 const fresh = () =>
-  (['fuse', 'reward', 'doors', 'choice', 'meet', 'cards'].includes(panel) ||
-    (panel === 'menu' && menu.d && menu.d.hold)) &&
+  (['fuse', 'reward', 'doors', 'choice', 'meet', 'cards'].includes(panel) || (panel === 'menu' && menu.d && menu.d.hold)) &&
   performance.now() - panelT < 350;
 addEventListener(
   'click',
@@ -360,6 +360,17 @@ function nextCard() {
     stage.beat(cardI);
     readCard();
   }
+}
+// what came of it, when there is another page straight afterwards to read it on: it goes on that one, and nothing stops. (Before a master, or
+// anywhere there is no such page, it is a card as ever.) sure: there is one
+function pass(lines, done, title, who, sure) {
+  if (!run || run.road || run.upper || run.below || run.rush || !(sure || run.room + 1 < rooms(run)))
+    return cards(lines, done, title, who);
+  mode = 'reward'; // nobody is fighting, and there is nothing to press yet
+  show(null);
+  passing.carry(lines, title);
+  if (who || (npc && npc.L[0])) nod(who, 9);
+  later(() => mode === 'reward' && done(), 800);
 }
 let wiping = 0; // a newer change of scene replaces one still on its way
 function wipe(f) {
@@ -556,6 +567,7 @@ function begin() {
   live.began(run);
   kid.began(run);
   wide.began(run);
+  passing.began(run);
   store.set({ run: null });
   load();
   shore.began();
@@ -613,6 +625,7 @@ const shore = new Shore({
     kid.build(S),
     upper.build(S),
     live.build(S),
+    passing.build(S),
     story.build(S),
     pell.build(S),
     heldUI.build(S)
@@ -671,6 +684,7 @@ const depths = new Depths({
   rigs,
   show,
   cards,
+  pass,
   wipe,
   banner,
   float,
@@ -939,7 +953,7 @@ const kid = new Kid({
   },
 });
 const wide = new Wide({
-  scene, cam, fx, world, A, led, opt, still, float, cards, banner, snap,
+  scene, cam, fx, world, A, led, opt, still, float, cards: pass, banner, snap,
   you: () => you,
   rig: (e) => rigs.get(e.id),
   sh: (v) => sh(v),
@@ -971,7 +985,7 @@ const wide = new Wide({
       endMeet();
       wipeRigs();
       stage.start('found', { k });
-      cards([BLADES[k].desc, 'It will be waiting on the shore, for your next hunt.'], () => (stage.stop(), (cine = null), sim.clearField(), place(), then()), BLADES[k].name);
+      cards([BLADES[k].desc], () => (stage.stop(), (cine = null), sim.clearField(), place(), then()), BLADES[k].name);
     });
   },
   get run() {
@@ -1020,6 +1034,24 @@ const live = new Live({
   },
 }); // prettier-ignore
 shore.sky = (L, S) => live.light(L, S);
+const passing = new Passing({
+  scene, led, banner, show, rooms, A,
+  setLed: (p) => setLed(p),
+  has: (k) => unfold.has(k),
+  homes: () => unfold.pace.homes,
+  mode: (m) => ((mode = m), hud()),
+  cine: (q) => (cine = q),
+  on: () => ((cine = null), endIntro()),
+  friend: (r, o, T) => friends.push({ r, o, T }),
+  halt: () => coast.hs.splice(0).forEach((h) => h.r.dispose()),
+  say: (s) => O.say(s),
+  get run() {
+    return run;
+  },
+  get sim() {
+    return sim;
+  },
+}); // prettier-ignore
 shore.air0 = (S) => live.side.air(S);
 shore.asks = (k) => live.side.asks(k);
 shore.story = story;
@@ -1196,7 +1228,9 @@ function startRoom() {
   if (run.upper) return upper.level();
   cine = null;
   if (!run.fell) (unfold.tick('rooms'), run.rush || unfold.at('room'));
-  run.shy = unfold.shy('pell', 'early');
+  run.shy = unfold.shy('pell', 'early', 'pacefolk');
+  run.pacedry = unfold.quiet ? 1 : 0;
+  passing.late();
   wide.step(run);
   wipeRigs();
   snap();
@@ -1302,7 +1336,7 @@ function meet() {
       fx.burst(1.5, 1, 0.7, 34, 0, TAU, 6, INKCOL.skit, { up: 6, s: 0.15, T: 1, spl: 1 });
       npc.L.forEach((n) => n.r.vis(false));
     }
-    cards(
+    pass(
       [o.then, ex].filter(Boolean),
       () =>
         wide.finds(() =>
@@ -1375,8 +1409,8 @@ function poolRoom() {
   claim(sim, 'pool');
   if (coast.lodging()) sim.heal(999);
   hud();
-  cards(
-    coast.pool() || depths.pool(),
+  pass(
+    passing.pool() || coast.pool() || depths.pool(),
     () =>
       ripen(true, () => {
         run.room++;
@@ -1401,6 +1435,7 @@ function doors() {
   mode = 'reward';
   sitDown();
   run.first = unfold.at('door');
+  run.pacenew = passing.unseen(run);
   run.shy = unfold.shy('elite', 'whet', 'shell', 'pool', 'stranger', 'special');
   const o = run.upper ? upper.offers() : offers(Math.random, run);
   if (o.length < 2) {
@@ -1434,9 +1469,11 @@ function doors() {
     }),
   );
   tx($('dr-t'), run.room === rooms(run) - 1 ? 'One more room, then the master' : 'Which way?');
+  passing.tell('doors');
   show('doors');
 }
 function masterIntro() {
+  if (passing.seat()) return;
   wide.owed('door');
   run.unhurt = D.get(run.deeds, 'hurt');
   const k = F().master,
@@ -1452,15 +1489,22 @@ function masterIntro() {
     sim.heal(999);
   }
   A.music(k, 0);
-  introduce(e, M.name, M.epithet, story.heard(k, run.floor, depths.heard(heard(run, led().m))));
+  const L = story.heard(k, run.floor, depths.heard(heard(run, led().m)));
+  introduce(e, M.name, M.epithet, (run.terms || {})[k] && L.length > 1 ? L.slice(1) : L); // the first of it was said over the bowl
 }
 function introduce(e, name, epithet, lines) {
+  // whoever has just got up knows who this is, and has heard it
+  // (along the coast, and under the step, a fall is counted for the whole way and not for the one room)
+  if (run && run.fell && !run.road && !run.below && !pell.on && !kid.busy) return ((cine = { k: 'master', t: 0, e }), endIntro());
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
   A.play('gong');
   tx($('mi-n'), name);
   $('mi-n').style.fontSize = /\S{12,}/.test(name) ? 'clamp(28px,4.3vw,60px)' : '';
   tx($('mi-e'), epithet);
+  // somebody you have met before says one thing standing there, and the next as they come at you
+  const m = (run && !pell.on && led().m[e.k]) || { ate: 0, spared: 0 };
+  if (m.ate + m.spared) lines = passing.brief(lines);
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
   speech($('mi-l'), lines, e.k, true, 0.6);
@@ -1495,26 +1539,28 @@ function offerTerms(e, T) {
   speech($('mt-t'), [heard(run, led().m)[0], ...T.text], e.k);
 }
 function guestIntro(e) {
+  A.play('guest');
+  const L = passing.words(run, e) || guestLines(run, e);
+  if (passing.guest(e, L.intro)) return;
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
-  A.play('guest');
-  const L = guestLines(run, e);
   tx($('mi-n'), L.name || e.d.name);
+  $('mi-n').style.fontSize = /\S{12,}/.test(L.name || e.d.name) ? 'clamp(28px,4.3vw,60px)' : '';
   tx($('mi-e'), L.epithet || e.d.epithet);
-  const lines = depths.guest(L.intro);
+  const lines = passing.brief(depths.guest(L.intro)); // nobody who has only walked in keeps you standing about
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
   speech($('mi-l'), lines, e.k, true, 0.6);
 }
 let parting = null;
 function guestLeft(e, how) {
-  const L = guestLines(run, e),
+  const L = passing.words(run, e) || guestLines(run, e),
     lines = L.left,
     M = beaten(run, e, how);
   if (M) setLed({ pell: M });
   if (L.end && e.hunter) sim.p.whet++;
   if (isRival(e.k)) wide.rival(e);
-  parting = { lines, name: L.name || e.d.name, end: L.end, who: e.k, ask: L.ask };
+  parting = { lines, name: L.name || e.d.name, end: L.end, who: e.k, ask: L.ask, seat: passing.left(e) === 'seat' };
 }
 let fist = null;
 const friends = [];
@@ -1747,6 +1793,7 @@ function endIntro() {
   if (M) M.cool = Math.max(M.cool, 0.8);
   const who = M || sim.enemies[0];
   if (who) A.music(who.k, 2);
+  passing.go();
 }
 function onClear() {
   const p = sim.p;
@@ -1761,6 +1808,10 @@ function onClear() {
   if (parting) {
     const P = parting;
     parting = null;
+    // somebody who only had something to say has said it by the time you are choosing what to grow. Nothing stops for it
+    if (!P.ask && !P.end) passing.carry(P.lines, P.name);
+    if (P.seat) return (passing.late('You feel better for that'), later(() => mode === 'wait' && masterIntro(), 3600));
+    if (!P.ask && !P.end) return later(() => mode === 'wait' && wide.finds(reward), 900);
     return later(
       () =>
         mode === 'wait' &&
@@ -1875,6 +1926,7 @@ function growCards() {
       return b;
     }),
   );
+  passing.tell('reward');
   show('reward');
   A.music(F().id, 0);
 }
@@ -2104,7 +2156,7 @@ function noStep() {
     cine = null;
     Object.assign(sim.p, { x: 0, z: -2.6, a: Math.PI, vx: 0, vz: 0 }); // looking up at where it would have been
     A.music(world.id, 0);
-    cards(L, () => home({ from: 'left' }), 'That is as far as it goes');
+    cards(passing.nail(L), () => home({ from: 'left' }), 'That is as far as it goes');
   });
 }
 function climb(from, to) {
@@ -2164,7 +2216,11 @@ function choose(eat) {
   if (pell.on) return pell.chose(eat);
   const { moved, found } = decide(cine.e.k, eat);
   const fnd = [
-    moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
+    // somebody who lived there is always worth saying. Where people go when you let them is said once
+    moved &&
+      (eat
+        ? 'There will be an empty place on the shore.'
+        : Object.values(led().m).reduce((n, r) => n + r.spared, 0) < 2 && 'They go down to the shore, to see what it is like.'),
   ].filter(Boolean);
   const e = cine.e,
     k = e.k,
@@ -2180,7 +2236,11 @@ function choose(eat) {
       shown = 1;
       return wipe(() => {
         stage.start('found', { k: found });
-        cards([BLADES[found].desc, 'It will be waiting on the shore, for your next hunt.'], after, BLADES[found].name);
+        cards(
+          [BLADES[found].desc, led().blades.length < 3 && 'It will be waiting on the shore, for your next hunt.'].filter(Boolean),
+          after,
+          BLADES[found].name,
+        );
       });
     }
     if (depths.mends()) p.hp = p.max;
@@ -2316,6 +2376,7 @@ function endText(id, E) {
 // written down, whoever's idea it was
 function fell1() {
   wide.dead();
+  passing.fell(sim, run);
   heldUI.down(run);
   run.deaths++;
   run.fell = (run.fell || 0) + 1;
@@ -2637,11 +2698,12 @@ function lesson() {
 function banner(a, b, pri = 0) {
   first.air.put(
     'ban',
-    a,
+    a || b,
     reading(`${a} ${b || ''}`),
     () => {
       tx($('ban-a'), a);
       tx($('ban-b'), b || '');
+      $('ban').classList.toggle('pacesay', !a); // something said by whoever has their name up already
       $('ban').classList.toggle(
         'low',
         sim.enemies.some((e) => e.master),
@@ -2721,6 +2783,7 @@ function onEvent(v) {
   kid.event(v);
   if (!tut && !front.att && !sets.yard.on) ship.event(v); // and what the title is showing nobody is not something you did
   upper.event(v);
+  passing.event(v);
   live.event(v);
   switch (v.k) {
     case 'swing': {
@@ -4132,6 +4195,7 @@ window.__ets = {
   },
   wide,
   live,
+  passing,
   first,
   cam,
   scene,

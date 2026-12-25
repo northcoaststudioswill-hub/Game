@@ -105,7 +105,8 @@ export function errandDoor(rnd, run) {
   if (!w || !w.on.err || run.floor > 3) return null;
   const L = errandsOpen(run);
   if (!L.length || w.errF === run.floor || rnd() > 0.72) return null;
-  return 'e_' + pick(rnd, L);
+  const fresh = L.filter((k) => (run.pacenew || []).includes('e_' + k)); // one you have never stopped at, if there is one
+  return 'e_' + pick(rnd, fresh.length ? fresh : L);
 }
 // ---------------------------------------------------------------- the ground
 // call as you walk into an ordinary room. Gives the same answer for the same room, so dying and coming back changes nothing
