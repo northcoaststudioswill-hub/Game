@@ -322,6 +322,7 @@ export class Campaign {
     const indoors = this.G.rooms?.spot(id); if (indoors) return indoors; // 'slack:n' in the tavern, 'ward:n' at the Mender's (rooms/)
     const over = this.G.low?.spot(id); if (over) return over; // 'canal', 'windlass', 'footing:n', 'quay:n', 'chapel:n' (quarter/low.js)
     if (id.startsWith('strand~')) return this.G.strands.spot(id); // where somebody has taken to being (strands/)
+    if (id.startsWith('rule~')) return this.G.rule.spot(id.slice(5)) || this.spot('benches:4'); // what a power has put up (rule/)
     if (this.slots.has(id)) return this.slots.get(id);
     const [name, n = 0] = id.split(':'), W = this.G.world, V = (x, z) => new THREE.Vector3(x, 0, z);
     const door = { records: 'Hall of Records', mender: 'The Mender', watch: 'Watch House', tavern: 'The Slack Spring', copperleaf: 'Copperleaf', workshop: 'Gearwright Hall', home: 'Rookery Row' }[name];
