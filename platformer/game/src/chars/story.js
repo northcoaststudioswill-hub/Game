@@ -60,7 +60,7 @@ export function makeStory(G) {
     const L = live; if (!L) return; L.t += dt; const t = L.t, P = G.player, wp = V().copy(spot).add(O); P.pos.copy(wp); P.vel.set(0, 0, 0); if (L.kind === 'prologue') prologue(L, t, dt, P); else epilogue(L, t, dt, P);
   }
   function prologue(L, t, dt, P) {
-    const veil = (1 - ss(t / .7)) + ss(seg(t, 17.2, 17.8)), S = {}; L.veil.style.opacity = clamp(veil).toFixed(3);
+    const veil = (1 - ss(t / (G.ride?.opened ? .22 : .7))) + ss(seg(t, 17.2, 17.8)), S = {}; L.veil.style.opacity = clamp(veil).toFixed(3);
     once(L, 'calm', 0, () => { say('calm'); }); once(L, 'toll', 1.3, () => { say('toll'); L.town.bell.ring(.55, 1); });
     once(L, 'swing', 4.35, () => L.town.bell.ring(.5, -1)); once(L, 'crack', 5.7, () => { say('crack'); L.town.bell.ring(1.5, 1); G.art.flash?.(.5); a.set(0, 36, L.town.tower).add(O); for (let i = 0; i < 3; i++) G.fx.ringWave(a, 18 + i * 9, i % 2 ? 0xffffff : 0xffe7a0, { life: 1, delay: i * .1, face: 1, width: .1 }); });
     L.town.glow.color.setHex(0xffc46a).multiplyScalar(t < 5.7 ? 1 : lerp(1, .12, seg(t, 5.75, 6.2)));

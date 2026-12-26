@@ -7,10 +7,11 @@ export function installFlood(G, C) {
   // def {trigger: gong id, from, to, home:[x,y,z] where it throws people who fall outside, half: tower half width}
   // Fairness: it never kills outright. It costs one hit and throws you up with everything refunded. It hurries when you are far ahead and waits when you are close.
   G.spawners.flood = def => {
-    const pos = vec(def.pos), home = vec(def.home); let y = def.from, on = false, cp = def.from, safe = null, help = 1, wait = 0, cool = 0, high = 0, lastUp = 0, t = 0;
+    const pos = vec(def.pos), home = vec(def.home); let y = def.from, on = false, cp = def.from, safe = null, help = 1, wait = 0, cool = 0, high = 0, lastUp = 0, t = 0, mercy = 0;   // mercy: who has died here twice pays nothing any more for a bath, he is only thrown back up (Pip)
+   
     const F = { get y() { return on ? y : -Infinity; }, get on() { return on; }, get speed() { return speed; }, start, _set(v) { y = v; } }; let speed = 0; C.flood = F;
     function start() { if (on) return; on = true; y = def.from; wait = 6; cp = G.player.pos.y; high = cp; G.events.emit('flood', { level: G.game.levelId, pos }); G.audio.sfx?.('greatbell', { pos }); G.cam?.shake?.(.5, 1.4); G.art.pulse?.(pos, 90, 2); }
-    const offs = [G.events.on('gong', e => { if (e.id === def.trigger) start(); }), G.events.on('checkpoint', e => { cp = e.pos.y; }), G.events.on('player:death', () => { if (on) help = Math.max(.5, help - .15); }),
+    const offs = [G.events.on('gong', e => { if (e.id === def.trigger) start(); }), G.events.on('checkpoint', e => { cp = e.pos.y; }), G.events.on('player:death', () => { if (on) { help = Math.max(.5, help - .15); mercy++; } }),
       G.events.on('player:respawn', e => { if (on && !e?.soft) { y = Math.max(def.from - 4, Math.min(y, cp - 13)); wait = 3; high = cp; safe = null; } })];
     return {
       flood: F,
@@ -25,7 +26,7 @@ export function installFlood(G, C) {
           G.fx.burst('splash', a.set(P.pos.x, y, P.pos.z), { scale: 1.6 }); G.audio.sfx?.('splash', { pos: P.pos });
           // It throws you back to the ledge you fell from, or to the nearest one still dry. You lose a hit, never your place in the climb.
           let to = out ? home : safe && safe.y > y + 1.5 ? safe : null; if (!to) { let bd = 1e9; for (const l of def.ledges || []) if (l[1] > y + 1.5) { const D = Math.hypot(l[0] - P.pos.x, l[2] - P.pos.z) + (l[1] - y) * 1.2; if (D < bd) { bd = D; to = b.set(...l); } } }
-          if (!out && !P.invulnerable) P.hurt({ damage: 1, from: a.copy(P.pos).setY(y - 2), knock: 0 });
+          if (!out && !P.invulnerable && mercy < 2) P.hurt({ damage: 1, from: a.copy(P.pos).setY(y - 2), knock: 0 });
           if (P.state !== 'dead' && G.game.state === 'playing') { P.pos.y = y; const up = to ? Math.sqrt(2 * 36 * (Math.max(1, to.y - y) + 1.6)) : 21, T = up / 36 + .22, v = new THREE.Vector3(0, Math.min(up, 46), 0); if (to) { if (!out) y = Math.min(y, to.y - 10); v.x = (to.x - P.pos.x) / T; v.z = (to.z - P.pos.z) / T; const h = Math.hypot(v.x, v.z); if (h > 22) { v.x *= 22 / h; v.z *= 22 / h; } } P.launch(v, { state: 'bounce' }); }
         }
       },

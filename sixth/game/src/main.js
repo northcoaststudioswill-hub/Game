@@ -24,6 +24,7 @@ function advance(real) {
   if (dt > 0) { const n = Math.max(1, Math.ceil(dt / SUB - 1e-6)), h = dt / n; for (let i = 0; i < n; i++) { T.t += h; for (const s of G.systems) if (s !== G.input) s.step?.(h); } }
   for (const s of G.systems) if (s !== G.input) s.frame?.(dt, real); G.input.endFrame();
 }
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && G.title?.on) G.title.wake(); });   // a tap wakes him, too, not only a push
 let last = 0; function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; try { advance(dt); G.ground.draw(); } catch (e) { console.error(e); } }
 G.test = { run(sec, input, fps = 60, each) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) { if (input) G.input.override(typeof input === 'function' ? input(i / fps, G) : input); advance(1 / fps); if (each && each(G) === false) return i / fps; } G.input.override(null); return sec; }, draw() { G.ground.draw(); } };
 boot().catch(e => { console.error('boot failed', e); document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:auto 0 20px;text-align:center;color:#fff;font:16px sans-serif">The Hill could not start on this device. WebGL 2 is needed.</p>'); });

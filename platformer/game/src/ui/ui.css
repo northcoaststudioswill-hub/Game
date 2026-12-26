@@ -104,3 +104,4 @@
 .clear.bay .stat{flex-direction:row;gap:0}.clear.bay .stat>span{display:none}.clear.bay .stat b{font-size:19px;white-space:nowrap}.clear.bay .stat:has(em) b{color:var(--gold)}.clear.bay .of{display:inline;font-size:.72em;opacity:.85}.clear.bay .stat .relic{width:1.1em;height:1.1em;color:#f2fff880}.clear.bay .stat .relic.on{color:var(--gold)}
 .clear.bay .btn{font-size:21px!important;padding-right:0;white-space:nowrap}.clear.bay .btn.f,.clear.bay .btn:focus{margin-left:.7em}#ui:has(.clear.bay.on) .foot{display:none}}
 @media (max-width:600px){.clear.bay{background:linear-gradient(0deg,#06302fa6 0,#06302f00 150px)}.clear.bay .menu{order:1;flex:0 0 100%;justify-content:space-between;gap:10px}.clear.bay .stats{order:2;flex:0 0 100%;justify-content:space-between;gap:8px;min-height:34px}}
+.foot[data-on^=skip]{justify-content:flex-end;padding-right:calc(var(--r) + 1vw)}.foot[data-on=skiptouch]{bottom:auto;top:calc(var(--t) + 11px);padding-right:calc(var(--r) + 58px)}

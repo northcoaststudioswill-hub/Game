@@ -54,5 +54,5 @@ The simulations in `hill/sim.js`, `world/land.js`, `world/water.js`, `world/gree
 - **Nobody has heard the sound.** It was measured, it does not clip, and that is all we know.
 - Twelve nights in a row ran without an error. After that nobody has looked.
 - Sixty to ninety families are the most the country holds, depending on the quality setting. Later nights bring larger houses, not more of them.
-- **Known fault:** a house on the hill you became is only certain after the first night. In a simulation of twelve nights it was there after 7 of 24; people build in the older villages instead. A repair is written and not in this version.
+- A house on the hill you became stands there every morning since the second build: seven mornings in a row gave 3, 3, 3, 2, 3, 3, 3 houses, in one run.
 - After closing and opening the page, a lake may stand a few centimetres higher or lower than before. Roads are not saved, they are worn again between the same towns.

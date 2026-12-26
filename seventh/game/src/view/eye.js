@@ -1,0 +1,25 @@
+// The eye (Ada). ONE picture for everybody. It does not guess: every seat that matters, the bear's head and the door are points that must lie inside the frame, and the nearest place from which that is true is solved for, not tried out. Slow to come nearer, quick to make room.
+import * as THREE from 'three';
+import { T } from '../sim/rule.js';
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+export default function create(G) {
+  const cam = G.camera, D = T.room.door, r = new THREE.Vector3(), u = new THREE.Vector3(), f = new THREE.Vector3(), p = new THREE.Vector3(), at = new THREE.Vector3(), want = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); let pitch = .72, first = true, trauma = 0, near = 0, star = -1, starT = 0, push = 0;
+  G.events.on('caught', e => { star = e.i; starT = 2.2; trauma = 1; }); G.events.on('bear', e => { if (e.phase === 'hunt') trauma = .9; }); G.events.on('poke', () => { trauma = Math.min(1, trauma + .12); }); G.events.on('pop', () => { trauma = Math.min(1, trauma + .4); });
+  const E = {
+    get pitch() { return pitch; }, shake(k = .4) { trauma = Math.min(1, trauma + k); }, snap() { first = true; }, margins: { l: .06, r: .06, t: .07, b: .08 },   // parts of the picture that belong to words and thumbs
+    frame(dt, real) {
+      const S = G.S, B = S.bear, asp = cam.aspect, tall = clamp((1.1 - asp) / .6), e = k => 1 - Math.exp(-k * real), ph = B.phase; cam.fov = 38 + tall * 14; pitch = .70 + tall * .16; starT -= real;
+      f.set(0, -Math.sin(pitch), -Math.cos(pitch)); r.set(1, 0, 0); u.crossVectors(r, f); const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * asp, M = E.margins, X0 = th * (1 - 2 * M.l), X1 = th * (1 - 2 * M.r), Y1 = tv * (1 - 2 * M.t), Y0 = tv * (1 - 2 * M.b);
+      let a = -1e9, b = -1e9, c = -1e9, d = -1e9; const add = (x, y, z) => { p.set(x, y, z); const X = p.dot(r), V = p.dot(u), Z = p.dot(f); a = Math.max(a, X - X1 * Z); b = Math.max(b, -X - X0 * Z); c = Math.max(c, V - Y1 * Z); d = Math.max(d, -V - Y0 * Z); };
+      const close = ph === 'wear' || starT > 0 ? 1 : ph === 'tell' ? .75 : 0; near += (close - near) * e(close > near ? 7 : 2);
+      // the bear, and as much of him as there is; the door, always, with a step in front of it; everybody
+      const up = ph === 'hunt' || ph === 'tell' ? 5.6 : 4.4; add(B.x - 2.7, .2, B.z); add(B.x + 2.7, .2, B.z); add(B.x, up + (B.hat >= 0 ? 1.7 : 0), B.z); const o = 1.9 - near * .5; add(-o, 0, D + .9); add(o, 0, D + .9); add(-o, 2.2, D); add(o, 2.2, D);
+      for (const q of S.P) { if (q.hat) continue; const h = q.i === star || !near ? 0 : near * .35, x = q.x * (1 - h * .4), z = Math.min(q.z, D + 3.4), y = q.y || 0; add(x - .75, y, z + .4); add(x + .75, y, z + .4); add(x, y + 1.9, z); }
+      // x and y first, then the farther of the two depths, and the other one centred in what is left
+      const zx = -(a + b) / (X0 + X1), zy = -(c + d) / (Y0 + Y1), z = Math.min(zx, zy, -(9 - near * 2)); let cx = (a + X1 * z - (b + X0 * z)) / 2, cy = (c + Y1 * z - (d + Y0 * z)) / 2;
+      want.set(0, 0, 0).addScaledVector(r, cx).addScaledVector(u, cy).addScaledVector(f, z); if (first) { at.copy(want); first = false; } const out = z < at.dot(f); at.x += (want.x - at.x) * e(out ? 6 : 2.2); at.y += (want.y - at.y) * e(out ? 6 : 1.8); at.z += (want.z - at.z) * e(out ? 6 : 1.8);
+      cam.position.copy(at); trauma = Math.max(0, trauma - real * 1.7); const k = trauma * trauma * .22, t = G.time.real; cam.position.x += Math.sin(t * 67) * k; cam.position.y += Math.sin(t * 79 + 2) * k; cam.up.copy(Y); cam.lookAt(p.copy(cam.position).add(f)); cam.rotation.z += Math.sin(t * 53) * k * .05; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    },
+  };
+  return E;
+}

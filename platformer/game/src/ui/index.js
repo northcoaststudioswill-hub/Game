@@ -60,11 +60,12 @@ export default function create(G) {
   async function story() { busy = true; root.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); screen = null; items = []; foot(); try { if (!set.seenPrologue && G.ride?.open) await G.ride.open(); el.hud.style.visibility = 'hidden'; await G.chars.prologue(); } catch (e) { console.error(e); } el.hud.style.visibility = ''; { const c = G.game.checkpoint; if (G.game.level && G.ride?.opened) { G.player.teleport(c.pos, c.yaw); G.cam?.snap?.(); } } set.seenPrologue = true; G.save.write(); busy = false; }
   const places = () => [...G.LEVELS, ...(G.BONUS || [])];
   const nextPlace = () => G.LEVELS.find((l, i) => i < S.unlocked && !S.levels[l]?.done) || (S.levels.hermit?.done && G.BONUS?.[0]) || G.LEVELS[Math.min(S.unlocked, G.LEVELS.length) - 1];
+  function hint() { const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => x.startsWith('<') ? x : `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); }
   const BUILD = {
     title() {
       const m = $('.title .menu'), started = S.unlocked > 1 || S.levels.mesas?.done, id = nextPlace(); m.replaceChildren(...[
         btn(id === 'peal' ? 'Climb the Peal' : started ? 'Continue' : 'Play', async () => { grab(); if (!started && !set.seenPrologue && G.chars.prologue) await story(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); } else go(id); }), btn('Places', () => open('levels')), G.chars.finishes?.length && btn('Bells', () => open('bells')), btn('Settings', () => open('settings'))].filter(Boolean));
-      const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => x.startsWith('<') ? x : `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); collect();
+      hint(); collect();
     },
     pause() {
       const st = G.game.stats; $('.pause .sum').innerHTML = `<div class="pearls"><div class="dot"></div><span>${st.pearls}<small> / ${st.pearlsTotal}</small></span></div><div class="relics">${three(st.relics)}</div>`;
@@ -189,7 +190,8 @@ export default function create(G) {
     ready() { on('boot', () => { if (G.TEST) { boot?.done(); document.getElementById('boot')?.remove(); } }); touch = createTouch(G, el.hud); touch.el.style.zIndex = 1; on('resize', () => touch.resize()); health(G.player.health); if (G.TEST) this.touch = touch; },
     frame(dt, real) {
       const I = G.input, st = G.game.state, P = G.player; if (drawn < 4 && ++drawn === 4 && !G.TEST) boot?.done();
-      if (dev !== I.device) { dev = I.device; root.classList.toggle('touch', dev === 'touch'); if (promptT > 0 && promptA) prompt(promptA, el.prompt.children[1].textContent, promptT); if (screen === 'title') { const k = fi; BUILD.title(); focus(k, true); } foot(); }
+      if (dev !== I.device) { dev = I.device; root.classList.toggle('touch', dev === 'touch'); if (promptT > 0 && promptA) prompt(promptA, el.prompt.children[1].textContent, promptT); if (screen === 'title') hint(); foot(); }   // only the letters change, never the buttons: a new button under a finger swallows the first tap on Play (Rae)
+      { const sk = busy && G.ride?.opening ? dev : ''; if (sk !== (el.sk || '')) { el.sk = sk; footWas = '#'; el.foot.innerHTML = !sk ? '' : `<span>${sk === 'pad' ? PAD.menu : sk === 'touch' ? '' : '<span class="key">Esc</span>'} Skip</span>`; el.foot.dataset.on = sk ? 'skip' + sk : ''; el.foot.classList.toggle('on', !!sk); if (!sk) foot(); } }   // the opening can be skipped, and says so (Rae)
       if (I.pause.pressed && !busy) { if (st === 'playing' || st === 'ride') G.game.setState('paused'); else if (screen && screen !== 'clear' && screen !== 'ending') back(); }
       padMenu(real); if (st === 'paused') return;
       if (P.health !== hpN) health(P.health); const still = P.state === 'idle' && P.stateTime > 1.6; restHp -= real; restPearl -= real;

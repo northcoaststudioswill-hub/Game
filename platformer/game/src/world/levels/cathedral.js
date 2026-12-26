@@ -131,7 +131,7 @@ export default function (K, G) {
   // tier 3: the carillon. Five gongs, five notes, one breath.
   const car = [[5, 46.8, -64.5], [-1.5, 50, -63], [-6.5, 53.2, -68.5], [-2, 56.4, -75], [5, 59.6, -74]]; car.forEach((c, i) => K.gong(...c, { mount: 'chain', sky: i < 3 ? 57 : 82, r: 1.25 - i * .1, yaw: i * .8 })); for (let i = 0; i < 4; i++) K.pearl((car[i][0] + car[i + 1][0]) / 2, car[i][1] + 3.4, (car[i][2] + car[i + 1][2]) / 2); ledge(3.3, 60, 8); cp(3.4, 60);
   // tier 4: two walls are gone, and the forest is drowning below. Spitter on the far corner, drifters out over the drop.
-  ledge(3.78, 61.2); ledge(.2, 63.2); ledge(.6, 65.4); ledge(1.05, 67.7); ledge(1.5, 70); K.entity({ type: 'spitter', pos: [...ledge(2.86, 74, 5, { pearl: 0 })], yaw: 0, leash: 3, see: 11.5 }); K.entity({ type: 'drifter', pos: [-6, 72.6, -76], respawn: 2.5 }); K.entity({ type: 'drifter', pos: [.5, 74.2, -77.5], respawn: 2.5 }); K.pearl(-6, 75, -76); K.pearl(.5, 76.6, -77.5); ledge(3.35, 75.6, 7); cp(3.42, 75.6);
+  ledge(3.78, 61.2, 5.9); ledge(.2, 63.2, 5.9); ledge(.6, 65.4, 5.9); ledge(1.05, 67.7, 5.9); ledge(1.5, 70); K.entity({ type: 'spitter', pos: [...ledge(2.86, 74, 5, { pearl: 0 })], yaw: 0, leash: 3, see: 11.5 }); K.entity({ type: 'drifter', pos: [-6, 72.6, -76], respawn: 2.5 }); K.entity({ type: 'drifter', pos: [.5, 74.2, -77.5], respawn: 2.5 }); K.pearl(-6, 75, -76); K.pearl(.5, 76.6, -77.5); ledge(3.35, 75.6, 7); cp(3.42, 75.6);
   // tier 5: what is left of the stairs
   crumb(3.8, 77.2); ledge(.14, 79); crumb(.46, 80.9); ledge(.82, 82.7); ledge(1.25, 84.8, 5);
   // ---------- 5. Belfry
