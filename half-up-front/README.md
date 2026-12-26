@@ -3,9 +3,26 @@
 A Mistake Bay co-op party game. Brick opens a business, half the junk is new and half is wreckage from the last one,
 and it always falls down. Seven jobs, one to four players on one screen, bots in the empty seats.
 
-Open `index.html` through any static web server. There is no build step.
+Open `index.html`. It works straight from the folder or from any web server, with no build step and no internet.
 
-- `words.js` the seven businesses, invoices, all dialogue, upgrades
+Where things stand and what to do next: `HANDOFF.md`. What was made up for the game: `INVENTED.md`.
+
+## Keys
+
+| | Player one | Player two |
+|---|---|---|
+| Move | W A S D | Arrows |
+| Use (hold to work) | Space or E | Enter or / |
+| Your own move | Q | . or right Shift |
+| Throw | R | Backspace |
+| Look around | Z and C | [ and ] |
+| Shouts | 1 2 3 4 | 7 8 9 0 |
+
+Esc pauses. Controllers and touch show their own buttons on screen. Controller buttons can be changed on the Controller page.
+
+## Files
+
+- `words.js` the seven businesses, invoices, all dialogue
 - `art.js` puppets, junk and sets, all drawn in code. Fuzz is six shells of the same mesh (`FUZZ`)
 - `world.js` the town past the kerb, the Dome, the sky, the couch audience and the booth. `setLake(true)` brings back the lake that isn't there (about one day in four, and always in the rain). The town is in blocks and `cull(camera)` skips the ones behind you. `tests/town.js` photographs it
 - `post.js` draws each player's camera, then bloom, soft distance and film colour
@@ -22,8 +39,7 @@ Each business has its own rule (`rule` in `BIZ`, text in `RULES`, both in `words
 - `three.min.js` three.js 0.149.0 (MIT); fonts are Bagel Fat One and Grandstander (SIL OFL)
 - `fx.js` fire, steam, water, contact shadows, stuffed 3D letters (outlines in `letters.js`) and hand tools
 
-New to the lore, so it can be struck: the seven businesses, the salvage tarp, each character's move, the upgrades,
-Gary's seven lines, and all the Hal and Nigel calls.
+What is new to the lore, so it can be struck, is listed in `INVENTED.md`.
 
 The first shift is a guided one (`TRAINING` in `words.js`, `teach` in `game.js`). Difficulty is `MOODS`.
 
@@ -47,7 +63,8 @@ Eight crew in `HERO` (`words.js`); `jobs` is how many finished jobs it takes to 
 
 ## Tests
 
-Both need Playwright. `node tests/monkey.js <seed> <seconds>` mashes random keys through random jobs, crews, hats and
-problems, and prints anything that throws. `node tests/play.js '[0,1]'` is a stand-in player that can only press keys;
+They need Node and Playwright (`cd tests && npm install && npx playwright install chromium`). `node tests/all.js` runs everything; HANDOFF.md section 8 has the rest.
+
+`node tests/monkey.js <seed> <seconds>` mashes random keys through random jobs, crews, hats and problems, and prints anything that throws.
+`node tests/play.js '[0,1]'` is a stand-in player that can only press keys. It reports what it served, taped and earned, and how the camera behaved.
 `node tests/training.js 40` runs the first shift over and over and reports any lesson that sticks.
-it reports what it served, taped and earned, and how the camera behaved.

@@ -1,0 +1,7 @@
+{
+  "name": "half-up-front-tests",
+  "private": true,
+  "description": "Tests and picture-takers for Half Up Front. The game itself needs none of this.",
+  "scripts": { "test": "node all.js", "rules": "node all.js rules", "xbox": "node all.js xbox" },
+  "dependencies": { "playwright": "*" }
+}
