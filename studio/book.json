@@ -3,6 +3,14 @@
  "clock": "In progress since 03:48 UTC. Skytide until about 07:30, two teams with creations of their own beside it",
  "games": [
   {
+   "name": "Pip's game",
+   "what": "A new game. What it is, Pip decides.",
+   "lead": "Pip",
+   "crew": [],
+   "state": "Begun 15:42. Pip puts his team together: old crew and new hires.",
+   "wish": ""
+  },
+  {
    "name": "Lightfoot (the passion project)",
    "what": "You run over the mountains at night with a fire in your hand. The faster you run, the brighter it burns and the further you see.",
    "lead": "Juno",
@@ -70,9 +78,9 @@
   {
    "name": "Skytide",
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
-   "lead": "Pip",
+   "lead": "Pip, finished",
    "crew": [],
-   "state": "FINISHED. With the client since 08:52. Frozen at 08:39 by Hana, gate by Echo: 27 of 27 and 17 of 17, hands by Ada 67 of 67, the feel by Juno the same to a millimetre.",
+   "state": "FINISHED, 08:52. The client's word in the afternoon: a massive success.",
    "wish": "For a next round: team/LATER.md. First the Cathedral's yard for a beginner.",
    "img": "opening.jpg"
   },
@@ -112,9 +120,9 @@
   },
   {
    "name": "Pip",
-   "role": "Lead, Skytide",
-   "note": "Pitched at 03:51, had the first version running at 03:55. Rule one of the first order to the crew: what works stays exactly as it is.",
-   "since": "05:13"
+   "role": "Lead, his own new game",
+   "note": "Lead of Skytide until it was finished. The client: a massive success. Puts his own unfinished things under the same rule as everybody's: what is not tried and seen stays outside.",
+   "since": "15:42"
   },
   {
    "name": "Knox",
@@ -784,6 +792,16 @@
    "t": "08:52",
    "k": "shipped",
    "x": "Skytide, finished. Two hours and a half after 'all hands on deck': the hands that snapped, the lens that jumped, the doors at High Tide that nobody could open, the pause that raced. And it runs, jumps, throws and drops as it did in the version the client fell in love with. No person has played it yet."
+  },
+  {
+   "t": "15:39",
+   "k": "order",
+   "x": "From the client: 'Today Pip gets the wheel. He is gonna assemble a team to make his new game using his old crew and hires. Skytide was a massive success and now he's making his new game. Go!'"
+  },
+  {
+   "t": "15:42",
+   "k": "promoted",
+   "x": "PIP HAS THE WHEEL. He began as the one for characters and effects, took Skytide over as its lead, and found its second half in one sentence: every bell you ring lifts the sea, and when you stop, it falls. Now he chooses the idea, the name and the people. My part is hires, a free machine, the gate and the client's ear, and no opinion on the idea."
   }
  ],
  "vote": {
