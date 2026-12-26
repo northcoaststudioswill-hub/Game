@@ -125,7 +125,6 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     G.scene.traverse(o => {
       if (!o.isInstancedMesh || o.material.type !== 'MeshBasicMaterial' || o.userData.alike) return;
       o.userData.alike = true;
-      o.material.side = THREE.DoubleSide;
       if (!o.instanceColor) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3);
     });
   }
@@ -278,11 +277,11 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
   sun(0);
 
   // ---- a frame ----------------------------------------------------------------------------------------------------------
-  let W = 1, H = 1, scale = 1, info = { calls: 0, triangles: 0 }, lastReal = 0, townT = 0;
+  let W = 1, H = 1, scale = 1, stale = false, info = { calls: 0, triangles: 0 }, lastReal = 0, townT = 0;
   function light() {
     const cam = G.camera, D = G.duo, mid = D?.mid || t.set(0, 0, 0), q = Q(), level = G.game?.level;
     const away = cam.position.distanceTo(mid), half = Math.min(80, Math.max(24, Math.ceil(away * 1.05 / 8) * 8));
-    U.uHush.value = .46 * Math.min(1, Math.max(0, (away - 15) / 10));
+    U.uHush.value = Math.max(.46 * Math.min(1, Math.max(0, (away - 15) / 10)), G.game?.levelId === 'town' ? .55 * Math.min(1, Math.max(0, (mid.z - 26) / 4)) : 0);      // out on the water the quay grows quiet
     cam.getWorldDirection(t);
     const fx = mid.x + t.x * half * .25, fz = mid.z + t.z * half * .25;
     aim(near, fx, mid.y, fz, size(near, { low: 1024, medium: 2048, high: 2048 }[q], half, 420), 240);
@@ -350,16 +349,22 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     },
     resize(w, h) {
       W = w; H = h;
-      r.setPixelRatio(Math.min(devicePixelRatio || 1, { low: 1, medium: 1.35, high: 2 }[Q()]) * scale);
+      // a budget of pixels, not a fixed ratio: a phone may be sharp, a big screen is never below its own pixels
+      const q = Q(), budget = { low: .72e6, medium: 1.5e6, high: 4.2e6 }[q], cap = { low: 1.5, medium: 2, high: 2 }[q];
+      const ratio = Math.min(devicePixelRatio || 1, cap, Math.max(1, Math.sqrt(budget / Math.max(1, w * h))));
+      r.setPixelRatio(ratio * scale);
       r.setSize(w, h, false);
     },
     setQuality(q) {
       G.quality = q;
       scale = 1;
+      Object.assign(P, { ema: 1 / 60, slow: 0, fast: 0, before: 0, settle: 1, useless: 0, hold: 0, floor: 0, roof: 1, climbed: 0 });
       art.resize(W, H);
     },
     render() {
       const cam = G.camera;
+      if (innerWidth !== W || innerHeight !== H) { if (innerWidth > 0 && innerHeight > 0) dispatchEvent(new Event('resize')); }      // turned, or a bar slid away, and nobody told us
+      if (stale) { stale = false; art.resize(W, H); }
       if (cam.far < 3200) { cam.far = 3200; cam.updateProjectionMatrix(); }
       cam.updateMatrixWorld();
       sky.mesh.position.copy(cam.position);
@@ -380,22 +385,26 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
   };
 
   // ---- resolution first, then the quality step, never against the player's own choice -------------------------------------
-  const TIER = { high: 'medium', medium: 'low' }, P = { ema: 1 / 60, slow: 0, fast: 0, before: 0, settle: 0, useless: 0, hold: 0, floor: 0 };
+  const TIER = { high: 'medium', medium: 'low' }, P = { ema: 1 / 60, slow: 0, fast: 0, before: 0, settle: 0, useless: 0, hold: 0, floor: 0, roof: 1, climbed: 0, since: 0 };      // roof: a step up that had to be taken back is never tried again
   function stepTier() {
     const set = G.save.data.settings, to = TIER[Q()];
     P.floor = 0;
     if (!to || set.quality || G.params.get('q')) return false;
     set.qualityAuto = to;
     G.save.write();
-    art.setQuality(to);
-    Object.assign(P, { ema: 1 / 60, slow: 0, before: 0, settle: 2, useless: 0, hold: 0 });
+    G.quality = to;
+    scale = 1;
+    stale = true;
+    Object.assign(P, { ema: 1 / 60, slow: 0, before: 0, settle: 2, useless: 0, hold: 0, roof: 1, climbed: 0 });
     G.events.emit('quality:auto', { quality: to });
     return true;
   }
-  function rescale(to) { scale = to; P.settle = 1; art.resize(W, H); }
+  function rescale(to) { scale = to; P.settle = 1; stale = true; }
   function adapt(dt) {
-    if (dt > .2 || (document.hidden && !G.TEST)) return;
+    if (dt > .6 || (document.hidden && !G.TEST)) return;
+    dt = Math.min(dt, .12);
     P.ema += (dt - P.ema) * .08;
+    P.since += dt;
     const locked = Math.abs(P.ema - 1 / 30) < .0012;
     if (P.ema > 1 / 45 && !locked && (scale <= .56 || P.hold > 0)) {
       if ((P.floor += dt) > 4 && stepTier()) return;
@@ -410,8 +419,8 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
       }
     }
     if (P.ema > 1 / 50) { P.slow += dt; P.fast = 0; } else { P.slow = Math.max(0, P.slow - dt); P.fast = P.ema < 1 / 57 ? P.fast + dt : 0; }
-    if (P.slow > 1 && scale > .56) { P.before = P.ema; P.slow = 0; rescale(Math.max(.55, scale * (P.ema > 1 / 32 ? .72 : .85))); }
-    else if (P.fast > 20 && scale < 1) { P.fast = 0; rescale(Math.min(1, scale * 1.12)); }
+    if (P.slow > 1 && scale > .56) { if (P.climbed && P.since < 25) P.roof = P.climbed; P.climbed = 0; P.before = P.ema; P.slow = 0; rescale(Math.max(.55, scale * (P.ema > 1 / 32 ? .72 : .85))); }
+    else if (P.fast > 20 && scale < P.roof - .01) { P.fast = 0; P.climbed = scale; P.since = 0; rescale(Math.min(P.roof, scale * 1.12)); }      // up again, carefully
   }
 
   // ---- every shader before the first picture, in small bites, so the page stays alive ---------------------------------------
@@ -466,7 +475,33 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     art.resize(w, h);
     for (const o of was) o.frustumCulled = true;
     lastReal = 0;
+    measure();
   }
+  // ---- which quality? Not by name of the machine: it draws the real town three times and we look at the clock.
+  function measure() {
+    const set = G.save.data.settings;
+    if (G.TEST || set.quality || G.params.get('q') || measured) return;
+    measured = true;
+    const px = new Uint8Array(4), clock = () => {
+      const t = [];
+      for (let i = 0, sum = 0; i < 4 && (i < 2 || sum < 160); i++) { const a = performance.now(); art.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t.push(performance.now() - a); sum += t[i]; }
+      return Math.min(...t.slice(1));
+    };
+    scale = 1;
+    let ms = clock(), n = 0;
+    const log = [[Q(), Math.round(ms)]];
+    while (ms > 15 && TIER[Q()] && n++ < 2) { G.quality = TIER[Q()]; art.resize(W, H); ms = clock(); log.push([Q(), Math.round(ms)]); }
+    if (ms > 17) { scale = Math.max(.6, Math.min(.85, Math.sqrt(17 / ms))); art.resize(W, H); log.push([Q(), 'scale ' + scale.toFixed(2)]); }
+    set.qualityAuto = Q();
+    art.chosen = log;
+    lastReal = 0;
+    Object.assign(P, { ema: 1 / 60, slow: 0, fast: 0, before: 0, settle: 3, useless: 0, hold: 0, floor: 0 });
+  }
+  let measured = false;
+  // some phones tell the new size only a while after the turn
+  addEventListener('orientationchange', () => { for (const t of [80, 300, 800]) setTimeout(() => dispatchEvent(new Event('resize')), t); });
+  // a phone that was put away may come back without its pictures
+  G.canvas.addEventListener('webglcontextrestored', () => { listT = townT = 0; town.shadow.needsUpdate = true; });
   G.events.on('sun', e => sun(e.v));
   return art;
 }

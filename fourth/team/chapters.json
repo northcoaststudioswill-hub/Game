@@ -26,6 +26,21 @@
    "from": 85,
    "title": "They climb and never come down",
    "text": "The Leader and Juno each run whole afternoons with test bots and find the same fault: everybody drifts up the hill and the finale happens on an empty slope. Moss answers with a hundred metres of red carpet, Knox with a tide that pulls the day back to the harbour."
+  },
+  {
+   "from": 110,
+   "title": "Somebody, not something",
+   "text": "The numbers say the middle of the afternoon is still thin. The answer is a rival couple joined by a pearl necklace, people on the roofs, and a farewell behind the photograph."
+  },
+  {
+   "from": 124,
+   "title": "Five minutes in a cannon",
+   "text": "Juno notices that one test run has half the throws of the others. One player had been sitting in the cannon for five minutes. Cause found, repaired and proven within a quarter of an hour."
+  },
+  {
+   "from": 130,
+   "title": "One player, Xbox first, and a phone",
+   "text": "With fifty minutes left the client asks for three things that change everything. The other one becomes a wind-up toy with a brass key in its back, played by the computer until somebody presses A."
   }
  ],
  "audits": [
@@ -52,6 +67,14 @@
   {
    "title": "Minute 43: three whole afternoons again",
    "text": "The whole town is used, the end happens in the crowd, up to five of seven wishes came true. Passed."
+  },
+  {
+   "title": "Minute 62: plain day and carnival",
+   "text": "Eleven of twelve wishes, a tuba over the roofs with somebody in it. Passed with praise. Carnival sent back: ten minutes of evening shadow is a muddle."
+  },
+  {
+   "title": "Minute 88: alone, on the one-file build",
+   "text": "The Leader's own script, fingers only and pad only, from the empty page into play. Passed. Sent back: the first Xbox pad must sit on the left."
   }
  ],
  "gallery": [
@@ -106,6 +129,34 @@
   {
    "img": "Pip-day-wash.png",
    "text": "Big Wash, seen with test sheets"
+  },
+  {
+   "img": "Pip-baron-real.png",
+   "text": "The Baron and the Baroness"
+  },
+  {
+   "img": "Pip-roofs.png",
+   "text": "Life on the roofs"
+  },
+  {
+   "img": "Moss-days.png",
+   "text": "Other kinds of day"
+  },
+  {
+   "img": "Knox-heap.png",
+   "text": "The heap on the fountain that was not on the fountain"
+  },
+  {
+   "img": "Pip-title.png",
+   "text": "The title waits for you"
+  },
+  {
+   "img": "Leader-phone.png",
+   "text": "Alone on a phone, fingers only"
+  },
+  {
+   "img": "Vera-phone.png",
+   "text": "The phone, both ways up"
   }
  ],
  "people": {
@@ -113,5 +164,6 @@
    "#b02a6b",
    "Characters and effects. Pitched the winning concept"
   ]
- }
+ },
+ "cover": "Vera-keepsake.png"
 }

@@ -35,7 +35,7 @@ export default function create(G) {
   }
   const A = {
     log, files, SND, total: ALL.length + NOTES.length + BAND.length + Object.keys(LOOP).length, levels: {}, unknown: new Set(), note, get ctx() { return ctx; }, get voices() { return voices.length; }, get beat() { return band ? beatAt(ctx.currentTime) : 0; }, get rate() { return rate; }, get base() { return baseOf; }, setBase: base, get sung() { return sung; }, sfx: (n, o) => play(n, o), music() { }, tap: n => N?.out.connect(n), speed, finale, whole(v) { whole = v; },
-    unlock() { if (quiet) return; if (!ctx) build(); if (ctx && ctx.state !== 'running') ctx.resume(); },
+    unlock() { if (quiet) return; if (!ctx) build(); if (ctx && ctx.state !== 'running') ctx.resume(); if (ctx && !A.primed) { A.primed = true; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(); } },
     volumes() { if (!N) return; const t = ctx.currentTime; N.out.gain.setTargetAtTime(vol('master'), t, .03); N.mus.gain.setTargetAtTime(vol('music') ** 1.5, t, .03); N.sfx.gain.setTargetAtTime(vol('sfx') ** 1.2, t, .03); },
     frame(dt, real) {
       const D = G.duo, st = G.game?.state; if (!D?.a || !st) return; const go = st === 'playing', q = [D.a, D.b], sw = D.swing || {}, T = clamp(D.arm.tension), fly = p => p.flying ?? ['swung', 'fly', 'sail', 'tug'].includes(p.state); if (go && ctx && ctx.state !== 'running' && (G.input.p[0].hold.pressed || G.input.p[1].hold.pressed)) A.unlock();
