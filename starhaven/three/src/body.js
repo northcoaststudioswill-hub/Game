@@ -40,22 +40,12 @@
     // the neck, and the slope from it to each shoulder
     cone(V(sp.x, sp.y + torsoLen * 0.9, sp.z - H * 0.004), V(hd.x, hd.y + H * 0.02, hd.z - H * 0.004), H * 0.037, H * 0.031, ['neck', 'chest'], 'neck');
     for (const sd of [-1, 1]) { const s = W('sh' + (sd < 0 ? 'R' : 'L')); cone(V(sp.x + sd * H * 0.02, sp.y + torsoLen * 0.95, sp.z - H * 0.008), V(s.x - sd * armR * 0.3, s.y + armR * 0.6, s.z - H * 0.004), H * 0.03, armR * 1.15, ['chest', 'neck'], 'trunk'); }
-    // arms and hands
-    const hk = J.handK || 1;   /* the hands are drawn larger than the old fingers assumed: their thickness scales with them */
+    // arms, to the wrist (the hands are their own shape: src/hand.js)
     for (const n of ['R', 'L']) {
       const s = W('sh' + n), e = W('el' + n), w = W('wr' + n);
       ell(V(s.x, s.y + armR * 0.15, s.z), V(armR * 1.5, armR * 1.55, armR * 1.45), ['sh' + n, 'clav' + n, 'chest'], 'shoulder');   // the cap of the shoulder
       cone(s, e, armR * 1.32, armR * 0.98, ['sh' + n, 'el' + n], 'arm');
       cone(e, w, armR * 1.0, armR * 0.68, ['el' + n, 'wr' + n], 'fore');
-      { const F = J['fingers' + n] || [], fb = i => V().setFromMatrixPosition(F[i].base.matrixWorld);   // the palm: a flat ellipsoid from the wrist to the knuckles, as wide as the knuckles
-        if (F.length >= 2) { const k0 = fb(0), k1 = fb(F.length - 1), kc = k0.clone().add(k1).multiplyScalar(0.5), ay = kc.clone().sub(w), len = ay.length(); ay.normalize();
-          const ax = k0.clone().sub(k1); ax.addScaledVector(ay, -ax.dot(ay)); const wid = ax.length(); ax.normalize(); const az = V().crossVectors(ax, ay).normalize();
-          const c = w.clone().addScaledVector(ay, len * 0.55), r = V(Math.max(wid * 0.5 + armR * 0.16 * hk, armR * 0.45 * hk), len * 0.6, armR * 0.27 * hk), t = V();
-          P.push({ f: q => { t.subVectors(q, c); return sdEll(t.set(t.dot(ax), t.dot(ay), t.dot(az)), V0, r); }, bones: ['wr' + n], part: 'hand', a: w, b: kc }); }
-        else cone(w, loc('wr' + n, 0, -armR * 1.45, 0), armR * 0.62, armR * 0.58, ['wr' + n], 'hand'); }
-      const F = J['fingers' + n] || []; F.forEach((f, i) => { const b = V().setFromMatrixPosition(f.base.matrixWorld), m = V().setFromMatrixPosition(f.mid.matrixWorld), fl = b.distanceTo(m), tip = V(0, -fl * 0.85, 0).applyMatrix4(f.mid.matrixWorld), fr = armR * (0.2 - i * 0.014) * hk;
-        cone(b, m, fr, fr * 0.92, ['wr' + n, 'f' + n + i], 'finger'); cone(m, tip, fr * 0.9, fr * 0.75, ['f' + n + i, 'm' + n + i], 'finger'); });
-      const T = J['thumb' + n]; if (T) { const b = V().setFromMatrixPosition(T.base.matrixWorld), m = V().setFromMatrixPosition(T.mid.matrixWorld), tip = V(0, -armR * 0.5 * hk, 0).applyMatrix4(T.mid.matrixWorld); cone(b, m, armR * 0.24 * hk, armR * 0.2 * hk, ['wr' + n, 't' + n], 'finger'); cone(m, tip, armR * 0.19 * hk, armR * 0.15 * hk, ['t' + n, 'tm' + n], 'finger'); }
     }
     // legs and feet
     for (const n of ['R', 'L']) {
@@ -66,8 +56,7 @@
       cone(a, t, legR * 0.62, legR * 0.5, ['ank' + n, 'toe' + n], 'foot'); cone(t, loc('toe' + n, 0, -legR * 0.05, legR * 0.85), legR * 0.48, legR * 0.36, ['toe' + n], 'foot');
     }
     // ---- surface nets over a set of shapes: a vertex in each cell the surface passes through, quads across each
-    // crossing edge, normals from the field itself. The body at one size of cell; each hand again at a much finer one,
-    // with a tighter blend, so the fingers stay fingers and do not melt into a mitt.
+    // crossing edge, normals from the field itself. 
     const nets = (PS, cs, k, pad) => {
       const field = p => { let v = 1e9; for (const q of PS) v = smin(v, q.f(p), k); return v; };
       const box = new THREE.Box3(); for (const q of PS) { box.expandByPoint(q.a); box.expandByPoint(q.b); } box.expandByScalar(pad);
@@ -96,15 +85,14 @@
         nor.push(gx / gl, gy / gl, gz / gl); }
       return { pos, ix, nor };
     };
-    const isHand = q => q.part === 'hand' || q.part === 'finger', GT = S.gfx.T || { body: 150, hand: 520 }, parts = [nets(P.filter(q => !isHand(q)), H / GT.body, H * 0.012, H * 0.09)];
-    for (const n of ['R', 'L']) { const HP = P.filter(q => isHand(q) && q.bones[0] === 'wr' + n); if (HP.length) parts.push(nets(HP, H / GT.hand, H * 0.0035, H * 0.012)); }
+    const GT = S.gfx.T || { body: 150 }, parts = [nets(P, H / GT.body, H * 0.012, H * 0.09)];
     const pos = [], ix = [], norA = []; for (const pt of parts) { const o = pos.length / 3; for (const i of pt.ix) ix.push(i + o); pos.push(...pt.pos); norA.push(...pt.nor); }
     const p = V();
     const n = pos.length / 3, nor = new Float32Array(norA), col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
     // ---- bones: every joint is one; each point is weighted to the bones of the shape it belongs to, by distance
     const bones = []; root.traverse(o => { if (o.isBone) bones.push(o); });
     const bi = new Map(bones.map((b, i) => [b, i]));
-    const named = nm => { if (J[nm]) return J[nm]; const m = /^([fmt]|tm)([RL])(\d?)$/.exec(nm); if (!m) return null; const F = J['fingers' + m[2]], T = J['thumb' + m[2]]; if (m[1] === 'f') return F && F[+m[3]].base; if (m[1] === 'm') return F && F[+m[3]].mid; if (m[1] === 't') return T && T.base; return T && T.mid; };
+    const named = nm => J[nm] || null;
     const seg = b => { const a = V().setFromMatrixPosition(b.matrixWorld), kid = b.children.find(c => c.isBone); const z = kid ? V().setFromMatrixPosition(kid.matrixWorld) : V(0, -H * 0.04, 0).applyMatrix4(b.matrixWorld); return [a, z]; };
     const segs = new Map(bones.map(b => [b, seg(b)]));
     const skin = new THREE.Color(L.skin), top = new THREE.Color(L.top), legs = new THREE.Color(L.legs || L.top), boots = new THREE.Color(L.boots || L.legs), bracer = new THREE.Color(L.bracer || L.top);
@@ -140,9 +128,9 @@
   BD.inkMat = function (w) {
     if (inks[w]) return inks[w];
     return (inks[w] = new THREE.ShaderMaterial({
-      uniforms: { w: { value: w }, col: { value: new THREE.Color('#22162c') }, fogColor: { value: new THREE.Color() }, fogNear: { value: 30 }, fogFar: { value: 150 } },
-      vertexShader: 'uniform float w; varying float vD;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vec3 n = normalize(normalMatrix * objectNormal); float d = -mv.z; mv.xyz += n * w * clamp(d, 2.0, 40.0) * 0.0032; vD = d; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 col; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying float vD; void main(){ float f = smoothstep(fogNear, fogFar, vD); gl_FragColor = vec4(mix(col, fogColor, f), 1.0); }',
+      uniforms: { fadeP: S.gfx.fadeP, w: { value: w }, col: { value: new THREE.Color('#22162c') }, fogColor: { value: new THREE.Color() }, fogNear: { value: 30 }, fogFar: { value: 150 } },
+      vertexShader: 'uniform float w; varying float vD; varying vec3 vP;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vec3 n = normalize(normalMatrix * objectNormal); float d = -mv.z; mv.xyz += n * w * clamp(d, 2.0, 40.0) * 0.0032; vD = d; vP = mv.xyz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 col; uniform vec3 fogColor; uniform vec3 fadeP; uniform float fogNear; uniform float fogFar; varying float vD; varying vec3 vP; void main(){ ' + S.gfx.inkFade + ' float f = smoothstep(fogNear, fogFar, vD); gl_FragColor = vec4(mix(col, fogColor, f), 1.0); }',
       side: THREE.BackSide }));
   };
 })(window.SH);

@@ -176,6 +176,7 @@
   const FADE = 'float fdN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n', NEAR = 'if (smoothstep(0.95, 0.45, length(fdV)) > fdN) discard;\n',
     HALF = ink => 'float fdL = length(fadeP); if (fdL > 1.6) { vec3 fdD = fadeP / fdL; float fdT = dot(fdV, fdD); float fdR = length(fdV - fdD * fdT); if (' + (ink ? 'smoothstep(1.4, 1.0, fdR) * smoothstep(0.3, 0.7, fdL - fdT) * 1.02' : 'smoothstep(0.85, 0.4, fdR) * smoothstep(1.0, 1.5, fdL - fdT) * 0.68') + ' > fdN) discard; }\n',
     GONE = ink => 'if (' + (ink ? 'min(1.02, vWh * 4.0)' : 'vWh * 1.02') + ' > fdN) discard;\n';
+  G.inkFade = 'vec3 fdV = vP;\n' + FADE + NEAR + HALF(1);   // (for the outlines of skinned things: they thin away with whatever they are drawn round)
   const WHOLE = r => 'vWh = 0.0; { float fdL = length(fadeP); if (fdL > 0.5) {\n#ifdef USE_INSTANCING\nmat4 fdI = modelViewMatrix * instanceMatrix; float fdS = length(instanceMatrix[0].xyz);\n#else\nmat4 fdI = modelViewMatrix; float fdS = 1.0;\n#endif\n' +
     'vec3 fdU = viewMatrix[1].xyz, fdM = fdI[3].xyz, fdQ = fadeP * max(0.0, 1.0 - 0.8 / fdL); fdM -= fdU * dot(fdM, fdU); fdQ -= fdU * dot(fdQ, fdU); float fdK = clamp(dot(fdM, fdQ) / max(dot(fdQ, fdQ), 0.01), 0.0, 1.0); float fdW = fdS * ' + r.toFixed(2) + '; vWh = smoothstep(fdW + 0.75, fdW + 0.15, length(fdM - fdQ * fdK)); } }\n';
   const softVS = (v, r) => v.replace('void main', 'uniform vec3 fadeP; varying float vWh;\nvoid main').replace(/(void main\s*\(\)\s*\{)/, '$1 ' + WHOLE(r));

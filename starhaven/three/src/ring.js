@@ -204,7 +204,7 @@
   // glint, then he pulls back; roll into one and he taps you while you are still rolling); the real ones glint white
   R.spar = function (lvl, who) {
     who = who || 'garrick'; const a = A(), n = a.npcs.find(q => q.id === who); const fig = S.rig.build(who); fig.group.position.copy(n.pos); S.gfx.scene.add(fig.group);
-    if (!fig.J.sword) { const sw = M(new THREE.BoxGeometry(0.06, 1.0, 0.025), '#c8a878', { inkW: 0.5 }); sw.position.y = -0.45; const hold = new THREE.Group(); hold.add(sw); (fig.J.gripR || fig.J.wrR).add(hold); hold.rotation.x = Math.PI / 2; fig.J.sword = hold; }
+    if (!fig.J.sword) { const sw = M(new THREE.BoxGeometry(0.06, 1.0, 0.025), '#c8a878', { inkW: 0.5 }); sw.position.y = -0.45; const hold = new THREE.Group(); hold.add(sw); fig.J.gripR.add(hold); hold.rotation.x = -Math.PI / 2; fig.J.handR.turn.rotation.y = Math.PI; fig.J.handR.fixed = true;   /* his cuts were drawn with the blade below his fist: the hand is turned to hold it from there, thumb to the guard */ fig.J.sword = hold; }
     n.hidden = true; if (n.fig) n.fig.group.visible = false;
     const ves = who === 'vesper', w = { id: 'w' + a.wolves.length, kind: 'spar', mod: R, fig, g: fig.group, pos: n.pos.clone(), yaw: n.yaw, hp: ves ? 8 : 10, maxHp: ves ? 8 : 10, state: 'circle', t: 0, st: 0, aggro: true, aimY: 1.4, h: 1.9, size: 1.1, boss: lvl >= 2, name: lvl >= 2 ? who.toUpperCase() : null, lvl, swing: 0, who, quick: ves ? 0.72 : 1, feints: ves ? 0.5 : 0 };
     a.wolves.push(w); R.foe = w; if (w.boss) S.ui.boss(w); return w;

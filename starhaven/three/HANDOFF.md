@@ -183,3 +183,9 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - **Shadows** are refreshed every other frame on Medium and below. Parts of a person smaller than a dot of the shadow map do not cast one.
 - **People off the screen** are posed one frame in six while she is playing. In a scene everyone is posed every frame (easing them off made them tremble).
 - **build.py** takes the comments and spaces out with esbuild, through npx. `python3 build.py --plain` leaves them in, for reading line numbers.
+
+## Hands (`src/hand.js`)
+- One modelled hand in four kinds (woman, man, elder, child), made on first use and shared by everybody. `S.hand.rig` hangs its joints from a wrist, `S.hand.skin` puts the skin on, `S.hand.pose` moves it. The poses are in `S.hand.POSES`; which one is used when is decided near the end of `animate()` in `rig.js`.
+- `J.gripR` / `J.gripL` is the middle of the closed fist, its z axis along the handle, toward the thumb. The `grip` pose is worked out by `wrap()` for a knife's handle.
+- Anything carried: `S.hand.carry(J, 'R', group, how)`, with `how` one of `staff` (stands on the ground), `broom` (through both hands to the floor) or `level` (hangs or stands upright, whatever the arm does).
+- `tests/hands.js` checks all of it.

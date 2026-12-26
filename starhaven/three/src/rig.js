@@ -174,27 +174,7 @@
         const bt = M(new THREE.TorusGeometry(armR * 2.25, armR * 0.18, 5, 14), L.trim, { ink: false }); bt.rotation.x = Math.PI / 2; bt.position.y = -fore * 0.83; el.add(bt); }
       if (L.bracer) { const c = M(new THREE.TorusGeometry(armR * 0.98, armR * 0.16, 5, 12), L.trim, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = -fore * 0.15; el.add(c); }
       const wr = joint(el, 0, -fore, 0, 'wr' + n);
-      if (L.sculpt) { const hR = armR * (SK ? 1.65 : 1.38); J.handK = SK ? 1.65 / 1.2 : 1.38;   /* a grown woman's hand: wrist to fingertip about a tenth of her height (they were two-thirds of that, and looked like a child's) */   // a real hand: a palm, a wrist bone, four fingers and a thumb in two joints each, that curl as she grips, gestures or rests
-        const hm = S.gfx.mat(L.skin, { skin: true }), palm = new THREE.Mesh(new THREE.SphereGeometry(hR * 0.92, 14, 10), hm); palm.scale.set(0.58, 1.05, 1.02); palm.position.y = -hR * 0.9; if (!SK) { wr.add(palm); S.gfx.ink(palm, 0.5); }
-        const wb = new THREE.Mesh(new THREE.SphereGeometry(hR * 0.22, 8, 6), hm); wb.position.set(-sd * hR * 0.18, hR * 0.1, -hR * 0.52); if (!SK) wr.add(wb);   // the knob of the wrist
-        J['fingers' + n] = [];
-        for (let f = 0; f < 4; f++) { const fz = hR * (0.52 - f * 0.345), fl = hR * (f === 1 ? 0.62 : f === 3 ? 0.45 : f === 0 ? 0.55 : 0.58), fr = hR * (0.135 - f * 0.01);   /* slimmer, with a little air between them */
-          const base = Grp(); base.position.set(0, -hR * 1.72, fz); base.rotation.set((1.5 - f) * 0.07, 0, sd * 0.06); wr.add(base);   /* fanned a touch */
-          const s1 = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 3, 6), hm); s1.position.y = -fl * 0.55; if (!SK) base.add(s1);
-          const mid = Grp(); mid.position.y = -fl * 1.08; base.add(mid); const s2 = new THREE.Mesh(new THREE.CapsuleGeometry(fr * 0.9, fl * 0.8, 3, 6), hm); s2.position.y = -fl * 0.45; if (!SK) mid.add(s2);
-          J['fingers' + n].push({ base, mid }); }
-        const tb = Grp(); tb.position.set(sd * hR * 0.12, -hR * 0.75, hR * 0.62); tb.rotation.set(0.7, 0, sd * 0.35); wr.add(tb);
-        const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(hR * 0.2, hR * 0.45, 3, 6), hm); t1.position.y = -hR * 0.3; if (!SK) tb.add(t1);
-        const tm = Grp(); tm.position.y = -hR * 0.62; tb.add(tm); const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(hR * 0.18, hR * 0.38, 3, 6), hm); t2.position.y = -hR * 0.25; if (!SK) tm.add(t2);
-        J['thumb' + n] = { base: tb, mid: tm };
-      } else {
-      const hand = M(new THREE.SphereGeometry(armR * 0.98, 12, 10), L.skin, { skin: true }); hand.scale.set(0.72, 1.0, 1.08); hand.position.y = -armR * 0.95; wr.add(hand);   // the palm, then four fingers, gently curled
-      for (let f = 0; f < 4; f++) { const fz = armR * (0.48 - f * 0.32), fl = armR * (f === 1 ? 0.95 : f === 3 ? 0.7 : 0.85), fg = M(new THREE.CapsuleGeometry(armR * 0.19, fl, 3, 6), L.skin, { ink: false, skin: true });
-        fg.position.set(0, -armR * 1.7 - fl * 0.4, fz); fg.rotation.x = -0.18 - f * 0.05; fg.rotation.z = sd * 0.12; wr.add(fg); }
-      const th = M(new THREE.CapsuleGeometry(armR * 0.32, armR * 0.6, 3, 6), L.skin, { ink: false }); th.position.set(0, -armR * 0.6, armR * 0.75); th.rotation.x = 0.6; wr.add(th);
-      }
-      if (L.sculpt) { const hR = armR * (SK ? 1.65 : 1.38); joint(wr, -sd * hR * 0.48, -hR * 1.84, 0, 'grip' + n); }   /* in the fist: where the curled fingers close round a handle */
-      else joint(wr, 0, -armR * 1.5, armR * 0.25, 'grip' + n);
+      S.hand.rig(J, n, wr, L, H, fem, young);   // the hand: its joints now, its skin when the figure is whole (src/hand.js)
     }
 
     // ---- the head and face
@@ -250,13 +230,14 @@
     if (L.bow) { J.bowM = bow(H); const rz = 0.95, zb = -H * (L.cloak ? 0.13 : 0.085), sc = 0.62; J.bowBack = joint(J.spine, 0, torsoLen * 0.58, zb); J.bowBack.rotation.z = rz; J.bowBack.add(J.bowM);
       const gx = H * 0.42 * 0.04 * sc; J.bowM.position.set(gx, 0, 0); J.bowM.scale.setScalar(sc); J.bowRest = { pos: J.bowM.position.clone(), sc };   /* the grip at the middle of her back, the limbs from right shoulder to left hip */
       const dx = -Math.sin(rz) * H * 0.24, dy = Math.cos(rz) * H * 0.24; J.back.segs.push({ ax: dx, ay: torsoLen * 0.58 + dy, bx: -dx, by: torsoLen * 0.58 - dy, z: zb, w: H * 0.045 }); }
-    if (L.pole) { const pl = M(new THREE.CylinderGeometry(H * 0.008, H * 0.008, H * 1.5, 5), '#4a3a2a', { inkW: 0.5 }); pl.position.y = H * 0.2; pl.rotation.z = 0.15; J.gripR.add(pl);
-      const hk = M(new THREE.TorusGeometry(H * 0.025, H * 0.004, 4, 10, Math.PI * 1.4), '#c8a050', { ink: false }); hk.position.y = H * 0.95; pl.add(hk); }
-    if (L.broom) { const br = M(new THREE.CylinderGeometry(H * 0.009, H * 0.009, H * 0.75, 5), '#8a6440', { inkW: 0.5 }); br.position.y = -H * 0.2; br.rotation.x = 0.4; J.gripR.add(br);
-      const bris = M(new THREE.ConeGeometry(H * 0.05, H * 0.14, 8), '#c8a060', { inkW: 0.5 }); bris.position.y = -H * 0.4; br.add(bris); }
+    if (L.pole) { const g = new THREE.Group(), pl = M(new THREE.CylinderGeometry(H * 0.008, H * 0.008, H * 1.5, 5), '#4a3a2a', { inkW: 0.5 }); g.add(pl);
+      const hk = M(new THREE.TorusGeometry(H * 0.025, H * 0.004, 4, 10, Math.PI * 1.4), '#c8a050', { ink: false }); hk.position.y = H * 0.77; pl.add(hk); S.hand.carry(J, 'R', g, 'staff', { len: H * 1.5 }); }
+    if (L.broom) { const g = new THREE.Group(), br = M(new THREE.CylinderGeometry(H * 0.009, H * 0.009, H * 0.78, 6), '#8a6440', { inkW: 0.5 }); g.add(br);
+      const bris = M(new THREE.ConeGeometry(H * 0.05, H * 0.14, 8), '#c8a060', { inkW: 0.5 }); bris.position.y = -H * 0.42; br.add(bris); S.hand.carry(J, 'R', g, 'broom', { len: H * 0.78, foot: H * 0.1 }); }
     if (L.carry) { const lg = new THREE.Group(); lg.position.set(0, torsoLen * 0.62, H * 0.11); J.spine.add(lg);
       for (let i = 0; i < 4; i++) { const l = M(new THREE.CylinderGeometry(H * 0.022, H * 0.022, H * 0.24, 7), i % 2 ? '#7a5638' : '#6a4a30', { inkW: 0.5 }); l.rotation.z = Math.PI / 2; l.position.set(0, (i % 2) * H * 0.04, (i >> 1) * H * 0.04 - H * 0.02); lg.add(l); } }
-    if (L.basket) { const b = M(new THREE.CylinderGeometry(H * 0.08, H * 0.06, H * 0.07, 12, 1, true), '#a8804a', { side: THREE.DoubleSide }); b.position.y = -H * 0.05; J.gripL.add(b); }
+    if (L.basket) { const g = new THREE.Group(), b = M(new THREE.CylinderGeometry(H * 0.08, H * 0.06, H * 0.07, 12, 1, true), '#a8804a', { side: THREE.DoubleSide }); b.position.y = -H * 0.115; g.add(b); const fl = M(new THREE.CylinderGeometry(H * 0.06, H * 0.06, H * 0.006, 12), '#8a6638', { ink: false }); fl.position.y = -H * 0.147; g.add(fl);
+      const hd = M(new THREE.TorusGeometry(H * 0.078, H * 0.0065, 5, 16, Math.PI), '#8a6638', { inkW: 0.5 }); hd.scale.y = 1.05; hd.rotation.y = Math.PI / 2; hd.position.y = -H * 0.083; g.add(hd); S.hand.carry(J, 'L', g, 'level'); }   /* hung from its handle, which runs through her fist */
     if (L.scales) { const s = new THREE.Group(); s.position.set(hipW * 1.1, torsoLen * 0.02, hipW * 0.3); J.spine.add(s); s.add(M(new THREE.BoxGeometry(H * 0.12, H * 0.006, H * 0.006), '#c8a050', { ink: false })); for (const sd of [-1, 1]) { const p = M(new THREE.CylinderGeometry(H * 0.03, H * 0.02, H * 0.008, 10), '#c8a050', { ink: false }); p.position.set(sd * H * 0.055, -H * 0.05, 0); s.add(p); } }
 
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
@@ -275,7 +256,7 @@
     if (SK) { const sv = [J.shR.rotation.z, J.shL.rotation.z]; J.shR.rotation.z = sv[0] - 0.62; J.shL.rotation.z = sv[1] + 0.62; root.updateMatrixWorld(true);   /* built in an A-pose: arms held out from her sides, so arm and hip never fuse into one skin that stretches when she lifts the bow */
       J.bodyMesh = S.body.build(root, J, L, { H, hipW, waist, shW, legR, armR, torsoLen, fem }); J.shR.rotation.z = sv[0]; J.shL.rotation.z = sv[1]; root.updateMatrixWorld(true); fig.ankH = V().setFromMatrixPosition(J.ankR.matrixWorld).y; fig.hipX = Math.abs(J.hipR.position.x); }   // how high her ankles are when she stands: where IK puts them   // one seamless skin over the bones (src/body.js)
     if (SK && L.strap) strapOn(J, L, H, root);
-    compact(root);
+    compact(root); S.hand.skin(root, J, L, SK);
     // a buckle, a ring, a lace: smaller than one dot of the shadow map, and each was drawn into it every frame
     root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.userData.dyn || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 0.055) o.castShadow = false; });
     return fig;
@@ -333,6 +314,7 @@
     _bx.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));   // where she aims
     _by.set(0, 1, 0).addScaledVector(_bz.set(Math.cos(yaw), 0, -Math.sin(yaw)), -0.18); _bz.crossVectors(_bx, _by).normalize(); _by.crossVectors(_bz, _bx).normalize();
     _bm.makeBasis(_bx, _by, _bz); _bq.setFromRotationMatrix(_bm);
+    S.hand.align(J, 'L', _by, 0.7);   // her fist upright on the grip
     J.gripL.updateWorldMatrix(true, false); J.gripL.getWorldQuaternion(_gq); _bp.setFromMatrixPosition(J.gripL.matrixWorld);
     _bp.addScaledVector(_bx, -r * 0.22);   // the grip (not the bow's centre) in her fist
     b.quaternion.copy(_gq.invert().multiply(_bq)); b.position.copy(J.gripL.worldToLocal(_bp.clone())); b.updateMatrixWorld(true);
@@ -1005,10 +987,12 @@
       set('hips', 0, 0.35 * w - 0.4 * s, 0); set('spine', 0.1, 0.7 * w - 1.0 * s, 0); set('chest', 0, 0.25 * w - 0.3 * s, 0); set('neck', -0.05, -0.4 * w + 0.6 * s, 0);
       set('hipR', -0.7); set('kneeR', 0.95); set('ankR', -0.3); set('hipL', 0.55); set('kneeL', 0.2); set('ankL', 0.1);
       return { lean: 0.1 + 0.06 * push, bob: -0.06, snap: k > 0.22 && k < 0.42 }; } };
+  const m0 = a => !a.mode || a.mode === 'idle' || a.mode === 'talk';
+  const near0 = f => f.far == null || f.far < 60;
   function animate(fig, dt, a) {
     const J = fig.J, st = fig.st, H = fig.H; st.t += dt;
     { const cam = S.gfx.camera, far = cam ? cam.position.distanceTo(fig.group.position) : 0, lod = far > (S.gfx.T ? S.gfx.T.ink : 18) ? 1 : 0; fig.far = far;   // further than this, no outlines: half the draws, and nobody can see them
-      if (lod !== fig.lod) { fig.lod = lod; fig.group.traverse(o => { if (o.userData.isInk) o.visible = lod === 0; }); } }
+      if (lod !== fig.lod) { fig.lod = lod; fig.group.traverse(o => { if (o.userData.isInk) o.visible = lod === 0; }); } const hd = far < 42; if (J.handR && hd !== fig.hd) { fig.hd = hd; S.hand.show(J, hd); } }   /* (a hand further off than that is a dot) */
     const T = {}, set = (n, x, y, z) => { T[n] = [x || 0, y || 0, z || 0]; };
     // how the figure is really moving in the world: for the lean into speed, the bank into turns
     const gp = fig.group.position, yaw = fig.group.rotation.y;
@@ -1063,7 +1047,7 @@
       else if (ip === 'cross') { set('shR', -0.3, 0.95, 0.12); set('shL', -0.32, -0.95, -0.12); set('elR', -1.8); set('elL', -1.72); set('spine', -0.04 + b * 0.01, 0, 0); }   // arms folded
       else if (ip === 'regal') { set('shR', 0.12, 0, -0.28); set('elR', -0.35); set('shL', 0.25, -0.9, 0.35); set('elL', -1.45); set('wrL', 0, 0, 0.2); set('spine', -0.06, 0, 0); set('chest', -0.05 + b * 0.012, 0, 0); set('neck', -0.05 + st.look[1] * 0.4, st.look[0] * 0.4, 0); }   // chest up, a hand at his belt
       else if (ip === 'harp') { const pl = Math.sin(st.t * 5.5), pl2 = Math.sin(st.t * 4.3 + 1); set('shR', -0.75, 0.5, 0.05); set('shL', -0.85, -0.3, -0.05); set('elR', -1.25 + pl * 0.12); set('elL', -1.1 + pl2 * 0.12); set('wrR', 0.2, 0, 0.2 + pl * 0.2); set('neck', 0.2 + st.look[1] * 0.2, 0.2, 0.1); }   // plucking
-      else if (ip === 'sweep') { const s = Math.sin(st.t * 2.6); set('shR', -0.55, 0.3, 0.25 + s * 0.25); set('shL', -0.7, -0.3, -0.05 + s * 0.25); set('elR', -0.6); set('elL', -0.9); set('spine', 0.22, s * 0.25, 0); set('hips', 0, s * 0.12, 0); set('neck', 0.2, -s * 0.15, 0); }   // sweeping the snow off the step
+      else if (ip === 'sweep') { const s = Math.sin(st.t * 2.6); set('shR', -0.62, 0.15, 0.05 + s * 0.12); set('shL', -0.62, -0.3, -0.02 + s * 0.2); set('elR', -1.5); set('elL', -0.32); set('spine', 0.22, s * 0.25, 0); set('hips', 0, s * 0.12, 0); set('neck', 0.2, -s * 0.15, 0); }   // sweeping the snow off the step
       else if (ip === 'snowball') { const k = (st.t % 3.2) / 3.2, wind = S.smooth(S.clamp((k - 0.55) / 0.25, 0, 1)), fling = S.smooth(S.clamp((k - 0.8) / 0.08, 0, 1));
         set('shR', -0.4 - wind * 1.6 + fling * 2.6, 0, -0.3); set('elR', -1.4 + fling * 1.1); set('shL', -0.3 + fling * 0.4, 0, 0.3); set('spine', -0.05 + fling * 0.2, -wind * 0.4 + fling * 0.6, 0); if (k < 0.5) { set('hipR', -0.9); set('kneeR', 1.6); set('hipL', -0.7); set('kneeL', 1.5); set('spine', 0.6); set('shR', -1.0, 0, -0.2); set('shL', -1.0, 0, 0.2); set('elR', -0.6); set('elL', -0.6); bob = -H * 0.18; } }   // scoop, pack, wind up, throw
       else if (ip === 'wren') {   // contrapposto: her weight on one leg, the hips over it and tipped, the shoulders tipped the other way, a hand on her hip; every few seconds, something of her own
@@ -1129,12 +1113,13 @@
     const ia = a.idleAct;
     if (ia && !moving && (a.mode === 'idle' || a.mode === 'talk')) {
       const w = Math.sin(st.t * 2.1) * 0.5 + 0.5;
-      if (ia === 'warm') { set('shR', -1.1, 0.7, 0.05); set('shL', -1.25, -0.85, -0.05); set('elR', -2.35); set('elL', -2.45); set('wrR', 0.2, 0, 0); set('wrL', 0.2, 0, 0); set('neck', 0.14); set('head', 0.08 + w * 0.04); set('clavR', 0, 0, -0.08); set('clavL', 0, 0, 0.08); set('spine', 0.08); }
+      if (ia === 'warm') { set('shR', -0.92, 0.42, 0.05); set('shL', -0.98, -0.44, -0.05); set('elR', -2.35); set('elL', -2.45); set('wrR', 0.2, 0, 0); set('wrL', 0.2, 0, 0); set('neck', 0.14); set('head', 0.08 + w * 0.04); set('clavR', 0, 0, -0.08); set('clavL', 0, 0, 0.08); set('spine', 0.08); }
       else if (ia === 'frame') { set('shR', -1.55, 0.12, 0); set('shL', -1.55, -0.12, 0); set('elR', -0.95); set('elL', -0.95); set('wrR', 0.3, 0, -0.7); set('wrL', 0.3, 0, 0.7); set('neck', -0.08, 0, 0.06 * Math.sin(st.t * 0.9)); set('head', -0.05, 0, 0.1); lean -= 0.03; }
       else if (ia === 'palm') { set('shL', -0.75, -0.35, -0.05); set('elL', -1.75); set('wrL', 0, -1.2, 0); set('neck', 0.32, -0.12, 0); set('head', 0.22, -0.18, 0); set('shR', 0.05, 0, -0.08); set('elR', -0.2 - w * 0.1); }
       else if (ia === 'hair') { const k2 = Math.min(1, (st.t % 3.6) / 0.9); set('shR', -1.9 * Math.sin(k2 * Math.PI) - 0.25, 0.35, -0.55 * Math.sin(k2 * Math.PI)); set('elR', -2.3 * Math.sin(k2 * Math.PI) - 0.2); set('head', 0, 0, -0.14 * Math.sin(k2 * Math.PI)); }
       else if (ia === 'sketch') { set('shL', -0.7, -0.25, 0); set('elL', -1.55); set('wrL', 0, -0.6, 0.2); set('shR', -0.65, 0.35, 0); set('elR', -1.7 - Math.sin(st.t * 9) * 0.06); set('wrR', Math.sin(st.t * 13) * 0.18, 0, Math.cos(st.t * 7) * 0.12); set('neck', 0.38, -0.08, 0); set('head', 0.2 + Math.sin(st.t * 0.7) * 0.05, -0.1, 0); set('spine', 0.1); }
     }
+    if (fig.L.pole && m0(a)) { set('shR', -0.3, 0, -0.2); set('elR', -1.2); set('wrR', 0, 0, 0); }   // a staff, held upright at her side
     // ---- in a scene, listeners turn their heads to whoever is speaking (and the speaker to whoever they speak to)
     if (a.lookAt && !moving) {
       const d = S.angDiff(yaw, Math.atan2(a.lookAt.x - gp.x, a.lookAt.z - gp.z)), dd = S.clamp(d, -1.1, 1.1), up = S.clamp((a.lookAt.y + 1.4 - gp.y - H * 0.92) * 0.15, -0.3, 0.3);
@@ -1216,13 +1201,16 @@
       set('shL', (-1.32 - p * 0.9) * r - 0.1 * (1 - r), -0.1 * r, 1.44 * r + 0.1 * (1 - r)); set('elL', -0.04 - 0.2 * (1 - r));
       set('shR', (-0.5 - p * 0.6) * r - 0.1 * (1 - r), 1.0 * r, -1.75 * r - 0.15 * (1 - r)); set('elR', -1.9 * r - 0.2 * (1 - r)); set('wrR', 0, 0, -0.35 * r);   // the string hand springs back past her ear, open
       set('spine', -0.04 * r, -1.2 * r, 0); set('hips', 0, -0.3 * r, 0); set('chest', -p * 0.2 * r, 0, 0); set('neck', p * 0.4 * r, 1.35 * r, 0); set('head', 0, 0, 0); }
-    // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
-    if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
-      const holdD = (m === 'attack' || m === 'parry' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'mantle' ? 0.5 : m === 'air' ? 0.25 : m === 'roll' ? 0.8 : 0.32;
-      st['curl' + n] = S.damp(st['curl' + n] == null ? 0.45 : st['curl' + n], c, 12, dt); const cv = st['curl' + n];
-      J['fingers' + n].forEach((f, i) => { f.base.rotation.z = -sd * cv * 0.85 + sd * (0.06 - i * 0.03); f.mid.rotation.z = -sd * cv * 1.1; });
-      J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;
-    }
+    // ---- the hands: closed round whatever they hold, hooked on the string, open as they speak, and at rest otherwise
+    if (J.handR && (fig.far == null || fig.far < 26)) { const act = !moving && a.idleAct && (m === 'idle' || m === 'talk') ? a.idleAct : null, fists = ex === 'fierce' && !moving, loosed = (a.release || 0) > 0 && m !== 'bow', out = J.daggers && (m === 'attack' || m === 'parry' || a.armed) && m !== 'bow' && !loosed, sty = m === 'attack' ? a.style : '';
+      for (const n of ['R', 'L']) { const R0 = n === 'R', held = J['grip' + n].children.some(q => q.visible && !(J.daggers && J.daggers.includes(q)) && q !== J.bowM); let pose = 'rest', quick = false;
+        if (m === 'bow' || loosed) { quick = true; pose = !R0 ? 'grip' : loosed ? 'loosed' : k < 0.14 ? 'brush' : 'string'; }
+        else if (act === 'sketch') pose = R0 ? 'brush' : 'cup'; else if (out || held) { pose = 'grip'; quick = true; }
+        else if (m === 'hurt') { pose = 'splay'; quick = true; } else if (m === 'attack') { pose = 'splay'; quick = true; } else if (m === 'roll') pose = 'run'; else if (m === 'mantle') pose = 'cup'; else if (m === 'air') pose = 'open'; else if (m === 'hold-hand') pose = R0 ? 'open' : 'rest';
+        else if (act === 'warm') pose = 'cup'; else if (act === 'frame') pose = 'frame'; else if (act === 'palm') pose = R0 ? 'rest' : 'open'; else if (act === 'hair') pose = R0 ? 'offer' : 'rest';
+        else if (moving) pose = run > 0.35 ? 'run' : 'rest'; else if (fists) pose = 'fist'; else if (ex === 'joy' || ex === 'surprise') pose = 'offer'; else if (ex === 'worry') pose = R0 ? 'brush' : 'rest'; else if (ex === 'shy') pose = 'cup';
+        else if (a.speaking) pose = st.gest === 3 ? (R0 ? 'point' : 'rest') : st.gest === 2 ? 'open' : st.gest === 4 ? 'rest' : R0 ? 'offer' : 'rest'; else if (m === 'talk') pose = R0 ? 'offer' : 'rest';
+        S.hand.pose(J, n, pose, dt, st.t, quick ? { quick } : null); } }
     st.lastMode = m;
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
     const w = m === 'attack' ? (st.snap ? 72 : 40) : m === 'roll' ? 38 : m === 'bow' ? 22 : m === 'mantle' ? 26 : m === 'air' ? (a.dash ? 34 : 17) : moving ? 19 + run * 17 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
@@ -1285,6 +1273,7 @@
     }
     // ---- the simulated things: hair and cloth, after the body has been posed this frame
     fig.group.updateMatrixWorld(true);
+    if (J.tools && near0(fig)) S.hand.tools(fig);
     if (J.bowM && J.bowHeld >= 0) holdBow(fig, J.bowHeld, m === 'bow' ? (a.aimPitch || 0) : (a.lastPitch || 0));
     if (J.mantle) fitMantle(J);
     const hcW = J.hc.clone().applyMatrix4(J.head.matrixWorld), hr = fig.J.headR * 1.12;

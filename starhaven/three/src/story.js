@@ -388,7 +388,7 @@
     for (const h of S.world.homes) if (h.userData.win) { h.userData.win.material = S.gfx.glow('#2a2236'); if (h.userData.glow) h.userData.glow.visible = false; }
     // they bring candles out into the dark: a small warm light in every hand, pooling on the snow at their feet
     St.candles = [];
-    for (const n of a.npcs) { if (n.hidden || n.id === 'rowan') continue; const c = new THREE.Group(); n.fig.J.gripL.add(c);
+    for (const n of a.npcs) { if (n.hidden || n.id === 'rowan') continue; const c = new THREE.Group(); S.hand.carry(n.fig.J, 'L', c, 'level');
       const wax = S.gfx.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6), '#f4ecd8', { ink: false }); c.add(wax);
       const fl = S.gfx.glowSprite('#ffc070', 0.5, 1); fl.position.y = 0.09; c.add(fl); const halo = S.gfx.glowSprite('#ff9a50', 1.6, 0.4); halo.position.y = 0.09; c.add(halo);
       const pool = S.decor.pool(1.6, '#ffb060', 0.5); pool.position.set(n.pos.x, S.world.height(n.pos.x, n.pos.z) + 0.04, n.pos.z); S.gfx.scene.add(pool); St.candles.push({ c, fl, pool, ph: Math.random() * 6 }); }
