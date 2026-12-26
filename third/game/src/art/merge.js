@@ -27,11 +27,11 @@ export function createMerge(G) {
     for (let i = still.length - 1; i >= 0; i--) if (!asleep(still[i])) { wipe(still[i]); still.splice(i, 1); }
     const t = G.time.real ?? G.time.t, dt = Math.min(.1, Math.max(0, t - since)); since = t; let open = 0; const seen = new Set(still.map(w => w.n));
     for (const s of G.ground.shapes) { if (!s.node || s.kind === 'loose') continue; const k = s.node.uuid + s.node.position.y + s.node.scale.y; if (pose.get(s) !== k) { pose.set(s, k); rest.set(s, 0); } else rest.set(s, (rest.get(s) || 0) + dt); if (!seen.has(s.node) && rest.get(s) > 1) open++; } if (pose.size > 200) for (const s of pose.keys()) if (!G.ground.shapes.includes(s)) { pose.delete(s); rest.delete(s); }
-    calm += dt; if (open && calm > .8) { calm = 0; settle(); }
+    calm += dt; if (open && calm > .8) { calm = 0; const t1 = performance.now(); settle(); api.ms = Math.max(api.ms, performance.now() - t1); }
   }
-  return { root, reset() { clear(); level = null; }, shadows(on) { if (proxy) proxy.visible = on; }, frame() {
+  const api = { ms: 0, root, reset() { clear(); level = null; }, shadows(on) { if (proxy) proxy.visible = on; }, frame() {
     const l = G.game?.level; if (!l || !G.ground?.group?.children.length) return; if (l !== level) build(l);
     for (let i = watch.length - 1; i >= 0; i--) { const w = watch[i]; if (w.t.geometry === w.g && w.t.parent) continue; w.t.visible = true; const I = w.m.geometry.index; I.array.fill(0, w.r[0], w.r[0] + w.r[1]); I.addUpdateRange(w.r[0], w.r[1]); I.needsUpdate = true; watch.splice(i, 1); }
     sleepers();
-  } };
+  } }; return api;
 }

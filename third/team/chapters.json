@@ -112,6 +112,27 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Her touch and the look at her own palm, small foes on the real plain, and a ramp so you can always get onto the Table"
+  },
+  {
+   "when": "00:56",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed and parked.",
+   "text": "A giant's foot now cracks the ring you should draw into the ground"
+  },
+  {
+   "when": "01:00",
+   "who": "Juno",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "A clean carve is now the fastest way to move. Withdrew a claim that was posted before the test result had been read"
+  },
+  {
+   "when": "01:05",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed and parked.",
+   "text": "From 270 draw calls to 165. Also found that the white sister was invisible at 15 metres in daylight, and fixed it"
   }
  ],
  "gallery": [
@@ -190,6 +211,10 @@
   {
    "img": "Pip-touch.png",
    "text": "She touches you, then looks at her own hand"
+  },
+  {
+   "img": "Pip-rings.png",
+   "text": "The foot shows you what to draw, and for how long"
   }
  ],
  "people": {
