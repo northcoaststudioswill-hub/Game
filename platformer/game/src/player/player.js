@@ -2,6 +2,7 @@
 // Collision model: the body capsule floats a step above the feet (so steps and seams never catch) and the feet are placed by ground rays.
 import * as THREE from 'three';
 import { createGhost } from './ghost.js';
+import { createHelp } from './helper.js';
 import { createHaptics } from './haptics.js';
 import { TUNE as T, METRICS, gravity, launchSpeed } from './metrics.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), DOWN = V(0, -1, 0);
@@ -14,7 +15,7 @@ export default function create(G) {
   const wish = V(), aim = V(), h = V(), a1 = V(), a2 = V(), a3 = V(), ro = V(), moverVel = V(), zipFrom = V(), zipTo = V(), zipDir = V(), wallN = V(), lastWallN = V(), throwDir = V(), contacts = [];
   let mag = 0, coyote = 0, mover = null, held = false, sure = 0, airJumps = 1, airThrows = 1, lockT = 0, hurtT = 0, invuln = 0, zipT = 0, zipDur = 0, zipSpeed = 0, zipGo = 0, wallCo = 0, wallTop = 0, wallUsed = false, hang = 0,
     slamFrom = 0, slamKeep = V(), stepAcc = 0, throwCd = 0, lastRung = null, lastRungT = 0, safeT = 0, cine = false, swim = false, surface = 'sand', skidDir = V(), aimT = 0, landT = 0, flew = 0, holding = false, heldFor = 0;
-  let long = 0, slowed = false; const safe = [], C = { state: 'home', pos: V(), target: null, vel: V() };
+  let lost = 0, lostT = 0, long = 0, slowed = false; const safe = [], C = { state: 'home', pos: V(), target: null, vel: V() };
 
   G.haptics = createHaptics(G);
   const P = {
@@ -51,8 +52,8 @@ export default function create(G) {
       if (!mover || !P.grounded || !mover.moved || mover.enabled === false) return;
       P.pos.applyMatrix4(mover.delta); const e = mover.delta.elements, dy = Math.atan2(e[8], e[10]); if (Math.abs(dy) > 1e-6) turnTo(P.yaw + dy);
     },
-    levelStart(l) { cine = swim = false; assist(); P.health = P.maxHealth; invuln = 0; P.ghost.levelStart(l); }, levelEnd() { P.ghost.levelEnd(); }, ghost: createGhost(G),
-    step, frame(dt, real) { assist(); P.ghost.frame(); P.visualOffset *= Math.exp(-16 * real); if (Math.abs(P.visualOffset) < .002) P.visualOffset = 0; },
+    levelStart(l) { cine = swim = false; assist(); P.health = P.maxHealth; invuln = 0; P.ghost.levelStart(l); P.help.levelStart(); }, levelEnd() { P.ghost.levelEnd(); P.help.levelEnd(); }, ghost: createGhost(G), help: createHelp(G, () => fell()),
+    step, frame(dt, real) { assist(); P.ghost.frame(); P.help.frame(dt, real); P.visualOffset *= Math.exp(-16 * real); if (Math.abs(P.visualOffset) < .002) P.visualOffset = 0; },
   };
   const set = s => { if (P.state !== s) { P.prevState = P.state; P.state = s; P.stateTime = 0; } };
   const turnTo = y => { P.yaw = wrap(y); P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); };
@@ -251,21 +252,25 @@ export default function create(G) {
   function rememberSafe(dt) {
     if ((safeT -= dt) > 0 || !P.grounded || mover || P.state === 'hurt') return; safeT = .35;
     for (let i = 0; i < 4; i++) { const g = G.physics.raycast(ro.set(P.pos.x + Math.cos(i * TAU / 4) * 1.1, P.pos.y + 1, P.pos.z + Math.sin(i * TAU / 4) * 1.1), DOWN, 1.8); if (!g || g.mover || g.mesh.userData.hazard || g.normal.y < .7) return; }
-    safe.push(P.pos.clone()); if (safe.length > 4) safe.shift();
+    { const p = P.pos.clone(); p.look = G.cam?.yaw ?? P.yaw; safe.push(p); } if (safe.length > 4) safe.shift();
   }
   function fell() {
     if (G.game.state !== 'playing') { P.vel.set(0, 0, 0); return; } if (!G.save.data.settings.assistNoFall) { P.health--; G.events.emit('player:hurt', { health: P.health, fall: true }); } endChain();
     if (P.health <= 0) { set('dead'); G.game.die('fall'); return; }
-    const hp = P.health, to = (safe[safe.length - 2] || safe[0] || G.game.checkpoint.pos).clone(), yaw = P.yaw; P.teleport(to, yaw); P.health = hp; invuln = 1.5; G.cam?.snap?.(); G.events.emit('player:respawn', { soft: true });
+    const hp = P.health, s0 = safe[safe.length - 2] || safe[0], to = (s0 || G.game.checkpoint.pos).clone(), yaw = s0 ? s0.look : G.game.checkpoint.yaw;   // back with the picture he had there; it used to be the way he faced while falling, off a wall that was backwards (Tess)
+    P.teleport(to, yaw); P.health = hp; invuln = 1.5; G.cam?.snap?.(); G.events.emit('player:respawn', { soft: true });
   }
 
   function step(dt) {
-    P.ghost.step(); P.stateTime += dt; invuln = Math.max(0, invuln - dt); P.invulnerable = invuln > 0; lastRungT -= dt; throwCd -= dt; landT -= dt; if (!G.game.level) return;
+    P.ghost.step(); P.stateTime += dt; invuln = Math.max(0, invuln - dt); P.invulnerable = invuln > 0; lastRungT -= dt; throwCd -= dt; landT -= dt; if (!G.game.level) return; if (P.help.step(dt)) return;   /* the bubble that brings him back up (Hana) */
     if (P.pos.y < G.game.level.killY) { if (!cine && G.game.state !== 'dead') fell(); return; }
+    // Nothing under him any more and nothing to fly to: do not let him slide down the rock for four seconds first (Tess)
+    if (!P.grounded && !cine && !swim && playing() && P.vel.y < -3 && safe.length && !G.peal?.active && !G.tide?.on) { if ((lostT -= dt) <= 0) { lostT = .15; const top = Math.min(...safe.slice(-2).map(s => s.y)); if (P.pos.y < top - 14 && !G.combat?.flood?.on && !P.aimTarget && C.state === 'home' && !G.targets.near(P.pos, 13).length && !G.physics.groundAt(P.pos.x, P.pos.y + 1, P.pos.z, P.pos.y - G.game.level.killY + .5)) { if (++lost > 3) { lost = 0; fell(); return; } } else lost = 0; } } else lost = 0;
     if (cine) { P.aimTarget = null; clapperStep(dt); return; }
     const I = G.input, on = playing(); readStick();
     if (P.state === 'dead') { mag = 0; P.vel.x *= Math.exp(-3 * dt); P.vel.z *= Math.exp(-3 * dt); if (!P.grounded) { P.vel.y = Math.max(-T.maxFall, P.vel.y - 30 * dt); sweep(dt); } return; }
     if (swim) return swimStep(dt, on);
+    if (G.tide?.on && G.tide.boat(dt, on && hurtT <= 0, K)) return;   // HIGH TIDE: on the water he sits in his bell (tide/tide.js)
     if (hurtT > 0) { hurtT -= dt; mag = 0; }
     if (lockT > 0) lockT -= dt;
     if (on && hurtT <= 0) { if ((aimT -= dt) <= 0) { aimT = 1 / 45; P.aimTarget = C.state === 'home' || C.state === 'back' ? findAim() : C.target; } if (P.aimTarget && (!P.aimTarget.active || (P.aimTarget === lastRung && lastRungT > 0 && C.state !== 'latched' && C.state !== 'fly'))) P.aimTarget = null; } else P.aimTarget = null;
@@ -328,6 +333,7 @@ export default function create(G) {
   function wallTall() { for (const y of [.5, 1.35]) { const g = G.physics.raycast(ro.set(P.pos.x, P.pos.y + y, P.pos.z), a1.copy(wallN).negate(), .75, notSolid); if (!g || Math.abs(g.normal.y) > .4) return false; } return true; }
   function turnSmooth(x, z, dt, r) { const d = wrap(Math.atan2(x, z) - P.yaw); turnTo(P.yaw + d * (1 - Math.exp(-r * dt))); }
   function slamHit() { for (const t of G.targets.list) { if (!t.active) continue; const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, dy = P.pos.y - t.pos.y; if (Math.hypot(dx, dz) < t.radius + .7 && dy > -t.radius && dy < t.radius + .6) { zipDir.copy(DOWN); zipSpeed = slamKeep.length(); ring(t, 'slam'); return; } } }
+  const K = { wish, C, get mag() { return mag; }, clapperStep, doThrow, aim: findAim, set, turn: turnSmooth, push: bodyPush, refill() { airJumps = airThrows = 1; wallUsed = false; }, lift() { leaveGround(); }, end: endChain };
   function swimStep(dt, on) {
     const I = G.input; clapperStep(dt); set('swim'); const up = on ? (I.take('jump') ? 1 : 0) : 0; if (up) { P.vel.y = Math.max(P.vel.y, 0) * .4 + 7.5; P.stateTime = 0; G.events.emit('player:stroke', { pos: P.pos.clone() }); }
     toward(wish.x * mag * 8.5, wish.z * mag * 8.5, mag ? 26 : 8, dt); P.vel.y -= (I.jump.down && on ? 3.2 : 6.5) * dt; if (I.slam.down && on) P.vel.y -= 16 * dt; P.vel.y = clamp(P.vel.y * Math.exp(-.5 * dt), I.slam.down ? -11 : -5, 10); if (mag) turnSmooth(wish.x, wish.z, dt, 6);

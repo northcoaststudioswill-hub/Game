@@ -31,7 +31,7 @@ G.quality = q.get('q') || G.save.data.settings.quality || (matchMedia('(pointer:
 // Load order = step order. Each module default-exports create(G) and returns a system.
 const MODULES = [
   ['art', () => import('./art/index.js')], ['input', () => import('./player/input.js')], ['physics', () => import('./player/physics.js')], ['world', () => import('./world/index.js')],
-  ['fx', () => import('./chars/fx.js')], ['ride', () => import('./ride/ride.js')], ['chars', () => import('./chars/index.js')],
+  ['fx', () => import('./chars/fx.js')], ['ride', () => import('./ride/ride.js')], ['tide', () => import('./tide/tide.js')], ['chars', () => import('./chars/index.js')],
   ['player', () => import('./player/player.js')], ['combat', () => import('./combat/index.js')], ['cam', () => import('./player/camera.js')],
   ['audio', () => import('./audio/index.js')], ['ui', () => import('./ui/index.js')],
 ];

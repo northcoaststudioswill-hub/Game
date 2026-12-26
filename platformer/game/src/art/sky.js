@@ -5,7 +5,7 @@ import { U, COMMON } from './shared.js';
 const VS = /* glsl */`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`;
 const FS = /* glsl */`
 varying vec3 vD; ${COMMON}
-uniform vec3 uDeep, uSea, uBright; uniform vec4 uGoal; uniform float uFlood, uScale, uHaze, uMir, uGlow, uAir;
+uniform vec3 uDeep, uSea, uBright; uniform vec4 uGoal; uniform float uFlood, uScale, uHaze, uMir, uGlow, uAir; uniform vec4 skTide;
 // height and slope of the sea; long swells plus wind chop
 vec3 sea(vec2 p, float lod) {
   float t = skTime; vec3 r = vec3(0.); p *= uScale;
@@ -18,6 +18,13 @@ vec3 sea(vec2 p, float lod) {
   float g0 = texture2D(skNoise, q2).r, gx = texture2D(skNoise, q2 + vec2(0., e)).r, gy = texture2D(skNoise, q2 + vec2(e, 0.)).r;
   r.x += (h0 - .5) * 5. + (g0 - .5) * 2.; r.yz += vec2(hx - h0, hy - h0) * 5.4 * lod + vec2(gx - g0, gy - g0) * 4.4 * lod;
   a = dot(p, vec2(.31, .95)) * .027 + t * .2 + h0 * 2.; r += vec3(sin(a) * 2.6, vec2(.31, .95) * cos(a) * 3.8 * .06); return r;
+}
+// HIGH TIDE: what lies behind the sea overhead, and nobody has seen it since that morning: an ordinary sky (Otto)
+vec3 openSky(vec3 d) {
+  float s = max(dot(d, skSun), 0.), y = max(d.y, 0.); vec3 c = mix(vec3(1., .80, .66), vec3(.42, .70, .98), smoothstep(.0, .26, y)); c = mix(c, vec3(.10, .30, .80), smoothstep(.2, .95, y));
+  vec2 q = d.xz / (d.y + .16); float a = texture2D(skNoise, q * vec2(.050, .085) + skTime * .0016).r, b = texture2D(skNoise, q.yx * vec2(.17, .13) - skTime * .0022).r, cl = smoothstep(.50, .64, a * .72 + b * .30);
+  float lit = texture2D(skNoise, q * vec2(.050, .085) + skTime * .0016 + normalize(skSun.xz) * .022).r; vec3 cc = mix(vec3(1.10, 1.02, .94), vec3(.86, .62, .78), smoothstep(-.02, .10, lit - a + .03));
+  c = mix(c, cc, cl * smoothstep(.02, .18, d.y) * .92); return c + skSunCol * (pow(s, 900.) * 8. + pow(s, 60.) * .5 + pow(s, 7.) * .16);
 }
 void main() {
   vec3 d = normalize(vD), col = skHaze(d); float H = skCauP.w - cameraPosition.y;
@@ -58,7 +65,13 @@ void main() {
     w += (skSunCol * 1.25 + uBright * .5) * eye * 1.5 + uBright * ringl * .55;
     // grazing angles mirror the land's horizon
     vec3 rf = reflect(d, n); rf.y = -abs(rf.y); w = mix(w, mix(skHorSun, skDown, .35) * .95, fr * fr * uMir * smoothstep(-.1, .25, n.x * d.x + n.z * d.z + .12));
-    float f = 1. - exp(-max(0., t - 120.) * .00145 * uHaze); col = mix(w, skHaze(vec3(d.x, .03, d.z)), f);
+    float f = 1. - exp(-max(0., t - 120.) * .00145 * uHaze); vec3 hz = skHaze(vec3(d.x, .03, d.z));
+    if (skTide.z > .001) { // the sea that comes down is missing up there: a hole over the great bell, wider with every metre
+      float o = skTide.z, R = 46. * o + 1500. * o * o * o * o, ed = R - distance(p, uGoal.xz) + (texture2D(skNoise, p * .0045 + skTime * .002).r - .5) * (30. + R * .5) + (texture2D(skNoise, p * .021 - skTime * .004).r - .5) * 16.;
+      float rim = smoothstep(-34., -2., ed); w = mix(w, mix(uSea, uBright, .55 + .45 * thin) * 1.15, rim * .75); w = mix(w, vec3(1.02, 1.06, 1.), smoothstep(-9., -1., ed) * smoothstep(.35, .6, texture2D(skNoise, p * .035).g));
+      w = mix(w, hz, f); col = mix(w, mix(hz, openSky(d), smoothstep(.0, .16, d.y)), smoothstep(-1.5, 2.5, ed));
+    } else
+    col = mix(w, hz, f);
   } 
   gl_FragColor = vec4(col, 1.);
   #include <tonemapping_fragment>

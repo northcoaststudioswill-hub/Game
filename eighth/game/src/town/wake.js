@@ -2,14 +2,14 @@
 // One cause after the other, and always whoever is nearest to the bang: the cat, the light, the shutters, a nightcap, his neighbour, and at the third bang the policeman.
 const H = Math.hypot, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const W = { step: .42, look: 4.2, copSpeed: 2.1, copFrom: 23, small: { ping: .10, knock: .12, hit: .5, land: .25, scream: .2, pot: .35 }, wake: 1, most: 7, bed: 20, toss: 16 };
-export function createWake(S, { seed = 1 } = {}) {
+export function createWake(S, { seed = 1, far = [] } = {}) {
   let r = (seed * 7919) % 2147483647 || 7; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647, say = (n, d = {}) => S.ev.push({ t: +S.t.toFixed(2), n, ...d, street: true });
-  const ws = S.windows, home = ws.filter(w => w.h === 3 && w.y > 5)[0] || ws[0];
+  const ws = S.windows, all = ws.concat(far.map(w => ({ ...w, gold: 0, lit: 0, h: -1 }))), home = ws.filter(w => w.h === 3 && w.y > 5)[0] || ws[0];
   const Z = S.street = { noise: 0, bangs: 0, at: 0, sleepers: [], queue: [], cat: { x: home.x + .9, y: home.y - 1, st: 'sleep', t: 0, dir: 1, to: null }, pots: ws.filter((w, i) => (i * 7) % 5 === 1).map(w => ({ x: w.x - .5, y: w.y - .95, vy: 0, st: 'sill', t: 0, w })), cop: { x: 0, z: 2.4, st: 'off', t: 0, yaw: 0, hold: false, look: 0, prey: -1 } };
   let seen = S.ev.length;
   const later = (t, f) => Z.queue.push({ t, f });
   const roof = w => w.y < 4 && (S.hits || []).some(h => (h.kind === 'awning' && Math.abs(h.x - w.x) < 1.7) || ((h.kind === 'butt' || h.kind === 'hay') && Math.abs(h.x - w.x) < .9));   // behind an awning nobody would see them
-  const nearest = (x, y, n = 1) => ws.filter(w => !w.asleep && !Z.sleepers.some(s => s.w === w)).sort((a, b) => H(a.x - x, (a.y - y) * .8) + (a.gold ? 1.2 : 0) + (roof(a) ? 9 : 0) - H(b.x - x, (b.y - y) * .8) - (b.gold ? 1.2 : 0) - (roof(b) ? 9 : 0)).slice(0, n);
+  const nearest = (x, y, n = 1) => all.filter(w => !w.asleep && !Z.sleepers.some(s => s.w === w)).sort((a, b) => H(a.x - x, (a.y - y) * .8) + (a.gold ? 1.2 : 0) + (roof(a) ? 9 : 0) - H(b.x - x, (b.y - y) * .8) - (b.gold ? 1.2 : 0) - (roof(b) ? 9 : 0)).slice(0, n);
   function rouse(w, x, d = 0) {   // the light first, then the shutters, then the head
     later(d, () => { w.lit = 1; w.gold = 0; Z.sleepers.push({ w, x: w.x, y: w.y, t: 0, open: 0, look: Math.sign(x - w.x) || 1, at: x, mood: rnd(), out: 0, n: Z.bangs }); say('lamp', { x: w.x, y: w.y, z: -2.6 }); });
     later(d + W.step, () => { const s = Z.sleepers.find(s => s.w === w); if (s) s.st = 'open'; say('shutter', { x: w.x, y: w.y, z: -2.6 }); });

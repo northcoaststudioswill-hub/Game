@@ -48,7 +48,7 @@ const VERT = /* glsl */`
   }
 }`;
 const FRAG_PARS = /* glsl */`
-varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform int skKind; uniform vec4 skP; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB;
+varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform int skKind; uniform vec4 skP; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB; uniform vec4 skTide, skBounce;
 vec4 skTri(vec3 p, vec3 n, float s) {
   vec3 w = pow(abs(n), vec3(5.)); w /= w.x + w.y + w.z; p *= s;
   #ifdef SK_LOW
@@ -126,12 +126,13 @@ else if (skKind == 5)
   { skCol = skRamp(.45 + (skT.r - .5) * .7 + skWN.y * .15); }
 else if (skKind == 6 || skKind == 7)
   { // cut stone, courses in world height, corners rubbed lighter, moss on top
-    vec3 an = abs(vSkN); float hq = an.x > an.z ? vSkL.z : vSkL.x, row = floor(vSkL.y / .9), s = fract(vSkL.y / .9), bx = hq / 1.7 + mod(row, 2.) * .5, t = fract(bx);
+    vec3 an = abs(vSkN); float hq = an.x > an.z ? vSkL.z : vSkL.x, cy = vSkL.y / .9 + (skKind == 6 ? .42 * sin(vSkL.y * .83) + .20 * sin(vSkL.y * 1.9 + 1.) : 0.), row = floor(cy), s = fract(cy), wd = skKind == 6 ? 1.25 + 1.7 * fract(sin(row * 12.7) * 91.3) : 1.7, bx = hq / wd + mod(row, 2.) * .5 + (skKind == 6 ? .16 * sin(hq * .9 + row) : 0.), t = fract(bx);
     float rid = fract(sin(row * 31.7 + floor(bx) * 71.3) * 413.7), side = 1. - smoothstep(.5, .7, an.y);
-    float jt = smoothstep(0., .05, s) * smoothstep(1., .95, s) * smoothstep(0., .03, t) * smoothstep(1., .97, t); jt = mix(1., jt, side * skP.y);
+    float jt = smoothstep(0., .05, s) * smoothstep(1., .95, s) * smoothstep(0., .03, t) * smoothstep(1., .97, t); float pl = 0.; if (skKind == 6) { float pn = texture2D(skNoise, vec2(hq * .034 + an.x * .37, vSkL.y * .027)).r * .74 + skT.r * .26; pl = smoothstep(.505, .53, pn) * side; jt = mix(jt, 1. - .55 * smoothstep(.0, .5, 1. - abs(pn - .512) * 90.), step(.0001, pl)); } // plaster: whole stretches are smooth, its broken edge throws a small shadow
+    jt = mix(1., jt, side * skP.y);
     skCol = skRamp(.3 + (rid - .5) * .35 * side * skP.y + skT.r * .5 + (skT.g - .5) * .3) * mix(.55, 1., jt);
     if (skKind == 6) { // age on big walls: pale and warm blocks, damp streaks from above, growth in broad patches
-      float odd = fract(rid * 7.31); skCol = mix(skCol, skC * vec3(1.04, .97, .86), step(.84, odd) * side * .5); skCol = mix(skCol, skB * vec3(1.12, .86, .92), step(odd, .13) * side * .45);
+      float odd = fract(rid * 7.31); skCol = mix(skCol, skC * vec3(1.04, .97, .86), step(.84, odd) * side * .5); skCol = mix(skCol, skB * vec3(1.12, .86, .92), step(odd, .13) * side * .45); skCol = mix(skCol, mix(skB, skC, .30 + .45 * skT.g + (skMac.r - .5) * .7) * vec3(1.02, .97, .96), pl * .9);
       vec2 dp = vec2((vSkW.x + vSkW.z) * .055, vSkW.y * .006); float drip = texture2D(skNoise, dp).r * .65 + texture2D(skNoise, dp * vec2(4.1, 2.)).r * .35;
       skCol *= mix(1., .66, smoothstep(.50, .68, drip) * side); float gr = smoothstep(.55, .72, texture2D(skNoise, vSkW.xy * .021 + vSkW.z * .017).r * .7 + skT.r * .32) * side; skCol = mix(skCol, skD * (.45 + .5 * skT.g), gr * .6); }
     // paving: broad quiet slabs, a little growth in the low spots only
@@ -152,6 +153,16 @@ if (skNear > .01) skWN = normalize(skWN - skGrad(vSkL, vSkN, skP.x, skP.z, skP.w
 #ifdef USE_COLOR
   skCol *= vColor.rgb;
 #endif
+if (skBounce.w > 0.) { // a wall in shade is never one flat colour: the sea throws moving light at it, more the higher it reaches
+  float bk = smoothstep(.30, -.25, dot(skWN, skSun)) * (1. - skUpF); if (bk > .01) { vec2 bq = vec2(vSkW.x * .8 + vSkW.z, vSkW.y * 1.25 + vSkW.x * .2) * .042;
+    float bc = texture2D(skCau, bq + skTime * vec2(.010, .016)).r;
+    #ifndef SK_LOW
+      bc = min(bc, texture2D(skCau, bq.yx * 1.21 - skTime * vec2(.014, .009)).r) * 1.35;
+    #endif
+    bc *= 3.; skEmit += skCol * skBounce.rgb * skBounce.w * bk * (.20 + bc * bc * .34) * (.45 + .55 * smoothstep(skCauP.w - 80., skCauP.w - 10., vSkW.y)); } }
+if (skTide.y > -900.) { // the sea stood here a moment ago: dark, shining, with a pale hem of salt at the top
+  float hy = vSkW.y + (skT.r - .5) * .9 + (skMac.r - .5) * .8, wet = smoothstep(.12, -.12, hy - skTide.y), hem = smoothstep(.34, .0, abs(hy - skTide.y - .1)) * step(.25, skTide.y - skTide.x);
+  skCol *= mix(vec3(1.), vec3(.50, .56, .72), wet); skEmit += skHaze(reflect(-skV, skWN)) * wet * pow(1. - max(dot(skWN, skV), 0.), 2.) * .5; skCol = mix(skCol, vec3(.95, .98, .92), hem * .55 * smoothstep(.35, .6, skT.g)); }
 normal = normalize(mat3(viewMatrix) * skWN);
 diffuseColor.rgb = skCol * diffuse;
 // rim from the glowing horizon, stronger on the far side
@@ -183,7 +194,7 @@ export function material(name, opts) {
   const kind = KIND[name], o = opts || {}, base = { vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, flatShading: !!o.flatShading, color: o.color ?? '#ffffff' };
   // One shader for every painted material: the kind is a number, not a define, so the whole world needs a handful of programs.
   m = kind === 5 ? new THREE.MeshStandardMaterial({ ...base, metalness: .92, roughness: .3 }) : new THREE.MeshLambertMaterial(base);
-  m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 };
+  m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; if (kind === 0 || kind === 1 || kind === 6 || kind === 7) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
   const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);

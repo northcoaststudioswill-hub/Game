@@ -68,6 +68,9 @@ export const U = {
   skRingCol: COL('#ffe7a0'), skHero: { value: V3(0, -99, 0) }, skBloomed: { value: 0 },
   skGradeLo: { value: V3(.0, .0, .0) }, skGradeHi: { value: V3(1, 1, 1) }, skSat: { value: 1.12 }, skInSea: { value: 0 }, skQ: { value: 2 }, skGlassOn: { value: 0 }, skDark: { value: 0 }, skLampN: { value: 0 },
   skLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 1)) }, skLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) }, skWarp: { value: 0 },
+  skSee: { value: 0 },                                              // 1 = what stands between the lens and Tolly lets him through
+  skBounce: { value: new THREE.Vector4(0, 0, 0, 0) },               // light thrown back by the sea onto what the sun does not reach: colour, strength
+  skTide: { value: new THREE.Vector4(-999, -999, 0, 0) },          // HIGH TIDE: height of the sea, how high it stood a moment ago (what lies between is wet)
 };
 makeNoise();
 
@@ -75,7 +78,7 @@ export const COMMON = /* glsl */`
 #ifndef SK_COMMON
 #define SK_COMMON
 uniform float skTime; uniform sampler2D skNoise, skCau; uniform vec3 skSun, skSunCol, skHor, skHorSun, skUp, skDown, skRingCol, skHero;
-uniform vec4 skFog, skCauP; uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform float skBloomed, skInSea, skQ, skGlassOn, skDark; uniform int skLampN; uniform vec4 skLamp[${LAMPS}]; uniform vec3 skLampC[${LAMPS}];
+uniform vec4 skFog, skCauP; uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform float skSee, skBloomed, skInSea, skQ, skGlassOn, skDark; uniform int skLampN; uniform vec4 skLamp[${LAMPS}]; uniform vec3 skLampC[${LAMPS}];
 // haze colour looking along d: glowing band at the horizon, warmer toward the sun
 vec3 skHaze(vec3 d) {
   float s = dot(normalize(d.xz + 1e-4), normalize(skSun.xz)) * .5 + .5; s = s * s * s;
@@ -157,6 +160,13 @@ const FOG = `
  gl_FragColor.rgb = mix(gl_FragColor.rgb, skHaze(normalize(skd)), skf);
 #endif
 }
+#endif
+`;
+// Nothing stands before Tolly: sails, bars, stems, creatures between the lens and him open in a soft round hole, by leaving out points, so nothing has to be sorted. Ground, rock and masonry stay whole (SK_SOLID): the camera keeps out of those. (Rae)
+C.clipping_planes_fragment += `
+#if defined(USE_FOG) && !defined(SK_SOLID)
+if (skSee > .01) { vec3 sa = skHero + vec3(0., .85, 0.) - cameraPosition, sb = vSkW - cameraPosition; float sl = length(sa), st = dot(sb, sa) / (sl * sl);
+  if (st > .01 && st < 1. - 1.35 / sl) { float sr = length(sb - sa * st) / st, sw = 1.2 + 3.2 * (1. - smoothstep(.18, .62, st)) * smoothstep(.3, 1.2, vSkW.y - skHero.y), sk = skSee * smoothstep(sw + 1.1 + sw * .25, sw, sr) * .93; if (sk > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))))) discard; } }
 #endif
 `;
 C.fog_fragment = FOG; C.tonemapping_fragment = FOG + C.tonemapping_fragment;

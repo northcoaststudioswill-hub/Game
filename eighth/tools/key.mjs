@@ -1,0 +1,8 @@
+// The picture as big as a thumb: runs the real game to the instant before it goes and looks up from the street. SEED=142 node tools/key.mjs out.jpg (Vera)
+import fs from 'fs';import { openGame } from '/home/user/Game/eighth/tools/lib.mjs';import { execFileSync } from 'child_process';
+const g=await openGame({seed:+(process.env.SEED||3),q:'high',w:1280,h:720,stub:{}});
+await g.page.addStyleTag({content:'#ui{display:none!important}'});const f=[];
+await g.eval(()=>{const h={hold:true};let n=0;while(n++<7200&&!G.S.seats.some(q=>q.st==='climb'&&q.y>3.8&&q.y<7.5&&Math.hypot(...G.S.lad.a)>.36))G.test.run(1/60,h)});
+const cams=[[-1.5,1.0,10.2,.75,4.6,62],[-1.1,1.1,9.6,.9,4.5,66],[-1.9,.9,11.2,.8,4.6,58]];
+for(let k=0;k<3;k++){await g.eval(()=>G.test.run(.16,{hold:true}));for(let c=0;c<3;c++){await g.eval(([x,y,z,tx,ty,fov])=>{const L=G.S.lad,s=Math.sign(L.a[0])||1,C=G.camera;C.fov=fov;C.position.set(L.x+x*s,y,z);C.lookAt(L.x+tx*s*2.2,ty,-.5);C.updateProjectionMatrix();C.updateMatrixWorld();G.light?.frame(0,0)},cams[c]);f.push(await g.shot('Vera-k-'+k+c))}}
+console.log(await g.eval(()=>JSON.stringify([G.errors.slice(0,2),G.S.t,G.S.lad.a])));await g.page.setViewportSize({width:720,height:720});await g.eval(([x,y,z,tx,ty,fov])=>{const L=G.S.lad,s=Math.sign(L.a[0])||1,C=G.camera;C.aspect=1;C.fov=fov;C.position.set(L.x+x*s,y,z);C.lookAt(L.x+tx*s*1.9,ty,-.5);C.updateProjectionMatrix();C.updateMatrixWorld();G.light?.frame(0,0)},[-1.5,1.0,10.4,.8,4.7,62]);f.push(await g.shot('Vera-k-square'));await g.close();execFileSync('montage',[...f,'-tile','4x','-geometry','640x+3+3',process.argv[2]]);

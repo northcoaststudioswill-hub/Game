@@ -1,6 +1,6 @@
 // The light of the great bell (Ada's idea, Ivo). The camera looks a little down, so the bell stands above the picture nearly everywhere.
 // Its light does not: a soft golden column hangs from the bell to the ground, plain in the open, a breath of it through rock, gone when you are near.
-// Every bell post you wake sends a swarm of sparks towards it. Three draw calls, no textures.
+// The sparks show the WAY, not the bell: from every bell post you wake to the next one, and again if you stay near it for long (a stranger ran at the wall in front of the light, six falls, Tess). Three draw calls, no textures.
 import * as THREE from 'three';
 const VS = 'varying vec2 u; varying vec3 w; void main(){ u=uv; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }';
 const FS = `varying vec2 u; varying vec3 w; uniform vec3 c; uniform float a, t, h;
@@ -18,14 +18,16 @@ export function createGoal(G) {
   pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); pg.setAttribute('s', new THREE.BufferAttribute(sd, 4));
   const pm = new THREE.ShaderMaterial({ ...add, uniforms: { c: { value: new THREE.Color('#ffe7a0') }, p0: { value: V() }, p1: { value: V() }, p2: { value: V() }, t: { value: 9 }, px: { value: 900 } }, vertexShader: PVS, fragmentShader: PFS }), S = new THREE.Points(pg, pm); S.renderOrder = 10; for (const m of [A, B, S]) m.frustumCulled = false; root.add(A, B, S); root.name = 'goal-light';
   let bell = null, foot = 0, k = 0, t = 0, st = 9;
-  G.events.on('checkpoint', e => { if (!bell || !e?.pos || G.game.state !== 'playing') return; const p = pm.uniforms, a = p.p0.value.copy(e.pos); a.y += 1.8; const d = p.p2.value.copy(bell).sub(a), l = d.length(); if (l < 24) return; d.multiplyScalar(Math.min(1, 46 / l)).add(a); p.p1.value.copy(a).lerp(d, .35).y += 7; st = 0; });
+  let posts = [], far = -1, wait = 0; const here = V();   // bell posts in the order of the way; far = the furthest one woken
+  const swarm = from => { if (!bell || G.game.state !== 'playing') return; const p = pm.uniforms, a = p.p0.value.copy(from); a.y += 1.8; const n = posts[far + 1], d = p.p2.value.copy(n || bell); if (n) d.y += 2.4; d.sub(a); const l = d.length(); if (l < 6) return; d.multiplyScalar(Math.min(1, 46 / l)).add(a); p.p1.value.copy(a).lerp(d, .35).y += 4 + Math.min(6, l * .12); st = 0; };
+  G.events.on('checkpoint', e => { if (!e?.pos) return; let b = 9; posts.forEach((q, i) => { const d = q.distanceTo(e.pos); if (d < b) { b = d; if (i > far) far = i; } }); here.copy(e.pos); wait = 0; swarm(e.pos); });
   return {
-    start(level) { const f = (level.entities || []).find(e => e.type === 'finish' || e.type === 'greatfall'); root.removeFromParent(); bell = null; k = 0; st = 9; if (!f) return; const p = f.pos; bell = p.isVector3 ? p.clone() : V().fromArray(p); const R = f.r || 2.6; bell.y -= R * 1.1; const s = level.spawn.pos; foot = Math.min(s.y, bell.y - 30) - 6; col.set(G.art.mood && level.mood === 'deep' ? '#ffc860' : '#ffc04a'); G.scene.add(root); },
+    start(level) { const f = (level.entities || []).find(e => e.type === 'finish' || e.type === 'greatfall'); root.removeFromParent(); bell = null; k = 0; st = 9; if (!f) return; posts = level.entities.filter(e => e.type === 'checkpoint').map(e => e.pos.isVector3 ? e.pos.clone() : V().fromArray(e.pos)); far = -1; wait = 0; here.copy(Array.isArray(level.spawn.pos) ? V().fromArray(level.spawn.pos) : level.spawn.pos); const p = f.pos; bell = p.isVector3 ? p.clone() : V().fromArray(p); const R = f.r || 2.6; bell.y -= R * 1.1; const s = level.spawn.pos; foot = Math.min(s.y, bell.y - 30) - 6; col.set(G.art.mood && level.mood === 'deep' ? '#ffc860' : '#ffc04a'); G.scene.add(root); },
     stop() { bell = null; root.removeFromParent(); },
     frame(dt) {
-      if (!bell) return; t += dt; st += dt; const c = G.camera.position, dx = c.x - bell.x, dz = c.z - bell.z, d = Math.hypot(dx, dz), on = ['playing', 'paused', 'dead'].includes(G.game.state) && !G.ride?.on && G.player.state !== 'swim';
+      if (!bell) return; t += dt; st += dt; if (G.game.state === 'playing' && !G.ride?.on && G.player.grounded) { wait += dt; if (wait > 11 && G.player.pos.distanceTo(here) < 30) { wait = 0; swarm(G.player.pos); } } const c = G.camera.position, dx = c.x - bell.x, dz = c.z - bell.z, d = Math.hypot(dx, dz), on = ['playing', 'paused', 'dead'].includes(G.game.state) && !G.ride?.on && G.player.state !== 'swim';
       k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.5); const near = Math.min(1, Math.max(0, (d - 26) / 34)), a = k * near, w = Math.min(20, 6 + d * .07);
-      for (const [m, g] of [[A, .85], [B, .3]]) { m.visible = a > .01; m.position.set(bell.x, foot, bell.z); m.scale.set(w, bell.y - foot, 1); m.rotation.y = Math.atan2(dx, dz); const u = m.material.uniforms; u.a.value = a * g; u.t.value = t; u.h.value = bell.y - foot; }
+      for (const [m, g] of [[A, .85], [B, .14]]) { m.visible = a > .01; m.position.set(bell.x, foot, bell.z); m.scale.set(w, bell.y - foot, 1); m.rotation.y = Math.atan2(dx, dz); const u = m.material.uniforms; u.a.value = a * g; u.t.value = t; u.h.value = bell.y - foot; }
       S.visible = st < 2.4 && k > .1; if (S.visible) { pm.uniforms.t.value = st; pm.uniforms.px.value = (G.canvas?.height || 720) * G.camera.projectionMatrix.elements[5] * .5; }
     },
   };

@@ -105,3 +105,20 @@
 .clear.bay .btn{font-size:21px!important;padding-right:0;white-space:nowrap}.clear.bay .btn.f,.clear.bay .btn:focus{margin-left:.7em}#ui:has(.clear.bay.on) .foot{display:none}}
 @media (max-width:600px){.clear.bay{background:linear-gradient(0deg,#06302fa6 0,#06302f00 150px)}.clear.bay .menu{order:1;flex:0 0 100%;justify-content:space-between;gap:10px}.clear.bay .stats{order:2;flex:0 0 100%;justify-content:space-between;gap:8px;min-height:34px}}
 .foot[data-on^=skip]{justify-content:flex-end;padding-right:calc(var(--r) + 1vw)}.foot[data-on=skiptouch]{bottom:auto;top:calc(var(--t) + 11px);padding-right:calc(var(--r) + 58px)}
+
+.clear.bay.tide h2{display:block;grid-column:1/-1;flex:0 0 100%;order:-1;text-align:center;font-size:clamp(26px,4vw,46px);margin:0 0 .1em}
+.hud.tide .relics,.hud.tide .pearls{display:none!important}
+/* ---- the phone, held as a phone (Ada). Upright every menu is a sheet at the lower edge, where the thumbs are */
+#ui:has(.screen.on) .name{opacity:0!important;transition:opacity .15s}
+@media (max-width:520px){.touch .hud:has(.prompt.on) .chain{bottom:calc(var(--b) + 262px)}}
+@media (max-width:1000px){.boss{padding:6px 12px 7px;gap:5px}.boss span{display:none}.boss .hp{width:20px;height:20px}}
+@media (max-width:520px) and (orientation:portrait){
+.boss{top:calc(var(--t) + 96px);margin-top:0;border-radius:99px;transform:translate(-50%,-200px)}
+.screen.shade{background:linear-gradient(0deg,#06302ff2 0,#06302fe0 52%,#06302f00 88%)}
+.pause .col,.settings .col{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:calc(100% - var(--t) - 12px);padding:0 max(24px,env(safe-area-inset-right)) calc(var(--b) + 10px) max(24px,env(safe-area-inset-left));box-sizing:border-box;overflow:auto}
+.pause .btn{min-height:58px;font-size:30px!important;width:100%}.pause h2,.settings h2{font-size:44px;margin-bottom:.15em}
+.settings .btn{min-height:50px;font-size:25px!important}
+.levels .menu{display:flex;flex-direction:column;align-items:flex-start;gap:0}.levels .menu .btn{white-space:nowrap}
+.btn.bell small,.card .st{font-size:14px}}
+.hud.tide.top>*{display:none!important}
+@media (min-width:900px){.clear.bay.tide h2{grid-row:1}.clear.bay.tide .stats,.clear.bay.tide .menu{grid-row:2}}

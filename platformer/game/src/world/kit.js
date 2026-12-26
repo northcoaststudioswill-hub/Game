@@ -165,6 +165,11 @@ export function createKit(G, seed = 7) {
 
   // Build in a local frame: at({pos, yaw, pitch, roll} or Matrix4, () => {...}). w(x,y,z) converts local to world for entities.
   function at(f, fn) { const old = M; let m = f; if (!f.isMatrix4) m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(f.pitch || 0, f.yaw || 0, f.roll || 0, 'YXZ')).setPosition(...f.pos); M = old ? old.clone().multiply(m) : m; const r = fn((x, y, z) => V(x, y, z).applyMatrix4(M)); M = old; return r; }
+  // Like at(), but in HIGH TIDE (G.tideMode) the thing stays in one piece that can move: rafts[i] = {name, object, home, turn, ...f}. In the normal game it is at() and nothing else, same rand(), same mesh
+  if (G.params?.get?.('tidemode')) G.tideMode = true;
+  const rafts = []; function raft(f, fn) {
+    if (!G.tideMode) return at(f, fn); const n = parts.length, r = at(f, fn), mine = parts.splice(n), m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(f.pitch || 0, f.yaw || 0, f.roll || 0, 'YXZ')).setPosition(...f.pos), back = m.clone().invert(), by = new Map(); for (const p of mine) { p.geo.applyMatrix4(back); (by.get(p.mat) || by.set(p.mat, []).get(p.mat)).push(p.geo); }
+    const mv = mover([...by].map(([mat, l]) => [l.length > 1 ? mergeGeometries(l.map(g => { const q = g.index ? g.toNonIndexed() : g; return clean(q); })) : l[0], mat]), () => { }); updaters.pop(); mv.object.matrix.copy(m); m.decompose(mv.object.position, mv.object.quaternion, mv.object.scale); mv.object.updateMatrixWorld(true); rafts.push({ ...f, object: mv.object, mover: mv, home: mv.object.position.clone(), turn: mv.object.quaternion.clone() }); return r; }
   // Ship hull as [[geometry, material]...]. Deck at y=0, bow at +z. holds: [[z0,z1]] deck openings, gaps: [[side,z0,z1]] missing rail, broken: chance of missing strakes
   function hullParts({ L = 34, B = 10, D = 6, holds = [], gaps = [], broken = .12, deck = true, rail = .42, ribs = true, sheerK = .035, cut = null } = {}) {
     const wood = [], dark = [], rail_ = [], half = z => { const t = Math.abs(2 * z / L); return B / 2 * Math.pow(Math.max(0, 1 - Math.pow(t, z > 0 ? 2.3 : 4.5)), .62); }, sheer = z => sheerK * L * Math.pow(Math.abs(2 * z / L), 2.4), sec = (z, u) => [half(z) * Math.pow(Math.max(0, u), .5), sheer(z) - D * (1 - Math.pow(Math.max(0, u), 1.7)) * (1 - .35 * Math.pow(Math.abs(2 * z / L), 4))];
@@ -202,5 +207,5 @@ export function createKit(G, seed = 7) {
       m.castShadow = p.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; Object.assign(m.userData, { surface: p.surface, hazard: p.hazard, bounce: p.bounce, oneWay: p.oneWay, mat: p.mat, camIgnore: p.oneWay }); root.add(m); if (p.collide) colliders.push(m);
     }
   }
-  return { util: { mergeGeometries: l => mergeGeometries(l.map(clean)) }, at, hull, hullParts, log, nest, mast, V, gong, chain, crumble, G, root, parts, colliders, movers, entities, cameraZones, pearls, updaters, obstacles, rand, n3, add, y, gy, mesa, table, path, tube, arch, boulder, terrain, beam, planks, mover, entity, put, pearl, trail, hop, ringOf, prop, bake, radial, outlineOf, update: fn => updaters.push(fn), zone: z => cameraZones.push(z) };
+  return { util: { mergeGeometries: l => mergeGeometries(l.map(clean)) }, at, hull, hullParts, log, nest, mast, V, gong, chain, crumble, G, root, parts, colliders, movers, entities, cameraZones, pearls, updaters, obstacles, rafts, raft, rand, n3, add, y, gy, mesa, table, path, tube, arch, boulder, terrain, beam, planks, mover, entity, put, pearl, trail, hop, ringOf, prop, bake, radial, outlineOf, update: fn => updaters.push(fn), zone: z => cameraZones.push(z) };
 }

@@ -32,7 +32,7 @@ export default function create(G) {
   function applyLight(M, full) {
     const c = (u, h) => u.value.set(h);
     U.skSun.value.set(...M.sun).normalize(); c(U.skSunCol, M.sunCol); c(U.skHor, M.hor); c(U.skHorSun, M.horSun); c(U.skUp, M.up); c(U.skDown, M.down); U.skFog.value.set(...M.fog);
-      if (full === true) { seaBase = M.seaY; U.skCauP.value.w = seaBase; U.skInSea.value = 0; wasIn = 0; setPalette(M.pal); } U.skCauP.value.y = M.cau; U.skDark.value = M.dark || 0; U.skGradeLo.value.set(...M.lo); U.skGradeHi.value.set(...M.hi); U.skSat.value = M.sat;
+      if (full === true) { seaBase = M.seaY; U.skCauP.value.w = seaBase; U.skInSea.value = 0; wasIn = 0; setPalette(M.pal); } U.skCauP.value.y = M.cau; U.skDark.value = M.dark || 0; { const b = M.bounce || [0, 0, 0, 0]; U.skBounce.value.set(...b); } U.skGradeLo.value.set(...M.lo); U.skGradeHi.value.set(...M.hi); U.skSat.value = M.sat;
       sun.color.set(M.sunCol); sun.intensity = M.sunI; hemi.color.set(M.sky); hemi.groundColor.set(M.ground); hemi.intensity = M.amb;
       c(sky.u.uDeep, M.deep); c(sky.u.uSea, M.sea); c(sky.u.uBright, M.bright); sky.u.uMir.value = M.mir ?? .8; sky.u.uGlow.value = M.glow ?? 1; sky.u.uHaze.value = M.skyHaze ?? 1; G.scene.fog.color.set(M.hor); if (!full) return;
       G.scene.remove(sky.dome); envScene.add(sky.dome); const e = pmrem.fromScene(envScene, 0, .1, 10); env?.dispose(); env = e; G.scene.environment = e.texture; G.scene.environmentIntensity = M.env; G.scene.add(sky.dome); post.cu.bloom.value = M.bloom;
@@ -66,6 +66,7 @@ export default function create(G) {
     levelStart(level) { flood = end = swell = null; climbing = false; sky.u.uAir.value = 1e5; art.mood(level.mood || level.id); if (level.seaY) { seaBase = level.seaY; U.skCauP.value.w = seaBase; } const f = level.goal || (level.entities || []).find(e => e.type === 'finish')?.pos; if (f) art.goal(f); else sky.u.uGoal.value.set(0, 0, -9999, 1); setupShadow(); art.dress(level); climbing = level.id === 'peal'; climbY = envAt = 0; if (climbing) sky.u.uAir.value = seaBase + 32; },
     levelEnd() { dress.clear(); lamps.length = 0; },
     frame(dt, dtReal) {
+      { const st = G.game?.state, see = (st === 'playing' || st === 'paused') && !G.cam?.cinematic && !G.ride?.on && !G.chars?.storyOn ? 1 : 0; U.skSee.value += (see - U.skSee.value) * Math.min(1, dtReal * 7); }
       U.skTime.value = G.time.t; const p = G.player?.pos; if (p) U.skHero.value.copy(p);
       for (let i = 0; i < PULSES; i++) { const a = pulses[i], b = U.skPulseB.value[i]; if (a.age > 4) { b.x = b.y = 0; continue; } a.age += dtReal; const k = Math.min(1, a.age / a.dur), e = 1 - (1 - k) ** 2.2; U.skPulse.value[i].w = e * a.reach; b.set(a.power * (1 - k) ** 1.2 * 1.5, a.power * Math.max(0, 1 - a.age / 3.2), a.reach, 1.1 + a.reach * .05); }
       if (lamps.length || M.dark) { for (let i = lamps.length - 1; i >= 0; i--) { const l = lamps[i]; l.left -= dt; l.k = Math.min(1, l.k + dtReal * 2.4); if (l.left <= 0) lamps.splice(i, 1); }

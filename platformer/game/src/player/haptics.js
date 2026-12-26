@@ -9,7 +9,7 @@ export function createHaptics(G) {
     play(name, k = 1) {
       const p = P[name]; if (!p || !H.on || G.game?.state === 'title') return; const now = performance.now(), big = p[2] > 100; if (!big && now - last < 40) return; last = now; H.plays++; H.last = name;
       try {
-        if (G.input.device === 'pad') { for (const g of navigator.getGamepads?.() || []) if (g?.connected && g.vibrationActuator?.playEffect) g.vibrationActuator.playEffect('dual-rumble', { duration: p[2], strongMagnitude: Math.min(1, p[0] * k), weakMagnitude: Math.min(1, p[1] * k) })?.catch?.(() => { }); }
+        if (G.input.device === 'pad') { for (const g of [G.input.gamepad()]) if (g?.connected && g.vibrationActuator?.playEffect) g.vibrationActuator.playEffect('dual-rumble', { duration: p[2], strongMagnitude: Math.min(1, p[0] * k), weakMagnitude: Math.min(1, p[1] * k) })?.catch?.(() => { }); }
         else if (G.input.device === 'touch' && p[3]) navigator.vibrate?.(p[3]);
       } catch { }
     },

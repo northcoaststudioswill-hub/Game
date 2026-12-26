@@ -3,7 +3,7 @@
 //  West island: shell lid (slam) opens a vent. Garden: first real fight. Great Mesa: everything, climbing round to the bell you saw at the start.
 import * as THREE from 'three';
 import { lerp, smooth, clamp } from '../kit.js';
-import { CARILLON, OVERTURE } from '../carillon.js';
+import { CARILLON, OVERTURE, WESTWARD } from '../carillon.js';
 export const seed = 23;
 export default function (K, G) {
   const n = (x, z, f, o = 0) => K.n3(x * f, o, z * f), SEA = 72, E = K.entity, TOP = 44, MZ = -100, MR = 24;
@@ -58,6 +58,7 @@ export default function (K, G) {
   K.table(14.5, 18, 4.6, -.5, { base: -50, mat: 'coral_a' }); K.entity({ type: 'relic', index: 1, pos: [13, .9, 21] }); K.entity({ type: 'vent', pos: [15.8, -.55, 15.8], height: 15.5, radius: 1.3 }); K.pearl(10.5, 9, 18); K.pearl(11.5, 5.5, 18); K.pearl(12.3, 2.5, 18.5);
   // crumbling plates to the west island
   for (const [x, y, z] of [[-12.6, 12.5, 14.6], [-18.6, 13.4, 11], [-24.4, 14.4, 6.8]]) { K.crumble(x, y, z, { base: -50, r: 2.4, hold: 1.1 }); K.pearl(x, y + 1, z); }
+  for (const [x, y, z] of WESTWARD) { K.beam([x, y + 1.5, z], [x, SEA + 1, z], .1, .1, { mat: 'rope', collide: false }); K.beam([x - .2, y + 1.5, z + .5], [x + .2, y + 1.5, z - .5], .14, .14, { mat: 'wood_dark', collide: false }); K.gong(x, y, z, { mount: 'none', yaw: 1.2 }); }
   K.mesa(-33, -.5, 8, 15.5, { base: -50, strata: .9 }); K.put('checkpoint', -29.5, 4, { face: Math.PI });
 
   // ---------- 4. The shell lid: drop on it bell-first and the vent opens

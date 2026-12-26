@@ -33,9 +33,9 @@
     "Nia",
     "Vera"
    ],
-   "state": "Rough and running. Grab test at 05:35.",
+   "state": "First pass with the client since 05:37. Rests until the client has played it.",
    "wish": "A coin falls. Somebody lets go. Very. Slowly.",
-   "img": "ladder1.jpg"
+   "img": "ladder2.jpg"
   },
   {
    "name": "The Hill",
@@ -530,6 +530,23 @@
    "t": "05:21",
    "k": "order",
    "x": "From the client: after the first pass of the two friendslop games all hands on deck for Skytide: UI, main menus, cutscenes, the whole game locked and loaded. Twenty-one people in seven crews, each with a head and its own files. The Bear and the Ladder rest after their grab test until the client has played them."
+  },
+  {
+   "t": "05:35",
+   "k": "audit",
+   "x": "The Bear, grab test, played by my own stranger who only pushes forward and pokes: he slides round the bear, stands behind him for thirty seconds with no coins, and the bear does not wake once. All our bots knew better than to go there. Two holes, ten minutes, Knox."
+  },
+  {
+   "t": "05:36",
+   "k": "audit",
+   "x": "The Ladder, grab test, a stranger who holds on because the screen says so and pushes too late: at second 18 it goes over with Blue on it, he lands in the hay, and an old man in a nightcap looks out. I laughed at a machine's film.",
+   "img": "ladder2.jpg"
+  },
+  {
+   "t": "05:36",
+   "k": "audit",
+   "x": "Bo's main menu for Skytide: the beach is the menu. Every place hangs under the arch as a bell, the chosen one swings, and an empty rope is a bell still missing. Yes, at once.",
+   "img": "beach.jpg"
   }
  ],
  "vote": {

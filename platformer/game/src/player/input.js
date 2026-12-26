@@ -40,14 +40,18 @@ export default function create(G) {
   });
   let hadLock = false;
   document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (hadLock && !on && playing()) lost = true; hadLock = on; });
+  let hush = false;                                          // the press that answered a menu is used up: 'Keep going' with Space must not jump (Ada)
   G.events.on('state', ({ state }) => {
-    for (const n of BTN) I[n].buffer = 0;
+    hush = true; for (const n of BTN) I[n].buffer = 0;
     if (state !== 'playing' && state !== 'dead' && state !== 'cutscene' && state !== 'ride' && document.pointerLockElement) { hadLock = false; document.exitPointerLock?.(); }
   });
 
-  let hadPad = false;
+  let hadPad = false, mine = -1;
+  // Several devices call themselves a pad (a wheel, a headset, one with a flat battery). The one that somebody really moves is the one that counts (Ada)
+  const alive = g => g.buttons.some(b => b.pressed || b.value > .5) || g.axes.slice(0, 4).some(a => Math.abs(a) > .5 && Math.abs(a) <= 1.001);
+  function gamepad() { let first = null, now = null; try { for (const g of navigator.getGamepads?.() || []) { if (!g?.connected) continue; first ||= g; if (g.index === mine) now = g; else if (alive(g) && !(now && alive(now))) { now = g; } } } catch { } const g = now || first; mine = g ? g.index : -1; return g; }
   function pad() {
-    let gp = null; try { for (const g of navigator.getGamepads?.() || []) if (g?.connected) { gp = g; break; } } catch { }
+    const gp = gamepad();
     if (!gp) { if (hadPad && I.device === 'pad' && playing()) lost = true; hadPad = false; return null; } hadPad = true;   // batteries empty in mid jump: the game waits (Bo)
     const ax = i => gp.axes[i] || 0, bt = (...i) => i.some(k => gp.buttons[k]?.pressed || gp.buttons[k]?.value > .4);
     const dead = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.94 - d)) / l; return [x * k, y * k]; };
@@ -55,7 +59,7 @@ export default function create(G) {
     if (bt(14)) mx = -1; if (bt(15)) mx = 1; if (bt(12)) my = -1; if (bt(13)) my = 1;
     const s = { move: { x: mx, y: -my }, lx: lx * Math.abs(lx), ly: ly * Math.abs(ly), jump: bt(0), throw: bt(2, 5, 7), slam: bt(1, 3, 4, 6), pause: bt(9) };
     if (bt(11) && playing()) G.cam?.recenter?.();
-    if (mx || my || lx || ly || s.jump || s.throw || s.slam || s.pause) I.device = 'pad';
+    if (Math.hypot(mx, my) > .3 || Math.hypot(lx, ly) > .3 || s.jump || s.throw || s.slam || s.pause) I.device = 'pad';   // a stick that only drifts, on the table, does not change the letters for somebody at the keys
     return s;
   }
   const I = {
@@ -64,7 +68,7 @@ export default function create(G) {
     // {move:{x,y} | world:{x,z}, look:{x,y} (-1..1 like a stick), jump, throw, slam, pause}. world = a direction in level space, turned into stick input for you.
     override(o) { ov = o; },
     take(n) { if (I[n].buffer > 0) { I[n].buffer = 0; return true; } return false; },
-    requestLock: lock, any: false,
+    requestLock: lock, any: false, gamepad,
     frame(dt) {
       const hit = c => keys.has(c) || tapped.has(c), any = l => l.some(hit), sens = S().sensitivity ?? 1, inv = S().invertY ? -1 : 1, t = I.touch;
       let mx = 0, my = 0, lx = 0, ly = 0, B;
@@ -75,9 +79,9 @@ export default function create(G) {
       } else {
         const g = pad(), ti = I.device === 'touch' || t.move.x || t.move.y || t.jump || t.throw || t.slam;
         mx = any(['KeyD', 'ArrowRight']) - any(['KeyA', 'ArrowLeft']); my = any(['KeyW', 'ArrowUp']) - any(['KeyS', 'ArrowDown']);
-        if (g && !mx && !my) { mx = g.move.x; my = g.move.y; } if (ti && !mx && !my) { mx = t.move.x; my = t.move.y; }
+        if (g && !mx && !my && I.device === 'pad') { mx = g.move.x; my = g.move.y; } if (ti && !mx && !my) { mx = t.move.x; my = t.move.y; }
         lx = mouse.dx * .0023 * sens + (hit('KeyE') - hit('KeyQ')) * 2.4 * dt; ly = mouse.dy * .0019 * sens * inv;
-        if (g) { lx += g.lx * 3.3 * sens * dt; ly += g.ly * 2.1 * sens * inv * dt; }
+        if (g && I.device === 'pad') { lx += g.lx * 3.3 * sens * dt; ly += g.ly * 2.1 * sens * inv * dt; }
         lx += t.look.x * .0062 * sens; ly += t.look.y * .0045 * sens * inv; t.look.x = t.look.y = 0;
         B = { jump: any(KEYS.jump) || g?.jump || t.jump, throw: any(KEYS.throw) || mouse.l || mouse.tl || g?.throw || t.throw, slam: any(KEYS.slam) || mouse.r || mouse.tr || g?.slam || t.slam, pause: any(KEYS.pause) || g?.pause || t.pause || lost };
       }
@@ -85,10 +89,10 @@ export default function create(G) {
       I.move.x = mx; I.move.y = my; I.look.x = lx; I.look.y = ly; mouse.dx = mouse.dy = 0; lost = false;
       const frozen = G.time.freeze > 0;
       for (const n of BTN) {
-        const d = !!B[n], o = I[n]; o.pressed = d && !o.down; o.released = !d && o.down; o.down = d;
+        const d = !!B[n], o = I[n]; o.pressed = d && !o.down && !hush; o.released = !d && o.down; o.down = d;
         if (!frozen) o.buffer = Math.max(0, o.buffer - dt); if (o.pressed) o.buffer = TUNE.buffer;
       }
-      I.any = anyKey || BTN.some(n => I[n].pressed); anyKey = false;                 // any press at all: skips fly-bys
+      hush = false; I.any = anyKey || BTN.some(n => I[n].pressed); anyKey = false;                 // any press at all: skips fly-bys
       tapped.clear(); mouse.tl = mouse.tr = false;
     },
     endFrame() { for (const n of BTN) I[n].pressed = I[n].released = false; },

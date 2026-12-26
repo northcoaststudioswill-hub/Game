@@ -101,9 +101,9 @@ export function makeTolly(G) {
   root.name = 'tolly'; root.add(body); body.add(inner); inner.position.y = -HIP; inner.add(kid, bell); bell.position.y = RIM;
   const add = (p, g, m, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = false; p.add(o); return o; };
   // bell
-  const brass = charMaterial(G, { rough: .24, metal: .88, env: .95, rim: .55, rimColor: 0xffe2a8 }); brass.emissive = new THREE.Color();
-  const trim = charMaterial(G, { rough: .32, metal: .75, env: 1.1, rim: .5, rimColor: 0xffe2a8 });
-  const cloth = charMaterial(G, { rough: .8, env: .35, rim: .55 }), rag = charMaterial(G, { rough: .75, env: .35, rim: .4, rimColor: 0xffb090 }); rag.emissive = new THREE.Color(SCARLET); rag.emissiveIntensity = .16;
+  const brass = charMaterial(G, { rough: .24, metal: .88, env: .95, rim: .55, rimColor: 0xffe2a8, edge: .85 }); brass.emissive = new THREE.Color();
+  const trim = charMaterial(G, { rough: .32, metal: .75, env: 1.1, rim: .5, rimColor: 0xffe2a8, edge: .7 });
+  const cloth = charMaterial(G, { rough: .8, env: .35, rim: .55, edge: .5 }), rag = charMaterial(G, { rough: .75, env: .35, rim: .4, rimColor: 0xffb090, edge: .4 }); rag.emissive = new THREE.Color(SCARLET); rag.emissiveIntensity = .16;
   const bg = bellGeometry(); add(bell, bg, brass); add(bell, bg, new THREE.MeshBasicMaterial({ color: 0x1d0c0c, side: THREE.BackSide }), false);
   const lip = []; for (let j = 0; j < 72; j++) { const phi = j / 72 * 2 * PI, y = arch(phi), p = V(); bellPoint(phi, y, p); lip.push(p); }
   const lipG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip, true, 'centripetal'), 150, .038, 8, true);
