@@ -26,6 +26,11 @@
    "from": 116,
    "title": "The best move leads nowhere",
    "text": "The whole game plays through for the first time. Then Echo finds that bringing the Table down with one great ring, the best move there is, walls off the only way up. A new rule: what you have won can't be taken away by your own land."
+  },
+  {
+   "from": 147,
+   "title": "Wrap up",
+   "text": "The machine restarts in the middle of the last tests. Nothing is lost, everyone parks honestly, and the leader runs the final gate alone."
   }
  ],
  "audits": [
@@ -128,11 +133,32 @@
    "text": "A clean carve is now the fastest way to move. Withdrew a claim that was posted before the test result had been read"
   },
   {
-   "when": "01:05",
+   "when": "01:03",
    "who": "Vera",
    "ok": true,
    "verdict": "Passed and parked.",
    "text": "From 270 draw calls to 165. Also found that the white sister was invisible at 15 metres in daylight, and fixed it"
+  },
+  {
+   "when": "01:05",
+   "who": "Moss",
+   "ok": true,
+   "verdict": "Passed and parked.",
+   "text": "With the new mercy rule a clumsy bot is touched 0.7 times per climb instead of 1.6, and reaches 38 of 48 places"
+  },
+  {
+   "when": "01:06",
+   "who": "Knox",
+   "ok": true,
+   "verdict": "Passed and parked.",
+   "text": "The Leader re-ran the sister on the faster build: a careful skater stays untouched but always feels her"
+  },
+  {
+   "when": "01:06",
+   "who": "Echo",
+   "ok": true,
+   "verdict": "Passed and parked.",
+   "text": "Reported that the push gate had not been met before the restart, so the Leader ran it again"
   }
  ],
  "gallery": [
