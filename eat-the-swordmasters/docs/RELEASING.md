@@ -22,7 +22,7 @@ Nothing has been put in any store, and no account has been made anywhere. These 
 1. Have people play it first. See `HANDOFF.md`.
 2. Set `MAKER`, and check the words in `NEWS` and `NOTE` in the same file are still true. Change `VERSION` there, in `package.json`, and `seen` in `tools/store.mjs`.
 3. `npm test`, then `npm run build`. If the address is known, `SITE=https://your.address npm run build` puts it in link previews.
-4. Take new pictures if anything looks different: `node tools/store.mjs cover`, `shots`, `trailer`, `page`.
+4. Take new pictures if anything looks different: `node tools/store.mjs cover`, `shots`, `trailer`, `page`. Look at every one: a robot is playing, and now and then it misses the moment. `node tools/store.mjs shots 13-` takes one again by its number.
 5. Upload:
    - **itch.io**: make an HTML project, upload the zip of `2 Put it online`, tick "This file will be played in the browser". Allow full screen. 1280 by 720 is a good size.
    - **Your own site**: upload the folder's contents as they are. It must be served over https for installing and offline play to work.

@@ -392,10 +392,11 @@ A swordmaster drowned in you. It was nobody's fault. Now you know one cut, and t
 **Made with** three.js (MIT), Dela Gothic One and Familjen Grotesk (SIL Open Font License).${sounds().length ? ' Music and effects made with ElevenLabs.' : ''} Everything else is worked out by the game while it runs.
 
 ---
-Files here: cover.png (1920x1080), cover-tall.png, cover-square.png, icon-1024.png, screenshots/ (1920x1080), phone/ (1170x2532), trailer.mp4.
+Files here: cover.png (1920x1080), cover-tall.png, cover-square.png, icon-512.png, screenshots/ (1920x1080), phone/ (1170x2532), trailer.mp4.
 Not filled in, because only you know: the maker's name (src/shipwords.js, MAKER), a price, a contact, an age rating.
 `,
   );
+  fs.copyFileSync('art/icon-512.png', `${OUT}/icon-512.png`);
   console.log('page.md');
 }
 // ------------------------------------------------------------ the trailer. Every frame is the game, stepped by hand, and the sound is what the
