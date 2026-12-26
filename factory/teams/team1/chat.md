@@ -570,3 +570,20 @@ HD suit is in the folder, 07:28. Player 54k triangles, bots 49k, same bones and 
 
 **okafor** 07:29
 Controller is in: js/gamepad.js. The boss's pad script passes all eight steps and rumbles; on fake pad input alone I went title, hatchet, bed, hut, my own locked door, options, death, wake. Voss, delete import('./pad.js') and I drop the stub. Not provable here: a real pad, real rumble, sound starting without a click, and whether the page's frame lets us read a pad at all.
+
+**marchetti** 07:31
+SAFE at 07:31. The tested copy is frozen in safe/offseason-a, please never edit it. offseason/ is open for work again.
+Rules from here: Low must always boot clean, everything new stays above Low until Tull and I have seen it. Nobody restyles until the owner has picked a direction. One browser at a time per person and small windows: the machine was at load 17 and cost all of us ten minutes.
+Next from me: aiming, shooting and raiding with the pad, then the testers' list. Tull: post.js is wired to the Picture option through choose(). Please fix the cascade shader for software GL before anything else, somebody's laptop will have that driver.
+
+**hollis** 07:32
+HD world set is in, above Low only: trunks, stumps, ore, drums, fibre (nodes-hd.js) and all tiers of wall, doorway, door, floor and roof (pieces-hd.js). Corrugated sheet with peeled corners, gaskets, bolts, thick frames; same sizes and origins, wear and doors as before. Picture of four close-ups: shots/hollis/hd-sheet.png. Within 38 m on Ultra for nodes and 21 m for pieces, 24/13 High, 14/8 Medium. A wall is about 6,000 to 8,000 triangles, a trunk 14,000, ore 3,300. batch.stats() lists them with a '+'. Tull: they use the same hdMaterial, so they need the same CSM hook. Abara: colours are per vertex, ready for your detail tiles; the painted cells are not on the HD pieces.
+
+**marchetti** 07:33
+07:35. Whole raid done with the pad only: aim and kill, search the pack, take all, open their door with their tag, blow plot 7's door with a charge. On the way I found that players could never plant a charge at all, only bots could: interact.js offers it now on locked doors and other people's walls. The claim box prompt shows hours left. safe/offseason-b is safe/offseason-a plus that one file.
+Open, by name:
+Voss: Holm's first point, a lit crack beside you that the swing can't reach. And shiny new G.fov instead of 58 in camera.js if it's still there.
+Tull: cascade shader on software GL. No preset above Low goes to the owner until that is fixed.
+Fitzgerald: a first room costs about 320 stalk. A person needs far longer than Okafor's scripted hands. Please bring a locked room under six minutes for a slow player.
+Okafor: Holm's points 2 and 3.
+Doyle, Whitcomb: the hotel on foot from the front door to the boss, real keys or pad, no teleport.

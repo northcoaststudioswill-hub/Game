@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { G } from './state.js';
 import * as batch from './batch.js';
 
-const TARGET = 160000, HARD = 185000, NEAR = 20;
+const TARGET = 1100000, HARD = 1450000, NEAR = 20;
 const inst = [], bodies = [], known = new WeakSet(), fr = new THREE.Frustum(), M = new THREE.Matrix4(), S = new THREE.Sphere(), P = new THREE.Vector3();
 let k = 1, next = 0, scan = 0, lastCalls = 0, lastTris = 0, peakT = 0, peakC = 0;
 
@@ -37,7 +37,7 @@ function run(renderer, scene, camera) {   // called by three just before each fr
   if (now > scan) { scan = now + 700; sweep(inst); sweep(bodies); scene.traverse(o => { if (o.isMesh && !known.has(o)) adopt(o); }); }
   if (now < next) return; next = now + 120;
   if (lastTris > HARD) k *= .88; else if (lastTris > TARGET) k *= .97; else if (lastTris < TARGET * .82 && k < 1.25) k *= 1.015; k = Math.max(.3, k);
-  if (batch.tune) { batch.tune.range = k; batch.tune.lod = Math.min(1, k); }
+  if (batch.tune) { batch.tune.range = k; batch.tune.lod = Math.min(1, k) * 3.4; }
   fr.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const C = camera.position, p = G.player || C;
   for (const o of inst) if (o.visible) pack(o, C, p.x, p.z);
   for (const o of bodies) { P.setFromMatrixPosition(o.matrixWorld); o.userData.d = Math.hypot(P.x - C.x, P.z - C.z); }

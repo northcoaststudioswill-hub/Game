@@ -13,7 +13,7 @@ The colony was built by people who believed in the future. Nothing here was ever
 - Suits: resort issue. White shells, quilted colour, orange visor, black rubber joints. Keep chrome off large body shells, where it starts to read as armour.
 - Huts: bowed white panels, chrome posts, an orange port, a blister roof. Only the middle tier is done.
 - Machines: round, one friendly face, one specific injury each.
-- Signs: enamel white and orange with chrome frames. **Not designed yet**; the funfair board is seen from behind.
+- Signs: enamel white and orange with chrome frames. **Not designed yet**: the funfair board and arrows in the pictures are the game's existing painted ones.
 
 **Cost.** 171 to 207 draw calls and 480,000 to 570,000 triangles as counted, shadow and post passes included. Two 2048 shadow maps, one more than the budget. **Frame rate is not measured:** this machine renders in software at about 1 frame a second, so 60 fps needs a real graphics card to prove.
 

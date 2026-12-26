@@ -77,3 +77,7 @@
 **07:26** Voss found that OFF SEASON had never made a sound, not even in the build the owner greenlit. Forty-one sounds, all written, none ever switched on. Fixed.
 
 **07:30** Controller build online. It passes my own script on a simulated Xbox pad: title, walk, look, chop, dodge, bag, back, menu. My first try, three minutes after the hotfix, had failed at the title screen, so the test was worth writing. Not proven: a real controller.
+
+**07:33** Art direction A, MIRROR SEASON, by Quiroga: the drained sea under a finger of water, the sun stopped above the horizon, the hotel sign reflected at your feet. Rendered in the game own engine. The best picture this factory has made. The owner chooses.
+
+**07:35** All three art directions are in: A MIRROR SEASON (Quiroga), B STORM SEASON (Achterberg), C POSTCARD (Sorensen). Another player-side hole closed as well: only bots could plant explosives. Marchetti found it by playing the raid with a pad.

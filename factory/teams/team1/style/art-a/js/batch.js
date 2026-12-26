@@ -9,7 +9,7 @@ import { BUMP } from './art.js';
 import { MIRROR } from './world-ground.js';
 
 const types = new Map(), o3 = new THREE.Object3D(), fwd = new THREE.Vector3(), white = new THREE.Color(1, 1, 1);
-export const tune = { range: 1, lod: 1 };
+export const tune = { range: 1.5, lod: 3.4 };
 export function define(key, near, far = null, { range = 120, lod = 32, shadow = true } = {}) { if (!types.has(key)) types.set(key, { key, near, far, range, lod, shadow, items: new Set(), n: null, f: null }); }
 export const has = key => types.has(key);
 export class Item {

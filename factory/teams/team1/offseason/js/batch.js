@@ -9,7 +9,7 @@ import { hdMaterial } from './models-hd.js';
 
 const types = new Map(), o3 = new THREE.Object3D(), fwd = new THREE.Vector3(), white = new THREE.Color(1, 1, 1);
 export const tune = { range: 1, lod: 1 };
-export function define(key, near, far = null, { range = 120, lod = 32, shadow = true, hd = null } = {}) { if (!types.has(key)) types.set(key, { key, near, far, range, lod, shadow, hd, items: new Set(), n: null, f: null, h: null }); }
+export function define(key, near, far = null, { range = 120, lod = 32, shadow = true, hd = null, hdAt = 1 } = {}) { if (!types.has(key)) types.set(key, { key, near, far, range, lod, shadow, hd, hdAt, items: new Set(), n: null, f: null, h: null }); }
 export const has = key => types.has(key);
 export class Item {
   constructor(key, x = 0, y = 0, z = 0, yaw = 0, s = 1) { this.key = null; this.x = x; this.y = y; this.z = z; this.rx = 0; this.yaw = yaw; this.rz = 0; this.sx = this.sy = this.sz = s; this.tint = white; this.on = true; this.m = new Float32Array(16); this.dirty = true; this.use(key); }
@@ -52,7 +52,7 @@ export function draw() {
     for (const it of t.items) {
       if (!it.on) continue; const dx = it.x - cx, dz = it.z - cz, d2 = dx * dx + dz * dz; if (d2 > r * r) continue; const d = Math.sqrt(d2); if (d > 16 && !steep && dx * fx + dz * fz < d * cone) continue;
       if (it.dirty) { o3.position.set(it.x, it.y, it.z); o3.rotation.set(it.rx, it.yaw, it.rz, 'YXZ'); o3.scale.set(it.sx, it.sy, it.sz); o3.updateMatrix(); it.m.set(o3.matrix.elements); it.dirty = false; }
-      push(t, t.h && d < hr ? 'h' : d < lod ? 'n' : 'f', it);
+      push(t, t.h && d < hr * t.hdAt ? 'h' : d < lod ? 'n' : 'f', it);
     }
     for (const m of [t.n, t.f, t.h]) if (m) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
   }

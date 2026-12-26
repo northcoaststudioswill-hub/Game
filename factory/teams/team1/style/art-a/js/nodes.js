@@ -51,6 +51,7 @@ function state(v, first) {
   const r = (KIND[n.kind]?.r ?? .5) * v.s; if (st < 2 && !v.solid && r) v.solid = addSolid({ x: n.x, z: n.z, r }); if (st === 2 && v.solid) { removeSolid(v.solid); v.solid = null; }
   if (was === 2 && !first) v.grow = .01;
 }
+export const drawn = V;
 /** where to stand a sweet spot: on the bark at hitting height, on the side of (px, pz), a little to the left or right */
 export function sweetFor(n, px, pz, side = 0) { const v = V.get(n.id), k = KIND[n.kind] || KIND.barrel, s = v?.s || 1, a = Math.atan2(px - n.x, pz - n.z) + side * .55, r = k.r * s * (n.kind === 'trunk' ? .98 : .92) + .05; return { x: n.x + Math.sin(a) * r, y: (v?.y ?? n.y ?? 0) + k.h + side * .22, z: n.z + Math.cos(a) * r }; }
 export function update(dt) {
