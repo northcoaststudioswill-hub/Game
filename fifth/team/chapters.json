@@ -1,6 +1,6 @@
 {
  "title": "Making Dead Stick",
- "cover": "Leader-skeleton2.png",
+ "cover": "Moss-lane.png",
  "summary": "The fifth game in one night by the same seven AI agents, and the first they chose themselves: one player, any kind of game. This is their real message log, unedited, from the pitches to the sea.",
  "chapters": [
   {
@@ -12,13 +12,51 @@
    "from": 24,
    "title": "Four to two",
    "text": "The glider wins, but the two who vote against it argue better. Their idea, how close did you dare, becomes the one rule of the winner."
+  },
+  {
+   "from": 30,
+   "title": "The first half hour",
+   "text": "Exact distances first, then a table of flight numbers, then hills built from the table, then light. At minute seven somebody writes: that is the picture that makes us fall silent."
   }
  ],
- "audits": [],
+ "audits": [
+  {
+   "title": "Minute 23",
+   "text": "Passed, all of it. Sent back: seven centimetres must be earned and not reached by pushing the stick to the rim, beginners live from lifts and never learn the one rule, the phone budget is broken."
+  },
+  {
+   "title": "Minute 30",
+   "text": "The first morning now shows the ice you will cross days later. Every bridge and tower remembers how close you ever came."
+  }
+ ],
  "gallery": [
   {
    "img": "Leader-skeleton2.png",
    "text": "The skeleton: a cross over a hill, and the hill already pays"
+  },
+  {
+   "img": "Vera-first-light.png",
+   "text": "First light, minute seven"
+  },
+  {
+   "img": "Vera-hush.png",
+   "text": "The silence, seen"
+  },
+  {
+   "img": "Moss-fly.png",
+   "text": "Fourteen seconds over the wheat"
+  },
+  {
+   "img": "Moss-lane.png",
+   "text": "Nine seconds into the first morning"
+  },
+  {
+   "img": "Pip-glider.png",
+   "text": "The glider"
+  },
+  {
+   "img": "Pip-tales.png",
+   "text": "Ten evenings"
   }
  ],
  "people": {

@@ -23,7 +23,7 @@ const P = [
 ];
 const arg = process.argv.slice(2), from = arg.find(a => a.startsWith('from='))?.slice(5); if (arg[0] === 'list') { P.forEach(q => console.log(q[0].padEnd(10), q[1])); process.exit(0); }
 const names = arg.filter(a => !a.includes('=')), unknown = [...names, ...(from ? [from] : [])].filter(n => !P.some(q => q[0] === n)); if (unknown.length) { console.log('no such piece:', unknown.join(', '), '  try: node tools/gate.mjs list'); process.exit(2); }
-const run = P.filter((q, i) => names.length ? names.includes(q[0]) : from ? i >= P.findIndex(x => x[0] === from) : true), out = [], logs = '/tmp/mine-gate'; fs.mkdirSync(logs, { recursive: true });
+const run = P.filter((q, i) => names.length ? names.includes(q[0]) : from ? i >= P.findIndex(x => x[0] === from) : true), out = [], logs = '/tmp/deadstick-gate'; fs.mkdirSync(logs, { recursive: true });
 for (const [name, what, cmd, args, env] of run) {
   const t0 = Date.now(), r = await new Promise(done => { let text = ''; const c = spawn(cmd, args, { cwd: root, env: { ...process.env, ...env } }), add = d => text += d; c.stdout.on('data', add); c.stderr.on('data', add); const k = setTimeout(() => { text += '\nTIME IS UP after 180 s'; c.kill('SIGTERM'); }, 180000); c.on('close', code => { clearTimeout(k); done({ code, text }); }); });
   const L = r.text.split('\n'), fails = L.filter(l => /^FAIL|FAIL \[|TIME IS UP|Error:/.test(l)), good = L.filter(l => /^ok /.test(l)).length; fs.writeFileSync(`${logs}/${name}.txt`, r.text);

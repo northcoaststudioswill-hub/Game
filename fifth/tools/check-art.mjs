@@ -1,0 +1,6 @@
+// After ANY shader edit: morning, noon, dusk, over the stalks and high up, all materials once; fails on any shader or page error. node tools/check-art.mjs [q]  (Vera)
+import { openGame } from './lib.mjs';
+const g = await openGame({ q: process.argv[2] || 'low', w: 320, h: 180 });
+const r = await g.eval(async () => { const T = G.THREE, geo = new T.BoxGeometry(1, 1, 1), px = new Uint8Array(4), gl = G.renderer.getContext(); let i = 0; for (const n in G.art.NAMED) { if (n === 'ground' || n === 'craft' || n === 'props' || n === 'figure') continue; const o = new T.Mesh(geo, G.art.material(n)); o.position.copy(G.flight.pos); o.position.x += i++ - 20; o.receiveShadow = true; G.scene.add(o); }
+  await G.art.compile(); for (const v of [0, .4, .8, 1]) { G.game.sun = v; G.art.sun(v); G.test.run(.1, {}); G.test.draw(); } const F = G.flight; F.pos.y = G.land.height(F.pos.x, F.pos.z) + 2; G.test.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return { bad: G.renderer.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length, glError: gl.getError(), ...G.art.info, programs: G.renderer.info.programs.length, errors: G.errors.map(e => e.slice(0, 700)) }; });
+const ok = !r.bad && !r.errors.length && !r.glError; console.log(ok ? 'art ok' : 'ART BROKEN', JSON.stringify(r)); await g.close(); process.exit(ok ? 0 : 1);

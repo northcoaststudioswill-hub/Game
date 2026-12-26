@@ -1,2 +1,32 @@
-// STUB by Leader. Pip replaces this.
-export default function create(G) { return { burst() { } }; }
+// What the air and the ground answer (Pip): chaff, dust, spray, leaves, the lines wing tips draw, the thin white threads in a hard pull. Two draw calls for all of it.
+import * as THREE from 'three';
+const V = () => new THREE.Vector3(), R = (a, b) => a + Math.random() * (b - a);
+// colour, size, how it falls, how many
+const KIND = { wheat: [[0xf2cf6a, 0xffe9a6, 0xc99a3c], .15, 5, 1], grass: [[0x9fbe58, 0xd2dc86, 0x6f8f3d], .13, 7, .7], water: [[0xffffff, 0xd8eef4], .13, 11, 1.3], ice: [[0xffffff, 0xe4f3fb], .09, 5, 1], snow: [[0xffffff, 0xeaf4fb], .12, 3, 1.2], rock: [[0xa79a88, 0x80766a], .07, 12, .4], road: [[0xe2cda2, 0xcdb688], .16, 2, .8], sand: [[0xf0dcae, 0xdcc48e], .13, 4, 1.1], leaf: [[0x7f9a3c, 0xb9a13e, 0xc7702c], .14, 3.5, 1], dust: [[0xead9b2, 0xd6c092], .3, 1, 1], spark: [[0xffb03a, 0xff7a1e, 0xffd87a], .035, -1.6, 1] };
+export default function create(G) {
+  const MAX = G.quality === 'low' ? 260 : 700, geo = new THREE.PlaneGeometry(1, .55), mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), MAX); mesh.frustumCulled = false; mesh.count = 0; mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3); G.scene.add(mesh);
+  const L = Array.from({ length: MAX }, () => ({ p: V(), v: V(), life: 0, max: 1, s: 1, g: 5, d: 1, a: 0, w: 0, c: new THREE.Color() })), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = V(), t = V(), tp = V(), side = V(), up = new THREE.Vector3(0, 1, 0), n = V(); let at = 0;
+  // ribbons: 0, 1 lines in the field; 2, 3 threads in the air
+  const SEG = 46, rb = [0, 1, 2, 3].map(i => ({ n: 0, on: 0, l: Array.from({ length: SEG }, () => ({ p: V(), r: V(), k: 0, a: 9 })), air: i > 1 })), RP = new Float32Array(4 * SEG * 6), RC = new Float32Array(4 * SEG * 8), rg = new THREE.BufferGeometry(), ix = []; for (let r = 0; r < 4; r++) for (let i = 0; i < SEG - 1; i++) { const o = (r * SEG + i) * 2; ix.push(o, o + 1, o + 3, o, o + 3, o + 2); } rg.setAttribute('position', new THREE.BufferAttribute(RP, 3).setUsage(THREE.DynamicDrawUsage)); rg.setAttribute('color', new THREE.BufferAttribute(RC, 4).setUsage(THREE.DynamicDrawUsage)); rg.setIndex(ix);
+  const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); rm.frustumCulled = false; rm.renderOrder = 3; G.scene.add(rm);
+  const F2 = {
+    mesh, ribbons: rm, levelStart() { for (const x of L) x.life = 0; for (const r of rb) { r.n = 0; r.on = 0; for (const x of r.l) x.a = 9; } },
+    add(p, v, kind = 'dust', k = 1, life = 1) { const K = KIND[kind] || KIND.grass, x = L[at = (at + 1) % MAX]; x.p.copy(p); x.v.copy(v); x.s = K[1] * k * R(.6, 1.5); x.g = K[2]; x.d = kind === 'dust' ? 1.5 : .7; x.life = x.max = life * R(.7, 1.3); x.a = R(0, 6); x.w = R(-14, 14); x.c.set(K[0][Math.random() * K[0].length | 0]); },
+    burst(p, kind = 'dust', num = 14, speed = 6, vel = null) { for (let i = 0; i < num; i++) { t.set(R(-1, 1), R(.2, 1.3), R(-1, 1)).multiplyScalar(speed * R(.4, 1)); if (vel) t.addScaledVector(vel, .45); F2.add(p, t, kind, 1.3, 1.1); } },
+    frame(dt) {
+      if (dt <= 0) return; const F = G.flight, land = G.land; side.set(1, 0, 0).applyQuaternion(F.quat); const go = !/rest|carried/.test(F.stateName), fly = go && F.speed > 12;
+      // wing tips and wheels over the ground
+      for (let i = 0; i < 2; i++) { const w = F.wings[i], h = land.height(w.x, w.z), a = w.y - h, r = rb[i], k = fly ? Math.max(0, 1 - a / 1.7) : 0; let kind = 'grass'; if (a < 7) kind = land.kind(w.x, w.z) || 'grass'; if (!KIND[kind]) kind = 'grass';
+        if (fly && a < 7) { const rate = ((1 - a / 7) ** 2 + Math.max(0, 1.3 - a) * 1.6) * KIND[kind][3] * F.speed * (G.quality === 'low' ? .7 : 1.7) * dt; for (let c = rate + Math.random() | 0; c > 0; c--) { tp.copy(w).addScaledVector(F.vel, -R(0, .02)); tp.y = h + R(.1, .5); t.copy(F.vel).multiplyScalar(R(.12, .4)); t.addScaledVector(side, (i ? 1 : -1) * R(.5, 4)); t.y = R(2, 7.5) * (1.3 - a / 7); F2.add(tp, t, kind, 1, .9); } }
+        trail(r, k, t.set(w.x, h + (kind === 'wheat' ? .55 : .1), w.z), side, .1 + k * .55, dt); }
+      // threads in the air when he pulls hard or folds
+      const g = Math.max(0, Math.min(1, ((G.craft?.load || 1) - 1.7) / 1.6)) * Math.min(1, F.speed / 30); for (let i = 0; i < 2; i++) trail(rb[i + 2], fly ? Math.max(g, F.folded * .5 * Math.min(1, F.speed / 45)) : 0, F.wings[i], n.copy(up).applyQuaternion(F.quat), .035, dt);
+      if (F.stateName === 'roll') { const k = land.kind(F.pos.x, F.pos.z); for (let c = F.speed * dt * 2 + Math.random() | 0; c > 0; c--) { t.set(R(-1, 1), 0, R(-.5, .5)).add(F.pos); t.y = land.height(t.x, t.z) + .1; F2.add(t, tp.set(R(-2, 2), R(1, 3), R(-1, 1)).addScaledVector(F.vel, .15), KIND[k] ? k : 'dust', 1.2, .9); } }
+      let j = 0; for (const x of L) { if (x.life <= 0) continue; x.life -= dt; if (x.life <= 0) continue; x.v.y -= x.g * dt; x.v.multiplyScalar(Math.exp(-x.d * dt)); x.p.addScaledVector(x.v, dt); x.a += x.w * dt; const k = x.life / x.max, z = x.s * Math.min(1, k * 2.5) * Math.min(1, (1 - k) * 10 + .3); q.setFromEuler(e.set(x.a, x.a * .7, x.a * .4)); mesh.setMatrixAt(j, m4.compose(x.p, q, s.setScalar(z))); mesh.setColorAt(j, x.c); j++; } mesh.count = j; mesh.visible = j > 0; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+      ribbons();
+    },
+  };
+  function trail(r, k, p, across, w, dt) { for (const x of r.l) x.a += dt; const h = r.l[r.n]; if (k > .02 || r.on > 0) { if (h.a > 5 || h.p.distanceTo(p) > (r.air ? 1.6 : 1.3)) { if (k > .02 && (!r.on || h.p.distanceTo(p) > 9)) { for (const [q0, z] of [[h.p, 0], [p, 0]]) { const y = r.l[r.n = (r.n + 1) % SEG]; y.p.copy(q0); y.r.set(0, 0, 0); y.k = z; y.a = 0; } } r.n = (r.n + 1) % SEG; const x = r.l[r.n]; x.p.copy(p); x.r.copy(across).multiplyScalar(w); x.k = k > .02 ? k : 0; x.a = 0; r.on = k > .02 ? 1 : 0; } else if (r.on) { h.p.copy(p); h.k = k; h.a = 0; } } }
+  function ribbons() { let any = false; for (let r = 0; r < 4; r++) { const b = rb[r], life = b.air ? .55 : 2.6; for (let i = 0; i < SEG; i++) { const x = b.l[(b.n - i + SEG) % SEG], o = (r * SEG + i), y = b.l[(b.n - i + 1 + SEG) % SEG], gap = false, al = gap ? 0 : x.k * Math.max(0, 1 - x.a / life) * (b.air ? .75 : .8); if (al > .01) any = true; RP.set([x.p.x - x.r.x, x.p.y - x.r.y, x.p.z - x.r.z, x.p.x + x.r.x, x.p.y + x.r.y, x.p.z + x.r.z], o * 6); if (b.air) RC.set([1, 1, 1, al, 1, 1, 1, al], o * 8); else RC.set([.3, .2, .06, al, .3, .2, .06, al], o * 8); } } rm.visible = any; if (any) { rg.attributes.position.needsUpdate = true; rg.attributes.color.needsUpdate = true; } }
+  return F2;
+}

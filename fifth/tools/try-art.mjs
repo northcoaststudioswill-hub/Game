@@ -1,0 +1,6 @@
+// Boot with MY files from another folder in place of the tree's, before they go in. node tools/try-art.mjs <folder> [q]   exit 0 = may be copied  (Vera)
+import fs from 'fs'; import { openGame } from './lib.mjs';
+const dir = process.argv[2], stub = {}; for (const f of fs.readdirSync(dir)) if (f.endsWith('.js')) stub['art/' + f] = fs.readFileSync(dir + '/' + f, 'utf8');
+const g = await openGame({ q: process.argv[3] || 'low', w: 320, h: 180, stub });
+const r = await g.eval(async () => { if (!G.booted) return { errors: G.errors.map(e => e.slice(0, 1200)) }; await G.art.compile(); const b = new Uint8Array(4), gl = G.renderer.getContext(); for (const z of [-900, -12000, -16500, -24000, -33000]) for (const v of [.1, 1]) { G.game.setState('fly'); G.game.sun = v; G.art.sun(v); G.flight.teleport({ x: 0, y: G.land.height(0, z) + 3, z }, 0); G.test.run(.05, {}); G.test.draw(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return { bad: G.renderer.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length, gl: gl.getError(), ...G.art.info, programs: G.renderer.info.programs.length, errors: G.errors.map(e => e.slice(0, 900)) }; });
+const ok = !r.bad && !r.errors.length && !r.gl; g.logs.length = 0; await g.close(); console.log(ok ? 'may go in' : 'STAYS OUT', JSON.stringify(r).slice(0, 1500)); process.exit(ok ? 0 : 1);
