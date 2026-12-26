@@ -1,0 +1,12 @@
+// A first mountain, only for the hand: long fall to -z with waves of three sizes, seeded, the same everywhere.
+const h2 = (x, z) => { let n = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; }, ss = t => t * t * t * (t * (t * 6 - 15) + 10);
+export const noise = (x, z) => { const a = Math.floor(x), b = Math.floor(z), u = ss(x - a), v = ss(z - b), p = h2(a, b), q = h2(a + 1, b), r = h2(a, b + 1), s = h2(a + 1, b + 1); return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v; };
+// the long fall towards -z, a valley that wanders, and across it waves the length of a leap: that is the instrument the foot plays on
+export const fall = z => z * .25, valley = z => (noise(z / 420 + 3, 7) - .5) * 260 + (noise(z / 150, 21) - .5) * 60;
+// NINE SUMMITS on the way to the sea. The last hundred metres to each of them climb, so that only who comes with speed comes up well; and behind it the mountain falls away under him: the long flight is the reward.
+export const LENGTH = 5000, SUMMITS = Array.from({ length: 9 }, (_, i) => { const z = -430 - i * 505 - noise(i * 3.1, 8.7) * 90; return { n: i, x: valley(z) + (noise(i * 5.7, 2.3) - .5) * 34, z, h: 30 + i * 1.6 }; });
+const up = 135, down = 62, knoll = (x, z) => { let k = 0; for (const s of SUMMITS) { const d = z - s.z; if (d > up || d < -down) continue; const w = (x - s.x) / 44, g = ss(d > 0 ? 1 - d / up : 1 + d / down) * Math.exp(-w * w * .5); k = Math.max(k, g * s.h); if (Math.abs(d) < 9) k = Math.max(k, s.h * Math.exp(-w * w * .5) * (1 - ss(Math.abs(d) / 9) * .02)); } return k; };
+export const height = (x, z) => { const d = x - valley(z), a = Math.abs(d), bank = a < 26 ? 0 : a < 90 ? (a - 26) ** 2 * .0042 : 17.2 + (a - 90) * (.42 + noise(x / 120, z / 160) * .3), k = knoll(x, z), calm = 1 - Math.min(1, k / 26) * .72; return 400 + fall(z) + bank + k + ((noise(x / 95 + 2, z / 37) - .5) * 12 + (noise(x / 44 + 9, z / 19 + 4) - .5) * 4.4) * calm + (noise(x / 13, z / 9 + 5) - .5) * .9; };
+for (const s of SUMMITS) s.y = height(s.x, s.z);
+// what lies under the foot: snow on top, scree where it is steep, stone on the ribs, heather below
+export function what(x, z, steep = 0, y = height(x, z)) { const w = noise(x / 23 + 40, z / 23); if (steep > .62) return 'scree'; const s = y - 400 - fall(z); if (s > 13 + w * 8) return 'snow'; if (w > .66) return 'stone'; return 'heather'; }

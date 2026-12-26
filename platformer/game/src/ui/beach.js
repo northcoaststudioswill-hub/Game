@@ -1,8 +1,9 @@
 // THE BEACH IS THE MENU (Bo). Every screen of the title, and the pause, is a place to stand: the lens walks there in one move under 0.7 s, nothing is covered up.
 // Tolly answers: he looks where one chooses. The five ropes under the arch are the five places; an empty rope is a bell still missing. This file moves the camera and Tolly's look, it decides nothing.
 import { CSS } from './beach-css.js';
+import { HUD } from './hud-css.js';
 export function createBeach(G, ui) {
-  document.body.append(Object.assign(document.createElement('style'), { textContent: CSS }));
+  document.body.append(Object.assign(document.createElement('style'), { textContent: CSS + HUD }));
   const V = G.THREE.Vector3, UP = new V(0, 1, 0), Q = G.THREE.Quaternion, v = () => new V(), tp = v(), tl = v(), fp = v(), cp = v(), fw = v(), rt = v(), o = v(), d = v(), pv = v(), fq = new Q(), tq = new Q(), cq = new Q(), m4 = new G.THREE.Matrix4(), livep = v(), liveq = new Q();
   let key = '', t = 1, T = .6, on = false, clock = 0, held = false, spot = null, intoId = null, yaw0 = null, hop = 9, credN = -1; const ease = k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wrap = a => { a %= 6.28319; return a > Math.PI ? a - 6.28319 : a < -Math.PI ? a + 6.28319 : a; };
   const at = (out, r, u, f) => out.copy(o).addScaledVector(rt, r).addScaledVector(UP, u).addScaledVector(fw, f), rungs = () => G.chars.home.rungs?.() || [];

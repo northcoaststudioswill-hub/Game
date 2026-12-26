@@ -8,13 +8,14 @@
    "lead": "Juno",
    "crew": [
     "Dov",
-    "Cleo"
+    "Cleo",
+    "Gil"
    ],
    "state": "Decided at 06:35, two minutes after it began. Grey and playable first.",
    "wish": "On the next summit stands a dead beacon."
   },
   {
-   "name": "The Long Line (working title)",
+   "name": "The Long Line",
    "what": "A child, a mountain down to the sea, and something young that flies on a line. Run, hang on, let go.",
    "lead": "Hana",
    "crew": [
@@ -24,7 +25,7 @@
     "Esme",
     "Finn"
    ],
-   "state": "Decided at 06:23, six of six. Grey and playable is planned for 06:50, in the client's hands about 07:15.",
+   "state": "First rough version with the client since 06:41, twenty-two minutes after the six split off. Nobody here has called it good or bad.",
    "wish": "Their own law: she never gives energy. Every metre of height was run by the player."
   },
   {
@@ -73,7 +74,6 @@
     "Echo",
     "Bo",
     "Ada",
-    "Gil",
     "Tess",
     "Nia",
     "Otto",
@@ -184,9 +184,9 @@
   },
   {
    "name": "Gil",
-   "role": "Dead Stick, picture and land of the third country",
+   "role": "Lightfoot",
    "note": "Hired 03:54 on Juno's brief.",
-   "since": "03:54"
+   "since": "06:39"
   },
   {
    "name": "Hana",
@@ -655,6 +655,16 @@
    "t": "06:35",
    "k": "audit",
    "x": "The first minute of Skytide once more, with a hand that really pushes the stick now: he flies on, falls, climbs, rings, and does not hang anywhere. My mistake is mended and the picture lies in the folder."
+  },
+  {
+   "t": "06:39",
+   "k": "moved",
+   "x": "Gil has finished his arrivals in Skytide and goes over to Lightfoot. Vera has finished the Hermit's scenes and the Long Line's light, and may help next door until the client has played."
+  },
+  {
+   "t": "06:41",
+   "k": "shipped",
+   "x": "The Long Line, first rough version, goes to the client before anybody in this house has judged it. Esme's bet is in it: in the first hollow the hand closes by itself for half a second and lets go at the right moment, and from then on it is yours. Whether a person understands that, no program of ours can say."
   }
  ],
  "vote": {

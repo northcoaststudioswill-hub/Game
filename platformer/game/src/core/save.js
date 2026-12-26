@@ -8,6 +8,6 @@ export function createSave() {
     data, slot, write() { try { localStorage.setItem(key(slot), JSON.stringify(data)); } catch { } }, reset() { data.unlocked = 1; data.levels = {}; delete data.arrived; this.write(); },
     peek: n => n === slot ? data : { unlocked: 1, levels: {}, ...parse(get(key(n))) },
     // somebody else sits down: his own bells, but the volume, the picture and the keys of this machine
-    choose(n) { if (n === slot) return false; this.write(); try { if (!get(key(n))) { const s = { ...data.settings }; for (const k of ['seenPrologue', 'learned', 'sawBell', 'sawTide', 'assistHits', 'assistSpeed', 'assistNoFall', 'assistAim']) delete s[k]; localStorage.setItem(key(n), JSON.stringify({ unlocked: 1, levels: {}, settings: s })); } localStorage.setItem(WHO, String(n)); } catch { return false; } return true; },
+    choose(n) { if (n === slot) return false; this.write(); try { if (!get(key(n))) { const s = { ...data.settings }; for (const k of ['seenPrologue', 'learned', 'sawBell', 'sawTide', 'assistHits', 'assistSpeed', 'assistNoFall', 'assistCatch', 'assistAim']) delete s[k]; localStorage.setItem(key(n), JSON.stringify({ unlocked: 1, levels: {}, settings: s })); } localStorage.setItem(WHO, String(n)); } catch { return false; } return true; },
   };
 }

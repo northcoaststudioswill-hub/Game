@@ -145,7 +145,7 @@ export default function create(G) {
     G.events.emit('ring', info); let res = null; try { res = t.onRing?.(info); } catch (e) { console.error('onRing', e); }
     const perfect = !!res?.perfect, b = res?.bounce ?? t.bounce ?? 1; if (P.state === 'dead' || cine || swim) return;
     const s = mag ? clamp(Math.max(T.ringH, speedIn) * (perfect ? 1.1 : 1), 0, 17) * mag : 0, vy = Math.max(6, perfect ? T.perfectV * Math.sqrt(b / 1.6) : T.ringV * Math.sqrt(b));
-    P.vel.set(wish.x * s, vy, wish.z * s); if (res?.launch) { P.vel.copy(res.launch); lockT = .12; } if (mag) faceDir(wish.x, wish.z); else if (res?.launch) faceDir(P.vel.x, P.vel.z); leaveGround(); sure = 1; airJumps = 1; airThrows = 1; throwCd = .07; C.state = 'back'; lastRung = t; lastRungT = .7; wallUsed = false; G.input.jump.buffer = 0; invuln = Math.max(invuln, .25); set('ring'); P.perfect = perfect;
+    P.vel.set(wish.x * s, vy, wish.z * s); if (res?.launch) { P.vel.copy(res.launch); lockT = res.lock ?? .12; } if (mag) faceDir(wish.x, wish.z); else if (res?.launch) faceDir(P.vel.x, P.vel.z); leaveGround(); sure = 1; airJumps = 1; airThrows = 1; throwCd = .07; C.state = 'back'; lastRung = t; lastRungT = .7; wallUsed = false; G.input.jump.buffer = 0; invuln = Math.max(invuln, .25); set('ring'); P.perfect = perfect;
     G.hitstop(perfect ? .1 : .045); G.cam?.shake?.(perfect ? .45 : .2, .22); G.cam?.kick?.(perfect ? 9 : 4);
   }
 
