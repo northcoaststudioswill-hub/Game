@@ -1,10 +1,10 @@
 // THREE HANDS (Esme), plain numbers, no browser. Each gets S and writes only S.wish {x, z} and S.hold, like a thumb.
-//   clumsy  sees everything a third of a second late, points up to 20 degrees wrong, closes and opens its hand 0.15 s off, sometimes simply hangs on too long
+//   clumsy  sees everything a third of a second late, points up to 20 degrees wrong, closes and opens its hand 0.15 s off, sometimes simply hangs on too long; people hear it coming, so each hand lets go a little ahead of what it sees (know)
 //   middle  0.2 s late, 8 degrees, 0.07 s off        good  0.1 s late, knows the hill        legs  never touches the button (MOSS's test)      masher  presses in its own beat
 // node tools/hands.mjs [seconds 60] [seeds 5]   how far does each get, how long is it in the air, how often does it fall: does it pay to be good?
 import { pathToFileURL, fileURLToPath } from 'url'; import path from 'path'; import fs from 'fs';
 const H = Math.hypot, wr = a => Math.atan2(Math.sin(a), Math.cos(a)), cl = (v, a, b) => Math.min(b, Math.max(a, v));
-export const KINDS = { good: { late: .1, aim: 0, press: .02, hang: 0 }, middle: { late: .2, aim: .14, press: .07, hang: .05 }, clumsy: { late: .33, aim: .35, press: .15, hang: .16 }, legs: { late: .15, aim: .1, press: 0, hang: 0, never: 1 }, masher: { late: .33, aim: .35, press: 0, hang: 0, beat: 1 } };
+export const KINDS = { good: { know: 1, late: .1, aim: 0, press: .02, hang: 0 }, middle: { know: .7, late: .2, aim: .14, press: .07, hang: .05 }, clumsy: { know: .3, late: .33, aim: .35, press: .15, hang: .16 }, legs: { late: .15, aim: .1, press: 0, hang: 0, never: 1 }, masher: { late: .33, aim: .35, press: 0, hang: 0, beat: 1 } };
 export function hand(kind = 'middle', seed = 1) {
   const K = KINDS[kind]; let r = seed * 48271 % 2147483647 || 1, wob = 0, held = 0, open = 0, due = 0, plan = 0, over = 0, was = false; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647, g2 = () => rnd() + rnd() - 1, eyes = [];
   return (S, dt) => {
@@ -16,8 +16,8 @@ export function hand(kind = 'middle', seed = 1) {
     if (K.never) { S.hold = false; return; } if (K.beat) { S.hold = (S.t % 1.6) < .8; return; }
     held = S.hold ? held + dt : 0; open = S.hold ? 0 : open + dt; if (due > 0 && (due -= dt) <= 0) { S.hold = !S.hold; return; } if (due > 0) return; const soon = () => { due = Math.max(dt, K.press * (.5 + rnd())); if (due <= dt) { due = 0; S.hold = !S.hold; } };
     if (S.hold) { // let go where it carries farthest: from the ear (S.best) if there is one, otherwise when the way points up a good third
-      const up = Math.atan2(vy, sp), t = e[7], full = t !== null && S.her?.planted ? t <= .06 && held > .12 : up > .5 && !gr; if (!was) over = K.hang * rnd() * 3; was = true; if (full && (over -= dt) <= 0) soon(); else if (held > 2.6 || (v < 3 && held > .5)) soon(); return; }
-    was = false; if (open < .25) return; const L = S.her?.L || 13;
+      const up = Math.atan2(vy, sp), t = e[7], full = t !== null && S.her?.planted ? t - K.late * (K.know ?? .5) <= .06 && held > .12 : up > .5 && !gr; if (!was) over = K.hang * rnd() * 3; was = true; if (full && (over -= dt) <= 0) soon(); else if (held > 2.6 || (v < 3 && held > .5)) soon(); return; }
+    was = false; if (open < .25) return; const n = S.her?.grabs || 0, L = gr ? 18 : [18, 14.4, 9.9][n] || 0; if (!L) return;   // how long she still is in this flight
     if (gr) { // on the ground: fast enough, and in the hollow, where the land begins to rise
       const s0 = (h(x + vx * .1, z + vz * .1) - h(x, z)) / Math.max(.1, sp * .1), s1 = (h(x + vx * .5, z + vz * .5) - h(x + vx * .4, z + vz * .4)) / Math.max(.1, sp * .1); if (sp > 9 && s1 > s0 + .02 && s1 > -.06) soon(); return; }
     // falling: hang on as late as the circle still clears the meadow by a metre

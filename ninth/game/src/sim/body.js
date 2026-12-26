@@ -5,7 +5,7 @@ export const B = {
   slip: .035, stand: .5, brake: 1.1,  // friction of the soles in g: stick forward, no stick, stick backward
   grip: 30, turn: 4.2,              // sideways: turns the way and never costs speed; grip / v, but no more than turn
   airTurn: 1.15, tip: 1.9,          // in the free flight, and on the line (rad/s)
-  drag: .0004, grass: .006, arm: .001, knees: .5, hard: 15, roll: .75, // air free; grass: she is slowest with her feet on the ground, 22 m/s down the plain slope; hanging on; knees: this part of what goes into the ground she runs out again (never more than there was); from how many m/s straight into the ground she tumbles, and how long
+  drag: .0004, grass: .006, arm: .001, knees: .8, hard: 20, roll: .75, // air free; grass: she is slowest with her feet on the ground, 22 m/s down the plain slope; hanging on; knees: this part of what goes into the ground she runs out again (never more than there was); from how many m/s straight into the ground she tumbles, and how long
   stick: .22,                       // so far she still finds the ground with her feet when she only runs
 };
 const n = {}, len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
@@ -19,7 +19,7 @@ export function step(S, dt) {
     if (wl > .05 && awake) { let tx = w.x, tz = w.z, ty = -(n.x * tx + n.z * tz) / n.y; const tl = len(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl; const have = v.x * tx + v.y * ty + v.z * tz, want = B.run * wl, a = Math.max(0, Math.min(1, (want - have) / 3)) * B.legs + (ty > 0 && have < want ? B.g * ty * .8 : 0); v.x += tx * a * dt; v.y += ty * a * dt; v.z += tz * a * dt; }
     // turning on the soles: the way turns to the stick, the speed stays
     if (wl > .05 && awake && hs > .5) { const side = (w.x * v.z - w.z * v.x) / hs, k = Math.max(-1, Math.min(1, side * 1.6)) * (along < -.6 ? 0 : 1), a = k * Math.min(B.turn, B.grip / Math.max(sp, 1)) * dt, c = Math.cos(a), s = Math.sin(a), x = v.x * c + v.z * s; v.z = v.z * c - v.x * s; v.x = x; }
-    const mu = b.tumble > 0 ? .5 : wl < .05 ? B.stand : along < -.2 ? B.stand + (B.brake - B.stand) * Math.min(1, -along) : B.slip + (hs > B.run ? 0 : 0), sp2 = len(v.x, v.y, v.z), f = Math.min(sp2, mu * B.g * n.y * dt);
+    const mu = b.tumble > 0 ? .35 : wl < .05 ? B.stand : along < -.2 ? B.stand + (B.brake - B.stand) * Math.min(1, -along) : B.slip + (hs > B.run ? 0 : 0), sp2 = len(v.x, v.y, v.z), f = Math.min(sp2, mu * B.g * n.y * dt);
     if (sp2 > 1e-6) { const k = 1 - f / sp2; v.x *= k; v.y *= k; v.z *= k; }
     // standing still on a slope with a quiet stick is allowed
     if (wl < .05 && sp2 < .7 && n.y > .8 && !h.planted) { v.x = v.y = v.z = 0; S.sum = B.g * p.y; h.T = 0; b.speed = 0; b.slide = 0; b.air = 0; return; }
@@ -41,7 +41,7 @@ export function step(S, dt) {
   if (on) {
     S.land.normal(p.x, p.z, n); const into = -(v.x * n.x + v.y * n.y + v.z * n.z); p.y = y; if (into > 0 || was) { v.x += into * n.x; v.y += into * n.y; v.z += into * n.z; }
     const v2 = 2 * (E - B.g * p.y), now = v.x * v.x + v.y * v.y + v.z * v.z; if (now > 1e-6 && (now > v2 || (was && into < 3))) { const k = Math.sqrt(Math.max(0, v2) / now); v.x *= k < 1.2 ? k : 1; v.y *= k < 1.2 ? k : 1; v.z *= k < 1.2 ? k : 1; }   // sliding costs nothing but friction, whatever the size of the step
-    if (!was) { const sp = len(v.x, v.y, v.z), good = sp / (Math.hypot(sp, Math.max(0, into)) || 1); if (b.air > .12) { S.emit('land', { v: sp, into, good, air: b.air }); if (into > 0 && into <= B.hard && sp > 2) { const k = Math.sqrt(1 + B.knees * into * into / (sp * sp)), l = Math.min(k, 1.6); v.x *= l; v.y *= l; v.z *= l; } if (into > B.hard && good < .8) { b.tumble = B.roll; S.emit('tumble', { into }); } } }
+    if (!was) { const sp = len(v.x, v.y, v.z), good = sp / (Math.hypot(sp, Math.max(0, into)) || 1); if (b.air > .12) { S.emit('land', { v: sp, into, good, air: b.air }); if (into > 0 && into <= B.hard && sp > 2) { const k = Math.sqrt(1 + B.knees * into * into / (sp * sp)), l = Math.min(k, 1.6, Math.sqrt(Math.max(0, 2 * (E - B.g * p.y))) / sp); v.x *= l; v.y *= l; v.z *= l; } if (into > B.hard && good < .8) { b.tumble = B.roll; S.emit('tumble', { into }); } } }
     b.ground = true; b.air = 0;
   } else { b.ground = false; b.air += dt; }
   h.T = T; if (T > 0 && !tight0) S.emit('tight', { v: len(v.x, v.y, v.z) });

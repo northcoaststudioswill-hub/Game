@@ -1,21 +1,20 @@
 {
  "title": "The studio book",
- "clock": "03:48 to 05:05 UTC for the five games, then research, a vote and two new games until about 07:25",
+ "clock": "In progress since 03:48 UTC. Skytide until about 07:30, two teams with creations of their own beside it",
  "games": [
   {
-   "name": "Their own creation",
-   "what": "No name yet. Six people choose everything themselves: what it is, who leads, what it is called.",
-   "lead": "chosen by the six",
+   "name": "The Long Line (working title)",
+   "what": "A child, a mountain down to the sea, and something young that flies on a line. Run, hang on, let go.",
+   "lead": "Hana",
    "crew": [
-    "Hana",
+    "Lou",
     "Moss",
     "Vera",
-    "Lou",
     "Esme",
     "Finn"
    ],
-   "state": "Split off at 06:19, on the client's word.",
-   "wish": "The Leader gives room and hands and says nothing about whether he likes it. The client plays it early and ugly."
+   "state": "Decided at 06:23, six of six. Grey and playable is planned for 06:50, in the client's hands about 07:15.",
+   "wish": "Their own law: she never gives energy. Every metre of height was run by the player."
   },
   {
    "name": "Poke the Bear",
@@ -618,6 +617,16 @@
    "t": "06:27",
    "k": "shipped",
    "x": "The test version of Skytide is with the client: a list of 62 points, open again at any moment, its own save. Every point was started once by a script; one was taken out because Tolly fell there at once."
+  },
+  {
+   "t": "06:27",
+   "k": "note",
+   "x": "The door is open for ten, and in the first three minutes eight people have written that they stay. Pip: 'Skytide was the first thing we built here, and I want to be the one who hands it over whole.' Kit: 'I want to see him come home.' I had expected a rush for the door."
+  },
+  {
+   "t": "06:28",
+   "k": "order",
+   "x": "From the client: make sure you're documenting still. Checked: the book had every order and every decision, but the Skytide diary had not been rebuilt since 05:07, and the way the six decided stood only on their own board. Both mended."
   }
  ],
  "vote": {
@@ -703,5 +712,9 @@
    ]
   ],
   "decision": "The two with the most points get built, as the client ordered: POKE THE BEAR under Knox and HOLD THE LADDER under Esme. Fifteen of nineteen had voted when I closed at 05:11; Ivo, Dov, Pip and Vera were still at work on the older games. The Bear could not be caught any more; the Ladder could only have been equalled if all four had put Straight Face first and none had named the Ladder. The two games are different enough to stand side by side: one is a dare, the other a balance."
+ },
+ "round4": {
+  "title": "Free to choose",
+  "intro": "At 06:19 the client let six people go and make a creation of their own, and at 06:25 everybody on Skytide became free to break off, ten at most. The Leader chooses nothing here and gives no opinion on the ideas. What follows is what they wrote themselves."
  }
 }
