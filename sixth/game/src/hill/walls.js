@@ -1,6 +1,6 @@
 // Dry stone walls round the old fields: the hill runs under them and lifts them for a moment, what rides on him must jump. (Hana)  G.walls.list = segments {x1, z1, x2, z2, h} near the hill; sim.js reads the same list.
 import * as THREE from 'three';
-import { GLSL, uniforms } from './shape.js';
+import { GLSL, uniforms, base } from './shape.js';
 import { SUN } from '../eye/ground.js';
 const CELL = 130, NEAR = 230, H = 1.15, hash = (a, b, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 export default function create(G) {
@@ -12,8 +12,11 @@ export default function create(G) {
   function side(i, j, along, out) { const first = !i && !j && !along; if (!first && hash(i, j, along) < .42) return; const x = first ? 0 : i * CELL + 40 + (hash(i, j, 3) - .5) * 30, z = first ? 118 : j * CELL + 116 + (hash(i, j, 4) - .5) * 24, L = CELL * .92, a = (along ? Math.PI / 2 : 0) + (hash(i, j, 5 + along) - .5) * .3, c = Math.cos(a), s = Math.sin(a), gap = first ? .86 : .2 + hash(i, j, 7 + along) * .6, seg = (u, v) => { if ((v - u) * L > 8) out.push({ x1: x + c * L * (u - .5), z1: z + s * L * (u - .5), x2: x + c * L * (v - .5), z2: z + s * L * (v - .5), h: H }); }; seg(0, gap - 7 / L); seg(gap + 7 / L, 1); }
   function build(hx, hz) {
     const l = W.list; l.length = 0; if (W.off) { g.instanceCount = 0; return; } const a = Math.round((hx - 40) / CELL), b = Math.round((hz - 116) / CELL); for (let i = a - 2; i <= a + 2; i++) for (let j = b - 2; j <= b + 2; j++) if (!(i === a - 3)) { side(i, j, 0, l); side(i, j, 1, l); } for (let i = l.length - 1; i >= 0; i--) { const w = l[i], ex = w.x2 - w.x1, ez = w.z2 - w.z1, k = Math.min(1, Math.max(0, -(w.x1 * ex + w.z1 * ez) / (ex * ex + ez * ez))); if (Math.hypot(w.x1 + ex * k, w.z1 + ez * k) < 95) l.splice(i, 1); } if (W.dry) for (let i = l.length - 1; i >= 0; i--) if (!W.dry(l[i])) l.splice(i, 1);
+    /* a wall ends where water stands, where a river wants to be, and where the hillside is too steep for anybody who built walls */
+    if (G.world?.water) { const wet = (x, z) => G.world.water(x, z) > .05 || !!G.world.bedNear?.(x, z, 24), cut = []; for (const w of l) { const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1), k = Math.max(2, Math.ceil(L / 9)); let s = -1; for (let q = 0; q <= k; q++) { const f = q / k, x = w.x1 + (w.x2 - w.x1) * f, z = w.z1 + (w.z2 - w.z1) * f, ok = q < k && !wet(x, z) && Math.abs(base(x + 5, z) - base(x - 5, z)) + Math.abs(base(x, z + 5) - base(x, z - 5)) < 4.5; if (ok && s < 0) s = f; if (!ok && s >= 0) { if ((f - s) * L > 14) cut.push({ x1: w.x1 + (w.x2 - w.x1) * s, z1: w.z1 + (w.z2 - w.z1) * s, x2: x, z2: z, h: H }); s = -1; } } } l.length = 0; l.push(...cut); }
     let n = 0; for (const w of l) { const L = Math.hypot(w.x2 - w.x1, w.z2 - w.z1), yaw = Math.atan2(-(w.z2 - w.z1), w.x2 - w.x1), k = Math.round(L / .95); for (let q = 0; q <= k && n < MAX; q++) for (const row of [0, 1]) { if (n >= MAX || (row && hash(q, w.x1, 1) < .06)) continue; const f = (q + (row ? .5 : 0)) / k, r = hash(q, w.z1, row), x = w.x1 + (w.x2 - w.x1) * f, z = w.z1 + (w.z2 - w.z1) * f; if (Math.hypot(x - hx, z - hz) > NEAR) continue; I.set([x + (r - .5) * .16, z + (hash(q, w.z1, 5) - .5) * .16, yaw + (r - .5) * .4, row ? .82 : .28], n * 4); J.set([.62 + r * .14, row ? .33 : .46, .44 + hash(q, w.x1, 8) * .12, hash(q, w.x1 + row, 9)], n * 4); n++; } }
     g.instanceCount = n; g.attributes.i.needsUpdate = g.attributes.j.needsUpdate = true;
   }
+  for (const n of ['morning', 'wake']) G.events.on(n, () => { key = ''; });
   W.frame = () => { const h = G.hill.H, k = Math.round(h.x / 45) + ',' + Math.round(h.z / 45); if (k !== key) { key = k; build(h.x, h.z); } }; W.rebuild = () => { key = ''; }; return W;
 }

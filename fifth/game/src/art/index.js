@@ -96,6 +96,8 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
   const near = new THREE.DirectionalLight('#fff', 1), own = new THREE.DirectionalLight('#fff', 1);
   for (const l of [near, own]) { l.castShadow = true; G.scene.add(l, l.target); }
   const lists = { own: [], rest: [] };
+  // on a phone a whole fair throws no shadow while you fly past it, a handful of people does
+  const crowd = o => o.isInstancedMesh && o.material?.name === 'figure' && (o.userData.near ?? o.count) * o.geometry.attributes.position.count > 6000;
   let listT = 0;
   function sort() {
     if (listT-- > 0) return;
@@ -153,7 +155,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
       cut.push(g);
     }
   }
-  const hook = (l, a, b) => { const um = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { um.call(this, q); cast(lists.own, a); cast(lists.rest, b); span(b); }; };
+  const hook = (l, a, b) => { const um = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { um.call(this, q); cast(lists.own, a); cast(lists.rest, b); if (b && G.quality === 'low' && G.game?.state === 'fly') for (const o of lists.rest) if (crowd(o)) o.castShadow = false; span(b); }; };
   hook(near, false, true);
   hook(own, true, false);
   G.scene.onAfterRender = () => { cast(lists.own, true); cast(lists.rest, true); span(false); };
@@ -190,7 +192,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     w[1] = (1 - w[0]) * (1 - soft(s, 19300, 21300));
     w[2] = Math.max(0, 1 - w[0] - w[1] - w[3]);
     for (const k of mixed) { M[k].setRGB(0, 0, 0); for (let i = 0; i < 4; i++) { A.set(LIGHTS[i][k]); M[k].r += A.r * w[i]; M[k].g += A.g * w[i]; M[k].b += A.b * w[i]; } }
-    for (const k of ['cover', 'power', 'expo', 'thick', 'cloudY']) { M[k] = 0; for (let i = 0; i < 4; i++) M[k] += LIGHTS[i][k] * w[i]; }
+    for (const k of ['cover', 'power', 'expo', 'thick', 'cloudY', 'shade']) { M[k] = 0; for (let i = 0; i < 4; i++) M[k] += (LIGHTS[i][k] ?? 1) * w[i]; }
   }
   let wasZ = 1e9, expo = 1, eye = 0, eyeT = 0, dusk = 0;
   function sun(v, z = G.flight?.pos?.z ?? 0) {
@@ -205,7 +207,8 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     while (i < HOURS.length - 2 && v > HOURS[i + 1].v) i++;
     const a = HOURS[i], b = HOURS[i + 1], q = Math.min(1, (v - a.v) / (b.v - a.v)), k = q * q * (3 - 2 * q), mix = n => a[n] + (b[n] - a[n]) * k, put = (to, n, m) => { to.value.copy(A.set(a[n])).lerp(B.set(b[n]), k); if (m) to.value.multiply(M[m]); };
     put(U.uSunC, 'sun', 'sun'); U.uSunC.value.multiplyScalar(mix('power') * M.power);
-    put(U.uSkyUp, 'up', 'up'); put(U.uSkyLow, 'low', 'low'); put(U.uBounce, 'bounce'); put(U.uAirC, 'air', 'air'); put(U.uAirS, 'airS');
+    put(U.uSkyUp, 'up', 'up'); put(U.uSkyLow, 'low', 'low'); put(U.uBounce, 'bounce'); for (const c of [U.uSkyUp, U.uSkyLow, U.uBounce]) c.value.multiplyScalar(M.shade);      // in the gorge the shade is read, not guessed
+    put(U.uAirC, 'air', 'air'); put(U.uAirS, 'airS');
     put(sky.u.uZenith, 'zenith', 'zenith'); put(sky.u.uHorizon, 'horizon', 'horizon');
     expo = mix('expo') * M.expo;
     U.uAir.value = M.thick / 30000;

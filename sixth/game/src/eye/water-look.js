@@ -1,0 +1,31 @@
+// HOW WATER AND ITS BEDS LOOK (Moss). Two functions for the ground shader. Water here is never a blue ribbon: it is what lies under it, drunk by its depth, with the sky on top and the way it runs in its skin.
+// needs in front of it: uGrid, noise(), LIGHT_GLSL, uTime. fl = which way the water runs, m/s; it is known in dry beds too, so a bed is where fl is not zero.
+export const WATER_GLSL = W => W ? `
+const float LOWQ=${W.low ? '1.' : '0.'};   // small phones: one layer of skin, no stones, no tufts
+vec2 flowAt(vec2 p){ vec2 u=clamp((p+${(W.size / 2).toFixed(1)})/${(W.size / 512).toFixed(1)}-.5,vec2(0.),vec2(510.)); ivec2 i=ivec2(u); vec2 f=u-vec2(i); return mix(mix(texelFetch(uGrid,i,0).ba,texelFetch(uGrid,i+ivec2(1,0),0).ba,f.x),mix(texelFetch(uGrid,i+ivec2(0,1),0).ba,texelFetch(uGrid,i+ivec2(1,1),0).ba,f.x),f.y); }
+float cracks(vec2 p){ vec2 i=floor(p),f=fract(p); float a=9.,b=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)),h=i+g; vec2 o=g+.5+.42*sin(6.283*vec2(fract(sin(dot(h,vec2(127.1,311.7)))*43758.5),fract(sin(dot(h,vec2(269.5,183.3)))*43758.5)))-f; float d=dot(o,o); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return sqrt(b)-sqrt(a); }
+// a dry bed: pale silt, cracked into plates, pebbles in the deepest line, and up the banks the marks of old floods
+vec3 bedLook(vec3 col,vec2 p,vec2 fl,float wd,float dist,float grass){ float a=smoothstep(.25,1.6,length(fl)+.5*(noise(p*.16)-.5)); if(a<.01) return col; vec2 d=normalize(fl+vec2(1e-4)),q=vec2(dot(p,d),dot(p,vec2(-d.y,d.x))); float deep=smoothstep(-4.2,-1.6,wd);
+ vec3 silt=mix(vec3(.68,.56,.39),vec3(.80,.71,.55),noise(vec2(q.x*.05,q.y*.35))); silt*=.90+.14*noise(q*vec2(.6,3.)); float near_=smoothstep(170.,40.,dist); if(near_>0.){ float c=cracks(p*.62+.35*noise(p*1.7)); silt*=mix(1.,mix(.50,1.,smoothstep(.02,.11,c)),near_*(.35+.65*deep)); float s=noise(p*3.1); silt=mix(silt,vec3(.55,.52,.50)*(.7+.6*noise(p*7.)),smoothstep(.70,.78,s)*near_*deep*.8); }
+ float mark=smoothstep(.80,.97,sin(wd*5.5+1.2*noise(p*.12))*.5+.5)*(1.-deep); silt=mix(silt,vec3(.52,.42,.29),mark*.45*smoothstep(420.,120.,dist)); silt*=1.-.24*smoothstep(.45,.75,uSun.y); return mix(col,silt,a*(1.-.55*grass*(1.-deep))); }
+vec3 waterLook(vec3 under,vec2 p,vec3 V,float wd,vec2 fl,vec2 bg,float dist,float mud){ float sp=length(fl),fine=smoothstep(420.,50.,dist),T=uTime; vec2 d=sp>.05?fl/sp:vec2(0.),n1=vec2(-d.y,d.x);
+ // the skin is carried along by the current in two layers that take turns, so it never tears
+ float ph=fract(T*.22),ph2=fract(ph+.5),w=abs(ph*2.-1.); vec2 A=p-fl*(ph-.5)*4.5,B=p-fl*(ph2-.5)*4.5+17.3; float run=smoothstep(.4,3.,sp);
+ vec2 sA=mix(A*.42,vec2(dot(A,d)*.20,dot(A,n1)*.62),run),sB=mix(B*.42,vec2(dot(B,d)*.20,dot(B,n1)*.62),run); float e=.35; float h0=mix(noise(sA+T*.11),noise(sB-T*.09),w); vec2 g=LOWQ>.5?(vec2(noise(sA+vec2(4.,T*.11)),noise(sA+vec2(-T*.11,9.)))-.5)*w*1.2+(vec2(noise(sB+4.),noise(sB+9.))-.5)*(1.-w)*1.2:vec2(mix(noise(sA+vec2(e,0.)+T*.11),noise(sB+vec2(e,0.)-T*.09),w)-h0,mix(noise(sA+vec2(0.,e)+T*.11),noise(sB+vec2(0.,e)-T*.09),w)-h0)/e;
+ if(LOWQ<.5) g+=.55*(vec2(noise(p*1.9+T*.8),noise(p*1.9+vec2(9.,-T*.7)))-.5)*fine; g*=mix(.10,.30,run)*mix(.35,1.,fine); vec3 N=normalize(vec3(-g.x-bg.x*.5,1.,-g.y-bg.y*.5));
+ // light goes in, and red dies first
+ vec3 day=uKey*max(uSun.y,.12)*.55+uFill; vec3 dye=mix(vec3(.62,.20,.16),vec3(.62,.70,.95),mud); vec3 body=mix(vec3(.020,.125,.135),vec3(.26,.165,.085),mud)*day; vec3 c=under*(.62+.38*exp(-wd*2.))*exp(-wd*dye*1.35)+body*(1.-exp(-wd*.62));
+ if(LOWQ<.5){ float ca=smoothstep(.55,.95,noise(p*.9+g*3.+T*.25)*noise(p*1.3-T*.2)*2.2)*fine*(1.-mud); c+=under*ca*.55*exp(-wd*1.1); }
+ float fr=.025+.975*pow(1.-max(dot(N,V),0.),5.); vec3 r=reflect(-V,N); r.y=abs(r.y)+.02; c=mix(c,skyAt(normalize(r)),clamp(fr,0.,.92)); vec3 hv=normalize(uSun+V); c+=uKey*pow(max(dot(N,hv),0.),mix(90.,520.,fine))*mix(.35,2.4,fine)*(1.-.6*mud);
+ // white only where water has a reason: thin and fast, or breaking on the edge
+ float lace=smoothstep(.52,.80,mix(noise(sA*3.4),noise(sB*3.4),w)),edge=smoothstep(.34,.02,wd+.16*(noise(p*1.4+T*.35)-.5)),fast=smoothstep(2.2,6.,sp)*max(smoothstep(1.7,.2,wd),mud*.55); c+=uKey*mud*(.07+.10*lace); vec3 white=uFill*.95+uKey*.42; c=mix(c,white*mix(vec3(1.),vec3(.90,.78,.62),mud),clamp(edge*.55*(.4+.6*lace)+fast*lace*.75,0.,.85)); return c; }
+` : `const float LOWQ=0.; vec2 flowAt(vec2 p){ return vec2(0.); } vec3 bedLook(vec3 c,vec2 p,vec2 f,float w,float d,float g){ return c; } vec3 waterLook(vec3 u,vec2 p,vec3 V,float wd,vec2 fl,vec2 bg,float dist,float mud){ return u; }`;
+
+// THE DRY LAND (Moss): nobody has ever lived here. Dust in the colours of the hours, long streaks the wind has drawn, ripples one can read a slope by, stones, and here and there a tuft that is still waiting. No fields: fields are where people are.
+export const DRY_GLSL = `
+vec3 dryLook(vec2 p,float y,float steep,float dist){ vec2 W=vec2(.86,.51),q=vec2(dot(p,W),dot(p,vec2(-W.y,W.x))); float big=noise(p*.0021+3.),mid=noise(p*.0093),near_=smoothstep(150.,25.,dist),far=smoothstep(1500.,300.,dist);
+ vec3 c=mix(vec3(.66,.40,.20),vec3(.83,.62,.36),smoothstep(.25,.75,big*.65+mid*.35)); c=mix(c,vec3(.60,.33,.21),smoothstep(.55,.85,noise(p*.0036+40.))*.75);
+ float streak=noise(vec2(q.x*.010,q.y*.075))*.6+noise(vec2(q.x*.022,q.y*.19)+7.)*.4; c*=mix(1.,.82+.36*streak,.35+.65*far); c=mix(c,vec3(.90,.76,.54),smoothstep(.62,.80,streak)*.35*(1.-smoothstep(.10,.25,steep)));
+ float rp=q.x*.62+1.9*noise(q*vec2(.10,.16))+.5*noise(q*.7),r=abs(fract(rp)-.5)*2.,fw=clamp(fwidth(rp)*2.,0.,1.); c*=mix(1.,mix(.80,1.07,smoothstep(.12,.62,r)),(1.-fw)*(1.-smoothstep(.22,.45,steep))*(.45+.55*noise(p*.045)));
+ if(near_>0.&&LOWQ<.5){ vec2 g=p*.75,i=floor(g); float h=hash(i),d=length(fract(g)-.5-.28*(vec2(hash(i+3.),hash(i+9.))-.5)); float s=step(.86,h)*smoothstep(.10+.20*hash(i+5.),.04+.16*hash(i+5.),d); c=mix(c,vec3(.44,.34,.28)*(.75+.5*hash(i+2.)),s*near_); c*=1.+.10*(noise(p*5.)-.5)*near_; }
+ if(LOWQ<.5){ vec2 g2=p*.115,j=floor(g2); float tf=step(.80,hash(j+31.))*smoothstep(.13,.03,length(fract(g2)-.5-.6*(vec2(hash(j+13.),hash(j+17.))-.5))+.05*(noise(p*2.2)-.5)); c=mix(c,vec3(.50,.43,.20),tf*smoothstep(700.,200.,dist)*.85); } return c*(1.-.26*smoothstep(.45,.75,uSun.y)); }   // at noon the sand must not swallow the people`;

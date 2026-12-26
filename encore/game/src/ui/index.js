@@ -23,7 +23,7 @@ export default function create(G) {
   <div class="tan">${ICON.horn}<span></span></div>
   <div class="screen title" data-s="title"><div class="poster"><h1 class="ultra" aria-label="China Shop"><span class="c">CHINA</span><span class="s">SHOP</span></h1></div><div class="menu"></div><div class="best"></div></div>
   <div class="screen lost" data-s="lost"><div class="sheet"><h2 class="ultra">Lost property</h2><p class="how"></p><div class="tiles"></div><div class="menu"></div></div></div>
-  <div class="legend"></div><div class="notice"><i></i><span></span></div>
+  <div class="legend"></div><div class="bill ultra"></div><div class="notice"><i></i><span></span></div>
   <div class="screen" data-s="sale"><div class="sheet"><h2 class="ultra">Closing down sale</h2><p>Three minutes. One floor. Everything must go.</p><div class="menu wide"></div></div></div>
   <div class="screen" data-s="pause"><div class="sheet"><h2 class="ultra">Closed for a moment</h2><p class="sum"></p><div class="menu"></div></div></div>
   <div class="screen" data-s="settings"><div class="sheet"><h2 class="ultra">Settings</h2><div class="menu"></div></div></div>
@@ -120,9 +120,11 @@ export default function create(G) {
   }); let prev = 0; on('sale:start', e => { prev = S.best.sale?.[e.floor] || 0; });
   let noteT = 0; const note = $('.notice');
   // her other things: a paper ticket, one quiet line, no fanfare
+  // the way home: the bill runs back to nothing, alone at the foot of the picture
+  const bill = $('.bill'); on('home:start', e => { queue.length = 0; tanT = Math.min(tanT, .01); noteT = Math.min(noteT, .01); bill.textContent = money(e.till); bill.classList.remove('nil'); bill.classList.add('on'); }); on('home:count', e => { bill.textContent = money(e.till); if (e.till < 1) bill.classList.add('nil'); }); on('home:end', () => { bill.textContent = money(0); bill.classList.add('nil'); setTimeout(() => bill.classList.remove('on'), G.TEST ? 0 : 1300); }); on('home:last', () => bill.classList.remove('on'));
   on('lot', e => { note.querySelector('i').textContent = `Lot ${e.n}`; note.querySelector('span').textContent = (e.name || LOTS[e.key] || '').replace(/^./, c => c.toUpperCase()); note.classList.remove('rare'); note.classList.add('on'); noteT = 4.5; say('lot.' + e.key); });
   // something he picked up is kept: a ticket slides in, a gold one for the four that are earned
-  on('property', e => { note.querySelector('i').textContent = e.rare ? 'Rare find' : 'Lost property'; note.querySelector('span').textContent = e.name; note.classList.toggle('rare', !!e.rare); note.classList.add('on'); noteT = e.rare ? 5 : 3; });
+  on('property', e => { note.querySelector('i').textContent = e.rare ? 'Rare find' : 'Lost property'; note.querySelector('span').textContent = e.name; note.classList.toggle('rare', !!e.rare); note.classList.add('on'); noteT = e.rare ? 5 : 3; signT = Math.min(signT, .01); });
   on('family', e => { if (e.phase !== 'down' || e.who === 'youngest') say(`family.${e.who}${e.phase === 'down' ? 'Down' : ''}`); });
   on('ending', ({ stats }) => { say('leave', true); say('leave'); receipt(stats); });
 

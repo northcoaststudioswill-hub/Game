@@ -16,7 +16,7 @@ await p.evaluate(`(${brain})(0)`);
 await g.run(.2); ok('fresh save, title is up', (await st()).screen === 'title' && !Object.keys((await save()).levels || {}).length, await foc()); await shot('title');
 if (FROM) await g.eval(f => { const n = G.LEVELS.indexOf(f); G.LEVELS.slice(0, n).forEach(l => { G.save.data.levels[l] = { done: true, pearls: 20, pearlsTotal: 80, relics: [], time: 100, chain: 3 }; }); G.save.data.unlocked = n + 1; G.save.data.settings.seenPrologue = true; G.save.write(); G.ui.open('title', false); }, FROM);
 await pick(FROM ? /^Continue/ : /^Play/); await key('Enter');
-if (!FROM) { await g.run(3); const s = await st(); ok('Play starts the prologue', s.story && !s.screen, JSON.stringify(s)); await shot('prologue'); await until(() => !G.chars.storyOn, 30, 'prologue ends by itself'); }
+if (!FROM) { await g.run(1); ok('Play starts the opening ride', await g.eval(() => G.ride.opening && G.game.state === 'ride')); await until(() => !G.ride.opening, 30, 'the ride ends in the bay'); await p.waitForTimeout(300); await g.run(3); const s = await st(); ok('then the prologue', s.story && !s.screen, JSON.stringify(s)); await shot('prologue'); await until(() => !G.chars.storyOn, 30, 'prologue ends by itself'); }
 const LV = await g.eval(() => G.LEVELS);
 for (let li = FROM ? LV.indexOf(FROM) : 0; li < LV.length; li++) {
   const id = LV[li]; await p.waitForFunction(i => G.game.levelId === i && ['playing', 'cutscene'].includes(G.game.state), id).catch(() => { }); await g.run(.4); let s = await st(); if (!ok(id + ' starts', s.id === id && !s.screen && s.near < 6, JSON.stringify(s))) { await shot(id + '-lost'); break; } await shot(id + '-start');
@@ -29,7 +29,7 @@ for (let li = FROM ? LV.indexOf(FROM) : 0; li < LV.length; li++) {
   } else {
     await p.evaluate(`(${bossBrain})(true)`); await until(() => { G.test.run(4.5, () => bot(G.time.t)); return G.game.state === 'ending'; }, 40, 'the Hermit falls and the ending starts'); break;
   }
-  if (!await until(() => G.game.state === 'clear', 25, 'level ends')) break; await p.waitForFunction(() => G.ui.screen === 'clear').catch(() => { }); await g.run(1); await p.waitForTimeout(1600); await shot(id + '-clear');
+  if (!await until(() => G.game.state === 'clear', 60, 'level ends, the sea comes home')) break; await p.waitForFunction(() => G.ui.screen === 'clear').catch(() => { }); await g.run(1); await p.waitForTimeout(1600); await shot(id + '-clear');
   const c = await g.eval(() => ({ t: document.querySelector('.clear .stats').innerText.replace(/\s+/g, ' '), n: document.querySelector('.clear .new').textContent, s: G.game.stats })); s = await save(); ok('clear screen', (await st()).screen === 'clear', c.t + ' | ' + c.n); ok('banked', s.levels[id]?.done && s.levels[id].pearls === c.s.pearls && s.unlocked >= li + 2, JSON.stringify(s.levels[id])); const nx = await foc(); ok('Next is focused', /^Next/.test(nx), nx); await key('Enter');
 }
 if ((await st()).state === 'ending') {

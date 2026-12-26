@@ -16,6 +16,6 @@ export default function create(G) {
   // the nearest bare ground to where I wanted it: a ring of 9 m must fit round every one of them
   F.spot = (x, z) => { for (let r = 0; r <= 40; r += 5) for (let a = 0; a < 6.28; a += r ? .6 : 7) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (clear(X, Z)) return [X, Z]; } return null; };
   F.levelStart = l => { F.startWalkers(l); placed = l.id !== 'plain' || G.params.has('nofoes'); }; let placed = true; F.placed = [];
-  F.step = dt => { if (!placed) { placed = true; F.placed = []; for (const [type, x, z] of PLACED) { const s = F.spot(x, z); if (s) { G.spawn({ type, pos: { x: s[0], y: 0, z: s[1] }, yaw: x }); F.placed.push([type, ...s]); } } } for (const w of F.walkers) G.night?.on ? G.night.walk(w, dt) : w.step(dt); }; F.fell = i => F.walkers[i]?.fell?.();
+  F.step = dt => { if (!placed) { placed = true; F.placed = []; if (!G.night?.on) for (const [type, x, z] of PLACED) { const s = F.spot(x, z); if (s) { G.spawn({ type, pos: { x: s[0], y: 0, z: s[1] }, yaw: x }); F.placed.push([type, ...s]); } } } for (const w of F.walkers) G.night?.on ? G.night.walk(w, dt) : w.step(dt); }; F.fell = i => F.walkers[i]?.fell?.();
   return F;
 }

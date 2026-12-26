@@ -29,9 +29,9 @@ export default function create(G) {
     return fresh;
   }
   // Far version of small ware: read the outline and the blue of the near model at six heights and turn a six-sided copy of it. 64 triangles.
-  const fars = new Map(), LOD = 17;
+  const fars = new Map(), LOD = G.quality === 'low' ? 13 : 17;
   function farGeometry(type) {
-    if (fars.has(type)) return fars.get(type); const g = geometry(type), p = g.attributes.position, c = g.attributes.color, h = STOCK[type].h, lv = [0, .16, .42, .68, .84, 1], N = 6, rr = [], cc = [];
+    if (fars.has(type)) return fars.get(type); const g = geometry(type), p = g.attributes.position, c = g.attributes.color, h = STOCK[type].h, lv = G.quality === 'low' ? [0, .42, .84, 1] : [0, .16, .42, .68, .84, 1], N = G.quality === 'low' ? 4 : 6, rr = [], cc = [];
     for (let k = 0; k < lv.length; k++) { let r = .02, best = null, bd = 9; for (let i = 0; i < p.count; i++) { const d = Math.abs(p.getY(i) / h - lv[k]); if (d < bd - .02) { bd = d; } } for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) / h - lv[k]) <= bd + .05) r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i))); rr.push(r * .9); void best; }
     // colour of a band = blue if a fair share of it is blue. An average would turn cobalt on white into grey.
     for (let k = 0; k < lv.length - 1; k++) { const blue = [0, 0, 0], pale = [0, 0, 0]; let nb = 0, np = 0; if (c) for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h; if (y < lv[k] - .02 || y > lv[k + 1] + .02) continue; const R = c.getX(i), Gc = c.getY(i), B = c.getZ(i); if (B > R * 1.35) { nb++; blue[0] += R; blue[1] += Gc; blue[2] += B; } else { np++; pale[0] += R; pale[1] += Gc; pale[2] += B; } } const b = nb ? blue.map(v => v / nb) : [.1, .2, .7], w = np ? pale.map(v => v / np) : [.93, .92, .88]; cc.push([b, w, nb / (nb + np || 1)]); }
@@ -50,8 +50,8 @@ export default function create(G) {
     if (geos.has(type)) return geos.get(type); let g = null; const M = STOCK[type]; try { g = G.chars.stockGeometry?.(M.model && !G.chars.stockGeometry(type)?.geometry ? M.model : type)?.geometry || null; if (g && M.model && M.ms && !G.chars.stockGeometry(type)?.geometry) g = g.clone().scale(M.ms, M.ms, M.ms); } catch (e) { console.warn('stockGeometry', type, e); }
     if (g) { geos.set(type, g); return g; } const D = STOCK[type]; g = D.box ? new THREE.BoxGeometry(D.box[0] * 2, D.h, D.box[1] * 2) : new THREE.CylinderGeometry(D.r * .92, D.r * .7, D.h, 9); g.translate(0, D.h / 2, 0); return g;   // grey box until Pip's model lands
   }
-  const mat = n => { try { return G.art.material(n); } catch { return null; } };
-  function material() { const m = mat('stock'); return m && m.color?.getHex?.() !== 0xff00ff ? m : mat('china'); }
+  let near2 = null; const mat = n => { try { return G.art.material(n); } catch { return null; } };
+  function material() { const m = near2 ??= G.art.material('stock', { near: 2.4 }); return m && m.color?.getHex?.() !== 0xff00ff ? m : mat('china'); }
   function build(g) {
     if (g.mesh) { root.remove(g.mesh); g.mesh.dispose(); }
     const m = g.mesh = new THREE.InstancedMesh(geometry(g.type), material(), g.list.length); m.name = 'stock:' + g.type; m.castShadow = STOCK[g.type].h > .7; m.receiveShadow = true; for (const it of g.list) { it.m = m; if (it.alive) draw(it); else m.setMatrixAt(it.slot, ZERO); }
@@ -217,7 +217,7 @@ export default function create(G) {
         for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R, sz = (.1 + Math.random() * .2) * (D.h > 1.2 ? 1.6 : 1); q1.setFromEuler(e.set((Math.random() - .5) * .3, Math.random() * 6.28, (Math.random() - .5) * .3)); m4.compose(v1.set(x + dx + Math.cos(a) * r, y + .015, z + dz + Math.sin(a) * r), q1, v2.setScalar(sz)); m.setMatrixAt(head, m4); m.setColorAt(head, col.setHex(i % 5 < 2 ? 0xf4f1e8 : D.colour)); head = (head + 1) % N; used = Math.min(N, used + 1); }
         m.count = used; chg = true;
       },
-      at(x, z, y) { return Math.min(1, (amount.get(cell(x, z, y)) || 0) / 14); }, frame() { if (!chg) return; chg = false; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }, reset() { head = used = 0; m.count = 0; amount.clear(); chg = true; } };
+      at(x, z, y) { return Math.min(1, (amount.get(cell(x, z, y)) || 0) / 24); }, frame() { if (!chg) return; chg = false; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }, reset() { head = used = 0; m.count = 0; amount.clear(); chg = true; } };
   })();
   function litterAt(x, z, y = 0) { return litter.at(x, z, y); }
   S.litterMesh = litter.mesh;

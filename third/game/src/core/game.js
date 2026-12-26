@@ -22,13 +22,13 @@ export function createGame(G) {
     setCheckpoint(pos, yaw = 0) { cp.pos.copy(pos); cp.yaw = yaw; G.events.emit('fire', { pos: cp.pos }); },
     down(name) { if (game.stats.walkers.includes(name)) return; game.stats.walkers.push(name); game.sun = 1 - game.stats.walkers.length * .3; G.events.emit('walker:down', { name }); G.events.emit('sun', { v: game.sun }); },
     die() {   // she turns to salt: the statue stays, you wake at the last fire
-      if (game.state !== 'playing') return; game.stats.deaths++; const p = G.player, s = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.lastState || 'skate' };
+      if (game.state !== 'playing' || G.night?.on) return; game.stats.deaths++; const p = G.player, s = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.lastState || 'skate' };
       (G.save.data.statues ??= []).push(s); if (G.save.data.statues.length > 24) G.save.data.statues.shift(); G.save.write(); game.setState('dead'); game._respawn = 3.2; G.events.emit('statue', { pos: p.pos.clone(), s });
     },
     finish() { const b = G.save.data.best; G.save.data.run = null; b.done = true; b.time = Math.min(b.time || 1e9, game.stats.time); G.save.write(); game.setState('ending'); G.events.emit('ending', { stats: game.stats }); },
     // ---- go on later (Echo): saved at every fire and whenever a walker lies down. The ground you made stays made.
     restoring: false,
-    saveRun() { if (game.levelId !== 'plain' || game.restoring || !['playing', 'cutscene'].includes(game.state)) return; G.save.data.run = { v: 1, cp: [cp.pos.x, cp.pos.y, cp.pos.z, cp.yaw], stats: JSON.parse(JSON.stringify(game.stats)), ground: G.ground.save?.() }; G.save.write(); },
+    saveRun() { if (game.levelId !== 'plain' || game.restoring || G.night?.on || !['playing', 'cutscene'].includes(game.state)) return; G.save.data.run = { v: 1, cp: [cp.pos.x, cp.pos.y, cp.pos.z, cp.yaw], stats: JSON.parse(JSON.stringify(game.stats)), ground: G.ground.save?.() }; G.save.write(); },
     async resume(run = G.save.data.run) {
       if (!run) return game.load('plain'); await game.load('plain', { keepState: true }); game.restoring = true;
       try {

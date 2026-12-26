@@ -108,8 +108,11 @@ void main() {
     },
     move(dt) {
       const st = no.storm ? null : G.air?.storm, on = st?.on;
-      U.uStorm.value.set(on ? st.z : 1e6, on ? st.dark : 0, on ? st.rain : 0, on ? st.flash : 0);
-      dark = on ? st.dark : 0;
+      // the lid lies over the whole third country, before the storm itself has caught up with you: slate and a strip of gold from the first metre
+      const s = -(G.flight?.pos?.z ?? 0), sm = (a, b) => { const q = Math.min(1, Math.max(0, (s - a) / (b - a))); return q * q * (3 - 2 * q); }, lid = no.storm ? 0 : .88 * sm(20050, 20650) * (1 - sm(27350, 27900));
+      const gloom = Math.max(lid, on ? st.dark : 0);
+      U.uStorm.value.set(on ? st.z : 1e6, gloom, on ? st.rain : 0, on ? st.flash : 0);
+      dark = gloom;
       this.apply();
       rain.visible = !!on && st.rain > .02;
       if (rain.visible) { ru.uFall.value.y -= dt * 26; ru.uSpeed.value.copy(G.flight.vel); }

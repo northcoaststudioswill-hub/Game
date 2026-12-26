@@ -41,7 +41,7 @@ export default function create(G) {
   const ca = new THREE.Color(), cb = new THREE.Color();
   function blend(A, B, k) { const o = { ...A }; for (const n in A) { const a = A[n], b = B[n]; if (b === undefined) continue; if (typeof a === 'string') o[n] = '#' + ca.set(a).lerp(cb.set(b), k).getHexString(); else if (typeof a === 'number') o[n] = a + (b - a) * k; else if (Array.isArray(a)) o[n] = a.map((v, i) => v + (b[i] - v) * k); } return o; }
   const art = {
-    material, prop, patch, U, skyU: sky.u, sun, hemi, PROPS, MOODS, get seaY() { return U.skCauP.value.w; }, get ceiling() { return seaBase; },
+    material, prop, patch, U, post, skyU: sky.u, sun, hemi, PROPS, MOODS, get seaY() { return U.skCauP.value.w; }, get ceiling() { return seaBase; },
     mood(name) {
       if (climbing && G.game?.levelId === 'peal') return;   // The Peal's light follows height by itself
       M = MOODS[name] || MOODS.mesas; applyLight(M, true);
@@ -79,7 +79,7 @@ export default function create(G) {
       if (climbing && p) { climbY += (Math.max(0, p.y) - climbY) * Math.min(1, dtReal * 1.6); let i = 0; while (i < CLIMB.length - 2 && CLIMB[i + 1].h < climbY) i++; const a = CLIMB[i], b = CLIMB[i + 1], k = Math.min(1, Math.max(0, (climbY - a.h) / (b.h - a.h))); M = blend(a, b, k); const env2 = Math.abs(climbY - envAt) > 45; if (env2) envAt = climbY; applyLight(M, env2 && 'env'); if (wasIn === 1) seaLight(true); if (wasIn === 2) U.skFog.value.set(M.fog[0], M.fog[1], sky.u.uAir.value - 2, .92); }
       dress.frame(dt, dtReal);
     },
-    resize(w, h) { W = w; H = h; r.setPixelRatio(ratio()); r.setSize(w, h, false); post.resize(r.domElement.width, r.domElement.height, Q() === 'low' ? 2 : 4, Q() !== 'low'); },
+    resize(w, h) { W = w; H = h; r.setPixelRatio(ratio()); r.setSize(w, h, false); post.resize(r.domElement.width, r.domElement.height, Q() === 'low' ? 2 : 4, Q() !== 'low', G.params.get('shade') === '0' ? 0 : Q() === 'high' ? 11 : matchMedia('(pointer:coarse)').matches ? 0 : 7); post.shadeOn = scale > .72; },
     setQuality(q) { G.quality = q; scale = 1; setLow(q === 'low'); setupShadow(); G.scene.traverse(o => { if (o.material?.name && o.material.userData.sk) o.material.needsUpdate = true; }); art.resize(W, H); if (G.game?.level) art.dress(G.game.level); },
     render(dt) {
       const cam = G.camera, p = G.player?.pos || tmp.set(0, 0, 0); cam.updateMatrixWorld();

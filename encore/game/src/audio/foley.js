@@ -25,6 +25,7 @@ export function createFoley(G, ctx, bus, room) {
   const back = b => { const o = ctx.createBuffer(1, b.length, b.sampleRate), s = b.getChannelData(0), d = o.getChannelData(0); for (let i = 0, n = s.length; i < n; i++) d[i] = s[n - 1 - i]; return o; };
   for (let k = 0; k < 3; k++) todo.push(() => { buf['thud' + k] = [thud(k)]; });
   for (const m of ['china', 'wood', 'glass', 'terracotta', 'tin', 'stone', 'doll', 'clock']) for (let k = 0; k < 3; k++) todo.push(() => { buf[m + k] = [piece(m, k), piece(m, k)]; });
+  todo.push(() => { buf.hollow = [0, 1].map(() => mk(.3, x => { const f = R(330, 420); ping(x, 0, f, .05, 1); ping(x, 0, f * 1.55, .035, .6); ping(x, 0, f * .5, .06, .7); tap(x, 0, .002, .8, .4); })); });
   todo.push(() => { buf.creak = [creak(), creak()]; });
   const work = () => { const t = performance.now(); while (todo.length && performance.now() - t < 5) { todo.shift()(); made++; } if (todo.length) setTimeout(work, 12); };
   if (G.TEST) while (todo.length) { todo.shift()(); made++; } else setTimeout(work, 60);
@@ -33,10 +34,14 @@ export function createFoley(G, ctx, bus, room) {
     if (voices.length >= max) { let q = 0; for (let i = 1; i < voices.length; i++) if (voices[i].gain < voices[q].gain) q = i; if (voices[q].gain > gain) return false; const v = voices.splice(q, 1)[0]; v.g.gain.setTargetAtTime(0, t, .008); try { v.s.stop(t + .05); } catch { } }
     const b = bs[Math.random() * bs.length | 0], s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.() || ctx.createGain(); if (p.pan) p.pan.value = pan; s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); g.connect(p); p.connect(bus[out]); s.start(t + at); voices.push({ s, g, gain, end: t + at + b.duration / rate }); return true;
   }
+  // the way home: a mended thing is a note. China a celesta, wood a xylophone, tin and clocks a chime; one sample an octave, tuned by speed
+  const NOTE = { celesta: [[1, 1, .42], [4, .2, .12], [10.2, .05, .03]], xylo: [[1, 1, .1], [3, .4, .04], [6.1, .15, .02]], chime: [[1, .8, .6], [2, .45, .42], [2.76, .3, .28], [5.4, .1, .12]] }, VO = { wood: 'xylo', tin: 'chime', clock: 'chime', stone: 'xylo', terracotta: 'xylo' };
+  function tuneUp() { for (const v in NOTE) for (let n = 48; n <= 96; n += 12) buf[v + n] ??= [mk(v === 'xylo' ? .5 : 1.5, x => { for (const [h, a, d] of NOTE[v]) ping(x, 0, 440 * 2 ** ((n - 69) / 12) * h, d, a); })]; }
+  function note(midi, gain, mat, at, pan) { while (midi > 98) midi -= 12; const v = VO[mat] || 'celesta', b = Math.max(48, Math.min(96, Math.round(midi / 12) * 12)); play(v + b, { gain, rate: 2 ** ((midi - b) / 12), pan, at, max: 40 }); }
   // ---- pieces: many land in one picture; the two that matter most are heard, a hair apart, so it is a patter and not a rattle
   let heap = [], busy = 0;
   return {
-    get count() { return voices.length; }, get made() { return made; }, play, kinds: M, buf,
+    get count() { return voices.length; }, get made() { return made; }, play, tuneUp, note, kinds: M, buf,
     land(e, near, pan, out) { const D = M[e.mat] ? e.mat : 'china', r = e.r || .1, k = r < .085 ? 0 : r < .2 ? 1 : 2, w = near * (.25 + k * .3 + Math.min(.3, (e.v || 3) * .04)); heap.push({ id: D + k, w, r, k, pan, out, back: !!e.back }); },
     tick(real) { busy = Math.max(0, busy - real * 9); if (!heap.length) return; heap.sort((a, b) => b.w - a.w); const n = Math.min(heap.length, 2); for (let i = 0; i < n; i++) { const h = heap[i]; busy += 1; play(h.id, { gain: h.w * .4 / (1 + busy * .07), rate: Math.min(1.5, Math.max(.7, (SIZE[h.k] / h.r) ** .4)) * R(.94, 1.06), pan: h.pan, out: h.out, at: i ? R(.004, .015) : 0, rev: h.back }); } heap.length = 0; },
   };

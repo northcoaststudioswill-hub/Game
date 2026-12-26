@@ -57,7 +57,7 @@ export default function create(G) {
     try { open(null); await G.game.startLevel(id, { keepState: title }); if (title) G.game.setState('title'); } catch (e) { console.error(e); } if (!G.TEST) for (let i = 0; i < 3; i++) await new Promise(r => requestAnimationFrame(r));   // lift only once the new place has really been drawn
     v.classList.remove('on'); busy = false;
   }
-  async function story() { busy = true; root.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); screen = null; items = []; foot(); try { await G.chars.prologue(); } catch (e) { console.error(e); } set.seenPrologue = true; G.save.write(); busy = false; }
+  async function story() { busy = true; root.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); screen = null; items = []; foot(); try { if (!set.seenPrologue && G.ride?.open) await G.ride.open(); el.hud.style.visibility = 'hidden'; await G.chars.prologue(); } catch (e) { console.error(e); } el.hud.style.visibility = ''; { const c = G.game.checkpoint; if (G.game.level && G.ride?.opened) { G.player.teleport(c.pos, c.yaw); G.cam?.snap?.(); } } set.seenPrologue = true; G.save.write(); busy = false; }
   const places = () => [...G.LEVELS, ...(G.BONUS || [])];
   const nextPlace = () => G.LEVELS.find((l, i) => i < S.unlocked && !S.levels[l]?.done) || (S.levels.hermit?.done && G.BONUS?.[0]) || G.LEVELS[Math.min(S.unlocked, G.LEVELS.length) - 1];
   const BUILD = {
@@ -153,7 +153,7 @@ export default function create(G) {
   let before = 0; on('level:start', () => { el.hud.classList.toggle('peal', G.game.levelId === 'peal'); before = banked(); endChain(); el.chain.classList.remove('on', 'done'); hpN = -1; pearls(); relics(); if (G.game.state === 'playing' || G.game.state === 'paused') arrive(); });
   on('state', ({ state, from }) => {
     if (state === 'paused') held = from === 'ride' ? 'ride' : 'playing';
-    const play = state === 'playing' || state === 'dead' || state === 'ride'; hudOn = play || state === 'cutscene'; if (state !== 'paused') el.hud.classList.toggle('ride', state === 'ride' || (!!G.ride?.on && state !== 'playing'));
+    const play = state === 'playing' || state === 'dead' || state === 'ride'; hudOn = play || state === 'cutscene'; if (state !== 'paused') el.hud.classList.toggle('ride', state === 'ride' || (!!G.ride?.on && state !== 'playing')); el.prompt.classList.toggle('open', state === 'ride' && !!G.ride?.opening);
     if (state === 'ride') { nameT = toastT = 0; el.name.classList.remove('on'); el.toast.classList.remove('on'); prompt(null); lesson = null; endChain(); el.chain.classList.remove('on', 'done'); if (from !== 'paused') restPearl = 0; } el.hud.toggleAttribute('data-off', !hudOn); touch?.show(play);
     if (state === 'title') { stack = []; screen = null; open('title', false); } else if (state === 'paused') { stack = []; screen = null; open('pause', false); } else if (state === 'playing' && screen) open(null); if (state === 'playing' && ['boot', 'title', 'clear', 'ending'].includes(from)) arrive();
     if (state === 'ending') ending();
@@ -161,7 +161,7 @@ export default function create(G) {
   on('level:clear', e => { if (G.game.state === 'clear' || e.next) clear(e); });
   async function clear({ id, stats, next }) {
     await wait(1500); if (G.game.state !== 'clear') return; $('.clear').classList.toggle('bay', !!G.ride?.on); $('.clear h2').textContent = 'It rings again'; const best = S.levels[id];
-    const box = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`; $('.clear .stats').innerHTML = box(`<div class="dot" style="font-size:.8em"></div><span class="n">0</span>`, `pearls of ${stats.pearlsTotal}`) + box(three(stats.relics), 'relics') + box(clock(stats.time), best && best.time < stats.time - .5 ? `best ${clock(best.time)}` : '<em>best time</em>') + box('×' + stats.bestChain, 'longest chain');
+    const box = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`; $('.clear .stats').innerHTML = box(`<div class="dot" style="font-size:.8em"></div><span class="n">0</span><small class="of">/ ${stats.pearlsTotal}</small>`, `pearls of ${stats.pearlsTotal}`) + box(three(stats.relics), 'relics') + box(clock(stats.time), best && best.time < stats.time - .5 ? `best ${clock(best.time)}` : '<em>best time</em>') + box('×' + stats.bestChain, 'longest chain');
     const got = (G.chars.finishes || []).filter(f => f.cost > before && f.cost <= banked()); before = banked(); $('.clear .new').innerHTML = got.length ? `<span class="dot"></span> New bell to wear: ${got.map(f => f.name).join(', ')}` : '';
     stack = []; screen = null; open('clear', false); $('.clear .menu').replaceChildren(...[next && btn('Next place', () => { grab(); go(next); }), btn('Again', () => { grab(); go(id); }), btn('Title', () => go('mesas', { title: true }))].filter(Boolean)); collect();
     const ss = [...root.querySelectorAll('.stat')]; for (const s of ss) { await wait(170); s.classList.add('on'); sfx('ui_move'); } const n = $('.clear .n'), N = stats.pearls; for (let i = 0; i <= 24; i++) { if (screen !== 'clear') return; n.textContent = Math.round(N * i / 24); if (N && i % 2) sfx('ui_count', { note: i }); await wait(28); }

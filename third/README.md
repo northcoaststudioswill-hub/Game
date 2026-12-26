@@ -19,6 +19,8 @@ node tools/serve.mjs        # http://localhost:8080
 | Lift the blade, no cut | Shift, J, K or a mouse button | B, X, Y or a shoulder button | Lift button |
 | Look | Mouse, or Q and E | Right stick | Right thumb |
 
+By day the line cuts, by night it leads: who gets to the end finds out what that means. Lift the blade there, with somebody at your hand.
+
 There is no attack button. The curve you skate is the attack, and the jump.
 
 ## Folders

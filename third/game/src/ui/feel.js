@@ -15,6 +15,9 @@ export function createFeel(G) {
   on('hunter:touch', () => { R(.25, 1, .12); later(190, () => R(.8, .25, .5)); });
   on('statue', () => R(1, .1, 1)); on('warm', () => R(0, .3, .6)); on('foe:caught', () => R(.4, .5, .14)); on('left', () => R(0, .35, .3));
   on('last', e => { if (e.step === 'hand') R(0, .5, 1.2); else if (e.step === 'close') R(.6, .2, 1.5); });
+  on('first:close', () => R(.35, .5, .3)); on('mast:down', e => { const k = near(e.pos, 70); if (k > .05) R(k, .5 * k, .2); });
+  on('night', e => { if (e.step === 'call') { R(.5, .2, .8); later(900, () => R(.8, .3, .9)); } else if (e.step === 'seat') R(1, .4, .9); else if (e.step === 'spin') R(.05, .3, .5); else if (e.step === 'fling') R(.5 * (e.k ?? .6), .7, .3); else if (e.step === 'dawn') R(.1, .4, 1.4); });
+  on('walker:aim', () => { for (let i = 0; i < 6; i++) later(i * 270, () => R(.03 * i, .15 + .1 * i, .12)); }); on('walker:strike', e => { const k = e.hit ? 1 : near(e.pos, 60); if (k > .05) R(k, .7 * k, .28); }); on('walker:buck', () => R(.8, .5, .35)); on('player:toss', e => R(.4 + .5 * (e.k ?? .5), .3, .16));
   // her: a heart that beats faster the closer she is, only while the ears hear her too
   let t = 0; const beat = () => { const n = G.audio?.near || 0; if (G.game?.state === 'playing' && n > .12) { R(.05 + n * .16, .12 + n * .3, .06); later(170, () => R(0, .1 + n * .2, .05)); t = 1100 - 520 * n; } else t = 400; setTimeout(beat, t); }; if (!G.TEST) beat();
 }

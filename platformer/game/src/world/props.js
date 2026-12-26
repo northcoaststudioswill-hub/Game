@@ -61,12 +61,13 @@ export function registerProps(G, pearls) {
 
   // gong: ring it, launch off it. def {pos, yaw, r=.95, bounce, hang: length of short strap, id}
   S.gong = d => {
-    const pos = toV(d.pos), r = d.r || .95, object = new THREE.Group(), sw = new THREE.Group(), g = G.chars.gong({ r }); sw.position.y = r + .6; g.object.position.y = -(r + .6); sw.add(g.object); object.add(sw); object.position.copy(pos); object.rotation.y = d.yaw || 0; shadow(object); let a = 0, w = 0, fd = 0;
-    const target = G.targets.add({ pos: pos.clone(), radius: r, kind: 'gong', bounce: d.bounce ?? 1, id: d.id, onRing(i) { g.ring(1); w += 7; G.events.emit('gong', { id: d.id, pos }); return d.launch ? { launch: toV(d.launch) } : undefined; } });
-    return { object, target, dispose() { g.dispose?.(); }, step(dt) { w += (-a * 60 - w * 1.8) * dt; a += w * dt; }, frame(dt) { sw.rotation.x = a * .8 + Math.sin(G.time.t * 1.1 + pos.x) * .03;
-      const c = G.camera.position, l = pos.distanceTo(c); if (l > 14) { if (fd) g.fade(fd = 0); return; }   // see-through while it hangs between the lens and Tolly
-      const P = G.player.pos, dx = P.x - c.x, dy = P.y + .9 - c.y, dz = P.z - c.z, L = Math.hypot(dx, dy, dz) || 1, al = ((pos.x - c.x) * dx + (pos.y - c.y) * dy + (pos.z - c.z) * dz) / L, off = Math.sqrt(Math.max(0, l * l - al * al)), want = al > -.5 && al < L - 1.4 && off < 1 + Math.max(.5, (4.5 - al) * .8) ? .8 : 0;
-      const k = fd + (want - fd) * Math.min(1, (dt || .016) * 12); if (k > .01 || fd) g.fade(fd = k < .01 ? 0 : k); } };
+    const pos = toV(d.pos), r = d.r || .95, object = new THREE.Group(), sw = new THREE.Group(), g = G.chars.gong({ r }); sw.position.y = r + .6; g.object.position.y = -(r + .6); sw.add(g.object); object.add(sw); object.position.copy(pos); object.rotation.y = d.yaw || 0; shadow(object); let a = 0, w = 0, fd = 0, rung = 9, wasFar = null;
+    const target = G.targets.add({ pos: pos.clone(), radius: r, kind: 'gong', bounce: d.bounce ?? 1, id: d.id, onRing(i) { g.ring(1); rung = 0; w += 7; G.events.emit('gong', { id: d.id, pos }); return d.launch ? { launch: toV(d.launch) } : undefined; } });
+    return { object, target, dispose() { g.dispose?.(); }, step(dt) { rung += dt; w += (-a * 60 - w * 1.8) * dt; a += w * dt; }, frame(dt) { sw.rotation.x = a * .8 + Math.sin(G.time.t * 1.1 + pos.x) * .03;
+      const c = G.camera.position, l = pos.distanceTo(c), far = l > 48; if (far !== wasFar) { wasFar = far; const [disc, strap] = g.object.children; strap.visible = !far; disc.castShadow = !far; }   // far away it is one draw call, not four
+      object.visible = l < 150; if (l > 14) { if (fd) g.fade(fd = 0); return; }   // see-through while it hangs between the lens and Tolly
+      const P = G.player.pos, dx = P.x - c.x, dy = P.y + .9 - c.y, dz = P.z - c.z, L = Math.hypot(dx, dy, dz) || 1, al = ((pos.x - c.x) * dx + (pos.y - c.y) * dy + (pos.z - c.z) * dz) / L, off = Math.sqrt(Math.max(0, l * l - al * al)), want = al > -.5 && al < L - (rung > .06 && rung < 1.5 ? .15 : 1.4) && off < 1 + Math.max(rung < 1.5 ? 1 : .5, (4.5 - al) * .8) ? .8 : 0;   // the one just rung goes from the moment he lets go
+      const k = fd + (want - fd) * Math.min(1, (dt || .016) * 20); if (k > .01 || fd) g.fade(fd = k < .01 ? 0 : k); } };
   };
   // hook: a ring with an arrow fin. Throws you along def.launch.
   S.hook = d => {

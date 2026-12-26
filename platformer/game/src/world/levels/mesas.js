@@ -3,7 +3,7 @@
 //  West island: shell lid (slam) opens a vent. Garden: first real fight. Great Mesa: everything, climbing round to the bell you saw at the start.
 import * as THREE from 'three';
 import { lerp, smooth, clamp } from '../kit.js';
-import { CARILLON } from '../carillon.js';
+import { CARILLON, OVERTURE } from '../carillon.js';
 export const seed = 23;
 export default function (K, G) {
   const n = (x, z, f, o = 0) => K.n3(x * f, o, z * f), SEA = 72, E = K.entity, TOP = 44, MZ = -100, MR = 24;
@@ -37,6 +37,10 @@ export default function (K, G) {
   K.mesa(17, 97, 4.2, 5.5, { topMat: 'sand' }); K.table(23, 89.5, 3, 7.8); K.table(26.5, 97.5, 2.8, 10.2, { mat: 'coral_b' }); K.table(24.5, 106.5, 2.7, 12.6); K.mesa(24, 116.5, 4.6, 15, { base: 0 });
   for (const [x, y, z] of [[17, 5.5, 97], [23, 7.8, 89.5], [26.5, 10.2, 97.5], [24.5, 12.6, 106.5]]) K.pearl(x, y + .9, z);
   E({ type: 'relic', index: 0, pos: [24, 16.4, 117.5] });
+
+  // The first song: four gongs over the beach, the first in the arch, a throw away from the first step. The best thing in the game stands at the front; running underneath works as before (Ivo)
+  for (const [x, y, z] of OVERTURE) { const top = y + 1.5; K.beam([x, top, z], [x, z > 112 ? 24 : SEA + 1, z], .1, .1, { mat: 'rope', collide: false }); K.beam([x - .55, top, z], [x + .55, top, z], .14, .14, { mat: 'wood_dark', collide: false }); K.gong(x, y, z, { mount: 'none' }); }
+  K.entity({ type: 'hint', pos: [0, 5, 121], radius: 9, delay: 2.2, until: 'gong', action: 'throw', text: 'Throw your clapper at the gong' });
 
   // ---------- 2. Shelf cliff: 7 m, too high to jump. The gong hangs in front of it.
   K.gong(0, 8.9, 84, { id: 'first', side: 2.6 }); K.trail([[1, 97], [0, 89]], 3); K.hop([0, 10, 84], [0, 11, 73], 4, 2.4);

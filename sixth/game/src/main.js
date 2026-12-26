@@ -5,13 +5,13 @@ import { createSave } from './core/save.js';
 const q = new URLSearchParams(location.search), TEST = q.has('test');
 const G = window.G = {
   THREE, TEST, params: q, canvas: document.getElementById('view'), uiRoot: document.getElementById('ui'),
-  scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(58, 1, .1, 1200), events: createEvents(), save: createSave(),
+  scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(58, 1, .25, 9000), events: createEvents(), save: createSave(),
   time: { t: 0, real: 0, scale: 1, freeze: 0, dt: 0 }, systems: [], errors: [], game: { state: 'play', set(s) { if (s === this.state) return; const from = this.state; this.state = s; G.events.emit('state', { state: s, from }); } },
   quality: q.get('q') || (matchMedia('(pointer:coarse)').matches ? 'medium' : 'high'), hitstop(s) { G.time.freeze = Math.max(G.time.freeze, s); },
 };
 addEventListener('error', e => G.errors.push(String(e.message))); addEventListener('unhandledrejection', e => G.errors.push(String(e.reason?.stack || e.reason)));
 const cerr = console.error; console.error = (...a) => { G.errors.push(a.map(x => x?.stack || String(x)).join(' ')); cerr(...a); };
-const MODULES = [['input', './hands/input.js'], ['day', './world/day.js'], ['hill', './hill/body.js'], ['things', './hill/things.js'], ['ground', './eye/ground.js'], ['walls', './hill/walls.js'], ['eye', './eye/camera.js'], ['face', './eye/face.js'], ['ui', './ui/index.js']];
+const MODULES = [['input', './hands/input.js'], ['world', './world/index.js'], ['day', './world/day.js'], ['hill', './hill/body.js'], ['things', './hill/things.js'], ['title', './ui/title.js'], ['green', './world/green.js'], ['folk', './world/folk.js'], ['ground', './eye/ground.js'], ['walls', './hill/walls.js'], ['eye', './eye/camera.js'], ['sea', './world/sea.js'], ['face', './eye/face.js'], ['sound', './sound/index.js'], ['ui', './ui/index.js']];
 async function boot() {
   for (const [key, url] of MODULES) { const sys = await (await import(url)).default(G); sys.name = key; G[key] = sys; G.systems.push(sys); }
   for (const s of G.systems) s.ready?.();

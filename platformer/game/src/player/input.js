@@ -68,6 +68,7 @@ export default function create(G) {
     frame(dt) {
       const hit = c => keys.has(c) || tapped.has(c), any = l => l.some(hit), sens = S().sensitivity ?? 1, inv = S().invertY ? -1 : 1, t = I.touch;
       let mx = 0, my = 0, lx = 0, ly = 0, B;
+      I.world = !!ov?.world;   // a test hand that steers in world directions, not relative to the picture
       if (ov) {
         mx = ov.move?.x || 0; my = ov.move?.y || 0; lx = (ov.look?.x || 0) * 3 * dt; ly = (ov.look?.y || 0) * 2 * dt; B = ov;
         if (ov.world) { const y = G.cam?.yaw ?? 0, s = Math.sin(y), c = Math.cos(y); my = ov.world.x * s + ov.world.z * c; mx = -ov.world.x * c + ov.world.z * s; }

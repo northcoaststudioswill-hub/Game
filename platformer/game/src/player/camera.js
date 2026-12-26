@@ -6,7 +6,7 @@ const DIST = 9.4, PITCH = .38, EYE = 1.35, SKIN = .32;
 const VIEW = [[-.9, .25], [-.55, .35], [-.25, .3], [.25, .3], [.55, .35], [.9, .25]];
 export default function create(G) {
   const look = V(), lead = V(), dir = V(), tmp = V(), off = V(), right = V(), up = V(), fp = V(), fl = V(), camPos = V(), camLook = V(), org = V(), hs = V(), hd = V(), wn = V();
-  let yaw = Math.PI, pitch = PITCH, dist = DIST, room = DIST, idle = 9, baseY = 0, lookY = 0, trauma = 0, traumaT = .3, fovKick = 0, fov = 62, foc = null, fw = 0, pk = 0, zone = null, orbit = 0, recen = 0, lift = 0, swing = 0, side = 1, open = 0, press = 0;
+  let yaw = Math.PI, pitch = PITCH, dist = DIST, room = DIST, idle = 9, baseY = 0, lookY = 0, trauma = 0, traumaT = .3, fovKick = 0, fov = 62, foc = null, fw = 0, pk = 0, zone = null, orbit = 0, recen = 0, lift = 0, swing = 0, side = 1, open = 0, press = 0, bias = .45;
   const skip = m => m.userData.camIgnore || m.userData.ghost;
   // How much of the arm is free at this angle, 0..1 (1 = clear view of Tolly).
   function armHit(y, q) {
@@ -18,7 +18,7 @@ export default function create(G) {
   const cam = {
     get cinematic() { return cinema.kind; },
     get yaw() { return yaw; }, set yaw(v) { yaw = wrap(v); }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, baseDist: DIST,
-    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = p.pos.y; lead.set(0, 0, 0); look.copy(p.pos); dist = cam.baseDist; room = 99; open = press = 0; wn.set(0, 0, 0); lift = 0; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; cam.frame(0, 1 / 60); },
+    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = p.pos.y; lead.set(0, 0, 0); look.copy(p.pos); dist = cam.baseDist; room = 99; open = press = 0; bias = .45; wn.set(0, 0, 0); lift = 0; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; cam.frame(0, 1 / 60); },
     shake(a = .3, t = .3) { trauma = Math.min(1, Math.max(trauma, a)); traumaT = t; },
     kick(f = 5) { fovKick = Math.max(fovKick, f); },
     // cinematic: look at pos from `dist` away, `height` above it, for `time` seconds (0 = until release()). yaw = view direction, default current.
@@ -46,7 +46,8 @@ export default function create(G) {
         const bx = boss.base.x - p.pos.x, bz = boss.base.z - p.pos.z, bd = Math.hypot(bx, bz); if (idle > .8 && bd > 6) { const er = wrap(Math.atan2(bx, bz) - yaw); yaw = wrap(yaw + clamp(er * 2.6, -2, 2) * clamp((idle - .8) * 2, 0, 1) * clamp((bd - 6) / 5, 0, 1) * (p.state === 'zip' ? 0 : 1) * real); }
       }
       else if (idle > .9 && sp > 2 && ctl && !['zip', 'wall', 'hurt', 'dead', 'cine'].includes(p.state)) {   // ease round behind the run; running at the camera leaves it alone
-        const err = wrap(Math.atan2(p.vel.x, p.vel.z) + open - yaw), a = Math.abs(err), w = a < 2.3 ? Math.sin(Math.min(a, Math.PI / 2)) : clamp((2.9 - a) / .6, 0, 1), air = p.grounded ? 1 : p.chain ? .35 : .6;
+        const person = !G.input.world;   // a person steers relative to the picture: whatever turns it for him must have an end, or holding forward runs in a circle (Pip)
+        const err = wrap(Math.atan2(p.vel.x, p.vel.z) + (person ? 0 : open) - yaw), a = Math.abs(err), w = a < 2.3 ? Math.sin(Math.min(a, Math.PI / 2)) : clamp((2.9 - a) / .6, 0, 1), air = p.grounded ? 1 : p.chain ? .35 : .6;
         const sg = Math.sign(err); if (armHit(yaw + sg * .3, pitch + .32) >= 1) yaw = wrap(yaw + sg * Math.min(a, w * .95 * Math.min(1, sp / 9) * air * clamp((idle - .9) * 1.5, 0, 1) * real));
       }
       // ---- height: ignore ordinary jumps, follow real climbs and falls
@@ -101,11 +102,12 @@ export default function create(G) {
       if (trauma > 0) { const s = trauma * trauma * (G.save.data.settings.shake ?? 1), n = G.time.real * 34; c.rotateX(Math.sin(n * 1.13) * Math.cos(n * .41) * s * .055); c.rotateY(Math.sin(n * .97 + 2) * Math.cos(n * .53) * s * .055); c.rotateZ(Math.sin(n * .83 + 4) * s * .045); trauma = Math.max(0, trauma - real / Math.max(.08, traumaT) * .7); }
       fovKick *= Math.exp(-7 * real); const portrait = G.camera.aspect < 1 ? 14 : 0, wantF = (zone?.fov ?? 62) + portrait + clamp((sp - 10) * .7, 0, 7); fov += (wantF - fov) * e(4); const f = fov + fovKick; if (Math.abs(f - c.fov) > .01) { c.fov = f; c.updateProjectionMatrix(); }
       c.updateMatrixWorld();
+      bias = Math.min(.45, bias + .12 * real);
       // A cliff filling one side of the picture pushes the camera to the open side; `open` keeps it there while the path hugs the cliff.
       if (ctl && fw === 0 && zone?.yaw == null && !boss && !guide) {
         let l = 0, r = 0; for (const [x, w] of VIEW) for (const y of [-.15, .45]) { hd.set(x, y, .5).unproject(c).sub(c.position).normalize(); const g = G.physics.raycast(c.position, hd, dist * 1.05, skip); if (g) { const k = w * clamp(1.6 - g.distance / dist * 1.4, 0, 1); if (x < 0) l += k; else r += k; } }
         press += (clamp(l - r, -1, 1) - press) * e(8); const go = Math.abs(press) > .08 ? press : 0; open = go ? clamp(open + go * 2.2 * real, -1.05, 1.05) : open * Math.exp(-.7 * real);
-        if (idle > .7 && go && swing <= 0) yaw = wrap(yaw + go * 1.7 * real * clamp((idle - .7) * 2, 0, 1));
+        if (idle > .7 && go && swing <= 0) { let s3 = go * 1.7 * real * clamp((idle - .7) * 2, 0, 1); if (!G.input.world) { s3 = clamp(s3, -bias, bias); bias -= Math.abs(s3); } yaw = wrap(yaw + s3); }
       } else open *= Math.exp(-2 * real);
     },
   };

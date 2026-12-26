@@ -77,7 +77,7 @@ export function makeStory(G) {
       once(L, 'dry', 11.3, () => { say('dry'); }); once(L, 'r1', 12, () => { G.fx.burst('dust', P.pos, { n: 3 }); }); once(L, 'r2', 13.05, () => { G.fx.burst('dust', P.pos, { n: 4 }); }); once(L, 'eyes', 13.7, () => say('eyes')); once(L, 'boots', 14.55, () => say('boots', { n: 0 })); once(L, 'boots2', 14.72, () => say('boots', { n: 1 })); once(L, 'stand', 15.35, () => { G.fx.burst('land', P.pos, { speed: 9 }); }); once(L, 'up', 15.7, () => say('up'));
       if (t < 15.75) { const u = ss(seg(t, 11.3, 15.6)); cut(t, mix([2.9, .55, 14.6], [2.2, .8, 13], u), mix([1.35, .55, 9], [1.4, .85, 9], u), 34); } else { const u = ss(seg(t, 15.75, 17.8)); P.yaw = PI; S.pitch = -.35; S.look = .05; cut(t, mix([2.6, .5, 14.2], [3, .35, 15.4], u), mix([.6, 5.5, -10], [0, 11, -20], u), 56); }
     }
-    if ((G.input.any && t > .7) || t >= 17.85) finish(L);
+    if ((G.input.any && t > (G.ride?.opened && !L.again0 ? 3 : .7)) || t >= 17.85) finish(L);
   }
   function finish(L) { const r = L.resolve; say('end'); end(L); r?.(); }
   function epilogue(L, t, dt, P) {

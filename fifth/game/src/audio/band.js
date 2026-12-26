@@ -24,6 +24,7 @@ export function createBand(G, io) {   // io: ctx() -> running AudioContext or nu
   }
   // for a beginner: a wide pass, up to four and a half metres, is one bar by itself. Nobody flies two minutes without a note
   on('skim:over', e => { if (e.cm >= 150 && e.cm < 450 && !/bounce|rest|hit/.test(e.why || '') && !run) pass({ n: 1, what: G.run?.what || '' }, 1); });
+  on('mark', e => { if (!run) pass({ n: 1, what: e.what || e.name }, 2); });   // whoever flies past something that has a name has earned a line of the tune, however far away
   on('pearl', e => pass(e, 2)); function pass(e, bars) {
     if (M.telling) return; const first = !run; M.n = e.n; credit = Math.min(4, credit + bars); if (first) { run = true; M.on = true; M.bars = 0; if (bar % 16 >= 14) bar += 16 - bar % 16; k0 = bar % 16; next = T + .02; vamp = 0; for (const n of ['b_' + who(), 'b_guitar', 'b_ping']) io.load(n); }
     // the thing itself answers at once, with a note of the chord that sounds now, on the next half beat

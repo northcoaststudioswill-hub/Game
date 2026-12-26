@@ -1,6 +1,7 @@
 // Level 3: Kelp Cathedral (Knox). Forest floor -> through the rose window -> the broken nave -> ring the low bell -> outclimb the sea.
 import * as THREE from 'three';
 import { lerp, smooth, clamp } from '../kit.js';
+export const RINGERS = [[5, 16.4, -74.6, 40], [5.4, 20.4, -70.7, 40], [4.2, 24.6, -74.8, 40], [2.4, 35, -68.6, 40.5], [6.3, 39.6, -66.2, 57]];
 export const seed = 71;
 const TAU = Math.PI * 2;
 export default function (K, G) {
@@ -123,6 +124,8 @@ export default function (K, G) {
   // what is left of the ringing floors: each catches you if you slip on the tier above, and each leaves a hole through which you see the sea coming
   const floor = (top, rects) => { for (const [x0, x1, z0, z1] of rects) { block((x0 + x1) / 2, top, (z0 + z1) / 2, x1 - x0, 1.2, z1 - z0, { wear: .3 }); stones.push([(x0 + x1) / 2, top, (z0 + z1) / 2]); } };
   floor(24.7, [[-12, 12, -69, -58], [-12, 2, -82, -69.1]]); floor(42.2, [[-12, 5, -71, -58], [-12, -4.4, -82, -71.1]]); floor(59.2, [[-12, 12, -67.2, -58]]); floor(74.8, [[-12, 12, -66, -58]]);
+  // The ringers' line: from the low bell straight up the shaft, through the holes in the floors, into the carillon. Thirteen rings, no ground, and the sea stays far below. The ledges are still there for everybody (Ivo).
+  for (const [x, y, z, sky] of RINGERS) K.gong(x, y, z, { mount: 'chain', sky, yaw: x });
   // tier 2: gongs across the shaft, then the censer
   K.gong(4.5, 28.6, -65, { mount: 'chain', sky: 40 }); K.gong(-2.8, 31, -66.5, { mount: 'chain', sky: 40 }); ledge(1.3, 31.4, 7); ledge(1.72, 33.4, 4.6); swing(0, 34.4, -76, 26, .07, 5.4, 0, "x", 3.5); ledge(3.12, 37, 4.6); ledge(3.5, 39.2); ledge(3.86, 41.2); ledge(.3, 43, 8); cp(.36, 43);
   // tier 3: the carillon. Five gongs, five notes, one breath.

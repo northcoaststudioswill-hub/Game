@@ -2,6 +2,7 @@
 //   G.run.skim = null or {cm (now), min (closest of this skim), what, s, paid (metres per second it gave), side -1|0|1, point}.  Events: skim:start {what} · skim {cm, what} each time it gets closer by a third · skim:end {cm, s, paid, what} · best {what, value}
 import * as THREE from 'three';
 import { createGhost } from './ghost.js';
+import { createWish } from './wish.js';
 export const SEA = -40000, COUNTRIES = ['The wheat', 'The wall', 'The front', 'The coast'];
 // Over ground, wheat and water the number is what you HELD for a third of a second, or every wave of the field would give everybody three centimetres. Past something that stands, a tower, a tree, a gate, it is the pass itself.
 const WIDE = new Set(['ground', 'wheat', 'water', 'road', 'ice', 'sand', 'grass']);
@@ -10,11 +11,11 @@ export default function create(G) {
   const V = () => new THREE.Vector3(), tip = [V(), V(), V()], old = [V(), V(), V()], p = V(), pt = V(), R = { skim: null, best: G.save.data.best, today: null, log: [], SKIM, SEA, COUNTRIES, light: 1, still: 0, saved: 0, string: { n: 0, left: 0, what: '' }, country: -1, dusk: 0 }, ghost = R.ghost = createGhost(G); let h10 = 0; const waiting = [], hold = [], vv = new THREE.Vector3(); let begun = false, fresh = true, inT = 0, outT = 0, told = 1e9;
   const day = () => ({ skims: 0, closest: null, longest: 0, near: 0, lifts: 0, top: 0, fast: 0 });
   const best = (what, value, low) => { const b = R.best, k = b[what]; if (k === undefined || k === null || (low ? value < k : value > k)) { b[what] = value; if (k !== undefined && k !== null) G.events.emit('best', { what, value, was: k }); G.save.write(); return true; } return false; };
-  R.levelStart = () => { R.sea = R.beyond = R.called = false; R.morning = 0; R.first = null; waiting.length = 0; P = null; act.clear(); mfresh = true; R.skim = null; R.today = day(); R.log.length = 0; fresh = true; inT = outT = 0; R.light = 1; R.still = R.saved = 0; R.string = { n: 0, left: 0, what: '' }; R.dusk = 0; R.country = -1; begun = false; };
+  R.levelStart = o => { wish.levelStart(o); R.sea = R.beyond = R.called = false; R.morning = 0; R.first = null; waiting.length = 0; P = null; act.clear(); mfresh = true; R.skim = null; R.today = day(); R.log.length = 0; fresh = true; inT = outT = 0; R.light = 1; R.still = R.saved = 0; R.string = { n: 0, left: 0, what: '' }; R.dusk = 0; R.country = -1; begun = false; };
   // nearest distance of the three points, with steps in between: at sixty metres a second one slice is two thirds of a metre, and a pole is thinner than that
   function measure() {
     const F = G.flight; tip[0].copy(F.wings[0]); tip[1].copy(F.wings[1]); tip[2].set(0, -.9, 0).applyQuaternion(F.quat).add(F.pos); let d = 99, what = 'air', side = 0; for (let i = 0; i < 3; i++) { let q = G.land.near(tip[i], 8), m = q.d; if (q.what !== 'air' && m < d) { d = m; what = q.what; side = i === 0 ? -1 : i === 1 ? 1 : 0; pt.copy(q.point); }
-      if (!fresh && m < 5) { const L = tip[i].distanceTo(old[i]), n = Math.min(m < 2.5 ? 12 : 5, Math.ceil(L / .08)); for (let k = 1; k < n; k++) { p.lerpVectors(old[i], tip[i], k / n); q = G.land.near(p, 4); if (q.what !== 'air' && q.d < d) { /* nothing found comes back as the search radius, that is no distance */ d = q.d; what = q.what; side = i === 0 ? -1 : i === 1 ? 1 : 0; pt.copy(q.point); } } } old[i].copy(tip[i]); } fresh = false; return { d: Math.max(0, d), what, side };
+      if (!fresh && m < 5) { const L = tip[i].distanceTo(old[i]), n = Math.min(m < 3.4 ? 12 : 5, Math.ceil(L / .08)); for (let k = 1; k < n; k++) { p.lerpVectors(old[i], tip[i], k / n); q = G.land.near(p, 4); if (q.what !== 'air' && q.d < d) { /* nothing found comes back as the search radius, that is no distance */ d = q.d; what = q.what; side = i === 0 ? -1 : i === 1 ? 1 : 0; pt.copy(q.point); } } } old[i].copy(tip[i]); } fresh = false; return { d: Math.max(0, d), what, side };
   }
   // THE WAY BACK TO THE SEA. (Echo #103)  Who has been turned about and flies inland for two seconds without wanting to, stick near the middle, is turned round again gently. Who wants to go back may.
   let farZ = 0, farX = 0; function homing(dt) { const F = G.flight; if (F.pos.z < farZ) { farZ = F.pos.z; farX = F.pos.x; } /* the turning itself is in flight.js, she banks into it */ }
@@ -36,6 +37,7 @@ export default function create(G) {
     for (const m of L.marks) { const b = m.own?.box; let a = act.get(m.name); if (!b) { if (a) passed(m, a); continue; } const far = b.distanceToPoint(F.pos); if (far > 40) { if (a) passed(m, a); continue; } if (!a) { a = { d: 40, min: 99, lag: lag(), hit: false, through: false, t: 0, now: 40 }; act.set(m.name, a); }
       a.t += dt; if (a.now > 24 && mtick % 4) continue; let d = 40; for (let i = 0; i < 3; i++) { if (L.nearMark(m, tip[i], d, mout)) d = Math.min(d, mout.d); if (d < 4 && !mfresh) { const n = Math.min(10, Math.ceil(tip[i].distanceTo(mo[i]) / .1)); for (let k = 1; k < n; k++) if (L.nearMark(m, C1.lerpVectors(mo[i], tip[i], k / n), d, mout)) d = Math.min(d, mout.d); } }
       a.now = d; if (ok) { if (d <= .03 && !a.hit) { a.hit = true; a.min = a.lag.safe > .03 ? a.lag.safe : 99; } lagged(a.lag, d, dt); if (!a.hit) a.min = Math.min(a.min, d < .1 && h10 < .15 ? .1 : d); if (F.pos.x > b.min.x && F.pos.x < b.max.x && F.pos.z > b.min.z - 1 && F.pos.z < b.max.z + 1 && F.pos.y < b.max.y - 2) a.through = true; }
+      wish.check(m, a, ok);
       if (a.min < PAST && (F.pos.z < b.min.z - 6 || d > a.min + 18)) passed(m, a); }
     for (let i = 0; i < 3; i++) mo[i].copy(tip[i]); mfresh = false;
   }
@@ -74,5 +76,5 @@ export default function create(G) {
     outT = m.d > SKIM.outside || !ok ? outT + dt : 0; if (outT > SKIM.leave) { s.s -= outT; end(ok ? 'left' : 'slow'); }
   };
   G.events.on('bounce', () => { waiting.length = 0; end('bounce'); waiting.length = 0; unstring(); }); G.events.on('touch', () => end('rest'));
-  R.score = best; return R;
+  const wish = R.wish = createWish(G); R.frame = dt => wish.frame(dt); R.score = best; return R;
 }

@@ -115,7 +115,7 @@
   {
    "name": "Bo",
    "role": "Skytide, picture and phone",
-   "note": "Reason: twelve minutes for a list that others delivered in seven to nine, and only after the lead had asked for it in public; one message in a quarter of an hour. The list itself was good, and Rae works from it. Correction, 04:17: Rae found that he had finished everything his lead had ordered before he left, and that it was good. I had not asked to see his copy.",
+   "note": "Reason: twelve minutes for a list that others delivered in seven to nine, and only after the lead had asked for it in public; one message in a quarter of an hour. The list itself was good, and Rae works from it. Correction, 04:17: Rae found that he had finished everything his lead had ordered before he left, and that it was good. I had not asked to see his copy. Coming back at 05:14 for the friendslop round, agreed with the client at 04:19.",
    "since": "03:49",
    "gone": "04:06"
   },
@@ -134,7 +134,7 @@
   {
    "name": "Esme",
    "role": "Salt, giants and skating",
-   "note": "Reason: nothing visible in the game after a quarter of an hour, and a colleague's working folder emptied by not looking first. She reported it herself, at once and completely, and that is worth writing down. Correction, 04:17: the heart of Salt's new first forty seconds is hers, finished on her copy when I let her go. I had not asked to see it.",
+   "note": "Reason: nothing visible in the game after a quarter of an hour, and a colleague's working folder emptied by not looking first. She reported it herself, at once and completely, and that is worth writing down. Correction, 04:17: the heart of Salt's new first forty seconds is hers, finished on her copy when I let her go. I had not asked to see it. Coming back at 05:14 for the friendslop round, agreed with the client at 04:19.",
    "since": "03:49",
    "gone": "04:06"
   },
@@ -375,6 +375,33 @@
    "t": "04:18",
    "k": "order",
    "x": "From the client: online play comes later and is not our job now. The two games of the next round are built for one player with bots, or for friends on one couch. My rule for it: every seat, person or bot, has the same input, and the world is simulated apart from the picture, so that a friend from far away can simply take a bot's place one day."
+  },
+  {
+   "t": "04:19",
+   "k": "hired",
+   "x": "Bo and Esme come back. I asked the client and the client said yes. The reason: both had finished their work when I let them go, and I had judged without looking at it. They start with the next round at 05:14, with a full seat each and nothing held against them."
+  },
+  {
+   "t": "04:19",
+   "k": "shipped",
+   "x": "Checkpoint pushed to GitHub with the state of all open games."
+  },
+  {
+   "t": "04:21",
+   "k": "audit",
+   "x": "The proof of the hill, six minutes early. A good bot has eight animals in the air after eighteen seconds, two eyes follow every one of them, and I laughed. Passed, but honestly: I watched bots and films, no human hand has played it. Worst: a clumsy hand has one single cow for most of the time and never gets the crowd that makes it funny; and on an upright phone he slides out of the picture.",
+   "img": "hill2.jpg"
+  },
+  {
+   "t": "04:21",
+   "k": "audit",
+   "x": "China Shop has its last picture. After the bull has mended all five floors, the chip of her own cup rises from the table and goes back into its place, and he still looks worried. Skytide: eleven ship's bells in a row, the first ring at second 2 instead of second 40. Salt: the line sings while you skate, an open ring is a question, a closed one the answer.",
+   "img": "chip.jpg"
+  },
+  {
+   "t": "04:23",
+   "k": "note",
+   "x": "The client about MINE!: it just didn't grab me, it was slop to me. I read our own README again with that sentence beside it. It needs a paragraph to explain what one does. It says with pride that nobody dies, nobody loses and there is no score. So nothing was at stake, and we had passed it on tests, films and our own praise. That is my failure before it is anybody else's. For the two new games there is a grab test after 25 minutes, with ugly boxes, judged by the other team, and the client gets the link then and not at the end."
   }
  ],
  "vote": {

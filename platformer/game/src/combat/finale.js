@@ -44,7 +44,7 @@ export function createFinale(G, base, rigParts, H) {
       } else if (state === 'strike') {                                 // silence. nothing moves but the light
         uni.s.value = Math.min(1, t / 1.6); white = clamp(1 - t * .8, 0, 1) + clamp((t - 1.5) * 1.6, 0, 1); if (t > 2.2) { state = 'out'; t = 0; show(false); P.pos.copy(base).y += H - .1; G.audio.setMuffle?.(0); G.art.pulse?.(a.copy(base).setY(base.y + 6), 420, 3); G.fx.ringWave?.(a, 60, GOLD); G.cam?.shake?.(.6, 1.2); G.events.emit('boss:finale', { step: 'ring' }); }
       } else if (state === 'out') {
-        white = Math.max(0, 1 - t * .9); if (t > 1.4 && !flood) { flood = true; G.events.emit('ending', { pos: base }); }
+        white = Math.max(0, 1 - t * .9); if (t > 1.4 && !flood && !G.ride?.has('hermit')) { /* with the last ride the sky falls when he has reached the bay, see ride.js */ flood = true; G.events.emit('ending', { pos: base }); }
         if (t > (G.ride?.has('hermit') ? 4.6 : 9) && !done) { done = true; if (!G.ride?.start(base)) G.game.completeLevel(); }
       }
     },

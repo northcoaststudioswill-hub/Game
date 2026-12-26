@@ -38,7 +38,10 @@ C.lights_fragment_begin = `
 #define CS_LIT
 float csSh = 1.; csNW = normalize(transpose(mat3(viewMatrix)) * normal);
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
- if (receiveShadow) csSh = smoothstep(.32, .68, getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]));
+ if (receiveShadow) { // the edge is cut hard anyway: four samples do what three.js spends seventeen on
+  vec3 q = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; q.z += directionalLightShadows[0].shadowBias;
+  if (q.x > .002 && q.x < .998 && q.y > .002 && q.y < .998 && q.z < 1.) { vec2 sz = directionalLightShadows[0].shadowMapSize, u = q.xy * sz - .5, f = fract(u), b = (floor(u) + .5) / sz, o = 1. / sz;
+   csSh = smoothstep(.3, .7, mix(mix(texture2DCompare(directionalShadowMap[0], b, q.z), texture2DCompare(directionalShadowMap[0], b + vec2(o.x, 0.), q.z), f.x), mix(texture2DCompare(directionalShadowMap[0], b + vec2(0., o.y), q.z), texture2DCompare(directionalShadowMap[0], b + o, q.z), f.x), f.y)); } }
 #endif
 #ifdef STANDARD
  csGloss = max(csGloss, (1. - smoothstep(.15, .5, roughnessFactor)) * (1. - metalnessFactor)); csMetal = max(csMetal, metalnessFactor);

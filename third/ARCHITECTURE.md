@@ -26,6 +26,9 @@ A walker that lies down stays as land: a mesa, a bridge, a wall. The sun sinks a
 ### The end
 The sun is on the edge. Only she is left. Draw the largest circle you have ever drawn, round both of you. It will not close while you run. **Stand still.** Let her come down the line. Everything you learned says run. She reaches you and takes your hand. The line closes. No pillar, no pit: the whole plain sinks a hand, softly, and it is night, with the first stars over it, and two people walking home on one line.
 
+### The night (Vera, `night/index.js`, `?level=plain&night=1`)
+By day the line cuts, by night it leads. After the walk the stick is hers again: her sister skates at her hand, a white moon stands where the sun stood, the line burns and closes nothing. A walker you pass gets up (`W.wake()`) and walks beside you; you slow to its step (`G.night.boost`). Led into the old ring it kneels in its seat. After the third the sun comes up, the lens rises, and everything ever drawn (`stats.trace`) draws itself again. `G.night.stay()`: free skating with her. Holding LIFT at night: the two turn round each other; let go and fly. Event `night {step: begin lead call up seat spin fling dawn above free}`. No enemy, no failing.
+
 ### Look (Vera)
 White crust, black figures, and under the crust everything is red: cuts, pit walls, pillar sides, the sun. Three colours and their greys, shadows a hundred metres long, so a walker's shadow reaches you before it does. No outlines, no haze, no halftone, no patterns, nothing cute. Sharp, bare, enormous. Speed must be readable at LOW quality from cracks, grain, small stones and shadows. Foreground from the first second: the abandoned salt works (sheds, rakes, narrow rails, wind towers, telegraph poles, heaps, dry pans) and the ribs of an older walker. No sea, no ships.
 
@@ -52,3 +55,11 @@ Paid for already: freeze numbers early; film from the game camera before decorat
 | audio, ui | audio/*, ui/* (Echo) | sound in code; almost no HUD: the coat is the health; title, prompts, pause, settings, assists, touch (one stick, two buttons), credits, loading page, save |
 
 Events: `state level:start place {name} fire {pos} player:push|jump|land {speed}|lift {on} line:near {gap} loop {poly, area, on:bool, centre} loop:up|down {shape, h, caught:[..]} hunter:wake|near {gap}|lost|walk|touch {coat} statue {pos} warm foe:tell|caught {type,pos} walker:step {name,pos,w} walker:stumble|kneel|down {name} sun {v} last {step} story {step} ending`.
+
+## Ears, hands and doors, added in the second session (Finn)
+- **The line sings** (`audio/index.js`, `sing`). By day every eighth of a circle is one step up a scale built on the root of Echo's drone (`line.drone`, `ROOTS`); a ring closed is answered by `chord(up, big, delay)`; the other way round starts a new phrase; heel up is silence. The sister hums the same notes `gap` seconds later through the list `mine`, like every other sound. By night (`G.night.on`) the line walks through `SONG`, a note is `beats * 8.5` metres long, so speed is tempo; a following giant's steps hum root, fifth or third. Event `line:note {k, n, pos}`. API `G.audio.note(midi, {hum, gain, delay})`, `tune(0..3)`, `chord`.
+- **Small speaker**: on a touch device (`settings.speaker` 'phone' or 'big') deep sounds (`DEEP`), the score and the great blows go through a highpass and a wide lift at 620 Hz, and a giant's step gets a knock. Check: put a recording through `highpass=450` twice and compare loudness.
+- **Rumble**: `G.input.rumble(strong, weak, seconds)`; `ui/feel.js` turns events into it, big things on the deep motor, blade and sister on the light one. On a phone only strong ones vibrate.
+- **Which pad**: `G.input.thePad()` is the last standard pad somebody touched. `touch.tapped` keeps a tap that was shorter than one slow frame.
+- **Screens**: glyphs in `ui/icons.js` (`PAD`), the foot line says what A and B do, only with a pad. A screen that fades out can no longer be tapped. Ending: signature on `night {step:'above'}`, then 'Stay with her' (`G.night.stay()`) or 'Walk out again'; 'The night' stands on the title once `best.done`.
+- **Test with real hands**: `HANDS=pad node tools/test-journey.mjs`, `HANDS=touch ...`: the bot's wishes go through a faked pad or through fingers on the touch layer.

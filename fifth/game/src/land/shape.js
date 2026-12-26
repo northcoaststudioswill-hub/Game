@@ -43,7 +43,7 @@ function wallH(x, s) {
   return h;
 }
 // ---- THREE, THE FRONT: a flooded plain, one step of 25 m down every 625, each step a dam that broke; in the middle, 24100 to 26900, a canyon the water falls into. (Moss; the flood: Gil)
-export const TREAD = 625, FLOOD = 5.6, DEEP = 34, K3 = s => smooth(24080, 24420, s) * (1 - .4 * smooth(25500, 26100, s)) * (1 - smooth(26450, 26900, s));
+export const TREAD = 625, FLOOD = 6.6, DEEP = 35, K3 = s => smooth(24080, 24420, s) * (1 - .4 * smooth(25500, 26100, s)) * (1 - smooth(26450, 26900, s));
 export const plain3 = (x, s) => { const f0 = s / TREAD + .22 * (noise(x / 330, s / 2500) - .5), k = Math.floor(f0), f = f0 - k; return lerp(base(k * TREAD), base((k + 1) * TREAD), smooth(.66, .84, f)); };
 // the level of the standing water here, or nothing. Only where the plain is level; never in the canyon
 export const flood = (x, s) => { if (s < 20460 || s > 29540 || K3(s) > .01) return -1e9; const f0 = s / TREAD + .22 * (noise(x / 330, s / 2500) - .5), k = Math.floor(f0), f = f0 - k; return f < .64 ? base(k * TREAD) + FLOOD : f > .87 ? base((k + 1) * TREAD) + FLOOD : -1e9; };
@@ -77,7 +77,7 @@ export function field(x, z, h) {
   const s = -z, c = cellOf(x, z), id = hash(c.row * 3 + 1, c.col * 5 + 2), eu = Math.min(c.eu, FW - c.eu), e = Math.min(eu, c.ev, FL - c.ev), dr = Math.abs(x - river(s)), dir = hash(c.col, c.row) < .7 ? FA : FA + 1.5708, rnd = fract(id * 97.3); let k;
   if (s < 10000) { k = id < .5 ? 1 : id < .62 ? 2 : id < .72 ? 3 : id < .94 ? 0 : 9; if ((roadRow(c.row) && c.eu < 3) || (roadRow(c.row + 1) && FW - c.eu < 3)) k = 5; if (Math.abs(x) > 1150) k = Math.abs(x) > 1500 ? 6 : 0; if (dr < 42 && s > SPRING) k = dr < RIVER + .5 ? 4 : 0; }
   else if (s < 20000) { const w = gorge(s), ice = icy(s) > .5, o = dr - w - CL - shelf(s, x > river(s) ? 1 : 2); k = dr < w ? (ice ? 8 : dr < 13.5 ? 4 : 0) : dr < w + CL ? 6 : o < 0 ? 0 : o < 75 ? 6 : 0; const q = Math.hypot(x - NEEDLE.x, s - NEEDLE.s); if (q < 78) k = q < 34 ? 0 : 6; }
-  else if (s < 30000) { k = id < .34 ? 1 : id < .56 ? 2 : id < .7 ? 3 : 0; if (Math.abs(x - rail(s)) < 4) k = 5; if (Math.abs(x) > 1250) k = 0; if (dr < 110) { const w = canyon(s), c3 = K3(s) > .05; k = dr < 14.5 ? 4 : c3 ? dr < w ? 0 : dr < w + 27 ? 6 : k : k; } const F = k === 4 ? 0 : flood(x, s); if (F > 0 && (h ?? raw(x, z)) < F + .06) k = 4; }
+  else if (s < 30000) { k = id < .10 ? 1 : id < .18 ? 2 : id < .40 ? 3 : 0; if (Math.abs(x - rail(s)) < 4) k = 5; if (Math.abs(x) > 1250) k = 0; if (dr < 110) { const w = canyon(s), c3 = K3(s) > .05; k = dr < 14.5 ? 4 : c3 ? dr < w ? 0 : dr < w + 27 ? 6 : k : k; } const F = k === 4 ? 0 : flood(x, s); if (F > 0 && (h ?? raw(x, z)) < F + .06) k = 4; }
   else k = h !== undefined && h < .02 ? 4 : 7;
   return [k, rnd, dir, k === 4 || k > 5 && k < 9 || (k === 0 && s >= 10000 && s < 20000) ? 99 : e];
 }
@@ -90,7 +90,7 @@ float mRiver0(float s){ return (300.*sin(s/980.+.6)+150.*sin(s/410.+2.1))*smooth
 float mRiver(float s){ return s<20020.||s>31500.?mRiver0(s):mix(mRiver0(s),165.+130.*sin(s/2600.)+150.*(smoothstep(24700.,25140.,s)-smoothstep(26100.,26540.,s)),smoothstep(20020.,20480.,s)*(1.-smoothstep(30500.,31500.,s))); }
 float mK3(float s){ return smoothstep(24080.,24420.,s)*(1.-.4*smoothstep(25500.,26100.,s))*(1.-smoothstep(26450.,26900.,s)); }
 // the level of the standing water of the third country, or -1e9
-float mFlood(vec2 xz){ float s=-xz.y; if(s<20460.||s>29540.||mK3(s)>.01) return -1e9; float q=s/625.+.22*(mNoise(vec2(xz.x/330.,s/2500.))-.5), k=floor(q), f=q-k; return f<.64?90.+(30000.-k*625.)*.04+5.6:f>.87?90.+(30000.-(k+1.)*625.)*.04+5.6:-1e9; }
+float mFlood(vec2 xz){ float s=-xz.y; if(s<20460.||s>29540.||mK3(s)>.01) return -1e9; float q=s/625.+.22*(mNoise(vec2(xz.x/330.,s/2500.))-.5), k=floor(q), f=q-k; return f<.64?90.+(30000.-k*625.)*.04+6.6:f>.87?90.+(30000.-(k+1.)*625.)*.04+6.6:-1e9; }
 float mIcy(float s){ return smoothstep(15050.,15500.,s)*(1.-smoothstep(18150.,18500.,s)); }
 float mBump(float s, float a, float b){ float q = (s-a)/b; return exp(-q*q); }
 float mGorge(float s){ return 27.+58.*mNoise(vec2(s/420.,3.3))-9.*mBump(s,12850.,160.)+150.*mBump(s,14200.,250.)+260.*mIcy(s)+60.*smoothstep(19500.,20000.,s); }
@@ -99,7 +99,7 @@ float mShelf(float s, float sd){ return (88.+90.*mNoise(vec2(s/640.,sd+7.)))*(1.
 vec4 field(vec2 xz){ float s = -xz.y, u = xz.x*${CA.toFixed(8)}+xz.y*${SA.toFixed(8)}, v = -xz.x*${SA.toFixed(8)}+xz.y*${CA.toFixed(8)}, row = floor(u/${FW}.); v += mHash(row,17.)*${FL}.; float col = floor(v/${FL}.), eu = u-row*${FW}., ev = v-col*${FL}., id = mHash(row*3.+1., col*5.+2.), e = min(min(eu,${FW}.-eu),min(ev,${FL}.-ev)), dr = abs(xz.x-mRiver(s)), ax = abs(xz.x), k;
  if(s<10000.){ k = id<.5?1.:id<.62?2.:id<.72?3.:id<.94?0.:9.; float m0 = mod(row,4.), m1 = mod(row+1.,4.); if((m0<.5&&eu<3.)||(m1<.5&&${FW}.-eu<3.)) k = 5.; if(ax>1150.) k = ax>1500.?6.:0.; if(dr<42.&&s>${SPRING}.) k = dr<${RIVER}.5?4.:0.; }
  else if(s<20000.){ float w = mGorge(s); bool ice = mIcy(s)>.5; float o = dr-w-${CL}.-mShelf(s, xz.x>mRiver(s)?1.:2.); k = dr<w?(ice?8.:dr<13.5?4.:0.):dr<w+${CL}.?6.:o<0.?0.:o<75.?6.:0.; float q = length(vec2(xz.x-(${NX}),s-14200.)); if(q<78.) k = q<34.?0.:6.; }
- else if(s<30000.){ k = id<.34?1.:id<.56?2.:id<.7?3.:0.; if(abs(xz.x-(240.+130.*sin(s/2600.)))<4.) k = 5.; if(ax>1250.) k = 0.; if(dr<110.){ float w = 20.+26.*mNoise(vec2(s/330.,8.2)); k = dr<14.5?4.:mK3(s)>.05?(dr<w?0.:dr<w+27.?6.:k):k; } }
+ else if(s<30000.){ k = id<.10?1.:id<.18?2.:id<.40?3.:0.; if(abs(xz.x-(240.+130.*sin(s/2600.)))<4.) k = 5.; if(ax>1250.) k = 0.; if(dr<110.){ float w = 20.+26.*mNoise(vec2(s/330.,8.2)); k = dr<14.5?4.:mK3(s)>.05?(dr<w?0.:dr<w+27.?6.:k):k; } }
  else k = 7.;
  if((k>3.5&&k<4.5)||(k>5.5&&k<8.5)||(k<.5&&s>=10000.&&s<20000.)) e = 99.;
  return vec4(k, fract(id*97.3), mHash(col,row)<.7?${FA}:${(FA + 1.5708).toFixed(4)}, e); }
