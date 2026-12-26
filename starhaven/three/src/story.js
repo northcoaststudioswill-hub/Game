@@ -439,9 +439,9 @@
     // low, by the well, as he comes off the last of it and stops, a little above them all
     glare(0.35); onto(5.2, 1.35); { const q = p.pos; p.yaw = Math.atan2(footX - q.x, -q.z); } S.cam.move(v3(0.1, 0.62, 4.3), v3(3.3, 1.75, 0), v3(0.75, 0.95, 3.1), v3(2.75, 1.95, 0), 4.5, 38);
     { const t0 = performance.now(); while (!Q.done && performance.now() - t0 < (fast ? 400 : 6000)) await wait(0.05); if (!fast) await wait(0.7); }   // never wait for ever: he is simply there
-    glare(1); clearInterval(up); for (const n of all) { n.fig.anim.lookAt = null; n.fixed = false; } rw.stair = null; rw.fig.anim.stairs = null; rw.pos.set(footX, S.world.height(footX, 0), 0); rw.fixed = true; rw.yaw = rw.home = -Math.PI / 2;   // he stands on the bottom step, a little above them all
+    glare(1); clearInterval(up); for (const n of all) { n.fig.anim.lookAt = null; n.fixed = false; } rw.stair = null; rw.fig.anim.stairs = null; rw.pos.set(footX, S.world.height(footX, 0), 0); rw.fixed = true; rw.speaksTo = p; rw.yaw = rw.home = Math.atan2(p.pos.x - footX, p.pos.z);   // he has come for her, and it is her he speaks to. He stands on the bottom step, a little above them all
     // each speaker in turn, in front of them: him from low down, off the side of the well; the merchant; then her
-    const who = id => a.npcs.find(n => n.id === id), onRowan = (d, up) => faceShot(rw, d || 2.1, 1.35 * (d || 2.1) / 2.1, 34, up == null ? 0.55 : up);
+    const who = id => a.npcs.find(n => n.id === id), onRowan = (d, up) => { rw.yaw = rw.home; rw.fig.group.rotation.y = rw.home; faceShot(rw, d || 2.1, 1.35 * (d || 2.1) / 2.1, 34, up == null ? 0.55 : up); };
     onRowan(); await lines([['rowan', 'A star of the Dawn House was struck down in your wood before it was ever named. Until that is paid for, no one Below this Horizon has a name.']]);
     { const cv = who('corvin'); cv.fixed = true; cv.yaw = Math.atan2(rw.pos.x - cv.pos.x, rw.pos.z - cv.pos.z); cv.saysTo = rw.pos; faceShot(cv, 1.7, 0.6, 34, 0.25); }
     await lines([['corvin', 'Wren Hale. It\'s her, my lord, I can say it, it\'s the only one I can say! She sold me its heart. I didn\'t know what it was, I swear it on my scales.']]);

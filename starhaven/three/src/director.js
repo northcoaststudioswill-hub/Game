@@ -73,7 +73,7 @@
     if (cam.mode !== 'cine') C.staged = null; else if (cam.shot !== C.mine && cam.shot !== C.staged) { C.staged = cam.shot; C.stagedN = 0; }   // the scene has set a new shot of its own
     if (!a || !here(a)) {   // the storyteller: a scene's own picture; or both of them, seen from a little way off
       if (C.staged) { if (cam.shot !== C.staged) back(); return; } const x = C.partner && here(C.partner) ? C.partner : null; if (x && C.type !== 'two') take('two', x, S.actors.player, false); return; }
-    a.fig.group.updateMatrixWorld(true); const h = headY(a), feel = voice ? 0 : STRONG[ex] || 0, b = listener(a), same = C.last === a, at = b || farther(a); a._to = at; if (!same) { C.prev = C.last; C.last = a; }
+    a.fig.group.updateMatrixWorld(true); const h = headY(a), feel = voice ? 0 : STRONG[ex] || 0, b = a.speaksTo && here(a.speaksTo) ? a.speaksTo : listener(a), same = C.last === a, at = b || farther(a); a._to = at; if (!same) { C.prev = C.last; C.last = a; }
     if (C.staged && cam.shot === C.staged) { const f = framed(cam.shot.pos, cam.shot.look, cam.shot.fov || 42, a, h), good = f.front && Math.abs(f.x) < 0.8 && f.y > -0.25 && f.y < 0.9 && f.size > 0.085 && sees(cam.shot.pos, a, h) > 0.5; C.stagedN++; if (good && C.stagedN <= 3) return; if (C.n === 1 && C.kind === 'scene' && cam.shot.t < 0.3 && f.front && Math.abs(f.x) < 0.95 && f.y > -0.4 && f.y < 0.95 && f.size > 0.05) return; }   // it already shows them well (or it is the scene's opening picture, which gets its line)
     if (same && C.mine && cam.shot === C.mine && !(feel >= 1 && C.type !== 'close')) { C.held++; if (C.held < 2 && C.type !== 'two') return; }   // still talking: hold it, for a line or two
     turn(a, at, 0.7); if (b) { turn(b, a, 1.1); b._to = a; }
