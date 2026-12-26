@@ -50,7 +50,7 @@ export function makeStory(G) {
     live.ent = G.addEntity({ frame: (dt, real) => tick(Math.min(real || dt, .05)), dispose() { } }); T().show(false); return live;
   }
   function end(L = live) { // tear the set down and put everything back
-    if (!L) return; live = null; const P = G.player; G.removeEntity(L.ent); L.town.dispose(); for (const m of L.mats) m.dispose(); L.fish.dispose(); L.junk.dispose(); L.veil.remove(); L.shade.remove(); L.white?.remove?.(); if (L.b != null && T()) T().boat = null; L.people.dispose(); L.home?.dispose(); L.bare?.dispose(); if (L.hermit) { G.scene.remove(L.hermit.object, ...(L.hermit.parts || [])); L.hermit.dispose?.(); }
+    if (!L) return; live = null; const P = G.player; G.removeEntity(L.ent); L.town.dispose(); for (const m of L.mats) m.dispose(); L.fish.dispose(); L.junk.dispose(); if (L.kind === 'prologue') G.seam?.cover(420); /* dark until the next scene has really been painted (Moss) */ L.veil.remove(); L.shade.remove(); L.white?.remove?.(); if (L.b != null && T()) T().boat = null; L.people.dispose(); L.home?.dispose(); L.bare?.dispose(); if (L.hermit) { G.scene.remove(L.hermit.object, ...(L.hermit.parts || [])); L.hermit.dispose?.(); }
     T().story = null; T().show(true); C().fov = L.keep.fov; C().updateProjectionMatrix(); sea(null); if (!G.art.setSea) sea(L.keep.sea); P.setCine?.(false); if (L.kind === 'prologue') { P.teleport(L.keep.pos, L.keep.yaw); G.cam.snap?.(); } T().reset(); L.done = true;
   }
   const once = (L, k, at, f) => { if (L.t >= at && !L.flags[k]) { L.flags[k] = 1; f?.(); } };

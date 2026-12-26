@@ -53,7 +53,7 @@ export default function (K, G) {
 
   // ---------- 3. The Cleft: two gongs in a row over the deep
   K.gong(0, 14.2, 37.6, {}); K.gong(0, 15, 30, { side: -2.4 }); K.hop([0, 14, 37], [0, 14, 30], 3, 1.8); K.hop([0, 14.5, 30], [0, 12, 21], 3, 2);
-  K.mesa(0, 17, 8.5, 12, { base: -50, strata: .9 }); K.put('checkpoint', 4.5, 20, { face: -2 }); K.put('snapper', -1, 13.5, { leash: 5 });
+  K.mesa(0, 17, 8.5, 12, { base: -50, strata: .9 }); K.put('checkpoint', 4.5, 20, { face: -2 }); K.put('snapper', -4, 12.4, { leash: 3 });
   // relic 2: a plate far below the island's east side. Look down to see it. A vent brings you back.
   K.table(14.5, 18, 4.6, -.5, { base: -50, mat: 'coral_a' }); K.entity({ type: 'relic', index: 1, pos: [13, .9, 21] }); K.entity({ type: 'vent', pos: [15.8, -.55, 15.8], height: 15.5, radius: 1.3 }); K.pearl(10.5, 9, 18); K.pearl(11.5, 5.5, 18); K.pearl(12.3, 2.5, 18.5);
   // crumbling plates to the west island

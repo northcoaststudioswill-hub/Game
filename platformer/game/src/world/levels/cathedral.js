@@ -88,7 +88,7 @@ export default function (K, G) {
   K.gong(4.6, 16.6, 6.4, { mount: 'chain', sky: 37, id: 'winch' });
  for (const z of [11, 0]) { K.pearl(0, 15.4, z); K.pearl(-1.4, 15.2, z); K.pearl(1.4, 15.2, z); }
   // island: safe ground, and a window to the outside
-  block(-7.6, 11, -13.6, 10.4, 2, 9.6); column(-7.6, -13.6, -34, 9.6, 2.4); K.put('checkpoint', -4.4, -10.6, { from: 14, face: Math.PI }); K.put('snapper', -8, -15.5, { from: 14, leash: 3 });
+  block(-7.6, 11, -13.6, 10.4, 2, 9.6); column(-7.6, -13.6, -34, 9.6, 2.4); K.put('checkpoint', -4.4, -10.6, { from: 14, face: Math.PI }); K.put('snapper', -10.8, -16.4, { from: 14, leash: 2 });
   K.trail([[-6, -11], [-6, -16]], 3, { from: 14 });
   // relic 1 of this level: out of the window, along the buttress to the pinnacle
   K.path([[-13, 12.1, -13], [-18, 13.2, -13], [-24.6, 14.9, -13]], 2.4, { th: 1, mat: 'stone', topMat: 'stone_trim', wob: .1 }); K.gong(-27, 18.4, -13, { side: 1.9, yaw: 1.57, base: 14 }); K.table(-33, -13, 2.6, 22.4, { base: 3 }); K.entity({ type: 'relic', index: 0, pos: [-33, 23.9, -13] }); K.pearl(-17, 14, -13); K.pearl(-21, 15, -13);

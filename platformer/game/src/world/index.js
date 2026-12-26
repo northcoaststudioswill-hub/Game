@@ -4,8 +4,9 @@ import { createKit } from './kit.js';
 import { registerProps, createPearls } from './props.js';
 import { registerDevices } from './devices.js';
 import { createGoal } from './goal.js';
+import createSeam from './seam.js';
 export default function create(G) {
-  const pearls = createPearls(G); registerProps(G, pearls); registerDevices(G); const light = createGoal(G); let level = null, t0 = 0;
+  G.seam = createSeam(G); const pearls = createPearls(G); registerProps(G, pearls); registerDevices(G); const light = createGoal(G); let level = null, t0 = 0;
   // a place in three bites: what stands in it, what is drawn of it, what one bumps into
   const load = id => import(`./levels/${id}.js`), bite = () => new Promise(r => setTimeout(r, G.TEST ? 0 : 90)); let ready = null, wanted = null;
   const lay = (id, mod) => { const K = createKit(G, mod.seed || 11), info = mod.default(K, G) || {}; return { K, info }; };
@@ -25,6 +26,6 @@ export default function create(G) {
     levelEnd() { level = null; light.stop(); pearls.clear(); },
     get time() { return G.time.t - t0; },
     step(dt) { if (!level) return; const t = G.time.t - t0; for (const u of level.updaters || []) u(t, dt); pearls.step(dt); },
-    frame(dt, real) { pearls.frame(dt); light.frame(real ?? dt); },
+    frame(dt, real) { G.seam.painted(); pearls.frame(dt); light.frame(real ?? dt); },
   };
 }
