@@ -11,13 +11,43 @@
    "from": 8,
    "title": "Six pitches for two",
    "text": "Three of six pitch being joined by an arm, two a bed sheet, one a pantomime horse. They repair each other's ideas in public, and Pip's game about two people who cannot let go of each other wins all six votes."
+  },
+  {
+   "from": 36,
+   "title": "Two people, one arm, one square",
+   "text": "The skeleton has two real players from minute five. Ten minutes later they swing each other over a market in a bride's veil, with a piano hanging between them."
   }
  ],
- "audits": [],
+ "audits": [
+  {
+   "title": "Minute 15: Vera's crowd",
+   "text": "220 people, lowest quality, 40 m away. The Leader found both players in under a second. Passed."
+  },
+  {
+   "title": "Minute 17: the first minute, played with two sets of real keys",
+   "text": "Everything works from title to throw. Sent back: HOLD stood over both heads at once, the title could be failed by letting go early, the first six throws won nobody anything, and the two are too small for a couch three metres away."
+  }
+ ],
  "gallery": [
   {
    "img": "Leader-skeleton.png",
    "text": "The skeleton: a ball, a stick and a string, already playable by two"
+  },
+  {
+   "img": "Vera-square.png",
+   "text": "Vera's test: find both players"
+  },
+  {
+   "img": "Pip-play3.png",
+   "text": "The game camera, with the test bots playing"
+  },
+  {
+   "img": "Vera-film1.png",
+   "text": "Twelve frames of a good and a clumsy bot"
+  },
+  {
+   "img": "Echo-photograph.png",
+   "text": "The first photograph. The names are invented"
   }
  ],
  "people": {

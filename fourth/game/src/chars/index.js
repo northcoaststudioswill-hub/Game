@@ -1,3 +1,14 @@
-// STUB by Leader. Pip replaces this.
+// Everything with a body (Pip): the two, their arm, what they wear, the townspeople.
 import * as THREE from 'three';
-export default function create(G) { const m = [0xe8443a, 0x2aa889].map((c, i) => { const o = new THREE.Mesh(i ? new THREE.CapsuleGeometry(.32, 1.2) : new THREE.SphereGeometry(.75), new THREE.MeshStandardMaterial({ color: c })); G.scene.add(o); return o; }), line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xe8443a })); G.scene.add(line); return { frame() { G.duo.both.forEach((q, i) => m[i].position.copy(q.pos).y += .85); line.geometry.setFromPoints(G.duo.arm.points); } }; }
+import { createPair } from './pair.js';
+import { createDress } from './dress.js';
+import { createPeople } from './people.js';
+import { createPhoto } from './photo.js';
+export default function create(G) {
+  const colors = (G.art.PLAYER || ['#ff1d7c', '#00a844']).map(c => new THREE.Color(c).getHex()); let mat; try { mat = G.art.has?.('figure') === false ? null : G.art.material('figure'); } catch { } mat ??= new THREE.MeshLambertMaterial({ vertexColors: true });
+  const pair = createPair(G, colors, mat); G.scene.add(pair.root); G.events.on('catch', () => { pair.cheer(0); pair.cheer(1); }); G.events.on('ours', () => { pair.cheer(0); pair.cheer(1); });
+  const dress = createDress(G, pair, mat);
+  const people = createPeople(G, mat);
+  const photo = createPhoto(G, mat, pair); dress.photo = photo;
+  return { pair, dress, people, photo, drawsFolk: true, colors, mat, wears: true, thing: k => dress.thing(k), levelStart(l) { pair.reset(); photo.levelStart(l); }, levelEnd() { dress.levelEnd(); people.levelEnd(); }, frame(dt) { photo.frame(dt); pair.frame(dt); if (dt > 0) dress.frame(dt); people.frame(); } };
+}

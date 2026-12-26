@@ -1,2 +1,86 @@
-// STUB by Leader. Knox replaces this.
-export default function create(G) { return { near() { return []; }, scatter() { }, cheer() { } }; }
+// The town. (Knox; bodies by Pip)  People who grab too and cheer whoever flies over them; stewards in white gloves, who are bowling pins; rivals, who carry off what you wanted.
+// Nobody here can hurt you. Nobody is an enemy. A hit is the same swing you travel with, with your body or with the arm.
+import * as THREE from 'three';
+import { AIR } from '../loot/index.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+export default function create(G) {
+  const F = { people: [], stewards: [], rivals: [], near, scatter, cheer, whistle: 0 }, a = V(), b = V(), c = V(); let seed = 1, T = 0, paths = [], prev = [], armV = [], lastGrab = -99, lastWho = 1, holder = null, cheerT = 0, pinT = 0, pinN = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = l => l[rnd() * l.length | 0];
+  // ---- ways through the town: closed walks from Moss, circles in the gym
+  function way(pts) { const p = pts.map(q => V(q.x ?? q[0], q.y ?? q[1], q.z ?? q[2])), at = [0]; for (let i = 0; i < p.length; i++) at.push(at[i] + p[i].distanceTo(p[(i + 1) % p.length])); return { p, at, len: at[p.length] }; }
+  function on(w, s, out) { s = ((s % w.len) + w.len) % w.len; let i = 0; while (i < w.p.length - 1 && w.at[i + 1] < s) i++; const A = w.p[i], B = w.p[(i + 1) % w.p.length], k = (s - w.at[i]) / Math.max(.01, w.at[i + 1] - w.at[i]); out.lerpVectors(A, B, k); out.dx = B.x - A.x; out.dz = B.z - A.z; const l = Math.hypot(out.dx, out.dz) || 1; out.dx /= l; out.dz /= l; return out; }
+  const any = () => pick(G.loot?.SMALL || [{ id: 'tophat' }]).id;
+  const body = (list, o) => { const w = pick(paths), e = { pos: V(), vel: V(), yaw: 0, spin: 0, state: 'walk', t: 0, seed: rnd(), way: w, s: rnd() * w.len, dir: rnd() < .5 ? 1 : -1, off: (rnd() - .5) * 2.4, sp: 1 + rnd() * .9, ...o }; on(w, e.s, e.pos); e.pos.x += -e.pos.dz * e.off; e.pos.z += e.pos.dx * e.off; list.push(e); return e; };
+  F.levelStart = level => {
+    seed = ((G.game.seed || 1) * 7) % 2147483646 + 1; for (let i = 0; i < 5; i++) rnd(); T = 0; holder = null; lastGrab = -99; prev = []; F.people.length = F.stewards.length = F.rivals.length = 0;
+    paths = (level.paths || []).filter(p => p.length > 1).map(way); if (!paths.length) { const ring = r => Array.from({ length: 14 }, (_, i) => V(Math.sin(i / 14 * 6.283) * r, 0, Math.cos(i / 14 * 6.283) * r)); paths = [ring(9), ring(15), ring(22)].map(way); }
+    const n = level.id === 'gym' ? 30 : { low: 70, medium: 100, high: 130 }[G.quality] || 100; for (let i = 0; i < n; i++) body(F.people, { kind: 'folk' });
+    for (const q of level.balconies || []) if (rnd() < .7) F.people.push({ pos: V().copy(q.pos), vel: V(), yaw: q.yaw || 0, face: q.yaw || 0, spin: 0, state: 'look', t: 0, seed: rnd(), kind: 'balcony', still: true });
+    for (let i = 0; i < (level.id === 'gym' ? 3 : 7); i++) body(F.stewards, { kind: 'steward', cool: 8 + i * 3, sp: 1.3 }); for (let i = 0; i < (level.id === 'gym' ? 1 : 3); i++) { const r = body(F.rivals, { kind: 'rival', sp: 1.9 }); r.load = any(); }
+  };
+  F.levelEnd = () => { F.people.length = F.stewards.length = F.rivals.length = 0; };
+
+  // A troupe goes through the town: wedding, band, race. Each of them carries one thing, and whoever is flown into lets go of it, happily
+  F.troupe = (role, { at, n = 8, speed = 1.6, gap = 1.5, loads = [], secs = 75 }) => { let w = paths[0], bd = 1e9, s0 = 0; for (const q of paths) for (let i = 0; i < q.p.length; i++) { const d = q.p[i].distanceTo(at); if (d < bd) { bd = d; w = q; s0 = q.at[i]; } } const l = []; for (let k = 0; k < n; k++) { const e = body(F.rivals, { kind: role, role, sp: speed, dir: 1, load: loads[k % loads.length] || null, once: true, end: T + secs, back: 1e9 }); e.way = w; e.s = s0 - k * gap; e.off = role === 'rider' ? (k % 3 - 1) * .9 : k % 2 ? .55 : -.55; on(w, e.s, a); e.pos.set(a.x - a.dz * e.off, a.y, a.z + a.dx * e.off); l.push(e); } return l; };
+  function near(pos, r) { return F.people.filter(e => e.pos.distanceToSquared(pos) < r * r); }
+  function cheer(pos, r = 10) { let n = 0; for (const e of F.people) if ((e.state === 'walk' || e.state === 'look') && Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < r && Math.abs(e.pos.y - pos.y) < 16) { e.state = 'cheer'; e.t = -rnd() * .25; e.lookAt = null; n++; } if (n > 2 && cheerT <= 0) { cheerT = 1.1; G.events.emit('cheer', { pos: V().copy(pos), n }); } return n; }
+  function scatter(pos, r = 3) { for (const e of near(pos, r)) if (!e.still && (e.state === 'walk' || e.state === 'look' || e.state === 'cheer')) hopAside(e, pos); }
+  function hopAside(e, from) { a.copy(e.pos).sub(from).setY(0).normalize(); e.state = 'jump'; e.t = 0; e.base = e.pos.y; e.vel.set(a.x * 3.2, 0, a.z * 3.2); }
+  // over he goes. Everybody gets up again, and looks rather pleased
+  function knock(e, vel, i) { if (e.state === 'tumble' || e.state === 'fly' || e.state === 'up') return false; const v = Math.min(16, vel.length()); const was = e.state; e.base = e.pos.y; e.t = 0; e.spin = (rnd() < .5 ? -1 : 1) * (6 + rnd() * 6); e.vel.copy(vel).setY(0).normalize().multiplyScalar(v * .75).setY(5 + v * .3 + rnd() * 2); e.state = e.kind === 'folk' ? 'tumble' : 'fly';
+    if (e.kind === 'steward') { if (was === 'hold') free(e, i); pinN = pinT > 0 ? pinN + 1 : 1; pinT = 1; G.game.stats.pins++; G.events.emit('pin', { pos: e.pos.clone(), n: 1, run: pinN, i }); G.hitstop(.05); G.cam?.shake?.(.25, .2); } else if (e.load) { const id = e.load; e.load = null; e.back = e.once ? 1e9 : T + 28; G.loot.fling?.(id, V(e.pos.x, e.pos.y + 1.6, e.pos.z), V(e.vel.x * .25, 9, e.vel.z * .25), 'rival'); G.events.emit('rival:drop', { pos: e.pos.clone(), i }); G.hitstop(.05); }
+    return true; }
+  function free(e, by) { const i = e.who; holder = null; e.who = undefined; lastGrab = T; G.duo.free?.(i); if (by !== undefined && by !== null) { G.game.stats.freed[by]++; } G.events.emit('steward:freed', { i, by: by ?? null, pos: e.pos.clone() }); cheer(e.pos, 14); }
+
+  function walk(e, dt, sp) { e.s += e.dir * sp * dt; on(e.way, e.s, a); const x = a.x - a.dz * e.off, z = a.z + a.dx * e.off, k = 1 - Math.exp(-4 * dt); e.pos.x += (x - e.pos.x) * k; e.pos.z += (z - e.pos.z) * k; e.pos.y += (a.y - e.pos.y) * Math.min(1, dt * 10); turn(e, Math.atan2(a.dx * e.dir, a.dz * e.dir), dt, 6); }
+  const turn = (e, y, dt, k) => { e.yaw += wrap(y - e.yaw) * Math.min(1, dt * k); };
+  function ballistic(e, dt) { e.vel.y -= 22 * dt; e.pos.addScaledVector(e.vel, dt); e.yaw += e.spin * dt; if (e.vel.y < 0) { const g = G.physics.groundAt(e.pos.x, e.pos.y + 1, e.pos.z, 1.2 + -e.vel.y * dt); const y = g?.point ? g.point.y : null; if (y !== null && e.pos.y <= y + .05) { e.pos.y = y; return true; } if (e.pos.y < (G.game.level.killY ?? -8) || e.pos.y < e.base - 25) { on(e.way, e.s, e.pos); return true; } } return false; }
+
+  // The town is where the two are: whoever is far away and out of the picture turns up again on a walk near them. Nobody sees it happen
+  let shift = 0; const seen = p => { c.copy(p).project(G.camera); return c.z < 1 && Math.abs(c.x) < 1.1 && Math.abs(c.y) < 1.15; };
+  function gather(dt) { if ((shift -= dt) > 0 || paths.length < 2) return; shift = .1; const m = G.duo.mid, far = (l, r) => l.find(e => !e.still && !e.once && e.state === 'walk' && !(e === holder) && Math.hypot(e.pos.x - m.x, e.pos.z - m.z) > r && !seen(e.pos)); for (const [l, r, want, w] of [[F.people, 55, 45, 45], [F.stewards, 40, 4, 34], [F.rivals, 55, 2, 45]]) { let n = 0; for (const e of l) if (Math.hypot(e.pos.x - m.x, e.pos.z - m.z) < w) n++; if (n >= want) continue; const e = far(l, r); if (!e) continue; for (let k = 0; k < 10; k++) { const q = pick(paths), s = rnd() * q.len; on(q, s, a); const d = Math.hypot(a.x - m.x, a.z - m.z); if (d < 14 || d > w || seen(a)) continue; e.way = q; e.s = s; e.pos.set(a.x - a.dz * e.off, a.y, a.z + a.dx * e.off); if (e.kind === 'steward') e.cool = Math.min(e.cool, 3); break; } } }
+  F.step = dt => { gather(dt);
+    T += dt; cheerT -= dt; if ((pinT -= dt) <= 0) pinN = 0; F.whistle -= dt; const D = [G.duo.a, G.duo.b], play = G.game.state === 'playing', P = G.duo.arm.points;
+    // how fast every point of the arm is: it mows as well as the body does
+    for (let i = 0; i < P.length; i++) { const v = armV[i] ||= V(); if (prev[i]) { v.copy(P[i]).sub(prev[i]).divideScalar(dt); if (v.lengthSq() > 2500) v.set(0, 0, 0); prev[i].copy(P[i]); } else { prev[i] = P[i].clone(); v.set(0, 0, 0); } }
+    const fast = D.map(p => p.vel.length()), minX = Math.min(D[0].pos.x, D[1].pos.x) - 3, maxX = Math.max(D[0].pos.x, D[1].pos.x) + 3, minZ = Math.min(D[0].pos.z, D[1].pos.z) - 3, maxZ = Math.max(D[0].pos.z, D[1].pos.z) + 3;
+    // who or what hits him: returns the velocity and whose it is
+    const hit = (e, min, arm = min) => { if (e.pos.x < minX || e.pos.x > maxX || e.pos.z < minZ || e.pos.z > maxZ) return null; for (const p of D) { if (e.who === p.i) continue; if (fast[p.i] > min && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 1.4 && p.pos.y - e.pos.y < (e.kind === 'folk' ? 2.2 : 3.1) && p.pos.y - e.pos.y > -1.6) { b.copy(p.vel); b.i = p.i; return b; } } for (let i = 1; i < P.length - 1; i++) { if (e.who !== undefined && P[i].distanceTo(D[e.who].pos) < 2.2) continue; const q = P[i]; if (armV[i].lengthSq() > arm * arm && Math.hypot(q.x - e.pos.x, q.z - e.pos.z) < .8 && q.y > e.pos.y - .1 && q.y < e.pos.y + (e.kind === 'folk' ? 2 : 3.4)) { b.copy(armV[i]); b.i = D[0].planted ? 1 : D[1].planted ? 0 : i < P.length / 2 ? 0 : 1; return b; } }
+      for (const o of G.loot.ours || []) if (o.vel.lengthSq() > arm * arm * .6 && Math.hypot(o.pos.x - e.pos.x, o.pos.z - e.pos.z) < 1.5 && Math.abs(o.pos.y - e.pos.y - 1) < 2) { b.copy(o.vel); b.i = D[0].planted ? 1 : 0; return b; }   // a piano on an arm is also a bowling ball
+      return null; };
+    // Fall into three or more of them and they throw you back up, once per flight. Holding means you want to land: then they make room
+    for (const p of D) { if (p.grounded) p.tossed = false; if (!play || p.tossed || p.grounded || p.held || p.state === 'swung' || p.vel.y > -5 || G.input.p[p.i].hold.down) continue; let n = 0; for (const e of F.people) if (!e.still && e.state !== 'tumble' && e.state !== 'up' && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < 2.8 && p.pos.y - e.pos.y > .6 && p.pos.y - e.pos.y < 2.4) n++; if (n < 3) continue; p.tossed = true; const w = p.wish || a.set(0, 0, 0); G.duo.launch?.(p.i, V(p.vel.x * .5 + w.x * 5, 12.5, p.vel.z * .5 + w.z * 5)); cheer(p.pos, 7); G.input.rumble?.(p.i, .5, .12); G.events.emit('crowd:toss', { i: p.i, pos: p.pos.clone(), n }); }
+    const flyer = D.find(p => AIR.has(p.state) && fast[p.i] > 4);
+
+    for (const e of F.people) {
+      e.t += dt; if (e.still) { if (flyer && e.state !== 'cheer' && e.pos.distanceToSquared(flyer.pos) < 200) { e.state = 'cheer'; e.t = 0; } if (e.state === 'cheer') { const p = flyer || D[0]; turn(e, e.face + clamp(wrap(Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z) - e.face), -1.1, 1.1), dt, 5); if (e.t > 2.2) { e.state = 'look'; e.t = 0; } } continue; }
+      if (e.state === 'tumble') { if (ballistic(e, dt)) { e.state = 'up'; e.t = 0; e.spin = 0; } continue; } if (e.state === 'up') { if (e.t > 1.1) { e.state = 'cheer'; e.t = 0; } continue; }
+      if (e.state === 'jump') { e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; const k = e.t / .45; e.pos.y = e.base + Math.sin(Math.min(1, k) * Math.PI) * .9; if (k >= 1) { e.state = 'look'; e.t = 0; e.pos.y = e.base; } continue; }
+      if (play) { const h = hit(e, 9, 11); if (h) { knock(e, h, h.i); continue; } for (const p of D) if (p.grounded && fast[p.i] > 3.5 && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 1.5 && Math.abs(p.pos.y - e.pos.y) < 1.5) { hopAside(e, p.pos); break; } if (e.state === 'jump') continue; }
+      if (e.state === 'cheer') { const p = flyer || (e.pos.distanceToSquared(D[0].pos) < e.pos.distanceToSquared(D[1].pos) ? D[0] : D[1]); turn(e, Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z), dt, 8); if (e.t > 1.5 + e.seed) { e.state = 'walk'; e.t = 0; } }
+      else if (e.state === 'look') { const p = flyer || D[e.seed < .5 ? 0 : 1]; turn(e, Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z), dt, 6); if (e.t > 1 + e.seed * 1.5) { e.state = 'walk'; e.t = 0; } }
+      else { walk(e, dt, e.sp); if (flyer) { const d = Math.hypot(flyer.pos.x - e.pos.x, flyer.pos.z - e.pos.z); if (d < 5 && flyer.pos.y > e.pos.y + 1.5) cheer(flyer.pos, 6); else if (d < 15 && rnd() < dt * 1.5) { e.state = 'look'; e.t = 0; } } }
+    }
+    for (const e of F.stewards) {
+      e.t += dt; e.cool -= dt; if (e.state === 'fly') { if (ballistic(e, dt)) { e.state = 'up'; e.t = 0; e.spin = 0; } continue; } if (e.state === 'up') { if (e.t > 2.2) { e.state = 'walk'; e.t = 0; e.cool = 12; } continue; }
+      if (play) { const h = hit(e, e.state === 'hold' ? 4 : 6.5, e.state === 'hold' ? 5 : 8); if (h) { knock(e, h, h.i); continue; } }
+      if (e.state === 'hold') { // he has one by the collar. The other one swings him off, or simply holds on and pulls; and if nobody does anything he gives up and bows
+        const p = D[e.who], q = D[1 - e.who]; a.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); e.pos.set(p.pos.x - a.x * .75, p.pos.y, p.pos.z - a.z * .75); e.yaw = p.yaw; e.pull = q.planted ? (e.pull || 0) + dt : 0; if (e.pull > .9) { knock(e, a.copy(q.pos).sub(p.pos).setY(0).normalize().multiplyScalar(-9), q.i); } else if (e.t > 6 || !play) { free(e, null); e.state = 'up'; e.t = .8; e.cool = 20; } continue; }
+      if (e.state === 'reach') { const p = D[e.who2]; turn(e, Math.atan2(p.pos.x - e.pos.x, p.pos.z - e.pos.z), dt, 8); const d = Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z); if (e.t > .9 && d > .7) { e.pos.x += Math.sin(e.yaw) * 4.4 * dt; e.pos.z += Math.cos(e.yaw) * 4.4 * dt; const g = G.physics.groundAt(e.pos.x, e.pos.y + 1, e.pos.z, 2); if (g?.point) e.pos.y = g.point.y; }
+        if (e.t > .9 && d < 1.15 && p.grounded && !p.planted && !holder && !AIR.has(p.state) && Math.abs(p.pos.y - e.pos.y) < 1.2) { e.state = 'hold'; e.t = 0; e.pull = 0; e.who = p.i; holder = e; lastGrab = T; lastWho = p.i; G.duo.grab?.(p.i, e); G.events.emit('steward:grab', { i: p.i, pos: e.pos.clone() }); } else if (e.t > 4.5 || d > 14 || p.planted && e.t > 2) { e.state = 'walk'; e.t = 0; e.cool = 7; } continue; }
+      walk(e, dt, e.sp); if (!play || e.cool > 0 || holder || G.game.stats.time < 25 || T - lastGrab < 14) continue; // never the same one twice running: whoever is slower must not be the one who is always caught
+      const p = D[1 - lastWho]; if (p.grounded && !p.planted && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 9 && Math.abs(p.pos.y - e.pos.y) < 1.5) { e.state = 'reach'; e.t = 0; e.who2 = p.i; lastGrab = T - 9; F.whistle = 1; G.events.emit('steward:whistle', { i: p.i, pos: e.pos.clone() }); }
+    }
+    for (const e of [...F.rivals]) { e.t += dt; if (e.state === 'fly') { if (ballistic(e, dt)) { e.state = 'up'; e.t = 0; e.spin = 0; } continue; } if (e.state === 'up') { if (e.t > 1.6) { e.state = 'walk'; e.t = 0; } continue; } if (e.end && T > e.end && !D.some(p => p.pos.distanceToSquared(e.pos) < 900)) { F.rivals.splice(F.rivals.indexOf(e), 1); continue; } if (!e.load && T > e.back) e.load = any(); if (play) { const h = hit(e, 6, 8); if (h) { knock(e, h, h.i); continue; } } let sp = e.sp; if (e.kind === 'rival') for (const p of D) if (e.load && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 7) sp = 3.6; e.state = e.load ? 'carry' : 'walk'; walk(e, dt, sp); }
+  };
+  G.events.on('catch', e => cheer(e.pos || G.duo.mid, 16)); G.events.on('ours', e => cheer(e.pos, 18)); G.events.on('land', e => { if ((e.speed || 0) > 9 && e.pos !== undefined) scatter(e.pos, 2.6); });
+
+  // ---- stand-ins until Pip draws them: two instanced meshes, whoever they are
+  let B = null, H = null; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), s = V(1, 1, 1), col = new THREE.Color();
+  F.frame = () => {
+    if (G.chars?.drawsFolk) { if (B) { G.scene.remove(B, H); B = H = null; } return; } if (!B) { const mt = new THREE.MeshLambertMaterial(); B = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.3, .8, 3, 8).translate(0, .75, 0), mt, 200); H = new THREE.InstancedMesh(new THREE.SphereGeometry(.24, 8, 6).translate(0, 1.6, 0), mt, 200); B.frustumCulled = H.frustumCulled = false; B.castShadow = true; G.scene.add(B, H); }
+    const town = G.art.TOWN || ['#f6c945', '#f08a5d', '#7cc6a0', '#fdf6e3', '#7fb6d8']; let n = 0; for (const e of [...F.people, ...F.stewards, ...F.rivals]) { if (n >= 200) break; const up = e.state === 'cheer' ? Math.abs(Math.sin(e.t * 9)) * .35 : 0, lie = e.state === 'up' ? 1.4 * clamp(1.4 - e.t, 0, 1) : e.state === 'tumble' || e.state === 'fly' ? e.t * 9 : e.state === 'reach' ? .25 : 0; q.setFromEuler(eu.set(lie, e.yaw, 0, 'YXZ')); m.compose(a.copy(e.pos).setY(e.pos.y + up), q, s); B.setMatrixAt(n, m); H.setMatrixAt(n, m); B.setColorAt(n, col.set(e.kind === 'steward' ? '#16305c' : e.kind === 'rival' ? '#ffffff' : town[(e.seed * 97 | 0) % town.length])); H.setColorAt(n, col.set(e.kind === 'steward' ? '#ffffff' : '#d9a06b')); n++; }
+    B.count = H.count = n; for (const x of [B, H]) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
+  };
+  return F;
+}

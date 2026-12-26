@@ -111,8 +111,8 @@ export default function create(G) {
       return { push: V().set(seg.start.x - sx, seg.start.y - sy, seg.start.z - sz), normal: nrm.normalize(), mover };
     },
     levelEnd() { movers.clear(); },
-    step(dt) { P.sync(dt); G.player?.carry?.(dt); },
-    frame() { P.sync(0); G.player?.carry?.(0); },            // so nobody is drawn one slice behind the platform they stand on
+    step(dt) { P.sync(dt); G.duo?.carry?.(dt); },
+    frame() { P.sync(0); G.duo?.carry?.(0); },            // so nobody is drawn one slice behind the platform they stand on
   };
   P.tune = TUNE; return P;
 }

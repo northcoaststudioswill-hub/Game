@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mine! Listen</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./src/ui/ui.css">
+<style>
+html,body{margin:0;min-height:100%;background:#ffc72e;color:var(--n);font:600 19px/1.45 Jose,sans-serif}
+main{max-width:900px;margin:0 auto;padding:4vh 22px 8vh}
+h1{font:400 clamp(64px,15vw,150px)/1.1 Shri,serif;margin:.1em 0 .15em;transform:rotate(-3deg);transform-origin:0 100%}
+h2{font:400 1.8em/1.1 Shri,serif;margin:1.5em 0 .5em}p{max-width:62ch;margin:.4em 0 .9em}
+button{font:inherit;color:inherit;border:0;border-radius:.6em;background:#fff6df;padding:.75em .9em .62em;cursor:pointer;text-align:left;box-shadow:0 .2em 0 rgba(23,51,107,.3)}
+button:active{transform:translateY(.15em);box-shadow:0 .05em 0 rgba(23,51,107,.3)}button:focus-visible{outline:3px solid var(--n);outline-offset:2px}
+button.on{background:var(--n);color:#fff6df}button.a.on{background:var(--a);color:#fff}button.b.on{background:var(--b);color:#fff}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8em}
+#beat{height:.6em;border-radius:.3em;background:rgba(23,51,107,.2);margin:1em 0;overflow:hidden}#beat i{display:block;height:100%;width:0;background:var(--n)}
+</style></head>
+<body><main><h1>Listen</h1><p>Every sound in the game is made in code. Headphones or a television help, a telephone does not.</p>
+<h2>The tune</h2><p>The band only plays along. The tune belongs to whoever is in the air: a trombone for pink, a clarinet for green. Start the band, then switch the two on and off.</p>
+<div class="g"><button id="band">Start the band</button><button class="a" id="fa">Pink is in the air</button><button class="b" id="fb">Green is in the air</button><button id="crowd">The square is on your side</button><button id="last">Last minute</button></div><div id="beat"><i></i></div>
+<h2>Ten sounds that matter</h2><div class="g" id="ten"></div></main>
+<script type="module">
+import TUNE from './src/audio/tune.js';
+const $ = s => document.querySelector(s), files = {}, BONE = [45, 50, 55, 60, 65], REED = [62, 67, 72, 77, 82];
+let ctx, band = null, t0 = 0, b0 = 0, rate = 1, next = 0, horns = 0; const on = [0, 0];
+async function bytes(n) {
+  const u = `assets/audio/${n}.mp3`, a = window.__ASSETS?.[u]; if (!a) return (await fetch(u)).arrayBuffer();
+  return Uint8Array.from(atob(a.slice(a.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer;
+}
+const get = async n => files[n] ??= await ctx.decodeAudioData(await bytes(n));
+const wake = async () => { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') await ctx.resume(); };
+async function play(n, at = 0, gain = .8, rt = 1) {
+  await wake(); const b = await get(n), s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = b; s.playbackRate.value = rt; g.gain.value = gain; s.connect(g); g.connect(ctx.destination); s.start(ctx.currentTime + at);
+}
+async function creak() {
+  await wake(); const b = await get('creak'), s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+  s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = 3.1; s.connect(g); g.connect(ctx.destination);
+  g.gain.setValueAtTime(.05, t); g.gain.linearRampToValueAtTime(.7, t + 1.5); g.gain.setTargetAtTime(0, t + 1.52, .01);
+  s.playbackRate.setValueAtTime(.7, t); s.playbackRate.linearRampToValueAtTime(1.85, t + 1.5); s.start(t, .1); s.stop(t + 1.7); play('throw', 1.5, 1, 1.05);
+}
+const TEN = [
+  ['The arm creaks. Let go!', creak], ['Caught each other', () => { play('catch', 0, .95); play('cheer_s', .08, .5); }],
+  ['Mine!', () => { play('loot', 0, .7); play('cloth', .06, .4); }], ['Ours: a piano', () => { play('ours', 0, .95); play('ta_da', .35, .55); play('cheer_l', .25, .7); }],
+  ['Off an awning', () => play('awning', 0, .8)], ['Into the harbour, and out', () => { play('splash', 0, .8); play('spit', .9, .8); }],
+  ['A steward in the way', () => { play('whistle', 0, .45); play('pin', .75, .8); play('laugh', 1, .5); }], ['A bad landing', () => { play('tumble', 0, .7); play('laugh', .6, .45); }],
+  ['Up there for a long time', () => play('oooh', 0, .6)], ['The photograph', () => { play('horn', 0, .6); play('flash', 2.2, .95); play('print', 3, .6); }],
+];
+$('#ten').append(...TEN.map(([t, f]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; }));
+const beatAt = t => b0 + (t - t0) * TUNE.bpm / 60 * rate, timeOf = b => t0 + (b - b0) * 60 / TUNE.bpm / rate;
+async function toggleBand() {
+  const B = $('#band'); await wake();
+  if (band) { band.forEach(x => x.s.stop()); band = null; B.textContent = 'Start the band'; B.classList.remove('on'); return; }
+  B.textContent = 'Stop the band'; B.classList.add('on');
+  const F = await Promise.all(['band_rhythm', 'band_drums', 'band_horns'].map(get)); await Promise.all([...BONE.map(m => get('bone' + m)), ...REED.map(m => get('reed' + m))]);
+  t0 = ctx.currentTime + .1; b0 = 0; next = 0;
+  band = F.map((b, i) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = .1 + TUNE.sec; s.playbackRate.value = rate; g.gain.value = i === 2 ? horns * .8 : i ? .8 : .95; s.connect(g); g.connect(ctx.destination); s.start(t0, .1); return { s, g }; });
+}
+$('#band').onclick = toggleBand;
+[['#fa', 0], ['#fb', 1]].forEach(([id, i]) => { $(id).onclick = e => { on[i] ^= 1; e.currentTarget.classList.toggle('on', !!on[i]); if (!band) toggleBand(); }; });
+$('#crowd').onclick = e => { horns ^= 1; e.currentTarget.classList.toggle('on', !!horns); if (band) band[2].g.gain.setTargetAtTime(horns * .8, ctx.currentTime, .3); else toggleBand(); };
+$('#last').onclick = e => {
+  const r = rate === 1 ? 2 ** (1 / 12) : 1; e.currentTarget.classList.toggle('on', r !== 1);
+  if (band) { const t = ctx.currentTime + .02; b0 = beatAt(t); t0 = t; band.forEach(x => x.s.playbackRate.setValueAtTime(r, t)); } rate = r;
+};
+function note(i, m, L, k, now) {
+  const set = i ? REED : BONE, q = m - (i ? 0 : 12), r = set.reduce((a, x) => Math.abs(x - q) < Math.abs(a - q) ? x : a), s = ctx.createBufferSource(), g = ctx.createGain(), t = Math.max(now, timeOf(k)), d = L * 60 / TUNE.bpm / rate * .9, v = i ? .34 : .42;
+  s.buffer = files[(i ? 'reed' : 'bone') + r]; s.playbackRate.value = 2 ** ((q - r) / 12) * rate;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.setValueAtTime(v, t + Math.max(.03, d - .05)); g.gain.linearRampToValueAtTime(0, t + d); s.connect(g); g.connect(ctx.destination); s.start(t); s.stop(t + d + .05);
+}
+setInterval(() => {
+  const bar = $('#beat i'); if (!band) { bar.style.width = 0; return; }
+  const now = ctx.currentTime, to = beatAt(now + .15), len = TUNE.bars * 4, from = next; next = to; bar.style.width = (Math.max(0, beatAt(now)) % len / len * 100) + '%';
+  for (const [b, m, L] of TUNE.mel) { const k = Math.ceil((from - b) / len) * len + b; if (k >= from && k < to) for (const i of [0, 1]) if (on[i]) note(i, m, L, k, now); }
+}, 40);
+</script></body></html>

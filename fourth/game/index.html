@@ -5,11 +5,35 @@
 <title>Mine!</title>
 <meta name="claude:search" content="Mine! is a couch co-op action platformer for two players on one screen, in the browser. On the Riviera in 1962 two people joined by one long rubber arm swing and throw each other over a sunny town, grabbing whatever they touch and wearing all of it, until a photograph at sunset. Two gamepads, or two players on one keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="./src/ui/ui.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#f6c945;overscroll-behavior:none}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#f6c945;overscroll-behavior:none}canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+/* first paint: one rubber arm that stretches as the game arrives and snaps back when it is ready. Transforms only, so it moves while the page is busy. (Echo) */
+#boot{position:fixed;inset:0;z-index:50;background:#ffc72e;color:#17336b;font:600 18px/1.4 'Century Gothic',Futura,sans-serif;transition:opacity .45s .12s;overflow:hidden}#boot.out{opacity:0;pointer-events:none}
+#boot .w{position:absolute;left:12vw;right:12vw;top:50%;height:0}#boot .l,#boot .r{position:absolute;left:0;top:0;width:100%;transition:transform .5s cubic-bezier(.3,1.4,.5,1);will-change:transform}
+#boot .bar{position:absolute;top:-9px;left:0;width:100%;height:18px;background:#ff1d7c;transform-origin:0 50%;transform:scaleX(.04);transition:transform .5s cubic-bezier(.3,1.4,.5,1)}#boot .bar.g{background:#00a844}
+#boot i{position:absolute;top:-34px;left:-34px;width:68px;height:68px;border-radius:50%;background:#ff1d7c;animation:bw .5s ease-in-out infinite alternate}#boot i.g{background:#00a844;width:40px;height:104px;top:-52px;left:-20px;border-radius:20px;animation-delay:-.25s}@keyframes bw{from{transform:rotate(-7deg) translateY(3px)}to{transform:rotate(7deg) translateY(-3px)}}
+#boot p{position:absolute;left:0;right:0;bottom:9vh;margin:0;text-align:center}#boot button{font:inherit;border:0;border-radius:.5em;background:#17336b;color:#fff6df;padding:.5em 1.2em;margin-top:.7em;cursor:pointer}@media (prefers-reduced-motion:reduce){#boot i{animation:none}}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh.js"}}</script>
 </head>
 <body>
+<div id="boot"><div class="w"><div class="bar"></div><div class="bar g"></div><div class="r"><i class="g"></i></div><i></i></div><p></p></div>
+<script>
+// Honest: 60% is code that has really arrived, the rest is the game's own boot:progress, and it only lets go when the first real frame has been drawn.
+(function () {
+  var el = document.getElementById('boot'), a = el.querySelector('.bar'), g = el.querySelector('.bar.g'), r = el.querySelector('.r'), t = el.querySelector('p'), best = 0, got = 0, step = 0, bytes = 0, files = 0, TOTAL = 2500000, FILES = 45, over = false;
+  // pink reaches half way, green carries on; the thin one is pushed along by the end of the arm
+  function put(v) { a.style.transform = 'scaleX(' + v / 2 + ')'; g.style.transform = 'translateX(' + 50 * v + '%) scaleX(' + v / 2 + ')'; r.style.transform = 'translateX(' + 100 * v + '%)'; }
+  function p(v) { if (over || v <= best) return; best = v; put(.08 + .92 * v); }
+  function mix() { p(.6 * got + .4 * step); }
+  function fail(m) { if (over) return; over = true; t.innerHTML = m + '<br><button>Try again</button>'; t.querySelector('button').onclick = function () { location.reload(); }; }
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (/\.(js|css)(\?|$)/.test(e.name)) { files++; bytes += e.decodedBodySize || 0; } }); got = Math.max(got, Math.min(1, bytes ? bytes / TOTAL : files / FILES)); mix(); }).observe({ type: 'resource', buffered: true }); } catch (e) { }
+  window.__boot = { step: function (v) { got = 1; step = Math.max(step, Math.min(.98, v)); mix(); }, fail: fail, done: function () { if (over) return; p(1); over = true; clearInterval(iv); setTimeout(function () { put(.04); }, 380); setTimeout(function () { el.className = 'out'; }, 560); setTimeout(function () { el.remove(); }, 1300); } };
+  put(.08);
+  var c = document.createElement('canvas'); if (!c.getContext('webgl2')) fail('Mine! needs WebGL 2, and this browser does not offer it.');
+  addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') fail('The download stopped before it was finished.'); }, true);
+  var iv = setInterval(function () { if (window.G && G.errors && G.errors.some(function (x) { return /^boot failed/.test(x); })) fail('Something went wrong while starting.'); }, 1000);
+})();
+</script>
+<link rel="stylesheet" href="./src/ui/ui.css">
 <canvas id="view"></canvas>
 <div id="ui"></div>
 <script type="module" src="./src/main.js"></script>
