@@ -430,7 +430,7 @@
     await beat(2.6, [['narr', 'He does not hurry. Each step rings under him as he takes it, very quietly, like the rim of a glass.']]); St.boots = false;
     // the faces, by candlelight, all turned the same way
     { const n = a.npcs.find(q => q.id === 'lissa'), ns = a.npcs.find(q => q.id === 'nessa'); onto(27, 1.6); const m = v3((n.pos.x + ns.pos.x) / 2, 1.28, (n.pos.z + ns.pos.z) / 2), d = v3(4 - m.x, 0, -m.z).normalize(), s2 = v3(d.z, 0, -d.x); S.cam.move(m.clone().addScaledVector(d, 2.5).addScaledVector(s2, 0.9).setY(1.12), m, m.clone().addScaledVector(d, 2.2).addScaledVector(s2, 0.45).setY(1.16), m, 6, 34); }
-    await beat(2.4, [['narr', 'Nobody in the square moves. Lissa has got hold of Nessa\'s sleeve.']]);
+    await beat(2.4, [['narr', 'Nobody in the square moves. The candle flames stand up perfectly straight.']]);
     // close, from under him, the crown of him against the sky, the cloak coming down the stair behind
     glare(0.2); onto(19, 1.5); withHim([-3.4, -0.35, 1.9], [-2.5, 0.75, 1.35], 1.35, 1.62, 5.5, 32, 0);
     await beat(3, [['narr', 'Tall and golden, crowned with morning, and the snow melts on every step he takes.']]);
