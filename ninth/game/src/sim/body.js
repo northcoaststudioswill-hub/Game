@@ -15,14 +15,16 @@ function hang(S, dt) {
   const dx = p.x - h.p.x, dy = p.y - h.p.y, dz = p.z - h.p.z, d = len(dx, dy, dz) || 1; if (d > h.L) { const x = dx / d, y = dy / d, z = dz / d, out = (v.x - h.v.x) * x + (v.y - h.v.y) * y + (v.z - h.v.z) * z; p.x = h.p.x + x * h.L; p.y = h.p.y + y * h.L; p.z = h.p.z + z * h.L; if (out > 0) { v.x -= out * x; v.y -= out * y; v.z -= out * z; } }
   const y = S.land.height(p.x, p.z) + .6; if (p.y < y) { p.y = y; v.y = Math.max(0, v.y); } b.ground = false; b.air += dt; b.slide = b.tumble = 0; h.T = 1; h.brake = 0; b.speed = len(v.x, v.y, v.z); if (Math.hypot(v.x, v.z) > 1.5) b.face = Math.atan2(v.x, v.z); S.sum = b.speed * b.speed / 2 + B.g * p.y; S.gain = 0;
 }
-const n = {}, len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+const n = {}, W = {}, m = {}, len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 export function step(S, dt) {
   if (S.last === 'carry' && S.her.planted) return hang(S, dt);
-  const b = S.body, h = S.her, p = b.p, v = b.v, w = S.wish, wl = Math.min(1, Math.hypot(w.x, w.z)); S.t += dt;
+  const b = S.body, h = S.her, p = b.p, v = b.v, w0 = S.wish, wl = Math.min(1, Math.hypot(w0.x, w0.z)); let w = w0; S.t += dt;
   const tight0 = h.T > 0; let legs = 0, lost = 0; const E0 = len(v.x, v.y, v.z) ** 2 / 2 + B.g * p.y;
   if (b.tumble > 0) b.tumble = Math.max(0, b.tumble - dt); const awake = b.tumble > 0 ? 0 : 1;
   if (b.ground) {
     S.land.normal(p.x, p.z, n); const sp = len(v.x, v.y, v.z), hs = Math.hypot(v.x, v.z), along = hs > .3 && wl > .05 ? (w.x * v.x + w.z * v.z) / hs : wl;
+    // with his nose at a rock, slower than walking: the stick runs him ROUND it, to where he is going already, or else to the side where it falls (Moss)
+    if (sp < 5 && wl > .05 && awake) { S.land.normal(p.x + w0.x * 1.2, p.z + w0.z * 1.2, m); if (n.y < m.y) { m.x = n.x; m.y = n.y; m.z = n.z; } const st = Math.max(0, Math.min(1, (.7 - m.y) / .12)) * Math.min(1, (5 - sp) / 2); if (st > 0) { const nh = Math.hypot(m.x, m.z), ux = -m.x / nh, uz = -m.z / nh, up = w0.x * ux + w0.z * uz; if (up > 0) { const h = S.land.height, tv = -v.x * uz + v.z * ux, sd = Math.abs(tv) > .8 ? Math.sign(tv) : h(p.x - uz * 3, p.z + ux * 3) < h(p.x + uz * 3, p.z - ux * 3) ? 1 : -1, k = up * st; w = W; w.x = w0.x - ux * k - uz * sd * k * .9; w.z = w0.z - uz * k + ux * sd * k * .9; } } }
     // legs: push along the ground towards the stick as long as she is slower than legs can be; downhill they reach a little further
     if (wl > .05 && awake) { let tx = w.x, tz = w.z, ty = -(n.x * tx + n.z * tz) / n.y; const tl = len(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl; const have = v.x * tx + v.y * ty + v.z * tz, want = B.run * wl, a = Math.max(0, Math.min(1, (want - have) / 3)) * B.legs + (ty > 0 && have < want ? B.g * ty * .8 : 0); v.x += tx * a * dt; v.y += ty * a * dt; v.z += tz * a * dt; }
     // turning on the soles: the way turns to the stick, the speed stays

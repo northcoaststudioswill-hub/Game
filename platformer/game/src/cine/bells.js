@@ -39,6 +39,8 @@ export function bellShot(p, G, free) {
 // THE CATHEDRAL'S BELL (combat/flood.js calls this): it has torn off, it has fallen, and what came up under it is as big as a house. We have seen him; now we see who is looking at him.
 // Tolly on the ledge, 1.5 s: eyes, wide; two hands come up and pull the bell down until only two boots are left; the boots tremble. seat = where he stands, foe = what he looks at
 export function fearShot(G, seat, foe) {
-  const P = G.player, y = Math.atan2(foe.x - seat.x, foe.z - seat.z), a = V(), T = () => G.chars.tolly;
-  return { frame(t, cam) { const g = G.physics.groundAt(P.pos.x, P.pos.y + 1, P.pos.z, 4); if (g) P.pos.y = g.point.y; P.clapper.state = 'home'; P.yaw = y; P.facing.set(Math.sin(y), 0, Math.cos(y)); const S = act.hide(t); if (T()) T().story = S; a.set(Math.sin(y - .38), 0, Math.cos(y - .38)); cam.position.copy(P.pos).addScaledVector(a, 2.6 - .25 * out(t / 1.4)); cam.position.y += .6; cam.lookAt(P.pos.x, P.pos.y + .95, P.pos.z); }, end() { if (T()) T().story = null; } };
+  const P = G.player, y = Math.atan2(foe.x - seat.x, foe.z - seat.z), a = V(), T = () => G.chars.tolly, sun = G.art.U?.skSun?.value;
+  // never into the sun: at high its shafts drown him. The nearest seat from which it stands aside, and he turns with it, so we still have his face
+  let off = -.38, bs = 9; if (sun && typeof sun.x === 'number') for (const o of [-.38, .38, -.7, .7, -1, 1, -1.25, 1.25]) { const f = -(Math.sin(y + o) * sun.x + Math.cos(y + o) * sun.z), v = Math.max(0, f - .15) * 2 + Math.abs(o) * .35; if (v < bs) { bs = v; off = o; } }
+  return { off, frame(t, cam) { const g = G.physics.groundAt(P.pos.x, P.pos.y + 1, P.pos.z, 4); if (g) P.pos.y = g.point.y; P.clapper.state = 'home'; const w = y + off - Math.sign(off) * .38; P.yaw = w; P.facing.set(Math.sin(w), 0, Math.cos(w)); const S = act.hide(t); if (T()) T().story = S; a.set(Math.sin(y + off), 0, Math.cos(y + off)); cam.position.copy(P.pos).addScaledVector(a, 2.6 - .25 * out(t / 1.4)); cam.position.y += .6; cam.lookAt(P.pos.x, P.pos.y + .95, P.pos.z); }, end() { if (T()) T().story = null; } };
 }

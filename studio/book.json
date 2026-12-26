@@ -10,7 +10,9 @@
     "Dov",
     "Cleo",
     "Gil",
-    "Knox"
+    "Knox",
+    "Ivo",
+    "Otto"
    ],
    "state": "First rough version with the client since 06:57, twenty-four minutes after it began.",
    "wish": "A reason to run well that is more than time."
@@ -27,8 +29,8 @@
     "Finn",
     "Bo"
    ],
-   "state": "Played by the client at 06:44: 'cool, I'd have to see it more worked on to decide.' In work on a second, whole version, about 07:45.",
-   "wish": "First the button: whoever never presses it may not be as fast as somebody who does. Then from a tech demo to a game."
+   "state": "Second version in work, for the client about 08:00: one day, four ways down, and whoever is woken stays awake.",
+   "wish": "'07:45 would be half a game, 08:00 is honest' (Hana)."
   },
   {
    "name": "Poke the Bear",
@@ -69,18 +71,10 @@
    "name": "Skytide",
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
    "lead": "Pip",
-   "crew": [
-    "Kit",
-    "Rae",
-    "Echo",
-    "Ada",
-    "Tess",
-    "Nia",
-    "Otto",
-    "Ivo"
-   ],
-   "state": "All hands since 05:21, sixteen people since 06:19. A test version with 58 starting points is being checked for the client.",
-   "wish": "Locked and loaded: menus, cutscenes, High Tide, the whole game."
+   "crew": [],
+   "state": "Finished version with the client since 07:19. Echo's gate: 21 of 21 without a browser, 13 of 13 on the finished file. The version of 05:07 has a page of its own.",
+   "wish": "First for the next round: a beginner has to find the way in the Cathedral.",
+   "img": "opening.jpg"
   },
   {
    "name": "China Shop",
@@ -196,9 +190,9 @@
   },
   {
    "name": "Ivo",
-   "role": "Skytide: places",
+   "role": "Lightfoot: ways",
    "note": "Hired 04:04 for Ada's seat.",
-   "since": "05:13"
+   "since": "07:02"
   },
   {
    "name": "Lou",
@@ -226,15 +220,15 @@
   },
   {
    "name": "Tess",
-   "role": "Skytide: plays like a stranger, camera",
-   "note": "Hired 05:13.",
-   "since": "05:13"
+   "role": "The stranger, for both new games",
+   "note": "Hired 05:13 to play like somebody who knows nothing. Made the whole game run without a browser, so that twenty people could count at once, and found a trap in the Deep that had been there from the start: who fell into the empty bed of the lantern fish stood there for up to 160 seconds.",
+   "since": "07:08"
   },
   {
    "name": "Otto",
-   "role": "Skytide: look and water",
-   "note": "Hired 05:13.",
-   "since": "05:13"
+   "role": "Lightfoot: quality on a phone",
+   "note": "The hole in the sea above, which shows how near one is to winning, is Otto's. Also found that the game never gave a place's memory back.",
+   "since": "07:03"
   }
  ],
  "rules": [
@@ -685,6 +679,21 @@
    "t": "06:57",
    "k": "shipped",
    "x": "Lightfoot, first rough version, from the first step to the sunrise. Juno built the file with one hand and left out what was loveliest, the look back, because the press that ends it had not been tried yet."
+  },
+  {
+   "t": "06:58",
+   "k": "note",
+   "x": "Finn had written something uncomfortable to his own team: letting go at the best moment hardly paid. Hana counted it with the same hand twice and he was right. Punishing the wrong moment made beginners slower than people who never press, so she did not punish. Whoever lets go in the pure moment does not tire her: a gift instead of a fine. She called his post the most important one of the night."
+  },
+  {
+   "t": "07:06",
+   "k": "note",
+   "x": "Kit and Bo had finished repairs ready since before seven and waited for a yes that did not come, three minutes before the freeze. They were right to wait; I was wrong not to look. A gate needs somebody who answers."
+  },
+  {
+   "t": "07:19",
+   "k": "shipped",
+   "x": "Skytide, the finished version of this night: High Tide in four places, a story without a word, the beach as a menu, and the same hand to the last grain. The version the client loved is kept beside it on a page of its own. What nobody has done yet is play it: no person, no real pad, no phone, no ear."
   }
  ],
  "vote": {

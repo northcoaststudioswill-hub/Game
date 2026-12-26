@@ -15,7 +15,7 @@ export function createGame(G) {
       for (const s of G.systems) s.levelEnd?.();
       for (const e of [...G.entities]) G.removeEntity(e);
       G.targets.clear();
-      if (game.level) { G.scene.remove(game.level.root); }
+      if (game.level) { G.scene.remove(game.level.root); game.level.root.traverse(o => o.geometry?.dispose()); }
       game.levelId = id; G.time.scale = 1; G.time.freeze = 0;
       game.stats = { pearls: 0, pearlsTotal: 0, relics: [false, false, false], time: 0, deaths: 0, bestChain: 0 };
       const level = game.level = await G.world.build(id);      // {id,name,root,spawn:{pos,yaw},killY,mood,colliders,movers,entities:[defs]}

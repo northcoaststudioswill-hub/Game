@@ -5,10 +5,10 @@ import { bellShot } from '../cine/bells.js';
 const V = () => new THREE.Vector3(), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const DOWN = new THREE.Vector3(0, -1, 0);
 export function createCinema(G) {
-  const pos = V(), look = V(), a = V(), b = V(), d = V(), seen = new Set(); let cin = null, pending = null, drift = 0;
+  const pos = V(), look = V(), a = V(), b = V(), d = V(), seen = new Set(); let cin = null, pending = null, drift = 0, glow0 = null;
   // a place introduces itself ONCE in a save, not once an evening. 'cine:again' brings it back (Juno)
   const been = id => seen.has(id) || !!G.save?.data?.arrived?.[id], came = id => { seen.add(id); if (G.save?.data) { (G.save.data.arrived ||= {})[id] = 1; G.save.write?.(); } };
-  G.events.on('level:unload', () => { leave(); cin = null; pending = null; });   // the bell shot moves Tolly: it must be over before the next level places them
+  G.events.on('level:unload', () => { leave(); soft(null); cin = null; pending = null; });   // the bell shot moves Tolly: it must be over before the next level places them
   G.events.on('level:start', ({ id }) => { cin = null; pending = (!G.TEST || G.params.has('intro')) && !been(id) ? id : null; });
   G.events.on('bell:great', ({ pos: p }) => finish(p));
   G.events.on('cine:again', ({ id }) => { id ? seen.delete(id) : seen.clear(); const s = G.save?.data; if (s) { if (id) delete s.arrived?.[id]; else delete s.arrived; } });   // the test version: show an arrival once more
@@ -34,7 +34,7 @@ export function createCinema(G) {
   }
   // the great bell: three strokes, three pictures (cine/bells.js, Kit). It is over as soon as the state is: nobody asks this file for a picture on the ride
   function finish(p) { const own = bellShot(p, G, free); cin = { ...own, get fov() { return own.fov; }, update(c, t) { own.update(c, t); pos.copy(own.pos); look.copy(own.look); }, over: own.end }; }
-  const leave = () => { if (cin?.kind !== 'finish') return; const c = cin; cin = null; c.over(); }; G.events.on('state', e => { if (!/cutscene|paused|clear/.test(e.state)) leave(); });
+  const leave = () => { if (cin?.kind !== 'finish') return; const c = cin; cin = null; soft(null); c.over(); }; G.events.on('state', e => { if (!/cutscene|paused|clear/.test(e.state)) leave(); });
   return {
     get kind() { return cin?.kind || null; }, get fov() { return cin?.fov ?? null; },
     // live = where the follow camera wants to be, liveLook = what it looks at. Returns true if it took the camera.
@@ -47,10 +47,12 @@ export function createCinema(G) {
       }
       if (pending && st === 'playing' && !G.chars.storyOn) { const id = pending; pending = null; intro(id); }
       if (!cin) return false; cin.t += real; if (cin.kind === 'intro') { const m = Math.hypot(G.input.move.x, G.input.move.y); if (m < .25) cin.calm = true; cin.push = m > .6 ? (cin.push || 0) + real : 0; /* a stranger pushes first: the stick ends it, too, if he means it; whoever still leans on it from the menu must hold it longer */ if ((cin.t > .15 && G.input.any) || (cin.t > .4 && cin.push > (cin.calm ? .22 : 1.1))) cin.t = 1e3; }
-      if (cin.t >= cin.dur || (cin.alive && !cin.alive()) || (cin.kind === 'intro' && G.game.state !== 'cutscene')) { const c = cin; cin = null; c.over?.(); return false; }
-      cin.update(cam, cin.t, live, liveLook); put(cam); return true;
+      if (cin.t >= cin.dur || (cin.alive && !cin.alive()) || (cin.kind === 'intro' && G.game.state !== 'cutscene')) { const c = cin; cin = null; soft(null); c.over?.(); return false; }
+      cin.update(cam, cin.t, live, liveLook); put(cam); soft(cin.kind === 'intro' ? 1 - .45 * (1 - ss((cin.t - cin.dur + .75) / .7)) : .5); return true;
     },
-    stop() { leave(); cin = null; pending = null; },
+    stop() { leave(); soft(null); cin = null; pending = null; },
   };
+  // Close to a face the brass fills the picture, and at high the glow ate the engraving off his bell: in our scenes the glow is half, and it comes back while the lens walks round him, so nobody sees it change
+  function soft(k) { const b = G.art?.post?.cu?.bloom; if (!b) return; if (k === null) { if (glow0 !== null) { b.value = glow0; glow0 = null; } return; } glow0 ??= b.value; b.value = glow0 * k; }
   function put(cam) { cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(look); }
 }

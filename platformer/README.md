@@ -24,6 +24,16 @@ or open `skytide.html`, the whole game in one offline file.
 
 Coral Mesas, Wreck Graveyard, Lantern Deep, Kelp Cathedral, The Grand Hermit, and The Peal, an endless climb that opens after the credits.
 
+**High Tide**, a second half: four of the five places once more with the sea in them. Every bell you ring lifts the sea; when you stop, it falls. You sail in your bell, throw and fly from it, old ships rise, and at the top the two seas meet. It opens from the main menu, from the card after a ride home, and straight after the credits.
+
+## The test version
+
+`skytide-test.html` is the same game with a list of 62 points to start from (View on an Xbox pad, Tab, or the Jump button). Build it with `node tools/build-single.mjs --jump`. It keeps a save of its own.
+
+## Not tested
+
+No person, no real Xbox pad, no real phone and no graphics card has played this version yet, and nobody has listened to it; everything was checked with programs, simulated hands and pictures. Known and open: the Cathedral is hard for a beginner on foot, a floor is missing at the galleon's lift in the Wrecks, and at High Tide in the Wrecks the boat can get stuck between two beams. The complete check is `node tools/gate.mjs`.
+
 ## Folders
 
 - `game/` the game. `game/src/main.js` boots it; `ARCHITECTURE.md` explains the parts.

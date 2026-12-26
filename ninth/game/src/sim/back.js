@@ -1,9 +1,10 @@
 // WHOEVER FALLS INTO THE SEA AT THE SIDE (Esme) does not begin again: he stands on the last crest he had behind him, and everybody he woke is there with him. Plain numbers.
 // He gains nothing by it: the crest always lies further UP the hill than the place where he went in. Only the last edge is the end.
-export const BACK = { wide: 105, away: 13 };       // so far from the middle of the mountain at most; so far from any stone at least
-export function lastCrest(x, z, height, stones = []) {
+export const BACK = { wide: 105, away: 13, level: .24 };       // so far from the middle of the mountain at most; so far from any stone at least; a step as level as this (m on 4 m) is as good as a crest
+export function lastCrest(x, z, height, stones = [], level = BACK.level) {
   const X = Math.max(-BACK.wide, Math.min(BACK.wide, x)); let best = null;
-  for (const k of [0, 14, -14, 28, -28]) { const u = X - Math.sign(X || 1) * Math.abs(k) + (Math.abs(X) < 30 ? k : 0); let y1 = height(u, z), y0 = height(u, z - 2); for (let q = z + 2; q < 0; q += 2) { const y = height(u, q); if (y1 > y0 && y1 >= y && q - 2 > z + 6) { const c = q - 2; if (!stones.some(s => Math.hypot(s.x - u, s.z - c) < BACK.away + s.r) && y1 > 4) { if (!best || c < best.z - 25) best = { x: u, z: c, y: y1 }; break; } } y0 = y1; y1 = y; } }
+  for (const k of [0, 14, -14, 28, -28]) { const u = X - Math.sign(X || 1) * Math.abs(k) + (Math.abs(X) < 30 ? k : 0); let y1 = height(u, z), y0 = height(u, z - 2); for (let q = z + 2; q < 0; q += 2) { const y = height(u, q); if ((y1 > y0 && y1 >= y || Math.abs(y - y0) < level) && q - 2 > z + 6) { const c = q - 2; if (!stones.some(s => Math.hypot(s.x - u, s.z - c) < BACK.away + s.r) && y1 > 4) { if (!best || c < best.z - 25) best = { x: u, z: c, y: y1 }; break; } } y0 = y1; y1 = y; } }
+  if ((!best || best.z - z > 110) && level < .7) { const soft = lastCrest(x, z, height, stones, level + .2); if (!best || soft.z < best.z) best = soft; }   /* no crest near by: a gentle place will do */
   return best || { x: 0, z: 0, y: height(0, 0) };
 }
 export function setBack(S, stones) {

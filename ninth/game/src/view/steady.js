@@ -1,0 +1,5 @@
+// STEADY (Hana): the hand needs an even picture more than a sharp one. When it stays too slow for a second and a half, a few dots less; never fewer than half of each side, never up again within a minute, never in a test.
+export default G => { const P = { scale: 1, ms: 16 }; let sum = 0, n = 0, calm = 0, base = 0; const set = () => { if (!G.renderer) return; G.renderer.setPixelRatio(base * P.scale); G.renderer.setSize(innerWidth, innerHeight, false); };
+  P.resize = () => { base = G.renderer?.getPixelRatio() || 1; if (P.scale < 1) set(); };   /* comes after ground.js, which has just chosen the ratio for this window */
+  P.frame = (dt, real) => { if (G.TEST && !G.params.has('steady') || G.state === 'paused' || document.hidden || real > .2) return; sum += real; n++; if (sum < 1.5) return; P.ms = sum / n * 1000; sum = n = 0; if (P.ms > 21.5 && P.scale > .5) { P.scale = Math.max(.5, P.scale * (P.ms > 32 ? .72 : .85)); calm = 0; set(); } else if (P.ms < 17.4 && P.scale < 1 && ++calm > 40) { calm = 0; P.scale = Math.min(1, P.scale / .85); set(); } };
+  return P; };

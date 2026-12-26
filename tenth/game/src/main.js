@@ -5,7 +5,7 @@ const q = new URLSearchParams(location.search), TEST = q.has('test'), L = new Ma
   events: { on(n, f) { (L.get(n) || L.set(n, []).get(n)).push(f); }, emit(n, d) { for (const f of L.get(n) || []) try { f(d); } catch (e) { console.error(e); } } } };
 addEventListener('error', e => G.errors.push(String(e.message))); addEventListener('unhandledrejection', e => G.errors.push(String(e.reason?.stack || e.reason))); const cerr = console.error; console.error = (...a) => { G.errors.push(a.map(x => x?.stack || String(x)).join(' ')); cerr(...a); };
 G.run = createFoot(height); G.run.reset(valley(20), 20, Math.atan2(valley(0) - valley(20), 20));
-const MODULES = ['input', 'ground', 'runner', 'fire', 'answer', 'beacon', 'lens', 'sound', 'ui'];
+const MODULES = ['input', 'ground', 'runner', 'fire', 'answer', 'beacon', 'look', 'lens', 'sound', 'ui'];
 async function boot() {
   const R = G.renderer = new THREE.WebGLRenderer({ canvas: G.canvas, antialias: G.quality !== 'low', powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio || 1, G.quality === 'low' ? 1 : G.quality === 'medium' ? 1.35 : 2)); R.outputColorSpace = THREE.LinearSRGBColorSpace;
   for (const k of MODULES) { try { const u = new URL('./' + k + '.js', import.meta.url), r = await fetch(u, { method: 'HEAD' }); if (!r.ok) continue; const s = await (await import(u)).default(G); if (!s) continue; s.name = k; G[k] = s; G.systems.push(s); } catch (e) { console.error(k, e); } }

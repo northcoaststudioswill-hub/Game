@@ -5,7 +5,7 @@ import { HUD } from './hud-css.js';
 export function createBeach(G, ui) {
   document.body.append(Object.assign(document.createElement('style'), { textContent: CSS + HUD }));
   const V = G.THREE.Vector3, UP = new V(0, 1, 0), Q = G.THREE.Quaternion, v = () => new V(), tp = v(), tl = v(), fp = v(), cp = v(), fw = v(), rt = v(), o = v(), d = v(), pv = v(), fq = new Q(), tq = new Q(), cq = new Q(), m4 = new G.THREE.Matrix4(), livep = v(), liveq = new Q();
-  let key = '', t = 1, T = .6, on = false, clock = 0, held = false, spot = null, intoId = null, yaw0 = null, hop = 9, credN = -1; const ease = k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wrap = a => { a %= 6.28319; return a > Math.PI ? a - 6.28319 : a < -Math.PI ? a + 6.28319 : a; };
+  let key = '', t = 1, T = .6, on = false, clock = 0, held = false, spot = null, intoId = null, yaw0 = null, hop = 9, credN = -1; let glow = null; const ease = k => k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), wrap = a => { a %= 6.28319; return a > Math.PI ? a - 6.28319 : a < -Math.PI ? a + 6.28319 : a; };
   const at = (out, r, u, f) => out.copy(o).addScaledVector(rt, r).addScaledVector(UP, u).addScaledVector(fw, f), rungs = () => G.chars.home.rungs?.() || [];
   // where a place hangs: its rope under the arch; the Peal has the open sky behind the arch
   function rope(id, out) { const r = rungs().find(r => r.id === id); if (r) return out.set(r.top.x, r.y, r.top.z); return at(out, 0, 19.4, 21); }
@@ -23,6 +23,8 @@ export function createBeach(G, ui) {
     if (s === 'title') { const c = word(), dy = c === 'tide' ? 1.5 : c === 'places' ? 1.9 : c === 'settings' ? -.15 : 0, zz = c === 'bells' ? .8 : c === 'settings' ? .35 : 0; if (tall) { at(tp, w, .7 + u, -7.2 + zz); at(tl, w * .4, .95 + dy * .45, 2); } else { at(tp, -2.5 * k + w, .62 + u, -5 + zz); at(tl, -1.55 * k + w * .6, 2.75 + dy, 3); } return 't-' + c; }
     const sit = { settings: 0, controls: .5, assists: -.4, ask: .9 }[s] || 0; const far = innerWidth < 1000 ? 1.75 : 1; at(tp, (1.45 * far + sit * .2) * k + w * .5, 1.0 + sit * .1, (tall ? 5.6 : 3.7) - Math.abs(sit)); at(tl, (1.3 * far + sit * .1) * k, tall ? -.35 : 1.05, 0); return 's-' + s;
   }
+  // so near to him the glow of HIGH eats his boots and the engraving: half of it while the title stands (Kit does the same in the arrivals)
+  function soft(v) { const b = G.art?.post?.cu?.bloom; if (!b) return; if (v) { if (glow === null || b.value !== glow * .5) glow = b.value; b.value = glow * .5; } else if (glow !== null) { if (b.value === glow * .5) b.value = glow; glow = null; } }
   // Tolly: which way he stands and where his eyes go
   function tolly(s, real) {
     const P = G.player, M = G.chars.tolly.menu ??= { look: [0, 0], happy: 0, up: 0, lift: 0 }, y = yaw0, c = s === 'title' ? word() : s; let want = y, up = 0, happy = 0, lx = 0, ly = 0;
@@ -35,7 +37,7 @@ export function createBeach(G, ui) {
     name(i) { if (i === credN) return; credN = i; const l = rungs().filter(r => r.done); hop = 0; if (l.length) G.chars.home.ring(l[i % l.length].id); G.art.pulse?.(G.player.pos, 3, .55); },
     frame(real) {
       const st = G.game.state, c = G.camera, s = ui.screen(), pause = st === 'paused'; clock += real; if (!pause) { livep.copy(c.position); liveq.copy(c.quaternion); }
-      const mine = !!s && (pause || (st === 'title' && !G.chars.storyOn && !(ui.busy() && !intoId))); if (!mine) { intoId = null; if (on) { on = false; key = ''; if (G.chars.tolly.menu) G.chars.tolly.menu = null; if (yaw0 !== null && st === 'title') G.player.yaw = yaw0; yaw0 = null; held = st === 'playing' && !G.cam.cinematic && !G.ride?.on; if (held) { t = 0; T = .42; fp.copy(cp); fq.copy(cq); } } if (held) { t += real / T; const k = ease(clamp(t)); c.position.lerpVectors(fp, livep, k); c.quaternion.slerpQuaternions(fq, liveq, k); c.updateMatrixWorld(); if (t >= 1) held = false; } return; }
+      const mine = !!s && (pause || (st === 'title' && !G.chars.storyOn && !(ui.busy() && !intoId))); soft(mine && !pause); if (!mine) { intoId = null; if (on) { on = false; key = ''; if (G.chars.tolly.menu) G.chars.tolly.menu = null; if (yaw0 !== null && st === 'title') G.player.yaw = yaw0; yaw0 = null; held = st === 'playing' && !G.cam.cinematic && !G.ride?.on; if (held) { t = 0; T = .42; fp.copy(cp); fq.copy(cq); } } if (held) { t += real / T; const k = ease(clamp(t)); c.position.lerpVectors(fp, livep, k); c.quaternion.slerpQuaternions(fq, liveq, k); c.updateMatrixWorld(); if (t >= 1) held = false; } return; }
       if (!on) { on = true; held = false; cp.copy(livep); cq.copy(liveq); if (pause) pauseSpot(); else yaw0 = G.game.level?.spawn.yaw ?? Math.PI; }
       if (!pause) { const y = yaw0 ?? (yaw0 = G.game.level?.spawn.yaw ?? Math.PI); o.copy(G.player.pos); fw.set(Math.sin(y), 0, Math.cos(y)); rt.crossVectors(fw, UP); }
       const n = station(s); if (n !== key) { const small = key && key[0] === n[0] && 'tl'.includes(n[0]); fp.copy(cp); fq.copy(cq); t = 0; T = !key && G.TEST ? .01 : small ? .46 : .64; key = n; } t += real / T;

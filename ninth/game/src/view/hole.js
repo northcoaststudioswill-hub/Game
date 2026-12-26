@@ -1,0 +1,7 @@
+// THE HOLE (Lou): whoever flies between the lens and the child is see-through just there, soft at the edge, and nowhere else. One must always see HIM (Hana #330). No blending, no sorting: pixels are left out in a fine pattern.
+// uHole: x, y of the child in pixels, z his distance from the lens in metres, w radius in pixels (0 = none). Reckoned right before drawing, with the lens of this very picture.
+import * as THREE from 'three';
+export const HOLE = { value: new THREE.Vector4() }, R = 1.9;       // metres round him
+export const cut = 'uniform vec4 uHole; void hole(float far){ if (uHole.w > 0. && far < uHole.z - .9) { float d = length(gl_FragCoord.xy - uHole.xy) / uHole.w, keep = smoothstep(.55, 1.25, d); if (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= keep) discard; } } ';
+const p = new THREE.Vector3(), size = new THREE.Vector2(); let seen = -1;
+export const reckon = G => (gl, scene, cam) => { if (gl.info.render.frame === seen) return; seen = gl.info.render.frame; const b = G.S?.body?.p, h = HOLE.value; if (!b || !cam.isPerspectiveCamera) { h.w = 0; return; } p.set(b.x, b.y + .8, b.z); const d = p.distanceTo(cam.position); p.project(cam); gl.getDrawingBufferSize(size); if (p.z > 1 || p.z < -1) { h.w = 0; return; } h.set((p.x * .5 + .5) * size.x, (p.y * .5 + .5) * size.y, d, Math.max(size.y * .035, R / (d * 2 * Math.tan(cam.fov * Math.PI / 360)) * size.y)); };
