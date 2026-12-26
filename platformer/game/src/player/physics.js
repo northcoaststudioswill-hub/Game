@@ -29,7 +29,7 @@ function bake(meshes, inv) {
 }
 
 export default function create(G) {
-  let stat = null, last = 1 / 90; const movers = new Set();
+  let stat = null, early = null, last = 1 / 90; const movers = new Set();
   const ray = new THREE.Ray(), lray = new THREE.Ray(), seg = new THREE.Line3(), lseg = new THREE.Line3(), box = new THREE.Box3(), tp = V(), cp = V(), d = V(), down = new THREE.Vector3(0, -1, 0), o = V(), tmp = V(), n0 = V(), e1 = V(), e2 = V(), sp = V(), sq = new THREE.Quaternion();
   const meshOf = (set, tri) => set.list[set.owner[set.index.getX(tri * 3)]];
 
@@ -49,7 +49,9 @@ export default function create(G) {
   const rigid = (obj, M) => { obj.updateWorldMatrix(true, false); obj.matrixWorld.decompose(sp, sq, tmp); return M.compose(sp, sq, ONE); };
   const P = {
     movers,
-    setStatic(meshes) { stat?.geo.dispose(); movers.clear(); stat = bake(meshes || [], null); P.triangles = stat ? stat.index.count / 3 : 0; },
+    // the ground of the next place, baked while this one still stands (world.prepare). Used only if it is the very same list (Moss)
+    prepare(meshes) { early = { meshes, set: bake(meshes || [], null) }; },
+    setStatic(meshes) { stat?.geo.dispose(); movers.clear(); stat = early && early.meshes === meshes ? early.set : bake(meshes || [], null); early = null; P.triangles = stat ? stat.index.count / 3 : 0; },
     addMover(m) {
       m.velocity ??= V(); m.cur = rigid(m.object, new THREE.Matrix4()); m.prev = m.cur.clone(); m.inv = m.cur.clone().invert(); m.delta = new THREE.Matrix4(); m.vd = new THREE.Matrix4(); m.vdt = 1 / 90; m.fs = false;
       m.set = bake(m.colliders?.length ? m.colliders : [m.object], m.inv); m.box = new THREE.Box3(); if (m.set) m.set.geo.computeBoundingSphere();

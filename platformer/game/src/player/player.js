@@ -44,7 +44,7 @@ export default function create(G) {
       airJumps = airThrows = 1; lockT = hurtT = 0; safe.length = 0; for (const n of ['jump', 'throw', 'slam']) if (G.input) G.input[n].buffer = 0; P.chain = 0; held = false; sure = 0; lastRung = null; set('air');
       const g = G.physics.raycast(ro.set(p.x, p.y + .6, p.z), DOWN, 1.4); if (g) { P.pos.y = g.point.y; P.grounded = true; P.groundNormal.copy(g.normal); set('idle'); }
     },
-    revive() { P.health = P.maxHealth; invuln = 1.2; hurtT = 0; set(P.grounded ? 'idle' : 'air'); },
+    revive() { P.bare = false; P.health = P.maxHealth; invuln = 1.2; hurtT = 0; set(P.grounded ? 'idle' : 'air'); },
     setCine(b) { cine = b; if (b) { P.vel.set(0, 0, 0); C.state = 'home'; set('cine'); } else set('air'); },
     setSwim(b) { if (swim === b) return; swim = b; airJumps = airThrows = 1; if (b) { leaveGround(); if (C.state !== 'home') C.state = 'back'; set('swim'); } else { sure = 1; set('air'); } },
     // called by physics after movers moved, before anything else happens this slice
@@ -275,7 +275,7 @@ export default function create(G) {
     if (lockT > 0) lockT -= dt;
     if (on && hurtT <= 0) { if ((aimT -= dt) <= 0) { aimT = 1 / 45; P.aimTarget = C.state === 'home' || C.state === 'back' ? findAim() : C.target; } if (P.aimTarget && (!P.aimTarget.active || (P.aimTarget === lastRung && lastRungT > 0 && C.state !== 'latched' && C.state !== 'fly'))) P.aimTarget = null; } else P.aimTarget = null;
     if (on && hurtT <= 0) {
-      if (I.throw.buffer > 0) {
+      if (I.throw.buffer > 0 && !P.bare) {   // bare: somebody has taken his bell (Esme's Hermit)
         if (C.state === 'hang') { I.throw.buffer = 0; zipToHang(); }
         else if ((C.state === 'home' || C.state === 'back') && P.state !== 'zip' && P.state !== 'slam' && throwCd <= 0 && (P.grounded || airThrows > 0)) { I.throw.buffer = 0; doThrow(); }
       }
@@ -291,7 +291,7 @@ export default function create(G) {
       else if (airJumps > 0 && P.state !== 'slam' && P.vel.y < T.airJumpV * .8 && !nearGround()) { I.jump.buffer = 0; jump('air'); }
     }
     if (held && !I.jump.down) held = false; if (!on) held = false;
-    if (on && hurtT <= 0 && I.slam.buffer > 0) {
+    if (on && hurtT <= 0 && I.slam.buffer > 0 && !P.bare) {
       if (!P.grounded && coyote <= 0 && P.state !== 'slam' && !(P.state === 'bounce' && P.stateTime < .12)) { I.slam.buffer = 0; slamStart(); }
       else if (P.grounded && P.state !== 'slide') { I.slam.buffer = 0; set('slide'); if (mag || P.speed > 3) { const s = Math.max(P.speed, T.slideH); a1.copy(mag ? wish : P.facing); P.vel.x = a1.x * s; P.vel.z = a1.z * s; faceDir(a1.x, a1.z); } G.events.emit('player:slide', {}); }
     }

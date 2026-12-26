@@ -198,7 +198,7 @@ export function material(name, opts) {
   const kind = KIND[name], o = opts || {}, base = { vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, flatShading: !!o.flatShading, color: o.color ?? '#ffffff' };
   // One shader for every painted material: the kind is a number, not a define, so the whole world needs a handful of programs.
   m = kind === 5 ? new THREE.MeshStandardMaterial({ ...base, metalness: .92, roughness: .3 }) : new THREE.MeshLambertMaterial(base);
-  m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; if (kind === 0 || kind === 1 || kind === 6 || kind === 7) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
+  m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; m.defines = { ...(m.defines || {}), SK_WORLD: 1 }; if (kind === 0 || kind === 1 || kind === 6 || kind === 7) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
   const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, skHang: { value: name === 'rope' || name === 'metal_rust' ? 1 : 0 }, skFade: { value: o.fade || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);

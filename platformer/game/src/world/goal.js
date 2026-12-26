@@ -27,7 +27,7 @@ export function createGoal(G) {
     frame(dt) {
       if (!bell) return; t += dt; st += dt; if (G.game.state === 'playing' && !G.ride?.on && !G.tide?.on && G.player.grounded) { wait += dt; if (wait > 11 && G.player.pos.distanceTo(here) < 30) { wait = 0; swarm(G.player.pos); } } const c = G.camera.position, dx = c.x - bell.x, dz = c.z - bell.z, d = Math.hypot(dx, dz), on = ['playing', 'paused', 'dead'].includes(G.game.state) && !G.ride?.on && !G.tide?.on && G.player.state !== 'swim';
       k += ((on ? 1 : 0) - k) * Math.min(1, dt * 2.5); const near = Math.min(1, Math.max(0, (d - 26) / 34)), a = k * near, w = Math.min(20, 6 + d * .07);
-      for (const [m, g] of [[A, .85], [B, .14]]) { m.visible = a > .01; m.position.set(bell.x, foot, bell.z); m.scale.set(w, bell.y - foot, 1); m.rotation.y = Math.atan2(dx, dz); const u = m.material.uniforms; u.a.value = a * g; u.t.value = t; u.h.value = bell.y - foot; }
+      for (const [m, g] of [[A, .85], [B, .2]]) { m.visible = a > .01; m.position.set(bell.x, foot, bell.z); m.scale.set(w, bell.y - foot, 1); m.rotation.y = Math.atan2(dx, dz); const u = m.material.uniforms; u.a.value = m === B && far + 1 < posts.length ? 0 : a * g; u.t.value = t; u.h.value = bell.y - foot; }
       S.visible = st < 2.4 && k > .1; if (S.visible) { pm.uniforms.t.value = st; pm.uniforms.px.value = (G.canvas?.height || 720) * G.camera.projectionMatrix.elements[5] * .5; }
     },
   };

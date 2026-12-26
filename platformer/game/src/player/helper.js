@@ -4,14 +4,15 @@
 //   events: help {step 'show' | 'take' | 'pop', gold, pos}
 import * as THREE from 'three';
 const DROP = 12, WAIT = .9, STAY = 14, REST = 9, FAILS = 4, R = 1.35, V = () => new THREE.Vector3();
-// LOST IS LOST AT ONCE (Juno #301, #338). climbs: {x, z, r, y0, y1}: a stair of single stones. Whoever falls more than four metres under the last stone he stood on is carried back onto it, half a second, costs nothing. A place may bring its own (level.climbs)
-const CLIMBS = { cathedral: [{ x: 0, z: -71, r: 16, y0: 9, y1: 63 }], wrecks: [{ x: 82, z: 0, r: 14, y0: 41, y1: 63 }] }, SLIP = 4, LAND = 4.4;
+// LOST IS LOST AT ONCE (Juno #301, #338). climbs: {x, z, r, y0, y1}: a stair of single stones. Whoever falls more than four metres under the last stone he stood on may be carried back onto it, half a second, costs nothing.
+//   Falling is the player's own, so (Leader #692) this one is mild: only from the SECOND slip off the same stone within a minute, and only when he was on his way UP: he had jumped, and steers to a place at least as high, or nowhere. Never after a slam, never when he walked off or steers down. Assists: 'Catch me when I fall'. A place may bring its own (level.climbs)
+const CLIMBS = { cathedral: [{ x: 0, z: -71, r: 16, y0: 9, y1: 63 }], wrecks: [{ x: 82, z: 0, r: 14, y0: 41, y1: 63 }] }, SLIP = 4, LAND = 4.4, LOSS = 10, MINUTE = 60;
 export function createHelp(G, fell) {
   const pos = V(), to = V(), a = V(), DOWN = new THREE.Vector3(0, -1, 0), H = { on: false, gold: false, riding: 0, fails: 0, levelStart, levelEnd: clear, step, frame, get pos() { return pos; } }; let low = 0, left = 0, rest = 0, yaw = 0, rung = false, grow = 0, mesh = null, t = 0, dt0 = 0;
   const off = () => !G.game.level || G.game.levelId === 'hermit' || G.game.levelId === 'peal' || G.tide?.on || G.peal?.active || G.combat?.boss?.awake;
   G.events.on('checkpoint', () => { rung = true; H.fails = 0; if (H.on && !H.riding) pop(); });
   G.events.on('player:respawn', () => { H.fails++; low = 0; if (H.on && !H.riding) pop(); });
-  function levelStart() { rung = false; H.fails = 0; clear(); } function clear() { has = false; back = wall = 0; H.on = false; H.riding = low = rest = grow = 0; if (mesh) mesh.visible = false; }
+  function levelStart() { rung = false; H.fails = 0; clear(); } function clear() { has = false; back = wall = same = 0; H.on = false; H.riding = low = rest = grow = 0; if (mesh) mesh.visible = false; }
   function pop() { H.on = false; rest = REST; G.fx?.burst?.('bubbles', pos, { n: 18 }); G.events.emit('help', { step: 'pop', gold: H.gold, pos }); }
   // the post after the last one, as the place was built; none if a fight lies on the way that is not won
   function next() {
@@ -24,19 +25,27 @@ export function createHelp(G, fell) {
   }
   function show(gold, goal, face) { if (!place()) return; to.copy(goal); yaw = face; H.gold = gold; H.on = true; left = STAY; grow = 0; G.fx?.burst?.('bubbles', pos, { n: 24 }); G.events.emit('help', { step: 'show', gold, pos }); }
   // ---- the stone he stood on last, and the fall that is one
-  const ledge = V(), from = V(), lastSlip = V(); let same = 0, has = false, look = 0, back = 0, wall = 0, tick = 0, slam = 0; H.slips = 0;
+  const ledge = V(), from = V(), lastSlip = V(); let same = 0, sameT = -99, caught = -99, jumped = false, counted = false, rise = 0, has = false, look = 0, back = 0, wall = 0, tick = 0, slam = 0; H.slips = 0;
   const inClimb = p => (G.game.level.climbs || CLIMBS[G.game.levelId] || []).some(c => p.y > c.y0 - SLIP - 8 && p.y < c.y1 + 6 && Math.hypot(p.x - c.x, p.z - c.z) < c.r);
   function slip(dt) {
-    const P = G.player, q = P.pos; if (P.state === 'slam') slam = .8; else slam = Math.max(0, slam - dt);
+    const P = G.player, q = P.pos; if (P.state === 'slam') { slam = .8; counted = true; } else slam = Math.max(0, slam - dt);
     if (back > 0) { back += dt; const k = Math.min(1, back / .5), e = k * k * (3 - 2 * k); q.lerpVectors(from, ledge, e); q.y += Math.sin(k * Math.PI) * 1.1 + .25 * (1 - k); pos.set(q.x, q.y + .9, q.z); if (k >= 1) { back = 0; H.on = false; const hp = P.health; P.setCine(false); P.teleport(ledge, look); P.health = hp; G.events.emit('help', { step: 'pop', slip: true, gold: false, pos }); if (same >= FAILS) { /* four times from the same stone: the golden one stands beside him at once */ const n = next(); same = 0; if (n) { rest = 0; show(true, n.pos, n.yaw); if (H.on) left = 6; } } G.fx?.burst?.('bubbles', pos, { n: 14 }); } return true; }
-    if (P.grounded) { wall = 0; if (P.groundMover || P.state === 'hurt' || P.groundNormal.y < .75) return false; if ((tick -= dt) > 0) return false; tick = .08; for (let i = 0; i < 4; i++) { const g = G.physics.raycast(a.set(q.x + Math.cos(i * 1.571) * .3, q.y + .6, q.z + Math.sin(i * 1.571) * .3), DOWN, 1.1); if (!g || g.mover || g.mesh?.userData.hazard) return false; } ledge.copy(q); look = P.speed > 2 ? P.yaw : G.cam?.yaw ?? P.yaw; has = true; return false; }
+    if (P.grounded) { wall = 0; jumped = counted = false; if (P.groundMover || P.state === 'hurt' || P.groundNormal.y < .75) return false; if ((tick -= dt) > 0) return false; tick = .08; for (let i = 0; i < 4; i++) { const g = G.physics.raycast(a.set(q.x + Math.cos(i * 1.571) * .3, q.y + .6, q.z + Math.sin(i * 1.571) * .3), DOWN, 1.1); if (!g || g.mover || g.mesh?.userData.hazard) return false; } ledge.copy(q); look = P.speed > 2 ? P.yaw : G.cam?.yaw ?? P.yaw; has = true; return false; }
     if (!has || slam > 0 || ['zip', 'swim', 'cine', 'dead', 'hurt', 'slam'].includes(P.state) || G.game.state !== 'playing' || (G.combat?.flood?.on && ledge.y < G.combat.flood.y + 1)) return false;   /* never back onto a stone the sea already has (Ivo) */ const down = ledge.y - q.y;
-    if (P.vel.y < -4 && down > (P.aimTarget ? SLIP * 2 : SLIP) && inClimb(ledge) && !(G.combat?.fight && G.combat.fight.pos.distanceTo(ledge) < G.combat.fight.radius)) { const g = G.physics.groundAt(q.x, q.y + .5, q.z, 40); if (g && g.point.y > ledge.y - LAND) return false; back = 1e-4; H.slips++; same = lastSlip.distanceTo(ledge) < 3 ? same + 1 : 1; lastSlip.copy(ledge); from.copy(q); H.gold = false; H.on = true; left = 9; grow = .3; pos.copy(q); P.setCine(true); G.events.emit('help', { step: 'take', slip: true, gold: false, pos }); return true; }
+    if (P.vel.y > 3 || P.state === 'zip' || P.state === 'ring') jumped = true;
+    if (!counted && P.vel.y < -4 && down > (P.aimTarget ? SLIP * 2 : SLIP) && inClimb(ledge) && !(G.combat?.fight && G.combat.fight.pos.distanceTo(ledge) < G.combat.fight.radius)) {
+      const g = G.physics.groundAt(q.x, q.y + .5, q.z, 40); if (g && g.point.y > ledge.y - LAND) return false; counted = true; if (!jumped || !upwards(q)) return false;
+      const now = G.time.t; same = lastSlip.distanceTo(ledge) < 3 && now - sameT < MINUTE ? same + 1 : 1; sameT = now; lastSlip.copy(ledge); H.slips++; G.events.emit('slip', { n: same, pos: ledge }); if (same < 2 || (g && g.point.y > ledge.y - LOSS) /* a fall of eight metres one climbs again oneself */ || now - caught < MINUTE * 2 /* and not again for two minutes, wherever it is */ || G.save.data.settings.assistCatch === false) return false;
+      caught = now; back = 1e-4; from.copy(q); H.gold = false; H.on = true; left = 9; grow = .3; pos.copy(q); P.setCine(true); G.events.emit('help', { step: 'take', slip: true, gold: false, pos }); return true;
+    }
     // on a wall that leads nowhere: nothing to stand on below or beside him, no gong in reach
-    if (down > 5 && fell && (P.state === 'wall' || P.vel.y < -2)) { if ((tick -= dt) > 0) return false; tick = .1; const lost = !P.aimTarget && !G.targets.near(q, 13).length && !stand(q); wall = lost ? wall + .1 : 0; if (wall >= .55) { wall = 0; fell(); return true; } } else if (P.vel.y > 0) wall = Math.max(0, wall - dt * .5); return false;
+    rise = P.vel.y > .5 ? .6 : Math.max(0, rise - dt);   /* whoever still jumps is not lost: never while he rises, nor just after (Juno). Only after two and a half seconds of it, and then on the way down */
+    if (down > 4.5 && fell) { if ((tick -= dt) > 0) return false; tick = .1; const lost = !P.aimTarget && !G.targets.near(q, 13).length && !stand(q); wall = lost ? wall + .1 : 0; if (wall >= .55 && P.vel.y < 0 && (rise <= 0 || wall > 2.5)) { wall = 0; fell(); return true; } } return false;
   }
+  // was he on his way up? No stick is a yes; a stick must point to something to stand on that lies no lower than the stone he came from
+  function upwards(q) { const m = G.input.move, y = G.cam?.yaw ?? Math.PI, s = Math.sin(y), c = Math.cos(y), x = s * m.y - c * m.x, z = c * m.y + s * m.x, l = Math.hypot(x, z); if (l < .25) return true; for (const turn of [0, .35, -.35, .7, -.7]) { const dx = (x * Math.cos(turn) - z * Math.sin(turn)) / l, dz = (x * Math.sin(turn) + z * Math.cos(turn)) / l; for (let d = 1.5; d < 15; d += 1.5) { const g = G.physics.groundAt(q.x + dx * d, ledge.y + 6, q.z + dz * d, 6.8); if (g && g.normal.y > .7 && Math.hypot(q.x + dx * d - ledge.x, q.z + dz * d - ledge.z) > 2.2) return true; } } return false; }
   // anything to stand on within a good jump: under him down to the bottom of the world, or beside him up to three metres higher
-  function stand(q) { const kill = G.game.level.killY; if (G.physics.groundAt(q.x, q.y + 1, q.z, q.y - kill + .5)) return true; for (const d of [3.5, 7]) for (let i = 0; i < 8; i++) { const g = G.physics.groundAt(q.x + Math.cos(i * .785) * d, q.y + 3, q.z + Math.sin(i * .785) * d, 14); if (g && g.normal.y > .7) return true; } return false; }
+  function stand(q) { const kill = G.game.level.killY; { const g = G.physics.groundAt(q.x, q.y + 1, q.z, q.y - kill + .5); if (g && g.normal.y > .65) return true; }   /* a steep wall that he slides down is nothing to stand on */ for (const d of [3.5, 7]) for (let i = 0; i < 8; i++) { const g = G.physics.groundAt(q.x + Math.cos(i * .785) * d, q.y + 3, q.z + Math.sin(i * .785) * d, 14); if (g && g.normal.y > .7) return true; } return false; }
   function step(dt) {
     if (G.game.level && !off() && !H.riding && slip(dt)) return true; if (back > 0) return true;
     if (off()) { if (H.on) clear(); return false; } const P = G.player, c = G.game.checkpoint;

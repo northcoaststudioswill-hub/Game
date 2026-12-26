@@ -89,17 +89,17 @@ void main() {
   float open_ = smoothstep(.10, .0, rock2) * smoothstep(9., 14., deep); vec3 abyss = mix(uDeep, vec3(.015, .16, .42), .75); float far = smoothstep(35., 260., dist);
   float shoal = exp(-deep * .42); vec3 c = mix(uDeep, uSea, thin * mix(1., .72, smoothstep(4., 13., deep))); c = mix(c, mix(abyss, uSea, .12 + thin * .45), open_ * (.35 + .50 * far) * smoothstep(.25, .75, cl.r * .6 + WIDE * .5 + far * .35)); c = mix(c, uSea * 1.12 + uBright * .16, shoal * .65);
   // light: the horizon mirrored, a net of light in the skin, the sun broken into sparks
-  vec3 rf = reflect(-v, n); rf.y = abs(rf.y); vec3 mir = skHaze(normalize(vec3(rf.x, rf.y * .55, rf.z))); mir = mix(mir, vec3(dot(mir, vec3(.3, .6, .1))) * vec3(.80, 1.08, 1.05), .62);   // a warm haze on green water would turn brown
+  vec3 rf = reflect(-v, n); rf.y = abs(rf.y); vec3 mir = skHaze(normalize(vec3(rf.x, rf.y * .55, rf.z))); mir = mix(mir, dot(mir, vec3(.3, .6, .1)) * mix(vec3(1.), min(uSea / max(dot(uSea, vec3(.3, .6, .1)), .04), vec3(2.2)), .42), .62);   // a warm haze on green water would turn brown
   c = mix(c, mix(mir, mix(vec3(.62, .86, .95), vec3(.22, .52, .95), smoothstep(.0, .5, rf.y)), smoothstep(.3, 1., skTide.z) * .85), clamp(fr * .58, 0., .62));
   float ca = NET * 4.; c += uBright * ca * ca * (.10 + .22 * shoal) * (.35 + .65 * near);
-  float sp = max(dot(rf, skSun), 0.); c += skSunCol * (pow(sp, 260.) * 4. + pow(sp, 34.) * min(ca * ca, 3.) * .34);
+  float sp = max(dot(rf, skSun), 0.); float gr = smoothstep(.66, .80, texture2D(skNoise, p * .029 + rip * .02 + uTime * vec2(.0016, .0011)).a); c += skSunCol * (pow(sp, 36.) * gr * 1.15 + pow(sp, 200.) * (.25 + min(ca * ca, 2.) * .35) + pow(sp, 12.) * .05);   // sparks, never one white patch
   // drawn lines on the skin, as on the wave that carried you down
   float ln = abs(texture2D(skNoise, vec2(p.x * .031 + p.y * .012, p.y * .045 - p.x * .01) + rip * .05 + uTime * vec2(.004, .007)).r - .5) * 2.; float line = smoothstep(.050, .010, ln) * (.22 + .5 * thin) * near * smoothstep(.44, .62, PATCH + w.x * .10);
   // foam: at rock and sand, breathing in and out, a second thin line further off; on the crest of a ring; round and behind the bell
   float g = FOAM, breathe = sin(uTime * 1.25 + cl.r * 9.) * .5 + .5;
   float edge = max(smoothstep(.03, .42, rock), smoothstep(.42, .0, deep) * in_ * (.45 + .4 * smoothstep(.02, .25, rock2))), off = smoothstep(.030, .0, abs(rock2 - .16 - .12 * breathe)) * smoothstep(.40, .55, g) * .8;
   float foam = smoothstep(.62, .74, g * .62 + edge * (.62 + .18 * breathe)) + off;
-  float lace = smoothstep(.925, .99, cr) * smoothstep(.38, .54, g) + smoothstep(.70, .95, cr) * smoothstep(.055, .012, abs(g - .47)) * .8; lace *= .25 + .75 * smoothstep(2., 6.5, distance(p, uBoat.xy)); foam = max(foam, lace);   // a thin hem on the crest, the wave itself is green glass with the light behind it
+  float lace = smoothstep(.985, 1.045, cr * .85 + g * .36) + smoothstep(.70, .95, cr) * smoothstep(.055, .012, abs(g - .47)) * .8; lace *= .25 + .75 * smoothstep(2., 6.5, distance(p, uBoat.xy)); foam = max(foam, lace);   // a thin hem on the crest, the wave itself is green glass with the light behind it
   float glass = smoothstep(.05, .75, cr) * (1. - foam); c = mix(c, mix(uSea * 1.25, vec3(.42, 1.0, .72), .42 + .45 * smoothstep(.3, 1., cr)), glass * .72); c += vec3(.75, 1., .55) * glass * pow(clamp(dot(-v, normalize(skSun * vec3(1., .4, 1.))) * .5 + .5, 0., 1.), 3.) * .34;
   vec2 b = p - uBoat.xy; float sv = length(uBoat.zw), bl = length(b); vec2 h = sv > .3 ? uBoat.zw / sv : vec2(0., 1.); float s = -dot(b, h), x = abs(dot(b, vec2(-h.y, h.x))), k = clamp(sv / 9., 0., 1.);
   float wake = (smoothstep(.44, .0, abs(x - .70 - s * .30) / (1. + s * .10)) + smoothstep(1.2, .2, x) * smoothstep(7., 1., s) * .8) * smoothstep(-.7, 1.1, s) * smoothstep(14., 2., s) * k * .92 + smoothstep(.55, .1, abs(bl - 1.15 - .12 * sin(uTime * 3.))) * .75;

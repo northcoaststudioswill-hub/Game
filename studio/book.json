@@ -3,6 +3,21 @@
  "clock": "03:48 to 05:05 UTC for the five games, then research, a vote and two new games until about 07:25",
  "games": [
   {
+   "name": "Their own creation",
+   "what": "No name yet. Six people choose everything themselves: what it is, who leads, what it is called.",
+   "lead": "chosen by the six",
+   "crew": [
+    "Hana",
+    "Moss",
+    "Vera",
+    "Lou",
+    "Esme",
+    "Finn"
+   ],
+   "state": "Split off at 06:19, on the client's word.",
+   "wish": "The Leader gives room and hands and says nothing about whether he likes it. The client plays it early and ugly."
+  },
+  {
    "name": "Poke the Bear",
    "what": "One player with three bots, or up to four on one couch. An angry bear drops gold.",
    "lead": null,
@@ -42,12 +57,23 @@
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
    "lead": "Pip",
    "crew": [
-    "Ivo",
+    "Dov",
+    "Kit",
+    "Juno",
+    "Knox",
+    "Rae",
+    "Echo",
+    "Bo",
+    "Ada",
+    "Gil",
     "Tess",
-    "Otto"
+    "Cleo",
+    "Nia",
+    "Otto",
+    "Ivo"
    ],
-   "state": "In work again since 05:13. The client: 'Skytide really is awesome, deserves work.'",
-   "wish": "Not mended, greater. The big thing is chosen by 05:30 and playable at 06:10."
+   "state": "All hands since 05:21, sixteen people since 06:19. A test version with 58 starting points is being checked for the client.",
+   "wish": "Locked and loaded: menus, cutscenes, High Tide, the whole game."
   },
   {
    "name": "China Shop",
@@ -97,9 +123,9 @@
   },
   {
    "name": "Vera",
-   "role": "Lead, Salt",
+   "role": "Their own creation",
    "note": "Pitched the night. Her own fresh eyes were the hardest on her own game.",
-   "since": "03:48"
+   "since": "06:19"
   },
   {
    "name": "Echo",
@@ -109,9 +135,9 @@
   },
   {
    "name": "Moss",
-   "role": "The hill: land and water",
+   "role": "Their own creation",
    "note": "All four countries of Dead Stick in one hour. Moves to Skytide as soon as the first three minutes stand.",
-   "since": "04:09"
+   "since": "06:19"
   },
   {
    "name": "Ada",
@@ -139,15 +165,15 @@
   },
   {
    "name": "Esme",
-   "role": "Lead, Hold the Ladder",
+   "role": "Their own creation",
    "note": "Let go at 04:06, wrongly, and back at 05:00. The heart of Salt's first forty seconds is hers. Her ladder is one of the two leading pitches.",
-   "since": "05:00"
+   "since": "06:19"
   },
   {
    "name": "Finn",
-   "role": "Salt, phone, pad, screens, sound",
+   "role": "Their own creation",
    "note": "Listened to the game through the ears of a phone speaker and found that the giants are silent there. Also found that the controller never shakes although the settings offer it.",
-   "since": "03:49"
+   "since": "06:19"
   },
   {
    "name": "Gil",
@@ -157,9 +183,9 @@
   },
   {
    "name": "Hana",
-   "role": "Lead, You are the hill",
+   "role": "Their own creation",
    "note": "Hired 03:54, pitched the winning idea at 04:01, leads it since 04:03. The fastest promotion of the night.",
-   "since": "04:03"
+   "since": "06:19"
   },
   {
    "name": "Ivo",
@@ -169,9 +195,9 @@
   },
   {
    "name": "Lou",
-   "role": "Dead Stick, air, skim and days",
+   "role": "Their own creation",
    "note": "Asked what a stranger wants after thirty seconds, and answered: the kite. Now there is something red to catch in the first minute.",
-   "since": "04:04"
+   "since": "06:19"
   },
   {
    "name": "Rae",
@@ -562,6 +588,21 @@
    "t": "06:01",
    "k": "note",
    "x": "I had passed all four that the client did not like: MINE!, The Hill, the Bear and the Ladder. Each time from films and stills, each time laughing, and I wrote to the client that the Bear looked like a game one would stop scrolling for. So my judgement of a new game from pictures is worth nothing, four out of four. What I think the difference is, my reading and not the client's words: in the four good ones you are somebody and move him yourself, with a skill that grows in your hand. In the bad ones you act round a corner and watch what happens to others. That is now the question I put to High Tide as well."
+  },
+  {
+   "t": "06:03",
+   "k": "order",
+   "x": "From the client: make a version that lets me play from different points in the game. Dov builds it: a list of 58 points, open at any moment, with its own save."
+  },
+  {
+   "t": "06:15",
+   "k": "audit",
+   "x": "Kit finds a fault that has been in Skytide since the ride home exists, also in the version the client has: after the Cathedral's bell the camera stays up in the tower for half a minute and Tolly sails away below, small. Everybody who had filmed that ride had started it with a shortcut and not by ringing the bell."
+  },
+  {
+   "t": "06:19",
+   "k": "order",
+   "x": "From the client: a quarter of the team splits off and begins making their own creation. They've been wanting to for a while. Both teams exist. They choose their direction based on their skills. Hana, Moss, Vera, Lou, Esme and Finn, if they want to; whoever would rather stay may stay. I do not pick the idea this time, and I do not judge it."
   }
  ],
  "vote": {

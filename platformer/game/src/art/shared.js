@@ -167,7 +167,12 @@ const FOG = `
 C.clipping_planes_fragment += `
 #if defined(USE_FOG) && !defined(SK_SOLID)
 if (skSee > .01) { vec3 sa = skHero + vec3(0., .85, 0.) - cameraPosition, sb = vSkW - cameraPosition; float sl = length(sa), st = dot(sb, sa) / (sl * sl);
-  if (st > .01 && st < 1. - 1.9 / sl && vSkW.y > skHero.y + .12) { float sr = length(sb - sa * st) / st, sw = 1.2 + 3.2 * (1. - smoothstep(.18, .62, st)) * smoothstep(.3, 1.2, vSkW.y - skHero.y), sk = skSee * smoothstep(sw + 1.1 + sw * .25, sw, sr) * mix(1.01, .93, smoothstep(.3, .7, st)) * smoothstep(.12, .5, vSkW.y - skHero.y); if (sk > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))))) discard; } }
+  #ifdef SK_WORLD
+  float sg = 1.0;
+  #else
+  float sg = 1.9;   // his own rope and clapper stay whole
+  #endif
+  if (st > .01 && st < 1. - sg / sl && vSkW.y > skHero.y + .12) { float sr = length(sb - sa * st) / st, sw = 1.2 + 3.2 * (1. - smoothstep(.18, .62, st)) * smoothstep(.3, 1.2, vSkW.y - skHero.y), sk = skSee * smoothstep(sw + 1.1 + sw * .25, sw, sr) * mix(1.01, .93, smoothstep(.3, .7, st)) * smoothstep(.12, .5, vSkW.y - skHero.y); if (sk > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))))) discard; } }
 #endif
 `;
 C.fog_fragment = FOG; C.tonemapping_fragment = FOG + C.tonemapping_fragment;

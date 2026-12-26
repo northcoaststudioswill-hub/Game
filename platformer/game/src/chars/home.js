@@ -18,7 +18,7 @@ export function makeHome(G) {
     const rope = [], rungs = ORDER.map((id, i) => ({ id, i, x: (i - 2) * 3.5, drop: [18.6, 20, 19, 20.4, 18.8][i], done: !!L[id]?.done })), up = r => { let best = null; for (let z = 111; z <= 121; z += 1) { a.set(r.x, S0.y + 3, z); const h = G.physics.raycast(a, UP, 26); if (h && h.point.y > 17 && (!best || Math.abs(z - 116) < Math.abs(best.z - 116))) best = h.point.clone(); } return best; };
     const got = rungs.filter(r => (r.top = up(r))); for (const r of got) { r.y = Math.min(r.top.y - .8, r.drop); rope.push(new THREE.CylinderGeometry(.07, .07, r.top.y - r.y + .4, 6).translate(r.top.x, (r.top.y + r.y) / 2 + .2, r.top.z)); if (!r.done) rope.push(new THREE.SphereGeometry(.17, 8, 6).translate(r.top.x, r.y, r.top.z)); }
     if (rope.length) { const m = new THREE.Mesh(join(rope), G.art.material('rope')); m.castShadow = true; root.add(m); kill.push(() => m.geometry.dispose()); }
-    bells = got.filter(r => r.done).map((r, k) => Object.assign(r, { k, a: 0, w: 0, next: 2 + k * 2.3 }));
+    rungsNow = got; bells = got.filter(r => r.done).map((r, k) => Object.assign(r, { k, a: 0, w: 0, next: 2 + k * 2.3 }));
     if (bells.length) { const model = G.chars.finishBell({ r: 1.25, level: 'mesas', headstock: false, lo: true }); const set = copies(model.object, bells.length); for (const im of set) { for (const r of bells) im.setColorAt(r.k, col.set(TINT[r.id])); root.add(im); sets.push(im); } bells.set = set; bells.mat = model.material; kill.push(() => model.dispose()); }
     // the ledge: two low curved shelves either side of the path, fifteen little cups
     const spots = [], slab = [], cup = []; for (let i = 0; i < 15; i++) { const s = i < 8 ? -1 : 1, k = i % 8, row = k < 4 ? 0 : 1, n = s < 0 ? 3 - k % 4 : k % 4, x = s * (2.5 + n * .92 + row * .2), z = 133.4 - row * 1.15 + n * .12, y = gy(x, 133.4 + n * .12) + row * .5; spots.push(V(x, y + .34, z)); const w = new THREE.CylinderGeometry(.56, .66, 1.3, 9).translate(x, y - .3, z); slab.push(w); cup.push(new THREE.TorusGeometry(.3, .055, 6, 16).rotateX(Math.PI / 2).translate(x, y + .36, z)); }
@@ -27,7 +27,7 @@ export function makeHome(G) {
     for (let c = 0; c < 3; c++) { const mine = ORDER.map((id, l) => L[id]?.relics?.[c] ? spots[l * 3 + c] : null).filter(Boolean); if (!mine.length) continue; const model = G.chars.relic({ index: c }), set = copies(model.object, mine.length); set.spots = mine; for (const im of set) { root.add(im); sets.push(im); } relics.push(set); kill.push(() => { relics.length = 0; model.dispose(); }); }
     zoo = { want: { crabs: !!L.mesas?.done, turtle: !!L.mesas?.done, manta: !!L.wrecks?.done, angler: !!L.deep?.done, fish: !!L.cathedral?.done, hermit: !!L.hermit?.done } };
   }
-  const relics = [];
+  let rungsNow = []; const relics = [];
   function join(l) { let n = 0; l = l.map(g => g.index ? g.toNonIndexed() : g); for (const g of l) n += g.attributes.position.count; const p = new Float32Array(n * 3), m = new Float32Array(n * 3); let i = 0; for (const g of l) { p.set(g.attributes.position.array, i); m.set(g.attributes.normal.array, i); i += g.attributes.position.array.length; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m, 3)); return g; }
   // ---- visitors, built the first time the title shows
   function visitors() {
@@ -38,7 +38,7 @@ export function makeHome(G) {
     if (w.hermit) { zoo.hermit = G.chars.hermit(); const o = zoo.hermit.object; o.position.set(-20, (G.physics.groundAt(-20, 40, 62, 60)?.point.y ?? 11) - .3, 62); o.rotation.y = .3; zooRoot.add(o); kill.push(() => zoo.hermit?.dispose()); }
   }
   return {
-    build, clear, state: () => ({ bells: bells.map(b => [b.id, b.top.x, b.y]), relics: relics.reduce((s, r) => s + r.spots.length, 0), zoo: zoo && Object.keys(zoo.want).filter(k => zoo.want[k]) }),
+    build, clear, rungs: () => root ? rungsNow : [], ring(id) { const r = bells.find(b => b.id === id); if (r) { r.w += 2.6; r.next = 8; } return !!r; }, state: () => ({ bells: bells.map(b => [b.id, b.top.x, b.y]), relics: relics.reduce((s, r) => s + r.spots.length, 0), zoo: zoo && Object.keys(zoo.want).filter(k => zoo.want[k]) }),
     frame(dt) {
       if (!root || dt <= 0) return; t += dt; const P = G.player.pos, near = P.z > 60;
       if (bells.length && near) { for (const r of bells) { r.next -= dt; if (r.next < 0) { r.next = 9 + Math.random() * 9; r.w += 1.5; r.glow = 1; } r.w += (-r.a * 9 - r.w * .5) * dt; r.a += r.w * dt; q.setFromEuler(e.set(r.a * .8, Math.sin(r.i * 2.1) * .4, Math.sin(t * .7 + r.i) * .03)); place(bells.set, r.k, m4.compose(a.set(r.top.x, r.y, r.top.z), q, one)); } bells.mat.emissiveIntensity = .6 + .15 * Math.sin(t * 2); }

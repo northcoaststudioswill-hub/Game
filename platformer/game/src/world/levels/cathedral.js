@@ -62,7 +62,7 @@ export default function (K, G) {
   K.boulder(-3, 4, FZ + 3.4, 4, { mat: 'stone', rough: .4 }); K.boulder(4, 4, FZ + 3, 3.4, { mat: 'stone', rough: .4 });                                        // the buried doors
   K.put('checkpoint', 3, 45, { face: Math.PI }); K.trail([[1, 43.5], [-3, 41]], 3); K.hop([-3, 4, 41], [-6, 6.3, 38], 1, 1.4); K.hop([-6, 6.3, 38], [-11.5, 9.2, 34], 2, 1.6); K.hop([-11.5, 9.2, 34], [-12, 12, 30], 1, 1.4); K.mesa(-6, 38, 3.1, 6.3, { base: 1, flare: .12, topMat: 'stone_trim', sideMat: 'stone', strata: .2 }); K.table(-11.5, 34, 3, 8.8, { mat: 'coral_b' }); block(-12, 11.2, FZ + 3.4, 9, 1.3, 4.6);
   for (const [x, y, z] of [[-6, 6.4, 38], [-11.5, 9.2, 34], [-13, 12, FZ + 3.2]]) K.pearl(x, y + 1, z);
-  K.gong(-4.4, 16.4, FZ + 6, { side: -2.8, base: 0 }); K.gong(3, 19.4, FZ + 6, { side: 2.8, base: 0 }); K.hop([-9, 13, FZ + 4], [-4.4, 16, FZ + 6], 2, 1); K.pearl(-1, 20.6, FZ + 6);
+  K.hop([.6, K.gy(.6, 46), 46], [2, 8.4, 40], 4, 1); K.gong(2.2, 9.5, 38.8, { side: 3.2 }); K.gong(-1.4, 13, 35.4, { side: -3.6 }); /* the way goes UP from the middle of the yard: two more bells, seen from the gate, into the two that lead to the rose window (Tess, Ivo) */ K.gong(-4.4, 16.4, FZ + 6, { side: -2.8, base: 0 }); K.gong(3, 19.4, FZ + 6, { side: 2.8, base: 0 }); K.hop([-9, 13, FZ + 4], [-4.4, 16, FZ + 6], 2, 1); K.pearl(-1, 20.6, FZ + 6);
   block(0, 19.6, FZ + 1.2, 9, 1.2, 3.4, { mat: 'stone_trim' }); K.pearl(0, 21.5, FZ + 1); K.pearl(0, 21.5, FZ - 3);
 
   // ---------- 3. The nave. The floor fell into the crypt; what hangs from the ribs is the road.

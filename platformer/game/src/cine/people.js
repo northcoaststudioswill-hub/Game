@@ -42,9 +42,9 @@ export function createPeople(G, root, height) {
       }); shine.color.setHex(0xfff0b8); send(t);
     },
     // the last scene: they come down with the sea, one after the other, and stand round him
-    home(t, up = 0) {
+    home(t, up = 0, away = null) {      // away: {index: [x, z, yaw, hop]} for those who have walked over to him
       FOLK.forEach((f, i) => {
-        const [x, z, yaw, k] = f.h, a = 2.4 + i * .34, d = seg(t, a, a + 2.6), y = (1 - d) * (1 - d) * (9 + i % 4 * 2), land = seg(t, a + 2.5, a + 2.75), g = height(x, z), joy = t > a + 2.8 ? Math.max(0, Math.sin((t - a) * (3.1 + (i % 3) * .4) + i)) * (f.k === 2 ? .3 : .13) : 0;
+        const w = away?.[i], [x, z, yaw, k] = w ? [w[0], w[1], w[2], f.h[3]] : f.h, a = 2.4 + i * .34, d = seg(t, a, a + 2.6), y = (1 - d) * (1 - d) * (9 + i % 4 * 2), land = seg(t, a + 2.5, a + 2.75), g = height(x, z), joy = t > a + 2.8 ? Math.max(0, Math.sin((t - a) * (3.1 + (i % 3) * .4) + i)) * (f.k === 2 ? .3 : .13) : 0;
         one(i, x + Math.sin(d * 3 + i) * (1 - d) * 1.6, g + y + joy, z + Math.cos(d * 2 + i) * (1 - d) * 1.4, yaw + (1 - d) * 2.4, (1 - d) * -.3 - up * .5, Math.sin(t * 1.6 + i) * .05 + (1 - d) * .25, t < a ? .001 : k, 1 - Math.sin(land * PI) * .2 + joy * .3);
       }); send(t);
     },

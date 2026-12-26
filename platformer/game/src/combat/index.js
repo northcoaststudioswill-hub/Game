@@ -67,7 +67,7 @@ export default function create(G) {
           G.events.emit('encounter:start', { id: def.id, pos });
         } else if (state === 'fight' && foes.length && foes.every(f => f.ctl.dead)) {
           if (wave < waves.length - 1) { if ((pause += dt) > .8) { pause = 0; wave++; send(); G.events.emit('encounter:wave', { id: def.id, wave, pos }); } return; }
-          /* the last one of a fight is a moment: everything stands for a breath, then the bell of the place answers */ G.hitstop(.2); G.cam?.kick?.(9); G.events.emit('encounter:last', { pos: foes.at(-1)?.ctl.pos.clone() || pos, slow: .2, n: foes.length });
+          /* the last one of a fight is a moment: everything stands for a breath, then the bell of the place answers */ G.hitstop(.1); G.events.emit('encounter:last', { pos: foes.at(-1)?.ctl.pos.clone() || pos, slow: .1, n: foes.length });
           state = 'clear'; G.events.emit('encounter:clear', { id: def.id, gate: def.gate, pos }); def.onClear?.();
           if (def.reward) G.spawn(def.reward);
         }

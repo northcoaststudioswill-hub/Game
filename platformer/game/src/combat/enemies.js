@@ -34,7 +34,7 @@ export function installEnemies(G, C) {
     const pos = object.position, vel = new THREE.Vector3(), aim = new THREE.Vector3(0, 0, 1), aimPt = new THREE.Vector3();
     const leash = def.leash ?? 9, respawn = def.respawn ?? K.respawn ?? 0, maxCracks = Math.max(1, Math.max(def.cracks ?? K.cracks, def.awake ? 2 : 1) - (def.ease || 0));
     const E = { type, maxCracks, state: "idle", time: 0, cracks: 0, dead: false, pos, vel, home, K, hasToken: false };
-    let yaw = def.yaw ?? 0, cool = .3, hop = 0, deadT = 0, open = 0, phase = home.x * 1.7 + home.z * .9, hitDone = false, bounceY = 0, bounceV = 0, wander = 0, flung = null, guard = 0, spoiled = false, angry = 0, spine = 0, stubborn = 0;
+    let yaw = def.yaw ?? 0, cool = .3, hop = 0, deadT = 0, open = 0, phase = home.x * 1.7 + home.z * .9, hitDone = false, bounceY = 0, bounceV = 0, wander = 0, flung = null, guard = 0, spoiled = false, angry = 0, spine = 0, stubborn = 0, healed = false;
     const target = { pos: new THREE.Vector3(), radius: K.radius, kind: 'enemy', active: true, bounce: 1, owner: E, onRing, onSlam };
 
     const go = s => { if (E.hasToken && s !== 'attack') { E.hasToken = false; C.tokens = Math.max(0, C.tokens - 1); } E.state = s; E.time = 0; hitDone = false; };
@@ -42,7 +42,7 @@ export function installEnemies(G, C) {
     const soft = type === 'drifter';   // stepping stones never bristle
     E.isOpen = isOpen; E.tellLeft = () => E.state === 'tell' ? K.tell - E.time : 0;
     E.reset = () => { if (E.dead && !respawn) return; revive(); };
-    function revive() { E.dead = false; E.cracks = 0; flung = null; pos.copy(home); vel.set(0, 0, 0); yaw = def.yaw ?? 0; object.rotation.set(0, yaw, 0); object.visible = true; target.active = true; cool = .8; guard = 0; angry = 0; go('idle'); place(); }
+    function revive() { E.dead = false; healed = false; E.cracks = 0; flung = null; pos.copy(home); vel.set(0, 0, 0); yaw = def.yaw ?? 0; object.rotation.set(0, yaw, 0); object.visible = true; target.active = true; cool = .8; guard = 0; angry = 0; go('idle'); place(); }
     function place() { target.pos.copy(pos); target.pos.y += K.hitY; }
 
     // ---- being hit ----
@@ -69,13 +69,14 @@ export function installEnemies(G, C) {
     }
     function perfect(info) {
       G.events.emit('enemy:hit', { type, pos: target.pos, perfect: true });
+      healed = false; if (!respawn && G.player.health > 0 && G.player.health < G.player.maxHealth) { healed = true; G.player.heal(1); G.events.emit('player:heal', { health: G.player.health, pos: target.pos.clone() }); }   // the heart comes with the hit, not with the bang
       C.feel('perfect', target.pos, { ctl: E, object, type, dir: info.dir });
       // away from Tolly, along the hit, but bend towards another enemy if one is roughly that way
       a.copy(info.dir && info.dir.lengthSq() > .01 ? info.dir : G.player.facing).setY(0); if (a.lengthSq() < .01) a.set(0, 0, 1); a.normalize();
       let best = null, score = .25;
       for (const o of C.enemies) { if (o === E || o.dead) continue; b.copy(o.target.pos).sub(pos); const L = b.length(); if (L > 18 || L < .5) continue; const s = b.divideScalar(L).dot(a) - L * .015; if (s > score) { score = s; best = o; } }
       flung = { t: 0, prey: best, spin: 14 };
-      if (best) vel.copy(best.target.pos).sub(target.pos).normalize().multiplyScalar(24); else vel.copy(a).multiplyScalar(19).setY(5);
+      if (best) vel.copy(best.target.pos).sub(target.pos).normalize().multiplyScalar(24); else vel.copy(a).multiplyScalar(15).setY(12)   /* an arc up before the sea, where one is looking (Cleo) */;
       target.active = false; go('fly');
     }
     function die(byPerfect) {
@@ -83,7 +84,7 @@ export function installEnemies(G, C) {
       E.dead = true; E.state = 'dead'; flung = null; object.visible = false; target.active = false; deadT = 0;
       G.events.emit('enemy:die', { type, pos: target.pos.clone(), perfect: byPerfect });
       // reading the wind-up pays: a PERFECT break gives back one hit of health
-      if (byPerfect && !respawn && G.player.health > 0 && G.player.health < G.player.maxHealth) { G.player.heal(1); G.events.emit('player:heal', { health: G.player.health, pos: target.pos.clone() }); }
+      if (byPerfect && !healed && !respawn && G.player.health > 0 && G.player.health < G.player.maxHealth) { G.player.heal(1); G.events.emit('player:heal', { health: G.player.health, pos: target.pos.clone() }); }
     }
     // the others nearby clench too, so hopping from shell to shell on one beat is no way round it
     function alarm() { for (const o of C.enemies) if (o !== E && !o.dead && o.pos.distanceToSquared(pos) < 100) o.scare(CLENCH); }
@@ -173,9 +174,9 @@ export function installEnemies(G, C) {
       if (prey && !prey.dead) { a.copy(prey.target.pos).sub(target.pos).normalize().multiplyScalar(24); vel.lerp(a, Math.min(1, dt * 12)); } else vel.y -= 16 * dt;
       a.copy(vel).normalize(); const w = G.physics.raycast(target.pos, a, vel.length() * dt + .3);
       pos.addScaledVector(vel, dt); place(); object.rotation.x += flung.spin * dt; object.rotation.z += flung.spin * .4 * dt;
-      if (flung.t > .03) for (const o of C.enemies) if (o !== E && !o.dead && o.state !== 'fly' && o.target.pos.distanceTo(target.pos) < K.radius + o.K.radius + .35) { G.events.emit('enemy:bowl', { pos: target.pos }); o.smash(); C.feel('break', target.pos); return die(true); }
+      if (flung.t > .03) for (const o of C.enemies) if (o !== E && !o.dead && o.state !== 'fly' && o.target.pos.distanceTo(target.pos) < K.radius + o.K.radius + .35) { G.events.emit('enemy:bowl', { pos: target.pos }); o.smash(); C.feel('break', target.pos, { ctl: E, object, type, dir: vel, by: 'throw' }); return die(true); }
       for (const h of C.flingHits || []) if (h(E, target.pos)) { C.feel('break', target.pos, { ctl: E, object, type, dir: vel, by: 'throw' }); return die(true); }
-      if (w || flung.t > 1.4) { C.feel('break', target.pos, { ctl: E, object, type, dir: vel, by: 'throw' }); die(true); }
+      if (w || flung.t > (prey ? 1.4 : .6)) {   /* without a neighbour to hit he bursts at the top of his arc, like a rocket: seen, and nobody waits */ C.feel('break', target.pos, { ctl: E, object, type, dir: vel, by: 'throw' }); die(true); }
     }
 
     function frame() {
@@ -184,7 +185,7 @@ export function installEnemies(G, C) {
       const s = E.state, k = s === 'tell' ? E.time / K.tell : s === 'attack' ? Math.min(1, E.time / K.attack) : s === 'recover' ? E.time / K.recover : s === 'stun' ? E.time / 1.7 : s === 'notice' ? E.time / .32 : undefined;
       const wantOpen = s === 'tell' ? (spoiled ? 0 : Math.min(1, E.time / .16)) : s === 'stun' ? 1 : type === 'puffer' && s === 'attack' ? 1 : type === 'snapper' && s === 'attack' ? 1 - k * .9 : 0;
       open += (wantOpen - open) * .5;
-      if (s !== 'fly') object.rotation.set(0, yaw, 0);
+      if (s !== 'fly') { const one = E.cracks > 0 && maxCracks - E.cracks === 1 && s !== 'attack'; object.rotation.set(0, yaw, one ? .17 + Math.sin(G.time.t * 7 + phase) * .07 : 0); }   // one more will do: he limps, and one sees it from ten metres
       model.set({ anim: s === 'fly' ? 'flung' : s === 'stun' ? 'stagger' : s, t: E.time, k: k ?? 0, open, crack: E.cracks, dir: aim, speed: s === 'move' ? 1 : s === 'attack' ? 1 : 0 });
     }
     const spines = new THREE.Mesh(spineGeo(), spineMat()); spines.visible = false; object.add(spines); spines.position.y = K.hitY;

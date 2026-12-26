@@ -44,10 +44,11 @@ export default function create(G) {
   });
   let hadLock = false;
   document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (hadLock && !on && playing()) lost = true; hadLock = on; });
-  let hush = false;                                          // the press that answered a menu is used up: 'Keep going' with Space must not jump (Ada)
+  let armed = false, hush = false;                                          // the press that answered a menu is used up: 'Keep going' with Space must not jump (Ada)
   const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape', 'Tab'];
-  G.events.on('state', ({ state }) => {
-    hush = true; for (const n of BTN) I[n].buffer = 0;
+  G.events.on('state', ({ state, from }) => {
+    if (/^(paused|title|clear|ending)$/.test(from)) hush = true;   // only after a menu: when a scene or a ride hands over, the very first press counts
+    if (from !== 'cutscene' || state !== 'playing') for (const n of BTN) I[n].buffer = 0;   // the press that ends a scene is obeyed: he jumps with it (Juno)
     if (state !== 'playing' && state !== 'dead' && state !== 'cutscene' && state !== 'ride' && document.pointerLockElement) { hadLock = false; document.exitPointerLock?.(); }
   });
 
@@ -67,6 +68,7 @@ export default function create(G) {
     if (Math.hypot(mx, my) > .3 || Math.hypot(lx, ly) > .3 || s.jump || s.throw || s.slam || s.pause) I.device = 'pad';   // a stick that only drifts, on the table, does not change the letters for somebody at the keys
     return s;
   }
+  let clockT = 0, touchWas = 0; const taps = [];
   const I = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: b(), throw: b(), slam: b(), pause: b(), device: matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb',
     touch: { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, throw: false, slam: false, pause: false },
@@ -97,7 +99,7 @@ export default function create(G) {
         lx += t.look.x * .0062 * sens; ly += t.look.y * .0045 * sens * inv; t.look.x = t.look.y = 0;
         B = { jump: any(keyOf('jump')) || g?.jump || t.jump, throw: any(keyOf('throw')) || mouse.l || mouse.tl || g?.throw || t.throw, slam: any(keyOf('slam')) || mouse.r || mouse.tr || g?.slam || t.slam, pause: any(KEYS.pause) || g?.pause || t.pause || lost };
       }
-      const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
+      const l = Math.hypot(mx, my); if (l < .3) armed = true; const push = armed && l > .6; if (push) armed = false; if (l > 1) { mx /= l; my /= l; }      // push: the moment a stick or a thumb is pushed, once; one still held from before does not count (Juno)
       I.move.x = mx; I.move.y = my; I.look.x = lx; I.look.y = ly; mouse.dx = mouse.dy = 0; lost = false;
       const frozen = G.time.freeze > 0;
       for (const n of BTN) {
@@ -105,8 +107,8 @@ export default function create(G) {
         if (!frozen) o.buffer = Math.max(0, o.buffer - dt); if (o.pressed) o.buffer = TUNE.buffer;
       }
       // skip: for scenes that tell something. Esc and Menu at once, every other button only if it is HELD (0.6 s, holding 0..1): whoever still hops when the ride ends must not lose the story by it (Ada)
-      const held = BTN.some(n => I[n].down) || touches > 0 || keys.has('Enter'); I.holding = held ? Math.min(1, I.holding + dt / .6) : 0; if (!held) fresh = true; I.skip = I.pause.pressed || (fresh && I.holding >= 1); if (I.skip) fresh = false;
-      hush = false; I.any = anyKey || BTN.some(n => I[n].pressed); anyKey = false;                 // any press at all: skips fly-bys
+      const held = BTN.some(n => I[n].down) || touches > 0 || keys.has('Enter'); I.holding = held ? Math.min(1, I.holding + dt / .6) : 0; if (!held) fresh = true; { const n = +(BTN.some(n => I[n].pressed) || touches > touchWas); touchWas = touches; clockT += dt; if (n) taps.push(clockT); while (taps.length && clockT - taps[0] > 1.5) taps.shift(); } I.skip = I.pause.pressed || (fresh && I.holding >= 1) || taps.length >= 3; if (I.skip) taps.length = 0;   /* three presses within 1.5 s say it, too: that is what an impatient thumb does (Bo, PIP's word #742) */  if (I.skip) fresh = false;
+      hush = false; I.any = anyKey || push || BTN.some(n => I[n].pressed); anyKey = false;                 // any press or push at all: ends a scene
       tapped.clear(); mouse.tl = mouse.tr = false;
     },
     endFrame() { for (const n of BTN) I[n].pressed = I[n].released = false; },

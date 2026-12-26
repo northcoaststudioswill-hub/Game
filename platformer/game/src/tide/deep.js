@@ -23,9 +23,9 @@ export default function create(G, level) {
   function stage(st) { const c = G.camera.getWorldDirection(eye), b = Math.atan2(c.x, c.z), P = G.player.pos; for (const d of [28, 33, 24]) for (const k of [0, .22, -.22, .42, -.42]) { const x = P.x + Math.sin(b + k) * d, z = P.z + Math.cos(b + k) * d; if (roomy(x, z, st.level) && roomy(x + 5, z, st.level) && roomy(x - 5, z, st.level) && clear(x, st.level + 4, z)) return { x, z }; } return null; }
   let spot = null, look = 0;
   // long before one sees it: at 15 and 35 seconds, and then now and again, it sighs in its sleep. Light under the sand, a column of bubbles, and the whole basin rises and falls once
-  let sigh = 15, sighs = 0, breath = 0, bub = 0; const lamp0 = new V(home.x, home.y + 2, home.z);
-  function dream(dt, st) { if (st.t > sigh) { sighs++; sigh = sighs === 1 ? 35 : st.t + 26; breath = 2.6; G.art.light(lamp0, 30, 3.2, warm, .8); G.events.emit('tidefish', { step: 'sigh', n: sighs, pos: lamp0.clone() }); G.cam?.shake?.(.12, .8); }
-    if (breath > 0) { const was = breath; breath -= dt; bub -= dt; if (bub <= 0) { bub = .16; G.fx.burst('bubbles', a.set(home.x + Math.sin(st.t * 9) * 4, Math.min(st.level - 1, home.y + 3 + (2.6 - breath) * 5), home.z + Math.cos(st.t * 7) * 6).clone(), { n: 12 }); } if (was > 1.2 && breath <= 1.2) api.ring = { x: home.x, z: home.z, a: 1.7 }; } }
+  let sigh = 15, sighs = 0, breath = 0, bub = 0; const lamp0 = new V(home.x, home.y + 2, home.z);   /* where one looks at that moment: in open water before the lens, if there is any */
+  function dream(dt, st) { if (st.t > sigh) { sighs++; sigh = sighs === 1 ? 35 : st.t + 26; breath = 2.6; const at = stage(st); lamp0.set(at ? at.x : home.x, st.level - 2.5, at ? at.z : home.z); G.art.light(lamp0.clone(), 17, 2.8, warm, .9); G.events.emit('tidefish', { step: 'sigh', n: sighs, pos: lamp0.clone() }); G.cam?.shake?.(.12, .8); }
+    if (breath > 0) { const was = breath; breath -= dt; bub -= dt; if (bub <= 0) { bub = .16; G.fx.burst('bubbles', a.set(lamp0.x + Math.sin(st.t * 9) * 3, st.level + .3, lamp0.z + Math.cos(st.t * 7) * 3).clone(), { n: 12 }); } if (was > 1.2 && breath <= 1.2) api.ring = { x: lamp0.x, z: lamp0.z, a: 1.7 }; } }
   function frame(dt, real, st) {
     api.ring = null; if (dt <= 0) return; t += dt; const P = G.player.pos;
     for (const l of lamps) if (!l.lit && st.level > l.y - .6) { l.lit = true; l.s.light(Infinity); G.fx.burst('bubbles', l.s.pos, { n: 10 }); G.events.emit('tidefish', { step: 'lamp', pos: l.s.pos }); }
