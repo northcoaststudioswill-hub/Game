@@ -12,7 +12,7 @@ export function createHelp(G, fell) {
   const off = () => !G.game.level || G.game.levelId === 'hermit' || G.game.levelId === 'peal' || G.tide?.on || G.peal?.active || G.combat?.boss?.awake;
   G.events.on('checkpoint', () => { rung = true; H.fails = 0; if (H.on && !H.riding) pop(); });
   G.events.on('player:respawn', () => { H.fails++; low = 0; if (H.on && !H.riding) pop(); });
-  function levelStart() { rung = false; H.fails = 0; clear(); } function clear() { has = false; back = wall = same = 0; H.on = false; H.riding = low = rest = grow = 0; if (mesh) mesh.visible = false; }
+  function levelStart() { rung = false; H.fails = 0; clear(); } function clear() { has = false; back = wall = same = 0; caught = -1e9; H.on = false; H.riding = low = rest = grow = 0; if (mesh) mesh.visible = false; }
   function pop() { H.on = false; rest = REST; G.fx?.burst?.('bubbles', pos, { n: 18 }); G.events.emit('help', { step: 'pop', gold: H.gold, pos }); }
   // the post after the last one, as the place was built; none if a fight lies on the way that is not won
   function next() {
@@ -25,7 +25,7 @@ export function createHelp(G, fell) {
   }
   function show(gold, goal, face) { if (!place()) return; to.copy(goal); yaw = face; H.gold = gold; H.on = true; left = STAY; grow = 0; G.fx?.burst?.('bubbles', pos, { n: 24 }); G.events.emit('help', { step: 'show', gold, pos }); }
   // ---- the stone he stood on last, and the fall that is one
-  const ledge = V(), from = V(), lastSlip = V(); let same = 0, sameT = -99, caught = -99, jumped = false, counted = false, rise = 0, has = false, look = 0, back = 0, wall = 0, tick = 0, slam = 0; H.slips = 0;
+  const ledge = V(), from = V(), lastSlip = V(); let same = 0, sameT = -1e9, caught = -1e9, jumped = false, counted = false, rise = 0, has = false, look = 0, back = 0, wall = 0, tick = 0, slam = 0; H.slips = 0;
   const inClimb = p => (G.game.level.climbs || CLIMBS[G.game.levelId] || []).some(c => p.y > c.y0 - SLIP - 8 && p.y < c.y1 + 6 && Math.hypot(p.x - c.x, p.z - c.z) < c.r);
   function slip(dt) {
     const P = G.player, q = P.pos; if (P.state === 'slam') { slam = .8; counted = true; } else slam = Math.max(0, slam - dt);

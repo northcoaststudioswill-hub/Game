@@ -10,6 +10,7 @@ await g.eval(god => { window.L = []; const t0 = G.time.t, say = (n, f) => G.even
     if (window.mode3 !== B.phase) { window.mode3 = B.phase; window.goalPost = null; }
     if (B.phase === 2) {
       if (B.crownLit && P.pos.y > 4) { to(B.crown.pos); if (P.aimTarget === B.crown && P.state !== 'zip') o.throw = Math.floor(t * 12) % 2 === 0; if (P.pos.y > 7.4 && P.grounded) o.jump = true; return o; }
+      if (B.mid?.active && P.pos.y < 6) { const m = B.mid.pos; to(m, flat(P.pos, m) > 4 ? 1 : .2); if (P.aimTarget === B.mid) o.throw = Math.floor(t * 12) % 2 === 0; else if (flat(P.pos, m) < 9) o.jump = t % .9 < .3; return o; }   // the light on the fallen pillar (Esme)
       if (B.post && B.state === 'crash') { const p = B.post.pos, outw = p.clone().sub(B.base).setY(0).normalize(), foot = p.clone().addScaledVector(outw, 4.2); if (B.post.lean < .8) { if (flat(P.pos, foot) > 1) to(flat(P.pos, B.base) < flat(p, B.base) ? P.pos.clone().add(V(-outw.z, 0, outw.x).multiplyScalar(6)).add(outw) : foot); return o; }
         if (P.pos.y < 2.4 && !window.go2) { if (flat(P.pos, foot) > 1.2) { const side = P.pos.clone().sub(p).dot(V(-outw.z, 0, outw.x)); to(P.pos.clone().sub(p).dot(outw) < 2.5 && Math.abs(side) < 3.5 ? P.pos.clone().add(V(-outw.z, 0, outw.x).multiplyScalar(side < 0 ? -4 : 4)).add(outw.clone().multiplyScalar(3)) : foot); return o; } window.go2 = 1; }
         to(B.base); o.jump = P.pos.y < 2.4 ? (P.grounded || P.vel.y > 0) : false; if (P.pos.y < .5 && flat(P.pos, foot) > 4) window.go2 = 0; return o; }

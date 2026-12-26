@@ -61,6 +61,9 @@ export default function (K, G) {
   for (const [x, y, z] of WESTWARD) { K.beam([x, y + 1.5, z], [x, SEA + 1, z], .1, .1, { mat: 'rope', collide: false }); K.beam([x - .2, y + 1.5, z + .5], [x + .2, y + 1.5, z - .5], .14, .14, { mat: 'wood_dark', collide: false }); K.gong(x, y, z, { mount: 'none', yaw: 1.2 }); }
   K.mesa(-33, -.5, 8, 15.5, { base: -50, strata: .9 }); K.put('checkpoint', -29.5, 4, { face: Math.PI });
 
+  // under the west island's edge towards the wall: a coral that catches, and a sponge that gives you back (13 falls in three runs there, Tess)
+  K.table(-17.5, -4.5, 4.4, 9.4, { base: -50, mat: 'coral_a' }); K.entity({ type: 'spring', pos: [-19.4, 9.42, -3.6], power: 29, r: 1.2 }); K.pearl(-20.5, 14, -3); K.pearl(-22, 18, -2.4);
+
   // ---------- 4. The shell lid: drop on it bell-first and the vent opens
   K.entity({ type: 'vent', pos: [-34, 15.5, -4.6], height: 25.5, radius: 1.7, capped: true, id: 'lid' }); for (let i = 0; i < 6; i++) K.pearl(-34, 17.5 + i * 3.6, -4.6);
   K.mesa(-34, -13.6, 4.8, 33.4, { base: -20, rz: 1.05, wob: .08 });   // landing shelf that reaches towards the vent

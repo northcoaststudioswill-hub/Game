@@ -2,10 +2,11 @@
 // Inside: a pendulum. Press throw as you pass the middle to swing wider (stick helps too). It widens slowly by itself, so nobody can get stuck.
 // Strike -> hit-stop -> total silence -> the ring leaves the bell across the whole seabed -> the sea comes home.
 import * as THREE from 'three';
+import { createLook } from '../cine/house.js';
 const GOLD = 0xffe7a0, a = new THREE.Vector3(), b = new THREE.Vector3(), clamp = THREE.MathUtils.clamp, ease = k => k * k * (3 - 2 * k);
 
 export function createFinale(G, base, rigParts, H) {
-  let state = 'fall', t = 0, th = .16, w = 0, glow = 0, sweet = 0, white = 0, passed = 0, lastSide = 1, pushes = 0, flood = false, done = false;
+  let state = 'fall', t = 0, th = .16, w = 0, glow = 0, sweet = 0, white = 0, passed = 0, lastSide = 1, pushes = 0, flood = false, done = false, look = null;
   const from = G.player.pos.clone(), pivot = base.clone().setY(base.y + 11.6), LEN = 6.4, WALL = .6, room = new THREE.Group(); room.position.copy(base); room.visible = false; G.scene.add(room);
   const prof = [[6.0, 0], [5.7, 1.1], [4.9, 2.6], [4.4, 5], [4.1, 7.4], [3.6, 9.6], [2.6, 11.2], [1.1, 12]].map(p => new THREE.Vector2(...p));
   const uni = { g: { value: 0 }, t: { value: 0 }, s: { value: 0 } };
@@ -29,7 +30,7 @@ export function createFinale(G, base, rigParts, H) {
     state = 'strike'; t = 0; white = 1; G.hitstop(.32); G.events.emit('boss:bell', {}); G.events.emit('silence', { time: 2.6 }); G.audio.duck?.(3); G.ui.prompt?.(null);
   }
   return {
-    get state() { return state; }, get swing() { return th; }, get pushes() { return pushes; },
+    get state() { return state; }, get swing() { return th; }, get pose() { return look?.pose; }, get look() { return look; }, get pushes() { return pushes; },
     step(dt) {
       t += dt; const P = G.player;
       if (state === 'fall') {                                          // drop through the crown
@@ -42,10 +43,10 @@ export function createFinale(G, base, rigParts, H) {
         if ((G.input.throw.pressed || G.input.jump.pressed) && passed <= 0) { passed = .45; const good = sweet > 0; w += Math.sign(w || 1) * (good ? .23 : .05); pushes += good; glow = good ? 1 : .25; G.events.emit('boss:swing', { good, n: pushes }); if (good) { G.hitstop(.03); G.cam?.shake?.(.15, .15); } }
         th += w * dt; bobPos(P.pos); if (Math.abs(th) >= WALL) strike(); if (t > 40) strike();
       } else if (state === 'strike') {                                 // silence. nothing moves but the light
-        uni.s.value = Math.min(1, t / 1.6); white = clamp(1 - t * .8, 0, 1) + clamp((t - 1.5) * 1.6, 0, 1); if (t > 2.2) { state = 'out'; t = 0; show(false); P.pos.copy(base).y += H - .1; G.audio.setMuffle?.(0); G.art.pulse?.(a.copy(base).setY(base.y + 6), 420, 3); G.fx.ringWave?.(a, 60, GOLD); G.cam?.shake?.(.6, 1.2); G.events.emit('boss:finale', { step: 'ring' }); }
+        uni.s.value = Math.min(1, t / 1.6); white = clamp(1 - t * .8, 0, 1) + clamp((t - 1.5) * 1.6, 0, 1); if (t > 2.2) { state = 'out'; t = 0; show(false); try { look = createLook(G, base, rigParts()); } catch (e) { console.warn('look', e); } /* cine/house.js: two without a house (Vera) */ P.pos.copy(base).y += H - .1; G.audio.setMuffle?.(0); G.art.pulse?.(a.copy(base).setY(base.y + 6), 420, 3); G.fx.ringWave?.(a, 60, GOLD); G.cam?.shake?.(.6, 1.2); G.events.emit('boss:finale', { step: 'ring' }); }
       } else if (state === 'out') {
         white = Math.max(0, 1 - t * .9); if (t > 1.4 && !flood && !G.ride?.has('hermit')) { /* with the last ride the sky falls when he has reached the bay, see ride.js */ flood = true; G.events.emit('ending', { pos: base }); }
-        if (t > (G.ride?.has('hermit') ? 4.6 : 9) && !done) { done = true; if (!G.ride?.start(base)) G.game.completeLevel(); }
+        look?.step(dt); if ((look ? look.done : t > (G.ride?.has('hermit') ? 4.6 : 9)) && !done) { done = true; if (!G.ride?.start(base)) G.game.completeLevel(); }
       }
     },
     frame(dt, real) {
@@ -54,9 +55,9 @@ export function createFinale(G, base, rigParts, H) {
         lamp.intensity = 30 + glow * 70; bobPos(b).y += .9 + .55; a.copy(pivot).sub(base); b.sub(base); rope.position.copy(a).lerp(b, .5); rope.scale.y = a.distanceTo(b); rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
         mark.position.set(0, 11.6 - LEN + .0, 0); mark.material.opacity = .25 + sweet * .75; mark.scale.setScalar(1 + (1 - sweet) * .35);
         C.position.set(base.x + Math.sin(th) * .5, base.y + 1.6, base.z + 5.0); C.lookAt(base.x + Math.sin(th) * 1.6, base.y + 5.6, base.z); C.rotateZ(-th * .12);
-      } else if (state === 'out' && !G.ride?.on) { const k = ease(Math.min(1, t / 9)), an = .5 + k * .5, d = 24 + k * 22; C.position.set(base.x + Math.sin(an) * d, base.y + 9 + k * 9, base.z + Math.cos(an) * d); C.lookAt(base.x, base.y + 9 + k * 6, base.z); }
+      } else if (state === 'out' && look && !look.done) look.frame(); else if (state === 'out' && !G.ride?.on) { const k = ease(Math.min(1, t / 9)), an = .5 + k * .5, d = 24 + k * 22; C.position.set(base.x + Math.sin(an) * d, base.y + 9 + k * 9, base.z + Math.cos(an) * d); C.lookAt(base.x, base.y + 9 + k * 6, base.z); }
       else if (state === 'fall') { C.lookAt(G.player.pos); }
     },
-    dispose() { G.scene.remove(room); veil.remove(); wall.geometry.dispose(); wallM.dispose(); G.audio.setMuffle?.(0); },
+    dispose() { look?.dispose(); G.scene.remove(room); veil.remove(); wall.geometry.dispose(); wallM.dispose(); G.audio.setMuffle?.(0); },
   };
 }

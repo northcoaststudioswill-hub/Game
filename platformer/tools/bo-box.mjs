@@ -1,8 +1,10 @@
+// Bo: where Tolly stands on the screen, every third picture of a route. NODE=1 W=390 H=844 BOXOUT=file.json node tools/bo-box.mjs <level>   (made from bot.mjs)
 // node tools/bot.mjs <level> [fromStep] [shotsPrefix]    Finishes a level through real inputs (G.input.override) using tools/routes/<level>.mjs.
 // Route steps: ['go',x,z,{r,air,y}] run there, jumping gaps and walls  ['ring',x,y,z] get to that target and ring it  ['slam',x,z]  ['slide',x,z]  ['wait',sec]  ['until',fnString]  ['swim',x,y,z]
 import { openGame } from './lib.mjs';
 const [level = 'mesas', from = '0', prefix] = process.argv.slice(2); const RM = await import(`./routes/${level}.mjs`), route = RM.default, start = +from;
-const g = await openGame({ level: level.split('-')[0], q: 'low' }); if (g.logs.length) console.log(g.logs.slice(0, 5));
+const g = await openGame({ level: level.split('-')[0], q: 'low', w: +(process.env.W || 1280), h: +(process.env.H || 720) });
+await g.eval(() => { const f = G.cam.frame, v = new G.THREE.Vector3(), D = globalThis.BOX = []; G.cam.frame = function (dt, real) { f.call(G.cam, dt, real); if (G.game.state !== 'playing' || G.cam.cinematic || dt <= 0) return; const P = G.player.pos, c = G.camera; c.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const y of [0, 1.55]) for (const s of [-.6, .6]) { v.set(s, 0, 0).applyQuaternion(c.quaternion).add(P); v.y += y; v.project(c); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } D.push([(x0 + 1) / 2, (1 - y1) / 2, (x1 + 1) / 2, (1 - y0) / 2]); }; }); if (g.logs.length) console.log(g.logs.slice(0, 5));
 const CL = +process.env.CLUMSY || 0;                          // CLUMSY=<seed>: plays like a first-timer (see makeClumsy)
 await g.eval(CL => {
   const B = window.B = { CL, deaths: [], hurts: [] }; G.events.on('player:death', e => B.deaths.push(e.pos.toArray().map(v => +v.toFixed(1)).join(',') + ' ' + e.reason)); G.events.on('player:hurt', () => B.hurts.push(G.player.pos.toArray().map(v => +v.toFixed(1)).join(','))); G.events.on('level:clear', () => B.clear = true); B.door = 0; B.enc = 0; G.events.on('encounter:clear', () => B.enc++); G.events.on('lamp:door', () => B.door++);
@@ -10,10 +12,10 @@ await g.eval(CL => {
   // Clumsy player: 250 ms late, steering off by up to 20 degrees, 15% of presses early, late or missing, stops now and then.
   let rs = CL * 7919 + 13; const rnd = () => ((rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296), gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5, H = { t: 0, ang: 0, prev: {}, ev: [], hold: {}, pf: 1, stop: 0, nextStop: 4, mv: [] };
   function clumsy(raw) {
-    const P = G.player, dt = 1 / 60; H.t += dt; H.ang += (-H.ang * .8 + gauss() * 42) * dt; H.ang = Math.max(-9, Math.min(9, H.ang + gauss() * .55));
-    if (H.t > H.nextStop && P.grounded) { H.stop = .3 + rnd() * .9; H.nextStop = H.t + 14 + rnd() * 14; } if (H.stop > 0) H.stop -= dt;
-    H.mv.push(raw.move); const m = H.mv.length > 8 ? H.mv.shift() : { x: 0, y: 0 }, a = H.ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), out = { move: H.stop > 0 ? { x: 0, y: 0 } : { x: m.x * c - m.y * s, y: m.x * s + m.y * c }, jump: false, throw: false, slam: false };
-    for (const b of ['jump', 'throw', 'slam']) { if (raw[b] && !H.prev[b] && H.t > (H.hold[b + 'lock'] || 0)) { let d = .13 + gauss() * .035; const r = rnd(); let miss = false; if (r < .02) miss = true; else if (r < .04) d -= .08 + rnd() * .08; else if (r < .06) d += .1 + rnd() * .2; H.hold[b + 'lock'] = H.t + .3; if (!miss) H.ev.push({ b, t: H.t + Math.max(.02, d), e: H.t + Math.max(.02, d) + (b === 'jump' ? .2 + rnd() * .2 : .09) }); } H.prev[b] = raw[b]; }
+    const P = G.player, dt = 1 / 60; H.t += dt; H.ang += (-H.ang * .8 + gauss() * 95) * dt; H.ang = Math.max(-20, Math.min(20, H.ang + gauss() * 1.2));
+    if (H.t > H.nextStop && P.grounded) { H.stop = .3 + rnd() * .9; H.nextStop = H.t + 5 + rnd() * 8; } if (H.stop > 0) H.stop -= dt;
+    H.mv.push(raw.move); const m = H.mv.length > 15 ? H.mv.shift() : { x: 0, y: 0 }, a = H.ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), out = { move: H.stop > 0 ? { x: 0, y: 0 } : { x: m.x * c - m.y * s, y: m.x * s + m.y * c }, jump: false, throw: false, slam: false };
+    for (const b of ['jump', 'throw', 'slam']) { if (raw[b] && !H.prev[b] && H.t > (H.hold[b + 'lock'] || 0)) { let d = .25 + gauss() * .06; const r = rnd(); let miss = false; if (r < .05) miss = true; else if (r < .1) d -= .15 + rnd() * .08; else if (r < .15) d += .12 + rnd() * .2; H.hold[b + 'lock'] = H.t + .3; if (!miss) H.ev.push({ b, t: H.t + Math.max(.02, d), e: H.t + Math.max(.02, d) + (b === 'jump' ? .2 + rnd() * .2 : .09) }); } H.prev[b] = raw[b]; }
     H.ev = H.ev.filter(e => e.e > H.t); for (const e of H.ev) if (H.t >= e.t) out[e.b] = true; return out;
   }
   B.step = (st, timeout) => { if (CL) { H.pf = .6 + rnd() * .6; if (st[0] === 'until' && !/clear/.test(st[1]) && rnd() < .15) return { why: 'ok', t: 0 }; }
@@ -70,4 +72,4 @@ for (let i = start; i < route.length; i++) {
   if (r.why !== 'ok') { console.log('STUCK at step', i); await g.shot(`Moss-stuck`); break; }
   if (i % 3 === 0 || process.env.V) console.log(i, JSON.stringify(route[i]), JSON.stringify(r)); if (prefix && (route[i].at(-1)?.shot || (process.env.SHOTS || '').split(',').includes(String(i)))) { await g.run(.05); await g.shot(`${prefix}-${i}`); }
 }
-await g.run(1); const s = await g.state(); console.log('RESULT', JSON.stringify({ clear: await g.eval(() => !!B.clear), simTime: +T.toFixed(1), retries: fails, deaths: await g.eval(() => B.deaths), hurts: await g.eval(() => B.hurts), stats: s.stats, game: s.game, errors: await g.eval(() => G.errors.slice(0, 4)) })); if (process.env.FILM) await (await import('./juno-film.mjs')).end(g); await g.close();
+await g.run(1); { const fs = await import('fs'); fs.writeFileSync(process.env.BOXOUT, JSON.stringify(await g.eval(() => BOX.filter((_, i) => i % 3 === 0).map(b => b.map(v => +v.toFixed(3)))))); } const s = await g.state(); console.log('RESULT', JSON.stringify({ clear: await g.eval(() => !!B.clear), simTime: +T.toFixed(1), retries: fails, deaths: await g.eval(() => B.deaths), hurts: await g.eval(() => B.hurts), stats: s.stats, game: s.game, errors: await g.eval(() => G.errors.slice(0, 4)) })); if (process.env.FILM) await (await import('./juno-film.mjs')).end(g); await g.close();

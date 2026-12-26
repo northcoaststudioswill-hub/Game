@@ -58,7 +58,7 @@ export function makeHermit(G) {
   const parts = claws.flatMap(c => [c.g, ...c.seg, c.joint]), sh = new THREE.Vector3(), el = new THREE.Vector3(), v = new THREE.Vector3(), q = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ');
   let clock = 0, last = '', up = 0, rock = { x: 0, v: 0 }, rockZ = { x: 0, v: 0 }, lidK = 1, lean = 0, first = true, flash = 0, lastCrack = 0, bob = { x: 0, v: 0 };
   return {
-    object, parts,
+    object, parts, eyeTop(out) { eyes[1].ball.getWorldPosition(out); out.y += .55; return out; },
     dispose() { G.scene.remove(...parts); for (const m of [skin, bronze, crust, mawM, ...claws.map(c => c.m)]) m.dispose(); },
     set(o) {
       const dt = G.time.dt || 0, t = clock += dt, A = o.anim, T = o.t || 0; if (first) { up = A === 'sleep' ? 0 : 1; }
@@ -69,7 +69,7 @@ export function makeHermit(G) {
       const sh2 = A === 'sweep' || A === 'wake' ? 1 : .25; legs.forEach((l, i) => { const w = Math.sin(t * 6 + i * PI); l.position.y = Math.max(0, w) * .22 * sh2 - pose.position.y * .9; l.rotation.y = w * .03 * sh2; });
       const op = o.open || 0; mawM.userData.u.uOpen.value = op; mawM.userData.u.uTime.value = t; maw.scale.set(1 + op * .35, 1 + op * .9, 1 + op * .3); jaws.forEach((j, i) => { const s = i ? 1 : -1, n = Math.sin(t * 7 + i * 2) * .06; j.rotation.set(-op * .3, s * op * .7 + n, s * (op * .75 + n)); });
       const dz = A === 'stagger' || A === 'reel' || A === 'open', lidT = A === 'sleep' ? 1 : A === 'open' ? .95 : dz ? .55 : A === 'spit' ? .1 : .32; lidK = damp(lidK, Math.sin(t * .9) > .985 ? 1 : lidT, 9, dt); object.updateWorldMatrix(true, false);
-      for (const e of eyes) { e.st.rotation.set(dz ? Math.sin(t * 5 + e.s) * .25 : Math.sin(t * 1.3 + e.s) * .04, 0, e.s * -.05 + (dz ? Math.cos(t * 5 + e.s) * .2 : 0)); e.st.scale.y = lerp(.35, 1, up); if (dz) e.ball.rotation.set(Math.sin(t * 9) * .5, Math.cos(t * 9 + e.s) * .6, 0); else if (o.look) { v.copy(o.look); v.y += .8; e.st.worldToLocal(v).sub(e.ball.position); e.ball.rotation.set(clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -.7, .9), clamp(Math.atan2(v.x, v.z), -.8, .8), 0, 'YXZ'); } e.lid.rotation.set(lerp(-1.0, .75, lidK), 0, e.s * (dz ? .2 : -.42)); }
+      const vain = o.vain || 0; for (const e of eyes) { e.st.rotation.set(dz ? Math.sin(t * 5 + e.s) * .25 : Math.sin(t * 1.3 + e.s) * .04, 0, e.s * -.05 + (dz ? Math.cos(t * 5 + e.s) * .2 : 0)); e.st.scale.y = lerp(.35, 1, up); if (dz) e.ball.rotation.set(Math.sin(t * 9) * .5, Math.cos(t * 9 + e.s) * .6, 0); else if (o.look) { v.copy(o.look); v.y += .8; e.st.worldToLocal(v).sub(e.ball.position); e.ball.rotation.set(clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -.7, .9), clamp(Math.atan2(v.x, v.z), -.8, .8), 0, 'YXZ'); } if (vain > 0 && e.s < 0) { e.ball.rotation.set(-.55 * vain, 1.1 * vain, 0, 'YXZ'); e.st.rotation.z = -.22 * vain; } else if (vain > 0) { e.ball.rotation.set(-1 * vain, 0, 0, 'YXZ'); }   /* the other eye turns to look at the hat, the one under it looks up */ e.lid.rotation.set(lerp(-1.0, .75, lidK * (1 - vain)), 0, e.s * (dz ? .2 : -.42)); }
       feelers.forEach((f, i) => { f.rotation.set(Math.sin(t * 1.9 + i) * .16 - op * .3, Math.sin(t * 1.3 + i * 2) * .2, 0); });
       bronze.userData.u.uCrack.value = o.crack || 0; if ((o.crack || 0) > lastCrack + .01) flash = 1; lastCrack = o.crack || 0; bronze.userData.u.uFlash.value = flash * .35; skin.userData.u.uFlash.value = flash * .5;
       // arms
