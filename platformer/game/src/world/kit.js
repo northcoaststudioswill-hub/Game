@@ -26,7 +26,7 @@ function noiseOf(noise) {
 }
 export function createKit(G, seed = 7) {
   const rand = rng(seed), n3 = noiseOf(new SimplexNoise({ random: rand }));
-  const root = new THREE.Group(), parts = [], colliders = [], movers = [], entities = [], cameraZones = [], pearls = [], updaters = [], obstacles = [];
+  const root = new THREE.Group(), parts = [], colliders = [], movers = [], entities = [], cameraZones = [], pearls = [], updaters = [], obstacles = [], ears = [];   // ears: what this place listens to. Put on when it STARTS and taken off when it ends (world/index.js), never while it is built: it may be built early, while another place still runs
   let M = null;                                             // local frame, see at()
   const ray = new THREE.Ray(), down = new THREE.Vector3(0, -1, 0);
 
@@ -221,5 +221,5 @@ export function createKit(G, seed = 7) {
       m.castShadow = p.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; Object.assign(m.userData, { surface: p.surface, hazard: p.hazard, bounce: p.bounce, oneWay: p.oneWay, mat: p.mat, camIgnore: p.oneWay }); root.add(m); if (p.collide) colliders.push(m);
     }
   }
-  return { util: { mergeGeometries: l => mergeGeometries(l.map(clean)) }, at, hull, hullParts, log, nest, mast, V, gong, chain, crumble, G, root, parts, colliders, movers, entities, cameraZones, pearls, updaters, obstacles, rafts, raft, rand, n3, add, y, gy, mesa, table, path, tube, arch, boulder, terrain, beam, planks, mover, entity, put, pearl, trail, hop, ringOf, prop, bake, radial, outlineOf, update: fn => updaters.push(fn), zone: z => cameraZones.push(z) };
+  return { util: { mergeGeometries: l => mergeGeometries(l.map(clean)) }, at, hull, hullParts, log, nest, mast, V, gong, chain, crumble, G, root, parts, colliders, movers, entities, cameraZones, pearls, updaters, obstacles, rafts, raft, rand, n3, add, y, gy, mesa, table, path, tube, arch, boulder, terrain, beam, planks, mover, entity, put, pearl, trail, hop, ringOf, prop, bake, radial, outlineOf, update: fn => updaters.push(fn), ears, on: (name, fn) => ears.push([name, fn]), zone: z => cameraZones.push(z) };
 }

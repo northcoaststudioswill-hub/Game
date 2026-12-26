@@ -83,7 +83,7 @@ export default function (K, G) {
   // the first turns slowly. The gong beside it is the winch of the second, which hangs up among the ribs until you ring.
   const iron = r => { const m = new THREE.Mesh(K.util.mergeGeometries([lamp(r), new THREE.CylinderGeometry(.1, .1, 22, 5).translate(0, 16, 0)]), G.art.material('metal_rust')); m.castShadow = true; return m; }, plate = r => [new THREE.CylinderGeometry(r, r * .82, .5, 22).translate(0, -.25, 0), 'stone_trim'];
   K.mover([plate(2.8)], (t, o) => { o.position.set(0, 13.6, 11); o.rotation.y = t * .35; }).object.add(iron(2.8));
-  { let rung = -1; const off = G.events.on('gong', e => { if (e.id === 'winch' && rung < 0) { rung = G.world.time; G.audio.sfx?.('crumble', { pos: K.V(0, 24, 0) }); } }), un = G.events.on('level:unload', () => { off(); un(); }); let hit = false;
+  { let rung = -1; K.on('gong', e => { if (e.id === 'winch' && rung < 0) { rung = G.world.time; G.audio.sfx?.('crumble', { pos: K.V(0, 24, 0) }); } }); let hit = false;
     K.mover([plate(2.8)], (t, o) => { const u = rung < 0 ? 0 : t - rung, fall = Math.max(0, u - .12), y = Math.max(13.9, 25 - 21 * fall * fall), land = Math.sqrt(11.1 / 21), b = Math.max(0, fall - land); if (fall > land && !hit) { hit = true; G.cam?.shake?.(.3, .3); G.audio.sfx?.('slam', { pos: o.position }); } o.position.set(0, y + (b > 0 ? Math.abs(Math.sin(b * 9)) * .5 * Math.exp(-b * 3) : 0), 0); o.rotation.z = b > 0 ? .1 * Math.sin(b * 5) * Math.exp(-b * 1.4) : 0; }).object.add(iron(2.8)); }
   K.gong(4.6, 16.6, 6.4, { mount: 'chain', sky: 37, id: 'winch' });
  for (const z of [11, 0]) { K.pearl(0, 15.4, z); K.pearl(-1.4, 15.2, z); K.pearl(1.4, 15.2, z); }
