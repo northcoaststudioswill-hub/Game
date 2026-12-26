@@ -7,7 +7,7 @@ import { take } from './input.js';
 import { sfx } from './sound.js';
 import * as paint from './paint.js';
 import * as S from './settle.js';
-import { statement } from './ledger.js';
+import { statement, headline } from './ledger.js';
 import { settleHistory, HOMES, OLD_CAIRNS } from './history.js';
 import { touchSave } from './save.js';
 import * as net from './net.js';
@@ -48,12 +48,13 @@ function comeBack(events = []) {
   before.debts = before.debts0;
   const { base, log } = S.settle(before, now, { statics: statics(before.x, before.y), events });
   G.save.base = base; G.save.debts = base.debts;
-  if (now - from > 10 * 60000 || log.length) G.report = { ...statement(log, { from, now, debts: base.debts }), left: base.structs.length, had: before.structs.length };
+  if (now - from > 10 * 60000 || log.length) G.report = { ...statement(log, { from, now, debts: base.debts }), left: base.structs.length, had: before.structs.length, headline: headline(log, { away: now - from, left: base.structs.length, had: before.structs.length, debts: base.debts }) };
   rebuild(); touchSave(); emit('report', G.report);
 }
 export function initBase() {
   G.report = null; settleHistory();
-  if (G.save.base) { before = structuredClone(G.save.base); before.debts0 = structuredClone(G.save.debts); comeBack(); } else rebuild();
+  if (G.save.base) { before = structuredClone(G.save.base); before.debts0 = structuredClone(G.save.debts); comeBack(); }
+  else { rebuild(); const away = Date.now() - G.save.lastSeen; if (away > 3600000 && G.save.played > 30) G.awayLine = headline([], { away, debts: G.save.debts }); }
   on('strangers', (events) => {
     if (!G.save.base) return;
     // Heard within a minute of arriving and nothing built since: replay the whole absence in true order.

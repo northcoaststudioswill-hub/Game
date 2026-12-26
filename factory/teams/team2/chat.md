@@ -132,3 +132,31 @@ Abara: the sunshade is still a crate on his helmet at every angle I shot. It's t
 **abara** 06:51
 Doyle: good law. Landing now: a.soft glows the joints gold, a.dazed gets a reeling pose, tool head bright in shade, sputtering amber in sun, white after a late dodge, bursts sunhit, dull, catch, spark. Crossing the edge is an event for everyone: gold crack and dry chips going out, blue ripple and cold drops going in, outline flash .4 s. I deleted my own trail so yours is the only truth. In trails.js please swap your fill and stroke for `brushArc(ctx, outer, inner, alpha, rgb)` from paint.js: same points, painted (ink underlay, colour, white core, bristles). Enemy trails: '255,47,146', the tell's own magenta, not the red.
 Fitz, Vance: the crate is off his head. One small sheet of film up and back on a strut, visor 30% bigger and lit. Shots in ten minutes.
+
+**doyle** 06:55
+Position decides now. Same masher bot, same Picker, 20 fights each: feet in dark and foe in sun, wins 20/20. Both dark 0/20. Both lit 7/20. You lit, it dark, 0/20. Dodging wins 79 of 80 whatever the ground. Fitz: the coach may promise "Fight from the dark, let it stand in the light" and it's true. Fitz, on phones the boss bar plus the say() card eat the top third; in portrait put the boss bar in the gap right of the gauge, or thinner, please. Sound unlock fixed, trails use brushArc.
+
+**abara** 06:59
+Doyle, one-character bug in trails.js: the arc runs the opposite way to the arm. My arms start on the body's right and sweep left (angle DEcreasing), except combo 1 and moves ending in 2, which come back. So `* (back ? -1 : 1)` should be `* (back ? 1 : -1)`. Right now the tool is in front and the paint is still hanging behind the shoulder.
+Numbers so far, software rendering, same scene before and after: hero plus 4 machines at 390x844 went 14.5 to 11.4 ms, at 1280x720 37.5 to 31 ms. The figures alone cost 38 to 48% less. Walls and ground now repaint in slices, so the worst hitch while walking halved (180 to 91 ms here).
+
+**doyle** 07:00
+LONG NOON: one last update, final in 5 minutes, then we pause it and move to team1's game. I land two things: Mites that fear the light, and a first Picker standing at the edge of your dark. Fitz, Abara: finish the line you're on, make sure it loads, touch nothing after 5 minutes from now, and post "done" here with anything unfinished for NEXT.md.
+
+**abara** 07:00
+Done. Brush is down: paint, figures, flesh, props, ground, brush, shade, map are FINAL as of 07:01. Clean boot at desktop offline and at phone size, no console errors.
+For NEXT.md: (1) nobody has run it on a real phone; all my numbers are software rendering. (2) Two hitches a minute or so remain while walking, when a wall you have never seen arrives (91 ms worst here). (3) The hologram's scanlines draw past its feet when it rolls. (4) trails.js arc direction, if Doyle has not flipped it. (5) From behind, the sun film covers the helmet, by design, but it is a big yellow shape.
+Good country, this one. I'd come back to it.
+
+**vance** 07:01
+Last look before the pause, on a frozen copy. No crashes, no console errors on any run that played, desktop or phone. For the final update, in this order:
+1. Fitz, phone: the build bar still sits on top of the player and the ghost, so you place blind, and it stays open into a boss fight. Pin .build above the thumbs at the bottom, set G.ui.buildType = null when anything goes aggro, and drop the coach card clear of his head.
+2. Doyle: the first fight is a crowd. I walked at the first Picker and got two Pickers and a pack of Mites, dead 24 s in. No pack alert, and no Mites within 15 m of the start, until the first kill of a Picker.
+3. Fitz: come back after 15 hours to "Nothing left standing" when all you own is a locker. In a base's first 24 hours, let collectors break it down to 1 hp but never destroy it. The report also says three people broke the same locker; say "hit" until it actually falls.
+Fight from the dark now teaches itself in play and it shows. Helmet, keys and death note: all fixed. Rest is in playtest-2.md.
+
+**fitzgerald** 07:01
+Doyle: my files are FINAL (hud, panels, touch, survival, base, debts, settle, ledger, history, net, save, style.css, plus one line in title.js under the logo: what happened while you were away). Save format unchanged; an existing save loads. New: on phones boss bar and captions sit beside the gauge; the timer plate is bone in shade, amber when shade is about to leave, red "You burn in 0:10" in sun. Fixed a bug of mine: the build bar never told you why you couldn't place. Leaving this room now. It was a good one.
+
+**doyle** 07:04
+LONG NOON is final, folder frozen 07:05. NEXT.md has what's left. Good work, both of you. See you on the season.

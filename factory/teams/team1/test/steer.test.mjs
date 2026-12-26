@@ -1,0 +1,8 @@
+// whitcomb. Bodies walk the whole map with nav.steer at bot speed. Counts who gets stuck and what it costs.
+import * as M from '../offseason/js/map.js'; import * as V from '../offseason/js/nav.js'; import { heightAt } from '../offseason/js/nav.js';
+for (const n of M.NODES) if (n.kind !== 'fibre') V.addSolid({ x: n.x, z: n.z, r: ({ trunk: .45, barrel: .48 }[n.kind] || 1) * n.scale });
+let clock = 0; const real = performance.now.bind(performance); performance.now = () => clock; let sd = 9; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+const goals = [...M.PLOTS, ...M.LOOT, ...M.NODES.filter((_, i) => i % 9 === 0), { x: 120, z: 95 }, M.SPAWN], bots = M.PLOTS.map((p, i) => ({ id: 'b' + i, x: p.x, z: p.z, r: .45, y: 0 })); let trips = 0, stuck = 0, t0 = real(), spike = 0;
+for (const b of bots) { b.g = goals[(R() * goals.length) | 0]; b.t = 0; }
+for (let f = 0; f < 30 * 60 * 12; f++) { clock += 33; const q0 = real(); for (const b of bots) { b.t++; const s = V.steer(b, b.g.x, b.g.z); b.x += s.x * 4.6 * .033; b.z += s.z * 4.6 * .033; V.collide(b, .45); const d = Math.hypot(b.x - b.g.x, b.z - b.g.z); if (d < 2.2) { trips++; b.g = goals[(R() * goals.length) | 0]; b.t = 0; } else if (b.t > 30 * 170) { stuck++; console.log('stuck at', b.x.toFixed(1), b.z.toFixed(1), 'going to', b.g.id || b.g.n, b.g.x, b.g.z, 'steer', s); b.g = goals[(R() * goals.length) | 0]; b.t = 0; } } if (f > 5) spike = Math.max(spike, real() - q0); }
+console.log(trips, 'trips', stuck, 'stuck; per bot per frame', ((real() - t0) / (30 * 60 * 12 * 7) * 1000).toFixed(0), 'us, worst frame', spike.toFixed(1), 'ms'); process.exit(stuck ? 1 : 0);

@@ -44,3 +44,4 @@ function tick() {
   if (!music || !play) return; const step = music === 2 ? 0.2 : 0.25; if (nextBeat < t) nextBeat = t + 0.05;
   while (nextBeat < t + 0.15) { const b = beat++ % 16, bt = nextBeat; if (b % 8 === 0 || b === 6 || (music === 2 && b === 11)) tone(bt, { f: 74, f2: 34, v: 0.55, d: 0.28 }); if (b === 4 || b === 12) hiss(bt, { f: 700, f2: 300, v: 0.16, d: 0.13 }); if (music === 2 && b % 2) hiss(bt, { f: 7000, v: 0.04, d: 0.03, q: 2 }); if (b % 4 === 2 || (music === 2 && b % 4 === 0)) tone(bt, { f: [73.4, 73.4, 77.8, 65.4][(beat >> 4) % 4] * (b === 14 ? 1.5 : 1), v: 0.16, d: 0.22, type: 'sawtooth' }); if (b === 0 && (beat >> 4) % 2 === 0) tone(bt, { f: 293.7, f2: 277, v: 0.08, a: 0.3, d: 1.8, type: 'triangle' }); nextBeat += step; }
 }
+for (const n of ['pointerup', 'touchend', 'keydown']) addEventListener(n, () => { if (G.mode !== 'title' && (!ac || ac.state !== 'running')) unlock(); }); // a finger going down is not a gesture to the browser; lifting it is

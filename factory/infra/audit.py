@@ -23,7 +23,10 @@ for f in glob.glob(T+'a*.output'):
             calls[x['name']]=calls.get(x['name'],0)+1;s=json.dumps(x['input'])
             t=TEAM.get(who)
             if t:
-                for o in {1,2,3}-{t}:
+                # 06:56: the owner merged team3 into team1, so 1 and 3 may see each other from then on
+                # 06:59: the owner moved team2 across as well; from then on all rooms are open
+                ok={1,2,3} if d['timestamp']>'2026-12-26T06:59' else {1,3} if t in (1,3) and d['timestamp']>'2026-12-26T06:55' else {t}
+                for o in {1,2,3}-ok:
                     if re.search(rf'teams/team{o}\b|team{o}/',s):leaks.append((who,d['timestamp'],x['name'],s[:200]))
                 if re.search(r'teams/\*|teams/ |ls [^"|;&]*factory/teams/?["\s\\]|factory/hiring/(?!packets/|shots/work)',s) and d['timestamp']>'2026-12-26T06:13:35':leaks.append((who,d['timestamp'],x['name'],'? '+s[:200]))
     if who:out.append(dict(who=who,team=TEAM.get(who),tokens=sum(seen.values()),calls=sum(calls.values()),kinds=calls,first=min(ts),last=max(ts)))

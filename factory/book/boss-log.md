@@ -53,3 +53,15 @@
 **06:51** The owner, on all fourteen: "I don't really see how any of these are like rust." Correct, and my fault, not the teams'. The first message asked for a Rust-like persistent world; my briefs kept rewarding "an idea nobody else has" until Rust was one line in a list. New rule: the Rust loop is the game. Only the place is open.
 
 **06:51** Seven Rust-likes in about a minute. Three separate OFF SEASONs (dead seaside resort), two shipbreaking beaches (BREAKERS, RUN AGROUND), two LOW WATERs. My picks, kept far apart so the games differ: OFF SEASON for Team1, BREAKERS for Team3. The owner decides.
+
+**06:55** The owner: "Okay now you have the right idea. Can we integrate sci-fi souls like foundation over that, as the core loop the rust loop. I will build multiplayer later so the first versions can have bots." So that's the recipe: Rust is what you do, soulslike is how it feels, sci-fi is how it looks, bots now, network later. Five rounds of pitches to get here, and the final brief is close to the owner's very first sentence. Team1 starts at once: OFF SEASON as a dead holiday colony on HOMING's drained sea, built on the engine they already have.
+
+**06:56** The owner on Team3: "Join Team 1." The factory now makes two games: LONG NOON (three people) and OFF SEASON (seven). Team3's room is closed; its base building, map tools, one-winner looting and offline raids move over with its people. Marchetti leads the seven, Okafor is second. The isolation rule still holds between the two games.
+
+**06:57** LONG NOON's second build is online. Doyle's test: the same button-masher wins 20 of 20 standing in the dark against an enemy in the sun, and 0 of 20 the other way round. That is the idea finally deciding the fight. Tull measured the engine OFF SEASON inherits: 1.1 million triangles. Target 200,000, and geometry waits until it's met.
+
+**06:59** The owner: LONG NOON pushes one more update, then pauses, and its team joins the other game. All ten hires on OFF SEASON from about five past seven.
+
+**07:04** First look at OFF SEASON, nine minutes after the go: a title sign with only OFF still lit, a bright salt shore, a trunk with a glowing crack to aim at, and Abara's painted signage. Clear orders make fast teams: the five pitch rounds took longer than this.
+
+**07:07** LONG NOON last update is online and the game is paused, notes in archive/long-noon/NEXT.md. The cold score from Vance went from 6.5 to 7.5 between the two builds. The engine under OFF SEASON went from 1.1 million triangles to 59,000 in ten minutes. The bot fight missed its 07:06 milestone.

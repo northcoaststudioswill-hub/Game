@@ -74,11 +74,12 @@ function work(cx, cy, dark, until) { // paint on this chunk until the clock runs
   const k = idOf(cx, cy, dark); let j = jobs.get(k); if (!j) { if (jobs.size > 6) jobs.delete(jobs.keys().next().value); jobs.set(k, j = bake(cx, cy, dark)); }
   for (;;) { const r = j.next(); if (r.done) { jobs.delete(k); cache.set(k, { c: r.value, t: tick }); return true; } if (performance.now() > until) return false; }
 }
-export function groundStart() { tick++; if (cache.size > 90) { const old = [...cache].sort((a, b) => a[1].t - b[1].t); for (let i = 0; i < 24; i++) cache.delete(old[i][0]); } }
-export function drawGround(g, dark, view) { // view: {x0,y0,x1,y1 metres, sx(x), sy(y) screen}
+export function groundStart() { tick++; if (cache.size > 64) { const old = [...cache].sort((a, b) => a[1].t - b[1].t); for (let i = 0; i < 16; i++) cache.delete(old[i][0]); } }
+export function drawGround(g, dark, view, boxes) { // boxes: where there is shade at all. The rest of the drowned painting needn't be drawn.
+  // view: {x0,y0,x1,y1 metres, sx(x), sy(y) screen}
   const a = Math.floor(view.x0 / CH), b = Math.floor(view.x1 / CH), c = Math.floor(view.y0 / CH), d = Math.floor(view.y1 / CH);
   for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) {
-    const X0 = Math.round(view.sx(i * CH)), X1 = Math.round(view.sx(i * CH + CH)), Y0 = Math.round(view.sy(j * CH)), Y1 = Math.round(view.sy(j * CH + CH)), t = get(i, j, dark);
+    if (boxes && !boxes.some(q => q[0] < i * CH + CH && q[2] > i * CH && q[1] < j * CH + CH && q[3] > j * CH)) continue; const X0 = Math.round(view.sx(i * CH)), X1 = Math.round(view.sx(i * CH + CH)), Y0 = Math.round(view.sy(j * CH)), Y1 = Math.round(view.sy(j * CH + CH)), t = get(i, j, dark);
     if (t) g.drawImage(t, X0, Y0, X1 - X0, Y1 - Y0); else { g.fillStyle = dark ? '#1b2246' : SUN[0]; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
   }
 }

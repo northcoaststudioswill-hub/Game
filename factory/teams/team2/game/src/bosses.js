@@ -7,6 +7,8 @@ import { makeActor, startMove, runMove, moveActor, pose, spawn } from './enemies
 import * as paint from './paint.js';
 import { sfx, bossMusic } from './sound.js';
 
+import * as net from './net.js';
+
 const DAY = 20 * 3600e3; // a fallen boss gets up after 20 hours
 export const BOSS = {
   parasol: { name: 'The Parasol', hp: 720, r: 0.75, h: 3.1, sp: 2.5, poise: 130, glass: 220, mass: 5 },
@@ -118,3 +120,8 @@ export function updateBosses(dt) {
     const f = b.tripped; if (b.open && !f) setCaster('parasol', { x: b.x, y: b.y, r: 3.2, z0: 2.8, h: 3.1, moving: true }); else setCaster('parasol', { x: b.x, y: b.y, r: 0.55, z0: 0, h: 4.2, moving: true });
   } else beam(b, dt);
 }
+
+// ---- Everyone in the arena is hurting the same machine ----
+on('hit', ({ a, b, dmg }) => { if (a === G.player && b === boss && G.peers.length) net.bossHit?.(b.kind, dmg); });
+on('peerhit', ({ kind, dmg }) => { if (!boss || boss.kind !== kind || boss.dead) return; boss.hp -= clamp(dmg, 0, 400); boss.flash = 0.6; paint.burst('hit', boss.x, boss.y, { z: 1.6 }); if (boss.hp <= 0) { boss.hp = 0; fall(kind); } });
+on('bossnews', ({ kind }) => { if (boss?.kind === kind && !boss.dead) fall(kind); });

@@ -23,14 +23,14 @@ export function glyph(kind, parent) {
   s.setAttribute('viewBox', '-1 -1 20 21'); s.setAttribute('class', 'gl ' + kind); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', GLYPH[kind]); s.append(p); parent?.append(s); return s;
 }
 
-let dA, dB, dC, cardA, cardN, tool, toolKey = '', leftT = 0, leftAt = 0, dial, dc, size = 132, purse, glassN, boneN, flaskEl, tags, prompt, kTap, kHold, pTap, pHold, pBar, say, sayA, sayB, boss, bossName, bossSeg, build, buildWhy, heat, death, raidEl;
+let card, dA, dB, dC, cardA, cardN, tool, toolKey = '', leftT = 0, leftAt = 0, dial, dc, size = 132, purse, glassN, boneN, flaskEl, tags, prompt, kTap, kHold, pTap, pHold, pBar, say, sayA, sayB, boss, bossName, bossSeg, build, buildWhy, heat, death, raidEl;
 const key = (k) => G.input?.touch ? { E: 'The hand key', B: 'Build' }[k] || k : k;
 export function initHud() {
   heat = el('div', 'heat', null, root);
   const left = el('div', 'left', null, root);
   dial = el('canvas', 'dial', null, left); dial.setAttribute('role', 'img'); dial.setAttribute('aria-label', 'Suit gauge: coolant, air and heat'); dc = dial.getContext('2d');
   dial.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (G.mode === 'play') openPanel('ledger'); });
-  const card = el('div', 'card plt', null, left); cardA = el('div', 'lbl', 'Shade left', card); cardN = el('div', 'num', '', card);
+  card = el('div', 'card plt', null, left); cardA = el('div', 'lbl', 'Shade here for', card); cardN = el('div', 'num', '', card);
   purse = el('div', 'purse', null, card); const a = el('span', '', null, purse); glyph('glass', a); glassN = el('b', '', '0', a); const b = el('span', '', null, purse); glyph('bone', b); boneN = el('b', '', '0', b);
   flaskEl = el('div', 'flasks', null, root); tool = el('div', 'tool plt', null, el('div', 'toolbox', null, root)); 
   tags = el('button', 'tags', null, root); tags.setAttribute('aria-label', 'What you owe'); tags.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (G.mode === 'play') openPanel('ledger'); });
@@ -142,7 +142,11 @@ export function updateHud(dt) {
   if (!live) { show(prompt, false); show(build, false); return; }
   drawDial(dt); set(glassN, String(s.glass)); set(boneN, String(s.bone));
   if ((leftAt -= dt) <= 0) { leftAt = 0.5; const pool = MAP.wells.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.9); leftT = pool ? 999 : p.shade ? shadeLeft(p) : -1; } else if (leftT > 0 && leftT < 900) leftT = Math.max(0.1, leftT - dt);
-  const heatT = (1 - p.burn) * 14, cool = p.cool > 0 && !p.shade; set(cardA, p.shade ? 'Shade left' : cool ? 'Sun leaves you be' : p.burn >= 1 ? 'Suit cooking' : 'Heat limit in'); set(cardN, p.shade ? (leftT > 900 ? 'Cold' : leftT >= 239 ? '4:00+' : clock(leftT)) : cool ? clock(p.cool) : p.burn >= 1 ? 'Run' : clock(heatT)); cardN.classList.toggle('bad', !p.shade && !cool || leftT < 12);
+  // calm bone plate in the dark, amber when the dark is about to leave, red plate the moment you are lit
+  const cool = p.cool > 0 && !p.shade, lit = !p.shade && !cool, burning = lit && p.burn >= 1, going = p.shade && leftT < 12;
+  set(cardA, burning ? 'You are burning' : lit ? 'You burn in' : cool ? 'Sunproof for' : leftT > 900 ? 'Always dark here' : 'Shade here for');
+  set(cardN, burning ? 'Shade!' : lit ? clock((1 - p.burn) * 14) : cool ? clock(p.cool) : leftT > 900 ? 'Safe' : leftT >= 239 ? '4 min' : clock(leftT));
+  card.classList.toggle('lit', lit); card.classList.toggle('cook', lit && p.burn > 0.6); card.classList.toggle('going', going);
   if (toolKey !== s.head) { toolKey = s.head; tool.replaceChildren(); plateKey(s.head === 'maul' ? 'heavy' : 'light', '#d8382f', '#fff4e2', tool); el('span', '', NAMES[s.head], tool); }
   calmTouch(calm() && !G.ui.boss); if (G.mode === 'dead') { const [x, y] = paint.project(p.x, p.y, 1.2), narrow = innerWidth < 560; death.firstChild.style.transform = narrow ? `translate(${(innerWidth - 270) / 2}px,${clamp(y + 74, 300, innerHeight - 330)}px)` : `translate(${clamp(x + 70, 12, innerWidth - 330)}px,${clamp(y - 60, 150, innerHeight - 190)}px)`; }
   const fk = s.flasks + '/' + s.maxFlasks; if (fk !== flaskKey) { flaskKey = fk; flaskEl.replaceChildren(); for (let i = 0; i < s.maxFlasks; i++) el('i', i < s.flasks ? 'full' : '', null, flaskEl); flaskEl.setAttribute('aria-label', `${s.flasks} coolant shots left`); }
@@ -159,6 +163,6 @@ export function updateHud(dt) {
   if ((lineT -= dt) <= 0) { const l = lines.shift(); if (l) { set(sayA, l.text); set(sayB, l.sub || ''); lineT = l.ms / 1000; show(say, true); } else if (step && !G.ui.boss) { set(sayA, step.text()); set(sayB, step.sub); show(say, true); } else show(say, false); }
   if (G.sun.msToGlare < 40000 && !warned && !G.ui.boss) { warned = true; const d = [...s.debts].sort((a, b) => a.at - b.at)[0]; tell('The Glare is coming', 4500, d ? `Shade halves, and ${shortName(d.name)} walks in` : 'Every shadow shrinks by half'); } if (G.sun.glare > 0.5) warned = false;
   const b = G.ui.boss; show(boss, !!b); root.classList.toggle('bossy', !!b); if (b) { set(bossName, b.name); const n = Math.ceil(clamp(b.hp / b.max) * 28), k = n + ':' + b.phase; if (k !== segKey) { segKey = k; [...bossSeg.children].forEach((e, i) => { e.className = i < n ? 'on' : ''; }); boss.classList.toggle('two', b.phase === 2); } }
-  const g = G.ui.ghost; show(build, !!G.ui.buildType); root.classList.toggle('building', !!G.ui.buildType); if (G.ui.buildType) { set(buildWhy, g?.why || G.input.touch ? 'Cut key raises it, Build changes it' : 'Click or E raises it, B changes it'); buildWhy.classList.toggle('no', !!g?.why); for (const e of build.querySelectorAll('.kind')) e.classList.toggle('sel', e.dataset.t === G.ui.buildType); }
+  const g = G.ui.ghost; show(build, !!G.ui.buildType); root.classList.toggle('building', !!G.ui.buildType); if (G.ui.buildType) { set(buildWhy, g?.why || (G.input.touch ? 'Cut key raises it, Build changes it' : 'Click or E raises it, B changes it')); buildWhy.classList.toggle('no', !!g?.why); for (const e of build.querySelectorAll('.kind')) e.classList.toggle('sel', e.dataset.t === G.ui.buildType); }
   show(death, G.mode === 'dead');
 }

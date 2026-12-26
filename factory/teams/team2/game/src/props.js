@@ -15,7 +15,7 @@ const MAT = { // [sunlit colours], [dark-side colours], how it is made
   locker: [['#e0a040', '#f4c468', '#b87c28', '#c4ccc0'], ['#4c3458', '#684a6a', '#342444', '#34507a'], 'crate'], cairn: [['#f0e6cc', '#ffffff', '#ccc0a0'], ['#4a5490', '#6070b0', '#343c70'], 'bar'],
 };
 const JAG = { hull: .34, fin: .16, slab: .22, strut: .1, screen: .03, awning: .02 };
-function bake(p, ang, sh, worn) {
+function* bake(p, ang, sh, worn) {
   const kind = MAT[p.kind || p.type] ? p.kind || p.type : 'slab', [sun, dark, skin] = MAT[kind], h = p.h, z0 = p.z0 || 0, ts = p.ts ?? 1, seed = Math.abs(Math.floor(p.x * 13.7 + p.y * 71.3)) + 1, R = rng(seed);
   const F = footprint(p).map(([x, y]) => [x - p.x, y - p.y]), T = F.map(([x, y]) => [x * ts + (p.lx || 0), y * ts + (p.ly || 0)]), P = (x, y, z) => [x * PS, (y * YS - z * ZS) * PS], H = hueAt(p.x, p.y), jag = (JAG[kind] ?? .02) * Math.min(1.6, h * .3) * (1 + worn * 2);
   const all = [...F.map(([x, y]) => P(x, y, z0)), ...T.map(([x, y]) => P(x, y, h)), ...(z0 ? F.map(([x, y]) => P(x, y, 0)) : [])], xs = all.map(q => q[0]), ys = all.map(q => q[1]), m = 26, x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m, c = canvas(Math.max(...xs) - x0 + m, Math.max(...ys) - y0 + m), g = c.getContext('2d'); g.translate(-x0, -y0);
@@ -26,18 +26,18 @@ function bake(p, ang, sh, worn) {
   const posts = () => { for (const [x, y] of F) { const a = P(x * .94, y * .94, 0), b = P(x * .94, y * .94, h); g.fillStyle = '#17122c'; g.fillRect(a[0] - 5, b[1], 10, a[1] - b[1] + 2); g.fillStyle = mix('#d8d4c4', '#5560a0', sh); g.fillRect(a[0] - 3, b[1], 6, a[1] - b[1]); dab(g, mix('#fffaf0', '#8f9ad8', sh), a[0] - 1.5, (a[1] + b[1]) / 2, a[1] - b[1], 3, Math.PI / 2, .8, 1); dab(g, '#17122c', a[0], a[1], 26, 9, 0, .7, 2); } };
   if (z0) posts();
   // dust and rubble heaped against the foot, so nothing merely sits on the page
-  if (!z0) for (const f of faces) { const lit = clamp(f.n[0] * L[0] + f.n[1] * L[1]) * (1 - sh); for (let k = 0; k < f.l * 7; k++) { const t = R(), q = P(lerp(f.a[0], f.b[0], t) + f.n[0] * R() * .3, lerp(f.a[1], f.b[1], t) + f.n[1] * R() * .3, 0); dab(g, lit > .1 ? ['#f3e6c8', '#d9c196', '#b99c6e'][k % 3] : H.p[k % 4], q[0], q[1], 20 + R() * 26, 6 + R() * 8, (R() - .5) * .4, .8, k); } }
+  if (!z0) for (const f of faces) { yield; const lit = clamp(f.n[0] * L[0] + f.n[1] * L[1]) * (1 - sh); for (let k = 0; k < f.l * 7; k++) { const t = R(), q = P(lerp(f.a[0], f.b[0], t) + f.n[0] * R() * .3, lerp(f.a[1], f.b[1], t) + f.n[1] * R() * .3, 0); dab(g, lit > .1 ? ['#f3e6c8', '#d9c196', '#b99c6e'][k % 3] : H.p[k % 4], q[0], q[1], 20 + R() * 26, 6 + R() * 8, (R() - .5) * .4, .8, k); } }
   for (const f of faces.filter(f => f.n[1] > -.05).sort((a, b) => a.y - b.y)) {
     const facing = f.n[0] * L[0] + f.n[1] * L[1], lit = clamp(facing * 1.15 + .04) * (1 - sh), top = topEdge(f), a = P(...f.a, z0), b = P(...f.b, z0), poly = [...top, b, a], q = (u, v) => { const x = lerp(lerp(f.a[0], f.A[0], v), lerp(f.b[0], f.B[0], v), u), y = lerp(lerp(f.a[1], f.A[1], v), lerp(f.b[1], f.B[1], v), u); return P(x, y, lerp(z0, h, v)); };
     const vert = Math.atan2(q(.5, 1)[1] - q(.5, 0)[1], q(.5, 1)[0] - q(.5, 0)[0]), across = Math.atan2(b[1] - a[1], b[0] - a[0]), along = skin !== 'rock' && skin !== 'bar';
     g.save(); tracePoly(g, poly); g.fillStyle = mix(dark[0], sun[0], lit); g.fill(); g.clip();
     const area = Math.hypot(b[0] - a[0], b[1] - a[1]) * (h - z0) * PS * ZS, N = Math.min(520, 16 + area / 95);
-    for (let k = 0; k < N; k++) {
+    for (let k = 0; k < N; k++) { if (k % 40 === 39) yield;
       const u = R(), v = R(), [x, y] = q(u, v), early = k < N * .35, warm = clamp(lit + (R() - .5) * .22 + (v - .5) * .16 * (lit > .1 ? 1 : 0)); let col = mix(dark[Math.floor(R() * dark.length)], sun[Math.floor(R() * R() * 1.3 * sun.length) % sun.length], warm);
       if (lit < .25 && v < .4 && R() < .5) col = mix(col, H.p[3], .55); if (lit < .2 && v > .8 && R() < .3) col = mix(col, '#8f8ad0', .5); if (sh < .5 && lit < .15 && v < .22 && R() < .35) col = mix(col, '#c98a6a', .45); // light bounced off the salt
       dab(g, worn > .3 && R() < worn * .6 ? mix(col, '#fbf1da', .5) : col, x, y, early ? 40 + R() * 50 : 14 + R() * 30, early ? 14 + R() * 12 : 3 + R() * 8, (along ? across : vert) + (R() - .5) * (skin === 'rock' ? 1.1 : .28), early ? .85 : .75, k);
     }
-    detail(g, q, f, skin, lit, R, sun, dark, H, h - z0, p, kind);
+    yield; detail(g, q, f, skin, lit, R, sun, dark, H, h - z0, p, kind);
     g.restore();
     if (lit > .2) inkLine(g, top.map(([x, y]) => [x, y + 2.5]), 5, '#fffaf0', R, .3); else inkLine(g, top.map(([x, y]) => [x, y + 2]), 3, mix('#8f94d8', '#f2c79a', 1 - sh), R, .35);
     inkLine(g, top, 2.6, '#1a1430', R, .22); inkLine(g, [a, top[0]], 3, '#1a1430', R, .16); inkLine(g, [b, top[top.length - 1]], 3, '#1a1430', R, .16); inkLine(g, [a, b], 3.4, '#120f26', R, .2);
@@ -76,11 +76,13 @@ function detail(g, q, f, skin, lit, R, sun, dark, H, h, p, kind) {
   else if (skin === 'crate') { const m = Math.max(3, Math.round(f.l * 3.2)); for (let k = 0; k < m; k++) { quad(k / m, .06, (k + .45) / m, .94); g.fillStyle = rgba(on ? '#7a3820' : '#150e2c', .32); g.fill(); line(k / m, .06, k / m, .94, 1.8, hi, .5); } for (const v of [.03, .97]) { line(0, v, 1, v, 9, ink, 0); line(0, v, 1, v, 5, on ? sun[3] : dark[3], 0); } tears(f.l * 2); if (p.tag && f.l > 2) { quad(.08, .3, .5, .72); g.fillStyle = rgba(on ? '#f6ecd6' : '#5a5a94', .8); g.fill(); stencil(p.tag, .1, .4, 40, on ? '#3a2438' : '#120f2c'); } if (kind === 'locker' && f.l > .8) { quad(.36, .4, .64, .66); g.fillStyle = ink; g.fill(); quad(.41, .47, .59, .59); g.fillStyle = p.mine ? '#ff6238' : '#7ff0ea'; g.fill(); } }
 }
 // ---- cache: repaint a few times a minute as the sun walks, one thing a frame ----
-const cache = new Map(), TURN = 72; let budget = 0;
-export const propsStart = n => { budget = n; if (cache.size > 160) { const old = [...cache].sort((a, b) => a[1].seen - b[1].seen); for (let i = 0; i < 40; i++) cache.delete(old[i][0]); } };
-let clock = 0;
-export function drawProp(g, p, ppm, project, ang, sh, key = p.id) {
+const cache = new Map(), jobs = new Map(), TURN = 60; let until = 0, clock = 0;
+export const propsStart = ms => { until = performance.now() + ms; let px = 0; for (const e of cache.values()) px += e.c.width * e.c.height; if (px > 22e6) { const old = [...cache].sort((a, b) => a[1].seen - b[1].seen); for (const [k, e] of old) { if (px < 15e6 || clock - e.seen < 90) break; px -= e.c.width * e.c.height; e.c.width = 0; cache.delete(k); } } /* about 60 to 90 MB of painted walls, no more */ };
+export function drawProp(g, p, ppm, project, ang, sh, key = p.id, onScreen = true) {
   const b = Math.round(ang / TAU * TURN) % TURN, s = Math.round(sh * 2), w = p.max ? Math.round((1 - clamp(p.hp / p.max)) * 4) : 0, st = b * 100 + s * 10 + w; let e = cache.get(key); const moved = e && (e.px !== p.x || e.py !== p.y || e.rot !== p.rot);
-  if (!e || moved || (e.st !== st && budget > 0)) { budget--; e = { ...bake(p, b / TURN * TAU, s / 2, w / 4), st, px: p.x, py: p.y, rot: p.rot }; cache.set(key, e); } e.seen = ++clock;
-  const k = ppm / PS, [x, y] = project(p.x, p.y, 0); g.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k); return [x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k];
+  if (!e || moved || e.st !== st || jobs.has(key)) { // a repaint is spread over as many frames as it needs; only something brand new on screen is worth a wait
+    const now = !e || moved ? onScreen : false; let j = jobs.get(key);
+    if (now || performance.now() < until) { if (!j || moved || j.want !== st && now) { j = { it: bake(p, b / TURN * TAU, s / 2, w / 4), want: st }; jobs.set(key, j); } for (;;) { const r = j.it.next(); if (r.done) { e = { ...r.value, st: j.want, px: p.x, py: p.y, rot: p.rot }; cache.set(key, e); jobs.delete(key); break; } if (!now && performance.now() > until) break; } }
+  }
+  if (!e) return; e.seen = ++clock; if (!onScreen) return; const k = ppm / PS, [x, y] = project(p.x, p.y, 0); g.drawImage(e.c, x + e.x * k, y + e.y * k, e.c.width * k, e.c.height * k);
 }

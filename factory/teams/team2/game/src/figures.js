@@ -41,7 +41,7 @@ export function memory(a) { let m = mem.get(a.id); if (!m) mem.set(a.id, m = { s
 export class Rig {
   constructor(ctx, a, m, ox, oy, ppm, sun) {
     this.g = ctx; this.a = a; this.m = m; this.ox = ox; this.oy = oy; this.P = ppm; this.sun = sun; this.c = Math.cos(a.face); this.s = Math.sin(a.face); this.L = []; this.pitch = 0; this.pc = .7; this.lift = 0; this.k = 1; this.sh = m.sh;
-    this.solid = a.flash > .35 ? '#fffdf4' : null; this.pale = clamp(a.burn || 0);
+    this.solid = a.flash > .72 ? '#fffdf4' : null; this.pale = clamp(a.burn || 0);
   }
   W(f, s, u) { // local metres -> [x, y, z] metres from the feet
     f *= this.k; s *= this.k; u *= this.k; if (this.pitch) { const c = Math.cos(this.pitch), n = Math.sin(this.pitch), v = u - this.pc * this.k; const f2 = f * c + v * n; u = this.pc * this.k - f * n + v * c; f = f2; }
@@ -191,8 +191,8 @@ const DRESS = {
     const h = [neck[0] + .05 + p.lean * .06, 0, neck[2] + .19], HB = (f, s, u) => R.B(h[0] + f, s, h[2] + u); R.lathe([[neck[0], 0, neck[2] + .06, .15], [neck[0], 0, neck[2] - .02, .185]], 'strap', 10, { bias: .06 }); R.ball(HB(0, 0, 0), .225, 'comp', .09);
     if (toView(R)) { const f = clamp(R.s + .6), w = HB(.1, 0, .0), gl = [w[0] - .055 * Math.sign(R.sun.x || 1), w[1] + .02, w[2] + .07]; R.ball(HB(.06, 0, -.005), .205, 'black', .13 + f * .04); R.ball(HB(.082, 0, -.005), .182, 'visor', .15 + f * .04); R.L.push({ d: w[1] + w[2] * .12 + .3 + f * .04, p: [[-.05, -.012], [.01, .03], [.045, .02], [-.01, -.01]].map(([x, z]) => R.S([gl[0] + x, gl[1], gl[2] + z])), color: GLOW.white, bare: 1 }); }
     for (const s of [-1, 1]) R.ball(HB(-.02, s * .215, .0), .06, 'strap', .12); R.led(HB(.08, .19, .13), .036, 'white', .3);
-    const br = HB, bob = Math.sin(clock * 3) * .008 + Math.sin(st * 2) * .012 * q; R.limb(R.B(b.f1 + .03, 0, b.u1 - .1), br(-.27, 0, .47 + bob), .026, .022, 'steel', .02); // a small sheet of sun film, held up and back on one strut, clear of the face
-    const rib = [[-.46, .45], [-.27, .515], [-.07, .565], [.1, .585]].map(([f, u]) => [f, u + bob]); for (let i = 0; i < 3; i++) R.poly([br(rib[i][0], -.23, rib[i][1]), br(rib[i][0], .23, rib[i][1]), br(rib[i + 1][0], .23, rib[i + 1][1]), br(rib[i + 1][0], -.23, rib[i + 1][1])], 'kapton', [.55, .95, .75][i], .3 + i * .002); for (const s of [-.23, .23]) for (let i = 0; i < 3; i++) R.limb(br(rib[i][0], s, rib[i][1]), br(rib[i + 1][0], s, rib[i + 1][1]), .02, .02, 'black', .31);
+    // sun film: a stiff curl of gold rising from the pack behind the helmet. It shades him and never covers his face.
+    const bob = Math.sin(st * 2) * .012 * q, rib = [[-.35, .0, .18], [-.4, .2, .25], [-.32, .37, .25], [-.12, .45, .17]].map(([f, u, w]) => [f, u + bob, w]); for (let i = 0; i < 3; i++) { const [f0, u0, w0] = rib[i], [f1, u1, w1] = rib[i + 1]; R.poly([HB(f0, -w0, u0), HB(f0, w0, u0), HB(f1, w1, u1), HB(f1, -w1, u1)], 'kapton', [.6, .85, 1][i], .01 * i); for (const s of [-1, 1]) R.limb(HB(f0, s * w0, u0), HB(f1, s * w1, u1), .02, .02, 'comp', .012); if (i < 2) R.limb(HB(f1, -w1, u1), HB(f1, w1, u1), .012, .012, 'steel', .011); }
     hose(R, a, m, R.B(b.f1 - .02, .14, b.u0 + .06), R.grip, 'strap', 9, dt); rope(R, a, m, R.B(hip[0] - .2, -.14, hip[2] + .1), 'strap', 7, .15, .035, dt);
   },
   gleaner(R, a, m, { hip, chest, neck, p, q, st, clock, flick, sho }) { // an empty harvest exo-frame, straps hanging where a person should be

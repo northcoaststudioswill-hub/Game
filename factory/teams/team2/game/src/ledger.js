@@ -37,6 +37,13 @@ export function ago(ms) {
   if (ms < 2 * DAY) return `${Math.round(ms / HOUR)} h ago`;
   return `${Math.round(ms / DAY)} days ago`;
 }
+/** The absence in one line, for the title: how long, the worst of it by name, and what still stands. */
+export function headline(log, { away, left, had, debts = [] }) {
+  const h = away / HOUR, gone = h < 1 ? `${Math.max(1, Math.round(away / 60000))} minutes away` : h < 48 ? `${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'} away` : `${Math.round(h / 24)} days away`;
+  const last = (f) => [...log].reverse().find(f), e = last((q) => q.k === 'fell' && q.by && q.why !== 'collapse') || last((q) => q.k === 'hurt' && q.by), g = last((q) => q.k === 'fed' || q.k === 'mended' || q.k === 'paid'), sun = log.filter((q) => q.k === 'fell' && q.why === 'sun').length;
+  const what = e ? `${e.by} ${e.k === 'fell' ? 'pulled down' : 'broke into'} ${an(e.kind)}` : sun ? `The sun took ${sun === 1 ? 'a wall' : sun + ' walls'}` : g ? `${g.by} looked after your walls` : had ? 'Nothing touched your walls' : debts.length ? `${debts[0].name} is still owed` : '';
+  return `${gone}. ${what ? what + '. ' : ''}${had ? (left ? `${left} of ${had} still standing.` : 'Nothing left standing.') : ''}`.trim();
+}
 /** Turn a settle() log into sentences with authors, oldest first: {away, lines:[{when, text, tone}]}. */
 export function statement(log, { from, now, debts = [] }) {
   const lines = [], add = (t, tone, text) => lines.push({ t, tone, text });

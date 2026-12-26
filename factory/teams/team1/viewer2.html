@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#333}canvas{display:block}</style><script type="importmap">{"imports":{"three":"./offseason/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import * as S from './offseason/js/state.js'; import * as sky from './offseason/js/sky.js'; import * as world from './offseason/js/world.js'; import * as M from './offseason/js/models.js';
+const G=S.G,q=new URLSearchParams(location.search),set=q.get('set')||'nodes';G.quality=1;
+const r=G.renderer=new THREE.WebGLRenderer({antialias:true});r.setSize(1280,720);document.body.append(r.domElement);G.scene=new THREE.Scene();const c=G.camera=new THREE.PerspectiveCamera(58,1280/720,.1,1600);
+G.day=+(q.get('h')||.3);G.night=S.clamp((G.day-.66)/.06)*S.clamp((1-G.day)/.05);
+world.init();sky.init?.();M.init?.();
+const N={},P={};const nodes=S.W?.nodes||(G.nodes=N),pcs=S.W?.pieces||(G.pieces=P);let id=0;const add=(kind,x,z,o={})=>{const n={id:'n'+(++id),kind,x,z,hp:100,maxHp:100,...o};n.y=world.heightAt(x,z);nodes[n.id]=n;return n};
+let falling;
+if(set==='nodes'){const z=112;['trunk','trunk','trunk'].forEach((k,i)=>add(k,-9+i*3.4,z-2+i,{hp:[100,40,100][i]}));falling=add('trunk',2.4,z-2);['ore','ore','ore'].forEach((k,i)=>add(k,4.6+i*2.4,z+1,{hp:[100,40,0][i]}));['scrapore','scrapore'].forEach((k,i)=>add(k,6+i*2.6,z-3.5,{hp:[100,40][i]}));[100,40,0].forEach((h,i)=>add('barrel',-7+i*1.7,z+4,{hp:h}));[100,0].forEach((h,i)=>add('fibre',-1.6+i*1.4,z+4.6,{hp:h}));
+for(let i=0;i<60;i++){add('trunk',-70+Math.sin(i*7.3)*40,60+Math.cos(i*3.1)*34);add(i%2?'ore':'barrel',30+Math.sin(i*5.3)*60,40+Math.cos(i*2.1)*26)}
+c.position.set(0,world.heightAt(0,z+13)+2.6,z+13);c.lookAt(0,world.heightAt(0,z)+1.6,z);G.enemies=[];G.player={kind:'player',x:-1.2,z:z+6.4,y:world.heightAt(-1.2,z+6.4),yaw:3.3,pose:'idle',p:0,weapon:'cutter',hp:1,flash:0};}
+if(set==='pieces'){let k=0;const pc=(k2,tier,x,z,r=0,o={})=>{const p={id:'p'+(++k),k:k2,tier,x,z,y:0,r,hp:100,maxHp:100,...o};p.y=o.y??5.3;pcs[p.id]=p};
+for(let t=0;t<3;t++){const X=-9+t*9,Z=60;const gy=.4;for(const dx of[0,3]){pc('foundation',t,X+dx,Z,0,{y:gy});pc('foundation',t,X+dx,Z-3,0,{y:gy})}
+const y=gy+.25;pc('doorway',t,X,Z+1.5,0,{y});pc('door',t,X,Z+1.5,0,{y,open:t===1});pc('wall',t,X+3,Z+1.5,0,{y,hp:t===2?100:t===1?20:100});pc('wall',t,X-1.5,Z,1,{y});pc('wall',t,X+4.5,Z,1,{y});pc('wall',t,X-1.5,Z-3,1,{y});pc('roof',t,X,Z-3,0,{y:y+3});pc('roof',t,X+3,Z-3,0,{y:y+3});}
+pc('box',0,-14,62.5,0,{y:.4});pc('crate',0,-12.4,64,0,{y:.4});pc('bed',0,-5.6,64,1,{y:.4});pc('bench',0,3.6,64.2,0,{y:.4});pc('light',0,12.5,64,0,{y:.4});
+c.position.set(1,7,77);c.lookAt(1,2.2,58);G.player={kind:'player',x:0,z:66,y:world.heightAt(0,66),yaw:3.3,pose:'idle',p:0,weapon:'hatchet',hp:1,flash:0};G.enemies=[];}
+if(set==='bots'){const E=[];for(let i=0;i<8;i++)E.push({kind:'bot',look:i,x:-6.3+i*1.8,z:110,yaw:i%2?.4:3.5,pose:'idle',p:0,weapon:['rock','hatchet','pick','spear','cutter','pipegun','rifle','maul'][i],hp:1,flash:0});E.push({kind:'grazer',x:-4,z:106,yaw:.8,pose:'idle',p:0,hp:1},{kind:'stalker',x:3,z:106,yaw:-.5,pose:'idle',p:0,hp:1},{kind:'guard',x:0,z:106,yaw:.2,pose:'aim',p:0,weapon:'rifle',hp:1});for(const e of E)e.y=world.heightAt(e.x,e.z);G.enemies=E;G.player=null;c.position.set(0,world.heightAt(0,118)+2,119.5);c.lookAt(0,world.heightAt(0,110)+1,108);}
+if(set==='vista'){const [x,z,y,tx,tz]=(q.get('c')||'0,150,3,0,40').split(',').map(Number);for(let i=0;i<90;i++){add('trunk',Math.sin(i*7.3)*120,40+Math.cos(i*3.1)*60);add(i%2?'ore':'barrel',Math.sin(i*5.3)*110,40+Math.cos(i*2.1)*60)}c.position.set(x,world.heightAt(x,z)+y,z);c.lookAt(tx,world.heightAt(tx,tz)+3,tz);G.player={kind:'player',x:x,z:z-6,y:world.heightAt(x,z-6),yaw:3.3,pose:'idle',p:0,weapon:'rock',hp:1,flash:0};G.enemies=[];}
+G.walkers=G.walkers||[];
+for(let i=0;i<46;i++){G.t+=1/30;if(falling&&i===22){falling.hp=0;falling.fallYaw=1.2}c.updateMatrixWorld();world.update(1/30);sky.update?.(1/30);M.update(1/30)}
+r.info.autoReset=true;r.render(G.scene,c);window.info={calls:r.info.render.calls,tris:r.info.render.triangles,...world.stats()};document.title='ok';
+</script>

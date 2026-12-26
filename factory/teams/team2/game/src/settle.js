@@ -116,7 +116,9 @@ function fell(b, s, t, why, by, log) {
   for (const o of [...b.structs]) if (o.on.length && b.structs.includes(o) && !o.on.some((id) => b.structs.some((p) => p.id === id))) fell(b, o, t, 'collapse', by, log);
 }
 function wound(b, s, u, t, why, by, log, capped) {
-  const dealt = Math.min(u, s.u, capped ? lossLeft(b, t) : Infinity);
+  // In a base's first day nobody but the sun can finish off the last thing standing.
+  const keep = b.structs.length === 1 && t - (b.founded || 0) < DAY ? toU(1) : 0;
+  const dealt = Math.min(u, s.u - keep, capped ? lossLeft(b, t) : Infinity);
   if (dealt <= 0) return 0;
   if (capped) b.lost += dealt;
   s.u -= dealt;

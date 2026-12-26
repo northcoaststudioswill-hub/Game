@@ -59,7 +59,7 @@ function startAttack(p, k) {
   set(p, 'attack'); p.move = k; p.ph = 'tell'; p.swing = new Set(); p.charge = 0; p.struck = false;
   let [a, b, c, dmg, reach, arc, poise] = HEADS[G.save.head]?.[k] || HEADS.sickle[k];
   if (k === 'light' && p.combo === 2) { a *= 1.35; c *= 1.4; dmg *= 1.45; poise *= 1.6; arc *= 0.7; reach += 0.3; }
-  const rip = p.riposte > 0; p.riposte = 0; p.blind = G.t - (p.swingAt ?? -9) < 1.15 ? (p.blind || 0) + 1 : 1; p.swingAt = G.t; p.atk = { a, b, c, dmg: dmg * p.edge, reach, arc, poise, heavy: k === 'heavy' || p.combo === 2 || rip, riposte: rip };
+  const rip = p.riposte > 0; p.riposte = 0; p.blind = G.t - (p.swingAt ?? -9) < 1.15 ? (p.blind || 0) + 1 : 1; p.swingAt = G.t; emit('swing'); p.atk = { a, b, c, dmg: dmg * p.edge, reach, arc, poise, heavy: k === 'heavy' || p.combo === 2 || rip, riposte: rip };
   const t = target(p), I = G.input; if (t) { p.face = angTo(p, t); p.gap = clamp(dist(p, t) - t.r - p.r - 0.7, 0, 1.9); }
   else { p.gap = 0.7; if (Math.hypot(I.mx, I.my) > 0.2) p.face = Math.atan2(I.my, I.mx); else if (!I.touch && I.mouseMoved) p.face = Math.atan2(I.ay - p.y, I.ax - p.x); }
   return true;

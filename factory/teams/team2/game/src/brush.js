@@ -42,7 +42,7 @@ function tint(color, k) {
   if (!stamps) makeStamps();
   const id = color + k; let c = tints.get(id);
   if (!c) {
-    if (tints.size > 2600) tints.clear();
+    if (tints.size > 1600) tints.clear();
     c = canvas(SW, SH); const g = c.getContext('2d'); g.drawImage(stamps[k], 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, SW, SH); tints.set(id, c);
   }
   return c;
