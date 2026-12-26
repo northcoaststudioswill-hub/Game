@@ -3,20 +3,22 @@ import { createRequire } from 'module'; import fs from 'fs'; import path from 'p
 import { serve } from './serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url)), shots = path.join(here, '../team/shots');
-const SLOTS = 4, lock = i => `/tmp/skytide-slot-${i}`;
-async function slot() {
+const SLOTS = 4, lock0 = i => `/tmp/skytide-slot-${i}`, COUNTS = 4, lock1 = i => `/tmp/skytide-count-${i}`;   // four counts in plain node in the whole house, too (Hana, 07:59)
+let counting = false;
+async function slot(lock = lock0, SL = SLOTS, what = 'a browser slot') {
   for (let n = 0; ; n++) {
-    for (let i = 0; i < SLOTS; i++) {
+    for (let i = 0; i < SL; i++) {
       try { fs.writeFileSync(lock(i), String(process.pid), { flag: 'wx' }); return i; } catch {
         try { const pid = +fs.readFileSync(lock(i), 'utf8'); if (pid) process.kill(pid, 0); } catch (e) { if (e.code === 'ESRCH') fs.rmSync(lock(i), { force: true }); }
       }
     }
-    if (n === 20) console.log('waiting for a browser slot...'); await new Promise(r => setTimeout(r, 500));
+    if (n === 20) console.log('waiting for ' + what + '...'); await new Promise(r => setTimeout(r, 500));
   }
 }
 export async function openGame({ level, q = 'low', w = 960, h = 540, params = '', live = false, touch = false } = {}) {
+  if (process.env.NODE && !counting) { counting = true; const c = await slot(lock1, COUNTS, 'a count slot'); process.on('exit', () => fs.rmSync(lock1(c), { force: true })); }
   if (process.env.NODE) return (await import('./nodegame.mjs')).openGame({ level, w, h, params });   // no browser, no pictures: only counting (Tess)
-  const s = await slot(), free = () => fs.rmSync(lock(s), { force: true }); process.on('exit', free);
+  const s = process.env.FIRST ? 9 : await slot(), free = () => fs.rmSync(lock0(s), { force: true }); process.on('exit', free);
   const srv = await serve(), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
   const logs = []; page.on('console', m => { if (m.type() !== 'log' && !/GPU stall|swiftshader/i.test(m.text())) logs.push(`${m.type()}: ${m.text()}`); }); page.on('pageerror', e => logs.push('pageerror: ' + e.message));

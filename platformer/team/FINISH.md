@@ -3,6 +3,8 @@
 So: THE LONG LINE sends its second version (freeze 07:45, client 08:00), LIGHTFOOT sends its second version by 08:00 as well, both are pushed, and then **everybody comes here, about 08:05.** Both games rest then, in the state in which they went out.
 Whoever has nothing to do there any more is here already: PIP prepares, RAE and NIA begin.
 
+**The client, 08:03: "yes skytide is awesome just get the game done and ready for me."** Freeze 08:40, gate, then it goes out. Nothing new is begun any more.
+
 FINISHING means: **nothing new.** No new place, no new mode, no new scene. What is there becomes whole. And whatever the client writes about the version of 07:17 goes before every line of this list.
 
 ## What is open, worst first (from the gate, Tess, Ivo, Kit, Nia, Rae, Otto)

@@ -33,6 +33,7 @@ export function createPost(r, quality) {
     vec3 P(vec2 u) { float z = lin(texture2D(d, u).r); return vec3((u * 2. - 1.) * tn * z, -z); }
     void main() { vec2 uv = (floor(gl_FragCoord.xy) * 2. + .5) * px; float raw = texture2D(d, uv).r; vec3 p = P(uv); float z = -p.z; if (raw >= .99999 || z > 95.) { gl_FragColor = vec4(1., min(z, 6e4), 0., 1.); return; }
       vec3 r = P(uv + vec2(px.x, 0.)) - p, l = p - P(uv - vec2(px.x, 0.)), t = P(uv + vec2(0., px.y)) - p, b = p - P(uv - vec2(0., px.y));
+      if (max(min(abs(r.z), abs(l.z)), min(abs(t.z), abs(b.z))) > .06 + z * .035) { gl_FragColor = vec4(1., z, 0., 1.); return; }   // a lone point of something half dissolved has no surface, so no shade: else the rim of the hole round Tolly looks burnt (Rae)
       vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
       float R = min(4., 1.2 + z * .045); float rad = min(R / (z * 2. * tn.y), .16); vec2 q = floor(mod(gl_FragCoord.xy, 4.)); float a0 = fract((q.x * 4. + q.y) * .4375 + q.y * .13) * 6.2832, o = 0.;
       for (int i = 0; i < TAPS; i++) { float k = (float(i) + .5 + fract(a0 * 3.7) * .5) / float(TAPS), a = a0 + float(i) * 2.39996; vec2 u = uv + vec2(cos(a) * tn.y / tn.x, sin(a)) * rad * k; u = (floor(u / px) + .5) * px; vec3 v = P(u) - p; float vv = dot(v, v), f = max(0., 1. - vv / (R * R)); o += f * f * max(0., dot(v, n) - .012 * z * .25 - .02) / (vv + .02) * k; }

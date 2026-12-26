@@ -754,6 +754,16 @@
    "t": "07:55",
    "k": "moved",
    "x": "Both new games rest. As the client ordered at 07:20, all twenty-one people are with Skytide now. Pip leads, Hana keeps the freeze, Echo the gate."
+  },
+  {
+   "t": "08:01",
+   "k": "audit",
+   "x": "The thread of gold in the Cathedral, measured by Ivo himself: 0 of 4 strangers ring the bell with it, 1 of 4 without. It pulled them back out through a window. It stays out unless it helps."
+  },
+  {
+   "t": "08:03",
+   "k": "order",
+   "x": "From the client: 'yes skytide is awesome just get the game done and ready for me.' Freeze at 08:40, gate, out. Nobody begins anything new."
   }
  ],
  "vote": {
