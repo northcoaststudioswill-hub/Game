@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), V = () => new THREE.Vector3(), lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export default function create(G) {
-  const look = V(), dir = V(), tmp = V(), pos = V(), at = V(), org = V(), mid = V(), fp = V(), fl = V(), lead = V(); let yaw = Math.PI, pk = 0, idle = 9, K = 0, R = 0, held = 0, baseY = 0, lookY = 0, room = 99, trauma = 0, traumaT = .3, fovKick = 0, fov = 58, foc = null, fw = 0, recen = 0, pitch = .22, dist = 7, air = 0, cR = 0, orbit = 0, side = 1;
+  const look = V(), dir = V(), tmp = V(), pos = V(), at = V(), org = V(), mid = V(), fp = V(), fl = V(), lead = V(); let yaw = Math.PI, pk = 0, idle = 9, K = 0, R = 0, held = 0, baseY = 0, lookY = 0, room = 99, trauma = 0, traumaT = .3, fovKick = 0, fov = 58, foc = null, fw = 0, recen = 0, pitch = .22, dist = 7, air = 0, cR = 0, orbit = 0, side = 1, near = 0;
   const skip = m => m.userData.camIgnore || m.userData.ghost;
   const cam = {
     override: null, get yaw() { return yaw; }, set yaw(v) { yaw = wrap(v); }, get openness() { return K; }, get cinematic() { return cam.override ? 'story' : foc ? 'focus' : null; },
@@ -19,7 +19,8 @@ export default function create(G) {
       if (ctl && idle > .8 && sp > 2.5) { const er = wrap(Math.atan2(P.vel.x, P.vel.z) - yaw); yaw = wrap(yaw + er * e(lerp(2.6, .95, K) * sm((sp - 3.2) / 5) * (P.grounded ? 1 : .5) * clamp((idle - .8) * 2, 0, 1))); }
       // ---- height and distance
       if (P.grounded) baseY = y; else if (y < baseY - .3) baseY = y + .3; else if (y > baseY + 2.4) baseY = y - 2.4; lookY += (baseY - lookY) * e(P.rising > 1 ? 16 : !P.grounded && P.vel.y < -8 ? 13 : 8); const above = P.pos.y - G.ground.base(P.pos.x, P.pos.z), high = sm((above - 2.5) / 9); air += ((P.grounded ? 0 : 1) - air) * e(3); if (idle > 2) pk *= Math.exp(-1.1 * real * Math.min(1, sp / 6)); pk = clamp(pk, -.5, .9);
-      const fast = sm((sp - 8) / 12), wantD = lerp(6.6 + fast * 2.4, Math.min(28, 9 + R * 1.75), K) + high * 3 + air * 1.2, wantP = lerp(.2, .62 + sm(R / 22) * .2, K) + high * .16 + (!P.grounded && P.vel.y < -10 ? .16 : 0) - (P.rising > 2 ? .14 : 0); dist += (wantD - dist) * e(2.4); pitch += (clamp((st === 'title' ? .1 : wantP) + pk, -.12, 1.35) - pitch) * e(man ? 25 : 2.6);
+      const hn = G.hunter, hp = hn?.pos, hd = hp ? Math.hypot(hp.x - P.pos.x, hp.z - P.pos.z) : 99; near += ((ctl && hp && hd < 24 ? sm(((hn.near || 0) - .35) / .35) : 0) - near) * e(near > .5 ? 1.2 : 2.6);
+      const fast = sm((sp - 8) / 12), wantD = near * Math.min(13, hd * .55 + 3) + lerp(6.6 + fast * 2.4, Math.min(24, 9 + R * 1.5) - sm((R - 11) / 10) * 9, K) + high * 3 + air * 1.2, wantP = near * .2 + lerp(.2, .72 - sm((R - 11) / 10) * .34, K) + high * .16 + (!P.grounded && P.vel.y < -10 ? .16 : 0) - (P.rising > 2 ? .14 : 0); dist += (wantD - dist) * e(2.4); pitch += (clamp((st === 'title' ? .1 : wantP) + pk, -.12, 1.35) - pitch) * e(man ? 25 : 2.6);
       // ---- where to look: ahead of her, and towards the middle of the shape
       tmp.set(P.vel.x, 0, P.vel.z).multiplyScalar(lerp(.26, .05, K)); lead.lerp(tmp, e(3)); look.x += (P.pos.x - look.x) * e(26); look.z += (P.pos.z - look.z) * e(26); const m = K * .5 * Math.min(1, 11 / Math.max(R, 1)); at.set(lerp(look.x + lead.x, mid.x, m), lookY + 1.35 + (y - lookY) * .4, lerp(look.z + lead.z, mid.z, m));
       const cp = Math.cos(pitch), sy = Math.sin(yaw), cy = Math.cos(yaw); dir.set(-sy * cp, Math.sin(pitch), -cy * cp); pos.copy(at).addScaledVector(dir, dist);

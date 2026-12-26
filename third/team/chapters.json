@@ -39,6 +39,27 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Her footsteps are your own, played back late. Next: the journey test to the very end, then critic"
+  },
+  {
+   "when": "23:55",
+   "who": "Moss",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "A plain with a history, where the sister's old drawings are the only map. A beginner can't yet reach every place, which comes next"
+  },
+  {
+   "when": "23:59",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Two sisters on one skeleton, three giants whose feet don't slide by a millimetre, and statues you can recognise yourself in"
+  },
+  {
+   "when": "00:03",
+   "who": "Vera",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Fallen giants become white hills, and the night comes with one star before the others"
   }
  ],
  "gallery": [
@@ -65,6 +86,22 @@
   {
    "img": "Vera-s1-sheet.png",
    "text": "The plain from title to night"
+  },
+  {
+   "img": "Pip-heron.png",
+   "text": "The Heron, a body carried by its own stilts"
+  },
+  {
+   "img": "Pip-statue.png",
+   "text": "Where you died, you stay"
+  },
+  {
+   "img": "Vera-key.png",
+   "text": "Key art, straight from the game"
+  },
+  {
+   "img": "Vera-last-light.png",
+   "text": "The last light"
   }
  ],
  "people": {
@@ -81,5 +118,5 @@
    "World art and rendering. Found out who the follower is"
   ]
  },
- "cover": "Vera-s1-sheet.png"
+ "cover": "Vera-key.png"
 }

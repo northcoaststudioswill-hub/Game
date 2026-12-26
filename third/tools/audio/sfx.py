@@ -88,6 +88,10 @@ def _(): s = 1.5; t = T(s); f = 70 + 160 * (t / s) ** 2; st = (np.sin(TAU * np.c
 def _(): b = np.zeros(int(1.9 * SR)); add(b, gate(shape(noise(.6), [(300, .05), (1100, .5), (2300, 1), (4200, .5), (9000, .1)]), .3, .15), 0, .5); return add(b, gate(shape(noise(1.0), [(200, .1), (700, 1), (1500, .6), (3000, .2), (8000, .05)]), .12, .8), .75, .7)
 @d('hand', 80, .8, 0, .3)          # the last thing: two dry palms, then everything lets go
 def _(): b = np.zeros(int(6 * SR)); add(b, crystals(.4, 20, 900, 4000, .02, .06), 0, .5); add(b, shape(noise(5), [(25, 1), (60, .7), (150, .2), (600, .03)]) * np.sin(np.pi * T(5) / 5) ** 1.5, .5, 1.1); return add(b, crystals(4.5, 260, 1500, 9000, .05, 1.8), .8, .35)
+@d('sink', 96, .85, 0, .3)          # the last circle: the whole plain lets its breath out
+def _(): b = np.zeros(int(8 * SR)); t = T(7); add(b, sat(np.sin(TAU * np.cumsum(58 - 24 * t / 7) / SR) * np.sin(np.pi * t / 7) ** .8, 2.2), 0, .8); add(b, shape(noise(7), [(30, .8), (90, 1), (220, .5), (700, .12), (3000, .02)]) * np.sin(np.pi * t / 7) ** 1.2, 0, 1.3); return add(b, crystals(7, 300, 1200, 8000, .06, 2.4), .6, .3)
+@d('found', 64, .7, 0, .1)          # something of hers, small and warm
+def _(): b = np.zeros(int(2.6 * SR)); [add(b, modes((f, 2.2, .5, .03), (f * 2, 1.3, .16, .03), (f * 3, .7, .05, .02)), at, g) for f, at, g in ((220, 0, .7), (293.7, .28, .6), (261.6, .62, .5))]; return add(b, shape(noise(.5), [(200, .5), (700, 1), (2500, .2), (7000, .02)]) * np.sin(np.pi * T(.5) / .5), 0, .25)
 d('ui_move', 48, .5, 0, 0)(lambda: crystals(.09, 5, 2500, 6000, .012, .01)); d('ui_ok', 48, .7, 0, .1)(lambda: crack(.35, 90, 14, .06)); d('ui_back', 48, .5, 0, 0)(lambda: crystals(.14, 9, 1200, 3500, .02, .03)); d('wood', 64, .8, 0, .05)(lambda: modes((190, .12, 1), (310, .08, .5), (560, .05, .3))); d('rail', 64, .7, 0, .1)(lambda: modes((1240, .5, .6), (2010, .4, .4), (3370, .25, .25), (560, .3, .5)))
 if __name__ == '__main__':
     for n, (f, kb, pk, lp, wet) in S.items():

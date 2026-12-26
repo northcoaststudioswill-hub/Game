@@ -46,6 +46,31 @@ def high():   # the song, but she never gets past the second line
         for t, k, n in line: P.append((at + t, flaut(n + tr, k * .95, .5, 1.5), .5, .25)); P.append((at + t + .05, bow(n + tr - 12, k * .9, .6, 1.4, .003, VIOLA, .6, 1), .16, -.4))
     for i in range(8): P.append((i * 12 + 2, bow(m(SEG[i][0].split()[2]) + 24, 7, 3, 3.5, .001, VIOLA, .3, 2.2), .12, U(-.8, .8)))
     return mix(P, 96)
+def high_n(n):   # the tune while you play: one line more for every walker that lies down, and after the third it lacks only its last note
+    lines = [notes(x, .66)[0] for x in SONG.split('|')]; P = []; whole = lines[:n + 1]
+    if n == 3: whole = lines[:3] + [lines[3][:-1]]
+    starts = {0: (8, 56), 1: (6, 54), 2: (5, 56), 3: (4,)}[n]
+    for r, at in enumerate(starts):
+        t0 = at
+        for ln in whole:
+            for t, k, m_ in ln: P.append((t0 + t, flaut(m_ + 12, k * .95, .5, 1.5), .5, .25)); P.append((t0 + t + .05, bow(m_ - (0 if r else 12) + (0 if r else 12), k * .9, .6, 1.4, .003, VIOLA, .6, 1), .16, -.4))
+            t0 += notes(SONG.split('|')[0], .66)[1] + 1.2
+    for i in range(8): P.append((i * 12 + 2, bow(m(SEG[i][0].split()[2]) + 24, 7, 3, 3.5, .001, VIOLA, .3, 2.2), .12, U(-.8, .8)))
+    return mix(P, 96)
+def reedorgan(n, d, a=2, r=3): t = T(d + r); f = hz(n); w = 1 + .0015 * filt(noise(d + r), None, 1.2, 2) * 100; ph = TAU * np.cumsum(f * w) / SR; return shape(sum(np.sin(ph * h * dt + h) * g for h, g in ((1, .5), (2, .6), (3, .45), (4, .3), (5, .28), (6, .14), (7, .12), (8, .08)) for dt in (1, 1.0028)), [(60, .4), (300, 1), (900, .6), (2500, .25), (6000, .05)]) * .16 * np.minimum(1, t / a) * np.clip((d + r - t) / r, 0, 1)
+def place_table():   # a chapel on its back: a harmonium with nobody at it, breathing out of time with the feet
+    P = []; 
+    for i, c in enumerate(('D3 A3', 'D3 F3 A3', 'C3 G3', 'Bb2 F3 D4', 'A2 E3', 'D3 A3 E4')): [P.append((i * 8 + j * .7, reedorgan(m(n), 6), .5, -.3 + .3 * j)) for j, n in enumerate(c.split())]; P.append((i * 8 + 4, bow(m(c.split()[0]) - 12, 2.5, .3, 2, 0, CELLO, .9, .6), .5, 0))
+    return mix(P, 48, wet=.4, rt=4)
+def place_heron():   # two notes, very far apart, very slowly changing legs
+    P = []; pairs = (('A2', 'E6'), ('D3', 'F6'), ('G2', 'D6'), ('A2', 'B5'), ('F2', 'C6'), ('D3', 'E6'))
+    for i, (lo, hi) in enumerate(pairs): P.append((i * 8, bow(m(lo), 2.6, .5, 1.8, .0, CELLO, .8, .7), .55, -.5)); P.append((i * 8 + 4, flaut(m(hi), 2.6, .9, 2.2), .42, .55)); P.append((i * 8 + 4.02, bow(m(hi) - 12, 2.2, 1.2, 2, .002, VIOLA, .3, 2.5), .14, .3))
+    return mix(P, 48, wet=.45, rt=4.5)
+def place_rib():   # thirty legs: tapping that runs round your head in a ring and never quite closes
+    P = []; n = 30; step = .1; 
+    for i in range(480): k = i % 31; a = k / 31 * TAU; g = .3 + .7 * (k % 5 == 0); P.append((i * step + float(rng.normal(0, .008)), legno(m('D3') + (0, 0, 7, 0, 1)[k % 5] + (12 if k == 30 else 0), .42 * g), 1, np.sin(a) * .85))
+    for i in range(6): P.append((i * 8 + 1, bow(m('D2') + (0, 1, 0, -2, 0, 1)[i], 6, 2.5, 1.5, 0, CELLO, 1.1, 1, .7), .5, .6 * (-1) ** i))
+    return mix(P, 48, wet=.22, rt=2)
 def song():   # both of them, to the end
     beat = .78; o, L = notes(SONG, beat); P = []; chords = ['D2 A2 F3', 'D2 A2 F3', 'Bb1 F2 D3', 'D2 A2 F#3']; line = L / 4
     for v in range(3):
@@ -61,6 +86,6 @@ def song():   # both of them, to the end
     P.append((3 * L + 1, voice(m('D4'), 5, 0, 1, 3), .3, -.2)); P.append((3 * L + 1, voice(m('A3'), 5, 1, 1, 3), .28, .2)); return mix(P, 3 * L + 14, wrap=False)
 def lufs(x): o = subprocess.run(['ffmpeg', '-hide_banner', '-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=(x * .2).astype(np.float32).tobytes(), capture_output=True).stderr.decode(); return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', o)[-1]) + 13.98
 if __name__ == '__main__':
-    for n, f, tg, lp in (('drone', drone, -24, 1), ('pulse', pulse, -23, 1), ('high', high, -25, 1), ('song', song, -19, 0)):
+    for n, f, tg, lp in (('drone', drone, -24, 1), ('pulse', pulse, -23, 1), ('high0', lambda: high_n(0), -25, 1), ('high1', lambda: high_n(1), -25, 1), ('high2', lambda: high_n(2), -24.5, 1), ('high3', lambda: high_n(3), -24, 1), ('table', place_table, -26, 1), ('heron', place_heron, -26, 1), ('rib', place_rib, -26, 1), ('song', song, -19, 0)):
         if len(sys.argv) > 1 and n not in sys.argv[1:]: continue
         y = f(); g = 10 ** ((tg - lufs(y)) / 20); g = min(g, .95 / abs(y).max()); y = y * g; print(n, round(len(y) / SR, 2), 's', round(lufs(y), 1), 'LUFS peak', round(float(abs(y).max()), 2)); z = np.concatenate([y[-int(.1 * SR):], y, y[:int(.5 * SR)]]) if lp else y; save('score_' + n, z.ravel(), 72 if lp else 88, 2, raw=True)

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { cracks, part, cyl, box, cone, merge, rigidGeo, Sticks, knee, figure, clamp, lerp, ease, damp, spring } from './kit.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLACK = 0x161316, SALT = 0xece6de, RED = 0xa8140e, WOOD = 0x1f191a;
-export const SIZE = { w: 30, l: 50, stand: 34, kneel: 10, lie: 6, foot: 3.5, stride: 18, neck: 28 };
+export const SIZE = { w: 30, l: 50, stand: 34, kneel: 10, lie: 6, foot: 3.5, stride: 18, neck: 28, shadow: 44 };
 const HIP = [[12, 20], [-12, 20], [12, -20], [-12, -20]], HOME = [[16, 23], [-16, 23], [16, -23], [-16, -23]], L1 = 16, L2 = 19, DROP = 3.4, NS = 6, ORDER = [.5, 0, .75, .25];   // front left, front right, back left, back right
 const bind = { slab: [[0, 0, 0], [0, -4, 0]] }; for (let i = 0; i < 4; i++) { const [x, z] = HIP[i]; bind['t' + i] = [[x, -DROP, z], [x, -DROP - L1, z]]; bind['s' + i] = [[x, -DROP - L1, z], [x, -DROP - L1 - L2, z]]; bind['f' + i] = [[x, -45, z], [x, -47, z]]; } for (let i = 0; i < NS; i++) bind['n' + i] = [[0, 0, 25 + i * SIZE.neck / NS], [0, 0, 25 + (i + 1) * SIZE.neck / NS], [0, 1, 0]];
 const rnd = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };

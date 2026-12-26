@@ -2,12 +2,14 @@
 //   she is where the red ends, so you can always see her;  close to you she is slower than a skater who keeps skating;  after a touch she stands and looks at her hand.
 //   LIFT takes the line away from her: she stops at its end, turns her head, and walks straight at you until she steps on a newer cut.
 import * as THREE from 'three';
+import { createLast } from './last.js';
 const V = () => new THREE.Vector3(), clamp = THREE.MathUtils.clamp, a = V(), b = V();
 export const SISTER = { far: 18, near: 9.4, own: 8.6, walk: 2.5, stride: 6.4, climb: 1.7, reach: 1.15, rest: 3.2, perWalker: .9, wakeLine: 90, wakeTime: 20 };
 
 export default function create(G) {
-  const H = { pos: V(), yaw: 0, mode: 'sleep', speed: 0, gap: 99, on: 0, near: 0, away: 0, look: V(), awake: false, S: SISTER, wake, sleep, step, frame, levelStart, levelEnd }; let i = 0, t = 0, rest = 0, rig = null, stepAcc = 0, side = 1, stage = 0, lost = false, idleT = 0, path = 0, hush = 0, hop = 0, last = V();
+  const H = { pos: V(), yaw: 0, mode: 'sleep', speed: 0, gap: 99, on: 0, near: 0, away: 0, seen: 0, last: false, look: V(), awake: false, S: SISTER, wake, sleep, step, frame, levelStart, levelEnd }; let i = 0, t = 0, rest = 0, rig = null, stepAcc = 0, side = 1, stage = 0, lost = false, idleT = 0, path = 0, hush = 0, hop = 0, last = V(), prev = V();
   const L = () => G.line?.points || [], say = (n, d = {}) => G.events.emit('hunter:' + n, { pos: H.pos.clone(), ...d });
+  H.scene = createLast(G, H);
   const mode = m => { if (H.mode === m) return; H.mode = m; t = 0; };
 
   function levelStart() { H.awake = false; H.mode = 'sleep'; H.gap = 99; idleT = path = hush = 0; cur = null; stage = 0; if (!rig) { rig = G.chars.drawsSister ? { object: new THREE.Group(), set() { } } : standIn(); G.scene.add(rig.object); } rig.object.visible = false; }
@@ -21,6 +23,7 @@ export default function create(G) {
 
   function step(dt) {
     const P = G.player, p = L(); if (G.game.state !== 'playing' && G.game.state !== 'cutscene') return;
+    if (H.scene.tick(dt)) { t += dt; last.copy(prev); prev.copy(H.pos); mode(['hand', 'close', 'night'].includes(H.scene.step) ? 'hand' : H.speed > .3 ? 'walk' : 'wait'); return finish(dt); } prev.copy(H.pos);
     if (!H.awake) { if (G.game.state === 'playing') { path += P.speed * dt; if ((idleT += dt) > H.S.wakeTime && path > H.S.wakeLine && !G.params.has('nosister')) wake(); } return; }
     t += dt; last.copy(H.pos); const dx = P.pos.x - H.pos.x, dz = P.pos.z - H.pos.z, dy = P.pos.y - H.pos.y, d = Math.hypot(dx, dz);
     if (H.mode === 'hand') return hand(dt, d);
@@ -31,7 +34,7 @@ export default function create(G) {
     else if (H.mode === 'walk') walk(dt, dx, dz, d);
     else if (H.mode === 'climb') climb(dt, dx, dz, d);
     const reach = Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) < H.S.reach && Math.abs(P.pos.y - H.pos.y) < 1.7;
-    if (reach && G.game.state === 'playing' && !['salt', 'still', 'cine'].includes(P.state)) { mode('touch'); rest = H.S.rest; H.near = 1; P.touch(H.pos); }
+    if (reach && H.seen >= 3 && G.game.state === 'playing' && !['salt', 'still', 'cine'].includes(P.state)) { mode('touch'); rest = H.S.rest; H.seen = 0; H.near = 1; P.touch(H.pos); }
     finish(dt);
   }
   // She holds on to a point of the line itself, not to a number, so loops may vanish and the rest join up without her losing her place.
@@ -39,19 +42,19 @@ export default function create(G) {
   function follow(dt, p, d) {
     if (!p.length) { mode('wait'); return; }
     if (!cur || p[i] !== cur) { i = cur ? p.indexOf(cur) : 0; if (i < 0) { cur = null; if (!attach()) { end(); return; } } else { cur = p[i]; } }
-    const behind = Math.max(0, G.time.t - (cur.t ?? G.time.t)), was = Math.max(4, speedAt(p, i)); let v = pace(behind); if (behind < 9) v = Math.min(v, Math.max(H.S.own, was * 1.12)); if (d < 14 && G.player.speed > 11) v = Math.min(v, G.player.speed - .6);
+    const behind = Math.max(0, G.time.t - (cur.t ?? G.time.t)), was = Math.max(4, speedAt(p, i)); let v = pace(behind); if (behind < 9) v = Math.min(v, Math.max(H.S.own, was * 1.14 + .4)); if (d < 14 && G.player.speed > 11) v = Math.min(v, G.player.speed - .6); v = Math.min(v, manners(d));
     H.speed += (v - H.speed) * Math.min(1, dt * 3); if (hush > 0) { hush -= dt; H.speed *= Math.exp(-8 * dt); } let go = H.speed * dt;
-    while (go > 0 && i < p.length - 1) { const n = p[i + 1]; if (n.lift) { end(); return; } const len = Math.hypot(n.x - cur.x, n.y - cur.y, n.z - cur.z) || 1e-4, left = len * (1 - part); if (go >= left) { go -= left; part = 0; cur = p[++i]; } else { part += go / len; go = 0; } }
-    const c = cur, n = p[i + 1]; if (n && !n.lift) { H.pos.set(c.x + (n.x - c.x) * part, c.y + (n.y - c.y) * part, c.z + (n.z - c.z) * part); hop = c.air || n.air ? 1 : 0; } else { H.pos.set(c.x, c.y, c.z); hop = 0; }
+    while (go > 0 && i < p.length - 1) { const n = p[i + 1]; if (n.lift && n.hard !== false && (n.hard || Math.hypot(n.x - cur.x, n.z - cur.z) > 6)) { end(); return; } const len = Math.hypot(n.x - cur.x, n.y - cur.y, n.z - cur.z) || 1e-4, left = len * (1 - part); if (go >= left) { go -= left; part = 0; cur = p[++i]; } else { part += go / len; go = 0; } }
+    const c = cur, n = p[i + 1]; if (n && (!n.lift || !n.hard)) { H.pos.set(c.x + (n.x - c.x) * part, c.y + (n.y - c.y) * part, c.z + (n.z - c.z) * part); hop = c.air || n.air ? 1 : 0; } else { H.pos.set(c.x, c.y, c.z); hop = 0; }
     if (!hop) { const g = G.ground.height(H.pos.x, H.pos.z); if (g > H.pos.y + 2.5) { mode('climb'); return; } H.pos.y = g; }
     H.on = c.d ?? i; G.line.heal?.(c.d); H.gap = behind; if (i >= p.length - 1 && d > H.S.reach) mode('walk');
   }
   const speedAt = (p, k) => { const q = p[Math.max(0, k - 3)], n = p[Math.min(p.length - 1, k + 3)]; return n.t > q.t ? (n.d - q.d) / (n.t - q.t) : 0; };
   function end() { mode('wait'); lost = true; say('lost'); }
   // is there a cut within a step of her? Then she has you again, from that point on
-  function attach() { const p = L(); let best = -1, bd = 1.5 * 1.5; for (let k = p.length - 1; k >= 0; k--) { const q = p[k]; if (q.air) continue; const x = q.x - H.pos.x, z = q.z - H.pos.z, e = x * x + z * z; if (e < bd && Math.abs(q.y - H.pos.y) < 3) { bd = e; best = k; } } if (best < 0 || best >= p.length - 2) return false; i = best; cur = p[best]; part = 0; H.on = cur.d ?? 0; lost = false; mode('line'); return true; }
+  function attach() { const p = L(); let best = -1, bd = 1.5 * 1.5, left = 9; for (let k = p.length - 1; k >= 0; k--) { const q = p[k], n = p[k + 1]; left = n ? (n.hard ? 0 : left + Math.hypot(n.x - q.x, n.z - q.z)) : 9; if (q.air || left < 2.5) continue; const x = q.x - H.pos.x, z = q.z - H.pos.z, e = x * x + z * z; if (e < bd && Math.abs(q.y - H.pos.y) < 3) { bd = e; best = k; } } if (best < 0 || best >= p.length - 2) return false; i = best; cur = p[best]; part = 0; H.on = cur.d ?? 0; lost = false; mode('line'); return true; }
   function walk(dt, dx, dz, d) {
-    if (t > .4 && attach()) { say('found'); return; } const v = (d > 110 ? 9 : d > 60 ? 5 : H.S.walk) * (G.save.data.settings.assistSister ?? 1); H.speed += (v - H.speed) * Math.min(1, dt * 2); if (d < .05) return;
+    if (t > .4 && attach()) { say('found'); return; } const v = Math.min((d > 110 ? 9 : d > 60 ? 5 : H.S.walk) * (G.save.data.settings.assistSister ?? 1), manners(d)); H.speed += (v - H.speed) * Math.min(1, dt * 2); if (d < .05) return;
     const nx = H.pos.x + dx / d * H.speed * dt, nz = H.pos.z + dz / d * H.speed * dt, g = G.ground.height(nx + dx / d * .6, nz + dz / d * .6); if (g > H.pos.y + 1.4) { mode('climb'); return; } H.pos.x = nx; H.pos.z = nz; const gy = G.ground.height(nx, nz); H.pos.y += clamp(gy - H.pos.y, -14 * dt, 14 * dt); H.gap = d / 9;
   }
   // a wall in her way, a pillar with you on it: hand over hand. She never hurries here.
@@ -61,10 +64,13 @@ export default function create(G) {
   Object.defineProperty(H, 'hand', { set(v) { if (v) { if (!H.awake) wake(); mode('hand'); stage = 0; } else mode('walk'); }, get() { return H.mode === 'hand'; } });
   // A fire is safe. She stops at the edge of its light and stands there, looking, for as long as you stay.
   function lightEdge(P) { const F = G.game.level?.fires || []; for (const f of F) { const q = f.pos || f; if (Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 7 && Math.hypot(H.pos.x - q.x, H.pos.z - q.z) < 9 && Math.abs(P.pos.y - q.y) < 4) return true; } return false; }
+  // The promise: nobody is touched who has not had her in the picture for three seconds. Until then she keeps her distance behind you. It is worse than running.
+  const manners = d => H.seen >= 3 || d > 11 ? 99 : d < 4 ? 0 : G.player.speed + (d - 4) * .8;
+  function look(dt, d) { b.copy(H.pos).y += 1; b.project(G.camera); const inShot = b.z < 1 && Math.abs(b.x) < .96 && Math.abs(b.y) < .96 && d < 45; H.inShot = inShot; if (inShot) H.seen = Math.min(6, H.seen + dt); else if (d < 12) H.seen += dt * .12; else H.seen = Math.max(0, H.seen - dt * .15); }   // out of the picture but close: sound and the figure at the edge count for a little
   function finish(dt) {
     const mx = H.pos.x - last.x, mz = H.pos.z - last.z, m = Math.hypot(mx, mz), P = G.player; const want = m > .002 ? Math.atan2(mx, mz) : Math.atan2(P.pos.x - H.pos.x, P.pos.z - H.pos.z); if (m > .002 || (H.mode !== 'wait' && H.mode !== 'touch' && H.mode !== 'fire')) { let e = (want - H.yaw) % 6.28318; if (e > Math.PI) e -= 6.28318; if (e < -Math.PI) e += 6.28318; H.yaw += e * Math.min(1, dt * 9); }
     if ((stepAcc += m) > (H.speed > 5 ? H.S.stride / 2 : .8)) { stepAcc = 0; side = -side; G.events.emit('hunter:step', { pos: H.pos.clone(), side, speed: H.speed }); }
-    H.away = Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z); H.near = clamp(1 - (Math.min(H.gap * 12, H.away * 1.6) - 6) / 60, 0, 1); const s = H.near > .92 ? 3 : H.near > .75 ? 2 : H.near > .45 ? 1 : 0; if (s > stage && H.mode !== 'hand') say('near', { gap: H.gap, level: s }); if (H.mode !== 'hand') stage = s;
+    H.away = Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z); look(dt, H.away); H.near = clamp(1 - (Math.min(H.gap * 12, H.away * 1.6) - 6) / 60, 0, 1); const s = H.near > .92 ? 3 : H.near > .75 ? 2 : H.near > .45 ? 1 : 0; if (s > stage && H.mode !== 'hand') say('near', { gap: H.gap, level: s }); if (H.mode !== 'hand') stage = s;
   }
   function frame() { H.look.copy(G.player.pos).y += 1.5; if (!rig || !H.awake) return; rig.object.position.copy(H.pos); rig.object.rotation.y = H.yaw; rig.set({ mode: hop && H.mode === 'line' ? 'jump' : H.mode, speed: H.speed, t, look: G.player.pos, near: H.near }); }
   // every closed loop takes its length out of her way. In return she stops dead for a breath, longer if she is close: the price is fear, not a trap.

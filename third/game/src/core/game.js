@@ -32,7 +32,7 @@ export function createGame(G) {
     async resume(run = G.save.data.run) {
       if (!run) return game.load('plain'); await game.load('plain', { keepState: true }); game.restoring = true;
       try {
-        G.ground.load?.(run.ground); const names = ['table', 'heron', 'rib']; for (const n of run.stats.walkers) G.foes.fell?.(names.indexOf(n));
+        G.ground.load?.(run.ground); for (const n of run.stats.walkers) G.foes.walkers?.find(w => w.name === n)?.fell?.();
         game.stats = Object.assign(fresh(), JSON.parse(JSON.stringify(run.stats))); game.sun = 1 - run.stats.walkers.length * .3; cp.pos.set(run.cp[0], Math.max(run.cp[1], G.ground.height(run.cp[0], run.cp[2]) + .05), run.cp[2]); cp.yaw = run.cp[3]; G.player.teleport(cp.pos, cp.yaw); G.time.freeze = 0; G.cam?.snap?.();
       } finally { game.restoring = false; }
       G.events.emit('sun', { v: game.sun }); G.events.emit('resume', { run }); game.setState('playing');
