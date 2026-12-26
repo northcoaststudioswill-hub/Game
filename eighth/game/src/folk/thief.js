@@ -31,10 +31,10 @@ export function make(colour, i = 0) {
   if (K.hat === 'tufts') for (const e of [-1, 1]) for (let k = 0; k < 4; k++) hat.push(part('small', top, dark, .11 - k * .022, .11, .1 - k * .02, e * (.12 + k * .06), k * .1, 0));
 
   // ---- what he feels, all of it glides
-  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), f = { yaw: 0, pitch: 0, px: 0, py: 0, wide: 1, lid: .15, brow: 0, mw: .1, mh: .02, grit: 0, tongue: 0, red: 0, sq: 1, roll: 0, tilt: 0, tempt: 0, walk: 0, sack: 0, pocket: 0, spin: 0, run: 0, up: 0, oops: 0, bow: 0 }, look = V(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UPV = V(0, 1, 0), dir = V(), inv = new THREE.Quaternion(), a3 = V(), b3 = V(), m3 = V(), WR = new THREE.Matrix4();
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), f = { yaw: 0, pitch: 0, px: 0, py: 0, wide: 1, lid: .15, brow: 0, mw: .1, mh: .02, grit: 0, tongue: 0, red: 0, sq: 1, roll: 0, tilt: 0, tempt: 0, walk: 0, sack: 0, pocket: 0, spin: 0, big: 1, run: 0, up: 0, oops: 0, bow: 0 }, look = V(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), UPV = V(0, 1, 0), dir = V(), inv = new THREE.Quaternion(), a3 = V(), b3 = V(), m3 = V(), WR = new THREE.Matrix4();
   let t = i * 1.7, blink = 2 + i, coinT = 0, coin0 = null, was = '', since = 0, lets = 0;
   const glide = (k, v, rate, dt) => { f[k] += (v - f[k]) * (1 - Math.exp(-rate * dt)); };
-  function set(q, S, dt = 1 / 60) {
+  function set(q, S, dt = 1 / 60, far = 12) {
     t += dt; const L = S.lad, A = hypot(...L.a), rider = S.seats.find(o => o.s >= 0 && o !== q), alive = q.st === 'walk' || q.st === 'climb'; if (q.st !== was) { was = q.st; since = 0; } since += dt; if (q.lets > lets) { lets = q.lets; f.oops = 1.6; } f.oops = max(0, f.oops - dt);
     const strain = clamp(q.strain ?? (q.hold && rider ? .15 + L.load * .85 : 0)), slip = clamp(q.slip ?? 0), going = hypot(q.vx || 0, q.vz || 0), up = q.st === 'climb', scream = up ? clamp((q.scream || 0) * 3 + soft(.24, .45, A)) : q.st === 'fly' ? 1 : 0;
     // ---- temptation: the nearest coin on the street. Eyes first, then the body, then ONE HAND OFF
@@ -49,7 +49,7 @@ export function make(colour, i = 0) {
     object.visible = !q.fly?.gone || q.st !== 'fly'; object.position.set(q.x, q.y, q.z); let yaw = q.yaw || 0; if (up) { yaw = PI; dir.set(sin(L.a[0]) * 1, cos(A), sin(L.a[1])).normalize(); Q.setFromUnitVectors(UPV, dir); object.quaternion.copy(Q).multiply(Q2.setFromAxisAngle(UPV, yaw)); object.position.addScaledVector(V(0, 0, 1), .34); }
     else if (q.st === 'fly') { f.spin = q.spin ?? f.spin + dt * (6 + abs(q.vx || 0) * .4) * (Math.sign(q.vx || 1)); object.quaternion.setFromAxisAngle(a3.set(.2, 0, -1).normalize(), f.spin); object.position.y += .7; object.position.sub(b3.set(0, .7, 0).applyQuaternion(object.quaternion)); }
     else { f.spin = 0; const lie = q.st === 'dizzy' ? 1 - soft((q.dz ?? 1.8) - .7, q.dz ?? 1.8, since) : 0; object.quaternion.setFromAxisAngle(UPV, yaw).multiply(Q2.setFromAxisAngle(a3.set(1, 0, 0), -lie * 1.35)); object.position.y += lie * .42; }
-    object.scale.setScalar(1 + .38 * soft(3, 12, q.y));      // the higher, the bigger: up there he must still have a face for us in the street
+    glide('big', max(1 + .38 * soft(3, 12, q.y), clamp(far / 15, 1, 1.4)), 5, dt); object.scale.setScalar(f.big);      // the higher and the further from the lens, the bigger he is drawn: his face is the joke, it may not become a hazelnut
     // whoever holds RUNS under the ladder: he leans into it and his feet go that way, wherever his nose points
     const hvx = q.hold ? L.vx || 0 : 0, hvz = q.hold ? L.vz || 0 : 0, hv = hypot(hvx, hvz), fx = hv > .05 ? (hvx * cos(yaw) - hvz * sin(yaw)) / hv : 0, fz = hv > .05 ? (hvx * sin(yaw) + hvz * cos(yaw)) / hv : 1; glide('run', hvx, 9, dt); if (q.hold) object.quaternion.premultiply(Q2.setFromAxisAngle(a3.set(0, 0, 1), clamp(-f.run * .075 - (q.tug || 0) * .10, -.42, .42)));
     inv.copy(object.quaternion).invert(); const worldYaw = up || q.st === 'walk' ? yaw : 0;

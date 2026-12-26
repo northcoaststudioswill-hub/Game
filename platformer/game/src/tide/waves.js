@@ -14,3 +14,10 @@ float seaHeight(vec2 p, out float crest) {
   for (int i = 0; i < 8; i++) { vec4 w = uRing[i]; if (w.w > 0.) { float d = (length(p - w.xy) - w.z) / 2.7, e = exp(-d * d); h += w.w * (e - .32 * exp(-(d + 1.7) * (d + 1.7))); crest = max(crest, e * min(1., w.w)); } }
   return h;
 }`;
+// the slope of the same water, for the light on it (Otto): needs GLSL above it. The numbers are the ones of seaHeight, derived; change both together
+export const SLOPE = `
+vec2 seaSlope(vec2 p) {
+  float a = cos(p.x * .13 + uTime * 1.1) * .16, b = cos(p.y * .17 - uTime * 1.4 + p.x * .05) * .14, c = cos((p.x + p.y) * .31 + uTime * 2.1) * .06; vec2 o = vec2(a * .13 + b * .05 + c * .31, b * .17 + c * .31);
+  for (int i = 0; i < 8; i++) { vec4 w = uRing[i]; if (w.w > 0.) { vec2 q = p - w.xy; float l = max(length(q), .01), d = (l - w.z) / 2.7; if (abs(d) < 4.) o += q / l * w.w * (-2. * d * exp(-d * d) + .64 * (d + 1.7) * exp(-(d + 1.7) * (d + 1.7))) / 2.7; } }
+  return o;
+}`;

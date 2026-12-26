@@ -9,7 +9,7 @@ const THREE = await import('three'), { MeshBVH } = await import('three-mesh-bvh'
 export { THREE };
 export async function rock(id) {
   const { createKit } = await import(pathToFileURL(path.join(game, 'src/world/kit.js')).href), mod = await import(pathToFileURL(path.join(game, `src/world/levels/${id}.js`)).href);
-  const G = { art: { material: () => new THREE.MeshBasicMaterial(), prop: () => new THREE.Group() }, quality: 'low', THREE }, K = createKit(G, mod.seed || 11), info = mod.default(K, G);
+  const G = { art: { material: () => new THREE.MeshBasicMaterial(), prop: () => new THREE.Group() }, quality: 'low', THREE, events: { on: () => () => { }, emit() { } }, world: { time: 0 }, scene: new THREE.Group(), entities: [], targets: { list: [], add: t => t }, spawners: {} }, K = createKit(G, mod.seed || 11), info = mod.default(K, G);
   const gs = K.parts.filter(p => p.collide).map(p => { const g = p.geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k); return g; }), all = mergeGeometries(gs), bvh = new MeshBVH(all), ray = new THREE.Ray();
   // [distance, seen from inside] of the nearest rock from a point, or [max, false]
   const hit = (x, y, z, dx, dy, dz, max) => { ray.origin.set(x, y, z); ray.direction.set(dx, dy, dz); const h = bvh.raycastFirst(ray, THREE.DoubleSide, 0, max); return h ? [h.distance, h.face.normal.dot(ray.direction) > 0] : [max, false]; };

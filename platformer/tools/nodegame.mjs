@@ -1,0 +1,25 @@
+// THE WHOLE GAME WITHOUT A BROWSER (Tess): the real main.js, player, camera, physics, world, creatures and fights in plain node; only drawing, sound and buttons are dummies.
+// Same handle as lib.mjs: NODE=1 node tools/bot.mjs mesas  (every tool that only counts works; pictures do not).
+import { registerHooks } from 'module'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import fs from 'fs';
+const game = path.join(path.dirname(fileURLToPath(import.meta.url)), '../game'), V = p => pathToFileURL(path.join(game, 'vendor', p)).href;
+const stub = 'const any = globalThis.__any; export default function create() { return any; }';
+registerHooks({
+  resolve(s, c, n) { if (s === 'three') return { url: V('three.module.js'), format: 'module', shortCircuit: true }; if (s === 'three-mesh-bvh') return { url: V('three-mesh-bvh.js'), format: 'module', shortCircuit: true }; if (s.startsWith('three/addons/')) return { url: V('jsm/' + s.slice(13)), format: 'module', shortCircuit: true }; return n(s, c); },
+  load(u, c, n) { if (u.startsWith('file:') && u.split('?')[0].endsWith('.js') && u.includes('/game/')) { const f = fileURLToPath(u.split('?')[0]), k = path.relative(game, f); let source = fs.readFileSync(f, 'utf8'); if (k === 'src/art/index.js') source = 'export default G => globalThis.__art(G);'; if (k === 'src/audio/index.js' || k === 'src/ui/index.js') source = stub; if (k === 'src/chars/build.js') source = source.replace(/new THREE\.PMREMGenerator/g, 'new globalThis.__any'); return { format: 'module', source, shortCircuit: true }; } return n(u, c); },
+});
+// something that is everything: call it, read it, count with it (0)
+const any = globalThis.__any = new Proxy(function () { }, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () { } : k === 'then' ? undefined : k === 'length' ? 0 : any, set: () => true, apply: () => any, construct: () => any, has: () => false });
+const def = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+def('window', globalThis); def('document', { getElementById: () => any, createElement: () => ({ style: {}, getContext: () => any, width: 1, height: 1, addEventListener() { }, append() { }, setAttribute() { }, classList: any, toDataURL: () => '' }), createElementNS: () => any, addEventListener() { }, body: any, documentElement: any, querySelector: () => null, hidden: false });
+def('addEventListener', () => { }); def('removeEventListener', () => { }); def('matchMedia', () => ({ matches: false, addEventListener() { } })); def('localStorage', { getItem: () => null, setItem() { }, removeItem() { } }); def('requestAnimationFrame', () => 0); def('navigator', { getGamepads: () => [], userAgent: 'node' }); def('innerWidth', 960); def('innerHeight', 540); def('devicePixelRatio', 1); def('self', globalThis); def('Image', class { }); def('Audio', class { play() { } });
+export async function openGame({ level = '', w = 960, h = 540, params = '' } = {}) {
+  def('innerWidth', w); def('innerHeight', h); def('location', { search: `?test=1&${level ? 'level=' + level + '&' : ''}q=low${params ? '&' + params : ''}`, href: '' });
+  const THREE = await import('three'), M = p => import(pathToFileURL(path.join(game, p.split('?')[0])).href + (p.includes('?') ? '?' + p.split('?')[1] : '')), props = await M('src/art/props.js'); let moods = {}; try { moods = await M('src/art/moods.js'); } catch { }
+  globalThis.__art = G => { const mats = new Map(), material = n => { if (!mats.has(n)) { const m = new THREE.MeshStandardMaterial(); m.name = n; m.userData.sk = n; mats.set(n, m); } return mats.get(n); }, lamps = [], U = { skCauP: { value: new THREE.Vector4(0, 0, 0, 90) } }, uni = new Proxy({}, { get: (t, k) => t[k] ??= { value: new THREE.Vector4() } });
+    const own = { name: 'art', material, U, skyU: uni, prop: (n, o) => props.prop ? props.prop(n, o, material) : new THREE.Group(), setSea(y) { U.skCauP.value.w = y ?? 90; }, seaY: 90, mood: () => ({}), light(p) { const l = { off() { } }; return l; }, litAt: () => 1, ready: undefined, step: undefined, compile: undefined, render() { }, frame() { }, resize() { }, levelStart() { }, levelEnd() { }, info: {} };
+    return new Proxy(own, { get: (t, k) => k in t ? t[k] : k === 'then' ? undefined : any }); };
+  const e0 = console.error, logs = []; await M('src/main.js?' + Math.random()); const t0 = Date.now(); while (!globalThis.G?.booted && Date.now() - t0 < 60000 && !globalThis.G?.errors?.length) await new Promise(r => setTimeout(r, 5));
+  if (!globalThis.G.booted) throw new Error('boot: ' + G.errors.join('\n'));
+  return { page: null, logs, node: true, eval: async (f, a) => typeof f === 'function' ? f(a) : (0, eval)(f), run: async (s, i) => G.test.run(s, i), shot: async () => null,
+    state: async () => ({ p: G.player.pos.toArray().map(v => +v.toFixed(2)), v: G.player.vel.toArray().map(v => +v.toFixed(2)), st: G.player.state, gr: G.player.grounded, hp: G.player.health, game: G.game.state, stats: G.game.stats }), async close() { if (G.errors.length) console.log('PAGE LOG:\n' + G.errors.slice(0, 10).join('\n')); } };
+}

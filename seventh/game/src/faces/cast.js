@@ -8,7 +8,7 @@ import { createBodies } from '../bodies/bodies.js';
 export function createCast(THREE, scene, from) {
   const now = typeof from === 'function' ? from : () => from; let S = now();   // a function, because every round has a new S
   const { lumps } = kit(THREE), bear = createBear(THREE), root = new THREE.Group(); scene.add(root); root.add(bear.object); const wrap = (a) => { a %= 6.28319; return a > Math.PI ? a - 6.28319 : a < -Math.PI ? a + 6.28319 : a; };
-  const four = S.P.map((p, i) => { const o = createPerson(THREE, i); root.add(o.object); const tool = lumps([[0xd8a050, 0, 0, .8, .035, 1.7, .035, Math.PI / 2, 0, 0, 'cyl'], [0xff9ecb, 0, 0, 1.85, .13, .3, .06, Math.PI / 2, 0, 0, 10], [0xffffff, 0, .02, 2.0, .06, .22, .05, Math.PI / 2, 0, 0, 8]], root); tool.castShadow = true; return { o, tool, no: 0, ha: 0, on: false, was: null }; });
+  const four = S.P.map((p, i) => { const o = createPerson(THREE, i); root.add(o.object); o.onPop = k => globalThis.G?.events?.emit('button', { i: k });   /* for the ear only (Finn) */ const tool = lumps([[0xd8a050, 0, 0, .8, .035, 1.7, .035, Math.PI / 2, 0, 0, 'cyl'], [0xff9ecb, 0, 0, 1.85, .13, .3, .06, Math.PI / 2, 0, 0, 10], [0xffffff, 0, .02, 2.0, .06, .22, .05, Math.PI / 2, 0, 0, 8]], root); tool.castShadow = true; return { o, tool, no: 0, ha: 0, on: false, was: null }; });
   const bodies = createBodies(THREE, { bear, four });   // weight, last hand on every body (Pip)
   let seen = 0, hot = 0, since = 9, last = -1; const v = new THREE.Vector3(), w = new THREE.Vector3(), sm = S.P.map(p => ({ x: p.x, y: p.y, z: p.z }));
   return { root, bear, four, bodies,

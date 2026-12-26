@@ -3,7 +3,7 @@
 import { createFly } from './fly.js';
 import { foot, T } from './hand/hold.js';
 import { lostNow } from './sound/ear.js';
-export const P = { dt: 1 / 60, L: 14, m: 12, body: 40, loot: 9, g: 9.8, climb: 2.3, slide: 5, take: .75, out: 1.35, hang: .6, walk: 5.2, reach: 1.9, shake: 26, round: 180, wall: -2.6 };
+export const P = { dt: 1 / 60, L: 14, m: 12, body: 40, loot: 9, g: 9.8, climb: 2.3, slide: 5, take: .75, nerve: 22, out: 1.35, hang: .6, walk: 5.2, reach: 1.9, shake: 26, round: 180, wall: -2.6 };
 const PLACE = [[-1.1, .1], [1.1, .1], [.4, .95], [-.5, -.75]];   // where the hands go: left, right, and one in front between them: three faces side by side (GIL)
 const H = Math.hypot, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function create({ seed = 1, seats = ['me', 'never', 'coin', 'copy'], round = P.round } = {}) {
@@ -20,7 +20,8 @@ export function create({ seed = 1, seats = ['me', 'never', 'coin', 'copy'], roun
   const fly = createFly(S, { rnd, say, drop, top });
   S.step = input => {
     const dt = P.dt, L = S.lad; S.t += dt; if (S.over) return S; if ((S.left -= dt) <= 0) { S.over = true; say('end'); return S; }
-    const off = [0, 0]; let n = 0, G = P.m * P.L / 2, I = P.m * P.L ** 2 / 3;
+    S.gust = 1 + (S.crashes ? clamp((S.t - S.calm - 15) / P.nerve, 0, 1.4) : clamp((S.t - 8) / 9, 0, 2.2)); const off = [0, 0]; let n = 0,   // the longer it goes well, the more the night pulls at it
+      G = P.m * P.L / 2, I = P.m * P.L ** 2 / 3;
     for (const q of S.seats) if (q.s >= 0) { const m = P.body + q.sack * P.loot; G += m * q.s; I += m * q.s ** 2; } if (L.lost) { G = Math.max(G, L.hang || 0); I = Math.max(I, G * 9); } L.hang = L.lost ? (L.hang || G) : G; L.M = G; L.l = I / G; G *= P.g; S.G = G; S.I = I;
     for (const q of S.seats) {
       const I0 = input[q.i] || {}, ix = clamp(I0.x || 0, -1, 1), iz = clamp(I0.z || 0, -1, 1), act = !!I0.act && !q.prev; q.prev = !!I0.act; q.tm += dt; q.hold = false; const near = H(q.x - L.x, q.z - L.z) < 1.9 && L.down <= 0;
@@ -35,29 +36,30 @@ export function create({ seed = 1, seats = ['me', 'never', 'coin', 'copy'], roun
         }
       } else if (q.st === 'climb') { const lean = H(...L.a); q.want = ix; if (lean > .4 && act) { fly.leave(q, 'leap'); continue; }
         q.s += (iz < -.3 ? P.climb * (1 - Math.min(.5, q.sack * .035)) : iz > .3 ? -(lean > .22 ? .5 : P.slide) : lean > .5 ? 1.4 : 0) * dt * (lean > .5 && iz < 0 ? 1.8 : 1); for (const o of S.seats) if (o !== q && o.s > q.s - .01 && o.s - q.s < 1.9) q.s = Math.max(.05, Math.min(q.s, o.s - 1.9)); q.s = Math.min(q.s, P.L - .7); const p = top(q.s); q.x = p[0]; q.y = p[1]; q.z = p[2]; off[0] += ix * (P.body + q.sack * P.loot) * P.g * .55; q.lean = ix;
-        const w = S.near(q), mass = (P.body + q.sack * P.loot) * P.g; if (act && !w && !q.took && S.t - (q.shoutAt || -9) > .6) { q.shoutAt = S.t; say('shout', { seat: q.i, lean: +lean.toFixed(2) }); } if (!q.took && w && act) { q.took = P.take; q.win = w; say('reach', { seat: q.i }); } off[0] += mass * P.hang * Math.sin(S.t * .37 + q.i); off[1] += mass * P.hang * .4 * Math.cos(S.t * .29);
+        const w = S.near(q), mass = (P.body + q.sack * P.loot) * P.g * S.gust; if (act && !w && !q.took && S.t - (q.shoutAt || -9) > .6) { q.shoutAt = S.t; say('shout', { seat: q.i, lean: +lean.toFixed(2) }); } if (!q.took && w && act) { q.took = P.take; q.win = w; say('reach', { seat: q.i }); } off[0] += mass * P.hang * Math.sin(S.t * .37 + q.i); off[1] += mass * P.hang * .4 * Math.cos(S.t * .29);
         if (q.took > 0) { q.s = q.s0 ?? (q.s0 = q.s); off[0] += mass * P.out * Math.sign(q.win.x - L.x || 1) * .8; q.lean = Math.sign(q.win.x - q.x) * 1.5; if (H(q.win.x - q.x, (q.win.y - q.y - 1.1) * .8) > P.reach + 1.7) { q.took = 0; q.s0 = undefined; say('missed', { seat: q.i }); } else if ((q.took -= dt) <= 0) { const w = q.win; q.took = 0; q.s0 = undefined; if (w.gold) { q.sack += w.gold; say('grab', { seat: q.i, v: w.gold }); w.gold = 0; q.tm = 0; drop(q.x, q.y, .4, (rnd() - .5) * 5, 2, 3 + rnd() * 3); } } }
-        if (q.sack && rnd() < dt * (.12 + Math.min(.4, H(...L.w) * 1.6))) { drop(q.x, q.y, .3, (rnd() - .5) * 5, 1, 2 + rnd() * 3); if (rnd() < .4) q.sack--; }
+        if (q.sack && rnd() < dt * S.gust * (.12 + Math.min(.4, H(...L.w) * 1.6))) { drop(q.x, q.y, .3, (rnd() - .5) * 5, 1, 2 + rnd() * 3); if (rnd() < .4) q.sack--; }
         if (q.s < 0) { q.st = 'walk'; q.s = -1; q.y = 0; q.z = L.z + 1; if (q.sack) { S.pot += q.sack; say('home', { seat: q.i, v: q.sack }); q.sack = 0; fill(2); } }
       } else if (q.st === 'fly') fly.step(q, dt); else if (q.st === 'dizzy' && q.tm > (q.dz ?? 1.5)) { q.st = 'walk'; q.tm = 0; q.s = -1; q.was = false; }
       if (q.st === 'walk' && !q.hold) for (const c of S.coins) if (!c.gone && c.y < .6 && c.t > .3 && H(c.x - q.x, c.z - q.z) < .8) { c.gone = true; q.pocket++; say('pick', { seat: q.i }); }
-      q.x = clamp(q.x, -20, 26);
+      q.x = clamp(q.x, -36, 42);
     }
     // nobody stands inside anybody
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < S.seats.length; j++) { const a = S.seats[i], b = S.seats[j]; if (a.st !== 'walk' || b.st !== 'walk') continue; const dx = b.x - a.x, dz = b.z - a.z, d = H(dx, dz) || .01, o = .85 - d; if (o > 0) { const ka = a.hold ? 0 : b.hold ? 1 : .5, kb = b.hold ? 0 : a.hold ? 1 : .5, ux = d > .02 ? dx / d : Math.cos(i * 2.1 + j), uz = d > .02 ? dz / d : Math.sin(i * 2.1 + j); a.x -= ux * o * ka; a.z -= uz * o * ka; b.x += ux * o * kb; b.z += uz * o * kb; } }
-    fly.sacks(dt); S.coins = S.coins.filter(c => !c.gone && c.t < 14); for (const c of S.coins) { c.t += dt; if (c.y > .15 || c.vy > .5) { c.vy -= P.g * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.z < P.wall + .3) { c.z = P.wall + .3; c.vz *= -.4; } if (c.z > 5.2) { c.z = 5.2; c.vz *= -.4; } c.x = clamp(c.x, -19, 25); if (c.y < .15) { c.y = .15; if (c.vy < -2) { say('ping', { x: c.x, z: c.z, v: -c.vy }); c.vy *= -.45; c.vx *= .6; c.vz *= .6; } else c.vy = 0; } } }
+    fly.sacks(dt); S.coins = S.coins.filter(c => !c.gone && c.t < 14); for (const c of S.coins) { c.t += dt; if (c.y > .15 || c.vy > .5) { c.vy -= P.g * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.z < P.wall + .3) { c.z = P.wall + .3; c.vz *= -.4; } if (c.z > 5.2) { c.z = 5.2; c.vz *= -.4; } c.x = clamp(c.x, -34, 40); if (c.y < .15) { c.y = .15; if (c.vy < -2) { say('ping', { x: c.x, z: c.z, v: -c.vy }); c.vy *= -.45; c.vx *= .6; c.vz *= .6; } else c.vy = 0; } } }
     // ---- the ladder: an upside-down pendulum. Nothing here is told to fall.
     const riders = S.seats.filter(q => q.s >= 0); L.holders = n; if (L.down > 0) { L.down -= dt; if (L.down <= 0) { L.a = [0, 0]; L.w = [0, 0]; L.vx = L.vz = 0; L.z = .5; say('up'); } return S; }
     if (S.street?.cop?.hold) n++;   // NIA: the policeman puts down his lantern and holds with them
     // whoever holds RUNS: the sticks move the foot, the top comes after by its weight alone. More hands, more push
     foot(S, P, dt);
+    if (!riders.length && L.lost && H(...L.a) < .5) L.lost = 0;
     if (!riders.length && !L.lost) { for (const j of [0, 1]) { L.w[j] = L.w[j] * .92 - L.a[j] * .1; L.a[j] = L.a[j] * .97 + L.w[j] * dt; } L.load = 0; L.scare = 0; return S; }   // nobody on it: it is only a ladder
     const noise = riders.reduce((v, q) => v + (Math.abs((input[q.i] || {}).z || 0) > .3 ? P.shake : P.shake * .3) * q.s, 0); for (const j of [0, 1]) { const tq = G * Math.sin(L.a[j]) + off[j] - L.M * (j ? L.az : L.ax) * Math.cos(L.a[j]) + noise * Math.sin(S.t * (j ? 2.7 : 2.1) + j) * (.5 + rnd()); L.w[j] += tq / I * dt; L.w[j] *= 1 - .05 * dt; L.a[j] += L.w[j] * dt; }
     { const lo = Math.asin(clamp((P.wall + .1 - L.z) / P.L, -1, 0)); if (L.a[1] < lo) { L.a[1] = lo; if (L.w[1] < 0) { if (L.w[1] < -.12) say('knock', { v: -L.w[1] }); L.w[1] *= -.25; } } }   // the wall is behind it
     for (const q of S.seats) if (q.hold) { const d = Math.sign(L.a[0]), k = Math.abs(L.a[0]) > .07 ? 1 - Math.max(0, (q.px || 0) * d) : .3; q.bad = (q.bad ?? .3) + (k - (q.bad ?? .3)) * dt * 1.2; }
     L.load = Math.min(1, Math.abs(P.g * Math.tan(L.a[0])) / (T.push[n] || .1)); const A = H(...L.a); if (A > .15 && !L.scare) { L.scare = S.t; say('leans', { hands: n }); } if (L.scare && A < .06) { if (S.t - L.scare > .6) say('saved', { s: +(S.t - L.scare).toFixed(1) }); L.scare = 0; } for (const q of riders) q.scream = A > .3 ? q.scream + dt : 0;
     // the instant from which nobody can save it any more: it has a name on it
-    if (!L.lost) { L.sure = A > .16 && L.w[0] * L.a[0] > 0 && (lostNow(L, G, I, n) || P.g * Math.tan(Math.abs(L.a[0])) > (T.push[n] || 0) * 1.3) ? (L.sure || 0) + dt : 0; if (L.sure > .18) { L.lost = S.t; L.sure = 0; const b = named(n); say('fall', { ...b, hands: n }); L.who = b.seat; } }
+    if (!L.lost) { L.sure = A > .16 && riders.some(q => q.s > 2.5) && L.w[0] * L.a[0] > 0 && (lostNow(L, G, I, n) || P.g * Math.tan(Math.abs(L.a[0])) > (T.push[n] || 0) * 1.3) ? (L.sure || 0) + dt : 0; if (L.sure > .18) { L.lost = S.t; L.sure = 0; const b = named(n); say('fall', { ...b, hands: n }); L.who = b.seat; } }
     else if (A < .1) { L.lost = 0; say('saved', { s: 9, miracle: 1 }); }
     if (A > 1.12) for (const q of riders) fly.leave(q, 'flung'); if (A > 1.5) crash();
     return S;
@@ -65,7 +67,7 @@ export function create({ seed = 1, seats = ['me', 'never', 'coin', 'copy'], roun
   // a falling ladder always has a name on it: who let go; if nobody did, whoever stood there and pulled nowhere or the wrong way; if all pulled well, the one up there who had to have one more
   function named(n) { if (S.t - S.blameAt < 6 && S.blame >= 0) return { seat: S.blame, why: 'letgo' }; const h = S.seats.filter(q => q.hold).sort((a, b) => (b.bad || 0) - (a.bad || 0))[0]; if (h && h.bad > .55) return { seat: h.i, why: 'slept' }; const c = S.seats.find(q => q.s >= 0); return { seat: c ? c.i : h ? h.i : 0, why: 'greed' }; }
   function crash() {
-    const L = S.lad, d = Math.sign(L.a[0]) || 1, tip = top(P.L); S.crashes++; L.down = 2.8; L.lost = 0; L.scare = 0; L.vx = L.vz = 0; fly.sweep(); const w = S.windows.filter(w => !w.lit).sort((a, b) => H(a.x - tip[0], a.y - 3) - H(b.x - tip[0], b.y - 3))[0]; if (w) { w.lit = 1; w.gold = 0; S.lamps++; }
+    const L = S.lad, d = Math.sign(L.a[0]) || 1, tip = top(P.L); S.crashes++; S.calm = S.t; L.down = 2.8; L.lost = 0; L.scare = 0; L.vx = L.vz = 0; fly.sweep(); const w = S.windows.filter(w => !w.lit).sort((a, b) => H(a.x - tip[0], a.y - 3) - H(b.x - tip[0], b.y - 3))[0]; if (w) { w.lit = 1; w.gold = 0; S.lamps++; }
     say('crash', { blame: L.who ?? -1, side: d, riders: S.seats.filter(q => q.st === 'fly' || q.st === 'dizzy').map(q => q.i) }); fill(1);
   }
   return S;

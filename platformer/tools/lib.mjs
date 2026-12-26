@@ -15,6 +15,7 @@ async function slot() {
   }
 }
 export async function openGame({ level, q = 'low', w = 960, h = 540, params = '', live = false, touch = false } = {}) {
+  if (process.env.NODE) return (await import('./nodegame.mjs')).openGame({ level, w, h, params });   // no browser, no pictures: only counting (Tess)
   const s = await slot(), free = () => fs.rmSync(lock(s), { force: true }); process.on('exit', free);
   const srv = await serve(), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });

@@ -42,7 +42,7 @@ export function createAnswers(S, { R, emit, tip, rain }) {
     for (const q of S.room) { const D = THING[q.type]; q.t += DT;
       if (q.st === 'up') { q.wx += (-q.lx * D.stiff - q.wx * 1.7) * DT; q.wz += (-q.lz * D.stiff - q.wz * 1.7) * DT; q.lx += q.wx * DT; q.lz += q.wz * DT; if (Math.hypot(q.lx, q.lz) > .42) fall(q); }
       else if (q.st === 'fall') { q.w += Math.sin(q.tilt) * 9 / Math.sqrt(q.h) * DT * 1.3; q.tilt += q.w * DT; if (q.tilt >= 1.5708) land(q); }
-      else if (D.roll) { q.x = clamp(q.x + q.vx * DT, -T.room.x + q.r, T.room.x - q.r); q.z = clamp(q.z + q.vz * DT, T.room.back + q.r, T.room.door - q.r - .2); q.spin += Math.hypot(q.vx, q.vz) * DT / q.r; q.vx *= Math.exp(-.8 * DT); q.vz *= Math.exp(-.8 * DT); }
+      else if (D.roll) { q.x = clamp(q.x + q.vx * DT, -T.room.x + q.r, T.room.x - q.r); q.z = clamp(q.z + q.vz * DT, T.room.back + q.r, T.room.door - q.r - .9); q.spin += Math.hypot(q.vx, q.vz) * DT / q.r; q.vx *= Math.exp(-.8 * DT); q.vz *= Math.exp(-.8 * DT); }
       // elbows, and the bear himself when he is up
       for (const p of S.P) { if (p.hat || p.y > q.h) continue; const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || .01, r = .33 + .25 * clamp(p.coins / 34) + q.r, low = q.st === 'down'; if (d >= r) continue; const nx = dx / d, nz = dz / d, v = Math.max(0, -(p.vx * nx + p.vz * nz)), sp = Math.hypot(p.vx, p.vz);
         if (low && !D.roll) { if (sp > 3.6 && p.down <= 0 && !p.fly && q.t > .5) { q.t = 0; tip(p, .7, 'trip'); } continue; } p.x += nx * (r - d) * .8; p.z += nz * (r - d) * .8; if (v > .25) { hit(q, -nx, -nz, Math.min(6, v * (p.fly || p.down > 0 ? 1.4 : .62)), p.i); if (low && D.roll && Math.hypot(q.vx, q.vz) > 2.4 && p.down <= 0 && !p.fly && q.t > 2.5) { q.t = 0; tip(p, .7, 'roll'); q.vx *= .3; q.vz *= .3; } } }
@@ -52,7 +52,14 @@ export function createAnswers(S, { R, emit, tip, rain }) {
   function step() {
     const A = B.act; A.t += DT; for (let k = 0; k < 8; k++) mem[k] = Math.max(0, mem[k] - DT / 16); if (!done && (B.phase === 'sleep' || B.phase === 'tell') && A.t >= HIT[A.spot]) { done = true; enough(A); } if (B.phase === 'hunt') done = true; for (const p of S.P) if (p.daze > 0) p.daze -= DT; things();
   }
-  return { poke, step };
+  // THE WORSE IDEA: whoever pokes a THING instead of him. The gong wakes half the country and is never bored: the most gold in the room, and everybody knows who it was. The rest simply goes over
+  function use(p) {
+    let q = null, bd = 1.7; for (const o of S.room) { const d = Math.hypot(p.x - o.x, p.z - o.z) - o.r; if (d < bd && o.st !== 'fall') { bd = d; q = o; } } if (!q || B.phase !== 'sleep') return false; const nx = (q.x - p.x) / (bd + q.r || 1), nz = (q.z - p.z) / (bd + q.r || 1); q.by = p.i; q.used = S.t;
+    if (q.type === 'gong' && q.st === 'up') { const again = clamp(1 - (S.t - (q.rang ?? -99)) / 9); q.rang = S.t; q.wx += nx * 1.1; q.wz += nz * 1.1; rain(Math.round(16 * (1 - again * .8)), 0, 3.1); B.anger += .20; B.look = p.i; B.stir = 1; B.act = { spot: 'ear', lvl: 1, t: 0, len: 1.2, side: q.x > B.x ? 1 : -1, by: p.i, a: Math.atan2(q.x, q.z) }; done = true; emit('gong', { i: p.i, by: p.i, id: q.i }); }
+    else { hit(q, nx, nz, q.st === 'up' ? 4.6 : 3, p.i); emit('knock', { thing: q.type, i: p.i, id: q.i }); }
+    return true;
+  }
+  return { poke, step, use };
 }
 // How fast the shop clock runs. The picture may be slow, the rule never knows: whoever drives the sim multiplies his real time by this. The last second before he is up is the slowest of the round, and then it snaps.
 // Real time for the last second: a third of a second nothing moves, then they run, and just before he is up it goes slow once more. About two seconds in all, whatever T.tell says

@@ -16,7 +16,7 @@ export function createBodies(THREE, cast) {
     const fat = Math.max(0, m.fat.to(Math.pow(load, .72), dt)), ax2 = dt > 0 ? (p.vx - m.vx) / dt : 0, az2 = dt > 0 ? (p.vz - m.vz) / dt : 0; m.vx = p.vx; m.vz = p.vz; const fw = clamp(ax2 * s + az2 * c, -30, 30), sd = clamp(ax2 * c - az2 * s, -30, 30), jz = m.sz.to(-fw * .012 * fat, dt), jx = m.sx.to(-sd * .012 * fat, dt);
     // heavy ones take slow wide steps, light ones trip along
     m.w += dt * (state !== 'go' ? 22 : sp < .25 ? 0 : (panic ? 10 : 5) + sp * (panic ? 1.9 : 2.4)) * (1 - fat * .42); const g = state === 'go' && sp < .25 ? 0 : Math.sin(m.w), step = Math.abs(Math.cos(m.w)) * (sp > .25 ? 1 : 0), jy = m.sy.to(-step * .5 * fat, dt) * .32 * fat, sq = p.stuck;
-    R.trousers.scale.set((1 + fat * 1.15 - jy * .8) * (1 - sq * .3), (1 + fat * .62 + jy) * (1 + sq * .3), 1 + fat * 1.05 - jy * .6); R.trousers.position.set(jx * 1.3, -fat * .10 + jy * .12, jz * 1.3); R.trousers.rotation.set(jz * .9, 0, g * .16 * fat + jx * .9);
+    R.trousers.scale.set((1 + fat * 1.15 - jy * .8) * (1 - sq * .3), (1 + fat * .62 + jy) * (1 + sq * .3), 1 + fat * 1.05 - jy * .6); R.trousers.position.set(jx * 1.3, -fat * .10 + jy * .12 - (o.popped ? .13 + .03 * Math.abs(g) : 0), jz * 1.3); R.trousers.rotation.set(jz * .9, 0, g * .16 * fat + jx * .9);
     if (!p.pants) R.under.rotation.z = g * .12;
     // 2. LEGS: apart as far as the trousers want it
     const kn = panic || state !== 'go' ? 1.05 : .5; R.legs.forEach(l => { const k = l.s * g; l.g.position.set(l.s * (.15 + fat * .26), -.12 - fat * .06 + Math.max(0, -k) * (panic ? .2 : .1) * (1 - fat * .3), 0); l.g.rotation.set(k * kn * (1 - fat * .35), 0, l.s * fat * .2 + (state === 'hat' || state === 'fly' ? l.s * .35 : 0)); });

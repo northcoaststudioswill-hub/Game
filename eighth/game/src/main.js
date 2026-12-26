@@ -12,7 +12,7 @@ G.fresh = seed => { G.seed = seed ?? ((Math.random() * 1e6) | 0) + 1; G.S = crea
 const call = () => { const E = G.S.ev; while (G.seen < E.length) { const e = E[G.seen++]; G.events.emit(e.n, e); G.events.emit('any', e); } };
 const MODULES = [['input', './hand/input.js'], ['stage', './stage.js'], ['town', './town/town.js'], ['street', './town/street.js'], ['folk', './folk/index.js'], ['fallen', './fallen.js'], ['night', './night.js'], ['lens', './town/lens.js'], ['light', './light.js'], ['tape', './tape.js'], ['sound', './sound/index.js'], ['ui', './ui.js']];
 async function boot() {
-  G.fresh(+(q.get('seed') || 0) || undefined);
+  G.fresh(+(q.get('seed') || 0) || 142);   // the first night is a chosen one: gold at 6 s, somebody lets go, somebody comes home in a pair of drawers
   for (const [k, u] of MODULES) { try { const r = await fetch(new URL(u, import.meta.url), { method: 'HEAD' }); if (!r.ok) continue; const s = await (await import(u)).default(G); if (!s) continue; s.name = k; G[k] = s; G.systems.push(s); } catch (e) { console.error(k, e); } }
   for (const s of G.systems) if (typeof s.ready === 'function') try { s.ready(); } catch (e) { console.error(s.name, e); } size(); addEventListener('resize', size); G.events.emit('fresh', { S: G.S }); G.booted = true; if (!TEST) requestAnimationFrame(loop);
 }

@@ -1,3 +1,5 @@
+**CHANGED BY THE CLIENT, 05:21: only the FIRST PASS gets built (grab test 05:35, link to the client). After that both games rest and everybody goes to Skytide: platformer/team/ALL-HANDS.md. The again test and everything after 05:35 is off.**
+
 # How both games get built (05:08 to 07:25)
 - **Minute 25, about 05:35: THE GRAB TEST** (BRIEF.md, "Not slop"). Four of the other team watch the first thirty seconds and play it: would you call a friend? Three yes, or the core gets changed. Grey boxes are fine. **Until then nothing pretty**: bodies, faces, sound and light work on what makes the first thirty seconds funny, in their own files.
 - Right after it the client gets a link. The client's word is the only vote that counts.
