@@ -62,6 +62,8 @@ export function initBase() {
   });
   for (const n of ['place', 'broke', 'fed', 'strip']) on(n, () => { if (before) before.touched = true; });
   on('world', rebuild);
+  // the same life, picked up on another device: the hours still have to be paid for
+  on('newsave', () => { if (!G.save.base) return rebuild(); before = structuredClone(G.save.base); before.debts0 = structuredClone(G.save.debts); comeBack(); });
 }
 function live(events = []) {
   if (!G.save.base) return;
@@ -110,6 +112,7 @@ const around = () => ({ statics: statics(G.player.x, G.player.y), plots: net.plo
 export function tryPlace() {
   const g = G.ui.ghost;
   if (!g) return false;
+  if (g.why === 'Clear the ground first') { emit('say', g.why); return false; }
   if (G.save.base) live();
   const r = S.place(G.save.base, g.type, g.x, g.y, g.rot, G.save, { now: Date.now(), owner: net.myId(), name: G.save.name || 'You', ...around() });
   if (!r.ok) { sfx('no'); emit('say', r.why); return false; }
@@ -123,7 +126,7 @@ function updateGhost() {
   if (!type) { G.ui.ghost = null; return; }
   const k = S.KINDS[type], far = type === 'awning' ? 2.3 : 1.7, a = Math.round(p.face / (Math.PI / 8)) * (Math.PI / 8);
   const x = p.x + Math.cos(a) * far, y = p.y + Math.sin(a) * far, rot = a + Math.PI / 2;
-  const why = S.whyNot(G.save.base, type, x, y, rot, G.save, around());
+  const why = G.enemies.some((e) => !e.dead && Math.hypot(e.x - x, e.y - y) < 1.6) ? 'Clear the ground first' : S.whyNot(G.save.base, type, x, y, rot, G.save, around());
   G.ui.ghost = { type, x, y, rot, w: k.w, d: k.d, h: k.h, z0: k.z0, ok: !why, why };
 }
 /** B walks through what you can raise and then puts the tools away. */

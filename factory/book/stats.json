@@ -2,137 +2,161 @@
  {
   "who": "hollis",
   "team": 1,
-  "tokens": 19347,
-  "calls": 14,
+  "tokens": 227455,
+  "calls": 61,
   "kinds": {
-   "Read": 4,
-   "Bash": 8,
-   "SubagentHandback": 2
+   "Read": 15,
+   "Bash": 39,
+   "SubagentHandback": 5,
+   "ToolSearch": 1,
+   "TaskStop": 1
   },
   "first": "2026-12-26T06:09:27.239Z",
-  "last": "2026-12-26T06:16:06.798Z"
+  "last": "2026-12-26T06:48:21.101Z"
  },
  {
   "who": "marchetti",
   "team": 1,
-  "tokens": 11567,
-  "calls": 12,
+  "tokens": 134454,
+  "calls": 61,
   "kinds": {
-   "Bash": 10,
-   "SubagentHandback": 2
+   "Bash": 46,
+   "SubagentHandback": 6,
+   "Read": 9
   },
   "first": "2026-12-26T06:09:27.041Z",
-  "last": "2026-12-26T06:15:39.851Z"
+  "last": "2026-12-26T06:48:24.434Z"
  },
  {
   "who": "voss",
   "team": 1,
-  "tokens": 6825,
-  "calls": 10,
+  "tokens": 106393,
+  "calls": 72,
   "kinds": {
-   "Bash": 8,
-   "SubagentHandback": 2
+   "Bash": 53,
+   "SubagentHandback": 6,
+   "Read": 11,
+   "ToolSearch": 1,
+   "TaskStop": 1
   },
   "first": "2026-12-26T06:09:26.971Z",
-  "last": "2026-12-26T06:15:47.967Z"
+  "last": "2026-12-26T06:48:23.581Z"
  },
  {
   "who": "abara",
   "team": 2,
-  "tokens": 16850,
-  "calls": 14,
+  "tokens": 183344,
+  "calls": 85,
   "kinds": {
-   "Bash": 9,
-   "Read": 3,
-   "SubagentHandback": 2
+   "Bash": 48,
+   "Read": 32,
+   "SubagentHandback": 3,
+   "Write": 2
   },
   "first": "2026-12-26T06:09:27.209Z",
-  "last": "2026-12-26T06:15:39.960Z"
+  "last": "2026-12-26T06:48:11.270Z"
  },
  {
   "who": "doyle",
   "team": 2,
-  "tokens": 11715,
-  "calls": 9,
+  "tokens": 128984,
+  "calls": 78,
   "kinds": {
-   "Bash": 7,
-   "SubagentHandback": 2
+   "Bash": 46,
+   "SubagentHandback": 4,
+   "Read": 28
   },
   "first": "2026-12-26T06:09:27.260Z",
-  "last": "2026-12-26T06:16:16.070Z"
+  "last": "2026-12-26T06:48:05.058Z"
  },
  {
   "who": "fitzgerald",
   "team": 2,
-  "tokens": 9995,
-  "calls": 12,
+  "tokens": 167458,
+  "calls": 68,
   "kinds": {
-   "Bash": 10,
-   "SubagentHandback": 2
+   "Bash": 49,
+   "SubagentHandback": 3,
+   "Read": 16
   },
   "first": "2026-12-26T06:09:27.465Z",
-  "last": "2026-12-26T06:16:28.453Z"
+  "last": "2026-12-26T06:48:34.509Z"
  },
  {
   "who": "castellan",
   "team": 3,
-  "tokens": 15331,
-  "calls": 16,
+  "tokens": 119943,
+  "calls": 73,
   "kinds": {
-   "Bash": 14,
-   "SubagentHandback": 2
+   "Bash": 58,
+   "SubagentHandback": 6,
+   "Read": 7,
+   "ToolSearch": 1,
+   "SendMessage": 1
   },
   "first": "2026-12-26T06:09:27.052Z",
-  "last": "2026-12-26T06:15:46.924Z"
+  "last": "2026-12-26T06:48:22.840Z"
  },
  {
   "who": "okafor",
   "team": 3,
-  "tokens": 12874,
-  "calls": 12,
+  "tokens": 114929,
+  "calls": 81,
   "kinds": {
-   "Bash": 9,
-   "SubagentHandback": 2,
-   "ToolSearch": 1
+   "Bash": 49,
+   "SubagentHandback": 7,
+   "ToolSearch": 1,
+   "Read": 21,
+   "SendMessage": 3
   },
   "first": "2026-12-26T06:09:26.994Z",
-  "last": "2026-12-26T06:16:33.975Z"
+  "last": "2026-12-26T06:48:26.982Z"
  },
  {
   "who": "tull",
   "team": 3,
-  "tokens": 20180,
-  "calls": 21,
+  "tokens": 142095,
+  "calls": 95,
   "kinds": {
-   "Bash": 13,
-   "Read": 6,
-   "SubagentHandback": 2
+   "Bash": 49,
+   "Read": 37,
+   "SubagentHandback": 6,
+   "ToolSearch": 2,
+   "SendMessage": 1
   },
   "first": "2026-12-26T06:09:27.194Z",
-  "last": "2026-12-26T06:16:07.252Z"
+  "last": "2026-12-26T06:48:21.819Z"
  },
  {
   "who": "whitcomb",
   "team": 3,
-  "tokens": 12035,
-  "calls": 9,
+  "tokens": 113693,
+  "calls": 67,
   "kinds": {
-   "Bash": 7,
-   "SubagentHandback": 2
+   "Bash": 46,
+   "SubagentHandback": 7,
+   "Read": 11,
+   "ToolSearch": 1,
+   "SendMessage": 2
   },
   "first": "2026-12-26T06:09:27.093Z",
-  "last": "2026-12-26T06:16:18.000Z"
+  "last": "2026-12-26T06:48:25.005Z"
  },
  {
   "who": "achterberg",
   "team": null,
-  "tokens": 68,
-  "calls": 1,
+  "tokens": 77593,
+  "calls": 47,
   "kinds": {
-   "Read": 1
+   "Read": 20,
+   "Bash": 21,
+   "Write": 1,
+   "SubagentHandback": 3,
+   "ToolSearch": 1,
+   "TaskStop": 1
   },
   "first": "2026-12-26T06:16:21.148Z",
-  "last": "2026-12-26T06:16:22.336Z"
+  "last": "2026-12-26T06:43:07.768Z"
  },
  {
   "who": "adeyemi",
@@ -260,13 +284,15 @@
  {
   "who": "holm",
   "team": null,
-  "tokens": 69,
-  "calls": 1,
+  "tokens": 38410,
+  "calls": 19,
   "kinds": {
-   "Bash": 1
+   "Bash": 6,
+   "Read": 12,
+   "SubagentHandback": 1
   },
   "first": "2026-12-26T06:16:21.170Z",
-  "last": "2026-12-26T06:16:22.315Z"
+  "last": "2026-12-26T06:23:03.271Z"
  },
  {
   "who": "kowalczyk",
@@ -393,13 +419,15 @@
  {
   "who": "quiroga",
   "team": null,
-  "tokens": 68,
-  "calls": 1,
+  "tokens": 56799,
+  "calls": 19,
   "kinds": {
-   "Read": 1
+   "Read": 12,
+   "Bash": 6,
+   "SubagentHandback": 1
   },
   "first": "2026-12-26T06:16:21.214Z",
-  "last": "2026-12-26T06:16:22.408Z"
+  "last": "2026-12-26T06:26:40.455Z"
  },
  {
   "who": "ramanathan",
@@ -468,13 +496,17 @@
  {
   "who": "sorensen",
   "team": null,
-  "tokens": 69,
-  "calls": 1,
+  "tokens": 78729,
+  "calls": 68,
   "kinds": {
-   "Bash": 1
+   "Bash": 32,
+   "Read": 30,
+   "SubagentHandback": 4,
+   "ToolSearch": 1,
+   "SendMessage": 1
   },
   "first": "2026-12-26T06:16:21.123Z",
-  "last": "2026-12-26T06:16:22.374Z"
+  "last": "2026-12-26T06:41:13.077Z"
  },
  {
   "who": "thornbury",
@@ -503,13 +535,15 @@
  {
   "who": "vance",
   "team": null,
-  "tokens": 68,
-  "calls": 1,
+  "tokens": 86560,
+  "calls": 56,
   "kinds": {
-   "Read": 1
+   "Read": 30,
+   "Bash": 23,
+   "SubagentHandback": 3
   },
   "first": "2026-12-26T06:16:21.193Z",
-  "last": "2026-12-26T06:16:22.436Z"
+  "last": "2026-12-26T06:41:34.129Z"
  },
  {
   "who": "webb",

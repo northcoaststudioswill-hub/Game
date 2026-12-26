@@ -13,6 +13,7 @@ import * as hud from './hud.js';
 import { initTitle } from './title.js';
 import { makePlayer, updatePlayer, respawn } from './player.js';
 import { updateEnemies, resetEnemies, spawn } from './enemies.js';
+import { drawTrails } from './trails.js';
 import { updateBosses, summon } from './bosses.js';
 
 // Fitzgerald's modules are called through run(): a hook that isn't there yet is skipped, never a crash.
@@ -34,7 +35,8 @@ export function look(a) {
 }
 
 let last = 0, frameNo = 0;
-loadSave(); initInput(); paint.init(document.getElementById('c')); initMap(); updateSun(); makePlayer();
+let screen = null;
+loadSave(); initInput(); paint.init(document.getElementById('c')); screen = document.getElementById('c').getContext('2d'); initMap(); updateSun(); makePlayer();
 // Wake in real shade that a body can stand in, on the camera's side of the wreck if there is any.
 function darkSpot(cx, cy, r0, r1, ok = () => true) {
   let best = null, bs = 1e9; for (let r = r0; r <= r1; r += 0.6) for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, [bx, by] = blocked(x, y, 0.5); if (Math.hypot(bx - x, by - y) > 0.01 || shade.coverage(x, y, 0.9) < 1 || !ok(x, y) || MAP.wells.some(w => Math.hypot(w.x - x, w.y - y) < 2.6)) continue; const s = r - Math.sin(a) * 3; if (s < bs) { bs = s; best = { x, y }; } } return best;
@@ -42,7 +44,7 @@ function darkSpot(cx, cy, r0, r1, ok = () => true) {
 { const s = darkSpot(...MAP.spawn, 0, 14) || { x: MAP.spawn[0], y: MAP.spawn[1] + 2 }; G.player.x = G.cam.x = s.x; G.player.y = G.cam.y = s.y; }
 resetEnemies();
 { // the first Picker waits in the next dark over, alone and a little worn
-  const p = G.player, e = G.enemies[0], s = darkSpot(p.x, p.y, 6, 9) || { x: p.x + 7, y: p.y + 1 }; Object.assign(e, { x: s.x, y: s.y, hx: s.x, hy: s.y }); if (!G.save.stripped && !G.save.buried) e.hp = e.max = 62; e.face = Math.atan2(p.y - s.y, p.x - s.x) + 2;
+  const p = G.player, e = G.enemies[0], s = darkSpot(p.x, p.y, 6, 9) || { x: p.x + 7, y: p.y + 1 }; Object.assign(e, { x: s.x, y: s.y, hx: s.x, hy: s.y }); if (!G.save.stripped && !G.save.buried) { e.hp = e.max = 90; e.work = 14; e.first = true; } e.face = Math.atan2(p.y - s.y, p.x - s.x) + Math.PI;
 }
 run(base, 'initBase'); run(hud, 'initHud'); safe('initTitle', initTitle); run(net, 'initNet');
 
@@ -65,10 +67,16 @@ function frame(ts) {
   // The camera leans toward whatever is trying to kill you, and steps back for a boss.
   const foe = G.ui.boss || p.lock || G.enemies.filter(e => e.aggro && !e.dead).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
   let tx = p.x + Math.cos(p.face) * 0.8, ty = p.y + Math.sin(p.face) * 0.6 - 0.5, tz = 1;
-  if (foe && !p.dead) { const w = G.ui.boss ? 0.42 : 0.2, dx = clamp(foe.x - p.x, -9, 9), dy = clamp(foe.y - p.y, -9, 9); tx = p.x + dx * w; ty = p.y + dy * (G.ui.boss ? (dy > 0 && innerWidth > innerHeight ? 0.62 : 0.45) : w) + (G.ui.boss ? 0.5 : -0.5); if (G.ui.boss) tz = clamp(1.02 - Math.hypot(dx, dy) * 0.032, 0.7, 0.88) * (innerWidth < innerHeight ? 0.8 : 1); }
+  if (foe && !p.dead) { const w = G.ui.boss ? 0.42 : 0.2, dx = clamp(foe.x - p.x, -9, 9), dy = clamp(foe.y - p.y, -9, 9); tx = p.x + dx * w; ty = p.y + dy * (G.ui.boss ? (dy > 0 && innerWidth > innerHeight ? 0.62 : 0.45) : w) + (G.ui.boss ? -0.9 : -0.5); if (G.ui.boss) tz = clamp(1.02 - Math.hypot(dx, dy) * 0.032, 0.7, 0.88) * (innerWidth < innerHeight ? 0.8 : 1); }
+  if (G.ui.boss && !p.dead) { // whole machine and whole player in frame, clear of the boss bar and the gauge
+    const m = paint.project(0, 1)[1] - paint.project(0, 0)[1], u = paint.project(0, 0, 0)[1] - paint.project(0, 0, 1)[1], H = innerHeight, phone = innerWidth < H, lo = H - (phone ? 250 : 125), hi = phone ? 190 : 50;
+    const b = G.ui.boss, feet = Math.max(b.y, p.y), headB = paint.project(b.x, b.y, b.h + 0.6)[1], headP = paint.project(p.x, p.y, 2.2)[1], low = paint.project(0, feet)[1] - lo, high = hi - Math.min(headB, headP);
+    const push = low > 0 && high > 0 ? 0 : low > 0 ? low / m : high > 0 ? -high / m : 0; ty = clamp(c.y + push, ty - 6, ty + 6) * (push ? 1 : 0) + (push ? 0 : ty); if (low > 0 && high > 0) tz *= 0.9;
+  }
   c.zoom = lerp(c.zoom, tz, 1 - Math.exp(-2 * raw)); c.x = lerp(c.x, tx, f); c.y = lerp(c.y, ty, f);
   G.shake = Math.max(0, G.shake - raw * 40); c.shake = G.shake;
   safe('paint', paint.frame, { now: G.now, dt, cam: c, props: MAP.props, wells: MAP.wells, nodes: MAP.nodes.filter(n => n.left > 0), structs: G.structures, bodies: G.bodies, drops: G.drops, shots: G.shots, actors: [...G.enemies, ...G.peers, p, ...(G.holo ? [G.holo] : [])].map(look), ghost: G.ui.ghost, mode: G.mode });
+  safe('trails', drawTrails, screen, dt);
   run(hud, 'updateHud', raw);
 }
 requestAnimationFrame(t => { last = t; frame(t); });

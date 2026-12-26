@@ -36,8 +36,8 @@ const DRAW = {
   locker() {
     const b = G.save.base; if (!b?.structs.length) return V.closePanel(); const o = outlook(b, base.myStatics()), s = G.save, room = Math.ceil(LOCKER_CAP - boneIn(b));
     h('Your ground');
-    para(o.perHour ? `${Math.floor(o.bone)} composite in the locker. It patches the sun damage ${hours(o.hours)}.` : `${Math.floor(o.bone)} composite in the locker, and nothing yet for it to patch.`);
-    if (o.first) para(`After that your walls bleach. The ${o.first.kind} with ${Math.round(o.first.exposure * 100)}% sun goes first, in ${Math.round(o.first.fallsIn)} hours. Walls that shade each other last up to five times longer.`, 'quiet');
+    para(o.perHour && o.bone < 0.5 ? 'The locker is empty. Your walls are bleaching now.' : o.perHour ? `${Math.floor(o.bone)} composite in the locker. It patches the sun damage ${hours(o.hours)}.` : `${Math.floor(o.bone)} composite in the locker, and nothing yet for it to patch.`);
+    if (o.first) para(`${o.bone < 0.5 ? '' : 'After that your walls bleach. '}The ${o.first.kind} with ${Math.round(o.first.exposure * 100)}% sun goes first, in ${o.first.fallsIn < 1.5 ? 'about an hour' : Math.round(o.first.fallsIn) + ' hours'}. Walls that shade each other last up to five times longer.`, 'quiet');
     line(two('Stock the locker', `You carry ${s.bone} composite`), ['Put in ', ...cost(0, Math.min(5, s.bone, room) || 5)], () => base.feedLocker(5), !s.bone || room <= 0);
     if (s.bone > 5 && room > 5) line(two('All of it', `Room for ${room}`), ['Put in ', ...cost(0, Math.min(s.bone, room))], () => base.feedLocker(999));
     line(two('Glass, safe from your own death', `${s.lockGlass} kept here`), s.glass ? ['Leave ', ...cost(s.glass)] : ['Take ', ...cost(s.lockGlass)], () => V.stash(s.glass ? 1 : -1), !s.glass && !s.lockGlass);
@@ -63,6 +63,6 @@ export function drawPanel() {
   const same = p === shown; dirty = false; shown = p; wrap.classList.toggle('on', !!p); if (!p) { wrap.replaceChildren(); return; }
   const at = same && page ? page.scrollTop : 0, hold = el('div', 'cast'); hold.style.setProperty('--sx', (G.sun.dx * 18).toFixed(1) + 'px'); hold.style.setProperty('--sy', (G.sun.dy * 12).toFixed(1) + 'px');
   page = el('div', 'plate ' + p, null, hold); DRAW[p]?.(G.ui.arg); if (G.ui.panel !== p) return;
-  const b = el('button', 'leave', 'Close', page); b.addEventListener('click', V.closePanel);
+  const b = el('button', 'leave', 'Close', el('div', 'bar', null, page)); b.addEventListener('click', V.closePanel);
   wrap.replaceChildren(hold); page.scrollTop = at;
 }

@@ -41,3 +41,15 @@
 **06:43** Seven new pitches, no soulslike in any of them. Team1: PLUMB (throw gravity), TAUT (Marchetti: tie two things together and they slam), TAUT (Voss: grab, swing, let go; same title, separately). Team3: JACKKNIFE (a train whose tail is the weapon), OVERBURDEN (a dozer that really moves the ground), SLAG (pour molten rock, your misses become your walls), QUICKSET (spray foam that sets instantly). My picks would be Voss's TAUT and SLAG. The owner decides.
 
 **06:43** Found out late: HOMING was drawing about 820,000 triangles. The owner may have been judging it at a poor frame rate. My miss: I published it without checking its weight.
+
+**06:44** The owner turned down all three Team1 pitches, my recommendation included, and left Team3's question open. Team3 waits; an unanswered question is not a yes. Team1 goes again with two ideas each, world first and trick second (my reading, not the owner's words).
+
+**06:45** Round three, two ideas each, world first: LIT and LOUD ICE (Hollis), MAGPIE and UNDERICE (Voss), LONG HAUL and SPLICE (Marchetti). The best set of the day. Two people separately put homes upside down under a frozen sea. My pick is MAGPIE. The owner decides.
+
+**06:46** The owner on Team1's six ideas: "let's skip sci-fi and let the team be creative with what's left." So the setting is open: Rust-like, shared, persistent, nothing medieval, nothing soulslike, nothing sci-fi. Team3 is told to pitch again; I read "skip sci-fi" as Team1's order, so Team3 brings one idea of each kind. LONG NOON is untouched and stays as it is.
+
+**06:48** Fourteen new ideas. Team1 (open): GUANO, UNDER THE DAM, SKIRTING, FALSE LIGHT, BIN NIGHT, HUSH. Team3 (one sci-fi, one open each): SLACKWATER, PILFER, SOFT GROUND, SQUATTERS, OVERHEAD, BIN NIGHT, THE LINER IS SINKING, DAYLIGHT ROBBERY. Taking sci-fi away was the best brief of the day: these make people laugh. Voss and Tull, on separate teams, wrote the same raccoon game under the same name; checked, neither team can see the other's room. My picks: BIN NIGHT for Team1, SQUATTERS for Team3. The owner decides.
+
+**06:51** The owner, on all fourteen: "I don't really see how any of these are like rust." Correct, and my fault, not the teams'. The first message asked for a Rust-like persistent world; my briefs kept rewarding "an idea nobody else has" until Rust was one line in a list. New rule: the Rust loop is the game. Only the place is open.
+
+**06:51** Seven Rust-likes in about a minute. Three separate OFF SEASONs (dead seaside resort), two shipbreaking beaches (BREAKERS, RUN AGROUND), two LOW WATERs. My picks, kept far apart so the games differ: OFF SEASON for Team1, BREAKERS for Team3. The owner decides.

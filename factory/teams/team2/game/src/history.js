@@ -20,7 +20,7 @@ export const HOMES = [
   { id: 'h5', at: [20, -38], who: 'Sabine from Repairs', title: 'Sabine mended other people\'s walls',
     note: ['Two composite in a stranger\'s locker is an hour of dark for someone you will never meet.', 'Nineteen lockers. I wrote down none of the names. I am sorry about that now.'],
     walls: [W('screen', 0, -1.6, 0, 0.7), W('screen', 1.8, 0, 1.57, 0.6), W('screen', -1.8, 0, 1.57, 0.2), W('locker', 0, 0.2, 0, 0.9)] },
-  { id: 'h6', at: [-8, 42], who: 'Jory from Survey', title: 'Jory waited under the Parasol',
+  { id: 'h6', at: [-9, 31], who: 'Jory from Survey', title: 'Jory waited under the Parasol',
     note: ['It has the only shade out there and it knows it.', 'Stay close to its legs. When it folds, run, and do not run the way you ran last time.'],
     walls: [W('screen', 0, 0, 0.4, 0.35), W('locker', 1.6, 1.2, 0.2, 0.3)] },
 ];

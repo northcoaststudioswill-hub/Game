@@ -16,9 +16,9 @@ export function hueAt(x, y) { // which colour the dark holds here. Slow fields, 
 }
 const flow = (x, y) => (noise(x / 9, y / 9, 8) - .5) * 2.2 - .25;
 
-function eachCell(cx, cy, fn) {
+function* eachCell(cx, cy, fn) {
   const a = Math.floor((cx * CH - 2.4) / CELL), b = Math.floor((cx * CH + CH + 2.4) / CELL), c = Math.floor((cy * CH - 2.4) / CELL), d = Math.floor((cy * CH + CH + 2.4) / CELL);
-  for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) fn(i, j);
+  for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { fn(i, j); yield; }
 }
 const crackOf = (i, j) => { // same crack on both paintings
   const R = rng(1 + Math.floor(hash(i, j, 21) * 1e6)); if (R() > .42) return null;
@@ -36,20 +36,20 @@ function fern(g, x, y, s, R, cols, lit) { // a plant that only lives in the dark
       px = nx; py = ny; b += (Math.cos(a) > 0 ? 1 : -1) * .17; }
   }
 }
-function bake(cx, cy, dark) {
+function* bake(cx, cy, dark) {
   const w = CH * BP, h = Math.round(CH * BP * YS), c = canvas(w, h), g = c.getContext('2d'), X = x => (x - cx * CH) * BP, Y = y => (y - cy * CH) * BP * YS;
   g.fillStyle = dark ? '#1b2246' : SUN[0]; g.fillRect(0, 0, w, h);
-  eachCell(cx, cy, (i, j) => { // body colour
+  yield* eachCell(cx, cy, (i, j) => { // body colour
     const R = rng(3 + Math.floor(hash(i, j, dark ? 5 : 6) * 1e6)), n = dark ? 19 : 11;
     for (let k = 0; k < n; k++) { const x = (i + R()) * CELL, y = (j + R()) * CELL, big = k < 5, a = flow(x, y) + (R() - .5) * .5, P = dark && hueAt(x, y).p;
       dab(g, dark ? P[Math.floor(R() * P.length)] : SUN[Math.floor(R() * SUN.length)], X(x), Y(y), BP * (big ? 2.3 : .5 + R() * 1.1), BP * (big ? .75 : .12 + R() * .28), a, dark ? .8 : big ? .5 : .55, k); }
   });
-  eachCell(cx, cy, (i, j) => { // cracks: dry seams in the light, faintly lit veins in the dark
+  yield* eachCell(cx, cy, (i, j) => { // cracks: dry seams in the light, faintly lit veins in the dark
     const p = crackOf(i, j); if (!p) return; const R = rng(i * 13 + j * 7 + 99), q = p.map(([x, y]) => [X(x), Y(y)]);
     if (dark) { inkLine(g, q, BP * .075, '#0a0d22', R); inkLine(g, q.map(([x, y]) => [x, y + 1]), BP * .025, hueAt(...p[0]).a[0], R, .4); }
     else { inkLine(g, q, BP * .05, '#a88c62', R, .3); inkLine(g, q.map(([x, y]) => [x + 1, y + 2]), BP * .035, '#fffaf0', R, .4); }
   });
-  eachCell(cx, cy, (i, j) => { // litter and life
+  yield* eachCell(cx, cy, (i, j) => { // litter and life
     const R = rng(11 + Math.floor(hash(i, j, 33) * 1e6)), x = (i + R()) * CELL, y = (j + R()) * CELL, what = R(), H = hueAt(x, y), wet = noise(x / 5, y / 5, 12);
     if (wet > .6 && what < .6) { // seep: open water under the crust. In the sun, a salt ring.
       const r = BP * (.45 + R() * .7);
@@ -67,23 +67,24 @@ function bake(cx, cy, dark) {
   return c;
 }
 // ---- cache ----
-const cache = new Map(); let budget = 0, tick = 0;
-function get(cx, cy, dark, force) {
-  const k = cx + ',' + cy + (dark ? 'd' : 's'); let e = cache.get(k);
-  if (!e) { if (!force && budget <= 0) return null; budget--; e = { c: bake(cx, cy, dark), t: 0 }; cache.set(k, e); }
-  e.t = tick; return e.c;
+const cache = new Map(); let tick = 0;
+const jobs = new Map(), idOf = (cx, cy, dark) => cx + ',' + cy + (dark ? 'd' : 's');
+function get(cx, cy, dark) { const e = cache.get(idOf(cx, cy, dark)); if (e) e.t = tick; return e ? e.c : null; }
+function work(cx, cy, dark, until) { // paint on this chunk until the clock runs out. True when it is dry.
+  const k = idOf(cx, cy, dark); let j = jobs.get(k); if (!j) { if (jobs.size > 6) jobs.delete(jobs.keys().next().value); jobs.set(k, j = bake(cx, cy, dark)); }
+  for (;;) { const r = j.next(); if (r.done) { jobs.delete(k); cache.set(k, { c: r.value, t: tick }); return true; } if (performance.now() > until) return false; }
 }
-export function groundStart() { tick++; budget = 1; if (cache.size > 90) { const old = [...cache].sort((a, b) => a[1].t - b[1].t); for (let i = 0; i < 24; i++) cache.delete(old[i][0]); } }
+export function groundStart() { tick++; if (cache.size > 90) { const old = [...cache].sort((a, b) => a[1].t - b[1].t); for (let i = 0; i < 24; i++) cache.delete(old[i][0]); } }
 export function drawGround(g, dark, view) { // view: {x0,y0,x1,y1 metres, sx(x), sy(y) screen}
   const a = Math.floor(view.x0 / CH), b = Math.floor(view.x1 / CH), c = Math.floor(view.y0 / CH), d = Math.floor(view.y1 / CH);
   for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) {
-    const X0 = Math.round(view.sx(i * CH)), X1 = Math.round(view.sx(i * CH + CH)), Y0 = Math.round(view.sy(j * CH)), Y1 = Math.round(view.sy(j * CH + CH)), t = get(i, j, dark, false);
+    const X0 = Math.round(view.sx(i * CH)), X1 = Math.round(view.sx(i * CH + CH)), Y0 = Math.round(view.sy(j * CH)), Y1 = Math.round(view.sy(j * CH + CH)), t = get(i, j, dark);
     if (t) g.drawImage(t, X0, Y0, X1 - X0, Y1 - Y0); else { g.fillStyle = dark ? '#1b2246' : SUN[0]; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
   }
 }
 export function warm(view) { // paint what is on screen now, then quietly the ring around it
   const a = Math.floor(view.x0 / CH) - 1, b = Math.floor(view.x1 / CH) + 1, c = Math.floor(view.y0 / CH) - 1, d = Math.floor(view.y1 / CH) + 1;
   const L = []; let miss = 0; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const on = i > a && i < b && j > c && j < d; for (const k of [true, false]) if (!cache.has(i + ',' + j + (k ? 'd' : 's'))) { if (on) miss++; L.push([(on ? 0 : 1e4) + Math.hypot((i + .5) * CH - (view.x0 + view.x1) / 2, (j + .5) * CH - (view.y0 + view.y1) / 2), i, j, k]); } }
-  if (!L.length) return; L.sort((p, q) => p[0] - q[0]); budget = miss > 5 ? 99 : miss ? 2 : 1; // a jump (waking at a well) repaints at once behind the cut; walking never needs more than one
-  for (const [w, i, j, k] of L) { if (budget <= 0 || (w >= 1e4 && miss)) break; get(i, j, k, false); }
+  if (!L.length) return; L.sort((p, q) => p[0] - q[0]); const until = performance.now() + (miss > 5 ? 1e9 : miss ? 7 : 1.6); // a jump (waking at a sump) repaints behind the cut; walking costs a sliver of each frame
+  for (const [w, i, j, k] of L) { if (w >= 1e4 && miss > 5) break; if (!work(i, j, k, until)) break; }
 }

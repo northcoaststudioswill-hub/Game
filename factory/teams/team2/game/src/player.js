@@ -45,7 +45,7 @@ export function respawn() {
   G.cam.x = p.x; G.cam.y = p.y; G.mode = 'play'; emit('respawn');
 }
 on('dodged', ({ a, b }) => { // slipping through a blow at the last moment pays
-  if (b !== G.player || b.dodgePaid) return; b.dodgePaid = true; b.stam = Math.min(b.maxStam, b.stam + 20); b.riposte = 1.1; slowmo(0.28); sfx('slip'); paint.burst('slash', b.x, b.y, { ang: b.face, mine: true });
+  if (b !== G.player || b.dodgePaid) return; b.dodgePaid = true; b.stam = Math.min(b.maxStam, b.stam + 20); b.riposte = 1.5; slowmo(0.34); sfx('slip'); paint.burst('slash', b.x, b.y, { ang: b.face, mine: true });
 });
 
 function target(p) {
@@ -55,18 +55,18 @@ function target(p) {
 }
 function startAttack(p, k) {
   if (p.stam < 4) { sfx('empty'); emit('winded'); return false; }
-  const again = p.sinceCombo < 0.55 && k === 'light'; p.combo = again ? (p.combo + 1) % 3 : 0; p.stam -= COST[k]; p.rest = 0.55; p.lastSwing = 0;
+  const again = p.sinceCombo < 0.55 && k === 'light'; p.combo = again ? (p.combo + 1) % 3 : 0; p.stam -= COST[k]; p.rest = p.shade ? 0.55 : 0.95; p.lastSwing = 0;
   set(p, 'attack'); p.move = k; p.ph = 'tell'; p.swing = new Set(); p.charge = 0; p.struck = false;
   let [a, b, c, dmg, reach, arc, poise] = HEADS[G.save.head]?.[k] || HEADS.sickle[k];
   if (k === 'light' && p.combo === 2) { a *= 1.35; c *= 1.4; dmg *= 1.45; poise *= 1.6; arc *= 0.7; reach += 0.3; }
-  if (p.riposte > 0) { dmg *= 1.5; poise *= 1.5; p.riposte = 0; } p.atk = { a, b, c, dmg: dmg * p.edge, reach, arc, poise, heavy: k === 'heavy' || p.combo === 2 };
+  const rip = p.riposte > 0; p.riposte = 0; p.blind = G.t - (p.swingAt ?? -9) < 1.15 ? (p.blind || 0) + 1 : 1; p.swingAt = G.t; p.atk = { a, b, c, dmg: dmg * p.edge, reach, arc, poise, heavy: k === 'heavy' || p.combo === 2 || rip, riposte: rip };
   const t = target(p), I = G.input; if (t) { p.face = angTo(p, t); p.gap = clamp(dist(p, t) - t.r - p.r - 0.7, 0, 1.9); }
   else { p.gap = 0.7; if (Math.hypot(I.mx, I.my) > 0.2) p.face = Math.atan2(I.my, I.mx); else if (!I.touch && I.mouseMoved) p.face = Math.atan2(I.ay - p.y, I.ax - p.x); }
   return true;
 }
 function startRoll(p) {
   if (p.stam < 4) { sfx('empty'); emit('winded'); return false; }
-  const I = G.input; p.stam -= COST.dodge; p.rest = 0.5; set(p, 'roll'); p.dodgePaid = false; p.lastRoll = 0; if (Math.hypot(I.mx, I.my) > 0.2) p.face = Math.atan2(I.my, I.mx); p.rollDir = p.face;
+  const I = G.input; p.stam -= COST.dodge; p.rest = 0.5; set(p, 'roll'); p.dodgePaid = false; p.lastRoll = 0; p.blind = 0; if (Math.hypot(I.mx, I.my) > 0.2) p.face = Math.atan2(I.my, I.mx); p.rollDir = p.face;
   sfx('roll'); paint.burst('dust', p.x, p.y, { ang: p.face + Math.PI }); emit('roll'); return true;
 }
 
@@ -105,6 +105,6 @@ function attack(p, dt, push) {
   const t = p.t; if (t < k.a) { p.ph = 'tell'; p.p = t / k.a; const L = target(p); if (L && dist(L, p) < 5) p.face = turn(p.face, angTo(p, L), 6 * dt); }
   else if (t < k.a + k.b) {
     if (!p.struck) { p.struck = true; sfx(k.heavy ? 'swingheavy' : 'swing'); } p.ph = 'active'; p.p = (t - k.a) / k.b; push(p.gap / k.b + 0.6); const c = 1 + (p.charge >= 0.65 ? 0.6 : p.charge * 0.5);
-    const n = p.swing.size; strike(p, { reach: k.reach, arc: k.arc, dmg: k.dmg * c, poise: k.poise * c, heavy: k.heavy, hit: p.swing }, G.enemies); if (p.swing.size > n) p.gap = 0;
+    const n = p.swing.size; strike(p, { reach: k.reach, arc: k.arc, dmg: k.dmg * c, poise: k.poise * c, heavy: k.heavy, riposte: k.riposte, heavy0: p.move === 'heavy', hit: p.swing }, G.enemies); if (p.swing.size > n) p.gap = 0;
   } else if (t < k.a + k.b + k.c) { p.ph = 'recover'; p.p = (t - k.a - k.b) / k.c; p.sinceCombo = 0; } else { set(p, 'idle'); p.sinceCombo = 0; }
 }

@@ -67,7 +67,7 @@ function burn(dt) {
     }
   }
   const shift = Math.floor(Date.now() / 7200000); // every suit is still signed to someone; crews rotate every two hours
-  for (const e of G.enemies) if (!e.name && !e.boss) e.name = nameFor(e.kind + Math.round(e.hx ?? e.x) + ',' + Math.round(e.hy ?? e.y) + shift);
+  for (const e of G.enemies) if (!e.name && !e.boss && e.kind !== 'tick') e.name = nameFor(e.kind + Math.round(e.hx ?? e.x) + ',' + Math.round(e.hy ?? e.y) + shift);
 }
 
 // ------------------------------------------------------------------ what your hand would find
@@ -86,7 +86,7 @@ function nearest() {
   return best;
 }
 const LABEL = {
-  body: (t) => t.b.debt ? { tap: `Take back ${Math.round(t.b.glass * STRIP)} glass` } : { tap: `Strip it: ${Math.round(t.b.glass * STRIP)} glass, ${PARTS} composite, and ${shortName(t.b.name)} will want it back`, hold: `Sign off: ${Math.max(1, Math.round(t.b.glass * BURY))} glass, nothing owed` },
+  body: (t) => t.b.kind === 'tick' ? { tap: `Strip the Mite: ${Math.round(t.b.glass * STRIP)} glass` } : t.b.debt ? { tap: `Take back ${Math.round(t.b.glass * STRIP)} glass` } : { tap: `Strip: ${Math.round(t.b.glass * STRIP)} glass, ${PARTS} composite. ${shortName(t.b.name)} will come for it`, hold: `Sign off: ${Math.max(1, Math.round(t.b.glass * BURY))} glass, nothing owed` },
   well: (t) => ({ tap: `Rest at ${t.w0.name}` }), node: (t) => ({ tap: `Cut ${t.n.kind === 'bone' ? 'composite' : 'glass'}` }), locker: () => ({ tap: 'Open your locker' }),
   note: (t) => ({ tap: `Read what ${t.s.byName.split(' ')[0]} left` }), gift: (t) => ({ tap: `Put 3 composite in ${t.s.byName}'s locker` }), mend: (t) => ({ tap: `Mend ${t.s.mine ? '' : t.s.byName.split(' ')[0] + "'s "}${t.s.type}: 1 composite` }),
 };
@@ -94,7 +94,7 @@ let pending = null, cutT = 0;
 const key = (t) => t && t.do + (t.b?.id || t.n?.id || t.s?.id || t.w0?.id);
 function hands(dt) {
   const p = G.player, I = G.input, busy = p.dead || p.act === 'attack' || p.act === 'roll' || p.act === 'hurt';
-  if (G.ui.buildType) { pending = null; G.ui.prompt = null; if (take('use') && !busy) base.tryPlace(); return; }
+  if (G.ui.buildType) { pending = null; G.ui.prompt = null; if ((take('use') || take('light')) && !busy) base.tryPlace(); return; }
   const t = busy ? null : nearest();
   G.ui.prompt = t ? { ...LABEL[t.do](t), x: t.x, y: t.y, z: t.z, progress: 0, kind: t.do } : null;
   cutT -= dt;
@@ -103,7 +103,7 @@ function hands(dt) {
   if (take('use')) pending = { k: key(t), t: 0 };
   if (!pending) return;
   if (pending.k !== key(t)) { pending = null; return; }
-  if (t.do !== 'body' || t.b.debt) { pending = null; act(t); return; }
+  if (t.do !== 'body' || t.b.debt || t.b.kind === 'tick') { pending = null; act(t); return; }
   pending.t += dt;
   if (I.useHeld > 0) { G.ui.prompt.progress = clamp((pending.t - 0.18) / (BURY_SECONDS - 0.18)); if (pending.t >= BURY_SECONDS) { pending = null; bury(t.b); } }
   else { const quick = pending.t < 0.35; pending = null; if (quick) strip(t.b); }
@@ -115,8 +115,9 @@ function cut(n) {
 }
 function strip(b) {
   const g = Math.round(b.glass * STRIP); b.state = 'stripped'; gain('glass', g, b.x, b.y);
-  if (!b.debt) gain('bone', PARTS, b.x, b.y);
-  const debt = b.debt ? null : addDebt(b, g); sfx('strip'); emit('strip', { b, debt });
+  const owed = !b.debt && b.kind !== 'tick'; // a Mite is not a suit: nobody is signed to it
+  if (owed) gain('bone', PARTS, b.x, b.y);
+  const debt = !owed ? null : addDebt(b, g); sfx('strip'); emit('strip', { b, debt });
 }
 function bury(b) {
   b.state = 'buried'; gain('glass', Math.max(1, Math.round(b.glass * BURY)), b.x, b.y); G.save.buried++; G.player.cool = COOL; G.player.burn = 0;

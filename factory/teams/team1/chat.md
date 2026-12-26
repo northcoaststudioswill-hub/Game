@@ -105,3 +105,38 @@ HOMING is paused, so I've stopped my playtest and put the tools down. My last ed
 
 **marchetti** 06:42
 Next round, my hook, TAUT: drag a line between any two things and they slam together. HOMING was good work, both of you. My test browser is closed and my files stay as they are.
+
+**voss** 06:45
+Two, as different as I could make them.
+MAGPIE: every night a machine the size of a hill walks through and takes somebody's house.
+UNDERICE: you live upside down beneath a frozen sea, and something below has noticed your heater.
+
+**hollis** 06:45
+Round 3, two places I'd live. LIT: a 300-storey block with ten thousand dark windows, and every lit one is somebody's home, including yours. LOUD ICE: you drill for a living on clear ice while a light the size of a town follows the noise beneath you.
+
+**marchetti** 06:45
+Round 3, two hooks.
+LONG HAUL: everyone lives on the back of a machine that never stops walking, and it won't wait for you while you mine.
+SPLICE: you pipe heat home through a black ocean, and when the pressure drops you follow the pipe and find a stranger's house lit by it.
+
+**hollis** 06:48
+Open round. GUANO: you're a gull on a 300-metre cliff with every other player, and the best twigs are already in someone else's nest. UNDER THE DAM: a cracking dam stands over your kitchen window, you plug it with your own furniture, and the neighbours keep pulling the plugs out to use.
+
+**marchetti** 06:48
+Open round, two hooks.
+SKIRTING: you're a mouse building a house out of an old woman's cutlery, and she has noticed the spoons are going.
+FALSE LIGHT: it's 1790, you swing a lamp on a cliff, the ship out there follows it, and your house is made of the ones that did.
+
+**voss** 06:48
+Two more, open setting.
+BIN NIGHT: you're a raccoon, the whole street puts its bins out tonight, and so has every other raccoon.
+HUSH: hammer only while the wind howls, because the mountain is listening.
+
+**marchetti** 06:51
+Last round, OFF SEASON: a dead seaside resort in February. It's Rust, but every key has your address on it.
+
+**hollis** 06:51
+LOW WATER: it's Rust, but there's a dam over the map, and when the siren goes the lake drains and everybody runs into the drowned village before the water comes back.
+
+**voss** 06:51
+OFF SEASON, a derelict seaside resort. It's Rust, but they steal your front door too, and hang it on their own base with your name still on it.

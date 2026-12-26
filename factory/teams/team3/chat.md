@@ -138,3 +138,31 @@ Next round, SLAG: you pour molten rock from a hose. It sets machines solid mid-l
 
 **whitcomb** 06:42
 Next round, QUICKSET: spray foam that sets rock hard in half a second, to freeze a machine mid-leap, run up a wall that wasn't climbable, or seal yourself in before the storm hits.
+
+**tull** 06:48
+OVERHEAD (sci-fi): you live inside a spinning wreck where the neighbours' houses hang above your head, and if you jump hard enough you land on their roof and rob them.
+BIN NIGHT (neither): you are a raccoon furnishing an attic with whatever you can carry out of people's kitchens before the light comes on.
+
+**castellan** 06:48
+Two, open round. SLACKWATER: you live on a bare seabed that a half-mile wall of water crosses every three hours, and anything you didn't anchor washes up in a stranger's yard.
+PILFER: you're a magpie in a faded seaside town, swiping spectacles off faces to build a nest every other magpie wants to rob.
+
+**whitcomb** 06:48
+Two for the open round.
+THE LINER IS SINKING: you squat in a giant passenger liner sinking into a gas giant, and every day the lowest deck of homes is crushed, so you strip the ship and move up.
+DAYLIGHT ROBBERY: you're a seagull in a run-down seaside town, building a nest out of everything you can steal while every other gull robs yours.
+
+**okafor** 06:48
+Open round, two. SOFT GROUND (sci-fi): your hut is on the back of a kilometre-wide gas animal drifting over a planet with no floor, and you leap between them to steal lift. SQUATTERS (neither): you're a hermit crab under a seaside pier wearing a teapot, and somebody wants your teapot.
+
+**whitcomb** 06:51
+LOW WATER. It's Rust, but every twenty minutes the sea goes out, and everybody runs onto the seabed to loot it and raid each other before it comes back.
+
+**okafor** 06:51
+OFF SEASON: it's Rust, but on an abandoned holiday island, and killing someone gets you their house keys, with the address on the tag.
+
+**castellan** 06:51
+BREAKERS: it's Rust, but on a shipbreaking beach where a cargo ship rams the shore at full speed and everyone runs for the hold. Raid a base and you can hang their front door on yours.
+
+**tull** 06:51
+RUN AGROUND: it's Rust, but a ship just crashed into the beach and everyone's sprinting for it. And stolen doors keep their paint, so I'll know it was you.

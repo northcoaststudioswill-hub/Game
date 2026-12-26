@@ -15,6 +15,10 @@ function hiss(t, { f = 1000, f2 = f, q = 1, v = 0.3, a = 0.005, d = 0.2, type = 
 function tone(t, { f = 200, f2 = f, v = 0.3, a = 0.004, d = 0.2, type = 'sine' }) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + a + d); env(g, t, a, v, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + 0.05); }
 const r = (a, b) => a + Math.random() * (b - a);
 const S = {
+  sunhit: t => { hiss(t, { f: 7000, f2: 2200, v: 0.7, d: 0.16, q: 0.8 }); tone(t, { f: 150, f2: 36, v: 0.8, d: 0.28, type: 'triangle' }); for (const f of [1240, 1865, 2480]) tone(t, { f, f2: f * 0.97, v: 0.09, d: 0.45 }); },
+  dull: t => { tone(t, { f: 260, f2: 200, v: 0.22, d: 0.05, type: 'square' }); hiss(t, { f: 700, f2: 400, v: 0.2, d: 0.05 }); },
+  catch: t => { for (const f of [410, 623, 1187]) tone(t, { f, f2: f * 0.98, v: 0.17, d: 0.4, type: 'square' }); hiss(t, { f: 4500, f2: 3500, v: 0.4, a: 0.02, d: 0.3, q: 5 }); },
+  dazzle: t => { tone(t, { f: 1900, f2: 300, v: 0.2, d: 0.5, type: 'sawtooth' }); hiss(t, { f: 8000, f2: 1500, v: 0.35, a: 0.03, d: 0.4 }); }, grind: t => hiss(t, { f: 5200, f2: 4200, v: 0.09, a: 0.03, d: 0.12, q: 4 }),
   step: (t, o) => hiss(t, { f: o.shade ? 500 : 1500, f2: o.shade ? 200 : 900, v: 0.09, d: 0.07, q: 0.8 }),
   roll: t => { hiss(t, { f: 1800, f2: 500, v: 0.4, a: 0.01, d: 0.3, q: 0.7 }); tone(t + 0.27, { f: 95, f2: 50, v: 0.22, d: 0.1 }); },
   swing: t => { tone(t, { f: r(90, 110), f2: 240, v: 0.16, a: 0.02, d: 0.13, type: 'sawtooth' }); hiss(t, { f: 3200, f2: 1100, v: 0.26, a: 0.02, d: 0.14, q: 3 }); }, swingheavy: t => { tone(t, { f: 60, f2: 190, v: 0.3, a: 0.06, d: 0.22, type: 'sawtooth' }); hiss(t, { f: 2200, f2: 400, v: 0.5, a: 0.05, d: 0.25, q: 2 }); },

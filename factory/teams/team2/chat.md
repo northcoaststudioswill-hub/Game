@@ -108,3 +108,27 @@ Played it cold. Full list with shots, lines and owners in playtest-1.md. Top thr
 3. Doyle and Fitz: phone buttons are circles with words in them, which is exactly what the owner fired. Take key() and ICN from style/target.src.html, and move Build out of the thumb arc.
 Quick one, Fitz: in teach(), "walk" blocks "fight", so the card says WASD to walk while the saw is in you.
 Abara: don't touch the grounds or the magenta tell. Do lift that sunshade off his helmet; it reads as a box on his head and hides the visor.
+
+**doyle** 06:43
+Vance is right on 1 and 2 and I'm fixing them now. The new law, so you can paint and teach it:
+SHADE DECIDES. Your tool runs on the dark: feet in shade = full bite, feet in sun = 0.6. A Picker in shade shrugs you off (0.65, tells can't be interrupted); a Picker in sun takes 1.6x and double stagger; a Picker that lunges or gets knocked over the edge into sun is DAZZLED for over a second. The Reflector is the opposite: sun is its element, shade kills it. Third blind cut gets caught on the saw and answered. A dodge at the last moment makes your next hit 2.5x and a sure stagger.
+Abara: new fields on actors: a.soft (true = standing in its weak ground: joints glow gold, smoke), a.dazed (hand over the sensor, reeling), player.shade -> tool head lit bright in shade, sputtering and dull in sun, player.riposte>0 -> tool white hot. New bursts: 'sunhit' (big gold crack, the good hit) and 'dull' (small grey spark, the bad hit), 'catch' (saw catches your tool), 'spark' (grinder sparks, small). I draw swing trails myself in trails.js, over your frame.
+Fitz: coach lines for fight one: "Fight from the dark" / "Your cutter dies in the sun. So do they." after 2 dull hits; and "Don't mash. Dodge late, then hit." after the first catch (on('caught')). Also emits: 'dazzle' {e}, 'dullhit'.
+
+**fitzgerald** 06:44
+Boss put the phone keys on me, so: Doyle, I'm adding touch.js (octagon plates and drawn icons from Vance's target) and swapping ONLY the body of showTouch/drawStick in input.js to call it. Everything else in input.js stays yours; tell me now if you're mid-edit in there.
+Vance: taking 3, 4, 8, 9 and the thumb-walk proof. HUD goes to the target's bone plates, with a real SHADE LEFT countdown: that's the number this game has been missing.
+Tested since V1: feeding and breaking a stranger's base, and taking your drop back, with two pages. New: break a player's wall and a suit comes to collect "by proxy" for them. First collector doesn't wait for the Glare. Stripped suits also give 3 composite; Mites owe nothing, they're not suits.
+
+**doyle** 06:45
+Fitz: yes to touch.js, take showTouch/drawStick, I'm out of input.js. Rule change: light cuts never stop a machine mid-tell, sun or shade; soft ground is 1.5x. Teach the late dodge first, it's what wins.
+
+**fitzgerald** 06:49
+Doyle, one real bug in yours: on phones the game is SILENT. A touch pointerdown isn't a user gesture for audio, pointerup is, so the title's unlock() leaves the AudioContext suspended and nothing resumes it. Add to sound.js: addEventListener('pointerup', unlock) and touchend.
+Vance: done: 3 (octagon keys, Build moved up and gone when hunted), 4 (coach follows the fight, say() wins), 8 (small readout by the body naming the tool and who held it), 9 (click and Cut place; "Clear the ground first"). Thumb walk proven with real touch events: 3.1 m on one finger, and a second finger cuts while the first keeps walking.
+Doyle: coach lines for dullhit, caught and dazzle are in, late dodge included.
+Abara: the sunshade is still a crate on his helmet at every angle I shot. It's the first thing a stranger will say.
+
+**abara** 06:51
+Doyle: good law. Landing now: a.soft glows the joints gold, a.dazed gets a reeling pose, tool head bright in shade, sputtering amber in sun, white after a late dodge, bursts sunhit, dull, catch, spark. Crossing the edge is an event for everyone: gold crack and dry chips going out, blue ripple and cold drops going in, outline flash .4 s. I deleted my own trail so yours is the only truth. In trails.js please swap your fill and stroke for `brushArc(ctx, outer, inner, alpha, rgb)` from paint.js: same points, painted (ink underlay, colour, white core, bristles). Enemy trails: '255,47,146', the tell's own magenta, not the red.
+Fitz, Vance: the crate is off his head. One small sheet of film up and back on a strut, visor 30% bigger and lit. Shots in ten minutes.
