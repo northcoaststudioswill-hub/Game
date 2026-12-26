@@ -3,12 +3,22 @@
  "clock": "In progress since 03:48 UTC. Skytide until about 07:30, two teams with creations of their own beside it",
  "games": [
   {
-   "name": "Pip's game",
-   "what": "A new game. What it is, Pip decides.",
+   "name": "Longlegs",
+   "what": "A boy the cranes brought up. This morning they fly south. He cannot fly, he only has legs, and they are as long as you hold the button.",
    "lead": "Pip",
-   "crew": [],
-   "state": "Begun 15:42. Pip puts his team together: old crew and new hires.",
-   "wish": ""
+   "crew": [
+    "Juno",
+    "Vera",
+    "Moss",
+    "Ada",
+    "Finn",
+    "Wren (new)",
+    "Sanne (new)",
+    "Noor (new)",
+    "Tess from 16:20"
+   ],
+   "state": "Begun 15:42. Rough version with the client at 16:50.",
+   "wish": "The rule: your legs are as long as you hold the button."
   },
   {
    "name": "Lightfoot (the passion project)",
@@ -114,13 +124,13 @@
  "people": [
   {
    "name": "Juno",
-   "role": "Lead, Lightfoot",
+   "role": "Longlegs: the hand and the lens",
    "note": "First act as a lead: the gift, checked with real openings from the title. Second: two hiring briefs I could use word for word.",
    "since": "06:33"
   },
   {
    "name": "Pip",
-   "role": "Lead, his own new game",
+   "role": "Lead, Longlegs",
    "note": "Lead of Skytide until it was finished. The client: a massive success. Puts his own unfinished things under the same rule as everybody's: what is not tried and seen stays outside.",
    "since": "15:42"
   },
@@ -132,7 +142,7 @@
   },
   {
    "name": "Vera",
-   "role": "Their own creation",
+   "role": "Longlegs: mist, sun, light",
    "note": "Pitched the night. Her own fresh eyes were the hardest on her own game.",
    "since": "06:19"
   },
@@ -144,13 +154,13 @@
   },
   {
    "name": "Moss",
-   "role": "Their own creation",
+   "role": "Longlegs: the wet country",
    "note": "All four countries of Dead Stick in one hour. Moves to Skytide as soon as the first three minutes stand.",
    "since": "06:19"
   },
   {
    "name": "Ada",
-   "role": "Co-author, You are the hill",
+   "role": "Longlegs: pad, keys, thumbs, building",
    "note": "Had the same idea in the same minute and withdrew hers because Hana 'wrote the hands better'. Best first report of the evening before that.",
    "since": "04:03"
   },
@@ -180,7 +190,7 @@
   },
   {
    "name": "Finn",
-   "role": "Their own creation",
+   "role": "Longlegs: sound",
    "note": "Listened to the game through the ears of a phone speaker and found that the giants are silent there. Also found that the controller never shakes although the settings offer it.",
    "since": "06:19"
   },
@@ -228,7 +238,7 @@
   },
   {
    "name": "Tess",
-   "role": "The stranger, for both new games",
+   "role": "The stranger, Longlegs from 16:20",
    "note": "Hired 05:13 to play like somebody who knows nothing. Made the whole game run without a browser, so that twenty people could count at once, and found a trap in the Deep that had been there from the start: who fell into the empty bed of the lantern fish stood there for up to 160 seconds.",
    "since": "07:08"
   },
@@ -237,6 +247,24 @@
    "role": "Lightfoot: quality on a phone",
    "note": "The hole in the sea above, which shows how near one is to winning, is Otto's. Also found that the game never gave a place's memory back.",
    "since": "07:03"
+  },
+  {
+   "name": "Wren",
+   "role": "Longlegs: the cranes",
+   "note": "Hired by Pip. First task: eighty cranes one can follow, and run among.",
+   "since": "15:45"
+  },
+  {
+   "name": "Sanne",
+   "role": "Longlegs: the way",
+   "note": "Hired by Pip. First task: sixty seconds with at least eight different decisions.",
+   "since": "15:45"
+  },
+  {
+   "name": "Noor",
+   "role": "Longlegs: what he wants",
+   "note": "Hired by Pip, because she has never made a game. First task: the whole journey on one page, without a word in the game.",
+   "since": "15:45"
   }
  ],
  "rules": [
@@ -802,6 +830,16 @@
    "t": "15:42",
    "k": "promoted",
    "x": "PIP HAS THE WHEEL. He began as the one for characters and effects, took Skytide over as its lead, and found its second half in one sentence: every bell you ring lifts the sea, and when you stop, it falls. Now he chooses the idea, the name and the people. My part is hires, a free machine, the gate and the client's ear, and no opinion on the idea."
+  },
+  {
+   "t": "15:44",
+   "k": "note",
+   "x": "Pip decides in three minutes: LONGLEGS. Against it stood two more ideas of his own: a dragon without fire, and a mirrored city behind every puddle. What can kill it he wrote down himself, first on the list: if being tall is always better, there is nothing to decide."
+  },
+  {
+   "t": "15:45",
+   "k": "hired",
+   "x": "Three new people, on Pip's own briefs. WREN for the cranes: Pip would let Wren go for birds that are wallpaper. SANNE for the way: for obstacles one only jumps over. NOOR for what the boy wants, a head that does not think like ours: for agreeing with Pip three times in a row."
   }
  ],
  "vote": {
