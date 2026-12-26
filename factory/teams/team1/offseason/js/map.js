@@ -24,7 +24,7 @@ export const HOTEL = {
     { id: 'rooms', x0: X0, x1: X1, z0: -135, z1: -125, y: 9 }, { id: 'ballroom', x0: X0, x1: X1, z0: -149, z1: -135, y: 13.5 },
   ],
   // each climbs north (toward -z) from y0 at z1 to y1 at z0
-  ramps: [{ x0: X0, x1: OX - 75, z0: -115, z1: -105.4, y0: .3, y1: 4.5 }, { x0: OX - 45, x1: X1, z0: -125, z1: -115.4, y0: 4.5, y1: 9 }, { x0: X0, x1: OX - 75, z0: -135, z1: -125.4, y0: 9, y1: 13.5 }],
+  ramps: [{ x0: X0, x1: OX - 75, z0: -115, z1: -105.4, y0: .3, y1: 4.5 }, { x0: OX - 45, x1: X1, z0: -125, z1: -117.4, y0: 4.5, y1: 9 }, { x0: X0, x1: OX - 75, z0: -135, z1: -127.4, y0: 9, y1: 13.5 }],
   walls: [], columns: [],
 };
 const wall = (a0, z0, a1, z1, y, h, k = 'wall') => { const x0 = OX + a0, x1 = OX + a1; HOTEL.walls.push({ k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: Math.max(.18, Math.abs(x1 - x0) / 2), hz: Math.max(.18, Math.abs(z1 - z0) / 2), y, h }); };
@@ -39,6 +39,8 @@ wall(-64, -110.2, -56, -110.2, .3, 1.2, 'desk'); wall(-71, -112.6, -66, -112.6, 
 wall(-71, -120.4, -65, -120.4, 4.5, 1.2, 'desk'); wall(-55, -120.4, -49.5, -120.4, 4.5, 1.2, 'desk'); wall(-60, -124.6, -60, -121.6, 4.5, 2.6);
 for (const x of [-70, -62.6, -55.2, -47.8]) wall(x, -134.6, x, -129.4, 9, 2.6); // the rooms: walk along the front, loot at the back
 for (const x of [-73, -67, -53, -47]) HOTEL.columns.push({ x: OX + x, z: -107.4, r: .45, y: .3, h: 4.6 }); for (const x of [-71, -65, -55, -49]) HOTEL.columns.push({ x: OX + x, z: -117.6, r: .4, y: 4.5, h: 3.8 }); for (const x of [-72, -48]) for (const z of [-138.5, -145.5]) HOTEL.columns.push({ x: OX + x, z, r: .55, y: 13.5, h: 3.6 });
+/** handrail on the open side of each ramp, following its slope (y0 at z1, y1 at z0) */
+HOTEL.rails = HOTEL.ramps.map(r => ({ x: r.x0 === X0 ? r.x1 - .1 : r.x0 + .1, z0: r.z0, z1: r.z1 - .4, y0: r.y0, y1: r.y1, h: 1 }));
 /** The way in nobody uses: a monorail beam that fell across the crater rim. Walk up it. */
 export const BEAM = { ax: 35.4, az: -146, bx: -12, bz: -160, w: 1.5, ya: HY + 13.5, yb: ground(-12, -160) + .1 };
 export const onBeam = (x, z) => { if (x > 34 || x < -14 || z > -140) return false; const b = BEAM, dx = b.bx - b.ax, dz = b.bz - b.az; return Math.abs((x - b.ax) * dz - (z - b.az) * dx) / Math.hypot(dx, dz) < 3; };
@@ -105,6 +107,7 @@ export const ANIMALS = [{ x: -18, z: 126 }, { x: 26, z: 132 }, { x: -62, z: 112 
 /** Everything on the map that stops a body and never moves. nav.js adds these once. */
 export function mapSolids() {
   const out = HOTEL.walls.map(w => ({ x: w.x, z: w.z, hx: w.hx, hz: w.hz, y0: HY + w.y - 5, y1: HY + w.y + w.h }));
+  for (const r of HOTEL.rails) out.push({ x: r.x, z: (r.z0 + r.z1) / 2, hx: .1, hz: (r.z1 - r.z0) / 2, y0: HY + r.y0, y1: HY + r.y0 + 1 });
   for (const k of HOTEL.columns) out.push({ x: k.x, z: k.z, r: k.r, y0: HY + k.y, y1: HY + k.y + k.h });
   for (const b of FAIR.booths) out.push({ ...b, y1: ground(b.x, b.z) + 2.8 });
   for (const v of VANS) out.push({ ...v, y1: ground(v.x, v.z) + 2.7 });

@@ -1,7 +1,7 @@
 // Building, locks, storage, raiding, dropped packs. Owner: castellan.
 // Every change to W.pieces and W.boxes happens in this file, through one function per action, and the player and
 // the bots call the same ones. Drawn things and solids live in Maps beside W, never in it.
-import { G, W, nid, now, clamp, dist, emit, on } from './state.js';
+import { G, W, nid, now, clamp, dist, emit, on, note } from './state.js';
 import { addSolid, removeSolid, heightAt } from './world.js';
 import * as world from './world.js';
 import * as nav from './nav.js';
@@ -87,19 +87,25 @@ export function pieceHit(x0, y0, z0, x1, y1, z1) {
 
 // ---------- placing ----------
 /** Where a piece of this kind would go if the actor placed it now. */
-export function snap(actor, k, yaw = actor.yaw, turn = 0) {
-  const at = PIECES[k].at, fx = Math.sin(yaw), fz = Math.cos(yaw), d = at === 'cell' ? 2.8 : at === 'free' ? 2 : 2.4, tx = actor.x + fx * d, tz = actor.z + fz * d;
+export function snap(actor, k, yaw = actor.yaw, turn = 0, look = null) {
+  const at = PIECES[k].at, fx = Math.sin(yaw), fz = Math.cos(yaw), d = at === 'cell' ? 2.8 : at === 'free' ? 2 : 2.4, tx = look ? look.x : actor.x + fx * d, tz = look ? look.z : actor.z + fz * d;
+  const T = { x: tx, z: tz }, nearest = (list, bad) => list.map((o) => ({ o, s: Math.hypot(o.x - tx, o.z - tz) + (bad(o) ? 6 : 0) })).sort((u, v) => u.s - v.s)[0]?.o, own = all().filter((p) => p.k === 'foundation' && p.plot === actor.plot && dist(p, actor) < 8);
+  if (k === 'roof' && own.length) { const f = nearest(own, (p) => cellPiece('roof', p.x, p.z)); return { x: f.x, z: f.z, r: 0, y: f.y + FLOOR + 3 }; }
+  if (k === 'foundation' && own.length && cellPiece(k, cellOf(tx) * CELL, cellOf(tz) * CELL)) { const c = nearest(around(cellOf(tx) * CELL, cellOf(tz) * CELL).map(([x, z]) => ({ x, z })), (o) => cellPiece(k, o.x, o.z)); return { ...c, r: 0, y: ground(c.x, c.z) }; }
   if (at === 'cell') { const f = fix(k, tx, tz, 0); return { ...f, y: k === 'foundation' ? ground(f.x, f.z) : (cellPiece('foundation', f.x, f.z)?.y ?? ground(f.x, f.z)) + FLOOR + 3 }; }
-  if (at === 'free') { const r = mod4(Math.round(yaw / HALF) + 2 + turn), f = fix(k, tx, tz, r); return { ...f, y: Math.max(floorAt(f.x, f.z), heightAt(f.x, f.z)) }; }
+  if (at === 'free') {
+    const r = mod4(Math.round(yaw / HALF) + 2 + turn), taken = (o) => all().some((p) => PIECES[p.k].at === 'free' && dist(p, o) < 1.1) || Math.hypot(o.x - actor.x, o.z - actor.z) < .5;
+    const c = nearest(own.filter((p) => dist(p, T) < 2.6 || k === 'box').flatMap((p) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: p.x + x, z: p.z + z }))), taken), f = c ? { ...c, r } : fix(k, tx, tz, r); return { ...f, y: Math.max(floorAt(f.x, f.z), heightAt(f.x, f.z)) };
+  }
   if (at === 'hole') {
-    const w = all().filter((p) => p.k === 'doorway' && !all().some((q) => q.k === 'door' && same(q, p)) && dist(p, { x: tx, z: tz }) < 3).sort((a, b) => dist(a, { x: tx, z: tz }) - dist(b, { x: tx, z: tz }))[0];
+    const w = all().filter((p) => p.k === 'doorway' && !all().some((q) => q.k === 'door' && same(q, p)) && dist(p, T) < 5).sort((a, b) => dist(a, { x: tx, z: tz }) - dist(b, { x: tx, z: tz }))[0];
     if (w) return { x: w.x, y: w.y, z: w.z, r: mod4(w.r + (turn & 1 ? 2 : 0)) };
   }
   // the cell edge nearest to the point ahead, preferring edges that have a floor on one side
   const cx = cellOf(tx) * CELL, cz = cellOf(tz) * CELL; let best = null, bd = 1e9;
-  for (const [x, z] of [[cx, cz], ...around(cx, cz)].flatMap(([a, b]) => cellEdges(a, b))) {
+  for (const [x, z] of (own.length ? own.map((p) => [p.x, p.z]) : [[cx, cz], ...around(cx, cz)]).flatMap(([a, b]) => cellEdges(a, b))) {
     const odd = Math.abs(Math.round(x / CELL - .5) - (x / CELL - .5)) < .01, e = { x, z, r: odd ? 1 : 0 }, floor = edgeCells(e).some(([a, b]) => cellPiece('foundation', a, b));
-    const s = Math.hypot(x - tx, z - tz) + (floor ? 0 : 2.5) + (edgePiece(x, z) ? 1 : 0); if (s < bd) { bd = s; best = e; }
+    const s = Math.hypot(x - tx, z - tz) + (floor ? 0 : 2.5) + (edgePiece(x, z) ? 5 : 0); if (s < bd) { bd = s; best = e; }
   }
   const inside = best.r & 1 ? actor.x > best.x : actor.z > best.z;
   best.r = mod4(best.r + (inside ? 2 : 0) + (turn & 1 ? 2 : 0));
@@ -267,7 +273,7 @@ function mount(p) {
 function resolid(p, m) {
   m.solids.forEach(removeSolid); m.solids = []; const yaw = p.r * HALF, c = Math.cos(yaw), s = Math.sin(yaw), put = (o) => m.solids.push(addSolid({ y0: p.y, y1: p.y + EXT[p.k][1], ...o, piece: p.id }));
   if (p.k === 'wall') put({ x: p.x, z: p.z, hx: 1.5, hz: .16, yaw });
-  else if (p.k === 'doorway') for (const o of [-1.12, 1.12]) put({ x: p.x + c * o, z: p.z - s * o, hx: .38, hz: .16, yaw });
+  else if (p.k === 'doorway') for (const o of [-1.21, 1.21]) put({ x: p.x + c * o, z: p.z - s * o, hx: .29, hz: .16, yaw });   // a touch wider than it looks: a body on a 1 m walking grid must fit
   else if (p.k === 'door') { if (!p.open) put({ x: p.x, z: p.z, hx: .75, hz: .12, yaw, door: p.id }); }   // door: paths may ask for it to be opened
   else if (PIECES[p.k].r) put({ x: p.x, z: p.z, r: PIECES[p.k].r });
 }
@@ -284,9 +290,10 @@ export function blueprint(x, z, size = 1, r = 0) {
   const cx = cellOf(x) * CELL, cz = cellOf(z) * CELL, out = [], n = size > 1 ? 2 : 1;
   const T = (dx, dz) => { const c = [1, 0, -1, 0][r & 3], s = [0, 1, 0, -1][r & 3]; return { x: cx + dx * c + dz * s, z: cz - dx * s + dz * c }; };
   const put = (k, dx, dz, q = 0) => out.push({ k, ...T(dx, dz), r: mod4(q + r) });
-  put('foundation', 0, 0); put('doorway', 0, 1.5, 0); put('wall', 1.5, 0, 1); put('wall', -1.5, 0, 1); if (n === 1) put('wall', 0, -1.5, 0); put('door', 0, 1.5, 0); put('roof', 0, 0); put('box', -.7, -.8); put('crate', .8, -.8);
-  if (n === 2) { put('foundation', 0, -CELL); put('wall', 1.5, -CELL, 1); put('wall', -1.5, -CELL, 1); put('wall', 0, -4.5, 0); put('doorway', 0, -1.5, 0); put('door', 0, -1.5, 0); put('roof', 0, -CELL); put('crate', .8, -CELL - .8); }
-  put('bed', -.6, .4);
+  put('foundation', 0, 0); put('doorway', 0, 1.5, 0); put('wall', 1.5, 0, 1); put('wall', -1.5, 0, 1); if (n === 1) put('wall', 0, -1.5, 0); put('door', 0, 1.5, 0); put('roof', 0, 0);
+  if (n === 1) { put('box', -1, -1); put('crate', 1, -1); } else put('crate', 1, 0);                    // never in front of the inner door
+  if (n === 2) { put('foundation', 0, -CELL); put('wall', 1.5, -CELL, 1); put('wall', -1.5, -CELL, 1); put('wall', 0, -4.5, 0); put('doorway', 0, -1.5, 0); put('door', 0, -1.5, 0); put('roof', 0, -CELL); put('box', -1, -4); put('crate', 1, -4); }
+  put('bed', -1, 0);
   return out;
 }
 const built = (s) => all().some((p) => p.k === s.k && Math.abs(p.x - s.x) < .6 && Math.abs(p.z - s.z) < .6);
@@ -318,14 +325,34 @@ export function context(actor) {
 }
 
 // ---------- every frame ----------
-let ghost = null, turn = 0, spotted = null, tick = 0, input = null, say = () => {};
+let lastSlot = '', readyAt = 0, ghost = null, turn = 0, spotted = null, tick = 0, input = null, say = () => {};
 export const BUILD_LIST = ['foundation', 'wall', 'doorway', 'door', 'roof', 'box', 'crate', 'bed', 'bench', 'light', 'upgrade', 'repair', 'takeDown', 'rekey'];
 /** Hours before the claim box of a plot runs dry and things start to rot. */
 export const hoursLeft = (plot = G.player.plot) => lasts(W, plot);
 /** What the building bar should show: {kind, need, why, name}. why is '' when it would work. */
 export let building = null;
-const facing = (a) => piecesNear(a.x, a.z, 3.4).filter((p) => p.plot === a.plot).map((p) => { const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz) || 1; return { p, s: d - (dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) / d * 2 - (p.k === 'foundation' ? -1 : 0) }; }).sort((x, y) => x.s - y.s)[0]?.p;
+/** Your piece under the crosshair, or failing that the one in front of you. */
+function facing(a) {
+  const e = G.camera?.matrixWorld?.elements; if (e) { const h = pieceHit(e[12] - e[8] * 1.5, e[13] - e[9] * 1.5, e[14] - e[10] * 1.5, e[12] - e[8] * 12, e[13] - e[9] * 12, e[14] - e[10] * 12); if (h && h.piece.plot === a.plot && dist(h.piece, a) < REACH + 1) return h.piece; }
+  const yaw = G.camYaw ?? a.yaw, near = piecesNear(a.x, a.z, 3.4).filter((p) => p.plot === a.plot).map((p) => { const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz) || 1; return { p, s: d - (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d * 2 - (p.k === 'foundation' ? -1 : 0) }; });
+  return near.sort((x, y) => x.s - y.s)[0]?.p;
+}
 export function setBuilding(k) { G.building = k || ''; if (!k) { ghost?.hide?.(); building = null; } }
+/** The spot on the floor under the crosshair, kept within building reach. The ghost goes there, not to your nose. */
+function lookSpot(a) {
+  const c = G.camera, e = c?.matrixWorld?.elements; if (!e) return null; const dx = -e[8], dy = -e[9], dz = -e[10], cx = e[12], cy = e[13], cz = e[14], flat = Math.hypot(dx, dz) || 1e-3, ux = dx / flat, uz = dz / flat;
+  const floor = Math.max(floorAt(a.x, a.z), heightAt(a.x, a.z)), along = (a.x - cx) * ux + (a.z - cz) * uz;                      // along: how far the camera stands behind you
+  const t = dy < -.02 ? (cy - floor) / -dy * flat : 1e3, d = t < along + 5.2 ? Math.max(t, along + 1.1) : along + 2.4;     // looking at the sky means an arm's length ahead
+  return { x: cx + ux * d, z: cz + uz * d };
+}
+const free = (a, k) => piecesNear(a.x, a.z, 8).filter((p) => p.plot === a.plot && p.k === k);
+/** After a piece goes up: stay on this kind while there is a place for another, else move on to what the hut lacks. */
+function nextKind(a, k) {
+  const fs = free(a, 'foundation'), edges = fs.flatMap((f) => cellEdges(f.x, f.z)), outer = edges.filter(([x, z]) => edges.filter(([u, v]) => same({ x, z }, { x: u, z: v })).length === 1), open = outer.some(([x, z]) => !edgePiece(x, z));
+  const bare = free(a, 'doorway').some((d) => !all().some((q) => q.k === 'door' && same(q, d))), unroofed = fs.some((f) => !cellPiece('roof', f.x, f.z)), mine = plotPieces(a.plot);
+  const rest = () => (open ? 'wall' : bare ? 'door' : unroofed ? 'roof' : !mine.some((p) => p.k === 'box') ? 'box' : !mine.some((p) => p.k === 'crate') ? 'crate' : k);
+  return k === 'doorway' ? rest() : k === 'wall' && !open || k === 'door' && !bare || k === 'roof' && !unroofed || k === 'box' ? rest() : k;
+}
 /** What B should offer first: the next thing this base is missing. */
 function firstWant(a) { const near = piecesNear(a.x, a.z, 9).filter((p) => p.plot === a.plot), n = (k) => near.filter((p) => p.k === k).length; return !n('foundation') ? 'foundation' : !n('doorway') ? 'doorway' : n('wall') < 3 ? 'wall' : !n('door') ? 'door' : !n('roof') ? 'roof' : !n('box') ? 'box' : 'wall'; }
 function buildMode() {
@@ -334,6 +361,9 @@ function buildMode() {
   const c = input.consume, step = c('next') ? 1 : c('prev') ? -1 : 0;
   if (step) { G.building = BUILD_LIST[(BUILD_LIST.indexOf(k) + step + BUILD_LIST.length) % BUILD_LIST.length]; emit('tick', {}); return; }
   if (c('turn')) turn++;
+  // straight to the point, whatever piece is up (controller face buttons, or U, F, H on the keyboard)
+  for (const [act, f] of [['upgrade', upgrade], ['takeDown', takeDown], ['repair', repair]]) if (c(act)) { const p = facing(a), r = p ? f(a, p) : 'Face a piece of yours'; if (typeof r === 'string') { say(r); emit('denied', {}); } return; }
+  if (c('rekey')) { const r = rekey(a); say(r === true ? 'New locks on every door' : r); return; }
   if (k === 'rekey') {
     ghost?.hide?.(); const need = { metal: 10 }; building = { kind: k, name: 'New locks. Stolen tags stop working', need, why: has(a, need) ? '' : `Needs ${words(need, a.inv)}` };
     if (c('place')) { const r = rekey(a); say(r === true ? 'New locks on every door' : r); } return;
@@ -344,10 +374,14 @@ function buildMode() {
     building = { kind: k, name: { upgrade: 'Upgrade', repair: 'Repair', takeDown: 'Take down' }[k] + (p ? ' ' + PIECES[p.k].name.toLowerCase() : ''), need, why, piece: p };
     if (c('place')) { const r = why || f(a, p); if (typeof r === 'string') { say(r); emit('denied', {}); } } return;
   }
-  spotted = snap(a, k, G.camYaw ?? a.yaw, turn); const ok = canPlace(a, k, spotted.x, spotted.z, spotted.r), why = ok === true ? '' : ok;
+  spotted = snap(a, k, G.camYaw ?? a.yaw, turn, lookSpot(a)); const ok = canPlace(a, k, spotted.x, spotted.z, spotted.r), why = ok === true ? '' : ok;
   ghost?.set?.(k, 0, spotted.x, spotted.y, spotted.z, spotted.r, !why);
   building = { kind: k, name: PIECES[k].name, need: PIECES[k].need, why };
-  if (c('place')) { const r = place(a, k, spotted.x, spotted.z, spotted.r); if (typeof r === 'string') { say(r); emit('denied', {}); } }
+  // a press places one; holding keeps placing as the ghost moves on, and never complains
+  const H = input.input?.hold || {}, held = H.place || H.light, slot = k + spotted.x + ',' + spotted.z, tap = c('place'); if (!held) readyAt = G.t + .22;
+  if (!tap && !(held && !why && slot !== lastSlot && G.t >= readyAt)) return;
+  const r = place(a, k, spotted.x, spotted.z, spotted.r); readyAt = G.t + .16; if (typeof r === 'string') { if (tap) { say(r); emit('denied', {}); } return; }
+  lastSlot = slot; const n = nextKind(a, k); if (n !== k) { G.building = n; readyAt = G.t + .4; emit('tick', {}); }       // a breath, so you see what comes next
 }
 export function update(dt) {
   boxes.update(dt);
@@ -362,7 +396,18 @@ export async function init() {
   boxes.init(); if (world.floors) world.floors.at = floorAt;
   redraw();
   const [P, I, H] = await Promise.all(['./pieces.js', './input.js', './hud.js'].map((f) => import(f).catch(() => ({}))));
-  ghost = P.makeGhost?.() || null; input = I.consume ? I : null; if (H.toast) say = H.toast;
+  ghost = P.makeGhost?.() || null; input = I.consume ? I : null;
+  if (input && typeof document !== 'undefined') {
+    addEventListener('wheel', (e) => { if (G.building && G.mode === 'play') I.press(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
+    const K = { KeyU: 'upgrade', KeyF: 'repair', KeyV: 'takeDown' }; addEventListener('keydown', (e) => { if (G.building && !e.repeat && K[e.code]) I.press(K[e.code]); });
+  } if (H.toast) say = H.toast;
+  // what happens to your place reaches you wherever you are, and goes in the log
+  const tell = (s) => { say(s); note(s); }, who = (a) => (a?.plot ? `${a.name}, plot ${a.plot}` : a?.name || 'Somebody'), yours = (p) => p?.plot === G.player?.plot;
+  on('raid', ({ plot, by }) => { if (yours({ plot }) && by !== G.player) tell(`${who(by)}, is breaking into your place`); });
+  on('keyed', ({ actor, piece }) => { if (yours(piece)) tell(`${who(actor)}, opened your door with your own key`); });
+  on('looted', ({ actor, box }) => { if (actor !== G.player && yours(box) && box.k !== 'loot') tell(`${who(actor)}, ${box.k === 'pack' ? 'picked up your pack' : 'emptied your crate'}`); });
+  on('pieceGone', ({ piece, by }) => { if (yours(piece) && by && by !== G.player && piece.k === 'door') tell('Your door is down'); });
+  on('rotted', ({ piece }) => { if (yours(piece)) tell(`Your ${PIECES[piece.k].name.toLowerCase()} rotted through. Feed the claim box`); });
   on('used', ({ actor, item }) => {                                                           // a laid-out bag is a thing in the world
     if (item !== 'bag') return; for (const q of all()) if (q.k === 'bed' && q.owner === actor.id) gone(q, null);
     const p = add({ k: 'bed', tier: 0, x: actor.x, y: Math.max(floorAt(actor.x, actor.z), heightAt(actor.x, actor.z)), z: actor.z, r: mod4(Math.round(actor.yaw / HALF)), hp: 60, maxHp: 60, owner: actor.id, plot: actor.plot, open: false, at: now() });

@@ -21,6 +21,9 @@ const BEAST = { spitter: 1, ferryman: 1, grazer: 1, stalker: 1 }, fw = new THREE
 const make = a => { const rig = BEAST[a.kind] ? new Beast(a.kind) : new Body(a.kind, a.look | 0, a.plot | 0); G.scene.add(rig.group); return { rig, live: true, trail: rig instanceof Body ? new Trail() : null, x: a.x, z: a.z, fl: 0 }; };
 
 export function init() {}
+/** 0 low, 1 medium, 2 high, 3 ultra; takes a number or the preset's name */
+const LV = { low: 0, medium: 1, high: 2, ultra: 3 }, level = () => { const g = G.gfx ?? G.preset ?? 0; return G.scene.environment ? (typeof g === 'number' ? g : LV[g] ?? 0) : 0; }, NEAR = [0, 9, 16, 26];
+let wait = 0; // one high-detail skin is built at a time, never two in a frame
 /** The rig behind an actor, or null. rig.world(boneName, outVec3) gives attach points. */
 export const rigOf = a => seen.get(a)?.rig || null;
 export function update(dt) {
@@ -35,5 +38,6 @@ export function update(dt) {
     r.mat.userData.u.uFlash.value = clamp(a.flash || 0, 0, 1); if (a.fade !== undefined) r.dissolve(a.fade);
     if (m.trail) m.trail.step(r.strike || a.armed === true, r, dt);
   }
+  const lv = level(); wait -= dt || .016; let want = null, wd = 1e9; for (const [a, m] of seen) { const r = m.rig; if (!m.live || !r.detail) continue; const me = a === G.player, d = me ? 0 : Math.hypot(a.x - cx, a.z - cz), near = lv > 0 && (me || d < NEAR[lv] * (r.hi ? 1.15 : 1)); if (near && !r.hd && r.canDetail) { if (r.cached) r.detail(); else if (d < wd) { wd = d; want = r; } } r.show(near); } if (want && (wait <= 0 || wd === 0)) { want.detail(); wait = G.mode === 'title' ? .15 : .8; }
   for (const [a, m] of seen) if (!m.live) { m.rig.dispose(); m.trail?.dispose(); seen.delete(a); }
 }

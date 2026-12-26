@@ -1,5 +1,5 @@
 // Saves, time away, live upkeep. Owner: castellan. localStorage only: one key, the whole world, plain JSON.
-import { G, W, now, on, emit, MY_PLOT } from './state.js';
+import { G, W, now, on, emit, MY_PLOT, POI } from './state.js';
 import * as base from './base.js';
 import { settle, upkeep, hoursLeft, HOUR } from './away.js';
 import * as people from './people.js';
@@ -45,7 +45,9 @@ export function load() {
 /** You, back where you lay. At once, so nothing can start with an empty bag. */
 function wake() {
   const d = kept, p = G.player; if (!d) return;
-  Object.assign(p, pick(d.me, SELF)); p.plot = MY_PLOT; p.inv = { rock: 1, ...p.inv }; p.hot = Array.from({ length: 6 }, (_, i) => p.hot?.[i] || null); p.hp = Math.max(1, ok(p.hp, 100)); G.flags = { ...G.flags, ...d.flags };
+  Object.assign(p, pick(d.me, SELF)); p.plot = MY_PLOT; p.inv = { rock: 1, ...p.inv }; p.hot = Array.from({ length: 6 }, (_, i) => p.hot?.[i] || null); 
+  if (!(ok(d.me.hp, 100) > 0)) { const s = p.bed || POI.shore || { x: 0, z: 140 }; Object.assign(p, { x: s.x, z: s.z, hp: p.maxHp, stam: 100, food: 60, cold: 0 }); }   // closed the tab dead: you wake like anybody else
+  G.flags = { ...G.flags, ...d.flags };
 }
 /** Then the time in between, once the bots are standing. */
 function catchUp() {
@@ -56,6 +58,12 @@ function catchUp() {
   away.hours = hoursLeft(W, p.plot); emit('loaded', { away });
 }
 const rivals = () => (G.bots || []).filter((b) => b.plot);
+function curtain() {
+  const d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'); d.id = 'elsewhere'; p.textContent = 'You are playing in another window. That one keeps the save.'; b.textContent = 'Play here instead'; b.onclick = () => location.reload();
+  d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:rgba(18,40,48,.95);color:#f3ead2;font:600 22px "Barlow Condensed",sans-serif;text-align:center'; b.style.cssText = 'min-height:52px;padding:0 26px;border:0;background:#f0b43c;color:#122830;font:inherit;cursor:pointer';
+  d.append(p, b); document.body.append(d); G.mode = 'menu'; b.focus();
+}
+
 export async function init() {
   wake(); base.redraw();
   bots = await import('./bots.js').catch(() => ({})); try { await bots.populate?.(kept?.bots?.length ? kept.bots : null); } catch (e) { console.error('bots', e); }
@@ -64,7 +72,7 @@ export async function init() {
   on('died', () => { t = Math.min(t, .05); });               // the pack is on the ground before you can close the tab
   const claim = () => { try { localStorage.setItem(WINDOW, me); } catch { /* private mode */ } }; claim();
   // One world, one window. A forgotten tab would keep saving an old pocket over the new one.
-  addEventListener('storage', (e) => { if (e.key === WINDOW && e.newValue && e.newValue !== me && !lost) { lost = true; emit('elsewhere', { back: () => location.reload() }); } });
+  addEventListener('storage', (e) => { if (e.key === WINDOW && e.newValue && e.newValue !== me && !lost) { lost = true; curtain(); } });
   addEventListener('pagehide', write); document.addEventListener('visibilitychange', () => { if (document.hidden) write(); });
   last = now();
 }

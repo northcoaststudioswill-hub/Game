@@ -12,6 +12,7 @@ import { sfx } from './audio.js';
 const rnd = (a, b) => a + Math.random() * (b - a), pickOne = (l) => l[Math.random() * l.length | 0];
 const K = { turn: 6, ring: 3.2, run: 4.5, walk: 1.7, cool: [.35, 1.0], moves: {} };
 const MELEE = ['maul', 'cutter', 'spear', 'hatchet', 'pick', 'rock'], KIT = new Set(['rock', 'hatchet', 'pick', 'spear', 'cutter', 'maul', 'pipegun', 'rifle', 'shell', 'slug', 'bandage', 'charge']);
+const TWICE = new Set(['hatchet', 'pick', 'spear', 'cutter', 'maul', 'pipegun', 'rifle']);
 const TOOL = { trunk: ['hatchet', 'rock'], ore: ['pick', 'rock'], scrapore: ['pick', 'rock'], barrel: ['maul', 'hatchet', 'rock'], fibre: ['hatchet', 'rock'] };
 const WISH = [['hatchet', 1], ['pick', 1], ['bandage', 2], ['spear', 1], ['pipegun', 1], ['shell', 6], ['alloy', 30], ['maul', 1, 'nerve'], ['powder', 30, 'raid'], ['charge', 1, 'raid'], ['slug', 8, 'rifle']];
 export const bots = []; let started = 0, horn = null, live = false;
@@ -68,7 +69,7 @@ function meet(b, o, hurt) {
 }
 const wave = (b, o) => { if (b.act) return; b.wavedT = G.t; b.yaw = yawTo(b, o); say(b, b.cast.hello); timed(b, 'wave', 1.4); };
 function fight(b, o) { b.foe = o; b.state = 'fight'; b.lost = 0; b.cool = rnd(.1, .5); hold(b, armed(b) && dist(b, o) > 4 ? armed(b) : best(b)); if (nearPlayer(b, 25) && o === G.player) sfx('alert', { x: b.x, z: b.z, pitch: .8 }); }
-function flee(b, o) { b.foe = o; b.state = 'flee'; b.fleeT = rnd(5, 9); }
+function flee(b, o) { b.blown = false; b.foe = o; b.state = 'flee'; b.fleeT = rnd(5, 9); }
 function perceive(b) {
   if (b.foe?.dead) { b.foe = null; b.state = 'calm'; b.think = 0; }
   if (b.state === 'fight') { if (b.hp < b.maxHp * (.42 - b.cast.nerve * .32) && b.foe.hp > 25) return flee(b, b.foe); const g = armed(b), d = dist(b, b.foe); if (g && b.weapon !== g && d > 6 && !b.act) hold(b, g); else if (isGun(b.weapon) && d < 2.4 && !b.act && best(b) !== 'rock') hold(b, best(b)); return; }
@@ -81,7 +82,8 @@ function go(b, x, z, dt, run = true) {                                // returns
   const d = Math.hypot(x - b.x, z - b.z); let vx = x - b.x, vz = z - b.z;
   if (act.steer) { const v = act.steer(b, x, z); if (v) { vx = v.x; vz = v.z; if (v.door) door(b, v.door); } }
   b.stuckT = (b.stuckT || 0) + dt; if (b.stuckT > 1.2) { if (Math.hypot(b.x - (b.sx ?? 1e9), b.z - (b.sz ?? 1e9)) < .5 && d > 1.5) { b.dodgeT = .8; b.side = Math.random() < .5 ? 1.3 : -1.3; b.jam = (b.jam || 0) + 1; } else b.jam = 0; b.stuckT = 0; b.sx = b.x; b.sz = b.z; }
-  let a = Math.atan2(vx, vz); if ((b.dodgeT = (b.dodgeT || 0) - dt) > 0) a += b.side; const sp = run ? 4.4 + (b.hurry ? 1.7 : 0) : K.walk;
+  if (b.jam > 5 && !nearPlayer(b, 45) && act.near) { const q = act.near(b.home.x, b.home.z, 9); if (dist(b, b.home) < 6 && q) { b.x = b.home.x + (q.x - b.home.x) * 1; b.z = q.z; b.jam = 0; } }   // wedged indoors with nobody looking: step outside
+  let a = Math.atan2(vx, vz); if ((b.dodgeT = (b.dodgeT || 0) - dt) > 0) a += b.side; const sp = run ? (b.state === 'flee' && b.blown ? 3.7 : 4.4) + (b.hurry ? 1.7 : 0) : K.walk;
   b.yaw += clamp(angDiff(b.yaw, a), -9 * dt, 9 * dt); if (vx || vz) locomote(b, Math.sin(a) * sp, Math.cos(a) * sp, dt); else locomote(b, 0, 0, dt); return d;
 }
 const idle = (b, dt) => { locomote(b, 0, 0, dt); };
@@ -94,7 +96,8 @@ const JOBS = {
     if ((j.wait = (j.wait || 0) - dt) <= 0 && Math.abs(angDiff(b.yaw, yawTo(b, n))) < .4) { const c = (j.c = (j.c || 0) + 1) % 2 ? 'light1' : 'light2'; attack(b, c, moveset(b.weapon)[c]); b.act.near = n; j.wait = rnd(.05, .3); } return false;
   },
   home(b, j, dt) {
-    const c = crate(b), q = c || b.home; hold(b, best(b)); if (go(b, q.x, q.z, dt) > (b.jam > 3 ? 4 : 2.2)) return G.t - j.t > 90; idle(b, dt); if (!j.at) { j.at = G.t; b.jam = 0; } if (G.t - j.at < 1.2) return false; keepHouse(b, c); b.jobs = (b.jobs || 0) + 1; return true;
+    const c = crate(b), long = G.t - j.t > 25; hold(b, best(b)); if (!j.at && go(b, b.home.x, b.home.z, dt) > .9 && !(c && long && dist(b, c) < 4)) return G.t - j.t > 100;
+    idle(b, dt); if (!j.at) { j.at = G.t; b.jam = 0; } if (G.t - j.at < 1.2) return false; keepHouse(b, c); b.jobs = (b.jobs || 0) + 1; return true;
   },
   loot(b, j, dt) { const x = W.boxes?.[j.box]; if (!x || G.t - j.t > 40) return true; b.hurry = true; if (go(b, x.x, x.z, dt) > 1.6) return false; act.loot(b, x); if (nearPlayer(b, 25)) sfx('scrap', { x: b.x, z: b.z }); return true; },
   ferry(b, j, dt) {
@@ -106,7 +109,7 @@ const JOBS = {
     const o = j.o; if (o.dead || dist(b, o) > 22 || G.t - j.t > 25) return true; const d = dist(b, o); if (!j.at) { if (d > 4.2) { go(b, o.x, o.z, dt, d > 9); return false; } j.at = G.t; wave(b, o); return false; }
     b.yaw = yawTo(b, o); idle(b, dt); if (G.t - j.at > 2.1) { if (Math.random() < b.cast.fight) { say(b, b.cast.turns); b.saidT = G.t; fight(b, o); b.cool = 0; } return true; } return false;
   },
-  defend(b, j, dt) { b.hurry = true; if (j.by && !j.by.dead && dist(b, j.by) < 24) { fight(b, j.by); return true; } return go(b, j.x, j.z, dt) < 4 || G.t - j.t > 60; },
+  defend(b, j, dt) { b.hurry = true; j.x = b.home.x; j.z = b.home.z; if (j.by && !j.by.dead && dist(b, j.by) < 24) { fight(b, j.by); return true; } return go(b, j.x, j.z, dt) < 4 || G.t - j.t > 60; },
   raid(b, j, dt) {
     if (G.t - j.t > 170) return true; const pcs = Object.values(W.pieces || {}).filter((p) => p.plot === j.plot), boxes = Object.values(W.boxes || {}).filter((x) => x.plot === j.plot && (x.k === 'crate' || x.k === 'claim') && Object.keys(x.inv).length);
     if (!boxes.length && !j.open) return true;
@@ -115,11 +118,11 @@ const JOBS = {
     if (!d) { const c = pcs.filter((p) => p.k === 'door' || p.k === 'wall').sort((p, q) => (p.k === 'door' ? 0 : 6) + dist(b, p) + p.hp * .01 - (q.k === 'door' ? 0 : 6) - dist(b, q) - q.hp * .01)[0]; if (!c) { j.open = true; return false; } j.piece = c.id; return false; }
     if (b.inv['tag:' + j.plot] && d.k === 'door') { if (go(b, d.x, d.z, dt) < 2.5) { door(b, d.id); j.open = true; } return false; }
     if (j.fuse) { const a = yawTo(d, b); if (dist(b, d) < 8) go(b, d.x + Math.sin(a) * 11, d.z + Math.cos(a) * 11, dt); else idle(b, dt); if (G.t - j.fuse > 7) j.fuse = 0; return false; }
-    if (go(b, d.x, d.z, dt) > 1.75 && b.jam < 3) return false; b.yaw = yawTo(b, d); if (b.inv.charge > 0 && act.plant(b, d) && typeof b.inv.charge !== 'string') { j.fuse = G.t; b.jam = 0; return false; }
+    if (go(b, d.x, d.z, dt) > (b.jam > 2 ? 2.8 : 1.75)) return false; b.yaw = yawTo(b, d); if (b.inv.charge > 0 && typeof act.plant(b, d) === 'object') { j.fuse = G.t; b.jam = 0; return false; }
     hold(b, ['maul', 'cutter', 'pick', 'hatchet', 'rock'].find((t) => b.inv[t] > 0) || 'none'); if (!b.act && (j.wait = (j.wait || 0) - dt) <= 0) { attack(b, 'light1', moveset(b.weapon).light1); j.wait = rnd(.1, .4); } return false;
   },
   roam(b, j, dt) { if (go(b, j.x, j.z, dt, false) < 2) { idle(b, dt); return (j.stay = (j.stay || rnd(1, 4)) - dt) <= 0; } return G.t - j.t > 25; },
-  rest(b, j, dt) { const q = b.bed || b.home; if (go(b, q.x, q.z, dt) > 2.5 && G.t - j.t < 40) return false; idle(b, dt); b.hp = Math.min(b.maxHp, b.hp + dt * 2); return G.night < .3 || G.t - j.t > 120; },
+  rest(b, j, dt) { if (!j.at && go(b, b.home.x, b.home.z, dt) > 1 && G.t - j.t < 60) return false; j.at = 1; idle(b, dt); b.hp = Math.min(b.maxHp, b.hp + dt * 2); return G.night < .3 || G.t - j.t > 120; },
 };
 /** At the crate: take everything out, make what I can, build what is missing, feed the claim, put the rest back. */
 function keepHouse(b, c) {
@@ -130,12 +133,12 @@ function keepHouse(b, c) {
   const plan = act.blueprint?.(b.home.x, b.home.z, b.jobs > 5 || b.big ? 2 : 1, b.turn) || []; for (let i = 0; i < 3; i++) { const s = act.nextStep?.(plan); if (!s || typeof act.place(b, s.k, s.x, s.z, s.r) === 'string') break; }
   const hurt = mine.find((p) => p.hp < p.maxHp * .7); if (hurt) act.repair(b, hurt);
   if (mine.some((p) => p.k === 'bench')) for (let i = 0; i < 2; i++) { const up = mine.filter((p) => act.canUpgrade?.(b, p) === true).sort((p, q) => (p.tier || 0) * 9 + { door: 0, doorway: 1, wall: 2 }[p.k] - (q.tier || 0) * 9 - { door: 0, doorway: 1, wall: 2 }[q.k] || 0)[0]; if (!up || typeof act.upgrade(b, up) === 'string') break; }
-  const q = claim(b); if (q) for (const i of ['wood', 'alloy']) if ((q.inv[i] || 0) < 60 && b.inv[i] > 20) act.store(b, q, i, Math.floor(b.inv[i] * .3)); const box = crate(b); if (box) for (const i of Object.keys(b.inv)) if (!KIT.has(i) && i !== 'meat' && i !== 'ration') act.store(b, box, i);
+  const q = claim(b); if (q) for (const i of ['wood', 'alloy']) if ((q.inv[i] || 0) < 60 && b.inv[i] > 20) act.store(b, q, i, Math.floor(b.inv[i] * .3)); const box = crate(b); if (box) for (const i of Object.keys(b.inv)) { if (!KIT.has(i) && i !== 'meat' && i !== 'ration') act.store(b, box, i); else if (TWICE.has(i) && b.inv[i] > 1) act.store(b, box, i, b.inv[i] - 1); }
   hold(b, best(b)); return n;
 }
 const eat = (b) => { if (b.food < 60) for (const i of ['meat', 'ration']) if (b.inv[i] > 0) { act.use(b, i); return; } };
 function decide(b) {
-  const c = b.cast, load = value(b) - 40; b.hurry = false; if (b.food < 40) eat(b); if (b.hp < b.maxHp * .6 && b.inv.bandage > 0 && !b.act) bandage(b);
+  const c = b.cast, load = Object.keys(b.inv).reduce((v, i) => v + (KIT.has(i) ? 0 : b.inv[i] * ({ metal: 2, alloy: 8, powder: 4, scrap: 2 }[i] || 1)), 0); b.hurry = false; if (b.food < 40) eat(b); if (b.hp < b.maxHp * .6 && b.inv.bandage > 0 && !b.act) bandage(b);
   const pk = (act.boxesNear(b.x, b.z, 26) || []).find((x) => x.k === 'pack' && Object.keys(x.inv).length && !(b.skip?.[x.id])); if (pk) { (b.skip ||= {})[pk.id] = 1; return { k: 'loot', box: pk.id }; }
   if (horn !== null && G.t - horn < 200 && c.nerve + (b.seed - .5) * .4 > .45 && b.wentFerry !== horn) { b.wentFerry = horn; return { k: 'ferry' }; }
   if (load > 70 + c.greed * 260) return { k: 'home' }; if (G.night > .65 && c.nerve < .75) return dist(b, b.home) > 6 && load > 20 ? { k: 'home' } : { k: 'rest' };
@@ -165,7 +168,7 @@ function tick(b, dt) {
   }
   if (b.act && !b.act.loose) return stepAct(b, dt); if (b.act) stepAct(b, dt);
   if (b.state === 'flee') {
-    const o = b.foe; b.fleeT -= dt; b.hurry = b.stam > 5; b.stam = Math.max(0, b.stam - 9 * dt); if (!o || b.fleeT <= 0 || dist(b, o) > 32) { b.state = 'calm'; b.foe = null; b.think = 0; if (b.inv.bandage > 0 && b.hp < 70) bandage(b); return; }
+    const o = b.foe; b.fleeT -= dt; b.hurry = b.stam > 5 && !b.blown; b.stam = Math.max(0, b.stam - (b.hurry ? 56 : 0) * dt); if (b.stam <= 5) b.blown = true;   // two or three seconds of sprint, then you can catch them if (!o || b.fleeT <= 0 || dist(b, o) > 32) { b.state = 'calm'; b.foe = null; b.think = 0; if (b.inv.bandage > 0 && b.hp < 70) bandage(b); return; }
     const a = yawTo(o, b), away = dist(b, b.home) > 14 && Math.abs(angDiff(a, yawTo(b, b.home))) < 1.6 ? b.home : { x: clamp(b.x + Math.sin(a) * 14, -192, 192), z: clamp(b.z + Math.cos(a) * 14, -192, 192) }; go(b, away.x, away.z, dt); return;
   }
   if (!b.job) { if ((b.think -= dt) <= 0) { b.job = { t: G.t, ...decide(b) }; b.job.t = G.t; b.think = rnd(.3, 1.1); } else idle(b, dt); return; }

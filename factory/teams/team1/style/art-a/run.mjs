@@ -1,0 +1,8 @@
+// Pictures: ONLY=a1,a2 W=1920 OUT=. node run.mjs
+import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
+const { chromium } = createRequire('/home/user/Game/factory/infra/playtest.mjs')('playwright'), dir = import.meta.dirname, mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(dir, p); if (!f.startsWith(dir) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
+await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+try { const page = await b.newPage({ viewport: { width: 480, height: 270 } }); page.setDefaultTimeout(240000); const seen = new Set(); const say = (s) => { s = s.slice(0, 900); if (!/GL Driver|ERR_|fonts/.test(s) && !seen.has(s)) { seen.add(s); console.log(s); } }; page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && say(m.text())); page.on('pageerror', (e) => say('PAGEERROR ' + e.stack));
+  await page.goto(`http://127.0.0.1:${srv.address().port}/`); await page.waitForFunction(() => window.__off?.mods.start, null, { timeout: 60000 }); console.log('up'); await (await import('./shot.mjs')).default({ page, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) }); }
+catch (e) { console.log('FAILED', String(e).slice(0, 700)); } finally { await b.close(); srv.close(); }

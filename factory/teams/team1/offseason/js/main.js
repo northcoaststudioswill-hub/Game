@@ -2,25 +2,27 @@
 import * as THREE from 'three';
 import { G, W, POI, PLOTS, MY_PLOT, now, dayAt, clamp, on, emit } from './state.js';
 import { initInput, updateInput, endInput } from './input.js';
+import { OPT, setCanRender } from './options.js';
 
 const canvas = document.getElementById('view');
 const renderer = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const scene = G.scene = new THREE.Scene();
 const view = G.camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1600);
 
+const mods = {}, broken = new Set();
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, G.quality ? 1.75 : 1.1));
-  renderer.setSize(innerWidth, innerHeight, false);
-  view.aspect = innerWidth / innerHeight; view.fov = view.aspect < 0.8 ? 72 : 58; view.updateProjectionMatrix();
+  const ratio = Math.min(devicePixelRatio || 1, G.quality ? 1.75 : 1.1);
+  renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false);
+  view.aspect = innerWidth / innerHeight; G.fov = view.aspect < 0.8 ? 72 : OPT.fov; view.fov = G.fov; view.updateProjectionMatrix();
 }
-addEventListener('resize', resize); on('quality', resize); resize();
+addEventListener('resize', resize); on('quality', resize);
 
 // Init order. The world stands first, then what is drawn, then what moves, then what reads all of it.
-const ORDER = ['save', 'nav', 'actions', 'world', 'sky', 'landmarks', 'held', 'models', 'fx', 'audio', 'combat', 'base', 'player', 'camera', 'enemies', 'bosses', 'guns', 'bots', 'event', 'survive', 'hud', 'keys', 'bag', 'interact', 'start', 'cull'];
-const PLAY = ['player', 'enemies', 'bots', 'bosses', 'guns', 'combat', 'base', 'survive', 'event', 'interact'];   // stops on the title
+const ORDER = ['save', 'nav', 'actions', 'world', 'sky', 'landmarks', 'held', 'models', 'fx', 'post', 'audio', 'combat', 'base', 'player', 'camera', 'enemies', 'bosses', 'guns', 'people', 'bots', 'event', 'survive', 'hud', 'keys', 'gamepad', 'options', 'bag', 'interact', 'barks', 'start', 'cull'];
+const PLAY = ['actions', 'player', 'enemies', 'people', 'bots', 'bosses', 'guns', 'combat', 'base', 'survive', 'event', 'interact'];   // stops on the title
 const DRAW = ['world', 'sky', 'landmarks', 'held', 'models', 'fx'];                                                           // world.js runs nodes and pieces itself
-const LATE = ['camera', 'audio', 'save', 'hud', 'bag', 'keys'];
-const mods = {}, broken = new Set();
+const LATE = ['camera', 'audio', 'save', 'hud', 'bag', 'keys', 'barks'];
+
 const guard = (name, fn) => { try { fn(); } catch (e) { if (!broken.has(name)) { broken.add(name); console.error(`${name}.js:`, e); } } };
 
 const loaded = await Promise.all(ORDER.map((n) => import(`./${n}.js`).catch((e) => { broken.add(n); console.error(`${n}.js did not load:`, e.message); return {}; })));
@@ -34,17 +36,25 @@ guard('save', () => mods.save.load?.());                                       /
 for (const n of ORDER) if (n !== 'save') guard(n, () => mods[n].init?.());
 guard('actions', () => { const p = G.player; p.plot ??= MY_PLOT; p.x = POI.shore.x; p.z = POI.shore.z; p.yaw = Math.PI; mods.actions.kit(p); });
 guard('save', () => mods.save.init?.());
+resize();
 
+// Picture presets are post.js (tull). Low is today's renderer and what everybody starts on; the others are the player's choice.
+const NAMES = ['low', 'medium', 'high', 'ultra'], forced = new URLSearchParams(location.search).has('gfx');
+setCanRender(() => !!mods.post?.choose && !broken.has('post'));
+const applyPreset = () => { if (!forced && mods.post?.choose) guard('post', () => mods.post.choose(NAMES[OPT.preset] || 'low')); resize(); };
+const applyVolume = () => guard('audio', () => mods.audio.setVolume?.(OPT.volume));
+on('option', ({ key }) => { if (key === 'preset') applyPreset(); if (key === 'fov') resize(); if (key === 'volume') applyVolume(); });
+applyPreset(); applyVolume();
 import('./links.js').then((l) => l.ready).then(() => guard('enemies', () => mods.enemies.respawnAll?.())).catch(() => {});   // guards and wildlife
 
 let last = performance.now(), slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
-  const wall = clamp((ms - last) / 1000, 0, 1), real = Math.min(wall, 0.05); last = ms;
+  const wall = clamp((ms - last) / 1000, 0, 1), real = Math.min(wall, window.__step || 0.05); last = ms;   // __step: slow test machines may take bigger steps
   let dt = real; if (G.hitstop > 0) { G.hitstop -= real; dt = real * 0.04; }
   G.t += dt; W.t = now();
   G.day = window.__hour ?? dayAt(now()); G.night = clamp((G.day - 0.66) / 0.06) * clamp((1 - G.day) / 0.05);
-  updateInput(real);
+  guard('gamepad', () => mods.gamepad.poll?.(real)); updateInput(real);
   if (G.mode !== 'title') for (const n of PLAY) guard(n, () => mods[n].update?.(dt));
   guard('start', () => mods.start.update?.(dt, real));
   for (const n of DRAW) guard(n, () => mods[n].update?.(dt));

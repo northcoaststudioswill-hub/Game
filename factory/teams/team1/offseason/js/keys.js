@@ -19,4 +19,4 @@ export function init() {
   }
   on('died', d => { if (d.actor === G.player) { input.aim = false; els.aim.classList.remove('lit'); } });
 }
-let was = null; export function update() { const g = GUN.has(G.player?.weapon); if (g === was) return; was = g; els.aim.hidden = !g; els.heavy.hidden = g; if (!g) { input.aim = false; els.aim.classList.remove('lit'); } }
+let was = null, held = '', wasB = ''; export function update() { const B = G.building || ''; if (B !== wasB && els.light) { wasB = B; held = ''; els.heavy.querySelector('.ic').outerHTML = icon(B ? 'dodge' : 'heavy'); els.dodge.hidden = els.lock.hidden = !!B; was = null; } const w = B || G.player?.weapon || 'none', g = !B && GUN.has(w); if (w !== held && els.light) { held = w; els.light.querySelector('.ic').outerHTML = icon(w === 'none' ? 'strike' : w); } if (g === was) return; was = g; els.aim.hidden = !g; els.heavy.hidden = g; if (!g) { input.aim = false; els.aim.classList.remove('lit'); } }

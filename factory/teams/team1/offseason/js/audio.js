@@ -1,10 +1,15 @@
 // audio.js (voss): everything synthesised. Powered tools, servos, pressure, a drained sea. Never throws; silent until unlock().
 import { G, clamp, damp, on } from './state.js';
-let ac = null, out = null, wet = null, white = null, brown = null, amb = null, voices = 0;
+import { input } from './input.js';
+let volume = 1, ac = null, out = null, wet = null, white = null, brown = null, amb = null, voices = 0;
 const last = {}, rnd = (a, b) => a + Math.random() * (b - a);
 export const debug = { error: '', get ctx() { return ac; }, get bus() { return out; }, names: () => Object.keys(S) };
 
-export function init() {                        // sounds that belong to other people's actions, by event
+/** 0..1, from the options menu. */
+export function setVolume(v) { volume = clamp(+v || 0); if (out) out.gain.setTargetAtTime(.75 * volume, ac.currentTime, .05); if (wet) wet.gain.setTargetAtTime(.5 * volume, ac.currentTime, .05); }
+export function init() {
+  if (typeof document !== 'undefined' && document.addEventListener) for (const e of ['pointerdown', 'keydown', 'touchend', 'click']) document.addEventListener(e, unlock, true);
+                        // sounds that belong to other people's actions, by event
   const at = (o, r = 60) => o && G.player && Math.hypot(o.x - G.player.x, o.z - G.player.z) < r;
   on('placed', ({ piece: p }) => at(p, 40) && sfx('build', p)); on('upgraded', ({ piece: p }) => at(p, 40) && sfx('forge', p)); on('repaired', ({ piece: p }) => at(p, 30) && sfx('forge', p)); on('door', ({ piece: p }) => at(p, 30) && sfx('door', p)); on('locked', ({ piece: p }) => at(p, 20) && sfx('locked', p));
   on('beep', (c) => at(c) && sfx('beep', { x: c.x, z: c.z, far: true })); on('blast', (c) => sfx('blast', { x: c.x, z: c.z, far: true })); on('pieceGone', ({ piece: p }) => at(p) && sfx('break', p));
@@ -15,11 +20,11 @@ export function unlock() {                    // called from the first tap
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); ac.resume?.().catch?.(() => {});
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .002; comp.release.value = .16; comp.connect(ac.destination);
-    out = ac.createGain(); out.gain.value = .75; out.connect(comp);
+    out = ac.createGain(); out.gain.value = .75 * volume; out.connect(comp);
     white = noiseBuf(2, false); brown = noiseBuf(4, true);
     const len = ac.sampleRate * 1.8 | 0, ir = ac.createBuffer(2, len, ac.sampleRate);          // a wide steel basin
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * .5; }
-    const cv = ac.createConvolver(); cv.buffer = ir; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; wet = ac.createGain(); wet.gain.value = .5; wet.connect(lp).connect(cv).connect(comp);
+    const cv = ac.createConvolver(); cv.buffer = ir; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; wet = ac.createGain(); wet.gain.value = .5 * volume; wet.connect(lp).connect(cv).connect(comp);
     document.addEventListener('visibilitychange', () => { document.hidden ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); });
     startAmbience();
   } catch { ac = null; }
@@ -120,7 +125,9 @@ function startAmbience() {
   amb = { wind: loop(brown, 'bandpass', 420, .6, .16), air: loop(white, 'bandpass', 2600, 1.4, .006), d1: osc('sawtooth', 36.7, 130, .1), d2: osc('sawtooth', 36.95, 160, .08), hum: osc('sawtooth', 92, 380, 0), step: 0, next: 0, ping: 6, heat: 0 };
 }
 const BASS = [36.7, 0, 36.7, 36.7, 0, 43.65, 36.7, 0], BOSS = [36.7, 36.7, 0, 36.7, 43.65, 0, 55, 49];
+let padTry = 0;
 export function update(dt) {                    // ambience follows G.night, combat, boss
+  if (input.device === 'pad' && (!ac || ac.state !== 'running') && (padTry -= dt) < 0) { padTry = 1; unlock(); }
   if (!ac || !amb || ac.state !== 'running') return;
   const t = ac.currentTime, p = G.player, set = (a, v, k = .4) => a.setTargetAtTime(v, t, k);
   let foes = 0; if (G.mode === 'play') for (const e of G.enemies) if (!e.dead && e.state === 'fight') foes++;

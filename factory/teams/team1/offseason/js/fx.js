@@ -200,13 +200,13 @@ export function tracer(x0, y0, z0, x1, y1, z1, thick = 1) {
   q.rib.flush(); q.rib.m.visible = true;
 }
 export function muzzle(x, y, z, dx, dy, dz, gun = 'pipegun') {
-  if (!sparks) return; const big = gun === 'rifle' ? .8 : 1.35; col.set(0xffc878); sparks.add(x + dx * .12, y + dy * .12, z + dz * .12, 0, 0, 0, .07, .75 * big, 0, col, 1, -99, 1, 2); sparks.add(x, y, z, dx * 2, dy * 2, dz * 2, .09, 1 * big, 0, col, 1, -99, 1, 1);
+  if (!sparks) return; const big = gun === 'rifle' ? .8 : 1.35; col.set(0xffb860).multiplyScalar(.7); sparks.add(x + dx * .12, y + dy * .12, z + dz * .12, 0, 0, 0, .06, .4 * big, 0, col, 1, -99, 1, 2); col.multiplyScalar(.45); sparks.add(x, y, z, dx * 2, dy * 2, dz * 2, .07, .4 * big, 0, col, 1, -99, 1, 1); col.set(0xffc878);
   for (let i = 0; i < few(9 * big); i++) { const s = rnd(6, 16); sparks.add(x, y, z, dx * s + rnd(-2, 2), dy * s + rnd(-1.4, 1.8), dz * s + rnd(-2, 2), rnd(.06, .2), rnd(.012, .022), 6, col, 1, -99, 4, 0); }
   for (let i = 0; i < few(gun === 'rifle' ? 3 : 8); i++) { const s = rnd(1, 5); dust.add(x + dx * .2, y + dy * .2, z + dz * .2, dx * s + rnd(-.4, .4), dy * s + rnd(.1, .7), dz * s + rnd(-.4, .4), rnd(.5, 1.3), rnd(.14, .34) * big, -.35, col.set(0xb8b4ac), .42, -99, 3.4, 0, i * .012); }
-  glow(x + dx * .5, y, z + dz * .5, 0xffb765, 34 * big);
+  glow(x + dx * .5, y, z + dz * .5, 0xffb765, 7 * big);
 }
 /** breaching charge, or anything that takes a wall with it */
-export function blast(x, z, r = 4) { if (!sparks) return; const y = heightAt(x, z); ring(x, z, r); shake(.7); col.set(0xffa040); sparks.add(x, y + 1, z, 0, 0, 0, .22, r * 1.5, 0, col, 1, -99, 1, 2); sparks.add(x, y + 1, z, 0, 0, 0, .4, r * 1.6, 0, col, 1, -99, 1, 1); for (let i = 0; i < few(40); i++) { const a = rnd(0, 6.283), s = rnd(4, 16); sparks.add(x, y + 1, z, Math.sin(a) * s, rnd(1, 12), Math.cos(a) * s, rnd(.4, 1.1), rnd(.02, .045), 12, col.set(i % 2 ? 0xffd08a : 0xff7a30), 1, y, 1.2, 0); } for (let i = 0; i < few(16); i++) dust.add(x + rnd(-1, 1), y + rnd(.3, 1.6), z + rnd(-1, 1), rnd(-3, 3), rnd(1, 5), rnd(-3, 3), rnd(1.2, 2.6), rnd(.6, 1.3), -.5, col.set(i % 2 ? 0x4a453f : 0x776c5c), .6, -99, 2.2, 0, i * .015); wreck(x, z); glow(x, y + 1.4, z, 0xff9a40, 90); }
+export function blast(x, z, r = 4) { if (!sparks) return; const y = heightAt(x, z); ring(x, z, r); shake(.7); col.set(0xffa040); col.multiplyScalar(.6); sparks.add(x, y + 1, z, 0, 0, 0, .14, r * .5, 0, col, 1, -99, 1, 2); col.set(0xff7a28).multiplyScalar(.4); for (let i = 0; i < 5; i++) sparks.add(x + rnd(-.7, .7), y + rnd(.4, 1.8), z + rnd(-.7, .7), rnd(-2, 2), rnd(.5, 3), rnd(-2, 2), rnd(.16, .34), r * rnd(.14, .24), 0, col, 1, -99, 2, 1); for (let i = 0; i < few(40); i++) { const a = rnd(0, 6.283), s = rnd(4, 16); sparks.add(x, y + 1, z, Math.sin(a) * s, rnd(1, 12), Math.cos(a) * s, rnd(.4, 1.1), rnd(.02, .045), 12, col.set(i % 2 ? 0xffd08a : 0xff7a30), 1, y, 1.2, 0); } for (let i = 0; i < few(16); i++) dust.add(x + rnd(-1, 1), y + rnd(.3, 1.6), z + rnd(-1, 1), rnd(-3, 3), rnd(1, 5), rnd(-3, 3), rnd(1.2, 2.6), rnd(.6, 1.3), -.5, col.set(i % 2 ? 0x4a453f : 0x776c5c), .6, -99, 2.2, 0, i * .015); wreck(x, z); glow(x, y + 1.4, z, 0xff9a40, 26); }
 
 export function init() {
   uT.value = G.t; dust = new Pool(700, dustMat(), 3); sparks = new Pool(1100, sparkMat(), 6);

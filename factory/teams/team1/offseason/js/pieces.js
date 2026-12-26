@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as S from './state.js';
 import { Builder } from './models-rig.js';
 import { define, Item, has } from './batch.js';
+import { pieceBuilder, infillHD, extrasHD, reseed } from './pieces-hd.js';
 import * as atlas from './atlas.js';
 
 // which cell of the painted atlas goes on which side of a piece (abara)
@@ -17,6 +18,7 @@ const stripes = (B, x, y, z, w, h, n) => { for (let i = 0; i < n; i++) B.paint(H
 const slab = (B, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => B.xf(x, y, z, rx, ry, rz).box(w, h, d, 1, 1, .03);
 /** one infill panel between x0..x1, y0..y1 */
 function infill(B, t, x0, x1, y0, y1, wear) {
+  if (B.hd) return infillHD(B, T[t], t, x0, x1, y0, y1, wear);
   const c = T[t], w = x1 - x0, h = y1 - y0, x = (x0 + x1) / 2, y = (y0 + y1) / 2;
   if (t === 0) { const n = Math.max(1, Math.round(w / .75)); for (let i = 0; i < n; i++) { if (wear && i % 3 === 1) continue; const k = (R() - .5) * (wear ? 16 : 5); B.paint(c.pan[Math.floor(R() * 3)]); slab(B, w / n + .06, h * (.94 + R() * .08), .07, x0 + (i + .5) * w / n, y, (i % 2) * .05 - .02, 0, 0, k * .5); } B.paint(c.trim); slab(B, w, .12, .06, x, y0 + h * .3, .1, 0, 0, 3); slab(B, w, .12, .06, x, y0 + h * .3, -.09, 0, 0, -2); }
   else if (t === 1) { B.paint(c.pan[0]); slab(B, w, wear ? h * .62 : h, .16, x, wear ? y0 + h * .31 : y, 0); B.paint(c.trim); for (const s of [1, -1]) slab(B, w, .13, .02, x, y0 + h * .3, s * .09); if (wear) { B.paint(c.pan[1]); slab(B, w * .7, h * .34, .1, x + .2, y0 + h * .72, .25, 24, 6, 9); B.paint('#23292b'); slab(B, w * .9, .06, .06, x, y0 + h * .78, 0, 0, 0, -4); } else { B.paint('#c9c2ae'); for (const s of [1, -1]) slab(B, .03, h * .96, .02, x, y, s * .085); } }
@@ -38,9 +40,9 @@ const MAKE = {
 const FAR = { foundation: [3, .25, 3, .1], wall: [3, 3, .2, 1.5], roof: [3, .22, 3, .12], door: [1.26, 2.2, .1, 1.22] }, colorOf = t => t === 0 ? '#86694e' : t === 1 ? '#dcd5c1' : '#76838a';
 function far(k, t) { const B = new Builder(); if (k === 'doorway') { B.paint(colorOf(t)); for (const x of [-1.08, 1.08]) slab(B, .84, 3, .2, x, 1.5, 0); slab(B, 1.4, .6, .2, 0, 2.7, 0); } else { const f = FAR[k]; if (!f) return null; B.paint(k === 'door' ? (t === 1 ? '#3f9aa3' : '#7c6a58') : colorOf(t)).xf(0, f[3], 0).box(f[0], f[1], f[2], 1, 1, 0); } return B.geometry(false); }
 const TIERED = { foundation: 1, wall: 1, doorway: 1, door: 1, roof: 1 };
-function key(p) { const k = MAKE[p.k] ? p.k : 'crate', t = TIERED[k] ? S.clamp(p.tier | 0, 0, 2) : 0, w = TIERED[k] && k !== 'foundation' && p.hp < (p.maxHp || 1) * .36 ? 1 : 0, id = 'pc_' + k + t + w; if (!has(id)) { define(id, () => { sd = 5 + t * 7 + w; const B = new Builder(); B.jit = .05; MAKE[k](B, t, w); const g = B.geometry(false); return SKIN[k] ? atlas.dress(g, SKIN[k](t)) : g; }, far(k, t), { range: k === 'bed' || k === 'crate' || k === 'bench' ? 45 : k === 'door' ? 70 : 130, lod: 26 }); } return id; }
+function key(p) { const k = MAKE[p.k] ? p.k : 'crate', t = TIERED[k] ? S.clamp(p.tier | 0, 0, 2) : 0, w = TIERED[k] && k !== 'foundation' && p.hp < (p.maxHp || 1) * .36 ? 1 : 0, id = 'pc_' + k + t + w; if (!has(id)) { define(id, () => { sd = 5 + t * 7 + w; const B = new Builder(); B.jit = .05; MAKE[k](B, t, w); const g = B.geometry(false); return SKIN[k] ? atlas.dress(g, SKIN[k](t)) : g; }, far(k, t), { range: k === 'bed' || k === 'crate' || k === 'bench' ? 45 : k === 'door' ? 70 : 130, lod: 26, hd: () => { sd = 5 + t * 7 + w; reseed(t * 7 + w * 3); const B = pieceBuilder(t); MAKE[k](B, t, w); extrasHD(B, k, t); return B.geometry(false, 32); } }); } return id; }
 
-export function init() {}
+export function init() { for (const k in MAKE) for (let t = 0; t < (TIERED[k] ? 3 : 1); t++) for (const hp of [1, 0]) key({ k, tier: t, hp, maxHp: 1 }); }
 const all = () => S.W?.pieces || G.W?.pieces || G.pieces || {}, yawOf = r => (r || 0) * Math.PI / 2;
 export function update(dt) {
   const L = all();

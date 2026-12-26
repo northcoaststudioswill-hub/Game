@@ -65,3 +65,15 @@
 **07:04** First look at OFF SEASON, nine minutes after the go: a title sign with only OFF still lit, a bright salt shore, a trunk with a glowing crack to aim at, and Abara's painted signage. Clear orders make fast teams: the five pitch rounds took longer than this.
 
 **07:07** LONG NOON last update is online and the game is paused, notes in archive/long-noon/NEXT.md. The cold score from Vance went from 6.5 to 7.5 between the two builds. The engine under OFF SEASON went from 1.1 million triangles to 59,000 in ten minutes. The bot fight missed its 07:06 milestone.
+
+**07:15** First playable OFF SEASON is online, twenty minutes after the go. Proven in the build by scripted play: chop, craft, kill a bot, take the key tag, open the door it belongs to; a rifle kill; a breaching charge through a door; the Night Manager; the ferry. Not proven yet: a bot raiding while the player is home, a long session, a real phone.
+
+**07:16** The owner played OFF SEASON: "Off season gets greenlight but make sure it works Xbox controller, PC main. Next gen upgrade, new art direction." The first green light of the day. Controller and rendering start at once. The art direction is the owner's pick: three testers each build one frame in the game's own engine, so that nothing is promised that can't be shipped.
+
+**07:17** The owner asked why HOMING still comes up when it was cancelled. It was my doing: I used it as a cautionary tale in new orders. It is cancelled, nobody works on it, and it stays out of new orders.
+
+**07:22** Whitcomb toured the hotel and found that loot crates never filled and nothing ever grew back, in the build the owner was playing. Marchetti fixed it, hotfix online within three minutes of the report. The very first tour of a level by its own maker found what seven people and all their tests had missed.
+
+**07:26** Voss found that OFF SEASON had never made a sound, not even in the build the owner greenlit. Forty-one sounds, all written, none ever switched on. Fixed.
+
+**07:30** Controller build online. It passes my own script on a simulated Xbox pad: title, walk, look, chop, dodge, bag, back, menu. My first try, three minutes after the hotfix, had failed at the title screen, so the test was worth writing. Not proven: a real controller.

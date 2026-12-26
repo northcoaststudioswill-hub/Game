@@ -71,17 +71,35 @@ const gs = new Float32Array(N * N), from = new Int32Array(N * N), seen = new Uin
 const hpush = (i, k) => { let c = hn++; while (c) { const p = (c - 1) >> 1; if (key[p] <= k) break; heap[c] = heap[p]; key[c] = key[p]; c = p; } heap[c] = i; key[c] = k; };
 const hpop = () => { const r = heap[0], i = heap[--hn], k = key[hn]; let c = 0; for (;;) { let q = c * 2 + 1; if (q >= hn) break; if (q + 1 < hn && key[q + 1] < key[q]) q++; if (key[q] >= k) break; heap[c] = heap[q]; key[c] = key[q]; c = q; } heap[c] = i; key[c] = k; return r; };
 const D = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-const openNear = (i, h = hgt[i]) => { if (grid[i] === 0 && Math.abs(hgt[i] - h) < .8) return i; for (let k = 1; k < 6; k++) { let best = -1, bd = 1e9; for (let b = -k; b <= k; b++) for (let a = -k; a <= k; a++) { const j = i + b * N + a; if (j < 0 || j >= N * N || grid[j]) continue; const d = a * a + b * b + Math.abs(hgt[j] - h) * 9; if (d < bd) { bd = d; best = j; } } if (best >= 0) return best; } return i; };
+const between = (x, z, X, Z) => { for (let k = 1; k < 9; k++) if (solidAt(x + (X - x) * k / 8, z + (Z - z) * k / 8, .02)) return true; return false; };
+const openNear = (i, h = hgt[i], x = null, z = 0) => { if (grid[i] === 0 && Math.abs(hgt[i] - h) < .8) return i; for (let k = 1; k < 6; k++) { let best = -1, bd = 1e9; for (let b = -k; b <= k; b++) for (let a = -k; a <= k; a++) { const j = i + b * N + a; if (j < 0 || j >= N * N || grid[j]) continue; const d = a * a + b * b + Math.abs(hgt[j] - h) * 9; if (d < bd && (x === null || !between(x, z, cx(j), cz(j)))) { bd = d; best = j; } } if (best >= 0) return best; } return i; };
+/** Walk backwards from the target a little way: if that runs dry, it is shut in, and nobody needs to search the whole map for it. */
+const back = [];
+function sealed(T, S) { run++; back.length = 0; back.push(T); seen[T] = run; for (let i = 0; i < back.length; i++) { if (back.length > 500) return false; const c = back[i], x = c % N, z = (c / N) | 0; for (let k = 0; k < 4; k++) { const nx = x + D[k][0], nz = z + D[k][1]; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue; const j = nz * N + nx; if (seen[j] === run || grid[j] === 1 || !step(j, c, false)) continue; if (j === S) return false; seen[j] = run; back.push(j); } } return true; }
 /** List of points to walk through, or null. A point with .door has a shut door just before it. */
-export function route(ax, az, bx, bz, greed = 1.35) {
-  build(); greed += Math.min(.5, Math.hypot(ax - bx, az - bz) / 300); const S = openNear(cell(ax, az), heightAt(ax, az)), T = openNear(cell(bx, bz), heightAt(bx, bz)), tx = T % N, tz = (T / N) | 0; run++; hn = 0; gs[S] = 0; from[S] = -1; seen[S] = run; hpush(S, 0); let ok = S === T;
-  while (hn && !ok) {
-    const c = hpop(); if (shut[c] === run) continue; shut[c] = run; if (c === T) { ok = true; break; } const x = c % N, z = (c / N) | 0;
+export function route(ax, az, bx, bz, greed) { const j = begin(ax, az, bx, bz, greed); if (!j) return null; grind(j, 1e9); return finish(j); }
+let held = 0; // the scratch arrays belong to one search at a time; a newer search makes an unfinished one start over
+function begin(ax, az, bx, bz, greed = 1.35) {
+  build(); greed += Math.min(.5, Math.hypot(ax - bx, az - bz) / 300);
+  const S = openNear(cell(ax, az), heightAt(ax, az), ax, az), T = openNear(cell(bx, bz), heightAt(bx, bz)), soft = grid[cell(bx, bz)] === 1; if (S !== T && !soft && sealed(T, S)) return null;
+  hn = 0; run++; held = run; gs[S] = 0; from[S] = -1; seen[S] = run; hpush(S, 0); return { ax, az, bx, bz, greed, S, T, soft, own: soft ? solidAt(bx, bz, .02, true) : null, run, n: 0, end: S === T ? T : -1, done: S === T };
+}
+/** Search on for at most `budget` cells. true = finished (found or not), false = more to do, null = somebody took the arrays */
+function grind(j, budget) {
+  if (j.done) return true; if (held !== j.run) return null; const run = j.run, { T, bx, bz, soft, own, greed } = j, tx = T % N, tz = (T / N) | 0;
+  // a target inside something solid (a crate, a trunk): any cell beside it will do, as long as no other wall is in between
+  const beside = c => { const x = cx(c), z = cz(c), d = Math.hypot(x - bx, z - bz); if (d > 2 || Math.abs(hgt[c] - heightAt(bx, bz)) > 1) return false; for (let k = 1; k < 6; k++) { const s = solidAt(x + (bx - x) * k / 6, z + (bz - z) * k / 6, .05); if (s && s !== own) return false; } return true; };
+  while (hn && j.n < 60000) {
+    if (budget-- <= 0) return false; j.n++;
+    const c = hpop(); if (shut[c] === run) continue; shut[c] = run; if (soft ? beside(c) : c === T) { j.end = c; break; } const x = c % N, z = (c / N) | 0;
     for (let k = 0; k < 8; k++) { const nx = x + D[k][0], nz = z + D[k][1]; if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue; const j = nz * N + nx; if (shut[j] === run) continue; if (k > 3 && (!step(c, z * N + nx) || !step(c, nz * N + x))) continue; const w = step(c, j, k > 3); if (!w) continue; const q = gs[c] + w; if (seen[j] === run && gs[j] <= q) continue; seen[j] = run; gs[j] = q; from[j] = c; const dx = Math.abs(nx - tx), dz = Math.abs(nz - tz); hpush(j, q + (Math.max(dx, dz) + .414 * Math.min(dx, dz)) * greed); }
   }
-  if (!ok) return null; const raw = []; for (let c = T; c >= 0; c = from[c]) raw.push(c); raw.reverse();
-  const pts = [{ x: ax, z: az }]; let i = 0; while (i < raw.length - 1) { const p = pts[pts.length - 1]; let j = Math.min(raw.length - 1, i + 22); for (; j > i + 1; j--) if (clear(p.x, p.z, cx(raw[j]), cz(raw[j]), .42)) break; const door = grid[raw[j]] === 2 ? solidAt(cx(raw[j]), cz(raw[j]), .38)?.door : undefined; i = j; pts.push(door ? { x: cx(raw[j]), z: cz(raw[j]), door } : { x: cx(raw[j]), z: cz(raw[j]) }); }
-  if (!solidAt(bx, bz, .4) && Math.hypot(bx - cx(T), bz - cz(T)) < 1.5) pts.push({ x: bx, z: bz }); pts.shift(); return pts;
+  return j.done = true;
+}
+function finish({ ax, az, bx, bz, end }) {
+  if (end < 0) return null; const raw = []; for (let c = end; c >= 0; c = from[c]) raw.push(c); raw.reverse();
+  const pts = [{ x: ax, z: az }]; let i = 0; while (i < raw.length - 1) { const p = pts[pts.length - 1]; let j = i + 1; for (const o of [22, 14, 9, 6, 4, 2]) { const q = Math.min(raw.length - 1, i + o); if (q > j && clear(p.x, p.z, cx(raw[q]), cz(raw[q]), .42)) { j = q; break; } } const door = grid[raw[j]] === 2 ? solidAt(cx(raw[j]), cz(raw[j]), .38)?.door : undefined; i = j; pts.push(door ? { x: cx(raw[j]), z: cz(raw[j]), door } : { x: cx(raw[j]), z: cz(raw[j]) }); }
+  if (!solidAt(bx, bz, .4) && Math.hypot(bx - cx(end), bz - cz(end)) < 1.5) pts.push({ x: bx, z: bz }); pts.shift(); return pts;
 }
 /** The next point to walk to, or null when there is no way. For walking every frame use steer(), it caches. */
 export function path(x0, z0, x1, z1) { if (clear(x0, z0, x1, z1)) return { x: x1, z: z1 }; const p = route(x0, z0, x1, z1); return p && (p.find(q => q.door || Math.hypot(q.x - x0, q.z - z0) > .7) || p[p.length - 1]); }
@@ -90,17 +108,19 @@ export const reachable = (ax, az, bx, bz) => !!route(ax, az, bx, bz);
 export function near(x, z, r) { build(); for (let k = 0; k < 24; k++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, X = cl(x + Math.sin(a) * d, -190, 190), Z = cl(z + Math.cos(a) * d, -190, 190), i = cell(X, Z); if (grid[i] === 0 && hgt[i] > WATER && (clear(x, z, X, Z) || k > 11 && route(x, z, X, Z))) return { x: X, z: Z }; } return { x, z }; }
 
 // ---------- steering: one cached route per actor, a few new routes per second in total
-const routes = new WeakMap(); let bank = 1, stamp = 0; const none = { x: 0, z: 0, door: null };
+const routes = new WeakMap(); let bank = 1, stamp = 0, job = null; const none = { x: 0, z: 0, door: null };
 /** Direction (unit x,z) for actor a to walk now to reach tx,tz. 0,0 = arrived or no way. door = id of a shut door right in front. */
 export function steer(a, tx, tz) {
-  build(); const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz); if (d < .25) return none; const t = performance.now(); let r = routes.get(a); if (!r) routes.set(a, r = { p: null, i: 0, tx: 1e9, tz: 1e9, at: -1e9, v: -1, cl: 0, clT: -1e9, x: a.x, z: a.z, moved: t });
+  build(); const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz); if (d < .25) return none; const t = performance.now(); let r = routes.get(a); if (!r) routes.set(a, r = { p: null, i: 0, tx: 1e9, tz: 1e9, at: -1e9, v: -1, cl: 0, clT: -1e9, x: a.x, z: a.z, moved: t, qt: t, qi: -1, qd: 0 });
   if (t - r.clT > 180) { r.clT = t; r.cl = d < 26 && clear(a.x, a.z, tx, tz, (a.r || .45) * .9); if (Math.hypot(a.x - r.x, a.z - r.z) > .5) { r.x = a.x; r.z = a.z; r.moved = t; } }
-  if (r.cl) return { x: dx / d, z: dz / d, door: null };
-  bank = Math.min(1, bank + (t - stamp) * .012); stamp = t;
-  const drift = Math.hypot(tx - r.tx, tz - r.tz), stale = !r.p || drift > Math.max(1.5, d * .15) || (r.v !== version && t - r.at > 1500) || t - r.moved > 1800;
-  if (stale && t - r.at > 350 && bank >= 1) { bank--; r.p = route(a.x, a.z, tx, tz); if (!r.p) r.at = t + 2500; r.i = 0; r.tx = tx; r.tz = tz; r.at = t; r.v = version; r.moved = t; }
+  if (r.cl) r.qt = t; if (r.cl) return { x: dx / d, z: dz / d, door: null };
+  if (t !== stamp) { stamp = t; bank = Math.min(1, bank + .2); if (job) { const g = grind(job, 2200); if (g === null) { job.r.at = -1e9; job = null; } else if (g) { const q = job.r; q.p = finish(job); q.i = 0; q.at = q.p ? t : t + 2500; q.v = version; q.moved = q.qt = t; q.qi = -1; job = null; } } } // a long search is spread over several frames; one at a time
+  const drift = Math.hypot(tx - r.tx, tz - r.tz), stale = !r.p || drift > Math.max(1.5, d * .15) || (r.v !== version && t - r.at > 1500) || t - r.moved > 1800 || t - r.qt > 2000; // qt: when we last got nearer to the next point
+  if (stale && !job && t - r.at > 350 && bank >= 1) { bank = 0; r.tx = tx; r.tz = tz; job = begin(a.x, a.z, tx, tz); if (job) job.r = r; else { r.p = null; r.at = t + 2500; } }
   if (!r.p) return none; while (r.i < r.p.length - 1 && Math.hypot(r.p[r.i].x - a.x, r.p[r.i].z - a.z) < .7) r.i++;
-  const q = r.p[r.i]; if (!q) return none; const x = q.x - a.x, z = q.z - a.z, l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l, door: q.door && l < 2.4 ? q.door : null };
+  const q = r.p[r.i]; if (!q) return none; let x = q.x - a.x, z = q.z - a.z; const l = Math.hypot(x, z) || 1; if (r.qi !== r.i || l < r.qd - .25) { r.qi = r.i; r.qd = l; r.qt = t; }
+  if (t - r.moved > 900) { const w = (Math.floor(t / 500) % 2 ? 1 : -1) * 1.15, X = x; x = X * Math.cos(w) - z * Math.sin(w); z = X * Math.sin(w) + z * Math.cos(w); } // wedged on a corner: shuffle
+  return { x: x / l, z: z / l, door: q.door && l < 2.4 ? q.door : null };
 }
 
 for (const s of mapSolids()) addSolid(s);

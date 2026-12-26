@@ -10,7 +10,7 @@ import * as fx from './fx.js';
 import { sfx } from './audio.js';
 
 const REST = 45 * 60e3, rnd = (a, b) => a + Math.random() * (b - a);
-export const BOSS = { hp: 760, walk: 1.5, run: 3.7, turn: 3.2, plate: .55, back: 1.05, open: 1.8, cool: [.75, 1.4],
+export const BOSS = { hp: 1150, walk: 1.5, run: 3.7, turn: 3.2, plate: .42, back: 1.05, open: 1.8, cool: [.75, 1.4],
   light1: { w: .68, s: .16, r: .24, dmg: 22, poise: 30, reach: 3.3, arc: 1.35, lunge: 1.8, stop: .08, heavy: false },
   light2: { w: .52, s: .16, r: .95, dmg: 22, poise: 30, reach: 3.3, arc: 1.35, lunge: 1.5, stop: .08, heavy: false },
   heavy: { w: 1.1, s: .18, r: 1.75, dmg: 40, poise: 40, reach: 3.1, arc: .7, lunge: 2.4, stop: .12, heavy: true },
@@ -83,4 +83,5 @@ export function update(dt) {
   const q = AREA(); b.x = clamp(b.x, q.x0 + .7, q.x1 - .7); b.z = clamp(b.z, q.z0 + .7, q.z1 - .7); settle(b, dt);
 }
 export const manager = () => b;
+export const forget = () => { b = null; away = 0; };
 export const resetBosses = () => { if (b && !b.dead) reset(); };

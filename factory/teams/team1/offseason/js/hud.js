@@ -2,7 +2,8 @@
 // Kept for everyone: toast, hint, prompt, gained, mark, overdrew, buildBar, menu, closeMenu. New: goal, report, hot bar.
 import * as THREE from 'three';
 import { G, on, clamp, dist } from './state.js';
-import { press } from './input.js';
+import { press, input } from './input.js';
+import { rich, cap } from './glyphs.js';
 import { icon } from './icons.js';
 import { pressSign, screw, rr, drawBulb, TEAL, CREAM, NAVY, SUN } from './sign.js';
 
@@ -20,7 +21,8 @@ export function init() {
   for (let i = 0; i < 6; i++) { const b = make('button', '', 'slot', $.hot); tap(b, () => pick(i)); }
   addEventListener('keydown', e => { if (G.mode === 'play' && /^Digit[1-6]$/.test(e.code)) pick(+e.code[5] - 1); });
   addEventListener('wheel', e => { if (G.mode === 'play' && !G.building) step(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-  on('dry', () => toast('Out of ammunition')); on('hitmark', d => { $.dot.className = d.kill ? 'hit kill' : 'hit'; flick = .12; }); on('gathered', d => { if (d.actor === G.player) gained(d.inv); }); on('looted', d => { if (d.actor === G.player) gained(d.inv); });
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !$.panel.hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); } }, true);
+  tap($.board, () => press('menu')); on('dry', () => toast('No shells left for it')); on('bossOpen', () => toast('Vents open. Now', 2)); on('locked', d => { if (d.actor === G.player) toast(`Locked. You need the key to plot ${d.piece.plot}, or a breaching charge`); }); on('hitmark', d => { $.dot.className = d.kill ? 'hit kill' : 'hit'; flick = .12; }); on('gathered', d => { if (d.actor === G.player) gained(d.inv); }); on('looted', d => { if (d.actor === G.player) gained(d.inv); });
   import('./items.js').then(m => { name = m.itemName; KINDS = m.ITEMS; }).catch(() => {}); import('./actions.js').then(m => { act = m; }).catch(() => {}); import('./combat.js').then(m => { focus = m; }).catch(() => {});
 }
 export const nameOf = id => name(id);
@@ -29,7 +31,8 @@ let KINDS = {}; const EAT = { has: id => ['food', 'care'].includes(KINDS[id]?.ki
 export function pick(i) {
   const p = G.player, id = p?.hot?.[i]; if (!p || p.dead) return; if (!id || !(p.inv[id] > 0)) { if (id !== 'rock') return; }
   if (EAT.has(id)) { const r = act?.use?.(p, id); if (typeof r === 'string') toast(r); return; }
-  sel = i; if (p.act && !p.act.loose) return; act?.equip?.(p, p.weapon === id ? 'none' : id); hotSig = '';
+  sel = i; if (p.weapon === id && KINDS[id]?.kind === 'gun') return press('heal');   // tap the gun you hold: reload
+  if (p.act && !p.act.loose) return; act?.equip?.(p, p.weapon === id ? 'none' : id); hotSig = '';
 }
 export function step(d) { const p = G.player; if (!p?.hot) return; for (let n = 1; n <= 6; n++) { const i = (sel + d * n + 60) % 6, id = p.hot[i]; if (id && p.inv[id] > 0 && !EAT.has(id)) { sel = i; act?.equip?.(p, id); hotSig = ''; return; } } }
 export function overdrew() { over = 1; }
@@ -56,12 +59,12 @@ export function update(dt) {
   const ph = innerWidth < 700 || innerHeight < 480; if (ph !== phone) { phone = ph; document.body.classList.toggle('phone', ph); }
   for (const [c, q] of [['panel', G.mode === 'menu'], ['cine', G.mode === 'cine' || G.mode === 'dead'], ['building', !!G.building], ['touch', G.touch]]) document.body.classList.toggle(c, q);
   drawBoard(p, dt); $.cold.style.opacity = clamp((p.cold > 1 ? p.cold / 100 : p.cold || 0) * 1.2 - .4);
-  const b = G.enemies.find(e => e.boss && !e.dead && (e.engaged || e.state === 'fight') && dist(e, p) < 60); show($.bossbar, !!b && G.mode === 'play'); if (b) drawBoss(b, dt); else bossLag = 1;
+  const q0 = G.boss && typeof G.boss === 'object' ? G.boss : G.enemies.find(e => (e.boss || e.kind === 'boss') && !e.dead && (e.engaged || e.awake || e.state === 'fight')), b = q0 && !q0.dead && dist(q0, p) < 60 ? q0 : null; document.body.classList.toggle('bossing', !!b); show($.bossbar, !!b && G.mode === 'play'); if (b) drawBoss(b, dt); else bossLag = 1;
   if (p.hot && KINDS) for (const id in p.inv) if (EAT.has(id) && p.inv[id] > 0 && !p.hot.includes(id)) { const i = p.hot.lastIndexOf(null); if (i > 0) p.hot[i] = id; }   // food and patches are one key away
   const sig = p.weapon + '|' + (p.hot || []).map(i => i ? i + (p.inv?.[i] || 0) : '').join(); if (sig !== hotSig) { hotSig = sig; [...$.hot.children].forEach((s, i) => { const id = p.hot?.[i], n = id ? p.inv?.[id] || 0 : 0; s.className = 'slot' + (id && id === p.weapon ? ' on' : '') + (id && !n ? ' out' : ''); s.innerHTML = (id ? icon(id) : '') + `<i>${i + 1}</i>` + (n > 1 ? `<b>${n}</b>` : ''); s.setAttribute('aria-label', id ? name(id) : 'Empty slot'); }); }
   buildUi(p);
   const f = focus?.focus; flick -= dt; if (flick <= 0) { const c = f?.node ? (f.on ? 'on' : f.near ? 'near' : '') : ''; if ($.dot.className !== c) $.dot.className = c; } show($.dot, G.mode === 'play');
-  const gun = focus?.ammo?.(p) ?? p.ammo; show($.ammo, !!gun && G.mode === 'play'); if (gun) put($.ammo, typeof gun === 'object' ? `${gun.in} in, ${gun.left} left` : String(gun));
+  const gun = KINDS[p.weapon]?.kind === 'gun'; show($.ammo, gun && G.mode === 'play' && !G.building); if (gun) { const n = p.mag?.[p.weapon] || 0, left = p.inv?.[KINDS[p.weapon].ammo] || 0; put($.ammo, `${n} loaded, ${left} spare`); $.ammo.className = n ? '' : 'none'; }
   const t = p.target; if (t && !t.dead && G.mode === 'play') mark('target', t.x, t.y + (t.big ? 4 : 1.25), t.z, '', t.big ? null : t.hp / t.maxHp); else mark('target');
   for (const m of marks.values()) place(m);
   toasts = toasts.filter(q => { q.t -= dt; if (q.t < 0) { q.e.remove(); return false; } if (q.t < .4) q.e.style.opacity = q.t * 2.5; return true; });
@@ -76,10 +79,10 @@ function place(m) {
   m.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; m.i.classList.toggle('hp', m.hp !== null); if (m.hp !== null) m.i.style.setProperty('--hp', clamp(m.hp)); put(m.s, m.label ? `${m.label}, ${Math.round(Math.hypot(m.x - G.player.x, m.z - G.player.z))} m` : '');
 }
 export function toast(text, secs = 3) { text = String(text).slice(0, 140); const old = toasts.find(q => q.text === text); if (old) { old.t = secs; return; } const e = make('p', '', '', $.toasts); e.textContent = text; toasts.push({ e, t: secs, text }); if (toasts.length > 3) toasts.shift().e.remove(); }
-export function hint(text) { put($.hint, text || ''); show($.hint, !!text); }
+export function hint(text) { rich($.hint, text || ''); show($.hint, !!text); }
 /** What you are after right now, one line. done: 0..1 fills the sign. */
-export function goal(text, done = 0) { show($.goal, !!text && G.mode !== 'title'); if (text) { put($.goal, text); $.goal.style.setProperty('--done', clamp(done)); } }
-let pr = ''; export function prompt(text) { const s = text ? (G.touch ? '' : 'E|') + text : ''; if (s === pr) return; pr = s; $.prompt.replaceChildren(); if (text) { if (!G.touch) make('kbd', '', '', $.prompt).textContent = 'E'; make('span', '', '', $.prompt).textContent = text; } show($.prompt, !!text); }
+export function goal(text, done = 0) { show($.goal, !!text && G.mode !== 'title'); if (text) { rich($.goal, text); $.goal.style.setProperty('--done', clamp(done)); } }
+let pr = ''; export function prompt(text) { const s = text ? input.device + text : ''; if (s === pr) return; pr = s; $.prompt.replaceChildren(); if (text) { if (input.device !== 'touch') $.prompt.append(cap('use')); make('span', '', '', $.prompt).textContent = text; } show($.prompt, !!text); }
 const feed = new Map();
 /** gained({wood: 4}) or the old gained(scrap, cells). Same item within 2.5 s adds up on one line. */
 export function gained(a, b) {
@@ -89,7 +92,7 @@ export function gained(a, b) {
 // the build bar follows G.building (base.js owns what each piece does)
 let base = null, bsig = ''; import('./base.js').then(m => { base = m; }).catch(() => {});
 function buildUi(p) {
-  const L = base?.BUILD_LIST; const kind = G.building && L ? G.building : '', why = kind && base.building?.why || '', s = kind + (base?.building?.name || '') + why + JSON.stringify(kind ? p.inv : 0) + G.touch; if (s === bsig) return; bsig = s; if (!kind) return buildBar(null);
+  const L = base?.BUILD_LIST; const kind = G.building && L ? G.building : '', why = kind && base.building?.why || '', s = kind + (base?.building?.name || '') + why + JSON.stringify(kind ? p.inv : 0) + input.device; if (s === bsig) return; bsig = s; if (!kind) return buildBar(null);
   const B = base.building; buildBar({ list: L, pick: L.indexOf(kind), name: B?.kind === kind && B.name, need: k => (k === kind && B?.kind === k && B.need) || base.PIECES[k]?.need || {}, have: p.inv, why, choose: i => { G.building = L[i]; bsig = ''; } });
 }
 /** Pieces while a ghost is up. o = {list, pick, need(kind), have, why, choose(i)} or null */
@@ -97,17 +100,17 @@ export function buildBar(o) {
   show($.bar, !!o); if (!o) return; const at = $.bar.querySelector('.row')?.scrollLeft || 0; $.bar.replaceChildren(); const k0 = o.list[o.pick], ok = k => Object.entries(o.need(k)).every(([i, n]) => (o.have[i] || 0) >= n);
   const h = make('p', '', 'what', $.bar); make('em', '', '', h).textContent = o.name || PIECE[k0] || k0; for (const [i, n] of Object.entries(o.need(k0))) { const c = make('span', '', (o.have[i] || 0) >= n ? '' : 'short', h); c.innerHTML = icon(i); c.append(`${Math.min(999, o.have[i] || 0)}/${n}`); }
   const r = make('div', '', 'row', $.bar); o.list.forEach((k, i) => { const b = make('button', '', 'slot' + (i === o.pick ? ' on' : '') + (ok(k) ? '' : ' out'), r); b.innerHTML = icon(k); b.setAttribute('aria-label', PIECE[k] || k); let x = 0; b.onpointerdown = e => { x = e.clientX; e.stopPropagation(); }; b.onclick = e => { e.stopPropagation(); if (Math.abs(e.clientX - x) < 12) o.choose(i); }; }); r.scrollLeft = at; if (phone) r.children[o.pick].scrollIntoView({ inline: 'nearest', block: 'nearest' });
-  make('p', '', o.why ? 'why' : '', $.bar).textContent = o.why || (G.touch ? 'Strike places, heavy turns, house ends' : 'Click places, right click turns, Q next, B ends');
+  rich(make('p', '', o.why ? 'why' : '', $.bar), o.why || (input.device === 'pad' ? '{RT} place, hold to keep going  {X} turn  {side} next  {R3} upgrade  {B} done, hold to remove' : '{place} place  {turn} turn  {next} next  {build} done'));
 }
 /** A noticeboard with things to press. items: [{t, c, ok, run}] */
 export function menu({ title, note, items, again, close = 'Close' }) {
   G.mode = 'menu'; try { document.exitPointerLock?.(); } catch { /* not locked */ } const P = $.panel; P.replaceChildren(); show(P, true); prompt(''); make('h2', '', '', P).textContent = title; if (note) make('p', '', '', P).textContent = note;
-  for (const it of items) { const b = make('button', '', 'line', P); make('span', '', '', b).textContent = it.t; make('span', '', '', b).textContent = it.c || ''; b.disabled = it.ok === false; b.onclick = () => { const did = it.run?.(); if (again && did !== false) again(); else if (did !== false) closeMenu(); }; } const c = make('button', '', 'close', P); c.textContent = close; c.onclick = closeMenu;
+  for (const it of items) { const b = make('button', '', 'line', P); make('span', '', '', b).textContent = it.t; make('span', '', '', b).textContent = it.c || ''; b.disabled = it.ok === false; b.dataset.k = 'line:' + it.t; if (it.adj) b.__adj = d => { it.adj(d); again?.(); }; if (it.cap) { b.firstChild.textContent = ''; b.firstChild.append(...[].concat(it.cap).map(c => cap(c))); b.classList.add('info'); } b.onclick = () => { const did = it.run?.(); if (again && did !== false) again(); else if (did !== false) closeMenu(); }; } const c = make('button', '', 'close', P); rich(c, (input.device === 'pad' ? '{B} ' : '') + close); c.onclick = closeMenu;
 }
 export function closeMenu() { show($.panel, false); if (G.mode === 'menu') G.mode = 'play'; }
-const PIECE = { foundation: 'Foundation', wall: 'Wall', doorway: 'Doorway', door: 'Locked door', roof: 'Roof', claim: 'Claim box', box: 'Claim box', crate: 'Crate', bed: 'Bed', bench: 'Workbench', light: 'Light', upgrade: 'Upgrade', repair: 'Repair', takeDown: 'Take down' };
+const PIECE = { foundation: 'Foundation', wall: 'Wall', doorway: 'Doorway', door: 'Locked door', roof: 'Roof', claim: 'Claim box', box: 'Claim box', crate: 'Crate', bed: 'Bed', bench: 'Workbench', light: 'Light', upgrade: 'Upgrade', repair: 'Repair', takeDown: 'Take down', rekey: 'Change the locks' };
 /** Arrivals board: what happened while you were away. lines: [{when, what, bad}] */
 export function report({ title, lines, close = 'Get up' }, done) {
   G.mode = 'menu'; const R = $.report; R.replaceChildren(); make('h2', '', '', R).textContent = title; const l = make('div', '', 'flaps', R); lines.slice(0, 9).forEach((q, i) => { const r = make('p', '', q.bad ? 'bad' : '', l); r.style.animationDelay = i * .09 + 's'; make('b', '', '', r).textContent = q.when || ''; make('span', '', '', r).textContent = q.what; });
-  const b = make('button', '', 'close', R); b.textContent = close; b.onclick = () => { show(R, false); G.mode = 'play'; done?.(); }; show(R, true);
+  const b = make('button', '', 'close', R); rich(b, (input.device === 'pad' ? '{A} ' : '') + close); b.onclick = () => { show(R, false); G.mode = 'play'; done?.(); }; show(R, true);
 }

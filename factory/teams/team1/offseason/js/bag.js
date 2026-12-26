@@ -4,6 +4,8 @@ import { G, on } from './state.js';
 import { icon } from './icons.js';
 import { nameOf, toast, closeMenu, prompt } from './hud.js';
 import * as sfx from './audio.js';
+import { rich } from './glyphs.js';
+import { input } from './input.js';
 let el, box = null, open = false, A = null, I = null, tip = '', tipBad = false, sig = '', near = null;
 const mk = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; p.append(e); return e; };
 export function init() {
@@ -24,19 +26,27 @@ function hold(id) { // into the hand, and onto the hot bar if it isn't there
   did(A.equip(p, id), nameOf(id) + ' in hand');
 }
 const USEFUL = new Set(['tool', 'gun', 'food', 'care', 'bag', 'charge']);
-function cell(par, id, n, fn, cls = '') { const b = mk('button', 'cell ' + cls, par); b.innerHTML = icon(id); mk('span', '', b).textContent = nameOf(id); if (n > 1) mk('b', '', b).textContent = n; b.onclick = fn; b.oncontextmenu = e => { e.preventDefault(); if (cls.includes('mine')) { A.take(G.player, { [id]: n }); did(A.drop(G.player.x, G.player.z, { [id]: n }, { name: 'Your', plot: G.player.plot }), 'Dropped'); }; }; return b; }
+function cell(par, id, n, fn, cls = '') { const b = mk('button', 'cell ' + cls, par); b.dataset.k = (cls.includes('mine') ? 'mine:' : 'box:') + id; b.innerHTML = icon(id); mk('span', '', b).textContent = nameOf(id); if (n > 1) mk('b', '', b).textContent = n; b.onclick = fn; b.oncontextmenu = e => { e.preventDefault(); if (cls.includes('mine')) dropAll(id);; }; return b; }
+function dropAll(id) { const p = G.player, n = p.inv[id]; if (!(n > 0) || id === 'rock') return; A.take(p, { [id]: n }); did(A.drop(p.x, p.z, { [id]: n }, { name: p.name, plot: p.plot, owner: p.id }), `${nameOf(id)} dropped`); }
+/** X on a controller: take everything from a box, or drop what the focus is on. k is the focused thing, 'mine:wood'. */
+export function padX(k) { if (box) el.querySelector('.all')?.click(); else if (k.startsWith('mine:')) dropAll(k.slice(5)); }
 function draw() {
   if (!open || !A || !I) { if (open) setTimeout(draw, 100); return; } const p = G.player, top = [...el.querySelectorAll('.col')].map(c => c.scrollTop); el.replaceChildren();
   const board = mk('div', 'board' + (box ? ' withbox' : ''), el), left = mk('div', 'col have', board), right = mk('div', 'col make', board);
-  if (box) { const h = mk('h2', '', left); h.textContent = box.k === 'pack' && box.name ? `${box.name}: pack` : box.k === 'claim' ? 'Claim box: feeds the base' : box.k === 'crate' ? 'Crate' : box.k === 'hold' ? 'Ferry hold' : 'Lost property'; const g = mk('div', 'grid', left), ids = Object.keys(box.inv || {}).filter(i => box.inv[i] > 0);
-    if (!ids.length) mk('p', 'none', g).textContent = 'Empty'; for (const id of ids) cell(g, id, box.inv[id], () => did(A.loot(p, box, id), '+ ' + nameOf(id)), 'theirs'); if (ids.length) { const b = mk('button', 'all', left); b.textContent = 'Take everything'; b.onclick = () => { did(A.loot(p, box), 'All of it'); if (!Object.values(box.inv || {}).some(n => n > 0) && box.k !== 'crate') closeBag(); }; } }
-  mk('h2', '', left).textContent = 'You carry'; const g = mk('div', 'grid', left), mine = Object.keys(p.inv).filter(i => p.inv[i] > 0).sort((a, b) => rank(a) - rank(b)); if (!mine.length) mk('p', 'none', g).textContent = 'Nothing. There is a rock by your feet.';
+  if (box) { const h = mk('h2', '', left); h.textContent = box.k === 'pack' && box.name ? box.owner === p.id ? 'Your pack' : `${box.name}'s pack` : box.k === 'claim' ? 'Claim box: feeds the base' : box.k === 'crate' ? 'Crate' : box.k === 'hold' ? 'Ferry hold' : 'Lost property'; const g = mk('div', 'grid', left), ids = Object.keys(box.inv || {}).filter(i => box.inv[i] > 0);
+    if (!ids.length) mk('p', 'none', g).textContent = 'Empty'; for (const id of ids) cell(g, id, box.inv[id], () => did(A.loot(p, box, id), '+ ' + nameOf(id)), 'theirs'); }
+  const hold2 = box ? right : left; mk('h2', '', hold2).textContent = 'You carry'; const g = mk('div', 'grid', hold2), mine = Object.keys(p.inv).filter(i => p.inv[i] > 0).sort((a, b) => rank(a) - rank(b)); if (!mine.length) mk('p', 'none', g).textContent = 'Nothing. There is a rock by your feet.';
   for (const id of mine) cell(g, id, p.inv[id], () => box && box.k !== 'pack' ? did(A.store(p, box, id, p.inv[id]), nameOf(id) + ' stored') : hold(id), 'mine' + (id === p.weapon ? ' on' : '') + (USEFUL.has(I.ITEMS[id]?.kind) ? '' : ' raw'));
+  if (!box) recipes(p, right);
+  const f = mk('div', 'foot', board), s = mk('p', tipBad ? 'bad' : '', f); if (tip) s.textContent = tip; else rich(s, input.device === 'pad' ? (box ? '{A} move it  {X} take all' : '{A} hold, eat or make  {X} drop') : input.device === 'touch' ? (box ? 'Tap a thing to move it' : 'Tap to hold, eat or make') : (box ? 'Click a thing to move it' : 'Click to hold, eat or make. Right click drops')); const keep = box && ['crate', 'claim'].includes(box.k);
+  if (box && Object.values(box.inv || {}).some(n => n > 0)) { const b = mk('button', 'all', f); b.textContent = 'Take all'; b.onclick = () => { did(A.loot(p, box), 'All of it'); if (!keep) closeBag(); }; }
+  const x = mk('button', 'close', f); rich(x, input.device === 'touch' ? 'Close' : input.device === 'pad' ? '{B} Close' : '{bag} Close'); x.onclick = closeBag; [...el.querySelectorAll('.col')].forEach((c, i) => { c.scrollTop = top[i] || 0; });
+}
+function recipes(p, right) {
   mk('h2', '', right).textContent = 'Make'; const m = mk('div', 'recipes', right), ids = Object.keys(I.RECIPES), ok = id => { const r = A.canCraft(p, id); return r === true || (r && typeof r !== 'string'); }; ids.sort((a, b) => ok(b) - ok(a));
-  for (const id of ids) { const R = I.RECIPES[id], can = ok(id), b = mk('button', 'recipe' + (can ? ' can' : ''), m); b.innerHTML = icon(id); const t = mk('span', 'nm', b); t.textContent = nameOf(id) + (R.n > 1 ? ` x${R.n}` : ''); const c = mk('span', 'cost', b); for (const q in R.need) { const s = mk('i', (p.inv[q] || 0) >= R.need[q] ? '' : 'short', c); s.innerHTML = icon(q); s.append(R.need[q]); } if (R.bench) mk('em', '', c).textContent = 'at a bench';
+  for (const id of ids) { const R = I.RECIPES[id], can = ok(id), b = mk('button', 'recipe' + (can ? ' can' : ''), m); b.dataset.k = 'make:' + id; b.innerHTML = icon(id); const t = mk('span', 'nm', b); t.textContent = nameOf(id) + (R.n > 1 ? ` x${R.n}` : ''); const c = mk('span', 'cost', b); for (const q in R.need) { const s = mk('i', (p.inv[q] || 0) >= R.need[q] ? '' : 'short', c); s.innerHTML = icon(q); s.append(R.need[q]); } if (R.bench) mk('em', '', c).textContent = 'at a bench';
     b.onclick = () => { const r = A.craft(p, id); did(r, nameOf(id) + ' made'); }; }
-  const f = mk('div', 'foot', board); const s = mk('p', tipBad ? 'bad' : '', f); s.textContent = tip || (box ? 'Tap a thing to move it' : 'Tap to hold, eat or make'); const x = mk('button', 'close', f); x.textContent = G.touch ? 'Close' : 'Close (Tab)'; x.onclick = closeBag; [...el.querySelectorAll('.col')].forEach((c, i) => { c.scrollTop = top[i] || 0; });
 }
 const KIND = { tool: 0, gun: 1, ammo: 2, care: 3, food: 4, bag: 5, charge: 5, tag: 6, mat: 7 }, rank = id => (KIND[String(id).startsWith('tag:') ? 'tag' : I.ITEMS[id]?.kind] ?? 8) * 100 + String(id).charCodeAt(0) - 97;
-let acc = 0; export function update(dt) { if (!open) return; acc += dt; if (acc < .25) return; acc = 0; const s = JSON.stringify([G.player.inv, box?.inv, G.player.weapon]); if (sig && s !== sig) draw(); sig = s; if (G.player.dead) closeBag(); if (box && Math.hypot(box.x - G.player.x, box.z - G.player.z) > 5) { toast('Too far from it'); closeBag(); } }
+let acc = 0; export function update(dt) { if (!open) return; acc += dt; if (acc < .25) return; acc = 0; const s = JSON.stringify([G.player.inv, box?.inv, G.player.weapon, input.device]); if (sig && s !== sig) draw(); sig = s; if (G.player.dead) closeBag(); if (box && Math.hypot(box.x - G.player.x, box.z - G.player.z) > 5) { toast('Too far from it'); closeBag(); } }
 export { near };

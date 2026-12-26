@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as S from './state.js';
 import { groundAt, makeGround, landAt, noise, PLACE } from './world-ground.js';
-import { define, Item, draw, stats, material } from './batch.js';
+import { define, Item, draw, warm, stats, material } from './batch.js';
 import { Builder } from './models-rig.js';
 import * as nodes from './nodes.js';
 import * as pieces from './pieces.js';
@@ -13,7 +13,7 @@ export { heightAt, floors, addSolid, removeSolid, collide } from './nav.js';   /
 const G = S.G;
 export const propMaterial = material;
 let ground;
-export function init() { ground = makeGround(G.scene); nodes.init(); pieces.init(); litter(); draw(); }
+export function init() { ground = makeGround(G.scene); nodes.init(); pieces.init(); litter(); warm(); draw(); }
 export function update(dt) { nodes.update(dt); pieces.update(dt); draw(); }
 
 function litter() { // small things, never solid: stones, heaved salt plates, sheet metal

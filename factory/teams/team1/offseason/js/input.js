@@ -3,8 +3,11 @@
 // Read `input` anywhere. Buttons are buffered: consume('light') is true once, up to 0.18 s after the press.
 import { G } from './state.js';
 import { isGun } from './items.js';
+import { OPT } from './options.js';
 
-export const input = { mx: 0, my: 0, lookX: 0, lookY: 0, sprint: false, aim: false, hold: { light: false }, device: 'keys' };
+export const input = { mx: 0, my: 0, lookX: 0, lookY: 0, sprint: false, aim: false, hold: { light: false }, device: 'keys',     // device: 'keys' | 'touch' | 'pad', the last one used
+  pad: { on: false, lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0 }, sprintPad: false, play: null,                               // written by gamepad.js (okafor)
+  rumble(strong, weak, ms) { if (OPT.rumble && input.device === 'pad') input.play?.(strong, weak, ms); } };
 const BUFFER = 180, pressed = {}, keys = {};
 let clock = 1000;                                // frame time, not wall time: a slow frame must not eat a press
 const BUILD_MODE = { light: 'place', heavy: 'turn', lock: 'next', swap: 'next' };   // while a ghost piece is up
@@ -33,15 +36,28 @@ export function initInput(canvas) {
       else if (look.id === null) Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY });
       return;
     }
-    input.device = 'keys';
-    if (G.mode !== 'play') return;
-    if (document.pointerLockElement !== canvas) {     // if the lock is refused, dragging still looks around
-      try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* sandboxed */ }
-      Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY });
-    }
-    if (e.button === 2) { input.aim = true; if (!isGun(G.player?.weapon)) press('heavy'); } else if (e.button === 1) press('lock');
-    else { press(e.shiftKey && !input.sprint ? 'heavy' : 'light'); input.hold.light = true; }
+    if (G.mode === 'play' && document.pointerLockElement !== canvas) Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY });   // no lock: dragging still looks around
   });
+  // Esc frees the mouse before the page hears the key, so losing the lock in play IS the pause key.
+  let canLock = false, had = false;
+  document.addEventListener('pointerlockchange', () => {
+    const now = document.pointerLockElement === canvas; if (now) canLock = true;
+    if (had && !now) { input.hold.light = input.aim = false; if (G.mode === 'play' && !document.hidden && input.device === 'keys') press('menu'); } had = now;
+  });
+  document.addEventListener('pointerlockerror', () => { if (!had) canLock = false; });
+  // Mouse buttons come from mouse events: a second button held with the first sends no pointerdown, and aim plus fire is exactly that.
+  let touched = -1e4; canvas.addEventListener('touchstart', () => { touched = performance.now(); }, { passive: true });
+  canvas.addEventListener('mousedown', (e) => {
+    if (performance.now() - touched < 900) return;                              // the browser's echo of a tap
+    input.device = 'keys'; if (G.mode !== 'play') return;
+    if (document.pointerLockElement !== canvas) {
+      try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* sandboxed */ }
+      if (canLock) return;                                                       // coming back from a menu: this click only takes the mouse
+    }
+    if (e.button === 2) { input.aim = true; if (!isGun(G.player?.weapon)) press('heavy'); } else if (e.button === 1) { e.preventDefault(); press('lock'); }
+    else { press('light'); input.hold.light = true; }
+  });
+  addEventListener('mouseup', (e) => { if (e.button === 2) input.aim = false; if (e.button === 0) input.hold.light = false; });
   addEventListener('pointermove', (e) => {
     if (e.pointerId === stick.id) {
       const dx = e.clientX - stick.x0, dy = e.clientY - stick.y0, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 52);
@@ -54,7 +70,7 @@ export function initInput(canvas) {
       look.x = e.clientX; look.y = e.clientY;
     }
   });
-  const up = (e) => { if (e.pointerType !== 'touch') { if (e.button === 2) input.aim = false; if (e.button === 0) input.hold.light = false; } if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; } if (e.pointerId === look.id) look.id = null; };
+  const up = (e) => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; } if (e.pointerId === look.id) look.id = null; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 
   if (matchMedia('(pointer:coarse)').matches) setTouch();
@@ -67,7 +83,8 @@ export function updateInput(dt = 0.016) {
   let y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
   if (stick.id !== null) { x = stick.x; y = stick.y; }
-  input.mx = x; input.my = y;
-  input.sprint = !!(keys.ShiftLeft || keys.ShiftRight) || (stick.id !== null && Math.hypot(x, y) > 0.97);
+  const p = input.pad; if (p.on && Math.hypot(p.lx, p.ly) > 0.01 && stick.id === null && !l) { x = p.lx; y = p.ly; }
+  input.mx = x; input.my = y; input.lookX *= OPT.sens; input.lookY *= OPT.sens * (OPT.invert ? -1 : 1);
+  input.sprint = !!(keys.ShiftLeft || keys.ShiftRight) || (stick.id !== null && Math.hypot(x, y) > 0.97) || (input.device === 'pad' && input.sprintPad);
 }
 export function endInput() { input.lookX = input.lookY = 0; }

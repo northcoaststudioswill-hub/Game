@@ -1,0 +1,6 @@
+// PC with a real mouse: click locks, move turns, hold cuts, Esc or losing the lock pauses, click takes the mouse back. Owner: marchetti.
+export default async ({ page, shot, sleep }) => {
+  const ev = (f, a) => page.evaluate(f, a), st = async (n) => console.log(n, await ev(() => { const p = __off.G.player; return JSON.stringify({ m: __off.G.mode, lock: !!document.pointerLockElement, yaw: +__off.mods.camera.cam.yaw.toFixed(2), wood: p.inv.wood || 0, act: p.act?.name || null }); }));
+  await sleep(2200); await ev(() => { window.__step = .15; window.__hour = .3; }); await page.click('#start'); await sleep(800); await st('start'); await page.mouse.move(640, 360); await page.mouse.click(640, 360); await sleep(500); await st('click'); await page.mouse.move(900, 360, { steps: 5 }); await sleep(300); await st('moved');
+  await ev(() => { const p = __off.G.player, q = __off.mods.actions.nodesNear(p.x, p.z, 40).filter(q => q.kind === 'trunk')[0]; __off.tp(q.x, q.z + q.r + 1); p.yaw = __off.mods.camera.cam.yaw = Math.PI; }); await page.mouse.down(); await sleep(2500); await page.mouse.up(); await st('held'); await ev(() => document.exitPointerLock()); await sleep(600); await st('lock lost'); await shot('p-pause'); await page.keyboard.press('Escape'); await sleep(400); await st('esc'); await page.mouse.click(640, 360); await sleep(400); await st('click back');
+};

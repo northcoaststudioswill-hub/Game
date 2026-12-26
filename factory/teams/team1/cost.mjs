@@ -1,0 +1,19 @@
+// What a first hut costs in minutes. Hands of a new player: turns slowly, thinks 0.8 s at every target, never uses the bright crack.
+export default async ({ page, sleep }) => {
+  const E = (f, a) => page.evaluate(f, a); await page.setViewportSize({ width: 320, height: 200 }); await sleep(1800); await E(() => { __off.start(); }); await sleep(900);
+  console.log((await E(async () => {
+    const o = __off, G = o.G, M = o.mods, a = G.player, I = await import('./js/input.js'), nav = await import('./js/nav.js'), S = await import('./js/state.js'), cam = M.camera.cam, log = [], t0 = G.t, dt = 1 / 30; let dead = 0; S.on('died', (d) => { if (d.actor === a) dead++; });
+    const say = (s) => log.push(`${Math.floor((G.t - t0) / 60)}:${String(Math.floor((G.t - t0) % 60)).padStart(2, '0')} ${s}  (${a.inv.wood || 0} stalk, ${a.inv.stone || 0} rock, ${a.inv.scrap || 0} scrap)`);
+    const tick = () => { a.hp = 100; a.food = Math.max(a.food, 40); G.t += dt; I.updateInput(dt); for (const n of ['player', 'enemies', 'people', 'bots', 'guards', 'creatures', 'boss', 'guns', 'combat', 'actions', 'base', 'survive', 'event', 'camera']) try { M[n]?.update?.(dt, dt); } catch { /* not in this build */ } };
+    const real = I.updateInput, pause = (s) => { for (let i = 0; i < s / dt; i++) { stop(); tick(); } }; let mx = 0, my = 0; const stop = () => { mx = my = 0; I.input.hold.light = false; };
+    const face = (o) => { const y = Math.atan2(o.x - a.x, o.z - a.z), d = S.angDiff(cam.yaw, y); cam.yaw += Math.sign(d) * Math.min(Math.abs(d), 3 * dt); return Math.abs(d); };
+    const pad = (x, y) => { I.input.pad = { on: true, lx: x, ly: y, rx: 0, ry: 0, lt: 0, rt: 0 }; };
+    const walk = (t, r, max = 60) => { for (let i = 0; i < max / dt; i++) { if (Math.hypot(t.x - a.x, t.z - a.z) < r) { pad(0, 0); return true; } const v = nav.steer(a, t.x, t.z) || {}; const y = Math.atan2(v.x || t.x - a.x, v.z || t.z - a.z), d = S.angDiff(cam.yaw, y); cam.yaw += Math.sign(d) * Math.min(Math.abs(d), 3 * dt); pad(0, Math.abs(d) < 1 ? 1 : 0); tick(); if (I.input.my === 0 && Math.abs(d) < 1) { a.x += Math.sin(y) * 4.4 * dt; a.z += Math.cos(y) * 4.4 * dt; } } pad(0, 0); return false; };
+    const get = (kind, item, want) => { const skip = {}; while ((a.inv[item] || 0) < want) { const n = M.actions.nodesNear(a.x, a.z, 90).filter((q) => q.kind === kind && !skip[q.id]).sort((p, q) => S.dist(a, p) - S.dist(a, q))[0]; if (!n || G.t - t0 > 1500) return say('NONE LEFT ' + kind); pause(.8); walk(n, n.r + 1.4); let s = 0; while (n.hp > 0 && s++ < 900 && (a.inv[item] || 0) < want) { face(n); I.input.hold.light = true; if (s % 15 === 1) I.press('light'); tick(); } I.input.hold.light = false; if (n.hp > 0) skip[n.id] = 1; } };
+    get('trunk', 'wood', 30); say('30 stalk'); get('ore', 'stone', 12); pause(5); const h = M.actions.craft(a, 'hatchet'); say('hatchet ' + (typeof h === 'string' ? h : 'made')); M.actions.equip(a, 'hatchet');
+    get('barrel', 'scrap', 13); say('scrap for a door and a claim'); get('trunk', 'wood', 320); say('stalk for a room');
+    pause(4); let spot = null; for (let r = 0; r < 30 && !spot; r += 3) for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const x = Math.round((a.x + dx) / 3) * 3, z = Math.round((a.z + dz) / 3) * 3, k = { ...a, x, z: z + 3 }; if (M.base.canPlace(k, 'foundation', x, z, 0) === true) { spot = { x, z }; break; } } if (!spot) { say('NO GROUND'); return log; }
+    walk(spot, 3.2); for (const s of M.base.blueprint(spot.x, spot.z, 1, 0)) { if (s.k === 'bed' || s.k === 'crate') continue; a.x = spot.x; a.z = spot.z; pause(1.6); const r = M.base.place(a, s.k, s.x, s.z, s.r); if (typeof r === 'string') say(s.k + ': ' + r); else if (s.k === 'door' || s.k === 'box') say(s.k + ' up'); }
+    say('died ' + dead + ' times'); return log;
+  })).join('\n'));
+};

@@ -12,6 +12,7 @@
 import { G, on, emit, clamp, dist, angDiff, yawTo } from './state.js';
 import { collide, heightAt } from './world.js';
 import { act } from './links.js';
+import { input } from './input.js';
 import * as fx from './fx.js';
 import { sfx } from './audio.js';
 
@@ -30,7 +31,7 @@ export const MOVES = {
 };
 // ammo item, magazine, seconds between shots, reload seconds, damage per pellet, pellets, spread (radians), range, full damage up to, kick
 export const GUNS = {
-  pipegun: { ammo: 'shell', mag: 1, gap: .35, reload: 1.35, dmg: 11, pellets: 8, spread: .1, aim: .055, range: 24, fall: 9, kick: .085, stop: .07, sfx: 'pipegun' },
+  pipegun: { ammo: 'shell', mag: 1, gap: .35, reload: 1.35, dmg: 9.5, pellets: 8, spread: .1, aim: .06, range: 24, fall: 7, kick: .085, stop: .07, sfx: 'pipegun' },
   rifle:   { ammo: 'slug', mag: 6, gap: .36, reload: 2.0, dmg: 40, pellets: 1, spread: .035, aim: .003, range: 110, fall: 60, kick: .04, stop: .05, sfx: 'rifle' },
 };
 export const isGun = (w) => !!GUNS[w];
@@ -110,15 +111,15 @@ function nearestPiece(a) { const f = Math.sin(a.yaw), g = Math.cos(a.yaw), y = (
 /** The sweet spot: a bright seam on the side of the node that faces you. Put the middle of the screen on it when the blow lands. */
 export const focus = { node: null, near: false, streak: 0, on: false };
 function seam(n, from, jump = 0) {
-  const base = yawTo(n, from), old = n.sweet ? n.sweet.a : base, off = jump ? angDiff(base, old) + (Math.random() < .5 ? -1 : 1) * (.35 + Math.random() * .3) : (Math.random() - .5) * .7;
-  const tall = n.kind === 'trunk', h = Math.min(n.h || 1.2, 1.7), lo = tall ? .75 : .3 * h, hi = tall ? 1.65 : .8 * h, a = base + clamp(off, -.75, .75), y = jump ? clamp(n.sweet.dy + (Math.random() < .5 ? -1 : 1) * (.18 + Math.random() * .22), lo, hi) : lo + Math.random() * (hi - lo);
+  const base = yawTo(n, from), old = n.sweet ? n.sweet.a : base, off = jump ? angDiff(base, old) + (angDiff(base, old) > .4 ? -1 : 1) * (.35 + Math.random() * .3) : Math.random() * .7;
+  const tall = n.kind === 'trunk', h = Math.min(n.h || 1.2, 1.7), lo = tall ? .75 : .3 * h, hi = tall ? 1.65 : .8 * h, a = base + clamp(off, -.1, .85), y = jump ? clamp(n.sweet.dy + (Math.random() < .5 ? -1 : 1) * (.18 + Math.random() * .22), lo, hi) : lo + Math.random() * (hi - lo);
   n.sweet = { a, dy: y, x: n.x + Math.sin(a) * n.r, y: (n.y || 0) + y, z: n.z + Math.cos(a) * n.r, born: G.t };
 }
 const ray = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 1 };
 export function aimRay() { const e = G.camera.matrixWorld.elements; ray.x = e[12]; ray.y = e[13]; ray.z = e[14]; ray.dx = -e[8]; ray.dy = -e[9]; ray.dz = -e[10]; return ray; }
 function onSeam(n) {
   if (!n.sweet) return false; const r = aimRay(), px = n.sweet.x - r.x, py = n.sweet.y - r.y, pz = n.sweet.z - r.z, k = px * r.dx + py * r.dy + pz * r.dz;
-  return k > 0 && Math.hypot(px - r.dx * k, py - r.dy * k, pz - r.dz * k) < (G.touch ? .36 : .25);
+  return k > 0 && Math.hypot(px - r.dx * k, py - r.dy * k, pz - r.dz * k) < (G.touch ? .36 : input.device === 'pad' ? .32 : .25);
 }
 const shaken = new Set();
 const STUFF = { trunk: 'chop', fibre: 'rustle', ore: 'mine', scrapore: 'mine', barrel: 'clank' };
@@ -208,7 +209,7 @@ export function settle(a, dt) {                                     // knockback
 
 function stepFocus() {                                                 // which node are you working, and is the dot on its seam?
   const p = G.player; let n = null; focus.on = false;
-  if (p && !p.dead && !p.target && !isGun(p.weapon) && !G.building) { const r = aimRay(), y = Math.atan2(r.dx, r.dz); let bs = 9; for (const q of act.nodesNear(p.x, p.z, 4.5)) { if (q.hp <= 0) continue; const d = dist(p, q) - q.r, s = d + Math.abs(angDiff(y, yawTo(p, q))) * 1.2; if (d < 2.6 && s < bs) { bs = s; n = q; } } }
+  if (p && !p.dead && !p.target && !isGun(p.weapon) && !G.building) { const r = aimRay(), y = Math.atan2(r.dx, r.dz); let bs = 9; for (const q of act.nodesNear(p.x, p.z, 4.5)) { if (q.hp <= 0) continue; const d = dist(p, q) - q.r, turn = Math.abs(angDiff(y, yawTo(p, q))), s = d + turn * 1.2; if (turn > (d < .5 ? 1.5 : .9)) continue; if (d < 2.6 && s < bs) { bs = s; n = q; } } }
   if (n !== focus.node) { focus.node = n; focus.streak = 0; }
   if (n) { if (!n.sweet || Math.abs(angDiff(yawTo(n, p), n.sweet.a)) > 1.1) seam(n, p); focus.on = onSeam(n); focus.near = dist(p, n) - n.r < 1.9; fx.seam?.(n, focus.on, focus.near); }
 }

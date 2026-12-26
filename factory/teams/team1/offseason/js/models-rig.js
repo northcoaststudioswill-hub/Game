@@ -88,11 +88,14 @@ export class Rig {
     spec.forEach(([n, p, x, y, z], i) => { const b = new THREE.Bone(); b.name = n; b.position.set(x, y, z); this.idx[n] = i; this.bone[n] = b; this.rest[n] = new THREE.Vector3(x, y, z); if (p) { this.bone[p].add(b); this.rest[n].add(this.rest[p]); } list.push(b); });
     const B = new Builder(); B.on = n => B.at(this.idx[n], this.rest[n]).xf(); build(B, this);
     this.mat = actorMaterial(); this.mesh = new THREE.SkinnedMesh(B.geometry(), this.mat);
-    this.mesh.add(list[0]); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(list));
-    this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.scale.setScalar(scale);
-    this.group = new THREE.Group(); this.group.add(this.mesh); this.scale = scale;
+    this.frame = new THREE.Group(); this.frame.add(list[0]); this.frame.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(list)); // bones hang in their own frame, so a skin can be hidden without hiding the tool
+    this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.scale.setScalar(scale); this.frame.scale.setScalar(scale);
+    this.group = new THREE.Group(); this.group.add(this.mesh, this.frame); this.scale = scale;
     this.flashT = 0; this.flashD = 1; this.time = Math.random() * 9;
   }
+  /** a second skin over the same bones; geometries are [opaque, glass|null]. show(true) swaps it in. */
+  addDetail(geos, mats) { this.hd = geos.map((g, i) => { if (!g) return null; const m = new THREE.SkinnedMesh(g, mats[i]); m.scale.setScalar(this.scale); this.group.add(m); m.bind(this.mesh.skeleton, new THREE.Matrix4()); m.castShadow = i === 0; m.receiveShadow = i === 0; m.frustumCulled = false; m.visible = false; return m; }); }
+  show(hi) { hi = !!(hi && this.hd); if (this.hi === hi) return; this.hi = hi; this.mesh.visible = !hi; for (const m of this.hd || []) if (m) m.visible = hi; }
   /** hit flash */
   flash(sec = .09, hex) { this.flashT = this.flashD = sec; if (hex) this.mat.userData.u.uFlashCol.value.set(hex); }
   /** 0 = whole, 1 = gone; burns away with an ember edge */
@@ -101,5 +104,5 @@ export class Rig {
   /** world position of a point given in a bone's local space */
   world(name, out = new THREE.Vector3(), x = 0, y = 0, z = 0) { this.bone[name].updateWorldMatrix(true, false); return out.set(x, y, z).applyMatrix4(this.bone[name].matrixWorld); }
   tick(dt) { this.time += dt; if (this.flashT > 0) this.flashT -= dt; this.mat.userData.u.uFlash.value = this.flashT > 0 ? Math.min(1, this.flashT / this.flashD * 1.4) : 0; }
-  dispose() { this.mesh.geometry.dispose(); this.mat.dispose(); this.group.removeFromParent(); }
+  dispose() { for (const m of this.hd || []) m?.material.dispose(); this.mesh.geometry.dispose(); this.mat.dispose(); this.group.removeFromParent(); }
 }

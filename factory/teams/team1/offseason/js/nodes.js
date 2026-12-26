@@ -7,6 +7,7 @@ import { define, Item } from './batch.js';
 import { groundAt } from './world-ground.js';
 import { addSolid, removeSolid } from './world.js';
 import * as atlas from './atlas.js';
+import { stumpHD, boleHD, oreHD, barrelHD, fibreHD } from './nodes-hd.js';
 
 const G = S.G, V = new Map(), CUT = 1.0, clamp = S.clamp; let sd = 3; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 const B = (hex, soft = true) => { const b = new Builder(); b.jit = .1; b.paint(hex); const p = b.paint.bind(b); b.paint = (h, g = 0) => { p(h, g); if (soft && !g) b.glow = [-1, 0, 0]; return b; }; return b.paint(hex); };
@@ -36,10 +37,10 @@ function fibre(st) { const b = B('#8fae5e'); const n = st ? 5 : 13; for (let i =
 
 const KIND = { trunk: { h: 1.25, r: .45 }, ore: { h: .9, r: 1 }, scrapore: { h: .9, r: 1 }, barrel: { h: .7, r: .48 }, fibre: { h: .5, r: 0 } }, TINTS = ['#ffffff', '#f2ead8', '#dfe8ee', '#ffe9dc'].map(c => new THREE.Color(c));
 export function init() {
-  for (const v of [0, 1]) { define('stump' + v, () => stump(v, 0), null, { range: 60 }); define('stumpcut' + v, () => stump(v, 1), null, { range: 60 }); define('bole' + v, () => bole(v), () => boleFar(v), { range: 190, lod: 38 }); }
-  for (const k of [0, 1]) { for (const st of [0, 1]) define('ore' + k + st, () => ore(k, st), () => oreFar(k), { range: 130, lod: 30 }); define('ore' + k + 2, () => ore(k, 2), null, { range: 40, shadow: false }); }
-  define('barrel0', () => barrel(0), barrelFar, { range: 90, lod: 26 }); define('barrel1', () => barrel(1), barrelFar, { range: 90, lod: 26 }); define('barrel2', () => barrel(2), null, { range: 40, shadow: false });
-  define('fibre0', () => fibre(0), null, { range: 55, lod: 14 }); define('fibre2', () => fibre(1), null, { range: 25, shadow: false });
+  for (const v of [0, 1]) { define('stump' + v, () => stump(v, 0), null, { range: 60, hd: () => stumpHD(v, 0) }); define('stumpcut' + v, () => stump(v, 1), null, { range: 60, hd: () => stumpHD(v, 1) }); define('bole' + v, () => bole(v), () => boleFar(v), { range: 190, lod: 38, hd: () => boleHD(v) }); }
+  for (const k of [0, 1]) { for (const st of [0, 1]) define('ore' + k + st, () => ore(k, st), () => oreFar(k), { range: 130, lod: 30, hd: () => oreHD(k, st) }); define('ore' + k + 2, () => ore(k, 2), null, { range: 40, shadow: false, hd: () => oreHD(k, 2) }); }
+  define('barrel0', () => barrel(0), barrelFar, { range: 90, lod: 26, hd: () => barrelHD(0) }); define('barrel1', () => barrel(1), barrelFar, { range: 90, lod: 26, hd: () => barrelHD(1) }); define('barrel2', () => barrel(2), null, { range: 40, shadow: false, hd: () => barrelHD(2) });
+  define('fibre0', () => fibre(0), null, { range: 55, lod: 14, hd: () => fibreHD(0) }); define('fibre2', () => fibre(1), null, { range: 25, shadow: false, hd: () => fibreHD(1) });
 }
 const all = () => S.W?.nodes || G.W?.nodes || G.nodes || {};
 function make(n) { const q = hash(n.id), s = n.scale || (n.kind === 'trunk' ? .85 + q * .4 : .9 + q * .25), y = n.y ?? groundAt(n.x, n.z), yaw = n.yaw ?? q * 6.28, var2 = q > .5 ? 1 : 0, v = { n, s, y, yaw, var: var2, st: -1, fall: 0, a: null, b: null, solid: null }; const tint = TINTS[Math.floor(q * 97) % 4]; if (n.kind === 'trunk') { v.a = new Item('stump' + var2, n.x, y, n.z, yaw, s); v.b = new Item('bole' + var2, n.x, y + CUT * s, n.z, yaw, s); v.b.tint = v.a.tint = tint; } else { v.a = new Item(key(n.kind, 0), n.x, y, n.z, yaw, s); v.a.tint = n.kind === 'barrel' ? tint : TINTS[0]; } state(v, true); return v; }

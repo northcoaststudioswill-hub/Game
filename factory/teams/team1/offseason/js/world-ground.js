@@ -1,6 +1,6 @@
 // world-ground.js (hollis): the seabed. Height function, grid lookup, ground textures and mesh.
 import * as THREE from 'three';
-import { clamp } from './state.js';
+import { G, clamp } from './state.js';
 
 export const SUN = new THREE.Vector3(-.74, .5, .3).normalize();
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -53,6 +53,7 @@ const silt = (x, y) => { // ripples, pebbles, shell grit
 };
 
 export function makeGround(scene) {
+  const TS = G.touch || matchMedia('(pointer: coarse)').matches ? 256 : 512; // a phone gets quarter-size tiles: boots in a quarter of the time
   const line = []; let s = 14, x = -A0; const out = []; while (x < 1150) { x += s; s *= 1.55; out.push(x); } for (let i = out.length - 1; i >= 0; i--) line.push(-out[i]); for (let i = 0; i < M; i++) line.push(A0 + i * ST); line.push(...out);
   const n = line.length, o = out.length, pos = new Float32Array(n * n * 3), mix = new Float32Array(n * n * 3), ix = [];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = line[i], Z = line[j], k = j * n + i, a = i - o, b = j - o; pos[k * 3] = X; pos[k * 3 + 1] = a >= 0 && b >= 0 && a < M && b < M ? H[b * M + a] : height(X, Z); pos[k * 3 + 2] = Z; }
@@ -60,7 +61,7 @@ export function makeGround(scene) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals();
   for (let k = 0; k < n * n; k++) { const X = pos[k * 3], y = pos[k * 3 + 1], Z = pos[k * 3 + 2], L = landAt(X, Z); mix[k * 3] = (1 - Math.max(L, smooth(2.5, 8, y))) * clamp(.35 + smooth(.3, .5, fbm(X * .03 + 40, Z * .03))); mix[k * 3 + 1] = (1 - smooth(WATER - .2, WATER + .8, y)) * (1 - L); mix[k * 3 + 2] = Math.max(L, smooth(2.5, 8, y)); }
   g.setAttribute('mixv', new THREE.BufferAttribute(mix, 3));
-  const mat = new THREE.MeshLambertMaterial({ color: '#ffffff' }), U = { tA: { value: tile(512, cracks) }, tB: { value: tile(512, silt) }, uSun: { value: SUN }, uSheen: { value: new THREE.Color('#cfd8cc') } };
+  const mat = new THREE.MeshLambertMaterial({ color: '#ffffff' }), U = { tA: { value: tile(TS, cracks) }, tB: { value: tile(TS, silt) }, uSun: { value: SUN }, uSheen: { value: new THREE.Color('#cfd8cc') } };
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mixv; varying vec3 vMix, vW, vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = mixv; vW = position; vWN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMix, vW, vWN; uniform sampler2D tA, tB; uniform vec3 uSun, uSheen; vec4 gA, gB; float gSalt, gWet, gFar; vec2 gSl;')

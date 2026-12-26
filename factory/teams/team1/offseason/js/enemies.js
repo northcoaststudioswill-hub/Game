@@ -113,8 +113,8 @@ function gunStep(e, p, dt, d, to) {
   let f = 0, s = 0; if (!clear) f = e.post ? 0 : e.K.run; else if (d > want + 4) f = e.K.run * .8; else if (d < want - 3.5) f = -e.K.run * .7; if (e.post) f = 0;
   if (st === 'ready' && clear && d < g.fall * 1.8 + 4) {
     e.aimT = (e.aimT || 0) + dt; e.aiming = true; f *= .25; if (e.aimT < dt * 1.5 && nearPlayer(e, 40)) sfx('aim', { x: e.x, z: e.z });
-    const need = e.weapon === 'rifle' ? 1.05 : .75; if (e.aimT > need - .22 && !e.glint) { e.glint = true; fx.muzzle?.(e.x + Math.sin(to) * .9, e.y + 1.5, e.z + Math.cos(to) * .9, Math.sin(to), 0, Math.cos(to), 'glint'); }
-    if (e.aimT > need && Math.abs(angDiff(e.yaw, to)) < .2) { const v = Math.hypot(p.vx || 0, p.vz || 0); shootAt(e, p, (e.weapon === 'rifle' ? .012 : .03) + (1 - (e.skill ?? .5)) * .03 + v * .006 + (p.act?.name === 'roll' ? .12 : 0)); e.aimT = 0; e.glint = false; e.cool = rnd(...e.K.cool); e.dir = -e.dir; }
+    const need = e.weapon === 'rifle' ? 1.15 : .95; if (e.aimT > need - .22 && !e.glint) { e.glint = true; fx.muzzle?.(e.x + Math.sin(to) * .9, e.y + 1.5, e.z + Math.cos(to) * .9, Math.sin(to), 0, Math.cos(to), 'glint'); }
+    if (e.aimT > need && Math.abs(angDiff(e.yaw, to)) < .2) { const v = Math.hypot(p.vx || 0, p.vz || 0); shootAt(e, p, (e.weapon === 'rifle' ? .018 : .05) + (1 - (e.skill ?? .5)) * .03 + v * .006 + (p.act?.name === 'roll' ? .12 : 0)); e.aimT = 0; e.glint = false; e.cool = rnd(...e.K.cool); e.dir = -e.dir; }
   } else { e.aimT = 0; e.glint = false; s = clear && !e.post ? e.K.walk * 1.3 * e.dir : 0; }
   chase(e, p, to, f, s, dt, d); if (e.aiming && !e.act) { e.pose = 'aim'; e.p = 0; } return true;
 }

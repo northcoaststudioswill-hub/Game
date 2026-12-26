@@ -1,0 +1,30 @@
+// art-props.js (quiroga): the holiday that stayed in the water. Promenade lamps on a festoon line, loungers, parasol ribs, and the hut owner's stolen letter.
+import * as THREE from 'three';
+import { G } from './state.js';
+import { Builder } from './models-rig.js';
+import { material } from './batch.js';
+import { groundAt, MIRROR } from './world-ground.js';
+import { addGlow } from './sky.js';
+let sd = 41; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+export const NEON = { neon: '#ff3a16', argon: '#38b6ff', helium: '#ff9a5a', bulb: '#ffb35c', merc: '#9fe8d8' };
+const mesh = (B, name) => { const g = B.geometry(false), m = new THREE.Mesh(g, material()); m.name = name; m.castShadow = m.receiveShadow = true; G.scene.add(m); return m; };
+const y0 = (x, z) => Math.min(groundAt(x, z), MIRROR) - .1;
+function bulb(B, x, y, z, r, on, col = NEON.bulb, k = 9) { B.paint('#20262a').xf(x, y + r * 1.1, z).loft([[0, r * .5, r * .5], [r * .8, r * .42, r * .42]], 6); if (on) B.paint(col, k); else B.paint('#6c6a62'); B.xf(x, y, z).loft([[-r, r * .35, r * .35], [-r * .5, r * .9, r * .9], [r * .3, r, r], [r, r * .5, r * .5]], 8); }
+function lamp(B, x, z, on, yaw, h = 4.1, col = NEON.bulb, tilt = 0) { const y = y0(x, z), c = Math.cos(yaw), s = Math.sin(yaw), lx = tilt * h; B.paint('#58686a').xf(x, y, z).loft([[-.3, .2, .2], [.18, .19, .19], [.24, .11, .11], [.9, .085, .085]], 10); B.xf(x, y, z).strut([0, .8, 0], [lx, h, 0], .06, .045, 10); B.paint('#3d8086').strut([lx, h - .02, 0], [lx + s * .75, h + .32, c * .75], .038, .03, 8); B.strut([lx + s * .72, h + .34, c * .72], [lx + s * .72, h + .08, c * .72], .03, .03, 6); const X = x + lx + s * .72, Z = z + c * .72; B.paint('#ded7c4').xf(X, y + h + .02, Z).loft([[-.1, .3, .3], [.02, .26, .26], [.12, .07, .07]], 14); if (on) B.paint(col, 7); else B.paint('#77756c'); B.xf(X, y + h - .16, Z).loft([[-.12, .06, .06], [-.06, .14, .14], [.04, .16, .16], [.1, .12, .12]], 12); return [X, y + h - .2, Z]; }
+export function init() {
+  const B = new Builder(); B.jit = .04; const L = [[-9.5, 90.5], [-18.5, 84.5], [-27.5, 79], [-36.5, 73.2], [-45.5, 67.6], [-54.5, 62], [-63.5, 56.2], [-72.5, 50.6]], tops = [];
+  L.forEach(([x, z], i) => { const on = ![2, 5].includes(i), t = lamp(B, x, z, on, -.8, 4.3, NEON.bulb, i === 2 ? .12 : (R() - .5) * .04); tops.push(t); if (on) addGlow({ x: t[0], y: t[1] - .2, z: t[2], i: 11, color: '#ffa650' }); });
+  for (let i = 0; i < tops.length - 1; i++) { if (i === 4) continue; const a = tops[i], b = tops[i + 1], n = 15; let o = null; for (let k = 0; k <= n; k++) { const t = k / n, p = [a[0] + (b[0] - a[0]) * t, a[1] + .42 + (b[1] - a[1]) * t - 3.6 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; if (o) B.paint('#1c2224').xf().strut(o, p, .012, .012, 4); if (k && k < n) bulb(B, p[0], p[1] - .1, p[2], .062, R() < .62, R() < .16 ? NEON.neon : NEON.bulb, 11); o = p; } }
+  const t = lamp(B, -.3, 97.0, true, -2.0, 3.5, NEON.merc, .03); addGlow({ x: t[0], y: t[1] - .15, z: t[2], i: 9, color: '#a4efe0' });
+  // loungers and parasol ribs, in the order the guests left them
+  [[2.0, 95.2, .55], [4.1, 94.2, .47], [6.3, 93.3, .6], [9.2, 91.6, 1.3]].forEach(([x, z, yaw], i) => { const y = MIRROR; for (const s of [-1, 1]) { B.paint('#c9c6ba').xf(x, y, z, 0, yaw * 57.3, i === 3 ? 38 : 0).strut([s * .3, .3, -.95], [s * .3, .3, .5], .022, .022, 7).strut([s * .3, .3, .5], [s * .3, .82, 1.02], .022, .022, 7); for (const k of [-.8, .35]) B.strut([s * .3, .3, k], [s * .3, -.12, k + .04], .02, .02, 6); } for (let k = 0; k < 13; k++) { if (R() < .22) continue; const q = k / 12; B.paint(k % 3 ? '#e4dfd0' : '#d5543a'); q < .72 ? B.box(.6, .012, .09) : B.box(.6, .012, .09); const n = 24 * 1; /* slats are placed by moving the last box */ const d = q < .72 ? [0, .31, -.9 + q * 1.9] : [0, .33 + (q - .72) * 1.7, .52 + (q - .72) * 1.7]; const c = Math.cos(yaw), s = Math.sin(yaw); let j = B.p.length / 3 - B.lastBox; for (; j < B.p.length / 3; j++) { B.p[j * 3] += d[0] * c + d[2] * s; B.p[j * 3 + 1] += d[1]; B.p[j * 3 + 2] += d[2] * c - d[0] * s; } } });
+  for (const [x, z, k] of [[8.4, 93.9, 0], [11.4, 90.6, .22]]) { const y = MIRROR - .15; B.paint('#ded7c4').xf(x, y, z, 0, 0, k * 57).strut([0, 0, 0], [0, 2.5, 0], .028, .024, 8); for (let i = 0; i < 8; i++) { const a = i * .785; if (i === 5) continue; B.paint('#8b9a9a').strut([0, 2.46, 0], [Math.sin(a) * 1.25, 2.1, Math.cos(a) * 1.25], .012, .009, 5); if (i < 3) { const b = a + .785, p = [0, 2.48, 0], u = [Math.sin(a) * 1.25, 2.11, Math.cos(a) * 1.25], v = [Math.sin(b) * 1.22, 2.09, Math.cos(b) * 1.22]; B.paint(i % 2 ? '#e4dfd0' : '#d5543a').tri(p, u, v); B.tri(p, v, u); } } }
+  mesh(B, 'holiday');
+}
+/** the O somebody unbolted from the hotel, wired to a hut roof */
+export function letterO(x, y, z, yaw = 0, s = 1) {
+  const B = new Builder(); B.jit = .03; const n = 36, pt = (i, r, d) => { const a = i / n * 6.2832; return [Math.sin(a) * r * .8, 1.2 + Math.cos(a) * r, d]; };
+  for (let i = 0; i < n; i++) { B.paint('#8d3527').xf(); const a = pt(i, 1.2, -.14), b = pt(i + 1, 1.2, -.14), c = pt(i + 1, 1.2, .14), d = pt(i, 1.2, .14), e = pt(i, .78, -.14), f = pt(i + 1, .78, -.14), g = pt(i + 1, .78, .14), k = pt(i, .78, .14), m = pt(i, 1.2, .02), o = pt(i + 1, 1.2, .02), p = pt(i + 1, .78, .02), q = pt(i, .78, .02); B.quad(d, c, b, a); B.quad(e, f, g, k); B.quad(k, g, f, e); B.quad(a, b, f, e); B.paint('#e8dcc4'); B.quad(q, p, o, m); for (const r of [.9, 1.08]) { if (r < 1 && i > 25 && i < 30) continue; B.paint(NEON.neon, 10).strut(pt(i, r, .12), pt(i + 1.05, r, .12), .024, .024, 6); } }
+  B.paint('#58686a'); for (const q of [-.55, .55]) B.strut([q, .1, -.1], [q * 1.3, -.05, -1.1], .03, .03, 6).strut([q * .8, 1.7, -.12], [q * 1.3, -.05, -1.15], .025, .025, 6); B.paint('#1c2224').strut([.2, .1, -.1], [1.1, -.2, .1], .02, .02, 5).strut([1.1, -.2, .1], [1.2, -3, .12], .02, .02, 5);
+  const m = mesh(B, 'letterO'); m.position.set(x, y, z); m.rotation.y = yaw; m.scale.setScalar(s); addGlow({ x: x + Math.sin(yaw) * .9, y: y + .7, z: z + Math.cos(yaw) * .9, i: 9, color: '#ff4a22' }); return m;
+}

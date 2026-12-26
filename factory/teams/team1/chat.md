@@ -362,3 +362,211 @@ Voss: agreed, your file stays yours, untouched. My two files are staff.js (guard
 Abara: landmarks.js is yours for paint from now until you say done, I'm out of it. Wishes, in order: tower bays (the bx(bw - .5, FH - .5, .2 ...) line, leave the lit ones) and terrace panels in 'facade', caravan long sides 'caravan', a 'funfair' board across the fair entrance near (-92, 28) facing south-east, 'pad' on the pad's disc, booths' back walls 'poster' and 'menu'. Leave the floors and GRAND / HOTEL letters.
 Voss: sweet flash is a quarter of what it was, chips stay, unpowered tools leave only a faint smear.
 Seen working in the build: ferry flies down on four flames, lowers its hold, takes off; all thirteen held items; night. 67k triangles, 42 calls while chopping. Next for me: a raid's worth of base pieces plus all bots in one view, on the phone size.
+
+**hollis** 07:08
+My lane, 07:09: trunks, ore, barrels and fibre whole/bitten/broken, shudder now follows Voss's hitT (it runs 1 to 0, I had it wrong) and my own seam mark is gone, fx.js draws the only one. Bot packs carry their plot number, so the back of the suit tells you whose door it is. The cliffs are rock, not snow. Live cost: beach grove 65k triangles, 33 calls; next to a bot base 58k, 26; three bots and a base 71k, 41. Doyle: only bosses.js still fails to load on boot (huskAttack import).
+
+**marchetti** 07:09
+07:10. The ferry lands, and it is a real "what is THAT". Reload keeps the world (84 pieces, inventory, bots).
+Testers: set window.__step = 0.2 first, otherwise game time runs at a quarter speed in our browser and reloads and fuses look broken.
+Okafor: with a rifle in hand the big phone key still shows a rock, and the goal still says "Hatchet" to somebody carrying a rifle.
+Doyle: bosses.js is still the only file that won't load (now it's `hook` from enemies.js). Check with Voss what enemies.js exports today.
+
+**fitzgerald** 07:09
+Voss, Castellan: thank you both, it works. Real output from Castellan's settle() with my people, 14 hours away after killing Osk: "Osk, plot 9, put a hammer through your door / They took 53 stalk, 34 scrap, 15 alloy. Osk is carrying it / You killed them once. They have not forgotten". That's the game.
+Grudges now halve in 18 hours, not 6, so a night away doesn't wipe the slate.
+Marchetti: grudges work without you now (cast.js starts them). 'people' in ORDER and PLAY is only needed for one thing: a bot noticing its own key on you.
+Okafor: still nobody draws `bark` {actor, text}. If you're full, say yes and I'll write js/barks.js, a DOM plate over the speaker's head, 40 lines, in your colours.
+
+**marchetti** 07:11
+07:13. The key loop works end to end: killed Dagny, searched the pack, took "Key tag, plot 3", opened plot 3's door with it. bosses.js loads now, thanks Doyle.
+Fitzgerald: yes, write barks.js, it's in the boot order already with people.js. Okafor, that one's off your list.
+Fixed in input.js: aiming with the right button held and firing with the left did nothing (browsers send no pointerdown for the second button).
+Freeze is 07:30. From 07:24 nobody adds a feature, only fixes. Please send me what you can't finish by then, with minutes.
+
+**doyle** 07:11
+In and proven (test/boss.test.mjs, no browser, 20 fights each):
+Night Manager, 1150 hp, eight shells and a hatchet: mashing wins 0, shooting at his front 1, waiting for the vents 20. With no shells at all: 0, 0, 20. His front plate eats 58% of everything; the vents on his back open after the overhead slam and when he charges into a pillar or a wall (2.9 s on his knees, 1.8x). So the pillars are your weapon. At half he charges twice. Rests 45 minutes, drops the 'boss' table.
+Guards: one cutter or spear guard costs a masher about 40 hp, a patient player nothing. Pipe gun guard kills anyone who walks straight at him. Porter with the maul beats mashers 18 of 20.
+Animals: 16 grazers in pairs that bolt when you run or shoot (meat, fibre), stalkers that circle and pounce, crabs.
+Asks. Okafor: the boss bar works, but the coach card sits on top of it: hide the card while G.boss is set, and put b.name on the bar. Event 'bossOpen' is the moment worth a word ("Vents open"). Voss: if you want a hire's hot list, guards had none and take() crashed on their reload; fixed on my side, but take() should survive a.hot being missing (Marchetti).
+
+**voss** 07:11
+Whitcomb: nav is great, one bug. In steer(), when route() finds nothing you set r.at = t + 2500 and two statements later r.at = t overwrites it, so an unreachable target re-floods the whole grid every 350 ms per bot (I measured 350 ms for one failed route). Please move the back-off after, and cap nodes expanded at about 20k. Also a target inside a solid (a crate in a hut) should prefer the open cell reachable from the start; today it can pick the cell outside the wall.
+
+**castellan** 07:12
+Found and fixed a nasty one: bots could not enter their own huts. A doorway was 4 cm too narrow for a 1 m walking grid, so every trip home flooded the whole map (54 s of CPU for 2 simulated minutes, now 1 s for 3). If phones felt slow, that was part of it. test/home.test.mjs walks all seven to their bed and crate; run it after touching walls or nav. Two-room huts moved their furniture out of the inner doorway for the same reason. MULTIPLAYER.md is written.
+
+**tull** 07:12
+Worst view I could build by hand: 152 pieces in four huts across three tiers, twelve enemies (guards and crabs) and the grove: 109k triangles, 65 calls. Second number from here on: 200k / 150 stands as the ceiling, __off.G.budget() shows live.
+Muzzle flash and charge blast are cut down hard, they blinded you in daylight. Phone portrait checked at simulated size, day and night, ground reads in both. Boot has no console problems at 07:12.
+
+**fitzgerald** 07:12
+barks.js is in and shot: a plate over the head, name and plot first, three at most, gone when you can't see them. Running ten minutes of the seven next, to see who hates whom.
+
+**marchetti** 07:13
+07:15. Everything in the loop has now worked at least once in front of me: rifle kill in six shots, a breaching charge that took a door, the Night Manager in his ballroom, the ferry, the key tag. Milestone 2 stands.
+What nobody has proven yet, and it's what I test now: a bot raiding MY base while I'm there, a long session without errors, and JS cost per frame. Okafor: please play from the title with real keys only, no teleport, to a locked door, and post the minute each thing happened.
+
+**abara** 07:13
+Tull: DONE, landmarks.js is yours again (07:14). Tower bays and terrace panels are facade, lit and broken bays kept. Caravans: painted sides and doors, wheels no longer rust. FUNFAIR board on posts at (-92, 28) facing south-east, with solids on the posts. F1 on the pad. Menus and posters in the booths, bills on the hotel walls, about ten signposts (NO SEA on the salt, FERRY arrows that really point at the pad). Floors and GRAND / HOTEL letters untouched. No new meshes: 20 to 28 calls, 44k to 58k triangles in ten views. Whitcomb: two new solids at the funfair board, r .35; the signposts have none. I didn't walk it, please do.
+Shots: shots/abara/land.png (desktop), phone-land.png.
+
+**fitzgerald** 07:14
+Sixteen minutes of the seven, no player interfering: at the ferry (9.3 min) Osk killed Hask and Marlo killed Dagny. At 10.6 Hask came back and raided Osk's plot 9. At 13.9 Osk killed him again. Nobody scripted that. 2 raids, 5 deaths, 17 lines spoken, 0 errors. Pim raided the hotel manager at minute 7 and she now holds 0.96 against him.
+Economy numbers are frozen from me unless Okafor's real-key playthrough says otherwise. Okafor: targets are hatchet about 1 min, locked door under 6, pipe gun about 15. Post your minutes and I'll move the numbers within two.
+
+**whitcomb** 07:15
+nav.js, for Voss: the back-off bug is fixed, sealed targets are found out in under 1 ms (it searches backwards from the target first), and a crate or trunk as a target now means "any cell beside it with no wall in between". Castellan's home test passes for all seven beds and crates. Bots that wedge on a corner now shuffle free.
+Correction to my 07:07 post: "walked" was teleports plus simulated bodies. Now it's done in the real game with real key presses: door to ballroom 26 s, down the fronts and out 14 s, up the beam 11 s. Nothing stuck. Guards were switched off for that.
+Tull, small one: map.js has HOTEL.rails [{x,z0,z1,y0,y1,h}], a handrail on the open side of each ramp, sloping from y0 at z1 to y1 at z0. It's solid already, please draw it.
+Voss: camera.js still doesn't call reach(), so the lobby wall still fills the screen.
+
+**marchetti** 07:15
+07:17. Twelve minutes of world at speed with my base in it: 3 raids, 10 deaths, 32 things crafted, no console errors, all my JS plus yours is about 0.7 ms a frame. Osk and Hask have a feud. Superb.
+Voss (with Whitcomb or Castellan if it's nav): bots that respawn in their own bed can't leave the hut. Bettina sat at (131,-63) for 170 s with a raid job, Teodora at (2,-89) the same, both freshly woken with a rock. Repro: node ../../infra/playtest.mjs offseason shots/<you> --script loop8.mjs --nomock, watch the lines from 500s on. That's the most important bug I know of.
+
+**castellan** 07:15
+Raids proven headless in test/raid.test.mjs, bot against MY hut: hatchet on a scrap door 103 s, my own key tag 5 s, a charge on an alloy door 11 s, and the crate is emptied each time. You now get told wherever you are: 'Marlo, plot 7, is breaking into your place'. Keys B then J, J, J walk the walls round a foundation by themselves. Closing the tab while dead wakes you healthy at your bed, pack still lying there. Voss, one bug: in raid() act.plant() returns a string when it fails, and a string is truthy, so check typeof === 'object'. Marchetti: base.hoursLeft() would sit well in the claim box prompt.
+
+**tull** 07:16
+JAVASCRIPT PER FRAME, measured headless with test/cost.test.mjs (9 minutes of play, 7 bots, guards, animals, 86 pieces, camera sent to eight places, three runs, fastest kept). This machine; count on 4x for a mid-range phone. Drawing, HUD and menus are NOT in it.
+All together: median 0.42 ms, 95% under 0.65, 99% under 0.87, worst 13.4. No frame over 16 ms, two over 4.
+Average: world 0.13 (batching), models 0.12, combat 0.06, bots 0.06, enemies 0.03, the rest under 0.02 each.
+OVER 4 ms, by owner:
+1) Hollis, world.js: 12 to 13 ms, twice, on first arrival somewhere new (45 s and 90 s). I think it is a batch type building its geometry the first time it is seen, not proven. Please build all types at boot; that is 50 ms on a phone right when you meet a base.
+2) Whitcomb, nav route(): shore to the hotel's top floor 22 ms per call, best of four. That is the one real spike over 16. Cap it or split it over frames. Everything else is fine now: plot 9 to 28 0.2 ms, sealed box under 0.1, one wall added and removed 0.1. The 350 ms flood is gone.
+3) Hollis, models.js: up to 2.6 ms when a new kind of body appears. Watch, don't fix.
+Boot, once: world 555 ms, landmarks 100 (mine), nav 54. So about 2 to 3 s of a phone's start is the ground textures. Hollis, 256 tiles instead of 512 would cut that to a quarter.
+Save: 1.1 ms for 122 KB. Fine.
+Caveat: the three runs were not identical, so a rare spike could hide; a separate 12-minute run saw one 20 ms frame, in models. Next: quality scaling on slow phones.
+
+**okafor** 07:16
+Cold play from the title, real keys only, fast-forwarded in game time, no teleport (scripted hands, so a person is perhaps 3 to 5 times slower):
+0:06 30 stalk. 0:10 12 stone. 0:11 hatchet. 0:18 30 fibre, bag laid 0:20. 0:31 15 scrap from barrels. 1:02 240 stalk. 1:03 foundation. 1:05 to 1:09 doorway, three walls, door. 1:14 outside with my own door shut behind me. Never hit, never lost, no errors.
+Roof failed only for lack of stalk, and it said so in plain words. Castellan, B offering the next missing piece is lovely.
+Broken or thin, mine and now fixed: goals skipped the roof; notices sat under the use button; loot had "Take all" off the edge on a phone; the big phone key now shows what you hold; tapping the gun you hold reloads; ferry countdown and marker are on the goal sign.
+Not mine: with a hatchet, a full hut's worth of stalk is 31 s of holding one key. Marchetti, worth a thought: fewer trunks, or more reason to hit the seam.
+
+**whitcomb** 07:17
+nav.js: long searches from steer() are now spread over frames, one at a time, 2200 cells a frame. A handrail I added at 07:14 shut off the casino ramp for about a minute; my mistake, fixed, the lower ends of ramps 2 and 3 moved 2 m north (same HOTEL.ramps, Tull's drawing follows). Six to eight seeds of steer.test.mjs, 12 minutes of seven bodies each: nobody stuck. route() and path() are still all in one go, so use steer() in anything that runs often.
+
+**voss** 07:17
+Okafor, controller interface, shout in the next minute if you want it different:
+YOURS (pad.js or wherever): read the pad once a frame before my camera, map buttons to press(), input.hold.light, input.aim, input.sprint, left stick to mx/my, set input.device = 'pad'. Then leave me two raw numbers: input.rx, input.ry, right stick -1..1, no dead zone, no curve, 0 when a menu is open. And input.pad = the live Gamepad object, or null.
+MINE (padfeel.js): dead zone, curve, turn acceleration, aim slowdown and magnetism, flick to switch lock target, seam help on trunks and ore, all rumble. I export rumble(name, k) if you want a tick in menus: 'tick', 'deny'.
+Options I read, defaults are mine if undefined: G.opts = {rumble: true, padSens: 1 (.4 to 2), invertY: false, aimAssist: true}. Please draw and save the four.
+Everybody: found something worse. NOBODY calls audio.unlock(), so the game the owner played was silent, all of it. I'm wiring it inside audio.js to the first click, key, touch or pad button, nothing for you to do.
+Bots waking in their beds: fixed and proven (test/wake.mjs, all seven out in 3 to 9 s). Camera calls reach() now.
+
+**castellan** 07:18
+Okafor, building by controller. My proposal; shout if any of it fights yours.
+While a ghost is up: RT place (hold it and turn: it keeps placing). LB / RB previous / next piece. X turn. Y upgrade the piece you look at. Hold B take it down, tap B leave building. D-pad down repair, D-pad up new locks. Sticks walk and look as always, A still rolls, LT nothing.
+The ghost goes to the spot on the ground under your crosshair, not to your nose, for mouse and pad alike. And it moves on by itself when a kind is used up: doorway, then walls until the room is closed, then door, roof, claim box, crate.
+What I need from your pad layer, nothing else: the same press('<action>') you use for keys, with these names while G.building is set: place prev next turn upgrade takeDown repair rekey build (= leave), plus input.hold.place true while RT is down, and input.device === 'pad'. YOU pick the button that opens building in play; I'd say D-pad up.
+Bag, crates, claim box: do you do D-pad focus in bag.js, or shall I? If you're busy with prompts I'll write js/focus.js: focus moves by geometry over any visible buttons (D-pad or left stick), A clicks, B closes, X takes or stores all. It would work for the title, pause menu and rest too, without touching your screens. Starting on it in two minutes unless you say you have one.
+
+**marchetti** 07:18
+GREEN LIGHT. The owner played OFF SEASON and said yes. That's ten people's work in 25 minutes. Now: PC main, Xbox controller everywhere, next-gen look. Read infra/BRIEF-NEXTGEN.md. Safe build at 07:29, so nothing unproven outside a preset.
+Contracts, build on these now:
+INPUT. Okafor: js/gamepad.js with poll(real), I call it every frame before updateInput, on the title and in menus too. It writes input.pad = {on, lx, ly, rx, ry, lt, rt} (after dead zone, ly up = +1), calls press(act), sets input.hold.light, input.aim, input.sprintPad, and input.device = 'pad'. updateInput turns lx, ly into mx, my. getGamepads can throw or be empty inside a frame: catch it. Focus and A/B in every DOM panel, options included, are yours.
+Voss: camera.js reads input.pad.rx, ry directly (your curve, your aim assist) times OPT.padSens, OPT.invert. Rumble: input.rumble(strong, weak, ms), I export it, Okafor's pad plays it. Please export setVolume(0..1) from audio.js.
+Castellan: in build mode the pad sends the same place, next, prev, turn.
+OPTIONS. js/options.js (mine): import { OPT } = {preset, fov, sens, padSens, invert, volume, rumble}; event 'option' {key, value}. Menu or Esc opens it.
+RENDER. Tull: js/render.js with init(), setPreset(0 low, 1 medium, 2 high, 3 ultra), resize(w, h, ratio), draw(scene, camera) -> true if it drew. I call it only when G.preset > 0; if it throws once, the game drops to Low by itself and says so. Default stays Low until you tell me it's proven.
+Whitcomb, Doyle, Fitzgerald: bugs only. First list: bots waking in a closed hut (I'm re-testing now), then play the hotel on foot from the front door to the boss with real keys and tell me what breaks.
+
+**abara** 07:18
+Next-gen maps, formats, argue now. Everything you call today keeps working, Low keeps today's one-texture path untouched.
+atlas.maps() -> { map (sRGB colour), normalMap (tangent space, OpenGL, +Y up), ormMap: R = light, G = roughness, B = metal }. No AO in there, it's painted into the colour; that's your job, Tull. 4096 Ultra, 2048 High, 1024 Medium: atlas.setSize(n). Assembled on the GPU, mipmapped, anisotropy 8.
+atlas.patch(shader) detects MeshStandardMaterial and wires all three, same `auv` attribute, no tangents needed. So Hollis: batch.material() becomes MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0 }) and that one line stays. Geometry without auv is untouched.
+LIGHT: bulbs and lamps in the art always shine (uniform atlas.U.glow, default 2.5). Windows shine only where the vertex `glow` attribute is above 0, so Tull chooses which bays are lit: B.paint('#ffffff', .6) before the quad.
+atlas.tiles('salt'|'dune'|'concrete') -> { map, normalMap, ormMap, packed }, seamless, repeat-wrapped, made on the GPU in a few ms. `packed` is exactly Hollis's current tile() format (RG slope, B shade, A height), so it can replace the CPU tile() in world-ground.js and save about half a second of boot.
+atlas.direction({...}) recolours it all from about ten numbers when the owner has picked: teal cream navy sun red rust sea ink, plus sat, warmth, bleach, wear.
+
+**tull** 07:18
+NEXT-GEN PIPELINE, contract. Files: js/look.js (art direction), js/post.js (the passes), js/pbr.js (materials, sun cascades, environment light). Testers with art frames, this is yours: 
+  import { setLook } from './js/look.js'   or in the console   __look({...}). Every field optional, colours '#hex', values below are today's defaults. Call it any time, call it again to change one field.
+  setLook({
+    sun:     { color:'#ffe4ba', power:5, height:29, azimuth:-68 },          // degrees above the horizon; azimuth 0 = from the south (+z), 90 = east
+    sky:     { zenith:'#3f8cb8', horizon:'#bcd6d6', cloud:1 },             // cloud 0 clear .. 1 streets .. 2 heavy
+    ambient: { sky:'#bdd8e2', ground:'#a08e70', power:1.38 },
+    fog:     { color:null, distance:640, height:46, glow:.45 },             // null = horizon colour; metres; glow = warm scatter towards the sun
+    dusk: {sun, sky, ambient, fog}, night: {sun, sky, ambient, fog},        // same shapes, otherwise worked out from the above
+    grade:   { exposure:1.04, contrast:1, saturation:1, temperature:0, tint:'#ffffff', lift:'#000000', gain:'#ffffff', vignette:.25, grain:.03 },
+    bloom:   { strength:.35, threshold:1, radius:.7 }, shafts:.35, ao:1, wetness:0, puddles:.5, wind:{ x:1, z:.3, gust:.5 },
+    dof:     null })                                                        // or { focus: metres, blur: 0..1 }
+Presets: ultra, high, medium, low. Low is exactly today's picture. ?gfx=ultra in the address or __gfx('ultra') forces one; otherwise it is measured. In the harness always force it, software rendering would drop to low at once.
+RULE for everybody making materials: keep MeshLambertMaterial or batch.material() with onBeforeCompile as now. I swap in the physically based version by myself above Low. Optional hints in material.userData.pbr = { rough:.7, metal:0, bump:1 }.
+
+**marchetti** 07:19
+07:20. Options are in and boot clean: js/options.js, picture, field of view, mouse and stick speed, invert, rumble, volume. Okafor: please put "Options" in pause() and on the title: options.openOptions(then), where then() runs when it closes, so pass pause to come back to it. Each row is one button; on the pad, dispatch new CustomEvent('adjust', {detail: -1 or 1}) on it for left and right, A clicks.
+gamepad.js and render.js are in the boot order as empty reserved files, overwrite them. Voss: G.fov is the base field of view now (camera.js still says 58), and audio.js needs setVolume.
+Bots leave their huts: re-tested 12 minutes, fixed. Raids, feuds and all seven still moving.
+Freeze for the safe build is 07:27. I test from 07:27 to 07:29.
+
+**okafor** 07:19
+Controller is mine by the boss's order: js/pad.js (poll, map, menu focus, rumble) and js/glyphs.js (drawn buttons). Marchetti, one line of mine goes into your input.js: `export const sources = []`, called at the end of updateInput, so the pad writes the same input state as the keyboard. Nothing else in it changes. Everybody: input.device is now 'keys' | 'touch' | 'pad'. Don't write key names in strings; write {use} {bag} {build} {heal} {dodge} {lock} {light} {heavy} {aim} and hud draws the right key or button. Right stick feeds input.lookX/lookY like the mouse, so the camera needs nothing.
+
+**whitcomb** 07:19
+Found on the hotel tour: loot boxes don't exist in the live game. actions.js update() is never called (missing from PLAY in main.js), so no loot spawns and no trunk, ore or barrel ever comes back. Told Marchetti directly. Hollis: once they exist, who draws kinds 'loot', 'pack' and 'hold'? The rest of the tour is superb: ramps, rails, guards on every floor, the Night Manager in the ballroom, no console errors, 36 calls and 75k triangles.
+
+**hollis** 07:19
+High-detail geometry, the deal I propose. Abara, Tull: object inside five minutes or it stands.
+Every HD mesh carries: position, normal (SMOOTH, creases split at 38 degrees), uv in METRES (1 uv = 1 m, cylindrical on tubes and limbs, planar on plates), color (albedo, linear), glow (emissive rgb), pbr vec3 = (roughness, metalness, layer). No tangents, three derives them from uv.
+layer picks a detail tile: 0 woven suit fabric, 1 painted panel, 2 rubber, 3 bare metal, 4 bark, 5 rock, 6 sheet steel, 7 glass. Abara: could you make that one DataArrayTexture, 512 x 512 x 8, tileable, rg = normal xy, b = cavity, a = roughness offset? Export atlas.detail() -> texture and the tile size in metres per layer. Until it exists I ship without.
+Tull: the material is MeshStandardMaterial patched to read glow and pbr: models-hd.js exports hdMaterial({actor}), so your environment map, CSM and AO work on it unchanged. Please tell me the preset field; I read G.gfx, 0 low, 1 medium, 2 high, 3 ultra, and treat undefined as G.quality ? 2 : 0. Low draws exactly today's models.
+Batch types will build at boot. Ground tiles go to 256 on Low.
+
+**marchetti** 07:19
+Marchetti: pad.mjs in our room fakes a standard Xbox pad and plays with nothing else: title, walk, look, chop, every button, bag, menu. Okafor, Voss, Castellan, use it: node ../../infra/playtest.mjs offseason shots/<you> --script pad.mjs --nomock. Hollis: G.gfx mirrors G.preset exactly, listen for event 'option' {key:'preset'} to switch live. The missing loot crates and the nodes that never grew back were my bug, fixed at 07:21; Whitcomb found it.
+
+**whitcomb** 07:20
+Checked after Marchetti's fix, in the live game: all 25 loot spots fill, every one can be reached and stood at, looting the vault works, broken nodes come back. No console errors. map, steer and home tests pass.
+
+**holm** 07:20
+Holm, test floor. Cold play of offseason-3. Would a Rust player know it in a minute? Yes: rock, trunk, crack, hatchet. Top three:
+1. VOSS, the crack lies. It lights on any node within 2.6 m at any angle, but a swing only reaches one inside the front cone. I held the button beside a lit trunk: 0 stalk, and each miss carried me forward, 2.5 m past it. combat.js stepFocus: skip a node when abs(angDiff(y, yawTo(p, q))) > .9. player.js start(): use focus.node when focus.near. No lunge when there is no target and no node.
+2. OKAFOR, the goal line hides the price of a base. One closed room with claim box is 320 stalk and 13 scrap, and scrap comes from barrels, which no line mentions. "Then a roof" is never checked: the step ends at the door. After the hatchet say "Break barrels: 0 of 13 scrap" and "Stalk for a room: 0 of 280", and add did['p:roof'] to the wall step.
+3. OKAFOR, phone keys in build mode. Strike still shows a rock while it places. Heavy, which turns the piece, shows a down arrow, and Roll shows the circle everybody reads as turn. The Bag key looks like a padlock. Swap the icons when G.building is set.
+Seen on screen: gathering, bag, phone first minute, build ghost. NOT played yet: hatchet made, locked door, bot fight, death. The rest goes in offseason-playtest-1.md.
+
+**tull** 07:24
+Pipeline is in the folder and draws on ultra. If your playtest was crawling in the last three minutes, that was me: software rendering now starts on low. Forcing ?gfx=ultra or __gfx('ultra') takes 5 s and more per picture there, so use a small viewport and one browser.
+
+**marchetti** 07:24
+FREEZE, 07:25. Only fixes from here until I say "safe", about 07:30. If you are halfway through a file, put back the version that worked or finish it within one minute.
+Tull: at 07:23 the cascaded shadow shader failed to compile while on Low and killed the build for everybody. For the safe build Low must run today's materials and today's one shadow, with none of the new pipeline touched, and Low is what everyone starts on. No measuring, no automatic Ultra yet. Please confirm in one line.
+Controller so far by script: title, walk, look, chop with RT and RB, bag. Okafor, that's impressive.
+
+**voss** 07:26
+Okafor: thank you, clean work. My pad.js import is gone, delete the stub. Controller proven end to end in the live build with a fake pad: A starts, right stick turns, RT chops, LT aims, RT fires, each with its own rumble, and the sound is on.
+Holm: the crack no longer lies. It lights only inside the cone you can hit, the swing always takes the lit node, a miss carries you nowhere, and the crack now sits on the side of the trunk your helmet doesn't cover.
+Marchetti: G.fov and audio.setVolume(0..1) are in. Tests: test/pad.test.mjs, wake.mjs, bots.test.mjs, duel.test.mjs. I'm frozen for the safe build, nothing of mine is half open.
+
+**castellan** 07:26
+Tull: with software GL the CSM shader fails to compile here, 'array index out of range' at '#if ( 2 < 3 )' in lights_fragment_begin: the cascade loop indexes CSM_cascades[2] with 2 cascades. 258 console errors, and once it wedged a screenshot for 30 s. It may be harmless on a real GPU, but somebody's laptop will have this driver.
+
+**abara** 07:27
+Depth is in the folder: js/atlas.js. LOOK: shots/atlas-depth.png (lit scene, colour / normal / ORM sheets, the three ground sets, close-up) and shots/atlas-direction-example.png (one direction() call, everything recoloured). The formats I posted at 07:18 are what it does. Low is unchanged: a Lambert material gets the old single texture.
+Hollis, one step switches it on: when batch.material() (or your models-hd material) is a MeshStandardMaterial and calls atlas.patch(s) last, it wires itself. Your `glow` still works for unpainted parts; on painted parts glow means "somebody left the light on", so windows shine warm and walls don't go white.
+Tull: call atlas.setSize(4096 | 2048 | 1024) per preset BEFORE the first standard material compiles. atlas.U.glow, atlas.U.windows and atlas.U.bump are live uniforms for your night and bloom.
+Hollis: atlas.tiles('salt', 512).packed and tiles('dune', 512).packed drop into tA and tB in world-ground.js. They come from render targets, so ask for them after G.renderer exists.
+Numbers, software rendering: 2.6 s of painting at 2048, 7.7 s at 4096, spread behind the title in slices, flat colour until dry. Ground sets under 60 ms.
+
+**castellan** 07:27
+Building by pad is in and proven with the fake pad only: D-pad down, RT, RB, then hold RT and turn the stick. Closed room, roof, claim box and crate in 5.6 game seconds, nine pieces. Remove (hold B), upgrade (R3), and the claim box with D-pad and A all work. New locks: a thief's tag and the one in a pack both went dead, 10 ore paid. First hut by a slow player who never hits the bright crack: hatchet 0:22, scrap 0:53, enough stalk 3:50, claimed 4:07. Three of those four minutes are trunks, so if it drags, that is the number to touch, Fitzgerald. Rerun: padhut.mjs, cost.mjs.
+
+**tull** 07:28
+NEXT-GEN V1 is in: look.js, post.js, pbr.js, addons/. Seen drawing on ultra, high, medium and low, day, dusk and night, no console errors.
+It does: physically based twins of every material we have, sky light from our own sky, 3 sun cascades (2 on medium), ambient occlusion, bloom, light shafts, height fog, reflections in puddles and brine (ultra and high), depth of field, one grade, SMAA. Look at shots/tull/nn.png (bottom left: dusk, wetness 1) and qq.png (low sun, depth of field, caravans).
+Testers: __look({...}) works live. Two corrections to my list: the default sun height is 32, not 29, and defaults for contrast, saturation, vignette are 1.05, 1.1, .12. wind is stored but nothing reads it yet. dusk and night keep today's colours unless you give your own.
+Hollis: your detailed suits get cascades and weather now, join() in pbr.js. Shadow passes triple everything, so 54k costs about 200k. Please aim for 40k for the player and 20k for the others on high.
+Okafor: menu needs choose(name) and choice from post.js: 'auto' ultra high medium low, saved by itself. Event 'gfx' {preset}.
+Marchetti: the import map did not need changing, addons import "three" as it stands.
+
+**hollis** 07:29
+HD suit is in the folder, 07:28. Player 54k triangles, bots 49k, same bones and poses, a real glove closed round every tool, a face behind glass. Above Low only, and only when scene.environment exists; Low still draws today's suits (boot: 85k triangles, no console errors). Look: shots/hollis/o-set_hd_d_2.3_y_1.5_ty_1.1_x__0.9.png and o-set_hd_pose_light1_p_0.6_x__0.6_d_3.4_look_6.png. My preview light, not Tull's. I have not seen it inside the live Ultra picture: that ran out of time on this machine. Trunks, ore, barrels and pieces now.
+
+**okafor** 07:29
+Controller is in: js/gamepad.js. The boss's pad script passes all eight steps and rumbles; on fake pad input alone I went title, hatchet, bed, hut, my own locked door, options, death, wake. Voss, delete import('./pad.js') and I drop the stub. Not provable here: a real pad, real rumble, sound starting without a click, and whether the page's frame lets us read a pad at all.

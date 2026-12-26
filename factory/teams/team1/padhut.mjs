@@ -1,0 +1,19 @@
+// A hut with nothing but the fake Xbox pad, then upgrade, remove, and the claim box by D-pad.
+import { fake } from './pad.mjs';
+export default async ({ page, shot, sleep }) => {
+  const E = (f, a) => page.evaluate(f, a), down = (i, v) => E(([i, v]) => { __pad.down[i] = v; }, [i, v]), tap = async (i, ms = 200) => { await down(i, 1); await sleep(ms); await down(i, 0); await sleep(300); }, axes = (a) => E((a) => { __pad.axes = a; }, a);
+  const mine = () => E(() => __off.G.building + ' | ' + Object.values(__off.W.pieces).filter((p) => p.plot === 14).map((p) => p.k + (p.tier || '')).join() + ' | ' + (__off.mods.base.building?.why || ''));
+  await page.setViewportSize({ width: 480, height: 270 }); await sleep(2000); await E(() => { window.__step = .1; window.__hour = .3; }); await fake(page); await sleep(400); await tap(0); await sleep(700);
+  await E(() => { const o = __off, a = o.G.player, B = o.mods.base; o.give({ wood: 900, scrap: 80, alloy: 90, stone: 90, metal: 40 }); for (const [x, z] of [[9, 126], [-9, 129], [18, 120], [0, 120]]) if (B.canPlace(Object.assign(a, { x, z: z + 4 }), 'foundation', x, z, 0) === true) { window.__s = [x, z]; break; } o.mods.camera.cam.yaw = Math.PI; a.maxHp = a.hp = 9999; });
+  await sleep(600); const t0 = await E(() => __off.G.t); await tap(13); console.log('dpad down opens:', await mine()); await tap(7); console.log('RT:', await mine());
+  await axes([0, -1, 0, 0]); for (let i = 0; i < 20; i++) { await sleep(120); if (await E(() => { const a = __off.G.player; return Math.hypot(a.x - __s[0], a.z - __s[1]) < .8; })) break; } await axes([0, 0, 0, 0]); await sleep(300); console.log('walked to', await E(() => [__off.G.player.x - __s[0], __off.G.player.z - __s[1]].map((v) => v.toFixed(1)).join()));
+  for (let i = 0; i < 4 && !(await mine()).startsWith('doorway'); i++) await tap(5); await tap(7); console.log('RB, RT:', await mine()); await down(7, 1); await axes([0, 0, .9, 0]); let ok = 0;
+  for (let i = 0; i < 40; i++) { await sleep(300); if (i === 5) await shot('h-1'); if (await E(() => Object.values(__off.W.pieces).some((p) => p.plot === 14 && p.k === 'crate'))) { ok = 1; break; } } await down(7, 0); await axes([0, 0, 0, 0]);
+  console.log(ok ? 'HUT' : 'NOT DONE', 'in', (await E(() => __off.G.t) - t0).toFixed(1) + ' game s', await mine());
+  await E(() => { __off.mods.camera.cam.pitch = .05; }); await sleep(300); await tap(11); console.log('R3 upgrade:', await mine()); if (!(await E(() => !!__off.G.building))) { if (await E(() => __off.mods.bag.isOpen())) await tap(1); await tap(13); }
+  const n = await E(() => Object.values(__off.W.pieces).filter((p) => p.plot === 14).length); await tap(1, 4000); console.log('hold B:', n, '->', await E(() => Object.values(__off.W.pieces).filter((p) => p.plot === 14).length), await mine());
+  if (await E(() => !!__off.G.building)) await tap(1); console.log('left:', await E(() => __off.G.building || 'no build'));
+  await E(() => { const b = Object.values(__off.W.boxes).find((q) => q.plot === 14 && q.k === 'claim'), a = __off.G.player; const f = Object.values(__off.W.pieces).find((q) => q.plot === 14 && q.k === 'foundation'); a.x = f.x; a.z = f.z; a.yaw = __off.mods.camera.cam.yaw = Math.atan2(b.x - a.x, b.z - a.z); }); await sleep(700);
+  const claim = () => E(() => JSON.stringify(Object.values(__off.W.boxes).find((q) => q.plot === 14 && q.k === 'claim').inv)); await tap(0); await sleep(400); await shot('h-claim'); console.log('A opens:', await E(() => __off.G.mode + ' focus ' + (document.querySelector('.pf')?.innerText || '-').replace(/\n/g, ' '))); for (let i = 0; i < 3; i++) { await tap(0); console.log('  A ->', await claim(), await E(() => (document.querySelector('.pf')?.innerText || '-').replace(/\n/g, ' '))); await tap(13); }
+  await tap(1); console.log('B closes:', await E(() => __off.G.mode), 'broken', await E(() => [...__off.broken].join()));
+};

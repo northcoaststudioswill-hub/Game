@@ -2,9 +2,10 @@
 import { G, emit, angDiff, clamp, dist, yawTo } from './state.js';
 import { input, consume, clearInput } from './input.js';
 import { cam } from './camera.js';
-import { MOVES, GUNS, T, makeActor, moveset, isGun, attack, timed, stepAct, locomote, settle, hooks, nearestNode, aimRay, hostile } from './combat.js';
+import { MOVES, GUNS, T, makeActor, moveset, isGun, attack, timed, stepAct, locomote, settle, hooks, nearestNode, focus, aimRay, hostile } from './combat.js';
 import { fire, gunState, reload, muzzleOf } from './guns.js';
 import { act } from './links.js';
+import { flick, helps } from './padfeel.js';
 import * as fx from './fx.js';
 import { sfx } from './audio.js';
 
@@ -52,10 +53,10 @@ function start(a) {
   const p = G.player, dir = wish();
   if (a === 'light' || a === 'heavy') {
     const set = moveset(p.weapon), n = a === 'heavy' ? 'heavy' : 'light' + (chain % 3 + 1), aim = p.target || pick(set[n].reach + 1.6, 1.2, dir ?? cam.yaw);
-    const node = aim ? null : nearestNode({ x: p.x, z: p.z, yaw: cam.yaw }, 2.7, .9) || nearestNode(p, 2.2, .8);
+    const node = aim ? null : focus.node && focus.near && focus.node.hp > 0 ? focus.node : nearestNode({ x: p.x, z: p.z, yaw: cam.yaw }, 2.7, .9) || nearestNode(p, 2.2, .8);
     if (!pay(set[n].cost * (node ? .2 : 1))) return spent();
     if (aim) p.yaw = yawTo(p, aim); else if (node) p.yaw = yawTo(p, node); else p.yaw = isGun(p.weapon) || dir === null ? cam.yaw : dir;
-    attack(p, node && n === 'light3' ? 'light1' : n, node && n === 'light3' ? set.light1 : set[n]); chainT = .5; p.act.soft = aim; p.act.near = node;
+    attack(p, node && n === 'light3' ? 'light1' : n, node && n === 'light3' ? set.light1 : set[n]); chainT = .5; p.act.soft = aim; p.act.near = node; if (!aim && !node) p.act.mv = { ...p.act.mv, lunge: dir === null ? 0 : p.act.mv.lunge * .5 };   // a miss never carries you past the thing you meant
     if (a === 'heavy') { chain = 0; learn('heavy', 1, .12); } else { chain++; learn('heavy', 0, .06); }
   } else if (a === 'dodge') {
     if (p.stam <= 0) { sfx('empty'); return; }
@@ -80,7 +81,7 @@ export function update(dt) {
   const gun = isGun(p.weapon) && !G.building; if (gun) shootStep(p, dt); else aimT = 0;
   p.aiming = gun && (input.aim || aimT > 0);
   if (!gun && !buf && input.hold?.light && !G.building && !(p.act && p.act.type !== 'atk')) buf = { a: 'light', t: G.t };      // hold to keep swinging
-  lock();
+  lock(dt);
 
   // buffered presses: the last one wins, and only if it is fresh
   if (buf && (G.t - buf.t > T.buffer || p.act?.spent)) buf = null;
@@ -122,7 +123,7 @@ function shootStep(p, dt) {
     const st = gunState(p); aimT = 1.1;
     if (st === 'ready') {
       const r = aimRay(), k = Math.max(0, (p.x - r.x) * r.dx + (p.y + 1.4 - r.y) * r.dy + (p.z - r.z) * r.dz); let x = r.x + r.dx * k, y = r.y + r.dy * k, z = r.z + r.dz * k, d = [r.dx, r.dy, r.dz];
-      const t = p.target || assist(r, G.touch ? .1 : .025); if (t) { x = p.x; y = p.y + 1.45; z = p.z; const L = Math.hypot(t.x - x, (t.y || 0) + 1.25 - y, t.z - z) || 1; d = [(t.x - x) / L, ((t.y || 0) + 1.25 - y) / L, (t.z - z) / L]; }
+      const t = p.target || (G.touch || (input.device === 'pad' && helps()) ? assist(r, G.touch ? .1 : .03) : null); if (t) { x = p.x; y = p.y + 1.45; z = p.z; const L = Math.hypot(t.x - x, (t.y || 0) + 1.25 - y, t.z - z) || 1; d = [(t.x - x) / L, ((t.y || 0) + 1.25 - y) / L, (t.z - z) / L]; }
       p.yaw = Math.atan2(d[0], d[2]); p.mag[w]--; fire(p, w, x, y, z, ...d, input.aim ? g.aim : (g.aim + g.spread) / 2, muzzleOf(p, p.yaw, Math.asin(d[1])));
       cam.kick(g.kick, w === 'pipegun' ? .5 : .3); hooks.stop(w === 'pipegun' ? .035 : .02); fx.shake(w === 'pipegun' ? .45 : .28); timed(p, 'fire', .2, { loose: true });
     } else if (st === 'empty') reload(p); else if (st === 'dry') { sfx('empty'); emit('dry', { ammo: g.ammo }); }
@@ -130,10 +131,13 @@ function shootStep(p, dt) {
 }
 function assist(r, cone) { let b = null, bs = cone; for (const e of G.enemies) { if (!hostile(G.player, e) || e.parts) continue; const x = e.x - r.x, y = (e.y || 0) + 1.2 - r.y, z = e.z - r.z, L = Math.hypot(x, y, z), a = Math.acos(clamp((x * r.dx + y * r.dy + z * r.dz) / L, -1, 1)); if (L < 60 && a < bs) { bs = a; b = e; } } return b; }
 
-function lock() {
+let lockDt = 0;
+function lock(dt) {
+  lockDt = dt;
   const p = G.player;
   if (p.target && (p.target.dead || dist(p, p.target) > 26 || !G.enemies.includes(p.target))) { const gone = p.target.dead; p.target = gone ? pick(11, 3.2, cam.yaw) : null; }
   if (consume('lock')) { if (p.target) { p.target = null; lockOff = 5; } else { p.target = pick(22, .9, cam.yaw) || pick(10, 3.2, cam.yaw); if (p.target) sfx('lock'); else cam.recentre = true; } }
-  if (p.target && Math.abs(input.lookX) > 70 && !(p.flickT > G.t)) { const side = Math.sign(input.lookX), cur = yawTo(p, p.target); let b = null, bs = 9; for (const e of G.enemies) { if (e.dead || e === p.target || dist(p, e) > 20) continue; const a = -angDiff(cur, yawTo(p, e)) * side; if (a > 0 && a < bs) { bs = a; b = e; } } if (b) p.target = b; p.flickT = G.t + .4; }
+  if (p.target && input.device !== 'pad' && Math.abs(input.lookX) > 70 && !(p.flickT > G.t)) { const side = Math.sign(input.lookX), cur = yawTo(p, p.target); let b = null, bs = 9; for (const e of G.enemies) { if (e.dead || e === p.target || dist(p, e) > 20) continue; const a = -angDiff(cur, yawTo(p, e)) * side; if (a > 0 && a < bs) { bs = a; b = e; } } if (b) p.target = b; p.flickT = G.t + .4; }
+  if (p.target) { const n = flick(lockDt, G.enemies.filter((e) => hostile(p, e) && !e.hidden && dist(p, e) < 22)); if (n) { p.target = n; sfx('lock'); } }
   if (G.touch && !p.target && lockOff <= 0 && !p.aiming) { const e = foeNear(8); if (e && e.foe === p && e.state === 'fight') p.target = e; }   // thumbs cannot aim: lock for them
 }

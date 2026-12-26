@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { Rig, clamp, D2R } from './models-rig.js';
 import { J, BONE, N, Y, LIE, IK, DROP, ch, guard, stand, GUNLOW, ATTACKS, ACTS, attack } from './models-poses.js';
 import { PAL, SHAPE, LOOKS, LOOKSHAPE, spec, build } from './models-suit.js';
+import { HD, hdMaterial } from './models-hd.js';
+import { buildHD } from './models-suit-hd.js';
 import { makeHeld, REACH, GRIP, GUN } from './held.js';
 
 
@@ -12,15 +14,20 @@ const AW = { pike: poke, spear: poke, pipegun: butt, rifle: butt, maul: { light1
 const ALIAS = { die: 'death', hit: 'hurt', heal: 'drink', dodge: 'roll', kneel: 'rest', place: 'reach', interact: 'reach' };
 const _t = new Float32Array(N), _q = new THREE.Quaternion(), _e = new THREE.Euler(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 
+const HDG = new Map(), NOHD = { drifter: 1, hauler: 1, firsthome: 1 }; let glassM = null;
 export class Body extends Rig {
   constructor(kind, look = 0, plot = 0) {
     const bot = kind === 'bot' || kind === 'peer', S = bot ? LOOKSHAPE[look % 8] : SHAPE[kind] || SHAPE.player; super(spec(S), build(kind, bot ? (plot ? { ...LOOKS[look % 8], num: String(plot).padStart(2, '0') } : LOOKS[look % 8]) : PAL[kind] || PAL.player, S), S[5]);
-    this.kind = kind; this.S = S; this.cur = Float32Array.from(stand); this.phase = Math.random() * 6; this.sp = 0; this.fw = 1; this.sd = 0; this.lag = [0, 0, 0]; this.last = ''; this.w = null; this.weapon = '';
+    this.kind = kind; this.S = S; this.pal = bot ? (plot ? { ...LOOKS[look % 8], num: String(plot).padStart(2, '0') } : LOOKS[look % 8]) : PAL[kind] || PAL.player; this.hdKey = `${kind}${look}_${plot}`; this.cur = Float32Array.from(stand); this.phase = Math.random() * 6; this.sp = 0; this.fw = 1; this.sd = 0; this.lag = [0, 0, 0]; this.last = ''; this.w = null; this.weapon = '';
     this.base = Float32Array.from(guard); if (kind === 'drifter') { const b = this.base; b[ch('sp', 0)] = 26; b[ch('ch', 0)] = 20; b[ch('hd', 0)] = -30; b[ch('aL', 0)] = -44; b[ch('aR', 0)] = -40; b[ch('fL', 0)] = -40; b[ch('fR', 0)] = -44; b[DROP] = .05; }
     if (kind === 'hauler') { const b = this.base; b.set(ACTS_SHIELD); }
     this.calm = Float32Array.from(kind === 'drifter' || kind === 'hauler' ? this.base : stand); if (kind === 'husk' || kind === 'firsthome') { const c = this.calm; c[ch('sp', 0)] = 12; c[ch('ch', 0)] = 10; c[ch('hd', 0)] = -20; c[ch('aL', 0)] = -4; c[ch('fL', 0)] = -6; c[ch('fR', 0)] = -8; c[ch('hR', 0)] = 58; }
     this.setWeapon(kind === 'hauler' ? 'hook' : kind === 'drifter' ? '' : 'cutter');
   }
+  get canDetail() { return !NOHD[this.kind]; }
+  get cached() { return HDG.has(this.hdKey); }
+  /** build (or fetch) the high-detail skin; false for kinds that have none */
+  detail() { if (this.hd) return true; if (NOHD[this.kind]) return false; let g = HDG.get(this.hdKey); if (!g) { const q = buildHD(this.kind, this.pal, this.S), B = new HD(); if (this.kind !== 'player') B.q = .8; q.build(B, this.rest, this.idx); const G2 = q.glassOf(this.rest, this.idx); HDG.set(this.hdKey, g = [B.geometry(), G2 && G2.geometry()]); } const u = this.mat.userData.u; glassM ||= new THREE.MeshPhysicalMaterial({ color: '#0d1c20', roughness: .05, metalness: 0, transparent: true, opacity: .1, envMapIntensity: .55, depthWrite: false }); this.addDetail(g, [hdMaterial({ actor: true, uniforms: u }), glassM.clone()]); return true; }
   setWeapon(k) { if (k === this.weapon) return; this.weapon = k; if (this.w) this.w.removeFromParent(); this.w = null; if (!k || !REACH[k]) return; this.w = makeHeld(k); this.w.position.set(0, -.055, .03); this.bone.handR.add(this.w); }
   tipWorld(out) { return this.w ? this.world('handR', out, 0, -.055, REACH[this.weapon]) : this.world('handR', out, 0, -.38, .17); }
   midWorld(out) { return this.w ? this.world('handR', out, 0, -.055, REACH[this.weapon] * .35) : this.world('handR', out, 0, -.1, .02); }
