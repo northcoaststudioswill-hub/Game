@@ -371,7 +371,8 @@ body.large-text { --r: clamp(22px, calc(12.5px + min(1.02vw, 1.82vh)), 50px); }
 #dialog.narr #d-text, body.hi-contrast #dialog.narr #d-text { font: italic calc(var(--r) * 1.2)/1.42 var(--body); color: #fff6e0; letter-spacing: .01em; min-height: 0; text-wrap: balance; text-shadow: 0 1px 2px rgba(5,4,12,.95), 0 0 14px rgba(5,4,12,.85), 0 0 34px rgba(5,4,12,.7); }
 #dialog.narr #d-next { left: 0; right: 0; bottom: 0; text-align: center; color: var(--gold); opacity: .55; } #dialog.narr #d-next k { background: rgba(255,255,255,.16); color: var(--cream); }
 #d-text .w { display: inline-block; opacity: 0; animation: word .5s ease-out forwards; } #d-text.now .w { animation-delay: 0s !important; } @keyframes word { from { opacity: 0; filter: blur(4px); translate: 0 .22em; } to { opacity: 1; filter: none; translate: 0 0; } } body.calm #d-text .w { animation: none; opacity: 1; }
-body:has(#dialog.narr.show) #bars::after { height: 26vh; background: linear-gradient(transparent, rgba(5,4,12,.72) 45%, #05040c 88%); }
+#capshade { position: fixed; left: 0; right: 0; bottom: 0; height: 26vh; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .45s; background: linear-gradient(transparent, rgba(5,4,12,.72) 45%, #05040c 88%); }   /* the shade under the storyteller's words: its own thing, fading in and out. (It used to be the lower bar grown tall, which snapped to solid black at the end of every line) */
+body:has(#dialog.narr.show) #capshade { opacity: 1; }
 body:has(#dialog.narr.show) #menu-btn { opacity: .28; } body.cine #menu-btn { transition: opacity .4s; }
 body:has(#dialog.narr.show) #toast { opacity: 0 !important; }
 /* a passing remark on a phone: the words go up out of the way, and the buttons stay under her thumbs */
@@ -386,7 +387,7 @@ body.touch.remark #dialog { top: calc(max(10px, env(safe-area-inset-top)) + 64px
 </head>
 <body class="titling">
 <div id="stage"><canvas id="gl"></canvas></div>
-<div id="bars"></div>
+<div id="capshade"></div><div id="bars"></div>
 <div id="darkedge"></div>
 <div id="hud">
   <div id="wings"></div>

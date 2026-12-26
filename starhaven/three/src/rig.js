@@ -21,13 +21,13 @@
     wren:   { h: 1.66, fem: 1, skin: '#f6dcc6', hair: '#d8632f', hairD: '#9a3e22', hairL: '#f09a5a', eye: '#7d9690', top: '#2f8f7a', topD: '#1f6656', trim: '#e8c070', legs: '#3b3150', boots: '#6a4430',
               belt: '#7a5632', cloak: '#2c3d74', lining: '#a8343f', hairStyle: 'wren', idle: 'wren', freckles: true, sculpt: true, skinned: true, earring: true, tunic: 0.3, pattern: true, buckle: '#e8c070', mantle: true, fur: '#efe4d2', guards: '#7a5236', strap: '#5e3f28', daggers: true, bow: true, bracer: '#6a4430', collar: '#e8c070', scarf: '#d8434f', quiver: '#7a5032', pouch: '#8a6040' },
     garrick: { gait: { stride: 1.1, swing: 1.5, bob: 1.4, sway: 0.7, lean: 0.05, roll: 0.08 }, idle: 'cross',  h: 1.92, build: 0.95, skin: '#b8805c', hair: '#241812', hairD: '#120a06', hairL: '#4a3424', eye: '#6a4a2a', top: '#6a2a2e', topD: '#4a1a1e', trim: '#c8a060', legs: '#2a2430', boots: '#3a2618',
-              belt: '#4a2a1a', hairStyle: 'short', beard: '#241812', tunic: 0.42, pauldron: '#7a7a8a', bracer: '#3a2618', collar: '#c8a060' },
+              belt: '#4a2a1a', hairStyle: 'crop', beard: '#241812', tunic: 0.42, pauldron: '#7a7a8a', bracer: '#3a2618', collar: '#c8a060' },
     iris:   { gait: { stride: 1.05, swing: 1.3, bob: 1.6, sway: 1.5 }, idle: 'hip',  h: 1.72, fem: 1, skin: '#f2d6c0', hair: '#e8c060', hairD: '#b88a30', hairL: '#fff0a8', eye: '#5a8ab0', top: '#8a2a3a', topD: '#5a1a28', trim: '#e8c070', legs: '#2a2030', boots: '#3a2a20',
               belt: '#e8c070', hairStyle: 'long', tunic: 0.4, collar: '#e8c070', bracer: '#3a2a20', daggers: true },
     vesper: { gait: { stride: 1.0, swing: 0.45, bob: 0.3, sway: 0.4, lean: 0.04 }, idle: 'cross',  h: 1.86, build: 0.45, skin: '#a87a5e', hair: '#0e0a12', hairD: '#040206', hairL: '#2a2034', eye: '#d8b85a', top: '#1a1622', topD: '#0e0c14', trim: '#4a4a6a', legs: '#141018', boots: '#0e0a10',
-              belt: '#2a2436', hairStyle: 'swept', cloak: '#0a0810', lining: '#2a1a3a', tunic: 0.45, collar: '#3a3a5a', bracer: '#1a1622', glowCol: '#5a4a8a' },
+              belt: '#2a2436', hairStyle: 'drawn', cloak: '#0a0810', lining: '#2a1a3a', tunic: 0.45, collar: '#3a3a5a', bracer: '#1a1622', glowCol: '#5a4a8a' },
     thane:  { gait: { stride: 0.7, swing: 0.35, bob: 0.5, sway: 0.5, lean: -0.03 }, idle: 'clasp',  h: 1.6, build: 0, skin: '#ecdccc', hair: '#141018', hairD: '#06040a', hairL: '#2a2430', eye: '#c8c8e0', top: '#3a3a4a', topD: '#26262e', trim: '#c8c8d8', legs: '#26262e', boots: '#1a1a20',
-              belt: '#c8c8d8', hairStyle: 'short', skirt: 0.95, sleeve: 'bell', collar: '#c8c8d8' },
+              belt: '#c8c8d8', hairStyle: 'parted', skirt: 0.95, sleeve: 'bell', collar: '#c8c8d8' },
     nessa:  { h: 1.62, fem: 1, skin: '#f0d4c0', hair: '#2a1a14', hairD: '#140c08', hairL: '#4a3428', eye: '#5a4a3a', top: '#5a5a6a', topD: '#3e3e4c', trim: '#8a8a9a', legs: '#3a3440', boots: '#4a3428',
               belt: '#5a4430', hairStyle: 'long', skirt: 0.62, shawl: '#6a4a5a', idle: 'hip', bodice: '#3a3446', apron: '#ece2cc', under: '#4a4458' },
     lissa:  { h: 1.34, fem: 1, young: 1, skin: '#f0d4c0', hair: '#b8864a', hairD: '#7a5428', hairL: '#d8a868', eye: '#4a7a8a', top: '#4a7a4a', topD: '#355a35', trim: '#c8e0a0', legs: '#3a3440', boots: '#5a3e2a',
@@ -37,20 +37,20 @@
               belt: '#e0b050', hairStyle: 'bald', skirt: 0.74, glasses: true, beard: '#c8c0b8', scales: true, vest: '#d8a840', hat: '#5a3e6a', idle: 'cross', coatOpen: 0.42, sleeve: 'bell' },
     // Lord Rowan of the morning: ivory and gold, gold pauldrons, a sky-blue sash, a white cloak
     rowan:  { h: 1.96, build: 0.5, skin: '#f4dcc0', hair: '#f0c860', hairD: '#c0943c', hairL: '#fff2c0', eye: '#3ab878', top: '#f2ead6', topD: '#cdbf9e', trim: '#e8c070', legs: '#3a3a5a', boots: '#6a5030',
-              belt: '#e8c070', cloak: '#fff6e0', hairStyle: 'swept', crown: true, tunic: 0.46, glowCol: '#ffe9a8', collar: '#e8c070', pauldron: '#e8c070', sash: '#5a8ae0', bracer: '#3a3a5a', idle: 'regal' },
-    folk1:  { h: 1.72, build: 0.7, face: 'elder', skin: '#e8c0a0', hair: '#6a4a34', hairD: '#3a2418', hairL: '#8a6a50', eye: '#4a3020', top: '#a8604a', topD: '#7a4434', trim: '#e8c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', beard: '#6a4a34', apron: '#e8dcc0', idle: 'cross' },
+              belt: '#e8c070', cloak: '#fff6e0', hairStyle: 'morning', crown: true, tunic: 0.46, glowCol: '#ffe9a8', collar: '#e8c070', pauldron: '#e8c070', sash: '#5a8ae0', bracer: '#3a3a5a', idle: 'regal' },
+    folk1:  { h: 1.72, build: 0.7, face: 'elder', skin: '#e8c0a0', hair: '#6a4a34', hairD: '#3a2418', hairL: '#8a6a50', eye: '#4a3020', top: '#a8604a', topD: '#7a4434', trim: '#e8c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'crop', beard: '#6a4a34', apron: '#e8dcc0', idle: 'cross' },
     folk2:  { h: 1.58, fem: 1, build: 0.3, face: 'elder', skin: '#f0d0b8', hair: '#b8b8c0', hairD: '#7a7a84', hairL: '#e8e8f0', eye: '#4a5a7a', top: '#9a6a8a', topD: '#6a4a60', trim: '#f0d8c0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.66, shawl: '#5a8a9a', idle: 'clasp', sleeve: 'bell', under: '#e8dcc8' },
-    folk3:  { h: 1.78, build: 0.5, skin: '#c89878', hair: '#2a2420', hairD: '#141010', hairL: '#5a4c44', eye: '#6a4a2a', top: '#3a6a8a', topD: '#28485c', trim: '#c8e0e8', legs: '#2e2a30', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', hood: '#4a5a7a' },
+    folk3:  { h: 1.78, build: 0.5, skin: '#c89878', hair: '#2a2420', hairD: '#141010', hairL: '#5a4c44', eye: '#6a4a2a', top: '#3a6a8a', topD: '#28485c', trim: '#c8e0e8', legs: '#2e2a30', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'crop', hood: '#4a5a7a' },
     // more of the city: a woman in the middle of her life, a man without a beard, an old woman who is nobody's soft old woman
     folk5:  { h: 1.66, fem: 1, build: 0.25, skin: '#d8a482', hair: '#5a2e22', hairD: '#33170f', hairL: '#8a5038', eye: '#5a7a4a', top: '#6a5a9a', topD: '#473a70', trim: '#e8d0a0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.7, apron: '#e8dcc8', idle: 'hip', sleeve: 'bell', lips: '#a8564c', lipsL: '#bc6a5e' },
-    folk6:  { h: 1.8, build: 0.65, skin: '#e0b290', hair: '#a8783c', hairD: '#6e4a20', hairL: '#d0a25c', eye: '#4a6a8a', top: '#8a5a3a', topD: '#5e3a24', trim: '#e0c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', apron: '#7a5a3a', idle: 'cross' },
+    folk6:  { h: 1.8, build: 0.65, skin: '#e0b290', hair: '#a8783c', hairD: '#6e4a20', hairL: '#d0a25c', eye: '#4a6a8a', top: '#8a5a3a', topD: '#5e3a24', trim: '#e0c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'parted', apron: '#7a5a3a', idle: 'cross' },
     folk7:  { h: 1.63, fem: 1, build: 0.6, face: 'elder', skin: '#9a6a4c', hair: '#5a5460', hairD: '#34303a', hairL: '#8e8894', eye: '#3a2a1a', top: '#5a5a7a', topD: '#3c3c56', trim: '#d8b468', legs: '#2e2a38', boots: '#2a2018', belt: '#c8a050', hairStyle: 'bun', skirt: 0.6, idle: 'cross' },
     // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
     guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
-              belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
+              belt: '#e8c070', hairStyle: 'crop', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
     // Caelum, Lord of the Dusk House: night-dark hair, violet eyes, black and silver, a long dusk cloak
     caelum: { gait: { stride: 1.0, swing: 0.9, bob: 0.8, sway: 0.9, lean: -0.02 },  h: 1.92, build: 0.4, skin: '#ecd0b8', hair: '#1e1a34', hairD: '#0c0a1a', hairL: '#4a4280', eye: '#a888ff', top: '#241e40', topD: '#16122a', trim: '#d0d4f0', legs: '#1a1630', boots: '#2a2238',
-              belt: '#d0d4f0', hairStyle: 'swept', tunic: 0.5, cloak: '#141028', collar: '#d0d4f0', pauldron: '#b8bcd8', bracer: '#16122a', glowCol: '#8a7aff', idle: 'cross' },
+              belt: '#d0d4f0', hairStyle: 'dusk', tunic: 0.5, cloak: '#141028', collar: '#d0d4f0', pauldron: '#b8bcd8', bracer: '#16122a', glowCol: '#8a7aff', idle: 'cross' },
     // Vael, the Eclipse: tall, black glass and night, eyes of white fire, a black sun behind her head
     vael:   { h: 2.08, fem: 1, skin: '#e4d8f0', hair: '#0a0814', hairD: '#000000', hairL: '#3a2a5a', eye: '#f4f0ff', top: '#0c0818', topD: '#04020a', trim: '#c8b8ff', legs: '#0c0818', boots: '#000000',
               belt: '#c8b8ff', hairStyle: 'long', skirt: 1.05, cloak: '#06040c', collar: '#f0e8ff', sleeve: 'bell', glowCol: '#6a4ad8', halo: true, idle: 'regal' },
@@ -60,9 +60,9 @@
     lady:   { h: 1.66, fem: 1, skin: '#f8e0cc', hair: '#e8d8f0', hairD: '#a898c0', hairL: '#fff8ff', eye: '#c87aa8', top: '#ffc8b8', topD: '#e8a090', trim: '#e8c070', legs: '#ffe8e0', boots: '#c89070',
               belt: '#e8c070', hairStyle: 'long', skirt: 1.0, under: '#fff0e8', collar: '#e8c070', sleeve: 'bell', shawl: '#fff4dc', idle: 'clasp' },
     lord:   { h: 1.84, build: 0.4, skin: '#e8c4a4', hair: '#4a3a6a', hairD: '#2a1e44', hairL: '#7a6aa8', eye: '#d8a040', top: '#f0d8a0', topD: '#c8a868', trim: '#fff0c0', legs: '#4a4060', boots: '#4a3020',
-              belt: '#c8a050', hairStyle: 'swept', tunic: 0.55, cloak: '#d86a6a', collar: '#fff0c0', idle: 'cross' },
+              belt: '#c8a050', hairStyle: 'morning', tunic: 0.55, cloak: '#d86a6a', collar: '#fff0c0', idle: 'cross' },
     harpist: { h: 1.74, build: 0.2, skin: '#f0d0b0', hair: '#f0f0f8', hairD: '#b0b0c8', hairL: '#ffffff', eye: '#6aa8d8', top: '#d8e8ff', topD: '#a8b8d8', trim: '#e8c070', legs: '#e8e8f4', boots: '#a89070',
-              belt: '#e8c070', hairStyle: 'short', skirt: 0.9, sleeve: 'bell', collar: '#e8c070', idle: 'harp' },
+              belt: '#e8c070', hairStyle: 'tumble', skirt: 0.9, sleeve: 'bell', collar: '#e8c070', idle: 'harp' },
     maid:   { h: 1.56, fem: 1, skin: '#f6dcc6', hair: '#8a4a3a', hairD: '#5a2a20', hairL: '#b86a50', eye: '#6a5aa8', top: '#f8d0dc', topD: '#d8a8b8', trim: '#fffaf0', legs: '#f4e8e8', boots: '#a87a6a',
               belt: '#fffaf0', hairStyle: 'bun', skirt: 0.9, apron: '#fffaf0', under: '#fff4e8', collar: '#fffaf0', sleeve: 'bell', idle: 'clasp' },
     folk4:  { h: 1.2, young: 1, skin: '#f0d4c0', hair: '#d8803a', hairD: '#8a4a20', hairL: '#f0a860', eye: '#4a8a3a', top: '#c88a3a', topD: '#8a5e28', trim: '#f0e0b0', legs: '#3a3a50', boots: '#4a3020', belt: '#5a3e24', hairStyle: 'messy', freckles: true, idle: 'bounce' },
@@ -539,9 +539,13 @@
     const base = V().setFromMatrixPosition(g.matrixWorld), rest = sd => base.clone().addScaledVector(rt, sd * fig.hipX * (1.05 + 0.75 * st.stance)).addScaledVector(fw, (sd < 0 ? -0.11 : 0.05) * H * st.stance);
     const ground = p => (S.world && S.world.height ? Math.max(S.world.height(p.x, p.z), base.y - H * 0.3) : base.y);
     if (!st.feet) st.feet = ['R', 'L'].map(n => { const sd = n === 'R' ? -1 : 1, r = rest(sd); return { n, sd, plant: r.clone(), pos: r.clone(), from: r.clone(), swing: false, idle: -1 }; });
-    const moving = sp > 0.3;
+    const moving = sp > 0.3, Q = a.stairs;
     st.feet.forEach((f, i) => {
       const r = rest(f.sd);
+      if (Q && !(Q.done && Q.k < 0.05)) {   // on a stair: this foot has every other tread. Down on one until the body has gone past it, then out over the next and onto the one after
+        const off = f.sd < 0 ? 0 : 1, T = 2 * Math.floor((Q.w + 0.5 - off) / 2) + off, d = Q.w - T, end = Q.to * Q.s, next = Math.min(T + 2, Math.max(T, Math.ceil(end - 0.001))), tread = t => { const q = S.clamp(t * Q.s, 0, Q.n - 1); return [Q.x0 + q * Q.run, Q.top + q * Q.rise]; }, A0 = tread(T), A1 = tread(next), e = d < 0.62 ? 0 : (d - 0.62) / 0.88, down = Q.s < 0;
+        const kx = S.smooth(Math.min(1, e * 1.12)), ky = down ? S.smooth(S.clamp((e - 0.3) / 0.7, 0, 1)) : S.smooth(S.clamp(e / 0.62, 0, 1)); f.pos.copy(r); f.pos.x = S.lerp(A0[0], A1[0], kx) + (down ? 0.03 : -0.03); f.pos.y = S.lerp(A0[1], A1[1], ky) + Math.sin(e * Math.PI) * H * (down ? 0.035 : 0.05); f.lifted = e > 0 ? Math.sin(e * Math.PI) : 0;
+        const peel = S.smooth(S.clamp((d - 0.2) / 0.42, 0, 1)) * (e > 0 ? Math.max(0, 1 - e * 2.2) : 1); f.heel = peel * H * 0.05; f.pitch = peel * 0.55 + (down ? 0.32 : -0.1) * S.smooth(S.clamp((e - 0.4) / 0.4, 0, 1)) * (1 - S.smooth(S.clamp((e - 0.9) / 0.1, 0, 1))); f.plant.copy(f.pos); f.swing = e > 0; f.idle = -1; if (e > 0) f.was = 1; else if (f.was) { f.was = 0; if (Q.onStep) Q.onStep(T * Q.s, f.pos); } return; }
       if (moving) {
         const sf = 0.5 - 0.18 * run, cyc = stepT * 2;   // the share of a stride a foot is down: half at a walk, less at a run (both feet off the ground between steps)
         const u = (((st.ph / Math.PI / 2) + (f.sd < 0 ? 0 : 0.5)) % 1 + 1) % 1, sw = u >= sf;
@@ -669,13 +673,14 @@
 
   function hair(J, L, r, H, sims) {
     const style = L.hairStyle, hc = L.hair, hd = L.hairD, hl = L.hairL || L.hair;
+    J.hc = V(0, r * 0.97, 0); const lock = o => { const l = new Lock(J, Object.assign({ col: hc }, o)); sims.push({ lock: l }); return l; };
+    if (!L.sculpt && S.mane.wear(J, L, r, L.face || (L.young ? 'cute' : L.fem ? 'heroine' : 'pretty'), hairMat, lock)) return;   // short, swept and loose hair: src/mane.js
     if (L.sculpt) S.head.hair(J, L, r, 'heroine', hairMat, hc, hd, hl);   // the sculpted heads: a scalp that follows the skull, layered clumps combed back to the braid
     else if (style !== 'bald') {   // the crown: a cap a little larger than the skull, cut to a hairline at the front and the nape behind
       const geo = new THREE.SphereGeometry(r * 1.08, 28, 20), p = geo.attributes.position, v = V();
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i); const nx = v.x / r, ny = v.y / r, nz = v.z / r;
-        let line = nz > 0.15 ? 0.42 - Math.pow(Math.abs(nx - 0.1), 2) * 0.35 - (style === 'messy' ? 0.08 : 0) : nz > -0.05 ? 0.12 : nz > -0.35 ? -0.12 : -0.6;   // over the brow; clear of the cheeks; over the ears; down to the nape
-        if (style === 'swept' && nz > 0.15) line = 0.62 - 0.5 * S.smooth(S.clamp((Math.abs(nx) - 0.5) / 0.3, 0, 1));   /* swept back from the brow, but not bare at the temples */
+        let line = nz > 0.15 ? 0.42 - Math.pow(Math.abs(nx - 0.1), 2) * 0.35 : nz > -0.05 ? 0.12 : nz > -0.35 ? -0.12 : -0.6;   // over the brow; clear of the cheeks; over the ears; down to the nape
         if (ny < line) v.multiplyScalar(0.55);   // tucked deep inside the skull, out of sight (the face is flattened, so not just under the skin)
         p.setXYZ(i, v.x * 0.94, v.y * 1.03, v.z);
       }
@@ -687,8 +692,6 @@
       for (const [a0, len] of [[0.2, 0.55], [0.9, 0.5], [1.55, 0.6], [2.3, 0.45]]) { const seg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, r * 0.022, 3, 8, len), new THREE.MeshBasicMaterial({ color: ringC, transparent: true, opacity: 0.3, depthWrite: false }));
         seg.rotation.set(Math.PI / 2 - 0.42, 0, a0 + Math.PI * 0.1); seg.position.set(0, r * 1.5, r * 0.08); seg.scale.set(1, 0.92, 1); J.head.add(seg); }
     }
-    J.hc = V(0, r * 0.97, 0);
-    const lock = o => { const l = new Lock(J, Object.assign({ col: hc }, o)); sims.push({ lock: l }); return l; };
     const at = (x, y, z) => V(x * r, r * 0.97 + y * r, z * r);
     if (style === 'wren') {   // a side-swept fringe, two locks framing her face, a fall of hair behind, and the braid
       if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
@@ -716,20 +719,9 @@
     } else if (style === 'twinbraids') {
       for (const sd of [-1, 1]) lock({ at: at(sd * 0.86, 0.1, -0.2), dir: V(sd * 0.2, -1, 0.1), len: r * 2.2, w0: r * 0.22, w1: r * 0.12, n: 8, stiff: 0.15, braid: 6, col: hc, flat: 0.85, weight: 0.8 });
       for (let i = -1; i <= 1; i++) lock({ at: at(i * 0.35, 0.68, 0.75), dir: V(i * 0.3, -0.7, 0.6), len: r * 0.5, w0: r * 0.17, n: 3, stiff: 0.6, col: hl });
-    } else if (style === 'swept') {   // Rowan: swept back from the brow, falling to the shoulders, gold; long bangs framing his face
-      for (const sd of [-1, 1]) lock({ at: at(sd * 0.55, 0.72, 0.62), dir: V(sd * 0.35, -1, 0.45), len: r * 1.5, w0: r * 0.2, w1: r * 0.06, n: 6, stiff: 0.32, droop: 0.3, col: hl, weight: 0.4 });
-      lock({ at: at(-0.15, 0.85, 0.6), dir: V(0.55, -0.7, 0.55), len: r * 0.9, w0: r * 0.2, n: 4, stiff: 0.55, col: hc });   // one lock fallen across his brow
-      for (let i = 0; i < 7; i++) { const a = -1.4 + i * 0.47; lock({ at: at(Math.sin(a) * 0.7, 0.75, 0.2 - Math.abs(a) * 0.2), dir: V(Math.sin(a) * 0.2, -0.15, -1), len: r * 2.1, w0: r * 0.24, n: 7, stiff: 0.24, droop: 0.32, col: i % 2 ? hc : hl, weight: 0.5, wind: 0.6 }); }
     } else if (style === 'bun') {
       const b = M(new THREE.SphereGeometry(r * 0.42, 14, 10), hc); b.position.set(0, r * 1.75, -r * 0.55); J.head.add(b);
       for (const sd of [-1, 1]) lock({ at: at(sd * 0.75, 0.3, 0.4), dir: V(sd * 0.1, -1, 0.2), len: r * 0.8, w0: r * 0.1, n: 4, stiff: 0.35, col: hl });
-    } else if (style === 'short' || style === 'messy') {   // anime-short: a spiky fringe, pointed locks over the ears, tufts at the crown and nape
-      const m = style === 'messy' ? 1.25 : 1;
-      [[-0.5, 0.62, 0.72, -0.35], [-0.15, 0.78, 0.74, 0.1], [0.2, 0.76, 0.74, 0.3], [0.52, 0.6, 0.7, 0.5]].forEach(([x, y, z, dx], i) =>
-        lock({ at: at(x, y, z), dir: V(dx, -0.8, 0.5), len: r * (0.62 + (i % 2) * 0.12) * m, w0: r * 0.2, w1: r * 0.02, n: 3, stiff: 0.62, droop: 0.25, col: i % 2 ? hc : hl, weight: 0.2 }));
-      for (const sd of [-1, 1]) for (let j = 0; j < 2; j++) lock({ at: at(sd * 0.9, 0.42 - j * 0.12, 0.25 - j * 0.35), dir: V(sd * 0.35, -1, 0.1 - j * 0.3), len: r * 0.6 * m, w0: r * 0.2, w1: r * 0.02, n: 3, stiff: 0.6, col: j ? hd : hc });
-      for (let i = 0; i < 5; i++) { const a = -1.0 + i * 0.5; lock({ at: at(Math.sin(a) * 0.75, 0.6 - Math.abs(a) * 0.1, -Math.cos(a) * 0.78), dir: V(Math.sin(a) * 0.55, -0.35 + (i % 2) * 0.3, -0.8), len: r * 0.6 * m, w0: r * 0.22, w1: r * 0.02, n: 3, stiff: 0.66, col: i % 2 ? hc : hd }); }
-      for (let i = 0; i < 3; i++) lock({ at: at(-0.3 + i * 0.3, 1.05, -0.1), dir: V(-0.3 + i * 0.3, 0.6, -0.8), len: r * 0.45 * m, w0: r * 0.18, w1: r * 0.02, n: 2, stiff: 0.75, col: hl });
     } else if (style === 'bald') {
       for (const sd of [-1, 1]) { for (const [y, z, k] of [[0.98, -0.28, 0.24], [0.86, -0.48, 0.3], [1.02, -0.6, 0.34], [0.74, -0.7, 0.28], [1.16, -0.42, 0.24]]) { const s = M(new THREE.IcosahedronGeometry(r * k, 1), hc, { flat: true, inkW: 0.5 }); s.scale.set(0.6, 1, 1.1); s.position.set(sd * r * (0.86 + z * 0.12 + 0.06), r * y, r * z); J.head.add(s); } }   // tufts over his ears and round the back
     }
@@ -1000,7 +992,7 @@
     st.prev = (st.prev || V()).copy(gp);
     const yr = st.yawPrev == null ? 0 : S.angDiff(st.yawPrev, yaw) / Math.max(dt, 1e-3); st.yawPrev = yaw;
     const sp = a.speed || 0, run = S.clamp((sp - S.T.walk) / (S.T.run - S.T.walk), 0, 1), moving = sp > 0.12, sw = Math.min(1, sp / S.T.walk);
-    if (moving) st.ph += dt * sp / (H * (fig.ankH ? 0.4 + 0.27 * run : 0.68 + run * 0.32)) * Math.PI;   // half a cycle a step; with planted feet, steps as long as the speed asks
+    if (a.stairs) st.ph = Math.PI * (a.stairs.w + 0.5); else if (moving) st.ph += dt * sp / (H * (fig.ankH ? 0.4 + 0.27 * run : 0.68 + run * 0.32)) * Math.PI;   // half a cycle a step; with planted feet, steps as long as the speed asks
     const ph = st.ph, s = Math.sin(ph), c = Math.cos(ph);
     let bob = 0, lean = 0, lift = 0, acro = null, shiftX = 0;
     if (moving) {

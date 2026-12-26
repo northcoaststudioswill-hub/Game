@@ -189,3 +189,10 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - `J.gripR` / `J.gripL` is the middle of the closed fist, its z axis along the handle, toward the thumb. The `grip` pose is worked out by `wrap()` for a knife's handle.
 - Anything carried: `S.hand.carry(J, 'R', group, how)`, with `how` one of `staff` (stands on the ground), `broom` (through both hands to the floor) or `level` (hangs or stands upright, whatever the arm does).
 - `tests/hands.js` checks all of it.
+
+## Hair that is not Wren's or the long styles (`src/mane.js`)
+- Short, swept and loose hair is grown lock by lock along the skull. Styles, by `hairStyle` in `LOOKS`: `dusk` (Caelum), `morning` (Rowan, lords), `drawn` (Vesper: a tail), `crop`, `parted` (Thane), `tumble` (the harpist, children). A style is a hairline, a direction it is combed, and rows of roots. Shapes are shared; colours come from `hair`, `hairL`, `hairD`.
+
+## Stairs
+- For somebody walking on a stair in a scene, set `n.stair = { x0, z, run, rise, top, n, u, to, sp }` (see `A.stairStep` in `actors.js`): one foot to a tread, smooth all the way. Works for Wren too (`p.stair`). `onStep` is called as each foot comes down. Never walk anyone down steps with `walkTo`.
+- Rowan's coming (`dawn()` in `story.js`) is the model for a filmed scene: `beat(seconds, lines)` holds each shot, `onto(tread, speed)` moves him between shots, `withHim(...)` is a camera that goes along. `tests/stairs.js` checks it.

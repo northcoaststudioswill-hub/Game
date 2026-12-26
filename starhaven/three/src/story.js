@@ -408,23 +408,40 @@
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 3.2, 70, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     beam.position.set(24, 22, 0); beam.rotation.z = -0.55; S.gfx.scene.add(beam); St.beam = beam;
     for (let k = 0; k < 20; k++) { beam.material.opacity = k / 20 * 0.22; await wait(0.03); }
-    for (let i = steps.length - 1; i >= 0; i--) { steps[i].visible = true; if (i % 8 === 0) { const sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.shockwave(sp, '#fff4dc', 2.2, 0.6, true); S.fx.burst(sp, ['#fff4dc', '#ffe8a8'], 6, 1.2, 0.18, { life: 0.8, grav: -0.5 }); } await wait(0.045); }
+    for (let i = steps.length - 1; i >= 0; i--) { steps[i].visible = true; if (i % 8 === 0) { const sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.shockwave(sp, '#fff4dc', 2.2, 0.6, true); S.fx.burst(sp, ['#fff4dc', '#ffe8a8'], 6, 1.2, 0.18, { life: 0.8, grav: -0.5 }); } if (i === 40) S.cam.move(v3(0.2, 0.7, 3.9), v3(9, 7.5, 0), v3(0.7, 1.0, 3.6), v3(3.6, 1.5, 0), 2.2, 50);   /* and from down by the well, looking up it, as the last of it comes down to them */ await wait(0.026); }
     S.fx.shockwave(v3(2.2, 0.15, 0), '#fff0c8', 14, 1.4); S.cam.shake(0.4);   // it touches the well
     St.stairMotes = setInterval(() => { if (!St.stair || !St.stair.visible) return; const i = Math.floor(Math.random() * steps.length), sp = new THREE.Vector3(); steps[i].getWorldPosition(sp); S.fx.mote(sp.add(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.4, 0)), '#fff4dc', 0.22, 1.2); }, 120);
     await lines([['narr', 'In the east the Horizon opens, though it is not morning. A stair of white stone comes down out of the sky, step by step over the rooftops, and touches the well in the middle of the square.']]);
-    // Rowan comes down it, slowly, so that everyone can see him
-    // he walks down it, step by step: quick and small while he is high up in the light, slow for the last of it, where they can all see him
-    const topX = 2.2 + (SN - 1) * SRUN, footX = 2.2 + 1 * SRUN, fast = S.test && S.test.fast;
-    const rw = a.addNpc('rowan', 'rowan', topX, 0, -Math.PI / 2, { fixed: true }); rw.walkTo = { x: footX, z: 0 }; rw.fig.st.ikK = 1;   // feet planted on the top step from the first frame
-    S.cam.move(v3(-6, 2.4, -6), v3(26, 17, 0), v3(-5, 1.8, -4.5), v3(5, 2.6, 0), fast ? 1.5 : 13, 44);
-    St.rowanDown = setInterval(() => { rw.walkSpeed = (rw.pos.x > 12 ? 3.4 : 1.35) * (fast ? 6 : 1); }, 50);
-    const down = new Promise(res => { const t0 = performance.now(); const chk = setInterval(() => { if (!rw.walkTo || performance.now() - t0 > (fast ? 6000 : 30000)) { clearInterval(chk); rw.walkTo = null; res(); } }, 50); });   // never wait forever: if something stands in his way, he is simply there
-    await lines([['narr', 'Someone is coming down it. A long way up at first, small against the light, and then not small at all.']]);
-    await down; clearInterval(St.rowanDown); rw.pos.x = footX; rw.fixed = true; rw.yaw = -Math.PI / 2; rw.home = rw.yaw;   // he stands on the bottom step, a little above them all
+    // Rowan comes down it. Filmed, not waited for: a long way off; his boots on the stone; the faces looking up; close, as he
+    // passes; the village as he sees it, over his shoulder; and from beside her as he steps off the last of it. Between one
+    // shot and the next he is simply further down
+    const fast = S.test && S.test.fast, footX = 2.2 + 1 * SRUN, rw = a.addNpc('rowan', 'rowan', footX, 0, -Math.PI / 2, { fixed: true }), Q = rw.stair = { x0: 2.2, z: 0, run: SRUN, rise: SR, top: 0.32, n: SN, u: 66, to: 1, sp: 2, v: 2, k: 1 }; rw.fig.st.ikK = 1;
+    const onto = (u, sp) => { Q.u = u; Q.to = 1; Q.sp = Q.v = sp; Q.k = 1; rw.fig.st.feet = null; rw.fig.st.prev = null; a.stairStep(rw, 0); rw.fig.group.position.copy(rw.pos); }, beat = async (n, line) => { const t0 = performance.now(); if (line) await lines(line, true); const left = n - (performance.now() - t0) / 1000; if (left > 0) await wait(fast ? 0.05 : left); };
+    // a shot that goes with him: from (dx, dy, dz) off him to (dx2, ...), looking at him y up, all of it smooth whatever his step does
+    const withHim = (p0, p1, y0, y1, dur, fov, ahead) => { let sx = null, sy = null; const g = () => { const x = Q.x0 + Q.u * SRUN, y = Q.top + Q.u * SR; sx = sx == null ? x : x; sy = sy == null ? y : y; return [sx, sy]; }, put = (t, q) => { const k = S.smooth(S.clamp(t / dur, 0, 1)), [x, y] = g(); q.pos.set(x + S.lerp(p0[0], p1[0], k), y + S.lerp(p0[1], p1[1], k), S.lerp(p0[2], p1[2], k)); q.look.set(x + (ahead || 0), y + S.lerp(y0, y1, k), 0); }; S.cam.cine(v3(0, 0, 0), v3(1, 0, 0), fov, put); put(0, S.cam.shot); };
+    Q.onStep = (u, at) => { { const was = S.audio.surface; S.audio.surface = 'glass'; S.audio.sfx('step'); S.audio.surface = was; } if (St.boots) { S.fx.shockwave(v3(at.x, at.y + 0.03, at.z), '#fff0c8', 0.75, 0.5, true); S.fx.burst(v3(at.x, at.y + 0.05, at.z), ['#ffffff', '#fff0c8'], 4, 0.5, 0.05, { life: 0.7, grav: -0.3, drag: 2 }); } };
+    const all = a.npcs.filter(n => !n.hidden && n !== rw); for (const n of all) { n.fixed = true; n.yaw = Math.atan2(4 - n.pos.x, -n.pos.z); } const up = setInterval(() => { for (const n of all) n.fig.anim.lookAt = rw.pos; }, 60);
+    // far: over the heads in the square, he is a spark at the top of the light
+    const glare = k => { beam.material.opacity = 0.22 * k; };   /* (the shaft of light is for the long shots: close to, it only gets in his way) */
+    glare(0.3); { onto(50, 2.1); const P = u => v3(2.2 + u * SRUN, 1.1 + u * SR, 0); S.cam.move(v3(-0.6, 1.2, 4.2), P(48.5), v3(0.2, 1.3, 3.9), P(41), 5.5, 17); }
+    await beat(3.2, [['narr', 'Someone is coming down it. A long way up at first, small against the light, and then not small at all.']]);
+    // close: his boots, and what the stone does under them
+    glare(0.12); onto(34, 1.7); St.boots = true; withHim([-1.75, 0.55, 2.15], [-1.35, 0.4, 1.8], -0.12, -0.12, 5, 30, -0.25);
+    await beat(2.6, [['narr', 'He does not hurry. Each step rings under him as he takes it, very quietly, like the rim of a glass.']]); St.boots = false;
+    // the faces, by candlelight, all turned the same way
+    { const n = a.npcs.find(q => q.id === 'lissa'), ns = a.npcs.find(q => q.id === 'nessa'); onto(27, 1.6); const m = v3((n.pos.x + ns.pos.x) / 2, 1.28, (n.pos.z + ns.pos.z) / 2), d = v3(4 - m.x, 0, -m.z).normalize(), s2 = v3(d.z, 0, -d.x); S.cam.move(m.clone().addScaledVector(d, 2.5).addScaledVector(s2, 0.9).setY(1.12), m, m.clone().addScaledVector(d, 2.2).addScaledVector(s2, 0.45).setY(1.16), m, 6, 34); }
+    await beat(2.4, [['narr', 'Nobody in the square moves. Lissa has got hold of Nessa\'s sleeve.']]);
+    // close, from under him, the crown of him against the sky, the cloak coming down the stair behind
+    glare(0.2); onto(19, 1.5); withHim([-3.4, -0.35, 1.9], [-2.5, 0.75, 1.35], 1.35, 1.62, 5.5, 32, 0);
+    await beat(3, [['narr', 'Tall and golden, crowned with morning, and the snow melts on every step he takes.']]);
+    // what he sees: seven roofs, a few candles, a girl
+    onto(12, 1.4); withHim([2.1, 2.35, 0.95], [1.75, 2.25, 0.8], 0.5, 0.35, 3.2, 44, -4.5); glare(0.1); await beat(2.4);
+    // low, by the well, as he comes off the last of it and stops, a little above them all
+    glare(0.35); onto(5.2, 1.35); { const q = p.pos; p.yaw = Math.atan2(footX - q.x, -q.z); } S.cam.move(v3(0.1, 0.62, 4.3), v3(3.3, 1.75, 0), v3(0.75, 0.95, 3.1), v3(2.75, 1.95, 0), 4.5, 38);
+    { const t0 = performance.now(); while (!Q.done && performance.now() - t0 < (fast ? 400 : 6000)) await wait(0.05); if (!fast) await wait(0.7); }   // never wait for ever: he is simply there
+    glare(1); clearInterval(up); for (const n of all) { n.fig.anim.lookAt = null; n.fixed = false; } rw.stair = null; rw.fig.anim.stairs = null; rw.pos.set(footX, S.world.height(footX, 0), 0); rw.fixed = true; rw.yaw = rw.home = -Math.PI / 2;   // he stands on the bottom step, a little above them all
     // each speaker in turn, in front of them: him from low down, off the side of the well; the merchant; then her
     const who = id => a.npcs.find(n => n.id === id), onRowan = (d, up) => faceShot(rw, d || 2.1, 1.35 * (d || 2.1) / 2.1, 34, up == null ? 0.55 : up);
-    S.cam.move(v3(0.6, 0.75, 3.9), v3(2.7, 1.5, 0), v3(0.7, 1.1, 3.2), v3(2.7, 2.1, 0), 5, 42);
-    await lines([['narr', 'Tall and golden, crowned with morning, and the snow melts on every step he takes.']]);
     onRowan(); await lines([['rowan', 'A star of the Dawn House was struck down in your wood before it was ever named. Until that is paid for, no one Below this Horizon has a name.']]);
     { const cv = who('corvin'); cv.fixed = true; cv.yaw = Math.atan2(rw.pos.x - cv.pos.x, rw.pos.z - cv.pos.z); cv.saysTo = rw.pos; faceShot(cv, 1.7, 0.6, 34, 0.25); }
     await lines([['corvin', 'Wren Hale. It\'s her, my lord, I can say it, it\'s the only one I can say! She sold me its heart. I didn\'t know what it was, I swear it on my scales.']]);
@@ -475,10 +492,11 @@
       if (rw) { rw.fixed = true; rw.walkTo = { x: 2.7, z: -sd * 0.62 }; rw.walkSpeed = 1.2; }
       S.ui.cine(false); S.ui.cine(true); S.cam.move(v3(-3.5, 2.2, -6.5), v3(2.5, 1.4, 0), v3(1, 3.6, -8.5), v3(8, 4.2, 0), fast ? 1 : 9, 44);
       if (p.pos.x < 1.1) await goTo(Math.min(p.pos.x, 1.1), sd * 2.4, 0.4); await goTo(1.1, sd * 2.4, 0.4); await goTo(2.1, sd * 0.62, 0.35);
-      if (rw) { rw.walkTo = { x: 2.2 + 30 * SRUN0, z: -sd * 0.62 }; rw.walkSpeed = 1.15 * (fast ? 4 : 1); }
-      p.auto = { x: 2.2 + 30 * SRUN0, z: sd * 0.62 }; p.autoSpeed = 0.33;
-      await wait(fast ? 3 : 6.5);
-      await S.ui.fade(true); p.auto = null; S.world.stair = null;
+      const climb = (n, z, u, sp) => { n.walkTo = null; n.stair = { x0: 2.2, z, run: SRUN0, rise: 0.36, top: 0.32, n: 88, u, to: 60, sp, v: 0.4 }; n.fig.st.feet = null; }; if (rw) climb(rw, -sd * 0.62, 1, 1.5); climb(p, sd * 0.62, 0, 1.42);
+      if (!fast) { await wait(2.4);   // from above, the two of them coming up and the square falling away behind; then from below, small, going up into the light
+        S.cam.cine(v3(9, 6, 2), v3(5, 3, 0), 40, (t, s) => { const x = p.pos.x, y = p.pos.y, k = S.smooth(Math.min(1, t / 4)); s.pos.set(x + 2.3 + k * 0.5, y + 2.3 + k * 0.4, 3.9 - k * 0.3); s.look.set(x - 0.5, y + 0.85, -0.2); }); await wait(3.2);
+        S.cam.move(v3(-0.4, 0.8, 4.4), v3(8.5, 5.6, 0), v3(-0.9, 0.7, 4.9), v3(14, 10, 0), 5, 42); await wait(2.6); } else await wait(0.6);
+      await S.ui.fade(true); p.stair = null; if (rw) rw.stair = null; p.auto = null; S.world.stair = null;
       await S.ui.page('ABOVE THE HORIZON', null, 'The Stair goes up through the cloud for a long time. Her legs give out twice. Rowan waits both times and does not offer his hand. At the top, it is morning, and it stays morning.');
       await dawnArrive();
     });

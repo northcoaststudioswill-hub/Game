@@ -28,6 +28,7 @@
 
   A.updatePlayer = function (dt) {
     const p = A.player, I = S.input, T = S.T; if (!p) return;
+    if (p.stair) { A.stairStep(p, dt); p.vx = p.vz = 0; p.speed = p.moving; const g = p.fig.group, a = p.fig.anim; g.position.copy(p.pos); g.rotation.y = p.yaw; a.speed = p.moving; a.mode = 'idle'; a.armed = false; p.fig.update(dt); return; } if (p.fig.anim.stairs) p.fig.anim.stairs = null;   // up or down a stair, in a scene
     if (p.flying) { if (S.flight.tick) S.flight.tick(dt); return; }   // in the air between the Dawnhold and Starhaven: the flight moves her
     if (S.dev && S.dev.on && S.dev.fly) { S.dev.flyStep(p, dt); return; }   // the dev menu's fly: no walls, no gravity
     p.t += dt; if (p.inv > 0) p.inv -= dt; if (p.counter > 0) { p.counter -= dt; if (Math.random() < 0.5) S.fx.mote(v3(p.pos.x + (Math.random() - 0.5) * 0.5, p.pos.y + 0.3 + Math.random() * 1.2, p.pos.z + (Math.random() - 0.5) * 0.5), '#3ab8ff', 0.16, 0.35); }
@@ -615,6 +616,16 @@
     n.col = S.world.circle(x, z, 0.42, 2); n.col.noCam = true; A.npcs.push(n); return n;
   };
   // is someone in the picture, or close to its edge? (behind the camera they still breathe, but only now and then)
+  // On a stair somebody is walked by the step, not by the metre: one foot to a tread, the body gliding down (or up) the slope of
+  // it and giving a little at each step. (By the metre he fell a whole step in a tenth of a second, over and over, and his feet
+  // came down wherever they liked.) n.stair: { x0, z, run, rise, top: the height of the lowest tread, n: how many, u: which tread
+  // he is at, to: where he is going, sp: steps a second }. Facing and direction follow from u and to
+  A.stairStep = function (n, dt) {
+    const q = n.stair, s = q.to < q.u ? -1 : q.to > q.u ? 1 : (q.s || -1), left = Math.abs(q.to - q.u); q.s = s; q.v = S.damp(q.v || 0, left < 0.004 ? 0 : q.sp * Math.min(1, 0.25 + left / 1.5), 5, dt); const go = Math.min(left, q.v * dt); q.u += go * s; if (left < 0.004) q.u = q.to;
+    const w = q.u * s, bump = 0.5 - 0.5 * Math.cos(w * Math.PI * 2), moving = left > 0.004 ? 1 : 0; q.k = S.damp(q.k || 0, moving, 6, dt);
+    n.pos.set(q.x0 + q.u * q.run, q.top + S.clamp(q.u, 0, q.n - 1) * q.rise - bump * q.rise * 0.36 * q.k, q.z); n.yaw = S.dampAng(n.yaw, s < 0 ? -Math.PI / 2 : Math.PI / 2, 8, dt);
+    n.fig.anim.stairs = q; q.w = w; n.moving = q.v * q.run * (moving ? 1 : 0); q.done = !moving; return q;
+  };
   const _f = v3(0, 0, 0); let viewCos = -1;
   const inView = (n, d) => ((n.pos.x - S.gfx.camera.position.x) * _f.x + (n.pos.y + 0.9 - S.gfx.camera.position.y) * _f.y + (n.pos.z - S.gfx.camera.position.z) * _f.z) / d > viewCos;
   A.updateNpcs = function (dt) {
@@ -625,13 +636,14 @@
       if (n.patrol && !n.walkTo && !n.talking && !S.story.busy && S.story.patrolOK && S.story.patrolOK()) { n.wait = (n.wait || 0) - dt; if (n.wait <= 0) { n.pi = ((n.pi || 0) + 1) % n.patrol.length; n.walkTo = { x: n.patrol[n.pi][0], z: n.patrol[n.pi][1] }; n.walkSpeed = 1.3; n.wait = 2.5 + Math.random() * 2; } }
       if (n.throwAt && !n.talking && !S.story.busy) { n.tt = (n.tt || 0) + dt; const k = (n.fig.st.t % 3.2) / 3.2; if (k > 0.88 && !n.thrown) { n.thrown = true; A.snowball(n); } if (k < 0.5) n.thrown = false; }
       if (n.follow && p && !n.hidden) { const fd = Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z); if (fd > 30) { const sx = p.pos.x + Math.cos(p.yaw) * 1.6 - Math.sin(p.yaw) * 0.6, sz = p.pos.z - Math.sin(p.yaw) * 1.6 - Math.cos(p.yaw) * 0.6; n.pos.set(sx, S.world.height(sx, sz), sz); n.walkTo = null; }   /* to her side, never between her and the camera */ else if (fd > 2.8 && !n.walkTo) { n.walkTo = { x: p.pos.x - Math.sin(p.yaw) * 1.0 + Math.cos(p.yaw) * 1.4, z: p.pos.z - Math.cos(p.yaw) * 1.0 - Math.sin(p.yaw) * 1.4 };   /* behind her shoulder, out of the camera's line */ n.walkSpeed = fd > 6 ? 5 : 3.2; } }   // a companion keeps close behind her
-      if (n.walkTo) { const dx = n.walkTo.x - n.pos.x, dz = n.walkTo.z - n.pos.z, d = Math.hypot(dx, dz); if (d < 0.25) n.walkTo = null; else { const want = Math.atan2(dx, dz), turn = Math.abs(S.angDiff(n.yaw, want)); n.yaw = S.dampAng(n.yaw, want, 6, dt);
+      if (n.stair) A.stairStep(n, dt); else if (n.fig.anim.stairs) n.fig.anim.stairs = null;
+      if (n.stair) { n.walkTo = null; } else if (n.walkTo) { const dx = n.walkTo.x - n.pos.x, dz = n.walkTo.z - n.pos.z, d = Math.hypot(dx, dz); if (d < 0.25) n.walkTo = null; else { const want = Math.atan2(dx, dz), turn = Math.abs(S.angDiff(n.yaw, want)); n.yaw = S.dampAng(n.yaw, want, 6, dt);
         const sp = (n.walkSpeed || 1.6) * Math.min(1, d / 0.9) * S.clamp(1.4 - turn, 0.15, 1); n.curSp = S.damp(n.curSp || 0, sp, 5, dt); n.pos.x += Math.sin(n.yaw) * n.curSp * dt; n.pos.z += Math.cos(n.yaw) * n.curSp * dt; n.moving = n.curSp; } }   /* ease in, turn first, slow on arrival: no sliding */
       else { n.curSp = S.damp(n.curSp || 0, 0, 8, dt); n.moving = n.curSp > 0.15 ? n.curSp : 0; }
       const d = p ? Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : 99;
       if (n._to && !n.moving) { if (!n.fixed && !n.away) n.yaw = S.dampAng(n.yaw, Math.atan2(n._to.pos.x - n.pos.x, n._to.pos.z - n.pos.z), 3, dt); }   // in a talk, to whoever it is with
-      else if (!n.moving && !n.fixed) n.yaw = S.dampAng(n.yaw, d < 6 ? Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : n.home, 3, dt);   // they turn to look at her when she comes near
-      n.pos.y = n.yFix != null ? n.yFix : S.world.height(n.pos.x, n.pos.z); n.col.x = n.pos.x; n.col.z = n.pos.z;
+      else if (!n.moving && !n.fixed && !n.stair) n.yaw = S.dampAng(n.yaw, d < 6 ? Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z) : n.home, 3, dt);   // they turn to look at her when she comes near
+      if (!n.stair) n.pos.y = n.yFix != null ? n.yFix : S.world.height(n.pos.x, n.pos.z); n.col.x = n.pos.x; n.col.z = n.pos.z;
       n.fig.group.position.copy(n.pos); n.fig.group.rotation.y = n.yaw;
       const a = n.fig.anim; a.speed = n.moving || 0; a.mode = n.talking ? 'talk' : (n.pose || 'idle'); a.speaking = n.talking;
       // far off she cannot see a finger move: people are posed every other frame past 30 m, every fifth past 70, and not
