@@ -24,7 +24,7 @@ const armed = (b) => (['rifle', 'pipegun'].find((g) => b.inv[g] > 0 && ((b.inv[G
 
 function make(c, i, plot, saved) {
   const b = makeActor({ id: 'bot' + plot.n, kind: 'bot', team: 'bot' + plot.n, name: c.name, look: c.look, cast: c, x: plot.x + 4, z: plot.z + 4, yaw: rnd(-3, 3), inv: { rock: 1 }, hot: ['rock'], mag: {}, weapon: 'rock', hp: 100, maxHp: 100, stam: 100, maxStam: 100, food: 80, cold: 0,
-    plot: plot.n, home: { x: plot.x, z: plot.z }, bed: { x: plot.x, z: plot.z }, r: .42, poiseMax: 42, stagTime: 1, state: 'calm', cool: 0, dir: 1, seed: Math.random(), skill: c.skill, bold: c.bold, K, grudge: {}, turn: i % 4, big: i % 3 === 2, job: null, think: rnd(0, 1), look0: rnd(0, .4), nextRaid: G.t + rnd(300, 600) / (.4 + c.raid), ...saved });
+    plot: plot.n, home: { x: plot.x, z: plot.z }, bed: { x: plot.x, z: plot.z }, r: .42, poiseMax: 42, stagTime: 1, state: 'calm', cool: 0, dir: 1, seed: Math.random(), skill: c.skill, bold: c.bold, K, grudge: {}, turn: i % 4, bigHut: i % 3 === 2, job: null, think: rnd(0, 1), look0: rnd(0, .4), nextRaid: G.t + rnd(300, 600) / (.4 + c.raid), ...saved });
   b.swing = () => survivorSwing(b); b.react0 = (dt, d, p) => survivorReact(b, dt, d, p); b.onDry = () => hold(b, best(b)); b.onDoor = (id) => door(b, id);
   b.aggro = (by) => { if (!by || by === b || !by.id) return; b.grudge[by.id] = G.t; b.alarm = G.t; if (b.state === 'flee' && b.foe === by) return; meet(b, by, true); };
   b.onDeath = (by) => { b.job = null; b.foe = null; b.state = 'calm'; b.back = G.t + rnd(35, 60); act.die(b, by); };
@@ -130,7 +130,7 @@ function keepHouse(b, c) {
   const mine = act.piecesNear(b.home.x, b.home.z, 9).filter((p) => p.plot === b.plot);
   if (!mine.some((p) => p.k === 'bench') && b.inv.scrap >= 15 && b.inv.wood >= 50) for (const [x, z] of [[3, 0], [-3, 0], [0, 3.5], [0, -3.5], [3.5, 3], [-3.5, 3], [3.5, -3], [-3.5, -3], [0, -6.5], [5, 0], [-5, 0]]) if (typeof act.place(b, 'bench', b.home.x + x, b.home.z + z, 0) !== 'string') break;
   for (const [i, want, trait] of WISH) { if (trait === 'rifle' ? !b.inv.rifle : trait && b.cast[trait] < .3) continue; if (i === 'shell' && !b.inv.pipegun) continue; let g = 0; while ((b.inv[i] || 0) < want && g++ < 4 && act.canCraft(b, i) === true && typeof act.craft(b, i) !== 'string') n++; }
-  const plan = act.blueprint?.(b.home.x, b.home.z, b.jobs > 5 || b.big ? 2 : 1, b.turn) || []; for (let i = 0; i < 3; i++) { const s = act.nextStep?.(plan); if (!s || typeof act.place(b, s.k, s.x, s.z, s.r) === 'string') break; }
+  const plan = act.blueprint?.(b.home.x, b.home.z, b.jobs > 5 || b.bigHut ? 2 : 1, b.turn) || []; for (let i = 0; i < 3; i++) { const s = act.nextStep?.(plan); if (!s || typeof act.place(b, s.k, s.x, s.z, s.r) === 'string') break; }
   const hurt = mine.find((p) => p.hp < p.maxHp * .7); if (hurt) act.repair(b, hurt);
   if (mine.some((p) => p.k === 'bench')) for (let i = 0; i < 2; i++) { const up = mine.filter((p) => act.canUpgrade?.(b, p) === true).sort((p, q) => (p.tier || 0) * 9 + { door: 0, doorway: 1, wall: 2 }[p.k] - (q.tier || 0) * 9 - { door: 0, doorway: 1, wall: 2 }[q.k] || 0)[0]; if (!up || typeof act.upgrade(b, up) === 'string') break; }
   const q = claim(b); if (q) for (const i of ['wood', 'alloy']) if ((q.inv[i] || 0) < 60 && b.inv[i] > 20) act.store(b, q, i, Math.floor(b.inv[i] * .3)); const box = crate(b); if (box) for (const i of Object.keys(b.inv)) { if (!KIT.has(i) && i !== 'meat' && i !== 'ration') act.store(b, box, i); else if (TWICE.has(i) && b.inv[i] > 1) act.store(b, box, i, b.inv[i] - 1); }
@@ -168,7 +168,7 @@ function tick(b, dt) {
   }
   if (b.act && !b.act.loose) return stepAct(b, dt); if (b.act) stepAct(b, dt);
   if (b.state === 'flee') {
-    const o = b.foe; b.fleeT -= dt; b.hurry = b.stam > 5 && !b.blown; b.stam = Math.max(0, b.stam - (b.hurry ? 56 : 0) * dt); if (b.stam <= 5) b.blown = true;   // two or three seconds of sprint, then you can catch them if (!o || b.fleeT <= 0 || dist(b, o) > 32) { b.state = 'calm'; b.foe = null; b.think = 0; if (b.inv.bandage > 0 && b.hp < 70) bandage(b); return; }
+    const o = b.foe; b.fleeT -= dt; b.hurry = b.stam > 5 && !b.blown && b.hp >= 35; b.stam = Math.max(0, b.stam - (b.hurry ? 56 : 0) * dt); if (b.stam <= 5 || b.hp < 35) b.blown = true;   // two or three seconds of sprint, then you can catch them if (!o || b.fleeT <= 0 || dist(b, o) > 32) { b.state = 'calm'; b.foe = null; b.think = 0; if (b.inv.bandage > 0 && b.hp < 70) bandage(b); return; }
     const a = yawTo(o, b), away = dist(b, b.home) > 14 && Math.abs(angDiff(a, yawTo(b, b.home))) < 1.6 ? b.home : { x: clamp(b.x + Math.sin(a) * 14, -192, 192), z: clamp(b.z + Math.cos(a) * 14, -192, 192) }; go(b, away.x, away.z, dt); return;
   }
   if (!b.job) { if ((b.think -= dt) <= 0) { b.job = { t: G.t, ...decide(b) }; b.job.t = G.t; b.think = rnd(.3, 1.1); } else idle(b, dt); return; }

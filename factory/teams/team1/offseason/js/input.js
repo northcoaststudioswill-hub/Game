@@ -18,6 +18,10 @@ export const clearInput = () => { for (const k in pressed) pressed[k] = 0; };
 const KEY = { Space: 'dodge', KeyJ: 'light', KeyK: 'heavy', KeyQ: 'lock', KeyE: 'use', KeyR: 'heal', KeyB: 'build', KeyX: 'swap', KeyT: 'turn', Escape: 'menu' };   // Tab, I and 1-6 belong to hud.js
 const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }, look = { id: null, x: 0, y: 0 };
 
+let canvasRef = null, canLock = false, byClick = false, refused = 0, wasMode = 'title', modeAt = 0;
+/** Ask for the mouse. Refusals are normal (sandbox, or just after Esc): the next click asks again and does nothing else. */
+export function grabMouse() { if (G.touch || input.device !== 'keys' || !canvasRef || document.pointerLockElement === canvasRef) return; try { canvasRef.requestPointerLock()?.catch?.(() => {}); } catch { /* sandboxed */ } }
+
 export function initInput(canvas) {
   addEventListener('keydown', (e) => {
     if (G.mode === 'title') return;
@@ -39,19 +43,19 @@ export function initInput(canvas) {
     if (G.mode === 'play' && document.pointerLockElement !== canvas) Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY });   // no lock: dragging still looks around
   });
   // Esc frees the mouse before the page hears the key, so losing the lock in play IS the pause key.
-  let canLock = false, had = false;
+  let had = false; canvasRef = canvas;
   document.addEventListener('pointerlockchange', () => {
-    const now = document.pointerLockElement === canvas; if (now) canLock = true;
-    if (had && !now) { input.hold.light = input.aim = false; if (G.mode === 'play' && !document.hidden && input.device === 'keys') press('menu'); } had = now;
+    const now = document.pointerLockElement === canvas; if (now) { canLock = true; refused = 0; }
+    if (had && !now) { input.hold.light = input.aim = false; if (G.mode === 'play' && !document.hidden && input.device === 'keys' && clock - modeAt > 250) press('menu'); } had = now;
   });
-  document.addEventListener('pointerlockerror', () => { if (!had) canLock = false; });
+  document.addEventListener('pointerlockerror', () => { if (byClick && ++refused > 1) canLock = false; byClick = false; });   // two clicks refused in a row: drag to look instead
   // Mouse buttons come from mouse events: a second button held with the first sends no pointerdown, and aim plus fire is exactly that.
   let touched = -1e4; canvas.addEventListener('touchstart', () => { touched = performance.now(); }, { passive: true });
   canvas.addEventListener('mousedown', (e) => {
     if (performance.now() - touched < 900) return;                              // the browser's echo of a tap
     input.device = 'keys'; if (G.mode !== 'play') return;
     if (document.pointerLockElement !== canvas) {
-      try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* sandboxed */ }
+      byClick = true; grabMouse();
       if (canLock) return;                                                       // coming back from a menu: this click only takes the mouse
     }
     if (e.button === 2) { input.aim = true; if (!isGun(G.player?.weapon)) press('heavy'); } else if (e.button === 1) { e.preventDefault(); press('lock'); }
@@ -78,6 +82,7 @@ export function initInput(canvas) {
 export function setTouch() { G.touch = true; input.device = 'touch'; document.body.classList.add('touch'); }
 
 export function updateInput(dt = 0.016) {
+  if (G.mode !== wasMode) { if (G.mode === 'play') { byClick = false; grabMouse(); } wasMode = G.mode; modeAt = clock; }   // every menu closes through here
   clock += Math.min(dt, 0.05) * 1000;
   let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);

@@ -211,7 +211,7 @@ function stepFocus() {                                                 // which 
   const p = G.player; let n = null; focus.on = false;
   if (p && !p.dead && !p.target && !isGun(p.weapon) && !G.building) { const r = aimRay(), y = Math.atan2(r.dx, r.dz); let bs = 9; for (const q of act.nodesNear(p.x, p.z, 4.5)) { if (q.hp <= 0) continue; const d = dist(p, q) - q.r, turn = Math.abs(angDiff(y, yawTo(p, q))), s = d + turn * 1.2; if (turn > (d < .5 ? 1.5 : .9)) continue; if (d < 2.6 && s < bs) { bs = s; n = q; } } }
   if (n !== focus.node) { focus.node = n; focus.streak = 0; }
-  if (n) { if (!n.sweet || Math.abs(angDiff(yawTo(n, p), n.sweet.a)) > 1.1) seam(n, p); focus.on = onSeam(n); focus.near = dist(p, n) - n.r < 1.9; fx.seam?.(n, focus.on, focus.near); }
+  if (n) { if (!n.sweet || Math.abs(angDiff(yawTo(n, p), n.sweet.a)) > 1.1) seam(n, p); focus.near = dist(p, n) - n.r < 1.9; focus.on = focus.near && onSeam(n); if (focus.near) fx.seam?.(n, focus.on, true); }   // drawn only where a swing is certain to land (test/holm.test.mjs)
 }
 
 export function init() {                                               // a breaching charge hurts whoever stands by it, its owner too

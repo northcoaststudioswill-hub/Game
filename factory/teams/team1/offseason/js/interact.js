@@ -1,4 +1,4 @@
-// The use key: one thing at a time, the nearest one in front of you. Owner: marchetti.
+// The use key: one thing at a time, the nearest one in front of you or in the middle of the picture. Owner: marchetti.
 import { G, W, dist, angDiff, yawTo } from './state.js';
 import { consume } from './input.js';
 import * as base from './base.js';
@@ -9,7 +9,7 @@ import { rest } from './survive.js';
 const left = (q) => { const h = base.hoursLeft?.(q.plot ?? q); return !Number.isFinite(h) ? 'keeps the place standing' : h <= 0 ? 'empty: the place is rotting' : `upkeep for ${h < 1 ? 'under an hour' : h < 48 ? Math.round(h) + ' hours' : Math.round(h / 24) + ' days'}`; };
 const say = (r) => { if (typeof r === 'string') hud.toast?.(r); return r; };
 function find(p) {
-  let best = null, bs = 3.4; const look = (o, act, text, bias = 0) => { const d = dist(p, o) + Math.abs(angDiff(p.yaw, yawTo(p, o))) * 0.5 + bias; if (dist(p, o) < 3 && d < bs) { bs = d; best = { act, text, o }; } };
+  let best = null, bs = 3.4; const look = (o, act, text, bias = 0) => { const y = yawTo(p, o), d = dist(p, o) + Math.min(Math.abs(angDiff(p.yaw, y)), Math.abs(angDiff(G.camYaw ?? p.yaw, y))) * 0.5 + bias; if (dist(p, o) < 3 && d < bs) { bs = d; best = { act, text, o }; } };
   for (const b of base.boxesNear(p.x, p.z, 3)) {
     const mine = b.plot === p.plot, bare = !Object.keys(b.inv || {}).length; if (bare && !mine) continue;                  // nothing in it, nothing to say
     look(b, () => bag.openBag(b), b.k === 'pack' ? `Search ${b.owner === p.id ? 'your pack' : b.name || 'the pack'}` : b.k === 'claim' ? (mine ? `Claim box, ${left(b)}` : `Open plot ${b.plot}'s claim box`) : b.k === 'hold' ? 'Open the hold crate' : b.plot && !mine ? `Open plot ${b.plot}'s crate` : 'Open the crate', -0.3);

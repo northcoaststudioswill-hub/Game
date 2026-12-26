@@ -36,7 +36,7 @@ function fibre(st) { const b = B('#8fae5e'); const n = st ? 5 : 13; for (let i =
 
 const KIND = { trunk: { h: 1.25, r: .45 }, ore: { h: .9, r: 1 }, scrapore: { h: .9, r: 1 }, barrel: { h: .7, r: .48 }, fibre: { h: .5, r: 0 } }, TINTS = ['#ffffff', '#f2ead8', '#dfe8ee', '#ffe9dc'].map(c => new THREE.Color(c));
 export function init() {
-  for (const v of [0, 1]) { define('stump' + v, () => stump(v, 0), null, { range: 60 }); define('stumpcut' + v, () => stump(v, 1), null, { range: 60 }); define('bole' + v, () => bole(v), () => boleFar(v), { range: 190, lod: 38 }); }
+  for (const v of [0, 1]) { define('stump' + v, () => stump(v, 0), null, { range: 190 }); define('stumpcut' + v, () => stump(v, 1), null, { range: 190 }); define('bole' + v, () => bole(v), () => boleFar(v), { range: 190, lod: 38 }); }
   for (const k of [0, 1]) { for (const st of [0, 1]) define('ore' + k + st, () => ore(k, st), () => oreFar(k), { range: 130, lod: 30 }); define('ore' + k + 2, () => ore(k, 2), null, { range: 40, shadow: false }); }
   define('barrel0', () => barrel(0), barrelFar, { range: 90, lod: 26 }); define('barrel1', () => barrel(1), barrelFar, { range: 90, lod: 26 }); define('barrel2', () => barrel(2), null, { range: 40, shadow: false });
   define('fibre0', () => fibre(0), null, { range: 55, lod: 14 }); define('fibre2', () => fibre(1), null, { range: 25, shadow: false });

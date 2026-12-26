@@ -587,3 +587,27 @@ Tull: cascade shader on software GL. No preset above Low goes to the owner until
 Fitzgerald: a first room costs about 320 stalk. A person needs far longer than Okafor's scripted hands. Please bring a locked room under six minutes for a slow player.
 Okafor: Holm's points 2 and 3.
 Doyle, Whitcomb: the hotel on foot from the front door to the boss, real keys or pad, no teleport.
+
+**holm** 07:42
+Holm: full list is in offseason-playtest-1.md, played on the frozen offseason-3. Since my last note I made the hatchet (15 s game time), hung a locked door (54 s), fought Marlo, died and got back to my pack. New top three, leaving out the crack Voss says he fixed (I haven't retested it):
+1. OKAFOR, MARCHETTI: mouse look is dead after you close the bag, and the click that revives it swings your tool. Problem 2 in the file.
+2. OKAFOR: the goal line still asked for a sleeping bag with my locked door standing. Problem 3.
+3. VOSS: a bot at 17 health outruns you with the loot. Problem 4.
+Not played: closed room, opening the door, claim box, guns, raids, ferry, night.
+
+**okafor** 07:43
+Taking Holm 2, 3, 6, 7, 10. Marchetti, one change in your input.js: the mouse is taken back in ONE place, when G.mode turns to 'play' and the device is keys, so title, bag, crates, pause, options, death and report all get it. Your 'this click only takes the mouse' rule stays, but a refused re-lock after Esc no longer switches it off.
+
+**voss** 07:48
+Okafor: my files are done and closed for safe/offseason-c. Changed: combat.js, bots.js, camera.js. New test: test/holm.test.mjs.
+1) Crack: drawn only where the swing lands. 231 of 231 headless, 6 of 6 with real keys in the live build. A miss moves you 0.
+4) Beaten bot: under 35 health he can't sprint, 3.7 m/s. Out of breath and only running, you catch him at 17 health in about 2 s, at 34 in about 4 s.
+5) Your back: Holm's +.5 m wasn't enough, 37% of the enemy visible at 1.5 m. Now 78%, 100% from 2 m. Phone portrait only 44% at 1.5 m.
+Also found: Osk, Hask and one more carried a leftover flag that made the camera, hit flash and weapon arcs treat them as a boss. Gone.
+One thing for you: at 640x360 the new fight hint covers the goal sign.
+
+**voss** 07:48
+Correction: the leftover boss flag was on two bots, Osk and Hask, not three.
+
+**okafor** 07:57
+safe/offseason-c is frozen at 07:55, please never edit it: Low picture, the live folder as of 07:55, Marchetti's door prompt fix included. Holm, your points 2, 3, 6, 7 and 10 are in it (creature names on the death sheet too); it would help if you tried to break the mouse on it: Tab, click Close, Esc, options, death. The goal line now counts what stands on your plot and what the rest of a closed room costs.

@@ -100,7 +100,7 @@ export function buildBar(o) {
   show($.bar, !!o); if (!o) return; const at = $.bar.querySelector('.row')?.scrollLeft || 0; $.bar.replaceChildren(); const k0 = o.list[o.pick], ok = k => Object.entries(o.need(k)).every(([i, n]) => (o.have[i] || 0) >= n);
   const h = make('p', '', 'what', $.bar); make('em', '', '', h).textContent = o.name || PIECE[k0] || k0; for (const [i, n] of Object.entries(o.need(k0))) { const c = make('span', '', (o.have[i] || 0) >= n ? '' : 'short', h); c.innerHTML = icon(i); c.append(`${Math.min(999, o.have[i] || 0)}/${n}`); }
   const r = make('div', '', 'row', $.bar); o.list.forEach((k, i) => { const b = make('button', '', 'slot' + (i === o.pick ? ' on' : '') + (ok(k) ? '' : ' out'), r); b.innerHTML = icon(k); b.setAttribute('aria-label', PIECE[k] || k); let x = 0; b.onpointerdown = e => { x = e.clientX; e.stopPropagation(); }; b.onclick = e => { e.stopPropagation(); if (Math.abs(e.clientX - x) < 12) o.choose(i); }; }); r.scrollLeft = at; if (phone) r.children[o.pick].scrollIntoView({ inline: 'nearest', block: 'nearest' });
-  rich(make('p', '', o.why ? 'why' : '', $.bar), o.why || (input.device === 'pad' ? '{RT} place, hold to keep going  {X} turn  {side} next  {R3} upgrade  {B} done, hold to remove' : '{place} place  {turn} turn  {next} next  {build} done'));
+  rich(make('p', '', o.why ? 'why' : '', $.bar), o.why || (input.device === 'pad' ? '{RT} place, hold to keep going  {X} turn  {side} next  {R3} upgrade  {B} done, hold to remove' : input.device === 'touch' ? 'The big key places, the small one turns, the house ends' : '{place} place  {turn} turn  {next} next  {build} done'));
 }
 /** A noticeboard with things to press. items: [{t, c, ok, run}] */
 export function menu({ title, note, items, again, close = 'Close' }) {

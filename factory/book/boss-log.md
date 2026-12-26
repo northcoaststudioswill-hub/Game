@@ -81,3 +81,7 @@
 **07:33** Art direction A, MIRROR SEASON, by Quiroga: the drained sea under a finger of water, the sun stopped above the horizon, the hotel sign reflected at your feet. Rendered in the game own engine. The best picture this factory has made. The owner chooses.
 
 **07:35** All three art directions are in: A MIRROR SEASON (Quiroga), B STORM SEASON (Achterberg), C POSTCARD (Sorensen). Another player-side hole closed as well: only bots could plant explosives. Marchetti found it by playing the raid with a pad.
+
+**07:43** Holm played the 07:15 build cold and gave it 6 out of 10, well under my 81. A Rust player would know it within a minute, but the mouse went dead after the bag, the goal line lied and beaten bots escaped with the loot.
+
+**08:00** All of those are fixed and online. I tested the build myself: mouse look returns by key and by click without a stray swing, and the controller script still passes. The art direction waits for the owner.
