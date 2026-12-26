@@ -1,0 +1,15 @@
+// Everybody one can meet (Pip). A country, a number, and always the same two people come out of it: so whoever sat at your fire can be there again at the end.
+const h = (a, b, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + 3.1) * 43758.5453; return s - Math.floor(s); }, pick = (l, x) => l[Math.floor(x * l.length) % l.length];
+const SKIN = [0xe8b48c, 0xdfa276, 0xd69a70, 0xc98a5e, 0xe2a77c, 0xb87a50], HAIR = [0x5a3219, 0x2a1a14, 0x8a5a2a, 0xd2963e, 0xa8481f, 0x3a2a22], GREY = [0xdedad0, 0xb8b0a4, 0xe9e5da], WARM = [0xc8553a, 0xe0b23c, 0xa04a6a, 0x2f8f9a, 0x6f7f4a, 0x3f6f9a, 0xd87a3a, 0x7a5a8a, 0xf0e4c8, 0xb8432c], DARK = [0x4f6480, 0x5a4636, 0x3f4a63, 0x5a4a6a, 0x4a4e44, 0x6a5646];
+const SHE = ['Marthe', 'Rosa', 'Odile', 'Lena', 'Ines', 'Greta', 'Paula', 'Alma', 'Nora', 'Silvia', 'Thea', 'Emmy'], HE = ['Anton', 'Emil', 'Bruno', 'Matteo', 'Jakob', 'Luis', 'Henri', 'Oskar', 'Pietro', 'Leo', 'Karl', 'Felix'], KID = ['Jo', 'Mila', 'Pim', 'Tilda', 'Nino', 'Ada', 'Kasper', 'Lotte', 'Remy', 'Finn', 'Zoe', 'Till'];
+const HATS = [['straw', 'scarf', null, 'scarf'], ['straw', 'beret', 'scarf', 'cap'], ['cap', 'straw', null, 'cap'], ['straw', 'cap', 'scarf', null]];
+export function castOf(n, k) {
+  const r = i => h(n + 1, k, i), she = r(1) < .52, old = r(2) < .34, girl = r(3) < .5, bare = r(4) < .6, hat = pick(HATS[n], r(5)), hs = hat === 'scarf' && !she ? 'beret' : hat, name = pick(she ? SHE : HE, r(6)), child = pick(KID, r(7));
+  const big = { skin: pick(SKIN, r(8)), top: pick(WARM, r(9)), low: pick(DARK, r(10)), shoe: 0x3a2415, hair: old ? pick(GREY, r(11)) : pick(HAIR, r(11)), hat: hs, hatC: hs === 'straw' ? pick([0xe8c766, 0xd9b45a, 0x6a7552], r(12)) : pick([0xf0d9a0, 0x9a3a28, 0x2c3f5c, 0xf6efe0], r(12)), band: pick(WARM, r(13)), bare: bare ? 1 : 0 };
+  if (she) { big.skirt = pick(DARK, r(14)); if (r(15) < .6) big.apron = 0xf6efe0; big.bun = 1; } else { if (r(14) < .5) big.beard = old ? pick(GREY, r(11)) : big.hair; if (r(15) < .5) big.braces = pick([0xd9b03a, 0xb8432c, 0x2f3a2a], r(16)); } if (big.low === big.top) big.low = DARK[0];
+  const kid = { skin: big.skin, top: pick(WARM, r(20)), low: pick(DARK, r(21)), shoe: 0x5a3a22, hair: pick(HAIR, r(22)), hat: r(23) < .3 ? 'beret' : null, hatC: pick(WARM, r(24)), bare: 1, sock: big.skin, bun: girl ? 1 : 0 }; if (girl) kid.skirt = pick(WARM, r(25)); else if (r(26) < .6) kid.braces = 0xb8432c;
+  return { kid, big, scale: [.62 + r(27) * .12, .94 + r(28) * .09 + (she ? 0 : .03)], names: [name, child], she };
+}
+// {a} the grown up, {c} the child
+export const TALES = [['apple', '{a} has an apple left.'], ['paper', '{c} has built an aeroplane, too.'], ['concertina', '{a} has brought the concertina.'], ['cap', 'Tonight {c} is the pilot.'], ['bread', '{a} has bread, and three long sticks.'], ['scarf', 'The dog has found the scarf.'], ['letter', 'A letter from {a}, for the keeper of the last light.'], ['hen', "{a}'s hen thinks the wing is hers."], ['star', 'A star falls. {c} saw it first.'], ['ball', '{c} wants to see you kick.']];
+export const lineOf = (i, names) => TALES[i][1].replace('{a}', names[0]).replace('{c}', names[1]);

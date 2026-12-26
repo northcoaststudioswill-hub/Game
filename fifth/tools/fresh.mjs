@@ -1,0 +1,5 @@
+// Which shader is compiled only in flight, and who draws it? node tools/fresh.mjs [z]  (Vera)
+import { openGame } from './lib.mjs'; import { pilots } from './fly.mjs';
+const z = +(process.argv[2] || -900), g = await openGame({ q: 'low', w: 480, h: 270, z }); await pilots(g);
+console.log(await g.eval(async z => { await PILOT.fly('good', z, .02); await G.art.compile(); const R = G.renderer, o = R.renderBufferDirect, out = []; R.renderBufferDirect = function (cam, sc, geo, mat, obj) { const n = R.info.programs.length, r = o.apply(this, arguments); if (R.info.programs.length > n) out.push(G.time.t.toFixed(0) + 's ' + (cam === G.camera ? 'picture ' : 'shadow ') + (obj.parent?.name || '') + '>' + (obj.name || obj.type) + ' ' + mat.type + ' ' + mat.name + ' ' + Object.keys(geo.attributes) + ' inst ' + !!obj.isInstancedMesh + ' colour ' + !!obj.instanceColor + ' skin ' + !!obj.isSkinnedMesh + ' transparent ' + mat.transparent + ' id ' + obj.id); return r; };
+  for (let i = 0; i < 45; i++) { G.test.run(1, () => BOT.input()); G.test.draw(); } G.game.setState('landed'); return out.join('\n') || 'none'; }, z)); await g.close();

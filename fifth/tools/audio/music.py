@@ -73,12 +73,27 @@ def sea():     # everybody
     b = new(ONE * 2 + 5); guitar(b, 0); guitar(b, ONE); lead(b, fiddle, 0, 12, .26, .3); lead(b, harmonica, 0, 0, .13, -.4); lead(b, fiddle, ONE, 12, .26, .3); lead(b, accordion, ONE, 0, .13, -.35); lead(b, harmonica, ONE, 0, .11, .5); lead(b, zither, ONE, 12, .3, -.55)
     for m in (38, 50, 57, 62, 66, 69, 74): at(b, pluck(hz(m), 5, .5, .7), ONE * 2, .5)
     return b
+def seaof(kind):   # the last fire in five layers of the same length: a guitar, and everybody you met
+    b = new(ONE * 2 + 5)
+    if kind == 'guitar':
+        guitar(b, 0); guitar(b, ONE)
+        for m in (38, 50, 57, 62, 66, 69, 74): at(b, pluck(hz(m), 5, .5, .7), ONE * 2, .5)
+        lead(b, whistle, 0, 12, .16, 0); return b
+    f, s, g, pan = {'accordion': (accordion, 0, .15, -.4), 'zither': (zither, 12, .42, .5), 'harmonica': (harmonica, 0, .15, .25), 'fiddle': (fiddle, 12, .26, -.15)}[kind]
+    lead(b, f, 0, s, g, pan); lead(b, f, ONE, s, g, pan)
+    third = {71: 67, 69: 66, 66: 62, 67: 64, 73: 69, 74: 71, 64: 61, 62: 57}   # second time round each finds a second voice of their own
+    if kind in ('accordion', 'fiddle'):
+        for t_, m, L in notes(0): at(b, f(hz(third[m] + s), L * .95), ONE + t_, g * .55, -pan)
+    if kind == 'zither':
+        for i, n in enumerate(CH):
+            for k, m in enumerate(V[n] + V[n][1:3]): at(b, pluck(hz(m + 12), 1.0, .8, 1.6), ONE + i * BAR + k * B / 2, g * .38, pan)
+    return b
 def sing(m):   # the voice of rising air: a breath with a little glass in it
     x = whistle(hz(m), 1.5, .012, .5); t = np.arange(len(x)) / SR; p = ping(hz(m) * 2.76, .5); x = x * np.exp(-t * 2.2); x[:len(p)] += .3 * p; return x
 
 if __name__ == '__main__':
     want = sys.argv[1:]; W = lambda n: not want or n in want
-    for n, f, l, lp in (('whistle', whist, -19, 0), ('wheat', lambda: fire(accordion, 0, .16), -20, 1), ('wall', lambda: fire(zither, 12, .5), -20, 1), ('front', lambda: fire(harmonica, 0, .17), -20, 1), ('coast', lambda: fire(fiddle, 12, .26), -20, 1), ('black', black, -24, 1), ('sea', sea, -18, 0)):
+    for n, f, l, lp in (('whistle', whist, -19, 0), ('wheat', lambda: fire(accordion, 0, .16), -20, 1), ('wall', lambda: fire(zither, 12, .5), -20, 1), ('front', lambda: fire(harmonica, 0, .17), -20, 1), ('coast', lambda: fire(fiddle, 12, .26), -20, 1), ('black', black, -24, 1), *[('sea_' + k, (lambda k=k: seaof(k)), l, 0) for k, l in (('guitar', -23), ('accordion', -24), ('zither', -24), ('harmonica', -24), ('fiddle', -23))]):
         if W(n): dsp.rng = globals()['rng'] = np.random.default_rng(1931); master(f(), n, l, lp)
     if W('sing'):
         dsp.rng = globals()['rng'] = np.random.default_rng(7)

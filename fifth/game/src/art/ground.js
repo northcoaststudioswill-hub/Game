@@ -82,8 +82,8 @@ const PATCH = /* glsl */`
     c = mix(c, c * vec3(.42, .40, .42), wet);
     gGloss = .02 + wet * .5; gWet = wet * .6;
   } else if (kind == 8.) { // the glacier: blue in every wound, white where the sun lies on it
-    float flow = p.z / 52. + (n3.r - .5) * 5. + (n1.r - .5) * .9 + p.x * p.x * .00008, gap = 1. - abs(fract(flow) - .5) * 2., torn = smoothstep(.42, .60, n3.g * .6 + n1.r * .4);
-    float open = smoothstep(.02, .22 * torn * torn + .02, .22 * torn * torn + .02 - gap) * step(.12, torn) * (1. - smoothstep(.12, .5, fwidth(flow))), old = smoothstep(.55, .8, texture2D(uNoise, vec2(p.x / 61., p.z / 700.)).g);
+    float flow = p.z / 52. + (n3.r - .5) * 2.2 + p.x * p.x * .00007, gap = 1. - abs(fract(flow) - .5) * 2., torn = smoothstep(.42, .60, n3.g * .6 + n1.r * .4);
+    float open = smoothstep(.02, .22 * torn * torn + .02, .22 * torn * torn + .02 - gap) * step(.35, torn) * (1. - smoothstep(.12, .5, fwidth(flow))), old = smoothstep(.55, .8, texture2D(uNoise, vec2(p.x / 61., p.z / 700.)).g);
     c = mix(vec3(.60, .72, .80), vec3(.86, .90, .92), smoothstep(.3, .7, n1.g * .6 + n3.r * .4));
     c = mix(c, vec3(.36, .54, .66), old * .55);
     c = mix(c, mix(vec3(.11, .30, .42), vec3(.006, .050, .110), open), smoothstep(.0, .5, open));
@@ -144,7 +144,7 @@ const PATCH = /* glsl */`
     vec3 sky = mix(uSkyLow * 1.1, uSkyUp * .8, smoothstep(0., .55, r.y));
     c = vec3(.012, .035, .030);
     if (coast > .01) { // lagoons: jade, and pink where the salt is; then the open sea, deep and moving
-      vec3 lagoon = mix(vec3(.030, .175, .155), vec3(.30, .105, .110), smoothstep(.54, .66, n3.r + (n3.b - .5) * .2));
+      vec3 lagoon = mix(vec3(.030, .165, .150), vec3(.170, .120, .115), smoothstep(.50, .74, n3.r) * (1. - smoothstep(900., 3500., far)));
       c = mix(c, mix(lagoon, vec3(.006, .048, .085), open), coast);
       float crest = smoothstep(.70, .80, wave * .45 + texture2D(uNoise, vec2(p.x / 190., p.z / 47. - uTime * .045)).g * .62) * open;
       c = mix(c, vec3(.55, .62, .62), crest * .75 * (1. - smoothstep(1500., 4500., far)));

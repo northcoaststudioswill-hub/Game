@@ -21,7 +21,7 @@ float star(vec3 n) {
   vec3 q = n * 210.;
   vec3 i = floor(q), f = fract(q) - .5;
   float h = fract(sin(dot(i, vec3(12.98, 78.23, 37.71))) * 43758.5);
-  return step(.9935, h) * smoothstep(.30, .05, length(f)) * (.4 + .6 * fract(h * 91.7));
+  return step(.988, h) * smoothstep(.34, .06, length(f)) * (.4 + .6 * fract(h * 91.7));
 }
 void main() {
   vec3 n = normalize(d);
@@ -30,12 +30,13 @@ void main() {
   c = mix(c, uZenith * .55, smoothstep(.35, 1., e) * .6);
   vec3 hot = uSunC / 5.6;
   c += hot * (pow(s, 7.) * .16 * (1. + low) + pow(s, 60.) * .35);
-  c = mix(c, c * .02 + vec3(.0008, .0012, .003), uBlack * smoothstep(-.12, .30, n.y));
-  c += vec3(star(n)) * max(uBlack * 1.6, uNight * .55 * smoothstep(.02, .3, n.y));
-  c += hot * smoothstep(.99955, .99985, dot(n, uSun)) * 14.;
+  if (uDeck.y > .01 && cameraPosition.y > uDeck.x) c = mix(c, mix(vec3(.30, .47, .72), vec3(.030, .10, .30), pow(e, .5)) + hot * (pow(s, 9.) * .18), uDeck.y);      // above the clouds the air is clean
+  c = mix(c, mix(RIM * 1.1, vec3(.0006, .0010, .0026), pow(smoothstep(-.01, .24, n.y), .55)), uBlack);
+  c += vec3(star(n)) * max(uBlack * 2.6, uNight * .55 * smoothstep(.02, .3, n.y));
+  c += hot * smoothstep(.99955, .99985, dot(n, uSun)) * 14. + hot * uBlack * pow(s, 900.) * 1.2;
   // clouds live on a sheet at one height, so their shadows lie where they should
   float dy = uCloudY - cameraPosition.y, t = dy / (abs(n.y) < 1e-4 ? 1e-4 : n.y);
-  if (uPaint > .5 && t > 0. && t < 90000.) {
+  if (uPaint > .5 && uDeck.y < .99 && t > 0. && t < 90000.) {
     vec2 p = cameraPosition.xz + n.xz * t;
     float k = cloudAt(p);
     if (k > .004) {
@@ -53,8 +54,16 @@ void main() {
         k = max(k, st);
       }
       q += hot * pow(s, 10.) * (1. - thick) * 1.3;
-      c = mix(c, mix(q, uHorizon, smoothstep(9000., 42000., t) * .8), smoothstep(0., .35, k) * (1. - smoothstep(30000., 80000., t)));
+      c = mix(c, mix(q, uHorizon, smoothstep(9000., 42000., t) * .8), smoothstep(0., .35, k) * (1. - smoothstep(30000., 80000., t)) * (1. - uDeck.y) * (1. - uBlack));
     }
+  }
+  if (uDeck.y > .01) {
+    if (cameraPosition.y > uDeck.x) { if (n.y < 0.) c = mix(c, deckSea(n), uDeck.y); }
+    else { // from below: the ceiling closes, bright where the sun stands behind it
+      float t2 = (uDeck.x - cameraPosition.y) / max(n.y, .002), roll = texture2D(uNoise, (cameraPosition.xz + n.xz * t2 + uCloud.xy) / 2600.).r;
+      c = mix(c, mix(whiteout() * (.55 + .5 * roll) + hot * pow(s, 9.) * .35, mix(uHorizon, whiteout(), .75) * .85, smoothstep(6000., 40000., t2)), uDeck.y * smoothstep(-.02, .05, n.y));
+    }
+    c = mix(c, whiteout() * (1. + .15 * pow(s, 4.)), uDeck.z);
   }
   gl_FragColor = vec4(tone(c), 1.);
   #include <colorspace_fragment>

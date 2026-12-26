@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 export const WHAT = ['ground', 'hedge', 'poplar', 'tree', 'house', 'tower', 'bridge', 'hay', 'mill', 'fence', 'pole', 'wall', 'castle', 'viaduct', 'train', 'light', 'sail'];
-const C = { hedge: 0x4c5a26, leaf: 0x5d6e2c, poplar: 0x3f5324, trunk: 0x5a4631, wall: 0xd8c9a4, white: 0xece4d0, roof: 0x9c4a2c, slate: 0x4d5560, stone: 0xa99b80, dark: 0x3a322a, hay: 0xcda54a, wood: 0x7a5a38, red: 0xb03a28, iron: 0x3c4246, cloth: 0xe6dcc4 }, col = new THREE.Color();
+const C = { hedge: 0x4c5a26, leaf: 0x5d6e2c, poplar: 0x3f5324, trunk: 0x5a4631, wall: 0xd8c9a4, white: 0xece4d0, roof: 0x9c4a2c, slate: 0x4d5560, stone: 0xa99b80, cliff: 0x9d8a6e, dark: 0x3a322a, hay: 0xcda54a, wood: 0x7a5a38, red: 0xb03a28, iron: 0x3c4246, cloth: 0xe6dcc4 }, col = new THREE.Color();
 const cache = new Map(), unit = (k, f) => { let g = cache.get(k); if (!g) { g = f(); if (g.index) g = g.toNonIndexed(); cache.set(k, g); } return g; };
 export function builder() {
   const P = [], N = [], K = [], W = []; const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s1 = new THREE.Vector3(), o = new THREE.Vector3(); let what = 1, M = null;

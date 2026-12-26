@@ -14,10 +14,10 @@ const GROWS = [
 ];
 const CELL = 300, SPENT = 25;
 export default function create(G) {
-  const A = { list: [], wind: { x: 0, z: -3, speed: 3, name: '' }, at, next, WINDS: 8 }, cells = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(); let seed = 1, inside = null, y0 = 0, vy = 0, given = 0, rideT = 0, wall = 0;
+  const A = { list: [], wind: { x: 0, z: -3, speed: 3, name: '' }, at, next, WINDS: 8 }, cells = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(); let seed = 1, inside = null, y0 = 0, vy = 0, given = 0, rideT = 0, wall = 0, dayT = 0, breath = false;
   const front = createFront(G, A), h = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + seed * .013) * 43758.5453; return s - Math.floor(s); };
   A.levelStart = o => {
-    seed = o?.seed || 1; cells.clear(); A.list.length = 0; inside = null; front.start(o?.start?.z ?? 0);
+    seed = o?.seed || 1; cells.clear(); A.list.length = 0; inside = null; dayT = 0; breath = false; front.start(o?.start?.z ?? 0);
     // the wind of the day: eight winds, the same for everybody on one date
     const k = Math.floor(h(seed, 9) * 8), a = k / 8 * 6.283, s = 2 + h(seed, 4) * 5; A.wind = { x: Math.sin(a) * s, z: -Math.cos(a) * s, speed: +s.toFixed(1), dir: k, name: ['south', 'southwest', 'west', 'northwest', 'north', 'northeast', 'east', 'southeast'][k] };
   };
@@ -46,6 +46,8 @@ export default function create(G) {
   A.step = dt => {
     front.tick(dt); const F = G.flight, p = F.pos, c = Math.floor(-p.z / CELL); for (let i = c - 1; i <= c + 10; i++) if (i >= 0 && !cells.has(i)) { const l = grow(i); cells.set(i, l); A.list.push(...l); }
     if (cells.size > 15) for (const [i, l] of cells) if (i < c - 2 || i > c + 12) { cells.delete(i); for (const e of l) A.list.splice(A.list.indexOf(e), 1); }
+    // The second breath: once a day, and only in the first eighty seconds. Who is spent that early gets a gust full of leaves right in front of the wing. He sees it, and he has to hit it
+    if (G.game.state === 'fly') { dayT += dt; if (!breath && dayT > 12 && dayT < 80 && F.speed < 22 && F.agl < 12 && !['roll', 'rest', 'carried'].includes(F.stateName)) { breath = true; v.copy(F.vel).setY(0).normalize(); const x = p.x + v.x * 62, z = p.z + v.z * 62, e = { id: -1 - dayT, kind: 'leaves', breath: true, pos: new THREE.Vector3(x, G.land.height(x, z), z), r: 24, top: 90, power: 2.1, spent: 0, born: .5 }; A.list.push(e); (cells.get(c) || []).push(e); G.events.emit('breath', { pos: e.pos }); } }
     for (const e of A.list) { e.born = Math.min(1, e.born + dt * .5); if (e.spent > 0 && e !== inside) e.spent = Math.max(0, e.spent - dt / SPENT); }
     if (G.game.state !== 'fly' || ['roll', 'rest', 'carried'].includes(F.stateName)) { inside = null; return; }
     // it draws you in: a glider that comes by within three and a half widths is pulled towards the heart

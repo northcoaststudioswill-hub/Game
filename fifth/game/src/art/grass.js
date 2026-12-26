@@ -74,6 +74,7 @@ vUp = up;
     for (let i = 0; i < set.n; i++) { // a clump: thin stalks, each two pieces, pointed
       const x = (hash(i, 1) - .5) * set.step * 1.25, z = (hash(i, 2) - .5) * set.step * 1.25, h = .72 + .28 * hash(i, 3), w = 1;
       const v = (s, y) => { P.push(x, y * h, z); UV.push(s, 0); };
+      if (q === 'low') { v(-.60 * w, 0); v(.60 * w, 0); v(.42 * w, .70); v(-.60 * w, 0); v(.42 * w, .70); v(-.42 * w, .70); v(-.95 * w, .66); v(.95 * w, .70); v(0, 1); continue; }
       v(-.60 * w, 0); v(.60 * w, 0); v(.42 * w, .66); v(-.60 * w, 0); v(.42 * w, .66); v(-.42 * w, .66);      // the stalk
       v(-.42 * w, .60); v(.42 * w, .60); v(.80 * w, .80); v(-.42 * w, .60); v(.80 * w, .80); v(-.80 * w, .80);      // the ear swells
       v(-.80 * w, .80); v(.80 * w, .80); v(0, 1);                                                             // and ends in a point

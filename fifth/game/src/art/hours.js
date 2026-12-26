@@ -9,14 +9,14 @@ export const HOURS = [
 HOURS.push(
   { v: 1.13, high: 1.5, round: 24, sun: '#ff5a28', power: .10, up: '#26356e', low: '#7a4350', bounce: '#1c1518', zenith: '#101f52', horizon: '#c25a4a', air: '#3a3d66', airS: '#b0523c', expo: 1.15 },
   { v: 1.14, high: 32, round: 68, sun: '#a9c4f2', power: .06, up: '#26356e', low: '#74414f', bounce: '#1c1518', zenith: '#101f52', horizon: '#bb574a', air: '#3a3d66', airS: '#a04c3c', expo: 1.15 },
-  { v: 1.4, high: 38, round: 74, sun: '#a9c4f2', power: 2.1, up: '#3a56a0', low: '#34466e', bounce: '#1c202c', zenith: '#0a1536', horizon: '#2c477c', air: '#22335c', airS: '#34507e', expo: 1.35 },
+  { v: 1.4, high: 38, round: 74, sun: '#a9c4f2', power: 1.0, up: '#2c4486', low: '#273656', bounce: '#15181f', zenith: '#070f2a', horizon: '#223a68', air: '#1a294c', airS: '#2a4068', expo: 1.1 },
 );
 // four countries, four kinds of light. Multiplied over the hour, mixed by where the glider is
 export const LIGHTS = [
-  { sun: '#ffffff', up: '#ffffff', low: '#ffffff', horizon: '#ffffff', zenith: '#ffffff', air: '#ffffff', cover: .47, power: 1, expo: 1, thick: 1 },
-  { sun: '#ffefd8', up: '#9fc0ff', low: '#a9c2e6', horizon: '#c4d8f0', zenith: '#b0c4ea', air: '#a9c4ea', cover: .36, power: 1.12, expo: 1.02, thick: .8 },
-  { sun: '#ffe2ae', up: '#c8cdc6', low: '#d3cba4', horizon: '#e2d4a4', zenith: '#8fa3b4', air: '#c3c2ae', cover: .60, power: 1.0, expo: .98, thick: 1.5 },
-  { sun: '#fffaf0', up: '#c4ecff', low: '#e4f2ee', horizon: '#e8f6f4', zenith: '#b4e2f4', air: '#d3ecee', cover: .33, power: 1.0, expo: 1.06, thick: 1.1 },
+  { sun: '#ffffff', up: '#ffffff', low: '#ffffff', horizon: '#ffffff', zenith: '#ffffff', air: '#ffffff', cover: .47, power: 1, expo: 1, thick: 1, cloudY: 2300 },
+  { sun: '#ffefd8', up: '#9fc0ff', low: '#a9c2e6', horizon: '#c4d8f0', zenith: '#b0c4ea', air: '#a9c4ea', cover: .36, power: 1.12, expo: 1.02, thick: .8, cloudY: 2600 },
+  { sun: '#ffe2ae', up: '#c8cdc6', low: '#d3cba4', horizon: '#e2d4a4', zenith: '#8fa3b4', air: '#c3c2ae', cover: .60, power: 1.0, expo: .98, thick: 1.5, cloudY: 1400 },
+  { sun: '#fffaf0', up: '#c4ecff', low: '#e4f2ee', horizon: '#e8f6f4', zenith: '#b4e2f4', air: '#d3ecee', cover: .33, power: 1.0, expo: 1.06, thick: 1.1, cloudY: 1200 },
 ];
 export const KINDS = ['grass', 'wheat', 'stubble', 'plough', 'water', 'road', 'rock', 'sand', 'ice', 'poppies'];
 export const NAMED = {

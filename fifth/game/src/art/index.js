@@ -79,6 +79,20 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     };
     for (const c of G.scene.children) if (!c.isLight) walk(c, false);
   }
+  // things of the others that differ only in a flag share one shader
+  function alike(root = G.scene) {
+    root.traverse(o => {
+      const m = o.material;
+      if (!m || Array.isArray(m) || o.userData.alike) return;
+      o.userData.alike = true;
+      if (m.isMeshLambertMaterial) o.receiveShadow = true;
+      if (m.type === 'MeshBasicMaterial' || (m.isMeshLambertMaterial && !m.userData.u && m.name !== 'ground')) {
+        m.side = THREE.DoubleSide;
+        if (o.isInstancedMesh && !o.instanceColor) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3);
+      }
+    });
+  }
+  G.scene.addEventListener('childadded', e => alike(e.child));
   const cast = (list, on) => { for (const o of list) o.castShadow = on; };
   const hook = (l, a, b) => { const um = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { um.call(this, q); cast(lists.own, a); cast(lists.rest, b); }; };
   hook(near, false, true);
@@ -110,14 +124,14 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
   const A = new THREE.Color(), B = new THREE.Color();
   const M = {}, mixed = ['sun', 'up', 'low', 'horizon', 'zenith', 'air'];
   for (const k of mixed) M[k] = new THREE.Color(1, 1, 1);
-  M.cover = .47; M.power = M.expo = M.thick = 1;
+  M.cover = .47; M.power = M.expo = M.thick = 1; M.cloudY = 2300;
   const soft = (x, a, b) => { const q = Math.min(1, Math.max(0, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
   function land(z) { // the light of the country one flies in, changing over two kilometres
     const s = -z, w = [1 - soft(s, 9200, 11000), 0, 0, soft(s, 29000, 31000)];
     w[1] = (1 - w[0]) * (1 - soft(s, 19300, 21300));
     w[2] = Math.max(0, 1 - w[0] - w[1] - w[3]);
     for (const k of mixed) { M[k].setRGB(0, 0, 0); for (let i = 0; i < 4; i++) { A.set(LIGHTS[i][k]); M[k].r += A.r * w[i]; M[k].g += A.g * w[i]; M[k].b += A.b * w[i]; } }
-    for (const k of ['cover', 'power', 'expo', 'thick']) { M[k] = 0; for (let i = 0; i < 4; i++) M[k] += LIGHTS[i][k] * w[i]; }
+    for (const k of ['cover', 'power', 'expo', 'thick', 'cloudY']) { M[k] = 0; for (let i = 0; i < 4; i++) M[k] += LIGHTS[i][k] * w[i]; }
   }
   let wasZ = 1e9;
   function sun(v, z = G.flight?.pos?.z ?? 0) {
@@ -135,6 +149,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     U.uExpo.value = mix('expo') * M.expo;
     U.uAir.value = M.thick / 30000;
     U.uCloud.value.z = M.cover;
+    U.uCloudY.value = M.cloudY;
     U.uNight.value = soft(v, 1.08, 1.4);
     // 180 behind, 90 left, 0 straight ahead (the sea). Never dead ahead: the shadow must stay in the picture
     const h = mix('high') * DEG, w = mix('round') * DEG;
@@ -159,16 +174,33 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     near.shadow.autoUpdate = !no.shadow;
     own.visible = near.visible = true;
   }
+  // ---- the great wave: up through ten seconds of white, a closed sea of cloud below, black noon above, and down again ------
+  let deck = 0;
+  const below = [];
+  function noon(dt) {
+    const w = G.air?.wave, on = !no.deck && (art.deck ?? (w?.on || (deck > 0 && G.camera.position.y > U.uDeck.value.x - 60)));
+    if (w?.on && w.t < .3) U.uDeck.value.x = w.y0 + 720;      // it closes high enough above us that we see it coming
+    deck = Math.min(1, Math.max(0, deck + (on ? dt / 4.5 : -dt / 5)));
+    const y = G.camera.position.y - U.uDeck.value.x;
+    U.uDeck.value.y = deck * deck * (3 - 2 * deck);
+    U.uDeck.value.z = Math.min(1, U.uDeck.value.y * Math.exp(-Math.pow(y / (y > 0 ? 170 : 300), 2)) * 1.15);
+  }
+  function hideLand(on) { // nobody can see it, so nobody draws it: the greatest picture is also the cheapest
+    if (on === !!below.length) return;
+    if (on) G.scene.traverse(o => { if (o.isMesh && o.visible && /^(ground|props)$/.test(o.material?.name || '')) { o.visible = false; below.push(o); } });
+    else { for (const o of below) o.visible = true; below.length = 0; }
+  }
   const art = {
     U, NAMED, KINDS, material, sun, no, extra,
     has: n => !!NAMED[n],
     prop() { return new THREE.Group(); },
     get hour() { return hour; }, get info() { return info; }, get scale() { return scale; }, grass,
-    levelStart() { hill.reset(); grass.reset(); listT = 0; hour = -1; sun(G.game?.sun ?? 0); },
+    levelStart() { hill.reset(); grass.reset(); listT = 0; hour = -1; sun(G.game?.sun ?? 0); alike(); },
     frame(dt) {
       U.uTime.value = G.time.t;
       if (G.game) sun(G.game.sun);
       weather.move(dt);
+      noon(dt || 0);
       U.uCloud.value.x += U.uWind.value.x * dt * 11;
       U.uCloud.value.y += U.uWind.value.y * dt * 11;
     },
@@ -198,9 +230,11 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
       if (no.own) cast(lists.own, false);
       r.info.reset();
       light();
+      hideLand(U.uDeck.value.y > .995 && cam.position.y > U.uDeck.value.x + 60);
       hill.draw(r, G.flight?.pos || cam.position);
       grass.draw();
       r.render(G.scene, cam);
+      hideLand(false);
       info = { calls: r.info.render.calls, triangles: r.info.render.triangles, stalks: grass.root.visible ? grass.count : 0 };
       if (!G.TEST) {
         const q = performance.now();
@@ -216,6 +250,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
   async function compile() {
     const tell = p => { if (!G.booted) G.events.emit('boot:progress', { p: .4 + .55 * p, what: 'light' }); }, seen = new Map();
     listT = 0;
+    alike();
     sort();
     if (!grass.count) grass.make(Q());
     grass.root.visible = true;
@@ -245,8 +280,14 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
       tell(.4 + .6 * (1 - left.length / all));
     }
     const was = [], w = W, h = H, k = scale;
-    G.scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; was.push(o); } });
+    const woken = [];
+    G.scene.traverse(o => { // hidden things and empty crowds too: their shaders, and those of their shadows, must be there before they are needed
+      if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; was.push(o); }
+      if (o.visible === false) { woken.push([o, 'visible', false]); o.visible = true; }
+      if (o.isInstancedMesh && o.count === 0) { woken.push([o, 'count', 0]); o.count = 1; }
+    });
     try { scale = .12; art.resize(w, h); art.render(); } catch (x) { console.warn('warm', x); }
+    for (const [o, n, v] of woken) o[n] = v;
     scale = k;
     art.resize(w, h);
     for (const o of was) o.frustumCulled = true;

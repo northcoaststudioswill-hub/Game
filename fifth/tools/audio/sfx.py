@@ -100,6 +100,13 @@ def _(): s = 5; t = T(s); b = shape(noise(s), [(22, 1), (60, .9), (160, .5), (50
 def _(): s = 5; return shape(noise(s), [(300, .1), (1200, .5), (4000, 1), (9000, .7), (15000, .2)]) * (1 + .2 * slow(s, 2)).clip(.4, 1.6)
 @d('storks', 64, .6)          # beaks, not voices
 def _(): b = buf(1.3); at = .02; [(add(b, modes((1150, .03, 1), (1900, .02, .6), (3100, .01, .3)), at, .3 + .7 * np.sin(np.pi * k / 26)), None) for k, at in enumerate(np.cumsum(np.concatenate([np.linspace(.085, .035, 13), np.linspace(.035, .07, 13)])))]; return b
+@d('trainwhistle', 80, .8, 0, .35)   # three steam pipes, a long one and a longing one
+def _():
+    b = buf(3.4)
+    for at, L in ((0, .55), (.8, 1.9)):
+        t = T(L); e = np.minimum(1, t / .07) * np.clip((L - t) / .25, 0, 1); bend = 1 - .05 * np.exp(-t * 9) - .035 * np.clip((t - L + .4) / .4, 0, 1)
+        for f, g in ((392, 1), (493.9, .8), (587.3, .7)): p = TAU * np.cumsum(f * bend) / SR; add(b, (np.sin(p) + .35 * np.sin(2 * p) + .12 * np.sin(3 * p)) * e * g + .16 * g * filt(noise(L)[:len(t)], f * .9, f * 3, 2) * e, at)
+    return b
 @d('match', 48, .6)
 def _(): t = T(.7); return shape(noise(.7), [(700, .2), (2500, 1), (7000, .7), (14000, .2)]) * np.minimum(1, t / .02) * (np.exp(-t * 11) + .15 * np.exp(-t * 3))
 @d('ui_move', 48, .35, 0, 0)

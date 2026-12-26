@@ -26,6 +26,7 @@ export const U = {
   uHush: { value: 0 },                                        // 1 = seven centimetres: the edges of the world go quiet
   uStorm: { value: new THREE.Vector4(1e6, 0, 0, 0) },          // its front edge (z), dark, rain, flash
   uNight: { value: 0 },
+  uDeck: { value: new THREE.Vector3(1100, 0, 0) },            // the closed sea of cloud: its height, how closed, and how deep in the white we are
   uStill: { value: 0 },                                       // the sun holds its breath
 };
 
@@ -34,6 +35,7 @@ uniform float uTime, uAir, uCloudY, uExpo, uBlack, uTone, uHush, uStill;
 uniform vec2 uRes;
 uniform vec4 uStorm;
 uniform float uNight;
+uniform vec3 uDeck;
 uniform vec3 uSun, uSunC, uSkyUp, uSkyLow, uBounce, uAirC, uAirS, uWind;
 uniform sampler2D uNoise, uHill;
 uniform vec4 uHillBox, uCloud;
@@ -61,13 +63,45 @@ float gShade(sampler2D m, vec2 size, float bias, vec3 q) {
   return mix(mix(gTap(m, o, z), gTap(m, o + vec2(e.x, 0.), z), f.x), mix(gTap(m, o + vec2(0., e.y), z), gTap(m, o + e, z), f.x), f.y);
 }
 vec3 skyLight(vec3 n) { return mix(mix(uBounce, uSkyLow, smoothstep(-.9, .1, n.y)), uSkyUp, smoothstep(-.15, 1., n.y)); }
+const vec3 RIM = vec3(.16, .33, .62);
+vec3 whiteout() { return vec3(.62, .66, .71) * (.45 + .16 * dot(uSunC, vec3(.33))) + uSunC * .045; }
+float billow(vec2 q) { // heaped heads: round cells on round cells
+  float a = 1. - texture2D(uNoise, q / 9100. + .21).b * 1.05, b = 1. - texture2D(uNoise, q / 2900.).b * 1.15, c = 1. - texture2D(uNoise, q / 1010. + .43).b * 1.2;
+  return clamp(a * .46 + b * .36 + c * .18 + (texture2D(uNoise, q / 17000.).r - .5) * .5, 0., 1.);
+}
+vec3 deckSea(vec3 n) { // a sea of cloud seen from above: we walk along the ray until it meets a heap
+  vec3 o = cameraPosition;
+  float A = 210., down = min(n.y, -.004), t = max(0., (uDeck.x + A * .35 - o.y) / down), t1 = (uDeck.x - A * .65 - o.y) / down, dt = (min(t1, t + 14000.) - t) / 11.;
+  vec2 drift = uCloud.xy * .4, q;
+  float h = 0., y;
+  for (int i = 0; i < 11; i++) {
+    q = o.xz + n.xz * t + drift;
+    h = billow(q);
+    y = o.y + n.y * t;
+    if (y < uDeck.x + A * (h - .65)) break;
+    t += dt;
+  }
+  vec2 d = normalize(uSun.xz);
+  float s1 = billow(q + d * 150.), s2 = billow(q + d * 520.), lit = smoothstep(-.075, .085, h - s1) * .65 + smoothstep(-.14, .12, h - s2) * .35, high = smoothstep(.34, .78, h);
+  vec3 fold = mix(vec3(.115, .165, .285), vec3(.30, .37, .50), high), top = mix(uSunC, vec3(dot(uSunC, vec3(.33))), .55) * .235 + vec3(.05, .06, .09);
+  vec3 c = mix(fold, top, smoothstep(0., 1.15, lit * (.25 + .60 * high) + .22 * high * h));
+  return mix(c, mix(RIM * 1.5, uSunC * .10 + RIM, pow(max(0., dot(normalize(n.xz), d)), 3.)), smoothstep(7000., 46000., t));
+}
 vec3 airy(vec3 c, vec3 p) {
+  if (uDeck.y > .01) {
+    vec3 v = p - cameraPosition;
+    float d = length(v);
+    if (cameraPosition.y > uDeck.x && p.y < uDeck.x - 6.) c = mix(c, deckSea(v / d), uDeck.y);      // what lies under the sea of cloud is not seen
+    else if (cameraPosition.y < uDeck.x && p.y > uDeck.x + 6.) c = mix(c, whiteout(), uDeck.y);
+    if (uDeck.z > .01) c = mix(c, whiteout(), 1. - exp(-d * uDeck.z * .055));
+    if (cameraPosition.y > uDeck.x && p.y < uDeck.x - 6.) return c;
+  }
   vec3 v = p - cameraPosition;
   float d = length(v), s = max(0., dot(v / d, normalize(vec3(uSun.x, uSun.y * .4, uSun.z))));
-  float k = 1. - exp(-d * uAir * (1. + uStorm.z * 26.) * (1. + 1.2 * exp(-max(0., cameraPosition.y - 200.) / 900.)));
+  float k = 1. - exp(-d * uAir * (1. + uStorm.z * 26. + uBlack * 5.) * (1. + 1.2 * exp(-max(0., cameraPosition.y - 200.) / 900.)));
   float gone = smoothstep(0., 900., p.z - uStorm.x) * (1. - smoothstep(4200., 6000., p.z - uStorm.x)) * smoothstep(200., 1600., d);      // rain hangs behind the edge
   c = mix(c, uSkyLow * .16 + vec3(.010, .013, .018) + vec3(.5, .55, .7) * uStorm.w * .35, gone * .92);
-  return mix(c, mix(uAirC, uAirS, s * s * s * .85), k * (1. - uBlack));
+  return mix(c, mix(mix(uAirC, uAirS, s * s * s * .85), RIM, uBlack * .85), k);
 }
 vec3 tone(vec3 c) {
   if (uHush + uStill > .005) { // nearness: colour gathers in the middle, the rim falls silent
