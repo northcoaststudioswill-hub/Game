@@ -106,7 +106,7 @@
 @media (max-width:600px){.clear.bay{background:linear-gradient(0deg,#06302fa6 0,#06302f00 150px)}.clear.bay .menu{order:1;flex:0 0 100%;justify-content:space-between;gap:10px}.clear.bay .stats{order:2;flex:0 0 100%;justify-content:space-between;gap:8px;min-height:34px}}
 .foot[data-on^=skip]{justify-content:flex-end;padding-right:calc(var(--r) + 1vw)}.foot[data-on=skiptouch]{bottom:auto;top:calc(var(--t) + 11px);padding-right:calc(var(--r) + 58px)}
 
-.clear.bay.tide h2{display:block;grid-column:1/-1;flex:0 0 100%;order:-1;text-align:center;font-size:clamp(26px,4vw,46px);margin:0 0 .1em}
+.clear.bay.tide h2{display:block;position:absolute;left:0;right:0;bottom:calc(100% + 58vh);text-align:center;font-size:clamp(30px,5vw,60px);margin:0}
 .hud.tide .relics,.hud.tide .pearls{display:none!important}
 /* ---- the phone, held as a phone (Ada). Upright every menu is a sheet at the lower edge, where the thumbs are */
 #ui:has(.screen.on) .name{opacity:0!important;transition:opacity .15s}
@@ -121,4 +121,12 @@
 .levels .menu{display:flex;flex-direction:column;align-items:flex-start;gap:0}.levels .menu .btn{white-space:nowrap}
 .btn.bell small,.card .st{font-size:14px}}
 .hud.tide.top>*{display:none!important}
-@media (min-width:900px){.clear.bay.tide h2{grid-row:1}.clear.bay.tide .stats,.clear.bay.tide .menu{grid-row:2}}
+@media (min-width:900px){.clear.bay.tide .stats{grid-row:1}.clear.bay.tide .menu{grid-row:2}}
+/* ---- keys and buttons one can change (Ada) */
+.btn.keyrow{display:flex;justify-content:space-between;align-items:center;gap:1em;width:100%;box-sizing:border-box;padding:.2em .8em;min-height:44px;font:600 1em Gabarito,sans-serif!important;-webkit-text-stroke:0;border-radius:12px;color:var(--foam)}.btn.keyrow[hidden]{display:none}.btn.keyrow.f,.btn.keyrow:focus{background:#f2fff81c;outline:0;margin-left:0;transform:none}.btn.keyrow.f::before{display:none}.btn.keyrow em{font-style:normal;display:flex;gap:.35em;align-items:center;white-space:nowrap}.btn.keyrow em i{font-style:normal;color:var(--gold);animation:kr .8s ease-in-out infinite alternate}@keyframes kr{to{opacity:.35}}
+@media (min-width:521px){#ui:has(.foot.on) .settings .col{max-height:calc(100% - 4.4em);top:calc(50% - 2.2em)}}
+/* ---- hold to skip (Ada) */
+.foot .hold{background:linear-gradient(90deg,var(--gold) calc(var(--h,0)*100%),#f2fff838 0) 0 100%/100% 4px no-repeat;padding-bottom:9px}
+/* ---- two ways out of the end (Ada) */
+.ending .two{display:flex;justify-content:center;gap:2.6em}.ending .two .btn{margin-left:0;margin-right:0}@media (max-width:520px){.ending .two{flex-direction:column;align-items:center;gap:0}}
+#ui:has(.foot.on) .ending .in{bottom:calc(var(--b) + 5vh + 34px)}

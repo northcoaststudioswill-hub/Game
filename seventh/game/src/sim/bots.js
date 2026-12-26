@@ -10,6 +10,8 @@ export const KINDS = ['mix', 'brave', 'counts', 'copy'], TRAIT = {
 };
 const d0 = (p, c) => Math.hypot(p.x - c.x, p.z - c.z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), LAG = 30;
 // lead: the seat COPY follows. A number, or a function that says it now (the hands know who is human); without it seat 0
+// nobody can stand behind him any more: the half circle there is folded over to the front (Knox)
+const front = a => { a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) > 1.6 ? Math.sign(a) * (3.2 - Math.abs(a)) : a; };
 export function createBot(sim, i, kind = 'mix', seed = 1, lead = 0) {
   const S = sim.S, B = S.bear, K = TRAIT[kind]; let s = (seed + i * 31) * 6007 + 17; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
   let a = kind === 'brave' ? (R() - .5) * .8 : R() * 6.28, home = false, react = 0, press = 0, think = 0, coin = null, seen = -99, wait = kind === 'brave' ? .15 : R() * 1.2, beat = 0, had = 0, axis = 0, stand = 0, again = 0, door = 0, spot = 0; const trail = [];
@@ -28,7 +30,7 @@ export function createBot(sim, i, kind = 'mix', seed = 1, lead = 0) {
       react = panic ? react + DT : 0; if (panic && (react > K.late || (w.z > p.z + .6 && w.v !== 0 && react > .3)) ) { flee(); return o; } if (panic) return o; if (wait > 0) { wait -= DT; return o; }
       if (S.t - w.poked > .42 && S.t - w.poked < 1.4 && w.poked !== seen) { if (Math.hypot(p.x - B.x, p.z - B.z) < T.reach - .1) { press = .1; seen = w.poked; return o; } }
       if (S.left < 11 && p.coins) { flee(); return o; }
-      if (q.hat) { if (go(B.x + Math.sin(a) * K.r, B.z + Math.cos(a) * K.r, .7) < .4) a += .9; return o; }   // you are up there, he stands below and looks for you
+      if (q.hat) { if (go(B.x + Math.sin(front(a)) * K.r, B.z + Math.cos(front(a)) * K.r, .7) < .4) a += .9; return o; }   // you are up there, he stands below and looks for you
       const dw = d0(p, w), out = q.z > D - .4; if (out) { go(0, D + 2.6); if (p.z > D - .3) go(w.x + (w.x > 0 ? -1.2 : 1.2), D + 2); return o; } if (p.z > D - .5) { go(0, D - 1.6); return o; }
       if (dw < 2.7) { if ((think -= DT) < 0) { think = .2; coin = S.coins.filter(c => c.y < .5 && d0(p, c) < K.eye).sort((x, y) => d0(p, x) - d0(p, y))[0] || null; } if (coin && S.coins.includes(coin)) { go(coin.x, coin.z, .95); return o; } if (q.v < .5 && dw < 2.2) return o; }
       if (dw > 1.05) go(q.x, q.z, dw > 1.8 ? 1 : .85); return o;
@@ -50,8 +52,8 @@ export function createBot(sim, i, kind = 'mix', seed = 1, lead = 0) {
       const x = B.x + Math.sin(a) * K.r, z = B.z + Math.cos(a) * K.r; if (d0(p, { x, z }) > .45) { if (p.z < 1 && Math.abs(p.x) < 3.6) go(p.x > 0 ? 4.2 : -4.2, 2.5); else go(x, z); spot = spot | 0; return o; } if (press < -.6 && near && B.phase === 'sleep') { if (R() < DT * 2.6 * (S.t < 4 ? 6 : 1)) { press = .1; if (R() < .75) again = .95; else { stand = 2.8 + R() * 2.6; a = clamp(-a + (R() - .5) * 1.3, -1.25, 1.25); } } } return o;
     }
     let itch = K.itch * (1 - B.bored[k] * .85); if (B.anger > B.limit - .2) itch *= .35;
-    if (kind === 'counts') { if (B.bored[k] > .25) itch = 0; if (coin) square(coin.x, coin.z, .92); else { const x = Math.sign(Math.sin(a)) * 3.75, z = 2.2 - (spot % 3) * 2.1; if (square(x, z, .8) < .3 && (B.bored[k] > .25 || R() < DT * .1)) { spot++; if (spot % 3 === 0) a += 3.14; } } if (coin && d0(coin, p) < 3) itch *= .35; }   // why poke while so much lies about?
-    else if (coin) go(coin.x, coin.z); else { if (B.bored[k] > .6) a += DT * 1.6; go(B.x + Math.sin(a) * K.r, B.z + Math.cos(a) * K.r); }
+    if (kind === 'counts') { if (B.bored[k] > .25) itch = 0; if (coin) square(coin.x, coin.z, .92); else { const x = Math.sign(Math.sin(a)) * 3.75, z = 2.2 - (spot % 3) * 1.25; if (square(x, z, .8) < .3 && (B.bored[k] > .25 || R() < DT * .1)) { spot++; if (spot % 3 === 0) a += 3.14; } } if (coin && d0(coin, p) < 3) itch *= .35; }   // why poke while so much lies about?
+    else if (coin) go(coin.x, coin.z); else { if (B.bored[k] > .6) a += DT * 1.6; go(B.x + Math.sin(front(a)) * K.r, B.z + Math.cos(front(a)) * K.r); }
     if (press < -.7 && near && B.phase === 'sleep' && R() < itch * DT) press = .1; return o;
   };
 }

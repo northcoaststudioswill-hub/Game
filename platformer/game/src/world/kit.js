@@ -159,7 +159,7 @@ export function createKit(G, seed = 7) {
     else if (mount === 'chain') chain(x, top, z, (o.sky ?? 70) + 1);
     return entity({ type: 'gong', pos: V(x, yy, z), yaw, ...o });
   }
-  function chain(x, y0, z, y1, s = .5) { const l = [], n = Math.ceil((y1 - y0) / (1.25 * s)); for (let i = 0; i < n; i++) { const g = new THREE.TorusGeometry(.42 * s, .11 * s, 4, 8); g.scale(.75, 1.15, 1); if (i % 2) g.rotateY(Math.PI / 2); g.translate(x, y0 + (i + .3) * 1.25 * s * .62 * 1.6, z); l.push(clean(g)); } add(mergeGeometries(l), 'metal_rust', { collide: false }); }
+  function chain(x, y0, z, y1, s = .5) { const l = [], n = Math.ceil((y1 - y0) / (1.25 * s)); for (let i = 0; i < n; i++) { const g = new THREE.TorusGeometry(.42 * s, .11 * s, 5, 12); g.scale(.75, 1.15, 1); if (i % 2) g.rotateY(Math.PI / 2); g.translate(x, y0 + (i + .3) * 1.25 * s * .62 * 1.6, z); l.push(clean(g)); } add(mergeGeometries(l), 'metal_rust', { collide: false }); }
   // Crumbling plate on its own broken stalk
   function crumble(x, yy, z, o = {}) { const b = o.base ?? (y(x, z, yy) ?? yy - 12) - 1.5, r = o.r || 1.8; tube([[x, b, z, r * .75], [x + r * .3, lerp(b, yy, .5), z, r * .3], [x, yy - .75, z, r * .34]], r * .4, { mat: 'coral_b', segs: 9, step: 1.6 }); return entity({ type: 'crumble', pos: V(x, yy, z), ...o }); }
 

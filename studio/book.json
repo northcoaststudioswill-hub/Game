@@ -15,9 +15,9 @@
     "Dov",
     "Rae"
    ],
-   "state": "Rough and running. Grab test at 05:35.",
+   "state": "First pass with the client since 05:51. Rests until the client has played it.",
    "wish": "Don't poke him again. Just once.",
-   "img": "bear2.jpg"
+   "img": "bear3.jpg"
   },
   {
    "name": "Hold the Ladder",
@@ -547,6 +547,22 @@
    "k": "audit",
    "x": "Bo's main menu for Skytide: the beach is the menu. Every place hangs under the arch as a bell, the chosen one swings, and an empty rope is a bell still missing. Yes, at once.",
    "img": "beach.jpg"
+  },
+  {
+   "t": "05:44",
+   "k": "note",
+   "x": "The client looks at the Ladder and the Bear and says: both seem like mini games in a bigger, like, board game. None of us had seen it, and we had been looking at them side by side for forty minutes. It fits: the same length, the same four seats, gold in both, and Esme's jail would decide a whole night instead of one round. Written down in studio/friendslop/BOARD.md. Not begun: Skytide comes first."
+  },
+  {
+   "t": "05:38",
+   "k": "audit",
+   "x": "Hold the Ladder passes the grab test, three to one: Bo, Cleo and Finn would call a friend, Rae not yet. All four name the same thing: the gold leaves the picture and for ten seconds one only stands and holds."
+  },
+  {
+   "t": "05:51",
+   "k": "shipped",
+   "x": "Poke the Bear, first pass, with both holes mended. The same stranger, the same thirty-two seconds: he stands in front now, has nine coins, at second nineteen the light goes out, and all four scream in the garden.",
+   "img": "bear3.jpg"
   }
  ],
  "vote": {

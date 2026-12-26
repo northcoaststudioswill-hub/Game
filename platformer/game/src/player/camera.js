@@ -14,6 +14,14 @@ export default function create(G) {
     for (let i = -1; i < 2; i++) { const w = i * SKIN * 1.3; hs.set(org.x - cs * w, org.y, org.z + sn * w); hd.set(camLook.x - sn * cq * dist, camLook.y + Math.sin(q) * dist - .35, camLook.z - cs * cq * dist).sub(org); const l = hd.length(), g = G.physics.raycast(hs, hd, l, skip); if (g && (i === 0 || g.distance > 1)) f = Math.min(f, g.distance / l); }
     return f;
   }
+  // HIGH TIDE: the next bell belongs into the picture. If none that is awake can be seen, this is the direction of the nearest one, else null (Tess)
+  let tideT = 0, tideTo = null, glance = null; const bv = V(), bo = V();
+  function tideAim(real) {
+    if ((tideT -= real) > 0) return tideTo; tideT = .3; const P = G.player.pos; let best = 1e9; tideTo = null; bo.copy(P).y += 1.6;
+    for (const b of G.tide.buoys) { if (!b.target.active) continue; const dx = b.pos.x - P.x, dz = b.pos.z - P.z, d = Math.hypot(dx, dz); if (d < 3 || d > 60) continue; const a = wrap(Math.atan2(dx, dz) - yaw); if (G.physics.raycast(bo, bv.copy(b.pos).sub(bo), d - 1.5, skip)) continue; if (Math.abs(a) < .62) { tideTo = null; return null; } const c = d * (1 + Math.abs(a) * .35); if (c < best) { best = c; tideTo = b; } }
+    return tideTo;
+  }
+  G.events.on('tideship', e => { if (e?.step === 'out' && e.pos) glance = { p: e.pos, t: 1.1 }; });
   const cinema = createCinema(G);
   const cam = {
     get cinematic() { return cinema.kind; },
@@ -25,7 +33,7 @@ export default function create(G) {
     focus({ pos, dist: d = 12, height = 4, time = 2, yaw: y = yaw, ease = 3 }) { foc = { pos, d, height, left: time || Infinity, y, ease }; },
     release() { foc = null; },
     recenter() { recen = .5; pk = 0; },
-    levelStart() { foc = null; fw = 0; zone = null; },
+    levelStart() { foc = null; tideTo = glance = null; fw = 0; zone = null; },
     frame(dt, real) {
       const p = G.player, st = G.game.state; if (st === 'paused') return; if (G.ride?.on) { G.ride.camera(G.camera, real); return; } const e = r => 1 - Math.exp(-r * real);
       const drawY = p.pos.y + (p.visualOffset || 0);
@@ -45,6 +53,8 @@ export default function create(G) {
       else if (boss) {                                        // boss fight: keep the big one in the picture, Tolly in front of it
         const bx = boss.base.x - p.pos.x, bz = boss.base.z - p.pos.z, bd = Math.hypot(bx, bz); if (idle > .8 && bd > 6) { const er = wrap(Math.atan2(bx, bz) - yaw); yaw = wrap(yaw + clamp(er * 2.6, -2, 2) * clamp((idle - .8) * 2, 0, 1) * clamp((bd - 6) / 5, 0, 1) * (p.state === 'zip' ? 0 : 1) * real); }
       }
+      else if (G.tide?.on && ctl && idle > .7 && glance && Math.abs(I.move.x) + Math.abs(I.move.y) < .1 && (glance.t -= real) > 0) { const er = wrap(Math.atan2(glance.p.x - p.pos.x, glance.p.z - p.pos.z) - yaw) * .5; yaw = wrap(yaw + clamp(er * 3, -1.3, 1.3) * real); }
+      else if (G.tide?.on && ctl && idle > .7 && !G.tide.over && tideAim(real)) { const er = wrap(Math.atan2(tideTo.pos.x - p.pos.x, tideTo.pos.z - p.pos.z) - yaw); yaw = wrap(yaw + clamp(er * 2, -1.5, 1.5) * clamp((idle - .7) * 2, 0, 1) * (p.state === 'zip' ? .3 : 1) * real); }
       else if (idle > .9 && sp > 2 && ctl && !['zip', 'wall', 'hurt', 'dead', 'cine'].includes(p.state)) {   // ease round behind the run; running at the camera leaves it alone
         const person = !G.input.world;   // a person steers relative to the picture: whatever turns it for him must have an end, or holding forward runs in a circle (Pip)
         const err = wrap(Math.atan2(p.vel.x, p.vel.z) + (person ? 0 : open) - yaw), a = Math.abs(err), w = a < 2.3 ? Math.sin(Math.min(a, Math.PI / 2)) : clamp((2.9 - a) / .6, 0, 1), air = p.grounded ? 1 : p.chain ? .35 : .6;
@@ -55,8 +65,8 @@ export default function create(G) {
         }
       }
       // ---- height: ignore ordinary jumps, follow real climbs and falls
-      const under = p.grounded || p.state === 'swim' || p.state === 'wall';
-      if (under && p.state !== 'wall') ground = drawY; if (under) baseY = drawY; else if (drawY < baseY - .4) baseY = drawY + .4; else if (drawY > baseY + 3) baseY = drawY - 3;
+      const under = p.grounded || p.state === 'swim' || p.state === 'wall' || p.state === 'boat';
+      if (under && p.state !== 'wall' || p.state === 'boat') ground = drawY; if (under) baseY = drawY; else if (drawY < baseY - .4) baseY = drawY + .4; else if (drawY > baseY + 3) baseY = drawY - 3;
       lookY += (baseY - lookY) * e(!under && p.vel.y < -8 ? 14 : 7);
       const plunge = !p.grounded && !swim && drawY < ground - 6;   // falling out of the world: do not whirl round as well (Tess)
       const high = clamp((drawY - lookY - 1.6) / 4, 0, 1), rising = p.vel.y > 6 && !p.grounded, falling = p.vel.y < -12 && !p.grounded;

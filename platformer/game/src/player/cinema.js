@@ -13,7 +13,7 @@ export function createCinema(G) {
 
   // Pull back from the goal over the whole level until Tolly walks into the picture: shows where you are going, then where you are.
   function intro(id) {
-    const own = shots(id, G); if (own) { seen.add(id); cin = { ...own, get fov() { return own.fov; }, update(c, t, live, liveLook) { own.update(c, t, live, liveLook); pos.copy(own.pos); look.copy(own.look); } }; G.game.setState('cutscene'); G.events.emit('cine:intro', { id, dur: cin.dur }); return; }      // cine/arrive.js (Gil)
+    const own = shots(id, G); if (own) { seen.add(id); cin = { ...own, get fov() { return own.fov; }, update(c, t, live, liveLook) { try { own.update(c, t, live, liveLook); pos.copy(own.pos); look.copy(own.look); } catch (e) { console.error('arrive', e); cin.t = 1e3; pos.copy(live); look.copy(liveLook); } } }; G.game.setState('cutscene'); G.events.emit('cine:intro', { id, dur: cin.dur }); return; }      // cine/arrive.js (Gil)
     const l = G.game.level, goal = goalOf(l); if (!goal) return; seen.add(id); const end = G.camera.position.clone(), sea = (l.seaY ?? 400) - 3;
     d.copy(end).sub(goal).setY(0); const len = d.length(); if (len < 12) return; d.divideScalar(len); let best = null, bs = -1; const near = Math.min(26, len * .5);
     for (const [ang, up] of [[0, .25], [.4, .25], [-.4, .25], [0, .6], [.8, .35], [-.8, .35], [0, 1.1], [0, -.1]]) { const c = Math.cos(ang), s = Math.sin(ang); a.set(d.x * c - d.z * s, up, d.x * s + d.z * c).normalize(); const f = free(goal, a, near); if (f > bs + 2) { bs = f; best = goal.clone().addScaledVector(a, f); } if (f >= near - .1) break; }

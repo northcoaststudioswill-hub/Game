@@ -112,7 +112,7 @@ export function createDress(G) {
         b.g.position.y = (sea - 1.2) * (1 - f) + (T4.x + .9) * f + Math.sin(t * .5 + b.p) * .7; b.g.rotation.x = b.rx * (1 - e) + Math.sin(t * .37 + b.p) * .035; b.g.rotation.z = b.rz + Math.sin(t * .43 + b.p) * .045; }
       const c = G.camera.position; if (surface) { surface.visible = U.skTide.value.z < .6 && c.y > sea - 12 && c.y < G.art.skyU.uAir.value; surface.position.set(Math.round(c.x / 7) * 7, sea, Math.round(c.z / 7) * 7); } if (shafts) shafts.visible = c.y < sea; if (beacon) beacon.visible = c.y < sea;
     },
-    cull(cam) { for (const c of chunks) c.o.visible = Math.hypot(c.x - cam.position.x, c.z - cam.position.z) < c.far; },
+    cull(cam) { for (const c of chunks) c.o.visible = Math.hypot(Math.max(0, Math.abs(c.x - cam.position.x) - 28), Math.max(0, Math.abs(c.z - cam.position.z) - 28)) < c.far; },
   };
 
   // the outside of the cathedral: pilasters, string courses, a carved cornice, blind niches and creepers. Shallow relief, no collision needed.
@@ -131,11 +131,20 @@ export function createDress(G) {
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) at.push([s * 15, 28 + r() * 2.5, 18 - i * 11 - r() * 4, s * Math.PI / 2, .9 + r() * .5]); for (let i = 0; i < 6; i++) at.push([(r() - .5) * 20, 40 + i * 7, -56, 0, 1.3 + r() * .6]);
     for (const v of [0, 1]) { const mine = at.filter((_, i) => i % 2 === v), im = new THREE.InstancedMesh(curtain(5 + v), material('kelp', { side: THREE.DoubleSide, color: '#a9c9b4' }), mine.length); mine.forEach(([x, y, z, ry, s], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(s, s, 1); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); }
   }
+  // cloth painted in code: weave, a double hem of gold, a bell with rays, water stains from below (Rae)
+  const cloths = {}; function cloth(c) { if (cloths[c]) return cloths[c]; const W = 256, H = 640, k = document.createElement('canvas'); k.width = W; k.height = H; const x = k.getContext('2d'); if (!x) return material('shell', { side: THREE.DoubleSide, color: c }); const q = rng(c.charCodeAt(1) * 7 + c.charCodeAt(3)), gold = '#f3cf7c', dark = 'rgba(22,12,48,'; x.fillStyle = c; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) { x.fillStyle = i % 2 ? dark + '.16)' : 'rgba(255,240,214,.10)'; x.fillRect(38 + i * 36, 0, 36, H); }
+    x.strokeStyle = gold; x.lineWidth = 9; x.strokeRect(17, 17, W - 34, H + 40); x.lineWidth = 3; x.strokeRect(31, 31, W - 62, H + 40);
+    x.save(); x.translate(W / 2, 226); x.strokeStyle = gold; x.lineWidth = 6; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, r = i % 2 ? 74 : 90; x.beginPath(); x.moveTo(Math.cos(a) * 62, Math.sin(a) * 62); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); x.stroke(); }
+    x.fillStyle = gold; x.beginPath(); x.moveTo(-10, -46); x.quadraticCurveTo(0, -58, 10, -46); x.bezierCurveTo(32, -36, 26, 8, 46, 28); x.lineTo(-46, 28); x.bezierCurveTo(-26, 8, -32, -36, -10, -46); x.fill(); x.beginPath(); x.arc(0, 38, 10, 0, 7); x.fill(); x.restore();
+    x.fillStyle = gold; for (let r = 0; r < 3; r++) { x.beginPath(); for (let i = 0; i <= 40; i++) { const X = 44 + i / 40 * (W - 88), Y = 372 + r * 34 + Math.sin(i / 40 * 6.2832 * 3 + r) * 8; i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.lineWidth = 5; x.strokeStyle = gold; x.stroke(); }
+    const g = x.createLinearGradient(0, H, 0, H * .35); g.addColorStop(0, dark + '.62)'); g.addColorStop(1, dark + '0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); for (let i = 0; i < 60; i++) { x.fillStyle = q() < .5 ? dark + '.10)' : 'rgba(150,235,205,.09)'; x.beginPath(); x.ellipse(q() * W, q() ** .6 * H, 6 + q() * 34, 10 + q() * 60, 0, 0, 7); x.fill(); } for (let y = 0; y < H; y += 3) { x.fillStyle = dark + (.03 + q() * .05) + ')'; x.fillRect(0, y, W, 1); }
+    const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return cloths[c] = new THREE.MeshLambertMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .34, side: THREE.DoubleSide }); }
   // torn choir banners inside the tower, so the shaft has colour and you can judge your height
   function banners(level) {
     for (const l of level._lamps || []) l.off(); level._lamps = [[0, 13, -70], [0, 27, -70], [0, 41, -70], [0, 56, -70], [0, 72, -70], [0, 15, 8], [-6, 15, -16], [3, 14, -42]].map((p, i) => G.art.light(p, i < 5 ? 19 : 15, Infinity, '#ffb163', i < 5 ? .3 : .16));   // candle warmth against the blue stone
     const Z = -70, cols = ['#4fb8a6', '#a878c4', '#eab865'], D = THREE.DoubleSide;
-    [[-11.8, 33, Z, 1], [-11.8, 52, Z, 1], [-11.8, 72, Z, 1], [11.8, 30, Z, -1], [11.8, 48, Z, -1], [0, 41, -58.2, 0], [0, 62, -58.2, 0], [0, 28, -81.8, 2], [0, 47, -81.8, 2]].forEach(([x, y, z, f], i) => { const m = prop('sail', { w: 4.6, h: 12, seed: 1 + i % 3, torn: .28 }).children[0]; m.material = material('shell', { side: D, color: cols[i % 3] }); m.castShadow = false; m.scale.z = .45; m.position.set(x, y, z); m.rotation.y = f === 1 ? Math.PI / 2 : f === -1 ? -Math.PI / 2 : f === 2 ? 0 : Math.PI; root.add(m); });
+    [[-11.8, 33, Z, 1], [-11.8, 52, Z, 1], [-11.8, 72, Z, 1], [11.8, 30, Z, -1], [11.8, 48, Z, -1], [0, 41, -58.2, 0], [0, 62, -58.2, 0], [0, 28, -81.8, 2], [0, 47, -81.8, 2]].forEach(([x, y, z, f], i) => { const m = prop('sail', { w: 4.6, h: 12, seed: 1 + i % 3, torn: .28 }).children[0]; m.material = cloth(cols[i % 3]); { const P = m.geometry.attributes.position, uv = new Float32Array(P.count * 2); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; for (let j = 0; j < P.count; j++) { uv[j * 2] = (P.getX(j) - b.min.x) / (b.max.x - b.min.x); uv[j * 2 + 1] = (P.getY(j) - b.min.y) / (b.max.y - b.min.y); } m.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); } m.castShadow = false; m.scale.z = .45; m.position.set(x, y, z); m.rotation.y = f === 1 ? Math.PI / 2 : f === -1 ? -Math.PI / 2 : f === 2 ? 0 : Math.PI; root.add(m); });
   }
   // the drowned city round the Hermit's square: towers, domes, an aqueduct, half-buried bells, and the tower the great bell fell from
   function city(r) {
@@ -172,7 +181,7 @@ export function createDress(G) {
         n.copy(h.normal); q.setFromUnitVectors(up, n.lerp(up, op.flat ? 0 : .5).normalize()); dummy.position.copy(h.point); dummy.position.y -= .03; dummy.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(up, r() * 6.283)); dummy.scale.setScalar(s); dummy.updateMatrix(); c.m.push(dummy.matrix.clone()); i++;
       }
     });
-    for (const c of cells.values()) { const small = c.name === 'grass' || c.name === 'shell' || c.name === 'starfish', opts = {}; if (c.op.sway) opts.sway = c.op.sway; opts.side = THREE.DoubleSide; const im = new THREE.InstancedMesh(geo(c.name, c.seed), material(c.mat, opts), c.m.length); c.m.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !small && G.quality !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); chunks.push({ o: im, x: c.x, z: c.z, far: (small ? 75 : 115) * (G.quality === 'high' ? 1 : .8) }); }
+    for (const c of cells.values()) { const small = c.name === 'grass' || c.name === 'shell' || c.name === 'starfish', opts = {}; if (c.op.sway) opts.sway = c.op.sway; opts.side = THREE.DoubleSide; const far = opts.fade = Math.round((small ? 47 : 78) * (G.quality === 'high' ? 1 : .8)); const im = new THREE.InstancedMesh(geo(c.name, c.seed), material(c.mat, opts), c.m.length); c.m.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !small && G.quality !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); chunks.push({ o: im, x: c.x, z: c.z, far }); }
   }
   return api;
 }

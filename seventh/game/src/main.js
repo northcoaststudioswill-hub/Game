@@ -9,7 +9,7 @@ const G = window.G = {
   THREE, TEST, params: q, canvas: document.getElementById('view'), uiRoot: document.getElementById('ui'), scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(40, 1, .3, 160), events: createEvents(),
   quality: q.get('q') || (matchMedia('(pointer:coarse)').matches ? 'medium' : 'high'), time: { t: 0, real: 0, scale: 1, freeze: 0 }, paused: false, live: false, keep: 1, systems: [], errors: [], seed: +(q.get('seed') || 0) || 1 + Math.floor(Math.random() * 9999),
   // a new round. live: somebody sits at it; otherwise it is the title
-  begin({ seed = G.seed + 1, live = G.live } = {}) { G.seed = seed; G.live = live; G.sim = createSim({ seed }); G.S = G.sim.S; G.seats.deal(G.sim, seed); G.time.scale = 1; G.time.freeze = 0; acc = 0; G.eye?.snap?.(); G.events.emit('round', { seed, live }); },
+  begin({ seed = G.seed + 1, live = G.live } = {}) { G.seed = seed; G.live = live; G.sim = createSim({ seed, first: (G.rounds = (G.rounds || 0) + (live ? 1 : 0)) <= 1 }); G.S = G.sim.S; G.seats.deal(G.sim, seed); G.time.scale = 1; G.time.freeze = 0; acc = 0; G.eye?.snap?.(); G.events.emit('round', { seed, live }); },
   hitstop(s) { G.time.freeze = Math.max(G.time.freeze, s); },
 };
 addEventListener('error', e => G.errors.push(String(e.message))); addEventListener('unhandledrejection', e => G.errors.push(String(e.reason?.stack || e.reason)));

@@ -20,12 +20,15 @@ export function setPalette(over = {}) { for (const n in PALETTE) { const p = ove
 setPalette();
 
 const VERT_PARS = /* glsl */`
-varying vec3 vSkL; varying vec3 vSkN; uniform float skSway;
+varying vec3 vSkL; varying vec3 vSkN; uniform float skSway, skFade, skHang; uniform highp vec4 skTide;
 uniform float skTime; uniform vec3 skHero; uniform vec4 skPulse[4]; uniform vec4 skPulseB[4];
 float skRingV(vec3 w) { float r = 0.; for (int i = 0; i < 4; i++) { vec4 b = skPulseB[i]; float d = distance(w, skPulse[i].xyz), e = (d - skPulse[i].w) / b.w; r += (e < 0. ? b.x * exp(e * .7) + b.y * .5 : b.x * exp(-e * 6.)) * (1. - smoothstep(b.z * .6, b.z, d)); } return min(r, 1.6); }
 `;
 const VERT = /* glsl */`
 #include <begin_vertex>
+#ifndef USE_INSTANCING
+if (skHang > .5 && skTide.z > .6) { float hy = (modelMatrix * vec4(transformed, 1.)).y; transformed.y -= max(0., hy - mix(skTide.x + 45., skTide.x - 2., smoothstep(.6, .97, skTide.z))); }   // HIGH TIDE, the end: what hung from the sea overhead comes down with it (Otto)
+#endif
 {
   mat4 skm = modelMatrix;
   #ifdef USE_INSTANCING
@@ -36,6 +39,7 @@ const VERT = /* glsl */`
   #ifdef USE_INSTANCING
     vSkL += fract(instanceMatrix[3].xyz * .137) * 37.;
   #endif
+  if (skFade > 0.) transformed *= 1. - smoothstep(skFade * .78, skFade, distance(skm[3].xyz, cameraPosition));   // plants grow out of the ground as one comes nearer, nothing switches on (Rae)
   if (skSway > 0.) {
     vec3 o = skm[3].xyz; float hh = max(0., position.y) * skSway, ph = o.x * .35 + o.z * .27;
     float ring = skRingV(o);
@@ -48,7 +52,7 @@ const VERT = /* glsl */`
   }
 }`;
 const FRAG_PARS = /* glsl */`
-varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform int skKind; uniform vec4 skP; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB; uniform vec4 skTide, skBounce;
+varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform int skKind; uniform vec4 skP; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB; uniform highp vec4 skTide, skBounce;
 vec4 skTri(vec3 p, vec3 n, float s) {
   vec3 w = pow(abs(n), vec3(5.)); w /= w.x + w.y + w.z; p *= s;
   #ifdef SK_LOW
@@ -195,7 +199,7 @@ export function material(name, opts) {
   // One shader for every painted material: the kind is a number, not a define, so the whole world needs a handful of programs.
   m = kind === 5 ? new THREE.MeshStandardMaterial({ ...base, metalness: .92, roughness: .3 }) : new THREE.MeshLambertMaterial(base);
   m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; if (kind === 0 || kind === 1 || kind === 6 || kind === 7) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
-  const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
+  const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, skHang: { value: name === 'rope' || name === 'metal_rust' ? 1 : 0 }, skFade: { value: o.fade || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <begin_vertex>', VERT);

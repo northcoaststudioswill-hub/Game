@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 const DROP = 12, WAIT = .9, STAY = 14, REST = 9, FAILS = 4, R = 1.35, V = () => new THREE.Vector3();
 // LOST IS LOST AT ONCE (Juno #301, #338). climbs: {x, z, r, y0, y1}: a stair of single stones. Whoever falls more than four metres under the last stone he stood on is carried back onto it, half a second, costs nothing. A place may bring its own (level.climbs)
-const CLIMBS = { cathedral: [{ x: 0, z: -71, r: 16, y0: 9, y1: 63 }], wrecks: [{ x: 82, z: 0, r: 14, y0: 41, y1: 63 }] }, SLIP = 4, LAND = 6;
+const CLIMBS = { cathedral: [{ x: 0, z: -71, r: 16, y0: 9, y1: 63 }], wrecks: [{ x: 82, z: 0, r: 14, y0: 41, y1: 63 }] }, SLIP = 4, LAND = 4.4;
 export function createHelp(G, fell) {
   const pos = V(), to = V(), a = V(), DOWN = new THREE.Vector3(0, -1, 0), H = { on: false, gold: false, riding: 0, fails: 0, levelStart, levelEnd: clear, step, frame, get pos() { return pos; } }; let low = 0, left = 0, rest = 0, yaw = 0, rung = false, grow = 0, mesh = null, t = 0, dt0 = 0;
   const off = () => !G.game.level || G.game.levelId === 'hermit' || G.game.levelId === 'peal' || G.tide?.on || G.peal?.active || G.combat?.boss?.awake;
@@ -24,14 +24,14 @@ export function createHelp(G, fell) {
   }
   function show(gold, goal, face) { if (!place()) return; to.copy(goal); yaw = face; H.gold = gold; H.on = true; left = STAY; grow = 0; G.fx?.burst?.('bubbles', pos, { n: 24 }); G.events.emit('help', { step: 'show', gold, pos }); }
   // ---- the stone he stood on last, and the fall that is one
-  const ledge = V(), from = V(); let has = false, look = 0, back = 0, wall = 0, tick = 0, slam = 0; H.slips = 0;
+  const ledge = V(), from = V(), lastSlip = V(); let same = 0, has = false, look = 0, back = 0, wall = 0, tick = 0, slam = 0; H.slips = 0;
   const inClimb = p => (G.game.level.climbs || CLIMBS[G.game.levelId] || []).some(c => p.y > c.y0 - SLIP - 8 && p.y < c.y1 + 6 && Math.hypot(p.x - c.x, p.z - c.z) < c.r);
   function slip(dt) {
     const P = G.player, q = P.pos; if (P.state === 'slam') slam = .8; else slam = Math.max(0, slam - dt);
     if (back > 0) { back += dt; const k = Math.min(1, back / .5), e = k * k * (3 - 2 * k); q.lerpVectors(from, ledge, e); q.y += Math.sin(k * Math.PI) * 1.1 + .25 * (1 - k); pos.set(q.x, q.y + .9, q.z); if (k >= 1) { back = 0; H.on = false; const hp = P.health; P.setCine(false); P.teleport(ledge, look); P.health = hp; G.events.emit('help', { step: 'pop', slip: true, gold: false, pos }); G.fx?.burst?.('bubbles', pos, { n: 14 }); } return true; }
     if (P.grounded) { wall = 0; if (P.groundMover || P.state === 'hurt' || P.groundNormal.y < .75) return false; if ((tick -= dt) > 0) return false; tick = .08; for (let i = 0; i < 4; i++) { const g = G.physics.raycast(a.set(q.x + Math.cos(i * 1.571) * .3, q.y + .6, q.z + Math.sin(i * 1.571) * .3), DOWN, 1.1); if (!g || g.mover || g.mesh?.userData.hazard) return false; } ledge.copy(q); look = P.speed > 2 ? P.yaw : G.cam?.yaw ?? P.yaw; has = true; return false; }
-    if (!has || slam > 0 || ['zip', 'swim', 'cine', 'dead', 'hurt', 'slam'].includes(P.state) || G.game.state !== 'playing' || G.combat?.flood?.on) return false; const down = ledge.y - q.y;
-    if (P.vel.y < -4 && down > (P.aimTarget ? SLIP * 2 : SLIP) && inClimb(ledge) && !G.combat?.fight) { const g = G.physics.groundAt(q.x, q.y + .5, q.z, 40); if (g && g.point.y > ledge.y - LAND) return false; back = 1e-4; H.slips++; from.copy(q); H.gold = false; H.on = true; left = 9; grow = .3; pos.copy(q); P.setCine(true); G.events.emit('help', { step: 'take', slip: true, gold: false, pos }); return true; }
+    if (!has || slam > 0 || ['zip', 'swim', 'cine', 'dead', 'hurt', 'slam'].includes(P.state) || G.game.state !== 'playing' || (G.combat?.flood?.on && ledge.y < G.combat.flood.y + 1)) return false;   /* never back onto a stone the sea already has (Ivo) */ const down = ledge.y - q.y;
+    if (P.vel.y < -4 && down > (P.aimTarget ? SLIP * 2 : SLIP) && inClimb(ledge) && !(G.combat?.fight && G.combat.fight.pos.distanceTo(ledge) < G.combat.fight.radius)) { const g = G.physics.groundAt(q.x, q.y + .5, q.z, 40); if (g && g.point.y > ledge.y - LAND) return false; back = 1e-4; H.slips++; same = lastSlip.distanceTo(ledge) < 3 ? same + 1 : 1; lastSlip.copy(ledge); from.copy(q); H.gold = false; H.on = true; left = 9; grow = .3; pos.copy(q); P.setCine(true); G.events.emit('help', { step: 'take', slip: true, gold: false, pos }); return true; }
     // on a wall that leads nowhere: nothing to stand on below or beside him, no gong in reach
     if (down > 5 && fell && (P.state === 'wall' || P.vel.y < -2)) { if ((tick -= dt) > 0) return false; tick = .1; const lost = !P.aimTarget && !G.targets.near(q, 13).length && !stand(q); wall = lost ? wall + .1 : 0; if (wall >= .55) { wall = 0; fell(); return true; } } else if (P.vel.y > 0) wall = Math.max(0, wall - dt * .5); return false;
   }
@@ -45,7 +45,7 @@ export function createHelp(G, fell) {
     if (H.on) { left -= dt; if (P.pos.distanceTo(pos) < R + .55 && !['cine', 'swim', 'dead'].includes(P.state)) { H.riding = 1e-4; P.setCine(true); G.events.emit('help', { step: 'take', gold: H.gold, pos }); } else if (left <= 0 || P.pos.distanceTo(pos) > 26 || (!H.gold && c.pos.y - P.pos.y < DROP * .6)) pop(); return false; }
     if (rest > 0 || !P.grounded || P.groundMover || P.state === 'hurt' || G.combat?.fight) { low = Math.max(0, low - dt * .5); return false; }
     if (rung && c.pos.y - P.pos.y > DROP) { if ((low += dt) > WAIT) { low = 0; show(false, c.pos, c.yaw); if (!H.on) rest = .6; else H.fails++; } }
-    else if (H.fails >= FAILS && P.pos.distanceTo(c.pos) < 9) { if ((low += dt) > WAIT) { low = 0; const n = next(); if (n) show(true, n.pos, n.yaw); else H.fails = 0; if (!H.on) rest = 2; } } else low = 0; return false;
+    else if ((H.fails >= FAILS && P.pos.distanceTo(c.pos) < 9) || (same >= FAILS && P.pos.distanceTo(lastSlip) < 5)) { if ((low += dt) > WAIT) { low = 0; const n = next(); if (n) show(true, n.pos, n.yaw); else H.fails = 0; same = 0; if (!H.on) rest = 2; } } else low = 0; return false;
   }
   function frame(dt, real) {
     if (!H.on) { if (mesh) mesh.visible = false; return; } if (!mesh) { mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color() } }, vertexShader: 'uniform float uT; varying vec3 n,v; void main(){ vec3 p=position*(1.+.035*sin(position.y*5.+uT*3.1)+.025*sin(position.x*6.-uT*2.3)); vec4 q=modelViewMatrix*vec4(p,1.); n=normalize(normalMatrix*normal); v=normalize(-q.xyz); gl_Position=projectionMatrix*q; }', fragmentShader: 'uniform float uT; uniform vec3 uC; varying vec3 n,v; void main(){ float f=pow(1.-max(dot(n,v),0.),2.2), s=smoothstep(.93,.97,dot(n,normalize(vec3(-.45,.62,.64)))), w=.5+.5*sin(n.y*7.+uT*1.7); gl_FragColor=vec4(uC*(.55+.9*f)+vec3(1.)*s, clamp(.10+.75*f+.05*w+s,0.,.95)); }' })); mesh.userData.camIgnore = true; mesh.renderOrder = 6; G.scene.add(mesh); }

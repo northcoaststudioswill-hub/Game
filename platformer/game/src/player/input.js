@@ -3,12 +3,16 @@
 import { TUNE } from './metrics.js';
 const BTN = ['jump', 'throw', 'slam', 'pause'];
 const KEYS = { jump: ['Space'], throw: ['KeyJ', 'KeyF', 'Enter'], slam: ['KeyK', 'KeyC', 'ShiftLeft', 'ShiftRight'], pause: ['Escape', 'KeyP'] };
+const PADS = { jump: [0], throw: [2, 5, 7], slam: [1, 3, 4, 6] };
 const SWALLOW = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
 export default function create(G) {
   const b = () => ({ down: false, pressed: false, released: false, buffer: 0 });
   const keys = new Set(), tapped = new Set(), mouse = { dx: 0, dy: 0, l: false, r: false, tl: false, tr: false };
+  let touches = 0, fresh = true; const fing = d => e => { if (e.pointerType === 'touch') touches = Math.max(0, touches + d); }; addEventListener('pointerdown', fing(1)); addEventListener('pointerup', fing(-1)); addEventListener('pointercancel', fing(-1));
   let ov = null, anyKey = false, lost = false, freeLook = false, lastPX = null, lastPY = null;
   const S = () => G.save.data.settings, playing = () => G.game?.state === 'playing' || G.game?.state === 'ride';
+  // one action may be moved to another key or button (Settings, Controls). It leaves its old places, and nobody else may answer to the new one (Ada)
+  const bound = (base, own, n) => { const o = own || {}, taken = Object.values(o); return o[n] != null ? [o[n]] : base[n].filter(c => !taken.includes(c)); }, keyOf = n => bound(KEYS, S().keys, n), padOf = n => bound(PADS, S().pad, n);
   const onUI = e => !!e.target?.closest?.('button,input,select,a,[data-ui],[role=button],[role=slider]');
 
   addEventListener('keydown', e => {
@@ -41,6 +45,7 @@ export default function create(G) {
   let hadLock = false;
   document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (hadLock && !on && playing()) lost = true; hadLock = on; });
   let hush = false;                                          // the press that answered a menu is used up: 'Keep going' with Space must not jump (Ada)
+  const move = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape', 'Tab'];
   G.events.on('state', ({ state }) => {
     hush = true; for (const n of BTN) I[n].buffer = 0;
     if (state !== 'playing' && state !== 'dead' && state !== 'cutscene' && state !== 'ride' && document.pointerLockElement) { hadLock = false; document.exitPointerLock?.(); }
@@ -57,7 +62,7 @@ export default function create(G) {
     const dead = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.94 - d)) / l; return [x * k, y * k]; };
     let [mx, my] = dead(ax(0), ax(1)); const [lx, ly] = dead(ax(2), ax(3));
     if (bt(14)) mx = -1; if (bt(15)) mx = 1; if (bt(12)) my = -1; if (bt(13)) my = 1;
-    const s = { move: { x: mx, y: -my }, lx: lx * Math.abs(lx), ly: ly * Math.abs(ly), jump: bt(0), throw: bt(2, 5, 7), slam: bt(1, 3, 4, 6), pause: bt(9) };
+    const s = { move: { x: mx, y: -my }, lx: lx * Math.abs(lx), ly: ly * Math.abs(ly), jump: bt(...padOf('jump')), throw: bt(...padOf('throw')), slam: bt(...padOf('slam')), pause: bt(9) };
     if (bt(11) && playing()) G.cam?.recenter?.();
     if (Math.hypot(mx, my) > .3 || Math.hypot(lx, ly) > .3 || s.jump || s.throw || s.slam || s.pause) I.device = 'pad';   // a stick that only drifts, on the table, does not change the letters for somebody at the keys
     return s;
@@ -65,10 +70,17 @@ export default function create(G) {
   const I = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: b(), throw: b(), slam: b(), pause: b(), device: matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb',
     touch: { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, throw: false, slam: false, pause: false },
+    // waits for one key ('kb') or one button ('pad'). Esc, Menu or eight seconds without anything: null
+    catch(dev) {
+      return new Promise(done => {
+        let t = 0, clean = dev !== 'pad', iv; const end = v => { clearInterval(iv); removeEventListener('keydown', key, true); done(v); }, key = e => { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (e.code === 'Escape') return end(null); if (dev === 'kb' && !move.includes(e.code)) end(e.code); };
+        addEventListener('keydown', key, true); iv = setInterval(() => { if ((t += 30) > 8000) return end(null); if (dev !== 'pad') return; const b = gamepad()?.buttons || [], i = b.findIndex(q => q.pressed || q.value > .5); if (i < 0) { clean = true; return; } if (!clean) return; if (i === 9) return end(null); if (i < 8 || i === 10) end(i); }, 30);
+      });
+    },
     // {move:{x,y} | world:{x,z}, look:{x,y} (-1..1 like a stick), jump, throw, slam, pause}. world = a direction in level space, turned into stick input for you.
     override(o) { ov = o; },
     take(n) { if (I[n].buffer > 0) { I[n].buffer = 0; return true; } return false; },
-    requestLock: lock, any: false, gamepad,
+    requestLock: lock, any: false, skip: false, holding: 0, gamepad, keyOf, padOf,
     frame(dt) {
       const hit = c => keys.has(c) || tapped.has(c), any = l => l.some(hit), sens = S().sensitivity ?? 1, inv = S().invertY ? -1 : 1, t = I.touch;
       let mx = 0, my = 0, lx = 0, ly = 0, B;
@@ -83,7 +95,7 @@ export default function create(G) {
         lx = mouse.dx * .0023 * sens + (hit('KeyE') - hit('KeyQ')) * 2.4 * dt; ly = mouse.dy * .0019 * sens * inv;
         if (g && I.device === 'pad') { lx += g.lx * 3.3 * sens * dt; ly += g.ly * 2.1 * sens * inv * dt; }
         lx += t.look.x * .0062 * sens; ly += t.look.y * .0045 * sens * inv; t.look.x = t.look.y = 0;
-        B = { jump: any(KEYS.jump) || g?.jump || t.jump, throw: any(KEYS.throw) || mouse.l || mouse.tl || g?.throw || t.throw, slam: any(KEYS.slam) || mouse.r || mouse.tr || g?.slam || t.slam, pause: any(KEYS.pause) || g?.pause || t.pause || lost };
+        B = { jump: any(keyOf('jump')) || g?.jump || t.jump, throw: any(keyOf('throw')) || mouse.l || mouse.tl || g?.throw || t.throw, slam: any(keyOf('slam')) || mouse.r || mouse.tr || g?.slam || t.slam, pause: any(KEYS.pause) || g?.pause || t.pause || lost };
       }
       const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
       I.move.x = mx; I.move.y = my; I.look.x = lx; I.look.y = ly; mouse.dx = mouse.dy = 0; lost = false;
@@ -92,6 +104,8 @@ export default function create(G) {
         const d = !!B[n], o = I[n]; o.pressed = d && !o.down && !hush; o.released = !d && o.down; o.down = d;
         if (!frozen) o.buffer = Math.max(0, o.buffer - dt); if (o.pressed) o.buffer = TUNE.buffer;
       }
+      // skip: for scenes that tell something. Esc and Menu at once, every other button only if it is HELD (0.6 s, holding 0..1): whoever still hops when the ride ends must not lose the story by it (Ada)
+      const held = BTN.some(n => I[n].down) || touches > 0 || keys.has('Enter'); I.holding = held ? Math.min(1, I.holding + dt / .6) : 0; if (!held) fresh = true; I.skip = I.pause.pressed || (fresh && I.holding >= 1); if (I.skip) fresh = false;
       hush = false; I.any = anyKey || BTN.some(n => I[n].pressed); anyKey = false;                 // any press at all: skips fly-bys
       tapped.clear(); mouse.tl = mouse.tr = false;
     },
