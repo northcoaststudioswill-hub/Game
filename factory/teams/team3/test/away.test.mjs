@@ -1,0 +1,11 @@
+import assert from 'assert'; import fs from 'fs';
+const src = fs.readFileSync(new URL('../game/src/away.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace('export function settleAway', 'function settleAway');
+const { settle } = await import('data:text/javascript,' + encodeURIComponent(src)); const H = 3600e3, T = 1.8e12;
+const mk = (fuel, score, walls = 8) => { const pieces = { h: { v: 1, type: 'hearth', x: 0, z: 0, hp: 300, maxHp: 300 } }; for (let i = 0; i < walls; i++) pieces['w' + i] = { v: 1, type: 'wall', x: Math.sin(i) * 6, z: Math.cos(i) * 6, hp: 160, maxHp: 160 }; if (score) pieces.r = { v: 1, type: 'recorder', x: 1, z: 1, hp: 90, maxHp: 90, rec: { score, s: [] } }; return { owner: 'a', x: 0, z: 0, t: T, fuel, nextRaid: T + 2 * H, pieces }; };
+const show = (n, r) => console.log(n, JSON.stringify({ raids: r.raids, kills: r.kills, lost: r.lost, standing: r.standing, fuel: r.base.fuel }), r.log.map((l) => ((l.at - T) / H).toFixed(1) + 'h ' + l.text).slice(0, 6));
+const b = mk(12, 80), frozen = JSON.stringify(b);
+assert.deepEqual(settle(b, T, T + 9 * H), settle(b, T, T + 9 * H)); assert.equal(JSON.stringify(b), frozen);
+let r = settle(b, T, T - 5 * H); assert.equal(r.lost + r.raids, 0); assert.equal(r.base.fuel, 12); assert.equal(r.base.t, T);
+r = settle(b, T, T + 400 * 24 * H); assert(r.raids <= 3); assert.equal(r.standing, 1); assert(Object.values(r.base.pieces).every((p) => Number.isFinite(p.hp)));
+show('9h fed, sentry', settle(b, T, T + 9 * H)); show('9h fed, none', settle(mk(12, 0), T, T + 9 * H)); show('30h dry, sentry', settle(mk(6, 60), T, T + 30 * H)); show('3h', settle(mk(3, 40), T, T + 3 * H));
+settle({ pieces: null }, NaN, NaN); settle({ fuel: 'x', pieces: { a: null, b: { type: 'zz' } } }, T, T + H); console.log('away ok');

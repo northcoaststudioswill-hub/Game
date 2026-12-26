@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Last Warden</title>
+<style>html,body{margin:0;height:100%;background:#0a1113;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A lone figure beside an ember beacon, facing a colossal dead machine-knight in fog"></canvas>
+<script>
+'use strict';
+// Three pigments. Every pixel is a mix of these and nothing else.
+const INK = [10, 17, 19], FOG = [190, 201, 192], EMBER = [255, 104, 40];
+const mix = (t, a = 1) => `rgba(${INK.map((v, i) => Math.round(v + (FOG[i] - v) * t)).join()},${a})`;
+const ember = a => `rgba(${EMBER.join()},${a})`;
+const cv = document.getElementById('c'), out = cv.getContext('2d');
+const still = document.createElement('canvas'), g = still.getContext('2d');
+let W, H, U, fireX, fireY, seed;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+function poly(pts, fill) {
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+function line(pts, w, col) {
+  g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.lineWidth = w; g.strokeStyle = col; g.stroke();
+}
+function grad(y0, y1, stops) {
+  const q = g.createLinearGradient(0, y0, 0, y1);
+  stops.forEach(s => q.addColorStop(s[0], s[1]));
+  return q;
+}
+function glow(x, y, rx, ry, col) { // col: alpha -> css colour
+  g.save(); g.translate(x, y); g.scale(1, ry / rx);
+  const q = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  q.addColorStop(0, col(1)); q.addColorStop(.35, col(.55)); q.addColorStop(.7, col(.14)); q.addColorStop(1, col(0));
+  g.fillStyle = q; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore();
+}
+const ridgeY = x => 468 + 15 * Math.sin(x * .0075 + 2.3) + 5 * Math.sin(x * .031) + 2 * Math.sin(x * .11);
+
+function colossus() { // origin: chest axis at fog line, y up is negative
+  const body = grad(-430, 10, [[0, mix(.1)], [.3, mix(.15)], [.62, mix(.36)], [.88, mix(.68)], [1, mix(.84, 0)]]);
+  const deep = grad(-430, 10, [[0, mix(.05)], [.5, mix(.1)], [.8, mix(.34)], [1, mix(.66)]]);
+  const seam = grad(-430, 0, [[0, mix(.34, .8)], [.6, mix(.42, .7)], [1, mix(.75, 0)]]);
+  // torn mantle and torso
+  poly([[-58, -322], [-96, -306], [-112, -250], [-122, -160], [-150, -40], [-166, 20], [172, 20], [150, -50], [118, -170], [104, -262], [88, -308], [54, -322]], body);
+  // left arm, whole, reaching to the hilt
+  poly([[-96, -300], [-142, -272], [-150, -204], [-126, -158], [-40, -176], [-10, -190], [-10, -212], [-52, -206], [-100, -214]], deep);
+  // left pauldron, three stacked plates
+  poly([[-46, -330], [-104, -338], [-150, -312], [-172, -262], [-166, -244], [-122, -258], [-84, -290]], deep);
+  poly([[-164, -240], [-170, -222], [-160, -206], [-108, -226], [-112, -250]], deep);
+  // right pauldron, sheared; the arm below it is gone
+  poly([[44, -330], [92, -340], [134, -318], [146, -284], [128, -290], [122, -264], [106, -276], [92, -252], [78, -292]], deep);
+  [[112, -272, 124, -196, 118, -168], [122, -270, 142, -214, 139, -150], [100, -262, 108, -214, 99, -190], [131, -286, 157, -240, 158, -206]]
+    .forEach(c => { g.beginPath(); g.moveTo(c[0], c[1]); g.quadraticCurveTo(c[2], c[3], c[4], c[5]); g.lineWidth = 2.4; g.strokeStyle = mix(.16); g.stroke(); });
+  // gorget and bowed helm with a broken crown of antennae
+  poly([[-46, -322], [-34, -350], [32, -350], [46, -322], [24, -300], [0, -290], [-24, -300]], deep);
+  poly([[-27, -340], [-31, -376], [-24, -404], [-6, -418], [8, -418], [25, -403], [30, -376], [25, -340], [9, -318], [-1, -312], [-12, -318]], deep);
+  [[-26, -396, -47, -452], [-16, -410, -26, -474], [-2, -416, -2, -490], [13, -414, 19, -446], [24, -400, 45, -458]]
+    .forEach(a => poly([[a[0] - 3.4, a[1]], [a[2], a[3]], [a[0] + 3.4, a[1]]], mix(.12)));
+  line([[-24, -374], [-3, -367], [22, -374]], 1.6, mix(.36, .9));
+  line([[-1, -366], [-1, -320]], 1.3, mix(.32, .8));
+  // ribs showing where the core was torn out
+  for (let i = 0; i < 5; i++) [-1, 1].forEach(k => line([[k * 22, -186 + i * 17], [k * (62 - i * 3), -194 + i * 17], [k * (74 - i * 3), -182 + i * 17]], 3, mix(.13 + i * .05, .75 - i * .1)));
+  // plate seams on the torso
+  [[[-70, -292], [-14, -272], [44, -292], [80, -286]], [[-88, -244], [-20, -236], [60, -240], [98, -248]],
+   [[-104, -140], [-30, -128], [50, -130], [116, -146]], [[-122, -88], [-30, -78], [60, -80], [134, -94]],
+   [[-60, -128], [-78, -10]], [[70, -132], [92, -10]], [[104, -140], [130, -30]]].forEach(p => line(p, 1.3, seam));
+  // the sword it kneels on
+  poly([[-9, -196], [9, -196], [13, 10], [-13, 10]], grad(-200, 10, [[0, mix(.03)], [.55, mix(.14)], [.85, mix(.5)], [1, mix(.8, 0)]]));
+  line([[0, -190], [0, -20]], 1.4, grad(-190, -20, [[0, mix(.4, .7)], [1, mix(.7, 0)]]));
+  poly([[-52, -204], [-44, -193], [44, -193], [52, -204], [8, -208], [-8, -208]], mix(.04));
+  poly([[-4, -252], [4, -252], [5, -205], [-5, -205]], mix(.04));
+  poly([[0, -266], [8, -257], [0, -248], [-8, -257]], mix(.04));
+  poly([[-20, -230], [-8, -238], [12, -234], [14, -212], [-14, -208], [-24, -216]], mix(.05));
+  // one eye still lit
+  glow(13, -365, 26, 12, a => ember(a * .5));
+  poly([[6, -366], [21, -371], [20, -367], [8, -363]], ember(1));
+}
+
+function figure(x, y) { // about 1/8 of the colossus, faces right toward the fire
+  g.save(); g.translate(x, y); g.lineCap = 'round';
+  poly([[-3, -47], [5, -47], [9, -38], [8, -22], [11, 1], [4, 1], [2, -14], [-1, 1], [-8, 1], [-7, -20]], mix(0));
+  poly([[-4, -48], [4, -47], [3, -30], [-2, -12], [-12, -3], [-15, -7], [-22, -4], [-19, -15], [-11, -34]], mix(0)); // cloak in wind
+  poly([[-3, -47], [-5, -55], [-1, -61], [5, -60], [8, -55], [6, -50], [4, -46]], mix(0));
+  line([[7, -40], [13, -30], [15, -27]], 3.4, mix(0));
+  line([[14, -33], [21, 2]], 2, mix(0)); line([[11.5, -28.5], [18.5, -30]], 1.8, mix(0)); // blade, point to earth
+  // ember rim on the lit side only
+  line([[5, -59], [8, -55], [6.4, -50]], 1.1, ember(.95));
+  line([[7, -44], [9.6, -38], [8.6, -23], [11.4, -1]], 1.1, ember(.8));
+  line([[15.4, -30], [21.4, 0]], .8, ember(.9));
+  g.restore();
+}
+
+function beacon(x, y) { // rest point: a spent orbital probe, driven in like a sword
+  g.save(); g.translate(x, y);
+  poly([[-20, 5], [-13, -4], [-5, -6], [6, -7], [14, -3], [21, 5]], mix(0));
+  g.rotate(.09);
+  poly([[-1.6, -44], [1.6, -44], [2.4, 0], [-2.4, 0]], mix(0));
+  poly([[-11, -33], [11, -33], [8, -30], [-8, -30]], mix(0));
+  g.beginPath(); g.ellipse(0, -48, 5.5, 5.5, 0, 0, 7); g.lineWidth = 1.8; g.strokeStyle = mix(0); g.stroke();
+  line([[1.4, -29], [2, -8]], 1, ember(.9));
+  g.restore();
+  [[-9, 13], [-4, 20], [1, 25], [6, 17], [11, 9]].forEach(f => poly([[x + f[0] - 4, y - 4], [x + f[0] - 1, y - 4 - f[1] * .55], [x + f[0] + 1, y - 4 - f[1]], [x + f[0] + 3.4, y - 4 - f[1] * .4], [x + f[0] + 4, y - 4]], ember(.92)));
+}
+
+function paint() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pw = Math.max(1, innerWidth), ph = Math.max(1, innerHeight);
+  cv.width = still.width = Math.round(pw * dpr); cv.height = still.height = Math.round(ph * dpr);
+  U = Math.min(ph / 540, pw / 400) * dpr; W = cv.width / U; H = cv.height / U; seed = 4177;
+  g.setTransform(U, 0, 0, U, 0, 0);
+  const top = 540 - H, cx = W * .6; // scene is anchored to the bottom edge
+  g.translate(0, H - 540);
+  g.fillStyle = grad(top, 450, [[0, mix(.2)], [.45, mix(.46)], [.8, mix(.76)], [1, mix(.88)]]);
+  g.fillRect(0, top, W, H);
+  glow(cx + 6, 130, 360, 290, a => mix(1, a * .9));
+  // dead orbital ring, crossing the whole sky
+  g.save(); g.translate(cx - 60, 330); g.rotate(-.3); g.lineCap = 'butt';
+  [[0, 11, .3], [15, 2, .26], [-13, 1.4, .24]].forEach(r => {
+    g.beginPath(); g.ellipse(0, 0, 560 + r[0], 268 + r[0], 0, Math.PI * 1.02, Math.PI * 1.71);
+    g.lineWidth = r[1]; g.strokeStyle = mix(r[2], .42); g.stroke();
+  });
+  for (let i = 0; i < 46; i++) {
+    const a = Math.PI * (1.03 + i * .0148), l = i % 7 ? 9 : 24;
+    g.save(); g.translate(Math.cos(a) * 560, Math.sin(a) * 268); g.rotate(a); g.fillStyle = mix(.26, .4); g.fillRect(-4, -1, l, i % 7 ? 1.4 : 3); g.restore();
+  }
+  g.restore();
+  // far spires, almost gone
+  for (let i = 0; i < 26; i++) {
+    const x = i * W / 25 + rnd() * 24 - 12, h = 40 + rnd() * rnd() * 190, w = 5 + rnd() * 12, lean = rnd() * 10 - 5;
+    poly([[x - w, 440], [x - w * .6 + lean, 430 - h * .8], [x + lean * 1.4, 430 - h], [x + w * .5 + lean, 430 - h * .7], [x + w, 440]], grad(430 - h, 420, [[0, mix(.6, .75)], [1, mix(.86, .2)]]));
+  }
+  g.save(); g.translate(cx, 424); g.scale(.86, .86); colossus(); g.restore();
+  // carrion birds give the scale
+  for (let i = 0; i < 15; i++) {
+    const a = rnd() * 6.28, x = cx + 96 + Math.cos(a) * (30 + rnd() * 70), y = 128 + Math.sin(a) * 44, s = 2 + rnd() * 2.4;
+    line([[x - s, y - s * .5], [x, y], [x + s, y - s * .6]], .9, mix(.12, .85));
+  }
+  // fog swallows the base
+  for (let i = 0; i < 16; i++) glow(rnd() * W, 396 + rnd() * 48, 130 + rnd() * 170, 18 + rnd() * 24, a => mix(.86, a * .5));
+  // middle ground: wreck ribs and broken pylons
+  const midY = x => 446 + 9 * Math.sin(x * .013 + 1) + 4 * Math.sin(x * .05);
+  const mid = [[0, 560]]; for (let x = 0; x <= W + 6; x += 6) mid.push([x, midY(x)]);
+  mid.push([W + 6, 560]);
+  g.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const x = W * .78 + i * 21, h = 62 - Math.abs(i - 2.4) * 11;
+    g.beginPath(); g.moveTo(x, 452); g.quadraticCurveTo(x - 10, 452 - h, x + 17, 446 - h); g.lineWidth = 4.2 - i * .3; g.strokeStyle = mix(.36); g.stroke();
+  }
+  [[.05, 70, 5], [.105, 38, 4], [.44, 30, 3], [.475, 17, 3]].forEach(p => poly([[W * p[0] - p[2], 460], [W * p[0] - p[2] * .6, 446 - p[1]], [W * p[0] + p[2] * .3, 440 - p[1] * 1.1], [W * p[0] + p[2], 460]], mix(.38)));
+  poly(mid, grad(438, 500, [[0, mix(.38)], [1, mix(.62)]]));
+  for (let i = 0; i < 12; i++) glow(rnd() * W, 470 + rnd() * 18, 120 + rnd() * 130, 12 + rnd() * 14, a => mix(.8, a * .5));
+  // foreground ridge, figure, fire
+  const fx = W * .235; fireX = fx + 46; fireY = ridgeY(fireX) + 1;
+  glow(fireX, fireY - 16, 130, 92, a => ember(a * .46));
+  const fg = [[0, 560]]; for (let x = 0; x <= W + 3; x += 3) fg.push([x, ridgeY(x) + rnd() * 1.6]);
+  fg.push([W + 3, 560]);
+  poly(fg, mix(0));
+  for (let i = 0; i < W / 5; i++) { const x = rnd() * W, y = ridgeY(x); line([[x, y + 3], [x - 2 - rnd() * 5, y - 2 - rnd() * 8]], .8, mix(0)); }
+  g.save(); g.beginPath(); fg.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.clip();
+  glow(fireX, fireY, 105, 17, a => ember(a * .55)); g.restore();
+  beacon(fireX, fireY); figure(fx, ridgeY(fx) + 1);
+  glow(fireX + 1, fireY - 12, 24, 24, a => ember(a * .5));
+  // vignette, then grain against banding
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const R = Math.hypot(still.width, still.height) / 2, v = g.createRadialGradient(still.width * .55, still.height * .45, R * .45, still.width * .5, still.height * .5, R * 1.05);
+  v.addColorStop(0, mix(0, 0)); v.addColorStop(1, mix(0, .5)); g.fillStyle = v; g.fillRect(0, 0, still.width, still.height);
+  const n = document.createElement('canvas'); n.width = n.height = 192;
+  const nc = n.getContext('2d'), d = nc.createImageData(192, 192);
+  for (let i = 0; i < d.data.length; i += 4) { const k = rnd() < .5 ? INK : FOG; d.data[i] = k[0]; d.data[i + 1] = k[1]; d.data[i + 2] = k[2]; d.data[i + 3] = rnd() * 10; }
+  nc.putImageData(d, 0, 0); g.fillStyle = g.createPattern(n, 'repeat'); g.fillRect(0, 0, still.width, still.height);
+}
+
+function frame(ms) { // the only thing alive is the fire
+  out.setTransform(1, 0, 0, 1, 0, 0); out.drawImage(still, 0, 0);
+  out.setTransform(U, 0, 0, U, 0, (H - 540) * U);
+  for (let i = 0; i < 20; i++) {
+    const t = (ms / 5200 + i * .618) % 1;
+    out.fillStyle = ember((1 - t) * .9);
+    out.beginPath(); out.arc(fireX + Math.sin(i * 9 + t * 5) * (5 + 13 * t) + t * 34, fireY - 14 - t * 118, 1.5 - t * .9, 0, 7); out.fill();
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', paint);
+paint(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

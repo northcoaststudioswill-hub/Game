@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#333}canvas{display:block}</style><script type="importmap">{"imports":{"three":"./game/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { G } from './game/js/state.js'; import * as M from './game/js/models.js';
+const q=new URLSearchParams(location.search), set=q.get('set')||'poses';
+const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(1400,900); r.shadowMap.enabled=true; document.body.append(r.domElement); const s=G.scene=new THREE.Scene(); s.background=new THREE.Color('#a8b0a6');
+s.add(new THREE.HemisphereLight('#cfe0dc','#8a7f6a',1.3)); const l=new THREE.DirectionalLight('#ffd6a6',3.2); l.position.set(-8,7,9); l.castShadow=true; Object.assign(l.shadow.camera,{left:-14,right:14,top:14,bottom:-14}); l.shadow.mapSize.set(2048,2048); s.add(l);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:'#b9b09c'})); g.rotation.x=-1.57; g.receiveShadow=true; s.add(g);
+const c=new THREE.PerspectiveCamera(30,1400/900,.1,300);
+const A=(kind,pose,p,x,z,o={})=>({kind,pose,p,x,y:0,z,yaw:o.yaw??.5,weapon:'cutter',flash:0,vx:o.vx||0,...o});
+let L=[]; const row=(n,z,f)=>{for(let i=0;i<n;i++)L.push(f(i,(i-(n-1)/2)*1.9,z))};
+if(set==='kinds'){L=[A('player','idle',0,-4.6,0),A('husk','walk',0,-3,0),A('drifter','idle',0,-1.3,0),A('hauler','idle',0,.8,0),A('firsthome','idle',0,3.6,-.6),A('spitter','idle',0,6.3,0),A('player','idle',0,-4.6,-4,{yaw:3.6}),A('husk','idle',0,-3,-4,{yaw:3.6}),A('drifter','slash',.4,-1.3,-4),A('hauler','bash',.6,.8,-4),A('firsthome','heavy',.4,3.6,-4.4,{yaw:3.4}),A('spitter','spit',.38,6.3,-4)];c.position.set(.7,2.6,17);c.lookAt(.7,.9,-1);}
+if(set==='poses'){const P=[['idle',0],['guard',0],['light1',.38],['light1',.6],['light2',.38],['light2',.6],['heavy',.38],['heavy',.6]];row(8,2,(i,x,z)=>A('player',P[i][0],P[i][1],x,z,{yaw:.9}));const Q=[['run',0],['roll',.3],['roll',.5],['rise',.1],['rise',.5],['rise',.8],['stagger',.5],['death',.4]];row(8,-1.5,(i,x,z)=>A('player',Q[i][0],Q[i][1],x,z,{yaw:.9,run:i===0}));const Z=[['heavy',.38,'maul'],['heavy',.6,'maul'],['light1',.38,'pike'],['light1',.6,'pike'],['rest',1,'cutter'],['heal',.5,'cutter'],['light1',.6,'maul'],['dash',.6,'cutter']];row(8,-5,(i,x,z)=>A('player',Z[i][0],Z[i][1],x,z,{yaw:.9,weapon:Z[i][2]}));c.position.set(0,4.4,19);c.lookAt(0,.7,-1);}
+if(set==='crane'){const n=q.get('p')||'idle';L=[A('ferryman',n,+q.get('t')||0,0,0,{yaw:.7}),A('player','idle',0,6,12,{yaw:3.4})];c.fov=48;c.updateProjectionMatrix();c.position.set(9,3,30);c.lookAt(1,6,0);l.position.set(-30,24,26);Object.assign(l.shadow.camera,{left:-24,right:24,top:24,bottom:-24});l.shadow.camera.updateProjectionMatrix();}
+G.player=null;G.enemies=L;G.walkers=[];const base=L.map(a=>[a.x,a.z]);
+let n=0;for(let i=0;i<50;i++){L.forEach((a,j)=>{if(a.run||a.pose==='walk'){const v=a.run?5:1.2;a.x+=Math.sin(a.yaw)*v/40;a.z+=Math.cos(a.yaw)*v/40;}});M.update(1/40);}
+L.forEach((a,j)=>{const g=M.rigOf(a).group;g.position.x=base[j][0];g.position.z=base[j][1];});r.render(s,c);document.title='ok';window.info=r.info.render;
+</script>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hand That Kept the Fire</title>
+<style>html,body{margin:0;height:100%;background:#0b141b;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="c" role="img" aria-label="A lone cloaked figure stands before a fire burning in the open palm of a colossal kneeling machine"></canvas>
+<script>
+'use strict';
+// One rule: the world is cold. Only the fire, and what it touches, is allowed to be warm.
+const cv = document.getElementById('c'), out = cv.getContext('2d');
+let W, H, S, GX, GY, seed, plate = null, ember = [0, 0];
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const R = (a, b) => a + (b - a) * rnd();
+const X = x => GX + x * S, Y = y => GY + y * S;
+function layer() { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
+function path(g, p, close = true) { // smooth closed/open curve through midpoints
+  const n = p.length; g.beginPath();
+  if (close) {
+    const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = m(p[n - 1], p[0]);
+    g.moveTo(X(s[0]), Y(s[1]));
+    for (let i = 0; i < n; i++) { const e = m(p[i], p[(i + 1) % n]); g.quadraticCurveTo(X(p[i][0]), Y(p[i][1]), X(e[0]), Y(e[1])); }
+    g.closePath();
+  } else { g.moveTo(X(p[0][0]), Y(p[0][1])); for (let i = 1; i < n - 1; i++) { const l = i === n - 2, q = p[i + 1];
+    g.quadraticCurveTo(X(p[i][0]), Y(p[i][1]), X(l ? q[0] : (p[i][0] + q[0]) / 2), Y(l ? q[1] : (p[i][1] + q[1]) / 2)); } }
+}
+function poly(g, p) { g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1]))); g.closePath(); }
+function lin(g, x0, y0, x1, y1, st) { const l = g.createLinearGradient(X(x0), Y(y0), X(x1), Y(y1)); st.forEach(([o, c]) => l.addColorStop(o, c)); return l; }
+function glow(g, x, y, r, st, mode = 'lighter') {
+  const a = g.createRadialGradient(x, y, 0, x, y, r); st.forEach(([o, c]) => a.addColorStop(o, c));
+  g.save(); g.globalCompositeOperation = mode; g.fillStyle = a; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
+}
+// A plate of armour: body gradient, cold rim on the sun side, dark seam underneath.
+function armour(g, p, top, bot, hard, rim = .5) {
+  const ys = p.map(q => q[1]), a = Math.min(...ys), b = Math.max(...ys);
+  g.save(); (hard ? poly : path)(g, p); g.fillStyle = lin(g, 0, a, 0, b, [[0, top], [1, bot]]); g.fill(); g.clip();
+  g.lineWidth = S * .012; g.strokeStyle = `rgba(214,222,200,${rim})`; g.translate(0, S * .003); (hard ? poly : path)(g, p); 
+  g.globalCompositeOperation = 'lighter'; g.strokeStyle = lin(g, 0, a, 0, a + (b - a) * .55, [[0, `rgba(150,170,155,${rim})`], [1, 'rgba(60,80,80,0)']]); g.stroke();
+  g.restore(); (hard ? poly : path)(g, p); g.lineWidth = S * .003; g.strokeStyle = 'rgba(6,12,17,.75)'; g.stroke();
+}
+function world(g) {
+  const sky = g.createLinearGradient(0, 0, 0, GY);
+  [[0, '#0e1d28'], [.35, '#24444c'], [.68, '#64867f'], [.9, '#a9b09a'], [1, '#b9b49c']].forEach(s => sky.addColorStop(...s));
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const sx = X(.13), sy = Y(-.5);
+  glow(g, sx, sy, S * .95, [[0, 'rgba(190,200,170,.62)'], [.35, 'rgba(130,155,140,.3)'], [1, 'rgba(0,0,0,0)']]);
+  for (let i = 0; i < 90; i++) { // cloud banks, dragged sideways
+    const y = R(0, GY * .95), w = R(.15, .7) * S, x = R(-.1, 1.1) * W, d = 1 - Math.min(1, Math.hypot(x - sx, y - sy) / S);
+    g.fillStyle = rnd() < .5 ? `rgba(${20 + d * 70},${42 + d * 70},${52 + d * 55},.13)` : `rgba(${120 + d * 110},${145 + d * 80},${135 + d * 60},.1)`;
+    g.beginPath(); g.ellipse(x, y, w, S * R(.008, .035), R(-.09, .03), 0, 7); g.fill();
+  }
+  // the broken halo: a dead orbital ring, seen as a saint's nimbus
+  g.fillStyle = 'rgba(226,226,196,.88)'; g.beginPath(); g.arc(sx, sy, S * .2, 0, 7); g.fill();
+  g.lineCap = 'butt';
+  [[.31, .026, .8], [.345, .006, .6], [.275, .004, .5]].forEach(([r, w, a]) => {
+    g.lineWidth = S * w; g.strokeStyle = `rgba(28,52,60,${a})`;
+    [[2.7, 4.35], [4.42, 5.9], [6.12, 7.1]].forEach(([p, q]) => { g.beginPath(); g.arc(sx, sy, S * r, p, q); g.stroke(); });
+  });
+  for (let a = 2.7; a < 7.1; a += .11) if (rnd() < .8) { g.lineWidth = S * .004; g.strokeStyle = 'rgba(28,52,60,.7)'; g.beginPath();
+    g.moveTo(sx + Math.cos(a) * S * .32, sy + Math.sin(a) * S * .32); g.lineTo(sx + Math.cos(a) * S * R(.35, .39), sy + Math.sin(a) * S * .375); g.stroke(); }
+  // far ruins in three atmospheric planes
+  [['#829b91', .17, 0], ['#5d7c79', .12, 1], ['#3d5b5e', .075, 2]].forEach(([c, h, k]) => {
+    g.fillStyle = c; let x = -20;
+    while (x < W + 20) { const w = S * R(.012, .06), t = S * h * R(.12, 1) * (rnd() < .25 ? 1.5 : .7);
+      g.beginPath(); g.moveTo(x, GY + 5); g.lineTo(x + w * .1, GY - t); g.lineTo(x + w * R(.3, .9), GY - t * R(.75, 1.1)); g.lineTo(x + w, GY + 5); g.fill(); x += w * R(.6, 1.7); }
+    const m = g.createLinearGradient(0, GY - S * h, 0, GY); m.addColorStop(0, 'rgba(176,182,160,0)'); m.addColorStop(1, `rgba(176,182,160,${.6 - k * .13})`);
+    g.fillStyle = m; g.fillRect(0, GY - S * h, W, S * h);
+  });
+  colossus(g); ground(g);
+}
+function colossus(g) {
+  // far leg, back and cloth
+  armour(g, [[.3, -.3], [.62, -.34], [.8, -.16], [.86, .03], [.3, .03]], '#33525a', '#486065');
+  armour(g, [[.0, -.5], [.1, -.6], [.3, -.66], [.52, -.6], [.66, -.42], [.68, -.2], [.6, .02], [.18, .02], [.1, -.2]], '#1d3540', '#2c444b');
+  for (let i = 0; i < 9; i++) { const a = .2 + i * .045; // exposed ribs and hanging cable
+    path(g, [[a, -.4 + i * .008], [a - .05, -.27], [a + .005, -.13]], false); g.lineWidth = S * .013; g.strokeStyle = '#12232d'; g.stroke();
+    g.lineWidth = S * .003; g.strokeStyle = 'rgba(130,155,148,.4)'; g.stroke(); }
+  // near kneeling leg
+  armour(g, [[.2, -.2], [.36, -.29], [.55, -.22], [.56, -.1], [.36, -.07], [.2, -.1]], '#2b454e', '#152631');
+  armour(g, [[.14, -.21], [.25, -.25], [.32, -.15], [.32, .03], [.13, .03], [.12, -.1]], '#35525a', '#1b2f39');
+  armour(g, [[.13, -.235], [.22, -.275], [.31, -.21], [.27, -.13], [.17, -.13]], '#48666a', '#1f3640', true);
+  // spine spires
+  [[.24, .11], [.33, .15], [.42, .13], [.5, .09], [.57, .06]].forEach(([x, h], i) => {
+    const y = -.6 + Math.max(0, i - 1) * .032; poly(g, [[x - .017, y + .05], [x + .035 + i * .008, y - h], [x + .024, y + .05]]); g.fillStyle = '#1a313b'; g.fill(); });
+  // upper arm, forearm, reaching down to the ground
+  armour(g, [[.12, -.5], [.24, -.45], [.17, -.3], [.1, -.21], [-.03, -.22], [.0, -.36]], '#29424c', '#14252f');
+  armour(g, [[-.045, -.27], [.09, -.28], [.11, -.19], [-.02, -.035], [-.12, -.015], [-.13, -.07]], '#385459', '#1a2d36');
+  armour(g, [[-.05, -.285], [.06, -.305], [.1, -.24], [.02, -.2], [-.055, -.215]], '#4c696b', '#223a43', true);
+  for (let i = 0; i < 4; i++) { path(g, [[-.045 - i * .018, -.2 + i * .035], [.01 - i * .02, -.175 + i * .035], [.066 - i * .026, -.165 + i * .035]], false);
+    g.lineWidth = S * .003; g.strokeStyle = 'rgba(6,14,20,.8)'; g.stroke(); }
+  // pauldrons, stacked like roof tiles
+  [[0, 0], [.025, .048], [.045, .095]].reverse().forEach(([dx, dy], i) => armour(g, [[.02 + dx, -.45 + dy], [.08 + dx, -.57 + dy], [.24 + dx, -.61 + dy], [.35 + dx, -.52 + dy], [.32 + dx, -.42 + dy], [.17 + dx, -.45 + dy]], ['#294650', '#34545b', '#42646a'][i], '#152832'));
+  // neck and bowed helm
+  armour(g, [[.02, -.53], [.13, -.57], [.16, -.46], [.05, -.42]], '#1b313c', '#0f1f29');
+  [[-.02, -.1, -.61], [.022, -.005, -.7], [.062, .07, -.745], [.1, .145, -.7]].forEach(([b, tx, ty]) => { poly(g, [[b - .014, -.545], [tx, ty], [b + .02, -.555]]); g.fillStyle = '#172d38'; g.fill(); });
+  armour(g, [[-.055, -.515], [-.02, -.572], [.055, -.6], [.12, -.565], [.125, -.49], [.07, -.425], [.0, -.36], [-.04, -.38], [-.052, -.44]], '#3e5c62', '#14252f', true, .7);
+  poly(g, [[-.057, -.492], [.045, -.483], [.06, -.462], [-.05, -.462]]); g.fillStyle = '#060e14'; g.fill();
+  poly(g, [[-.036, -.462], [.0, -.462], [-.012, -.375], [-.027, -.383]]); g.fillStyle = 'rgba(6,14,20,.75)'; g.fill();
+  g.lineWidth = S * .003; g.strokeStyle = 'rgba(6,14,20,.7)'; [[.05, -.6, .06, -.465], [.06, -.465, .02, -.37]].forEach(l => { g.beginPath(); g.moveTo(X(l[0]), Y(l[1])); g.lineTo(X(l[2]), Y(l[3])); g.stroke(); });
+  g.fillStyle = '#ffb066'; g.beginPath(); g.ellipse(X(-.018), Y(-.476), S * .009, S * .0035, .05, 0, 7); g.fill();
+  // torn banners from the shoulder
+  for (let i = 0; i < 6; i++) { const x = .31 + i * .04, l = R(.16, .34); poly(g, [[x, -.47 + i * .02], [x + .03, -.46 + i * .02], [x + .045, -.46 + l], [x + .025, -.49 + l], [x + .012, -.44 + l]]); g.fillStyle = i % 2 ? '#2b434a' : '#1a303a'; g.fill(); }
+  // fog swallowing the base, then firelight climbing chin, chest and arm
+  const f = g.createLinearGradient(0, Y(-.26), 0, Y(.03)); f.addColorStop(0, 'rgba(150,166,150,0)'); f.addColorStop(1, 'rgba(150,166,150,.5)'); g.fillStyle = f; g.fillRect(0, Y(-.26), W, S * .3);
+}
+function ground(g) {
+  const b = g.createLinearGradient(0, GY, 0, H); b.addColorStop(0, '#6f8079'); b.addColorStop(.14, '#33494c'); b.addColorStop(.5, '#14232b'); b.addColorStop(1, '#070e14');
+  g.fillStyle = b; g.beginPath(); g.moveTo(0, H); g.lineTo(0, Y(-.01));
+  for (let i = 0; i <= 40; i++) g.lineTo(W * i / 40, GY + Math.sin(i * .7) * S * .006 + R(-.004, .004) * S);
+  g.lineTo(W, H); g.fill();
+  for (let i = 0; i < 260; i++) { const t = Math.pow(rnd(), 1.4), y = GY + S * .012 + t * (H - GY), w = S * (.02 + t * .16) * R(.4, 1.3);
+    g.fillStyle = rnd() < .4 ? `rgba(140,158,146,${.17 * (1 - t)})` : 'rgba(8,17,23,.3)'; g.beginPath(); g.ellipse(R(0, W), y, w, S * (.0015 + t * .006), R(-.05, .05), 0, 7); g.fill(); }
+  // the hand: palm up on the ash, fingers curled round the fire
+  const [ex, ey] = ember;
+  glow(g, ex, ey, S * .42, [[0, 'rgba(255,140,60,.75)'], [.2, 'rgba(225,95,38,.36)'], [.55, 'rgba(120,45,25,.12)'], [1, 'rgba(0,0,0,0)']]);
+  const finger = (pts, w, c) => { for (let i = 0; i < pts.length - 1; i++) { // jointed plates, tapering, lit on the fire side
+    const [a, b] = [pts[i], pts[i + 1]], n = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / n, uy = (b[1] - a[1]) / n, r = w * (1 - i * .2), q = r * .74;
+    poly(g, [[a[0] - uy * r, a[1] + ux * r], [b[0] - uy * q, b[1] + ux * q], [b[0] + ux * q * .5, b[1] + uy * q * .5], [b[0] + uy * q, b[1] - ux * q], [a[0] + uy * r, a[1] - ux * r]]);
+    const s = Math.sign(ember[0] - X(a[0])), m = (a[0] + b[0]) / 2; g.fillStyle = lin(g, m - s * r, 0, m + s * r, 0, [[0, c], [.55, '#5f4434'], [1, '#d98247']]); g.fill();
+    g.lineWidth = S * .0025; g.strokeStyle = 'rgba(8,14,18,.8)'; g.stroke(); } };
+  finger([[-.27, .03], [-.325, -.005], [-.335, -.062], [-.312, -.108]], .0145, '#2b3f44');
+  finger([[-.25, .03], [-.29, -.012], [-.294, -.078], [-.268, -.124]], .0145, '#2b3f44');
+  armour(g, [[-.33, .028], [-.27, .02], [-.14, .018], [-.08, -.03], [-.03, -.075], [.03, -.05], [.0, .02], [-.08, .062], [-.25, .068]], '#7c5238', '#15222a', false, .1);
+  finger([[-.3, .05], [-.37, .03], [-.392, -.02], [-.378, -.062]], .0165, '#24373d');
+  finger([[-.1, .035], [-.125, -.02], [-.122, -.07], [-.143, -.105]], .0165, '#2b3f44');
+  for (const [x, y, l] of [[-.25, .045, .1], [-.13, .04, .07]]) { g.lineWidth = S * .003; g.strokeStyle = 'rgba(6,12,16,.7)'; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x + l), Y(y - .006)); g.stroke(); }
+}
+// Repaint the plate with directional bristle strokes, coarse to fine, detail only where there are edges.
+function paint(src) {
+  const d = src.getContext('2d').getImageData(0, 0, W, H).data, dst = layer(), g = dst.getContext('2d'); g.drawImage(src, 0, 0); g.lineCap = 'round';
+  const lum = (x, y) => { x = Math.max(0, Math.min(W - 1, x | 0)); y = Math.max(0, Math.min(H - 1, y | 0)); const i = (y * W + x) * 4; return d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; };
+  [[.017, 1, .5], [.008, 1.1, .55], [.0042, .9, .6]].forEach(([sz, dens, al], k) => {
+    const r = S * sz, n = Math.min(17000, W * H / (r * r * 3) * dens);
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * W, y = rnd() * H, e = Math.max(1.5, r * .6), dx = lum(x + e, y) - lum(x - e, y), dy = lum(x, y + e) - lum(x, y - e), m = Math.abs(dx) + Math.abs(dy);
+      if (k === 0 && m > 26 || k === 2 && m < 7) continue;
+      const a = m > 6 ? Math.atan2(dx, -dy) : Math.sin(x / S * 3 + y / S * 5) * .35 - .12, l = r * R(1, 2.6) / (1 + m * .045), j = R(-13, 13), q = ((y | 0) * W + (x | 0)) * 4;
+      g.strokeStyle = `rgba(${d[q] + j | 0},${d[q + 1] + j | 0},${d[q + 2] + j * .7 | 0},${al})`; g.lineWidth = r * R(.5, 1.1);
+      const cx = Math.cos(a) * l, cy = Math.sin(a) * l; g.beginPath(); g.moveTo(x - cx, y - cy); g.quadraticCurveTo(x + cy * .15, y - cx * .15, x + cx, y + cy); g.stroke();
+    }
+  });
+  g.globalAlpha = .42; g.drawImage(src, 0, 0); g.globalAlpha = 1; // let the drawing show through the paint
+  return dst;
+}
+function figure(g) { // drawn last and crisp: the sharpest edge in the frame belongs to the smallest thing
+  const fx = -.445, fy = .085, k = .115, P = a => a.map(([x, y]) => [fx + x * k, fy + y * k]);
+  g.save(); g.filter = 'none'; poly(g, [[fx - .02, fy - .002], [fx + .018, fy - .002], [fx - .3, fy + .11], [fx - .44, fy + .09]]);
+  g.fillStyle = lin(g, fx, 0, fx - .42, 0, [[0, 'rgba(4,9,13,.85)'], [1, 'rgba(4,9,13,0)']]); g.fill();
+  const cloak = P([[-.05, -.86], [-.2, -.7], [-.27, -.4], [-.42, -.06], [-.3, .0], [-.2, -.05], [-.1, .02], [.04, -.03], [.13, .02], [.2, -.4], [.14, -.72], [.05, -.86]]);
+  poly(g, cloak); g.fillStyle = lin(g, fx - .04, 0, fx + .025, 0, [[0, '#050b10'], [.6, '#0d161b'], [1, '#4a2517']]); g.fill();
+  path(g, P([[-.1, -.82], [-.1, -1.0], [.03, -1.04], [.12, -.94], [.09, -.8]])); g.fillStyle = '#0a1217'; g.fill();
+  g.lineCap = 'round'; g.strokeStyle = '#ffb36b'; g.lineWidth = Math.max(1, S * .0032);
+  g.beginPath(); P([[.06, -1.0], [.115, -.92], [.09, -.82], [.15, -.7], [.2, -.4], [.14, -.03]]).forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); g.stroke();
+  g.strokeStyle = '#0a1116'; g.lineWidth = S * .005; let q = P([[-.36, -.98], [.02, -.42], [.3, .0]]); g.beginPath(); g.moveTo(X(q[0][0]), Y(q[0][1])); g.lineTo(X(q[2][0]), Y(q[2][1])); g.stroke();
+  q = P([[-.4, -.84], [-.24, -.94]]); g.beginPath(); g.moveTo(X(q[0][0]), Y(q[0][1])); g.lineTo(X(q[1][0]), Y(q[1][1])); g.stroke(); g.restore();
+}
+function fire(g, t) {
+  const [x, y] = ember, f = 1 + Math.sin(t * 7) * .04 + Math.sin(t * 11.3) * .03;
+  glow(g, x, y, S * .17 * f, [[0, 'rgba(255,190,110,.75)'], [.3, 'rgba(255,120,45,.3)'], [1, 'rgba(0,0,0,0)']]);
+  [[.03, .088, 'rgba(238,96,34,.6)'], [.02, .064, 'rgba(255,165,66,.85)'], [.011, .04, '#fff0c0']].forEach(([w, h, c], i) => {
+    w *= S; h *= S * f; const s = Math.sin(t * 5 + i) * w * .35; g.fillStyle = c; g.beginPath(); g.moveTo(x, y + S * .012);
+    g.bezierCurveTo(x - w * 1.3, y, x - w * .5, y - h * .45, x + s, y - h); g.bezierCurveTo(x + w * .3, y - h * .5, x + w * 1.3, y, x, y + S * .012); g.fill(); });
+  for (let i = 0; i < 26; i++) { const p = (t * (.07 + i % 5 * .012) + i * .381) % 1, a = (1 - p) * .9; // sparks rise toward the bowed face
+    g.fillStyle = `rgba(255,${190 - p * 90 | 0},${110 - p * 70 | 0},${a})`; g.beginPath(); g.arc(x + S * (p * .2 + Math.sin(i * 9 + p * 7) * (.015 + p * .05)), y - S * (.04 + p * .42), S * (.0028 - p * .0014), 0, 7); g.fill(); }
+}
+function build() {
+  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), q = Math.min(devicePixelRatio || 1, Math.sqrt(1.5e6 / (w * h)));
+  W = cv.width = Math.max(2, Math.round(w * q)); H = cv.height = Math.max(2, Math.round(h * q)); seed = 1847;
+  S = Math.min(H * .98, W / 1.12); GX = W / 2 - S * .03; GY = H * (H > W ? .74 : .79); ember = [X(-.215), Y(.012)];
+  const raw = layer(), g = raw.getContext('2d', { willReadFrequently: true }); world(g);
+  glow(g, X(-.03), Y(-.36), S * .2, [[0, 'rgba(230,105,45,.34)'], [1, 'rgba(0,0,0,0)']]); glow(g, X(-.05), Y(-.12), S * .2, [[0, 'rgba(230,100,40,.4)'], [1, 'rgba(0,0,0,0)']]);
+  plate = paint(raw); const p = plate.getContext('2d'); figure(p);
+  const v = p.createRadialGradient(X(-.05), Y(-.25), S * .4, X(-.05), Y(-.25), Math.max(W, H) * .72); v.addColorStop(0, 'rgba(4,10,15,0)'); v.addColorStop(1, 'rgba(4,10,15,.72)'); p.fillStyle = v; p.fillRect(0, 0, W, H);
+  frame(0);
+}
+function frame(ms) { if (plate) { out.drawImage(plate, 0, 0); fire(out, 3 + ms / 1000); } }
+let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(build, 120); });
+build();
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(function loop(t) { frame(t); requestAnimationFrame(loop); });
+</script></body></html>

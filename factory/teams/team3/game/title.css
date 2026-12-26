@@ -1,0 +1,46 @@
+/* whitcomb: title, world tags, relay sheet. Bone paper, black ink, red pen. */
+.w-title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;background:linear-gradient(#0b0d1000 30%,#0b0d10b0);animation:w-in .5s both}
+.w-title.out{animation:w-feed .55s cubic-bezier(.6,0,.9,.4) both;pointer-events:none}
+.w-strip,.w-sheet{--hole:radial-gradient(circle at 50% 50%,#0b0d10 0 3.6px,#0000 4.2px);background-color:#e9e1cd;color:#17150f}
+.w-strip{position:relative;padding:34px max(26px,env(safe-area-inset-right)) calc(34px + env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left));background-image:var(--hole),var(--hole),repeating-linear-gradient(90deg,#17150f14 0 1px,#0000 1px 22px),repeating-linear-gradient(#17150f10 0 1px,#0000 1px 22px);background-size:22px 18px,22px 18px,auto,auto;background-position:0 4px,0 calc(100% - 4px),0 0,0 0;background-repeat:repeat-x,repeat-x,repeat,repeat;box-shadow:0 -14px 50px #0009}
+.w-strip canvas{position:absolute;left:0;top:26px;width:100%;height:calc(100% - 52px);pointer-events:none}
+.w-mark{position:relative;margin:0;display:flex;align-items:baseline;justify-content:space-between;font:800 clamp(64px,13.2vw,212px)/.8 "Sofia Sans Extra Condensed","Barlow Condensed","Arial Narrow",Impact,sans-serif;letter-spacing:-.018em;text-transform:uppercase}
+.w-mark .late{animation:w-stamp .28s .95s cubic-bezier(.2,1.6,.5,1) both}
+.w-under{position:relative;display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;margin-top:24px;font:15px/1.45 "Courier Prime","Courier New",monospace}
+.w-under p{margin:0;max-width:44ch;flex:1 1 280px}
+.w-under input{width:13ch;height:46px;font:inherit;font-size:16px;color:#17150f;background:none;border:0;border-bottom:2px solid #17150f;border-radius:0;outline-offset:4px;user-select:text;-webkit-user-select:text}
+.w-under input::placeholder{color:#17150f99}
+.w-under button,.w-go{height:52px;padding:0 30px;border:0;border-radius:0;background:#17150f;color:#e9e1cd;font:700 25px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;cursor:pointer}
+.w-under button:hover,.w-go:hover{background:#d8431f}
+.w-under button:focus-visible,.w-go:focus-visible,.w-row:focus-visible,.w-under input:focus-visible{outline:3px solid #d8431f;outline-offset:3px}
+@media (max-width:760px){.w-mark{flex-direction:column;font-size:min(27vw,17vh);align-items:stretch}.w-mark .late{text-align:right}.w-strip{padding-left:20px;padding-right:20px}.w-under{margin-top:18px;font-size:14px}.w-under button{flex:1}.w-under input{flex:1}}
+@media (max-height:480px){.w-mark{font-size:22vh;flex-direction:row}.w-under{margin-top:12px}.w-under p{display:none}.w-strip{padding-top:26px}}
+@keyframes w-in{from{opacity:0}}
+@keyframes w-stamp{from{opacity:0;transform:translateY(-14px) scale(1.12)}}
+@keyframes w-feed{to{transform:translateY(100%)}}
+
+/* a tag pinned to a thing in the world */
+.w-tag{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:min(270px,74vw);padding:9px 13px 10px 15px;background:#e9e1cd;color:#17150f;font:15px/1.35 "Courier Prime","Courier New",monospace;border-left:4px solid #17150f;box-shadow:0 5px 16px #0007;opacity:0;transition:opacity .18s;will-change:transform}
+.w-tag.on{opacity:1}
+.w-tag b{display:block;font:700 23px/1.02 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;margin-bottom:2px}
+.w-tag:after{content:"";position:absolute;left:16px;bottom:-22px;width:2px;height:22px;background:#e9e1cd}
+.w-tag.low:after{bottom:auto;top:-22px}
+
+/* relay */
+.w-sheet{position:absolute;right:0;top:0;bottom:0;width:min(470px,100vw);overflow:auto;touch-action:pan-y;padding:max(24px,env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom)) 48px;background-image:var(--hole);background-size:18px 22px;background-repeat:repeat-y;background-position:11px 0;box-shadow:-18px 0 50px #000a;animation:w-side .26s cubic-bezier(.2,.8,.3,1) both;font:15px/1.4 "Courier Prime","Courier New",monospace;display:flex;flex-direction:column}
+@keyframes w-side{from{transform:translateX(100%)}}
+.w-sheet h2{margin:0;font:800 50px/.9 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;letter-spacing:-.01em}
+.w-sheet header p{margin:7px 0 0}
+.w-purse{margin:16px 0 6px}.w-purse b{font:800 28px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+.w-row{display:grid;grid-template-columns:1fr auto;gap:1px 12px;width:100%;min-height:58px;padding:9px 0 8px;border:0;border-top:1px solid #17150f55;border-radius:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.w-row:last-child{border-bottom:1px solid #17150f55}
+.w-row:not(:disabled):hover{background:#17150f12}
+.w-row:not(:disabled) .w-cost{color:#b02f10;text-decoration:underline;text-underline-offset:3px}
+.w-row:disabled{cursor:default}.w-row:disabled .w-cost{opacity:.62}
+.w-name{font:700 25px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+.w-note{grid-row:2}.w-cost{grid-column:2;grid-row:1;align-self:end}
+.w-ink{grid-column:2;grid-row:2;display:flex;gap:4px;justify-content:flex-end;align-items:center;min-height:16px}
+.w-ink i{width:3px;height:15px;background:#17150f;transform:rotate(9deg)}
+.w-heard{margin:18px 0 20px}.w-heard h3{margin:0 0 4px;font:700 22px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}.w-heard p{margin:0}
+.w-go{margin-top:auto;flex:none}
+@media (prefers-reduced-motion:reduce){.w-title,.w-title.out,.w-mark .late,.w-sheet{animation-duration:.01s;animation-delay:0s}}

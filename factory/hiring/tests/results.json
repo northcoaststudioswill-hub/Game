@@ -1,0 +1,1392 @@
+[
+ {
+  "no": 1,
+  "name": "Mara Voss",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "animation-cancel purist; believes stamina is a conversation",
+  "slug": "01-voss",
+  "pass": 10,
+  "total": 10,
+  "checks": [
+   [
+    "starts 100 idle",
+    true
+   ],
+   [
+    "attack costs 25",
+    true
+   ],
+   [
+    "iframe window",
+    true
+   ],
+   [
+    "buffer fires",
+    true
+   ],
+   [
+    "stale buffer dropped",
+    true
+   ],
+   [
+    "latest press wins",
+    true
+   ],
+   [
+    "no action at 0",
+    true
+   ],
+   [
+    "regen",
+    true
+   ],
+   [
+    "regen delay (75+15)",
+    true
+   ],
+   [
+    "tick-size independent",
+    true
+   ]
+  ],
+  "lines": 56
+ },
+ {
+  "no": 2,
+  "name": "Teo Ransome",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "ex-fighting-game tuner; frame data first, art later",
+  "slug": "02-ransome",
+  "pass": 10,
+  "total": 10,
+  "checks": [
+   [
+    "starts 100 idle",
+    true
+   ],
+   [
+    "attack costs 25",
+    true
+   ],
+   [
+    "iframe window",
+    true
+   ],
+   [
+    "buffer fires",
+    true
+   ],
+   [
+    "stale buffer dropped",
+    true
+   ],
+   [
+    "latest press wins",
+    true
+   ],
+   [
+    "no action at 0",
+    true
+   ],
+   [
+    "regen",
+    true
+   ],
+   [
+    "regen delay (75+15)",
+    true
+   ],
+   [
+    "tick-size independent",
+    true
+   ]
+  ],
+  "lines": 52
+ },
+ {
+  "no": 3,
+  "name": "Ines Okafor",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "accessibility-minded; hard but never unclear",
+  "slug": "03-okafor",
+  "pass": 10,
+  "total": 10,
+  "checks": [
+   [
+    "starts 100 idle",
+    true
+   ],
+   [
+    "attack costs 25",
+    true
+   ],
+   [
+    "iframe window",
+    true
+   ],
+   [
+    "buffer fires",
+    true
+   ],
+   [
+    "stale buffer dropped",
+    true
+   ],
+   [
+    "latest press wins",
+    true
+   ],
+   [
+    "no action at 0",
+    true
+   ],
+   [
+    "regen",
+    true
+   ],
+   [
+    "regen delay (75+15)",
+    true
+   ],
+   [
+    "tick-size independent",
+    true
+   ]
+  ],
+  "lines": 69
+ },
+ {
+  "no": 4,
+  "name": "Jun Halloran",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "physics tinkerer; wants weight, knockback and hit-stop",
+  "slug": "04-halloran",
+  "pass": 10,
+  "total": 10,
+  "checks": [
+   [
+    "starts 100 idle",
+    true
+   ],
+   [
+    "attack costs 25",
+    true
+   ],
+   [
+    "iframe window",
+    true
+   ],
+   [
+    "buffer fires",
+    true
+   ],
+   [
+    "stale buffer dropped",
+    true
+   ],
+   [
+    "latest press wins",
+    true
+   ],
+   [
+    "no action at 0",
+    true
+   ],
+   [
+    "regen",
+    true
+   ],
+   [
+    "regen delay (75+15)",
+    true
+   ],
+   [
+    "tick-size independent",
+    true
+   ]
+  ],
+  "lines": 58
+ },
+ {
+  "no": 5,
+  "name": "Bex Lindqvist",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "speedrunner; designs for mastery and tech",
+  "slug": "05-lindqvist",
+  "pass": 10,
+  "total": 10,
+  "checks": [
+   [
+    "starts 100 idle",
+    true
+   ],
+   [
+    "attack costs 25",
+    true
+   ],
+   [
+    "iframe window",
+    true
+   ],
+   [
+    "buffer fires",
+    true
+   ],
+   [
+    "stale buffer dropped",
+    true
+   ],
+   [
+    "latest press wins",
+    true
+   ],
+   [
+    "no action at 0",
+    true
+   ],
+   [
+    "regen",
+    true
+   ],
+   [
+    "regen delay (75+15)",
+    true
+   ],
+   [
+    "tick-size independent",
+    true
+   ]
+  ],
+  "lines": 59
+ },
+ {
+  "no": 6,
+  "name": "Osei Brandt",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "distributed-systems veteran; trusts nothing from the client",
+  "slug": "06-brandt",
+  "pass": 7,
+  "total": 7,
+  "checks": [
+   [
+    "commutative",
+    true
+   ],
+   [
+    "associative",
+    true
+   ],
+   [
+    "idempotent, no mutation",
+    true
+   ],
+   [
+    "tombstone wins",
+    true
+   ],
+   [
+    "malformed input",
+    true
+   ],
+   [
+    "no proto pollution",
+    true
+   ],
+   [
+    "20k <100ms (26ms)",
+    true
+   ]
+  ],
+  "lines": 105
+ },
+ {
+  "no": 7,
+  "name": "Lena Marchetti",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "ships small; prefers one document and a lease to a framework",
+  "slug": "07-marchetti",
+  "pass": 7,
+  "total": 7,
+  "checks": [
+   [
+    "commutative",
+    true
+   ],
+   [
+    "associative",
+    true
+   ],
+   [
+    "idempotent, no mutation",
+    true
+   ],
+   [
+    "tombstone wins",
+    true
+   ],
+   [
+    "malformed input",
+    true
+   ],
+   [
+    "no proto pollution",
+    true
+   ],
+   [
+    "20k <100ms (14ms)",
+    true
+   ]
+  ],
+  "lines": 66
+ },
+ {
+  "no": 8,
+  "name": "Dov Castellan",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "paranoid tester; writes the failure cases first",
+  "slug": "08-castellan",
+  "pass": 7,
+  "total": 7,
+  "checks": [
+   [
+    "commutative",
+    true
+   ],
+   [
+    "associative",
+    true
+   ],
+   [
+    "idempotent, no mutation",
+    true
+   ],
+   [
+    "tombstone wins",
+    true
+   ],
+   [
+    "malformed input",
+    true
+   ],
+   [
+    "no proto pollution",
+    true
+   ],
+   [
+    "20k <100ms (17ms)",
+    true
+   ]
+  ],
+  "lines": 118
+ },
+ {
+  "no": 9,
+  "name": "Priya Nakamura",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "MMO sharding background; thinks in regions and interest sets",
+  "slug": "09-nakamura",
+  "pass": 7,
+  "total": 7,
+  "checks": [
+   [
+    "commutative",
+    true
+   ],
+   [
+    "associative",
+    true
+   ],
+   [
+    "idempotent, no mutation",
+    true
+   ],
+   [
+    "tombstone wins",
+    true
+   ],
+   [
+    "malformed input",
+    true
+   ],
+   [
+    "no proto pollution",
+    true
+   ],
+   [
+    "20k <100ms (28ms)",
+    true
+   ]
+  ],
+  "lines": 92
+ },
+ {
+  "no": 10,
+  "name": "Colm Adeyemi",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "optimistic-UI believer; latency is a design material",
+  "slug": "10-adeyemi",
+  "pass": 7,
+  "total": 7,
+  "checks": [
+   [
+    "commutative",
+    true
+   ],
+   [
+    "associative",
+    true
+   ],
+   [
+    "idempotent, no mutation",
+    true
+   ],
+   [
+    "tombstone wins",
+    true
+   ],
+   [
+    "malformed input",
+    true
+   ],
+   [
+    "no proto pollution",
+    true
+   ],
+   [
+    "20k <100ms (25ms)",
+    true
+   ]
+  ],
+  "lines": 92
+ },
+ {
+  "no": 11,
+  "name": "Sable Whitcomb",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "level designer; shortcuts that make you laugh out loud",
+  "slug": "11-whitcomb",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "varies by seed",
+    true
+   ],
+   [
+    "boss reachable",
+    true
+   ],
+   [
+    "boss far",
+    true
+   ],
+   [
+    "3+ shrines reachable",
+    true
+   ],
+   [
+    "walkable 35-85% (0.45-0.45)",
+    true
+   ],
+   [
+    "3+ biomes",
+    true
+   ],
+   [
+    "<300ms (11ms)",
+    true
+   ]
+  ],
+  "lines": 108
+ },
+ {
+  "no": 12,
+  "name": "Ravi Thornbury",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "noise-function nerd; erosion, strata, weather",
+  "slug": "12-thornbury",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "varies by seed",
+    true
+   ],
+   [
+    "boss reachable",
+    true
+   ],
+   [
+    "boss far",
+    true
+   ],
+   [
+    "3+ shrines reachable",
+    true
+   ],
+   [
+    "walkable 35-85% (0.53-0.54)",
+    true
+   ],
+   [
+    "3+ biomes",
+    true
+   ],
+   [
+    "<300ms (33ms)",
+    true
+   ]
+  ],
+  "lines": 158
+ },
+ {
+  "no": 13,
+  "name": "Anouk Ferreira",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "environmental storyteller; every ruin has a reason",
+  "slug": "13-ferreira",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "varies by seed",
+    true
+   ],
+   [
+    "boss reachable",
+    true
+   ],
+   [
+    "boss far",
+    true
+   ],
+   [
+    "3+ shrines reachable",
+    true
+   ],
+   [
+    "walkable 35-85% (0.52-0.52)",
+    true
+   ],
+   [
+    "3+ biomes",
+    true
+   ],
+   [
+    "<300ms (16ms)",
+    true
+   ]
+  ],
+  "lines": 146
+ },
+ {
+  "no": 14,
+  "name": "Gideon Park",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "graph-theory level builder; keys, locks, loops",
+  "slug": "14-park",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "varies by seed",
+    true
+   ],
+   [
+    "boss reachable",
+    true
+   ],
+   [
+    "boss far",
+    true
+   ],
+   [
+    "3+ shrines reachable",
+    true
+   ],
+   [
+    "walkable 35-85% (0.48-0.56)",
+    true
+   ],
+   [
+    "3+ biomes",
+    true
+   ],
+   [
+    "<300ms (27ms)",
+    true
+   ]
+  ],
+  "lines": 144
+ },
+ {
+  "no": 15,
+  "name": "Wren Castile",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "cartographer; landmarks visible from everywhere",
+  "slug": "15-castile",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "varies by seed",
+    true
+   ],
+   [
+    "boss reachable",
+    true
+   ],
+   [
+    "boss far",
+    true
+   ],
+   [
+    "3+ shrines reachable",
+    true
+   ],
+   [
+    "walkable 35-85% (0.53-0.60)",
+    true
+   ],
+   [
+    "3+ biomes",
+    true
+   ],
+   [
+    "<300ms (16ms)",
+    true
+   ]
+  ],
+  "lines": 123
+ },
+ {
+  "no": 21,
+  "name": "Kasimir Doyle",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "boss choreographer; every fight is a dance with a joke in it",
+  "slug": "21-doyle",
+  "pass": 9,
+  "total": 9,
+  "checks": [
+   [
+    "attacks happen",
+    true
+   ],
+   [
+    "telegraph >=0.4s",
+    true
+   ],
+   [
+    "punish window",
+    true
+   ],
+   [
+    "never 3 in a row",
+    true
+   ],
+   [
+    "3+ attacks p1 (6)",
+    true
+   ],
+   [
+    "2+ new in p2",
+    true
+   ],
+   [
+    "phase flips at 500",
+    true
+   ],
+   [
+    "far behaviour differs",
+    true
+   ],
+   [
+    "deterministic, seeds differ",
+    true
+   ]
+  ],
+  "lines": 87
+ },
+ {
+  "no": 22,
+  "name": "Nadia Okonkwo",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "behaviour-tree engineer; readable, debuggable enemies",
+  "slug": "22-okonkwo",
+  "pass": 9,
+  "total": 9,
+  "checks": [
+   [
+    "attacks happen",
+    true
+   ],
+   [
+    "telegraph >=0.4s",
+    true
+   ],
+   [
+    "punish window",
+    true
+   ],
+   [
+    "never 3 in a row",
+    true
+   ],
+   [
+    "3+ attacks p1 (6)",
+    true
+   ],
+   [
+    "2+ new in p2",
+    true
+   ],
+   [
+    "phase flips at 500",
+    true
+   ],
+   [
+    "far behaviour differs",
+    true
+   ],
+   [
+    "deterministic, seeds differ",
+    true
+   ]
+  ],
+  "lines": 94
+ },
+ {
+  "no": 23,
+  "name": "Rook Salazar",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "horror background; the enemy you hear first",
+  "slug": "23-salazar",
+  "pass": 9,
+  "total": 9,
+  "checks": [
+   [
+    "attacks happen",
+    true
+   ],
+   [
+    "telegraph >=0.4s",
+    true
+   ],
+   [
+    "punish window",
+    true
+   ],
+   [
+    "never 3 in a row",
+    true
+   ],
+   [
+    "3+ attacks p1 (6)",
+    true
+   ],
+   [
+    "2+ new in p2",
+    true
+   ],
+   [
+    "phase flips at 500",
+    true
+   ],
+   [
+    "far behaviour differs",
+    true
+   ],
+   [
+    "deterministic, seeds differ",
+    true
+   ]
+  ],
+  "lines": 71
+ },
+ {
+  "no": 24,
+  "name": "Tamsin Vale",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "ecology simulator; enemies have lives without you",
+  "slug": "24-vale",
+  "pass": 9,
+  "total": 9,
+  "checks": [
+   [
+    "attacks happen",
+    true
+   ],
+   [
+    "telegraph >=0.4s",
+    true
+   ],
+   [
+    "punish window",
+    true
+   ],
+   [
+    "never 3 in a row",
+    true
+   ],
+   [
+    "3+ attacks p1 (6)",
+    true
+   ],
+   [
+    "2+ new in p2",
+    true
+   ],
+   [
+    "phase flips at 500",
+    true
+   ],
+   [
+    "far behaviour differs",
+    true
+   ],
+   [
+    "deterministic, seeds differ",
+    true
+   ]
+  ],
+  "lines": 85
+ },
+ {
+  "no": 25,
+  "name": "Ezra Lund",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "minimalist; two attacks, perfectly timed",
+  "slug": "25-lund",
+  "pass": 9,
+  "total": 9,
+  "checks": [
+   [
+    "attacks happen",
+    true
+   ],
+   [
+    "telegraph >=0.4s",
+    true
+   ],
+   [
+    "punish window",
+    true
+   ],
+   [
+    "never 3 in a row",
+    true
+   ],
+   [
+    "3+ attacks p1 (5)",
+    true
+   ],
+   [
+    "2+ new in p2",
+    true
+   ],
+   [
+    "phase flips at 500",
+    true
+   ],
+   [
+    "far behaviour differs",
+    true
+   ],
+   [
+    "deterministic, seeds differ",
+    true
+   ]
+  ],
+  "lines": 80
+ },
+ {
+  "no": 26,
+  "name": "Petra Zielinski",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "economy modeller; sinks before faucets",
+  "slug": "26-zielinski",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "pure",
+    true
+   ],
+   [
+    "stock drains, no decay",
+    true
+   ],
+   [
+    "decay begins exactly",
+    true
+   ],
+   [
+    "collapse chain",
+    true
+   ],
+   [
+    "4h+6h == 10h exactly",
+    true
+   ],
+   [
+    "everything ends",
+    true
+   ],
+   [
+    "zero hours is identity",
+    true
+   ],
+   [
+    "no upkeep, no decay",
+    true
+   ]
+  ],
+  "lines": 81
+ },
+ {
+  "no": 27,
+  "name": "Hank Obuya",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "two thousand hours of raiding; builds for betrayal",
+  "slug": "27-obuya",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "pure",
+    true
+   ],
+   [
+    "stock drains, no decay",
+    true
+   ],
+   [
+    "decay begins exactly",
+    true
+   ],
+   [
+    "collapse chain",
+    true
+   ],
+   [
+    "4h+6h == 10h exactly",
+    true
+   ],
+   [
+    "everything ends",
+    true
+   ],
+   [
+    "zero hours is identity",
+    true
+   ],
+   [
+    "no upkeep, no decay",
+    true
+   ]
+  ],
+  "lines": 67
+ },
+ {
+  "no": 28,
+  "name": "Noor Castellanos",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "cozy-to-cruel pacing; first ten minutes matter most",
+  "slug": "28-castellanos",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "pure",
+    true
+   ],
+   [
+    "stock drains, no decay",
+    true
+   ],
+   [
+    "decay begins exactly",
+    true
+   ],
+   [
+    "collapse chain",
+    true
+   ],
+   [
+    "4h+6h == 10h exactly",
+    true
+   ],
+   [
+    "everything ends",
+    true
+   ],
+   [
+    "zero hours is identity",
+    true
+   ],
+   [
+    "no upkeep, no decay",
+    true
+   ]
+  ],
+  "lines": 84
+ },
+ {
+  "no": 29,
+  "name": "Silas Greave",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "crafting minimalist; every recipe a decision",
+  "slug": "29-greave",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "pure",
+    true
+   ],
+   [
+    "stock drains, no decay",
+    true
+   ],
+   [
+    "decay begins exactly",
+    true
+   ],
+   [
+    "collapse chain",
+    true
+   ],
+   [
+    "4h+6h == 10h exactly",
+    true
+   ],
+   [
+    "everything ends",
+    true
+   ],
+   [
+    "zero hours is identity",
+    true
+   ],
+   [
+    "no upkeep, no decay",
+    true
+   ]
+  ],
+  "lines": 72
+ },
+ {
+  "no": 30,
+  "name": "Oona Fitzgerald",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "social-systems designer; player notes, shrines, grudges",
+  "slug": "30-fitzgerald",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "pure",
+    true
+   ],
+   [
+    "stock drains, no decay",
+    true
+   ],
+   [
+    "decay begins exactly",
+    true
+   ],
+   [
+    "collapse chain",
+    true
+   ],
+   [
+    "4h+6h == 10h exactly",
+    true
+   ],
+   [
+    "everything ends",
+    true
+   ],
+   [
+    "zero hours is identity",
+    true
+   ],
+   [
+    "no upkeep, no decay",
+    true
+   ]
+  ],
+  "lines": 82
+ },
+ {
+  "no": 31,
+  "name": "Lucian Moor",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "drone and dread; silence as an instrument",
+  "slug": "31-moor",
+  "pass": 7,
+  "total": 8,
+  "checks": [
+   [
+    "lengths",
+    true
+   ],
+   [
+    "no NaN",
+    true
+   ],
+   [
+    "peak in range",
+    true
+   ],
+   [
+    "silent ending",
+    true
+   ],
+   [
+    "no DC",
+    true
+   ],
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "loop seam",
+    true
+   ],
+   [
+    "cues distinct",
+    false
+   ]
+  ],
+  "lines": 104
+ },
+ {
+  "no": 32,
+  "name": "Cass Yilmaz",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "percussive; combat you could play blindfolded",
+  "slug": "32-yilmaz",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "lengths",
+    true
+   ],
+   [
+    "no NaN",
+    true
+   ],
+   [
+    "peak in range",
+    true
+   ],
+   [
+    "silent ending",
+    true
+   ],
+   [
+    "no DC",
+    true
+   ],
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "loop seam",
+    true
+   ],
+   [
+    "cues distinct",
+    true
+   ]
+  ],
+  "lines": 119
+ },
+ {
+  "no": 33,
+  "name": "Hollis Reyes",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "adaptive-music designer; layers that follow danger",
+  "slug": "33-reyes",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "lengths",
+    true
+   ],
+   [
+    "no NaN",
+    true
+   ],
+   [
+    "peak in range",
+    true
+   ],
+   [
+    "silent ending",
+    true
+   ],
+   [
+    "no DC",
+    true
+   ],
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "loop seam",
+    true
+   ],
+   [
+    "cues distinct",
+    true
+   ]
+  ],
+  "lines": 98
+ },
+ {
+  "no": 34,
+  "name": "Bram Oduya",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "field-recording mind recreated in synthesis",
+  "slug": "34-oduya",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "lengths",
+    true
+   ],
+   [
+    "no NaN",
+    true
+   ],
+   [
+    "peak in range",
+    true
+   ],
+   [
+    "silent ending",
+    true
+   ],
+   [
+    "no DC",
+    true
+   ],
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "loop seam",
+    true
+   ],
+   [
+    "cues distinct",
+    true
+   ]
+  ],
+  "lines": 130
+ },
+ {
+  "no": 35,
+  "name": "Vesper Lane",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "melodist; one motif you will hum after dying",
+  "slug": "35-lane",
+  "pass": 8,
+  "total": 8,
+  "checks": [
+   [
+    "lengths",
+    true
+   ],
+   [
+    "no NaN",
+    true
+   ],
+   [
+    "peak in range",
+    true
+   ],
+   [
+    "silent ending",
+    true
+   ],
+   [
+    "no DC",
+    true
+   ],
+   [
+    "deterministic",
+    true
+   ],
+   [
+    "loop seam",
+    true
+   ],
+   [
+    "cues distinct",
+    true
+   ]
+  ],
+  "lines": 101
+ }
+]

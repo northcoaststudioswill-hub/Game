@@ -1,0 +1,367 @@
+[
+ {
+  "no": 1,
+  "name": "Mara Voss",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "animation-cancel purist; believes stamina is a conversation",
+  "slug": "01-voss"
+ },
+ {
+  "no": 2,
+  "name": "Teo Ransome",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "ex-fighting-game tuner; frame data first, art later",
+  "slug": "02-ransome"
+ },
+ {
+  "no": 3,
+  "name": "Ines Okafor",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "accessibility-minded; hard but never unclear",
+  "slug": "03-okafor"
+ },
+ {
+  "no": 4,
+  "name": "Jun Halloran",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "physics tinkerer; wants weight, knockback and hit-stop",
+  "slug": "04-halloran"
+ },
+ {
+  "no": 5,
+  "name": "Bex Lindqvist",
+  "discipline": "combat",
+  "title": "Combat & game feel",
+  "bio": "speedrunner; designs for mastery and tech",
+  "slug": "05-lindqvist"
+ },
+ {
+  "no": 6,
+  "name": "Osei Brandt",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "distributed-systems veteran; trusts nothing from the client",
+  "slug": "06-brandt"
+ },
+ {
+  "no": 7,
+  "name": "Lena Marchetti",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "ships small; prefers one document and a lease to a framework",
+  "slug": "07-marchetti"
+ },
+ {
+  "no": 8,
+  "name": "Dov Castellan",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "paranoid tester; writes the failure cases first",
+  "slug": "08-castellan"
+ },
+ {
+  "no": 9,
+  "name": "Priya Nakamura",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "MMO sharding background; thinks in regions and interest sets",
+  "slug": "09-nakamura"
+ },
+ {
+  "no": 10,
+  "name": "Colm Adeyemi",
+  "discipline": "net",
+  "title": "Netcode & persistence",
+  "bio": "optimistic-UI believer; latency is a design material",
+  "slug": "10-adeyemi"
+ },
+ {
+  "no": 11,
+  "name": "Sable Whitcomb",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "level designer; shortcuts that make you laugh out loud",
+  "slug": "11-whitcomb"
+ },
+ {
+  "no": 12,
+  "name": "Ravi Thornbury",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "noise-function nerd; erosion, strata, weather",
+  "slug": "12-thornbury"
+ },
+ {
+  "no": 13,
+  "name": "Anouk Ferreira",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "environmental storyteller; every ruin has a reason",
+  "slug": "13-ferreira"
+ },
+ {
+  "no": 14,
+  "name": "Gideon Park",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "graph-theory level builder; keys, locks, loops",
+  "slug": "14-park"
+ },
+ {
+  "no": 15,
+  "name": "Wren Castile",
+  "discipline": "world",
+  "title": "World & level generation",
+  "bio": "cartographer; landmarks visible from everywhere",
+  "slug": "15-castile"
+ },
+ {
+  "no": 16,
+  "name": "Io Bergström",
+  "discipline": "render",
+  "title": "Rendering & art direction",
+  "bio": "silhouette and fog; three colours maximum",
+  "slug": "16-bergstrom"
+ },
+ {
+  "no": 17,
+  "name": "Marcus Tull",
+  "discipline": "render",
+  "title": "Rendering & art direction",
+  "bio": "shader obsessive; raymarches everything",
+  "slug": "17-tull"
+ },
+ {
+  "no": 18,
+  "name": "Yuki Abara",
+  "discipline": "render",
+  "title": "Rendering & art direction",
+  "bio": "painterly 2D; light as narrative",
+  "slug": "18-abara"
+ },
+ {
+  "no": 19,
+  "name": "Della Cruz",
+  "discipline": "render",
+  "title": "Rendering & art direction",
+  "bio": "performance artist; 60fps on a phone or it does not ship",
+  "slug": "19-cruz"
+ },
+ {
+  "no": 20,
+  "name": "Fen Hollis",
+  "discipline": "render",
+  "title": "Rendering & art direction",
+  "bio": "brutalist megastructures; scale above all",
+  "slug": "20-hollis"
+ },
+ {
+  "no": 21,
+  "name": "Kasimir Doyle",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "boss choreographer; every fight is a dance with a joke in it",
+  "slug": "21-doyle"
+ },
+ {
+  "no": 22,
+  "name": "Nadia Okonkwo",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "behaviour-tree engineer; readable, debuggable enemies",
+  "slug": "22-okonkwo"
+ },
+ {
+  "no": 23,
+  "name": "Rook Salazar",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "horror background; the enemy you hear first",
+  "slug": "23-salazar"
+ },
+ {
+  "no": 24,
+  "name": "Tamsin Vale",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "ecology simulator; enemies have lives without you",
+  "slug": "24-vale"
+ },
+ {
+  "no": 25,
+  "name": "Ezra Lund",
+  "discipline": "ai",
+  "title": "Enemy AI & boss design",
+  "bio": "minimalist; two attacks, perfectly timed",
+  "slug": "25-lund"
+ },
+ {
+  "no": 26,
+  "name": "Petra Zielinski",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "economy modeller; sinks before faucets",
+  "slug": "26-zielinski"
+ },
+ {
+  "no": 27,
+  "name": "Hank Obuya",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "two thousand hours of raiding; builds for betrayal",
+  "slug": "27-obuya"
+ },
+ {
+  "no": 28,
+  "name": "Noor Castellanos",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "cozy-to-cruel pacing; first ten minutes matter most",
+  "slug": "28-castellanos"
+ },
+ {
+  "no": 29,
+  "name": "Silas Greave",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "crafting minimalist; every recipe a decision",
+  "slug": "29-greave"
+ },
+ {
+  "no": 30,
+  "name": "Oona Fitzgerald",
+  "discipline": "survival",
+  "title": "Survival, economy & base building",
+  "bio": "social-systems designer; player notes, shrines, grudges",
+  "slug": "30-fitzgerald"
+ },
+ {
+  "no": 31,
+  "name": "Lucian Moor",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "drone and dread; silence as an instrument",
+  "slug": "31-moor"
+ },
+ {
+  "no": 32,
+  "name": "Cass Yilmaz",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "percussive; combat you could play blindfolded",
+  "slug": "32-yilmaz"
+ },
+ {
+  "no": 33,
+  "name": "Hollis Reyes",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "adaptive-music designer; layers that follow danger",
+  "slug": "33-reyes"
+ },
+ {
+  "no": 34,
+  "name": "Bram Oduya",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "field-recording mind recreated in synthesis",
+  "slug": "34-oduya"
+ },
+ {
+  "no": 35,
+  "name": "Vesper Lane",
+  "discipline": "audio",
+  "title": "Audio & music",
+  "bio": "melodist; one motif you will hum after dying",
+  "slug": "35-lane"
+ },
+ {
+  "no": 36,
+  "name": "Quill Anders",
+  "discipline": "ux",
+  "title": "UX, HUD & touch controls",
+  "bio": "diegetic UI; if it can live in the world it should",
+  "slug": "36-anders"
+ },
+ {
+  "no": 37,
+  "name": "Mina Solberg",
+  "discipline": "ux",
+  "title": "UX, HUD & touch controls",
+  "bio": "thumb-zone researcher; phone first",
+  "slug": "37-solberg"
+ },
+ {
+  "no": 38,
+  "name": "Darius Webb",
+  "discipline": "ux",
+  "title": "UX, HUD & touch controls",
+  "bio": "information minimalist; removes a widget a day",
+  "slug": "38-webb"
+ },
+ {
+  "no": 39,
+  "name": "Suki Ramanathan",
+  "discipline": "ux",
+  "title": "UX, HUD & touch controls",
+  "bio": "QA-turned-UX; breaks every screen before shipping",
+  "slug": "39-ramanathan"
+ },
+ {
+  "no": 40,
+  "name": "Alma Kowalczyk",
+  "discipline": "ux",
+  "title": "UX, HUD & touch controls",
+  "bio": "typography lead; readability under stress",
+  "slug": "40-kowalczyk"
+ },
+ {
+  "no": 41,
+  "name": "Juno Achterberg",
+  "discipline": "ux",
+  "title": "HUD & game-feel UI",
+  "bio": "ex-title-sequence designer; every element is lit, worn and moving",
+  "slug": "41-achterberg",
+  "round": 2
+ },
+ {
+  "no": 42,
+  "name": "Malik Sørensen",
+  "discipline": "ux",
+  "title": "HUD & game-feel UI",
+  "bio": "industrial designer; interfaces as machined objects with dirt in the grooves",
+  "slug": "42-sorensen",
+  "round": 2
+ },
+ {
+  "no": 43,
+  "name": "Thea Vance",
+  "discipline": "ux",
+  "title": "HUD & game-feel UI",
+  "bio": "illustrator first; characters with weight, cloth and a story in the pose",
+  "slug": "43-vance",
+  "round": 2
+ },
+ {
+  "no": 44,
+  "name": "Ansel Quiroga",
+  "discipline": "ux",
+  "title": "HUD & game-feel UI",
+  "bio": "lighting artist; colour from bounce light, never from a palette swatch",
+  "slug": "44-quiroga",
+  "round": 2
+ },
+ {
+  "no": 45,
+  "name": "Beatriz Holm",
+  "discipline": "ux",
+  "title": "HUD & game-feel UI",
+  "bio": "playtester-critic; brutal about boredom, exact about why",
+  "slug": "45-holm",
+  "round": 2
+ }
+]

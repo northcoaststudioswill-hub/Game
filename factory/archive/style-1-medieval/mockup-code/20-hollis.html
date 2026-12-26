@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Seated City</title>
+<style>html,body{margin:0;height:100%;background:#12171a;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" role="img" aria-label="A lone figure at an ember shrine before a seated concrete colossus"></canvas>
+<script>
+'use strict';
+// CPU ray tracer over axis-aligned boxes. Units are metres. The figure is 1.8 m; the seated city is 520 m.
+const B = [];
+const box = (x0, x1, y0, y1, z0, z1, k) => B.push([x0, y0, z0, x1, y1, z1, k || 0]);
+const pair = (x0, x1, y0, y1, z0, z1, k) => { box(x0, x1, y0, y1, z0, z1, k); box(-x1, -x0, y0, y1, z0, z1, k); };
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// the colossus
+pair(36, 112, -2, 30, 462, 560); pair(46, 104, 30, 176, 520, 592); pair(38, 110, 164, 216, 506, 700);
+box(-112, 112, 150, 226, 640, 760); box(-88, 88, 215, 330, 668, 760); box(-120, 120, 300, 396, 646, 760);
+pair(112, 182, 330, 414, 634, 760); pair(126, 172, 226, 340, 650, 740);
+pair(118, 190, -2, 214, 548, 770); pair(126, 172, 214, 254, 520, 740); pair(120, 178, 196, 262, 494, 536);
+box(-28, 28, 390, 430, 670, 740); box(-46, 46, 418, 512, 646, 730, 2); box(-54, 54, 484, 520, 634, 736);
+// throne pylons and yokes
+pair(214, 300, -2, 960, 770, 900); pair(190, 330, 250, 300, 740, 900); pair(196, 322, 560, 640, 730, 900);
+// the city it rules
+for (let i = 0; i < 9; i++) {
+  const z = 330 + i * 150, x = 330 + i * 62 + rnd() * 90, w = 70 + rnd() * 90, h = 130 + rnd() * 330 + i * 22;
+  for (const s of [-1, 1]) {
+    const X = s * (x + rnd() * 60), H = h * (.7 + rnd() * .6), o = 18 + rnd() * 30;
+    box(X - w / 2, X + w / 2, -2, H, z, z + 90);
+    box(X - w / 2 - o, X + w / 2 + o, H * .62, H * .8, z - 24, z + 100);
+  }
+}
+// causeway and its markers
+box(-6.5, 6.5, -3, 0, -5, 470, 1);
+for (let i = 0; i < 9; i++) pair(7.4, 8.8, -3, 5.5, 26 + i * 34, 28 + i * 34);
+box(1.55, 2.75, 0, .42, 10.5, 11.5); box(1.8, 2.5, .42, .58, 10.7, 11.3);
+const N = B.length, D = new Float64Array(N * 6); B.forEach((b, i) => { for (let j = 0; j < 6; j++) D[i * 6 + j] = b[j]; });
+const sl = Math.hypot(.8, .5, .17), SX = .8 / sl, SY = .5 / sl, SZ = -.17 / sl;
+let hitI = -1, hitA = 0;
+function trace(ox, oy, oz, dx, dy, dz, any) {
+  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9); let best = 1e9; hitI = -1;
+  for (let i = 0, p = 0; i < N; i++, p += 6) {
+    let a = (D[p] - ox) * ix, b = (D[p + 3] - ox) * ix, n = a < b ? a : b, f = a < b ? b : a, ax = 0;
+    a = (D[p + 1] - oy) * iy; b = (D[p + 4] - oy) * iy; let lo = a < b ? a : b, hi = a < b ? b : a;
+    if (lo > n) { n = lo; ax = 1; } if (hi < f) f = hi; if (n > f) continue;
+    a = (D[p + 2] - oz) * iz; b = (D[p + 5] - oz) * iz; lo = a < b ? a : b; hi = a < b ? b : a;
+    if (lo > n) { n = lo; ax = 2; } if (hi < f) f = hi;
+    if (n > f || n < 1e-3 || n >= best) continue;
+    best = n; hitI = i; hitA = ax; if (any) return n;
+  }
+  return best;
+}
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+function noise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v);
+  const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const frac = x => x - Math.floor(x), clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+function sky(dx, dy, o) { // slopes: horizon at dy = 0
+  const h = clamp(dy / 1.02, 0, 1), k = Math.pow(1 - h, 2.1), n = noise(dx * 2.2 + 9, dy * 7) * .6 + noise(dx * 6, dy * 19) * .4;
+  let r = .075 + .56 * k, g = .115 + .52 * k, b = .14 + .43 * k;
+  const c = (n - .5) * .16 * (.35 + h); r += c; g += c; b += c * .9;
+  const q = Math.hypot(dx, dy - .69), disc = 1 - smooth(.288, .291, q), lit = smooth(-.42, .36, dx * .8 + (dy - .69) * .6);
+  const m = disc * (.16 + .5 * lit) * (.82 + .3 * noise(dx * 9, dy * 22)), gl = Math.exp(-Math.max(0, q - .29) * 6) * .13 * (1 - disc);
+  o[0] = r + m + gl; o[1] = g + m * .9 + gl * .9; o[2] = b + m * .72 + gl * .7;
+}
+const T = [0, 0, 0], R = [0, 0, 0];
+function shade(ox, oy, oz, dx, dy, dz, o, depth) {
+  let t = trace(ox, oy, oz, dx, dy, dz, false), id = hitI, ax = hitA, water = false;
+  if (dy < 0) { const w = (-1.6 - oy) / dy; if (w > 0 && w < t) { t = w; water = true; id = 900; ax = 1; } }
+  if (t > 1e8) { sky(dx / Math.abs(dz), Math.max(0, dy / Math.abs(dz)), o); return -1; }
+  const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t; let r, g, b;
+  if (water) {
+    const rp = (noise(x * .5, z * .16) - .5) * .05 + (noise(x * 2, z * .7) - .5) * .02;
+    if (depth < 1) shade(x, y + .01, z, dx + rp, -dy + Math.abs(rp) * .4, dz, R, 1); else R[0] = R[1] = R[2] = .3;
+    const f = .34 + .5 * Math.pow(1 - clamp(-dy * 1.6, 0, 1), 3); r = R[0] * f + .012; g = R[1] * f + .02; b = R[2] * f + .024;
+  } else {
+    const nx = ax === 0 ? -Math.sign(dx) : 0, ny = ax === 1 ? -Math.sign(dy) : 0, nz = ax === 2 ? -Math.sign(dz) : 0;
+    const u = ax === 0 ? z : x, v = ax === 1 ? z : y, far = z > 200;
+    const P = far ? 24 : 2.4, Q = far ? 13 : 1.6, lw = far ? .05 : .014;
+    let a = .5 + .13 * (hash(Math.floor(u / P) + id, Math.floor(v / Q)) - .5) + .2 * (noise(u / P * 3, v / Q * .6) - .5);
+    if (ax !== 1) a -= .16 * smooth(.45, .9, noise(u / P * 5, v / Q * .14));            // rain streaks
+    if (frac(u / P) < lw || frac(v / Q) < lw * 1.6) a *= .6;                               // shutter joints
+    let win = 0;
+    if (far && ax !== 1) {                                                                // window slots
+      const cu = Math.floor(u / 6), cv = Math.floor(v / 13), bay = noise(cu * .17 + id * 3, cv * .23);
+      if (bay > .52 && frac(v / 13) > .38 && frac(v / 13) < .72 && frac(u / 6) > .25) { a *= .42; if (hash(cu + id, cv) > .965) win = 1; }
+    }
+    const nl = nx * SX + ny * SY + nz * SZ; let sun = 0;
+    if (nl > 0 && trace(x + nx * .02, y + ny * .02, z + nz * .02, SX, SY, SZ, true) > 1e8) sun = nl * (far ? 2.1 : 1.15);
+    const amb = (ny > 0 ? .5 : ny < 0 ? .1 : nz < 0 ? .27 : .22) * (far ? .5 + .3 * smooth(0, 260, y) : .42);
+    r = a * (amb * .82 + sun * 1.06); g = a * (amb * .97 + sun * .9); b = a * (amb * 1.08 + sun * .66);
+    if (B[id][6] === 2 && nz < 0 && y > 466 && y < 473 && Math.abs(x) < 33 && Math.abs(x) > 4) { r = 2.6; g = .95; b = .25; }
+    if (win) { r += .8; g += .5; b += .22; }
+    if (z < 60) {                                                                         // ember light
+      const ex = 2.15 - x, ey = 1.05 - y, ez = 11 - z, d2 = ex * ex + ey * ey + ez * ez, dn = Math.max(.1, (ex * nx + ey * ny + ez * nz) / Math.sqrt(d2));
+      const e = a * dn * 5.5 / (d2 + .5); r += e * 1.5; g += e * .58; b += e * .16;
+    }
+    if (B[id][6] === 1 && ny > 0) {                                                        // standing water on the deck
+      const wet = .12 + .6 * smooth(.5, .62, noise(x * .55 + 4, z * .3)) ;
+      if (depth < 1) { shade(x, y + .01, z, dx + (noise(x * 5, z * 2) - .5) * .02, -dy, dz, T, 1); r = r * (1 - wet * .7) + T[0] * wet * .75; g = g * (1 - wet * .7) + T[1] * wet * .75; b = b * (1 - wet * .7) + T[2] * wet * .75; }
+    }
+  }
+  const dist = t * Math.hypot(dx, dy, dz), low = Math.exp(-Math.max(0, y) / 190), f = 1 - Math.exp(-dist * (.00026 + .00125 * low));
+  o[0] = r + (.6 - r) * f; o[1] = g + (.59 - g) * f; o[2] = b + (.53 - b) * f;
+  return id * 3 + ax;
+}
+const cv = document.getElementById('c'), CY = 1.55;
+function render() {
+  const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const s = Math.min(1, Math.sqrt(540000 / (W * H))), w = Math.max(2, Math.round(W * s)), h = Math.max(2, Math.round(H * s));
+  const F = .75 * h, hy = .765 * h, col = new Float32Array(w * h * 3), ids = new Int32Array(w * h), o = [0, 0, 0];
+  const ray = (px, py) => shade(0, CY, 0, (px - w / 2) / F, (hy - py) / F, 1, o, 0);
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) { ids[p] = ray(x + .5, y + .5); col[p * 3] = o[0]; col[p * 3 + 1] = o[1]; col[p * 3 + 2] = o[2]; }
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {                        // resample silhouettes only
+    const p = y * w + x; if (ids[p] === ids[p + 1] && ids[p] === ids[p + w]) continue;
+    let r = 0, g = 0, b = 0; for (const [a, c] of [[.4, .15], [.9, .4], [.6, .9], [.15, .65]]) { ray(x + a, y + c); r += Math.min(o[0], 1.5); g += Math.min(o[1], 1.5); b += Math.min(o[2], 1.5); }
+    col[p * 3] = r / 4; col[p * 3 + 1] = g / 4; col[p * 3 + 2] = b / 4;
+  }
+  // light shafts, marched on a coarse grid and interpolated
+  const G = 6, gw = Math.ceil(w / G) + 2, gh = Math.ceil(h / G) + 2, V = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+    const dx = (i * G - w / 2) / F, dy = (hy - j * G) / F, end = Math.min(1150, trace(0, CY, 0, dx, dy, 1, false)); let sum = 0;
+    if (dy > -.01) for (let k = 0; k < 18; k++) { const t = 150 + (k + hash(i, j) * .9) * 56; if (t > end) break; if (trace(dx * t, CY + dy * t, t, SX, SY, SZ, true) > 1e8) sum += Math.exp(-dy * t / 420); }
+    V[j * gw + i] = sum / 18;
+  }
+  const bc = document.createElement('canvas'); bc.width = w; bc.height = h; const bx = bc.getContext('2d'), im = bx.createImageData(w, h), d = im.data;
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p++) {
+    const gx = x / G, gy = y / G, i = gx | 0, j = gy | 0, u = gx - i, v = gy - j, q = j * gw + i;
+    const s0 = (V[q] * (1 - u) + V[q + 1] * u) * (1 - v) + (V[q + gw] * (1 - u) + V[q + gw + 1] * u) * v;
+    const vg = 1 - .42 * Math.pow(Math.hypot((x / w - .5) * 1.25, (y / h - .52) * 1.1) * 1.35, 2.4), gr = (hash(x, y) - .5) * .022;
+    for (let c = 0; c < 3; c++) {
+      let e = Math.max(0, (col[p * 3 + c] + s0 * [.17, .135, .08][c]) * vg * 1.08); e = e * (2.2 * e + .05) / (e * (2.05 * e + .62) + .16);
+      d[p * 4 + c] = 255 * clamp(e + gr, 0, 1);
+    }
+    d[p * 4 + 3] = 255;
+  }
+  bx.putImageData(im, 0, 0);
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bc, 0, 0, cv.width, cv.height);
+  overlay(g, cv.width, cv.height);
+}
+function overlay(g, W, H) {
+  const F = .75 * H, hy = .765 * H, X = (x, z) => W / 2 + x * F / z, Y = (y, z) => hy - (y - CY) * F / z, m = F / 11;
+  const glow = (x, y, r, a, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(.35, `rgba(${c},${a * .3})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  g.globalCompositeOperation = 'lighter';
+  for (const e of [-18, 18]) glow(X(e, 646), Y(469.5, 646), H * .05, .5, '255,120,40');
+  const ex = X(2.15, 11), ey = Y(.62, 11); glow(ex, ey - m * .3, m * 3.4, .5, '255,120,45');
+  g.globalCompositeOperation = 'source-over';
+  // birds, for scale
+  g.strokeStyle = 'rgba(18,22,24,.75)'; g.lineWidth = Math.max(1, H / 560); seed = 5;
+  for (let i = 0; i < 26; i++) { const a = X(-150 + rnd() * 190 + i, 560), b = Y(255 + rnd() * 90 - i, 560), r = H * (.0025 + rnd() * .0035); g.beginPath(); g.moveTo(a - r, b - r * .5); g.lineTo(a, b); g.lineTo(a + r, b - r * .7); g.stroke(); }
+  // rest point: a blade of rebar in a bed of embers
+  const at = (x, y) => [ex + x * m, ey - y * m];
+  const poly = (pts, f) => { g.fillStyle = f; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); };
+  poly([at(-.035, 0), at(-.12, 1.5), at(-.06, 1.62), at(.04, 0)], '#15110f'); poly([at(-.33, 1.14), at(-.33, 1.22), at(.14, 1.25), at(.14, 1.17)], '#15110f');
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 13; i++) { const x = (i / 12 - .5) * .6, t = (.28 + rnd() * .5) * (1 - Math.abs(x) * 1.7), k = (rnd() - .5) * .16; g.fillStyle = i % 3 ? 'rgba(255,112,30,.5)' : 'rgba(255,215,140,.8)'; g.beginPath(); g.moveTo(...at(x - .07, 0)); g.quadraticCurveTo(...at(x - .08, t * .5), ...at(x + k, t)); g.quadraticCurveTo(...at(x + .1, t * .4), ...at(x + .07, 0)); g.fill(); }
+  for (let i = 0; i < 34; i++) { const t = rnd(), p = at((rnd() - .5) * (.4 + t * 1.5) + t * .5, .3 + t * 2.7), r = m * (.008 + rnd() * .014); g.fillStyle = `rgba(255,${150 + rnd() * 70 | 0},80,${.95 - t * .75})`; g.fillRect(p[0], p[1], r * 2, r * 2); }
+  g.globalCompositeOperation = 'source-over';
+  // the figure, seen from behind, ember light on its right side
+  const fx = X(-.55, 10.6), fy = Y(0, 10.6), M = F / 10.6, P = (x, y) => [fx + x * M, fy - y * M];
+  const sh = g.createLinearGradient(fx, 0, fx - 3.4 * M, 0); sh.addColorStop(0, 'rgba(6,8,9,.75)'); sh.addColorStop(1, 'rgba(6,8,9,0)');
+  poly([P(.16, .02), P(.1, -.07), P(-3.4, -.3), P(-3.4, -.02)], sh);
+  poly([P(-.17, 0), P(-.19, .75), P(-.01, .75), P(-.03, 0)], '#0b0e10'); poly([P(.05, 0), P(.02, .75), P(.2, .75), P(.19, 0)], '#0b0e10');
+  const cl = g.createLinearGradient(P(-.4, 0)[0], 0, P(.34, 0)[0], 0); cl.addColorStop(0, '#14191b'); cl.addColorStop(.62, '#0e1112'); cl.addColorStop(.88, '#4a2413'); cl.addColorStop(1, '#d8743a');
+  g.fillStyle = cl; g.beginPath(); g.moveTo(...P(-.09, 1.56)); g.quadraticCurveTo(...P(-.3, 1.5), ...P(-.31, 1.3)); g.quadraticCurveTo(...P(-.3, .8), ...P(-.52, .3));
+  for (const q of [[-.38, .36], [-.31, .2], [-.18, .34], [-.08, .22], [.04, .35], [.14, .24], [.25, .38]]) g.lineTo(...P(...q));
+  g.quadraticCurveTo(...P(.24, .9), ...P(.3, 1.3)); g.quadraticCurveTo(...P(.28, 1.5), ...P(.09, 1.56)); g.fill();
+  g.beginPath(); g.moveTo(...P(-.13, 1.52)); g.quadraticCurveTo(...P(-.17, 1.82), ...P(0, 1.86)); g.quadraticCurveTo(...P(.16, 1.82), ...P(.13, 1.52)); g.fill();
+  poly([P(.4, 1.62), P(.45, 1.57), P(-.36, .3), P(-.43, .22), P(-.42, .34)], '#07090a'); poly([P(.24, 1.47), P(.42, 1.36), P(.4, 1.32), P(.22, 1.43)], '#1d1613');
+}
+let timer = 0; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(render, 200); });
+render();
+</script></body></html>
