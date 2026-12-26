@@ -1,11 +1,12 @@
 // Camera set pieces: title drift, level fly-by, great-bell shot. Owned by Juno. camera.js asks `apply` after placing the normal camera.
 import * as THREE from 'three';
 import { shots } from '../cine/arrive.js';
+import { bellShot } from '../cine/bells.js';
 const V = () => new THREE.Vector3(), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const DOWN = new THREE.Vector3(0, -1, 0);
 export function createCinema(G) {
   const pos = V(), look = V(), a = V(), b = V(), d = V(), seen = new Set(); let cin = null, pending = null, drift = 0;
-  G.events.on('level:unload', () => { cin = null; pending = null; });   // the bell shot moves Tolly: it must be over before the next level places them
+  G.events.on('level:unload', () => { leave(); cin = null; pending = null; });   // the bell shot moves Tolly: it must be over before the next level places them
   G.events.on('level:start', ({ id }) => { cin = null; pending = (!G.TEST || G.params.has('intro')) && !seen.has(id) ? id : null; });
   G.events.on('bell:great', ({ pos: p }) => finish(p));
   const free = (from, dir, want) => { const g = G.physics.raycast(from, dir, want + .5); return g ? Math.max(0, g.distance - .6) : want; };
@@ -27,20 +28,9 @@ export function createCinema(G) {
     };
     G.game.setState('cutscene'); G.events.emit('cine:intro', { id, dur: cin.dur });
   }
-  // Low and close, looking up at the bell with Tolly in the picture, slowly circling while it swings.
-  function finish(p) {
-    const bell = p.clone(), y0 = Math.atan2(G.player.pos.x - p.x, G.player.pos.z - p.z);
-    // try a ring of seats and heights, keep the arc that sees bell and Tolly best; Tolly's own side first
-    let best = .4, by = -1, el = -.12, sg = 1; for (const e of [-.22, -.05, .15, .35]) for (const o of [.45, .1, .9, 1.5, 2.2, 3]) for (const s of [1, -1]) {
-      let f = 1; for (const w of [-.12, .1, .3, .5]) { const y = y0 + (o + w) * s; a.set(Math.sin(y), e, Math.cos(y)).normalize(); for (const [q, h] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.5], [0, -1.8]]) { b.set(bell.x + a.z * q, bell.y + h, bell.z - a.x * q).addScaledVector(a, 3.2); f = Math.min(f, (free(b, a, 9.8) + 3.2) / 13); } }
-      const v = f - o * .07 - Math.abs(e + .22) * .12; if (v > by) { by = v; best = o * s; el = e; sg = s; } }
-    const R = Math.max(7, 13 * Math.min(1, by + Math.abs(best) * .07 + Math.abs(el + .22) * .12));
-    cin = { kind: 'finish', t: 0, dur: 600, update(c, t) {
-      const y = y0 + best + sg * (.36 * ss(t / 3.4) + Math.min(.12, t * .015)), r = R * (1 - .1 * ss(t / 3)); a.set(Math.sin(y), el, Math.cos(y)).normalize(); pos.copy(bell).addScaledVector(a, r); const g = G.physics.groundAt(pos.x, pos.y + 4, pos.z, 6); if (g && pos.y < g.point.y + .7) pos.y = g.point.y + .7; b.copy(bell); b.y -= 1.1; look.copy(b);
-      // Tolly dangles from the bell on the rope, turning to face us
-      const P = G.player, C = P.clapper, w = Math.sin(t * 3.4) * Math.exp(-t * .3) * .5, x = Math.sin(y), z = Math.cos(y); P.pos.set(bell.x + x * 1.6 + z * w * 3, bell.y - 5 + Math.abs(w) * .8, bell.z + z * 1.6 - x * w * 3); P.yaw = y; P.facing.set(x, 0, z); C.state = 'latched'; C.target = null; C.pos.set(bell.x + x * .9, bell.y - 1.6, bell.z + z * .9);
-    }, alive: () => G.game.state === 'cutscene' || G.game.state === 'clear' };
-  }
+  // the great bell: three strokes, three pictures (cine/bells.js, Kit). It is over as soon as the state is: nobody asks this file for a picture on the ride
+  function finish(p) { const own = bellShot(p, G, free); cin = { ...own, get fov() { return own.fov; }, update(c, t) { own.update(c, t); pos.copy(own.pos); look.copy(own.look); }, over: own.end }; }
+  const leave = () => { if (cin?.kind !== 'finish') return; const c = cin; cin = null; c.over(); }; G.events.on('state', e => { if (!/cutscene|paused|clear/.test(e.state)) leave(); });
   return {
     get kind() { return cin?.kind || null; }, get fov() { return cin?.fov ?? null; },
     // live = where the follow camera wants to be, liveLook = what it looks at. Returns true if it took the camera.
@@ -56,7 +46,7 @@ export function createCinema(G) {
       if (cin.t >= cin.dur || (cin.alive && !cin.alive()) || (cin.kind === 'intro' && G.game.state !== 'cutscene')) { const c = cin; cin = null; c.over?.(); return false; }
       cin.update(cam, cin.t, live, liveLook); put(cam); return true;
     },
-    stop() { cin = null; pending = null; },
+    stop() { leave(); cin = null; pending = null; },
   };
   function put(cam) { cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(look); }
 }

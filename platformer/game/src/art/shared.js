@@ -100,6 +100,7 @@ float skCaustic(vec3 w) {
 // Lantern Deep: soft lamps that every lit material understands. xyz + radius, colour * strength
 vec3 skLampAt(vec3 w, vec3 n) {
   vec3 c = vec3(0.); for (int i = 0; i < ${LAMPS}; i++) { if (i >= skLampN) break; vec3 d = skLamp[i].xyz - w; float l = length(d), a = clamp(1. - l / skLamp[i].w, 0., 1.); if (a <= 0.) continue; c += skLampC[i] * a * a * (.35 + .65 * clamp(dot(n, d / max(l, .01)) * .6 + .4, 0., 1.)); }
+  float m = max(c.r, max(c.g, c.b)); if (m > .9) c *= (.9 + (m - .9) / (1. + (m - .9) * 1.4)) / m;   // many lamps, never a white hole: a chain of bells lights one after the other, the sum bends off softly below 1.7 (Rae)
   return c;
 }
 // x = travelling bright band, y = the coloured wake behind it

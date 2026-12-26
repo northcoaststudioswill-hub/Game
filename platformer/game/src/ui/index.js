@@ -1,6 +1,7 @@
 // Title, menus, HUD, prompts, clear screen, ending. All DOM, only touched when something changes. Echo.
 import { ICON, PAD } from './icons.js';
 import { createTouch } from './touch.js';
+import { slotRows } from './slots.js';
 export const PLACES = {
   mesas: { name: 'Coral Mesas', sub: 'Where the sea used to be', c1: '#d9729b', c2: '#3a9c98' }, wrecks: { name: 'Wreck Graveyard', sub: 'Every ship that was sailing that morning', c1: '#7a5a9e', c2: '#3a5f7d' },
   deep: { name: 'Lantern Deep', sub: 'Nothing down here has heard a bell before', c1: '#2b4f8a', c2: '#151d45' },
@@ -32,6 +33,7 @@ export default function create(G) {
   <div class="screen settings shade" data-s="settings"><div class="col"><h2 class="fat">Settings</h2><div class="menu"></div></div></div>
   <div class="screen settings shade" data-s="credits"><div class="col credits"><h2 class="fat">Credits</h2><dl class="keys">${CREDITS.map(c => `<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl><p class="note">${MADE_WITH}</p><div class="menu"></div></div></div>
   <div class="screen settings shade" data-s="assists"><div class="col"><h2 class="fat">Assists</h2><p class="note">Set the game up the way you like it. Change these at any time.</p><div class="menu"></div></div></div>
+  <div class="screen settings shade" data-s="slots"><div class="col"><h2 class="fat">Who is playing?</h2><p class="note">Three bells, three ways home. Each remembers its own.</p><div class="menu"></div></div></div>
   <div class="screen settings shade" data-s="controls"><div class="col"><h2 class="fat">Controls</h2><div class="menu"></div></div></div>
   <div class="screen bells see" data-s="bells"><div class="side shade2"><h2 class="fat">Bells</h2><p class="note"></p><div class="menu"></div></div></div>
   <div class="screen levels" data-s="levels"><div class="in"><h2 class="fat">Places</h2><div class="cards"></div><div class="menu"></div></div></div>
@@ -88,8 +90,9 @@ export default function create(G) {
     settings() {
       $('[data-s=settings] .menu').replaceChildren(range('Sound', 'master', .9), range('Music', 'music', .7), range('Effects', 'sfx', .9), pick('You listen with', [['Phone', 'phone'], ['Headphones', 'big']], () => set.speaker || (matchMedia('(pointer:coarse)').matches ? 'phone' : 'big'), v => { set.speaker = v; G.audio.volumes?.(); }), range('Camera shake', 'shake', 1),
         pick('Picture', [['Low', 'low'], ['Medium', 'medium'], ['High', 'high']], () => G.quality, v => { set.quality = v; G.art.setQuality?.(v); G.quality = v; }), pick('Vibration', [['Off', false], ['On', true]], () => set.haptics !== false, v => { set.haptics = v; if (v) G.haptics?.play('ring'); }), pick('Ghost of your best run', [['Off', false], ['On', true]], () => set.ghost !== false, v => { set.ghost = v; }),
-        btn('Controls', () => open('controls')), btn('Assists', () => open('assists')), btn('Credits', () => open('credits')), ...(G.game.state === 'title' && Object.keys(S.levels).length ? [btn('Begin anew', () => ask('Begin anew?', 'Every bell, pearl and relic goes back to the seabed. Your settings stay.', 'Begin anew', () => { for (const k of Object.keys(S)) if (k !== 'settings') delete S[k]; S.unlocked = 1; S.levels = {}; delete set.seenPrologue; delete set.learned; delete set.sawBell; delete set.sawTide; G.save.write(); location.reload(); }, 'Keep my bells'))] : []), btn('Back', back)); collect();
+        btn('Controls', () => open('controls')), btn('Assists', () => open('assists')), btn('Credits', () => open('credits')), ...(G.game.state === 'title' ? [btn('Who is playing?', () => open('slots'))] : []), ...(G.game.state === 'title' && Object.keys(S.levels).length ? [btn('Begin anew', () => ask('Begin anew?', 'Every bell, pearl and relic goes back to the seabed. Your settings stay.', 'Begin anew', () => { for (const k of Object.keys(S)) if (k !== 'settings') delete S[k]; S.unlocked = 1; S.levels = {}; delete set.seenPrologue; delete set.learned; delete set.sawBell; delete set.sawTide; G.save.write(); location.reload(); }, 'Keep my bells'))] : []), btn('Back', back)); collect();
     },
+    slots() { $('[data-s=slots] .menu').replaceChildren(...slotRows(G, { btn, PLACES, denied: back }), btn('Back', back)); collect(G.save.slot - 1); },
     credits() { $('[data-s=credits] .menu').replaceChildren(btn('Back', back)); collect(); },
     assists() {
       $('[data-s=assists] .menu').replaceChildren(pick('Extra hits', [['None', 0], ['+2', 2], ['+4', 4]], () => set.assistHits || 0, v => { set.assistHits = v; }), pick('Game speed', [['100%', 1], ['85%', .85], ['70%', .7]], () => set.assistSpeed || 1, v => { set.assistSpeed = v; }),
@@ -153,7 +156,7 @@ export default function create(G) {
   G.events.on('player:jump', () => learn('jump')); G.events.on('player:latch', () => learn('throw'));
   const on = (n, f) => G.events.on(n, f); let perfectNow = false, bossBase = 0;
   on('collect', e => { if (e.kind === 'pearl') { pearls(); el.dot.classList.remove('pop'); void el.dot.offsetWidth; el.dot.classList.add('pop'); } else if (e.kind === 'relic') { relics(); const n = G.game.stats.relics.filter(Boolean).length; toast(n === 3 ? 'All three relics' : `Relic ${n} of 3`); } });
-  on('enemy:hit', e => { perfectNow = e.perfect; if (e.perfect) chain(G.player.chain, true); }); on('ring', e => { if (e.target) chain(e.chain); }); on('chain:end', endChain); on('player:hurt', e => health(e.health, true)); on('checkpoint', () => { if (!set.sawBell) { set.sawBell = true; toast('This bell will remember you', 2.2); } });
+  on('enemy:hit', e => { perfectNow = e.perfect; if (e.perfect) chain(G.player.chain, true); }); on('ring', e => { if (e.target) chain(e.chain); }); on('chain:end', endChain); on('player:hurt', e => health(e.health, true)); on('checkpoint', () => { if (!set.sawBell && !G.tide?.on) { set.sawBell = true; toast('This bell will remember you', 2.2); } });
   on('ghost:split', e => { const a = Math.abs(e.delta); toast(a < .05 ? 'Level with your best' : `${a.toFixed(1)} s ${e.delta < 0 ? 'ahead of' : 'behind'} your best`, 2); });
   on('boss:start', () => { el.boss.classList.add('on'); bossHp(0); }); on('boss:phase', e => { bossBase = [0, 0, 2, 5][e.phase] || 0; bossHp(bossBase); }); on('boss:hit', e => { if (e.hits != null) bossHp(bossBase + e.hits); }); on('boss:die', () => el.boss.classList.remove('on')); on('level:unload', () => el.boss.classList.remove('on'));
   function bossHp(done) { const n = 7;   // Knox's phases take 2, 3 and 2 cracks

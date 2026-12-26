@@ -11,8 +11,21 @@ export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return 
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const SURFACE = { sand: 'sand', rock: 'stone', stone: 'stone', stone_trim: 'stone', coral_a: 'coral', coral_b: 'coral', coral_c: 'coral', shell: 'coral', kelp: 'coral', wood: 'wood', wood_dark: 'wood', metal_rust: 'metal', brass: 'metal', rope: 'wood', bone: 'stone' };
 
+// SimplexNoise.noise3d with flat tables: the same sums in the same order, so the same number to the last bit, in about half the time. Building a place asks it some hundred thousand times
+function noiseOf(noise) {
+  const P = Uint8Array.from(noise.perm), D = Int8Array.from(noise.grad3.flat()), G3 = 1 / 6, F3 = 1 / 3;
+  return (xin, yin, zin) => {
+    const s = (xin + yin + zin) * F3, i = Math.floor(xin + s), j = Math.floor(yin + s), k = Math.floor(zin + s), t = (i + j + k) * G3, x0 = xin - (i - t), y0 = yin - (j - t), z0 = zin - (k - t); let i1 = 0, j1 = 0, k1 = 0, i2 = 0, j2 = 0, k2 = 0;
+    if (x0 >= y0) { if (y0 >= z0) { i1 = 1; i2 = 1; j2 = 1; } else if (x0 >= z0) { i1 = 1; i2 = 1; k2 = 1; } else { k1 = 1; i2 = 1; k2 = 1; } } else if (y0 < z0) { k1 = 1; j2 = 1; k2 = 1; } else if (x0 < z0) { j1 = 1; j2 = 1; k2 = 1; } else { j1 = 1; i2 = 1; j2 = 1; }
+    const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3, x2 = x0 - i2 + 2 * G3, y2 = y0 - j2 + 2 * G3, z2 = z0 - k2 + 2 * G3, x3 = x0 - 1 + 3 * G3, y3 = y0 - 1 + 3 * G3, z3 = z0 - 1 + 3 * G3, ii = i & 255, jj = j & 255, kk = k & 255; let n0 = 0, n1 = 0, n2 = 0, n3 = 0, g = 0;
+    let t0 = .6 - x0 * x0 - y0 * y0 - z0 * z0; if (t0 >= 0) { g = P[ii + P[jj + P[kk]]] % 12 * 3; t0 *= t0; n0 = t0 * t0 * (D[g] * x0 + D[g + 1] * y0 + D[g + 2] * z0); }
+    let t1 = .6 - x1 * x1 - y1 * y1 - z1 * z1; if (t1 >= 0) { g = P[ii + i1 + P[jj + j1 + P[kk + k1]]] % 12 * 3; t1 *= t1; n1 = t1 * t1 * (D[g] * x1 + D[g + 1] * y1 + D[g + 2] * z1); }
+    let t2 = .6 - x2 * x2 - y2 * y2 - z2 * z2; if (t2 >= 0) { g = P[ii + i2 + P[jj + j2 + P[kk + k2]]] % 12 * 3; t2 *= t2; n2 = t2 * t2 * (D[g] * x2 + D[g + 1] * y2 + D[g + 2] * z2); }
+    let t3 = .6 - x3 * x3 - y3 * y3 - z3 * z3; if (t3 >= 0) { g = P[ii + 1 + P[jj + 1 + P[kk + 1]]] % 12 * 3; t3 *= t3; n3 = t3 * t3 * (D[g] * x3 + D[g + 1] * y3 + D[g + 2] * z3); }
+    return 32 * (n0 + n1 + n2 + n3); };
+}
 export function createKit(G, seed = 7) {
-  const rand = rng(seed), noise = new SimplexNoise({ random: rand }), n3 = (x, y, z) => noise.noise3d(x, y, z);
+  const rand = rng(seed), n3 = noiseOf(new SimplexNoise({ random: rand }));
   const root = new THREE.Group(), parts = [], colliders = [], movers = [], entities = [], cameraZones = [], pearls = [], updaters = [], obstacles = [];
   let M = null;                                             // local frame, see at()
   const ray = new THREE.Ray(), down = new THREE.Vector3(0, -1, 0);
@@ -117,10 +130,11 @@ export function createKit(G, seed = 7) {
     // stitch: outer border follows a neighbour with this coarser step, so there are no cracks between resolutions
     const mix = (v, w, f) => { const a = Math.floor(v / stitch + 1e-6) * stitch, k = (v - a) / stitch; return k < 1e-4 ? f(a) : lerp(f(a), f(a + stitch), k); };
     const h = !stitch ? h0 : (x, z) => Math.abs(x - x0) < 1e-4 || Math.abs(x - x1) < 1e-4 ? mix(z - z0, 0, d => h0(x, z0 + d)) : Math.abs(z - z0) < 1e-4 || Math.abs(z - z1) < 1e-4 ? mix(x - x0, 0, d => h0(x0 + d, z)) : h0(x, z);
-    const eps = step * .8;
+    // every height once: the light normal reads its neighbours out of the same grid (it used to ask four more times)
+    const CX = Math.round((x1 - x0) / step) + 3, CZ = Math.round((z1 - z0) / step) + 3, H = new Float64Array(CX * CZ).fill(NaN), hg = (i, j) => { const k = j * CX + i; let v = H[k]; if (v !== v) v = H[k] = h0(x0 + (i - 1) * step, z0 + (j - 1) * step); return v; };
     for (let bx = x0; bx < x1; bx += tile) for (let bz = z0; bz < z1; bz += tile) {
-      const nx = Math.round((Math.min(x1, bx + tile) - bx) / step), nz = Math.round((Math.min(z1, bz + tile) - bz) / step), pos = [], nor = [], idx = [];
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const X = bx + i * step, Z = bz + j * step, Y = h(X, Z), e = eps, dx = h0(X + e, Z) - h0(X - e, Z), dz = h0(X, Z + e) - h0(X, Z - e), l = Math.hypot(dx, 2 * e, dz); pos.push(X, Y, Z); nor.push(-dx / l, 2 * e / l, -dz / l); }
+      const oi = Math.round((bx - x0) / step) + 1, oj = Math.round((bz - z0) / step) + 1, nx = Math.round((Math.min(x1, bx + tile) - bx) / step), nz = Math.round((Math.min(z1, bz + tile) - bz) / step), pos = [], nor = [], idx = [];
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const X = bx + i * step, Z = bz + j * step, rim = stitch && (oi + i === 1 || oi + i === CX - 2 || oj + j === 1 || oj + j === CZ - 2), Y = rim ? h(X, Z) : hg(oi + i, oj + j), e = step, dx = hg(oi + i + 1, oj + j) - hg(oi + i - 1, oj + j), dz = hg(oi + i, oj + j + 1) - hg(oi + i, oj + j - 1), l = Math.hypot(dx, 2 * e, dz); pos.push(X, Y, Z); nor.push(-dx / l, 2 * e / l, -dz / l); }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; Math.abs(pos[a * 3 + 1] - pos[d * 3 + 1]) < Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1]) ? idx.push(a, c, d, a, d, b) : idx.push(a, c, b, b, c, d); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); add(g, mat);
     }

@@ -1,7 +1,7 @@
 // Ghost racing: remembers your best run of each level and replays it beside you. Owned by Juno. Look: G.chars.ghost() (Pip).
 import * as THREE from 'three';
 const HZ = 12, MAX = 12 * 60 * 12, STATES = ['idle', 'run', 'skid', 'jump', 'air', 'flutter', 'throw', 'zip', 'ring', 'slam', 'bounce', 'slide', 'longjump', 'wall', 'hurt', 'dead', 'swim', 'cine'], N = 6;
-const key = id => 'skytide-ghost-' + id;
+const who = (() => { try { return +localStorage.getItem('skytide-who') || 1; } catch { return 1; } })(), key = id => 'skytide-ghost-' + (who > 1 ? who + '-' : '') + id;   /* every player races his own ghost (Dov) */
 // Each sample is six integers, stored as differences: time (ms), x, y, z (cm), yaw (centi-rad), state.
 const pack = a => { const p = [0, 0, 0, 0, 0, 0], out = []; for (let i = 0; i < a.length; i++) { const k = i % N; out.push(k === 5 ? a[i] : a[i] - p[k]); p[k] = a[i]; } return out; };
 const unpack = a => { const p = [0, 0, 0, 0, 0, 0], out = new Array(a.length); for (let i = 0; i < a.length; i++) { const k = i % N; out[i] = p[k] = k === 5 ? a[i] : p[k] + a[i]; } return out; };

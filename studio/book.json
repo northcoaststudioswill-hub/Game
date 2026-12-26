@@ -5,36 +5,19 @@
   {
    "name": "Poke the Bear",
    "what": "One player with three bots, or up to four on one couch. An angry bear drops gold.",
-   "lead": "Knox",
-   "crew": [
-    "Bo",
-    "Cleo",
-    "Ada",
-    "Lou",
-    "Finn",
-    "Dov",
-    "Rae"
-   ],
-   "state": "First pass with the client since 05:51. Rests until the client has played it.",
-   "wish": "Don't poke him again. Just once.",
+   "lead": null,
+   "crew": [],
+   "state": "Closed by the client at 06:01. Stays as it is, nobody works on it any more.",
+   "wish": "",
    "img": "bear3.jpg"
   },
   {
    "name": "Hold the Ladder",
    "what": "One player with three bots, or up to four on one couch. One climbs, the others hold.",
-   "lead": "Esme",
-   "crew": [
-    "Juno",
-    "Moss",
-    "Hana",
-    "Kit",
-    "Gil",
-    "Echo",
-    "Nia",
-    "Vera"
-   ],
-   "state": "First pass with the client since 05:37. Rests until the client has played it.",
-   "wish": "A coin falls. Somebody lets go. Very. Slowly.",
+   "lead": null,
+   "crew": [],
+   "state": "Closed by the client at 06:01. Stays as it is, nobody works on it any more.",
+   "wish": "",
    "img": "ladder2.jpg"
   },
   {
@@ -563,6 +546,22 @@
    "k": "shipped",
    "x": "Poke the Bear, first pass, with both holes mended. The same stranger, the same thirty-two seconds: he stands in front now, has nine coins, at second nineteen the light goes out, and all four scream in the garden.",
    "img": "bear3.jpg"
+  },
+  {
+   "t": "06:00",
+   "k": "audit",
+   "x": "Skytide has an opening now that tells a story without a word: people in a town under the sea, a child that waves, a shadow, two claws that close round the great bell until it cracks, and then the water leaves and takes everybody with it. The child's lamp falls and goes out beside Tolly. In the last picture they all come home.",
+   "img": "opening.jpg"
+  },
+  {
+   "t": "06:01",
+   "k": "order",
+   "x": "The client: it's amazing how good the other games were and how bad the friendslop ones and hill were. Both friendslop games are closed at once, and the board game made out of them is not begun."
+  },
+  {
+   "t": "06:01",
+   "k": "note",
+   "x": "I had passed all four that the client did not like: MINE!, The Hill, the Bear and the Ladder. Each time from films and stills, each time laughing, and I wrote to the client that the Bear looked like a game one would stop scrolling for. So my judgement of a new game from pictures is worth nothing, four out of four. What I think the difference is, my reading and not the client's words: in the four good ones you are somebody and move him yourself, with a skill that grows in your hand. In the bad ones you act round a corner and watch what happens to others. That is now the question I put to High Tide as well."
   }
  ],
  "vote": {

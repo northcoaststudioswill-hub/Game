@@ -16,7 +16,9 @@ export default function create(G) {
     playerCenter: new THREE.Vector3(),
     hittable() { const s = G.player.state; return G.game.state === 'playing' && s !== 'zip' && s !== 'ring' && s !== 'dead' && s !== 'cine' && s !== 'swim'; },
     // Every source of damage goes through here so a committed ring always wins the trade.
-    hurt(from, { damage = 1, knock = 9 } = {}) { if (!C.hittable()) return false; return G.player.hurt({ damage, from: _v.copy(from).clone(), knock }) !== false; },
+    hurt(from, { damage = 1, knock = 9 } = {}) { if (!C.hittable()) return false; const hp = G.player.health, r = G.player.hurt({ damage, from: _v.copy(from).clone(), knock }) !== false; if (r && G.player.health < hp) C.whence(from); return r; },
+    // where did that come from? Cleo draws the streaks (burst 'from'), Finn sets the sound on that side
+    whence(from) { const P = G.player.pos; G.events.emit('player:struck', { from: from.clone(), angle: Math.atan2(from.x - P.x, from.z - P.z) }); },
     // Spines: a hit you take WHILE keeping your bounce, so a chain is never cut. player.hurt() refuses during a ring by design, hence its own path.
     sting(from, type) {
       const P = G.player; if (G.game.state !== 'playing' || G.time.t - C.lastSting < 5) return false;
@@ -27,7 +29,9 @@ export default function create(G) {
     },
     // spherical test against Tolly's bell (centre .75 m above the feet)
     touches(pos, r) { return C.playerCenter.distanceToSquared(pos) < (r + .5) ** 2; },
-    feel(kind, pos) {
+    // what one feels stays here; what one SEES is Cleo's (chars/shatter.js, fx.hit), and it comes while the shell still stands
+    feel(kind, pos, x = {}) {
+      if (G.fx.hit && x.ctl) { if (kind === 'crack') { G.hitstop(.035); G.cam?.shake?.(.12, .12); } else if (kind === 'break') { G.hitstop(.055); G.cam?.shake?.(.22, .18); } else if (kind === 'perfect') { G.hitstop(.11); G.cam?.shake?.(.4, .28); G.cam?.kick?.(7); } else if (kind === 'slam') G.cam?.shake?.(.5, .35); G.fx.hit(kind, { pos, ...x }); return; }
       if (kind === 'crack') { G.hitstop(.035); G.cam?.shake?.(.12, .12); G.fx.burst('spark', pos, { count: 8 }); }
       else if (kind === 'break') { G.hitstop(.055); G.cam?.shake?.(.22, .18); G.fx.burst('shell', pos, { count: 16 }); }
       else if (kind === 'perfect') { G.hitstop(.11); G.cam?.shake?.(.4, .28); G.cam?.kick?.(7); G.fx.burst('ringPerfect', pos, { count: 26 }); G.fx.ringWave?.(pos, 9, 0xffe7a0); G.art.pulse?.(pos, 18, 1.4); }
@@ -63,6 +67,7 @@ export default function create(G) {
           G.events.emit('encounter:start', { id: def.id, pos });
         } else if (state === 'fight' && foes.length && foes.every(f => f.ctl.dead)) {
           if (wave < waves.length - 1) { if ((pause += dt) > .8) { pause = 0; wave++; send(); G.events.emit('encounter:wave', { id: def.id, wave, pos }); } return; }
+          /* the last one of a fight is a moment: everything stands for a breath, then the bell of the place answers */ G.hitstop(.2); G.cam?.kick?.(9); G.events.emit('encounter:last', { pos: foes.at(-1)?.ctl.pos.clone() || pos, slow: .2, n: foes.length });
           state = 'clear'; G.events.emit('encounter:clear', { id: def.id, gate: def.gate, pos }); def.onClear?.();
           if (def.reward) G.spawn(def.reward);
         }

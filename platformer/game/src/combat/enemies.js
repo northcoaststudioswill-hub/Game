@@ -62,14 +62,14 @@ export function installEnemies(G, C) {
       }
       guard = CLENCH; angry = 0; C.anger = 0; alarm(); E.cracks++;
       G.events.emit('enemy:hit', { type, pos: target.pos, perfect: false });
-      if (E.cracks >= maxCracks) { C.feel('break', target.pos); die(false); return; }
-      C.feel('crack', target.pos);
+      if (E.cracks >= maxCracks) { C.feel('break', target.pos, { ctl: E, object, type, dir: G.player.vel, by: 'ring' }); die(false); return; }
+      C.feel('crack', target.pos, { ctl: E, object, type, left: maxCracks - E.cracks, of: maxCracks });
       // it opens again once you have left it alone
       if (soft) cool = Math.min(cool, .3); else cool = CLENCH + .35; if (E.state === 'idle' || E.state === 'recover' || E.state === 'move') go('notice');
     }
     function perfect(info) {
       G.events.emit('enemy:hit', { type, pos: target.pos, perfect: true });
-      C.feel('perfect', target.pos);
+      C.feel('perfect', target.pos, { ctl: E, object, type, dir: info.dir });
       // away from Tolly, along the hit, but bend towards another enemy if one is roughly that way
       a.copy(info.dir && info.dir.lengthSq() > .01 ? info.dir : G.player.facing).setY(0); if (a.lengthSq() < .01) a.set(0, 0, 1); a.normalize();
       let best = null, score = .25;
@@ -88,7 +88,7 @@ export function installEnemies(G, C) {
     // the others nearby clench too, so hopping from shell to shell on one beat is no way round it
     function alarm() { for (const o of C.enemies) if (o !== E && !o.dead && o.pos.distanceToSquared(pos) < 100) o.scare(CLENCH); }
     E.scare = t => { if (soft || !E.awake || E.state === 'tell' || E.state === 'stun' || E.state === 'attack') return; guard = Math.max(guard, t); cool = Math.max(cool, t + .2); };
-    E.die = die; E.smash = () => { if (E.dead || flung) return; C.feel('break', target.pos); die(true); };
+    E.die = die; E.smash = () => { if (E.dead || flung) return; C.feel('break', target.pos, { ctl: E, object, type, by: 'bowl' }); die(true); };
 
     // ---- moving ----
     // Walk, but never off an edge or into a wall. Returns what stopped it.
@@ -174,8 +174,8 @@ export function installEnemies(G, C) {
       a.copy(vel).normalize(); const w = G.physics.raycast(target.pos, a, vel.length() * dt + .3);
       pos.addScaledVector(vel, dt); place(); object.rotation.x += flung.spin * dt; object.rotation.z += flung.spin * .4 * dt;
       if (flung.t > .03) for (const o of C.enemies) if (o !== E && !o.dead && o.state !== 'fly' && o.target.pos.distanceTo(target.pos) < K.radius + o.K.radius + .35) { G.events.emit('enemy:bowl', { pos: target.pos }); o.smash(); C.feel('break', target.pos); return die(true); }
-      for (const h of C.flingHits || []) if (h(E, target.pos)) { C.feel('break', target.pos); return die(true); }
-      if (w || flung.t > 1.4) { C.feel('break', target.pos); die(true); }
+      for (const h of C.flingHits || []) if (h(E, target.pos)) { C.feel('break', target.pos, { ctl: E, object, type, dir: vel, by: 'throw' }); return die(true); }
+      if (w || flung.t > 1.4) { C.feel('break', target.pos, { ctl: E, object, type, dir: vel, by: 'throw' }); die(true); }
     }
 
     function frame() {
