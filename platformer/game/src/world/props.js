@@ -19,7 +19,8 @@ export function createPearls(G) {
   const items = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = v3(), c = v3(), p = v3(), hide = new THREE.Matrix4().makeScale(0, 0, 0); let mesh = null, t = 0;
   let geo, mat;   // Pip's mother-of-pearl, fetched on first build because chars loads after world
   function build() { if (mesh) G.scene.remove(mesh); if (!items.length) { mesh = null; return; } if (!geo) ({ geometry: geo, material: mat } = G.chars.pearl()); mesh = new THREE.InstancedMesh(geo, mat, items.length); mesh.frustumCulled = false; mesh.name = 'pearls'; G.scene.add(mesh); frame(0); }
-  function frame() { if (!mesh) return; items.forEach((it, i) => { if (it.got) { mesh.setMatrixAt(i, hide); return; } const b = it.fly ? 0 : Math.sin(t * 2.6 + i * .55) * .09, k = it.fly ? .8 : 1 + .06 * Math.sin(t * 5 + i); mesh.setMatrixAt(i, m4.compose(p.set(it.pos.x, it.pos.y + b, it.pos.z), q, s.setScalar(k))); }); mesh.instanceMatrix.needsUpdate = true; }
+  const near = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };   // a pearl right in front of the lens would be a white hole: it steps aside, unless Tolly is about to take it (Rae)
+  function frame() { if (!mesh) return; const e = G.camera.position, P = G.player?.pos || e; items.forEach((it, i) => { if (it.got) { mesh.setMatrixAt(i, hide); return; } const b = it.fly ? 0 : Math.sin(t * 2.6 + i * .55) * .09, dc = e.distanceTo(it.pos), k = (it.fly ? .8 : 1 + .06 * Math.sin(t * 5 + i)) * (dc > 6 ? 1 : Math.max(near(2, 6, dc), near(5, 2.5, it.pos.distanceTo(P)))); mesh.setMatrixAt(i, m4.compose(p.set(it.pos.x, it.pos.y + b, it.pos.z), q, s.setScalar(k))); }); mesh.instanceMatrix.needsUpdate = true; }
   return {
     items, total: 0,
     load(list) { items.length = 0; for (const x of list) items.push({ pos: x.clone(), got: false, fly: 0 }); this.total = items.length; build(); },
@@ -60,9 +61,12 @@ export function registerProps(G, pearls) {
 
   // gong: ring it, launch off it. def {pos, yaw, r=.95, bounce, hang: length of short strap, id}
   S.gong = d => {
-    const pos = toV(d.pos), r = d.r || .95, object = new THREE.Group(), sw = new THREE.Group(), g = G.chars.gong({ r }); sw.position.y = r + .6; g.object.position.y = -(r + .6); sw.add(g.object); object.add(sw); object.position.copy(pos); object.rotation.y = d.yaw || 0; shadow(object); let a = 0, w = 0;
+    const pos = toV(d.pos), r = d.r || .95, object = new THREE.Group(), sw = new THREE.Group(), g = G.chars.gong({ r }); sw.position.y = r + .6; g.object.position.y = -(r + .6); sw.add(g.object); object.add(sw); object.position.copy(pos); object.rotation.y = d.yaw || 0; shadow(object); let a = 0, w = 0, fd = 0;
     const target = G.targets.add({ pos: pos.clone(), radius: r, kind: 'gong', bounce: d.bounce ?? 1, id: d.id, onRing(i) { g.ring(1); w += 7; G.events.emit('gong', { id: d.id, pos }); return d.launch ? { launch: toV(d.launch) } : undefined; } });
-    return { object, target, dispose() { g.dispose?.(); }, step(dt) { w += (-a * 60 - w * 1.8) * dt; a += w * dt; }, frame() { sw.rotation.x = a * .8 + Math.sin(G.time.t * 1.1 + pos.x) * .03; } };
+    return { object, target, dispose() { g.dispose?.(); }, step(dt) { w += (-a * 60 - w * 1.8) * dt; a += w * dt; }, frame(dt) { sw.rotation.x = a * .8 + Math.sin(G.time.t * 1.1 + pos.x) * .03;
+      const c = G.camera.position, l = pos.distanceTo(c); if (l > 14) { if (fd) g.fade(fd = 0); return; }   // see-through while it hangs between the lens and Tolly
+      const P = G.player.pos, dx = P.x - c.x, dy = P.y + .9 - c.y, dz = P.z - c.z, L = Math.hypot(dx, dy, dz) || 1, al = ((pos.x - c.x) * dx + (pos.y - c.y) * dy + (pos.z - c.z) * dz) / L, off = Math.sqrt(Math.max(0, l * l - al * al)), want = al > -.5 && al < L - 1.4 && off < 1 + Math.max(.5, (4.5 - al) * .8) ? .8 : 0;
+      const k = fd + (want - fd) * Math.min(1, (dt || .016) * 12); if (k > .01 || fd) g.fade(fd = k < .01 ? 0 : k); } };
   };
   // hook: a ring with an arrow fin. Throws you along def.launch.
   S.hook = d => {
@@ -113,7 +117,7 @@ export function registerProps(G, pearls) {
   S.finish = d => {
     const pos = toV(d.pos), R = d.r || 2.6, object = new THREE.Group(), model = G.chars.finishBell({ r: R, great: d.great }); object.add(model.object); object.position.copy(pos); let done = 0, t = 0;
     const target = G.targets.add({ pos: pos.clone().add(v3(0, -R * .9, 0)), radius: R * .85, kind: 'bell', bounce: 1, onRing() { if (done) return; done = .001; t = 0; model.ring(1.2); G.game.setState('cutscene'); G.player.setCine?.(true); G.events.emit('bell:great', { pos: target.pos }); G.hitstop(.12); G.cam.shake?.(.5, .8); G.cam.focus?.({ pos: target.pos, dist: 17, height: 5, time: 3.2 }); G.art.pulse(target.pos, 160, 1.6); G.fx.ringWave(target.pos, 60, GOLD); } });
-    return { object, target, dispose() { model.dispose(); }, step(dt) { t += dt; if (done) { const was = t - dt; if (was < .9 && t >= .9) model.ring(.5); if (was < .9 && t >= .9) G.art.pulse(target.pos, 160, 1); if (was < 1.8 && t >= 1.8) G.art.pulse(target.pos, 160, .8); if (was < 3 && t >= 3) { G.cam.release?.(); G.player.setCine?.(false); G.game.completeLevel(); } } } };
+    return { object, target, dispose() { model.dispose(); }, step(dt) { t += dt; if (done) { const was = t - dt; if (was < .9 && t >= .9) model.ring(.5); if (was < .9 && t >= .9) G.art.pulse(target.pos, 160, 1); if (was < 1.8 && t >= 1.8) G.art.pulse(target.pos, 160, .8); if (was < 2.6 && t >= 2.6) { G.cam.release?.(); G.player.setCine?.(false); if (!G.ride?.start(target.pos)) G.game.completeLevel(); } } } };
   };
 
   // breach: a bright eye in the sea's surface. Fly up through it, swim in low gravity, drop back out anywhere.

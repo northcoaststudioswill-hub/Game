@@ -45,7 +45,7 @@ export function createFinale(G, base, rigParts, H) {
         uni.s.value = Math.min(1, t / 1.6); white = clamp(1 - t * .8, 0, 1) + clamp((t - 1.5) * 1.6, 0, 1); if (t > 2.2) { state = 'out'; t = 0; show(false); P.pos.copy(base).y += H - .1; G.audio.setMuffle?.(0); G.art.pulse?.(a.copy(base).setY(base.y + 6), 420, 3); G.fx.ringWave?.(a, 60, GOLD); G.cam?.shake?.(.6, 1.2); G.events.emit('boss:finale', { step: 'ring' }); }
       } else if (state === 'out') {
         white = Math.max(0, 1 - t * .9); if (t > 1.4 && !flood) { flood = true; G.events.emit('ending', { pos: base }); }
-        if (t > 9 && !done) { done = true; G.game.completeLevel(); }
+        if (t > (G.ride?.has('hermit') ? 4.6 : 9) && !done) { done = true; if (!G.ride?.start(base)) G.game.completeLevel(); }
       }
     },
     frame(dt, real) {
@@ -54,7 +54,7 @@ export function createFinale(G, base, rigParts, H) {
         lamp.intensity = 30 + glow * 70; bobPos(b).y += .9 + .55; a.copy(pivot).sub(base); b.sub(base); rope.position.copy(a).lerp(b, .5); rope.scale.y = a.distanceTo(b); rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
         mark.position.set(0, 11.6 - LEN + .0, 0); mark.material.opacity = .25 + sweet * .75; mark.scale.setScalar(1 + (1 - sweet) * .35);
         C.position.set(base.x + Math.sin(th) * .5, base.y + 1.6, base.z + 5.0); C.lookAt(base.x + Math.sin(th) * 1.6, base.y + 5.6, base.z); C.rotateZ(-th * .12);
-      } else if (state === 'out') { const k = ease(Math.min(1, t / 9)), an = .5 + k * .5, d = 24 + k * 22; C.position.set(base.x + Math.sin(an) * d, base.y + 9 + k * 9, base.z + Math.cos(an) * d); C.lookAt(base.x, base.y + 9 + k * 6, base.z); }
+      } else if (state === 'out' && !G.ride?.on) { const k = ease(Math.min(1, t / 9)), an = .5 + k * .5, d = 24 + k * 22; C.position.set(base.x + Math.sin(an) * d, base.y + 9 + k * 9, base.z + Math.cos(an) * d); C.lookAt(base.x, base.y + 9 + k * 6, base.z); }
       else if (state === 'fall') { C.lookAt(G.player.pos); }
     },
     dispose() { G.scene.remove(room); veil.remove(); wall.geometry.dispose(); wallM.dispose(); G.audio.setMuffle?.(0); },

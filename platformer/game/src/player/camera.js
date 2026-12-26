@@ -27,7 +27,7 @@ export default function create(G) {
     recenter() { recen = .5; pk = 0; },
     levelStart() { foc = null; fw = 0; zone = null; },
     frame(dt, real) {
-      const p = G.player, st = G.game.state; if (st === 'paused') return; const e = r => 1 - Math.exp(-r * real);
+      const p = G.player, st = G.game.state; if (st === 'paused') return; if (G.ride?.on) { G.ride.camera(G.camera, real); return; } const e = r => 1 - Math.exp(-r * real);
       const drawY = p.pos.y + (p.visualOffset || 0);
       if (st === 'title') { orbit += real * .07; yaw = wrap((G.game.level?.spawn?.yaw ?? Math.PI) + Math.sin(orbit) * .5); pitch = .16; }
       const B = G.combat?.boss, boss = B?.base && st === 'playing' && !['sleep', 'dead', 'done', 'gone'].includes(B.state) ? B : null;

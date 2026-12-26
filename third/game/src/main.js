@@ -32,7 +32,7 @@ const MODULES = [
   ['art', () => import('./art/index.js')], ['input', () => import('./player/input.js')], ['physics', () => import('./player/physics.js')], ['ground', () => import('./ground/index.js')], ['world', () => import('./world/index.js')],
   ['fx', () => import('./chars/fx.js')], ['chars', () => import('./chars/index.js')], ['foes', () => import('./foes/index.js')],
   ['player', () => import('./player/player.js')], ['line', () => import('./player/line.js')], ['hunter', () => import('./hunter/index.js')], ['cam', () => import('./player/camera.js')],
-  ['audio', () => import('./audio/index.js')], ['ui', () => import('./ui/index.js')],
+  ['audio', () => import('./audio/index.js')], ['ui', () => import('./ui/index.js')], ['night', () => import('./night/index.js')],
 ];
 async function boot() {
   const breathe = () => new Promise(r => setTimeout(r, 0)), tell = (p, what) => { G.events.emit('boot:progress', { p, what }); const el = document.getElementById('bootbar'); if (el) el.style.transform = `scaleX(${p})`; return breathe(); };

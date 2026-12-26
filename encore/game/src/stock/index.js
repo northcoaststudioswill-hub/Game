@@ -1,21 +1,22 @@
 // The stock: thousands of breakable things, one instanced mesh per type and floor, a grid to find them, and what happens when they meet a bull. (Knox)
 // Contract: bus #33. Rest pieces cost nothing per frame; only pieces that fall, slide or topple are stepped.
 import * as THREE from 'three';
-import { STOCK, dress } from './types.js';
+import { STOCK, dress } from './types.js'; import { createShatter } from './fracture.js'; import { createWayHome } from './wayhome.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), CELL = 2, MAXR = 1.75, G0 = 26, PI = Math.PI, clamp = THREE.MathUtils.clamp;
 const Y = V(0, 1, 0), ONE = V(1, 1, 1), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V();
 
 export default function create(G) {
-  let items = [], byId = new Map(), grid = new Map(), active = new Set(), groups = new Map(), dirty = new Set(), geos = new Map(), stamp = 0, floorsY = [0], chainN = 0, chainV = 0, chainT = 0, fxLeft = 12, paintLeft = 6, inStep = 0;
+  let items = [], byId = new Map(), grid = new Map(), active = new Set(), rocking = new Set(), pulls = [], groups = new Map(), dirty = new Set(), geos = new Map(), stamp = 0, floorsY = [0], chainN = 0, chainV = 0, chainT = 0, fxLeft = 12, paintLeft = 6, inStep = 0;
   const push = V(), normal = V(), hit = [], root = new THREE.Group(); root.name = 'stock'; G.scene.add(root);
   const S = { STOCK, dress, missiles: new Set(), get items() { return items; }, get count() { return items.length; }, add, collide, blast, topple: (id, dir, o) => { const i = get(id); if (i) topple(i, dir, o); }, drop: id => { const i = get(id); if (i) drop(i); }, smash: (id, o) => { const i = get(id); if (i) breakIt(i, o || {}); }, litterAt, state, restore, near, left, get: id => typeof id === "object" ? id : byId.get(id), step, frame, levelStart, levelEnd, ground, spill, restock, clearRing, moved: it => { move(it); draw(it); } };
   const get = S.get;
   const floorOf = y => { let f = 0; for (let i = 0; i < floorsY.length; i++) if (y > floorsY[i] - 1.5) f = i; return f; };
   const key = (f, x, z) => f * 1048576 + (Math.floor(x / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512;
 
+  const pieces = createShatter(G, STOCK); S.pieces = pieces;
   // ---------- setting up
-  function levelStart(level) { levelEnd(); floorsY = (level.floors || []).map(f => f.y); if (!floorsY.length) floorsY = [0]; litter.reset(); add(level.stock || []); }
-  function levelEnd() { for (const g of groups.values()) { root.remove(g.mesh); g.mesh.dispose(); if (g.far) { root.remove(g.far); g.far.dispose(); } } items = []; byId.clear(); grid.clear(); active.clear(); groups.clear(); dirty.clear(); S.missiles.clear(); chainN = 0; litter.reset(); }
+  function levelStart(level) { levelEnd(); floorsY = (level.floors || []).map(f => f.y); if (!floorsY.length) floorsY = [0]; litter.reset(); add(level.stock || []); const t0 = performance.now(), here = Object.keys(STOCK), beasts = {}; for (const t of G.chars.creatureTypes || []) { try { const c = G.chars.creature(t); c.object.traverse(o => { if (o.isSkinnedMesh && !beasts[t]) beasts[t] = o.geometry; }); c.dispose?.(); } catch (e) { console.warn('shatter', t, e.message); } } pieces.prepare(here, geometry, beasts); S.cutMs = performance.now() - t0; }
+  function levelEnd() { for (const g of groups.values()) { root.remove(g.mesh); g.mesh.dispose(); if (g.far) { root.remove(g.far); g.far.dispose(); } } items = []; byId.clear(); grid.clear(); active.clear(); rocking.clear(); pulls.length = 0; groups.clear(); dirty.clear(); pieces.dispose(); S.missiles.clear(); chainN = 0; litter.reset(); }
   function add(defs) {
     const touched = new Set(), fresh = [];
     for (const d of defs) {
@@ -53,7 +54,7 @@ export default function create(G) {
   function material() { const m = mat('stock'); return m && m.color?.getHex?.() !== 0xff00ff ? m : mat('china'); }
   function build(g) {
     if (g.mesh) { root.remove(g.mesh); g.mesh.dispose(); }
-    const m = g.mesh = new THREE.InstancedMesh(geometry(g.type), material(), g.list.length); m.name = 'stock:' + g.type; m.castShadow = STOCK[g.type].h > .7; m.receiveShadow = true; for (const it of g.list) it.alive ? draw(it) : m.setMatrixAt(it.slot, ZERO);
+    const m = g.mesh = new THREE.InstancedMesh(geometry(g.type), material(), g.list.length); m.name = 'stock:' + g.type; m.castShadow = STOCK[g.type].h > .7; m.receiveShadow = true; for (const it of g.list) { it.m = m; if (it.alive) draw(it); else m.setMatrixAt(it.slot, ZERO); }
     if (small(STOCK[g.type]) && g.list.length > 6) { if (g.far) { root.remove(g.far); g.far.dispose(); } g.far = new THREE.InstancedMesh(farGeometry(g.type), material(), g.list.length); g.far.name = 'far:' + g.type; g.far.castShadow = false; g.far.receiveShadow = true; g.far.count = 0; g.far.visible = m.visible; } else for (const it of g.list) it.m = m;
     m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); m.boundingSphere.radius += 6; root.add(m); m.userData.stock = true; seenF = -1; if (g.far) { g.far.boundingSphere = m.boundingSphere.clone(); root.add(g.far); sortLod(g, G.camera.position); }
   }
@@ -82,14 +83,14 @@ export default function create(G) {
   function ground(x, y, z) { const g = G.physics.groundAt(x, y + .3, z, 60); return g ? g.point.y : null; }
 
   // ---------- breaking
-  function breakIt(it, { dir = null, speed = 6, src = 'bull', quiet = false } = {}) {
+  function breakIt(it, { dir = null, speed = 6, src = 'bull', quiet = false, hit = null } = {}) {
     if (!it.alive) return 0; it.alive = false; lift(it); active.delete(it); S.missiles.delete(it); hide(it); const D = it.D, d = dir || v4.set(0, 0, 0);
     if (it.kids) for (const k of it.kids) if (k.alive && k.on === it) spill(k, d, speed);
     if (it.on) { const a = it.on.kids, i = a ? a.indexOf(it) : -1; if (i >= 0) a.splice(i, 1); it.on = null; }
     if (quiet) return D.value; const p = v3.copy(it.pos); p.y += it.h * .5; const gy = ground(it.pos.x, it.pos.y, it.pos.z) ?? it.pos.y;
-    G.game.ring(it.type, D.value); chainN++; chainV += D.value; chainT = 1.2;
-    if (fxLeft > 0) { fxLeft--; G.fx.shards?.(p.clone(), { colour: D.colour, n: D.n, dir: d.lengthSq?.() ? d.clone() : null, speed, size: clamp(it.h * .25, .1, .5), h: it.h, r: it.r }); }
-    if (paintLeft > 0 && (D.w > 0 || it.h > .4)) { paintLeft--; G.art.paint?.(v1.set(it.pos.x, gy, it.pos.z).clone(), .5 + it.r * 1.3 + (D.w ? .5 : 0), D.colour); }
+    if (it.def.pull) pullOn(it); G.game.ring(it.type, D.value); chainN++; chainV += D.value; chainT = 1.2;
+    const real = pieces.burst(it, { dir: d.lengthSq?.() > .1 ? d : null, speed, hit, gy }); if (fxLeft > 0) { fxLeft--; G.fx.shards?.(p.clone(), { colour: D.colour, n: real ? Math.ceil(D.n * .4) : D.n, dir: d.lengthSq?.() ? d.clone() : null, speed, size: clamp(it.h * .25, .1, .5) * (real ? .5 : 1), h: it.h, r: it.r }); }
+    if (paintLeft > 0 && (D.w > 0 || it.h > .4) && !(D.fast && it.i % 3)) { paintLeft--; G.art.paint?.(v1.set(it.pos.x, gy, it.pos.z).clone(), .5 + it.r * 1.3 + (D.w ? .5 : 0), D.colour); }
     litter.scatter(it.pos.x, gy, it.pos.z, D, d, speed);
     G.events.emit('smash', { type: it.type, pos: it.pos.clone(), value: D.value, weight: D.w, mat: D.mat, dir: dir ? d.clone() : null, speed, src, tag: it.tag, id: it.id });
     if (src !== 'bull' && D.w >= 11) G.cam?.shake?.(D.w >= 16 ? .4 : .18, .25);   // for the bull's own hits Juno does hit-stop and shake
@@ -100,13 +101,32 @@ export default function create(G) {
     if (!it.alive || it.st) return; if (it.on) { const a = it.on.kids, i = a ? a.indexOf(it) : -1; if (i >= 0 && it.on.alive) a.splice(i, 1); } it.on = null; lift(it); it.st = 1; if (it.kids) for (const c of [...it.kids]) spill(c, dir, speed); const k = Math.min(5, 1 + speed * .22), j = (it.i * .618) % 1;
     it.vel = V((dir?.x || 0) * k + (j - .5) * 2, 1.2 + j * 1.6, (dir?.z || 0) * k + ((it.i * .37) % 1 - .5) * 2); it.dir = V(Math.cos(it.i), 0, Math.sin(it.i)); it.w = 3 + j * 5; it.gy = undefined; it.t = 0; active.add(it);
   }
+  // skittles: soldiers, blocks and gnomes do not burst where they stand. They fly ahead of the horns, knock over the next and break where they land. gen: how often the hit was handed on
+  function fling(it, dir, speed, gen = 0) {
+    if (!it.alive || it.st) return; const a = (it.i * .618) % 1, b = (it.i * .37 + G.time.t) % 1, sp = Math.min(23, speed); spill(it, dir, 3); it.flung = gen + 1; it.vel.set(dir.x * sp * (1 + a * .5) - dir.z * (b - .5) * sp * .55, 2.6 + a * 3.6 + sp * .12, dir.z * sp * (1 + a * .5) + dir.x * (b - .5) * sp * .55); it.w = 6 + b * 9; it.dir.set(dir.x, 0, dir.z);
+    if (!gen) G.events.emit('fling', { type: it.type, pos: it.pos.clone(), speed: sp, mat: it.D.mat });
+  }
+  function stepFling(it, dt) {        // true: it broke on something
+    const sp = Math.hypot(it.vel.x, it.vel.z); if (sp < 2.5 || !(it.odd = !it.odd)) return false; const d = v4.set(it.vel.x / sp, 0, it.vel.z / sp).clone(), y = it.pos.y + it.h * .5;
+    if ((it.t * 10 | 0) !== ((it.t - dt * 2) * 10 | 0)) { v3.copy(it.pos).y = y; const w = G.physics.raycast(v3, d, it.r + sp * .11); if (w && w.normal.y < .5) { breakIt(it, { dir: w.normal.clone(), speed: sp * .6, src: 'flung' }); return true; } }
+    query(it.pos, it.r, hit); for (const o of hit) { if (o === it || !o.alive || o.st || o.D.hang || o.pos.y > it.pos.y + it.h || o.pos.y + o.h < it.pos.y + .06 || gap(o, it.pos.x, it.pos.z, it.r + .08, v3) > 0) continue;
+      if (o.D.skit) { if (it.flung < 5) fling(o, d, sp * .82, it.flung); it.vel.x *= .72; it.vel.z *= .72; it.vel.y = Math.max(it.vel.y, 1.5); return false; }
+      if (o.D.w === 0 && !o.D.loose) { if (o.D.topple) topple(o, d, { speed: sp }); else breakIt(o, { dir: d, speed: sp * .8, src: 'flung' }); it.vel.x *= o.type === 'pane' ? .92 : .6; it.vel.z *= o.type === 'pane' ? .92 : .6; if (o.type !== 'pane') { breakIt(it, { dir: d, speed: sp * .7, src: 'flung' }); return true; } return false; }
+      if (o.D.w < 16) shake(o, d, sp * .6); breakIt(it, { dir: d.clone().negate(), speed: sp * .5, src: 'flung' }); return true; }
+    return false;
+  }
+  // def.pull = [ids], def.gap = seconds between them: what hangs on the same rope comes down one after the other
+  function pullOn(it) { const p = it.def.pull; it.def.gap ??= .35; p.forEach((id, i) => { if (!pulls.some(q => q.id === id)) pulls.push({ id, t: .05 + i * it.def.gap, dir: it.dir?.clone?.() }); }); }
+  // too heavy this time: it rocks on its foot, stays a little crooked, and the next knock is its last
+  function rock(it, dir, sp) { it.rk = { t: 0, a: Math.min(.2, .05 + sp * .011) * (it.D.w > 90 ? .2 : 1), rest: it.D.w > 90 ? 0 : .045 }; it.dir = V(dir.x, 0, dir.z).normalize(); rocking.add(it); G.events.emit('rock', { type: it.type, pos: it.pos.clone(), weight: it.D.w, speed: sp }); }
+  function stepRock(dt) { for (const it of rocking) { const k = it.rk; if (!it.alive || it.st) { rocking.delete(it); continue; } k.t += dt; const e = Math.exp(-k.t * 4.2); it.tilt = k.rest * (1 - e) + k.a * e * Math.sin(k.t * 15); if (e < .02) { it.tilt = k.rest; rocking.delete(it); } draw(it); } }
   function shake(it, dir, speed) { if (it.kids) for (const k of [...it.kids]) spill(k, dir, speed); }
   function shove(it, dir, speed) {                                // loose furniture: yours to aim
     if (!it.alive) return; shake(it, dir, speed * .6); it.st = 3; it.vel = V(dir.x * speed, 0, dir.z * speed); it.w = ((it.i % 2) ? 1 : -1) * Math.min(5, speed * .3); it.cd = .3; it.t = 0; active.add(it); S.missiles.add(it); G.events.emit('shove', { type: it.type, pos: it.pos.clone(), speed });
   }
   function topple(it, dir, { speed = 6 } = {}) {
     if (!it?.alive || it.st) return; if (!it.D.topple) return void breakIt(it, { dir, speed }); shake(it, dir, 3); it.st = 2; it.dir = V(dir.x, 0, dir.z).normalize(); const am = it.def.aim; if (am && it.dir.x * am[0] + it.dir.z * am[1] > .1) it.dir.set(am[0], 0, am[1]).normalize();   // set pieces lean the way they were stood up to fall
-    if (it.dir.lengthSq() < .5) it.dir.set(0, 0, 1); it.tilt = .02; it.w = .5 + Math.min(2.2, speed * .1); it.t = 0; it.line = new Set(); active.add(it); G.events.emit('topple', { type: it.type, pos: it.pos.clone(), id: it.id });
+    if (it.dir.lengthSq() < .5) it.dir.set(0, 0, 1); it.tilt = .02; it.w = .5 + Math.min(2.2, speed * .1) + (it.D.fast || 0); it.t = 0; it.line = new Set(); active.add(it); if (it.def.pull) pullOn(it); G.events.emit('topple', { type: it.type, pos: it.pos.clone(), id: it.id });
   }
   function drop(it) { if (!it.alive || it.st) return; it.st = 4; it.vel = V(0, -.5, 0); it.gy = undefined; active.add(it); lift(it); G.events.emit('topple', { type: it.type, pos: it.pos.clone(), id: it.id }); }
 
@@ -126,10 +146,11 @@ export default function create(G) {
       const g = gap(it, c.x + push.x, c.z + push.z, r, n); if (g > 0) continue; const D = it.D, into = -(n.x * dir.x + n.z * dir.z);
       if (it.st === 3) { if (it.cd <= 0 && into > .2 && sp > 2) shove(it, aimOff(dir, n), Math.max(sp * 1.25, 7)); continue; }   // chase it down and hit it again
       if (D.hang) { drop(it); continue; }
-      if (D.loose) { if (sp >= 16) { bank(it, breakIt(it, { dir, speed: sp })); continue; } if ((sp > 2.5 && into > .1) || butt) { shove(it, aimOff(dir, n), butt ? 15 : Math.max(sp * 1.3, 6)); continue; } }
-      else if (D.w === 0 || sp >= D.w) { if (D.w && into < -.2) continue; if (D.topple) { bank(it, 0); topple(it, dir, { speed: sp }); } else bank(it, breakIt(it, { dir, speed: Math.max(sp, 3) })); continue; }
+      if (D.loose) { if (sp >= 16) { bank(it, breakIt(it, { dir, speed: sp, hit: v1.set(c.x, o.pos.y + 1.05, c.z).clone() })); continue; } if ((sp > 2.5 && into > .1) || butt) { shove(it, aimOff(dir, n), butt ? 15 : Math.max(sp * 1.3, 6)); continue; } }
+      else if (D.skit && sp > 5.5 && it.pos.y - o.pos.y < 2) { bank(it, D.value); fling(it, aimOff(dir, n), Math.max(sp * 1.12, 9)); continue; }
+      else if (D.w === 0 || sp >= D.w) { if (D.w && into < -.2) continue; if (D.topple) { bank(it, 0); topple(it, dir, { speed: sp }); } else bank(it, breakIt(it, { dir, speed: Math.max(sp, 3), hit: v1.set(c.x, o.pos.y + 1.05, c.z).clone() })); continue; }
       if (into > 0 && (G.time.t - (it.last || -9)) > .3) {        // it holds. The goods on it do not.
-        it.last = G.time.t; if (butt && D.w < 16 && ++it.hits >= 3) { if (D.topple) { bank(it, 0); topple(it, dir, { speed: 8 }); } else bank(it, breakIt(it, { dir, speed: 8 })); continue; } if (sp > 5) { shake(it, dir, sp); if (nose && into > .45 && sp > 7 && D.w < 90 && ++it.knocks >= 3) { bank(it, D.topple ? 0 : breakIt(it, { dir, speed: 9 })); if (D.topple) topple(it, dir, { speed: 7 }); continue; } }   // third honest knock and even marble gives way
+        it.last = G.time.t; if (butt && D.w < 16 && ++it.hits >= 3) { if (D.topple) { bank(it, 0); topple(it, dir, { speed: 8 }); } else bank(it, breakIt(it, { dir, speed: 8 })); continue; } if (sp > 4.5) { shake(it, dir, sp); if (nose && into > .45 && D.w < 90 && ++it.knocks >= 2) { bank(it, D.topple ? 0 : breakIt(it, { dir, speed: Math.max(9, sp), hit: v1.set(c.x, o.pos.y + 1.05, c.z).clone() })); if (D.topple) topple(it, dir, { speed: 7 }); continue; } rock(it, dir, sp); G.fx.shards?.(v1.set(c.x, o.pos.y + 1.1, c.z).clone(), { colour: D.colour, n: 6, dir: n.clone(), speed: 5, size: .16 }); }   // the first knock cracks it, the second honest one and even marble gives way
       }
       push.x -= n.x * g; push.z -= n.z * g; normal.copy(n); if (nose && into > .45) res.clonk = true; else res.blocked = true;
     }
@@ -149,21 +170,24 @@ export default function create(G) {
   function step(dt) {
     fxLeft = Math.min(12, fxLeft + 12); paintLeft = 6;
     if (chainT > 0 && (chainT -= dt) <= 0) { if (chainN > 1) G.events.emit('chain', { count: chainN, value: chainV }); chainN = chainV = 0; }
+    if (rocking.size) stepRock(dt); for (let i = pulls.length - 1; i >= 0; i--) if ((pulls[i].t -= dt) <= 0) { const o = get(pulls[i].id), d = pulls[i].dir; pulls.splice(i, 1); if (o?.alive && !o.st) { if (o.D.hang) drop(o); else topple(o, o.def.aim ? V(o.def.aim[0], 0, o.def.aim[1]) : d || V(0, 0, 1)); } }
     for (const it of active) {
       it.t = (it.t || 0) + dt;
       if (it.st === 1 || it.st === 4) {                           // falling
+        if (it.flung && it.st === 1 && stepFling(it, dt)) continue;
         it.vel.y -= G0 * dt; it.pos.addScaledVector(it.vel, dt); if (it.st === 1) it.tilt += it.w * dt; if (it.gy === undefined || (it.t * 8 | 0) !== ((it.t - dt) * 8 | 0)) it.gy = ground(it.pos.x, it.pos.y + .2, it.pos.z) ?? -99;
         if (it.pos.y <= it.gy + .03) { it.pos.y = it.gy; it.floor = floorOf(it.gy); const hang = it.st === 4, p = it.pos.clone(); breakIt(it, { speed: Math.abs(it.vel.y) * .5, dir: v4.copy(it.vel).setY(0).multiplyScalar(.15).clone(), src: hang ? 'chandelier' : 'fall' }); if (hang) { G.cam?.shake?.(.7, .5); G.hitstop(.06); blast({ pos: p, radius: 3.6, power: 18, source: 'chandelier' }); } else G.foes?.hit?.({ pos: p, radius: .5, power: 4, source: 'fall' }); continue; }
         if (it.pos.y < -60) { it.alive = false; active.delete(it); hide(it); continue; } draw(it);
       } else if (it.st === 2) stepTopple(it, dt);
       else if (it.st === 3) stepSlide(it, dt);
     }
+    pieces.step(dt);
   }
   function stepTopple(it, dt) {
     const h = it.h; it.w += (Math.sin(it.tilt) * 9 / Math.sqrt(h) + .35) * dt * 1.6; it.tilt = Math.min(PI / 2, it.tilt + it.w * dt); const s = Math.sin(it.tilt), c = Math.cos(it.tilt);
     for (let k = .35; k <= 1.01; k += .325) { const x = it.pos.x + it.dir.x * h * k * s, z = it.pos.z + it.dir.z * h * k * s, y = it.pos.y + h * k * c; v2.set(x, it.pos.y, z); query(v2, .35, hit);   // dominoes: whatever its body sweeps into goes too
       for (const o of hit) { if (o === it || it.line.has(o) || !o.alive || o.st || o.pos.y > y + .2 || o.pos.y + o.h < y - .15 || gap(o, x, z, .3, v3) > 0) continue; it.line.add(o); if (o.D.topple) topple(o, it.dir, { speed: 5 + it.w * 2 }); else if (o.D.loose) shove(o, it.dir, 6); else if (o.D.w <= 11 || it.D.w >= 16) breakIt(o, { dir: it.dir, speed: 6, src: 'topple' }); } }
-    if (it.tilt >= PI / 2) { const p = it.pos.clone(), dir = it.dir.clone(), heavy = it.D.w >= 16; breakIt(it, { dir, speed: 8, src: 'topple' }); for (let d = .8; d <= h; d += 1) { v2.set(p.x + dir.x * d, p.y + .3, p.z + dir.z * d); blast({ pos: v2.clone(), radius: .75, power: heavy ? 19 : 12.5, dir, source: 'topple' }); } if (heavy) G.cam?.shake?.(.55, .35); return; }
+    if (it.tilt >= PI / 2) { const p = it.pos.clone(), dir = it.dir.clone(), heavy = it.D.w >= 16; breakIt(it, { dir, speed: it.D.fast ? 5 : 8, src: 'topple' }); if (it.D.fast) return; for (let d = .8; d <= h; d += 1) { v2.set(p.x + dir.x * d, p.y + .3, p.z + dir.z * d); blast({ pos: v2.clone(), radius: .75, power: heavy ? 19 : 12.5, dir, source: 'topple' }); } if (heavy) G.cam?.shake?.(.55, .35); return; }
     draw(it);
   }
   function stepSlide(it, dt) {
@@ -179,7 +203,7 @@ export default function create(G) {
     move(it); draw(it);
   }
   // only the floors you can see through the atrium: yours, one up and one down
-  let seenF = -1; function cull() { const f = floorOf((G.player?.pos.y ?? 0) + .5); if (f === seenF) return; seenF = f; for (const g of groups.values()) if (g.mesh) { g.mesh.visible = Math.abs(g.floor - f) <= 1; if (g.far) g.far.visible = g.mesh.visible; } relod(true); }
+  let seenF = -1; function cull() { const f = floorOf((G.player?.pos.y ?? 0) + .5); if (f === seenF) return; seenF = f; pieces.see(f); for (const g of groups.values()) if (g.mesh) { g.mesh.visible = Math.abs(g.floor - f) <= 1; if (g.far) g.far.visible = g.mesh.visible; } relod(true); }
   function frame() { cull(); if ((lodT += G.time.dt || .016) > .25) { lodT = 0; relod(); } for (const g of dirty) if (g.mesh) { g.mesh.instanceMatrix.needsUpdate = true; if (g.far) g.far.instanceMatrix.needsUpdate = true; } dirty.clear(); litter.frame(); }
 
   // ---------- shards that stay on the floor. Colour is what was inside, so you can read your own path on the way back.
@@ -207,9 +231,12 @@ export default function create(G) {
   function restock(floor, clear = 7) {
     const P = G.player.pos, list = items.filter(i => i.floor0 === floor && !i.gone && (!i.alive || (i.D.loose && !i.st)) && Math.hypot(i.home.x - P.x, i.home.z - P.z) > clear).sort((a, b) => (a.def.on != null) - (b.def.on != null)); let n = 0; const gs = new Set();
     for (const it of list) { if (it.alive) { if (it.pos.distanceToSquared(it.home) < .1) continue; lift(it); } else { const p = it.def.on != null ? byId.get(it.def.on) : null; if (it.def.on != null && (!p || !p.alive || p.st)) continue; if (p) { it.on = p; (p.kids ??= []).push(it); } n++; }
-      it.alive = true; it.st = 0; it.vel = null; it.tilt = 0; it.dir = null; it.hits = it.knocks = 0; it.line = null; it.pos.copy(it.home); it.yaw = it.def.yaw || 0; it.floor = it.floor0; place(it); gs.add(it.g); }
+      it.alive = true; it.st = 0; it.vel = null; it.tilt = 0; it.dir = null; it.hits = it.knocks = it.flung = 0; it.line = null; it.pos.copy(it.home); it.yaw = it.def.yaw || 0; it.floor = it.floor0; place(it); gs.add(it.g); }
     for (const g of gs) { if (g.far) sortLod(g, G.camera.position); else for (const it of g.list) if (it.alive) draw(it); dirty.add(g); } return n;
   }
+  // the way home (Knox): one thing whole again in its old place, and a storey whose china shows its seams of gold
+  S.mend = it => { if (it.alive) return; it.alive = true; it.st = 0; it.vel = null; it.tilt = 0; it.dir = null; it.hits = it.knocks = it.flung = 0; it.line = null; it.kids = null; it.pos.copy(it.home); it.yaw = it.def.yaw || 0; it.floor = it.floor0; place(it); if (it.g.far) sortLod(it.g, G.camera.position); else draw(it); dirty.add(it.g); };
+  S.gild = f => { const m = G.art.material('stock', { mended: .42 }); for (const g of groups.values()) if (g.floor === f) { g.mesh.material = m; if (g.far) g.far.material = m; } }; S.home = createWayHome(G, S);
   function left(tag) { let n = 0; for (const i of items) if (i.alive && i.tag === tag) n++; return n; }
   return S;
 }

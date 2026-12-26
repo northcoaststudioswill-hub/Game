@@ -98,9 +98,11 @@ void main() {
     tint() { base.sun.copy(U.uSunC.value); base.up.copy(U.uSkyUp.value); base.low.copy(U.uSkyLow.value); base.air.copy(U.uAirC.value); base.airS.copy(U.uAirS.value); this.apply(); },
     apply() { // under the storm: no sun, a cold green-grey light from the side where the sky is still open
       const k = dark, f = no.storm ? 0 : G.air?.storm?.flash || 0, l = base.up.r * .3 + base.up.g * .5 + base.up.b * .2;
-      U.uSunC.value.copy(base.sun).multiplyScalar(1 - k * .86);
-      U.uSkyUp.value.copy(base.up).lerp(COLD.setRGB(.36, .46, .50).multiplyScalar(l), k).addScalar(f * .9);
-      U.uSkyLow.value.copy(base.low).lerp(COLD.setRGB(.42, .50, .44).multiplyScalar(l), k).addScalar(f * .7);
+      U.uSunC.value.copy(base.sun).multiplyScalar(1 - k * .90);
+      const sx = U.uSun.value.x, sz = U.uSun.value.z, h = Math.hypot(sx, sz) || 1, ox = sx / h * .95, oz = Math.min(0, sz / h) - 1, q = Math.hypot(ox, oz);      // ahead, on the side of the sun, so that one flies towards the light
+      U.uOpen.value.x = ox / q; U.uOpen.value.y = oz / q; U.uOpen.value.z = .35 + .9 * l;
+      U.uSkyUp.value.copy(base.up).lerp(COLD.setRGB(.62, .90, 1.25).multiplyScalar(l * 1.45), k).addScalar(f * .9);
+      U.uSkyLow.value.copy(base.low).lerp(COLD.setRGB(.50, .66, .82).multiplyScalar(l * 1.45), k).addScalar(f * .7);
       U.uAirC.value.copy(base.air).lerp(COLD.setRGB(.17, .22, .24).multiplyScalar(l), k).addScalar(f * .35);
       U.uAirS.value.copy(base.airS).lerp(COLD, k).addScalar(f * .35);
     },

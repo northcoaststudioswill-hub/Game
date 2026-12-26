@@ -3,18 +3,23 @@
 //  West island: shell lid (slam) opens a vent. Garden: first real fight. Great Mesa: everything, climbing round to the bell you saw at the start.
 import * as THREE from 'three';
 import { lerp, smooth, clamp } from '../kit.js';
+import { CARILLON } from '../carillon.js';
 export const seed = 23;
 export default function (K, G) {
   const n = (x, z, f, o = 0) => K.n3(x * f, o, z * f), SEA = 72, E = K.entity, TOP = 44, MZ = -100, MR = 24;
   // ---------- seabed
   const zShelf = x => 78 + 3 * n(x, 0, .06, 1), zCleftA = x => 45 + 3.5 * n(x, 0, .05, 2) + Math.abs(x) * .12, zCleftB = x => -8 + 4 * n(x, 0, .05, 3) - Math.abs(x) * .06 + 3.5 * Math.exp(-(((x + 34) / 9) ** 2));
+  const SX = .66, SZ = -.751; let plat0 = 0;   // direction of the slide: from the vent's crest down to the fighting bowl (Ivo)
   function h(x, z) {
     const beach = 4 + 1.1 * n(x, z, .05, 4) + .3 * n(x, z, .16, 5) + smooth(118, 138, z) * 4.5, shelf = 11 + .35 * n(x, z, .09, 6), plat = 24 + .5 * n(x, z, .06, 7) + .25 * n(x, z, .17, 8);
     const t1 = smooth(1, .88, Math.hypot((x - 30) / 20, (z + 35) / 18) + .13 * n(x, z, .12, 15)), t2 = smooth(1, .86, Math.hypot((x - 34) / 11, (z + 38) / 11) + .13 * n(x, z, .15, 16)), t3 = smooth(1, .88, Math.hypot((x + 36) / 16, (z + 52) / 20) + .13 * n(x, z, .13, 17)), bowl = smooth(1, .75, Math.hypot(x + 9, z + 39) / 15);
     const garden = plat + 2.3 * t1 + 2.2 * t2 + 2.4 * t3 - 1.1 * bowl;   // stepped banks round a shallow fighting bowl
+    const sx = x + 33, sz = z + 14, su = sx * SX + sz * SZ, sv = sx * -SZ + sz * SX;   // the Long Dune: along the slide, and across it
+    const dune = smooth(-9, -3, su) * smooth(27, 3, su) * smooth(13 + .12 * su, 5, Math.abs(sv)), trough = smooth(2, 9, su) * smooth(30, 22, su);
+    plat0 = garden + 9 * dune + trough * (1.3 * Math.exp(-(((Math.abs(sv) - 6.6) / 1.9) ** 2)) - .5 * Math.exp(-((sv / 4) ** 2)));
     let y = lerp(shelf, beach, smooth(zShelf(x) - 1.6, zShelf(x) + 1.9, z));
     const rx = Math.abs(x + 1.5 * Math.sin(z)), rift = Math.exp(-(((z - 103 - 1.5 * Math.sin(x * .2)) / 2.1) ** 4)) * (1 - smooth(9, 17, rx)); y -= rift * 2.6;          // small safe ditch: first jump
-    const a = smooth(zCleftA(x) + 1.2, zCleftA(x) - 5, z), b = smooth(zCleftB(x) - 1.2, zCleftB(x) + 5, z); y = z < 18 ? garden : y; y = lerp(y, -48 + 6 * n(x, z, .04, 9), a * b);
+    const a = smooth(zCleftA(x) + 1.2, zCleftA(x) - 5, z), b = smooth(zCleftB(x) - 1.2, zCleftB(x) + 5, z); y = z < 18 ? plat0 : y; y = lerp(y, -48 + 6 * n(x, z, .04, 9), a * b);
     const hw = lerp(lerp(56, 38, smooth(-20, 50, z)), 33, smooth(70, 90, z)) + 7 * n(x * .3, z, .045, 10), w = Math.abs(x) - hw, wall = smooth(0, 7, w) * (13 + 7 * n(x, z, .035, 11)) + smooth(8, 26, w) * (9 + 9 * n(x, z, .03, 12)) + smooth(30, 80, w) * 12;
     y += Math.max(0, wall) * (1 - a * b * .96) + 60 * a * b * smooth(92, 118, Math.abs(x) + 6 * n(x, z, .05, 14)) + smooth(147, 156, z) * 16 * (1 - smooth(0, 7, w)) + smooth(-142, -156, z) * (20 + 8 * n(x, z, .04, 13)) * (1 - smooth(0, 7, w));
     return y;
@@ -52,12 +57,16 @@ export default function (K, G) {
   K.mesa(-33, -.5, 8, 15.5, { base: -50, strata: .9 }); K.put('checkpoint', -29.5, 4, { face: Math.PI });
 
   // ---------- 4. The shell lid: drop on it bell-first and the vent opens
-  K.entity({ type: 'vent', pos: [-34, 15.5, -4.6], height: 16, radius: 1.7, capped: true, id: 'lid' }); for (let i = 0; i < 6; i++) K.pearl(-34, 17.5 + i * 2.3, -4.6);
-  K.mesa(-34, -14, 4.8, 24.3, { base: -20, rz: 1.05, wob: .08 });   // landing shelf that reaches towards the vent
+  K.entity({ type: 'vent', pos: [-34, 15.5, -4.6], height: 25.5, radius: 1.7, capped: true, id: 'lid' }); for (let i = 0; i < 6; i++) K.pearl(-34, 17.5 + i * 3.6, -4.6);
+  K.mesa(-34, -13.6, 4.8, 33.4, { base: -20, rz: 1.05, wob: .08 });   // landing shelf that reaches towards the vent
   K.entity({ type: 'hint', pos: [-34, 15.5, -4], radius: 8, delay: 7, until: 'vent:open', action: 'slam', text: 'Jump, then drop bell-first' });
 
   // ---------- 5. Garden plateau (24 m): first fight, springs, sightline to the Great Mesa
-  K.put('checkpoint', -30, -19, { face: 2.6 }); K.trail([[-33, -15], [-26, -26], [-14, -34]], 6);
+  K.put('checkpoint', -37, -15.5, { face: 2.4, from: 60 });
+  // The Long Dune: nine metres down in two seconds. Hold the bell button and it is a slide, press jump at the foot and it is a flight to the first gong. Running down works too.
+  { const at = (u, v = 0) => [-33 + SX * u - SZ * v, -14 + SZ * u + SX * v]; for (const u of [5, 8.5, 12, 15.5, 19, 22.5]) { const [x, z] = at(u, 1.6 * Math.sin(u * .33)); K.pearl(x, K.gy(x, z) + .8, z); }
+    const [x, z] = at(26); K.hop([x, K.gy(x, z), z], [-7, 25.5, -46.5], 5, 3.4);
+    E({ type: 'hint', pos: [...at(1).slice(0, 1), 33.4, at(1)[1]], radius: 6, delay: 1.2, until: 'player:slide', action: 'slam', text: 'Hold to slide' }); }
   K.put('encounter', -9, -39, { radius: 13, id: 'garden', waves: [[{ type: 'snapper', pos: K.V(-13, K.gy(-13, -43), -43) }, { type: 'snapper', pos: K.V(-4, K.gy(-4, -35), -35) }], [{ type: 'charger', pos: K.V(-5, K.gy(-5, -45), -45) }, { type: 'snapper', pos: K.V(-14, K.gy(-14, -36), -36) }]], reward: { type: 'pearls', pos: K.V(-9, K.gy(-9, -39) + 1.2, -39), n: 8 } });
   K.put('spring', -24, -45, { power: 24 }); K.mesa(-31, -51, 5, 33); K.ringOf(-31, 33.9, -51, 2.4, 8);
   K.arch([17, 24, -29], [30, K.gy(30, -46), -46], 12, 2.2, { mat: 'rock' }); K.table(24, -20, 4, 29.4); K.table(31, -22, 3, 32, { mat: 'coral_b' }); K.table(38, -28, 3.4, 34.6); K.ringOf(38, 35.5, -28, 1.8, 6);
@@ -69,15 +78,20 @@ export default function (K, G) {
   const spiral = (d0, d1, y0, y1, w0 = 5.4, w1 = 5.4) => { const m = Math.max(3, Math.round(Math.abs(d1 - d0) / 14)); K.path(Array.from({ length: m + 1 }, (_, i) => P(lerp(d0, d1, i / m), lerp(y0, y1, i / m), lerp(w0, w1, i / m))), 5.4, { th: 3.4, mat: 'rock' }); };
   const along = (d0, d1, y0, y1, c, up = .9) => { for (let i = 0; i < c; i++) { const t = (i + .5) / c, p = P(lerp(d0, d1, t), lerp(y0, y1, t)); K.pearl(p[0], p[1] + up, p[2]); } }, on = (type, deg, y, o = {}) => { const p = P(deg, y, 0, o.off || 0); return K.entity({ type, pos: K.V(p[0], K.gy(p[0], p[2], y + 3) + (o.lift || 0), p[2]), ...o }); };
   K.trail([[-3, -52], [4, -62], [4, -70]], 4); { const p = P(84, 23.4); K.path([[4, K.gy(4, -62) - .3, -62], [p[0] + .5, 24, p[2] + 2.4], P(74, 24.8)], 6, { th: 2, mat: 'rock' }); }
-  spiral(80, 22, 24.4, 29, 6, 5); along(76, 26, 25, 29, 6); on('snapper', 40, 27.6, { leash: 3 });
+  // Low road: gongs on coral stems from the garden to the ledge and along it. Walking works too, but whoever flies never slows down (Ada).
+  const stem = (deg, y, o = 0) => { const p = P(deg, y, 0, o), a = deg * Math.PI / 180; K.gong(p[0], p[1], p[2], { yaw: -a, side: 4.4 }); };
+  K.gong(-6, 27.6, -49, { side: 4.6 }); K.gong(-1, 28.4, -56, { side: -4.8 }); K.gong(3, 29, -63.5, { side: 5 });
+  spiral(80, 57, 24.4, 26.2, 6, 5); spiral(46, 22, 27, 29, 5, 5); along(76, 60, 25, 26.2, 2); along(43, 26, 27.4, 29, 3);   // the ledge has fallen away in the middle
+  for (const [d, y] of [[67, 29.4], [51, 30.4]]) stem(d, y); K.pearl(...P(51, 32.6)); K.pearl(...P(59, 32)); on('snapper', 40, 27.6, { leash: 3 });
   // gap 1: a coral lift swinging between two ledges
-  { const a = P(12, 29.6), b = P(-10, 32.2); const g = new THREE.CylinderGeometry(2.3, 1.5, .8, 18, 1).translate(0, -.4, 0); K.mover([[g, 'coral_a'], [new THREE.CylinderGeometry(.5, .16, 2.6, 8).translate(0, -1.9, 0), 'coral_b']], (t, o) => { const u = t / 7 % 1, f = smooth(.2, .5, u) - smooth(.7, 1, u); o.position.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)); }); K.pearl(...P(1, 32.4)); }
+  { const a = P(12, 29.6), b = P(-10, 32.2); const g = new THREE.CylinderGeometry(2.3, 1.5, .8, 18, 1).translate(0, -.4, 0); K.mover([[g, 'coral_a'], [new THREE.CylinderGeometry(.5, .16, 2.6, 8).translate(0, -1.9, 0), 'coral_b']], (t, o) => { const u = t / 7 % 1, f = smooth(.2, .5, u) - smooth(.7, 1, u); o.position.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)); }); K.pearl(...P(1, 32.4)); stem(0, 34.2, .6); }   // the gong saves whoever flies the wait for the lift
   // Fall off the climb and a vent below brings you back to where you slipped, not to the foot of the mesa
   for (const [d, o, top] of [[-15, 4.6, 36.5], [-122, 5, 42.5]]) { const p = P(d, 30, 0, o), y = K.gy(p[0], p[2], 34); E({ type: 'vent', pos: [p[0], y, p[2]], height: top - y, radius: 1.5 }); }
   spiral(-20, -72, 32.4, 35.4); on('checkpoint', -26, 33, { face: Math.PI, off: -.8 }); on('spitter', -62, 35, { off: -.6 }); along(-30, -58, 33.4, 35, 4);
   // gap 2: drifters as stepping stones round the back, over the drop
   for (const [d, y] of [[-85, 38], [-101, 39.2], [-117, 40.2]]) { const p = P(d, y, 0, 2.2); K.entity({ type: 'drifter', pos: p.slice(0, 3), respawn: 3 }); K.pearl(p[0], p[1] + 3.2, p[2]); }
   spiral(-130, -246, 37.6, 41.6, 5.4, 6.4); on('checkpoint', -136, 38.2, { face: 0, off: -.8 }); along(-142, -232, 38.2, 41.2, 7); on('snapper', -178, 39.4, { leash: 3 });
+  for (const [d, y] of [[-200, 43.6], [-215, 44.2], [-229, 44.8]]) stem(d, y, .4);
   on('spring', -243, 41.6, { power: 23, off: -.3 });   // the climb ends on the garden side, so you can see where it goes from below
 
   // ---------- 7. Summit: whale-rib arch and the great bell
@@ -88,6 +102,9 @@ export default function (K, G) {
   const cx = -14, cz = MZ - 8; K.put('spring', cx, cz, { power: 25, from: 50 });
   const up = [[-19, 54, -112], [-25, 58.4, -116], [-31, 62.6, -112], [-33, 66.6, -105]]; for (const [x, y, z] of up) K.gong(x, y, z, { mount: 'chain', sky: SEA, yaw: 1 });
   K.entity({ type: 'breach', pos: [-33, SEA, -99], radius: 5, swim: 17, depth: 15 }); K.entity({ type: 'relic', index: 2, pos: [-33, SEA + 11, -99] }); for (let i = 0; i < 10; i++) { const a = i * .9; K.pearl(-33 + Math.cos(a) * (3 + i * .8), SEA + 2.5 + i * .9, -99 + Math.sin(a) * (3 + i * .8)); }
+
+  // ---------- 8. The carillon: ten gongs on chains from the sea, from the garden tower round the front of the mesa to the great bell. Nobody has to. One flight, no ground, a whole scale and more (Ada).
+  for (const [x, y, z, yaw] of CARILLON) K.gong(x, y, z, { mount: 'chain', sky: SEA, yaw });
 
   // ---------- scenery that explains the scale: mesas standing in the Cleft and along the rim
   for (const [x, z, r, t] of [[42, 22, 9, 6], [64, 12, 12, 19], [-62, 22, 11, 9], [88, 28, 14, 14], [-92, 14, 15, 22], [30, 6, 5, -4], [-12, 34, 4, -12], [22, 36, 5, -8]]) K.mesa(x, z, r, t, { base: -52, strata: 1, wob: .26, shoulder: .35 });

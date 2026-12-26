@@ -20,7 +20,7 @@ export default function create(G) {
   G.scene.background = null;
   G.camera.near = .25;
   G.camera.far = 30000;
-  U.uNoise.value = bakeNoise(256, G.quality === 'high' ? 4 : 1);
+  U.uNoise.value = bakeNoise(G.quality === 'high' ? 512 : 256, G.quality === 'high' ? 8 : 1);
   const Q = () => G.quality, no = {};
   for (const k of (G.params.get('no') || '').split(',')) if (k) no[k] = true;
 
@@ -71,7 +71,7 @@ if (abs(vWhat - 11.) < .5 && south > 9000.) { // living rock and living ice: the
     gThin = 0.;
   }
 }
-if (vColor.r > .85 && vColor.b < .30 && vColor.g > .45) totalEmissiveRadiance += vec3(1.9, .95, .30) * uLamp;      // somebody is at home
+if (vColor.r > .85 && vColor.b < .30 && vColor.g > .45) totalEmissiveRadiance += vec3(1.9, .95, .30) * uLamp + vec3(1.5, .52, .055) * uStorm.y * (1. - uLamp);      // somebody is at home
 #endif
 if (mRough > .01) { // the hand of the material: broad stains and fine grain, no pictures of bricks
   vec3 wn = normalize(transpose(mat3(viewMatrix)) * normal), a = abs(wn);
@@ -89,8 +89,10 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
   }
 
   // ---- shadows: things near the glider, and the glider alone, two centimetres a pixel ------------------------------------
-  const sky = createSky(G.quality === 'low' ? 3 : G.quality === 'high' ? 8 : 6), hill = createHill(G), grass = createGrass(G);
+  const sky = createSky(), hill = createHill(G), grass = createGrass(G);
   G.scene.add(sky.mesh);
+  G_.uZenith.value = sky.u.uZenith.value;
+  G_.uHorizon.value = sky.u.uHorizon.value;
   const near = new THREE.DirectionalLight('#fff', 1), own = new THREE.DirectionalLight('#fff', 1);
   for (const l of [near, own]) { l.castShadow = true; G.scene.add(l, l.target); }
   const lists = { own: [], rest: [] };
@@ -121,7 +123,36 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
   }
   G.scene.addEventListener('childadded', e => alike(e.child));
   const cast = (list, on) => { for (const o of list) o.castShadow = on; };
-  const span = on => { for (const o of lists.rest) { const n = o.userData.shadowSpan; if (n) on ? o.geometry.setDrawRange(n[0], n[1]) : o.geometry.setDrawRange(0, Infinity); } };      // only the part of a block that is near enough to throw a shadow here
+  // only the part of a block that is near enough to throw a shadow here: its triangles lie sorted by place, in lots of 64
+  const LOT = 192, reach = G.quality === 'low' ? 75 : 0;
+  function lots(g) {
+    const p = g.attributes.position, ix = g.index, n = Math.ceil(ix.count / LOT), t = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let k = i * LOT; k < Math.min(ix.count, (i + 1) * LOT); k++) { const v = ix.getX(k), x = p.getX(v), z = p.getZ(v); if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      t.set([x0, x1, z0, z1], i * 4);
+    }
+    return t;
+  }
+  const cut = [];
+  function span(on) {
+    for (const g of cut) g.setDrawRange(0, Infinity);
+    cut.length = 0;
+    const c = G.flight?.pos;
+    if (!on || !reach || !c) return;
+    let fresh = 2;
+    for (const o of lists.rest) {
+      const g = o.geometry;
+      if (o.name !== 'props' || !g.index || o.matrixAutoUpdate || o.isInstancedMesh) continue;
+      const t = g.userData.lots || (fresh-- > 0 ? g.userData.lots = lots(g) : null), e = o.matrixWorld.elements;
+      if (!t) continue;
+      const x = c.x - e[12], z = c.z - e[14];
+      let a = -1, b = -1;
+      for (let i = 0; i < t.length; i += 4) if (Math.hypot(Math.max(t[i] - x, 0, x - t[i + 1]), Math.max(t[i + 2] - z, 0, z - t[i + 3])) < reach) { if (a < 0) a = i / 4; b = i / 4; }
+      g.setDrawRange(a < 0 ? 0 : a * LOT, a < 0 ? 0 : (b - a + 1) * LOT);
+      cut.push(g);
+    }
+  }
   const hook = (l, a, b) => { const um = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { um.call(this, q); cast(lists.own, a); cast(lists.rest, b); span(b); }; };
   hook(near, false, true);
   hook(own, true, false);
@@ -183,7 +214,8 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     U.uNight.value = soft(v, 1.08, 1.4);
     U.uLamp.value = soft(v, .76, 1);
     // 180 behind, 90 left, 0 straight ahead (the sea). Never dead ahead: the shadow must stay in the picture
-    const h = mix('high') * DEG, w = mix('round') * DEG;
+    let h = mix('high') * DEG, w = mix('round') * DEG;
+    if (G.game?.day === 1 && !G.save?.data?.line?.length) { const k = Math.min(1, Math.max(0, 1 + (700 + (G.flight?.pos?.z ?? 0)) / 2400)), e = k * k * (3 - 2 * k); w += (Math.PI / 2 - w) * e; h += (.54 - h) * e; }      // the very first slope falls away from the morning sun and lay in its own shade: on that one morning the light comes from the side (Juno)
     U.uSun.value.set(-Math.sin(w) * Math.cos(h), Math.sin(h), -Math.cos(w) * Math.cos(h)).normalize();
     weather?.tint();
   }
@@ -196,7 +228,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
       dusk = 0;
       for (let i = 1; i < 11 && !dusk; i++) { const r = 60 * i * i ** .5, y = p.y + d.y * r; if (y < G.land.height(p.x + d.x * r, p.z + d.z * r)) dusk = 1; }
     }
-    const s = no.storm ? 0 : U.uStorm.value.y, want = no.eye ? 0 : dusk * .75 + s * 1.05 * (1 - dusk * .35) + soft(hour, .78, 1) * .30;
+    const s = no.storm ? 0 : U.uStorm.value.y, want = no.eye ? 0 : dusk * .75 + s * .70 * (1 - dusk * .35) + soft(hour, .78, 1) * .30;
     eye += (want - eye) * Math.min(1, dt * 1.1);
     U.uExpo.value = expo * (1 + eye);
   }
@@ -213,6 +245,9 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     const half = { low: 90, medium: 130, high: 170 }[q];
     t.copy(p).addScaledVector(e.setY(0).normalize(), half * .55);
     aim(near, t, size(near, { low: 1024, medium: 2048, high: 2048 }[q], half, 900), 450);
+    U.uSoft.value = q === 'high' ? 1 : 0;
+    U.uOpen.value.w = .4 + Math.min(4, Math.max(0, (F?.agl || 0) - 1) * .16);      // the shadow under the glider: sharp when you are close, soft when you are not
+    sky.u.uSteps.value = { low: 3, medium: 6, high: 11 }[q] || 6;
     aim(own, p, size(own, 1024, 10, 2400), 40);
     near.shadow.autoUpdate = !no.shadow;
     own.visible = near.visible = true;
@@ -373,7 +408,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
         if (P.useless >= 2) { P.useless = 0; P.hold = 40; rescale(1); return; }
       }
     }
-    if (P.ema > 1 / 50) { P.slow += dt; P.fast = 0; } else { P.slow = Math.max(0, P.slow - dt); P.fast = P.ema < 1 / 57 ? P.fast + dt : 0; }
+    if (P.ema > (Q() === 'high' ? 1 / 55 : 1 / 50)) { P.slow += dt; P.fast = 0; } else { P.slow = Math.max(0, P.slow - dt); P.fast = P.ema < 1 / 57 ? P.fast + dt : 0; }
     if (P.slow > 1 && scale > .56) { if (P.climbed && P.since < 25) P.roof = P.climbed; P.climbed = 0; P.before = P.ema; P.slow = 0; rescale(Math.max(.55, scale * (P.ema > 1 / 32 ? .72 : .85))); }
     else if (P.fast > 20 && scale < P.roof - .01) { P.fast = 0; P.climbed = scale; P.since = 0; rescale(Math.min(P.roof, scale * 1.12)); }      // up again, carefully
   }

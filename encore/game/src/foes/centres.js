@@ -22,9 +22,14 @@ export function installCentres(G, F) {
     const over = () => floor === 0 ? feet() <= 2 : floor === 1 ? count('horse') <= 2 : floor === 2 ? !count('fountain') : floor === 3 ? !count('clock_great') : count() < 4;
     function turn(dt) { // the lighter it gets, the faster it goes
       spin += w * dt; const left = count('horse'); w += (1.05 + (8 - left) * .09 - w) * dt; horses.forEach((h, i) => { if (!h.alive || h.st) return; const a = i / 8 * 6.283 + spin, R = 5; h.pos.set(pos.x + Math.sin(a) * R, pos.y + .15 + Math.sin(spin * 3 + i * 1.7) * .12, pos.z + Math.cos(a) * R); h.yaw = a + Math.PI / 2; h.mv = (h.mv || new THREE.Vector3()).set(Math.cos(a) * w * R, 0, -Math.sin(a) * w * R); G.stock.moved(h); }); }
+    let fall = null, ft = 0, hold = 0;
     return { step(dt) {
+      if (fall) { ft += dt; while (fall.length && fall[0].t <= ft) { const { i } = fall.shift(); if (!i.alive || i.st) continue; if (i.D.w) G.stock.smash(i, { speed: 8, src: 'collapse' }); else G.stock.spill(i, null, 4); } if (!fall.length) fall = null; }
       if (done) return; if (floor === 1 && Math.abs(G.player.pos.y - pos.y) < 13) turn(dt); if ((t = (t + 1) % 9)) return;
       if (floor === 3 && count('clock_great') && !G.stock.left(tag + 'line') && (sad += .1) > 3) G.stock.topple('c3g', new THREE.Vector3(0, 0, -1));   // every file spent and still standing: it has heard enough, and falls by itself
-      if (over()) { done = true; for (const i of G.stock.items) if ((i.tag === tag || i.tag === tag + 'line') && i.alive && !i.st && (floor === 0 || floor === 1)) { if (i.D.w) G.stock.smash(i, { speed: 8, src: 'collapse' }); else G.stock.spill(i, null, 4); } G.events.emit('centre:break', { floor, pos: pos.clone() }); G.hitstop(.12); G.cam?.shake?.(1, .8); G.fx.burst?.('centre', pos.clone(), { floor }); } }, get done() { return done; } };
+      if (over()) { done = true; const rest = G.stock.items.filter(i => (i.tag === tag || i.tag === tag + 'line') && i.alive && !i.st && (floor === 0 || floor === 1)); let lo = 1e9; for (const i of rest) lo = Math.min(lo, i.pos.y); // the held breath: what has lost its foot stands in the air for a moment, then it goes from below upwards, and the last cup is the top one
+        fall = rest.map(i => ({ i, t: .05 + (i.pos.y - lo) * .10 + ((i.i * .618) % 1) * .07 })).sort((a, b) => a.t - b.t); hold = 1.65; G.events.emit('centre:break', { floor, pos: pos.clone() }); G.events.emit('breath', { on: true }); G.hitstop(.09); G.cam?.shake?.(1, .8); G.fx.burst?.('centre', pos.clone(), { floor }); }
+    }, frame(dt, real) { // two clocks: the shop almost stands still, his thumb does not
+      if (hold > 0) { hold -= Math.min(.05, real || dt); G.time.scale = hold > .6 ? .15 : hold > 0 ? .15 + (.6 - hold) / .6 * .85 : 1; if (hold <= 0) { G.time.scale = 1; G.events.emit('breath', { on: false }); } } }, dispose() { if (hold > 0) G.time.scale = 1; hold = 0; }, get done() { return done; } };
   };
 }

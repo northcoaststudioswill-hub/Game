@@ -4,8 +4,8 @@ export const TUNE = {
   cruise: 12, carve: 6, overlean: 6, push: 9, glide: .5, brake: 16, maxSpeed: 32, walk: 4.2,          // m/s, m/s^2
   lateral: 40, turnLow: 5.5, drag: .5,                                                                    // turning radius = v^2 / lateral
   gUp: 27, gDown: 36, jumpV: 11.9, jumpRise: .8, airTurn: 1.5, airPush: 6, maxFall: 40, coyote: .13, buffer: .16, slope: 1.75, step: .55, mantle: 1,
-  point: .5, minLoop: 11, closeAt: 2, minArea: 12, near: 13, loose: .7, maxLine: 700,
-  hMax: 16, hR: 4, hFall: .85, stub: 1.2, riseTime: .85, dropTime: .9, cost: .22,
+  point: .5, minLoop: 6.5, loopWide: 11, closeAt: 2, minArea: 4, near: 13, loose: .7, maxLine: 700,
+  hMax: 16, hR: 4, hFall: .85, stub: 1.2, riseTime: .85, dropTime: .9, cost: .16,
 };
 const T = TUNE, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // How high a loop shoots up: by its size and by the speed it was closed with. r = radius of a circle of the same area.

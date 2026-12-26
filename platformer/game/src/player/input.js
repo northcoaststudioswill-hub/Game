@@ -8,7 +8,7 @@ export default function create(G) {
   const b = () => ({ down: false, pressed: false, released: false, buffer: 0 });
   const keys = new Set(), tapped = new Set(), mouse = { dx: 0, dy: 0, l: false, r: false, tl: false, tr: false };
   let ov = null, anyKey = false, lost = false, freeLook = false, lastPX = null, lastPY = null;
-  const S = () => G.save.data.settings, playing = () => G.game?.state === 'playing';
+  const S = () => G.save.data.settings, playing = () => G.game?.state === 'playing' || G.game?.state === 'ride';
   const onUI = e => !!e.target?.closest?.('button,input,select,a,[data-ui],[role=button],[role=slider]');
 
   addEventListener('keydown', e => {
@@ -42,12 +42,13 @@ export default function create(G) {
   document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (hadLock && !on && playing()) lost = true; hadLock = on; });
   G.events.on('state', ({ state }) => {
     for (const n of BTN) I[n].buffer = 0;
-    if (state !== 'playing' && state !== 'dead' && state !== 'cutscene' && document.pointerLockElement) { hadLock = false; document.exitPointerLock?.(); }
+    if (state !== 'playing' && state !== 'dead' && state !== 'cutscene' && state !== 'ride' && document.pointerLockElement) { hadLock = false; document.exitPointerLock?.(); }
   });
 
+  let hadPad = false;
   function pad() {
     let gp = null; try { for (const g of navigator.getGamepads?.() || []) if (g?.connected) { gp = g; break; } } catch { }
-    if (!gp) return null;
+    if (!gp) { if (hadPad && I.device === 'pad' && playing()) lost = true; hadPad = false; return null; } hadPad = true;   // batteries empty in mid jump: the game waits (Bo)
     const ax = i => gp.axes[i] || 0, bt = (...i) => i.some(k => gp.buttons[k]?.pressed || gp.buttons[k]?.value > .4);
     const dead = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.94 - d)) / l; return [x * k, y * k]; };
     let [mx, my] = dead(ax(0), ax(1)); const [lx, ly] = dead(ax(2), ax(3));

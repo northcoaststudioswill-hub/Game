@@ -178,6 +178,7 @@ export default function create(G) {
   on('collect', e => { if (e.kind === 'pearl') { const t = G.time.real; pearlN = t - pearlT < 1.1 ? pearlN + 1 : 0; pearlT = t; sfx('pearl', { note: pearlN }); } else if (e.kind === 'relic') { sfx('relic'); E?.duck(.55, 1.6); } });
   on('checkpoint', () => sfx('checkpoint')); on('player:heal', () => sfx('heal'));
   on('level:clear', () => { flood?.stop(1); flood = null; if (G.game.levelId !== 'hermit') setTimeout(() => sfx('clear'), 900); });
+  let wash = null; on('ride', e => { if (e.step === 'start') { A.silence(0); A.music('breach', .8); sfx('whale', { gain: 1.2 }); if (E) load('floodrise').then(() => { wash ??= E.loop('floodrise', .4, 1.2); }); } else if (e.step === 'whale') { sfx('whale', { gain: 1.3 }); E?.duck(.7, .8); } else if (e.step === 'bay') { wash?.stop(2.5); wash = null; if (E && ctx.state === 'running') E.chord(5, .3); } }); on('level:unload', () => { wash?.stop(.3); wash = null; });
   on('breach', e => { sfx('splash', { gain: 1.1 }); if (e.enter) { A.music('breach', 1.5); } else A.music(levelMusic(), 1); });
   on('flood', () => { E && load('floodrise').then(() => { if (!flood) flood = E.loop('floodrise', .45, 3); }); heat = 1; });
   on('boss:start', () => { load('seareturn'); if (!small) load('mus_ending_calm'); A.phase = 1; sfx('boss_roar'); }); on('boss:phase', e => { A.phase = e.phase; });

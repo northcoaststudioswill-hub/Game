@@ -34,7 +34,7 @@ export function installGuards(G, F) {
     function smash(dir, speed = 10, how = 'charge') {
       if (E.dead) return; if (how === 'charge' || how === 'landing') G.player.cup?.bump?.(.55, 'collision');   // with a teacup on your horn, winning by force is losing
       if (E.token) { E.token = false; F.tokens = Math.max(0, F.tokens - 1); } E.dead = true; E.state = 'dead'; object.visible = false; const p = pos.clone(); p.y += .9;
-      G.game.stats.foes++; G.game.ring(type, T.value); G.fx.shards?.(p, { colour: mended ? 0xf0b01e : 0xe8452c, n: 26, dir, speed, size: .3, h: 1.9, r: .5 }); G.art.paint?.(pos.clone(), 1.5, mended ? 0xf0b01e : 0xe8452c); G.events.emit('foe:break', { type, pos: pos.clone(), how, dir }); G.events.emit('smash', { type, mat: 'china', pos: pos.clone(), value: T.value, weight: 11, dir, speed, src: how });
+      G.game.stats.foes++; G.game.ring(type, T.value); G.fx.shards?.(p, { colour: mended ? 0xf0b01e : 0xf2468c, n: G.stock.pieces?.foe(type, pos, E.yaw, dir, speed) ? 8 : 26, dir, speed, size: .3, h: 1.9, r: .5 }); G.art.paint?.(pos.clone(), 1.5, mended ? 0xf0b01e : 0xf2468c); G.events.emit('foe:break', { type, pos: pos.clone(), how, dir }); G.events.emit('smash', { type, mat: 'china', pos: pos.clone(), value: T.value, weight: 11, dir, speed, src: how });
     }
     E.smash = smash; E.rise = () => { go('stagger'); E.t = 1; };
     E.shock = ({ power, source, d, dir }) => {

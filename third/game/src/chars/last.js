@@ -16,6 +16,7 @@ export default function (G, ansa, sis) {
   }
   const L = {
     get active() { return on; }, get t() { return t; }, A, B, TIME,
+    end() { on = still = false; reach = 0; rm.visible = false; if (G.cam) G.cam.override = null; sis.thaw(1); },
     levelStart() { on = still = false; reach = 0; rm.visible = false; rn = 0; if (G.cam) G.cam.override = null; sis.thaw(0); },
     // before she arrives: the hand comes up by itself while the player stands still
     offer(dt) { reach = damp(reach, still && !on ? .8 : on ? 1 : 0, on ? 3 : 1.1, dt); return reach; }, get still() { return still; },
@@ -31,7 +32,7 @@ export default function (G, ansa, sis) {
       sis.pose(dt, { pos: B.pos, yaw: B.yaw, vel, speed: sp, state: st, time: t, grounded: true, floor: B.pos.y, wind: V().copy(wind).multiplyScalar(thaw), gaze: look ? phi + Math.PI : t > T.walk + 6 && t < T.walk + 9.5 ? phi + Math.PI : null, hold: { side: 'R', pos: wrist(B, pb), k: meet, point: pb } });
       if (t > T.meet && t < T.close + 1.5 && (grain -= dt) < 0) { grain = .035; const h = Math.random() * 1.1 * clamp(1.3 - (t - T.meet) * .14, .2, 1) + .25; G.fx.grain(V(B.pos.x + (Math.random() - .5) * .5, B.pos.y + h, B.pos.z + (Math.random() - .5) * .5), wind.x * .3 + (Math.random() - .5) * .5, Math.random() * .5, wind.z * .3 + (Math.random() - .5) * .5, .015 + Math.random() * .035, Math.random() < .5 ? 'salt' : 'shade', 1.6); }
       P.pos.copy(A.pos); P.yaw = A.yaw; if (H?.pos) { H.pos.copy(B.pos); }
-      if (t > T.close && !said.close) { say('close'); G.line.join?.(); G.art.wave?.(M0.x, M0.z, 7); } if (t > T.night && !said.night) { say('night'); G.art.night?.(1); } if (t > T.walk) drawRoad(); if (t > T.finish && !said.done) { said.done = true; G.game.finish(); }
+      if (t > T.close && !said.close) { say('close'); G.line.join?.(); G.art.wave?.(M0.x, M0.z, 7); } if (t > T.night && !said.night) { say('night'); G.art.night?.(1); } if (t > T.walk) drawRoad(); if (t > T.finish - 6 && !said.done) { said.done = true; if (G.night) return G.night.begin(); G.game.finish(); }
       camera(dt);
     },
   };

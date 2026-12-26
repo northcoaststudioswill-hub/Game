@@ -3,13 +3,14 @@
 //   LIFT takes the line away from her: she stops at its end, turns her head, and walks straight at you until she steps on a newer cut.
 import * as THREE from 'three';
 import { createLast } from './last.js';
+import { createFirst } from './first.js';
 const V = () => new THREE.Vector3(), clamp = THREE.MathUtils.clamp, a = V(), b = V();
 export const SISTER = { far: 18, near: 9.4, own: 8.6, walk: 2.5, stride: 6.4, climb: 1.7, reach: 1.15, rest: 3.2, perWalker: .9, wakeLine: 90, wakeTime: 20 };
 
 export default function create(G) {
   const H = { pos: V(), yaw: 0, mode: 'sleep', speed: 0, gap: 99, on: 0, near: 0, away: 0, seen: 0, last: false, look: V(), awake: false, S: SISTER, wake, sleep, step, frame, levelStart, levelEnd }; let i = 0, t = 0, rest = 0, rig = null, stepAcc = 0, side = 1, stage = 0, lost = false, idleT = 0, path = 0, hush = 0, hop = 0, last = V(), prev = V();
   const L = () => G.line?.points || [], say = (n, d = {}) => G.events.emit('hunter:' + n, { pos: H.pos.clone(), ...d });
-  H.scene = createLast(G, H);
+  H.scene = createLast(G, H); H.first = createFirst(G, H);
   const mode = m => { if (H.mode === m) return; H.mode = m; t = 0; };
 
   // Mercy at a climb (Leader #133). Learning a climb means failing at it, and she must not punish that. After a touch within 40 m of a climbing place she goes back
@@ -25,17 +26,19 @@ export default function create(G) {
     if (l < .5) { H.speed = 0; mode('wait'); const e = Math.atan2(Math.sin(Math.atan2(P.pos.x - H.pos.x, P.pos.z - H.pos.z) - H.yaw), Math.cos(Math.atan2(P.pos.x - H.pos.x, P.pos.z - H.pos.z) - H.yaw)); H.yaw += e * Math.min(1, dt * 4); return; }
     mode('walk'); H.speed += (6 - H.speed) * Math.min(1, dt * 2); const m = Math.min(l, H.speed * dt); H.pos.x += x / l * m; H.pos.z += z / l * m; const g = G.ground.height(H.pos.x, H.pos.z); H.pos.y += clamp(g - H.pos.y, -14 * dt, 14 * dt);
   }
-  function levelStart() { touches.clear(); H.mercy = gentle = 0; H.awake = false; H.mode = 'sleep'; H.gap = 99; idleT = path = hush = 0; cur = null; stage = 0; if (!rig) { rig = G.chars.drawsSister ? { object: new THREE.Group(), set() { } } : standIn(); G.scene.add(rig.object); } rig.object.visible = false; }
+  function levelStart() { H.first?.levelStart(G.game.level); touches.clear(); H.mercy = gentle = 0; H.awake = false; H.mode = 'sleep'; H.gap = 99; idleT = path = hush = 0; cur = null; stage = 0; if (!rig) { rig = G.chars.drawsSister ? { object: new THREE.Group(), set() { } } : standIn(); G.scene.add(rig.object); } rig.object.visible = false; }
   function levelEnd() { H.awake = false; H.mode = 'sleep'; if (rig) rig.object.visible = false; }
   // she steps out of nothing at the oldest end of the line, never closer than 60 m of line
-  function wake(at = null) { if (H.awake) return; const p = L(); H.awake = true; if (at) { H.pos.copy(at); mode('walk'); } else if (p.length && G.time.t - p[0].t > 6) { i = 0; while (i < p.length - 2 && G.time.t - p[i].t > 16) i++; cur = p[i]; part = 0; H.pos.set(cur.x, cur.y, cur.z); H.on = cur.d || 0; mode('line'); }   /* she is never more than about 20 s away once she is up */ else { a.copy(G.player.facing).multiplyScalar(-70).add(G.player.pos); H.pos.copy(a).y = G.ground.height(a.x, a.z); mode('walk'); } rig.object.visible = true; stage = 0; say('wake'); }
+  function wake(at = null) { if (H.awake) return; H.first.stop(); const p = L(); H.awake = true; if (at) { H.pos.copy(at); mode('walk'); } else if (p.length && G.time.t - p[0].t > 6) { i = 0; while (i < p.length - 2 && G.time.t - p[i].t > 16) i++; cur = p[i]; part = 0; H.pos.set(cur.x, cur.y, cur.z); H.on = cur.d || 0; mode('line'); }   /* she is never more than about 20 s away once she is up */ else { a.copy(G.player.facing).multiplyScalar(-70).add(G.player.pos); H.pos.copy(a).y = G.ground.height(a.x, a.z); mode('walk'); } rig.object.visible = true; stage = 0; say('wake'); }
   function sleep() { H.awake = false; mode('sleep'); H.gap = 99; H.near = 0; if (rig) rig.object.visible = false; }
 
   // her pace. seconds behind -> metres per second. The whole fairness of the game is in this line.
   function pace(behind) { const k = (G.game.stats.walkers?.length || 0) * H.S.perWalker, assist = G.save.data.settings.assistSister ?? 1; const v = behind > 30 ? 48 : behind > 18 ? 26 : behind > 14 ? H.S.far : behind > 10 ? 13 : behind > 6 ? 11 : behind > 3 ? 10.2 : H.S.near; /* Ansa cruises at 12 */ return (v + k) * assist; }
 
   function step(dt) {
+    if (G.night?.on) return G.night.sister(dt);
     const P = G.player, p = L(); if (G.game.state !== 'playing' && G.game.state !== 'cutscene') return;
+    if (H.first.tick(dt)) return;
     if (H.scene.tick(dt)) { t += dt; last.copy(prev); prev.copy(H.pos); mode(['hand', 'close', 'night'].includes(H.scene.step) ? 'hand' : H.speed > .3 ? 'walk' : 'wait'); return finish(dt); } prev.copy(H.pos);
     if (!H.awake) { if (G.game.state === 'playing') { path += P.speed * dt; if ((idleT += dt) > H.S.wakeTime && path > H.S.wakeLine && !G.params.has('nosister')) wake(); } return; }
     t += dt; last.copy(H.pos); const dx = P.pos.x - H.pos.x, dz = P.pos.z - H.pos.z, dy = P.pos.y - H.pos.y, d = Math.hypot(dx, dz);

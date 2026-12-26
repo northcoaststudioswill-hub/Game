@@ -8,7 +8,7 @@ import { G_ } from './ground.js';
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const standIn = (x, z) => { const i = Math.floor(x / 210), j = Math.floor(z / 170), r = hash(i, j), f = x / 210 - i - .5, g = z / 170 - j - .5; return [r < .45 ? 1 : r < .62 ? 0 : r < .78 ? 2 : r < .92 ? 3 : 9, hash(i + 7, j + 7), hash(i + 3, j + 3) * 3.1416, (.5 - Math.max(Math.abs(f), Math.abs(g))) * 170]; };
 const HIGH = { 0: .24, 1: .74, 2: .15, 9: .34 };
-const SET = { low: { r: 18, step: 1.1, n: 6 }, medium: { r: 27, step: .95, n: 11 }, high: { r: 34, step: .92, n: 14 } };
+const SET = { low: { r: 18, step: 1.1, n: 5 }, medium: { r: 27, step: .95, n: 11 }, high: { r: 40, step: .92, n: 10 } };
 
 export function createGrass(G) {
   const root = new THREE.Group();
@@ -65,7 +65,7 @@ vUp = up;
   mat.customProgramCacheKey = () => 'stalks';
   mat.vertexColors = false;
 
-  let set = null, M = 0, mesh = null, at = null, how = null, col = null, cell = null, A, H, K;
+  let live = 1, set = null, M = 0, mesh = null, at = null, how = null, col = null, cell = null, A, H, K;
   function make(q) {
     set = SET[q] || SET.low;
     if (mesh) { root.remove(mesh); mesh.geometry.dispose(); }
@@ -98,7 +98,7 @@ vUp = up;
     G_.uGrassR.value = set.r;
   }
   const f = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), C = [new THREE.Color(), new THREE.Color()];
-  const field = (x, z) => (shape.field || standIn)(x, z);
+  const field = (x, z, y) => (shape.field || standIn)(x, z, y);
   function fill(x, z) {
     const st = set.step, ix = Math.round(x / st), iz = Math.round(z / st);
     let ch = 0;
@@ -106,7 +106,7 @@ vUp = up;
       const q = (((j % M) + M) % M) * M + ((i % M) + M) % M;
       if (cell[q * 2] === i && cell[q * 2 + 1] === j) continue;
       cell[q * 2] = i; cell[q * 2 + 1] = j; ch++;
-      const px = (i + hash(i, j) - .5) * st, pz = (j + hash(j, i + 5) - .5) * st, w = field(px, pz), k = Math.round(w[0]), hi = HIGH[k] || 0, y = G.land.height(px, pz), e = q * 4;
+      const px = (i + hash(i, j) - .5) * st, pz = (j + hash(j, i + 5) - .5) * st, y = G.land.height(px, pz), w = field(px, pz, y), k = Math.round(w[0]), hi = HIGH[k] || 0, e = q * 4;
       let tall = hi * (.86 + .14 * hash(i + 3, j));
       if (w[3] < .7 || (pz < -9900 && pz > -20100 && y > 980)) tall = 0;
       const sunk = k === 1 ? tall : 0, near = k === 1 ? Math.min(1, Math.max(0, (w[3] - 8) / 6)) : 0;
@@ -138,7 +138,8 @@ vUp = up;
       if (v > .5) f.divideScalar(v); else f.set(0, 0, -1).applyQuaternion(F.quat).setY(0).normalize();
       c.copy(F.pos).addScaledVector(f, set.r * .30);
       G_.uGrassC.value.copy(c);
-      fill(c.x, c.z);
+      if (fill(c.x, c.z)) { live = 0; for (let e = 3; e < at.length; e += 4) if (at[e] > 0) live++; }
+      root.visible = live > 0;      // over water and rock nobody draws a thousand stalks of no height
       u.uBack.value.copy(f).negate();
       u.uFast.value = Math.min(1, v / 14);
       if (F.wings?.[0]) { u.uTipL.value.copy(F.wings[0]).lerp(F.pos, .25); u.uTipR.value.copy(F.wings[1]).lerp(F.pos, .25); }

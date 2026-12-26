@@ -45,9 +45,12 @@ export default function create(G) {
     if (state !== 'playing' && state !== 'dead' && state !== 'cutscene' && document.pointerLockElement) { hadLock = false; document.exitPointerLock?.(); }
   });
 
+  // which pad: the one somebody last touched, then a standard one, then any (some keyboards report themselves as a pad). (Finn)
+  let padI = -1; const busyPad = g => g.buttons.some(b => b?.pressed || b?.value > .5) || g.axes.slice(0, 4).some(a => Math.abs(a) > .5);
+  function thePad() { let all = []; try { all = [...(navigator.getGamepads?.() || [])].filter(g => g?.connected); } catch { } if (!all.length) return null; const hot = all.find(g => g.mapping === 'standard' && busyPad(g)); if (hot) padI = hot.index; return all.find(g => g.index === padI) || all.find(g => g.mapping === 'standard') || all[0]; }
+  addEventListener('gamepaddisconnected', () => { if (I.device === 'pad' && playing() && !thePad()) lost = true; });      // batteries empty: the plain waits
   function pad() {
-    let gp = null; try { for (const g of navigator.getGamepads?.() || []) if (g?.connected) { gp = g; break; } } catch { }
-    if (!gp) return null;
+    const gp = thePad(); if (!gp) return null;
     const ax = i => gp.axes[i] || 0, bt = (...i) => i.some(k => gp.buttons[k]?.pressed || gp.buttons[k]?.value > .4);
     const dead = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.94 - d)) / l; return [x * k, y * k]; };
     let [mx, my] = dead(ax(0), ax(1)); const [lx, ly] = dead(ax(2), ax(3));
@@ -59,7 +62,11 @@ export default function create(G) {
   }
   const I = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: b(), lift: b(), pause: b(), device: matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb',
-    touch: { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, lift: false, pause: false },
+    touch: { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, lift: false, pause: false, tapped: {} }, thePad,   // tapped: a tap shorter than one slow frame still counts
+    // strong 0..1 (deep motor), weak 0..1 (light motor), seconds. On a phone only the real blows come through.
+    rumble(strong = .5, weak = .5, sec = .12) {
+      if (S().haptics === false || ov) return; try { if (I.device === 'pad') thePad()?.vibrationActuator?.playEffect?.('dual-rumble', { startDelay: 0, duration: Math.round(sec * 1000), strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) })?.catch?.(() => { }); else if (I.device === 'touch' && strong > .3) navigator.vibrate?.(Math.round(10 + 70 * strong * Math.min(1, sec * 2.5))); } catch { }
+    },
     // {move:{x,y} | world:{x,z}, look:{x,y} (-1..1 like a stick), jump, lift, pause}. world = a direction in level space, turned into stick input for you.
     override(o) { ov = o; },
     take(n) { if (I[n].buffer > 0) { I[n].buffer = 0; return true; } return false; },
@@ -77,7 +84,7 @@ export default function create(G) {
         lx = mouse.dx * .0023 * sens + (hit('KeyE') - hit('KeyQ')) * 2.4 * dt; ly = mouse.dy * .0019 * sens * inv;
         if (g) { lx += g.lx * 3.3 * sens * dt; ly += g.ly * 2.1 * sens * inv * dt; }
         lx += t.look.x * .0062 * sens; ly += t.look.y * .0045 * sens * inv; t.look.x = t.look.y = 0;
-        B = { jump: any(KEYS.jump) || g?.jump || t.jump, lift: any(KEYS.lift) || mouse.l || mouse.tl || mouse.r || mouse.tr || g?.lift || t.lift, pause: any(KEYS.pause) || g?.pause || t.pause || lost };
+        B = { jump: any(KEYS.jump) || g?.jump || t.jump || !!t.tapped.jump, lift: any(KEYS.lift) || mouse.l || mouse.tl || mouse.r || mouse.tr || g?.lift || t.lift || !!t.tapped.lift, pause: any(KEYS.pause) || g?.pause || t.pause || !!t.tapped.pause || lost };
       }
       const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
       I.move.x = mx; I.move.y = my; I.look.x = lx; I.look.y = ly; mouse.dx = mouse.dy = 0; lost = false;
@@ -87,7 +94,7 @@ export default function create(G) {
         if (!frozen) o.buffer = Math.max(0, o.buffer - dt); if (o.pressed) o.buffer = TUNE.buffer;
       }
       I.any = anyKey || BTN.some(n => I[n].pressed); anyKey = false;                 // any press at all: skips fly-bys
-      tapped.clear(); mouse.tl = mouse.tr = false;
+      tapped.clear(); mouse.tl = mouse.tr = false; I.touch.tapped = {};
     },
     endFrame() { for (const n of BTN) I[n].pressed = I[n].released = false; },
   };

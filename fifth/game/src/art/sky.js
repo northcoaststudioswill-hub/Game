@@ -1,8 +1,8 @@
 // The sky: air that is dark above and bright below, the sun in it, clouds with a lit side and a dark belly. (Vera)
 import * as THREE from 'three';
-import { U, PARS } from './light.js';
-export function createSky(STEPS = 6) {
-  const u = { ...U, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uPaint: { value: 1 } };
+import { U, PARS, STORMSKY } from './light.js';
+export function createSky() {
+  const u = { ...U, uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uPaint: { value: 1 }, uSteps: { value: 9 } };
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
     vertexShader: /* glsl */`
@@ -15,8 +15,10 @@ void main() {
     fragmentShader: /* glsl */`
 varying vec3 d;
 ${PARS}
+${STORMSKY}
 uniform vec3 uZenith, uHorizon;
 uniform float uPaint;
+uniform int uSteps;
 float star(vec3 n) {
   vec3 q = n * 210.;
   vec3 i = floor(q), f = fract(q) - .5;
@@ -34,53 +36,45 @@ void main() {
   c = mix(c, mix(RIM * 1.1, vec3(.0006, .0010, .0026), pow(smoothstep(-.01, .24, n.y), .55)), uBlack);
   c += vec3(star(n)) * max(uBlack * 2.6, uNight * .55 * smoothstep(.02, .3, n.y));
   c += hot * smoothstep(.99955, .99985, dot(n, uSun)) * 14. + hot * uBlack * pow(s, 900.) * 1.2;
-  if (uStorm.x < 9e5 && n.y < .4) { // rain hangs from the storm in slanting curtains
-    float az = atan(n.x, -n.z), cur = smoothstep(.44, .66, texture2D(uNoise, vec2(az * .9 + n.y * .35, .31)).r * .7 + texture2D(uNoise, vec2(az * 4.7 + n.y * 1.6 + uTime * .002, n.y * .5)).g * .3) * smoothstep(.34, .0, n.y);
-    c = mix(c, uAirC * .9 + vec3(.010, .014, .016) + vec3(.4, .45, .6) * uStorm.w * .5, cur * .82);
-  }
   // clouds live on a sheet at one height, so their shadows lie where they should
   // They have a body: we climb through it in a few steps, the dark flat floor first, the lit heads last
   float dy = uCloudY - cameraPosition.y, ny = abs(n.y) < 1e-4 ? 1e-4 : n.y, t = dy / ny;
-  if (uPaint > .5 && uDeck.y < .99 && t > 0. && t < 90000.) {
+  if (uPaint > .5 && uDeck.y < .99 && uStorm.y < .98 && t > 0. && t < 90000.) {
     vec2 to = normalize(uSun.xz);
     float full = 0., tall = min(760., min(t * .10, abs(ny) * 1900.)) * sign(ny);
     vec3 q = vec3(0.), belly = (mix(uSkyLow, uSkyUp, .55) * .30 + hot * .05), head = hot * 1.15 + uSkyUp * .32;
     if (dy < 0.) belly = hot * .8 + uSkyUp * .3;
-    float was = 0., was2 = -1., hh = -1., most = 0.;
-    vec2 at = cameraPosition.xz + n.xz * t;
-    for (int i = 0; i < ${STEPS}; i++) { // the first place where the ray enters, found between two steps
-      float h = float(i) / float(${STEPS});
-      vec2 p = cameraPosition.xz + n.xz * (dy + tall * h) / ny;
-      float k = cloudAt(p) - h * .92;
-      most = max(most, k);
-      if (i > 1 && was >= was2 && was >= k) { float e = was2 - 2. * was + k; if (e < -1e-5) most = max(most, was - .125 * (was2 - k) * (was2 - k) / e); }      // the true top lies between the steps
-      if (hh < 0. && k > 0.) { float f = i == 0 ? 0. : was / (was - k); hh = max(0., h - (1. - f) / float(${STEPS})); at = cameraPosition.xz + n.xz * (dy + tall * hh) / ny; }
-      was2 = was;
-      was = k;
+    // no first hit, no steps to be seen: all looks along the ray are melted into one height and one thickness
+    float sum = 0., hh = 0., most;
+    for (int i = 0; i < 12; i++) {
+      if (i >= uSteps) break;
+      float h = float(i) / float(uSteps), w = exp(11. * (cloudAt(cameraPosition.xz + n.xz * (dy + tall * h) / ny) - h * .92));
+      sum += w;
+      hh += w * h;
     }
-    if (hh >= 0.) {
+    hh /= sum;
+    most = log(sum) / 11. - .10;
+    if (most > -.07) {
+      vec2 at = cameraPosition.xz + n.xz * (dy + tall * .30) / ny;      // a quiet place to ask for the light, it must not jump between the looks
       vec4 fine = texture2D(uNoise, at / 610.);
       float side = clamp(.5 + (cloudAt(at) - cloudAt(at + to * 260.)) * 1.6, 0., 1.);
-      full = smoothstep(.0, .22, most + (fine.r - .5) * .10);
-      q = mix(belly, head, clamp(hh * 1.15 + side * .75 - .34 + (fine.g - .5) * .35 + (1. - full) * .35, 0., 1.));
-      float st = smoothstep(-300., 500., at.y - uStorm.x) * (1. - smoothstep(4200., 6000., at.y - uStorm.x));      // the thunderstorm: slate above, a green bruise at its edge
-      if (st > .001) {
-        float roll = texture2D(uNoise, at / 2100. + uTime * .002).r, tear = texture2D(uNoise, at / vec2(900., 330.)).g;
-        vec3 slate = mix(vec3(.030, .038, .050), vec3(.120, .138, .148), roll * .7 + tear * .4) * (uSkyLow + .35);
-        slate = mix(slate, uSkyLow * vec3(.30, .38, .26), smoothstep(700., 0., abs(at.y - uStorm.x)) * .55);
-        q = mix(q, slate + vec3(.55, .62, .85) * uStorm.w * smoothstep(.35, .75, roll), st);
-      }
+      full = smoothstep(.0, .26, most + (fine.r - .5) * .12 * smoothstep(30000., 6000., t));
+      q = mix(belly, head, smoothstep(-.42, 1.08, hh * 1.15 + side * .75 - .34 + (fine.g - .5) * .45 + (1. - full) * .35));
     }
     if (full > .004) {
       q += hot * pow(s, 10.) * (1. - full) * 1.3;
       c = mix(c, mix(q, uHorizon, smoothstep(9000., 46000., t) * .8), full * (1. - smoothstep(30000., 80000., t)) * (1. - uDeck.y) * (1. - uBlack));
     }
   }
+  if (uStorm.y > .005 && uBlack < .5) { // the thunderstorm: a black lid over the whole sky, one strip of fire where it ends, a wall of rain on the other side
+    vec3 st = stormSky(n);
+    c = mix(c, st, smoothstep(0., .9, uStorm.y));
+  }
   if (uDeck.y > .01) {
     if (cameraPosition.y > uDeck.x) { if (n.y < 0.) c = mix(c, deckSea(n), uDeck.y); }
     else { // from below: the ceiling closes, bright where the sun stands behind it
       float t2 = (uDeck.x - cameraPosition.y) / max(n.y, .002), roll = texture2D(uNoise, (cameraPosition.xz + n.xz * t2 + uCloud.xy) / 2600.).r;
-      c = mix(c, mix(whiteout() * (.55 + .5 * roll) + hot * pow(s, 9.) * .35, mix(uHorizon, whiteout(), .75) * .85, smoothstep(6000., 40000., t2)), uDeck.y * smoothstep(-.02, .05, n.y));
+      c = mix(c, mix(whiteout() * (.55 + .5 * roll) + hot * pow(s, 9.) * .35, mix(uHorizon, whiteout(), .75) * .85, smoothstep(6000., 40000., t2)), uDeck.y * smoothstep(-.05, .0, n.y));
     }
     c = mix(c, whiteout() * (1. + .15 * pow(s, 4.)), uDeck.z);
   }

@@ -1,15 +1,17 @@
 // Every breakable thing in the shop. (Knox)
 // w: speed (m/s) needed to break it. r: radius, or box: [half width, half depth]. h: height. value in pounds. colour: what is INSIDE. slots: where goods can stand on it.
-const C = { tomato: 0xe8452c, mustard: 0xf0b01e, emerald: 0x149a5a, pink: 0xf2468c, cobalt: 0x2450d8, violet: 0x7a3fd0, orange: 0xf57c1f, mint: 0x5fd0a0 };
+const C = { tomato: 0x0fb0b4 /* was tomato red: beside a bull that reads as blood, and red is the danger colour (Knox, 03:57). Turquoise now */, mustard: 0xf0b01e, emerald: 0x149a5a, pink: 0xf2468c, cobalt: 0x2450d8, violet: 0x7a3fd0, orange: 0xf57c1f, mint: 0x5fd0a0 };
 const row = (y, n, w, d = 0, z = 0) => Array.from({ length: n }, (_, i) => [n > 1 ? (i / (n - 1) - .5) * w : 0, y, z + (i % 2 ? d : -d)]);
 export const STOCK = {
   // light: any speed
   cup: { w: 0, r: .2, h: .26, value: 4, colour: C.tomato, name: 'Teacup', n: 5 }, plates: { w: 0, r: .26, h: .34, value: 18, colour: C.mustard, name: 'Stack of plates', n: 9 }, plate: { w: 0, r: .3, h: .56, value: 9, colour: C.emerald, name: 'Display plate', n: 6 },
   bowl: { w: 0, r: .3, h: .26, value: 11, colour: C.pink, name: 'Fruit bowl', n: 6 }, teapot: { w: 0, r: .34, h: .46, value: 32, colour: C.orange, name: 'Teapot', n: 8 }, jug: { w: 0, r: .24, h: .5, value: 21, colour: C.mint, name: 'Milk jug', n: 6 },
   vase: { w: 0, r: .28, h: .8, value: 45, colour: C.pink, name: 'Vase', n: 9 }, vase_big: { w: 0, r: .5, h: 1.5, value: 140, colour: C.tomato, name: 'Grand vase', n: 16 }, figurine: { w: 0, r: .2, h: .55, value: 60, colour: C.violet, name: 'Shepherdess', n: 6 },
-  jar: { w: 0, r: .22, h: .5, value: 24, colour: C.emerald, name: 'Ginger jar', n: 6 }, doll: { w: 0, r: .24, h: .72, value: 38, colour: C.pink, name: 'Porcelain doll', n: 7 }, block: { w: 0, box: [.24, .24], h: .48, value: 6, colour: C.mustard, name: 'Alphabet block', n: 5 },
-  tin: { w: 0, r: .2, h: .56, value: 14, colour: C.tomato, name: 'Tin soldier', n: 5 }, gnome: { w: 0, r: .28, h: .85, value: 19, colour: C.orange, name: 'Garden gnome', n: 8 }, pot: { w: 0, r: .38, h: .6, value: 12, colour: C.emerald, name: 'Terracotta pot', n: 8 },
+  jar: { w: 0, r: .22, h: .5, value: 24, colour: C.emerald, name: 'Ginger jar', n: 6 }, doll: { w: 0, r: .24, h: .72, value: 38, colour: C.pink, name: 'Porcelain doll', n: 7 }, block: { w: 0, box: [.24, .24], h: .48, value: 6, colour: C.mustard, name: 'Alphabet block', n: 5, skit: 1 },
+  tin: { w: 0, r: .2, h: .56, value: 14, colour: C.tomato, name: 'Tin soldier', n: 5, skit: 1 }, gnome: { w: 0, r: .28, h: .85, value: 19, colour: C.orange, name: 'Garden gnome', n: 8, skit: 1 }, pot: { w: 0, r: .38, h: .6, value: 12, colour: C.emerald, name: 'Terracotta pot', n: 8 },
   pane: { w: 0, box: [.62, .06], h: 1.7, value: 26, colour: C.mint, name: 'Pane of glass', n: 12 }, lamp: { w: 0, r: .3, h: .8, value: 55, colour: C.mustard, name: 'Table lamp', n: 8 }, clock_small: { w: 0, box: [.26, .16], h: .46, value: 48, colour: C.orange, name: 'Mantel clock', n: 7 },
+  // the Imperial dinner service of the gallery: plates on edge, one behind the other. A touch, and the wave runs round the whole floor (fast = its first push)
+  service: { w: 0, box: [.42, .09], h: .9, value: 95, colour: C.violet, name: 'Imperial plate', n: 6, topple: 1, fast: 4.6, model: 'plate', ms: 1.6 },
   // medium: 11 m/s
   dresser: { w: 11, box: [.95, .34], h: 2.05, value: 320, colour: C.tomato, name: 'Oak dresser', n: 18, slots: [...row(.98, 4, 1.45, .04, .04), ...row(1.42, 4, 1.45, .03), ...row(2.05, 3, 1.3)] }, cabinet: { w: 11, box: [.8, .4], h: 1.95, value: 410, colour: C.pink, name: 'Glass cabinet', n: 20, slots: [...row(.62, 3, 1.05), ...row(1.2, 3, 1.05), ...row(1.95, 3, 1.1)] },
   etagere: { w: 11, box: [.85, .28], h: 2.3, value: 260, colour: C.mustard, name: 'Display stand', n: 14, topple: 1, slots: [...row(.5, 4, 1.35), ...row(1.05, 4, 1.35), ...row(1.6, 4, 1.35), ...row(2.3, 3, 1.2)] }, urn: { w: 11, r: .62, h: 1.35, value: 280, colour: C.emerald, name: 'Funeral urn', n: 18 },

@@ -1,5 +1,5 @@
 // node tools/bot.mjs <level> [fromStep] [shotsPrefix]    Finishes a level through real inputs (G.input.override) using tools/routes/<level>.mjs.
-// Route steps: ['go',x,z,{r,air,y}] run there, jumping gaps and walls  ['ring',x,y,z] get to that target and ring it  ['slam',x,z]  ['wait',sec]  ['until',fnString]  ['swim',x,y,z]
+// Route steps: ['go',x,z,{r,air,y}] run there, jumping gaps and walls  ['ring',x,y,z] get to that target and ring it  ['slam',x,z]  ['slide',x,z]  ['wait',sec]  ['until',fnString]  ['swim',x,y,z]
 import { openGame } from './lib.mjs';
 const [level = 'mesas', from = '0', prefix] = process.argv.slice(2); const RM = await import(`./routes/${level}.mjs`), route = RM.default, start = +from;
 const g = await openGame({ level: level.split('-')[0], q: 'low' }); if (g.logs.length) console.log(g.logs.slice(0, 5));
@@ -37,6 +37,7 @@ await g.eval(CL => {
       } else if (op === 'slam') {
         move(d > .5 ? Math.min(1, d / 2) : 0); if (P.grounded && d < 1.2 && !S.slam) { r.jump = true; S.jumped = 1; } else if (!P.grounded && S.jumped) { r.jump = P.vel.y > 2; if (P.vel.y < 2 && d < 1.2) { r.slam = true; S.slam = 1; } } S.done = S.slam && P.stateTime > .05 && P.state !== 'slam' && S.t > .6;
       } else if (op === 'swim') { move(d > .5 ? 1 : 0); r.jump = P.pos.y < a[1] - .6 && Math.floor(S.t * 5) % 2 === 0; r.slam = P.pos.y > a[1] + 2; S.done = d < 2 && Math.abs(P.pos.y - a[1]) < 2.2; }
+      else if (op === 'slide') { move(1); r.slam = P.grounded; if (P.state === 'slide') S.sl = 1; if (rd < (o.r || 2) && S.sl) { r.jump = true; S.done = !P.grounded; } }   // hold the bell button down a slope, jump at the foot
       else if (op === 'fight') { // walk at the nearest foe near (x,z), jump, throw whenever something is in the lock
         let f = null, bd = 1e9; for (const t of G.targets.list) if (t.active && t.kind === 'enemy' && Math.hypot(t.pos.x - tx, t.pos.z - tz) < 20) { const q = t.pos.distanceTo(P.pos); if (q < bd) { bd = q; f = t; } }
         if (f) { const fx = f.pos.x - P.pos.x, fz = f.pos.z - P.pos.z, l = Math.hypot(fx, fz) || 1, back = bd < 3 && P.grounded ? -1 : 1; r.move = toStick(fx / l * back, fz / l * back); r.throw = P.aimTarget?.kind === 'enemy' && Math.floor(S.t * 60) % 14 === 0; r.jump = P.grounded && bd < 7 && Math.floor(S.t * 4) % 3 === 0; } else move(d > 2 ? 1 : 0); S.enc ??= B.enc; S.done = B.enc > S.enc;
@@ -44,7 +45,7 @@ await g.eval(CL => {
       else if (op === 'wait') S.done = S.t >= a[0]; else if (op === 'until') { S.done = !!(new Function('G', 'B', 'return ' + a[0])(G, B)); if (a.length > 2) move(1); }
       if (o.done) S.done = !!(new Function('G', 'B', 'return ' + o.done)(G, B)); return r;
     };
-    let why = 'timeout'; const n = timeout * 60; const q = P.pos.clone(); for (let i = 0; i < n; i++) { q.copy(P.pos); G.test.run(1 / 60, CL ? () => clumsy(input()) : input); if (CL && P.state !== 'zip' && P.prevState !== 'zip' && P.pos.distanceTo(q) > 4 && B.deaths.length === died) { why = 'fell'; H.ev = []; G.test.run(.7); break; } if (S.done) { why = 'ok'; break; } if (B.deaths.length > died) { why = 'died'; G.test.run(1.6); break; } } off();
+    let why = 'timeout'; const n = timeout * 60; const q = P.pos.clone(); for (let i = 0; i < n; i++) { q.copy(P.pos); G.test.run(1 / 60, CL ? () => clumsy(input()) : input); if (CL && P.state !== 'cine' && P.state !== 'zip' && P.prevState !== 'zip' && P.pos.distanceTo(q) > 4 && B.deaths.length === died) { why = 'fell'; H.ev = []; G.test.run(.7); break; } if (S.done) { why = 'ok'; break; } if (B.deaths.length > died) { why = 'died'; G.test.run(1.6); break; } } off();
     return { why, t: +S.t.toFixed(1), p: P.pos.toArray().map(v => +v.toFixed(1)), st: P.state, hp: P.health, aim: P.aimTarget ? P.aimTarget.pos.toArray().map(v => +v.toFixed(0)).join(',') : null };
   };
 }, CL);

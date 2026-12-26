@@ -26,7 +26,9 @@ export default function create(G) {
   // colours of the haze when the camera is inside the ocean above, or back out of it
   function seaLight(inside) { if (inside) { U.skHor.value.set(M.sea); U.skHorSun.value.set(M.sea).lerp(new THREE.Color(M.bright), .35); U.skUp.value.set(M.sea); U.skDown.value.set(M.deep); U.skFog.value.set(.011, 5, -9999, .93); } else { U.skHor.value.set(M.hor); U.skHorSun.value.set(M.horSun); U.skUp.value.set(M.up); U.skDown.value.set(M.down); U.skFog.value.set(...M.fog); } }
   function setupShadow() { U.skQ.value = { low: 0, medium: 1, high: 2 }[Q()]; const s = { low: 1024, medium: 1536, high: 2048 }[Q()], e = Q() === 'low' ? 26 : 36, c = sun.shadow.camera; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 190; c.updateProjectionMatrix(); sun.shadow.radius = 2.2; }
-  function ratio() { return Math.min(devicePixelRatio || 1, { low: 1, medium: 1.35, high: 2 }[Q()]) * scale; }
+  // How sharp: one budget of pixels per tier instead of a fixed ratio, because fragments are the cost. A phone gets the points its screen deserves,
+  // a wall of a monitor does not get eight million. Never under one pixel a point before the scaler asks for it. (Bo)
+  function ratio() { const q = Q(), cap = { low: 1.5, medium: 2, high: 2 }[q], budget = { low: .8e6, medium: 1.45e6, high: 4.2e6 }[q]; return Math.min(devicePixelRatio || 1, cap, Math.max(1, Math.sqrt(budget / Math.max(1, W * H)))) * scale; }
   function applyLight(M, full) {
     const c = (u, h) => u.value.set(h);
     U.skSun.value.set(...M.sun).normalize(); c(U.skSunCol, M.sunCol); c(U.skHor, M.hor); c(U.skHorSun, M.horSun); c(U.skUp, M.up); c(U.skDown, M.down); U.skFog.value.set(...M.fog);
@@ -98,17 +100,17 @@ export default function create(G) {
   // shorter, pixels are not the problem (a 30 Hz screen, a slow CPU), so go back to full sharpness and leave it alone for a while.
   // If the floor is reached and it is still slow for 4 s, the quality tier itself steps down once per tier and stays there.
   const TIER = { high: 'medium', medium: 'low' }; let floorT = 0;
-  function stepTier() { const set = G.save.data.settings, to = TIER[Q()]; floorT = 0; if (!to || set.quality || G.params.get('q')) return false; set.qualityAuto = to; G.save.write(); art.setQuality(to); A.ema = 1 / 60; A.slow = 0; A.settle = 2; A.before = 0; A.useless = 0; A.hold = 0; G.events.emit('quality:auto', { quality: to }); return true; }
-  const A = { ema: 1 / 60, slow: 0, fast: 0, before: 0, settle: 0, useless: 0, hold: 0 };
+  function stepTier() { const set = G.save.data.settings, to = TIER[Q()]; floorT = 0; if (!to || set.quality || G.params.get('q')) return false; set.qualityAuto = to; G.save.write(); art.setQuality(to); A.ema = 1 / 60; A.slow = 0; A.settle = 2; A.before = 0; A.useless = 0; A.hold = 0; A.roof = 1; A.tried = 0; G.events.emit('quality:auto', { quality: to }); return true; }
+  const A = { ema: 1 / 60, slow: 0, fast: 0, before: 0, settle: 0, useless: 0, hold: 0, roof: 1, tried: 0, since: 9 };   // roof: a sharpness this machine has already failed at is not tried again
   function adapt(dt) {
     if (dt > .2 || (typeof document !== 'undefined' && document.hidden && !G.TEST)) return; A.ema += (dt - A.ema) * .08;
     const locked = Math.abs(A.ema - 1 / 30) < .0012;   // steady 30 Hz is a screen or battery setting, not a weak machine
     if (A.ema > 1 / 45 && !locked && (scale <= .56 || A.hold > 0)) { if ((floorT += dt) > 4 && stepTier()) return; } else floorT = Math.max(0, floorT - dt);
-    if (A.hold > 0) { A.hold -= dt; return; }
+    A.since += dt; if (A.hold > 0) { A.hold -= dt; return; }
     if (A.settle > 0) { if ((A.settle -= dt) > 0) return; if (A.before) { if (A.ema > A.before * .93) A.useless++; else A.useless = 0; A.before = 0; if (A.useless >= 2) { A.useless = 0; A.hold = 40; scale = 1; art.resize(W, H); return; } } }
     if (A.ema > 1 / 50) { A.slow += dt; A.fast = 0; } else { A.slow = Math.max(0, A.slow - dt); if (A.ema < 1 / 57) A.fast += dt; else A.fast = 0; }
-    if (A.slow > 1 && scale > .56) { A.before = A.ema; scale = Math.max(.55, scale * (A.ema > 1 / 32 ? .72 : .85)); A.slow = 0; A.settle = 1; art.resize(W, H); }
-    else if (A.fast > 20 && scale < 1) { scale = Math.min(1, scale * 1.12); A.fast = 0; A.settle = 1; art.resize(W, H); }
+    if (A.slow > 1 && scale > .56) { if (A.tried && A.since < 25) A.roof = A.tried; A.tried = 0; A.before = A.ema; scale = Math.max(.55, scale * (A.ema > 1 / 32 ? .72 : .85)); A.slow = 0; A.settle = 1; art.resize(W, H); }
+    else if (A.fast > 20 && scale < A.roof - .01) { A.tried = scale; A.since = 0; scale = Math.min(A.roof, scale * 1.12); A.fast = 0; A.settle = 1; art.resize(W, H); }
   }
   // ---- shader compiling, never in one block
   let warm, lastReal = 0, warming = false; const tick = () => new Promise(res => { const c = new MessageChannel(); c.port1.onmessage = () => res(); c.port2.postMessage(0); }), parallel = r.extensions.has('KHR_parallel_shader_compile');

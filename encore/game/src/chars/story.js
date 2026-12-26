@@ -70,6 +70,6 @@ export function makeStory(G) {
   function finish() { const k = L.kind; say('end', { of: k }); end(); const r = resolve; resolve = null; r?.(); }
   return { get on() { return !!L; }, get t() { return L?.t; }, _seek(t) { if (L) L.t = t; },
     farm() { if (L) end(); return new Promise(r => { resolve = r; begin('farm'); }); },
-    home() { if (L) return Promise.resolve(); return new Promise(r => { resolve = r; G.game.setState('cutscene'); begin('home'); }).then(() => G.game.finish()); },
+    home() { if (L) return Promise.resolve(); return new Promise(r => { resolve = r; G.game.setState('cutscene'); begin('home'); }).then(() => G.stock.home?.play?.()).then(() => G.game.finish()); },
     stop() { if (L) { const r = resolve; resolve = null; end(); r?.(); } } };
 }

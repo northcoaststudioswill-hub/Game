@@ -15,7 +15,7 @@ export function installDragon(G, F) {
   G.spawners.dragon = () => makeDragonFoe(G, F);
 }
 function makeDragonFoe(G, F) {
-  const root = new THREE.Group(), rig = G.chars.dragon?.({ centre: V(0, 0, 0) }), offs = [], on = (e, f) => offs.push(G.events.on(e, f)); if (!rig) return null; root.add(rig.object);
+  const root = new THREE.Group(); root.name = 'dragon'; const rig = G.chars.dragon?.({ centre: V(0, 0, 0) }), offs = [], on = (e, f) => offs.push(G.events.on(e, f)); if (!rig) return null; root.add(rig.object);
   const head = V(), dir = V(0, 0, 1), to = V(), a = V(), b = V(), aim = V(), from = V(), heard = V(), way = []; { let top = rig.head.position; head.copy(top); }
   let state = 'sleep', t = 0, tell = TELL, floor = 4, quiet = 0, noise = 0, grace = 0, chew = CHEW, loudT = 0, hits = 0, cine = 0, dying = 0, bodyN = rig.count, wait = 7, hitDone = false, seen = 0, blastT = 0;
   const say = (step, o = {}) => G.events.emit('dragon', { step, pos: head.clone(), floor, ...o }), go = s => { state = s; t = 0; }, awake = () => !['sleep', 'wake', 'dead', 'dying'].includes(state), yf = f => f * H;
@@ -80,7 +80,7 @@ function makeDragonFoe(G, F) {
   for (const d of TRAPS) D.traps.push(d.kind === 'train' ? makeTrain(d) : makeLamp(d)); DECOYS.forEach((d, i) => D.decoys.push(makeDecoy(d, i)));
   const tap = () => { if (G.game.phase !== 'down') return; const P = G.player.pos; for (const T of D.traps) if (Math.hypot(P.x - T.w.pos.x, P.z - T.w.pos.z) < 3.7 && Math.abs(P.y - T.w.pos.y) < 2) { if (T.pull()) { G.events.emit('winch', { kind: T.kind, pos: T.w.pos.clone() }); G.hitstop(.03); } } for (const T of D.decoys) if (Math.hypot(P.x - T.pos.x, P.z - T.pos.z) < 3 && Math.abs(P.y - T.pos.y) < 2) T.kick(); }; on('player:kick', tap);
   function beaten(kind) {
-    hits++; unmark(); G.events.emit('foe:hit', { type: 'dragon', pos: head.clone(), part: kind }); G.fx.shards?.(head.clone(), { colour: 0xf3efe2, n: 40, speed: 11 }); G.art.paint?.(head.clone().setY(yf(floor) + .1), 4, '#e8321f'); say('hit', { by: kind }); if (kind === 'grand') { go('dying'); dying = 0; } else go('stun');
+    hits++; unmark(); G.events.emit('foe:hit', { type: 'dragon', pos: head.clone(), part: kind }); G.fx.shards?.(head.clone(), { colour: 0xf3efe2, n: 40, speed: 11 }); G.art.paint?.(head.clone().setY(yf(floor) + .1), 4, '#f2b632'); say('hit', { by: kind }); if (kind === 'grand') { go('dying'); dying = 0; } else go('stun');
   }
 
   // ---- state machine ---------------------------------------------------------------------------------------------------

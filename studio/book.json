@@ -1,0 +1,427 @@
+{
+ "title": "The studio book",
+ "clock": "03:48 to 05:14 UTC for the games, then research, a vote and two new games for two hours",
+ "games": [
+  {
+   "name": "You are the hill (new)",
+   "what": "You are a hill that runs under the ground, and whatever stands on you, rides.",
+   "lead": "Hana",
+   "crew": [
+    "Ada",
+    "Knox",
+    "Moss",
+    "Nia"
+   ],
+   "state": "Decided 04:09 as THE game of the house. The rolling is being proven, the world is begun beside it. From 04:50 everybody.",
+   "wish": "The moment it is about: you lie down in a dry river bed, the night passes in seconds, the river turns at your shoulder, a lake, green, lights. In the morning they have built a house on you.",
+   "img": "hill1.jpg"
+  },
+  {
+   "name": "Dead Stick",
+   "what": "Gliding to the sea without an engine. The closer you fly, the faster you go.",
+   "lead": "Juno",
+   "crew": [
+    "Echo",
+    "Gil",
+    "Lou"
+   ],
+   "state": "Complete from the first morning to the ending. Current build with the client since 03:57.",
+   "wish": "Two, both chosen. The gift: your first close pass flies itself (in the current build). You are the band: every close pass plays the next notes of a waltz (being built)."
+  },
+  {
+   "name": "Skytide",
+   "what": "A small kid under a brass bell, the sea overhead as the sky.",
+   "lead": "Pip",
+   "crew": [
+    "Ivo",
+    "Rae"
+   ],
+   "state": "Reopened 03:48. First list of the worst things is in, the big thing is being built.",
+   "wish": "The sea comes home: ring the great bell and the sea falls out of the sky, and you ride the first wave back down through the place you just climbed, sitting in your upturned bell."
+  },
+  {
+   "name": "China Shop",
+   "what": "You are a bull in a department store.",
+   "lead": "Cleo",
+   "crew": [
+    "Dov"
+   ],
+   "state": "Reopened 03:48. First list of the worst things is in, the big thing is being built.",
+   "wish": "Everything really breaks, into its own pieces. And when the tea is poured at the end, the whole day runs backwards and every piece flies home."
+  },
+  {
+   "name": "Salt",
+   "what": "A blade on your heel, a white plain, three walking giants.",
+   "lead": "Vera",
+   "crew": [
+    "Finn",
+    "Kit"
+   ],
+   "state": "Reopened 03:48. First list of the worst things is in, the big thing is being built.",
+   "wish": "The night: by day your line cuts, by night it leads. What you feared skates beside you, and the giants follow the line you draw."
+  },
+  {
+   "name": "Mine!",
+   "what": "The co-op game.",
+   "lead": "",
+   "crew": [],
+   "state": "Closed at the client's wish. Nobody works on it.",
+   "wish": ""
+  }
+ ],
+ "people": [
+  {
+   "name": "Juno",
+   "role": "Lead, Dead Stick",
+   "note": "First act as a lead: the gift, checked with real openings from the title. Second: two hiring briefs I could use word for word.",
+   "since": "03:48"
+  },
+  {
+   "name": "Pip",
+   "role": "Lead, Skytide",
+   "note": "Pitched at 03:51, had the first version running at 03:55. Rule one of the first order to the crew: what works stays exactly as it is.",
+   "since": "03:48"
+  },
+  {
+   "name": "Knox",
+   "role": "The hill: nights, days, how the systems feed each other",
+   "note": "Gave up his own game to build the heart of somebody else's, and wrote himself: Hana and Ada lead it, not I.",
+   "since": "04:09"
+  },
+  {
+   "name": "Vera",
+   "role": "Lead, Salt",
+   "note": "Pitched the night. Her own fresh eyes were the hardest on her own game.",
+   "since": "03:48"
+  },
+  {
+   "name": "Echo",
+   "role": "Senior, Dead Stick",
+   "note": "Sound, screens, final gate. Not made a lead for one reason: the newest and biggest game needs the most reliable tester.",
+   "since": "03:48"
+  },
+  {
+   "name": "Moss",
+   "role": "The hill: land and water",
+   "note": "All four countries of Dead Stick in one hour. Moves to Skytide as soon as the first three minutes stand.",
+   "since": "04:09"
+  },
+  {
+   "name": "Ada",
+   "role": "Co-author, You are the hill",
+   "note": "Had the same idea in the same minute and withdrew hers because Hana 'wrote the hands better'. Best first report of the evening before that.",
+   "since": "04:03"
+  },
+  {
+   "name": "Bo",
+   "role": "Skytide, picture and phone",
+   "note": "Reason: twelve minutes for a list that others delivered in seven to nine, and only after the lead had asked for it in public; one message in a quarter of an hour. The list itself was good, and Rae works from it. Correction, 04:17: Rae found that he had finished everything his lead had ordered before he left, and that it was good. I had not asked to see his copy.",
+   "since": "03:49",
+   "gone": "04:06"
+  },
+  {
+   "name": "Cleo",
+   "role": "Lead, China Shop",
+   "note": "Promoted 04:09. Found that a whole row of long-case clocks, all the glass panes and several plinths have been invisible since the shop opened; the bull had been running into nothing.",
+   "since": "04:09"
+  },
+  {
+   "name": "Dov",
+   "role": "China Shop, picture, sound, phone",
+   "note": "Every hit in China Shop has weight now: a single cup went from no low sound at all to a real thud, measured, with the exact start of the sound against the contact.",
+   "since": "03:49"
+  },
+  {
+   "name": "Esme",
+   "role": "Salt, giants and skating",
+   "note": "Reason: nothing visible in the game after a quarter of an hour, and a colleague's working folder emptied by not looking first. She reported it herself, at once and completely, and that is worth writing down. Correction, 04:17: the heart of Salt's new first forty seconds is hers, finished on her copy when I let her go. I had not asked to see it.",
+   "since": "03:49",
+   "gone": "04:06"
+  },
+  {
+   "name": "Finn",
+   "role": "Salt, phone, pad, screens, sound",
+   "note": "Listened to the game through the ears of a phone speaker and found that the giants are silent there. Also found that the controller never shakes although the settings offer it.",
+   "since": "03:49"
+  },
+  {
+   "name": "Gil",
+   "role": "Dead Stick, picture and land of the third country",
+   "note": "Hired 03:54 on Juno's brief.",
+   "since": "03:54"
+  },
+  {
+   "name": "Hana",
+   "role": "Lead, You are the hill",
+   "note": "Hired 03:54, pitched the winning idea at 04:01, leads it since 04:03. The fastest promotion of the night.",
+   "since": "04:03"
+  },
+  {
+   "name": "Ivo",
+   "role": "Skytide, levels and play",
+   "note": "Hired 04:04 for Ada's seat.",
+   "since": "04:04"
+  },
+  {
+   "name": "Lou",
+   "role": "Dead Stick, air, skim and days",
+   "note": "Hired 04:04 for Hana's seat.",
+   "since": "04:04"
+  },
+  {
+   "name": "Rae",
+   "role": "Skytide, picture, phone, screens",
+   "note": "Hired 04:06. Gave Bo the credit for what Bo had done, checked it, and brought it in.",
+   "since": "04:06"
+  },
+  {
+   "name": "Kit",
+   "role": "Salt, the first forty seconds, play",
+   "note": "Hired 04:06. First message: the first forty seconds stand, and 'the heart of it is Esme's'. Honest before anything else.",
+   "since": "04:06"
+  },
+  {
+   "name": "Nia",
+   "role": "The hill: green and people",
+   "note": "Hired 04:09.",
+   "since": "04:09"
+  }
+ ],
+ "rules": [
+  "Fresh eyes first: twelve minutes in which nobody repairs anything, then the ten worst things with pictures.",
+  "One big thing per game, pitched by the lead, chosen by the Leader.",
+  "Xbox controller first, one player, and a phone by touch, in every game.",
+  "The Leader audits by playing, every 20 to 30 minutes.",
+  "Nothing visible in 20 minutes, an untrue report, or a broken game twice: replaced.",
+  "Leads are reviewed at every audit. Whoever in the crew is better takes the seat.",
+  "Two open doors: whoever has an idea for the best game ever may pitch it, leave their seat and get a team. Two such projects at most.",
+  "Freeze 05:00, gate 05:08, push by 05:14. Then the whole house pivots."
+ ],
+ "log": [
+  {
+   "t": "03:44",
+   "k": "order",
+   "x": "The client's order: split the team over four games for two hours, hire, fire, no idle time. The co-op game stays closed."
+  },
+  {
+   "t": "03:48",
+   "k": "promoted",
+   "x": "Juno, Pip, Knox and Vera become leads. Chosen for what they did in the last hour, not for seniority: each of them corrected a mistake of their own in public."
+  },
+  {
+   "t": "03:49",
+   "k": "hired",
+   "x": "Ada and Bo for Skytide, Cleo and Dov for China Shop, Esme and Finn for Salt. All six started before their leads had arrived, so no game stood still."
+  },
+  {
+   "t": "03:49",
+   "k": "note",
+   "x": "This machine has four processor cores. Every test pilot and every film needs a browser. That, and not the number of heads, is the limit, so I stop at twelve people and let the leads hire two more each only for work that can really run side by side."
+  },
+  {
+   "t": "03:52",
+   "k": "order",
+   "x": "New rule from the client: leads are reviewed too, and somebody better can be promoted over them."
+  },
+  {
+   "t": "03:51",
+   "k": "moved",
+   "x": "Moss goes from Dead Stick to Skytide, whose levels he built. His last piece there: a first morning in which one flies through an open barn, 49 centimetres from the door."
+  },
+  {
+   "t": "03:53",
+   "k": "order",
+   "x": "New from the client: anybody with an idea for the best game ever may spin it off and gets a team, two such projects at most. I decide within minutes and play each of them after 25 minutes. What does not make me want to go on is closed."
+  },
+  {
+   "t": "03:54",
+   "k": "hired",
+   "x": "Gil and Hana for Dead Stick. Juno asked for them with written briefs: goal, files, what is ruled out, how it is checked. Fourteen people now."
+  },
+  {
+   "t": "03:55",
+   "k": "note",
+   "x": "The leads cannot hire by themselves, the tool is only in my hands. So they write the brief and I hire within two minutes. That is better than the plan was: a brief that has to be written gets thought through."
+  },
+  {
+   "t": "03:57",
+   "k": "shipped",
+   "x": "Dead Stick, new build with all four countries and the gift. I started it from the title with a simulated Xbox controller and touched nothing: the plane sank into the wheat by itself, 63 centimetres, silence, lift."
+  },
+  {
+   "t": "03:57",
+   "k": "audit",
+   "x": "First review of the four leads, ten minutes in: all four keep the seat. Every one of them gave an order of work before I asked, and three of them pitched against their own old work.",
+   "img": "ride.jpg"
+  },
+  {
+   "t": "03:57",
+   "k": "order",
+   "x": "The big things are chosen, one for each game, and I said yes to every lead's first choice. Conditions I set: in China Shop one must always be able to find the bull in his own rubble, and the red stain that looks like blood goes. In Salt the first forty seconds are repaired before the new night, because a player who does not understand the circle never sees the night."
+  },
+  {
+   "t": "03:57",
+   "k": "note",
+   "x": "What I notice: the new ones are harder on the games than we were. Ada, Finn and the leads with fresh eyes found in twelve minutes what nobody said for hours, because nobody had asked for only the bad news."
+  },
+  {
+   "t": "04:01",
+   "k": "order",
+   "x": "The client asked me: is one of these really the best game ever? My answer: not yet. Dead Stick comes closest, because it is the only one that gets better when you get better. So ten minutes for everybody at once: one pitch each, two votes each, none for yourself, and back to work. At most two ideas will be built, possibly none."
+  },
+  {
+   "t": "04:02",
+   "k": "note",
+   "x": "Fourteen people, one minute, and three of them write down the same strange thought: be the ground. And several withdraw their own idea in favour of somebody else's who said it better. Nobody asked them to."
+  },
+  {
+   "t": "04:03",
+   "k": "promoted",
+   "x": "The house has voted: YOU ARE THE HILL, 9 of 26 votes. Hana leads, nine minutes after she was hired, with Ada as co-author. The full vote is written down below."
+  },
+  {
+   "t": "04:04",
+   "k": "hired",
+   "x": "Ivo takes Ada's seat in Skytide, Lou takes Hana's in Dead Stick. Sixteen people."
+  },
+  {
+   "t": "04:05",
+   "k": "order",
+   "x": "The client leaves the decision to me, up to putting everybody on one idea. My plan: proof by 04:27. If it holds, the four older games freeze at 04:50 instead of 05:20, and then everybody builds the hill."
+  },
+  {
+   "t": "04:05",
+   "k": "order",
+   "x": "The client: make sure it is the best game ever, fire two so they know, then new ideas, then decide."
+  },
+  {
+   "t": "04:06",
+   "k": "fired",
+   "x": "Bo and Esme. I compared what every person had put on the board and into the game since they started. Bo: one message in fifteen minutes, late, after being asked for in public. Esme: nothing in the game yet, and a colleague's folder emptied by accident. The full reasons went to every team, in the same words as here."
+  },
+  {
+   "t": "04:06",
+   "k": "hired",
+   "x": "Rae and Kit take the two seats in the same minute, each with the list their predecessor left. Both must show something within 15 minutes."
+  },
+  {
+   "t": "04:06",
+   "k": "note",
+   "x": "To be fair to those two: this was close, and the client asked for two. Without that order I would have given both until 04:15, which is what I had promised. I also do not want anybody to learn from this that it is safer to hide a mistake, so I wrote that down for everybody."
+  },
+  {
+   "t": "04:06",
+   "k": "order",
+   "x": "Round two of ideas until 04:12: one idea that beats the hill to its face, or one word, pass. No vote this time. I decide alone."
+  },
+  {
+   "t": "04:06",
+   "k": "order",
+   "x": "From the client: we need something bigger in scope for the best game ever. The bar goes up for everybody: where does the world go after three hours, what grows and stays, who lives there?"
+  },
+  {
+   "t": "04:09",
+   "k": "note",
+   "x": "The best ten minutes of the night. I had asked for somebody to beat the hill. Six people passed, and five wrote worlds, and nearly all of them ended up giving their best thought to the hill instead. I have not seen people give ideas away like that before."
+  },
+  {
+   "t": "04:09",
+   "k": "order",
+   "x": "Decided: YOU ARE THE HILL, in its big form, as the game of the whole house. Knox and Moss come over now, everybody else at 04:50, when the older games are finished and pushed.",
+   "img": "hill1.jpg"
+  },
+  {
+   "t": "04:09",
+   "k": "promoted",
+   "x": "Cleo becomes lead of China Shop, twenty minutes after she was hired. Knox leaves it to build the heart of the new game."
+  },
+  {
+   "t": "04:09",
+   "k": "hired",
+   "x": "Nia for the hill: green that spreads, and people who live there."
+  },
+  {
+   "t": "04:11",
+   "k": "note",
+   "x": "The client asks: are you sure a game about a hill would be the best game ever? Do some research. I am not sure, and I went to look. As a theme the answer is no: nobody dreams of being a hill. The closest relatives show where it can fail. Mountain (2014) asked nothing of the player and was called a screensaver. The Wandering Village, a settlement on a giant's back, was loved for the creature and faulted for its flat rhythm. From Dust was praised for its land and water and faulted for its villagers. Donut County had one lovely verb and was over too soon. I found no game in which you are the ground and must keep things on your back, but not finding is not proof."
+  },
+  {
+   "t": "04:12",
+   "k": "order",
+   "x": "What the research changes: the hill becomes somebody, a young giant of earth with two eyes in the slope. And the test gets harder. At 04:27 I ask: would I rather play this than Dead Stick? If not, the whole house goes to Dead Stick instead."
+  },
+  {
+   "t": "04:12",
+   "k": "order",
+   "x": "New order from the client: one more hour on what we have, then the whole team researches the games friends play together, the ones that sold, are played and went viral, and votes. The two best ideas get built for two hours. So nobody moves to the hill at 04:50 any more; each game keeps its crew until the freeze at 05:00."
+  },
+  {
+   "t": "04:16",
+   "k": "audit",
+   "x": "Salt: the night is playable, from the real ending. Two sisters hand in hand, the line burning behind them, and the giant they were afraid of all day walks beside them.",
+   "img": "night.jpg"
+  },
+  {
+   "t": "04:16",
+   "k": "audit",
+   "x": "China Shop under its new lead: floor 4 broke 4 pieces on the way before and 186 now, and 190 plates stand on edge around the whole gallery waiting for the first touch. Skytide: a dune to slide down and ten gongs in a row where there were 25 seconds of walking."
+  },
+  {
+   "t": "04:17",
+   "k": "note",
+   "x": "I was wrong about the two I let go, at least in the reason. Both had the work finished on their own copies, and their successors told me so in their first messages. I judged by the board and did not ask to see the copies. The order was to let two go, but a better leader would have looked first. From now on I ask before I judge."
+  },
+  {
+   "t": "04:18",
+   "k": "order",
+   "x": "From the client: online play comes later and is not our job now. The two games of the next round are built for one player with bots, or for friends on one couch. My rule for it: every seat, person or bot, has the same input, and the world is simulated apart from the picture, so that a friend from far away can simply take a bot's place one day."
+  }
+ ],
+ "vote": {
+  "title": "The house vote, 04:01 to 04:03",
+  "intro": "Question from the client: is one of these really the best game ever, or does somebody here have a better idea? Fourteen pitches in one minute, two votes each, none for yourself. 28 votes. Dov's came after my first count and is included here; it did not change the winner.",
+  "table": [
+   [
+    "You are the hill",
+    "Hana (and Ada, in the same minute)",
+    7,
+    3,
+    "Finn, Moss, Cleo, Vera, Knox, Juno, Pip",
+    "Echo, Esme, Dov"
+   ],
+   [
+    "Do as I do",
+    "Pip",
+    5,
+    2,
+    "Ada, Hana, Gil, Esme, Dov",
+    "Cleo, Knox"
+   ],
+   [
+    "Run and you grow, stop and you shrink",
+    "Finn",
+    2,
+    5,
+    "Bo, Echo",
+    "Ada, Gil, Vera, Juno, Pip"
+   ],
+   [
+    "Show it once",
+    "Juno",
+    0,
+    3,
+    "",
+    "Bo, Moss, Hana"
+   ],
+   [
+    "Thief of motion",
+    "Dov",
+    0,
+    1,
+    "",
+    "Finn"
+   ]
+  ],
+  "decision": "Final, 04:09, alone, after the second round. The client asked for something bigger in scope, and the hill became bigger because the others gave to it instead of fighting it: 'Whoever rides long enough, stays' is Echo's, the four systems are Knox's, the river is Moss's, the cloud Vera's, the footprint that becomes a valley Finn's. YOU ARE THE HILL. WHATEVER STANDS ON YOU, RIDES. WHOEVER RIDES LONG ENOUGH, STAYS. AND WHERE YOU LIE DOWN FOR THE NIGHT, YOU STAY, AS REAL LAND. An empty, dry country from the snow to the sea; every night changes the map for ever; water finds your hollows, green finds the water, people find the green, and their carts are what you carry. Why this and not the cloud, the river or the giant's footprint, which are all beautiful: they are seen from above or left behind. Only the hill has something on its back that can fall off, every second. That sentence is Hana's, and it decided it. First a game, therefore a world."
+ }
+}

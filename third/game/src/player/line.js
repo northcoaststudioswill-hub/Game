@@ -34,15 +34,16 @@ export default function create(G) {
     let first = 0; for (let i = pts.length - 1; i >= 0; i--) if (pts[i].hard) { first = pts[i].n; break; }   // rails and rock only interrupt the drawing; a loop may still close across a short gap
     for (let x = bx - R; x <= bx + R; x++) for (let z = bz - R; z <= bz + R; z++) { const c = grid.get((x + 2048) * 4096 + z + 2048); if (c) for (const p of c) { if (p.n < first || H.d - p.d < T.minLoop || p.air) continue; const q = Math.hypot(p.x - H.x, p.z - H.z), s = q + (H.d - p.d < T.minLoop + 6 ? .5 : 0); if (s < bd && Math.abs(p.y - H.y) < 3.2) { bd = s; best = p; } } }
     if (!best) { L.closing = 0; L.preview = L.previewPoly = null; near = null; return; }
-    const i = at(best), poly = pts.slice(i), area = Math.abs(areaOf(poly)), len = H.d - best.d, round = area / (len * len) * 12.57, q = Math.hypot(best.x - H.x, best.z - H.z); if (area < T.minArea || round < .12) { L.closing = 0; L.preview = L.previewPoly = null; near = null; return; }
+    const i = at(best), poly = pts.slice(i), area = Math.abs(areaOf(poly)), len = H.d - best.d, round = area / (len * len) * 12.57, q = Math.hypot(best.x - H.x, best.z - H.z); const tight = len < T.loopWide || area < 12, shut = tight ? .8 * hold : closeAt; /* a little ring counts too, but only if she really comes round: a sharp turn is not a ring */ if (area < T.minArea || round < (tight ? .45 : .12)) { L.closing = 0; L.preview = L.previewPoly = null; near = null; return; }
     const v = (P.vel.x * (best.x - H.x) + P.vel.z * (best.z - H.z)) / (q || 1); L.closing = Math.max(0, Math.min(1, 1 - (q - closeAt) / (reach - closeAt))) * (v > -2 ? 1 : .5); L.preview = { from: i, to: pts.length - 1, k: L.closing }; L.previewPoly = poly;
-    if (cool > 0 || L.hold) return; const was = near; near = { p: best, q }; if (q <= .7 || (q <= closeAt && was && q > was.q + .02) || (q <= closeAt && v < .5)) close(i, area, P);
+    if (cool > 0 || L.hold) return; const was = near; near = { p: best, q }; if (q <= .7 || (q <= shut && was && q > was.q + .02) || (q <= shut && v < .5)) close(i, area, P);
   }
   function close(i, area, P) {
     const run = pts.slice(i), poly = run.filter(p => !p.air || true).map(p => ({ x: p.x, z: p.z })), speed = Math.max(P.speed, run.slice(-8).reduce((a, p) => a + p.v, 0) / Math.min(8, run.length)); for (const p of run) take(p); pts.length = i; near = null; cool = .35; L.closing = 0; L.preview = L.previewPoly = null; L.version++; L.loops++;
     // the stroke goes on from here; what lay before the loop joins up with it
     const p = { x: P.pos.x, y: P.pos.y, z: P.pos.z, t: G.time.t, d: (d = (pts.length ? pts[pts.length - 1].d : run[0].d) + .5), n: serial++, v: P.speed, ...(pts.length ? {} : { lift: true, gap: true }) }; pts.push(p); put(p);
-    const s = G.ground.loose(poly, { speed, by: 'ansa' }); P.pay?.(T.cost); const st = G.game.stats; st.loops++; st.biggest = Math.max(st.biggest || 0, area); G.events.emit('loop', { shape: s, poly: s.poly, area, centre: s.centre, on: G.ground.inside(s.poly, P.pos.x, P.pos.z), speed }); G.hitstop(.03); G.cam?.closed?.(s);
+    const st = G.game.stats, first = st.loops === 0 && G.game.levelId === 'plain'; if (first && area < 45) { let x = 0, z = 0; for (const q of poly) { x += q.x; z += q.z; } x /= poly.length; z /= poly.length; const k = Math.min(2.6, Math.sqrt(45 / area)); for (const q of poly) { q.x = x + (q.x - x) * k; q.z = z + (q.z - z) * k; } }   // your first ring, however small, is ground enough to stand on
+    const s = G.ground.loose(poly, { speed, by: 'ansa' }); st.loops++; if (first) { s.first = true; P.pay?.(.6); } else P.pay?.(T.cost * Math.max(0, Math.min(1, (9 - s.r) / 5))); st.biggest = Math.max(st.biggest || 0, area); G.events.emit('loop', { shape: s, poly: s.poly, area, centre: s.centre, on: G.ground.inside(s.poly, P.pos.x, P.pos.z), speed }); G.hitstop(first ? .16 : .03); G.cam?.closed?.(s);
   }
   return L;
 }

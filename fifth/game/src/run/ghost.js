@@ -12,6 +12,7 @@ export function createGhost(G) {
   function keep() { if (rec.length < 40) return; const l = S().flights ||= []; l.push({ day: G.game.day, z0: rec[0][2], z1: rec[rec.length - 1][2], p: rec.map(r => r.map(v => Math.round(v * 10) / 10)) }); while (l.length > KEEP) l.shift(); }
   g.begin = start => {
     rec = []; recT = t = 0; sum = fresh(); passed = false; const F = G.flight, l = S().flights || []; g.on = false; const z = start.z; play = null; for (const f of l) if (f.z0 > z - 120 && f.z1 < z - 600) play = f;
+    if (g.letter) play = g.letter;   /* somebody sent you their flight (Echo, ui/letter.js): {p, z0, z1} */
     if (play) { i = 0; while (i < play.p.length - 2 && play.p[i][2] > z - 5) i++; g.mode = 'real'; g.on = true; g.pos.set(...play.p[i]); }
     else if (S().habit) { g.mode = 'habit'; g.on = true; g.habit = { ...S().habit }; g.pos.set(start.x + (g.habit.side < 0 ? -16 : 16), G.flight.pos.y + 3, z - 25); psi = 0; gam = -.1; g.speed = 30; plan = 0; course = 0; }
   };

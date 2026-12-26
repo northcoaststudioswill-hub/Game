@@ -1,5 +1,5 @@
 // Title, menus, HUD, prompts, clear screen, ending. All DOM, only touched when something changes. Echo.
-import { ICON } from './icons.js';
+import { ICON, PAD } from './icons.js';
 import { createTouch } from './touch.js';
 export const PLACES = {
   mesas: { name: 'Coral Mesas', sub: 'Where the sea used to be', c1: '#d9729b', c2: '#3a9c98' }, wrecks: { name: 'Wreck Graveyard', sub: 'Every ship that was sailing that morning', c1: '#7a5a9e', c2: '#3a5f7d' },
@@ -12,7 +12,7 @@ const MADE_WITH = 'Built with Three.js and three-mesh-bvh. The Coral Mesas music
 const h = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
 const clock = s => { s = Math.max(0, s || 0); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
 const three = r => [0, 1, 2].map(i => `<div class="relic${r?.[i] ? ' on' : ''}">${ICON.relic}</div>`).join('');
-const KEYS = { kb: { move: 'WASD', jump: 'Space', throw: 'J', slam: 'K' }, pad: { move: 'L', jump: 'A', throw: 'X', slam: 'B' }, touch: { move: ICON.stick, jump: ICON.jump, throw: ICON.throw, slam: ICON.slam } };
+const KEYS = { kb: { move: 'WASD', jump: 'Space', throw: 'J', slam: 'K' }, pad: { move: PAD.L, jump: PAD.A, throw: PAD.X, slam: PAD.B }, touch: { move: ICON.stick, jump: ICON.jump, throw: ICON.throw, slam: ICON.slam } };
 
 const pic = id => window.__ASSETS?.[`assets/ui/${id}.jpg`] || new URL(`../../assets/ui/${id}.jpg`, import.meta.url).href;
 
@@ -35,18 +35,21 @@ export default function create(G) {
   <div class="screen levels" data-s="levels"><div class="in"><h2 class="fat">Places</h2><div class="cards"></div><div class="menu"></div></div></div>
   <div class="screen clear" data-s="clear"><div class="in"><h2 class="fat"></h2><div class="stats"></div><div class="new"></div><div class="menu"></div></div></div>
   <div class="screen ending" data-s="ending"><div class="in"></div></div>
+  <div class="foot"></div>
   <div class="veil"><div></div>${ICON.wave}<span class="fat"></span><em>${ICON.bell}</em></div>`;
-  const el = { hud: $('.hud'), tl: $('.tl'), tr: $('.tr'), pearls: $('.pearls span'), dot: $('.pearls .dot'), relics: $('.relics'), chain: $('.chain'), chainN: $('.chain b'), prompt: $('.prompt'), toast: $('.toast'), name: $('.name'), boss: $('.boss'), tall: $('.tall'), veil: $('.veil') };
+  const el = { hud: $('.hud'), tl: $('.tl'), tr: $('.tr'), pearls: $('.pearls span'), dot: $('.pearls .dot'), relics: $('.relics'), chain: $('.chain'), chainN: $('.chain b'), prompt: $('.prompt'), toast: $('.toast'), name: $('.name'), boss: $('.boss'), tall: $('.tall'), veil: $('.veil'), foot: $('.foot') };
   const steps = Array.from({ length: 12 }, (_, i) => { const d = document.createElement('i'); d.style.left = 12 + i * 17.6 + 'px'; d.style.top = 58 - i * i * .16 - i * 3 + 'px'; el.chain.append(d); return d; });
   let touch, screen = null, stack = [], items = [], fi = 0, busy = false, padPrev = {}, padHold = 0;
 
   // ------------------------------------------------------------ menus: one focus model for mouse, keys, pad and touch
   const btn = (label, fn) => { const b = h(`<button class="btn" data-ui>${label}</button>`); b.addEventListener('click', () => { if (busy) return; sfx('ui_ok'); fn(); }); return b; };
-  function focus(i, quiet) { if (!items.length) return; i = (i + items.length) % items.length; items[fi]?.classList.remove('f'); fi = i; const n = items[fi]; n.classList.add('f'); if (document.activeElement !== n) n.focus?.({ preventScroll: true }); n.scrollIntoView?.({ block: 'nearest' }); n.dispatchEvent(new Event('preview')); if (!quiet) sfx('ui_move'); }
+  function focus(i, quiet) { if (!items.length) return; i = (i + items.length) % items.length; items[fi]?.classList.remove('f'); fi = i; const n = items[fi]; n.classList.add('f'); if (document.activeElement !== n) n.focus?.({ preventScroll: true }); n.scrollIntoView?.({ block: 'nearest' }); n.dispatchEvent(new Event('preview')); foot(); if (!quiet) sfx('ui_move'); }
+  // with a pad in the hands every menu says what A and B do
+  let footWas = ''; function foot() { const n = items[fi], pad = G.input.device === 'pad' && !!screen && items.length > 0, s = !pad ? '' : (n?.nudge ? `<span>${PAD.cross} Change</span>` : `<span>${PAD.A} Choose</span>`) + (stack.length || screen === 'pause' ? `<span>${PAD.B} ${screen === 'pause' && !stack.length ? 'Keep going' : 'Back'}</span>` : ''); if (s !== footWas) { footWas = s; el.foot.innerHTML = s; el.foot.classList.toggle('on', !!s); el.foot.dataset.on = screen || ''; } }
   function collect(first = 0) { const s = root.querySelector(`[data-s="${screen}"]`); items = [...s.querySelectorAll('.card,.btn,.row')]; items.forEach((n, i) => { n.onpointerenter = e => { if (e.pointerType === 'mouse' && fi !== i) focus(i); }; }); fi = 0; items.forEach(n => n.classList.remove('f')); focus(Math.max(0, first), true); }
-  function open(name, push = true) { if (screen && push) stack.push(screen); root.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.dataset.s === name)); screen = name; if (!name) { stack = []; items = []; document.activeElement?.blur?.(); return; } BUILD[name]?.(); }
+  function open(name, push = true) { if (screen && push) stack.push(screen); root.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.dataset.s === name)); screen = name; if (!name) { stack = []; items = []; foot(); document.activeElement?.blur?.(); return; } BUILD[name]?.(); }
   function back() { if (busy) return; if (stack.length) { sfx('ui_back'); const p = stack.pop(); screen = null; open(p, false); } else if (screen === 'pause') resume(); }
-  function resume() { open(null); if (G.game.state === 'paused') G.game.setState('playing'); grab(); }
+  let held = 'playing'; function resume() { open(null); if (G.game.state === 'paused') G.game.setState(held); grab(); }
   function grab() { if (G.input.device === 'kb' && matchMedia('(pointer:fine)').matches) G.input.requestLock?.(); }
   const wait = ms => new Promise(r => setTimeout(r, G.TEST ? 0 : ms));
   async function go(id, { title = false } = {}) {   // the sea falls across the screen, the next place loads behind it
@@ -54,18 +57,18 @@ export default function create(G) {
     try { open(null); await G.game.startLevel(id, { keepState: title }); if (title) G.game.setState('title'); } catch (e) { console.error(e); } if (!G.TEST) for (let i = 0; i < 3; i++) await new Promise(r => requestAnimationFrame(r));   // lift only once the new place has really been drawn
     v.classList.remove('on'); busy = false;
   }
-  async function story() { busy = true; root.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); screen = null; items = []; try { await G.chars.prologue(); } catch (e) { console.error(e); } set.seenPrologue = true; G.save.write(); busy = false; }
+  async function story() { busy = true; root.querySelectorAll('.screen').forEach(x => x.classList.remove('on')); screen = null; items = []; foot(); try { await G.chars.prologue(); } catch (e) { console.error(e); } set.seenPrologue = true; G.save.write(); busy = false; }
   const places = () => [...G.LEVELS, ...(G.BONUS || [])];
   const nextPlace = () => G.LEVELS.find((l, i) => i < S.unlocked && !S.levels[l]?.done) || (S.levels.hermit?.done && G.BONUS?.[0]) || G.LEVELS[Math.min(S.unlocked, G.LEVELS.length) - 1];
   const BUILD = {
     title() {
       const m = $('.title .menu'), started = S.unlocked > 1 || S.levels.mesas?.done, id = nextPlace(); m.replaceChildren(...[
         btn(id === 'peal' ? 'Climb the Peal' : started ? 'Continue' : 'Play', async () => { grab(); if (!started && !set.seenPrologue && G.chars.prologue) await story(); if (id === G.game.levelId && !started) { open(null); G.game.setState('playing'); } else go(id); }), btn('Places', () => open('levels')), G.chars.finishes?.length && btn('Bells', () => open('bells')), btn('Settings', () => open('settings'))].filter(Boolean));
-      const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); collect();
+      const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => x.startsWith('<') ? x : `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); collect();
     },
     pause() {
       const st = G.game.stats; $('.pause .sum').innerHTML = `<div class="pearls"><div class="dot"></div><span>${st.pearls}<small> / ${st.pearlsTotal}</small></span></div><div class="relics">${three(st.relics)}</div>`;
-      $('.pause .menu').replaceChildren(btn('Keep going', resume), btn('Back to last bell', () => { open(null); G.game.setState('playing'); G.player.revive(); G.player.teleport(G.game.checkpoint.pos, G.game.checkpoint.yaw); G.cam.snap?.(); grab(); }), btn('Start over here', () => go(G.game.levelId)), btn('Settings', () => open('settings')), btn('Quit to title', () => go('mesas', { title: true }))); collect();
+      $('.pause .menu').replaceChildren(btn('Keep going', resume), ...(held === 'ride' ? [] : [btn('Back to last bell', () => { open(null); G.game.setState('playing'); G.player.revive(); G.player.teleport(G.game.checkpoint.pos, G.game.checkpoint.yaw); G.cam.snap?.(); grab(); })]), btn('Start over here', () => go(G.game.levelId)), btn('Settings', () => open('settings')), btn('Quit to title', () => go('mesas', { title: true }))); collect();
     },
     levels() {
       $('.cards').replaceChildren(...places().map((id, i) => { const p = PLACES[id], r = S.levels[id], bonus = !G.LEVELS.includes(id), top = S.peal, locked = (bonus ? !S.levels.hermit?.done : i >= S.unlocked) && !G.params.has('all');
@@ -84,9 +87,9 @@ export default function create(G) {
         pick('Falling off costs a hit', [['Yes', false], ['No', true]], () => !!set.assistNoFall, v => { set.assistNoFall = v; }), pick('Throw reach', [['Normal', false], ['Longer', true]], () => !!set.assistAim, v => { set.assistAim = v; }), btn('Back', back)); collect();
     },
     controls() {
-      const T = { kb: [['Run', 'W A S D or arrows'], ['Jump, then again in the air', 'Space'], ['Throw your clapper', 'J or left click'], ['Drop bell-first in the air, slide on the ground', 'K, Shift or right click'], ['Look', 'Mouse, or Q and E'], ['Pause', 'Esc or P']], pad: [['Run', 'Left stick'], ['Jump, then again in the air', 'A'], ['Throw your clapper', 'X or right trigger'], ['Drop bell-first in the air, slide on the ground', 'B or left trigger'], ['Look', 'Right stick'], ['Pause', 'Start']], touch: [['Run', 'Left thumb, anywhere'], ['Jump, then again in the air', ICON.jump], ['Throw your clapper', ICON.throw], ['Drop bell-first in the air, slide on the ground', ICON.slam], ['Look', 'Drag on the right side']] };
+      const T = { kb: [['Run', 'W A S D or arrows'], ['Jump, then again in the air', 'Space'], ['Throw your clapper', 'J or left click'], ['Drop bell-first in the air, slide on the ground', 'K, Shift or right click'], ['Look', 'Mouse, or Q and E'], ['Pause', 'Esc or P']], pad: [['Run', PAD.L], ['Jump, then again in the air', PAD.A], ['Throw your clapper', PAD.X + PAD.RT], ['Drop bell-first in the air, slide on the ground', PAD.B + PAD.LT], ['Look, press it to look ahead', PAD.R], ['Pause', PAD.menu]], touch: [['Run', 'Left thumb, anywhere'], ['Jump, then again in the air', ICON.jump], ['Throw your clapper', ICON.throw], ['Drop bell-first in the air, slide on the ground', ICON.slam], ['Look', 'Drag on the right side']] };
       let d = T[G.input.device] ? G.input.device : 'kb'; const tab = h('<dl class="keys"></dl>'), paint = () => { tab.innerHTML = T[d].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); }; paint();
-      $('[data-s=controls] .menu').replaceChildren(pick('Show', [['Keyboard', 'kb'], ['Gamepad', 'pad'], ['Touch', 'touch']], () => d, v => { d = v; paint(); }), tab, range('Look speed', 'sensitivity', 1, 2, .2), pick('Look up and down', [['Normal', false], ['Inverted', true]], () => !!set.invertY, v => { set.invertY = v; }), btn('Back', back)); collect();
+      $('[data-s=controls] .menu').replaceChildren(pick('Show', [['Keyboard', 'kb'], ['Xbox pad', 'pad'], ['Touch', 'touch']], () => d, v => { d = v; paint(); }), tab, range('Look speed', 'sensitivity', 1, 2, .2), pick('Look up and down', [['Normal', false], ['Inverted', true]], () => !!set.invertY, v => { set.invertY = v; }), btn('Back', back)); collect();
     },
     bells() {
       const F = G.chars.finishes || [], have = banked(), cur = S.finish || F[0]?.id; $('.bells .note').innerHTML = `<span class="dot"></span> ${have} pearl${have === 1 ? '' : 's'} brought home`;
@@ -119,12 +122,12 @@ export default function create(G) {
   // ------------------------------------------------------------ HUD: shows itself when something changes, and when you stand still
   let hpN = -1, restHp = 0, restPearl = 0, toastT = 0, promptT = 0, promptA = null, nameT = 0, chainT = 0, chainMax = 0, hudOn = false, dev = '';
   function health(n, hurt) { const max = G.player.maxHealth || 4; if (el.tl.children.length !== max) el.tl.innerHTML = Array.from({ length: max }, () => `<div class="hp">${ICON.bell}</div>`).join(''); if (n === hpN && !hurt) return; [...el.tl.children].forEach((d, i) => { d.classList.toggle('off', i >= n); if (hurt && i === n) { d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); } }); el.hud.classList.toggle('low', n === 1); hpN = n; restHp = 4; }
-  function pearls() { const st = G.game.stats; el.pearls.innerHTML = `${st.pearls}${st.pearlsTotal ? `<small> / ${st.pearlsTotal}</small>` : ''}`; restPearl = 3.5; }
+  function pearls() { const st = G.game.stats; el.pearls.innerHTML = `${st.pearls}${st.pearlsTotal ? `<small> / ${st.pearlsTotal}</small>` : ''}`; restPearl = G.game.state === 'ride' ? 2 : 3.5; }
   function relics() { el.relics.innerHTML = three(G.game.stats.relics); restPearl = 5; }
   function toast(t, sec = 2.6) { el.toast.textContent = t; el.toast.classList.add('on'); toastT = sec; }
-  function prompt(action, text, sec = 7) { if (!action) { promptT = 0; el.prompt.classList.remove('on'); return; } promptA = action; const k = KEYS[G.input.device] || KEYS.kb, g = k[action] || '!'; el.prompt.children[0].innerHTML = g.startsWith('<') ? `<div style="width:1.3em">${g}</div>` : g; el.prompt.children[0].classList.toggle('round', g.length === 1 || g.startsWith('<')); el.prompt.children[1].textContent = text; el.prompt.classList.add('on'); promptT = sec; }
-  function arrive() { const p = PLACES[G.game.levelId]; if (!p) return; el.name.children[0].textContent = p.name; el.name.children[1].textContent = p.sub; el.name.classList.add('on'); nameT = 3.4; }
-  function chain(n, perfect) { if (n < 2) return; chainMax = n; chainT = 0; el.chain.classList.remove('done'); el.chain.classList.add('on'); steps.forEach((s, i) => s.classList.toggle('on', i < n)); const s = steps[Math.min(n, 12) - 1]; s.classList.toggle('perf', !!perfect); el.chainN.textContent = '×' + n; el.chainN.classList.remove('pop'); void el.chainN.offsetWidth; el.chainN.classList.add('pop'); }
+  function prompt(action, text, sec = 7) { if (!action) { promptT = 0; el.prompt.classList.remove('on'); return; } promptA = action; const k = KEYS[G.input.device] || KEYS.kb, g = k[action] || '!'; const xb = g.includes('class="xb'); el.prompt.children[0].innerHTML = xb ? g : g.startsWith('<') ? `<div style="width:1.3em">${g}</div>` : g; el.prompt.children[0].className = xb ? '' : g.length === 1 || g.startsWith('<') ? 'key round' : 'key'; el.prompt.children[1].textContent = text; el.prompt.classList.add('on'); promptT = sec; }
+  function arrive() { const p = PLACES[G.game.levelId]; if (!p || G.ride?.on) return; el.name.children[0].textContent = p.name; el.name.children[1].textContent = p.sub; el.name.classList.add('on'); nameT = 3.4; }
+  function chain(n, perfect) { if (n < 2 || G.game.state === 'ride') return; chainMax = n; chainT = 0; el.chain.classList.remove('done'); el.chain.classList.add('on'); steps.forEach((s, i) => s.classList.toggle('on', i < n)); const s = steps[Math.min(n, 12) - 1]; s.classList.toggle('perf', !!perfect); el.chainN.textContent = '×' + n; el.chainN.classList.remove('pop'); void el.chainN.offsetWidth; el.chainN.classList.add('pop'); }
   function endChain() { if (!el.chain.classList.contains('on')) return; el.chain.classList.remove('on'); if (chainMax >= 3) el.chain.classList.add('done'); chainT = .7; chainMax = 0; }
   // the first minute: one prompt at a time, each gone the moment you do it (or never shown if you already have)
   const L = set.learned ??= {}, LESSONS = [['move', 'Run'], ['jump', 'Jump, and once more in the air'], ['throw', 'Throw your clapper at the gong']]; let lesson = null, lessonWait = 0, walked = 0;
@@ -144,18 +147,20 @@ export default function create(G) {
   // The Peal (Juno's endless climb): height instead of relics, and its own last card
   on('peal:band', e => { if (e.band) toast(e.name || `${e.height} m`, 2); });
   on('peal:over', async e => {
-    const box = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`; await wait(900); if (G.game.levelId !== 'peal') return; $('.clear h2').textContent = e.record ? 'Higher than ever' : 'The sea caught up'; $('.clear .stats').innerHTML = box(`${Math.round(e.height)} m`, e.record ? '<em>new best</em>' : `best ${Math.round(e.best)} m`) + box('×' + (e.chain || 0), 'longest chain'); $('.clear .new').innerHTML = '';
+    const box = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`; await wait(900); if (G.game.levelId !== 'peal') return; $('.clear').classList.remove('bay'); $('.clear h2').textContent = e.record ? 'Higher than ever' : 'The sea caught up'; $('.clear .stats').innerHTML = box(`${Math.round(e.height)} m`, e.record ? '<em>new best</em>' : `best ${Math.round(e.best)} m`) + box('×' + (e.chain || 0), 'longest chain'); $('.clear .new').innerHTML = '';
     stack = []; screen = null; open('clear', false); $('.clear .menu').replaceChildren(btn('Again', () => { grab(); go('peal'); }), btn('Title', () => go('mesas', { title: true }))); collect(); for (const x of root.querySelectorAll('.stat')) { await wait(170); x.classList.add('on'); }
   });
   let before = 0; on('level:start', () => { el.hud.classList.toggle('peal', G.game.levelId === 'peal'); before = banked(); endChain(); el.chain.classList.remove('on', 'done'); hpN = -1; pearls(); relics(); if (G.game.state === 'playing' || G.game.state === 'paused') arrive(); });
   on('state', ({ state, from }) => {
-    const play = state === 'playing' || state === 'dead'; hudOn = play || state === 'cutscene'; el.hud.toggleAttribute('data-off', !hudOn); touch?.show(state === 'playing' || state === 'dead');
+    if (state === 'paused') held = from === 'ride' ? 'ride' : 'playing';
+    const play = state === 'playing' || state === 'dead' || state === 'ride'; hudOn = play || state === 'cutscene'; if (state !== 'paused') el.hud.classList.toggle('ride', state === 'ride' || (!!G.ride?.on && state !== 'playing'));
+    if (state === 'ride') { nameT = toastT = 0; el.name.classList.remove('on'); el.toast.classList.remove('on'); prompt(null); lesson = null; endChain(); el.chain.classList.remove('on', 'done'); if (from !== 'paused') restPearl = 0; } el.hud.toggleAttribute('data-off', !hudOn); touch?.show(play);
     if (state === 'title') { stack = []; screen = null; open('title', false); } else if (state === 'paused') { stack = []; screen = null; open('pause', false); } else if (state === 'playing' && screen) open(null); if (state === 'playing' && ['boot', 'title', 'clear', 'ending'].includes(from)) arrive();
     if (state === 'ending') ending();
   });
   on('level:clear', e => { if (G.game.state === 'clear' || e.next) clear(e); });
   async function clear({ id, stats, next }) {
-    await wait(1500); if (G.game.state !== 'clear') return; $('.clear h2').textContent = 'It rings again'; const best = S.levels[id];
+    await wait(1500); if (G.game.state !== 'clear') return; $('.clear').classList.toggle('bay', !!G.ride?.on); $('.clear h2').textContent = 'It rings again'; const best = S.levels[id];
     const box = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`; $('.clear .stats').innerHTML = box(`<div class="dot" style="font-size:.8em"></div><span class="n">0</span>`, `pearls of ${stats.pearlsTotal}`) + box(three(stats.relics), 'relics') + box(clock(stats.time), best && best.time < stats.time - .5 ? `best ${clock(best.time)}` : '<em>best time</em>') + box('×' + stats.bestChain, 'longest chain');
     const got = (G.chars.finishes || []).filter(f => f.cost > before && f.cost <= banked()); before = banked(); $('.clear .new').innerHTML = got.length ? `<span class="dot"></span> New bell to wear: ${got.map(f => f.name).join(', ')}` : '';
     stack = []; screen = null; open('clear', false); $('.clear .menu').replaceChildren(...[next && btn('Next place', () => { grab(); go(next); }), btn('Again', () => { grab(); go(id); }), btn('Title', () => go('mesas', { title: true }))].filter(Boolean)); collect();
@@ -184,11 +189,11 @@ export default function create(G) {
     ready() { on('boot', () => { if (G.TEST) { boot?.done(); document.getElementById('boot')?.remove(); } }); touch = createTouch(G, el.hud); touch.el.style.zIndex = 1; on('resize', () => touch.resize()); health(G.player.health); if (G.TEST) this.touch = touch; },
     frame(dt, real) {
       const I = G.input, st = G.game.state, P = G.player; if (drawn < 4 && ++drawn === 4 && !G.TEST) boot?.done();
-      if (dev !== I.device) { dev = I.device; root.classList.toggle('touch', dev === 'touch'); if (promptT > 0 && promptA) prompt(promptA, el.prompt.children[1].textContent, promptT); if (screen === 'title') BUILD.title(); }
-      if (I.pause.pressed && !busy) { if (st === 'playing') G.game.setState('paused'); else if (screen && screen !== 'clear' && screen !== 'ending') back(); }
+      if (dev !== I.device) { dev = I.device; root.classList.toggle('touch', dev === 'touch'); if (promptT > 0 && promptA) prompt(promptA, el.prompt.children[1].textContent, promptT); if (screen === 'title') { const k = fi; BUILD.title(); focus(k, true); } foot(); }
+      if (I.pause.pressed && !busy) { if (st === 'playing' || st === 'ride') G.game.setState('paused'); else if (screen && screen !== 'clear' && screen !== 'ending') back(); }
       padMenu(real); if (st === 'paused') return;
       if (P.health !== hpN) health(P.health); const still = P.state === 'idle' && P.stateTime > 1.6; restHp -= real; restPearl -= real;
-      const a = P.health >= P.maxHealth && restHp <= 0 && !still, b = restPearl <= 0 && !still; if (a !== el.a) el.tl.classList.toggle('rest', el.a = a); if (b !== el.b) el.tr.classList.toggle('rest', el.b = b);
+      const a = P.health >= P.maxHealth && restHp <= 0 && !still, b = restPearl <= 0 && (!still || st === 'ride'); if (a !== el.a) el.tl.classList.toggle('rest', el.a = a); if (b !== el.b) el.tr.classList.toggle('rest', el.b = b);
       if (toastT > 0 && (toastT -= real) <= 0) el.toast.classList.remove('on'); if (nameT > 0 && (nameT -= real) <= 0) el.name.classList.remove('on'); if (promptT > 0 && ((promptT -= real) <= 0 || (lesson !== 'throw' && I[promptA]?.pressed))) { promptT = 0; if (lesson) learn(lesson); el.prompt.classList.remove('on'); }
       if (G.game.state === 'playing') teach(real); const cine = !!G.cam.cinematic; if (cine !== el.cine) el.hud.classList.toggle('cine', el.cine = cine); bellsView(real);
       if (G.peal?.active) { const m = Math.max(0, Math.round(G.peal.height)); if (m !== el.m) { el.m = m; el.tall.children[0].textContent = m; } const w = G.peal.water < 12 ? 'The sea is close' : G.peal.best > 0 ? `best ${Math.round(G.peal.best)} m` : 'metres'; if (w !== el.w) { el.w = w; el.tall.children[1].textContent = w; el.tall.classList.toggle('near', G.peal.water < 12); } }

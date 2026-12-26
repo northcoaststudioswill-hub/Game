@@ -24,6 +24,8 @@ export default function create(G) {
   // one cell of the country, once: where the ground tells you there will be rising air. 
   function grow(c) {
     const out = [], land = G.land, k = clamp(land.country(-(c + .5) * CELL), 0, 3), l = GROWS[k], sum = l.reduce((q, e) => q + e[1], 0); let w = h(c, 2) * sum, g = l[0]; for (const e of l) { if ((w -= e[1]) <= 0) { g = e; break; } }
+    // the foot of the glacier is the one long climb of the journey: there the snow goes up the rock, strong, four times in a row, and nothing presses down
+    const foot = (c + .5) * CELL > 15350 && (c + .5) * CELL < 16700; if (foot) g = ['cliff', 1, 22, 120, 1.9];
     // right before the climb, where somebody who is slow needs it, and not far from the river, which is the easy way
     let x = 0, z = 0, bs = -1e9; for (let a = 0; a < 5; a++) { const Z = -(c + .1 + a * .2) * CELL, rx = land.river ? land.river(-Z) : 0; for (let i = 0; i < 7; i++) { const X = rx + (i - 3) * 38 + (h(c * 7 + a, 20 + i) - .5) * 26, y = land.height(X, Z), rise = land.height(X, Z - 170) - y, kind = land.kind(X, Z), s = (g[0] === 'cold' ? -Math.abs(rise) : rise) * .8 - Math.abs(X - rx) * .035 + (kind === 'water' ? (g[0] === 'spray' ? 30 : -80) : g[0] === 'spray' ? -30 : 0) + (kind === 'ice' && g[0] === 'cold' ? 40 : 0) + h(c, 40 + i + a * 9) * 7; if (s > bs) { bs = s; x = X; z = Z; } } }
     out.push({ id: c, kind: g[0], pos: new THREE.Vector3(x, land.height(x, z), z), r: g[2], top: g[3], power: g[4], spent: 0, born: 0 }); return out;
@@ -36,7 +38,7 @@ export default function create(G) {
     if (agl < 110) { L.normal(p.x, p.z, n); const up = -(n.x * w.x + n.z * w.z) / Math.max(.25, n.y); out.y = clamp(up, -1.2, 4) * (1 - agl / 110); }
     const c = L.country(p.z);
     // THE WALL: whatever the wind does, along a rock face it goes up. The nearer, the more, from seventy metres on
-    if (c === 1) { let best = 0; for (const s of [-1, 1]) for (const d of [18, 38, 64]) if (L.height(p.x + s * d, p.z) > p.y + 6) { best = Math.max(best, 1 - (d - 18) / 66); break; } out.y += best * 6.5; wall = best; cold = 0; if (agl < 70 && L.kind(p.x, p.z) === 'ice') { const b = L.blue?.(p.x, p.z) || 0; out.y -= 1.3 * (1 - agl / 70) * (1 - b); cold = b; } /* cold air presses down on the white side, collects in the blue crevasse and runs down it like a river (Moss #87) */ } else wall = cold = 0;
+    if (c === 1) { let best = 0; for (const s of [-1, 1]) for (const d of [18, 38, 64]) if (L.height(p.x + s * d, p.z) > p.y + 6) { best = Math.max(best, 1 - (d - 18) / 66); break; } out.y += best * 6.5; wall = best; cold = 0; if (agl < 70 && L.kind(p.x, p.z) === 'ice') { const b = L.blue?.(p.x, p.z) || 0; out.y -= (p.z < -15350 && p.z > -16700 ? .3 : 1.3) * (1 - agl / 70) * (1 - b); cold = b; } /* cold air presses down on the white side, collects in the blue crevasse and runs down it like a river (Moss #87) */ } else wall = cold = 0;
     // THE COAST: no slope helps you out there, only a hand above the water
     if (c === 3) { out.z += p.z < -40060 ? 5 : -3.5; /* the land breeze goes out to sea with you, behind the last sand it stands against you */ if (L.kind(p.x, p.z) === 'water') out.y = agl < 6 ? 1.1 * (1 - agl / 6) : -.2; }
     { const li = G.run?.light ?? 1; if (li < 1) out.y -= 2.6 * (1 - li); } front.wind(p, out); return out;

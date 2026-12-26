@@ -2,7 +2,7 @@
 export const TUNE = {
   g: 14, cd: .00112, cd0: .08, slowDrag: 270, foldDrag: .36, brakeDrag: .011, turnDrag: .7, morning: .6, vMin: 13, vTrim: 28, vMax: 105,
   trim: -.08, dive: .8, climb: .72, foldDive: .95, load: 5.2, pitchRate: 2.4, bank: 1.12, bankRate: 4.2,
-  low: 25, follow: .26, press: 2.6, cushion: 1.5, push: 19, hold: 21, damp: 4.6, feel: .16, breath: .45, giftAt: -492, giftUp: -632, stand: 3, face: 1.5, belly: .9, span: 5, pay: 12, far: 1.4, reach: 26, whisper: 1.1, whisperAt: 13, tire: .06, fresh: .42, floor: .4,
+  low: 25, follow: .26, press: 2.6, cushion: 1.5, push: 19, hold: 21, damp: 4.6, feel: .16, breath: .45, restLow: 1.9, giftAt: -492, giftUp: -632, stand: 3, face: 1.5, belly: .9, span: 5, pay: 12, far: 1.4, reach: 26, whisper: 1.1, whisperAt: 13, tire: .06, fresh: .42, floor: .4,
   bounce: .42, bounceLoss: .16, mute: 1.6, landAt: 25, roll: 8.5,
 };
 // measured 03:06 with tools/fly-table.mjs. pay: metres per second gained each second at that distance, fresh. dive[h] = speed after h metres. climb[v] = metres, the first 20 s of a day climb a fifth higher

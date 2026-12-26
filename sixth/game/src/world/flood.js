@@ -1,0 +1,11 @@
+// WATER FINDS ITS WAY (Moss). Priority flood: starts at the sea, climbs always at the lowest place. Gives for every cell the level to which it would fill (F), the cell its water goes to (from), and an order in which the lower one always comes first. No three.js.
+export function flood(H, N, isSea, out) {
+  const NN = N * N, F = out?.F || new Float32Array(NN), from = out?.from || new Int32Array(NN), order = out?.order || new Int32Array(NN), heap = out?.heap || new Int32Array(NN + 1), seen = out?.seen || new Uint8Array(NN); seen.fill(0); let n = 0, o = 0;
+  const push = k => { let i = ++n; const v = F[k]; while (i > 1) { const p = i >> 1; if (F[heap[p]] <= v) break; heap[i] = heap[p]; i = p; } heap[i] = k; };
+  const pop = () => { const top = heap[1], l = heap[n--]; if (n) { const v = F[l]; let i = 1; for (;;) { let c = i << 1; if (c > n) break; if (c < n && F[heap[c + 1]] < F[heap[c]]) c++; if (F[heap[c]] >= v) break; heap[i] = heap[c]; i = c; } heap[i] = l; } return top; };
+  for (let k = 0; k < NN; k++) if (isSea(k)) { F[k] = H[k]; from[k] = -1; seen[k] = 1; const i = k % N, j = k / N | 0; if ((i && !isSea(k - 1)) || (i < N - 1 && !isSea(k + 1)) || (j && !isSea(k - N)) || (j < N - 1 && !isSea(k + N))) push(k); else order[o++] = k; }
+  while (n) { const k = pop(); order[o++] = k; const i = k % N, j = k / N | 0, f = F[k]; for (let dj = -1; dj <= 1; dj++) { const jj = j + dj; if (jj < 0 || jj >= N) continue; for (let di = -1; di <= 1; di++) { const ii = i + di; if (ii < 0 || ii >= N) continue; const m = jj * N + ii; if (seen[m]) continue; seen[m] = 1; F[m] = H[m] > f ? H[m] : f + 1e-4; from[m] = k; push(m); } } }
+  // who does not stand in a lake sends his water down the steepest way, not to whoever happened to find him
+  for (let q = 0; q < o; q++) { const k = order[q]; if (from[k] < 0 || F[k] > H[k] + .04) continue; const i = k % N, j = k / N | 0; let b = (F[k] - F[from[k]]) / ((from[k] - k) % N && Math.abs(from[k] - k) !== 1 ? 1.414 : 1), w = from[k]; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if ((!di && !dj) || ii < 0 || jj < 0 || ii >= N || jj >= N) continue; const m = jj * N + ii, s = (F[k] - F[m]) / (di && dj ? 1.414 : 1); if (s > b + 1e-7 && F[m] < F[k]) { b = s; w = m; } } from[k] = w; }
+  return { F, from, order, heap, seen, count: o };
+}

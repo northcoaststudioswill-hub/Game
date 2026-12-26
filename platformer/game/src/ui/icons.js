@@ -1,3 +1,10 @@
+// Xbox glyphs, as soon as a pad is touched (Bo): face buttons in their own colours, shoulders, triggers, sticks, Menu
+const face = l => `<span class="xb ${l}">${l}</span>`, bar = l => `<span class="xb bar">${l}</span>`;
+export const PAD = {
+  A: face('A'), B: face('B'), X: face('X'), Y: face('Y'), RT: bar('RT'), LT: bar('LT'), RB: bar('RB'), LB: bar('LB'),
+  L: '<span class="xb st">L</span>', R: '<span class="xb st">R</span>', menu: '<span class="xb me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 8h12M6 12.500h12M6 17h12"/></svg></span>',
+  cross: '<span class="xb dp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span>',
+};
 export const ICON = {
   bell: '<svg viewBox="0 0 36 40" fill="currentColor"><path d="M18 1.5a3.6 3.6 0 0 0-3.3 5C9.2 8.2 7.4 13 7.2 19c-.2 6-1.4 9-4.4 11.6-1.7 1.5-.8 3.9 1.6 3.900h27.200c2.4 0 3.3-2.4 1.6-3.9-3-2.6-4.2-5.6-4.4-11.6-.2-6-2-10.8-7.5-12.500a3.6 3.6 0 0 0-3.3-5z"/><circle cx="18" cy="36" r="3.6"/><path d="M12.5 13c-1.5 2.5-1.6 6-1.8 9" stroke="#fff" stroke-opacity=".55" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
   relic: '<svg viewBox="0 0 32 32"><path fill="currentColor" d="M16 2.500C23.8 2.5 29.5 8.2 29.5 16S23.8 29.5 16 29.500c-6.3 0-11-4.4-11-10.3 0-5 3.7-8.7 8.4-8.7 4 0 6.9 2.7 6.9 6.3 0 2.9-2 5-4.7 5-2 0-3.5-1.3-3.5-3.200h3c.3 1.1 2.1.6 2.1-1.3 0-2-1.5-3.4-3.7-3.4-3 0-5.3 2.2-5.3 5.4 0 4.2 3.4 7.2 7.8 7.2 6 0 10.3-4.5 10.3-10.500S22 5.7 16 5.700c-3.6 0-6.7 1.6-8.7 4.200L4.9 8C7.4 4.6 11.4 2.5 16 2.500z"/></svg>',

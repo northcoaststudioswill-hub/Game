@@ -29,7 +29,7 @@ export function installFlood(G, C) {
           if (P.state !== 'dead' && G.game.state === 'playing') { P.pos.y = y; const up = to ? Math.sqrt(2 * 36 * (Math.max(1, to.y - y) + 1.6)) : 21, T = up / 36 + .22, v = new THREE.Vector3(0, Math.min(up, 46), 0); if (to) { if (!out) y = Math.min(y, to.y - 10); v.x = (to.x - P.pos.x) / T; v.z = (to.z - P.pos.z) / T; const h = Math.hypot(v.x, v.z); if (h > 22) { v.x *= 22 / h; v.z *= 22 / h; } } P.launch(v, { state: 'bounce' }); }
         }
       },
-      frame() { G.art.water?.(on ? y + Math.sin(G.time.t * 1.3) * .12 : null); },
+      frame() { if (!G.ride?.on) G.art.water?.(on ? y + Math.sin(G.time.t * 1.3) * .12 : null); },
       dispose() { for (const o of offs) o(); G.art.water?.(null); C.flood = null; },
     };
   };
@@ -50,7 +50,7 @@ export function installFlood(G, C) {
         if (st === 1) { G.player.pos.lerp(seat, 1 - Math.exp(-3 * dt)); if (t > 1.7) { st = 2; t = 0; rope.visible = false; G.audio.sfx?.('crumble', { pos }); G.events.emit('bell:fall', { pos }); } }
         else if (st === 2) { G.player.pos.copy(seat); vy -= 22 * dt; bell.position.y += vy * dt; bell.rotation.z += dt * .35; if (!splashed && pos.y + bell.position.y - R < W) { splashed = true; G.cam?.shake?.(.9, .8); for (let i = 0; i < 7; i++) { const an = i / 7 * 6.28; G.fx.burst('splash', a.set(pos.x + Math.cos(an) * 5, W, pos.z + Math.sin(an) * 5), { scale: 2.6 }); } G.fx.column?.(a.set(pos.x, W, pos.z).clone(), { height: 20, radius: 3.4, life: 1.3 }); G.audio.sfx?.('splash', { pos, gain: 1 }); G.audio.sfx?.('slam', { pos }); } if (bell.position.y < W - pos.y - 9) { st = 3; t = 0; object.visible = false; G.events.emit('silence', { time: 1.2 }); } }
         else if (st === 3 && t > 1.3) { st = 4; t = 0; rig = G.chars.hermit?.(); if (rig) { G.scene.add(rig.object); G.audio.sfx?.('boss_roar', { pos }); G.cam?.shake?.(.5, 1.6); G.events.emit('hermit:wake', { pos }); } }
-        else if (st === 4 && t > 3.6) { st = 5; G.player.setCine(false); G.game.completeLevel(); }
+        else if (st === 4 && t > 3.6) { st = 5; G.player.setCine(false); if (!G.ride?.start(pos)) G.game.completeLevel(); }
       },
       frame(dt) {
         if (!st) { bell.rotation.x = Math.sin(G.time.t * .8) * .02; return; } if (st === 1) bell.rotation.x = Math.sin(t * 4.4) * .34 * Math.exp(-t * .3);

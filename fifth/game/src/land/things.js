@@ -19,6 +19,13 @@ export function builder() {
   };
   return B;
 }
+// distance from p to only those triangles whose corners lie in [from, to): one named thing out of a big mesh. box: its extent (Hana)
+const tp = new THREE.Vector3();
+export function closestOwn(b, p, max, from, to, box, out, only = 0) {
+  if (box.distanceToPoint(p) >= max) return false; const ix = b.geo.index; let best = max, at = -1;
+  b.bvh.shapecast({ boundsTraverseOrder: x => x.distanceToPoint(p), intersectsBounds: (x, leaf, score) => score < best && x.intersectsBox(box), intersectsTriangle: (t, i) => { const v = ix.getX(i * 3); if (v < from || v >= to || only && b.what.getX(v) !== only) return false; t.closestPointToPoint(p, tp); const d = tp.distanceTo(p); if (d < best) { best = d; at = v; out.point.copy(tp); } return false; } });
+  if (at < 0) return false; out.d = best; out.what = WHAT[b.what.getX(at)]; return true;
+}
 // distance from p to a baked thing, nearer than `max`. Exact, on its own triangles. d < 0: inside
 const hit = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 }, A = new THREE.Vector3(), Bb = new THREE.Vector3(), Cc = new THREE.Vector3(), nn = new THREE.Vector3(), dd = new THREE.Vector3();
 export function closest(b, p, max, out) {

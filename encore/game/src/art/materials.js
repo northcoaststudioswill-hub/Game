@@ -7,13 +7,20 @@ export const INKS = {
   wood: { k: 1, a: '#6a3422', b: '#4a2119', s: 1.0 }, wood_light: { k: 2, a: '#c98348', b: '#a9622f', s: 1.0 },
   marble: { k: 3, a: '#b9d0a0', b: '#97b485', s: 1.0 }, marble_white: { k: 0, a: '#ece2cc', b: '#cdbf9f' }, carpet: { k: 4, a: '#c9281f', b: '#8e1420', s: 1.0 }, brass: { k: 0, a: '#d9a02f', b: '#d9a02f', m: 1 },
   plaster: { k: 5, a: '#faeccb', b: '#f0d9a2', s: 1.0 }, china: { k: 6, a: '#f3eee0', b: '#1f3fae', s: 1.0, g: 1 }, china_plain: { k: 0, a: '#ffffff', b: '#ffffff', g: 1 }, cobalt: { k: 0, a: '#1f3fae', b: '#1f3fae', g: 1 },
-  litter: { k: 0, n: 1, a: '#ffffff', b: '#ffffff', g: .0 }, glow: { k: 13, a: '#ffffff', b: '#ffffff', n: 1 }, panel: { k: 10, a: '#6a3422', b: '#47201a' }, cobble: { k: 11, a: '#b7a488', b: '#94806a' }, facade: { k: 12, a: '#ffffff', b: '#5b2f2c' }, parquet: { k: 2, a: '#c98348', b: '#a9622f', s: 1.0 }, tile: { k: 9, a: '#f0ead9', b: '#1f3fae', s: 1, g: .6 }, figure: { k: 0, a: '#ffffff', b: '#ffffff', g: .0 }, stock: { k: 0, a: '#ffffff', b: '#ffffff', g: 1 },
+  shard: { k: 0, n: 1, a: '#ffffff', b: '#ffffff', g: .6 }, litter: { k: 0, n: 1, a: '#ffffff', b: '#ffffff', g: .0 }, glow: { k: 13, a: '#ffffff', b: '#ffffff', n: 1 }, panel: { k: 10, a: '#6a3422', b: '#47201a' }, cobble: { k: 11, a: '#b7a488', b: '#94806a' }, facade: { k: 12, a: '#ffffff', b: '#5b2f2c' }, parquet: { k: 2, a: '#c98348', b: '#a9622f', s: 1.0 }, tile: { k: 9, a: '#f0ead9', b: '#1f3fae', s: 1, g: .6 }, figure: { k: 0, a: '#ffffff', b: '#ffffff', g: .0 }, stock: { k: 0, a: '#ffffff', b: '#ffffff', g: 1 },
   glass: { k: 7, a: '#fff0b8', b: '#fffdf2', g: 0, t: .68 }, grass: { k: 8, a: '#5c9a3a', b: '#3f7a30', s: 1 }, terracotta: { k: 0, a: '#cf6a3c', b: '#a84b28' }, iron: { k: 0, a: '#35555a', b: '#24393f' },
 };
-const VP = `varying vec3 vCsL, vCsN;`, VB = `#include <begin_vertex>
+const VP = `varying vec3 vCsL, vCsN;
+#ifdef USE_BATCHING
+attribute vec3 inn; varying vec3 vInn;
+#endif
+`, VB = `#include <begin_vertex>
 { mat4 m = modelMatrix;
 #ifdef USE_INSTANCING
  m = modelMatrix * instanceMatrix;
+#endif
+#ifdef USE_BATCHING
+ m = modelMatrix * batchingMatrix; vInn = inn;
 #endif
  vec3 s = vec3(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz)); vCsL = position * s; vCsN = normalize(normal / s); }
 #ifdef USE_COLOR
@@ -22,13 +29,21 @@ const VP = `varying vec3 vCsL, vCsN;`, VB = `#include <begin_vertex>
   if (dot(color.rgb, color.rgb) == 0.) vColor.rgb = instanceColor.rgb;
  #endif
 #endif`;
-const FP = `varying vec3 vCsL, vCsN; uniform int csKind; uniform float csNoLine, csNear; uniform vec3 csA, csB; uniform vec4 csP;
+const FP = `varying vec3 vCsL, vCsN;
+#ifdef USE_BATCHING
+varying vec3 vInn;
+#endif
+ uniform int csKind; uniform float csNoLine, csNear; uniform vec3 csA, csB; uniform vec4 csP;
 vec2 csFace(vec3 p, vec3 n) { vec3 a = abs(n); return a.y > .6 ? p.xz : a.x > a.z ? p.zy : p.xy; }
 `;
 const FC = `#include <color_fragment>
 float goldK = 0., thinK = 0.;
 { if (csNear > 0.) { float nd = distance(vCsW, cameraPosition); float k = smoothstep(csNear * .55, csNear * 1.1, nd); if (k < .999) thinK = 1.; if (k < .3 || k < .999 && length(fract(gl_FragCoord.xy / 9.) - .5) > k * .72) discard; }   // too close to the lens: thins out into halftone dots
- vec3 ink = csA; vec3 an = abs(vCsN); vec2 q = csFace(vCsL, vCsN) * csP.x, wq = csFace(vCsW, vCsN) * csP.x; float near = 1. - smoothstep(24., 60., distance(vCsW, cameraPosition)), up = step(.7, vCsN.y);
+ vec3 ink = csA;
+#ifdef USE_BATCHING
+ if (!gl_FrontFacing) diffuseColor.rgb = vInn;
+#endif
+ vec3 an = abs(vCsN); vec2 q = csFace(vCsL, vCsN) * csP.x, wq = csFace(vCsW, vCsN) * csP.x; float near = 1. - smoothstep(24., 60., distance(vCsW, cameraPosition)), up = step(.7, vCsN.y);
  csGloss = csP.y; csMetal = csP.z; csKey = fract(float(csKind) * .37); int fl = int(clamp(floor(vCsW.y / 11. + .02), 0., 4.)); vec3 inkB = csB;
  if (csSale > .5) { }
  else if (csKind == 5) { if (fl == 1) { ink = vec3(.86, .46, .33); inkB = vec3(.78, .34, .24); } else if (fl == 2) { ink = vec3(.60, .72, .44); inkB = vec3(.42, .57, .28); } else if (fl == 3) { ink = vec3(.040, .150, .200); inkB = vec3(.026, .105, .150); } else if (fl == 4) { ink = vec3(.87, .81, .69); inkB = vec3(.80, .73, .59); } if (vCsN.y < -.5 && fl == 3) { ink = vec3(.10, .27, .32); inkB = vec3(.05, .17, .22); } }   // every storey has its own paper

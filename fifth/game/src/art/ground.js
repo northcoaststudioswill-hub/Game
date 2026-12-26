@@ -1,7 +1,7 @@
 // What grows where is Moss's (field), how it looks in the light is here. (Vera)
 import * as THREE from 'three';
 import * as shape from '../land/shape.js';
-import { U } from './light.js';
+import { U, STORMSKY } from './light.js';
 
 // a stand-in until Moss's field() is in the tree
 const STAND_IN = /* glsl */`
@@ -17,6 +17,8 @@ export const G_ = {
   uGrassR: { value: 34 },
   uGrassOn: { value: 1 },
   uDetail: { value: 1 },
+  uZenith: { value: new THREE.Color() },                 // both are the sky's own, index.js hands them over
+  uHorizon: { value: new THREE.Color() },
 };
 const COMMON = /* glsl */`
 uniform vec3 uGrassC;
@@ -43,6 +45,13 @@ const PATCH = /* glsl */`
   vec4 f = field(p.xz + (n2.rg - .5) * 1.1);
   float kind = floor(f.x + .5), tint = f.y;
   if (south > 30000. && p.y < mix(.03, .12 + .9 * smoothstep(.32, .68, n1.g * .5 + n3.g * .5), smoothstep(90., 420., far))) kind = 4.;      // far tiles are coarse: the shore is torn, not cut
+  bool flooded = false;
+  if (front > .3 && kind != 4.) { // the plain is under water. Its edge is torn, and from afar it is a line, not a saw
+    float fl = mFlood(p.xz);
+    if (p.y < fl + mix(.04 + .10 * n2.r, .15 + 1.0 * n1.g, smoothstep(120., 700., far))) { kind = 4.; }
+  }
+  flooded = kind == 4. && front > .3;
+  float dr3 = flooded ? abs(p.x - mRiver(south)) : 99.;
   vec2 along = vec2(cos(f.z), sin(f.z)), across = vec2(-along.y, along.x);
   float u = dot(p.xz, across), fw = fwidth(u);
   // the wind walks through everything that can bend: broad waves you can read from a kilometre up
@@ -51,7 +60,7 @@ const PATCH = /* glsl */`
   float walk = smoothstep(.40, .68, wave * .6 + gust * .4), lush = smoothstep(.35, .7, n1.r * .5 + n3.r * .5);
   vec3 turf = mix(vec3(.070, .150, .030), vec3(.225, .250, .060), lush);
   turf = mix(turf, mix(vec3(.055, .092, .042), vec3(.150, .150, .075), lush), wall);        // alpine: short, cold, stony
-  turf = mix(turf, mix(vec3(.150, .140, .050), vec3(.330, .270, .105), lush), front);       // the plain: dry steppe
+  turf = mix(turf, mix(vec3(.040, .085, .040), vec3(.150, .205, .070), lush), front);       // the plain: drenched, a deep green before the storm
   turf = mix(turf, vec3(.24, .24, .10), coast);
   if (kind == 1.) { // wheat
     c = mix(vec3(.62, .36, .085), vec3(.74, .50, .17), tint) * (.80 + .20 * n1.r);
@@ -77,12 +86,12 @@ const PATCH = /* glsl */`
   } else if (kind == 7.) { // sand: long backs, fine ripples, dark where the water has just been
     vec2 w = normalize(vec2(.35, 1.));
     float rip = dot(p.xz, w) + (n1.r - .5) * 14., rk = (1. - smoothstep(.08, .4, fwidth(rip) / 1.1)), wet = 1. - smoothstep(.25, 1.5, p.y + (n2.r - .5) * .6);
-    c = mix(vec3(.60, .47, .32), vec3(.76, .66, .50), smoothstep(.3, .7, n3.r * .5 + n1.r * .5));
+    c = mix(vec3(.43, .315, .195), vec3(.575, .465, .325), smoothstep(.3, .7, n3.r * .5 + n1.r * .5));
     float back = dot(p.xz, w) / 13. + (n3.g - .5) * 3.4, lee = fract(back), streak = texture2D(uNoise, vec2(dot(p.xz, vec2(-w.y, w.x)) / 23., dot(p.xz, w) / 310.)).r;
     float dune = (1. - smoothstep(.15, .6, fwidth(back))) * smoothstep(.8, 2.5, p.y);      // long low backs, steep on the lee side
     wn = normalize(wn + vec3(w.x, 0., w.y) * (smoothstep(0., .78, lee) * .13 - smoothstep(.78, .90, lee) * smoothstep(1., .92, lee) * .34) * dune);
     c *= .84 + .32 * streak;
-    c = mix(c, vec3(.80, .76, .68), smoothstep(.62, .78, streak) * smoothstep(3., .8, p.y) * .5);      // shells and salt where the tide has been
+    c = mix(c, vec3(.68, .62, .53), smoothstep(.62, .78, streak) * smoothstep(3., .8, p.y) * .5);      // shells and salt where the tide has been
     wn = normalize(wn + vec3(w.x, 0., w.y) * cos(rip * 6.2832 / 1.1) * .075 * rk * smoothstep(.3, .6, n3.g));
     float reed = smoothstep(.66, .78, n1.g * .5 + n3.r * .55) * smoothstep(3., 9., p.y) * (1. - smoothstep(.80, .62, level));
     c = mix(c, vec3(.16, .19, .075) * (.7 + .6 * n2.a), reed * .85);
@@ -125,6 +134,8 @@ const PATCH = /* glsl */`
     if (big > .01) { s2 = mix(s2, texture2D(uNoise, vec2(w.x / 1130., w.y / 3700.) + .3), big); s3 = mix(s3, texture2D(uNoise, vec2(tilt.x / 6100., tilt.y / 1270.)), big); s1 = mix(s1, texture2D(uNoise, w / 2900.), big); }
     float slab = smoothstep(.30, .70, s3.r), crack = smoothstep(.60, .84, s2.g * .75 + s1.g * .3);
     vec3 dark = mix(vec3(.120, .100, .085), vec3(.052, .062, .082), wall), pale = mix(vec3(.330, .270, .200), vec3(.235, .245, .265), wall), rust = mix(vec3(.36, .25, .14), vec3(.27, .165, .095), wall);
+    dark = mix(dark, vec3(.075, .040, .038), front);
+    pale = mix(pale, vec3(.330, .165, .110), front);      // the canyon is red, so that grass, cliff and water are three things
     vec3 r = mix(dark, pale, clamp(slab * .62 + s1.r * .45 - .08 + (s4.r - .5) * .35, 0., 1.));
     r = mix(r, rust, smoothstep(.58, .78, s1.b * .4 + s2.r * .6) * .55) * (1. - .55 * crack);
     r = mix(r, turf * .8, smoothstep(.60, .80, level + s1.r * .25) * .75);
@@ -141,6 +152,15 @@ const PATCH = /* glsl */`
     gGloss = mix(gGloss, .10, snow);
   }
   if (kind != 8.) c *= mix(1., .82 + .36 * n3.r, .8);
+  if (uStorm.y > .01 && kind != 4. && kind != 8.) { // rain on the land: darker, and it stands in the low places
+    float pool = smoothstep(.42, .72, n1.r * .5 + n3.g * .35 + n2.r * .15) * smoothstep(.93, .99, level), wetness = uStorm.y * smoothstep(.0, .5, uStorm.z + uStorm.y * .6);
+    c *= mix(1., .58, wetness);
+    c = mix(c, vec3(.018, .022, .026), pool * wetness * .75);
+    wn = normalize(mix(wn, vec3(0., 1., 0.) + (vec3(n2.r, .5, n2.g) - .5) * .05, pool * wetness * .92));
+    gWet = max(gWet, wetness * mix(.30, 1., pool));
+    gGloss = max(gGloss, .06 * wetness);
+    gThin *= 1. - wetness * .6;
+  }
   if (kind == 4.) { // water: it shows the sky, and it flashes when it passes under the sun
     float open = smoothstep(33200., 35500., south) * coast, still_ = coast * (1. - open);
     vec2 q = mat2(.8, .6, -.6, .8) * p.xz / mix(41., 67., open);      // three swells at odd angles, so no grid shows
@@ -157,8 +177,35 @@ const PATCH = /* glsl */`
       float crest = smoothstep(.70, .80, wave * .45 + texture2D(uNoise, vec2(p.x / 190., p.z / 47. - uTime * .045)).g * .62) * open;
       c = mix(c, vec3(.55, .62, .62), crest * .75 * (1. - smoothstep(1500., 4500., far)));
     }
+    if (flooded) { // ankle deep and still: a mirror ten kilometres long
+      float rip = .10 + .30 * smoothstep(.45, .75, wave);
+      wn = normalize(vec3((r1.x * .8 + r2.x * .8 + r3.x * .6) * .07 * rip, 1., (r1.y * .8 + r2.y * .8 + r3.y * .6) * .16 * rip));
+      r = reflect(-v, wn);
+      r.y = abs(r.y);
+      vec3 sk = mix(uHorizon, uZenith, 1. - pow(1. - r.y, 2.6));
+      float cl = cloudAt(p.xz + r.xz * (uCloudY - p.y) / max(r.y, .04));
+      sk = mix(sk, mix(uSkyLow, uSkyUp, .5) * .62 + uSunC * .10, cl * .75 * smoothstep(.015, .10, r.y));
+      if (uStorm.y > .01) sk = mix(sk, stormSky(r), smoothstep(0., .9, uStorm.y));
+      fr = .20 + .80 * pow(1. - max(dot(v, wn), 0.), 2.2);
+      c = mix(vec3(.030, .034, .026), turf * .35, .5 * n2.r);
+      totalEmissiveRadiance += sk * fr;
+      float lamps = max(uLamp, uStorm.y);
+      if (lamps > .02 && far < 520. && dr3 < 26.) { // each lamp draws a gold line over the water towards whoever looks (they stand at river +- 8.5, every 62 m)
+        vec2 to = normalize(cameraPosition.xz - p.xz);
+        float row = (to.y > 0. ? floor(south / 62.) : ceil(south / 62.)) * 62., hc = max(cameraPosition.y - p.y, 1.);
+        for (int i = 0; i < 3; i++) {
+          vec2 post = vec2(mRiver(row) + (p.x > mRiver(south) ? 8.5 : -8.5), -row), q2 = p.xz - post;
+          float al = dot(q2, to), ac = abs(dot(q2, vec2(-to.y, to.x)) + (r1.x + r2.y) * .9), D = distance(cameraPosition.xz, post), hit = D * 3.4 / (3.4 + hc);
+          totalEmissiveRadiance += vec3(1.7, .72, .13) * lamps * exp(-ac * ac * 5.) * smoothstep(0., 1., al) * exp(-abs(al - hit) / (2.4 + D * .07)) * (.55 + .9 * n2.r);
+          totalEmissiveRadiance += vec3(.30, .13, .025) * lamps * exp(-dot(q2, q2) / 14.);
+          row += to.y > 0. ? 62. : -62.;
+        }
+      }
+      gGloss = 3.; gWet = 1.; gThin = 0.; gFlat = 1.;
+    } else {
     totalEmissiveRadiance += sky * mix(.25, 1., fr) * (.35 + .65 * sunShade(p));
     gGloss = 3.; gWet = 1.; gThin = 0.;
+    }
   }
   diffuseColor.rgb = c;
   normal = normalize(mat3(viewMatrix) * wn);
@@ -178,7 +225,7 @@ if (uGrassOn > .5) { // near the glider the wheat field sinks to its real soil, 
   if (r < uGrassR) { vec4 f = field(wp.xz); if (abs(f.x - 1.) < .5) transformed.y -= .70 * smoothstep(8., 14., f.w) * (1. - smoothstep(uGrassR * .62, uGrassR * .92, r)); }
 }`);
     s.fragmentShader = s.fragmentShader
-      .replace('void main() {', `uniform float uDetail;\n${FIELD}\nvoid main() {`)
+      .replace('void main() {', `uniform float uDetail;\nuniform vec3 uZenith, uHorizon;\n${FIELD}\n${STORMSKY}\nvoid main() {`)
       .replace('#include <normal_fragment_maps>', PATCH);
   };
   m.customProgramCacheKey = () => 'ground';

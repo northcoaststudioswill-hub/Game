@@ -1,0 +1,4 @@
+// The beginner's path with the low gongs used: garden, ledge, and the last stretch before the spring.
+import base from './mesas.mjs'; const c01 = x => Math.min(1, Math.max(0, x)), R = y => 24 * (.94 + .2 * c01((44 - y) / 28) ** 2 + .02) + 2.1, ring = (deg, y, o = 0) => { const a = deg * Math.PI / 180, r = R(y) + o; return ['ring', Math.cos(a) * r, y, -100 + Math.sin(a) * r]; };
+const i = base.findIndex(s => s[0] === 'go' && s[1] === 3 && s[2] === -58), lift = base.findIndex((s, k) => k > i && s[0] === 'until'), end = base.findIndex((s, k) => k > lift + 12 && s[0] === 'go' && s.at(-1).done);
+export default [...base.slice(0, i), ['ring', -6, 27.6, -49], ['ring', -1, 28.4, -56], ['ring', 3, 29, -63.5], ring(67, 29.4), ring(51, 30.4), base[lift - 1], ring(0, 34.2, .6), ...base.slice(lift + 3, end - 3), ring(-200, 43.6, .4), ring(-215, 44.2, .4), ring(-229, 44.8, .4), ...base.slice(end)];
