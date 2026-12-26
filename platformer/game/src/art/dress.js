@@ -70,7 +70,7 @@ export function createDress(G) {
 
   const api = {
     warmList() { const b = new THREE.BoxGeometry(.01, .01, .01), m = [colMat, waterMat, surfMat, whaleMat, beaconMat].map(x => x === colMat ? new THREE.InstancedMesh(b, x, 1) : new THREE.Mesh(b, x)); m.push(...buildGlass().children); return m; },
-    clear() { for (const c of [...root.children]) { root.remove(c); if (c.isInstancedMesh) c.dispose(); } chunks = []; whales = []; bob = []; shafts = beacon = surface = cols = fish = pool = null; },
+    clear() { for (const c of [...root.children]) { root.remove(c); if (c.isInstancedMesh) c.dispose(); c.traverse(o => o.geometry?.dispose()); } chunks = []; whales = []; bob = []; shafts = beacon = surface = cols = fish = pool = null; },
     water(y) { if (y == null) { if (pool) pool.visible = false; return; } if (!pool) { pool = new THREE.Mesh(surface.geometry, waterMat); pool.scale.set(1.6, 1, 1.6); pool.renderOrder = 4; root.add(pool); } pool.visible = true; pool.position.y = y; },
     columns(pos, top) {
       const n = 13, r = rng(4); colMat.uniforms.uT.value = 0; cols = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 24, true), colMat, n); cols.frustumCulled = false; cols.renderOrder = 7; cols.userData.hits = [];

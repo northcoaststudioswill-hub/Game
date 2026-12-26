@@ -59,7 +59,7 @@ export default function create(G) {
   const turnTo = y => { P.yaw = wrap(y); P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); };
   const faceDir = (x, z) => { if (x * x + z * z > 1e-6) turnTo(Math.atan2(x, z)); };
   const leaveGround = () => { P.grounded = false; P.groundMover = mover = null; coyote = 0; };
-  function endChain() { if (P.chain > 0) { const count = P.chain; P.chain = 0; G.events.emit('chain:end', { count }); } }
+  let chainLast = null; function endChain() { chainLast = null; if (P.chain > 0) { const count = P.chain; P.chain = 0; G.events.emit('chain:end', { count }); } }
   // Settings the player can change at any time (Echo draws the switches). Full health grows with the extra hits.
   function assist() {
     const s = G.save.data.settings, m = 4 + (s.assistHits || 0); if (P.maxHealth !== m) { const up = m - P.maxHealth; P.maxHealth = m; P.health = clamp(P.health + (P.health > 0 ? Math.max(0, up) : 0), 0, m); }
@@ -140,7 +140,7 @@ export default function create(G) {
     const info = { pos: C.pos.clone(), radius: 2.5, power: .4, chain: P.chain, kind: 'air', target: null, dir: throwDir.clone() }; G.events.emit('ring', info);
   }
   function ring(t, kind) {
-    const speedIn = Math.max(P.speed > 30 ? 0 : P.speed, zipSpeed); P.chain++; const st = G.game.stats; if (st) st.bestChain = Math.max(st.bestChain, P.chain);
+    const speedIn = Math.max(P.speed > 30 ? 0 : P.speed, zipSpeed); if (!(t === chainLast && t.kind === 'gong' && P.chain > 0 && !G.tide?.on)) P.chain++; chainLast = t;   /* the same gong again, nothing in between, rings and lifts as ever but does not count (Juno) */ const st = G.game.stats; if (st) st.bestChain = Math.max(st.bestChain, P.chain);
     const info = { pos: t.pos.clone(), radius: 5, power: 1, chain: P.chain, kind, target: t, dir: (kind === 'slam' ? DOWN : zipDir).clone() };
     G.events.emit('ring', info); let res = null; try { res = t.onRing?.(info); } catch (e) { console.error('onRing', e); }
     const perfect = !!res?.perfect, b = res?.bounce ?? t.bounce ?? 1; if (P.state === 'dead' || cine || swim) return;
@@ -230,7 +230,7 @@ export default function create(G) {
     } else { airJumps = 0; P.vel.y = Math.max(P.vel.y, T.airJumpV); if (mag) { const s = Math.max(P.speed * .92, T.run * mag); h.set(P.vel.x, 0, P.vel.z); if (h.dot(wish) < 0 || h.length() < T.run) { P.vel.x = wish.x * T.run * mag; P.vel.z = wish.z * T.run * mag; } else { a1.copy(h).normalize().lerp(wish, .6).normalize(); P.vel.x = a1.x * s; P.vel.z = a1.z * s; } faceDir(wish.x, wish.z); } }
     held = true; sure = 0; coyote = 0; set(kind === 'air' ? 'flutter' : kind === 'long' ? 'longjump' : 'jump'); G.events.emit('player:jump', { air: kind === 'air', long: kind === 'long', pos: P.pos.clone() });
   }
-  function wallJump() {
+  function wallJump() { chainLast = null;
     const same = wallUsed && lastWallN.dot(wallN) > .7, dim = same && P.pos.y > wallTop - 1.5 ? .55 : 1; if (!same || P.pos.y < wallTop) wallTop = P.pos.y; lastWallN.copy(wallN); wallUsed = true;
     P.vel.set(wallN.x * T.wallJumpH, T.wallJumpV * dim, wallN.z * T.wallJumpH); faceDir(wallN.x, wallN.z); lockT = .17; wallCo = 0; held = true; sure = 0; set('jump'); G.events.emit('player:jump', { air: false, long: false, wall: true, pos: P.pos.clone() });
   }

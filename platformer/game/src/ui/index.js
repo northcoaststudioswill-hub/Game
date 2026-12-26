@@ -150,10 +150,10 @@ const goB = btn('Go there', () => items[rungAt].click()); goB.classList.add('go'
   function chain(n, perfect) { if (n < 2 || G.game.state === 'ride') return; chainMax = n; chainT = 0; el.chain.classList.remove('done'); el.chain.classList.add('on'); steps.forEach((s, i) => s.classList.toggle('on', i < n)); const s = steps[Math.min(n, 12) - 1]; s.classList.toggle('perf', !!perfect); el.chainN.textContent = '×' + n; el.chainN.classList.remove('pop'); void el.chainN.offsetWidth; el.chainN.classList.add('pop'); }
   function endChain() { if (!el.chain.classList.contains('on')) return; el.chain.classList.remove('on'); if (chainMax >= 3) el.chain.classList.add('done'); chainT = .7; chainMax = 0; }
   // the first minute: one prompt at a time, each gone the moment you do it (or never shown if you already have)
-  const L = set.learned ??= {}, LESSONS = [['move', 'Run'], ['jump', 'Jump, and once more in the air'], ['throw', 'Throw your clapper at the gong']]; let lesson = null, lessonWait = 0, walked = 0;
+  const L = set.learned ??= {}, LESSONS = [['move', 'Run'], ['jump', 'Jump, and once more in the air'], ['throw', 'Throw your clapper at the gong']]; let lesson = null, lessonWait = 0, walked = 0, hops = 0;
   function learn(k) { if (L[k]) return; L[k] = 1; G.save.write(); if (lesson === k) { lesson = null; lessonWait = .7; prompt(null); sfx('ui_ok'); } }
   function teach(real) {
-    if (G.tide?.on || (L.move && L.jump && L.throw) || G.game.levelId === 'hermit' || G.game.levelId === 'peal') return; const P = G.player; if (P.grounded) walked += Math.hypot(P.vel.x, P.vel.z) * real; if (walked > 4) learn('move'); if (lesson || G.cam.cinematic || (lessonWait -= real) > 0 || (promptT > 0 && promptA)) return;
+    if (G.tide?.on || (L.move && L.jump && L.throw) || G.game.levelId === 'hermit' || G.game.levelId === 'peal') return; const P = G.player; const I = G.input; /* the HAND has to have done it, not the ground: whoever pushes for .6 s or has jumped twice knows it */ if (Math.hypot(I.move?.x || 0, I.move?.y || 0) > .3) walked += real; if (walked > .6) learn('move'); if (I.jump?.pressed && ++hops > 1) learn('jump'); if (lesson || G.cam.cinematic || (lessonWait -= real) > 0 || (promptT > 0 && promptA)) return;
     const n = LESSONS.find(l => !L[l[0]]); if (!n || (n[0] === 'throw' && !P.aimTarget)) return; lesson = n[0]; prompt(n[0], n[1], 1e9);
   }
   G.events.on('player:jump', () => learn('jump')); G.events.on('player:latch', () => learn('throw'));

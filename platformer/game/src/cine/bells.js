@@ -4,7 +4,7 @@
 //   3  his face, on the last stroke. Then ride/ride.js takes over, from his face
 // The Cathedral does not come here for 2 and 3: its bell falls, combat/flood.js has its own scene. Any button: the rest goes six times as fast.
 import * as THREE from 'three';
-import { act, pose } from './acting.js';      // how he takes it is Lou's
+import { act } from './acting.js';      // how he takes it is Lou's
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = t => { t = clamp(t); return t * t * (3 - 2 * t); }, seg = (t, a, b) => clamp((t - a) / (b - a)), out = t => 1 - (1 - clamp(t)) ** 3, lerp = (a, b, k) => a + (b - a) * k, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // at = the side one came from, far = how far off the lens stands at most, sag = how far the sea comes down over the bell, lamps for the dark
 export const PLACE = {
@@ -40,6 +40,5 @@ export function bellShot(p, G, free) {
 // Tolly on the ledge, 1.5 s: eyes, wide; two hands come up and pull the bell down until only two boots are left; the boots tremble. seat = where he stands, foe = what he looks at
 export function fearShot(G, seat, foe) {
   const P = G.player, y = Math.atan2(foe.x - seat.x, foe.z - seat.z), a = V(), T = () => G.chars.tolly;
-  return { frame(t, cam) { const g = G.physics.groundAt(P.pos.x, P.pos.y + 1, P.pos.z, 4); if (g) P.pos.y = g.point.y; P.clapper.state = 'home'; P.yaw = y; P.facing.set(Math.sin(y), 0, Math.cos(y)); const S = act.fear ? act.fear(t) : fear(t); if (T()) T().story = S; a.set(Math.sin(y - .38), 0, Math.cos(y - .38)); cam.position.copy(P.pos).addScaledVector(a, 2.6 - .25 * out(t / 1.4)); cam.position.y += .6; cam.lookAt(P.pos.x, P.pos.y + .95, P.pos.z); }, end() { if (T()) T().story = null; } };
+  return { frame(t, cam) { const g = G.physics.groundAt(P.pos.x, P.pos.y + 1, P.pos.z, 4); if (g) P.pos.y = g.point.y; P.clapper.state = 'home'; P.yaw = y; P.facing.set(Math.sin(y), 0, Math.cos(y)); const S = act.hide(t); if (T()) T().story = S; a.set(Math.sin(y - .38), 0, Math.cos(y - .38)); cam.position.copy(P.pos).addScaledVector(a, 2.6 - .25 * out(t / 1.4)); cam.position.y += .6; cam.lookAt(P.pos.x, P.pos.y + .95, P.pos.z); }, end() { if (T()) T().story = null; } };
 }
-function fear(t) { const S = pose(), d = ss(seg(t, .5, .95)), h = ss(seg(t, .38, .55)); S.wide = 1.42; S.look = .085 * (1 - d); S.bell = .12 * (1 - ss(seg(t, .3, .5))) - .4 * d; S.pitch = -.22 * (1 - d); S.sq = 1 - .12 * d + .02 * Math.sin(t * 60) * d; S.y -= .05 * d; S.roll = Math.sin(t * 52) * .022 * (.4 + d); S.eyes = t > .3 && t < .36 ? 0 : 1; if (h > 0) { const b = .45 + S.bell; S.mitts = [[-lerp(.4, .56, h), lerp(.5, b, h), lerp(.1, .3, h)], [lerp(.4, .56, h), lerp(.5, b, h), lerp(.1, .3, h)]]; } return S; }

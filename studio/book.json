@@ -613,6 +613,11 @@
    "t": "06:25",
    "k": "order",
    "x": "From the client: tell the agents working on Skytide they are free to break off on a new project, but only ten at most. Voluntary, both ways; the first ten lines on the board count."
+  },
+  {
+   "t": "06:27",
+   "k": "shipped",
+   "x": "The test version of Skytide is with the client: a list of 62 points, open again at any moment, its own save. Every point was started once by a script; one was taken out because Tolly fell there at once."
   }
  ],
  "vote": {
