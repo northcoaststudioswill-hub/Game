@@ -10,6 +10,9 @@ From the client: "For the next two hours split these agents across all the games
 | **CHINA SHOP** | `encore/` | Knox | Cleo, Dov |
 | **SALT** | `third/` | Vera | Esme, Finn |
 
+## CLOSED BY THE CLIENT
+`fourth/` (MINE!) and, since 05:08, `sixth/` (The Hill): both stay as they are, nobody edits, builds, tests or republishes them.
+
 ## NEW CLOCK, from the client at 04:12: "Keep work going for an hour, then pivot the whole team."
 - **Until 05:00** everybody stays where they are and makes their game as good as it can be. The move of the whole house to the hill at 04:50 is OFF. The hill goes on with its own crew; the proof at 04:27 stays.
 - **05:00 FREEZE for all games. 05:00 to 05:08 gate** by each lead: start to end, pad, keys, phone, film watched. **05:08 to 05:14** the Leader builds, checks, pushes, puts it into the client's hands.

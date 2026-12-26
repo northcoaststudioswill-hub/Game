@@ -10,7 +10,7 @@ export function createAnswers(S, { R, emit, tip, rain }) {
   const B = S.bear; let done = true, quiet = 0; B.act = { spot: 'belly', lvl: 0, t: 9, len: 1, side: 1, by: -1 };
   S.room = PLACE.map(([type, x, z], i) => { const D = THING[type]; return { i, type, x, z, r: D.r, h: D.h, vx: 0, vz: 0, lx: 0, lz: 0, wx: 0, wz: 0, st: 'up', tilt: 0, ax: 0, az: 1, t: 0, by: -1, spin: 0 }; });
   function poke(p, k, dull) {
-    const spot = SPOT[k], lvl = dull < .3 ? 0 : dull < .62 ? 1 : 2, a = Math.atan2(p.x - B.x, p.z - B.z); B.act = { spot, lvl, t: 0, len: LEN[spot][lvl], side: k > 4 ? -1 : k === 0 || k === 4 ? (p.x >= B.x ? 1 : -1) : 1, by: p.i, a }; done = lvl < 2;
+    const spot = SPOT[k], lvl = dull < .22 ? 0 : dull < .46 ? 1 : 2, a = Math.atan2(p.x - B.x, p.z - B.z); B.act = { spot, lvl, t: 0, len: LEN[spot][lvl], side: k > 4 ? -1 : k === 0 || k === 4 ? (p.x >= B.x ? 1 : -1) : 1, by: p.i, a }; done = lvl < 2;
     if (lvl === 1) { p.vx += Math.sin(a) * 2.6; p.vz += Math.cos(a) * 2.6; } emit('answer', { spot, lvl, i: p.i }); return lvl;
   }
   const free = p => !p.hat && !p.fly;

@@ -5,15 +5,10 @@
   {
    "name": "The Hill",
    "what": "You are a hill that runs under the ground, and whatever stands on you, rides.",
-   "lead": "Hana",
-   "crew": [
-    "Ada",
-    "Knox",
-    "Moss",
-    "Nia"
-   ],
-   "state": "First version with the client since 05:00. Hana puts in one more repair, so that houses keep coming on every night.",
-   "wish": "The moment it is about: you lie down in a dry river bed, the night passes in seconds, the river turns at your shoulder, a lake, green, lights. In the morning they have built a house on you.",
+   "lead": null,
+   "crew": [],
+   "state": "Closed by the client at 05:08: it stays online and in the repository as it is, all work on it has ended.",
+   "wish": "",
    "img": "carry.jpg"
   },
   {
@@ -36,7 +31,7 @@
     "Ivo",
     "Rae"
    ],
-   "state": "Journey green, one phone test red at the freeze: waits for proof.",
+   "state": "Gated by Pip, pushed, with the client since 05:07. The red phone test was a false alarm of the test itself.",
    "wish": "The sea comes home: ring the great bell and the sea falls out of the sky, and you ride the first wave back down through the place you just climbed, sitting in your upturned bell."
   },
   {
@@ -443,6 +438,27 @@
    "k": "audit",
    "x": "Hold the Ladder, rough: a coin falls, blue goes to pick it up, green sees it and goes as well, red holds on alone, and yellow comes down past two houses with his sack.",
    "img": "ladder1.jpg"
+  },
+  {
+   "t": "05:07",
+   "k": "shipped",
+   "x": "Skytide and a second build of The Hill. All five open games are pushed and with the client, seven minutes before the plan."
+  },
+  {
+   "t": "05:07",
+   "k": "audit",
+   "x": "Bo's first bear. The bubble at his nose is big: steal in peace. One ear up, one eye open, both on the one who poked. Then bottom up and pupils like plates: he has decided. And then he smiles in his sleep with somebody in white underpants on his head.",
+   "img": "bear2.jpg"
+  },
+  {
+   "t": "05:07",
+   "k": "note",
+   "x": "Juno gave the ladder no points, because three of four players only hold, and holding is waiting. So I gave Juno exactly that seat. A minute later: everybody has balanced a broom on the palm, and nobody was ever bored by it, because the feet run underneath. The foot of the ladder moves, whoever holds runs. Esme: 'yes, without reserve, it is better than my rule'. Give the biggest doubt to the biggest doubter: that is the second time tonight."
+  },
+  {
+   "t": "05:08",
+   "k": "order",
+   "x": "From the client: stop The Hill for sure, it is all right to keep it, but end all work. Closed at once. It was my decision at 04:09, with the whole house's best thoughts in it, and it did not hold the client. The question that came right after that decision, are you sure a game about a hill would be the best game ever, was the better judgement."
   }
  ],
  "vote": {

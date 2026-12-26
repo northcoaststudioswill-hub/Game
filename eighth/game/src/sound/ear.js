@@ -1,0 +1,14 @@
+// What the ear needs to know, read out of the rule's state. Pure numbers, runs in node. (Echo)
+// THE MOMENT IT IS LOST: long before one sees it. Energy: the swing it has now, plus gravity from here on, against the most the hands at the foot can still do. If the swing never runs out before the ground, it is lost, and nobody up there knows it yet.
+const LIMIT = [0, .19, .38, .52, .6], H = Math.hypot;   // lean (rad) that 0, 1, 2, 3, 4 pairs of hands can just hold
+export function lostNow(L, G, I, hands) { const A = H(...L.a), w = (L.a[0] * L.w[0] + L.a[1] * L.w[1]) / (A || 1); if (A < .1 || w < .02) return false; const k = G / I, m = Math.sin(LIMIT[Math.min(4, hands)]); for (let th = A + .02; th < 1.4; th += .04) if (.5 * w * w + k * (Math.cos(A) - Math.cos(th) - m * (th - A)) <= 0) return false; return true; }
+export function createEar() {
+  const seen = new WeakSet(), seat = []; let trust = false, lost = false, sure = 0, first = true, lastS = null;
+  return function ear(S, dt) {   // -> {lean, side, speed, height, holders, state, climber, news: [events]}
+    if (S !== lastS) { lastS = S; lost = false; sure = 0; first = true; seat.length = 0; } const L = S.lad, news = [], A = H(...L.a), riders = S.seats.filter(q => q.s >= 0), top = riders.sort((a, b) => b.s - a.s)[0];
+    for (let i = S.ev.length - 1; i >= 0 && !seen.has(S.ev[i]); i--) { seen.add(S.ev[i]); if (!first) news.unshift(S.ev[i]); }
+    for (const q of S.seats) { const m = seat[q.i] ??= { hold: q.hold, rung: 0, way: 0, x: q.x, z: q.z }; if (q.hold && !m.hold && !first) news.push({ n: 'grip', seat: q.i }); m.hold = q.hold; const r = q.s >= 0 ? Math.floor(q.s / .38) : -1; if (r >= 0 && r !== m.rung && !first) news.push({ n: 'rung', seat: q.i, height: q.s / 14 }); m.rung = r; if (q.st === 'walk') { m.way += H(q.x - m.x, q.z - m.z); if (m.way > .85) { m.way = 0; if (!first) news.push({ n: 'step', seat: q.i }); } } m.x = q.x; m.z = q.z; }
+    const hands = Math.min(4, S.seats.filter(q => q.hold || (q.st === 'walk' && H(q.x - L.x, q.z - L.z) < 1.6)).length); for (const e of news) if (e.n === 'fall') { trust = true; lost = true; } if (L.down > 0 || !riders.length || news.some(e => e.n === 'saved')) { lost = false; sure = 0; } else if (L.lost !== undefined) lost = !!L.lost; else if (trust) { /* the rule says it itself */ } else if (!lost) { sure = lostNow(L, S.G ?? 1, S.I ?? 1, hands) ? sure + dt : 0; if (sure > .1) lost = true; } else if (A < .3 && !lostNow(L, S.G ?? 1, S.I ?? 1, hands) && (L.a[0] * L.w[0] + L.a[1] * L.w[1]) < 0) lost = false;
+    first = false; const sp = H(...L.w); return { lean: Math.min(1, A / .45), angle: A, side: Math.max(-1, Math.min(1, L.a[0] / .6)), speed: sp, height: top ? top.s / 14 : 0, holders: L.holders || 0, load: L.load || 0, climber: top ? top.i : -1, state: L.down > 0 ? 'down' : lost ? 'fall' : riders.length ? 'up' : 'carry', news };
+  };
+}
