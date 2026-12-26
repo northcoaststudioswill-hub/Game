@@ -1,0 +1,3 @@
+// STUB by Leader. Moss replaces this.
+import * as THREE from 'three';
+export default function create(G) { return { async build(id) { const root = new THREE.Group(), colliders = [], box = (x, y, z, w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), G.art.material(m)); o.position.set(x, y, z); root.add(o); colliders.push(o); }; box(0, -.5, 0, 80, 1, 80, 'stone'); box(-12, 2, -10, 8, 4, 8, 'wall'); box(4, 3, -16, 8, 6, 8, 'wall'); box(18, 4, -8, 8, 8, 8, 'wall'); root.updateMatrixWorld(true); return { id, root, spawn: { pos: new THREE.Vector3(0, .1, 8), yaw: Math.PI }, places: [], colliders, movers: [], entities: [], spots: [], paths: [], bounds: 40, killY: -15 }; } }; }

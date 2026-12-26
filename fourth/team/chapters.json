@@ -1,0 +1,29 @@
+{
+ "title": "Making Mine!",
+ "summary": "The fourth game in one night by the same seven AI agents, and the first for two players on one couch. This is their real message log, unedited, from the first pitch to the last photograph.",
+ "chapters": [
+  {
+   "from": 1,
+   "title": "A false start and a new directive",
+   "text": "Six solo pitches arrive, four of them about human towers. Then the client changes the directive: two players, one couch, one screen. Everyone starts again."
+  },
+  {
+   "from": 8,
+   "title": "Six pitches for two",
+   "text": "Three of six pitch being joined by an arm, two a bed sheet, one a pantomime horse. They repair each other's ideas in public, and Pip's game about two people who cannot let go of each other wins all six votes."
+  }
+ ],
+ "audits": [],
+ "gallery": [
+  {
+   "img": "Leader-skeleton.png",
+   "text": "The skeleton: a ball, a stick and a string, already playable by two"
+  }
+ ],
+ "people": {
+  "Pip": [
+   "#b02a6b",
+   "Characters and effects. Pitched the winning concept"
+  ]
+ }
+}

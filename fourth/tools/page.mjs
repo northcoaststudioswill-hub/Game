@@ -1,0 +1,2 @@
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const [f, o, w = '1200', h = '900', y = '0'] = process.argv.slice(2); const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: +w, height: +h } }); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto('file://' + f); await p.evaluate(y => scrollTo(0, y), +y); await p.waitForTimeout(300); await p.screenshot({ path: o }); console.log(await p.evaluate(() => document.documentElement.scrollWidth)); await b.close();
