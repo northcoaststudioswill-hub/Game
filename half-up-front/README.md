@@ -7,7 +7,7 @@ Open `index.html` through any static web server. There is no build step.
 
 - `words.js` the seven businesses, invoices, all dialogue, upgrades
 - `art.js` puppets, junk and sets, all drawn in code. Fuzz is six shells of the same mesh (`FUZZ`)
-- `world.js` the town past the kerb, the Dome, the sky, the couch audience and the booth
+- `world.js` the town past the kerb, the Dome, the sky, the couch audience and the booth. `setLake(true)` brings back the lake that isn't there (about one day in four, and always in the rain). The town is in blocks and `cull(camera)` skips the ones behind you. `tests/town.js` photographs it
 - `post.js` draws each player's camera, then bloom, soft distance and film colour
 - `game.js` rules, bots, customers, camera. `BOT` and `TUNE` near the top set the difficulty
 - The camera code is in `game.js` under `picture`: a chase camera per player, split screen for two to four, one story camera for pitches, collapses and invoices

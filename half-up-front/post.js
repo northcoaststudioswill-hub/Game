@@ -24,7 +24,7 @@ const Post = (() => {
   // views: [{x,y,w,h (0..1, from the bottom left), cam, focus:[dist,start,end], before()}]
   function render(scene, views, time, shadows) {
     gl.autoClear = false; rt.scissorTest = true;
-    views.forEach((v, i) => { rt.viewport.set(v.x * W, v.y * H, v.w * W, v.h * H); rt.scissor.copy(rt.viewport); gl.setRenderTarget(rt); gl.clear(); v.before(); gl.shadowMap.needsUpdate = i === 0 && shadows; gl.render(scene, v.cam); });
+    views.forEach((v, i) => { rt.viewport.set(v.x * W, v.y * H, v.w * W, v.h * H); rt.scissor.copy(rt.viewport); gl.setRenderTarget(rt); gl.clear(); v.before(); if (Post.cull) Post.cull(v.cam); gl.shadowMap.needsUpdate = i === 0 && shadows; gl.render(scene, v.cam); });
     if (fancy) {
       down.uniforms.t.value = rt.texture; down.uniforms.px.value.set(1 / W, 1 / H); pass(down, a); const u = blur.uniforms;
       u.cut.value = 1; u.t.value = a.texture; u.dir.value.set(8 / W, 0); pass(blur, c); u.cut.value = 0; u.t.value = c.texture; u.dir.value.set(0, 8 / H); pass(blur, d); u.t.value = d.texture; u.dir.value.set(20 / W, 0); pass(blur, c); u.t.value = c.texture; u.dir.value.set(0, 20 / H); pass(blur, d);

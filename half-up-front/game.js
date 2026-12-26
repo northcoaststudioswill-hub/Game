@@ -20,7 +20,7 @@ const HUF = (() => {
   const cv = $('cv'), ov = $('ov'), ox = ov.getContext('2d');
   const gl = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
   gl.outputEncoding = T.sRGBEncoding; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
-  const scene = new T.Scene(); scene.fog = new T.Fog('#cfe6ee', 34, 120); gl.shadowMap.autoUpdate = false; Post.init(gl); scene.environment = World.reflections(gl);
+  const scene = new T.Scene(); scene.fog = new T.Fog('#cfe6ee', 34, 120); gl.shadowMap.autoUpdate = false; Post.init(gl); scene.environment = World.reflections(gl); Post.cull = World.cull;
   const hemi = new T.HemisphereLight('#fff6e8', '#8a6a70', 1), sun = new T.DirectionalLight('#fff0d0', .95), fill = new T.DirectionalLight('#a8c8ff', .18);
   sun.position.set(-7, 15, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .035; sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 11, bottom: -10, near: 1, far: 40 }); fill.position.set(9, 6, -4);
@@ -379,7 +379,7 @@ const HUF = (() => {
   function cashOut(c) { const r = c.ride; c.ride = null; if (r && r.cust.stn && r.cust.st === 'queue') served(r.cust, c, Math.round(r.pot)); }
   function objector() { if (S.obj) return; const c = customer(null, true); c.st = 'object'; c.objT = 16; S.obj = c; UI.note('Somebody objects. No weddings until they leave.'); }
   function startBiz(i) {
-    sewAll(); S = baseState(i); const tw = run.twist === 'none' ? null : run.single ? (run.twist || any(Object.keys(TWISTS))) : run.season > 1 ? any(Object.keys(TWISTS).filter(k => k !== 'half' || i < 6)) : null; S.twist = tw === 'half' && i === 6 ? 'rain' : tw; S.mood = MOODS[career().mood] || MOODS.normal; S.due = Math.round(BIZ[i].due * S.mood.due * (1 + .14 * ((run.season || 1) - 1)) * (S.twist === 'half' ? .75 : S.twist === 'rush' ? 1.2 : 1) / 10) * 10; dress(i); makeCrew(crew.map(c => ({ key: c.key, src: c.src })));
+    sewAll(); S = baseState(i); const tw = run.twist === 'none' ? null : run.single ? (run.twist || any(Object.keys(TWISTS))) : run.season > 1 ? any(Object.keys(TWISTS).filter(k => k !== 'half' || i < 6)) : null; S.twist = tw === 'half' && i === 6 ? 'rain' : tw; S.mood = MOODS[career().mood] || MOODS.normal; World.setLake(S.twist === 'rain' || Math.random() < .28); S.due = Math.round(BIZ[i].due * S.mood.due * (1 + .14 * ((run.season || 1) - 1)) * (S.twist === 'half' ? .75 : S.twist === 'rush' ? 1.2 : 1) / 10) * 10; dress(i); makeCrew(crew.map(c => ({ key: c.key, src: c.src })));
     S.brick = actor(puppet('brick'), 5.2, 4.4, { h: 2.5, r: .55, npc: 1, wx: 3, wz: 4.6, wt: 3, face: Math.PI });
     const bf = Art.beef(); S.beef = { pup: bf, x: -5, z: 4.4, face: 0, walk: 0, t: 4, h: 1.35, talk: 0 }; world.add(bf.root);
     let pile = run.pile.slice(0, SAVE_MAX); const min = i === 6 ? 9 : 7, spare = ['cardboard', 'tin', 'plywood', 'dryer', 'carpet', 'slushie', 'cardboard', 'vending', 'bubble'];
@@ -412,7 +412,7 @@ const HUF = (() => {
   function startBuild() { S.per0 = JSON.parse(JSON.stringify(run.per)); closeScene(); { const c = career(); S.teach = S.i === 0 && crew.some(c => c.src === 'p1') && (run.train || (opts.skits && !run.single && !c.taught && !(c.jobs > 0))) ? { i: 0, t: 0, pause: 0 } : null; FX.arrow.visible = false; } crew.forEach((c, i) => { c.x = (i - 1.5) * 1.9; c.z = 3.2; c.face = Math.PI; }); Object.assign(S.brick, { x: 5.2, z: 4.4, point: 0, wt: 3 }); S.beef.x = -5; S.beef.z = 4.4; mode('build'); S.t = BUILD; Sound.song('build'); UI.hud(); if (S.i === 0) S.coach = 1; say(S.brick, 'Half up front, bro.'); }
   function openUp(early) {
     if (S.ph !== 'build') return; if (early) { const b = Math.round(S.t * 1.5); S.till += b; float(TILL.x, 2, TILL.z, '+$' + b + ' early bird', '#8affa0'); Sound.fx('till'); }
-    mode('open'); S.t = S.dur = S.i === 6 ? 95 : OPEN; Sound.song('open', S.i); booth('open', true); if (S.biz.rule === 'all') { S.gigs = ['air', 'soak', 'beef', 'plate', 'ride', 'pair'].sort(() => Math.random() - .5); setRule(S.gigs.pop()); } UI.banner('OPEN', S.biz.clock);
+    mode('open'); S.t = S.dur = S.i === 6 ? 95 : OPEN; Sound.song('open', S.i); booth(World.lake.on && Math.random() < .7 ? 'lake' : 'open', true); if (S.biz.rule === 'all') { S.gigs = ['air', 'soak', 'beef', 'plate', 'ride', 'pair'].sort(() => Math.random() - .5); setRule(S.gigs.pop()); } UI.banner('OPEN', S.biz.clock);
   }
   function mode(p) { S.ph = p; if (p === 'select') story.fresh = true; document.body.dataset.ph = p; }
   const standing = () => S.slots.filter(s => s.type === 'wall' && s.piece).length;

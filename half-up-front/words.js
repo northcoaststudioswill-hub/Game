@@ -107,6 +107,7 @@ const BOOTH = {
   fed: ['HAL: It ate that. NIGEL: I would have.', 'NIGEL: He is a growing boy, Hal.', 'HAL: That was a wall. NIGEL: Now it is lunch.'],
   full: ['HAL: It is full. NIGEL: So am I, Hal. So am I.'],
   last: ['HAL: Ten seconds, Nigel. NIGEL: Until what?'],
+  lake: ['HAL: The lake is back. NIGEL: Did it say where it was?', 'HAL: The lake has returned. Nobody make eye contact with it.', 'NIGEL: Linda looks well, Hal. HAL: She does look well.'],
   collapse: ['HAL: And there it is.', 'HAL: Down it comes. NIGEL: Again!', 'NIGEL: I had shares in that, Hal.']
 };
 
