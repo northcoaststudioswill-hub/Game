@@ -1,0 +1,1 @@
+**For version 1.0**, on 26 December 2026, on exactly the file in this parcel: 49 of 49 checks passed, 30 of them without a browser and 19 in the finished game. One check, the three saves, was red at first. The fault was in the check, which scrolled the menu in a way no player can. It was corrected, and it passed on the same file.

@@ -17,7 +17,7 @@
     "Noor (new)",
     "Tess from 16:20"
    ],
-   "state": "Two rough movements with the client since 16:17, LONGLEGS and TAIL. Both rest until Skytide 1.0 is out.",
+   "state": "Two rough movements with the client since 16:17, LONGLEGS and TAIL. Both rest until the client has chosen.",
    "wish": "The rule: your legs are as long as you hold the button."
   },
   {
@@ -88,12 +88,10 @@
   {
    "name": "Skytide",
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
-   "lead": "Pip",
-   "crew": [
-    "everybody"
-   ],
-   "state": "On the way to 1.0: every open line of the list mended or decided. Freeze 20:50, then a parcel with everything in it.",
-   "wish": "LATER.md is empty.",
+   "lead": "Pip, finished",
+   "crew": [],
+   "state": "1.0. Frozen 20:52, 49 of 49 checks, with the client since 21:22, and as a parcel: game, guides, pictures, music, source.",
+   "wish": "",
    "img": "opening.jpg"
   },
   {
@@ -867,6 +865,26 @@
    "t": "19:35",
    "k": "order",
    "x": "From the client: 'Finish Skytide 100% 1.0, then zip with all relevant info.' So: no list for later any more. Eleven lines, freeze 20:50, and a parcel that somebody finds their way in who has never heard of us."
+  },
+  {
+   "t": "20:23",
+   "k": "audit",
+   "x": "The Hermit's whirling lens was never the lens: the stone feet of his eight pillars stood in its way. Juno and Cleo found it independently. 291 whirled pictures in a fight before, none after."
+  },
+  {
+   "t": "20:31",
+   "k": "note",
+   "x": "Ivo's easier Cathedral stays out: with it 7 of 20 strangers rang the bell, without it 11. His own count had looked good, on seeds he had tuned on, and he says so himself."
+  },
+  {
+   "t": "20:55",
+   "k": "note",
+   "x": "The week's allowance of the account is used up, most of the crew stop in the middle of a sentence, three minutes after the freeze. Nothing is lost. The Leader runs the gate, packs and hands over."
+  },
+  {
+   "t": "21:22",
+   "k": "shipped",
+   "x": "SKYTIDE 1.0. One check was red at the end, the three saves, and the fault was in the check and not in the game. 49 of 49 on exactly the file that went out. LATER.md is empty: everything mended, or decided against with a sentence."
   }
  ],
  "vote": {
