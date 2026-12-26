@@ -1,0 +1,4 @@
+// THE WAY (Sanne). What comes after what, front to back: [piece of MOSS's, metres, { measures, gap }]. THIN FIRST ONE, counted with programs only.
+export default [['reeds', 24], ['meadow', 40, { waves: 1, high: 3 }], ['hedge', 10], ['sheets', 12, { gap: 8 }], ['ditch', 12], ['meadow', 52, { waves: 2, high: 3 }], ['willows', 20, { gap: 2 }], ['dyke', 26, { gap: 0 }], ['pond', 38],
+ ['sheets', 10, { gap: 2 }], ['hedge', 10, { high: 3.8 }], ['poplars', 24, { gap: 4 }], ['ditch', 9], ['village', 44], ['hedge', 14, { high: 2.4, gap: -20 }], ['poplars', 26], ['dyke', 34, { high: 7, gap: 0 }], ['pond', 46, { deep: 4.5 }],
+ ['willows', 20, { gap: 2 }], ['hedge', 10, { high: 4.4 }], ['mill', 46], ['meadow', 44, { waves: 1, high: 4 }], ['sheets', 12, { gap: 10 }], ['ditch', 14, { gap: 2 }], ['village', 44, { under: 2.2 }], ['dyke', 26, { gap: 2 }], ['willows', 20], ['pond', 40, { gap: 0 }], ['hill', 130], ['sea']];
