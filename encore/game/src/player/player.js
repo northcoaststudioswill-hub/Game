@@ -78,7 +78,7 @@ export default function create(G) {
       const H = n.heavy || 0, M = n.medium || 0, L = n.light ?? r.broke; sinceSmash = 0; P.rampage = clamp(P.rampage + Math.min(.035, L * T.smashRamp.light) + M * T.smashRamp.medium + H * T.smashRamp.heavy, 0, 1);
       if (!P.cup.held && P.grounded && (chargeOn || P.state === 'drift')) { const add = Math.min(.9, L * T.smashSpeed.light) + M * T.smashSpeed.medium + H * T.smashSpeed.heavy, sp = hspeed(), to = Math.min(cap() + 1.5, sp + add); if (to > sp && sp > 1) { P.vel.x *= to / sp; P.vel.z *= to / sp; } }
       if (H) { G.hitstop(.07); G.cam?.shake?.(.5, .3); G.cam?.kick?.(7); G.haptics.play('heavy'); } else if (M) { G.hitstop(.03); G.cam?.shake?.(.26, .2); G.haptics.play('smash', 1.3); } else { G.cam?.shake?.(.1, .1); G.haptics.play('smash', .7); }
-      if (P.cup.held) P.cup.bump(Math.min(.3, L * .05) + M * .2 + H * .4, 'smash');
+      if (P.cup.held) P.cup.bump(Math.min(.22, L * .035) + M * .2 + H * .4, 'smash');
     }
     if (r.push && (r.blocked || r.clonk)) { P.pos.x += r.push.x; P.pos.z += r.push.z; if (!P.grounded) P.pos.y += r.push.y; const l = Math.hypot(r.push.x, r.push.z); if (l > 1e-5) { const x = r.push.x / l, z = r.push.z / l, into = -(P.vel.x * x + P.vel.z * z); if (into > 0) { P.vel.x += x * into; P.vel.z += z * into; } } }
     if (r.clonk && P.state !== 'clonk') { if (P.cup.held && SI.speed < 11.5) { if (clonkCd > 0) return; P.cup.bump(.14, 'bump'); clonkCd = 1; G.events.emit('player:scrape', { pos: nose.clone(), speed: SI.speed }); } else P.clonk({}); }   // with the cup he pulls up short instead of ramming

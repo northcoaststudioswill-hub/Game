@@ -13,7 +13,7 @@ export default function create(G) {
     if (S.k <= 0) return; const H = G.hill.pos, q = S.k * S.k * (3 - 2 * S.k), y = base(H.x, H.z), w = spin + (G.eye.yaw || 0) + Math.PI + .5, tall = innerHeight > innerWidth ? 1.5 : 1.3; a.set(H.x + Math.sin(w) * 7.4 * tall, 0, H.z + Math.cos(w) * 7.4 * tall); a.y = Math.max(y + 1.9, base(a.x, a.z) + .7); b.set(H.x, y + 1.6, H.z); pos.lerp(a, q); look.lerp(b, q);
   }
   return Object.assign(S, {
-    step() { if (!S.on) return; const H = G.hill.H; H.h = .16; H.hv = 0; H.dish = 0; H.vx = H.vz = 0; for (const b of G.hill.sim.L) if (Math.hypot(b.x - H.x, b.z - H.z) < 25) { b.y = G.hill.sim.height(b.x, b.z); b.vx = b.vy = b.vz = b.air = 0; } if (G.day && G.day.phase === 'day') G.day.t = .045; },
+    step() { if (!S.on) return; const H = G.hill.H; H.h = .16; H.hv = 0; H.dish = 0; H.vx = H.vz = 0; for (const b of G.hill.sim.L) if (Math.hypot(b.x - H.x, b.z - H.z) < 25) { b.y = G.hill.sim.height(b.x, b.z); b.vx = b.vy = b.vz = b.air = 0; if (b.kind === 'cow' && Math.hypot(b.x - H.x, b.z - H.z) < 3) b.yaw = (G.eye.yaw || 0) + Math.PI - .75; } if (G.day && G.day.phase === 'day') G.day.t = .045; },
     frame(dt, real) {
       const I = G.input; if (hands !== I.kind) label(); t += real; if (S.on) { spin = Math.sin(t * .13) * .35; if (t > .3 && (Math.hypot(I.stick.x, I.stick.y) > .35 || I.up.down || I.down.down)) wake(); return; }
       S.k = Math.max(0, S.k - real / 1.5); if (I.pause.pressed) pause(G.game.state !== 'paused'); else if (G.game.state === 'paused') { if (I.up.pressed) pause(false); S.hold = I.again.down || pressing ? S.hold + real / 1.1 : 0; nw.querySelector('i').style.transform = `scaleX(${Math.min(1, S.hold)})`; if (S.hold >= 1) { S.hold = 0; fresh(); } }

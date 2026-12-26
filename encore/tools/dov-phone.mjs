@@ -1,0 +1,10 @@
+// phone gate: real touch events, no overrides. Drives every floor with thumb circles, takes pictures, checks HUD boxes for overlap.
+import { openGame } from './lib.mjs';
+const up=process.argv[2]==='up',W=up?390:844,H=up?844:390; const g=await openGame({level:'store',floor:0,q:'low',w:W,h:H,touch:true}),p=g.page; await g.eval(()=>{G.input.device='touch'});
+const c=await p.context().newCDPSession(p),S=(t,a)=>c.send('Input.dispatchTouchEvent',{type:t,touchPoints:a.map(([id,x,y])=>({id,x,y}))}).then(()=>p.waitForTimeout(25)); const at=s=>g.eval(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];},s);
+const J=await at('.tb.jump'),K=await at('.tb.plant'); const x=W*.2,y=H*.72; let k=0;
+for(let f=0;f<5;f++){ if(f)await g.eval(async f=>{await G.game.load('store',{floor:f});},f); await g.run(.4); await S('touchStart',[[1,x,y]]);
+ for(let i=0;i<14;i++){const a=i*.55+f; const t=[1,x+Math.sin(a)*78,y-Math.cos(a)*78]; await S('touchMove',[t]); if(i%5===2){await S('touchStart',[t,[2,...J]]);await g.run(.15);await S('touchEnd',[t]);} if(i%5===4){await S('touchStart',[t,[2,...K]]);await g.run(.35);await S('touchEnd',[t]);} await g.run(.35); if(i===4||i===12)await g.shot(`Dov-gate-${up?'up':'ls'}-${k++}`);
+  const o=await g.eval(()=>{const V=['.tag .card','.tan.on','.sign.on','.notice.on','.prompt.on','.chain.on','.tb.jump','.tb.plant','.tb.charge','.tpause','.hide','.horns.on'].map(s=>[s,document.querySelector(s)?.getBoundingClientRect()]).filter(x=>x[1]?.width);const r=[];for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++){const a=V[i][1],b=V[j][1];const w=Math.min(a.right,b.right)-Math.max(a.left,b.left),h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(w>6&&h>6)r.push(V[i][0]+' x '+V[j][0]+' '+(w|0)+'x'+(h|0));}return r;}); for(const s of o)(globalThis.OV??={})[s.replace(/ \d+x\d+$/,'')]=s;
+ } await S('touchEnd',[]); console.log(f,JSON.stringify(await g.state())); }
+console.log('overlaps',Object.values(globalThis.OV||{}).join(' | ')); console.log('errors',await g.eval(()=>G.errors.slice(0,4))); await g.close();

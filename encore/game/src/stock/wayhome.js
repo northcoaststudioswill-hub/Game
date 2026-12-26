@@ -33,6 +33,6 @@ export function createWayHome(G, S) {
   }
   // nobody else is in the shop at this hour: no bull (he is at home), no dragon in the way
   const away = on => { for (const o of G.scene.children) if (/^(bull|dragon|skids|pym|daughter.*|person.*)$/.test(o.name)) o.visible = on; };
-  function finish() { if (!H.on) return; H.on = false; G.removeEntity(ent); for (const i of S.items) if (!i.alive && !i.gone) S.mend(i); G.events.emit('home:count', { till: 0, left: 0, floor: 0 }); G.events.emit('home:end', {}); S.pieces.reset(); const P = G.player; P.pos.copy(keep.pos); P.setCine(false); away(true); G.cam.override = null; G.camera.fov = 62; G.camera.updateProjectionMatrix(); const r = resolve; resolve = null; r?.(); }
+  function finish() { if (!H.on) return; H.on = false; G.removeEntity(ent); for (const i of S.items) if (!i.alive && !i.gone) S.mend(i); G.events.emit('home:count', { till: 0, left: 0, floor: 0 }); G.events.emit('home:end', {}); S.pieces.reset(); const P = G.player; P.pos.copy(keep.pos); P.setCine(false); away(true);   /* the camera stays: the last piece at the farm takes it over and gives it back */ const r = resolve; resolve = null; r?.(); }
   return H;
 }

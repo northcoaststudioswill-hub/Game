@@ -53,3 +53,10 @@ Lessons paid for once already: few shader programs from the start (kinds as numb
 | ui | ui/*.js, ui.css (Echo) | title, HUD (till, hide, rampage, rattle), tannoy captions, pause, settings, assists, receipt, touch |
 
 Events: `state`, `level:start`, `floor {floor,phase,first}`, `phase {phase}`, `checkpoint {pos}`, `player:leap|land {speed,surface}|step {surface}|butt|kick|clonk|drift {on}|stomp|hurt {health}|death|respawn`, `charge {on}`, `rampage {level 0..3}`, `smash {type, pos, value, dir, speed, weight}`, `chain {count, value}`, `foe:tell|hit|break {type,pos,part}`, `encounter:start|wave|clear {id}`, `centre:break {floor}`, `gate:open {id}`, `cup:take|rattle {level}|crack {cracks}|break`, `dragon {step}`, `tannoy {text}`, `story {step}`, `ending {stats}`.
+
+### Added in the campaign (Knox, Cleo, Dov)
+- `stock/fracture.js`: every model is cut into its own pieces while loading, one BatchedMesh. `stock/wayhome.js`: after the tea everything flies home, then `chars/story.js` `chip()`, the last piece.
+- Stock types: `skit` (soldiers, blocks, gnomes: batted away whole, knock over the next), `fast` (plates of the rally, floor 4). Stock defs: `pull: [ids], gap` (what hangs on the same rope comes down in turn). Too heavy: first knock rocks it (`rock`), the second fells it.
+- The bill: centrepieces pay at most half of `world.quota`.
+- `devices.js` `entrance`: a new day starts at full gallop through the doors. `?level=store` starts standing, add `&entrance=1` to see it.
+- Events: `fling`, `rock`, `piece`, `breath {on}`, `entrance`, `home:start|mend|count|end|last`.

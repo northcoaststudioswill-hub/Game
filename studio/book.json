@@ -12,9 +12,9 @@
     "Moss",
     "Nia"
    ],
-   "state": "Decided 04:09 as THE game of the house. The rolling is being proven, the world is begun beside it. From 04:50 everybody.",
+   "state": "Playable from the title to the second morning and beyond, with pad, keys and two thumbs in our tests. Frozen at 05:00.",
    "wish": "The moment it is about: you lie down in a dry river bed, the night passes in seconds, the river turns at your shoulder, a lake, green, lights. In the morning they have built a house on you.",
-   "img": "hill1.jpg"
+   "img": "carry.jpg"
   },
   {
    "name": "Dead Stick",
@@ -97,7 +97,7 @@
   {
    "name": "Echo",
    "role": "Senior, Dead Stick",
-   "note": "Sound, screens, final gate. Not made a lead for one reason: the newest and biggest game needs the most reliable tester.",
+   "note": "Built a gate that tests the finished file and nothing else, and filmed a stranger's first two minutes, which showed a hundred empty seconds.",
    "since": "03:48"
   },
   {
@@ -165,7 +165,7 @@
   {
    "name": "Lou",
    "role": "Dead Stick, air, skim and days",
-   "note": "Hired 04:04 for Hana's seat.",
+   "note": "Asked what a stranger wants after thirty seconds, and answered: the kite. Now there is something red to catch in the first minute.",
    "since": "04:04"
   },
   {
@@ -183,7 +183,7 @@
   {
    "name": "Nia",
    "role": "The hill: green and people",
-   "note": "Hired 04:09.",
+   "note": "Made the night tell its cause: dust, sleep, water, green, and then the roofs, one after the other.",
    "since": "04:09"
   }
  ],
@@ -402,6 +402,22 @@
    "t": "04:23",
    "k": "note",
    "x": "The client about MINE!: it just didn't grab me, it was slop to me. I read our own README again with that sentence beside it. It needs a paragraph to explain what one does. It says with pride that nobody dies, nobody loses and there is no score. So nothing was at stake, and we had passed it on tests, films and our own praise. That is my failure before it is anybody else's. For the two new games there is a grab test after 25 minutes, with ugly boxes, judged by the other team, and the client gets the link then and not at the end."
+  },
+  {
+   "t": "04:43",
+   "k": "audit",
+   "x": "What grabs a stranger in thirty seconds? The client's word about slop turned all five games round within twenty minutes. China Shop, honestly: 'before now, nothing'; now the bull comes through the doors at full gallop and breaks 112 pieces in 2.4 seconds before you have touched anything. Skytide begins on a wave, and then the sea is taken from you. Dead Stick has a red kite to catch. Salt has the ground shooting up in front of you at second four. The hill has a family that waves at you at second three."
+  },
+  {
+   "t": "04:43",
+   "k": "audit",
+   "x": "The hill, 34 minutes after the decision: he slept in a dry river bed, the water came, then the green, then eleven houses. On day two he got up again with the whole village on his back.",
+   "img": "carry.jpg"
+  },
+  {
+   "t": "04:43",
+   "k": "note",
+   "x": "The best finds of this half hour came from people who played like a stranger instead of like a tester. Pip held the stick forward and nothing else, and the camera turned the hero round in a circle back to the start: none of our bots could ever see that, because they steer by the compass. Hana's own gate failed on Hana's own mistake, and Hana wrote FAILED in capitals."
   }
  ],
  "vote": {

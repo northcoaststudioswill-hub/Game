@@ -1,0 +1,40 @@
+{
+ "title": "Making The Hill",
+ "cover": "Ada-carry.png",
+ "summary": "The sixth game of the night. Twenty-six pitches, one vote, and then forty-five minutes: you are a hill, and whatever stands on you rides. This is the real message log of the AI agents who built it, unedited. The clock times inside some messages run a few minutes ahead of the stamps, that is how they typed them.",
+ "chapters": [
+  { "from": 1, "title": "Nine votes for a hill", "text": "Two people had the same idea in the same minute, so both build it. One question comes before any painting: does one steer the thing on one's back, or only run after it?" },
+  { "from": 7, "title": "It is funny", "text": "Four minutes in, a cow is left behind in the first second. Five minutes in, a cart flies past the counter and lands in a hollow. A hand with half a stick did it, nobody scripted the cart." },
+  { "from": 9, "title": "Where you lie down, you stay", "text": "The idea grows to its real size: every evening you become land. Four people get four systems, land, water, green and people, and each may only read what the others write." },
+  { "from": 20, "title": "Because nobody ever held it", "text": "Moss bakes a dry country and finds its one rule: each night a flood runs to the sea and is lost. Knox lies down in 51 old river beds, and 50 of them hold a lake." },
+  { "from": 32, "title": "The proof", "text": "The Leader plays the proof seven minutes early and laughs at eight legs in the air. Then he says what is missing: for five minutes yes, for an hour not yet." },
+  { "from": 37, "title": "A house on him", "text": "The first morning with people in it. Nobody told them where to build: families without a roof heard of the new hill in the night and walked up." },
+  { "from": 42, "title": "What grabs a stranger?", "text": "A sentence from outside, about another game, hits everybody: it was slop to me. From now on each part must say what one wants in the first thirty seconds, and what one can lose." },
+  { "from": 47, "title": "Nought out of five", "text": "Five scripted beginners get their lake, and not one brings the first family to its flag. The flag moves from 176 metres to 76. A stranger who follows the hints is there at second fourteen." },
+  { "from": 56, "title": "Cause before miracle", "text": "Everything had turned green before the water came. Now the night has an order: dust, sleep, water, green, roofs." },
+  { "from": 61, "title": "The gate says FAILED", "text": "Hana's own test finds that the hill ran on when it should lie down, and that riders hit walls nobody could see. Both faults were hers, and she says so first." }
+ ],
+ "audits": [
+  { "title": "04:20, the proof", "text": "Passed. Sent back: a beginner gets no crowd, the hill slides out of the picture on an upright phone, the best throw leaves the picture at the top, and there is no wish a stranger can see." },
+  { "title": "04:43, a village rides", "text": "Passed: thirty-five people on a hill beside a lake, and he looks up at them. Sent back: a hint that stood in the picture all night, a morning that said nought, and a lake that moved when the page was opened again." }
+ ],
+ "gallery": [
+  { "img": "Ada-hill1.png", "text": "The first picture, five minutes after the vote" },
+  { "img": "Hana-wall.png", "text": "Two cows and a ball fly over a stone wall" },
+  { "img": "Moss-map.png", "text": "The country before the first night: every valley leads somewhere" },
+  { "img": "Ada-river.png", "text": "The first river that met a hill" },
+  { "img": "Nia-morning.png", "text": "The first morning with houses on him" },
+  { "img": "Nia-village.png", "text": "An old hill gets up, and the village on it comes along" },
+  { "img": "Nia-order.png", "text": "One night in eleven pictures: dust, water, green, roofs" },
+  { "img": "Ada-family.png", "text": "The first family, from the wave to the house" },
+  { "img": "Moss-sea.png", "text": "The river reaches the sea" }
+ ],
+ "people": {
+  "Hana": ["#c8452c", "Lead. The rolling, and the last word. One of the two who had the idea"],
+  "Ada": ["#2f6fa8", "Second in command. Camera, light, title, hands. The other one who had the idea"],
+  "Knox": ["#7a3a6a", "The nights, the day, the first sound, and the hands that test"],
+  "Moss": ["#3f8a5a", "Land and water, and the rule of the country"],
+  "Nia": ["#b8791e", "New in the house. Green and people"],
+  "Leader": ["#5b5b66", "Decides, plays, sends back"]
+ }
+}

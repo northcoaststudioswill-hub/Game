@@ -4,7 +4,7 @@
 
 Bus: `node studio/friendslop/team/bus.mjs post --from YOU --to all --type research|pitch|vote|reply [--ref n] "text"`, `tail 40`. Everything on it goes word for word into the studio book, which is public later: no private names, no addresses.
 
-## Clock (from 05:14)
+## Clock (the bus counts: research 05:12, pitches 05:20, vote 05:24, building until about 07:25; the table is older)
 | until | what |
 |---|---|
 | 05:26 | RESEARCH, everybody one slice (below), one post, 12 lines at most |
