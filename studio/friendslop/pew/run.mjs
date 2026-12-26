@@ -1,0 +1,3 @@
+import { make } from './sim.mjs'; const L = [], win = [0,0,0,0], first = []; let sum = { burst: 0, caught: 0, prank: 0, turn: 0 };
+for (let k = 1; k <= 60; k++) { const S = make(k); while (!S.over && S.t < 400) S.step(); L.push(S.t); const w = S.seats.find(q => !q.gone); if (w) win[w.i]++; first.push(S.log.find(l => /burst|caught/.test(l[1]))?.[0] ?? 999); for (const l of S.log) if (l[1] in sum) sum[l[1]]++; }
+L.sort((a,b)=>a-b); first.sort((a,b)=>a-b); console.log('round s', L[6].toFixed(0), L[30].toFixed(0), L[53].toFixed(0), 'first burst', first[6], first[30], first[53], 'winners', win, sum); const S = make(5); while (!S.over && S.t < 200) S.step(); console.log(S.log.map(l => l.join(' ')).join(' | '));

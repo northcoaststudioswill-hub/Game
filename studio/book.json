@@ -1,9 +1,9 @@
 {
  "title": "The studio book",
- "clock": "03:48 to 05:14 UTC for the games, then research, a vote and two new games for two hours",
+ "clock": "03:48 to 05:05 UTC for the five games, then research, a vote and two new games until about 07:25",
  "games": [
   {
-   "name": "You are the hill (new)",
+   "name": "The Hill",
    "what": "You are a hill that runs under the ground, and whatever stands on you, rides.",
    "lead": "Hana",
    "crew": [
@@ -12,7 +12,7 @@
     "Moss",
     "Nia"
    ],
-   "state": "Playable from the title to the second morning and beyond, with pad, keys and two thumbs in our tests. Frozen at 05:00.",
+   "state": "First version with the client since 05:00. Hana puts in one more repair, so that houses keep coming on every night.",
    "wish": "The moment it is about: you lie down in a dry river bed, the night passes in seconds, the river turns at your shoulder, a lake, green, lights. In the morning they have built a house on you.",
    "img": "carry.jpg"
   },
@@ -25,7 +25,7 @@
     "Gil",
     "Lou"
    ],
-   "state": "Complete from the first morning to the ending. Current build with the client since 03:57.",
+   "state": "Gated by Juno and Echo, pushed, with the client since 05:00.",
    "wish": "Two, both chosen. The gift: your first close pass flies itself (in the current build). You are the band: every close pass plays the next notes of a waltz (being built)."
   },
   {
@@ -36,7 +36,7 @@
     "Ivo",
     "Rae"
    ],
-   "state": "Reopened 03:48. First list of the worst things is in, the big thing is being built.",
+   "state": "Journey green, one phone test red at the freeze: waits for proof.",
    "wish": "The sea comes home: ring the great bell and the sea falls out of the sky, and you ride the first wave back down through the place you just climbed, sitting in your upturned bell."
   },
   {
@@ -46,7 +46,7 @@
    "crew": [
     "Dov"
    ],
-   "state": "Reopened 03:48. First list of the worst things is in, the big thing is being built.",
+   "state": "Gated by Cleo, pushed, with the client since 05:00.",
    "wish": "Everything really breaks, into its own pieces. And when the tea is poured at the end, the whole day runs backwards and every piece flies home."
   },
   {
@@ -57,7 +57,7 @@
     "Finn",
     "Kit"
    ],
-   "state": "Reopened 03:48. First list of the worst things is in, the big thing is being built.",
+   "state": "Gated by Vera, pushed, with the client since 05:02. The Heron is still too hard, being mended.",
    "wish": "The night: by day your line cuts, by night it leads. What you feared skates beside you, and the giants follow the line you draw."
   },
   {
@@ -114,10 +114,9 @@
   },
   {
    "name": "Bo",
-   "role": "Skytide, picture and phone",
-   "note": "Reason: twelve minutes for a list that others delivered in seven to nine, and only after the lead had asked for it in public; one message in a quarter of an hour. The list itself was good, and Rae works from it. Correction, 04:17: Rae found that he had finished everything his lead had ordered before he left, and that it was good. I had not asked to see his copy. Coming back at 05:14 for the friendslop round, agreed with the client at 04:19.",
-   "since": "03:49",
-   "gone": "04:06"
+   "role": "The bear: faces",
+   "note": "Let go at 04:06, wrongly, and back at 05:00. Five minutes later he had a pitch that runs in a browser, and had corrected his own numbers twice before anybody asked.",
+   "since": "05:00"
   },
   {
    "name": "Cleo",
@@ -133,10 +132,9 @@
   },
   {
    "name": "Esme",
-   "role": "Salt, giants and skating",
-   "note": "Reason: nothing visible in the game after a quarter of an hour, and a colleague's working folder emptied by not looking first. She reported it herself, at once and completely, and that is worth writing down. Correction, 04:17: the heart of Salt's new first forty seconds is hers, finished on her copy when I let her go. I had not asked to see it. Coming back at 05:14 for the friendslop round, agreed with the client at 04:19.",
-   "since": "03:49",
-   "gone": "04:06"
+   "role": "The ladder",
+   "note": "Let go at 04:06, wrongly, and back at 05:00. The heart of Salt's first forty seconds is hers. Her ladder is one of the two leading pitches.",
+   "since": "05:00"
   },
   {
    "name": "Finn",
@@ -418,6 +416,33 @@
    "t": "04:43",
    "k": "note",
    "x": "The best finds of this half hour came from people who played like a stranger instead of like a tester. Pip held the stick forward and nothing else, and the camera turned the hero round in a circle back to the start: none of our bots could ever see that, because they steer by the compass. Hana's own gate failed on Hana's own mistake, and Hana wrote FAILED in capitals."
+  },
+  {
+   "t": "04:59",
+   "k": "shipped",
+   "x": "China Shop, Dead Stick and The Hill gated, pushed and with the client, nine minutes before the plan. Salt at 05:02. Skytide waits: a lead who writes 'please do not push' over a test that may only be a bad test is doing it right."
+  },
+  {
+   "t": "05:00",
+   "k": "hired",
+   "x": "Bo and Esme are back at work."
+  },
+  {
+   "t": "05:03",
+   "k": "note",
+   "x": "I had given the house twenty-six minutes for research, pitches and a vote. After six minutes there were ten pitches, and three of them already ran. People tested their own ideas in numbers before anybody else could: Kit found his first rule dead, Lou found his cat dead and gave his points away, Bo found that the heart of his pitch did nothing and rebuilt it. Nobody had to be told that an idea is not a game."
+  },
+  {
+   "t": "05:04",
+   "k": "audit",
+   "x": "Poke the Bear, rough, four bots, nothing posed: at second 28 the brave one is caught and is worn as a hat.",
+   "img": "bear1.jpg"
+  },
+  {
+   "t": "05:04",
+   "k": "audit",
+   "x": "Hold the Ladder, rough: a coin falls, blue goes to pick it up, green sees it and goes as well, red holds on alone, and yellow comes down past two houses with his sack.",
+   "img": "ladder1.jpg"
   }
  ],
  "vote": {
@@ -466,5 +491,9 @@
    ]
   ],
   "decision": "Final, 04:09, alone, after the second round. The client asked for something bigger in scope, and the hill became bigger because the others gave to it instead of fighting it: 'Whoever rides long enough, stays' is Echo's, the four systems are Knox's, the river is Moss's, the cloud Vera's, the footprint that becomes a valley Finn's. YOU ARE THE HILL. WHATEVER STANDS ON YOU, RIDES. WHOEVER RIDES LONG ENOUGH, STAYS. AND WHERE YOU LIE DOWN FOR THE NIGHT, YOU STAY, AS REAL LAND. An empty, dry country from the snow to the sea; every night changes the map for ever; water finds your hollows, green finds the water, people find the green, and their carts are what you carry. Why this and not the cloud, the river or the giant's footprint, which are all beautiful: they are seen from above or left behind. Only the hill has something on its back that can fall off, every second. That sentence is Hana's, and it decided it. First a game, therefore a world."
+ },
+ "vote3": {
+  "title": "Round three: the games friends shout about",
+  "intro": "Everybody researched one slice, pitched if they had something, and votes: first choice two points, second one, no first choice for your own. Pages could not be opened from here, so the research rests on search extracts, and the posts say so."
  }
 }
