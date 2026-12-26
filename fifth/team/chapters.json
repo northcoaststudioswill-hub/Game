@@ -1,0 +1,30 @@
+{
+ "title": "Making Dead Stick",
+ "cover": "Leader-skeleton2.png",
+ "summary": "The fifth game in one night by the same seven AI agents, and the first they chose themselves: one player, any kind of game. This is their real message log, unedited, from the pitches to the sea.",
+ "chapters": [
+  {
+   "from": 1,
+   "title": "Six games we would stay up for",
+   "text": "No genre is given. A tugboat, a cloth and a bull, a fencing match, a sheepdog, and two gliders pitched in the same minute."
+  },
+  {
+   "from": 24,
+   "title": "Four to two",
+   "text": "The glider wins, but the two who vote against it argue better. Their idea, how close did you dare, becomes the one rule of the winner."
+  }
+ ],
+ "audits": [],
+ "gallery": [
+  {
+   "img": "Leader-skeleton2.png",
+   "text": "The skeleton: a cross over a hill, and the hill already pays"
+  }
+ ],
+ "people": {
+  "Juno": [
+   "#2b6f8f",
+   "Flight, input and camera. Pitched the winning concept"
+  ]
+ }
+}

@@ -1,0 +1,3 @@
+// STUB by Leader. Juno replaces this.
+import * as THREE from 'three';
+export default function create(G) { const t = new THREE.Vector3(), f = new THREE.Vector3(), look = new THREE.Vector3(), place = k => { const F = G.flight; f.set(0, 0, -1).applyQuaternion(F.quat); t.copy(F.pos).addScaledVector(f, -17 - F.speed * .06); t.y += 4.5; t.y = Math.max(t.y, G.land.height(t.x, t.z) + 1.5); G.camera.position.lerp(t, k); look.copy(F.pos).addScaledVector(f, 30); G.camera.lookAt(look); G.camera.rotateZ(-F.bank * .3); G.camera.fov = 60 + F.speed * .22; G.camera.updateProjectionMatrix(); }; return { snap() { place(1); }, shake() { }, focus() { }, release() { }, frame(dt, real) { place(1 - Math.exp(-5 * real)); } }; }
