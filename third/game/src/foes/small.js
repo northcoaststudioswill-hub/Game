@@ -17,7 +17,7 @@ export function installSmall(G, F) {
     const ent = { object, ctl: E,
       step(dt) { E.t += dt; if (E.caught) { pos.y = Math.max(G.ground.height(pos.x, pos.z), pos.y - 14 * dt) - Math.max(0, E.t - .6) * .9 * dt; gone = E.t; if (E.t > 2.6 && !E.dead) { E.dead = true; F.list.delete(E); object.visible = false; } return; } if (G.game.state !== 'playing') { E.moving = false; return; } if (pos.distanceToSquared(G.player.pos) > 160 * 160) { E.moving = false; return; } live(E, dt); },
       frame() { object.rotation.y = E.yaw; rig.set({ state: E.state, t: E.t, k: E.k, speed: E.speed, moving: E.moving, look: G.player.pos, caught: E.caught ? clamp(gone / 1.2, 0, 1) : 0 }); },
-      dispose() { F.list.delete(E); rig.dispose?.(); } };
+      small: true, dispose() { F.list.delete(E); rig.dispose?.(); } };
     F.list.add(E); return { E, ent };
   }
   const go = (E, tx, tz, sp, dt, turn = 2.2) => { const dx = tx - E.pos.x, dz = tz - E.pos.z; E.yaw += clamp(diff(Math.atan2(dx, dz) - E.yaw), -turn * dt, turn * dt); E.speed = sp; E.moving = sp > 0; E.pos.x += Math.sin(E.yaw) * sp * dt; E.pos.z += Math.cos(E.yaw) * sp * dt; E.pos.y = G.ground.height(E.pos.x, E.pos.z); return Math.hypot(dx, dz); };

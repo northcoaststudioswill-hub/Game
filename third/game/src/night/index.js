@@ -9,6 +9,8 @@ export const RING = { x: 0, z: -52, r: 46, seats: { table: 2.6, heron: -.5, rib:
 const GAIT = { table: { v: 10.5, turn: .42, gap: 34, call: 46, near: 18, off: 32, lead: 48, d: 74, h: 16 }, heron: { v: 14, turn: .52, gap: 30, call: 44, near: 34, off: 17, lead: 42, d: 62, h: 12 }, rib: { v: 13, turn: .75, gap: 20, call: 36, near: 17, off: 18, lead: 30, d: 44, h: 7 } };
 export default function create(G) {
   const N = { on: false, step_: '', t: 0, seated: [], following: [], boost: 1, RING, begin, stay, step, frame, levelStart, sister, walk, hands, seat: n => seatOf(n), force() { for (const [n, s] of st) if (s.mode !== 'sit') { s.mode = 'sit'; s.w.W.kneel(); N.seated.push(n); } say('dawn'); }, get state() { return N.step_; } };
+  // when the hands meet the plain comes to rest: pits and pillars round the two of them close, so that they stand on level ground
+  G.events.on('last', e => { if (e.step !== 'hand') return; const P = G.player.pos; for (const q of [...(G.ground.shapes || [])]) if ((q.kind === 'pit' || q.kind === 'pillar') && !q.healing && (q.poly.some(c => (c.x - P.x) ** 2 + (c.z - P.z) ** 2 < 500) || G.ground.inside(q.poly, P.x, P.z))) G.ground.heal(q, 1.8); });
   const st = new Map(), at = V(), side = V(), hold = { a: { side: 'L', pos: V(), k: 0, point: V() }, b: { side: 'R', pos: V(), k: 0, point: V() } }; let joined = 0, sideYaw = 0, called = 0, camT = 0, saved = null;
   const say = (s, d = {}) => { N.step_ = s; N.t = 0; G.events.emit('night', { step: s, ...d }); }, tell = (s, d) => G.events.emit('night', { step: s, ...d });
   // ---- the old ring and its three seats, drawn thin and red on the crust
@@ -21,7 +23,7 @@ export default function create(G) {
   function begin() {
     if (N.on) return; N.on = true; N.seated.length = N.following.length = 0; st.clear(); called = 0; const P = G.player, H = G.hunter;
     G.chars.last.end?.(); H.scene.stop(); P.setCine(false); P.warm?.(); G.line.clear(); G.line.hold = true; G.art.night(1, 3); if (!H.awake) H.awake = true; H.mode = 'beside'; H.near = 0; H.gap = 99;
-    if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) > 6) H.pos.copy(P.pos); for (const f of [...(G.foes.list || [])]) G.removeEntity(f); G.foes.list?.clear?.();
+    if (Math.hypot(P.pos.x - H.pos.x, P.pos.z - H.pos.z) > 6) H.pos.copy(P.pos); for (const f of [...G.entities]) if (f.small) G.removeEntity(f); G.foes.list?.clear?.();
     for (const w of G.foes.walkers) { if (!w.down) w.fell(); st.set(w.name, { w, mode: 'lie', on: 0, t: 0 }); } drawRing(); N.boost = 1.15; G.save.data.best.night = true; G.save.write(); say('begin'); G.game.setState('playing');
   }
   function levelStart() { if (N.on) { G.cam.override = null; } N.on = false; N.step_ = ''; N.boost = 1; group.visible = paper.visible = false; pen = null; st.clear(); joined = 0; if (G.params.has('night') && G.game.levelId === 'plain') setTimeout(() => begin(), 0); }

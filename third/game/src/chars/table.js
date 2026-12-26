@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { footRings } from './rings.js';
 import { cracks, part, cyl, box, cone, merge, rigidGeo, Sticks, knee, figure, clamp, lerp, ease, damp, spring } from './kit.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLACK = 0x161316, SALT = 0xece6de, RED = 0xa8140e, WOOD = 0x1f191a;
-export const SIZE = { w: 30, l: 50, stand: 34, kneel: 10, lie: 6, foot: 3.5, stride: 26, neck: 28, shadow: 44 };
+export const SIZE = { w: 30, l: 50, stand: 34, kneel: 10, lie: 6, low: 13, foot: 3.5, stride: 26, neck: 28, shadow: 44 };
 const HIP = [[12, 20], [-12, 20], [12, -20], [-12, -20]], HOME = [[16, 23], [-16, 23], [16, -23], [-16, -23]], L1 = 16, L2 = 19, DROP = 3.4, NS = 6, ORDER = [.5, 0, .75, .25];   // front left, front right, back left, back right
 const bind = { slab: [[0, 0, 0], [0, -4, 0]] }; for (let i = 0; i < 4; i++) { const [x, z] = HIP[i]; bind['t' + i] = [[x, -DROP, z], [x, -DROP - L1, z]]; bind['s' + i] = [[x, -DROP - L1, z], [x, -DROP - L1 - L2, z]]; bind['f' + i] = [[x, -45, z], [x, -47, z]]; } for (let i = 0; i < NS; i++) bind['n' + i] = [[0, 0, 25 + i * SIZE.neck / NS], [0, 0, 25 + (i + 1) * SIZE.neck / NS], [0, 1, 0]];
 const rnd = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
@@ -39,6 +39,7 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
   const gy = (x, z) => G.ground?.height?.(x, z) ?? 0, fwd = V(), left = V(), tmp = V(), tmp2 = V(), upv = V(), q = new THREE.Quaternion(), UP = V(0, 1, 0), e = new THREE.Euler();
   const pos = V(x, 0, z), pitch = { x: 0, v: 0 }, roll = { x: 0, v: 0 }, hgt = { x: SIZE.stand, v: 0 }; let phase = 0, speed = 0, turn = 0, time = 0, stumbleT = 0, kneeling = 0, lying = 0, top = 0;
   const feet = HOME.map(([hx, hz], i) => ({ i, pos: V(), from: V(), to: V(), r: SIZE.foot, planted: true, lift: 0, sunk: 0, t: 1, depth: 0, vy: 0 }));
+  let look = 0;   // W.gaze: the angle its head turns to (Kit); W.sit 0..1: how low it sits
   const place = (i, out, ahead = 0) => { const a = W.yaw + turn * ahead, d = speed * ahead, [hx, hz] = HOME[i], am = W.yaw + turn * ahead / 2; out.set(pos.x + Math.sin(am) * d + Math.sin(a) * hz + Math.cos(a) * hx, 0, pos.z + Math.cos(am) * d + Math.cos(a) * hz - Math.sin(a) * hx); out.y = gy(out.x, out.z); return out; };
   const neckP = Array.from({ length: NS + 1 }, () => V()), W = {
     name, object, pos, yaw, feet, size: SIZE, state: 'walk', kneelT: 0, seam: Array.from({ length: 10 }, () => V()), solids: { back: core, neck }, movers: [{ object: core, colliders: cs }, { object: neck, colliders: ns, enabled: false }, { object: apron, colliders: [drift], enabled: false }],
@@ -56,7 +57,7 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
       if (W.state === 'kneel' || W.state === 'rising') { const was = kneeling; kneeling = clamp(kneeling + dt / (W.state === 'kneel' ? 4.2 : -5)); if (was < 1 && kneeling === 1) { hgt.v = -3; G.events.emit('walker:step', { name, pos: pos.clone().setY(gy(pos.x, pos.z)), w: 2 }); } if (kneeling === 0) W.state = 'walk'; } W.kneelT = kneeling; if (W.state === 'down') lying = clamp(lying + dt / 3); else if (lying > 0) lying = clamp(lying - dt / 2.5);
       const y = feet.map(f => f.planted ? f.pos.y : lerp(f.from.y, f.to.y, f.t)), kn = kneeling * kneeling * (3 - 2 * kneeling), base = (y[0] + y[1] + y[2] + y[3]) / 4, load = (i) => feet[i].planted ? 0 : -.35, tilt = 1 - kn;
       const wantP = ((y[2] + y[3] - y[0] - y[1]) / 2 / 46 * 1.5 + (load(2) + load(3) - load(0) - load(1)) * .05) * tilt, wantR = ((y[0] + y[2] - y[1] - y[3]) / 2 / 32 * 1.5 + (load(0) + load(2) - load(1) - load(3)) * .06) * tilt; spring(pitch, wantP, 9, 2.6, dt); spring(roll, wantR, 9, 2.6, dt); const low = Math.max(gy(pos.x, pos.z), kn > .5 ? base : -1e3);
-      spring(hgt, lerp(lerp(SIZE.stand, SIZE.kneel, kn), SIZE.lie, ease(lying)) - (stumbleT > 0 ? 3 * Math.sin(Math.min(1, stumbleT / 2.2) * Math.PI) : 0), 14, 4.5, dt); top = damp(top || base, lerp(base, low, kn), 3, dt); W.pose();
+      spring(hgt, lerp(lerp(lerp(SIZE.stand, SIZE.low, W.sit || 0), SIZE.kneel, kn), SIZE.lie, ease(lying)) - (stumbleT > 0 ? 3 * Math.sin(Math.min(1, stumbleT / 2.2) * Math.PI) : 0), 14, 4.5, dt); top = damp(top || base, lerp(base, low, kn), 3, dt); W.pose();
     },
     pose() {
       const Y = top + hgt.x; pos.y = Y; e.set(pitch.x, W.yaw, roll.x, 'YXZ'); q.setFromEuler(e); fwd.set(0, 0, 1).applyQuaternion(q); left.set(1, 0, 0).applyQuaternion(q); upv.set(0, 1, 0).applyQuaternion(q); core.position.copy(pos); core.quaternion.copy(q); S.set('slab', pos, tmp.copy(pos).sub(upv), fwd);
@@ -67,8 +68,8 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
     frame(dt = 0) { rings.frame(dt, SIZE.stride / Math.max(speed, 1) * .76); const Y = pos.y;
       for (const f of feet) { const [hx, hz] = HIP[f.i], h = V(hx, -DROP, hz).applyQuaternion(q).add(pos), an = f.pos.clone(); an.y += 2; const pole = V(hx > 0 ? 1 : -1, .25, hz > 0 ? .55 : -.55).applyQuaternion(q), k = knee(V(), h, an, L1, L2, pole); S.set('t' + f.i, h, k, fwd); S.set('s' + f.i, k, an, fwd); const t = f.planted ? 0 : Math.sin(f.t * Math.PI * 2) * .35; tmp.set(Math.sin(W.yaw) * t, -1, Math.cos(W.yaw) * t).normalize(); S.set('f' + f.i, an, tmp2.copy(an).add(tmp), fwd); }
       // neck: standing it hangs and searches; kneeling it is laid down as a road
-      const kn = ease(clamp(kneeling * 1.15)), root = V(0, 0, 25).applyQuaternion(q).add(pos), fx = Math.sin(W.yaw), fz = Math.cos(W.yaw), drop = clamp(Y - gy(root.x + fx * 26, root.z + fz * 26) - .1, 0, 14), run = Math.sqrt(SIZE.neck ** 2 - drop ** 2); neckP[0].copy(root); let ax = 0, ay = 0, sw = 0; const nl = SIZE.neck / NS;
-      for (let i = 1; i <= NS; i++) { const a = .15 + i * .2 + Math.sin(time * .5 - i * .5) * .07 + pitch.x, s = Math.sin(time * .33 - i * .35) * .12 * i * .5; ax += Math.cos(a) * nl; ay -= Math.sin(a) * nl; sw += s * nl * .5; const k = i / NS; neckP[i].set(root.x + fx * ax + fz * sw, root.y + ay, root.z + fz * ax - fx * sw).lerp(tmp.set(root.x + fx * run * k, root.y - drop * k, root.z + fz * run * k), kn); }
+      const kn = ease(clamp(kneeling * 1.15)), root = V(0, 0, 25).applyQuaternion(q).add(pos), fx = Math.sin(W.yaw), fz = Math.cos(W.yaw), drop = clamp(Y - gy(root.x + fx * 26, root.z + fz * 26) - .1, 0, 14), run = Math.sqrt(SIZE.neck ** 2 - drop ** 2); neckP[0].copy(root); let ax = 0, ay = 0, sw = 0; const nl = SIZE.neck / NS; look = damp(look, W.gaze || 0, .9, dt);
+      for (let i = 1; i <= NS; i++) { const a = .15 + i * .2 + Math.sin(time * .5 - i * .5) * .07 + pitch.x, s = Math.sin(time * .33 - i * .35) * .12 * i * .5; ax += Math.cos(a) * nl; ay -= Math.sin(a) * nl; sw += s * nl * .5 + Math.sin(look) * nl * (.25 + i / NS * .75); const k = i / NS; neckP[i].set(root.x + fx * ax + fz * sw, root.y + ay, root.z + fz * ax - fx * sw).lerp(tmp.set(root.x + fx * run * k, root.y - drop * k, root.z + fz * run * k), kn); }
       for (let i = 0; i < NS; i++) { tmp.subVectors(neckP[i + 1], neckP[i]).normalize(); tmp2.crossVectors(tmp, UP).normalize().cross(tmp); S.set('n' + i, neckP[i], neckP[i + 1], tmp2); }
     },
     // a loop closed round foot i and the ground is gone from under it

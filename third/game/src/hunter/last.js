@@ -5,10 +5,10 @@
 import * as THREE from 'three';
 const clamp = THREE.MathUtils.clamp;
 export function createLast(G, H) {
-  const L = { on: false, step: '', ready: false, t: 0, start, stop, tick }; let from = null, keep = 0, pushT = 0, at = -1, waited = 0, calm = 0, wait = 0, armed = -1, theirs = false, mine = false;
+  const L = { on: false, step: '', ready: false, t: 0, start, stop, tick }; let tried = 0, mercy = false, from = null, keep = 0, pushT = 0, at = -1, waited = 0, calm = 0, wait = 0, armed = -1, theirs = false, mine = false;
   const go = s => { if (L.step === s) return; L.step = s; L.t = 0; mine = true; G.events.emit('last', { step: s, pos: G.player.pos.clone() }); mine = false; };
   G.events.on('last', e => { if (!mine) { theirs = true; L.step = e.step; } });
-  function start() { if (L.on) return; L.on = true; theirs = false; from = null; at = -1; waited = 0; wait = 0; H.last = true; L.ready = false; calm = 0; G.player.warm?.(); G.line.clear?.(); G.line.hold = true; G.art.sun?.(0); if (!H.awake) H.wake(); H.last = true; go('begin'); }
+  function start() { if (L.on) return; L.on = true; theirs = false; from = null; tried = 0; mercy = false; at = -1; waited = 0; wait = 0; H.last = true; L.ready = false; calm = 0; G.player.warm?.(); G.line.clear?.(); G.line.hold = true; G.art.sun?.(0); if (!H.awake) H.wake(); H.last = true; go('begin'); }
   function stop() { L.on = false; H.last = false; L.step = ''; if (G.line) G.line.hold = false; armed = -1; }
   G.events.on('walker:down', () => { if ((G.game.stats.walkers?.length || 0) >= 3) armed = 14; });
   G.events.on('level:start', () => { stop(); if ((G.game.stats.walkers?.length || 0) >= 3) armed = 5; });
@@ -20,7 +20,7 @@ export function createLast(G, H) {
     if (!push && calm > .2 && P.speed > .05 && ['circle', 'move', 'still'].includes(L.step)) P.pay(Math.min(1, dt * 1.6));   // letting go IS standing still: the blade turns and she stops in about two seconds
     if (L.step === 'begin' && L.t > 8) go('circle');
     if (L.step === 'circle' || L.step === 'move' || L.step === 'still') {
-      const r = P.speed > 1 ? ring() : null; if (r) { from = r; keep = 9; } else if (from && P.speed > 4 && (keep -= dt) <= 0) from = null; L.ready = !!from;   // once the ring is there it waits for her: nine seconds of skating on, or for ever if she slows down
+      const r = P.speed > 1 ? ring() : null; if (r) { from = r; keep = 9; } else if (from && P.speed > 4 && (keep -= dt) <= 0) from = null; if (L.step !== 'still') tried += dt; if (tried > 30 && calm > 2.5) mercy = true; L.ready = !!from || mercy; /* a wall in the way, or a hand that cannot draw so wide: whoever has tried and then stands still is close enough */   // once the ring is there it waits for her: nine seconds of skating on, or for ever if she slows down
       if (L.ready && calm > .5 && L.step !== 'still') go('still'); if (L.step === 'still' && pushT > .25) { go('move'); } if (L.step === 'still') waited += dt;
       let v = L.step === 'still' ? clamp(rem(d) / Math.max(3.5, 7 - waited * .3), 1.7, 14) : L.ready ? 0 : d > 34 ? 9 : d > 16 ? 5 : 0; if (!L.ready && slow && d < 5) v = 0; approach(v, dt, d); if (L.step === 'still' && d < .95) { go('hand'); P.setCine?.(true); }
     } else if (L.step === 'begin') approach(d > 40 ? 8 : 0, dt, d);

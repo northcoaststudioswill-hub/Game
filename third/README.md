@@ -12,7 +12,7 @@ Open `salt.html`, the whole game in one offline file, or run it from source:
 node tools/serve.mjs        # http://localhost:8080
 ```
 
-| | Keyboard and mouse | Gamepad | Touch |
+| | Keyboard and mouse | Xbox controller | Touch |
 |---|---|---|---|
 | Skate | WASD or arrows | Left stick | Left thumb |
 | Jump | Space | A | Jump button |
@@ -21,7 +21,9 @@ node tools/serve.mjs        # http://localhost:8080
 
 By day the line cuts, by night it leads: who gets to the end finds out what that means. Lift the blade there, with somebody at your hand.
 
-There is no attack button. The curve you skate is the attack, and the jump.
+There is no attack button. The curve you skate is the attack, and the jump. An Xbox controller works everywhere, menus included, and it shakes; a phone works held either way, and has its own sound for a small speaker.
+
+Listen to your line: it climbs as you turn, and it wants to be closed.
 
 ## Folders
 

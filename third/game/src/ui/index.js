@@ -71,6 +71,7 @@ export default function create(G) {
     frame(dt, real) {
       const I = G.input, st = G.game.state, P = G.player; if (drawn < 4 && ++drawn === 4 && !G.TEST) boot?.done();
       if (dev !== I.device) { dev = I.device; root.classList.toggle('touch', dev === 'touch'); root.classList.toggle('padded', dev === 'pad'); foot(); if (promptT > 0 && promptA) prompt(promptA, el.prompt.children[1].textContent, promptT); }
+      const nt = !!G.night?.on && !['free', 'above', 'dawn'].includes(G.night.state); if (nt !== el.nt) root.classList.toggle('dark', el.nt = nt);
       if (I.pause.pressed && !busy) { if (st === 'playing') G.game.setState('paused'); else if (screen && screen !== 'ending') back(); } pads(real); if (st === 'paused') return; const cine = !!G.cam.cinematic; if (cine !== el.cine) el.hud.classList.toggle('cine', el.cine = cine);
       if (st === 'playing') teach(real); if (promptT > 0 && (promptT -= real) <= 0) prompt(null); const max = P.maxCoat || 4, coat = st === 'playing' || st === 'dead' ? (max - (P.coat ?? max)) / max * 4 : 0; if (coat !== el.co) { el.co = coat; el.crust.style.opacity = [0, .12, .4, .8, 1][Math.min(4, Math.round(coat))]; }
       // the visible twin of her steps: when she is close and out of the picture, a small black figure stands at the edge where she is
