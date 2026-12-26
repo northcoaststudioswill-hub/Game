@@ -40,12 +40,39 @@ export default function create(G) {
     m.userData.u = u;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
+      if (name === 'props') s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aWhat;\nvarying float vWhat;\nvoid main() {\nvWhat = aWhat;');
+      const props = name !== 'props' ? '' : `
+#define PROPS
+varying float vWhat;
+`;
       s.fragmentShader = s.fragmentShader
-        .replace('void main() {', 'uniform float mGloss, mThin, mRough, mGlow;\nvoid main() {')
+        .replace('void main() {', props + 'uniform float mGloss, mThin, mRough, mGlow;\nvoid main() {')
         .replace('#include <normal_fragment_maps>', /* glsl */`
 gThin = mThin;
 gGloss = mGloss;
 gWet = min(1., mGloss * .5);
+#ifdef PROPS
+float hue = max(vColor.r, max(vColor.g, vColor.b)), grey = 1. - (hue - min(vColor.r, min(vColor.g, vColor.b))) / max(hue, .01), south = -vW.z, wall = smoothstep(9600., 10300., south) * (1. - smoothstep(19600., 20500., south));
+if (abs(vWhat - 11.) < .5 && south > 9000.) { // living rock and living ice: the same hand as the cliffs beside them
+  vec3 wn = normalize(transpose(mat3(viewMatrix)) * normal);
+  vec2 w = abs(wn.x) > abs(wn.z) ? vW.zy : vW.xy, tilt = mat2(.94, .34, -.34, .94) * w;
+  vec4 s1 = texture2D(uNoise, w / 97.), s2 = texture2D(uNoise, vec2(w.x / 31., w.y / 110.)), s3 = texture2D(uNoise, vec2(tilt.x / 210., tilt.y / 41.)), s4 = texture2D(uNoise, w / 9.);
+  if (vColor.b > vColor.r * 1.08) {
+    diffuseColor.rgb = mix(vec3(.10, .34, .50), vec3(.66, .80, .88), smoothstep(-.2, .8, wn.y + (s2.r - .5) * .9));
+    totalEmissiveRadiance += vec3(.004, .035, .065) * uExpo;
+    gThin = .3; gGloss = .25; gWet = .4;
+  } else if (grey > .35) {
+    float slab = smoothstep(.30, .70, s3.r), crack = smoothstep(.60, .84, s2.g * .75 + s1.g * .3);
+    vec3 r = mix(mix(vec3(.120, .100, .085), vec3(.052, .062, .082), wall), mix(vec3(.330, .270, .200), vec3(.235, .245, .265), wall), clamp(slab * .62 + s1.r * .45 - .08 + (s4.r - .5) * .35, 0., 1.));
+    r = mix(r, mix(vec3(.36, .25, .14), vec3(.27, .165, .095), wall), smoothstep(.58, .78, s1.b * .4 + s2.r * .6) * .55) * (1. - .55 * crack);
+    diffuseColor.rgb = mix(r, vec3(.10, .115, .05), smoothstep(.72, .90, wn.y + s1.r * .25) * .8);
+    wn = normalize(wn + (vec3(s2.r, s3.g, s1.g) - .5) * 1.05 + (vec3(s4.r, s4.g, s4.a) - .5) * .35);
+    normal = normalize(mat3(viewMatrix) * wn);
+    gThin = 0.;
+  }
+}
+if (vColor.r > .85 && vColor.b < .30 && vColor.g > .45) totalEmissiveRadiance += vec3(1.9, .95, .30) * uLamp;      // somebody is at home
+#endif
 if (mRough > .01) { // the hand of the material: broad stains and fine grain, no pictures of bricks
   vec3 wn = normalize(transpose(mat3(viewMatrix)) * normal), a = abs(wn);
   vec2 q = a.y > .7 ? vW.xz : a.x > a.z ? vW.zy : vW.xy;
@@ -56,13 +83,13 @@ if (mRough > .01) { // the hand of the material: broad stains and fine grain, no
 }
 totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     };
-    m.customProgramCacheKey = () => 'thing';
+    m.customProgramCacheKey = () => name === 'props' ? 'props' : 'thing';
     cache.set(key, m);
     return m;
   }
 
   // ---- shadows: things near the glider, and the glider alone, two centimetres a pixel ------------------------------------
-  const sky = createSky(), hill = createHill(G), grass = createGrass(G);
+  const sky = createSky(G.quality === 'low' ? 3 : G.quality === 'high' ? 8 : 6), hill = createHill(G), grass = createGrass(G);
   G.scene.add(sky.mesh);
   const near = new THREE.DirectionalLight('#fff', 1), own = new THREE.DirectionalLight('#fff', 1);
   for (const l of [near, own]) { l.castShadow = true; G.scene.add(l, l.target); }
@@ -94,10 +121,11 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
   }
   G.scene.addEventListener('childadded', e => alike(e.child));
   const cast = (list, on) => { for (const o of list) o.castShadow = on; };
-  const hook = (l, a, b) => { const um = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { um.call(this, q); cast(lists.own, a); cast(lists.rest, b); }; };
+  const span = on => { for (const o of lists.rest) { const n = o.userData.shadowSpan; if (n) on ? o.geometry.setDrawRange(n[0], n[1]) : o.geometry.setDrawRange(0, Infinity); } };      // only the part of a block that is near enough to throw a shadow here
+  const hook = (l, a, b) => { const um = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { um.call(this, q); cast(lists.own, a); cast(lists.rest, b); span(b); }; };
   hook(near, false, true);
   hook(own, true, false);
-  G.scene.onAfterRender = () => { cast(lists.own, true); cast(lists.rest, true); };
+  G.scene.onAfterRender = () => { cast(lists.own, true); cast(lists.rest, true); span(false); };
   function size(l, px, half, depth) {
     const s = l.shadow, c = s.camera;
     if (s.mapSize.x !== px) { s.mapSize.set(px, px); s.map?.dispose(); s.map = null; }
@@ -133,30 +161,45 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     for (const k of mixed) { M[k].setRGB(0, 0, 0); for (let i = 0; i < 4; i++) { A.set(LIGHTS[i][k]); M[k].r += A.r * w[i]; M[k].g += A.g * w[i]; M[k].b += A.b * w[i]; } }
     for (const k of ['cover', 'power', 'expo', 'thick', 'cloudY']) { M[k] = 0; for (let i = 0; i < 4; i++) M[k] += LIGHTS[i][k] * w[i]; }
   }
-  let wasZ = 1e9;
+  let wasZ = 1e9, expo = 1, eye = 0, eyeT = 0, dusk = 0;
   function sun(v, z = G.flight?.pos?.z ?? 0) {
     v = Math.min(1.4, Math.max(0, v));
     if (Math.abs(v - hour) < 1e-5 && Math.abs(z - wasZ) < 60) return;
     hour = v;
     wasZ = z;
     land(z);
+    const calm = soft(v, .66, .92) * .8;      // the dusk is red enough by itself
+    for (const q of ['sun', 'low', 'horizon', 'air']) M[q].lerp(B.setRGB(1, 1, 1), calm);
     let i = 0;
     while (i < HOURS.length - 2 && v > HOURS[i + 1].v) i++;
     const a = HOURS[i], b = HOURS[i + 1], q = Math.min(1, (v - a.v) / (b.v - a.v)), k = q * q * (3 - 2 * q), mix = n => a[n] + (b[n] - a[n]) * k, put = (to, n, m) => { to.value.copy(A.set(a[n])).lerp(B.set(b[n]), k); if (m) to.value.multiply(M[m]); };
     put(U.uSunC, 'sun', 'sun'); U.uSunC.value.multiplyScalar(mix('power') * M.power);
     put(U.uSkyUp, 'up', 'up'); put(U.uSkyLow, 'low', 'low'); put(U.uBounce, 'bounce'); put(U.uAirC, 'air', 'air'); put(U.uAirS, 'airS');
     put(sky.u.uZenith, 'zenith', 'zenith'); put(sky.u.uHorizon, 'horizon', 'horizon');
-    U.uExpo.value = mix('expo') * M.expo;
+    expo = mix('expo') * M.expo;
     U.uAir.value = M.thick / 30000;
     U.uCloud.value.z = M.cover;
     U.uCloudY.value = M.cloudY;
     U.uNight.value = soft(v, 1.08, 1.4);
+    U.uLamp.value = soft(v, .76, 1);
     // 180 behind, 90 left, 0 straight ahead (the sea). Never dead ahead: the shadow must stay in the picture
     const h = mix('high') * DEG, w = mix('round') * DEG;
     U.uSun.value.set(-Math.sin(w) * Math.cos(h), Math.sin(h), -Math.cos(w) * Math.cos(h)).normalize();
     weather?.tint();
   }
   let weather = null;
+  // the eye opens in the shade of a gorge, under the storm and in the evening. Nobody flies by feel because a hill is in the way
+  function look(dt) {
+    const p = G.flight?.pos, d = U.uSun.value;
+    if (p && (eyeT -= dt) < 0) {
+      eyeT = .25;
+      dusk = 0;
+      for (let i = 1; i < 11 && !dusk; i++) { const r = 60 * i * i ** .5, y = p.y + d.y * r; if (y < G.land.height(p.x + d.x * r, p.z + d.z * r)) dusk = 1; }
+    }
+    const s = no.storm ? 0 : U.uStorm.value.y, want = no.eye ? 0 : dusk * .75 + s * 1.05 * (1 - dusk * .35) + soft(hour, .78, 1) * .30;
+    eye += (want - eye) * Math.min(1, dt * 1.1);
+    U.uExpo.value = expo * (1 + eye);
+  }
   sun(0);
   weather = createWeather(G, U, no);
 
@@ -200,6 +243,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
       U.uTime.value = G.time.t;
       if (G.game) sun(G.game.sun);
       weather.move(dt);
+      look(dt || 0);
       noon(dt || 0);
       U.uCloud.value.x += U.uWind.value.x * dt * 11;
       U.uCloud.value.y += U.uWind.value.y * dt * 11;
@@ -282,6 +326,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mGlow;`);
     const was = [], w = W, h = H, k = scale;
     const woken = [];
     G.scene.traverse(o => { // hidden things and empty crowds too: their shaders, and those of their shadows, must be there before they are needed
+      if (o.isMesh && !o.geometry?.attributes?.position?.count) return;      // somebody still sews it
       if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; was.push(o); }
       if (o.visible === false) { woken.push([o, 'visible', false]); o.visible = true; }
       if (o.isInstancedMesh && o.count === 0) { woken.push([o, 'count', 0]); o.count = 1; }

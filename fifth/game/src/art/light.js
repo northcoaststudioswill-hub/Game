@@ -26,6 +26,7 @@ export const U = {
   uHush: { value: 0 },                                        // 1 = seven centimetres: the edges of the world go quiet
   uStorm: { value: new THREE.Vector4(1e6, 0, 0, 0) },          // its front edge (z), dark, rain, flash
   uNight: { value: 0 },
+  uLamp: { value: 0 },                                          // how much of a lamp one sees: nothing at noon, all of it at dusk
   uDeck: { value: new THREE.Vector3(1100, 0, 0) },            // the closed sea of cloud: its height, how closed, and how deep in the white we are
   uStill: { value: 0 },                                       // the sun holds its breath
 };
@@ -35,6 +36,7 @@ uniform float uTime, uAir, uCloudY, uExpo, uBlack, uTone, uHush, uStill;
 uniform vec2 uRes;
 uniform vec4 uStorm;
 uniform float uNight;
+uniform float uLamp;
 uniform vec3 uDeck;
 uniform vec3 uSun, uSunC, uSkyUp, uSkyLow, uBounce, uAirC, uAirS, uWind;
 uniform sampler2D uNoise, uHill;
@@ -111,6 +113,8 @@ vec3 tone(vec3 c) {
     c *= 1. - rim * uHush * .52;
     c = mix(c, c * vec3(1.10, 1.02, .88), uStill * (1. - rim) * .8);
   }
+  if (uNight > .01) { float g = dot(c, vec3(.2, .5, .3)); c = mix(c, g * vec3(.70, .92, 1.45), uNight * .68 * (1. - smoothstep(.10, .60, g))); }      // eyes see no colour by moonlight, but they see a fire
+  if (uStorm.y > .01) { float g = dot(c, vec3(.25, .55, .20)); c = mix(c, g * vec3(.84, 1.04, 1.02), uStorm.y * .50); }
   c *= uExpo;
   if (uTone < .5) return min(c, 1.);
   c = max(c - .004, 0.);

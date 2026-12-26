@@ -28,10 +28,11 @@ export const gorge = s => 27 + 58 * noise(s / 420, 3.3) - 9 * Math.exp(-(((s - 1
 export const shelf = (s, sd) => (88 + 90 * noise(s / 640, sd + 7)) * (1 - .8 * icy(s)), CL = 36, SHELF = 80;             // the balcony in the wall: how wide, how high above the river
 export const NEEDLE = { x: 0, s: 14200, h: 0 }; NEEDLE.x = river(14200); NEEDLE.h = LAKE(14200) + 104;
 export const crevasse = s => river(s) + 95 * Math.sin(s / 150);
+export const crevK = s => smooth(15420, 15700, s) * (1 - smooth(17500, 17850, s));
 const level2 = s => base(s) - 44 + (s > 13800 ? HUMP(s) : 0);
 function wallH(x, s) {
   const c = river(s), d = Math.abs(x - c), sd = x > c ? 1 : 2, w = gorge(s), L = LAKE(s), ice = icy(s), T = shelf(s, sd); let h = L + 4 + ridge(x * .3, s) * lerp(12, 34, ice) + 6 * noise(x / 60, s / 60);
-  if (ice > 0) { h += ice * (9 * Math.abs(2 * noise(x / 70, s / 38) - 1) - 3 + (d / w) * (d / w) * 24); const q = Math.abs(x - crevasse(s)), k = smooth(15650, 15850, s) * (1 - smooth(17350, 17600, s)); if (k > 0 && q < 34) h -= 25 * k * smooth(30, 11, q); }
+  if (ice > 0) { h += ice * (9 * Math.abs(2 * noise(x / 70, s / 38) - 1) - 3 + Math.min(1.15, d / w) ** 2 * 24); const q = Math.abs(x - crevasse(s)), k = crevK(s); if (k > 0) h += k * (Math.min(q, 210) * .13 - 14 - (q < 46 ? (37 + 9 * Math.sin(s / 95)) * smooth(40, 13, q) : 0)); }   // the whole glacier leans towards the blue crevasse: it is the way, not beside the way
   if (ice < 1) { const g = d < 13 ? L : lerp(L, h, smooth(13, 30, d)); h = lerp(g, h, ice); }
   const t1 = smooth(w, w + CL, d); if (t1 > 0) { const up = level2(s) + SHELF * (1 - .5 * ice) + ridge(x * .4 + 300 * sd, s + 330 * sd) * 26 + 9 * noise(x / 90, s / 90) + smooth(w + CL, w + CL + T, d) * 16; h = lerp(h, Math.max(h, up), t1);
     const t2 = smooth(w + CL + T, w + CL + T + 62, d); if (t2 > 0) { const e = Math.max(0, d - w - CL - T - 50); h += t2 * (110 + 170 * noise(s / 760, sd)) + 30 * (noise(x / 64, s / 64) - .5) * t2 + Math.min(e, 900) * .3 + smooth(100, 1000, e) * (190 * noise(x / 420, s / 420) + 120 * Math.abs(2 * noise(x / 190, s / 190) - 1)); } }
@@ -49,8 +50,11 @@ function frontH(x, s) {
 export const canyon = s => 20 + 26 * noise(s / 330, 8.2), LAKE3 = s => plain3(river(s), s) - 42;
 // ---- FOUR, THE COAST: dunes, lagoons, then islands, then nothing but water. The sea is 0
 export const seaMask = (x, s) => { const land = 1 - smooth(33900, 35300, s + 700 * (noise(x / 600, 9) - .5)), isle = smooth(.56, .7, noise(x / 420 + 31, s / 420)) * (1 - smooth(38600, 39000, s)), lag = s > 31800 ? smooth(.42, .52, noise(x / 460 + 5, s / 620)) : 1, side = 1 - smooth(900, 1300, Math.abs(x)) * smooth(33500, 35000, s); return Math.max(Math.min(land, lag) * side, isle * smooth(34000, 34800, s), smooth(75, 40, Math.hypot(x + 75, s - 39545))); };
+// sandbanks at low tide: three in every row of 250 m, so that whoever comes down on the sea has dry sand near by. shore() finds the nearest
+export const BANK = 250, bankAt = (k, i) => ({ s: k * BANK + (hash(k, i + 50) - .5) * 90 + 60, x: (i - 1) * 215 + (hash(k, i + 60) - .5) * 110, rx: 46 + 40 * hash(k, i + 70), rs: 20 + 16 * hash(k, i + 80) });
+function banks(x, s) { if (s < 33900 || s > 42600 || Math.abs(x) > 420) return 0; let b = 0; const k0 = Math.floor(s / BANK); for (let k = k0 - 1; k <= k0 + 1; k++) for (let i = 0; i < 3; i++) { const q = bankAt(k, i), d = Math.hypot((x - q.x) / q.rx, (s - q.s) / q.rs); if (d < 1) b = Math.max(b, 1.15 * smooth(1, .55, d)); } return b; }
 function coastH(x, s) {
-  const m = seaMask(x, s), f = s / 165 + 1.3 * noise(x / 210, s / 400) + .2 * Math.sin(x / 90), t = f - Math.floor(f), w = t < .64 ? smooth(0, .64, t) : 1 - smooth(.64, 1, t), up = 88 * (1 - smooth(30000, 33800, s)); const h = 3 + up + w * lerp(5, 17, noise(x / 330 + 2, s / 330)) + 4 * noise(x / 50, s / 50) + Math.max(0, Math.abs(x) - 1150) * .12 * (1 - smooth(33000, 35000, s)); const b = smooth(1, .78, Math.hypot(x / 275, (s - 40210) / 165)); return Math.max(0, lerp(-14, h, m), b > 0 ? lerp(-3, 1.8, b) : 0);   // the last sand: a flat bank 550 by 330 m behind the last light
+  const m = seaMask(x, s), f = s / 165 + 1.3 * noise(x / 210, s / 400) + .2 * Math.sin(x / 90), t = f - Math.floor(f), w = t < .64 ? smooth(0, .64, t) : 1 - smooth(.64, 1, t), up = 88 * (1 - smooth(30000, 33800, s)); const h = 3 + up + w * lerp(5, 17, noise(x / 330 + 2, s / 330)) + 4 * noise(x / 50, s / 50) + Math.max(0, Math.abs(x) - 1150) * .12 * (1 - smooth(33000, 35000, s)); const b = smooth(1, .78, Math.hypot(x / 275, (s - 40210) / 165)); const wet = Math.max(0, lerp(-14, h, m), b > 0 ? lerp(-3, 1.8, b) : 0); return wet > .3 || Math.abs(x - rail(s)) < 26 ? wet : Math.max(wet, banks(x, s) - .06);   // the last sand: a flat bank 550 by 330 m behind the last light
 }
 const LANDS = [wheatH, wallH, frontH, coastH];
 export function raw(x, z) {

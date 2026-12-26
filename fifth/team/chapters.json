@@ -17,6 +17,16 @@
    "from": 30,
    "title": "The first half hour",
    "text": "Exact distances first, then a table of flight numbers, then hills built from the table, then light. At minute seven somebody writes: that is the picture that makes us fall silent."
+  },
+  {
+   "from": 60,
+   "title": "Four countries",
+   "text": "A wall where you fly sideways, a storm you ride, a train you can sleep on, a coast with a hand of air above the water. And an evening after every flight."
+  },
+  {
+   "from": 85,
+   "title": "The test of the thirtieth",
+   "text": "Two of the six voted against this game. At minute 45 they test their own doubt, five hands, thirty passes, thirty pictures, and both withdraw their vote. Then they name what is really wrong: the first."
   }
  ],
  "audits": [
@@ -27,6 +37,14 @@
   {
    "title": "Minute 30",
    "text": "The first morning now shows the ice you will cross days later. Every bridge and tower remembers how close you ever came."
+  },
+  {
+   "title": "Minute 36: countries two to four",
+   "text": "Passed. Each flies differently. Sent back: rock that looks built, an empty coast, the ice."
+  },
+  {
+   "title": "Minute 45: the test of the thirtieth",
+   "text": "Passed, with numbers and pictures from the two who doubted. The first pass comes after 58 seconds, it must come within ten: the first morning now gives it as a gift."
   }
  ],
  "gallery": [
@@ -57,6 +75,30 @@
   {
    "img": "Pip-tales.png",
    "text": "Ten evenings"
+  },
+  {
+   "img": "Moss-wall.png",
+   "text": "The wall"
+  },
+  {
+   "img": "Pip-train.png",
+   "text": "The night train"
+  },
+  {
+   "img": "Echo-thirty-learner.png",
+   "text": "Thirty counted passes of a learning bot. It is the picture that ended the argument"
+  },
+  {
+   "img": "Moss-under.png",
+   "text": "Under the train, 8 cm"
+  },
+  {
+   "img": "Moss-ice.png",
+   "text": "Down into the blue"
+  },
+  {
+   "img": "Pip-traces.png",
+   "text": "Every evening leaves a trace on the glider"
   }
  ],
  "people": {

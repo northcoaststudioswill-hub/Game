@@ -8,7 +8,7 @@ export function createWeather(G, U, no) {
   // ---- a cloud: a flat dark floor and heaped white heads, one shape, turned and stretched for each
   const parts = [], rnd = k => { const x = Math.sin(k * 91.17) * 4375.85; return x - Math.floor(x); };
   for (let i = 0; i < 15; i++) {
-    const a = rnd(i) * 6.283, d = Math.sqrt(rnd(i + 40)) * .78, r = .20 + .22 * rnd(i + 80) * (1.2 - d), g = new THREE.IcosahedronGeometry(r, 2);
+    const a = rnd(i) * 6.283, d = Math.sqrt(rnd(i + 40)) * .78, r = .20 + .22 * rnd(i + 80) * (1.2 - d), g = new THREE.IcosahedronGeometry(r, G.quality === 'low' ? 1 : 2);
     g.translate(Math.cos(a) * d, r * .45 + (1 - d) * .22 * rnd(i + 120), Math.sin(a) * d);
     parts.push(g);
   }
@@ -91,16 +91,18 @@ void main() {
     left = .16;
   });
   root.add(clouds, rain, bolt);
-  const base = { sun: new THREE.Color(), up: new THREE.Color(), low: new THREE.Color(), power: 1 };
+  const base = { sun: new THREE.Color(), up: new THREE.Color(), low: new THREE.Color(), air: new THREE.Color(), airS: new THREE.Color() }, COLD = new THREE.Color();
   let dark = 0;
   return {
     root,
-    tint() { base.sun.copy(U.uSunC.value); base.up.copy(U.uSkyUp.value); base.low.copy(U.uSkyLow.value); this.apply(); },
-    apply() { // under the storm: no sun, a dim green-grey light from the side where the sky is still open
-      const k = dark, f = no.storm ? 0 : G.air?.storm?.flash || 0;
-      U.uSunC.value.copy(base.sun).multiplyScalar(1 - k * .93);
-      U.uSkyUp.value.copy(base.up).multiplyScalar(1 - k * .72).addScalar(f * .9);
-      U.uSkyLow.value.copy(base.low).multiplyScalar(1 - k * .55).addScalar(f * .7);
+    tint() { base.sun.copy(U.uSunC.value); base.up.copy(U.uSkyUp.value); base.low.copy(U.uSkyLow.value); base.air.copy(U.uAirC.value); base.airS.copy(U.uAirS.value); this.apply(); },
+    apply() { // under the storm: no sun, a cold green-grey light from the side where the sky is still open
+      const k = dark, f = no.storm ? 0 : G.air?.storm?.flash || 0, l = base.up.r * .3 + base.up.g * .5 + base.up.b * .2;
+      U.uSunC.value.copy(base.sun).multiplyScalar(1 - k * .86);
+      U.uSkyUp.value.copy(base.up).lerp(COLD.setRGB(.36, .46, .50).multiplyScalar(l), k).addScalar(f * .9);
+      U.uSkyLow.value.copy(base.low).lerp(COLD.setRGB(.42, .50, .44).multiplyScalar(l), k).addScalar(f * .7);
+      U.uAirC.value.copy(base.air).lerp(COLD.setRGB(.17, .22, .24).multiplyScalar(l), k).addScalar(f * .35);
+      U.uAirS.value.copy(base.airS).lerp(COLD, k).addScalar(f * .35);
     },
     move(dt) {
       const st = no.storm ? null : G.air?.storm, on = st?.on;

@@ -1,0 +1,10 @@
+// THIRTY PASSES AS PICTURES: one picture per counted pass, day after day. node tools/thirty-film.mjs learner|good|clumsy [z] (Echo)
+import { openGame } from './lib.mjs'; import { execFileSync } from 'child_process'; import fs from 'fs';
+const [hand = 'learner', z = '-60'] = process.argv.slice(2), g = await openGame({ q: 'medium', w: 1280, h: 720, z: +z }), p = g.page, F = [];
+await g.eval(async ([hand, z]) => { const { createBot } = await import('/src/run/bot.js'); window.MK = n => window.BOT = createBot(G, hand, 5 + n, window.BOT?.nerve || null); window.T0 = 0; window.HIT = null; G.events.on('skim:end', e => { if (e.fair) HIT = { ...e, wait: 7 }; }); MK(0); }, [hand, z]);
+let day = 0, total = 0; while (F.length < 30 && day < 14 && total < 900) {
+  const r = await g.eval(() => { const s0 = T0; HIT = null; G.test.run(60, () => BOT.input(), 60, () => { T0 += 1 / 60; if (HIT && !HIT.wait--) return false; return G.game.state === 'fly'; }); return { hit: HIT && HIT.wait < 0 ? HIT : null, st: G.game.state, t: T0, s0, str: G.run.string.n, z: G.flight.pos.z }; }); total = r.t;
+  if (r.hit) { await p.waitForTimeout(240); F.push([await g.shot(`Echo-tmp-30-${F.length}`), `${F.length + 1}: ${r.hit.what} ${r.hit.cm} cm, ${r.t.toFixed(0)} s, string ${r.str}`]); }
+  if (r.st !== 'fly') { day++; await g.eval(async ([z, n]) => { await G.game.load({ z: z < -38000 ? -60 : z, day: 1 }); G.game.setState('fly'); MK(n); }, [r.z, day]); } }
+console.log(F.map(f => f[1]).join('\n'), '\nseconds', total.toFixed(0), 'days', day + 1, await g.eval(() => JSON.stringify(G.errors.slice(0, 2)))); await g.close(); fs.writeFileSync(`/tmp/thirty-${hand}.json`, JSON.stringify(F));
+execFileSync('python3', ['-c', "import json,sys\nfrom PIL import Image,ImageDraw\nP=json.load(open(sys.argv[1])); W=Image.new('RGB',(2000,226*((len(P)+4)//5)))\nfor i,(p,t) in enumerate(P):\n  im=Image.open(p).convert('RGB').resize((400,225)); d=ImageDraw.Draw(im); d.rectangle((0,213,250,225),fill=(255,255,255)); d.text((3,213),t,fill=(0,0,0)); W.paste(im,(i%5*400,i//5*226))\nW.save(sys.argv[2])", `/tmp/thirty-${hand}.json`, `team/shots/Echo-thirty-${hand}.png`]);

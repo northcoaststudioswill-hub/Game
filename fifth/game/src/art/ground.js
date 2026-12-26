@@ -38,9 +38,11 @@ const PATCH = /* glsl */`
     n1 = mix(n1, texture2D(uNoise, wq / 113.), up);
     if (far < 700.) n2 = mix(n2, textureLod(uNoise, wq / 13.1, clamp(log2(far / 26.), 0., 6.)), up);
   }
+  float big = smoothstep(1300., 4200., far);      // from afar a small pattern would only show how often it repeats
+  n1 = mix(n1, n3.gbar, big);
   vec4 f = field(p.xz + (n2.rg - .5) * 1.1);
   float kind = floor(f.x + .5), tint = f.y;
-  if (south > 30000. && p.y < .03) kind = 4.;
+  if (south > 30000. && p.y < mix(.03, .12 + .9 * smoothstep(.32, .68, n1.g * .5 + n3.g * .5), smoothstep(90., 420., far))) kind = 4.;      // far tiles are coarse: the shore is torn, not cut
   vec2 along = vec2(cos(f.z), sin(f.z)), across = vec2(-along.y, along.x);
   float u = dot(p.xz, across), fw = fwidth(u);
   // the wind walks through everything that can bend: broad waves you can read from a kilometre up
@@ -75,15 +77,20 @@ const PATCH = /* glsl */`
   } else if (kind == 7.) { // sand: long backs, fine ripples, dark where the water has just been
     vec2 w = normalize(vec2(.35, 1.));
     float rip = dot(p.xz, w) + (n1.r - .5) * 14., rk = (1. - smoothstep(.08, .4, fwidth(rip) / 1.1)), wet = 1. - smoothstep(.25, 1.5, p.y + (n2.r - .5) * .6);
-    c = mix(vec3(.60, .455, .275), vec3(.73, .60, .40), smoothstep(.3, .7, n3.r * .5 + n1.r * .5));
-    wn = normalize(wn + vec3(w.x, 0., w.y) * cos(rip * 6.2832 / 1.1) * .16 * rk);
-    float reed = smoothstep(.60, .74, n1.g * .5 + n3.r * .55) * smoothstep(2., 7., p.y) * (1. - smoothstep(.80, .62, level));
+    c = mix(vec3(.60, .47, .32), vec3(.76, .66, .50), smoothstep(.3, .7, n3.r * .5 + n1.r * .5));
+    float back = dot(p.xz, w) / 13. + (n3.g - .5) * 3.4, lee = fract(back), streak = texture2D(uNoise, vec2(dot(p.xz, vec2(-w.y, w.x)) / 23., dot(p.xz, w) / 310.)).r;
+    float dune = (1. - smoothstep(.15, .6, fwidth(back))) * smoothstep(.8, 2.5, p.y);      // long low backs, steep on the lee side
+    wn = normalize(wn + vec3(w.x, 0., w.y) * (smoothstep(0., .78, lee) * .13 - smoothstep(.78, .90, lee) * smoothstep(1., .92, lee) * .34) * dune);
+    c *= .84 + .32 * streak;
+    c = mix(c, vec3(.80, .76, .68), smoothstep(.62, .78, streak) * smoothstep(3., .8, p.y) * .5);      // shells and salt where the tide has been
+    wn = normalize(wn + vec3(w.x, 0., w.y) * cos(rip * 6.2832 / 1.1) * .075 * rk * smoothstep(.3, .6, n3.g));
+    float reed = smoothstep(.66, .78, n1.g * .5 + n3.r * .55) * smoothstep(3., 9., p.y) * (1. - smoothstep(.80, .62, level));
     c = mix(c, vec3(.16, .19, .075) * (.7 + .6 * n2.a), reed * .85);
     c = mix(c, c * vec3(.42, .40, .42), wet);
     gGloss = .02 + wet * .5; gWet = wet * .6;
   } else if (kind == 8.) { // the glacier: blue in every wound, white where the sun lies on it
-    float flow = p.z / 52. + (n3.r - .5) * 2.2 + p.x * p.x * .00007, gap = 1. - abs(fract(flow) - .5) * 2., torn = smoothstep(.42, .60, n3.g * .6 + n1.r * .4);
-    float open = smoothstep(.02, .22 * torn * torn + .02, .22 * torn * torn + .02 - gap) * step(.35, torn) * (1. - smoothstep(.12, .5, fwidth(flow))), old = smoothstep(.55, .8, texture2D(uNoise, vec2(p.x / 61., p.z / 700.)).g);
+    float flow = p.z / 96. + (n3.r - .5) * 2.0 + p.x * p.x * .00005, gap = 1. - abs(fract(flow) - .5) * 2., torn = smoothstep(.50, .66, n3.g * .6 + n1.r * .4);
+    float open = smoothstep(.02, .22 * torn * torn + .02, .22 * torn * torn + .02 - gap) * smoothstep(.30, .55, torn) * (1. - smoothstep(.12, .5, fwidth(flow))), old = smoothstep(.55, .8, texture2D(uNoise, vec2(p.x / 61., p.z / 700.)).g);
     c = mix(vec3(.60, .72, .80), vec3(.86, .90, .92), smoothstep(.3, .7, n1.g * .6 + n3.r * .4));
     c = mix(c, vec3(.36, .54, .66), old * .55);
     c = mix(c, mix(vec3(.11, .30, .42), vec3(.006, .050, .110), open), smoothstep(.0, .5, open));
@@ -115,6 +122,7 @@ const PATCH = /* glsl */`
   if (steep > .01) {
     vec2 w = wq, tilt = mat2(.94, .34, -.34, .94) * w;
     vec4 s1 = texture2D(uNoise, w / 510.), s2 = texture2D(uNoise, vec2(w.x / 131., w.y / 420.) + s1.rg * .05), s3 = texture2D(uNoise, vec2(tilt.x / 890., tilt.y / 171.)), s4 = far < 600. ? texture2D(uNoise, w / 23.) : vec4(.5);
+    if (big > .01) { s2 = mix(s2, texture2D(uNoise, vec2(w.x / 1130., w.y / 3700.) + .3), big); s3 = mix(s3, texture2D(uNoise, vec2(tilt.x / 6100., tilt.y / 1270.)), big); s1 = mix(s1, texture2D(uNoise, w / 2900.), big); }
     float slab = smoothstep(.30, .70, s3.r), crack = smoothstep(.60, .84, s2.g * .75 + s1.g * .3);
     vec3 dark = mix(vec3(.120, .100, .085), vec3(.052, .062, .082), wall), pale = mix(vec3(.330, .270, .200), vec3(.235, .245, .265), wall), rust = mix(vec3(.36, .25, .14), vec3(.27, .165, .095), wall);
     vec3 r = mix(dark, pale, clamp(slab * .62 + s1.r * .45 - .08 + (s4.r - .5) * .35, 0., 1.));

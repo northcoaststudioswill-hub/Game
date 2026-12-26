@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dead Stick: listen</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./src/ui/ui.css">
+<style>
+html,body{margin:0;min-height:100%;background:#d6c9a8;color:#1c242c;font:500 19px/1.5 Jos,sans-serif;overflow:auto;position:static;user-select:auto}
+main{max-width:860px;margin:0 auto;padding:4vh 22px 8vh}h1,h2{font:400 1.9em/1.1 Sta,sans-serif;text-transform:uppercase;margin:1.7em 0 .3em}h1{font-size:clamp(60px,14vw,140px);line-height:.9;margin:.1em 0 .2em}
+p{max-width:60ch;margin:.3em 0 1em}button{font:inherit;color:inherit;border:0;border-left:5px solid transparent;background:rgba(28,36,44,.1);padding:.7em .9em;cursor:pointer;text-align:left}
+button.on{border-left-color:#d8432b;background:rgba(28,36,44,.2)}button:focus-visible,input:focus-visible{outline:3px solid #d8432b;outline-offset:2px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6em}
+#cm{display:block;font:400 clamp(70px,16vw,150px)/1 Sta,sans-serif;margin:.1em 0}#cm small{font:500 .3em Jos,sans-serif;margin-left:.2em}input{width:100%;height:44px;accent-color:#d8432b;margin:0}
+</style></head>
+<body><main><h1>Listen</h1><p>Every sound in this game is made in code. Headphones or a television help; a telephone swallows the low half.</p>
+<h2>Seven centimetres</h2><p>The one sound the game is about. Start the wind, pull the slider slowly to the left, hold your breath, then let go to the right.</p>
+<button id="wind">Start the wind</button><span id="cm">3.0<small>m</small></span><input id="d" type="range" min="0" max="1000" value="1000" aria-label="Distance from the wheat">
+<h2>The last fire</h2><p>A guitar is always there. The others come only if they played at one of your fires on the way.</p>
+<div class="g" id="sea"></div>
+<h2>Along the way</h2><div class="g" id="ten"></div></main>
+<script type="module">
+const $ = s => document.querySelector(s), files = {}, clamp = v => Math.min(1, Math.max(0, v)); let ctx;
+async function bytes(n) {
+  const u = `assets/audio/${n}.mp3`, a = window.__ASSETS?.[u]; if (!a) return (await fetch(u)).arrayBuffer();
+  return Uint8Array.from(atob(a.slice(a.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer;
+}
+const get = n => files[n] ??= bytes(n).then(b => ctx.decodeAudioData(b));
+const wake = async () => { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') await ctx.resume(); };
+function tie(b, gain, loop = 0, off = 0, at = 0) {
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; if (loop) { s.loop = true; s.loopStart = .1; s.loopEnd = .1 + loop; }
+  g.gain.value = gain; s.connect(g); g.connect(ctx.destination); s.start(at || ctx.currentTime, off); return { s, g };
+}
+async function play(n, at = 0, gain = .8, rate = 1) { await wake(); const x = tie(await get(n), gain, 0, 0, ctx.currentTime + at); x.s.playbackRate.value = rate; }
+// the wind and the wheat, mixed the way the game does it at forty metres a second
+let W = null, peak = 0; const dist = () => .07 + 2.93 * (+$('#d').value / 1000) ** 2;
+$('#wind').onclick = async e => {
+  const B = e.currentTarget; await wake();
+  if (W) { for (const k in W) W[k].s.stop(); W = null; B.textContent = 'Start the wind'; B.classList.remove('on'); return; }
+  const b = await Promise.all(['wind_body', 'wind_rush', 'near_wheat', 'hold', 'roar'].map(get));
+  W = { body: tie(b[0], 0, 7, .1), rush: tie(b[1], 0, 6, .1), wheat: tie(b[2], 0, 4, .1), hold: tie(b[3], 0, 6, .1) }; B.textContent = 'Stop the wind'; B.classList.add('on'); mix();
+};
+function mix() {
+  const d = dist(), c = $('#cm'); c.firstChild.textContent = d < 1 ? Math.round(d * 100) : d.toFixed(1); c.lastChild.textContent = d < 1 ? 'cm' : 'm'; if (!W) return;
+  const h = clamp(1 - (d - .07) / 1.25) ** 1.15, a = 1 - .94 * h, put = (k, v) => W[k].g.gain.setTargetAtTime(v, ctx.currentTime, .04);
+  put('body', .55 * a); put('rush', .3 * a); put('wheat', clamp(1 - d / 2.6) ** 1.5 * .5 * (1 - h * .8)); put('hold', h ** 3 * .07);
+  if (d > 1.1 && peak > .45) { play('roar', 0, .35 + peak * .6, 1.16 - peak * .24); peak = 0; } else if (h > .3) peak = Math.max(peak, h);
+}
+$('#d').oninput = mix;
+// five layers of the same length, all on the same beat
+const L = [['guitar', 'A guitar'], ['accordion', 'The wheat: an accordion'], ['zither', 'The wall: a zither'], ['harmonica', 'The front: a harmonica'], ['fiddle', 'The coast: a fiddle']], on = [1, 1, 1, 1, 1]; let S = null;
+const stop = () => { if (!S) return; for (const x of S) { x.s.onended = null; x.s.stop(); } S = null; $('#fire').textContent = 'Light the fire'; $('#fire').classList.remove('on'); };
+const mk = (t, f, id) => { const b = document.createElement('button'); b.textContent = t; if (id) b.id = id; b.onclick = f; return b; };
+$('#sea').append(mk('Light the fire', async () => {
+  if (S) return stop(); await wake(); const b = await Promise.all(L.map(l => get('m_sea_' + l[0]))), t = ctx.currentTime + .1;
+  S = b.map((x, i) => tie(x, on[i], 0, 0, t)); S[0].s.onended = stop; $('#fire').textContent = 'Let it burn down'; $('#fire').classList.add('on');
+}, 'fire'), ...L.map(([, t], i) => { const b = mk(t, () => { on[i] ^= 1; b.classList.toggle('on', !!on[i]); S?.[i].g.gain.setTargetAtTime(on[i], ctx.currentTime, .15); }); b.className = 'on'; return b; }));
+$('#ten').append(...[
+  ['The engine dies', () => { play('cough'); play('cough', .8, .8, .94); play('stop', 1.6); }],
+  ['Fold the wings, and out again', () => { play('fold'); play('unfold', 1.4); }],
+  ['Height won', () => ['sing62', 'sing69', 'sing76', 'sing83'].forEach((n, i) => play(n, i * .35, .5))],
+  ['Past a tree', () => play('whoosh', 0, .9)],
+  ['It will buff out', () => { play('bounce'); play('creak1', .25, .7); play('rest', .9); }],
+  ['Storks', () => play('storks')],
+  ['Thunder, far away', () => play('thunder')],
+  ['The night train', () => { play('trainwhistle', 0, .7); play('train', 1.2, .8); }],
+  ['A match, a fire', () => { play('match'); play('fire', .9); }],
+].map(([t, f]) => mk(t, f)));
+</script></body></html>

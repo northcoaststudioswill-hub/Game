@@ -10,11 +10,11 @@ const GROWS = [
   [['dust', 5, 19, 95, 1], ['storks', 2, 24, 120, 1.15], ['smoke', 2, 16, 85, .9], ['leaves', 2, 20, 75, .85]],
   [['cliff', 5, 18, 120, 1.2], ['leaves', 2, 17, 70, .9], ['storks', 1, 20, 140, 1.15], ['cold', 2, 26, 40, 1]],
   [['dust', 3, 16, 90, 1], ['smoke', 3, 14, 110, 1.1], ['cloud', 3, 32, 200, 1.4], ['storks', 1, 20, 120, 1.1]],
-  [['spray', 5, 13, 40, .8], ['storks', 1, 18, 90, 1], ['smoke', 1, 11, 70, .85]],
+  [['spray', 5, 21, 62, 1.15], ['storks', 2, 22, 100, 1.1], ['smoke', 1, 16, 85, 1]],
 ];
 const CELL = 300, SPENT = 25;
 export default function create(G) {
-  const A = { list: [], wind: { x: 0, z: -3, speed: 3, name: '' }, at, next, WINDS: 8 }, cells = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(); let seed = 1, inside = null, y0 = 0, vy = 0, given = 0, rideT = 0, wall = 0, dayT = 0, breath = false;
+  const A = { list: [], wind: { x: 0, z: -3, speed: 3, name: '' }, at, next, WINDS: 8 }, cells = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(); let seed = 1, inside = null, y0 = 0, vy = 0, given = 0, rideT = 0, wall = 0, cold = 0, dayT = 0, breath = false;
   const front = createFront(G, A), h = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + seed * .013) * 43758.5453; return s - Math.floor(s); };
   A.levelStart = o => {
     seed = o?.seed || 1; cells.clear(); A.list.length = 0; inside = null; dayT = 0; breath = false; front.start(o?.start?.z ?? 0);
@@ -36,15 +36,15 @@ export default function create(G) {
     if (agl < 110) { L.normal(p.x, p.z, n); const up = -(n.x * w.x + n.z * w.z) / Math.max(.25, n.y); out.y = clamp(up, -1.2, 4) * (1 - agl / 110); }
     const c = L.country(p.z);
     // THE WALL: whatever the wind does, along a rock face it goes up. The nearer, the more, from seventy metres on
-    if (c === 1) { let best = 0; for (const s of [-1, 1]) for (const d of [18, 38, 64]) if (L.height(p.x + s * d, p.z) > p.y + 6) { best = Math.max(best, 1 - (d - 18) / 66); break; } out.y += best * 6.5; wall = best; if (agl < 70 && L.kind(p.x, p.z) === 'ice') out.y -= 1.3 * (1 - agl / 70); /* cold air rolls down over ice */ } else wall = 0;
+    if (c === 1) { let best = 0; for (const s of [-1, 1]) for (const d of [18, 38, 64]) if (L.height(p.x + s * d, p.z) > p.y + 6) { best = Math.max(best, 1 - (d - 18) / 66); break; } out.y += best * 6.5; wall = best; cold = 0; if (agl < 70 && L.kind(p.x, p.z) === 'ice') { const b = L.blue?.(p.x, p.z) || 0; out.y -= 1.3 * (1 - agl / 70) * (1 - b); cold = b; } /* cold air presses down on the white side, collects in the blue crevasse and runs down it like a river (Moss #87) */ } else wall = cold = 0;
     // THE COAST: no slope helps you out there, only a hand above the water
-    if (c === 3 && L.kind(p.x, p.z) === 'water') out.y = agl < 5 ? .9 * (1 - agl / 5) : -.35;
+    if (c === 3) { out.z += p.z < -40060 ? 5 : -3.5; /* the land breeze goes out to sea with you, behind the last sand it stands against you */ if (L.kind(p.x, p.z) === 'water') out.y = agl < 6 ? 1.1 * (1 - agl / 6) : -.2; }
     { const li = G.run?.light ?? 1; if (li < 1) out.y -= 2.6 * (1 - li); } front.wind(p, out); return out;
   }
   const heart = (e, p) => { const u = clamp((p.y - e.pos.y) / e.top, 0, 1.4), lean = u * 9, x = e.pos.x + A.wind.x * lean * .12, z = e.pos.z + A.wind.z * lean * .12, r = e.r * (.75 + u * .6); return u > 1.05 ? 9 : Math.hypot(p.x - x, p.z - z) / r; };
   A.heart = heart;
   A.step = dt => {
-    front.tick(dt); const F = G.flight, p = F.pos, c = Math.floor(-p.z / CELL); for (let i = c - 1; i <= c + 10; i++) if (i >= 0 && !cells.has(i)) { const l = grow(i); cells.set(i, l); A.list.push(...l); }
+    front.tick(dt); if (cold > .2 && G.game.state === 'fly') { const F = G.flight; F.speed += 4 * cold * clamp((46 - F.speed) / 16, 0, 1) * dt; } const F = G.flight, p = F.pos, c = Math.floor(-p.z / CELL); for (let i = c - 1; i <= c + 10; i++) if (i >= 0 && !cells.has(i)) { const l = grow(i); cells.set(i, l); A.list.push(...l); }
     if (cells.size > 15) for (const [i, l] of cells) if (i < c - 2 || i > c + 12) { cells.delete(i); for (const e of l) A.list.splice(A.list.indexOf(e), 1); }
     // The second breath: once a day, and only in the first eighty seconds. Who is spent that early gets a gust full of leaves right in front of the wing. He sees it, and he has to hit it
     if (G.game.state === 'fly') { dayT += dt; if (!breath && dayT > 12 && dayT < 80 && F.speed < 22 && F.agl < 12 && !['roll', 'rest', 'carried'].includes(F.stateName)) { breath = true; v.copy(F.vel).setY(0).normalize(); const x = p.x + v.x * 62, z = p.z + v.z * 62, e = { id: -1 - dayT, kind: 'leaves', breath: true, pos: new THREE.Vector3(x, G.land.height(x, z), z), r: 24, top: 90, power: 2.1, spent: 0, born: .5 }; A.list.push(e); (cells.get(c) || []).push(e); G.events.emit('breath', { pos: e.pos }); } }
@@ -58,5 +58,5 @@ export default function create(G) {
     if (q < 1) { const a = vy * dt / .55 * (1.15 - q * .6) * (e.kind === 'cold' ? 1 : pull); if (Math.abs(given) < Math.abs(vy)) { given += a; v.set(0, a, 0); F.push(v); G.input.rumble?.(.35, .05); } e.spent = Math.max(e.spent, .3); }
     if (q >= 1.15 || rideT > 3) { e.spent = 1; inside = null; const hgt = Math.max(0, given * given / 19.6); if (G.run?.today) G.run.today.lifts++; G.events.emit('lift', { kind: e.kind, height: Math.round(hgt), id: e.id, full: Math.abs(given) > Math.abs(vy) * .75 }); }
   };
-  Object.defineProperty(A, 'inside', { get: () => inside }); Object.defineProperty(A, 'wall', { get: () => wall }); return A;
+  Object.defineProperty(A, 'inside', { get: () => inside }); Object.defineProperty(A, 'wall', { get: () => wall }); Object.defineProperty(A, 'river', { get: () => cold }); return A;
 }
