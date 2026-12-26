@@ -1,0 +1,13 @@
+// Plays the opening like a person would, with teleports to save time. Owner: marchetti.
+export default async ({ page, shot, sleep }) => {
+  const ev = (f, a) => page.evaluate(f, a), st = async (n) => console.log(n, await ev(() => { const G = __game.G; return JSON.stringify({ m: G.mode, step: G.flags.step, x: +G.player.x.toFixed(0), z: +G.player.z.toFixed(0), hp: G.player.hp | 0, scrap: G.scrap, cells: G.cells, foes: G.enemies.filter(e => e.huskId).length, walk: G.walkers.map(w => w.kind + ':' + w.pose + ':' + w.x.toFixed(0) + ',' + w.z.toFixed(0)), mine: __game.mods.husks.mine.length, fuel: G.hearth && +G.hearth.fuel.toFixed(1), pcs: __game.mods.build.base?.pieces.length }); }));
+  const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms && !(await ev(f))) await sleep(150); };
+  await ev(() => document.getElementById('start').click()); await sleep(900); await shot('m1-wake'); await st('wake');
+  for (let i = 0; i < 7; i++) { await page.keyboard.press('KeyJ'); await sleep(450); if (i === 2) await shot('m2-fight'); }
+  await st('fight'); await ev(() => { __game.G.player.hp = 100; for (const e of __game.G.enemies) if (e.placed && Math.hypot(e.x - __game.G.player.x, e.z - __game.G.player.z) < 25 && !e.dead) { e.hp = 0; e.dead = true; __game.emit('enemyDied', { enemy: e }); } });
+  await ev(() => { __game.teleport(4.2, 151.5); }); await sleep(300); for (let i = 0; i < 4; i++) { await page.keyboard.press('KeyE'); await sleep(600); } await shot('m3-scrap'); await st('scrap');
+  await ev(() => { __game.G.scrap = 26; }); await sleep(300); await ev(() => { const s = __game.mods.story.SITES[__game.G.flags.site || 0]; __game.teleport(s[0], s[1] + 3); }); await sleep(500); await st('site'); await shot('m4-site'); await page.keyboard.press('KeyE'); await sleep(2600); await shot('m5-mast'); await until(() => __game.G.mode === 'play', 6000); await st('hearth');
+  await ev(() => __game.teleport(60, 86)); await sleep(1200); await shot('m6-yard'); await until(() => __game.G.player.dead, 6000); await sleep(1000); await st('hook'); await shot('m7-dead');
+  await until(() => __game.G.walkers.some(w => w.pose === 'rise' && w.p > .55), 6000); await shot('m8-rise'); await until(() => __game.G.walkers.some(w => w.kind === 'husk' && w.pose === 'walk'), 6000); await sleep(1500); await shot('m9-walk'); await st('walk'); await until(() => __game.G.mode === 'play', 9000); await sleep(600); await st('awake'); await shot('m10-awake');
+  await ev(() => { const h = __game.G.walkers.find(w => w.kind === 'husk'); if (h) { const a = h.yaw; __game.teleport(h.x + Math.sin(a) * 9, h.z + Math.cos(a) * 9); } }); await sleep(1800); await shot('m11-duel'); await st('duel');
+};

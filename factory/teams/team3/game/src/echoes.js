@@ -18,7 +18,7 @@ export function initEchoes() {
   on('player:swing', () => { toggle = !toggle; });
   on('player:died', d => {
     if (buf.length < 12) return; const p = G.player;
-    const rec = { id: uid(), uid: G.uid || 'me', name: p.name || '', x: d.x, z: d.z, s: flat(buf), scrap: p.scrap, coolant: p.coolant, cause: d.cause, at: Date.now(), power: dmgMul() };
+    const rec = { id: uid(), uid: G.uid || 'me', name: p.name || '', x: d.x, z: d.z, s: flat(buf), scrap: p.scrap, coolant: p.coolant, cause: d.cause, at: Date.now(), power: dmgMul(), weapon: p.weapon };
     p.scrap = 0; p.coolant = 0; addEcho(rec); putEcho(rec); emit('echo:made', rec); G.fx.echoBorn(d.x, d.z); buf.length = 0;
   });
   on('player:respawn', () => { buf.length = 0; });
@@ -27,7 +27,7 @@ const codeNow = p => p.state === 'attack' ? (p.move === 'heavy' && toggle ? 13 :
 export function addEcho(rec) {
   if (!rec || !Array.isArray(rec.s) || rec.s.length < 40 || G.echoes.some(e => e.id === rec.id)) return null;
   const b = MAP.bounds, s = []; for (let i = 0; i + 3 < rec.s.length && s.length < LEN; i += 4) s.push([num(rec.s[i], b.x0, b.x1, 0), num(rec.s[i + 1], b.z0, b.z1, 0), num(rec.s[i + 2], -100, 100, 0), Math.floor(num(rec.s[i + 3], 0, CODES.length - 1, 0))]);
-  const e = { id: String(rec.id).slice(0, 60), kind: 'player', faction: 'echo', echo: true, puppet: true, rec, s, i: 0, f: 0, x: s[0][0], z: s[0][1], a: s[0][2], r: .45, hp: 1, maxHp: 1, state: 'idle', t: 0, ox2: 0, oz2: 0, mine: rec.uid === (G.uid || 'me') || rec.uid === 'me', power: num(rec.power, .5, 6, 1), sentry: !!rec.sentry, active: false, fade: 0, stutter: 0, dead: false, speed: 0, vx: 0, vz: 0 };
+  const e = { id: String(rec.id).slice(0, 60), kind: 'player', faction: 'echo', echo: true, puppet: true, rec, s, i: 0, f: 0, x: s[0][0], z: s[0][1], a: s[0][2], r: .45, hp: 1, maxHp: 1, state: 'idle', t: 0, ox2: 0, oz2: 0, mine: rec.uid === (G.uid || 'me') || rec.uid === 'me', weapon: num(rec.weapon, 1, 6, 1), power: num(rec.power, .5, 6, 1), sentry: !!rec.sentry, active: false, fade: 0, stutter: 0, dead: false, speed: 0, vx: 0, vz: 0 };
   G.echoes.push(e);
   if (!e.sentry) G.interact.set('echo:' + e.id, { get id() { return 'echo:' + e.id; }, get x() { return e.x; }, get z() { return e.z; }, r: 1.7, hold: 0, label: () => locked(e) ? '' : `Take ${num(rec.scrap, 0, 1e6, 0)} scrap. ${e.mine ? 'Your echo' : 'Their echo'} ends`, act: () => claim(e) });
   return e;
@@ -37,7 +37,7 @@ export function removeEcho(id) { const i = G.echoes.findIndex(e => e.id === id);
 async function claim(e) {
   if (e.taking) return; e.taking = true; const got = await Promise.resolve(takeEcho(e.id)).catch(() => null);
   if (!got) { e.taking = false; return; } // store.js says why, and removes it if it is truly gone
-  const scrap = Math.floor(num(e.rec.scrap, 0, 1e6, 0)), coolant = Math.floor(num(e.rec.coolant, 0, 1e6, 0)); give({ scrap, coolant }); sfx('echoEnd'); G.fx.echoBorn(e.x, e.z); removeEcho(e.id); emit('echo:taken', { id: e.id, scrap });
+  const scrap = Math.floor(num(e.rec.scrap, 0, 1e6, 0)), coolant = Math.floor(num(e.rec.coolant, 0, 1e6, 0)); give({ scrap, coolant }); sfx('echoEnd'); G.fx.echoGone?.(e.x, e.z); removeEcho(e.id); emit('echo:taken', { id: e.id, scrap });
 }
 export function recordSentry() { return new Promise(res => { buf.length = 0; recording = { t: 0, res }; emit('record:start'); }); }
 export const recordingLeft = () => recording ? Math.max(0, 9 - recording.t) : 0;

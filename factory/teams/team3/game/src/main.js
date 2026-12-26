@@ -69,6 +69,7 @@ function step(real) {
 let failed = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  view.pace?.(now - last);
   const real = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
   try { step(real); } catch (e) { if (failed++ < 5) console.error(e); }
   view.render(real);
@@ -78,6 +79,9 @@ requestAnimationFrame(frame);
 // tester helpers
 Object.assign(window.__game = window.__game || {}, {
   G, MAP, emit, on,
+  async kill(id) { const { hurtEnemy } = await import('./enemies.js'), e = G.enemies.find(q => q.id === id || q.kind === id); if (e) { e.immune = false; hurtEnemy(e, 1e5, G.player, 'heavy'); } },
+  boss(id, dead = false) { const a = Array.isArray(MAP.arenas) ? MAP.arenas.find(q => q.id === id) : MAP.arenas[id]; if (dead) G.bossesDead[id] = Date.now(); this.tp(a.x, a.z + 4); },
+  sim(sec) { for (let i = 0; i < sec * 60; i++) step(1 / 60); }, // fast-forward without drawing, for tests
   start() { document.querySelector('#title button')?.click(); },
   tp(x, z) { Object.assign(G.player, { x, z }); G.cam.x = x; G.cam.z = z; },
   give(n = 200) { G.player.scrap += n; G.player.coolant += n; },

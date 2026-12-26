@@ -50,7 +50,7 @@ export function updateMove(act, dt, track, turn = 6) {
   }
   if (prev < w + m.active && act.t >= w + m.active && (m.style === 'overhead' || m.style === 'slam')) {
     const sx = act.x + Math.sin(act.a) * (m.shape.ahead || 0), sz = act.z + Math.cos(act.a) * (m.shape.ahead || 0);
-    fx.dust(sx, sz, foe ? 14 : 6); fx.ring(sx, sz, m.shape.reach, foe ? 0xff5a26 : 0xe9e1cd); sfx('slam', { x: sx, z: sz, vol: m.dmg / 45 });
+    (foe && fx.slam) ? fx.slam(sx, sz, m.shape.reach) : (fx.dust(sx, sz, 6), fx.ring(sx, sz, m.shape.reach, 0xe4e8e2)); sfx('slam', { x: sx, z: sz, vol: m.dmg / 45 });
     if (foe && m.dmg > 33) shake(.35);
   }
   return act.t >= w + m.active + m.rec;

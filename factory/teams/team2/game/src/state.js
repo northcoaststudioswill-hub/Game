@@ -25,3 +25,6 @@ let n = 0; export const uid = p => p + (++n).toString(36) + Math.random().toStri
 
 // Camera in metres; paint.js owns projection. zoom 1 = the painter's default, shake in pixels.
 G.cam = { x: 0, y: 0, zoom: 1, shake: 0 };
+
+// What people read on screen. Code ids never change.
+export const NAMES = { gleaner: 'Picker', glint: 'Reflector', sexton: 'Hauler', tick: 'Mite', parasol: 'The Parasol', lamplighter: 'The Heliostat', sickle: 'Arc cutter', hook: 'Mag-hook', maul: 'Breaching hammer', sun: 'The sun' };

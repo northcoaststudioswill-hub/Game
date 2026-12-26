@@ -13,20 +13,20 @@ export function canvas(w, h) { const c = document.createElement('canvas'); c.wid
 const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 const memoMix = new Map();
 export function mix(a, b, t) { // quantised, so tints can be cached
-  t = Math.round(clamp(t) * 16) / 16; const k = a + b + t; let r = memoMix.get(k);
+  t = Math.round(clamp(t) * 10) / 10; const k = a + b + t; let r = memoMix.get(k);
   if (!r) { const p = hex(a), q = hex(b); r = '#' + p.map((v, i) => Math.round(lerp(v, q[i], t)).toString(16).padStart(2, '0')).join(''); memoMix.set(k, r); }
   return r;
 }
 export const rgba = (c, a) => { const p = hex(c); return `rgba(${p[0]},${p[1]},${p[2]},${a})`; };
 
 // ---- bristle stamps: long strokes with split hairs, dry tails and paint ridges ----
-const SW = 144, SH = 40, NS = 7;
+const SW = 104, SH = 30, NS = 5;
 let stamps = null; const tints = new Map();
 function makeStamps() {
   stamps = [];
   for (let k = 0; k < NS; k++) {
     const c = canvas(SW, SH), g = c.getContext('2d'), R = rng(k * 77 + 5), dry = k / NS;
-    const hairs = 46;
+    const hairs = 36;
     for (let i = 0; i < hairs; i++) {
       const v = i / (hairs - 1), edge = Math.sin(v * Math.PI), y = 3 + v * (SH - 6), a0 = 4 + (1 - edge) * 22 * R() + R() * 8, a1 = SW - 4 - (1 - edge) * 30 * R() - R() * (14 + dry * 40);
       if (R() < dry * .22) continue;
@@ -42,7 +42,7 @@ function tint(color, k) {
   if (!stamps) makeStamps();
   const id = color + k; let c = tints.get(id);
   if (!c) {
-    if (tints.size > 900) tints.clear();
+    if (tints.size > 2600) tints.clear();
     c = canvas(SW, SH); const g = c.getContext('2d'); g.drawImage(stamps[k], 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, SW, SH); tints.set(id, c);
   }
   return c;

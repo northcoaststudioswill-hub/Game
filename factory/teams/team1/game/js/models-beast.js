@@ -57,8 +57,8 @@ export class Beast extends Rig {
       else if (n === 'drop' || n === 'slam') { g.boom = -8 - 22 * W * (1 - K) + 4 * K; g.len = (4.4 - 2.9 * W) * (1 - K) + 11.4 * K * (1 - Rr) + 4.4 * K * Rr; g.pitch = (-5 * W + 11 * K) * (1 - Rr); g.turn = 0; k = K > 0 && !Rr ? 30 : 8; }
       else if (n === 'stomp') { g.stomp = W * (1 - K); g.pitch = (-13 * W + 20 * K) * (1 - Rr); g.by += 1.1 * W * (1 - K); k = 14; }
       else if (n === 'toss') { g.turn = (130 * W * (1 - K)) * (1 - Rr); g.boom = -8 - 18 * W * (1 - Rr); g.len = 4.4 - 2 * W + 4 * K * (1 - Rr); g.roll = -7 * W * (1 - K); k = 13; }
-      else if (n === 'topple' || n === 'death') { const q = n === 'death' ? ease.in(clamp(p / .5, 0, 1)) : 1; g.by = -5.2 * q; g.pitch = 13 * q; g.roll = 7 * q; g.boom = 16 * q; g.len = 3; k = 7; }
-      else if (n === 'rise') { const q = 1 - ease.io(p); g.by = -5.2 * q; g.pitch = 13 * q; g.boom = 16 * q; }
+      else if (n === 'topple' || n === 'death') { const q = n === 'death' ? ease.in(clamp(p / .5, 0, 1)) : 1; g.by = -5.2 * q; g.pitch = 13 * q; g.roll = 7 * q; g.boom = -62 * q; g.len = 2.2; k = 7; }
+      else if (n === 'rise') { const q = 1 - ease.io(p); g.by = -5.2 * q; g.pitch = 13 * q; g.boom = -62 * q; }
       else if (n === 'stagger') { g.by = -1.4; g.pitch = -8; g.roll = 9 * Math.sin(p * 9); k = 9; }
     } else {
       if (n === 'spit') { g.neck = (-52 * W + 74 * K) * (1 - Rr); g.sac = 1 + .55 * W * (1 - K) - .3 * K * (1 - Rr); g.pitch = (-14 * W + 24 * K) * (1 - Rr); k = K > 0 ? 34 : 10; }

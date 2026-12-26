@@ -81,7 +81,7 @@ function startRoom(room) {
       if (q.sameTab || q.isMe) continue; const s = q.presence; if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.z)) continue; seen.add(q.peer);
       let a = peers.get(q.peer);
       if (!a) { a = { kind: 'peer', x: num(s.x, -200, 200), y: 0, z: num(s.z, -200, 200), yaw: 0, pose: 'idle', p: 0, weapon: 'cutter', flash: 0, hp: 100, maxHp: 100, name: text(s.n) }; peers.set(q.peer, a); G.walkers.push(a); if (G.mode === 'play') hud.toast(`${a.name} is out here too`); }
-      a.to = { x: num(s.x, -200, 200), z: num(s.z, -200, 200), yaw: num(s.r, -100, 100) }; a.pose = /^\w{2,12}$/.test(s.a) ? s.a : 'idle'; a.np = num(s.p, 0, 1); a.weapon = ['cutter', 'maul', 'pike'].includes(s.w) ? s.w : 'cutter';
+      a.to = { x: num(s.x, -200, 200), z: num(s.z, -200, 200), yaw: num(s.r, -100, 100) }; a.pose = /^[a-z0-9.]{2,16}$/.test(s.a) ? s.a : 'idle'; a.np = num(s.p, 0, 1); a.weapon = ['cutter', 'maul', 'pike'].includes(s.w) ? s.w : 'cutter';
     }
     for (const [k, a] of peers) if (!seen.has(k)) { peers.delete(k); const i = G.walkers.indexOf(a); if (i >= 0) G.walkers.splice(i, 1); }
   });

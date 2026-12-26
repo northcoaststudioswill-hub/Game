@@ -3,6 +3,7 @@
 import * as D from './mapdata.js';
 import { updateDoors } from './doors.js';
 import { updateShrines } from './shrines.js';
+import { stories } from './stories.js';
 import { initNodes, updateNodes } from './nodes.js';
 
 const zoneInfo = D.ZONES.map(q => { const n = q.poly.length, x = q.poly.reduce((a, p) => a + p[0], 0) / n, z = q.poly.reduce((a, p) => a + p[1], 0) / n; return { id: q.id, name: q.name, x, z, r: Math.max(...q.poly.map(p => Math.hypot(p[0] - x, p[1] - z))), poly: q.poly, ground: q.ground }; });
@@ -42,19 +43,20 @@ const dress = {
       if (R() < .55) { const q = R() < .5 ? 1 : -1; out.push(P('box', 'hull', x + nx * q * 1.75, 1.1, z + nz * q * 1.75, 2 + R() * 1.6, 2.4, .16, { ry, rx: q * (.35 + R() * .3) })); }
     });
   },
-  hull(s, out) {
-    along(s, 2.7, (x, z, ry, l, i, nx, nz) => {
-      const h = s.h * (R() < .16 ? .5 : .82 + R() * .22), c = Math.cos(ry) * l / 2, k = -Math.sin(ry) * l / 2;
-      out.push(P('box', R() < .2 ? 'bone' : 'hull', x, h / 2, z, l * .96, h, s.w * 1.1, { ry: ry + J(.03), rz: J(.015) }));
-      out.push(P('box', 'steel', x + c, s.h * .54, z + k, .34, s.h * 1.08, s.w * 2 + .24, { ry }));
-      if (R() < .6) out.push(P('box', 'steel', x, h * (.3 + R() * .4), z + (nz ? .02 : 0), l * .9, .16, s.w * 1.1 + .2, { ry }));
-      if (R() < .3) out.push(P('box', 'hull', x + nx * (s.w + .7) * (R() < .5 ? 1 : -1), .12, z + nz * (s.w + .7), 1.2, .14, .9, { ry: J(3), rx: J(.15) }));
+  hull(s, out) { // modular bulkhead: two tiers of panels under one level pipe run, a bay missing now and then
+    along(s, 3, (x, z, ry, l, i, nx, nz) => {
+      const c = Math.cos(ry) * l / 2, k = -Math.sin(ry) * l / 2, T = s.w * 1.2, H = s.h - .5, gone = R() < .14, m = () => R() < .22 ? 'bone' : R() < .1 ? 'hazard' : 'hull';
+      out.push(P('box', m(), x, H * .25, z, l * .97, H * .48, T, { ry })); if (!gone) out.push(P('box', m(), x, H * .75, z, l * .97, H * .48, T * .86, { ry })); else out.push(P('box', 'steel', x, H * .75, z, l * .97, .1, .1, { ry, rz: .5 }), P('box', 'steel', x, H * .75, z, l * .97, .1, .1, { ry, rz: -.5 }));
+      out.push(P('box', 'steel', x + c, s.h / 2, z + k, .3, s.h - .1, T + .34, { ry }), P('cyl', i % 5 ? 'bone' : 'hazard', x, s.h - .16, z, .42, l * 1.01, .42, { ry, rz: -Math.PI / 2, tall: true }), P('cyl', 'cable', x + nx * (T / 2 + .16), H * .5, z + nz * (T / 2 + .16), .2, l * 1.01, .2, { ry, rz: -Math.PI / 2 }));
+      if (R() < .22) out.push(P('box', 'black', x + nx * T * .5, H * .3, z + nz * T * .5, 1.1, .7, .16, { ry }), P('box', 'steel', x - nx * T * .5, H * .32, z - nz * T * .5, .9, .8, .3, { ry }));
+      if (R() < .12) out.push(P('box', 'lamp', x + nx * (T / 2 + .06), H * .82, z + nz * (T / 2 + .06), .9, .08, .06, { ry, power: 7 }));
     });
   },
-  ring(s, out) {
-    along(s, 4, (x, z, ry, l) => {
+  ring(s, out) { // arena edge: crash barriers, hazard blocks, a floodlight every third post
+    along(s, 4, (x, z, ry, l, i, nx, nz) => {
       const c = Math.cos(ry) * l / 2, k = -Math.sin(ry) * l / 2;
-      out.push(P('box', 'hull', x, .8, z, l, 1.6, s.w * 1.7, { ry }), P('box', 'bone', x, 1.72, z, l * 1.02, .28, s.w * 2.1, { ry }), P('box', 'steel', x + c, 1.4, z + k, .7, 2.8, s.w * 2.4, { ry }));
+      out.push(P('box', i % 2 ? 'hull' : 'hazard', x, .55, z, l * .94, 1.1, s.w * 1.7, { ry }), P('cyl', 'bone', x, 1.5, z, .36, l * 1.01, .36, { ry, rz: -Math.PI / 2 }), P('box', 'steel', x + c, .95, z + k, .5, 1.9, s.w * 2, { ry }));
+      if (i % 2) out.push(P('cyl', 'steel', x + c, 2.6, z + k, .12, 3.2, .12), P('box', 'black', x + c, 4.15, z + k, 1.3, .4, .3, { ry, tall: true }), P('box', 'lamp', x + c, 3.95, z + k, 1.1, .08, .34, { ry, tall: true, power: 15 }));
     });
   },
   shard(s, out) {
@@ -70,6 +72,7 @@ const dress = {
       out.push(P('box', i % 2 ? 'bone' : 'hull', x, 1, z, l * .98, 1.9 + R() * .5, 1.6, { ry: ry + J(.06), rz: J(.06) }), P('box', 'steel', x, 2.05, z, l * .5, .5, 1.1, { ry: ry + J(.2), rx: J(.2) }));
     });
   },
+  prop() {}, // drawn by stories.js
   rock(s, out) { out.push(P('rock', 'basalt', s.x, s.h * .36, s.z, s.r * 2.1, s.h * 1.25, s.r * 2.1, { ry: J(3) })); for (let i = 0; i < 3; i++) { const a = R() * 6.28, r = s.r + .3 + R() * .8, k = .4 + R() * .7; out.push(P('rock', 'basalt', s.x + Math.sin(a) * r, k * .25, s.z + Math.cos(a) * r, k, k, k, { ry: J(3) })); } },
   mast(s, out) {
     const h = s.h, lean = J(.05); out.push(P('cyl', 'steel', s.x, h / 2, s.z, s.r * .55, h, s.r * .55, { rz: lean, tall: true }), P('box', 'hull', s.x, .35, s.z, s.r * 2, .7, s.r * 2, { ry: J(1) }));
@@ -81,8 +84,6 @@ const dress = {
 export function dressing() { // pure: pieces for the whole map, so tests can count them
   seed = 9; const out = [];
   for (const s of [...D.WALLS, ...D.ROCKS]) dress[s.kind](s, out);
-  // the pod you came down in, cracked open toward the door
-  out.push(P('cyl', 'bone', -4.5, .9, 82.5, 2.6, 4.2, 2.6, { ry: .5, rz: -Math.PI / 2 }), P('cyl', 'steel', -6.1, .9, 83.4, 2.9, .4, 2.9, { ry: .5, rz: -Math.PI / 2 }), P('box', 'hull', -1.6, .12, 82.2, 1.8, .12, 1.5, { ry: .7, rx: .1 }));
   // Splicer's gantry over the back of its ring; ballast stack behind Counterweight
   for (const x of [-76, -60]) out.push(P('box', 'steel', x, 5, -33, 1, 10, 1, { tall: true }));
   out.push(P('box', 'bone', -68, 10, -33, 19, 1.2, 1.4, { tall: true }), P('box', 'steel', -64, 8.4, -33, 2, 2.2, 2, { tall: true }), P('cyl', 'cable', -64, 5.6, -33, .16, 4, .16, { tall: true }));
@@ -91,11 +92,10 @@ export function dressing() { // pure: pieces for the whole map, so tests can cou
   for (const q of D.PLOTS) for (let i = 0; i < 4; i++) { const a = i * 1.571 + .785, x = q.x + Math.sin(a) * q.r * .8, z = q.z + Math.cos(a) * q.r * .8; out.push(P('box', 'bone', x, .03, z, 1.6, .05, .14), P('box', 'bone', x, .03, z, .14, .05, 1.6)); }
   for (const s of D.SHRINES) out.push(P('cyl', 'hull', s.x, .03, s.z, 7, .08, 7), P('cyl', 'steel', s.x, .05, s.z, 5.6, .08, 5.6));
   for (const d of D.DOORS) for (const e of [d.far, d.near]) out.push(P('box', 'steel', e.x, .03, e.z, 5, .06, 3.4, { ry: d.yaw }));
-  for (let i = 0; i < 420; i++) { const x = J(98), z = J(98); if (!D.inPoly(x, z, D.RIM)) continue; const k = .15 + R() * R() * .55; out.push(R() < .82 ? P('rock', 'basalt', x, k * .2, z, k * 1.6, k, k * 1.4, { ry: J(3) }) : P('box', R() < .5 ? 'hull' : 'bone', x, .06, z, .5 + R() * 1.4, .08, .3 + R() * .8, { ry: J(3), rx: J(.1) })); }
   // power cable from relay to relay: a thin line on the ground that always leads somewhere worth going
-  const run = pts => { for (let i = 1; i < pts.length; i++) along({ x1: pts[i - 1][0], z1: pts[i - 1][1], x2: pts[i][0], z2: pts[i][1] }, 5, (x, z, ry, l) => out.push(P('box', 'cable', x, .05, z, l * 1.01, .1, .2, { ry }))); };
+  const run = pts => { for (let i = 1; i < pts.length; i++) along({ x1: pts[i - 1][0], z1: pts[i - 1][1], x2: pts[i][0], z2: pts[i][1] }, 5, (x, z, ry, l) => out.push(P('box', 'cable', x, .06, z, l * 1.01, .13, .22, { ry: ry + J(.035) }))); };
   run([[0, 73], [14, 77], [44, 73], [56, 66], [55, 50], [40, 41], [22, 40], [2, 50], [-6, 56]]); run([[-6, 56], [28, 24], [62, 6], [60, -14], [56, -32]]); run([[56, -32], [30, -44], [9, -48], [9, -56], [-6, -70], [-19, -72]]); run([[24, -44], [-20, -43], [-44, -42], [-46, -6], [-62, 6], [-67, 3]]);
-  return out;
+  return out.concat(stories());
 }
 
 export function buildMap(view) {

@@ -56,6 +56,14 @@ export const ROCKS = [
   ...c('mast', 14, [[-28, -90, 1.2]]),                           // the one antenna still standing: north landmark
 ];
 
+// footprints of the big things stories.js draws
+ROCKS.push(...c('prop', 2, [[18.5, 84, .6], [18.5, 76.8, .6], [21.9, 76.1, .6], [25.3, 82.6, .6], [25.3, 75.4, .6], [28.7, 74.8, .6],
+  [47.5, 71.5, 1.1], [50.4, 73.6, .9], [58.5, 70.5, 1], [60.1, 71.1, .9], [5.2, 72.3, .7], [6.6, 72.5, .5], [-4.5, 82.5, 1.3], [-6, 83.3, 1.2],
+  [-19.3, 40.3, 1.6], [-21.2, 41, 1.6], [-23, 41.7, 1.6], [-13.5, 53.5, 1.5], [-15, 54.3, 1.4], [-12, 52.7, 1.4], [15, 52.5, 2.3], [12, -20.5, 1.1], [13.4, -21.6, 1.1],
+  [-50, -34, 1.2], [-86, -16, 1.3], [-44.5, -20.5, 1], [-78, 5, 1.1], [-48, 5, 1.4], [-86, -28, 1.4], [-60, -34, 1.4]]));
+for (let i = 0; i < 5; i++) { ROCKS.push(...c('prop', 2, [[-48 + i * 2.3, -68.5, .6], [-48 + i * 2.3, -72.9, .7], [-48 + i * 2.3, -77.3, .6]])); ROCKS.push(...c('prop', 1, [[29.5 + i * 2.1, 57 + i * .25, .4]])); }
+for (let i = 0; i < 3; i++) for (const s of [-1, 1]) if (!(i === 1 && s === 1) && !(i === 2 && s === -1)) ROCKS.push({ kind: 'prop', h: 3, x: 40 + i * 5 + s * 5.2 * Math.cos(1.2), z: 29 - i * 1.6 - s * 5.2 * Math.sin(1.2), r: .6 });
+
 // Doors. The wall runs across (x1,z1)-(x2,z2). `far` is the only side it opens from; `near` is where you will first meet it, locked.
 // gate: opens for everyone once that boss has been killed, from either side.
 const door = (id, name, x1, z1, x2, z2, far, o = {}) => {
@@ -101,14 +109,14 @@ export const SPAWNS = [
   // Winchyard: stitchers live here, they come from the Splicer
   e('w1', 'stitcher', -46, -36, 1.2), e('w2', 'husk', -46, -14, 3.0), e('w3', 'stitcher', -48, 2, 2.6), e('w4', 'skitter', -88, -4, 1.4), e('w5', 'pavise', -84, -40, 1), e('w6', 'husk', -58, 7, 1.5, 14),
   // Array: everything, together
-  e('a1', 'pavise', 6, -60, .1), e('a2', 'stitcher', 0, -72, .4), e('a3', 'skitter', 14, -84, -.4), e('a4', 'skitter', 30, -90, -1.5), e('a5', 'husk', 56, -72, -2.2), e('a6', 'husk', -36, -66, 1.4), e('a7', 'stitcher', -46, -74, 1.4), e('a8', 'pavise', -60, -60, .5),
+  e('a1', 'pavise', 6, -60, .1), e('a2', 'stitcher', 0, -72, .4), e('a3', 'skitter', 14, -84, -.4), e('a4', 'skitter', 30, -90, -1.5), e('a5', 'husk', 56, -72, -2.2), e('a6', 'husk', -36, -66, 1.4), e('a7', 'stitcher', -52, -74, 1.4), e('a8', 'pavise', -60, -60, .5),
 ];
 export const RAID_FROM = [{ x: 88, z: 24 }, { x: -76, z: 41 }, { x: -20, z: 20 }, { x: 60, z: 8 }, { x: 84, z: -26 }]; // raiders on a base start at the nearest one 25 m or more away
 
 // Resource nodes. kind: scrap | coolant. amt = tier (1 near home, 3 in the Array).
 const n = (kind, amt, list) => list.map(([x, z], i) => ({ id: kind[0] + amt + '_' + i, kind, amt, x, z, r: kind === 'scrap' ? 1 : .8 }));
 export const NODES = [
-  ...n('scrap', 1, [[18, 76], [31, 74], [62, 70], [-16, 48], [10, 46], [14, 60], [-30, 50], [-44, 56], [-20, 34], [6, 26], [38, 20], [46, 34], [76, 38], [86, 30], [-54, 24], [-70, 42], [-88, 20]]),
+  ...n('scrap', 1, [[9.5, 74.2], [31, 74], [62, 70], [-16, 48], [10, 46], [14, 62], [-30, 50], [-44, 56], [-20, 34], [6, 26], [38, 20], [46, 34], [76, 38], [86, 30], [-54, 24], [-70, 42], [-88, 20]]),
   ...n('coolant', 1, [[66, 58], [-2, 38], [-42, 28], [80, 48], [-68, 28]]),
   ...n('scrap', 2, [[48, -6], [80, -30], [66, -36], [32, -30], [-8, -4], [-28, -20], [-10, -38], [-28, 4], [-46, -46], [-82, -28], [-90, -20], [-80, 8], [14, -4]]),
   ...n('coolant', 2, [[8, -24], [12, -17], [88, -2], [-32, -46], [-52, -20], [-92, -6]]),

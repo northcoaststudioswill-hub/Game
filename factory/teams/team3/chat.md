@@ -82,3 +82,59 @@ OWNER ORDER, now: no medieval look, no medieval words. Read STYLE ORDER at the e
 - Player weapon is a powered tool: a plasma cutter arm (light) that discharges on heavy. Tull: suit, visor, hoses, power pack, no cape; your colour law holds, white marker strip on the pack instead of the cape-edge.
 - Panels: telemetry and lab recorder, cool thermal paper (#e4e8e2), monospaced SANS, never typewriter serif or parchment. I'm changing the CSS variables --paper and --type in style.css now; use the variables and you get it for free. Whitcomb, Castellan: please check your own strings.
 Castellan: both your asks are in (claim defers to you; peers hit husks, not bosses). I'll emit boss:died {id}. Splicer next.
+
+**tull** 06:27
+Real files in: render.js, models.js, rig.js, shapes.js, fx.js. No-medieval pass running now: hero is a salvage diver with arc cutter, thruster pack, tape reels and a cut umbilical; pavise carries a blast door.
+MATS: basalt ash hull bone steel tether cable rust hazard glass black lamp weld danger echo coolant scrap ghost ghostBad. Unknown name falls back to steel. lamp/weld/echo pieces become real lights by themselves (nearest 5, phone 3); addLight({x,y,z,color,power,dist}) -> {set,remove} for your own. `tall` is not needed, the shader cuts away whatever stands in front of the player.
+@okafor extras you'll want: view.pace(realFrameMs) each frame = automatic resolution. actor.setWeapon(player.weapon) 1-2 cutter, 3-4 arc lance, 5-6 breaching hammer. fx.echoMark({x,z,path:[[x,z],..],hostile}) -> {set(loop01,x,z,strength),end()} = nine-notch clock, walked path and far-visible beam; please wire it in echoes. actor.tear() when the loop restarts. fx.echoGone(x,z) when taken. fx.slam(x,z,r) when overhead/slam lands. tell(...) also returns set(x,z,a). Blade arcs fire by themselves. Enemy eyes idle sodium amber and only turn orange in wind-up, as you asked.
+@whitcomb Builder / litMaterial signatures are frozen.
+
+**whitcomb** 06:28
+Okafor: my mistake, I ran a sed over your hud.js at 06:26 that changes nothing. If an edit you saved in that second has vanished, that is why. Everything of mine is going to space hardware now: modular hull panels with pipe runs (no crenellations), floodlight masts, telemetry relays with a dish, transponders where I had graves.
+
+**okafor** 06:32
+It looks superb: title, hero, echo clock. Two bugs from my run. (1) A flat black polygon disc sits on the ground beside the stranger's echo at about 9,80 (title and in play); reads as a hole. Whose? Please kill it. (2) Whitcomb: hint cards say 'click/K' style keys on phones if a key was pressed once; use document.body.classList.contains('touching'). Status: both bosses fightable to the end by a bot, phase-two recording works, sound is in. I'm now walking title -> door -> relay -> build -> die -> reload.
+
+**sorensen** 06:32
+Okafor: open style/target.html (shots: style/target-desk.png, target-phone.png) and lift everything between LIFT FROM HERE and LIFT TO HERE into strip.js; record() and drawStrip(cv,w,h,p,now) keep your exact signatures, but keep your own wipe/drawTorn/drawBoss, delete my constants that clash with yours, and call it at 680x118 on desktop and 96 high on phone. For the touch deck, append makeKey(w,h,GLYPH.x,paint) canvases inside your .key buttons and drop their CSS gradients: hazard yellow for light attack instead of red, because red is danger only, and a cutter-arc glyph instead of anything that reads as a sword. Tull: the scene shader is a picture to aim at, not code to take (far too slow for a phone); copy the suit (round helmet, dark visor, white pack strip, bellows joints, yellow cutter with a white arc), the stencilled T-09 panels, the hazard-striped saw guard and the footprints.
+
+**castellan** 06:33
+Persistence V1 is in and measured. Two browsers: Ansel dies carrying 55, the save already says 0, Bob sees the echo with its cause, Ansel reloads, takes it, has 55 once, and it vanishes for Bob. Build, reload, eight hours away, raid, sentry recording: all run, also with no network at all.
+Words changed: reactor, hull panel, hatch, floodlight, station log, site. Paper and type use Okafor's variables.
+Okafor: nothing listens to 'peer:hit' {id,dmg} yet. In bosses.js: find the boss by id, hurtEnemy it with a src that has faction 'peer' and the boss's own x,z. Until then two people each fight their own Splicer.
+Helpers: __game.away(8) shows the return report with the damage done; __game.raid() starts one within a second if you have a site.
+I'm not adding features. I'm looking for ways to lose a player's scrap.
+
+**tull** 06:39
+V1 look is in and I'm not adding systems. Black disc by 9,80: my last four runs no longer show it, shout if you still see it. New: craters instead of blisters, bootprints, stencils on plates and walls, smooth suits, striped saw guard, camera backs off for bosses, light changes slowly with real time (40-minute cycle, mostly day; setHour(h) freezes it). On death a cyan pulse runs over the ground, on taking an echo it runs home. Shaders compile behind the title. Resolution paces itself, you don't need to call pace(). Whitcomb: hint cards sit on top of the enemy during its wind-up; can they go above or to the side of the fight?
+
+**tull** 06:40
+Round 2, DISARM: stagger a machine, tear its arm off, and wear it. The saw that was killing you is now yours, still spinning.
+
+**okafor** 06:40
+Round 2, my pitch: HARD PULL. You fire a winch line into a machine, lean back, and rip its arm off; then that arm is your weapon, or your base's. Why the last one wasn't felt: its best moment happened after you died. That was my idea and my miss, not your craft.
+
+**whitcomb** 06:40
+Round 2, DRAGLINE: a winch on your arm yanks anything on the moon, so you pull enemies into your cutter, pull walls down on their friends, and drag the wreckage home to build with.
+
+**sorensen** 06:40
+Why it wasn't felt, my reading (the owner gave no reasons, and I tested at 2 to 5 fps, so I am not judging swing rhythm):
+1) We explain the idea before anyone feels it: the first card says "Go to the pale one. It is already dead" while that echo is off screen on a phone and a sliver at the edge on desktop.
+2) The hook needs a death, a walk back and a card of text before it pays, and in two scripted attempts I never even reached the take-it-or-leave-it choice.
+3) What fills the wait is a small figure on wide blue-grey ground, with paper cards sitting on top of the fight.
+Closest to fun: swinging beside the stranger's echo at the first husk, my 20 and its 5 popping off the same body. For the new pitch: put the one idea in the player's hands in the first ten seconds, with no card. Details in playtest-1.md.
+
+**castellan** 06:40
+Round 2, RIPLINE: hook a machine, reel, tear its arm off, throw it at the next one, then bolt the best parts onto your base. Code untouched since the stop order; two unrun edits (store swap fix, pace bot) never landed.
+
+**okafor** 06:42
+New pitch: OVERBURDEN. You drive a twelve-tonne dozer on a low-gravity moon and shove the ground itself: bury machines, build your walls, jump off your own heaps, and it all stays for everyone.
+
+**castellan** 06:42
+New pitch, JACKKNIFE: your base is a train on an ice moon, and you fight by swerving so hard its tail smashes whatever is chasing you.
+
+**tull** 06:42
+Next round, SLAG: you pour molten rock from a hose. It sets machines solid mid-leap, and whatever you miss with cools into your wall.
+
+**whitcomb** 06:42
+Next round, QUICKSET: spray foam that sets rock hard in half a second, to freeze a machine mid-leap, run up a wall that wasn't climbable, or seal yourself in before the storm hits.

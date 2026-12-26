@@ -1,7 +1,7 @@
 // ground.js: two complete paintings of the same land. Bleached, as the sun leaves it; and drowned, as it looks in the dark.
 // paint.js cuts shadow-shaped windows from the first into the second.
 import { TAU, rng, hash, noise, canvas, dab, inkLine, mix, rgba, clamp } from './brush.js';
-export const BP = 46, YS = .7, ZS = .78, CH = 10; // baked px per metre, foreshortening of ground and height, chunk size in metres
+export const BP = 56, YS = .7, ZS = .78, CH = 10; // baked px per metre, foreshortening of ground and height, chunk size in metres
 const CELL = 2.5, SUN = ['#eadbb9', '#f3e8cf', '#e5d3ae', '#f0e2c4', '#dcc79f', '#f8f1de'];
 export const DARK = {
   violet: { p: ['#2b2050', '#3a2a68', '#211a42', '#4b3486', '#191433'], a: ['#8a5cc4', '#d582dc'], leaf: ['#4a3a8c', '#7d62c8', '#b48cf0'] },
@@ -74,7 +74,6 @@ function get(cx, cy, dark, force) {
   e.t = tick; return e.c;
 }
 export function groundStart() { tick++; budget = 1; if (cache.size > 90) { const old = [...cache].sort((a, b) => a[1].t - b[1].t); for (let i = 0; i < 24; i++) cache.delete(old[i][0]); } }
-let first = true;
 export function drawGround(g, dark, view) { // view: {x0,y0,x1,y1 metres, sx(x), sy(y) screen}
   const a = Math.floor(view.x0 / CH), b = Math.floor(view.x1 / CH), c = Math.floor(view.y0 / CH), d = Math.floor(view.y1 / CH);
   for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) {
@@ -84,6 +83,7 @@ export function drawGround(g, dark, view) { // view: {x0,y0,x1,y1 metres, sx(x),
 }
 export function warm(view) { // paint what is on screen now, then quietly the ring around it
   const a = Math.floor(view.x0 / CH) - 1, b = Math.floor(view.x1 / CH) + 1, c = Math.floor(view.y0 / CH) - 1, d = Math.floor(view.y1 / CH) + 1;
-  if (first) { first = false; for (let j = c + 1; j < d; j++) for (let i = a + 1; i < b; i++) { get(i, j, false, true); get(i, j, true, true); } return; }
-  for (let j = c; j <= d && budget > 0; j++) for (let i = a; i <= b && budget > 0; i++) { get(i, j, false); if (budget > 0) get(i, j, true); }
+  const L = []; let miss = 0; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const on = i > a && i < b && j > c && j < d; for (const k of [true, false]) if (!cache.has(i + ',' + j + (k ? 'd' : 's'))) { if (on) miss++; L.push([(on ? 0 : 1e4) + Math.hypot((i + .5) * CH - (view.x0 + view.x1) / 2, (j + .5) * CH - (view.y0 + view.y1) / 2), i, j, k]); } }
+  if (!L.length) return; L.sort((p, q) => p[0] - q[0]); budget = miss > 5 ? 99 : miss ? 2 : 1; // a jump (waking at a well) repaints at once behind the cut; walking never needs more than one
+  for (const [w, i, j, k] of L) { if (budget <= 0 || (w >= 1e4 && miss)) break; get(i, j, k, false); }
 }

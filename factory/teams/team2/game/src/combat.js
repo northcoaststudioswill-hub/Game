@@ -20,7 +20,8 @@ export function hurt(b, dmg, o = {}) {
   if (b.iframe > 0) { emit('dodged', { a: o.from, b }); return false; }
   const me = b === G.player, ang = o.from ? Math.atan2(b.y - o.from.y, b.x - o.from.x) : 0;
   dmg *= b.vuln || 1; b.hp -= dmg; b.flash = 1; b.aggro = true; b.sinceHit = 0;
-  b.poise -= (o.poise || 10) * (b.burn >= 1 ? 2 : 1);
+  // Committed machines shrug off light work; a fresh stagger can't be chained.
+  const armour = b.act === 'attack' && (b.ph === 'active' || (b.ph === 'tell' && b.p > 0.45)) ? 0.35 : 1; b.poise -= (o.poise || 10) * (b.burn >= 1 ? 2 : 1) * armour * (b.steady > 0 ? 0.4 : 1);
   const push = (o.push ?? (o.heavy ? 8 : 4.5)) / (b.mass || 1); b.kx = Math.cos(ang) * push; b.ky = Math.sin(ang) * push;
   if (o.from) {
     const kill = b.hp <= 0 && !me; hitstop(kill ? 0.13 : o.heavy ? 0.11 : me ? 0.09 : 0.055); shake(me ? 9 : kill ? 8 : o.heavy ? 7 : 3);

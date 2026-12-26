@@ -62,7 +62,7 @@ function sheet(o,f,nu,nv,m,wf){const b=o.V.length/15;for(let j=0;j<=nv;j++)for(l
 prims=[];{const{suit,plate,iron,steel,hide}=M;
  const leg=(h,k,a,t,s)=>{C(h,k,.115,.08,suit,.05);C(k,a,.082,.062,suit,.03);const kb=basis(sub(k,a));E(add(k,[.05,.01,s*.015]),[.075,.095,.085],plate,{b:kb});
   E(add(add(k,sub(a,k),.52),[.035,0,0]),[.075,.17,.082],plate,{b:kb,cut:[-1,0,0,.03]});C(add(a,[-.05,-.05,0]),t,.075,.06,hide,.03);B(add(a,[.02,-.085,0]),[.13,.025,.065],ID,.015,iron);
-  E(add(add(h,sub(k,h),.5),[.04,0,s*.05]),[.085,.16,.09],iron,{b:basis(sub(h,k))});for(const f of[.3,.72])C(add(add(k,sub(a,k),f),[-.06,0,-.05]),add(add(k,sub(a,k),f),[-.06,.01,.05]),.022,.022,hide)};
+  E(add(add(h,sub(k,h),.5),[.04,0,s*.05]),[.085,.16,.09],iron,{b:basis(sub(h,k))});};
  leg([.02,.9,-.13],[.43,.6,-.2],[.38,.13,-.22],[.58,.05,-.24],-1);leg([-.05,.88,.14],[-.17,.48,.3],[-.58,.15,.34],[-.4,.05,.4],1);
  C([-.02,.9,0],[.1,1.16,0],.165,.16,suit,.05);C([.1,1.18,0],[.17,1.38,0],.19,.2,suit,.05);
  E([.16,1.29,0],[.215,.2,.235],plate,{b:basis([.3,1,0]),k:.01});for(let i=0;i<3;i++)E([.03+i*.03,.98+i*.07,0],[.2,.05,.205],iron,{b:basis([.3,1,0])});
@@ -71,8 +71,9 @@ prims=[];{const{suit,plate,iron,steel,hide}=M;
  C([-.13,1.08,-.02],[-.03,1.42,-.02],.085,.085,iron,.01);C([-.12,1.1,.13],[-.03,1.38,.13],.055,.055,steel,.01);line([[-.03,1.45,.13],[.02,1.55,.17],[.16,1.55,.16],[.27,1.55,.1]],.018,.018,hide);
  // welded great-helm: brow, slit, snout filter, crest; a scarf where the neck ring leaks
  C([.2,1.42,0],[.31,1.6,0],.1,.085,suit,.04);const hb=basis([.16,1,0]),hp=(x,y,z=0)=>add(add(add([.34,1.7,0],hb[0],x),hb[1],y),[0,0,z]);
- B(hp(-.005,.02),[.135,.165,.115],hb,.06,plate,.002);B(hp(.03,.055),[.118,.03,.127],hb,.012,iron,.002);B(hp(.118,.012),[.022,.017,.1],hb,.004,[.006,.006,.006,.25,0],.001);B(hp(.115,-.07),[.05,.055,.075],hb,.02,iron,.002);
- for(const z of[-.06,.06])C(hp(.12,-.085,z),hp(.2,-.115,z*1.3),.036,.034,steel,.002);B(hp(-.03,.2),[.15,.045,.012],hb,.008,steel,.002);B(hp(-.13,-.04),[.03,.12,.085],hb,.012,iron,.002);
+ B(hp(-.005,.02),[.135,.165,.115],hb,.06,iron,.002);B(hp(.03,.055),[.118,.03,.127],hb,.012,plate,.002);B(hp(.118,.012),[.022,.017,.1],hb,.004,[.006,.006,.006,.25,0],.001);B(hp(.115,-.07),[.05,.055,.075],hb,.02,iron,.002);
+ for(const z of[-.06,.06])C(hp(.12,-.085,z),hp(.2,-.115,z*1.3),.036,.034,steel,.002);const hd=[.105,.1,.098,.95,0];E(hp(-.055,.035),[.165,.205,.158],hd,{b:hb,k:.05});C(hp(-.06,.12),hp(-.29,.2),.115,.03,hd,.09);C(hp(-.1,-.05),[.1,1.5,0],.15,.2,hd,.08);
+ for(let i=0;i<9;i++){const a=(i/8-.5)*4.3,b=((i+1)/8-.5)*4.3;if(i<8)C(hp(.075-.02*Co(a),.02+Co(a)*.185,S(a)*.14),hp(.075-.02*Co(b),.02+Co(b)*.185,S(b)*.14),.02,.02,hd,.03)}for(let i=0;i<4;i++)C(hp(-.02-i*.05,.17-i*.01,.05+i*.018),hp(-.12-i*.03,-.16,.15+i*.012),.012,.016,hd,.03);
  for(let i=0;i<4;i++)E([.2-i*.012,1.545-i*.032,0],[.17+i*.022,.036,.165+i*.026],M.wool.slice(0,4).concat(0),{b:basis([.35+S(i*2)*.12,1,S(i*3)*.12]),k:.02});
  const arm=(s,e,h,z)=>{C(s,e,.085,.068,suit,.04);C(e,h,.066,.05,suit,.03);E(add(e,[-.02,-.01,z*.02]),[.075,.075,.075],iron);const w=basis(sub(h,e));E(add(e,sub(h,e),.55),[.075,.13,.075],plate,{b:w});B(add(h,[0,0,z*.03]),[.045,.06,.045],w,.025,hide,.02);for(let i=0;i<4;i++)C(add(h,[.03,-.045+i*.03,z*.05]),add(h,[.06,-.04+i*.03,-z*.02]),.018,.016,iron,.01)};
  const G=[.52,1.06,.2],D=nz([.5,.86,.1]),at=(t,x=0,y=0)=>add(add(add(G,D,t),sb[0],x),sb[2],y),sb=basis(D,nz([.06,.26,.95]));
@@ -155,7 +156,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uE-vP);bool cl=vM.y<-.5&&vM.y>-1.5,
  vec3 F0=mix(vec3(.04),al*1.4,metal),F=F0+(1.-F0)*fr;float nv=max(dot(N,V),.05);vec3 df=al*(1.-metal*.8);
  vec3 c=E*(df*max(cl?nl*.8+.2:nl,0.)+F*min(D,60.)*.25/mix(1.,max(nv,.2),.5)*max(nl,0.));if(cl)c+=E*al*al*max(-nl,0.)*.9;
  // bounce: the ash in front of the furnace is the second light in the scene, and it is orange because the ash saw the fire
- for(int i=0;i<3;i++){vec3 B=i==0?vec3(.75,.02,.35):i==1?vec3(-.9,.02,2.2):vec3(.9,.02,-1.);vec3 q=B-vP;float k=dot(q,q);q/=sqrt(k);c+=LC*vec3(1.,.88,.8)*uI*(i==1?.017:.028)*(gr?0.:1.)*ao*(df+F0*.5)*max(dot(N,q)*.75+.25,0.)/(k*.5+.5);}
+ for(int i=0;i<3;i++){vec3 B=i==0?vec3(.75,.02,.35):i==1?vec3(-.9,.02,2.2):vec3(.9,.02,-1.);vec3 q=B-vP;float k=dot(q,q);q/=sqrt(k);c+=LC*vec3(1.,1.05,1.25)*uI*(i==1?.012:.028)*(gr?0.:1.)*ao*(df+F0*.5)*max(dot(N,q)*.75+.25,0.)/(k*.5+.5);}
  vec3 rf=reflect(-V,N);c+=ao*(df*mix(vec3(.022,.021,.022),vec3(.036,.062,.088),N.y*.5+.5)+F0*mix(vec3(.02),vec3(.06,.10,.135),smoothstep(-.1,.8,rf.y))*(1.-rough*.6));
  c+=pow(1.-nv,4.)*vec3(.035,.05,.062)*ao*(gr?.15:1.);float dist=length(uE-vP),fg=1.-exp(-max(dist-5.,0.)*.055);o=vec4(mix(c,vec3(.0125,.022,.031)*(1.+.9*smoothstep(0.,6.,vP.y)),fg),1);}`);
 const pSh=prog(`in vec3 aP;in vec4 aM;in float aS;${DEF}void main(){gl_Position=uVP*uM*vec4(def(aP,aM.w,aS),1);}`,`void main(){}`);

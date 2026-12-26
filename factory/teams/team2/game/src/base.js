@@ -73,11 +73,11 @@ function live(events = []) {
 function tell(log) {
   if (!log.length) return;
   for (const e of log) {
-    if (e.k === 'fell') { const s = G.structures.find((q) => q.mine && q.sid === e.id); if (s) { paint.burst('land', s.x, s.y, { z: 1 }); sfx('broke', { x: s.x, y: s.y }); emit('broke', { s, by: e.by }); } }
-    if (e.k === 'fed') emit('say', `${e.by} put ${e.bone} bone in your locker`);
+    if (e.k === 'fell') { const s = G.structures.find((q) => q.mine && q.sid === e.id); if (s) { paint.burst('land', s.x, s.y, { z: 1 }); sfx('heavyhit'); emit('broke', { s, by: e.by }); } }
+    if (e.k === 'fed') emit('say', `${e.by} put ${e.bone} composite in your locker`);
     if (e.k === 'mended') emit('say', `${e.by} mended your ${e.kind}`);
     if (e.k === 'paid') emit('say', `${e.by} settled with ${e.name} for you`);
-    if (e.k === 'empty') emit('say', 'Your locker is out of bone. The walls are bleaching');
+    if (e.k === 'empty') emit('say', 'Your locker is out of composite. The walls are bleaching');
     if (e.k === 'fell' && e.why === 'sun') emit('say', `Your ${e.kind} bleached through`);
     if (e.why === 'stranger') emit('say', `${e.by} is breaking your ${e.kind}`);
   }
@@ -88,7 +88,7 @@ function tell(log) {
 export function damageStructure(id, dmg, by = 'Someone') {
   const s = G.structures.find((q) => q.id === id);
   if (!s) return false;
-  paint.burst('dust', s.x, s.y, { z: 1.2 }); sfx('wall', { x: s.x, y: s.y });
+  paint.burst('dust', s.x, s.y, { z: 1.2 }); emit('wallhit', { s, dmg, by });
   if (s.mine) {
     live(); const { base, log } = S.hitWall(G.save.base, s.sid, dmg, by, Date.now());
     G.save.base = base; if (log.some((e) => e.k === 'fell')) tell(log); else { rebuild(); touchSave(); }

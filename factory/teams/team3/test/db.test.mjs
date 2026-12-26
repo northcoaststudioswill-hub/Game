@@ -8,7 +8,7 @@ const snap = (p) => ({ id: p.split('/').pop(), exists: cloud.has(p), data: () =>
 const doc = (p) => ({ async get() { await lat(); if (down) throw bad('unavailable'); return snap(p); },
   async set(d) { await lat(); if (down) throw bad('unavailable'); writes++; cloud.set(p, structuredClone(d)); subs.forEach((f) => f(p)); if (dropReply) throw bad('unavailable'); },
   async acquire({ holder, ttlMs }) { await lat(); if (down) throw bad('unavailable'); const l = leases.get(p); if (l && l.x > Date.now() && l.h !== holder) return { acquired: false }; leases.set(p, { h: holder, x: Date.now() + ttlMs }); return { acquired: true }; } });
-const col = (c) => ({ orderBy() { return this; }, limit() { return this; }, onSnapshot(f) { const all = () => { const d = [...cloud.keys()].filter((k) => k.startsWith(c + '/')).map(snap); f({ docs: d, docChanges: () => d.map((doc) => ({ type: 'added', doc })) }); }; const g = (p) => p.startsWith(c + '/') && all(); subs.add(g); setTimeout(all, 5); return () => subs.delete(g); } });
+const col = (c, F = null) => ({ where(k, _, v) { return col(c, [k, v]); }, orderBy() { return this; }, limit() { return this; }, onSnapshot(f) { const all = () => { const d = [...cloud.keys()].filter((k) => k.startsWith(c + '/') && (!F || cloud.get(k)[F[0]] === F[1])).map(snap); f({ docs: d, docChanges: () => d.map((doc) => ({ type: 'added', doc })) }); }; const g = (p) => p.startsWith(c + '/') && all(); subs.add(g); setTimeout(all, 5); return () => subs.delete(g); } });
 let uid = 'u1';
 globalThis.window = { claude: { use: async (n) => (n === 'db' ? { doc, collection: col } : { id: async () => uid }) } };
 const s90 = Array.from({ length: 90 }, (_, i) => [i / 7 - 50, 88.37 - i, i / 9 - 3, i % 12]).flat();
@@ -42,5 +42,15 @@ down = true; a.setDoor('d1', true, 'A'); a.setBase({ pieces: { p1: { v: 1, by: '
 // clock an hour ahead / junk from strangers
 cloud.set('nsl1-echoes/bad', { v: 1, owner: 'x', at: Date.now() + 9e9, s: 'zzz', scrap: 1e99 }); cloud.set('nsl1-bases/bad', { v: 'x' }); subs.forEach((f) => { f('nsl1-echoes/'); f('nsl1-bases/'); }); assert.equal(b.echoes().length, 0); assert.equal(b.bases().length, 1);
 const w0 = writes; await sleep(1500); assert.equal(writes, w0, 'idle writes nothing');
+// a late write resurrects a taken echo in the database: we notice and put the tombstone back
+const e5 = a.addEcho({ x: 1, z: 2, s: s90, scrap: 11 }); await sleep(1500); const alive = structuredClone(cloud.get('nsl1-echoes/' + e5)); assert((await a.takeEcho(e5)).ok);
+cloud.set('nsl1-echoes/' + e5, alive); subs.forEach((f) => f('nsl1-echoes/')); await sleep(1500); assert.equal(cloud.get('nsl1-echoes/' + e5).deleted, true, 'tombstone restored');
+// a seventh death does not eat the first one's scrap
+let sum = 0; for (let i = 0; i < 9; i++) a.addEcho({ x: 1, z: 2, s: s90, scrap: 10, at: Date.now() - 1000 + i }); for (const e of a.echoes({ mineOnly: true })) sum += e.scrap; assert.equal(sum, 90); assert(a.echoes({ mineOnly: true }).length <= 6);
+// gifts: a running total, drawn once
+b.giveTo(a.pid(), 'Bob', 3); b.giveTo(a.pid(), 'Bob', 3); await sleep(1500 + 9 * 700); assert.equal(a.gifts()[0].total, 6); assert.equal(a.gifts().length, 1);
+// the browser forgot us, the stored file wins even with a smaller counter
+uid = 'u9'; const d1 = createDb({ storage: mem() }); d1.savePlayer({ scrap: 777 }); await d1.connect(); await sleep(1500); d1.close();
+const d2 = createDb({ storage: mem() }); for (let i = 0; i < 9; i++) d2.savePlayer({ scrap: 1 }); await d2.connect(); assert.equal(d2.player().scrap, 777); assert.equal(d2.pid(), d1.pid()); d2.close();
 [a, b, c].forEach((w) => w.close()); console.log('db ok');
 process.exit(0);

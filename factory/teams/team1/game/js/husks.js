@@ -37,6 +37,7 @@ export const where = (id) => { const l = live.get(id); return l ? l.foe || l.wal
 export const nearestMine = () => mine.map((h) => ({ h, at: where(h.id) || huskAt(h, now()) })).sort((a, b) => dist(a.at, G.player) - dist(b.at, G.player))[0];
 
 export function init() {
+  on('jolt', ({ id, dmg }) => { const h = mine.find((q) => q.id === id), l = live.get(id); if (h) { h.hp = Math.max(8, h.hp - dmg); l.walker.flash = 1; dirty.husks = true; } });
   on('enemyDied', ({ enemy: e }) => {
     if (!e.huskId) return;
     const own = e.owner === G.uid, frac = own ? e.rec.frac : 0.7 * e.rec.frac, scrap = Math.round(e.rec.scrap * frac), cells = Math.round(e.rec.cells * frac);
@@ -73,9 +74,9 @@ function awake(l, t) {
   }
 }
 function walk(l, dt, t, p) {
-  const w = l.walker, r = l.rec, rising = (r.t0 - t) / 1000;
+  const w = l.walker, r = l.rec; w.flash = Math.max(0, w.flash - dt * 4); const rising = (r.t0 - t) / 1000;
   if (rising > 0) {
-    w.x = r.x0; w.z = r.z0; w.pose = rising > RISE ? 'die' : 'rise'; w.p = rising > RISE ? 1 : 1 - rising / RISE;
+    w.x = r.x0; w.z = r.z0; w.pose = rising > RISE ? 'death' : 'rise'; w.p = rising > RISE ? 1 : 1 - rising / RISE;
     w.yaw = l.fromYaw === undefined ? w.yaw : l.fromYaw + angDiff(l.fromYaw, yawTo({ x: r.x0, z: r.z0 }, { x: r.x1, z: r.z1 })) * Math.max(0, w.p * 2 - 1);
     w.y = heightAt(w.x, w.z); return;
   }
@@ -100,7 +101,7 @@ function home(l, w, r, dt) {
   else l.stuck = 0;
   if (!piece) { w.pose = 'idle'; w.p = (G.t * 0.25) % 1; return; }
   const before = l.swing; l.swing += dt;
-  if (l.swing < 1.5) { w.pose = 'heavy'; w.p = l.swing / 1.5; if (before < 0.78 && l.swing >= 0.78 && build.damagePiece(piece, 100 / 12)) hud.toast(`Your body broke ${build.NAMES[piece.k]}`); }
+  if (l.swing < 1.5) { const s = l.swing; w.pose = s < 0.75 ? 'heavy.wind' : s < 0.9 ? 'heavy.strike' : 'heavy.recover'; w.p = s < 0.75 ? s / 0.75 : s < 0.9 ? (s - 0.75) / 0.15 : (s - 0.9) / 0.6; if (before < 0.85 && s >= 0.85 && build.damagePiece(piece, 100 / 12)) hud.toast(`Your body broke ${build.NAMES[piece.k]}`); }
   else { w.pose = 'idle'; w.p = (G.t * 0.25) % 1; if (l.swing > SWING) l.swing = 0; }
 }
 export const faceFrom = (id, yaw) => { const l = live.get(id); if (l) l.fromYaw = yaw; };

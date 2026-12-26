@@ -5,9 +5,9 @@ export const MAX_DEBTS = 12, COLLECTORS_AT_ONCE = 3, BURY_SECONDS = 1.2;
 export const STRIP = 1.5, BURY = 0.5; // share of a body's glass: stripping pays three times what burying does
 
 const FIRST = ['Ilk', 'Maro', 'Tamsin', 'Oren', 'Pell', 'Hesper', 'Quill', 'Bao', 'Senna', 'Dov', 'Ysolde', 'Corr', 'Wren', 'Ludo', 'Anneke', 'Tolly', 'Farrow', 'Ines', 'Bram', 'Odile', 'Kesh', 'Marit', 'Jory', 'Sabine'];
-const LAST = ['of the Lower Deck', 'Two-Coats', 'the Glazier', 'Last-Watch', 'the Cook', 'Half-Shade', 'of Number Nine', 'the Mender', 'Salt-Hand', 'the Younger', 'Without Boots', 'the Surveyor', 'Early-Riser', 'the Tuner', 'of the Long Table', 'Cold-Feet'];
+const LAST = ['from Hull Team', 'from Third Watch', 'from Dock Six', 'from Payroll', 'from Crane Two', 'from Night Shift', 'from Reactor', 'from Cargo', 'from Airlock Two', 'from Antennas', 'from Survey', 'from Welding', 'from Deck Nine', 'from Medical', 'from the Galley', 'from Relief Crew'];
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; return Math.imul(h, 0x5bd1e995) >>> 0; };
-/** Every raider has a name before you kill it. Same seed, same name. */
+/** Every suit is still signed to somebody. Same seed, same name. */
 export function nameFor(seed) { const h = hash(seed); return FIRST[h % FIRST.length] + ' ' + LAST[(h >>> 8) % LAST.length]; }
 export const shortName = (n) => String(n).split(' ')[0];
 
@@ -43,7 +43,7 @@ export function statement(log, { from, now, debts = [] }) {
   const falls = { sun: new Map(), collapse: new Map() }, gifts = new Map(), blows = new Map(), watched = new Set();
   const broke = new Set(log.filter((e) => e.k === 'fell' && e.why === 'stranger').map((e) => e.by));
   for (const e of log) {
-    if (e.k === 'empty') add(e.t, 'note', 'The locker ran out of bone. The sun got to work.');
+    if (e.k === 'empty') add(e.t, 'note', 'The locker ran out of composite. The sun got to work.');
     else if (e.k === 'fell' && falls[e.why]) { const m = falls[e.why], v = m.get(e.kind) || { n: 0 }; v.n++; v.t = e.t; m.set(e.kind, v); }
     else if (e.k === 'fell' && e.why === 'raid') add(e.t, 'loss', `${e.by}, whom you stripped, pulled down ${an(e.kind)} and left even.`);
     else if (e.k === 'hurt' && e.why === 'raid') add(e.t, 'loss', `${e.by}, whom you stripped, broke into ${an(e.kind)} and left even.`);
@@ -54,10 +54,10 @@ export function statement(log, { from, now, debts = [] }) {
     else if (e.k === 'mended') add(e.t, 'gift', `${e.by} mended your ${e.kind}.`);
     else if (e.k === 'paid') add(e.t, 'gift', `${e.by} settled with ${e.name} for you.`);
     else if (e.k === 'rested') add(e.t, 'note', `${e.by} rested in your shade.`);
-    else if (e.k === 'spilled' && e.bone) add(e.t, 'loss', `${e.bone} bone spilled when the locker went.`);
+    else if (e.k === 'spilled' && e.bone) add(e.t, 'loss', `${e.bone} composite lost when the locker went.`);
   }
   for (const [who, t] of blows) if (!broke.has(who)) add(t, 'loss', `${who} struck your walls.`);
-  for (const [who, g] of gifts) add(g.t, 'gift', `${who} put ${g.n} bone in your locker.`);
+  for (const [who, g] of gifts) add(g.t, 'gift', `${who} put ${g.n} composite in your locker.`);
   for (const [k, v] of falls.sun) add(v.t, 'loss', `${count(v.n, k)} bleached through and fell.`);
   for (const [k, v] of falls.collapse) add(v.t, 'loss', `${count(v.n, k)} came down with nothing left to stand on.`);
   lines.sort((a, b) => a.t - b.t);

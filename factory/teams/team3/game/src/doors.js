@@ -3,25 +3,24 @@ import * as THREE from 'three';
 import { G, emit, dist } from './state.js';
 import { DOORS, farSideOf } from './mapdata.js';
 import { addSolid, removeSolid, pushOut } from './collide.js';
+import { pool } from './shrines.js';
 import { sfx } from './audio.js';
 import { toast } from './hud.js';
 
 const looks = new Map(); let view = null;
-const M = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 
-function slab(d, mats) {
-  const L = Math.hypot(d.x2 - d.x1, d.z2 - d.z1), root = new THREE.Group(), hinge = new THREE.Group();
-  const add = (parent, m, x, y, z, sx, sy, sz, rz = 0) => { const q = new THREE.Mesh(mats.box, m); q.position.set(x, y, z); q.scale.set(sx, sy, sz); q.rotation.z = rz; q.castShadow = q.receiveShadow = true; parent.add(q); return q; };
-  root.position.set(d.x, 0, d.z); root.rotation.y = d.yaw; root.add(hinge); // local +z = far side
-  // frame stays, slab hangs on the hinge at floor level
-  for (const s of [-1, 1]) { add(root, mats.bone, s * (L / 2 + .25), 2.1, 0, .8, 4.2, 1.5); add(root, mats.steel, s * (L / 2 + .25), 4.35, 0, 1.1, .4, 1.9); }
-  add(root, mats.bone, 0, 4.35, 0, L + .6, .6, 1.1);
-  const w = L - .16; add(hinge, d.gate ? mats.steel : mats.hull, 0, 1.75, 0, w, 3.4, .34);
-  for (let i = 0; i < 4; i++) add(hinge, mats.steel, 0, .5 + i * .85, 0, w * .96, .14, .5);
-  add(hinge, mats.bone, 0, 1.75, -.22, .5, 3.2, .1); // near face: one blank rib, no handle
-  const bolts = [add(hinge, mats.lamp, 0, 1.6, .3, 1.9, .22, .16), add(hinge, mats.bone, 0, 1.6, .24, 1.1, 1.1, .12, .785)]; // far face: the bolt you throw
-  const glow = add(root, mats.lamp, 0, .05, -.1, w * .94, .07, .3); glow.castShadow = false; // light under the door
-  view.scene.add(root); return { root, hinge, glow, bolts, k: 0, v: 0 };
+function slab(d) { // a pressure bulkhead hinged at the floor
+  const L = Math.hypot(d.x2 - d.x1, d.z2 - d.z1), root = new THREE.Group(), hinge = new THREE.Group(), w = L - .1, H = 2.9;
+  const P = (shape, mat, x, y, z, sx, sy, sz, o = {}) => ({ shape, mat, x, y, z, sx, sy, sz, ...o }), group = (list, to) => { const m = view.addStatic(list).mesh; to.add(m); return m; }; // built at the origin, then hung
+  root.position.set(d.x, 0, d.z); root.rotation.y = d.yaw; root.add(hinge); view.scene.add(root); // local +z = far side
+  const post = []; for (const s of [-1, 1]) post.push(P('box', 'hull', s * (L / 2 + .3), .8, 0, .85, 1.58, 1.4), P('box', 'bone', s * (L / 2 + .3), 2.4, 0, .75, 1.5, 1.2), P('box', 'hazard', s * (L / 2 + .3), 1.62, 0, .9, .16, 1.46), P('cyl', 'steel', s * (L / 2 - .2), 1.4, .4, .2, 2.6, .2)); group(post, root);
+  const s = [P('box', d.gate ? 'black' : 'hull', 0, H * .25, 0, w, H * .49, .3), P('box', d.gate ? 'black' : 'hull', 0, H * .75, 0, w, H * .49, .3)]; for (let i = 0; i < 4; i++) s.push(P('box', 'steel', 0, .4 + i * .7, 0, w * .97, .12, .44));
+  for (let i = 0; i < 7; i++) s.push(P('box', i % 2 ? 'black' : 'hazard', (i - 3) * w / 7.4, .16, 0, w / 7.6, .26, .5)); // hazard kick-plate, both faces
+  s.push(P('box', 'black', 0, H * .62, -.2, 1.5, .8, .1), P('box', 'bone', 0, H * .62, -.26, 1.2, .1, .06)); // near face: a dead panel, no handle
+  s.push(P('cyl', 'steel', 0, 1.45, .26, 1.3, .16, 1.3, { rx: Math.PI / 2 }), P('box', 'hazard', 0, 1.45, .38, 1.9, .24, .16), P('box', 'hazard', 0, 1.45, .38, .24, 1.5, .16)); group(s, hinge); // far face: the manual release
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(w * .94, .07, .3), new THREE.MeshBasicMaterial({ color: '#ffe3b4' })); glow.position.set(0, .04, -.12); root.add(glow);
+  const spill = pool(view.scene, d.near.x, d.near.z, 3.6, .3), light = view.addLight?.({ x: d.x - d.nx * .8, z: d.z - d.nz * .8, y: .5, power: 9, dist: 8, color: '#ffdca6' });
+  return { hinge, glow, spill, light, k: 0, v: 0 };
 }
 
 function apply(id, instant) {
@@ -29,9 +28,9 @@ function apply(id, instant) {
   if (s.open) { removeSolid('door:' + id); G.hittables.delete(id); } else {
     addSolid('door:' + id, d);
     if (G.player) pushOut(G.player); for (const e of G.enemies) if (Math.abs(e.x - d.x) + Math.abs(e.z - d.z) < 8) pushOut(e);
-    G.hittables.set(id, { id, x: d.x, z: d.z, r: 1.6, faction: 'world', hit() { sfx('clank', { x: d.x, z: d.z }); toast(d.gate ? 'It does not even ring.' : 'Solid. The bolt is on the other side.'); } });
+    G.hittables.set(id, { id, x: d.x, z: d.z, r: 1.6, faction: 'world', hit() { sfx('clank', { x: d.x, z: d.z }); toast(d.gate ? 'It does not even ring.' : 'Solid. The release is on the other side.'); } });
   }
-  if (l) { l.glow.visible = !s.open; if (instant) { l.k = s.open ? 1 : 0; l.v = 0; } }
+  if (l) { l.glow.visible = l.spill.visible = !s.open; l.light?.set({ off: s.open }); if (instant) { l.k = s.open ? 1 : 0; l.v = 0; } }
 }
 /** From the store, a peer, or the away report. Higher v wins; an equal or older v is ignored. */
 export function setDoor(id, { open, by = '', v } = {}, mine = false) {
@@ -47,14 +46,14 @@ function openByHand(d) {
   emit('door:opened', { id: d.id, by: s.by, v: s.v, name: d.name, saves: d.saves });
 }
 export function initDoors(v) {
-  view = v; const mats = { box: new THREE.BoxGeometry(1, 1, 1), hull: M('#6d6a62'), steel: M('#34363a'), bone: M('#c9c2b0'), lamp: M('#ffe9c4', { emissive: '#ffdca6', emissiveIntensity: 1.3 }) };
+  view = v;
   for (const d of DOORS) {
     let was = G.doors.get(d.id) || {}; // the store may have got here first
     if (d.id === 'd1') try { was = { open: localStorage.getItem('nsl.cradle') === '1' }; } catch { was = {}; }
     G.doors.set(d.id, { id: d.id, name: d.name, x: d.x, z: d.z, gate: d.gate, open: !!was.open, by: was.by || '', v: was.v || 0 });
-    looks.set(d.id, slab(d, mats)); apply(d.id, true);
+    looks.set(d.id, slab(d)); apply(d.id, true);
     G.interact.set(d.id, { id: d.id, x: d.x, z: d.z, r: 3.4, hold: 0,
-      label: () => { const s = G.doors.get(d.id); if (s.open || !G.player) return ''; if (d.gate) return G.bossesDead[d.gate] ? 'Open the ' + d.name : 'Shut while the Splicer lives'; return farSideOf(d, G.player) ? 'Kick the bolt' : 'Opens from the other side'; },
+      label: () => { const s = G.doors.get(d.id); if (s.open || !G.player) return ''; if (d.gate) return G.bossesDead[d.gate] ? 'Open the ' + d.name : 'Shut while the Splicer lives'; return farSideOf(d, G.player) ? 'Kick the release' : 'Opens from the other side'; },
       act: () => { if (d.gate ? G.bossesDead[d.gate] : farSideOf(d, G.player)) openByHand(d); else sfx('clank', { x: d.x, z: d.z }); } });
   }
 }

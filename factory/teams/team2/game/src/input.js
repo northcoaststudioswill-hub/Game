@@ -32,7 +32,7 @@ function showTouch() {
   I.touch = true; const T = document.getElementById('touch'); if (T.childElementCount) return;
   const st = document.createElement('style');
   st.textContent = `#touch .r{position:absolute;left:0;top:0;width:112px;height:112px;border-radius:50%;border:2px solid #2b1f4a88;background:#efe6d233;opacity:0}#touch .k{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#2b1f4aaa}
-#touch button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #efe6d2;background:#2b1f4acc;color:#efe6d2;font:700 12px "Alegreya Sans",sans-serif;padding:0}#touch button.on{background:#d8412f}`;
+#touch button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #efe6d2;background:#2b1f4acc;color:#efe6d2;font:700 14px "Saira Condensed","Arial Narrow",sans-serif;padding:0}#touch button.on{background:#d8412f}`;
   T.append(st); ring = document.createElement('div'); ring.className = 'r'; knob = document.createElement('div'); knob.className = 'k'; ring.append(knob); T.append(ring);
   const B = [['light', 'Cut', 18, 92, 78], ['heavy', 'Heavy', 104, 66, 62], ['dodge', 'Dodge', 28, 180, 66], ['use', 'Use', 106, 142, 54], ['flask', 'Drink', 172, 32, 50], ['build', 'Build', 172, 96, 50]];
   for (const [n, label, r, b, s] of B) { const el = document.createElement('button'); el.textContent = label; el.dataset.act = n; el.style.cssText = `right:calc(${r}px + env(safe-area-inset-right));bottom:calc(${b - 20}px + env(safe-area-inset-bottom));width:${s}px;height:${s}px`;

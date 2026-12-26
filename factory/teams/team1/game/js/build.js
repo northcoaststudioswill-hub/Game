@@ -8,6 +8,7 @@ import { cam } from './camera.js';
 import { burst, ring, shake } from './fx.js';
 import { sfx } from './audio.js';
 import { HP, NAMES, MAX_FUEL, fuelAt } from './away.js';
+import { strike } from './combat.js';
 import * as hud from './hud.js';
 
 export const COST = { wall: 6, door: 8, floor: 4, roof: 6, spikes: 8, lantern: 6, bench: 12 };
@@ -48,7 +49,7 @@ export function setHearth(x, z) {
 // Overdraw: burns up to n fuel and returns how much was really there. 0 means stagger.
 export function burnFuel(n) {
   if (!G.hearth) return 0;
-  const f = Math.min(n, G.hearth.fuel); if (f > 0) { G.hearth.fuel -= f; emit('overdraw', { n: f }); } return f;
+  const f = Math.min(n, G.hearth.fuel); if (f > 0) G.hearth.fuel -= f; return f;
 }
 export function feed() {
   if (!G.hearth || G.cells < 1 || G.hearth.fuel > MAX_FUEL - 5) return false;
@@ -96,12 +97,25 @@ export function init() {
   on('playerDied', () => toggleBuild(false));
 }
 let doorT = 0;
+// Shock posts: whatever hostile thing comes within reach takes a jolt, then the post recharges. They bite husks on the road too.
+const JOLT = { dmg: 14, poise: 24, heavy: false, stop: 0 };
+function shockPosts(dt) {
+  for (const [p, m] of placed) {
+    if (p.k !== 'spikes' || (m.charge = (m.charge ?? 0) - dt) > 0) continue;
+    const foe = G.enemies.find((e) => !e.dead && !e.big && !e.invuln && dist(e, p) < 2.1), body = foe ? null : G.walkers.find((w) => w.kind === 'husk' && w.owner === G.uid && w.pose !== 'rise' && dist(w, p) < 2.1);
+    if (!foe && !body) continue;
+    m.charge = 2.5; const y = heightAt(base.x, base.z) + 1;
+    burst(p.x, y, p.z, { n: 22, color: 0x9ff4ff, speed: 6, size: 0.05, life: 0.3 }); sfx('jolt', p);
+    if (foe) strike({ kind: 'post', x: p.x, z: p.z }, foe, JOLT, JOLT.dmg); else emit('jolt', { id: body.huskId, dmg: JOLT.dmg });
+  }
+}
 export function update(dt) {
   if (!base) return;
   const lit = fuelAt(base, now()) > 0; if (hearthView.lit !== lit) { hearthView.lit = lit; hearthView.setLit(lit); if (!lit) emit('hearthOut', {}); }
   sinceBuild += dt;
   if ((doorT -= dt) < 0) { doorT = 0.15; for (const [p, m] of placed) if (p.k === 'door') m.view.setOpen(dist(p, G.player) < 3.2 || G.walkers.some((w) => dist(p, w) < 3)); }
-  if (consume('build')) { if (!G.building && !nearHome(G.player)) hud.toast('You can only build within reach of your hearth'); else toggleBuild(); }
+  shockPosts(dt);
+  if (consume('build')) { if (!G.building && !nearHome(G.player)) hud.toast('You can only build within reach of your reactor'); else toggleBuild(); }
   if (!G.building) return;
   if (G.mode !== 'play' || !nearHome(G.player, REACH + 4)) return toggleBuild(false);
   if (consume('next')) choose(pick + 1);
@@ -110,7 +124,7 @@ export function update(dt) {
   if (ghostKind !== kind) { ghost?.root.removeFromParent(); ghost = makePiece(kind); ghostKind = kind; G.scene.add(ghost.root); ghost.ok = null; }
   spot = snap(kind);
   const taken = base.pieces.some((p) => slotOf(p) === spot.slot), far = dist(spot, base) > REACH, steep = Math.abs(heightAt(spot.x, spot.z) - heightAt(base.x, base.z)) > 1.4;
-  const why = spot.centre && kind !== 'floor' && kind !== 'roof' ? 'The hearth is here' : taken ? 'Something is already here' : far ? 'Too far from the hearth' : steep ? 'Ground is too steep' : G.scrap < COST[kind] ? `Needs ${COST[kind]} scrap` : '';
+  const why = spot.centre && kind !== 'floor' && kind !== 'roof' ? 'The reactor is here' : taken ? 'Something is already here' : far ? 'Too far from the reactor' : steep ? 'Ground is too steep' : G.scrap < COST[kind] ? `Needs ${COST[kind]} scrap` : '';
   ghost.root.position.set(spot.x, heightAt(base.x, base.z) + 0.02, spot.z); ghost.root.rotation.y = spot.r * Math.PI / 2;
   if (ghost.ok !== !why) { ghost.ok = !why; ghost.setGhost(!why); }
   if (!consume('place')) return;

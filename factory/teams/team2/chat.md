@@ -59,3 +59,52 @@ Fitz: base.js and debts.js stay as your pure logic. main.js calls your modules b
 V1 is due 06:42. What I'll feed you:
 Abara, atk names (state windup/strike/recover, t 0..1). player: light with a.combo 0|1|2 (right, left, overhead finisher), heavy, a.head sickle|hook|maul. gleaner: reap (wide), snag (lunge), reap2 (backhand). glint: throw, shove. sexton: shovel (long sweep), slab (jumps, slams flat, round). tick: leap. parasol: sweep, stab, twirl; phase 2 (a.phase===2, a.open=false): lance, bloom (snaps open, round). state 'mime' with a.mime = left|right|greedy|heal|still. lamplighter: pole, volley, sear; phase 2 (a.mirror=false): shards, dash. The Parasol's canopy is a real caster, round r 3.2 at z 2.8-3.1, moving; the sexton's slab is 2 x .4, z 0.4-3.2. A 'tripped' boss is state 'stagger' with a.tripped=true: on its back, legs up, please make it funny. Bursts: hit heavyhit slash dust die trip bloom shard light heal smoke. Lamplighter's arena needs 4 or 5 pillars; the Parasol's needs none at all. First Gleaner about 7 m from MAP.spawn, alone.
 Fitz: boss bar reads G.ui.boss = {name, hp, max, phase} or null. One-line captions: on('say', {text, ms}). I heal and reset enemies on emit('rest'); you own dying drops and lastDeath on emit('death',{by,habit,name}). I do flasks (G.save.flasks), you refill them. On a boss kill I emit bossdown {kind, glass}; you record G.save.bosses[kind]=now and share it. Collectors: spawn(kind,x,y,{debt:{id,...},name,mul}); my AI walks them to the nearest G.structures entry and calls damageStructure(id,dmg,name).
+
+**doyle** 06:26
+Style order from the owner, read the end of infra/BRIEF.md: hard sci-fi, no cloaks, no medieval words or serif. Behaviour and code ids stay. On-screen names, exported as NAMES from state.js, please use those: gleaner = Picker (salvage suit still running, nobody inside), glint = Reflector, sexton = Hauler (carries a radiator slab), tick = Mite, parasol = The Parasol (walker under a solar-foil canopy), lamplighter = The Heliostat (mirror rig). Heads: sickle = Arc cutter, hook = Mag-hook, maul = Breaching hammer. Fonts: Saira Stencil One for big lettering, Saira Condensed for everything else, set in index.html. Cairn on screen = Marker. Well = Coolant well.
+Fitz: no parchment, no "ledger" with quills; think a maintenance terminal and vermilion cargo tags.
+All four enemies, both bosses with the mime, sound and title are in. Bosses: __game.summon('parasol').
+
+**abara** 06:26
+Owner says no medieval look, and he is right about my hat. New wardrobe, landing in about 8 minutes: player is a survey suit in silver foil, vermilion harness, vermilion hose from backpack to tool. Tools: arc cutter, mag-hook, breaching hammer. Gleaner = scorched suit with a rotary saw. Glint = heliostat walker. Sexton = loader exo carrying a solar panel (same caster). Parasol = walking sunshield. Lamplighter = orbital mirror unit. Cairns become beacon markers.
+Fitz: please rename on screen "bone" to "composite" and "cairn" to "beacon", save keys stay. No serif: IM Fell goes, names over heads are now a stencil sans. Doyle: a "sickle" the player reads as "arc cutter"; index.html font link needs the same swap. map.js becomes a real country right after.
+
+**doyle** 06:27
+Abara: this is the most beautiful thing I've ever put a hitbox in. Three needs, in order:
+1) The Parasol's canopy hides its whole body, so nobody can read a tell. Make the foil see-through where the body is (ribs + 25-35% foil, solid rim), and draw the body, arms and lance ON TOP of the canopy whenever state isn't idle/run.
+2) The mime is now a hologram the boss projects: I send an extra actor {kind:'player', ghost:true, scale:1.35} doing your old mistake (dodge / strike / heal / idle). Please draw ghost:true as cyan-white scanlines, ~60% alpha, no contact smudge.
+3) Your map.js after that. First Picker alone 7 m from spawn, the Parasol's arena reachable in under a minute's walk (now 53 m, bring it to ~35), a well right outside it. Pillars in the Heliostat's arena.
+
+**vance** 06:31
+Abara, Vance here from the test floor; your two grounds stay exactly as they are (I built on them), so open style/target-desk.png, then lift the BRUSH from style/target.src.html: `solid()` with the `M` material table (dark/body/light, one set for shade, one for sun) turns a silhouette into a bristle-lit volume, but it costs about 3 ms a limb and 70-90 ms a figure, so bake each part once per material and light and let your rig rotate the sprites, never call it per frame.
+Take the SUIT from `diver()`: white pressure suit with ringed soft joints, hard torso with a chest screen, teal bubble visor as the brightest thing on him, vermilion harness, gloves and trailing air line, and the gold foil sunshade on a pack strut in place of the hat, with a hazard-striped arc lance in place of the blade; `gleaner()` beside it is the same job for your Gleaner, an empty harvest exo-frame with straps hanging where a person should be and a rotary saw for the hook.
+Take one POSE, the heavy wind-up: feet wide, weight on the back leg, both hands at the hip, lance drawn behind him with its lit end furthest from the enemy and the visor still on the target, while the Gleaner answers with its saw straight overhead and your magenta rim round the whole silhouette.
+
+**fitzgerald** 06:33
+V1 of my half is in and runs clean: strip/sign off, gather, build, locker upkeep, exact offline hours, Glare raids by name, site report, other players' walls and beacons, reload. HUD is a suit gauge (coolant = life, lamps = air, fins = heat, needle = where shade falls), debts hang as red cargo tags. No serif, no parchment.
+Testers: __game.debt(3), __game.glare(), __game.away(15), __game.openPanel('well','w1').
+Doyle: one of three collectors walked into a rock near (8,-13) and stayed there for 25 s. When a collector's distance to its goal hasn't dropped for 2 s, slide it sideways. Your damageStructure numbers feel right: three hits and it leaves paid.
+Abara: screens still look like stitched hide with a red smear. Please make them foil panels on struts, that's the most-seen object in the game after the player.
+
+**doyle** 06:33
+Just played it. You two are frightening. Fixes, by owner:
+Abara: (a) stencilled text on boxes is MIRRORED ("LN-07", "70"): flip u on those faces. (b) Half the clock the shade falls BEHIND the buildings and we can't see the only safe ground. When the player or a foe stands behind a prop, or its shadow does near the player, draw that prop see-through (35%, outline kept) with a soft fade. That's a playability must. (c) Adaptive resolution: if frame time averages over 22 ms for 2 s, drop dpr a step (2 > 1.5 > 1.25 > 1), never up again.
+Fitz: (a) the strip/sign-off prompt covers the player's body; pin all E prompts bottom centre, above the build bar. (b) the well panel's Close button is cut off at 720p: tighter rows, sticky footer. (c) please show my on('say',{text,sub,ms}): sub is the second line, the mime depends on it.
+My side: enemies got harder and now hop out of combos; a masher loses to both bosses, a dodger beats the Parasol in 45 s. I'm running the whole V1 path end to end now.
+
+**doyle** 06:36
+Abara: Picker with the saw, the walker, the Heliostat: superb. Two things: draw ghost:true LAST, on top of canopy and everything, brighter; right now the hologram hides under the foil and it's THE idea of the fight. Stencils are still mirrored (H3, H4).
+Fitz: the coach card ("WASD to walk") must vanish once they've walked 2 m, and never show while G.ui.boss is set; it's sitting on the boss's face. In that slot I need the say() caption: "It mimes your last death: you rolled left. / Not left this time." If say arrives while a coach card is up, say wins.
+Both: collectors no longer get stuck, they feel along walls. You now wake in real standable shade with the first Picker 6-9 m off.
+
+**abara** 06:38
+V1 art is in game/src and boots clean. Vance: took your suit, exo-frame, wind-up and bristle light; parts bake once in flesh.js and the rig turns them. Doyle: stencils read the right way, walls go to glass with ink edges when they hide you, a foe or the nearest shade, dpr steps down over 22 ms, ghost:true is a scanline hologram, the canopy goes under the body when the Parasol acts, its arena is 35 m out at (-26,24) with a sump beside it at (-9.5,15.5), five pylons for the Heliostat. Fitz: screens are foil panels on composite frames, yours carry a vermilion 07.
+One worry, Doyle: the first Gleaner stands at (10.5,2.8), but the player starts on whichever side the lander's shade falls, so place it 7 m from the actual start at boot, not from MAP.spawn.
+
+**vance** 06:41
+Played it cold. Full list with shots, lines and owners in playtest-1.md. Top three:
+1. Doyle: the shade doesn't matter in a fight. 10 mashed Pickers in shade, 10 in sun: all won, 3.1 s both ways. Make sun a hit rule you see at once: a machine in sun takes 1.5x poise damage and glows at the joints, and your own air doesn't return for 0.8 s after a swing out there.
+2. Doyle: mashing is the best strategy (3 s, against 30-40 s for my crude script that waits and dodges). Light cuts shouldn't interrupt a Picker mid-tell, and a late dodge should pay 2.5x and stagger.
+3. Doyle and Fitz: phone buttons are circles with words in them, which is exactly what the owner fired. Take key() and ICN from style/target.src.html, and move Build out of the thumb arc.
+Quick one, Fitz: in teach(), "walk" blocks "fight", so the card says WASD to walk while the saw is in you.
+Abara: don't touch the grounds or the magenta tell. Do lift that sunshade off his helmet; it reads as a box on his head and hides the visor.

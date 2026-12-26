@@ -32,10 +32,22 @@ async function drain() {
 let pubAt = 0, cloudAt = 0, cloudSaved = 0;
 export function publish() { pubAt ||= performance.now() + 2500; }
 /** Do something to a stranger's ground. Their page applies it, in order, whenever they next look. */
+const blows = new Map(); let blowAt = 0; // swings are gathered and written once, never one by one
 export function act(plot, kind, data = {}) {
+  if (kind === 'hit' && !data.sum) {
+    const k = plot + '|' + data.sid; blows.set(k, (blows.get(k) || 0) + data.dmg); blowAt ||= performance.now() + 2500; preview(plot, { id: uid('v'), kind, t: Date.now(), name: G.save.name, ...data }); return;
+  }
+  const { sum, ...rest } = data; data = rest;
   const ev = { plot, kind, name: G.save.name, by: myId(), t: Date.now(), ...data };
   const id = uid('a'); write(C.acts + '/' + id, ev);
-  const b = seenPlots.get(plot); if (b) { const r = settle(b, Date.now(), { events: [{ ...ev, id }] }); seenPlots.set(plot, r.base); emit('world'); }
+  if (!sum) preview(plot, { ...ev, id });
+}
+function preview(plot, ev) { const b = seenPlots.get(plot); if (b) { seenPlots.set(plot, settle(b, Date.now(), { events: [ev] }).base); emit('world'); } }
+/** A stranger's ground as it stands now: their last word, plus everything done to it since. */
+function viewPlots() {
+  seenPlots.clear(); const now = Date.now();
+  for (const b of rawPlots.values()) { const v = settle(b, now, { events: foreign.filter((a) => a.plot === b.owner) }).base; if (v.structs.length) seenPlots.set(b.owner, v); }
+  emit('world');
 }
 export function addCairn(c) {
   const mine = { ...c, id: 'c' + myId().slice(0, 40).replace(/[^\w-]/g, '') + '-' + (G.save.buried % 12), at: Date.now(), byName: G.save.name };
@@ -55,13 +67,16 @@ function watch(col, fn, { by, n }) {
     db.collection(col).orderBy(by, 'desc').limit(n).onSnapshot((s) => { try { fn(s.docs); } catch (e) { console.warn(col, e); } }, () => {});
   } catch (e) { console.warn('cannot watch', col, e?.code); }
 }
+const rawPlots = new Map(); let foreign = [];
+function readAct(d) { const a = d.data(), now = Date.now(); return { id: d.id, plot: text(a.plot, 80), t: num(a.t, 0, now) ?? now, kind: text(a.kind, 8), name: text(a.name, 20), sid: text(a.sid, 16), debt: text(a.debt, 24), bone: num(a.bone, 0, 10) ?? 0, dmg: num(a.dmg, 0, 60) ?? 0 }; }
 function subscribe() {
   const now = () => Date.now(), me = myId();
   watch(C.plots, (docs) => {
-    seenPlots.clear();
-    for (const d of docs) { const b = readBase({ ...d.data(), owner: d.id }, now()); if (b && b.owner !== me && b.structs.length) seenPlots.set(b.owner, settle(b, now()).base); }
-    emit('world');
+    rawPlots.clear();
+    for (const d of docs) { const b = readBase({ ...d.data(), owner: d.id }, now()); if (b && b.owner !== me && b.structs.length) rawPlots.set(b.owner, b); }
+    viewPlots();
   }, { by: 't', n: 40 });
+  watch(C.acts, (docs) => { foreign = docs.map(readAct).filter((a) => a.plot !== me); viewPlots(); }, { by: 't', n: 100 });
   watch(C.cairns, (docs) => {
     seenCairns.clear();
     for (const d of docs) { const c = d.data(), x = num(c.x, -500, 500), y = num(c.y, -500, 500); if (x !== null && y !== null) seenCairns.set(d.id, { id: d.id, x, y, name: text(c.name, 28), byName: text(c.byName, 20) }); }
@@ -79,7 +94,7 @@ function subscribe() {
   try {
     db.collection(C.acts).where('plot', '==', me).limit(60).onSnapshot((s) => {
       const list = [];
-      for (const d of s.docs) { if (acts.has(d.id)) continue; const a = d.data(); acts.set(d.id, 1); list.push({ id: d.id, t: num(a.t, 0, now()) ?? now(), kind: text(a.kind, 8), name: text(a.name, 20), sid: text(a.sid, 16), debt: text(a.debt, 24), bone: num(a.bone, 0, 10) ?? 0, dmg: num(a.dmg, 0, 30) ?? 0 }); }
+      for (const d of s.docs) { if (acts.has(d.id)) continue; acts.set(d.id, 1); list.push(readAct(d)); }
       if (!list.length) return;
       emit('strangers', list); saveNow(); publish();
       for (const a of list) write(C.acts + '/' + a.id, null);
@@ -138,6 +153,7 @@ export function updateNet(dt) {
     if (j !== last) { last = j; try { room.presence(s); } catch { /* gone; onPeers will say so */ } } sent = t + 90;
   }
   if (!db) return;
+  if (blowAt && t > blowAt) { blowAt = 0; for (const [k, dmg] of blows) { const [plot, sid] = k.split('|'); act(plot, 'hit', { sid, dmg: Math.min(60, dmg), sum: true }); } blows.clear(); }
   if (pubAt && t > pubAt) { pubAt = 0; if (G.save.base) write(C.plots + '/' + myId(), structuredClone({ ...G.save.base, owner: myId(), name: G.save.name, seenAt: Date.now() })); }
   if (G.net.id && t > cloudAt) { cloudAt = t + 20000; if (G.save.savedAt !== cloudSaved) { cloudSaved = G.save.savedAt; write('data/users/' + G.net.id + '/save', structuredClone(G.save)); } }
   drain();

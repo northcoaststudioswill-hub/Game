@@ -41,7 +41,7 @@ for (const k in mods) mods[k].init?.();
 let last = performance.now(), slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
-  const real = clamp((ms - last) / 1000, 0, 0.05); last = ms;
+  const wall = clamp((ms - last) / 1000, 0, 1), real = Math.min(wall, 0.05); last = ms;
   let dt = real;
   if (G.hitstop > 0) { G.hitstop -= real; dt = real * 0.04; }
   G.t += dt;
@@ -54,13 +54,18 @@ function frame(ms) {
   }
   story.update(dt, real);
   world.update(dt); models.update(dt); fx.update(dt);
-  camera.update(real); audio.update(real); net.update(real); save.update(real); hud.update(real);
+  camera.update(real); audio.update(real); net.update(wall); save.update(wall); hud.update(wall);
   endInput();
   renderer.render(scene, view);
-  slow = real > 0.024 ? slow + real : Math.max(0, slow - real * 2);
+  slow = wall > 0.024 && !document.hidden ? slow + Math.min(wall, 0.25) : Math.max(0, slow - wall * 2);
   if (slow > 4 && G.quality) { G.quality = 0; emit('quality'); }
 }
 requestAnimationFrame(frame);
+
+// Web fonts are a bonus: added late so they can never hold up the first frame.
+const font = document.createElement('link'); font.rel = 'stylesheet';
+font.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Saira+Stencil+One&display=swap';
+document.head.append(font);
 
 window.__game = {
   G, mods, emit,

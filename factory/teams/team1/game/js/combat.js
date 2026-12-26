@@ -24,7 +24,7 @@ export const MOVES = {
 export const T = {
   roll: { dur: .6, i0: .04, i1: .36, cost: 20, dist: 4.4 }, backstep: { dur: .42, i0: .03, i1: .24, cost: 12, dist: 2.6 },
   heal: { dur: 1.15, at: .55, frac: .5 }, buffer: .25, cancel: .15, chain: .12,
-  overdraw: 40, spentStagger: .9, regen: 38, regenDelay: .45, dodgeRefund: 15, sprintCost: 11,
+  overdraw: 40, fuelPerPoint: .4, spentStagger: .9, regen: 38, regenDelay: .45, dodgeRefund: 15, sprintCost: 11,
   run: 4.7, sprint: 6.9, healSpeed: 1.5, hurtStop: .075, killStop: .12,
 };
 
@@ -50,6 +50,7 @@ export function stepAct(a, dt) {
   }
   const mv = c.mv, dur = [c.w, mv.s, mv.r];
   if (c.phase === 0 && c.tracking && c.t < c.w * .8) { const tg = a.target || G.player; a.yaw += clamp(angDiff(a.yaw, yawTo(a, tg)), -c.tracking * dt, c.tracking * dt); }
+  if (c.phase === 0 && a.kind !== 'player' && mv.heavy && !c.cue && c.t > c.w - .26) { c.cue = true; a.flash = Math.max(a.flash, .32); sfx('tick', { x: a.x, z: a.z, pitch: .8, gain: 1.6 }); }   // last call to roll
   let struck = c.phase === 1;
   while (c.phase < 3 && c.t >= dur[c.phase]) {
     c.t -= dur[c.phase]; c.phase++;
@@ -57,7 +58,7 @@ export function stepAct(a, dt) {
   }
   if (struck) {
     if (mv.lunge) { const room = a.kind === 'player' && a.target ? Math.max(0, dist(a, a.target) - (a.target.r || .4) - a.r - .35) : 9, v = Math.min(mv.lunge / mv.s, room / Math.max(dt, .001)); a.x += Math.sin(a.yaw) * v * dt; a.z += Math.cos(a.yaw) * v * dt; }
-    if (mv.reach) sweep(a, c);
+    if (mv.reach && (c.phase > 1 || c.t >= mv.s * .5)) sweep(a, c);   // the blow lands where the tool is, not where the swing began
   }
   if (c.phase >= 3) { a.act = null; return; }
   a.armed = c.phase === 1; a.pose = c.name + '.' + PH[c.phase]; a.p = clamp(c.t / dur[c.phase]);
@@ -97,17 +98,17 @@ export function strike(a, b, mv, dmg, part = null) {
 
   b.aggro?.();
   if (b.guarding && !b.act && !mv.heavy && Math.abs(angDiff(b.yaw, away + Math.PI)) < 1.0) {      // shield: lights bounce
-    b.hp = Math.max(1, b.hp - dmg * .1); hooks.stop(.06); fx.burst(x, y, z, { n: 14, color: 0xfff0d0, speed: 5, size: .05, life: .25, dirX: -Math.sin(away), dirZ: -Math.cos(away) });
+    b.hp = Math.max(1, b.hp - dmg * .1); hooks.stop(.06); fx.impact(x, y, z, -Math.sin(away), -Math.cos(away), false, 'none');
     sfx('block', { x, z }); fx.shake(.12); if (a.act) { a.act.phase = 2; a.act.t = 0; } a.kx = -Math.sin(away) * 4; a.kz = -Math.cos(away) * 4;
     emit('hit', { attacker: a, target: b, dmg: 0, heavy: false, blocked: true, x, y, z }); return true;
   }
-  dmg = Math.round(dmg * (part ? part.mul : 1) * (b.act?.name === 'stagger' ? 1.3 : 1));
-  b.hp -= dmg; b.flash = 1; b.lastHit = G.t;
-  if (part) { part.hp -= dmg; b.onPart?.(part, a); }
+  dmg = Math.round(dmg * (part ? part.mul : 1) * (b.tough || 1) * (b.act?.name === 'stagger' ? 1.3 : 1));
+  b.hp -= dmg; b.flash = b.big ? .25 : mv.heavy ? .75 : .55; b.lastHit = G.t;
+  if (part) { part.hp -= dmg / part.mul; b.onPart?.(part, a); }
   const k = (mv.heavy ? 5.5 : 2.6) * (b.mass ? 1 / b.mass : 1); b.kx = Math.sin(away) * k; b.kz = Math.cos(away) * k;
   const dead = b.hp <= 0;
   hooks.stop(dead ? T.killStop : mv.stop);
-  fx.burst(x, y, z, { n: mv.heavy ? 26 : 14, color: b.blood || 0xe9e2cf, speed: mv.heavy ? 7 : 5, size: .06, life: .45, dirX: Math.sin(away), dirZ: Math.cos(away) });
+  fx.impact(x, y, z, Math.sin(away), Math.cos(away), mv.heavy, a?.weapon || 'none');
   fx.shake(mv.heavy ? .32 : .14); sfx(mv.heavy ? 'hitHeavy' : 'hit', { x, z });
   emit('hit', { attacker: a, target: b, dmg, heavy: mv.heavy, x, y, z });
   if (dead) { kill(b, a); return true; }
@@ -121,7 +122,7 @@ export function strike(a, b, mv, dmg, part = null) {
 export function kill(b, by) {
   if (b.dead) return;
   b.hp = 0; b.dead = true; b.act = null; b.pose = 'death'; b.p = 0; b.deadT = 0; b.guarding = false;
-  sfx('die', { x: b.x, z: b.z }); emit('enemyDied', { enemy: b, by });
+  sfx('die', { x: b.x, z: b.z }); emit('enemyDied', { enemy: b, by }); b.onDeath?.(by);
 }
 
 // ---- shocks (delayed ground blows) and projectiles
@@ -129,7 +130,7 @@ const shocks = [], shots = [];
 export const projectiles = shots;                                   // fx/models may draw {kind,x,y,z}
 /** Ground blow: warns for `secs`, then hits everything of the other side within r. */
 export function shock(from, x, z, r, secs, dmg, o = {}) { fx.telegraph(x, z, r, secs); shocks.push({ from, x, z, r, t: secs, mv: { dmg, poise: 40, heavy: o.heavy ?? true, stop: .1 }, o }); }
-export function shoot(from, kind, x, y, z, vx, vy, vz, o) { shots.push({ from, kind, x, y, z, vx, vy, vz, g: 0, r: .35, life: 4, ...o }); }
+export function shoot(from, kind, x, y, z, vx, vy, vz, o) { const s = { from, kind, x, y, z, vx, vy, vz, g: 0, r: .35, life: 4, ...o }; shots.push(s); return s; }
 export function clearHazards() { shocks.length = shots.length = 0; }
 
 export function locomote(a, vx, vz, dt, runAt = 3) {                // walk/run/idle from real velocity, so feet do not slide
@@ -149,7 +150,7 @@ export function update(dt) {
   const p = G.player;
   for (let i = shocks.length - 1; i >= 0; i--) {
     const s = shocks[i]; if ((s.t -= dt) > 0) continue; shocks.splice(i, 1);
-    fx.ring(s.x, s.z, s.r); fx.burst(s.x, heightAt(s.x, s.z) + .2, s.z, { n: 30, color: 0xd8cfbd, speed: 6, size: .12, life: .7 }); fx.shake(clamp(.7 - dist(p, s) * .025)); sfx('slam', { x: s.x, z: s.z });
+    fx.ring(s.x, s.z, s.r); fx.shake(clamp(.7 - dist(p, s) * .025)); sfx('slam', { x: s.x, z: s.z });
     if (!p.dead && dist(p, s) < s.r + p.r) strike({ x: s.x, z: s.z, kind: s.from?.kind, src: s.from }, p, s.mv, s.mv.dmg);
     s.o.done?.();
   }
@@ -158,7 +159,7 @@ export function update(dt) {
     const near = !p.dead && Math.hypot(s.x - p.x, s.z - p.z) < s.r + p.r && Math.abs(s.y - p.y - 1) < 1.2;
     if (near && !s.passed) { if (strike(s.from ? { ...s.from, x: s.x - s.vx, z: s.z - s.vz, src: s.from } : null, p, s.mv, s.mv.dmg)) s.life = 0; else s.passed = true; }
     if (s.y < heightAt(s.x, s.z)) s.life = 0;
-    if (s.life <= 0) { shots.splice(i, 1); fx.burst(s.x, s.y, s.z, { n: 10, color: s.color || 0x9fd0c4, speed: 3, size: .07, life: .4 }); }
+    if (s.life <= 0) { shots.splice(i, 1); }
   }
   // bodies do not overlap: the lighter one gives way
   const all = G.enemies;

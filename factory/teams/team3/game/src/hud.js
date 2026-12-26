@@ -2,19 +2,12 @@
 import { G, on, dist, clamp } from './state.js';
 import { respawn, nearestInteract, dmgMul } from './player.js';
 import { input, press, stickState } from './input.js';
-import { record, wipe, drawStrip, drawTorn, drawBoss } from './strip.js';
+import { record, wipe, drawStrip, drawTorn, drawBoss, machine, makeKey, rr, GLYPH, GRAPHITE, ENAMEL, AMBERKEY } from './strip.js';
 import { recordingLeft } from './echoes.js';
 import { zoneAt } from './map.js';
 import { sfx } from './audio.js';
-let view, root, strip, slip, tag, zone, boss, lockEl, torn, recnote, stick, mark = null, acc = 0, zoneUntil = 0, bossLag = 1, cur = null, deadAt = 0;
+let view, root, strip, slip, tag, zone, boss, lockEl, torn, recnote, stick, knob, mark = null, acc = 0, zoneUntil = 0, bossLag = 1, cur = null, deadAt = 0;
 const foes = [], dmgs = [], mk = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; (p || root).append(e); return e; };
-const GLYPH = {
-  light: '<path d="M10 50C24 44 42 28 50 8"/><path d="M8 40l10 14M40 30l8 6"/>', heavy: '<path d="M30 6v30"/><path d="M14 24l16 18 16-18"/><path d="M8 54h44M16 48l-6 6M44 48l6 6"/>',
-  roll: '<path d="M46 18A20 20 0 1 0 50 36"/><path d="M50 8v14H36"/>', flask: '<path d="M20 6h20M30 6v10M20 16h20v28H20zM30 44v12M20 30h20"/>',
-  lock: '<path d="M8 20V8h12M40 8h12v12M52 40v12H40M20 52H8V40"/><path d="M30 24v12M24 30h12"/>', build: '<path d="M8 52V26l22-16 22 16v26"/><path d="M8 38h44M30 10v42"/>',
-};
-const svg = (d, w = 5) => `<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="square">${d}</svg>`;
-
 export function initHud(v) {
   view = v; root = document.getElementById('hud'); document.body.classList.add('booted');
   strip = mk('canvas'); strip.id = 'strip'; slip = mk('div', 'slip'); zone = mk('div', 'zone'); boss = mk('canvas'); boss.id = 'boss'; recnote = mk('div'); recnote.id = 'recnote';
@@ -44,24 +37,26 @@ export function toast(t) { const c = mk('div', 'chit', slip); c.textContent = St
 export function banner(a, b) { zone.textContent = a; if (b) mk('small', '', zone).textContent = b; zone.classList.add('on'); zoneUntil = performance.now() + 3200; }
 function pop(a, v, cls) { if (dmgs.length > 14) dmgs.shift().el.remove(); const el = mk('div', 'dmg ' + cls); el.textContent = v; dmgs.push({ el, x: a.x + (Math.random() - .5) * .7, z: a.z, y: (a.boss ? 3.6 : 2.1), t: 0 }); }
 
+const NAMES = { light: 'Strike', heavy: 'Heavy strike', roll: 'Roll', flask: 'Use injector', lock: 'Lock on', build: 'Build' };
 function touchKeys() {
   const t = document.getElementById('touch'), deck = mk('div', 'deck', t);
-  for (const k of ['light', 'heavy', 'roll', 'flask', 'lock', 'build']) {
-    const b = mk('button', `key k-${k}${k === 'light' ? ' red' : ''}`, deck); b.innerHTML = svg(GLYPH[k], k === 'light' ? 6 : 5); b.setAttribute('aria-label', { light: 'Strike', heavy: 'Heavy strike', roll: 'Roll', flask: 'Use injector', lock: 'Lock on', build: 'Build' }[k]); if (k === 'flask') mk('i', '', b);
+  for (const [k, w, h, paint] of [['light', 78, 78, AMBERKEY], ['heavy', 78, 62, ENAMEL], ['roll', 62, 78, ENAMEL], ['flask', 62, 62, ENAMEL], ['lock', 52, 52, GRAPHITE], ['build', 52, 52, GRAPHITE]]) {
+    const b = mk('button', 'key k-' + k, deck); b.setAttribute('aria-label', NAMES[k]); b.append(makeKey(w, h, GLYPH[k], paint)); if (k === 'flask') mk('i', '', b);
     b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); input.touch = true; b.classList.add('down'); press(k); }); for (const u of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(u, () => b.classList.remove('down'));
   }
-  stick = mk('div', 'stick', t); stick.innerHTML = '<svg viewBox="-60 -60 120 120" fill="none" stroke="#e4e8e2"><path d="M-46 0A46 46 0 0 1 46 0A46 46 0 0 1-46 0" stroke-width="2" stroke-dasharray="2 7.03" opacity=".8"/><g><path d="M-14-14h28v28h-28z" fill="#e4e8e2"/><path d="M-6-5h12M-6 0h12M-6 5h12" stroke="#101417" stroke-width="2"/></g></svg>';
-  const coarse = matchMedia('(pointer:coarse)').matches; if (coarse) input.touch = true;
+  stick = mk('div', 'stick', t); const ring = machine(120, 120, (x, y) => Math.max(Math.hypot(x - 60, y - 60) - 58, 43 - Math.hypot(x - 60, y - 60)), q => { for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; q.lineWidth = i % 6 ? 1 : 3; q.beginPath(); q.moveTo(60 + Math.cos(a) * 48, 60 + Math.sin(a) * 48); q.lineTo(60 + Math.cos(a) * 54, 60 + Math.sin(a) * 54); q.stroke(); } }, GRAPHITE);
+  knob = machine(58, 58, (x, y) => rr(x, y, 2, 2, 56, 56, 16), q => { q.lineWidth = 2.4; for (const y of [19, 26, 33, 40]) { q.beginPath(); q.moveTo(17, y); q.lineTo(41, y); q.stroke(); } }, ENAMEL, 7); knob.className = 'knob'; stick.append(ring, knob);
+  if (matchMedia('(pointer:coarse)').matches) input.touch = true;
 }
 const at = (el, x, y) => { el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; };
-let phone = null, touching = null;
+let skip = false, phone = null, touching = null;
 export function updateHud(real) {
   const p = G.player, narrow = innerWidth < 640 || innerHeight < 480; if (narrow !== phone) { phone = narrow; document.body.classList.toggle('phone', narrow); }
   if (input.touch !== touching) { touching = input.touch; document.body.classList.toggle('touching', touching); }
   const hide = G.mode === 'title'; root.classList.toggle('off', hide); document.getElementById('touch').classList.toggle('off', G.mode !== 'play'); if (hide) return;
   if (p.state === 'roll' && p.t < .06 && G.mode === 'play') mark ||= p.rollAt !== p.marked ? (p.marked = p.rollAt, 'roll') : null;
   acc += real; if (acc > .04 && (G.mode !== 'dead' || p.t < .5)) { acc = 0; record(G.t, p.hp / p.maxHp, p.heat / p.maxHeat, mark); mark = null; }
-  drawStrip(strip, narrow ? Math.min(innerWidth - 16, 420) : 600, narrow ? 88 : 108, p, G.t);
+  if (skip = !skip) drawStrip(strip, narrow ? Math.min(innerWidth - 16, 420) : 680, narrow ? 96 : 118, p, G.t);
   G.fx.staminaRing(p.x, p.z, clamp(p.st / p.maxSt, 0, 1), p.st <= 0);
   const fk = document.querySelector('.k-flask i'); if (fk && fk.textContent !== String(p.flasks)) fk.textContent = p.flasks;
   // contextual tag
@@ -75,9 +70,9 @@ export function updateHud(real) {
   for (; n < foes.length; n++) foes[n].style.display = 'none';
   if (p.lock && !p.lock.dead) { const s = view.toScreen(p.lock.x, p.lock.boss ? 1.6 : 1, p.lock.z); lockEl.style.display = 'block'; lockEl.style.transform = `translate(${s.x}px,${s.y}px) scale(${p.lock.boss ? 1.7 : 1})`; } else lockEl.style.display = 'none';
   for (let i = dmgs.length - 1; i >= 0; i--) { const d = dmgs[i]; d.t += real; const s = view.toScreen(d.x, d.y + d.t * 1.3, d.z); if (d.t > .8) { d.el.remove(); dmgs.splice(i, 1); continue; } at(d.el, s.x - 8, s.y); d.el.style.opacity = Math.min(1, (0.8 - d.t) * 4); }
-  const b = G.enemies.find(e => e.boss && !e.hostileEcho && e.awake); document.body.classList.toggle('bossing', !!b); if (b) { const k = b.hp / b.maxHp; bossLag = k > bossLag ? k : bossLag + (k - bossLag) * Math.min(1, real * 2.2); boss.style.display = 'block'; drawBoss(boss, b.name, k, bossLag, b.phase2); } else { boss.style.display = 'none'; bossLag = 1; }
+  const b = G.enemies.find(e => e.boss && e.awake && (!e.dead || e.t < 1.6)); document.body.classList.toggle('bossing', !!b); if (b) { const k = b.hp / b.maxHp; bossLag = k > bossLag ? k : bossLag + (k - bossLag) * Math.min(1, real * 2.2); boss.style.display = 'block'; drawBoss(boss, b.name, k, bossLag, b.phase2); } else { boss.style.display = 'none'; bossLag = 1; }
   if (zoneUntil && performance.now() > zoneUntil) { zone.classList.remove('on'); zoneUntil = 0; }
   const rl = recordingLeft(); if (rl > 0) { recnote.style.display = 'block'; recnote.innerHTML = ''; recnote.append(`Recording: ${rl.toFixed(1)}`); mk('small', '', recnote).textContent = 'Swing at the air. This will guard your base.'; } else recnote.style.display = 'none';
-  if (stickState.id !== null && G.mode === 'play') { stick.style.display = 'block'; at(stick, stickState.x, stickState.y); stick.querySelector('g').setAttribute('transform', `translate(${stickState.dx * 46} ${stickState.dy * 46})`); } else stick.style.display = 'none';
+  const pad = stickState.id !== null; at(stick, pad ? stickState.x - 60 : 18, pad ? stickState.y - 60 : innerHeight - 146); stick.classList.toggle('live', pad); at(knob, 31 + stickState.dx * 44, 31 + stickState.dy * 44);
 }
 export { dmgMul };

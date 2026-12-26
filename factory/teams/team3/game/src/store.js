@@ -18,9 +18,9 @@ let timer = 0, ready = false, fromDb = false;
 
 export function saveNow() {
   clearTimeout(timer); timer = 0;
-  if (!ready || !G.player) return;
+  if (!ready || !G.player || G.elsewhere) return;
   const p = serialize();
-  db.savePlayer({ ...p, bossesDead: { ...G.bossesDead } });
+  db.savePlayer({ ...p, bossesDead: { ...G.bossesDead }, salvaged: (G.salvaged || []).slice(0, 40) });
 }
 /** Cheap to call on every change; writes at most once a second. */
 export function saveSoon() { if (!timer) timer = setTimeout(saveNow, 1000); }
@@ -29,6 +29,7 @@ export function saveSoon() { if (!timer) timer = setTimeout(saveNow, 1000); }
 export function putEcho(rec) {
   if (rec.sentry) return rec;
   const id = db.addEcho({ ...rec, name: rec.name || G.player?.name });
+  const kept = db.echoes({ mineOnly: true }).find((e) => e.id === id); if (kept) { rec.scrap = kept.scrap; rec.coolant = kept.coolant; }
   rec.id = id; rec.uid = G.uid; shown.set(id, 1);
   queueMicrotask(saveNow);            // after the caller has emptied the pockets
   return rec;
@@ -43,6 +44,9 @@ export async function takeEcho(id) {
   setTimeout(saveNow, 0);
   return r.rec;
 }
+
+/** For anything that moves scrap between pockets and the world: both halves reach the disk in the same breath. */
+export function saveBoth() { saveNow(); db.flush(); }
 
 function hide(id) { if (shown.delete(id)) removeEcho(id); }
 
@@ -81,7 +85,14 @@ function applyAll() {
 function load(player) {
   if (!player) return;
   restore(player);
+  G.salvaged = Array.isArray(player.salvaged) ? player.salvaged.map((s) => text(s, 24)).slice(0, 40) : [];
   if (player.bossesDead && typeof player.bossesDead === 'object') for (const [k, t] of Object.entries(player.bossesDead)) if (Number.isFinite(t)) G.bossesDead[text(k, 24)] = Math.min(t, Date.now());
+}
+
+function elsewhere() {
+  const d = document.createElement('div'); d.className = 'c-else'; const p = document.createElement('p'), b = document.createElement('button');
+  p.textContent = 'You opened this in another window. That one is saving now.'; b.textContent = 'Play here instead'; b.onclick = () => location.reload();
+  d.append(p, b); document.body.append(d); G.mode = 'panel'; b.focus();
 }
 
 /** Call once, after the player and the map exist. Local state is in place when this returns; the shared world joins later. */
@@ -94,6 +105,7 @@ export function initStore() {
   db.on('doors', ({ id }) => applyDoor(id));
   db.on('bosses', ({ id, remote }) => { applyBoss(id); if (remote && fromDb) toast(`${G.world.kills[id]?.name || 'Somebody'} brought down ${id}`); });
   db.on('save', ({ player }) => { G.uid = db.pid(); load(player); toast('Your file caught up from another device'); emit('store:swapped'); });
+  db.on('synced', (k) => { if (k === 'echoes' || k === 'gifts') emit('store:news', db.news(db.lastSeen || Date.now(), 5)); });
   db.on('paid', ({ scrap, coolant }) => { give({ scrap, coolant }); saveNow(); if (scrap || coolant) toast(`Late payment: ${scrap} scrap`); });
   db.settleClaims();
   applyAll();
@@ -102,7 +114,12 @@ export function initStore() {
   on('door:opened', ({ id, by }) => { db.setDoor(id, true, by && by !== G.uid ? by : G.player?.name); saveSoon(); });
   on('boss:died', ({ id }) => { G.bossesDead[id] = Date.now(); db.killBoss(id, G.player?.name); saveNow(); });
   setInterval(stream, 1000); setInterval(saveSoon, 10000);
-  const bye = () => { saveNow(); db.flush(); };
+  // One player, one window. A forgotten tab would keep saving an old pocket over the new one.
+  const KEY = 'nsl.window' + (new URLSearchParams(location.search).get('uid') || ''), mine = Math.random().toString(36).slice(2);
+  const claim = () => { try { localStorage.setItem(KEY, mine); } catch { /* private mode: nothing to protect */ } };
+  claim(); on('game:start', claim);
+  addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && e.newValue !== mine && !G.elsewhere) { G.elsewhere = true; elsewhere(); } });
+  const bye = () => { if (!G.elsewhere) saveBoth(); };
   addEventListener('pagehide', bye);
   document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); });
   const joined = db.connect().then((ok) => { if (ok) { G.uid = db.pid(); emit('store:online'); setTimeout(() => { fromDb = true; }, 4000); } });

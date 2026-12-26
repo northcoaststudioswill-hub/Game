@@ -5,8 +5,8 @@ const NS = 'nsl1';
 // Test pages pick a player with ?uid=; give each its own file so two of them can share one browser.
 const who = (() => { try { return new URLSearchParams(location.search).get('uid') || ''; } catch { return ''; } })();
 const LS_SAVE = 'nsl.save.1' + who, LS_WORLD = 'nsl.world.1' + who;
-const KINDS = ['echoes', 'doors', 'bases', 'bosses'];
-const LIMITS = { echoes: 80, doors: 40, bases: 60, bosses: 12 };
+const KINDS = ['echoes', 'doors', 'bases', 'bosses', 'gifts'];
+const LIMITS = { echoes: 80, doors: 40, bases: 60, bosses: 12, gifts: 120 };
 const MAX_OWN_ECHOES = 6;
 export const OWNER_LOCK_MS = 10 * 60e3;       // a stranger's scrap is safe for ten minutes
 const ECHO_LIFE_MS = 3 * 86400e3;
@@ -124,6 +124,8 @@ export function createDb({ storage } = {}) {
   function absorb(kind, id, doc) {                          // from the database
     if (!okId(id) || !isObj(doc) || !Number.isFinite(doc.v)) return;
     const cur = world[kind].get(id), m = mergeDoc(cur, doc);
+    if (cur && stable(m) !== stable(doc)) dirty.add(kind + '/' + id);   // the database is behind us (a late write landed on top): say it again
+    else dirty.delete(kind + '/' + id);
     if (cur && stable(cur) === stable(m)) return;
     world[kind].set(id, m); soon();
     emit(kind, { id, doc: m, remote: true, was: cur });
@@ -177,9 +179,10 @@ export function createDb({ storage } = {}) {
 
   function subscribe() {
     const lost = (e) => { trouble(e); };
+    unsub.push(db.collection(`${NS}-echoes`).where('owner', '==', save.pid).limit(MAX_OWN_ECHOES * 4).onSnapshot((s) => { for (const c of s.docChanges()) if (c.type !== 'removed') absorb('echoes', c.doc.id, c.doc.data()); }, lost));   // yours, however long ago
     for (const k of KINDS) {
       const col = db.collection(`${NS}-${k}`);
-      const q = k === 'echoes' ? col.orderBy('at', 'desc').limit(LIMITS[k]) : col.limit(LIMITS[k]);
+      const q = k === 'echoes' ? col.orderBy('at', 'desc').limit(LIMITS[k]) : k === 'gifts' ? col.where('to', '==', save.pid).limit(LIMITS[k]) : col.limit(LIMITS[k]);
       unsub.push(q.onSnapshot((s) => {
         for (const c of s.docChanges()) if (c.type !== 'removed') absorb(k, c.doc.id, c.doc.data());
         emit('synced', k);
@@ -201,7 +204,7 @@ export function createDb({ storage } = {}) {
       if (me) {
         try {
           const s = await db.doc(`data/users/${me}/save`).get(), there = s.exists ? copy(s.data()) : null;
-          if (there && okId(there.pid) && num(there.rev, 0, 1e12, 0) > save.rev) {   // played on another device
+          if (there && okId(there.pid) && (fresh || num(there.rev, 0, 1e12, 0) > save.rev)) {   // another device, or this browser forgot us
             const mine = save.pid;
             for (const k of Object.keys(save)) delete save[k];
             Object.assign(save, there, { claims: isObj(there.claims) ? there.claims : {} });
@@ -225,7 +228,7 @@ export function createDb({ storage } = {}) {
   function addEcho({ id, x, z, power = 1, s = [], scrap = 0, coolant = 0, cause = '', name = '', at = Date.now() }) {
     if (!okId(id) || id.startsWith('sentry-')) id = 'e' + uid(12);
     const mine = echoes({ mineOnly: true }).sort((a, b) => a.at - b.at);
-    while (mine.length >= MAX_OWN_ECHOES) endEcho(mine.shift().id);
+    while (mine.length >= MAX_OWN_ECHOES) { const e = mine.shift(); scrap += e.scrap; coolant += e.coolant; endEcho(e.id); }   // the oldest ends, what it held moves to the newest
     change('echoes', id, { owner: save.pid, name: text(name, 16) || 'Nobody', x: +num(x, -1300, 1300, 0).toFixed(2), z: +num(z, -1300, 1300, 0).toFixed(2), at, scrap: Math.floor(num(scrap, 0, 9999, 0)), coolant: Math.floor(num(coolant, 0, 999, 0)), cause: text(cause, 60), p: +num(power, .5, 6, 1).toFixed(2), s: packSamples(s) });
     flushWorld();                                           // saved at the hit, not after the animation
     return id;
@@ -235,7 +238,7 @@ export function createDb({ storage } = {}) {
   function view(id, d) {
     if (!isObj(d) || d.deleted) return null;
     const now = Date.now(), at = num(d.at, 0, now, now);
-    if (now - at > ECHO_LIFE_MS) return null;
+    if (now - at > ECHO_LIFE_MS && d.owner !== save.pid) return null;
     const key = id + ':' + d.v;
     if (!decoded.has(key)) { if (decoded.size > 300) decoded.clear(); decoded.set(key, unpackSamples(d.s)); }
     const samples = decoded.get(key);
@@ -311,19 +314,27 @@ return { id, mine, uid: String(d.owner), name: text(d.name, 16) || 'Nobody', x: 
   const bases = () => [...world.bases].filter(([, d]) => !d.deleted && isObj(d.pieces)).map(([id, d]) => ({ id, mine: id === save.pid, doc: d }));
   const setBase = (patch) => change('bases', save.pid, patch);
 
+  // ---------- gifts: coolant given to a stranger's reactor. One document per pair holding a running total that only
+  // grows, so nothing is lost or counted twice whoever is offline. The owner's base remembers how much it has drawn.
+  const giftId = (to) => `${to}.${save.pid}`;
+  const giveTo = (to, name, n) => change('gifts', giftId(to), { to, from: save.pid, name: text(name, 16), total: num(world.gifts.get(giftId(to))?.total, 0, 1e6, 0) + n, last: n, at: Date.now() });
+  const gifts = () => [...world.gifts.values()].filter((d) => d.to === save.pid && okId(d.from) && d.from !== save.pid).map((d) => ({ from: d.from, name: text(d.name, 16) || 'Somebody', total: num(d.total, 0, 1e6, 0), last: num(d.last, 0, 99, 0), at: num(d.at, 0, Date.now(), 0) }));
+  const givenTo = (to) => num(world.gifts.get(giftId(to))?.total, 0, 1e6, 0);
+
   /** What strangers did since `since`, newest first. */
   function news(since = 0, n = 6) {
     const out = [];
     for (const e of echoes()) if (!e.mine && e.at > since) out.push({ t: e.at, kind: 'death', name: e.name, text: e.cause, x: e.x, z: e.z });
     for (const [id, d] of world.doors) if (d.by !== save.pid && d.t > since) out.push({ t: num(d.t, 0, Date.now(), 0), kind: d.open ? 'opened' : 'closed', name: d.how === 'stitch' ? 'A Stitcher' : text(d.name, 16), id });
     for (const [id, d] of world.bosses) if (d.by !== save.pid && d.t > since) out.push({ t: num(d.t, 0, Date.now(), 0), kind: 'boss', name: text(d.name, 16), id });
+    for (const g of gifts()) if (g.at > since) out.push({ t: g.at, kind: 'gift', name: g.name, n: g.last });
     return out.sort((a, b) => b.t - a.t).slice(0, n);
   }
 
   
   return {
     pid: () => save.pid, fresh, get lastSeen() { return seen; }, rewind(ms) { seen = Date.now() - ms; }, player: () => copy(save.player), savePlayer,
-    connect, settleClaims, status, on, addEcho, endEcho, takeEcho, echoes, door, doorIds, bossIds, setDoor, boss, killBoss, base, bases, setBase, news, flush: flushWorld,
+    connect, settleClaims, status, on, addEcho, endEcho, takeEcho, echoes, door, doorIds, bossIds, setDoor, boss, killBoss, base, bases, setBase, giveTo, gifts, givenTo, news, flush: flushWorld,
     close() { clearInterval(timer); clearTimeout(worldTimer); unsub.forEach((f) => { try { f(); } catch { /* gone */ } }); },
   };
 }

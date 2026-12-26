@@ -1,7 +1,0 @@
-<!doctype html><meta charset=utf-8><script type="importmap">{"imports":{"three":"../three.module.min.js"}}</script><style>html,body{margin:0;overflow:hidden;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=view></canvas><script type=module>
-import {createView} from '../src/render.js';import {createActor} from '../src/models.js';import {createFx} from '../src/fx.js';
-const v=createView(document.getElementById('view')),fx=createFx(v.scene);window.v=v;window.fx=fx;window.L=[];window.createActor=createActor;
-v.addStatic([{shape:'box',x:-9,y:2.5,z:-5,sx:14,sy:5,sz:1.6,mat:'tether'},{shape:'box',x:9,y:1.6,z:-6,sx:7,sy:3.2,sz:1,ry:.4,mat:'hull'},{shape:'rock',x:6,y:.8,z:4,sx:2.6,sy:1.8,sz:2,mat:'basalt'},{shape:'rock',x:-8,y:.7,z:3,sx:2,sy:1.5,sz:2.4,mat:'basalt'},{shape:'cyl',x:3,y:1.5,z:-5,sx:.2,sy:3,sz:.2,mat:'steel'},{shape:'box',x:3,y:3.1,z:-5,sx:.4,sy:.3,sz:.4,mat:'lamp'}]);
-window.put=(k,x,z,a,an,t,o={})=>{const c=createActor(k,o);c.root.position.set(x,0,z);c.root.rotation.y=a;v.scene.add(c.root);L.push({c,an,t,o});return c};
-let last=performance.now();const f=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;for(const q of L){q.c.pose(q.an,typeof q.t=='function'?q.t(n/1000):q.t,dt,{speed:q.o.speed||0})}fx.update(dt);v.setFocus(window.FX||0,window.FZ||0,dt);v.setZoom(window.ZM||1);v.render(dt);requestAnimationFrame(f)};requestAnimationFrame(f);window.ready=1;
-</script>

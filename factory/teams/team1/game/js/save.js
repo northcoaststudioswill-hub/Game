@@ -14,7 +14,7 @@ export function init() {
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { raw = null; }
   if (raw?.uid) G.uid = raw.uid; else G.uid = 'p' + Math.random().toString(36).slice(2, 10);
   G.name = net.nameFor(G.uid);
-  if (raw) apply(raw);
+  if (raw) { apply(raw); emit('reloaded', {}); }
   on('identity', (id) => { G.localUid = G.uid; G.uid = id; G.name = net.nameFor(id); for (const h of husks.mine) h.owner = id; build.dirty.base = husks.dirty.husks = true; });
   on('online', async (db) => {
     try { const s = await db.doc(`data/users/${G.uid}/save`).get(); if (s.exists && G.mode === 'title' && (s.data().at || 0) > (raw?.at || 0)) { raw = structuredClone(s.data()); apply(raw); emit('reloaded', {}); } } catch { /* stay local */ }
@@ -37,7 +37,6 @@ function apply(d) {
     build.setBase(r.base); husks.setMine(r.husks); build.dirty.base = !!r.base;
     Object.assign(G, { scrap: +d.scrap || 0, cells: +d.cells || 0, owned: Array.isArray(d.owned) && d.owned.length ? d.owned : ['cutter'], level: { hp: 0, stam: 0, dmg: 0, ...d.level }, flags: { ...d.flags }, gateUntil: 0 });
     survival.setWeapon(G.owned.includes(d.weapon) ? d.weapon : 'cutter'); if (d.gateUntil > now()) net.openGate(d.gateUntil);
-    if (Number.isFinite(d.x)) { G.player.x = d.x; G.player.z = d.z; } G.savedPos = Number.isFinite(d.x);
     for (const k in G.flags) if (k.startsWith('lamp_')) survival.setLamp(k.slice(5));
     for (const n of survival.nodes) if (d.nodes?.[n.i] > now()) { n.left = 0; n.back = d.nodes[n.i]; n.v.setLeft(0); }
     G.cold = 0; survival.applyLevels(true);
@@ -47,9 +46,9 @@ function apply(d) {
 export function snapshot() {
   const b = build.base, p = G.player, t = now();
   return { v: 1, uid: G.localUid || G.uid, at: t, base: b && { x: b.x, z: b.z, fuel: fuelAt(b, t), at: t, pieces: b.pieces }, husks: husks.mine, scrap: G.scrap, cells: G.cells, weapon: G.weapon, owned: G.owned, level: G.level, flags: G.flags, gateUntil: G.gateUntil,
-    x: p.x, z: p.z, habits: p.habits, log, nodes: Object.fromEntries(survival.nodes.filter((n) => !n.left).map((n) => [n.i, n.back])) };
+    habits: p.habits, log, nodes: Object.fromEntries(survival.nodes.filter((n) => !n.left).map((n) => [n.i, n.back])) };
 }
-export function write() { if (G.mode === 'title' || G.mode === 'dead' || !G.flags.started) return; try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch { /* private mode */ } }
+export function write() { if (G.mode === 'title' || !G.flags.started) return; try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch { /* private mode */ } }
 export function wipe() { try { localStorage.removeItem(KEY); } catch { /* nothing to remove */ } }
 export function update(dt) {
   if (G.mode === 'title') return;

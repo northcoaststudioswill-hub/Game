@@ -4,29 +4,28 @@ import { MAP } from './map.js';
 import { take } from './input.js';
 import { sfx } from './sound.js';
 import * as paint from './paint.js';
-import { resetEnemies } from './enemies.js';
 import * as base from './base.js';
 import { boneIn, LOCKER_CAP } from './settle.js';
 import * as net from './net.js';
 import { addDebt, closeDebt } from './debts.js';
-import { STRIP, BURY, BURY_SECONDS, price } from './ledger.js';
+import { STRIP, BURY, BURY_SECONDS, price, nameFor, shortName } from './ledger.js';
 import { touchSave } from './save.js';
 
 const FILL = 14, EMPTY = 3, BURN_DPS = 4, COOL = 60, REGROW = 12 * 60000;
-export const YIELD = { bone: 2, glass: 2 };
+export const YIELD = { bone: 2, glass: 2 }, PARTS = 3; // composite you get out of a stripped suit
 export const HEAD = {
-  sickle: { name: 'Sickle', glass: 0, bone: 0, note: 'Even. Forgives a late dodge.' },
-  hook: { name: 'Hook', glass: 90, bone: 8, note: 'Fast, long, light. Pulls them out of the dark.' },
-  maul: { name: 'Maul', glass: 160, bone: 14, note: 'Slow. Breaks anything standing.' },
+  sickle: { name: 'Arc cutter', glass: 0, bone: 0, note: 'Even. Forgives a late dodge' },
+  hook: { name: 'Mag-hook', glass: 90, bone: 8, note: 'Fast and long, but light' },
+  maul: { name: 'Breaching hammer', glass: 160, bone: 14, note: 'Slow. Breaks anything standing' },
 };
 export const LEVELS = {
-  vigor: { name: 'Vigor', note: 'More life' }, wind: { name: 'Wind', note: 'More breath to swing and roll' }, edge: { name: 'Edge', note: 'Every cut goes deeper' },
+  vigor: { name: 'Coolant loop', note: 'You last longer' }, wind: { name: 'Air scrubber', note: 'More breath to swing and roll' }, edge: { name: 'Tool charge', note: 'Every hit goes deeper' },
 };
 const total = () => { const l = G.save.lvl; return l.vigor + l.wind + l.edge; };
 export const levelCost = () => Math.round(24 * Math.pow(1.27, total()));
 export function applyStats() {
   const p = G.player, l = G.save.lvl, was = p.max;
-  p.max = 100 + 15 * l.vigor; p.maxStam = 100 + 8 * l.wind; p.dmgMul = 1 + 0.08 * l.edge;
+  p.max = 100 + 12 * l.vigor; p.maxStam = 100 + 8 * l.wind; // player.js reads the same levels
   if (p.max > was) p.hp += p.max - was; p.hp = Math.min(p.hp, p.max);
 }
 export function levelUp(k) { const c = levelCost(); if (G.save.glass < c) return false; G.save.glass -= c; G.save.lvl[k]++; applyStats(); sfx('level'); touchSave(); return true; }
@@ -53,7 +52,8 @@ on('death', ({ by, habit }) => {
   }
   G.ui.buildType = null; pending = null; touchSave();
 });
-on('respawn', () => { applyStats(); G.player.hp = G.player.max; G.save.flasks = G.save.maxFlasks; G.bodies.length = 0; resetEnemies(); });
+on('respawn', () => { applyStats(); G.player.hp = G.player.max; G.save.flasks = G.save.maxFlasks; G.bodies.length = 0; });
+on('bossdown', ({ kind, glass, x, y }) => { net.bossFell(kind); if (glass) gain('glass', glass, x ?? G.player.x, y ?? G.player.y); G.bodies = G.bodies.filter((b) => !b.boss); });
 
 // ------------------------------------------------------------------ the sun
 function burn(dt) {
@@ -66,10 +66,8 @@ function burn(dt) {
       if (p.hp <= 0) { p.hp = 0; p.onDeath({ sun: true }); }
     }
   }
-  for (const e of G.enemies) if (!e.dead && !e.debt && !e.boss) {
-    e.burn = clamp((e.burn || 0) + (e.shade ? -dt / EMPTY : dt / 9));
-    if (e.burn >= 1) { e.smoke = (e.smoke || 0) + dt; if (e.smoke > 0.35) { e.smoke = 0; paint.burst('burn', e.x, e.y, { z: e.h * 0.6 }); } }
-  }
+  const shift = Math.floor(Date.now() / 7200000); // every suit is still signed to someone; crews rotate every two hours
+  for (const e of G.enemies) if (!e.name && !e.boss) e.name = nameFor(e.kind + Math.round(e.hx ?? e.x) + ',' + Math.round(e.hy ?? e.y) + shift);
 }
 
 // ------------------------------------------------------------------ what your hand would find
@@ -88,9 +86,9 @@ function nearest() {
   return best;
 }
 const LABEL = {
-  body: (t) => t.b.debt ? { tap: `Take back ${Math.round(t.b.glass * STRIP)} glass` } : { tap: `Strip: ${Math.round(t.b.glass * STRIP)} glass, and ${t.b.name.split(' ')[0]} will want it back`, hold: `Bury: ${Math.max(1, Math.round(t.b.glass * BURY))} glass, nothing owed` },
-  well: (t) => ({ tap: `Rest at ${t.w0.name}` }), node: (t) => ({ tap: `Cut ${t.n.kind}` }), locker: () => ({ tap: 'Open your locker' }),
-  note: (t) => ({ tap: `Read what ${t.s.byName.split(' ')[0]} left` }), gift: (t) => ({ tap: `Put 3 bone in ${t.s.byName}'s locker` }), mend: (t) => ({ tap: `Mend ${t.s.mine ? '' : t.s.byName.split(' ')[0] + "'s "}${t.s.type}: 1 bone` }),
+  body: (t) => t.b.debt ? { tap: `Take back ${Math.round(t.b.glass * STRIP)} glass` } : { tap: `Strip it: ${Math.round(t.b.glass * STRIP)} glass, ${PARTS} composite, and ${shortName(t.b.name)} will want it back`, hold: `Sign off: ${Math.max(1, Math.round(t.b.glass * BURY))} glass, nothing owed` },
+  well: (t) => ({ tap: `Rest at ${t.w0.name}` }), node: (t) => ({ tap: `Cut ${t.n.kind === 'bone' ? 'composite' : 'glass'}` }), locker: () => ({ tap: 'Open your locker' }),
+  note: (t) => ({ tap: `Read what ${t.s.byName.split(' ')[0]} left` }), gift: (t) => ({ tap: `Put 3 composite in ${t.s.byName}'s locker` }), mend: (t) => ({ tap: `Mend ${t.s.mine ? '' : t.s.byName.split(' ')[0] + "'s "}${t.s.type}: 1 composite` }),
 };
 let pending = null, cutT = 0;
 const key = (t) => t && t.do + (t.b?.id || t.n?.id || t.s?.id || t.w0?.id);
@@ -117,6 +115,7 @@ function cut(n) {
 }
 function strip(b) {
   const g = Math.round(b.glass * STRIP); b.state = 'stripped'; gain('glass', g, b.x, b.y);
+  if (!b.debt) gain('bone', PARTS, b.x, b.y);
   const debt = b.debt ? null : addDebt(b, g); sfx('strip'); emit('strip', { b, debt });
 }
 function bury(b) {
@@ -128,22 +127,33 @@ function act(t) {
   if (t.do === 'body') return strip(t.b);
   if (t.do === 'well') return restAt(t.w0);
   if (t.do === 'locker') return openPanel('locker');
-  if (t.do === 'note') { G.save.seen['home:' + t.s.home] = 1; return openPanel('note', t.s.home); }
-  if (t.do === 'mend') { if (!base.mendWall(t.s)) emit('say', 'You have no bone'); return; }
-  if (t.do === 'gift') { if (G.save.bone < 3) return emit('say', 'You have no bone to spare'); G.save.bone -= 3; net.act(t.s.plot, 'feed', { bone: 3 }); sfx('build'); emit('say', `${t.s.byName} will see your name on it`); touchSave(); }
+  if (t.do === 'note') { const k = 'home:' + t.s.home, first = !G.save.seen[k]; G.save.seen[k] = 1;
+    if (first) { gain('bone', 4, t.s.x, t.s.y); gain('glass', 6, t.s.x, t.s.y); }
+    return openPanel('note', { id: t.s.home, first });  }
+  if (t.do === 'mend') { if (!base.mendWall(t.s)) emit('say', 'You have no composite'); return; }
+  if (t.do === 'gift') { if (G.save.bone < 3) return emit('say', 'You have no composite to spare'); G.save.bone -= 3; net.act(t.s.plot, 'feed', { bone: 3 }); sfx('build'); emit('say', `${t.s.byName} will see your name on it`); touchSave(); }
 }
 function restAt(w) {
   const p = G.player, s = G.save; s.well = w.id; if (!s.wells.includes(w.id)) s.wells.push(w.id);
-  p.hp = p.max; p.stam = p.maxStam; p.burn = 0; s.flasks = s.maxFlasks; G.bodies.length = 0; resetEnemies();
+  p.hp = p.max; p.stam = p.maxStam; p.burn = 0; s.flasks = s.maxFlasks; G.bodies.length = 0;
   paint.burst('heal', p.x, p.y, { z: 0.6 }); sfx('rest'); emit('rest', { well: w }); touchSave(); openPanel('well', w.id);
 }
 export function openPanel(name, arg) { G.ui.panel = name; G.ui.arg = arg; G.mode = 'panel'; G.ui.prompt = null; emit('panel', name); }
 export function closePanel() { G.ui.panel = null; if (G.mode === 'panel') G.mode = 'play'; emit('panel', null); }
 export { boneIn, LOCKER_CAP };
 
+/** Your cutter works on other people's walls too. It costs them at most a third of a base a day, and it costs you a name on your account. */
+let swung = null;
+function vandal() {
+  const p = G.player; if (p.act !== 'attack') { swung = null; return; } if (p.ph !== 'active' || swung === p.t || swung) return;
+  const s = G.structures.find((q) => q.plot && !q.mine && Math.hypot(q.x - p.x, q.y - p.y) < 2.2 && Math.cos(Math.atan2(q.y - p.y, q.x - p.x) - p.face) > 0.4); if (!s) return;
+  swung = true; const dmg = p.move === 'heavy' ? 16 : 8, whole = s.hp; sfx('hit'); base.damageStructure(s.id, dmg, G.save.name);
+  if (!G.save.debts.some((d) => d.from === s.plot)) { const d = addDebt({ name: `${s.byName} by proxy`, kind: 'gleaner' }, 18); d.from = s.plot; emit('say', { text: `You owe ${s.byName}`, sub: 'Break a wall and a suit comes to collect for its owner', ms: 5000 }); }
+  if (whole <= dmg) gain('bone', 2, s.x, s.y);
+}
 let slow = 0;
 export function updateSurvival(dt) {
-  start(); burn(dt); hands(dt);
+  start(); burn(dt); hands(dt); vandal();
   const p = G.player;
   if (!p.dead) for (const d of G.drops) if (d.mine && dist(d, p) < 1.3) {
     G.save.glass += d.glass; G.save.bone += d.bone; G.save.drop = null; G.drops = G.drops.filter((q) => q !== d); net.setStain(null);

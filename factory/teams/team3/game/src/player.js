@@ -40,7 +40,7 @@ export function restore(o) {
   p.shrine = typeof o.shrine === 'string' ? o.shrine : null;
   p.x = num(o.x, b.x0, b.x1, MAP.spawn.x); p.z = num(o.z, b.z0, b.z1, MAP.spawn.z); p.a = num(o.a, -10, 10, 0);
   p.hp = num(o.hp, 1, p.maxHp, p.maxHp); p.heat = num(o.heat, 0, 100, 100); G.cam.x = p.x; G.cam.z = p.z;
-  if (o.dead) toShrine(p);
+  if (o.dead) { toShrine(p); p.hp = p.maxHp; p.heat = 100; p.flasks = p.maxFlasks; }
 }
 function toShrine(p) { const s = G.shrines.get(p.shrine) || MAP.spawn; p.x = s.x + (s === MAP.spawn ? 0 : 1.6); p.z = s.z + (s === MAP.spawn ? 0 : 1.6); }
 export function respawn() {

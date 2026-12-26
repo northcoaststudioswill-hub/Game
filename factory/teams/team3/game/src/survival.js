@@ -23,9 +23,9 @@ export function updateSurvival(dt) {
   const w = warmth(p);
   p.warm = w > 0;                                         // hud reads this
   p.heat = clamp(p.heat + (w || (grace > 60 ? -DRAIN : 0)) * dt, 0, p.maxHeat);
-  if (p.heat > 30) said = 0; else if (p.heat < 25 && said < 1) { said = 1; toast('Getting cold. A relay or a fed hearth'); }
+  if (p.heat > 30) said = 0; else if (p.heat < 25 && said < 1) { said = 1; toast('Suit heat low. Find a relay or a running reactor'); }
   if (p.heat <= 0) {
-    if (said < 2) { said = 2; toast('Freezing'); }
+    if (said < 2) { said = 2; toast('Suit heat gone'); }
     p.hp -= FROST * dt;
     if (p.hp <= 1) { p.hp = 1; p.invuln = 0; damagePlayer(20, null, 'cold', p.x, p.z); }
   }

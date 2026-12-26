@@ -8,28 +8,30 @@ import * as base from './base.js';
 import { sfx } from './sound.js';
 
 export const KIND = {
-  gleaner: { hp: 62, r: 0.42, h: 1.8, sp: 3.1, poise: 30, glass: 12, sight: 8.5, ring: 2.9 },
-  glint: { hp: 42, r: 0.36, h: 1.9, sp: 2.9, poise: 14, glass: 15, sight: 12, ring: 7.5 },
-  sexton: { hp: 165, r: 0.75, h: 2.5, sp: 1.75, poise: 95, glass: 34, sight: 8, ring: 2.8, mass: 3 },
-  tick: { hp: 20, r: 0.3, h: 0.6, sp: 5, poise: 5, glass: 5, sight: 8, ring: 3.4 },
+  gleaner: { hp: 92, r: 0.42, h: 1.8, sp: 3.3, poise: 46, glass: 12, sight: 8.5, ring: 2.9 },
+  glint: { hp: 54, r: 0.36, h: 1.9, sp: 3.2, poise: 20, glass: 15, sight: 12, ring: 7.5 },
+  sexton: { hp: 230, r: 0.75, h: 2.5, sp: 2.0, poise: 130, glass: 34, sight: 8, ring: 2.8, mass: 3 },
+  tick: { hp: 28, r: 0.3, h: 0.6, sp: 5.4, poise: 14, glass: 5, sight: 8, ring: 3.4 },
 };
 // tell never changes, whoever swings it. from/to: distance at which it is chosen. lunge in metres.
 export const MOVES = {
-  reap: { tell: 0.62, act: 0.16, rec: 0.75, reach: 2.0, arc: 2.5, dmg: 18, poise: 22, lunge: 0.9, from: 0, to: 2.5, next: 'reap2', chance: 0.4 },
-  reap2: { tell: 0.42, act: 0.16, rec: 0.95, reach: 2.0, arc: 2.5, dmg: 16, poise: 22, lunge: 0.8 },
-  snag: { tell: 0.78, act: 0.24, rec: 1.05, reach: 1.7, arc: 1.1, dmg: 24, poise: 30, lunge: 3.6, from: 2.6, to: 5, heavy: true },
+  reap: { tell: 0.62, act: 0.16, rec: 0.75, reach: 2.0, arc: 2.5, dmg: 22, poise: 22, lunge: 1.3, from: 0, to: 2.5, next: 'reap2', chance: 0.55 },
+  reap2: { tell: 0.42, act: 0.16, rec: 0.95, reach: 2.0, arc: 2.5, dmg: 20, poise: 22, lunge: 1.1 },
+  snag: { tell: 0.78, act: 0.24, rec: 1.05, reach: 1.7, arc: 1.1, dmg: 27, poise: 30, lunge: 3.6, from: 2.6, to: 5, heavy: true },
   throw: { tell: 0.85, act: 0.12, rec: 0.7, from: 3.2, to: 12, shot: { n: 1, sp: 9.5, dmg: 15, patch: true } },
-  shove: { tell: 0.5, act: 0.14, rec: 0.9, reach: 1.5, arc: 1.8, dmg: 9, poise: 30, push: 11, from: 0, to: 2, lunge: 0.4 },
-  shovel: { tell: 0.85, act: 0.2, rec: 1.0, reach: 3.1, arc: 2.9, dmg: 26, poise: 40, lunge: 0.6, from: 0, to: 3.6, heavy: true },
+  shove: { tell: 0.5, act: 0.14, rec: 0.9, reach: 1.5, arc: 1.8, dmg: 12, poise: 30, push: 13, from: 0, to: 2, lunge: 0.4 },
+  shovel: { tell: 0.85, act: 0.2, rec: 1.0, reach: 3.1, arc: 2.9, dmg: 30, poise: 40, lunge: 0.6, from: 0, to: 3.6, heavy: true },
   slab: { tell: 1.1, act: 0.16, rec: 1.5, reach: 2.7, arc: 7, dmg: 36, poise: 60, lunge: 2.2, from: 1.5, to: 4.8, heavy: true, thump: true },
-  leap: { tell: 0.45, act: 0.3, rec: 0.85, reach: 0.75, arc: 7, dmg: 9, poise: 8, lunge: 3.8, from: 0, to: 4.2 },
+  leap: { tell: 0.45, act: 0.3, rec: 0.85, reach: 0.75, arc: 7, dmg: 12, poise: 10, lunge: 3.8, from: 0, to: 4.2 },
 };
+// Light folk will not stand and be hit: two quick cuts and they hop out, then come back angry.
+function hop(e, side = 0) { pose(e, 'hop'); e.hopA = angTo(G.player, e) + side; e.poise += 14; e.hits = 0; sfx('roll'); paint.burst('dust', e.x, e.y, { ang: e.hopA + Math.PI }); }
 const SET = { gleaner: ['reap', 'snag'], glint: ['throw', 'shove'], sexton: ['shovel', 'slab'], tick: ['leap'] };
 export const pose = (e, act) => { e.act = act; e.t = 0; e.ph = null; e.p = 0; };
 
 export function makeActor(kind, x, y, k, o = {}) {
   const hp = k.hp * (o.mul || 1);
-  return { id: uid('e'), kind, x, y, hx: x, hy: y, vx: 0, vy: 0, kx: 0, ky: 0, face: Math.random() * 6.28, r: k.r, h: k.h, mass: k.mass || 1, hp, max: hp, poise: k.poise, act: 'idle', ph: null, p: 0, t: 0, flash: 0, burn: 0, shade: true, glass: k.glass, seed: Math.random() * 1e6 | 0, cd: 0.5 + Math.random(), side: Math.random() < 0.5 ? 1 : -1, run: 0, last: null, ...o };
+  return { id: uid('e'), kind, x, y, hx: x, hy: y, vx: 0, vy: 0, kx: 0, ky: 0, face: Math.random() * 6.28, r: k.r, h: k.h, mass: k.mass || 1, hp, max: hp, poise: k.poise, act: 'idle', ph: null, p: 0, t: 0, flash: 0, burn: 0, shade: true, glass: k.glass, seed: Math.random() * 1e6 | 0, cd: 0.2 + Math.random() * 0.4, side: Math.random() < 0.5 ? 1 : -1, run: 0, last: null, ...o };
 }
 export function spawn(kind, x, y, o = {}) {
   const k = KIND[kind] || KIND.gleaner, e = makeActor(KIND[kind] ? kind : 'gleaner', x, y, k, o);
@@ -38,13 +40,16 @@ export function spawn(kind, x, y, o = {}) {
     G.bodies.push({ id: e.id, kind: e.kind, x: e.x, y: e.y, face: e.face, seed: e.seed, name: e.name || '', glass: e.glass, t: 0, state: 'fresh', debt: e.debt }); if (G.bodies.length > 24) G.bodies.shift();
     paint.burst('die', e.x, e.y, { z: 0.8 }); sfx('kill'); emit('kill', { e, by: e.killer });
   };
-  e.onStagger = () => { pose(e, 'stagger'); e.poise = k.poise; e.stagLen = e.kind === 'sexton' ? 1.7 : 0.95; sfx('stagger'); };
+  e.onStagger = () => { pose(e, 'stagger'); e.poise = k.poise; e.stagLen = e.kind === 'sexton' ? 1.7 : 0.95; e.hits = 0; e.steady = 1.6; sfx('stagger'); };
   G.enemies.push(e); return e;
 }
+on('hit', ({ a, b }) => {
+  if (a !== G.player || b.boss || b.dead || (b.kind !== 'gleaner' && b.kind !== 'glint') || b.act === 'stagger' || b.act === 'attack') return; b.hits = (G.t - (b.hitAt || 0) < 1.2 ? b.hits || 0 : 0) + 1; b.hitAt = G.t; if (b.hits >= 2 && b.burn < 1) hop(b, (Math.random() - 0.5) * 1.2);
+});
 export function resetEnemies() {
   for (const e of G.enemies) removeCaster('slab' + e.id);
   G.enemies = G.enemies.filter(e => e.debt && !e.dead); G.shots.length = 0;
-  for (const s of MAP.spawns) for (let i = 0, n = s.n || (s.kind === 'tick' ? 3 : 1); i < n; i++) spawn(s.kind, s.x + (i ? Math.cos(i * 2.1) * 1.2 : 0), s.y + (i ? Math.sin(i * 2.1) * 1.2 : 0));
+  for (const s of MAP.spawns) for (let i = 0, n = s.n || (s.kind === 'tick' ? 3 : 1); i < n; i++) spawn(s.kind, s.x + (i ? Math.cos(i * 2.1) * 1.2 : 0), s.y + (i ? Math.sin(i * 2.1) * 1.2 : 0), s.mul ? { mul: s.mul } : {});
 }
 on('rest', () => { resetEnemies(); const p = G.player; p.hp = p.max; p.stam = p.maxStam; p.burn = 0; }); on('respawn', resetEnemies);
 
@@ -64,7 +69,9 @@ export function runMove(e, tgt, dt) { // returns 'done' on the frame it ends
   else { e.rolledNext = false; pose(e, 'idle'); return 'done'; }
   e.vx += Math.cos(e.face) * v; e.vy += Math.sin(e.face) * v;
 }
-export function moveActor(e, dt) { const k = Math.exp(-8 * dt); e.kx *= k; e.ky *= k; [e.x, e.y] = blocked(e.x + (e.vx + e.kx) * dt, e.y + (e.vy + e.ky) * dt, e.r); }
+export function moveActor(e, dt) { const k = Math.exp(-8 * dt); e.kx *= k; e.ky *= k; const ox = e.x, oy = e.y; [e.x, e.y] = blocked(e.x + (e.vx + e.kx) * dt, e.y + (e.vy + e.ky) * dt, e.r);
+  const want = Math.hypot(e.vx, e.vy) * dt, got = ((e.x - ox) * e.vx + (e.y - oy) * e.vy) / (Math.hypot(e.vx, e.vy) || 1); // walked into something: feel along it
+  e.detour = Math.max(0, (e.detour || 0) - dt); if (e.act === 'run' && want > 0 && got < want * 0.45) { e.stuck = (e.stuck || 0) + dt; if (e.stuck > 0.25) { e.stuck = 0; if (e.detour > 0) e.way *= -1; else e.way = Math.random() < 0.5 ? 1 : -1; e.detour = 1.1; } } else if (!e.detour) e.stuck = 0; }
 
 function goal(e) { // collectors want your walls; everyone else wants you
   const p = G.player, dp = p.dead ? 99 : dist(e, p); if (!e.debt) return dp < 90 ? p : null;
@@ -82,14 +89,14 @@ function think(e, k, dt) {
   } else {
     look = angTo(e, tgt); const hot = !e.debt && e.kind !== 'sexton' && e.burn > (e.kind === 'tick' ? 0.12 : 0.6);
     if (hot && !(d < 2.2 && e.burn < 1)) { if (!(e.cool > 0)) { const s = nextShade(e.x, e.y, 9); e.cool = 0.4; e.coolAt = s && [s.x, s.y]; } e.cool -= dt; if (e.coolAt) { [gx, gy] = e.coolAt; look = null; sp *= 1.15; } }
-    const busy = G.enemies.filter(o => o !== e && !o.dead && o.act === 'attack' && !o.debt && dist(o, p) < 8).length, tok = tgt.struct || busy < (e.kind === 'tick' ? 2 : 1);
+    const busy = G.enemies.filter(o => o !== e && !o.dead && o.act === 'attack' && o.ph === 'tell' && o.p < 0.75 && !o.debt && dist(o, p) < 8).length, tok = tgt.struct || busy < (e.kind === 'tick' ? 2 : 1);
     if (gx === null || d < 2) {
       const opts = (SET[e.kind]).filter(n => d - e.r <= MOVES[n].to && d - e.r >= MOVES[n].from && !(e.last === n && e.run >= 2 && SET[e.kind].length > 1 && n !== 'throw'));
       if (e.cd <= 0 && tok && opts.length && Math.abs(angDiff(e.face, look ?? angTo(e, tgt))) < 0.7) { const n = opts[Math.random() * opts.length | 0]; e.run = e.last === n ? e.run + 1 : 1; e.last = n; startMove(e, n, MOVES[n]); return; }
       if (gx === null) { const want = e.cd <= 0.25 && tok ? 1.2 + e.r + (tgt.struct ? 0.4 : 0) : k.ring; if (d > want + 0.4 || (e.kind !== 'glint' && tok && e.cd <= 0.25 && d > want)) { gx = tgt.x; gy = tgt.y; } else if (d < want - 0.8) { gx = e.x * 2 - tgt.x; gy = e.y * 2 - tgt.y; sp *= 0.75; } else { const a = look + Math.PI / 2 * e.side; gx = e.x + Math.cos(a); gy = e.y + Math.sin(a); sp *= 0.42; if (Math.random() < dt * 0.35) e.side *= -1; } }
     }
   }
-  if (gx !== null && Math.hypot(gx - e.x, gy - e.y) > 0.25) { const a = Math.atan2(gy - e.y, gx - e.x); e.vx = Math.cos(a) * sp; e.vy = Math.sin(a) * sp; e.face = turn(e.face, look ?? a, 7 * dt); if (e.act !== 'run') pose(e, 'run'); }
+  if (gx !== null && Math.hypot(gx - e.x, gy - e.y) > 0.25) { const a = Math.atan2(gy - e.y, gx - e.x) + (e.detour > 0 ? e.way * 1.45 : 0); e.vx = Math.cos(a) * sp; e.vy = Math.sin(a) * sp; e.face = turn(e.face, look ?? a, 7 * dt); if (e.act !== 'run') pose(e, 'run'); }
   else { if (look !== null) e.face = turn(e.face, look, 7 * dt); if (e.act !== 'idle') pose(e, 'idle'); }
 }
 export function updateEnemies(dt) {
@@ -98,7 +105,9 @@ export function updateEnemies(dt) {
     e.t += dt; e.flash = Math.max(0, e.flash - dt * 7); if (e.dead || e.boss) continue; const k = KIND[e.kind], far = dist(e, p) > 34 && !e.debt; if (far) { e.vx = e.vy = 0; continue; }
     e.vx = e.vy = 0; e.shade = e.kind === 'sexton' || isShaded(e.x, e.y); e.poise = Math.min(k.poise, e.poise + dt * k.poise * 0.12);
     e.burn = e.debt ? 0 : clamp(e.burn + (e.shade ? -dt / 3 : dt / 10)); if (e.burn >= 1) { e.hp = Math.max(e.max * 0.15, e.hp - 4 * dt); if (Math.random() < dt * 7) paint.burst('smoke', e.x, e.y, { z: e.h * 0.8 }); }
-    if (e.act === 'stagger') { if (e.t > e.stagLen) { pose(e, 'idle'); e.cd = 0.3; } } else if (e.act === 'attack') { const tgt = goal(e) || p; if (runMove(e, tgt, dt) === 'done') e.cd = 0.5 + Math.random() * 0.9; } else think(e, k, dt);
+    e.steady = Math.max(0, (e.steady || 0) - dt);
+    if (e.act === 'stagger') { if (e.t > e.stagLen) { pose(e, 'idle'); e.cd = 0; if (e.kind === 'gleaner' && Math.random() < 0.6) hop(e); } }
+    else if (e.act === 'hop') { const q = e.t / 0.34; e.vx = Math.cos(e.hopA) * 9 * (1 - q * 0.8); e.vy = Math.sin(e.hopA) * 9 * (1 - q * 0.8); if (q >= 1) { pose(e, 'idle'); e.cd = 0; } } else if (e.act === 'attack') { const tgt = goal(e) || p; if (runMove(e, tgt, dt) === 'done') e.cd = 0.3 + Math.random() * 0.7; } else think(e, k, dt);
     for (const o of G.enemies) if (o !== e && !o.dead) push(e, o, 0.5); if (!p.dead && p.act !== 'roll') push(e, p, 1); moveActor(e, dt);
     if (e.kind === 'sexton') setCaster('slab' + e.id, { x: e.x - Math.cos(e.face) * 0.55, y: e.y - Math.sin(e.face) * 0.55, w: 0.4, d: 2, rot: e.face, z0: 0.4, h: 3.2, moving: true });
   }

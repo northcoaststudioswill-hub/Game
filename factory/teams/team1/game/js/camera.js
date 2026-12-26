@@ -11,19 +11,19 @@ export function update(dt) {
   const look = Math.abs(input.lookX) + Math.abs(input.lookY) > .5; idle = look ? 0 : idle + dt;
   if (t) {
     cam.yaw += angDiff(cam.yaw, yawTo(p, t)) * (1 - Math.exp(-7 * dt));
-    cam.pitch = damp(cam.pitch, t.big ? .12 : .36, 4, dt);
+    cam.pitch = damp(cam.pitch, t.big ? (t.act?.name === 'topple' ? .42 : .16) : tall ? .56 : .4, 4, dt);
   } else {
     cam.yaw -= input.lookX * .0032; cam.pitch = clamp(cam.pitch + input.lookY * .0026, -.25, 1.1);
     if (cam.recentre) { const q = angDiff(cam.yaw, p.yaw); cam.yaw += q * (1 - Math.exp(-12 * dt)); if (Math.abs(q) < .03) cam.recentre = false; }
     else if (idle > (G.touch ? .5 : 2.2) && p.pose === 'run') { const q = angDiff(cam.yaw, p.yaw); if (Math.abs(q) < 2.4) cam.yaw += q * (1 - Math.exp(-(G.touch ? 1.6 : .6) * dt)); }
   }
-  let want = cam.dist * (tall ? 1.15 : 1); if (t) want += t.big ? 5 : clamp(dist(p, t) * .12, 0, 1.4);
+  let want = cam.dist * (tall ? 1.15 : 1); if (t) want += t.big ? 5 : clamp(dist(p, t) * .12, 0, 1.4); else if (G.boss?.big) want += 3.5;
   d = damp(d, want, 5, dt);
   // the point we look at sits over the player's shoulder and leans towards the target
   const k = t ? (t.big ? .35 : .28) : 0, h = 1.55 + (t?.big ? 1.6 : 0);
   const ax = p.x + (t ? (t.x - p.x) * k : 0), az = p.z + (t ? (t.z - p.z) * k : 0), ay = p.y + h;
   if (fresh) { lx = ax; ly = ay; lz = az; } const f = 1 - Math.exp(-(t ? 9 : 16) * dt); lx += (ax - lx) * f; ly += (ay - ly) * f; lz += (az - lz) * f;
-  sideNow = damp(sideNow, (tall ? .1 : .45) + (t && !tall ? .5 : 0), 4, dt); const side = sideNow, fl = Math.cos(cam.pitch) * d, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw);
+  sideNow = damp(sideNow, (tall ? .1 : .45) + (t ? (tall ? .45 : .5) : 0), 4, dt); const side = sideNow, fl = Math.cos(cam.pitch) * d, s = Math.sin(cam.yaw), q = Math.cos(cam.yaw);
   const px = fresh ? p.x : lx + (p.x - lx) * .8, pz = fresh ? p.z : lz + (p.z - lz) * .8;
   let x = px - s * fl - q * side, z = pz - q * fl + s * side, y = p.y + 1.5 + Math.sin(cam.pitch) * d;
   y = Math.max(y, heightAt(x, z) + .5); fresh = false;

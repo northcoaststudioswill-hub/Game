@@ -10,7 +10,7 @@ import { sfx, bossMusic } from './sound.js';
 const DAY = 20 * 3600e3; // a fallen boss gets up after 20 hours
 export const BOSS = {
   parasol: { name: 'The Parasol', hp: 720, r: 0.75, h: 3.1, sp: 2.5, poise: 130, glass: 220, mass: 5 },
-  lamplighter: { name: 'The Lamplighter', hp: 880, r: 0.7, h: 2.9, sp: 2.4, poise: 140, glass: 300, mass: 5 },
+  lamplighter: { name: 'The Heliostat', hp: 880, r: 0.7, h: 2.9, sp: 2.4, poise: 140, glass: 300, mass: 5 },
 };
 const M = {
   sweep: { tell: 0.75, act: 0.2, rec: 0.95, reach: 3.5, arc: 3.0, dmg: 24, poise: 30, lunge: 1.4, from: 0, to: 4.2 },
@@ -43,7 +43,7 @@ export function summon(kind) {
   boss.onStagger = () => { boss.poise = k.poise; trip(boss, 1.8, 1.4); }; boss.onDeath = () => fall(kind);
   G.enemies.push(boss); G.ui.boss = boss; bossMusic(1); sfx('boss'); emit('boss', { kind, name: k.name }); return boss;
 }
-function clear() { if (!boss) return; removeCaster('parasol'); removeGlare('lamp'); G.enemies = G.enemies.filter(e => e !== boss); boss = null; G.ui.boss = null; bossMusic(0); }
+function clear() { G.holo = null; if (!boss) return; removeCaster('parasol'); removeGlare('lamp'); G.enemies = G.enemies.filter(e => e !== boss); boss = null; G.ui.boss = null; bossMusic(0); }
 function fall(kind) {
   const b = boss; if (!b || b.dead) return; b.dead = true; slowmo(1.6); shake(14); sfx('bossdown'); for (let i = 0; i < 6; i++) paint.burst('die', b.x + Math.cos(i) * 0.8, b.y + Math.sin(i) * 0.8, { z: i * 0.4, big: true });
   G.bodies.push({ id: b.id, kind, x: b.x, y: b.y, face: b.face, seed: 7, name: b.name, glass: BOSS[kind].glass, t: 0, state: 'fresh', boss: true }); clear(); emit('bossdown', { kind, glass: BOSS[kind].glass, x: b.x, y: b.y });
@@ -58,6 +58,12 @@ on('hit', ({ a, b }) => { if (!boss) return; if (b === boss && boss.study) boss.
 function rehearse(b) {
   let h = b.phase === 1 ? G.save.lastDeath?.habit : Object.entries(b.tally).sort((x, y) => y[1] - x[1])[0]; if (Array.isArray(h)) h = h[1] > 1 ? h[0] : null; if (!MIME[h]) return false;
   pose(b, 'mime'); b.mime = h; b.study = { h, rolled: null, swung: false, hit: false, drank: false }; emit('say', { text: b.phase === 1 ? MIME[h][0] : `It has been watching you roll ${h}.`, sub: MIME[h][1], ms: 2600 }); sfx('mime'); return true;
+}
+// It projects you: a hologram making your old mistake, on the side you made it.
+function project(b) {
+  const p = G.player, h = b.mime, k = (b.t % 1.0) / 1.0, a = angTo(b, p), side = h === 'left' ? -1 : 1, q = clamp((k - 0.15) / 0.5), roll = h === 'left' || h === 'right', c = Math.cos(a), s = Math.sin(a), f = 3.2, o = roll ? side * (q * 2.6 - 0.4) : 0;
+  const act = roll ? (q > 0 && q < 1 ? 'roll' : 'idle') : h === 'greedy' ? 'attack' : h === 'heal' ? 'flask' : 'idle';
+  G.holo = { ...p, id: 'holo', ghost: true, scale: 1.35, x: b.x + c * f - s * o, y: b.y + s * f + c * o, face: roll && act === 'roll' ? a + side * Math.PI / 2 : a + Math.PI, act, move: 'light', combo: k > 0.5 ? 1 : 0, ph: act === 'attack' ? (k % 0.5 < 0.2 ? 'tell' : k % 0.5 < 0.32 ? 'active' : 'recover') : null, p: act === 'attack' ? (k % 0.5 < 0.2 ? k % 0.5 / 0.2 : k % 0.5 < 0.32 ? (k % 0.5 - 0.2) / 0.12 : (k % 0.5 - 0.32) / 0.18) : 0, t: act === 'roll' ? q * 0.52 : act === 'flask' ? k * 0.9 : b.t, flash: 0, burn: 0, hp: 100, shade: true, dead: false };
 }
 function opener(b) { // the answer to your habit: one swing, thrown to the side you used to go
   const h = b.study.h, side = h === 'left' ? -1 : 1; b.studied = true;
@@ -89,7 +95,7 @@ function beam(b, dt) { // the second sun: a slow finger of light from the mirror
   if (!p.dead && b.beam.hot && inConvex(poly, p.x, p.y)) { b.tick = (b.tick || 0) - dt; if (b.tick <= 0) { b.tick = 0.3; hurt(p, 9, { from: b, poise: 3, push: 1 }); p.burn = clamp(p.burn + 0.12); } }
 }
 export function updateBosses(dt) {
-  const p = G.player;
+  const p = G.player; if (G.holo && boss?.act !== 'mime') G.holo = null;
   if (!boss) { if (!p.dead && G.mode === 'play') for (const kind in BOSS) { const a = MAP.arenas[kind]; if (a && !isDown(kind) && Math.hypot(p.x - a.x, p.y - a.y) < a.r * 0.8) { summon(kind); break; } } return; }
   const b = boss, k = BOSS[b.kind], a = MAP.arenas[b.kind], d = dist(b, p); b.vx = b.vy = 0; b.sinceHit = (b.sinceHit ?? 9) + dt; b.cd -= dt; b.shade = isShaded(b.x, b.y); b.poise = Math.min(b.phase === 2 ? k.poise : k.poise, b.poise + dt * 9);
   if (Math.hypot(p.x - a.x, p.y - a.y) > a.r + 7) { away += dt; if (away > 2.5) { clear(); return; } } else away = 0;
@@ -97,7 +103,7 @@ export function updateBosses(dt) {
   if (b.intro > 0) { b.intro -= dt; b.face = turn(b.face, angTo(b, p), 3 * dt); if (b.intro <= 0 && b.kind === 'parasol') b.needMime = true; }
   else if (p.dead) { if (b.act !== 'idle') pose(b, 'idle'); }
   else if (b.act === 'stagger') { if (b.t > b.stagLen) { pose(b, 'idle'); b.cd = 0.4; b.vuln = 1; b.tripped = false; } }
-  else if (b.act === 'mime') { b.face = turn(b.face, angTo(b, p), 3 * dt); if (b.t > 1.3) { if (d > 5.5) { b.vx = Math.cos(b.face) * 4.5; b.vy = Math.sin(b.face) * 4.5; if (b.t > 3) opener(b); } else opener(b); } }
+  else if (b.act === 'mime') { b.face = turn(b.face, angTo(b, p), 3 * dt); project(b); if (b.t > 1.9) { G.holo = null; if (d > 5.5) { b.vx = Math.cos(b.face) * 4.5; b.vy = Math.sin(b.face) * 4.5; if (b.t > 3.4) opener(b); } else opener(b); } }
   else if (b.act === 'attack') { const st = b.studied, bl = b.move === 'bloom'; if (bl) b.open = b.ph !== 'tell'; const r = runMove(b, p, dt); if (st && b.ph === 'recover' && b.studied) judge(b); if (r === 'done') { if (b.phase === 2) b.open = b.kind === 'parasol' ? false : b.open; b.cd = (b.phase === 2 ? 0.35 : 0.65) + Math.random() * 0.5; b.chain = b.phase === 2 && b.move !== 'bloom' && Math.random() < 0.3; if (b.chain) b.cd = 0.1; } }
   else {
     b.face = turn(b.face, angTo(b, p), 4 * dt); if (b.needMime && b.cd <= 0) { b.needMime = false; if (rehearse(b)) return; }

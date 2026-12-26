@@ -25,7 +25,7 @@ export const rigOf = a => seen.get(a)?.rig || null;
 export function update(dt) {
   for (const m of seen.values()) m.live = false;
   for (const list of [[G.player], G.enemies, G.walkers]) for (const a of list) {
-    if (!a) continue; let m = seen.get(a); if (!m) seen.set(a, m = make(a)); m.live = true;
+    if (!a || a.hidden) continue; let m = seen.get(a); if (!m) seen.set(a, m = make(a)); m.live = true;
     const r = m.rig, d = Math.max(dt, .001), jump = Math.hypot(a.x - m.x, a.z - m.z) > 3, vx = jump ? 0 : (a.x - m.x) / d, vz = jump ? 0 : (a.z - m.z) / d; m.x = a.x; m.z = a.z;
     r.group.position.set(a.x, a.y || 0, a.z); r.group.rotation.y = a.yaw || 0; r.apply(a, dt, vx, vz);
     r.mat.userData.u.uFlash.value = clamp(a.flash || 0, 0, 1); if (a.fade !== undefined) r.dissolve(a.fade);

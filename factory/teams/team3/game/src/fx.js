@@ -1,7 +1,7 @@
 // fx.js (tull) - sparks, dust, blade arcs, ground tells, the stamina ring, and everything that makes an echo an echo.
 // Colour law: cyan = echoes only, orange-red = danger only, warm white = you and your tools.
 import * as THREE from 'three';
-import { on } from './state.js';
+import { on, G } from './state.js';
 
 const DANGER = new THREE.Color('#ff4d1c'), CYAN = new THREE.Color('#46d8f5'), WARM = new THREE.Color('#ffeccb'), WHITE = new THREE.Color('#ffffff');
 const flatV = `varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -88,6 +88,13 @@ export function createFx(scene) {
       #include <colorspace_fragment>
     }`)); stam.position.y = .055; stam.scale.setScalar(.82); stam.renderOrder = 3; scene.add(stam); let lagK = 1, vis = 0;
 
+  // ---- your boot prints: 160 of them, oldest overwritten. The moon keeps everything.
+  const PN = 160, prints = new THREE.InstancedMesh(new THREE.PlaneGeometry(.17, .36).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec2 vU; void main(){ vec2 p=vU*2.-1.; float w=.72+.22*p.y; float b=smoothstep(1.,.82,length(vec2(p.x/w,p.y))); float tr=step(.42,fract(vU.y*7.)); gl_FragColor=vec4(vec3(.035,.035,.045),b*(.24+.38*tr)); }' }), PN), PM = new THREE.Matrix4(), PQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), PV = new THREE.Vector3(); let pi = 0, foot = 1, lx = null, lz = 0;
+  for (let i = 0; i < PN; i++) prints.setMatrixAt(i, PM.makeScale(0, 0, 0)); prints.frustumCulled = false; prints.renderOrder = 1; scene.add(prints);
+  function step() { const p = G.player; if (!p) return; if (lx === null || Math.hypot(p.x - lx, p.z - lz) > 6) { lx = p.x; lz = p.z; return; } const d = Math.hypot(p.x - lx, p.z - lz); if (d < .62) return; const a = Math.atan2(p.x - lx, p.z - lz); lx = p.x; lz = p.z; foot = -foot;
+    prints.setMatrixAt(pi, PM.compose(PV.set(p.x + Math.cos(a) * .15 * foot, .035, p.z - Math.sin(a) * .15 * foot), PQ.setFromAxisAngle(UP, a), ONE)); prints.instanceMatrix.needsUpdate = true; pi = (pi + 1) % PN; if (p.speed > 4) puff(p.x, .04, p.z, 1, .1, .5, DUST, .14); }
+
   // ---- the echo's mark: a nine-notch clock at its feet, the path it walked, and a thread of light you can see from far off
   const dialFrag = `uniform float uK,uO,uT; uniform vec3 uC; varying vec2 vP; void main(){ float r=length(vP), a=atan(vP.x,-vP.y)/6.2832+.5; float seg=step(.05,fract(a*9.))*step(fract(a*9.),.95); float ringA=smoothstep(.05,.02,abs(r-.88))*seg; float done=step(a,uK); float hand=smoothstep(.02,.0,abs(a-uK)*r)*step(r,.95)*step(.3,r);
       float al=ringA*(.28+.72*done)+hand*.9+smoothstep(.0,1.,r)*step(r,.84)*.12*done; gl_FragColor=vec4(mix(uC,vec3(1.),hand),al*uO);
@@ -136,7 +143,7 @@ export function createFx(scene) {
     },
     staminaRing(x, z, k, spent) { stam.position.x = x; stam.position.z = z; const u = stam.material.uniforms; k = Math.max(0, Math.min(1, k)); u.uK.value = k; if (k >= lagK) lagK = k; u.uL.value = lagK; u.uH.value += ((k < .16 || spent ? 1 : 0) - u.uH.value) * .3; vis = k < .995 ? 1.3 : vis; },
     update(dt) {
-      sparks.step(dt); dusts.step(dt); lagK = Math.max(stam.material.uniforms.uK.value, lagK - dt * .55); vis = Math.max(0, vis - dt); stam.material.uniforms.uV.value += (Math.max(.3, Math.min(1, vis)) - stam.material.uniforms.uV.value) * Math.min(1, dt * 9);
+      step(); sparks.step(dt); dusts.step(dt); lagK = Math.max(stam.material.uniforms.uK.value, lagK - dt * .55); vis = Math.max(0, vis - dt); stam.material.uniforms.uV.value += (Math.max(.3, Math.min(1, vis)) - stam.material.uniforms.uV.value) * Math.min(1, dt * 9);
       const kill = (L, i) => { const o = L[i]; (o.g || o.m).removeFromParent(); o.m.material.dispose(); L.splice(i, 1); };
       for (let i = tells.length - 1; i >= 0; i--) { const o = tells[i]; o.t += dt; o.u.uK.value = Math.min(1, o.t / o.life); o.u.uT.value += dt; if (o.done || o.t > o.life + 3) { o.out += dt * 7; o.u.uO.value = 1 - o.out; if (o.out >= 1) kill(tells, i); } }
       for (let i = rings.length - 1; i >= 0; i--) { const o = rings[i]; o.t += dt; const k = Math.min(1, o.t / o.life); o.m.material.uniforms.uK.value = k; const s = Math.max(.01, o.r * (1 - (1 - k) ** 3)); o.m.scale.set(s, 1, s); if (k >= 1) kill(rings, i); }
@@ -146,5 +153,9 @@ export function createFx(scene) {
       for (const o of marks) o.b.material.uniforms.uT.value += dt;
     },
   };
+  // keepers: one hidden copy of every material, so programs are compiled behind the title and never thrown away
+  const keep = new THREE.Group(); keep.position.y = -14; scene.add(keep); const KG = new THREE.PlaneGeometry(.1, .1);
+  for (const m of [ringMat('#fff'), starMat(), arcMat(), decal({ uS: { value: new THREE.Vector4(1, 1, 0, 0) }, uType: { value: 1 }, uK: { value: 0 }, uO: { value: 0 }, uT: { value: 0 }, uR: { value: 1 }, uC: { value: DANGER } }, TELL), beamMat(CYAN, 0)]) { const k = new THREE.Mesh(KG, m); k.frustumCulled = false; keep.add(k); }
+  const ks = api.shot('foe'), km = api.echoMark({ x: 0, z: 0, path: [[0, 0], [1, 0], [2, 1]] }); ks.set(0, -14, 0); km.set(0, 0, 0, 0); const KEEP = scene.children.slice(-6); setTimeout(() => { keep.visible = false; for (const o of KEEP) if (o !== keep) o.visible = false; }, 2500);
   return api;
 }

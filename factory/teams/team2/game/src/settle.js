@@ -139,7 +139,7 @@ function applyEvent(b, ev, log) {
     const was = b.stock; b.stock = Math.min(toU(LOCKER_CAP), b.stock + toU(clamp(Math.floor(fin(ev.bone)), 0, 10)));
     if (b.stock > was) log.push({ t, k: 'fed', by, bone: Math.round(fromU(b.stock - was)) });
   } else if (ev.kind === 'mend' && s) { s.u = Math.min(fullU(s), s.u + toU(35)); log.push({ t, k: 'mended', by, kind: s.kind }); }
-  else if (ev.kind === 'hit' && s) wound(b, s, toU(clamp(fin(ev.dmg), 0, 30)), b.t, 'stranger', by, log, true);
+  else if (ev.kind === 'hit' && s) wound(b, s, toU(clamp(fin(ev.dmg), 0, 60)), b.t, 'stranger', by, log, true);
   else if (ev.kind === 'pay') { const d = b.debts.find((o) => o.id === ev.debt); if (d) { b.debts = b.debts.filter((o) => o !== d); log.push({ t, k: 'paid', by, name: d.name }); } }
   else if (ev.kind === 'rest') log.push({ t, k: 'rested', by });
 }
@@ -198,7 +198,7 @@ function overlap(a, b) {
   return true;
 }
 const props = (b, x, y, k) => (b?.structs || []).filter((s) => s.kind === 'screen' && Math.hypot(s.x - x, s.y - y) < k.w / 2 + 1.1).map((s) => s.id);
-export const shortOf = (purse, cost) => Object.entries(cost).filter(([c, n]) => (purse[c] || 0) < n).map(([c, n]) => `${n - (purse[c] || 0)} more ${c}`).join(' and ');
+export const shortOf = (purse, cost) => Object.entries(cost).filter(([c, n]) => (purse[c] || 0) < n).map(([c, n]) => `${n - (purse[c] || 0)} more ${c === 'bone' ? 'composite' : c}`).join(' and ');
 
 /** Why a thing cannot stand here, or null when it can. */
 export function whyNot(base, kind, x, y, rot, purse, { statics = [], plots = [], keepClear = [] } = {}) {

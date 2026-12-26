@@ -14,7 +14,7 @@ export const HEADS = {
   hook: { light: [0.10, 0.10, 0.16, 13, 2.5, 1.5, 11], heavy: [0.32, 0.14, 0.34, 33, 3.3, 1.1, 26] },
   maul: { light: [0.27, 0.13, 0.32, 29, 2.0, 2.2, 32], heavy: [0.60, 0.15, 0.52, 72, 2.5, 2.7, 70] },
 };
-const COST = { light: 13, heavy: 27, dodge: 22 };
+const COST = { light: 15, heavy: 28, dodge: 20 };
 const set = (p, act) => { p.act = act; p.t = 0; p.ph = null; p.p = 0; };
 
 export function stats() {

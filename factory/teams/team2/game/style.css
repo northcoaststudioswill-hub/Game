@@ -1,1 +1,57 @@
-/* Fitzgerald: HUD and panels */
+/* Fitzgerald: HUD and terminal. Dark composite, foil lettering, coolant blue, vermilion for what is yours or owed. */
+:root { --case: #1b1336; --case2: #2a2050; --foil: #f1ead8; --cold: #7fe3ee; --verm: #e2452f; --hot: #ffb52e;
+  --big: "Saira Stencil One", "Arial Black", Impact, sans-serif; --body: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --hazard: repeating-linear-gradient(-55deg, var(--hot) 0 9px, var(--case) 9px 18px) }
+#hud { font-family: var(--body); color: var(--foil); opacity: 0; transition: opacity .4s; z-index: 5 } #hud.on { opacity: 1 }
+#touch { z-index: 6 } #title { z-index: 8 }
+#hud button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation }
+#hud .gl { width: .9em; height: .95em; vertical-align: -.12em; fill: var(--cold); stroke: var(--case); stroke-width: 1.5; stroke-linejoin: round; overflow: visible } #hud .gl.bone { fill: #ff9a5c }
+.heat { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 50%, #ffd98a99 80%, #fff3cf 100%) }
+.left { position: absolute; left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); display: flex; align-items: center }
+.dial { pointer-events: auto; cursor: pointer; position: relative; z-index: 1 }
+.side { margin-left: -16px; display: grid; gap: 5px; justify-items: start }
+.purse { background: var(--case); padding: 6px 18px 7px 24px; display: flex; gap: 16px; font-size: 21px; line-height: 1; clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%) } .purse b { font-weight: 700; margin-left: 5px; font-variant-numeric: tabular-nums }
+.flasks { display: flex; gap: 4px; padding-left: 22px } .flasks i { width: 11px; height: 22px; background: var(--case); clip-path: polygon(28% 0, 72% 0, 72% 16%, 100% 30%, 100% 100%, 0 100%, 0 30%, 28% 16%); position: relative } .flasks i::after { content: ""; position: absolute; left: 2.5px; right: 2.5px; bottom: 2.5px; height: 12px; background: #453a6c } .flasks i.full::after { background: var(--cold) }
+
+#hud .tags { position: absolute; right: calc(16px + env(safe-area-inset-right)); top: 0; display: none; align-items: flex-start; gap: 7px; pointer-events: auto; min-height: 44px } #hud .tags.on { display: flex }
+.tag { display: grid; justify-items: center; transform-origin: 50% 0; animation: sway 3.8s ease-in-out infinite; animation-delay: calc(var(--d) * -1) }
+.tag::before { content: ""; width: 3px; height: calc(var(--l) + env(safe-area-inset-top)); background: var(--case) }
+.tag b { background: linear-gradient(var(--case) 0 0) 50% 6px / 8px 8px no-repeat, linear-gradient(90deg, #0002 0 2px, transparent 2px calc(100% - 2px), #0002 calc(100% - 2px)), var(--verm); color: #fff; font: 400 17px/1 var(--big); text-transform: uppercase; padding: 21px 6px 14px; writing-mode: vertical-rl; clip-path: polygon(22% 0, 78% 0, 100% 8px, 100% calc(100% - 5px), 50% 100%, 0 calc(100% - 5px), 0 8px) }
+.tags em { font: 700 18px/1 var(--body); background: var(--verm); padding: 5px 8px; margin-top: 8px } .tags.due .tag { animation-duration: .7s }
+@keyframes sway { 0%, 100% { transform: rotate(-2.4deg) } 50% { transform: rotate(2.4deg) } }
+
+.foot { position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 94vw; display: flex; flex-direction: column; align-items: center; gap: 9px; pointer-events: none }
+#hud.bossy .foot { bottom: calc(98px + env(safe-area-inset-bottom)) }
+.prompt { width: max-content; max-width: min(88vw, 460px); background: var(--case); font-size: 19px; line-height: 1.2; display: none; border-left: 5px solid var(--verm); padding: 7px 14px 8px 11px } .prompt.on { display: block }
+.prompt .k { display: inline-block; background: var(--foil); color: var(--case); font-weight: 700; padding: 0 7px; margin-right: 8px } .prompt .hold .k { background: var(--cold) }
+.prompt .hold { display: none; margin-top: 5px; color: var(--cold) } .prompt .track { display: none; height: 5px; background: #453a6c; margin-top: 5px } .prompt.two .hold, .prompt.two .track { display: block } .prompt i { display: block; height: 100%; background: var(--cold); transform-origin: 0 50%; transform: scaleX(0) }
+.say { width: max-content; max-width: min(86vw, 600px); text-align: center; background: var(--case); font-weight: 600; font-size: 23px; line-height: 1.15; padding: 10px 28px 11px; opacity: 0; transition: opacity .2s; clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px) } .say.on { opacity: 1 }
+.say .sub { font-weight: 400; font-size: 18px; color: #cfc6e6; margin-top: 2px } .say .sub:empty { display: none }
+.raid { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -14px); background: var(--verm); color: #fff; padding: 20px 30px 12px; opacity: 0; transition: .3s; width: max-content; max-width: 86vw; text-align: center } .raid::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9px; background: var(--hazard) }
+.raid b { display: block; font: 400 clamp(26px, 6vw, 46px)/1 var(--big); text-transform: uppercase } .raid span { font-size: 20px } .raid.on { opacity: 1; transform: translate(-50%, 0) }
+.boss { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(640px, 60vw); display: none } .boss.on { display: block }
+.bname { font: 400 28px/1 var(--big); text-transform: uppercase; background: var(--case); width: max-content; padding: 7px 18px 4px 12px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%) }
+.foil { display: flex; gap: 3px; background: var(--case); padding: 6px } .foil i { flex: 1; height: 15px; background: #3a2f5e; transform: skewX(-18deg); transition: background .25s } .foil i.on { background: linear-gradient(#fff6da, #d9b45e) } .boss.two .foil i.on { background: linear-gradient(#ff8a6a, var(--verm)) }
+
+.build { display: none; text-align: center } .build.on { display: block }
+.why { display: inline-block; background: var(--case); padding: 4px 16px 5px; font-size: 18px; margin-bottom: 7px } .why.no { background: var(--verm); color: #fff } .row { display: flex; gap: 6px; justify-content: center }
+#hud .kind { pointer-events: auto; background: var(--case); padding: 10px 18px 11px; min-width: 96px; display: grid; gap: 4px; justify-items: center; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%); opacity: .82 } #hud .kind.sel { opacity: 1; background: var(--hazard) 0 0 / 100% 7px no-repeat, var(--case2) }
+.kind .nm { font: 400 20px/1 var(--big); text-transform: uppercase } .kind .cost { font-size: 19px; font-weight: 600; display: flex; gap: 5px; align-items: center }
+
+.death { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; transition: opacity .8s .3s; background: linear-gradient(transparent 22%, #1b1336ee 38% 62%, transparent 78%); padding: 0 24px } .death.on { opacity: 1 }
+.death h2 { font: 400 clamp(34px, 8.4vw, 84px)/.95 var(--big); text-transform: uppercase; margin: 0; text-wrap: balance } .death p { font-size: 21px; margin: 12px auto 0; max-width: 32em; text-wrap: balance }
+
+.sheet { position: absolute; inset: 0; display: none; pointer-events: auto; background: #0d092088; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box; z-index: 9 } .sheet.on { display: grid; place-items: center }
+.cast { filter: drop-shadow(var(--sx) var(--sy) 0 #0b0719bb); width: min(560px, calc(100vw - 24px)) }
+.plate { background: var(--hazard) 0 0 / 100% 10px no-repeat, linear-gradient(170deg, #2d2356, var(--case) 55%); padding: 32px 34px 24px; box-sizing: border-box; max-height: calc(100vh - 34px); max-height: calc(100dvh - 34px); overflow-y: auto; touch-action: pan-y; font-size: 20px; line-height: 1.3; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%); scrollbar-color: #6a5c9c transparent }
+.plate h2 { font: 400 clamp(28px, 6.4vw, 42px)/1 var(--big); text-transform: uppercase; margin: 0 0 14px; text-wrap: balance } .plate h3 { font: 400 22px/1 var(--big); text-transform: uppercase; margin: 24px 0 4px; color: var(--hot) }
+.plate p { margin: 0 0 12px } .plate .quiet { color: #cfc6e6 } .plate .sum { margin-top: 16px; color: var(--hot) }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid #6a5c9c88; min-height: 48px; padding: 2px 0 } .line .l { display: grid } .line strong { font-size: 21px; font-weight: 700; line-height: 1.1 } .line small { font-size: 16px; line-height: 1.15; color: #cfc6e6 } .line.debt { border-left: 5px solid var(--verm); padding-left: 11px }
+#hud .act { min-height: 44px; padding: 0 15px; font-size: 20px; font-weight: 700; white-space: nowrap; background: var(--foil); color: var(--case); display: flex; align-items: center; gap: 5px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%) } #hud .act:disabled { background: #453a6c; color: #cfc6e6; cursor: default } #hud .act:hover:not(:disabled), #hud .act:focus-visible { background: var(--cold); outline: none }
+.line input { font: 700 20px var(--body); color: var(--foil); background: #0d0920; border: 0; border-bottom: 3px solid var(--cold); width: 8em; min-height: 42px; padding: 0 9px; border-radius: 0; user-select: text; -webkit-user-select: text } .line input:focus { outline: none; border-color: var(--verm) } .keys { font-weight: 700; color: var(--cold) }
+.stand { display: flex; gap: 5px; align-items: end; margin-bottom: 12px; flex-wrap: wrap } .stand i { width: 9px; height: 26px; background: transparent; box-shadow: inset 0 0 0 2px #6a5c9c } .stand i.up { background: var(--cold); box-shadow: none } .stand span { margin-left: 8px; font-weight: 700 }
+.entry { display: grid; grid-template-columns: 5.6em 1fr; gap: 10px; padding: 7px 0 7px 11px; border-left: 5px solid #6a5c9c; margin-bottom: 5px } .entry .when { color: #cfc6e6 } .entry.loss { border-color: var(--verm) } .entry.gift { border-color: var(--cold) } .entry.gift span:last-child { color: var(--cold) }
+#hud .leave { position: sticky; bottom: -2px; font: 400 21px/1 var(--big); text-transform: uppercase; margin-top: 16px; box-shadow: 0 0 0 7px var(--case); min-height: 46px; padding: 0 22px; background: var(--verm); color: #fff } #hud .leave:hover, #hud .leave:focus-visible { background: #ff6047; outline: none }
+@media (max-width: 560px) { .plate { padding: 28px 20px 20px; font-size: 18px } .foot, #hud.bossy .foot { bottom: auto; top: calc(142px + env(safe-area-inset-top)) } #hud.bossy .foot { top: calc(196px + env(safe-area-inset-top)) } .say { font-size: 20px; padding: 9px 18px 10px } .say .sub { font-size: 16px } .raid { top: 30% } .boss { bottom: auto; top: calc(124px + env(safe-area-inset-top)); width: 88vw } .bname { font-size: 21px } .prompt { font-size: 17px } #hud .kind { min-width: 84px; padding: 10px 10px 11px } .purse { font-size: 18px; gap: 11px } .tag b { font-size: 14px } }
+@media (prefers-reduced-motion: reduce) { .tag { animation: none } }
+.plate .found { color: var(--cold); font-weight: 700 }

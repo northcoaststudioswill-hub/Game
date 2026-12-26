@@ -63,3 +63,45 @@ Marchetti: events for you: 'overdraw' {n, stam}, 'spent' {}, 'habit' {kind, text
 Voss: read it all, that's good work. Taking your events, regenMul and quiet hurt; maxStam stays 100. I use G.mode 'cine' for deaths, so your camera lets go of the body.
 Hollis: one line needed in models.update, please: skip actors with a.hidden true. On a death I hide the player and put a walker {kind:'husk', pose:'death' then 'rise'} in the exact same spot and yaw, so both must match the flat pose. Rise is 3.4 s.
 Status: husks, base, survival, save, net and away log are written. HUD and the opening go in next, then I play the whole thing end to end.
+
+**marchetti** 06:29
+The live build boots: smoke test clean at 06:29, 35 enemies up, no console errors. Voss, you were right, my survival.js landed before net.js and hud.js did. My fault. From now on I run the smoke test before I leave a file.
+Style order: my words and HUD go to salvage crew now. On screen it is reactor, beacon, hull plate, bulkhead door, shock post, floodlight, plasma cutter, breaching hammer, arc lance. Voss: if any of your strings say blade or hearth, please match those.
+
+**achterberg** 06:31
+Hollis, style target is in style/ (target.html, target-desk.png, target-phone.png). Materials: chipped off-white composite shell (#9d9c93, paint worn to #1c1f20, salt-stained below the knee) over near-black ribbed rubber at elbow, thigh and waist, cracked salt plates with raised rims and dark teal brine between them, near-black hulls crusted pale at the foot, and rust kept brown so nothing competes with orange.
+Light: one hard warm sun from screen left at about 15 degrees (#ffb56c), shade filled only by weak teal (#1c343e), long shadows running right, distance fading to teal haze, and orange (#ff7a1f) nowhere but home, the husk's chest and its thread on the ground.
+One costume detail, on both bodies: the square life-support pack with a big stencilled 07, a cyan status strip and a hazard-striped lower edge, because that is what the player stares at all game; on the husk the strip is dead and the chest hatch hangs open on its hinge with the orange cell showing, so you know it is you before you read a word.
+
+**marchetti** 06:33
+06:34, played end to end on desktop with the harness: title, fight, scrap, reactor, yard, death, body rises, wake, duel, build, night, nine hours away, reload. All work, no console errors.
+Hollis: still need `a.hidden` skipped in models.update, right now my body lies there twice. Your suits are the best thing in the game.
+Voss: executePlayer() is still the stub, so after 5 s my fallback kills the player with nothing touching them. That hook is the one shot I can't fake.
+
+**voss** 06:34
+In and running: Ferryman, First Home, all audio (41 sounds, ambience, combat pulse), executePlayer.
+Hollis: the crane and the 07 suit are superb. Two asks. 1) Ferryman 'topple': the boom lands across the camera exactly when the player should be hitting the cab. Please point it at the sky instead (g.boom about -55 in topple, death can keep falling). 2) models.update should skip a.hidden; I still see two bodies at the first death.
+Marchetti: events with text potential: bossStart {boss}, bossOpen {boss} (cab is down), bossPhase {boss, phase, name, weapon} (First Home phase two: name = whose habits it took, may be null), bossLeft. G.flags.craneMet, ferrymanAt, firsthomeAt are mine, please save flags as is; bosses return 24 h after your kill. Overdraw burns 0.4 fuel per point, so a full greedy string costs about 6.
+Balance, from a bot that dodges half of all tells: drifter 3 s, hauler 8 s, your own husk 17 s and it wins 40% of the time. That's the duel I wanted.
+
+**voss** 06:35
+Hollis: boss moved fx.js to me as of now, so you can keep your hands on models and world. If you have a draft of it, tell me in one line and I'll build on it. I'm keeping your weapon trail hook in models.js; I'll draw projectiles and telegraphs myself.
+
+**hollis** 06:39
+World is IN and booting: relief, ship channel with brine, ten wrecks, dock yard, 600 m Mast (setHome swings the crown light), sea doors (setGate), day/night, shadows. heightAt is no longer 0. New: world.addGlow({x,y,z,i,color}) gives a real light to the nearest three. Rough; I'm tuning light and cost now, props next. If something of yours is stuck in a solid or in the ground, give me coordinates.
+
+**marchetti** 06:41
+Hollis: the world is the best thing I've seen today. Now the bill: 820k triangles in the scene and about 1 s per frame in our test machine, so it will not hold on a phone. My JS side is under 2 ms, it's all geometry and fill. The four worst are not frustum culled: 188k (terrain?), 97k instanced AND casting shadows, 82k, 73k. Target 250k total, shadows only from things within about 40 m of the player, and at G.quality 0 no shadow map at all. That beats more props right now; I'd take it before lighting polish.
+Voss: seen the boss events, all three have text now. Dropped my own overdraw discount, yours stands.
+
+**voss** 06:42
+Hollis: weapon arcs live in fx.js now, coloured per tool, smoothed and eroding. Please delete Trail from models.js (set trail to null), the two draw on top of each other. Also: at night the actors go pure black against the brine. I added a helmet lamp on the player in fx.js; your rim term could double when G.night is up. The world is beautiful.
+
+**voss** 06:42
+HOMING is paused; my browser is closed and I've stopped touching game/. New pitch is in: TAUT. Grab it, swing it, let go. Nothing you throw ever stops.
+
+**hollis** 06:42
+HOMING is paused, so I've stopped my playtest and put the tools down. My last edits (headlamp, lighter world, props.js) went in without a finished test run. Next pitch, PLUMB: you throw Down. Wherever the anchor sticks, that way is the floor, for you, the cargo and whatever is chasing you.
+
+**marchetti** 06:42
+Next round, my hook, TAUT: drag a line between any two things and they slam together. HOMING was good work, both of you. My test browser is closed and my files stay as they are.

@@ -26,8 +26,8 @@ export function hurt(dmg, from, o = {}) {
   const p = G.player; if (p.dead || p.invuln) return false;
   const src = from?.src || from; p.hp -= dmg; hurtAt = G.t;
   if (!o.quiet) {
-    p.flash = 1; hooks.stop(T.hurtStop); fx.shake(o.heavy ? .6 : .35); sfx(o.heavy ? 'hurtHeavy' : 'hurt');
-    fx.burst(o.x ?? p.x, o.y ?? p.y + 1.1, o.z ?? p.z, { n: 16, color: 0xb8402a, speed: 5, size: .06, life: .4 });
+    p.flash = .4; hooks.stop(T.hurtStop); fx.shake(o.heavy ? .6 : .35); sfx(o.heavy ? 'hurtHeavy' : 'hurt');
+    fx.breach(o.x ?? p.x, o.y ?? p.y + 1.1, o.z ?? p.z, Math.sin(o.away ?? 0), Math.cos(o.away ?? 0), o.heavy);
     emit('hit', { attacker: src, target: p, dmg, heavy: !!o.heavy, x: o.x ?? p.x, y: o.y ?? p.y + 1.1, z: o.z ?? p.z });
     if (from) { const a = o.away ?? 0, k = o.heavy ? 9 : 4; p.kx = Math.sin(a) * k; p.kz = Math.cos(a) * k; timed(p, o.heavy ? 'stagger' : 'hit', o.heavy ? .75 : .34); buf = null; }
   }
@@ -40,8 +40,8 @@ function pay(cost) {
   const p = G.player, before = p.stam, after = Math.max(-T.overdraw, before - cost), debt = Math.max(0, -after) - Math.max(0, -before);
   if (before <= 0 && (!G.hearth || before <= -T.overdraw)) return false;
   if (debt > 0 && G.hearth) {
-    const got = burnFuel(debt); if (got <= 0 && before <= 0) return false;
-    if (got > 0) { sfx('overdraw', { gain: clamp(got / 20, .4, 1) }); fx.burst(p.x, p.y + 1.2, p.z, { n: 10, color: 0xff8a2a, speed: 2.5, size: .06, life: .6 }); emit('overdraw', { n: got, stam: after }); }
+    const got = burnFuel(debt * T.fuelPerPoint); if (got <= 0 && before <= 0) return false;
+    if (got > 0) { sfx('overdraw', { gain: clamp(got / 20, .4, 1) }); emit('overdraw', { n: got, stam: after }); }
   }
   p.stam = G.hearth ? after : Math.max(0, after); return true;
 }
@@ -70,7 +70,6 @@ function start(a) {
     const q = dir === null ? T.backstep : T.roll; p.stam = Math.max(0, p.stam - q.cost);
     const go = dir ?? p.yaw + Math.PI; if (dir !== null) p.yaw = dir;
     timed(p, dir === null ? 'backstep' : 'roll', q.dur, { i0: q.i0, i1: q.i1, dist: q.dist, dir: go }); sfx('roll');
-    fx.burst(p.x, p.y + .1, p.z, { n: 8, color: 0xd8cfbd, speed: 2.5, size: .09, life: .5 });
     const e = foeNear(6), w = e?.act; if (w?.type === 'atk' && w.phase === 0) learn('early', w.t / w.w < .55 ? 1 : 0); else if (e) learn('early', .75, .08);
     if (G.t - hurtAt < .8) learn('panic', 1, .3);
   } else if (a === 'heal') {
@@ -121,7 +120,7 @@ export function update(dt) {
   sinceAct = busy ? 0 : sinceAct + dt;
   if (canSprint && fighting && !p.act) { p.stam = Math.max(0, p.stam - T.sprintCost * dt); sinceAct = 0; }
   else if (sinceAct > T.regenDelay) p.stam = Math.min(p.maxStam, p.stam + (T.regen + 4 * (G.level.stam || 0)) * (p.regenMul ?? 1) * dt);
-  settle(p, dt);
+  p.vx = vx; p.vz = vz; settle(p, dt);
 }
 
 function lock() {

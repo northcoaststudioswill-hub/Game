@@ -1,3 +1,4 @@
 hiring/shots/
 teams/*/shots/
 teams/*/game/**/*.png.tmp
+dist/

@@ -1,0 +1,16 @@
+export default async ({ page, shot, sleep }) => {
+  const kb = page.keyboard, ev = f => page.evaluate(f), T0 = Date.now(), log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1) + 's', ...a);
+  const st = () => ev(() => { const G = __game.G, p = G.player; return { t: +G.t.toFixed(1), mode: G.mode, x: p.x, z: p.z, hp: Math.ceil(p.hp), heat: Math.round(p.heat), st: Math.round(p.st), scrap: p.scrap, tag: document.querySelector('.w-tag.on')?.innerText?.replace(/\n/g, ' | '), use: document.querySelector('#hud .tag')?.style.display === 'flex' ? document.querySelector('#hud .tag').innerText.replace(/\n/g, ' | ') : '', foes: G.enemies.filter(e => !e.dead).map(e => [e.id, e.x, e.z, Math.ceil(e.hp), e.state, Math.hypot(e.x - p.x, e.z - p.z)]).sort((a, b) => a[5] - b[5]).slice(0, 2).map(e => [e[0], +e[1].toFixed(1), +e[2].toFixed(1), e[3], e[4], +e[5].toFixed(1)]) }; });
+  const down = new Set(), hold = async s => { for (const k of [...down]) if (!s.includes(k)) { await kb.up(k); down.delete(k); } for (const k of s) if (!down.has(k)) { await kb.down(k); down.add(k); } };
+  const go = async (x, z, r = 1.2, ms = 12000) => { const e = Date.now() + ms; while (Date.now() < e) { const s = await st(); if (s.mode !== 'play') break; const dx = x - s.x, dz = z - s.z; if (Math.hypot(dx, dz) < r) break; const k = []; if (Math.abs(dx) > .5) k.push(dx > 0 ? 'd' : 'a'); if (Math.abs(dz) > .5) k.push(dz > 0 ? 's' : 'w'); await hold(k); await sleep(90); } await hold([]); };
+  await ev(() => __game.start()); await sleep(700);
+  // die for real beside c1, carrying scrap
+  await ev(() => { __game.give(36); const p = __game.G.player; p.hp = 100; const e = __game.G.enemies.find(e => e.id === 'c2'); __game.tp(e.x - 2.4, e.z); }); 
+  for (const k of ['j','j','j',' ','k']) { await kb.press(k); await sleep(500); } await ev(() => { __game.G.player.hp = 9; }); 
+  for (let i = 0; i < 40 && (await st()).mode === 'play'; i++) await sleep(300); log('dead?', JSON.stringify(await st())); await sleep(1700); await shot('20-death'); log('sheet', await ev(() => document.querySelector('#torn')?.innerText.replace(/\n/g, ' | ')));
+  await kb.press('e'); await sleep(900); await shot('21-wake'); log(JSON.stringify(await st()));
+  const e = await ev(() => { const e = __game.G.echoes.find(e => e.mine); return e && { x: e.x, z: e.z, scrap: e.rec.scrap, cause: e.rec.cause }; }); log('echo', JSON.stringify(e));
+  if (e) { await ev(([x, z]) => __game.tp(x - 5, z), [e.x, e.z]); await sleep(1200); await shot('22-approach-echo'); log(JSON.stringify(await st())); await go(e.x, e.z, 1.2, 5000); await sleep(200); await shot('23-at-echo'); log(JSON.stringify(await st()));
+    log('stand 8s behind echo:', JSON.stringify(await ev(() => { const G = __game.G, f = G.enemies.find(e => e.id === 'c2'), h = f?.hp; let n = 0; const off = __game.on('enemy:hit', d => { if (d.by === 'echo') n += d.dmg; }); __game.heal(); const px = G.player.x; G.player.x -= 6; __game.sim(9); return { before: h, after: f?.hp, dead: f?.dead, echoDmg: n, php: G.player.hp }; }))); await shot('24-echo-fought');
+    await go(e.x, e.z, 1.2, 5000); await kb.press('e'); await sleep(450); await shot('25-taking'); await sleep(900); log('took', JSON.stringify(await st())); }
+};

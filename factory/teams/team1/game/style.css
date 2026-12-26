@@ -1,16 +1,47 @@
-/* Owner: marchetti. The HUD is ship paint: draught marks, a mooring line, stencil strokes. No bars, no boxes, no circles. */
-:root{--amber:#ff9a3c;--salt:#ece4d4;--ink:#0d1518;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(16px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom))}
+/* Owner: marchetti. Stencilled hull paint and instrument light. Amber means home and nothing else. */
+:root{--amber:#ff9a3c;--paint:#e8f2f1;--sea:#66e0da;--ink:#0a1417;--glass:#0b191def;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(16px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--stencil:"Saira Stencil One","Stardos Stencil","Stencil","Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--salt);font:16px/1.35 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paint);font:500 17px/1.35 "Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#hud,#touch{position:fixed;inset:0;pointer-events:none}
+#hud,#touch{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 2px #000e,0 0 8px #000a,0 0 18px #0006}
 [hidden]{display:none!important}
-#title{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center}
-#title h1{margin:0;font-size:clamp(56px,16vw,150px);letter-spacing:.14em;margin-right:-.14em;font-weight:500}
-button{font:inherit;color:inherit;background:none;border:0;min-height:48px;padding:10px 26px;cursor:pointer;pointer-events:auto}
-#title button{border-bottom:3px solid var(--amber);font-size:24px}
-#draught{position:absolute;left:var(--l);top:var(--t);width:74px;height:190px;overflow:visible}
-#line{position:absolute;left:50%;bottom:var(--b);width:min(44vw,360px);height:60px;transform:translateX(-50%);overflow:visible}
-#touch{display:none}body.touch #touch{display:block}body.touch #line{bottom:auto;top:var(--t);left:auto;right:var(--r);transform:none}
-.tb{position:absolute;width:68px;height:68px;padding:0;touch-action:none;filter:drop-shadow(0 1px 2px #000a)}
-.tb svg{width:100%;height:100%;display:block}.tb:active{color:var(--amber)}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;min-height:48px;padding:8px 20px;cursor:pointer;pointer-events:auto;text-shadow:inherit}
+button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+p,h1,h2{margin:0}.stencil{font-family:var(--stencil)}
+#hud svg,#touch svg{filter:drop-shadow(0 1px 2px #000b)}
+#draught{position:absolute;left:var(--l);top:var(--t);width:74px;height:250px;overflow:visible}
+#line{position:absolute;left:50%;bottom:var(--b);width:min(44vw,360px);transform:translateX(-50%);overflow:visible}
+#boss{position:absolute;left:50%;top:calc(var(--t) + 6px);width:min(64vw,600px);transform:translateX(-50%);overflow:visible}
+#stock,#fuel{text-shadow:0 0 4px #000d,0 1px 2px #000}
+#stock{position:absolute;left:var(--l);bottom:var(--b);font-size:22px;white-space:pre}
+#fuel{position:absolute;left:var(--l);bottom:calc(var(--b) + 30px);color:var(--amber);font-size:19px}#fuel.low{animation:beat 1.1s infinite}
+@keyframes beat{50%{opacity:.35}}
+#cold{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#bfe6ee 130%);mix-blend-mode:screen}
+#toasts{position:absolute;left:50%;top:21%;width:min(88vw,620px);transform:translateX(-50%);text-align:center;font-size:21px;text-wrap:balance}
+#hint{position:absolute;left:50%;bottom:calc(var(--b) + 128px);width:min(86vw,560px);transform:translateX(-50%);text-align:center;font-size:21px;text-wrap:balance}
+#prompt{position:absolute;left:50%;bottom:calc(var(--b) + 86px);transform:translateX(-50%);white-space:pre;font-size:21px;color:var(--ink);background:var(--sea);padding:3px 16px;text-shadow:none;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.mark{position:absolute;left:0;top:0;width:0;height:0;white-space:nowrap}
+.mark span{position:absolute;transform:translate(-50%,-34px);font-size:16px}
+.mark i{position:absolute;left:-7px;top:-8px;width:14px;height:14px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg) scale(.8)}
+.mark.body{color:var(--amber)}
+.mark.target i{border:0;width:46px;height:3px;left:-23px;top:-40px;transform:none;background:linear-gradient(90deg,#ff5a3c calc(var(--hp)*100%),#0008 0)}
+.mark.target i:not(.hp){width:12px;height:12px;left:-6px;top:-6px;background:none;border:2px solid #ff5a3c;transform:rotate(45deg)}
+.cine #draught,.cine #line,.cine #stock,.cine #fuel,.cine #touch,.cine .mark{opacity:0;transition:opacity .4s}
+#bar{position:absolute;left:50%;bottom:calc(var(--b) + 84px);transform:translateX(-50%);width:min(94vw,800px);text-align:center;background:var(--glass);padding:2px 6px 6px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+#bar button{padding:6px 11px;font-size:19px;border-bottom:3px solid transparent;opacity:.8}#bar button.on{border-color:var(--sea);color:var(--sea);opacity:1}#bar small{opacity:.8;margin-left:6px;font-size:15px}#bar p{font-size:15px}
+body.panel #hint,body.panel #toasts,body.panel .mark{visibility:hidden}body.building #hint{bottom:calc(var(--b) + 186px)}body.building #prompt{display:none}
+#panel{position:absolute;left:max(6vw,var(--l));bottom:10vh;width:min(430px,88vw);pointer-events:auto;padding:34px 24px 18px;background:linear-gradient(#0000 14px,var(--glass) 0),repeating-linear-gradient(115deg,#f2c230 0 16px,#14191b 16px 32px);text-shadow:none;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%);max-height:78vh;overflow:auto;touch-action:pan-y}
+#panel h2{font:400 34px/1 var(--stencil)}#panel p{margin:6px 0 10px}#panel button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:10px 0;text-align:left;border-top:1px solid #e8f2f130;font-size:19px}
+#panel button span+span{color:var(--sea)}#panel button:disabled{opacity:.5;cursor:default}#panel button:not(:disabled):hover,#panel button:focus-visible{outline:0;box-shadow:inset 0 -3px var(--sea)}#panel .have{font-weight:600}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:18px;padding:0 max(6vw,var(--l)) calc(var(--b) + 6vh);background:linear-gradient(0deg,#0a1417e0,#0a141700 62%);text-shadow:0 1px 4px #0009}
+.logo{display:block;width:min(88vw,820px);height:auto}.logo .signal{stroke:var(--amber);animation:beat 2.4s infinite}
+#title .tag{font-size:clamp(19px,2.4vw,26px);max-width:24em;text-wrap:balance}
+#title button{color:var(--ink);background:var(--amber);font:400 25px/1.2 var(--stencil);padding:10px 44px;text-shadow:none;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+#title .log{max-width:min(560px,88vw);font-size:19px}#title .log p{display:flex;gap:14px;padding:2px 0}#title .log b{font-weight:500;color:var(--sea);min-width:5.4ch;font-variant-numeric:tabular-nums}#title .gone{font-size:24px}.amber{color:var(--amber)}
+#touch,.ontitle #touch{display:none!important}body.touch:not(.ontitle) #touch{display:block!important}
+body.touch #line{bottom:auto;top:calc(var(--t) + 4px);left:auto;right:var(--r);width:46vw;transform:none}body.touch #boss{top:calc(var(--t) + 66px);width:62vw;left:58%}
+body.touch #hint{bottom:auto;top:calc(var(--t) + 118px);left:calc(50% + 34px);width:calc(100vw - 130px);font-size:18px}body.touch #toasts{top:calc(var(--t) + 186px);left:calc(50% + 34px);width:calc(100vw - 130px);font-size:18px}
+body.touch #prompt{left:auto;right:var(--r);bottom:calc(var(--b) + 176px);transform:none;font-size:19px;padding:10px 20px;pointer-events:auto}body.touch #bar{bottom:calc(var(--b) + 310px)}body.touch #panel{left:6vw;bottom:8vh}
+.tb{position:absolute;width:68px;height:68px;padding:0;touch-action:none}.tb svg{width:100%;height:100%;display:block}.tb:active{color:var(--sea)}
+.tb[data-act=menu]{width:44px;height:44px;min-height:44px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}

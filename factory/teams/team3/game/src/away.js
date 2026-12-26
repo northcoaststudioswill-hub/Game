@@ -15,7 +15,7 @@ export const RULES = {
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const dice = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const N = (v, d = 0) => (Number.isFinite(v) ? v : d);
-export const NAMES = { wall: 'wall', door: 'door', hearth: 'hearth', recorder: 'recorder', locker: 'locker', lamp: 'lamp' };
+export const NAMES = { wall: 'hull panel', door: 'hatch', hearth: 'reactor', recorder: 'recorder', locker: 'locker', lamp: 'floodlight' };
 export const side = (p, b) => { const dx = p.x - b.x, dz = p.z - b.z; return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'East' : 'West') : (dz > 0 ? 'South' : 'North'); };
 
 /** One raid on paper. Mutates pieces[].hp. */
@@ -26,16 +26,17 @@ export function fightRaid(pieces, b, at, roll) {
   // A sentry with a good recording (score 100) drops about two and a half raiders.
   let kills = 0; const by = [];
   for (const s of sentries.slice(0, 3)) { const k = Math.min(n - kills, Math.floor(N(s.rec.score, 30) / 100 * 2.6 + roll() * .8)); kills += k; if (k > 0) by.push(k); }
-  let left = n - kills, dmg = left * 55; const lost = [], hit = [];
+  let left = n - kills, dmg = left * 55; const lost = [], hit = []; let stolen = 0;
   const angle = roll() * Math.PI * 2, from = { x: b.x + Math.sin(angle) * 40, z: b.z + Math.cos(angle) * 40 };
   const order = alive.filter((p) => p !== hearth).sort((p, q) => Math.hypot(p.x - from.x, p.z - from.z) - Math.hypot(q.x - from.x, q.z - from.z));
   for (const p of order.length ? order : [hearth]) {
     if (dmg <= 0) break;
     const d = Math.min(dmg, p.hp); p.hp -= d; dmg -= d; hit.push(p);
-    if (p === hearth && p.hp <= 0) p.hp = 1;                   // the hearth can be gutted, never erased, by a raid you did not see
+    if (p === hearth && p.hp <= 0) p.hp = 1;                   // the reactor can be gutted, never erased, by a raid you did not see
+    if (p.type === 'locker' && p.hp <= 0) { p.hp = 1; stolen += Math.floor(N(p.scrap) / 2); p.scrap = N(p.scrap) - Math.floor(N(p.scrap) / 2); }   // forced open: they take half
     if (p.hp <= 0) lost.push(p);
   }
-  return { at, n, kills, lost, hit };
+  return { at, n, kills, lost, hit, stolen };
 }
 
 /** (base, from, to) -> {base, log, raids, kills, lost, burned, ranOut}. `base` is a copy. */
@@ -47,15 +48,16 @@ export function settle(base, from, to) {
   const lasts = fuel / RULES.fuelPerHour * H, dry = from + lasts;
   const burned = Math.min(fuel, span / H * RULES.fuelPerHour);
   b.fuel = fuel - burned;
-  if (hearth && fuel > 0 && dry < end) log.push({ at: dry, text: 'Hearth ran out of coolant.' });
+  if (hearth && fuel > 0 && dry < end) log.push({ at: dry, text: 'Reactor out of coolant. Site losing heat.' });
 
   // events in time order: rot runs between raids
   let clock = from, raids = 0, kills = 0; const lost = [];
   const rot = (until) => {
     const cold = Math.max(0, until - Math.max(clock, dry)); 
     if (cold > 0) for (const p of list) if (p.hp > 0 && p.type !== 'hearth') {
+      if (p.type === 'locker') { p.hp = Math.max(1, p.hp - N(p.maxHp, 100) / (RULES.rotHours * H) * cold); continue; }   // cold does not empty a locker
       const rate = N(p.maxHp, 100) / (RULES.rotHours * H), dies = p.hp / rate;
-      if (dies <= cold) { lost.push(p); log.push({ at: Math.max(clock, dry) + dies, text: `${side(p, b)} ${NAMES[p.type] || 'piece'} rotted through.` }); p.hp = 0; } else p.hp -= rate * cold;
+      if (dies <= cold) { lost.push(p); log.push({ at: Math.max(clock, dry) + dies, text: `${side(p, b)} ${NAMES[p.type] || 'piece'} failed in the cold.` }); p.hp = 0; } else p.hp -= rate * cold;
     }
     clock = Math.max(clock, until);
   };
@@ -64,14 +66,14 @@ export function settle(base, from, to) {
   while (hearth && next <= end && raids < RULES.raidCap) {
     rot(next);
     const r = fightRaid(list, b, next, roll); raids++; kills += r.kills; lost.push(...r.lost);
-    log.push({ at: next, text: `Raid: ${r.n} came.` + (r.kills ? ` Your sentry stopped ${r.kills === r.n ? 'all of them' : r.kills}.` : ' Nobody stopped them.') + r.lost.map((p) => ` ${side(p, b)} ${NAMES[p.type]} fell.`).join('') + (!r.lost.length && r.hit.length ? ` ${side(r.hit[0], b)} ${NAMES[r.hit[0].type]} damaged.` : '') });
+    log.push({ at: next, text: `Raid: ${r.n} hostiles.` + (r.kills ? ` Your sentry stopped ${r.kills === r.n ? 'all of them' : r.kills}.` : ' No sentry answered.') + r.lost.map((p) => ` ${side(p, b)} ${NAMES[p.type]} lost.`).join('') + (!r.lost.length && r.hit.length ? ` ${side(r.hit[0], b)} ${NAMES[r.hit[0].type]} damaged.` : '') + (r.stolen ? ` They took ${r.stolen} scrap from the locker.` : '') });
     next += RULES.raidEvery * (.8 + roll() * .5);
   }
   rot(end);
   b.nextRaid = raids ? Math.max(next, end + 6 * 60e3) : N(b.nextRaid, end + 2 * H);
   b.t = to >= from ? to : from;
   b.pieces = { ...base.pieces };
-  for (const p of list) { const old = base.pieces[p.id]; if (old.hp !== p.hp) b.pieces[p.id] = { ...old, hp: Math.round(p.hp * 10) / 10, v: N(old.v) + 1, ...(p.hp <= 0 ? { deleted: true, rec: undefined, hp: 0 } : {}) }; }
+  for (const p of list) { const old = base.pieces[p.id]; if (old.hp !== p.hp || old.scrap !== p.scrap) b.pieces[p.id] = { ...old, ...(p.type === 'locker' ? { scrap: N(p.scrap) } : {}), hp: Math.round(p.hp * 10) / 10, v: N(old.v) + 1, ...(p.hp <= 0 ? { deleted: true, rec: undefined, hp: 0 } : {}) }; }
   log.sort((x, y) => x.at - y.at);
   return { base: b, log, raids, kills, lost: lost.length, burned: Math.round(burned * 10) / 10, dry: !!hearth && b.fuel <= 0, standing: list.filter((p) => p.hp > 0).length };
 }

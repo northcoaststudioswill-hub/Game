@@ -103,9 +103,11 @@ export class Poser {
     else if (s.anim === 'dead') { const D = this.beast ? POSE.beastDead : POSE.dead; P = k < .4 ? mix(base, this.beast ? D : POSE.stagger, ease(k / .4)) : mix(this.beast ? D : POSE.stagger, D, ease((k - .4) / .6) ** 1.4); rate = 22; }
     else if (s.anim === 'hurt') { P = this.beast ? mix(base, BHIT.w, .6 * (1 - k)) : mix(POSE.hurt, base, ease(k)); rate = 40; }
     else if (s.anim === 'stagger') { P = this.beast ? { ...POSE.beastDead, hips: [.2, 0, .5], y: -.3 } : { ...POSE.stagger }; P.chest = [...(P.chest || [0, 0, 0])]; P.chest[2] += Math.sin(T * 3) * .12; rate = 14; }
+    else if (s.anim === 'roar') { P = mix(base, HIT.slam.w, Math.min(1, Math.sin(k * Math.PI) * 1.6)); P.legR = base.legR; P.shinR = base.shinR; P.head = [-.3 + Math.sin(T * 40) * .05, 0, 0]; rate = 12; }
     else if (s.anim === 'rest') { P = POSE.rest; rate = 7; }
     else if (s.anim === 'gather') { const g = (T * 1.7) % 1; P = g < .6 ? mix(HIT.overhead.a, HIT.overhead.w, ease(g / .6) * .8) : mix(HIT.overhead.w, HIT.overhead.a, out((g - .6) / .4)); rate = 26; }
     else P = { ...base };
+    if (this.kind === 'pavise' && s.anim === 'attack') { const push = s.style === 'thrust' && s.phase === 'active' ? 1 : 0; P.armL = push ? [-1.6, -.35, .1] : [...base.armL]; P.foreL = push ? [-.25, 0, 0] : [...base.foreL]; P.chest = [P.chest[0], P.chest[1] * .35 - .3 * (1 - push), 0]; }
     // locomotion on top of anything that is not a full-body action
     if (s.anim === 'move' || s.anim === 'idle' || !s.anim) {
       const m = clamp(sp / (heavy ? 2.4 : 4.6), 0, 1.25), ph = this.phase, S = Math.sin(ph), C = Math.cos(ph);
