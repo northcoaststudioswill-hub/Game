@@ -3,13 +3,16 @@ import { createRequire } from 'module'; import fs from 'fs'; import path from 'p
 import { serve } from './serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url)), shots = path.join(here, '../team/shots');
-const SLOTS = 4, lock0 = i => `/tmp/skytide-slot-${i}`, COUNTS = 4, lock1 = i => `/tmp/skytide-count-${i}`;   // four counts in plain node in the whole house, too (Hana, 07:59)
+const SLOTS = 2, lock0 = i => `/tmp/skytide-slot-${i}`, COUNTS = 4, lock1 = i => `/tmp/skytide-count-${i}`;   // four counts in plain node in the whole house, too (Hana, 07:59)
 let counting = false;
 async function slot(lock = lock0, SL = SLOTS, what = 'a browser slot') {
+  // who came first goes first (Hana, 19:52): a ticket with the time; the dead ones are thrown away
+  const kind = lock(0).replace(/^.*skytide-/, '').replace(/-0$/, ''), dir = '/tmp', mine = `skytide-wait-${kind}-${Date.now()}-${process.pid}`, give = () => fs.rmSync(`${dir}/${mine}`, { force: true }); fs.writeFileSync(`${dir}/${mine}`, ''); process.on('exit', give);
+  const first = () => { for (const f of fs.readdirSync(dir).filter(f => f.startsWith(`skytide-wait-${kind}-`)).sort()) { if (f === mine) return true; try { process.kill(+f.split('-').pop(), 0); return false; } catch { fs.rmSync(`${dir}/${f}`, { force: true }); } } return true; };
   for (let n = 0; ; n++) {
-    for (let i = 0; i < SL; i++) {
-      try { fs.writeFileSync(lock(i), String(process.pid), { flag: 'wx' }); return i; } catch {
-        try { const pid = +fs.readFileSync(lock(i), 'utf8'); if (pid) process.kill(pid, 0); } catch (e) { if (e.code === 'ESRCH') fs.rmSync(lock(i), { force: true }); }
+    if (first()) for (let i = 0; i < SL; i++) {
+      try { fs.writeFileSync(lock(i), String(process.pid), { flag: 'wx' }); give(); return i; } catch {
+        try { const pid = +fs.readFileSync(lock(i), 'utf8'); if (pid) process.kill(pid, 0); } catch (e) { if (e.code === 'ESRCH') { const d = lock(i) + '.' + process.pid; try { fs.renameSync(lock(i), d); /* did I take away a living one that came in between? then back with it */ const p = +fs.readFileSync(d, 'utf8'); let alive = false; try { process.kill(p, 0); alive = true; } catch { } if (alive) try { fs.linkSync(d, lock(i)); } catch { } fs.rmSync(d, { force: true }); } catch { } } }
       }
     }
     if (n === 20) console.log('waiting for ' + what + '...'); await new Promise(r => setTimeout(r, 500));

@@ -44,7 +44,7 @@ export default function (K, G) {
   put('checkpoint', 6, 27.4, { face: Math.PI }); K.trail([[cx(28), 28], [AX, 20], [AX, 12], [AX, 5]], 7, { from: 30 }); E({ type: 'angler', pos: [AX, 22.35, AZ], rise: 26.4, up: 9.5, relic: 2, outline: a => { let r = 0; for (; r < 17; r += .15) { const dx = Math.cos(a) * r, dz = Math.sin(a) * r; if (Math.max(Math.abs(dx) / (7.2 * (1 - .52 * clamp(dz / 13) ** 2)), dz > 0 ? dz / 14.6 : 0) > 1.2 || dz < -15.6) break; } return r; } });
   E({ type: 'vent', pos: [AX, 11.2, AZ - 2], height: 10.7, radius: 1.8 });   // hidden under the sleeper: the way out if you fall into its empty bed
   for (let i = 0; i < 14; i++) { const a = i * .9; K.pearl(AX + Math.cos(a) * 3.4, 27 + i * 1.55, AZ - 1 + Math.sin(a) * 3.4); }
-  E({ type: 'hint', pos: [AX, 22, 4], radius: 12, delay: 9, until: 'angler:wake', action: 'throw', text: 'Ring the gong' });
+  E({ type: 'hint', pos: [AX, 22, 12], radius: 17, delay: 9, until: 'angler:wake', again: 'angler:sleep', action: 'throw', text: 'Ring the gong and stay on' });
 
   for (const q of [-1, 1]) K.path([[AX + q * 6.5, 47.5, .2], [AX + q * 6.7, 47.7, -4], [AX + q * 6, 47.95, -10.5]], 3.6, { th: 1.1, mat: 'rock' });   // two rock horns reach out beside its head: step off either way
   for (const z of [.5, -3, -6.5]) K.pearl(AX - 6.5, 48.6, z);

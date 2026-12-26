@@ -21,7 +21,8 @@ export default function create(G) {
   });
   addEventListener('keyup', e => keys.delete(e.code));
   const drop = () => { keys.clear(); mouse.l = mouse.r = false; };
-  addEventListener('blur', drop); document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); if (playing()) lost = true; } });
+  addEventListener('blur', () => { drop(); if (playing()) lost = true; });   // another window comes to the front (Alt-Tab, the Xbox button): a browser may go on telling the last stick he had, so the game waits (Ada)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); if (playing()) lost = true; } });
   addEventListener('contextmenu', e => { if (playing()) e.preventDefault(); });
   const lock = () => {                                       // may be refused inside a sandboxed frame: then plain mouse movement turns the camera
     try { const p = G.canvas.requestPointerLock?.(); if (!G.canvas.requestPointerLock) freeLook = true; p?.catch?.(() => { freeLook = true; }); } catch { freeLook = true; }
@@ -68,7 +69,7 @@ export default function create(G) {
     if (Math.hypot(mx, my) > .3 || Math.hypot(lx, ly) > .3 || s.jump || s.throw || s.slam || s.pause) I.device = 'pad';   // a stick that only drifts, on the table, does not change the letters for somebody at the keys
     return s;
   }
-  let clockT = 0, touchWas = 0; const taps = [];
+  let clockT = 0, touchWas = 0, inStory = false, storyT = 0; const taps = [];
   const I = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: b(), throw: b(), slam: b(), pause: b(), device: matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb',
     touch: { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, jump: false, throw: false, slam: false, pause: false },
@@ -107,7 +108,7 @@ export default function create(G) {
         if (!frozen) o.buffer = Math.max(0, o.buffer - dt); if (o.pressed) o.buffer = TUNE.buffer;
       }
       // skip: for scenes that tell something. Esc and Menu at once, every other button only if it is HELD (0.6 s, holding 0..1): whoever still hops when the ride ends must not lose the story by it (Ada)
-      const held = BTN.some(n => I[n].down) || touches > 0 || keys.has('Enter'); I.holding = held ? Math.min(1, I.holding + dt / .6) : 0; if (!held) fresh = true; { const n = +(BTN.some(n => I[n].pressed) || touches > touchWas); touchWas = touches; clockT += dt; if (n) taps.push(clockT); while (taps.length && clockT - taps[0] > 1.5) taps.shift(); } I.skip = I.pause.pressed || (fresh && I.holding >= 1) || taps.length >= 3; if (I.skip) taps.length = 0;   /* three presses within 1.5 s say it, too: that is what an impatient thumb does (Bo, PIP's word #742) */  if (I.skip) fresh = false;
+      const held = BTN.some(n => I[n].down) || touches > 0 || keys.has('Enter'); I.holding = held ? Math.min(1, I.holding + dt / .6) : 0; if (!held) fresh = true; { const n = +(BTN.some(n => I[n].pressed) || touches > touchWas); touchWas = touches; clockT += dt; { const on = !!G.chars?.storyOn; if (on && !inStory) storyT = clockT; inStory = on; } if (n && !(inStory && clockT - storyT < 2)) taps.push(clockT); if (inStory && clockT - storyT < 2) taps.length = 0;   /* whoever still hops from the wave has not asked for anything yet: three presses count from the third second of a scene on (Kit) */ while (taps.length && clockT - taps[0] > 1.5) taps.shift(); } I.skip = I.pause.pressed || (fresh && I.holding >= 1) || taps.length >= 3; if (I.skip) taps.length = 0;   /* three presses within 1.5 s say it, too: that is what an impatient thumb does (Bo, PIP's word #742) */  if (I.skip) fresh = false;
       hush = false; I.any = anyKey || push || BTN.some(n => I[n].pressed); anyKey = false;                 // any press or push at all: ends a scene
       tapped.clear(); mouse.tl = mouse.tr = false;
     },

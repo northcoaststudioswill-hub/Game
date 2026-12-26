@@ -2,43 +2,53 @@
 
 A 3D action platformer for the browser. The ocean fell upward and now hangs overhead as the sky. You are Tolly, a small kid under a brass bell far too big for them. Throw your clapper, fly to it, ring, and ring the sea back down.
 
-Everything you see is modelled, shaded and animated in code (Three.js). No engine and no build step for development.
+Everything you see is modelled, shaded and animated in code (Three.js). There is no engine, and developing needs no build step.
 
 ## Play
+
+`skytide.html` is the whole game in one offline file: open it in a browser. Or run the source:
 
 ```
 node tools/serve.mjs        # http://localhost:8080
 ```
 
-or open `skytide.html`, the whole game in one offline file.
-
-| | Keyboard and mouse | Gamepad | Touch |
+| | Xbox pad | Keyboard and mouse | Touch |
 |---|---|---|---|
-| Run | WASD or arrows | Left stick | Left thumb |
-| Jump, again in the air | Space | A | Up arrow |
-| Throw your clapper | J or left mouse | X, RB or RT | Clapper button |
-| Drop bell-first, slide on the ground | K, right mouse or Shift | B, Y, LB or LT | Down arrow |
-| Look | Mouse, or Q and E | Right stick | Right thumb |
+| Run | Left stick | WASD or arrows | Left thumb |
+| Jump, again in the air | A | Space | Jump button |
+| Throw your clapper | X, RB or RT | J, F, Enter or left click | Throw button |
+| Drop bell-first, slide on the ground | B, Y, LB or LT | K, C, Shift or right click | Drop button |
+| Look | Right stick | Mouse, or Q and E | Drag on the right side |
+| Pause | Menu | Esc or P | Pause button |
 
-## Places
+## What is in it
 
-Coral Mesas, Wreck Graveyard, Lantern Deep, Kelp Cathedral, The Grand Hermit, and The Peal, an endless climb that opens after the credits.
+Coral Mesas, Wreck Graveyard, Lantern Deep, Kelp Cathedral and the Grand Hermit. After every great bell, a ride home on the falling sea. After the credits The Peal, an endless climb.
 
-**High Tide**, a second half: four of the five places once more with the sea in them. Every bell you ring lifts the sea; when you stop, it falls. You sail in your bell, throw and fly from it, old ships rise, and at the top the two seas meet. It opens from the main menu, from the card after a ride home, and straight after the credits.
+**High Tide:** four of the places once more, with the sea in them. Every ring lifts the sea; when you stop, it falls. A place opens for it as soon as its great bell has rung.
+
+Three saves on one machine, five assists, keys and buttons you can change.
+
+## The parcel
+
+`node tools/release.mjs <folder with game/ and tools/>` packs `release/skytide-1.0.zip`: the game, readable pages about it (how to play, what is in it, what was tested and what was not, changelog, credits and licences), texts and pictures for a store page, the test version, the music and the source. The words for it lie in `release-parts/`.
 
 ## The test version
 
-`skytide-test.html` is the same game with a list of 62 points to start from (View on an Xbox pad, Tab, or the Jump button). Build it with `node tools/build-single.mjs --jump`. It keeps a save of its own.
-
-## Not tested
-
-No person, no real Xbox pad, no real phone and no graphics card has played this version yet, and nobody has listened to it; everything was checked with programs, simulated hands and pictures. Known and open: the Cathedral on foot is still hard for a beginner, the camera can whirl when Tolly stands close to the Hermit in the fight, and it can hop for a single picture when he runs past a thin post. The list for a next round is `team/LATER.md`. The complete check is `node tools/gate.mjs`.
+`skytide-test.html` is the same game with a list of points to start from (View on an Xbox pad, Tab, or the button at the top right). `node tools/build-single.mjs --jump` builds it. It keeps a save of its own.
 
 ## Folders
 
-- `game/` the game. `game/src/main.js` boots it; `ARCHITECTURE.md` explains the parts.
-- `diary/index.html` the build diary, generated from `team/log.jsonl`, the team's real messages.
-- `team/` charter, message bus, sprint sheets and the diary generator.
-- `tools/` the development server, test bots and release scripts. The bots need Playwright, the release scripts need esbuild.
+- `game/` the game. `game/src/main.js` starts it, and `ARCHITECTURE.md` explains the parts.
+- `tools/` the development server, the programs that play and check the game, the scripts that build it. `node tools/gate.mjs` is the full check. It needs Node 22.15 or newer, Playwright for the half that runs in a browser, and esbuild for building.
+- `release-parts/` texts, pictures and music for the parcel.
+- `team/` how it was made: the message board, the plans, the lists.
+- `diary/index.html` the build diary, made from the board's real messages.
 
-Sound effects and the Coral Mesas track were made with ElevenLabs; everything else is composed in code. See `game/assets/audio/CREDITS.md`.
+## What nobody has tested
+
+Version 1.0 was checked by programs that press the buttons, by counting and by looking at pictures. When it was packed, no person had played it, no real pad, phone or graphics card had run it, and nobody had listened to it. What was checked, and what is known and left as it is, stands in `release-parts/docs/TESTED-AND-NOT-TESTED.md`.
+
+## Not ours
+
+Three.js and three-mesh-bvh (MIT), the letters Bagel Fat One and Gabarito (SIL Open Font License), and 26 sound effects and the music of the Coral Mesas, made with ElevenLabs. Everything else is composed and drawn in code. See `game/assets/audio/CREDITS.md` and `release-parts/docs/CREDITS-AND-LICENCES.md`.

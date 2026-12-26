@@ -1,0 +1,7 @@
+SKYTIDE {VERSION}
+
+1. Double-click "PLAY SKYTIDE.html". It opens in your browser and needs no internet.
+2. Best in Chrome or Edge on a computer. An Xbox pad works: press A once. If you hear nothing, click into the picture once.
+3. How to play, what is in it, what was tested and what was not: open "docs/index.html".
+4. Putting it on a web page or a store: "docs/BUILD-AND-PUBLISH.html" and the folder "store".
+5. "extras" has a test version that starts anywhere, the music, and the build diary. "source" is everything the game is made of.

@@ -50,7 +50,7 @@ export function charMaterial(G, { rough = .55, metal = 0, env = .55, rim = .5, r
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMap: charEnv(G), envMapIntensity: env, transparent, opacity, side: side ?? THREE.FrontSide });
   // every character material carries the same texture slots, so they all share one program per side and instancing kind
   m.map = WHITE(); m.emissiveMap = WHITE(); m.bumpMap = WHITE(); m.bumpScale = 0;
-  m.userData.char = true; const u = m.userData.u = { uOpen: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 }, uRim: { value: rim }, uEdge: { value: edge }, uRimC: { value: new THREE.Color(rimColor) }, uTell: { value: new THREE.Color(TELL) }, uTime: { value: 0 }, uFade: { value: 0 }, uWave: { value: wave }, uCrS: { value: crackScale }, uIris: { value: iris }, uMove: { value: new THREE.Vector3(...(move || [0, 0, 0])) }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) } };
+  m.alphaToCoverage = !transparent && G.quality !== 'low'; m.userData.char = true; const u = m.userData.u = { uOpen: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 }, uRim: { value: rim }, uEdge: { value: edge }, uRimC: { value: new THREE.Color(rimColor) }, uTell: { value: new THREE.Color(TELL) }, uTime: { value: 0 }, uFade: { value: 0 }, uWave: { value: wave }, uCrS: { value: crackScale }, uIris: { value: iris }, uMove: { value: new THREE.Vector3(...(move || [0, 0, 0])) }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFx; varying vec2 vFx; varying vec3 vOP; uniform float uTime,uWave; uniform vec3 uMove;')

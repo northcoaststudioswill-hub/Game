@@ -11,6 +11,7 @@ export function createGame(G) {
     stats: { pearls: 0, pearlsTotal: 0, relics: [false, false, false], time: 0, deaths: 0, bestChain: 0 },
     setState(s) { if (s === game.state) return; const from = game.state; game.state = s; G.events.emit('state', { state: s, from }); },
     async startLevel(id, { keepState = false } = {}) {
+      const shapes = new Set(); G.scene.traverse(o => { if (o.geometry) shapes.add(o.geometry); });   // creatures and dressing leave the scene but not the graphics card: 47 shapes at every change of place (tools/gate-back.mjs)
       G.events.emit('level:unload', { id: game.levelId });
       for (const s of G.systems) s.levelEnd?.();
       for (const e of [...G.entities]) G.removeEntity(e);
@@ -27,6 +28,7 @@ export function createGame(G) {
       for (const def of level.entities || []) G.spawn(def);
       G.player.teleport(cp.pos, cp.yaw); G.cam?.snap?.();
       if (!G.TEST) { G.loading = true; try { await G.art.compile?.(); } catch (e) { console.warn('compile', e); } finally { G.loading = false; } }   // compile shaders off the main thread before the first draw
+      G.scene.traverse(o => { if (o.geometry) shapes.delete(o.geometry); }); for (const g of shapes) g.dispose();   // whoever is still wanted is laid on the card again by itself
       G.events.emit('level:start', { id, level });
       if (!keepState) game.setState('playing');
       return level;

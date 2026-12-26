@@ -35,7 +35,7 @@ export function createFinale(G, base, rigParts, H) {
       t += dt; const P = G.player;
       if (state === 'fall') {                                          // drop through the crown
         const k = Math.min(1, t / .95); P.pos.lerpVectors(from, a.copy(base).setY(base.y + H - 1), ease(k)); P.pos.y += Math.sin(k * Math.PI) * 3.5; white = clamp((k - .72) * 4, 0, 1);
-        if (k === 1) { state = 'swing'; t = 0; th = .02; w = .34; show(true); G.events.emit('boss:finale', { step: 'inside' }); G.audio.setMuffle?.(.75); G.ui.prompt?.('throw', 'Swing'); }
+        if (k === 1) { state = 'swing'; t = 0; th = .02; w = .34; show(true); G.events.emit('boss:finale', { step: 'inside' }); G.audio.setMuffle?.(.75); G.ui.prompt?.('throw', 'Swing', 45);   /* it stays until the bell rings, nobody hangs here without a word (Noor) */ }
       } else if (state === 'swing') {
         white = Math.max(0, white - dt * 2.2); const g = 26 / LEN; w += -Math.sin(th) * g * dt; w += Math.sign(w || 1) * .035 * dt;
         if (Math.abs(G.input.move.x) > .3 && Math.sign(G.input.move.x) === Math.sign(w)) w += Math.sign(w) * .07 * dt;

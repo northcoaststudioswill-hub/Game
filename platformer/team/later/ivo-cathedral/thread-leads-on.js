@@ -17,14 +17,16 @@ const STEP = 3.4, BELL = 6.6, NEAR = 9.5, FAR = 34;   // metres he gets up to a 
 const quads = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0, -.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setAttribute('k', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 1, 1, 1], 1)); g.setIndex([4, 5, 6, 4, 6, 7, 0, 1, 2, 0, 2, 3]); return g; };
 export function createThread(G) {
   const m = new THREE.Mesh(quads(), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { p: { value: new THREE.Vector3() }, w: { value: 1.3 }, b: { value: 4 }, floor1: { value: 1 }, a: { value: 0 }, t: { value: 0 }, h: { value: 12 } }, vertexShader: VS, fragmentShader: FS }));
-  m.frustumCulled = false; m.renderOrder = 9; m.visible = false; m.name = 'thread'; let lies = 1, rooms = null, way = null, at = -1, want = -1, k = 0, t = 0, tick = 0; const next = new THREE.Vector3(), foot = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), ray = new THREE.Vector3();
+  m.frustumCulled = false; m.renderOrder = 9; m.visible = false; m.name = 'thread'; let lies = 1, rooms = null, way = null, at = -1, want = -1, k = 0, t = 0, tick = 0, veil = 0; const next = new THREE.Vector3(), foot = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), ray = new THREE.Vector3();
   // the furthest point of the way he can get to from here; if none is near, the nearest one of this height
   function pick(x, y, z, up = 0) {
-    let near = -1, any = -1, bd = FAR; if (!way) return -1;
+    let near = -1, any = -1, bd = FAR; if (!way) return -1; if (way.flat) return y > 9 ? -1 : way.findIndex(q => q[2] > z + 5);   // a path along the ground, in the order of z (Moss)
     way.forEach((p, i) => { if (p[3] === 's') return;   // a sill one only comes to from the bell before it
       const d = Math.hypot(p[0] - x, p[2] - z), h = p[1] - y; if (h < .5 || h > (p[3] ? BELL : STEP) + up || d > FAR) return; if (d < bd) { bd = d; any = i; } if (d < NEAR) near = i; });
     return near >= 0 ? near : any;
   }
+  // on a sill or a stone that only leads on: the one after it, however he came there; so nothing calls him back out of the window
+  function led(p) { let j = -1; way?.forEach((q, i) => { if (q[3] === 's' && way[i + 1]?.[3] === 's' && Math.hypot(q[0] - p.x, q[2] - p.z) < 9 && Math.abs(q[1] - p.y) < 1.6) j = i + 1; }); return j; }
   // the foot stands on the floor he would leap from: straight below the bell, or the higher floor within two metres beside it (else pool and ring lie under his stone, Vera)
   function put(i) {
     const p = way[i]; next.set(p[0], p[1], p[2]); foot.copy(next); lies = 1; if (p[3] !== 'g') return;
@@ -42,11 +44,12 @@ export function createThread(G) {
       // there: a stone or a sill counts as reached when he is over it, even if he never stops hopping
       if (on && on[3] !== 'g' && Math.hypot(p.x - on[0], p.z - on[2]) < 2.4 && p.y > on[1] - .4 && p.y < on[1] + 6) { tick = .15; want = way[at + 1]?.[3] === 's' ? at + 1 : pick(on[0], on[1], on[2]); if (want === at) want = -1; return; }
       if (air) return; tick = .15; const r = rooms.find(r => p.x > r.box[0] && p.x < r.box[1] && p.z > r.box[2] && p.z < r.box[3])?.way || null; if (!r && on?.[3] === 's' && Math.hypot(p.x - on[0], p.z - on[2]) < 16) return;   // led in over a sill: it stays until he is there
-      if (r !== way) { way = r; at = -1; k = 0; } want = pick(p.x, p.y, p.z);
+      if (r !== way) { way = r; at = -1; k = 0; } want = led(p); if (want < 0) want = pick(p.x, p.y, p.z);
     },
     frame(dt) {
       if (!rooms) return; if (!way) { m.visible = false; return; } t += dt; const P = G.player.pos, on = G.game.state === 'playing' && !G.ride?.on && !G.tide?.on && !G.combat?.fight; if (at !== want) { k -= dt * 6; if (k <= 0) { k = 0; at = want; if (at >= 0) put(at); } } else k += ((on && at >= 0 ? 1 : 0) - k) * Math.min(1, dt * 5);
-      m.visible = k > .02 && at >= 0; if (!m.visible) return; const c = G.camera.position, h = 13 + (next.y - foot.y), d = Math.hypot(P.x - foot.x, P.z - foot.z); const u = m.material.uniforms; u.a.value = k * Math.min(1, .45 + d * .16); u.t.value = t; u.h.value = h; u.p.value.copy(foot); u.b.value = next.y - foot.y; u.floor1.value = lies; /* never thinner than a few dots, on a phone and across the nave */ u.w.value = Math.max(1.3, Math.hypot(c.x - foot.x, c.y - foot.y, c.z - foot.z) * .085);
+      m.visible = k > .02 && at >= 0; if (!m.visible) return; const c = G.camera.position, h = 13 + (next.y - foot.y), d = Math.hypot(P.x - foot.x, P.z - foot.z); /* it shows the way and never stands before him (Dov, Hana): between lens and Tolly it goes back to a breath */ { const lx = P.x - c.x, lz = P.z - c.z, L = Math.hypot(lx, lz) || 1, fx = foot.x - c.x, fz = foot.z - c.z, al = (fx * lx + fz * lz) / L, off = Math.abs(fx * lz - fz * lx) / L, hid = al > .3 && al < L - .4 ? Math.min(1, Math.max(0, (1.9 - off * L / Math.max(al, 1)) / 1)) : 0; veil += (hid - veil) * Math.min(1, dt * 7); }
+      const u = m.material.uniforms; u.a.value = k * Math.min(1, .45 + d * .16) * (1 - .82 * veil); u.t.value = t; u.h.value = h; u.p.value.copy(foot); u.b.value = next.y - foot.y; u.floor1.value = lies; /* never thinner than a few dots, on a phone and across the nave */ u.w.value = Math.max(1.3, Math.hypot(c.x - foot.x, c.y - foot.y, c.z - foot.z) * .085);
     },
   };
 }

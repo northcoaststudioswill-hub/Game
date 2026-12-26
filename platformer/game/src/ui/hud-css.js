@@ -7,4 +7,5 @@ export const HUD = String.raw`
 .toast{top:calc(var(--t) - 2px)}.hud:has(.boss.on) .toast{top:calc(var(--t) + 60px)}
 @media (max-width:520px) and (orientation:portrait){.chain,.hud:has(.prompt.on) .chain,.touch .chain,.touch .hud:has(.prompt.on) .chain{top:calc(var(--t) + 90px);width:120px;height:44px}.touch .hud.tide .chain{top:calc(var(--t) + 56px)}.chain i{display:none}.chain b{top:0}.name,.touch .name{top:calc(var(--t) + 78px);max-width:70vw}.name b{font-size:36px}.toast,.hud:has(.boss.on) .toast{top:calc(var(--t) + 152px)}}
 .hud:has(.boss.on)~.name{opacity:0!important}
+.hud.bare .relics,.hud.bare .pearls{display:none!important}.tall{transition:opacity .3s}.hud:has(~.name.on) .tall{opacity:0}.prompt .key svg{width:.9em;height:.9em}.prompt .key svg rect{fill:var(--ink)}
 `;

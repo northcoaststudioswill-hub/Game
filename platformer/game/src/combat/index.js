@@ -19,13 +19,15 @@ export default function create(G) {
     hurt(from, { damage = 1, knock = 9 } = {}) { if (!C.hittable()) return false; const hp = G.player.health, r = G.player.hurt({ damage, from: _v.copy(from).clone(), knock }) !== false; if (r && G.player.health < hp) C.whence(from); return r; },
     // where did that come from? Cleo draws the streaks (burst 'from'), Finn sets the sound on that side
     whence(from) { const P = G.player.pos; G.events.emit('player:struck', { from: from.clone(), angle: Math.atan2(from.x - P.x, from.z - P.z) }); },
+    // said once in a game, at the first chance after n stings, and not to somebody who dies in that moment: it asked for exactly n and could be missed for ever (Tess)
+    told: false, tell(n) { if (C.told || C.stings < n || G.player.health <= 0) return; C.told = true; G.ui?.prompt?.('throw', 'Wait until it opens'); },
     // Spines: a hit you take WHILE keeping your bounce, so a chain is never cut. player.hurt() refuses during a ring by design, hence its own path.
     sting(from, type) {
       const P = G.player; if (G.game.state !== 'playing' || G.time.t - C.lastSting < 5) return false;
-      if (G.game.levelId === 'mesas') { C.lastSting = G.time.t - 2; if (++C.stings === 3) G.ui?.prompt?.('throw', 'Wait until it opens'); return false; }   // the first place only ever shoves you back
+      if (G.game.levelId === 'mesas') { C.lastSting = G.time.t - 2; C.stings++; C.tell(3); return false; }   // the first place only ever shoves you back
       C.lastSting = G.time.t; C.stings++;
       P.hurt({ damage: 1, from: from.clone(), knock: 0, force: true }); G.events.emit('enemy:sting', { type, pos: from.clone() });
-      if (C.stings === 2) G.ui?.prompt?.('throw', 'Wait until it opens'); return true;
+      C.tell(2); return true;
     },
     // spherical test against Tolly's bell (centre .75 m above the feet)
     touches(pos, r) { return C.playerCenter.distanceToSquared(pos) < (r + .5) ** 2; },

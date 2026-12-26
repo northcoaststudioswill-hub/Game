@@ -88,6 +88,7 @@ export default function create(G) {
       // shadow box follows the hero, snapped to texels so edges do not crawl
       const c = sun.shadow.camera, step = (c.right - c.left) / sun.shadow.mapSize.x * 4; tmpQ.copy(p); tmpQ.x = Math.round(tmpQ.x / step) * step; tmpQ.y = Math.round(tmpQ.y / step) * step; tmpQ.z = Math.round(tmpQ.z / step) * step;
       cam.getWorldDirection(tmp); tmpQ.x += Math.round(tmp.x * 12 / step) * step; tmpQ.z += Math.round(tmp.z * 12 / step) * step; sun.target.position.copy(tmpQ); sun.position.copy(U.skSun.value).multiplyScalar(90).add(tmpQ); sun.target.updateMatrixWorld();
+      { const a = tmp.set(p.x, p.y + .85, p.z).sub(cam.position), L2 = Math.max(.01, a.lengthSq()), L = Math.sqrt(L2); U.skSA.value.set(a.x / L2, a.y / L2, a.z / L2, L2); U.skSL.value.set(1 - 1 / L, 1 - 1.9 / L); }
       dress.cull(cam);
       {
         tmp.copy(U.skSun.value).multiplyScalar(100).add(cam.position).project(cam); cam.getWorldDirection(tmpQ); const f = tmpQ.dot(U.skSun.value), on = Q() === 'high' && f > .1; post.cu.uSun.value.set(tmp.x * .5 + .5, tmp.y * .5 + .5, on ? Math.min(1, f * 1.6) : 0); post.cu.flash.value = flash;

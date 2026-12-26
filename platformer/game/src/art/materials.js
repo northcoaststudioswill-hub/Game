@@ -189,7 +189,7 @@ totalEmissiveRadiance += skEmit;
 // brush scale, bump from soft noise, bump from strokes
 const PARAM = { 0: [.09, .35, 0], 1: [.12, 1.3, 1.2], 2: [.22, 1.1, .2], 3: [.2, .3, .5], 4: [.16, .8, .2], 5: [.25, .35, 0], 6: [.16, .9, .5], 7: [.2, .5, .3], 8: [.2, .2, .3], 9: [.4, .1, .1], 10: [.2, .7, .2] };
 const cache = new Map(); let low = false;
-export function setLow(v) { if (v === low) return; low = v; for (const m of cache.values()) { if (v) (m.defines ??= {}).SK_LOW = 1; else if (m.defines) delete m.defines.SK_LOW; m.needsUpdate = true; } }
+export function setLow(v) { if (v === low) return; low = v; for (const m of cache.values()) { if (v) (m.defines ??= {}).SK_LOW = 1; else if (m.defines) delete m.defines.SK_LOW; m.alphaToCoverage = !v && !m.defines?.SK_SOLID; m.needsUpdate = true; } }
 // opts: vertexColors, sway (bend strength per metre of local height), side, flatShading, color (tint)
 export function material(name, opts) {
   if (!(name in PALETTE)) { console.warn('art.material: unknown', name); name = 'rock'; }
@@ -198,6 +198,7 @@ export function material(name, opts) {
   // One shader for every painted material: the kind is a number, not a define, so the whole world needs a handful of programs.
   m = kind === 5 ? new THREE.MeshStandardMaterial({ ...base, metalness: .92, roughness: .3 }) : new THREE.MeshLambertMaterial(base);
   m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; m.defines = { ...(m.defines || {}), SK_WORLD: 1 }; if (!o.through && (kind === 0 || kind === 1 || kind === 6 || kind === 7)) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
+  m.alphaToCoverage = !low && !m.defines?.SK_SOLID;   // the hem of the hole round Tolly in steps
   const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, skHang: { value: name === 'rope' || name === 'metal_rust' ? 1 : 0 }, skFade: { value: o.fade || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);

@@ -7,19 +7,19 @@ export function createPost(r, quality) {
   const mesh = new THREE.Mesh(tri), cam = new THREE.Camera(); mesh.frustumCulled = false;
   const mk = (fs, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false, fog: false, toneMapped: false, ...o });
   const src = { value: null }, px = { value: new THREE.Vector2() };
-  const down = mk(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
-    vec3 s(vec2 o) { vec3 c = min(texture2D(t, vUv + o * px).rgb, vec3(12.)); if (first > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.82, 1.9, l); } return c; }
-    void main() { vec3 c = s(vec2(0.)) * 4. + s(vec2(-1.)) + s(vec2(1.)) + s(vec2(-1., 1.)) + s(vec2(1., -1.)); gl_FragColor = vec4(c / 8., 1.); }`, { t: src, px, first: { value: 0 } });
+  const down = mk(`varying vec2 vUv; uniform sampler2D t; uniform highp sampler2D d; uniform vec2 px, nf; uniform float first, deep;   // alpha carries how much of the glow comes from far away: only that may throw shafts of sun, else his own bell is smeared over his face; and a thing close to the lens glows less, so engraving and boots stay to be read (Rae)
+    vec4 s(vec2 o) { vec4 c = min(texture2D(t, vUv + o * px), vec4(12.)); if (first > .5) { float l = max(c.r, max(c.g, c.b)), k = smoothstep(.82, 1.9, l); c = vec4(c.rgb * k, l * k); } return c; }
+    void main() { vec4 c = s(vec2(0.)) * 4. + s(vec2(-1.)) + s(vec2(1.)) + s(vec2(-1., 1.)) + s(vec2(1., -1.)); if (first > .5 && deep > .5) { float z = nf.x * nf.y / (nf.y - texture2D(d, vUv).r * (nf.y - nf.x)); c.a *= smoothstep(40., 75., z); c.rgb *= mix(.28, 1., smoothstep(3., 7.5, z)); } gl_FragColor = c / 8.; }`, { t: src, d: { value: null }, nf: { value: new THREE.Vector2(.1, 900) }, deep: { value: 0 }, px, first: { value: 0 } });
   const up = mk(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px;
-    void main() { vec3 c = vec3(0.); c += texture2D(t, vUv + px * vec2(-2., 0.)).rgb + texture2D(t, vUv + px * vec2(2., 0.)).rgb + texture2D(t, vUv + px * vec2(0., 2.)).rgb + texture2D(t, vUv + px * vec2(0., -2.)).rgb;
-    c += 2. * (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + px * vec2(-1., 1.)).rgb + texture2D(t, vUv + px * vec2(1., -1.)).rgb); gl_FragColor = vec4(c / 12., 1.); }`, { t: src, px }, { blending: THREE.AdditiveBlending, transparent: true });
+    void main() { vec4 c = texture2D(t, vUv + px * vec2(-2., 0.)) + texture2D(t, vUv + px * vec2(2., 0.)) + texture2D(t, vUv + px * vec2(0., 2.)) + texture2D(t, vUv + px * vec2(0., -2.));
+    c += 2. * (texture2D(t, vUv + px) + texture2D(t, vUv - px) + texture2D(t, vUv + px * vec2(-1., 1.)) + texture2D(t, vUv + px * vec2(1., -1.))); gl_FragColor = c / 12.; }`, { t: src, px }, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
   const cu = { t: { value: null }, b: { value: null }, uSun: { value: new THREE.Vector3() }, bloom: { value: .5 }, expo: { value: 1 }, flash: { value: 0 }, skGradeLo: U.skGradeLo, skGradeHi: U.skGradeHi, skSat: U.skSat, skSunCol: U.skSunCol, asp: { value: 1 } };
   const comp = mk(`varying vec2 vUv; uniform sampler2D t, b, ao; uniform vec3 uSun, skSunCol; uniform float bloom, expo, flash, asp; ${GRADE}
     void main() { vec3 c = texture2D(t, vUv).rgb; 
     #ifdef GLOW
     c *= mix(vec3(1.), mix(vec3(.16, .10, .24), vec3(1.), pow(texture2D(ao, vUv).r, 1.6)), 1. - smoothstep(3., 8., max(c.r, max(c.g, c.b))));
     c += texture2D(b, vUv).rgb * bloom;
-    if (uSun.z > .01) { vec2 d = (uSun.xy - vUv) * .075, p = vUv; vec3 s = vec3(0.); float w = 1.; for (int i = 0; i < 12; i++) { p += d; s += texture2D(b, p).rgb * w; w *= .9; } c += s * uSun.z * .035 * skSunCol; }
+    if (uSun.z > .01) { vec2 d = (uSun.xy - vUv) * .075, p = vUv; vec3 s = vec3(0.); float w = 1.; for (int i = 0; i < 12; i++) { p += d; vec4 g = texture2D(b, p); s += g.rgb * w * min(1., g.a / max(max(g.r, max(g.g, g.b)), 1e-3)); w *= .9; } c += s * uSun.z * .035 * skSunCol; }
     #endif
     vec2 q = (vUv - .5) * vec2(mix(1., asp, .35), 1.); float v = dot(q, q); c *= 1. - v * .55; c = mix(c, c * vec3(.86, .92, 1.12), smoothstep(.12, .6, v) * .6);
     c = skTone(c * expo + flash * vec3(1., .92, .7)); 
@@ -58,7 +58,7 @@ export function createPost(r, quality) {
       r.setRenderTarget(rt); r.render(scene, camera); const info = { calls: r.info.render.calls, triangles: r.info.render.triangles };
       r.autoClear = false; let from = rt;
       if (aoA && this.shadeOn) { au.d.value = rt.depthTexture; au.nf.value.set(camera.near, camera.far); const tn = Math.tan(camera.fov * Math.PI / 360); au.tn.value.set(tn * camera.aspect, tn); draw(shade, aoA); bu.t.value = aoA.texture; draw(soft, aoB); cu.ao.value = aoB.texture; } else cu.ao.value = white;
-      for (let i = 0; i < mips.length; i++) { src.value = from.texture; px.value.set(1 / from.width, 1 / from.height); down.uniforms.first.value = i === 0 ? 1 : 0; draw(down, mips[i]); from = mips[i]; }
+      for (let i = 0; i < mips.length; i++) { src.value = from.texture; px.value.set(1 / from.width, 1 / from.height); down.uniforms.first.value = i === 0 ? 1 : 0; if (i === 0) { const D = rt.depthTexture; down.uniforms.deep.value = D ? 1 : 0; down.uniforms.d.value = D || white; down.uniforms.nf.value.set(camera.near, camera.far); } draw(down, mips[i]); from = mips[i]; }
       for (let i = mips.length - 1; i > 0; i--) { src.value = mips[i].texture; px.value.set(.5 / mips[i].width, .5 / mips[i].height); draw(up, mips[i - 1]); }
       cu.t.value = rt.texture; cu.b.value = mips[0]?.texture || null; draw(comp, null); r.toneMapping = tm; r.autoClear = ac; this.info = info;
     },

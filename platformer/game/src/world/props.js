@@ -144,5 +144,6 @@ export function registerProps(G, pearls) {
   };
 
   // last-resort help: only appears if the player lingers near `pos` for `delay` seconds without causing `until`
-  S.hint = d => { const pos = toV(d.pos); let t = 0, done = false; const off = G.events.on(d.until, e => { if (!d.filter || d.filter(e)) done = true; }); return { dispose: off, step(dt) { if (done || !playing()) return; if (near(pos, d.radius || 9, 6)) t += dt; if (t > (d.delay || 8)) { done = true; G.ui.prompt(d.action, d.text); } } }; };
+  // again: an event after which it may speak once more, 3 s beside it, at most every 20 s: who missed the angler's ride needs the words more than who never tried (Tess)
+  S.hint = d => { const pos = toV(d.pos); let t = 0, done = false, wait = d.delay || 8, said = 0; const offs = [G.events.on(d.until, e => { if (!d.filter || d.filter(e)) done = true; })]; if (d.again) offs.push(G.events.on(d.again, () => { done = false; t = 0; wait = 3; })); return { dispose() { offs.forEach(f => f()); }, step(dt) { said -= dt; if (done || !playing()) return; if (near(pos, d.radius || 9, 6)) t += dt; if (t > wait && said <= 0) { done = true; said = 20; G.ui.prompt(d.action, d.text); } } }; };
 }

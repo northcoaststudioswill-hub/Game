@@ -8,12 +8,12 @@ const DROP = 12, WAIT = .9, STAY = 14, REST = 9, FAILS = 4, R = 1.35, V = () => 
 //   Falling is the player's own, so (Leader #692) this one is mild: only from the SECOND slip off the same stone within a minute, and only when he was on his way UP: he had jumped, and steers to a place at least as high, or nowhere. Never after a slam, never when he walked off or steers down. Assists: 'Catch me when I fall'. A place may bring its own (level.climbs)
 const CLIMBS = { cathedral: [{ x: 0, z: -71, r: 16, y0: 9, y1: 63 }], wrecks: [{ x: 82, z: 0, r: 14, y0: 41, y1: 63 }] }, SLIP = 4, LAND = 4.4, LOSS = 10, MINUTE = 60;
 export function createHelp(G, fell) {
-  const pos = V(), to = V(), a = V(), DOWN = new THREE.Vector3(0, -1, 0), H = { on: false, gold: false, riding: 0, fails: 0, levelStart, levelEnd: clear, step, frame, get pos() { return pos; } }; let low = 0, left = 0, rest = 0, yaw = 0, rung = false, grow = 0, mesh = null, t = 0, dt0 = 0;
+  const pos = V(), to = V(), a = V(), DOWN = new THREE.Vector3(0, -1, 0), H = { on: false, gold: false, riding: 0, fails: 0, levelStart, levelEnd: clear, step, frame, get pos() { return pos; } }; let outside = 0, side = false, low = 0, left = 0, rest = 0, yaw = 0, rung = false, grow = 0, mesh = null, t = 0, dt0 = 0;
   const off = () => !G.game.level || G.game.levelId === 'hermit' || G.game.levelId === 'peal' || G.tide?.on || G.peal?.active || G.combat?.boss?.awake;
   G.events.on('checkpoint', () => { rung = true; H.fails = 0; if (H.on && !H.riding) pop(); });
   G.events.on('player:respawn', () => { H.fails++; low = 0; if (H.on && !H.riding) pop(); });
-  function levelStart() { rung = false; H.fails = 0; clear(); } function clear() { has = false; back = wall = same = 0; caught = -1e9; H.on = false; H.riding = low = rest = grow = 0; if (mesh) mesh.visible = false; }
-  function pop() { H.on = false; rest = REST; G.fx?.burst?.('bubbles', pos, { n: 18 }); G.events.emit('help', { step: 'pop', gold: H.gold, pos }); }
+  function levelStart() { rung = false; H.fails = 0; clear(); } function clear() { has = false; back = wall = same = 0; caught = -1e9; H.on = side = false; H.riding = low = rest = grow = outside = 0; if (mesh) mesh.visible = false; }
+  function pop() { H.on = side = false; rest = REST; G.fx?.burst?.('bubbles', pos, { n: 18 }); G.events.emit('help', { step: 'pop', gold: H.gold, pos }); }
   // the post after the last one, as the place was built; none if a fight lies on the way that is not won
   function next() {
     const l = (G.game.level.entities || []).filter(e => e.type === 'checkpoint'), P = e => e.pos.isVector3 ? e.pos : a.set(...e.pos).clone(), c = G.game.checkpoint.pos; let i = -1, bd = 9; l.forEach((e, k) => { const d = P(e).distanceTo(c); if (d < bd) { bd = d; i = k; } }); const e = l[i + 1]; if (i < 0 || !e) return null; const q = P(e);
@@ -23,7 +23,7 @@ export function createHelp(G, fell) {
   function place() {
     const P = G.player, y = G.cam?.yaw ?? P.yaw; for (const [d, s] of [[3.4, 0], [3.2, .7], [3.2, -.7], [3, 1.4], [3, -1.4], [2.6, 2.4], [2.6, -2.4]]) { a.set(P.pos.x + Math.sin(y + s) * d, P.pos.y + 1.6, P.pos.z + Math.cos(y + s) * d); const g = G.physics.raycast(a, DOWN, 3.2); if (!g || g.normal.y < .7 || g.mesh?.userData.hazard || [.45, 1, 1.7].some(h => G.physics.raycast(V().set(P.pos.x, P.pos.y + h, P.pos.z), a.clone().sub(P.pos).setY(0).normalize(), d + .5)) || Math.abs(g.point.y - P.pos.y) > .6) continue; pos.set(a.x, g.point.y + R + .25, a.z); return true; } return false;
   }
-  function show(gold, goal, face) { if (!place()) return; to.copy(goal); yaw = face; H.gold = gold; H.on = true; left = STAY; grow = 0; G.fx?.burst?.('bubbles', pos, { n: 24 }); G.events.emit('help', { step: 'show', gold, pos }); }
+  function show(gold, goal, face) { side = false; if (!place()) return; to.copy(goal); yaw = face; H.gold = gold; H.on = true; left = STAY; grow = 0; G.fx?.burst?.('bubbles', pos, { n: 24 }); G.events.emit('help', { step: 'show', gold, pos }); }
   // ---- the stone he stood on last, and the fall that is one
   const ledge = V(), from = V(), lastSlip = V(); let same = 0, sameT = -1e9, caught = -1e9, jumped = false, counted = false, rise = 0, has = false, look = 0, back = 0, wall = 0, tick = 0, slam = 0; H.slips = 0;
   const inClimb = p => (G.game.level.climbs || CLIMBS[G.game.levelId] || []).some(c => p.y > c.y0 - SLIP - 8 && p.y < c.y1 + 6 && Math.hypot(p.x - c.x, p.z - c.z) < c.r);
@@ -51,8 +51,10 @@ export function createHelp(G, fell) {
     if (off()) { if (H.on) clear(); return false; } const P = G.player, c = G.game.checkpoint;
     if (H.riding) { H.riding += dt; const k = Math.min(1, H.riding / .75); P.pos.x += (pos.x - P.pos.x) * Math.min(1, dt * 12); P.pos.z += (pos.z - P.pos.z) * Math.min(1, dt * 12); pos.y += dt * (3 + 22 * k * k); P.pos.y = pos.y - .8; if (k >= 1) { H.riding = 0; H.on = false; rest = 3; const hp = P.health; P.setCine(false); P.teleport(to, yaw); P.health = hp; G.cam?.snap?.(); G.fx?.burst?.('bubbles', to, { n: 30 }); G.events.emit('help', { step: 'pop', gold: H.gold, pos: to }); if (H.gold) H.fails = 0; } return true; }
     if (G.game.state !== 'playing') return false; rest = Math.max(0, rest - dt);
-    if (H.on) { left -= dt; if (P.pos.distanceTo(pos) < R + .55 && !['cine', 'swim', 'dead'].includes(P.state)) { H.riding = 1e-4; P.setCine(true); G.events.emit('help', { step: 'take', gold: H.gold, pos }); } else if (left <= 0 || P.pos.distanceTo(pos) > 26 || (!H.gold && c.pos.y - P.pos.y < DROP * .6)) pop(); return false; }
+    if (H.on) { left -= dt; if (P.pos.distanceTo(pos) < R + .55 && !['cine', 'swim', 'dead'].includes(P.state)) { H.riding = 1e-4; P.setCine(true); G.events.emit('help', { step: 'take', gold: H.gold, pos }); } else if (left <= 0 || P.pos.distanceTo(pos) > 26 || (!H.gold && !side && c.pos.y - P.pos.y < DROP * .6)) pop(); return false; }
     if (rest > 0 || !P.grounded || P.groundMover || P.state === 'hurt' || G.combat?.fight) { low = Math.max(0, low - dt * .5); return false; }
+    /* THROWN OUT OF THE CHURCH (Tess): his post is within the walls, he walks on the ground beside them and there is no door. He stands only a few metres lower, so the rule above never came; one ran round it for 300 s */
+    if (rung && G.game.levelId === 'cathedral' && Math.abs(c.pos.x) < 13.5 && c.pos.z < 26 && c.pos.z > -90 && Math.abs(P.pos.x) > 13.5 && P.pos.z < 24 && P.pos.z > -90 && P.pos.y < 8 && c.pos.y > P.pos.y + 3) { if ((outside += dt) > 8) { outside = 0; show(false, c.pos, c.yaw); if (H.on) side = true; else rest = 1; } return false; } outside = 0;
     if (rung && c.pos.y - P.pos.y > DROP) { if ((low += dt) > WAIT) { low = 0; show(false, c.pos, c.yaw); if (!H.on) rest = .6; else H.fails++; } }
     else if ((H.fails >= FAILS && P.pos.distanceTo(c.pos) < 9) || (same >= FAILS && P.pos.distanceTo(lastSlip) < 5)) { if ((low += dt) > WAIT) { low = 0; const n = next(); if (n) show(true, n.pos, n.yaw); else H.fails = 0; same = 0; if (!H.on) rest = 2; } } else low = 0; return false;
   }

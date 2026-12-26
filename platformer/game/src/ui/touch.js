@@ -1,6 +1,6 @@
 // Touch controls. Left half: a stick that appears under the thumb. Right half: drag to look, three big buttons you can slide between. Echo.
-import { ICON } from './icons.js';
-export function createTouch(G, root) {
+import { ICON } from './icons.js'; import needs from './needs.js';
+export function createTouch(G, root) { needs(G);
   const T = G.input.touch, el = document.createElement('div'); el.className = 'pad';
   el.innerHTML = `<div class="area" data-ui></div><div class="stick ghost"><i></i></div><div class="tb throw">${ICON.throw}</div><div class="tb jump">${ICON.jump}</div><div class="tb slam">${ICON.slam}</div><button class="tpause" data-ui aria-label="Pause">${ICON.pause}</button>`; root.append(el);
   const $ = s => el.querySelector(s), area = $('.area'), stick = $('.stick'), knob = $('.stick i'), B = { jump: $('.jump'), throw: $('.throw'), slam: $('.slam') }, R = 46; let sid = null, sx = 0, sy = 0, rects = null; const right = new Map();

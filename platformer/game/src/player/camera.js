@@ -5,8 +5,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI 
 const DIST = 9.4, PITCH = .38, EYE = 1.35, SKIN = .32;
 const VIEW = [[-.9, .25], [-.55, .35], [-.25, .3], [.25, .3], [.55, .35], [.9, .25]];
 export default function create(G) {
-  const look = V(), lead = V(), dir = V(), tmp = V(), off = V(), right = V(), up = V(), fp = V(), fl = V(), camPos = V(), camLook = V(), org = V(), hs = V(), hd = V(), wn = V();
-  let yaw = Math.PI, pitch = PITCH, dist = DIST, room = DIST, idle = 9, baseY = 0, lookY = 0, trauma = 0, traumaT = .3, fovKick = 0, fov = 62, foc = null, fw = 0, pk = 0, zone = null, orbit = 0, recen = 0, lift = 0, swing = 0, side = 1, full0 = DIST, open = 0, press = 0, bias = .45, slip = .45, ground = 0, loan = 0, jam = 0;
+  const look = V(), lead = V(), dir = V(), tmp = V(), off = V(), right = V(), up = V(), fp = V(), fl = V(), fl2 = V(), camPos = V(), camLook = V(), org = V(), hs = V(), hd = V(), wn = V();
+  let wait = 0, gone = 0, hid = 0, yaw = Math.PI, pitch = PITCH, dist = DIST, room = DIST, idle = 9, baseY = 0, lookY = 0, trauma = 0, traumaT = .3, fovKick = 0, fov = 62, foc = null, fw = 0, pk = 0, zone = null, orbit = 0, recen = 0, lift = 0, swing = 0, side = 1, full0 = DIST, open = 0, press = 0, bias = .45, slip = .45, ground = 0, loan = 0, jam = 0;
   const skip = m => m.userData.camIgnore || m.userData.ghost;
   // How much of the arm is free at this angle, 0..1 (1 = clear view of Tolly).
   function armHit(y, q) {
@@ -22,11 +22,13 @@ export default function create(G) {
     return tideTo;
   }
   G.events.on('tideship', e => { if (e?.step === 'out' && e.pos) glance = { p: e.pos, t: 1.1 }; });
+  // Put somewhere (after a fall, at a post) with a wall behind him: the lens used to climb over his head and round to the free side IN the first pictures, up to 167 degrees in one, at five bell posts after every death. It still goes exactly there, but before the first picture. Without a wall behind him nothing happens here (Cleo)
+  function settle() { const ok = () => (G.game.state === 'playing' || G.game.state === 'dead') && !cinema.kind && !G.ride?.on && !G.tide?.on && !foc; if (!ok()) return; for (let i = 0; i < 3; i++) if (armHit(yaw, pitch + i * .14) >= .97) return; for (let i = 0; i < 60 && ok(); i++) cam.frame(0, 1 / 60); idle = 9; }
   const cinema = createCinema(G);
   const cam = {
     get cinematic() { return cinema.kind; },
     get yaw() { return yaw; }, set yaw(v) { yaw = wrap(v); }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, baseDist: DIST,
-    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = ground = p.pos.y; loan = 0; lead.set(0, 0, 0); look.copy(p.pos); dist = cam.baseDist; room = 99; open = press = 0; bias = slip = .45; wn.set(0, 0, 0); lift = 0; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; cam.frame(0, 1 / 60); },
+    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = ground = p.pos.y; loan = 0; lead.set(0, 0, 0); look.copy(p.pos); dist = cam.baseDist; room = 99; open = press = 0; bias = slip = .45; wn.set(0, 0, 0); lift = 0; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; cam.frame(0, 1 / 60); settle(); },
     shake(a = .3, t = .3) { trauma = Math.min(1, Math.max(trauma, a)); traumaT = t; },
     kick(f = 5) { fovKick = Math.max(fovKick, f); },
     // cinematic: look at pos from `dist` away, `height` above it, for `time` seconds (0 = until release()). yaw = view direction, default current.
@@ -102,13 +104,21 @@ export default function create(G) {
       // Everything is measured from Tolly, so whatever blocks the view of Tolly is what pulls the camera in.
       off.copy(camPos).sub(org); const full = full0 = off.length(); off.divideScalar(full);
       // hugging a wall: slide the arm along it, so the wall never squeezes the camera into Tolly
-      const w0 = G.physics.raycast(org, off, full, skip); if (w0 && w0.distance < 5 && Math.abs(w0.normal.y) < .7) wn.lerp(w0.normal, e(14)); else wn.multiplyScalar(Math.exp(-2 * real)); const wl = wn.length();
+      const w0 = G.physics.raycast(org, off, full, skip); if (w0 && w0.distance < 5 && Math.abs(w0.normal.y) < .7 && !(p.state === 'zip' && p.speed > 40)) wn.lerp(w0.normal, e(14)); else wn.multiplyScalar(Math.exp(-2 * real)); const wl = wn.length();
       if (wl > .02) { hd.copy(wn).divideScalar(wl); off.addScaledVector(hd, Math.max(0, .34 - off.dot(hd)) * Math.min(1, wl * 1.2)).normalize(); }
       let free = full, blocked = false;
       for (let i = 0; i < 5; i++) {
         const a = i === 1 ? SKIN : i === 2 ? -SKIN : 0, b = i === 3 ? SKIN : i === 4 ? -SKIN : 0; tmp.copy(org).addScaledVector(right, a).addScaledVector(up, b);
         const g = G.physics.raycast(tmp, off, full + SKIN, skip); if (g) { const d = Math.max(.7, g.distance - SKIN); if (i === 0) blocked = true; if (i === 0 || d > 1.4) free = Math.min(free, d); }
       }
+      // A post, a railing, the edge of a window passes between them, and the lens itself hangs in free air behind it: no leap onto his back in one picture. It glides in, faster and faster, and he is hidden for a moment; only the last piece, through the thing itself, is a step (Juno)
+      let thin = false, blink = false; if (blocked && free < room - .6 && st === 'playing') {
+        const f = G.physics.raycast(org, off, room, skip); if (!f) thin = true; else { fl2.copy(org).addScaledVector(off, room); const b = G.physics.raycast(fl2, hd.copy(off).negate(), room, skip), behind = b ? room - b.distance : -1; thin = behind >= 0 && behind - f.distance < 1.5 && room > behind + .7; }
+        fl2.copy(org).addScaledVector(off, Math.min(room, full)); fl2.y -= SKIN; if (G.physics.capsule(fl2, SKIN * .9, SKIN * 2)) thin = false; else if (!thin) blink = (gone += real) < .05;   // and what is gone again after three pictures has not moved the lens at all
+      } else gone = 0;
+      hid = blocked && free < room - .2 ? hid + real : Math.max(0, hid - real); if (hid > .25) thin = blink = false;   // a quarter of a second at the most he may be hidden, however many posts there are
+      wait = thin ? wait + real : Math.max(0, wait - real * 2);
+      if (blink) room = Math.min(room, full); else if (thin) room = Math.max(free, room - (8 + 50 * wait) * real); else
       room = free < room ? (blocked ? free : room + (free - room) * e(16)) : room + (free - room) * e(3.2); if (free >= full - .01 && Math.abs(full - room) < .15) room = full;
       // Squeezed right up against Tolly: turn quickly to the nearest angle with room, whatever the player last did with the stick.
       if (room < 2.7 && ctl && !zone?.yaw && !calm) { let by = 0, bq = 0, bc = 1e9; for (const q of [.3, .75, 1.15]) for (const a of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3]) { const c = Math.abs(a) * (I.world ? 1 : 1.8) + Math.abs(q - vp) * .8; if (c < bc && armHit(yaw + a, q) * full > 4.6) { bc = c; by = a; bq = q; } } if (bc < 1e9) { const a = clamp(by, -7 * real, 7 * real); yaw = wrap(yaw + a); loan += a; lift += clamp(bq - vp, -5 * real, 5 * real); } }
