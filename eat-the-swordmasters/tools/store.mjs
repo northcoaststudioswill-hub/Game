@@ -6,12 +6,11 @@
 //   node tools/store.mjs page       release/store/page.md: the words
 //   GAME=file:///... to use another build
 import { build } from 'esbuild';
-import { createRequire } from 'module';
+import { chromium } from '../test/browser.mjs';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { sounds } from './pack.mjs';
-const { chromium } = createRequire('/')('playwright');
 process.chdir(new URL('..', import.meta.url).pathname);
 const what = process.argv[2] || 'shots',
   URL_ = process.env.GAME || new URL('../dist/index.html', import.meta.url).href,

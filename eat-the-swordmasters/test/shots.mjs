@@ -1,6 +1,5 @@
 // node test/shots.mjs <tag:js ...>: loads the build, runs scenes in the page, screenshots.
-import { createRequire } from 'module';
-const { chromium } = createRequire('/')('playwright');
+import { chromium } from './browser.mjs';
 import fs from 'fs';
 const OUT = process.env.OUT || new URL('../out', import.meta.url).pathname;
 fs.mkdirSync(OUT, { recursive: true });

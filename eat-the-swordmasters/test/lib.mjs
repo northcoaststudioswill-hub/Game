@@ -1,6 +1,5 @@
 // What the page tests share: a browser, a page with the built game, exact frames, and one line per check.
-import { createRequire } from 'module';
-const { chromium } = createRequire('/')('playwright');
+import { chromium } from './browser.mjs';
 export const URL_ = process.env.GAME || new URL('../dist/index.html', import.meta.url).href;
 export const launch = () =>
   chromium.launch({

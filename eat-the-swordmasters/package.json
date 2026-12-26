@@ -1,19 +1,22 @@
 {
   "type": "module",
   "name": "eat-the-swordmasters",
-  "version": "1.0.0",
-  "description": "",
+  "version": "1.4.0",
+  "description": "You are a slimy thing from the tide with one cut and an appetite. A sword-fighting game in one page.",
   "scripts": {
-    "test": "node test/all.mjs",
     "build": "node build.mjs",
+    "test": "node test/all.mjs",
+    "lint": "eslint src",
+    "format": "prettier --write src/*.js src/*.css test tools",
     "bots": "node test/bot.mjs 40",
     "play": "node test/play.mjs eat good swim",
-    "input": "node test/input.mjs",
-    "audio": "node test/audio.mjs"
+    "lives": "node test/whole.mjs new,ok 2",
+    "store": "node tools/store.mjs shots",
+    "browser": "playwright install chromium"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "dependencies": {
     "@fontsource/dela-gothic-one": "^5.3.1",
     "@fontsource/familjen-grotesk": "^5.3.1",
@@ -24,6 +27,10 @@
   "devDependencies": {
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
+    "playwright": "1.63.0",
     "prettier": "^3.10.3"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

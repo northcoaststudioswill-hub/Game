@@ -1,5 +1,5 @@
 // The shore. First the words, in node; then the place, in a real page with real keys, a stick and taps.
-import { createRequire } from 'module';
+import { chromium } from './browser.mjs';
 import { part } from './lib.mjs';
 import * as T from '../src/shoretalk.js';
 import { MASTERS } from '../src/data.js';
@@ -85,7 +85,6 @@ if (part('words')) {
   ok('somebody with no lines still has manners', T.talkOf('nobody').steps.length > 2);
 }
 // ---------------------------------------------------------------- the place
-const { chromium } = createRequire('/')('playwright');
 const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   }),

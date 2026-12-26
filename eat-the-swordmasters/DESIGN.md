@@ -1,8 +1,10 @@
 # Eat the Swordmasters: how to work on it
 
+New here? Read `HANDOFF.md` first. This is the long one, for whoever is about to change something.
+
 The player is a slimy tentacled thing from the tide. A swordmaster drowned in it, it ate them, and now it knows one cut.
-It climbs a stair of five floors, beats a master on each, and eats or spares them. Will, who owns the game, likes it. Do not change
-what it is; make it deeper, richer and better made. He plays on a computer and in the Claude app on a phone.
+It climbs a stair of five floors, beats a master on each, and eats or spares them. The owner likes it. Do not change
+what it is; make it deeper, richer and better made. They play on a computer and in the Claude app on a phone.
 
 ## Rules that never bend
 
@@ -17,13 +19,13 @@ what it is; make it deeper, richer and better made. He plays on a computer and i
 
 ## Where it is: 1.4
 
-Eight floors, eleven swords, seventeen masters, a story in ten chapters, since 1.1 a second game inside it, and since 1.2 menus made of the same stuff as the rest, and since 1.3 a stair that pushes back and people passing through it. The owner has said "keep going" throughout. What he has said before outranks anything below:
+Eight floors, eleven swords, seventeen masters, a story in ten chapters, since 1.1 a second game inside it, and since 1.2 menus made of the same stuff as the rest, and since 1.3 a stair that pushes back and people passing through it. The owner has said "keep going" throughout. What they have said before outranks anything below:
 
-- What he loves most is "the swords and how they hit". Never dull it.
-- The hero should be "really slimy", and is. Any new limb, on anybody, has to be as good as the hero's: he hates amateur bodies, arms and shoulders above all.
-- He has asked more than once for more animation: strikes, blocks, hits, reactions, everybody.
-- He hated a game that was hard to control, and not knowing what to do.
-- "Take risks." "Deeper and more rewarding." "Bigger, longer." He likes this game as it is: grow it, do not replace it.
+- What they love most is "the swords and how they hit". Never dull it.
+- The hero should be "really slimy", and is. Any new limb, on anybody, has to be as good as the hero's: they hate amateur bodies, arms and shoulders above all.
+- They have asked more than once for more animation: strikes, blocks, hits, reactions, everybody.
+- They hated a game that was hard to control, and not knowing what to do.
+- "Take risks." "Deeper and more rewarding." "Bigger, longer." They like this game as it is: grow it, do not replace it.
 - Only bots have played it. So do not build on the belief that any of it feels right.
 
 1.1 came in four pieces, and their files are still named for them. These are who owns what:

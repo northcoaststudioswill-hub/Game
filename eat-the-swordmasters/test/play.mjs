@@ -3,8 +3,7 @@
 // under: from a save that has finished once and heard enough, answers the knock with the real parry key and goes down to the end.
 // TIDE=11 plays that tide from a save that has reached it.
 // FROM=3 starts at floor 4. SEATS=toad,cook,puppet,moth chooses who is waiting. PELL=4 has met the hunter four times.
-import { createRequire } from 'module';
-const { chromium } = createRequire('/')('playwright');
+import { chromium } from './browser.mjs';
 import { build } from 'esbuild';
 import fs from 'fs';
 const [, , way = 'eat', skill = 'good', diff = 'swim', lim = 58] = process.argv,

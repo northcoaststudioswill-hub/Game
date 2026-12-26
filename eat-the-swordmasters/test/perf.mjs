@@ -1,5 +1,4 @@
-import { createRequire } from 'module';
-const { chromium } = createRequire('/')('playwright');
+import { chromium } from './browser.mjs';
 const b = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
