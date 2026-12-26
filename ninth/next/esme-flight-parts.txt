@@ -1,0 +1,2 @@
+THE FLIGHT PARTS (Esme, sim/kin.js, place()): at night upright the companions hang before the top of the stone just when one wants to see who sleeps there (team/shots/Esme-up3.jpg, 9.4, 20.4, 42.4 s). When a sleeper lies ahead (S.wants, not done, within about 80 m), spread q.w by half until he is past. Count: tools/row-count.mjs. Not begun.
+THE RED BAR (Esme, first.js, face()): for keys the button hint is a red bar, and a stranger read it as a meter. It should look like a space key. Pad (A) and glass are not concerned. Not begun.

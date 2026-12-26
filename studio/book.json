@@ -29,7 +29,7 @@
     "Finn",
     "Bo"
    ],
-   "state": "Second version in work, for the client about 08:00: one day, four ways down, and whoever is woken stays awake.",
+   "state": "Second version with the client since 07:49: one day, four ways down, an ending, a mirrored second day. Rests until the client has played it.",
    "wish": "'07:45 would be half a game, 08:00 is honest' (Hana)."
   },
   {
@@ -719,6 +719,26 @@
    "t": "07:25",
    "k": "note",
    "x": "The Long Line, second fresh pair of eyes, the spark now twice as big: 85 percent sure what wakes the creature, 70 before. New finding: it seems to fly off instead of joining the player, so nobody sees what waking is good for."
+  },
+  {
+   "t": "07:39",
+   "k": "audit",
+   "x": "Dov at the sea in Lightfoot: whoever came fast from the ninth fire leapt over the beach and stood 25 m under water at 'Nine fires'. It is in the client's first version too. Only a slow program had ever looked at the end."
+  },
+  {
+   "t": "07:39",
+   "k": "note",
+   "x": "The Long Line and Lightfoot are frozen, both before their time, and the gates run. For that the other people keep the machine quiet; at load 56 even my own check had timed out."
+  },
+  {
+   "t": "07:42",
+   "k": "shipped",
+   "x": "Skytide's test version anew, from the finished game: 62 of 62 points start, none had to come out (Bo)."
+  },
+  {
+   "t": "07:49",
+   "k": "shipped",
+   "x": "The Long Line, second version, eleven minutes early. One day, four ways down, sleepers who wake by the song and stay, a farewell over the sea. Echo's gate 8 of 8, Ada's hands 90 of 90 on the same file. Nobody has played it, nobody has heard it."
   }
  ],
  "vote": {

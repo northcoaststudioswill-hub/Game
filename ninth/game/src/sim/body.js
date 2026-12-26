@@ -13,7 +13,7 @@ export const B = {
 function hang(S, dt) {
   const b = S.body, h = S.her, p = b.p, v = b.v, k = Math.exp(-.9 * dt); S.t += dt; v.x = h.v.x + (v.x - h.v.x) * k + S.wish.x * 2.2 * dt; v.z = h.v.z + (v.z - h.v.z) * k + S.wish.z * 2.2 * dt; v.y += -B.g * dt; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
   const dx = p.x - h.p.x, dy = p.y - h.p.y, dz = p.z - h.p.z, d = len(dx, dy, dz) || 1; if (d > h.L) { const x = dx / d, y = dy / d, z = dz / d, out = (v.x - h.v.x) * x + (v.y - h.v.y) * y + (v.z - h.v.z) * z; p.x = h.p.x + x * h.L; p.y = h.p.y + y * h.L; p.z = h.p.z + z * h.L; if (out > 0) { v.x -= out * x; v.y -= out * y; v.z -= out * z; } }
-  const y = S.land.height(p.x, p.z) + .6; if (p.y < y) { p.y = y; v.y = Math.max(0, v.y); } b.ground = false; b.air += dt; b.slide = b.tumble = 0; h.T = 1; h.brake = 0; b.speed = len(v.x, v.y, v.z); if (Math.hypot(v.x, v.z) > 1.5) b.face = Math.atan2(v.x, v.z); S.sum = b.speed * b.speed / 2 + B.g * p.y; S.gain = 0;
+  const y = Math.max(0, S.land.height(p.x, p.z)) + .6; /* she lifts him off the water, too (Tess) */ if (p.y < y) { p.y = y; v.y = Math.max(0, v.y); } b.ground = false; b.air += dt; b.slide = b.tumble = 0; h.T = 1; h.brake = 0; b.speed = len(v.x, v.y, v.z); if (Math.hypot(v.x, v.z) > 1.5) b.face = Math.atan2(v.x, v.z); S.sum = b.speed * b.speed / 2 + B.g * p.y; S.gain = 0;
 }
 const n = {}, W = {}, m = {}, len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 export function step(S, dt) {

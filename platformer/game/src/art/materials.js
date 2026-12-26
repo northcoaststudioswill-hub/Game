@@ -86,8 +86,8 @@ if (skKind == 0)
     float fl = smoothstep(.2, .8, skWN.y), rk = skNear * fl;
     skCol = skRamp(dr + (rip - .25) * .30 * rk + (skT.a - .5) * .10);
     // cliffs: the same mesh turns into banded rock where it is steep
-    float y = vSkW.y + (skMac.r - .5) * 5. + (skT.r - .5) * 1.1, b = y * .42, f = fract(b), id = floor(b), v = mix(fract(sin(id * 91.7) * 437.5), fract(sin((id + 1.) * 91.7) * 437.5), smoothstep(.72, .95, f));
-    vec3 cl = mix(skCliffA, skCliffB, v) * mix(.68, 1., smoothstep(.0, .09, f) * smoothstep(1., .93, f)) * (.84 + skT.g * .34);
+    float y = vSkW.y + (skMac.r - .5) * 5. + (skT.r - .5) * 1.1, b = y * .42, f = fract(b), id = floor(b), v = mix(fract(sin(id * 91.7) * 437.5), fract(sin((id + 1.) * 91.7) * 437.5), smoothstep(.72, .95, f)), fw = smoothstep(.10, .38, fwidth(b)); v = mix(v, .5, fw * .8);   // layers finer than the picture can show run together softly instead of standing in dark pulled lines (Rae)
+    vec3 cl = mix(skCliffA, skCliffB, v) * mix(mix(.68, 1., smoothstep(.0, .09, f) * smoothstep(1., .93, f)), .95, fw) * (.84 + skT.g * .34);
     skCol = mix(cl, skCol, smoothstep(.62, .76, skWN.y + (skT.r - .5) * .18));
     skWN = normalize(skWN - vec3(.41, 0., .91) * cos(ln * 5.2) * rip * .7 * rk);
     // fine second ripple and grain close to the camera, so the ground has a texture to run over
@@ -158,8 +158,8 @@ if (skNear > .01) skWN = normalize(skWN - skGrad(vSkL, vSkN, skP.x, skP.z, skP.w
   skCol *= vColor.rgb;
 #endif
 #ifndef SK_LOW
-if (skBounce.w > 0. && skQ > 1.5 && skDist < 75.) { // a wall in shade is never one flat colour: the sea throws moving light at it, more the higher it reaches (Otto). Only on HIGH and never far away: it cost a sixth of the picture time (Pip's word, Rae)
-  float bk = smoothstep(.30, -.25, dot(skWN, skSun)) * (1. - skUpF) * (1. - smoothstep(55., 75., skDist)); if (bk > .02) { vec2 bq = vec2(vSkW.x * .8 + vSkW.z, vSkW.y * 1.25 + vSkW.x * .2) * .042;
+if (skBounce.w > 0. && skQ > 1.5 && skDist < 58.) { // a wall in shade is never one flat colour: the sea throws moving light at it, more the higher it reaches (Otto). Only on HIGH and never far away: it cost a sixth of the picture time (Pip's word, Rae)
+  float bk = smoothstep(.30, -.25, dot(skWN, skSun)) * (1. - skUpF) * (1. - smoothstep(38., 58., skDist)); if (bk > .05) { vec2 bq = vec2(vSkW.x * .8 + vSkW.z, vSkW.y * 1.25 + vSkW.x * .2) * .042;
     float bc = texture2D(skCau, bq + skTime * vec2(.010, .016)).r; bc = min(bc, texture2D(skCau, bq.yx * 1.21 - skTime * vec2(.014, .009)).r) * 1.35;
     bc *= 3.; skEmit += skCol * skBounce.rgb * skBounce.w * bk * (.20 + bc * bc * .34) * (.45 + .55 * smoothstep(skCauP.w - 80., skCauP.w - 10., vSkW.y)); } }
 #endif
@@ -197,7 +197,7 @@ export function material(name, opts) {
   const kind = KIND[name], o = opts || {}, base = { vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide, flatShading: !!o.flatShading, color: o.color ?? '#ffffff' };
   // One shader for every painted material: the kind is a number, not a define, so the whole world needs a handful of programs.
   m = kind === 5 ? new THREE.MeshStandardMaterial({ ...base, metalness: .92, roughness: .3 }) : new THREE.MeshLambertMaterial(base);
-  m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; m.defines = { ...(m.defines || {}), SK_WORLD: 1 }; if (kind === 0 || kind === 1 || kind === 6 || kind === 7) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
+  m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; m.defines = { ...(m.defines || {}), SK_WORLD: 1 }; if (!o.through && (kind === 0 || kind === 1 || kind === 6 || kind === 7)) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
   const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, skHang: { value: name === 'rope' || name === 'metal_rust' ? 1 : 0 }, skFade: { value: o.fade || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);

@@ -17,8 +17,9 @@ export default function create(G) {
   // A BEACON CATCHES: a column of sparks goes up, and the fire runs back down the mountain from ember to ember along his own steps, all the way he has come; they stay lit
   const pyres = []; G.events.on('beacon', e => { eu.w.value = eu.t.value; flare = 1.6; pyres.push({ x: e.x, y: e.y + 4.4, z: e.z, t: 0, d: 0 }); if (pyres.length > 2) pyres.shift(); const came = e.came ?? .7; for (let i = 0; i < 30 + 60 * came; i++) { const a = R(0, 6.283), s = R(.5, 5.5);   // came 0..1: how fast he brought it, so high it goes up
     glow.add({ p: [e.x + Math.cos(a) * .7, e.y + 4.4 + R(0, 1), e.z + Math.sin(a) * .7], v: [Math.cos(a) * s, R(7, 12 + 14 * came), Math.sin(a) * s], c: Math.random() < .5 ? 0xffc86a : 0xff7a2a, a: 1, s: R(.04, .11), life: R(1.1, 2.8), g: 5, drag: .7, stretch: .035, soft: .3 }); } });
+  G.events.on('mountain', () => self.clear());
   function spark(k = 1) { const F = G.run; glow.add({ p: [hand.x + R(-.08, .08), hand.y + R(0, .3), hand.z + R(-.08, .08)], v: [F.vx * .45 + R(-1, 1) * k, R(.6, 2.6) * (.6 + k * .5), F.vz * .45 + R(-1, 1) * k], c: Math.random() < .5 ? 0xffb347 : 0xff7a2a, a: 1, s: R(.018, .04), life: R(.4, 1.1), g: 2.6, drag: 1.2, stretch: .03, soft: .3 }); }
-  return { ember, glow, stuff, get heat() { return heat; },
+  const self = { ember, glow, stuff, get heat() { return heat; },
     clear() { en = ec = dc = 0; for (let i = 0; i < M; i++) eP[i * 3 + 1] = -1e5; aP.needsUpdate = true; eg.setDrawRange(0, 0); glow.clear(); stuff.clear(); pyres.length = 0; eu.w.value = -1e4; set = false; },
     frame(dt, real) { if (G.looking) dt = real;   // the light does not wait for the held breath
       const F = G.run; t += real; eu.t.value += dt; eu.px.value = G.canvas.height / 540; eu.h.value = G.canvas.height / (2 * Math.tan(G.camera.fov * Math.PI / 360));
@@ -36,4 +37,5 @@ export default function create(G) {
       for (const p of pyres) { p.t += dt; if (Math.hypot(p.x - F.x, p.z - F.z) > 160) continue; p.d += dt * 16; while (p.d > 1) { p.d--; const a = R(0, 6.283); glow.add({ p: [p.x + Math.cos(a) * R(0, 1), p.y + R(0, 4), p.z + Math.sin(a) * R(0, 1)], v: [R(-1, 1) + 1.2, R(3, 7), R(-1, 1)], c: Math.random() < .4 ? 0xffc86a : 0xff6a22, a: .9, s: R(.03, .08), life: R(1.2, 2.6), g: -.6, drag: .5, stretch: .03, soft: .3 }); } }
       stuff.frame(dt); glow.frame(dt);
     } };
+  return self;
 }

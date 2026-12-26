@@ -2,8 +2,8 @@
 //   Stick: where he wants to run. Button: his foot. Press around the touch and it PUSHES; hold it and the leap goes further. No press: he trots by himself.
 //   What the ground does: falls away under him = it gives (speed), rises against him = it takes. Nothing else makes speed.
 export const T = { dt: 1 / 120, g: 21, floaty: .56,          // m/s²; holding makes him lighter while he rises
-  trot: 6.2, hop: 2.3, turn: 3.4, air: 1.5,                   // m/s he reaches without the button; a trotting step's lift; how fast he bends his way (rad/s on the ground step, in the air)
-  past: .25, early: .15, late: .10, best: .045,                          // s before and after the touch that still count, and the heart of it
+  trot: 7.6, hop: 2.3, turn: 3.4, air: 1.5,                   // m/s he reaches without the button; a trotting step's lift; how fast he bends his way (rad/s on the ground step, in the air)
+  beat: .3, past: .25, early: .15, late: .10, best: .045,                          // s before and after the touch that still count, and the heart of it
   push: 4, lift: 4, keep: .995,                           // m/s forward for a perfect push at a walk, m/s up; what a step costs
   feel: .80, bite: .6, max: 46, thin: .0021,                 // how much of the ground's slope turns into speed; into a rise it costs more; air
   stone: 2, falls: -.16, floor: .04, hard: 1.25, worth: 6,    // THE STONE (Knox): held in the air he falls this many times as fast; ground that falls away this much takes him and gives this much more; ground that rises floors him; the sign shows only what pays by so many m/s
@@ -11,7 +11,7 @@ export const T = { dt: 1 / 120, g: 21, floaty: .56,          // m/s²; holding m
 const cl = (v, a, b) => Math.min(b, Math.max(a, v)), H = Math.hypot;
 export function createFoot(ground, o = {}) {
   const P = { ...T, ...o }, n = [0, 1, 0], normal = (x, z) => { const e = .45, a = ground(x + e, z) - ground(x - e, z), b = ground(x, z + e) - ground(x, z - e), l = H(a, 2 * e, b); n[0] = -a / l; n[1] = 2 * e / l; n[2] = -b / l; return n; };
-  const F = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: 0, speed: 0, air: 0, on: true, since: 9, pressed: -9, due: 0, t: 0, held: false, fire: .3, steps: 0, good: 0, row: 0, down: 0, last: null, ev: [], P,
+  const F = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: 0, speed: 0, air: 0, on: true, since: 9, pressed: -9, tap: -9, ham: 0, due: 0, t: 0, held: false, fire: .3, steps: 0, good: 0, row: 0, down: 0, last: null, ev: [], P,
     reset(x, z, dir = 0) { Object.assign(F, { x, z, y: ground(x, z), vx: 0, vy: 0, vz: 0, dir, speed: 0, air: 0, since: 9, pressed: -9, row: 0, down: 0, fire: .3, ev: [], push: 0, hard: null, owes: 0, told: 0 }); } };
   // quality of a press dt seconds away from the touch (minus = before it): 1 in the heart, 0 at the edges
   const grade = d => { const a = Math.abs(d), w = d < 0 ? P.early : P.late; return a <= P.best ? 1 : a >= w ? 0 : 1 - (a - P.best) / (w - P.best); };
@@ -26,7 +26,8 @@ export function createFoot(ground, o = {}) {
   F.step = (I, dt = P.dt) => {
     F.t += dt; { const w = cl((F.speed - 2) / 24, 0, 1) ** .8; F.fire += (w - F.fire) * (1 - Math.exp(-dt * (w > F.fire ? 1.5 : .9))); } const press = I.a && !F.held; F.held = !!I.a; if (F.down > 0) { F.down -= dt; F.vx *= .94; F.vz *= .94; F.y = ground(F.x, F.z); F.speed = H(F.vx, F.vz); if (F.down <= 0) F.ev.push({ n: 'up' }); return F; }
     // one leap, one press: the first one counts. Whoever hammers is always too early
-    if (press) { if (F.since < P.late && F.owes) { const q = grade(F.since); if (q > .05 && !(F.hard && F.hard.into > P.fall * (1 + P.save * q))) { F.owes = 0; F.hard = null; take(1); kick(q); } } else if (F.air > .1 && F.since < P.past && !F.told && !F.gone && F.look().t > F.since) { F.gone = 1; F.ev.push({ n: 'late', by: F.since }); } else if (F.air > .1 && !F.told) { F.told = 1; F.pressed = F.t; F.stone = F.gift && P.stone > 1; } }
+    if (press) { F.ham = F.t - F.tap < P.beat ? F.ham + 1 : 0; F.tap = F.t; } if (press && F.ham >= 3) { if (!F.told && F.air > .1) { F.told = 1; F.pressed = -9; } }   /* four quick ones in a row are hammering, and that is never right, not even when his hops are so short that any press would fit (Tess) */
+    else if (press) { if (F.since < P.late && F.owes) { const q = grade(F.since); if (q > .05 && !(F.hard && F.hard.into > P.fall * (1 + P.save * q))) { F.owes = 0; F.hard = null; take(1); kick(q); } } else if (F.air > .1 && F.since < P.past && !F.told && !F.gone && F.look().t > F.since) { F.gone = 1; F.ev.push({ n: 'late', by: F.since }); } else if (F.air > .1 && !F.told) { F.told = 1; F.pressed = F.t; F.stone = F.gift && P.stone > 1; } }
     if (F.owes && F.since >= P.late) { F.owes = 0; if (F.hard) { floor(F.hard.into, F.hard.slope); return F; } take(0); }
     F.since += dt; const m = Math.min(1, H(I.x, I.z)); if (m > .15) { let d = Math.atan2(I.x, -I.z) - F.dir; d -= Math.PI * 2 * Math.round(d / Math.PI / 2); const r = P.air / (1 + F.speed * .035) * dt; F.want = d; F.bend = cl(d, -r, r); const c = Math.cos(F.bend), s = Math.sin(F.bend), x = F.vx * c - F.vz * s; F.vz = F.vx * s + F.vz * c; F.vx = x; F.dir += F.bend; }
     // flight
@@ -42,7 +43,7 @@ export function createFoot(ground, o = {}) {
     if (F.speed < P.trot && m > .15) { const k = (P.trot * m - F.speed) * .45; if (k > 0) { F.vx += Math.sin(F.dir) * k; F.vz -= Math.cos(F.dir) * k; } } else if (m <= .15) { F.vx *= .82; F.vz *= .82; }
     F.vy = m > .15 ? P.hop : 0; if (F.vy) { const ux = F.vx / (F.speed || 1), uz = F.vz / (F.speed || 1), sl = -(ux * n[0] + uz * n[2]) / n[1]; F.vy += cl(sl, -1.2, .7) * F.speed * (sl < 0 ? .72 : 1); }
     F.ev.push({ n: 'step', into, slope: F.last?.slope || 0, speed: F.speed, x: F.x, y: F.y, z: F.z, flew });
-    if (F.told) { const q = stone ? (lie < P.falls ? 1 : 0) : grade(F.pressed - F.t); F.told = 0; if (q > .05) { take(q); kick(q); } else { F.vx *= P.miss; F.vz *= P.miss; F.speed *= P.miss; F.row = 0; take(0); F.ev.push({ n: 'miss' }); } } else F.owes = 1;
+    if (F.told) { const q = stone ? (lie < P.falls ? 1 : 0) : grade(F.pressed - F.t); F.told = 0; if (q > .05) { take(q); kick(q); } else { const c = F.pressed === -9 ? 1 : P.miss; /* who hammers hears that it is wrong, but it costs him no more than running does (Tess) */ F.vx *= c; F.vz *= c; F.speed *= c; F.row = 0; take(0); F.ev.push({ n: 'miss' }); } } else F.owes = 1;
     return F;
   };
   // where and when he comes down, if he does nothing more: the light on the ground that tells his thumb when

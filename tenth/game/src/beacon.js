@@ -1,5 +1,5 @@
 // THE BEACONS (Dov). On the summits stand dead fires. Run into one with yours and it goes up: a whole country appears that you had only felt with your feet, and far off the next summit answers with one spark.
-import { height, SUMMITS } from './hill.js';
+import { height, valley, SUMMITS } from './hill.js';
 import createDawn from './dawn.js';
 export default function create(G) {
   const T = G.THREE, dawn = createDawn(G), V = T.Vector3, L = [], NEAR = 8, REACH = 760, clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ease = k => 1 - (1 - k) ** 3; let lit = 0, t = 0, hush = 0;
@@ -28,7 +28,8 @@ export default function create(G) {
   const AWAKE = !!G.params?.has('stone'), gift = () => { G.run.gift = AWAKE && lit >= 2; };
   function light(b) { b.pw = clamp((G.run.speed - 6) / 28); b.on = true; b.t = 0; lit = b.n + 1; b.flame.visible = true; tall(b); if (need(lit)) put(L[lit]); G.run.fire = 1; hush = 1; gift(); G.events.emit('beacon', { n: b.n, x: b.x, y: b.y, z: b.z, power: b.pw, came: b.pw, last: lit >= SUMMITS.length }); if (lit >= SUMMITS.length) dawn.begin(); }
   // start again beside beacon n - 1 (n = how many burn); 0 = the first place
-  function go(n, powers) { n = Math.min(n, SUMMITS.length - 1); for (const b of L) { if (b.mesh) { G.scene.remove(b.mesh); b.mesh = null; } b.on = false; b.t = 0; } for (const v of U.uB.value) v.set(0, 0, 0, 0); need(n); lit = n; hush = 0; G.time.scale = 1; dawn.off(); for (let i = 0; i <= n; i++) { put(L[i]); if (i < n) { L[i].on = true; L[i].t = 9; L[i].flame.visible = true; L[i].pw ??= powers?.[i] ?? .5; tall(L[i]); } else L[i].pw = undefined; } const a = n ? L[n - 1] : null, b = L[n]; if (a) { const d = Math.atan2(b.x - a.x, -(b.z - a.z)); G.run.reset(a.x + Math.sin(d) * 14, a.z - Math.cos(d) * 14, d); } else if (G.start) G.start(); else G.run.reset(0, 0, 0); gift(); G.ground?.fill?.(true); far(G.run.x, G.run.z); }
+  G.events.on('mountain', () => { for (const b of L) if (b.mesh) G.scene.remove(b.mesh); L.length = 0; lit = 0; });
+  function go(n, powers) { n = Math.min(n, SUMMITS.length - 1); for (const b of L) { if (b.mesh) { G.scene.remove(b.mesh); b.mesh = null; } b.on = false; b.t = 0; } for (const v of U.uB.value) v.set(0, 0, 0, 0); need(n); lit = n; hush = 0; G.time.scale = 1; dawn.off(); for (let i = 0; i <= n; i++) { put(L[i]); if (i < n) { L[i].on = true; L[i].t = 9; L[i].flame.visible = true; L[i].pw ??= powers?.[i] ?? .5; tall(L[i]); } else L[i].pw = undefined; } const a = n ? L[n - 1] : null, b = L[n]; if (a) { const d = Math.atan2(b.x - a.x, -(b.z - a.z)); G.run.reset(a.x + Math.sin(d) * 14, a.z - Math.cos(d) * 14, d); } else G.run.reset(valley(20), 20, Math.atan2(valley(0) - valley(20), 20)); gift(); G.ground?.fill?.(true); far(G.run.x, G.run.z); }
   return {
     go, dawn, get list() { return L; }, get lit() { return lit; }, get next() { return L[lit]; },
     ready() { if (G.ground?.mat) { const m = G.ground.mat; inject(m); farMat = m.clone(); farMat.uniforms = m.uniforms; farMat.vertexShader = m.vertexShader.replace('gl_Position =', 'float fd = length(position.xz - cameraPosition.xz); vec3 fp = position; fp.y -= 14. * (1. - smoothstep(150., 230., fd)); p = fp; gl_Position =').replace('vec4(position, 1.)', 'vec4(fp, 1.)'); farMat.fragmentShader = m.fragmentShader; need(0); put(L[0]); far(G.run.x, G.run.z); } },

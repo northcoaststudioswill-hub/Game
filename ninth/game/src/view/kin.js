@@ -1,8 +1,8 @@
-// HER OWN KIND (Lou), up to 40 in ONE draw call. Reads S.kin [{x, y, z, yaw, bank, pitch, awake 0..1, flap, wing 0..1, size}] (Esme, kin.js) and writes nothing.
+// HER OWN KIND (Lou), up to 56 in ONE draw call. Reads S.kin [{x, y, z, yaw, bank, pitch, awake 0..1, flap, wing 0..1, size}] (Esme, kin.js) and writes nothing.
 // stir 0..1: the head comes off the stone, ears up, eyes half open. song 0..1: the red heart.
 // Asleep: curled up under their own wings, pale as ash on the dark stone (Vera), a stone with ears that breathes. Awake: the red runs from the breast out to the tips (Vera: RED MEANS AWAKE).
 import * as THREE from 'three'; import { HOLE, cut, reckon } from './hole.js';
-const MAX = 40;
+const MAX = 56;
 export default G => {
   const P = [], C = [], K = [], col = new THREE.Color(), RED = 0xd8301f, DEEP = 0xa81f1a, CREAM = 0xf6e3bd, INK = 0x231a2b;
   const put = (geo, c, kind, x = 0, y = 0, z = 0) => { const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position; col.set(c).convertLinearToSRGB(); for (let i = 0; i < a.count; i++) { P.push(a.getX(i) + x, a.getY(i) + y, a.getZ(i) + z); C.push(col.r, col.g, col.b); K.push(kind); } }, ball = (r, a = 1, b = 1, c = 1, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h).scale(a, b, c);

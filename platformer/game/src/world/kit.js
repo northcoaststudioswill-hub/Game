@@ -36,9 +36,9 @@ export function createKit(G, seed = 7) {
     if (!o.attributes.normal) o.computeVertexNormals(); o.morphAttributes = {}; return o;
   }
   // world-space geometry in. chunk: group key so far parts can be culled
-  function add(geo, mat, { collide = true, surface, shadow = true, hazard, bounce, oneWay } = {}) {
+  function add(geo, mat, { collide = true, surface, shadow = true, hazard, bounce, oneWay, lens } = {}) {   // lens: the camera may pass through it and it opens round Tolly
     clean(geo); if (M) geo.applyMatrix4(M); geo.computeBoundingBox(); geo.computeBoundingSphere();
-    parts.push({ geo, mat, collide, shadow, surface: surface || SURFACE[mat] || 'stone', hazard, bounce, oneWay, box: geo.boundingBox }); return geo;
+    parts.push({ geo, mat, collide, shadow, surface: surface || SURFACE[mat] || 'stone', hazard, bounce, oneWay, lens, box: geo.boundingBox }); return geo;
   }
   // ground height at x,z looking down from `from`. null if nothing there
   function y(x, z, from = 400) {
@@ -173,7 +173,7 @@ export function createKit(G, seed = 7) {
     else if (mount === 'chain') chain(x, top, z, (o.sky ?? 70) + 1);
     return entity({ type: 'gong', pos: V(x, yy, z), yaw, ...o });
   }
-  function chain(x, y0, z, y1, s = .5) { const l = [], n = Math.ceil((y1 - y0) / (1.25 * s)); for (let i = 0; i < n; i++) { const g = new THREE.TorusGeometry(.42 * s, .11 * s, 5, 12); g.scale(.75, 1.15, 1); if (i % 2) g.rotateY(Math.PI / 2); g.translate(x, y0 + (i + .3) * 1.25 * s * .62 * 1.6, z); l.push(clean(g)); } add(mergeGeometries(l), 'metal_rust', { collide: false }); }
+  function chain(x, y0, z, y1, s = .5) { const l = [], n = Math.ceil((y1 - y0) / (1.25 * s)); for (let i = 0; i < n; i++) { const g = new THREE.TorusGeometry(.42 * s, .11 * s, 4, 10); g.scale(.75, 1.15, 1); if (i % 2) g.rotateY(Math.PI / 2); g.translate(x, y0 + (i + .3) * 1.25 * s * .62 * 1.6, z); l.push(clean(g)); } add(mergeGeometries(l), 'metal_rust', { collide: false }); }
   // Crumbling plate on its own broken stalk
   function crumble(x, yy, z, o = {}) { const b = o.base ?? (y(x, z, yy) ?? yy - 12) - 1.5, r = o.r || 1.8; tube([[x, b, z, r * .75], [x + r * .3, lerp(b, yy, .5), z, r * .3], [x, yy - .75, z, r * .34]], r * .4, { mat: 'coral_b', segs: 9, step: 1.6 }); return entity({ type: 'crumble', pos: V(x, yy, z), ...o }); }
 
@@ -215,10 +215,10 @@ export function createKit(G, seed = 7) {
 
   function bake(cell = 80) {
     const groups = new Map();
-    for (const p of parts) { const c = p.geo.boundingSphere.center, k = [p.mat, p.collide, p.surface, p.hazard, p.bounce, p.oneWay, Math.floor(c.x / cell), Math.floor(c.z / cell)].join('|'); (groups.get(k) || groups.set(k, []).get(k)).push(p); }
+    for (const p of parts) { const c = p.geo.boundingSphere.center, k = [p.mat, p.collide, p.surface, p.hazard, p.bounce, p.oneWay, p.lens, Math.floor(c.x / cell), Math.floor(c.z / cell)].join('|'); (groups.get(k) || groups.set(k, []).get(k)).push(p); }
     for (const list of groups.values()) {
-      const p = list[0], g = list.length > 1 ? mergeGeometries(list.map(q => q.geo)) : p.geo, m = new THREE.Mesh(g, G.art.material(p.mat));
-      m.castShadow = p.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; Object.assign(m.userData, { surface: p.surface, hazard: p.hazard, bounce: p.bounce, oneWay: p.oneWay, mat: p.mat, camIgnore: p.oneWay }); root.add(m); if (p.collide) colliders.push(m);
+      const p = list[0], g = list.length > 1 ? mergeGeometries(list.map(q => q.geo)) : p.geo, m = new THREE.Mesh(g, p.lens ? G.art.material(p.mat, { through: 1 }) : G.art.material(p.mat));
+      m.castShadow = p.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; Object.assign(m.userData, { surface: p.surface, hazard: p.hazard, bounce: p.bounce, oneWay: p.oneWay, mat: p.mat, camIgnore: p.oneWay || p.lens }); root.add(m); if (p.collide) colliders.push(m);
     }
   }
   return { util: { mergeGeometries: l => mergeGeometries(l.map(clean)) }, at, hull, hullParts, log, nest, mast, V, gong, chain, crumble, G, root, parts, colliders, movers, entities, cameraZones, pearls, updaters, obstacles, rafts, raft, rand, n3, add, y, gy, mesa, table, path, tube, arch, boulder, terrain, beam, planks, mover, entity, put, pearl, trail, hop, ringOf, prop, bake, radial, outlineOf, update: fn => updaters.push(fn), ears, on: (name, fn) => ears.push([name, fn]), zone: z => cameraZones.push(z) };

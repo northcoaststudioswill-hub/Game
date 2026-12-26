@@ -1,6 +1,6 @@
 // THE WAYSIDE (Gil). Nine stretches between nine summits, and each is a place of its own, known at a run and by torchlight: walls, a herd, dead pines, cloths, standing stones, ribs, ice, a sleeping village, boats.
 // Nothing here can be hit: it stands beside the way or arches over it. All of it wears the ground's own material, so his fire and the beacons light it; one draw call a stretch, only near ones are drawn.
-import { height, valley, noise, SUMMITS } from './hill.js';
+import { height, valley, noise, SUMMITS, HIGH } from './hill.js';
 const fr = v => v - Math.floor(v), rn = (a, b) => fr(Math.sin(a * 127.1 + b * 311.7) * 43758.5453), PI = Math.PI, cos = Math.cos, sin = Math.sin;
 function maker() {
   const P = [], N = [], K = []; let col = [.2, .2, .2], w = 5;
@@ -11,7 +11,7 @@ function maker() {
     // a block: centre of its foot, half widths, height, turned, leaning, its top smaller
     block(x, y, z, a, h, b, yaw = 0, top = 1, lx = 0, lz = 0) { const c = cos(yaw), s = sin(yaw), v = (i, j, k) => { const X = i * a * (k ? top : 1), Z = j * b * (k ? top : 1); return [x + X * c + Z * s + (k ? lx : 0), y + (k ? h : 0), z - X * s + Z * c + (k ? lz : 0)]; }, A = [v(-1, -1, 0), v(1, -1, 0), v(1, 1, 0), v(-1, 1, 0)], T = [v(-1, -1, 1), v(1, -1, 1), v(1, 1, 1), v(-1, 1, 1)]; for (let i = 0; i < 4; i++) { const e = (i + 1) % 4; B.quad(A[e], A[i], T[i], T[e]); } B.quad(T[3], T[2], T[1], T[0]); } }; return B;
 }
-const at = (z, off) => { const x = valley(z) + off; return [x, height(x, z), z]; }, side = i => i % 2 ? 1 : -1;
+const at = (z, off) => { const d = off < 0 ? -9 : 9; let x = valley(z) + off; for (let i = 0; i < 5 && HIGH.on(x, z); i++) x += d; /* nothing stands on the high line (Ivo) */ return [x, height(x, z), z]; }, side = i => i % 2 ? 1 : -1;
 // each: (B, za, zb): from the foot of one summit down to the climb of the next
 const PLACES = [
   // dry stone walls, half fallen, on both sides: here people once kept something
@@ -34,8 +34,8 @@ const PLACES = [
   (B, a, b) => { for (let i = 0; i < 30; i++) { const z = a - 26 - (i + rn(i, 101)) / 30 * (a - b - 60), s = side(i), [x, y] = at(z, s * (6.8 + rn(i, 102) ** 2 * 13)), L = 2.8 + rn(i, 103) * 2.0, W = L * .32, yaw = (rn(i, 104) - .5) * 2.6, c = cos(yaw), q = sin(yaw), g = rn(i, 105), v = (l, u, f) => [x + l * c + f * q, y + u, z - l * q + f * c]; B.ink(...(g < .4 ? [.30, .10, .07] : g < .7 ? [.11, .20, .25] : [.33, .30, .26])); const n = 7; for (let k = 0; k < n; k++) for (const e of [-1, 1]) { const f = t => { const u = t * 2 - 1, w = W * (1 - u * u) ** .6; return [v(e * w, .12, u * L), v(e * w * .62, .62, u * L * .97), v(0, .92 - .22 * u * u, u * L * .94)]; }, A = f(k / n), C = f((k + 1) / n); B.quad(A[0], C[0], C[1], A[1]); B.quad(A[1], C[1], C[2], A[2]); } if (i % 3 === 0) { B.ink(.14, .11, .09); const p = at(z - 6, s * 11), r = at(z - 13, s * 11.6); for (const o of [p, r]) B.tube([[o[0], o[1] - .4, o[2], .09], [o[0], o[1] + 3, o[2], .06]], 4); B.ink(.24, .215, .17); for (let k = 0; k < 9; k++) { const u = k / 8, X = p[0] + (r[0] - p[0]) * u, Y = p[1] + (r[1] - p[1]) * u + 2.8 - sin(u * PI) * .7, Z = p[2] + (r[2] - p[2]) * u; B.tube([[X, Y, Z, .02], [X + .3, Y - 1.7, Z + .1, .012]], 3); } } } },
 ];
 export default function wayside(G, mat) {
-  const { THREE } = G, list = PLACES.map((f, i) => ({ f, a: i ? SUMMITS[i - 1].z - 34 : -8, b: SUMMITS[i].z + 26, m: null }));
+  const { THREE } = G, span = i => ({ a: i ? SUMMITS[i - 1].z - 34 : -8, b: SUMMITS[i].z + 26 }), list = PLACES.map((f, i) => ({ f, ...span(i), m: null }));
   function put(p) { const B = maker(); p.f(B, p.a, p.b); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.N, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(B.K, 4)); g.computeBoundingSphere(); p.m = new THREE.Mesh(g, mat); p.m.name = 'wayside'; G.scene.add(p.m); }
   // all of them at loading: building one takes up to 70 ms, and nobody may stumble over that in the middle of a leap
-  return { list, ready() { for (const p of list) put(p); }, frame() { const z = G.run.z; for (const p of list) p.m.visible = z < p.a + 330 && z > p.b - 160; } };
+  return { list, again() { list.forEach((p, i) => { if (p.m) { G.scene.remove(p.m); p.m.geometry.dispose(); } Object.assign(p, span(i)); put(p); }); }, ready() { for (const p of list) put(p); }, frame() { const z = G.run.z; for (const p of list) p.m.visible = z < p.a + 330 && z > p.b - 160; } };
 }

@@ -1,0 +1,3 @@
+THE COLD FIRE (Ivo). The high line gives no time, so it gives something one cannot have below: on its narrowest place, W.a.z - .72 * W.L along ways.js' list, stands a small dead lamp, half as high as he is.
+Whoever runs through it lights it, blue and small, no sound but one thin tone; from the valley one sees it and cannot reach it. In the look back at the sea the blue ones burn above the string of gold, one for each ridge he stayed on.
+To build: beacon.js has everything (light(), the list, dawn's look back); new is only the place, HIGH.list, and one colour. Four at most. It is never named and never counted on the screen.

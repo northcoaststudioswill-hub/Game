@@ -62,7 +62,7 @@ export function makeStory(G) {
     L.J.forEach((j, i) => { const u = Math.max(0, up - .1 - j.d * .5); a.copy(j.p); a.y += u * u * 34; L.junk.setMatrixAt(i, m4.compose(a, q.setFromEuler(e.set(u * j.w, j.w, u * 3)), sc.setScalar(j.k))); }); L.junk.instanceMatrix.needsUpdate = true;
   }
   function tick(dt) {
-    const L = live; if (!L) return; L.t += dt; const t = L.t, P = G.player, wp = V().copy(spot).add(O); P.pos.copy(wp); P.vel.set(0, 0, 0); if (L.kind === 'prologue') prologue(L, t, dt, P); else if (L.b != null) bridge(L, L.b += dt, t, dt, P); else { epilogue(L, t, dt, P); if (L.nm) named(L, t, dt, P); }
+    const L = live; if (!L) return; L.t += dt; const t = L.t, P = G.player, wp = V().copy(spot).add(O); P.pos.copy(wp); P.vel.set(0, 0, 0); if (L.kind === 'prologue') prologue(L, t, dt, P); else if (L.b != null) bridge(L, L.b += dt, t, dt, P); else { epilogue(L, t, dt, P); if (L.nm) named(L, t, dt, P); } T().catchUp?.();
   }
   // the credits under the last picture: for every name one bell answers and he hops (Bo)
   const NB = [[0, 37], [-60, 14, -70], [64, 18, -60], [-80, 22, -20], [86, 16, -28], [30, 30, -110]];
@@ -123,7 +123,7 @@ export function makeStory(G) {
   // past the great bell, which answers, into the light. The set stays standing behind a white veil until the next place is there.
   function bridge(L, b, t, dt, P) { const at = (k, s, f) => { if (b >= s) once(L, k, 0, f); };
     if (L.fresh) L.veil.style.opacity = (1 - ss(b / .5)).toFixed(3); else L.veil.style.opacity = '0'; sea(-8); animals(L, t + 6, 0); L.whale.position.set(-30 + (t % 40) * 2.2, 27, -58); L.people.home(Math.max(t, 16), ss(seg(b, 1.3, 2.4)));
-    const go = seg(b, 2.0, 5.6), rise = go * go * (1.5 - .5 * go), y = .8 + rise * 78, x = lerp(1.4, 6.5, ss(go)), z = lerp(9, -44, ss(clamp(go * 1.15))), B = T().boat ??= {}; T().show(true); T().story = null; B.k = ss(seg(b, .35, 1.05)); B.sit = ss(seg(b, 1.15, 1.7)); B.z = .7 * (1 - B.sit); B.x = 0; B.stand = 1 - B.sit > .5 ? 1 : 0; B.up = b > 2.1; B.happy = b > 1.7 ? 1 : 0; B.pitch = -.25 * seg(b, 2, 2.6); B.roll = Math.sin(b * 5) * .12 * seg(b, 2, 2.6); B.turn = 0; B.spin = 0; B.lookX = 0;
+    const go = seg(b, 2.0, 5.6), rise = go * go * (1.5 - .5 * go), y = .8 + rise * 78, x = lerp(1.4, 6.5, ss(go)), z = lerp(9, -44, ss(clamp(go * 1.15))), B = T().boat ??= {}; T().show(true); T().story = null; B.k = ss(seg(b, .35, 1.05)); B.sit = ss(seg(b, 1.15, 1.7)); B.z = .7 * (1 - B.sit); B.x = 0; B.stand = 1 - B.sit; B.up = b > 2.1; B.happy = b > 1.7 ? 1 : 0; B.pitch = -.25 * seg(b, 2, 2.6); B.roll = Math.sin(b * 5) * .12 * seg(b, 2, 2.6); B.turn = 0; B.spin = 0; B.lookX = 0;
     P.pos.set(x, b < 2 ? .8 - bump(b, 1.8, 2.02) * .25 : y - (1 - seg(b, 1.9, 2.1)) * .2, z).add(O); P.yaw = .06 + go * 1.1; P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw));
     at('br', 0, () => say('bridge')); at('brflip', .35, () => say('flip')); at('brlift', 2, () => { say('up2'); G.fx.burst('splash', P.pos, { scale: 1.4 }); G.fx.burst('bubbles', P.pos, { n: 14 }); }); at('brbell', 4.35, () => { say('answer', { n: 0, pan: 0 }); L.town.bell.ring(1.4, 1); a.set(0, 37, L.town.tower).add(O); for (let k = 0; k < 3; k++) G.fx.ringWave(a.clone(), 16 + k * 9, 0xffe7a0, { life: 1.1, face: 1, width: .14, delay: k * .12 }); }); at('brsky', 5.35, () => say('sky'));
     if (b > 2 && (L.sp = (L.sp || 0) - dt) < 0) { L.sp = .05; a.copy(P.pos); a.y -= .8; G.fx.burst('bubbles', a, { n: 3 }); }

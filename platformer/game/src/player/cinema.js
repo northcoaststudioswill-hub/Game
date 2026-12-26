@@ -54,5 +54,5 @@ export function createCinema(G) {
   };
   // Close to a face the brass fills the picture, and at high the glow ate the engraving off his bell: in our scenes the glow is half, and it comes back while the lens walks round him, so nobody sees it change
   function soft(k) { const b = G.art?.post?.cu?.bloom; if (!b) return; if (k === null) { if (glow0 !== null) { b.value = glow0; glow0 = null; } return; } glow0 ??= b.value; b.value = glow0 * k; }
-  function put(cam) { cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(look); }
+  function put(cam) { G.chars?.tolly?.catchUp?.(); cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(look); }
 }

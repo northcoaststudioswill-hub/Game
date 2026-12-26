@@ -1,0 +1,2 @@
+YOU RUN BY THE LIGHT YOU GAVE (Pip): the last beacon keeps its valley lit, as far as he came to it in flight. python3 -I next/lit-valley.py game/src
+Why it waits: seen in four pictures, the whole valley is open and his own torch has nothing left to do. Needs a smaller reach, or a light that dies as he runs into it. Picture: team/shots/Pip-lit-valley.jpg

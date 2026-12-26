@@ -112,7 +112,7 @@ export function createDress(G) {
         b.g.position.y = (sea - 1.2) * (1 - f) + (T4.x + .9) * f + Math.sin(t * .5 + b.p) * .7; b.g.rotation.x = b.rx * (1 - e) + Math.sin(t * .37 + b.p) * .035; b.g.rotation.z = b.rz + Math.sin(t * .43 + b.p) * .045; }
       const c = G.camera.position; if (surface) { surface.visible = U.skTide.value.z < .6 && c.y > sea - 12 && c.y < G.art.skyU.uAir.value; surface.position.set(Math.round(c.x / 7) * 7, sea, Math.round(c.z / 7) * 7); } if (shafts) shafts.visible = c.y < sea; if (beacon) beacon.visible = c.y < sea;
     },
-    cull(cam) { for (const c of chunks) c.o.visible = Math.hypot(Math.max(0, Math.abs(c.x - cam.position.x) - 28), Math.max(0, Math.abs(c.z - cam.position.z) - 28)) < c.far; },
+    cull(cam) { for (const c of chunks) c.o.visible = Math.hypot(Math.max(0, Math.abs(c.x - cam.position.x) - 25), Math.max(0, Math.abs(c.z - cam.position.z) - 25)) < c.far; },
   };
 
   // the outside of the cathedral: pilasters, string courses, a carved cornice, blind niches and creepers. Shallow relief, no collision needed.
@@ -181,7 +181,7 @@ export function createDress(G) {
         n.copy(h.normal); q.setFromUnitVectors(up, n.lerp(up, op.flat ? 0 : .5).normalize()); dummy.position.copy(h.point); dummy.position.y -= .03; dummy.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(up, r() * 6.283)); dummy.scale.setScalar(s); dummy.updateMatrix(); if (!(level.id === 'mesas' && Math.hypot(x - level.spawn.pos.x + 1.3, z - level.spawn.pos.z - 5.3) < 4.5)) c.m.push(dummy.matrix.clone()); /* nothing before the lens of the title (Bo); after the dice, so all the others stay where they are */ i++;
       }
     });
-    for (const c of cells.values()) { const small = c.name === 'grass' || c.name === 'shell' || c.name === 'starfish', opts = {}; if (c.op.sway) opts.sway = c.op.sway; opts.side = THREE.DoubleSide; const far = opts.fade = Math.round((small ? 47 : 78) * ({ high: 1, medium: .8 }[G.quality] || .64)); const im = new THREE.InstancedMesh(geo(c.name, c.seed), material(c.mat, opts), c.m.length); c.m.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !small && G.quality !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); chunks.push({ o: im, x: c.x, z: c.z, far }); }
+    for (const c of cells.values()) { const small = c.name === 'grass' || c.name === 'shell' || c.name === 'starfish', opts = {}; if (c.op.sway) opts.sway = c.op.sway; opts.side = THREE.DoubleSide; const far = opts.fade = Math.round((small ? 43 : 76) * ({ high: 1, medium: .86 }[G.quality] || .7)); const im = new THREE.InstancedMesh(geo(c.name, c.seed), material(c.mat, opts), c.m.length); c.m.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !small && G.quality !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); chunks.push({ o: im, x: c.x, z: c.z, far }); }
   }
   return api;
 }

@@ -20,10 +20,10 @@ export default function (K, G) {
 
   // ---------- masonry
   // Box with worn edges: displaced by a function of position only, so seams stay closed. top = walkable height
-  function block(x, top, z, w, t, d, { mat = 'stone', yaw = 0, wear = .16 } = {}) {
+  function block(x, top, z, w, t, d, { mat = 'stone', yaw = 0, wear = .16, lens } = {}) {
     const g = new THREE.BoxGeometry(w, t, d, Math.max(1, Math.round(w / 1.6)), Math.max(1, Math.round(t / 1.6)), Math.max(1, Math.round(d / 1.6))), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), low = Y < t / 2 - .01, k = low ? wear * 2.2 : wear; const ex = Math.abs(X) > w / 2 - .01, ez = Math.abs(Z) > d / 2 - .01; p.setXYZ(i, X + (ex ? k * n(X + x + 9, Z + z, .9, Y) - (low ? .12 : 0) * Math.sign(X) * Math.min(t, 2) : 0), Y + (low && t < 4 ? -k * 2 * Math.abs(n(X + x, Z + z, .5, 2)) : 0), Z + (ez ? k * n(Z + z, X + x, .9, Y + 4) - (low ? .12 : 0) * Math.sign(Z) * Math.min(t, 2) : 0)); }
-    g.rotateY(yaw); g.translate(x, top - t / 2, z); g.computeVertexNormals(); return K.add(g, mat);
+    g.rotateY(yaw); g.translate(x, top - t / 2, z); g.computeVertexNormals(); return K.add(g, mat, { lens });
   }
   const windows = [];   // every opening: {pos: centre, w, h, round, yaw: plane faces local z}. Vera hangs glass in them.
   const gothic = (cx, y0, w, hh) => { const r = w * .95, p = new THREE.Path(), a = w / 2, spring = y0 + hh - w * .8, tip = y0 + hh; p.moveTo(cx - a, y0); p.lineTo(cx + a, y0); p.lineTo(cx + a, spring); p.quadraticCurveTo(cx + a, spring + w * .5, cx, tip); p.quadraticCurveTo(cx - a, spring + w * .5, cx - a, spring); p.closePath(); void r; return p; };
@@ -113,7 +113,7 @@ export default function (K, G) {
   // p runs round the inside: 0 front, 1 west, 2 back, 3 east; fraction = along that wall
   const at = (p, d = 4.5) => { const s = Math.floor(p), f = 11 - 22 * (p - s), q = W - 1 - d / 2; return s === 0 ? [f, F - 1 - d / 2, 0] : s === 1 ? [-q, CZ + f, Math.PI / 2] : s === 2 ? [-f, Bk + 1 + d / 2, 0] : [q, CZ - f, Math.PI / 2]; };
   const stones = [];
-  const ledge = (p, y, w = 4.9, o = {}) => { const [x, z, yaw] = at(p, o.d); block(x, y, z, w, 1.1, o.d || 4.5, { yaw, mat: o.mat || 'stone_trim', wear: .12 }); K.boulder(x, y - 1.7, z, 1.5, { mat: 'stone', sy: .7, rough: .25, detail: 2 }); if (o.pearl !== 0) K.pearl(x, y + 1, z); stones.push([x, y, z]); return [x, y, z]; };
+  const ledge = (p, y, w = 4.9, o = {}) => { const [x, z, yaw] = at(p, o.d); block(x, y, z, w, 1.1, o.d || 4.5, { yaw, mat: o.mat || 'stone_trim', wear: .12, lens: o.lens }); K.boulder(x, y - (o.lens ? .55 : 1.7), z, o.lens ? .1 : 1.5, { mat: 'stone', sy: .7, rough: .25, detail: 2 }); if (o.pearl !== 0) K.pearl(x, y + 1, z); stones.push([x, y, z]); return [x, y, z]; };
   const crumb = (p, y) => { const [x, z] = at(p, 4.2); K.entity({ type: 'crumble', pos: [x, y, z], r: 2.5, hold: .95, back: 3.5 }); K.pearl(x, y + 1, z); }, cp = (p, y, off = 0) => { const [x, z] = at(p, 3.8); K.entity({ type: 'checkpoint', pos: [x + (Math.floor(p) % 2 ? 0 : off), y, z + (Math.floor(p) % 2 ? off : 0)], face: 0 }); };
   K.entity({ type: 'flood', pos: [0, 3, CZ], trigger: 'lowbell', from: 5, to: 79, home: [0, 87, Bk + 3.5], half: W + 2, ledges: stones }); K.gong(0, 12.4, CZ, { mount: 'chain', sky: 23, r: 1.7, id: 'lowbell', bounce: 1.1 }); K.put('checkpoint', 7, CZ + 8, { from: 14, face: Math.PI });
   // the shaft is dressed so it never reads as four blank walls: string courses, corner shafts, shelf corals that glow at your height
@@ -131,7 +131,7 @@ export default function (K, G) {
   // tier 3: the carillon. Five gongs, five notes, one breath.
   const car = [[5, 46.8, -64.5], [-1.5, 50, -63], [-6.5, 53.2, -68.5], [-2, 56.4, -75], [5, 59.6, -74]]; car.forEach((c, i) => K.gong(...c, { mount: 'chain', sky: i < 3 ? 57 : 82, r: 1.25 - i * .1, yaw: i * .8 })); for (let i = 0; i < 4; i++) K.pearl((car[i][0] + car[i + 1][0]) / 2, car[i][1] + 3.4, (car[i][2] + car[i + 1][2]) / 2); ledge(3.3, 60, 8); cp(3.4, 60);
   // tier 4: two walls are gone, and the forest is drowning below. Spitter on the far corner, drifters out over the drop.
-  ledge(3.78, 61.2, 5.9); ledge(.2, 63.2, 5.9); ledge(.6, 65.4, 5.9); ledge(1.05, 67.7, 5.9); ledge(1.5, 70); K.entity({ type: 'spitter', pos: [...ledge(2.86, 74, 5, { pearl: 0 })], yaw: 0, leash: 3, see: 8.2 }); K.entity({ type: 'drifter', pos: [-6, 72.6, -76], respawn: 2.5 }); K.entity({ type: 'drifter', pos: [.5, 74.2, -77.5], respawn: 2.5 }); K.pearl(-6, 75, -76); K.pearl(.5, 76.6, -77.5); ledge(3.35, 75.6, 7); cp(3.42, 75.6);
+  ledge(3.78, 61.2, 5.9, { lens: 1 }); ledge(.2, 63.2, 5.9, { lens: 1 }); ledge(.6, 65.4, 5.9); ledge(1.05, 67.7, 5.9); ledge(1.5, 70); K.entity({ type: 'spitter', pos: [...ledge(2.86, 74, 5, { pearl: 0 })], yaw: 0, leash: 3, see: 8.2 }); K.entity({ type: 'drifter', pos: [-6, 72.6, -76], respawn: 2.5 }); K.entity({ type: 'drifter', pos: [.5, 74.2, -77.5], respawn: 2.5 }); K.pearl(-6, 75, -76); K.pearl(.5, 76.6, -77.5); ledge(3.35, 75.6, 7); cp(3.42, 75.6);
   // Every floor that catches you also gives you back: one sponge each, up to the ledges you fell from (a clumsy hand stood under them for minutes, Ivo)
   for (const [x, y, z, power] of [[-4, 8, -74.5, 27], [-4.6, 24.7, -72.6, 28.5], [2.2, 59.2, -62.4, 25.5], [3, 74.8, -63.2, 25]]) K.entity({ type: 'spring', pos: [x, y, z], power, r: 1.1 });
   // tier 5: what is left of the stairs

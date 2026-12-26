@@ -1,0 +1,4 @@
+THREE MOUNTAINS (Dov). Seen: team/shots/Dov-white.png, Dov-black.png. Counted: 9 whole ways, 3 hands on 3 mountains, all arrive, never stuck.
+IN: python3 next/mountains.py <folder with game/>  (after Ivo's high line), then python3 next/mountains-ui.py <folder>/game/src/ui.js. Both stop if a line has moved.
+THE PAGE NEED NOT START ANEW: python3 next/travel.py <folder> as the third script. hill.raise(id), then the event 'mountain'; ground, wayside, beacon, dawn and ui clear what they had built. About half a second behind a black sheet. NODE=1 node tools/dov-travel.mjs: after red, white, black, red the red one is the same to the sixth digit. Seen with real keys: tools/dov-travel-ui.mjs.
+STILL OPEN: nothing of its own in the sky yet (aurora over the white one, a storm over the black one).

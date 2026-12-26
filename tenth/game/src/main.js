@@ -16,7 +16,7 @@ let rest = 0; const I = { x: 0, z: 0, a: false };
 function advance(real) { const C = G.time, F = G.run; C.real += real; G.input.frame(real); const dt = G.state === 'run' ? real * C.scale : 0; rest += dt;
   const s = G.input.stick, y = G.lensDir ?? G.lens?.dir ?? Math.atan2(G.camera.matrixWorld.elements[8] * -1, G.camera.matrixWorld.elements[10]), c = Math.cos(y), k = Math.sin(y); I.x = s.x * c + s.y * k; I.z = s.x * k - s.y * c; I.a = G.input.foot.down;
   while (rest >= T.dt - 1e-9) { rest -= T.dt; C.t += T.dt; F.step(I); for (const m of G.systems) if (m !== G.input) m.step?.(T.dt); while (F.ev.length) { const e = F.ev.shift(); if (e.n === 'step' || e.n === 'push') { e.what = what(e.x, e.z, Math.abs(e.slope || 0), e.y); } G.events.emit(e.n, e); G.events.emit('any', e); } }
-  G.R = 11 + F.fire * 96; for (const m of G.systems) if (m !== G.input) m.frame?.(dt, real); G.input.endFrame(); }
+  G.R = 8 + 100 * F.fire ** 1.6; for (const m of G.systems) if (m !== G.input) m.frame?.(dt, real); G.input.endFrame(); }
 let last = 0; function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; try { advance(dt); G.renderer.render(G.scene, G.camera); } catch (e) { console.error(e); } }
 G.test = { run(sec, input, fps = 60, each) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) { if (input) G.input.override(typeof input === 'function' ? input(i / fps, G) : input); advance(1 / fps); if (each && each(G) === false) return i / fps; } G.input.override(null); return sec; }, draw() { G.renderer.render(G.scene, G.camera); } };
 boot().catch(e => console.error('boot failed', e));
