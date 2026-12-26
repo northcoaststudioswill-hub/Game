@@ -5,7 +5,7 @@ import { createSky } from './sky.js';
 import { createMerge } from './merge.js';
 import { createMarks } from './marks.js';
 import { createRiviera } from './riviera.js';
-import { PLAYER, TOWN, NAMED, KIND, HOURS } from './palette.js';
+import { PLAYER as PAIR, ALT, TOWN, NAMED, KIND, HOURS } from './palette.js';
 
 const DEG = Math.PI / 180;
 
@@ -21,6 +21,10 @@ export default function create(G) {
   G.camera.near = .3;
   G.camera.far = 3200;
   const Q = () => G.quality;
+  const PLAYER = G.save.data.settings.colours === 'alt' ? ALT : PAIR;      // read once at the start; changing it means loading the page again
+  [NAMED.p0, NAMED.p1] = PLAYER;
+  U.uP0.value.set(PLAYER[0]);
+  U.uP1.value.set(PLAYER[1]);
 
   // ---- materials ----------------------------------------------------------------------------------------------------
   const cache = new Map();
@@ -52,6 +56,7 @@ export default function create(G) {
           .replace('void main() {', 'uniform float mOwn, mFlat;\nvarying vec3 vB;\nvarying vec4 vPar;\nvarying float vKind;\nvoid main() {')
           .replace('#include <color_fragment>', `#include <color_fragment>
 int k = int(vKind + .5);
+pWindow(k, vW);
 if (k > 0) diffuseColor.rgb = pPattern(k, diffuseColor.rgb, vB, vW, normalize(transpose(mat3(viewMatrix)) * normalize(vNormal)), vPar);`);
         return;
       }
@@ -60,6 +65,7 @@ if (k > 0) diffuseColor.rgb = pPattern(k, diffuseColor.rgb, vB, vW, normalize(tr
         .replace('#include <color_fragment>', `#include <color_fragment>
 sOwn = mOwn;
 sFlat = mFlat;
+pWindow(mKind, vW);
 if (mKind == 6) { diffuseColor.rgb = pSea(vW, normalize(cameraPosition - vW)); sFlat = 1.; }
 else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW, normalize(transpose(mat3(viewMatrix)) * normalize(vNormal)), mPar);`);
     };
@@ -203,6 +209,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     const low = (58 - 51 * Math.pow(v, 1.35)) * DEG;      // the painted sun goes down a little further than the light
     U.uSky.value.set(Math.sin(round) * Math.cos(low), Math.sin(low), Math.cos(round) * Math.cos(low)).normalize();
     U.uPaper.value.set('#ffffff').lerp(A.set('#ffd9a8'), v * v);
+    U.uCalm.value = photo ? .15 : .62 * v * v;
     if (photo > 0) pose();
   }
   // the photograph: the sun stays painted behind them, low, between the two; the light comes warm from the front, as on every poster

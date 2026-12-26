@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const V = () => new THREE.Vector3(), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, UP = new THREE.Vector3(0, 1, 0);
 export default function create(G) {
-  const mid = V(), lead = V(), tmp = V(), f = V(), r = V(), u = V(), pos = V(), at = V(), look = V(), v = V(), sp = V(), q0 = V(); let yaw = Math.PI, pitch = .7, dist = 18, trauma = 0, foc = null, fw = 0, cov = 0, lookY = 0, kick = 0, orbit = 0;
+  const mid = V(), lead = V(), tmp = V(), f = V(), r = V(), u = V(), pos = V(), at = V(), look = V(), v = V(), sp = V(), q0 = V(); let yaw = Math.PI, pitch = .7, dist = 18, trauma = 0, foc = null, fw = 0, cov = 0, lookY = 0, kick = 0, orbit = 0, ease = 1;
   const skip = m => m.userData.camIgnore || m.userData.ghost || m.userData.trigger;
   const basis = () => { const c = Math.cos(pitch); f.set(Math.sin(yaw) * c, -Math.sin(pitch), Math.cos(yaw) * c); r.crossVectors(f, UP).normalize(); u.crossVectors(r, f); };
   // how far back must the lens be so that this point, seen from `at`, stays inside m of the picture?
@@ -17,10 +17,10 @@ export default function create(G) {
       if (st === 'title') { orbit += real; yaw = (G.game.level?.camYaw ?? Math.PI) + Math.sin(orbit * .05) * .3; } else yaw += ((G.game.level?.camYaw ?? Math.PI) - yaw) * e(2);
       // the middle of the two; while one is whipped round, the one who stands
       v.copy(D.mid); if (sw) v.lerp(S.hub.pos, .8); mid.x += (v.x - mid.x) * e(sw ? 5 : 8); mid.z += (v.z - mid.z) * e(sw ? 5 : 8); const both = a.grounded && b.grounded; lookY += (v.y - lookY) * e(both ? 5 : v.y < lookY ? 7 : 3.2);
-      v.copy(a.vel).add(b.vel).multiplyScalar(sw ? 0 : .5 * .3).setY(0); if (v.length() > 6) v.setLength(6); if (sw) v.copy(D.heading).multiplyScalar(2.5); lead.lerp(v, e(2.2)); at.set(mid.x + lead.x, lookY + 1.2, mid.z + lead.z);
-      const wantP = .68 + cov * .5; pitch += (wantP - pitch) * e(cov > .5 ? 3.5 : 1.4); basis();
-      let d = 14.5 + Math.min(6, spd * .16); for (const q of [a, b]) { q0.copy(q.pos); q0.y += q.tall * .5; d = Math.max(d, need(q0, .68)); } if (sw) for (let i = 0; i < 4; i++) { q0.set(S.hub.pos.x + Math.sin(i * 1.571) * (S.r + 1.5), S.hub.pos.y + S.y + 1, S.hub.pos.z + Math.cos(i * 1.571) * (S.r + 1.5)); d = Math.max(d, need(q0, .74)); }
-      d = Math.min(d, 60); dist += (d - dist) * e(d > dist ? 4.5 : 1.1); for (const q of [a, b]) { q0.copy(q.pos); q0.y += q.tall * .5; dist = Math.max(dist, Math.min(70, need(q0, .9))); }
+      v.copy(a.vel).add(b.vel).multiplyScalar(sw ? 0 : .5 * .3).setY(0); if (v.length() > 6) v.setLength(6); if (sw) v.copy(S.dir2).multiplyScalar(1.5 + 5.5 * S.c); lead.lerp(v, e(2.2)); at.set(mid.x + lead.x, lookY + 1.2, mid.z + lead.z);
+      const calm = both && spd < 9 && G.duo.arm.length < 7 ? 1 : 0; ease += (calm - ease) * e(1.2); const wantP = .7 - ease * .07 + cov * .2; pitch += (wantP - pitch) * e(cov > .5 ? 3.5 : 1.4); basis();
+      let d = 10.8 + Math.min(7, Math.max(0, spd - 6) * .3); for (const q of [a, b]) { q0.copy(q.pos); q0.y += q.tall * .5; d = Math.max(d, need(q0, .74)); } if (sw) for (let i = 0; i < 4; i++) { q0.set(S.hub.pos.x + Math.sin(i * 1.571) * (S.r + .8), S.hub.pos.y + S.y + 1, S.hub.pos.z + Math.cos(i * 1.571) * (S.r + .8)); d = Math.max(d, need(q0, .84)); q0.copy(S.target); q0.y += 1; d = Math.max(d, Math.min(27, need(q0, .9))); }
+      d = Math.min(d, 60); dist += (d - dist) * e(d > dist ? 5.5 : 1.5); for (const q of [a, b]) { q0.copy(q.pos); q0.y += q.tall * .5; dist = Math.max(dist, Math.min(70, need(q0, .9))); }
       pos.copy(at).addScaledVector(f, -dist); look.copy(at);
       // a house between the lens and one of them: go up and look over it
       let hid = 0; for (const q of [a, b]) { sp.copy(q.pos); sp.y += q.tall * .7; tmp.copy(pos).sub(sp); const l = tmp.length(); if (G.physics.raycast(sp, tmp.divideScalar(l), l - .5, skip)) hid = 1; } cov += (hid - cov) * e(hid ? 6 : .8);

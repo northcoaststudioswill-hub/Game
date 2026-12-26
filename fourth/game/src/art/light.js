@@ -16,6 +16,7 @@ export const U = {
   uSea: color('#0f93a6'),
   uGlint: color('#fff6e0'),
   uPaper: color('#ffffff'),
+  uCalm: { value: 0 },       // evening: long shadows are pattern enough, the floors grow quiet
   uP0: color(PLAYER[0]),
   uP1: color(PLAYER[1]),
   uAt0: { value: new THREE.Vector3() },
@@ -28,6 +29,7 @@ uniform float uTime;
 uniform vec3 uSky;
 uniform float uDuoUp;
 uniform vec3 uPaper;
+uniform float uCalm;
 uniform vec3 uSun, uLit, uShade, uDeep, uSea, uGlint, uP0, uP1, uAt0, uAt1;
 float sOwn = 0.;
 float sFlat = 0.;
@@ -110,10 +112,8 @@ vec3 pMarble(vec3 a, vec3 p) {
   return mix(c, blue * .92, pIn(abs(r - 6.5) - .14));
 }
 vec3 pFloor(vec3 a, vec3 p) {
-  if (p.y < 3.) return pSquare(a, p);
-  if (p.y < 9.) return pStreet(a, p);
-  if (p.y < 17.) return pGarden(a, p);
-  return pMarble(a, p);
+  vec3 c = p.y < 3. ? pSquare(a, p) : p.y < 9. ? pStreet(a, p) : p.y < 17. ? pGarden(a, p) : pMarble(a, p);
+  return mix(c, a, uCalm);
 }
 vec3 pPattern(int kind, vec3 a, vec3 b, vec3 p, vec3 n, vec4 par) {
   if (kind == 1) { // roof tiles: rows down the slope, rolls across it
@@ -128,7 +128,7 @@ vec3 pPattern(int kind, vec3 a, vec3 b, vec3 p, vec3 n, vec4 par) {
     return mix((a + b) * .5, mix(a, b, pEdge(.5, f)), pFar(x));
   }
   if (kind == 3) { // stone: the villa's terrace is laid in marble, everywhere else it is only stone
-    if (n.y > .9 && abs(p.y - 21.) < .06) return pMarble(a, p);
+    if (n.y > .9 && abs(p.y - 21.) < .06) return mix(pMarble(a, p), a, uCalm);
     return a * mix(1., .965, pEdge(.56, pNoise(p.xz * .5 + p.y)));
   }
   if (kind == 4) return n.y > .9 ? pFloor(a, p) : a;
@@ -140,6 +140,13 @@ vec3 pPattern(int kind, vec3 a, vec3 b, vec3 p, vec3 n, vec4 par) {
   if (kind == 8) return a * mix(1., 1.28, pEdge(.60, pNoise(vec2(p.x + p.z * .7, p.y + p.z * .3) * 1.3)));
   return a;
 }
+// leaves and awnings between the lens and one of the two open a round window, so their faces are seen
+bool pHides(vec3 p, vec3 who) {
+  vec3 a = who - cameraPosition, b = p - cameraPosition;
+  float l = length(a), t = dot(b, a) / (l * l);
+  return t > .05 && t < 1. - 1.1 / l && length(b - a * t) < 1.05 + .012 * l;
+}
+void pWindow(int kind, vec3 p) { if ((kind == 8 || kind == 2) && (pHides(p, uAt0) || pHides(p, uAt1))) discard; }
 vec3 pSea(vec3 p, vec3 v) {
   float d = length(cameraPosition - p), t = uTime * .22;
   vec2 q = p.xz * vec2(.055, .16);
@@ -165,7 +172,7 @@ vec3 pShade(vec3 a, vec3 n, float sh) {
   float d = dot(n, uSun), lit = smoothstep(0., .05, d) * sh;
   float half_ = .90 + .10 * smoothstep(.40, .44, d);
   vec3 dark = mix(a * uShade, uDeep, .38) * (.88 + .16 * (n.y * .5 + .5));
-  vec3 own = mix(a * .80, a * 1.04, lit);
+  vec3 own = mix(a * .88, a * 1.10, lit);
   return mix(mix(dark, a * uLit * half_, lit), own, sOwn);
 }
 `;

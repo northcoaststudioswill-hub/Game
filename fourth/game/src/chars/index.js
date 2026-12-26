@@ -10,5 +10,5 @@ export default function create(G) {
   const dress = createDress(G, pair, mat);
   const people = createPeople(G, mat);
   const photo = createPhoto(G, mat, pair); dress.photo = photo;
-  return { pair, dress, people, photo, drawsFolk: true, colors, mat, wears: true, thing: k => dress.thing(k), levelStart(l) { pair.reset(); photo.levelStart(l); }, levelEnd() { dress.levelEnd(); people.levelEnd(); }, frame(dt) { photo.frame(dt); pair.frame(dt); if (dt > 0) dress.frame(dt); people.frame(); } };
+  return { pair, dress, people, photo, drawsFolk: true, colors, mat, wears: true, thing: k => dress.thing(k), look: pair.look, choose: pair.step, swap: pair.swap, portrait: pair.portrait, contessa: n => photo.lady8(n), ready() { pair.tall(); }, levelStart(l) { pair.tall(); pair.reset(); photo.levelStart(l); }, levelEnd() { dress.levelEnd(); people.levelEnd(); }, frame(dt) { photo.frame(dt); pair.frame(dt); if (dt > 0) dress.frame(dt); people.frame(dt); } };
 }

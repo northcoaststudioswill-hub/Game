@@ -103,6 +103,23 @@ export function createRiviera(G, material) {
     m.castShadow = true;
     return m;
   }
+  // ---- flowers hanging over every railing: tufts of leaves with orange, yellow and white in them
+  function flowers() {
+    const at = [], rail = (x0, x1, y, z) => { for (let x = x0; x <= x1; x += .62) at.push([x + Math.sin(x * 9.1) * .15, y + .78 + Math.sin(x * 5.3) * .06, z + .16 + Math.sin(x * 7.7) * .1]); };
+    rail(-37, -22.6, 6, -24.4); rail(-18.6, -3.6, 6, -24.4); rail(3.6, 39, 6, -24.4);
+    rail(-35, 17.2, 13, -50.4); rail(24, 35, 13, -50.4);
+    rail(-31, -27, 21, -80.6); rail(17.2, 23, 21, -80.6); rail(27, 31, 21, -80.6);
+    const g = new THREE.IcosahedronGeometry(.34, 0), n = at.length, o = new THREE.InstancedMesh(g, material('cloth', { side: THREE.FrontSide }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), names = ['leaf', 'bloom', 'leaf', 'yellow', 'bloom', 'white', 'leaf', 'coral'];
+    at.forEach((p, i) => {
+      const k = names[(i * 7 + (i >> 2)) % 8], s = k === 'leaf' ? 1.25 : .8;
+      M.compose(P.set(p[0], p[1] + (k === 'leaf' ? -.12 : .1), p[2]), Q.setFromEuler(E.set(i * 1.3, i * 2.1, 0)), S.set(s, s * .8, s));
+      o.setMatrixAt(i, M);
+      o.setColorAt(i, C.set(NAMED[k]));
+    });
+    o.name = 'flowers';
+    o.computeBoundingSphere();
+    return o;
+  }
   // ---- gulls: two wings each, beating
   function gulls() {
     const g = sheet();
@@ -135,7 +152,7 @@ export function createRiviera(G, material) {
       if (level.id !== 'town') return;
       const sea = level.sea ?? -1.7;
       moving = [boats(sea), gulls()];
-      root.add(coast(sea), bunting(level), ...moving);
+      root.add(coast(sea), bunting(level), flowers(), ...moving);
       for (const c of root.children) c.receiveShadow = true;
     },
     frame(t) { for (const o of moving) o.userData.move(t); },

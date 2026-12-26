@@ -4,9 +4,10 @@ import town, { SEA } from './town.js';
 export default function create(G) {
   let level = null, t = 0, here = [null, null]; const wet = [0, 0], v = new THREE.Vector3();
   const flat = id => { const root = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(120, 1, 120), G.art.material('stone')); o.position.y = -.5; o.receiveShadow = true; root.add(o); const colliders = [o]; for (const [x, y, z, w, h, d] of [[-12, 0, -10, 8, 4, 8], [4, 0, -16, 8, 6, 8], [18, 0, -8, 8, 8, 8]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), G.art.material('wall')); b.position.set(x, y + h / 2, z); b.castShadow = b.receiveShadow = true; root.add(b); colliders.push(b); } return { id, root, spawn: { pos: new THREE.Vector3(0, .1, 8), yaw: Math.PI }, places: [], colliders, movers: [], entities: [], updaters: [], spots: [], paths: [], balconies: [], bounds: 60, killY: -15 }; };
+  G.events.on('bounce', e => level?.honk?.(e.pos));
   return {
     SEA, get time() { return t; },
-    async build(id, seed) { if (id === 'gym') return flat(id); const K = town(G, seed); K.bake(); return { id, root: K.root, spawn: K.spawn, places: K.places, colliders: K.colliders, movers: K.movers, entities: K.entities, updaters: K.updaters, spots: K.spots, paths: K.paths, balconies: K.balconies, bounds: 150, killY: -12, sea: SEA }; },
+    async build(id, seed) { if (id === 'gym') return flat(id); const K = town(G, seed); K.bake(); return { id, root: K.root, spawn: K.spawn, places: K.places, colliders: K.colliders, movers: K.movers, entities: K.entities, updaters: K.updaters, spots: K.spots, paths: K.paths, balconies: K.balconies, honk: K.honk, bounds: 150, killY: -12, sea: SEA }; },
     levelStart(l) { level = l; t = 0; here = [null, null]; wet[0] = wet[1] = 0; }, levelEnd() { level = null; },
     step(dt) {
       if (!level) return; t += dt; for (const u of level.updaters) u(t, dt);

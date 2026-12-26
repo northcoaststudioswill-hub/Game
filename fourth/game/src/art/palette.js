@@ -1,5 +1,8 @@
 // MINE!, the colours of a travel poster of 1962 (Vera). The town may use everything in TOWN; PLAYER belongs to the two and to nobody else.
-export const PLAYER = ['#ff1d7c', '#00a844'];
+// Same hues as ever, but one light and one dark, so that red-green blind eyes tell them apart too (tools/eyes.mjs)
+export const PLAYER = ['#ff52ac', '#008828'];
+// the other pair, settings.colours = 'alt': lilac and wine, far apart for every kind of eye
+export const ALT = ['#c3a4ff', '#390516'];
 export const NAMED = {
   white: '#fbf3df', wall: '#fbf3df', yellow: '#f9c22e', apricot: '#f7a85a', coral: '#f0745a', mint: '#a9dcc3', sky: '#8fcfe0',
   stone: '#f9ebc6', paving: '#f6e2b4', sand: '#f8dd9c', grass: '#d2b14a', roof: '#e2683c', wood: '#a8683a', shutter: '#2f8f95', metal: '#d8dcd6',

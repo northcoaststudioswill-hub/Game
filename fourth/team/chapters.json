@@ -16,6 +16,11 @@
    "from": 36,
    "title": "Two people, one arm, one square",
    "text": "The skeleton has two real players from minute five. Ten minutes later they swing each other over a market in a bride's veil, with a piano hanging between them."
+  },
+  {
+   "from": 65,
+   "title": "Depth",
+   "text": "The loop is complete at minute 20, so the rest of the night goes into depth: the Contessa's wishes, faces, closer camera, toys that need two, and characters who can look like the two on the couch."
   }
  ],
  "audits": [
@@ -26,6 +31,14 @@
   {
    "title": "Minute 17: the first minute, played with two sets of real keys",
    "text": "Everything works from title to throw. Sent back: HOLD stood over both heads at once, the title could be failed by letting go early, the first six throws won nobody anything, and the two are too small for a couch three metres away."
+  },
+  {
+   "title": "Minute 24: Pip's faces and the photograph",
+   "text": "Eleven faces, and a kiss half a second before the flash. Passed as the best acting in four games. Added by the Leader: the two must be able to look like the two people playing."
+  },
+  {
+   "title": "Minute 30: Juno",
+   "text": "Every review point answered with a measured number. Aim error fell from 22 degrees to 2.4. Passed."
   }
  ],
  "gallery": [
@@ -48,6 +61,18 @@
   {
    "img": "Echo-photograph.png",
    "text": "The first photograph. The names are invented"
+  },
+  {
+   "img": "Pip-photo-kiss.png",
+   "text": "Half a second before the flash"
+  },
+  {
+   "img": "Juno-good.png",
+   "text": "Two good test bots cross the roofs, one picture every 0.6 seconds"
+  },
+  {
+   "img": "Pip-looks.png",
+   "text": "Thirty of the faces the two can have"
   }
  ],
  "people": {

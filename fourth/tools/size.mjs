@@ -1,0 +1,6 @@
+// How big are the two on the screen? Pair bots, body height in pixels at 540 lines, one sample every third of a second. node tools/size.mjs [seconds]  (Vera)
+import { openGame } from './lib.mjs'; import { pairs } from './pair.mjs';
+const g = await openGame({ level: 'town', q: 'low', seed: 7 }); await pairs(g); const sec = +(process.argv[2] || 40);
+console.log(JSON.stringify(await g.eval(sec => { PAIR.start({ a: 'good', b: 'clumsy' }); const near = [], far = [], D = [], v = new G.THREE.Vector3(), px = q => { v.copy(q.pos).project(G.camera); const a = v.y; v.copy(q.pos).setY(q.pos.y + q.tall).project(G.camera); return Math.abs(v.y - a) * 270; };
+  for (let i = 0; i < sec * 3; i++) { G.test.run(1 / 3, PAIR.input); const h = (px(G.duo.a) / 1.35 + px(G.duo.b) / 2.35) / 2, d = G.duo.a.pos.distanceTo(G.duo.b.pos), calm = d < 5 && G.duo.a.grounded && G.duo.b.grounded; (calm ? near : far).push(h * 1.8); D.push(G.camera.position.distanceTo(G.duo.mid)); }
+  const med = l => l.length ? Math.round([...l].sort((a, b) => a - b)[l.length >> 1]) : null; return { samples: near.length + far.length, 'px for 1.8 m, together': med(near), 'apart or flying': med(far), smallest: Math.round(Math.min(...near, ...far)), distance: [Math.round(Math.min(...D)), med(D), Math.round(Math.max(...D))] }; }, sec))); await g.close();

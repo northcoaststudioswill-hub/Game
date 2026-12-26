@@ -109,6 +109,45 @@ def _():
     b = buf(1.6)
     for q, s, g in ((230, 0, 1), (145, .12, .8), (300, .25, .7)): [add(b, voice((q * (1.25 - i * .06), q * (1.05 - i * .06)), 'a', 'a', .1, .012, .05, .3), s + i * .15, g * (1 - i * .09)) for i in range(7)]
     return b
+# ---- toys
+@d('cannon', 96, .95, 0, .3)
+def _(): b = buf(1.8); add(b, noise(.01), 0, 1.2); add(b, sat(thump(130, 32, .5), 2.5), 0, 1); add(b, shape(noise(1.4), [(40, 1), (200, .8), (900, .3), (5000, .05)]) * np.exp(-T(1.4) * 5), 0, 1); return b
+@d('fuse', 64, .5)
+def _(): t = T(.9); return shape(noise(.9), [(1500, .1), (4000, .8), (9000, 1), (15000, .3)]) * (.4 + .6 * (rng.random(len(t)) > .996).astype(float) + .3 * np.sin(TAU * 31 * t)) * np.minimum(1, t / .05)
+@d('honk', 64, .8)
+def _(): b = buf(.55); [add(b, sat(sum(np.sin(TAU * f * h * T(L)) / h for f in (370, 466) for h in range(1, 7)), 1.5) * np.minimum(1, T(L) / .01) * np.clip((L - T(L)) / .03, 0, 1), at, .5) for at, L in ((0, .12), (.17, .3))]; return b
+@d('crank', 64, .55, 2.0)     # merry-go-round, crane, funicular: cogs, and somebody holding the handle
+def _():
+    b = buf(2.5)
+    for i in range(20): add(b, modes((1250 + 90 * (i % 3), .05, 1), (2900, .03, .4), (430, .06, .5)), i * .125 + .02, .7 + .3 * (i % 2))
+    return b
+@d('bang', 80, .85)           # a piano meets a bathtub
+def _(): b = buf(.9); add(b, thump(140, 60, .12), 0, 1); [add(b, modes((f, .7, .5), (f * 2.01, .4, .25)), .004 * i, .4) for i, f in enumerate((174.6, 185, 311, 415, 622))]; return b
+@d('perfect', 80, .85, 0, .2)   # the right moment: one clear high chord, like sun on a glass
+def _(): b = buf(1.3); [add(b, modes((f, 1.0, .5), (f * 2.76, .4, .14), (f * 5.4, .15, .05)), .012 * i, .5) for i, f in enumerate((1046.5, 1318.5, 1568, 2093))]; add(b, shape(noise(.5), [(3000, .05), (8000, 1), (15000, .3)]) * np.exp(-T(.5) * 9), 0, .18); return b
+@d('combo', 64, .7)             # goes up a step with every one, the game sets the pitch
+def _(): return modes((523.3, .3, .8), (1046.5, .2, .4), (2093, .1, .2), (4800, .03, .15))
+# ---- the two themselves. No words: the round one low, the thin one high
+def who(i): return (128, .92) if i == 0 else (318, 1.14)
+def big(f, v0, v1, d, a=.03, r=.2, br=.08): return sat(voice(f, v0, v1, d, a, r, br) * 2.2, 1.4)
+for i in (0, 1):
+    q = who(i)[0]
+    @d(f'yell{i}a', 64, .85, 0, .16)      # waaAAAH
+    def _(q=q): return big((q, q * 1.9, q * 2.15, q * 2.0, q * 1.5), 'u', 'a', 1.15, .05, .35)
+    @d(f'yell{i}b', 64, .85, 0, .16)      # wheeee
+    def _(q=q): return big((q * 1.2, q * 2.3, q * 2.45, q * 2.2), 'u', 'i', .95, .05, .3)
+    @d(f'yell{i}c', 64, .85, 0, .16)      # wo-oh-oah
+    def _(q=q): b = buf(1.2); [add(b, big((q * m, q * m * 1.25, q * m * .9), 'o', 'a', L, .03, .1), at, 1) for m, L, at in ((1.3, .28, 0), (1.6, .28, .24), (1.9, .6, .48))]; return b
+    @d(f'grunt{i}a', 64, .7)              # hup: feet nailed down
+    def _(q=q): return big((q * 1.25, q * .85), 'u', 'o', .16, .008, .07, .2)
+    @d(f'grunt{i}b', 64, .7)
+    def _(q=q): return big((q * 1.0, q * 1.2, q * .8), 'e', 'u', .24, .01, .1, .2)
+    @d(f'gasp{i}', 64, .6)                # breath drawn in
+    def _(q=q): n = noise(.34); t = T(.34); return (filt(n, 700 * who(i)[1], 1500 * who(i)[1], 2) + .6 * filt(n, 2200, 3600, 2)) * np.sin(np.pi * (t / .34) ** 1.4) ** 1.5 + .35 * voice((q * 1.6, q * 2.4), 'a', 'i', .34, .08, .08, .5)
+    @d(f'ouch{i}', 64, .75)
+    def _(q=q): return big((q * 1.9, q * 1.5, q * .9), 'a', 'u', .34, .008, .12)
+    @d(f'laugh{i}', 64, .8, 0, .1)
+    def _(q=q): b = buf(1.5); [add(b, big((q * (1.75 - k * .09), q * (1.35 - k * .08)), 'a', 'a', .105, .01, .05, .35), .02 + k * .148 + U(-.012, .012), 1 - .09 * k) for k in range(7)]; return b
 # ---- the yacht, the photograph, the menus
 @d('horn', 80, .85, 0, .3)
 def _(): t = T(2.2); return sum(sat(sum(np.sin(TAU * f * h * t * (1 + .001 * np.sin(TAU * 3 * t)) + h) / h ** .8 for h in range(1, 10)), 1.3) for f in (87.3, 110, 130.8)) * np.minimum(1, t / .12) * np.clip((2.2 - t) / .4, 0, 1)
