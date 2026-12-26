@@ -6,7 +6,7 @@
 // Told to flock.js, all of it optional: roost(x, z) · leave(k) k go up, she never · her.mode 'stand' | 'call' | 'go' | 'fly' | 'away', go(on). Events from here: 'beat' {name, from}, 'call' {x, y, z} (in the roost: she asks him).
 export const N = { flock: 24, first: 1.8, gap: 1.9, faster: .8, least: .3,      // when the first one goes, how long until the next, how much shorter each time, never shorter
   met: .9, away: 13, wait: 5,                                                  // s he must have been up there with her before she comes up to him; or m he has run; s between her calls down to him
-  shore: 45, close: 1.7, open: 2.2,                                             // m out into the water until the mist closes; s in which it closes and opens
+  shore: 45, close: 1.7, open: 1.4,                                             // m out into the water until the mist closes; s in which it closes and opens
   hill: 250 };                                                                  // m before the hill: from here on nobody looks back
 export default G => {
   const r = G.rng ? G.rng('beats') : () => .5, B = { name: '', t: 0, left: 0, up: 0, calls: 0, pressed: false, seen: false };
