@@ -1,0 +1,9 @@
+// The two boarded steps in the Standing Ship: does he get over them, by one press, by two, by a short tap, and does he hang in front or underneath?  NODE=1 node tools/juno-boards.mjs   (Juno)
+import { openGame } from './lib.mjs'; const g = await openGame({ level: 'wrecks', q: 'low' }); console.log((await g.eval(() => {
+  const P = G.player, out = [], V = G.THREE.Vector3, SX = 85; G.test.run(1, {}); const toStick = (wx, wz) => { const y = G.cam.yaw, s = Math.sin(y), c = Math.cos(y); return { x: -c * wx + s * wz, y: s * wx + c * wz }; };
+  for (const [name, y, z0, wall, top] of [['step 1', 29.1, -3, 1.3, 31.6], ['step 2', 31.6, 3, 7.8, 34.6]]) for (const x of [80.6, 82.5, 84]) for (const [how, f] of Object.entries({
+    'only runs': () => false, 'short tap': (t, d) => t < .08, 'one press held': t => t < .4, 'two presses': t => t < .3 || t > .42 && t < .7, 'pressed 1 m early': t => t < .3 || t > .42 && t < .7 })) {
+    const h = G.physics.groundAt(x, y + 2, z0, 4); if (!h) { out.push([name, x, how, 'NO FLOOR'].join(' ')); continue; } P.teleport(h.point.clone(), 0); P.health = P.maxHealth; G.cam.snap(); G.test.run(.4, {}); let t = -1, low = 99, arm = 99, turned = 0, end = ''; const at = how.includes('early') ? 1.7 : .7;
+    for (let i = 0; i < 200; i++) { G.test.run(1 / 60, () => { const d = wall - P.pos.z; if (t < 0 && d < at) t = 0; else if (t >= 0) t += 1 / 60; return { move: toStick(0, 1), jump: t >= 0 && f(t, d) }; }); low = Math.min(low, P.pos.y); if (i > 20) arm = Math.min(arm, G.camera.position.distanceTo(P.pos)); if (P.grounded && P.pos.y > top - .15 && P.pos.z > wall) { end = 'UP after ' + (i / 60).toFixed(1) + ' s'; break; } }
+    out.push([name, 'x' + x, how.padEnd(18), (end || 'not up, stands at ' + P.pos.toArray().map(v => v.toFixed(1)).join(',') + ' ' + P.state).padEnd(44), 'lowest', low.toFixed(1), 'lens nearest', arm.toFixed(1)].join(' ')); }
+  return out.join('\n'); }))); await g.close(); process.exit(0);

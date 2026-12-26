@@ -32,7 +32,7 @@ Coral Mesas, Wreck Graveyard, Lantern Deep, Kelp Cathedral, The Grand Hermit, an
 
 ## Not tested
 
-No person, no real Xbox pad, no real phone and no graphics card has played this version yet, and nobody has listened to it; everything was checked with programs, simulated hands and pictures. Known and open: the Cathedral is hard for a beginner on foot, a floor is missing at the galleon's lift in the Wrecks, and at High Tide in the Wrecks the boat can get stuck between two beams. The complete check is `node tools/gate.mjs`.
+No person, no real Xbox pad, no real phone and no graphics card has played this version yet, and nobody has listened to it; everything was checked with programs, simulated hands and pictures. Known and open: the Cathedral on foot is still hard for a beginner, the camera can whirl when Tolly stands close to the Hermit in the fight, and it can hop for a single picture when he runs past a thin post. The list for a next round is `team/LATER.md`. The complete check is `node tools/gate.mjs`.
 
 ## Folders
 

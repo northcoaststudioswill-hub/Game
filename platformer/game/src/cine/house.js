@@ -28,7 +28,7 @@ export function createLook(G, base, parts) {
   const LIE = [2.0, .34, 9.7];
   function big(t) {
     pose.yaw = yaw; pose.t = t; const e = t - K.big, pat = ss(seg(e, .05, .32)) * (1 - ss(seg(e, 1.0, 1.25))), tap = Math.abs(Math.sin((e - .32) * 8)) * .8 * (e > .32 && e < 1.05 ? 1 : 0), shy = ss(seg(e, 1.05, 1.4)) * (1 - ss(seg(t, K.reach - .2, K.reach + .5)));
-    const home = [6.6, 1.5, 5], top = [3.0, 8.4 - tap, 1.6, .08], hide = [2.6, 3.0, 6.4, 0]; const w = (s, h) => { const p = [lerp(lerp(h[0], top[0], pat), hide[0], shy), lerp(lerp(h[1], top[1], pat), hide[1], shy), lerp(lerp(h[2], top[2], pat), hide[2], shy), lerp(0, .08, pat)]; return claw(s * p[0], p[1], p[2], p[3]); };
+    const shyL = ss(seg(e, 1.05, 1.4)) * (1 - ss(seg(t, K.reach - .9, K.reach - .15)));   /* the left one is back in its place before the lens moves to that side: it used to go right through the lens (Bo, Knox) */ const home = [6.6, 1.5, 5], top = [3.0, 8.4 - tap, 1.6, .08], hide = [2.6, 3.0, 6.4, 0]; const w = (s, h) => { const y = s < 0 ? shyL : shy, p = [lerp(lerp(h[0], top[0], pat), hide[0], y), lerp(lerp(h[1], top[1], pat), hide[1], y), lerp(lerp(h[2], top[2], pat), hide[2], y), lerp(0, .08, pat)]; return claw(s * p[0], p[1], p[2], p[3]); };
     pose.clawL = w(-1, home); pose.clawR = w(1, home);
     if (t > K.reach) { // slowly, with two tips, as one takes something that breaks
       const out = ss(seg(t, K.reach, K.take - .15)), up = ss(seg(t, K.take + .1, K.over)), back = ss(seg(t, K.tock + .15, K.tock + 1.1)), P0 = [6.2, 1.6, 5.2, 0], P1 = [3.5, 1.5, 6.0, .07], P2 = [1.5, 3.0, 8.2, .07]; const p = P0.map((v, i) => lerp(lerp(lerp(v, P1[i], out), P2[i], up), [6.0, 1.5, 5.4, 0][i], back)); p[1] += Math.sin(up * PI) * .8; pose.clawR = claw(...p);

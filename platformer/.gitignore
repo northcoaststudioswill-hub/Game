@@ -1,3 +1,4 @@
 team/.read-*
 node_modules
 team/shots/
+*.before.html

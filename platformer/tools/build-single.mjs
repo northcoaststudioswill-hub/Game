@@ -1,7 +1,7 @@
 // Bundles the game into one offline HTML file: node tools/build-single.mjs [out.html]   (needs esbuild; set ESBUILD to its module path)
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const JUMP = process.argv.includes('--jump'), OUT = process.argv.slice(2).find(a => !a.startsWith('--'));   // --jump: the test version with the list of points (dev/jump.js) and a save of its own
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), game = path.join(root, 'game');
+const root = process.env.FROM || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), game = path.join(root, 'game');
 const esbuild = createRequire(import.meta.url)(process.env.ESBUILD || 'esbuild');
 const alias = { name: 'alias', setup(b) {
   b.onResolve({ filter: /^three$/ }, () => ({ path: path.join(game, 'vendor/three.module.js') }));

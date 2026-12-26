@@ -133,10 +133,15 @@ const goB = btn('Go there', () => items[rungAt].click()); goB.classList.add('go'
     if (d || x) { e.preventDefault(); nav(x, d); } else if ((c === 'Enter' || c === 'Space') && !e.repeat) { e.preventDefault(); act(); }
   });
   function nav(x, y) { const n = items[fi]; if (n?.nudge && x) return n.nudge(x); if (screen === 'levels') { const L = places().length; if (fi < L && x) return focus(Math.min(L - 1, Math.max(0, fi + x))); if (y) return focus(fi < L ? (y > 0 ? L : fi) : fi === L && y < 0 ? Math.max(0, places().indexOf(nextPlace())) : Math.min(items.length - 1, fi + y)); return; } focus(fi + (y || (screen === 'clear' || screen === 'ending' ? x : 0) || 0)); }
+  // with a thumb already on the glass a browser sends no click for the second finger: nobody could pause while running, and no button answered beside a resting thumb (Ada)
+  let second = null, secondAt = -1e9; root.addEventListener('pointerup', e => { if (e.pointerType !== 'touch' || e.isPrimary) return; const b = e.target.closest?.('button'); if (!b || !b.contains(document.elementFromPoint(e.clientX, e.clientY))) return; second = b; secondAt = performance.now(); b.click(); });
+  root.addEventListener('click', e => { if (e.isTrusted && second && performance.now() - secondAt < 350 && second.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // should a browser send one after all, it does not count twice
   function act() { const n = items[fi]; if (n?.nudge) return; n?.click(); }
+  let padAt = null, padFree = false;
   function padMenu(real) {
     const gp = G.input.gamepad(); if (!gp) return; const b = i => !!gp.buttons[i]?.pressed, ax = i => gp.axes[i] || 0, now = { a: b(0) || (screen === 'title' && b(9)), b: b(1), x: b(15) || ax(0) > .6 ? 1 : b(14) || ax(0) < -.6 ? -1 : 0, y: b(13) || ax(1) > .6 ? 1 : b(12) || ax(1) < -.6 ? -1 : 0 };
-    if (screen && !busy) { if ((now.x || now.y) && ((now.x !== padPrev.x || now.y !== padPrev.y) || (padHold -= real) < 0)) { padHold = now.x !== padPrev.x || now.y !== padPrev.y ? .38 : .11; nav(now.x, now.y); } if (now.a && !padPrev.a) { G.audio.unlock(); act(); } if (now.b && !padPrev.b) back(); } padPrev = now;
+    if (screen !== padAt) { padAt = screen; padFree = false; } if (!now.x && !now.y) padFree = true;   // whoever runs and pauses still holds the stick: on a new screen it chooses nothing until it has been let go once (Ada)
+    if (screen && !busy) { if (padFree && (now.x || now.y) && ((now.x !== padPrev.x || now.y !== padPrev.y) || (padHold -= real) < 0)) { padHold = now.x !== padPrev.x || now.y !== padPrev.y ? .38 : .11; nav(now.x, now.y); } if (now.a && !padPrev.a) { G.audio.unlock(); act(); } if (now.b && !padPrev.b) back(); } padPrev = now;
   }
 
   // ------------------------------------------------------------ HUD: shows itself when something changes, and when you stand still

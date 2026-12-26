@@ -55,7 +55,7 @@ export default function create(G) {
   let hadPad = false, mine = -1;
   // Several devices call themselves a pad (a wheel, a headset, one with a flat battery). The one that somebody really moves is the one that counts (Ada)
   const alive = g => g.buttons.some(b => b.pressed || b.value > .5) || g.axes.slice(0, 4).some(a => Math.abs(a) > .5 && Math.abs(a) <= 1.001);
-  function gamepad() { let first = null, now = null; try { for (const g of navigator.getGamepads?.() || []) { if (!g?.connected) continue; first ||= g; if (g.index === mine) now = g; else if (alive(g) && !(now && alive(now))) { now = g; } } } catch { } const g = now || first; mine = g ? g.index : -1; return g; }
+  function gamepad() { let first = null, now = null, there = false; try { for (const g of navigator.getGamepads?.() || []) { if (!g?.connected) continue; first ||= g; if (g.index === mine) { now = g; there = true; } else if (alive(g) && !(now && alive(now))) { now = g; } } } catch { } const g = now || first; if (g && mine >= 0 && !there && I.device === 'pad' && playing()) lost = true; /* his own pad is gone, whatever else is still plugged in */ mine = g ? g.index : -1; return g; }
   function pad() {
     const gp = gamepad();
     if (!gp) { if (hadPad && I.device === 'pad' && playing()) lost = true; hadPad = false; return null; } hadPad = true;   // batteries empty in mid jump: the game waits (Bo)

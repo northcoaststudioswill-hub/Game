@@ -29,13 +29,13 @@ export function makeNip(G) {
     const cap = add(merge([part(cyl(.165, .185, .03, 20), 0xff3b2f), part(cyl(.186, .19, .06, 20, true), 0xe0322a, { p: [0, -.035, 0] }), ...teeth, part(cyl(.1, .1, .008, 16), 0xfff0d2, { p: [0, .019, 0] }), part(tor(.06, .012, 5, 14), 0xff3b2f, { p: [0, .026, 0], r: [PI / 2, 0, 0] })])); G.scene.add(root); return { root, tilt, body, legs, eyes, claws, cap, mat };
   }
   function place() { // beside him in the picture, on whichever side there is ground, a little nearer to the lens
-    const P = G.player.pos, c = G.camera; right.set(1, 0, 0).applyQuaternion(c.quaternion).setY(0).normalize(); d.subVectors(c.position, P).setY(0).normalize(); let ok = null; if (id === 'home') { o.q = -1; o.gx = P.x - right.x * .82 + d.x * .5; o.gy = P.y; o.gz = P.z - right.z * .82 + d.z * .5; o.root.rotation.y = Math.atan2(d.x, d.z) + .45; return true; } const up = c.aspect < 1; o.w = up ? .44 : .98; o.f = up ? .80 : id === 'hermit' || id === 'peal' ? -.35 : .30;      /* upright there is no room beside him: then half before him (Gil) */ for (const q of [1, -1]) { at.copy(P).addScaledVector(right, q * o.w).addScaledVector(d, o.f);      /* before the Hermit further back, so that one sees the cap lie there */ const g = G.physics.groundAt(at.x, P.y + 1.2, at.z, 2.4); if (g && Math.abs(g.point.y - P.y) < .45) { at.y = g.point.y; ok = q; break; } } if (!ok) return false; o.q = ok; o.gx = at.x; o.gy = at.y; o.gz = at.z; o.root.rotation.y = Math.atan2(d.x, d.z) - ok * .35; return true;
+    const P = G.player.pos, c = G.camera; right.set(1, 0, 0).applyQuaternion(c.quaternion).setY(0).normalize(); d.subVectors(c.position, P).setY(0).normalize(); let ok = null; o.root.scale.setScalar(id !== 'home' && c.aspect < 1 ? SIZE * .72 : SIZE); if (id === 'home') { o.q = -1; o.gx = P.x - right.x * .82 + d.x * .5; o.gy = P.y; o.gz = P.z - right.z * .82 + d.z * .5; o.root.rotation.y = Math.atan2(d.x, d.z) + .45; return true; } const up = c.aspect < 1; o.w = up ? .36 : .98; o.f = up ? .80 : id === 'hermit' || id === 'peal' ? -.35 : .30;      /* upright there is no room beside him: then half before him (Gil), and smaller, or the edge cuts him in half (Lou) */ const free = up && at.set(1, 0, 0).applyQuaternion(c.quaternion).dot(o.root.position.subVectors(P, c.position)) > .06 ? -1 : 1;      /* upright on the side where the picture has room (Lou) */ for (const q of [free, -free]) { at.copy(P).addScaledVector(right, q * o.w).addScaledVector(d, o.f);      /* before the Hermit further back, so that one sees the cap lie there */ const g = G.physics.groundAt(at.x, P.y + 1.2, at.z, 2.4); if (g && Math.abs(g.point.y - P.y) < .45) { at.y = g.point.y; ok = q; break; } } if (!ok) return false; o.q = ok; o.gx = at.x; o.gy = at.y; o.gz = at.z; o.root.rotation.y = Math.atan2(d.x, d.z) - ok * .35; return true;
   }
-  G.events.on('cine:beat', e => { if (e.n === 2 && DO[e.id]) { id = e.id; s = 0; out = 0; o ??= build(); o.fresh = true; } else if (e.n === 3 && id) out = .001; else if (e.n < 2) hide(); });
+  G.events.on('cine:beat', e => { if (e.n === 2 && DO[e.id]) { id = e.id; s = 0; out = 0; o ??= build(); o.fresh = true; api.frame(0); } else if (e.n === 3 && id) out = .001; else if (e.n < 2) hide(); });
   G.events.on('story', e => { if (e.step === 'rest') { id = 'home'; s = 0; out = 0; o ??= build(); o.fresh = true; } else if (e.step === 'bridge' && id === 'home') { id = 'wave'; s = 0; } else if (e.step === 'end' || e.step === 'calm') hide(); });
   function hide() { id = null; if (o) o.root.visible = false; }
   G.events.on('level:unload', hide);
-  return {
+  const api = {
     get on() { return !!id; }, get object() { return o?.root; }, hide,
     frame(real) {
       if (!id) return; t += real; s += real; if (id === 'home' || id === 'wave' ? !G.chars.storyOn : G.game.state !== 'cutscene' && !out) return hide(); if (o.fresh) { o.fresh = false; if (!place()) return hide(); } o.root.visible = true; const S = stand(); DO[id](s, S);
@@ -45,4 +45,5 @@ export function makeNip(G) {
       o.cap.position.set(0, SIT + S.cap + S.dig * .245, .05); o.cap.rotation.set(.06 - S.up * .12, t * .0, -.05 + Math.sin(t * 2.1) * .02);
     },
   };
+  return api;
 }

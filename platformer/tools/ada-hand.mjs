@@ -18,3 +18,6 @@ const r = await g.eval(() => {
   out.afterScene = many(3, () => { G.game.setState('cutscene'); f(); f(); G.game.setState('playing'); set(0, true); return frames(() => P.vel.y > 1); });
   out.errors = G.errors.slice(0, 2); return out; });
 for (const k in r) console.log(k.padEnd(12), JSON.stringify(r[k])); await g.close();
+// for the gate: the hand the client loves (05:05), to the frame. afterPause -1 is meant: the press that answers the pause is used up
+const WANT = { jump: 1, throw: 1, slam: 1, stick: 1, jumpHeight: 3.061, full: 9.5, to90: 5, half: 4.141, mash: 2, throwBack: 82, afterPause: -1, afterPause1: 1, afterScene: 1 }; const off = Object.entries(WANT).filter(([k, v]) => !r[k]?.length || r[k].some(x => Math.abs(x - v) > .002)).map(([k, v]) => `${k} ${JSON.stringify(r[k])} instead of ${v}`);
+if (r.errors.length) off.push(JSON.stringify(r.errors)); console.log(off.length ? 'FAIL the hand has changed: ' + off.join('; ') : 'ok   the hand is the one of 05:05'); process.exit(off.length ? 1 : 0);

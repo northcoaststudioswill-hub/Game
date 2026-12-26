@@ -13,3 +13,4 @@ await press(1, 9); ok('its Menu button pauses', await st() === 'paused', await s
 await g.eval(() => G.ui.go('mesas', { title: true })); for (let i = 0; i < 40 && await scr() !== 'title'; i++) { await g.run(.25); await p.waitForTimeout(30); }
 for (const n of ['levels', 'bells', 'settings', 'controls', 'assists', 'credits']) { await g.eval(n => G.ui.open(n), n); await g.run(.1); await key('Escape'); await g.run(.05); ok(`Esc leaves ${n}`, await scr() === 'title', await scr()); }
 await press(1, 9); await g.run(.2); ok('Menu button on the title begins', await scr() !== 'title' || await st() !== 'title', `${await scr()} ${await st()}`); ok('no errors', !(await g.eval(() => G.errors.length)), JSON.stringify(await g.eval(() => G.errors.slice(0, 2)))); await g.close(); console.log(bad ? bad + ' BAD' : 'ALL GOOD');
+process.exit(bad ? 1 : 0);   // without this the gate could never see a red line (Ada, 08:20)
