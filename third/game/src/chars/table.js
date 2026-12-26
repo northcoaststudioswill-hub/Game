@@ -1,8 +1,9 @@
 // The Table (Pip): a piece of the plain that got up and walked, with a chapel still on it. Knox steers, this walks. Planted feet never move.
 import * as THREE from 'three';
+import { footRings } from './rings.js';
 import { cracks, part, cyl, box, cone, merge, rigidGeo, Sticks, knee, figure, clamp, lerp, ease, damp, spring } from './kit.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLACK = 0x161316, SALT = 0xece6de, RED = 0xa8140e, WOOD = 0x1f191a;
-export const SIZE = { w: 30, l: 50, stand: 34, kneel: 10, lie: 6, foot: 3.5, stride: 18, neck: 28, shadow: 44 };
+export const SIZE = { w: 30, l: 50, stand: 34, kneel: 10, lie: 6, foot: 3.5, stride: 26, neck: 28, shadow: 44 };
 const HIP = [[12, 20], [-12, 20], [12, -20], [-12, -20]], HOME = [[16, 23], [-16, 23], [16, -23], [-16, -23]], L1 = 16, L2 = 19, DROP = 3.4, NS = 6, ORDER = [.5, 0, .75, .25];   // front left, front right, back left, back right
 const bind = { slab: [[0, 0, 0], [0, -4, 0]] }; for (let i = 0; i < 4; i++) { const [x, z] = HIP[i]; bind['t' + i] = [[x, -DROP, z], [x, -DROP - L1, z]]; bind['s' + i] = [[x, -DROP - L1, z], [x, -DROP - L1 - L2, z]]; bind['f' + i] = [[x, -45, z], [x, -47, z]]; } for (let i = 0; i < NS; i++) bind['n' + i] = [[0, 0, 25 + i * SIZE.neck / NS], [0, 0, 25 + (i + 1) * SIZE.neck / NS], [0, 1, 0]];
 const rnd = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
@@ -31,6 +32,8 @@ let geo = null; function build() {
 export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
   const S = new Sticks(build(), figure(G), bind), object = new THREE.Group(); object.add(S.mesh); const hidden = new THREE.MeshBasicMaterial({ visible: false }), solid = (g, p, r = [0, 0, 0]) => { const m = new THREE.Mesh(g, hidden); m.position.set(...p); m.rotation.set(...r); return m; };
   const core = new THREE.Group(), neck = new THREE.Group(); object.add(core, neck); const cs = [solid(box(SIZE.w * .985, 3, SIZE.l * .985), [0, -1.5, 0]), solid(box(6, 6.5, 10), [0, 3.25, -13]), solid(box(2.8, 13, 2.8), [0, 6.5, -6.8])], ns = [solid(box(5.4, 1, SIZE.neck + 1), [0, -.5, SIZE.neck / 2])]; core.add(...cs); neck.add(...ns);
+  // where the neck comes down it ploughs up a drift: a broad ramp of salt from three sides, so nobody has to arrive straight. +z runs outwards from the tip
+  const apron = new THREE.Group(), drift = (() => { const nx = 16, nz = 13, P = [], C = [], c = new THREE.Color(), H = (x, z) => { const d = -z, a = Math.abs(x); return Math.max(-.8, Math.min(.384 * d + .12, 5.1) - Math.max(0, a - 2.4) * (.36 + .012 * Math.max(0, d)) - Math.max(0, d - 13) * 2.4 - (d < 0 ? 0 : 0) + (a > 3 ? (rnd(Math.round(x * 3) + Math.round(z * 5) * 7) - .5) * .22 : 0)); }, X = i => -17 + i * 34 / nx, Z = j => 5 - j * 21 / nz, at = (i, j) => [X(i), H(X(i), Z(j)), Z(j)], tri = (a, b, d) => { P.push(...a, ...b, ...d); const k = .93 + rnd(a[0] * 3 + d[2] * 5) * .07; c.set(SALT).multiplyScalar(k); for (let q = 0; q < 3; q++) C.push(c.r, c.g, c.b); }; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = at(i, j), b = at(i + 1, j), d = at(i, j + 1), e = at(i + 1, j + 1); if ((i + j) % 2) { tri(a, b, d); tri(b, e, d); } else { tri(a, b, e); tri(a, e, d); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, figure(G)); })(); drift.receiveShadow = drift.castShadow = true; apron.add(drift); apron.visible = false; object.add(apron);
   // the seam: a strip of raw red from the root of the neck to the chapel door
   const seamMat = new THREE.MeshBasicMaterial({ color: 0xd01a10 }), strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 24).rotateX(-Math.PI / 2), seamMat); { const p = strip.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getZ(i) + .5, side = Math.sign(p.getX(i)); p.setXYZ(i, side * (.16 + .3 * Math.sin(t * Math.PI)) + Math.sin(t * 9) * .9, .05, lerp(-4.5, 24, t)); } p.needsUpdate = true; } strip.visible = false; core.add(strip);
   const gy = (x, z) => G.ground?.height?.(x, z) ?? 0, fwd = V(), left = V(), tmp = V(), tmp2 = V(), upv = V(), q = new THREE.Quaternion(), UP = V(0, 1, 0), e = new THREE.Euler();
@@ -38,7 +41,7 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
   const feet = HOME.map(([hx, hz], i) => ({ i, pos: V(), from: V(), to: V(), r: SIZE.foot, planted: true, lift: 0, sunk: 0, t: 1, depth: 0, vy: 0 }));
   const place = (i, out, ahead = 0) => { const a = W.yaw + turn * ahead, d = speed * ahead, [hx, hz] = HOME[i], am = W.yaw + turn * ahead / 2; out.set(pos.x + Math.sin(am) * d + Math.sin(a) * hz + Math.cos(a) * hx, 0, pos.z + Math.cos(am) * d + Math.cos(a) * hz - Math.sin(a) * hx); out.y = gy(out.x, out.z); return out; };
   const neckP = Array.from({ length: NS + 1 }, () => V()), W = {
-    name, object, pos, yaw, feet, size: SIZE, state: 'walk', kneelT: 0, seam: Array.from({ length: 10 }, () => V()), solids: { back: core, neck }, movers: [{ object: core, colliders: cs }, { object: neck, colliders: ns, enabled: false }],
+    name, object, pos, yaw, feet, size: SIZE, state: 'walk', kneelT: 0, seam: Array.from({ length: 10 }, () => V()), solids: { back: core, neck }, movers: [{ object: core, colliders: cs }, { object: neck, colliders: ns, enabled: false }, { object: apron, colliders: [drift], enabled: false }],
     drive(dt, { speed: s = 0, turn: tr = 0 } = {}) {
       time += dt; const held = feet.some(f => f.sunk > .02) || stumbleT > 0 || W.state !== 'walk'; speed = damp(speed, held ? 0 : s, held ? 3 : .8, dt); turn = damp(turn, held ? 0 : tr, held ? 3 : .8, dt); W.speed = speed; W.yaw += turn * dt; pos.x += Math.sin(W.yaw) * speed * dt; pos.z += Math.cos(W.yaw) * speed * dt;
       // one foot after the other, never two in the air
@@ -58,10 +61,10 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
     pose() {
       const Y = top + hgt.x; pos.y = Y; e.set(pitch.x, W.yaw, roll.x, 'YXZ'); q.setFromEuler(e); fwd.set(0, 0, 1).applyQuaternion(q); left.set(1, 0, 0).applyQuaternion(q); upv.set(0, 1, 0).applyQuaternion(q); core.position.copy(pos); core.quaternion.copy(q); S.set('slab', pos, tmp.copy(pos).sub(upv), fwd);
       const root = V(0, 0, 25).applyQuaternion(q).add(pos), fx = Math.sin(W.yaw), fz = Math.cos(W.yaw), drop = clamp(Y - gy(root.x + fx * 26, root.z + fz * 26) - .1, 0, 14), run = Math.sqrt(SIZE.neck ** 2 - drop ** 2);
-      neck.position.copy(root); neck.rotation.set(Math.atan2(drop, run), W.yaw, 0, 'YXZ'); W.movers[1].enabled = kneeling > .97; strip.visible = W.state === 'kneel' && kneeling > .6; if (strip.visible) seamMat.color.setRGB(.8 + .25 * Math.sin(time * 5), .06, .03);
+      neck.position.copy(root); neck.rotation.set(Math.atan2(drop, run), W.yaw, 0, 'YXZ'); W.movers[1].enabled = W.movers[2].enabled = kneeling > .97; { const k = clamp((kneeling - .84) / .14); apron.visible = k > 0; if (k > 0) { const x = root.x + fx * run, z = root.z + fz * run; apron.position.set(x, gy(x, z) - (10 - Math.min(10, drop)) * .5 - (1 - ease(k)) * 5, z); apron.rotation.y = W.yaw; } } strip.visible = W.state === 'kneel' && kneeling > .6; if (strip.visible) seamMat.color.setRGB(.8 + .25 * Math.sin(time * 5), .06, .03);
       for (let i = 0; i < 10; i++) { const t = i / 9; W.seam[i].set(Math.sin((1 - t) * 9) * .9, .1, lerp(24, -4.5, t)).applyQuaternion(q).add(pos); }
     },
-    frame() { const Y = pos.y;
+    frame(dt = 0) { rings.frame(dt, SIZE.stride / Math.max(speed, 1) * .76); const Y = pos.y;
       for (const f of feet) { const [hx, hz] = HIP[f.i], h = V(hx, -DROP, hz).applyQuaternion(q).add(pos), an = f.pos.clone(); an.y += 2; const pole = V(hx > 0 ? 1 : -1, .25, hz > 0 ? .55 : -.55).applyQuaternion(q), k = knee(V(), h, an, L1, L2, pole); S.set('t' + f.i, h, k, fwd); S.set('s' + f.i, k, an, fwd); const t = f.planted ? 0 : Math.sin(f.t * Math.PI * 2) * .35; tmp.set(Math.sin(W.yaw) * t, -1, Math.cos(W.yaw) * t).normalize(); S.set('f' + f.i, an, tmp2.copy(an).add(tmp), fwd); }
       // neck: standing it hangs and searches; kneeling it is laid down as a road
       const kn = ease(clamp(kneeling * 1.15)), root = V(0, 0, 25).applyQuaternion(q).add(pos), fx = Math.sin(W.yaw), fz = Math.cos(W.yaw), drop = clamp(Y - gy(root.x + fx * 26, root.z + fz * 26) - .1, 0, 14), run = Math.sqrt(SIZE.neck ** 2 - drop ** 2); neckP[0].copy(root); let ax = 0, ay = 0, sw = 0; const nl = SIZE.neck / NS;
@@ -73,7 +76,8 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
     unsink(i) { const f = feet[i]; if (f) f.sunk = 0; }, sunk() { return feet.filter(f => f.sunk).length; },
     kneel() { if (W.state === 'down' || W.state === 'kneel') return; for (const f of feet) if (!f.planted) { f.planted = true; f.lift = 0; f.t = 1; } W.state = 'kneel'; G.events.emit('walker:kneel', { name, pos: pos.clone() }); }, rise() { if (W.state === 'kneel') W.state = 'rising'; },
     lie(now) { W.state = 'down'; kneeling = 1; if (now) { lying = 1; hgt.x = SIZE.lie; hgt.v = 0; pitch.x = roll.x = 0; top = gy(pos.x, pos.z); for (const f of feet) place(f.i, f.pos); W.kneelT = 1; W.pose(); W.frame(); } },
-    dispose() { S.mesh.skeleton.dispose(); strip.geometry.dispose(); seamMat.dispose(); },
+    dispose() { rings.dispose(); S.mesh.skeleton.dispose(); drift.geometry.dispose(); strip.geometry.dispose(); seamMat.dispose(); },
   };
+  const rings = footRings(G, W, { radius: 6.5 }); object.add(rings.mesh); W.rings = rings;
   for (const f of feet) { place(f.i, f.pos); f.to.copy(f.pos); f.from.copy(f.pos); } top = feet.reduce((s, f) => s + f.pos.y / 4, 0); W.pose(); W.frame(); return W;
 }

@@ -5,10 +5,10 @@
 import * as THREE from 'three';
 const clamp = THREE.MathUtils.clamp;
 export function createLast(G, H) {
-  const L = { on: false, step: '', ready: false, t: 0, start, stop, tick }; let from = null, keep = 0, pushT = 0, at = -1, calm = 0, wait = 0, armed = -1, theirs = false, mine = false;
+  const L = { on: false, step: '', ready: false, t: 0, start, stop, tick }; let from = null, keep = 0, pushT = 0, at = -1, waited = 0, calm = 0, wait = 0, armed = -1, theirs = false, mine = false;
   const go = s => { if (L.step === s) return; L.step = s; L.t = 0; mine = true; G.events.emit('last', { step: s, pos: G.player.pos.clone() }); mine = false; };
   G.events.on('last', e => { if (!mine) { theirs = true; L.step = e.step; } });
-  function start() { if (L.on) return; L.on = true; theirs = false; from = null; at = -1; wait = 0; H.last = true; L.ready = false; calm = 0; G.player.warm?.(); G.line.clear?.(); G.line.hold = true; G.art.sun?.(0); if (!H.awake) H.wake(); H.last = true; go('begin'); }
+  function start() { if (L.on) return; L.on = true; theirs = false; from = null; at = -1; waited = 0; wait = 0; H.last = true; L.ready = false; calm = 0; G.player.warm?.(); G.line.clear?.(); G.line.hold = true; G.art.sun?.(0); if (!H.awake) H.wake(); H.last = true; go('begin'); }
   function stop() { L.on = false; H.last = false; L.step = ''; if (G.line) G.line.hold = false; armed = -1; }
   G.events.on('walker:down', () => { if ((G.game.stats.walkers?.length || 0) >= 3) armed = 14; });
   G.events.on('level:start', () => { stop(); if ((G.game.stats.walkers?.length || 0) >= 3) armed = 5; });
@@ -21,8 +21,8 @@ export function createLast(G, H) {
     if (L.step === 'begin' && L.t > 8) go('circle');
     if (L.step === 'circle' || L.step === 'move' || L.step === 'still') {
       const r = P.speed > 1 ? ring() : null; if (r) { from = r; keep = 9; } else if (from && P.speed > 4 && (keep -= dt) <= 0) from = null; L.ready = !!from;   // once the ring is there it waits for her: nine seconds of skating on, or for ever if she slows down
-      if (L.ready && calm > .5 && L.step !== 'still') go('still'); if (L.step === 'still' && pushT > .25) { go('move'); at = -1; }
-      let v = L.step === 'still' ? clamp(rem(d) / 7, 1.7, 12) : L.ready ? 0 : d > 34 ? 9 : d > 16 ? 5 : 0; if (!L.ready && slow && d < 5) v = 0; approach(v, dt, d); if (L.step === 'still' && d < .95) { go('hand'); P.setCine?.(true); }
+      if (L.ready && calm > .5 && L.step !== 'still') go('still'); if (L.step === 'still' && pushT > .25) { go('move'); } if (L.step === 'still') waited += dt;
+      let v = L.step === 'still' ? clamp(rem(d) / Math.max(3.5, 7 - waited * .3), 1.7, 14) : L.ready ? 0 : d > 34 ? 9 : d > 16 ? 5 : 0; if (!L.ready && slow && d < 5) v = 0; approach(v, dt, d); if (L.step === 'still' && d < .95) { go('hand'); P.setCine?.(true); }
     } else if (L.step === 'begin') approach(d > 40 ? 8 : 0, dt, d);
     else if (G.chars.ownsLast || theirs) return true; /* from the hand on it is Pip's: bodies, timing, camera, end */
     else if (L.step === 'hand') { if (L.t > 9) { go('close'); G.line.closing = 0; G.art.wave?.((P.pos.x + H.pos.x) / 2, (P.pos.z + H.pos.z) / 2, 9); G.cam.shake?.(.15, 2.5); } }
@@ -33,8 +33,8 @@ export function createLast(G, H) {
   // Where she is on the line. She never goes back: a ring crosses itself, and at the crossing the nearest point may be an old one (Vera #107: she walked round for ever).
   // `at` is the time stamp of the point under her, not an index, because the line loses points at its old end.
   function find() { const p = G.line.points; let bi = -1, bd = at < 0 ? 16 : 4; for (let i = 0; i < p.length; i++) { if (p[i].t < at) continue; if (at >= 0 && p[i].t > at + 3) break; const q = Math.hypot(p[i].x - H.pos.x, p[i].z - H.pos.z); if (q < bd) { bd = q; bi = i; } } if (bi >= 0) at = p[bi].t; return bi; }
-  const rem = d => { const p = G.line.points, i = d < 7 || L.t > 25 ? -1 : find(); let s = 0; if (i < 0) return d; for (let k = i + 1; k < p.length; k++) s += Math.hypot(p[k].x - p[k - 1].x, p[k].z - p[k - 1].z); return Math.min(s, 160); };
+  const rem = d => { const p = G.line.points, i = d < 7 || waited > 16 ? -1 : find(); let s = 0; if (i < 0) return d; for (let k = i + 1; k < p.length; k++) s += Math.hypot(p[k].x - p[k - 1].x, p[k].z - p[k - 1].z); return Math.min(s, 160); };
   // Along the line if there is one under her, else straight; after 25 seconds of waiting straight in any case. Never faster than somebody who is sure.
-  function approach(v, dt, d) { const P = G.player, p = G.line.points; H.speed += (v - H.speed) * Math.min(1, dt * 2.5); if (H.speed < .02 || d < .3) return; let tx = P.pos.x, tz = P.pos.z; if (d > 7 && p.length > 8 && !(L.step === 'still' && L.t > 25)) { const i = find(); if (i >= 0 && i < p.length - 3) { const q = p[Math.min(p.length - 1, i + 3)]; tx = q.x; tz = q.z; } else at = -1; } const x = tx - H.pos.x, z = tz - H.pos.z, l = Math.hypot(x, z) || 1, m = Math.min(l, H.speed * dt); H.pos.x += x / l * m; H.pos.z += z / l * m; H.pos.y = G.ground.height(H.pos.x, H.pos.z); }
+  function approach(v, dt, d) { const P = G.player, p = G.line.points; H.speed += (v - H.speed) * Math.min(1, dt * 2.5); if (H.speed < .02 || d < .3) return; let tx = P.pos.x, tz = P.pos.z; if (d > 7 && p.length > 8 && !(L.step === 'still' && waited > 16)) { const i = find(); if (i >= 0 && i < p.length - 3) { const q = p[Math.min(p.length - 1, i + 3)]; tx = q.x; tz = q.z; } else at = -1; } const x = tx - H.pos.x, z = tz - H.pos.z, l = Math.hypot(x, z) || 1, m = Math.min(l, H.speed * dt); H.pos.x += x / l * m; H.pos.z += z / l * m; H.pos.y = G.ground.height(H.pos.x, H.pos.z); }
   return L;
 }

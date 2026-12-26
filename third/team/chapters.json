@@ -86,11 +86,32 @@
    "text": "The last scene, statues in the exact pose you died in, and a hand that turns over to look at its own palm"
   },
   {
-   "when": "00:44",
+   "when": "00:43",
    "who": "Knox",
    "ok": true,
    "verdict": "Passed.",
    "text": "All three giants can fall, and nobody is ever touched by someone they haven't seen for three seconds"
+  },
+  {
+   "when": "00:43",
+   "who": "Vera",
+   "ok": false,
+   "verdict": "Passed on the picture, not on the budget.",
+   "text": "Three countries underfoot and the ending filmed from the first screen. But it still draws too much for a phone, and Vera says so without moving the limit"
+  },
+  {
+   "when": "00:46",
+   "who": "Moss",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Every place reachable for a good skater, all six orders open. Found that the sister is harmless on the move but brutal while you practise a climb, so she now has to give you room"
+  },
+  {
+   "when": "00:47",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "Her touch and the look at her own palm, small foes on the real plain, and a ramp so you can always get onto the Table"
   }
  ],
  "gallery": [
@@ -157,6 +178,18 @@
   {
    "img": "Pip-last-played.png",
    "text": "The last scene, reached by skating"
+  },
+  {
+   "img": "Vera-ending.png",
+   "text": "The ending, filmed from the title screen on"
+  },
+  {
+   "img": "Moss-detours.png",
+   "text": "Things the sister left behind, each beside one of her drawings"
+  },
+  {
+   "img": "Pip-touch.png",
+   "text": "She touches you, then looks at her own hand"
   }
  ],
  "people": {

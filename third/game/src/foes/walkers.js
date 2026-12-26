@@ -18,6 +18,12 @@ export function installWalkers(G, F) {
       dispose() { S.gone?.(); for (const m of W.movers || []) G.physics.removeMover(m); if (W.object) G.scene.remove(W.object); W.dispose?.(); } };
     // The seam opens where her blade runs over it. Every stretch once, in any order, and it is done.
     S.skate = () => { const s = W.seam, P = G.player; if (S.phase === 'down' || !s || s.length < 2 || P.state === 'lifted' || !P.grounded) return; for (let i = 0; i < s.length; i++) if (!S.cut.has(i) && s[i].distanceToSquared(P.pos) < 9) { S.cut.add(i); S.along = S.cut.size; G.events.emit('walker:seam', { name, k: S.cut.size / s.length, pos: P.pos.clone() }); } if (S.cut.size >= Math.ceil(s.length * .8)) finish(); };
+    // What you have won cannot be taken away by your own land (Echo #125, Leader #126). From the kneel until it is down, every shape that touches back, neck or run-up closes again, also one drawn there later.
+    // The Heron does not use this: there your pillar IS the way up.
+    let sweep = 0; const way = [], RUNUP = name === 'table' ? 64 : 14, HALF = name === 'table' ? 9 : 7;
+    S.clearWay = dt => { if ((sweep -= dt) > 0) return; sweep = .4; const s = W.seam, n = s.length; way.length = 0; const add = (x, z, dx, dz) => { for (let k = -HALF; k <= HALF; k += 3) way.push([x - dz * k, z + dx * k]); }; for (let i = 0; i < n; i++) { const a = s[Math.max(0, i - 1)], b = s[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; add(s[i].x, s[i].z, (b.x - a.x) / l, (b.z - a.z) / l); }
+      for (const [end, from] of name === 'table' ? [[s[0], s[n - 1]]] : [[s[0], s[2]], [s[n - 1], s[n - 3]]]) { const l = Math.hypot(end.x - from.x, end.z - from.z) || 1, dx = (end.x - from.x) / l, dz = (end.z - from.z) / l; for (let k = 3; k <= RUNUP; k += 3) add(end.x + dx * k, end.z + dz * k, dx, dz); }
+      for (const q of [...G.ground.shapes]) if ((q.kind === 'pit' || q.kind === 'pillar') && !q.healing && way.some(w => inside(q.poly, w[0], w[1]) || q.poly.some(c => (c.x - w[0]) ** 2 + (c.z - w[1]) ** 2 < 4))) { if (G.ground.heal(q, 3)) G.events.emit('walker:heal', { name, pos: { x: q.centre.x, y: G.ground.height(q.centre.x, q.centre.z), z: q.centre.z } }); } };
     function finish() { S.phase = 'down'; S.down = true; W.lie(false); S.gone?.(); G.game.down(name); }
     ({ table, heron, rib })[name](S, W, R, level); return S;
   }
@@ -30,7 +36,7 @@ export function installWalkers(G, F) {
         for (let i = 0; i < 4; i++) { const f = W.feet[i]; if (f.planted && !f.was && !(stuck[i] > 0) && G.ground.height(f.pos.x, f.pos.z) < (G.game.level.base?.(f.pos.x, f.pos.z) || 0) - 3.5) { take(i); if (stuck.every(s => s > 0)) kneel(); } f.was = f.planted; } /* it can also simply step into a pit you left for it */
         const n = stuck.filter(s => s > 0).length, a = Math.atan2(W.pos.x - R.x, W.pos.z - R.z), tx = R.x + Math.sin(a + .5) * R.r * .7, tz = R.z + Math.cos(a + .5) * R.r * .7; if (S.phase !== 'walk') return;
         S.freeze -= dt; W.drive(dt, { speed: n || S.freeze > 0 ? 0 : 1.7, turn: clamp(wrap(Math.atan2(tx - W.pos.x, tz - W.pos.z) - W.yaw), -.12, .12) }); for (let i = 0; i < 4; i++) if (stuck[i] > 0 && (stuck[i] -= dt) <= 0) { stuck[i] = 0; W.unsink?.(i); G.events.emit('walker:free', { name: 'table', foot: i, pos: W.feet[i].pos }); }
-      } else { W.drive(dt, { speed: 0, turn: 0 }); if (S.phase === 'kneel' && W.kneelT >= 1) { S.phase = 'climb'; G.events.emit('walker:open', { name: 'table', pos: W.seam[0].clone() }); } if (S.phase === 'climb') S.skate(); }
+      } else { if (S.phase !== 'down') S.clearWay(dt); W.drive(dt, { speed: 0, turn: 0 }); if (S.phase === 'kneel' && W.kneelT >= 1) { S.phase = 'climb'; G.events.emit('walker:open', { name: 'table', pos: W.seam[0].clone() }); } if (S.phase === 'climb') S.skate(); }
     };
   }
 
@@ -56,7 +62,7 @@ export function installWalkers(G, F) {
     S.loop = (poly, e) => { if (S.phase !== 'walk' || e?.shape?.by === 'rib') return; let n = 0; for (const s of W.segs) if (inside(poly, s.position.x, s.position.z)) n++; if (n >= 3) hit('loop'); };
     S.pull = 0;
     S.step = dt => {
-      if (S.phase !== 'walk') { W.drive(dt, { speed: 0, turn: 0 }); if (S.phase === 'kneel' && W.kneelT >= 1) { S.phase = 'climb'; G.events.emit('walker:open', { name: 'rib', pos: W.seam[0].clone() }); } if (S.phase === 'climb') S.skate(); return; }
+      if (S.phase !== 'walk') { if (S.phase !== 'down') S.clearWay(dt); W.drive(dt, { speed: 0, turn: 0 }); if (S.phase === 'kneel' && W.kneelT >= 1) { S.phase = 'climb'; G.events.emit('walker:open', { name: 'rib', pos: W.seam[0].clone() }); } if (S.phase === 'climb') S.skate(); return; }
       t += dt; const P = G.player, near = Math.hypot(P.pos.x - R.x, P.pos.z - R.z) < R.r + 45, d = Math.hypot(P.pos.x - W.pos.x, P.pos.z - W.pos.z); let tx, tz, sp = 9;
       if (mood === 'hurt') { sp = 0; if (t > 3) { mood = 'roam'; t = 0; } tx = R.x; tz = R.z; }
       else if (mood === 'roam') { const a = Math.atan2(W.pos.x - R.x, W.pos.z - R.z) + .45; tx = R.x + Math.sin(a) * R.r * .55; tz = R.z + Math.cos(a) * R.r * .55; if (near && t > 5 && d < 80 && G.game.state === 'playing') { mood = 'circle'; t = turned = 0; c.copy(P.pos); a0 = Math.atan2(W.pos.x - c.x, W.pos.z - c.z); last = a0; dir = Math.sin(W.yaw - a0) > 0 ? 1 : -1; pts.length = 0; G.events.emit('walker:circle', { name: 'rib', centre: c.clone(), r: RAD }); } }
@@ -71,5 +77,5 @@ export function installWalkers(G, F) {
     S.own = (e, up) => { if (S.phase !== 'walk' || e.shape?.by !== 'rib') return; if (!up) hit('own'); }; Object.defineProperty(S, 'mood', { get: () => mood });
   }
   G.events.on('loop', e => { if (e.shape?.by !== 'rib') for (const w of F.walkers) if (w.name !== 'rib') w.startle(e.poly); });
-  G.events.on('loop:down', e => { for (const w of F.walkers) w.own?.(e, false); }); G.events.on('loop:up', e => { for (const w of F.walkers) w.own?.(e, true); });
+  G.events.on('loop:down', e => { for (const w of F.walkers) w.own?.(e, false); }); G.events.on('loop:up', e => { const poly = e.shape?.poly || e.poly; for (const w of F.walkers) { w.own?.(e, true); if (w.name !== 'rib' && e.shape?.by !== 'rib' && poly) w.loop(poly, e); } });   // a ring round a foot catches it, whether the ground falls or rises: she stood inside her own great ring and four feet in it meant nothing
 }

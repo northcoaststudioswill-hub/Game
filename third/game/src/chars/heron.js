@@ -1,5 +1,6 @@
 // The Heron (Pip): a narrow back slung low between two endless legs. Knox steers. Same calls as the Table.
 import * as THREE from 'three';
+import { footRings } from './rings.js';
 import { cracks, part, cyl, box, cone, rigidGeo, Sticks, knee, figure, clamp, lerp, ease, damp, spring } from './kit.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLACK = 0x0f0e13, SALT = 0xece6de, RED = 0xb3160f, rnd = i => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
 export const SIZE = { w: 8, l: 30, stand: 24, lie: 4, foot: 2.4, stride: 60, dip: 3, buckle: 6, shadow: 55 };
@@ -41,12 +42,13 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'heron' } = {}) {
       for (let i = 0; i < 5; i++) { const o = i - 2, r = V(o * .9, -.6, -13.5 + Math.abs(o) * .6).applyQuaternion(q).add(c), lag = Math.sin(time * 1.1 + i) * .06 - hgt.v * .012; a.set(o * .16 - side.v * .03, lerp(-.75, -.05, down) + lag, -1).normalize().applyQuaternion(q); S.set('q' + i, r, b.copy(r).add(a), V(fz, 0, -fx).lerp(upv, .55)); }
       strip.visible = W.state !== 'down'; seamMat.color.setRGB(.8 + .25 * Math.sin(time * 5), .06, .03); for (let i = 0; i < 9; i++) { const t = i / 8; W.seam[i].set(Math.sin(t * 8) * .5, .1, lerp(-12.5, 12, t)).applyQuaternion(q).add(c); } probe.copy(neck[NN]);
     },
-    frame() { const c = core.position;
+    frame(dt = 0) { rings.frame(dt, SIZE.stride / Math.max(speed, 1) * .6); const c = core.position;
       for (const f of feet) { const k = f.s > 0 ? 'L' : 'R', h = V(f.s * HX, -1.6, 1).applyQuaternion(q).add(c), an = f.pos.clone(); an.y += 1.9; const pole = V(f.s * .7, 1, -.45).applyQuaternion(q), kp = knee(V(), h, an, L1, L2, pole); S.set('t' + k, h, kp, fwd); S.set('s' + k, kp, an, fwd); const t = f.planted ? 0 : Math.sin(Math.PI * f.t) * .7; S.set('f' + k, an, b.copy(an).add(a.set(-Math.sin(W.yaw) * t, -1, -Math.cos(W.yaw) * t).normalize()), fwd); }
     },
     head: probe, sink(i, depth = 5) { const f = feet[i]; if (!f) return; if (!f.planted) { f.planted = true; f.t = 1; f.lift = 0; } f.depth0 = f.pos.y; f.sunk = 1; f.depth = depth; W.state = W.state === 'walk' ? 'stumble' : W.state; stum = 2.6; roll.v -= f.s * .25; hgt.v -= 7; G.events.emit('walker:stumble', { name, foot: i, pos: f.pos.clone() }); }, unsink(i) { if (feet[i]) feet[i].sunk = 0; }, sunk() { return feet.filter(f => f.sunk).length; },
     kneel() { if (W.state === 'down' || W.state === 'kneel') return; for (const f of feet) if (!f.planted) { f.planted = true; f.lift = 0; f.t = 1; } W.state = 'kneel'; G.events.emit('walker:kneel', { name, pos: pos.clone() }); }, rise() { },
-    lie(now) { for (const f of feet) if (!f.planted) { f.planted = true; f.lift = 0; f.t = 1; } if (!now && kn < 1) { W.state = 'kneel'; W.after = true; return; } W.state = 'down'; kn = 1; if (now) { lying = 1; base = gy(pos.x, pos.z); hgt.x = SIZE.lie - 1; hgt.v = 0; for (const f of feet) home(f, 0, f.pos); W.pose(1); W.frame(); } }, dispose() { S.mesh.skeleton.dispose(); strip.geometry.dispose(); seamMat.dispose(); },
+    lie(now) { for (const f of feet) if (!f.planted) { f.planted = true; f.lift = 0; f.t = 1; } if (!now && kn < 1) { W.state = 'kneel'; W.after = true; return; } W.state = 'down'; kn = 1; if (now) { lying = 1; base = gy(pos.x, pos.z); hgt.x = SIZE.lie - 1; hgt.v = 0; for (const f of feet) home(f, 0, f.pos); W.pose(1); W.frame(); } }, dispose() { rings.dispose(); S.mesh.skeleton.dispose(); strip.geometry.dispose(); seamMat.dispose(); },
   };
+  const rings = footRings(G, W, { radius: 6 }); object.add(rings.mesh); W.rings = rings;
   for (const f of feet) { home(f, 0, f.pos); f.to.copy(f.pos); f.from.copy(f.pos); } base = gy(pos.x, pos.z); W.pose(1); W.frame(); return W;
 }

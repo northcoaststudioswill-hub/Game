@@ -11,7 +11,7 @@ export const PARS = /* glsl */`
 #ifndef SALT_PARS
 #define SALT_PARS
 uniform vec3 uSun, uLit, uHot, uShade, uRed, uDeep; uniform float uTime, uDusk, uNight; uniform vec4 uWave; uniform sampler2D uHeight, uMask, uScar, uCrust, uSlope;
-vec3 sN = vec3(0., 1., 0.); float sGlow = 0., sRim = 1.;
+vec3 sN = vec3(0., 1., 0.); float sGlow = 0., sRim = 1., sGhost = 0.;
 vec2 sUV(vec2 p) { return p / ${WORLD.toFixed(1)} + .5; }
 float sHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }
 vec3 sShade(vec3 a, vec3 n, float sh, vec3 v) {
@@ -38,6 +38,7 @@ float sSh = 1.; sN = normalize(transpose(mat3(viewMatrix)) * normal);
 K.lights_fragment_maps = ''; K.lights_fragment_end = '';
 K.opaque_fragment = `
 #if defined(SALT_LIT) && defined(USE_FOG)
+ sGhost *= 1. - .85 * uDusk; sSh *= 1. - sGhost; diffuseColor.rgb *= 1. - .55 * sGhost;   // the sun does not touch her sister
  outgoingLight = mix(sShade(diffuseColor.rgb, sN, sSh, normalize(cameraPosition - vW)), diffuseColor.rgb, clamp(sGlow, 0., 1.)) + totalEmissiveRadiance;
 #endif
 gl_FragColor = vec4(outgoingLight, diffuseColor.a);
