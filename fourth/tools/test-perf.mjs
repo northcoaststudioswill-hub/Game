@@ -1,6 +1,6 @@
 // Shaders, calls with shadows, triangles, across an afternoon with the pair bot; the resolution steps on faked slow frames. node tools/test-perf.mjs [q]  (Vera)
 import { openGame } from './lib.mjs'; import { pairs } from './pair.mjs'; import os from 'os';
-const q = process.argv[2] || 'medium', g = await openGame({ level: 'town', q, seed: 5 }); let ok = true;
+const q = process.argv[2] || 'medium', g = await openGame({ level: 'town', q, seed: 5, params: process.env.DAY ? 'day=' + process.env.DAY : '' }); let ok = true;
 const chk = (n, v, x) => { console.log((v ? 'ok   ' : 'FAIL ') + n, x ?? ''); if (!v) ok = false; };
 await pairs(g);
 const c = await g.eval(async () => { const px = new Uint8Array(4), gl = G.renderer.getContext(), draw = () => { const t = performance.now(); G.test.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return Math.round(performance.now() - t); }; const t = performance.now(); await G.art.compile(); return { compile: Math.round(performance.now() - t), first: draw(), second: draw(), programs: G.renderer.info.programs.length }; });

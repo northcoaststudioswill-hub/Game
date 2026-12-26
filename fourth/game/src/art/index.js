@@ -5,7 +5,8 @@ import { createSky } from './sky.js';
 import { createMerge } from './merge.js';
 import { createMarks } from './marks.js';
 import { createRiviera } from './riviera.js';
-import { PLAYER as PAIR, ALT, TOWN, NAMED, KIND, HOURS } from './palette.js';
+import { createAir } from './air.js';
+import { PLAYER as PAIR, ALT, TOWN, NAMED, KIND, HOURS, DAYS } from './palette.js';
 
 const DEG = Math.PI / 180;
 
@@ -25,6 +26,7 @@ export default function create(G) {
   [NAMED.p0, NAMED.p1] = PLAYER;
   U.uP0.value.set(PLAYER[0]);
   U.uP1.value.set(PLAYER[1]);
+  const hours = PLAYER === ALT ? HOURS.map((h, i) => i ? { ...h, shade: i > 1 ? '#6f97dc' : '#7a92e2', deep: i > 1 ? '#2a56ae' : '#2a49b0' } : h) : HOURS;      // lilac would drown in violet evening shade
 
   // ---- materials ----------------------------------------------------------------------------------------------------
   const cache = new Map();
@@ -44,6 +46,8 @@ export default function create(G) {
       mPar: { value: new THREE.Vector4(...axis, o.width ?? .55) },
       mOwn: { value: o.bright ?? (own ? 1 : 0) },
       mFlat: { value: o.flat ? 1 : 0 },
+      mThin: { value: o.thin ? 1 : 0 },
+      mGlow: { value: o.glow ? 1 : 0 },
     };
     if (name === 'awning' && o.a) m.color.set(NAMED[o.a] ?? o.a);
     m.userData.u = u;
@@ -61,11 +65,16 @@ if (k > 0) diffuseColor.rgb = pPattern(k, diffuseColor.rgb, vB, vW, normalize(tr
         return;
       }
       s.fragmentShader = s.fragmentShader
-        .replace('void main() {', 'uniform int mKind;\nuniform vec3 mB;\nuniform vec4 mPar;\nuniform float mOwn, mFlat;\nvoid main() {')
+        .replace('void main() {', 'uniform int mKind;\nuniform vec3 mB;\nuniform vec4 mPar;\nuniform float mOwn, mFlat, mThin, mGlow;\nvoid main() {')
         .replace('#include <color_fragment>', `#include <color_fragment>
 sOwn = mOwn;
 sFlat = mFlat;
+sThin = mThin;
+sGlow = mGlow;
 pWindow(mKind, vW);
+#ifdef USE_INSTANCING
+if (mOwn < .5 && mFlat < .5 && mKind == 0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .72, .50), uHush);
+#endif
 if (mKind == 6) { diffuseColor.rgb = pSea(vW, normalize(cameraPosition - vW)); sFlat = 1.; }
 else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW, normalize(transpose(mat3(viewMatrix)) * normalize(vNormal)), mPar);`);
     };
@@ -83,7 +92,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
   sea.visible = false;
   G.scene.add(sea);
 
-  const merged = createMerge(G, material), marks = createMarks(G), riviera = createRiviera(G, material);
+  const merged = createMerge(G, material), marks = createMarks(G), riviera = createRiviera(G, material), air = createAir(G);
   G.scene.add(marks.mesh);
 
   // ---- three shadow pictures ------------------------------------------------------------------------------------------
@@ -166,6 +175,11 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
         o.material = material(was.name, { color: '#' + was.color.getHexString(), vertexColors: was.vertexColors, side: was.side, own: true });
       }
     }
+    for (const o of lists.rest) { // Pip's washing: the sun shines through it
+      if (!o.userData.sheet || !o.material.userData?.u || o.material.userData.u.mThin.value) continue;
+      const was = o.material;
+      o.material = material(was.name, { color: '#' + was.color.getHexString(), vertexColors: was.vertexColors, side: was.side, thin: true });
+    }
     for (const o of lists.rest) { // OURS on the arm: bright in the shade like the two, but its shadow is blue
       if (!o.userData.ours || !o.material.userData?.u || o.material.userData.u.mOwn.value) continue;
       const was = o.material;
@@ -190,18 +204,22 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
   }
 
   // ---- the hour -------------------------------------------------------------------------------------------------------
-  let hour = -1, photo = 0, drawn = new THREE.Vector3();
+  let day = {}, dayName = '', hour = -1, photo = 0, drawn = new THREE.Vector3();
   const A = new THREE.Color(), B = new THREE.Color();
   function sun(v) {
     v = Math.min(1, Math.max(0, v));
     if (Math.abs(v - hour) < 1e-5) return;
     hour = v;
+    v = (day.from || 0) + v * (1 - (day.from || 0));
     let i = 0;
-    while (i < HOURS.length - 2 && v > HOURS[i + 1].v) i++;
-    const a = HOURS[i], b = HOURS[i + 1], k = (v - a.v) / (b.v - a.v);
-    const put = (to, name) => to.value.copy(A.set(a[name])).lerp(B.set(b[name]), k);
+    while (i < hours.length - 2 && v > hours[i + 1].v) i++;
+    const a = hours[i], b = hours[i + 1], k = (v - a.v) / (b.v - a.v);
+    const pick = (h, name) => h.v < .7 && day[name] ? day[name] : h[name];      // a day has its own noon; sunset is the same for all
+    const put = (to, name) => to.value.copy(A.set(pick(a, name))).lerp(B.set(pick(b, name)), k);
     put(U.uLit, 'lit'); put(U.uShade, 'shade'); put(U.uDeep, 'deep'); put(U.uSea, 'sea'); put(U.uGlint, 'sun');
     put(sky.u.uTop, 'top'); put(sky.u.uMid, 'mid'); put(sky.u.uLow, 'low'); put(sky.u.uDisc, 'sun');
+    U.uSkyMid.value.copy(sky.u.uMid.value);
+    U.uSkyLow.value.copy(sky.u.uLow.value);
     sky.u.uSet.value = v * v;
     // from high over the harbour, front right, down to the sea on the left
     const high = (58 - 44 * Math.pow(v, 1.35)) * DEG, round = (38 - 96 * v) * DEG;
@@ -240,6 +258,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
   function light() {
     const cam = G.camera, D = G.duo, mid = D?.mid || t.set(0, 0, 0), q = Q(), level = G.game?.level;
     const away = cam.position.distanceTo(mid), half = Math.min(80, Math.max(24, Math.ceil(away * 1.05 / 8) * 8));
+    U.uHush.value = .46 * Math.min(1, Math.max(0, (away - 15) / 10));
     cam.getWorldDirection(t);
     const fx = mid.x + t.x * half * .25, fz = mid.z + t.z * half * .25;
     aim(near, fx, mid.y, fz, size(near, { low: 1024, medium: 2048, high: 2048 }[q], half, 420), 240);
@@ -257,22 +276,49 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
       town.shadow.needsUpdate = true;
     }
   }
+  // is there a puddle here? The same sum as pPuddle in light.js, in the same single precision
+  const f32 = Math.fround, fr = x => f32(x - Math.floor(x));
+  function hash(x, y) { let a = fr(f32(x * f32(123.34))), b = fr(f32(y * f32(345.45))); const d = f32(f32(a * f32(a + f32(34.345))) + f32(b * f32(b + f32(34.345)))); a = f32(a + d); b = f32(b + d); return fr(f32(a * b)); }
+  function noise(x, y) { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
+  function puddle(x, z) { return !!day.wet && noise(x * .17 + 3.7, z * .17 + 3.7) * .72 + noise(x * .61 + 9.1, z * .61 + 9.1) * .28 > .635; }
+  // one wind for everybody: G.day.wind if somebody writes it, else mine on the day of the mistral
+  const blow = new THREE.Vector3();
+  function breeze() {
+    const w = G.day?.wind;
+    if (w?.isVector3 && w.lengthSq() > .01) blow.copy(w);
+    else if (dayName === 'wind') { const t = G.time.t; blow.set(9, 0, -2).multiplyScalar(.72 + .28 * Math.sin(t * .7) * Math.sin(t * .31 + 1)); }
+    else blow.set(0, 0, 0);
+    const n = Math.hypot(blow.x, blow.z);
+    if (n > .01) U.uWind.value.set(blow.x / n, blow.z / n, Math.min(1, n / 9), Math.min(1, n / 12));
+    else U.uWind.value.z = U.uWind.value.w = 0;
+  }
   const art = {
     PLAYER, TOWN, NAMED, U, material, sun, adapt,
     has: n => !!NAMED[n],
     prop() { return new THREE.Group(); },
-    get hour() { return hour; }, get info() { return info; }, get scale() { return scale; },
+    puddle,
+    get hour() { return hour; }, get day() { return dayName; }, wind: blow, get info() { return info; }, get scale() { return scale; },
     levelStart(level) {
       sea.visible = level.sea !== false;
       sea.position.y = (level.sea ?? 0) - .02;
       listT = townT = 0;
+      dayName = level.day || G.params.get('day') || '';
+      day = DAYS[dayName] || {};
+      hour = -1;
+      U.uCaps.value = day.caps || 0;
+      U.uWet.value = day.wet || 0;
+      sky.u.uTorn.value = day.torn || 0;
+      sky.u.uRainbow.value = day.rainbow || 0;
+      air.levelStart(dayName);
       merged.build(level);
-      riviera.levelStart(level);
+      riviera.levelStart(level, dayName);
       sun(G.game?.sun ?? 0);
     },
-    frame() {
+    frame(dt = 0) {
       U.uTime.value = G.time.t;
-      riviera.frame(G.time.t);
+      breeze(dt);
+      riviera.frame(G.time.t, blow);
+      air.frame(dt, blow);
       if (G.game && !photo && G.game.sun !== hour) sun(G.game.sun);
     },
     resize(w, h) {
@@ -352,7 +398,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     ghost();
     G.scene.updateMatrixWorld(true);
     G.scene.traverse(o => {
-      if (!o.material) return;
+      if (!o.material || (o.parent === air.root && !o.visible)) return;      // the air of another day is not needed today
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         const k = [m.customProgramCacheKey() === 'poster' ? 'poster' : m.uuid, m.side, m.transparent, m.vertexColors, !!o.isInstancedMesh, !!o.instanceColor, !!o.isSkinnedMesh, o.receiveShadow].join();
         if (!seen.has(k)) seen.set(k, o);

@@ -1,6 +1,6 @@
 // Run after ANY edit to a shader: town at noon and sunset, every material name once, fails on any shader or page error. node tools/check-art.mjs [q]  (Vera)
 import { openGame } from './lib.mjs';
-const g = await openGame({ level: process.env.LEVEL || 'town', q: process.argv[2] || 'low', w: 320, h: 180 });
+const g = await openGame({ level: process.env.LEVEL || 'town', q: process.argv[2] || 'low', w: 320, h: 180, params: process.env.DAY ? 'day=' + process.env.DAY : '' });
 const r = await g.eval(async () => {
   const T = G.THREE, geo = new T.BoxGeometry(1, 1, 1), px = new Uint8Array(4), gl = G.renderer.getContext(); let i = 0;
   for (const n in G.art.NAMED) { const o = new T.Mesh(geo, G.art.material(n)); o.position.copy(G.duo.mid); o.position.x += i++ - 20; o.receiveShadow = true; G.scene.add(o); }

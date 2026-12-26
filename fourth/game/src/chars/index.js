@@ -4,11 +4,12 @@ import { createPair } from './pair.js';
 import { createDress } from './dress.js';
 import { createPeople } from './people.js';
 import { createPhoto } from './photo.js';
+import { createCloth } from './cloth.js';
 export default function create(G) {
   const colors = (G.art.PLAYER || ['#ff1d7c', '#00a844']).map(c => new THREE.Color(c).getHex()); let mat; try { mat = G.art.has?.('figure') === false ? null : G.art.material('figure'); } catch { } mat ??= new THREE.MeshLambertMaterial({ vertexColors: true });
   const pair = createPair(G, colors, mat); G.scene.add(pair.root); G.events.on('catch', () => { pair.cheer(0); pair.cheer(1); }); G.events.on('ours', () => { pair.cheer(0); pair.cheer(1); });
   const dress = createDress(G, pair, mat);
   const people = createPeople(G, mat);
-  const photo = createPhoto(G, mat, pair); dress.photo = photo;
-  return { pair, dress, people, photo, drawsFolk: true, colors, mat, wears: true, thing: k => dress.thing(k), look: pair.look, choose: pair.step, swap: pair.swap, portrait: pair.portrait, contessa: n => photo.lady8(n), ready() { pair.tall(); }, levelStart(l) { pair.tall(); pair.reset(); photo.levelStart(l); }, levelEnd() { dress.levelEnd(); people.levelEnd(); }, frame(dt) { photo.frame(dt); pair.frame(dt); if (dt > 0) dress.frame(dt); people.frame(dt); } };
+  const cloth = createCloth(G, mat); G.fx.sheet = (p, f) => cloth.sheet(p, f); const photo = createPhoto(G, mat, pair); dress.photo = photo;
+  return { pair, dress, people, photo, cloth, drawsFolk: true, colors, mat, wears: true, thing: k => dress.thing(k), look: pair.look, choose: pair.step, swap: pair.swap, portrait: pair.portrait, contessa: n => photo.lady8(n), ready() { pair.tall(); }, levelStart(l) { pair.tall(); pair.reset(); photo.levelStart(l); cloth.levelStart(l); }, levelEnd() { dress.levelEnd(); people.levelEnd(); cloth.levelEnd(); }, frame(dt) { photo.frame(dt); pair.frame(dt); if (dt > 0) dress.frame(dt); people.frame(dt); cloth.frame(dt); } };
 }

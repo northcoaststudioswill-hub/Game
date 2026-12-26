@@ -24,7 +24,7 @@ void main() {
   if (aSt.x < .5) {
     vec3 c = aAt.xyz, v = normalize(c - cameraPosition);
     p = viewMatrix * vec4(c + v * .75, 1.);
-    p.xy += q * max(aAt.w, -p.z * .030);
+    p.xy += q * max(aAt.w, -p.z * .030 * step(.9, aAt.w));
   } else {
     p = viewMatrix * vec4(aAt.xyz + vec3(q.x, 0., -q.y) * aAt.w, 1.);
   }
@@ -63,9 +63,11 @@ void main() {
     const list = G.loot?.placed || [], on = G.game?.state === 'playing', R = G.loot?.oursReach || 4.2;
     let n = 0;
     if (on) for (const e of list) {
-      if (n >= MAX || e.gone || !e.pos) continue;
+      if (n >= MAX || e.gone || !e.pos || e.loose) continue;      // nothing that still flies has a star
+      const d = Math.hypot(e.pos.x - G.camera.position.x, e.pos.y - G.camera.position.y, e.pos.z - G.camera.position.z), near_ = Math.min(1, Math.max(0, (d - 6) / 3.5));
+      if (e.kind !== 'ours' && near_ <= 0) continue;
       const big = e.kind === 'ours', o = n * 4;
-      at[o] = e.pos.x; at[o + 1] = e.pos.y + (big ? .06 : .35); at[o + 2] = e.pos.z; at[o + 3] = big ? R : .95;
+      at[o] = e.pos.x; at[o + 1] = e.pos.y + (big ? .06 : .35); at[o + 2] = e.pos.z; at[o + 3] = big ? R : .95 * near_;
       st[o] = big ? 1 : 0; st[o + 1] = o * .7;
       for (const i of [0, 1]) {
         const p = G.duo.both?.[i] || (i ? G.duo.b : G.duo.a), near = big && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < R && Math.abs(p.pos.y - e.pos.y) < 2.5;

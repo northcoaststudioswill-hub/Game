@@ -24,4 +24,12 @@ export const OURS = [
   { id: 'drum', name: 'a big drum', load: .45, drop: .7, line: 'the big drum, and with it the silence of the band' }, { id: 'bath', name: 'a bathtub', load: .8, drop: .8, line: 'a bathtub with the water still in it' },
   { id: 'sofa', name: 'a sofa', load: .7, drop: .7, line: 'a sofa. At last, somewhere to sit down' },
 ];
-export const THING = Object.fromEntries([...SMALL.map(q => [q.id, { ...q, kind: 'small' }]), ...OURS.map(q => [q.id, { ...q, kind: 'ours' }])]);
+// Only on their day. (bodies: Pip)
+export const DAILY = {
+  wash: [{ id: 'nightcap', name: 'a nightcap', slot: 'head', line: 'was up very late or very early' }, { id: 'bloomers', name: 'bloomers', slot: 'head', line: 'says those are not theirs' }, { id: 'peg', name: 'a clothes peg', slot: 'face', line: 'could not smell a thing' }, { id: 'pillow', name: 'a pillow', slot: 'belly', line: 'landed softly all day' }, { id: 'bedsheet', name: 'a bedsheet', slot: 'back', line: 'was mistaken for a ghost, twice' }],
+  wind: [{ id: 'windsock', name: 'a windsock', slot: 'back', line: 'always knew where the wind came from' }, { id: 'pinwheel', name: 'a pinwheel', slot: 'hand', line: 'made a small useful breeze' }, { id: 'kite', name: 'a kite', slot: 'back', line: 'was being flown by the kite' }],
+  regatta: [{ id: 'sailorcap', name: 'a sailor\'s cap', slot: 'head', line: 'was addressed as Admiral by a seagull' }, { id: 'cup', name: 'the regatta cup', slot: 'head', line: 'won the regatta without a boat' }, { id: 'oar', name: 'an oar', slot: 'back', line: 'brought one oar and went in circles' }, { id: 'anchor', name: 'an anchor', slot: 'neck', line: 'wore an anchor and flew anyway' }],
+  carnival: [{ id: 'jester', name: 'a jester\'s cap', slot: 'head', line: 'is the more sensible of the two' }, { id: 'bighead', name: 'an enormous paper head', slot: 'head', line: 'let it go to their head' }, { id: 'beak', name: 'a beak', slot: 'face', line: 'has been pecking at people' }, { id: 'ruff', name: 'a ruff', slot: 'neck', line: 'was served on a plate' }],
+  rain: [{ id: 'umbrella', name: 'an umbrella', slot: 'hand', line: 'opened an umbrella after the rain' }, { id: 'souwester', name: 'a sou\'wester', slot: 'head', line: 'expects more weather' }, { id: 'duck', name: 'a rubber duck', slot: 'belly', line: 'is one with the duck' }],
+};
+export const THING = Object.fromEntries([...SMALL.map(q => [q.id, { ...q, kind: 'small' }]), ...OURS.map(q => [q.id, { ...q, kind: 'ours' }]), ...Object.values(DAILY).flat().map(q => [q.id, { ...q, kind: 'small' }])]);

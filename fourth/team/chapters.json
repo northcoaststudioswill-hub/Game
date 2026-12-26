@@ -21,6 +21,11 @@
    "from": 65,
    "title": "Depth",
    "text": "The loop is complete at minute 20, so the rest of the night goes into depth: the Contessa's wishes, faces, closer camera, toys that need two, and characters who can look like the two on the couch."
+  },
+  {
+   "from": 85,
+   "title": "They climb and never come down",
+   "text": "The Leader and Juno each run whole afternoons with test bots and find the same fault: everybody drifts up the hill and the finale happens on an empty slope. Moss answers with a hundred metres of red carpet, Knox with a tide that pulls the day back to the harbour."
   }
  ],
  "audits": [
@@ -39,6 +44,14 @@
   {
    "title": "Minute 30: Juno",
    "text": "Every review point answered with a measured number. Aim error fell from 22 degrees to 2.4. Passed."
+  },
+  {
+   "title": "Minute 34: three whole afternoons",
+   "text": "The first four minutes are the best thing the team has made, the second half is not. Sent back: an empty hill, too much loot, too few wishes, two players lost under their own hats."
+  },
+  {
+   "title": "Minute 43: three whole afternoons again",
+   "text": "The whole town is used, the end happens in the crowd, up to five of seven wishes came true. Passed."
   }
  ],
  "gallery": [
@@ -73,6 +86,26 @@
   {
    "img": "Pip-looks.png",
    "text": "Thirty of the faces the two can have"
+  },
+  {
+   "img": "Vera-keepsake.png",
+   "text": "The photograph, lit by Vera"
+  },
+  {
+   "img": "Leader-evening-A.png",
+   "text": "The first audited afternoon. Look at the last two rows"
+  },
+  {
+   "img": "Leader-evening-2.png",
+   "text": "The same after the repair"
+  },
+  {
+   "img": "Pip-toy-slide.png",
+   "text": "The red carpet"
+  },
+  {
+   "img": "Pip-day-wash.png",
+   "text": "Big Wash, seen with test sheets"
   }
  ],
  "people": {

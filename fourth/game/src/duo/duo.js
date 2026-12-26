@@ -7,7 +7,7 @@ export default function create(G) {
   const mk = i => ({ i, pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, state: 'idle', stateTime: 0, grounded: true, planted: false, partner: null, speed: 0, charge: 0, held: null, flying: false, normal: V(0, 1, 0), safe: V(), wish: V(), mag: 0, coyote: 0, stun: 0, since: 9, ghost: 0, bounceT: 0, wall: V(), wallT: 0, mover: null, tall: T.tall[i] });
   const a = mk(0), b = mk(1); a.partner = b; b.partner = a; const both = [a, b], d = V(), t0 = V(), t1 = V(), ro = V(), mv = V(), contacts = [];
   const S = { on: false, hub: null, fly: null, th: 0, dir: 1, v: 0, r: 0, y: 0, c: 0, lift: 0, over: 0, rel: 0, bumps: 0, aim: null, t: 0 };
-  let tugT = 0, caught = 0, air = 0, chain = 0, chainT = 0, lastBy = -1, slow = 0, over = 0, heat = 0, far = false, yank = null, stuck = 0, below = 0, apart = 0, cine = false, sailing = false; const head = V(0, 0, -1), ev = (n, o) => G.events.emit(n, o), stats = () => G.game.stats;
+  let clear = 0, clearT = 0, wind = 0, tugT = 0, caught = 0, air = 0, chain = 0, chainT = 0, lastBy = -1, slow = 0, over = 0, heat = 0, far = false, yank = null, stuck = 0, below = 0, apart = 0, cine = false, sailing = false; const head = V(0, 0, -1), ev = (n, o) => G.events.emit(n, o), stats = () => G.game.stats;
   const set = (q, s) => { if (q.state !== s) { q.state = s; q.stateTime = 0; } }, noTrig = m => m.userData.trigger || m.userData.ghost;
 
   const D = {
@@ -31,7 +31,15 @@ export default function create(G) {
   const stickOf = q => { const I = G.input.p[q.i]; if (I.world) q.wish.set(I.world.x || 0, 0, I.world.z || 0); else { const y = G.cam?.yaw ?? Math.PI, s = Math.sin(y), c = Math.cos(y); q.wish.set(s * I.move.y - c * I.move.x, 0, c * I.move.y + s * I.move.x); } q.mag = Math.min(1, q.wish.length()); if (q.mag < .12) { q.mag = 0; q.wish.set(0, 0, 0); } return I; };
   const face = (q, x, z, k) => { if (x * x + z * z < .04) return; q.yaw = wrap(q.yaw + wrap(Math.atan2(x, z) - q.yaw) * k); q.facing.set(Math.sin(q.yaw), 0, Math.cos(q.yaw)); };
 
+  // THE MISTRAL: one way for about 35 seconds, a lull, then the other way. Gusts swell for a second before they push, so both can see them coming. Only who is in the air is carried.
+  let wT = 0; const gale = V(); function blow(dt) {
+    const W = G.day?.wind, k = G.day?.kind; if (!W) return; if (k !== 'wind') { gale.set(0, 0, 0); return; } wT += dt; const c = wT % 76, side = c < 38 ? 1 : -1, u = c % 38, on = clamp(u / 3) * clamp((38 - u) / 3), g = clamp(Math.sin(wT * .9) * 1.6 + Math.sin(wT * .37) * .5 - .5); G.day.gust = g * on; if (G.game.level) G.game.level.gust = G.day.gust; W.set(side * 8.5, 0, Math.sin(wT * .11) * 3.5).multiplyScalar(on * (.65 + .6 * g)); gale.copy(W);
+    for (const q of both) { if (q.grounded || q.planted || q.held || q.ghost > 0 || (S.on && S.fly === q)) continue; const a1 = sailing ? .62 : .35, l = gale.length(); if (l < .3) continue; const al = (q.vel.x * gale.x + q.vel.z * gale.z) / l; if (al < l + 1) { q.vel.x += gale.x * a1 * dt; q.vel.z += gale.z * a1 * dt; } }
+  }
+  // AFTER THE RAIN: level.puddles = [{pos, r}] or userData.wet on the floor. No grip, long slides; planting still nails you down
+  function wetAt(q, f) { if (f?.mesh?.userData.wet) return true; const P = G.game.level?.puddles; if (P) for (const p of P) { const x = q.pos.x - p.pos.x, z = q.pos.z - p.pos.z; if (x * x + z * z < p.r * p.r && Math.abs(q.pos.y - p.pos.y) < 1.2) return true; } return false; }
   function step(dt) {
+    blow(dt);
     const play = G.game.state === 'playing' && !cine; let L;
     for (const q of both) { q.stateTime += dt; q.since += dt; q.stun -= dt; q.wallT -= dt; q.bounceT -= dt; q.coyote -= dt; if (q.ghost > 0) q.ghost -= dt; if (play) stickOf(q); else { q.wish.set(0, 0, 0); q.mag = 0; } }
     if (cine) { after(dt); return; }
@@ -102,7 +110,10 @@ export default function create(G) {
     if (L > T.hard) { const f = L - T.hard, rel = (b.vel.x - a.vel.x) * n.x + (b.vel.y - a.vel.y) * n.y + (b.vel.z - a.vel.z) * n.z; for (const q of both) { if (q.held || q.ghost > 0) continue; const s = q === a ? 1 : -1; if (rel > 0) q.vel.addScaledVector(n, s * rel * .5); q.pos.addScaledVector(n, s * Math.min(f * .5, 12 * dt)); } }
     // arms wide: two in the air who hold nothing come down slowly together
     const hold = q => G.input.p[q.i].hold.down; const was = sailing; sailing = air && reelT <= 0 && !hold(a) && !hold(b) && a.vel.y < 1 && b.vel.y < 1 && a.since > .35 && b.since > .3 && !a.held && !b.held && a.ghost <= 0 && b.ghost <= 0;
-    if (sailing) { if (!was) ev('sail', { pos: D.mid.clone() }); for (const q of both) { q.vel.y += (-T.sail - q.vel.y) * Math.min(1, dt * 3.2); { const h = Math.hypot(q.vel.x, q.vel.z), k = h > T.glide ? Math.max(T.glide, h - (h - T.glide) * 1.6 * dt) / h : 1; q.vel.x *= k; q.vel.z *= k; } set(q, 'sail'); const s = q === a ? -1 : 1; if (L < 5) { const x = L > .3 ? n.x : 1, z = L > .3 ? n.z : 0; q.vel.x += x * s * 9 * dt; q.vel.z += z * s * 9 * dt; } } }
+    if (sailing) { // high above everything the air carries: off the terrace and over the whole town
+      if ((clearT -= dt) <= 0) { clearT = .12; ro.copy(D.mid); const h = G.physics.raycast(ro, DOWN, 40, noTrig), sea = G.game.level?.sea, g = h ? h.distance : typeof sea === 'number' ? D.mid.y - sea : 40; clear = clamp((g - 11) / 6); } wind += (clear - wind) * Math.min(1, dt * 1.5); const sink = lerp(T.sail, T.soar, Math.max(wind, Math.min(.8, gale.length() * .1))), glide = lerp(T.glide, T.soarGlide, wind); D.soar = wind;
+      if (wind > .05 && (a.mag || b.mag)) { t0.copy(a.wish).add(b.wish); if (t0.lengthSq() > .1) { t0.normalize(); for (const q of both) { q.vel.x += t0.x * 16 * wind * dt; q.vel.z += t0.z * 16 * wind * dt; } } }
+      if (!was) ev('sail', { pos: D.mid.clone() }); for (const q of both) { q.vel.y += (-sink - q.vel.y) * Math.min(1, dt * 3.2); { const h = Math.hypot(q.vel.x, q.vel.z), k = h > glide ? Math.max(glide, h - (h - glide) * 1.6 * dt) / h : 1; q.vel.x *= k; q.vel.z *= k; } set(q, 'sail'); const s = q === a ? -1 : 1; if (L < 5) { const x = L > .3 ? n.x : 1, z = L > .3 ? n.z : 0; q.vel.x += x * s * 9 * dt; q.vel.z += z * s * 9 * dt; } } }
     // one stands on the roof, the other below: one up, both up. Only who walks away on purpose stays down
     { const hi = a.pos.y > b.pos.y ? a : b, lo = hi.partner, dy = hi.pos.y - lo.pos.y, to = lo.mag ? (lo.wish.x * (hi.pos.x - lo.pos.x) + lo.wish.z * (hi.pos.z - lo.pos.z)) / (lo.mag * Math.max(.5, Math.hypot(hi.pos.x - lo.pos.x, hi.pos.z - lo.pos.z))) : 0; if (hi.grounded && dy > 1.6 && !lo.held && !(lo.ghost > 0) && !hi.mover && (lo.grounded || lo.wallT > 0 || lo.vel.y < 0 || lo.stateTime > .8) && to > -.25) below += dt * (lo.wallT > 0 || to > .3 ? 2 : 1); else below = Math.max(0, below - dt * .7); if (below > .55 && L > 1.5) { below = 0; fetch(lo, hi.pos, clamp(.5 + dy * .035, .55, 1)); ev('snap', { i: lo.i, pos: lo.pos.clone(), up: true }); } }
     // one of them hangs behind a corner: after a second the rubber wins and fetches them
@@ -110,18 +121,20 @@ export default function create(G) {
     if (stuck > 1 || L > 22) { const slow = a.held ? b : b.held ? a : L > 22 && a.grounded !== b.grounded ? (a.grounded ? b : a) : a.mag !== b.mag ? (a.mag < b.mag ? a : b) : a.pos.y < b.pos.y ? a : b; if (!slow.held) { fetch(slow, slow.partner.pos); ev('snap', { i: slow.i, pos: slow.pos.clone() }); } stuck = 0; }
   }
   // a clean arc that nothing blocks, to a place where somebody can stand
+  // the nearest dry place from here: the sea puts you ashore where you fell in, not where you came from
+  function shore(q, low) { const out = V(); for (let R = 3; R < 46; R += 3.5) { let best = null, by = 1e9; for (let i = 0; i < 14; i++) { const an = i / 14 * 6.283, x = q.pos.x + Math.sin(an) * R, z = q.pos.z + Math.cos(an) * R, h = G.physics.raycast(ro.set(x, low + 40, z), DOWN, 40, noTrig); if (h && !h.mover && h.normal.y > .85 && h.point.y > low + .4 && h.point.y < by) { by = h.point.y; best = h.point; } } if (best) return out.copy(best); } return null; }
   function fetch(q, to, time = .95) { q.vel.set((to.x - q.pos.x) / time, (to.y + .6 - q.pos.y) / time + .5 * T.g * time, (to.z - q.pos.z) / time); q.ghost = time * .92; q.planted = false; if (S.on && (S.fly === q || S.hub === q)) stop(); lift(q); set(q, 'fly'); q.since = 0; yank = null; }
 
   function body(q, dt, L) {
     if (q.held) { q.vel.set(0, 0, 0); return; } const I = G.input.p[q.i], p = q.partner; if (q.planted) { const f = floor(q, .9, .9); if (f) { q.pos.y = f.point.y; q.mover = f.mover; } return; }
     if (q.grounded) {
-      let tx = q.wish.x * T.run, tz = q.wish.z * T.run, acc = q.mag ? T.accel : T.friction; const fast = Math.hypot(q.vel.x, q.vel.z); if (q.stun > 0) { tx *= .3; tz *= .3; acc = 16; } else if (fast > T.run + 1) acc = 24;
+      let tx = q.wish.x * T.run, tz = q.wish.z * T.run, acc = q.mag ? T.accel : T.friction; const fast = Math.hypot(q.vel.x, q.vel.z); if (q.stun > 0) { tx *= .3; tz *= .3; acc = 16; } else if (fast > T.run + 1) acc = 24; if (q.wet) { acc *= q.mag ? .28 : .1; tx *= 1.7; tz *= 1.7; }
       if (!p.planted && L > T.rest) { const k = clamp((L - T.rest) / 1.6), nx = (p.pos.x - q.pos.x) / L, nz = (p.pos.z - q.pos.z) / L; if (!q.mag) { const s = Math.max(Math.hypot(p.vel.x, p.vel.z) * 1.05, (L - T.rest) * 2.5) * k; tx = nx * s; tz = nz * s; acc = 60; } else { const out = -(tx * nx + tz * nz); if (out > 0) { const g = out * clamp((L - T.rest) / (T.hard - T.rest - .4)) * (p.mag ? 1 : .25); tx += nx * g; tz += nz * g; } } }
       const x = tx - q.vel.x, z = tz - q.vel.z, l = Math.hypot(x, z), m = acc * dt; if (l > m) { q.vel.x += x / l * m; q.vel.z += z / l * m; } else { q.vel.x = tx; q.vel.z = tz; } q.vel.y = 0;
       if (I.hop.buffer > 0 && q.stun <= 0 && G.game.state === 'playing') hop(q);
     } else {
-      if (I.hop.buffer > 0) { if (q.coyote > 0) hop(q); else if (!reeled && L > T.near && q.since > .12 && !(q.ghost > 0) && !p.held && G.game.state === 'playing') reel(q); } const h = Math.hypot(q.vel.x, q.vel.z); if (q.mag && !(q.ghost > 0)) { q.vel.x += q.wish.x * T.airSteer * dt; q.vel.z += q.wish.z * T.airSteer * dt; const n = Math.hypot(q.vel.x, q.vel.z), lim = Math.max(h, 9); if (n > lim) { q.vel.x *= lim / n; q.vel.z *= lim / n; } }
-      q.noDive = (q.noDive || 0) - dt; const dive = I.hold.down && caught <= 0 && !(q.noDive > 0) && q.since > .25 && !(q.ghost > 0); if (!sailing) q.vel.y -= T.g * (dive ? T.dive : 1) * dt; if (q.vel.y < -T.maxFall) q.vel.y = -T.maxFall; q.diving = dive;
+      if (I.hop.buffer > 0) { if (q.coyote > 0) hop(q); else if (!reeled && L > T.near && q.since > .12 && !(q.ghost > 0) && !p.held && G.game.state === 'playing') reel(q); } const h = Math.hypot(q.vel.x, q.vel.z); if (q.mag && !(q.ghost > 0)) { q.vel.x += q.wish.x * T.airSteer * dt; q.vel.z += q.wish.z * T.airSteer * dt; const n = Math.hypot(q.vel.x, q.vel.z), lim = Math.max(h, 9 + (sailing ? wind * 5 : 0)); if (n > lim) { q.vel.x *= lim / n; q.vel.z *= lim / n; } }
+      q.noDive = (q.noDive || 0) - dt; const dive = I.hold.down && caught <= 0 && !(q.noDive > 0) && q.since > .25 && !(q.ghost > 0); if (!sailing) wind *= .97; if (!sailing) q.vel.y -= T.g * (dive ? T.dive : 1) * dt; if (q.vel.y < -T.maxFall) q.vel.y = -T.maxFall; q.diving = dive;
     }
     move(q, dt);
     q.speed = Math.hypot(q.vel.x, q.vel.z); if (q.speed > .8) face(q, q.vel.x, q.vel.z, 1 - Math.exp(-(q.grounded ? 14 : 7) * dt)); if (q.grounded && !['held', 'cine'].includes(q.state) && !(q.state === 'land' && q.stateTime < .16) && !(q.state === 'tumble' && q.stun > 0)) set(q, q.speed > .7 ? 'run' : 'idle');
@@ -138,7 +151,7 @@ export default function create(G) {
       if (c) { q.pos.x += c.push.x; q.pos.z += c.push.z; if (!q.grounded) q.pos.y += c.push.y; for (const k of contacts) { const N = k.normal; if (N.y > .55) continue; const into = q.vel.dot(N); if (into >= 0) continue; if (N.y < -.55) { q.vel.y = Math.min(0, q.vel.y); continue; } q.wall.copy(N); q.wallT = .15; const hard = -into; q.vel.addScaledVector(N, -into * (!q.grounded && hard > 9 ? 1.4 : 1)); if (!q.grounded && hard > 9 && q.bounceT <= 0) { q.bounceT = .3; ev('bounce', { pos: q.pos.clone(), i: q.i, wall: true, speed: hard }); } } }
       if (!q.grounded && q.wallT > 0 && q.vel.y < 7) mantle(q);
       const f = under(q, T.step + .1, q.grounded ? T.step : .05), hit = f && f.normal.y > .5;
-      if (q.grounded) { if (hit) { q.pos.y = f.point.y; q.normal.copy(f.normal); q.mover = f.mover; } else { q.coyote = .12; lift(q); q.coyote = .12; set(q, 'hop'); } }
+      if (q.grounded) { if (hit) { q.pos.y = f.point.y; q.normal.copy(f.normal); { const w = wetAt(q, f); if (w && !q.wet && q.speed > 3) ev('slip', { i: q.i, pos: q.pos.clone(), speed: q.speed }); q.wet = w; } q.mover = f.mover; } else { q.coyote = .12; lift(q); q.coyote = .12; set(q, 'hop'); } }
       else if (hit && q.vel.y <= 0.01 && q.pos.y <= f.point.y + .03) { q.pos.y = f.point.y; land(q, f); }
     }
   }
@@ -147,7 +160,7 @@ export default function create(G) {
   function mantle(q) { if (q.climbs > 2) return; const push = q.mag ? -(q.wish.x * q.wall.x + q.wish.z * q.wall.z) : -.1; if (push < .15 && q.state !== 'fly' && q.state !== 'sail') return; if (push < -.3) return; const h = G.physics.raycast(ro.set(q.pos.x - q.wall.x * .9, q.pos.y + T.mantle + .1, q.pos.z - q.wall.z * .9), DOWN, T.mantle, noTrig); if (!h || h.normal.y < .7) return; const up = h.point.y - q.pos.y; if (up < .1) return; q.vel.y = Math.sqrt(2 * T.g * (up + .45)); q.vel.x = -q.wall.x * 4; q.vel.z = -q.wall.z * 4; q.wallT = 0; q.climbs = (q.climbs || 0) + 1; }
   function land(q, f) {
     const down = -q.vel.y, bn = f.mesh?.userData.bounce; if (bn && !(G.input.p[q.i].hold.down)) { q.vel.y = clamp(down * .85 + 3, 11, 21) * (bn === true ? 1 : bn); q.since = Math.max(q.since, .3); set(q, 'fly'); ev('bounce', { pos: q.pos.clone(), i: q.i, speed: down, mesh: f.mesh }); return; }
-    q.climbs = 0; q.grounded = true; q.mover = f.mover; q.normal.copy(f.normal); q.vel.y = 0; if (q.mover) q.vel.sub(G.physics.pointVelocity(q.mover, q.pos, mv)); const fast = Math.hypot(q.vel.x, q.vel.z); if (down > 20 || fast > 19) { q.stun = .24; set(q, 'tumble'); } else set(q, 'land'); if (down > 3) ev('land', { i: q.i, speed: down, surface: f.mesh?.userData.surface || f.mesh?.material?.name || 'stone', pos: q.pos.clone() }); if (!q.mover && f.normal.y > .9) q.safe.copy(q.pos);
+    q.climbs = 0; q.grounded = true; q.mover = f.mover; q.wet = wetAt(q, f); q.normal.copy(f.normal); q.vel.y = 0; if (q.mover) q.vel.sub(G.physics.pointVelocity(q.mover, q.pos, mv)); const fast = Math.hypot(q.vel.x, q.vel.z); if (down > 20 || fast > 19) { q.stun = .24; set(q, 'tumble'); } else set(q, 'land'); if (down > 3) ev('land', { i: q.i, speed: down, surface: f.mesh?.userData.surface || f.mesh?.material?.name || 'stone', pos: q.pos.clone() }); if (!q.mover && f.normal.y > .9) q.safe.copy(q.pos);
   }
   // One thing after another without both standing still: that is a combo, and only two can make one
   function link(kind) { chain = chainT > 0 ? chain + 1 : 1; chainT = 2.6; D.combo = chain; const s = stats(); s.combo = Math.max(s.combo || 0, chain); if (chain > 1) ev('combo', { n: chain, kind, pos: D.mid.clone() }); }
@@ -160,7 +173,7 @@ export default function create(G) {
   }
   function after(dt) {
     const sea = G.game.level?.sea, low = Math.max(G.game.level?.killY ?? -30, typeof sea === 'number' ? sea - .3 : -1e9);
-    for (const q of both) { q.flying = !q.grounded && ['swung', 'fly', 'sail'].includes(q.state); if (q.pos.y < low && !(q.ghost > 0)) { ev('splash', { i: q.i, pos: q.pos.clone(), sea: typeof sea === 'number' }); const to = q.partner.grounded && q.partner.pos.y > low + .3 ? q.partner.pos : q.safe.y > low + .3 && q.safe.distanceTo(q.partner.pos) < 12 ? q.safe : q.partner.safe; q.pos.y = low + .1; fetch(q, to, 1.05); } if (!(S.on && (S.hub === q || S.fly === q))) q.charge = heat; }
+    for (const q of both) { q.flying = !q.grounded && ['swung', 'fly', 'sail'].includes(q.state); if (q.pos.y < low && !(q.ghost > 0)) { ev('splash', { i: q.i, pos: q.pos.clone(), sea: typeof sea === 'number' }); const p = q.partner, to = p.grounded && p.pos.y > low + .3 && p.pos.distanceTo(q.pos) < 16 ? p.pos : p.ghost > 0 && p.goal && p.goal.distanceTo(q.pos) < 30 ? p.goal : shore(q, low) || (q.safe.y > low + .3 ? q.safe : p.safe); q.goal = V().copy(to); q.pos.y = low + .1; fetch(q, to, 1.05); } if (!(S.on && (S.hub === q || S.fly === q))) q.charge = heat; }
     D.mid.copy(a.pos).add(b.pos).multiplyScalar(.5); D.arm.length = a.pos.distanceTo(b.pos); const L = D.arm.length, tn = S.on ? .35 + .65 * S.c : heat ? .6 + .4 * heat : clamp((L - T.rest) / 4); D.arm.tension += (tn - D.arm.tension) * Math.min(1, dt * 12 || 1);
     if (a.flying || b.flying) { const s = stats(); s.highest = Math.max(s.highest || 0, a.pos.y, b.pos.y); } if (dt === 0) arm();
   }

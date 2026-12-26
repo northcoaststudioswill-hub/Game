@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U } from './light.js';
 export function createSky() {
-  const u = { ...U, uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uDisc: { value: new THREE.Color() }, uSet: { value: 0 }, uPhoto: { value: 0 } };
+  const u = { ...U, uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uDisc: { value: new THREE.Color() }, uSet: { value: 0 }, uPhoto: { value: 0 }, uTorn: { value: 0 }, uRainbow: { value: 0 } };
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
     vertexShader: /* glsl */`
@@ -15,7 +15,7 @@ void main() {
     fragmentShader: /* glsl */`
 varying vec3 d;
 uniform vec3 uSky, uTop, uMid, uLow, uDisc;
-uniform float uTime, uSet, uPhoto;
+uniform float uTime, uSet, uPhoto, uTorn, uRainbow;
 float h2(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
 float soft(float e, float x, float w) { return smoothstep(e - w, e + w, x); }
@@ -36,11 +36,25 @@ void main() {
   float R = mix(mix(.055, .115, uSet), .150, uPhoto);
   c = mix(c, uDisc, (1. - edge(R * 1.55, s)) * .45);
   c = mix(c, uDisc, 1. - edge(R, s));
+  // after the rain: seven flat bands, opposite the sun
+  if (uRainbow > .01) {
+    float rb = (acos(clamp(dot(n, normalize(vec3(-uSky.x, -.10, -uSky.z))), -1., 1.)) - .62) / .15;
+    if (rb > 0. && rb < 1. && e > 0.) {
+      float i = floor(rb * 6.);
+      vec3 band = i < 1. ? vec3(.36, .30, .72) : i < 2. ? vec3(.16, .50, .80) : i < 3. ? vec3(.30, .72, .52) : i < 4. ? vec3(1., .82, .28) : i < 5. ? vec3(.98, .55, .22) : vec3(.90, .28, .22);
+      c = mix(c, band, .8 * uRainbow);
+    }
+  }
+  // the mistral tears the clouds into long flat strokes
+  if (uTorn > .01) {
+    float s1 = n2(vec2(az * 3. - uTime * .06, e * 34.)), s2 = n2(vec2(az * 9. - uTime * .11, e * 60.));
+    c = mix(c, vec3(1., .98, .93), edge(.74, s1 * .75 + s2 * .25) * smoothstep(.03, .12, e) * smoothstep(.75, .4, e) * uTorn);
+  }
   // paper clouds, flat underneath
   for (int i = 0; i < 2; i++) {
     float k = float(i), y0 = .10 + k * .13 + uPhoto * .16, x = az * (2.2 + k) + k * 7. + uTime * .004;
     float top = (n2(vec2(x * 1.4, k * 9.)) - .52) * .34 + (n2(vec2(x * 6., k * 5.)) - .5) * .05;
-    float in_ = edge(0., e - y0) * (1. - edge(top, e - y0));
+    float in_ = (1. - uTorn) * edge(0., e - y0) * (1. - edge(top, e - y0));
     c = mix(c, mix(vec3(1., .97, .90), uLow, uSet * .6), in_);
     c = mix(c, mix(uMid, vec3(1.), .55), in_ * (1. - edge(top * .32, e - y0)));
   }

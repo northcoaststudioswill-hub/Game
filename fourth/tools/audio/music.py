@@ -53,6 +53,61 @@ def horns():   # when the square is on your side: stabs, and a saxophone cushion
             for i, m in enumerate(ch[-3:]): at(x, brass(hz(m + 12), L, .012, .05, .9, i == 2), t + sw(q), .11, -.35 + .3 * i)
         for i, m in enumerate(ch[:2]): at(x, brass(hz(m), BAR * .92, .16, .2, .25), t, .07, .5 - .9 * i)
     return x
+# ---- one band for every day. Same 32 bars, same chords, other hands; the tune still belongs to whoever flies
+def squeeze(f, d, a=.02, r=.05, g=1.0):   # accordion: two reeds that do not quite agree
+    t = T(d + r); e = np.minimum(1, t / a) * np.clip((d + r - t) / r, 0, 1); return g * e * sum(np.sin(TAU * f * dt * h * t + h) * k for dt in (1, 1.0065) for h, k in ((1, .5), (2, .55), (3, .4), (4, .3), (5, .22), (6, .14), (7, .1), (9, .06)) if f * h < 9000)
+def bar_(f, d, a=1.0):   # wood or metal bar struck
+    t = T(d); return a * (np.sin(TAU * f * t) * np.exp(-t * 6 / d) + .35 * np.sin(TAU * f * 3.93 * t) * np.exp(-t * 18 / d) + .12 * np.sin(TAU * f * 9.2 * t) * np.exp(-t * 40 / d)) * np.minimum(1, t / .001)
+def tuba_(f, d): t = T(d + .06); e = np.minimum(1, t / .02) * np.clip((d + .06 - t) / .06, 0, 1); p = TAU * f * t; return e * sum(np.sin(p * h) * np.exp(-h / 2.6) for h in range(1, 9))
+def bars(): return [(b * BAR, *FORM[b], FORM[(b + 1) % 32][1]) for b in range(32)]
+def bass(x, walk=False, g=.95):
+    for i, (t, n, root, ch, nx) in enumerate(bars()):
+        fifth = root + 7 if root < 42 else root - 5; line = (root, fifth, root + 12 if root < 40 else root, nx + (1 if i % 2 else -1)) if walk or i % 4 == 3 else (root, None, fifth, None)
+        for k, m in enumerate(line):
+            if m: at(x, pluck(hz(m), B * (.95 if walk or i % 4 == 3 else 1.7), .22, 1, .3), t + k * B, g, -.08)
+def day_wash():   # accordion, washboard, a bucket
+    x = new(); bass(x)
+    for i, (t, n, root, ch, nx) in enumerate(bars()):
+        for k in (1, 3):
+            for m in ch[-3:]: at(x, squeeze(hz(m + 12), .16), t + k * B, .085, .35); at(x, squeeze(hz(m + 12), .09), t + sw(k + .5), .05, .35)
+        if i % 2: at(x, squeeze(hz(ch[-1] + 12), B * 1.6, .05, .1), t + 2 * B, .07, .45)
+        for k in range(8): at(x, hit(.05, 1800 + 500 * (k % 3), 9000, 60) * np.sign(np.sin(TAU * 190 * T(.05))), t + sw(k / 2), .10 if k % 2 else .15, -.4)
+        at(x, bar_(150, .12), t, .4, -.2); at(x, bar_(210, .09), t + 2 * B, .3, -.2)
+    return x
+def day_wind():   # nylon guitar, a vibraphone left at an open window, a shaker
+    x = new(); bass(x, g=.8); pat = (0, 1.5, 2.5, 3)
+    for i, (t, n, root, ch, nx) in enumerate(bars()):
+        for q in pat if i % 2 == 0 else (.5, 1.5, 2, 3.5): [at(x, pluck(hz(m), .7, .35, 1, .5), t + sw(q) + .012 * s, .2, -.35) for s, m in enumerate(ch)]
+        if i % 2 == 0:
+            for s, m in enumerate(ch[::-1]): v = bar_(hz(m + 24), 2.6); at(x, v * (1 + .3 * np.sin(TAU * 5 * T(2.6))[:len(v)]), t + sw(s * .5 + 1), .10, .5)
+        for k in range(8): at(x, hit(.07, 5000, 14000, 45), t + sw(k / 2), .06 if k % 2 else .11, .2)
+    return x
+def day_regatta():   # a town band on a pier: tuba, horns off the beat, a small drum
+    x = new()
+    for i, (t, n, root, ch, nx) in enumerate(bars()):
+        for k, m in ((0, root), (2, root + 7 if root < 42 else root - 5)): at(x, tuba_(hz(m), B * .7), t + k * B, .55, -.2)
+        if i % 4 == 3: at(x, tuba_(hz(nx + 2), B * .5), t + 3 * B, .45, -.2)
+        for k in (1, 3): [at(x, brass(hz(m), .1, .012, .05, .5), t + k * B, .10, .3 - .25 * s) for s, m in enumerate(ch[-3:])]
+        for q, g in ((0, .3), (1, .16), (1.5, .16), (2, .3), (3, .18), (3.25, .1), (3.5, .18)): at(x, hit(.09, 900, 9000, 42) + .5 * bar_(190, .09), t + sw(q), g * .8, .1)
+        if i % 8 == 0: at(x, hit(1.3, 3500, 14000, 3.2), t, .16, -.3)
+    return x
+def day_carnival():   # piano that cannot sit still, cowbell, two hands on a drum
+    x = new(); bass(x, g=.9)
+    for i, (t, n, root, ch, nx) in enumerate(bars()):
+        for q, up in ((0, 0), (.5, 1), (1.5, 0), (2, 1), (2.5, 0), (3.5, 1)):
+            for m in ((ch[0] + 12, ch[2] + 12) if up else (ch[1] + 12, ch[3] + 12)): [at(x, ping(hz(m) * h, .5 / h ** .5, a=1 / h ** 1.2), t + sw(q), .085, .25) for h in range(1, 6)]
+        for q, f in ((0, 0), (1, 1), (1.5, 0), (2.5, 1), (3, 0)): at(x, bar_(562, .11), t + sw(q), .13, -.45); at(x, bar_(845, .09), t + sw(q), .09, -.45)
+        for q, f, g in ((.5, 240, .3), (1, 180, .35), (1.5, 240, .25), (2.5, 240, .3), (3, 180, .4), (3.5, 320, .3)): at(x, thump_(f, .16), t + sw(q), g, .45)
+        for k in range(8): at(x, hit(.05, 4000, 13000, 60), t + sw(k / 2), .07 if k % 2 else .1, -.1)
+    return x
+def thump_(f, d): t = T(d); return np.sin(TAU * np.cumsum(f * (1 + .35 * np.exp(-t * 60))) / SR) * np.exp(-t * 6.9 / d)
+def day_rain():   # pizzicato, and drops from every awning
+    x = new(); r = np.random.default_rng(77); bass(x, g=.7)
+    for i, (t, n, root, ch, nx) in enumerate(bars()):
+        for k in range(4): [at(x, pluck(hz(m + 12), .16, .5, 1, .4), t + k * B + .004 * s, .16 if k % 2 else .10, -.4) for s, m in enumerate(ch[:3])]
+        for q in range(8):
+            if r.random() < .62: m = ch[int(r.integers(0, 4))] + 12 * int(r.integers(1, 3)); at(x, bar_(hz(m), .5), t + sw(q / 2), .13 * r.uniform(.5, 1), r.uniform(-.2, .8))
+    return x
 MEL = """72:1 74:.5 72:.5 69:1 65:1|66:1 69:.5 72:.5 74:2|70:1 74:.5 70:.5 67:1 69:1|70:1 76:.5 74:.5 72:2|72:1 77:.5 76:.5 74:1 72:1|69:.5 70:.5 72:.5 74:.5 78:1 74:1|79:1 77:.5 74:.5 76:1 72:1|77:2 0:2
 72:1 74:.5 72:.5 69:1 65:1|66:1 69:.5 72:.5 74:2|70:1 74:.5 70:.5 67:1 69:1|70:1 76:.5 74:.5 72:2|72:1 77:.5 76:.5 74:1 72:1|69:.5 70:.5 72:.5 74:.5 78:1 74:1|79:1 77:.5 74:.5 76:1 72:1|77:1 0:1 72:1 75:1
 74:1.5 77:.5 82:2|73:1.5 77:.5 79:2|72:1.5 77:.5 81:2|78:1 74:1 72:1 69:1|71:1 74:1 79:1 77:1|74:.5 77:.5 74:.5 71:.5 67:2|72:.5 74:.5 76:.5 79:.5 82:1 79:1|76:1 74:1 72:1 70:1
@@ -71,6 +126,8 @@ if __name__ == '__main__':
     want = sys.argv[1:]; dsp.rng = globals()['rng'] = np.random.default_rng(1962)
     for n, f, l in (('rhythm', rhythm, -20), ('drums', drums, -25), ('horns', horns, -23)):
         if not want or n in want: master(f(), n, l)
+    for n in ('wash', 'wind', 'regatta', 'carnival', 'rain'):
+        if not want or n in want: dsp.rng = globals()['rng'] = np.random.default_rng(1962); master(globals()['day_' + n](), n, -19.5, 80)
     if not want or 'notes' in want:
         for m in (45, 50, 55, 60, 65): save(f'bone{m}', fade(brass(hz(m), 2.0, .035, .12, .75), .001, .05), 64, peak=.7)
         for m in (62, 67, 72, 77, 82): save(f'reed{m}', fade(reed(hz(m), 2.0), .001, .05), 64, peak=.7)

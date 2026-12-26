@@ -15,6 +15,12 @@ export const U = {
   uDeep: color('#2440a8'),
   uSea: color('#0f93a6'),
   uGlint: color('#fff6e0'),
+  uWind: { value: new THREE.Vector4(1, 0, 0, 0) },      // direction x, z, strength 0..1, gust 0..1
+  uWet: { value: 0 },                                    // after the rain: puddles
+  uSkyMid: color('#a5d8dc'),
+  uSkyLow: color('#f6efd0'),
+  uHush: { value: 0 },                                   // camera far away: the crowd steps back into the paper
+  uCaps: { value: 0 },                                   // white caps on the sea
   uPaper: color('#ffffff'),
   uCalm: { value: 0 },       // evening: long shadows are pattern enough, the floors grow quiet
   uP0: color(PLAYER[0]),
@@ -29,10 +35,15 @@ uniform float uTime;
 uniform vec3 uSky;
 uniform float uDuoUp;
 uniform vec3 uPaper;
+uniform vec4 uWind;
+uniform float uCaps, uWet, uHush;
+uniform vec3 uSkyMid, uSkyLow;
 uniform float uCalm;
 uniform vec3 uSun, uLit, uShade, uDeep, uSea, uGlint, uP0, uP1, uAt0, uAt1;
 float sOwn = 0.;
 float sFlat = 0.;
+float sThin = 0.;
+float sGlow = 0.;
 float pHash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float pNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -111,9 +122,36 @@ vec3 pMarble(vec3 a, vec3 p) {
   c = mix(c, gold, pIn(r - mix(3.2, 6., k)));
   return mix(c, blue * .92, pIn(abs(r - 6.5) - .14));
 }
+// Puddles are little mirrors: they show the sky, the painted house fronts, and the two, standing on their heads.
+// The same sum is done in index.js (art.puddle), so whoever slides, slides on what he sees.
+float pPuddle(vec2 q) { return pNoise(q * .17 + 3.7) * .72 + pNoise(q * .61 + 9.1) * .28; }
+vec3 pStands(vec3 c, vec3 p, vec3 r, vec3 who, float wide, float tall, vec3 col) {
+  vec2 d = who.xz - p.xz;
+  float l = length(r.xz), t = dot(d, r.xz) / (l * l), y = p.y + r.y * t - (who.y - tall * .5), off = abs(d.x * r.z - d.y * r.x) / l;
+  return t > 0. && y > 0. && y < tall && off < wide * (1. - .35 * smoothstep(.75, 1., y / tall)) ? col : c;
+}
+vec3 pPuddles(vec3 a, vec3 p) {
+  float w = pPuddle(p.xz) - .635, in_ = pEdge(0., w);
+  a *= mix(1., .86, pEdge(-.035, w));
+  if (in_ < .01) return a * .95;
+  vec3 q = p;
+  q.xz += vec2(sin(p.z * 5. + uTime * 1.7), cos(p.x * 4. - uTime * 1.3)) * .03;
+  vec3 r = reflect(normalize(q - cameraPosition), vec3(0., 1., 0.));
+  float up = r.y / max(length(r.xz), .01);
+  vec3 c = mix(uSkyLow, uSkyMid, pEdge(.85, up + .06 * sin(p.x * .6)));
+  float side = q.x + r.x / max(abs(r.z), .1) * 9., h = pHash(vec2(floor(side / 5.), floor(p.y / 5.) + 3.));
+  vec3 wall = h < .25 ? vec3(.93, .56, .06) : h < .5 ? vec3(.86, .20, .12) : h < .75 ? vec3(.42, .74, .56) : vec3(.95, .88, .72);
+  c = mix(c, wall * .86, (1. - pEdge(.62 + .22 * h, up)) * .9);
+  c = pStands(c, q, r, uAt0, .55, 1.7, uP0 * .9);
+  c = pStands(c, q, r, uAt1, .36, 2.3, uP1 * .9);
+  c = mix(c, vec3(1.), pEdge(.985, sin(w * 210. - uTime * 2.)) * step(w, .03) * .7);
+  sFlat = max(sFlat, in_);
+  return mix(a * .95, c, in_);
+}
 vec3 pFloor(vec3 a, vec3 p) {
   vec3 c = p.y < 3. ? pSquare(a, p) : p.y < 9. ? pStreet(a, p) : p.y < 17. ? pGarden(a, p) : pMarble(a, p);
-  return mix(c, a, uCalm);
+  c = mix(c, a, uCalm);
+  return uWet > .5 ? pPuddles(c, p) : c;
 }
 vec3 pPattern(int kind, vec3 a, vec3 b, vec3 p, vec3 n, vec4 par) {
   if (kind == 1) { // roof tiles: rows down the slope, rolls across it
@@ -128,13 +166,23 @@ vec3 pPattern(int kind, vec3 a, vec3 b, vec3 p, vec3 n, vec4 par) {
     return mix((a + b) * .5, mix(a, b, pEdge(.5, f)), pFar(x));
   }
   if (kind == 3) { // stone: the villa's terrace is laid in marble, everywhere else it is only stone
-    if (n.y > .9 && abs(p.y - 21.) < .06) return mix(pMarble(a, p), a, uCalm);
+    if (n.y > .9 && abs(p.y - 21.) < .06) { vec3 c = mix(pMarble(a, p), a, uCalm); return uWet > .5 ? pPuddles(c, p) : c; }
     return a * mix(1., .965, pEdge(.56, pNoise(p.xz * .5 + p.y)));
   }
   if (kind == 4) return n.y > .9 ? pFloor(a, p) : a;
   if (kind == 5) { // plaster: broad brush, two tones, no grain
     vec2 q = abs(n.y) > .6 ? p.xz : vec2(p.x + p.z, p.y * 1.6);
     return a * mix(1., .955, pEdge(.56, pNoise(q * .23) * .7 + pNoise(q * .9) * .3));
+  }
+  if (kind == 7 && p.z < -100.) { // the hill behind the town: terraces, a little wall under each, rows of lemon trees
+    float h = (p.y + pNoise(p.xz * .05) * 2.4) / 2.6, f = fract(h), x = dot(p.xz, normalize(vec2(-n.z, n.x) + 1e-4)) / 2.1 + floor(h) * .5, far = pFar(h) * pFar(x);
+    vec3 earth = mix(vec3(.80, .66, .26), vec3(.66, .66, .24), step(.5, fract(floor(h) * .5)));
+    vec3 c = mix(vec3(.72, .66, .26), earth, far);
+    c = mix(c, vec3(.93, .80, .56), (1. - pEdge(.20, f)) * far);
+    vec2 q = vec2(fract(x) - .5, (f - .58) * 1.25);
+    float tree = length(q) - .27, fruit = min(length(q - vec2(.09, .06)), length(q - vec2(-.11, -.03))) - .055;
+    c = mix(c, vec3(.04, .26, .24), pIn(tree) * far);
+    return mix(c, vec3(1., .74, .12), pIn(fruit) * far);
   }
   if (kind == 7) return a * mix(1., .92, pEdge(.52, pNoise(p.xz * .16) * .7 + pNoise(p.xz * .8) * .3));
   if (kind == 8) return a * mix(1., 1.28, pEdge(.60, pNoise(vec2(p.x + p.z * .7, p.y + p.z * .3) * 1.3)));
@@ -156,7 +204,15 @@ vec3 pSea(vec3 p, vec3 v) {
   vec2 g = p.xz * vec2(.22, .75) + vec2(t, t * .6);
   float fine = pNoise(g + pNoise(g * .35) * 2.), path = pow(max(0., dot(normalize(reflect(-v, vec3(0., 1., 0.)) * vec3(1., .6, 1.)), normalize(uSky * vec3(1., .6, 1.)))), 14.);
   float dash = pEdge(.80 - .34 * path, fine) * (1. - smoothstep(110., 480., d));
-  c = mix(c, uGlint, dash);
+  if (uCaps > .01) { // short torn crests running with the wind, dark furrows between them
+    vec2 w = normalize(uWind.xy + vec2(1e-4, 0.)), r = vec2(dot(p.xz, w), dot(p.xz, vec2(-w.y, w.x)));
+    r.x -= uTime * 5.;
+    float roll = sin(r.x * 1.15 + pNoise(r * .17) * 9.), tear = pNoise(vec2(r.x * 1.3, r.y * .75));
+    c = mix(c, uSea * .62 + vec3(0., .0, .05), pEdge(.55, -roll) * uCaps * .7 * (1. - smoothstep(90., 260., d)));
+    dash = max(dash * .35, pEdge(.92, roll * .55 + tear * .62) * uCaps * (1. - smoothstep(160., 520., d)));
+    c = mix(c, vec3(1.), dash);
+  }
+  else c = mix(c, uGlint, dash);
   c = mix(c, uGlint, smoothstep(110., 480., d) * pEdge(.30, path * (.55 + .9 * pNoise(p.xz * vec2(.012, .05)))));
   // foam where the water meets the town: one thick torn line that breathes, one thin one further out
   if (abs(p.x) < 60. && p.z > -170. && p.z < 60.) {
@@ -172,6 +228,7 @@ vec3 pShade(vec3 a, vec3 n, float sh) {
   float d = dot(n, uSun), lit = smoothstep(0., .05, d) * sh;
   float half_ = .90 + .10 * smoothstep(.40, .44, d);
   vec3 dark = mix(a * uShade, uDeep, .38) * (.88 + .16 * (n.y * .5 + .5));
+  dark = mix(dark, a * mix(uLit, vec3(.62, .80, 1.), .55) * .92, sThin * smoothstep(-.05, -.35, d) * sh);     // the sun comes through a sheet
   vec3 own = mix(a * .88, a * 1.10, lit);
   return mix(mix(dark, a * uLit * half_, lit), own, sOwn);
 }
@@ -203,7 +260,7 @@ K.lights_fragment_maps = '';
 K.lights_fragment_end = '';
 K.opaque_fragment = /* glsl */`
 #if defined(POSTER) && defined(USE_FOG)
-outgoingLight = mix(pShade(diffuseColor.rgb, sN, sSh), diffuseColor.rgb * mix(uShade, vec3(1.), sSh) * uPaper, sFlat);
+outgoingLight = mix(pShade(diffuseColor.rgb, sN, sSh), diffuseColor.rgb * mix(mix(uShade, vec3(1.), sSh) * uPaper, vec3(1.), sGlow), sFlat);
 if (sDuo > .01 && sOwn < .5) {
   // whose shadow? the one whose ray of sun passes nearer to this point
   vec3 a = uAt0 - vW, b = uAt1 - vW;
