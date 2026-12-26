@@ -33,6 +33,23 @@ const FC = `#include <normal_fragment_maps>
     float cl = texture2D(uCrust, p / 410.).a, tone = .93 + (a.g - .5) * .10 * near + (b.g - .5) * .10 + (cl - .5) * .16 + (a.b - .5) * .10 * (1. - smoothstep(4., 30., dist));
     vec3 c = vec3(.905, .875, .845) * tone; c = mix(c, vec3(.60, .565, .55), smoothstep(.60, .72, cl) * .34); c *= 1. - .16 * smoothstep(.45, .1, a.r) * smoothstep(.0, .06, a.r) * near;
     float sc = texture2D(uScar, sUV(p + (vec2(a.a, a.b) - .5) * .5)).r + (a.b - .5) * .16, on = step(float(cKind), .5); c = mix(c, vec3(.70, .60, .57), smoothstep(.50, .60, sc) * .55 * on); c = mix(c, vec3(.36, .13, .12), smoothstep(.74, .80, sc) * smoothstep(.22, .34, a.a + .2 * a.b) * on);   // an old cut: healed pale, still dark along the middle
+    // three countries, three grounds: you know where you are by looking down
+    vec2 px = dFdx(p), py = dFdy(p); float fw = length(max(abs(px), abs(py)));   // slopes taken outside the branches: inside them a real graphics card may guess wrong at the borders
+    float rag = (texture2D(uCrust, p / 140.).a - .5) * .34 + (a.a - .5) * .07, lT = land(p, uRTable, rag), lH = land(p, uRHeron, rag), lR = land(p, uRRib, rag);
+    if (lT > 0.) { // the Table's: great plates that have tilted, with cracks you could lose a foot in
+      float in_ = smoothstep(0., .05, lT); vec4 g1 = textureGrad(uCrust, (p + (vec2(a.a, b.a) - .5) * 5. + (a.b - .5) * .35) / 128. + .37, px / 128., py / 128.); vec2 gs = textureGrad(uSlope, p / 128. + .37, px / 128., py / 128.).rg - .5; float ang = g1.g * 6.283, rid = g1.r;
+      float crack = smoothstep(.36, .42, rid) * in_, lipp = smoothstep(.10, .34, rid) * (1. - crack) * in_; vec2 tilt = vec2(cos(ang), sin(ang)) * .085;
+      wn = normalize(mix(wn, normalize(vec3(-tilt.x - sl.x * .35 + gs.x * 2.2 * lipp, 1., -tilt.y - sl.y * .35 + gs.y * 2.2 * lipp)), in_)); c *= mix(1., .90 + .20 * g1.g, in_); c = mix(c, vec3(.045, .036, .038) * (.7 + a.b), crack); sGlow = crack * .5;
+    }
+    if (lR > 0.) { // the Rib's: ploughed in rings, field against field, as wide as its blade
+      float in_ = smoothstep(0., .04, lR); vec2 e1 = p - uRRib.xy - vec2(18., -26.), e2 = p - uRRib.xy - vec2(-64., 58.); float f1 = textureGrad(uCrust, p / 210. + .13, px / 210., py / 210.).a, sel = step(.5, f1 + (length(e1) - length(e2)) * .0035); vec2 e = mix(e1, e2, sel); float r = length(e) + (a.a - .5) * .9 + (textureGrad(uCrust, p / 60., px / 60., py / 60.).a - .5) * 3.2, ph = r * 2.6, aa = 1. - smoothstep(.45, 1.6, fw * 2.6), s_ = sin(ph), co = cos(ph); vec2 rd = e / max(length(e), 1.);
+      wn = normalize(mix(wn, normalize(vec3(-rd.x * co * .62 * aa - sl.x * .45, 1., -rd.y * co * .62 * aa - sl.y * .45)), in_)); float tr = smoothstep(-.35, -.75, s_ + (a.b - .5) * .7) * aa; c = mix(c, c * mix(vec3(.86, .82, .80), vec3(.52, .47, .46), tr), in_);
+    }
+    if (lH > 0. && abs(vW.y) < .35 && cKind == 0) { // the Heron's: a skin of brine no deeper than a coin
+      float in_ = smoothstep(0., .03, lH), dry = max(smoothstep(.40, .52, a.r + (b.a - .5) * .5), smoothstep(.622, .634, b.a + (a.a - .5) * .35 + (a.b - .5) * .05)); float wet = in_ * (1. - dry) * (1. - smoothstep(.16, .20, abs(vW.y) + (a.a - .5) * .1)); vec3 vv = normalize(cameraPosition - vW); vec4 q = uMirrorM * vec4(vW.x + (a.a - .5) * .10, 0., vW.z + (b.a - .5) * .10, 1.);
+      vec3 refl = uMirrorOn > .5 ? pow(texture2D(uMirror, clamp(q.xy / q.w, .002, .998)).rgb, vec3(2.2)) : mix(vec3(.56, .515, .50), vec3(.27, .20, .205), uDusk) * (1. - uNight * .9); float fr = .34 + .66 * pow(1. - max(vv.y, 0.), 3.); fr = mix(fr, 1., uNight * .75); vec3 wtr = mix(c * uShade * .55, refl * .93, fr);
+      c = mix(c, wtr, wet); sGlow = max(sGlow, wet); wn = normalize(mix(wn, vec3(0., 1., 0.), wet));
+    }
     float ed = vEdge + (a.b - .5) * .30 + (a.a - .5) * .5;
     if (cKind == 1) { float bk = texture2D(uCrust, p / 7.).g; float r = max(smoothstep(.10, -.10, vEdge - .9 - bk * 2.6 - (a.a - .5) * 1.6 + a.r * .5), smoothstep(.22, .40, a.r) * near); c = mix(c, mix(uDeep, uRed, .30 + .70 * a.b) * (.80 + .3 * bk), r); sGlow = r * .16; wn = normalize(mix(wn, normalize(vec3(sl.x * -2.2, 1., sl.y * -2.2) + wn), r * .6)); }        // the bowl: red at the rim and in every crack
     else if (cKind == 3) { float r = max(smoothstep(cK * 1.5 + .10, cK * 1.5 - .06, ed), smoothstep(.55 - .4 * cK, .75 - .4 * cK, a.r) * near); c = mix(c, uRed, r); sGlow = r * .6; } // cut free: it bleeds from the edge and through the cracks
@@ -53,7 +70,7 @@ export function groundMaterial(name) {
   const m = new THREE.MeshLambertMaterial({ side: name === 'flesh' ? THREE.DoubleSide : THREE.FrontSide }), kind = { value: KIND[name] }, k = { value: 0 }; m.name = name; m.shadowSide = THREE.DoubleSide; m.userData.k = k; if (low) m.defines = { ...(m.defines || {}), SALT_LOW: 1 }; if (name === 'loose') { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; }
   m.onBeforeCompile = s => { s.uniforms.cKind = kind; s.uniforms.cK = k;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float edge; varying float vEdge; varying vec2 vUv; uniform float cK, uTime; uniform int cKind; uniform vec4 uWave;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; vUv = uv; if (uWave.w > 0.) { vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz; float wd = (distance(wp.xz, uWave.xy) - uWave.z) / 16.; transformed.y += uWave.w * exp(-wd * wd); } if (cKind == 3) transformed.y += (.03 + .09 * cK) * (sin(uTime * 61. + position.x * 1.7) + sin(uTime * 47. + position.z * 2.1)) * .5 + .03;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vEdge; varying vec2 vUv; uniform float cK; uniform int cKind;\nvoid main() {').replace('#include <normal_fragment_maps>', FC); };
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vEdge; varying vec2 vUv; uniform float cK, uMirrorOn; uniform int cKind; uniform sampler2D uMirror; uniform mat4 uMirrorM; uniform vec4 uRTable, uRHeron, uRRib;\nfloat land(vec2 p, vec4 r, float n) { vec2 d = (p - r.xy) / r.zw; return 1. - length(d) + n; }\nvoid main() {').replace('#include <normal_fragment_maps>', FC); };
   m.customProgramCacheKey = () => 'crust'; mats.add(m); return m;
 }
 export function setLow(v) { if (v === low) return; low = v; for (const m of mats) { m.defines ??= {}; if (v) m.defines.SALT_LOW = 1; else delete m.defines.SALT_LOW; m.needsUpdate = true; } }

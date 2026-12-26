@@ -12,4 +12,6 @@ export const ROUTES = {
   crown: [['at', -128, -230], ['raise', { at: 'crown', size: 5.4, rising: 1, t: 60, shot: 1 }]],
   tableview: [['at', -20, 150], ['raise', { at: 'table-view' }]], heronview: [['at', 100, 80], ['raise', { at: 'heron-view', t: 60 }]], ribview: [['at', 20, -100], ['raise', { at: 'rib-view' }]],
 };
+Object.assign(ROUTES, Object.fromEntries([['ribbon', -240, 120], ['blades', 240, -60], ['scarf', 100, -210], ['chair', -240, -110]].map(([k, x, z]) => [k, [['at', x, z], ['raise', { at: k, size: k === 'chair' ? 6 : 6.5, r: k === 'chair' ? 2.4 : 5, t: 40, shot: 1, done: `(G.game.stats.left || []).includes('${k}')` }], ['until', `(G.game.stats.left || []).includes('${k}')`, { t: 4 }]]])));
+ROUTES.rockstep = [['at', -190, 140], ['raise', { to: [-196, 190], y: 6, r: 9, t: 40, shot: 1 }], ['go', -208, 189, { r: 3.6, at: 9, t: 15 }], ['go', -212, 177, { r: 4.5, at: 11.8, t: 15 }]];   // the slow way up: one low pillar, then two steps of rock
 ROUTES.risetest = [['at', 40, 60], ['raise', 60, 40, 5.4, { to: [90, 40], y: 999, rising: 1, t: 9 }]];

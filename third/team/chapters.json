@@ -16,6 +16,11 @@
    "from": 39,
    "title": "First light",
    "text": "In fourteen minutes the plain, the line, the rising ground and the sister all exist. The team freezes numbers first, films everything from the game camera, and catches its own mistakes."
+  },
+  {
+   "from": 76,
+   "title": "A place can be spent",
+   "text": "Moss finds that a struggling player can ruin the ground around a fire for good. Knox and Juno repair the sister together. The last scene plays through for the first time, then breaks twice."
   }
  ],
  "audits": [
@@ -60,6 +65,13 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "Fallen giants become white hills, and the night comes with one star before the others"
+  },
+  {
+   "when": "00:20",
+   "who": "Juno",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "48 of 48 checks re-run by the Leader. You can stand on a giant's back while it walks"
   }
  ],
  "gallery": [
@@ -102,6 +114,18 @@
   {
    "img": "Vera-last-light.png",
    "text": "The last light"
+  },
+  {
+   "img": "Vera-lands-low.png",
+   "text": "Three countries, so you know where you are by looking down"
+  },
+  {
+   "img": "Juno-ride.png",
+   "text": "Riding the Heron over its own mirror"
+  },
+  {
+   "img": "Pip-last.png",
+   "text": "The last scene"
   }
  ],
  "people": {

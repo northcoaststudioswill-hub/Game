@@ -42,6 +42,6 @@ export function createGame(G) {
       if (game.state === 'dead' && (game._respawn -= dt) <= 0) { G.player.teleport(cp.pos, cp.yaw); G.player.revive(); G.cam?.snap?.(); game.setState('playing'); G.events.emit('player:respawn', {}); }
     },
   };
-  for (const e of ['fire', 'walker:down']) G.events.on(e, () => game.saveRun());
+  for (const e of ['fire', 'walker:down', 'left']) G.events.on(e, () => game.saveRun());
   return game;
 }

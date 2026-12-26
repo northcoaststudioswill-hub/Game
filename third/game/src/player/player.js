@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TUNE as T, METRICS } from './metrics.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), DOWN = V(0, -1, 0), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), lerp = (a, b, t) => a + (b - a) * t;
 export default function create(G) {
-  const wish = V(), n = V(), ro = V(), a1 = V(), contacts = [], mv = V(); let mag = 0, diff = 0, coyote = 0, mover = null, landT = 0, strokeT = 0, side = 1, touchT = 0, cine = false, riseV = 0, liftV = 0, offY = 0, airV = 0, scrapeT = 0, revT = 0, climb = 0, gripT = 0, gripS = null, stuckT = 0, climbT = 0;
+  const wish = V(), n = V(), ro = V(), a1 = V(), contacts = [], mv = V(); let mag = 0, diff = 0, coyote = 0, mover = null, landT = 0, strokeT = 0, side = 1, touchT = 0, cine = false, riseV = 0, liftV = 0, offY = 0, airV = 0, scrapeT = 0, revT = 0, climb = 0, gripT = 0, gripS = null, stuckT = 0, climbT = 0, pend = 0, restT = 0;
   const P = {
     pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, speed: 0, lean: 0, turn: 0, grounded: false, groundNormal: V(0, 1, 0), onProp: false, state: 'idle', prevState: 'idle', lastState: 'skate', stateTime: 0, coat: 4, maxCoat: 4, invulnerable: false, visualOffset: 0, metrics: METRICS, tune: T, wish, brake: 0, slope: 0, rising: 0,
     get moving() { return mag; },
@@ -46,6 +46,8 @@ export default function create(G) {
   }
   function touchdown(y0) {
     const f = floor(Math.max(y0, P.pos.y) + T.step + .1); if (P.pos.y > f.y + .02) return false; const down = -P.vel.y; if (P.vel.y > 0 && P.pos.y > f.y - .4 && !(liftV > 0)) return false; P.pos.y = f.y; P.grounded = true; mover = f.prop?.mover || null; P.onProp = !!f.prop; if (f.prop) n.copy(f.prop.normal); else G.ground.normal(P.pos.x, P.pos.z, n); P.groundNormal.copy(n);
+    // on a back that moves her speed counts from that back; without the stick she catches herself
+    if (mover) { G.physics.pointVelocity(mover, P.pos, mv); P.vel.sub(mv); if (!mag) { P.vel.x *= .4; P.vel.z *= .4; } }
     // turn the fall into speed along the slope
     const vn = P.vel.dot(n); if (vn < 0) P.vel.addScaledVector(n, -vn); const flat = n.y > .97, hard = down > 22 && flat; P.slopeV = P.vel.y; P.vel.y = 0; if (hard) { P.vel.x *= .55; P.vel.z *= .55; landT = .3; set('land'); G.cam?.shake?.(clamp(down / 60, .2, .5), .3); } else { landT = 0; set(hs() > 1 ? (flat ? 'skate' : 'slide') : 'idle'); } if (down > 3) G.events.emit('player:land', { speed: down, pos: P.pos.clone(), prop: P.onProp, slope: 1 - n.y }); return true;
   }
@@ -55,7 +57,9 @@ export default function create(G) {
     if (!G.game.level) return; P.stateTime += dt; touchT -= dt; P.invulnerable = touchT > 0; scrapeT -= dt; P.wallT = (P.wallT || 0) - dt; revT -= dt; if (P.state === 'still' || cine) { P.speed = hs(); return; } const I = G.input; stick(); const v0 = hs(), y0 = P.yaw;
     if (P.state === 'hurt' && P.stateTime > .55) set(P.grounded ? 'skate' : 'fall'); if (P.state === 'land' && P.stateTime > .3) set('skate'); if (P.grounded) coyote = T.coyote; else coyote -= dt;
     liftV = P.grounded && !P.onProp ? G.ground.rise(P.pos.x, P.pos.z) : 0; P.rising = liftV; if (liftV > 0) riseV = Math.max(liftV, riseV * .97); else riseV *= Math.exp(-7 * dt);
-    if (playing() && P.state !== 'hurt' && I.jump.buffer > 0 && (P.grounded || coyote > 0)) { I.jump.buffer = 0; P.vel.y = T.jumpV + Math.max(0, Math.min(6, P.slopeV || 0)) + riseV * T.jumpRise; if (mover) { G.physics.pointVelocity(mover, P.pos, mv); P.vel.x += mv.x; P.vel.z += mv.z; } const boost = riseV; riseV = 0; leave(); coyote = 0; airV = hs(); set('jump'); G.events.emit('player:jump', { pos: P.pos.clone(), boost }); }
+    // pressed while the ground still shoots up faster than she can leap: she crouches, keeps the press and goes with the best of it
+    if (I.jump.buffer > 0 && liftV > 17) { pend = .6; I.jump.buffer = 0; } else if (pend > 0) pend -= dt; const held = pend > 0 && P.grounded && liftV <= 17;
+    if (playing() && P.state !== 'hurt' && (I.jump.buffer > 0 || held) && (P.grounded || coyote > 0)) { I.jump.buffer = 0; pend = 0; liftV = 0; P.vel.y = T.jumpV + Math.max(0, Math.min(6, P.slopeV || 0)) + riseV * T.jumpRise; if (mover) { G.physics.pointVelocity(mover, P.pos, mv); P.vel.x += mv.x; P.vel.z += mv.z; } const boost = riseV; riseV = 0; leave(); coyote = 0; airV = hs(); set('jump'); G.events.emit('player:jump', { pos: P.pos.clone(), boost }); }
     // wedged between a pillar and a wall: a second of trying, and she climbs out with hands and heel
     if (playing() && mag && hs() < .9 && P.grounded && P.state !== 'hurt') { if ((stuckT += dt) > 1) { climbT = 4; stuckT = 0; P.vel.y = 7; leave(); set('jump'); G.events.emit('player:climb', { pos: P.pos.clone(), hard: true }); } } else stuckT = Math.max(0, stuckT - dt * 2); if (climbT > 0) { climbT -= dt; if (!P.grounded && P.wallT > 0) P.vel.y = Math.max(P.vel.y, 5.5); if (P.grounded && hs() > 3) climbT = 0; }
     if (P.grounded) skate(dt); else air(dt); edge(dt); P.speed = hs(); if (P.pos.y < -60) { P.teleport(G.game.checkpoint.pos, G.game.checkpoint.yaw); }
@@ -77,7 +81,7 @@ export default function create(G) {
       if (backward) { sp = Math.max(0, sp - T.brake * dt); if (sp < 3.2) turnTo(P.yaw + diff); }
       else if (mag) { L = clamp(ad / 1.72, 0, 1) * mag; const rate = Math.min(T.turnLow, L * T.lateral / Math.max(sp, 1)); turnTo(P.yaw + clamp(diff, -rate * dt, rate * dt)); if (ad < rate * dt * 1.5) L = 0; }
       if (mag && G.ground.shapes.length) { const q = G.ground.shapes[G.ground.shapes.length - 1]; if (q.kind === 'loose' && sp > 9 && G.ground.inside(q.poly, P.pos.x, P.pos.z)) sp = Math.max(9, sp - 16 * dt); }   // loose salt is heavy going
-      const used = Math.min(1, Math.abs(P.turn) * sp / T.lateral), eq = T.cruise + T.carve * sm(used / .55) - T.overlean * sm((used - .74) / .26), slopeA = -22 * (N.x * P.facing.x + N.z * P.facing.z) * -1; if (!backward) { if (mag) { if (sp < eq) sp = Math.min(eq, sp + T.push * (1 - .55 * sp / T.carve / 3) * mag * dt); else sp -= Math.min(sp - eq, ((sp - eq) * T.drag * (N.y < .96 ? .25 : 1) + .4) * dt); } else sp = Math.max(0, sp - (T.glide + sp * .06) * (sp < 2 ? 5 : 1) * dt); }
+      const used = Math.min(1, Math.abs(P.turn) * sp / T.lateral), eq = T.cruise + T.carve * sm(used / .55) - T.overlean * sm((used - .74) / .26), slopeA = -22 * (N.x * P.facing.x + N.z * P.facing.z) * -1; if (!backward) { if (mag) { if (sp < eq) sp = Math.min(eq, sp + T.push * (1 - .55 * sp / T.carve / 3) * mag * dt); else sp -= Math.min(sp - eq, ((sp - eq) * T.drag * (N.y < .96 ? .25 : 1) + .4) * dt); } else { restT += dt; sp = Math.max(0, sp - (T.glide + sp * .06 + (G.line.hold ? 3 : 1.6 * clamp((restT - 1) / 1.5, 0, 1)) * (N.y > .97 ? 1 : 0)) * (sp < 2 ? 5 : 1) * dt); } if (mag) restT = 0; }
       sp = clamp(sp + slopeA * dt * (sp < 6 && mag && slopeA < 0 ? .35 : 1), 0, T.maxSpeed); if (sp < 3.2 && mag && !backward) sp = Math.max(sp, 3.2 * mag);   // she can always walk out of anything
       const va = sp > .5 && hs() > 1.5 ? Math.atan2(P.vel.x, P.vel.z) : P.yaw, s = va + wrap(P.yaw - va) * Math.min(1, dt * 16); P.vel.x = Math.sin(s) * sp; P.vel.z = Math.cos(s) * sp;
       strokeT -= dt * clamp(sp / 9, .55, 1.4); if (strokeT <= 0 && mag && !backward && sp > 1) { strokeT = .52; side = used > .4 ? -Math.sign(P.turn) : -side; G.events.emit('player:push', { side, pos: P.pos.clone(), speed: sp, carve: used }); }

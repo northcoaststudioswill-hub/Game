@@ -57,20 +57,23 @@ export default function (G, { x = 0, z = 0, yaw = 0, name = 'table' } = {}) {
     },
     pose() {
       const Y = top + hgt.x; pos.y = Y; e.set(pitch.x, W.yaw, roll.x, 'YXZ'); q.setFromEuler(e); fwd.set(0, 0, 1).applyQuaternion(q); left.set(1, 0, 0).applyQuaternion(q); upv.set(0, 1, 0).applyQuaternion(q); core.position.copy(pos); core.quaternion.copy(q); S.set('slab', pos, tmp.copy(pos).sub(upv), fwd);
+      const root = V(0, 0, 25).applyQuaternion(q).add(pos), fx = Math.sin(W.yaw), fz = Math.cos(W.yaw), drop = clamp(Y - gy(root.x + fx * 26, root.z + fz * 26) - .1, 0, 14), run = Math.sqrt(SIZE.neck ** 2 - drop ** 2);
+      neck.position.copy(root); neck.rotation.set(Math.atan2(drop, run), W.yaw, 0, 'YXZ'); W.movers[1].enabled = kneeling > .97; strip.visible = W.state === 'kneel' && kneeling > .6; if (strip.visible) seamMat.color.setRGB(.8 + .25 * Math.sin(time * 5), .06, .03);
+      for (let i = 0; i < 10; i++) { const t = i / 9; W.seam[i].set(Math.sin((1 - t) * 9) * .9, .1, lerp(24, -4.5, t)).applyQuaternion(q).add(pos); }
+    },
+    frame() { const Y = pos.y;
       for (const f of feet) { const [hx, hz] = HIP[f.i], h = V(hx, -DROP, hz).applyQuaternion(q).add(pos), an = f.pos.clone(); an.y += 2; const pole = V(hx > 0 ? 1 : -1, .25, hz > 0 ? .55 : -.55).applyQuaternion(q), k = knee(V(), h, an, L1, L2, pole); S.set('t' + f.i, h, k, fwd); S.set('s' + f.i, k, an, fwd); const t = f.planted ? 0 : Math.sin(f.t * Math.PI * 2) * .35; tmp.set(Math.sin(W.yaw) * t, -1, Math.cos(W.yaw) * t).normalize(); S.set('f' + f.i, an, tmp2.copy(an).add(tmp), fwd); }
       // neck: standing it hangs and searches; kneeling it is laid down as a road
       const kn = ease(clamp(kneeling * 1.15)), root = V(0, 0, 25).applyQuaternion(q).add(pos), fx = Math.sin(W.yaw), fz = Math.cos(W.yaw), drop = clamp(Y - gy(root.x + fx * 26, root.z + fz * 26) - .1, 0, 14), run = Math.sqrt(SIZE.neck ** 2 - drop ** 2); neckP[0].copy(root); let ax = 0, ay = 0, sw = 0; const nl = SIZE.neck / NS;
       for (let i = 1; i <= NS; i++) { const a = .15 + i * .2 + Math.sin(time * .5 - i * .5) * .07 + pitch.x, s = Math.sin(time * .33 - i * .35) * .12 * i * .5; ax += Math.cos(a) * nl; ay -= Math.sin(a) * nl; sw += s * nl * .5; const k = i / NS; neckP[i].set(root.x + fx * ax + fz * sw, root.y + ay, root.z + fz * ax - fx * sw).lerp(tmp.set(root.x + fx * run * k, root.y - drop * k, root.z + fz * run * k), kn); }
       for (let i = 0; i < NS; i++) { tmp.subVectors(neckP[i + 1], neckP[i]).normalize(); tmp2.crossVectors(tmp, UP).normalize().cross(tmp); S.set('n' + i, neckP[i], neckP[i + 1], tmp2); }
-      neck.position.copy(root); neck.rotation.set(Math.atan2(drop, run), W.yaw, 0, 'YXZ'); W.movers[1].enabled = kneeling > .97; strip.visible = W.state === 'kneel' && kneeling > .6; if (strip.visible) seamMat.color.setRGB(.8 + .25 * Math.sin(time * 5), .06, .03);
-      for (let i = 0; i < 10; i++) { const t = i / 9; W.seam[i].set(Math.sin((1 - t) * 9) * .9, .1, lerp(24, -4.5, t)).applyQuaternion(q).add(pos); }
     },
     // a loop closed round foot i and the ground is gone from under it
     sink(i, depth = 5) { const f = feet[i]; if (!f) return; if (!f.planted) { f.planted = true; f.lift = 0; f.t = 1; f.pos.y = gy(f.pos.x, f.pos.z); } if (!f.sunk) f.depth0 = f.pos.y; f.sunk = 1; f.depth = depth; if (W.state === 'walk' || W.state === 'stumble') { W.state = 'stumble'; stumbleT = 2.4; const [hx, hz] = HIP[i]; pitch.v += Math.sign(hz) * .16; roll.v -= Math.sign(hx) * .2; hgt.v -= 5; G.events.emit('walker:stumble', { name, foot: i, pos: f.pos.clone() }); } },
     unsink(i) { const f = feet[i]; if (f) f.sunk = 0; }, sunk() { return feet.filter(f => f.sunk).length; },
     kneel() { if (W.state === 'down' || W.state === 'kneel') return; for (const f of feet) if (!f.planted) { f.planted = true; f.lift = 0; f.t = 1; } W.state = 'kneel'; G.events.emit('walker:kneel', { name, pos: pos.clone() }); }, rise() { if (W.state === 'kneel') W.state = 'rising'; },
-    lie(now) { W.state = 'down'; kneeling = 1; if (now) { lying = 1; hgt.x = SIZE.lie; hgt.v = 0; pitch.x = roll.x = 0; top = gy(pos.x, pos.z); for (const f of feet) place(f.i, f.pos); W.kneelT = 1; W.pose(); } },
+    lie(now) { W.state = 'down'; kneeling = 1; if (now) { lying = 1; hgt.x = SIZE.lie; hgt.v = 0; pitch.x = roll.x = 0; top = gy(pos.x, pos.z); for (const f of feet) place(f.i, f.pos); W.kneelT = 1; W.pose(); W.frame(); } },
     dispose() { S.mesh.skeleton.dispose(); strip.geometry.dispose(); seamMat.dispose(); },
   };
-  for (const f of feet) { place(f.i, f.pos); f.to.copy(f.pos); f.from.copy(f.pos); } top = feet.reduce((s, f) => s + f.pos.y / 4, 0); W.pose(); return W;
+  for (const f of feet) { place(f.i, f.pos); f.to.copy(f.pos); f.from.copy(f.pos); } top = feet.reduce((s, f) => s + f.pos.y / 4, 0); W.pose(); W.frame(); return W;
 }

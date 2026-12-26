@@ -1,0 +1,12 @@
+// The ending from the first screen: Enter on the title, the third walker falls, the ring, stand still, the hand, the night. Stops with an error when she never comes. node tools/ending-film.mjs [q] (Vera)
+import { openGame } from './lib.mjs';import { execSync } from 'child_process';
+const D='/home/user/Game/third/team/shots/';const q=process.argv[2]||'medium';const g=await openGame({q,params:'nofoes=1'});let i=0;const names=[];const s=async n=>{const f='Vera-en-'+String(i++).padStart(2,'0');names.push(f+'.png');await g.shot(f);console.log(f,n,JSON.stringify(await g.eval(()=>[G.game.state,G.hunter.scene?.step,+G.time.t.toFixed(0),Math.round(G.art.info.calls),+(G.art.U.uNight.value).toFixed(2)])))};
+await s('title');await g.page.keyboard.press('Enter');await g.run(2);await s('after Enter');
+await g.eval(()=>{window.P=G.player;window.H=G.hunter;window.LOG=[];G.events.on('last',e=>LOG.push(G.time.t.toFixed(0)+'s '+e.step));G.events.on('walker:down',e=>LOG.push(G.time.t.toFixed(0)+'s down '+e.name))});
+await g.eval(()=>{P.teleport(new G.THREE.Vector3(60,G.ground.height(60,-190)+.1,-190),2.4);G.cam.snap();for(const n of ['table','heron'])G.foes.walkers.find(w=>w.name===n).fell();const R=G.foes.walkers.find(w=>w.name==='rib');R.fell();G.game.stats.walkers=['table','heron'];G.game.down('rib');G.test.run(4,{world:{x:.2,z:.1}})});await s('last walker falls');
+await g.eval(()=>{G.test.run(16,{world:{x:.3,z:1}});});await s('she comes');
+await g.eval(()=>{G.test.run(12,{world:{x:.3,z:1}},60,()=>H.scene.step==='begin');const c={x:(P.pos.x+H.pos.x)/2,z:(P.pos.z+H.pos.z)/2},R=26;window.drive=()=>{const b=Math.atan2(P.pos.z-c.z,P.pos.x-c.x),d=Math.hypot(P.pos.x-c.x,P.pos.z-c.z),k=(d-R)*.15;return{world:{x:-Math.sin(b)-Math.cos(b)*k,z:Math.cos(b)-Math.sin(b)*k}}};G.test.run(7,drive)});await s('drawing the ring');
+await g.eval(()=>{G.test.run(40,drive,60,()=>!H.scene.ready)});await s('ring ready');
+await g.eval(()=>{G.test.run(60,{move:{x:0,y:0}},60,()=>H.scene.step!=='hand'&&!(H.scene.step==='still'&&H.away<7))});await s('still');
+await g.eval(()=>{G.test.run(40,{move:{x:0,y:0}},60,()=>H.scene.step!=='hand')});for(const [d,n] of [[2.2,'hand'],[4.2,'close, wave'],[2.6,'night begins'],[3.4,'turn'],[4,'walk'],[8,'walk on'],[11,'end']]){await g.run(d);await s(n)}
+console.log(await g.eval(()=>LOG.join('\n')+'\n'+G.errors.slice(0,3)));await g.close();execSync(`cd ${D} && montage ${names.join(' ')} -tile 4x -geometry 470x+4+4 /tmp/claude-0/s/813070407506/scratchpad/m.png`);

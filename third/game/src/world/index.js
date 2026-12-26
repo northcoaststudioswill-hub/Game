@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import plain, { base, EDGE } from './plain.js';
 import { registerDevices } from './devices.js';
 export default function create(G) {
-  registerDevices(G); let level = null, t = 0, here = null, still = 0, tick = 2; const CLIMB = new Set(['works', 'signal', 'trestle', 'bones', 'rock', 'towers', 'crown', 'table-view', 'heron-view', 'rib-view']), seen = new Set(); const out = new THREE.Vector3();
+  registerDevices(G); let level = null, t = 0, here = null, still = 0, tick = 2; const CLIMB = new Set(['works', 'signal', 'trestle', 'bones', 'rock', 'towers', 'crown', 'table-view', 'heron-view', 'rib-view', 'glove', 'ribbon', 'blades', 'scarf', 'chair']), seen = new Set(); const out = new THREE.Vector3();
   return {
     base, get time() { return t; },
     async build(id) {
