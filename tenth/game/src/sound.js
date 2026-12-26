@@ -52,7 +52,7 @@ export default function create(G) {
   const wake = () => { if (quiet) return; if (!ctx) build(); if (ctx && ctx.state !== 'running') ctx.resume(); }; for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wake, { capture: true, passive: true });
   document.addEventListener?.('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   return {
-    log, wake, get ctx() { return ctx; }, get ready() { return made; }, tap(n) { N?.out.connect(n); }, volume(v) { if (N) N.out.gain.setTargetAtTime(v, ctx.currentTime, .05); },
+    log, wake, get ctx() { return ctx; }, get ready() { return made; }, tap(n) { N?.out.connect(n); }, still(on) { if (N) N.all.gain.setTargetAtTime(on ? .0 : 1, ctx.currentTime, .08); }, volume(v) { if (N) N.out.gain.setTargetAtTime(v, ctx.currentTime, .05); },
     frame(dt, real = dt) {
       if (G.hands?.pressed || G.input?.pressed) wake(); if (!live()) return; const r = G.run; if (!r) return; const t = ctx.currentTime, sp = clamp(Math.hypot(r.vx || 0, r.vy || 0, r.vz || 0) / 26), f = clamp(r.fire ?? 0), up = (r.air || 0) > .05; coal = Math.max(0, coal - real);
       wind.f.frequency.setTargetAtTime(190 + sp * 620, t, .12); wind.g.gain.setTargetAtTime(.006 + .55 * sp ** 1.7 * (up ? 1.15 : 1), t, .1); hiss.g.gain.setTargetAtTime(.10 * sp ** 2.6, t, .1); const b = coal > 0 ? .12 : 1; fire.g.gain.setTargetAtTime((.035 + .30 * f) * b, t, coal > 0 ? .03 : .25); fire.f.frequency.setTargetAtTime(260 + 500 * f + sp * 300, t, .15); fire.c.gain.setTargetAtTime((.03 + .16 * f) * (coal > 0 ? .5 : 1), t, .2);

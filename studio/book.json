@@ -25,8 +25,8 @@
     "Esme",
     "Finn"
    ],
-   "state": "First rough version with the client since 06:41, twenty-two minutes after the six split off. Nobody here has called it good or bad.",
-   "wish": "Their own law: she never gives energy. Every metre of height was run by the player."
+   "state": "Played by the client at 06:44: 'cool, I'd have to see it more worked on to decide.' In work on a second, whole version, about 07:45.",
+   "wish": "First the button: whoever never presses it may not be as fast as somebody who does. Then from a tech demo to a game."
   },
   {
    "name": "Poke the Bear",
@@ -665,6 +665,11 @@
    "t": "06:41",
    "k": "shipped",
    "x": "The Long Line, first rough version, goes to the client before anybody in this house has judged it. Esme's bet is in it: in the first hollow the hand closes by itself for half a second and lets go at the right moment, and from then on it is yours. Whether a person understands that, no program of ours can say."
+  },
+  {
+   "t": "06:44",
+   "k": "order",
+   "x": "From the client, after playing The Long Line: 'The new tech demo is cool I'd have to see it more worked on to decide.' The first new game tonight that the client played before any of us had praised it, and the first one that was not turned down. So it goes on, with time, and stays undecided until it is a game and not a demo."
   }
  ],
  "vote": {

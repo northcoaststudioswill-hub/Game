@@ -9,4 +9,6 @@ const up = 135, down = 62, knoll = (x, z) => { let k = 0; for (const s of SUMMIT
 export const height = (x, z) => { const d = x - valley(z), a = Math.abs(d), bank = a < 26 ? 0 : a < 90 ? (a - 26) ** 2 * .0042 : 17.2 + (a - 90) * (.42 + noise(x / 120, z / 160) * .3), k = knoll(x, z), calm = 1 - Math.min(1, k / 26) * .72; return 400 + fall(z) + bank + k + ((noise(x / 95 + 2, z / 37) - .5) * 12 + (noise(x / 44 + 9, z / 19 + 4) - .5) * 4.4) * calm + (noise(x / 13, z / 9 + 5) - .5) * .9; };
 for (const s of SUMMITS) s.y = height(s.x, s.z);
 // what lies under the foot: snow on top, scree where it is steep, stone on the ribs, heather below
-export function what(x, z, steep = 0, y = height(x, z)) { const w = noise(x / 23 + 40, z / 23); if (steep > .62) return 'scree'; const s = y - 400 - fall(z); if (s > 13 + w * 8) return 'snow'; if (w > .66) return 'stone'; return 'heather'; }
+// where the snow begins, in metres over the valley's own fall. It comes down over the way now and then, for a hundred metres or two: there his light flies (Gil)
+export const snowline = (x, z, w = noise(x / 23 + 40, z / 23)) => { const c = Math.min(1, Math.max(0, (noise(z / 170 + 9.3, 31.7) - .54) / .16)); return 13 + w * 8 - 27 * c * c * (3 - 2 * c); };
+export function what(x, z, steep = 0, y = height(x, z)) { const w = noise(x / 23 + 40, z / 23); if (steep > .62) return 'scree'; const s = y - 400 - fall(z); if (s > snowline(x, z, w)) return 'snow'; if (w > .66) return 'stone'; return 'heather'; }

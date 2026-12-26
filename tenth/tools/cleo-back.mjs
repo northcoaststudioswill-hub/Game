@@ -1,0 +1,10 @@
+// The fall, and the look back when a beacon catches (Cleo). node tools/cleo-back.mjs <out>
+import { openGame } from './lib.mjs'; import fs from 'fs'; const g = await openGame({ q: process.env.Q || 'medium', w: 480, h: 270 });
+const r = await g.eval(() => { const W = 480, H = 270, C = 4, cv = document.createElement('canvas'); cv.width = W * C; cv.height = H * 3; const c = cv.getContext('2d'), F = G.run, log = {}, V = G.THREE.Vector3; for (const k of ['push', 'miss', 'fall', 'beacon']) G.events.on(k, () => log[k] = (log[k] || 0) + 1);
+  let down = false; const hand = () => { const L = F.look(), b = G.beacon?.next; let x = 0; if (b) { let d = Math.atan2(b.x - F.x, -(b.z - F.z)) - (G.lensDir ?? F.dir); d -= 6.2832 * Math.round(d / 6.2832); x = Math.max(-1, Math.min(1, d * 1.5)); } const now = F.air > .1 && L.t < .03; return { x, y: 1, a: now || (F.push > 0 && F.vy > 0 && F.air < .3 && L.t > .3) }; };
+  const row = (j, st, f) => { for (let i = 0; i < C; i++) { f?.(i); G.test.draw(); c.drawImage(G.canvas, 0, 0, W, H, i * W, j * H, W, H); G.test.run(st, hand, 120); } };
+  G.test.run(4, hand, 120); F.down = .75; F.vx *= .2; F.vz *= .2; G.events.emit('fall', { n: 'fall', into: 20, slope: 0 }); row(0, .22);
+  G.back0 = { x: F.x, y: F.y, z: F.z }; G.test.run(45, hand, 120, () => { if (Math.hypot(F.x - G.beacon.next.x, F.z - G.beacon.next.z) > 170) G.back0 = { x: F.x, y: F.y, z: F.z }; return !log.beacon; }); row(1, .2); const b = G.beacon?.list?.[0] || F;
+  const look = () => { const cam = G.camera; const e = G.back0; const dx = b.x - e.x, dz = b.z - e.z, l = Math.hypot(dx, dz); cam.position.set(b.x + dx / l * 16, b.y + 15, b.z + dz / l * 16); cam.lookAt(e.x, e.y + 8, e.z); cam.updateMatrixWorld(); }; row(2, .9, look);
+  return { img: cv.toDataURL('image/jpeg', .88), log, sp: F.speed, t: G.time.t, calls: G.renderer.info.render.calls, err: G.errors.slice(0, 3) }; });
+fs.writeFileSync(`team/shots/${process.argv[2] || 'Cleo-back'}.jpg`, Buffer.from(r.img.split(',')[1], 'base64')); console.log(JSON.stringify({ ...r, img: 0 })); await g.close();
