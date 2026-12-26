@@ -30,18 +30,18 @@ export default function createSea(G) {
   const NA = low ? 88 : 120, NR = low ? 92 : 116, P = new Float32Array((NR + 1) * NA * 3), I = []; let r0 = 0; for (let i = 0; i <= NR; i++) { for (let j = 0; j < NA; j++) { const a = j / NA * Math.PI * 2, o = (i * NA + j) * 3; P[o] = Math.cos(a) * r0; P[o + 1] = 0; P[o + 2] = Math.sin(a) * r0; if (i < NR) { const n = (j + 1) % NA, k = i * NA; I.push(k + j, k + n, k + NA + n, k + j, k + NA + n, k + NA + j); } } r0 += Math.max(.5, Math.min(60, .42 + (r0 / (low ? 22 : 26)) ** 1.6 * .55)); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setIndex(I);
   const un = { ...U, uTime: { value: 0 }, uLevel: { value: 0 }, uRing: { value: Array.from({ length: RINGS }, () => new THREE.Vector4()) }, uBoat: { value: new THREE.Vector4() }, uMap: { value: map.texture }, uMapC: { value: mapAt }, uSea: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() }, uBright: { value: new THREE.Color() } };
-  const mat = new THREE.ShaderMaterial({ uniforms: un, side: THREE.DoubleSide, transparent: true, depthWrite: true, fog: false, defines: low ? { SK_LOW: 1 } : {},
+  const mat = new THREE.ShaderMaterial({ uniforms: un, side: THREE.DoubleSide, transparent: true, depthWrite: true, fog: false, defines: { ...(low ? { SK_LOW: 1 } : {}), ...(G.quality === 'high' ? {} : { SK_VTX: 1 }) },   // waves per point only on high
     vertexShader: `varying vec3 vW;
-#ifdef SK_LOW
+#ifdef SK_VTX
 varying vec4 vS;
 #endif
 ${GLSL} ${SLOPE} void main() { vec4 w = modelMatrix * vec4(position, 1.); float k; w.y = mix(seaHeight(w.xz, k), uLevel, smoothstep(120., 300., length(position.xz)));
-#ifdef SK_LOW
+#ifdef SK_VTX
 vS = vec4(w.y - uLevel, seaSlope(w.xz), k);
 #endif
 vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `varying vec3 vW;
-#ifdef SK_LOW
+#ifdef SK_VTX
 varying vec4 vS;
 #endif
  uniform sampler2D uMap, skSlope; uniform vec4 skTide; uniform vec3 uMapC, uSea, uDeep, uBright; uniform vec4 uBoat; ${COMMON} ${GLSL} ${SLOPE}
@@ -73,8 +73,8 @@ varying vec4 vS;
 void main() {
   vec2 p = vW.xz; vec3 to = cameraPosition - vW, v = normalize(to); float dist = length(to), near = 1. - smoothstep(25., 110., dist);
   float cr;
-#ifdef SK_LOW
-  vec3 w = vS.xyz; cr = vS.w;   // a phone works the waves out per vertex
+#ifdef SK_VTX
+  vec3 w = vS.xyz; cr = vS.w;   // worked out per vertex, a phone and a laptop have better things to do
 #else
   vec3 w = vec3(seaHeight(p, cr) - uLevel, seaSlope(p) * (1. - smoothstep(90., 260., dist)));
 #endif
@@ -114,6 +114,8 @@ void main() {
 #include <colorspace_fragment>
 }` });
   const sheet = new THREE.Mesh(geo, mat); sheet.frustumCulled = false; sheet.renderOrder = 4; group.add(sheet);
+  // below 12 m nothing can be seen through the water, so nothing down there is painted: a dark floor, drawn before everything else, keeps the seabed from being worked out for nothing
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(700, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false })); floor.name = 'tidefloor'; floor.frustumCulled = false; floor.renderOrder = -20; group.add(floor);
   let drop = null, wet = -999, open = 0, top0 = U.skCauP.value.w, day = 0; const keep = ['skHor', 'skHorSun', 'skUp', 'skDown'].map(k => [k, U[k].value.clone()]), DAY = ['#ffd8c4', '#ffe0a8', '#6fa8f0', '#2f7fb0'].map(c => new THREE.Color(c)), sl = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const dark0 = U.skDark.value, lit = [G.art.sun.intensity, G.art.sun.color.clone(), G.art.hemi.intensity, G.art.hemi.color.clone(), G.art.hemi.groundColor.clone()], DAYSUN = new THREE.Color('#ffeccb');
   // THE TWO SEAS MEET: the last water overhead sinks to meet ours, and where they touch it tears open from the great bell to the horizon. e = seconds since the top was reached, null before
@@ -123,16 +125,16 @@ void main() {
     object: group, un, map, photos: 0, set wet(v) { wet = v; }, get wet() { return wet; }, set open(v) { open = v; },
     // st = { level, t, boat: {x, y, z, vx, vz}, rings: [{x, z, r, a}] }
     frame(dt, real, st) {
-      const b = st.boat, S = G.art.skyU; un.uTime.value = st.t ?? un.uTime.value + dt; un.uLevel.value = st.level; un.uBoat.value.set(b.x, b.z, b.vx || 0, b.vz || 0); sheet.position.set(b.x, 0, b.z);
+      const b = st.boat, S = G.art.skyU; un.uTime.value = st.t ?? un.uTime.value + dt; un.uLevel.value = st.level; un.uBoat.value.set(b.x, b.z, b.vx || 0, b.vz || 0); sheet.position.set(b.x, 0, b.z); floor.position.set(b.x, st.level - 12, b.z);
       const n = Math.min(RINGS, st.rings?.length || 0); for (let i = 0; i < RINGS; i++) { const r = i < n && st.rings[i]; if (r) un.uRing.value[i].set(r.x, r.z, r.r, r.a); else un.uRing.value[i].w = 0; }
-      const I = INK[G.game.levelId]; if (I) { un.uSea.value.copy(I[0]); un.uDeep.value.copy(I[1]); un.uBright.value.copy(I[2]); } else { un.uSea.value.copy(S.uSea.value); un.uDeep.value.copy(S.uDeep.value).lerp(S.uSea.value, .10); un.uBright.value.copy(S.uBright.value); }
+      const I = INK[G.game.levelId]; if (I) { un.uSea.value.copy(I[0]); un.uDeep.value.copy(I[1]); un.uBright.value.copy(I[2]); } else { un.uSea.value.copy(S.uSea.value); un.uDeep.value.copy(S.uDeep.value).lerp(S.uSea.value, .10); un.uBright.value.copy(S.uBright.value); } floor.material.color.copy(un.uDeep.value).lerp(un.uSea.value, .25).multiplyScalar(1 - .7 * U.skDark.value);
       wet = Math.max(st.level + .25, wet - dt * .22 - Math.max(0, wet - st.level - 3) * dt * .5); const T = TIDE[G.game.levelId], goal = st.open ?? (T ? Math.min(1, Math.max(0, ((st.level - T.low) / (T.top - T.low) - .28) * .78)) : 0); const fk = st.over == null && !day ? 0 : finale(st.over); const want = goal * (1 - .8 * (st.pull || 0)); open += (want - open) * Math.min(1, real * (st.pull > .3 ? 1.6 : .8)); open = Math.max(open, fk);
       if (fk > .25) { // gongs that hung from the sea overhead fall with their chains; what floated above it is gone with it
         drop ??= [...G.entities].filter(e => e.object?.position.y > st.level + 2.5 && (e.target?.kind === 'gong' || e.object.position.y > top0 - 2)).map((e, i) => ({ o: e.object, v: 0, wait: (i % 5) * .13, up: e.object.position.y > top0 - 2 }));
         for (const d of drop) if (d.up) d.o.visible = false; else if ((d.wait -= dt) < 0 && d.o.position.y > st.level - 6) { const y = d.o.position.y; d.v += (y > st.level ? 20 : -d.v * 4) * dt; d.o.position.y -= Math.max(1, d.v) * dt; if (y > st.level && d.o.position.y <= st.level) G.fx?.burst?.('splash', new THREE.Vector3(d.o.position.x, st.level, d.o.position.z), { scale: 1.4 }); } } U.skTide?.value.set(st.level, wet, open, 0);   // rock dries from the top down
       if (Math.abs(st.level - mapAt.y) > .45 || Math.abs(b.x - mapAt.x) > 20 || Math.abs(b.z - mapAt.z) > 20) photograph(b.x, st.level, b.z);
     },
-    stop() { finale(null); U.skTide?.value.set(-999, -999, 0, 0); map.dispose(); geo.dispose(); mat.dispose(); mm.dispose(); group.removeFromParent(); },
+    stop() { finale(null); U.skTide?.value.set(-999, -999, 0, 0); map.dispose(); geo.dispose(); mat.dispose(); floor.geometry.dispose(); floor.material.dispose(); mm.dispose(); group.removeFromParent(); },
   };
   return api;
 }

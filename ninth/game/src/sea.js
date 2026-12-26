@@ -1,0 +1,11 @@
+// THE SEA (Esme). The mountain is at its end, he lies in the water like a cork (MOSS), and whom he has woken flies home into the sun. The lens goes down to the water behind his head and looks after them.
+// Nobody is counted: one wing before the sun, or nine. She herself stays with him. Seven seconds, then the light (play.js), then the top of the hill again. Emits 'sea' {n} once.
+import * as THREE from 'three';
+export default G => {
+  const P = new THREE.Vector3(), L = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), U = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), F = new THREE.Euler(), e = k => k * k * (3 - 2 * k); let k = 0, said = false, near = null; G.events.on('again', () => { k = 0; said = false; });
+  /* the sea is one sheet of nine kilometres and too coarse close by: his shoes shone through. A small sheet of the same water lies round him */
+  const sheet = S => { if (!near && G.ground?.water) { near = new THREE.Mesh(new THREE.PlaneGeometry(48, 48, 12, 12).rotateX(-Math.PI / 2), G.ground.water.material); near.frustumCulled = false; G.scene.add(near); } if (!near) return; near.visible = !!(S?.sea > 0 && S.body.p.y < .5); if (near.visible) { near.material = G.ground.water.material; near.position.set(S.body.p.x, .03, S.body.p.z); } };
+  return { get k() { return k; }, step() { const S = G.S; if (!S?.end || !(S.sea > 0) || said) return; said = true; const s = G.look?.sun; S.homeward = s?.isVector3 ? Math.atan2(s.x, s.z) : Math.PI; G.events.emit('sea', { n: G.kin?.rule?.awake || 0 }); },
+    frame(dt, real) { const S = G.S; sheet(S); if (!S?.end || !(S.sea > 0) || S.homeward === undefined) return; k = Math.min(1, k + real / 1.8); const w = e(k), C = G.camera, b = S.body.p, x = Math.sin(S.homeward), z = Math.cos(S.homeward), up = C.aspect < 1 ? 4 : 2.6;
+      P.set(b.x - x * 6.5 + z * 1.6, 1.7, b.z - z * 6.5 - x * 1.6); L.set(b.x + x * 30, 1.6 + up + Math.min(5, S.sea * .8), b.z + z * 30); C.position.lerp(P, w); if (C.position.y < 1.1) C.position.y = 1.1; q.setFromRotationMatrix(m.lookAt(P, L, U)); { E.setFromQuaternion(C.quaternion, 'YXZ'); F.setFromQuaternion(q, 'YXZ'); const d = Math.atan2(Math.sin(F.y - E.y), Math.cos(F.y - E.y)); C.rotation.set(E.x + (F.x - E.x) * w, E.y + d * w, 0, 'YXZ'); }   /* the horizon never tips */ C.updateMatrixWorld(); } };
+};

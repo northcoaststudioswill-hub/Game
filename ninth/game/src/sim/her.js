@@ -14,14 +14,14 @@ export function across(b, w, L, o = {}) {
   const sx = hz, sz = -hx, side = cl(-(w.x * hz - w.z * hx) * -1, -1, 1), a = side * HER.lean * cl(V / 8), c = Math.cos(a), s = Math.sin(a);   // sideways, level
   ux = ux * c + sx * s; uy = uy * c; uz = uz * c + sz * s; const l = H(ux, uy, uz) || 1; o.x = b.p.x + ux / l * L; o.y = b.p.y + uy / l * L; o.z = b.p.z + uz / l * L; return o;
 }
-// CAUGHT LATE (Hana): if the circle would go through the meadow, she stands closer, and it is a tighter one: more pull, not one joule more. So one may close the hand a man's height above the grass
+// CAUGHT LATE (Hana): if the circle would go through the meadow, she stands closer, and it is a tighter one: more pull, not one joule more. But never tighter than 13 body weights (v * v / 260): at 50 m/s it was 24. So one may close the hand a man's height above the grass
 const at = {}; function clears(S, b, L) { const v = b.v, V = H(v.x, v.y, v.z) || 1, X = v.x / V, Y = v.y / V, Z = v.z / V, ux = (at.x - b.p.x) / L, uy = (at.y - b.p.y) / L, uz = (at.z - b.p.z) / L; for (let q = .12; q < 1.7; q += .12) { const s = Math.sin(q) * L, c = (1 - Math.cos(q)) * L, y = b.p.y + Y * s + uy * c; if (y < S.land.height(b.p.x + X * s + ux * c, b.p.z + Z * s + uz * c) + .15) return false; if (Y * Math.cos(q) + uy * Math.sin(q) > .55) break; } return true; }
 export function step(S, dt) {
   const h = S.her, b = S.body, p = b.p, v = b.v, me = h.show ||= born(S), sp = b.speed;
   h.L0 ??= HER.L; if (h.grabs === undefined || b.ground && !h.planted) h.grabs = 0;
   // ---- the law
   const can = sp > HER.least && !(b.tumble > 0) && h.grabs < HER.tired.length;
-  if (S.hold && !h.planted && can && !h.used) { const full = h.L0 * HER.tired[h.grabs++]; h.L = full; across(b, S.wish, full, at); if (!b.ground && v.y < -2 && !clears(S, b, full)) for (const k of HER.tight) { h.L = Math.max(6.5, h.L0 * k); if (h.L >= full) continue; across(b, S.wish, h.L, at); if (clears(S, b, h.L)) break; } h.p.x = at.x; h.p.y = at.y; h.p.z = at.z; h.planted = true; h.used = true; h.v.x = h.v.y = h.v.z = 0; h.held = 0; S.emit('plant', { v: sp }); }
+  if (S.hold && !h.planted && can && !h.used) { const full = h.L0 * HER.tired[h.grabs++]; h.L = full; across(b, S.wish, full, at); if (!b.ground && v.y < -2 && !clears(S, b, full)) for (const k of HER.tight) { h.L = Math.max(6.5, sp * sp / 260, h.L0 * k); if (h.L >= full) continue; across(b, S.wish, h.L, at); if (clears(S, b, h.L)) break; } h.p.x = at.x; h.p.y = at.y; h.p.z = at.z; h.planted = true; h.used = true; h.v.x = h.v.y = h.v.z = 0; h.held = 0; S.emit('plant', { v: sp }); }
   if (!S.hold) { h.used = false; if (h.planted) { h.planted = false; S.emit('go', { v: sp, good: S.good || 0, held: h.held }); if (h.held > .18 && S.good > .72) { me.joy = 1; } } }
   h.weak = S.hold && !h.planted && !b.ground ? 1 : 0; h.tired = b.ground ? 0 : h.planted ? (h.grabs - 1) / (HER.tired.length - 1) : h.grabs / HER.tired.length;
   if (h.planted) { h.held += dt; if (!b.ground && v.y > 0 && (sp < HER.top || v.y > sp * HER.steep) && h.held > .2) { h.planted = false; S.emit('slack', { v: sp, held: h.held }); } }
@@ -41,10 +41,11 @@ function person(S, h, b, me, dt) {
   else if (me.still > 1.6) { // she wants to go on: three little pulls ahead, then she waits and looks round
     const c = (me.still - 1.6) % 4.2, pull = c < 1.5 ? Math.abs(Math.sin(c / 1.5 * Math.PI * 3)) : 0; tx = p.x + fx * (4.5 + pull * 2.6); ty = p.y + 6.2 - pull * .7 + Math.sin(t * 2.2) * .4; tz = p.z + fz * (4.5 + pull * 2.6); k = 5; mood = 'tug'; const n = Math.floor(c / .5); if (c < 1.5 && n !== me.beat) { S.emit('tug', { n }); } me.beat = c < 1.5 ? n : -1; }
   else { // silly, ahead of him: she lurches from side to side, drops, catches herself; the faster he is the straighter she flies
-    const s = 1 - .7 * fast, w1 = Math.sin(t * 1.7) * 2.6 + Math.sin(t * 3.9 + 1) * 1.1, w2 = Math.sin(t * 2.3 + 2) * 1.1 + Math.max(0, Math.sin(t * .9)) ** 6 * -2.4, A = 9.5 + fast * 4.5, up = 6 + fast * 2 - cl(-v.y / 22) * 3; tx = p.x + fx * A + fz * w1 * s; ty = Math.max(p.y + up, S.land.height(p.x + fx * A, p.z + fz * A) + 4) + w2 * s; tz = p.z + fz * A - fx * w1 * s;       // AHEAD of him and only a little higher: one runs after her (Hana)
+    const s = 1 - .7 * fast, w1 = Math.sin(t * 1.7) * 2.6 + Math.sin(t * 3.9 + 1) * 1.1, w2 = Math.sin(t * 2.3 + 2) * 1.1 + Math.max(0, Math.sin(t * .9)) ** 6 * -2.4, A = 9.5 + fast * 4.5, up = 7.2 + fast * 2 - cl(-v.y / 22) * 2; tx = p.x + fx * A + fz * w1 * s; ty = Math.max(p.y + up, S.land.height(p.x + fx * A, p.z + fz * A) + 4) + w2 * s; ty = Math.max(ty, p.y + 6.2 + Math.max(0, v.y) * .1); tz = p.z + fz * A - fx * w1 * s;       // AHEAD of him and only a little higher: one runs after her (Hana)
     k = 4.5 + fast * 5; mood = me.joy > 0 ? 'joy' : 'play'; }
   // she flies there: speed of the child plus a pull towards the place
   const ox = q.x, oy = q.y, oz = q.z, e = 1 - Math.exp(-k * dt); if (!h.planted) { q.x += b.v.x * dt * .9; q.y += b.v.y * dt * .6; q.z += b.v.z * dt * .9; } q.x += (tx - q.x) * e; q.y += (ty - q.y) * e; q.z += (tz - q.z) * e;
+  if (!h.planted && mood !== 'worry' && mood !== 'tug') { const m = p.y + 5.6; if (q.y < m) q.y += (m - q.y) * (1 - Math.exp(-14 * dt)); }      // never before him in the picture (Vera)
   const g = S.land.height(q.x, q.z) + 1.1; if (q.y < g) q.y = g; { const dx = q.x - p.x, dy = q.y - (p.y + 1.2), dz = q.z - p.z, d = H(dx, dy, dz), m = h.L0 * (h.planted ? 1.04 : .97); if (d > m) { q.x = p.x + dx / d * m; q.y = p.y + 1.2 + dy / d * m; q.z = p.z + dz / d * m; } }
   const ivx = (q.x - ox) / dt, ivy = (q.y - oy) / dt, ivz = (q.z - oz) / dt; me.v.x = damp(me.v.x, ivx, 12, dt); me.v.y = damp(me.v.y, ivy, 12, dt); me.v.z = damp(me.v.z, ivz, 12, dt);
   // what one sees of it: wings, beat, bank, look

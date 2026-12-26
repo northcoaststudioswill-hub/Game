@@ -5,7 +5,7 @@
 //   nothing in the world is red except her and the line. Tight = straight and glowing, slack = a grey thread that hangs
 // Everything is painted in one go: no lights, no shadow maps, no passes, the ground is drawn once. All colours are picture colours (sRGB).
 // Reads only: G.S (Hana) or G.body.s (stand-in). G.look.ground(mesh, water) is the hook; G.look.sun is where the sun stands.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { createGrass } from './grass.js';
 export const SUN = new THREE.Vector3(.52, .27, -.81).normalize();
 // where one SEES it: lower than where it shines from, so that it stands in the picture and the shapes still have a bright and a dark side
 export const DISC = new THREE.Vector3(.21, .125, -.97).normalize();
@@ -15,6 +15,12 @@ const AIR = `
 uniform vec3 uSun,uDir,uAir,uAirS; uniform float uFar;
 vec3 foot(vec3 n){ vec3 h=normalize(vec3(n.x,0.,n.z)); float s=max(0.,dot(h,normalize(vec3(uDir.x,0.,uDir.z)))), a=acos(clamp(dot(h,uDir),-1.,1.)); return mix(uAir,uAirS,s*s*s)+vec3(1.,.72,.34)*(.30*exp(-a*3.6)+.20*exp(-a*14.)); }
 vec3 airy(vec3 c, vec3 p, float far){ vec3 v=p-cameraPosition; float d=length(v); return mix(c, foot(v/d), 1.-exp(-pow(d/far,1.35))); }`;
+const LAND = `uniform vec3 uLit,uMid,uShade,uDeep,uKid,uHer,uHerD; uniform float uKidH,uHerS,uTight;${AIR}
+vec3 land(vec3 N){ float s=dot(N,uSun); return mix(mix(uDeep,uShade,smoothstep(-.35,.02,s)), mix(uMid,uLit,smoothstep(.18,.52,s)), smoothstep(-.03,.24,s)); }
+// two shadows and the line between them, straight below
+vec3 shades(vec3 c, vec3 p){ vec2 q=p.xz, k=q-uKid.xz; float d=distance(p,cameraPosition), kr=.55+uKidH*.045, ks=1.-smoothstep(kr*.45,kr,length(k)); c=mix(c,c*vec3(.30,.33,.46),ks*mix(.92,.62,smoothstep(0.,40.,uKidH)));
+  if(uHerS>.01){ vec2 e=q-uHer.xz, f=uHerD.xz; vec2 o=vec2(e.x*-f.y+e.y*f.x, dot(e,f))/uHerS; float ax=abs(o.x), wing=1.-smoothstep(.0,.10,abs(o.y+ax*ax*.55-.02)-(.26*(1.-ax*ax*.9))), body=1.-smoothstep(.10,.2,length(o*vec2(1.,.34)+vec2(0.,.05))); float a=max(wing*step(ax,1.03),body); c=mix(c,c*vec3(.36,.38,.52),a*.8);
+    vec2 ab=uHer.xz-uKid.xz; float t=clamp(dot(k,ab)/max(dot(ab,ab),1e-3),0.,1.), dl=length(k-ab*t); c*=1.-.34*uTight*(1.-smoothstep(.05,.16+d*.002,dl)); } return c; }`;
 export default G => {
   const low = G.quality === 'low', C = h => ({ value: new THREE.Color().setStyle(h, THREE.LinearSRGBColorSpace) }), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   // noise: fine blades in R, broad clouds in G. Baked once, 256 square, repeats
@@ -24,23 +30,20 @@ export default G => {
   const U = { uSun: { value: SUN }, uDir: { value: DISC }, uAir: C(HOUR.air), uAirS: C(HOUR.airS), uFar: { value: 900 }, uT: { value: 0 }, uNoise: { value: tex }, uLit: C(HOUR.lit), uMid: C(HOUR.mid), uShade: C(HOUR.shade), uDeep: C(HOUR.deep), uRim: C(HOUR.rim), uGust: C(HOUR.gust), uWind: { value: V(.35, 0, -.94) },
     uKid: { value: V() }, uKidH: { value: 0 }, uHer: { value: V(0, -999, 0) }, uHerD: { value: new THREE.Vector3(0, 0, -1) }, uHerS: { value: 0 }, uTight: { value: 0 } };
   const ground = new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 p,n; void main(){ p=position; n=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 p,n; uniform sampler2D uNoise; uniform vec3 uLit,uMid,uShade,uDeep,uRim,uGust,uWind,uKid,uHer,uHerD; uniform float uT,uKidH,uHerS,uTight;${AIR}
+    fragmentShader: `varying vec3 p,n; uniform sampler2D uNoise; uniform vec3 uRim,uGust,uWind; uniform float uT;${LAND}
 void main(){
   vec3 N=normalize(n), v=normalize(cameraPosition-p); float d=distance(p,cameraPosition), steep=length(N.xz);
   // which way is down: the blades lie that way. A few looks along the slope smear fine noise into fur
   vec2 down=N.xz/max(steep,.02), q=p.xz; float fur=0.; const int K=${low ? 3 : 5}; for(int i=0;i<K;i++) fur+=texture2D(uNoise,(q-down*float(i)*.34)*.055).r; fur/=float(K); float near=exp(-d*.016);
   float s=dot(N,uSun), l=smoothstep(-.10,.62,s);      // -: turned away, 1: full in the sun
-  vec3 c=mix(mix(uDeep,uShade,smoothstep(-.35,.02,s)), mix(uMid,uLit,smoothstep(.18,.52,s)), smoothstep(-.03,.24,s));
+  vec3 c=land(N);
   float wide=texture2D(uNoise,q*.0031).g; c*=.93+.14*wide;
-  c*=1.+(fur-.5)*(.95*near+.10)*smoothstep(.03,.22,steep);
+  c*=1.+(fur-.5)*(.95*near+.10)*smoothstep(.03,.22,steep)*(1.-.75*smoothstep(.5,.8,steep));
   // the gust: bands that run with the wind, brighter where the blades bend towards the sun
   vec2 w=q*.0062-uWind.xz*uT*.085; float g=smoothstep(.54,.74,texture2D(uNoise,w*vec2(1.6,.9)).g); c=mix(c,mix(c*1.12,uGust,.34*l),g*.65*(.25+.75*l));
   // the edge of a crest: there one lets go
   float rim=pow(1.-max(dot(N,v),0.),5.)*smoothstep(8.,60.,d); c=mix(c,uRim,rim*.62*smoothstep(-.05,.3,s));
-  // two shadows and the line between them, straight below
-  vec2 k=q-uKid.xz; float kr=.55+uKidH*.045, ks=1.-smoothstep(kr*.45,kr,length(k)); c=mix(c,c*vec3(.30,.33,.46),ks*mix(.92,.62,smoothstep(0.,40.,uKidH)));
-  if(uHerS>.01){ vec2 e=q-uHer.xz, f=uHerD.xz; vec2 o=vec2(e.x*-f.y+e.y*f.x, dot(e,f))/uHerS; float ax=abs(o.x), wing=1.-smoothstep(.0,.10,abs(o.y+ax*ax*.55-.02)-(.26*(1.-ax*ax*.9))), body=1.-smoothstep(.10,.2,length(o*vec2(1.,.34)+vec2(0.,.05))); float a=max(wing*step(ax,1.03),body); c=mix(c,c*vec3(.36,.38,.52),a*.8);
-    vec2 ab=uHer.xz-uKid.xz; float t=clamp(dot(k,ab)/max(dot(ab,ab),1e-3),0.,1.), dl=length(k-ab*t); c*=1.-.34*uTight*(1.-smoothstep(.05,.16+d*.002,dl)); }
+  c=shades(c,p);
   gl_FragColor=vec4(airy(c,p,uFar),1.);
 }` });
   const water = new THREE.ShaderMaterial({ uniforms: { ...U, uSea: C(HOUR.sea), uSeaS: C(HOUR.seaS) }, vertexShader: 'varying vec3 p; void main(){ p=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
@@ -54,11 +57,11 @@ void main(){ vec3 n=normalize(d); float e=max(n.y,0.), a=acos(clamp(dot(n,uDir),
   // THE LINE: a ribbon that always faces us, never thinner than two dots
   const M = 28, lp = new Float32Array(M * 6), la = new Float32Array(M * 2), li = []; for (let i = 0; i < M - 1; i++) { const a = i * 2; li.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } for (let i = 0; i < M; i++) { la[i * 2] = -1; la[i * 2 + 1] = 1; } const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3).setUsage(THREE.DynamicDrawUsage)); lg.setAttribute('s', new THREE.BufferAttribute(la, 1)); lg.setIndex(li);
   const line = new THREE.Mesh(lg, new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { uTight: U.uTight, uT: U.uT, uForce: { value: 0 } }, vertexShader: 'attribute float s; varying float k; void main(){ k=s; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: 'varying float k; uniform float uTight,uForce; void main(){ float a=1.-abs(k); vec3 c=mix(vec3(.33,.27,.28),mix(vec3(.86,.13,.08),vec3(1.,.62,.36),clamp(uForce*.22,0.,1.)*smoothstep(.2,.9,a)),uTight); gl_FragColor=vec4(c,smoothstep(0.,.35,a)*mix(.75,1.,uTight)); }' })); line.frustumCulled = false; line.renderOrder = 12; line.visible = false; G.scene.add(line);
-  const a = V(), b = V(), p = V(), q = V(), dir = V(), side = V(), was = V(); let tight = 0, force = 0;
+  const grass = createGrass(G, U, LAND); const a = V(), b = V(), p = V(), q = V(), dir = V(), side = V(), was = V(); let tight = 0, force = 0;
   return {
-    sun: SUN, disc: DISC, U, HOUR, line, sky, ground(mesh, sea) { mesh.material = ground; if (sea) sea.material = water; },
+    sun: SUN, disc: DISC, U, HOUR, line, sky, grass, ground(mesh, sea) { mesh.material = ground; if (sea) sea.material = water; },
     frame(dt, real) {
-      const S = G.S || G.body?.S, o = S?.body?.p ? S.body.p : G.body?.s, H = S?.her, e = k => 1 - Math.exp(-k * real), land = S?.land?.height || G.height; if (!o) return; U.uT.value += dt; U.uKid.value.set(o.x, o.y, o.z); const gy = land ? land(o.x, o.z) : o.y; U.uKidH.value = Math.max(0, o.y - gy);
+      const S = G.S || G.body?.S, o = S?.body?.p ? S.body.p : G.body?.s, H = S?.her, e = k => 1 - Math.exp(-k * real), land = S?.land?.height || G.height; if (!o) return; U.uT.value += dt; U.uKid.value.set(o.x, o.y, o.z); const gy = land ? land(o.x, o.z) : o.y; U.uKidH.value = Math.max(0, o.y - gy); grass.frame(o.x, o.z);
       const on = !!H?.p; if (on) { U.uHer.value.set(H.p.x, H.p.y, H.p.z); const vx = H.v?.x || 0, vz = H.v?.z || 0, l = Math.hypot(vx, vz); if (l > .5) { dir.set(vx / l, 0, vz / l); U.uHerD.value.lerp(dir, e(6)).normalize(); } U.uHerS.value = H.size || 4.2; } else U.uHerS.value = 0;
       const T = H?.T ?? 0, want = S?.hold && (H?.planted || T > 0) ? 1 : 0; tight += (want - tight) * e(want ? 30 : 9); force += (T - force) * e(14); U.uTight.value = tight; line.material.uniforms.uForce.value = force; line.visible = on; if (!on) return;
       const hand = G.child?.hand; if (hand) a.copy(hand); else a.set(o.x, o.y + 1.15, o.z); const foot = G.herBody?.knot || G.her?.knot; if (foot) b.copy(foot); else b.set(H.p.x, H.p.y, H.p.z); const L = a.distanceTo(b), sag = (1 - tight) * Math.min(6, L * .16), eye = G.camera.position; dir.copy(b).sub(a).normalize(); was.copy(a);

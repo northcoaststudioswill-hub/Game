@@ -5,7 +5,7 @@ export const B = {
   slip: .035, stand: .5, brake: 1.1,  // friction of the soles in g: stick forward, no stick, stick backward
   grip: 30, turn: 4.2,              // sideways: turns the way and never costs speed; grip / v, but no more than turn
   airTurn: 1.15, tip: 1.9,          // in the free flight, and on the line (rad/s)
-  drag: .0004, grass: .006, arm: .001, knees: .8, hard: 20, roll: .75, // air free; grass: she is slowest with her feet on the ground, 22 m/s down the plain slope; hanging on; knees: this part of what goes into the ground she runs out again (never more than there was); from how many m/s straight into the ground she tumbles, and how long
+  drag: .0004, grass: .006, arm: .001, knees: .8, hard: 26, roll: .75, // air free; grass: she is slowest with her feet on the ground, 22 m/s down the plain slope; hanging on; knees: this part of what goes into the ground she runs out again (never more than there was); from how many m/s straight into the ground she tumbles, and how long
   stick: .22,                       // so far she still finds the ground with her feet when she only runs
 };
 const n = {}, len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);

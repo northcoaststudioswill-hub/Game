@@ -10,7 +10,7 @@ const PLACES = {
   wrecks: { a: [1.0, [-96, 30, 34], [-10, 26, -2], [-88, 28, 28], [0, 28, -2], 46], b: [.9, [2, 13, 12], [18, 25, -1], [6, 12.6, 10], [18, 27, -1], 56], face: 1.35, side: -1, round: 1 },
   deep: { a: [1.0, [0, 62, 150], [0, 40, 96], [0, 56, 141], [2, 32, 84], 50], b: [.85, [5, 31.4, 103], [13, 31, 88], [6.4, 31.6, 100], [15, 30.5, 84], 40], face: 1.4 },
   cathedral: { a: [.9, [62, 74, 62], [0, 44, -66], [52, 70, 48], [0, 58, -70], 50], b: [.75, [0, 8, 3], [0, 34, -70], [0, 10, -8], [0, 72, -70], 56], face: 1.62, side: -1, round: 1 },
-  hermit: { a: [.85, [2.6, 1.5, 31.5], [0, 7, 0], [1.3, 1.2, 29.6], [0, 9, 0], 60], b: [.7, [2.4, 2.4, 13.6], [0, 5, 0], [1.5, 1.9, 12.6], [0, 4.4, 1], 50], face: 1.42, act: 'brave', from: .98 },      // before the Hermit (Kit): the same bell, a thousand times too big. He takes heart
+  hermit: { a: [.85, [2.6, 1.5, 31.5], [0, 7, 0], [1.3, 1.2, 29.6], [0, 9, 0], 60], aUp: [.85, [1.9, 1.5, 33], [-1, 7, 0], [1, 1.2, 31.4], [-1, 9, 0], 60], b: [.7, [2.4, 2.4, 13.6], [0, 5, 0], [1.5, 1.9, 12.6], [0, 4.4, 1], 50], face: 1.42, act: 'brave', from: .98 },      // before the Hermit (Kit): the same bell, a thousand times too big. He takes heart
   peal: { a: [1.7, [13.5, 1.6, 8], [0, 7, 0], [12.5, 1.5, 7], [0, 60, 0], 66], face: 1.25 },      // the way up has no end, and he knows it
 };
 export function shots(id, G, { live0 } = {}) {
@@ -20,7 +20,7 @@ export function shots(id, G, { live0 } = {}) {
   return {
     kind: 'intro', t: 0, face: B, dur: D, get fov() { return fov; }, pos, look,
     update(cam, t, live, liveLook) {
-      const y = P.yaw, fx = Math.sin(y), fz = Math.cos(y), face = t >= B; if (t < A) { say(0); cut(p.a, out(t / A) * .6 + t / A * .4); T().story = null; return; } if (!face) { say(1); cut(p.b, ss((t - A) / (B - A)) * .5 + (t - A) / (B - A) * .5); T().story = null; return; }
+      const y = P.yaw, fx = Math.sin(y), fz = Math.cos(y), face = t >= B; if (t < A) { say(0); cut(G.camera.aspect < 1 && p.aUp || p.a, out(t / A) * .6 + t / A * .4); T().story = null; return; } if (!face) { say(1); cut(p.b, ss((t - A) / (B - A)) * .5 + (t - A) / (B - A) * .5); T().story = null; return; }
       const s = t - B, S = pose(); if (t < F) { say(2); act(s, S); if (s0 < s) ACTS.tell(id === 'peal' ? 'brave' : p.act || id, s0 + (id === 'peal' ? .98 : p.from || 0), s + (id === 'peal' ? .98 : p.from || 0), (n, e) => G.events.emit(n, e)); s0 = s; S.turn += p.round ? sd * (p.round - .42) * (1 - ss(seg(t, F - .2, F))) : 0; { const e = ss(seg(t, F - .22, F - .02)), N = pose(); for (const n of ['bell', 'y', 'sq', 'roll', 'pitch', 'look', 'lookX', 'kick']) S[n] = lerp(S[n], N[n], e); S.tilt = S.tilt.map(v => v * (1 - e)); if (e > .7) S.mitts = null; }      // he stands as he stands when you play, or his rope is thrown up at the handover
       T().story = S; } else { say(3); T().story = null; }
       // from the front, low, a little beside him; then half round him to where the game holds the lens

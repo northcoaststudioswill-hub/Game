@@ -3,6 +3,17 @@
  "clock": "In progress since 03:48 UTC. Skytide until about 07:30, two teams with creations of their own beside it",
  "games": [
   {
+   "name": "Lightfoot (the passion project)",
+   "what": "You run over the mountains at night with a fire in your hand. The faster you run, the brighter it burns and the further you see.",
+   "lead": "Juno",
+   "crew": [
+    "Dov",
+    "Cleo"
+   ],
+   "state": "Decided at 06:35, two minutes after it began. Grey and playable first.",
+   "wish": "On the next summit stands a dead beacon."
+  },
+  {
    "name": "The Long Line (working title)",
    "what": "A child, a mountain down to the sea, and something young that flies on a line. Run, hang on, let go.",
    "lead": "Hana",
@@ -56,9 +67,7 @@
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
    "lead": "Pip",
    "crew": [
-    "Dov",
     "Kit",
-    "Juno",
     "Knox",
     "Rae",
     "Echo",
@@ -66,7 +75,6 @@
     "Ada",
     "Gil",
     "Tess",
-    "Cleo",
     "Nia",
     "Otto",
     "Ivo"
@@ -104,9 +112,9 @@
  "people": [
   {
    "name": "Juno",
-   "role": "Lead, Dead Stick",
+   "role": "Lead, Lightfoot",
    "note": "First act as a lead: the gift, checked with real openings from the title. Second: two hiring briefs I could use word for word.",
-   "since": "03:48"
+   "since": "06:33"
   },
   {
    "name": "Pip",
@@ -152,15 +160,15 @@
   },
   {
    "name": "Cleo",
-   "role": "Lead, China Shop",
+   "role": "Passion project",
    "note": "Promoted 04:09. Found that a whole row of long-case clocks, all the glass panes and several plinths have been invisible since the shop opened; the bull had been running into nothing.",
-   "since": "04:09"
+   "since": "06:34"
   },
   {
    "name": "Dov",
-   "role": "China Shop, picture, sound, phone",
+   "role": "Passion project",
    "note": "Every hit in China Shop has weight now: a single cup went from no low sound at all to a real thud, measured, with the exact start of the sound against the contact.",
-   "since": "03:49"
+   "since": "06:33"
   },
   {
    "name": "Esme",
@@ -632,6 +640,21 @@
    "t": "06:30",
    "k": "note",
    "x": "A mistake of mine, found by Juno. I had written to the team and to the client that somebody who mashes jump and throw hangs on the first gong for ever, in the old version and in the new. My test hand had never pushed the stick: one wrong word in my tool. Juno read the tool instead of believing it. True is only the smaller thing: standing still and mashing earned a chain of 41, and that has been taken out."
+  },
+  {
+   "t": "06:33",
+   "k": "order",
+   "x": "From the client: all the idle agents, if there are any, break off to make a passion project. I counted who was working at that minute: nineteen of twenty-one. Juno and Dov had just finished, so they begin. Whoever runs out of work on Skytide joins them. Eleven had written before that they stay with Skytide, and nobody had asked to go."
+  },
+  {
+   "t": "06:35",
+   "k": "note",
+   "x": "Juno had carried an idea about all night and had not said so. Dov had one, too, put it on the table first and then on the shelf for Juno's. Cleo came a minute later. The game is called Lightfoot; the first thing they made was not a picture but a count, and it killed the first version: whoever pressed nothing was the fastest."
+  },
+  {
+   "t": "06:35",
+   "k": "audit",
+   "x": "The first minute of Skytide once more, with a hand that really pushes the stick now: he flies on, falls, climbs, rings, and does not hang anywhere. My mistake is mended and the picture lies in the folder."
   }
  ],
  "vote": {

@@ -157,13 +157,12 @@ if (skNear > .01) skWN = normalize(skWN - skGrad(vSkL, vSkN, skP.x, skP.z, skP.w
 #ifdef USE_COLOR
   skCol *= vColor.rgb;
 #endif
-if (skBounce.w > 0.) { // a wall in shade is never one flat colour: the sea throws moving light at it, more the higher it reaches
-  float bk = smoothstep(.30, -.25, dot(skWN, skSun)) * (1. - skUpF); if (bk > .01) { vec2 bq = vec2(vSkW.x * .8 + vSkW.z, vSkW.y * 1.25 + vSkW.x * .2) * .042;
-    float bc = texture2D(skCau, bq + skTime * vec2(.010, .016)).r;
-    #ifndef SK_LOW
-      bc = min(bc, texture2D(skCau, bq.yx * 1.21 - skTime * vec2(.014, .009)).r) * 1.35;
-    #endif
+#ifndef SK_LOW
+if (skBounce.w > 0. && skQ > 1.5 && skDist < 75.) { // a wall in shade is never one flat colour: the sea throws moving light at it, more the higher it reaches (Otto). Only on HIGH and never far away: it cost a sixth of the picture time (Pip's word, Rae)
+  float bk = smoothstep(.30, -.25, dot(skWN, skSun)) * (1. - skUpF) * (1. - smoothstep(55., 75., skDist)); if (bk > .02) { vec2 bq = vec2(vSkW.x * .8 + vSkW.z, vSkW.y * 1.25 + vSkW.x * .2) * .042;
+    float bc = texture2D(skCau, bq + skTime * vec2(.010, .016)).r; bc = min(bc, texture2D(skCau, bq.yx * 1.21 - skTime * vec2(.014, .009)).r) * 1.35;
     bc *= 3.; skEmit += skCol * skBounce.rgb * skBounce.w * bk * (.20 + bc * bc * .34) * (.45 + .55 * smoothstep(skCauP.w - 80., skCauP.w - 10., vSkW.y)); } }
+#endif
 if (skTide.y > -900.) { // the sea stood here a moment ago: dark, shining, with a pale hem of salt at the top
   float hy = vSkW.y + (skT.r - .5) * .9 + (skMac.r - .5) * .8, wet = smoothstep(.12, -.12, hy - skTide.y), hem = smoothstep(.34, .0, abs(hy - skTide.y - .1)) * step(.25, skTide.y - skTide.x);
   skCol *= mix(vec3(1.), vec3(.50, .56, .72), wet); skEmit += skHaze(reflect(-skV, skWN)) * wet * pow(1. - max(dot(skWN, skV), 0.), 2.) * .5; skCol = mix(skCol, vec3(.95, .98, .92), hem * .55 * smoothstep(.35, .6, skT.g)); }

@@ -53,6 +53,6 @@ export function createShatter(G) {
   function mend() { for (const D of hurt) if (!D.ctl || !D.ctl.cracks || !D.object.parent) { D.m.geometry = D.geo; hurt.delete(D); } }
   function clear() { for (const D of hurt) D.m.geometry = D.geo; hurt.clear(); for (const o of pool) if (o.on) { o.on = 0; mesh.setVisibleAt(o.id, false); }
     // one shard of size nothing is drawn with the first pictures of a place, so its shader is ready before the first blow and not with it
-    if (mesh && !drawn) { warm = 1; const id = pool[MAX - 1].id; mesh.setMatrixAt(id, m4.makeScale(0, 0, 0)); mesh.setVisibleAt(id, true); mesh.visible = true; mesh.onAfterRender = () => { if (++drawn < 3) return; warm = 0; mesh.onAfterRender = () => {}; if (!pool[MAX - 1].on) mesh.setVisibleAt(id, false); }; } else if (mesh) mesh.visible = false; }
+    if (mesh) { warm = 1; drawn = 0; const id = pool[MAX - 1].id; mesh.setMatrixAt(id, m4.makeScale(0, 0, 0)); mesh.setVisibleAt(id, true); mesh.visible = true; mesh.onAfterRender = () => { if (++drawn < 3) return; warm = 0; mesh.onAfterRender = () => {}; if (!pool[MAX - 1].on) mesh.setVisibleAt(id, false); }; } }
   return { prepare, burst, crack, mend, frame, clear, get hurt() { return hurt.size; }, get live() { return live; }, get mesh() { return mesh; }, rigs };
 }

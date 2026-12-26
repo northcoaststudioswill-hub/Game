@@ -48,11 +48,11 @@ export function createLook(G, base, parts) {
     const g = rig.parts[4]; if (!g) return; g.updateWorldMatrix(true, false); a.set(0, -.1, 3.3).applyMatrix4(g.matrixWorld); const k = ss(seg(t, K.take, K.take + .35)), e = ss(seg(t, K.over - .45, K.over)); L(LIE[0], gy + LIE[1], LIE[2], b).lerp(a, k); b.lerp(L(0, gy + 1.42, 12, a), e); B.position.copy(b); B.rotation.set(lerp(1.42, Math.sin(t * 6) * .12, k), lerp(yaw + .7, yaw + PI, k), 0, 'YXZ');
   }
   function lens(t) {
-    const C = G.camera, cut = (p, q, fov) => { C.position.copy(L(...p, a)); C.up.set(0, 1, 0); C.lookAt(L(...q, b)); if (C.aspect < 1.25) fov = Math.min(84, 2 * Math.atan(Math.tan(fov * PI / 360) * Math.max(1, .98 / C.aspect)) * 180 / PI); if (Math.abs(C.fov - fov) > .01) { C.fov = fov; C.updateProjectionMatrix(); } }, m = (p, q, k) => p.map((v, i) => lerp(v, q[i], k)), y = gy;
+    const C = G.camera, cut = (p, q, fov) => { C.position.copy(L(...p, a)); C.up.set(0, 1, 0); C.lookAt(L(...q, b)); if (C.aspect < 1.25) fov = Math.min(84, 2 * Math.atan(Math.tan(fov * PI / 360) * Math.max(1, .98 / C.aspect)) * 180 / PI); if (Math.abs(C.fov - fov) > .01) { C.fov = fov; C.updateProjectionMatrix(); } }, m = (p, q, k) => p.map((v, i) => lerp(v, q[i], k)), y = gy, up = C.aspect < .8, off = (p, q, k) => up ? p.map((v, i) => i === 1 ? v + .5 * (k - 1) : q[i] + (v - q[i]) * k) : p;   // upright two of them do not fit side by side: a step back, and look a little more at the small one (Kit)
     // the two faces have ONE frame, only the measure is different: that is the whole scene
     const F = k => cut(m([.5, 3.5, 17.2], [.35, 3.7, 16.2], k), [0, 4.9, 3], 40), f = k => cut(m([.09, y + .62, 8.95], [.06, y + .66, 9.15], k), [0, y + .86, 12], 34);
-    if (t < K.big) { const k = ss(seg(t, 0, K.big)); cut(m([1.55, y + .85, 15.3], [1.35, y + .7, 14.9], k), m([.2, 4.2, 0], [.1, 7.4, 0], ss(seg(t, .4, 1.6))), 58); }
-    else if (t < K.small) F(seg(t, K.big, K.small)); else if (t < K.reach) f(seg(t, K.small, K.reach)); else if (t < K.tock + .22) cut(m([-7.9, y + 1.35, 8.5], [-7.1, y + 1.25, 8.9], ss(seg(t, K.reach, K.tock))), m([.4, 3.0, 9.0], [.4, 2.5, 9.7], ss(seg(t, K.reach, K.tock))), 48); else if (t < K.again) f(seg(t, K.tock, K.again)); else F(seg(t, K.again, K.end));
+    if (t < K.big) { const k = ss(seg(t, 0, K.big)); cut(off(m([1.55, y + .85, 15.3], [1.35, y + .7, 14.9], k), [.2, 0, 12], 1.75), m([.2, 4.2, 0], [.1, 7.4, 0], ss(seg(t, .4, 1.6))), 58); }
+    else if (t < K.small) F(seg(t, K.big, K.small)); else if (t < K.reach) f(seg(t, K.small, K.reach)); else if (t < K.tock + .22) cut(off(m([-7.9, y + 1.35, 8.5], [-7.1, y + 1.25, 8.9], ss(seg(t, K.reach, K.tock))), [.4, 0, 10], 1.12), m([.4, 3.0, up ? 10.4 : 9.0], [.4, 2.5, up ? 11 : 9.7], ss(seg(t, K.reach, K.tock))), 48); else if (t < K.again) f(seg(t, K.tock, K.again)); else F(seg(t, K.again, K.end));
   }
   P.setCine?.(true);
   return {

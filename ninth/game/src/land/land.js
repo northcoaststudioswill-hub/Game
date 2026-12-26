@@ -22,11 +22,13 @@ const LIST = [[1, 10, 105, 10, 8, 1], [2, -40, 120, 10, 9, -1], [3, 60, 120, 11,
 export const GULLIES = LIST.map(([k, xc, half, w, d, dir]) => { let z = -k * LAND.wave; for (let i = 0; i < 30; i++) z -= (phase(xc, z) - (k + .75) * 6.28319 - .25) / phZ(xc, z); return { x: xc, z, half, w, d, dir, y: h0(xc, z) - d }; });
 const gully = (x, z, y, o) => { for (const g of GULLIES) { const q = (x - g.x) / g.half; if (q > 1.5 || q < -1.5) continue; const u = (z - g.z + LEAN * g.dir * (x - g.x)) / g.w; if (u > 1.8 || u < -1.8) continue; const u2 = u * u, q3 = q * q * q, m = Math.exp(-u2 * u2 - q3 * q3 * q * q), f = g.y - FALL * g.dir * (x - g.x), d = f - y; if (d > 0) continue; if (o) { const mz = m * -4 * u2 * u / g.w, mx = mz * LEAN * g.dir + m * -8 * q3 * q3 * q / g.half; o.x = o.x * (1 - m) - FALL * g.dir * m + mx * d; o.z = o.z * (1 - m) + mz * d; } y += d * m; } return y; };
 // STONES: steep towers on the crests, no foot gets up there, only whoever flies. [which wave's crest, x, height, radius]
-const TALL = [[1, -34, 13, 5.5], [2, 46, 15, 6], [4, -18, 17, 6], [5, 88, 20, 7], [7, 30, 18, 6], [9, -84, 24, 8], [10, 52, 22, 7], [12, 0, 28, 9]];
+const TALL = [[1, -34, 13, 5.5], [2, 40, 15, 6], [4, -18, 16, 6], [5, -8, 16, 7], [7, 10, 17, 6], [9, -50, 20, 8], [10, 14, 18, 7], [12, -26, 24, 8]];
 export const STONES = TALL.map(([k, x, h, r]) => { let z = -k * LAND.wave; for (let i = 0; i < 30; i++) z -= (phase(x, z) - (k + .25) * 6.28319 - .35) / phZ(x, z); return { x, z, h, r, y: 0 }; });
 const stone = (x, z, o) => { let y = 0; for (const t of STONES) { const dx = x - t.x, dz = z - t.z, q = (dx * dx + dz * dz) / (t.r * t.r); if (q > 3.2) continue; const e = t.h * Math.exp(-q * q * q); y += e; if (o) { const k = e * -6 * q * q / (t.r * t.r); o.x += k * dx; o.z += k * dz; } } return y; };
-export function height(x, z) { return gully(x, z, h0(x, z)) + stone(x, z); }
-export function slope(x, z, o = {}) { s0(x, z, o); gully(x, z, h0(x, z), o); stone(x, z, o); return o; }
+// THE EDGE: behind the last crest the land ends, straight down into the sea. The last jump. edge(x, z) > 0: she is over the water
+const EDGE = 12.25 * 6.28319 + .55, HARD = .06; export const edge = (x, z) => phase(x, z) - EDGE;
+export function height(x, z) { const y = gully(x, z, h0(x, z)) + stone(x, z), e = edge(x, z) / HARD; return e < -14 ? y : y + (-34 - y) / (1 + Math.exp(-e)); }
+export function slope(x, z, o = {}) { s0(x, z, o); const h = h0(x, z); gully(x, z, h, o); stone(x, z, o); const e = edge(x, z) / HARD; if (e > -14) { const m = 1 / (1 + Math.exp(-e)), y = gully(x, z, h) + stone(x, z), k = (-34 - y) * m * (1 - m) / HARD; o.x = o.x * (1 - m) + k * phX(x, z); o.z = o.z * (1 - m) + k * phZ(x, z); } return o; }
 for (const t of STONES) t.y = height(t.x, t.z);
 export function normal(x, z, o = {}) { slope(x, z, o); const l = 1 / Math.hypot(o.x, 1, o.z); o.x *= -l; o.z *= -l; o.y = l; return o; }
 export const sea = 0;
