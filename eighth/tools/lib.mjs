@@ -21,6 +21,8 @@ export async function openGame({ level, z, day, at, sun, seed, q = 'low', w = 96
   const logs = []; page.on('console', m => { if (m.type() !== 'log' && !/GPU stall|swiftshader/i.test(m.text())) logs.push(`${m.type()}: ${m.text()}`); }); page.on('pageerror', e => logs.push('pageerror: ' + e.message));
   page.on('requestfailed', r => logs.push('failed: ' + r.url())); page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) logs.push(r.status() + ' ' + r.url()); });
   for (const [f, body] of Object.entries(stub)) await page.route('**/src/' + f, r => r.fulfill({ contentType: 'text/javascript', body }));   // swap a module for a stand-in while its owner is mid-edit
+  // ONE=/path/file.html: the test runs against the finished one-file build. Whatever it still asks the server for is a fault (Echo)
+  if (process.env.ONE) await page.route(u => u.hostname === 'localhost', r => { const u = new URL(r.request().url()); if (u.pathname === '/' || u.pathname === '/index.html') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(process.env.ONE) }); if (/favicon/.test(u.pathname)) return r.continue(); logs.push('NOT IN THE FILE: ' + u.pathname); return r.abort(); });
   await page.goto(`http://localhost:${srv.port}/?${live ? '' : 'test=1&'}${level ? 'level=' + level + '&' : ''}${z != null ? 'z=' + z + '&' : ''}${day ? 'day=' + day + '&' : ''}${at ? 'at=' + at + '&' : ''}${sun != null ? 'sun=' + sun + '&' : ''}${seed ? 'seed=' + seed + '&' : ''}q=${q}${params ? '&' + params : ''}`);
   await page.waitForFunction(() => window.G?.booted || window.G?.errors?.length, null, { timeout: 90000 }).catch(() => logs.push('BOOT TIMEOUT'));
   return {

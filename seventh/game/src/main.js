@@ -32,6 +32,7 @@ function advance(real) {
   const T = G.time; T.real += real; G.hands.frame(real); G.seats.frame(real); let dt = G.paused ? 0 : real; if (T.freeze > 0) { T.freeze -= real; dt = 0; } dt *= T.scale; T.t += dt; acc += dt * (PACE ? PACE(G.S) : 1); let n = 0;
   while (acc >= DT - 1e-7 && n++ < 6) { acc -= DT; G.sim.step(G.seats.inputs()); for (const e of G.S.ev) G.events.emit(e.e, e); for (const s of G.systems) s.step?.(DT); } if (n >= 6) acc = 0;
   for (const s of G.systems) s.frame?.(dt, real);
+  if (G.S.over && (!G.live || !G.screens)) { if ((G.idle = (G.idle || 0) + real) > 5) { G.idle = 0; G.begin(); } } else G.idle = 0;   // the title goes round and round
 }
 function loop(now) { requestAnimationFrame(loop); const real = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; try { ease(real); advance(real); G.stage.draw(); } catch (e) { console.error(e); } }
 // tests: G.test.run(seconds, [input of seat 0, ...] or f(t) -> the same; null = whoever sits there)

@@ -33,7 +33,8 @@ export default function create(G) {
   function sleep() { H.awake = false; mode('sleep'); H.gap = 99; H.near = 0; if (rig) rig.object.visible = false; }
 
   // her pace. seconds behind -> metres per second. The whole fairness of the game is in this line.
-  function pace(behind) { const k = (G.game.stats.walkers?.length || 0) * H.S.perWalker, assist = G.save.data.settings.assistSister ?? 1; const v = behind > 30 ? 48 : behind > 18 ? 26 : behind > 14 ? H.S.far : behind > 10 ? 13 : behind > 6 ? 11 : behind > 3 ? 10.2 : H.S.near; /* Ansa cruises at 12 */ return (v + k) * assist; }
+  const soft = () => { const w = G.foes.walkers?.find(w => w.name === 'heron'); return w && !w.down && w.grace && Math.hypot(w.W.pos.x - G.player.pos.x, w.W.pos.z - G.player.pos.z) < 150 ? 1 - w.grace * .06 : 1; };   // she loses heart where you have lost enough
+  function pace(behind) { const k = (G.game.stats.walkers?.length || 0) * H.S.perWalker, assist = (G.save.data.settings.assistSister ?? 1) * soft(); const v = behind > 30 ? 48 : behind > 18 ? 26 : behind > 14 ? H.S.far : behind > 10 ? 13 : behind > 6 ? 11 : behind > 3 ? 10.2 : H.S.near; /* Ansa cruises at 12 */ return (v + k) * assist; }
 
   function step(dt) {
     if (G.night?.on) return G.night.sister(dt);

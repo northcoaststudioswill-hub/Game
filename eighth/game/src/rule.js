@@ -3,7 +3,8 @@
 import { createFly } from './fly.js';
 import { foot, T } from './hand/hold.js';
 import { lostNow } from './sound/ear.js';
-export const P = { dt: 1 / 60, L: 14, m: 12, body: 40, loot: 9, g: 9.8, climb: 2.3, slide: 5, take: 1.1, out: 1.8, hang: .9, walk: 5.2, reach: 1.9, shake: 26, round: 180, wall: -2.6 };
+export const P = { dt: 1 / 60, L: 14, m: 12, body: 40, loot: 9, g: 9.8, climb: 2.3, slide: 5, take: .75, out: 1.35, hang: .6, walk: 5.2, reach: 1.9, shake: 26, round: 180, wall: -2.6 };
+const PLACE = [[-1.1, .1], [1.1, .1], [.4, .95], [-.5, -.75]];   // where the hands go: left, right, and one in front between them: three faces side by side (GIL)
 const H = Math.hypot, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function create({ seed = 1, seats = ['me', 'never', 'coin', 'copy'], round = P.round } = {}) {
   const S = { t: 0, left: round, r: (seed * 48271) % 2147483647 || 1, over: false, pot: 0, crashes: 0, lamps: 0, ev: [], blame: -1, blameAt: -99,
@@ -24,27 +25,30 @@ export function create({ seed = 1, seats = ['me', 'never', 'coin', 'copy'], roun
     for (const q of S.seats) {
       const I0 = input[q.i] || {}, ix = clamp(I0.x || 0, -1, 1), iz = clamp(I0.z || 0, -1, 1), act = !!I0.act && !q.prev; q.prev = !!I0.act; q.tm += dt; q.hold = false; const near = H(q.x - L.x, q.z - L.z) < 1.9 && L.down <= 0;
       if (q.st === 'walk') {
-        if (act && near) { q.st = 'climb'; q.s = .3; q.tm = 0; q.was = false; say('climb', { seat: q.i }); }
+        if (act && near && !S.seats.some(o => o.s >= 0 && o.s < 2)) { q.st = 'climb'; q.s = .3; q.tm = 0; q.was = false; say('climb', { seat: q.i }); }
         else if (I0.hold && near) {
           q.hold = q.was = true; q.held += dt; n++; 
-          if (q.slot === undefined) { q.slot = Math.atan2(q.x - L.x, q.z - L.z); for (let tries = 0; tries < 12 && S.seats.some(o => o !== q && o.hold && o.slot !== undefined && Math.cos(o.slot - q.slot) > .3); tries++) q.slot += .55; } const a = q.slot; q.x += (L.x + Math.sin(a) * .95 - q.x) * .35; q.z += (L.z + Math.cos(a) * .95 - q.z) * .35; q.yaw = a + Math.PI; q.vx = q.vz = 0; q.px = ix; q.pz = iz;
+          if (q.slot === undefined) { let bd = 9; PLACE.forEach((p, k) => { if (S.seats.some(o => o !== q && o.hold && o.slot === k)) return; const d = H(L.x + p[0] - q.x, L.z + p[1] - q.z); if (d < bd) { bd = d; q.slot = k; } }); q.slot ??= 3; } const a = Math.atan2(...PLACE[q.slot]); q.x += (L.x + PLACE[q.slot][0] - q.x) * .35; q.z += (L.z + PLACE[q.slot][1] - q.z) * .35; q.yaw = a + Math.PI; q.vx = q.vz = 0; q.px = ix; q.pz = iz;
         } else {
           if (q.was) { q.was = false; q.slot = undefined; if (S.seats.some(o => o.s > 2)) { q.lets++; S.blame = q.i; S.blameAt = S.t; say('letgo', { seat: q.i }); } }
           const l = H(ix, iz), k = l > 1 ? 1 / l : 1; q.vx += (ix * k * P.walk - q.vx) * .2; q.vz += (iz * k * P.walk - q.vz) * .2; q.x += q.vx * dt; q.z = clamp(q.z + q.vz * dt, P.wall + .5, 7); if (l > .1) q.yaw = Math.atan2(q.vx, q.vz);
         }
       } else if (q.st === 'climb') { const lean = H(...L.a); q.want = ix; if (lean > .4 && act) { fly.leave(q, 'leap'); continue; }
-        q.s += (iz < -.3 ? P.climb * (1 - Math.min(.5, q.sack * .035)) : iz > .3 ? -(lean > .22 ? .5 : P.slide) : lean > .5 ? 1.4 : 0) * dt * (lean > .5 && iz < 0 ? 1.8 : 1); q.s = Math.min(q.s, P.L - .7); const p = top(q.s); q.x = p[0]; q.y = p[1]; q.z = p[2]; off[0] += ix * (P.body + q.sack * P.loot) * P.g * .55; q.lean = ix;
-        const w = S.near(q), mass = (P.body + q.sack * P.loot) * P.g; if (!q.took && w && act) { q.took = P.take; q.win = w; say('reach', { seat: q.i }); } off[0] += mass * P.hang * Math.sin(S.t * .37 + q.i); off[1] += mass * P.hang * .4 * Math.cos(S.t * .29);
-        if (q.took > 0) { q.s = q.s0 ?? (q.s0 = q.s); off[0] += mass * P.out * Math.sign(q.win.x - L.x || 1) * .8; q.lean = Math.sign(q.win.x - q.x) * 1.5; if (H(q.win.x - q.x, (q.win.y - q.y - 1.1) * .8) > P.reach + .9) { q.took = 0; q.s0 = undefined; say('missed', { seat: q.i }); } else if ((q.took -= dt) <= 0) { const w = q.win; q.took = 0; q.s0 = undefined; if (w.gold) { q.sack += w.gold; say('grab', { seat: q.i, v: w.gold }); w.gold = 0; q.tm = 0; drop(q.x, q.y, .4, (rnd() - .5) * 5, 2, 3 + rnd() * 3); } } }
+        q.s += (iz < -.3 ? P.climb * (1 - Math.min(.5, q.sack * .035)) : iz > .3 ? -(lean > .22 ? .5 : P.slide) : lean > .5 ? 1.4 : 0) * dt * (lean > .5 && iz < 0 ? 1.8 : 1); for (const o of S.seats) if (o !== q && o.s > q.s - .01 && o.s - q.s < 1.9) q.s = Math.max(.05, Math.min(q.s, o.s - 1.9)); q.s = Math.min(q.s, P.L - .7); const p = top(q.s); q.x = p[0]; q.y = p[1]; q.z = p[2]; off[0] += ix * (P.body + q.sack * P.loot) * P.g * .55; q.lean = ix;
+        const w = S.near(q), mass = (P.body + q.sack * P.loot) * P.g; if (act && !w && !q.took && S.t - (q.shoutAt || -9) > .6) { q.shoutAt = S.t; say('shout', { seat: q.i, lean: +lean.toFixed(2) }); } if (!q.took && w && act) { q.took = P.take; q.win = w; say('reach', { seat: q.i }); } off[0] += mass * P.hang * Math.sin(S.t * .37 + q.i); off[1] += mass * P.hang * .4 * Math.cos(S.t * .29);
+        if (q.took > 0) { q.s = q.s0 ?? (q.s0 = q.s); off[0] += mass * P.out * Math.sign(q.win.x - L.x || 1) * .8; q.lean = Math.sign(q.win.x - q.x) * 1.5; if (H(q.win.x - q.x, (q.win.y - q.y - 1.1) * .8) > P.reach + 1.7) { q.took = 0; q.s0 = undefined; say('missed', { seat: q.i }); } else if ((q.took -= dt) <= 0) { const w = q.win; q.took = 0; q.s0 = undefined; if (w.gold) { q.sack += w.gold; say('grab', { seat: q.i, v: w.gold }); w.gold = 0; q.tm = 0; drop(q.x, q.y, .4, (rnd() - .5) * 5, 2, 3 + rnd() * 3); } } }
         if (q.sack && rnd() < dt * (.12 + Math.min(.4, H(...L.w) * 1.6))) { drop(q.x, q.y, .3, (rnd() - .5) * 5, 1, 2 + rnd() * 3); if (rnd() < .4) q.sack--; }
         if (q.s < 0) { q.st = 'walk'; q.s = -1; q.y = 0; q.z = L.z + 1; if (q.sack) { S.pot += q.sack; say('home', { seat: q.i, v: q.sack }); q.sack = 0; fill(2); } }
       } else if (q.st === 'fly') fly.step(q, dt); else if (q.st === 'dizzy' && q.tm > (q.dz ?? 1.5)) { q.st = 'walk'; q.tm = 0; q.s = -1; q.was = false; }
       if (q.st === 'walk' && !q.hold) for (const c of S.coins) if (!c.gone && c.y < .6 && c.t > .3 && H(c.x - q.x, c.z - q.z) < .8) { c.gone = true; q.pocket++; say('pick', { seat: q.i }); }
       q.x = clamp(q.x, -20, 26);
     }
-    fly.sacks(dt); S.coins = S.coins.filter(c => !c.gone && c.t < 14); for (const c of S.coins) { c.t += dt; if (c.y > .15 || c.vy > .5) { c.vy -= P.g * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.z < P.wall + .3) { c.z = P.wall + .3; c.vz *= -.4; } if (c.y < .15) { c.y = .15; if (c.vy < -2) { say('ping', { x: c.x, z: c.z, v: -c.vy }); c.vy *= -.45; c.vx *= .6; c.vz *= .6; } else c.vy = 0; } } }
+    // nobody stands inside anybody
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < S.seats.length; j++) { const a = S.seats[i], b = S.seats[j]; if (a.st !== 'walk' || b.st !== 'walk') continue; const dx = b.x - a.x, dz = b.z - a.z, d = H(dx, dz) || .01, o = .85 - d; if (o > 0) { const ka = a.hold ? 0 : b.hold ? 1 : .5, kb = b.hold ? 0 : a.hold ? 1 : .5, ux = d > .02 ? dx / d : Math.cos(i * 2.1 + j), uz = d > .02 ? dz / d : Math.sin(i * 2.1 + j); a.x -= ux * o * ka; a.z -= uz * o * ka; b.x += ux * o * kb; b.z += uz * o * kb; } }
+    fly.sacks(dt); S.coins = S.coins.filter(c => !c.gone && c.t < 14); for (const c of S.coins) { c.t += dt; if (c.y > .15 || c.vy > .5) { c.vy -= P.g * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.z < P.wall + .3) { c.z = P.wall + .3; c.vz *= -.4; } if (c.z > 5.2) { c.z = 5.2; c.vz *= -.4; } c.x = clamp(c.x, -19, 25); if (c.y < .15) { c.y = .15; if (c.vy < -2) { say('ping', { x: c.x, z: c.z, v: -c.vy }); c.vy *= -.45; c.vx *= .6; c.vz *= .6; } else c.vy = 0; } } }
     // ---- the ladder: an upside-down pendulum. Nothing here is told to fall.
     const riders = S.seats.filter(q => q.s >= 0); L.holders = n; if (L.down > 0) { L.down -= dt; if (L.down <= 0) { L.a = [0, 0]; L.w = [0, 0]; L.vx = L.vz = 0; L.z = .5; say('up'); } return S; }
+    if (S.street?.cop?.hold) n++;   // NIA: the policeman puts down his lantern and holds with them
     // whoever holds RUNS: the sticks move the foot, the top comes after by its weight alone. More hands, more push
     foot(S, P, dt);
     if (!riders.length && !L.lost) { for (const j of [0, 1]) { L.w[j] = L.w[j] * .92 - L.a[j] * .1; L.a[j] = L.a[j] * .97 + L.w[j] * dt; } L.load = 0; L.scare = 0; return S; }   // nobody on it: it is only a ladder

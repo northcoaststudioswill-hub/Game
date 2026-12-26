@@ -55,6 +55,8 @@ export function createAnswers(S, { R, emit, tip, rain }) {
   return { poke, step };
 }
 // How fast the shop clock runs. The picture may be slow, the rule never knows: whoever drives the sim multiplies his real time by this. The last second before he is up is the slowest of the round, and then it snaps.
-export function pace(S, tell = 1.1) {
-  const B = S.bear; if (B.phase === 'tell') { const u = B.pt / tell; return u < .12 ? .16 : u < .7 ? .5 : .26; } if (B.phase === 'hunt' && B.pt < .1) return .6; if (B.phase === 'wear' && B.pt < .22) return .3; return 1;
+// Real time for the last second: a third of a second nothing moves, then they run, and just before he is up it goes slow once more. About two seconds in all, whatever T.tell says
+export function pace(S) {
+  const B = S.bear, A = B.act, L = T.tell; if (B.phase === 'tell') { const t = B.pt; return t < .05 ? .15 : t < L - .28 ? 1 : .38; } if (B.phase === 'hunt' && B.pt < .06) return .5; if (B.phase === 'wear' && B.pt < .16) return .3;
+  if (A && A.lvl === 2 && A.t > HIT[A.spot] - .01 && A.t < HIT[A.spot] + .05) return .3; return 1;      // a blow one can feel
 }

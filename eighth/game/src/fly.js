@@ -7,18 +7,20 @@
 const H = Math.hypot, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), G = 9.8;
 export const F = { kind: 0,
   soft: { line: 1, awning: 1, butt: 1, hay: 1, sty: 1 },            // landed well here, one keeps the sack
-  dizzy: { street: 1.5, police: 1.1, window: 1.2, chimney: 1, lamp: 1.2, line: .5, awning: .6, butt: .8, hay: .5, sty: .7, flat: 1.1 },
+  dizzy: { street: 1.5, police: 1.1, window: 1.2, chimney: 1, lamp: 1.2, line: .5, awning: .6, butt: .8, hay: .5, sty: .7, flat: 1.1, kick: .3 },
   look: { chimney: 'soot', butt: 'wet', line: 'drawers', sty: 'mud' }, lasts: 9 };
 // until Moss's town stands: from the houses. One thing worth hitting every few metres, high and low
 export function hitsOf(S, rnd) {
   const l = []; S.houses.forEach((h, i) => { const e = i % 2 ? 1 : -1; l.push({ kind: 'chimney', x: h.x + e * h.w * .28, y: h.h + 3.3, z: -4.4, w: 1 }); l.push({ kind: 'awning', x: h.x - e * h.w * .2, y: 2.7, z: -1.7, w: 2.6 }); if (i % 2 === 0) l.push({ kind: 'line', x: h.x + h.w / 2, y: 5.2, z: -.6, w: 4 }); l.push({ kind: 'lamp', x: h.x + e * 2.9, y: 3.4, z: 1.6, w: .6 }); l.push({ kind: ['butt', 'hay', 'sty'][i % 3], x: h.x + e * .9, y: .9, z: i % 3 ? .6 : -1.6, w: 1.6 }); });
+  // the ladder may stand at the very end of the street: it goes on out there, too
+  { const xs = S.houses.map(h => [h.x - h.w / 2, h.x + h.w / 2]).flat(), a = Math.min(...xs), b = Math.max(...xs), out = ['hay', 'awning', 'lamp', 'line', 'butt', 'awning', 'sty']; out.forEach((kind, i) => { for (const [x0, e] of [[a, -1], [b, 1]]) l.push({ kind, x: x0 + e * (1.8 + i * 2.1), y: { awning: 2.7, lamp: 3.4, line: 5.2 }[kind] ?? .9, z: { awning: -1.7, lamp: 1.6, line: -.6 }[kind] ?? .4, w: 1.6 }); }); }
   for (const w of S.windows) l.push({ kind: 'window', x: w.x, y: w.y, z: -2.6, w: 1.2, win: w }); return l;
 }
 export function createFly(S, { rnd, say, drop, top }) {
   S.hits ??= hitsOf(S, rnd); S.sacks ??= []; let last = '';
   // where could he come down from here with that speed? The thing that asks for the smallest lie: the least change of his real speed
   function aim(q, vx, vy, vz, how) {
-    let best = null; for (const h of S.hits) { if (h.used > S.t) continue; for (const T of [.4, .55, .7, .85, 1, 1.2, 1.45, 1.7]) { const ax = (h.x - q.x) / T, ay = (h.y - q.y) / T + G * T / 2, az = (h.z - q.z) / T; if (Math.sign(ax) !== Math.sign(vx) && Math.abs(vx) > 1) continue; if (ay > (how === 'leap' ? 12.5 : 9) || Math.abs(ax) > 16) continue; const c = Math.abs(ax - vx) + Math.abs(ay - vy) * .8 + Math.abs(az - vz) * .25 + (h.kind === last ? 14 : 0) + (h.kind === 'window' ? 1.8 : 0) + (how === 'leap' ? 0 : rnd() * 2.2); if (!best || c < best.c) best = { c, h, T, v: [ax, ay, az] }; } }
+    let best = null; const cop = S.street?.cop, list = cop && /come|stare|help|hear|chase/.test(cop.st) ? S.hits.concat({ kind: 'police', x: cop.x, y: 1.25, z: cop.z, w: 1, cop }) : S.hits; for (const h of list) { if (h.used > S.t) continue; for (const T of [.4, .55, .7, .85, 1, 1.2, 1.45, 1.7]) { const ax = (h.x - q.x) / T, ay = (h.y - q.y) / T + G * T / 2, az = (h.z - q.z) / T; if (Math.sign(ax) !== Math.sign(vx) && Math.abs(vx) > 1) continue; if (ay > (how === 'leap' ? 12.5 : 9) || Math.abs(ax) > 16) continue; const c = Math.abs(ax - vx) + Math.abs(ay - vy) * .8 + Math.abs(az - vz) * .25 + (h.kind === last ? 14 : 0) + (h.kind === 'window' ? 1.8 : h.cop ? -5 : 0) + (how === 'leap' ? 0 : rnd() * 2.2); if (!best || c < best.c) best = { c, h, T, v: [ax, ay, az] }; } }
     return best && best.c < 38 ? best : null;
   }
   // the speed of the rung he stands on, and his own legs along the ladder. A leaper leans with the stick: q.want -1..1 in x
@@ -36,11 +38,11 @@ export function createFly(S, { rnd, say, drop, top }) {
   }
   // the sack goes its own way, higher and slower than he does, and leaves a trail of coins
   function lose(q) { if (!q.sack) return; S.sacks.push({ x: q.x, y: q.y + 1.2, z: q.z, vx: q.vx * .75, vy: clamp(q.vy, 0, 4) + 4.5 + rnd() * 2, vz: q.vz * .4 + .8, v: q.sack, own: q.i, t: 0, spin: 0, next: .15 }); q.dropped = (q.dropped || 0) + q.sack; q.sack = 0; }
-  function land(q, what) { q.y = Math.max(0, q.fly.y1 ?? 0); q.st = 'dizzy'; q.tm = 0; q.dz = F.dizzy[what] ?? 1.2; q.vx = q.vy = q.vz = 0; q.spin = 0; q.look = F.look[what] || q.look; if (F.look[what]) q.lookT = F.lasts; say('land', { seat: q.i, what, x: q.x, z: q.z }); }
+  function land(q, what) { if (q.sack) { /* he kept it: into the common sack with it, and everybody has seen how */ S.pot += q.sack; say('home', { seat: q.i, v: q.sack, soft: true }); q.sack = 0; } q.y = Math.max(0, q.fly.y1 ?? 0); q.st = 'dizzy'; q.tm = 0; q.dz = F.dizzy[what] ?? 1.2; q.vx = q.vy = q.vz = 0; q.spin = 0; q.look = F.look[what] || q.look; if (F.look[what]) q.lookT = F.lasts; say('land', { seat: q.i, what, x: q.x, z: q.z }); }
   const throwTo = (q, x, y, z, T) => { q.vx = (x - q.x) / T; q.vy = (y - q.y) / T + G * T / 2; q.vz = (z - q.z) / T; };
   // what each thing does with him. Nobody is hurt, everybody comes out again, within three seconds
   function meet(q) {
-    const f = q.fly, h = f.h, v = H(q.vx, q.vy, q.vz), dir = Math.sign(q.vx) || 1; f.ph = 'in'; f.t = 0; f.dir = dir; f.n++; q.x = h.x; q.y = h.y; q.z = h.z; f.v = v; say('hit', { seat: q.i, what: f.kind, x: h.x, y: h.y, z: h.z, v: +v.toFixed(1) }); if (h.win && h.win.lit === 0) { h.win.lit = 1; h.win.gold = 0; S.lamps++; } if (!F.soft[f.kind] && q.sack) lose(q);
+    const f = q.fly, h = f.h, v = H(q.vx, q.vy, q.vz), dir = Math.sign(q.vx) || 1; f.ph = 'in'; f.t = 0; f.dir = dir; f.n++; if (h.cop) { h.x = h.cop.x; h.z = h.cop.z; h.cop.st = 'flat'; h.cop.t = 0; h.cop.hold = false; say('cop', { st: 'flat', x: h.x, y: 0, z: h.z }); } /* NIA's man, wherever he is by now */ q.x = h.x; q.y = h.y; q.z = h.z; f.v = v; say('hit', { seat: q.i, what: f.kind, x: h.x, y: h.y, z: h.z, v: +v.toFixed(1) }); if (h.win && h.win.lit === 0) { h.win.lit = 1; h.win.gold = 0; S.lamps++; } if (!F.soft[f.kind] && q.sack) lose(q);
     if (f.kind === 'police') q.sq = 1; q.spinV = 0; q.vx = q.vy = q.vz = 0;
   }
   function inside(q, dt) {
@@ -59,7 +61,7 @@ export function createFly(S, { rnd, say, drop, top }) {
   function step(q, dt) {
     const f = q.fly ??= { kind: 'street', h: null, T: 0, t: 0, ph: 'air', how: 'flung', n: 0 }; f.t += dt; q.sq = Math.max(0, (q.sq || 0) - (f.ph === 'in' ? 0 : dt * 5));
     if (f.ph === 'in') return inside(q, dt);
-    if (f.ph === 'slide') { q.x += q.vx * dt; q.z += q.vz * dt; const k = Math.exp(-3.4 * dt); q.vx *= k; q.vz *= k; q.y = 0; q.spin = 1.4 * Math.sign(q.vx || 1) * Math.min(1, H(q.vx, q.vz)); if (f.t > .75) land(q, f.last || 'street'); return; }
+    if (f.ph === 'slide') { q.x += q.vx * dt; q.z += q.vz * dt; const k = Math.exp(-3.4 * dt); q.vx *= k; q.vz *= k; q.y = 0; q.spin = 1.4 * Math.sign(q.vx || 1) * Math.min(1, H(q.vx, q.vz)); if (f.t > (f.how === 'kick' ? .2 : .75)) land(q, f.last || 'street'); return; }
     q.vy -= G * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.spin = (q.spin || 0) + (q.spinV || 0) * dt;
     if (f.h) { if (f.t >= f.T - dt * .5) meet(q); return; }
     if (q.z < -2.2) { q.z = -2.2; q.vz = Math.abs(q.vz) * .4; }
@@ -75,6 +77,6 @@ export function createFly(S, { rnd, say, drop, top }) {
     S.sacks = S.sacks.filter(s => !s.gone); if (S.pig?.on === false) { S.pig.x += S.pig.dir * 5 * dt; if ((S.pig.t = (S.pig.t || 0) + dt) > 2.5) S.pig = null; } for (const q of S.seats) if (q.lookT > 0 && (q.lookT -= dt) <= 0) q.look = '';
   }
   function flat(q) { if (q.st === 'fly' || q.st === 'climb') return; q.st = 'dizzy'; q.tm = 0; q.dz = F.dizzy.flat; q.sq = 1; q.hold = false; q.was = false; q.vx = q.vz = 0; say('flat', { seat: q.i }); }
-  function sweep() { const L = S.lad, A = H(...L.a) || 1, ux = L.a[0] / A, uz = L.a[1] / A; for (const q of S.seats) { if (q.st !== 'walk' && q.st !== 'dizzy') continue; const dx = q.x - L.x, dz = q.z - L.z, along = dx * ux + dz * uz, off = Math.abs(dx * uz - dz * ux); if (along > 1.6 && along < 14 && off < .75) flat(q); } }
+  function sweep() { const L = S.lad, A = H(...L.a) || 1, ux = L.a[0] / A, uz = L.a[1] / A; for (const q of S.seats) { if (q.st !== 'walk' && q.st !== 'dizzy') continue; if (q.hold) { /* who still held on to the foot is kicked up by it: a hop, a surprised one */ Object.assign(q, { st: 'fly', hold: false, was: false, vx: -ux * 1.6, vy: 4.6, vz: .8, y: .1, tm: 0, spin: 0, spinV: -ux * 6.7, sq: 0 }); q.fly = { kind: 'kick', h: null, T: 0, t: 0, ph: 'air', how: 'kick', n: 0, b: 1, last: 'kick' }; say('kick', { seat: q.i }); continue; } const dx = q.x - L.x, dz = q.z - L.z, along = dx * ux + dz * uz, off = Math.abs(dx * uz - dz * ux); if (along > 1.6 && along < 14 && off < .75) flat(q); } }
   return { leave, step, sacks, see, sweep, flat, lose };
 }

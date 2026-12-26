@@ -1,0 +1,6 @@
+// Rae: what a stranger sees: the title, then he sits down with Space and runs at the bear, poking. node tools/rae-five.mjs <out>
+import { openGame } from './lib.mjs'; const [out, w = 1280, h = 720] = process.argv.slice(2), g = await openGame({ q: 'medium', w: +w, h: +h, seed: +(process.env.SEED || 7) }); let n = 0, t = 0;
+const snap = async l => { await g.eval(() => G.test.draw()); await g.page.screenshot({ path: `${out}/five-${String(n++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 88 }); console.log(n, l, await g.eval(() => { const i = G.seats.list.findIndex(s => s.device), p = G.S.P[i]; return JSON.stringify([G.S.t.toFixed(1), G.S.bear.phase, G.S.bear.anger.toFixed(2), i, p && [p.x.toFixed(1), p.z.toFixed(1), p.coins, p.hat > 0]]); })); };
+await g.run(.1); await snap('title .1'); await g.run(1.4); await snap('title 1.5'); await g.page.keyboard.press('Space'); await g.run(.2); await snap('sat down .2');
+await g.page.keyboard.down('KeyW'); for (const d of [.6, .7]) { await g.run(d); await snap('W'); } await g.page.keyboard.up('KeyW'); for (let i = 0; i < 7; i++) { await g.page.keyboard.down('Space'); await g.run(.12); await g.page.keyboard.up('Space'); await g.run(.35); await snap('poke'); await g.run(.6); }
+console.log(await g.eval(() => G.errors.slice(0, 3))); await g.close();

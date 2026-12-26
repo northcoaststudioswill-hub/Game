@@ -7,7 +7,8 @@ export function createHands(G) {
   const pads = () => { try { return [...(navigator.getGamepads?.() || [])].filter(g => g?.connected); } catch { return []; } };
   // two thumbs: the left half steers from wherever it lands, the right half is one big button
   let st = null; const R = () => Math.min(innerWidth, innerHeight) * .13, skip = e => e.pointerType === 'mouse' || e.target.closest?.('button,[data-tap]');
-  addEventListener('pointerdown', e => { if (skip(e)) return; dev('touch', 'touch').seen = clock; if (e.clientX < innerWidth * .5 && !st) { st = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY }; } else { touch.a = touch.tap = true; touch.aid = e.pointerId; } });
+  addEventListener('pointerdown', e => { if (skip(e)) return; dev('touch', 'touch').seen = clock; if (!G.seats?.has('touch') || G.paused || G.S?.over) touch.tap = true;   // sitting down, going on, again: anywhere (Dov)
+    if (e.clientX < innerWidth * .5 && !st) { st = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY }; } else { touch.a = touch.tap = true; touch.aid = e.pointerId; } });
   addEventListener('pointermove', e => { if (st?.id !== e.pointerId) return; const r = R(); let x = e.clientX - st.x, y = e.clientY - st.y; const l = Math.hypot(x, y); if (l > r * 1.25) { st.x = e.clientX - x / l * r * 1.25; st.y = e.clientY - y / l * r * 1.25; x = x / l * r; y = y / l * r; } st.cx = st.x + x; st.cy = st.y + y;[touch.x, touch.z] = round(x / r, y / r, .15, .95); });
   const up = e => { if (st?.id === e.pointerId) { st = null; touch.x = touch.z = 0; } else if (e.pointerId === touch.aid) touch.a = false; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   const H = {

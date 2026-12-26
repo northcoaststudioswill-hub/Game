@@ -44,5 +44,5 @@ export function createBear(THREE) {
     // the bubble: grows with the breath, bursts when he is touched
     const want = asleep && !(S.act && S.act.spot === 'nose' && S.act.t < S.act.len) ? .16 + (.5 + .5 * Math.sin(ph)) * (.62 - a * .35) : 0; bub = pop < .9 ? 0 : damp(bub, want, asleep ? 5 : 18, dt); bubble.visible = bub > .05; bubble.scale.setScalar(Math.max(.01, bub)); bubble.position.set(.36, -.02 + bub * .15, 2.0 + bub * .75); drops.forEach((d, i) => { const k = pop / .4; d.visible = k < 1; if (k < 1) { const g = i * 1.047; d.position.set(.36 + Math.cos(g) * k * 1.2, .2 + Math.sin(g) * k * 1.1 - k * k * .4, 2.5); d.scale.setScalar(1.4 * (1 - k)); } });
   } };
-  B.frame(0, 1 / 60); return B;
+  B.rig = { root, body, rump, head, paws, feet, tail, ears }; B.frame(0, 1 / 60); return B;
 }

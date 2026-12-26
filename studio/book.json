@@ -79,12 +79,9 @@
   {
    "name": "Salt",
    "what": "A blade on your heel, a white plain, three walking giants.",
-   "lead": "Vera",
-   "crew": [
-    "Finn",
-    "Kit"
-   ],
-   "state": "Gated by Vera, pushed, with the client since 05:02. The Heron is still too hard, being mended.",
+   "lead": "Vera, resting",
+   "crew": [],
+   "state": "Finished. Since 05:18 the Heron can be beaten by a clumsy hand too.",
    "wish": "The night: by day your line cuts, by night it leads. What you feared skates beside you, and the giants follow the line you draw."
   },
   {
@@ -523,6 +520,11 @@
    "t": "05:13",
    "k": "hired",
    "x": "Tess and Otto, for Skytide."
+  },
+  {
+   "t": "05:17",
+   "k": "shipped",
+   "x": "Salt: the Heron. A clumsy bot could not bring it down in five minutes, now it needs one to two and a half: the more it has cost you, the more it forgives, and nobody is told. Vera went one step further than I had allowed, said so in bold, and was right."
   }
  ],
  "vote": {

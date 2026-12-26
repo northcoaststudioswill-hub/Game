@@ -18,7 +18,7 @@ export function pose(S) {
 export default function create(G) {
   const sc = G.scene, low = G.quality === 'low', root = new THREE.Group(); root.name = 'answers'; sc.add(root); const M = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o }), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), q5 = new THREE.Quaternion(), eu = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3();
   // ---- gold: fat coins, bigger while they fly, one white blink when they land
-  const N = 260, coin = new THREE.InstancedMesh(new THREE.CylinderGeometry(.21, .21, .085, low ? 10 : 16), M(0xffffff, { emissive: 0x5a3a00 }), N), col = new THREE.Color(), was = new WeakMap(); coin.castShadow = !low; coin.frustumCulled = false; coin.setColorAt(0, col.set(0xffc21a)); root.add(coin);
+  const N = 260, coin = new THREE.InstancedMesh(new THREE.CylinderGeometry(.21, .21, .085, low ? 10 : 16), M(0xffffff, { emissive: 0x9a6200 }), N), col = new THREE.Color(), was = new WeakMap(); coin.castShadow = !low; coin.frustumCulled = false; coin.setColorAt(0, col.set(0xffc21a)); root.add(coin);
   // ---- things. Each stands on its foot (y = 0) and tips about it
   const mats = {}, mat = c => mats[c] ??= M(c), cyl = (r0, r1, h, n = 14) => new THREE.CylinderGeometry(r1, r0, h, n), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = (r, a = 12, b = 8) => new THREE.SphereGeometry(r, a, b);
   const put = (g, geo, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat(c)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; g.add(o); return o; };

@@ -12,5 +12,7 @@ export function createSeats(G) {
     // one slice of the sim asks: what does everybody do?
     inputs() { for (const s of L) { const o = out[s.i], ov = G.hands.overridden?.[s.i]; let r = ov; if (!r && s.device) { const d = G.hands.list.get(s.device); if (d) { if (!d.a) s.hush = false; r = { x: d.x, z: d.z, a: d.a && !s.hush }; } else r = { x: 0, z: 0, a: false }; } const b = r ? null : s.bot?.(); r ||= b || { x: 0, z: 0, a: false }; o.x = r.x || 0; o.z = r.z || 0; o.a = !!r.a; } return out; },
   };
+  // what the hand feels. In the last second it feels NOTHING, like the ear (Finn's law)
+  const buzz = (i, k, t) => { const d = L[i]?.device; if (d) G.hands.rumble(d, k, t); }, all = (k, t) => L.forEach(s => buzz(s.i, k, t)); for (const [n, f] of Object.entries({ poke: e => buzz(e.i, .28, .06), fall: e => buzz(e.i, .55, .16), pop: e => buzz(e.i, .7, .2), caught: e => { all(.35, .15); buzz(e.i, 1, .6); }, thrown: e => buzz(e.i, .8, .3), bank: e => buzz(e.i, Math.min(1, .2 + e.n * .03), .18), bear: e => { if (e.phase === 'hunt') all(.85, .35); } })) G.events.on(n, f);
   G.events.on('hand:gone', e => { const s = S.of(e.id); if (s) S.leave(s.i); }); return S;
 }
