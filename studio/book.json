@@ -72,8 +72,8 @@
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
    "lead": "Pip",
    "crew": [],
-   "state": "Finished version with the client since 07:19. Echo's gate: 21 of 21 without a browser, 13 of 13 on the finished file. The version of 05:07 has a page of its own.",
-   "wish": "First for the next round: a beginner has to find the way in the Cathedral.",
+   "state": "Version of 07:17 with the client, gate green. From about 08:05 all hands finish it: ten open lines, nothing new.",
+   "wish": "First: a beginner has to find the way in the Cathedral, without making it softer.",
    "img": "opening.jpg"
   },
   {
@@ -691,9 +691,19 @@
    "x": "Kit and Bo had finished repairs ready since before seven and waited for a yes that did not come, three minutes before the freeze. They were right to wait; I was wrong not to look. A gate needs somebody who answers."
   },
   {
-   "t": "07:19",
+   "t": "07:17",
    "k": "shipped",
    "x": "Skytide, the finished version of this night: High Tide in four places, a story without a word, the beach as a menu, and the same hand to the last grain. The version the client loved is kept beside it on a page of its own. What nobody has done yet is play it: no person, no real pad, no phone, no ear."
+  },
+  {
+   "t": "07:19",
+   "k": "note",
+   "x": "Esme had asked for somebody who has never read a word of ours, because everybody in the house knows the rule. I found fresh eyes and showed them one strip of pictures. 'Pulling and releasing the string sends something to it, a red spark', seventy percent sure, and the spark is tiny. So the picture says it, but only just."
+  },
+  {
+   "t": "07:20",
+   "k": "order",
+   "x": "From the client: all hands on deck finishing Skytide after the other games' next runs push. The Long Line and Lightfoot send their second versions by 08:00, then both rest, and all twenty-one finish Skytide. The list has ten lines, and every line says how one knows that it is done."
   }
  ],
  "vote": {
