@@ -43,6 +43,8 @@ export default function create(G) {
     blow(dt); G.baron.tick(dt);
     const play = G.game.state === 'playing' && !cine; let L;
     for (const q of both) { q.stateTime += dt; q.since += dt; q.stun -= dt; q.wallT -= dt; q.bounceT -= dt; q.coyote -= dt; if (q.ghost > 0) q.ghost -= dt; if (play) stickOf(q); else { q.wish.set(0, 0, 0); q.mag = 0; } }
+    // whatever holds one of them and forgets to let go: the rubber pulls them out
+    for (const q of both) { q.heldT = q.held ? (q.heldT || 0) + dt : 0; if (q.heldT > (typeof q.held === 'object' ? 12 : 6)) { q.heldT = 0; ev('held:slip', { i: q.i }); D.free(q.i); } }
     if (cine) { after(dt); return; }
     d.copy(b.pos).sub(a.pos); L = d.length();
     // where are they going together? Used when nobody aims

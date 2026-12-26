@@ -172,7 +172,14 @@ export function createRiviera(G, material) {
     at.forEach((p, i) => o.setColorAt(i, C.set(names[i % 5])));
     o.name = 'lanterns';
     o.frustumCulled = false;
-    o.userData.move = t => { at.forEach(([x, y, z], i) => { M.compose(P.set(x, y - .4, z), Q.setFromEuler(E.set(Math.sin(t * 1.1 + i) * .12, 0, Math.cos(t * .9 + i * 1.7) * .12)), S); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; };
+    let lit = -1;
+    o.userData.move = t => {
+      const h = G.art.hour ?? 0, now = Math.round(Math.min(1, Math.max(0, (h - .42) / .16)) * at.length);      // from the middle of the afternoon they come on, one after the other
+      if (now !== lit) {
+        lit = now;
+        at.forEach((p, i) => { const on = (i * 53) % at.length < lit; o.setColorAt(i, C.set(on ? names[i % 5] : ['#e9d3a4', '#d9a27a', '#e6dcc0'][i % 3])); });
+        o.instanceColor.needsUpdate = true;
+      } at.forEach(([x, y, z], i) => { M.compose(P.set(x, y - .4, z), Q.setFromEuler(E.set(Math.sin(t * 1.1 + i) * .12, 0, Math.cos(t * .9 + i * 1.7) * .12)), S); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; };
     return o;
   }
   // ---- a sail for every boat of Moss's that one can stand on: high enough to walk under, bellied by the wind

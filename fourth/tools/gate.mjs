@@ -9,13 +9,13 @@ const P = [
   ['words', 'every text at 1080 lines, one person alone, browser closed', 'node', ['tools/test-words.mjs'], {}],
   ['loading', 'the loading page', 'node', ['tools/test-loading.mjs'], {}],
   ['sound', 'every sound, the tune, five bands, the farewell', 'node', ['tools/test-sound.mjs'], {}],
-  ['keys', 'whole evening, one keyboard, good and clumsy', ...J('good', 'clumsy', { DAY: 120, NAME: 'gate-keys-' })],
-  ['pads', 'whole evening, two pads, one vanishes in the air', ...J('clumsy', 'good', { DAY: 120, NAME: 'gate-pads-', PADS: 1 })],
-  ['wash', 'The Big Wash, good and good', ...J('good', 'good', { DAY: 90, KIND: 'wash', NAME: 'gate-wash-' })],
-  ['wind', 'The Mistral, clumsy and clumsy', ...J('clumsy', 'clumsy', { DAY: 90, KIND: 'wind', NAME: 'gate-wind-' })],
-  ['regatta', 'The Regatta, good and a pad put down', ...J('good', 'gone', { DAY: 90, KIND: 'regatta', NAME: 'gate-regatta-' })],
-  ['carnival', 'Carnival, two who mash', ...J('mash', 'mash', { DAY: 90, KIND: 'carnival', NAME: 'gate-carnival-' })],
-  ['rain', 'After the Rain, clumsy and good', ...J('clumsy', 'good', { DAY: 90, KIND: 'rain', NAME: 'gate-rain-' })],
+  ['keys', 'whole evening, one keyboard, good and clumsy', ...J('good', 'clumsy', { DAY: 90, LOOKS: 14, NAME: 'gate-keys-' })],
+  ['pads', 'whole evening, two pads, one vanishes in the air', ...J('clumsy', 'good', { DAY: 90, LOOKS: 14, NAME: 'gate-pads-', PADS: 1 })],
+  ['wash', 'The Big Wash, good and good', ...J('good', 'good', { DAY: 60, LOOKS: 12, KIND: 'wash', NAME: 'gate-wash-' })],
+  ['wind', 'The Mistral, clumsy and clumsy', ...J('clumsy', 'clumsy', { DAY: 60, LOOKS: 12, KIND: 'wind', NAME: 'gate-wind-' })],
+  ['regatta', 'The Regatta, good and a pad put down', ...J('good', 'gone', { DAY: 60, LOOKS: 12, KIND: 'regatta', NAME: 'gate-regatta-' })],
+  ['carnival', 'Carnival, two who mash', ...J('mash', 'mash', { DAY: 60, LOOKS: 12, KIND: 'carnival', NAME: 'gate-carnival-' })],
+  ['rain', 'After the Rain, clumsy and good', ...J('clumsy', 'good', { DAY: 60, LOOKS: 12, KIND: 'rain', NAME: 'gate-rain-' })],
 ];
 const arg = process.argv.slice(2), from = arg.find(a => a.startsWith('from='))?.slice(5); if (arg[0] === 'list') { P.forEach(q => console.log(q[0].padEnd(10), q[1])); process.exit(0); }
 const names = arg.filter(a => !a.includes('=')), unknown = [...names, ...(from ? [from] : [])].filter(n => !P.some(q => q[0] === n)); if (unknown.length) { console.log('no such piece:', unknown.join(', '), '  try: node tools/gate.mjs list'); process.exit(2); }

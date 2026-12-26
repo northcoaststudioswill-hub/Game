@@ -1,0 +1,11 @@
+// the title, wall-clock free: node tools/pip-title.mjs out.png
+import { createRequire } from 'module'; import { spawn, execSync } from 'child_process'; import fs from 'fs'; const { chromium } = createRequire(import.meta.url)('playwright');
+const PORT = '8477', s = spawn('node', ['/home/user/Game/fourth/tools/serve.mjs', PORT], { stdio: 'ignore', env: { ...process.env, PORT } }); await new Promise(r => setTimeout(r, 800)); const D = '/tmp/claude-0/s/813070407506/scratchpad/tt'; fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 540) } }), err = []; p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
+await p.goto(`http://localhost:${PORT}/?test=1&q=low${process.env.Q || ''}`); await p.waitForFunction(() => window.G?.booted, null, { timeout: 60000 }); if (process.env.HATS) await p.evaluate(() => { });
+let n = 0; const go = async (sec, inp) => { await p.evaluate(([sec, inp]) => { G.test.run(sec, inp || [{}, {}]); G.test.draw(); }, [sec, inp]); await p.screenshot({ path: `${D}/${String(n++).padStart(2, '0')}.png` }); }, H = { hold: true };
+const W = process.env.WHAT || 'all';
+if (/all|idle/.test(W)) { await go(1.2); await go(4); await go(2.2); await go(5.5); await go(3.2); await go(8); await go(5.5); await go(3); }
+if (/all|join/.test(W)) { await p.evaluate(() => { G.input.assign(0, 'kbL'); }); await go(.5); await go(2.5); await p.evaluate(() => G.input.assign(1, 'kbR')); await go(.45); await go(2); await go(.2, [{ move: { x: 1, y: 0 } }, {}]); await go(.7); await go(1.5, [H, {}]); await go(1, [H, H]); await go(.05); for (let i = 0; i < 5; i++) await go(.22); await go(1); }
+console.log(await p.evaluate(() => JSON.stringify({ st: G.game.state, t: G.game.stats.time, over: !!G.cam.override, a: G.duo.a.pos.toArray().map(x => +x.toFixed(1)), b: G.duo.b.pos.toArray().map(x => +x.toFixed(1)), ph: !!G.chars.pair.photo })), err.slice(0, 5)); await b.close(); s.kill();
+execSync(`montage ${D}/*.png -tile 4x -geometry 480x270+3+3 ${process.argv[2] || D + '/all.png'}`);

@@ -24,6 +24,6 @@ export const DAYS = {
   wash: { top: '#3fb3dc', mid: '#93dbe8', low: '#f3fbef', sea: '#1aa3b8', shade: '#8ba2f4', deep: '#2f55c4', dim: 1 },
   wind: { top: '#0d6fb4', mid: '#3fa9d6', low: '#cfeef0', sea: '#0c6f9c', shade: '#6f8ae8', deep: '#1c3aa4', caps: 1, torn: 1 },
   regatta: { top: '#1a9ccc', mid: '#74cfe0', low: '#e9f6e2', sea: '#0fa0b4' },
-  carnival: { from: .84 },
+  carnival: { from: .40, top: '#2f9fb9', mid: '#8fd0c4', low: '#ffe39a' },
   rain: { top: '#4aa3c4', mid: '#a5d8dc', low: '#f6efd0', sea: '#2a93a0', shade: '#7f8fe0', deep: '#2c479f', wet: 1, rainbow: 1 },
 };

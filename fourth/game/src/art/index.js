@@ -120,6 +120,15 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
   G.scene.addEventListener('childadded', e => { // whoever joins later uses the shaders that are already there
     e.child.traverse(o => { if (o.isMesh && o.material?.userData?.u) o.receiveShadow = true; });
   });
+  // plain painted dots, stars and balls of the others: made alike, so that they share one shader
+  function alike() {
+    G.scene.traverse(o => {
+      if (!o.isInstancedMesh || o.material.type !== 'MeshBasicMaterial' || o.userData.alike) return;
+      o.userData.alike = true;
+      o.material.side = THREE.DoubleSide;
+      if (!o.instanceColor) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3);
+    });
+  }
   const cast = (list, on) => { for (const o of list) o.castShadow = on; };
   const hook = (light, a, b, c) => {
     const um = light.shadow.updateMatrices;
@@ -171,7 +180,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
   // ---- never hidden: behind a wall the two are drawn as flat shapes in their own colour ------------------------------------
   // Order: town and people (0), the flat shape only where something is in front (1), then the body itself (2).
   const ghosts = new Map(), flat = {};
-  const flatMat = (vc, own) => flat[vc + own] ??= new THREE.MeshBasicMaterial({ color: vc ? '#ffffff' : own, vertexColors: vc, fog: false, side: THREE.DoubleSide, depthFunc: THREE.GreaterDepth, depthWrite: false });
+  const flatMat = (vc, own) => flat[vc + own] ??= new THREE.MeshBasicMaterial({ color: own, vertexColors: vc, fog: false, side: THREE.DoubleSide, depthFunc: THREE.GreaterDepth, depthWrite: false });
   function ghost() {
     for (const o of lists.duo) { // what the two are and wear never turns blue
       if (o.material.userData?.u && !o.material.userData.u.mOwn.value) {
@@ -191,7 +200,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     }
     for (const o of lists.duo) {
       if (ghosts.has(o) || o.isInstancedMesh || o.isBatchedMesh || o.userData.noGhost) continue;      // a batch has no shape of its own: its raw geometry is the whole wardrobe in one heap
-      const m = flatMat(!!o.material.vertexColors, '#' + new THREE.Color(PLAYER[o.userData.duo === 1 ? 1 : 0]).getHexString());
+      const m = flatMat(!!o.material.vertexColors, o.material.vertexColors ? '#ffffff' : '#' + new THREE.Color(PLAYER[o.userData.duo === 1 ? 1 : 0]).getHexString());
       const g = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m);
       if (o.isSkinnedMesh) g.bind(o.skeleton, o.bindMatrix);
       g.name = 'ghost';
@@ -204,7 +213,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     }
     for (const o of lists.rest) { // others who ask for it, mesh.userData.show = a colour: the Baron and the Baroness, in gold
       if (!o.userData.show || ghosts.has(o) || o.isInstancedMesh || o.isBatchedMesh) continue;
-      const m = flatMat(false, o.userData.show), g = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m);
+      const m = flatMat(true, o.userData.show), g = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m);
       if (o.isSkinnedMesh) g.bind(o.skeleton, o.bindMatrix);
       g.name = 'ghost';
       g.frustumCulled = false;
@@ -328,6 +337,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
       air.levelStart(dayName);
       U.uCarpet.value.forEach((v, i, all) => { const P = level.slide; if (P?.length) { const q = P[Math.round(i / (all.length - 1) * (P.length - 1))]; v.set(q.x, q.z); } });
       merged.build(level);
+      alike();
       riviera.levelStart(level, dayName);
       sun(G.game?.sun ?? 0);
     },
@@ -413,6 +423,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     listT = 0;
     sort();
     ghost();
+    alike();
     G.scene.updateMatrixWorld(true);
     G.scene.traverse(o => {
       if (!o.material || (o.parent === air.root && !o.visible)) return;      // the air of another day is not needed today
