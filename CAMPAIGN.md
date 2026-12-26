@@ -15,7 +15,7 @@ From the client: "For the next two hours split these agents across all the games
 
 **On the shelf since 05:13:** `fifth/` (Dead Stick): kept as it is, no work until the client asks for it.
 **Closed since 06:01:** `seventh/` (Poke the Bear) and `eighth/` (Hold the Ladder).
-**In work:** `platformer/` (Skytide, team/ALL-HANDS.md) and, since 06:19, `ninth/` (their own creation, team/START.md). China Shop and Salt are finished; only the Heron in Salt is still being mended.
+**In work since 07:55:** only `platformer/` (Skytide): all twenty-one people finish it, `platformer/team/FINISH.md`, Pip leads, Hana keeps the freeze, Echo the gate. **Resting until the client has played:** `ninth/` (The Long Line, second version 07:49) and `tenth/` (Lightfoot, second version 07:55). China Shop and Salt are finished.
 
 ## NEW CLOCK, from the client at 04:12: "Keep work going for an hour, then pivot the whole team."
 - **Until 05:00** everybody stays where they are and makes their game as good as it can be. The move of the whole house to the hill at 04:50 is OFF. The hill goes on with its own crew; the proof at 04:27 stays.
