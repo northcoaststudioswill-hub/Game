@@ -14,7 +14,7 @@
     "Ivo",
     "Otto"
    ],
-   "state": "First rough version with the client since 06:57, twenty-four minutes after it began.",
+   "state": "Second version with the client since 07:55: three mountains, a fair foot, ridges, a morning at the sea. Rests until the client has played it.",
    "wish": "A reason to run well that is more than time."
   },
   {
@@ -72,7 +72,7 @@
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
    "lead": "Pip",
    "crew": [],
-   "state": "Version of 07:17 with the client, gate green. From about 08:05 all hands finish it: ten open lines, nothing new.",
+   "state": "Version of 07:17 with the client. Since 07:55 all twenty-one finish it: ten open lines, nothing new.",
    "wish": "First: a beginner has to find the way in the Cathedral, without making it softer.",
    "img": "opening.jpg"
   },
@@ -739,6 +739,21 @@
    "t": "07:49",
    "k": "shipped",
    "x": "The Long Line, second version, eleven minutes early. One day, four ways down, sleepers who wake by the song and stay, a farewell over the sea. Echo's gate 8 of 8, Ada's hands 90 of 90 on the same file. Nobody has played it, nobody has heard it."
+  },
+  {
+   "t": "07:49",
+   "k": "audit",
+   "x": "Ada, eight minutes before Lightfoot was due: whoever paused while running and pressed A landed on another mountain, and on a phone nobody could pause while running. Four test hands had not met it, because they let the stick go first. Juno put the repair before the clock. Seven of twenty checks before, twenty of twenty after."
+  },
+  {
+   "t": "07:55",
+   "k": "shipped",
+   "x": "Lightfoot, second version. Three mountains, ridges between the fires, fires as high as one came, a look back that no longer turns the stomach, a pause that holds. Cleo found that her own best piece could make people sick, and mended it in ten minutes. Nobody has played it with a real thumb."
+  },
+  {
+   "t": "07:55",
+   "k": "moved",
+   "x": "Both new games rest. As the client ordered at 07:20, all twenty-one people are with Skytide now. Pip leads, Hana keeps the freeze, Echo the gate."
   }
  ],
  "vote": {

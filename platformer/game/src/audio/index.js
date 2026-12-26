@@ -13,6 +13,7 @@ for (const [id, t] of Object.entries(STEMS)) { if (!t.sec) continue; const l = t
 MUSIC.peal = MUSIC.cathedral;
 const musicFiles = id => MUSIC[id] ? [MUSIC[id].calm, MUSIC[id].hot].filter(Boolean) : [];
 const SCALES = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10] };
+const HEAD = { clank: .078, shellbreak: .09 };   // seconds of nothing at the head of a recording: the knock on a shell came five pictures after it was seen (tools/listen.mjs loud)
 const LIM = { step_sand: [2, .09], step_stone: [2, .09], step_wood: [2, .09], shellbreak: [3, .05], clank: [2, .08], spit: [3, .06], column: [2, .1], whale: [2, 0], boss_step: [3, .1] };
 
 // the single-file build carries the sounds inside the page as data URIs
@@ -51,9 +52,9 @@ export function buildEngine(ctx, { files = {}, volumes = {} } = {}) {
       voices.push({ name, src, g, end });
     },
     out3d(pan, wet = 0) { const p = ctx.createStereoPanner ? node('StereoPanner', { pan }) : node('Gain'); p.connect(sfxLP); if (wet) { const w = node('Gain', { gain: wet }); p.connect(w); w.connect(revIn); } return p; },
-    sample(name, { gain = 1, rate = 1, pan = 0, wet = .4, at = 0, max } = {}) {
-      const b = files[name]; if (!b) return false; const now = ctx.currentTime + at, L = LIM[name]; if (L && now - (last[name] ?? -9) < L[1]) return true; last[name] = now;
-      const s = ctx.createBufferSource(), g = node('Gain', { gain }); s.buffer = b; s.playbackRate.value = rate; s.connect(g); g.connect(E.out3d(pan, wet)); s.start(now); E.track(name, s, g, now + b.duration / rate, max ?? L?.[0] ?? 3); return true;
+    sample(name, { gain = 1, rate = 1, pan = 0, wet = .4, at = 0, max, free } = {}) {
+      const b = files[name]; if (!b) return false; const now = ctx.currentTime + at, L = LIM[name]; if (!free) { if (L && now - (last[name] ?? -9) < L[1]) return true; last[name] = now; }
+      const s = ctx.createBufferSource(), g = node('Gain', { gain }); s.buffer = b; s.playbackRate.value = rate; s.connect(g); g.connect(E.out3d(pan, wet)); s.start(now, HEAD[name] || 0); E.track(free ? 'free' : name, s, g, now + b.duration / rate, max ?? L?.[0] ?? 3); return true;
     },
     // synthesised helpers
     tone(f0, f1, dur, { type = 'sine', gain = .3, pan = 0, at = 0, attack = .004, wet = .2 } = {}) { const t = ctx.currentTime + at, o = node('Oscillator', { type }), g = ctx.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g); g.connect(E.out3d(pan, wet)); o.start(t); o.stop(t + dur + .02); },
@@ -119,7 +120,7 @@ export const SOUNDS = {
   airring: (E, o) => { E.ring(E.degree(0) - 12, { gain: .2 * o.gain }); E.hiss(1600, 700, .12, { gain: .1 * o.gain }); },
   hurt: (E, o) => { S('clank', .7, .02)(E, { ...o, rate: .72 }); E.ring(E.degree(0) - 11, { inst: 'marimba', gain: .5 }); E.tone(320, 110, .28, { type: 'triangle', gain: .2 }); },
   death: (E, o) => { [4, 3, 1, 0].forEach((d, i) => E.ring(E.degree(d) - 12, { inst: 'marimba', gain: .42, at: i * .12 })); }, respawn: (E, o) => { E.tone(180, 520, .3, { type: 'triangle', gain: .14 }); E.ring(E.degree(2), { gain: .25, at: .16 }); },
-  spring: (E, o) => { E.tone(170, 620, .22, { type: 'triangle', gain: .26 * o.gain, pan: o.pan }); E.tone(340, 900, .16, { gain: .1 * o.gain, pan: o.pan }); }, crumble: (E, o) => { for (let i = 0; i < 5; i++) E.hiss(500 + Math.random() * 900, 200, .09, { gain: .16 * o.gain, at: i * .05 + Math.random() * .03, pan: o.pan }); },
+  spring: (E, o) => { E.tone(170, 620, .22, { type: 'triangle', gain: .26 * o.gain, pan: o.pan }); E.tone(340, 900, .16, { gain: .1 * o.gain, pan: o.pan }); }, crumble: (E, o) => { E.tone(118, 58, .16, { gain: .3 * o.gain, pan: o.pan }); for (let i = 0; i < 5; i++) { const at = i * .055 + Math.random() * .03; if (!E.sample('step_stone', { gain: (.85 - i * .12) * o.gain, rate: (.42 + Math.random() * .3) * o.rate, pan: o.pan, at, wet: .5, free: true, max: 8 })) E.hiss(500 + Math.random() * 900, 200, .09, { gain: .16 * o.gain, at, pan: o.pan }); } },   // the floor gives way: that has to be heard above the music. It lay 20 dB under it (tools/listen.mjs loud)
   heal: (E, o) => [0, 2].forEach((d, i) => E.ring(E.degree(d + 5), { inst: 'box', gain: .3, at: i * .09 })),
   // the menus are played on the same bells as the game: moving walks up and down the scale, yes opens, no closes, may not is wood
   ui_move: (E, o) => { const w = E.walk = ((E.walk ?? 0) + (o.rate < 1 ? 5 : 1)) % 6; E.ring(E.degree([0, 1, 2, 3, 2, 1][w]) + 12, { inst: 'box', gain: .11 * o.gain, max: 5 }); }, ui_tick: (E, o) => E.ring(E.degree(Math.max(0, Math.min(10, o.note | 0))) + 12, { inst: 'box', gain: .15 * o.gain, max: 4 }), ui_deny: E => { E.bank.note('marimba', E.degree(0) - 12, E.ctx.currentTime, { gain: .4, dest: E.out3d(0, .1) }); E.bank.note('marimba', E.degree(0) - 13, E.ctx.currentTime + .09, { gain: .3, dest: E.out3d(0, .1) }); },
@@ -141,7 +142,7 @@ export default function create(G) {
   // decoded music is big (about 20 MB a loop). Small devices hold only what is playing; others also keep the breach and the piece before, so changes are instant.
   const small = matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory || 8) <= 4; let recent = [];
   const evict = id => { recent = small ? [id] : [id, ...recent.filter(x => x !== id)].slice(0, 2); const keep = new Set([...recent, ...(small ? [] : ['breach'])].flatMap(musicFiles)); for (const n in files) if (n.startsWith('mus_') && !keep.has(n)) { delete files[n]; delete raw[n]; } };
-  const A = {
+  const burst = {}; const A = {
     SOUNDS, log, files, get engine() { return E; }, get current() { return wanted; },
     unlock() {
       if (quiet) return; if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C({ latencyHint: 'interactive' }); E = buildEngine(ctx, { files, volumes: { master: vol('master') } }); A.volumes(); E.bank.preload(['bell', 'box', 'marimba']); E.muffle(muffle, .01); setInterval(pump, 60); if (wanted) { const w = wanted; wanted = null; A.music(w); } if (G.game?.level) ambience(G.game.levelId); }
@@ -149,7 +150,9 @@ export default function create(G) {
       if (!A.primed) { A.primed = true; try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch { } const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(); }
     },
     volumes() { if (!E) return; const t = ctx.currentTime, sp = (set.speaker ?? (matchMedia('(pointer:coarse)').matches ? 'phone' : 'big')) === 'phone'; if (sp !== E.phone) E.speaker(sp); E.out.gain.setTargetAtTime(vol('master'), t, .03); E.musVol.gain.setTargetAtTime(vol('music') ** 1.5, t, .03); E.sfxVol.gain.setTargetAtTime(vol('sfx') ** 1.2, t, .03); },
-    sfx(name, { pos, gain = 1, rate = 1, note = 0 } = {}) { if (G.TEST) { log.push([+G.time.t.toFixed(2), name]); if (log.length > 400) log.shift(); } if (!SOUNDS[name]) { if (!A.unknown.has(name)) { A.unknown.add(name); console.warn('no sound named', name); } return; } if (!E || ctx.state !== 'running') return; const s = space(pos); if (s.g < .02) return; SOUNDS[name](E, { gain: gain * s.g, rate, pan: s.pan, note }); },
+    sfx(name, { pos, gain = 1, rate = 1, note = 0 } = {}) { if (G.TEST) { log.push([+G.time.t.toFixed(2), name]); if (log.length > 400) log.shift(); } if (!SOUNDS[name]) { if (!A.unknown.has(name)) { A.unknown.add(name); console.warn('no sound named', name); } return; } if (!E || ctx.state !== 'running') return; const s = space(pos); if (s.g < .02) return;
+      // the same sound again within 45 ms is one lump twice as loud. So the second and third come a moment later and softer, like stones of one wall; a fourth not at all, a second footstep neither
+      const now = ctx.currentTime, l = burst[name] ??= { t: -1, n: 0 }, o = { gain: gain * s.g, rate, pan: s.pan, note }; if (now - l.t < .045) { if (++l.n > 2 || name.startsWith('step_')) return; o.gain *= l.n > 1 ? .5 : .7; return void setTimeout(() => SOUNDS[name](E, o), l.n * 60); } l.t = now; l.n = 0; SOUNDS[name](E, o); },
     unknown: new Set(),
     music(id, fade = 1.2) {
       if (id === wanted) return; wanted = id; if (G.TEST) log.push([+G.time.t.toFixed(2), 'music:' + id]); if (!E) { if (!quiet) musicFiles(id).forEach(load); return; } const old = id && mus && fade <= 1.25 && !silenced && ctx.state === 'running' ? mus : null; if (!old) { mus?.stop(fade); mus = null; } if (!id) return;
@@ -210,7 +213,7 @@ export default function create(G) {
   on('collect', e => { if (e.kind === 'pearl') { const t = G.time.real; pearlN = t - pearlT < 1.1 ? pearlN + 1 : 0; pearlT = t; sfx('pearl', { note: pearlN }); } else if (e.kind === 'relic') { sfx('relic'); E?.duck(.55, 1.6); } });
   on('checkpoint', () => sfx('checkpoint')); on('player:heal', () => setTimeout(() => sfx('heal'), 170));   /* the heart comes with the perfect hit (Knox): first the blow, then the heart */
   on('level:clear', () => { flood?.stop(1); flood = null; if (G.game.levelId !== 'hermit') setTimeout(() => sfx('clear'), 900); });
-  let wash = null; on('ride', e => { if (e.step === 'start') { A.silence(0); A.music('breach', .8); sfx('whale', { gain: 1.2 }); if (E) load('floodrise').then(() => { wash ??= E.loop('floodrise', .4, 1.2); }); } else if (e.step === 'whale') { sfx('whale', { gain: 1.3 }); E?.duck(.7, .8); } else if (e.step === 'bay') { wash?.stop(2.5); wash = null; if (E && ctx.state === 'running') E.chord(5, .3); } }); on('level:unload', () => { wash?.stop(.3); wash = null; });
+  let wash = null; on('ride', e => { if (e.step === 'start') { A.silence(0); A.music('breach', .8); sfx('whale', { gain: 1.2 }); if (E) load('floodrise').then(() => { wash ??= E.loop('floodrise', .4, 1.2); }); } else if (e.step === 'whale') E?.duck(.7, .8);   /* her voice comes from the ride itself, once */  else if (e.step === 'bay') { wash?.stop(2.5); wash = null; if (E && ctx.state === 'running') E.chord(5, .3); } }); on('level:unload', () => { wash?.stop(.3); wash = null; });
   on('breach', e => { sfx('splash', { gain: 1.1 }); if (e.enter) { A.music('breach', 1.5); } else A.music(levelMusic(), 1); });
   // HIGH TIDE (Pip's events). Three sounds decide it: when the sea holds its breath the music is GONE, only what you do still sounds; then it draws back, one long drag downwards; and the last bell.
   // And the sea itself has a pitch: every lift is a small bell as high as the water stands. One hears how far it is.
@@ -245,7 +248,7 @@ export default function create(G) {
   const LAND = { mesas: ['box', [0, 2, 4, 5, 7, 9, 10, 12]], wrecks: ['harp', [0, 3, 2, 5, 4, 7, 6, 9]], deep: ['box', [0, 4, 2, 7, 5, 9, 7, 12]] };
   // THE LOOK (Vera): two who have both lost their house, the same frame twice. So the sounds are the same twice, too: two pats that find nothing and a sigh, very low, and then the same two octaves higher
   const LOOK = {
-    lift: () => { sfx('greatbell', { gain: .7, rate: 1.05 }); live(() => { E.tone(98, 294, 2.1, { gain: .12, attack: .5, wet: .7 }); for (let i = 0; i < 6; i++) say(i * 2, { gain: .13, at: .4 + i * .3, pan: i % 2 ? .4 : -.4 }); }); },
+    lift: () => { /* the great bell itself is the finale's own, a picture earlier: once is enough */ live(() => { E.tone(98, 294, 2.1, { gain: .12, attack: .5, wet: .7 }); for (let i = 0; i < 6; i++) say(i * 2, { gain: .13, at: .4 + i * .3, pan: i % 2 ? .4 : -.4 }); }); },
     big: () => { after(.3, () => sfx('step_wood', { gain: 2.4, rate: .42 })); after(.85, () => sfx('step_wood', { gain: 2.2, rate: .38 })); after(1.15, () => live(() => { E.tone(131, 98, .6, { type: 'triangle', gain: .2, attack: .12, wet: .5 }); E.hiss(380, 160, .6, { gain: .07, attack: .15, wet: .5 }); })); },
     small: () => { after(.3, () => sfx('step_sand', { gain: 1.3, rate: 1.5 })); after(.85, () => sfx('step_sand', { gain: 1.2, rate: 1.4 })); after(1.15, () => live(() => { E.tone(523, 392, .6, { type: 'triangle', gain: .13, attack: .1, wet: .4 }); })); },
     reach: () => { sfx('step_wood', { gain: 1.3, rate: .34 }); after(.6, () => sfx('step_wood', { gain: 1, rate: .3 })); }, take: () => { sfx('step_metal', { gain: .8, rate: .8 }); live(() => E.tone(260, 392, .5, { type: 'triangle', gain: .09, attack: .1 })); },
