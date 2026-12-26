@@ -18,7 +18,7 @@ export default function create(G) {
   }
   return {
     SEA, get time() { return t; },
-    async build(id, seed) { if (id === 'gym') return flat(id); const K = town(G, seed); K.bake(); return { id, root: K.root, spawn: K.spawn, places: K.places, colliders: K.colliders, movers: K.movers, entities: K.entities, updaters: K.updaters, spots: K.spots, paths: K.paths, balconies: K.balconies, honk: K.honk, slide: K.slide, bounds: 150, killY: -12, sea: SEA }; },
+    async build(id, seed) { if (id === 'gym') return flat(id); const K = town(G, seed); K.bake(); return { id, root: K.root, spawn: K.spawn, places: K.places, colliders: K.colliders, movers: K.movers, entities: K.entities, updaters: K.updaters, spots: K.spots, paths: K.paths, balconies: K.balconies, honk: K.honk, slide: K.slide, day: K.day || undefined, sheets: K.sheets, sails: K.sails, bounds: 150, killY: -12, sea: SEA }; },
     levelStart(l) { level = l; t = 0; here = [null, null]; wet[0] = wet[1] = fl[0] = fl[1] = 0; }, levelEnd() { level = null; },
     step(dt) {
       if (!level) return; t += dt; for (const u of level.updaters) u(t, dt);

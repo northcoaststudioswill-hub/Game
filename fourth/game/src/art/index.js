@@ -36,7 +36,7 @@ export default function create(G) {
     if (m) return m;
     if (!NAMED[name] && !o.color) console.warn('art.material: unknown', name);
     const figure = name === 'figure', own = name === 'p0' || name === 'p1' || o.own;
-    m = new THREE.MeshLambertMaterial({ color: o.color ?? NAMED[name] ?? '#ff00ff', vertexColors: o.vertexColors ?? figure, side: o.side ?? (figure || name === 'cloth' || KIND[name] === 2 ? THREE.DoubleSide : THREE.FrontSide) });
+    m = new THREE.MeshLambertMaterial({ color: o.color ?? NAMED[name] ?? '#ff00ff', vertexColors: o.vertexColors ?? figure, side: o.town ? o.side : THREE.DoubleSide });      // one side less to compile: every material of ours is drawn from both sides
     m.name = name;
     m.shadowSide = THREE.DoubleSide;
     const axis = o.axis === 'z' ? [0, 0, 1] : o.axis === 'y' ? [0, 1, 0] : [1, 0, 0];
@@ -111,11 +111,15 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     const root = G.game?.level?.root;
     const walk = (o, where) => {
       if (o.userData.duo != null) where = 'duo';
+      if (o.isMesh && !o.receiveShadow && o.material?.userData?.u) o.receiveShadow = true;      // again one variant less
       if (o.isMesh && o.castShadow && o.visible) lists[where].push(o);
       for (const c of o.children) walk(c, o === root ? 'town' : where);
     };
     for (const c of G.scene.children) walk(c, c === merged.root ? 'town' : 'rest');
   }
+  G.scene.addEventListener('childadded', e => { // whoever joins later uses the shaders that are already there
+    e.child.traverse(o => { if (o.isMesh && o.material?.userData?.u) o.receiveShadow = true; });
+  });
   const cast = (list, on) => { for (const o of list) o.castShadow = on; };
   const hook = (light, a, b, c) => {
     const um = light.shadow.updateMatrices;
@@ -186,7 +190,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
       o.material = material(was.name, { color: '#' + was.color.getHexString(), vertexColors: was.vertexColors, side: was.side, bright: .75 });
     }
     for (const o of lists.duo) {
-      if (ghosts.has(o) || o.isInstancedMesh || o.userData.noGhost) continue;
+      if (ghosts.has(o) || o.isInstancedMesh || o.isBatchedMesh || o.userData.noGhost) continue;      // a batch has no shape of its own: its raw geometry is the whole wardrobe in one heap
       const m = flatMat(!!o.material.vertexColors, '#' + new THREE.Color(PLAYER[o.userData.duo === 1 ? 1 : 0]).getHexString());
       const g = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m);
       if (o.isSkinnedMesh) g.bind(o.skeleton, o.bindMatrix);
@@ -194,6 +198,17 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
       g.frustumCulled = o.frustumCulled;
       g.renderOrder = 1;
       g.onBeforeRender = () => { };
+      o.renderOrder = 2;
+      o.add(g);
+      ghosts.set(o, g);
+    }
+    for (const o of lists.rest) { // others who ask for it, mesh.userData.show = a colour: the Baron and the Baroness, in gold
+      if (!o.userData.show || ghosts.has(o) || o.isInstancedMesh || o.isBatchedMesh) continue;
+      const m = flatMat(false, o.userData.show), g = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m);
+      if (o.isSkinnedMesh) g.bind(o.skeleton, o.bindMatrix);
+      g.name = 'ghost';
+      g.frustumCulled = false;
+      g.renderOrder = 1;
       o.renderOrder = 2;
       o.add(g);
       ghosts.set(o, g);
@@ -222,7 +237,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     U.uSkyLow.value.copy(sky.u.uLow.value);
     sky.u.uSet.value = v * v;
     // from high over the harbour, front right, down to the sea on the left
-    const high = (58 - 44 * Math.pow(v, 1.35)) * DEG, round = (38 - 96 * v) * DEG;
+    const high = (58 - 33 * Math.pow(v, 1.35)) * DEG, round = (38 - 96 * v) * DEG;
     U.uSun.value.set(Math.sin(round) * Math.cos(high), Math.sin(high), Math.cos(round) * Math.cos(high)).normalize();
     const low = (58 - 51 * Math.pow(v, 1.35)) * DEG;      // the painted sun goes down a little further than the light
     U.uSky.value.set(Math.sin(round) * Math.cos(low), Math.sin(low), Math.cos(round) * Math.cos(low)).normalize();
@@ -307,9 +322,11 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
       hour = -1;
       U.uCaps.value = day.caps || 0;
       U.uWet.value = day.wet || 0;
+      U.uDim.value = day.dim || 0;
       sky.u.uTorn.value = day.torn || 0;
       sky.u.uRainbow.value = day.rainbow || 0;
       air.levelStart(dayName);
+      U.uCarpet.value.forEach((v, i, all) => { const P = level.slide; if (P?.length) { const q = P[Math.round(i / (all.length - 1) * (P.length - 1))]; v.set(q.x, q.z); } });
       merged.build(level);
       riviera.levelStart(level, dayName);
       sun(G.game?.sun ?? 0);
@@ -400,7 +417,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
     G.scene.traverse(o => {
       if (!o.material || (o.parent === air.root && !o.visible)) return;      // the air of another day is not needed today
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        const k = [m.customProgramCacheKey() === 'poster' ? 'poster' : m.uuid, m.side, m.transparent, m.vertexColors, !!o.isInstancedMesh, !!o.instanceColor, !!o.isSkinnedMesh, o.receiveShadow].join();
+        const k = [m.customProgramCacheKey() === 'poster' ? 'poster' : m.uuid, m.side, m.transparent, m.vertexColors, !!o.isInstancedMesh, !!o.instanceColor, !!o.isSkinnedMesh, !!o.isBatchedMesh, !!o._colorsTexture, o.receiveShadow].join();
         if (!seen.has(k)) seen.set(k, o);
       }
     });
@@ -428,6 +445,7 @@ else if (mKind > 0) diffuseColor.rgb = pPattern(mKind, diffuseColor.rgb, mB, vW,
       }
       tell(.4 + .6 * (1 - left.length / all));
     }
+    try { G.chars?.contessa?.(120); } catch { }      // her clapping on the postcard has a scene of its own; better now than at the first wish
     // one picture with nothing left out, small, so that the shadow shaders and every buffer are there too
     const was = [];
     G.scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; was.push(o); } });

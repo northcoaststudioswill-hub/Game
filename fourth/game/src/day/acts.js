@@ -36,9 +36,15 @@ export function createActs(G, D) {
     if (D.wind.lengthSq() > 1) base.copy(D.wind).setY(0);
     if (blowing && (stream -= dt) <= 0) { stream = 1.5; const m = G.duo.mid, l = base.length() || 1, ux = base.x / l, uz = base.z / l, s = (rnd() - .5) * 12, up = 3 + rnd() * 5, q = G.loot.fling(null, V(m.x - ux * 24 - uz * s, m.y + up + 3, m.z - uz * 24 + ux * s), V(ux * 13, 4, uz * 13), 'wind'); if (q) { q.reach = 2.5; q.drift = 9; q.life = 9; } } }
 
+  // THE REGATTA: a crew on every boat, and they all won a cup.   CARNIVAL: big paper heads in rows, which is what bowling was invented for.   AFTER THE RAIN: nobody has to push the stewards today
+  let crewed = false, headT = 0, slipT = 0; const near = (r, w) => G.folk.rivals.filter(e => e.role === r && e.pos.distanceTo(G.duo.mid) < w).length;
+  function regatta() { const l = G.game.level.sails; if (crewed || !l?.length) return; crewed = true; G.folk.crew(l, ['cup', 'sailorcap', 'oar', 'cup', 'anchor']); }
+  function carnival(dt) { if ((headT -= dt) > 0) return; headT = 9; if (near('paperhead', 40) > 4) return; const m = G.duo.mid, w = rnd() * 6.283; v.set(m.x + Math.sin(w) * 20, m.y, m.z + Math.cos(w) * 20); for (const e of G.folk.troupe('paperhead', { at: v, n: 7, speed: 1.5, gap: 1.5, secs: 60 })) { e.wear = 'bighead'; } }
+  function rain(dt) { if ((slipT -= dt) > 0) return; slipT = .5; for (const l of [G.folk.stewards, G.folk.people]) for (const e of l) { if (e.still || rnd() > (l === G.folk.stewards ? .16 : .006) || e.pos.distanceTo(G.duo.mid) > 32) continue; if (G.art.puddle && !G.art.puddle(e.pos.x, e.pos.z)) continue; G.folk.slip(e); } }
+
   return {
-    sheet, get ghosts() { return ghosts.length; }, start() { ghosts.length = 0; nextS = 8; blowing = false; t = next = beat = cool = 0; tow = [null, null]; runway = null; walk = [0, 0]; clap = [0, 0]; sky = []; },
+    sheet, get ghosts() { return ghosts.length; }, start() { crewed = false; headT = 4; slipT = 2; ghosts.length = 0; nextS = 8; blowing = false; t = next = beat = cool = 0; tow = [null, null]; runway = null; walk = [0, 0]; clap = [0, 0]; sky = []; },
     get towed() { return tow; },
-    step(dt) { t += dt; fall(dt); if (D.kind === 'wash') wash(dt); else if (D.kind === 'wind') wind(dt); const n = D.now?.name; if (n !== this.was) { this.was = n; next = 2; runway = null; } if (n === 'wedding') wedding(dt); else if (n === 'band') band(dt); else if (n === 'fashion') fashion(dt); if (n === 'race' || tow[0] || tow[1]) race(); if (n === 'moving' || D.last) moving(dt); },
+    step(dt) { t += dt; fall(dt); if (D.kind === 'wash') wash(dt); else if (D.kind === 'wind') wind(dt); else if (D.kind === 'regatta') regatta(); else if (D.kind === 'carnival') carnival(dt); else if (D.kind === 'rain') rain(dt); const n = D.now?.name; if (n !== this.was) { this.was = n; next = 2; runway = null; } if (n === 'wedding') wedding(dt); else if (n === 'band') band(dt); else if (n === 'fashion') fashion(dt); if (n === 'race' || tow[0] || tow[1]) race(); if (n === 'moving' || D.last) moving(dt); },
   };
 }

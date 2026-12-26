@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { TUNE as T, METRICS } from './metrics.js';
 import { createAim } from './aim.js';
+import { createBaron } from '../folk/baron.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), lerp = (a, b, t) => a + (b - a) * t, DOWN = V(0, -1, 0), NP = 18;
 export default function create(G) {
   const mk = i => ({ i, pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, state: 'idle', stateTime: 0, grounded: true, planted: false, partner: null, speed: 0, charge: 0, held: null, flying: false, normal: V(0, 1, 0), safe: V(), wish: V(), mag: 0, coyote: 0, stun: 0, since: 9, ghost: 0, bounceT: 0, wall: V(), wallT: 0, mover: null, tall: T.tall[i] });
@@ -21,9 +22,9 @@ export default function create(G) {
     teleport(p, yaw = Math.PI) { stop(); chain = chainT = caught = air = 0; lastBy = -1; heat = 0; yank = null; for (const q of both) { q.pos.copy(p); q.pos.x += q.i ? 1 : -1; q.vel.set(0, 0, 0); q.yaw = yaw; q.facing.set(Math.sin(yaw), 0, Math.cos(yaw)); q.held = null; q.planted = false; q.stun = q.ghost = 0; q.since = 9; q.grounded = true; const h = floor(q, 1.2, 3); if (h) q.pos.y = h.point.y; q.safe.copy(q.pos); set(q, 'idle'); } head.set(Math.sin(yaw), 0, Math.cos(yaw)); far = false; after(0); },
     calm(i, s = .1) { both[i].shot = Math.max(both[i].shot || 0, s); },   // for things you both take hold of: do not whip this one yet
     carry() { for (const q of both) if (q.mover?.moved && q.grounded) { q.pos.applyMatrix4(q.mover.delta); } },
-    levelStart() { cine = false; stop(); }, combo: 0, step, frame(dt, real) { if (slow > 0) { slow -= real; if (G.game.state === 'playing') G.time.scale = slow > 0 ? .4 : 1; } arm(); target(); aim(S, real || 1 / 60); },
+    levelStart(l) { cine = false; stop(); G.baron.levelStart(l); }, combo: 0, step, frame(dt, real) { if (slow > 0) { slow -= real; if (G.game.state === 'playing') G.time.scale = slow > 0 ? .4 : 1; } arm(); target(); aim(S, real || 1 / 60); G.baron.frame(); },
   };
-  function stop() { S.on = false; S.hub = S.fly = null; S.rel = 0; S.lift = 0; S.bumps = 0; S.keep = null; tugT = 0; }
+  function stop() { S.on = false; S.hub = S.fly = null; S.rel = 0; S.lift = 0; S.bumps = 0; S.keep = null; tugT = 0; S.dry = S.dryTo = 0; }
   function lift(q) { q.grounded = false; q.mover = null; q.coyote = 0; }
   function floor(q, up, down) { return G.physics.raycast(ro.set(q.pos.x, q.pos.y + up, q.pos.z), DOWN, up + down, noTrig); }
   // feet are wide: the edge of a step under the toes counts as ground, so nobody hangs on a kerb
@@ -37,9 +38,9 @@ export default function create(G) {
     for (const q of both) { if (q.grounded || q.planted || q.held || q.ghost > 0 || (S.on && S.fly === q)) continue; const a1 = sailing ? .62 : .35, l = gale.length(); if (l < .3) continue; const al = (q.vel.x * gale.x + q.vel.z * gale.z) / l; if (al < l + 1) { q.vel.x += gale.x * a1 * dt; q.vel.z += gale.z * a1 * dt; } }
   }
   // AFTER THE RAIN: level.puddles = [{pos, r}] or userData.wet on the floor. No grip, long slides; planting still nails you down
-  function wetAt(q, f) { if (f?.mesh?.userData.wet) return true; const P = G.game.level?.puddles; if (P) for (const p of P) { const x = q.pos.x - p.pos.x, z = q.pos.z - p.pos.z; if (x * x + z * z < p.r * p.r && Math.abs(q.pos.y - p.pos.y) < 1.2) return true; } return false; }
+  function wetAt(q, f) { if (f?.mesh?.userData.wet) return true; if (G.day?.kind === 'rain' && G.art.puddle && (f?.normal?.y ?? 1) > .95 && G.art.puddle(q.pos.x, q.pos.z, q.pos.y)) return true; const P = G.game.level?.puddles; if (P) for (const p of P) { const x = q.pos.x - p.pos.x, z = q.pos.z - p.pos.z; if (x * x + z * z < p.r * p.r && Math.abs(q.pos.y - p.pos.y) < 1.2) return true; } return false; }
   function step(dt) {
-    blow(dt);
+    blow(dt); G.baron.tick(dt);
     const play = G.game.state === 'playing' && !cine; let L;
     for (const q of both) { q.stateTime += dt; q.since += dt; q.stun -= dt; q.wallT -= dt; q.bounceT -= dt; q.coyote -= dt; if (q.ghost > 0) q.ghost -= dt; if (play) stickOf(q); else { q.wish.set(0, 0, 0); q.mag = 0; } }
     if (cine) { after(dt); return; }
@@ -73,7 +74,7 @@ export default function create(G) {
     const tx = Math.cos(S.th), tz = -Math.sin(S.th), vt = fly.vel.x * tx + fly.vel.z * tz, aim = hub.mag ? hub.wish : fly.mag ? fly.wish : head; S.dir = Math.abs(vt) > 1.5 ? Math.sign(vt) : Math.sign(aim.x * tx + aim.z * tz) || 1; S.v = clamp(Math.max(Math.abs(vt), fly.vel.length() * .8), 5, 28); S.c = clamp((S.v - T.v0) / T.v1, 0, .55); lift(fly); set(fly, 'swung'); fly.stun = 0; fly.climbs = 0; ev('swing', { i: fly.i, by: hub.i, speed: S.v });
   }
   // The hammer throw. The planter's stick says where to; the flyer's stick only leans on it.
-  const last = V(); let lastT = 9; function aimOf(out) { const { hub, fly } = S; if (S.rel > 0 && S.keep) return out.copy(S.keep); out.set(0, 0, 0); if (hub.mag) out.copy(hub.wish).normalize().multiplyScalar(1.6); if (fly.mag) out.addScaledVector(fly.wish, hub.mag ? .5 : 1); if (out.lengthSq() < .05) out.copy(lastT < .45 ? last : head); else if (hub.mag) { last.copy(out); lastT = 0; } return out.setY(0).normalize(); }
+  const last = V(); let lastT = 9; function aimOf(out) { const { hub, fly } = S; if (S.rel > 0 && S.keep) return out.copy(S.keep); out.set(0, 0, 0); if (hub.mag) out.copy(hub.wish).normalize().multiplyScalar(1.6); if (fly.mag) out.addScaledVector(fly.wish, hub.mag ? .5 : 1); if (out.lengthSq() < .05) out.copy(lastT < .45 ? last : head); else if (hub.mag) { last.copy(out); lastT = 0; } out.setY(0).normalize(); if (S.dry) { const c = Math.cos(S.dry), n = Math.sin(S.dry), x = out.x; out.x = x * c + out.z * n; out.z = -x * n + out.z * c; } return out; }
   function swing(dt) {
     const { hub, fly } = S; S.t += dt; lastT += dt; aimOf(t0); S.c = Math.min(1, S.c + dt / T.wind); if (S.c >= 1) S.over += dt; S.v += ((T.v0 + T.v1 * S.c) * (1 - .14 * Math.min(1, D.arm.load || 0)) - S.v) * (1 - Math.exp(-3 * dt)); S.r += (T.r0 + (T.r1 + 1.2 * Math.min(1, D.arm.load || 0)) * S.c - S.r) * (1 - Math.exp(-4.5 * dt)); S.wall -= dt;
     const w = S.dir * S.v / Math.max(S.r, 1.6); S.th += w * dt; const wob = S.over > 1 ? Math.sin(S.over * 5) * Math.min(1.1, (S.over - 1) * .7) : 0, yT = .35 + T.rise * S.c + S.lift + wob; S.y += (yT - S.y) * (1 - Math.exp(-5 * dt));
@@ -85,8 +86,10 @@ export default function create(G) {
     if (S.rel > 0) { S.rel -= dt; aimOf(t0); const de = wrap(Math.atan2(t0.x, t0.z) - Math.atan2(tx, tz)); if (Math.abs(de) < .5 || S.rel <= 0 || Math.sign(de) !== S.dirT) thrown(de, tx, tz); }
   }
   // Where would a throw end if you let go now? For a mark on the ground: swing.target (where the flyer comes down), swing.dir2 (unit), swing.ripe
-  const FAR = [[0, 6], [.25, 8.5], [.5, 13], [.75, 18], [1, 25]]; S.target = V(); S.dir2 = V(0, 0, -1); S.ripe = false; let tick = 0;
-  function target() { if (!S.on) { S.ripe = false; tick = 0; return; } S.ripe = S.c > .93 && S.over < .34; aimOf(t0); if (tick === 0) S.dir2.copy(t0); else S.dir2.lerp(t0, .25).normalize(); const m = reach(S.c); if (tick++ % 3) return; S.target.copy(S.hub.pos).addScaledVector(S.dir2, m); const h = G.physics.raycast(ro.set(S.target.x, S.hub.pos.y + 3 + S.c * 9, S.target.z), DOWN, 60, noTrig), sea = G.game.level?.sea; S.target.y = h ? h.point.y : typeof sea === 'number' ? sea : S.hub.pos.y; }
+  const FAR = [[0, 6], [.25, 8.5], [.5, 13], [.75, 18], [1, 25]]; S.target = V(); S.drift = V(); S.dir2 = V(0, 0, -1); S.ripe = false; let tick = 0;
+  // The Baron bows? Then a throw that goes nearly at him goes at him. And nobody means the open sea: if the throw would end in it and there is a boat, a pier or a quay up to 45 degrees beside it, the aim leans over to that
+  const OFF = [0, .2, -.2, .4, -.4, .6, -.6, .8, -.8]; function dryAim(m) { const H = G.baron.hunt; if (H) { S.dryTo = 0; const d0 = S.dry; S.dry = 0; aimOf(t0); S.dry = d0; const x = H.x - S.hub.pos.x, z = H.z - S.hub.pos.z, l = Math.hypot(x, z), o = wrap(Math.atan2(x, z) - Math.atan2(t0.x, t0.z)); if (l < m * 1.35 + 3 && Math.abs(o) < .5) { S.dryTo = o; return; } } const sea = G.game.level?.sea; if (typeof sea !== 'number') { S.dryTo = 0; return; } const d0 = S.dry; S.dry = 0; const base = aimOf(t0).clone(); S.dry = d0; for (const o of OFF) { const c = Math.cos(o), n = Math.sin(o), x = S.hub.pos.x + (base.x * c + base.z * n) * m, z = S.hub.pos.z + (-base.x * n + base.z * c) * m, h = G.physics.raycast(ro.set(x, S.hub.pos.y + 24, z), DOWN, 24 + S.hub.pos.y - sea, noTrig); if (h && h.point.y > sea + .2) { S.dryTo = o; return; } } S.dryTo = 0; }
+  function target() { if (!S.on) { S.ripe = false; tick = 0; S.dry = S.dryTo = 0; return; } if (tick % 9 === 1) dryAim(reach(S.c)); S.dry += ((S.dryTo || 0) - S.dry) * .16; S.ripe = S.c > .93 && S.over < .34; aimOf(t0); if (tick === 0) S.dir2.copy(t0); else S.dir2.lerp(t0, .25).normalize(); const m = reach(S.c); if (tick++ % 3) return; S.target.copy(S.hub.pos).addScaledVector(S.dir2, m); S.drift.copy(gale).multiplyScalar(4.2 * S.c * S.c); S.target.add(S.drift); const h = G.physics.raycast(ro.set(S.target.x, S.hub.pos.y + 3 + S.c * 9, S.target.z), DOWN, 60, noTrig), sea = G.game.level?.sea; S.target.y = h ? h.point.y : typeof sea === 'number' ? sea : S.hub.pos.y; }
   function letGo(q) {
     if (heat > 0 && q.partner.planted) { // first to let go is fired past the other
       const o = q.partner, k = heat; d.copy(o.pos).sub(q.pos).setY(0).normalize(); const v = T.shot0 + T.shot1 * k; q.planted = false; q.vel.set(d.x * v * .84, v * .5 + 2 + Math.max(0, o.pos.y - q.pos.y) * 1.2, d.z * v * .84); lift(q); set(q, 'fly'); q.since = 0; q.shot = .8; far = true; heat = 0; link('slingshot'); ev('release', { i: q.i, by: q.i, speed: v, tug: true }); ev('fly', { i: q.i }); ev('snap', { i: q.i, pos: q.pos.clone() }); G.hitstop(.04); G.cam?.shake?.(.25); for (const p of both) G.input.rumble(p.i, .9, .15); return;
@@ -182,5 +185,5 @@ export default function create(G) {
   }
   // It is yours: both let go by themselves and jump for joy, nobody stands about holding
   let joy = 0; G.events.on('ours', () => { joy = .35; }); D.joy = dt => { if (joy > 0 && (joy -= dt) <= 0) { heat = 0; if (S.on) return; for (const q of both) { if (q.held) continue; q.spent = true; q.planted = false; if (q.grounded) { q.vel.set(0, 7.5, 0); lift(q); set(q, 'hop'); q.since = 1; } } } };
-  const aim = createAim(G); return D;
+  G.baron = createBaron(G); const aim = createAim(G); return D;
 }

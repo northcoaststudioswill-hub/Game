@@ -7,11 +7,11 @@ export const NAMED = {
   white: '#fbf3df', wall: '#fbf3df', yellow: '#f9c22e', apricot: '#f7a85a', coral: '#f0745a', mint: '#a9dcc3', sky: '#8fcfe0',
   stone: '#f9ebc6', paving: '#f6e2b4', sand: '#f8dd9c', grass: '#d2b14a', roof: '#e2683c', wood: '#a8683a', shutter: '#2f8f95', metal: '#d8dcd6',
   brass: '#e3a82b', marble: '#f6f1e6', rope: '#d9b777', glass: '#7fc4d6', cloth: '#fdf6e6', awning: '#f0745a', leaf: '#1d7078', pine: '#175a6e', palm: '#23808a',
-  navy: '#27418f', cocoa: '#7a4a35', green: '#1d7078', water: '#189aa8', sea: '#14909f', figure: '#ffffff', rose: '#f3b195', tile: '#e2683c', door: '#27707e', pave: '#faebc8', bloom: '#f58a34', stripeRed: '#f0745a', stripeBlue: '#4aa6cc', stripeGreen: '#7ec9a4', stripeYellow: '#f9c22e', p0: PLAYER[0], p1: PLAYER[1],
+  navy: '#27418f', cocoa: '#7a4a35', green: '#1d7078', water: '#189aa8', sea: '#14909f', figure: '#ffffff', carpet: '#a8123c', rose: '#f3b195', tile: '#e2683c', door: '#27707e', pave: '#faebc8', bloom: '#f58a34', stripeRed: '#f0745a', stripeBlue: '#4aa6cc', stripeGreen: '#7ec9a4', stripeYellow: '#f9c22e', p0: PLAYER[0], p1: PLAYER[1],
 };
 export const TOWN = ['yellow', 'apricot', 'coral', 'mint', 'sky', 'white', 'navy', 'cocoa'].map(n => NAMED[n]);
 // pattern numbers of the one big shader in light.js
-export const KIND = { roof: 1, tile: 1, awning: 2, stripeRed: 2, stripeBlue: 2, stripeGreen: 2, stripeYellow: 2, rose: 5, pave: 4, green: 8, stone: 3, paving: 4, white: 5, wall: 5, yellow: 5, apricot: 5, coral: 5, mint: 5, sky: 5, sea: 6, water: 6, grass: 7, sand: 7, leaf: 8, pine: 8, palm: 8 };
+export const KIND = { carpet: 9, roof: 1, tile: 1, awning: 2, stripeRed: 2, stripeBlue: 2, stripeGreen: 2, stripeYellow: 2, rose: 5, pave: 4, green: 8, stone: 3, paving: 4, white: 5, wall: 5, yellow: 5, apricot: 5, coral: 5, mint: 5, sky: 5, sea: 6, water: 6, grass: 7, sand: 7, leaf: 8, pine: 8, palm: 8 };
 // the afternoon: noon, golden hour, sunset. Light on things, tint and cobalt of the shade, sky from top to horizon, the sun itself.
 export const HOURS = [
   { v: 0, lit: '#fff6e0', shade: '#7f92ea', deep: '#2440a8', top: '#1597bd', mid: '#5cc2cf', low: '#d8efdc', sun: '#fff3b8', sea: '#0f93a6' },
@@ -21,7 +21,7 @@ export const HOURS = [
 
 // ---- the days. Every value is optional: tint of lit things, sky and sea at noon, how far into the evening the day begins
 export const DAYS = {
-  wash: { top: '#3fb3dc', mid: '#93dbe8', low: '#f3fbef', sea: '#1aa3b8', shade: '#8ba2f4', deep: '#2f55c4' },
+  wash: { top: '#3fb3dc', mid: '#93dbe8', low: '#f3fbef', sea: '#1aa3b8', shade: '#8ba2f4', deep: '#2f55c4', dim: 1 },
   wind: { top: '#0d6fb4', mid: '#3fa9d6', low: '#cfeef0', sea: '#0c6f9c', shade: '#6f8ae8', deep: '#1c3aa4', caps: 1, torn: 1 },
   regatta: { top: '#1a9ccc', mid: '#74cfe0', low: '#e9f6e2', sea: '#0fa0b4' },
   carnival: { from: .84 },

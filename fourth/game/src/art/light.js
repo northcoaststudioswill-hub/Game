@@ -16,6 +16,8 @@ export const U = {
   uSea: color('#0f93a6'),
   uGlint: color('#fff6e0'),
   uWind: { value: new THREE.Vector4(1, 0, 0, 0) },      // direction x, z, strength 0..1, gust 0..1
+  uCarpet: { value: Array.from({ length: 20 }, () => new THREE.Vector2(1e4, 1e4)) },
+  uDim: { value: 0 },                                    // the big wash: streets one shade darker, so that white is white
   uWet: { value: 0 },                                    // after the rain: puddles
   uSkyMid: color('#a5d8dc'),
   uSkyLow: color('#f6efd0'),
@@ -36,7 +38,7 @@ uniform vec3 uSky;
 uniform float uDuoUp;
 uniform vec3 uPaper;
 uniform vec4 uWind;
-uniform float uCaps, uWet, uHush;
+uniform float uCaps, uWet, uHush, uDim;
 uniform vec3 uSkyMid, uSkyLow;
 uniform float uCalm;
 uniform vec3 uSun, uLit, uShade, uDeep, uSea, uGlint, uP0, uP1, uAt0, uAt1;
@@ -151,7 +153,19 @@ vec3 pPuddles(vec3 a, vec3 p) {
 vec3 pFloor(vec3 a, vec3 p) {
   vec3 c = p.y < 3. ? pSquare(a, p) : p.y < 9. ? pStreet(a, p) : p.y < 17. ? pGarden(a, p) : pMarble(a, p);
   c = mix(c, a, uCalm);
+  c *= mix(vec3(1.), vec3(.84, .80, .80), uDim);
   return uWet > .5 ? pPuddles(c, p) : c;
+}
+// how far from the middle of the carpet: its line is the one of level.slide, sampled every six metres
+uniform vec2 uCarpet[20];
+float uAlong(vec3 p) {
+  float best = 1e3, side = 0.;
+  for (int i = 0; i < 19; i++) {
+    vec2 a = uCarpet[i], b = uCarpet[i + 1] - a, q = p.xz - a;
+    float t = clamp(dot(q, b) / max(dot(b, b), 1e-4), 0., 1.), d = length(q - b * t);
+    if (d < best) { best = d; side = sign(b.x * q.y - b.y * q.x); }
+  }
+  return best * side;
 }
 vec3 pPattern(int kind, vec3 a, vec3 b, vec3 p, vec3 n, vec4 par) {
   if (kind == 1) { // roof tiles: rows down the slope, rolls across it
@@ -173,6 +187,12 @@ vec3 pPattern(int kind, vec3 a, vec3 b, vec3 p, vec3 n, vec4 par) {
   if (kind == 5) { // plaster: broad brush, two tones, no grain
     vec2 q = abs(n.y) > .6 ? p.xz : vec2(p.x + p.z, p.y * 1.6);
     return a * mix(1., .955, pEdge(.56, pNoise(q * .23) * .7 + pNoise(q * .9) * .3));
+  }
+  if (kind == 9) { // the Contessa's carpet: deep wine red, cream arrows running downhill, a gold border. It says 'get on'
+    float l = clamp(uAlong(p), -3., 3.), s = p.z * .36 - abs(l) * .42 - uTime * .85, f = pTri(s);
+    vec3 cream = vec3(.98, .90, .70), gold = vec3(.96, .66, .08);
+    vec3 c = n.y > .5 ? mix(mix(a, cream, .3), mix(a, cream, pEdge(.70, f)), pFar(s)) : a * .8;
+    return n.y > .5 ? mix(c, gold, pEdge(1.18, abs(l))) : c;
   }
   if (kind == 7 && p.z < -100.) { // the hill behind the town: terraces, a little wall under each, rows of lemon trees
     float h = (p.y + pNoise(p.xz * .05) * 2.4) / 2.6, f = fract(h), x = dot(p.xz, normalize(vec2(-n.z, n.x) + 1e-4)) / 2.1 + floor(h) * .5, far = pFar(h) * pFar(x);
@@ -230,7 +250,8 @@ vec3 pShade(vec3 a, vec3 n, float sh) {
   vec3 dark = mix(a * uShade, uDeep, .38) * (.88 + .16 * (n.y * .5 + .5));
   dark = mix(dark, a * mix(uLit, vec3(.62, .80, 1.), .55) * .92, sThin * smoothstep(-.05, -.35, d) * sh);     // the sun comes through a sheet
   vec3 own = mix(a * .88, a * 1.10, lit);
-  return mix(mix(dark, a * uLit * half_, lit), own, sOwn);
+  vec3 sun = mix(a * uLit * half_, a * vec3(1.12, 1.10, 1.06) * mix(.90, 1., smoothstep(.20, .24, d)), sThin);     // linen is whiter than any wall
+  return mix(mix(dark, sun, lit), own, sOwn);
 }
 `;
 

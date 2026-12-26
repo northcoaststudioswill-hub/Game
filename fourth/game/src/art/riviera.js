@@ -139,7 +139,7 @@ export function createRiviera(G, material) {
     const at = [], rail = (x0, x1, y, z) => { for (let x = x0; x <= x1; x += .62) at.push([x + Math.sin(x * 9.1) * .15, y + .78 + Math.sin(x * 5.3) * .06, z + .16 + Math.sin(x * 7.7) * .1]); };
     rail(-37, -22.6, 6, -24.4); rail(-18.6, -3.6, 6, -24.4); rail(3.6, 39, 6, -24.4);
     rail(-35, 17.2, 13, -50.4); rail(24, 35, 13, -50.4);
-    rail(-31, -27, 21, -80.6); rail(17.2, 23, 21, -80.6); rail(27, 31, 21, -80.6);
+    rail(-31, -27, 21, -80.6); rail(27, 31, 21, -80.6);
     const g = new THREE.IcosahedronGeometry(.34, 0), n = at.length, o = new THREE.InstancedMesh(g, material('cloth', { side: THREE.FrontSide }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), names = ['leaf', 'bloom', 'leaf', 'yellow', 'bloom', 'white', 'leaf', 'coral'];
     at.forEach((p, i) => {
       const k = names[(i * 7 + (i >> 2)) % 8], s = k === 'leaf' ? 1.25 : .8;
@@ -175,6 +175,29 @@ export function createRiviera(G, material) {
     o.userData.move = t => { at.forEach(([x, y, z], i) => { M.compose(P.set(x, y - .4, z), Q.setFromEuler(E.set(Math.sin(t * 1.1 + i) * .12, 0, Math.cos(t * .9 + i * 1.7) * .12)), S); o.setMatrixAt(i, M); }); o.instanceMatrix.needsUpdate = true; };
     return o;
   }
+  // ---- a sail for every boat of Moss's that one can stand on: high enough to walk under, bellied by the wind
+  function sails(list) {
+    const pos = [], n = 8, P = (u, v) => { const w = 1 - v; return [Math.sin(u * 3.1416) * .10 * w, .24 + v * .76, -.06 - u * w * .62]; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = P(i / n, j / n), b = P((i + 1) / n, j / n), c = P((i + 1) / n, (j + 1) / n), d = P(i / n, (j + 1) / n); pos.push(...a, ...b, ...c, ...a, ...c, ...d); }
+    pos.push(0, .26, .06, 0, .92, .04, .03, .26, .52);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    const o = new THREE.InstancedMesh(g, material('cloth', { thin: true }), list.length), M = new THREE.Matrix4(), S = new THREE.Matrix4(), names = ['white', 'yellow', 'white', 'coral', 'sky', 'white', 'mint', 'bloom'];
+    list.forEach((q, i) => o.setColorAt(i, C.set(NAMED[names[i % 8]])));
+    o.name = 'standing-sails';
+    o.frustumCulled = false;
+    o.castShadow = true;
+    o.userData.move = (t, w) => {
+      list.forEach((q, i) => {
+        const h = q.h || 5, belly = .7 + .3 * Math.sin(t * 1.3 + i) + Math.min(1, w.length() / 9);
+        q.object.updateWorldMatrix(true, false);
+        o.setMatrixAt(i, M.copy(q.object.matrixWorld).multiply(S.makeScale(h * belly, h, h)));
+      });
+      o.instanceMatrix.needsUpdate = true;
+    };
+    return o;
+  }
   // ---- gulls: two wings each, beating
   function gulls() {
     const g = sheet();
@@ -208,6 +231,7 @@ export function createRiviera(G, material) {
       const sea = level.sea ?? -1.7;
       const flags = bunting(level, day);
       moving = [boats(sea, day), gulls(), flags];
+      if (level.sails?.length) moving.push(sails(level.sails));
       if (day === 'regatta') moving.push(buoys(sea));
       if (day === 'carnival') moving.push(lanterns());
       root.add(coast(sea), flowers(), ...moving);

@@ -148,6 +148,41 @@ for i in (0, 1):
     def _(q=q): return big((q * 1.9, q * 1.5, q * .9), 'a', 'u', .34, .008, .12)
     @d(f'laugh{i}', 64, .8, 0, .1)
     def _(q=q): b = buf(1.5); [add(b, big((q * (1.75 - k * .09), q * (1.35 - k * .08)), 'a', 'a', .105, .01, .05, .35), .02 + k * .148 + U(-.012, .012), 1 - .09 * k) for k in range(7)]; return b
+for i in (0, 1):
+    q = who(i)[0]
+    @d(f'snore{i}', 64, .6, 0, .08)       # in: a saw. Out: a little whistle
+    def _(q=q): b = buf(2.4); t = T(1.0); add(b, filt(noise(1.0) * np.exp(-((np.cumsum(np.full(len(t), 26 + q * .02)) / SR) % 1) * 4), 180, 1100, 2) * np.sin(np.pi * t) ** .8, 0, 1.6); p2 = sweep(q * 5, q * 3.4, .7); add(b, np.sin(p2) * np.sin(np.pi * np.linspace(0, 1, len(p2))) * .10, 1.25); return b
+    @d(f'nag{i}', 64, .75, 0, .1)         # a quarrel without a single word
+    def _(q=q):
+        b = buf(1.5); at = 0
+        for k in range(6): L = U(.1, .2); add(b, big((q * U(1.3, 1.9), q * U(1.5, 2.3), q * U(1.1, 1.6)), 'aeoau'[k % 5], 'eoaie'[k % 5], L, .012, .04), at, U(.7, 1)); at += L * U(.95, 1.25)
+        return b
+# ---- the Baron, tiny, through his nose; the Baroness, who sings everything
+def nose(x): return shape(x, [(150, .25), (500, .35), (900, .8), (1400, 1), (2600, .75), (3600, .3), (8000, .03)])
+def diva(f, v0, v1, d): t = np.linspace(0, 1, 60); g = np.interp(t, np.linspace(0, 1, len(f)), f) * (1 + .035 * np.sin(TAU * 5.8 * d * t) * np.minimum(1, t * 3)); return big(g, v0, v1, d, .06, .16, .03)
+@d('barcall0', 64, .8, 0, .12)   # a-HAAA!
+def _(): b = buf(.9); add(b, nose(big((210, 230), 'a', 'a', .12, .01, .03)), 0, .8); add(b, nose(big((330, 390, 370, 300), 'a', 'e', .52, .015, .14)), .17); return b
+@d('barcall1', 64, .8, 0, .22)   # mmm-MIIIINE, in E flat
+def _(): b = buf(1.3); add(b, diva((330, 392), 'u', 'e', .24), 0, .7); add(b, diva((587, 784, 784, 740), 'a', 'i', .85), .24); return b
+@d('barlaugh0', 64, .75, 0, .1)  # hnf hnf hnf
+def _(): b = buf(1.1); [add(b, nose(big((290 - 12 * k, 250 - 12 * k), 'e', 'e', .08, .008, .03, .4)), k * .14, 1 - .08 * k) for k in range(6)]; return b
+@d('barlaugh1', 64, .75, 0, .22) # ha ha ha HAAA, down the stairs and up again
+def _(): b = buf(1.7); [add(b, diva((f * .97, f), 'a', 'a', L), at, 1) for f, at, L in ((784, 0, .13), (698, .16, .13), (587, .32, .13), (523, .48, .13), (698, .66, .7))]; return b
+@d('barhit0', 64, .85, 0, .1)    # the end of his dignity
+def _(): return nose(big((520, 640, 420, 230), 'a', 'o', .6, .008, .15))
+@d('barhit1', 64, .85, 0, .22)
+def _(): return diva((880, 1046, 988, 523), 'i', 'a', .95)
+@d('pearls', 80, .75, 0, .12)    # thirty of them, on stone
+def _():
+    b = buf(2.2)
+    for _ in range(30):
+        at = abs(rng.exponential(.12)); gap = U(.16, .3); f = U(2300, 4200)
+        for k in range(6): add(b, modes((f, .05, 1), (f * 2.3, .025, .4)), min(at, 2.0), U(.4, 1) * .62 ** k); at += gap; gap *= .62
+    return b
+@d('clap', 64, .75, 0, .15)      # forty people, nearly together
+def _(): b = buf(.4); [add(b, shape(noise(.03), [(300, .1), (900, .6), (U(1200, 2300), 1), (5000, .3), (12000, .05)]) * np.exp(-T(.03) * 170), abs(rng.normal(0, .011)), U(.3, 1)) for _ in range(40)]; return b
+@d('carpet', 64, .8)             # a grandmother and a carpet
+def _(): b = buf(.5); add(b, thump(120, 55, .12), 0, 1); add(b, shape(noise(.25), [(120, .8), (400, 1), (1500, .3), (5000, .08)]) * np.exp(-T(.25) * 22), 0, .8); return b
 # ---- the yacht, the photograph, the menus
 @d('horn', 80, .85, 0, .3)
 def _(): t = T(2.2); return sum(sat(sum(np.sin(TAU * f * h * t * (1 + .001 * np.sin(TAU * 3 * t)) + h) / h ** .8 for h in range(1, 10)), 1.3) for f in (87.3, 110, 130.8)) * np.minimum(1, t / .12) * np.clip((2.2 - t) / .4, 0, 1)
