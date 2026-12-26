@@ -17,8 +17,8 @@ async function boot() {
   for (const s of G.systems) if (typeof s.ready === 'function') try { s.ready(); } catch (e) { console.error(s.name, e); } size(); addEventListener('resize', size); G.events.emit('fresh', { S: G.S }); G.booted = true; if (!TEST) requestAnimationFrame(loop);
 }
 function size() { const w = innerWidth, h = innerHeight; G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); for (const s of G.systems) s.resize?.(w, h); }
-let rest = 0; function advance(real) {
-  const T = G.time; T.real += real; G.input?.frame?.(real); let dt = G.state === 'play' ? real * T.scale : 0; if (T.freeze > 0) { T.freeze -= real; dt = 0; } T.dt = dt; rest += dt;
+let rest = 0, slow = 0; function advance(real) {
+  const T = G.time, L = G.S.lad; T.real += real; if (L.lost && !L.down) slow = .28; else slow -= real; T.scale = L.lost || slow > .13 ? .4 : 1;   /* from the instant it is lost until just after the bang the world runs at 0.4 (ECHO) */ G.input?.frame?.(real); let dt = G.state === 'play' ? real * T.scale : 0; if (T.freeze > 0) { T.freeze -= real; dt = 0; } T.dt = dt; rest += dt;
   while (rest >= P.dt - 1e-9) { rest -= P.dt; T.t += P.dt; const S = G.S; S.step(S.seats.map((s, i) => G.over?.[i] || (G.human[i] ? G.inputs[i] : bot(S, s)))); for (const s of G.systems) s.step?.(P.dt); call(); }
   for (const s of G.systems) if (s !== G.input) s.frame?.(dt, real); G.input?.endFrame?.();
 }

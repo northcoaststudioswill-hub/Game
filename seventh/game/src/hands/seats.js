@@ -1,20 +1,16 @@
-// THE SEATS (Ada), with the face KNOX's main.js wants: who[i] = the device in seat i or undefined, read() = [{x, z, a} or undefined], again, touch, thumb, rumble(i, k, s), onsit(i, id, first), onleave(i, id).
-// A seat is a body in the sim; whether a hand or a bot moves it may change at any moment and the sim never knows. The FIRST one sits down by touching anything. Everybody after him presses A and takes a BOT'S seat, with its coins and its trousers: COPY goes first, then COUNTS, BRAVE last, he is the funniest. Hold B (Q, Backspace) for a second, or pull the plug: the bot takes it back.
-import { createHands as devices } from './hands.js';
-export const ORDER = [0, 3, 2, 1];
-export function createHands(el, { seats = 4 } = {}) {
-  const who = new Array(seats), hush = [], out = [], res = [], free = []; let clock = 0;
-  const D = devices({ has: id => who.includes(id), gone: id => { const i = who.indexOf(id); if (i >= 0) leave(i); } });
-  const H = {
-    who, again: false, join: false, devices: D, get touch() { return who.includes('touch') || !H.humans && D.coarse && !D.pads; }, get humans() { let n = 0; for (const w of who) if (w) n++; return n; }, get kind() { return H.touch ? 'thumb' : D.pads ? 'pad' : 'keys'; },
-    get thumb() { return D.thumb; }, onsit: null, onleave: null, sit, leave, rumble: (i, k, s) => D.rumble(who[i], k, s),
-    read(dt = 1 / 60) {
-      clock += dt; D.frame(dt); H.again = false; free.length = 0;
-      for (const d of D.list.values()) { const i = who.indexOf(d.id); if (d.pressed || d.startPressed) H.again = true; if (i < 0) { if (d.pressed || d.startPressed || !H.humans && Math.hypot(d.x, d.z) > .5) sit(d.id); else if (d.kind === 'pad') free.push(d.id); } else { out[i] = d.b ? (out[i] || 0) + dt : 0; if (out[i] > 1) leave(i); } }
-      H.join = free.length > 0; for (let i = 0; i < seats; i++) { const d = who[i] && D.list.get(who[i]); if (!d) { res[i] = undefined; continue; } if (!d.a) hush[i] = false; const o = res[i] ||= { x: 0, z: 0, a: false }; o.x = d.x; o.z = d.z; o.a = d.a && !hush[i]; } return res;
-    },
+// The four seats (Ada). A seat is a body in the sim; who moves it, a bot or a hand, may change at any moment and the sim never knows. Press A = take a bot's seat, with its coins and its trousers. Hold B for a second, or pull the plug = the bot takes it back.
+import { createBot, KINDS } from '../sim/bots.js';
+export const COLOUR = ['#f7b32b', '#e8483f', '#b08cff', '#6cc24a'], ORDER = [0, 3, 2, 1];   // whose seat goes first: the average one, COPY, COUNTS, and BRAVE last, he is the funniest
+export function createSeats(G) {
+  const L = COLOUR.map((colour, i) => ({ i, who: 'bot', device: null, kind: KINDS[i], colour, bot: null, out: 0, since: 0, since_t: 0 })), out = L.map(() => ({ x: 0, z: 0, a: false })); let n = 0;
+  const S = {
+    list: L, get humans() { return L.filter(s => s.device).length; }, has: id => L.some(s => s.device === id), of: id => L.find(s => s.device === id) || null, [Symbol.iterator]: () => L[Symbol.iterator](),
+    deal(sim, seed) { for (const s of L) s.bot = createBot(sim, s.i, s.kind, seed); },          // new bots for a new round; the humans keep their seats
+    take(id) { if (S.has(id)) return null; const k = ORDER.find(i => !L[i].device); if (k === undefined) { G.events.emit('seat:full', { id }); return null; } const s = L[k], first = !S.humans; s.device = id; s.who = 'human'; s.out = 0; s.since = G.time.t; out[k].a = true; s.hush = true; n++; G.hands.rumble(id, .7, .2); G.events.emit('seat:take', { i: k, id, first }); return s; },
+    leave(i) { const s = L[i]; if (!s.device) return; const id = s.device; s.device = null; s.who = 'bot'; s.out = 0; if (id === 'kb2') G.hands.split = false; G.events.emit('seat:leave', { i, id, empty: !S.humans }); },
+    frame(dt) { for (const d of G.hands.list.values()) { const s = S.of(d.id); if (!s) { if (d.pressed && !G.paused) S.take(d.id); } else { s.out = d.b ? s.out + dt : 0; if (s.out > 1) S.leave(s.i); if (G.live && !G.S.over && (d.startPressed || G.paused && d.pressed)) { G.paused = !G.paused; G.events.emit('pause', { on: G.paused }); if (!G.paused) s.hush = true; } } } },
+    // one slice of the sim asks: what does everybody do?
+    inputs() { for (const s of L) { const o = out[s.i], ov = G.hands.overridden?.[s.i]; let r = ov; if (!r && s.device) { const d = G.hands.list.get(s.device); if (d) { if (!d.a) s.hush = false; r = { x: d.x, z: d.z, a: d.a && !s.hush }; } else r = { x: 0, z: 0, a: false }; } const b = r ? null : s.bot?.(); r ||= b || { x: 0, z: 0, a: false }; o.x = r.x || 0; o.z = r.z || 0; o.a = !!r.a; } return out; },
   };
-  function sit(id) { if (who.includes(id)) return -1; const i = ORDER.filter(k => k < seats).find(k => !who[k]); if (i === undefined) return -1; const first = !H.humans; who[i] = id; hush[i] = !first; out[i] = 0; D.rumble(id, .7, .2); H.onsit?.(i, id, first); return i; }   // hush: the press that sits him down is not a poke, except for the very first one
-  function leave(i) { const id = who[i]; if (!id) return; who[i] = undefined; if (id === 'kb2') D.split = false; H.onleave?.(i, id); }
-  return H;
+  G.events.on('hand:gone', e => { const s = S.of(e.id); if (s) S.leave(s.i); }); return S;
 }

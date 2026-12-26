@@ -1,6 +1,7 @@
 // The three friends (Esme). One habit each, always true, so that one can foresee it and shout at it. They get exactly what a thumb gets.
 //   never: never lets go, never climbs.   coin: looks after every coin; up there he always wants one more.   copy: does what somebody else has just done.
 import { P } from './rule.js';
+import { solve, T } from './hand/hold.js';
 const H = Math.hypot, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function bot(S, q) {
   const L = S.lad, m = q.mem, o = { x: 0, z: 0, hold: false, act: false }, rider = S.seats.find(s => s.s >= 0 && s !== q), go = (x, z, k = 1) => { const dx = x - q.x, dz = z - q.z, d = H(dx, dz) || 1; if (d > .2) { o.x = dx / d * k; o.z = dz / d * k; } return d; }, nearest = f => S.coins.filter(f).sort((a, b) => H(a.x - q.x, a.z - q.z) - H(b.x - q.x, b.z - q.z))[0];
@@ -18,5 +19,5 @@ export function bot(S, q) {
   o.hold = true; if (!rider) { const w = S.windows.filter(w => w.gold).sort((a, b) => (Math.abs(a.x - L.x) - a.gold) - (Math.abs(b.x - L.x) - b.gold))[0]; if (w && Math.abs(w.x - L.x) > 1.6) o.x = Math.sign(w.x - L.x); return o; }
   // hold it: run under the lean, and bring him to the gold. A quarter of a second late, like anybody. y = where the weight really is
   const w = S.windows.filter(w => w.gold && Math.abs(w.x - L.x) < 6).sort((a, b) => (Math.abs(a.y - 1.1 - rider.y) - a.gold) - (Math.abs(b.y - 1.1 - rider.y) - b.gold))[0], l = L.l, g = P.g, p = q.trait === 'never' ? .95 : .8, to = w && rider.s > 2 && !rider.took ? w.x + Math.sign(L.x - w.x) * .5 : rider.took ? L.x + l * L.a[0] : S.seats[0].hold ? L.x : L.x;
-  const e = clamp(L.x + l * L.a[0] - to, -2.2, 2.2), jerk = -(p ** 4 * e + 4 * p ** 3 * (L.vx + l * L.w[0]) + 6 * p * p * g * L.a[0] + 4 * p * g * L.w[0]), a = g * L.a[0] - l / g * jerk; (m.q ??= []).push((L.vx + a * .3) / P.run); const v = m.q.length > 14 ? m.q.shift() : 0; o.x = clamp(v, -1, 1); return o;
+  const e = clamp(L.x + l * L.a[0] - to, -2.2, 2.2), jerk = -(p ** 4 * e + 4 * p ** 3 * (L.vx + l * L.w[0]) + 6 * p * p * g * L.a[0] + 4 * p * g * L.w[0]), a = g * L.a[0] - l / g * jerk; (m.q ??= []).push((L.vx + a * .3) / T.run); const v = m.q.length > 14 ? m.q.shift() : 0; o.x = clamp(v, -1, 1); return o;
 }

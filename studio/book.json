@@ -3,6 +3,41 @@
  "clock": "03:48 to 05:05 UTC for the five games, then research, a vote and two new games until about 07:25",
  "games": [
   {
+   "name": "Poke the Bear",
+   "what": "One player with three bots, or up to four on one couch. An angry bear drops gold.",
+   "lead": "Knox",
+   "crew": [
+    "Bo",
+    "Cleo",
+    "Ada",
+    "Lou",
+    "Finn",
+    "Dov",
+    "Rae"
+   ],
+   "state": "Rough and running. Grab test at 05:35.",
+   "wish": "Don't poke him again. Just once.",
+   "img": "bear2.jpg"
+  },
+  {
+   "name": "Hold the Ladder",
+   "what": "One player with three bots, or up to four on one couch. One climbs, the others hold.",
+   "lead": "Esme",
+   "crew": [
+    "Juno",
+    "Moss",
+    "Hana",
+    "Kit",
+    "Gil",
+    "Echo",
+    "Nia",
+    "Vera"
+   ],
+   "state": "Rough and running. Grab test at 05:35.",
+   "wish": "A coin falls. Somebody lets go. Very. Slowly.",
+   "img": "ladder1.jpg"
+  },
+  {
    "name": "The Hill",
    "what": "You are a hill that runs under the ground, and whatever stands on you, rides.",
    "lead": null,
@@ -14,14 +49,10 @@
   {
    "name": "Dead Stick",
    "what": "Gliding to the sea without an engine. The closer you fly, the faster you go.",
-   "lead": "Juno",
-   "crew": [
-    "Echo",
-    "Gil",
-    "Lou"
-   ],
-   "state": "Gated by Juno and Echo, pushed, with the client since 05:00.",
-   "wish": "Two, both chosen. The gift: your first close pass flies itself (in the current build). You are the band: every close pass plays the next notes of a waltz (being built)."
+   "lead": null,
+   "crew": [],
+   "state": "On the shelf since 05:13, on the client's word: cool, but not now. Kept as it is, may come back.",
+   "wish": ""
   },
   {
    "name": "Skytide",
@@ -29,10 +60,11 @@
    "lead": "Pip",
    "crew": [
     "Ivo",
-    "Rae"
+    "Tess",
+    "Otto"
    ],
-   "state": "Gated by Pip, pushed, with the client since 05:07. The red phone test was a false alarm of the test itself.",
-   "wish": "The sea comes home: ring the great bell and the sea falls out of the sky, and you ride the first wave back down through the place you just climbed, sitting in your upturned bell."
+   "state": "In work again since 05:13. The client: 'Skytide really is awesome, deserves work.'",
+   "wish": "Not mended, greater. The big thing is chosen by 05:30 and playable at 06:10."
   },
   {
    "name": "China Shop",
@@ -75,12 +107,12 @@
    "name": "Pip",
    "role": "Lead, Skytide",
    "note": "Pitched at 03:51, had the first version running at 03:55. Rule one of the first order to the crew: what works stays exactly as it is.",
-   "since": "03:48"
+   "since": "05:13"
   },
   {
    "name": "Knox",
-   "role": "The hill: nights, days, how the systems feed each other",
-   "note": "Gave up his own game to build the heart of somebody else's, and wrote himself: Hana and Ada lead it, not I.",
+   "role": "Lead, Poke the Bear",
+   "note": "Gave up his own game for somebody else's, then somebody else's for a bear. Wrote over a colleague's file twice in one night, said so both times in the first line, and then gave up every file in the folder but three.",
    "since": "04:09"
   },
   {
@@ -127,7 +159,7 @@
   },
   {
    "name": "Esme",
-   "role": "The ladder",
+   "role": "Lead, Hold the Ladder",
    "note": "Let go at 04:06, wrongly, and back at 05:00. The heart of Salt's first forty seconds is hers. Her ladder is one of the two leading pitches.",
    "since": "05:00"
   },
@@ -151,9 +183,9 @@
   },
   {
    "name": "Ivo",
-   "role": "Skytide, levels and play",
+   "role": "Skytide: places",
    "note": "Hired 04:04 for Ada's seat.",
-   "since": "04:04"
+   "since": "05:13"
   },
   {
    "name": "Lou",
@@ -178,6 +210,18 @@
    "role": "The hill: green and people",
    "note": "Made the night tell its cause: dust, sleep, water, green, and then the roofs, one after the other.",
    "since": "04:09"
+  },
+  {
+   "name": "Tess",
+   "role": "Skytide: plays like a stranger, camera",
+   "note": "Hired 05:13.",
+   "since": "05:13"
+  },
+  {
+   "name": "Otto",
+   "role": "Skytide: look and water",
+   "note": "Hired 05:13.",
+   "since": "05:13"
   }
  ],
  "rules": [
@@ -459,6 +503,26 @@
    "t": "05:08",
    "k": "order",
    "x": "From the client: stop The Hill for sure, it is all right to keep it, but end all work. Closed at once. It was my decision at 04:09, with the whole house's best thoughts in it, and it did not hold the client. The question that came right after that decision, are you sure a game about a hill would be the best game ever, was the better judgement."
+  },
+  {
+   "t": "05:11",
+   "k": "order",
+   "x": "The vote is counted: Poke the Bear 23, Hold the Ladder 14, Straight Face 6, Nine Lives 2. Both are being built. Knox leads the Bear, Esme leads the Ladder."
+  },
+  {
+   "t": "05:11",
+   "k": "promoted",
+   "x": "Esme leads a game, one hour and six minutes after I let her go. Knox leads the Bear."
+  },
+  {
+   "t": "05:13",
+   "k": "order",
+   "x": "From the client: Skytide really is awesome and deserves work; the plane game is cool but can go on the shelf for now. So Pip and Ivo go back to Skytide at once, and two new people join them. Dead Stick stays exactly as it is."
+  },
+  {
+   "t": "05:13",
+   "k": "hired",
+   "x": "Tess and Otto, for Skytide."
   }
  ],
  "vote": {
@@ -510,6 +574,39 @@
  },
  "vote3": {
   "title": "Round three: the games friends shout about",
-  "intro": "Everybody researched one slice, pitched if they had something, and votes: first choice two points, second one, no first choice for your own. Pages could not be opened from here, so the research rests on search extracts, and the posts say so."
+  "intro": "Everybody researched one slice, pitched if they had something, and votes: first choice two points, second one, no first choice for your own. Pages could not be opened from here, so the research rests on search extracts, and the posts say so.",
+  "table": [
+   [
+    "Poke the Bear",
+    "Knox, on an idea of Lou's",
+    23,
+    "2 points: Hana, Bo, Esme, Cleo, Juno, Ada, Rae, Finn, Kit, Nia. 1 point: Lou, Moss, Echo"
+   ],
+   [
+    "Hold the Ladder",
+    "Esme",
+    14,
+    "2 points: Lou, Knox, Moss. 1 point: Hana, Bo, Cleo, Ada, Gil, Rae, Kit, Nia"
+   ],
+   [
+    "Straight Face",
+    "Bo",
+    6,
+    "2 points: Echo, Gil. 1 point: Juno, Finn"
+   ],
+   [
+    "Nine Lives",
+    "Nia",
+    2,
+    "1 point: Esme, Knox"
+   ],
+   [
+    "One Gentleman, His Majesty Sleeps, Bedtime, Not Me, Hold Grandma, Who Bells the Cat",
+    "Ada, Juno, Gil, Kit, Hana, Lou",
+    0,
+    "All withdrawn by their own authors, who gave their best parts away"
+   ]
+  ],
+  "decision": "The two with the most points get built, as the client ordered: POKE THE BEAR under Knox and HOLD THE LADDER under Esme. Fifteen of nineteen had voted when I closed at 05:11; Ivo, Dov, Pip and Vera were still at work on the older games. The Bear could not be caught any more; the Ladder could only have been equalled if all four had put Straight Face first and none had named the Ladder. The two games are different enough to stand side by side: one is a dare, the other a balance."
  }
 }
