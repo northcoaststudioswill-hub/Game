@@ -25,7 +25,7 @@ export function bellShot(p, G, free) {
   return {
     kind: 'finish', t: 0, dur: 600, pos, look, get fov() { return fov; }, end,
     update(cam, t) {
-      const y = yaw + sg * (.3 * ss(t / 3.4)); hang(t, y, t < B2 ? 5 : 6.3); if (t > .35 && G.input.any && !fast) { fast = true; G.time.scale = 6; }
+      const y = yaw + sg * (.3 * ss(t / 3.4)); if (place || t < 1.7) hang(t, y, t < B2 ? 5 : 6.3); else if (P.clapper.state === 'latched') P.clapper.state = 'home';   /* the Cathedral's bell has torn off: he stands on the ledge now, flood.js holds him there */ if (t > .35 && G.input.any && !fast) { fast = true; G.time.scale = 6; }
       if (!place || t < B1) { step(0); const r = R * (1 - .12 * out(t / 1.4)); a.set(Math.sin(y), el, Math.cos(y)).normalize(); pos.copy(bell); pos.y -= 2.4; pos.addScaledVector(a, r); const g = G.physics.groundAt(pos.x, pos.y + 4, pos.z, 6); if (g && pos.y < g.point.y + .7) pos.y = g.point.y + .7; look.copy(bell); look.y -= 2.7; fov = place ? (up ? 76 : 60) : null; return; }
       if (t < B2) { step(1); const k = seg(t, B1, B2); pos.copy(far).lerp(bell, k * .07); look.copy(bell); look.y -= place.low ? 1 : 3; a.subVectors(bell, pos).setY(0).normalize(); look.x -= a.z * 5; look.z += a.x * 5; fov = place.fov + (up ? 18 : 0) - k * 3; sea0 ??= G.art.seaY; const s = G.art.U?.skCauP; if (s) s.value.w = sea0 - Math.max(0, Math.min(place.sag, sea0 - 4 - Math.max(far.y, bell.y + 3))) * out(k); return; }
       step(2); if (sea0 !== null) { G.art.setSea(null); sea0 = null; }

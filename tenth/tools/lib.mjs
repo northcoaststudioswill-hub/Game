@@ -15,6 +15,7 @@ async function slot() {
   }
 }
 export async function openGame({ level, z, day, at, sun, seed, q = 'low', w = 960, h = 540, params = '', live = false, touch = false, stub = {} } = {}) {
+  if (process.env.NODE) return (await import('./nodegame.mjs')).openGame({ params });   // no browser, only counting (Dov)
   const s = await slot(), free = () => fs.rmSync(lock(s), { force: true }); process.on('exit', free);
   const srv = await serve(), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });

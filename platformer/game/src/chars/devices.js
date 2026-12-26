@@ -59,4 +59,4 @@ export function relic(G, { index = 0 } = {}) {
   return { object, frame(dt) { t += dt; eye.material.userData.u.uTell.value.set(GOLD); eye.material.userData.u.uOpen.value = .5 + .3 * Math.sin(t * 3); }, dispose() { m.dispose(); gold.dispose(); eye.material.dispose(); } };
 }
 // Pearl for instancing: {geometry, material}
-export function pearl(G) { const m = once('pm', () => { const m = charMaterial(G, { rough: .16, env: .55, rim: .45, rimColor: 0xffe6fb, iris: 1 }); m.emissive = new THREE.Color(0xffb4cf); m.emissiveIntensity = .16; m.defines = { ...(m.defines || {}), SK_SOLID: 1 }; return m; }); return { geometry: once('pg', () => part(sph(.25, 14, 10), 0xecd6e4)), material: m }; }
+export function pearl(G) { const m = once('pm', () => { const m = charMaterial(G, { rough: .16, env: .55, rim: .45, rimColor: 0xffe6fb, iris: 1 }); m.emissive = new THREE.Color(0xffb4cf); m.emissiveIntensity = .16; m.defines = { ...(m.defines || {}), SK_SOLID: 1 }; return m; }); return { geometry: once('pg', () => part(sph(.25, G.quality === 'high' ? 14 : 11, G.quality === 'high' ? 10 : 7), 0xecd6e4)), material: m }; }

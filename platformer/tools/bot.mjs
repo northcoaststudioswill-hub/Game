@@ -2,7 +2,7 @@
 // Route steps: ['go',x,z,{r,air,y}] run there, jumping gaps and walls  ['ring',x,y,z] get to that target and ring it  ['slam',x,z]  ['slide',x,z]  ['wait',sec]  ['until',fnString]  ['swim',x,y,z]
 import { openGame } from './lib.mjs';
 const [level = 'mesas', from = '0', prefix] = process.argv.slice(2); const RM = await import(`./routes/${level}.mjs`), route = RM.default, start = +from;
-const g = await openGame({ level: level.split('-')[0], q: 'low' }); if (g.logs.length) console.log(g.logs.slice(0, 5));
+const g = await openGame({ level: level.split('-')[0], q: 'low' }); /* PRE=deep: he comes from another place; what one place leaves behind shows only then (Pip, Echo) */ if (process.env.PRE) await g.eval(async ([pre, id]) => { for (const p of [...pre.split(','), id]) { await G.game.startLevel(p); G.game.setState('playing'); G.test.run(.5); } }, [process.env.PRE, level.split('-')[0]]); if (g.logs.length) console.log(g.logs.slice(0, 5));
 const CL = +process.env.CLUMSY || 0;                          // CLUMSY=<seed>: plays like a first-timer (see makeClumsy)
 await g.eval(CL => {
   const B = window.B = { CL, deaths: [], hurts: [] }; G.events.on('player:death', e => B.deaths.push(e.pos.toArray().map(v => +v.toFixed(1)).join(',') + ' ' + e.reason)); G.events.on('player:hurt', () => B.hurts.push(G.player.pos.toArray().map(v => +v.toFixed(1)).join(','))); G.events.on('level:clear', () => B.clear = true); B.door = 0; B.enc = 0; G.events.on('encounter:clear', () => B.enc++); G.events.on('lamp:door', () => B.door++);

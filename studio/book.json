@@ -9,10 +9,11 @@
    "crew": [
     "Dov",
     "Cleo",
-    "Gil"
+    "Gil",
+    "Knox"
    ],
-   "state": "Decided at 06:35, two minutes after it began. Grey and playable first.",
-   "wish": "On the next summit stands a dead beacon."
+   "state": "First rough version with the client since 06:57, twenty-four minutes after it began.",
+   "wish": "A reason to run well that is more than time."
   },
   {
    "name": "The Long Line",
@@ -23,7 +24,8 @@
     "Moss",
     "Vera",
     "Esme",
-    "Finn"
+    "Finn",
+    "Bo"
    ],
    "state": "Played by the client at 06:44: 'cool, I'd have to see it more worked on to decide.' In work on a second, whole version, about 07:45.",
    "wish": "First the button: whoever never presses it may not be as fast as somebody who does. Then from a tech demo to a game."
@@ -69,10 +71,8 @@
    "lead": "Pip",
    "crew": [
     "Kit",
-    "Knox",
     "Rae",
     "Echo",
-    "Bo",
     "Ada",
     "Tess",
     "Nia",
@@ -124,9 +124,9 @@
   },
   {
    "name": "Knox",
-   "role": "Lead, Poke the Bear",
+   "role": "Lightfoot",
    "note": "Gave up his own game for somebody else's, then somebody else's for a bear. Wrote over a colleague's file twice in one night, said so both times in the first line, and then gave up every file in the folder but three.",
-   "since": "04:09"
+   "since": "06:54"
   },
   {
    "name": "Vera",
@@ -154,9 +154,9 @@
   },
   {
    "name": "Bo",
-   "role": "The bear: faces",
+   "role": "The Long Line: the child and its face",
    "note": "Let go at 04:06, wrongly, and back at 05:00. Five minutes later he had a pitch that runs in a browser, and had corrected his own numbers twice before anybody asked.",
-   "since": "05:00"
+   "since": "06:45"
   },
   {
    "name": "Cleo",
@@ -670,6 +670,21 @@
    "t": "06:44",
    "k": "order",
    "x": "From the client, after playing The Long Line: 'The new tech demo is cool I'd have to see it more worked on to decide.' The first new game tonight that the client played before any of us had praised it, and the first one that was not turned down. So it goes on, with time, and stays undecided until it is a game and not a demo."
+  },
+  {
+   "t": "06:45",
+   "k": "moved",
+   "x": "Bo has cleared the screen in Skytide: the chain number lay across the hero in 47 of 100 pictures on an upright phone, now in none. He goes to The Long Line, because the client wants to see it more worked on and nobody there makes faces."
+  },
+  {
+   "t": "06:53",
+   "k": "audit",
+   "x": "Has Skytide become too soft for somebody who loves it? Knox let the same middle hand play the version of 05:07 and tonight's. The places: no. The Hermit: yes, 28 deaths then, 9 tonight, over twelve fights. He took half of it back out of his own boss: 17 now. The first fall is one's own, the help comes with the second."
+  },
+  {
+   "t": "06:57",
+   "k": "shipped",
+   "x": "Lightfoot, first rough version, from the first step to the sunrise. Juno built the file with one hand and left out what was loveliest, the look back, because the press that ends it had not been tried yet."
   }
  ],
  "vote": {

@@ -5,11 +5,19 @@ export const B = {
   slip: .035, stand: .5, brake: 1.1,  // friction of the soles in g: stick forward, no stick, stick backward
   grip: 30, turn: 4.2,              // sideways: turns the way and never costs speed; grip / v, but no more than turn
   airTurn: 1.15, tip: 1.9,          // in the free flight, and on the line (rad/s)
-  drag: .0004, grass: .006, arm: .001, knees: .8, hard: 26, roll: .75, // air free; grass: she is slowest with her feet on the ground, 22 m/s down the plain slope; hanging on; knees: this part of what goes into the ground she runs out again (never more than there was); from how many m/s straight into the ground she tumbles, and how long
+  drag: .0004, grass: .01, arm: .001, knees: .8, hard: 26, roll: .75, // air free; grass: she is slowest with her feet on the ground, 22 m/s down the plain slope; hanging on; knees: this part of what goes into the ground she runs out again (never more than there was); from how many m/s straight into the ground she tumbles, and how long
+  save: .4, soft: 23,               // SHE BRAKES HIS FALL: with the hand open she throws herself against it in the last save seconds, down to soft m/s straight down. It only takes; whoever closes his hand in time keeps what this costs
   stick: .22,                       // so far she still finds the ground with her feet when she only runs
 };
+// THE ONE TIME THE LAW IS BROKEN (LOU's idea): in the last night she carries him. He only hangs; where she goes, h.p and h.v, is hers
+function hang(S, dt) {
+  const b = S.body, h = S.her, p = b.p, v = b.v, k = Math.exp(-.9 * dt); S.t += dt; v.x = h.v.x + (v.x - h.v.x) * k + S.wish.x * 2.2 * dt; v.z = h.v.z + (v.z - h.v.z) * k + S.wish.z * 2.2 * dt; v.y += -B.g * dt; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
+  const dx = p.x - h.p.x, dy = p.y - h.p.y, dz = p.z - h.p.z, d = len(dx, dy, dz) || 1; if (d > h.L) { const x = dx / d, y = dy / d, z = dz / d, out = (v.x - h.v.x) * x + (v.y - h.v.y) * y + (v.z - h.v.z) * z; p.x = h.p.x + x * h.L; p.y = h.p.y + y * h.L; p.z = h.p.z + z * h.L; if (out > 0) { v.x -= out * x; v.y -= out * y; v.z -= out * z; } }
+  const y = S.land.height(p.x, p.z) + .6; if (p.y < y) { p.y = y; v.y = Math.max(0, v.y); } b.ground = false; b.air += dt; b.slide = b.tumble = 0; h.T = 1; h.brake = 0; b.speed = len(v.x, v.y, v.z); if (Math.hypot(v.x, v.z) > 1.5) b.face = Math.atan2(v.x, v.z); S.sum = b.speed * b.speed / 2 + B.g * p.y; S.gain = 0;
+}
 const n = {}, len = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 export function step(S, dt) {
+  if (S.last === 'carry' && S.her.planted) return hang(S, dt);
   const b = S.body, h = S.her, p = b.p, v = b.v, w = S.wish, wl = Math.min(1, Math.hypot(w.x, w.z)); S.t += dt;
   const tight0 = h.T > 0; let legs = 0, lost = 0; const E0 = len(v.x, v.y, v.z) ** 2 / 2 + B.g * p.y;
   if (b.tumble > 0) b.tumble = Math.max(0, b.tumble - dt); const awake = b.tumble > 0 ? 0 : 1;
@@ -24,6 +32,7 @@ export function step(S, dt) {
     // standing still on a slope with a quiet stick is allowed
     if (wl < .05 && sp2 < .7 && n.y > .8 && !h.planted) { v.x = v.y = v.z = 0; S.sum = B.g * p.y; h.T = 0; b.speed = 0; b.slide = 0; b.air = 0; return; }
   } else if (!h.planted && wl > .05) { const hs = Math.hypot(v.x, v.z); if (hs > 1) { const a = Math.max(-1, Math.min(1, (w.x * v.z - w.z * v.x) / hs)) * B.airTurn * dt, c = Math.cos(a), s = Math.sin(a), x = v.x * c + v.z * s; v.z = v.z * c - v.x * s; v.x = x; } }
+  h.brake = 0; if (!b.ground && !h.planted && v.y < -B.soft && b.air > .3) { const t = B.save * .5, up = p.y - S.land.height(p.x + v.x * t, p.z + v.z * t), left = up / -v.y; if (left < B.save) { const a = Math.min(90, (-v.y - B.soft) / Math.max(.05, left) + B.g); v.y += a * dt; h.brake = Math.min(1, a / 50); } }
   { const sp = len(v.x, v.y, v.z), k = 1 - (b.ground ? B.grass : h.planted ? B.arm : B.drag) * sp * dt; v.x *= k; v.y *= k; v.z *= k; }
   legs = len(v.x, v.y, v.z) ** 2 / 2 + B.g * p.y; const E = legs;   // the sum with which she goes into this step: from here on nothing may add to it
   v.y -= B.g * dt; p.x += v.x * dt; p.y += v.y * dt + B.g * dt * dt / 2; p.z += v.z * dt;

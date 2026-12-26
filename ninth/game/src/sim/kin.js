@@ -1,25 +1,33 @@
 // HER OWN KIND (MOSS's idea, the rule by Esme). One sleeps on every stone, grey as the shade. No foot gets up there. Come by through the air, high enough and close enough, and it opens its wings and comes along.
 // Nothing is counted on the screen: one sees them behind her, and one sees the one on the far stone who still sleeps. Plain numbers, no three.
 //   S.kin [{i, x, y, z, home {x, y, z}, awake 0..1, row (place in the flight, -1 = asleep), yaw, bank, pitch, wing 0..1 (0 = folded), flap, stir 0..1}]   S.wants: for her look   events 'stir' {i} 'wake' {i, n, x, y, z}
-export const KIN = { near: 27, under: 4, stir: 75, wakes: .55, gap: .06, first: .16, side: 3.4 };
+export const KIN = { near: 27, under: 4, stir: 75, wakes: .55, gap: .06, first: .16, side: 2.8, step: 1.6, up: .5, lag: -3, turn: 3.5, clear: 6, fan: 1.7, apart: 3 };
 const H = Math.hypot, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), wr = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createKin(S, stones) {
-  const trail = []; let n = 0, tT = 0, scare = 0, born = 0; S.kin = stones.map((s, i) => ({ i, x: s.x, y: s.y + .55, z: s.z, home: { x: s.x, y: s.y, z: s.z, r: s.r || 5 }, awake: 0, row: -1, t: 0, yaw: i * 2.1, bank: 0, pitch: 0, wing: 0, flap: i * 1.7, stir: 0, size: 2.6 })); S.wants = S.kin.map(k => ({ x: k.home.x, y: k.home.y + 1, z: k.home.z, i: k.i, done: false }));
+  const trail = []; let n = 0, tT = 0, scare = 0, born = 0, way = null; S.kin = stones.map((s, i) => ({ i, x: s.x, y: s.y + .55, z: s.z, home: { x: s.x, y: s.y, z: s.z, r: s.r || 5 }, awake: 0, row: -1, t: 0, yaw: i * 2.1, bank: 0, pitch: 0, wing: 0, flap: i * 1.7, stir: 0, size: 2.6 })); S.wants = S.kin.map(k => ({ x: k.home.x, y: k.home.y + 1, z: k.home.z, i: k.i, done: false }));
   // along the trail she has drawn: where was she, s seconds ago
   const back = (s, o) => { let k = trail.length - 1; const want = tT - s; while (k > 0 && trail[k - 1][0] > want) k--; const b = trail[k] || [0, 0, 0, 0, 0], a = trail[Math.max(0, k - 1)] || b, f = cl((want - a[0]) / Math.max(1e-4, b[0] - a[0])); o.x = a[1] + (b[1] - a[1]) * f; o.y = a[2] + (b[2] - a[2]) * f; o.z = a[3] + (b[3] - a[3]) * f; o.yaw = a[4] + wr(b[4] - a[4]) * f; return o; }, o = {};
-  return { get awake() { return n; }, step(dt) {
+  return { get awake() { return n; },
+    // set down somewhere else: she and all who are awake are there at once, no eight kilometres of catching up
+    gather() { const b = S.body, me = S.her?.show, l = me?.p || S.her.p; trail.length = 0; way = b.face; scare = 0; const s = Math.sin(way), c = Math.cos(way); for (const k of S.kin) { if (k.row < 0) continue; const sd = k.row % 2 ? 1 : -1, w = sd * (KIN.side + KIN.step * (k.row >> 1)), lag = KIN.lag * (k.row >> 1); k.t = Math.max(k.t, 3); k.awake = 1; k.wing = 1; k.yaw = way; k.bank = k.pitch = 0; k.x = l.x + c * w - s * lag; k.y = l.y + .8 + KIN.up * (k.row >> 1); k.z = l.z - s * w - c * lag; } },
+    step(dt) {
     const b = S.body, p = b.p, me = S.her?.show, lead = me?.p || S.her.p; tT += dt; born += dt; if (!trail.length || tT - trail[trail.length - 1][0] > .03) { trail.push([tT, lead.x, lead.y, lead.z, me?.yaw ?? b.face]); if (trail.length > 160) trail.shift(); } scare = b.tumble > 0 ? 1 : Math.max(0, scare - dt * .8);
+    // the row hangs on the WAY, not on her nose: when she braces or looks round, eight do not whirl about
+    { const v = b.v, sp = H(v.x, v.z), a = sp > 2 ? Math.atan2(v.x, v.z) : b.face; way = way === null ? a : way + wr(a - way) * (1 - Math.exp(-KIN.turn * dt)); }
     for (const k of S.kin) {
       if (k.row < 0) { const dx = p.x - k.home.x, dz = p.z - k.home.z, d = H(dx, dz); const st = d < KIN.stir && born > 1 ? cl(1 - (d - KIN.near) / (KIN.stir - KIN.near)) : 0; if (st > .2 && k.stir <= .2) S.emit('stir', { i: k.i }); k.stir += (st - k.stir) * (1 - Math.exp(-5 * dt)); if (k.stir > .3) k.yaw += wr(Math.atan2(dx, dz) - k.yaw) * (1 - Math.exp(-3 * dt));
         if (born > 1 && d < KIN.near + k.home.r && p.y > k.home.y - KIN.under && (!b.ground || p.y > k.home.y - 1.5)) { k.row = n++; k.t = 0; S.wants[k.i].done = true; k.from = { x: k.x, y: k.y, z: k.z }; S.emit('wake', { i: k.i, n, x: k.x, y: k.y, z: k.z }); } continue; }
       // awake: a stretch, a jump off the stone, and then its place in the row, on the way she has flown
-      k.t += dt; k.awake = cl(k.t / KIN.wakes); k.stir = 0; const e = cl((k.t - .25) / 1.5), go = e * e * (3 - 2 * e), r = k.row, sd = r % 2 ? 1 : -1, wide = (KIN.side + 2.1 * (r >> 1)) * sd, w = Math.sin(tT * 1.9 + r * 2.4), sc = scare * 2.6; back(KIN.first + KIN.gap * r, o); const s = Math.sin(o.yaw), c = Math.cos(o.yaw);
-      let tx = o.x + c * wide + Math.sin(tT * 5 + r) * sc, ty = o.y + .8 + .9 * (r >> 1) + w * .35 + Math.cos(tT * 4 + r * 2) * sc * .5, tz = o.z - s * wide + Math.cos(tT * 5 + r) * sc; // never between him and the eye that looks at him: whoever is level with him or behind him keeps wide
-      { const fx = Math.sin(b.face), fz = Math.cos(b.face), dx = tx - p.x, dz = tz - p.z, al = dx * fx + dz * fz, la = dx * fz - dz * fx, m = 9.5 * cl((5 - al) / 6); if (m > Math.abs(la)) { const q = (sd * m - la); tx += fz * q; tz -= fx * q; } }
+      k.t += dt; k.awake = cl(k.t / KIN.wakes); k.stir = 0; const e = cl((k.t - .25) / 1.5), go = e * e * (3 - 2 * e), r = k.row, sd = r % 2 ? 1 : -1, rank = r >> 1, wide = (KIN.side + KIN.step * rank) * sd, w = Math.sin(tT * 1.9 + r * 2.4), sc = scare * 2.6; back(KIN.first + KIN.gap * r, o); const s = Math.sin(way), c = Math.cos(way), lag = KIN.lag * rank;
+      let tx = o.x + c * wide - s * lag + Math.sin(tT * 5 + r) * sc, ty = o.y + .8 + KIN.up * rank + w * .35 + Math.cos(tT * 4 + r * 2) * sc * .5, tz = o.z - s * wide - c * lag + Math.cos(tT * 5 + r) * sc; // never between him and the eye that looks at him: whoever is level with him or behind him keeps wide, each at a place of his own (all at the same 9.5 m, that was the lump)
+      { const fx = s, fz = c, dx = tx - p.x, dz = tz - p.z, al = dx * fx + dz * fz, la = dx * fz - dz * fx, m = (KIN.clear + KIN.fan * rank) * cl((5 - al) / 6); if (m > Math.abs(la)) { const q = (sd * m - la); tx += fz * q; tz -= fx * q; } }
       // THE SEA: whom you have woken flies home, out over the water into the sun, low first, then higher, in a wedge. She herself stays with you
       if (S.end && S.sea > 0) { const u = S.sea, a = S.homeward ?? Math.PI, hx = Math.sin(a), hz = Math.cos(a), far = 7 + 5 * u + 1.9 * u * u - (r >> 1) * 5 - (r % 2) * 1.5, wd = sd * (2.6 + 3.1 * (r >> 1)); tx = p.x + hx * far + hz * wd; tz = p.z + hz * far - hx * wd; ty = 4.5 + .9 * (r >> 1) + .28 * u * u + w * .3; }
       const g = Math.max(1.2, S.land.height(tx, tz) + 1.2); if (ty < g) ty = g;
       const ox = k.x, oy = k.y, oz = k.z; if (go < 1) { const f = k.from, u = Math.sin(go * Math.PI) * 5 + cl(k.t * 2, 0, 1) * .8; k.x = f.x + (tx - f.x) * go; k.y = f.y + (ty - f.y) * go + u; k.z = f.z + (tz - f.z) * go; } else { const q = 1 - Math.exp(-9 * dt); k.x += (tx - k.x) * q; k.y += (ty - k.y) * q; k.z += (tz - k.z) * q; }
       const vx = (k.x - ox) / dt, vy = (k.y - oy) / dt, vz = (k.z - oz) / dt, V = H(vx, vz); if (V > 1.5) { const d = wr(Math.atan2(vx, vz) - k.yaw); k.yaw += d * (1 - Math.exp(-7 * dt)); k.bank += (cl(d * 2.4, -1, 1) - k.bank) * (1 - Math.exp(-6 * dt)); } k.pitch += (cl(vy / Math.max(6, V), -1, 1) * .7 - k.pitch) * (1 - Math.exp(-8 * dt)); k.wing += (1 - k.wing) * (1 - Math.exp(-6 * dt)); k.flap += dt * cl(9 + vy * .7, 5, 17);
-    } } };
+    }
+    // and whoever comes too near to another gives way, softly
+    const L = S.kin; for (let i = 0; i < L.length; i++) if (L[i].row >= 0 && L[i].t > 1.8) for (let j = i + 1; j < L.length; j++) { const a = L[i], q = L[j]; if (q.row < 0 || q.t < 1.8) continue; let dx = q.x - a.x, dy = q.y - a.y, dz = q.z - a.z, d = H(dx, dy, dz); if (d >= KIN.apart) continue; if (d < .05) { dx = i % 2 ? 1 : -1; dy = .5; dz = 0; d = 1.1; } const f = (KIN.apart - d) / d * Math.min(.5, 7 * dt); a.x -= dx * f; a.y -= dy * f; a.z -= dz * f; q.x += dx * f; q.y += dy * f; q.z += dz * f; }
+  } };
 }

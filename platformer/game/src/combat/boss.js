@@ -15,13 +15,13 @@ const PH = [null, { hits: 2, tell: 1.0, stuck: 2.9, rest: 1.0 }, { hits: 3, tell
 export function installBoss(G, C) {
   G.spawners.hermit = def => {
     // every fall in the same phase makes him a little slower, up to four times: longer wind-up, longer stuck, longer breath. What you have hit stays hit.
-    const PQ = PH.map(x => x && { ...x }); let falls = 0, tries = 0, stay = 9, dryT = 0; const tire = p => { const k = Math.min(4, falls); PQ[p].tell = PH[p].tell * (1 + .14 * k); PQ[p].stuck = PH[p].stuck + .7 * k; PQ[p].rest = PH[p].rest + .4 * k; };
+    const PQ = PH.map(x => x && { ...x }); let falls = 0, tries = 0, stay = 9, dryT = 0; /* the FIRST fall of the fight is your own, as at 05:07: help begins with the second, or at once for whoever fell without having cracked him in this phase (Knox, measured) */ let all = 0; const helps = () => all > 1 ? Math.min(4, falls) : 0, tire = p => { const k = helps(); PQ[p].tell = PH[p].tell * (1 + .14 * k); PQ[p].stuck = PH[p].stuck + .7 * k; PQ[p].rest = PH[p].rest + .4 * k; };
     const base = vec(def.pos), origin = base.clone(), rig = G.chars.hermit ? G.chars.hermit() : standIn(G), object = rig.object; object.position.copy(base);
     const R = def.arena ?? 26, H = def.crown ?? 12.6;
     let yaw = 0, phase = 0, hits = 0, state = 'sleep', t = 0, rest = 1.5, last = '', stagger = 0, crownT = 0, jointT = 0, toll = 5, reel = 0, face = 0, spitN = 0, onTop = 0, dead = false, shake = 0, finale = null, fling = 0, arms = 1, v = 0, sea = -3, rideT = 0, post = null, misses = 0, washCool = 0, tide = 0; const dirC = new THREE.Vector3(0, 0, 1);
     const claws = [-1, 1].map(side => { const w = { side, pos: new THREE.Vector3(), from: new THREE.Vector3(), mark: new THREE.Vector3(), mode: 'home', t: 0, open: 0, hit: false, joint: new THREE.Vector3() };
       w.target = { pos: w.pos, radius: 1.5, kind: 'boss', active: false, bounce: 1, owner: 'hermit', onRing: i => onClaw(w, i), onSlam: i => onClaw(w, i) };
-      w.jointT = { pos: w.joint, radius: .9, kind: 'boss', active: false, bounce: 1, owner: 'hermit', onRing: () => { crownT = Math.max(crownT, 3.6 + .9 * Math.min(4, falls)); fling = .03; C.feel('crack', w.joint); G.events.emit('boss:step', { step: 2 }); return { bounce: 1.25, perfect: false }; } };
+      w.jointT = { pos: w.joint, radius: .9, kind: 'boss', active: false, bounce: 1, owner: 'hermit', onRing: () => { crownT = Math.max(crownT, 3.6 + .9 * helps()); fling = helps() ? .03 : 0; C.feel('crack', w.joint); G.events.emit('boss:step', { step: 2 }); return { bounce: 1.25, perfect: false }; } };
       G.targets.add(w.target); G.targets.add(w.jointT); return w; });
     const crown = { pos: new THREE.Vector3(), radius: 1.3, kind: 'boss', active: false, bounce: 1, owner: 'hermit', onRing: onCrown, onSlam: onCrown }; G.targets.add(crown);
     const E = { get yaw() { return yaw; }, get state() { return state; }, get phase() { return phase; }, get hits() { return hits; }, claws, crown, base, get crownLit() { return crownT > 0; }, get dead() { return dead; }, get finale() { return finale; }, get sea() { return sea; }, get arms() { return arms; }, dirC, get post() { return post; }, get posts() { return posts; }, _do(name) { for (const w of claws) { homeOf(w, w.pos); mode(w, 'home'); w.lit = 0; w.target.active = false; } choose(name); }, _skip(n) { for (let p = Math.max(1, phase + 1); p <= n; p++) setPhase(p); state = 'idle'; },
@@ -76,7 +76,7 @@ export function installBoss(G, C) {
       if (w.mode === 'stuck' && ++w.rings >= 3) {                      // hammering the claw instead of climbing: it tears loose and swats
         C.sting(w.pos, 'hermit'); C.shock(a.copy(w.pos).setY(w.floor), { max: 9, speed: 12, height: 1.2 }); w.target.active = false; w.lit = 0; w.second = false; mode(w, 'home'); return { bounce: 1.15, perfect: false };
       }
-      if (w.mode === 'stuck') { w.lit = 3.2 + .8 * Math.min(4, falls); G.events.emit('boss:step', { step: 1 }); }
+      if (w.mode === 'stuck') { w.lit = 3.2 + .8 * helps(); G.events.emit('boss:step', { step: 1 }); }
       return { bounce: 1.15, perfect: false };
     }
     function staggerNow(s) { stagger = s; crownT = s; state = 'stagger'; t = 0; for (const w of claws) { if (w.mode !== 'reel') { w.target.active = false; mode(w, 'reel'); } w.lit = s; } for (const m of marks) m.visible = false; G.events.emit('boss:stagger', { time: s }); }
@@ -148,7 +148,7 @@ export function installBoss(G, C) {
           tide += dt; sea = Math.min(origin.y + (tide < 3.4 ? .1 : 1.5), sea + dt * (sea < origin.y - .1 ? 4 : .5));   // a film of water first: you have three and a half seconds to find a footing
           washCool -= dt;
           if (live && P.y < sea - .3 && washCool <= 0 && !['zip', 'cine'].includes(G.player.state)) {   // the tide costs one hit and throws you at the nearest footing
-            washCool = .9; const p = posts.reduce((m, q) => q.pos.distanceToSquared(P) < m.pos.distanceToSquared(P) ? q : m); G.fx.burst('splash', a.set(P.x, sea, P.z), { scale: 1.6 }); G.audio.sfx?.('splash', { pos: P }); if (!G.player.invulnerable && falls < 2 && G.time.t > dryT) { dryT = G.time.t + 7 + 2 * Math.min(4, falls); G.player.hurt({ damage: 1, from: a.copy(P).setY(sea - 2), knock: 0 }); }
+            washCool = .9; const p = posts.reduce((m, q) => q.pos.distanceToSquared(P) < m.pos.distanceToSquared(P) ? q : m); G.fx.burst('splash', a.set(P.x, sea, P.z), { scale: 1.6 }); G.audio.sfx?.('splash', { pos: P }); if (!G.player.invulnerable && !(helps() && falls > 1) && G.time.t > dryT) { dryT = G.time.t + (helps() ? 7 + 2 * helps() : 3.5); G.player.hurt({ damage: 1, from: a.copy(P).setY(sea - 2), knock: 0 }); }
             if (G.game.state === 'playing' && G.player.state !== 'dead') { b.copy(p.pos).sub(P).setY(0).divideScalar(1.05).clampLength(0, 16); P.y = sea; G.player.launch(b.setY(20).clone(), { state: 'bounce' }); }
           }
         }
@@ -183,7 +183,7 @@ export function installBoss(G, C) {
       for (const w of claws) { stepClaw(w, dt); if (dead) w.open = Math.max(0, w.open - dt * 6); }
       holder.position.copy(base); crown.pos.copy(base).y += H; crown.active = crownT > 0 && !dead; local(0, 2.6, 6.1, E.target.pos);
     }
-    function reset() { if (dead || state === 'sleep') return; const p = Math.max(1, phase); for (const w of claws) { homeOf(w, w.pos); w.body.position.copy(w.pos); w.mover.enabled = false; w.stood = 0; mode(w, 'home'); w.lit = 0; w.second = false; w.target.active = false; } for (const m of marks) m.visible = false; crownT = stagger = rideT = 0; phase = p; hits = Math.min(hits, PH[p].hits - 1); falls++; tire(p); misses = 0; if (post) { shatter(post); post = null; } if (phase < 3) for (const q of posts) if (!q.up) raise(q); toll = 5; maw.active = false; lane.visible = false; base.copy(origin); v = 0; state = 'idle'; rest = 2; G.events.emit('boss:reset', { phase }); }  // you keep the phase you reached
+    function reset() { if (dead || state === 'sleep') return; const p = Math.max(1, phase); for (const w of claws) { homeOf(w, w.pos); w.body.position.copy(w.pos); w.mover.enabled = false; w.stood = 0; mode(w, 'home'); w.lit = 0; w.second = false; w.target.active = false; } for (const m of marks) m.visible = false; crownT = stagger = rideT = 0; phase = p; falls++; all += hits ? 1 : 2; hits = helps() ? Math.min(hits, PH[p].hits - 1) : Math.max(0, hits - 1); tire(p); misses = 0; if (post) { shatter(post); post = null; } if (phase < 3) for (const q of posts) if (!q.up) raise(q); toll = 5; maw.active = false; lane.visible = false; base.copy(origin); v = 0; state = 'idle'; rest = 2; G.events.emit('boss:reset', { phase }); }  // you keep the phase you reached
     // he does not kill you, he tries your bell on (hat.js). Exactly as long as falling costs anywhere else (1.1 s), and any button cuts it short
     const hat = E.hat = createHat(G, E, rig); let wait = 0; const off1 = G.events.on('player:death', () => { if (dead || state === 'sleep') return; for (const w of claws) if (w.mode !== 'home') { w.target.active = false; mode(w, 'home'); } wait = .2; hat.lose(); });
     const off = G.events.on('player:respawn', () => { reset(); hat.land(); });

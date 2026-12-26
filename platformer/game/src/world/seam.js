@@ -8,7 +8,7 @@ export default function createSeam(G) {
   return {
     painted() { painted++; }, get dark() { return el.style.visibility === 'visible'; },
     async close(ms = 240) { const me = ++run; show(1, ms); await wait(ms + 20); return me === run; },
-    async cover(ms = 350) { const me = ++run, p = painted, t = performance.now(); show(1, 0); while (painted < p + 2 && performance.now() - t < 1500) { await wait(16); if (me !== run) return; } show(0, ms); await wait(ms + 40); if (me === run) el.style.visibility = 'hidden'; },
+    async cover(ms = 350) { const me = ++run, p = painted, t = performance.now(); show(1, 0); while (painted < p + 2 && performance.now() - t < 5000) { await wait(16); if (me !== run) return; } show(0, ms); await wait(ms + 40); if (me === run) el.style.visibility = 'hidden'; },
     clear() { run++; show(0, 0); el.style.visibility = 'hidden'; },
   };
 }

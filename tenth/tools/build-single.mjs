@@ -1,6 +1,6 @@
 // Bundles the game into one offline HTML file: node tools/build-single.mjs [out.html]   (needs esbuild; set ESBUILD to its module path)
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), game = path.join(root, 'game');
+const root = process.env.FROM || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), game = path.join(root, 'game');
 const target = process.argv[2] || path.join(root, 'lightfoot.html'); fs.rmSync(target, { force: true });   // an old file must never be taken for the new one
 const esbuild = createRequire(import.meta.url)(process.env.ESBUILD || (fs.existsSync('/tmp/claude-0/s/813070407506/scratchpad/npm/node_modules/esbuild') ? '/tmp/claude-0/s/813070407506/scratchpad/npm/node_modules/esbuild' : 'esbuild'));
 const alias = { name: 'alias', setup(b) {

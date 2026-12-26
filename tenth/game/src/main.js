@@ -14,7 +14,7 @@ async function boot() {
 function size() { const w = innerWidth, h = innerHeight; G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix(); for (const s of G.systems) s.resize?.(w, h); }
 let rest = 0; const I = { x: 0, z: 0, a: false };
 function advance(real) { const C = G.time, F = G.run; C.real += real; G.input.frame(real); const dt = G.state === 'run' ? real * C.scale : 0; rest += dt;
-  const s = G.input.stick, y = G.lensDir ?? Math.atan2(G.camera.matrixWorld.elements[8] * -1, G.camera.matrixWorld.elements[10]), c = Math.cos(y), k = Math.sin(y); I.x = s.x * c + s.y * k; I.z = s.x * k - s.y * c; I.a = G.input.foot.down;
+  const s = G.input.stick, y = G.lensDir ?? G.lens?.dir ?? Math.atan2(G.camera.matrixWorld.elements[8] * -1, G.camera.matrixWorld.elements[10]), c = Math.cos(y), k = Math.sin(y); I.x = s.x * c + s.y * k; I.z = s.x * k - s.y * c; I.a = G.input.foot.down;
   while (rest >= T.dt - 1e-9) { rest -= T.dt; C.t += T.dt; F.step(I); for (const m of G.systems) if (m !== G.input) m.step?.(T.dt); while (F.ev.length) { const e = F.ev.shift(); if (e.n === 'step' || e.n === 'push') { e.what = what(e.x, e.z, Math.abs(e.slope || 0), e.y); } G.events.emit(e.n, e); G.events.emit('any', e); } }
   G.R = 11 + F.fire * 96; for (const m of G.systems) if (m !== G.input) m.frame?.(dt, real); G.input.endFrame(); }
 let last = 0; function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; try { advance(dt); G.renderer.render(G.scene, G.camera); } catch (e) { console.error(e); } }

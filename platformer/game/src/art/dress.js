@@ -181,7 +181,7 @@ export function createDress(G) {
         n.copy(h.normal); q.setFromUnitVectors(up, n.lerp(up, op.flat ? 0 : .5).normalize()); dummy.position.copy(h.point); dummy.position.y -= .03; dummy.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(up, r() * 6.283)); dummy.scale.setScalar(s); dummy.updateMatrix(); c.m.push(dummy.matrix.clone()); i++;
       }
     });
-    for (const c of cells.values()) { const small = c.name === 'grass' || c.name === 'shell' || c.name === 'starfish', opts = {}; if (c.op.sway) opts.sway = c.op.sway; opts.side = THREE.DoubleSide; const far = opts.fade = Math.round((small ? 47 : 78) * (G.quality === 'high' ? 1 : .8)); const im = new THREE.InstancedMesh(geo(c.name, c.seed), material(c.mat, opts), c.m.length); c.m.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !small && G.quality !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); chunks.push({ o: im, x: c.x, z: c.z, far }); }
+    for (const c of cells.values()) { const small = c.name === 'grass' || c.name === 'shell' || c.name === 'starfish', opts = {}; if (c.op.sway) opts.sway = c.op.sway; opts.side = THREE.DoubleSide; const far = opts.fade = Math.round((small ? 47 : 78) * ({ high: 1, medium: .8 }[G.quality] || .64)); const im = new THREE.InstancedMesh(geo(c.name, c.seed), material(c.mat, opts), c.m.length); c.m.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = !small && G.quality !== 'low'; im.receiveShadow = true; im.computeBoundingSphere(); root.add(im); chunks.push({ o: im, x: c.x, z: c.z, far }); }
   }
   return api;
 }

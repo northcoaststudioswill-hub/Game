@@ -1,0 +1,6 @@
+// WHAT STAYS when one closes the page (Bo). Plain, no three.js, works in node. ui/index.js writes it on 'wake' and 'day' and hands it to G.play.load() at the start (Hana's day: sim/day.js).
+//   save.d = { way 0..3, days, woken ['0:3', ...], hold 'press' | 'latch', sound true }   save.put({ ... }) writes at once; save.fresh() = everybody asleep, the settings stay
+//   Tests never read or write the disk (?test), unless ?save is in the address too; ?way= begins there and leaves the disk alone.
+const KEY = 'the-long-line-1', q = new URLSearchParams(globalThis.location?.search || ''), real = typeof localStorage !== 'undefined' && (!q.has('test') || q.has('save')) && !q.has('way');
+const d = { way: 0, days: 0, woken: [], hold: 'press', sound: true }; try { const o = real && JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) for (const k of Object.keys(d)) if (typeof o[k] === typeof d[k] && Array.isArray(o[k]) === Array.isArray(d[k])) d[k] = o[k]; } catch { }
+export const save = { d, real, put(o) { Object.assign(d, o); try { if (real) localStorage.setItem(KEY, JSON.stringify(d)); } catch { } }, fresh() { save.put({ way: 0, days: 0, woken: [] }); }, get begun() { return d.way > 0 || d.days > 0 || d.woken.length > 0; } };

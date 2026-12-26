@@ -3,7 +3,7 @@
 const TAU = Math.PI * 2, SR = 32000, R = (a, b) => a + Math.random() * (b - a), clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, WHAT = ['stone', 'snow', 'heather', 'scree', 'water'];
 const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24], ROOT = 146.83, note = i => { const n = i < 9 ? i : 6 + [0, 2, 1, 3, 4, 2][(i - 9) % 6]; return SCALE[clamp(n, 0, 10) | 0]; };
 export default function create(G) {
-  let ctx = null, N = null, buf = {}, voices = [], wind, hiss, fire, glide, lastWhat = 'stone', coal = 0, made = false; const log = [], quiet = G.TEST && !G.params?.has?.('audio');
+  let ctx = null, N = null, buf = {}, voices = [], wind, hiss, fire, glide, surf, lastWhat = 'stone', coal = 0, made = false; const log = [], quiet = G.TEST && !G.params?.has?.('audio');
   const mk = (sec, f, keep) => { const n = Math.ceil(sec * SR), b = ctx.createBuffer(1, n, SR), x = b.getChannelData(0); f(x, n); let p = 0; for (let i = 0; i < n; i++) p = Math.max(p, Math.abs(x[i])); const g = .9 / (p || 1), e = keep ? 1 : Math.min(n, 1200); for (let i = 0; i < n; i++) x[i] *= g * Math.min(1, (n - i) / e); return b; };
   const ping = (x, at, f, d, a) => { if (f > SR * .45) return; const s = at * SR | 0, n = Math.min(x.length - s, d * 7 * SR | 0), w = TAU * f / SR, q = Math.exp(-1 / (d * SR)); let e = a; for (let i = 0; i < n; i++) { x[s + i] += Math.sin(w * i) * e * Math.min(1, i / 20); e *= q; } };
   const hush = (x, at, d, a, lo, hi, up = 0) => { const s = at * SR | 0, n = Math.min(x.length - s, d * 6 * SR | 0), q = Math.exp(-1 / (d * SR)); let e = a, y = 0, z = 0; for (let i = 0; i < n; i++) { const r = Math.random() * 2 - 1; y += (r - y) * hi; z += (y - z) * lo; x[s + i] += (y - z) * e * Math.min(1, i / (up * SR + 6)); e *= q; } };
@@ -25,6 +25,8 @@ export default function create(G) {
     N = { out: g(.9), all: g(1), dry: g(1), far: fl('lowpass', 1100), hall: ctx.createConvolver(), send: g(.10), back: g(.8) }; N.hall.buffer = hall(G.quality === 'low' ? 1.8 : 3.2); N.dry.connect(N.all); N.dry.connect(N.send); N.send.connect(N.hall); N.far.connect(N.hall); N.far.connect(N.all); N.hall.connect(N.back); N.back.connect(N.all); N.all.connect(lim); lim.connect(N.out); N.out.connect(ctx.destination);
     // wind: nothing but your speed
     wind = { f: fl('bandpass', 260, .8), g: g(0) }; wind.f.connect(wind.g); wind.g.connect(N.all); hiss = { f: fl('highpass', 1800, .5), g: g(0) }; hiss.f.connect(hiss.g); hiss.g.connect(N.all); const air = (x, n) => { let y = 0; for (let i = 0; i < n; i++) { y += (Math.random() * 2 - 1 - y) * .5; x[i] = y * (1 + .3 * Math.sin(i / SR * 1.7) + .2 * Math.sin(i / SR * 4.3)); } }; loop(4, air, wind.f); loop(3, air, hiss.f);
+    // the sea, far below, and then at his feet
+    surf = { f: fl('lowpass', 500, .4), g: g(0) }; surf.f.connect(surf.g); surf.g.connect(N.all); loop(9.25, (x, n) => { let y = 0; for (let i = 0; i < n; i++) { const t = i / SR, a = Math.max(0, Math.sin(TAU * t / 4.5)) ** 2 * .8 + Math.max(0, Math.sin(TAU * t / 3 + 1.4)) ** 3 * .5 + .10; y += (Math.random() * 2 - 1 - y) * (.12 + a * .3); x[i] = y * a; } }, surf.f);
     // the fire: a low flutter and what bursts in it
     fire = { f: fl('lowpass', 420, .6), g: g(0), c: g(0) }; fire.f.connect(fire.g); fire.g.connect(N.all); fire.c.connect(N.all); loop(3.7, (x, n) => { let y = 0, a = .6; for (let i = 0; i < n; i++) { if (i % 900 === 0) a = R(.35, 1); y += (Math.random() * 2 - 1 - y) * .2; x[i] = y * (x.a = (x.a ?? a) + (a - (x.a ?? a)) * .002); } }, fire.f);
     loop(5.3, x => { for (let i = 0; i < 60; i++) { const t = R(0, 5.1); hush(x, t, R(.0008, .004), R(.1, 1) ** 2, .3, .9); if (Math.random() < .3) ping(x, t, R(1800, 5200), .003, .3); } }, fire.c);
@@ -48,14 +50,15 @@ export default function create(G) {
   }
   const on = (n, f) => G.events.on(n, f); on('step', step); on('push', push); on('miss', () => { row = 0; play('dull', { gain: .7 }); }); on('fall', () => { row = 0; coal = 2.4; play(lastWhat + '2', { gain: 1, rate: .8 }); play('dull', { gain: 1, rate: .8, at: .09 }); play('sizz', { gain: .5, at: .05 }); }); on('up', () => { play('sizz', { gain: .22, rate: .7 }); });
   // a beacon catches: the whole row at once, from the ground up
-  on('beacon', () => { coal = 0; for (let i = 0; i < 9; i++) tone(SCALE[i], { gain: .3, at: i * .11 }); for (const s of [-12, 0, 7, 12]) tone(s, { gain: .4, at: 1.15 }); play('stone2', { gain: 1, rate: .5 }); });
+  on('beacon', e => { if (e?.last) { for (let k = 0; k < 9; k++) for (const s of [[0, 7], [3, 10], [5, 12], [7, 14], [3, 10], [0, 7, 12], [-2, 5], [3, 10, 15], [0, 7, 12, 19]][k]) tone(s + (k > 5 ? 0 : -12), { gain: .30, at: 2.4 + k * 1.55 + s * .006, to: k % 2 ? 'far' : 'dry' }); } coal = 0; for (let i = 0; i < 9; i++) tone(SCALE[i], { gain: .3, at: i * .11 }); for (const s of [-12, 0, 7, 12]) tone(s, { gain: .4, at: 1.15 }); play('stone2', { gain: 1, rate: .5 }); });
   const wake = () => { if (quiet) return; if (!ctx) build(); if (ctx && ctx.state !== 'running') ctx.resume(); }; for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, wake, { capture: true, passive: true });
   document.addEventListener?.('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   return {
     log, wake, get ctx() { return ctx; }, get ready() { return made; }, tap(n) { N?.out.connect(n); }, still(on) { if (N) N.all.gain.setTargetAtTime(on ? .0 : 1, ctx.currentTime, .08); }, volume(v) { if (N) N.out.gain.setTargetAtTime(v, ctx.currentTime, .05); },
     frame(dt, real = dt) {
-      if (G.hands?.pressed || G.input?.pressed) wake(); if (!live()) return; const r = G.run; if (!r) return; const t = ctx.currentTime, sp = clamp(Math.hypot(r.vx || 0, r.vy || 0, r.vz || 0) / 26), f = clamp(r.fire ?? 0), up = (r.air || 0) > .05; coal = Math.max(0, coal - real);
+      if (G.input?.foot?.pressed || G.input?.pause?.pressed) wake(); if (!live()) return; const r = G.run; if (!r) return; const t = ctx.currentTime, sp = clamp(Math.hypot(r.vx || 0, r.vy || 0, r.vz || 0) / 26), f = clamp(r.fire ?? 0), up = (r.air || 0) > .05; coal = Math.max(0, coal - real);
       wind.f.frequency.setTargetAtTime(190 + sp * 620, t, .12); wind.g.gain.setTargetAtTime(.006 + .55 * sp ** 1.7 * (up ? 1.15 : 1), t, .1); hiss.g.gain.setTargetAtTime(.10 * sp ** 2.6, t, .1); const b = coal > 0 ? .12 : 1; fire.g.gain.setTargetAtTime((.035 + .30 * f) * b, t, coal > 0 ? .03 : .25); fire.f.frequency.setTargetAtTime(260 + 500 * f + sp * 300, t, .15); fire.c.gain.setTargetAtTime((.03 + .16 * f) * (coal > 0 ? .5 : 1), t, .2);
+      const by = clamp((r.z + 4300) / -760); surf.g.gain.setTargetAtTime(.34 * by * by, t, .5); surf.f.frequency.setTargetAtTime(300 + 2200 * by ** 3, t, .5);
       const L = r.land, tl = up && L && isFinite(L.t) ? L.t : -1; if (tl > .02 && tl < 1.6 && (r.air || 0) > .1) { const semi = note(Math.max(0, r.row || 0)); glide.o.frequency.setTargetAtTime(ROOT * 2 * 2 ** (semi / 12 + tl * .9), t, .012); glide.g.gain.setTargetAtTime(.022 + .03 * clamp(1 - tl * 1.6), t, .03); } else glide.g.gain.setTargetAtTime(0, t, .012);
     },
   };

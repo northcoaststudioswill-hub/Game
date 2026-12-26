@@ -15,6 +15,8 @@ export default function create(G) {
       if (I.kind === 'kb') { const tx = any('KeyD', 'ArrowRight') - any('KeyA', 'ArrowLeft'), ty = any('KeyW', 'ArrowUp') - any('KeyS', 'ArrowDown'), e = 1 - Math.exp(-dt * 9); kx += (tx - kx) * e; ky(ty, e); if (!tx && Math.abs(kx) < .04) kx = 0; x = kx; y = kz; a = any('Space', 'KeyJ', 'Enter', 'mouse') || mouse; p = any('Escape', 'KeyP'); }
       if (I.kind === 'touch') { [x, y] = round(T.x, -T.y); a = T.foot !== null || taps.has('foot'); }
       if (ov) { x = ov.x || 0; y = ov.y || 0; a = !!ov.a; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } I.stick.x = x; I.stick.y = y; set(I.foot, a); set(I.pause, p); } };
+  // the ground in his hand: a clean push is one short firm knock, a late one is dull, a trot is hardly there, a stumble rattles, a fall is a blow
+  const E = G.events; E.on('push', e => I.rumble(.25 + .5 * e.q * e.q, .05 + .03 * e.q)); E.on('step', e => { if (e.into > 6) I.rumble(Math.min(.35, e.into * .016), .04); }); E.on('miss', () => I.rumble(.5, .14)); E.on('fall', () => I.rumble(1, .4)); E.on('beacon', () => I.rumble(.9, .7));
   function ky(t, e) { kz += (t - kz) * e; if (!t && Math.abs(kz) < .04) kz = 0; }
   return I;
 }

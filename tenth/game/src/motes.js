@@ -8,7 +8,7 @@ export function createMotes(G, { max = 300, light = true } = {}) {
     vertexShader: `attribute vec4 iP, iV, iC; varying vec2 q; varying vec4 c; varying float so; ${light ? '' : 'uniform vec3 uL; uniform float uR, uF;'}
       void main() { vec4 m = viewMatrix * vec4(iP.xyz, 1.); vec3 w = (viewMatrix * vec4(iV.xyz, 0.)).xyz; float L = length(w.xy), s = iP.w; vec2 d = L > 1e-4 ? w.xy / L : vec2(0., 1.); s = max(s, -m.z * .0011);
         vec2 o = position.x * s * vec2(d.y, -d.x) + position.y * d * (s + L * .5); m.xy += o; q = position.xy; so = iV.w; c = iC;
-        ${light ? '' : 'float D = distance(uL, iP.xyz), k = pow(clamp(1. - D / uR, 0., 1.), 1.7); c.rgb *= vec3(.09, .11, .19) + vec3(1.5, .86, .46) * k * (.55 + uF);'}
+        ${light ? '' : 'float D = distance(uL, iP.xyz), k = pow(clamp(1. - D / uR, 0., 1.), 1.7); c.rgb *= vec3(.09, .11, .19) + mix(vec3(1.3, .56, .24), vec3(1.15, 1., .82), k) * k * (.6 + .7 * uF);'}
         gl_Position = projectionMatrix * m; }`,
     fragmentShader: 'varying vec2 q; varying vec4 c; varying float so; void main() { float r = length(q); if (r > 1.) discard; float a = mix(smoothstep(1., .72, r), pow(1. - r, 1.6), so); gl_FragColor = vec4(c.rgb * ' + (light ? 'c.a * a, 1.' : '1., c.a * a') + '); }' });
   const mesh = new T.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = light ? 6 : 5; G.scene.add(mesh); geo.instanceCount = 0;
