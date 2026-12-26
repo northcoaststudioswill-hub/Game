@@ -21,6 +21,11 @@
    "from": 76,
    "title": "A place can be spent",
    "text": "Moss finds that a struggling player can ruin the ground around a fire for good. Knox and Juno repair the sister together. The last scene plays through for the first time, then breaks twice."
+  },
+  {
+   "from": 116,
+   "title": "The best move leads nowhere",
+   "text": "The whole game plays through for the first time. Then Echo finds that bringing the Table down with one great ring, the best move there is, walls off the only way up. A new rule: what you have won can't be taken away by your own land."
   }
  ],
  "audits": [
@@ -72,6 +77,20 @@
    "ok": true,
    "verdict": "Passed.",
    "text": "48 of 48 checks re-run by the Leader. You can stand on a giant's back while it walks"
+  },
+  {
+   "when": "00:22",
+   "who": "Pip",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "The last scene, statues in the exact pose you died in, and a hand that turns over to look at its own palm"
+  },
+  {
+   "when": "00:44",
+   "who": "Knox",
+   "ok": true,
+   "verdict": "Passed.",
+   "text": "All three giants can fall, and nobody is ever touched by someone they haven't seen for three seconds"
   }
  ],
  "gallery": [
@@ -126,6 +145,18 @@
   {
    "img": "Pip-last.png",
    "text": "The last scene"
+  },
+  {
+   "img": "Juno-touch.png",
+   "text": "Her touch, after Juno moved the camera so you can see the hand"
+  },
+  {
+   "img": "Echo-worst.png",
+   "text": "Echo as critic: the five worst frames, each with an owner"
+  },
+  {
+   "img": "Pip-last-played.png",
+   "text": "The last scene, reached by skating"
   }
  ],
  "people": {

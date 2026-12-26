@@ -47,13 +47,13 @@ const FC = `#include <normal_fragment_maps>
     }
     if (lH > 0. && abs(vW.y) < .35 && cKind == 0) { // the Heron's: a skin of brine no deeper than a coin
       float in_ = smoothstep(0., .03, lH), dry = max(smoothstep(.40, .52, a.r + (b.a - .5) * .5), smoothstep(.622, .634, b.a + (a.a - .5) * .35 + (a.b - .5) * .05)); float wet = in_ * (1. - dry) * (1. - smoothstep(.16, .20, abs(vW.y) + (a.a - .5) * .1)); vec3 vv = normalize(cameraPosition - vW); vec4 q = uMirrorM * vec4(vW.x + (a.a - .5) * .10, 0., vW.z + (b.a - .5) * .10, 1.);
-      vec3 refl = uMirrorOn > .5 ? pow(texture2D(uMirror, clamp(q.xy / q.w, .002, .998)).rgb, vec3(2.2)) : mix(vec3(.56, .515, .50), vec3(.27, .20, .205), uDusk) * (1. - uNight * .9); float fr = .34 + .66 * pow(1. - max(vv.y, 0.), 3.); fr = mix(fr, 1., uNight * .75); vec3 wtr = mix(c * uShade * .55, refl * .93, fr);
-      c = mix(c, wtr, wet); sGlow = max(sGlow, wet); wn = normalize(mix(wn, vec3(0., 1., 0.), wet));
+      vec3 refl = uMirrorOn > .5 ? pow(texture2D(uMirror, clamp(q.xy / q.w, .002, .998)).rgb, vec3(2.2)) : mix(vec3(.56, .515, .50), vec3(.27, .20, .205), uDusk) * (1. - uNight * .9); float fr = .34 + .66 * pow(1. - max(vv.y, 0.), 3.); fr = mix(fr, 1., uNight * .75); vec3 wtr = mix(c * uShade * .55, refl * mix(.76, .97, uDusk), fr);
+      c = mix(c, wtr, wet); sGlow = max(sGlow, smoothstep(.8, 1., wet)); wn = normalize(mix(wn, vec3(0., 1., 0.), wet));
     }
     float ed = vEdge + (a.b - .5) * .30 + (a.a - .5) * .5;
     if (cKind == 1) { float bk = texture2D(uCrust, p / 7.).g; float r = max(smoothstep(.10, -.10, vEdge - .9 - bk * 2.6 - (a.a - .5) * 1.6 + a.r * .5), smoothstep(.22, .40, a.r) * near); c = mix(c, mix(uDeep, uRed, .30 + .70 * a.b) * (.80 + .3 * bk), r); sGlow = r * .16; wn = normalize(mix(wn, normalize(vec3(sl.x * -2.2, 1., sl.y * -2.2) + wn), r * .6)); }        // the bowl: red at the rim and in every crack
     else if (cKind == 3) { float r = max(smoothstep(cK * 1.5 + .10, cK * 1.5 - .06, ed), smoothstep(.55 - .4 * cK, .75 - .4 * cK, a.r) * near); c = mix(c, uRed, r); sGlow = r * .6; } // cut free: it bleeds from the edge and through the cracks
-    else { float r = smoothstep(.16, .06, vEdge + (a.b - .5) * .12); c = mix(c, uRed, r); sGlow = r * .3; }
+    else { float r = smoothstep(.16, .06, vEdge + (a.b - .5) * .12); c = mix(c, uRed, r); sGlow = max(sGlow, r * .3); }
     if (uWave.w > 0.) { float wd = (distance(p, uWave.xy) - uWave.z) / 7.; c = mix(c, uRed, exp(-wd * wd) * smoothstep(.12, .4, a.r) * .9); sGlow = max(sGlow, exp(-wd * wd) * smoothstep(.12, .4, a.r) * .7); }   // the last loop: every crack opens once as it passes, and closes
     diffuseColor.rgb = c;
   } else { // the red under the crust

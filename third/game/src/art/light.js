@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => ({ value: new THREE.Color(h) });
 export const WORLD = 1040;   // metres covered by the relief, scar and pit pictures, centred on 0,0
 export const U = {
-  uSun: { value: V(-.45, .12, -.89).normalize() }, uTime: { value: 0 }, uDusk: { value: 0 }, uNight: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, -1, 0) }, uMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorOn: { value: 0 }, uRTable: { value: new THREE.Vector4(-130, 60, 125, 125) }, uRHeron: { value: new THREE.Vector4(170, -70, 165, 115) }, uRRib: { value: new THREE.Vector4(0, -260, 135, 135) },
+  uSun: { value: V(-.45, .12, -.89).normalize() }, uTime: { value: 0 }, uDusk: { value: 0 }, uNight: { value: 0 }, uWave: { value: new THREE.Vector4(0, 0, -1, 0) }, uMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorOn: { value: 0 }, uLens: { value: new THREE.Vector4(0, 0, 0, 0) }, uRTable: { value: new THREE.Vector4(-130, 60, 125, 125) }, uRHeron: { value: new THREE.Vector4(170, -70, 165, 115) }, uRRib: { value: new THREE.Vector4(0, -260, 135, 135) },
   uLit: C('#fbf3ec'), uHot: C('#fff8ef'), uShade: C('#857d80'), uRed: C('#c41a14'), uDeep: C('#4a070a'),
   uHeight: { value: null }, uMask: { value: null }, uScar: { value: null }, uCrust: { value: null }, uSlope: { value: null },
 };

@@ -1,0 +1,5 @@
+// Only the touch, from the game camera. FILM=name EVERY=.25 node tools/juno-touch.mjs
+import { openGame } from './lib.mjs'; import { start, end } from './film.mjs'; process.env.FILM ||= 'Juno-touch'; process.env.EVERY ||= '.25';
+const g = await openGame({ level: 'plain', q: 'low', w: 640, h: 360, params: 'nofoes=1' });
+await g.eval(() => { const P = G.player, H = G.hunter; P.teleport(G.game.checkpoint.pos, Math.PI + 2.1); G.cam.snap(); H.levelStart(); G.test.run(26, i => ({ move: { x: Math.sin(i * .7 + 1) * .4, y: .9 } })); for (let i = 0; i < 80 && H.away > 7; i++) G.test.run(.25, {}); }); await start(g);
+console.log(JSON.stringify(await g.eval(() => { let t = 0, at = null, small = 99; const v = G.player.pos.clone(), P = G.player; G.events.on('hunter:touch', () => { at ??= t; }); G.test.run(6, {}, 60, () => { t += 1 / 60; if (at !== null && t < at + .5) { v.copy(G.hunter.pos).project(G.camera); const y = v.y; v.copy(G.hunter.pos); v.y += 1.7; v.project(G.camera); small = Math.min(small, (v.y - y) * 50); } }); return { touchAt: at, sisterSmallestPercentAfterTouch: +small.toFixed(1), coat: P.coat, errors: G.errors.length }; }))); await end(g); await g.close();

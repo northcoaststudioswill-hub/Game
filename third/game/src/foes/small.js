@@ -23,22 +23,25 @@ export function installSmall(G, F) {
 
   // ---- scuffer
   G.spawners.scuffer = def => {
-    const range = def.range ?? 28; let goal = null, think = 0, rub = 0; const { ent } = base('scuffer', def, (E, dt) => {
+    const range = def.range ?? 28; let goal = null, think = 0, rub = 0, bend = 0, stiff = 0; const { E, ent } = base('scuffer', def, (E, dt) => {
       if ((think -= dt) <= 0) { think = .5; goal = null; let bd = 24 * 24; const p = G.line.points || []; for (let k = 0; k < p.length; k += 3) { const q = p[k]; if (q.air) continue; const d = (q.x - E.pos.x) ** 2 + (q.z - E.pos.z) ** 2; if (d < bd) { bd = d; goal = { x: q.x, z: q.z }; } } if (goal && Math.hypot(goal.x - E.home.x, goal.z - E.home.z) > range + 12) goal = null; }
-      if (goal) { if (E.state !== 'rub') { E.state = 'rub'; G.events.emit('foe:tell', { type: 'scuffer', pos: E.pos.clone() }); } const x = goal.x + Math.sin(E.yaw) * 3, z = goal.z + Math.cos(E.yaw) * 3; go(E, x, z, 2.1, dt); }
+      if ((stiff -= dt) > 0) { E.moving = false; E.speed = 0; return; }
+      if (goal) { const near = Math.hypot(goal.x - E.pos.x, goal.z - E.pos.z) < 3; /* it bends first, one second, and only then the rake bites */ if (near && E.state !== 'rub') { E.state = 'rub'; bend = 1; G.events.emit('foe:tell', { type: 'scuffer', pos: E.pos.clone() }); } if (E.state === 'rub' && bend > 0) { bend -= dt; E.moving = false; E.speed = 0; return; } const x = goal.x + Math.sin(E.yaw) * 3, z = goal.z + Math.cos(E.yaw) * 3; go(E, x, z, E.state === 'rub' ? 1.6 : 1.2, dt); }
       else { E.state = 'walk'; const a = E.t * .12 + E.home.x; go(E, E.home.x + Math.sin(a) * range * .6, E.home.z + Math.cos(a * .7) * range * .6, 1.3, dt, 1); }
-      if ((rub += dt) > .12) { rub = 0; v.set(E.pos.x - Math.sin(E.yaw) * 1.3, 0, E.pos.z - Math.cos(E.yaw) * 1.3); if (G.line.cutAt?.(v, 1.5)) G.events.emit('foe:rub', { pos: v.clone() }); }
-    }); return ent;
+      if ((rub += dt) > .12 && E.state === 'rub') { rub = 0; v.set(E.pos.x - Math.sin(E.yaw) * 1.3, 0, E.pos.z - Math.cos(E.yaw) * 1.3); if (G.line.cutAt?.(v, 1.5)) G.events.emit('foe:rub', { pos: v.clone() }); }
+    });
+    // a ring closed round it: it stands up and looks, a moment too long
+    const off = G.events.on('loop', e => { if (!E.caught && e.poly && inside(e.poly, E.pos.x, E.pos.z)) stiff = .9; }), d0 = ent.dispose; ent.dispose = () => { off(); d0(); }; return ent;
   };
   // ---- hopper
   G.spawners.hopper = def => {
-    const range = def.range ?? 24; let from = null, to = null, air = 0, wait = 1 + Math.random(), want = null; const LEAP = 8, AIR = .9, h = base('hopper', def, (E, dt) => {
-      if (!E.grounded) { air += dt / AIR; const k = Math.min(1, air); E.pos.lerpVectors(from, to, k); E.pos.y += Math.sin(k * Math.PI) * 3.4; E.k = k; if (k >= 1) { E.grounded = true; E.state = 'land'; E.moving = false; wait = .85 + Math.random() * .9; E.pos.y = G.ground.height(E.pos.x, E.pos.z); } return; }
-      if ((wait -= dt) > 0) return; const a = want ?? Math.atan2(E.home.x - E.pos.x, E.home.z - E.pos.z) + (Math.random() - .5) * (E.pos.distanceTo(E.home) > range ? .8 : 5); hop(E, a, want === null ? 4 + Math.random() * 3 : LEAP); want = null;
+    const range = def.range ?? 24; let from = null, to = null, air = 0, wait = 1 + Math.random(), want = null; const LEAP = 4.4, AIR = .9, h = base('hopper', def, (E, dt) => {
+      if (!E.grounded) { air += dt / AIR; const k = Math.min(1, air); E.pos.lerpVectors(from, to, k); E.pos.y += Math.sin(k * Math.PI) * 3.4; E.k = k; if (k >= 1) { E.grounded = true; E.state = 'land'; E.moving = false; wait = 1.4 + Math.random() * 1.2; E.pos.y = G.ground.height(E.pos.x, E.pos.z); } return; }
+      if ((wait -= dt) > 0) return; const a = want ?? Math.atan2(E.home.x - E.pos.x, E.home.z - E.pos.z) + (Math.random() - .5) * (E.pos.distanceTo(E.home) > range ? .8 : 5); hop(E, a, want === null ? 2.2 + Math.random() * 1.8 : LEAP); want = null;
     }), E = h.E;
     function hop(E, a, d) { from = E.pos.clone(); to = new THREE.Vector3(from.x + Math.sin(a) * d, 0, from.z + Math.cos(a) * d); to.y = G.ground.height(to.x, to.z); if (Math.abs(to.y - from.y) > 5) to.copy(from); E.yaw = a; air = 0; E.grounded = false; E.state = 'hop'; E.moving = true; }
     // it sees the ring close. On its feet it is out of anything smaller than its leap; in the air it can only watch where it will come down.
-    const off = G.events.on('loop', e => { if (E.caught || !E.grounded || !e.poly || !inside(e.poly, E.pos.x, E.pos.z)) return; let best = null, bd = 1e9; for (const q of e.poly) { const x = (q.x ?? q[0]) - E.pos.x, z = (q.z ?? q[1]) - E.pos.z, d = Math.hypot(x, z); if (d < bd) { bd = d; best = Math.atan2(x, z); } } if (bd + 1.2 < LEAP) { hop(E, best, Math.max(4, bd + 2.2)); G.events.emit('foe:tell', { type: 'hopper', pos: E.pos.clone() }); } });
+    const off = G.events.on('loop', e => { if (E.caught || !E.grounded || !e.poly || !inside(e.poly, E.pos.x, E.pos.z)) return; let best = null, bd = 1e9; for (const q of e.poly) { const x = (q.x ?? q[0]) - E.pos.x, z = (q.z ?? q[1]) - E.pos.z, d = Math.hypot(x, z); if (d < bd) { bd = d; best = Math.atan2(x, z); } } if (bd + 1.2 < LEAP) { hop(E, best, Math.max(3.4, bd + 1.8)); G.events.emit('foe:tell', { type: 'hopper', pos: E.pos.clone() }); } });
     const d0 = h.ent.dispose; h.ent.dispose = () => { off(); d0(); }; return h.ent;
   };
   // ---- starer
