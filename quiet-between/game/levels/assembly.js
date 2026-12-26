@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { ENEMY_TYPES, G, KEY, L, MH, REC, SAVE, SFX, SIDE, STS, TICKS, USES, XS, ZERO, $, after, allies, angDiff, blockers, boxGeo, choose, clamp, damp, endMission, enemies, hint, humanoid, learn, level, objective, player, playerKnockdown, queue, rdEnd, saveGame, say, shake, spawnAlly, spawnEnemy, standAdd, strideRate } = ctx;
+  const { ENEMY_TYPES, G, KEY, L, MH, REC, SAVE, SFX, SIDE, STS, TICKS, USES, WARDENS, XS, ZERO, $, after, allies, angDiff, blockers, boxGeo, choose, clamp, damp, endMission, enemies, hint, humanoid, learn, level, objective, player, playerKnockdown, queue, rdEnd, saveGame, say, shake, spawnAlly, spawnEnemy, standAdd, strideRate } = ctx;
   const PI = Math.PI, CX = 100, Q = STS.inq, V = Q.V, C = {}, S = XS.assembly = { step: 'in', met: {}, q: 0, t: 0, lapsed: 0, falls: 0, run: 0, busy: 1, wave: 0 };
   const by = w => t => L(w, t), T = by('TENDER'), D = by('DERYA~'), I = by('IDRIS'), A = by('ANAND'), GA = by('GAUGE'), ST = by('STEWARD'), TB = by('TOBIAS'), RG = by('DISH RIGGER'), CK = by('RECORDS CLERK'), TS = by('TEA SELLER'), W = by('WARDEN'), P = by('THE GALLERY');
   const tall = () => innerWidth < innerHeight, fade = (fn, ms = 480) => { const f = $('fade'); f.classList.add('on'); after(() => { fn(); f.classList.remove('on'); }, ms); };
@@ -32,15 +32,15 @@ export function build(ctx) {
   one('clerk', 'RECORDS CLERK', { kind: 'civ', suit: 0x54503e, trim: 0x22222a, visor: 0x2a1c10, scale: .95, cls: 'shift', wear: 1, crowd: 23 }, 106.5, -8.4, -PI * .7);
   one('anand', 'ANAND', { suit: 0x4a4e58, trim: 0x34363c, visor: 0x2a1c10, kind: 'civ', cast: 'ANAND' }, 106.3, -4.6, -PI * .7);
   one('tea', 'TEA SELLER', { kind: 'civ', suit: 0x7a4a3a, trim: 0x2a1c18, visor: 0x2a1c10, scale: .93, cls: 'shift', wear: 0, crowd: 20 }, 95.6, -.2, PI * .75);
-  one('w1', 'WARDEN', { suit: 0x1d2a3a, trim: 0x0d1218, visor: 0x7fd0ff }, 107, -3.9, -PI * .7); one('w2', 'WARDEN2', { suit: 0x1d2a3a, trim: 0x0d1218, visor: 0x7fd0ff }, 106.7, -5.6, -PI * .6);
+  one('w1', 'WARDEN', { suit: 0x1d2a3a, trim: 0x0d1218, visor: 0x7fd0ff }, 107, -3.9, -PI * .7); one('w2', 'WARDEN2', { suit: 0x1d2a3a, trim: 0x0d1218, visor: 0x7fd0ff }, 106.7, -5.6, -PI * .6); WARDENS.stand(C.w1.h); WARDENS.stand(C.w2.h);
   C.idris = Q.idris; C.gauge = Q.cast.find(c => c.name === 'GAUGE'); Object.assign(C.idris, { off: 0, up: 1, x: 101.9, y: 0, z: 3.9, yaw: PI, y0: PI });
   const go = (c, path, end, v = 1.6) => { c.path = path; c.i = 0; c.v = v; c.end = end; };
   const walk = (c, dt) => { let v = 0; if (c.path) { const [tx, tz] = c.path[c.i], dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz); c.yaw = Math.atan2(dx, dz); if (Math.abs(angDiff(c.ry ?? c.yaw, c.yaw)) < .7) { v = c.v; const m = Math.min(d, v * dt); c.x += dx / (d || 1) * m; c.z += dz / (d || 1) * m; } if (d < .12 && ++c.i >= c.path.length) { c.path = null; const f = c.end; c.end = null; f && f(); } } c.sp = (c.sp || 0) + (v - (c.sp || 0)) * Math.min(1, dt * 8); c.ph += dt * (strideRate(c.sp) - 1) * (c.sp > .05 ? 1 : 0); };
   const STAND = [103.9, -11.4], face = Q.toDock(...STAND);
 
   // ================================ looking at people. A speaker by number (0..5), or somebody on the stand
-  const cut = (p, l, f = 40) => ({ fn: () => SIDE.frame(p, l, f, { cut: true }) }), sh = k => cut(...V[k]);
-  const spk = i => { const [x, z] = Q.seat(Q.ARC[i]), nx = (CX - x) / 8, nz = (-12.5 - z) / 8, s = (i < 3 ? -1 : 1) * [1.5, .9, .4][i < 3 ? i : 5 - i], up = i === 3 && !C.gauge.h.busy ? .17 : 0, a = Q.ARC[i], q = tall() ? .32 : .26; /* looking along the bow at the wall behind, not up into the benches; and always with the lamp in it */ return cut([x + nx * 2.6 + nz * s, 1.88 + up, z + nz * 2.6 - nx * s], [x + nx * .1 + Math.cos(a) * q, 1.68 + up, z + nz * .1 + Math.sin(a) * q], tall() ? 42 : 29); };
+  const cut = (p, l, f = 40, spot) => ({ fn: () => { S.spot = spot; SIDE.frame(p, l, f, { cut: true }); } }), sh = k => cut(...V[k]);
+  const spk = i => { const [x, z] = Q.seat(Q.ARC[i]), nx = (CX - x) / 8, nz = (-12.5 - z) / 8, s = (i < 3 ? -1 : 1) * [1.5, .9, .4][i < 3 ? i : 5 - i], up = i === 3 && !C.gauge.h.busy ? .32 : 0, a = Q.ARC[i], q = tall() ? .32 : .26; /* looking along the bow at the wall behind, not up into the benches; and always with the lamp in it */ return cut([x + nx * 2.2 + nz * s, 1.86 + up, z + nz * 2.2 - nx * s], [x + nx * .1 + Math.cos(a) * q, 1.68 + up, z + nz * .1 + Math.sin(a) * q], tall() ? 42 : 28, [x + nx * 1.5 - nz * s * .7, 2.5 + up, z + nz * 1.5 + nx * s * .7]); }; // the room's lamp comes round to whoever's asking, or they're a voice in the dark
   const lamp = i => ({ fn: () => { Q.lit[i] = 1; REC.sfx('iq-lamp', .9) || SFX.count(); } }), wait = t => ({ who: '', text: '', dur: t, keep: 1 }), snd = (n, v = 1) => ({ fn: () => REC.sfx(n, v) || SFX.clang() });
   const meet2 = (c, o = 1) => { const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, mx = (c.x + player.x) / 2, mz = (c.z + player.z) / 2, s = -uz * (CX - mx) + ux * (-8 - mz) * .5 >= 0 ? 1 : -1, k = tall() ? 2.5 : 2.05; // from the room's side of the two of them, never from inside the benches
     const px = -uz * s, pz = ux * s; SIDE.frame([mx + px * k - ux * .55 * o, 1.64, mz + pz * k - uz * .55 * o], [mx + ux * .12, 1.42, mz + uz * .12], tall() ? 44 : 40, { cut: true }); };
@@ -136,7 +136,7 @@ export function build(ctx) {
 
   // ================================ every frame
   S.goal = () => S.busy ? null : S.step === 'who' ? count() < 5 ? (k => ({ x: C[k].x, z: C[k].z }))(ASK.find(k => !S.met[k])) : { x: 97.2, z: -5.6 } : S.step === 'ask' && S.help === S.q + 1 ? { x: C[QS[S.q].who].x, z: C[QS[S.q].who].z } : null;
-  setTimeout(() => TICKS.push(dt => { for (const c of Q.cast) if (c.path || c.sp > .02) walk(c, dt); if (G.phase !== 'play') return; if (SIDE.on) SIDE.on.her = S.rail ? rail : null; if (S.empty) for (const m of Q.ims) m.visible = false;
+  setTimeout(() => TICKS.push(dt => { if (STS.lamp && (S.spot || S.spotted)) { const q = SIDE.on && S.spot; S.spotted = !!q; STS.lamp.position.set(...(q || [100, 3.1, -9.6])); STS.lamp.intensity = q ? 3.6 : 9; } for (const c of Q.cast) if (c.path || c.sp > .02) walk(c, dt); if (G.phase !== 'play') return; if (SIDE.on) SIDE.on.her = S.rail ? rail : null; if (S.empty) for (const m of Q.ims) m.visible = false;
     if (S.step === 'ask' && !S.busy) { S.t -= dt; const o = $('obj'), k = Math.ceil(clamp(S.t / WAIT, 0, 1) * 5); o.dataset.wx = `the chair's waiting · ${'●'.repeat(k)}${'○'.repeat(5 - k)}`; S.run = player.speed > 4.2 ? S.run + dt : Math.max(Math.min(S.run, 0), S.run - dt); if (S.run < 0) S.run = Math.min(0, S.run + dt); if (S.run > 1) { S.run = -9; say(ST('Miss Varga. This isn\'t a tram.')); } if (S.t <= 0) lapse(); }
     if (S.step === 'fight') { if (S.wave === 1 && !foes().length) second(); else if (S.wave === 2 && S.in === 4 && S.told && !foes().length) { S.six = (S.six || 0) + dt; if (S.six > 1.2) sixth(); } } }), 0);
   MH.intro = () => { G.input = false; objective(''); player.x = CX; player.z = 3.4; player.yaw = PI; SIDE.frame(tall() ? [CX + 1.6, 1.8, 4.5] : [CX + 1.4, 1.75, 4.4], [CX - .4, 1.8, -12], tall() ? 60 : 50, { cut: true });

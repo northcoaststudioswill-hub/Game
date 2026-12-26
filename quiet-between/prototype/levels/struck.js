@@ -143,7 +143,7 @@ function rooms(ctx) {
   // the others going down: Miriam Oyelaran's age is on her face, and she's looking at the window, not at Tender
   const down = [['MIRIAM', { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92 }, 2.7, -27.2, PI * .62], [null, { anime: true, crowd: 21 }, 2.4, -30.6, PI * .4], [null, { anime: true, crowd: 14 }, -3.1, -31.6, PI * .55]].map(([n, o, x, z, yaw]) => { const h = humanoid({ kind: 'convict', suit: 0x6d7075, trim: 0x34363a, visor: 0xffe8c0, ...o, ...(n ? { ...crewSuit(n), name: n } : {}) }); if (h.setHelmet) h.setHelmet(false); h.root.position.set(x, 0, z); h.root.visible = false; return { h, n, x, z, yaw }; });
   if (MER.W) { MER.W.visible = false; MER.day = .42; if (MER.U) MER.U.hazeD.value = 26000; MER.W.position.set(-26, 0, 3400 - MER.Z0); }
-  const lamp = GFXQ === 'low' ? null : new THREE.PointLight(0xffd8a0, 8, 10, 1.4); if (lamp) scene.add(lamp);
+  const lamp = GFXQ === 'low' ? null : new THREE.PointLight(0xffd8a0, 8, 10, 1.4); if (lamp) scene.add(lamp); STS.lamp = lamp;
   let place = '';
   return dt => { const S = STS, x = player.x, now = x > 80 ? 'chamber' : x > 45 ? 'roll' : x > 15 ? 'cell' : S.phase === 'lander' ? 'lander' : 'car', car = now === 'car' || now === 'lander', hall = now === 'chamber';
     if (now !== place) { place = now; for (const [m, k] of K.meshes) m.visible = k === (car ? 'car' : now); for (const o of [ribs, lampsO, posts, post2]) o.visible = now === 'car'; cloud.visible = now === 'lander'; for (const d of down) d.h.root.visible = now === 'lander'; if (MER.W) MER.W.visible = now === 'car'; if (S.ruth) S.ruth.root.visible = !car && !hall; S.inq.show(hall);

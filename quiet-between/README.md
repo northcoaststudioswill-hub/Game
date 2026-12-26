@@ -1073,3 +1073,15 @@ It had one pose. Now where she is and what she's just done decide it (`engine/16
 - **The ends of houses** (`ends`, `levels/42c`): where there's a lane, a wall gets a plinth, a course, corners, sills and shutters, and either a painting or a back door. The paintings are the six hulls, "Look up. Wave back.", a goal under "No ball games", and the allotments. Walls nobody can see get nothing.
 - **Marguerite and Tobias** have faces in the Berth Hall. Their skin and hair were so near white that any light burned them out.
 - **The sleeper's pillow** on day sixty-three was a slab. It's a pillow.
+
+### Who they are, the rest of them (26 Dec)
+- **Everybody who speaks has a row** (`engine/09l-more-people.js`, `MORE_PEOPLE`, merged into `PEOPLE`): Wim, Goran's widow, Lys and Bram, the old man, the server and his mum, the little girl, the tea seller, the Records clerk, the dish rigger, five Speakers and Berth Adeyemi. They were street people with somebody's name on. Most of Eight's are dressed for having been knocked up at ten at night: pyjamas under a coat, a key on a string.
+- **What the other side wear** (`engine/15e-who-sent-them.js`, `LOT.dress(e)`): the Ox, the Outworks, the League, poachers and rival convicts were one suit in different colours. Each kind now has the kit for its job, two or three ways, picked by the order they arrive. One fused, vertex-coloured mesh to a joint and shared between everybody, so six of them in front of her is about 7% more draw calls on a phone (the heavies are the worst, at 18%). Machines are still `MACH`, wardens `WARDENS`, the Gannet `GANNET`.
+- **Two tugs you'd know anywhere** (`CREW`): the *Fair Weather* in yellow oilskins with a sun on them, the *Kind Regards* in collars and bow ties. The captain has more on than the crew.
+- **Capes and ponchos hang.** The top is fixed to the shoulders; the bottom is `h.coatLow`, so the coat code in `16f` swings it.
+- **Nine's hands** come out bareheaded, in what they were wearing. They aren't soldiers and it's odd to hit them, which is the point.
+- **Wardens who only stand in a room** use `WARDENS.stand(h)`: the plate, and none of the fight.
+- **Bulkhead Eight, from her side** (`CAMS[2]`, `V3`): people stopped to tell her their names and you only ever saw the backs of their heads. Now it goes round to their faces, and the street keeps out of the way.
+- **The Speakers are lit**: the hall's lamp (`STS.lamp`) comes round to whoever's asking, and goes back.
+- **Aprons** come apart straight where the legs start, instead of in teeth.
+- **Test:** `tests/who.cjs [kinds crews named nine]`.

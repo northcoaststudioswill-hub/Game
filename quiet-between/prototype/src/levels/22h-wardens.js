@@ -2,6 +2,7 @@
 // Lindqvist blue, issued, not found: everything the Gannet's crew isn't. The same plate on every one, a number on the back, a shield as tall
 // as a door with a slit to look through. An officer has gold on the shoulder and half a coat.
 //   WARDENS.dress(e)    warden · wardenGun · ashcombe · captain (familyInit, 52b, calls it for anybody on the list)
+//   WARDENS.stand(h)    the same for a warden who isn't an enemy, standing in a room
 //   WARDENS.ship(group) their lander, built into a group whose y = 0 is the ground; gives back { lights, flame }
 const WARDENS = (() => {
   const blue = 0x2c4a6c, M_ = {}, mat_ = (k, f) => M_[k] || (M_[k] = f()), std = (c, r = .6, m = .2, o) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
@@ -30,5 +31,6 @@ const WARDENS = (() => {
     D.push(bx(1.9, .75, .1, 0, 2.55, 3.55, -.95), bx(2.1, 1.6, .14, 0, 1.9, -4.5)); for (let i = 0; i < 5; i++) D.push(bx(2.3, .06, .12, 0, 3.36, -2.8 + i * .9)); L.push(bx(1.7, .1, .1, 0, 1.55, 5.2), bx(1.5, .08, .08, 0, 3.45, -.6)); W.push(bx(2.36, .5, .06, 0, 1.55, 4.9, -.9));
     // the ramp's down and it's lit inside: that's where they come from
     for (const [l, m] of [[P_, paint()], [D, dark()], [W, pale()]]) { const o = new THREE.Mesh(mergeGeos(l.map(q => q.index ? q.toNonIndexed() : q)), m); o.castShadow = true; g.add(o); } const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fd0ff).multiplyScalar(1.7) }), q = new THREE.Mesh(mergeGeos(L.map(q => q.index ? q.toNonIndexed() : q)), lm); g.add(q); return { lights: lm }; }
-  return { dress, ship, is: /^(warden|wardenGun|ashcombe|captain)$/ };
+  const stand = (h, type = 'warden') => { dress({ h, type }); return h; }; // one who's only standing there
+  return { dress, stand, ship, is: /^(warden|wardenGun|ashcombe|captain)$/ };
 })();
