@@ -90,8 +90,8 @@
    "what": "A small kid under a brass bell, the sea overhead as the sky.",
    "lead": "Pip, finished",
    "crew": [],
-   "state": "1.0. Frozen 20:52, 49 of 49 checks, with the client since 21:22, and as a parcel: game, guides, pictures, music, source.",
-   "wish": "",
+   "state": "1.0 finished. The client has beaten it in 20 minutes: really good, but short. Now the long game is planned: 4 to 5 hours, chapter by chapter.",
+   "wish": "First one new place at full size, grey, for the client to play.",
    "img": "opening.jpg"
   },
   {
@@ -885,6 +885,11 @@
    "t": "21:22",
    "k": "shipped",
    "x": "SKYTIDE 1.0. One check was red at the end, the three saves, and the fault was in the check and not in the game. 49 of 49 on exactly the file that went out. LATER.md is empty: everything mended, or decided against with a sentence."
+  },
+  {
+   "t": "02:31 (29 Dec)",
+   "k": "order",
+   "x": "The client has beaten Skytide 1.0 in 20 minutes: 'it's really good but that's so short.' And: 'Absolutely I want to make the game longer, I think 4/5 hours is a good length.' We had known the number (Tess: 16 to 31 minutes) and I had not told the client before calling the game finished. That was mine."
   }
  ],
  "vote": {
