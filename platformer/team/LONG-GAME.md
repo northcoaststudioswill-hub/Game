@@ -1,4 +1,19 @@
-# SKYTIDE, THE LONG GAME
+# SKYTIDE, THE LONG GAME, SECOND FRAME: A TOWN WITH DOORS
+**The client, after reading Pip's first journey, word for word:** "I think instead of high tide we introduce a new mechanic in the next chapter after the first boss we earn something. I like the bigger places but I think like at this point of the game, there's like no story at all. So the very beginning, you could have a little story thing going. Maybe after that boss, you had some story, and then what it could do is open up to like that town, and then you could interact with people there. So that'll slow you down because you want to explore a little bit, and you can use your mechanics to move around and find things there. And then also in that area, it kind of acts like Super Mario 64, and you can go into levels from there, and then when you clear all those levels that are there, it'll move you to the next section, and that section with the town and the levels, we can try to make it an 11-hour or two, and I think there would make more sense, because if you have short levels and long levels, it could go someone into bigger level, so it's not just like randomly like 5 short levels, but every level's long."
+("an 11-hour or two" is dictated; I read it as "an hour or two".)
+
+**What that decides:**
+1. **The Hermit does not walk away.** He is the FIRST BOSS, at the end of today's 20 minutes. The walk across the sea is off the table; good places from the first journey may live on as levels.
+2. **No High Tide in the main journey.** It stays the extra it is. Instead one EARNS something from the first boss: a new move.
+3. **Story.** A little at the very beginning, more after the boss. Today there is none that he noticed; so it has to be plainer than in 1.0. People one can talk to, short words are allowed.
+4. **The TOWN opens** and is a place to play in: people, corners, things to find, climbed and searched with one's moves. It is allowed to slow one down.
+5. **Doors in the town lead into the levels,** in the order one likes. All cleared: on to the NEXT SECTION, with its own middle.
+6. **A section, town and levels, lasts one to two hours.** So 4 to 5 hours are today's beginning plus about three sections.
+7. **Bigger levels.** Short ones may lead into a long one, but never five short ones in a row.
+What the frame below says about stretching, the hand of 1.0, saves, small teams and "one grey piece first" still holds.
+
+---
+# EARLIER: the first frame and the first journey (superseded where the client says otherwise above)
 **The client, after playing 1.0 to the end: "I beat the main game in 20 minutes, it's really good but that's so short. The high tide and climb are like extra content, they are good but the game is really short." Then: "Absolutely I want to make the game longer, I think 4/5 hours is a good length, so now that we know what 20 minutes looks like we can go from there."**
 
 ## What 20 minutes are made of (counted on 1.0)
