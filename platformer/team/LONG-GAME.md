@@ -1,3 +1,28 @@
+# NOTE FROM THE CLIENT, 29 December, the last one before a pause of a few days. NOBODY BUILDS OR RESEARCHES UNTIL HE IS BACK.
+**Word for word:** "Yeah, and after the town, then you could hit a stretch of levels again, where there's like the 5 shorter levels to the next area, and then when you get to that next area, it could be another town there, and then after that there'd be like a final boss, something like that, and just really think about the new mechanic, because I just think in a longer game, having the extra mechanics would help in aspects so it doesn't get boring and feeling like you're just doing the same thing all the time. But, maybe it's like, I don't know, you have to do some research. We don't want to just hokey-pokey integrate something, but don't research now. Tell us the pip, put it all in a note."
+
+**The shape of the game, as it stands with this:**
+| | what | about |
+|---|---|---|
+| 1 | A little story at the very beginning, then the stretch of 1.0: Mesas, Wrecks, Deep, Cathedral | 20 min |
+| 2 | THE HERMIT, first boss. One earns a NEW MOVE. Story | |
+| 3 | TOWN ONE opens: people, corners, things to find, doors into BIG levels in any order | 1 to 2 h |
+| 4 | THE ROAD: a stretch of about five SHORTER levels, one after the other, to the next area | open |
+| 5 | TOWN TWO: another place, other people, its own doors and big levels | 1 to 2 h |
+| 6 | THE FINAL BOSS, the ending | |
+| | together, his wish | 4 to 5 h |
+So the rhythm is stretch, town, stretch, town, final boss: straight on and quick, then open and slow. The minutes in rows 3 and 5 are his "an hour or two" for a section with town and levels; row 4 he has not named.
+
+**The new mechanic is the heart, and it is NOT decided.** What he asks of it: it keeps a long game from feeling like the same thing all the time, and it is not simply bolted on. Pip's three (hang, pull, bell off) are candidates and nothing more.
+
+**When he is back, in this order:**
+1. RESEARCH the mechanic, properly: how do long platformers bring in a new move so that it changes what one already does? Which ones were loved, which ones were a gimmick, and why? With sources.
+2. Two or three candidates as bare grey playgrounds, each growing out of throw, fly, ring; he tries them with his thumb. His thumb decides, no pitch. The hand of 1.0 does not move.
+3. Only then the first piece: a corner of town one, a few people, one door.
+
+Open questions for him, not urgent: does the first town have to be the town of the ending? Does each boss give a move, or only the Hermit?
+
+---
 # SKYTIDE, THE LONG GAME, SECOND FRAME: A TOWN WITH DOORS
 **The client, after reading Pip's first journey, word for word:** "I think instead of high tide we introduce a new mechanic in the next chapter after the first boss we earn something. I like the bigger places but I think like at this point of the game, there's like no story at all. So the very beginning, you could have a little story thing going. Maybe after that boss, you had some story, and then what it could do is open up to like that town, and then you could interact with people there. So that'll slow you down because you want to explore a little bit, and you can use your mechanics to move around and find things there. And then also in that area, it kind of acts like Super Mario 64, and you can go into levels from there, and then when you clear all those levels that are there, it'll move you to the next section, and that section with the town and the levels, we can try to make it an 11-hour or two, and I think there would make more sense, because if you have short levels and long levels, it could go someone into bigger level, so it's not just like randomly like 5 short levels, but every level's long."
 ("an 11-hour or two" is dictated; I read it as "an hour or two".)
@@ -11,6 +36,81 @@
 6. **A section, town and levels, lasts one to two hours.** So 4 to 5 hours are today's beginning plus about three sections.
 7. **Bigger levels.** Short ones may lead into a long one, but never five short ones in a row.
 What the frame below says about stretching, the hand of 1.0, saves, small teams and "one grey piece first" still holds.
+
+## THE JOURNEY, SECOND (Pip, 29 December): DRAFT
+**DRAFT, written BEFORE the client's last word above (five shorter levels after the town, a second town, a final boss; think hard about the new mechanics, research them first). Not adapted to it. The hook in particular is a guess and not researched.**
+
+**In one line:** Tolly's bell is too big because it is not his. It is his grandmother's, and he wants her back.
+
+### 2. The story in ten sentences
+1. Granny Toll rings the bells in the town under the sea, and Tolly is her grandchild.
+2. A crab who has outgrown his shell takes the big bell out of the tower, because he needs a house.
+3. It rings once, wrongly, and the whole sea falls up into the sky, with everybody in it.
+4. Granny pulls off her own heavy bell and drops it over Tolly, so that he stays down; she herself goes up.
+5. Tolly rings bell after bell, and each time one answers, very far above.
+6. He wins the big bell back, the sea comes home, the people climb out of it and hug each other, and Granny is not among them.
+7. That night somebody rings, high up, and half the sea goes away again.
+8. So Tolly goes to look for her and for the others who are still missing.
+9. At the top he finds her: SHE is the one who rings; she calls him, and with each call she pulls the sea away, while he calls her and pulls it back.
+10. He takes off her bell and sends it up, she comes down in it, and he gets one that fits him; since then the sea goes up and comes home twice a day, and people call that the tide.
+
+Nobody is wicked. Every boss took a bell because he needed it for something.
+**The first minute.** On the wave there are two in the bell: she behind, he in front, "Lean" is what she says to him. Then the town and the crab, as today; new are her five seconds: the bell comes down over him, it goes dark, one hears "Keep it warm. I'll call you." He lifts the rim: no sea, no Granny. Two sentences in all. In the first 20 minutes nothing is stopped; only the answer from above is added after each great bell.
+
+### 1. The whole, honest minutes
+| | min |
+|---|---|
+| **Beginning:** today's game with the new first minute; the Hermit is the first boss | 20 |
+| After him: today's ending, the empty place beside Tolly, the night | 4 |
+| **Section 1, THE TOWN:** town 20, five levels 69, boss 5 | 94 |
+| **Section 2, THE TOWN BELOW:** those who never dared to go up; four levels, boss | about 75 |
+| **Section 3, THE TOWN ABOVE:** ships hanging keel up under the sky, those who were carried off; three long levels, the climb to her | about 70 |
+| **End** | 8 |
+| **together** | **about 270, four and a half hours** |
+
+Section 1 is thought through idea by idea; 2 and 3 are outlines and their minutes wishes. **The credits** go to the very end; after the Hermit stands only a name, "The Town". **A finished 1.0 save** begins there at once, everything kept, and can watch the new first minute from the menu.
+
+### 3. The moves
+**From the Hermit: THE HOOK.** He ties the tip of an old claw to the rope. Everything with a hoop now holds: keep throw pressed and you swing, let go and you fly. No new button, gongs stay as they are. Why this one: it is a joy in the first second and explains itself; you have just swung inside his bell; DOV has counted the hand in Tail; and it turns every roof of the town into a playground at once (hoops on gables, cranes, the weathercock). **From the second boss: THE ANCHOR.** Clapper in something loose, press drop, and it comes to you. **From the third: BELL OFF.** He puts the bell down, is small and quick, and it is a gong that stands where HE put it. It comes last because the story needs it: in the end he must take it off for good.
+
+### 4. The town
+A bowl, open to the harbour. From the quay the old street climbs to the church with **the tower**, visible from everywhere. **West:** terraces, washing, gardens. **East:** the shipyard, and there the Hermit's ship, lying across two roofs. **North:** the gate to the next section, shut. **Under it:** the cistern, half full. Three floors, then: water, street, roofs. A fall costs nothing.
+**People.** One walks up and they speak, two short sentences, no button.
+- **The Hermit**, ashamed; wants the baker to look at him again.
+- **Bru, baker;** his ship lies on her chimney. Her brother is missing.
+- **Pim, six;** races you across the roofs, and always has a harder way.
+- **Odd, clockmaker;** the clock stands at the minute the sea fell.
+- **Marl, ferrywoman;** will not sail while the whales sleep.
+- **Quill, postman;** ten letters lie on roofs and ledges. Each is one line from somebody to somebody; put together they tell about Granny.
+- **Nod,** old, deaf, tunes bells with his hand. He says at last what the ring in the night is.
+
+**To find:** the letters; three small ones who hide; pearls; Tolly's own room, which fills; and **the evening song**: seven roof gongs, played in one flight without touching the street, open the top of the tower. Granny rang it every evening.
+**What changes.** Every level brings one missing person home: their window lights up, one more instrument joins the music, one thing works again. Lock keeper: the canal fills. Market woman: the lift to the terraces. Clock: it strikes, and shutters open to hoops. Whales: at night they sing.
+**Getting lost gladly:** from every thing one finds, one sees two more; one of them is above. A door is always in the picture, never a must.
+
+### 5. The doors of section 1
+Three are open from the start, the fourth after two, the fifth after three. Never a number on a door.
+| door | level, its one idea | min |
+|---|---|---|
+| end of the quay | **The Rigging:** a wood of masts without a floor; the wind turns when you ring | 9 |
+| market hall | **The Scales:** everything hangs on one rope; what goes down lifts something else | 12 |
+| sluice under the bridge | **Lockhaven:** one ring brings the water, the next takes it. Barges, no sailing | 14 |
+| clock face | **The Clockwork:** everything moves one tick when you ring, never otherwise | 16 |
+| Marl's boat | **The Sleepers:** a bay of whales; ring and that one wakes, rises, and takes you along. The big one | 18 |
+| out at sea | **Boss, the Storm Ray:** she took a bell to sing her young to sleep. She flies, you hang below her | 5 |
+
+### 6. The first piece for his thumb: about twelve minutes, all grey
+Your proposal, with one change: **the move is tried in the town, not on a bare field.** The Hermit gives the hook; three people (Hermit, Pim with one race, Nod with one sentence about Granny); three letters; half the evening song; and the door on the quay into the first five minutes of the Rigging. Before that, two days inside, only for us: the hook on ten hoops. If that is no joy, there is no town to build round it.
+We ask him nothing beforehand and look at one number: **how long does he stay in the town before he takes the door?** Under two minutes: the town is a corridor, and we begin it again. Then two questions: whom do you remember, and do you want back in?
+**Five:** DOV the hook, JUNO its place in Skytide's hand and lens (gate-same is the judge), MOSS town and Rigging, NOOR people and words, TESS as the stranger. I make the figures and lead. DOV and JUNO begin alone.
+
+### 7. What is thin
+- **No villain.** A player may miss one. And Granny as the one who rings can be guessed; I hope one guesses it gladly.
+- **Sections 2 and 3** are a direction, not a plan. Their second and third bosses have no name yet.
+- **Lockhaven** may smell of High Tide to him. If he says so, it goes. **The Clockwork** can stand still if one does not know what to ring; it has to be grey before anybody loves it.
+- **The letters** are collecting. They open nothing, or they are what he called extra.
+- **The swing under Skytide's lens** is untried. In Tail the animal was too small in the picture at full speed.
+- **The minutes** are mine. Only the 20 are measured.
 
 ---
 # EARLIER: the first frame and the first journey (superseded where the client says otherwise above)
