@@ -31,7 +31,7 @@ export function install(game) {
     begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { first = true; F.goto(C('nights').friday ? C('nights').friday.first : 'start'); first = false; F.front(false); } },
     goto(id) {
       if (id === 'start' && dipping && C('nights').friday) id = C('nights').friday.first;       // "From the beginning" in the pause menu, until content/checkpoints/start is the beginning
-      const c = C('checkpoints')[id]; if (!c) throw new Error(`no checkpoint "${id}". There are: ${Object.keys(C('checkpoints')).join(' ')}`); game.reset(); here = id; world.load(c.map); minuteFor(c.map); layers.set('tonight'); player.place(c.at); cam.use('street'); tonight(c.night || null); if (c.night) rules.run(c.effects); F.populate(); if (c.quest) F.quest(...c.quest.split('.')); if (!c.night) rules.run(c.effects); if (c.struck) { game.minute.model.putOut(c.struck); game.minute.model.enter(); want = null; } if (c.layer && c.layer !== 'tonight') { layers.set(c.layer); if (c.layer === 'minute') game.minute.begin(); }
+      const c = C('checkpoints')[id]; if (!c) throw new Error(`no checkpoint "${id}". There are: ${Object.keys(C('checkpoints')).join(' ')}`); game.reset(); here = id; world.load(c.map); minuteFor(c.map); layers.set('tonight'); player.place(c.at); cam.use('street'); tonight(c.night || null); if (c.night) { rules.run(c.effects); for (const s of acts) if (s.a.on) s.armed = false; } F.populate(); if (c.quest) F.quest(...c.quest.split('.')); if (!c.night) rules.run(c.effects); if (c.struck) { game.minute.model.putOut(c.struck); game.minute.model.enter(); want = null; } if (c.layer && c.layer !== 'tonight') { layers.set(c.layer); if (c.layer === 'minute') game.minute.begin(); }
       if (c.with) { const f = game.people.get(c.with) || game.people.make(c.with, 'tonight', c.at); f.place(player.body.x - Math.sin(player.body.yaw) * 1.2, player.body.y, player.body.z - Math.cos(player.body.yaw) * 1.2, player.body.yaw); F.stage.follow(c.with, true); }
       if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, first); bus.emit('flow.checkpoint', id);
     },
@@ -60,7 +60,7 @@ export function install(game) {
       if (beat) { bt += dt; const s = beat.steps[bi]; if ((s.wait !== undefined && bt >= s.wait) || (s.until && rules.test(s.until)) || (s.say && ((bt > 0.3 && input.take('ok')) || (s.for && bt >= s.for))) || (s.wait === undefined && !s.until && !s.say)) nextBeat(); }
       if (q) { let n = base; while (n < q.steps.length && rules.test(q.steps[n].done)) n++; if (n !== qi) { const from = qi; if (n > from) for (let i = from; i < n; i++) if (q.steps[i]) rules.run(q.steps[i].leave); qi = n; const s = q.steps[n]; if (s) { if (n > from) rules.run(s.enter); bus.emit('flow.step', q.id, s.id); } } if (N) kept(); }
       /* a fixed lens that nobody is holding any more is given back to the street */
-      stray = cam.id === 'fixed' && game.mode.is('street') && !F.looks.on && !F.staging && !beat ? stray + dt : 0; if (stray > 0.6) { stray = 0; cam.use('street', 0.6); }
+      stray = N && cam.id === 'fixed' && game.mode.is('street') && !F.looks.on && !F.staging && !beat ? stray + dt : 0; if (stray > 0.6) { stray = 0; cam.use('street', 0.6); }
       F.stage.fixed(dt, dt * game.worldScale); if (acts.length && !F.staging) set_off(dt);
       if (want && !busy()) F.save(want);
     },
