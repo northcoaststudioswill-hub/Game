@@ -11,10 +11,12 @@ const DRAWN = {
 };
 /* how this action's button looks in the player's hand. Nothing on glass: there the slip itself is the button */
 /* a slip that is held: a finger is a finger, and the mouse must not make the game think it is a phone */
-export function press(input, b, act) { const go = (e, on) => { if (e.pointerType === 'touch') input.touch(act, on); else input.sim(act, on ? 1 : 0); b.classList.toggle('dn', on); }; b.onpointerdown = e => { e.preventDefault(); go(e, true); }; b.onpointerup = b.onpointerleave = b.onpointercancel = e => go(e, false); }
+export function press(input, b, act) { const go = (e, on) => { if (e.pointerType === 'touch') input.touch(act, on); else input.sim(act, on ? 1 : 0); b.classList.toggle('dn', on); }; b.onpointerdown = e => { e.preventDefault(); go(e, true); const up = q => { if (q.pointerId !== e.pointerId) return; removeEventListener('pointerup', up); removeEventListener('pointercancel', up); go(e, false); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); /* on the window: the slip is often gone by the time the finger lifts */ }; b.onpointerleave = e => go(e, false); }
 export function key(input, act) {
   const n = input.label(act); if (!n) return null; const d = DRAWN[n], pad = input.device === 'pad', e = document.createElement('span'); e.className = 'key ' + (d ? 'k' + d[0] : pad ? /^[ABXY]$/.test(n) ? 'kr' : 'kb' : 'kc'); e.setAttribute('aria-label', n); if (d) e.innerHTML = d[1]; else e.textContent = n; return e;
 }
+/* a button somebody else has written as a word, drawn the way ours are */
+export function dress(input, e) { const n = e.textContent, d = DRAWN[n]; if (e.hasAttribute('aria-label')) return; e.setAttribute('aria-label', n); if (d) { e.classList.add('k' + d[0]); e.innerHTML = d[1]; } else e.classList.add(input.device === 'pad' ? /^[ABXY]$/.test(n) ? 'kr' : 'kb' : 'kc'); }
 /* a slip off the pad: the stub has the button, the rest says what it does. held: it inks over while it is held down */
 export function slip(input, parent, act, words, run, { held = '', cls = '' } = {}) {
   const b = el('button', 'slip tk-slip ' + cls, parent), k = act && key(input, act); if (held !== false && held !== '') { b.classList.add('holds'); b.bar = el('i', 'ink', b); } if (k) { const s = el('span', 'stub', b); s.append(k); if (k.textContent.length > 3) b.classList.add('long'); } else b.classList.add('nostub'); el('span', 'tk-do', b, words);

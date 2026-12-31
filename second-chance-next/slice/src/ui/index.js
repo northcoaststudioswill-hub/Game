@@ -8,6 +8,7 @@
                           sure: asks once more before it runs. card: the id of a thing, drawn. A list opened from inside another comes back to it when it is closed. ui.menu(null) shuts everything
      ui.pin(element, x, y, z)          keep an element over a place in the street; it hides when that is behind you
      ui.hide(on)          for pictures
+     ui.key(act)          an element: that action's button as it looks in the player's hand, or null on glass
      ui.u                 the size of ordinary text in pixels, from what is in the player's hand and the size of the window, times settings.text.
                           Never under 26 on a television with a pad, 18 at a desk, 16 on a phone at the smallest step. Size everything in em
      ui.draws             { talk, radio, pages }: what this department draws for the others
@@ -21,7 +22,7 @@
    It must never say or show that an answer is right.
    Saves nothing. Emits coat.look, and for the sound department ui.move, ui.run, ui.turn (a value changed), ui.back, ui.paper (a thing turned over); listens for ui.close.
    pages.js the lists as data · view.js how they are drawn · talk.js what is said · coat.js · hud.js the street, a fight, sounds in words · last.js the name, the flash, the last press · front.js the first page · hand.js a pen · things.js what is in the coat */
-import { makePages } from './pages.js'; import { el } from './dom.js'; import { makeView } from './view.js'; import { makeTalkView } from './talk.js'; import { makeHud } from './hud.js'; import { makeLast } from './last.js'; import { makeFront } from './front.js';
+import { makePages } from './pages.js'; import { el, key, dress } from './dom.js'; import { makeView } from './view.js'; import { makeTalkView } from './talk.js'; import { makeHud } from './hud.js'; import { makeLast } from './last.js'; import { makeFront } from './front.js';
 const LAYERS = ['world', 'hud', 'touch', 'talk', 'minute', 'sheet', 'menu', 'note'];
 export function install(game) {
   const { bus, input, settings, data } = game, L = data.line, head = game.headless; let menu = null, note = null, noteT = 0, bad = false, kept = '', keptT = 0, told = false, u = 18, dev = '', closing = null, running = null, asked = null, draw = () => {}, parts = [];
@@ -77,6 +78,7 @@ export function install(game) {
   /* a press on a button of ours is also what lets a browser make a sound, and says what is in the player's hand: but only once the press is over, or the button would be drawn again under it */
   let finger = false; root.addEventListener('pointerdown', e => { finger = e.pointerType === 'touch'; bus.emit('input.gesture'); }, true); root.addEventListener('click', e => { bus.emit('input.gesture'); if (e.detail) input.setDevice(finger ? 'touch' : 'keys'); }); root.addEventListener('mousedown', e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
   if (matchMedia('(hover: none) and (pointer: coarse)').matches) input.setDevice('touch');
+  U.key = act => key(input, act); const eye = new MutationObserver(L => { for (const m of L) for (const e of m.addedNodes) if (e.nodeType === 1) { if (e.classList.contains('key')) dress(input, e); else for (const k of e.querySelectorAll('.key:not([aria-label])')) dress(input, k); } }); for (const n of ['world', 'minute']) eye.observe(lay[n], { childList: true, subtree: true });
   const pins = []; U.pin = (e, x, y, z) => { const p = pins.find(q => q.e === e); if (p) { p.x = x; p.y = y; p.z = z; } else pins.push({ e, x, y, z, vis: true }); };
   const proj = U.proj = { x: 0, y: 0 }; U.project = (x, y, z) => { const m = game.cam.three.matrixWorldInverse.elements, p = game.cam.three.projectionMatrix.elements, vx = m[0] * x + m[4] * y + m[8] * z + m[12], vy = m[1] * x + m[5] * y + m[9] * z + m[13], vz = m[2] * x + m[6] * y + m[10] * z + m[14]; if (vz > -0.1) return false; proj.x = (vx * p[0] / -vz * 0.5 + 0.5) * root.clientWidth; proj.y = (0.5 - vy * p[5] / -vz * 0.5) * root.clientHeight; return true; };
   const view = makeView(game, U); parts = [makeTalkView(game, U), makeHud(game, U), makeLast(game, U), makeFront(game, U)]; draw = view.draw;

@@ -25,7 +25,7 @@
 
 /* ---------- a button, as it is in your hand */
 #scn .key { display: inline-grid; place-items: center; flex: none; min-width: 1.62em; height: 1.62em; padding: 0 .36em; margin: 0; border-radius: .22em; background: var(--paper); color: var(--ink); font: 700 .95em/1 var(--job); text-shadow: none; white-space: nowrap; }
-#scn .key.kr { width: 1.62em; padding: 0; border-radius: 50%; } #scn .key.kb { border-radius: .5em; } #scn .key.km { min-width: 0; padding: 0; width: 1.5em; background: none; color: inherit; } #scn .key svg { width: 1.16em; height: 1.16em; display: block; } #scn .key.km svg { width: 1.62em; height: 1.62em; }
+#scn .key.kr { width: 1.62em; padding: 0; border-radius: 50%; } #scn .key.kb { border-radius: .5em; } #scn .key.km { min-width: 0; padding: 0; width: 1.62em; background: none; color: inherit; } #scn .key svg { width: 1.16em; height: 1.16em; display: block; } #scn .key.km svg { width: 1.62em; height: 1.62em; }
 
 /* ---------- a slip off the pad: a stub with the button on it, a line of holes, and what it does */
 #scn .slip { position: relative; display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: max(2.7em, 46px); background: var(--paper); color: var(--ink); font: 700 1.14em/1.12 var(--job); text-align: left; overflow: hidden; animation: slip-in .16s cubic-bezier(.2, .9, .3, 1) both;
@@ -120,7 +120,7 @@
 #scn .coat .ways { margin-top: .8em; } #scn .coat .in .none { color: var(--quiet); }
 
 /* ---------- the name goes by */
-#scn .fl-title.ui { position: absolute; right: var(--r); bottom: 11vh; width: min(37vw, 66vh); color: var(--say); pointer-events: none; } #scn .fl-title.ui .mark { position: static; width: 100%; } #scn .fl-title.ui .mark svg { filter: drop-shadow(0 .02em .5em #000a); animation: cut .09s steps(1) both; } #scn .fl-title.ui .mark p { animation: late .5s .9s both; text-shadow: 0 0 .5em #000; } @keyframes cut { from { opacity: 0; } } @keyframes late { from { opacity: 0; } }
+#scn .fl-title.ui { position: absolute; right: var(--r); bottom: 11vh; width: min(37vw, 66vh); color: var(--say); pointer-events: none; } #scn .fl-title.ui .mark { left: auto; top: auto; width: 100%; } #scn .fl-title.ui::before { content: ""; position: absolute; inset: -30% -22% -34% -30%; background: radial-gradient(closest-side, #05060ab0 0, #05060a78 48%, #05060a00 100%); } #scn .fl-title.ui .mark { position: relative; animation: cut .09s steps(1) both; } #scn .fl-title.ui .mark p { animation: late .5s .9s both; text-shadow: 0 0 .5em #000; } @keyframes cut { from { opacity: 0; } } @keyframes late { from { opacity: 0; } }
 #scn .fl-flash.ui { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 
 /* ---------- the last press */
@@ -157,7 +157,7 @@
   #scn .l-menu > .dim { background: #07090deb; } #scn .l-menu.over > .dim { background: linear-gradient(0deg, #06070af2 0, #06070ad0 42%, #06070a00 66%); } #scn .l-menu.over .menu { width: auto; right: var(--r); justify-content: flex-end; }
   #scn .mark { width: min(78vw, 60vh); top: max(var(--t), 7vh); } #scn .mark p, #scn .mark em { font-size: min(calc(var(--u) * 1.6), 7vmin); } #scn .doors .slip { flex: 1 0 100%; } #scn .doors .slip:not(.on) { flex-basis: 40%; } #scn .doors .four { margin: 0; width: 100%; } #scn .doors .four button { flex: 1 1 0; min-width: 0; padding: 0 .2em; min-height: 50px; } #scn .doors .about, #scn .doors .about.l { text-align: left; order: -1; }
   #scn .coat { grid-template-columns: 1fr; grid-template-rows: 1.5fr 1fr; } #scn .coat .in { padding: var(--t) var(--r) .8em var(--l); } #scn .coat .sheet { padding: 1.9em var(--r) var(--b) var(--l); } #scn .coat .sheet .holes { top: .55em; } #scn .coat h2 { max-width: none; font-size: min(calc(var(--u) * 2.4), 11vmin); } #scn .coat .about { padding: .5em 0; } #scn .coat .about p.said { min-height: 0; } #scn .coat .pockets { height: 56px; } #scn .coat .pockets button { flex-basis: 64px; padding: 5px; } #scn .coat .pockets button svg { height: 44px; max-height: 44px; }
-  #scn .fl-title.ui { width: 66vw; bottom: 30vh; } #scn .fl-card.ui b { font-size: clamp(calc(var(--u) * 2.4), 17vw, 12vh); } #scn .l-minute .m-root .m-foot { max-width: 70vw; } #scn .l-minute .m-root.touch .m-foot { bottom: 42%; max-width: 62vw; }
+  #scn .fl-title.ui { width: 70vw; right: auto; left: var(--l); bottom: auto; top: 12vh; } #scn .fl-card.ui b { font-size: clamp(calc(var(--u) * 2.4), 17vw, 12vh); } #scn .l-minute .m-root .m-foot { max-width: 70vw; } #scn .l-minute .m-root.touch .m-foot { bottom: 42%; max-width: 62vw; }
 }
 /* big words on a small glass: the picture gives way, never the words */
 #scn.huge .tk-col.ui { width: min(58vw, 24em); } #scn.huge .verbs { font-size: .84em; } #scn.huge .menu .list { font-size: .92em; }
