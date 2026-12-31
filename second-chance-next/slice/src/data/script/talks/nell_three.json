@@ -1,0 +1,38 @@
+{
+  "_note": "Three in a row is a symptom. The next thing he says is a fact. Doing nothing is allowed.",
+  "radio": true,
+  "play": { "on": "the third joke of the night", "wait": 2, "when": "jokes>=3 !r_three" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "That's three. What happened?", "voice": "nell_122" }
+      ],
+      "effects": [
+        "set r_three"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "I'm frightened, Nell.", "voice": "dez_151" },
+        { "do": "You can hear her not writing it down.", "wait": 1.8 },
+        { "who": "nell", "say": "All right. So am I. That's two of us on shift.", "voice": "nell_123" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "I'll put \"fine\". In pencil.", "voice": "nell_124" }
+      ],
+      "end": true
+    }
+  }
+}

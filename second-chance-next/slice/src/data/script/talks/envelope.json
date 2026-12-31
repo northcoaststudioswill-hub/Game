@@ -1,0 +1,28 @@
+{
+  "_note": "Whatever was entered, and whoever was struck. If it was him, he is still threading the needle. He goes in on his own line; the last thing in the hour is done by your thumb, alone.",
+  "who": [
+    "dez",
+    "otis"
+  ],
+  "start": "needle",
+  "nodes": {
+    "needle": {
+      "lines": [
+        { "do": "Otis is on his step with his glasses on, trying to get a thread through a needle.", "wait": 1.8, "who": "otis", "hands": "work", "cam": "otis" },
+        { "who": "otis", "say": "Give me the coat.", "voice": "otis_035" },
+        { "who": "dez", "say": "It's raining.", "voice": "dez_180", "cam": "dez" },
+        { "who": "otis", "say": "You're wet already.", "voice": "otis_036", "cam": "otis" },
+        { "who": "dez", "say": "Tomorrow.", "voice": "dez_181" },
+        { "who": "otis", "say": "Tomorrow, then.", "voice": "otis_037" },
+        { "do": "He puts the needle in his apron, where he will find it, and holds out an envelope.", "wait": 1.6, "who": "otis", "hands": "open", "cam": "hands" },
+        { "who": "otis", "say": "Kid from upstairs left you this.", "voice": "otis_038", "when": "!iggy_bought", "cam": "otis" },
+        { "who": "otis", "say": "Kid from upstairs left you this. He called me sir.", "voice": "otis_039", "when": "iggy_bought", "cam": "otis" }
+      ],
+      "effects": [
+        "set has_envelope",
+        "emit scene.envelope"
+      ],
+      "end": true
+    }
+  }
+}

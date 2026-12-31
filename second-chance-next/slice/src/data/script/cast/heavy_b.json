@@ -1,0 +1,13 @@
+{
+  "_note": "The one with your hat on. The characters department may give him a better outline; the hat stays.",
+  "id": "heavy_b",
+  "name": "A man in your hat",
+  "spec": {
+    "height": 1.76,
+    "build": "square",
+    "coat": "short",
+    "hat": "brim",
+    "stance": "fidget",
+    "tone": 0.22
+  }
+}

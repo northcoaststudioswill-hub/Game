@@ -1,0 +1,16 @@
+{
+  "_note": "Under the one lamp. The big one has the satchel; the other one has a set of teeth in his hand and your hat on his head. When Dez speaks, both pairs of hands stop. The fight starts on the last word: whoever wires it adds the effect at the end.",
+  "steps": [
+    { "who": "dez", "vo": true, "say": "I carry things for a living. I don't open them.", "for": 3, "voice": "dez_027" },
+    { "who": "heavy_b", "say": "Teeth.", "for": 1.4, "voice": "heavy_b_001" },
+    { "who": "heavy", "say": "His?", "for": 1.2, "voice": "heavy_002" },
+    { "who": "heavy_b", "say": "There's an address on them.", "for": 2, "voice": "heavy_b_002" },
+    { "who": "dez", "say": "Mrs. Abel, forty-one Bell Lane. She's been a week on soup.", "for": 3.4, "voice": "dez_028" },
+    { "do": [ "hands heavy still", "hands heavy_b still" ], "wait": 1.1 },
+    { "who": "heavy", "say": "You said he was dead.", "for": 1.8, "voice": "heavy_003" },
+    { "who": "heavy_b", "say": "He was.", "for": 1.2, "voice": "heavy_b_003" },
+    { "who": "dez", "say": "That's my hat.", "for": 1.5, "voice": "dez_029" },
+    { "who": "heavy_b", "say": "You weren't using it.", "for": 1.6, "voice": "heavy_b_004" },
+    { "do": [ "emit scene.satchel_fight" ] }
+  ]
+}

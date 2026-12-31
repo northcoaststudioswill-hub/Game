@@ -1,0 +1,41 @@
+{
+  "_note": "Nothing useful. She has not had her supper.",
+  "radio": true,
+  "play": { "on": "away from the step", "wait": 3, "when": "met_otis !r_soup" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "Did he give you soup?", "voice": "nell_039" }
+      ],
+      "effects": [
+        "set r_soup"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "He gave me soup.", "voice": "dez_063" },
+        { "who": "nell", "say": "With the heel in it?", "voice": "nell_040" },
+        { "who": "dez", "say": "With the heel in it.", "voice": "dez_064" },
+        { "who": "nell", "say": "All the years I've been phoning that man, I've had the heel twice.", "voice": "nell_041" },
+        { "who": "dez", "say": "You have to be shot.", "voice": "dez_065" },
+        { "who": "nell", "say": "I'll think about it.", "voice": "nell_042" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "You've got your mouth full. Good.", "voice": "nell_043" }
+      ],
+      "end": true
+    }
+  }
+}

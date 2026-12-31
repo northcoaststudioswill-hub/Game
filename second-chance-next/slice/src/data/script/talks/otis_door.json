@@ -1,0 +1,263 @@
+{
+  "_note": "He fills the doorway and does not move out of it. The cloth goes round the bowl through everything; it is dry before you are. It stops on \"Nobody came by me but you\", in the wide picture, with no cut. What passes in the street behind you passes on the event other.passes.",
+  "who": [
+    "dez",
+    "otis"
+  ],
+  "start": "coat",
+  "enter": [
+    { "when": "otis_again", "go": "inside" },
+    { "when": "met_otis iggy_told", "go": "again" },
+    { "when": "met_otis stub_been !otis_cheer", "go": "cheer" },
+    { "when": "met_otis", "go": "still" }
+  ],
+  "nodes": {
+    "coat": {
+      "lines": [
+        { "who": "otis", "say": "You've holes in your coat.", "voice": "otis_001", "cam": "otis", "hands": "work", "look": "dez" },
+        { "who": "dez", "say": "Three.", "voice": "dez_044", "cam": "two" },
+        { "who": "otis", "say": "I've thread.", "voice": "otis_002" },
+        { "who": "dez", "say": "It's a good coat.", "voice": "dez_045" },
+        { "who": "otis", "say": "It never was.", "voice": "otis_003", "cam": "otis" },
+        { "who": "dez", "say": "You said it suited me.", "voice": "dez_046", "cam": "dez" },
+        { "who": "otis", "say": "I said it fit.", "voice": "otis_004", "cam": "otis" }
+      ],
+      "go": "soup"
+    },
+    "soup": {
+      "lines": [
+        { "do": "He puts a bowl in your hands and folds your fingers round it.", "wait": 1.2, "who": "dez", "hands": "cup", "cam": "hands" },
+        { "who": "otis", "say": "Kitchen's shut. Soup isn't.", "voice": "otis_005", "cam": "otis", "hands": "work" },
+        { "who": "dez", "say": "You going to ask me in?", "voice": "dez_047", "cam": "dez" },
+        { "who": "otis", "say": "No.", "voice": "otis_006", "cam": "two" }
+      ],
+      "go": "door"
+    },
+    "door": {
+      "lines": [],
+      "verbs": {
+        "press": { "go": "ask" },
+        "show": {
+          "cards": {
+            "card": "card",
+            "slip": "slip",
+            "ticket": "ticket",
+            "bulb": "bulb"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "bread", "when": "!otis_joked", "effects": [ "add jokes" ] },
+        "letlie": { "go": "quiet" }
+      }
+    },
+    "ask": {
+      "lines": [
+        { "who": "dez", "say": "Where were you at 11:47?", "voice": "dez_048", "cam": "dez" }
+      ],
+      "go": "said"
+    },
+    "quiet": {
+      "lines": [
+        { "do": "You eat. He watches the spoon go down and come up.", "wait": 1.8, "who": "dez", "hands": "cup", "cam": "two" },
+        { "who": "otis", "say": "You'll be wanting to know where I was.", "voice": "otis_007", "cam": "otis" }
+      ],
+      "go": "said"
+    },
+    "said": {
+      "lines": [
+        { "who": "otis", "say": "Here. On my step. Since about twenty to.", "voice": "otis_008", "cam": "otis", "hands": "work" },
+        { "who": "otis", "say": "There was a big fella at the top of the alley. One leg won't bend.", "voice": "otis_009" },
+        { "who": "otis", "say": "Hat off. Held out flat, like he was passing the plate.", "voice": "otis_010", "cam": "two" },
+        { "who": "otis", "say": "And something across the road with five legs and no head. I'd been up since six.", "voice": "otis_011" }
+      ],
+      "effects": [
+        "set met_otis",
+        "light otis",
+        "emit other.passes"
+      ],
+      "go": "more"
+    },
+    "more": {
+      "lines": [],
+      "verbs": {
+        "press": { "go": "who_else", "when": "!otis_pressed" },
+        "show": {
+          "cards": {
+            "card": "card",
+            "slip": "slip",
+            "ticket": "ticket",
+            "bulb": "bulb"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "bread", "when": "!otis_joked", "effects": [ "add jokes" ] },
+        "letlie": { "go": "leave" }
+      }
+    },
+    "who_else": {
+      "lines": [
+        { "who": "dez", "say": "Who else went by?", "voice": "dez_049", "cam": "two" },
+        { "who": "otis", "say": "Nobody came by me but you.", "voice": "otis_012", "hands": "still" },
+        { "who": "dez", "say": "Then who shot me?", "voice": "dez_050" },
+        { "who": "otis", "say": "He'd have been in there before I was out here.", "voice": "otis_013", "hands": "work" },
+        { "who": "otis", "say": "There was lightning. Just the once. I waited for the thunder.", "voice": "otis_014", "cam": "otis" }
+      ],
+      "effects": [
+        "set otis_pressed"
+      ],
+      "go": "more"
+    },
+    "bread": {
+      "lines": [
+        { "who": "dez", "say": "Is there bread?", "voice": "dez_051", "cam": "dez" },
+        { "who": "otis", "say": "It's in it. Heel of the loaf. You never have to ask.", "voice": "otis_015", "cam": "hands" }
+      ],
+      "effects": [
+        "set otis_joked"
+      ],
+      "go": "where_to"
+    },
+    "card": {
+      "lines": [
+        { "who": "dez", "say": "The man who gave me this took four minutes over one flight of stairs.", "voice": "dez_052", "cam": "hands" },
+        { "who": "otis", "say": "That'd be the leg.", "voice": "otis_016", "cam": "otis" }
+      ],
+      "go": "where_to"
+    },
+    "slip": {
+      "lines": [
+        { "who": "otis", "say": "That's Nell's hand. She does a seven like that.", "voice": "otis_017", "cam": "hands" }
+      ],
+      "go": "where_to"
+    },
+    "ticket": {
+      "lines": [
+        { "who": "dez", "say": "A man dropped it. He was in my satchel.", "voice": "dez_053", "cam": "hands" },
+        { "who": "otis", "say": "That's soup. Everybody's got one of those.", "voice": "otis_018", "cam": "otis" },
+        { "who": "otis", "say": "Had he eaten?", "voice": "otis_019" }
+      ],
+      "go": "where_to"
+    },
+    "bulb": {
+      "lines": [
+        { "who": "otis", "say": "What's it off?", "voice": "otis_020", "cam": "hands" }
+      ],
+      "go": "where_to"
+    },
+    "nothing": {
+      "lines": [
+        { "who": "otis", "say": "I'd need my glasses.", "voice": "otis_021", "cam": "otis" }
+      ],
+      "go": "where_to"
+    },
+    "where_to": {
+      "when": "met_otis",
+      "else": "door",
+      "lines": [],
+      "verbs": {
+        "press": { "go": "who_else", "when": "!otis_pressed" },
+        "show": {
+          "cards": {
+            "card": "card",
+            "slip": "slip",
+            "ticket": "ticket",
+            "bulb": "bulb"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "bread", "when": "!otis_joked", "effects": [ "add jokes" ] },
+        "letlie": { "go": "leave" }
+      }
+    },
+    "leave": {
+      "lines": [
+        { "do": "He looks past you, down the alley. Then at the soup.", "wait": 1.6, "who": "otis", "look": "away", "cam": "two" },
+        { "who": "otis", "say": "It's getting cold, is all.", "voice": "otis_022", "cam": "otis" }
+      ],
+      "end": true
+    },
+    "cheer": {
+      "lines": [
+        { "who": "otis", "say": "You've a face on you.", "voice": "otis_023", "cam": "otis", "hands": "work" },
+        { "who": "dez", "say": "I went back and had a look.", "voice": "dez_054", "cam": "dez" },
+        { "who": "otis", "say": "At what?", "voice": "otis_024", "cam": "two" },
+        { "who": "dez", "say": "At me.", "voice": "dez_055" },
+        { "who": "otis", "say": "How were you?", "voice": "otis_025", "cam": "otis" },
+        { "who": "dez", "say": "Cheerful.", "voice": "dez_056", "cam": "dez" },
+        { "do": "He takes the bowl, fills it, and gives it back.", "wait": 1.8, "who": "otis", "hands": "cup", "cam": "hands" }
+      ],
+      "effects": [
+        "set otis_cheer"
+      ],
+      "go": "more"
+    },
+    "still": {
+      "lines": [
+        { "who": "otis", "say": "You've not finished that.", "voice": "otis_026", "cam": "otis", "hands": "work" }
+      ],
+      "go": "more"
+    },
+    "again": {
+      "lines": [
+        { "who": "dez", "say": "Where were you at 11:47, Otis?", "voice": "dez_057", "cam": "dez" },
+        { "who": "otis", "say": "Same place.", "voice": "otis_027", "cam": "otis", "hands": "work" },
+        { "do": "The cloth goes round.", "wait": 0.8, "who": "otis", "cam": "hands" },
+        { "who": "dez", "say": "With a pair of lady's shoes.", "voice": "dez_058" },
+        { "who": "otis", "say": "They were wet.", "voice": "otis_028" },
+        { "who": "dez", "say": "And after?", "voice": "dez_059", "cam": "dez" },
+        { "who": "otis", "say": "I shut the door.", "voice": "otis_029", "cam": "two", "hands": "still" },
+        { "who": "dez", "say": "You heard it, then.", "voice": "dez_060" },
+        { "who": "otis", "say": "I heard it.", "voice": "otis_030", "cam": "otis" }
+      ],
+      "effects": [
+        "set otis_again"
+      ],
+      "verbs": {
+        "press": { "go": "whose" },
+        "show": {
+          "cards": {},
+          "other": "not_now"
+        },
+        "joke": { "go": "fit", "effects": [ "add jokes" ] },
+        "letlie": { "go": "bowl" }
+      }
+    },
+    "whose": {
+      "lines": [
+        { "who": "dez", "say": "Whose are they?", "voice": "dez_061", "cam": "dez" },
+        { "who": "otis", "say": "Not mine to say.", "voice": "otis_031", "cam": "otis" },
+        { "do": "He takes the bowl off you and goes in with it. The latch.", "wait": 1.2, "who": "otis", "cam": "two" }
+      ],
+      "end": true
+    },
+    "fit": {
+      "lines": [
+        { "who": "dez", "say": "They'd never have fit you.", "voice": "dez_062", "cam": "dez" },
+        { "who": "otis", "say": "No.", "voice": "otis_032", "cam": "otis" },
+        { "do": "He does not pick up the cloth. After a while he goes in.", "wait": 2, "who": "otis" }
+      ],
+      "end": true
+    },
+    "not_now": {
+      "lines": [
+        { "who": "otis", "say": "Not now, Dez.", "voice": "otis_033", "cam": "otis" },
+        { "do": "He goes in. The latch.", "wait": 1.2, "who": "otis", "cam": "two" }
+      ],
+      "end": true
+    },
+    "bowl": {
+      "lines": [
+        { "do": "You hold out the bowl. He looks into it before he takes it.", "wait": 1.6, "who": "dez", "hands": "open", "cam": "hands" },
+        { "who": "otis", "say": "You finished it.", "voice": "otis_034", "cam": "otis" },
+        { "do": "He goes in. The latch.", "wait": 1.2, "who": "otis", "cam": "two" }
+      ],
+      "end": true
+    },
+    "inside": {
+      "lines": [
+        { "do": "You knock. The cloth squeaks on something. Nobody comes.", "wait": 1.8, "who": "dez", "cam": "two" }
+      ],
+      "end": true
+    }
+  }
+}

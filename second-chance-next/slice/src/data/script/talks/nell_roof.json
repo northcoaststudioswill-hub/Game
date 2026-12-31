@@ -1,0 +1,41 @@
+{
+  "_note": "Both hands are on the rungs, so he talks with the handset under his chin.",
+  "radio": true,
+  "play": { "on": "half way up the second ladder", "when": "met_otis !r_roof" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "You've gone tinny. Where are you?", "voice": "nell_055" }
+      ],
+      "effects": [
+        "set r_roof"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Up a fire escape.", "voice": "dez_073" },
+        { "who": "nell", "say": "Don't look down. Or do. I'm not your mother.", "voice": "nell_056" },
+        { "who": "dez", "say": "I'm dead already. What's a fall going to do?", "voice": "dez_074" },
+        { "who": "nell", "say": "Ruin the coat.", "voice": "nell_057" },
+        { "who": "dez", "say": "It's got three holes in it already.", "voice": "dez_075" },
+        { "who": "nell", "say": "Then it can't afford another.", "voice": "nell_058" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "That's a ladder. I can hear you counting.", "voice": "nell_059" }
+      ],
+      "end": true
+    }
+  }
+}

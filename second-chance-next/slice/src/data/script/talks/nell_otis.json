@@ -1,0 +1,40 @@
+{
+  "_note": "He is confident. It is not an answer and she does not treat it as one.",
+  "radio": true,
+  "play": { "on": "away from the step, the second time", "wait": 3, "when": "otis_again !r_otis" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "How's Otis?", "voice": "nell_086" }
+      ],
+      "effects": [
+        "set r_otis"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "I like Otis.", "voice": "dez_128" },
+        { "who": "nell", "say": "Everybody likes Otis.", "voice": "nell_087" },
+        { "who": "dez", "say": "With witnesses that's usually the first sign.", "voice": "dez_129" },
+        { "who": "nell", "say": "Of what?", "voice": "nell_088" },
+        { "do": "The rain. He does not press the button.", "wait": 1.6 }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "Tell him it's the night desk asking, and there's no hurry about the heel.", "voice": "nell_089" }
+      ],
+      "end": true
+    }
+  }
+}

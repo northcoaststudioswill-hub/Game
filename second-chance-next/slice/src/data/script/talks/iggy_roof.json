@@ -1,0 +1,242 @@
+{
+  "_note": "He is packing: he always is. He looks at people through a frame made of his fingers. Four ways in, and all of them get there. PRESS gets the door shut on you; press again and he gives it quick and flat, and nothing after. (That shut door is also when a player might think of the long car.) SHOW THE CARD frightens him: hands stop. JOKE makes him like you. LET IT LIE is holding the end of the strap he cannot reach, and he cannot stand the quiet.",
+  "who": [
+    "dez",
+    "iggy"
+  ],
+  "start": "frame",
+  "enter": [
+    { "when": "iggy_bought", "go": "bought" },
+    { "when": "iggy_told", "go": "still" },
+    { "when": "met_iggy", "go": "hub" }
+  ],
+  "nodes": {
+    "frame": {
+      "lines": [
+        { "do": "He makes a frame of his fingers and looks at you through it.", "wait": 1.2, "who": "iggy", "hands": "open", "cam": "iggy" },
+        { "who": "iggy", "say": "Hold still. No. You've a bad side. It's the front.", "voice": "iggy_001", "look": "dez" },
+        { "who": "dez", "say": "I've had a night.", "voice": "dez_076", "cam": "dez" },
+        { "who": "iggy", "say": "I can see. There's light coming through you.", "voice": "iggy_002", "cam": "two" },
+        { "who": "dez", "say": "Iggy Marsh. It's on the door.", "voice": "dez_077" },
+        { "who": "iggy", "say": "The I's upside down.", "voice": "iggy_003", "hands": "work", "cam": "iggy" },
+        { "who": "dez", "say": "How can you tell?", "voice": "dez_078" },
+        { "who": "iggy", "say": "I painted it.", "voice": "iggy_004" }
+      ],
+      "effects": [
+        "set met_iggy"
+      ],
+      "go": "hub"
+    },
+    "hub": {
+      "lines": [],
+      "verbs": {
+        "press": { "go": "pressed" },
+        "show": {
+          "cards": {
+            "card": "card",
+            "slip": "slip",
+            "ticket": "ticket",
+            "bulb": "bulb"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "joke", "effects": [ "add jokes" ] },
+        "letlie": { "go": "strap" }
+      }
+    },
+    "pressed": {
+      "when": "!iggy_shut",
+      "else": "press_2",
+      "lines": [
+        { "who": "dez", "say": "Where were you at 11:47?", "voice": "dez_079", "cam": "dez" },
+        { "who": "iggy", "say": "I live here. Where were you?", "voice": "iggy_005", "cam": "iggy", "hands": "work" },
+        { "who": "dez", "say": "In the alley.", "voice": "dez_080" },
+        { "do": "He goes into the darkroom and shuts the door. Then he has to come out again for the tripod.", "wait": 2, "who": "iggy", "cam": "two" },
+        { "who": "iggy", "say": "I've said. I live here.", "voice": "iggy_006" }
+      ],
+      "effects": [
+        "set iggy_shut"
+      ],
+      "end": true
+    },
+    "press_2": {
+      "lines": [
+        { "who": "dez", "say": "11:47.", "voice": "dez_081", "cam": "dez" },
+        { "who": "iggy", "say": "You'll stand there all night, won't you?", "voice": "iggy_007", "cam": "iggy", "hands": "work" },
+        { "who": "dez", "say": "I've got until dawn.", "voice": "dez_082" }
+      ],
+      "effects": [
+        "set iggy_short"
+      ],
+      "go": "said"
+    },
+    "joke": {
+      "lines": [
+        { "who": "dez", "say": "Could you make me look alive?", "voice": "dez_083", "cam": "dez" },
+        { "who": "iggy", "say": "I do weddings. I've had worse.", "voice": "iggy_008", "cam": "iggy" },
+        { "who": "dez", "say": "Worse than this?", "voice": "dez_084" },
+        { "who": "iggy", "say": "You'd be surprised at grooms.", "voice": "iggy_009" },
+        { "do": "The fingers come down. He looks at you without them.", "wait": 1.6, "who": "iggy", "hands": "none" },
+        { "who": "iggy", "say": "You're him. From the alley.", "voice": "iggy_010" },
+        { "who": "dez", "say": "Where were you at 11:47?", "voice": "dez_085", "cam": "two" }
+      ],
+      "go": "said"
+    },
+    "strap": {
+      "lines": [
+        { "do": "You take the loose end of the strap. He pulls it tight. You hold on.", "wait": 2, "who": "dez", "hands": "open", "cam": "hands" },
+        { "who": "iggy", "say": "You're going to ask me where I was.", "voice": "iggy_011", "cam": "iggy", "hands": "work" },
+        { "who": "dez", "say": "I'm holding a strap.", "voice": "dez_086", "cam": "two" },
+        { "do": "You go on holding it. It takes about as long as a buckle.", "wait": 2.2, "who": "dez" },
+        { "who": "iggy", "say": "All right.", "voice": "iggy_012", "cam": "iggy" }
+      ],
+      "go": "said"
+    },
+    "card": {
+      "lines": [
+        { "do": "He puts the lens cap on. He takes it off. He puts it on.", "wait": 1.8, "who": "iggy", "cam": "hands" },
+        { "who": "iggy", "say": "He was very polite.", "voice": "iggy_013", "cam": "iggy", "hands": "still" },
+        { "who": "dez", "say": "When?", "voice": "dez_087", "cam": "dez" },
+        { "who": "iggy", "say": "Generally.", "voice": "iggy_014", "cam": "iggy" }
+      ],
+      "go": "after_card"
+    },
+    "after_card": {
+      "when": "!iggy_told",
+      "else": "more",
+      "lines": [
+        { "who": "dez", "say": "Where were you at 11:47?", "voice": "dez_088", "cam": "two" }
+      ],
+      "go": "said"
+    },
+    "slip": {
+      "lines": [
+        { "who": "iggy", "say": "Nice sevens.", "voice": "iggy_015", "cam": "hands" }
+      ],
+      "go": "which"
+    },
+    "ticket": {
+      "lines": [
+        { "who": "iggy", "say": "He does a good soup. I'm not saying he doesn't.", "voice": "iggy_016", "cam": "iggy" }
+      ],
+      "go": "which"
+    },
+    "bulb": {
+      "lines": [
+        { "who": "iggy", "say": "Everybody uses those.", "voice": "iggy_017", "cam": "hands" }
+      ],
+      "go": "which"
+    },
+    "nothing": {
+      "lines": [
+        { "who": "iggy", "say": "Hold it still. No, I don't know what that is.", "voice": "iggy_018", "cam": "iggy" }
+      ],
+      "go": "which"
+    },
+    "which": {
+      "when": "!iggy_told",
+      "else": "more",
+      "lines": [],
+      "verbs": {
+        "press": { "go": "pressed" },
+        "show": {
+          "cards": {
+            "card": "card",
+            "slip": "slip",
+            "ticket": "ticket",
+            "bulb": "bulb"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "joke", "effects": [ "add jokes" ] },
+        "letlie": { "go": "strap" }
+      }
+    },
+    "said": {
+      "lines": [
+        { "who": "iggy", "say": "Up here. On the ledge. Dead over the awning, you could've spat on it.", "voice": "iggy_019", "cam": "iggy", "hands": "work" },
+        { "who": "iggy", "say": "There was a man under it. Big. Bad leg.", "voice": "iggy_020" },
+        { "do": "He shows you: one arm out flat, holding a hat that is not there.", "wait": 1.2, "who": "iggy", "hands": "open" },
+        { "who": "iggy", "say": "Had his hat off, holding it out over his watch. Waiting on the weather, same as anybody.", "voice": "iggy_021", "cam": "two" },
+        { "who": "iggy", "say": "And the barman was out on his step in the wet with a pair of lady's shoes in his hand.", "voice": "iggy_022", "cam": "iggy" }
+      ],
+      "effects": [
+        "set iggy_told",
+        "light iggy"
+      ],
+      "go": "close"
+    },
+    "close": {
+      "when": "iggy_short",
+      "else": "more",
+      "lines": [
+        { "who": "iggy", "say": "That's all there was. Mind the glass.", "voice": "iggy_023", "cam": "two" }
+      ],
+      "end": true
+    },
+    "still": {
+      "lines": [
+        { "who": "iggy", "say": "Still the front.", "voice": "iggy_024", "cam": "iggy", "hands": "work" }
+      ],
+      "go": "more"
+    },
+    "more": {
+      "lines": [],
+      "verbs": {
+        "press": { "go": "snow", "when": "!iggy_snow" },
+        "show": {
+          "cards": {
+            "card": "card",
+            "slip": "slip",
+            "ticket": "ticket",
+            "bulb": "bulb"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "late", "when": "!iggy_joked", "effects": [ "add jokes" ] },
+        "letlie": { "go": "leave" }
+      }
+    },
+    "snow": {
+      "lines": [
+        { "who": "dez", "say": "What were you doing on a ledge in that?", "voice": "dez_089", "cam": "dez" },
+        { "who": "iggy", "say": "Taking pictures of it.", "voice": "iggy_025", "cam": "iggy", "hands": "work" },
+        { "who": "dez", "say": "With a flash?", "voice": "dez_090" },
+        { "who": "iggy", "say": "You flash rain, you get snow.", "voice": "iggy_026" },
+        { "who": "dez", "say": "What did you hear?", "voice": "dez_091", "cam": "two" },
+        { "who": "iggy", "say": "The rain on the tin. It was that loud I took the first one for the gutter.", "voice": "iggy_027", "cam": "iggy" }
+      ],
+      "effects": [
+        "set iggy_snow"
+      ],
+      "go": "more"
+    },
+    "late": {
+      "lines": [
+        { "who": "dez", "say": "How did I look?", "voice": "dez_092", "cam": "dez" },
+        { "who": "iggy", "say": "Late.", "voice": "iggy_028", "cam": "iggy" },
+        { "do": "Neither of you laughs. Then he does, and it goes wrong half way.", "wait": 2, "who": "iggy" }
+      ],
+      "effects": [
+        "set iggy_joked"
+      ],
+      "go": "more"
+    },
+    "leave": {
+      "lines": [
+        { "do": "You buckle the last strap for him.", "wait": 1.2, "who": "dez", "cam": "hands" },
+        { "who": "iggy", "say": "Mind the glass on your way. It's not as thick as it looks.", "voice": "iggy_029", "cam": "iggy" }
+      ],
+      "end": true
+    },
+    "bought": {
+      "lines": [
+        { "do": "He stands up when he sees you. There is an umbrella in his hand, up.", "wait": 1.2, "who": "iggy", "hands": "umbrella", "cam": "iggy" },
+        { "who": "iggy", "say": "You look very well tonight, Mr. Calloway.", "voice": "iggy_030" },
+        { "who": "dez", "say": "You said I'd a bad side.", "voice": "dez_093", "cam": "dez" },
+        { "who": "iggy", "say": "No, sir.", "voice": "iggy_031", "cam": "two" }
+      ],
+      "end": true
+    }
+  }
+}

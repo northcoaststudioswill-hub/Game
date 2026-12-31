@@ -1,0 +1,42 @@
+{
+  "_note": "She asks what the player is asking. Neither of them gets told. The goat is the last thing on the radio tonight.",
+  "radio": true,
+  "play": { "on": "minute.out, once it is entered", "wait": 2, "when": "entered:friday !r_entered" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "Did you do it?", "voice": "nell_143" }
+      ],
+      "effects": [
+        "set r_entered"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "I crossed somebody out.", "voice": "dez_177" },
+        { "who": "nell", "say": "Are you sure?", "voice": "nell_144" },
+        { "who": "dez", "say": "No.", "voice": "dez_178" },
+        { "do": "Her pencil goes down. She does not write that, either.", "wait": 1.6 },
+        { "who": "dez", "say": "What did the goat say?", "voice": "dez_179" },
+        { "who": "nell", "say": "Come home and I'll tell you.", "voice": "nell_145" },
+        { "who": "nell", "say": "I've turned the heater round. It's on your chair.", "voice": "nell_146", "when": "asked_nell" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "You don't have to say. Come home and I'll finish the goat.", "voice": "nell_147" }
+      ],
+      "end": true
+    }
+  }
+}

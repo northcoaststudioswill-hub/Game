@@ -1,0 +1,42 @@
+{
+  "_note": "She will not lie to him and she will not guess out loud. The pencil stops on her own handwriting.",
+  "radio": true,
+  "play": { "on": "the slip has been looked at", "wait": 1, "when": "has:slip r_satchel read_slip !r_slip" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "You've gone quiet. What have you got?", "voice": "nell_034" }
+      ],
+      "effects": [
+        "set r_slip"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Job forty-four seventy-one. Halloran Alley. Asked for by Calloway.", "voice": "dez_041" },
+        { "who": "nell", "say": "That's my writing.", "voice": "nell_035" },
+        { "who": "dez", "say": "I didn't ask for anything.", "voice": "dez_042" },
+        { "who": "nell", "say": "No. It came in by telephone.", "voice": "nell_036" },
+        { "who": "dez", "say": "Who from?", "voice": "dez_043" },
+        { "do": "Rain on the channel. Hers or yours.", "wait": 2 },
+        { "who": "nell", "say": "I'd want to be sure before I said it.", "voice": "nell_037" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "All right. Get out of the wet and tell me then.", "voice": "nell_038" }
+      ],
+      "end": true
+    }
+  }
+}

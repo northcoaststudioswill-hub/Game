@@ -1,0 +1,90 @@
+{
+  "_note": "The first time RB is lit and nothing else is happening. She heard the shots. She does not say so until he has answered.",
+  "radio": true,
+  "play": { "on": "on his feet, the title gone", "wait": 1.5, "when": "signed !r_wake" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "Dez. Say something. Say something rude.", "voice": "nell_014" }
+      ],
+      "effects": [
+        "set r_wake"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "I can hear the rain on you. I know what it sounds like on you.", "voice": "nell_015" },
+        { "who": "nell", "say": "There's a button, Dez. You press it and you talk.", "voice": "nell_016" }
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q2" }
+      }
+    },
+    "q2": {
+      "lines": [
+        { "who": "nell", "say": "Fine. I'll sit here. I've a pencil.", "voice": "nell_017" }
+      ],
+      "end": true
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "I got shot.", "voice": "dez_019" },
+        { "who": "nell", "say": "That's not rude.", "voice": "nell_018" },
+        { "do": "She has put the pencil down. You can hear it roll.", "wait": 1.2 },
+        { "who": "nell", "say": "How many times?", "voice": "nell_019" },
+        { "who": "dez", "say": "Three.", "voice": "dez_020" },
+        { "who": "nell", "say": "And you're talking.", "voice": "nell_020" },
+        { "who": "dez", "say": "I'm feeling much better.", "voice": "dez_021" }
+      ],
+      "go": "c"
+    },
+    "c": {
+      "lines": [
+        { "who": "nell", "say": "Dez.", "voice": "nell_021" },
+        { "who": "dez", "say": "I'm dead, Nell. I've got until dawn to say who was there.", "voice": "dez_022" },
+        { "do": "Rain on the channel. She is still there.", "wait": 2 },
+        { "who": "nell", "say": "Who says?", "voice": "nell_022" },
+        { "who": "dez", "say": "A man with a book.", "voice": "dez_023" },
+        { "who": "nell", "say": "Did you ask him what it costs?", "voice": "nell_023" }
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "cost" },
+        "letlie": { "label": "Say nothing", "go": "hush" }
+      }
+    },
+    "cost": {
+      "when": "asked_cost",
+      "else": "didnt",
+      "lines": [
+        { "who": "dez", "say": "Tonight's free.", "voice": "dez_024" },
+        { "who": "nell", "say": "Was it a nice pen?", "voice": "nell_024" },
+        { "who": "dez", "say": "It was a very nice pen.", "voice": "dez_025" },
+        { "who": "nell", "say": "Then it isn't free.", "voice": "nell_025" }
+      ],
+      "end": true
+    },
+    "didnt": {
+      "lines": [
+        { "who": "dez", "say": "It was raining.", "voice": "dez_026" },
+        { "who": "nell", "say": "Oh, Dez.", "voice": "nell_026" }
+      ],
+      "end": true
+    },
+    "hush": {
+      "lines": [
+        { "who": "nell", "say": "I'll put that down as a no.", "voice": "nell_027" }
+      ],
+      "end": true
+    }
+  }
+}

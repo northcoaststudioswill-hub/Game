@@ -1,0 +1,39 @@
+{
+  "_note": "She knew him when he wore a suit.",
+  "radio": true,
+  "play": { "on": "away from the shut door", "wait": 2, "when": "iggy_shut !iggy_told !r_shut" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "That was a door.", "voice": "nell_060" }
+      ],
+      "effects": [
+        "set r_shut"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "I asked him a question.", "voice": "dez_094" },
+        { "who": "nell", "say": "Like a courier, or like a lawyer?", "voice": "nell_061" },
+        { "who": "dez", "say": "What's the difference?", "voice": "dez_095" },
+        { "who": "nell", "say": "People open the door to couriers.", "voice": "nell_062" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "Was it a door with a person in it?", "voice": "nell_063" }
+      ],
+      "end": true
+    }
+  }
+}

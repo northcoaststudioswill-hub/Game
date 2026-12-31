@@ -1,0 +1,10 @@
+{
+  "_note": "The first words of the game, over the first picture, before anybody can press anything.",
+  "lines": [
+    { "on": "game begins", "who": "dez", "vo": true, "say": "The night I died, I was on time for once.", "voice": "dez_001" },
+    { "on": "the man by the truck has hold of the coat", "who": "heavy", "say": "Satchel.", "voice": "heavy_001" },
+    { "on": "one breath after that, while he is still holding", "who": "dez", "say": "It's only teeth.", "voice": "dez_002" },
+    { "on": "black, after the third shot", "who": "dez", "vo": true, "say": "Three shots. I counted. It's the kind of thing you count, when they're yours.", "voice": "dez_003" },
+    { "on": "first sight of yourself, in your own light", "who": "dez", "say": "That's me. Laughing. I look like I've got all night.", "voice": "dez_004" }
+  ]
+}

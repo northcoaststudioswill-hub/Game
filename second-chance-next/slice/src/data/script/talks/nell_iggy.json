@@ -1,0 +1,54 @@
+{
+  "_note": "All Ferry Street has a theory about these two. Neither of them has heard it.",
+  "radio": true,
+  "play": { "on": "away from the photographer", "wait": 2, "when": "iggy_told !r_iggy" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "Well? What did he say?", "voice": "nell_064" }
+      ],
+      "effects": [
+        "set r_iggy"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "when": "!iggy_bought",
+      "else": "t",
+      "lines": [
+        { "who": "dez", "say": "He says I've a bad side.", "voice": "dez_096" },
+        { "who": "nell", "say": "Which?", "voice": "nell_065" },
+        { "who": "dez", "say": "The front.", "voice": "dez_097" },
+        { "who": "nell", "say": "I'd have said the left.", "voice": "nell_066" },
+        { "who": "dez", "say": "You've thought about it.", "voice": "dez_098" },
+        { "who": "nell", "say": "I've had nine years and a quiet desk.", "voice": "nell_067" }
+      ],
+      "end": true
+    },
+    "t": {
+      "lines": [
+        { "who": "dez", "say": "He says I look very well.", "voice": "dez_099" },
+        { "do": "A thermos lid, turned until it will not turn.", "wait": 1.6 },
+        { "who": "nell", "say": "Who was with you?", "voice": "nell_068" },
+        { "who": "dez", "say": "Teddy.", "voice": "dez_100" },
+        { "who": "nell", "say": "Did you tell him to stop?", "voice": "nell_069" },
+        { "do": "He looks at the handset. He puts it back in his coat.", "wait": 1.2 }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "That good. I'll leave you a line for it.", "voice": "nell_070" }
+      ],
+      "end": true
+    }
+  }
+}

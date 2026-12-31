@@ -1,0 +1,49 @@
+{
+  "_note": "No time has gone by where she is. He is the one who sounds different.",
+  "radio": true,
+  "play": { "on": "minute.out, the first time", "wait": 1.5, "when": "met_otis !r_back" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "...with mustard. Dez? You stopped talking.", "voice": "nell_044" }
+      ],
+      "effects": [
+        "set r_back"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "How long was I gone?", "voice": "dez_066" },
+        { "who": "nell", "say": "I've a sandwich halfway to my mouth.", "voice": "nell_045" },
+        { "who": "dez", "say": "I was in there ages.", "voice": "dez_067" },
+        { "who": "nell", "say": "What's it like?", "voice": "nell_046" },
+        { "who": "dez", "say": "Quiet. Everybody's stopped where they were. The rain's stopped where it was.", "voice": "dez_068" },
+        { "who": "nell", "say": "Am I in it?", "voice": "nell_047" },
+        { "who": "dez", "say": "Just your voice. You'd got as far as the goat.", "voice": "dez_069" }
+      ],
+      "go": "c"
+    },
+    "c": {
+      "lines": [
+        { "do": "She puts the sandwich down.", "wait": 1.6 },
+        { "who": "nell", "say": "Well. At least I was doing it properly.", "voice": "nell_048" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "I hate it when you go quiet. You do it like other people slam doors.", "voice": "nell_049" }
+      ],
+      "end": true
+    }
+  }
+}

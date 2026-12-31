@@ -1,0 +1,41 @@
+{
+  "_note": "He walks it with his back to the wall. She does not know what he can see from there, and he does not say.",
+  "radio": true,
+  "play": { "on": "four steps out along the ledge", "when": "r_roof stood_ledge !r_ledge" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "Are you on something narrow?", "voice": "nell_077" }
+      ],
+      "effects": [
+        "set r_ledge"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "How can you tell?", "voice": "dez_123" },
+        { "who": "nell", "say": "You've gone polite.", "voice": "nell_078" },
+        { "who": "dez", "say": "Thank you, Nell.", "voice": "dez_124" },
+        { "who": "nell", "say": "There it is. How narrow?", "voice": "nell_079" },
+        { "who": "dez", "say": "About a tea tray.", "voice": "dez_125" },
+        { "who": "nell", "say": "Then don't clap.", "voice": "nell_080" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "Don't answer that. Use both hands.", "voice": "nell_081" }
+      ],
+      "end": true
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "_note": "Unasked, she talks about anything else.",
+  "radio": true,
+  "play": { "on": "nothing has happened for forty seconds", "when": "r_soup !r_ham" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "The new boy's taken a ham to the wrong house.", "voice": "nell_112" }
+      ],
+      "effects": [
+        "set r_ham"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Did they send it back?", "voice": "dez_145" },
+        { "who": "nell", "say": "They sent back the bone.", "voice": "nell_113" },
+        { "who": "dez", "say": "That's manners.", "voice": "dez_146" },
+        { "who": "nell", "say": "There was a note. They'd like to know when the next one is.", "voice": "nell_114" },
+        { "who": "dez", "say": "What did you tell them?", "voice": "dez_147" },
+        { "who": "nell", "say": "Easter. I didn't want to be rude.", "voice": "nell_115" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "They ate it, Dez. That's the end of that story.", "voice": "nell_116" }
+      ],
+      "end": true
+    }
+  }
+}

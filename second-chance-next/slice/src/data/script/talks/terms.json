@@ -1,0 +1,70 @@
+{
+  "_note": "He folds down on both heels, opens the book on his knee, and looks at the page and not at you. He looks up once in the hour, and only for somebody who asked. SIGN is held: the pen has to be pressed.",
+  "who": [
+    "dez",
+    "tally"
+  ],
+  "start": "two_ls",
+  "nodes": {
+    "two_ls": {
+      "lines": [
+        { "do": "He looks at his watch. He looks at the page. He uncaps a pen.", "wait": 1.2, "who": "tally", "hands": "watch" },
+        { "who": "tally", "say": "Eleven forty-eight. You are dead, Mr. Calloway. Is that with two Ls?", "voice": "tally_001", "cam": "tally", "hands": "work" },
+        { "who": "dez", "say": "In dead?", "voice": "dez_010", "cam": "dez" },
+        { "who": "tally", "say": "In Calloway.", "voice": "tally_002", "cam": "tally" },
+        { "who": "dez", "say": "Two.", "voice": "dez_011" },
+        { "who": "tally", "say": "Thank you. And I have three shots.", "voice": "tally_003" },
+        { "who": "dez", "say": "I counted three.", "voice": "dez_012", "cam": "two" },
+        { "who": "tally", "say": "Then we agree. That is a good beginning.", "voice": "tally_004", "cam": "hands" }
+      ],
+      "go": "offer"
+    },
+    "offer": {
+      "lines": [
+        { "do": "He turns the book round on his knee so that you can read it.", "wait": 1.2, "who": "tally", "hands": "open" },
+        { "who": "tally", "say": "You may have until dawn, on terms.", "voice": "tally_005", "cam": "tally" },
+        { "who": "dez", "say": "To do what?", "voice": "dez_013" },
+        { "who": "tally", "say": "To say how it was at 11:47. Who stood where. I will write it down.", "voice": "tally_006" },
+        { "who": "tally", "say": "Still water will let you back in. Look until the rain stops.", "voice": "tally_007", "cam": "two" },
+        { "who": "tally", "say": "Sign here. Press hard. There is a copy.", "voice": "tally_008", "cam": "hands", "hands": "open" }
+      ],
+      "verbs": {
+        "letlie": { "label": "Sign", "go": "sign" },
+        "press": { "label": "Ask what it costs", "go": "cost" }
+      }
+    },
+    "cost": {
+      "lines": [
+        { "who": "dez", "say": "What does it cost?", "voice": "dez_014", "cam": "dez" },
+        { "who": "tally", "say": "Tonight, nothing. Tonight is on account.", "voice": "tally_009", "cam": "tally", "hands": "work" },
+        { "who": "dez", "say": "And tomorrow?", "voice": "dez_015" },
+        { "who": "tally", "say": "Tomorrow is also on account.", "voice": "tally_010" },
+        { "who": "dez", "say": "Whose?", "voice": "dez_016", "cam": "dez" },
+        { "do": "The pen stops. He looks up. He has pale eyes, and he is not unkind.", "wait": 2, "who": "tally", "cam": "tally", "hands": "open" },
+        { "who": "tally", "say": "It is a very good pen, Mr. Calloway.", "voice": "tally_011", "look": "dez" }
+      ],
+      "effects": [
+        "set asked_cost"
+      ],
+      "verbs": {
+        "letlie": { "label": "Sign", "go": "sign" }
+      }
+    },
+    "sign": {
+      "lines": [
+        { "do": "You sign. The pen is colder than the rain. When you give it back, your palm is marked.", "wait": 1.8, "who": "dez", "cam": "hands", "hands": "open" },
+        { "who": "dez", "say": "Who gets the copy?", "voice": "dez_017", "cam": "dez" },
+        { "who": "tally", "say": "The House.", "voice": "tally_012", "cam": "tally", "hands": "work" },
+        { "who": "dez", "say": "Which house?", "voice": "dez_018" },
+        { "who": "tally", "say": "You have the card, I believe.", "voice": "tally_013" },
+        { "who": "tally", "say": "You asked. I have made a note that you asked.", "voice": "tally_014", "when": "asked_cost" },
+        { "who": "tally", "say": "So entered.", "voice": "tally_015", "cam": "two" },
+        { "do": "He closes the book, unfolds, and is simply taller than the light.", "wait": 1.2 }
+      ],
+      "effects": [
+        "set signed"
+      ],
+      "end": true
+    }
+  }
+}

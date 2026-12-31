@@ -1,0 +1,91 @@
+{
+  "_note": "In the cold store doorway, under the tin, so loud you lean in. He comes out from under the black cloth. ONE thing, and then he goes, whatever it was. All four are true as far as they go. Never add a fifth, never say which is best.",
+  "who": [
+    "dez",
+    "iggy"
+  ],
+  "start": "feet",
+  "nodes": {
+    "feet": {
+      "lines": [
+        { "who": "dez", "say": "Where were you at 11:47?", "voice": "dez_117", "cam": "dez" },
+        { "do": "He looks up at the ledge. He looks at your shoes.", "wait": 1.8, "who": "iggy", "cam": "iggy" },
+        { "who": "iggy", "say": "About there. Where you've got your feet.", "voice": "iggy_045" },
+        { "who": "iggy", "say": "You're not meant to stand in here. They've a man comes round. He broke my last one.", "voice": "iggy_046", "hands": "work" },
+        { "who": "iggy", "say": "The rest's the same. He was under the awning and your pal was on his step.", "voice": "iggy_047", "cam": "two" },
+        { "who": "iggy", "say": "It's only me that moved.", "voice": "iggy_048", "cam": "iggy" }
+      ],
+      "effects": [
+        "set iggy_moved"
+      ],
+      "verbs": {
+        "press": { "go": "how_long" },
+        "show": {
+          "cards": {
+            "bulb": "bulb",
+            "card": "card"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "paper", "effects": [ "add jokes" ] },
+        "letlie": { "go": "hold" }
+      }
+    },
+    "how_long": {
+      "lines": [
+        { "who": "dez", "say": "Under there how long?", "voice": "dez_118", "cam": "dez" },
+        { "who": "iggy", "say": "He was there when I set up. He'd strike a match, look at the time, snap it.", "voice": "iggy_049", "cam": "iggy" },
+        { "who": "iggy", "say": "Strike another one. I could've set a clock by him.", "voice": "iggy_050" }
+      ],
+      "go": "tram"
+    },
+    "bulb": {
+      "lines": [
+        { "who": "iggy", "say": "That's mine. I took the one. You'd have took one.", "voice": "iggy_051", "cam": "hands" },
+        { "who": "dez", "say": "You said you'd get snow.", "voice": "dez_119", "cam": "dez", "when": "iggy_snow" },
+        { "who": "iggy", "say": "I got snow.", "voice": "iggy_052", "cam": "iggy", "when": "iggy_snow" },
+        { "who": "dez", "say": "One what?", "voice": "dez_120", "cam": "dez", "when": "!iggy_snow" },
+        { "who": "iggy", "say": "You flash rain, you get snow.", "voice": "iggy_053", "cam": "iggy", "when": "!iggy_snow" }
+      ],
+      "go": "tram"
+    },
+    "card": {
+      "lines": [
+        { "do": "His hands stop on the strap.", "wait": 1.2, "who": "iggy", "hands": "still", "cam": "hands" },
+        { "who": "iggy", "say": "He got my camera out for me. Tuesday.", "voice": "iggy_054", "cam": "iggy" },
+        { "who": "dez", "say": "That was kind.", "voice": "dez_121" },
+        { "who": "iggy", "say": "He said that.", "voice": "iggy_055" }
+      ],
+      "go": "tram"
+    },
+    "paper": {
+      "lines": [
+        { "who": "dez", "say": "Will I be in the paper?", "voice": "dez_122", "cam": "dez" },
+        { "who": "iggy", "say": "They said it was for the paper.", "voice": "iggy_056", "cam": "iggy" },
+        { "do": "He hears himself.", "wait": 1.8, "who": "iggy", "hands": "still" }
+      ],
+      "go": "tram"
+    },
+    "hold": {
+      "lines": [
+        { "do": "You hold the camera while he does the strap.", "wait": 2, "who": "dez", "hands": "open", "cam": "hands" },
+        { "who": "iggy", "say": "He shut the door, you know. Your pal. After it went off.", "voice": "iggy_057", "cam": "iggy" },
+        { "who": "iggy", "say": "I thought he'd go down to you, and he shut the door.", "voice": "iggy_058" }
+      ],
+      "go": "tram"
+    },
+    "nothing": {
+      "lines": [],
+      "go": "tram"
+    },
+    "tram": {
+      "lines": [
+        { "who": "iggy", "say": "I've a tram.", "voice": "iggy_059", "cam": "two", "hands": "work" }
+      ],
+      "effects": [
+        "set iggy_gone"
+      ],
+      "end": true
+    }
+  }
+}

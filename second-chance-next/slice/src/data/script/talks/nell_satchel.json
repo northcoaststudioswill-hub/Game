@@ -1,0 +1,49 @@
+{
+  "_note": "He is putting the parcels back in, one at a time.",
+  "radio": true,
+  "play": { "on": "the fight is over and he has the satchel", "wait": 2.5, "when": "has:slip !r_satchel" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "What was all that?", "voice": "nell_028" }
+      ],
+      "effects": [
+        "set r_satchel"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Two men in my satchel.", "voice": "dez_037" },
+        { "who": "nell", "say": "Are the teeth all right?", "voice": "nell_029" },
+        { "who": "dez", "say": "One's chipped.", "voice": "dez_038" },
+        { "who": "nell", "say": "Was it chipped before?", "voice": "nell_030" },
+        { "who": "dez", "say": "I don't open them, Nell.", "voice": "dez_039" },
+        { "who": "nell", "say": "She'll want it off the bill. Did you get your hat?", "voice": "nell_031" },
+        { "do": "He looks at it. It has been under somebody.", "wait": 1.2 }
+      ],
+      "go": "c"
+    },
+    "c": {
+      "lines": [
+        { "who": "dez", "say": "He fell on it.", "voice": "dez_040" },
+        { "who": "nell", "say": "Good.", "voice": "nell_032" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "If that was the teeth, I don't want to know until morning.", "voice": "nell_033" }
+      ],
+      "end": true
+    }
+  }
+}

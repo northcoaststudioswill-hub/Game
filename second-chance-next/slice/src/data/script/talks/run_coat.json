@@ -1,0 +1,37 @@
+{
+  "_note": "The hat is in the road behind him. Nobody mentions it until there is a head in it.",
+  "radio": true,
+  "play": { "on": "his grip is broken", "when": "!r_coat" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "What was that?", "voice": "nell_008" }
+      ],
+      "effects": [
+        "set r_coat"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "c" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Somebody wanted my coat.", "voice": "dez_008" },
+        { "who": "nell", "say": "That coat?", "voice": "nell_009" }
+      ],
+      "end": true
+    },
+    "c": {
+      "lines": [
+        { "who": "nell", "say": "Mind the kerb.", "voice": "nell_010" }
+      ],
+      "end": true
+    }
+  }
+}

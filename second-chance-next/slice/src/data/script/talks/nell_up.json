@@ -1,0 +1,108 @@
+{
+  "_note": "Black. Rain. She tells it wrong, and correcting her is what gets him up: he is on one knee before he has noticed. A different wrong each time; the fourth fall plays the first again.",
+  "radio": true,
+  "play": { "on": "knocked flat, or a long way down", "now": true },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "one",
+  "nodes": {
+    "one": {
+      "when": "falls<=1",
+      "else": "two",
+      "lines": [
+        { "who": "nell", "say": "Dez? We'd got as far as the goat.", "voice": "nell_125" },
+        { "do": "Nothing. Rain. A pair of boots.", "wait": 1.6 },
+        { "who": "nell", "say": "Fine, I'll do it. So the goat's on the witness stand.", "voice": "nell_126" }
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "one_b" },
+        "letlie": { "label": "Say nothing", "go": "breathe" }
+      }
+    },
+    "one_b": {
+      "lines": [
+        { "who": "dez", "say": "...Gallery.", "voice": "dez_152" },
+        { "who": "nell", "say": "In a hat.", "voice": "nell_127" },
+        { "who": "dez", "say": "There was no hat.", "voice": "dez_153" },
+        { "who": "nell", "say": "There was a little hat.", "voice": "nell_128" },
+        { "who": "dez", "say": "Who puts a hat on a goat?", "voice": "dez_154" },
+        { "who": "nell", "say": "The defence. For sympathy.", "voice": "nell_129" }
+      ],
+      "go": "one_c"
+    },
+    "one_c": {
+      "lines": [
+        { "do": "One knee.", "wait": 1.2 },
+        { "who": "dez", "say": "Nell, I was prosecuting.", "voice": "dez_155" },
+        { "who": "nell", "say": "I know. You lost to it.", "voice": "nell_130" }
+      ],
+      "end": true
+    },
+    "two": {
+      "when": "falls<=2",
+      "else": "three",
+      "lines": [
+        { "who": "nell", "say": "So the goat's wearing the judge's robe.", "voice": "nell_131" }
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "two_b" },
+        "letlie": { "label": "Say nothing", "go": "breathe" }
+      }
+    },
+    "two_b": {
+      "lines": [
+        { "who": "dez", "say": "Eating it.", "voice": "dez_156" },
+        { "who": "nell", "say": "Wearing it and eating it.", "voice": "nell_132" },
+        { "who": "dez", "say": "It only got as far as the sleeve.", "voice": "dez_157" },
+        { "who": "nell", "say": "Which sleeve?", "voice": "nell_133" },
+        { "who": "dez", "say": "Left.", "voice": "dez_158" },
+        { "who": "nell", "say": "There you are.", "voice": "nell_134" }
+      ],
+      "end": true
+    },
+    "three": {
+      "when": "falls<=3",
+      "else": "one_again",
+      "lines": [
+        { "who": "nell", "say": "I'm not doing the goat again.", "voice": "nell_135" },
+        { "do": "Rain.", "wait": 2 },
+        { "who": "nell", "say": "There were two goats.", "voice": "nell_136" }
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "three_b" },
+        "letlie": { "label": "Say nothing", "go": "breathe" }
+      }
+    },
+    "three_b": {
+      "lines": [
+        { "who": "dez", "say": "There was one goat.", "voice": "dez_159" },
+        { "who": "nell", "say": "There were two, and they were in love.", "voice": "nell_137" },
+        { "who": "dez", "say": "Nell.", "voice": "dez_160" },
+        { "who": "nell", "say": "One of them was foreman of the jury.", "voice": "nell_138" },
+        { "who": "dez", "say": "I'm up. I'm up.", "voice": "dez_161" }
+      ],
+      "end": true
+    },
+    "one_again": {
+      "lines": [
+        { "who": "nell", "say": "From the top, then. So the goat's on the witness stand.", "voice": "nell_139" }
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "one_b" },
+        "letlie": { "label": "Say nothing", "go": "breathe" }
+      }
+    },
+    "breathe": {
+      "lines": [
+        { "who": "nell", "say": "Dez? Don't do that. Breathe at me or something.", "voice": "nell_140" },
+        { "who": "dez", "say": "I don't breathe.", "voice": "dez_162" },
+        { "who": "nell", "say": "Then do it for show.", "voice": "nell_141" },
+        { "do": "He does. It is quite loud on the radio.", "wait": 2 },
+        { "who": "nell", "say": "Thank you.", "voice": "nell_142" }
+      ],
+      "end": true
+    }
+  }
+}

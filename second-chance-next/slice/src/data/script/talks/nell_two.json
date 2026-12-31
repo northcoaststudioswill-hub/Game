@@ -1,0 +1,41 @@
+{
+  "_note": "By now she is used to it.",
+  "radio": true,
+  "play": { "on": "minute.out, the second time", "wait": 1.5, "when": "r_back !entered:friday !r_two" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "That's twice you've done that. Is it nicer in there?", "voice": "nell_050" }
+      ],
+      "effects": [
+        "set r_two"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Nobody talks.", "voice": "dez_070" },
+        { "who": "nell", "say": "Charming.", "voice": "nell_051" },
+        { "who": "dez", "say": "You do. You're stuck on a word.", "voice": "dez_071" },
+        { "who": "nell", "say": "Which word?", "voice": "nell_052" },
+        { "who": "dez", "say": "\"Says.\"", "voice": "dez_072" },
+        { "who": "nell", "say": "That's a good place to stop. That's just before the good bit.", "voice": "nell_053" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "I'll have the other half of my sandwich, then.", "voice": "nell_054" }
+      ],
+      "end": true
+    }
+  }
+}

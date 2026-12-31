@@ -1,0 +1,39 @@
+{
+  "_note": "About seven seconds, running. If the thumb is busy, she carries on without him.",
+  "radio": true,
+  "play": { "on": "the stick is live", "at": "start", "when": "!r_street" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "You're late.", "voice": "nell_001" }
+      ],
+      "effects": [
+        "set r_street"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "c" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "For me this is early.", "voice": "dez_005" },
+        { "who": "nell", "say": "I told the girls the one about the goat. They liked the hat.", "voice": "nell_002" },
+        { "who": "dez", "say": "There was no hat.", "voice": "dez_006" }
+      ],
+      "end": true
+    },
+    "c": {
+      "lines": [
+        { "who": "nell", "say": "He's running. I'm honoured.", "voice": "nell_003" },
+        { "who": "nell", "say": "I told the girls the one about the goat. They liked the hat.", "voice": "nell_004" }
+      ],
+      "end": true
+    }
+  }
+}

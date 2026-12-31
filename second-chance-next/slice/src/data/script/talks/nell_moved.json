@@ -1,0 +1,39 @@
+{
+  "_note": "She takes his side without having met him.",
+  "radio": true,
+  "play": { "on": "he has gone for his tram", "wait": 3, "when": "iggy_moved iggy_gone stood_ledge !r_moved" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "You're stood in a road. I can hear it.", "voice": "nell_082" }
+      ],
+      "effects": [
+        "set r_moved"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "He said a ledge. Now it's a doorway.", "voice": "dez_126" },
+        { "who": "nell", "say": "Perhaps he's no good with heights.", "voice": "nell_083" },
+        { "who": "dez", "say": "He lives on a roof.", "voice": "dez_127" },
+        { "who": "nell", "say": "Then he'd know.", "voice": "nell_084" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "Is it a good road?", "voice": "nell_085" }
+      ],
+      "end": true
+    }
+  }
+}

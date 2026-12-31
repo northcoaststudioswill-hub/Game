@@ -1,0 +1,65 @@
+{
+  "_note": "The goal is what Nell says when RB is held and he asks where he is going. Never printed by itself. A step already done is passed over, so the order is only the order she would say it in.",
+  "steps": [
+    {
+      "id": "terms",
+      "goal": "You're running. Keep doing that.",
+      "at": "fell",
+      "done": "signed"
+    },
+    {
+      "id": "satchel",
+      "goal": "You had a satchel when you left here. I'd start with that.",
+      "at": "satchel_1",
+      "done": "has:slip"
+    },
+    {
+      "id": "otis",
+      "goal": "There's a light on at Otis's side door, up the alley. Go and drip on him.",
+      "at": "step_front",
+      "done": "met_otis"
+    },
+    {
+      "id": "water",
+      "goal": "Your man said still water. It's Ferry Street, Dez. Look down.",
+      "at": "road_mid",
+      "done": "stub_been"
+    },
+    {
+      "id": "iggy",
+      "goal": "Somebody's got a lamp on over the cigar shop. There's a fire escape in your alley.",
+      "at": "tripod",
+      "done": "iggy_told"
+    },
+    {
+      "id": "ledge",
+      "goal": "He told you where he stood. What can you see from there?",
+      "at": "ledge",
+      "done": "stood_ledge|iggy_moved"
+    },
+    {
+      "id": "road",
+      "goal": "You've had one side of that street all night. Try the other.",
+      "at": "doorway_you",
+      "done": "iggy_moved"
+    },
+    {
+      "id": "bowl",
+      "goal": "You've got Otis's bowl in that satchel. He'll be counting.",
+      "at": "step_front",
+      "done": "otis_again"
+    },
+    {
+      "id": "enter",
+      "goal": "That's three of them. Go and stand in the wet with your friend and his book.",
+      "at": "road_mid",
+      "done": "entered:friday"
+    },
+    {
+      "id": "envelope",
+      "goal": "Otis is out on his step again. Go and see what he wants, and then come home.",
+      "at": "envelope",
+      "done": "has_envelope"
+    }
+  ]
+}

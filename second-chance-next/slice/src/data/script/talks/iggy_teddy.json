@@ -1,0 +1,85 @@
+{
+  "_note": "STOP is on the screen from the first word to the last. The other button is held, like every silence, and it is the same button that is a kindness everywhere else. Nobody is touched. Nobody raises his voice. The three beats: enough to go on with; the answer; the thing you came for. No music, no sting.",
+  "who": [
+    "dez",
+    "iggy",
+    "teddy"
+  ],
+  "start": "paper",
+  "stop": true,
+  "nodes": {
+    "paper": {
+      "lines": [
+        { "do": "Teddy sits down on the long case and smooths a paper on his knee.", "wait": 1.2, "who": "teddy", "hands": "open", "cam": "two" },
+        { "who": "teddy", "say": "Ignatius, is this you?", "voice": "teddy_016", "cam": "teddy" },
+        { "who": "iggy", "say": "It's Iggy.", "voice": "iggy_032", "cam": "iggy", "hands": "work" },
+        { "who": "teddy", "say": "You've put \"photographer\" after it, and somebody has crossed it out.", "voice": "teddy_017", "cam": "hands" },
+        { "who": "teddy", "say": "Was that you, or was it them?", "voice": "teddy_018" },
+        { "do": "He waits. He is quite happy waiting.", "wait": 2, "who": "teddy" },
+        { "who": "iggy", "say": "It's bulbs. It's eleven dollars. I was out on the ledge, all right?", "voice": "iggy_033", "cam": "iggy", "hands": "still" }
+      ],
+      "verbs": {
+        "press": { "label": "Stop", "go": "stop_1" },
+        "letlie": { "label": "Let him go on", "go": "vera" }
+      }
+    },
+    "stop_1": {
+      "lines": [
+        { "do": "Teddy looks surprised. He tears it across and gives Iggy both halves.", "wait": 1.2, "who": "teddy", "cam": "hands" },
+        { "who": "iggy", "say": "Dead over the awning. Big man under it, bad leg, his hat held out over his watch.", "voice": "iggy_034", "cam": "iggy", "hands": "work" },
+        { "who": "iggy", "say": "And the barman was out on his step in the wet with a pair of lady's shoes in his hand.", "voice": "iggy_035", "cam": "iggy" },
+        { "who": "iggy", "say": "I'd have told you anyway. It's still the front.", "voice": "iggy_036", "cam": "two" }
+      ],
+      "effects": [
+        "set iggy_told",
+        "light iggy"
+      ],
+      "end": true
+    },
+    "vera": {
+      "lines": [
+        { "who": "teddy", "say": "And there's a second hand under yours. Who is Vera?", "voice": "teddy_019", "cam": "teddy" },
+        { "who": "iggy", "say": "Leave her out of it. She thought it was for a library card.", "voice": "iggy_037", "cam": "iggy", "hands": "still" },
+        { "who": "teddy", "say": "It's a beautiful V.", "voice": "teddy_020", "cam": "hands" },
+        { "who": "iggy", "say": "The cold store doorway. Across the road. You're not meant to stand there.", "voice": "iggy_038", "cam": "iggy" },
+        { "who": "iggy", "say": "He was under the awning, big, bad leg, hat out over his watch.", "voice": "iggy_039" },
+        { "who": "iggy", "say": "And the barman was out on his step in the wet with a pair of lady's shoes in his hand.", "voice": "iggy_040", "cam": "iggy" },
+        { "do": "He looks at Teddy, not at you.", "wait": 1.4, "who": "iggy" },
+        { "who": "iggy", "say": "There's more. If you want more.", "voice": "iggy_041", "cam": "two" }
+      ],
+      "effects": [
+        "set iggy_told",
+        "set iggy_moved",
+        "light iggy"
+      ],
+      "verbs": {
+        "press": { "label": "Stop", "go": "stop_2" },
+        "letlie": { "label": "Let him go on", "go": "more" }
+      }
+    },
+    "stop_2": {
+      "lines": [
+        { "do": "Teddy tears it across. Iggy takes the halves and does not look at you.", "wait": 1.8, "who": "teddy", "cam": "hands" },
+        { "who": "iggy", "say": "Can I go in now?", "voice": "iggy_042", "cam": "iggy" }
+      ],
+      "effects": [
+        "set iggy_gone"
+      ],
+      "end": true
+    },
+    "more": {
+      "lines": [
+        { "who": "iggy", "say": "And he was pointing. The barman. Down the alley, at you.", "voice": "iggy_043", "cam": "iggy", "hands": "still" },
+        { "who": "dez", "say": "Otis was.", "voice": "dez_116", "cam": "dez" },
+        { "who": "iggy", "say": "Otis. That's him. Otis was pointing, Mr. Calloway.", "voice": "iggy_044", "cam": "iggy" },
+        { "do": "Teddy folds the paper very small, puts it in his coat, and gives Iggy the umbrella to hold.", "wait": 2, "who": "teddy", "cam": "hands" },
+        { "who": "teddy", "say": "There. Isn't that nicer for everyone?", "voice": "teddy_021", "cam": "two" }
+      ],
+      "effects": [
+        "set iggy_bought",
+        "set iggy_gone"
+      ],
+      "end": true
+    }
+  }
+}

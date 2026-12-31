@@ -1,0 +1,56 @@
+{
+  "_note": "She can hear a second pair of shoes, better ones.",
+  "radio": true,
+  "play": { "on": "walking back from the car with him", "wait": 2, "when": "teddy_asked !iggy_told !r_car" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "Who's that with you?", "voice": "nell_071" }
+      ],
+      "effects": [
+        "set r_car"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Teddy.", "voice": "dez_112" },
+        { "who": "nell", "say": "Did he give you a sandwich?", "voice": "nell_072" },
+        { "who": "dez", "say": "He gave me an umbrella.", "voice": "dez_113" },
+        { "who": "nell", "say": "And what did you give him?", "voice": "nell_073" },
+        { "do": "He looks at Teddy, who is trying to keep up with the umbrella over both of you.", "wait": 1.6 }
+      ],
+      "go": "c"
+    },
+    "c": {
+      "when": "teddy_fare=me",
+      "else": "other",
+      "lines": [
+        { "who": "dez", "say": "Ten in the morning.", "voice": "dez_114" },
+        { "who": "nell", "say": "Oh. I'd have thought you'd keep that one.", "voice": "nell_074" }
+      ],
+      "end": true
+    },
+    "other": {
+      "lines": [
+        { "who": "dez", "say": "Nothing much.", "voice": "dez_115" },
+        { "who": "nell", "say": "That's what he said when he bought the laundry.", "voice": "nell_075" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "Those are expensive shoes. Oh, Dez, you didn't ring Teddy.", "voice": "nell_076" }
+      ],
+      "end": true
+    }
+  }
+}

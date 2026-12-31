@@ -1,0 +1,95 @@
+{
+  "_note": "In the tram shelter, on the bench, blotting. PRESS, SHOW, JOKE and LET IT LIE are offered exactly as they are for everybody else, in the same places.",
+  "who": [
+    "dez",
+    "tally"
+  ],
+  "start": "ready",
+  "layer": "minute",
+  "enter": [
+    { "when": "entered:friday", "go": "after" },
+    { "when": "signed light:own|out:own light:otis|out:otis light:iggy|out:iggy", "go": "three" }
+  ],
+  "nodes": {
+    "ready": {
+      "lines": [
+        { "who": "tally", "say": "You are the one who asked. When you are ready, Mr. Calloway.", "voice": "tally_016", "when": "asked_cost", "cam": "tally", "hands": "work" },
+        { "who": "tally", "say": "When you are ready, Mr. Calloway.", "voice": "tally_017", "when": "!asked_cost", "cam": "tally", "hands": "work" }
+      ],
+      "go": "hub"
+    },
+    "three": {
+      "lines": [
+        { "who": "tally", "say": "Three accounts. I do not ask who fired, Mr. Calloway.", "voice": "tally_018", "cam": "tally", "hands": "work" },
+        { "who": "tally", "say": "I ask which of these is not how it was. That one we put out.", "voice": "tally_019" }
+      ],
+      "go": "hub"
+    },
+    "hub": {
+      "lines": [],
+      "verbs": {
+        "press": { "go": "where" },
+        "show": {
+          "cards": {
+            "card": "card",
+            "slip": "slip"
+          },
+          "other": "nothing"
+        },
+        "joke": { "go": "joke", "effects": [ "add jokes" ] },
+        "letlie": { "go": "quiet" }
+      }
+    },
+    "where": {
+      "lines": [
+        { "who": "dez", "say": "Where were you at 11:47?", "voice": "dez_175", "cam": "dez" },
+        { "who": "tally", "say": "I was working, Mr. Calloway.", "voice": "tally_020", "cam": "tally" }
+      ],
+      "effects": [
+        "set asked_tally"
+      ],
+      "end": true
+    },
+    "card": {
+      "lines": [
+        { "who": "tally", "say": "That is one of ours. The printing is adequate.", "voice": "tally_021", "cam": "hands" }
+      ],
+      "end": true
+    },
+    "slip": {
+      "lines": [
+        { "who": "tally", "say": "Miss Szabo closes her sevens. It is a pleasure to read.", "voice": "tally_022", "cam": "hands" }
+      ],
+      "end": true
+    },
+    "nothing": {
+      "lines": [
+        { "who": "tally", "say": "You will find there is a place for that.", "voice": "tally_023", "cam": "tally" }
+      ],
+      "end": true
+    },
+    "joke": {
+      "lines": [
+        { "who": "dez", "say": "You missed a bit.", "voice": "dez_176", "cam": "dez" },
+        { "who": "tally", "say": "I did not.", "voice": "tally_024", "cam": "tally" }
+      ],
+      "end": true
+    },
+    "quiet": {
+      "lines": [
+        { "do": "You sit down on the bench. He moves the blotter so that you have room.", "wait": 2.2, "who": "tally", "cam": "two" },
+        { "who": "tally", "say": "Thank you. People do not, as a rule.", "voice": "tally_025", "cam": "tally" }
+      ],
+      "effects": [
+        "set sat_with_tally"
+      ],
+      "end": true
+    },
+    "after": {
+      "lines": [
+        { "who": "tally", "say": "It is entered, Mr. Calloway.", "voice": "tally_026", "cam": "tally", "hands": "work" }
+      ],
+      "end": true
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "_note": "Her list, in pencil, in the order it came in. She reads; she never adds up. Where am I going is the goal of the quest step.",
+  "radio": true,
+  "play": { "on": "asked: what have I got" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "dez", "say": "What have I got?", "voice": "dez_130" },
+        { "who": "nell", "say": "Three holes and a chipped tooth.", "voice": "nell_090", "when": "has:slip" },
+        { "who": "nell", "say": "A cream card. The account of J. Calloway. By hand, E. Halt.", "voice": "nell_091", "when": "has:card" },
+        { "who": "nell", "say": "One slip. My handwriting. I'm not proud of it.", "voice": "nell_092", "when": "has:slip" },
+        { "who": "nell", "say": "One flash bulb, used, wet.", "voice": "nell_093", "when": "has:bulb" },
+        { "do": "She turns a page.", "wait": 1.2 },
+        { "who": "nell", "say": "You. Running, laughing, not looking.", "voice": "nell_094", "when": "signed" },
+        { "who": "nell", "say": "Otis. On his step. A big man at the top of the alley, hat held out. Five legs.", "voice": "nell_095", "when": "met_otis" },
+        { "who": "nell", "say": "Iggy Marsh. On the ledge. A big man under the awning, hat over his watch.", "voice": "nell_096", "when": "iggy_told !iggy_moved" },
+        { "who": "nell", "say": "Iggy Marsh. Ledge, crossed out. Doorway. The rest's in ink, he says.", "voice": "nell_097", "when": "iggy_moved" }
+      ],
+      "go": "josie"
+    },
+    "josie": {
+      "when": "!said_josie has:card",
+      "else": "done",
+      "lines": [
+        { "who": "nell", "say": "Who's J.?", "voice": "nell_098" }
+      ],
+      "effects": [
+        "set said_josie"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "sister" },
+        "letlie": { "label": "Say nothing", "go": "done" }
+      }
+    },
+    "sister": {
+      "lines": [
+        { "who": "dez", "say": "Josie. She's my sister.", "voice": "dez_131" },
+        { "who": "nell", "say": "You've not said that name out loud in eleven years.", "voice": "nell_099" }
+      ],
+      "end": true
+    },
+    "done": {
+      "lines": [],
+      "end": true
+    }
+  }
+}

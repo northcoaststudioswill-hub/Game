@@ -1,0 +1,147 @@
+{
+  "signed": {
+    "note": "Signed the terms"
+  },
+  "asked_cost": {
+    "note": "Asked Mr. Tally what it costs before signing. He has not forgotten"
+  },
+  "asked_tally": {
+    "note": "Asked the clerk the question he asks everybody"
+  },
+  "sat_with_tally": {
+    "note": "Sat down on the bench and said nothing"
+  },
+  "met_otis": {
+    "note": "Has his first answer"
+  },
+  "otis_pressed": {
+    "note": "Asked who else went by"
+  },
+  "otis_joked": {
+    "note": "Asked for bread"
+  },
+  "otis_cheer": {
+    "note": "Told him he had been back to look"
+  },
+  "otis_again": {
+    "note": "Asked him the same question a second time"
+  },
+  "met_iggy": {
+    "note": "Has been told about his bad side"
+  },
+  "iggy_told": {
+    "note": "Has his first answer, one way or another"
+  },
+  "iggy_shut": {
+    "note": "Pressed, and had the door shut on him"
+  },
+  "iggy_short": {
+    "note": "Got it by pressing, and got no more than that until he came back"
+  },
+  "iggy_snow": {
+    "note": "Heard about rain and snow"
+  },
+  "iggy_joked": {
+    "note": "How did I look"
+  },
+  "iggy_gone": {
+    "note": "Gone for his tram, or gone in"
+  },
+  "iggy_bought": {
+    "note": "Nobody said stop. He agrees with everything now"
+  },
+  "teddy_asked": {
+    "note": "Went to the car and paid the fare"
+  },
+  "teddy_fare": {
+    "note": "Who the true thing was about: nell, otis or me. Falls due the next dusk",
+    "type": "text",
+    "default": ""
+  },
+  "jokes": {
+    "note": "Jokes made with the button tonight",
+    "type": "number",
+    "default": 0
+  },
+  "falls": {
+    "note": "Times knocked flat tonight. Counted before nell_up is played",
+    "type": "number",
+    "default": 0,
+    "by": "fight, player"
+  },
+  "said_josie": {
+    "note": "Was asked who J. is"
+  },
+  "asked_nell": {
+    "note": "Asked how her night was. The only time all week, unless somebody makes a habit of it"
+  },
+  "read_slip": {
+    "note": "Has looked at the slip, not just picked it up"
+  },
+  "has_envelope": {
+    "note": "Otis has handed it over"
+  },
+  "r_street": {
+    "note": "Has had this call from Nell"
+  },
+  "r_stood": {
+    "note": "Has had this call from Nell"
+  },
+  "r_coat": {
+    "note": "Has had this call from Nell"
+  },
+  "r_goat": {
+    "note": "Has had this call from Nell"
+  },
+  "r_wake": {
+    "note": "Has had this call from Nell"
+  },
+  "r_satchel": {
+    "note": "Has had this call from Nell"
+  },
+  "r_slip": {
+    "note": "Has had this call from Nell"
+  },
+  "r_soup": {
+    "note": "Has had this call from Nell"
+  },
+  "r_back": {
+    "note": "Has had this call from Nell"
+  },
+  "r_roof": {
+    "note": "Has had this call from Nell"
+  },
+  "r_shut": {
+    "note": "Has had this call from Nell"
+  },
+  "r_iggy": {
+    "note": "Has had this call from Nell"
+  },
+  "r_ham": {
+    "note": "Has had this call from Nell"
+  },
+  "r_night": {
+    "note": "Has had this call from Nell"
+  },
+  "r_ledge": {
+    "note": "Has had this call from Nell"
+  },
+  "r_car": {
+    "note": "Has had this call from Nell"
+  },
+  "r_two": {
+    "note": "Has had this call from Nell"
+  },
+  "r_moved": {
+    "note": "Has had this call from Nell"
+  },
+  "r_otis": {
+    "note": "Has had this call from Nell"
+  },
+  "r_three": {
+    "note": "Has had this call from Nell"
+  },
+  "r_entered": {
+    "note": "Has had this call from Nell"
+  }
+}

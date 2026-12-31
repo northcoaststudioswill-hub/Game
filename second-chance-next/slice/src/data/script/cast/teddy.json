@@ -1,0 +1,13 @@
+{
+  "_note": "His dead father's overcoat, two sizes too big, sleeves over the knuckles. Not elegant. Folds paper very small and does not know where to sit.",
+  "id": "teddy",
+  "name": "Teddy Ashgrove",
+  "spec": {
+    "height": 1.78,
+    "build": "slim",
+    "coat": "long",
+    "hat": "none",
+    "stance": "still",
+    "tone": 0.42
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "_note": "The one time RB does not answer her: it asks. In all the time he has known her he has never done it. If the thumb stays where it is, she lets him off.",
+  "radio": true,
+  "play": { "on": "walking, nothing said for a while, after the roof", "when": "r_iggy !iggy_bought !r_night" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "That's you, me, and a man asking if we do pianos.", "voice": "nell_117" }
+      ],
+      "effects": [
+        "set r_night"
+      ],
+      "verbs": {
+        "press": { "label": "Ask how her night is", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "How's your night, Nell?", "voice": "dez_148" },
+        { "who": "nell", "say": "Say again? You broke up.", "voice": "nell_118" },
+        { "who": "dez", "say": "I said how's your night.", "voice": "dez_149" },
+        { "do": "A chair. She has sat down to it.", "wait": 1.8 },
+        { "who": "nell", "say": "Long. My feet hurt. The heater only does the one leg.", "voice": "nell_119" },
+        { "who": "dez", "say": "Which leg?", "voice": "dez_150" },
+        { "who": "nell", "say": "...The left. Thank you.", "voice": "nell_120" }
+      ],
+      "effects": [
+        "set asked_nell"
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "We don't do pianos.", "voice": "nell_121" }
+      ],
+      "end": true
+    }
+  }
+}

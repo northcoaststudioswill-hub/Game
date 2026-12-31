@@ -1,0 +1,115 @@
+{
+  "_note": "A long car at the east end with the light on inside. There all night, whether you come or not. Two sandwiches on the seat in greaseproof. Only for somebody who has met Iggy and got nothing yet.",
+  "who": [
+    "dez",
+    "teddy"
+  ],
+  "start": "wet",
+  "enter": [
+    { "when": "teddy_asked iggy_told", "go": "after" },
+    { "when": "teddy_asked", "go": "gone" },
+    { "when": "!met_iggy|iggy_told", "go": "nobody" }
+  ],
+  "nodes": {
+    "wet": {
+      "lines": [
+        { "who": "teddy", "say": "Mr. Calloway. I brought two sandwiches. I wasn't sure whether you still.", "voice": "teddy_001", "cam": "teddy", "hands": "open" },
+        { "who": "dez", "say": "I've had soup.", "voice": "dez_101", "cam": "dez" },
+        { "who": "teddy", "say": "Did somebody send for you, or does one simply arrive?", "voice": "teddy_002", "cam": "teddy" },
+        { "who": "dez", "say": "You stand on the step.", "voice": "dez_102" },
+        { "who": "teddy", "say": "And then?", "voice": "teddy_003" },
+        { "who": "dez", "say": "And he gives you soup.", "voice": "dez_103", "cam": "two" },
+        { "who": "teddy", "say": "Is that a thing one can do?", "voice": "teddy_004", "cam": "teddy" }
+      ],
+      "go": "fare"
+    },
+    "fare": {
+      "lines": [
+        { "do": "He moves the sandwiches off the seat so that you can sit. Then he has nowhere to put them.", "wait": 1.6, "who": "teddy", "hands": "open", "cam": "hands" },
+        { "who": "dez", "say": "There's a kid on the roof with a camera. He won't tell me what he saw.", "voice": "dez_104", "cam": "dez" },
+        { "who": "teddy", "say": "Marsh. I believe I've something of his.", "voice": "teddy_005", "cam": "teddy", "hands": "pockets" },
+        { "who": "teddy", "say": "Tell me one true thing about somebody. It needn't be large.", "voice": "teddy_006" }
+      ],
+      "verbs": {
+        "press": { "label": "About Nell", "go": "nell" },
+        "joke": { "label": "About Otis", "go": "otis" },
+        "letlie": { "label": "About me", "go": "me" }
+      }
+    },
+    "nell": {
+      "lines": [
+        { "who": "dez", "say": "Nell's not had a night off in nine years.", "voice": "dez_105", "cam": "dez" },
+        { "who": "teddy", "say": "Hasn't she.", "voice": "teddy_007", "cam": "teddy" },
+        { "do": "He is so pleased.", "wait": 1.2, "who": "teddy" }
+      ],
+      "effects": [
+        "set teddy_fare nell"
+      ],
+      "go": "come"
+    },
+    "otis": {
+      "lines": [
+        { "who": "dez", "say": "There's a stool in there with a split seat. Otis won't have it touched.", "voice": "dez_106", "cam": "dez" },
+        { "who": "teddy", "say": "How uncomfortable for him.", "voice": "teddy_008", "cam": "teddy" }
+      ],
+      "effects": [
+        "set teddy_fare otis"
+      ],
+      "go": "come"
+    },
+    "me": {
+      "lines": [
+        { "who": "dez", "say": "I look at the clock at ten every morning.", "voice": "dez_107", "cam": "dez" },
+        { "who": "teddy", "say": "What happens at ten?", "voice": "teddy_009", "cam": "teddy" },
+        { "who": "dez", "say": "Nothing. Not any more.", "voice": "dez_108" },
+        { "do": "He does not know where to look. He offers you a sandwich.", "wait": 1.8, "who": "teddy", "hands": "open", "cam": "hands" }
+      ],
+      "effects": [
+        "set teddy_fare me"
+      ],
+      "go": "come"
+    },
+    "come": {
+      "lines": [
+        { "who": "teddy", "say": "Shall we go up? Do have an umbrella. I had forty made.", "voice": "teddy_010", "cam": "two", "hands": "umbrella" }
+      ],
+      "effects": [
+        "set teddy_asked"
+      ],
+      "end": true
+    },
+    "nobody": {
+      "lines": [
+        { "do": "He sees you, and lifts a sandwich, to show you there are two.", "wait": 1.8, "who": "teddy", "hands": "open", "cam": "teddy" }
+      ],
+      "end": true
+    },
+    "after": {
+      "when": "iggy_bought",
+      "else": "stopped",
+      "lines": [
+        { "who": "teddy", "say": "He's going to be so much happier.", "voice": "teddy_011", "cam": "teddy", "hands": "work" },
+        { "who": "dez", "say": "Give me the paper, Teddy.", "voice": "dez_109", "cam": "dez" },
+        { "who": "teddy", "say": "But then he'd only owe somebody else.", "voice": "teddy_012", "cam": "teddy" }
+      ],
+      "end": true
+    },
+    "stopped": {
+      "lines": [
+        { "who": "teddy", "say": "You did say stop. I'd only just got comfortable.", "voice": "teddy_013", "cam": "teddy", "hands": "work" },
+        { "who": "dez", "say": "He was frightened of you.", "voice": "dez_110", "cam": "dez" },
+        { "who": "teddy", "say": "Was he? He thanked me.", "voice": "teddy_014", "cam": "teddy" },
+        { "who": "dez", "say": "That was the frightened part.", "voice": "dez_111", "cam": "two" },
+        { "do": "He folds a sandwich paper in half, and in half, and in half.", "wait": 2, "who": "teddy", "hands": "work", "cam": "hands" },
+        { "who": "teddy", "say": "What does one say instead?", "voice": "teddy_015", "cam": "teddy" }
+      ],
+      "end": true
+    },
+    "gone": {
+      "lines": [
+        { "do": "The light is on. The seat is empty. One sandwich.", "wait": 1.6, "who": "dez", "cam": "two" }
+      ],
+      "end": true
+    }
+  }
+}

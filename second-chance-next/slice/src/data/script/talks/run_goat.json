@@ -1,0 +1,37 @@
+{
+  "_note": "The step and the scrape come under her second line. The flash cuts her off after \"says\". He is laughing: that is the picture we keep.",
+  "radio": true,
+  "play": { "on": "turning into the alley", "at": "mouth", "when": "!r_goat" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "So the goat's eaten the evidence.", "voice": "nell_011" }
+      ],
+      "effects": [
+        "set r_goat"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "c" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "Some of the evidence.", "voice": "dez_009" },
+        { "who": "nell", "say": "And the judge looks up. And the goat says", "voice": "nell_012" }
+      ],
+      "end": true
+    },
+    "c": {
+      "lines": [
+        { "who": "nell", "say": "And the judge looks up. And the goat says", "voice": "nell_013" }
+      ],
+      "end": true
+    }
+  }
+}

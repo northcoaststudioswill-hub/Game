@@ -1,0 +1,37 @@
+{
+  "_note": "For somebody who is looking at the rain. It is a good thing to be doing.",
+  "radio": true,
+  "play": { "on": "the stick has not moved for eight seconds", "when": "r_street !r_coat !r_stood" },
+  "who": [
+    "dez",
+    "nell"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        { "who": "nell", "say": "You've stopped. I can hear your change not jingling.", "voice": "nell_005" }
+      ],
+      "effects": [
+        "set r_stood"
+      ],
+      "verbs": {
+        "press": { "label": "Answer her", "go": "b" },
+        "letlie": { "label": "Say nothing", "go": "q" }
+      }
+    },
+    "b": {
+      "lines": [
+        { "who": "dez", "say": "I'm looking at a truck.", "voice": "dez_007" },
+        { "who": "nell", "say": "Is it a good truck?", "voice": "nell_006" }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        { "who": "nell", "say": "Halloran Alley, Dez. The far end. It wants a signature.", "voice": "nell_007" }
+      ],
+      "end": true
+    }
+  }
+}

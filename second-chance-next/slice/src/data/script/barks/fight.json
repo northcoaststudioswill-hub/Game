@@ -1,0 +1,19 @@
+{
+  "_note": "Five words at most. Each is said once in a night; when they are gone he fights in silence. No line after the last man is down. A man says what he can and cannot see, so the dark can be heard working.",
+  "once": true,
+  "lines": [
+    { "on": "dez lands a blow", "who": "dez", "say": "Evening.", "voice": "dez_030" },
+    { "on": "dez lands a blow", "who": "dez", "say": "Mind the teeth.", "voice": "dez_031" },
+    { "on": "dez lands a blow", "who": "dez", "say": "I'd like that hat back.", "voice": "dez_032" },
+    { "on": "dez lands a blow", "who": "dez", "say": "Sorry. No, I am.", "voice": "dez_033" },
+    { "on": "dez lands a blow", "who": "dez", "say": "Your turn, isn't it?", "voice": "dez_034" },
+    { "on": "dez is hit", "who": "dez", "say": "Missed the button.", "voice": "dez_035" },
+    { "on": "dez is hit", "who": "dez", "say": "That one's new.", "voice": "dez_036" },
+    { "on": "the lamp goes out", "who": "heavy", "say": "Who's got the light?", "voice": "heavy_004" },
+    { "on": "loses sight of him", "who": "heavy", "say": "Where is he?", "voice": "heavy_005" },
+    { "on": "loses sight of him", "who": "heavy_b", "say": "That's my arm.", "voice": "heavy_b_005" },
+    { "on": "sees him", "who": "heavy", "say": "There. By the wall.", "voice": "heavy_006" },
+    { "on": "sees him", "who": "heavy_b", "say": "Get round him.", "voice": "heavy_b_006" },
+    { "on": "the first man is down", "who": "heavy_b", "say": "He was dead. I looked.", "voice": "heavy_b_007" }
+  ]
+}
