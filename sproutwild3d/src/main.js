@@ -17,13 +17,14 @@ for(const[k,f]of make)G[k]=f(G);
 /* update order */
 const order=['input','story','player','sprouts','wild','battle','party','home','town','interact','world','flora','fx','sky','audio','ui'];
 G.step=dt=>{G.dt=dt;G.time+=dt;for(const k of order){const s=G[k];if(s&&s.update)try{s.update(dt)}catch(e){if(!G['_err'+k]){G['_err'+k]=1;console.error('update '+k,e)}}}G.input.endFrame&&G.input.endFrame()};
-let fr=0;G.draw=()=>{if(phone){renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(fr++&1)} /* on a phone the shadows redraw every other frame */
- if(G.sky.render)G.sky.render();else renderer.render(G.scene,G.camera)};
-function size(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(dev?1:Math.min(devicePixelRatio,G.q.pixel));renderer.setSize(w,h,false);G.camera.aspect=w/h;G.camera.fov=w<h?68:56;G.camera.updateProjectionMatrix();G.emit('resize',{w,h})}
+/* sky.js decides how often the shadows redraw */
+G.draw=()=>{ if(G.sky.render)G.sky.render();else renderer.render(G.scene,G.camera)};
+function size(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(dev?1:Math.min(devicePixelRatio,G.q.pixel*(G.q.auto||1)));renderer.setSize(w,h,false);G.camera.aspect=w/h;G.camera.fov=w<h?68:56;G.camera.updateProjectionMatrix();G.emit('resize',{w,h})}
 addEventListener('resize',size);size();
 G.startNew=(o={})=>{G.save.reset();G.emit('newgame',o);G.setMode('play')};
 G.continueGame=()=>{G.save.load();G.emit('loaded');G.setMode('play')};
 /* sculpt buddies ahead of time, one at a time, while you are reading or on the title, so the first meeting never stutters */
 let warmT=2;const toWarm=DATA.SPECIES.map(s=>s.id);G.warm=dt=>{if(!toWarm.length||(warmT-=dt)>0||G.mode==='play'||G.mode==='build')return;warmT=.5;const p=G.player.pos,W=DATA.WILDS[HEIGHT.regionAt(p.x,p.z).id]||DATA.WILDS.MEADOW;let i=toWarm.findIndex(id=>W.t.some(q=>q[0]===id));G.creatures.warm([toWarm.splice(Math.max(0,i),1)[0]])};
-let last=0;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;G.step(dt);G.warm(dt);G.draw();requestAnimationFrame(frame)}
+let last=0;function frame(t){if(G.q.fps===30&&t-last<28){requestAnimationFrame(frame);return} /* the cool, battery-friendly picture */
+ const dt=Math.min(.05,(t-last)/1000||0);last=t;G.step(dt);G.warm(dt);G.draw();requestAnimationFrame(frame)}
 G.ready=true;G.emit('ready');if(!dev||/[?&]run\b/.test(location.search))requestAnimationFrame(frame);

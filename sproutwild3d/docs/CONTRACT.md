@@ -56,3 +56,11 @@ Player: walk 3.4, run 6.6, sneak 1.8 m/s; 100 hp. A wild has `light` and `hp`. L
 Drop hp to 0 and the wild buddy is lost for good (emit lostBuddy; `save.d.lost++`), so soften, do not finish. Calmed: `save.d.shown++`, joins the party or box.
 Damage: `((2*lv/5+2)*power*atk/def)/22+2`, times type effect, times .92..1.08; STRONG ×1.45 power and ×2 wind-up and cooldown. QUICK ×.8.
 Guardian: shield 100 (only light breaks it), then hp to a third, then it kneels and light fills it. Losing puts you back at the last Lantern post with everything you had.
+
+## Round two (see NEXT.md for the ten jobs and every shared name)
+
+Done by the coordinator already: `G.party.known(b)`, `G.party.setMoves(b,ids)`, `moves(b)` honours `b.mv`; `G.party.xp(b,n,{quiet})`; events `levelup{buddy,lv,from,quiet}`
+and `learned{buddy,move,out,quiet}`; `region{id,first}` really fires; the story's 'first' step follows `G.wild.first`, its 'bond' step follows `G.finds.firstTrail()` and ends on
+`flags.trail`; `G.q.auto` and `G.q.fps` are read in main.js; shadows on phones belong to sky.js. Also new since round one: `G.interact.add({pri})`, `G.sprouts.bush`,
+`G.sprouts.gateNear/hitGate`, `G.home.spotFor(k)`, `G.battle.shielded(w)`, `G.warm`. Waiting for Will, so do not touch: his opening lines, the starters that were not picked,
+BLOOMBOAR and AURICORN in the wild lists.
