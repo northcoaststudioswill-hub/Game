@@ -16,8 +16,8 @@
     "Noor",
     "and for the moves Dov, Esme, Juno, Tess, Ada"
    ],
-   "state": "Three moves are being tested for the client's thumb. Beside it the first town is being built, and beautifully.",
-   "wish": "A move that makes one want to throw and ring even more."
+   "state": "The first town can be walked in, with the client since 04:50, 31 December. HOOK and BELL OFF are in it; PULL waits for his word on its new button. Nobody builds until he has walked.",
+   "wish": "Which door does he want to go through first? That level comes next."
   },
   {
    "name": "Longlegs",
@@ -969,6 +969,21 @@
    "t": "31 Dec 04:09",
    "k": "shipped",
    "x": "PULL has a button of its own, Y or LB; the other two moves untouched. 120 of 120 hand checks by Ada."
+  },
+  {
+   "t": "31 Dec 04:23",
+   "k": "audit",
+   "x": "The den behind the small hole was a trap: called from inside, the bell came through the wall, and one was too big to get out. A word on the screen was not enough for me; now the bell waits outside, and nobody can lock himself in. 24 of 24 random hands come out."
+  },
+  {
+   "t": "31 Dec 04:39",
+   "k": "note",
+   "x": "Tess takes back her own point: her hand had run to where Pim had been and not to where he was. Pim works, eleven of twelve follow him to the hole."
+  },
+  {
+   "t": "31 Dec 04:50",
+   "k": "shipped",
+   "x": "THE FIRST TOWN, seventy-nine minutes after the client's word. Thirty houses, each somebody's, seven people, ten letters, five doors, a tower that wears a bell far too big for it. 128 of 128 hand checks. Nobody has walked in it yet, and nobody has heard it."
   }
  ],
  "vote": {
