@@ -5,7 +5,7 @@
 import * as THREE from 'three'; import { Mover, turnTo } from '../../core/game.js';
 import { J, NJ, PARENT, Joints, makeRest } from './skeleton.js'; import { POSES, HANDS, NP, Y, GL, GR, finish } from './poses.js'; import { Feet, Hands, cadence } from './feet.js'; import { Fingers } from './hands.js'; import { Face } from './face.js'; import { Cloth } from './cloth.js'; import { Body } from './body.js'; import { kitBody } from './kit.js';
 const { sin, cos, max, min, abs, PI, sqrt, exp } = Math, cl = (x, a, b) => x < a ? a : x > b ? b : x, ID = new THREE.Matrix4(), TAU = PI * 2;
-const JOINTS = { hips: J.hips, chest: J.chest, head: J.head, handL: J.haL, handR: J.haR, footL: J.ftL, footR: J.ftR }, SIDE = { L: 0, R: 1, handL: 0, handR: 1 }, EASY = { idle: 1, still: 1, sit: 1, lean: 1, talk: 1, look_down: 1, look_up: 1, crouch: 1, down_sit: 1 };
+const JOINTS = { hips: J.hips, chest: J.chest, head: J.head, handL: J.haL, handR: J.haR, footL: J.ftL, footR: J.ftR }, SIDE = { L: 0, R: 1, handL: 0, handR: 1 }, EASY = { edge: 1, idle: 1, still: 1, sit: 1, lean: 1, talk: 1, look_down: 1, look_up: 1, crouch: 1, down_sit: 1 };
 /* the fifty-odd joints of a skinned mesh without fifty-odd objects in the scene: the matrices are ours */
 class Bones extends THREE.Skeleton { constructor(S) { const b = new THREE.Bone(); super(Array.from({ length: NJ }, () => b), Array.from({ length: NJ }, () => ID)); this.from = S; } update() { this.boneMatrices.set(this.from.m); if (this.boneTexture) this.boneTexture.needsUpdate = true; } }
 class Skin extends THREE.SkinnedMesh {
@@ -43,8 +43,10 @@ export function makeFigure(game, bodies, spec, id = 'someone', castId = id) {
     /* a hand on something in the world. at: { x, y, z } (read every step, so it may move), or null. o: { over: seconds, weight, palm: { x, z } which way the palm looks, shape: fingers } */
     touch(side, at, o) { const i = SIDE[side]; hold.touch(i, at, o); fingers.set(i, at && o && o.shape ? o.shape : at ? 'flat' : ''); return F; },
     ladder(o) { c.gap = o.gap || 0.3; c.reach = o.reach || 0.32; c.base = o.base || 0; return F; },
+    /* what somebody has about him, for the departments that would otherwise hang one on him. Dez has nothing of his own but the coat */
+    holds: [], carries: () => false, prop: () => false, thing: () => null,
     dip(v) { dipV += v; }, shove(x, z) { sx += x; sz += z; },
-    freeze(on) { if (on === F.frozen) return F; F.frozen = on; if (on) { if (still < 3) F.settle(); solid = stone(); root.add(solid); show(false); } else { if (solid) { for (const o of solid.children) o.geometry.dispose(); solid.removeFromParent(); solid = null; } show(true); } dress(); return F; },
+    freeze(on) { on = !!on; if (on === !!solid) { F.frozen = on; return F; } F.frozen = false; if (on) { if (still < 3) F.settle(); solid = stone(); root.add(solid); F.frozen = true; show(false); } else { if (solid) { for (const o of solid.children) o.geometry.dispose(); solid.removeFromParent(); solid = null; } show(true); } dress(); return F; },
     /* get there now: no blend, feet under him, coat hanging as it would */
     settle() { F.live(1); for (let i = 0; i < 30; i++) F.live(1 / 60); return F; },
     silhouette(on) { dark = on; dress(); return F; },
