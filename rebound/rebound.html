@@ -11045,15 +11045,33 @@ class Player {
   }
 
   // ---------------------------------------------------------------- board
-  // RIDING A PIPE. Going up a wall and coming back turns him round, but a thumb held on the stick hasn't moved: it would now
-  // point at the wall he's just left. So if the stick was sending him up the wall and it's simply still held, it keeps
-  // meaning "keep going", and leaning it either way carves. Let go, or aim it somewhere new (over 50 degrees), and it means
-  // what it looks like on screen again. With the camera side-on, up and down are go and brake. (js/camera.js watches side-on.)
+  // RIDING A PIPE. The wall turns him round and the camera whips after him (js/camera.js). While it's still swinging, up means
+  // go and so does pushing the way he's already heading on screen: both hold his line dead straight. (Handing back even 20
+  // degrees early bent him off line every time across, until he missed the wall.) Once the camera has settled behind him it's
+  // ordinary steering again. Off a lone ramp in the street he only holds it if the stick was simply never let go.
   pipeWish(w) {
-    const p = this.pipe; if (!p || p.n === 0 && !p.lat) return w; const m = this.input.move, l = Math.hypot(m.x, m.y), hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), f = this.g.camRig.yaw;
-    if (p.lat && (l < 0.25 || (m.x * p.lat[0] + m.y * p.lat[1]) / l < 0.64)) p.lat = null; if (l < 0.25) return w;
-    const k = Math.sin(f) * hx + Math.cos(f) * hz, tall = Math.abs(m.y) > Math.abs(m.x) && !p.off, a = p.lat || (tall && (Math.abs(k) < 0.45 || (m.y < 0 && p.ahead)) ? [0, -1] : null); if (!a) return w; if (!p.lat && m.y < 0) p.lat = [m.x / l, m.y / l]; /* and it goes on meaning that until he lets go */
-    const go = m.x * a[0] + m.y * a[1], turn = a[0] * m.y - a[1] * m.x; return w.set(hx * go - hz * turn, 0, hz * go + hx * turn);
+    const p = this.pipe; if (!p || p.back) return w; const m = this.input.move, l = Math.min(1, Math.hypot(m.x, m.y)), hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), f = this.g.camRig.yaw;
+    const k = Math.sin(f) * hx + Math.cos(f) * hz; if (this.vertAir || (k < 0 && this.vel.y > 0.5 && this.normal.y < 0.93)) return w; if (k > 0.9995) { p.back = true; return w; }
+    if (p.lat && (l < 0.25 || (m.x * p.lat[0] + m.y * p.lat[1]) / l < 0.64)) p.lat = null;
+    if (l < 0.25 || !(p.ahead || p.lat)) return w;
+    if (k > 0 && -m.y / l < 0.85 && (w.x * hx + w.z * hz) / l < 0.85) return w; // (behind him by now, and he's leaning or braking: let him)
+    if (p.ahead && -(hx * p.up.x + hz * p.up.z) > 0.95) return w.set(-p.up.x * l, 0, -p.up.z * l); // (as good as straight across: make it straight, or a narrow pipe slides out from under him)
+    return w.set(hx * l, 0, hz * l);
+  }
+  // the wall has just turned him round (hx, hz: the way he was heading): was the stick with him?
+  pipeTurn(hx, hz) { const p = this.pipe, m = this.input.move, l = Math.hypot(m.x, m.y); if (!p) return; p.back = false; p.lat = null; if (l < 0.25) return; const w = this.wish(); if ((w.x * hx + w.z * hz) / l > 0.2) p.lat = [m.x / l, m.y / l]; }
+  pipeTick(dt) {
+    const c = this.groundCol, q = this.state === 'ground' && c?.type === 'ramp' && c.profile === 'quarter' && !c.tags.openBack, p = this.pipe;
+    if (!p) { if (q && this.vel.y > 1.2 && this.normal.y < 0.93) this.pipe = { t: 0, d: 0, n: 0, back: true, up: c.upDir(new THREE.Vector3()) }; return; }
+    if (this.mode !== 'board' || this.state === 'grind' || this.state === 'bail' || this.state === 'lip') { this.pipe = null; return; }
+    if (q || this.vertAir) { p.t = p.d = 0; if (q) c.upDir(p.up);
+      // rolled up, ran out, rolling back: he's riding switch now, whatever the stick says
+      if (q && this.vel.y < -0.4) { const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw); if (this.vel.x * hx + this.vel.z * hz < -0.3) { this.pipeTurn(hx, hz); p.ahead ??= this.wallAhead(p.up); p.whip = true; this.yaw = wrapAngle(this.yaw + Math.PI); } } return; }
+    p.t += dt; p.d += this.speedH * dt; if (p.t > (p.ahead ? 3.4 : 1.8) || p.d > (p.ahead ? 34 : 14) || this.speedH < 1) this.pipe = null;
+  }
+  // is there another wall across from this one? (then it's a pipe or a bowl, not a lone ramp in the street)
+  wallAhead(up) {
+    const P = this.pos, o = new THREE.Vector3(); for (const c of this.g.world.colliders) { if (c.type !== 'ramp' || c.profile !== 'quarter' || Math.abs(c.x - P.x) > 34 || Math.abs(c.z - P.z) > 34 || Math.abs(c.y1 - P.y) > 6) continue; const dx = c.x - P.x, dz = c.z - P.z, a = -(dx * up.x + dz * up.z); if (a < 3 || a > 32 || Math.abs(dx * -up.z + dz * up.x) > Math.max(c.hx, c.hz) + 1) continue; c.upDir(o); if (o.x * up.x + o.z * up.z < -0.7) return true; } return false;
   }
   // A VERT AIR. He never stands up in it: he stays square to the wall, body out over the pipe, wheels toward the ramp. The nose
   // points up as he leaves, he kick-turns over the top, and he comes in nose first just under the coping. All of it is one
@@ -11078,22 +11096,6 @@ class Player {
     const v = this.vert, u = this.vertUp, th = lerp(Math.asin(v.ny), 0.1, smooth(clamp(v.u * 1.6, 0, 1))) + 0.78 * Math.sin(Math.PI * v.u) * (1 - 0.25 * v.u), c = Math.cos(th), q = Math.sin(th);
     const U = (this._vU ||= new THREE.Vector3()).set(-u.x * c, q, -u.z * c), N = (this._vN ||= new THREE.Vector3()).set(u.x * q, c, u.z * q), F = (this._vF ||= new THREE.Vector3()).copy(N).multiplyScalar(Math.cos(v.A)).addScaledVector(v.s, Math.sin(v.A)), X = (this._vX ||= new THREE.Vector3()).crossVectors(U, F);
     return (this._vQ ||= new THREE.Quaternion()).setFromRotationMatrix(_vm.makeBasis(X, U, F));
-  }
-  // is there another wall across from this one? (then it's a pipe or a bowl, not a lone ramp in the street)
-  wallAhead(up) {
-    const P = this.pos, o = new THREE.Vector3(); for (const c of this.g.world.colliders) { if (c.type !== 'ramp' || c.profile !== 'quarter' || Math.abs(c.x - P.x) > 34 || Math.abs(c.z - P.z) > 34 || Math.abs(c.y1 - P.y) > 6) continue; const dx = c.x - P.x, dz = c.z - P.z, a = -(dx * up.x + dz * up.z); if (a < 3 || a > 32 || Math.abs(dx * -up.z + dz * up.x) > Math.max(c.hx, c.hz) + 1) continue; c.upDir(o); if (o.x * up.x + o.z * up.z < -0.7) return true; } return false;
-  }
-  // the wall has just turned him round (hx, hz: the way he was heading): was the stick with him?
-  pipeTurn(hx, hz) { const p = this.pipe, m = this.input.move, l = Math.hypot(m.x, m.y); if (!p || p.lat || l < 0.25) return; const w = this.wish(), side = p.n > 0 && Math.abs(m.y) > Math.abs(m.x) && m.y < 0; if ((w.x * hx + w.z * hz) / l > 0.2 || side) p.lat = [m.x / l, m.y / l]; }
-  pipeTick(dt) {
-    const c = this.groundCol, q = this.state === 'ground' && c?.type === 'ramp' && c.profile === 'quarter' && !c.tags.openBack, p = this.pipe;
-    if (!p) { if (q && this.vel.y > 1.2 && this.normal.y < 0.93) this.pipe = { t: 0, d: 0, n: 0, up: c.upDir(new THREE.Vector3()) }; return; }
-    if (this.mode !== 'board' || this.state === 'grind' || this.state === 'bail' || this.state === 'lip') { this.pipe = null; return; }
-    if (q || this.vertAir) { p.t = p.d = 0; p.off = false; if (q) c.upDir(p.up);
-      // rolled up, ran out, rolling back: he's riding switch now, whatever the stick says
-      if (q && this.vel.y < -0.4) { const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw); if (this.vel.x * hx + this.vel.z * hz < -0.3) { this.pipeTurn(hx, hz); this.yaw = wrapAngle(this.yaw + Math.PI); } } return; }
-    p.t += dt; p.d += this.speedH * dt; p.off = p.t > (p.ahead ? 3.4 : 1.8) || p.d > (p.ahead ? 34 : 14) || this.speedH < 1; const cy = this.g.camRig.yaw;
-    if (p.off && (!p.lat || Math.sin(cy) * Math.sin(this.yaw) + Math.cos(cy) * Math.cos(this.yaw) > 0.97)) this.pipe = null;
   }
   updateBoard(dt) {
     this.pipeTick(dt); const inp = this.input, w = this.pipeWish(this.wish()), wl = Math.min(1, w.length());
@@ -11153,7 +11155,8 @@ class Player {
         if (this.pushing > 0) this.pushU = Math.min(0.999, this.pushU + dt / 0.8); // the foot finishes its swing home
       }
       // rolling resistance + slopes
-      const fr = Math.exp(-0.06 * dt); this.vel.x *= fr; this.vel.z *= fr;
+      const fr = Math.exp(-(this.pipe && !pushing ? 0.2 : 0.06) * dt); // (hands off in a pipe, it dies away)
+      this.vel.x *= fr; this.vel.z *= fr;
       // pump: a clean vert landing drives speed through the transition, so a vert line can build height
       // (it's the rider's work: push or hold sprint through the transition. With no input a vert line now
       // dies away slowly, since landings keep their speed.)
@@ -12836,12 +12839,15 @@ class CamRig {
     this.yaw -= look.x * this.sens;
     this.pitch = clamp(this.pitch + look.y * this.sens * (this.invertY ? -1 : 1), -0.35, 1.2);
     const v = player.vel, hs = Math.hypot(v.x, v.z);
-    // in a pipe: side-on, looking along it, with both walls in the picture (whichever way along has the room). The right
-    // stick still wins
-    const pipe = player.mode === 'board' && player.pipe && !player.pipe.off && player.pipe.n > 0 ? player.pipe : null; this.pipeK = damp(this.pipeK || 0, pipe ? 1 : 0, 2.5, dt);
-    if (pipe && this.idle > 0.7) {
-      if (pipe.view === undefined) { const a = Math.atan2(pipe.up.z, -pipe.up.x), T = this.target, room = (y) => this.world.raycast(T, this._d.set(-Math.sin(y), 0.3, -Math.cos(y)).normalize(), 9), near = Math.abs(wrapAngle(a - this.yaw)) < Math.PI / 2 ? a : a + Math.PI, far = near + Math.PI; pipe.view = room(near) > 6.5 || room(near) >= room(far) ? near : far; }
-      this.yaw = dampAngle(this.yaw, pipe.view, 2.2, dt); this.pitch = damp(this.pitch, 0.24, 1.5, dt);
+    // in a pipe the camera is always behind him, the way skate games have always shot it: chasing him at the next wall with
+    // the wall filling the frame, then up over his shoulder while he's in the air, looking down past him at the lip he's
+    // coming back to. It holds on that wall until he's well down it, then whips round behind. The right stick still wins
+    const pipe = player.mode === 'board' && player.pipe ? player.pipe : null, fly = pipe && player.vertAir; this.pipeK = damp(this.pipeK || 0, pipe && pipe.n > 0 ? 1 : 0, 3, dt); this.flyK = damp(this.flyK || 0, fly ? 1 : 0, fly ? 3.2 : 4.5, dt);
+    if (pipe && this.idle > 0.4 && (pipe.n > 0 || fly || pipe.whip)) {
+      const c = player.groundCol, wall = !fly && player.state === 'ground' && c?.type === 'ramp', down = wall && v.y < 0, facing = Math.atan2(pipe.up.x, pipe.up.z);
+      if (fly || (down && player.normal.y < 0.72)) { this.yaw = dampAngle(this.yaw, facing, 5, dt); this._whip = player.vert?.dir || 1; }
+      else if (hs > 1.5) { const h = Math.atan2(v.x, v.z), d = wrapAngle(h - this.yaw); if (Math.abs(d) > 2.6 && this._whip) this.yaw += this._whip * 2.2 * dt; /* pick a side and go */ this.yaw = dampAngle(this.yaw, h, 5.2, dt); if (Math.abs(d) < 1.5) this._whip = 0; }
+      const back = Math.abs(wrapAngle(Math.atan2(v.x, v.z) - this.yaw)); this.pitch = damp(this.pitch, fly ? 0.34 + 0.5 * clamp((player.vert?.u ?? 0) * 2, 0, 1) : back > 1 && !wall ? 0.5 : 0.27, fly ? 3 : 4, dt);
     } else if (this.idle > 0.7 && hs > 2.5 && player.state !== 'hang') {
       const heading = Math.atan2(v.x, v.z);
       const back = Math.abs(wrapAngle(heading - this.yaw));
@@ -12856,18 +12862,18 @@ class CamRig {
     const tx = player.pos.x, tz = player.pos.z, ty = player.pos.y + (player.mode === 'board' && player.state !== 'grind' ? 1.2 : 1.35) + ride * 0.7;
     this.target.x = damp(this.target.x, tx, 22, dt);
     this.target.z = damp(this.target.z, tz, 22, dt);
-    this.target.y = damp(this.target.y, ty, player.state === 'air' || player.mode === 'rubber' ? 5 : 14, dt);
+    this.target.y = damp(this.target.y, ty, player.vertAir ? (v.y < 0 ? 22 : 13) : player.state === 'air' || player.mode === 'rubber' ? 5 : 14, dt);
     // keep target from lagging too far
     if (Math.abs(this.target.y - ty) > 4) this.target.y = ty - Math.sign(ty - this.target.y) * 4;
     // on the board the camera sits closer and lower so the rider and the deck read; speed is sold by the FOV kick
     const board = player.mode === 'board';
     let want = board ? this.dist - 1.7 + Math.min(1.2, hs * 0.05) : this.dist + Math.min(2.5, hs * 0.08) + (player.mode === 'rubber' || player.mode === 'heavy' ? 1.2 : 0);
-    want += this.boss * 3.5 + (this.pipeK || 0) * 2.6;
+    want += this.boss * 3.5 - (this.pipeK || 0) * 0.5 + (this.flyK || 0) * 0.3;
     if (player.indoor) want = Math.min(want, 5);
     const cp = Math.cos(this.pitch);
     this._d.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
     // (in a pipe the camera hangs back over the middle, clear of the wall he's on, and still looks at him)
-    const po = this.pipeOff ||= new THREE.Vector3(), onWall = pipe && player.pipe.t === 0 ? 2.1 : 0; po.x = damp(po.x, onWall ? -pipe.up.x * onWall : 0, 6, dt); po.z = damp(po.z, onWall ? -pipe.up.z * onWall : 0, 6, dt);
+    const po = this.pipeOff ||= new THREE.Vector3(), onWall = pipe && player.pipe.t === 0 ? 0.8 : 0; po.x = damp(po.x, onWall ? -pipe.up.x * onWall : 0, 6, dt); po.z = damp(po.z, onWall ? -pipe.up.z * onWall : 0, 6, dt);
     const org = (this._org ||= new THREE.Vector3()).copy(this.target).add(po), hit = this.world.raycast(org, this._d, want + 0.4);
     // never closer than the wall allows; when cramped, rise over Kip's shoulder instead of entering the wall
     const allowed = Math.max(0.55, hit - 0.35);

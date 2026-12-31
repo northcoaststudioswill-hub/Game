@@ -62,12 +62,15 @@ export class CamRig {
     this.yaw -= look.x * this.sens;
     this.pitch = clamp(this.pitch + look.y * this.sens * (this.invertY ? -1 : 1), -0.35, 1.2);
     const v = player.vel, hs = Math.hypot(v.x, v.z);
-    // in a pipe: side-on, looking along it, with both walls in the picture (whichever way along has the room). The right
-    // stick still wins
-    const pipe = player.mode === 'board' && player.pipe && !player.pipe.off && player.pipe.n > 0 ? player.pipe : null; this.pipeK = damp(this.pipeK || 0, pipe ? 1 : 0, 2.5, dt);
-    if (pipe && this.idle > 0.7) {
-      if (pipe.view === undefined) { const a = Math.atan2(pipe.up.z, -pipe.up.x), T = this.target, room = (y) => this.world.raycast(T, this._d.set(-Math.sin(y), 0.3, -Math.cos(y)).normalize(), 9), near = Math.abs(wrapAngle(a - this.yaw)) < Math.PI / 2 ? a : a + Math.PI, far = near + Math.PI; pipe.view = room(near) > 6.5 || room(near) >= room(far) ? near : far; }
-      this.yaw = dampAngle(this.yaw, pipe.view, 2.2, dt); this.pitch = damp(this.pitch, 0.24, 1.5, dt);
+    // in a pipe the camera is always behind him, the way skate games have always shot it: chasing him at the next wall with
+    // the wall filling the frame, then up over his shoulder while he's in the air, looking down past him at the lip he's
+    // coming back to. It holds on that wall until he's well down it, then whips round behind. The right stick still wins
+    const pipe = player.mode === 'board' && player.pipe ? player.pipe : null, fly = pipe && player.vertAir; this.pipeK = damp(this.pipeK || 0, pipe && pipe.n > 0 ? 1 : 0, 3, dt); this.flyK = damp(this.flyK || 0, fly ? 1 : 0, fly ? 3.2 : 4.5, dt);
+    if (pipe && this.idle > 0.4 && (pipe.n > 0 || fly || pipe.whip)) {
+      const c = player.groundCol, wall = !fly && player.state === 'ground' && c?.type === 'ramp', down = wall && v.y < 0, facing = Math.atan2(pipe.up.x, pipe.up.z);
+      if (fly || (down && player.normal.y < 0.72)) { this.yaw = dampAngle(this.yaw, facing, 5, dt); this._whip = player.vert?.dir || 1; }
+      else if (hs > 1.5) { const h = Math.atan2(v.x, v.z), d = wrapAngle(h - this.yaw); if (Math.abs(d) > 2.6 && this._whip) this.yaw += this._whip * 2.2 * dt; /* pick a side and go */ this.yaw = dampAngle(this.yaw, h, 5.2, dt); if (Math.abs(d) < 1.5) this._whip = 0; }
+      const back = Math.abs(wrapAngle(Math.atan2(v.x, v.z) - this.yaw)); this.pitch = damp(this.pitch, fly ? 0.34 + 0.5 * clamp((player.vert?.u ?? 0) * 2, 0, 1) : back > 1 && !wall ? 0.5 : 0.27, fly ? 3 : 4, dt);
     } else if (this.idle > 0.7 && hs > 2.5 && player.state !== 'hang') {
       const heading = Math.atan2(v.x, v.z);
       const back = Math.abs(wrapAngle(heading - this.yaw));
@@ -82,18 +85,18 @@ export class CamRig {
     const tx = player.pos.x, tz = player.pos.z, ty = player.pos.y + (player.mode === 'board' && player.state !== 'grind' ? 1.2 : 1.35) + ride * 0.7;
     this.target.x = damp(this.target.x, tx, 22, dt);
     this.target.z = damp(this.target.z, tz, 22, dt);
-    this.target.y = damp(this.target.y, ty, player.state === 'air' || player.mode === 'rubber' ? 5 : 14, dt);
+    this.target.y = damp(this.target.y, ty, player.vertAir ? (v.y < 0 ? 22 : 13) : player.state === 'air' || player.mode === 'rubber' ? 5 : 14, dt);
     // keep target from lagging too far
     if (Math.abs(this.target.y - ty) > 4) this.target.y = ty - Math.sign(ty - this.target.y) * 4;
     // on the board the camera sits closer and lower so the rider and the deck read; speed is sold by the FOV kick
     const board = player.mode === 'board';
     let want = board ? this.dist - 1.7 + Math.min(1.2, hs * 0.05) : this.dist + Math.min(2.5, hs * 0.08) + (player.mode === 'rubber' || player.mode === 'heavy' ? 1.2 : 0);
-    want += this.boss * 3.5 + (this.pipeK || 0) * 2.6;
+    want += this.boss * 3.5 - (this.pipeK || 0) * 0.5 + (this.flyK || 0) * 0.3;
     if (player.indoor) want = Math.min(want, 5);
     const cp = Math.cos(this.pitch);
     this._d.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
     // (in a pipe the camera hangs back over the middle, clear of the wall he's on, and still looks at him)
-    const po = this.pipeOff ||= new THREE.Vector3(), onWall = pipe && player.pipe.t === 0 ? 2.1 : 0; po.x = damp(po.x, onWall ? -pipe.up.x * onWall : 0, 6, dt); po.z = damp(po.z, onWall ? -pipe.up.z * onWall : 0, 6, dt);
+    const po = this.pipeOff ||= new THREE.Vector3(), onWall = pipe && player.pipe.t === 0 ? 0.8 : 0; po.x = damp(po.x, onWall ? -pipe.up.x * onWall : 0, 6, dt); po.z = damp(po.z, onWall ? -pipe.up.z * onWall : 0, 6, dt);
     const org = (this._org ||= new THREE.Vector3()).copy(this.target).add(po), hit = this.world.raycast(org, this._d, want + 0.4);
     // never closer than the wall allows; when cramped, rise over Kip's shoulder instead of entering the wall
     const allowed = Math.max(0.55, hit - 0.35);
