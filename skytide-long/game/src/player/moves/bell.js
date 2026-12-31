@@ -4,6 +4,7 @@
 //   THROW: he flies TO IT, from as far as he sees it, rings it, wears it, and it throws him up: the further he came, the higher. Whatever stands round it is broken by that.
 //   DROP: IT comes TO HIM, through walls, and cracks what it meets on the way. No press is ever empty.
 //   A place one only fits into without it (level.snug: [{ x0, x1, y0, y1, z0, z1, at }], Pim): from inside it comes to the mouth of the hole and waits there. Nobody can lock himself in.
+//   A place whose main verb is the stamp (level.stamp, the Rigging) is patient: there a firm press, or one held till he hits the ground, stamps and nothing more; the bell stays behind only if he goes on holding .45 s AFTER the blow, or .6 s standing (Ada, Hana)
 //   It hums: creatures run after it. It weighs: plates and lifts feel it. It rides on whatever carries it. If it falls into nothing, it is back on his head.
 import * as THREE from 'three';
 export const T = { hold: .26, slam: .15, slow: 3.6, steep: .9, pop: 8.5, light: 1.12, see: 46, v0: 38, v1: 92, up: 1.15, far: 24, near: 5, come: 62, blast: 7, hum: 24 };
@@ -16,6 +17,7 @@ export default function create(G) {
   const wear = () => { mode = 'on'; k = 0; mover = null; target.active = false; const p = P(); p.bare = false; if (p.aimTarget === target) p.aimTarget = null; armed = false; held = 0; dent = null; };
   function leave(at, m) { mode = 'put'; pos.copy(at); yaw = P().yaw; mover = m || null; if (mover) { mover.object.updateMatrixWorld(true); local.copy(pos); mover.object.worldToLocal(local); } vy = 0; k = 0; rung = 9; held = 0; armed = false; dent = null; seen = true; const p = P(); p.bare = true; p.aimTarget = null; target.active = true; target.pos.copy(pos).y += .8; G.events.emit('bell:off', { pos: pos.clone(), mover }); }
   const visible = () => { a.set(P().pos.x, P().pos.y + .6, P().pos.z); b.copy(target.pos).sub(a); const l = b.length(); if (l > T.see) return false; const h = G.physics.raycast(a, b, l, m => m.userData.ghost || m.userData.oneWay); return !h || h.distance > l - 1.1; };
+  const calm = () => !!G.game.level?.stamp;
   const snug = () => { const q = P().pos, z = G.game.level?.snug?.find(z => q.x > z.x0 && q.x < z.x1 && q.y > z.y0 && q.y < z.y1 && q.z > z.z0 && q.z < z.z1); return z ? z.at : null; };
   function come(K) { const m = snug(); if (m && Math.hypot(pos.x - m[0], pos.y - m[1], pos.z - m[2]) < 1.2) { refuse = .4; rung = 0; G.events.emit('bell:no', { pos: pos.clone(), waits: true }); return; } if (!m && !K.room()) { refuse = .4; G.events.emit('bell:no', { pos: P().pos.clone() }); return; } mode = 'come'; t = 0; mover = null; last.copy(pos); G.events.emit('bell:come', { pos: pos.clone() }); }
   function fly(K) { mode = 'fly'; t = 0; stuck = 0; from.copy(P().pos); d0 = from.distanceTo(pos); K.lift(); K.set('zip'); K.end(); K.C.state = 'latched'; K.C.target = target; G.events.emit('player:zip', { target, from: from.clone(), to: pos.clone(), own: true }); }
@@ -25,15 +27,15 @@ export default function create(G) {
     // creatures hear it hum, unless he himself stands before their nose
     lure(p) { return mode === 'put' && p.distanceTo(pos) < T.hum && p.distanceTo(P().pos) > 2.6 ? pos : null; },
     start() { wear(); G.targets.add(target); offs.push(
-      G.events.on('ring', e => { dent = null; if (mode !== 'on' || e.kind !== 'slam' || e.target || !G.input.slam.down || !armed) return; if (held > T.slam) return leave(e.pos, e.mover);
-        dent = { p: e.pos.clone(), m: e.mover || null }; if (dent.m) { dent.m.object.updateMatrixWorld(true); dent.m.object.worldToLocal(dent.p); } }),   // out of a very low leap it lands before it is decided: remember where, and ask again
+      G.events.on('ring', e => { dent = null; if (mode !== 'on' || e.kind !== 'slam' || e.target || !G.input.slam.down || !armed) return; if (held > T.slam && !calm()) return leave(e.pos, e.mover);
+        dent = { p: e.pos.clone(), m: e.mover || null, t: held }; if (dent.m) { dent.m.object.updateMatrixWorld(true); dent.m.object.worldToLocal(dent.p); } }),   // out of a very low leap it lands before it is decided: remember where, and ask again
       G.events.on('player:jump', () => { if (mode === 'put') P().vel.y *= T.light; }), G.events.on('player:respawn', wear), G.events.on('player:death', wear)); },
     end() { wear(); for (const f of offs.splice(0)) f(); G.targets.remove?.(target); },
     step(dt, on, K) {
       const p = P(), I = G.input; rung += dt; refuse -= dt; if (!I.slam.down) { held = 0; armed = true; dent = null; } else if (armed && !I.slam.quick) held += dt;   /* a drop from a pull button (Y, LB) never leaves the bell, however long it is held (Esme, input.js settle) */
      
-      if (dent && held > T.slam) { const { p: q, m } = dent; dent = null; if (mode === 'on' && on && armed) { if (m) { m.object.updateMatrixWorld(true); m.object.localToWorld(q); } leave(q, m); } }
-      if (mode === 'on') { if (on && p.grounded && held > T.hold && (p.state !== 'slide' || p.speed < T.slow || p.groundNormal.y > T.steep)) { const m = p.groundMover; leave(p.pos, m); K.lift(); p.vel.y = T.pop; K.sure = .5; K.set('bounce'); G.events.emit('ring', { pos: pos.clone(), radius: 3, power: .45, chain: 0, kind: 'put', target: null, dir: a.set(0, -1, 0).clone() }); } return false; }
+      if (dent && held > (calm() ? dent.t + .45 : T.slam)) { const { p: q, m } = dent; dent = null; if (mode === 'on' && on && armed) { if (m) { m.object.updateMatrixWorld(true); m.object.localToWorld(q); } leave(q, m); } }
+      if (mode === 'on') { if (on && p.grounded && held > (calm() ? (dent ? dent.t + .45 : .6) : T.hold) && (p.state !== 'slide' || p.speed < T.slow || p.groundNormal.y > T.steep)) { const m = p.groundMover; leave(p.pos, m); K.lift(); p.vel.y = T.pop; K.sure = .5; K.set('bounce'); G.events.emit('ring', { pos: pos.clone(), radius: 3, power: .45, chain: 0, kind: 'put', target: null, dir: a.set(0, -1, 0).clone() }); } return false; }
       k = Math.min(1, k + dt * 6);
       if (mode === 'put') {
         // it stands on what carries it; nothing there any more: it falls; into nothing: it is back on his head

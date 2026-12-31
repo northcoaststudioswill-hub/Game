@@ -25,7 +25,7 @@ export default function create(G) {
     out, aside, reset() { fresh = true; since = slam = 9; w = hang = 0; }, get on() { return on; }, set on(v) { on = v; },
     step(plan, p, yaw, real, idle) {
       const e = r => fresh ? 1 : 1 - Math.exp(-r * real), sp = H(p.vel.x, p.vel.z), cam = G.camera, vh = cam.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * cam.aspect); since += real; slam += real; out.turn = 0;
-      const mv = p.groundMover, yard = mv && [...(G.wind?.things || [])].find(o => o.mover === mv), riding = !!yard && Math.abs(yard.s.v) > .4 || slam < .8 && since < .8, swing = p.state === 'swing'; out.hold = riding || swing;
+      const mv = p.groundMover, yard = mv && [...(G.wind?.things || [])].find(o => o.mover === mv), riding = !!yard?.s && Math.abs(yard.s.v) > .4 || slam < .8 && since < .8, swing = p.state === 'swing'; out.hold = riding || swing;
       home += ((G.rigging?.flying ? 1 : 0) - home) * e(1.5); if (G.rigging?.flying) { out.turn = wrap(p.yaw - yaw) * e(1.4); out.hold = true; }
       air += ((p.grounded ? 0 : 1) - air) * e(p.grounded ? 3 : 1.6);
       // hanging: half of the look rests on the hoop

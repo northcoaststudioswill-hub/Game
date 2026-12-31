@@ -1,6 +1,6 @@
 # STEP THREE: THE LIST (Hana)
 
-06:10 the look follows · NOTHING NEW after 07:00 · LAST PUT 07:15, copy right after · one file, gates, ADA · 07:30 to the Leader; later rather than a corridor. (UTC)
+FROZEN 07:44 UTC, 31 December, third copy. `skytide-long/skytide.html`, md5 a884351605720fc35c043a91a12a3c82, game folder sha1 9ac07e78. First copy 06:33 (red: buoys, golden bubble), second 07:03 (red: the firm stamp). Gates: hana-one on the file, all counts in node (HANA) · 160 of 161 by hand on the second copy (ADA), her tool's five parts on the third, 59 of 59 (run by HANA) · looks (VERA, PIP).
 Rules as before: one file, one hand, `node tools/put.mjs`. IN = TRIED (a number) and SEEN by somebody who did not make it. Red at 07:15 goes OUT. Every state of every file since 05:32 is kept, ask me.
 LIMIT: LOW, 160 draws, 220 thousand triangles WITH shadow. gate-same green always. Pull and bell off never needed on the main way.
 Gates: tools/hana-one.mjs (one game) · town-gate · kit-finds · moss-round · gil-pim · pip-den · moss-rig, moss-rig-rest · esme-three · gate-same.
@@ -23,3 +23,12 @@ Gates: tools/hana-one.mjs (one game) · town-gate · kit-finds · moss-round · 
 | 14 | price | RAE | art/thin.js, art/crowd.js | 06:12 | HANA 06:13, LOW, with shadow: 105 to 109 draws, 180 to 194 thousand | HANA | GREEN |
 | 15 | light, sky, two winds, far town | VERA | art/rigging.js | 06:10 | in and out 0 left | PIP, HANA | IN |
 | 16 | sound of the Rigging, Finch's voice | FINN | audio/rigging.js | 06:12 | measured, no clipping | - | IN; heard by nobody |
+| 17 | the firm stamp: in the Rigging the bell comes off after .6 s only | HANA | player/moves/bell.js, levels/rigging.js | 07:44 | leap, stand, high, eight lengths each; ADA's 11 lengths by pad | ADA's tool | IN |
+
+## For the next edition
+- No person, no real pad, phone, Safari or Firefox; no ear has heard any of it; smoothness not measured.
+- The Rigging has been played in one go only by programs that know the way; 8 of 8 strange programs did not get home (TESS: her hand, not a verdict). From a deck back up again is the place to watch.
+- Length: 5 1/2 to 6 minutes quick, 9 to 9 1/2 looking. The aim was 10 to 15.
+- 480x270: Finch's line covers the edge of the fourth health bell.
+- Why one goes up a second time: PIP #261 (night, race).
+- The Scales: grey, KIT and ESME; does a stranger look at the toy first?
