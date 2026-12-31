@@ -1,1 +1,1 @@
-{ "men": [{ "cast": "heavy", "at": "alley_deep", "wait": 0.8 }], "won": ["set stub_won", "give ticket"], "lost": [] }
+{ "men": [{ "cast": "heavy", "kind": "easy", "at": "alley_deep", "wait": 0.8 }], "won": ["set stub_won", "give ticket"], "lost": [] }

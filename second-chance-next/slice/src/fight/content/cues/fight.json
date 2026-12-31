@@ -1,0 +1,19 @@
+{
+  "_note": "Stand-ins until there are recordings. What each one is, for whoever makes them: block: a fist on two forearms in wet wool, dull, no pain in it. under: his sleeve going past your ear. swish: an arm that met nothing. counter: the one blow in the hour that should make a player say something out loud; low, short, one crack on top. unseen: the same without the crack, and a breath out. wall: a back and a brick wall. crates: wood giving. glass: a bottle; it also has to say 'the light is gone' together with dark, which is the filament. match: strike and catch. hat: felt on a wet road, almost nothing.",
+  "fight.block": { "synth": "tick", "f": 260, "len": 0.09, "gain": 0.5, "bus": "fx" },
+  "fight.swish": { "synth": "tick", "f": 1500, "len": 0.13, "gain": 0.16, "bus": "fx" },
+  "fight.under": { "synth": "tick", "f": 2600, "len": 0.22, "gain": 0.26, "bus": "fx", "caption": "a sleeve goes past" },
+  "fight.counter": { "synth": "thud", "f": 48, "len": 0.34, "gain": 1, "bus": "fx" },
+  "fight.unseen": { "synth": "thud", "f": 64, "len": 0.22, "gain": 0.7, "bus": "fx" },
+  "fight.cloth": { "synth": "tick", "f": 700, "len": 0.16, "gain": 0.3, "bus": "fx" },
+  "fight.elbow": { "synth": "thud", "f": 110, "len": 0.12, "gain": 0.7, "bus": "fx" },
+  "fight.tear": { "synth": "tick", "f": 1900, "len": 0.24, "gain": 0.3, "bus": "fx" },
+  "fight.wall": { "synth": "thud", "f": 42, "len": 0.3, "gain": 0.9, "bus": "fx" },
+  "fight.crates": { "synth": "tick", "f": 340, "len": 0.3, "gain": 0.7, "bus": "fx", "caption": "wood breaks" },
+  "fight.bottle": { "synth": "ring", "f": 1250, "len": 0.18, "gain": 0.1, "bus": "fx" },
+  "fight.glass": { "synth": "tick", "f": 5200, "len": 0.36, "gain": 0.6, "bus": "fx", "caption": "glass" },
+  "fight.dark": { "synth": "ring", "f": 2100, "len": 0.5, "gain": 0.08, "bus": "fx" },
+  "fight.match": { "synth": "tick", "f": 3600, "len": 0.3, "gain": 0.3, "bus": "fx", "caption": "a match" },
+  "fight.hat": { "synth": "tick", "f": 420, "len": 0.05, "gain": 0.12, "bus": "fx" },
+  "fight.fall": { "synth": "thud", "f": 52, "len": 0.36, "gain": 0.7, "bus": "fx" }
+}

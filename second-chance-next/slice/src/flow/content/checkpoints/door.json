@@ -1,0 +1,6 @@
+{"name": "Otis's side door",
+  "map": "ferry",
+  "night": "friday",
+  "at": "step_front",
+  "quest": "friday",
+  "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat", "set signed", "set r_wake", "set satchel_met", "set satchel_men 1", "set fought", "give slip", "give ticket", "set read_slip", "set r_satchel", "set r_slip"]}
