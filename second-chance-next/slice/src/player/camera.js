@@ -88,7 +88,7 @@ export function makeCamera(game, P, s, C) {
     if (V.water > 0.01) { const k = V.water; dist += (WET.dist - dist) * k; side += (WET.side - side) * k; high += (WET.high - high) * k; fov += (WET.fov - fov) * k; pitch = WET.pitch; own = Math.max(own, k); }
     /* no room behind him: further out over his shoulder, so it is the place you see and not his collar */
     N.near = toward(N.near, Math.max(0, Math.min(1, (1.7 - V.reach) / 1.1)), 5, dt); side += N.near * 0.2; high += N.near * 0.08; fov += N.near * 5;
-    if (f) dist += Math.min(1.1, Math.hypot(f.x - b.x, f.z - b.z) * 0.2); if (cam.three.aspect < 1) { dist *= 1.18; fov += 9; side *= 0.6; }
+    if (f) dist += Math.min(1.1, Math.hypot(f.x - b.x, f.z - b.z) * 0.2); if (cam.three.aspect < 1) { dist *= 1.35; fov += 10; side *= 0.6; }
     V.want = first ? dist : toward(V.want, dist, 3.2, dt); V.high = first ? high : toward(V.high, high, 4, dt); V.fov = first ? fov : toward(V.fov, fov, V.attend > 0.02 ? 6 : 3, dt); E.side = side; E.pitch = pitch; E.own = own;
   }
   /* its own ideas about where to look, when nobody is telling it */

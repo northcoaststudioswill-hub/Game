@@ -6,7 +6,7 @@ const none = () => {};
 /* where a thumb rests, counted from the corner in buttons: across, up, size */
 const BIG = [0.78, 0.8, 1.22], NEXT = [2.02, 0.56, 0.95], OVER = [0.58, 2.06, 0.95], FAR = [1.86, 1.76, 0.88], OUT = [3.14, 0.52, 0.82];
 const SETS = {
-  street: [['use', BIG], ['attend', NEXT], ['step', OVER]], up: [['use', BIG], ['step', OVER]],
+  street: [['use', BIG], ['attend', NEXT], ['step', OVER]], ladder: [['use', BIG], ['step', OVER]], hang: [['use', BIG], ['step', OVER]],
   fight: [['hit', BIG], ['step', NEXT], ['attend', OVER, 'touch_square'], ['power', FAR], ['use', OUT]],
   minute: [['putout', BIG, 'putout'], ['eyes', NEXT, 'touch_eyes'], ['name', OVER, 'name'], ['setdown', FAR, 'setdown'], ['leave', OUT, 'leave']], none: []
 };
@@ -24,8 +24,8 @@ export function makeTouch(game, P) {
   const el = (tag, cls, to, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (to) to.append(e); return e; };
   T.buzz = ms => { try { if (navigator.vibrate && ms > 0) navigator.vibrate(Math.min(60, ms)); } catch (e) { /* no motor */ } };
   /* which set of buttons belongs to this moment */
-  const mode = () => { const m = game.mode.now; return m === 'fight' || m === 'minute' ? m : m !== 'street' ? 'none' : b.state === 'climb' || b.state === 'hang' ? 'up' : 'street'; };
-  const say = (a, id) => { if (id) return data.line(id); if (a === 'use' && set === 'up') return data.line('touch_up'); if (a === 'step' && set === 'up') return data.line('touch_letgo'); return data.line('touch_' + a); };
+  const mode = () => { const m = game.mode.now; return m === 'fight' || m === 'minute' ? m : m !== 'street' ? 'none' : b.state === 'climb' ? 'ladder' : b.state === 'hang' ? 'hang' : 'street'; };
+  const say = (a, id) => { if (id) return data.line(id); if (a === 'use' && set === 'hang') return data.line('touch_up'); if (a === 'use' && set === 'ladder') return data.line('climb_up'); if (a === 'step' && (set === 'ladder' || set === 'hang')) return data.line('touch_letgo'); return data.line('touch_' + a); };
   function build(m) {
     for (const [id, q] of holds) { input.touch(q.a, false); holds.delete(id); } set = m; size = Math.max(58, Math.min(86, Math.min(w, h) * 0.175)); words = Math.max(1, settings.get('text')); for (const v of vis) v.e.remove(); vis.length = 0; word = ''; dim = null; k0 = -1;
     const put = (a, x, y, s, text, cls, corner) => { const e = el('button', cls, pad); e.append(el('i'), el('b', '', null, text)); const d = Math.max(48, s); e.style.width = e.style.height = d + 'px'; e.style.right = `calc(${Math.round(x - d / 2)}px + env(safe-area-inset-right, 0px))`; e.style[corner] = `calc(${Math.round(y - d / 2)}px + env(safe-area-inset-${corner}, 0px))`; e.style.fontSize = Math.round(Math.min(22, Math.max(16, d * 0.22) * Math.min(1.35, words))) + 'px'; e.dataset.a = a; vis.push({ a, e, i: e.firstChild, b: e.lastChild }); };
@@ -46,7 +46,7 @@ export function makeTouch(game, P) {
       let x = e.clientX - stick.ox, y = e.clientY - stick.oy, l = Math.sqrt(x * x + y * y); const r = stick.r; if (l > r * 1.3) { const k = 1 - r * 1.3 / l; stick.ox += x * k; stick.oy += y * k; place(stick.ox, stick.oy); x = e.clientX - stick.ox; y = e.clientY - stick.oy; l = r * 1.3; }
       const m = Math.min(1, Math.max(0, l / r - 0.13) / 0.8), c = l > 0 ? m / l : 0; input.touchStick(x * c, -y * c); const n = l > r ? r / l : 1; nub.style.transform = `translate(-50%,-50%) translate(${x * n}px, ${y * n}px)`; return;
     }
-    const q = holds.get(e.pointerId); if (q) { const dx = e.clientX - q.x, dy = e.clientY - q.y; if (!q.turning && dx * dx + dy * dy < 260) return; if (q.turning) turn(dx, dy); q.turning = true; q.x = e.clientX; q.y = e.clientY; return; }
+    const q = holds.get(e.pointerId); if (q) { const dx = e.clientX - q.x, dy = e.clientY - q.y; const l = Math.sqrt(dx * dx + dy * dy), k = q.turning ? 1 : (l - 16) / (l || 1); if (k <= 0) return; turn(dx * k, dy * k); q.turning = true; q.x = e.clientX; q.y = e.clientY; return; }
     if (e.pointerId === look.id) { turn(e.clientX - look.x, e.clientY - look.y); look.x = e.clientX; look.y = e.clientY; }
   }
   function up(e) { if (e.pointerId === stick.id) { stick.id = -1; input.touchStick(0, 0); st.classList.remove('on', 'far'); fast = false; st.classList.toggle('rest', set !== 'none'); rest(); } if (e.pointerId === look.id) look.id = -1; const q = holds.get(e.pointerId); if (q) { input.touch(q.a, false); q.q.classList.remove('dn'); holds.delete(e.pointerId); } }
