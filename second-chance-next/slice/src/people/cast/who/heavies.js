@@ -9,7 +9,7 @@ export const heavy = {
 const LOW = { footL: [0.15, 0.088, 0.1], footR: [-0.14, 0.105, -0.13], stepL: [0, 0.35, 0], stepR: [0.2, 0.55, 0], kneeL: 0.35, kneeR: 0.45, hipY: -0.1, hipRY: 0.2, spineY: -0.15, spineX: 0.28, neckX: 0.42 }, HAT = ['head', 'cap', [-0.3, 0, 0.09]];
 export const heavy_b = {
   height: 1.76, life: 1.6, face: 'plain', holds: { hat: HAT },
-  poses: { idle: { ...LOW, sLX: 0.15, sRX: 0.35, sLZ: 0.3, sRZ: 0.35, eL: 0.6, eR: 1.1, fL: 0.35, fR: 0.4, live(o, t, F, S) { o[S.headZ] += Math.sin(t * 1.3) * 0.07; o[S.hipX] += Math.sin(t * 1.9) * 0.012; } }, still: { ...LOW, sLZ: 0.25, sRZ: 0.25, eL: 0.35, eR: 0.35 } },
+  poses: { idle: { ...LOW, sLX: 0.15, sRX: 0.35, sLZ: 0.3, sRZ: 0.35, eL: 0.6, eR: 0.75, fL: 0.45, fR: 0.5, live(o, t, F, S) { o[S.headZ] += Math.sin(t * 1.3) * 0.07; o[S.hipX] += Math.sin(t * 1.9) * 0.012; } }, still: { ...LOW, sLZ: 0.25, sRZ: 0.25, eL: 0.35, eR: 0.35 } },
   hands: { none: {}, work: { handR: [-0.15, 1.24, 0.38], turnR: [-1.75, 0.95, -0.3], elbowR: 0.8, fR: 0.35, iR: 0.25, uR: -0.05, sLX: 0.25, eL: 0.9, sLZ: 0.35, headX: 0.12, hold: { teeth: ['haR!', [0.022, -0.105, 0.0], [0.35, 0.5, 0]] }, live(o, t, F, S) { const k = Math.sin(t * 0.9); o[S.hRb] += k * 0.45; o[S.hRy] += Math.sin(t * 1.8) * 0.045; o[S.hRx] += k * 0.035; o[S.hRz] += Math.max(0, Math.sin(t * 0.45)) * 0.05; } }, still: { handR: [-0.09, 1.2, 0.36], turnR: [-1.5, 0.95, -0.2], elbowR: 0.8, fR: 0.45, iR: 0.35, sLZ: 0.2, eL: 0.3, hold: { teeth: ['haR!', [0.022, -0.105, 0.0], [0.35, 0.5, 0]] } } },
   gait: { stride: 1.35, width: 1.1, lean: 0.16, arms: 0.5, bob: 0.03, toe: 0.3, drop: 0.07 }, fight: { neckX: 0.25, spineX: 0.06 }, stand: 0.05
 };
