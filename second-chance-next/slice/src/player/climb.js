@@ -13,6 +13,8 @@ export function makeClimb(game, P, feet) {
   const room = (x, y, z, h = 1.75) => { ghost.x = x; ghost.y = y; ghost.z = z; ghost.h = h; return !world.solids.push(ghost, 0.06); };
   const C = {
     ladder: null, rung: 0, flip: false, nx: 0, nz: 1, ob, edge, armed: false, mean: 0, hx: 0, hz: 0,
+    /* is what he has come down on a stretched thing, that takes the worst of it? */
+    canvas(x, y, z) { const S = world.solids, d = S.d; for (let i = 0; i < S.n; i++) { const q = i * 9; if (S.off[i] || Math.abs(d[q + 4] - y) > 0.01 || d[q + 4] - d[q + 1] > 0.09) continue; const a = x - d[q], c = z - d[q + 2]; if (Math.abs(a * d[q + 6] - c * d[q + 7]) <= d[q + 3] && Math.abs(a * d[q + 7] + c * d[q + 6]) <= d[q + 5]) return true; } return false; },
     lowering: () => m.kind === 'lower',
     /* ---------- what is in the way, going (dx, dz)? null, or ob: 'vault' or 'mantle' */
     ahead(dx, dz, reach) {

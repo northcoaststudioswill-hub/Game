@@ -22,7 +22,7 @@
    Needs no button: a long run becomes a sprint; low things are vaulted and higher ones climbed by running or pushing at them; ladders too.
    Camera rigs it owns: 'street' (over the shoulder; it knows about fights, ladders, ledges, the wet road and the zones in the map's
    "camera" list) and 'minute' (closer, lower, slower). The fight and talk departments own theirs.
-   Emits: player.climb(id) player.top(id) player.rung(id, sliding) player.over(kind, height) player.let_go player.leap player.land(speed, hard)
+   Emits: player.climb(id) player.top(id) player.rung(id, sliding) player.over(kind, height) player.let_go player.leap player.land(speed, hard, canvas: it gave under him)
           player.step_aside(dx, dz) player.skid player.sprint(on) player.teeter player.arrived(mark)
    Saves: where he stands and which way he looks.
    Files: feel.js the numbers, climb.js over and up and down, camera.js, reach.js, touch.js, mouse.js, controls.js, shots.js, poses.js */
@@ -32,7 +32,7 @@ export { FEEL };
 export function install(game) {
   const { input, cam, world, people, bus, act } = game, b = new Mover(); Object.assign(b, { r: 0.26, h: 1.8, vx: 0, vz: 0, vy: 0, state: 'walk', lit: 0, eyes: 1.62, aside: 0 });
   const held = new Set(), pose = makePoses(people); let fig = null, tick = 0, walkTo = null, near = [];
-  const s = { dodge: 0, again: 0, dx: 0, dz: 0, run: 0, sprint: false, skid: 0, down: 0, downMax: 1, roll: 0, rollMax: 0, plant: 0, plantK: 0, push: 0, wait: 0, teeter: 0, top: 0, wx: 0, wz: 0, still: 0, blip: 0, ladder: 0, nudge: 0, ledge: false, leapt: false, side: '' };
+  const s = { dodge: 0, again: 0, dx: 0, dz: 0, run: 0, sprint: false, skid: 0, down: 0, downMax: 1, roll: 0, rollMax: 0, plant: 0, plantK: 0, push: 0, wait: 0, teeter: 0, wx: 0, wz: 0, still: 0, blip: 0, ladder: 0, nudge: 0, ledge: false, leapt: false, side: '' };
   const lean = { x: 0, z: 0, px: 0, pz: 0, r: 0, pr: 0 };
   const buzz = n => { const f = BUZZ[n]; if (!f) return; input.rumble(f[0], f[1], f[2]); if (input.device === 'touch' && f[0] > 0.2) P.touch.buzz(f[2] * 0.25 * game.settings.get('rumble')); };
   const feet = { buzz, strike: pose.strike, speed: v => { fig.speed = v; }, phase: v => { if (!pose.real) fig.phase = v; }, rungs: l => { if (fig.ladder) fig.ladder({ gap: 0.3, reach: 0.34, base: l.at[1] }); }, landed };
@@ -100,7 +100,7 @@ export function install(game) {
     }
     const x = b.x, z = b.z; world.move(b, b.vx * dt, b.vz * dt); if (push > 0.4 && !(s.dodge > 0)) corner(dt, tx, tz, top, x, z); people_(); if (!(s.dodge > 0)) { b.vx = (b.x - x) / dt; b.vz = (b.z - z) / dt; }   /* a wall takes the speed out of him */ const y = world.ground(b.x, b.z, b.y);
     if (y < -1e3) { b.x = x; b.z = z; b.vx = b.vz = 0; }
-    else if (y < b.y - 0.4) { const h = b.y - y, sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz); b.state = 'fall'; s.leapt = sp > 4.2 && h > 0.7; b.vy = s.leapt ? FEEL.leap : 0; s.top = b.y; s.dodge = 0; b.aside = 0; if (b.vy) bus.emit('player.leap'); }
+    else if (y < b.y - 0.4) { const h = b.y - y, sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz); b.state = 'fall'; s.leapt = sp > 4.2 && h > 0.7; b.vy = s.leapt ? FEEL.leap : 0; s.dodge = 0; b.aside = 0; s.down = 0; s.rollMax = 0; lean.r = lean.pr = 0; if (b.vy) bus.emit('player.leap'); }
     else { b.y += (y - b.y) * Math.min(1, dt * (y > b.y ? 16 : 20)); if (Math.abs(y - b.y) < 0.002) b.y = y; b.vy = 0; }
     legs(dt, M, f, push, x, z);
   }
@@ -137,11 +137,11 @@ export function install(game) {
   function fall(dt, wx, wz, push) {
     const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz), k = FEEL.air * dt * push; if (push) { const nx = b.vx + wx * k, nz = b.vz + wz * k, n = Math.sqrt(nx * nx + nz * nz), cap = Math.max(v, 2.2); b.vx = nx * Math.min(1, cap / (n || 1)); b.vz = nz * Math.min(1, cap / (n || 1)); b.yaw += turnTo(b.yaw, Math.atan2(wx, wz)) * (1 - Math.exp(-5 * dt)); if (b.vy < 1 && push > 0.5 && game.mode.is('street') && C.grasp(wx, wz)) return; }
     b.vy = Math.max(-FEEL.fallMax, b.vy - FEEL.gravity * dt); const x = b.x, z = b.z; world.move(b, b.vx * dt, b.vz * dt); let y = world.ground(b.x, b.z, b.y); if (y < -1e3) { b.x = x; b.z = z; b.vx = b.vz = 0; y = world.ground(x, z, b.y); } b.y += b.vy * dt; pose.strike(s.leapt && b.vy > -6 ? 'leap' : 'fall', 0.16); fig.speed = 0;
-    if (b.y <= y && b.vy <= 0) { const hit = -b.vy; b.y = y; b.vy = 0; b.state = 'walk'; landed(hit, push > 0.4 && v > 0.8); }
+    if (b.y <= y && b.vy <= 0) { const give = C.canvas(b.x, y, b.z), hit = -b.vy * (give ? 0.58 : 1); b.y = y; b.vy = 0; b.state = 'walk'; landed(hit, push > 0.4 && v > 0.8, give); }
   }
   /* how he comes down depends on how far, and on whether you are still running */
-  function landed(hit, moving) {
-    const hard = hit >= FEEL.firm; bus.emit('player.land', hit, hard); if (hit < FEEL.soft) { if (hit > 2.4) s.blip = 0.08; return; } s.run = 0; V.dip(hit);
+  function landed(hit, moving, give = false) {
+    const hard = hit >= FEEL.firm; bus.emit('player.land', hit, hard, give); if (hit < FEEL.soft) { if (hit > 2.4) s.blip = 0.08; return; } s.run = 0; V.dip(hit);
     if (!hard) { s.down = s.downMax = 0.14; buzz('land'); } else if (moving) { s.down = s.downMax = hit > FEEL.hard ? 0.62 : 0.52; s.rollMax = 1; s.roll = 0; b.state = 'down'; buzz('roll'); if (hit > FEEL.hard) cam.shake(0.4); } else { s.down = s.downMax = hit > FEEL.hard ? 0.6 : 0.36; b.state = 'down'; b.vx = b.vz = 0; buzz('land_hard'); cam.shake(hit > FEEL.hard ? 0.7 : 0.4); }
   }
   /* weight: into a corner, forward off the mark, back on his heels to stop */
