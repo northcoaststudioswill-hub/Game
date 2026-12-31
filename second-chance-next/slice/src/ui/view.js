@@ -40,6 +40,7 @@ export function makeView(game, U) {
     else if (kind === 'coat') { E = drawCoat(game, U, lay, m, shown === m && E && E.coat ? E : null); }
     else { while (lay.lastChild !== dim) lay.lastChild.remove(); lay.classList.remove('over'); E = m ? {} : null; if (kind === 'front') front(m); else if (kind === 'things') things(m); else if (m) { list(m); if (keep) { E.list.scrollTop = keep; const on = E.rows[m.i]; if (on) on.scrollIntoView({ block: 'nearest' }); } } } shown = m; if (!m) while (lay.lastChild !== dim) lay.lastChild.remove();
     if (n !== noteWas || deviceWas !== input.device) { noteWas = n; deviceWas = input.device; off(noteEl, !n); noteEl.classList.toggle('bad', U.bad); noteEl.replaceChildren(); if (n) { el('span', '', noteEl, n); if (U.bad) { const b = el('button', '', noteEl, L('code_copy')); b.onclick = () => { if (!game.paused && !game.flow.fronting) game.flow.pause(true); U.menu({ ...U.pages.code(), up: U.open }); }; } } noteEl.onclick = e => { if (e.target.tagName !== 'BUTTON') U.note(null, 0); }; }
+    off(U.layer('touch'), input.device !== 'touch' || !!m);      /* the thumbs' glass is only there for thumbs: with a mouse it would lie over the street */
     const k = U.kept; if (k !== keptWas) { keptWas = k; if (k) keptEl.textContent = k; keptEl.classList.toggle('on', !!k); }
   }
   return { draw, mark: moved, frame() { if (E && E.frame) E.frame(); } };
