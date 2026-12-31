@@ -6,8 +6,10 @@ export default {
   poses: {
     idle: { ...FEET, handR: [-0.045, 1.19, 0.15], turnR: [-1.9, -0.7, -0.75], elbowR: 1.0, fR: 0.85, iR: 0.8, uR: 0.6, sLX: -0.12, eL: 0.7, sLZ: 0.2, fL: 0.35, hold: WORN, live(o, t, F, S) { const b = Math.abs(Math.sin(t * 2.6)) * 0.012 * (Math.sin(t * 0.7) > -0.2 ? 1 : 0); o[S.hipY] += b; o[S.gRa] += b * 9; o[S.headY] += (Math.sin(t * 0.9) > 0.86 ? 0.5 : 0) - (Math.sin(t * 0.53 + 2) > 0.9 ? 0.6 : 0); } },
     still: { ...FEET, clL: 0.22, clR: 0.22, handR: [-0.045, 1.19, 0.15], turnR: [-1.9, -0.7, -0.75], elbowR: 1.0, fR: 0.95, iR: 0.95, uR: 0.6, sLZ: 0.1, eL: 0.2, hold: WORN },
+    /* out from under it, one hand still on the wood */
+    by_the_camera: { free: true, ...FEET, hipZ: -0.36, footL: [0.12, 0.1, -0.33], footR: [-0.11, 0.105, -0.47], spineX: 0.1, handL: [0.17, 1.29, 0.17], turnL: [-1.45, -1.2, -0.3], elbowL: 0.8, fL: 0.35, sRX: 0, eR: 0.5, sRZ: 0.16, fR: 0.4, hold: { camera: null, case: CASE, tripod: ['root', [0, 0, 0.32], [0, 0, 0]] } },
     /* five legs and no head */
-    under_the_cloth: { keep: true, hipY: -0.02, hipZ: -0.42, hipRX: 0.62, spineX: 0.52, headX: -0.5, footL: [0.13, 0.095, -0.5], footR: [-0.11, 0.105, -0.63], stepL: [0.1, 0.2, 0], stepR: [0.25, 0.25, 0], kneeL: 0.1, kneeR: 0.1, handL: [0.14, 1.32, 0.17], turnL: [-1.6, 0, -0.3], elbowL: 0.7, handR: [-0.14, 1.32, 0.17], turnR: [-1.6, 0, -0.3], elbowR: 0.7, fL: 0.6, fR: 0.6, hold: { case: null, camera: null, tripod: ['root', [0, 0, 0.32], [0, 0, 0]], cloth: ['root', [0, 0, 0.32], [0, 0, 0]] } }
+    under_the_cloth: { keep: true, hipY: -0.02, hipZ: -0.42, hipRX: 0.68, spineX: 0.15, headX: -0.62, footL: [0.13, 0.095, -0.5], footR: [-0.11, 0.105, -0.63], stepL: [0.1, 0.2, 0], stepR: [0.25, 0.25, 0], kneeL: 0.1, kneeR: 0.1, handL: [0.12, 1.2, -0.07], turnL: [-1.9, 0, -0.2], elbowL: 0.15, handR: [-0.12, 1.2, -0.07], turnR: [-1.9, 0, -0.2], elbowR: 0.15, fL: 0.7, fR: 0.7, hold: { case: null, camera: null, tripod: ['root', [0, 0, 0.32], [0, 0, 0]], cloth: ['root', [0, 0, 0.32], [0, 0, 0]] } }
   },
   hands: {
     none: { sRX: 0.05, sRZ: 0.12, eR: 0.35, handR: null, sLX: -0.05, eL: 0.4 },
