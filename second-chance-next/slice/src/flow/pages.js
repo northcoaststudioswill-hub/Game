@@ -2,6 +2,7 @@
    All of it is state first (flow.ending.page, flow.opening) and drawn second. The interface department takes it over by saying ui.draws = { pages: true }. */
 const CSS = `
 #scn .fl { position: absolute; inset: 0; pointer-events: none; } #scn .fl .hid { display: none !important; }
+#scn.fl-first .l-minute { display: none; }
 #scn .fl-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 #scn .fl-title { position: absolute; left: max(6%, 22px); bottom: 11%; color: #f6f4ee; text-shadow: 0 2px 24px #000a; } #scn .fl-title b { display: block; font: 800 clamp(3.2em, 11vw, 9em)/.84 "Big Shoulders Display", "Barlow Condensed", Impact, "Arial Narrow", sans-serif; letter-spacing: -.005em; } #scn .fl-title span { display: block; margin-top: .55em; font: 500 1.55em/1.2 Newsreader, "Iowan Old Style", Georgia, serif; font-style: italic; }
 #scn .fl-title.on b { animation: fl-cut .09s steps(1) both; } #scn .fl-title.on span { animation: fl-late .5s .9s both; } @keyframes fl-cut { from { opacity: 0; } } @keyframes fl-late { from { opacity: 0; } }

@@ -20,7 +20,7 @@ export const REST = makeRest(), BIND = bindOf(REST), SCULPT_HEIGHT = 1.86;
 
 /* one figure's joints. e: Euler angles x y z for each joint (order as three.js 'XYZ'); p, q: where each joint is in the figure's space */
 export class Joints {
-  constructor(rest = REST, k = 1) { this.rest = rest; this.bind = bindOf(rest); this.k = k; this.e = new Float32Array(NJ * 3); this.l = new Float32Array(NJ * 4); this.p = new Float32Array(NJ * 3); this.q = new Float32Array(NJ * 4); this.m = new Float32Array(NJ * 16); this.hipX = this.hipY = this.hipZ = 0; }
+  constructor(rest = REST, k = 1) { this.rest = rest; this.bind = bindOf(rest); this.k = k; this.e = new Float32Array(NJ * 3); this.l = new Float32Array(NJ * 4); this.p = new Float32Array(NJ * 3); this.q = new Float32Array(NJ * 4); this.m = new Float32Array(NJ * 16); this.to = new Float64Array(6); this.hipX = this.hipY = this.hipZ = 0; const r = (a, b) => Math.hypot(rest[a * 3], rest[a * 3 + 1], rest[a * 3 + 2]) + Math.hypot(rest[b * 3], rest[b * 3 + 1], rest[b * 3 + 2]); this.leg = r(J.shnL, J.ftL); this.len = new Float64Array(NJ); for (let i = 0; i < NJ; i++) this.len[i] = Math.hypot(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]) * k; }
   /* joints a..b-1 from their angles, given that their parents are already right */
   run(a = 0, b = NJ) {
     const { e, l, p, q, rest, k } = this;
@@ -48,6 +48,8 @@ export class Joints {
       m[d + 12] = p[b] - a * bx - g * by - l * bz; m[d + 13] = p[b + 1] - e * bx - h * by - n * bz; m[d + 14] = p[b + 2] - f * bx - j * by - r * bz; m[d + 15] = 1;
     }
   }
+  /* two bones to where this.to says: x y z, then which way the middle leans. See reach() below */
+  solve(a, b, c, bend) { return bones2(this, a, b, c, bend); }
   /* a point fixed to joint i (from the joint, at sculpt height) in the figure's space */
   point(i, x, y, z, out) { const { p, q, k } = this, o = i * 4, ax = q[o], ay = q[o + 1], az = q[o + 2], aw = q[o + 3]; x *= k; y *= k; z *= k; const tx = 2 * (ay * z - az * y), ty = 2 * (az * x - ax * z), tz = 2 * (ax * y - ay * x), s = i * 3; out[0] = p[s] + x + aw * tx + ay * tz - az * ty; out[1] = p[s + 1] + y + aw * ty + az * tx - ax * tz; out[2] = p[s + 2] + z + aw * tz + ax * ty - ay * tx; return out; }
 }
@@ -62,8 +64,9 @@ export function aim(q, o, yx, yy, yz, hx, hy, hz) {
 }
 /* two bones to a point: a thigh and a shin (bend +1: the middle goes toward the hint) or an arm (bend -1: away from it). Joint a, a+1, and a+2 lands on x y z.
    Returns how far short it fell. The end keeps its own turn in the world until you set it */
-export function reach(S, a, b, c, x, y, z, hx, hy, hz, bend) {
-  const { p, q, rest, k } = S, A = a * 3, l1 = Math.abs(Math.hypot(rest[b * 3], rest[b * 3 + 1], rest[b * 3 + 2])) * k, l2 = Math.hypot(rest[c * 3], rest[c * 3 + 1], rest[c * 3 + 2]) * k; let dx = x - p[A], dy = y - p[A + 1], dz = z - p[A + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; const far = d, max = (l1 + l2) * 0.9992, min = Math.abs(l1 - l2) + 0.02; if (d > max) d = max; else if (d < min) d = min; dx /= far; dy /= far; dz /= far;
+export function reach(S, a, b, c, x, y, z, hx, hy, hz, bend) { const t = S.to; t[0] = x; t[1] = y; t[2] = z; t[3] = hx; t[4] = hy; t[5] = hz; return bones2(S, a, b, c, bend); }
+function bones2(S, a, b, c, bend) {
+  const { p, q, rest, k, to } = S, x = to[0], y = to[1], z = to[2], hx = to[3], hy = to[4], hz = to[5], A = a * 3, l1 = S.len[b], l2 = S.len[c]; let dx = x - p[A], dy = y - p[A + 1], dz = z - p[A + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; const far = d, max = (l1 + l2) * 0.9992, min = Math.abs(l1 - l2) + 0.02; if (d > max) d = max; else if (d < min) d = min; dx /= far; dy /= far; dz /= far;
   let t = hx * dx + hy * dy + hz * dz, ux = hx - dx * t, uy = hy - dy * t, uz = hz - dz * t; const n = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1; ux = ux / n * bend; uy = uy / n * bend; uz = uz / n * bend;
   const ca = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), kx = p[A] + (dx * ca + ux * sa) * l1, ky = p[A + 1] + (dy * ca + uy * sa) * l1, kz = p[A + 2] + (dz * ca + uz * sa) * l1, ex = p[A] + dx * d, ey = p[A + 1] + dy * d, ez = p[A + 2] + dz * d;
   aim(q, a * 4, (p[A] - kx) / l1, (p[A + 1] - ky) / l1, (p[A + 2] - kz) / l1, hx, hy, hz); aim(q, b * 4, (kx - ex) / l2, (ky - ey) / l2, (kz - ez) / l2, hx, hy, hz);
