@@ -27,8 +27,14 @@ const KEYS = { vault: ['vault_1', 0.3, 'vault_2', 0.72, 'vault_3'], mantle: ['ma
 export function makePoses(people) {
   const theirs = {}, mine = new Set(['idle', 'walk', 'run', 'sprint', 'guard', 'climb', 'fall', 'crouch']), opt = { over: 0.1 };
   for (const n of [...Object.keys(KEYS), 'sprint', ...Object.keys(K)]) { theirs[n] = people.hasPose(n); mine.add(n); } for (const n in K) if (!theirs[n]) people.addPose(n, K[n]);
+  let now = 'idle', left = 0, next = 'idle', ours = false;
   return {
-    theirs, own: n => mine.has(n),
-    strike(f, name, over = 0.1, k = 0) { f.k = k; let n = name; const q = theirs[name] ? null : KEYS[name]; if (q) { n = q[0]; for (let i = 1; i < q.length; i += 2) if (k >= q[i]) n = q[i + 1]; } if (n === 'sprint' && !theirs.sprint) n = 'run'; if (f.poseName !== n) { opt.over = over; f.pose(n, opt); } }
+    theirs,
+    /* somebody else may put him in a pose too (a blow, a scene). We are told, so that the legs do not talk over it */
+    watch(f) { const inner = f.pose; now = 'idle'; left = 0; f.pose = (n, o) => { inner(n, o); if (!ours) { now = n; left = o && o.hold || 0; next = o && o.then || 'idle'; } }; },
+    /* once a step: may the legs choose? */
+    free(dt) { if (left > 0 && (left -= dt) <= 0) now = next; return mine.has(now); },
+    strike(f, name, over = 0.1, k = 0) { f.k = k; let n = name; const q = theirs[name] ? null : KEYS[name]; if (q) { n = q[0]; for (let i = 1; i < q.length; i += 2) if (k >= q[i]) n = q[i + 1]; } if (n === 'sprint' && !theirs.sprint) n = 'run'; if (now !== n) { opt.over = over; ours = true; f.pose(n, opt); ours = false; now = n; left = 0; } },
+    get now() { return now; }
   };
 }

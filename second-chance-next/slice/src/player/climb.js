@@ -31,10 +31,10 @@ export function makeClimb(game, P, feet) {
       m.kind = o.kind; m.t = 0; m.x0 = b.x; m.y0 = b.y; m.z0 = b.z; m.tx = o.tx; m.ty = o.ty; m.tz = o.tz; m.dx = dx; m.dz = dz; m.yaw0 = b.yaw; const h = o.top - b.y;
       if (o.kind === 'vault') { const far = Math.hypot(o.tx - b.x, o.tz - b.z); m.dur = o.still ? 0.62 : Math.max(0.36, Math.min(0.55, far / Math.max(3.6, speed))); m.bump = Math.max(0.12, o.top + 0.1 - Math.max(b.y, o.ty)); m.keep = o.still ? 0 : Math.max(3.2, Math.min(speed, far / m.dur)); feet.buzz('hand'); }
       else { m.dur = h < 1.35 ? 0.5 : 0.62 + (h - 1.35) * 0.18; m.ax = o.x - dx * 0.3; m.az = o.z - dz * 0.3; m.ay = Math.max(b.y, o.top - 1.25); m.keep = 1.6; feet.buzz('catch'); }
-      b.vx = b.vz = b.vy = 0; b.state = 'over'; bus.emit('player.over', o.kind, h);
+      b.vx = b.vz = b.vy = 0; m.dur = Math.round(m.dur * 60) / 60; b.state = 'over'; bus.emit('player.over', o.kind, h); C.overStep(1 / 60);
     },
     overStep(dt) {
-      m.t += dt; const k = Math.min(1, m.t / m.dur);
+      m.t += dt; const k = Math.min(1, m.t / m.dur + 1e-9);
       if (m.kind === 'vault') { const e = m.keep ? k * (0.9 + 0.1 * k) : smooth(k); b.x = lerp(m.x0, m.tx, e); b.z = lerp(m.z0, m.tz, e); b.y = lerp(m.y0, m.ty, smooth(k)) + m.bump * Math.sin(Math.PI * Math.min(1, k * 1.04 + 0.02 * (1 - k))); b.yaw += turnTo(b.yaw, Math.atan2(m.dx, m.dz)) * 0.3; feet.strike('vault', 0.08, k); }
       else if (m.kind === 'mantle') {
         const up = 0.42; b.yaw += turnTo(b.yaw, Math.atan2(m.dx, m.dz)) * 0.3;
@@ -48,7 +48,7 @@ export function makeClimb(game, P, feet) {
     },
     /* ---------- edges. Is there nothing under him a step from here, this way? */
     drop(dx, dz, far, least) {
-      let s = 0.06, g = 0; for (; s <= far; s += 0.06) { g = world.ground(b.x + dx * s, b.z + dz * s, b.y); if (b.y - g > least) break; } if (s > far) return null; if (world.ray(b.x, b.y + 0.5, b.z, dx, 0, dz, s + 0.4) < s + 0.35) return null;
+      let s = 0.06, g = 0; for (; s <= far; s += 0.06) { g = world.ground(b.x + dx * s, b.z + dz * s, b.y); if (b.y - g > least) break; } if (s > far) return null; for (let i = 0, a = s - 0.06; i < 4; i++) { const m = (a + s) / 2; if (b.y - world.ground(b.x + dx * m, b.z + dz * m, b.y) > least) s = m; else a = m; } if (world.ray(b.x, b.y + 0.5, b.z, dx, 0, dz, s + 0.4) < s + 0.35) return null;
       /* which way the edge runs: feel for it either side */
       const px = -dz, pz = dx; let l = s, r = s; for (let i = 0; i < 2; i++) { const e = i ? 0.12 : -0.12; let q = 0; for (; q <= far + 0.3; q += 0.03) if (b.y - world.ground(b.x + dx * q + px * e, b.z + dz * q + pz * e, b.y) > least) break; if (i) r = q; else l = q; }
       const t = Math.atan2(r - l, 0.24), c = Math.cos(t), n = Math.sin(t); edge.nx = dx * c - px * n; edge.nz = dz * c - pz * n; edge.d = s; edge.x = b.x + dx * s; edge.z = b.z + dz * s; edge.drop = Math.min(99, b.y - g); return edge;
@@ -68,7 +68,7 @@ export function makeClimb(game, P, feet) {
     /* ---------- ladders */
     mount(l, fast) {
       const y = (l.yaw || 0) * Math.PI / 180, up = b.y < l.top - 1; C.ladder = l; m.kind = up ? 'on' : 'down'; m.t = 0; m.dur = up ? FEEL.mount : FEEL.over; m.x0 = b.x; m.y0 = b.y; m.z0 = b.z; m.yaw0 = b.yaw; m.tx = l.at[0] + Math.sin(y) * 0.34; m.tz = l.at[2] + Math.cos(y) * 0.34; m.ty = up ? Math.max(b.y, l.at[1]) + (fast ? 0.45 : 0.18) : l.top - 0.62; m.dx = -Math.sin(y); m.dz = -Math.cos(y);
-      b.vx = b.vz = b.vy = 0; b.state = 'climb'; C.rung = 0; C.flip = !up; C.nx = Math.sin(y); C.nz = Math.cos(y); feet.buzz('hand'); bus.emit('player.climb', l.id);
+      b.vx = b.vz = b.vy = 0; b.state = 'climb'; C.rung = 0; C.flip = !up; C.nx = Math.sin(y); C.nz = Math.cos(y); feet.buzz('hand'); bus.emit('player.climb', l.id); C.ladderStep(1 / 60, C.flip ? 1 : 0, false);
     },
     ladderStep(dt, iy, off) {
       const l = C.ladder, y = (l.yaw || 0) * Math.PI / 180, face = y + Math.PI; feet.speed(0); if (Math.abs(iy) < 0.15) C.flip = false; if (C.flip) iy = -iy;   // he walked off the top on to it: forward still means the way he was going, until the stick is let go

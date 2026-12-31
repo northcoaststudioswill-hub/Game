@@ -13,7 +13,7 @@ export const FEEL = {
   ladderUp: 2.4, ladderDown: 2.9, ladderSlide: 6, mount: 0.2, top: 0.42, over: 0.42,
   vault: [0.45, 1.3, 1.5], mantle: [0.85, 2.3], reach: 1.95,   // lowest, highest, deepest; lowest, highest; feet to fingertips when hanging
   soft: 5, firm: 9.2, hard: 11.6,      // landing speeds: nothing, bend the knees, a proper landing, a bad one
-  balk: 3.3, balkTime: 0.3             // a drop he will not take by accident, and how long you must mean it
+  balk: 3.5, balkTime: 0.3             // a drop he will not take by accident, and how long you must mean it
 };
 /* what the pad does in the hand: strong motor, weak motor, milliseconds */
 export const BUZZ = { step_up: [0, 0.12, 30], hand: [0.1, 0.28, 50], land: [0.22, 0.18, 70], land_hard: [0.7, 0.45, 170], roll: [0.4, 0.35, 150], rung: [0, 0.1, 22], aside: [0.05, 0.2, 45], skid: [0.12, 0.1, 60], teeter: [0.06, 0.3, 160], catch: [0.5, 0.3, 90] };

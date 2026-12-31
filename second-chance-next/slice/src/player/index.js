@@ -37,8 +37,8 @@ export function install(game) {
   const buzz = n => { const f = BUZZ[n]; if (!f) return; input.rumble(f[0], f[1], f[2]); if (input.device === 'touch' && f[0] > 0.2) P.touch.buzz(f[2] * 0.25 * game.settings.get('rumble')); };
   const feet = { buzz, strike: (n, over, k) => pose.strike(fig, n, over, k), speed: v => { fig.speed = v; }, phase: v => { fig.phase = v; }, landed };
   const P = {
-    body: b, FEEL, pace: 1, focus: null, get figure() { return fig; }, get sprinting() { return s.sprint; }, doing: s, lean,
-    place(at) { const m = typeof at === 'string' ? world.mark(at) : { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 }; const y = world.ground(m.x, m.z, m.y); b.place(m.x, y > -1e3 ? y : m.y, m.z, m.yaw); still(); b.vy = 0; b.state = 'walk'; C.ladder = null; V.yaw = m.yaw; V.pitch = V.home; V.snap(); if (!people.get('dez')) { fig = people.make('dez', 'tonight'); game.untrack(fig.mover); game.track(b, fig.root); fig.mover = b; fig.root.rotation.order = 'YXZ'; if (game.layers.now) game.layers.groups[game.layers.now].add(fig.root); } fig.root.position.set(b.x, b.y, b.z); fig.root.rotation.set(0, b.yaw, 0); lean.x = lean.z = lean.px = lean.pz = 0; fig.speed = 0; fig.pose('idle'); },
+    body: b, FEEL, pace: 1, focus: null, get figure() { return fig; }, get posing() { return pose.now; }, get sprinting() { return s.sprint; }, doing: s, lean,
+    place(at) { const m = typeof at === 'string' ? world.mark(at) : { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 }; const y = world.ground(m.x, m.z, m.y); b.place(m.x, y > -1e3 ? y : m.y, m.z, m.yaw); still(); b.vy = 0; b.state = 'walk'; C.ladder = null; V.yaw = m.yaw; V.pitch = V.home; V.snap(); if (!people.get('dez')) { fig = people.make('dez', 'tonight'); game.untrack(fig.mover); game.track(b, fig.root); fig.mover = b; fig.root.rotation.order = 'YXZ'; pose.watch(fig); if (game.layers.now) game.layers.groups[game.layers.now].add(fig.root); } fig.root.position.set(b.x, b.y, b.z); fig.root.rotation.set(0, b.yaw, 0); lean.x = lean.z = lean.px = lean.pz = 0; fig.speed = 0; fig.pose('idle'); },
     hold: w => { held.add(w); still(); }, release: w => { held.delete(w); }, near: (x, z) => Math.hypot(x - b.x, z - b.z),
     go(mark, secs = 6) { const m = world.mark(mark); walkTo = { m, id: mark, t: secs, turn: 0.3 }; }, plant(secs, k = 0) { s.plant = secs; s.plantK = k; },
     reset() { held.clear(); walkTo = null; for (const k in s) s[k] = k === 'sprint' ? false : 0; s.downMax = 1; fig = null; P.pace = 1; P.focus = null; b.aside = 0; C.ladder = null; near = []; V.reset(); },
@@ -93,7 +93,10 @@ export function install(game) {
         const l = !o && M === 'street' && ladderAt(wx, wz, 0.62, false); if (l) { if ((s.ladder += dt) > 0.3) { s.ladder = 0; C.mount(l, v > 3); return; } } else s.ladder = 0;
       }
       /* a long way down? he stops with his toes over it, unless you go on meaning it */
-      if (push && !auto && v > 0.2) { const e = C.drop(wx, wz, 0.2 + v * v / (2 * FEEL.plant), FEEL.balk); if (e) { s.teeter += dt; if (s.teeter < FEEL.balkTime + 0.12 || push < 0.6) { b.vx = b.vz = 0; if (s.teeter <= dt * 1.5) { buzz('teeter'); bus.emit('player.teeter'); } } } else if (v > 0.5) s.teeter = 0; } else if (!push) s.teeter = 0;
+      if (push && !auto && (v > 0.2 || s.teeter > 0)) {
+        const e = C.drop(wx, wz, 0.24 + v * v / (2 * FEEL.plant), FEEL.balk);
+        if (!e) { if (v > 0.5) s.teeter = 0; } else if (s.teeter < FEEL.balkTime || push < 0.6) { const w = Math.sqrt(b.vx * b.vx + b.vz * b.vz), q = Math.sqrt(2 * FEEL.plant * Math.max(0, e.d - 0.14)); if (w > q) { b.vx *= q / w; b.vz *= q / w; } if (e.d < 0.25) { if (!s.teeter) { buzz('teeter'); bus.emit('player.teeter'); } s.teeter += dt; } }
+      } else if (!push) s.teeter = 0;
     }
     const x = b.x, z = b.z; world.move(b, b.vx * dt, b.vz * dt); if (push > 0.4 && !(s.dodge > 0)) corner(dt, tx, tz, top, x, z); people_(); if (!(s.dodge > 0)) { b.vx = (b.x - x) / dt; b.vz = (b.z - z) / dt; }   /* a wall takes the speed out of him */ const y = world.ground(b.x, b.z, b.y);
     if (y < -1e3) { b.x = x; b.z = z; b.vx = b.vz = 0; }
@@ -108,9 +111,9 @@ export function install(game) {
   }
   /* which picture his legs are in */
   function legs(dt, M, f, push, x, z) {
-    const v = Math.sqrt((b.x - x) ** 2 + (b.z - z) ** 2) / dt; fig.speed = b.state === 'fall' ? 0 : v; s.blip = Math.max(0, s.blip - dt); if (!pose.own(fig.poseName) && (M !== 'street' || v < 0.4)) return;
+    const v = Math.sqrt((b.x - x) ** 2 + (b.z - z) ** 2) / dt; fig.speed = b.state === 'fall' ? 0 : v; s.blip = Math.max(0, s.blip - dt); if (!pose.free(dt) && (M !== 'street' || v < 0.4)) return;
     if (b.state === 'fall') pose.strike(fig, 'fall', 0.14); else if (s.dodge > 0) pose.strike(fig, s.side, 0.06, 1 - b.aside); else if (s.rollMax) pose.strike(fig, 'roll', 0.05, s.roll); else if (s.down > 0) pose.strike(fig, s.downMax > 0.3 ? 'land_hard' : 'land', 0.06); else if (s.skid > 0 || (!push && v > 2.6)) pose.strike(fig, 'skid', 0.08);
-    else if (s.teeter > 0 && s.teeter < 0.5) pose.strike(fig, 'teeter', 0.12); else if (v > FEEL.run * 1.08) pose.strike(fig, 'sprint', 0.2); else if (v > 2.7) pose.strike(fig, 'run', 0.16); else if (f && v < 2.7) pose.strike(fig, v > 0.3 ? 'walk' : 'guard', 0.16); else if (v > 0.15) pose.strike(fig, 'walk', 0.18); else pose.strike(fig, M === 'fight' ? 'guard' : onLedge() ? 'edge' : 'idle', 0.2);
+    else if (s.teeter > 0 && s.teeter < 0.6) pose.strike(fig, 'teeter', 0.12); else if (v > FEEL.run * 1.08) pose.strike(fig, 'sprint', 0.2); else if (v > 2.7) pose.strike(fig, 'run', 0.16); else if (f && v < 2.7) pose.strike(fig, v > 0.3 ? 'walk' : 'guard', 0.16); else if (v > 0.15) pose.strike(fig, 'walk', 0.18); else pose.strike(fig, M === 'fight' ? 'guard' : onLedge() ? 'edge' : 'idle', 0.2);
   }
   function aside(wx, wz, push, f) {
     const back = push < 0.2; let dx = back ? -Math.sin(b.yaw) : wx, dz = back ? -Math.cos(b.yaw) : wz;
