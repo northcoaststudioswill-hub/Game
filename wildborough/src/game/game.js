@@ -8,6 +8,7 @@ import { Player } from './player.js';
 import { ViewManager } from './camera.js';
 import { Interactions } from './interact.js';
 import { HUD } from '../ui/hud.js';
+import { Volumetrics } from '../render/volumetric.js';
 import { Quality } from '../render/quality.js';
 import { Device } from '../ui/device.js';
 import { Dialogue } from '../ui/dialogue.js';
@@ -128,7 +129,7 @@ class Game {
     this.canvas = canvas; this.ui = ui; this.bus = bus;
     this.renderer = createRenderer(canvas);
     this.scene = new THREE.Scene();
-    this.light = createLighting(this.renderer, this.scene);
+    this.light = createLighting(this.renderer, this.scene); this.volume = new Volumetrics(this.renderer);
     this.input = new Input(canvas);
     this.views = new ViewManager(this.renderer);
     this.interactions = new Interactions();
@@ -373,7 +374,8 @@ class Game {
       // off the map but still inside the camera's reach, so without this a phone drew the town behind the walls.
       const wr = this.world.root, outside = wr.visible; if (loc !== 'world') wr.visible = false;
       if (loc === 'world') { const S = v.player ? [v.player] : v.players; seePast(S[0].pos, S[1] && S[1].pos); } else seePast();
-      r.render(this.scene, v.cam);
+      const mode = loc === 'world' ? 'world' : this.interiors.list[loc] ? 'room' : 'plain'; if (mode !== 'plain') this.glow.beams(this.volume, loc, this.interiors.list[loc]);
+      this.volume.render(this.scene, v.cam, v, mode, this.light.sun);
       wr.visible = outside;
     }
     SM.autoUpdate = autoSM;

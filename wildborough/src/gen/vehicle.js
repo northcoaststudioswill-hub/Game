@@ -58,7 +58,7 @@ export function createVehicle(cfg) {
   const c = Object.assign({ type: 'car', paint: 'teal', trim: 'cream', accent: 'mustard', glass: '#A9D3D8' }, cfg);
   const root = new THREE.Group(); root.name = c.type;
   const body = group(root, { name: 'body' });
-  const paint = M('enamel', c.paint), trim = M('enamel', c.trim), glass = M('glass', c.glass), brass = M('brass'), dark = M('darkMetal');
+  const paint = M('lacquer', c.paint), trim = M('lacquer', c.trim), glass = M('glass', c.glass), brass = M('brass'), dark = M('darkMetal');
   const wheels = [], seats = [], lights = [];
   let cargo = null;
   const seat = (x, y, z, pose, exit, w = 0.5, back = 0.62) => {
@@ -128,7 +128,7 @@ export function createVehicle(cfg) {
     // lower body to the beltline, a tall cargo box behind and a glazed cab in front
     part(body, rotBody(profileSolid([[-2.42, 0.36], [2.2, 0.36], [2.46, 0.66], [2.4, 1.12], [2.0, 1.3], [-2.42, 1.32]], 1.98, 0.2, 'van2body')), paint, { p: [0, 0.1, 0] });
     for (const s of [-1, 1]) for (const z of [1.55, -1.55]) part(body, sphere(1, 24, 16), paint, { p: [s * 0.92, 0.72, z], s: [0.24, 0.45, 0.72] });
-    part(body, roundedBox(2.0, 1.18, 2.75, 0.18), M('enamel', c.trim), { p: [0, 1.96, -1.02] }); // cargo box (two-tone)
+    part(body, roundedBox(2.0, 1.18, 2.75, 0.18), trim, { p: [0, 1.96, -1.02] }); // cargo box (two-tone)
     part(body, roundedBox(2.02, 0.12, 4.75, 0.06), paint, { p: [0, 1.36, -0.02] }); // waist band
     for (const s of [-1, 1]) {
       part(body, cyl(0.42, 0.42, 0.05, 28), paint, { p: [s * 1.01, 1.95, -1.0], r: [0, 0, Math.PI / 2] }); // round sign
@@ -176,7 +176,7 @@ export function createVehicle(cfg) {
     for (const x of [0.42, -0.42]) seat(x, 0.86, 0.95, x > 0 ? 'drive' : 'passenger', [x > 0 ? 1.95 : -1.95, 0, 0.6], 0.55, 0.7);
     cargo = group(body, { p: [0, 2.72, -1.0] }); // parcels on the roof rack
   } else { // scooter
-    part(body, rotBody(profileSolid([[-0.88, 0.36], [0.3, 0.3], [0.66, 0.46], [0.66, 0.98], [0.5, 1.02], [0.42, 0.56], [-0.2, 0.6], [-0.88, 0.76]], 0.5, 0.12, 'scooter2body')), M('enamel', c.paint), { p: [0, 0.05, 0] });
+    part(body, rotBody(profileSolid([[-0.88, 0.36], [0.3, 0.3], [0.66, 0.46], [0.66, 0.98], [0.5, 1.02], [0.42, 0.56], [-0.2, 0.6], [-0.88, 0.76]], 0.5, 0.12, 'scooter2body')), paint, { p: [0, 0.05, 0] });
     part(body, roundedBox(0.36, 0.14, 0.78, 0.06), M('ceramic', c.accent), { p: [0, 0.86, -0.42] });
     part(body, roundedBox(0.42, 0.04, 0.6, 0.02), dark, { p: [0, 0.4, 0.05] }); // floorboard mat
     part(body, sphere(1, 16, 12), paint, { p: [0, 0.48, 0.72], s: [0.17, 0.22, 0.34] }); // front mudguard

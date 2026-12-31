@@ -18,6 +18,8 @@ export class Quality {
     this.shadowEvery = lvl >= 3 ? 3 : lvl >= 2 || (mobile && lvl >= 1 && m === 'auto') ? 2 : 1; // phones redraw shadows every other frame from the start
     r.shadowMap.autoUpdate = this.shadowEvery === 1;
     this.applied = lvl;
+    // light in the air: off in the player's settings, on Low, or when this machine is already struggling
+    if (g.volume) { const s = g.state && g.state.settings, on = !(s && s.beams === false) && m !== 'low' && lvl < 3; if (!on && g.volume.on) g.volume.drop(); g.volume.on = on; }
   }
   update(rawDt) {
     const r = this.g.renderer;

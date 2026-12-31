@@ -84,6 +84,10 @@ const KINDS = {
   vegetation: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }), 0.42, '#FFF0C8', 'veg', 'veg'),
   stone: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0 }), 0.18, '#FFF4E0', 'snow', 'stone'),
   wood: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0 }), 0.2, '#FFF4E0', '', 'wood'),
+  // coats, clothes and coachwork: the same glazes with something painted under them (surfaces.js)
+  coat: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.34, envMapIntensity: 0.85 }), 0.3, '#FFF4E0', '', 'coat'),
+  weave: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.36, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.26, envMapIntensity: 0.88 }), 0.24, '#FFF4E0', '', 'weave'),
+  lacquer: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.24, metalness: 0, clearcoat: 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1.0 }), 0.22, '#FFF4E0', '', 'lacquer'),
   boards: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.42, metalness: 0, envMapIntensity: 0.8 }), 0.12, '#FFF4E0', '', 'boards'),
   room: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0 }), 0.3, '#FFF4E0', '', 'room'),
   // outside walls, plaza paving, mini-golf felt, painted courts and basketwork (patterns in surfaces.js)

@@ -30,6 +30,19 @@ const BODY = {
     c *= 1.0 + (g1 - 0.5) * 0.17 * w1 + (g2 - 0.5) * 0.10 * w2 + (sN(q * 0.35) - 0.5) * 0.10;
     c *= 1.0 - 0.42 * sLine(e, 0.006, px * 0.9) * w1; c *= 1.0 + 0.07 * sLine(abs(e - 0.016), 0.006, px) * w2;
     float pg = min(length(vec2(fx - 0.09, abs(fy - BW * 0.5) - BW * 0.26)), length(vec2(L - fx - 0.09, abs(fy - BW * 0.5) - BW * 0.26))); c *= 1.0 - 0.34 * sLine(pg, 0.011, px) * w2;`,
+  // an animal's coat: the glaze combed into fine strokes, deeper along the back, paler underneath
+  coat: `${LUMP} float w1 = 1.0 - smoothstep(0.004, 0.016, px), w2 = 1.0 - smoothstep(0.02, 0.09, px);
+    float a = sN3(q * vec3(6.0, 4.0, 5.0)), s1 = sN3(q * vec3(70.0, 17.0, 34.0) + a * 3.0), s2 = sN3(q * vec3(150.0, 38.0, 80.0) + a * 2.0);
+    c *= 1.0 + (a - 0.5) * 0.17 * w2 + (s1 - 0.5) * 0.24 * w2 + (s2 - 0.5) * 0.16 * w1;
+    vec3 sUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float ud = dot(normal, sUp); c = mix(c, c * vec3(0.86, 0.84, 0.88), smoothstep(0.25, 0.95, ud) * 0.6); c = mix(c, c * 1.09 + 0.012, smoothstep(-0.1, -0.8, ud));
+    normal = normalize(normal + (vec3(s1, a, s2) - 0.5) * vec3(0.20, 0.12, 0.0) * w2);`,
+  // clothes: a painted twill under the glaze, with soft folds
+  weave: `${LUMP} float w1 = 1.0 - smoothstep(0.0012, 0.0042, px), w2 = 1.0 - smoothstep(0.02, 0.08, px);
+    float d = q.y + (abs(q.x) + q.z) * 0.62, tw = sin(d * 620.0), fold = sN3(q * vec3(13.0, 5.0, 13.0));
+    c *= 1.0 + tw * 0.055 * w1 + (fold - 0.5) * 0.19 * w2 + (sN3(q * 60.0) - 0.5) * 0.07 * w2; normal = normalize(normal + vec3(fold - 0.5, 0.0, 0.0) * 0.16 * w2);`,
+  // coachwork: road dust along the sills, thinning upwards, and the faintest flake in the paint
+  lacquer: `${LUMP} float w1 = 1.0 - smoothstep(0.004, 0.02, px); float n1 = sN3(q * vec3(3.0, 5.0, 2.2)), n2 = sN3(q * 21.0);
+    float du = smoothstep(0.66, 0.22, q.y + (n1 - 0.5) * 0.34 + (n2 - 0.5) * 0.10); c = mix(c, vec3(0.46, 0.38, 0.27), du * 0.42); c *= 1.0 + (sN3(q * 240.0) - 0.5) * 0.10 * w1 * (1.0 - du) + (sN3(q * 1.6) - 0.5) * 0.06;`,
   // inside walls: a soft hand-trowelled glaze (the shade along the skirting is laid separately, see world/interiors.js)
   room: `vec2 q = vSuv; float px = max(max(fwidth(q.x), fwidth(q.y)), 1e-4), w1 = 1.0 - smoothstep(0.01, 0.05, px);
     c *= 1.0 + (sN(q * vec2(1.1, 0.7)) - 0.5) * 0.07 + (sN(q * vec2(9.0, 5.0) + sN(q * 2.0) * 2.0) - 0.5) * 0.045 * w1;`,
@@ -63,7 +76,7 @@ const BODY = {
     float bow = 1.0 - 1.7 * pow(abs(mix(f.x, f.y, o)), 2.0), gap = 1.0 - smoothstep(0.34, 0.5, abs(mix(f.y, f.x, o))) * 0.5; c *= mix(0.86, bow * gap * (0.94 + 0.14 * sH(i)) * mix(1.06, 0.94, o), w1);`,
 };
 // how each pattern wants its coordinates: 'long' = along the longest side, 'up' = across and up, 'flat' = plan x and z
-const LAYOUT = { wood: 'long', boards: 'flat', room: 'up', plaster: 'up', wicker: 'up', felt: 'flat', court: 'flat', paving: 'flat', roof: 'own', stone: 'pos', veg: 'pos' };
+const LAYOUT = { wood: 'long', boards: 'flat', room: 'up', plaster: 'up', wicker: 'up', felt: 'flat', court: 'flat', paving: 'flat', roof: 'own', stone: 'pos', veg: 'pos', coat: 'pos', weave: 'pos', lacquer: 'pos' };
 
 /** Patch a material's shader source with its pattern. Runs inside onBeforeCompile. */
 export function surfaceShader(sh, kind) {

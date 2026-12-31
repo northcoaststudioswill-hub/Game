@@ -54,8 +54,8 @@ export function createPet(cfg) {
   const root = new THREE.Group(); root.name = c.kind;
   const inner = group(root, { s: c.size * (cat ? 0.85 : 1) });
   const pose = group(inner); // whole-body tricks (spin, pounce hop)
-  const coat = M('enamel', c.coat), belly = M('porcelain', c.belly), acc = M('enamel', c.accent), brass = M('brass'), P = c.pattern;
-  const white = P === 'tux' || P === 'corgi' || P === 'saddle' ? M('porcelain', 'white') : belly;
+  const coat = M('coat', c.coat), belly = M('coat', c.belly), acc = M('coat', c.accent), brass = M('brass'), P = c.pattern;
+  const white = P === 'tux' || P === 'corgi' || P === 'saddle' ? M('coat', 'white') : belly;
   const legH = (cat ? 0.2 : 0.24) * (B.legK || 1), br = (cat ? 0.13 : 0.155) * (B.brK || 1), bl = (cat ? 0.34 : 0.36) * (B.lenK || 1);
   const bodyY = legH + br * 0.92;
   const body = group(pose, { p: [0, bodyY, 0], name: 'body' });

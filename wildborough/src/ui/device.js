@@ -342,6 +342,7 @@ export class Device {
     rows.push({ label: `Mouse sensitivity: ${Math.round((st.settings.mouseSens ?? 1) * 100)}%`, fn: () => { st.settings.mouseSens = nextS(st.settings.mouseSens ?? 1); } });
     rows.push({ label: `Mouse capture: ${st.settings.mouseCapture !== false ? 'click the view to look around' : 'off (drag to look)'}`, sub: 'Esc releases the mouse. Menus always give the cursor back.', fn: () => { st.settings.mouseCapture = st.settings.mouseCapture === false; if (st.settings.mouseCapture === false) g.input.releasePointer(); } });
     rows.push({ label: `Graphics: ${g.quality.label()}`, fn: () => { const o = ['auto', 'high', 'low']; st.settings.quality = o[(o.indexOf(st.settings.quality || 'auto') + 1) % 3]; g.quality.apply(); } });
+    rows.push({ label: `Light beams: ${st.settings.beams === false ? 'off' : 'on'}`, sub: 'Sunbeams, lamp haze and the lighthouse beam. Turn off if the game feels slow.', fn: () => { st.settings.beams = st.settings.beams === false; g.quality.apply(); } });
     rows.push({ label: `Objective waypoint: ${st.settings.waypoints === false ? 'off' : 'on'}`, fn: () => { st.settings.waypoints = st.settings.waypoints === false; } });
     rows.push({ label: `Compass: ${st.settings.compass === false ? 'off' : 'on'}`, fn: () => { st.settings.compass = st.settings.compass === false; } });
     rows.push({ label: `Sound: ${Math.round((st.settings.sfx ?? 0.8) * 100)}%`, fn: () => { st.settings.sfx = ((Math.round((st.settings.sfx ?? 0.8) * 5) + 1) % 6) / 5; g.audio.setVolume(st.settings.sfx); } });

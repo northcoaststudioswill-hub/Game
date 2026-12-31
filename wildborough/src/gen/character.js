@@ -49,7 +49,7 @@ const mat = (code, c, kind = 'enamel') => {
   if (color === 'brass') return M('brass');
   if (color === 'darkMetal') return M('darkMetal');
   if (code === 'k') return M('porcelain', c.skinTone);
-  return M(kind, color);
+  return M(kind === 'enamel' || kind === 'ceramic' ? 'weave' : kind, color); // (clothes)
 };
 
 /** Merge static meshes that are direct children of a joint into one mesh per material. */
@@ -123,7 +123,7 @@ function buildCharacter(cfg = {}) {
   const skin = M('porcelain', c.skinTone);
   const hairM = M('ceramic', c.hairColor);
   const dsHair = M('ceramic', c.hairColor, 'ds'); dsHair.side = THREE.DoubleSide;
-  const dsMat = (code, cc) => { const m = M('enamel', slot(code, cc), 'ds'); m.side = THREE.DoubleSide; return m; };
+  const dsMat = (code, cc) => { const m = M('weave', slot(code, cc), 'ds'); m.side = THREE.DoubleSide; return m; };
 
   const root = new THREE.Group(); root.name = c.name;
   const rig = group(root, { name: 'rig' });          // tilt/lean layer

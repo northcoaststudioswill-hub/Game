@@ -177,7 +177,7 @@ export class RoadLife {
     if (this.admT <= 0) { this.admT = 1; this.admire(); }
     // lights
     const night = g.light ? g.light.state.night : 0, base = lerp(0.05, 1.6, night);
-    if (beamMat) beamMat.uniforms.k.value = clamp((night - 0.25) / 0.5, 0, 1);
+    if (beamMat) beamMat.uniforms.k.value = g.volume && g.volume.on && g.volume.real ? 0 : clamp((night - 0.25) / 0.5, 0, 1); // (real beams when the light in the air is on)
     if (poolMat) poolMat.opacity = clamp((night - 0.25) / 0.5, 0, 1) * 0.42;
     for (const v of g.vehicles.list) {
       const live = !!(v.occ[0] || v.auto), near = g.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < 110);
