@@ -25,8 +25,11 @@ export function makeDrops(game, group) {
   }
   /* ---- the lit ones. near and splash are counted out from his eyes, so the light can run out along them and be drawn back */
   function add(id, rain) {
-    const g = { d: rain.drops, s: rain.splash, far: rain.reach, front: -1, cells: new Map(), a: null, b: null }; g.a = make(dropShape(cfg.drops > 1500 ? 5 : 4, 0.066, 0.0049), g.d.n); g.b = make(crownShape(), g.s.n); for (const [L, m, k] of [[g.d, g.a, 0.8], [g.s, g.b, 0.9]]) for (let i = 0; i < L.n; i++) { const b = L.at[i * 4 + 3], q = k + b * 0.55; m4.makeScale(q, q, q).setPosition(L.at[i * 4], L.at[i * 4 + 1], L.at[i * 4 + 2]); m.setMatrixAt(i, m4); paint(m, i, m === g.a ? b * 1.4 : b * 0.62); }
-    for (let i = 0; i < g.d.n; i++) { const k = Math.floor(g.d.at[i * 4]) * 4096 + Math.floor(g.d.at[i * 4 + 2]); if (!g.cells.has(k)) g.cells.set(k, []); g.cells.get(k).push(i); } g.a.count = g.b.count = 0; lights.set(id, g); list.push(g);
+    const g = { d: rain.drops, s: rain.splash, far: rain.reach, front: -1, cells: new Map(), low: new Map(), a: null, b: null }; g.a = make(dropShape(cfg.drops > 1500 ? 5 : 4, 0.055, 0.0045), g.d.n); g.b = make(crownShape(), g.s.n); for (const [L, m, k] of [[g.d, g.a, 0.75], [g.s, g.b, 0.9]]) for (let i = 0; i < L.n; i++) { const b = L.at[i * 4 + 3], q = k + b * 0.36; m4.makeScale(q, q, q).setPosition(L.at[i * 4], L.at[i * 4 + 1], L.at[i * 4 + 2]); m.setMatrixAt(i, m4); paint(m, i, m === g.a ? b * 1.4 : b * 0.62); }
+    for (let i = 0; i < g.d.n; i++) { const k = Math.floor(g.d.at[i * 4]) * 4096 + Math.floor(g.d.at[i * 4 + 2]); if (!g.cells.has(k)) g.cells.set(k, []); g.cells.get(k).push(i); } for (let i = 0; i < g.s.n; i++) { const k = Math.floor(g.s.at[i * 4]) * 4096 + Math.floor(g.s.at[i * 4 + 2]); if (!g.low.has(k)) g.low.set(k, []); g.low.get(k).push(i); } g.a.count = g.b.count = 0; lights.set(id, g); list.push(g);
+  }
+  function rub(L, cells, m, x, z, lo, hi, r) {
+    let n = 0; const a0 = Math.floor(x - r), a1 = Math.floor(x + r), b0 = Math.floor(z - r), b1 = Math.floor(z + r); for (let gx = a0; gx <= a1; gx++) for (let gz = b0; gz <= b1; gz++) { const c = cells.get(gx * 4096 + gz); if (!c) continue; for (let q = 0; q < c.length; q++) { const k = c[q], o = k * 4, y = L.at[o + 1]; if (y < lo || y > hi) continue; const dx = L.at[o] - x, dz = L.at[o + 2] - z; if (dx * dx + dz * dz > r * r) continue; L.at[o + 1] = -9; m.setMatrixAt(k, GONE); m.instanceMatrix.needsUpdate = true; if (k < m.count) n++; } } return n;
   }
   return {
     root, add, lights,
@@ -38,7 +41,7 @@ export function makeDrops(game, group) {
     wear(x, z, lo, hi, r) {
       let n = 0; const r2 = r * r, x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r) / CELL), z0 = Math.floor((z - r) / CELL), z1 = Math.floor((z + r) / CELL);
       for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) { const s = ((gx % SPAN) + SPAN) % SPAN + (((gz % SPAN) + SPAN) % SPAN) * SPAN; if (slotX[s] !== gx || slotZ[s] !== gz) continue; const o = s * per; for (let q = 0; q < per; q++) { const k = (o + q) * 3; if (at[k + 1] < lo || at[k + 1] > hi) continue; const dx = at[k] - x, dz = at[k + 2] - z; if (dx * dx + dz * dz > r2) continue; at[k + 1] = -9; dark.setMatrixAt(o + q, GONE); dark.instanceMatrix.needsUpdate = true; const w = gx * 4096 + gz; if (!worn.has(w)) worn.set(w, new Uint8Array(per)); worn.get(w)[q] = 1; n++; } }
-      const a0 = Math.floor(x - r), a1 = Math.floor(x + r), b0 = Math.floor(z - r), b1 = Math.floor(z + r); for (let i = 0; i < list.length; i++) { const g = list[i]; for (let gx = a0; gx <= a1; gx++) for (let gz = b0; gz <= b1; gz++) { const c = g.cells.get(gx * 4096 + gz); if (!c) continue; for (let q = 0; q < c.length; q++) { const k = c[q], o = k * 4, y = g.d.at[o + 1]; if (y < lo || y > hi) continue; const dx = g.d.at[o] - x, dz = g.d.at[o + 2] - z; if (dx * dx + dz * dz > r2) continue; g.d.at[o + 1] = -9; g.a.setMatrixAt(k, GONE); g.a.instanceMatrix.needsUpdate = true; if (k < g.a.count) n++; } } }
+      for (let i = 0; i < list.length; i++) { const g = list[i]; n += rub(g.d, g.cells, g.a, x, z, lo, hi, r); rub(g.s, g.low, g.b, x, z, lo, hi, r); }
       return n;
     },
     /* seconds since the minute let go */

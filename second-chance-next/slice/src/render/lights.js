@@ -11,7 +11,7 @@ const v = new THREE.Vector3(), w = new THREE.Vector3(), bias = new THREE.Matrix4
 const vecs = () => Array.from({ length: NL }, () => new THREE.Vector4());
 
 /* how much of a lamp arrives, written the same way as lampK in glsl.js. The baker uses this one */
-export function lampAt(b, dx, dy, dz, r2) { const q = Math.sqrt(r2), a = q / b.range; if (a >= 1) return 0; const a2 = a * a, k = 1 - a2 * a2, c = (dx * b.dir[0] + dy * b.dir[1] + dz * b.dir[2]) / (q || 1), t = Math.min(1, Math.max(0, (c - b.cos) / (b.inner - b.cos))), s = t * t * (3 - 2 * t), u = Math.min(1, Math.max(0, (2.6 - q) / 2.3)); return k * k * Math.max(s, b.spill * u * u * (3 - 2 * u)) / (b.flat ? 15 + r2 * 0.07 : r2 + 0.1); }
+export function lampAt(b, dx, dy, dz, r2) { const q = Math.sqrt(r2), a = q / b.range; if (a >= 1) return 0; const a2 = a * a, k = 1 - a2 * a2, c = (dx * b.dir[0] + dy * b.dir[1] + dz * b.dir[2]) / (q || 1), t = Math.min(1, Math.max(0, (c - b.cos) / (b.inner - b.cos))), s = t * t * (3 - 2 * t), u = Math.min(1, Math.max(0, (2.6 - q) / 2.3)); return k * k * Math.max(s, b.spill * u * u * (3 - 2 * u)) / (b.flat ? 15 + r2 * 0.07 : r2 + 0.32); }
 /* a lamp as the map or the minute wrote it, as one or more beams. "also" gives it more: { at, aim | look, angle | cone (across), range | reach }. "pool": { at, r } is a round light straight down */
 export function beamsOf(d, layer = 'tonight') {
   const out = [], hard = layer === 'minute', soft = d.kind === 'neon' || d.kind === 'window';
@@ -36,7 +36,7 @@ export function makeLights(game, gl, quad, U) {
   };
   function drop(l) { const set = sets[l.layer]; for (const b of l.beams) { if (b.tile >= 0) tiles[b.tile] = null; set.beams.splice(set.beams.indexOf(b), 1); } }
   /* which baked layer is this beam's? The one that was baked from the same place, pointing the same way. If the map moved since, none: it still shines, it only does not bounce */
-  function match(set) { for (const b of set.beams) { b.layer = -1; if (bake) for (let i = 0; i < bake.layers.length; i++) { const q = bake.layers[i]; if (q.at && Math.hypot(q.at[0] - b.at[0], q.at[1] - b.at[1], q.at[2] - b.at[2]) < 0.03 && q.dir[0] * b.dir[0] + q.dir[1] * b.dir[1] + q.dir[2] * b.dir[2] > 0.999) { b.layer = i; break; } } } }
+function match(set) { for (const b of set.beams) { b.layer = -1; let near = 0.6; if (bake) for (let i = 0; i < bake.layers.length; i++) { const q = bake.layers[i]; if (!q.at) continue; const d = Math.hypot(q.at[0] - b.at[0], q.at[1] - b.at[1], q.at[2] - b.at[2]); if (d < near && q.dir[0] * b.dir[0] + q.dir[1] * b.dir[1] + q.dir[2] * b.dir[2] > 0.996) { near = d; b.layer = i; } } } }
   if (!gl) { L.update = L.shadows = L.apply = L.volume = L.place = L.tier = () => {}; return L; }
 
   /* ---------- pictures of depth */
