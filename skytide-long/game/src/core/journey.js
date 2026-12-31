@@ -8,8 +8,7 @@ export const DOORS = { rigging: 'rigging', scales: 'scales' };          // which
 export const FAR = ['town', 'beyond', 'rigging', 'scales'];
 export default function createJourney(G) {
   const S = G.save.data, R = () => S.road ??= {}, wait = ms => new Promise(r => setTimeout(r, G.TEST ? 0 : ms)), PAINT = globalThis.requestAnimationFrame, painted = async n => { if (!G.TEST) while (n-- > 0) await new Promise(r => PAINT(r)); }, save = () => G.save.write();
-  // AN OLDER SAVE (skytide.html, 31 December). There the market door led to a terrace, or to a grey sketch, and both counted as done. Now the Scales are real: they are open and still to be done, and a post of the sketch is forgotten. All else stays
-  if ((S.road?.v || 0) < 2) { if (S.road?.at) { delete S.town?.done?.scales; delete S.levels.scales; if (S.road.post?.id === 'scales') delete S.road.post; } R().v = 2; }
+  R().v = 2;   // which file this save belongs to; older ones are lifted in core/save.js (lift)
   let busy = false, fresh = false, tick = 0; const far = id => FAR.includes(id ?? G.game?.levelId), known = id => LEVELS.includes(id) || far(id);
   const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;transition:opacity .28s ease-in;background:radial-gradient(circle at 50% 45%,#bff3e6,#2f9d94 55%,#0b4a4f)'; document.body.append(veil);
   // through a sheet of sea: it closes, the place changes, it opens
@@ -65,6 +64,8 @@ export default function createJourney(G) {
   G.events.on('checkpoint', ({ pos }) => { const id = G.game.levelId; if (!far(id) || id === 'town' || id === 'beyond') return; const l = (G.game.level?.entities || []).filter(e => e.type === 'checkpoint').map(e => e.pos.isVector3 ? e.pos.toArray() : e.pos); let i = -1, d = 1e9; l.forEach((p, k) => { const q = Math.hypot(p[0] - pos.x, p[1] - pos.y, p[2] - pos.z); if (q < d) { d = q; i = k; } }); R().post = { id, i, pos: pos.toArray().map(v => +v.toFixed(2)), yaw: G.game.checkpoint.yaw }; save(); });
   G.events.on('town:door', ({ id }) => { if (busy || !G.town.open(id)) return; through(async () => { G.town.from = id; const real = DOORS[id]; if (real) try { return await level(real, R().post?.id !== real); } catch (e) { console.warn('no level behind this door yet', id, e); } await G.game.startLevel('beyond'); }); });
   const cleared = id => through(async () => { delete R().post; await town(id); setTimeout(() => G.town.clear(id), G.TEST ? 0 : 1500); });   // he first sees where he stands, then it becomes bright
+  // the same game in two windows (core/save.js): what was won over there is here, too; begun anew over there: this window loads itself again
+  G.save.listen?.(() => !['title', 'boot'].includes(G.game?.state), fresh => { if (!fresh) { if (!G.TEST) location.reload(); return; } G.events.emit('save:other', {}); });
   G.events.on('beyond:back', () => cleared(G.town.from));
   G.events.on('level:done', ({ id }) => { const s = G.game.stats, o = S.levels[id] || {}; S.levels[id] = { done: true, pearls: Math.max(o.pearls || 0, s.pearls), pearlsTotal: s.pearlsTotal, relics: s.relics.map((r, i) => r || !!o.relics?.[i]), time: Math.min(o.time || 1e9, s.time), chain: Math.max(o.chain || 0, s.bestChain) }; save(); cleared(id); });
   return J;

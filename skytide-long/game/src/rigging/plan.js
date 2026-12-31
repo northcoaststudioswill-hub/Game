@@ -20,7 +20,8 @@ export const ship = id => SHIPS.find(s => s.id === id);
 export const at = (s, x, y, z) => { const c = Math.round(Math.cos(s.yaw)), n = Math.round(Math.sin(s.yaw)); return [s.pos[0] + x * c + z * n, y, s.pos[1] - x * n + z * c]; };
 export const PLANKS = [{ a: [55.6, 3.5, 12], b: [66, 3.9, 12], w: 2.4 }, { a: [55.6, 3.5, 36], b: [66, 3.9, 36], w: 2.4 }];   // from Sister to Sister
 // nets at the foot of a mast: up through the disc above. Whoever has fallen is back at his mast in a second
-export const NETS = [{ pos: [0, 3.2, 79.4], up: 7.9, carry: true }, { pos: [52, 3.6, 38], up: 10.2 }, { pos: [51.1, 3.6, 20], up: 12.1 }, { pos: [51.1, 5.6, 2], up: 17.2 }, { pos: [73.1, 4, 38], up: 11.7 }, { pos: [73.1, 4, 2], up: 15.7 }, { pos: [-40, 4.2, 1.8], up: 14.7 }, { pos: [-20.3, 4.2, 1.3], up: 16.7 }];
+// the first one goes from rail to rail: whoever runs from the bridge towards the mast is on it (Ada: from 1.6 m beside the middle 15 of 24 ran past). w, d = size, 3.2 if nothing is said; to = where it carries him, else straight up
+export const NETS = [{ pos: [0, 3.2, 80.2], up: 7.9, w: 7.4, d: 2.4, to: [0, 9.2, 79.5] }, { pos: [52, 3.6, 38], up: 10.2 }, { pos: [51.1, 3.6, 20], up: 12.1 }, { pos: [51.1, 5.6, 2], up: 17.2 }, { pos: [73.1, 4, 38], up: 11.7 }, { pos: [73.1, 4, 2], up: 15.7 }, { pos: [-40, 4.2, 1.8], up: 14.7 }, { pos: [-20.3, 4.2, 1.3], up: 16.7 }];
 // cannon that shoot HIM: hop in, ring, and he flies. Only back, never on: from the flagship to the Sisters, from the Sisters to the tender
 export const CANNONS = [{ id: 'k1', pos: [-18, 4, 5.4], to: [50, 6.2, 46], over: 20 }, { id: 'k2', pos: [46.4, 6.2, 48], to: [0, 3, 84], over: 13 }];
 // the boarding net before the bow: down while the wind blows along, up while it blows across. Neither leap nor throw gets past it, only a drop

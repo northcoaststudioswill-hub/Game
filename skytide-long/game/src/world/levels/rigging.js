@@ -32,7 +32,7 @@ export default function (K, G) {
     box(x0, x1, -5, y, b0, b1, 'wood_dark'); box(x0, x1, y - .3, y + .02, b0, b1, 'wood'); K.add(new THREE.ConeGeometry(4.6, 9, 4, 1).rotateY(Math.PI / 4).rotateX(-Math.PI / 2).scale(1, .8, 1).translate(0, -.4, b0 - 4.4), 'wood_dark');
     for (let z = z0 + .3; z > b1; z -= 2.4) K.add(new THREE.TorusGeometry(4.6, .26, 6, 12, Math.PI).rotateZ(Math.PI).translate(0, 3.4, z), 'wood', { collide: false });   // the ribs of the piece that is missing
     for (const [a, b] of [[x0, z1], [x1, z1]]) for (let z = z0 + 1; z < z1; z += 3) K.log([a - Math.sign(a) * .2, y, z], [a - Math.sign(a) * .2, y + 1, z], .1); }
-    land([0, y, 110], 9, Math.PI); land([0, y, 86], 5.6, Math.PI); K.entity({ type: 'checkpoint', pos: [3, y, 113.6], face: Math.PI }); K.put('snapper', -2.4, 79.4, { from: y + 1 }); }
+    land([0, y, 110], 9, Math.PI); land([0, y, 86], 5.6, Math.PI); K.entity({ type: 'checkpoint', pos: [3, y, 113.6], face: Math.PI }); K.put('snapper', -1.7, 74.4, { from: y + 1 }); }
   // ---- the ships under the masts. Hull, decks, bulwarks, stairs are IDA's (rigging/ships.js, whole = true); grey boxes until then
   for (const s of P.SHIPS) if (s.id !== 'tender') K.at({ pos: [s.pos[0], 0, s.pos[1]], yaw: s.yaw }, () => {
     const w = s.B / 2, stair = q => { const n = Math.ceil((q.y1 - q.y0) / .3), dz = (q.z1 - q.z0) / n; for (let i = 0; i < n; i++) { const a = q.z0 + dz * i, y = q.y0 + (q.y1 - q.y0) * (i + 1) / n; box(q.x - q.w / 2, q.x + q.w / 2, q.y0 - .3, y, Math.min(a, a + dz), Math.max(a, a + dz) + .02, 'wood'); } };
@@ -49,7 +49,7 @@ export default function (K, G) {
       else if (t.kind === 'cabin') { box(-2.6, 2.6, 4.75, 4.95, -35.2, -32.8, 'wood'); for (const [x, z] of [[-2.3, -34.9], [2.3, -34.9], [-2.3, -33.1], [2.3, -33.1]]) box(x - .12, x + .12, 4, 4.75, z - .12, z + .12, 'wood_dark'); if (!M.deck?.whole) { box(-1, 1, 4, 5.1, -31.8, -31, 'coral_b'); box(-1, 1, 5.1, 6.4, -31.1, -30.9, 'coral_b'); for (const sd of [-1, 1]) box(sd * 6 - 1.6, sd * 6 + 1.6, 4, 4.7, -29, -24, 'shell'); } }
   });
   for (const p of P.PLANKS) K.planks(p.a, p.b, p.w, { sag: .15, rail: false });
-  for (const n of P.NETS) { const [x, y, z] = n.pos; K.add(new THREE.BoxGeometry(3.2, .12, 3.2).translate(x, y, z), 'coral_b', { bounce: n.up }); for (const a of [-1, 1]) for (const b of [-1, 1]) K.beam([x + a * 1.6, y - .7, z + b * 1.6], [x + a * 1.6, y + .1, z + b * 1.6], .1, .1, { mat: 'wood_dark', collide: false }); }
+  for (const n of P.NETS) { const [x, y, z] = n.pos, w = (n.w || 3.2) / 2, d = (n.d || 3.2) / 2; K.add(new THREE.BoxGeometry(w * 2, .12, d * 2).translate(x, y, z), 'coral_b', { bounce: n.up }); for (const a of [-1, 1]) for (const b of [-1, 1]) K.beam([x + a * w, y - .7, z + b * d], [x + a * w, y + .1, z + b * d], .1, .1, { mat: 'wood_dark', collide: false }); }
   for (const s of P.SHIPS) if (s.id !== 'tender') for (const d of s.decks) if (d.rail) land(P.at(s, 0, d.y, (d.z0 + d.z1) / 2), 12, 0, { deck: [s, d] });
 
   // ---- slopes and rafts between the parts
@@ -131,8 +131,9 @@ export default function (K, G) {
     // by night: the flame is out, and the dark carries him back to the last lamp that burns (rigging/night.js)
     back(pos) { const p = G.player; if (carry || home || p.state === 'cine' || p.state === 'dead') return false; const a = p.pos.clone(), b = pos.clone(), d = a.distanceTo(b); carry = { a, b, t: 0, sec: Math.min(1.7, Math.max(.9, d / 26)), h: 2 + d * .06 }; p.setCine(true); return true; } };
   // a sail means a place: without the stick, or with the stick the way it throws, he comes down there. Pull against it or throw at something and he is free
-  // the first net, where he runs off the bridge: it carries him, also when he keeps pushing forward (2 of 40 came up without this)
-  { const N = P.NETS.filter(n => n.carry); K.on('player:bounce', e => { for (const n of N) if (Math.abs(e.pos.x - n.pos[0]) < 2.2 && Math.abs(e.pos.z - n.pos[2]) < 2.2 && Math.abs(e.pos.y - n.pos[1]) < 1.2) throw_ = { to: n.pos, left: .5, hold: 1.1, firm: true }; }); }
+  // every net carries him until he stands on the disc, also when he keeps pushing on (Ada: 5 of 60 came up that way), and there he stands still for a moment, or he would run straight off again; whoever lets go of the stick has it back at once
+  K.on('player:bounce', e => { for (const n of P.NETS) if (Math.abs(e.pos.x - n.pos[0]) < (n.w || 3.2) / 2 + .6 && Math.abs(e.pos.z - n.pos[2]) < (n.d || 3.2) / 2 + .6 && Math.abs(e.pos.y - n.pos[1]) < 1.2) throw_ = { to: n.to || n.pos, left: .5, hold: 4, firm: true, net: n.pos[1] + 3 }; });
+  { let calm = 0; K.update((t, dt) => { const p = G.player, q = throw_, I = G.input.move || { x: 0, y: 0 }; if (!p || !(dt > 0)) return; if (q?.net && p.grounded && p.pos.y > q.net) { calm = .5; throw_ = null; } if (calm > 0) { calm = p.grounded && Math.hypot(I.x, I.y) > .25 ? calm - dt : 0; if (calm > 0) { p.vel.x = p.vel.z = 0; } } }); }
   K.on('sail:throw', e => { const s = P.SAILS.find(q => Math.hypot(q.pos[0] - e.pos.x, q.pos[1] - e.pos.y, q.pos[2] - e.pos.z) < .5); throw_ = s ? { to: s.to, left: s.time * .84, firm: s.firm } : null; /* firm: it throws him back against the stick he is still holding */ }); K.on('player:latch', () => { throw_ = null; });
   K.update((t, dt) => {
     const p = G.player, q = throw_; if (!q || !p || !(dt > 0)) return; q.left -= dt; if (q.left < -(q.hold || .8) || p.grounded && !(q.hold && q.left > .35)) { throw_ = null; return; } if (!['bounce', 'air', 'jump', 'flutter'].includes(p.state)) return;

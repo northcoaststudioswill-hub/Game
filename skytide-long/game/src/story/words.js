@@ -35,13 +35,15 @@ export const FINCH = { name: 'Finch', parts: {
 // ---- OUNCE IN THE SCALES (Kit). She weighs for the market. She sits in the topmost pan and thinks that if she gets up, everything comes down. It does not: the rope has a catch, and he has known that since the first floor. She is the only one who does not
 //   calls = she feels in her seat what happens below, because it is all one rope. Each once: in = he comes into the house; light = he rides up without his bell for the first time; two, three = the next floors; near = the last stretch; then the turn, see there
 export const OUNCE = { name: 'Ounce', calls: {
-  in: "Is somebody there? I can't come down!",
+  in: "Hello? I'm stuck up here! Come and get me!",
   light: "That's odd. Somebody just got lighter!",
   two: 'Ooh! I felt that one in my seat!',
   three: "I'd come and help, but I'm holding something!",
   near: 'I can hear your boots! Keep coming up!',
   // THE TURN: three pans of goods hold her 18 m too high. ledge = he stands on it and she hangs far above him (not if she is down already). out1, out2, out3 = the first, second, third pan is empty, whichever it was, and she has come down six metres: she counts them, she cannot help it. If KIT's step is ever another one, change the three numbers
-  ledge: 'That stuff DOWN there pulls me up! Get it off!',
+  ledge: 'That stuff DOWN there pulls me up! It must ALL go!',
+  // clams = he has been with them for some 25 s and not one has moved
+  clams: 'Clams! They only want your bell. Not you!',
   out1: "I'm falling! FALLING! Six metres, exactly!",
   out2: 'Not again! TWELVE! I felt every one!',
   out3: "Eighteen. Has it stopped? I'm not looking.",
