@@ -11,7 +11,7 @@
 import { turnTo } from '../core/game.js';
 const FAN = [0.08, 0.16, 0.25, 0.35, 0.46], CONE = 0.2, GAP = 0.18, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180, TRY = [0.15, 0.3, -0.14, 0.45, -0.3, 0.6], WET = { dist: 2.5, side: 0.62, high: 1.42, fov: 46, pitch: 0.36 };
 export function makeCamera(game, P, s, C) {
-  const { input, world, cam, bus, settings } = game, b = P.body; let zones = [], shoulder = 1, zone = null, mine = false, first = true, turned = 0; const N = { behind: 0, stuck: 0, near: 0, swing: 0, k: 1, spin: 0, tip: 0, drop: 0, swap: 0, wait: 0 };
+  const { input, world, cam, bus, settings } = game, b = P.body; let zones = [], shoulder = 1, zone = null, first = true, turned = 0, rigWas = '', kept = false, fwd = 0; const N = { behind: 0, stuck: 0, near: 0, swing: 0, k: 1, spin: 0, tip: 0, drop: 0, swap: 0, wait: 0 };
   /* everything the picture is made of, as it was a step ago: for drawing between two steps */
   const was = new Float64Array(12), keep = () => { was[0] = V.cx; was[1] = V.cy; was[2] = V.cz; was[3] = V.reach; was[4] = V.side; was[5] = V.high; was[6] = V.fov; was[7] = V.ly; was[8] = V.sink; was[9] = V.ex; was[10] = V.ez; };
   const V = {
@@ -19,9 +19,11 @@ export function makeCamera(game, P, s, C) {
     cx: 0, cy: 0, cz: 0, reach: 3.5, side: 0.42, high: 1.5, fov: 52, lx: 0, ly: 0, lz: 0, sink: 0, ex: 0, ez: 0,
     /* before he moves: turn the eye, so that "forward" this step is already the new forward */
     look(dt, hands) {
-      V.pyaw = V.yaw; V.ppitch = V.pitch; mine = cam.id === 'street' || cam.id === 'minute'; if (!hands) return;
-      if (!mine) { V.yaw = cam.yaw(); return; } const x = input.lookX, y = input.lookY; if (x || y) V.sinceLook = 0; else V.sinceLook += dt; V.yaw -= x; V.pitch = Math.max(-0.7, Math.min(1.05, V.pitch + y));
+      V.pyaw = V.yaw; V.ppitch = V.pitch; if (!hands) return;
+      const x = input.lookX, y = input.lookY; if (x || y) V.sinceLook = 0; else V.sinceLook += dt; V.yaw -= x; V.pitch = Math.max(-0.7, Math.min(1.05, V.pitch + y));
     },
+    /* what "up" on the stick means. In somebody's staged shot it is away from the lens; but a cut never turns a stick that is already pushed over */
+    forward(push) { const f = cam.id === 'fixed' ? cam.yaw() : V.yaw; if (cam.id !== rigWas) { kept = rigWas !== '' && push > 0.2 && Math.abs(turnTo(fwd, f)) > 0.3; rigWas = cam.id; } if (push < 0.2) kept = false; if (!kept) fwd = f; return fwd; },
     /* after he has moved */
     follow(dt) {
       keep(); const air = b.state === 'fall', k = 1 - Math.exp(-(V.kind === 'minute' ? 9 : 13) * dt), rush = air ? 1 : Math.max(0, V.rush - dt * 2.2), up = 1 - Math.exp(-((b.state === 'climb' || b.state === 'over' ? 9 : 7) + rush * 9) * dt); V.rush = rush;
@@ -32,7 +34,7 @@ export function makeCamera(game, P, s, C) {
     },
     dip(hit) { if (settings.get('motion') !== 'less') N.drop -= Math.min(4, hit * 0.28); },
     /* no sliding: he has been put somewhere */
-    snap() { V.cx = b.x; V.cy = b.y; V.cz = b.z; V.lx = V.ly = V.lz = 0; N.drop = 0; V.pyaw = V.yaw; V.ppitch = V.pitch; first = true; V.lift = 0; keep(); },
+    snap() { kept = false; rigWas = ''; V.cx = b.x; V.cy = b.y; V.cz = b.z; V.lx = V.ly = V.lz = 0; N.drop = 0; V.pyaw = V.yaw; V.ppitch = V.pitch; first = true; V.lift = 0; keep(); },
     reset() { zone = null; N.behind = N.stuck = 0; V.target = null; V.water = V.attend = V.fight = 0; V.sinceLook = 9; V.pitch = V.home; V.inside = false; shoulder = 1; turned = 0; N.tip = 0; }
   };
   /* places on the map with their own idea of how far back and how high */
