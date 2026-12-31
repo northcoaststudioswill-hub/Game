@@ -1,6 +1,6 @@
 /* CAST, sculpting tools (never shipped): distance fields in, light painted triangles out. The first version of this kit is the studio's own prototype. */
 import { pathToFileURL } from 'node:url';
-async function meshopt() { for (const p of [process.env.MESHOPT, 'meshoptimizer', '/tmp/claude-0/s/029838448149/scratchpad/studio/characters/npm/node_modules/meshoptimizer/index.js']) if (p) try { return await import(p[0] === '/' ? pathToFileURL(p).href : p); } catch (e) { /* next */ } throw new Error('npm i --no-save meshoptimizer, or say where it is with MESHOPT=/path/index.js'); }
+async function meshopt() { for (const p of [process.env.MESHOPT, new URL('../../../../tools/sculpt/vendor/meshopt_simplifier.js', import.meta.url).pathname, 'meshoptimizer']) if (p) try { return await import(p[0] === '/' ? pathToFileURL(p).href : p); } catch (e) { /* next */ } throw new Error('npm i --no-save meshoptimizer, or say where it is with MESHOPT=/path/index.js'); }
 export const { MeshoptSimplifier: MS } = await meshopt();
 export const cl=(x,a,b)=>x<a?a:x>b?b:x, mixv=(a,b,t)=>a+(b-a)*t, ss=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)}, H=Math.hypot;
 export const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
