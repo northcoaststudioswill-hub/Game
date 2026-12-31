@@ -19,7 +19,7 @@
    Reads talk, flow, minute, fight, act, saves. It never changes the game except by calling what they offer: answer(), next(), press(), menu runs and input.touch().
    All English comes from content/lines (data.line('id')) or from content. No marker, no arrow, no objective: the player may ask Nell.
    It must never say or show that an answer is right.
-   Saves nothing. Emits coat.look; listens for ui.close.
+   Saves nothing. Emits coat.look, and for the sound department ui.move, ui.run, ui.turn (a value changed), ui.back, ui.paper (a thing turned over); listens for ui.close.
    pages.js the lists as data · view.js how they are drawn · talk.js what is said · coat.js · hud.js the street, a fight, sounds in words · last.js the name, the flash, the last press · front.js the first page · hand.js a pen · things.js what is in the coat */
 import { makePages } from './pages.js'; import { el } from './dom.js'; import { makeView } from './view.js'; import { makeTalkView } from './talk.js'; import { makeHud } from './hud.js'; import { makeLast } from './last.js'; import { makeFront } from './front.js';
 const LAYERS = ['world', 'hud', 'touch', 'talk', 'minute', 'sheet', 'menu', 'note'];
@@ -33,10 +33,10 @@ export function install(game) {
     note(text, secs = 4, kind = '') { bad = kind === 'bad'; note = text; noteT = bad ? 12 : secs; draw(); },
     menu(m) { asked = null; if (!m) { menu = null; draw(); return; } const up = m.up || (closing ? closing.up : running && running.mine ? running : menu && menu.title === m.title && !m.root ? menu.up : null); menu = { i: 0, ...m }; menu.up = up; if (menu.front && !menu.beside) { menu.beside = pages.doors(); menu.mine = true; } menu.i = Math.max(0, Math.min(rows(menu).length - 1, menu.i)); draw(); },
     /* one step back. The first page is not left by going back */
-    close() { const m = menu; if (!m || (m.front && !m.up)) return; asked = null; menu = null; closing = m; try { if (m.close) m.close(); } finally { closing = null; } if (m.up && (!menu || menu.root)) menu = m.up; draw(); }, back: () => U.close(),
+    close() { const m = menu; if (!m || (m.front && !m.up)) return; bus.emit('ui.back'); asked = null; menu = null; closing = m; try { if (m.close) m.close(); } finally { closing = null; } if (m.up && (!menu || menu.root)) menu = m.up; draw(); }, back: () => U.close(),
     /* i: which row was touched */
     pick(i) { if (menu && i !== menu.i && i >= 0 && i < rows(menu).length) { menu.i = i; asked = null; draw(); } },
-    run(i, d = 0) { const m = menu; if (!m) return; if (i !== undefined) { if (i !== m.i) asked = null; m.i = i; } const it = rows(m)[m.i]; if (!it) return; if (it.sure && asked !== it) { asked = it; draw(); return; } asked = null; running = m; try { if (it.run) it.run(); else if (it.turn) it.turn(d || 1); } finally { running = null; } draw(); },
+    run(i, d = 0) { const m = menu; if (!m) return; if (i !== undefined) { if (i !== m.i) asked = null; m.i = i; } const it = rows(m)[m.i]; if (!it) return; bus.emit(m.kind === 'coat' ? 'ui.paper' : it.run ? 'ui.run' : 'ui.turn'); if (it.sure && asked !== it) { asked = it; draw(); return; } asked = null; running = m; try { if (it.run) it.run(); else if (it.turn) it.turn(d || 1); } finally { running = null; } draw(); },
     turn(i, d) { const m = menu; if (!m) return; m.i = i; const it = rows(m)[i]; if (it.turn) it.turn(d); draw(); },
     redraw: () => draw(),
     copy(c) { const no = () => U.note(L('code_select'), 6), yes = () => U.note(L('code_done'), 4); try { navigator.clipboard.writeText(c).then(yes, no); } catch (e) { no(); } },
@@ -45,9 +45,11 @@ export function install(game) {
     fixed(dt) {
       if (note && (noteT -= dt) <= 0) { note = null; bad = false; draw(); } if (keptT > 0 && (keptT -= dt) <= 0) draw();
       const m = menu; if (m) {
+        const at = m.i;
         const R = rows(m), n = R.length, it = R[m.i], side = m.kind === 'coat' || m.front || m.kind === 'things';
         if (m.kind === 'coat') { if (input.navX && n) { m.i = (m.i + input.navX + n) % n; m.turned = false; m.look(R[m.i].card); draw(); } else if (input.navY) { m.scroll = input.navY; draw(); } if (input.take('coat')) { U.close(); return; } }
-        else if (n && side && (input.navX || input.navY)) { m.i = (m.i + (input.navX || input.navY) + n) % n; asked = null; draw(); } else if (n && input.navY) { m.i = (m.i + input.navY + n) % n; asked = null; draw(); } else if (n && input.navX && it && it.turn) { it.turn(input.navX); draw(); }
+        else if (n && side && (input.navX || input.navY)) { m.i = (m.i + (input.navX || input.navY) + n) % n; asked = null; draw(); } else if (n && input.navY) { m.i = (m.i + input.navY + n) % n; asked = null; draw(); } else if (n && input.navX && it && it.turn) { it.turn(input.navX); bus.emit('ui.turn'); draw(); }
+        if (menu === m && m.i !== at) bus.emit('ui.move');
         if (input.take('ok')) U.run(); else if (input.take('back')) U.close(); return;
       }
       if ((game.mode.is('street') || game.mode.is('minute') && !game.minute.reading && !game.minute.eyesOf) && !game.flow.staging && input.take('coat')) U.coat();
@@ -60,6 +62,8 @@ export function install(game) {
   bus.on('flow.pause', on => { if (on) { const up = closing; closing = null; U.menu(pages.root()); closing = up; } else if (menu) { menu = null; asked = null; draw(); } }); bus.on('flow.ask_nell', s => { if (s) U.note('Nell: ' + s.goal, 6); });
   /* it says it kept your place only when it has read it back. When it cannot, it says so in full once, and after that in two words */
   bus.on('save.ok', r => { kept = pages.fill(L('kept'), { place: r.label }); keptT = 2.6; told = false; draw(); }); bus.on('save.failed', r => { if (told) { kept = L('not_kept'); keptT = 2.6; draw(); } else { told = true; U.note(L('save_' + r.why), 1, 'bad'); } });
+  /* offered once more, once, to somebody who has just been knocked flat: that a fight can go slower. It is never called easier */
+  let offered = false; bus.on('flow.up', () => { if (offered || settings.get('fight') < 1) return; offered = true; U.note(L('pace_again'), 7); });
   /* a slower fight: fewer steps for each second that passes, so everybody in it slows together and nothing else about it changes */
   { const loop = () => game.loop; let wrapped = false; bus.on('fight.begin', () => { if (wrapped || !loop()) return; wrapped = true; const plain = game.loop.advance; game.loop.advance = real => plain(game.mode.is('fight') ? real * settings.get('fight') : real); }); }
   if (head) return U;

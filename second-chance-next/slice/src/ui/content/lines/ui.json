@@ -1,8 +1,8 @@
 {
-  "_note": "The words the interface needs and nobody else has. The words printed on the things in the coat are here too: they say what the script says is on them and nothing more.",
-  "obj_account": "The account of", "obj_name": "J. Calloway", "obj_byhand": "By hand", "obj_halt": "E. Halt",
-  "obj_slip": "Delivery slip", "obj_job": "Job", "obj_to": "To", "obj_at": "At", "obj_by": "Asked for by", "obj_alley": "Halloran Alley", "obj_calloway": "Calloway",
-  "obj_lethe": "THE LETHE", "obj_bowl": "Good for one bowl",
+  "_note": "The words the interface needs and nobody else has. The words printed on the things in the coat are here too: they say what the puzzle designer wrote on them (minutes/friday, cards) and nothing more.",
+  "obj_account": "The account of", "obj_name": "J. Calloway", "obj_due": "falls due Friday, midnight.", "obj_house": "With the House's compliments", "obj_byhand": "By hand", "obj_halt": "E. Halt",
+  "obj_slip": "Delivery slip", "obj_job": "Job", "obj_to": "To", "obj_at": "At", "obj_by": "Requested by", "obj_auth": "Authorized", "obj_alley": "Halloran Alley, S. end", "obj_hour": "11:45 PM", "obj_calloway": "Calloway", "obj_nell": "N. Szabo",
+  "obj_lethe": "THE LETHE", "obj_bowl": "Good for one bowl", "obj_today": "FRIDAY",
 
   "see": "See", "hear": "Hear", "reach": "Reach", "pace": "Pace",
   "see_what": "Text size, brightness, outlines, softer flashes", "hear_what": "Four volumes, and sounds put into words", "reach_what": "Hold or tap, other buttons, stick and mouse", "pace_what": "How fast a fight goes, and whether Nell waits",
@@ -32,7 +32,8 @@
   "code_title": "Your save code", "code_copy_help": "All of it, from the first letter to the last. Keep it anywhere you keep words.",
   "code_paste_title": "Use a save code", "code_paste_help": "Paste the whole of it here.", "code_go": "Go there", "code_bad": "That is not a whole code. Something is missing from it.", "code_done": "Copied. Paste it somewhere safe.", "code_select": "This page may not copy for you. It is selected: copy it yourself.", "code_copy": "Copy it",
 
-  "coat": "The coat", "coat_nothing": "Nothing in it yet but the holes.", "coat_turn": "Turn it over", "coat_shut": "Close the coat", "coat_said": "What people told you", "coat_nobody": "You have not asked anybody yet.", "coat_then": "first", "coat_you": "You",
+  "pace_again": "A fight can go slower, if you want it to. Pause, and then Pace.",
+  "coat": "The coat", "coat_nothing": "Nothing in it yet but the holes.", "coat_turn": "Turn it over", "coat_shut": "Close the coat", "coat_said": "What people told you", "coat_nobody": "You have not asked anybody yet.", "coat_wrote": "What you put down there", "coat_entered": "So entered", "coat_road": "in the road", "coat_you": "You",
   "talk_to": "Talk to {who}",
   "form_title": "Terms", "form_name": "Name", "form_hour": "Hour", "form_place": "Place", "form_until": "Until", "form_name_v": "D. Calloway", "form_hour_v": "11:47", "form_place_v": "Halloran Alley", "form_until_v": "dawn", "form_sign": "Hold to sign", "form_sign_tap": "Tap to sign",
   "pencil_1": "One print. Halloran Alley,", "pencil_2": "11:47 PM Friday.", "pencil_3": "Ordered Tues. Paid."
