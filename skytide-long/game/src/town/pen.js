@@ -79,6 +79,7 @@ export function createPen(K, { seed = 5, few: low = false, one = false, name = '
     finish() {
       const root = new THREE.Group(); root.name = name; for (const it of items) { it.c = it.box.getCenter(new THREE.Vector3()); it.r = it.box.getSize(V).length() / 2; }
       for (const b of bins.values()) { const g = b.list.length > 1 ? mergeGeometries(b.list) : b.list[0], src = new Uint32Array(g.index.array); g.setIndex(new THREE.BufferAttribute(new Uint32Array(src), 1).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.Mesh(g, mat(b.slot)); m.name = 'dress-' + b.slot + (b.big ? '-big' : ''); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = b.slot !== 'glow' && (b.big || !low) && !(one && b.slot === 'cloth'); m.receiveShadow = b.slot !== 'glow'; root.add(m); let at = 0; b.cuts = b.list.map((q, i) => { const c = [b.who[i], at, at += q.index.count]; return c; }); b.src = src; b.mesh = m; b.list = b.who = null; }
+      root.userData.cuts = [...bins.values()]; root.userData.gone = it => !!hide?.(it, last);   // for the shadow picture (Rae, art/shade.js)
       K.root.add(root); P.meshes = root.children.length; P.pieces = n; return root;
     },
     again() { last.set(1e9, 0, 0); },   // hide() would now answer otherwise: look again in this picture

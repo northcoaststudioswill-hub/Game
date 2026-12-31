@@ -9,6 +9,7 @@ import createSeam from './seam.js';
 import createWind from './wind.js';
 import { thin, twins } from '../art/thin.js';
 import { crowd } from '../art/crowd.js';
+import { shade } from '../art/shade.js';
 export default function create(G) {
   G.wind = createWind(G); /* the wood of masts turns when he rings; asleep unless a place says wind: true (Dov) */ G.seam = createSeam(G); const pearls = createPearls(G); registerProps(G, pearls); registerDevices(G); const light = createGoal(G), thread = createThread(G); let level = null, t0 = 0, off = []; const EARLY = new Set(['mesas', 'wrecks', 'deep', 'cathedral', 'hermit']);
   // a place in three bites: what stands in it, what is drawn of it, what one bumps into
@@ -29,10 +30,10 @@ export default function create(G) {
       return Object.assign({ id, name: id, killY: -30, mood: id, ceilingY: 90 }, info, { root: K.root, spawn: { pos, yaw: info.spawn.yaw || 0 }, colliders: K.colliders, movers: K.movers, entities: K.entities, cameraZones: K.cameraZones, pearls: K.pearls, updaters: K.updaters, works, obstacles: K.obstacles, kit: K });
     },
     levelStart(l) { level = l; G.wind.start(l); G.twins = l.plan && G.params.get('thin') !== '0' ? twins(G) : null; G.crowd = G.twins && G.params.get('crowd') !== '0' ? crowd(G) : null;   // what moves, drawn together; ?crowd=0 as before (Rae)
-      t0 = G.time.t; off = (l.kit?.ears || []).map(([n, f]) => G.events.on(n, f)); pearls.load(l.pearls || []); G.game.stats.pearlsTotal = pearls.total; light.start(l); thread.start(l); },
-    levelEnd() { level = null; G.wind.stop(); G.twins?.stop(); G.twins = null; G.crowd?.stop(); G.crowd = null; if (G.renderer?.shadowMap?.shades) G.renderer.shadowMap.shades.now = null; off.forEach(f => f()); off = []; light.stop(); thread.stop(); pearls.clear(); },
+      if (G.twins && G.renderer?.shadowMap?.shades) G.renderer.shadowMap.shades.plain = shade(G); t0 = G.time.t; off = (l.kit?.ears || []).map(([n, f]) => G.events.on(n, f)); pearls.load(l.pearls || []); G.game.stats.pearlsTotal = pearls.total; light.start(l); thread.start(l); },
+    levelEnd() { level = null; G.wind.stop(); G.twins?.stop(); G.twins = null; G.crowd?.stop(); G.crowd = null; { const s = G.renderer?.shadowMap?.shades; s?.plain?.stop(); if (s) s.plain = null; } if (G.renderer?.shadowMap?.shades) G.renderer.shadowMap.shades.now = null; off.forEach(f => f()); off = []; light.stop(); thread.stop(); pearls.clear(); },
     get time() { return G.time.t - t0; },
     step(dt) { if (!level) return; G.wind.step(dt); const t = G.time.t - t0; for (const u of level.updaters || []) u(t, dt); pearls.step(dt); thread.step(dt); },
-    frame(dt, real) { G.wind.frame(dt); G.twins?.frame(); level?.works?.(); G.seam.painted(); pearls.frame(dt); light.frame(real ?? dt); thread.frame(real ?? dt); },
+    frame(dt, real) { G.wind.frame(dt); G.twins?.frame(); level?.works?.(); G.renderer?.shadowMap?.shades?.plain?.frame(); G.seam.painted(); pearls.frame(dt); light.frame(real ?? dt); thread.frame(real ?? dt); },
   };
 }

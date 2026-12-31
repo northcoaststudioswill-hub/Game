@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HOURS } from './town.js';
+import { still, cells as inCells } from './shade.js';
 import { part, merge, cyl, sph, lathe, charMaterial } from '../chars/build.js';
-const MUCH = 5000, LONG = 75, CELL = 45, tris = g => g.index.count / 3;
+const CELL = 45, tris = g => g.index.count / 3;
 
 // The sun only draws the BACK of a wall into the shadow picture (three does that for every one-sided material). A face that looks at the sun at every hour of the day therefore never draws anything there, and may stay away: about half of them
 const SUNS = [HOURS.morning.sun, HOURS.noon.sun, HOURS.evening.sun].map(s => new THREE.Vector3(...s).normalize()), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -16,12 +17,15 @@ const backs = g => { const p = g.attributes.position, i = g.index.array, o = [];
 export function thin(K, G) {
   const all = K.root.children.filter(m => m.isMesh && m.userData.mat && !m.matrixAutoUpdate && m.geometry.index), by = new Map(), cast = new Map(), put = (M, k, v) => { (M.get(k) || M.set(k, []).get(k)).push(v); }; if (!all.length) return;
   for (const m of all) { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); put(by, m.material, m); if (m.castShadow) { const c = m.geometry.boundingSphere.center; put(cast, m.material.side + '|' + Math.floor(c.x / CELL) + '|' + Math.floor(c.z / CELL), m); } }
-  for (const [mat, l] of by) { const n = l.reduce((a, m) => a + tris(m.geometry), 0), cells = new Map(); for (const m of l) put(cells, n > MUCH ? Math.round(m.geometry.boundingSphere.center.z / LONG) : 0, m.geometry);
+  for (const [mat, l] of by) { const n = l.reduce((a, m) => a + tris(m.geometry), 0), cells = new Map(); for (const m of l) put(cells, 0, m.geometry);
     for (const gs of cells.values()) { const o = new THREE.Mesh(mergeGeometries(gs), mat); o.name = 'town-' + (mat.name || l[0].userData.mat); o.receiveShadow = true; o.matrixAutoUpdate = false; K.root.add(o); } }
   const shade = new THREE.Group(); shade.name = 'town-shadow'; shade.visible = false; K.root.add(shade);
-  for (const [k, l] of cast) { if (!l.some(m => m.material.side !== THREE.FrontSide || backs(m.geometry).index.count)) continue; const o = new THREE.Mesh(mergeGeometries(l.map(m => m.material.side === THREE.FrontSide ? backs(m.geometry) : plain(m.geometry)).filter(g => g.index.count)), new THREE.MeshBasicMaterial({ side: +k.split('|')[0] })); o.name = 'town-shadow'; o.castShadow = true; o.matrixAutoUpdate = false; shade.add(o); }
+  { const front = [], both = [], hs = K.root.getObjectByName('house-shadow'); for (const l of cast.values()) for (const m of l) m.material.side === THREE.FrontSide ? front.push(backs(m.geometry)) : both.push(plain(m.geometry)); if (hs) { hs.visible = hs.castShadow = false; both.push(hs.geometry);   /* both sides, all of it: the gables are open */ }   // all that stands still, cut into cells (art/shade.js)
+    for (const o of [still(front, THREE.FrontSide), still(both, THREE.DoubleSide)]) if (o) shade.add(o); }
   for (const m of all) { m.updateMatrixWorld(true); K.root.remove(m); }
-  const S = G.renderer?.shadowMap; if (S && !S.shades) { const f = S.render, L = S.shades = { now: null, more: null }; S.render = function (...a) { const l = [L.now, L.more]; for (const s of l) if (s) s.visible = true; f.apply(this, a); for (const s of l) if (s) s.visible = false; }; } if (S) S.shades.now = shade;
+  // ground, walls and wood: only what lies before the lens (IDA's houses and JORIS's things sort themselves)
+  K.cells = []; K.root.traverse(m => { if (m.isMesh && !m.look && /^town-/.test(m.name) && m.name !== 'town-works' && (m.geometry.index || m.geometry.attributes.position).count > 3000) K.cells.push(inCells(m)); });
+  const S = G.renderer?.shadowMap; if (S && !S.shades) { const f = S.render, L = S.shades = { now: null, more: null, plain: null }; S.render = function (lights, ...a) { const l = [L.now, L.more], sun = lights.find(q => q.isDirectionalLight); for (const s of l) if (s) s.visible = true; if (sun) L.plain?.on(sun, L.now); f.call(this, lights, ...a); L.plain?.off(); for (const s of l) if (s) s.visible = false; }; } if (S) S.shades.now = shade;
   return works(K, G);
 }
 
@@ -35,9 +39,9 @@ function works(K, G) {
 }
 
 // A plainer body for far away: corners that lie closer together than `size` metres and have the same colour become one. For whatever is made of many round pieces; from 25 m on nobody sees it
-export function coarse(g, size = .16) {
-  const p = g.attributes.position, c = g.attributes.color, n = g.attributes.normal, map = new Map(), sum = [], to = new Uint32Array(p.count), key = [0, 0, 0, 0];
-  for (let i = 0; i < p.count; i++) { key[0] = Math.round(p.getX(i) / size); key[1] = Math.round(p.getY(i) / size); key[2] = Math.round(p.getZ(i) / size); key[3] = c ? Math.round(c.getX(i) * 5) * 100 + Math.round(c.getY(i) * 5) * 10 + Math.round(c.getZ(i) * 5) : 0; const k = key.join(); let v = map.get(k); if (v === undefined) { map.set(k, v = sum.length); sum.push([i, 0, 0, 0, 0, 0, 0, 0]); } const s = sum[v]; s[1]++; s[2] += p.getX(i); s[3] += p.getY(i); s[4] += p.getZ(i); s[5] += n.getX(i); s[6] += n.getY(i); s[7] += n.getZ(i); to[i] = v; }
+export function coarse(g, size = .16, blind = false) {   // blind: for the shadow, where colour is nothing
+  const p = g.attributes.position, c = g.attributes.color, n = g.attributes.normal, bone = g.attributes.skinIndex, map = new Map(), sum = [], to = new Uint32Array(p.count), key = [0, 0, 0, 0, 0];
+  for (let i = 0; i < p.count; i++) { key[0] = Math.round(p.getX(i) / size); key[1] = Math.round(p.getY(i) / size); key[2] = Math.round(p.getZ(i) / size); key[4] = bone ? bone.getX(i) : 0; key[3] = c && !blind ? Math.round(c.getX(i) * 5) * 100 + Math.round(c.getY(i) * 5) * 10 + Math.round(c.getZ(i) * 5) : 0; const k = key.join(); let v = map.get(k); if (v === undefined) { map.set(k, v = sum.length); sum.push([i, 0, 0, 0, 0, 0, 0, 0]); } const s = sum[v]; s[1]++; s[2] += p.getX(i); s[3] += p.getY(i); s[4] += p.getZ(i); s[5] += n.getX(i); s[6] += n.getY(i); s[7] += n.getZ(i); to[i] = v; }
   const o = new THREE.BufferGeometry(), ix = [], seen = new Set(), I = g.index ? g.index.array : null, N = I ? I.length : p.count; for (let i = 0; i < N; i += 3) { const a = to[I ? I[i] : i], b = to[I ? I[i + 1] : i + 1], d = to[I ? I[i + 2] : i + 2]; if (a === b || b === d || a === d) continue; const k = [a, b, d].sort((x, y) => x - y).join() + (a < b === b < d ? '' : 'r'); if (seen.has(k)) continue; seen.add(k); ix.push(a, b, d); }
   for (const [name, A] of Object.entries(g.attributes)) { const z = A.itemSize, out = new A.array.constructor(sum.length * z); sum.forEach((s, v) => { for (let j = 0; j < z; j++) out[v * z + j] = A.array[s[0] * z + j]; if (name === 'position') for (let j = 0; j < 3; j++) out[v * z + j] = s[2 + j] / s[1]; if (name === 'normal') { const l = Math.hypot(s[5], s[6], s[7]) || 1; for (let j = 0; j < 3; j++) out[v * z + j] = s[5 + j] / l; } }); o.setAttribute(name, new THREE.BufferAttribute(out, z, A.normalized)); }
   o.setIndex(ix); return ix.length ? o : g.clone();
@@ -46,7 +50,7 @@ export function coarse(g, size = .16) {
 // TWINS IN ONE DRAW. The real thing stays where it is and swings as it does; here only its place, its swing and its glow are copied in every picture, so nothing jumps where one takes over from the other.
 // Gongs: under 14 m the lens each draws itself (there it may turn see-through), to 30 m the same shape together, from there on a plainer one. Hoops: always together. gong(g, d), hoop(ring) say whether it is drawn here
 export function twins(G, { near = 14, far = G.quality === 'low' ? 22 : 30, straps = 48 } = {}) {
-  const MAX = 64, root = new THREE.Group(), herds = [], seenBy = o => { o.name = 'twins'; o.frustumCulled = false; o.receiveShadow = true; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(o); return o; }; const dark = new THREE.Group(); dark.visible = false; dark.name = 'twins-shadow'; root.name = 'twins'; root.add(dark); if (G.renderer?.shadowMap?.shades) G.renderer.shadowMap.shades.more = dark; let H = null, ring = null;
+  const MAX = 64, root = new THREE.Group(), herds = [], seenBy = o => { o.name = 'twins'; o.frustumCulled = false; o.receiveShadow = true; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(o); return o; }; const dark = new THREE.Group(); dark.visible = false; dark.name = 'twins-shadow'; root.name = 'twins'; root.add(dark); if (G.renderer?.shadowMap?.shades) G.renderer.shadowMap.shades.more = dark; let H = null, ring = null, wide = null;
   // glow: each one its own strength of light and share of metal (aG), and its own colour where it is asked for; the material brings the rest
   const own = m => { const old = m.onBeforeCompile, key = 'twins' + (m.userData.char ? 'char' : ''); m.emissiveIntensity = 1; m.onBeforeCompile = (q, r) => { old.call(m, q, r); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aG; varying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = aG;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vG.x;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vG.y;'); }; m.customProgramCacheKey = () => key; return m; };
   const herd = (geo, mat, { glow = false, cast = false } = {}) => { const g = geo.clone(), a = glow ? new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2).setUsage(THREE.DynamicDrawUsage) : null; if (a) g.setAttribute('aG', a); const o = seenBy(new THREE.InstancedMesh(g, mat, MAX)); o.castShadow = cast; let n = 0; const h = { o, full: () => n >= MAX, add(M, m, colour) { o.setMatrixAt(n, M); if (a) { a.setXY(n, m.emissiveIntensity, m.metalness); a.needsUpdate = true; } if (colour) { o.setColorAt(n, m.color); o.instanceColor.needsUpdate = true; } o.count = ++n; o.instanceMatrix.needsUpdate = true; }, clear() { n = 0; o.count = 0; } }; herds.push(h); return h; };
@@ -58,7 +62,7 @@ export function twins(G, { near = 14, far = G.quality === 'low' ? 22 : 30, strap
   let fresh = true; const begin = () => { if (!fresh) return; fresh = false; for (const h of herds) h.clear(); }; G.scene.add(root);
   return {
     gong(g, d) { if (d < near || d > 150 || g.disc.material.userData.u.uFlash.value > .01) return false; if (!H) make(g); begin(); const D = d < far ? H.d1 : H.d2, S = d < far ? H.s1 : H.s2; if (D.full()) return false; g.object.updateWorldMatrix(true, true); D.add(g.disc.matrixWorld, g.disc.material); if (d < straps) { S.add(g.object.matrixWorld); H.d0.add(g.disc.matrixWorld); H.s0.add(g.object.matrixWorld); } return true; },
-    hoop(m) { if (!ring) { const c = m.material.clone(); c.color.set(0xffffff); ring = herd(m.geometry, own(c), { glow: true, cast: true }); } begin(); if (ring.full()) return false; m.updateWorldMatrix(true, false); ring.add(m.matrixWorld, m.material, true); return true; },
+    hoop(m) { if (!ring) { const c = m.material.clone(); c.color.set(0xffffff); own(c); ring = herd(m.geometry, c, { glow: true, cast: true }); wide = herd(new THREE.TorusGeometry(.95, .13, 5, 16), c, { glow: true, cast: true }); } begin(); if (ring.full()) return false; m.updateWorldMatrix(true, false); (A.setFromMatrixPosition(m.matrixWorld).distanceTo(G.camera.position) < 22 ? ring : wide).add(m.matrixWorld, m.material, true); return true; },
     frame() { if (fresh) for (const h of herds) h.clear(); fresh = true; },   // once a picture: whoever comes after this begins a new list
-    stop() { G.scene.remove(root); if (G.renderer?.shadowMap?.shades) G.renderer.shadowMap.shades.more = null; for (const h of herds) { h.o.geometry.dispose(); h.o.material.dispose(); h.o.dispose(); } herds.length = 0; H = ring = null; } };
+    stop() { G.scene.remove(root); if (G.renderer?.shadowMap?.shades) G.renderer.shadowMap.shades.more = null; for (const h of herds) { h.o.geometry.dispose(); h.o.material.dispose(); h.o.dispose(); } herds.length = 0; H = ring = wide = null; } };
 }
