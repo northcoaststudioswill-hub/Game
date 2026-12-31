@@ -1,7 +1,7 @@
 {
   "_note": "Two men are going through your satchel under the only lamp at that end of the alley. The bottle stands by the downpipe, next to the bricked-up step: whoever fetches it is standing beside the thing the lamp is good for. North of the men there are two paces of dark before Otis's lamp, and the dead end behind them is dark too, so the dark can be had without paying for it. They will not follow you to the old man's door.",
   "map": "ferry", "bounds": { "x": [-2.45, 2.45], "z": [19.6, 34.4] }, "lamp": "alley",
-  "men": [{ "id": "heavy", "cast": "heavy", "kind": "big", "at": "satchel_1", "wait": 0.7 }, { "id": "heavy_b", "cast": "heavy_hat", "kind": "quick", "at": "satchel_2", "wait": 0.35, "sits": true }],
+  "men": [{ "id": "heavy", "cast": "heavy", "kind": "big", "at": "satchel_1", "wait": 0.7 }, { "id": "heavy_b", "cast": "heavy_b", "kind": "quick", "at": "satchel_2", "wait": 0.35, "sits": true }],
   "bottle": [2.42, 0, 28.95], "satchel": [-0.35, 0, 30.1],
   "last": { "heavy": "last_heavy", "heavy_b": "last_heavy_b" }, "leave": [0.4, 12.4],
   "prize": { "label": "fight_satchel", "verb": "fight_pick", "effects": ["give slip", "give ticket"] },

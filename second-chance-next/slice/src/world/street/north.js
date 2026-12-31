@@ -11,7 +11,7 @@ function chandler(m) {
     /* shop front: a door between two windows, a fascia with the name on */
     for (const at of [-26.6, -18.0]) { F.recess(at, 0.75, 3.4, 1.95, 0.75, { kind: 'wood', tone: 0.1, back: { kind: 'plain', tone: 0.12 } }); F.put(at, 0.75, () => shopWindow(m, 3.4, 1.95, at < -20)); }
     F.recess(-22.3, 0, 1.3, 2.75, 0.6, { kind: 'wood', tone: 0.1 }); F.put(-22.3, 0, () => m.at(-0.65, 0, -0.55, 0, () => { leaf(m, 1.3, 2.15, { tone: 0.14, glass: 0.5 }); m.small(() => { m.box(0, 2.15, -0.03, 1.3, 2.22, 0.05, { kind: 'wood', tone: 0.16 }); m.box(0.05, 2.22, -0.01, 1.25, 2.7, 0, { kind: 'glass', tone: 0.03 }); }); }));
-    F.put(-22, 2.86, () => { m.box(-7.7, 0, 0, 7.7, 0.62, 0.12, { kind: 'paint', tone: 0.12, skip: 'n' }); m.box(-7.8, 0.62, 0, 7.8, 0.74, 0.3, { kind: 'wood', tone: 0.16, skip: 'n' }); write(m, 'ORDWAY', -4.7, 0.13, 0.36, { z: 0.126, tone: 0.72, sx: 1.25, drop: 0.05 }); write(m, 'SHIP CHANDLER', 0.3, 0.15, 0.32, { z: 0.126, tone: 0.72, drop: 0.05 }); write(m, 'ROPE · TAR · TWINE', 5, 0.17, 0.26, { z: 0.126, tone: 0.62 }); });
+    F.put(-22, 2.86, () => { m.box(-7.7, 0, 0, 7.7, 0.62, 0.12, { kind: 'paint', tone: 0.12, skip: 'n' }); m.box(-7.8, 0.62, 0, 7.8, 0.74, 0.3, { kind: 'wood', tone: 0.16, skip: 'n' }); write(m, 'ORDWAY', -4.9, 0.13, 0.36, { z: 0.126, tone: 0.72, sx: 1.3, gap: 0.3, drop: 0.05 }); write(m, 'CHANDLER', 4.85, 0.13, 0.36, { z: 0.126, tone: 0.72, sx: 1.2, gap: 0.26, drop: 0.05 }); });
     for (const x of [-28.55, -24.6, -20.0, -16.05]) F.put(x, 0, () => m.small(() => { m.box(-0.14, 0, 0, 0.14, 2.86, 0.1, { kind: 'wood', tone: 0.15, skip: 'n', turn: true }); m.box(-0.18, 0, 0, 0.18, 0.3, 0.14, { kind: 'stone', tone: 0.3, skip: 'n' }); }, 3));
     F.put(-17.6, 0, () => { m.small(() => m.box(-1.6, 0.15, 0, 1.6, 0.6, 0.03, { kind: 'wood', tone: 0.13, skip: 'n' }), 2); });
     /* the loading bays, one over the other, with a beam and a hook */
@@ -21,7 +21,7 @@ function chandler(m) {
     F.put(-24.9, 3.85, () => anchor(m), 0);
     for (const y of [4.35, 7.2]) for (const x of [-28.2, -25.6, -18.4, -15.8]) F.window(x, y, 1.05, 1.7, { head: 'arch', blind: (x * 7 + y * 3) % 3 > 1 ? 0.45 : 0, boards: x === -15.8 && y > 6 });
     F.band(3.72, 0.16, 0.1).band(6.75, 0.14, 0.06, { from: -30, to: -23 }).band(6.75, 0.14, 0.06, { from: -21, to: -14 }).cornice(9.62, { blocks: 0.8, tone: 0.3 }); F.band(0.15, 0.42, 0.06, { from: -16, to: -14, tone: 0.24 });
-    F.put(-14.25, 0, () => downpipe(m, 0, 0.15, 9.5, { hopper: true })); F.put(-29.5, 0, () => downpipe(m, 0, 0.15, 9.5, {}));
+    F.text('ROPE · TAR · TWINE', -18.35, 6.32, 0.3, { tone: 0.66, worn: true }); F.put(-14.25, 0, () => downpipe(m, 0, 0.15, 9.5, { hopper: true })); F.put(-29.5, 0, () => downpipe(m, 0, 0.15, 9.5, {}));
     F.put(-15.1, 1.1, () => { bill(m, 0, 0, 0.62, 0.95, [['RIVER', 0.17], ['ICE', 0.26], ['-', 0.05], ['DELIVERED DAILY', 0.09], ['5C A BLOCK', 0.12]]); });
     F.done();
     m.quad([-14, 8.5, 0], [-14, 8.5, -8], [-14, 10, -8], [-14, 10, 0], { kind: 'wall', tone: 0.26 }); m.quad([-30, 10, 0], [-14, 10, 0], [-14, 10, -8], [-30, 10, -8], { kind: 'roof', tone: 0.1 });
@@ -65,11 +65,11 @@ function coldStore(m) {
   const T = 0.31; m.set({ chunk: 'mid' }, () => {
     const F = facade(m, 'N', -14, 16, 0.15, 8.5, { tone: T, shade: (x, y) => (y < 0.7 ? 0.72 : y > 8 ? 0.9 : 1) });
     /* blind arches: bricked up the year it was built, and never anything else */
-    for (const x of [-12.2, -8.9, -5.6, -2.3, 9.0, 12.3]) { F.recess(x, 0.95, 2.5, 3.0, 0.12, { back: { kind: 'wall', tone: T * 0.82 } }); F.put(x, 3.95, () => { m.small(() => { const n = 13; for (let i = 0; i < n; i++) { const a = -1.25 + 2.5 * i / n, b = a + 2.5 / n - 0.012, k = (i + 0.5) / n * 2 - 1; m.quad([a, 0, 0.008], [b, 0, 0.008], [b + k * 0.09, 0.34, 0.008], [a + k * 0.09, 0.34, 0.008], { kind: 'stone', tone: T * (0.95 + 0.2 * ((i * 5) % 3)) }); } }, 3); m.at(0, -3.05, 0, 0, () => m.small(() => m.box(-1.32, 0, -0.05, 1.32, 0.09, 0.06, { kind: 'stone', tone: 0.36, skip: 'n' }), 3)); }); }
+    for (const x of [-12.2, -8.9, -5.6, -2.3, 9.0, 12.3]) { F.recess(x, 0.95, 2.5, 3.0, 0.03, { back: { kind: 'wall', tone: T * 0.98 } }); F.put(x, 3.95, () => { m.small(() => { const n = 13; for (let i = 0; i < n; i++) { const a = -1.25 + 2.5 * i / n, b = a + 2.5 / n - 0.012, k = (i + 0.5) / n * 2 - 1; m.quad([a, 0, 0.008], [b, 0, 0.008], [b + k * 0.09, 0.34, 0.008], [a + k * 0.09, 0.34, 0.008], { kind: 'stone', tone: T * (0.95 + 0.2 * ((i * 5) % 3)) }); } }, 3); for (const x of [-1.36, 1.24]) m.box(x, -3.0, -0.02, x + 0.12, 0, 0.055, { kind: 'wall', tone: T * 1.05, skip: 'nd' }); m.at(0, -3.05, 0, 0, () => m.small(() => m.box(-1.42, 0, -0.05, 1.42, 0.09, 0.08, { kind: 'stone', tone: 0.36, skip: 'n' }), 3)); }); }
     F.band(0.15, 0.5, 0.07, { from: -14, to: 2.6, tone: 0.22 }).band(0.15, 0.5, 0.07, { from: 5.4, to: 16, tone: 0.22 }).band(4.55, 0.16, 0.09, { tone: 0.36 }).band(7.55, 0.12, 0.07, { tone: 0.36 }).cornice(8.12, { tone: 0.33, blocks: 1.1 });
     for (const x of [-10.55, -7.25, -3.95, 10.65, 14.0]) F.put(x, 0.65, () => m.box(-0.3, 0, -0.02, 0.3, 3.9, 0.09, { kind: 'wall', tone: T, skip: 'nd' }));
     /* the name, in white, on the brick. From where he lay you can read the middle word between the walls */
-    F.text('GANTRY', -7.4, 5.25, 1.75, { tone: 0.86, t: 0.2, worn: true }); F.text('COLD', 0.12, 5.25, 1.75, { tone: 0.86, t: 0.2, worn: true }); F.text('STORE', 7.05, 5.25, 1.75, { tone: 0.86, t: 0.2, worn: true });
+    for (const [w, x] of [['GANTRY', -8.05], ['COLD', 0], ['STORE', 7.4]]) F.text(w, x, 5.25, 1.72, { tone: 0.86, t: 0.19, gap: 0.14, sx: 0.9, worn: true });
     /* the loading door */
     F.hole(4, 0.15, 2.8, 2.85); F.put(4, 0, () => loading(m)); F.put(4, 0, () => hood(m));
     F.put(1.55, 1.25, () => { board(m, [['NO', 0.6], ['ADMITTANCE', 0.6]], 0, 0, 0.86, 0.42, { tone: 0.6, ink: 0.08, kind: 'paint' }); }); F.put(1.95, 2.3, () => write(m, '2', 0, 0, 0.55, { tone: 0.7, kind: 'paint' }));
@@ -78,8 +78,8 @@ function coldStore(m) {
     F.put(0, 0, () => { const fur = { kind: 'plain', tone: 0.66, k: 8 }; m.tube([[-13.6, 4.86, 0.24], [2.2, 4.86, 0.24], [2.35, 4.86, 0.24], [2.35, 3.9, 0.24], [2.35, 3.75, 0.1]], 0.07, fur); m.tube([[-13.6, 5.04, 0.2], [14.6, 5.04, 0.2], [14.85, 5.04, 0.2], [14.85, 4.8, 0.2], [14.85, 0.5, 0.2], [14.85, 0.15, 0.2]], 0.045, { ...fur, tone: 0.5 }); m.small(() => { for (let x = -13; x < 15; x += 2) m.box(x, 4.72, 0, x + 0.04, 5.1, 0.3, { kind: 'iron', tone: 0.1, skip: 'n' }); }, 12); m.small(() => { m.rod([14.85, 1.35, 0.2], [14.85, 1.35, 0.36], 0.02, { kind: 'iron', tone: 0.2, k: 5 }); m.tube(Array.from({ length: 11 }, (_, i) => [14.85 + Math.cos(i * 0.6283) * 0.13, 1.35 + Math.sin(i * 0.6283) * 0.13, 0.36]), 0.013, { kind: 'iron', tone: 0.3, k: 5 }); }); });
     /* the goods door, for things that do not walk in */
     F.put(15.35, 0, () => downpipe(m, 0, 0.15, 8.1, { hopper: true })); F.put(-13.7, 0, () => downpipe(m, 0, 0.15, 8.1, { hopper: true })); F.put(0.2, 0, () => downpipe(m, 0, 0.15, 4.5, { r: 0.045 }));
-    F.put(-5.6, 1.1, () => { m.at(-0.5, 0, -0.12, 0, () => bill(m, 0, 0, 0.7, 1.05, [['BOXING', 0.18], ['-', 0.04], ['SAT. NIGHT', 0.13], ['TEN', 0.2], ['ROUNDS', 0.14]])); m.at(0.32, 0.06, -0.12, 0, () => bill(m, 0, 0, 0.6, 0.86, [['DANCE', 0.2], ['AT THE PIER', 0.11], ['-', 0.05], ['LADIES FREE', 0.13]])); m.at(0.95, -0.08, -0.12, 0, () => bill(m, 0, 0, 0.5, 0.7, [['LOST', 0.24], ['ONE GREY CAT', 0.13], ['-', 0.05]])); });
-    F.put(12.3, 1.35, () => { m.at(0, 0, -0.12, 0, () => { bill(m, -0.3, 0, 0.62, 0.95, [['ROOMS', 0.2], ['TO LET', 0.18], ['-', 0.05], ['NO QUESTIONS', 0.1]]); bill(m, 0.42, 0.1, 0.55, 0.75, [['TOWN', 0.2], ['BAND', 0.2]]); }); });
+    F.put(-5.6, 1.1, () => { m.at(-0.5, 0, -0.03, 0, () => bill(m, 0, 0, 0.7, 1.05, [['BOXING', 0.18], ['-', 0.04], ['SAT. NIGHT', 0.13], ['TEN', 0.2], ['ROUNDS', 0.14]])); m.at(0.32, 0.06, -0.03, 0, () => bill(m, 0, 0, 0.6, 0.86, [['DANCE', 0.2], ['AT THE PIER', 0.11], ['-', 0.05], ['LADIES FREE', 0.13]])); m.at(0.95, -0.08, -0.03, 0, () => bill(m, 0, 0, 0.5, 0.7, [['LOST', 0.24], ['ONE GREY CAT', 0.13], ['-', 0.05]])); });
+    F.put(12.3, 1.35, () => { m.at(0, 0, -0.03, 0, () => { bill(m, -0.3, 0, 0.62, 0.95, [['ROOMS', 0.2], ['TO LET', 0.18], ['-', 0.05], ['NO QUESTIONS', 0.1]]); bill(m, 0.42, 0.1, 0.55, 0.75, [['TOWN', 0.2], ['BAND', 0.2]]); }); });
     F.done();
   });
   /* its roof, and what sweats on it: the coils, the header tank, a vent that turns */

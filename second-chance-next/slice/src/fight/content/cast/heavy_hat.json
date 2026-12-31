@@ -1,1 +1,0 @@
-{ "_note": "Stands in for data/script/cast/heavy_b until the loader reads that folder; the fight prefers heavy_b as soon as it exists. Delete this then.", "id": "heavy_hat", "name": "A man in your hat", "spec": { "height": 1.76, "build": "square", "coat": "short", "hat": "brim", "stance": "fidget", "tone": 0.22 } }

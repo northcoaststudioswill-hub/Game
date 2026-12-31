@@ -8,5 +8,13 @@
       "handR": "pen"
     }
   },
-  "quiet": "open"
+  "quiet": "open",
+  "moves": [
+    {
+      "node": "sign",
+      "line": 7,
+      "who": "tally",
+      "pose": "idle"
+    }
+  ]
 }

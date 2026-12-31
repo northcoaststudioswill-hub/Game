@@ -22,7 +22,7 @@
    Needs no button: a long run becomes a sprint; low things are vaulted and higher ones climbed by running or pushing at them; ladders too.
    Camera rigs it owns: 'street' (over the shoulder; it knows about fights, ladders, ledges, the wet road and the zones in the map's
    "camera" list) and 'minute' (closer, lower, slower). The fight and talk departments own theirs.
-   Emits: player.climb(id) player.top(id) player.rung(id, sliding) player.over(kind, height) player.let_go player.leap player.land(speed, hard)
+   Emits: player.climb(id) player.top(id) player.rung(id, sliding) player.over(kind, height) player.let_go player.leap player.land(speed, hard, canvas: it gave under him)
           player.step_aside(dx, dz) player.skid player.sprint(on) player.teeter player.arrived(mark)
    Saves: where he stands and which way he looks.
    Files: feel.js the numbers, climb.js over and up and down, camera.js, reach.js, touch.js, mouse.js, controls.js, shots.js, poses.js */
@@ -32,20 +32,24 @@ export { FEEL };
 export function install(game) {
   const { input, cam, world, people, bus, act } = game, b = new Mover(); Object.assign(b, { r: 0.26, h: 1.8, vx: 0, vz: 0, vy: 0, state: 'walk', lit: 0, eyes: 1.62, aside: 0 });
   const held = new Set(), pose = makePoses(people); let fig = null, tick = 0, walkTo = null, near = [];
-  const s = { dodge: 0, again: 0, dx: 0, dz: 0, run: 0, sprint: false, skid: 0, down: 0, downMax: 1, roll: 0, rollMax: 0, plant: 0, plantK: 0, push: 0, wait: 0, teeter: 0, top: 0, wx: 0, wz: 0, still: 0, blip: 0, ladder: 0 };
+  const s = { dodge: 0, again: 0, dx: 0, dz: 0, run: 0, sprint: false, skid: 0, down: 0, downMax: 1, roll: 0, rollMax: 0, plant: 0, plantK: 0, push: 0, wait: 0, teeter: 0, wx: 0, wz: 0, still: 0, blip: 0, ladder: 0, nudge: 0, ledge: false, leapt: false, near: null, side: '' };
+  const palmL = { x: 0, y: 0, z: 0 }, palmR = { x: 0, y: 0, z: 0 }, PALM = { over: 0.1, shape: 'flat' }; let grip = '';
   const lean = { x: 0, z: 0, px: 0, pz: 0, r: 0, pr: 0 };
   const buzz = n => { const f = BUZZ[n]; if (!f) return; input.rumble(f[0], f[1], f[2]); if (input.device === 'touch' && f[0] > 0.2) P.touch.buzz(f[2] * 0.25 * game.settings.get('rumble')); };
-  const feet = { buzz, strike: (n, over, k) => pose.strike(fig, n, over, k), speed: v => { fig.speed = v; }, phase: v => { fig.phase = v; }, landed };
+  const feet = { buzz, strike: pose.strike, speed: v => { fig.speed = v; }, phase: v => { if (!pose.real) fig.phase = v; }, real: () => pose.real,
+    /* his hands on the thing itself, if he has a body that can: a point each, along the edge at (x, y, z) with (dx, dz) the way he faces. how: 'L', 'both' or '' */
+    hands(how, x = 0, y = 0, z = 0, dx = 0, dz = 0, over = 0.08) { if (!fig || !fig.touch) return; const two = how === 'both', w = two ? 0.23 : 0.16; if (how) { palmL.x = x + dz * w; palmL.y = palmR.y = y + 0.07; palmL.z = z - dx * w; palmR.x = x - dz * w; palmR.z = z + dx * w; } if (how === grip) return; grip = how; PALM.over = how ? over : 0.12; fig.touch('L', how ? palmL : null, PALM); fig.touch('R', two ? palmR : null, PALM); },
+    rungs: l => { if (fig.ladder) fig.ladder({ gap: 0.3, reach: 0.34, base: l.at[1] }); }, landed };
   const P = {
     body: b, FEEL, pace: 1, focus: null, get figure() { return fig; }, get posing() { return pose.now; }, get sprinting() { return s.sprint; }, doing: s, lean,
-    place(at) { const m = typeof at === 'string' ? world.mark(at) : { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 }; const y = world.ground(m.x, m.z, m.y); b.place(m.x, y > -1e3 ? y : m.y, m.z, m.yaw); still(); b.vy = 0; b.state = 'walk'; C.ladder = null; V.yaw = m.yaw; V.pitch = V.home; V.snap(); if (!people.get('dez')) { fig = people.make('dez', 'tonight'); game.untrack(fig.mover); game.track(b, fig.root); fig.mover = b; fig.root.rotation.order = 'YXZ'; pose.watch(fig); if (game.layers.now) game.layers.groups[game.layers.now].add(fig.root); } fig.root.position.set(b.x, b.y, b.z); fig.root.rotation.set(0, b.yaw, 0); lean.x = lean.z = lean.px = lean.pz = 0; fig.speed = 0; fig.pose('idle'); },
+    place(at) { const m = typeof at === 'string' ? world.mark(at) : { x: at[0], y: at[1], z: at[2], yaw: at[3] || 0 }; const y = world.ground(m.x, m.z, m.y); b.place(m.x, y > -1e3 ? y : m.y, m.z, m.yaw); still(); feet.hands(''); b.vy = 0; b.state = 'walk'; C.ladder = null; V.yaw = m.yaw; V.pitch = V.home; V.snap(); if (!people.get('dez')) { fig = people.make('dez', 'tonight'); game.untrack(fig.mover); game.track(b, fig.root); fig.mover = b; fig.root.rotation.order = 'YXZ'; pose.watch(fig); if (game.layers.now) game.layers.groups[game.layers.now].add(fig.root); } fig.root.position.set(b.x, b.y, b.z); fig.root.rotation.set(0, b.yaw, 0); lean.x = lean.z = lean.px = lean.pz = 0; fig.speed = 0; fig.pose('idle'); },
     hold: w => { held.add(w); still(); }, release: w => { held.delete(w); }, near: (x, z) => Math.hypot(x - b.x, z - b.z),
     go(mark, secs = 6) { const m = world.mark(mark); walkTo = { m, id: mark, t: secs, turn: 0.3 }; }, plant(secs, k = 0) { s.plant = secs; s.plantK = k; },
-    reset() { held.clear(); walkTo = null; for (const k in s) s[k] = k === 'sprint' ? false : 0; s.downMax = 1; fig = null; P.pace = 1; P.focus = null; b.aside = 0; C.ladder = null; near = []; V.reset(); },
+    reset() { held.clear(); walkTo = null; for (const k in s) s[k] = typeof s[k] === 'number' ? 0 : typeof s[k] === 'string' ? '' : k === 'near' ? null : false; s.downMax = 1; fig = null; grip = ''; P.pace = 1; P.focus = null; b.aside = 0; C.ladder = null; near = []; V.reset(); },
     fixed(dt) {
       if (!fig) return; const M = game.mode.now, hands = M === 'street' || M === 'fight' || M === 'minute', free = held.size === 0 && hands;
       lean.px = lean.x; lean.pz = lean.z; lean.pr = lean.r; V.look(dt, hands); if (++tick % 6 === 0) b.lit = world.lit(b.x, b.y + 1.2, b.z);
-      const ix = free ? input.x : 0, iy = free ? input.y : 0; let push = Math.min(1, Math.sqrt(ix * ix + iy * iy)), wx = 0, wz = 0; const sy = Math.sin(V.yaw), cy = Math.cos(V.yaw), ox = b.x, oz = b.z, oyaw = b.yaw, ovx = b.vx, ovz = b.vz;
+      const ix = free ? input.x : 0, iy = free ? input.y : 0; let push = Math.min(1, Math.sqrt(ix * ix + iy * iy)), wx = 0, wz = 0; const fy = V.forward(push), sy = Math.sin(fy), cy = Math.cos(fy), ox = b.x, oz = b.z, oyaw = b.yaw, ovx = b.vx, ovz = b.vz;
       if (push > 0.05) { wx = (sy * iy - cy * ix) / push; wz = (cy * iy + sy * ix) / push; } else push = 0; s.wx = wx; s.wz = wz; s.wait = Math.max(0, s.wait - dt); s.again -= dt;
       if (b.state === 'climb') C.ladderStep(dt, iy, free && input.take('step', 0.1));
       else if (b.state === 'over') C.overStep(dt);
@@ -76,11 +80,11 @@ export function install(game) {
     }
     /* how fast he means to go */
     if (auto) top = FEEL.walk; else if (push > 0) { top = push < FEEL.walkTo ? FEEL.walk * push / FEEL.walkTo : push < FEEL.runFrom ? FEEL.walk + (FEEL.run - FEEL.walk) * (push - FEEL.walkTo) / (FEEL.runFrom - FEEL.walkTo) : FEEL.run; if (f) top = Math.min(top, FEEL.square); if (slow) top = Math.min(top, FEEL.attend); if (M === 'minute') top *= 0.62; }
-    const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz); if (onLedge()) top = Math.min(top, FEEL.careful); top *= P.pace;
-    const keen = push > 0.88 && !f && !slow && !auto && M !== 'minute' && P.pace > 0.95 && !onLedge(); s.run = keen && v > FEEL.run * 0.8 ? s.run + dt : keen ? Math.max(0, s.run - dt * 2) : 0; const fast = s.run > FEEL.sprintAfter; if (fast !== s.sprint) { s.sprint = fast; bus.emit('player.sprint', fast); } if (fast) top = FEEL.sprint * P.pace;
+    const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz); if (tick % 4 === 0) s.ledge = b.y > 1 && onLedge(); if (s.ledge) top = Math.min(top, FEEL.careful); top *= P.pace;
+    const keen = push > 0.88 && !f && !slow && !auto && M !== 'minute' && P.pace > 0.95 && !s.ledge; s.run = keen && v > FEEL.run * 0.8 ? s.run + dt : keen ? Math.max(0, s.run - dt * 2) : 0; const fast = s.run > FEEL.sprintAfter; if (fast !== s.sprint) { s.sprint = fast; bus.emit('player.sprint', fast); } if (fast) top = FEEL.sprint * P.pace;
     if (s.plant > 0) { s.plant -= dt; top *= s.plantK; }
     /* a hard landing, and what is left of it */
-    if (s.down > 0) { s.down -= dt; if (s.rollMax) { const k = 1 - Math.max(0, s.down) / s.downMax; s.roll = Math.min(1, k * 1.12); lean.r = s.roll * Math.PI * 2; top = 4.4 * (1 - 0.35 * k); if (!push) { tx = Math.sin(b.yaw); tz = Math.cos(b.yaw); push = 1; } } else top *= s.downMax > 0.3 ? 0.12 : 0.55; if (s.down <= 0) { s.rollMax = 0; s.roll = 0; lean.r = lean.pr = 0; if (b.state === 'down') b.state = 'walk'; } }
+    if (s.down > 0) { s.down -= dt; if (s.rollMax) { const k = 1 - Math.max(0, s.down) / s.downMax; s.roll = Math.min(1, k * 1.12); lean.r = pose.real ? 0 : s.roll * Math.PI * 2; top = 4.4 * (1 - 0.35 * k); if (!push) { tx = Math.sin(b.yaw); tz = Math.cos(b.yaw); push = 1; } } else top *= s.downMax > 0.3 ? 0.12 : 0.55; if (s.down <= 0) { s.rollMax = 0; s.roll = 0; lean.r = lean.pr = 0; if (b.state === 'down') b.state = 'walk'; } }
     if (s.dodge > 0) { s.dodge -= dt; const k = 1 - Math.max(0, s.dodge) / FEEL.asideTime, sp = FEEL.aside * (1 - 0.68 * k); b.vx = s.dx * sp; b.vz = s.dz * sp; b.aside = Math.max(0, s.dodge / FEEL.asideTime); if (s.dodge <= 0) { b.aside = 0; s.blip = 0.05; } }
     else {
       /* turning right round at a run: plant a foot, then go */
@@ -90,30 +94,31 @@ export function install(game) {
       /* things in the way */
       if (free && push > 0.5 && !f && !slow && s.wait <= 0 && !(s.down > 0) && M !== 'minute' && (M !== 'fight' || v > 3)) {
         const o = C.ahead(wx, wz, 0.42 + v * 0.075); if (o) { s.push += dt; if (s.push >= (o.kind === 'mantle' ? (v > 4 ? 0.1 : 0.24) : v > 3.6 ? 0 : 0.14)) { s.push = 0; s.wait = 0.25; C.over(o, wx, wz, v); return; } } else s.push = 0;
-        const l = !o && M === 'street' && ladderAt(wx, wz, 0.62, false); if (l) { if ((s.ladder += dt) > 0.3) { s.ladder = 0; C.mount(l, v > 3); return; } } else s.ladder = 0;
+        const l = o || M !== 'street' ? null : tick % 4 ? s.near : ladderAt(wx, wz, 0.62, false); s.near = l; if (l) { if ((s.ladder += dt) > 0.3) { s.ladder = 0; C.mount(l, v > 3); return; } } else s.ladder = 0;
       }
       /* a long way down? he stops with his toes over it, unless you go on meaning it */
-      if (push && !auto && (v > 0.2 || s.teeter > 0)) {
+      if (b.y < FEEL.balk) s.teeter = 0; else if (push && !auto && (v > 0.2 || s.teeter > 0)) {
         const e = C.drop(wx, wz, 0.24 + v * v / (2 * FEEL.plant), FEEL.balk);
         if (!e) { if (v > 0.5) s.teeter = 0; } else if (s.teeter < FEEL.balkTime || push < 0.6) { const w = Math.sqrt(b.vx * b.vx + b.vz * b.vz), q = Math.sqrt(2 * FEEL.plant * Math.max(0, e.d - 0.14)); if (w > q) { b.vx *= q / w; b.vz *= q / w; } if (e.d < 0.25) { if (!s.teeter) { buzz('teeter'); bus.emit('player.teeter'); } s.teeter += dt; } }
       } else if (!push) s.teeter = 0;
     }
     const x = b.x, z = b.z; world.move(b, b.vx * dt, b.vz * dt); if (push > 0.4 && !(s.dodge > 0)) corner(dt, tx, tz, top, x, z); people_(); if (!(s.dodge > 0)) { b.vx = (b.x - x) / dt; b.vz = (b.z - z) / dt; }   /* a wall takes the speed out of him */ const y = world.ground(b.x, b.z, b.y);
     if (y < -1e3) { b.x = x; b.z = z; b.vx = b.vz = 0; }
-    else if (y < b.y - 0.4) { const h = b.y - y, sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz); b.state = 'fall'; b.vy = sp > 4.2 && h > 0.7 ? FEEL.leap : 0; s.top = b.y; s.dodge = 0; b.aside = 0; if (b.vy) bus.emit('player.leap'); }
+    else if (y < b.y - 0.4) { const h = b.y - y, sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz); b.state = 'fall'; s.leapt = sp > 4.2 && h > 0.7; b.vy = s.leapt ? FEEL.leap : 0; s.dodge = 0; b.aside = 0; s.down = 0; s.rollMax = 0; lean.r = lean.pr = 0; if (b.vy) bus.emit('player.leap'); }
     else { b.y += (y - b.y) * Math.min(1, dt * (y > b.y ? 16 : 20)); if (Math.abs(y - b.y) < 0.002) b.y = y; b.vy = 0; }
     legs(dt, M, f, push, x, z);
   }
   /* caught on a corner by less than his own width: he goes round it, as anybody would */
   function corner(dt, tx, tz, top, x, z) {
-    if (Math.hypot(b.x - x, b.z - z) > top * dt * 0.3 || top < 0.3) return; const y = b.y + 0.6;
-    for (let i = 1; i >= -1; i -= 2) { const ox = -tz * i * 0.32, oz = tx * i * 0.32; if (world.ray(b.x + ox, y, b.z + oz, tx, 0, tz, 0.7) > 0.65 && world.ray(b.x, y, b.z, -tz * i, 0, tx * i, 0.45) > 0.4) { world.move(b, -tz * i * 1.7 * dt, tx * i * 1.7 * dt); return; } }
+    const q = top * dt * 0.3; if (top < 0.3 || (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) > q * q) { s.nudge = 0; return; }
+    if (tick % 4 === 0) { s.nudge = 0; const y = b.y + 0.6; for (let i = 1; i >= -1 && !s.nudge; i -= 2) if (world.ray(b.x - tz * i * 0.32, y, b.z + tx * i * 0.32, tx, 0, tz, 0.7) > 0.65 && world.ray(b.x, y, b.z, -tz * i, 0, tx * i, 0.45) > 0.4) s.nudge = i; }
+    if (s.nudge) world.move(b, -tz * s.nudge * 1.7 * dt, tx * s.nudge * 1.7 * dt);
   }
   /* which picture his legs are in */
   function legs(dt, M, f, push, x, z) {
     const v = Math.sqrt((b.x - x) ** 2 + (b.z - z) ** 2) / dt; fig.speed = b.state === 'fall' ? 0 : v; s.blip = Math.max(0, s.blip - dt); if (!pose.free(dt) && (M !== 'street' || v < 0.4)) return;
-    if (b.state === 'fall') pose.strike(fig, 'fall', 0.14); else if (s.dodge > 0) pose.strike(fig, s.side, 0.06, 1 - b.aside); else if (s.rollMax) pose.strike(fig, 'roll', 0.05, s.roll); else if (s.down > 0) pose.strike(fig, s.downMax > 0.3 ? 'land_hard' : 'land', 0.06); else if (s.skid > 0 || (!push && v > 2.6)) pose.strike(fig, 'skid', 0.08);
-    else if (s.teeter > 0 && s.teeter < 0.6) pose.strike(fig, 'teeter', 0.12); else if (v > FEEL.run * 1.08) pose.strike(fig, 'sprint', 0.2); else if (v > 2.7) pose.strike(fig, 'run', 0.16); else if (f && v < 2.7) pose.strike(fig, v > 0.3 ? 'walk' : 'guard', 0.16); else if (v > 0.15) pose.strike(fig, 'walk', 0.18); else pose.strike(fig, M === 'fight' ? 'guard' : onLedge() ? 'edge' : 'idle', 0.2);
+    if (b.state === 'fall') pose.strike(s.leapt ? 'leap' : 'fall', 0.14); else if (s.dodge > 0) pose.strike(s.side, 0.06, 1 - b.aside, FEEL.asideTime + 0.06); else if (s.rollMax) pose.strike('roll', 0.05, s.roll, s.downMax); else if (s.down > 0) pose.strike(s.downMax > 0.3 ? 'land_hard' : 'land', 0.06, 0, s.downMax + 0.12); else if (s.skid > 0) pose.strike('about', 0.08, 0, FEEL.skid + 0.05); else if (!push && v > 2.6) pose.strike('skid', 0.08, 0, 0.3);
+    else if (s.teeter > 0 && s.teeter < 0.6) pose.strike('teeter', 0.12); else if (v > FEEL.run * 1.08) pose.strike('sprint', 0.2); else if (v > 2.7) pose.strike('run', 0.16); else if (f && v < 2.7) pose.strike(v > 0.3 ? 'walk' : 'guard', 0.16); else if (v > 0.15) pose.strike(s.ledge && pose.real ? 'edge' : 'walk', 0.18); else pose.strike(M === 'fight' ? 'guard' : s.ledge ? 'edge' : 'idle', 0.2);
   }
   function aside(wx, wz, push, f) {
     const back = push < 0.2; let dx = back ? -Math.sin(b.yaw) : wx, dz = back ? -Math.cos(b.yaw) : wz;
@@ -135,17 +140,17 @@ export function install(game) {
   /* ---------- in the air */
   function fall(dt, wx, wz, push) {
     const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz), k = FEEL.air * dt * push; if (push) { const nx = b.vx + wx * k, nz = b.vz + wz * k, n = Math.sqrt(nx * nx + nz * nz), cap = Math.max(v, 2.2); b.vx = nx * Math.min(1, cap / (n || 1)); b.vz = nz * Math.min(1, cap / (n || 1)); b.yaw += turnTo(b.yaw, Math.atan2(wx, wz)) * (1 - Math.exp(-5 * dt)); if (b.vy < 1 && push > 0.5 && game.mode.is('street') && C.grasp(wx, wz)) return; }
-    b.vy = Math.max(-FEEL.fallMax, b.vy - FEEL.gravity * dt); const x = b.x, z = b.z; world.move(b, b.vx * dt, b.vz * dt); let y = world.ground(b.x, b.z, b.y); if (y < -1e3) { b.x = x; b.z = z; b.vx = b.vz = 0; y = world.ground(x, z, b.y); } b.y += b.vy * dt; pose.strike(fig, 'fall', 0.16); fig.speed = 0;
-    if (b.y <= y && b.vy <= 0) { const hit = -b.vy; b.y = y; b.vy = 0; b.state = 'walk'; landed(hit, push > 0.4 && v > 0.8); }
+    b.vy = Math.max(-FEEL.fallMax, b.vy - FEEL.gravity * dt); const x = b.x, z = b.z; world.move(b, b.vx * dt, b.vz * dt); let y = world.ground(b.x, b.z, b.y); if (y < -1e3) { b.x = x; b.z = z; b.vx = b.vz = 0; y = world.ground(x, z, b.y); } b.y += b.vy * dt; pose.strike(s.leapt && b.vy > -6 ? 'leap' : 'fall', 0.16); fig.speed = 0;
+    if (b.y <= y && b.vy <= 0) { const give = C.canvas(b.x, y, b.z), hit = -b.vy * (give ? 0.58 : 1); b.y = y; b.vy = 0; b.state = 'walk'; landed(hit, push > 0.4 && v > 0.8, give); }
   }
   /* how he comes down depends on how far, and on whether you are still running */
-  function landed(hit, moving) {
-    const hard = hit >= FEEL.firm; bus.emit('player.land', hit, hard); if (hit < FEEL.soft) { if (hit > 2.4) s.blip = 0.08; return; } s.run = 0; V.dip(hit);
+  function landed(hit, moving, give = false) {
+    const hard = hit >= FEEL.firm; bus.emit('player.land', hit, hard, give); if (hit < FEEL.soft) { if (hit > 2.4) s.blip = 0.08; return; } s.run = 0; V.dip(hit);
     if (!hard) { s.down = s.downMax = 0.14; buzz('land'); } else if (moving) { s.down = s.downMax = hit > FEEL.hard ? 0.62 : 0.52; s.rollMax = 1; s.roll = 0; b.state = 'down'; buzz('roll'); if (hit > FEEL.hard) cam.shake(0.4); } else { s.down = s.downMax = hit > FEEL.hard ? 0.6 : 0.36; b.state = 'down'; b.vx = b.vz = 0; buzz('land_hard'); cam.shake(hit > FEEL.hard ? 0.7 : 0.4); }
   }
   /* weight: into a corner, forward off the mark, back on his heels to stop */
   function weigh(dt, ox, oz, oyaw, ovx, ovz) {
-    let x = 0, z = 0; if (b.state === 'walk' && !(s.dodge > 0)) { const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz), t = turnTo(oyaw, b.yaw) / dt, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), a = ((b.vx - ovx) * fx + (b.vz - ovz) * fz) / dt; z = -Math.max(-0.17, Math.min(0.17, t * v * 0.009)); x = Math.max(-0.16, Math.min(0.13, a * 0.006)) + (s.sprint ? 0.09 : 0); }
+    let x = 0, z = 0; if (!pose.real && b.state === 'walk' && !(s.dodge > 0)) { const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz), t = turnTo(oyaw, b.yaw) / dt, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), a = ((b.vx - ovx) * fx + (b.vz - ovz) * fz) / dt; z = -Math.max(-0.17, Math.min(0.17, t * v * 0.009)); x = Math.max(-0.16, Math.min(0.13, a * 0.006)) + (s.sprint ? 0.09 : 0); }
     const k = 1 - Math.exp(-9 * dt); lean.x += (x - lean.x) * k; lean.z += (z - lean.z) * k;
   }
 

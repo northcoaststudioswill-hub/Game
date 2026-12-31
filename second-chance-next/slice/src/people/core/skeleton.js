@@ -21,6 +21,7 @@ export const REST = makeRest(), BIND = bindOf(REST), SCULPT_HEIGHT = 1.86;
 /* one figure's joints. e: Euler angles x y z for each joint (order as three.js 'XYZ'); p, q: where each joint is in the figure's space */
 export class Joints {
   constructor(rest = REST, k = 1) { this.rest = rest; this.bind = bindOf(rest); this.k = k; this.e = new Float32Array(NJ * 3); this.l = new Float32Array(NJ * 4); this.p = new Float32Array(NJ * 3); this.q = new Float32Array(NJ * 4); this.m = new Float32Array(NJ * 16); this.to = new Float64Array(6); this.hipX = this.hipY = this.hipZ = 0; const r = (a, b) => Math.hypot(rest[a * 3], rest[a * 3 + 1], rest[a * 3 + 2]) + Math.hypot(rest[b * 3], rest[b * 3 + 1], rest[b * 3 + 2]); this.leg = r(J.shnL, J.ftL); this.len = new Float64Array(NJ); for (let i = 0; i < NJ; i++) this.len[i] = Math.hypot(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]) * k; }
+  take(o) { const e = this.e; for (let i = 0; i < e.length; i++) e[i] = o[i]; }
   /* joints a..b-1 from their angles, given that their parents are already right */
   run(a = 0, b = NJ) {
     const { e, l, p, q, rest, k } = this;

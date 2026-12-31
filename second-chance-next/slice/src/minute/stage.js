@@ -27,7 +27,9 @@ export function makeProps(game) {
   const flat = mat({ kind: 'flat', tone: 0.9 }), dim = mat({ kind: 'flat', tone: 0.42 });
   return {
     /* hang what they hold on a figure. wet: a drop that had just landed on him */
-    dress(f, d) { const holds = f.holds || []; if (d.black) f.silhouette(true); const g = new THREE.Group(); g.name = 'minute.props'; for (const p of d.with || []) if (!holds.includes(p.make)) for (const o of MAKE[p.make](p)) g.add(o); for (const w of d.wet || []) { const o = mesh(new THREE.OctahedronGeometry(0.007), flat, ...w); o.scale.y = 1.5; o.castShadow = false; g.add(o); } return g; },
+    dress(f, d) { if (d.black) f.silhouette(true); const g = new THREE.Group(); g.name = 'minute.props'; for (const p of d.with || []) for (const o of MAKE[p.make](p)) { o.userData.what = d.black ? '' : p.make; g.add(o); } for (const w of d.wet || []) { const o = mesh(new THREE.OctahedronGeometry(0.007), flat, ...w); o.scale.y = 1.5; o.castShadow = false; g.add(o); } return g; },
+    /* somebody whose body has arrived with his own hat in his hand does not need ours. True once there is nothing more to wait for */
+    ours(f, g) { const H = f.holds; if (!H || !H.length) return false; for (const o of g.children) if (o.userData.what && H.includes(o.userData.what)) o.visible = false; return true; },
     /* the two points of light a witness looks out of */
     eyes(l) { const g = new THREE.Group(), d = V(l.look[0] - l.eye[0], l.look[1] - l.eye[1], l.look[2] - l.eye[2]).normalize(), r = V(d.z, 0, -d.x); if (r.lengthSq() < 1e-4) r.set(1, 0, 0); r.normalize(); g.name = 'minute.eyes'; for (const s of [-1, 1]) { const o = mesh(new THREE.SphereGeometry(0.0165, 10, 8), mat({ kind: 'flat', tone: 1 }), l.eye[0] + d.x * 0.15 + r.x * s * 0.034, l.eye[1] + d.y * 0.15, l.eye[2] + d.z * 0.15 + r.z * s * 0.034); o.castShadow = o.receiveShadow = false; g.add(o); } return g; },
     lids(g, k) { for (const o of g.children) { o.scale.set(1, Math.max(0.1, k), 1); o.material = k > 0.5 ? mat({ kind: 'flat', tone: 1 }) : dim; } },
@@ -45,10 +47,10 @@ export function makeProps(game) {
     },
     /* a big ledger, open on his knees, and a pen */
     book() {
-      const g = new THREE.Group(), page = mat({ kind: 'flat', tone: 0.62 }), edge = mat({ kind: 'leather', tone: 0.12 }); for (const s of [-1, 1]) { const o = mesh(new THREE.PlaneGeometry(0.235, 0.35), page, s * 0.119, 0, 0.0055); o.castShadow = false; g.add(o); } g.add(mesh(new THREE.BoxGeometry(0.5, 0.375, 0.008), edge)); const pen = new THREE.Group(); pen.add(rod([0, 0, 0], [-0.03, -0.05, 0.13], 0.0022, edge, 0.0045)); pen.position.set(-0.1, 0, 0.007); g.add(pen); g.name = 'minute.book';
+      const g = new THREE.Group(), page = mat({ kind: 'flat', tone: 0.4 }), edge = mat({ kind: 'leather', tone: 0.12 }); for (const s of [-1, 1]) { const o = mesh(new THREE.PlaneGeometry(0.235, 0.35), page, s * 0.119, 0, 0.0055); o.castShadow = false; g.add(o); } g.add(mesh(new THREE.BoxGeometry(0.5, 0.375, 0.008), edge)); const pen = new THREE.Group(); pen.add(rod([0, 0, 0], [-0.03, -0.05, 0.13], 0.0022, edge, 0.0045)); pen.position.set(-0.1, 0, 0.007); g.add(pen); g.name = 'minute.book';
       let y = 0.15; const inked = []; return { root: g, pen, clear() { for (const o of inked) { o.geometry.dispose(); o.removeFromParent(); } inked.length = 0; y = 0.15; },
         /* one entry. The right hand page is his. Gives the strokes, in the book's own space */
-        line(text, all) { const L = wrap(text.toUpperCase(), 108), w = write(L, { size: 0.0112, pen: 0.00125, middle: false, lead: 10.5, shake: 0.22, seed: 11 + text.length }), o = mesh(w.geometry, mat({ kind: 'flat', tone: 0.05 })); o.castShadow = o.receiveShadow = false; o.position.set(0.016, y, 0.0072); if (!all) w.geometry.setDrawRange(0, 0); y -= L.length * 0.0112 / 6 * 10.5 + 0.011; g.add(o); inked.push(o); return { mesh: o, strokes: w.strokes, x: o.position.x, y: o.position.y }; } };
+        line(text, all) { const L = wrap(text.toUpperCase(), 106), w = write(L, { size: 0.0114, pen: 0.0019, middle: false, lead: 10.5, shake: 0.22, seed: 11 + text.length }), o = mesh(w.geometry, mat({ kind: 'flat', tone: 0 })); o.castShadow = o.receiveShadow = false; o.position.set(0.016, y, 0.0072); if (!all) w.geometry.setDrawRange(0, 0); y -= L.length * 0.0114 / 6 * 10.5 + 0.009; g.add(o); inked.push(o); return { mesh: o, strokes: w.strokes, x: o.position.x, y: o.position.y }; } };
     }
   };
 }
