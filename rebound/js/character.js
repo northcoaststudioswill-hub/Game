@@ -365,6 +365,16 @@ const CLIPS = {
       p.add('head', (0.3 * fall - 0.1 * rise) * air).add('spine', 0.12 * fall * air);
       p.hand('B', 'open', 0.6 * air); // (the legs: Player's air crouch; a deeper tuck here folded the knees past their limit on banks)
     }
+    // a vert air: folded up small over the board, the leading shoulder dropped into the turn, one hand down by the rail and
+    // the other flung out behind, eyes on the coping he's about to land under
+    const vt = c.vert || 0;
+    if (vt > 0.001) {
+      const u = c.vertU || 0, over = sin(PI * clamp(u, 0, 1)), w = vt, un = -air * vt, fall = clamp(-(c.vy || 0) / 6, 0, 1); // (un: take the street air's spread arms back off)
+      p.add('armL', -0.25 * un, 0, (0.35 + 0.55 * fall) * un).add('armR', -0.25 * un, 0, -(0.35 + 0.55 * fall) * un);
+      p.add('spine', 0.16 * over * w, 0, 0).add('chest', 0.05 * over * w, 0.25 * over * w, 0).add('hips', 0.12 * over * w);
+      p.add('armR', -0.75 * over * w, 0, 0.35 * over * w).add('foreR', -0.15 * over * w).add('armL', 0.7 * over * w, 0, 0.75 * over * w).add('foreL', -0.35 * over * w);
+      p.add('head', -0.05 * over * w, -0.35 * u * w, 0); p.hand('R', 'grip', over * w);
+    }
     // stopped on the board: the weight rocks slowly between the feet (the feet stay planted: plantFeet)
     const still = (1 - clamp(spd / 1.5, 0, 1)) * (1 - air) * (1 - cr);
     if (still > 0.001) { const r = sin(t * 0.9) * still; p.add('hips', 0, 0, r * 0.07).add('spine', 0, 0, -r * 0.05).add('head', 0, 0, -r * 0.03).add('armL', 0, 0, r * 0.08).add('armR', 0, 0, r * 0.08); }

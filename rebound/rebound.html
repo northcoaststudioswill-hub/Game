@@ -9398,6 +9398,16 @@ const CLIPS = {
       p.add('head', (0.3 * fall - 0.1 * rise) * air).add('spine', 0.12 * fall * air);
       p.hand('B', 'open', 0.6 * air); // (the legs: Player's air crouch; a deeper tuck here folded the knees past their limit on banks)
     }
+    // a vert air: folded up small over the board, the leading shoulder dropped into the turn, one hand down by the rail and
+    // the other flung out behind, eyes on the coping he's about to land under
+    const vt = c.vert || 0;
+    if (vt > 0.001) {
+      const u = c.vertU || 0, over = sin(PI * clamp(u, 0, 1)), w = vt, un = -air * vt, fall = clamp(-(c.vy || 0) / 6, 0, 1); // (un: take the street air's spread arms back off)
+      p.add('armL', -0.25 * un, 0, (0.35 + 0.55 * fall) * un).add('armR', -0.25 * un, 0, -(0.35 + 0.55 * fall) * un);
+      p.add('spine', 0.16 * over * w, 0, 0).add('chest', 0.05 * over * w, 0.25 * over * w, 0).add('hips', 0.12 * over * w);
+      p.add('armR', -0.75 * over * w, 0, 0.35 * over * w).add('foreR', -0.15 * over * w).add('armL', 0.7 * over * w, 0, 0.75 * over * w).add('foreL', -0.35 * over * w);
+      p.add('head', -0.05 * over * w, -0.35 * u * w, 0); p.hand('R', 'grip', over * w);
+    }
     // stopped on the board: the weight rocks slowly between the feet (the feet stay planted: plantFeet)
     const still = (1 - clamp(spd / 1.5, 0, 1)) * (1 - air) * (1 - cr);
     if (still > 0.001) { const r = sin(t * 0.9) * still; p.add('hips', 0, 0, r * 0.07).add('spine', 0, 0, -r * 0.05).add('head', 0, 0, -r * 0.03).add('armL', 0, 0, r * 0.08).add('armR', 0, 0, r * 0.08); }
@@ -10656,6 +10666,7 @@ const _rampUp = new THREE.Vector3();
 const _bm = new THREE.Matrix4(), _zAxis = new THREE.Vector3(0, 0, 1);
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
+const _vm = new THREE.Matrix4(), V3h = (yaw) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
 const VERT_TOP = 13.2; // m/s: the most a pumped line leaves the lip with (about 3.2 m of air; a pop on top adds up to a metre)
 const PUMP_ACC = 9, PUMP_MAX = 15.5; // vert pumping: m/s² while dropping back in, top speed it can reach
 // lip tricks: stall on a quarter pipe's coping (LT near the lip on a vert air); the stick picks which
@@ -11044,6 +11055,30 @@ class Player {
     const k = Math.sin(f) * hx + Math.cos(f) * hz, tall = Math.abs(m.y) > Math.abs(m.x) && !p.off, a = p.lat || (tall && (Math.abs(k) < 0.45 || (m.y < 0 && p.ahead)) ? [0, -1] : null); if (!a) return w; if (!p.lat && m.y < 0) p.lat = [m.x / l, m.y / l]; /* and it goes on meaning that until he lets go */
     const go = m.x * a[0] + m.y * a[1], turn = a[0] * m.y - a[1] * m.x; return w.set(hx * go - hz * turn, 0, hz * go + hx * turn);
   }
+  // A VERT AIR. He never stands up in it: he stays square to the wall, body out over the pipe, wheels toward the ramp. The nose
+  // points up as he leaves, he kick-turns over the top, and he comes in nose first just under the coping. All of it is one
+  // angle, A, turned about the axis that sticks out of the wall (0 = nose straight up, PI = nose straight down); his spin
+  // is added to it, so the physics, the board and the body can't disagree.
+  vertStart(up) {
+    const f = V3h(this.yaw), s = V3h(this.yaw).set(up.z, 0, -up.x); // s: along the coping, the way a positive turn goes
+    const a0 = Math.atan2(f.dot(s), f.dot(up)); this.vert = { a0: clamp(a0, -1.2, 1.2), dir: Math.abs(a0) > 0.12 ? Math.sign(a0) : (this._vdir = -(this._vdir || 1)), s, ny: clamp(this.launchNY, 0, 0.7), u: 0, A: a0 };
+  }
+  vertTick(dt) {
+    const v = this.vert; if (!v || !this.vertAir) return; const g = this.gravity(), lip = (this.launchCol?.y1 ?? this.pos.y) - 0.7, h = Math.max(0, this.pos.y - lip), left = (this.vel.y + Math.sqrt(Math.max(0, this.vel.y * this.vel.y + 2 * g * h))) / g;
+    v.u = clamp(this.airT / Math.max(0.05, this.airT + left), 0, 1); 
+    // stay a hand's width off the coping: popped early he's further out, so he's drawn in as he rises
+    const c0 = this.launchCol; if (c0?.type === 'ramp' && this.pos.y > c0.y1 - 0.5) { const d = c0.hz - ((this.pos.x - c0.x) * this.vertUp.x + (this.pos.z - c0.z) * this.vertUp.z); v.out = clamp((0.16 - d) * 5, -2.2, 0.8); } else v.out = 0.1;
+    // let go of the spin on the way down and he squares himself up for the wall
+    const m = this.input.move, turning = Math.abs(m.x) > 0.3 || (this.input.feel && (this.input.held.formPrev || this.input.held.formNext)); if (!turning && this.vel.y < 1) { const near = Math.round(this.spinAcc / Math.PI) * Math.PI; this.spinAcc = damp(this.spinAcc, near, 7, dt); }
+    const k = smooth(clamp((v.u - 0.2) / 0.6, 0, 1)); v.A = v.a0 + (Math.PI * v.dir - v.a0) * k + this.spinAcc;
+    const c = Math.cos(v.A), q = Math.sin(v.A), u = this.vertUp; this.yaw = Math.atan2(u.x * c + v.s.x * q, u.z * c + v.s.z * q);
+  }
+  // his up (out of the wall, tipping skyward a little over the top) and the whole orientation, for the body and the board
+  vertQuat() {
+    const v = this.vert, u = this.vertUp, th = lerp(Math.asin(v.ny), 0.1, smooth(clamp(v.u * 1.6, 0, 1))) + 0.78 * Math.sin(Math.PI * v.u) * (1 - 0.25 * v.u), c = Math.cos(th), q = Math.sin(th);
+    const U = (this._vU ||= new THREE.Vector3()).set(-u.x * c, q, -u.z * c), N = (this._vN ||= new THREE.Vector3()).set(u.x * q, c, u.z * q), F = (this._vF ||= new THREE.Vector3()).copy(N).multiplyScalar(Math.cos(v.A)).addScaledVector(v.s, Math.sin(v.A)), X = (this._vX ||= new THREE.Vector3()).crossVectors(U, F);
+    return (this._vQ ||= new THREE.Quaternion()).setFromRotationMatrix(_vm.makeBasis(X, U, F));
+  }
   // is there another wall across from this one? (then it's a pipe or a bowl, not a lone ramp in the street)
   wallAhead(up) {
     const P = this.pos, o = new THREE.Vector3(); for (const c of this.g.world.colliders) { if (c.type !== 'ramp' || c.profile !== 'quarter' || Math.abs(c.x - P.x) > 34 || Math.abs(c.z - P.z) > 34 || Math.abs(c.y1 - P.y) > 6) continue; const dx = c.x - P.x, dz = c.z - P.z, a = -(dx * up.x + dz * up.z); if (a < 3 || a > 32 || Math.abs(dx * -up.z + dz * up.x) > Math.max(c.hx, c.hz) + 1) continue; c.upDir(o); if (o.x * up.x + o.z * up.z < -0.7) return true; } return false;
@@ -11256,16 +11291,15 @@ class Player {
     if (this.vertAir) {
       // vert lock: never drift out over the lip; sideways drift is allowed for lines along the ramp
       const o = this.vel.x * this.vertUp.x + this.vel.z * this.vertUp.z;
-      if (o > -0.6) { const k = o + 0.6; this.vel.x -= this.vertUp.x * k; this.vel.z -= this.vertUp.z * k; }
+      { const k = o + (this.vert?.out ?? 0.2); this.vel.x -= this.vertUp.x * k; this.vel.z -= this.vertUp.z * k; } // close to the wall all the way, so he drops back in just under the coping
       // nor sideways out over another lip (a pool corner): if the ground just ahead is the deck, stop there
       const lip = this.launchCol?.y1;
       if (lip != null) {
         const ax = this.pos.x + this.vel.x * 0.12, az = this.pos.z + this.vel.z * 0.12;
         const gy = this.g.world.ground(ax, az, this.pos.y + 0.1, this._lipProbe || (this._lipProbe = { normal: new THREE.Vector3() })).y;
-        if (gy >= lip - 0.05) { this.vel.x = -this.vertUp.x * 0.6; this.vel.z = -this.vertUp.z * 0.6; }
+        if (gy >= lip - 0.05) { this.vel.x = -this.vertUp.x * 0.3; this.vel.z = -this.vertUp.z * 0.3; }
       }
-      // vert assist: carry the rider back into the ramp, turning to face down it
-      this.yaw = dampAngle(this.yaw, this.vertYaw + this.spinAccExtra(), 5, dt);
+      this.vertTick(dt);
     }
   }
   spinAccExtra() { return 0; }
@@ -11618,7 +11652,7 @@ class Player {
 
   gravity() {
     const m = this.mode;
-    let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? 27 : m === 'crystal' ? 20 : 32;
+    let g = m === 'heavy' ? 40 : m === 'rubber' ? 24 : m === 'board' ? (this.vertAir ? 22 : 27) /* off vert there's time to do something up there */ : m === 'crystal' ? 20 : 32;
     if (this.vel.y > 0 && this.jumpHeld && this.input.held.jump) g *= 0.62;
     else if (this.vel.y < 0 && ON_FOOT(m)) g *= 1.18;
     if (!this.input.held.jump) this.jumpHeld = false;
@@ -11708,12 +11742,12 @@ class Player {
       // a tall wall shouldn't leave a cruising skater with a dead hop over the coping: the launch is at
       // least 72% of the speed Kip entered the ramp with (cruise into the Big Half: about 1 m of air;
       // faster entries and pumping still go higher on the physics alone)
-      const minUp = (this.rampEntry || 0) * 0.72;
+      const idle = !this.input.held.sprint && Math.hypot(this.input.move.x, this.input.move.y) < 0.3, minUp = (this.rampEntry || 0) * (idle && this.pipe?.n > 0 ? 0.5 : 0.72); // (nobody pushing: no help after the first)
       // popped before the lip: as if he'd ridden the rest of the wall first, so a pop is always the bigger air
       const left = popped ? Math.max(0, this.groundCol.y1 - this.pos.y) : 0, top = Math.min(VERT_TOP, Math.max(popped ? Math.sqrt(Math.max(0, this.vel.lengthSq() - 27 * left)) : this.vel.y, minUp));
       this.vel.y = Math.sqrt(top * top + 54 * left) + (this.popAir || 0); this.popAir = 0; this.pipe ||= { t: 0, d: 0, n: 0, up: up.clone() }; this.pipe.t = this.pipe.d = 0; this.pipe.up.copy(up); this.pipeTurn(up.x, up.z); this.pipe.n++; this.pipe.ahead = this.wallAhead(up);
       this.rampEntry = 0; this.vertLaunchSp = this.vel.length();
-      this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z); this.vertUp.copy(up);
+      this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z); this.vertUp.copy(up); this.vertStart(up);
       this.combo.add('Vert Air', 150);
     }
     this.popAir = 0; this.normal.set(0, 1, 0);
@@ -11801,8 +11835,8 @@ class Player {
           v.addScaledVector(n, -vn);
           // (back in from vert air: no more than it left the lip with. Air pulls harder than the ramps do, so
           // keeping the whole fall made every air higher than the last with no input at all.)
-          const cap = this.vertAir && this.vertLaunchSp ? this.vertLaunchSp * 0.97 : Infinity;
-          const L = v.length(), want = Math.max(L, Math.min(sp * 0.92, cap));
+          const cap = this.vertAir && this.vertLaunchSp ? this.vertLaunchSp * (this.input.held.sprint || Math.hypot(this.input.move.x, this.input.move.y) > 0.3 ? 0.97 : 0.9) : Infinity; // (hands off, it dies away)
+          const L = v.length(), fell = this.vertAir && rc.y1 != null ? Math.max(0, rc.y1 - this.pos.y) : 0, most = cap === Infinity ? cap : Math.sqrt(cap * cap + 44 * fell), want = Math.min(most, Math.max(L, sp * 0.92));
           if (L > 0.05) v.multiplyScalar(want / L); else v.set(-up.x * want, 0, -up.z * want);
         }
       }
@@ -12455,16 +12489,16 @@ class Player {
     this.visOff.multiplyScalar(Math.exp(-16 * dt));
     k.root.position.copy(this.pos).add(this.visOff); k.root.position.y += this.rideHeight;
     // orientation: tilt with the ground on boards
-    const up = (mode === 'board' && st !== 'air') ? this.normal : UP;
+    const onVert = mode === 'board' && st === 'air' && this.vertAir && this.vert, vq = onVert ? this.vertQuat() : null, up = onVert ? this._vU : (mode === 'board' && st !== 'air') ? this.normal : UP;
     const qUp = new THREE.Quaternion().setFromUnitVectors(UP, up);
     const qYaw = new THREE.Quaternion().setFromAxisAngle(UP, this.yaw);
-    let target = qUp.multiply(qYaw);
+    let target = vq || qUp.multiply(qYaw);
     if (st === 'swing') { // hang along the rope
       const rope = new THREE.Vector3(this.anchor.x - this.pos.x, this.anchor.y - this.pos.y - HAND_Y, this.anchor.z - this.pos.z).normalize();
       target = new THREE.Quaternion().setFromUnitVectors(UP, rope).multiply(qYaw);
     }
     // (just back on a ramp at speed, the body snaps to the deck's slope faster, so the feet don't dip through it)
-    k.root.quaternion.slerp(target, 1 - Math.exp(-((this.landT ?? 9) < 0.12 && this.mode === 'board' ? 45 : 18) * dt));
+    k.root.quaternion.slerp(target, 1 - Math.exp(-((this.landT ?? 9) < 0.12 && this.mode === 'board' ? 45 : onVert ? 40 : 18) * dt));
     // on the board Kip stands on the deck: lifted by the shoe's sole height (the ankle sits 12 cm above the
     // sole), and offset along the same up as the board so the two stay together on ramps and walls
     // shares a 1.5 m/s budget with the ride height easing in or out, so stepping on or off the board never jumps
@@ -12486,9 +12520,10 @@ class Player {
     // landing: knees soak up the impact, then spring back
     const lt = this.landT, absorb = mode === 'board' && lt < 0.35 ? Math.sin(Math.min(1, lt / 0.35) * Math.PI) * (this.landK || 0.5) : 0;
     k.ctx.pop = pop; k.ctx.absorb = absorb;
-    k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
-    k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt);
+    k.ctx.crouch = damp(k.ctx.crouch, this.input.held.jump && this.grounded ? 1 : onVert ? 0.35 + 0.65 * Math.sin(Math.PI * clamp(this.vert.u, 0, 1)) : st === 'air' ? (pt < 0.5 ? 0.15 : 0.55) : 0.25 + clamp(hs / 20, 0, 0.3), 14, dt);
+    k.ctx.lean = damp(k.ctx.lean || 0, mode === 'board' && st === 'ground' ? clamp(-this.turnRate * 0.12, -1, 1) : 0, 8, dt); if (this.vertAir) this.turnRate = 0;
     k.ctx.air = damp(k.ctx.air || 0, mode === 'board' && st === 'air' && !this.flip && !this.grabbing && pt > 0.25 ? 1 : 0, 8, dt); // the air posture, after the pop
+    k.ctx.vert = damp(k.ctx.vert || 0, onVert && !this.flip && !this.grabbing && !this.special ? 1 : 0, 12, dt); if (onVert) { k.ctx.vertU = this.vert.u; k.ctx.vertD = this.vert.dir; }
     this.glance(dt, mode === 'foot' && st === 'ground' && hs < 0.6 && !this.g.talking && !this.locked);
     k.ctx.push = damp(k.ctx.push, mode === 'board' && st === 'ground' ? this.pushing || 0 : 0, st === 'ground' ? 9 : 20, dt); k.ctx.pushU = this.pushU || 0; k.ctx.pushLen = this.pushLen || 0.6; k.ctx.groundY = -this.rideHeight - (this.soleLift || 0); k.ctx.lift = this.soleLift || 0; // push fades fast on a pop: gone before any flip
     k.ctx.balance = this.balance; k.ctx.nose = this.manualNose; k.ctx.lipKind = this.lip?.kind; k.ctx.lipT = this.lipT || 0;
@@ -12574,7 +12609,7 @@ class Player {
         }
         if (sp && sp.kind === 'comet') roll = spE * Math.PI * 6;          // triple kickflip under the backflip
         if (sp && sp.kind === 'varial') yawT = -spE * Math.PI * 6;        // board spins the other way to Kip
-        const q = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromAxisAngle(UP, this.yaw + yawT + (this.revertT < 0.3 ? spinY : 0)));
+        const q = (vq ? vq.clone() : new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromAxisAngle(UP, this.yaw))).multiply(new THREE.Quaternion().setFromAxisAngle(UP, yawT + (this.revertT < 0.3 ? spinY : 0)));
         const tilt = this.state === 'lip' ? this.lip.tilt + (this.lip.kind === 'rock' ? Math.sin(this.lipT * 5) * 0.12 : 0) : this.state === 'manual' ? (this.manualNose ? 0.25 : -0.25) : st === 'air' && !this.flip ? -0.55 * pop : 0;
         // the tilt snaps in (the pop) but eases back to level, the pivot height with it, so ending a manual or
         // landing on a rail doesn't drop the deck out from under the feet in one frame
@@ -12597,7 +12632,7 @@ class Player {
           q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), spE * Math.PI * 4));
         }
         if (sp && Math.random() < 0.7) this.g.fx.sparks(mox.pos, new THREE.Vector3(0, 1, 0), 1);
-        mox.spin.quaternion.slerp(q, this.flip || sp ? 1 : 1 - Math.exp(-((this.landT ?? 9) < 0.12 ? 45 : 30) * dt)); // (just landed: as fast as his body tips, or his back foot lifts off it)
+        mox.spin.quaternion.slerp(q, this.flip || sp ? 1 : 1 - Math.exp(-((this.landT ?? 9) < 0.12 ? 45 : onVert ? 40 : 30) * dt)); // (just landed: as fast as his body tips, or his back foot lifts off it)
         mox.trickRot.set(pitch, 0, roll);
         // the board comes up to meet the hands in flips, grabs and specials; eased, so feet planted on it follow smoothly
         this.boardRaise = damp(this.boardRaise || 0, this.flip || this.grabbing || (sp && sp.kind !== 'orbit') ? 0.1 + k.tuck * 0.15 : 0, 25, dt);
