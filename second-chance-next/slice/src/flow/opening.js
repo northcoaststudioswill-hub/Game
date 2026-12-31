@@ -22,7 +22,7 @@ export function makeOpening(game, F) {
     },
     start() { go('words'); cam.shot({ ...D.frame, to: D.frame_to, over: 4.5 }, 0); say(barks('game begins'), true); },
     /* STOP being an opening: used by a checkpoint further on */
-    over() { stage = ''; dark = 0; talk.hushed = false; for (const f of people.all()) if (f.id.startsWith('then:') || f.id === 'grabber') people.remove(f.id); for (const q of gone) act.add(q); gone = []; },
+    over() { if (stage === 'title') bus.emit('flow.title', false); stage = ''; dark = 0; talk.hushed = false; for (const f of people.all()) if (f.id.startsWith('then:') || f.id === 'grabber') people.remove(f.id); for (const q of gone) act.add(q); gone = []; },
     fixed(dt) {
       if (!stage) { if (away) leaves(dt); return; } t += dt; const b = body();
       if (stage === 'words') { if (t >= D.words) { bus.emit('flow.hush'); player.release('opening'); cam.use('street', 1.1); player.view.yaw = D.run_yaw * Math.PI / 180; go('run'); bus.emit('flow.stick'); talk.call('run_street', { now: true }); } return; }
@@ -36,7 +36,7 @@ export function makeOpening(game, F) {
       if (stage === 'terms') { dark = Math.max(0, dark - dt / 0.9); if (t > 0.35 && !talk.now && !nudged) { nudged = true; talk.start('terms', { with: 'tally' }); } if (nudged && !talk.now && game.store.get('signed')) title(); return; }
       if (stage === 'title' && t > D.title) { stage = ''; bus.emit('flow.title', false); talk.hushed = false; bus.emit('flow.title_gone'); F.save(game.data.line('at_signed')); }
     },
-    reset() { stage = ''; if (!game.headless) document.getElementById('scn').classList.remove('fl-first'); dark = 0; away = null; match = false; if (gone.length) { for (const q of gone) act.add(q); gone = []; } }
+    reset() { if (stage === 'title') bus.emit('flow.title', false); if (stage) bus.emit('flow.hush'); stage = ''; if (!game.headless) document.getElementById('scn').classList.remove('fl-first'); dark = 0; away = null; match = false; if (gone.length) { for (const q of gone) act.add(q); gone = []; } }
   };
   let match = false;
   /* somebody looking at the rain. She tells him once that he has stopped; that is all that ever hurries him */
