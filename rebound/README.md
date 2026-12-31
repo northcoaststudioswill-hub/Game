@@ -31,6 +31,16 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### Half pipes that look like vert
+
+- He used to stay in the pipe but not *look* like he was riding it: the moment he left the lip he stood bolt upright with a flat board, hung
+  there and dropped back in low on the wall. **Now** (`js/player.js` vertStart / vertTick / vertQuat): he stays square to the wall, nose up, folds
+  up and turns over the top, comes in nose down and lands within about a metre of the coping. Spins turn round the wall too, and let go he squares up by himself.
+- **The camera rides behind him** (it was side-on): chasing him at the wall, up over his shoulder in the air looking down at the lip, then it
+  whips round behind as he drops down the wall. While it swings, up (or the way he's heading) holds his line dead straight, so he meets the next wall square.
+- Hands off, the airs die away over four or five walls. Air time off vert is a little longer than off the street.
+- The pipe bots now check the look of every air as well: square to the wall, nose up, nose down, how far under the lip he lands.
+
 ### Half pipes, fixed for real hands
 
 - They only worked with RT held and *nothing else*, which is how the test bot rode them. Holding the stick forward turned Kip back at
@@ -39,7 +49,7 @@ there are no asset files.
 - **Now** (`js/player.js` pipeWish, `js/camera.js`): a stick that's simply held keeps meaning "keep going" when the wall turns him round,
   while letting go or re-aiming means what it looks like on screen; letting go of A near the top is a bigger air (about 4.5 m against 3); angles and bowl corners land clean; the sideways drift
   out of the open end is gone; a line gets going from a standstill; airs top out instead of growing for ever; and RT only leaves the
-  pipe if it's pressed on its own in the air. The camera swings side-on and holds back over the middle so both walls are in view.
+  pipe if it's pressed on its own in the air.
 - Bots: `pipes.txt`, `pipes-park.txt`, `pipes-bowls.txt`, on the **default** controls: seven pipes and bowls, seven ways of riding each.
 
 ### The Night Shift: the Ironworks after the story
