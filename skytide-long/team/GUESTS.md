@@ -66,3 +66,18 @@ X throws, X again pulls: learned only at 230 s, by chance (he had been in the wa
 5. Pans "appear out of nowhere", he does not see why.
 **Lines that send one wrong:** "The whole house just moved" (nothing moved), "Don't hop about", "Don't bring me anything" (looked for something to bring).
 **On?** "Yes, I was annoyed to run out of turns right then. Falling never cost anything, and that kept me playing."
+
+## Guest 6, the Scales in skytide-03.html (63480538, 31 December 16:00), 178 turns, 421 s, two of three loads emptied, stood before the third (turns used up)
+**The rule:** at 27 s, by doing it, without a word (guest 5: 38 s, guest 2: 92 s). BLUE is no longer named as a problem at all; the gong in its ring: grin.
+**The ledge carries:** "'That stuff DOWN there pulls me up! Get it off!' ... At last a goal." Went down at once.
+**Grins:** the first lift, the cloths, the clams that run after him ("Biggest grin"), the gong in the ring. "The rescued one dropping each time is a good reward, and 'Not again!' is funny."
+**Wanted to stop:** 137 to 191 s (ball on VIOLET, same ramp again and again) and 340 to 355 s (clams).
+**Lost:**
+1. THE CLAMS, 263 to 356 s: pushed, stamped, threw, rang. "Nothing I saw hinted at taking the bell off. I found it as a last idea."
+2. "For 190 seconds I climbed without knowing why." The goal is known only on the ledge.
+3. THE BALL ON VIOLET, 137 to 191 s: wanted to hit it or jump off it; Y grabs it only from some places.
+4. "Get it off!" sounds as if one could throw the things down by hand: stamped in the pan, bounced off, fell.
+5. Every fall costs 5 to 10 turns of climbing back.
+6. Lens: behind walls, windows and thick ropes; "up" becomes "sideways" while walking.
+Noticed the toy only at the end: "far too late to help".
+**On?** Yes. "I finally knew what I was doing."

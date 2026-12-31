@@ -46,3 +46,11 @@ His own words: "There's a whale that swims to wherever you make noise, and you u
 - Out, and why: gongs in a row over nothing (still planks play the same), the quiet way (a trap).
 - NOOR's third one sleeps on her back; he carries him home without meaning to (KIT). Door: Marl's boat, plan.js 'sleepers' (open: 3 has to become 2).
 - A mashing child gets help from her after three falls.
+
+### On paper, decided by Pip 31 December 15:50 (KIT #423, NOOR #426); nothing of it is built
+- WHY SHE COMES: the green humps in the bay are the other whales, and they sleep. She is the young one, the only one awake; for her a noise means that somebody is up. No name.
+- WHO COMES HOME: Marl's mother, the old ferrywoman, asleep in the old boat that hangs on a line behind the whale. Five minutes' peace, tied up to an island, and the island was a whale. Tolly brings her along without meaning to.
+- THREE CONDITIONS, or she takes something from Granny: no reunion ('Did I miss anything?' 'No.'); she brings no news; and ONE SENTENCE nobody in town can say any more. The whales stop at nine, the evening bell does not ring, that quiet wakes her: 'SHE'S LATE AGAIN.' This sentence never goes, whatever else goes.
+- MARL has one oar, that is why she does not row. 'That's mine.' 'Shove over.' Afterwards one word changes in town: 'So did my mum.' > 'So does my mum.' In her sleep she hums the evening song with Granny's wrong end (FINN).
+- PLACES: the bay seen whole from the start, a great bell on a rock in the middle; mouth to learn in, then wreck, order, buoy in any order; it turns over at the boom, where he puts her where the BOAT needs her. Order of work, a guest after each: the boat · the buoy against a plank that SINKS every seven seconds · the herd on one grey screen · only then the bay.
+- UNSURE: woken whales that also come to noise break 'she is only one'; three helpers to the middle is close to the Scales' three loads; waiting for a buoy; the price of a herd on a phone.
