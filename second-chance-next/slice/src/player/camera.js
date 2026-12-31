@@ -9,9 +9,9 @@
    5. It never fights the hand that holds it. Tips and turns of its own wait until the player has left the stick alone, and stop when he has not.
    The picture is drawn between two steps, so it turns as smoothly on a fast screen as on a slow one. */
 import { turnTo } from '../core/game.js';
-const FAN = [0.08, 0.16, 0.25, 0.35, 0.46], CONE = 0.2, GAP = 0.18, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180, TRY = [0.15, 0.3, -0.14, 0.45, -0.3, 0.6, 0.75, 0.9], WET = { dist: 2.5, side: 0.62, high: 1.42, fov: 46, pitch: 0.36 };
+const FAN = [0.08, 0.16, 0.25, 0.35, 0.46], CONE = 0.2, GAP = 0.18, ease = k => k * k * (3 - 2 * k), DEG = Math.PI / 180, TRY = [0.15, 0.3, -0.14, 0.45, -0.3, 0.6], WET = { dist: 2.5, side: 0.62, high: 1.42, fov: 46, pitch: 0.36 };
 export function makeCamera(game, P, s, C) {
-  const { input, world, cam, bus, settings } = game, b = P.body; let zones = [], shoulder = 1, zone = null, mine = false, first = true, turned = 0; const N = { behind: 0, stuck: 0, near: 0, swing: 0, spin: 0, tip: 0, drop: 0, swap: 0, wait: 0 };
+  const { input, world, cam, bus, settings } = game, b = P.body; let zones = [], shoulder = 1, zone = null, mine = false, first = true, turned = 0; const N = { behind: 0, stuck: 0, near: 0, swing: 0, k: 1, spin: 0, tip: 0, drop: 0, swap: 0, wait: 0 };
   /* everything the picture is made of, as it was a step ago: for drawing between two steps */
   const was = new Float64Array(12), keep = () => { was[0] = V.cx; was[1] = V.cy; was[2] = V.cz; was[3] = V.reach; was[4] = V.side; was[5] = V.high; was[6] = V.fov; was[7] = V.ly; was[8] = V.sink; was[9] = V.ex; was[10] = V.ez; };
   const V = {
@@ -97,14 +97,17 @@ export function makeCamera(game, P, s, C) {
     if (E.own) { N.tip = 1; if (quiet) V.pitch = toward(V.pitch, E.pitch, st === 'climb' ? 2.4 : 1.7, dt); } else if (N.tip > 0 && quiet) { V.pitch = toward(V.pitch, V.home, 1.6, dt); if (Math.abs(V.pitch - V.home) < 0.02) N.tip = 0; } else if (V.sinceLook === 0) N.tip = 0;
     if (st === 'hang' || (st === 'over' && C.lowering())) { const a = Math.atan2(-C.hx, -C.hz), d = turnTo(a, V.yaw), t = a + Math.max(-0.75, Math.min(0.75, d)); if (V.sinceLook > 0.3 || V.reach < 1) V.yaw += turnTo(V.yaw, t) * (1 - Math.exp(-4.5 * dt)); }
     else if (st === 'climb' && quiet) V.yaw += turnTo(V.yaw, Math.atan2(-C.nx, -C.nz) + (zone ? 0.32 : 0.2) * shoulder) * (1 - Math.exp(-2.2 * dt));
-    else if (f) { if (V.sinceLook > 0.35) V.yaw += turnTo(V.yaw, Math.atan2(f.x - b.x, f.z - b.z) + 0.16 * shoulder) * (1 - Math.exp(-3.4 * dt)); }
+    else if (f) { const sep = Math.hypot(f.x - b.x, f.z - b.z); if (V.sinceLook > 0.35) V.yaw += turnTo(V.yaw, Math.atan2(f.x - b.x, f.z - b.z) + 0.16 * shoulder) * (1 - Math.exp(-3 * Math.min(1, sep / 2.4) * (V.reach < 1.6 ? 0.2 : 1) * dt)); }
     else if (quiet && input.device !== 'keys' && E.v > 1.5 && st === 'walk') { const d = turnTo(V.yaw, b.yaw), w = Math.abs(d) < 2.3 ? Math.sin(Math.min(Math.PI / 2, Math.abs(d))) * Math.sign(d) : 0; V.yaw += w * 1.05 * (E.v / 5) * dt; if (!E.own) V.pitch = toward(V.pitch, V.home, 0.5, dt); }
   }
   /* the middle of the picture: him, or him and the men he is up against; and never a point he could not lean over to himself */
   function middle(dt) {
     let mx = V.cx + V.lx, mz = V.cz + V.lz;
-    if (V.fight > 0.01) { const L = game.fight.men; let n = 0, ax = 0, az = 0; if (L) for (let i = 0; i < L.length; i++) { const m = L[i].body; if (!m || L[i].state === 'down') continue; const d = Math.hypot(m.x - b.x, m.z - b.z); if (d < 9) { n++; const q = 1 / Math.max(1, d / 3); ax += (m.x - b.x) * q; az += (m.z - b.z) * q; } } n = n || 1; V.fx = toward(V.fx, ax / n * 0.24, 2.5, dt); V.fz = toward(V.fz, az / n * 0.24, 2.5, dt); mx += V.fx * V.fight; mz += V.fz * V.fight; }
-    const dx = mx - b.x, dz = mz - b.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 0.02) { const t = line(b.x, V.cy + V.high, b.z, dx / d, 0, dz / d, d + 0.2) - 0.2; if (t < d) { const k = Math.max(0, t) / d; mx = b.x + dx * k; mz = b.z + dz * k; } } E.mx = mx; E.mz = mz;
+    if (V.fight > 0.01) { const L = game.fight.men; let n = 0, ax = 0, az = 0; if (L) for (let i = 0; i < L.length; i++) { const m = L[i].body; if (!m || L[i].state === 'down') continue; const d = Math.hypot(m.x - b.x, m.z - b.z); if (d < 9) { n++; const q = 1 / Math.max(1, d / 3); ax += (m.x - b.x) * q; az += (m.z - b.z) * q; } } n = n || 1; V.fx = toward(V.fx, ax / n * 0.2, 2.5, dt); V.fz = toward(V.fz, az / n * 0.2, 2.5, dt); mx += V.fx * V.fight; mz += V.fz * V.fight; }
+    /* what is wanted beyond him is let out slowly, taken in early, and only goes where there is air on both sides of it */
+    const dx = mx - b.x, dz = mz - b.z, d = Math.sqrt(dx * dx + dz * dz), y = V.cy + V.high; let soft = 1, k = 1;
+    if (d > 0.02) { const ux = dx / d, uz = dz / d, hx = b.x + b.vx * 0.16, hz = b.z + b.vz * 0.16; for (let i = -1; i <= 1; i++) soft = Math.min(soft, Math.max(0, line(hx - uz * i * 0.26, y, hz + ux * i * 0.26, ux, 0, uz, d + 0.3) - 0.3) / d); k = Math.min(1, Math.max(0, line(b.x, y, b.z, ux, 0, uz, d + 0.13) - 0.13) / d); }
+    N.k = first ? soft : toward(N.k, soft, soft < N.k ? 11 : 4, dt); k = Math.min(k, N.k); E.mx = b.x + dx * k; E.mz = b.z + dz * k;
   }
   /* which shoulder, and how far out: from over his head, sideways, as far as there is room */
   function over(dt) {
@@ -118,10 +121,10 @@ export function makeCamera(game, P, s, C) {
   function room(dt) {
     const want = V.want, p0 = V.pitch + V.lift, cp = Math.cos(p0); line(o.x, o.y, o.z, -E.sy * cp, Math.sin(p0), -E.cy * cp, want + GAP); N.behind = T[1] < V.reach + 0.05 ? N.behind + dt : 0; if (N.behind > 0.45) N.stuck = 0.7; else if (T[1] >= want) N.stuck -= dt;   // something thin has been between them for half a second: now it counts
     const hard = clear(V.yaw, V.pitch), enough = Math.min(want, 2.1); let lift = 0;
-    if (hard < enough) { let best = hard; for (let i = 0; i < TRY.length; i++) { const q = V.pitch + TRY[i]; if (q > 1.12 || q < -0.5) continue; const c = clear(V.yaw, q); if (c > best + 0.2) { best = c; lift = TRY[i]; } if (c >= enough) break; } if (best < 1.35 && V.sinceLook > 0.25 && !V.target) round(want, dt); else turned = 0; } else turned = 0;
+    if (hard < enough) { let best = hard; for (let i = 0; i < TRY.length; i++) { const q = V.pitch + TRY[i]; if (q > 1.12 || q < -0.5) continue; const c = clear(V.yaw, q); if (c > best + 0.2 && c > 1.25) { best = c; lift = TRY[i]; } if (c >= enough) break; } if (hard < 1.4 && V.sinceLook > (input.device === 'keys' ? 0.9 : 0.25)) round(want, dt); else turned = 0; } else turned = 0;
     V.lift = first ? lift : toward(V.lift, lift, Math.abs(lift) > Math.abs(V.lift) ? 9 : 1.8, dt); if (Math.abs(V.lift) < 0.002) V.lift = 0;
   }
-  function round(want, dt) { let t = 0; for (let i = 1; i <= 7 && !t; i++) for (let j = -1; j <= 1 && !t; j += 2) { const g = j * (turned || 1); if (clear(V.yaw + g * i * 0.24, V.pitch) > 1.9) t = g; } turned = t; if (t) N.swing = t * 1.5 * dt * Math.min(1, (V.sinceLook - 0.25) * 2.5); }
+  function round(want, dt) { let t = 0; for (let i = 1; i <= 7 && !t; i++) for (let j = -1; j <= 1 && !t; j += 2) { const g = j * (turned || 1); if (clear(V.yaw + g * i * 0.24, V.pitch) > 1.9) t = g; } turned = t; if (t) N.swing = t * 1.5 * dt * Math.min(1, (V.sinceLook - 0.2) * 1.5); }
   /* the straight line, then what is coming either side of it */
   function softer(k) { A[2] = V.want; ray(); const c = T[2], want = V.want; if (c < want) { const q = c + (want - c) * k; if (q < E.soft) E.soft = q; } }
   function lines() {
