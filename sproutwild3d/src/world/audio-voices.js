@@ -24,7 +24,14 @@ const TUNE={
  STONESQUIRE:{p:84,n:[0,-5],r:[.26,.38],s:[-1,-1],x:'stone'},
  CUYAPUP:{p:470,n:[0,3],r:[.08,.15],s:[5,-4],x:'pup'},
  BESSLING:{p:270,n:[0,5,3],r:[.12,.16,.20],s:[1,1,-2],x:'honk'},
- GRASSKIN:{p:205,n:[0,2,0],r:[.12,.12,.21],s:[1,0,-2],x:'wood'}};
+ GRASSKIN:{p:205,n:[0,2,0],r:[.12,.12,.21],s:[1,0,-2],x:'wood'},
+ /* Northeast Ohio */
+ PECKLET:{p:820,n:[0,0,7],r:[.06,.06,.16],s:[6,6,-7],x:'whistle'},
+ LUCKNUT:{p:640,n:[0,-5],r:[.05,.12],s:[0,-2],x:'tock'},
+ HONKOLITH:{p:140,n:[0,0],r:[.22,.42],s:[0,-1],x:'horn'},
+ CODPIECE:{p:170,n:[0,-2],r:[.10,.24],s:[-2,-4],x:'shale'},
+ NEIGHSAYER:{p:310,n:[9,5,0],r:[.10,.10,.34],s:[2,-2,-8],x:'whinny'},
+ TOADHOLE:{p:92,n:[0,3],r:[.18,.34],s:[3,-6],x:'gag'}};
 /* w wave, br breath, bf the pitch of the breath (0: it follows the note), f the two hollows and where they slide to, dry how much of the plain wave,
    g growl [depth, beats a second], v wobble [depth, a second], cr crackle, kn a knock at the start of each note, e echo */
 const THROAT={
@@ -33,7 +40,10 @@ const THROAT={
  buzz:{w:'rich',br:.12,bf:4200,f:[1300,3100,1500,3400],dry:.35,g:[.55,74]},spark:{w:'rich',br:.10,bf:3800,f:[1000,2900,800,2300],dry:.3,cr:.55},snarl:{w:'rich',br:.22,bf:1300,f:[640,1750,480,1300],dry:.25,g:[.45,42]},
  snort:{w:'rich',br:.50,bf:700,f:[310,1250,260,900],dry:.3,g:[.3,22]},giggle:{w:'tri',br:.08,bf:3000,f:[850,2900,1100,2600],dry:.55,v:[.03,24]},chime:{w:'glass',br:.05,bf:3000,f:[900,2700,800,2400],dry:.9,v:[.028,11],e:[.24,.11]},
  hollow:{w:'org',br:.12,bf:800,f:[380,760,470,900],dry:.55,kn:[620,.8]},hiss:{w:'rich',br:1.15,bf:5200,f:[210,470,190,420],dry:.35,v:[.02,7]},air:{w:'sin',br:.55,bf:0,f:[700,1500,900,1700],dry:.6,v:[.012,6],e:[.32,.13]},
- stone:{w:'rich',br:.55,bf:260,f:[230,560,190,470],dry:.35,g:[.4,13],kn:[210,.7]},pup:{w:'rich',br:.10,bf:2200,f:[700,1900,980,1600],dry:.2},honk:{w:'sqr',br:.05,bf:1200,f:[560,1150,470,1000],dry:.3,v:[.018,8]},wood:{w:'soft',br:.26,bf:520,f:[420,980,360,800],dry:.4,kn:[330,.45]}};
+ stone:{w:'rich',br:.55,bf:260,f:[230,560,190,470],dry:.35,g:[.4,13],kn:[210,.7]},pup:{w:'rich',br:.10,bf:2200,f:[700,1900,980,1600],dry:.2},honk:{w:'sqr',br:.05,bf:1200,f:[560,1150,470,1000],dry:.3,v:[.018,8]},wood:{w:'soft',br:.26,bf:520,f:[420,980,360,800],dry:.4,kn:[330,.45]},
+ /* a bird through its teeth, a knuckle on a hollow nut, a truck, two slabs of rock, a horse on the stairs, a drain */
+ whistle:{w:'sin',br:.16,bf:0,f:[1500,3300,1200,2600],dry:.85,v:[.02,28]},tock:{w:'org',br:.05,bf:900,f:[700,1500,520,1100],dry:.6,kn:[940,1.1],e:[.2,.09]},horn:{w:'sqr',br:.08,bf:900,f:[360,900,360,900],dry:.55,v:[.004,5]},
+ shale:{w:'rich',br:.62,bf:1100,f:[300,900,220,620],dry:.22,g:[.5,17],kn:[420,1]},whinny:{w:'rich',br:.26,bf:1700,f:[900,2100,520,1300],dry:.25,v:[.05,13]},gag:{w:'rich',br:.55,bf:600,f:[420,900,260,640],dry:.25,g:[.7,18]}};
 const VOICE={};for(const id in TUNE)VOICE[id]=TUNE[id];
 for(const a in EVO){const b=EVO[a],t=TUNE[a];if(!t||VOICE[b])continue;VOICE[b]={p:Math.round(t.p*.6),n:t.n,r:t.r.map(d=>d*1.25),s:t.s,x:t.x,big:1}}
 export {VOICE};

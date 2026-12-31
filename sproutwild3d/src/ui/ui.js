@@ -1,7 +1,7 @@
 /* G.ui: the glue. Styles, a tiny element maker, one focus system for keys, pad and touch, then the parts:
    ui-hud (in play), ui-talk (dialogue, choices, reveals: one queue), ui-menu (title, pause and every page), ui-map, ui-art (icons, faces, buddy photos), ui-tap (fingers).
    For tests: G.ui.auto=true answers every talk at once (choices pick option 0). */
-import {TYPES,EVO} from '../core/data.js';import {CSS} from './ui-css.js';import {createPhotos,icon,has} from './ui-art.js';import {createHud} from './ui-hud.js';import {createTalk} from './ui-talk.js';import {createMenu} from './ui-menu.js';import {createTaps} from './ui-tap.js';
+import {TYPES,EVO} from '../core/data.js';import {GROW_AT} from '../core/species-grown.js';import {CSS} from './ui-css.js';import {createPhotos,icon,has} from './ui-art.js';import {createHud} from './ui-hud.js';import {createTalk} from './ui-talk.js';import {createMenu} from './ui-menu.js';import {createTaps} from './ui-tap.js';
 export function createUI(G){const root=document.getElementById('ui');root.append(Object.assign(document.createElement('style'),{textContent:CSS}));
  /* h('div.a.b',{text,html,on,f(ocusable),go,adj,key,style},[children]) */
  const h=(q,o={},kids)=>{const[t,...c]=q.split('.'),e=document.createElement(t);if(c.length)e.className=c.join(' ');if(t==='button'){e.type='button';e.tabIndex=-1}
@@ -28,7 +28,7 @@ export function createUI(G){const root=document.getElementById('ui');root.append
    if(b)this.focusEl(b)}};
  /* keys go in a queue read in update, so a press never counts twice */
  const keys=[],KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Enter:'ok',NumpadEnter:'ok',Space:'ok',KeyE:'ok',Escape:'back',Backspace:'back',KeyQ:'back',KeyM:'map',KeyP:'menu'};
- addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&hud.mayBuild()){menu.open('build');return}if(G.mode==='play'||G.mode==='build'||G.mode==='scene')return;const k=KM[e.code];if(!k)return;if(e.repeat&&(k==='ok'||k==='back'||k==='map'||k==='menu'))return;keyUsed=true;keys.push(k)});
+ addEventListener('keydown',e=>{/* writing in a box: every key but Escape is the box's own */if(e.target&&e.target.tagName==='TEXTAREA'&&e.code!=='Escape')return;if(e.code==='KeyB'&&!e.repeat&&hud.mayBuild()){menu.open('build');return}if(G.mode==='play'||G.mode==='build'||G.mode==='scene')return;const k=KM[e.code];if(!k)return;if(e.repeat&&(k==='ok'||k==='back'||k==='map'||k==='menu'))return;keyUsed=true;keys.push(k)});
  addEventListener('mousemove',e=>{if(G.mode==='play'||taps.recent()||e.movementX===0&&e.movementY===0)return;const b=e.target.closest&&e.target.closest('button');if(b&&b._f&&b!==nav.cur&&nav.list().includes(b))nav.focusEl(b,true)});
  const pad={},rep={t:0,d:''};
  function readPad(dt){let g=null;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.connected){g=p;break}}catch(e){}if(!g)return;const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=(i,k)=>{const v=b(i);if(v&&!pad[i])keys.push(k);pad[i]=v};edge(0,'ok');edge(1,'back');edge(9,'menu');edge(8,'map');
@@ -37,7 +37,7 @@ export function createUI(G){const root=document.getElementById('ui');root.append
  const WORK={KINDLING:'Kindling',QUARRY:'Quarrying',WATERING:'Watering',CHARGE:'Charging',PLANTING:'Planting',FORTUNE:'Finding',LUMBERING:'Lumber'};
  const U={h,root,WORK,
   /* ready: old enough and has somewhere to go. canGrow: '' when it may grow this second, or why not */
-  ready:b=>!!(b&&EVO[b.sp]&&b.lv>=16),canGrow(b){if(!U.ready(b))return'It is not ready yet';const P=G.player;if(G.battle&&(G.battle.active||G.battle.guardian))return'Not in the middle of a fight';if(P.bonded)return'Step out of the bond first';if(P.dead)return'Not just now';return''},nav,G,icon,snd,photos:createPhotos(G),touch:()=>G.input.device==='touch',pad:()=>G.input.device==='pad',
+  ready:b=>!!(b&&EVO[b.sp]&&b.lv>=GROW_AT),canGrow(b){if(!U.ready(b))return'It is not ready yet';const P=G.player;if(G.battle&&(G.battle.active||G.battle.guardian))return'Not in the middle of a fight';if(P.bonded)return'Step out of the bond first';if(P.dead)return'Not just now';return''},nav,G,icon,snd,photos:createPhotos(G),touch:()=>G.input.device==='touch',pad:()=>G.input.device==='pad',
   chip:t=>h('span.chip',{text:TYPES[t].n,style:'--c:'+(t===1?TYPES[t].c:t===2?'#6cb8ff':TYPES[t].c)}),
   eat(){keys.length=0;for(const k of['act','jump','throw','dodge','menu','map','bond','sneak'])G.input.eat&&G.input.eat(k)},
   /* the name of a button on whatever you are holding */

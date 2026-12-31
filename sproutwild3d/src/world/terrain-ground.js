@@ -2,10 +2,10 @@
 import {THREE,toon} from '../core/kit.js';import {heightAt,REGIONS,roadDist,riverAt,LAKES,PADS,noise,fbm,sm} from '../core/height.js';import {patch,U} from './terrain-paint.js';
 const lin=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
 /* a, b: the two grass tones; c: a rarer accent; r: rock; r2: second rock band */
-const P={BASE:['#84c94f','#5fae45','#b4d65a','#a59c8e','#8f8678'],MEADOW:['#8fd14e','#58b246','#d3dc5c','#a89c88','#8c8272'],TOWN:['#94c95a','#6cae4e','#d6cf68','#a99a84','#8f826e'],SQUIRE:['#5aa650','#3b8350','#a3a84c','#949aa6','#767e8e'],
+const P={BASE:['#84c94f','#5fae45','#b4d65a','#a59c8e','#8f8678'],MEADOW:['#8fd14e','#58b246','#d3dc5c','#a89c88','#8c8272'],TOWN:['#94c95a','#6cae4e','#acd45e','#a99a84','#8f826e'],SQUIRE:['#5aa650','#3b8350','#a3a84c','#949aa6','#767e8e'],
  HOLLOW:['#5a9c56','#37735a','#8fae4a','#8a8268','#6c6a54'],WASTES:['#d6a076','#c07a52','#e6c08c','#b4553a','#dc9a6c'],SHORE:['#a4d268','#7cba5c','#e0d684','#cdb48a','#b0966e'],GLOOM:['#6c5796','#4a3e78','#9a68b4','#6a5c98','#4e4478'],PEAK:['#8db678','#6b9a78','#b4c886','#94a4bc','#7486a4']};
 const PAL=REGIONS.map(r=>P[r.id].map(lin)),SAND=lin('#f3dfa4'),WET=lin('#c9ab74'),BED=lin('#5e8a86'),PEB=lin('#b9ae94'),SNOW=[.93,.96,1];
-const ROADC={GLOOM:lin('#8a749c'),WASTES:lin('#f0d8b4'),PEAK:lin('#c4b8a8')},ROADD=lin('#d9c096');
+const ROADC={GLOOM:lin('#c0a4c8'),WASTES:lin('#f0d8b4'),PEAK:lin('#c4b8a8')},ROADD=lin('#d9c096');
 const O={h:0,c:[0,0,0],r:[0,0,0],road:0,rock:0,snow:0,strata:0};
 /* everything the painter knows about a point. ny: how level the ground is (1 flat) */
 export function paintAt(x,z,h,ny){const wx=x+fbm(x*.02,z*.02,3)*44,wz=z+fbm(x*.02+9,z*.02-7,3)*44;
@@ -21,22 +21,26 @@ export function paintAt(x,z,h,ny){const wx=x+fbm(x*.02,z*.02,3)*44,wz=z+fbm(x*.0
  const coast=sm(-262,-300,x+(n1-.5)*30);if(coast>0){const s=coast*(1-sm(1.7,4.2,h+(n1-.5)*2.4));mix(c,SAND,s);O.rock*=1-s*.7;const w=coast*(1-sm(.15,.8,h));mix(c,WET,w*.8);if(h<0)mix(c,BED,coast*sm(0,-3,h)*.85)}
  const R=riverAt(x,z);if(R.d<22){const b=(1-sm(R.y+.1,R.y+1.1,h+(n2-.5)*.7))*(1-sm(15,21,R.d));mix(c,PEB,b*.85);O.rock*=1-b*.6;wetR*=1-b;mix(c,BED,b*sm(R.y-.3,R.y-2,h)*.8)}
  for(const[lx,lz,lr,ly]of LAKES){const d=Math.hypot(x-lx,z-lz);if(d<lr*1.6){const b=(1-sm(ly+.1,ly+.9,h+(n2-.5)*.6))*(1-sm(lr*1.35,lr*1.6,d));mix(c,PEB,b*.8);O.rock*=1-b*.6;wetR*=1-b;mix(c,BED,b*sm(ly-.3,ly-2,h)*.8)}}
- const rd=roadDist(x,z);O.road=(1-sm(1.1,4.4,rd))*wetR;
+ const rd=roadDist(x,z);O.road=(1-Math.max(0,Math.min(1,(rd-.6)/4.3)))*wetR; /* a straight slope, .5 at the road's edge: the ruts are read off it, and between two corners only a straight line stays true */
  if(rd<16){const e=(1-sm(3,14,rd))*.22;c[0]+=(rr-c[0])*e;c[1]+=(rg-c[1])*e;c[2]+=(rb-c[2])*e} /* worn verge */
  if(O.road>0){O.rock*=1-O.road;/* the road's own colour travels in the rock slot where it is flat */ k[0]+=(rr-k[0])*O.road;k[1]+=(rg-k[1])*O.road;k[2]+=(rb-k[2])*O.road}
  O.snow=peak>.2?sm(71,84,h+(n1-.5)*16)*sm(.5,.74,ny):0;
  return O}
 function mix(c,t,k){if(k<=0)return;c[0]+=(t[0]-c[0])*k;c[1]+=(t[1]-c[1])*k;c[2]+=(t[2]-c[2])*k}
-const GROUND=patch(toon(),{key:'ground',vHead:'attribute vec3 aRock;attribute vec4 aM;varying vec3 vRock;varying vec4 vM;',
+const GROUND=patch(toon(),{key:'ground',far:.25,vHead:'attribute vec3 aRock;attribute vec4 aM;varying vec3 vRock;varying vec4 vM;',
  vBody:`vRock=aRock;vM=aM;{float d=length(vWP.xz-cameraPosition.xz);transformed.y-=smoothstep(uView*.97,uView*1.06,d)*70.0;}`,
  fHead:'varying vec3 vRock;varying vec4 vM;',
  fColor:`{vec3 a=texture2D(uN,vWP.xz*.021).rgb,b=texture2D(uN,vWP.zx*.093+.3).rgb;float g=b.g*.6+a.g*.4;
  vec3 col=diffuseColor.rgb;col*=.9+.2*a.r;col=mix(col,col*vec3(1.13,1.1,.86),smoothstep(.56,.62,b.r)*.55);col=mix(col,col*vec3(.82,.9,.95),smoothstep(.6,.66,a.b)*.5);
- float road=smoothstep(.36,.56,vM.x+(g-.5)*.62);float rock=smoothstep(.4,.6,vM.y+(b.r-.5)*.5)*(1.0-road);
+ float road=smoothstep(.43,.53,vM.x+(g-.5)*.32);float rock=smoothstep(.4,.6,vM.y+(b.r-.5)*.5)*(1.0-road);
  vec2 tg=normalize(vec2(-vWN.z,vWN.x)+1e-4);vec2 rp=vec2(dot(vWP.xz,abs(tg.x)>.7?vec2(1.0,.25):vec2(.25,1.0)),vWP.y);vec3 r1=texture2D(uN,rp*vec2(.028,.045)).rgb,r2=texture2D(uN,rp*vec2(.075,.12)+.4).rgb;float ly=.5+.5*sin(vWP.y*1.7+r1.r*7.0);vec3 rk=vRock*(.74+.3*smoothstep(.38,.56,r1.r)+.2*smoothstep(.45,.6,r2.g));rk*=mix(1.0,.78+.4*smoothstep(.35,.6,ly),clamp(vM.w*1.2+.25,0.0,1.0));
- vec3 rd=vRock*(.9+.16*b.g);rd=mix(rd,rd*.84,smoothstep(.62,.68,b.r)*.7);float rim=smoothstep(.3,.42,vM.x+(g-.5)*.62)*(1.0-road);
+ vec3 rd=vRock*(.9+.16*b.g);rd=mix(rd,rd*.84,smoothstep(.62,.68,b.r)*.7);
+ /* two wheel ruts, and pebbles trodden into the dirt: pale ones, each with a dark edge below it */
+ {float q=vM.x+(b.g-.5)*.05,ru=smoothstep(.665,.695,q)*(1.0-smoothstep(.755,.79,q)),lip=smoothstep(.61,.645,q)*(1.0-smoothstep(.66,.685,q));rd*=1.0-.24*ru*(.7+.6*a.g);rd*=1.0+.09*lip;
+ float p1=texture2D(uN,vWP.xz*.62+.17).g,p2=texture2D(uN,(vWP.xz+vec2(.03,.045))*.62+.17).g,m=smoothstep(.45,.62,b.g)*(1.0-ru*.7)*smoothstep(26.0,10.0,length(vWP-cameraPosition));rd=mix(rd,rd*.72,smoothstep(.70,.74,p2)*m*.8);rd=mix(rd,rd*1.16+.05,smoothstep(.70,.74,p1)*m);}
+ float rim=smoothstep(.40,.46,vM.x+(g-.5)*.32)*(1.0-road);
  col=mix(col,col*.86,rim*.8);col=mix(col,rk,rock);col=mix(col,rd,road);col=mix(col,vec3(.9,.95,1.0)*(.93+.1*b.r),smoothstep(.42,.56,vM.z+(b.r-.5)*.45)*(1.0-road*.45));diffuseColor.rgb=col;}`});
-const BACK=patch(toon(),{key:'back',vBody:`{float d=length(vWP.xz-cameraPosition.xz);transformed.y-=(1.0-smoothstep(uView*.94,uView*1.03,d))*90.0+1.0;}`,fColor:'{vec3 a=texture2D(uN,vWP.xz*.006).rgb;diffuseColor.rgb*=.88+.24*a.r;}'});
+const BACK=patch(toon(),{key:'back',far:.3,vBody:`{float d=length(vWP.xz-cameraPosition.xz);transformed.y-=(1.0-smoothstep(uView*.94,uView*1.03,d))*90.0+1.0;}`,fColor:'{vec3 a=texture2D(uN,vWP.xz*.006).rgb;diffuseColor.rgb*=.88+.24*a.r;}'});
 const SIZE=100,DIV=[64,32,16],IDX=[null,null,null];
 function indexOf(l){if(IDX[l])return IDX[l];const n=DIV[l],m=n+1,a=[],v=(i,j)=>j*m+i,s=m*m;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const p=v(i,j),q=v(i+1,j),r=v(i,j+1),t=v(i+1,j+1);if((i+j)&1)a.push(p,r,q,q,r,t);else a.push(p,r,t,p,t,q)}
@@ -56,7 +60,7 @@ function*make(cx,cz,l){const n=DIV[l],m=n+1,st=SIZE/n,x0=cx*SIZE-500,z0=cz*SIZE-
  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+50,(lo+hi)/2,z0+50),Math.hypot(71,(hi-lo)/2+drop+st*3));return g}
 const run=it=>{let r;do r=it.next();while(!r.done);return r.value};
 function backdrop(){const ax=[];for(const v of[-1000,-860,-740,-640,-560])ax.push(v);for(let v=-500;v<=500;v+=20)ax.push(v);for(const v of[540,600,680,780,900])ax.push(v);const n=ax.length,p=new Float32Array(n*n*3),c=new Float32Array(n*n*3),idx=[];
- const y=(x,z)=>{const e=Math.max(Math.abs(x),Math.abs(z));let h=heightAt(Math.max(-560,Math.min(500,x)),Math.max(-500,Math.min(500,z)));const west=sm(-330,-440,x);if(e>500&&west<1)h+=(1-west)*sm(500,640,e)*(20+noise(x*.011+3,z*.011)*150);return Math.max(-4,h)};
+ const y=(x,z)=>{const e=Math.max(Math.abs(x),Math.abs(z));let h=heightAt(Math.max(-560,Math.min(500,x)),Math.max(-500,Math.min(500,z)));const west=sm(-330,-440,x);if(e>500&&west<1)h+=(1-west)*sm(500,640,e)*(8+noise(x*.011+3,z*.011)*62);return Math.max(-4,h)};
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=(j*n+i)*3,x=ax[i],z=ax[j],h=y(x,z),e=20,ny=2*e/Math.hypot(y(x-e,z)-y(x+e,z),2*e,y(x,z-e)-y(x,z+e)),a=paintAt(x,z,h,ny);p[o]=x;p[o+1]=h;p[o+2]=z;const out=sm(470,560,Math.max(x,Math.abs(z))),rk=Math.min(1,sm(.35,.65,a.rock)*(1-a.snow)),sn=Math.max(sm(.4,.6,a.snow),out*sm(95,125,h));
   for(let q=0;q<3;q++){let v=a.c[q]*(1-rk)+a.r[q]*rk;v=v*(1-out*.55)+[.3,.42,.5][q]*out*.55;c[o+q]=v*(1-sn)+SNOW[q]*sn}}
  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}

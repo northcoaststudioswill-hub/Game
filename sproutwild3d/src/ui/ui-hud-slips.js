@@ -10,6 +10,7 @@ const DROP=['toast','place','gain','level','banner'];/* first to go when there i
 const CHECK='<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="var(--s1)" stroke="var(--s2)" stroke-width="3"/><circle cx="22" cy="22" r="14.500" fill="none" stroke="#fff" stroke-width="1.500" stroke-dasharray="2.500 2.500" opacity=".8"/>',MARK={green:CHECK+'<path d="m14 22.500 5.500 6L30 16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',gold:CHECK+'<path d="m22 11 3.300 7 7.700 .9-5.700 5.200 1.500 7.600L22 27.900l-6.800 3.800 1.500-7.600-5.700-5.200 7.700-.9Z" fill="#fff" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></svg>'};
 export function createSlips(G,U,{el,CL,T,HT,quiet=()=>false,shown}){const {h}=U,snd=(a,b,v)=>{try{U.snd(a,{vol:v});const n=G.audio.unknown;if(n&&n[a])U.snd(b,{vol:v})}catch(e){}};
  const wait=[],q=[];let cur=null,t=0,leave=0,gap=0,stamped=false,calmT=0,nextT=0;
+ const tale=()=>!!(G.tales&&G.tales.now);/* one of Will's own scenes is being told: everything here waits, and what was up comes back later */
  const fight=()=>!!(G.battle&&(G.battle.active||G.battle.guardian));
  /* ---- held messages ---- */
  function hold(o){let w=null;
@@ -38,14 +39,14 @@ export function createSlips(G,U,{el,CL,T,HT,quiet=()=>false,shown}){const {h}=U,
   CL(card,'gold',!!o.gold);CL(card,'mm',!!many);CL(card,'nt',note);CL(st,'off',!note);if(note)HT(st,MARK[o.gold?'gold':'green']);CL(st,'on',0);cur.T=Math.min(4.8,Math.max(2,o.t||(1.7+((o.title||'').length+(o.text||'').length+(o.sub||'').length)*.018)));
   CL(card,'off',0);CL(card,'out',0);CL(el,'sl',1);card.classList.remove('in');void card.offsetWidth;card.classList.add('in');snd('slip','toast',.45)}
  function drop(){cur=null;gap=GAP;leave=0;CL(card,'off',1);CL(el,'sl',0)}
- const X={slip,card,level,fight,hold,get on(){return!!cur},get waiting(){return wait.length},get queued(){return q.length},
+ const X={slip,card,level,fight,hold,get on(){return!!cur||tale()},get waiting(){return wait.length},get queued(){return q.length},
   /* a fight has begun, or something that cannot wait has come up: leave now, and come back later if nobody had time to read it */
   hush(){if(!cur)return;const o=cur,early=t<Math.max(1.2,o.T*.6);cur=null;leave=.2;CL(card,'out',1);gap=2;if(early)q.unshift(o)},
   /* a talk, a page or a scene has the picture: count the calm afresh after it */
   rest(){calmT=0;if(cur)X.hush()},
   reset(){wait.length=q.length=0;drop();gap=0;calmT=nextT=0},
   /* busy: something else is on the middle of the screen */
-  update(dt,busy){const f=fight();if(cur&&(f||G.player.aim&&G.player.aim.active))X.hush();if(leave>0&&(leave-=dt)<=0){CL(card,'off',1);CL(el,'sl',0)}gap-=dt;const ok=!f&&G.playing&&!G.player.frozen&&!G.player.dead&&!(G.story&&G.story.busy)&&!(G.player.aim&&G.player.aim.active)&&!quiet();calmT=ok?calmT+dt:0;nextT-=dt;
+  update(dt,busy){const f=fight();if(cur&&(f||tale()||G.player.aim&&G.player.aim.active))X.hush();if(leave>0&&(leave-=dt)<=0){CL(card,'off',1);CL(el,'sl',0)}gap-=dt;const ok=!f&&G.playing&&!G.player.frozen&&!G.player.dead&&!(G.story&&G.story.busy)&&!tale()&&!(G.player.aim&&G.player.aim.active)&&!quiet();calmT=ok?calmT+dt:0;nextT-=dt;
    if(cur){t+=dt;if(!stamped&&t>.42){stamped=true;if(cur.kind==='note'){CL(st,'on',1);snd('stamp','select',.7)}}if(t>cur.T-.25)CL(card,'out',1);if(t>=cur.T)drop();return}
    if(calmT<1||busy)return;if(wait.length){if(nextT<=0)nextT=next();return}
    if(nextT<=0&&q.length&&gap<=0&&calmT>2)put(q.shift())}};

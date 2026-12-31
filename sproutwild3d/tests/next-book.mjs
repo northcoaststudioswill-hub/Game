@@ -1,8 +1,8 @@
 /* The keeper's book: notes, pay, old saves, the guide's total, chosen moves, map tallies, settings.   node tests/next-book.mjs [folder for pictures] */
-import {open} from '../tools/lab.mjs';import {WILDS,EVO,GUARDIANS,SPECIES} from '../src/core/data.js';
+import {open} from '../tools/lab.mjs';import {WILDS,BANKS,livesIn,EVO,GUARDIANS,SPECIES} from '../src/core/data.js';
 const L=await open('next-book-'+process.pid,{w:390,h:700,touch:true});let fail=0;const ok=(n,c,i='')=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(i!==''?'  '+JSON.stringify(i):''))};
 try{
-const wild=[...new Set(Object.values(WILDS).flatMap(w=>w.t.map(q=>q[0])))],guard=GUARDIANS.map(g=>g.sp),froms=new Set(Object.values(EVO)),temper=Object.fromEntries(SPECIES.map(s=>[s.id,s.temper]));
+const wild=[...new Set(Object.keys(WILDS).flatMap(k=>livesIn(k).map(q=>q[0])).concat(BANKS.t.map(q=>q[0])))],guard=GUARDIANS.map(g=>g.sp),froms=new Set(Object.values(EVO)),temper=Object.fromEntries(SPECIES.map(s=>[s.id,s.temper]));
 await L.step(3);await L.ev("G.ui.auto=true;G.wild.off=true;G.wild.clear();G.save.d.quest='free';G.save.d.set.cards=0;window.ev=[];G.on('noteDone',o=>ev.push(['n',o.sp,o.key,!!o.star,o.left]));G.on('pageDone',o=>ev.push(['p',o.sp]));0");
 /* 1. every verb once, for every wild kind */
 const pages=await L.ev(`return ${JSON.stringify(wild)}.map(s=>[s,G.notes.list(s)])`);
@@ -18,7 +18,7 @@ const p0=await L.ev("ev.length=0;G.save.write();const p=G.save.d.res.petal;G.con
 ok('nothing again after save and load',await L.ev(`ev.length===0&&G.save.d.res.petal===${p0}&&${JSON.stringify(wild)}.every(s=>G.notes.knows(s))`),[await L.ev('ev.length'),p0,await L.ev('G.save.d.res.petal')]);
 ok('a grown form reads the same page',await L.ev("G.notes.knows('EMBERCAP')&&G.notes.list('EMBERCAP')[5].key==='quirk'"));
 /* 2. every note has a way to happen */
-const night=['LANTERNWISP'],bad=[];for(const[s,l]of pages)for(const n of l){const t=temper[s],out=await L.ev(`G.notes.habitat('${s}')`);
+const night=['LANTERNWISP','NEIGHSAYER'],bad=[];for(const[s,l]of pages)for(const n of l){const t=temper[s],out=await L.ev(`G.notes.habitat('${s}')`);
  if(!out.where.length)bad.push([s,'nowhere']);if((n.key==='perfect'||n.key==='open')&&t!=='fierce')bad.push([s,n.key,t]);if((n.key==='asleep'||n.key==='watched')&&(night.includes(s)||s==='AURICORN'))bad.push([s,n.key]);if(n.key==='night'&&out.only&&!out.night)bad.push([s,n.key]);if(n.key==='quirk'&&guard.includes(s))bad.push([s,'quirk'])
  if(!['seen','calmed','unseen','behind','asleep','fed','watched','quirk','kin','night','open','perfect',...fight].includes(n.key))bad.push([s,n.key,'nobody counts this'])}
 ok('every note suits its temper, home and hours',!bad.length,bad);

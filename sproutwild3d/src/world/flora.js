@@ -1,6 +1,7 @@
 /* G.flora: everything that grows, and the things you gather. Shapes are in flora-geo.js, places in flora-plan.js, grass in flora-grass.js.
    nodes[{kind:'tree'|'rock'|'bush'|'reed'|'ore', pos, r, h, hp, alive}] ; hitNode(node,dmg=1,who) -> {k,n}|null ; nearestNode(pos,kinds,r)
-   inTallGrass(x,z) ; clearArea(x,z,r) -> undo() ; bend(pos,r) every frame for anything that walks ; patches = the tall grass [{x,z,r,region}] */
+   inTallGrass(x,z) ; clearArea(x,z,r) -> undo() ; bend(pos,r) every frame for anything that walks ; patches = the tall grass [{x,z,r,region}]
+   for the small animals: flowersNear(x,z,r,out) fills out with flowers that are drawn there ; crest(plant,v) puts v on its highest point ; barkAt(tree,h,yaw,v) puts v on its trunk, h up, on the side yaw points to */
 import {THREE,toon,rng,damp} from '../core/kit.js';import {buildShape,SHAPES} from './flora-geo.js';import {planNodes,planPatches,planUnder,CELL,HALF} from './flora-plan.js';import {createGrass,GU,BENDS} from './flora-grass.js';import {paintAt} from './terrain-ground.js';
 const HP={tree:3,rock:3,bush:1,reed:1,ore:4},GIVE={tree:['wood',2,3],rock:['stone',2,2],bush:['berry',2,3],reed:['fiber',2,2],ore:['ore',1,2]},AFTER={tree:'stump',rock:'rubble',bush:'bushbare',reed:'reedcut',ore:'rubble'},CHIP={tree:['leaf','#9adf5a'],rock:['rock','#c4c8d0'],bush:['leaf','#8fd45e'],reed:['leaf','#b4d470'],ore:['spark','#ffd860']},REGROW=90;
 const SHAKES=4,LODS=['near','far','dist'];
@@ -14,8 +15,8 @@ export function createFlora(G){
  const material=near=>{const m=toon({side:THREE.DoubleSide});m.onBeforeCompile=s=>{Object.assign(s.uniforms,FU);
    s.vertexShader=`attribute vec3 fx;uniform float uT,uWind,uView;uniform vec4 uShake[${SHAKES}];varying float vGl;varying vec2 vTh;varying vec4 vFt;\n`+s.vertexShader.replace('#include <color_vertex>',`#ifdef USE_INSTANCING_COLOR
  /* whole part: the plant's own tint (in 256ths). Rest: the colour of the ground it stands on, which creeps up its foot.
-    On top of the red one, in steps of 1024: how far a tree's top has made way for the picture, 0 to 15 */
- vec3 iC=instanceColor;{float th=floor(iC.r/1024.0);iC.r-=th*1024.0;vTh=vec2(th/15.0,step(10000.0,fx.z));}
+    On top of the red one, in steps of 1024: how far a tree has made way for the picture, 0 to 15, and above that how much of its trunk stays, 0 to 3 */
+ vec3 iC=instanceColor;{float th=floor(iC.r/1024.0);iC.r-=th*1024.0;float tk=floor(th/16.0);vTh=vec2((th-tk*16.0)/15.0,(th-tk*16.0)/15.0*(1.0-tk/3.0*(1.0-step(10000.0,fx.z))));}
  vColor=color*floor(iC)*.00390625;{vec3 gd=fract(iC);vFt=vec4(gd,gd.x+gd.y+gd.z>.004?position.y*length(instanceMatrix[1].xyz):9.);}
  #else
  vColor=color;vTh=vec2(0.0);vFt=vec4(0.,0.,0.,9.);
@@ -28,7 +29,7 @@ export function createFlora(G){
  #endif`);
    s.fragmentShader='varying float vGl;varying vec2 vTh;varying vec4 vFt;uniform float uGlow,uT,uAll;uniform vec3 uEye[2];\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vColor;diffuseColor.rgb=mix(vFt.rgb,diffuseColor.rgb,.42+.58*smoothstep(-.05,.6,vFt.w));').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor*vGl*uGlow;')
-    .replace('#include <clipping_planes_fragment>',near?`{vec3 q=-vViewPosition;float k=max(vTh.x*max(smoothstep(.8,.98,vTh.y),uAll),1.0-smoothstep(1.4,2.2,-q.z));
+    .replace('#include <clipping_planes_fragment>',near?`{vec3 q=-vViewPosition;float k=max(mix(vTh.y,vTh.x,uAll),1.0-smoothstep(1.4,2.2,-q.z));
  /* nothing of a plant stays between the camera and you, or the camera and what you are after */
  for(int i=0;i<2;i++){vec3 e=uEye[i];float t=clamp(dot(q,e)/dot(e,e),0.0,1.0);k=max(k,(1.0-smoothstep(.75+uAll*.35,1.1+uAll*.4,length(q-e*t)))*(1.0-smoothstep(.76+uAll*.22,.9+uAll*.12,t)));}
  if(k>.02&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k)discard;}`:'')};
@@ -57,6 +58,10 @@ export function createFlora(G){
  F.nearestNode=(pos,kinds,r=8)=>{let b=null,bd=r;const a=Math.floor((pos.x-r)/CELL)+HALF,e=Math.floor((pos.x+r)/CELL)+HALF,c=Math.floor((pos.z-r)/CELL)+HALF,d=Math.floor((pos.z+r)/CELL)+HALF;for(let j=Math.max(0,c);j<=Math.min(39,d);j++)for(let i=Math.max(0,a);i<=Math.min(39,e);i++){const L=cells[j*40+i].nodes;for(let k=0;k<L.length;k++){const o=L[k];if(!o.alive||o.hidden||!o.maxHp)continue;if(kinds&&(typeof kinds==='string'?kinds!==o.kind:!kinds.includes(o.kind)))continue;const q=Math.hypot(o.x-pos.x,o.z-pos.z);if(q<bd){bd=q;b=o}}}return b};
  F.inTallGrass=(x,z)=>grass.tallAt(x,z)>.06;
  F.clearArea=(x,z,r)=>{const c={x,z,r};clears.push(c);const turn=k=>{for(const q of cells)if(Math.hypot(q.x-x,q.z-z)<r+CELL)for(const o of q.nodes)if(Math.hypot(o.x-x,o.z-z)<r+(o.kind==='tree'?Math.min(o.r+1,2):.3)){o.hidden+=k;collide(o,!o.hidden&&o.alive)}grass.dirty(x,z,r);dirty=true};turn(1);return()=>{const i=clears.indexOf(c);if(i<0)return;clears.splice(i,1);turn(-1)}};
+ F.flowersNear=(x,z,r,out)=>{out.length=0;const dn=phone?.62:1,a=Math.floor((x-r)/CELL)+HALF,e=Math.floor((x+r)/CELL)+HALF,c=Math.floor((z-r)/CELL)+HALF,d=Math.floor((z+r)/CELL)+HALF;for(let j=Math.max(0,c);j<=Math.min(39,d);j++)for(let i=Math.max(0,a);i<=Math.min(39,e);i++){const U=cells[j*40+i].under;if(U)for(let k=0;k<U.length;k++){const o=U[k];if(o.flower&&!o.hid&&o.u<=dn&&Math.hypot(o.x-x,o.z-z)<r)out.push(o)}}return out};
+ F.crest=(o,v)=>{const s=shapeOf(o.shape);if(!s.crest){const p=s.near.geo.attributes.position.array,n=(s.near.geo.full||p.length/3)*3;let b=1;for(let i=1;i<n;i+=3)if(p[i]>p[b])b=i;s.crest=[p[b-1],p[b],p[b+1]]}const q=s.crest,c=Math.cos(o.yaw),n=Math.sin(o.yaw);return v.set(o.x+(q[0]*c+q[2]*n)*o.s,o.y+q[1]*o.s,o.z+(q[2]*c-q[0]*n)*o.s)};
+ F.barkAt=(o,h,yaw,v)=>{const s=shapeOf(o.shape),L=s.bark||(s.bark={}),k=Math.round(h/o.s*3);let b=L[k];if(!b){const g=s.near.geo,p=g.attributes.position.array,f=g.attributes.fx.array,n=g.full||p.length/3;let x=0,z=0,w=0,R=0;for(let q=0;q<2;q++){for(let i=0;i<n;i++){const d=Math.abs(p[i*3+1]-k/3);if(f[i*3+2]>=1e4||d>.8)continue;const m=1-d;if(q)R+=Math.hypot(p[i*3]-x,p[i*3+2]-z)*m;else{x+=p[i*3]*m;z+=p[i*3+2]*m;w+=m}}if(!q){x/=w||1;z/=w||1}}b=L[k]=[x,z,R/(w||1)]}
+  const c=Math.cos(o.yaw),n=Math.sin(o.yaw),e=b[2]*o.s;return v.set(o.x+(b[0]*c+b[1]*n)*o.s+Math.sin(yaw)*e,o.y+h,o.z+(b[1]*c-b[0]*n)*o.s+Math.cos(yaw)*e)};
  /* ---- parting grass: callers add walkers each frame, the nearest eight count ---- */
  const bends=Array.from({length:40},()=>({x:0,y:0,z:0,r:1,d:0}));let nb=0;F.bend=(p,r=1)=>{if(nb<40){const b=bends[nb++];b.x=p.x;b.y=p.y||0;b.z=p.z;b.r=r}};
  const old=Array.from({length:BENDS},()=>({x:0,y:-999,z:0,r:.01}));
@@ -68,8 +73,9 @@ export function createFlora(G){
  function moveFalls(dt){for(const f of falls){if(!f.on)continue;f.t+=dt;const k=Math.min(1,f.t/.85),a=k*k*1.45,s=f.o.s*(1-Math.max(0,Math.min(1,(f.t-.95)/.35)));_q.setFromAxisAngle(UP,f.o.yaw);_q2.setFromAxisAngle(f.ax,a);f.m.quaternion.copy(_q2).multiply(_q);f.m.scale.setScalar(Math.max(.001,s));if(k>=1&&!f.hit){f.hit=true;for(let i=1;i<4;i++)burst(i<2?'dust':'leaf',_d.set(f.o.x+f.dx*i*2,f.o.y+.4,f.o.z+f.dz*i*2),{color:i<2?'#c8a878':'#9adf5a',n:10,size:1.2});if(G.fx&&G.fx.shake)G.fx.shake(.12)}if(f.t>1.32){f.on=f.hit=false;f.m.visible=false}}}
  /* ---- choose what is drawn ---- */
  /* ---- tree tops make way. A top that hides you, the buddy you are after, the foe, the one joining you or the next light goes completely,
-    and so does one the camera is in, or that fills the picture in front of you. Its trunk and its shadow stay ---- */
- const thin1024=o=>Math.min(15,Math.round(o.th*15))*1024,aims=Array.from({length:12},()=>new THREE.Vector3()),thins=[],eye2=new THREE.Vector3(),vp=new THREE.Vector3();let na=0,thinT=0,stamp=0;
+    and so does one the camera is in, or that fills the picture in front of you. Trunk and all: a trunk on its own looks sawn off. Only the shadow stays, and
+    the trunk of a tree you are right beside, because you can still bump into it ---- */
+ const thin1024=o=>(Math.min(15,Math.round(o.th*15))+Math.round((o.tk||0)*3)*16)*1024,aims=Array.from({length:12},()=>new THREE.Vector3()),thins=[],eye2=new THREE.Vector3(),vp=new THREE.Vector3();let na=0,thinT=0,stamp=0;
  const aim=(x,y,z)=>{if(na<aims.length)aims[na++].set(x,y,z)};
  function lookAts(cam){na=0;const P=G.player,B=G.battle,W=G.wild,p=P&&P.pos;if(!p)return 9;const s=P.sight;if(s)aim(s.x,s.y,s.z);else{aim(p.x,p.y+1,p.z);aim(p.x,p.y+1.7,p.z)}let main=null;
   const see=(w,far=30)=>{if(!w||!w.pos||w.gone)return false;const d=Math.hypot(w.pos.x-p.x,w.pos.z-p.z);if(d>far)return false;aim(w.pos.x,w.pos.y+(w.height||1)*.6,w.pos.z);if(!main)main=aims[na-1];return true};
@@ -78,14 +84,23 @@ export function createFlora(G){
   const L=G.finds&&G.finds.next;if(L){aim(L.x,L.y,L.z);if(!main)main=aims[na-1]}if(W&&W.first)see(W.first);
   /* bushes, reeds and trunks: a clear line to you and to the one thing that matters most */
   eye2.copy(main||aims[0]);return cam.position.distanceTo(aims[0])}
- function crowns(cam,dt){if((thinT-=dt)>0)return;thinT=.05;const dW=lookAts(cam),c=cam.position,V=cam.matrixWorldInverse,tY=Math.tan(cam.fov*Math.PI/360),tX=tY*cam.aspect,a=Math.floor(c.x/CELL)+HALF,b=Math.floor(c.z/CELL)+HALF;
+ let dWill=9;
+ /* does this tree stand in the picture? X,Y,Z the middle of its crown, w and h its half width and height, ox,oz,r the trunk, was: it is making way already,
+    past: how much of the picture it may fill when it stands beyond you, or nothing for the usual */
+ function blocks(cam,X,Y,Z,w,h,x0,z0,r,was,past){const c=cam.position,e=was?1.18:1,px=c.x-X,py=c.y-Y,pz=c.z-Z;if(Math.hypot(px/(w+1),py/(h+1),pz/(w+1))<1)return true;
+  /* a trunk that stands between the camera and you: the whole tree, not a bite out of it */
+  if(na){const A=aims[0],dx=A.x-c.x,dz=A.z-c.z,l=dx*dx+dz*dz,ox=x0-c.x,oz=z0-c.z,t=l>1?(ox*dx+oz*dz)/l:0;if(t>.04&&t<1&&Math.hypot(ox-dx*t,oz-dz*t)<r+(was?.5:.3)&&Math.hypot(x0-A.x,z0-A.z)-r>1.2)return true}
+  for(let q=0;q<na;q++){const A=aims[q],ux=px/w,uy=py/h,uz=pz/w,dx=(A.x-c.x)/w,dy=(A.y-c.y)/h,dz=(A.z-c.z)/w,l=dx*dx+dy*dy+dz*dz,t=Math.max(0,Math.min(1,-(ux*dx+uy*dy+uz*dz)/(l||1)));if(Math.hypot(ux+dx*t,uy+dy*t,uz+dz*t)<1)return true}
+  vp.set(X,Y,Z).applyMatrix4(cam.matrixWorldInverse);const d=-vp.z;if(d>.4&&d<dWill+(past?14:w*.6)){const tY=Math.tan(cam.fov*Math.PI/360),tX=tY*cam.aspect,rx=w/d/tX,ry=h/d/tY,x=vp.x/d/tX,y=vp.y/d/tY,ox=Math.min(1,x+rx)-Math.max(-1,x-rx),oy=Math.min(1,y+ry)-Math.max(-1,y-ry);if(ox>0&&oy>0&&ox*oy*.2>(d<dWill-.5?cam.aspect<1?.05:past||.08:past||(cam.aspect<1?.2:.35))/e)return true}
+  return false}
+ /* the same for a tree that belongs to somebody else (the town's own): t is {x,z,r, X,Y,Z,w,h of the crown, want} */
+ F.inWay=t=>{const e=t.want?1.18:1;return blocks(G.camera,t.X,t.Y,t.Z,t.w*e+.25,t.h*e+.25,t.x,t.z,t.r,t.want,.055)};
+ function crowns(cam,dt){if((thinT-=dt)>0)return;thinT=.05;dWill=lookAts(cam);const c=cam.position,a=Math.floor(c.x/CELL)+HALF,b=Math.floor(c.z/CELL)+HALF;
   for(let j=Math.max(0,b-2);j<=Math.min(39,b+2);j++)for(let i=Math.max(0,a-2);i<=Math.min(39,a+2);i++){const N=cells[j*40+i].nodes;for(let k=0;k<N.length;k++){const o=N[k];if(o.kind!=='tree')continue;const T=shapeOf(o.shape).top;if(!T)continue;let want=0;
    if(o.alive&&!o.hidden){const s=o.s*o.k,cs=Math.cos(o.yaw),sn=Math.sin(o.yaw),X=o.x+(T.x*cs+T.z*sn)*s,Z=o.z+(T.z*cs-T.x*sn)*s,Y=o.y+T.y*s,e=o.want?1.18:1,w=T.w*s*e+.25,h=T.h*s*e+.25,px=c.x-X,py=c.y-Y,pz=c.z-Z;
-    if(px*px+pz*pz<NEAR*NEAR){const near=Math.hypot(px/(w+1),py/(h+1),pz/(w+1));if(near<1)want=1;
-     for(let q=0;q<na&&!want;q++){const A=aims[q],ux=px/w,uy=py/h,uz=pz/w,dx=(A.x-c.x)/w,dy=(A.y-c.y)/h,dz=(A.z-c.z)/w,l=dx*dx+dy*dy+dz*dz,t=Math.max(0,Math.min(1,-(ux*dx+uy*dy+uz*dz)/(l||1)));if(Math.hypot(ux+dx*t,uy+dy*t,uz+dz*t)<1)want=1}
-     if(!want){vp.set(X,Y,Z).applyMatrix4(V);const d=-vp.z;if(d>.4&&d<dW+w*.6){const rx=w/d/tX,ry=h/d/tY,x=vp.x/d/tX,y=vp.y/d/tY,ox=Math.min(1,x+rx)-Math.max(-1,x-rx),oy=Math.min(1,y+ry)-Math.max(-1,y-ry);if(ox>0&&oy>0&&ox*oy*.2>(d<dW-.5?cam.aspect<1?.05:.08:cam.aspect<1?.2:.35)/e)want=1}}}}
+    if(px*px+pz*pz<NEAR*NEAR){if(blocks(cam,X,Y,Z,w,h,o.x,o.z,o.r,o.want))want=1}}
    if(want)o.hold=.4;else if(o.hold>0){o.hold-=.05;want=1}if(want&&!o.want||!want&&o.want){o.want=want;if(!thins.includes(o))thins.push(o)}}}}
- function thinning(dt){for(let i=thins.length-1;i>=0;i--){const o=thins[i],was=o.th||0,cp=G.camera.position,far=Math.hypot(o.x-cp.x,o.z-cp.z)>NEAR+3;if(far)o.want=o.hold=0;const th=o.want?Math.min(1,was+dt/.2):far?0:Math.max(0,was-dt/.5);if(!th&&!o.want)thins.splice(i,1);if(th===was)continue;o.th=th;
+ function thinning(dt){for(let i=thins.length-1;i>=0;i--){const o=thins[i],was=o.th||0,cp=G.camera.position,far=Math.hypot(o.x-cp.x,o.z-cp.z)>NEAR+3;if(far)o.want=o.hold=0;const th=o.want?Math.min(1,was+dt/.2):far?0:Math.max(0,was-dt/.5),me=G.player&&G.player.pos,by=me?Math.hypot(o.x-me.x,o.z-me.z)-o.r:9,wk=o.tk||0,tk=o.tk=by<(wk?1.5:1.2)?(was?Math.min(1,wk+dt/.25):1):Math.max(0,wk-dt/.35);if(!th&&!o.want)thins.splice(i,1);if(th===was&&tk===wk)continue;o.th=th;
    if(o.ls===stamp){const M=shapeOf(o.shape).near.mesh;M.instanceColor.array[o.li*3]=tintOf(o)[0]+thin1024(o);M.instanceColor.addUpdateRange(o.li*3,1);M.instanceColor.needsUpdate=true}}}
  const lastP=new THREE.Vector3(1e9,0,0),lastD=new THREE.Vector3(),dir=new THREE.Vector3();let hold=0,lastFov=0,turn=0;
  function refill(cam,all,go){stamp++;const V=FU.uView.value,under=(phone?56:72),more=[];for(const n in shapes){shapes[n].near.n=0;shapes[n].far.n=0;if(shapes[n].dist)shapes[n].dist.n=0}

@@ -92,3 +92,15 @@ Added while finishing round two:
   Event `gates{near}`. Saved in `save.d.world`: `dome`, `gates`, `told`, `gs`, `iron`.
 - `G.ui.bannerOn`: a big name is up or still fading. The goal and the names of places wait while a sign runs; everything about the goal also waits during a day out.
 - `G.ui.choice(question,options,{row})`: row puts the answers side by side when held sideways. An arrival ends with any new tap, key or pad button after its first 1.2 s, but never with THROW (battle-boss.js).
+
+## The living valley (design: LIVING.md, ROUND5.md)
+
+- `src/home/life.js` `G.life`: who is where and why. `seat(key)` who sits there, `send(id,path,o)`, `act(id,name)`, `claim/release(id,by)`. Days are tables in `life-days.js`, places in `life-paths.js`, words in `life-lines.js`.
+- `src/home/life-voice.js` `G.voice`: words over heads. Never during a fight, a scene, a talk or a Guardian's event.
+- `src/home/life-tales.js` `G.tales`: Will's five scenes from the 2D game, one at a time. `now` is the one running; everything else waits for it.
+- `src/home/life-moments.js` `G.moments`: things that happen whether you look or not. `beam()` is Sav's. `sitFire(angle,x,z)` puts Will on a log, `stand()` gets him up, `seated`.
+- `src/home/life-habits.js` one habit per person; `life-things.js` `G.things` what they use (the table, tools, food); `life-pack.js` `G.pack` Marcus's six dogs; `G.small` birds, frogs and squirrels.
+- `src/home/life-ending.js`: the group photo. It seats whoever you have met, in three rows, big buddies behind and small ones in front. It replaced the wide arc of eight in LIVING.md B5.
+- `src/home/bottie-visits.js` `G.visits`: Bottie dropping in. Never within 30 m of Corbin.
+- Until the first light and during the BOND lesson, fierce wild buddies only growl. The story waits for an ordinary fight to end before it talks.
+- `src/core/species-grown.js` `GROW_AT` (12) is the level at which a buddy may grow. `src/core/save.js`: `text()` and `paste(t)` are the save as text.

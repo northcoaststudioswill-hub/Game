@@ -53,7 +53,7 @@ export function createFinds(G,W){
  const at=(n)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MAX*n),n);a.setUsage(THREE.DynamicDrawUsage);return a},aP=at(3),aC=at(3),aA=at(4);geo.setAttribute('aP',aP);geo.setAttribute('aC',aC);geo.setAttribute('aA',aA);geo.instanceCount=MAX;
  const U={uT:{value:0},uA:{value:new THREE.Vector3()},uB:{value:new THREE.Vector3()},uArc:{value:0},uNight:{value:0},uS:{value:signs()}},mat=new THREE.ShaderMaterial({uniforms:U,vertexShader:VERT,fragmentShader:FRAG,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false});
  const mesh=new THREE.Mesh(geo,mat);mesh.name='finds';mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.renderOrder=5;G.scene.add(mesh);
- const col=new THREE.Color(),items=[],marks=[],byKey={},v=new THREE.Vector3(),v2=new THREE.Vector3();let built=false,stale=true,slowT=0,on=-1,colT=0,moteOn=false,fresh=true;
+ const col=new THREE.Color(),items=[],marks=[],byKey={},v=new THREE.Vector3(),v2=new THREE.Vector3();let built=false,stale=true,slowT=0,on=-1,colT=0,moteOn=false,fresh=true,bigKey='';
  /* your own save, made whole. Old saves have none of this */
  const own=()=>{const d=G.save.d;let f=d.finds;if(!f||typeof f!=='object')f=d.finds={};if(!f.tr){f.tr={}}if(!f.shown)f.shown={};if(!f.beam)f.beam={};if(!f.got)f.got={};if(!f.hint)f.hint={};return f};
  const names=()=>G.audio&&G.audio.names||[],INSTEAD={trail:'shine',trail_end:'join',stone:'secret',gather:'secret'};
@@ -80,6 +80,8 @@ export function createFinds(G,W){
  function remark(){stale=false;const o=own();marks.length=0;for(const i of items){i.off=found(i);if(o.shown[i.key]&&!i.off&&!barred(i))marks.push(i)}
   for(const t of T.list)if(o.shown['t'+t.id]&&!T.done(t)&&t.pos&&!barred(t.pos))marks.push(t.mark||(t.mark={x:t.pos.x,y:t.pos.y,z:t.pos.z,kind:'trail',color:TINT[t.bond],bond:t.bond}));
   const g=M.cur();if(g&&g.seen)marks.push({x:g.x,y:W.heightAt(g.x,g.z),z:g.z,kind:'gather',sp:g.sp,color:TYPES[G.DATA.sp(g.sp).t[0]].c});
+  /* a big one you have seen, while it is out and about (wild-big.js) */
+  const B=G.wild&&G.wild.big;if(B)for(const m of B.marks)marks.push(m);
   let n=BEAM;for(const k in o.beam){const i=byKey[k];if(!i||n>=MOTE||barred(i))continue;const shut=i.kind==='patch'&&i.ref.gate&&i.ref.gate.alive;F.put(n++,i.x,i.y-(i.kind==='stone'?.6:0),i.z,i.color,.24,shut?.5:1,n*1.7,4)}for(;n<MOTE;n++)aA.setX(n,0);
   for(let i=0;i<MOTE-BEAM+4&&STONE+i<BEAM;i++){const s=W.secrets[i];if(s&&!s.found)F.put(STONE+i,s.pos.x,s.pos.y-.4,s.pos.z,'#ffd873',3.4,1,i*1.3,2);else aA.setX(STONE+i,0)}F.flush()}
  /* up to three things not found yet: the nearest of each sort first, then whatever else is close, then anything at all */
@@ -116,7 +118,7 @@ export function createFinds(G,W){
   if(fresh){if(!G.playing)return;fresh=false;build();T.reset();M.reset();on=-1;W.secrets.forEach((s,i)=>{if(Math.hypot(p.x-s.pos.x,p.z-s.pos.z)<7)on=i})}
   if(G.playing){let i=0;for(const s of W.secrets){const dx=Math.abs(p.x-s.pos.x),dz=Math.abs(p.z-s.pos.z);if(on===i){if(dx>8||dz>8)on=-1}else if(dx<4&&dz<4&&(on<0||!s.found)&&!hush()){on=i;step(s,i)}i++}T.update(dt)}
   if(look)gazing(dt);if(G.playing)M.update(dt);
-  if((slowT-=dt)<=0){slowT=.45;if(!built)build();sweep();T.slow();if(G.playing)M.morning()}
+  if((slowT-=dt)<=0){slowT=.45;if(!built)build();sweep();T.slow();if(G.playing)M.morning();const B=G.wild&&G.wild.big;if(B&&B.key!==bigKey){bigKey=B.key;stale=true}}
   if(stale)remark()}
  return{marks,update,trails:T.list,own,read,
   tally(id){const r={stones:[0,0],caches:[0,0],patches:[0,0],trails:[0,0]};if(!items.length)build();for(const i of items)if(i.region===id){const a=r[i.kind==='stone'?'stones':i.kind==='cache'?'caches':'patches'];a[1]++;if(found(i))a[0]++}for(const t of T.list)if(t.region===id){r.trails[1]++;if(T.done(t))r.trails[0]++}return r},

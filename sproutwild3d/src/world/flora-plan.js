@@ -14,10 +14,10 @@ export const openSky=(x,z)=>{const dx=x-OPEN[0],dz=z-OPEN[1],t=Math.max(0,Math.m
 /* same answer as waterAt, given the ground height already worked out */
 const wet=(x,z,h)=>{if(h<SEA&&x<-250)return true;const R=riverAt(x,z);if(R.d<16&&h<R.y)return true;for(const[lx,lz,lr,ly]of LAKES)if(h<ly&&Math.hypot(x-lx,z-lz)<lr*1.5)return true;return false};
 const spots=POSTS.map(p=>[p.x,p.z,6]).concat(Object.values(SPOTS).map(p=>[p[0],p[1],5.5]));
-/* pad: space kept from the level places, road: metres from the middle of a road, slope: steepest ground (rise per metre) */
-export function clear(x,z,{road=4,pad=0,slope=.75,spot=0,dry=0,base=46,h=null}={}){
- if(Math.max(Math.abs(x),Math.abs(z))>474||x<-430)return false;if(Math.hypot(x,z+40)<base+pad)return false;
- for(const[px,pz,r]of PADS)if(!(px===0&&pz===-40)&&Math.hypot(x-px,z-pz)<r+pad)return false;
+/* pad: space kept from the level places, road: metres from the middle of a road, slope: steepest ground (rise per metre), lawn: small flowers may stand on the level ground of the town and of Sunkeep */
+export function clear(x,z,{road=4,pad=0,slope=.75,spot=0,dry=0,base=46,h=null,lawn=false}={}){
+ if(Math.max(Math.abs(x),Math.abs(z))>474||x<-430)return false;if(!lawn&&Math.hypot(x,z+40)<base+pad)return false;
+ for(const[px,pz,r]of PADS)if(!(px===0&&pz===-40)&&!(lawn&&px===-185)&&Math.hypot(x-px,z-pz)<r+pad)return false;
  for(const g of GUARDIANS)if(Math.hypot(x-g.x,z-g.z)<g.r+pad)return false;if(Math.hypot(x-BOTTIE.x,z-BOTTIE.z)<BOTTIE.r+pad)return false;
  for(const[px,pz,r]of spots)if(Math.hypot(x-px,z-pz)<r+spot)return false;
  if(roadDist(x,z)<road)return false;if(h===null)h=heightAt(x,z);if(wet(x,z,h))return false;if(x<-240&&h<SEA+.35+dry)return false;
@@ -88,10 +88,17 @@ const U={
  GLOOM:[['glowcaps',.55,.08,.9,1.7],['violetfern',.9,.06,.8,1.4],['duskbloom',.55,.08,.9,1.3],['pebbles',.1,.2,.9,1.5]],
  PEAK:[['alpine',.75,.07,.9,1.4],['heather',.7,.07,.9,1.4],['pebbles',.3,.12,.9,1.8]],
  SNOW:[['snowrock',.24,.12,.7,1.4],['pebbles',.12,.12,.9,1.4]]};
+/* lawns: the ground between the houses of the town, and Sunkeep's west and north until you build there (half as many). Houses, streets, beds and buildings keep theirs clear (clearArea).
+   TREAD: the paving in town-models.js that has no clearing of its own: half width, then its points */
+const TREAD=[[1.7,-197,99.5,-206.4,97.6],[1.5,-174.6,104.6,-167.5,107],[1.6,-175.4,97.6,-162,95],[2.2,-185,84.6,-193,77],[2.7,-184.5,85.2,-185.4,92],[.9,-184.6,78.4,-185.6,82.2],[.9,-173.4,76.6,-172.6,82],[.9,-162.3,77,-162,81.4],[.9,-151.2,77.4,-151,80.6],[.9,-176.6,118.4,-178.2,114.6,-180.4,111.6],[.9,-190.6,119.6,-190.4,113],[.9,-201.3,113.6,-201.4,108.6,-198,105]];
+const trodden=(x,z)=>TREAD.some(L=>{for(let i=3;i<L.length;i+=2){const a=L[i-2],b=L[i-1],dx=L[i]-a,dz=L[i+1]-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));if(Math.hypot(x-a-dx*t,z-b-dz*t)<L[0]+.25)return true}return false});
+const lawnAt=(x,z,id,k)=>{if(id==='TOWN')return Math.hypot(x+185,z-85)<40.2&&!trodden(x,z);if(id!=='BASE')return false;const d=Math.hypot(x,z+40);return d<38.5&&(x<-9||z<-66)&&(k*7.31)%1<.5};
 const FLOWERY=new Set(['daisy','poppy','bell','pinkies','emberflower','duskbloom','alpine','sealily']);
 export function planUnder(ci,cj,taken){const r=rand(mixSeed(ci,cj,SEED+77)),O=[],S=2.1,n=Math.floor(CELL/S),x0=(ci-HALF)*CELL,z0=(cj-HALF)*CELL;
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=x0+(i+r())*CELL/n,z=z0+(j+r())*CELL/n,u=r(),sc=r(),yaw=r()*6.283,tv=r();let id=regionSoft(x,z),h=null;if(id==='SHORE'||id==='PEAK')h=heightAt(x,z);if(id==='SHORE'&&h<2.1+noise(x*.1,z*.1)*1.4&&x<-255)id='SAND';if(id==='PEAK'&&h>76+noise(x*.05,z*.05)*14)id='SNOW';
+  /* the verge: loose stones along the edge of every road, closer in than anything else may stand */
+  if(u<.42){const rd=roadDist(x,z);if(rd>2.9&&rd<4.05){if(h===null)h=heightAt(x,z);if(clear(x,z,{h,road:2.9,pad:.2,slope:.95,spot:-1})&&!(taken&&taken(x,z))){const v=.98+sc*.16;O.push({shape:'pebbles',x,z,y:h,s:.55+sc*.55,yaw,flower:false,tint:ROCKT[id==='SAND'?'SHORE':id==='SNOW'?'PEAK':id].map(q=>q*v)})}continue}}
   const L=U[id];let best=null,bv=.0;for(let k=0;k<L.length;k++){const l=L[k],f=(noise(x*l[2]+k*13.7,z*l[2]-k*7.3)-.62+l[1]*.22+(tv-.5)*.12);if(f>bv){bv=f;best=l}}
-  if(!best||u>Math.min(.78,.16+bv*3.2)*(best[1]<.1?.12:1))continue;if(h===null)h=heightAt(x,z);if(!clear(x,z,{h,road:best[0]==='log'||best[0]==='giantleaf'?5.2:4.05,pad:.2,slope:.95,spot:-1}))continue;if(taken&&taken(x,z))continue;
+  if(!best||u>Math.min(.78,.16+bv*3.2)*(best[1]<.1?.12:1))continue;if(h===null)h=heightAt(x,z);if(!clear(x,z,{h,lawn:lawnAt(x,z,id,sc),road:best[0]==='log'||best[0]==='giantleaf'?5.2:4.05,pad:.2,slope:.95,spot:-1}))continue;if(taken&&taken(x,z))continue;
   const v=.92+sc*.16;O.push({shape:best[0],x,z,y:h,s:best[3]+(best[4]-best[3])*sc,yaw,flower:FLOWERY.has(best[0]),tint:best[0]==='pebbles'?ROCKT[id==='SAND'?'SHORE':id==='SNOW'?'PEAK':id].map(q=>q*v):[v,v,v]})}
  return O}

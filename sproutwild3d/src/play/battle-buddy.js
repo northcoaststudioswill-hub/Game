@@ -1,13 +1,13 @@
 /* The lead buddy walking with you: level with you on your left, idles with its own temper, notices things first, swims or flies as fits,
-   comes out of light, rests at 0 hp. battle-buddy-stroke.js: stroking it. battle-buddy-signs.js: what shows before it grows. */
+   comes out of light, rests at 0 hp. A.entry {k 0..1}: it is being thrown into a fight (battle-tag.js), a ball of light that turns over once and opens. A.squash 1..0: it has just landed. battle-buddy-stroke.js: stroking it. battle-buddy-signs.js: what shows before it grows. */
 import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {sp,TYPES} from '../core/data.js';import {createStroke} from './battle-buddy-stroke.js';import {signs} from './battle-buddy-signs.js';
 export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),look=new THREE.Vector3(),tmp=new THREE.Vector3();
- const A={side:'us',kind:'buddy',data:null,pos,yaw:0,model:null,lift:0,out:false,inv:0,invCmd:false,speed:0,fx:0,mood:'stand',moodT:0,
+ const A={side:'us',kind:'buddy',data:null,pos,yaw:0,model:null,lift:0,out:false,inv:0,invCmd:false,speed:0,fx:0,mood:'stand',moodT:0,entry:null,squash:0,
   get hp(){return A.data?A.data.hp:0},get maxHp(){return A.data?G.party.stats(A.data).hp:1},get lv(){return A.data?A.data.lv:1},get sp(){return A.data&&A.data.sp},get radius(){return A.model?A.model.radius||.45:.45},get height(){return A.model?A.model.height||1:1},get stats(){return A.data?G.party.stats(A.data):null},buff:{}};
  let spec=null,uid='',spk='',still=0,stuck=0,far=0,comeIn=0,show=0,side=1,goal=new THREE.Vector3(),hasGoal=false,healT=0,fly=0,lookT=0,vis=0,nextT=0,px=0,pz=0,ga=0,tightT=0,tight=0,sideT=0,walked=0,ci=0,cn=0,lateT=0,inn=false,partT=0;const sg={},CN=48,cx=new Float32Array(CN),cz=new Float32Array(CN);
  const rnd=(a,b)=>a+Math.random()*(b-a),flier=()=>spec&&spec.bond==='GLIDE';
  const light=(p,h=1)=>{const c=TYPES[spec?spec.t[0]:5].l;C.fx('burst','light',C.v(p.x,p.y+h*.5,p.z),{color:c,n:26,size:1.1});C.fx('ring',C.v(p.x,p.y+.1,p.z),{color:c,r:1.8,t:.45})};
- function drop(){if(A.model){A.model.dispose();A.model=null}A.out=false;spk=''}
+ function drop(){if(A.model){A.model.dispose();A.model=null}A.out=false;spk='';A.entry=null;A.squash=0}
  A.away=(quiet)=>{if(!A.out)return;C.cancel(A);if(!quiet){light(pos,A.height);C.fx('beam',C.v(pos.x,pos.y+.6,pos.z),C.v2(P.pos.x,P.pos.y+1.1,P.pos.z),{color:'#fff0b0',t:.35});C.snd('recall',pos)}drop()};
  /* the Iron Dome while it stands: it goes in and out by the gates, as you do, and is never left on the other side */
  const iron=()=>{const D=G.world.dome;return D&&D.standing?D:null};
@@ -69,16 +69,19 @@ export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),
   if(b.hp<=0&&comeIn<=0&&nextT<=0){A.downed();return}
   A.lock=false;let v=0;
   if(comeIn>0){v=0}else if(C.active){still=0;v=C.buddyFight(dt)}else if(stroke.on)v=stroke.move(dt);else if(C.busy(A)&&Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z)<18){still=0;hasGoal=false;v=A.speed}else v=follow(dt);
-  if(iron()){inn=iron().hold(pos,A.radius*.7,A.height,inn);if(inn!==iron().inner(P.pos)){partT+=dt;if(partT>1.4){light(pos,A.height);A.place();light(pos,A.height);show=.001;stuck=0;px=pos.x;pz=pos.z}}else partT=0}
+  if(iron()&&!A.entry){inn=iron().hold(pos,A.radius*.7,A.height,inn);if(inn!==iron().inner(P.pos)){partT+=dt;if(partT>1.4){light(pos,A.height);A.place();light(pos,A.height);show=.001;stuck=0;px=pos.x;pz=pos.z}}else partT=0}
   /* mends slowly while nothing is wrong */
   if(!C.active&&b.hp>0){healT+=dt;if(healT>1){healT=0;const m=A.maxHp;if(b.hp<m&&C.calmFor>6)b.hp=Math.min(m,b.hp+Math.max(1,Math.round(m*.02)))}}
   /* height: swim, fly or walk */
   const g=C.ground(pos.x,pos.z,pos.y+1.2),w=C.water(pos.x,pos.z);let y=g,air=false,swim=false;if(w!==null&&w>g+.35){if(flier()){y=w+.7;air=true}else if(w-g>A.height*.45){y=w-A.height*.45;swim=true}}
-  if(flier()&&(P.gliding||v>6.5)){y+=.9;air=true}pos.y=pos.y>y+3||pos.y<y-3?y:damp(pos.y,y,y>pos.y?16:11,dt);
+  if(flier()&&(P.gliding||v>6.5)){y+=.9;air=true}if(A.entry)air=true;else pos.y=pos.y>y+3||pos.y<y-3?y:damp(pos.y,y,y>pos.y?16:11,dt);
   const real=Math.hypot(pos.x-px,pos.z-pz)/Math.max(dt,1e-3);px=pos.x;pz=pos.z;A.speed=damp(A.speed,Math.min(real,12),12,dt);
   if(show>0){show+=dt*3.2;if(show>=1)show=0}const m=A.model;if(!m)return;const k=show>0?(show<.7?show/.7*1.12:1.12-(show-.7)/.3*.12):1;m.root.scale.setScalar(k);
-  m.root.visible=true;m.root.position.set(pos.x,pos.y+A.lift,pos.z);m.root.rotation.y=A.yaw;m.setMove&&m.setMove(A.speed<.15?0:A.speed,{air:air||A.lift>.5,swim});if(!stroke.on){watch(dt);if(N.t>=0||N.hold>0)m.lookAt&&m.lookAt(N.at)}if(signs(G,sg,b,m,m.root.position,A.yaw,dt,C.active||comeIn>0)&&!stroke.on&&A.speed<.3&&N.t<0&&N.hold<=0)m.lookAt&&m.lookAt(sg.look);m.update&&m.update(dt)};
+  m.root.visible=true;m.root.position.set(pos.x,pos.y+A.lift,pos.z);m.root.rotation.y=A.yaw;tumble(m,dt);m.setMove&&m.setMove(A.speed<.15?0:A.speed,{air:air||A.lift>.5,swim});if(!stroke.on){watch(dt);if(N.t>=0||N.hold>0)m.lookAt&&m.lookAt(N.at)}if(signs(G,sg,b,m,m.root.position,A.yaw,dt,C.active||comeIn>0)&&!stroke.on&&A.speed<.3&&N.t<0&&N.hold<=0)m.lookAt&&m.lookAt(sg.look);m.update&&m.update(dt)};
+ /* in the air it turns over once round its own middle and unfolds; when it lands it goes flat for a blink and springs up */
+ function tumble(m,dt){const r=m.root,E=A.entry;if(E){const k=E.k,a=(1-k)*-TAU,h=m.height*.5,z=clamp(.45+k*1.5,.45,1.35),s=Math.sin(a)*h*z;r.rotation.order='YXZ';r.rotation.x=a;r.scale.setScalar(z);r.position.x-=Math.sin(A.yaw)*s;r.position.y+=h*z*(1-Math.cos(a));r.position.z-=Math.cos(A.yaw)*s;show=0;return}
+  if(r.rotation.x)r.rotation.x=0;if(A.squash>0){A.squash=Math.max(0,A.squash-dt*2.6);const q=A.squash,w=q*Math.cos((1-q)*9)*.38,z=1+.35*q;r.scale.set(z*(1+w*.7),z*(1-w),z*(1+w*.7))}}
  A.whole=()=>{comeIn=0;nextT=0};
  A.reset=()=>{stroke.end(false);drop1();N.cd=9;N.key='';comeIn=nextT=0;drop();A.data=null;still=0};
  return A}
-const LEFT=Math.PI/2,PLACE=[1.57,1.95,1.2,2.4,-1.57,-2.1,2.9,-2.7,.6];
+const TAU=Math.PI*2,LEFT=Math.PI/2,PLACE=[1.57,1.95,1.2,2.4,-1.57,-2.1,2.9,-2.7,.6];

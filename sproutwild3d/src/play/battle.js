@@ -1,9 +1,10 @@
 /* Fights in the open world. battle.js: who fights whom, damage, commands, foes' minds. battle-moves.js: how each move looks and hits.
    battle-buddy.js: the lead walking with you. battle-boss.js, battle-bottie.js: Guardians. battle-tele.js: shapes on the ground.
+   battle-tag.js: TAG IN, another buddy takes over: B.tag(i), B.tagRest(i), B.tagNext().
    Extra for others: B.free (seconds left of the free STRONG after a PERFECT dodge), B.slots(), B.threats, B.main (the foe commands go to), w.stagger (seconds left open) of w.staggerMax, w.poise 1..0 (at 0 it goes OPEN),
-   B.lightFactor(w) (how much of your light gets in right now). */
+   B.lightFactor(w) (how much of your light gets in right now). w.firm: how much slower its balance goes (a big one). */
 import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {MOVES,TYPES,sp,effect} from '../core/data.js';
-import {createTele,inside} from './battle-tele.js';import {createMoves,COOL,REACH} from './battle-moves.js';import {createBuddy} from './battle-buddy.js';import {createBosses} from './battle-boss.js';
+import {createTele,inside} from './battle-tele.js';import {createMoves,COOL,REACH} from './battle-moves.js';import {createBuddy} from './battle-buddy.js';import {createBosses} from './battle-boss.js';import {createTag} from './battle-tag.js';
 const V=()=>new THREE.Vector3(),RUN=30,HOLD=.35;
 export const TUNE={us:.31,foe:.85,angry:.15,soft:.3,open:1.2,down:1.35,player:1.35,evade:.5,xp:1,big:1.12};
 /* balance (w.poise). plain, good: what a hit takes. strong: added for a STRONG one. A poor hit takes nothing. cloud, back: a second. rest: seconds untouched before
@@ -16,9 +17,9 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  let cur=null;const C={G,T,fx,snd,toast,active:false,main:null,calmFor:99,slow:1,h:(x,z)=>G.world.heightAt(x,z),ground:(x,z,y)=>{const v=G.world.groundAt?G.world.groundAt(x,z,y):G.world.heightAt(x,z);return Number.isFinite(v)?v:G.world.heightAt(x,z)},water:(x,z)=>{const w=G.world.waterAt(x,z);return w===undefined?null:w},
   v:(x,y,z)=>_a.set(x,y,z),v2:(x,y,z)=>_b.set(x,y,z),collide:(p,r)=>G.world.collide(p,r)};
  /* ---- small scripts that run over time ---- */
- C.run=(g,owner=null)=>{if(cur&&cur.dead)return{dead:true};const t={g,owner,side:owner&&owner.side||'us',wait:0,props:[],shapes:[],dead:false,first:true};tasks.push(t);return t};
+ C.tasks=tasks;C.run=(g,owner=null)=>{if(cur&&cur.dead)return{dead:true};const t={g,owner,side:owner&&owner.side||'us',wait:0,props:[],shapes:[],dead:false,first:true};tasks.push(t);return t};
  const end=t=>{t.dead=true;for(const p of t.props)p.end();for(const s of t.shapes)T.cancel(s)};
- C.cancel=owner=>{for(const t of tasks)if(t.owner===owner&&!t.dead)end(t);if(owner){owner.lift=0;owner.busy=null}};
+ C.cancel=owner=>{for(const t of tasks)if(t.owner===owner&&!t.dead)end(t);if(owner){owner.lift=0;owner.busy=null;owner.entry=null}};
  C.busy=o=>!!(o.busy&&!o.busy.dead);
  const prop0=T.prop;T.prop=(k,s)=>{const p=prop0(k,s);if(cur)cur.props.push(p);return p};
  const spare=[];
@@ -62,7 +63,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   if(w.state!=='fight'){w.state='fight';w.awareness=1;w.fightT=0;w.bait=null;w.sign='spotted'}
   G.wild.hit(w,{dmg:n,from:C.body(att),type:mv.m.t,by:'buddy',eff:e,strong:!!mv.strong});join(w);if(w.hp>0&&w.hp<=w.maxHp*.15&&!w.minion)lie(w);else if(sur)surprise(w);else rattle(w,mv.auto?POISE.nip:worth(w,e,mv.strong)*Math.min(1,k));return n}
  /* ---- balance: good hits, STRONG hits and PERFECT dodges wear it down. At nothing it loses its feet, however healthy it is ---- */
- const worth=(w,e,strong)=>e<.9?0:((e>1.2?POISE.good:POISE.plain)+(strong?POISE.strong:0))/(1+Math.max(0,w.lv-4)*POISE.steady);
+ const worth=(w,e,strong)=>e<.9?0:((e>1.2?POISE.good:POISE.plain)+(strong?POISE.strong:0))/(1+Math.max(0,w.lv-4)*POISE.steady)/(w.firm||1);
  function rattle(w,k){if(!w||w.boss||!w.bt||!(w.hp>0)||w.stagger>0||w.state==='calm'||!foes.includes(w))return;w.poiseT=POISE.rest;if(k>0&&(w.poise-=k*packK(POISE.pack[1],POISE.pack[2]))<.005)openUp(w)}
  function openUp(w){C.cancel(w);w.poise=0;w.stagger=w.staggerMax=POISE.open;w.stunT=0;w.bt.star=0;C.anim(w,'hurt');const h=w.model&&w.model.height||1;fx('number',_c.set(w.pos.x,w.pos.y+h+1.45,w.pos.z),'OPEN!','#fff0a0');fx('ring',_a.set(w.pos.x,w.pos.y+.12,w.pos.z),{color:'#ffe970',r:C.rad(w)+1.7,t:.45});snd('stagger',w.pos);G.emit('stagger',{wild:w})}
  /* a first blow it never saw coming: it stumbles, half beaten already, and cannot answer for two seconds */
@@ -108,7 +109,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   for(let i=foes.length-1;i>=0;i--){const w=foes[i];if(w.boss)continue;const gone=!L.includes(w)&&!extra.includes(w)||w.hp<=0||w.state==='calm';if(gone){C.won=true;leave(w)}else if(w.state!=='fight'){leave(w)}else if(gd(w)>RUN){w.state='roam';w.awareness=0;leave(w);C.won=false}}
   if(C.active&&!foes.length&&!boss.on){over(!!C.won);C.won=false}}
  G.on('calmed',({wild})=>xpGive(wild,1));G.on('lostBuddy',({wild})=>xpGive(wild,.5));
- function xpGive(w,k){if(!w||w.xpDone||w.minion)return;w.xpDone=true;const n=(8+6*(w.lv||1))*k*(w.guardian?3:1)*TUNE.xp,lead=G.party.lead;for(const b of G.party.list)if(b.hp>0||b===lead)G.party.xp(b,Math.round(b===lead?n:n*.6))}C.xpGive=xpGive;
+ function xpGive(w,k){if(!w||w.xpDone||w.minion)return;w.xpDone=true;const n=(8+6*(w.lv||1))*k*(w.guardian?3:w.big?2:1)*TUNE.xp,lead=G.party.lead;for(const b of G.party.list)if(b.hp>0||b===lead)G.party.xp(b,Math.round(b===lead?n:n*.6))}C.xpGive=xpGive;
  /* ---- foes' minds ---- */
  const interrupt=w=>{if(C.busy(w)&&!w.guardian){C.cancel(w);w.bt&&(w.bt.cd=Math.max(w.bt.cd,1.2))}};
  function pickMove(w){const L=(sp(w.sp).learn||[]).filter(l=>l[0]<=w.lv).slice(-4).map(l=>l[1]),dmg=L.filter(id=>MOVES[id].p);if(L.length>dmg.length&&Math.random()<.16&&!(w.buff&&(w.buff.atk||w.buff.def)))return L.find(id=>!MOVES[id].p);return dmg[Math.random()*dmg.length|0]||'tackle'}
@@ -149,7 +150,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  function*nip(t){const d=Math.max(0,M.gap(buddy,t)+.1);buddy.yaw=M.aim(buddy,t);C.anim(buddy,'attack');yield*M.dash(buddy,d,.16,{hop:.25,at:.7,hit(){const L=G.party.moves(buddy.data);if(C.ok(t)&&M.gap(buddy,t)<1.4)hurtFoe(buddy,t,auto(L[1]||L[0]))}});yield*M.dash(buddy,-1.5,.24,{hop:.3,at:2})}
  function*evade(sx,sz){buddy.inv=.42;C.fx('burst','dust',C.v(buddy.pos.x,buddy.pos.y+.1,buddy.pos.z),{n:6});let k=0;while(k<.24){const dt=yield 0;k+=dt;C.go(buddy,buddy.pos.x+sx*11*dt,buddy.pos.z+sz*11*dt);buddy.lift=Math.sin(Math.min(1,k/.24)*Math.PI)*.6}buddy.lift=0}
  const dodgeDir=s=>{let x,z;if(s.kind==='line'){const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),l=(buddy.pos.x-s.x)*cs-(buddy.pos.z-s.z)*sn,q=l>=0?1:-1;x=cs*q;z=-sn*q}else{x=buddy.pos.x-s.x;z=buddy.pos.z-s.z;const d=Math.hypot(x,z)||1;x/=d;z/=d;if(!x&&!z)x=1;if(s.r0){const mid=(s.r+s.r0)/2;if(d<mid){x=-x;z=-z}}}return[x,z]};
- function hop(s,cmd){if(C.busy(buddy)&&!buddy.busy.auto&&!cmd)return;const[x,z]=s?dodgeDir(s):[Math.cos(buddy.yaw)*orbDir,-Math.sin(buddy.yaw)*orbDir];C.cancel(buddy);buddy.busy=C.run(evade(x,z),buddy);buddy.busy.auto=true;buddy.inv=.42;buddy.invCmd=!!cmd}
+ function hop(s,cmd){if(buddy.entry)return;if(C.busy(buddy)&&!buddy.busy.auto&&!cmd)return;const[x,z]=s?dodgeDir(s):[Math.cos(buddy.yaw)*orbDir,-Math.sin(buddy.yaw)*orbDir];C.cancel(buddy);buddy.busy=C.run(evade(x,z),buddy);buddy.busy.auto=true;buddy.inv=.42;buddy.invCmd=!!cmd}
  C.buddyFight=dt=>{const t=target();C.main=t;
   for(const s of T.live)if(!s.done&&s.side==='them'&&!s.safe&&!s.hold&&s.t<.34&&!s.bseen&&inside(s,buddy.pos.x,buddy.pos.z,buddy.radius*.4)){s.bseen=1;if(buddy.inv<=0&&Math.random()<TUNE.evade+clamp(buddy.lv-(s.by&&s.by.lv||1),-6,6)*.03)hop(s)}
   for(const s of T.live)if(s.hold&&s.side==='them'&&!s.done&&!C.busy(buddy)&&inside(s,buddy.pos.x,buddy.pos.z,.6)&&buddy.inv<=0){hop(s);break}
@@ -163,6 +164,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   const pa=Math.atan2(P.pos.x-t.pos.x,P.pos.z-t.pos.z)+.9*orbDir+Math.sin(orbit)*.6,dd=C.rad(t)+C.rad(buddy)+R,gx=t.pos.x+Math.sin(pa)*dd,gz=t.pos.z+Math.cos(pa)*dd,q=Math.hypot(gx-buddy.pos.x,gz-buddy.pos.z);let v=0;if(q>.5){v=clamp(q*2.4,1.4,8);buddy.lock=q<3;buddy.step(gx,gz,v,dt);buddy.lock=false}
   if(q<3)buddy.yaw+=clamp(angDiff(buddy.yaw,M.aim(buddy,t)),-9*dt,9*dt);return v};
  function target(range=26){const l=P.locked;if(l&&foes.includes(l)&&C.ok(l))return l;let b=null,bd=1e9;for(const w of foes){if(!C.ok(w))continue;/* one that already sits and waits for light is left alone while others still stand */const g=gd(w),d=g+(w===C.main?-3:0)+(w.minion?-1:0)+(w.down>0?30:0);if(d<bd&&g<range){bd=d;b=w}}return b}
+ C.target=target;/* a tag: what was waiting is gone, but a free STRONG is not lost */C.dropQueue=()=>{if(queue&&queue.free)B.free=Math.max(B.free,2);queue=null;autoT=1.4};
  /* a wild buddy in front that is not fighting yet */
  function anyWild(range){const l=P.locked;if(l&&l.pos&&l.hp>0&&l.state!=='calm'&&gd(l)<range+6)return l;let b=null,bd=1e9;const fxx=-Math.sin(P.camYaw),fz=-Math.cos(P.camYaw);for(const w of C.foesNear()){if(!C.ok(w)||w.guardian&&!w.boss)continue;const dx=w.pos.x-P.pos.x,dz=w.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d>range||(dx*fxx+dz*fz)/(d||1)<.2)continue;if(d<bd){bd=d;b=w}}return b}
  /* ---- commands ---- */
@@ -186,17 +188,16 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   /* 1 = just used, 0 = ready */
   cooldown(i){const id=moves()[i];const c=id&&cds[key(id)];return c&&c.t>0?c.t/c.T:0},cooldownLeft(i){const id=moves()[i],c=id&&cds[key(id)];return c?Math.max(0,c.t):0},
   useMove(i,strong=false){const id=moves()[i];if(!id||!G.playing)return false;if(!P.bonded&&!(buddy.out&&buddy.hp>0)){toast(G.party.lead?'Your buddy needs rest.':'No buddy yet.');return false}
-   const free=B.free>0;if(!free&&B.cooldown(i)>0){snd('deny');return false}if(free){B.free=0;strong=true}const q={id,strong:!!strong,free,t:.9};if(C.busy(buddy)&&!buddy.busy.auto){if(P.bonded||queue){if(free)B.free=1;return false}queue=q;return true}doMove(q);return true},
+   const free=B.free>0;if(!free&&B.cooldown(i)>0){snd('deny');return false}if(free){B.free=0;strong=true}const q={id,strong:!!strong,free,t:buddy.busy&&buddy.busy.tag?2.2:.9};if(C.busy(buddy)&&!buddy.busy.auto){if(P.bonded||queue){if(free)B.free=1;return false}queue=q;return true}doMove(q);return true},
   attack(att,id,t,strong){if(!att||!t)return;att.busy=C.run(M.cast(att,t,id,strong),att);return att.busy},
+  tag:i=>tag.tag(i),tagRest:i=>tag.rest(i),tagNext:()=>tag.next(),
   startGuardian:i=>boss.start(i),recall(){if(buddy.out&&!P.bonded){buddy.away();buddy.whole()}},
   /* leave a fight at once (story, fast travel) */
   stop(){boss.stop('left');for(const w of[...foes]){if(!w.boss)w.state='roam'}over(false);clean()},
   update};
- const boss=createBosses(G,C,B);C.boss=boss;
- function clean(){for(const t of tasks)end(t);tasks.length=0;T.clear();T.clearProps();buddy.lift=0;buddy.busy=null;C.slow=1;C.slowT=0;queue=null}
+ const boss=createBosses(G,C,B);C.boss=boss;const tag=C.tag=createTag(G,C,B);
+ function clean(){for(const t of tasks)end(t);tasks.length=0;T.clear();T.clearProps();buddy.lift=0;buddy.busy=null;buddy.entry=null;C.slow=1;C.slowT=0;queue=null}
  function buttons(dt){for(let i=0;i<4;i++){const k='m'+(i+1),I=G.input;if(I.pressed(k)){press[i]=0;I.eat(k)}if(press[i]<0)continue;if(I.held(k)){press[i]+=dt;if(press[i]>=HOLD){press[i]=-1;B.useMove(i,true)}}else{press[i]=-1;B.useMove(i,false)}}}
- /* SWAP: the next buddy that can stand takes the lead */
- let swapT=0;function swap(dt){swapT-=dt;if(!G.input.pressed('swap'))return;G.input.eat('swap');const L=G.party.list;if(swapT>0||P.bonded||L.length<2)return;const at=Math.max(0,L.indexOf(G.party.lead));for(let k=1;k<L.length;k++){const j=(at+k)%L.length;if(L[j].hp>0){swapT=.8;buddy.whole();G.party.setLead(j);G.audio.play&&snd('sendout',P.pos);return}}toast('Nobody else can stand right now.')}
  let inv0=0,hurtNow=false,lost=0;G.on('hurt',()=>{hurtNow=true});G.on('bond',()=>{hurtNow=true;C.cancel(buddy)});G.on('unbond',()=>{hurtNow=true;C.cancel(buddy);if(buddy.data){buddy.pos.copy(P.pos);buddy.place(1.6)}});
  function dodgeWatch(){const v=P.invuln===true?1:+P.invuln||0,p=G.input.pressed('dodge')||v-inv0>.12&&!hurtNow;inv0=v;hurtNow=false;if(!p||now()-dodgeT<.25)return;dodgeT=now();let th=null;for(const s of T.live){if(s.done||s.side!=='them'||s.safe||s.hold)continue;if(s.t<.5&&inside(s,P.pos.x,P.pos.z,.25))s.near=true;if(s.t<.5&&buddy.out&&inside(s,buddy.pos.x,buddy.pos.z,buddy.radius*.4))th=s}
   /* your buddy hops when you do, if something is coming at it */
@@ -204,7 +205,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  function update(dt){if(G.mode==='title'||G.mode==='menu')return;if(!G.playing){if(buddy.out&&buddy.model&&buddy.model.update){buddy.model.setMove&&buddy.model.setMove(0,{});buddy.model.update(dt)}T.arenaUpdate(dt);boss.idle(dt);return}
   C.slowT=Math.max(0,(C.slowT||0)-dt);C.slow=C.slowT>0?C.slowT>.2?.22:1-C.slowT/.2*.78:1;if(B.free>0)B.free=Math.max(0,B.free-dt);
   for(const k in cds)if((cds[k].t-=dt)<=0)delete cds[k];
-  dodgeWatch();if(!C.active)C.calmFor+=dt;watchFoes();boss.update(dt,dt*C.slow);buttons(dt);swap(dt);
+  dodgeWatch();if(!C.active)C.calmFor+=dt;watchFoes();boss.update(dt,dt*C.slow);buttons(dt);tag.update(dt);
   {stillT=Math.hypot(P.vel.x,P.vel.z)<.7?stillT+dt:0;packT=Math.max(0,packT-dt*C.slow);winding=0;for(const w of foes)if(!w.boss&&w.casting&&!w.casting.dead)winding++}const fd=dt*C.slow;for(let i=0;i<foes.length;i++)if(!foes[i].boss)think(foes[i],fd);
   runTasks(dt);T.update(dt,C.slow);if(P.bonded&&C.active){C.main=target();if(queue&&!C.busy(buddy)){const q=queue;queue=null;doMove(q)}}
   buddy.update(dt);T.arenaUpdate(dt);
@@ -212,6 +213,6 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  /* ---- losing, loading ---- */
  const reset=why=>{boss.stop(why);for(const w of[...foes])if(!w.boss)w.state='roam';over(false);clean()};
  G.on('faint',()=>reset('faint'));
- const fresh=()=>{reset('reset');boss.fresh();buddy.reset();for(const k in cds)delete cds[k];B.free=0;C.calmFor=99};G.on('newgame',fresh);G.on('loaded',fresh);
+ const fresh=()=>{reset('reset');boss.fresh();buddy.reset();tag.reset();for(const k in cds)delete cds[k];B.free=0;C.calmFor=99};G.on('newgame',fresh);G.on('loaded',fresh);
  G.on('healed',()=>buddy.whole());
  return B}

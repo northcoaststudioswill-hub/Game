@@ -1,9 +1,9 @@
 /* What you can see of a buddy that is about to grow. Used by the lead (battle-buddy.js) and by the friends at home (home-crew.js).
    growing(b) -> 0 no, 1 level 14 (a few motes at night), 2 level 15 (a soft glow, looks at its own feet), 3 ready to grow now.
    The four Guardians are one of a kind: they never grow, so they never show any of this. */
-import {THREE} from '../core/kit.js';import {TYPES,EVO,GUARDIANS,sp} from '../core/data.js';
+import {THREE} from '../core/kit.js';import {TYPES,EVO,GUARDIANS,sp} from '../core/data.js';import {GROW_AT} from '../core/species-grown.js';
 const ONE=new Set(GUARDIANS.map(g=>g.sp)),TAU=Math.PI*2,HALO=TYPES.map(t=>[.1,.17].map(k=>'#'+new THREE.Color(t.c).lerp(new THREE.Color('#ffd27a'),.35).multiplyScalar(k).getHexString()));
-export const growing=b=>!b||!EVO[b.sp]||ONE.has(b.sp)?0:b.lv>=16?3:b.lv===15?2:b.lv===14?1:0;
+export const growing=b=>!b||!EVO[b.sp]||ONE.has(b.sp)?0:b.lv>=GROW_AT?3:b.lv===GROW_AT-1?2:b.lv===GROW_AT-2?1:0;
 /* s: a small object the owner keeps, call it just before model.update. Returns true while it looks down at its own feet (s.look is where). quiet: motes only */
 export function signs(G,s,b,m,pos,yaw,dt,quiet){const k=growing(b);if(!k||!(dt>0)||!m||!m.root.visible)return false;const h=m.height||1,r=m.radius||.45,T=TYPES[(sp(b.sp)||{t:[5]}).t[0]]||TYPES[5],night=G.sky&&G.sky.isNight,q=G.creatures.motes;
  s.t=(s.t||0)-dt;if(s.t<=0&&(k>1||night)&&q&&q.emit){s.t=(k===1?.26:k===2?.24:.13)*(.7+Math.random()*.6);const a=Math.random()*TAU,d=r*(.75+Math.random()*.6);

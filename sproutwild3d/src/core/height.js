@@ -23,7 +23,7 @@ export const ROADS=[[[0,-20],[0,30],[-8,70],[4,120],[-4,175],[10,225],[25,268],[
  [[205,140],[250,70],[290,0],[330,-70]],[[-185,85],[-240,30],[-300,-20],[-345,-55]],[[330,-70],[300,-170],[250,-240],[195,-285]],[[195,-285],[110,-300],[30,-320],[-55,-335]],[[0,-60],[40,-62],[90,-40],[180,-50],[250,-62],[330,-70]]];
 export function roadDist(x,z){let m=1e9;for(const R of ROADS)for(let i=1;i<R.length;i++){const[ax,az]=R[i-1],[bx,bz]=R[i],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-ax-dx*t,z-az-dz*t);if(d<m)m=d}return m}
 /* flat pads for places that need level ground: x, z, inner radius, outer radius, height */
-export const PADS=[[0,-40,46,66,14],[-185,85,40,62,12],[25,330,30,44,20],[205,165,22,34,4],[345,-95,24,36,27],[195,-300,26,40,18],[-55,-350,24,40,86],[-345,-40,18,30,3.5],[-20,-300,5,14,88.5]];
+export const PADS=[[0,-40,46,66,14],[-185,85,40,62,12],[25,330,30,44,20],[205,165,22,34,4],[345,-95,24,36,27],[195,-300,26,40,18],[-55,-350,24,40,86],[-345,-40,18,30,3.5],[-20,-300,5,14,88.5],/* level ground under Bottie's tower */[-55,-389,17,34,88]];
 /* the Crooked River, from the Peak's foot past Sunkeep to the sea: x,z and water level */
 export const RIVER=[[-60,-225,26],[-95,-160,18],[-90,-80,12],[-105,0,9],[-150,30,7],[-235,75,4],[-330,95,1],[-420,110,0]];
 export function riverAt(x,z){let m=1e9,y=0;for(let i=1;i<RIVER.length;i++){const a=RIVER[i-1],b=RIVER[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);if(d<m){m=d;y=a[2]+(b[2]-a[2])*t}}return{d:m,y}}

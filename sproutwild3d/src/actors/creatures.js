@@ -3,7 +3,7 @@
    creatures-mat.js is the shader (living faces, the dark form, the light that sweeps up the body), creatures-sprout.js the sprouts. */
 import {THREE,clamp} from '../core/kit.js';import {sp,TYPES,EVO} from '../core/data.js';
 import {sculptor} from './creatures-build.js';import {ART as FIRST} from './creatures-species.js';import {GROWN_ART} from './creatures-grown.js';import {buddyMat,sigilMat,createMotes} from './creatures-mat.js';import {animator} from './creatures-anim.js';import {createSproutKind} from './creatures-sprout.js';
-const ART=Object.assign({},FIRST,GROWN_ART);
+import {OHIO_B} from './creatures-ohio-b.js';import {OHIO_ART_A} from './creatures-ohio-a.js';const ART=Object.assign({},FIRST,GROWN_ART,OHIO_ART_A,OHIO_B);
 export function createCreatures(G){
  const cache={},motes=createMotes(G),ids=Object.keys(ART),_v=new THREE.Vector3(),_c=new THREE.Color(),rnd=Math.random;G.scene.add(motes.mesh);
  let lastT=-1;const clock=()=>{const t=G.time||0;if(t!==lastT){motes.U.uT.value=t;lastT=t}return motes.U.uT.value};
@@ -12,7 +12,7 @@ export function createCreatures(G){
   const long=D.opt.rig==='quad'||D.opt.rig==='flipper'||D.opt.rig==='beetle';const q=S.on([0,.5,long?-.08:0],[0,-1,0]),mb=long?'body':D.opt.rig==='serpent'?'neck':'head';const p=new THREE.Vector3(...(q?q.p:[0,.8,0])).multiplyScalar(D.k);D.mount={b:mb,p:p.sub(D.bones[D.bi[mb]].w)};D.lay=long?.13:.2;
   return cache[id]=D}
  function make(id,o={}){
-  const s=sp(id)||sp('CINDERCAP');id=s.id;const D=def(id),h=s.h*(o.scale||1),root=new THREE.Group(),mat=buddyMat({iris:D.opt.iris,lash:D.opt.lash,fang:D.opt.fang,mouthW:D.opt.mouthW,lamps:D.opt.lamps,kin:TYPES[s.t[0]].c,fold:(o.scale||1)>1.5?8.5:6}),U=mat.U,mesh=new THREE.SkinnedMesh(D.geo,mat),B=D.bones.map(b=>{const k=new THREE.Bone();k.name=b.n;return k});
+  const s=sp(id)||sp('CINDERCAP');id=s.id;const D=def(id),h=s.h*(o.scale||1),root=new THREE.Group(),mat=buddyMat({iris:D.opt.iris,lash:D.opt.lash,fang:D.opt.fang,mouthW:D.opt.mouthW,lamps:D.opt.lamps,cross:D.opt.cross,oneEye:D.opt.oneEye,kin:TYPES[s.t[0]].c,fold:(o.scale||1)>1.5?8.5:6}),U=mat.U,mesh=new THREE.SkinnedMesh(D.geo,mat),B=D.bones.map(b=>{const k=new THREE.Bone();k.name=b.n;return k});
   D.bones.forEach((b,i)=>{B[i].position.copy(b.p);if(b.parent<0)mesh.add(B[i]);else B[b.parent].add(B[i])});
   mesh.bind(new THREE.Skeleton(B,D.inv),new THREE.Matrix4());mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),D.opt.rig==='serpent'?2.3:1.5);mesh.boundingBox=D.geo.boundingBox;mesh.castShadow=true;/* no self shadow: hats and brows must not hide the face */mesh.receiveShadow=false;mesh.scale.setScalar(h);root.add(mesh);root.name='buddy '+id;(o.parent||G.scene).add(root);
   const mount=new THREE.Object3D();mount.position.copy(D.mount.p);B[D.bi[D.mount.b]].add(mount);let sig=null;

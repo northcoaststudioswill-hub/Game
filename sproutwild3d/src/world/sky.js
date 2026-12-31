@@ -8,8 +8,8 @@ export function createSky(G){const {scene,renderer}=G,low=()=>G.q.low===true;
  renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1;renderer.info.autoReset=false;
  scene.background=null;scene.fog=new THREE.Fog('#bfe0f0',40,G.q.view);renderer.setClearColor('#bfe0f0',1);
  const hemi=new THREE.HemisphereLight('#dff0ff','#7a8a58',1.3),sun=new THREE.DirectionalLight('#fff0d0',2.4);const HALF=G.phone?38:52,FARL=190;
- sun.castShadow=true;sun.shadow.mapSize.set(G.q.shadow,G.q.shadow);Object.assign(sun.shadow.camera,{left:-HALF,right:HALF,top:HALF,bottom:-HALF,near:1,far:FARL});sun.shadow.bias=-.00025;sun.shadow.normalBias=G.phone?.05:.035;scene.add(hemi,sun,sun.target);
- const P=blank(),dome=makeDome(P),clouds=makeClouds(P),fall=makeAir(G.phone?420:800),mote=makeAir(G.phone?180:320);scene.add(dome,clouds,fall.mesh,mote.mesh);
+ sun.castShadow=true;sun.shadow.mapSize.set(G.q.shadow,G.q.shadow);Object.assign(sun.shadow.camera,{left:-HALF,right:HALF,top:HALF,bottom:-HALF,near:1,far:FARL});sun.shadow.bias=-.00025;sun.shadow.normalBias=G.phone?.14:.08;scene.add(hemi,sun,sun.target);
+ const P=blank(),dome=makeDome(P),clouds=makeClouds(P),fall=makeAir(G.phone?640:900),mote=makeAir(G.phone?180:320);scene.add(dome,clouds,fall.mesh,mote.mesh);
  const glows=makeGlows(G,scene,G.phone?3:4),lit=createLit(G,scene),steady=makeSteady();
  let post=null;try{post=makePost(renderer,{samples:G.dev&&!/[?&]aa\b/.test(location.search)?0:4})}catch(e){post=null}
  /* the running mix of the regions, and of the mood over them */

@@ -15,5 +15,9 @@ export function createMap(){const c=document.createElement('canvas');c.width=c.h
   prev.set(H)}
  const tick=(ms=2)=>{if(done)return;const t=performance.now();while(row<N&&performance.now()-t<ms)line(row++);if(row>=N){g.putImageData(im,0,0);done=true}};
  return{tick,get done(){return done},canvas(){while(!done)tick(1e9);const k=document.createElement('canvas');k.width=k.height=N;k.getContext('2d').drawImage(c,0,0);Promise.resolve().then(()=>out(k));return k}}}
+/* a big one you have seen: its own face in a ring of its colour, and its name in the key. m: {sp,x,z,color} */
+const col=c=>typeof c==='number'?'#'+c.toString(16).padStart(6,'0'):c||'#ffd23f';
+export function bigPin(U,m){const e=U.h('div.mbig',{style:`left:${Math.max(4,Math.min(96,toMap(m.x))).toFixed(2)}%;top:${Math.max(4,Math.min(96,toMap(m.z))).toFixed(2)}%;--c:${col(m.color)}`},[U.photos.pic(m.sp,108)]);e.setAttribute('aria-label',m.sp);return e}
+export const bigKey=(U,m)=>U.h('span.mbk',{style:'--c:'+col(m.color)},[U.photos.pic(m.sp,64),U.h('i',{text:m.sp})]);
 /* the page is built round the drawing, so the Sigil goes on last, once all of it stands */
 function out(k){const q=window.G&&G.guardians&&G.guardians.spot&&G.guardians.spot(),box=k.parentNode;if(!q||!box)return;const e=document.createElement('div');e.className='pin gday';e.style.cssText='left:'+toMap(q.x).toFixed(2)+'%;top:'+toMap(q.z).toFixed(2)+'%;pointer-events:none;z-index:2;background:radial-gradient(circle,rgba(255,243,176,.95) 30%,rgba(255,210,63,.55) 58%,rgba(255,210,63,0) 72%)';e.innerHTML=sigil(q.c);box.append(e);try{e.animate([{transform:'scale(.92)'},{transform:'scale(1.12)'}],{duration:800,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})}catch(x){}}

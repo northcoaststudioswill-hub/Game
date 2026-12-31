@@ -1,11 +1,11 @@
 /* Friends, near and at home: stroking, closeness, noticing, walking level, growing signs, coming home, the ring gifts, learning, finders.
    node tests/next-friends.mjs   (about a minute) */
-import {open} from '../tools/lab.mjs';
+import {open} from '../tools/lab.mjs';import {GROW_AT} from '../src/core/species-grown.js';
 const L=await open('friends-'+process.pid,{w:320,h:200}),ev=L.ev;let fail=0;const ok=(n,c,i='')=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(i!==''?'  '+JSON.stringify(i):''))};
 const sim=s=>ev('G.input.sim='+JSON.stringify(s)+';0'),tap=async(k,n=4)=>{await sim({[k]:true});await L.step(2);await sim(null);await L.step(n)};
 const label="return (()=>{const n=G.interact.now;return n?(typeof n.label==='function'?n.label():n.label):null})()";
 try{
-await ev("G.ui.auto=true;window.LOG=[];for(const e of['closer','ringGift','levelup','learned','joined','gain'])G.on(e,o=>LOG.push([e,o]));window.SLIPS=[];const T=G.ui.toast;G.ui.toast=(t,o)=>{SLIPS.push('T '+t);T(t,o)};if(G.ui.slip){const S=G.ui.slip;G.ui.slip=o=>{SLIPS.push('S '+o.title+': '+o.text);S(o)}}window.BAN=[];const B=G.ui.banner;G.ui.banner=(a,b)=>{BAN.push(a+' / '+b);B(a,b)};0");
+await ev("G.ui.auto=true;/* no Bottie out of the sky here */G.visits.update=()=>{};window.LOG=[];for(const e of['closer','ringGift','levelup','learned','joined','gain'])G.on(e,o=>LOG.push([e,o]));window.SLIPS=[];const T=G.ui.toast;G.ui.toast=(t,o)=>{SLIPS.push('T '+t);T(t,o)};if(G.ui.slip){const S=G.ui.slip;G.ui.slip=o=>{SLIPS.push('S '+o.title+': '+o.text);S(o)}}window.BAN=[];const B=G.ui.banner;G.ui.banner=(a,b)=>{BAN.push(a+' / '+b);B(a,b)};0");
 const fresh=async(sp='PEBBLIT',lv=9,x=0,z=70)=>{await ev(`G.save.d.flags={lit:1,bonded:1,elder:1};G.story.jump('free');G.wild.off=true;G.wild.clear&&G.wild.clear();G.save.d.party.length=0;G.save.d.lead=0;G.party.add(G.party.make('${sp}',${lv}));G.player.teleport(${x},${z},0);0`);await L.step(50)};
 await fresh();
 /* ---- walks level, on the left ---- */
@@ -30,7 +30,7 @@ await ev("const N=G.battle.buddy.notice;N.cd=0;N.key='';G.player.bondEnergy=1;0"
 await ev("const N=G.battle.buddy.notice;N.cd=0;N.key='';0");await sim({x:0,y:.5});for(let i=0;i<90&&!await ev('G.battle.buddy.notice.t>=0');i++)await L.step(1);await sim({x:0,y:.5,m1:true});await L.step(1);await sim({x:0,y:.5});await L.step(1);ok('so does a move',await ev("G.battle.buddy.notice.t<0&&!!G.battle.buddy.busy"));await sim(null);await ev('G.finds.near=FN;0');await L.step(60);
 /* ---- something is changing ---- */
 const look=async(sp,lv,h)=>{await fresh(sp,lv);await ev(`G.sky.setHour(${h});window.MO=0;const M=G.creatures.motes;if(!M._e){M._e=M.emit;M.emit=(...a)=>{MO++;M._e(...a)}}window.FL=0;const m=G.battle.buddy.model;const f=m.flash;m.flash=(...a)=>{FL++;f(...a)};MO=0;0`);await L.step(90);return ev('[MO,FL]')};
-const base=(await look('PEBBLIT',13,23))[0];const a14=await look('PEBBLIT',14,23),d14=await look('PEBBLIT',14,12),a15=await look('PEBBLIT',15,12);ok('level 13 nothing, 14 motes at night only, 15 a glow',base===0&&a14[0]>2&&a14[1]===0&&d14[0]===0&&a15[1]>30,[base,a14,d14,a15]);
+const base=(await look('PEBBLIT',GROW_AT-3,23))[0];const a1=await look('PEBBLIT',GROW_AT-2,23),d1=await look('PEBBLIT',GROW_AT-2,12),a2=await look('PEBBLIT',GROW_AT-1,12);ok(`level ${GROW_AT-3} nothing, ${GROW_AT-2} motes at night only, ${GROW_AT-1} a glow`,base===0&&a1[0]>2&&a1[1]===0&&d1[0]===0&&a2[1]>30,[base,a1,d1,a2]);
 for(const g of['STONESQUIRE','PYTHORN','BLOOMBOAR','AURICORN'])ok(g+' never shows it',(await look(g,15,23))[1]===0&&(await look(g,20,12))[1]===0);
 /* ---- the rings ---- */
 await fresh('BESSLING',12);await ev("G.save.d.home.rings=0;G.save.d.shown=0;0");await L.step(20);for(const n of[10,20,30]){await ev(`BAN.length=0;LOG.length=0;G.save.d.shown=${n-1};window.H0=G.save.d.res.heart;const w=G.wild.spawn('CINDERCAP',2,G.player.pos.x+6,G.player.pos.z);G.wild.shine(w,99);0`);await L.step(60);await L.step(60);ok(n+' calmed: one banner, one gift, three hearts',await ev("BAN.length===1&&LOG.filter(l=>l[0]==='ringGift').length===1&&G.save.d.res.heart===H0+3&&G.save.d.shown==="+n),await ev('[BAN,G.save.d.res.heart-H0,G.save.d.shown,G.home.gifts.green,G.home.gifts.warm,G.home.gifts.big]'))}

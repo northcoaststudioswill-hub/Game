@@ -100,5 +100,5 @@ export function createPlayerCamera(G,P){
   cam.updateMatrixWorld()};
  function dirQuat(){tmp.set(0,0,0);mat.lookAt(tmp,fwd,UP);live.q.setFromRotationMatrix(mat)}
  function setFov(f){if(Math.abs(cam.fov-f)>.02){cam.fov=f;cam.updateProjectionMatrix()}}
- function guardian(){const g=G.battle&&G.battle.guardian;if(g&&g.pos)return g;if(g&&g.w&&g.w.pos)return g.w;for(const w of G.wild&&G.wild.list||[])if(w.guardian&&w.pos&&Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z)<45)return w;return null}
+ function guardian(){const g=G.battle&&G.battle.guardian;if(g&&g.pos)return g;if(g&&g.w&&g.w.pos)return g.w;for(const w of G.wild&&G.wild.list||[])if(w.guardian&&!w.visit&&!w.drone&&w.pos&&Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z)<45)return w;return null}
  return C}

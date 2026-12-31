@@ -6,7 +6,7 @@
 const SLOP=12,LONG=900;
 export function createTaps(root){const down=new Map(),done=[];let last=-1e9,rolled=-1e9;const now=()=>performance.now();
  root.addEventListener('scroll',()=>{rolled=now()},{capture:true,passive:true});
- addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;last=now();const t=e.target;if(e.isPrimary)down.clear();if(!t||!t.closest||!root.contains(t))return;
+ addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;last=now();const t=e.target;if(e.isPrimary)down.clear();if(!t||!t.closest||!root.contains(t)||t.closest('textarea'))return;/* a box to write in is the browser's own */
   down.set(e.pointerId,{t,at:last,x:e.clientX,y:e.clientY,stage:t.closest('.stage'),hold:t.closest('label,input'),roll:last-rolled<90})});
  addEventListener('pointermove',e=>{const d=down.get(e.pointerId);if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>SLOP)d.moved=true});
  addEventListener('pointercancel',e=>down.delete(e.pointerId));

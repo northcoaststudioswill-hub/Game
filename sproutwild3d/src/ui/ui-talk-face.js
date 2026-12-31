@@ -1,7 +1,7 @@
 /* Faces: which one goes with a line, and the small picture of it beside the words. Each picture is taken once, one a frame, and kept.
    createFaces(G) -> {mood(id,text), put(canvas,id,face), tick()} */
 import {THREE} from '../core/kit.js';
-const S=320,INK='#14101e',CUT={LOUIE:.62,PIP:.52,BIBI:.52,ELDER:.52};
+const S=320,INK='#14101e',CUT={LOUIE:.62,PIP:.52,BIBI:.52,ELDER:.52,RUBY:.74,HATS:.5,BAKER:.5,SCOUT:.48};
 /* a small default: a question lifts the brows, an exclamation is bright, and Bottie is cross */
 export function mood(id,text=''){if(id==='BOTTIE')return'angry';const s=text.trim();return/\?["']?$/.test(s)?'surprised':/!/.test(s)?'happy':'neutral'}
 /* other(canvas,id): somebody else's picture of them, if ours cannot be made */

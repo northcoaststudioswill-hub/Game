@@ -33,7 +33,13 @@ let mat=null;const makeMat=()=>new THREE.ShaderMaterial({transparent:true,depthW
  }`});
 function build(){const P=[],D=[],F=[],K=[],I=[];return{P,D,F,K,I,v(x,y,z,d,fx=0,fz=0,k=0,a=1,b=0){P.push(x,y,z);D.push(d);F.push(fx,fz);K.push(k,a,b);return D.length-1},
  grid(rows,cols,f){const b=D.length;for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)f(j,i);for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){const a=b+j*cols+i;if(Math.max(D[a],D[a+1],D[a+cols],D[a+cols+1])<-.4&&K[a*3]===0)continue;I.push(a,a+cols,a+1,a+1,a+cols,a+cols+1)}},
- mesh(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aD',new THREE.Float32BufferAttribute(D,1));g.setAttribute('aF',new THREE.Float32BufferAttribute(F,2));g.setAttribute('aK',new THREE.Float32BufferAttribute(K,3));g.setIndex(I);const m=new THREE.Mesh(g,mat);return m}}}
+ mesh(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aD',new THREE.Float32BufferAttribute(D,1));g.setAttribute('aF',new THREE.Float32BufferAttribute(F,2));g.setAttribute('aK',new THREE.Float32BufferAttribute(K,3));g.setIndex(I);const m=new THREE.Mesh(g,mat);inView(m,I);return m}}}
+/* the water runs through the whole valley in one mesh, but only the pieces in view are in the list that is drawn: one draw call, and nothing for the water
+   behind you. look(camera) sorts them out again; the list goes to the phone only when it has changed */
+const PIECE=96*3,FR=new THREE.Frustum(),PM=new THREE.Matrix4();
+function inView(m,I){const B=[],v=new THREE.Vector3(),n=I.length,p=m.geometry.attributes.position.array,all=Uint32Array.from(I),x=m.geometry.index;x.array=Uint32Array.from(I);x.setUsage(THREE.DynamicDrawUsage);let was='';
+ for(let a=0;a<n;a+=PIECE){const b=new THREE.Box3();for(let i=a;i<Math.min(n,a+PIECE);i++)b.expandByPoint(v.fromArray(p,I[i]*3));B.push(b.expandByScalar(9))}const on=new Uint8Array(B.length);
+ m.frustumCulled=false;m.look=c=>{c.updateMatrixWorld();FR.setFromProjectionMatrix(PM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));let ch=was==='';was='1';for(let i=0;i<B.length;i++){const k=FR.intersectsBox(B[i])?1:0;if(k!==on[i]){on[i]=k;ch=true}}if(!ch)return;let k=0;for(let i=0;i<B.length;i++)if(on[i]){const a=i*PIECE,z=Math.min(n,a+PIECE);x.array.set(all.subarray(a,z),k);k+=z-a}m.geometry.setDrawRange(0,k);m.visible=k>0;x.clearUpdateRanges();x.addUpdateRange(0,k);x.needsUpdate=true}}
 /* the river's middle line, with the corners rounded a little so the ribbon never folds */
 export function riverLine(step=4){const L=[],pts=[];for(let i=1;i<RIVER.length;i++){const a=RIVER[i-1],b=RIVER[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(l/step);for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}pts.push(RIVER[RIVER.length-1].slice(0,2));
  for(let i=0;i<pts.length;i++){let x=0,z=0;for(let k=-3;k<3;k++){const a=pts[Math.min(pts.length-1,Math.max(0,i+k))],b=pts[Math.min(pts.length-1,Math.max(0,i+k+1))];x+=b[0]-a[0];z+=b[1]-a[1]}const l=Math.hypot(x,z)||1;L.push({x:pts[i][0],z:pts[i][1],dx:x/l,dz:z/l})}return L}
@@ -42,7 +48,10 @@ export function createWater(G){U.uN.value=noiseTex();mat=makeMat();
  const S=build(),x1=-500,st=5;{const nx=50,nz=200,id=new Int32Array((nx+1)*(nz+1)).fill(-1),dep=new Float32Array((nx+1)*(nz+1));for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)dep[j*(nx+1)+i]=-heightAt(x1+i*st,-500+j*st);
   const vi=(i,j)=>{const k=j*(nx+1)+i;return id[k]<0?id[k]=S.v(x1+i*st,0,-500+j*st,dep[k],-.25,.1):id[k]};
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*(nx+1)+i;if(Math.max(dep[k],dep[k+1],dep[k+nx+1],dep[k+nx+2])<-.3)continue;const a=vi(i,j),b=vi(i+1,j),c=vi(i,j+1),d=vi(i+1,j+1);S.I.push(a,c,b,b,c,d)}
-  const q=(ax,az,bx,bz)=>{const a=S.v(ax,0,az,9),b=S.v(bx,0,az,9),c=S.v(ax,0,bz,9),d=S.v(bx,0,bz,9);S.I.push(a,c,b,b,c,d)};q(-1600,-1400,-500,1400);q(-500,500,-430,1400);q(-500,-1400,-430,-500)}
+  /* the open sea, in cells: the haze is worked out at the corners, so one big sheet would be all haze and end in a slanted line */
+  const zs=[];for(let z=-1400;z<=-500;z+=150)zs.push(z);for(let z=-450;z<=500;z+=50)zs.push(z);for(let z=650;z<=1400;z+=150)zs.push(z);
+  const open=(xs,Z)=>{const n=xs.length,b=S.D.length;for(const z of Z)for(const x of xs)S.v(x,0,z,9);for(let j=0;j<Z.length-1;j++)for(let i=0;i<n-1;i++){const a=b+j*n+i;S.I.push(a,a+n,a+1,a+1,a+n,a+n+1)}};
+  open([-1600,-1200,-950,-800,-690,-610,-560,-525,-500],zs);open([-500,-430],zs.filter(z=>z<=-500));open([-500,-430],zs.filter(z=>z>=500))}
  const sea=S.mesh();sea.renderOrder=1;sea.name='sea';G.scene.add(sea);
  /* fresh water */
  const W=build(),L=riverLine(4),up=L[0];for(let k=1;k<=3;k++)L.unshift({x:up.x-up.dx*4*k,z:up.z-up.dz*4*k,dx:up.dx,dz:up.dz});
@@ -55,7 +64,7 @@ export function createWater(G){U.uN.value=noiseTex();mat=makeMat();
  const fresh=W.mesh();fresh.renderOrder=2;fresh.name='fresh';G.scene.add(fresh);
  /* mist where it lands */
  const R=rng(5),mg=new THREE.IcosahedronGeometry(1,1),mm=new THREE.MeshBasicMaterial({color:'#eefaff',transparent:true,opacity:.3,depthWrite:false}),mist=new THREE.InstancedMesh(mg,mm,14),ms=[];for(let i=0;i<14;i++)ms.push([FALL.x+(R()-.5)*18,FALL.z1-4+R()*7,R(),1.2+R()*2]);mist.frustumCulled=false;mist.renderOrder=3;G.scene.add(mist);const M=new THREE.Matrix4(),dark=new THREE.Color('#33457c'),w1=new THREE.Color();let night=0;
- return{sea,fresh,update(dt){U.uT.value=(U.uT.value+dt)%3600;const t=U.uT.value,s=G.sky&&G.sky.sun,cam=G.camera.position;
+ return{sea,fresh,update(dt){sea.look(G.camera);fresh.look(G.camera);U.uT.value=(U.uT.value+dt)%3600;const t=U.uT.value,s=G.sky&&G.sky.sun,cam=G.camera.position;
   if(s){const n=G.sky.isNight?1:0;night+=(n-night)*Math.min(1,dt*.6);const k=Math.min(1,Math.max(0,s.intensity/2.2))*(1-night);uLight.value.copy(dark).lerp(w1.copy(s.color).lerp(uWhite,.55),k);uSun.value.copy(s.position).sub(s.target.position).normalize()}
   if(G.scene.fog)uSky.value.copy(G.scene.fog.color).lerp(zen,.55*Math.min(1,uLight.value.b));
   mist.visible=Math.hypot(cam.x-FALL.x,cam.z-FALL.z1)<130;if(mist.visible){for(let i=0;i<14;i++){const m=ms[i],k=(t*.22+m[2])%1,q=m[3]*(.5+k)*Math.sin(k*3.14);M.makeScale(q,q*.75,q);M.setPosition(m[0],26+k*5,m[1]+k*3);mist.setMatrixAt(i,M)}mist.instanceMatrix.needsUpdate=true}}}}

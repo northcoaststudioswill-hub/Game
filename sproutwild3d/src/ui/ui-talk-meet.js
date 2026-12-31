@@ -3,7 +3,7 @@
    createMeets(G,U,views) -> {open(b,at) -> scene or null when there is no clear view, update(dt)} ; scene {el, t, update(dt), close()} */
 import {THREE,clamp,angDiff,mergeGeometries} from '../core/kit.js';import {TYPES,sp} from '../core/data.js';
 /* what each kind does when it is being itself */
-const HABIT={CINDERCAP:'puff',MAGMOSS:'dim',PEBBLIT:'dig',BOULDERHOUND:'shakeoff',DRIZZLET:'hopspin',TIDEBUD:'stretch',ZIPWIG:'buzz',VOLTHARE:'thump',FERNFANG:'sniff',BLOOMBOAR:'shakeoff',CLOVERIMP:'scratch',AURICORN:'paw',MELONKIN:'peek',PYTHORN:'tilt',LANTERNWISP:'raise',STONESQUIRE:'dim',CUYAPUP:'scratch',BESSLING:'honk',GRASSKIN:'stretch',EMBERCAP:'puff',TIDESTAG:'paw',FERNHOWL:'howl',CUYAFLARE:'stretch',BESSIE:'honk',MOSSMAN:'bow'};
+const HABIT={CINDERCAP:'puff',MAGMOSS:'dim',PEBBLIT:'dig',BOULDERHOUND:'shakeoff',DRIZZLET:'hopspin',TIDEBUD:'stretch',ZIPWIG:'buzz',VOLTHARE:'thump',FERNFANG:'sniff',BLOOMBOAR:'shakeoff',CLOVERIMP:'scratch',AURICORN:'paw',MELONKIN:'peek',PYTHORN:'tilt',LANTERNWISP:'raise',STONESQUIRE:'dim',CUYAPUP:'scratch',BESSLING:'honk',GRASSKIN:'stretch',EMBERCAP:'puff',TIDESTAG:'paw',FERNHOWL:'howl',CUYAFLARE:'stretch',BESSIE:'honk',MOSSMAN:'bow',PECKLET:'hopspin',LUCKNUT:'hopspin',HONKOLITH:'raise',CODPIECE:'shakeoff',NEIGHSAYER:'paw',TOADHOLE:'puff'};
 export const MEET_CSS=`#ui.says .toasts{top:calc(var(--st) + 2px)}
 .meet{position:absolute;inset:0;pointer-events:none}.meet .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,14,30,.34),transparent 22%,transparent 52%,rgba(12,14,30,.62) 82%,rgba(12,14,30,.84));animation:meetf .7s both}
 .meet .lo{position:absolute;left:var(--sl);right:var(--sr);bottom:calc(var(--sb) + 10px);max-width:620px;margin:0 auto;animation:meetu .5s .75s both cubic-bezier(.2,.9,.3,1)}

@@ -7,6 +7,7 @@ const ARENAS=GUARDIANS.concat(BOTTIE),PTS=POSTS.concat(Object.values(SPOTS).map(
 /* may something solid of radius r stand here? keeps roads, arenas, Lantern posts and people's spots open */
 export const open=(x,z,r,road=2.9)=>roadDist(x,z)-r>road&&ARENAS.every(a=>Math.hypot(x-a.x,z-a.z)-r>a.r+.3)&&PTS.every(p=>Math.hypot(x-p.x,z-p.z)-r>3.2);
 const flat=g=>{const q=g.index?g.toNonIndexed():g;q.computeVertexNormals();return q};
+export const FAR=230;const SMALL=.9;
 export function Mark(G,W,name){const rock=[],brick=[],glow=[],M={name,skipped:0,solid(x,z,r,top){W.addCollider(top===undefined?{x,z,r}:{x,z,r,top})},
   rock(g,c,o){rock.push(part(g,c,o));return M},brick(g,c,o){brick.push(part(g,c,o));return M},glow(g,c,o){glow.push(part(g,c,o));return M},
   /* a lumpy boulder sunk a little into the ground. o: {y, sx, sy, sz, seed, c(top colour), c2, solid, force} */
@@ -28,5 +29,6 @@ export function Mark(G,W,name){const rock=[],brick=[],glow=[],M={name,skipped:0,
     if(o.solid!==false&&r>.25){const g=heightAt(L[i].x,L[i].z);if(L[i].y-r<g+1.9&&L[i].y+r>g+.3){const top=L[i].y+r*.85;if(o.force||open(L[i].x,L[i].z,r,2.4))M.solid(L[i].x,L[i].z,r*.95,top);else M.skipped++}}}
    for(let i=0;i<n;i++)for(let j=0;j<k;j++){const a=ring[i][j],b=ring[i][(j+1)%k],c=ring[i+1][j],d=ring[i+1][(j+1)%k];pos.push(...a,...b,...c,...b,...d,...c)}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();(o.glow?glow:rock).push(part(g,col));return M},
-  done(){const out=[];for(const[a,m]of[[rock,ROCK],[brick,BRICK],[glow,LAMP]])if(a.length){const q=new THREE.Mesh(merge(a),m);q.name=name;q.castShadow=q.receiveShadow=m!==LAMP;q.matrixAutoUpdate=false;G.scene.add(q);out.push(q)}rock.length=brick.length=glow.length=0;return M.meshes=out}};return M}
+  done(){const out=[];for(const[a,m]of[[rock,ROCK],[brick,BRICK],[glow,LAMP]])if(a.length){/* the big pieces first: from FAR metres on only those are drawn, the small ones would be a pixel or two */const R=new Map();for(const g of a){g.computeBoundingSphere();R.set(g,g.boundingSphere.radius)}a.sort((x,y)=>R.get(y)-R.get(x));let big=0;for(const g of a)if(R.get(g)>=SMALL)big+=g.attributes.position.count;
+   const q=new THREE.Mesh(merge(a),m);q.userData.big=m===LAMP?0:big;q.name=name;q.castShadow=q.receiveShadow=m!==LAMP;q.matrixAutoUpdate=false;G.scene.add(q);out.push(q)}rock.length=brick.length=glow.length=0;return M.meshes=out}};return M}
 export {THREE,part,box,cyl,cone,rng,heightAt,noise,roadDist,PADS};

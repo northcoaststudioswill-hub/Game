@@ -17,15 +17,16 @@ const weld=g=>{g.computeVertexNormals();const p=g.attributes.position,n=g.attrib
 /* rounded box: a ball pushed toward its corners */
 export const rbox=(sx,sy,sz,o={},pw=.38,w=12,h=8)=>{const m_=Math.max(sx,sy,sz);if(m_<.05){w=6;h=4}else if(m_<.1){w=8;h=6}w=Math.max(8,Math.round(w*FINE.q/2)*2);h=Math.max(4,Math.round(h*FINE.q/2)*2);const g=clean(new THREE.SphereGeometry(1,w,h)),p=g.attributes.position,f=v=>Math.sign(v)*Math.pow(Math.abs(v),pw);
  for(let i=0;i<p.count;i++)p.setXYZ(i,f(p.getX(i))*sx/2,f(p.getY(i))*sy/2,f(p.getZ(i))*sz/2);return xf(weld(g),o)};
-/* a tapering, bending tube. pts [[x,y,z]..], r number per point, flat = thickness along `out`, out = which way the flat side looks */
-export function tube(pts,rad,{n=8,flat=1,out=[0,0,1],steps=0}={}){n=q_(n,Math.min(n,5));if(steps)steps=q_(steps,pts.length-1);let P=pts.map(p=>V(...p)),R=rad;
+/* a tapering, bending tube. pts [[x,y,z]..], r number per point, flat = thickness along `out`, out = which way the flat side looks.
+   cap: 1 closes the start, 2 the end, 3 both. Leave out an end that is buried in something else */
+export function tube(pts,rad,{n=8,flat=1,out=[0,0,1],steps=0,cap=3}={}){n=q_(n,Math.min(n,5));if(steps)steps=q_(steps,pts.length-1);let P=pts.map(p=>V(...p)),R=rad;
  if(steps){const c=new THREE.CatmullRomCurve3(P,false,'catmullrom',.5),N=[],Q=[];for(let i=0;i<=steps;i++){const t=i/steps,f=t*(P.length-1),k=Math.min(P.length-2,Math.floor(f));N.push(c.getPoint(t));Q.push(rad[k]+(rad[k+1]-rad[k])*(f-k))}P=N;R=Q}
  const pos=[],idx=[],O=V(...out),T=V(),S=V(),U=V(),m=P.length;
  for(let i=0;i<m;i++){T.subVectors(P[Math.min(m-1,i+1)],P[Math.max(0,i-1)]).normalize();S.crossVectors(O,T);if(S.lengthSq()<1e-5)S.crossVectors(V(1,0,.01),T);S.normalize();U.crossVectors(T,S);
   for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=Math.cos(a)*R[i],y=Math.sin(a)*R[i]*flat;pos.push(P[i].x+S.x*x+U.x*y,P[i].y+S.y*x+U.y*y,P[i].z+S.z*x+U.z*y)}}
  for(let i=0;i<m-1;i++)for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;idx.push(a,b,a+n,b,b+n,a+n)}
  const e=(i,end)=>{const c=pos.length/3;T.subVectors(P[Math.min(m-1,i+1)],P[Math.max(0,i-1)]).normalize().multiplyScalar(R[i]*.55*(end?1:-1)*Math.min(1,flat*1.5));pos.push(P[i].x+T.x,P[i].y+T.y,P[i].z+T.z);for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;end?idx.push(a,b,c):idx.push(b,a,c)}};
- e(0,false);e(m-1,true);return make(pos,idx)}
+ if(cap&1)e(0,false);if(cap&2)e(m-1,true);return make(pos,idx)}
 /* stacked ovals, top to bottom or bottom to top: rings [y,rx,rz,z=0,x=0]; pw<1 squares them off */
 export function loft(rings,n=16,{pw=1,open=false}={}){n=q_(n,8);const up=rings[0][0]<rings[rings.length-1][0],pos=[],idx=[],m=rings.length,f=v=>Math.sign(v)*Math.pow(Math.abs(v),pw);
  for(const[y,rx,rz,z=0,x=0]of rings)for(let k=0;k<n;k++){const a=k/n*Math.PI*2;pos.push(x+f(Math.sin(a))*rx,y,z+f(Math.cos(a))*rz)}
@@ -72,6 +73,8 @@ const facets=(g,f)=>{const c=[],G=g.toNonIndexed(),P=G.attributes.position,N=G.a
 export class Build{constructor(bones){this.names=bones.map(b=>b[0]);this.P=[];this.ink=.006}
  /* bone: a name, or (x,y,z)=>[[name,weight],...] */
  add(geo,col,bone,{o=1,shade=.16,glow=0,hard=0}={}){if(geo.userData.flat)o=0;if(o){geo.computeBoundingSphere();if(geo.boundingSphere.radius<.055)o=0}if(hard)col=facets(geo,col);this.P.push({geo,col:col.col||col,bone,o,shade,glow});if(col.geo)this.P[this.P.length-1].geo=col.geo;return this}
+ /* forget the triangles that lie wholly inside something else: `under` says where that is. bone: only what hangs on that bone; from: only pieces added since */
+ cull(under,bone,from=0){for(const p of this.P.slice(from)){if(bone&&p.bone!==bone)continue;const q=p.geo.attributes.position,I=p.geo.index,k=[],on=i=>under(q.getX(i),q.getY(i),q.getZ(i));for(let i=0;i<I.count;i+=3){const a=I.getX(i),b=I.getX(i+1),c=I.getX(i+2);if(!(on(a)&&on(b)&&on(c)))k.push(a,b,c)}if(k.length<I.count)p.geo.setIndex(k)}return this}
  pack(glow=0){const L=this.P.filter(p=>p.glow==glow);if(!L.length)return null;let nv=0,ni=0;for(const p of L){const v=p.geo.attributes.position.count,q=p.geo.index.count;nv+=v*(p.o?2:1);ni+=q*(p.o?2:1)}
   const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),si=new Uint8Array(nv*4),sw=new Float32Array(nv*4),idx=new Uint16Array(ni);let v=0,q=0,q2=0;for(const p of L)q2+=p.geo.index.count;const base=q2;
   for(const p of L){const g=p.geo,P=g.attributes.position,N=g.attributes.normal,I=g.index,c=P.count;let y0=1e9,y1=-1e9;for(let i=0;i<c;i++){y0=Math.min(y0,P.getY(i));y1=Math.max(y1,P.getY(i))}

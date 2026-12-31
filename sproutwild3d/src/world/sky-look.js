@@ -45,8 +45,8 @@ for(const k in MOODS){MOODS[k].hn=MOODS[k].fog;MOODS[k].hm=MOODS[k].fog;MOODS[k]
 MOODS.lit=MOODS.hope;MOODS.boss=MOODS.guardian;MOODS.gloom=LOOK.GLOOM;
 /* falling and floating things. v: drift; f: flutter; s: size; st: stretch; sp: spin; bl: blink; a: brightness; add: 1 glows; box: size of the cloud of them round the camera */
 export const FALL={
- rain:  {n:1,  v:[1.5,-21,.6],f:0,  s:.022,st:36,sp:0,bl:0,a:.62,add:.35,c1:'#cfe4ff',c2:'#a8ccf8',box:[20,13,20]},
- snow:  {n:.9, v:[1.4,-1.7,.7],f:.5,s:.085,st:1, sp:0,bl:0,a:.95,add:0,  c1:'#ffffff',c2:'#e4f0ff',box:[18,11,18]},
+ rain:  {n:1,  v:[1.5,-21,.6],f:0,  s:.031,st:25,sp:0,bl:0,a:.85,add:.35,c1:'#e4f0ff',c2:'#a8ccf8',box:[13,10,13]},
+ snow:  {n:.9, v:[1.4,-1.7,.7],f:.5,s:.12,st:1, sp:0,bl:0,a:.95,add:0,  c1:'#ffffff',c2:'#a4c4ee',box:[15,10,15]},
  embers:{n:.45,v:[2.2,1.5,-.8],f:.7,s:.085,st:1, sp:0,bl:.5,a:1.2,add:.55,c1:'#ff9a20',c2:'#ff4a10',box:[22,10,22]},
  breeze:{n:.14,v:[5.2,-.7,1.6],f:1.1,s:.17, st:.5,sp:1,bl:0,a:1,  add:0,  c1:'#9cd860',c2:'#ffd0dc',box:[26,9,26]},
  mist:  {n:.05,v:[.7,.02,.2],f:.5,s:4.6,st:.45,sp:0,bl:0,a:.13,add:0,  c1:'#f0f8ff',c2:'#dcecf4',box:[60,9,60]},

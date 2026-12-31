@@ -13,7 +13,7 @@ export function createFriends(G,H,crew){const D=()=>G.save.d,HM=()=>D().home,P=G
  /* ---- the rings ---- */
  const ringsDue=()=>Math.min(MAXRING,Math.floor((D().shown||0)/10)),gifts={get green(){return D().shown>=10},get warm(){return D().shown>=20},get big(){return D().shown>=30}};
  const calm=()=>G.playing&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(G.story&&G.story.busy)&&!P.frozen&&!P.dead;
- function payRings(){const h=HM(),was=h.rings||0,now=ringsDue();if(now<=was)return;h.rings=now;const n=now-was,got=GIFTS.slice(was,now);G.save.give('heart',3*n);
+ function payRings(){const h=HM(),was=h.rings||0,now=ringsDue();if(now<=was)return;/* not over the last scene: everybody is waiting there, and it comes right after */if(D().quest==='end')return;h.rings=now;const n=now-was,got=GIFTS.slice(was,now);G.save.give('heart',3*n);
   G.ui.banner&&G.ui.banner(n>1?'THE LANTERN HAS '+now+' RINGS':'THE LANTERN GROWS A RING',got.length===1&&n===1?got[0][1]+'. '+got[0][2]:got.length?got.map(g=>g[1]).join(', ')+', and '+3*n+' hearts':'Three hearts for the keeper.');G.audio.play('lantern');
   for(let i=was;i<now;i++)if(GIFTS[i])G.emit('ringGift',{n:(i+1)*10,name:GIFTS[i][1],text:GIFTS[i][2]});G.save.write()}
  G.on('battleEnd',o=>{if(!o||!o.won||!gifts.warm)return;let any=false;for(const b of G.party.list){const m=G.party.stats(b).hp;if(b.hp>0&&b.hp<m){b.hp=Math.min(m,b.hp+Math.ceil(m*.15));any=true}}if(P.hp>0&&P.hp<P.maxHp){P.heal(15);any=true}if(any){const a=actor(G.party.lead);v.copy(a?a.pos:P.pos).y+=.8;G.fx.burst&&G.fx.burst('heal',v,{color:'#ffd98a',n:10})}});

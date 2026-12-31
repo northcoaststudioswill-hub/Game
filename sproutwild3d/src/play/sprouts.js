@@ -1,13 +1,17 @@
 /* SPROUTS: the squad that follows you, and everything you throw them at.
-   s.state: follow | hand | fly | stick | fall | idle | work | back | dazed. A sprout is never deleted: whatever happens it comes back. */
-import {THREE,part,merge,ball,box,cyl,cone,damp,clamp,angDiff,dist2,MAT} from '../core/kit.js';import {TYPES} from '../core/data.js';import {createGarden,GROW} from './sprouts-garden.js';import {createJoins} from './sprouts-join.js';
+   s.state: follow | hand | fly | stick | fall | idle | work | back | dazed | play. A sprout is never deleted: whatever happens it comes back.
+   take(type,n) -> how many really left the squad (they run home to the Lantern's soil)    out [{i,n,t}], send(i) -> '' or why not: expeditions (sprouts-out.js)
+   games(on) lets them play about while you stand still (sprouts-play.js)    hat(sprout,k) k 1..8 a colour of wool, true any, false none; worn until next morning
+   workers: where the ones who live at Sunkeep are working (sprouts-home.js) */
+import {THREE,part,merge,ball,box,cyl,cone,damp,clamp,angDiff,dist2,MAT} from '../core/kit.js';import {TYPES} from '../core/data.js';import {createGarden,GROW,SLOTS} from './sprouts-garden.js';import {createJoins} from './sprouts-join.js';
+import {createOut} from './sprouts-out.js';import {createGames} from './sprouts-play.js';import {createAtHome} from './sprouts-home.js';import {createHeadgear} from './sprouts-walk.js';
 const GA=2.399963,FAR=30,SIZE=1.3;
 export function createSprouts(G){
  const R=Math.random,list=[],v=new THREE.Vector3(),u=new THREE.Vector3(),SW={swim:false,air:false},has=[0,0,0,0,0,0];let type=0,uid=1,cool=0,frame=0,nF=0,moving=false,berry=false;
  const fx=(n,a,b,c)=>G.fx[n]&&G.fx[n](a,b,c),snd=(n,p)=>G.audio.play&&G.audio.play(n,{pos:p});
  const cap=()=>8+4*G.save.d.builds.filter(b=>b.k==='pen').length+(G.home&&G.home.squadBonus||0);
  const counts=()=>{const c=[0,0,0,0,0,0];for(const s of list)c[s.type]++;return c};
- const count=()=>list.length,ready=s=>s.state==='follow'||s.state==='hand'||s.state==='back'&&!s.item&&dist2(s.pos,G.player.pos)<7;
+ const count=()=>list.length,ready=s=>s.state==='follow'||s.state==='hand'||s.state==='play'||s.state==='back'&&!s.item&&dist2(s.pos,G.player.pos)<7;
  const available=()=>{const c=[0,0,0,0,0,0];for(const s of list)if(ready(s))c[s.type]++;return c};
  const sync=()=>{const c=counts();for(let i=0;i<6;i++){has[i]=c[i];G.save.d.sprouts[i]=c[i]}};
  function add(t,pos,stage=0){const p=G.player.pos,m=G.creatures.makeSprout(t);m.setStage(stage);const s={id:uid++,type:t,stage,model:m,pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:R()*6.28,state:'follow',t:0,vy:0,air:false,wet:false,wl:null,ride:null,riders:0,slot:0,hopT:R()*2,seed:R()*100,from:new THREE.Vector3(),to:new THREE.Vector3(),T:1,arc:1,target:null,tr:null,off:new THREE.Vector3(),item:null,itemN:0,stuck:0,far:9,spin:0,leaf:null,wall:0,sx:0,sz:-1,side:1,row:0,lat:0,stay:1.05,glow:0,hug:null,handT:0};
@@ -29,7 +33,7 @@ export function createSprouts(G){
  const centre=(o,out)=>G.player.aim.centre(o,out);
  const wildish=o=>!!(o&&o.pos&&(o.sp||o.guardian));
  function throwAt(o){if(!o||cool>0)return null;const s=next();if(!s){snd('no');if(!list.length)G.ui.toast('No sprouts yet. Pluck some from the soil.');return null}const P=G.player;if(s.type!==type&&!pick(type))setType(s.type);
-  s.state='fly';s.item=null;hold(s);s.ride=null;s.hug=null;s.flip=0;s.model.root.rotation.x=s.model.root.rotation.z=0;const A=P.aim;A.hand(s.from);
+  if(s.state==='play')games.drop(s);s.state='fly';s.item=null;hold(s);s.ride=null;s.hug=null;s.flip=0;s.model.root.rotation.x=s.model.root.rotation.z=0;const A=P.aim;A.hand(s.from);
   if(o.pos){s.target=o;centre(o,s.to)}else{s.target=null;s.to.copy(o)}let d=Math.hypot(s.to.x-s.from.x,s.to.z-s.from.z);if(d>FAR+4){const k=(FAR+4)/d;s.to.lerpVectors(s.from,s.to,k);d=FAR+4}
   A.solve(s.from,s.to,s.target);s.arc=A.h;s.T=clamp(d/(s.type===3?27:19),.22,1.7)*(s.arc>.6+d*.13?1.25:1);s.t=0;s.pos.copy(s.from);s.model.play('throw');s.model.setTuck(true);s.model.setGlow(0);s.tr=G.fx.trail?G.fx.trail(s.model.root,{color:TYPES[s.type].l}):null;s.yaw=Math.atan2(s.to.x-s.from.x,s.to.z-s.from.z);cool=has[3]&&s.type===3?.12:.2;snd('sprout_throw',s.pos);G.emit('throw',{type:s.type,sprout:s});return s}
  /* a berry flies the same arc. Where it lands, somebody may come and look */
@@ -45,16 +49,16 @@ export function createSprouts(G){
  /* the middle of Will's real right hand, wherever the pose has put it */
  function palm(out){const h=G.player.model.hand;if(!h)return G.player.aim.hand(out);h.updateWorldMatrix(true,false);return out.setFromMatrixPosition(h.matrixWorld)}
  function whistle(){const p=G.player.pos;fx('ring',p,{color:'#fff6b0',r:9,t:.6});snd('whistle',p);for(const s of list){if(s.state==='follow'||s.state==='hand'||s.state==='fly'||s.state==='back')continue;if(s.state==='stick'||s.state==='fall'){s.recall=1;if(s.state==='stick'){free(s);toss(s,3,0,0)}continue}wake(s)}G.emit('whistle')}
- const wake=s=>{free(s);s.flip=0;s.hug=null;s.model.setTuck(false);s.model.setGlow(0);s.model.root.rotation.x=s.model.root.rotation.z=0;s.state='back';s.t=0};
+ const wake=s=>{if(s.state==='play')games.drop(s);free(s);s.flip=0;s.hug=null;s.model.setTuck(false);s.model.setGlow(0);s.model.root.rotation.x=s.model.root.rotation.z=0;s.state='back';s.t=0};
  /* knocked silly for a while. The battle side calls these */
- function daze(s,t=5){if(s.state==='dazed'||s.state==='hand')return;free(s);s.state='dazed';s.t=t;s.vel.set(0,0,0);s.air=true;s.vy=Math.max(s.vy,2.5);fx('burst','star',s.pos,{n:5});snd('daze',s.pos)}
+ function daze(s,t=5){if(s.state==='dazed'||s.state==='hand')return;if(s.state==='play')games.drop(s);free(s);s.state='dazed';s.t=t;s.vel.set(0,0,0);s.air=true;s.vy=Math.max(s.vy,2.5);fx('burst','star',s.pos,{n:5});snd('daze',s.pos)}
  function dazeNear(pos,r,t){let n=0;for(const s of list)if(s.state!=='fly'&&s.state!=='hand'&&dist2(s.pos,pos)<r&&Math.abs(s.pos.y-pos.y)<2.5){daze(s,t);n++}return n}
 
  /* ---- landing ---- */
  /* how it holds on tells you how near the light is: thrown off high while a foe shrugs it off; low, long and gold when one or two more will do it */
  function stick(s,w){const un=G.wild.unseen?G.wild.unseen(w):false,own=w.types?w.types.includes(s.type):false,l0=w.light||0,n=(own?2:1)*(s.stage===2?1.5:1);s.state='stick';s.t=0;s.stay=1.05;s.glow=0;s.target=w;s.hug=w;const a=Math.atan2(s.from.x-w.pos.x,s.from.z-w.pos.z)+(R()-.5)*1.5;s.off.set(a-w.yaw,.4+R()*.45,.78);s.model.setTuck(false);s.model.play('cheer');w.lastSprout=s;
   G.wild.shine(w,n,{unseen:un,type:s.type,sprout:s,from:s.from});if(s.stage===2)fx('burst','petal',s.pos,{n:8,color:TYPES[s.type].l});
-  if(w.guardian||w.gone||w.state==='calm')return;const got=(w.light||0)-l0,full=n/(G.wild.need?G.wild.need(w.lv||1):6+(w.lv||1)*.9);
+  if(w.guardian||w.gone||w.state==='calm')return;const got=(w.light||0)-l0,full=n/(G.wild.need?G.wild.need(w):6+(w.lv||1)*.9);
   if(w.state==='fight'&&w.light<.4&&got<full*.6){/* shrugged off */s.hug=null;s.target=null;u.copy(s.pos);fx('burst','dark',u,{n:8,size:.7});snd('bounce',s.pos);const k=3.2+R()*1.2;toss(s,7.2,Math.sin(a)*k,Math.cos(a)*k);s.model.play('hurt');s.flip=1}
   else if(w.light>.75){s.stay=1.55;s.glow=1;s.off.y=.10+R()*.12;s.off.z=.98;s.model.play('hug')}}
  const DMG={0:{tree:2,bush:1,reed:1},1:{rock:3,ore:3},2:{bush:1.5,reed:1.5},3:{},4:{bush:3,reed:3,tree:1.6},5:{}};
@@ -146,21 +150,32 @@ export function createSprouts(G){
    case'fall':s.t+=dt;if(s.flip)s.model.root.rotation.x-=dt*12;s.pos.x+=s.vel.x*dt;s.pos.z+=s.vel.z*dt;G.world.collide(s.pos,.17);G.world.dome.keepOut(s.pos,null,.17);if(fall(s,dt)||s.t>5){if(s.recall){s.recall=0;wake(s)}else landed(s)}break;
    case'idle':fall(s,dt);s.vel.set(0,0,0);if((s.t-=dt)<=0)wake(s);break;
    case'work':work(s,dt);break;
+   case'play':games.drive(s,dt);break;
    case'dazed':fall(s,dt);s.t-=dt;s.model.root.rotation.z=1.15+Math.sin(G.time*5+s.seed)*.08;if(Math.floor(s.t*1.4)!==Math.floor((s.t+dt)*1.4)){v.copy(s.pos);v.y+=.6;fx('burst','star',v,{n:1,size:.6})}if(s.t<=0)wake(s)}
   if(!(s.pos.y>-60&&s.pos.y<400)||s.pos.x!==s.pos.x||s.pos.z!==s.pos.z)sneakBack(s);
   const r=s.model.root;r.position.copy(s.pos);r.rotation.y=s.yaw;SW.swim=s.wet&&s.type===2;SW.air=s.air||s.state==='fly';s.model.setMove(s.state==='fly'||s.state==='stick'||s.state==='hand'?0:Math.hypot(s.vel.x,s.vel.z),SW);const z=s.state==='hand'?1.02:SIZE,q=r.scale.x;if(q!==z)r.scale.setScalar(Math.abs(q-z)<.01?z:damp(q,z,12,dt));s.model.update(dt)}
  function update(dt){if(G.mode==='title'||G.mode==='menu')return;frame++;cool-=dt;const P=G.player,p=P.pos;
   if(G.playing&&!P.bonded){if(G.input.pressed('whistle'))whistle()}if(G.playing&&G.input.pressed('type')&&(list.length||mayBerry()))cycle();if(berry&&!mayBerry())setBerry(false);
-  moving=Math.hypot(P.vel?P.vel.x:0,P.vel?P.vel.z:0)>.3;look();nF=0;for(const s of list){if(s.state==='follow')s.slot=nF++;else if(pw.on&&s.state==='idle'&&s.t>.05&&inView(s.pos))s.t=.05}fan(dt);
-  if(P.aim&&P.aim.ready&&G.playing&&!berry){let h=null;for(const s of list)if(s.state==='hand')h=s;if(h&&h.type!==type&&pick(type)){h.state='follow';h.air=true;h.handT=0;h.model.root.rotation.x=h.model.root.rotation.z=0;h.model.play(null);h=null}if(!h&&cool<=0){const s=next();if(s){if(s.ride)unride(s);s.state='hand';s.handT=0;s.model.play('held');s.model.root.rotation.x=0}}}
+  moving=Math.hypot(P.vel?P.vel.x:0,P.vel?P.vel.z:0)>.3;look();nF=0;for(const s of list){if(s.state==='follow')s.slot=nF++;else if(pw.on&&s.state==='idle'&&s.t>.05&&inView(s.pos))s.t=.05}games.update(dt);fan(dt);
+  if(P.aim&&P.aim.ready&&G.playing&&!berry){let h=null;for(const s of list)if(s.state==='hand')h=s;if(h&&h.type!==type&&pick(type)){h.state='follow';h.air=true;h.handT=0;h.model.root.rotation.x=h.model.root.rotation.z=0;h.model.play(null);h=null}if(!h&&cool<=0){const s=next();if(s){if(s.ride)unride(s);if(s.state==='play')games.drop(s);s.state='hand';s.handT=0;s.model.play('held');s.model.root.rotation.x=0}}}
   for(let i=0;i<list.length;i++){const a=list[i];if(a.state!=='follow'&&a.state!=='work'&&a.state!=='idle'||a.ride)continue;for(let j=i+1;j<list.length;j++){const b=list[j];if(b.state!=='follow'&&b.state!=='work'&&b.state!=='idle'||b.ride)continue;const X=b.pos.x-a.pos.x,Z=b.pos.z-a.pos.z,d=X*X+Z*Z;if(d<.16&&d>1e-6){const l=Math.sqrt(d),k=(.4-l)/l*Math.min(.5,dt*7);a.pos.x-=X*k;a.pos.z-=Z*k;b.pos.x+=X*k;b.pos.z+=Z*k}}}
   for(const s of list)one(s,dt);let c=0;for(const s of list)if(s.wet&&s.type!==2&&!s.ride&&!s.air&&s.state!=='fly'&&c<40){QQ.setFromAxisAngle(UP,s.yaw);v.set(s.pos.x,s.pos.y+.015,s.pos.z);LEAF.setMatrixAt(c++,M4.compose(v,QQ,ONE))}LEAF.count=c;LEAF.visible=c>0;if(c)LEAF.instanceMatrix.needsUpdate=true;
-  berries(dt);garden.update(dt)}
+  gear.draw(list,!!games.now);if(hatted&&hatDay!==G.sky.day&&G.sky.hour>=6){hatted=false;for(const s of list)s.hat=0}
+  berries(dt);garden.update(dt);home.update(dt);expeditions.update(dt)}
+
+ /* ---- leaving the squad, and hats ---- */
+ let hatted=false,hatDay=0;const gear=createHeadgear(G),games=createGames(G,S,{step,fall}),expeditions=createOut(G,S,{geo}),home=createAtHome(G,S);
+ /* n of a kind out of the list, the ones nearest first and nobody who is in the air if it can be helped. The model goes along with whoever asked */
+ S.pull=(t,n)=>{const L=list.filter(s=>s.type===t).sort((a,b)=>(ready(b)?1:0)-(ready(a)?1:0)||dist2(a.pos,G.player.pos)-dist2(b.pos,G.player.pos)).slice(0,n);for(const s of L){if(s.item)deliver(s);if(s.state==='play')games.drop(s);if(s.ride)unride(s);for(const o of list)if(o.ride===s)unride(o);free(s);hold(s);s.hat=0;s.model.setTuck(false);s.model.setGlow(0);s.model.play(null);s.model.root.rotation.x=s.model.root.rotation.z=0;list.splice(list.indexOf(s),1)}sync();if(!has[type]&&list.length)setType(list[0].type);return L};
+ S.garden=garden;S.GROW=GROW;S.send=i=>expeditions.send(i);S.games=on=>{games.on=on!==false;return games.now};
+ S.take=(t,n)=>{let k=0;while(k<n&&garden.soil.length<SLOTS){const s=S.pull(t,1)[0];if(!s)break;garden.plant(t,GROW[s.stage],s.pos.clone());s.model.dispose();k++}return k};
+ S.hat=(s,on)=>{if(!s||!list.includes(s))return false;s.hat=on?on===true?1+((R()*8)|0):on:0;if(s.hat){hatted=true;hatDay=G.sky.day}return true};
+ S._=({games,expeditions,home});
 
  /* ---- saving ---- */
  function clear(){for(const s of list){free(s);hold(s);s.model.dispose()}list.length=0;sync()}
  const place=()=>{const p=G.player.pos;for(const s of list){s.pos.set(p.x+(R()-.5)*3,0,p.z+1+R()*2);s.pos.y=G.world.heightAt(s.pos.x,s.pos.z)}head=G.player.yaw||0;fanN=-1};
- G.on('saving',d=>{sync();d.sproutwild=Object.assign(garden.save(),{squad:list.map(s=>[s.type,s.stage]),pick:type})});
+ G.on('saving',d=>{sync();d.sproutwild=Object.assign(garden.save(),{squad:list.map(s=>s.hat?[s.type,s.stage,s.hat]:[s.type,s.stage]),pick:type,hatDay})});
  G.on('newgame',()=>{clear();garden.clear();garden.plant(0,GROW[2]+1,null,9);garden.plant(2,GROW[2]+1,null,10);garden.plant(4,GROW[2]+1,null,11);type=0;berry=false;head=Math.PI});
- G.on('loaded',()=>{const d=G.save.d,o=d.sproutwild,old=d.sprouts.slice();clear();garden.load(o);if(o&&o.squad)for(const[t,st]of o.squad)add(t,null,st);else old.forEach((n,t)=>{for(let i=0;i<n;i++)add(t)});berry=false;type=o&&o.pick||0;if(!has[type]&&list.length)type=list[0].type;place()});
- return Object.defineProperties(S,Object.getOwnPropertyDescriptors({garden,gates:garden.patches,throwAt,whistle,daze,dazeNear,setType,setBerry,throwBerry,cycle,update,clear,get berry(){return berry},set berry(b){setBerry(b)},get cooling(){return Math.max(0,cool)},get type(){return type},set type(t){setType(t)},get soil(){return garden.soil}}))}
+ G.on('loaded',()=>{const d=G.save.d,o=d.sproutwild,old=d.sprouts.slice();clear();garden.load(o);hatted=false;if(o&&o.squad)for(const[t,st,h]of o.squad){const s=add(t,null,st);if(h){s.hat=h;hatted=true;hatDay=o.hatDay||0}}else old.forEach((n,t)=>{for(let i=0;i<n;i++)add(t)});berry=false;type=o&&o.pick||0;if(!has[type]&&list.length)type=list[0].type;place()});
+ return Object.defineProperties(S,Object.getOwnPropertyDescriptors({garden,get out(){return expeditions.out},get workers(){return home.workers},gates:garden.patches,throwAt,whistle,daze,dazeNear,setType,setBerry,throwBerry,cycle,update,clear,get berry(){return berry},set berry(b){setBerry(b)},get cooling(){return Math.max(0,cool)},get type(){return type},set type(t){setType(t)},get soil(){return garden.soil}}))}

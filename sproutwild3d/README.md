@@ -4,7 +4,7 @@ Will's Sproutwild as its own standalone 3D game: a third-person creature adventu
 game, make this standalone, research Aniimo and Arceus, and then make the game 3D like those games". What was taken from that research (how
 they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
-**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 2 MB, works offline. The 2D game is untouched in `alt/`.
+**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 3 MB, works offline. The 2D game is untouched in `alt/`.
 
 ![The valley](docs/look.png)
 
@@ -25,11 +25,25 @@ they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
 ## What is in it
 
-One valley with no loading, nine areas; 32 buddies, 14 of which grow into others at level 16; six sprout kinds; sneaking, throwing light, real-time fights; seven bond abilities; Sunkeep
+One valley with no loading, nine areas; 38 buddies, 14 of which grow into others at level 12; six sprout kinds; sneaking, throwing light, real-time fights; seven bond abilities; Sunkeep
 to build (nine buildings, jobs, crafting, three home levels); Lantern Town; four Guardians and Bottie; the 2D story from the cracked Lantern to
 the ending; day and night, weather, 15 generated tunes.
 
 ![Growing](docs/growing.png)
+
+New in the fifth build, the living valley (the plans were [`docs/LIVING.md`](docs/LIVING.md) and [`docs/ROUND5.md`](docs/ROUND5.md)):
+
+- **Everybody has a day of their own.** They get up, work, walk their dogs, sit down to supper in the square and go to bed. Nine new people, among them Ruby, Sav (he takes the beam), Scout and Gas Guy. Derek lives in the broken Flow Pros van.
+- **Will's scenes from the 2D game are here:** the calling at the first fire, Marcus's cottage party, the buddy you lost, King Bibi's idea, the soul lamp. Sprouts can go on expeditions.
+- **Supper has a chair for you,** and there is a log by the fire where Louie comes to sit.
+- **Six buddies from Northeast Ohio** live in the wild: PECKLET, LUCKNUT, CODPIECE, TOADHOLE, HONKOLITH and NEIGHSAYER.
+- **Big ones.** Now and then a much bigger wild buddy turns up, in a mood of its own. The guide tells you where.
+- **Bottie drops in** to insult you, before and after the ending.
+- **Tag in** another buddy in the middle of a fight. It arrives with a hit.
+- **Take your save with you:** copy it as text in the pause menu and paste it on another device. The game also saves by itself every 20 seconds.
+- **A new ending** with everybody you met in it.
+
+![The living valley](docs/living.jpg)
 
 New in the fourth build (the plan was [`docs/GUARDIANS.md`](docs/GUARDIANS.md)):
 
@@ -53,14 +67,15 @@ New in the third build (the plan was [`docs/NEXT.md`](docs/NEXT.md)):
 
 ![Round two](docs/round-two.jpg)
 
-## Status: fourth build, not yet played by a person
+## Status: fifth build, not yet played by a person from start to finish
 
-- **Nobody has played it by hand**, on a phone or a computer, and nobody has listened to the music, the buddy voices or any other sound. Everything below is by script.
-- Not tried on a real phone: speed, heat, button ticks, and PLAY IN SILENT MODE.
-- The Guardian events were played by scripts, not by thumbs. Pressing hard along the dome wall with the gates open can flicker for a moment.
-- Nobody has gone from start to finish in one unbroken run. The first hour was played in pieces with real taps; the story test jumps from place to place.
-- Bosses, by script, with buddies probably stronger than a player who heads straight on has by then (AURICORN and Bottie most of all; being measured): a fair player won 15 of 15, in 80 to 108 seconds. In the build before, a careless one won 17 of 20, usually narrowly and in about twice the time, and
-  2 of 4 against Bottie. That may be a little easy: `BT.dmg` in `battle-boss.js` is the dial.
+- Everything below was checked by script and by looking at pictures. Nobody on the team has listened to the music, the buddy voices or any other sound.
+- Not tried on a real phone or with a real gamepad: speed, heat, button ticks, and PLAY IN SILENT MODE.
+- Nobody has gone from start to finish in one unbroken run; the story test jumps from place to place.
+- A fight can go on through a castle wall if a wild buddy ends up on the other side. Walk away and it ends.
+- If you win your very first fight before lighting the first post, nobody explains sneaking.
+- By script no Guardian is a wall, and AURICORN is too easy. One tuning pass comes later. `BT.dmg` in `battle-boss.js` is the dial.
+- The house wall south of the supper table can take a third of the picture when the camera backs into it.
 - Heaviest views on phone settings: upright up to about 340k triangles. Sideways up to about 385k in Squire's Woods near the castle, over the target of 350k. The game lowers its quality by itself.
 - On the smallest old iPhone size (320x568) SNEAK and the sprout counter touch the stick.
 - In Crooked Hollow one giant root can fill much of an upright picture.
@@ -79,9 +94,9 @@ out, same words. The two starters you did not pick will come back one day; how i
 
 **Waiting for Will:** how the other two starters come back.
 
-**Being built now:** people with days of their own, more of Will's own cast, his story scenes from the 2D game, and expeditions.
+**Being built now:** all 24 Ohio buddies, the Rocky River, sprouts and buddies both useful at Sunkeep, six new places, favors; then Will's phone and his computer.
 
 ## For whoever works on it next
 
 `npm i`, then `node tools/build.mjs`. Read [`docs/CONTRACT.md`](docs/CONTRACT.md) first: what each file owns and how the parts talk.
-Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, `node tests/next-guardian.mjs [name|core|rules]`, `node tests/next-dome.mjs`, and the other `node tests/next-*.mjs` (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.
+Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, `node tests/next-guardian.mjs [name|core|rules]`, `node tests/next-dome.mjs`, `node tests/r5-*.mjs`, and the other `node tests/next-*.mjs` (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.
