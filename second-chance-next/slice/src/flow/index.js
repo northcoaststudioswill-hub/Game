@@ -19,21 +19,21 @@
      flow.ending               { page, press() }                 the last one (ending.js)
      flow.front(over)          the front page: Start, or Go on
      content/nights/<id>.json  { quest, first, saves: { step: line id }, opening: {}, print: {}, acts: [{ id, on, arg, when, near, r, y, wait, do: [], again }] }: what sets what off
-   Emits: flow.checkpoint(id), flow.step(quest, step), flow.beat(id), flow.beat_end(id), flow.say(who, text, step), flow.hush, flow.pause(on), flow.ask_nell(step), flow.title(on), flow.title_gone,
+   Emits: flow.checkpoint(id), flow.step(quest, step), flow.beat(id), flow.beat_end(id), flow.say(who, text, step), flow.hush, flow.pause(on), flow.ask_nell(step), flow.title(on), flow.title_gone, flow.front({ over, fresh } | null),
           flow.stick, flow.grab(on), flow.loose, flow.shot(n), flow.opening(stage), flow.page(page | null), flow.turn, flow.fall(why), flow.up(why), flow.look(place | null), other.step(place, n), coat.look(card)
    Draws its own pages (pages.js) until the interface says it does: ui.draws = { pages: true }.
    Saves: the night, the quest and the step, and what has been set off. */
 import { makeStage } from './stage.js'; import { makeLooks } from './looks.js'; import { makeFall } from './fall.js'; import { makeOpening } from './opening.js'; import { makeEnding } from './ending.js'; import { makePages } from './pages.js';
 export function install(game) {
-  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false;
+  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false, stray = 0;
   const F = {
     night: null, stage: makeStage(game), looks: makeLooks(game), falls: makeFall(game), get staging() { return F.opening.on && F.opening.stage !== 'title'; },
-    begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { F.goto(C('nights').friday ? C('nights').friday.first : 'start'); F.front(false); } },
+    begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { first = true; F.goto(C('nights').friday ? C('nights').friday.first : 'start'); first = false; F.front(false); } },
     goto(id) {
       if (id === 'start' && dipping && C('nights').friday) id = C('nights').friday.first;       // "From the beginning" in the pause menu, until content/checkpoints/start is the beginning
       const c = C('checkpoints')[id]; if (!c) throw new Error(`no checkpoint "${id}". There are: ${Object.keys(C('checkpoints')).join(' ')}`); game.reset(); here = id; world.load(c.map); minuteFor(c.map); layers.set('tonight'); player.place(c.at); cam.use('street'); tonight(c.night || null); if (c.night) rules.run(c.effects); F.populate(); if (c.quest) F.quest(...c.quest.split('.')); if (!c.night) rules.run(c.effects); if (c.struck) { game.minute.model.putOut(c.struck); game.minute.model.enter(); want = null; } if (c.layer && c.layer !== 'tonight') { layers.set(c.layer); if (c.layer === 'minute') game.minute.begin(); }
       if (c.with) { const f = game.people.get(c.with) || game.people.make(c.with, 'tonight', c.at); f.place(player.body.x - Math.sin(player.body.yaw) * 1.2, player.body.y, player.body.z - Math.cos(player.body.yaw) * 1.2, player.body.yaw); F.stage.follow(c.with, true); }
-      if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, false); bus.emit('flow.checkpoint', id);
+      if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, first); bus.emit('flow.checkpoint', id);
     },
     load(d) { game.reset(); layers.set('tonight'); saves.apply(d); here = null; if (world.map) minuteFor(world.map.id); cam.use('street'); F.populate(); bus.emit('flow.checkpoint', null); },
     save(label) { if (busy()) { want = label; return { ok: false, why: 'later' }; } want = null; return saves.save(label); },
@@ -46,7 +46,7 @@ export function install(game) {
     populate() { F.stage.set(F.night); }, fall: why => F.falls.down(why),
     /* nothing but the street and a word or two. The first press is also what lets a browser make a sound */
     front(over) {
-      const o = F.opening.stage === 'front', items = []; front = true; if (!game.mode.is('menu')) game.mode.push('menu'); player.hold('front'); talk.hushed = true; const shut = fn => () => { front = false; game.ui.menu(null); game.mode.pop('menu'); player.release('front'); talk.hushed = F.opening.on; fn(); };
+      const o = F.opening.stage === 'front', items = []; front = true; if (!game.mode.is('menu')) game.mode.push('menu'); player.hold('front'); talk.hushed = true; const shut = fn => () => { front = false; bus.emit('flow.front', null); game.ui.menu(null); game.mode.pop('menu'); player.release('front'); talk.hushed = F.opening.on; fn(); };
       const again = () => F.dip(() => F.goto(C('nights').friday.first), 0.25, 0.8);
       if (o) items.push({ label: L('start'), run: shut(() => F.opening.start()) }); else if (over) items.push({ label: L('back_street'), run: shut(() => F.dip(() => { F.ending.reset(); player.release('print'); game.mode.pop('scene'); talk.hushed = false; }, 0.05, 1)) }, { label: L('restart'), run: shut(again) }); else items.push({ label: L('go_on'), run: shut(() => {}) }, { label: L('restart'), run: shut(again) });
       bus.emit('flow.front', { over: !!over, fresh: o }); game.ui.menu({ title: over ? L('at_done') : '', items, front: true, close: () => { if (front) F.front(over); } });
@@ -59,11 +59,15 @@ export function install(game) {
       F.opening.fixed(dt); F.falls.fixed(dt); F.ending.fixed(dt); F.looks.fixed(dt);
       if (beat) { bt += dt; const s = beat.steps[bi]; if ((s.wait !== undefined && bt >= s.wait) || (s.until && rules.test(s.until)) || (s.say && ((bt > 0.3 && input.take('ok')) || (s.for && bt >= s.for))) || (s.wait === undefined && !s.until && !s.say)) nextBeat(); }
       if (q) { let n = base; while (n < q.steps.length && rules.test(q.steps[n].done)) n++; if (n !== qi) { const from = qi; if (n > from) for (let i = from; i < n; i++) if (q.steps[i]) rules.run(q.steps[i].leave); qi = n; const s = q.steps[n]; if (s) { if (n > from) rules.run(s.enter); bus.emit('flow.step', q.id, s.id); } } if (N) kept(); }
+      /* a fixed lens that nobody is holding any more is given back to the street */
+      stray = cam.id === 'fixed' && game.mode.is('street') && !F.looks.on && !F.staging && !beat ? stray + dt : 0; if (stray > 0.6) { stray = 0; cam.use('street', 0.6); }
       F.stage.fixed(dt, dt * game.worldScale); if (acts.length && !F.staging) set_off(dt);
       if (want && !busy()) F.save(want);
     },
     reset() { q = null; qi = base = 0; beat = null; dip = null; wide = 0; want = null; front = false; if (game.paused) game.paused = false; N = null; F.night = null; acts = []; fired.clear(); was.clear(); F.opening.reset(); F.falls.reset(); F.ending.reset(); F.looks.reset(); F.stage.reset(); }
   };
+  /* what these things sound like. A cue of the sound department's own, by the plain name, is used as soon as there is one */
+  const noise = (n, o) => game.sound.play(game.sound.cues && game.sound.cues[n] ? n : 'flow.' + n, o), NOISE = { 'flow.shot': 'shot', 'flow.title': 'title', 'flow.fall': 'fall' }; for (const e in NOISE) bus.on(e, x => { if (x) noise(NOISE[e]); }); bus.on('flow.turn', () => noise('turn')); bus.on('flow.grab', on => { if (!C('fights').grip) noise(on ? 'grab' : 'loose'); }); bus.on('other.step', (at, n) => noise(n % 2 ? 'scrape' : 'step', { at })); bus.on('other.bolt', () => noise('bolt', { at: { x: 19.4, y: 7, z: 14.7 } })); bus.on('other.latch', () => noise('latch', { at: { x: -2.8, y: 1, z: 16.5 } }));
   F.opening = makeOpening(game, F); F.ending = makeEnding(game, F);
   const busy = () => !!(talk.now || (game.fight.on && !game.fight.rest) || beat || dip || front || F.staging || F.falls.on || F.ending.page), minuteFor = map => { const id = Object.keys(C('minutes')).find(k => C('minutes')[k].map === map); if (id) game.minute.load(id); };
   function nextBeat(fast) { bi++; bt = 0; const s = beat.steps[bi]; if (!s) { const id = beat.id; beat = null; game.mode.pop('scene'); player.release('beat'); if (cam.id === 'fixed') cam.use('street', fast ? 0 : 0.8); bus.emit('flow.beat_end', id); return; } if (s.do) rules.run(s.do); if (s.cam) cam.shot(s.cam, s.blend || 0); if (s.rig) cam.use(s.rig, s.blend || 0); if (s.say && !fast) bus.emit('flow.say', s.who, s.say, s); }
