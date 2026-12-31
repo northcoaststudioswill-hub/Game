@@ -1,0 +1,12 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+sea {"tide":"high","h":["afloat",0,5,94.9],"deck":14,"y":5.2,"pcs":"ffwwddwrbcbl","inv":{"line":1,"rock":1,"wood":700,"scrap":60,"stone":60,"alloy":60},"dead":false}
+shot /home/user/Game/factory/rooms/pivot3/shots/v1.png
+built foundation:ok foundation:ok foundation:ok foundation:ok foundation:ok foundation:ok {"tide":"high","h":["afloat",-0.8,6.7,93.5],"deck":14,"y":6.9,"pcs":"ffwwddwrbcblffffff","inv":{"line":1,"rock":1,"wood":430,"scrap":60,"stone":60,"alloy":60},"dead":false}
+title {"tide":"high","h":["afloat",-1,6.7,93.3],"deck":14,"y":6.9,"pcs":"ffwwddwrbcblffffff","inv":{"line":1,"rock":1,"wood":430,"scrap":60,"stone":60,"alloy":60},"dead":false}
+back  {"tide":"high","h":["afloat",-1.1,6.5,93.1],"deck":14,"y":6.8,"pcs":"ffwwddwrbcblffffff","inv":{"line":1,"rock":1,"wood":430,"scrap":60,"stone":60,"alloy":60},"dead":false}
+shot /home/user/Game/factory/rooms/pivot3/shots/v2.png
+nine hours {"tide":"high","h":["afloat",-1.5,6.5,92.6],"deck":14,"y":6.8,"pcs":"ffwwddwrbcblffffff","inv":{"line":1,"rock":1,"wood":430,"scrap":60,"stone":60,"alloy":60},"dead":false} []
+shot /home/user/Game/factory/rooms/pivot3/shots/v3.png
+{"tide":"low","h":["aground",-87.4,0.3,77.4],"deck":14,"y":0.6,"pcs":"ffwwddwrbcblffffff","inv":{"line":1,"rock":1,"wood":215,"scrap":30,"stone":30,"alloy":30},"dead":false} 
+fps (software GPU, expect roughly 1/5 or less of real hardware): 2
+no console problems

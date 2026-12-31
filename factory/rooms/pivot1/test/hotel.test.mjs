@@ -1,0 +1,18 @@
+const D = new URL('../game/js/', import.meta.url).href; globalThis.document = { getElementById: () => null, addEventListener() {}, createElement: () => ({ style: {}, classList: { toggle() {} }, append() {} }) }; globalThis.addEventListener = () => {}; globalThis.localStorage = { getItem: () => null, setItem() {} };
+import { register } from 'node:module'; register('data:text/javascript,' + encodeURIComponent('export async function resolve(s, c, n) { return s === "three" ? { url: ' + JSON.stringify(new URL('../game/three.module.min.js', import.meta.url).href).replace(/^/, '') + ', shortCircuit: true } : n(s, c); }'), import.meta.url);
+// The Grand Hotel, headless: can it be woken by punching, fought and brought down, and does it hurt? node test/hotel.test.mjs [fights]
+const S = await import(D + 'state.js'), T = await import(D + 'town.js'), A = await import(D + 'actions.js'), C = await import(D + 'combat.js'), H = await import(D + 'hurl.js'), P = await import(D + 'hotel.js'), I = await import(D + 'input.js'), PL = await import(D + 'player.js'), CAM = await import(D + 'camera.js'), L = await import(D + 'links.js'); await L.ready;
+const { G } = S, { input, press } = I, dt = 1 / 30; let perf = 0; P.init(); PL.init(); const seen = {}; for (const k of ['hotelWakes', 'bossStart', 'bossPhase', 'knees', 'bossDied', 'cellOff', 'roomOff', 'worn', 'hurlHit', 'dodged']) S.on(k, () => { seen[k] = (seen[k] || 0) + 1; });
+G.camera = null; const rooms = +(process.argv[3] || 7);
+function fight(skill) {
+  P.reset?.(); G.boss = null; T.build(); S.W.flags = {}; for (const k in seen) delete seen[k]; G.player = A.settle({ id: 'you', name: 'You', no: 14, x: 0, z: -48, y: 0, r: 0.9, yaw: 0, legs: 2, team: 'you', target: null }); G.bots = []; G.mode = 'play'; G.hitstop = 0; const p = G.player; p.hip = 3.5; const hotel = Object.values(S.W.buildings).find((b) => b.kind === 'hotel');
+  for (const s of S.SOCKETS.slice(0, rooms)) p.rooms[s] = T.makeRoom('bed'); PL.spawn(hotel.x, hotel.z + 3.3, Math.PI); p.legs = 2; CAM.cam.yaw = Math.PI; CAM.cam.pitch = .05; let woke = 0, t = 0, act = null, will = false;
+  for (; t < 420 && !p.dead && !(woke && !G.boss); t += dt) {
+    G.t += dt; const b = G.boss; if (b && !woke) woke = t; input.mx = input.my = 0; input.hold.light = false; const at = b || hotel, d = S.dist(p, at), a = b?.act; p.target = b && !b.dead ? b : null; CAM.cam.yaw = S.yawTo(p, at); if (a && a.type === 'atk' && a !== act) { act = a; will = Math.random() < skill; }
+    if (a?.type === 'atk' && a.phase === 0 && a.w - a.t < .1 && will) { will = false; input.mx = Math.random() < .5 ? 1 : -1; input.my = -.3; press('dodge'); } else if (d > (b ? 3.5 : 3.2)) input.my = 1; else if (p.stam > 32 && !(will && a?.type === 'atk' && a.phase === 0 && a.w - a.t < .85)) press(b?.down || Math.random() < .3 ? 'heavy' : 'light');
+    if (G.hitstop > 0) G.hitstop -= dt; else { for (const m of [PL, P, C, H, A]) m.update(dt); } I.updateInput?.(dt);
+  }
+  return { win: !!S.W.flags.hotelDown, dead: p.dead, woke: Math.round(woke), t: Math.round(t), hp: Math.round(p.hp), left: A.worn(p).length, seen: { ...seen }, cells: Object.keys(hotel.cells).length, bossHp: Math.round(G.boss?.hp || 0) };
+}
+for (const skill of [0, .5, .9]) { const r = Array.from({ length: +(process.argv[2] || 6) }, () => fight(skill)), n = r.length; console.log(`dodges ${skill * 100}%: hotel falls ${r.filter((x) => x.win).length} of ${n}, you fall ${r.filter((x) => x.dead).length}, wakes at ${r[0].woke} s, over at ${Math.round(r.reduce((s, x) => s + x.t, 0) / n)} s, rooms left ${(r.reduce((s, x) => s + x.left, 0) / n).toFixed(1)}`, JSON.stringify(r[0].seen), 'cells', r[0].cells, 'bossHp', r[0].bossHp); }
+process.exit(0);

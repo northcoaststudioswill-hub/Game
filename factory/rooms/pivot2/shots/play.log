@@ -1,0 +1,27 @@
+shot /home/user/Game/factory/rooms/pivot2/shots/00-load.png
+ok   Enter starts it horn 20
+ok   run up the ramp {"x":0.03375225079347947,"y":2,"z":3.5755639946351323,"hp":100,"inv":{"rock":1},"w":"rock"
+ok   made the first boat 12.0 s to spare
+ok   it sails with me on it sea
+shot /home/user/Game/factory/rooms/pivot2/shots/p-1sea.png
+ok   next stop docked
+ok   ashore -12.0
+ok   stalk from a trunk 45 stalk
+shot /home/user/Game/factory/rooms/pivot2/shots/p-2shore.png
+  at 9 -23 hp 100 docked 109
+ok   back aboard by the ramp 103 s left
+  GIVEN 260 stalk, 60 scrap, 60 fibre
+ok   B opens building doorway
+ok   something stands in bay 14 doorway
+shot /home/user/Game/factory/rooms/pivot2/shots/p-3build.png
+ok   the Captain minds The Captain,908,fight
+shot /home/user/Game/factory/rooms/pivot2/shots/p-4captain.png
+ok   he went over the side 
+ok   up the stairs 5.2
+  at the cord play | - | docked | 59 | - | EPull the horn | 45
+ok   E pulls the cord horn by You
+shot /home/user/Game/factory/rooms/pivot2/shots/p-5horn.png
+  left behind: Bettina
+14 of 14
+fps (software GPU, expect roughly 1/5 or less of real hardware): 61
+no console problems

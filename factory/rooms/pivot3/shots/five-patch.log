@@ -1,0 +1,10 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+shot /home/user/Game/factory/rooms/pivot3/shots/five-hole.png
+patch holes [{"k":"wall","x":1.5,"z":0,"r":1}] prompt Patch the wall, 40 stalk
+patch after E [[],80]
+shot /home/user/Game/factory/rooms/pivot3/shots/five-patched.png
+patch wall hp 250 mend prompt Mend the wall, 10 stalk
+patch door by line [["wall"],300,[]]
+patch broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 2
+no console problems

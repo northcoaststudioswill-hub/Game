@@ -1,0 +1,22 @@
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/00-load.png
+title {"m":"title","x":0,"z":67,"rooms":"","held":null,"hp":100,"focus":"","goal":"","rum":0}
+A stands up {"m":"play","step":0,"x":0,"z":67,"rooms":"","held":null,"hp":100,"focus":"","goal":"RT Hit the building","rum":1}
+stick {"m":"play","step":0,"x":0,"z":66.9,"rooms":"","held":null,"hp":100,"focus":"","goal":"RT Hit the building","rum":1}
+RT, RB {"m":"play","step":1,"x":0,"z":65.7,"rooms":"","held":null,"hp":100,"focus":"","goal":"A Grab a room out of the water","rum":5}
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/p1.png
+A grabs {"m":"play","step":2,"x":0,"z":64.6,"rooms":"","held":"bed","hp":100,"focus":"","goal":"A Wear it","rum":7}
+A wears {"m":"play","step":3,"x":0,"z":64.6,"rooms":"roof","held":null,"hp":100,"focus":"","goal":"Every lit window takes a hit for you. Wear 2 more","rum":14}
+Menu {"m":"menu","step":3,"x":0,"z":64.6,"rooms":"roof","held":null,"hp":100,"focus":"Back","goal":"Every lit window takes a hit for you. Wear 2 more","rum":15}
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/p2-pause.png
+options {"m":"menu","step":3,"x":0,"z":64.6,"rooms":"roof","held":null,"hp":100,"focus":"Picture−Low+","goal":"Every lit window takes a hit for you. Wear 2 more","rum":16}
+B {"m":"menu","step":3,"x":0,"z":64.6,"rooms":"roof","held":null,"hp":100,"focus":"Back","goal":"Every lit window takes a hit for you. Wear 2 more","rum":18}
+B play {"m":"play","step":3,"x":0,"z":64.6,"rooms":"roof","held":null,"hp":100,"focus":"","goal":"Every lit window takes a hit for you. Wear 2 more","rum":18}
+d-pad up legs {"m":"play","step":5,"x":0,"z":64.6,"rooms":"roof,chest,hipL,shoulderL","held":null,"hp":100,"focus":"","goal":"Number 3 is wearing 3 rooms. Take them","rum":18}
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/p3-tide.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/p4-down.png
+up again {"m":"play","step":5,"x":0,"z":67,"rooms":"","held":null,"hp":100,"focus":"","goal":"Bare huts lose. Wear a few rooms first","rum":21}
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/p5-again.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/p6-back.png
+back ["No fixed\naddress\n\nYou sat down 9 hours ago.\n\n20:24\nThe tide came up more often than anybody counted\n\n21:54\nYour lights went out\n\n01:48\nMarlo, number 7, found you dark and took your bedroom. They are wearing it\n\nStand up\nStart again\nOptions\n\nThe seven other houses are played by the computer.",["roof","chest","shoulderL"],[]]
+fps (software GPU, expect roughly 1/5 or less of real hardware): 4
+no console problems

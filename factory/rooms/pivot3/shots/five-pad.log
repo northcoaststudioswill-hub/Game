@@ -1,0 +1,11 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+pad device play phone pad
+pad RT youbit{"plot":7}
+pad hulls met true 3.9 piece hp mine,his 3600,3600 -> 3406,3406
+shot /home/user/Game/factory/rooms/pivot3/shots/five-pad.png
+pad walk and jump [null,true]
+pad build wall
+pad decks 4
+pad broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 3
+no console problems

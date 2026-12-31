@@ -1,0 +1,8 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+cut hook ["bit",{"plot":14},3]
+shot /home/user/Game/factory/rooms/pivot3/shots/five-cut.png
+cut prompt Marlo has a line on your house. E Cut it
+cut after E E back hp 0 1:33 | 1:33 | Click |  Hook a house. Hold to haul it in
+cut broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 4
+no console problems

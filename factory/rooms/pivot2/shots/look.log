@@ -1,0 +1,7 @@
+shot /home/user/Game/factory/rooms/pivot2/shots/00-load.png
+shot /home/user/Game/factory/rooms/pivot2/shots/m-missed.png
+missed {"ph":"horn","left":1,"gap":0,"place":"fair","night":0,"foes":10,"broken":[],"calls":59,"tris":170932}
+shot /home/user/Game/factory/rooms/pivot2/shots/m-night.png
+night {"ph":"sea","left":39,"gap":300,"place":"fair","night":1,"foes":12,"broken":[],"calls":65,"tris":136644}
+fps (software GPU, expect roughly 1/5 or less of real hardware): 2
+no console problems

@@ -1,0 +1,8 @@
+// The heaviest view: the hotel up, two dressed rivals close, you dressed. Prints calls and triangles for each preset (mirror and shadow passes counted).
+export default async ({ page, shot, sleep }) => {
+  page.on('console', m => /error/i.test(m.type()) && console.log('E', m.text().slice(0, 300))); await page.setViewportSize({ width: 640, height: 360 }); await sleep(600); await page.keyboard.press('Space'); await sleep(2500);
+  await page.evaluate(async () => { const n = __nfa, A = await import('./js/actions.js'), S = await import('./js/state.js'), G = n.G, T = ['bed', 'sign', 'tank', 'kitchen', 'boiler', 'vault', 'bed', 'kitchen', 'sign', 'bed'], K = S.SOCKETS;
+    const b = Object.values(n.W.buildings).find(b => b.kind === 'hotel'); b.woke = true; n.emit('hotelWakes', { b, by: G.player }); window.__pin = setInterval(() => { const P = [[G.player, 0, -36, Math.PI], [G.bots[0], 2.6, -40, 0], [G.bots[1], -2.8, -40.5, .3]]; for (const [h, x, z, yaw] of P) { h.x = x; h.z = z; h.yaw = yaw; h.hp = 100; } n.mods.camera.cam.yaw = Math.PI; n.mods.camera.cam.pitch = .02; }, 30);
+    for (const h of [G.player, G.bots[0], G.bots[1]]) K.forEach((s, i) => { h.rooms[s] ||= A.makeRoom(T[i], 'x'); }); });
+  await sleep(4000); for (const q of [0, 1, 2]) { await page.evaluate(async q => { (await import('./js/sea.js')).setPreset(q); }, q); await sleep(q ? 7000 : 4000); await shot('heavy-' + q); console.log('preset', q, await page.evaluate(async () => { const c = (await import('./js/sea.js')).cost(), s = (await import('./js/inst.js')).stats(); return JSON.stringify([c, s.tris, Object.entries(s.types).sort((a, b) => b[1][0] * b[1][1] - a[1][0] * a[1][1]).slice(0, 14).map(([k, v]) => k + ':' + v[0] + 'x' + v[1]).join(' ')]); })); }
+};

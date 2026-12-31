@@ -1,0 +1,10 @@
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/00-load.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/b0-title.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/b1-up.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/b2-punch.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/b3-after.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/b4-held.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/b5-worn.png
+{"m":"play","worn":["roof"],"step":3,"loose":11,"bots":7,"broken":[],"calls":90,"tris":261972}
+fps (software GPU, expect roughly 1/5 or less of real hardware): 2
+no console problems

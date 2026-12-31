@@ -1,0 +1,20 @@
+// The whole crossing without a browser. node --import ./test/three-hook.mjs test/voyage.test.mjs [seasons] [mode: aboard|late|absent]
+const J = '../game/js/', imp = (n) => import(J + n + '.js'), N = +process.argv[2] || 1, mode = process.argv[3] || 'aboard';
+const THREE = await import('three'); globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {}; globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.document ??= { hidden: false, addEventListener() {}, body: { append() {} }, createElement: () => ({ style: {}, append() {}, classList: { add() {}, remove() {}, toggle() {} } }), querySelector: () => null, getElementById: () => null }; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+const S = await imp('state'), { G } = S; G.scene = new THREE.Scene(); G.boat = new THREE.Group(); G.shore = new THREE.Group(); G.camera = new THREE.PerspectiveCamera(58, 1.6, .1, 500); G.quality = 0;
+const M = {}; for (const n of ['nav', 'actions', 'base', 'combat', 'player', 'enemies', 'bosses', 'guns', 'people', 'bots', 'voyage']) M[n] = await imp(n);
+const map = await imp('map'); for (const k in map.POI) S.POI[k] = map.POI[k]; S.PLOTS.splice(0, S.PLOTS.length, ...map.PLOTS);
+const L = await imp('links'); await L.ready; for (const n of ['nav', 'actions', 'base', 'combat', 'player', 'enemies', 'bosses', 'guns', 'people', 'bots']) await M[n].init?.(); await M.voyage.init();
+const p = G.player; Object.assign(p, { plot: S.MY_PLOT, x: 3, z: -46, y: 1 }); M.actions.kit(p); G.mode = 'play'; await M.bots.populate(null); let clock = Date.now(), perf = 0; Date.now = () => clock; const real = performance.now.bind(performance); performance.now = () => perf;
+const log = [], nm = (a) => a?.name || a?.role || a?.kind || '?', miss = {}, why = {}, c = {}; let docks = 0; const add = (k, d = '') => { log.push([G.t.toFixed(0), k, d]); c[k] = (c[k] || 0) + 1; };
+for (const [e, f] of Object.entries({ docked: (d) => d.place + ' ' + d.stop, horn: (d) => (d.by ? nm(d.by) : 'the clock'), left: (d) => 'missed: ' + (d.missed.map(nm).join(' ') || 'nobody'), enemyDied: (d) => nm(d.enemy) + ' by ' + nm(d.by), overboard: (d) => nm(d.actor), shoved: (d) => nm(d.actor) + ' by ' + nm(d.by), raid: (d) => 'bay ' + d.plot + ' by ' + nm(d.by), placed: (d) => nm(d.actor) + ' ' + d.piece.k, crafted: (d) => nm(d.actor) + ' ' + d.item, bossDied: (d) => d.id + ' by ' + nm(d.by), looted: (d) => nm(d.actor) + ' bay ' + d.box.plot })) S.on(e, (d) => add(e, f(d || {})));
+S.on('left', ({ missed }) => { docks++; for (const a of missed) miss[nm(a)] = (miss[nm(a)] || 0) + 1; });
+const dt = 1 / 30, T = M.voyage.T, len = (T.docked + T.horn + T.leaving + T.sea + T.arriving) * T.stops * N, t0 = real(); p.invuln = true; p.passive = true;
+for (let i = 0; i < len / dt; i++) { G.t += dt; clock += dt * 1000; perf += dt * 1000; S.W.t = clock; G.hitstop = 0; G.night = G.trip.night; const ph = G.trip.phase;
+  if (mode === 'absent') { p.x = 3; p.z = -46; } else { p.x = 0; p.z = 30; if (mode === 'late' && docks % 2 && ph !== 'sea' && ph !== 'leaving' && ph !== 'arriving') { p.z = -46; } } p.y = M.nav.heightAt(p.x, p.z); p.hp = 100;
+  for (const n of ['voyage', 'actions', 'enemies', 'people', 'bots', 'bosses', 'guns', 'combat', 'base']) { try { M[n].update?.(dt); } catch (e) { console.log('THROW', n, e.stack.split('\n').slice(0, 6).join(' | ')); process.exit(1); } }
+  for (const b of G.bots) if (!Number.isFinite(b.x + b.z + b.y)) { console.log('NaN', b.name); process.exit(1); } }
+console.log(`${N} season(s) in ${((real() - t0) / 1000).toFixed(1)} s`, JSON.stringify(c)); console.log('missed the boat, of', docks, 'sailings:', JSON.stringify(miss));
+for (const b of G.bots) console.log(b.name.padEnd(8), b.dead ? 'DEAD' : b.state, S.aboard(b) ? 'aboard' : 'ashore', 'hp', b.hp | 0, b.weapon, 'home', JSON.stringify(b.home && [b.home.x, b.home.z]), 'pieces', Object.values(S.W.pieces).filter((q) => q.plot === b.plot).length, JSON.stringify(b.inv).slice(0, 110));
+if (process.argv.includes('log')) console.log(log.slice(0, 160).map((l) => l.join(' ')).join('\n')); process.exit(0);

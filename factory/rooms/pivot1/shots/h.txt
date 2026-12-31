@@ -1,0 +1,5 @@
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/00-load.png
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/h-high.png
+[2,{"calls":172,"tris":667555},[]]
+fps (software GPU, expect roughly 1/5 or less of real hardware): 2
+no console problems

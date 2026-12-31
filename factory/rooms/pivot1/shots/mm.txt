@@ -1,0 +1,12 @@
+shot /home/user/Game/factory/rooms/pivot1/shots/marchetti/00-load.png
+start {"m":"play","lock":true,"yaw":3.14,"act":"","loose":0,"steel":0,"held":"","rooms":0}
+click {"m":"play","lock":true,"yaw":2.36,"act":"light1","loose":0,"steel":0,"held":"","rooms":0}
+held left {"m":"play","lock":true,"yaw":2.36,"act":"light2","loose":2,"steel":2,"held":"","rooms":0}
+right {"m":"play","lock":true,"yaw":2.36,"act":"heavy","loose":1,"steel":4,"held":"","rooms":0}
+moved {"m":"play","lock":true,"yaw":2.15,"act":"","loose":1,"steel":4,"held":"","rooms":0}
+E {"m":"play","lock":true,"yaw":2.15,"act":"","loose":1,"steel":4,"held":"","rooms":0}
+lock lost {"m":"menu","lock":false,"yaw":2.15,"act":"","loose":1,"steel":4,"held":"","rooms":0}
+Esc {"m":"play","lock":true,"yaw":2.15,"act":"","loose":1,"steel":4,"held":"","rooms":0}
+click back {"m":"play","lock":true,"yaw":1.37,"act":"light1","loose":1,"steel":4,"held":"","rooms":0}
+fps (software GPU, expect roughly 1/5 or less of real hardware): 3
+no console problems

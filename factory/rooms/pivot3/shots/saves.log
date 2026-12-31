@@ -1,0 +1,4 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+title-> {"mode":"play","tide":"horn12","n":1,"h":["aground",0,1,95],"me":[null,1.5,-42,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5}"}
+sea    {"mode":"play","tide":"high1","n":1,"h":["afloat",0,6.3,95],"me":[null,1.1,2.3,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
+again  {"mode":"play","tide":"high2","n":1,"h":["afloat",0,6.4,95],"me":[null,1.2,2.5,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}

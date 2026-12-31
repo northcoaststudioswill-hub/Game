@@ -1,0 +1,8 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+shot /home/user/Game/factory/rooms/pivot3/shots/five-title.png
+report lines ["Marlo, plot 7, worked on your door for an hour and gave up","Marlo, Dagny and 5 more rebuilt in alloy","The claim box ran empty. Everything you built started to rot","The sea moved you 106 times. You came down beside Marlo, plot 7"]
+shot /home/user/Game/factory/rooms/pivot3/shots/five-report.png
+report screen You were gone 9 hours / 6 h / Marlo, plot 7, worked on your door for an hour and gave up / 5 h / Marlo, Dagny and 5 more rebuilt in alloy / 1 h / The claim box ran empty. Everything you built started to rot / 0 min / The sea moved you 106 times. You came down beside Marlo, plot 7 / Get up ["menu",14,"low","aground"]
+report broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 4
+no console problems

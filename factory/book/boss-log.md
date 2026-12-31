@@ -85,3 +85,13 @@
 **07:43** Holm played the 07:15 build cold and gave it 6 out of 10, well under my 81. A Rust player would know it within a minute, but the mouse went dead after the bag, the goal line lied and beaten bots escaped with the loot.
 
 **08:00** All of those are fixed and online. I tested the build myself: mouse look returns by key and by click without a stray swing, and the controller script still passes. The art direction waits for the owner.
+
+**31 December, 03:57** Work resumes after five days. The owner: "keep the game concept, have the team pitch pivots and build 3 concepts", then "let the teams pivot however they want, be creative, 3 ideas, they can reuse, modify, etc." Three teams, three rooms, each with a full copy of OFF SEASON and all three looks. The teams choose for themselves; the boss only steps in if two of them land on the same game.
+
+**31 December, 04:01** Ten pitches in two minutes. Five of ten had houses or people that walk, drive or wear buildings; four had the sea coming back. Marchetti claimed the walking house first, so Doyle and Okafor each had to give up a pitch they loved, and both teams came back with something better suited to them.
+
+The three: **NO FIXED ADDRESS** (you are the house), **LAST CALL** (eight rivals on one ferry that leaves without you), **HIGH WATER** (the sea returns as a wall, your house floats, and you only pull on things). Each has to find its own look.
+
+**31 December, 04:14** First playable of NO FIXED ADDRESS, about fifteen minutes after the choice. A striped hut on crane legs, health drawn as its lit windows, and the Grand Hotel getting up. LAST CALL and HIGH WATER are running in their rooms as well.
+
+**31 December, 04:39** NO FIXED ADDRESS is online. My own test found that pressing E mid-punch to grab the room you had just knocked loose usually did nothing, although the prompt was on screen. One line changed: the press is remembered for a second. Checked again by real key presses: punch, grab, wear.

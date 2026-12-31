@@ -1,0 +1,13 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+shot /home/user/Game/factory/rooms/pivot3/shots/five-raid1.png
+raid on deck 7 moving 0.64 prompt E
+Plant a charge on plot 7's door
+raid charges left 0
+raid door gone true house drifted meanwhile -0.94 me [null,57,false]
+shot /home/user/Game/factory/rooms/pivot3/shots/five-raid2.png
+raid bag Crate Hatchet Ore 40 Scrap 22 Powder 12 You carry Hatchet Line gun Rock Click a thing to move it Take all Tab Close
+shot /home/user/Game/factory/rooms/pivot3/shots/five-raid3.png
+raid took {"line":1,"rock":1,"hatchet":2,"metal":40,"scrap":22,"powder":12}
+raid broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 6
+no console problems

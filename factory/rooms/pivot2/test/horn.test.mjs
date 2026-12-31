@@ -1,0 +1,15 @@
+// What is the horn worth? node --import ./test/three-hook.mjs test/horn.test.mjs <clock|early|aimed> [stops] [victim]
+// clock: the Captain's timetable. early: you pull it the moment you may. aimed: you pull it when one person is far from the ramp.
+const J = '../game/js/', imp = (n) => import(J + n + '.js'), how = process.argv[2] || 'clock', stops = +process.argv[3] || 24, victim = process.argv[4] || 'Osk';
+const THREE = await import('three'); globalThis.window ??= globalThis; globalThis.addEventListener ??= () => {}; globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} }; globalThis.setTimeout = (f) => { f(); return 0; };
+const S = await imp('state'), { G } = S; G.scene = new THREE.Scene(); G.camera = new THREE.PerspectiveCamera(58, 1.6, .1, 500); G.quality = 0; G.boat ||= new THREE.Group(); G.shore ||= new THREE.Group();
+const map = await imp('map'); S.PLOTS.splice(0, S.PLOTS.length, ...map.PLOTS); const M = {}; for (const n of ['nav', 'actions', 'base', 'combat', 'player', 'enemies', 'guns', 'people', 'bots', 'voyage', 'rope']) M[n] = await imp(n);
+const L = await imp('links'); await L.ready; let clock = Date.now(), perf = 0; Date.now = () => clock; performance.now = () => perf; for (const n of ['nav', 'actions', 'combat', 'player', 'enemies', 'guns', 'people', 'bots', 'voyage']) await M[n].init?.();
+Object.assign(G.player, { id: 'you', plot: 14, hidden: true, passive: true, inv: { rock: 1 } }); G.mode = 'play'; await M.bots.populate(null); const V = M.voyage, T = V.T, p = G.player;
+let sails = 0, left = 0, hit = 0, mine = 0, minePulls = 0, robbed14 = 0, robbedV = 0; const names = {}; let vb = null;
+S.on('left', ({ missed, by }) => { const m = missed.filter((a) => a.kind === 'bot'); sails++; left += m.length; for (const a of m) names[a.name] = (names[a.name] || 0) + 1; if (m.includes(vb)) hit++; if (G.trip.by === p) mine++; });
+S.on('raid', ({ plot }) => { if (plot === 14) robbed14++; if (plot === vb?.plot) robbedV++; });
+const dt = 1 / 30; while (sails < stops && G.t < 260 * (stops + 1)) { G.t += dt; clock += dt * 1000; perf += dt * 1000; S.W.t = clock; G.night = G.trip.night; G.hitstop = 0; vb ||= G.bots.find((b) => b.name === victim); p.x = 0; p.z = 59.4; p.y = 5.2;
+  if (how !== 'clock') { G.trip.captain = false; if (G.trip.phase === 'docked') { const away = !S.aboard(vb) && !vb.dead ? Math.hypot(vb.x, vb.z) : 0; if (how === 'early' || (how === 'aimed' && away > 92) ) V.pullHorn(p); } } else G.trip.captain = true;
+  for (const n of ['voyage', 'enemies', 'bots', 'combat', 'base', 'actions', 'people', 'rope']) M[n].update?.(dt); }
+const hate = G.bots.map((b) => M.people.grudge(b.plot, 14)); console.log(`${how.padEnd(6)} sailings ${sails}, your pulls ${mine}, left behind per sailing ${(left / sails).toFixed(2)}, ${victim} left ${hit} times, grudge against you ${(hate.reduce((a, b) => a + b, 0) / 7).toFixed(2)}, who: ${Object.entries(names).sort((a, b) => b[1] - a[1]).map(([n, k]) => n + ' ' + k).join(', ')}`); process.exit(0);

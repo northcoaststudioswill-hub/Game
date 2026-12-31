@@ -1,0 +1,12 @@
+// Exact, not real time: the same audio.js rendered through an OfflineAudioContext, so a busy machine cannot blur the answer.
+import fs from 'fs';
+export default async ({ page, sleep }) => {
+  await page.setViewportSize({ width: 320, height: 180 }); await sleep(1500);
+  const r = await page.evaluate(async () => {
+    window.requestAnimationFrame = () => 0; const N = __nfa, G = N.G, A = N.mods.audio, rate = 44100, p = G.player; G.mode = 'play'; p.dead = false; const plan = []; let t = .6; const add = (gap, n, o = {}) => { plan.push([t, n, o]); t += gap; };
+    const x = p.x, z = p.z - 2, at = { x, z }; for (let i = 0; i < 6; i++) add(.55, 'foot', at); add(.5, 'whoom', at); add(1.4, 'crunch+glass', at); add(.5, 'whoom', at); add(1.6, 'break+glass', at); add(.7, 'whoomHeavy', at); add(2.2, 'breakHeavy+glass', at); add(.9, 'grab', at); add(.4, 'lift', at); add(2, 'worn', at); add(.5, 'hurl', at); add(1.6, 'splashBig', at); add(1.4, 'crunchHeavy', at); add(1.4, 'tear', at); add(1.4, 'core', at); add(2.4, 'knees', at); add(4, 'fall', at); add(1.2, 'tell', at); add(1.5, 'horn', at); add(1.3, 'deny', at); add(1.2, 'spent', at); add(4, 'siren', at); add(2, 'lightsOut', at); add(6, 'hotelWakes', at); add(1.6, 'bossTell', at); add(7, 'bossDown', at);
+    const T = t + 1, ctx = new OfflineAudioContext(1, T * rate, rate); A.unlock(ctx); A.setVolume(.8); let next = 0; const step = 1 / 20; p.rooms = {};
+    for (let s = step; s < T - .1; s += step) ctx.suspend(s).then(() => { G.t += step; while (next < plan.length && plan[next][0] <= ctx.currentTime + .001) { for (const n of plan[next][1].split('+')) { A.sfx(n, plan[next][2]); if (n === 'worn') p.rooms = { roof: { lit: true, type: 'bed' }, chest: { lit: true, type: 'bed' }, back: { lit: true, type: 'bed' } }; if (n === 'lightsOut') p.dark = true; } next++; } A.update(step); ctx.resume(); });
+    const b = await ctx.startRendering(), d = b.getChannelData(0), o = new Int16Array(d.length); for (let i = 0; i < d.length; i++) o[i] = Math.max(-1, Math.min(1, d[i])) * 32767; let s = ''; const u = new Uint8Array(o.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return [rate, btoa(s), plan.map((q) => [q[1], q[0]]), A.debug.error]; });
+  fs.writeFileSync('shots/voss/play.raw', Buffer.from(r[1], 'base64')); fs.writeFileSync('shots/voss/play.json', JSON.stringify([r[0], r[2]])); console.log('errors:', r[3] || 'none');
+};
