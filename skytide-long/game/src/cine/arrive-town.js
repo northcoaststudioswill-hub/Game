@@ -1,11 +1,11 @@
 // THE FIRST TOWN (Gil; the picture is VERA's, the place PIP's). He comes OUT OF THE SEA, shoots up out of the harbour onto a raft moored there, and we see his face first and only then what he sees:
 //   a leap out of the water, he lands, the raft dips, he looks up, his eyes grow; the lens goes round behind him and there lies the town, and above it a tower that wears a bell far too big for it, askew.
-//   He tilts his own just as crooked. Both bells in one picture. Then he sets his straight with both hands, and he is yours. 3.7 s, any button skips.
+//   He tilts his own just as crooked. Both bells in one picture. Then he sets his straight with both hands, and he is yours. 4 s, any button skips.
 import * as THREE from 'three';
 import { pose, STAND } from './acting.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = t => { t = clamp(t); return t * t * (3 - 2 * t); }, seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k, out = t => 1 - (1 - clamp(t)) ** 3, bump = (t, a, b) => Math.sin(seg(t, a, b) * Math.PI), back = k => { k = clamp(k); return 1 + 2.6 * (k - 1) ** 3 + 1.6 * (k - 1) ** 2; }, PI = Math.PI;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const GO = .10, OUT = .26, LAND = .84, SEE = 1.14, ROUND = 1.54, THERE = 2.57, LIKE = 2.47, FIX = 3.04, DUR = 3.8, BACK = 4.6, DEEP = 1.9, SIDE = -1;// he comes from BACK metres behind the middle of the raft and from DEEP under the water
+const GO = .10, OUT = .26, LAND = .84, SEE = 1.14, ROUND = 1.54, THERE = 2.57, LIKE = 2.47, FIX = 3.32, DUR = 4.08, BACK = 4.6, DEEP = 1.9, SIDE = -1;// he comes from BACK metres behind the middle of the raft and from DEEP under the water
 export function act(t, S = pose()) {
   const air = t < LAND ? ss(seg(t, GO, GO + .12)) : 1 - ss(seg(t, LAND, LAND + .06)), see = ss(seg(t, SEE, SEE + .28)), like = ss(seg(t, LIKE, LIKE + .32)), fix = back(seg(t, FIX, FIX + .2)), hands = ss(seg(t, FIX - .22, FIX - .04)) * (1 - ss(seg(t, FIX + .28, FIX + .46))), end = 1 - ss(seg(t, DUR - .32, DUR - .04)), crook = t < FIX ? like : 1 - fix;
   S.eyes = t < LAND + .1 ? 1 : t < LAND + .18 ? 0 : 1; S.wide = lerp(1, 1.38, see) * (1 - .2 * seg(t, FIX, FIX + .05)); S.look = .085 * see * end; S.pitch = (.34 * air * (1 - seg(t, .45, LAND)) - .22 * see) * end; S.sq = 1 + .10 * air - .24 * bump(t, LAND, LAND + .2) + .08 * bump(t, FIX, FIX + .24);

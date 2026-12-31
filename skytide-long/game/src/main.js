@@ -85,7 +85,7 @@ function advance(dtReal) {
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+  const dt = G.hold ? 1e-4 : Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
   if (G.loading) return;   // a level is being prepared behind the wipe; do not draw half-built scenes
   try { advance(dt); G.art.render(dt); } catch (e) { console.error(e); }
 }

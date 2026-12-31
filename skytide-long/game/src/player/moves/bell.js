@@ -3,19 +3,21 @@
 //   WITHOUT IT: he jumps a little higher and fits through a hole of 1.1 m. He cannot throw at anything but his own bell.
 //   THROW: he flies TO IT, from as far as he sees it, rings it, wears it, and it throws him up: the further he came, the higher. Whatever stands round it is broken by that.
 //   DROP: IT comes TO HIM, through walls, and cracks what it meets on the way. No press is ever empty.
+//   A place one only fits into without it (level.snug: [{ x0, x1, y0, y1, z0, z1, at }], Pim): from inside it comes to the mouth of the hole and waits there. Nobody can lock himself in.
 //   It hums: creatures run after it. It weighs: plates and lifts feel it. It rides on whatever carries it. If it falls into nothing, it is back on his head.
 import * as THREE from 'three';
 export const T = { hold: .26, slam: .15, slow: 3.6, steep: .9, pop: 8.5, light: 1.12, see: 46, v0: 38, v1: 92, up: 1.15, far: 24, near: 5, come: 62, blast: 7, hum: 24 };
 const V = () => new THREE.Vector3(), clamp = THREE.MathUtils.clamp;
 export default function create(G) {
-  const pos = V(), last = V(), local = V(), a = V(), b = V(), from = V(), P = () => G.player, offs = []; let mode = 'on', held = 0, armed = true, mover = null, vy = 0, k = 0, rung = 9, yaw = 0, t = 0, d0 = 0, stuck = 0, seen = false, seeT = 0, refuse = 0, dent = null;
+  const pos = V(), last = V(), local = V(), a = V(), b = V(), from = V(), P = () => G.player, offs = []; let mode = 'on', held = 0, armed = true, mover = null, vy = 0, k = 0, rung = 9, yaw = 0, t = 0, d0 = 0, stuck = 0, seen = false, seeT = 0, refuse = 0, dent = null, goal = null;
   // what he aims at when he has no bell on: his own bell, a gong that stands where he put it
   const target = { pos: V(), radius: .85, kind: 'gong', active: false, noAim: true, bounce: 1, own: true, onRing() { return { bounce: target.bounce }; }, onSlam() { } };
   const foes = (p, r, f) => { for (const e of G.combat?.enemies || []) if (!e.dead && e.target.pos.distanceTo(p) < r) f(e); };
   const wear = () => { mode = 'on'; k = 0; mover = null; target.active = false; const p = P(); p.bare = false; if (p.aimTarget === target) p.aimTarget = null; armed = false; held = 0; dent = null; };
   function leave(at, m) { mode = 'put'; pos.copy(at); yaw = P().yaw; mover = m || null; if (mover) { mover.object.updateMatrixWorld(true); local.copy(pos); mover.object.worldToLocal(local); } vy = 0; k = 0; rung = 9; held = 0; armed = false; dent = null; seen = true; const p = P(); p.bare = true; p.aimTarget = null; target.active = true; target.pos.copy(pos).y += .8; G.events.emit('bell:off', { pos: pos.clone(), mover }); }
   const visible = () => { a.set(P().pos.x, P().pos.y + .6, P().pos.z); b.copy(target.pos).sub(a); const l = b.length(); if (l > T.see) return false; const h = G.physics.raycast(a, b, l, m => m.userData.ghost || m.userData.oneWay); return !h || h.distance > l - 1.1; };
-  function come(K) { if (!K.room()) { refuse = .4; G.events.emit('bell:no', { pos: P().pos.clone() }); return; } mode = 'come'; t = 0; mover = null; last.copy(pos); G.events.emit('bell:come', { pos: pos.clone() }); }
+  const snug = () => { const q = P().pos, z = G.game.level?.snug?.find(z => q.x > z.x0 && q.x < z.x1 && q.y > z.y0 && q.y < z.y1 && q.z > z.z0 && q.z < z.z1); return z ? z.at : null; };
+  function come(K) { const m = snug(); if (m && Math.hypot(pos.x - m[0], pos.y - m[1], pos.z - m[2]) < 1.2) { refuse = .4; rung = 0; G.events.emit('bell:no', { pos: pos.clone(), waits: true }); return; } if (!m && !K.room()) { refuse = .4; G.events.emit('bell:no', { pos: P().pos.clone() }); return; } mode = 'come'; t = 0; mover = null; last.copy(pos); G.events.emit('bell:come', { pos: pos.clone() }); }
   function fly(K) { mode = 'fly'; t = 0; stuck = 0; from.copy(P().pos); d0 = from.distanceTo(pos); K.lift(); K.set('zip'); K.end(); K.C.state = 'latched'; K.C.target = target; G.events.emit('player:zip', { target, from: from.clone(), to: pos.clone(), own: true }); }
   const M = {
     get off() { return mode !== 'on'; }, get small() { return mode === 'put' || mode === 'fly'; }, get flying() { return mode === 'fly'; }, get mode() { return mode; }, get bellAt() { return mode === 'on' ? null : at; }, get mover() { return mode === 'put' ? mover : null; }, target,
@@ -41,7 +43,7 @@ export default function create(G) {
         else if (on && armed && I.slam.buffer > 0) { I.slam.buffer = 0; armed = false; come(K); }
         if (mode === 'put') { I.slam.buffer = 0; return false; }
       }
-      if (mode === 'come') { t += dt; a.set(p.pos.x, p.pos.y + .3, p.pos.z).sub(pos); const l = a.length(), s = (T.come + t * 60) * dt; foes(b.copy(pos).setY(pos.y + .7), 1.7, e => e.target.onSlam?.({ pos, dir: a, kind: 'bell' })); if (l <= s + .4) { wear(); K.refill(); if (!p.grounded) { p.vel.y = Math.max(p.vel.y, 6.5); K.sure = .4; } rung = 0; G.events.emit('bell:on', { pos: p.pos.clone(), came: true }); } else pos.addScaledVector(a, s / l); return false; }
+      if (mode === 'come') { t += dt; goal = snug(); if (goal) a.set(goal[0], goal[1], goal[2]).sub(pos); else a.set(p.pos.x, p.pos.y + .3, p.pos.z).sub(pos); const l = a.length(), s = (T.come + t * 60) * dt; foes(b.copy(pos).setY(pos.y + .7), 1.7, e => e.target.onSlam?.({ pos, dir: a, kind: 'bell' })); if (goal && l <= s + .4) { pos.set(goal[0], goal[1] + .02, goal[2]); mode = 'put'; vy = 0; mover = null; rung = 0; target.pos.copy(pos).y += .8; seeT = 0; G.events.emit('bell:waits', { pos: pos.clone() }); return false; } if (l <= s + .4) { wear(); K.refill(); if (!p.grounded) { p.vel.y = Math.max(p.vel.y, 6.5); K.sure = .4; } rung = 0; G.events.emit('bell:on', { pos: p.pos.clone(), came: true }); } else pos.addScaledVector(a, s / l); return false; }
       if (mode === 'fly') {
         if (p.state !== 'zip') { mode = 'put'; return false; }   // something has knocked him out of the way
         t += dt; if (mover) { pos.copy(local); mover.object.localToWorld(pos); } target.pos.copy(pos).y += .8; p.stateTime = t; a.copy(pos).setY(pos.y + .25).sub(p.pos); const l = a.length(), v = Math.min(T.v1, T.v0 + t * 260), s = v * dt; K.C.state = 'latched'; K.C.pos.copy(target.pos);

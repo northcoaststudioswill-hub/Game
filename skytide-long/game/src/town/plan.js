@@ -22,7 +22,7 @@ export function zone(x, z) {
   const C = CISTERN; if (x > C.x0 && x < C.x1 && z > C.z0 && z < C.z1) return 'market';
   for (const k of ['A', 'B', 'C', 'D']) { const t = TERRACES[k]; if (x >= t.x0 && x < t.x1 && z > t.z0 && z <= t.z1) return k; }
   if (z < -57) return Math.abs(x) < 7.5 ? 'church' : x < 0 ? 'yard' : 'lane'; if (z < -37.5) return 'square';
-  if (x >= 24) return 'shipyard'; if (z > 39) return 'quay'; if (x < -18) return z > 9 ? 'fishers' : 'square'; return 'street';
+  if (x >= 24) return 'shipyard'; if (z > 39) return 'quay'; if (x < -17 && z > 18) return 'fishers'; /* the street's edge stands behind the foot of the fishers' stairs, not in it (Pip) */ if (x < -18) return z > 9 ? 'fishers' : 'square'; return 'street';
 }
 export function ground(x, z) {
   const k = zone(x, z); if (k === 'harbour') return HARBOUR.floor; if (k === 'canal') return CANAL.floor;
@@ -126,7 +126,7 @@ export const ROUND = [['e1', 11.4, 32.5], 'r1', 'r2', 'r3', ['arm', 37.4, 42.2],
 export const WORKS = { wheel: { pos: [19.5, 4.4, 10], r: 4.4, w: 3.4, speed: .42 }, crane: { pos: [43.6, 2, 28], y0: 2.15, y1: 18.2, w: 3, time: 11, rope: 19.4 }, basket: { pos: [-15.6, 6, 13], y0: 6.15, y1: 14.2, w: 2.8, time: 9, rope: 22 }, ferry: { a: [-25.6, 0, 73], b: [1.4, 0, 88], time: 24 } };
 // domes that throw: the beekeeper's hives, from the middle gardens to the highest; cloches in the lower gardens; floats in the harbour
 export const LEDGES = [[21.7, 1.9, -26.4], [21.7, 4.2, -23.2], [21.7, 6.6, -26.4]];   // boards at the head of the canal: the way out for a swimmer
-export const DOMES = [[-37.4, -13.6, 1.1, 5], [-40.2, -14.6, 1.1, 6.4], [-45.4, -14.4, 1.1, 8], [-24, -1.4, .9, 4], [-26.6, 2.2, .9, 5.4], [-30.4, 4.4, .9, 7.4], [-54, -4, 1, 6], [-56, 1.6, 1, 6]];
+export const DOMES = [[-37.4, -13.6, 1.1, 5], [-40.2, -14.6, 1.1, 6.4], [-45.4, -14.4, 1.1, 8], [-24, -1.4, .9, 4], [-26.6, 2.2, .9, 5.4], [-30.4, .4, .9, 7.4], [-54, -4, 1, 6], [-56, 1.6, 1, 6]];
 export const VENTS = [{ pos: [6, -.6, 3.5], height: 11, radius: 2, what: 'out of the cistern through the well' }, { pos: [19.5, -.6, 20], height: 7, radius: 1.1, canal: true }, { pos: [19.5, -.6, -16], height: 12, radius: 1.1, canal: true }, { pos: [-46, -.6, 66], height: 5, radius: 1.5 }, { pos: [44, -.6, 68], height: 5, radius: 1.5 }];
 // he arrives out of the sea onto a moored raft between the two piers, face to the town; the water steps are straight ahead
 export const RAFT = { pos: [-10, .7, 84], w: 5 };

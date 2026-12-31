@@ -56,7 +56,7 @@ export default function (K, G) {
     const s = new THREE.Shape(); s.moveTo(C.x0, C.z0); s.lineTo(C.x1, C.z0); s.lineTo(C.x1, C.z1); s.lineTo(C.x0, C.z1); s.closePath(); const ring = (x, z, r) => { const h = new THREE.Path(); h.absarc(x, z, r, 0, Math.PI * 2, true); s.holes.push(h); }; ring(wx, wz, wr); for (const [x, z] of C.grates) ring(x, z, .8);
     const g = new THREE.ExtrudeGeometry(s, { depth: C.top - C.ceil, bevelEnabled: false, curveSegments: 18 }); g.rotateX(Math.PI / 2); g.translate(0, C.top, 0); K.add(g, 'stone_trim');
     for (const [x, z] of C.grates) for (const o of [-.4, 0, .4]) K.beam([x + o, C.top - .06, z - .9], [x + o, C.top - .06, z + .9], .1, .1, { mat: 'metal_rust' });
-    K.add(new THREE.LatheGeometry([[wr, -.2], [wr, .75], [wr + .55, .75], [wr + .6, -.2]].map(p => new THREE.Vector2(...p)), 24).translate(wx, C.top, wz), 'stone');
+    K.add(new THREE.LatheGeometry([[wr, -.2], [wr, .75], [wr + .55, .75], [wr + .6, -.2]].map(p => new THREE.Vector2(...p)).reverse(), 24).translate(wx, C.top, wz), 'stone');
     for (const [x, z] of C.pillars) { K.add(new THREE.CylinderGeometry(.6, .7, C.ceil - f, 10).translate(x, (C.ceil + f) / 2, z), 'stone'); box(1.9, .4, 1.9, x, C.ceil - .2, z, 'stone_trim'); }
   }
 
@@ -110,7 +110,7 @@ export default function (K, G) {
 
   // the room behind the hole: a short low passage through the wall, then one can stand up again
   function den() {
-    const D = P.DEN, h = D.hole, f = D.floor, m = 'stone', L = { lens: true }; slab(D.x0 - .6, h.x, f - .8, f, D.z0 - .6, D.z1 + .6, 'stone_trim'); slab(D.x0 - .6, D.x1 + .5, D.ceil, D.ceil + .5, D.z0 - .6, D.z1 + .6, m, L);
+    const D = P.DEN, h = D.hole, f = D.floor, m = 'stone', L = { lens: true }; slab(D.x0 - .6, h.x, f - .8, f, D.z0 - .6, D.z1 + .6, 'stone_trim'); slab(D.x0 - .6, D.x1 + .5, D.ceil, D.ceil + .5, D.z0 - .6, D.z1 + .6, m);
     slab(D.x0 - .6, D.x0, f - .5, D.ceil, D.z0 - .6, D.z1 + .6, m, L); slab(D.x0, D.x1 + .5, f - .5, D.ceil, D.z0 - .6, D.z0, m, L); slab(D.x0, D.x1 + .5, f - .5, D.ceil, D.z1, D.z1 + .6, m, L);
     for (const s of [-1, 1]) { const e = h.z + s * h.w / 2, o = s < 0 ? D.z0 : D.z1; slab(D.x1, D.x1 + .5, f - .5, D.ceil, Math.min(e, o), Math.max(e, o), m, L); slab(D.x1, h.x - .02, f - .5, f + h.h + .3, Math.min(e, e + s * .3), Math.max(e, e + s * .3), m, L); } slab(D.x1, D.x1 + .5, f + h.h, D.ceil, h.z - h.w / 2, h.z + h.w / 2, m, L); slab(D.x1, h.x - .02, f + h.h, f + h.h + .3, h.z - h.w / 2 - .3, h.z + h.w / 2 + .3, m, L);
   }
@@ -164,5 +164,5 @@ export default function (K, G) {
     const all = Object.entries(parts), call = (what, ...a) => { for (const [n, p] of all) if (p[what]) try { p[what](...a); } catch (e) { console.warn('town/' + n + '.js ' + what, e); p[what] = null; } };
     return { parts, step(dt) { call('step', dt); }, frame(dt, real) { if (!look) { look = G.town.look = townLook(G, { water: P.HARBOUR.water }); look.mist?.([0, 100], [150, 90]); } if (G.town.windows && G.town.windows !== lit) look.windows?.(lit = G.town.windows); look.frame?.(real ?? dt); call('frame', dt, real); }, dispose() { look?.stop?.(); call('dispose'); } };
   }; K.entity({ type: 'town', pos: [0, 0, 0] });
-  return { plan: P, name: 'The Town', spawn: P.spawnAt(G.town?.from), noFloor: true, move: 'town', killY: -20, mood: 'town', cell: 110, seaY: 130, ceilingY: 130 };
+  return { plan: P, name: 'The Town', spawn: P.spawnAt(G.town?.from), noFloor: true, move: 'town', snug: [{ x0: P.DEN.x0 - 1, x1: P.DEN.hole.x + .7, y0: P.DEN.floor - .6, y1: P.DEN.ceil, z0: P.DEN.z0 - .5, z1: P.DEN.z1 + .5, at: [P.DEN.hole.x + 1.8, P.DEN.floor, P.DEN.hole.z] }], killY: -20, mood: 'town', cell: 110, seaY: 130, ceilingY: 130 };
 }

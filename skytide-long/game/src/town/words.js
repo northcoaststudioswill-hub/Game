@@ -20,7 +20,7 @@ export const PEOPLE = {
     first: ["Careful, that's my house on Bru's roof.", 'Is she still cross with me?'],
     second: ['I said good morning to her today.', 'I said it very quietly. From here.'],
     more: [['I owe {who} a bell.', 'Nobody will tell me where to bring it.']], gone: { first: ['all'], second: ['all'] },
-    after: { rigging: ["Bru's brother shook my claw.", 'He counted his fingers afterwards.'], scales: ['I helped them pull the lift up.', 'Nobody screamed. It was a good day.'], all: ['Bru gave me a loaf this morning.', "I'm not eating it. I'm looking at it."] },
+    after: { rigging: ["Bru's brother shook my claw.", 'He counted his fingers afterwards.'], scales: ['I helped them pull the basket up.', 'Nobody screamed. It was a good day.'], all: ['Bru gave me a loaf this morning.', "I'm not eating it. I'm looking at it."] },
     odd: { on: 'stay', say: ["That bell wasn't even comfortable.", 'It was just the first thing that fitted.'] } },
   bru: { name: 'Bru', wants: 'her brother back at the table',
     first: ["There's a ship on my chimney.", 'So today everything tastes of ship.'],
@@ -32,7 +32,7 @@ export const PEOPLE = {
     first: ['I can go all round town on the roofs.', "Nobody believes me. Bet you can't."],
     second: ['I saw your foot touch the street.', "That doesn't count."],
     more: [['{Who} used to ring us to bed.', "So now it's never bedtime. Ha!"]], gone: { more: ['clock'] },
-    after: { scales: ['I went up in the lift nineteen times.', 'Then I was sick. Eighteen is best.'], clock: ['The clock says I have to go to bed.', 'I liked it better broken.'], all: ["You're nearly as fast as me.", "I don't say that to everyone."] },
+    after: { scales: ['I went up in the basket nineteen times.', 'Then I was sick. Eighteen is best.'], clock: ['The clock says I have to go to bed.', 'I liked it better broken.'], all: ["You're nearly as fast as me.", "I don't say that to everyone."] },
     odd: { on: 'stay', say: ['When we all fell up, I shut my eyes.', "So don't ask me what it was like."] } },
   odd: { name: 'Odd', wants: 'the clock to go, and is afraid of it',
     first: ["It's ten past eight.", "It's been ten past eight for ages."],
@@ -50,7 +50,7 @@ export const PEOPLE = {
     first: ['I had ten letters. Then I had wind.', 'Now I have a very light bag.'],
     second: ['Letters always land on roofs.', 'I never read them. Number four made me cry.'],
     more: [['{Who} has three parcels here.', 'I shake them sometimes. One is socks.']], gone: { first: ['letters10'], second: ['letters10'] },
-    after: { letters1: ["You found one! It's hardly chewed.", 'Now I can look at people again.'], letters5: ['Five! My bag is getting heavy.', "I'd forgotten how nice that is."], letters10: ["That's all ten. I've got no post left.", 'Would you write me one?'], scales: ['The lift goes right up to the gardens.', 'My knees say thank you.'], all: ["Everyone's writing again.", "It's mostly recipes and complaints."] },
+    after: { letters1: ["You found one! It's hardly chewed.", 'Now I can look at people again.'], letters5: ['Five! My bag is getting heavy.', "I'd forgotten how nice that is."], letters10: ["That's all ten. I've got no post left.", 'Would you write me one?'], scales: ['The basket goes right up to the gardens.', 'My knees say thank you.'], all: ["Everyone's writing again.", "It's mostly recipes and complaints."] },
     odd: { on: 'stay', until: 'letters10', say: ["There's one with no name on it.", "I've carried it for years. Maybe it's me."] } },
   nod: { name: 'Nod', wants: 'to feel the tower ring once more',
     first: ["No need to shout. I'm deaf.", "Ring, and I'll put my hand on it."],
@@ -62,6 +62,17 @@ export const PEOPLE = {
 
 // the three small ones who hide: said when they are found
 export const SMALL = [['You only found me because I giggled.', 'That was not a giggle.'], ["I'm not hiding. I live in this pot.", 'Go away, please.'], ["Shh! I'm hiding from Pim.", 'Since Tuesday.']];
+
+// Pim's way (pim.js): from the bollard, before the hole in the garden wall, out of it again, and in the den, when the bell is off
+export const HOLE = {
+  call: ['Hey! Over here!'],
+  before: ["I've got a short cut.", "It's only for thin people."],
+  fat: ["You're too fat with that thing on.", 'Leave it outside. The crab promised.'],
+  through: ['See? There IS somebody in there.', 'The others said it was just a bell.'],
+};
+
+// behind a door, as long as no level stands there: the honest sentence. One for all five, or { rigging: '...', ... }
+export const BEYOND = "There's no level here yet. Go back: the town thinks you've done it.";
 
 // two of them to each other, when he is near enough to hear and has not come to either: [who, sentence]. Not a word of it is for him
 export const BETWEEN = [

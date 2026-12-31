@@ -5,4 +5,10 @@ export default function (G) {
   G.events.on('town:door', ({ id }) => { if (busy || !G.town.open(id)) return; G.town.from = id; through('beyond'); });
   G.events.on('beyond:back', () => { const id = G.town.from; through('town', () => setTimeout(() => G.town.clear(id), G.TEST ? 0 : 1500)); });   // he first sees where he stands, then it becomes bright
   G.events.on('state', e => { if (e.state === 'title' && G.booted && !busy) { G.town.from = null; G.game.state = 'boot'; through('town'); } });
+  // THE FIRST PRESS (Hana). A browser gives no sound before it, and the arrival would play under the loading cover: so all stands still behind the cover until somebody presses anything. Then the sea falls away, the raft lies there empty for a moment, and he comes, with sound
+  const B = globalThis.__boot; if (G.TEST || !B?.done) return; const done = B.done, box = document.getElementById('boot'), old = box?.querySelector('p'), text = old?.cloneNode(false); G.hold = true;   // main.js: the first four pictures are drawn to be ready, not to be played
+  B.done = () => { G.loading = true; B.step?.(1); if (text) { old.replaceWith(text); text.textContent = matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Press any button'; text.classList.add('go'); }
+    let gone = false, pad = 0; const ev = ['keydown', 'pointerup'], go = e => { if (gone || (e?.type === 'keydown' && (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(Control|Alt|Meta|Shift|F\d)/.test(e.key)))) return; gone = true; for (const n of ev) removeEventListener(n, go); cancelAnimationFrame(pad); try { G.audio.unlock?.(); } catch { } done();
+      setTimeout(() => { for (let i = 0; i < 3; i++) { G.input.frame?.(1 / 60); G.input.endFrame?.(); } G.hold = G.loading = false; }, 800); };   // the press that began it is used up: it must not end the scene
+    for (const n of ev) addEventListener(n, go); (function poll() { pad = requestAnimationFrame(poll); const g = G.input.gamepad?.(); if (g?.buttons.some(b => b.pressed)) go(); })(); };
 }

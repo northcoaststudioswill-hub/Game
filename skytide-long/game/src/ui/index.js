@@ -3,6 +3,7 @@ import { ICON, PAD } from './icons.js';
 import { createTouch } from './touch.js';
 import { createBeach } from './beach.js';
 import { slotRows } from './slots.js';
+import * as WORDS from '../town/words.js';
 export const PLACES = {
   mesas: { name: 'Coral Mesas', sub: 'Where the sea used to be', c1: '#d9729b', c2: '#3a9c98' }, wrecks: { name: 'Wreck Graveyard', sub: 'Every ship that was sailing that morning', c1: '#7a5a9e', c2: '#3a5f7d' },
   deep: { name: 'Lantern Deep', sub: 'Dark, until you ring.', c1: '#2b4f8a', c2: '#151d45' },
@@ -26,7 +27,7 @@ export default function create(G) {
   const root = G.uiRoot, S = G.save.data, set = S.settings, sfx = (n, o) => G.audio.sfx(n, o), $ = s => root.querySelector(s);
   root.innerHTML = `
   <div class="hud" data-off>
-    <div class="tl"></div><div class="tr"><div class="relics"></div><div class="pearls"><div class="dot"></div><span>0</span></div></div>
+    <div class="post"></div><div class="murmur"></div><div class="tl"></div><div class="tr"><div class="relics"></div><div class="pearls"><div class="dot"></div><span>0</span></div></div>
     <div class="tall"><b class="fat"></b><span></span></div><div class="boss"><span class="fat">The Grand Hermit</span></div><div class="chain"><b class="fat"></b></div><div class="prompt"><div class="key"></div><span></span></div><div class="toast"></div>
   </div>
   <div class="name"><b class="fat"></b><span></span></div>
@@ -45,7 +46,9 @@ export default function create(G) {
   <div class="screen ending" data-s="ending"><div class="in"></div></div>
   <div class="foot"></div>
   <div class="veil"><div></div>${ICON.wave}<span class="fat"></span><em>${ICON.bell}</em></div>`;
-  const el = { hud: $('.hud'), tl: $('.tl'), tr: $('.tr'), pearls: $('.pearls span'), dot: $('.pearls .dot'), relics: $('.relics'), chain: $('.chain'), chainN: $('.chain b'), prompt: $('.prompt'), toast: $('.toast'), name: $('.name'), boss: $('.boss'), tall: $('.tall'), veil: $('.veil'), foot: $('.foot') };
+  const el = { hud: $('.hud'), tl: $('.tl'), tr: $('.tr'), pearls: $('.pearls span'), dot: $('.pearls .dot'), relics: $('.relics'), chain: $('.chain'), chainN: $('.chain b'), prompt: $('.prompt'), toast: $('.toast'), name: $('.name'), boss: $('.boss'), tall: $('.tall'), veil: $('.veil'), foot: $('.foot'), post: $('.hud>.post'), murmur: $('.murmur') };
+  // in the town letters are counted, and the three small ones who hide. what: 'letter' | 'small', nothing = both
+  const inTown = () => /^(town|beyond)$/.test(G.game.levelId), post = what => { const T = G.town, n = k => T.count(k); return (what === 'small' ? '' : `<div class="env">${ICON.letter}</div><span aria-label="${n('letter')} of ${T.of('letter') || 10} letters">${n('letter')}<small> / ${T.of('letter') || 10}</small></span>`) + (what === 'letter' ? '' : `<div class="kids" aria-label="${n('small')} of 3 found">${[0, 1, 2].map(i => `<div class="kid${i < n('small') ? ' on' : ''}">${ICON.hat}</div>`).join('')}</div>`); };
   const steps = Array.from({ length: 12 }, (_, i) => { const d = document.createElement('i'); d.style.setProperty('--k', i); el.chain.append(d); return d; });
   let touch, screen = null, stack = [], items = [], fi = 0, busy = false, padPrev = {}, padHold = 0;
 
@@ -62,7 +65,7 @@ export default function create(G) {
   function grab() { if (G.input.device === 'kb' && matchMedia('(pointer:fine)').matches) G.input.requestLock?.(); }
   const wait = ms => new Promise(r => setTimeout(r, G.TEST ? 0 : ms));
   async function go(id, { title = false, tide = false } = {}) {   // the sea falls across the screen, the next place loads behind it
-    if (busy) return; busy = true; const v = el.veil; v.querySelector('span').textContent = title ? '' : PLACES[id]?.name || id; v.classList.add('on'); await wait(600);
+    if (busy) return; busy = true; const v = el.veil; v.querySelector('span').textContent = title ? '' : PLACES[id]?.name || (id === 'town' ? 'The Town' : id); v.classList.add('on'); await wait(600);
     try { open(null); if (tide) await G.tide.start(id); else await G.game.startLevel(id, { keepState: title }); if (title) G.game.setState('title'); } catch (e) { console.error(e); } if (!G.TEST) for (let i = 0; i < 3; i++) await new Promise(r => requestAnimationFrame(r));   // lift only once the new place has really been drawn
     v.classList.remove('on'); busy = false;
   }
@@ -74,7 +77,7 @@ export default function create(G) {
   function hint() { const k = KEYS[G.input.device === 'pad' ? 'pad' : 'kb'], K = (l, ...a) => `<div>${l}${a.map(x => x.startsWith('<') ? x : `<span class="key">${x}</span>`).join('')}</div>`; $('.title .hint').innerHTML = K('Run', k.move) + K('Jump', k.jump) + K('Throw your clapper', k.throw) + K('Drop bell-first', k.slam); }
   // a question before something is lost for good. The first word is always the harmless one (Ada)
   let Q = null; const ask = (title, text, yes, fn, no = 'Keep going') => { Q = { title, text, yes, fn, no }; open('ask'); sfx('ui_ask'); };
-  const lose = (title, yes, fn) => { const st = G.game.stats, r = st.relics.filter(Boolean).length, n = st.pearls; if (held === 'ride' || G.tide?.on || !(n > 4 || r || st.time > 60)) return fn(); const what = [n && `${n} pearl${n === 1 ? '' : 's'}`, r && `${r} relic${r === 1 ? '' : 's'}`].filter(Boolean).join(' and '); ask(title, what ? `What you found here stays behind: ${what}. Pearls are yours once the great bell has rung.` : 'You begin this place from the start.', yes, fn); };
+  const lose = (title, yes, fn) => { const st = G.game.stats, r = st.relics.filter(Boolean).length, n = st.pearls; if (held === 'ride' || G.tide?.on || inTown() || !(n > 4 || r || st.time > 60)) return fn();   /* the town keeps everything that was found */ const what = [n && `${n} pearl${n === 1 ? '' : 's'}`, r && `${r} relic${r === 1 ? '' : 's'}`].filter(Boolean).join(' and '); ask(title, what ? `What you found here stays behind: ${what}. Pearls are yours once the great bell has rung.` : 'You begin this place from the start.', yes, fn); };
   const BUILD = {
     ask() { $('[data-s=ask] h2').textContent = Q.title; $('[data-s=ask] .note').textContent = Q.text; $('[data-s=ask] .menu').replaceChildren(btn(Q.no, back), btn(Q.yes, Q.fn)); collect(); },
     title() {
@@ -83,8 +86,8 @@ export default function create(G) {
       hint(); collect();
     },
     pause() {
-      const st = G.game.stats; $('.pause .sum').innerHTML = /hermit|peal/.test(G.game.levelId) ? '' : `<div class="pearls"><div class="dot"></div><span>${st.pearls}<small> / ${st.pearlsTotal}</small></span></div><div class="relics">${three(st.relics)}</div>`;
-      $('.pause .menu').replaceChildren(btn('Keep going', resume), ...(held === 'ride' || G.tide?.on || !woken ? [] : [btn(G.game.levelId === 'hermit' ? 'Try again from here' : 'Back to the sea horse', () => { open(null); G.game.setState('playing'); G.player.revive(); G.player.teleport(G.game.checkpoint.pos, G.game.checkpoint.yaw); G.cam.snap?.(); grab(); })]), btn('This place anew', () => lose('Start over?', 'Start over', () => go(G.game.levelId, { tide: !!G.tide?.on }))), btn('Settings', () => open('settings')), btn('Quit to title', () => lose('Quit to title?', 'Quit', () => go('mesas', { title: true })))); collect();
+      const st = G.game.stats; $('.pause .sum').innerHTML = inTown() ? `<div class="post">${post()}</div>` : /hermit|peal/.test(G.game.levelId) ? '' : `<div class="pearls"><div class="dot"></div><span>${st.pearls}<small> / ${st.pearlsTotal}</small></span></div><div class="relics">${three(st.relics)}</div>`;
+      $('.pause .menu').replaceChildren(btn('Keep going', resume), ...(held === 'ride' || G.tide?.on || !woken ? [] : [btn(G.game.levelId === 'hermit' ? 'Try again from here' : 'Back to the sea horse', () => { open(null); G.game.setState('playing'); G.player.revive(); G.player.teleport(G.game.checkpoint.pos, G.game.checkpoint.yaw); G.cam.snap?.(); grab(); })]), btn(inTown() ? 'Back to the quay' : 'This place anew', () => inTown() ? go('town') : lose('Start over?', 'Start over', () => go(G.game.levelId, { tide: !!G.tide?.on }))), btn('Settings', () => open('settings')), btn('Quit to title', () => lose('Quit to title?', 'Quit', () => go('mesas', { title: true })))); collect();
     },
     levels() {
       $('.cards').replaceChildren(...places().map((id, i) => { const p = PLACES[id], locked = lockOf(id);
@@ -176,6 +179,9 @@ const goB = btn('Go there', () => items[rungAt].click()); goB.classList.add('go'
   on('boss:start', () => { el.boss.classList.add('on'); bossHp(0); }); on('boss:phase', e => { bossBase = [0, 0, 2, 5][e.phase] || 0; bossHp(bossBase); }); on('boss:hit', e => { if (e.hits != null) bossHp(bossBase + e.hits); }); on('boss:die', () => el.boss.classList.remove('on')); on('level:unload', () => el.boss.classList.remove('on'));
   function bossHp(done) { const n = 7;   // Knox's phases take 2, 3 and 2 cracks
     el.boss.querySelectorAll('.hp').forEach(x => x.remove()); for (let i = 0; i < n; i++) el.boss.append(h(`<div class="hp${i < n - done ? '' : ' off'}">${ICON.bell}</div>`)); }
+  // THE TOWN: a fall costs nothing here, so no bells, no spirals, no pearl. An envelope for four seconds after a find, and in the pause; behind a door one honest sentence, no button
+  let postT = 0, hushT = 0, hushIn = 0; on('town:find', e => { if (e.kind !== 'letter' && e.kind !== 'small') return; el.post.innerHTML = post(e.kind); el.post.classList.remove('on'); void el.post.offsetWidth; el.post.classList.add('on'); postT = 4; });
+  on('level:start', () => { const id = G.game.levelId, B = WORDS.BEYOND, line = B && typeof B === 'object' && !Array.isArray(B) ? B[G.game.level?.door] : B; el.hud.classList.toggle('town', inTown()); postT = hushT = 0; el.post.classList.remove('on'); el.murmur.classList.remove('on'); hushIn = id === 'beyond' ? 1.6 : 0; if (hushIn) el.murmur.textContent = [].concat(line || 'A level will be here. Go back, and see what it does to the town.').join(' '); });
   // The Peal (Juno's endless climb): height instead of relics, and its own last card
   on('peal:band', e => { if (e.band) toast(e.name || `${e.height} m`, 2); });
   on('peal:over', async e => {
@@ -251,6 +257,7 @@ const goB = btn('Go there', () => items[rungAt].click()); goB.classList.add('go'
       padMenu(real); if (st === 'paused') { menuFrame(real); return; }
       if (P.health !== hpN) health(P.health); const still = P.state === 'idle' && P.stateTime > 1.6; restHp -= real; restPearl -= real;
       const a = P.health >= P.maxHealth && restHp <= 0 && !still, b = restPearl <= 0 && (!still || st === 'ride'); if (a !== el.a) el.tl.classList.toggle('rest', el.a = a); if (b !== el.b) el.tr.classList.toggle('rest', el.b = b);
+      if (postT > 0 && (postT -= real) <= 0) el.post.classList.remove('on'); if (hushIn > 0 && !G.cam.cinematic && (hushIn -= real) <= 0) { hushT = 7; el.murmur.classList.add('on'); } if (hushT > 0 && (hushT -= real) <= 0) el.murmur.classList.remove('on');
       if (toastT > 0 && (toastT -= real) <= 0) el.toast.classList.remove('on'); if (nameT > 0 && (nameT -= real) <= 0) el.name.classList.remove('on'); if (promptT > 0 && ((promptT -= real) <= 0 || (lesson !== 'throw' && I[promptA]?.pressed))) { promptT = 0; if (lesson) learn(lesson); el.prompt.classList.remove('on'); }
       if (G.game.state === 'playing') teach(real); const cine = !!G.cam.cinematic; if (cine !== el.cine) el.hud.classList.toggle('cine', el.cine = cine); menuFrame(real);
       if (G.peal?.active) { const m = Math.max(0, Math.round(G.peal.height)); if (m !== el.m) { el.m = m; el.tall.children[0].textContent = m; } const w = G.peal.water < 12 ? 'The sea is close' : G.peal.best > 0 ? `best ${Math.round(G.peal.best)} m` : 'metres'; if (w !== el.w) { el.w = w; el.tall.children[1].textContent = w; el.tall.classList.toggle('near', G.peal.water < 12); } }

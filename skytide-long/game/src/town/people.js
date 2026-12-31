@@ -3,6 +3,7 @@
 //   marl: a cross, shoulders with an oar laid over them · quill: a stork, two long legs and a beak of a hat · nod: a mound with a conch at its ear
 // export default (K, G, plan, words) for town.js, places from plan.people [{ id, pos: [x, y, z], yaw }].     Two draw calls for all of them: everything lies in one BatchedMesh, the eyes in a second, and hangs on plain Object3D joints.
 // list[i] = { id, root, pose, head, arm, extra, ... }.  GIL: people.move = (p, dt, t) => {} is called after my small life at rest and before the matrices are taken over; turn pose, head, arm, extra as you like.
+import { coarse } from '../art/thin.js';
 import * as THREE from 'three';
 import { part, merge, sph, cyl, cone, tor, lathe, tube, taper, charMaterial, clamp, lerp, damp } from '../chars/build.js';
 import { CLOTH, COL } from '../art/town.js';
@@ -84,11 +85,15 @@ export function createPeople(G, { root, at, words = {}, height = null, doors = [
     let eyes = null, balls = null; if (W.hermit) balls = [-1, 1].map(s => { const e = on(J(head, [s * W.eye.x, W.eye.y, W.eye.z]), bigEye()), lid = on(J(head, [s * W.eye.x, W.eye.y, W.eye.z]), bigLid()); return { e, lid, s }; }); else eyes = on(J(head, [0, W.eye.y, 0]), eyeGeo({ ...W.eye, y: 0 }), glow);
     const y = height ? height(w.pos[0], w.pos[2], w.pos[1]) ?? w.pos[1] : w.pos[1], size = w.size || W.size; o.position.set(w.pos[0], y, w.pos[2]); o.rotation.y = w.yaw || 0; o.scale.setScalar(size); o.name = 'person-' + w.id;
     const q = w.free ? null : BUSY[w.id], home = q?.at ? Math.atan2(q.at[0] - w.pos[0], q.at[2] - w.pos[2]) : q?.yaw ?? w.yaw ?? 0; o.rotation.y = home; list.push({ id: w.id, W, notice: q?.notice || 10, up: q?.up || 0, root: o, pose, head, arm, arm2, extra, tail, eyes, balls, size, r: W.r * size, top: W.top * size, face: (W.neck[1] + W.eye.y) * size, pos: o.position, home, yaw: home, look: 0, tilt: 0, near: 0, met: 0, hop: 9, blink: 1 + list.length * .7, seed: list.length * 1.7 }); }
-  const batch = (set, m, sh) => { const n = set.reduce((s, q) => s + q.g.attributes.position.count, 0), B = new THREE.BatchedMesh(Math.max(1, set.length), Math.max(3, n), 0, m); B.sortObjects = false; B.frustumCulled = false; B.castShadow = B.receiveShadow = sh; for (const q of set) { q.i = B.addInstance(B.addGeometry(q.g)); q.g.dispose(); } root.add(B); return B; };
+  const batch = (set, m, sh) => { if (sh) for (const q of set) { q.g2 = coarse(q.g, .16); if (!q.g.index) q.g2 = q.g2.toNonIndexed(); } const n = set.reduce((s, q) => s + q.g.attributes.position.count + (q.g2?.attributes.position.count || 0), 0), B = new THREE.BatchedMesh(Math.max(1, set.length), Math.max(3, n), 0, m); B.sortObjects = false; B.frustumCulled = false; B.castShadow = B.receiveShadow = sh; for (const q of set) { q.i = B.addInstance(q.full = B.addGeometry(q.g)); if (q.g2) { q.plain = B.addGeometry(q.g2); q.g2.dispose(); } q.g.dispose(); } root.add(B); return B; };
   const B1 = batch(skin, mat, true), B2 = batch(glow, shine, false); B1.name = 'townspeople'; B2.name = 'townspeople-eyes';
   const settle = () => { for (const p of list) p.root.updateMatrixWorld(true); for (const q of skin) B1.setMatrixAt(q.i, q.o.matrixWorld); for (const q of glow) B2.setMatrixAt(q.i, q.o.matrixWorld); };
+  // who is further away than 25 m is drawn plainer (coarse(), Rae), so nobody vanishes; further than 90 m not at all, and further than 22 m he casts no shadow (HANA, RAE; Gil). In the shadow picture they are taken out just for that one draw
+  const parts = [[B1, skin], [B2, glow]]; for (const [, set] of parts) for (const q of set) { let o = q.o; while (o.parent && !q.p) { q.p = list.find(p => p.root === o); o = o.parent; } q.p ??= list.find(p => p.root === o); }
+  const near = () => { const c = G.camera.position; for (const p of list) { const d = c.distanceTo(p.pos), far = d > (p.far ? 88 : 90), small = d > (p.small ? 24 : 25); p.dim = d > 22; if (small !== !!p.small) { p.small = small; for (const q of skin) if (q.p === p) B1.setGeometryIdAt(q.i, small ? q.plain : q.full); } if (far === !!p.far) continue; p.far = far; for (const [B, set] of parts) for (const q of set) if (q.p === p) B.setVisibleAt(q.i, !far && !p.hidden); } };
+  B1.onBeforeShadow = function (renderer, object, camera, shadowCamera, geometry, depth) { const out = skin.filter(q => q.p?.dim && !q.p.far && !q.p.hidden); for (const q of out) B1.setVisibleAt(q.i, false); THREE.BatchedMesh.prototype.onBeforeShadow.call(this, renderer, object, camera, shadowCamera, geometry, depth); for (const q of out) B1.setVisibleAt(q.i, true); };
   // NOOR's words.js decides what is said: talk(id, state, 'come' | 'stay' | 'above') -> { say: [a, b] }
-  const said = (p, how) => { const l = words.talk?.(p.id, words.stateOf(G), how)?.say; return l ? { name: words.PEOPLE?.[p.id]?.name, lines: l } : null; }, open = (p, s) => { bubble.open(p, s.lines, s.name); if (!G.town) return; G.town.meet(p.id); G.events.emit('town:talk', { id: p.id }); };
+  const said = (p, how) => { const l = words.talk?.(p.id, words.stateOf(G), how)?.say; return l ? { name: words.PEOPLE?.[p.id]?.name, lines: l } : null; }, open = (p, s) => { bubble.open(p, s.lines, s.name); if (!G.town) return; G.town.meet(p.id); G.events.emit('town:talk', { id: p.id, lines: s.lines }); };
   // two of them to each other, when he is near enough to hear it and has not come to either
   let chat = null, pause = 4; const heard = new Set();
   function overhear(dt) {
@@ -98,12 +103,12 @@ export function createPeople(G, { root, at, words = {}, height = null, doors = [
   let talkTo = null, stood = 0, high = -1e9;
   const me = {
     list, bubble, parts: [B1, B2], move: null, get: id => list.find(p => p.id === id), get talking() { return talk; }, setWords(w) { words = w; },
-    show(id, v) { const p = me.get(id); if (!p) return; p.hidden = !v; for (const [B, set] of [[B1, skin], [B2, glow]]) for (const q of set) { let o = q.o; while (o.parent) o = o.parent; if (o === p.root) B.setVisibleAt(q.i, v); } },
+    show(id, v) { const p = me.get(id); if (!p) return; p.hidden = !v; for (const [B, set] of [[B1, skin], [B2, glow]]) for (const q of set) { let o = q.o; while (o.parent) o = o.parent; if (o === p.root) B.setVisibleAt(q.i, v && !p.far); } },
     say(id, lines, sec = 4, name) { const p = me.get(id); if (!p) return; talk = p; forced = sec; bubble.open(p, [].concat(lines), name); },
     frame(dt, real = dt) {
       t += dt; const P = G.player, play = G.game.state === 'playing'; mat.userData.u.uTime.value = t; let best = null, bd = 1e9;
       for (const p of list) { if (p.hidden) continue; const W = p.W;
-        a.copy(P.pos).sub(p.pos); const flat = Math.hypot(a.x, a.z), d = Math.max(0, flat - p.r), level = !p.quiet && a.y > -1.6 && a.y < p.top + .8, there = d < p.notice + (p.near ? 2 : 0) && Math.abs(a.y) < 7, dir = Math.atan2(a.x, a.z); if (level && d < (talk === p ? 4.4 : 3.2) && d < bd) { bd = d; best = p; }
+        a.copy(P.pos).sub(p.pos); const flat = Math.hypot(a.x, a.z), d = Math.max(0, flat - p.r), level = !p.quiet && a.y > -2.2 && a.y < p.top + .8, there = d < p.notice + (p.near ? 2 : 0) && Math.abs(a.y) < 7, dir = Math.atan2(a.x, a.z); if (level && d < (talk === p ? 4.4 : 3.2)) { b.set(p.pos.x, p.pos.y + p.face, p.pos.z).project(G.camera); const seen = b.z < 1 && Math.abs(b.x) < 1, w = d + (seen ? 0 : 5); if (w < bd) { bd = w; best = p; } }   /* between two, whoever is in the picture speaks */
         // nobody walks through anybody: he is led round, softly
         if (play && a.y > -1 && a.y < p.top * .8 && flat < p.r + .30 && flat > .01) { const k = (p.r + .30 - flat) * Math.min(1, dt * 14) / flat; P.pos.x += a.x * k; P.pos.z += a.z * k; }
         // the head at once, the body after it, slowly
@@ -116,7 +121,7 @@ export function createPeople(G, { root, at, words = {}, height = null, doors = [
         if ((p.blink -= dt) < 0) p.blink = 1.8 + (Math.sin(t * 13.7 + p.seed) + 1) * 1.7; const shut = p.blink < .12; if (p.eyes) p.eyes.scale.y = shut ? .12 : 1; else for (const q of p.balls) { b.set(P.pos.x, P.pos.y + .8, P.pos.z); if (there) { q.e.parent.updateWorldMatrix(true, false); q.e.parent.worldToLocal(b).sub(q.e.position); q.y = damp(q.y || 0, clamp(Math.atan2(b.x, b.z), -1, 1), 8, dt); q.x = damp(q.x || 0, clamp(-Math.atan2(b.y, Math.hypot(b.x, b.z)), -.6, .8), 8, dt); } else { q.y = damp(q.y || 0, 0, 2, dt); q.x = damp(q.x || 0, .35, 2, dt); } q.e.rotation.set(q.x, q.y, 0, 'YXZ'); q.l = damp(q.l ?? .3, shut ? 1.35 : there ? .05 : .45, 16, dt); q.lid.rotation.set(q.l - .35, q.y * .5, 0); }
         me.move?.(p, dt, t);
       }
-      settle(); forced = Math.max(0, forced - dt); const want = !play ? null : forced > 0 ? talk : best; high = P.grounded ? P.pos.y : Math.max(high, P.pos.y);
+      near(); settle(); forced = Math.max(0, forced - dt); const want = !play ? null : forced > 0 ? talk : best; high = P.grounded ? P.pos.y : Math.max(high, P.pos.y);
       if (want !== talk) { if (forced <= 0) { talk = want; stood = 0; if (want) { chat = null; pause = 9; const s = (high - want.pos.y > 4.5 && said(want, 'above')) || said(want, 'come'); s ? open(want, s) : bubble.close(); } else if (!chat) bubble.close(); } }
       if (talk) { stood = P.vel.lengthSq() < .3 ? stood + dt : 0; if (stood > 8) { stood = -1e9; const s = said(talk, 'stay'); if (s) open(talk, s); } } else if (play) overhear(dt); else if (bubble.on) { chat = null; bubble.close(); }
       bubble.frame(real);
