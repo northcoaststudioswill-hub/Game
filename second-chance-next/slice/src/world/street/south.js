@@ -73,7 +73,7 @@ function clock(m) {
   const C = CLOCK; m.set({ chunk: 'mid' }, () => {
     m.at(C.x, C.y, C.z, 90, () => {
       m.small(() => { m.rod([0, 0, -0.13], [0, 0, 0.13], C.r + 0.05, { kind: 'iron', tone: 0.1, k: 24, caps: false }); });
-      for (const s of [0, 180]) m.at(0, 0, 0, s, () => { const N = 24, R = Array.from({ length: N }, (_, i) => [Math.cos(i / N * 6.28318) * C.r, Math.sin(i / N * 6.28318) * C.r, 0.128]); m.fan(R, { kind: 'paint', tone: 0.82 });
+      for (const s of [0, 180]) m.at(0, 0, 0, s, () => { const N = 24, R = Array.from({ length: N }, (_, i) => [Math.cos(i / N * 6.28318) * C.r, Math.sin(i / N * 6.28318) * C.r, 0.128]); m.fan(R, { kind: 'plain', tone: 0.86 });
         m.small(() => { m.tube(Array.from({ length: 25 }, (_, i) => [Math.cos(i / 24 * 6.28318) * (C.r + 0.02), Math.sin(i / 24 * 6.28318) * (C.r + 0.02), 0.135]), 0.028, { kind: 'iron', tone: 0.12, k: 5 }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28318, c1 = Math.cos(a), s1 = Math.sin(a), w = i % 3 ? 0.012 : 0.022, l = i % 3 ? 0.06 : 0.1, a0 = C.r - 0.03, a1 = a0 - l; m.quad([c1 * a1 + s1 * w, s1 * a1 - c1 * w, 0.133], [c1 * a0 + s1 * w, s1 * a0 - c1 * w, 0.133], [c1 * a0 - s1 * w, s1 * a0 + c1 * w, 0.133], [c1 * a1 - s1 * w, s1 * a1 + c1 * w, 0.133], { kind: 'paint', tone: 0.05 }); } }); });
     });
     m.small(() => { m.box(C.x - 0.03, C.y + C.r + 0.03, C.z - 0.1, C.x + 0.03, C.y + C.r + 0.1, 11, { kind: 'iron', tone: 0.1 }); m.beam([C.x, C.y - 0.35, 10.98], [C.x, C.y + C.r + 0.05, 10.42], 0.035, 0.035, { kind: 'iron', tone: 0.1 }); m.tube([[C.x, C.y + C.r + 0.1, C.z], [C.x, C.y + C.r + 0.26, C.z]], 0.02, { kind: 'iron', tone: 0.12, k: 5 }); m.box(C.x - 0.06, C.y - 0.5, 10.95, C.x + 0.06, C.y + 0.65, 11, { kind: 'iron', tone: 0.1 }); });
