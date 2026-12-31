@@ -26,11 +26,14 @@ export const LOOK={
  TOWN:  R('#ffdcb4',.3,40,1.05,.14,'#ffeed4',1,'#fff8f0',1,'#ffe8d0',.08,.45,.2,1.03),
  SQUIRE:R('#a4d8b4',.42,26,.9,.24,'#f4ffe0',.94,'#e4ffe8',.98,'#c0e8d8',.12,.45,.15,1.02),
  HOLLOW:R('#93bd8c',.5,18,.78,.34,'#ecffd0',.88,'#dcf4d4',.98,'#b4d8b8',.2,.6,.12,1),
- WASTES:R('#f29a58',.62,24,.82,.2,'#ffd8a4',1.05,'#ffdcc0',.96,'#ffb878',.36,.34,.18,1.05),
- SHORE: R('#c4e8ec',.5,14,.8,.42,'#fff8ec',.96,'#e8fcff',1.05,'#c8ecf4',.2,.55,.18,1),
+ WASTES:R('#ffc47c',.62,24,.82,.2,'#ffd8a4',1.05,'#ffdcc0',.96,'#ffb878',.36,.34,.18,1.05),
+ SHORE: R('#e4f4ee',.5,14,.8,.42,'#fff8ec',.96,'#e8fcff',1.05,'#c8ecf4',.2,.55,.18,1),
  PEAK:  R('#d8ecff',.4,70,1.5,.02,'#f4f8ff',1.08,'#e4f0ff',1.08,'#a8d0ff',.14,.5,.34,1),
- GLOOM: R('#7a54c0',.84,14,.62,.3,'#c4b0ff',.62,'#c4b0ff',1.5,'#5a3c9c',.85,.8,.12,.96),
+ GLOOM: R('#9474d0',.84,14,.62,.3,'#c4b0ff',.62,'#c4b0ff',1.5,'#5a3c9c',.85,.8,.12,.96),
  GLOOM2:R('#d4bcf4',.42,30,.95,.2,'#fff0f4',.96,'#f4e8ff',1.02,'#d0bcf4',.18,.42,.2,1.05)};
+/* the nearer two of the haze's three colours (the third is the horizon): near, middle, how much of them */
+const HAZE={BASE:['#e6eda8','#86bede',.75],MEADOW:['#d6f09a','#78bcdc',.8],TOWN:['#ffd894','#b0a8e4',.7],SQUIRE:['#b4dc90','#78b4bc',.72],HOLLOW:['#b4bc68','#62a89c',.76],WASTES:['#b84c28','#e87c94',.92],SHORE:['#f8d8a0','#84d0b8',.74],PEAK:['#dceaff','#94b8f0',.62],GLOOM:['#7c50cc','#68a0d4',.95],GLOOM2:['#e8c4e0','#a0b0e8',.62]};
+for(const k in LOOK){const h=HAZE[k];LOOK[k].hn=c(h[0]);LOOK[k].hm=c(h[1]);LOOK[k].hk=h[2]}
 /* story moods sit on top of the region: same shape */
 export const MOODS={
  dark:    R('#3c3470',.85,8,.45,.4,'#8c88e0',.35,'#8c90e0',.85,'#2c2860',.8,.8,.1,.8),
@@ -38,6 +41,7 @@ export const MOODS={
  bottie:  R('#b0483c',.7,16,.6,.3,'#ffb090',.8,'#e0b0c0',1.02,'#6c2c48',.68,.9,.14,1.02),
  memory:  R('#ffdc9c',.7,8,.5,.35,'#ffe0a0',1.05,'#ffe8c4',1.1,'#ffd898',.6,.3,.1,.8),
  hope:    R('#ffeab4',.55,20,.9,.25,'#fff0c4',1.02,'#fff4dc',1.02,'#ffe4b0',.35,.3,.2,1.04)};
+for(const k in MOODS){MOODS[k].hn=MOODS[k].fog;MOODS[k].hm=MOODS[k].fog;MOODS[k].hk=.2}
 MOODS.lit=MOODS.hope;MOODS.boss=MOODS.guardian;MOODS.gloom=LOOK.GLOOM;
 /* falling and floating things. v: drift; f: flutter; s: size; st: stretch; sp: spin; bl: blink; a: brightness; add: 1 glows; box: size of the cloud of them round the camera */
 export const FALL={

@@ -7,7 +7,7 @@ export function findCaches(world,nodes){const r=rng(1944),out=[],want=[['MEADOW'
 export function createLouie(G,T){const home=SPOTS.louie,pos=new THREE.Vector3(home[0],0,home[1]),v=new THREE.Vector3();let caches=[],m=null,yaw=0,sp=0,st='idle',t=1,tx=home[0],tz=home[1],stuck=0,side=0,bark=0,held=0,tgt=null;
  const star=merge([part(new THREE.OctahedronGeometry(.16,0),'#fff3b0',{s:[.55,1.9,.55]}),part(new THREE.OctahedronGeometry(.16,0),'#ffd94d',{s:[1.7,.5,.5]}),part(new THREE.OctahedronGeometry(.16,0),'#ffd94d',{s:[.5,.5,1.7]})]),sm=new THREE.InstancedMesh(star,GLOWMAT,18);sm.count=0;sm.frustumCulled=false;sm.visible=false;G.scene.add(sm);
  const D=()=>{const d=G.save.d;d.town=d.town||{};d.town.tre=d.town.tre||{};return d.town},M=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);let near=null;
- const L={pos,get model(){return m},get caches(){return caches},get left(){return caches.filter(c=>!D().tre[c.i]).length},get state(){return st},
+ const L={pos,get model(){return m},get caches(){return caches},dug:i=>!!D().tre[i],get left(){return caches.filter(c=>!D().tre[c.i]).length},get state(){return st},
   reset(){pos.set(home[0],G.world.heightAt(home[0],home[1]),home[1]);tx=pos.x;tz=pos.z;st='idle';t=1;if(!caches.length)caches=findCaches(G.world,G.flora.nodes)},
   sit(n=4){st='sit';t=n;if(m)m.play('sit')},
   pet(){st='sit';t=2.6;yaw=Math.atan2(G.player.pos.x-pos.x,G.player.pos.z-pos.z);if(m){m.play('sit')}v.copy(pos).y+=.9;G.fx.burst&&G.fx.burst('heart',v,{color:'#ff7ab0',n:7});G.audio.play('woof',{pos});const d=D(),day=G.sky.day;d.pets=(d.pets||0)+1;if(d.petDay!==day){d.petDay=day;G.save.give('heart',1)}},

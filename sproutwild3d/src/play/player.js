@@ -1,6 +1,7 @@
 /* G.player: how Will moves. Parts: player-camera.js (follow camera), player-aim.js (throwing, lock-on), player-bond.js (being the buddy).
    Extra to the contract: P.ability {label} and P.abilityReady 0..1 while bonded, P.bondEnergy 0..1, P.glow (light radius while a GLOW buddy), P.diving,
-   P.radius, P.bodyHeight, P.dead, P.dodging, P.resetCam() puts the camera behind you. */
+   P.radius, P.bodyHeight, P.dead, P.dodging, P.resetCam() puts the camera behind you, P.bondModel (the 3D body while bonded), P.bondStep(sp) -> {n,d} what a grown form does better, or null,
+   P.nudge(k) a tiny forward kick of the camera, P.view(target,{d,up}) -> {pos,look} a clear place to look at something from, ready for P.shot, or null. */
 import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {SPOTS,POSTS} from '../core/data.js';
 import {createPlayerCamera} from './player-camera.js';import {createPlayerAim} from './player-aim.js';import {createPlayerBond} from './player-bond.js';
 const WALK=3.4,RUN=6.6,SNEAK=1.8,GRAV=23,JUMP=8.4,STEEP=1.28/* rise over run you cannot walk up: 52 degrees */,STEP=.6,DEEP=1.15,EDGE=492;
@@ -13,7 +14,7 @@ export function createPlayer(G){
  const H=(x,z)=>G.world.heightAt(x,z),ground=(x,z,y)=>{const t=H(x,z);if(!G.world.groundAt)return t;const g=G.world.groundAt(x,z,y);return g>t?g:t};
  I.jump=j=>{vel.y=j;P.grounded=false;P.swimming=false;P.diving=false;I.coyote=0;I.buf=0;I.air=0;I.peak=pos.y;I.jumped=true;P.noise=Math.max(P.noise,.4);snd('jump',{pos});fx('burst','dust',pos,{n:6,size:.6})};
  const aim=createPlayerAim(G,P,I),bond=createPlayerBond(G,P,I),cam=createPlayerCamera(G,P);
- P.bond=b=>bond.start(b);P.unbond=()=>bond.stop('you');P.shot=(o,back)=>cam.shot(o,back);P.resetCam=()=>cam.behind();P.arcAt=aim.arcAt;
+ P.bond=b=>bond.start(b);P.unbond=()=>bond.stop('you');P.shot=(o,back)=>cam.shot(o,back);P.resetCam=()=>cam.behind();P.arcAt=aim.arcAt;P.nudge=k=>cam.nudge(k);P.view=(t,o)=>cam.view(t,o);Object.defineProperty(P,'stood',{get:()=>bond.stood});
 
  /* ---- small sequences (fades) that run on game time ---- */
  const run=list=>{I.seq=list;I.seqT=0};
@@ -21,7 +22,7 @@ export function createPlayer(G){
 
  P.teleport=(x,z,yaw)=>{if(typeof x==='object'){yaw=z;z=x.z;x=x.x}const far=Math.hypot(x-pos.x,z-pos.z)>12;const w=G.world.waterAt(x,z),g=ground(x,z,H(x,z)+STEP);pos.set(x,w!==null&&w-g>DEEP?w-DEEP:g,z);vel.set(0,0,0);I.peak=pos.y;I.air=0;I.dodge=0;I.soft=false;I.slide=0;P.grounded=true;P.gliding=false;P.diving=false;P.locked=null;aim.cancel();
   if(bond.burrow)bond.dig(false,true);if(yaw!==undefined)P.yaw=yaw;for(const s of safe)s.copy(pos);shore.copy(pos);I.stuckT=0;I.anchor.copy(pos);place(0);if(far){if(yaw!==undefined)P.camYaw=yaw+Math.PI;cam.snap()}};
- P.hurt=(n,fromPos)=>{if(!G.playing||P.dead||P.invuln>0||I.seq||bond.burrow||!(n>0))return false;n=Math.max(1,Math.round(n));P.invuln=.7;aim.cancel();
+ P.hurt=(n,fromPos)=>{if(!G.playing||P.dead||P.invuln>0||I.seq||bond.burrow||!(n>0))return false;n=Math.max(1,Math.round(n));if(!P.bonded&&n>=P.hp&&bond.stand())return false;P.invuln=.7;aim.cancel();
   if(P.bonded){const b=P.bonded;b.hp=Math.max(0,b.hp-n);if(bond.model){bond.model.play&&bond.model.play('hurt');bond.model.flash&&bond.model.flash('#ffffff')}}
   else{P.hp=Math.max(0,P.hp-n);if(P.hp>0&&model.play)model.play('hurt')}
   if(fromPos){const dx=pos.x-fromPos.x,dz=pos.z-fromPos.z,d=Math.hypot(dx,dz)||1,k=4+Math.min(4,n*.12);vel.x=dx/d*k;vel.z=dz/d*k;I.skid=.22}
@@ -62,8 +63,8 @@ export function createPlayer(G){
   if(mode==='menu'){cam.hold()&&cam.update(dt);return}
   if(mode==='title'){place(0);if(model.update&&!model.auto)model.update(dt);if(cam.hold())cam.update(dt);else{P.camYaw+=dt*.05;cam.update(dt)}return}
   P.invuln=Math.max(0,P.invuln-dt);I.dodgeCd-=dt;I.faceT-=dt;I.rest-=dt;I.skid-=dt;
-  const inp=G.input,can=G.playing&&!P.frozen&&!P.dead&&!I.seq,mayWalk=can||mode==='build'&&!P.frozen&&!P.dead,b=P.bonded,spec=b?bond.spec:null,mv=inp.move;
-  aim.lock(dt);bond.update(dt,can);aim.update(dt,can);
+  const inp=G.input,can=G.playing&&!P.frozen&&!P.dead&&!I.seq,mayWalk=can||mode==='build'&&!P.frozen&&!P.dead,mv=inp.move;I.m=mayWalk&&(Math.abs(mv.x)+Math.abs(mv.y)>.05);
+  aim.lock(dt);bond.update(dt,can);aim.update(dt,can);const b=P.bonded; /* read after the bond has had its say, so the stick moves the new body on its very first frame */
   /* wish: which way, how fast */
   let mx=0,mz=0,m=0;if(mayWalk){const s=Math.sin(P.camYaw),c=Math.cos(P.camYaw);m=Math.min(1,Math.hypot(mv.x,mv.y));if(m>.05){mx=(mv.x*c-mv.y*s)/m;mz=(-mv.x*s-mv.y*c)/m;const l=Math.hypot(mx,mz);mx/=l;mz/=l}else m=0}
   const walk=b&&bond.spec?bond.spec.walk:WALK,runS=b&&bond.spec?bond.spec.run:RUN;let speed=0;const full=inp.running||inp.analog&&m>.82;
@@ -87,10 +88,10 @@ export function createPlayer(G){
   if(can&&inp.pressed('jump'))I.buf=.14;else I.buf-=dt;
   const drive=bond.drive(dt,mx,mz);
   if(I.buf>0&&!P.aim.active){
-   if(P.swimming){if(P.bondKind!=='SWIM'||!P.diving){if(deep<2.2||P.bonded||nearBank()){I.jump(b?bond.spec.jump*.85:6.6);snd('splash',{pos})}I.buf=0}}
+   if(P.swimming){if(P.bondKind!=='SWIM'||!P.diving){if(deep<2.2||P.bonded||nearBank()){if(b&&bond.breach)leap();else{I.jump(b?bond.spec.jump*.85:6.6);snd('splash',{pos})}}I.buf=0}}
    else if(bond.burrow){bond.dig(false);I.buf=0}
    else if((P.grounded||I.coyote>0)&&I.slide<.25){P.sneaking=false;I.jump(b?bond.spec.jump:JUMP)}
-   else if(b&&P.bondKind==='GLIDE'&&I.air>.2&&bond.flaps<4){bond.use();I.buf=0}}
+   else if(b&&P.bondKind==='GLIDE'&&I.air>.2&&bond.flaps<bond.maxFlaps){bond.use();I.buf=0}}
   if(can&&!b&&inp.pressed('dodge')&&I.dodge<=0&&I.dodgeCd<=0&&P.grounded&&!P.swimming&&P.stamina>=12){aim.cancel();P.stamina-=20;I.rest=.6;I.dodge=.46;I.dodgeCd=.6;P.invuln=Math.max(P.invuln,.36);P.sneaking=false;let y=m?Math.atan2(mx,mz):P.locked?P.yaw+Math.PI:P.yaw;I.dx=Math.sin(y);I.dz=Math.cos(y);P.yaw=y;if(model.play)model.play('dodge');P.noise=Math.max(P.noise,.6);snd('dodge',{pos});fx('burst','dust',pos,{n:10})}
   else if(can&&b&&inp.pressed('dodge')&&I.dodge<=0&&I.dodgeCd<=0&&P.grounded&&!P.swimming&&!bond.burrow){I.dodge=.3;I.dodgeCd=.75;P.invuln=Math.max(P.invuln,.3);const y=m?Math.atan2(mx,mz):P.yaw+Math.PI;I.dx=Math.sin(y);I.dz=Math.cos(y);snd('dodge',{pos});fx('burst','dust',pos,{n:8})}
   P.dodging=I.dodge>0;
@@ -105,12 +106,12 @@ export function createPlayer(G){
 
   /* very steep ground: you slide, and can steer a little */
   if(P.grounded&&!P.swimming&&!climber()&&onLand(pos.x,pos.z,floor)&&deep<.4){grade(pos.x,pos.z);if(I.slope>STEEP+.12&&!road(pos.x,pos.z)){I.slide+=dt;if(I.slide>.18){const s=I.slope,k=Math.min(8,2+I.slide*9);vel.x=-I.gx/s*k+mx*1.6;vel.z=-I.gz/s*k+mz*1.6;if(Math.random()<dt*14)fx('burst','dust',pos,{n:3})}}else I.slide=Math.max(0,I.slide-dt*3)}else I.slide=Math.max(0,I.slide-dt*3);
-  const x0=pos.x,z0=pos.z;const bumped=slip(dt);if(bumped&&bond.charge&&bond.charge.k==='SMASH'){bond.charge=null;fx('shake',.3);fx('burst','rock',pos,{n:8})}
+  const x0=pos.x,z0=pos.z;const bumped=slip(dt);if(bumped&&bond.charge&&bond.charge.k==='SMASH'){bond.endCharge();fx('shake',.3);fx('burst','rock',pos,{n:8})}
 
   /* vertical */
   const g=ground(pos.x,pos.z,pos.y);P.gliding=P.gliding&&!P.grounded&&!P.swimming;
   if(P.swimming){P.grounded=false;I.air=0;I.peak=pos.y;const lv=G.world.waterAt(pos.x,pos.z),top=(lv===null?I.level:lv)-sink;
-   if(P.bondKind==='SWIM'&&P.diving){let vy=0;if(inp.held('jump'))vy=5;else if(m)vy=-Math.sin(P.camPitch-.1)*speed*mv.y*.9;if(mv.y>0&&P.camPitch>.05&&P.camPitch<.45&&!inp.held('jump'))vy=-1.6;vel.y=damp(vel.y,vy,6,dt);pos.y=Math.max(g+.25,pos.y+vel.y*dt);if(pos.y>=top){pos.y=top;if(inp.held('jump')){P.diving=false;vel.y=0}}if(Math.random()<dt*5){v.set(pos.x,pos.y+.8,pos.z);fx('burst','water',v,{n:2,size:.4})}}
+   if(P.bondKind==='SWIM'&&P.diving){let vy=0;if(inp.held('jump'))vy=5;else if(m)vy=-Math.sin(P.camPitch-.1)*speed*mv.y*.9;if(mv.y>0&&P.camPitch>.05&&P.camPitch<.45&&!inp.held('jump'))vy=-1.6;vel.y=damp(vel.y,vy,6,dt);pos.y=Math.max(g+.25,pos.y+vel.y*dt);if(pos.y>=top){pos.y=top;if(inp.held('jump')){P.diving=false;vel.y=0;if(bond.breach&&can)leap()}}if(Math.random()<dt*5){v.set(pos.x,pos.y+.8,pos.z);fx('burst','water',v,{n:2,size:.4})}}
    else{vel.y=damp(vel.y,(top+Math.sin(G.time*2.1)*.05-pos.y)*5,9,dt);pos.y+=vel.y*dt;if(pos.y<g)pos.y=g}
    if(P.bondKind!=='SWIM'){P.stamina-=dt*(m?5.2:2.4);I.rest=.5;if(P.stamina<=0){P.stamina=0;wash()}}}
   else if(P.grounded&&vel.y<=0){
@@ -150,6 +151,8 @@ export function createPlayer(G){
   rescue(dt,m,mx,mz,level);place(dt,hs);
   I.camNear=cam.near;cam.update(dt);aim.draw(dt)}
 
+ /* a grown SWIM buddy comes out of the water like a fish. The whole leap wants JUMP held; a tap is a small one */
+ function leap(){I.jump(bond.breach);v.set(pos.x,I.level,pos.z);fx('burst','water',v,{n:26,size:1.3});fx('ring',v,{color:'#d8f4ff',r:3,t:.6});snd('splash',{pos});bond.model&&bond.model.play&&bond.model.play('b_swim')}
  function nearBank(){for(let i=0;i<8;i++){const a=i*.785,x=pos.x+Math.sin(a)*1.8,z=pos.z+Math.cos(a)*1.8;if(G.world.waterAt(x,z)===null||I.level-ground(x,z,pos.y+1)<DEEP)return true}return false}
  function land(){const h=I.peak-pos.y,vy=-vel.y;P.grounded=true;P.gliding=false;vel.y=0;I.air=0;I.jumped=false;I.coyote=.12;const soft=I.soft;I.soft=false;if(vy>4){snd('land',{pos,vol:clamp(vy/16,.2,.9)});fx('burst','dust',pos,{n:Math.min(16,4+vy*.6|0)});P.noise=Math.max(P.noise,clamp(vy/16,.2,.8))}
   if(!soft&&!P.bonded&&h>12&&!I.wet&&G.playing){P.invuln=0;P.hurt(Math.min(60,(h-12)*3.5+6));fx('shake',.5)}if(G.playing&&P.bonded&&bond.model&&h>3)fx('shake',.12);I.peak=pos.y}
@@ -165,13 +168,13 @@ export function createPlayer(G){
   /* nothing remembered: spiral out to open ground */
   for(let r=1.5;r<14;r+=1)for(let a=0;a<6.28;a+=.5){const x=pos.x+Math.sin(a)*r,z=pos.z+Math.cos(a)*r;v.set(x,H(x,z),z);G.world.collide(v,P.radius);if(Math.hypot(v.x-x,v.z-z)<.05&&grade(x,z)<.8&&G.world.waterAt(x,z)===null){pos.set(x,H(x,z),z);vel.set(0,0,0);I.peak=pos.y;return}}}
 
- function place(dt,hs=0){const r=model.root;r.position.copy(pos);I.lift=damp(I.lift,P.swimming&&!P.diving?P.bonded?P.bodyHeight*.28:.1+.55*Math.min(1,hs/1.6):0,6,dt);r.position.y+=I.lift;if(P.bonded)bond.pose(dt,hs);else{r.visible=!I.camNear;r.rotation.set(0,P.yaw,I.lean)}
+ function place(dt,hs=0){const r=model.root;r.position.copy(pos);I.lift=damp(I.lift,P.swimming&&!P.diving?P.bonded?P.bodyHeight*.28:.1+.55*Math.min(1,hs/1.6):0,6,dt);r.position.y+=I.lift;if(P.bonded)bond.pose(dt,hs);else{r.visible=!I.camNear;r.rotation.set(0,P.yaw,I.lean);bond.leave(dt)}
   if(model.setMove&&!P.bonded)model.setMove(hs,{sneak:P.sneaking,swim:P.swimming,air:!P.grounded&&!P.swimming,glide:P.gliding,vy:vel.y});if(dt&&model.update&&!model.auto&&!P.bonded)model.update(dt)}
  P.update=update;
 
- G.on('newgame',()=>{I.seq=null;if(P.bonded)bond.stop('reset');if(I.blackout)fade(0,.01);P.hp=100;P.dead=false;P.stamina=100;P.bondEnergy=1;P.sneaking=false;P.frozen=false;P.camPitch=innerWidth<innerHeight?.36:.24;P.teleport(SPOTS.spawn[0],SPOTS.spawn[1],Math.PI);cam.behind()});
- G.on('loaded',()=>{I.seq=null;if(P.bonded)bond.stop('reset');if(I.blackout)fade(0,.01);const d=G.save.d,q=d.pos;P.dead=false;P.frozen=false;P.hp=d.player&&d.player.hp>0?d.player.hp:100;P.stamina=100;P.bondEnergy=d.player&&d.player.bond!==undefined?d.player.bond:1;if(q&&isFinite(q[0])&&isFinite(q[1]))P.teleport(q[0],q[1],q[2]||0);else P.teleport(SPOTS.spawn[0],SPOTS.spawn[1],Math.PI);cam.behind()});
- G.on('saving',d=>{const w=P.swimming||P.diving||!P.grounded?shore:pos;d.pos=[+w.x.toFixed(2),+w.z.toFixed(2),+P.yaw.toFixed(2)];d.player={hp:P.hp,bond:+P.bondEnergy.toFixed(2)}});
+ G.on('newgame',()=>{I.seq=null;if(P.bonded)bond.stop('reset');if(I.blackout)fade(0,.01);P.hp=100;P.dead=false;P.stamina=100;P.bondEnergy=1;P.sneaking=false;P.frozen=false;P.camPitch=cam.rest();P.teleport(SPOTS.spawn[0],SPOTS.spawn[1],Math.PI);cam.behind()});
+ G.on('loaded',()=>{I.seq=null;if(P.bonded)bond.stop('reset');if(I.blackout)fade(0,.01);const d=G.save.d,q=d.pos;P.dead=false;P.frozen=false;P.hp=d.player&&d.player.hp>0?d.player.hp:100;P.stamina=100;P.bondEnergy=d.player&&d.player.bond!==undefined?d.player.bond:1;bond.stood=!!(d.player&&d.player.stood);P.camPitch=cam.rest();if(q&&isFinite(q[0])&&isFinite(q[1]))P.teleport(q[0],q[1],q[2]||0);else P.teleport(SPOTS.spawn[0],SPOTS.spawn[1],Math.PI);cam.behind()});
+ G.on('saving',d=>{const w=P.swimming||P.diving||!P.grounded?shore:pos;d.pos=[+w.x.toFixed(2),+w.z.toFixed(2),+P.yaw.toFixed(2)];d.player={hp:P.hp,bond:+P.bondEnergy.toFixed(2)};if(bond.stood)d.player.stood=1});
  G.on('mode',({to})=>{if(to!=='play'){aim.cancel();if(to!=='menu'){vel.x=vel.z=0}}});
  G.on('healed',()=>{P.hp=P.maxHp});
  pos.y=H(pos.x,pos.z);return P}

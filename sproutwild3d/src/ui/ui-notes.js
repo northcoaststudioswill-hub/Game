@@ -1,0 +1,91 @@
+/* The keeper's book: G.notes. Every wild kind has six notes of its own, each one a different way to look at it. Notes pay petals once,
+   and a finished page means that kind KNOWS YOU. Counting is done elsewhere (G.wild.note writes save.d.notes[sp][key] and may emit 'note');
+   this file only reads the counts, pays, and remembers what it paid in save.d.book.
+     book.paid[page][key]=1   paid notes          book.met[sp]=1    a Guardian you stood in front of
+     book.ph[sp]=1..3         how far its fight got   book.own[page][key]  things your first buddy did with you
+   A page belongs to a family: a grown form that never roams shares the page of the small one, so growing loses nothing. */
+import {WILDS,EVO,SPECIES,GUARDIANS,sp as spOf} from '../core/data.js';import * as SENSE from '../play/wild-sense.js';
+export const PAY=4,PAY_STAR=10;
+/* what to do, and what it says once you have done it. Meant to be read aloud, so short */
+const SAY={seen:['See one','Saw one'],calmed:['Calm one','Calmed one'],calmed2:['Calm two','Calmed two'],calmed3:['Calm three','Calmed three'],unseen:['Calm one that never saw you','Calmed one that never saw you'],behind:['Light one from behind','Lit one from behind'],
+ asleep:['Light one while it sleeps','Lit one while it slept'],fed:['Feed one','Fed one'],watched:['Watch one sleep','Watched one sleep'],kin:['BOND, then walk with wild ones','Walked with them as one of them'],night:['Find one at night','Found one at night'],
+ open:['Light one while it is OPEN','Lit one while it was OPEN'],perfect:['PERFECT dodge one','PERFECT dodged one'],
+ meet:['Stand in front of it','Stood in front of it'],shield:["Break the Guardian's dark shield","Broke the Guardian's dark shield"],knees:['Bring the Guardian to its knees','Brought the Guardian to its knees'],lit:['Light the Guardian','Lit the Guardian'],
+ bond:['BOND with it','Became it for a while'],lv10:['Raise it to level 10','Raised it to level 10'],grew:['Help it grow','Helped it grow']};
+/* five each, after 'See one'. 'calmed3' means three of them. The last line is the starred one: its own habit, as [to do, done] */
+const PAGES={
+ CINDERCAP:['fed','behind','watched','calmed3',['Watch one puff its cap','Watched a CINDERCAP puff its cap']],
+ PEBBLIT:['asleep','fed','unseen','kin',['Watch one dig for no reason','Watched a PEBBLIT dig for no reason']],
+ FERNFANG:['perfect','open','behind','kin',['Watch one sniff the air','Watched a FERNFANG sniff the air']],
+ DRIZZLET:['calmed2','fed','night','behind',['Watch one hop and spin','Watched a DRIZZLET hop and spin']],
+ ZIPWIG:['perfect','unseen','asleep','fed',['Watch one buzz in circles','Watched a ZIPWIG buzz in circles']],
+ LANTERNWISP:['calmed2','behind','fed','kin',['Watch one raise its lamp','Watched a LANTERNWISP raise its lamp']],
+ CLOVERIMP:['calmed2','asleep','behind','night',['Watch one look for something it lost','Watched a CLOVERIMP look for something it lost']],
+ MELONKIN:['unseen','fed','watched','behind',['Watch one play melon','Watched a MELONKIN play melon']],
+ MAGMOSS:['asleep','calmed2','kin','fed',['Watch one take a nap','Watched a MAGMOSS take a nap']],
+ TIDEBUD:['unseen','night','fed','kin',['Watch one stretch and twirl','Watched a TIDEBUD stretch and twirl']],
+ BOULDERHOUND:['perfect','open','asleep','fed',['Watch one pretend to be a rock','Watched a BOULDERHOUND pretend to be a rock']],
+ VOLTHARE:['unseen','watched','night','kin',['Watch one thump the ground','Watched a VOLTHARE thump the ground']]};
+const FIGHT=['shield','knees'],ROAM={BLOOMBOAR:['behind','fed'],AURICORN:['unseen','kin']},START=['bond','lv10'];
+/* ---- who is who ---- */
+const FROM={};for(const k in EVO)FROM[EVO[k]]=k;
+const WILD=new Set();for(const k in WILDS)for(const q of WILDS[k].t)WILD.add(q[0]);
+const GUARD=new Set(GUARDIANS.map(g=>g.sp)),line=id=>{const L=[id];while(EVO[L[L.length-1]])L.push(EVO[L[L.length-1]]);return L};
+export const STARTERS=SPECIES.map(s=>s.id).filter(id=>EVO[id]&&!FROM[id]&&!WILD.has(id)&&!GUARD.has(id));
+/* the page a kind is written on */
+export const pageOf=id=>{while(FROM[id]&&!WILD.has(id)&&!GUARD.has(id))id=FROM[id];return id};
+const note=(k,star)=>{const three=/^(\w+?)([23])$/.exec(k),key=three&&k!=='lv10'?three[1]:k;return{key,need:key!==k?+three[2]:1,todo:SAY[k][0],past:SAY[k][1],star:!!star}};
+const BOOK={};for(const s of SPECIES){const id=pageOf(s.id);if(BOOK[id])continue;const wild=WILD.has(id);let L;
+ if(GUARD.has(id))L=[wild?note('seen'):{...note('meet'),key:'seen'},...(wild?ROAM[id]||['unseen','fed']:[]).map(k=>note(k)),...FIGHT.map(k=>note(k)),note('lit',1)];
+ else if(wild){const p=PAGES[id]||['calmed','unseen','fed','behind',['Watch its habit','Watched its habit']],q=p[p.length-1];L=[note('seen'),...p.slice(0,-1).map(k=>note(k)),{key:'quirk',need:1,todo:q[0],past:q[1],star:true}]}
+ else L=[note('seen'),...START.map(k=>note(k)),note('grew',1)];
+ BOOK[id]=L}
+export const pageIds=()=>Object.keys(BOOK);
+/* where and when one can be found, straight from the rules that put it there */
+export function habitat(id){const where=Object.keys(WILDS).filter(r=>WILDS[r].t.some(q=>q[0]===id));let day=0,dark=0,n=0;for(let h=.25;h<24;h+=.5){let o=true;try{o=SENSE.isOut?SENSE.isOut(id,h):true}catch(e){}if(o){n++;h>=9&&h<=15?day++:h<4||h>21.5?dark++:0}}
+ return{where,only:n<47,night:n<47&&dark>0&&!day,when:n>=47?'Up by day, asleep at night.':dark&&!day?'Only out at night.':!dark&&!day?'Only out at dawn and at dusk.':'Comes and goes.'}}
+export function createNotes(G){
+ const D=()=>G.save.d,gold=new Set();let ready=false,turn=0,t=0,owed=0,oweT=0;const ids=pageIds();
+ const book=()=>{const b=D().book=D().book||{};for(const k of['paid','met','ph','own'])if(!b[k])b[k]={};return b};
+ const mine=()=>D().party.concat(D().box),lit=id=>GUARDIANS.some(g=>g.sp===id&&D().sigils.includes(g.sigil));
+ const seen=id=>!!(D().seen[id]||D().caught[id]||lit(id)||D().book&&D().book.met&&D().book.met[id]),met=id=>!!(D().caught[id]||lit(id));
+ /* how many times it has happened, on this page */
+ function count(id,key){const d=D(),b=book(),N=d.notes[id]||{};
+  if(GUARD.has(id)&&(key==='shield'||key==='knees'||key==='lit'))return lit(id)?1:key==='shield'?+(b.ph[id]>=2):key==='knees'?+(b.ph[id]>=3):0;
+  if(key==='seen')return Math.max(N.seen||0,seen(id)||line(id).some(q=>d.caught[q]&&pageOf(q)===id)?1:0);
+  if(!WILD.has(id)){if(key==='bond')return b.own[id]&&b.own[id].bond?1:0;if(key==='lv10')return b.own[id]&&b.own[id].lv10?1:mine().some(m=>pageOf(m.sp)===id&&m.lv>=10)?1:0;if(key==='grew')return line(id).slice(1).some(q=>d.caught[q])?1:0}
+  return N[key]||0}
+ const paid=id=>book().paid[id]||{},left=id=>{id=pageOf(id);const p=paid(id);let n=0;for(const q of BOOK[id])if(!p[q.key])n++;return n};
+ const regold=()=>{gold.clear();for(const id of ids)if(left(id)===0)gold.add(id)};
+ /* pay whatever is finished and not yet paid. quiet: no fuss, just the sum */
+ function settle(id,quiet){const L=BOOK[id];if(!L)return 0;let sum=0;for(const q of L){const b=book();if(b.paid[id]&&b.paid[id][q.key]||count(id,q.key)<q.need)continue;(b.paid[id]=b.paid[id]||{})[q.key]=1;const n=q.star?PAY_STAR:PAY;sum+=n;if(quiet)continue;
+   G.save.give('petal',n);const l=left(id);if(!l)gold.add(id);G.emit('noteDone',{sp:id,key:q.key,text:q.past,star:q.star,left:l});if(!l)G.emit('pageDone',{sp:id})}
+  if(quiet&&!left(id))gold.add(id);return sum}
+ function settleAll(){let s=0;for(const id of ids)s+=settle(id,true);if(s)G.save.give('petal',s,true);return s}
+ const starters=()=>{const p=STARTERS.filter(id=>line(id).some(q=>D().caught[q]||mine().some(b=>b.sp===q)));return p};
+ /* every kind that can really be met in this valley. Before you choose, one of the three counts, whichever it will be */
+ const real=()=>{const s=new Set(),add=id=>{for(const q of line(id))s.add(q)};for(const id of WILD)add(id);for(const id of GUARD)s.add(id);const p=starters();for(const id of p.length?p:STARTERS.slice(0,1))add(id);return s};
+ const N={
+  list(id){id=pageOf(id);return(BOOK[id]||[]).map(q=>{const done=!!paid(id)[q.key];return{key:q.key,text:done?q.past:q.todo,n:done?q.need:Math.min(q.need,count(id,q.key)),need:q.need,star:q.star,done}})},
+  knows:id=>gold.has(id)||gold.has(pageOf(id)),left,
+  next(id){id=pageOf(id);const p=paid(id),q=(BOOK[id]||[]).find(q=>!p[q.key]);return q?q.todo:null},
+  /* for the guide */
+  page:pageOf,seen,met,lit,real,habitat,starters:STARTERS,chosen:starters,wild:id=>WILD.has(id),guardian:id=>GUARDIANS.find(g=>g.sp===id)||null,
+  counted:()=>{const r=real();return ids.filter(id=>r.has(id))},
+  tally(){let n=0,m=0;for(const id of N.counted()){m+=BOOK[id].length;n+=BOOK[id].length-left(id)}return[n,m]},
+  /* the page with the least left to do, among the kinds you have seen */
+  closest(){let b=null,bs=1e9;const r=N.counted();for(const id of r){const l=left(id);if(!l||!seen(id)&&!line(id).some(q=>met(q)))continue;const s=l*10-(BOOK[id].length-l);if(s<bs){bs=s;b=id}}return b},
+  check:id=>settle(pageOf(id)),
+  /* one page every so often, so a count that nobody announced is still found */
+  update(dt){if(!ready||!G.playing)return;if(owed&&(oweT-=dt)<=0){try{G.ui.toast('Your old notes paid '+owed+' petals.',{icon:'book'})}catch(e){}owed=0}if((t-=dt)>0)return;t=.3;settle(ids[turn=(turn+1)%ids.length])}};
+ G.on('note',o=>{if(ready&&o&&o.sp&&BOOK[pageOf(o.sp)])settle(pageOf(o.sp))});
+ G.on('newgame',()=>{book();gold.clear();owed=0;ready=true});
+ G.on('loaded',()=>{ready=true;const old=!D().book,s=settleAll();regold();if(old&&s){owed=s;oweT=2.5}});
+ G.on('guardianStart',o=>{const id=o&&o.g&&o.g.sp;if(!ready||!GUARD.has(id))return;const b=book();b.met[id]=1;b.ph[id]=Math.max(b.ph[id]||0,1);settle(id)});
+ G.on('guardianPhase',o=>{const id=o&&o.g&&o.g.sp;if(!ready||!GUARD.has(id))return;const b=book();b.met[id]=1;b.ph[id]=Math.max(b.ph[id]||0,o.phase||0);settle(id)});
+ G.on('guardianLit',o=>{if(ready&&o&&GUARD.has(o.sp)){book().met[o.sp]=1;settle(o.sp)}});
+ const own=(b,k)=>{if(!ready||!b||!spOf(b.sp))return;const id=pageOf(b.sp);if(WILD.has(id)||GUARD.has(id))return;const o=book().own;(o[id]=o[id]||{})[k]=1;settle(id)};
+ G.on('bond',o=>own(o&&(o.buddy||o),'bond'));G.on('levelup',o=>{if(o&&o.buddy&&o.buddy.lv>=10)own(o.buddy,'lv10')});G.on('grown',b=>{if(ready&&b&&b.sp)settle(pageOf(b.sp))});
+ /* until the cards on the edge of the screen exist, say it plainly */
+ G.on('noteDone',o=>{if(G.ui&&!G.ui.slip&&D().set.cards!==0&&G.ui.toast)G.ui.toast(o.text,{sp:o.sp})});G.on('pageDone',o=>{if(G.ui&&!G.ui.slip&&G.ui.toast)G.ui.toast('The '+o.sp+' page is finished.',{icon:'star'})});
+ return G.notes=N}

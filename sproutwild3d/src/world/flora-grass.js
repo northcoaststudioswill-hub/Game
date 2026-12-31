@@ -1,8 +1,9 @@
 /* Grass. 8 m tiles, made as you come near them and kept for a while; each frame the tiles in view are copied into two instanced meshes
-   (full tufts close by, three-blade tufts further out). Tall grass uses the same shader with its own tufts and reaches further. */
+   (full tufts close by, three-blade tufts further out). Tufts lean together in clumps one to two metres wide, like brush strokes. Tall grass uses the same shader with its own tufts and reaches further. */
 import {THREE,toon,rng} from '../core/kit.js';import {heightAt,riverAt,roadDist,noise,LAKES,PADS,REGIONS} from '../core/height.js';import * as LAND from './terrain-ground.js';import {patchAt,regionSoft,rand} from './flora-plan.js';
 export const BENDS=8;
 export const GU={uT:{value:0},uWind:{value:1},uBend:{value:Array.from({length:BENDS},()=>new THREE.Vector4(0,-999,0,1))},uFar:{value:44},uTall:{value:95},uDen:{value:1}};
+const HUE=[.22,.02,-.26]; /* warm to cool */
 const T=8,F=14; /* tile size, floats per tuft */
 const sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)},lin=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
 /* tips of the short grass, and root / tip of the tall grass, by region */
@@ -12,10 +13,17 @@ const TIPS={},TALLS={};for(const k in TIP){TIPS[k]=lin(TIP[k]);TALLS[k]=TALL[k].
 /* how much short grass a region wants, and its height */
 const LUSH={BASE:[1,.72],MEADOW:[1,1.05],TOWN:[.9,.75],SQUIRE:[.85,1],HOLLOW:[.95,1.1],WASTES:[.5,1],SHORE:[1,1.1],GLOOM:[.8,.95],PEAK:[.75,.8]};
 function tuft(blades,seg,{h=1,w=.05,spread=.2,seed=1,curve=.35}){const P=[],B=[],r=rng(seed);
- for(let i=0;i<blades;i++){const a=r()*6.283,q=spread*Math.sqrt((i+.3)/blades),x=Math.cos(i*2.4)*q,z=Math.sin(i*2.4)*q,hh=h*(.62+r()*.42),cx=Math.cos(a),cz=Math.sin(a),la=i*2.4+(r()-.5)*1.4,l=curve*(.5+r()*.8)*hh,rk=r();
+ for(let i=0;i<blades;i++){const a=1.571+(r()-.5)*2,q=spread*Math.sqrt((i+.3)/blades),x=Math.cos(i*2.4)*q,z=Math.sin(i*2.4)*q,hh=h*(.62+r()*.42),cx=Math.cos(a),cz=Math.sin(a),la=i%4===3?i*2.4:(r()-.5)*1.9,l=curve*(.5+r()*.8)*hh,rk=r();
   const at=(t,s)=>{const ww=w*(1-Math.pow(t,1.7))*(.8+rk*.4);return[x+cx*ww*s+Math.cos(la)*l*t*t,hh*t*(1-.12*t),z+cz*ww*s+Math.sin(la)*l*t*t,t]};
   for(let k=0;k<seg;k++){const t0=k/seg,t1=(k+1)/seg,a0=at(t0,-1),b0=at(t0,1),a1=at(t1,-1),b1=at(t1,1);const V=k===seg-1?[a0,b0,a1]:[a0,b0,a1,a1,b0,b1];for(const v of V){P.push(v[0],v[1],v[2]);B.push(v[3],rk)}}}
  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aB',new THREE.Float32BufferAttribute(B,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e6);return g}
+/* one clump: which way it faces, how its colour leans, and how strongly. Cheap whole-number noise, the same on both sides of a tile's edge */
+const CN=9,CL=new Float32Array(CN*CN*5),CSET=new Uint8Array(CN*CN);let ci0=0,cj0=0;
+function clumpStart(x0,z0){ci0=Math.floor((x0-.6)*.62);cj0=Math.floor((z0-.6)*.62);CSET.fill(0)}
+/* the clumps' edges wander, so no grid shows. Gives the place of the clump's five numbers in CL: facing, its cos and sin, hue, strength */
+function clumpAt(x,z){let u=x*.31+z*.13,v=z*.29-x*.11;u=Math.abs(u-Math.floor(u)-.5);v=Math.abs(v-Math.floor(v)-.5);const i=Math.floor((x+v*2.2-.55)*.62)-ci0,j=Math.floor((z+u*2.2-.55)*.62)-cj0,k=j*CN+i;if(!CSET[k])clumpMake(k,i+ci0,j+cj0);return k*5}
+function clumpMake(k,i,j){CSET[k]=1;let n=Math.imul(i,374761393)^Math.imul(j,668265263);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;const x=i*1.61,z=j*1.61,f=-.6+Math.sin(x*.052+z*.031)*1.1+Math.sin(z*.083-x*.027)*.8+((n&255)/255-.5)*1.9,o=k*5;
+ CL[o]=f;CL[o+1]=Math.cos(f);CL[o+2]=Math.sin(f);CL[o+3]=((n>>>8)&255)/255-.5;CL[o+4]=((n>>>16)&255)/255-.5}
 function material(tall,far){const m=toon({side:THREE.DoubleSide,vertexColors:false});m.onBeforeCompile=s=>{Object.assign(s.uniforms,GU);
   s.vertexShader=`attribute vec2 aB;attribute vec4 iP;attribute vec4 iD;attribute vec3 iR;attribute vec3 iT;uniform float uT,uWind,uFar,uTall;uniform vec4 uBend[${BENDS}];varying vec3 vG;\n`+s.vertexShader
    .replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(vec3(iD.z,1.0,iD.w));')
@@ -31,7 +39,11 @@ function material(tall,far){const m=toon({side:THREE.DoubleSide,vertexColors:fal
  ${tall?'':'float cd=smoothstep(.5,1.6,d);w=mix(iP.xyz,w,cd);'}
  transformed=w;
  float tip=${tall?'smoothstep(.12,1.0,t)':'pow(t,1.3)'};vec3 col=mix(iR,iT,tip*${tall?'1.0':'(1.0-smoothstep(uFar*.45,uFar*.95,d)*.75)'});
- col*=mix(${tall?'.62':'.8'},1.0,smoothstep(0.0,${tall?'.5':'.45'},t));col*=1.0+gust*t2*${tall?'.24':'.2'}+(aB.y-.5)*.16;vG=col;}`);
+ col*=mix(${tall?'.62':'.8'},1.0,smoothstep(0.0,${tall?'.5':'.45'},t));col*=1.0+gust*t2*${tall?'.24':'.2'}+(aB.y-.5)*.16;vG=col;
+ #ifdef USE_FOG
+ if(uSkyW.w>0.){vec2 e=iP.xz-uSkyW.xy;float l=length(e),q=l-uSkyW.z,f=smoothstep(-9.0,-.6,q)*(1.0-smoothstep(-.6,1.6,q))*uSkyW.w;transformed.xz+=e/max(l,.1)*f*t2*s*.4;transformed.y+=f*t2*s*.14;vG+=(uSkyX.rgb*.75+col)*f*t2*1.25;}
+ #endif
+ }`);
   s.fragmentShader='varying vec3 vG;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vG;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
  m.customProgramCacheKey=()=>'sw-grass'+(tall?'T':'S');return m}
 export function createGrass(G,{patches,clears}){const phone=G.phone,D=Math.round(T*T*(phone?6:8.5)*(G.q.grass<.8?.8:1));GU.uFar.value=phone?38:46;GU.uTall.value=phone?80:105;
@@ -44,7 +56,7 @@ export function createGrass(G,{patches,clears}){const phone=G.phone,D=Math.round
  const pidx=new Map();for(const p of patches){const q=p.r*1.45;for(let i=Math.floor((p.x-q)/T);i<=Math.floor((p.x+q)/T);i++)for(let j=Math.floor((p.z-q)/T);j<=Math.floor((p.z+q)/T);j++){const k=i*1000+j;let a=pidx.get(k);if(!a)pidx.set(k,a=[]);a.push(p)}}
  const tallAt=(x,z)=>{const a=pidx.get(Math.floor(x/T)*1000+Math.floor(z/T));let m=0;if(a)for(let i=0;i<a.length;i++){const v=patchAt(a[i],x,z);if(v>m)m=v}return m>0&&cl(x,z)?0:m};
  const E=4,g=E+1,st=T/E,H=new Float32Array(g*g),K=new Float32Array(g*g),Cc=new Float32Array(g*g*3),NX=new Float32Array(g*g),NZ=new Float32Array(g*g),HH=new Float32Array((g+1)*(g+1));
- function make(i,j){const x0=i*T,z0=j*T,r=rand(Math.imul(i+5000,73856093)^Math.imul(j+5000,19349663));let any=0,tot=0;
+ function make(i,j){const x0=i*T,z0=j*T,r=rand(Math.imul(i+5000,73856093)^Math.imul(j+5000,19349663));let any=0,tot=0;clumpStart(x0,z0);
   for(let b=0;b<=g;b++)for(let a=0;a<=g;a++)HH[b*(g+1)+a]=heightAt(x0+a*st,z0+b*st);
   const id=regionSoft(x0+T/2,z0+T/2),lu=LUSH[id],tp=TIPS[id];
   for(let b=0;b<g;b++)for(let a=0;a<g;a++){const o=b*g+a,x=x0+a*st,z=z0+b*st,h=HH[b*(g+1)+a],nx=h-HH[b*(g+1)+a+1],nz=h-HH[(b+1)*(g+1)+a],q=1/Math.hypot(nx,nz,st);H[o]=h;NX[o]=nx*q;NZ[o]=nz*q;const A=LAND.paintAt?LAND.paintAt(x,z,h,st*q):{c:[.25,.55,.12],rock:0,snow:0,road:0};Cc[o*3]=A.c[0];Cc[o*3+1]=A.c[1];Cc[o*3+2]=A.c[2];
@@ -54,11 +66,12 @@ export function createGrass(G,{patches,clears}){const phone=G.phone,D=Math.round
   const lerpAt=(A,u,v,n=1,c=0)=>{const a=Math.min(E-1,u|0),b=Math.min(E-1,v|0),p=u-a,q=v-b,o=b*g+a;return(A[o*n+c]*(1-p)+A[(o+1)*n+c]*p)*(1-q)+(A[(o+g)*n+c]*(1-p)+A[(o+g+1)*n+c]*p)*q};
   const pad=PADS.some(p=>Math.hypot(t.x-p[0],t.z-p[1])<p[2])?.78:1;
   if(any>.03){const d=new Float32Array(D*F);let n=0;for(let q=0;q<D;q++){const u=r(),v=r(),e=r(),f=r(),w=r(),U=u*E,V=v*E,k=lerpAt(K,U,V),x=x0+u*T,z=z0+v*T;const nn=noise(x*.21+3,z*.21),clump=sm(.2,.62,nn);if(e>k*(.45+.7*clump))continue;if(ps&&tallAt(x,z)>.12)continue;if(clears.length&&cl(x,z))continue;
-    const o=n*F;d[o]=x;d[o+1]=lerpAt(H,U,V);d[o+2]=z;d[o+3]=f*6.283;d[o+4]=lu[1]*pad*(.62+.55*clump+w*.35)*(.6+.4*Math.min(1,k*1.4));d[o+5]=q/D;d[o+6]=lerpAt(NX,U,V);d[o+7]=lerpAt(NZ,U,V);const y=.9+w*.14,m=.42+.3*clump+(f-.5)*.2;for(let c=0;c<3;c++){const b=lerpAt(Cc,U,V,3,c);d[o+8+c]=b*y;d[o+11+c]=(b*(1-m)+tp[c]*m)*1.06}n++}t.d=d.subarray(0,n*F);t.n=n}
-  if(ps){const M=Math.round(T*T*(phone?4.2:5.6)),d=new Float32Array(M*F);let n=0;for(let q=0;q<M;q++){const u=r(),v=r(),f=r(),w=r(),x=x0+u*T,z=z0+v*T,k=tallAt(x,z);if(k<=.02)continue;const U=u*E,V=v*E;if(roadDist(x,z)<3.2)continue;let pid=id;for(const p of ps)if(patchAt(p,x,z)>0)pid=p.region;const c=TALLS[pid],o=n*F;d[o]=x;d[o+1]=lerpAt(H,U,V);d[o+2]=z;d[o+3]=f*6.283;d[o+4]=.52+.48*Math.min(1,k*1.3)*(.8+.35*w);d[o+5]=q/M;d[o+6]=lerpAt(NX,U,V)*.6;d[o+7]=lerpAt(NZ,U,V)*.6;const a=.88+.24*w;for(let e=0;e<3;e++){d[o+8+e]=c[0][e]*a;d[o+11+e]=c[1][e]*a}n++}t.td=d.subarray(0,n*F);t.tn=n}
+    const o=n*F;const q5=clumpAt(x,z),cH=CL[q5+3],cV=CL[q5+4];d[o]=x;d[o+1]=lerpAt(H,U,V);d[o+2]=z;d[o+3]=CL[q5]+(f-.5)*1.1;d[o+4]=lu[1]*pad*(.62+.55*clump+w*.35+cV*.22)*(.6+.4*Math.min(1,k*1.4));d[o+5]=q/D;d[o+6]=lerpAt(NX,U,V)+CL[q5+1]*.2;d[o+7]=lerpAt(NZ,U,V)+CL[q5+2]*.2;const y=.92+w*.08+cV*.1,m=.42+.3*clump+(f-.5)*.1+cH*.24;for(let c=0;c<3;c++){const b=lerpAt(Cc,U,V,3,c),hu=1+cH*HUE[c];d[o+8+c]=b*y*hu;d[o+11+c]=(b*(1-m)+tp[c]*m)*1.06*hu}n++}t.d=d.subarray(0,n*F);t.n=n}
+  if(ps){const M=Math.round(T*T*(phone?4.2:5.6)),d=new Float32Array(M*F);let n=0;for(let q=0;q<M;q++){const u=r(),v=r(),f=r(),w=r(),x=x0+u*T,z=z0+v*T,k=tallAt(x,z);if(k<=.02)continue;const U=u*E,V=v*E;if(roadDist(x,z)<3.2)continue;let pid=id;for(const p of ps)if(patchAt(p,x,z)>0)pid=p.region;const c=TALLS[pid],o=n*F;const q5=clumpAt(x,z),cH=CL[q5+3],cV=CL[q5+4];d[o]=x;d[o+1]=lerpAt(H,U,V);d[o+2]=z;d[o+3]=CL[q5]+(f-.5)*1.1;d[o+4]=.52+.48*Math.min(1,k*1.3)*(.8+.35*w+cV*.2);d[o+5]=q/M;d[o+6]=lerpAt(NX,U,V)*.6+CL[q5+1]*.16;d[o+7]=lerpAt(NZ,U,V)*.6+CL[q5+2]*.16;const a=.92+.14*w+cV*.12;for(let e=0;e<3;e++){const hu=a*(1+cH*HUE[e]);d[o+8+e]=c[0][e]*hu;d[o+11+e]=c[1][e]*hu}n++}t.td=d.subarray(0,n*F);t.tn=n}
   return t}
  let frame=0;const need=[],sph=new THREE.Sphere(),v3=new THREE.Vector3();
- const S={L,tiles,tallAt,dirty(x,z,r){for(const[k,t]of tiles)if(Math.hypot(t.x-x,t.z-z)<r+T)tiles.delete(k)},
+ const far0=GU.uFar.value,tall0=GU.uTall.value;
+ const S={L,tiles,tallAt,/* how far grass reaches, as a share: a struggling phone draws less of it */reach(k){GU.uFar.value=far0*k;GU.uTall.value=tall0*k},dirty(x,z,r){for(const[k,t]of tiles)if(Math.hypot(t.x-x,t.z-z)<r+T)tiles.delete(k)},
   /* copy the tiles in view; budget = how many new tiles may be made now */
   fill(cam,fr,budget){frame++;const R=GU.uFar.value,RT=GU.uTall.value,cx=cam.x,cz=cam.z,ci=Math.floor(cx/T),cj=Math.floor(cz/T),n=Math.ceil(RT/T);for(const k in L)L[k].n=0;need.length=0;
    const push=(l,d,c)=>{c=Math.min(c,l.cap-l.n);if(c<=0)return;l.a.array.set(d.length===c*F?d:d.subarray(0,c*F),l.n*F);l.n+=c};

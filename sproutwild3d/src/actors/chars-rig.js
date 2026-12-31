@@ -7,8 +7,8 @@ const {sin,cos,PI,abs,max,min,exp}=Math,TAU=PI*2;
 const arm=(P,A,x,tw,o,el,ft=0,wx=0,wz=0)=>{P[A]=x;P[A+1]=tw;P[A+2]=o;P[A+3]=el;P[A+4]=ft;P[A+5]=wx;P[A+6]=wz};
 const foot=(P,F,x,y,z,p=0,o=0)=>{P[F]=x;P[F+1]=y;P[F+2]=z;P[F+3]=p;P[F+4]=o};
 const bump=(t,a,b)=>t<=a||t>=b?0:sin((t-a)/(b-a)*PI),ease=(t,a,b)=>sst(a,b,t);
-export const PLAYS={throw:.55,wave:1.7,talk:2.2,cheer:1.6,hurt:.5,dodge:.55,pluck:.95,build:1.5,sit:.7,point:1.5,faint:1.4,attack:.7,strong:1.0,windup:1.5,roar:1.3,notice:.7,kneel:.8,off:.9};
-const HOLD={sit:1,faint:1,kneel:1,off:1},UPPER={throw:1,wave:1,talk:1,point:1,hurt:1,cheer:1};
+export const PLAYS={nod:.75,throw:.55,wave:1.7,talk:2.2,cheer:1.6,hurt:.5,dodge:.55,pluck:.95,build:1.5,sit:.7,point:1.5,faint:1.4,attack:.7,strong:1.0,windup:1.5,roar:1.3,notice:.7,kneel:.8,off:.9};
+const HOLD={sit:1,faint:1,kneel:1,off:1},UPPER={nod:1,throw:1,wave:1,talk:1,point:1,hurt:1,cheer:1};
 /* ---------- standing and moving ---------- */
 function idle(P,c,t){const s=c.st,b=sin(t*1.9+c.seed),sh=sin(t*.43+c.seed*3),k=c.k;P.fill(0);P[PL]=1;P[HZ]=sh*.03;P[BX]=sh*.012;P[BY]=-.012*k+b*.004;P[SX]=.02+s.stoop;P[CX]=b*.022+s.chest;P[CY]=sh*.05;P[NX]=-b*.015-s.stoop*.8+s.chin;P[NZ]=sh*.03+s.tilt;
  arm(P,AL,.05+b*.02,-.25,s.armOut+b*.02,.32);arm(P,AR,.02+b*.02,-.25,s.armOut+b*.02,.36);foot(P,FL,s.wide,0,.015,0,s.toes);foot(P,FR,s.wide,0,-.015,0,s.toes);if(s.idle)s.idle(P,c,t,b)}
@@ -39,9 +39,10 @@ const ACT={
  notice(P,u,c){const j=bump(u,0,.35),e=1-ease(u,.7,1);P[BY]+=.09*j*c.k;P[FL+1]+=.09*j*c.k;P[FR+1]+=.09*j*c.k;P[SX]-=.12*e;P[NX]-=.12*e;P[AL+2]+=.35*e;P[AR+2]+=.35*e;P[AL+3]+=.5*e;P[AR+3]+=.5*e},
  kneel(P,u,c,t){const e=ease(u,0,.8),k=c.k,b=sin(t*1.5)*.02;P[HZ]=P[HY]=P[CY]=P[CZ]=P[NZ]=0;P[BY]=-(c.hip-.4*k)*e;P[BZ]=0;P[HX]=.08*e;P[SX]=(.3+b)*e;P[CX]=.22*e;P[NX]=.42*e+b;P[NY]=.12*e;foot(P,FL,.05,0,.24*k*e,0,.15);foot(P,FR,.02,.09*k*e,-.3*k*e,1.05*e,.05);arm(P,AL,-.75*e,-.4,.2,.75);arm(P,AR,-.45*e,-.1,.3,.2)},
  off(P,u,c,t){const e=ease(u,0,1);P[HZ]=P[HY]=P[CY]=P[CZ]=P[NZ]=0;P[BY]=-.05*c.k*e;P[SX]=.3*e;P[CX]=.25*e;P[NX]=.5*e;arm(P,AL,-.5*e,0,.12,.12);arm(P,AR,-.5*e,0,.12,.12)},
- throw(P,u,c){const w=ease(u,0,.34),f=ease(u,.36,.56),b=ease(u,.72,1),x=lerp(.75,-1.75,f);P[CY]+=lerp(-.62*w,.6,f)*(1-b);P[HY]+=lerp(-.2*w,.2,f)*(1-b);P[SX]+=(-.16*w+.42*f)*(1-b);P[NY]-=lerp(-.5*w,.45,f)*(1-b);P[NX]-=.2*f*(1-b);
-  const swing=lerp(lerp(P[AR],-2.55,w),-.55,f);arm(P,AR,lerp(swing,P[AR],b),lerp(-.25,0,w),lerp(P[AR+2],lerp(.62,.1,f),w*(1-b)),lerp(lerp(P[AR+3],1.95,w),.25,f)+b*.2,0,(.6*w-1*f)*(1-b)*-1);arm(P,AL,lerp(P[AL],lerp(-1.25,.5,f),w*(1-b)),-.2,.35,.5);P[BY]-=.03*bump(u,.2,.8);
+ throw(P,u,c){const w=ease(u,0,.34),f=ease(u,.40,.64),el=ease(u,.35,.47),b=ease(u,.72,1);/* the elbow opens first, so the hand goes up and over */P[CY]+=lerp(-.62*w,.6,f)*(1-b);P[HY]+=lerp(-.2*w,.2,f)*(1-b);P[SX]+=(-.16*w+.40*f)*(1-b);P[NY]-=lerp(-.5*w,.45,f)*(1-b);P[NX]-=.2*f*(1-b);
+  const swing=lerp(lerp(P[AR],-2.55,w),-.55,f);arm(P,AR,lerp(swing,P[AR],b),lerp(-.25,0,w),lerp(P[AR+2],lerp(.72,.12,el),w*(1-b)),lerp(lerp(P[AR+3],1.8,w),.18,el)+b*.25,0,(.6*w-1*f)*(1-b)*-1);arm(P,AL,lerp(P[AL],lerp(-1.25,.5,f),w*(1-b)),-.2,.35,.5);P[BY]-=.03*bump(u,.2,.8);
   if(c.v<.6){P[FL+2]+=.2*c.k*w*(1-b);P[FL+1]+=.07*bump(u,.05,.4);P[FR+2]-=.1*c.k*w*(1-b);P[FR+3]+=.5*f*(1-b);P[FR+1]+=.06*f*(1-b);P[BZ]+=.09*f*(1-b);P[BY]-=.05*w*(1-b)}},
+ nod(P,u){const a=bump(u,0,.52),b=bump(u,.48,1);P[NX]+=.4*a+.24*b;P[CX]+=.07*a+.03*b},
  wave(P,u,c,t){const w=sin(t*11);arm(P,AR,-.22,1.35,1.72+w*.04,1.12+w*.36,0,0,0);P[SZ]+=.07;P[NZ]-=.1;P[CX]-=.04},
  talk(P,u,c,t){const s=c.st;if(s.talk)return s.talk(P,c,t);const a=sin(t*3.1+c.seed),b=sin(t*2.3+1.3+c.seed),e=max(0,sin(t*1.45+c.seed));P[NX]+=sin(t*4.6)*.045;P[NY]+=b*.08;P[NZ]+=a*.045;P[CY]+=b*.05;arm(P,AR,-.55-e*.38+a*.1,-.12+b*.3,.28+e*.12,1.35+a*.22,.7,-.2+a*.2);arm(P,AL,-.35-(1-e)*.3+b*.1,-.2-a*.25,.26,1.15+b*.25,.7,-.2)},
  cheer(P,u,c,t){const j=abs(sin(t*7.5)),s=sin(t*7.5);arm(P,AL,-2.7+s*.12,0,.42,.35+j*.3);arm(P,AR,-2.7-s*.12,0,.42,.35+j*.3);P[NX]-=.18;P[CX]-=.12;if(c.v<.6){P[BY]+=j*.13*c.k-.03;const h=j*.12*c.k;P[FL+1]+=h;P[FR+1]+=h;P[FL+3]+=.6*j;P[FR+3]+=.6*j;P[FL]+=.03;P[FR]+=.03}},
@@ -53,6 +54,14 @@ const ACT={
  sit(P,u,c,t){const e=ease(u,0,1),k=c.k,b=sin(t*1.7+c.seed);P[BY]=-(c.hip-.125*k)*e+.06*bump(u,0,1);P[BZ]=-.12*k*e;P[HX]=-.12*e;P[SX]=.16*e+b*.01;P[CX]=.05;P[NX]=-.06*e+b*.012;P[HY]=P[CY]=P[HZ]=0;foot(P,FL,.09,0,.3*k*e,0,.3);foot(P,FR,.09,0,.36*k*e,-.1*e,.3);P[FL+1]+=.05*bump(u,0,.8);arm(P,AL,-.62*e,-.35,.2,.62);arm(P,AR,-.62*e,-.35,.2,.62)},
  point(P,u,c,t){P[CY]+=.22;P[NY]-=.1;P[SX]+=.05;arm(P,AR,-1.5,0,.04,.06+.04*sin(t*3));arm(P,AL,-.1,-.9,.62,1.75);if(c.v<.6){P[FL+2]+=.09*c.k;P[FR+2]-=.07*c.k}},
  faint(P,u,c,t){const a=ease(u,0,.3),f=ease(u,.28,.72),s=bump(u,.72,.9)*.05,k=c.k;const y=sin(u*24)*.05*(1-f);P.fill(0);P[PL]=1-f;P[BRX]=-1.5*f;P[BRZ]=y;P[BY]=-.1*k*a*(1-f)+(.17*k)*f+s;P[BZ]=.55*k*f*1.0;P[HX]=.1*a*(1-f);P[SX]=.25*a*(1-f);P[CX]=.12*a*(1-f);P[NX]=.35*a*(1-f)+.06*f;P[NZ]=.22*f;foot(P,FL,.09*f,.03*f,.05,.35*f,.35*f);foot(P,FR,.05*f,.16*f*k,.04,.2*f,.35*f);arm(P,AL,-.2-.15*f,-.2,.2+.95*f,.35+.5*f);arm(P,AR,-.1-.05*f,-.2,.2+1.3*f,.3+.25*f)}};
+/* ---------- ready to throw: laid over standing, walking and sneaking. k how much, dy and e where the arc leaves (turn, rise), still = feet free to plant ----------
+   The sprout sits in the right hand, back over the shoulder; the left arm points along the arc; the chest is wound up. The throw clip begins from here. */
+export const WOUND=.38; /* where in the throw clip this pose is */
+function aimPose(P,k,dy,e,still,c,t){const m=(i,v)=>{P[i]+=(v-P[i])*k},bob=sin(t*2.4)*.015;m(HX,P[HX]*.6);m(HY,dy*.3-.24);m(SX,P[SX]*.45-.08-e*.12);m(CX,P[CX]*.4-.06-e*.16);m(CY,dy*.5-.6);m(SZ,0);m(CZ,.05);
+ const T=P[HY]+P[CY],lean=P[HX]+P[SX]+P[CX];m(NY,clamp(dy-T,-1.15,1.15));m(NX,-lean*.85-e*.55);m(NZ,-.04);
+ m(AR,-2.2-lean*.5+bob);m(AR+1,.1);m(AR+2,1.0);m(AR+3,1.5+bob*2);m(AR+4,0);m(AR+5,-.35);m(AR+6,0);
+ m(AL,-PI/2-e-lean+bob);m(AL+1,-.1);m(AL+2,clamp(dy-T,-.2,1.3));m(AL+3,.1);m(AL+4,0);m(AL+5,-.1);m(AL+6,0);
+ const f=k*still;if(f>.01){const q=(i,v)=>{P[i]+=(v-P[i])*f};q(FL,.02);q(FL+1,0);q(FL+2,.2*c.k);q(FL+3,0);q(FL+4,.05);q(FR,.06);q(FR+1,.03*c.k);q(FR+2,-.21*c.k);q(FR+3,.28);q(FR+4,.55);P[BZ]-=.05*c.k*f;P[BY]-=.05*c.k*f}}
 /* ---------- the actor ---------- */
 const E=new THREE.Euler(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),A=new THREE.Vector3(),B=new THREE.Vector3(),M4=new THREE.Matrix4();
 export const STYLE={stoop:0,chest:0,chin:0,tilt:0,armOut:.13,wide:.012,toes:.14,swing:1,sway:1,bounce:1,lift:1,cad:1};
@@ -60,20 +69,25 @@ export function solveLeg(up,lo,ft,x,y,z,l1,l2,sign,pitch,out){let d=Math.sqrt(x*
  up.rotation.set(b-h*sign,out,a,'ZYX');lo.rotation.set(k*sign,0,0);ft.rotation.set(pitch-(b-h*sign)-k*sign,0,-a,'XYZ')}
 export function human(R,bones,dim,st){const s=Object.assign({},STYLE,st),n=()=>new Float32Array(N),T=n(),W=n(),F=n(),from=n(),J=bones;
  const c={st:s,k:dim.hip/.74,hip:dim.hip,v:0,ph:0,run:0,duty:.5,stride:1,cad:2,mv:0,hs:1,seed:R()*20,vy:0},w={sneak:0,swim:0,air:0,glide:0,idle:1};
- const A_={name:null,t:0,d:1,env:0,upper:false},l1=dim.hip-dim.knee,l2=dim.knee-dim.ankle;let roll=0,fade=1,t=R()*10,yaw0=null,yr=0,lean=0,vs=0;
+ const A_={name:null,t:0,d:1,env:0,upper:false},l1=dim.hip-dim.knee,l2=dim.knee-dim.ankle;const aim={k:0,yaw:0,pitch:0,dir:0,w:0,back:false,turn:0};let roll=0,fade=1,t=R()*10,yaw0=null,yr=0,lean=0,vs=0;
  const add=k=>{if(k>.004)for(let i=0;i<N;i++)W[i]+=T[i]*k};
- const o={pose:F,c,w,act:A_,time:()=>t,get busy(){return A_.name},
-  play(name){const cutIn=()=>{from.set(F);if(from[BRX]>PI)from[BRX]-=TAU;fade=0};if(!name||name==='idle'||name==='stand'){if(A_.name){cutIn();A_.name=null}return 0}if(!ACT[name])return 0;if(name==='talk'&&A_.name==='talk'){A_.t=min(A_.t,.3);return PLAYS.talk}if(HOLD[name]&&A_.name===name)return 0;cutIn();A_.name=name;A_.t=0;A_.d=PLAYS[name]*(s.slow&&!UPPER[name]?s.slow:1);return A_.d},
+ const o={pose:F,c,w,act:A_,aim,time:()=>t,get busy(){return A_.name},
+  play(name,at=0){const cutIn=()=>{from.set(F);if(from[BRX]>PI)from[BRX]-=TAU;fade=0};if(!name||name==='idle'||name==='stand'){if(A_.name){cutIn();A_.name=null}return 0}if(!ACT[name])return 0;if(name==='talk'&&A_.name==='talk'){A_.t=min(A_.t,.3);return PLAYS.talk}if(HOLD[name]&&A_.name===name)return 0;cutIn();A_.name=name;A_.d=PLAYS[name]*(s.slow&&!UPPER[name]?s.slow:1);A_.t=at*A_.d;if(name==='throw')aim.w=0;return A_.d-A_.t},
   update(dt,sp,m,yaw,sc){t+=dt;vs=damp(vs,sp/sc,14,dt);const v=vs<.02?0:vs;c.v=v;const nk=damp;
    if(yaw0===null)yaw0=yaw;let dy=angDiff(yaw0,yaw);yaw0=yaw;if(abs(dy)>1.6)dy=0;yr=damp(yr,dt>0?clamp(dy/dt,-9,9):0,9,dt);lean=damp(lean,clamp(-yr*v*.012,-.24,.24),8,dt);
    c.run=sst(3.7,5.8,v/Math.sqrt(c.k));c.duty=lerp(lerp(.62,.5,sst(1,3.4,v)),.32,c.run);c.stride=max(.5,(v<3.4?lerp(.62,1.6,v/3.4):lerp(1.6,2.95,(v-3.4)/3.2)))*Math.pow(c.k,.8)/s.cad;c.hs=min(1,v/1.5);
-   const turn=v<.3?min(1.6,abs(yr)*.35):0;c.cad=v/c.stride;if(m.sneak)c.cad=v/max(.45,min(1.05,.5+v*.3)*c.k);c.ph=(c.ph+(c.cad+turn)*dt)%1;c.mv=min(1,v/.9);if(m.vy!=null)c.vy=damp(c.vy,m.vy,12,dt);
+   const turn=v<.3?min(1.6,abs(yr)*.35):0;c.cad=v/c.stride;if(m.sneak)c.cad=v/max(.45,min(1.05,.5+v*.3)*c.k);
+   /* while the body faces the target the legs go where you are really going: sideways, or backwards */
+   const sd=aim.k>.5?aim.dir:0;if(abs(sd)>1.9)aim.back=true;else if(abs(sd)<1.25)aim.back=false;aim.turn=damp(aim.turn,aim.back&&sd?sd-PI*Math.sign(sd):sd,10,dt);
+   c.ph=(c.ph+(c.cad*(aim.back?-1:1)+turn)*dt+1)%1;c.mv=min(1,v/.9);if(m.vy!=null)c.vy=damp(c.vy,m.vy,12,dt);
    w.glide=nk(w.glide,m.glide?1:0,10,dt);w.swim=nk(w.swim,m.swim?1:0,8,dt);w.air=nk(w.air,m.air&&!m.glide&&!m.swim?1:0,m.air?16:22,dt);w.sneak=nk(w.sneak,m.sneak&&!m.air&&!m.swim?1:0,10,dt);
    let left=1;W.fill(0);const g=w.glide,q=left-g,sw=min(q,w.swim);let r=q-sw;const ai=r*w.air;r-=ai;const sn=r*w.sneak;r-=sn;const mv=max(sst(0,.7,v),min(.9,turn*.8)),wk=r*mv,id=r-wk;w.idle=id;
    if(g>.004){glide(T,c,t);add(g)}if(sw>.004){swim(T,c,t);add(sw)}if(ai>.004){air(T,c,t);add(ai)}if(sn>.004){sneak(T,c,t);add(sn)}if(wk>.004){walk(T,c,t);if(mv<1&&turn>0){T[FL+2]*=.3;T[FR+2]*=.3}add(wk)}if(id>.004){idle(T,c,t);add(id)}
    W[BRZ]+=lean*(1-ai);W[CY]+=clamp(yr*.05,-.25,.25);W[NY]+=clamp(yr*.09,-.4,.4);
+   if(abs(aim.turn)>.02&&mv>.02){const a=sin(aim.turn),b=cos(aim.turn);W[FL]+=W[FL+2]*a*.8;W[FR]-=W[FR+2]*a*.8;W[FL+2]*=b;W[FR+2]*=b}
    if(A_.name){A_.t+=dt;const u=min(1,A_.t/A_.d),nm=A_.name;if(A_.t>=A_.d&&!HOLD[nm]){A_.name=null;from.set(F);if(from[BRX]>PI)from[BRX]-=TAU;fade=0}else if(HOLD[nm]&&u>=1&&v>.35){A_.name=null;from.set(F);fade=0}
     else{T.set(W);ACT[nm](T,u,c,t);if(UPPER[nm]&&(v>.6||m.swim||m.air||sn>.3)){for(let i=0;i<9;i++)T[i]=W[i];for(let i=FL;i<N;i++)T[i]=W[i]}for(let i=0;i<N;i++)W[i]=T[i]}}
+   {const b=A_.name,to=!b||b==='talk'||b==='nod'||b==='wave'||b==='throw'&&A_.t>A_.d*.7?aim.k:0;aim.w=damp(aim.w,to,to>aim.w?20:14,dt);if(aim.w>.004){aimPose(W,aim.w,clamp(angDiff(yaw,aim.yaw),-.9,.9),clamp(aim.pitch,-.8,1),w.idle,c,t);if(mv>.02)W[HY]+=aim.turn*.4*aim.w*mv}}
    if(fade<1){fade=min(1,fade+dt/(A_.name==='throw'||A_.name==='dodge'||A_.name==='hurt'?.07:.17));const k=sst(0,1,fade);for(let i=0;i<N;i++)F[i]=lerp(from[i],W[i],k)}else F.set(W);roll=A_.name==='dodge'?1:min(roll,1-fade);
    o.apply(dt)},
   apply(){const P=F,pv=.62*c.k*roll,b=J.body;b.rotation.set(P[BRX],P[BRY],P[BRZ],'YXZ');b.position.set(P[BX],P[BY]+pv*(1-cos(P[BRX])),P[BZ]-pv*sin(P[BRX]));

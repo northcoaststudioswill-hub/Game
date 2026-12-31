@@ -1,11 +1,12 @@
 /* GUARDIANS OF THE LIGHT. One engine (asleep -> 1 shield -> 2 hp -> 3 kneeling -> lit) and four sets of patterns.
    The thing you fight, w, sits in G.wild.list with guardian:true, so throws and lock-on work on it; its shine and hits come here through w.onShine / w.onHit.
-   For the UI: G.battle.guardian = w while the fight is on, with w.name, w.phase 1|2|3, w.shield 0..100, w.hp, w.maxHp (bar goes from maxHp down to a third), w.light 0..1. */
-import {THREE,part,merge,mesh,ball,box,cyl,cone,tor,GLOWMAT,clamp,angDiff,damp,rng} from '../core/kit.js';import {GUARDIANS,BOTTIE,TYPES,sp,statsOf} from '../core/data.js';
+   For the UI: G.battle.guardian = w while the fight is on, with w.name, w.phase 1|2|3, w.shield 0..100, w.hp, w.maxHp (bar goes from maxHp down to a third), w.light 0..1,
+   w.hint: one short line, eight words or fewer, what to do now ('' when there is nothing to say). */
+import {THREE,part,merge,mesh,ball,box,cyl,cone,tor,GLOWMAT,clamp,angDiff,damp,rng} from '../core/kit.js';import {GUARDIANS,BOTTIE,TYPES,sp,statsOf} from '../core/data.js';import {regionById} from '../core/height.js';
 import {createBottie} from './battle-bottie.js';
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),sin=Math.sin,cos=Math.cos;
 /* scale, how much hp over a plain one, how much each point of light breaks and fills */
-export const BT={shield:[4.2,3.1,3,3.4,3.3],fill:.036,hp:[4.4,4.8,4.6,4.3,5.4],dmg:[7,7.3,13,9,5.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
+export const BT={shield:[4.2,3.1,3,3.4,3.3],fill:.036,hp:[4.6,4.8,4.6,4.3,5.4],dmg:[6.2,7.3,13,9,5.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
 export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];const X={on:null,list};
  const v=(x,y,z)=>new THREE.Vector3(x,y,z),D=()=>G.save.d;
  /* ---- look: dark shell, sigil ---- */
@@ -27,12 +28,15 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
     onShine:(a,o)=>{b.shine(a,o||{});return true},onHit:o=>{if(o&&o.by==='sprout')b.shine(.5,{});return true}};
    /* true while only light works on it, for the HUD */
    Object.defineProperty(w,'shielded',{get:()=>b.on&&!b.over&&(w.phase===1||w.phase===3||!!(b.guard&&b.guard()))});
+   Object.defineProperty(w,'hint',{get:()=>{b.hintRead=true;return b.hintNow()}});
    model.root.position.copy(w.pos);
    b.sigil=new THREE.Mesh(sigilGeo(i,g.c||'#ff6050'),GLOWMAT);b.sigil.scale.setScalar(1.05);G.scene.add(b.sigil);
    if(!lit){b.shell=new THREE.Mesh(ball(1,3),shellMat());b.shell.renderOrder=5;b.shell.visible=false;G.scene.add(b.shell);G.wild.list.push(w)}
    if(g.sp==='BLOOMBOAR'&&!b.rocks.length)for(let k=0;k<5;k++){const a=k/5*TAU+.5,r=12.5,x=g.x+sin(a)*r,z=g.z+cos(a)*r,m=mesh([part(new THREE.DodecahedronGeometry(1.7,1),(px,py,pz,nx,ny)=>ny>.55?'#e0a070':(sin(px*3)+cos(pz*3+py))>0?'#b86c44':'#a05a38',{s:[1,1.25,1]}),part(new THREE.DodecahedronGeometry(.7,0),'#8c4c30',{p:[1.3,-.7,.5]}),part(new THREE.DodecahedronGeometry(.55,0),'#c07a50',{p:[-1.2,-.8,.8]})]);m.position.set(x,h(x,z)+.9,z);m.rotation.y=k*2;G.scene.add(m);b.rocks.push({x,z,r:1.75,m,off:G.world.addCollider({x,z,r:1.6})})}
    b.lit=lit;if(!lit&&!bot&&model.play)model.play('sleep')};
   b.drop=()=>{if(!b.w)return;const j=G.wild.list.indexOf(b.w);if(j>=0)G.wild.list.splice(j,1);b.w.gone=true;b.w.model.dispose&&b.w.model.dispose();G.scene.remove(b.sigil);b.sigil.geometry.dispose();if(b.shell){G.scene.remove(b.shell);b.shell.geometry.dispose();b.shell.material.dispose();b.shell=null}for(const r of b.rocks){r.off&&r.off();G.scene.remove(r.m);r.m.geometry.dispose()}b.rocks.length=0;b.extraDrop&&b.extraDrop();b.w=null};
+  /* what to do now, for the HUD. hint(text) stays, hint(text,seconds) gives way to the standing one again. If no HUD ever asks for w.hint it goes out as a toast, once */
+  b.hint=(s,t=0)=>{if(t){b.h1=s;b.h1T=t}else{b.h0=s;b.h1T=0}b.hintRead=false;b.hintWait=s?.4:0};b.hintNow=()=>b.on?(b.h1T>0?b.h1:b.h0)||'':'';
   /* where floating words go: beside it as you see it, light on the right, blows on the left, so the Sigil overhead stays clear */
   const beside=(side,up,j=0)=>{const w=b.w,m=G.camera.matrixWorld.elements,l=Math.hypot(m[0],m[2])||1,k=side*(w.radius*.75+.75+j);return C.v(w.pos.x+m[0]/l*k,w.pos.y+w.height*up,w.pos.z+m[2]/l*k)};
   /* ---- light and blows ---- */
@@ -49,23 +53,31 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
   const play=n=>b.w.model.play&&b.w.model.play(n);b.play=play;
   b.next=ph=>{const w=b.w;if(!b.on||w.phase>=ph)return;w.phase=ph;b.open=false;C.cancel(w);b.reset3&&b.reset3();b.busyScene=true;w.pos.y=b.y0;w.lift=0;w.stagger=0;b.stun=0;w.model.root.visible=true;G.emit('guardianPhase',{g,phase:ph});
    const heal=ph===2?35:30;P.heal(heal);C.fx('burst','light',C.v(w.pos.x,w.pos.y+w.height*.5,w.pos.z),{color:'#fff2b0',n:60,size:1.6});C.fx('ring',C.v(w.pos.x,w.pos.y+.2,w.pos.z),{color:'#fff2b0',r:9,t:.8});C.fx('shake',.7);C.fx('flash','#fff2c0',.3);C.snd('shield_break',w.pos);
-   b.task=C.run(function*(){play(ph===2?'hurt':'faint');if(ph===2){C.toast(b.say2||'The dark shield is broken. Now your buddy can reach it.');yield 1.6;b.busyScene=false;b.open=true;b.sp=b.fast2||1.15;yield*brain(b)}else{yield .7;b.busyScene=false;C.toast(b.say3||'It is on its knees. Throw your sprouts. Fill it with light!');yield*kneel(b)}}(),w)};
+   b.task=C.run(function*(){play(ph===2?'hurt':'faint');if(ph===2){b.hint(b.say2||'Shield broken. Now your buddy can hit it.');yield 1.6;b.busyScene=false;b.open=true;b.sp=b.fast2||1.15;yield*brain(b)}else{yield .7;b.busyScene=false;b.hint(b.say3||'It is kneeling. Throw! Fill it with light!');yield*kneel(b)}}(),w)};
   function*kneel(b){const w=b.w;for(let n=0;;n++){b.kneel=true;w.stagger=99;w.state='fight';play('faint');let t=n===0?8.5:1e9,s=0,pl=0;while(t>0){const dt=yield 0;t-=dt;s-=dt;pl-=dt;if(s<=0){s=.6;C.fx('burst','star',C.v(w.pos.x,w.pos.y+w.height*.85,w.pos.z),{color:'#ffe970',n:5});}if(pl<=0){pl=2.4;play(b.i===4?'faint':'sleep')}if(n===0&&w.light>.85)t=Math.max(t,.5)}
-    b.kneel=false;w.stagger=0;play('roar');C.snd('roar',w.pos);C.fx('ring',C.v(w.pos.x,w.pos.y+.2,w.pos.z),{color:'#b070ff',r:7,t:.5});C.toast('The dark pulls it back up. Once more!');yield .8;b.sp=b.fast3||1.25;for(let q=0;q<2;q++){yield*b.pattern();yield BT.gap[2]}}}
-  function*brain(b){for(;;){yield*b.pattern();let t=(BT.gap[b.w.phase-1]||1)*(b.pace||1)*(P.hp<35?1.5:1);while(t>0){const dt=yield 0;t-=dt;roam(b,dt)}}}b.brain=brain;
+    b.kneel=false;w.stagger=0;play('roar');C.snd('roar',w.pos);C.fx('ring',C.v(w.pos.x,w.pos.y+.2,w.pos.z),{color:'#b070ff',r:7,t:.5});b.hint('The dark pulls it back up. Once more!');yield .8;b.sp=b.fast3||1.25;for(let q=0;q<2;q++){yield*b.pattern();yield BT.gap[2]}}}
+  function*brain(b){for(;;){yield*b.pattern();let t=(BT.gap[b.w.phase-1]||1)*(b.pace||1)*(P.hp<(b.mercy||35)?b.mercy?1.8:1.5:1);while(t>0){const dt=yield 0;t-=dt;roam(b,dt)}}}b.brain=brain;
   b.pattern=function*(){const L=b.pats;let i;do{i=Math.random()*L.length|0}while(i===b.lastP&&L.length>1);if(b.force!==undefined)i=b.force;b.lastP=i;b.w.at=b.names[i];yield*L[i](b)};
   /* ---- the light comes up ---- */
-  b.win=()=>{if(b.over)return;b.over=true;const w=b.w;C.cancel(w);b.reset3&&b.reset3();b.busyScene=true;b.kneel=false;w.stagger=0;P.locked===w&&(P.locked=null);T.clear();w.pos.y=b.y0;w.model.root.visible=true;
+  b.win=()=>{if(b.over)return;b.over=true;b.hint('');const w=b.w;C.cancel(w);b.reset3&&b.reset3();b.busyScene=true;b.kneel=false;w.stagger=0;P.locked===w&&(P.locked=null);T.clear();w.pos.y=b.y0;w.model.root.visible=true;
    C.run((b.finale||light)(b),w)};
   function*light(b){const w=b.w,p=w.pos;shot(b,9);G.emit('guardianLight',{g});C.snd('lantern',p);let k=0,s=0;while(k<1){const dt=yield 0;k=Math.min(1,k+dt/2.4);s-=dt;w.model.setDark&&w.model.setDark((b.i===3?.78:1)*(1-k));b.sigil.scale.setScalar(.85+k*.6);if(s<=0){s=.12;const a=k*20;C.fx('burst','light',C.v(p.x+sin(a)*2.4,p.y+k*w.height,p.z+cos(a)*2.4),{color:g.c||'#ffe070',n:5})}}
-   C.fx('flash','#fff6d0',.5);C.fx('burst','light',C.v(p.x,p.y+w.height*.6,p.z),{color:'#fff0a0',n:90,size:2});C.fx('ring',C.v(p.x,p.y+.3,p.z),{color:g.c||'#ffe070',r:g.r,t:1.3});play('happy');C.snd('guardian_lit',p);b.done();yield 2.6;play('happy');yield .6;finish(b)}
+   C.fx('flash','#fff6d0',.5);C.fx('burst','light',C.v(p.x,p.y+w.height*.6,p.z),{color:'#fff0a0',n:90,size:2});C.fx('ring',C.v(p.x,p.y+.3,p.z),{color:g.c||'#ffe070',r:g.r,t:1.3});play('happy');C.snd('guardian_lit',p);b.done();yield .4;yield*overLand(b);finish(b)}
   b.light=light;b.done=()=>{const w=b.w;if(b.isLit())return;if(g.sp==='BOTTIE')D().flags.bottie=1;else D().sigils.push(g.sigil);G.emit('guardianLit',{g,sp:g.sp,sigil:g.sigil});w.guardian=true;w.xpDone=false;C.xpGive(w,1);w.xpDone=true;ban(g.sp==='BOTTIE'?'BOTTIE IS UNPLUGGED':g.sigil,g.sp==='BOTTIE'?'The light is back in the valley':g.sp+' is lit again')};
   b.shotOff=()=>{if(b.shooting){b.shooting=false;P.frozen=false;P.shot&&P.shot(null)}};
   b.dist=()=>Math.hypot(P.pos.x-g.x,P.pos.z-g.z);
   return b}
  const ban=(a,s)=>{try{G.ui.banner?G.ui.banner(a,s):C.toast(a)}catch(e){}};
  function shot(b,d,up=.9){const w=b.w,a=Math.atan2(P.pos.x-w.pos.x,P.pos.z-w.pos.z)+.5;b.shooting=true;P.frozen=true;P.invuln=Math.max(+P.invuln||0,4);P.shot&&P.shot({pos:v(w.pos.x+sin(a)*(d+w.height),w.pos.y+w.height*up,w.pos.z+cos(a)*(d+w.height)),look:v(w.pos.x,w.pos.y+w.height*.55,w.pos.z),t:.7})}
- function finish(b){const w=b.w;b.shotOff();b.on=false;b.over=false;b.busyScene=false;b.lit=true;b.open=false;w.state='calm';w.phase=4;w.light=1;const i=G.wild.list.indexOf(w);if(i>=0)G.wild.list.splice(i,1);C.leave(w);X.on=null;B.guardian=null;T.arenaOff();C.won=true;C.over(true);G.emit('battleEnd',{won:true});try{G.audio.music(null)}catch(e){}if(b.shell)b.shell.visible=false}X.finish=finish;
+ /* then the camera climbs and swings round behind it, to look out over its land while the light runs. Any button ends it; so does a scene that starts meanwhile */
+ const O={pos:v(0,0,0),look:v(0,0,0),t:0},ANY=['act','throw','jump','sneak','dodge','bond','m1','m2','m3','m4','swap','whistle','lock','type','menu','map'];let stickOn=false;
+ const skip=()=>{const I=G.input;for(const k of ANY)if(I.pressed(k)){I.eat(k);return true}const s=!!(I.stick&&I.stick.active),was=stickOn;stickOn=s;return s&&!was};
+ function*overLand(b){try{const w=b.w,p=w.pos,r=regionById(b.g.region),c=G.camera.position;if(!P.shot||!r)return;P.frozen=true;P.invuln=Math.max(+P.invuln||0,4.5);X.look=true;stickOn=true;T.arenaOff();
+   const a0=Math.atan2(c.x-p.x,c.z-p.z),d0=Math.hypot(c.x-p.x,c.z-p.z),y0=c.y,ly=p.y+w.height*.55,to=Math.atan2(p.x-r.x,p.z-r.z);let df=angDiff(a0,to);const q=Math.abs(df);df=(df<0?-1:1)*clamp(q,.9,2.3);
+   let k=0,cheer=false;while(k<1&&X.look){if(skip())break;k=Math.min(1,k+(yield 0)/3.2);const e=k*k*(3-2*k),up=1-(1-e)*(1-e),a=a0+df*e,d=d0+(24-d0)*e,sn=sin(a),cs=cos(a);
+    O.pos.set(p.x+sn*d,0,p.z+cs*d);O.pos.y=Math.max(y0+(p.y+25-y0)*up,h(O.pos.x,O.pos.z)+1+7*e);const L=70*e;O.look.set(p.x-sn*L,ly+(p.y+1-ly)*e,p.z-cs*L);P.shot(O);if(k>.35&&!cheer){cheer=true;b.play('happy')}}
+   let o=.35;while(o>0&&X.look&&!skip())o-=yield 0}catch(e){console.error('look',e)}finally{X.look=false}}
+ function finish(b){const w=b.w;b.shotOff();b.on=false;b.over=false;b.busyScene=false;b.lit=true;b.open=false;b.hint('');w.state='calm';w.phase=4;w.light=1;const i=G.wild.list.indexOf(w);if(i>=0)G.wild.list.splice(i,1);C.leave(w);X.on=null;B.guardian=null;T.arenaOff();C.won=true;C.over(true);G.emit('battleEnd',{won:true});try{G.audio.music(null)}catch(e){}if(b.shell)b.shell.visible=false}X.finish=finish;
  /* ---- walking about between patterns ---- */
  function turn(b,dt,rate=2.6){const w=b.w,p=b.who?C.body(b.who):P.pos;w.yaw+=clamp(angDiff(w.yaw,Math.atan2(p.x-w.pos.x,p.z-w.pos.z)),-rate*dt,rate*dt)}
  function roam(b,dt){const w=b.w,d=Math.hypot(P.pos.x-w.pos.x,P.pos.z-w.pos.z);turn(b,dt,3.4);const want=b.range||6;let s=0;if(d>want+1.5)s=b.walk||2.6;w.speed=s;if(s)C.go(w,w.pos.x+sin(w.yaw)*s*dt,w.pos.z+cos(w.yaw)*s*dt);w.pos.y=b.y0}
@@ -74,7 +86,7 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  /* each loss to the same boss makes it hit 15% softer, down to just over half */
  const ease=i=>Math.max(.55,1-.15*((G.save.d.flags.tries||{})[i]||0));
  G.on('faint',()=>{const w=B.guardian;if(!w)return;const i=list.findIndex(b=>b.w===w);if(i>=0){const t=G.save.d.flags.tries||(G.save.d.flags.tries={});t[i]=(t[i]||0)+1}});
- const mv=(b,k=1)=>({id:'boss',m:{t:b.w.types[0],p:50},strong:true,dmg:BT.dmg[b.i]*k*ease(b.i)*Math.max(.7,1-.06*(b.gap||0))*(P.hp<30&&!P.bonded?.7:1),told:1});
+ const mv=(b,k=1)=>({id:'boss',m:{t:b.w.types[0],p:50},strong:true,dmg:BT.dmg[b.i]*k*ease(b.i)*Math.max(.7,1-.06*(b.gap||0))*(P.hp<(b.mercy||30)&&!P.bonded?.7:1),told:1});
  const tele=(b,s,t,o)=>{s.flat=b.y0;return C.threat(b.w,s,t,o)},circ=(x,z,r,r0)=>({kind:'circle',x,z,r,r0}),boom=(b,x,z,kind,r,col,sh=.4)=>{C.fx('burst',kind,C.v(x,b.y0+.5,z),{color:col,n:Math.min(46,14+r*5),size:1.2});C.fx('ring',C.v(x,b.y0+.12,z),{color:col,r,t:.35});C.fx('shake',sh);C.snd('boom',{x,y:b.y0,z});try{G.sprouts.dazeNear&&G.sprouts.dazeNear({x,y:b.y0,z},r*.6,2.5)}catch(e){}};
  /* a point inside the arena near the player */
  const nearP=(b,d)=>{const a=rnd(0,TAU);let x=P.pos.x+sin(a)*d,z=P.pos.z+cos(a)*d;const g=b.g,q=Math.hypot(x-g.x,z-g.z);if(q>g.r-1){x=g.x+(x-g.x)/q*(g.r-1);z=g.z+(z-g.z)/q*(g.r-1)}return[x,z]};
@@ -84,7 +96,8 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  function*shock(b,x,z,r0,r1,speed,col,k=.8){yield .5;const s=circ(x,z,r0,Math.max(.1,r0-1.5));s.hold=true;s.low=true;s.flat=b.y0;C.threat(b.w,s,99,{color:col});const seen=[],m=mv(b,k);let n=0;while(s.r<r1){const dt=yield 0;s.r+=speed*dt;s.r0=s.r-1.5;T.redrape(s);C.strike(b.w,{kind:'circle',x,z,r:s.r,r0:s.r0,low:true},m,{seen});if(++n%3===0){const a=rnd(0,TAU);C.fx('burst','dust',C.v(x+sin(a)*s.r,b.y0+.2,z+cos(a)*s.r),{n:3})}}T.cancel(s)}
  const K={turn,face,lead,yawTo,mv,tele,circ,boom,nearP,at,shock,rnd,shot,ban,finish,TAU,v};X.K=K;
  /* ================= STONESQUIRE: slow, heavy, the whole gatehouse ================= */
- const squire={names:['gate','boulders','rows','drawbridge'],range:7,walk:2.2,pats:[
+ /* the first Guardian anybody meets. mercy: under this much health it hits softer and waits longer, so a slip or two is not the end */
+ const squire={mercy:55,names:['gate','boulders','rows','drawbridge'],range:7,walk:2.2,pats:[
   /* GATE: the portcullis comes down in front of it */
   function*(b){const n=b.w.phase>1?2:1;for(let q=0;q<n;q++){yield*face(b,q?.25:.45);const w=b.w,t=lead(b,q?.85:1.05),s={kind:'line',x:w.pos.x,z:w.pos.z,yaw:w.yaw,len:13,w:6.4};b.play('windup');C.snd('charge',w.pos);tele(b,s,t);const ps=[];for(let i=0;i<8;i++){const p=T.prop('pillar',.8),f=3.4+(i>>1)*2.9,l=(i%2?1:-1)*1.7;p.x=s.x+sin(s.yaw)*f+cos(s.yaw)*l;p.z=s.z+cos(s.yaw)*f-sin(s.yaw)*l;p.ry=s.yaw;p.rx=Math.PI;ps.push(p)}let k=0;while(k<t){k+=yield 0;const e=clamp((k-t*.25)/(t*.65),0,1),drop=clamp((k-t+.12)/.12,0,1);for(const p of ps){p.y=b.y0+2.7+(1-drop)*6.5*e+(1-e)*2;p.sx=p.sz=e;p.sy=e;p.put()}}
     b.play('strong');C.strike(w,s,mv(b,1.2));boom(b,s.x+sin(s.yaw)*7,s.z+cos(s.yaw)*7,'rock',6,'#c8d0dc',.8);let o=.45;while(o>0){o-=yield 0;for(const p of ps){p.sy=clamp(o/.2,0,1);p.y=b.y0+2.7*p.sy;p.put()}}for(const p of ps)p.end()}},
@@ -93,7 +106,7 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
   /* ROWS: battlements rise in lines toward you */
   function*(b){const w=b.w,r=b.w.phase>1?5:3;yield*face(b,.35);b.play('windup');const y0=yawTo(b);for(let q=0;q<r;q++){const a=y0+(q-(r-1)/2)*.5;for(let i=0;i<6;i++){const d=3.8+i*3.1,x=w.pos.x+sin(a)*d,z=w.pos.z+cos(a)*d;if(Math.hypot(x-b.g.x,z-b.g.z)>b.g.r)break;const s=circ(x,z,1.55),t=lead(b,.95)+i*.13;tele(b,s,t);at(b,t,()=>{C.strike(w,s,mv(b,.9));C.run(M.sprout(s,'spire',3,.7,1.35),w);C.fx('burst','rock',C.v(x,b.y0+.4,z),{color:'#c8d0dc',n:8});if(!(i%2))C.fx('shake',.15);C.snd('thud',s)})}}yield lead(b,.95);b.play('strong');yield .9},
   /* DRAWBRIDGE: a jump, a slam, and a ring that runs out along the ground */
-  function*(b){const w=b.w,n=b.w.phase>1?2:1;for(let q=0;q<n;q++){const p=P.pos,d=Math.hypot(p.x-w.pos.x,p.z-w.pos.z),k=Math.max(0,d-2.2)/(d||1),x=w.pos.x+(p.x-w.pos.x)*Math.min(k,9/(d||1)),z=w.pos.z+(p.z-w.pos.z)*Math.min(k,9/(d||1)),s=circ(x,z,4.3),t=lead(b,1.1);b.play('windup');tele(b,s,t);yield*face(b,t-.42);yield*leap(b,x,z,.42,4.5);b.play('strong');C.strike(w,s,mv(b,1.25));boom(b,x,z,'rock',5,'#c8d0dc',1);C.run(shock(b,x,z,4.5,b.g.r,10.5,'#ffb050'),w);yield q<n-1?1:1.2}}]};
+  function*(b){const w=b.w,n=b.w.phase>1?2:1;for(let q=0;q<n;q++){const p=P.pos,d=Math.hypot(p.x-w.pos.x,p.z-w.pos.z),k=Math.max(0,d-2.2)/(d||1),x=w.pos.x+(p.x-w.pos.x)*Math.min(k,9/(d||1)),z=w.pos.z+(p.z-w.pos.z)*Math.min(k,9/(d||1)),s=circ(x,z,4.3),t=lead(b,1.1);b.play('windup');tele(b,s,t);yield*face(b,t-.42);yield*leap(b,x,z,.42,4.5);b.play('strong');C.strike(w,s,mv(b,1.25));boom(b,x,z,'rock',5,'#c8d0dc',1);C.run(shock(b,x,z,4.5,b.g.r,10.5,'#ffb050',.5),w);yield q<n-1?1:1.2}}]};
  function*roll(b,s,t){yield t;const lane=Object.assign({},s,{hold:true,m:null});tele(b,lane,99);const p=T.prop('boulder',1.05),sn=sin(s.yaw),cs=cos(s.yaw),seen=[],m=mv(b,1);let f=0,n=0;while(f<s.len){const dt=yield 0;f+=18*dt;p.x=s.x+sn*f;p.z=s.z+cs*f;p.y=b.y0+1.1+Math.abs(sin(f*.6))*.25;p.ry=s.yaw;p.rx=f;p.put();C.strike(b.w,circ(p.x,p.z,1.3),m,{seen});if(++n%4===0)C.fx('burst','dust',C.v(p.x,b.y0+.2,p.z),{n:3})}C.fx('burst','rock',C.v(p.x,p.y,p.z),{color:'#98a0b0',n:12});p.end();T.cancel(lane)}
  function*leap(b,x,z,t,hop){const w=b.w,x0=w.pos.x,z0=w.pos.z;let k=0;while(k<1){k=Math.min(1,k+(yield 0)/t);w.pos.x=x0+(x-x0)*k;w.pos.z=z0+(z-z0)*k;w.pos.y=b.y0+sin(k*Math.PI)*hop}w.pos.y=b.y0}K.leap=leap;
  /* ================= PYTHORN: under, around, everywhere ================= */
@@ -135,9 +148,9 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  GUARDIANS.forEach((g,i)=>{const b=Boss(i,g);Object.assign(b,KIT[i]);if(i===1)b.reset3=()=>{b.w.under=false};if(i===3){b.reset3=()=>{hideCopies(b);b.w.model.root.visible=true};b.extraDrop=()=>{for(const c of b.copies||[])c.dispose&&c.dispose();b.copies=null}}list.push(b)});
  {const b=Boss(4,Object.assign({sp:'BOTTIE',c:'#ff6050'},BOTTIE));createBottie(G,C,B,X,b);list.push(b)}
  /* ---- start, stop ---- */
- X.start=i=>{if(i==='BOTTIE')i=4;const b=list[i];if(!b||X.on||!G.playing)return false;if(b.isLit()||!b.allowed())return false;if(!b.w)b.make();if(P.hp<=0||P.dead)return false;for(const w of[...C.foes])if(!w.boss)w.state='roam';C.over(false);const w=b.w;X.on=b;b.on=true;b.over=false;b.out=false;b.push=0;b.busyScene=true;b.open=false;b.kneel=false;b.sp=1;b.stun=0;b.lastP=-1;b.force=undefined;
+ X.start=i=>{if(i==='BOTTIE')i=4;const b=list[i];if(!b||X.on||!G.playing)return false;if(b.isLit()||!b.allowed())return false;if(!b.w)b.make();if(P.hp<=0||P.dead)return false;for(const w of[...C.foes])if(!w.boss)w.state='roam';C.over(false);const w=b.w;X.on=b;b.on=true;b.over=false;b.out=false;b.push=0;b.busyScene=true;b.open=false;b.kneel=false;b.sp=1;b.stun=0;b.lastP=-1;b.force=undefined;b.hint('');
   w.state='fight';w.phase=1;w.shield=100;w.light=0;w.hp=w.maxHp;B.guardian=w;C.join(w);B.foe=w;P.locked=w;G.emit('guardianStart',{g:b.g});G.emit('battleStart',{foe:w});try{G.audio.music(b.i===4?'bottie':'guardian')}catch(e){}
-  b.gap=Math.max(0,b.g.lv-1-(G.party.lead?G.party.lead.lv:b.g.lv));T.arena(b.g.x,b.g.z,b.g.r,b.g.c||'#ff6050');shot(b,7,.7);b.task=C.run(function*(){yield .5;b.play('roar');C.snd('roar',w.pos);C.fx('shake',.6);C.fx('ring',C.v(w.pos.x,w.pos.y+.2,w.pos.z),{color:'#a060ff',r:8,t:.8});ban(b.title||b.g.sp,b.sub||'GUARDIAN OF THE LIGHT · LEVEL '+b.g.lv);yield 2;b.shotOff();P.invuln=Math.min(+P.invuln||0,1);b.busyScene=false;C.toast(b.say1||'A dark shield. Only light breaks it. Throw sprouts, and dodge!');yield .7;yield*b.brain(b)}(),w);return true};
+  b.gap=Math.max(0,b.g.lv-1-(G.party.lead?G.party.lead.lv:b.g.lv));T.arena(b.g.x,b.g.z,b.g.r,b.g.c||'#ff6050');shot(b,7,.7);b.task=C.run(function*(){yield .5;b.play('roar');C.snd('roar',w.pos);C.fx('shake',.6);C.fx('ring',C.v(w.pos.x,w.pos.y+.2,w.pos.z),{color:'#a060ff',r:8,t:.8});ban(b.title||b.g.sp,b.sub||'GUARDIAN OF THE LIGHT · LEVEL '+b.g.lv);yield 2;b.shotOff();P.invuln=Math.min(+P.invuln||0,1);b.busyScene=false;b.hint(b.say1||'Only light breaks it. Throw, and dodge!');yield .7;yield*b.brain(b)}(),w);return true};
  X.stop=why=>{const b=X.on;if(!b)return;C.cancel(b.w);b.shotOff();b.reset3&&b.reset3();const won=b.isLit();X.on=null;b.on=false;b.over=false;b.busyScene=false;b.kneel=false;b.open=false;b.armed=false;B.guardian=null;T.arenaOff();hideCopies(b);C.leave(b.w);C.over(false);G.emit('battleEnd',{won});G.emit('guardianEnd',{g:b.g,won});if(P.locked===b.w)P.locked=null;try{G.audio.music(null)}catch(e){}b.drop();b.make()};
  X.fresh=()=>{for(const b of list){b.on=false;b.over=false;b.shotOff();b.armed=true;b.drop()}X.on=null;B.guardian=null;T.arenaOff()};
  /* a light bomb, thrown with ACT while the shield is up */
@@ -151,8 +164,9 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
    if(b.on&&!b.over&&!b.out){/* the ring holds you: a dodge or a blow never throws you out. Keep walking at it for a moment to leave */
     const m=b.g.r-.5;if(d>m){const ux=(P.pos.x-b.g.x)/d,uz=(P.pos.z-b.g.z)/d,out=P.vel.x*ux+P.vel.z*uz;if(!P.dodging&&P.grounded&&out>1.5)b.push=(b.push||0)+dt;else if(out<.5)b.push=0;if((b.push||0)>.8)b.out=true;else if(d<m+4){P.pos.x=b.g.x+ux*m;P.pos.z=b.g.z+uz*m;if(P.grounded)P.pos.y=C.ground(P.pos.x,P.pos.z,P.pos.y+1)}else b.out=true}else b.push=0}
    if(b.out&&d<b.g.r-1){b.out=false;b.push=0}
-   if(b.on){/* leaving the ring gives up the fight, cleanly */
-    if(d>b.g.r+1&&!b.over){b.outT=(b.outT||0)+dt;if(b.outT>.3&&!b.outSaid){b.outSaid=true;C.toast('Step back into the ring, or the Guardian will settle down again.')}}else{b.outT=0;b.outSaid=false}
+   if(b.on){if(b.h1T>0)b.h1T-=dt;if(b.hintWait>0&&(b.hintWait-=dt)<=0&&!b.hintRead)C.toast(b.hintNow());
+    /* leaving the ring gives up the fight, cleanly */
+    if(d>b.g.r+1&&!b.over){b.outT=(b.outT||0)+dt;if(b.outT>.3&&!b.outSaid){b.outSaid=true;b.hint('Step back into the ring!',2.6)}}else{b.outT=0;b.outSaid=false}
     if((d>b.g.r+9||b.outT>3)&&!b.over){b.outT=0;b.outSaid=false;C.toast('You stepped out of the ring. It settles back into the dark.');X.stop('left');continue}
     if(!b.over&&!w.under){const x=P.pos.x-p.x,z=P.pos.z-p.z,q=Math.hypot(x,z),m=w.radius*.62+.4;if(q<m&&q>.01&&!(w.speed>6)&&P.pos.y-p.y<w.height){P.pos.x=p.x+x/q*m;P.pos.z=p.z+z/q*m}}}
    else if(!b.lit){w.pos.y=b.y0;w.speed=0;w.animT-=dt;if(d<60&&w.animT<=0){w.animT=2.2;w.model.play&&w.model.play(b.i===4?'talk':'sleep')}if(d>13)b.armed=true;if(b.armed&&!X.on&&G.playing&&P.hp>0&&!P.dead&&b.allowed()&&d<w.radius+4.2)X.start(b.i)}
@@ -161,5 +175,5 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  function look(b,dt,d){const w=b.w,s=b.sigil;s.visible=d<80&&w.model.root.visible!==false&&!w.under&&b.i!==4;if(s.visible){s.position.set(w.pos.x,w.pos.y+w.height+1.25+sin(G.time*1.6)*.12,w.pos.z);s.rotation.y=b.on?Math.atan2(G.camera.position.x-s.position.x,G.camera.position.z-s.position.z):s.rotation.y+dt*.8;if(!b.over)s.scale.setScalar(b.lit?1.05:.85)}
   const sh=b.shell;if(sh){const k=w.phase===1||w.phase===0?(b.on?.25+.75*w.shield/100:.55):0;b.shK=damp(b.shK??k,k,8,dt);b.flash=Math.max(0,(b.flash||0)-dt*4);sh.visible=b.shK>.02&&w.model.root.visible!==false&&!w.under&&d<90;if(sh.visible){const r=w.height*.62;sh.position.set(w.pos.x,w.pos.y+w.height*.48,w.pos.z);const q=Math.max(r,w.radius*1.25)*(b.i===1?1.32:1);sh.scale.set(q,r*1.08,q);const u=sh.material.uniforms;u.k.value=b.shK;u.f.value=b.flash*.6;u.t.value+=dt}}
   if(b.copyOn)for(const c of b.copies)c.update&&c.update(dt)}
- X.idle=dt=>{for(const b of list)if(b.w&&b.dist()<60){b.w.model.root.position.copy(b.w.pos);b.w.model.root.rotation.y=b.w.yaw;b.w.model.setMove(0,{});b.w.model.update(dt)}};
+ X.idle=dt=>{X.look=false;for(const b of list)if(b.w&&b.dist()<60){b.w.model.root.position.copy(b.w.pos);b.w.model.root.rotation.y=b.w.yaw;b.w.model.setMove(0,{});b.w.model.update(dt)}};
  return X}

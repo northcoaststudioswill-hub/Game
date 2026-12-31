@@ -1,4 +1,4 @@
-/* Pools drawn in one call each: sparks and puffs (moved by the graphics card), live glows, ribbons, floating words. */
+/* Pools drawn in one call each: sparks and puffs (moved by the graphics card), live glows, ribbons, columns of light, floating words. */
 import {THREE} from '../core/kit.js';
 const PRE={side:THREE.DoubleSide,transparent:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
 const OUT='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -59,17 +59,33 @@ export function makeRibbons(N,SEG=14){const V=N*SEG*2,g=new THREE.BufferGeometry
   /* pts: flat xyz list; wide(i 0..1), al(i 0..1) */
   set(i,pts,w0,w1,c,a0,a1){for(let k=0;k<SEG;k++){const q=k*3,n=Math.min(SEG-1,k+1)*3,b=Math.max(0,k-1)*3,u=k/(SEG-1),w=w0+(w1-w0)*u,al=a0+(a1-a0)*u,dx=pts[n]-pts[b],dy=pts[n+1]-pts[b+1],dz=pts[n+2]-pts[b+2];for(let s=0;s<2;s++){const v=(i*SEG+k)*2+s;P.array[v*3]=pts[q];P.array[v*3+1]=pts[q+1];P.array[v*3+2]=pts[q+2];D.array[v*4]=dx;D.array[v*4+1]=dy;D.array[v*4+2]=dz;D.array[v*4+3]=s?w:-w;C.array[v*4]=c.r;C.array[v*4+1]=c.g;C.array[v*4+2]=c.b;C.array[v*4+3]=al}}},
   end(){m.visible=used.includes(true);if(m.visible)P.needsUpdate=D.needsUpdate=C.needsUpdate=true}}}
+/* tall shafts of light that stand up, shimmer and thin out. All of them are one draw call, and none when nothing is lit */
+export function makeColumns(N=6){const g=quad(),A=add(g,'a',N,4),B=add(g,'b',N,4),C=add(g,'c',N,4),U={t:{value:0}};A.array.fill(-1e6);
+ /* a: foot, birth  b: height, half width, life, seed  c: colour, strength */
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial(Object.assign({uniforms:U,vertexShader:`attribute vec4 a,b,c;uniform float t;varying vec2 q;varying vec4 vc;varying vec3 vk;void main(){float k=(t-a.w)/b.z;if(k<0.||k>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  vec3 side=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));float d=-(viewMatrix*vec4(a.xyz,1.)).z,g=min(k/.2,1.);g=1.-(1.-g)*(1.-g)*(1.-g);
+  float w=max(b.y,d*.013)*mix(.55,1.,g)*(1.-.72*smoothstep(.42,1.,k));vec3 p=a.xyz+side*position.x*2.*w;p.y+=(position.y+.5)*b.x*g;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+  q=vec2(position.x*2.,position.y+.5);vc=c;vk=vec3(k,b.x*g,b.w);}`,
+  fragmentShader:`uniform float t;varying vec2 q;varying vec4 vc;varying vec3 vk;void main(){float h=q.y*vk.y,x=abs(q.x)*mix(.62,1.12,smoothstep(0.,.32,q.y));if(x>1.)discard;
+   float core=exp(-x*x*26.),soft=exp(-x*x*4.5)*(1.-x*x);float run=.72+.28*sin(h*1.7-t*19.+vk.z+q.x*3.)*sin(h*.6-t*9.+vk.z*2.-q.x*5.);
+   float al=(soft*.42*run+core*.8)*smoothstep(0.,.02,q.y)*(1.-smoothstep(.45,1.,q.y))*(1.-smoothstep(.38,1.,vk.x))*vc.a;if(al<.004)discard;
+   vec3 col=mix(vc.rgb*1.5,vec3(1.9,1.8,1.5),core*.8);gl_FragColor=vec4(col,1.);`+OUT+`gl_FragColor=vec4(gl_FragColor.rgb*al,al*.3);}`},PRE)));
+ m.frustumCulled=false;m.matrixAutoUpdate=false;m.renderOrder=28;m.visible=false;let i=0,end=0,dirty=false;
+ return{mesh:m,put(t,p,h,r,T,col,k){const j=i*4;A.array[j]=p.x;A.array[j+1]=p.y;A.array[j+2]=p.z;A.array[j+3]=t;B.array[j]=h;B.array[j+1]=r;B.array[j+2]=T;B.array[j+3]=(t*7.3+i)%6.28;C.array[j]=col.r;C.array[j+1]=col.g;C.array[j+2]=col.b;C.array[j+3]=k;i=(i+1)%N;end=Math.max(end,t+T);dirty=true},
+  update(t){U.t.value=t;m.visible=t<end;if(dirty){A.needsUpdate=B.needsUpdate=C.needsUpdate=true;dirty=false}},rebase(){end=0;A.array.fill(-1e6);A.needsUpdate=true}}}
 /* floating words: each letter a card, painted into the sheet the first time it is used */
 export function makeWords(N){const CW=64,COL=12,ROW=8,c=document.createElement('canvas');c.width=CW*COL;c.height=CW*ROW;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.flipY=false;tex.colorSpace=THREE.NoColorSpace;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;const cell={},adv={};let nc=0;
  const glyph=ch=>{if(cell[ch]===undefined){const i=nc<COL*ROW?nc++:0;cell[ch]=i;x.save();x.translate((i%COL+.5)*CW,(Math.floor(i/COL)+.5)*CW);x.clearRect(-CW/2,-CW/2,CW,CW);x.font='900 44px ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Avenir Next",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=11;x.strokeStyle='rgb(0,0,0)';x.strokeText(ch,0,3);x.fillStyle='rgb(255,0,0)';x.fillText(ch,0,3);adv[ch]=Math.max(.2,x.measureText(ch).width/CW);x.restore();tex.needsUpdate=true}return cell[ch]};
  for(const ch of'0123456789+-!.xXABCDEFGHIJKLMNOPQRSTUVWYZ?')glyph(ch);
  const g=quad(),A=add(g,'a',N,4),B=add(g,'b',N,4),C=add(g,'c',N,4),U={map:{value:tex},t:{value:0},asp:{value:1}};
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial(Object.assign({uniforms:U,depthTest:false,vertexShader:`attribute vec4 a,b,c;uniform float t;varying vec2 vu;varying vec4 vc;void main(){float k=(t-a.w)/1.05;if(k<0.||k>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
-  float pop=k<.14?mix(.3,1.35,k/.14):mix(1.35,1.,smoothstep(.14,.3,k));vec4 mv=viewMatrix*vec4(a.xyz,1.);float d=max(-mv.z,.5);float sz=b.z*pop*clamp(d*.092,.34,4.);mv.xy+=vec2(b.x*sz+position.x*sz+b.w*k*1.1*d*.06,position.y*sz*-1.+(1.-(1.-k)*(1.-k))*d*.14);gl_Position=projectionMatrix*mv;
+  float pop=k<.14?mix(.3,1.35,k/.14):mix(1.35,1.,smoothstep(.14,.3,k));vec4 mv=viewMatrix*vec4(a.xyz,1.);float d=max(-mv.z,.5),px=projectionMatrix[0][0]/d,py=projectionMatrix[1][1]/d;
+  /* c.w is how wide the whole word is. On a narrow screen it may take about a third of the width, long ones a little more, and it is kept off the edges */
+  float cap=min(min(.95,.47+.07*c.w)/(px*c.w),.155/py),s0=min(b.z*clamp(d*.092,.34,4.),cap),sz=min(s0*pop,cap*1.16),lim=max(0.,.97-.5*c.w*s0*px),cx=mv.x*px;if(abs(cx)<1.15)mv.x+=(clamp(cx,-lim,lim)-cx)/px;mv.xy+=vec2(b.x*sz+position.x*sz+b.w*k*1.1*min(d*.06,s0*.6),position.y*sz*-1.+(1.-(1.-k)*(1.-k))*d*.14);gl_Position=projectionMatrix*mv;
   vu=(vec2(mod(b.y,${COL}.),floor(b.y/${COL}.))+uv)/vec2(${COL}.,${ROW}.);vc=vec4(c.rgb,1.-smoothstep(.68,1.,k));}`,
   fragmentShader:`uniform sampler2D map;varying vec2 vu;varying vec4 vc;void main(){vec4 m=texture2D(map,vu);if(m.a<.02)discard;gl_FragColor=vec4(mix(vec3(.02,.015,.05),vc.rgb,m.r/max(m.a,.01)),1.);
   #include <colorspace_fragment>
   float a=m.a*vc.a;gl_FragColor=vec4(gl_FragColor.rgb*a,a);}`},PRE)));
  m.frustumCulled=false;m.matrixAutoUpdate=false;m.renderOrder=60;m.visible=false;let i=0,end=0,dirty=false;
- return{mesh:m,put(t,p,text,col,size){text=String(text).slice(0,16);let W=0;for(const ch of text){glyph(ch);W+=ch===' '?.35:adv[ch]*.98}let o=-W/2;const drift=(Math.random()-.5)*1.2,jx=(Math.random()-.5)*.35,jy=Math.random()*.25;for(const ch of text){const w=ch===' '?.35:adv[ch]*.98;if(ch!==' '){const j=i*4;A.array[j]=p.x+jx;A.array[j+1]=p.y+jy;A.array[j+2]=p.z;A.array[j+3]=t;B.array[j]=o+w/2;B.array[j+1]=cell[ch];B.array[j+2]=size;B.array[j+3]=drift;C.array[j]=col.r;C.array[j+1]=col.g;C.array[j+2]=col.b;i=(i+1)%N}o+=w}end=t+1.1;dirty=true},
+ return{mesh:m,put(t,p,text,col,size){text=String(text).slice(0,16);let W=0;for(const ch of text){glyph(ch);W+=ch===' '?.35:adv[ch]*.98}let o=-W/2;const drift=(Math.random()-.5)*1.2,jx=(Math.random()-.5)*.35,jy=Math.random()*.25;for(const ch of text){const w=ch===' '?.35:adv[ch]*.98;if(ch!==' '){const j=i*4;A.array[j]=p.x+jx;A.array[j+1]=p.y+jy;A.array[j+2]=p.z;A.array[j+3]=t;B.array[j]=o+w/2;B.array[j+1]=cell[ch];B.array[j+2]=size;B.array[j+3]=drift;C.array[j]=col.r;C.array[j+1]=col.g;C.array[j+2]=col.b;C.array[j+3]=Math.max(.4,W);i=(i+1)%N}o+=w}end=t+1.1;dirty=true},
   update(t){U.t.value=t;m.visible=t<end;if(dirty){A.needsUpdate=B.needsUpdate=C.needsUpdate=true;dirty=false}},rebase(){end=0;A.array.fill(-1e6);A.needsUpdate=true}}}

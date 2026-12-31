@@ -31,6 +31,8 @@ export function createCreatures(G){
    /* the dark drains away smoothly: call it as often as you like. {now:true} skips the sweep */
    setDark(k,q){tgt=clamp(k,0,1);if(q&&q.now)dk=tgt},
    flash(col,k=1){U.uFlash.value.set(col||'#ffffff');fk=k},
+   /* 0..1.1: the whole body small or a little too big, apart from root.scale, for BOND and stepping out of light */
+   pop(k){mesh.scale.setScalar(h*Math.max(.001,k))},
    setSigil(k){if(sig)sig.material.uniforms.uK.value=k},
    update(dt){if(gone)return;dt=Math.min(dt||0,.05);const T=clock();U.uT.value=A.t%600;
     if(dk!==tgt){const d=tgt-dk,v=Math.max(.35,Math.min(1,Math.abs(d)*1.6+.25))*(d<0?.95:1.6)*dt;dk=Math.abs(d)<=v?tgt:dk+Math.sign(d)*v;mov=Math.min(1,mov+dt*7);
@@ -55,7 +57,7 @@ export function createCreatures(G){
      else if(D.opt.rig==='serpent'||s.t.includes(4)){em2=2+rnd()*3;motes.emit(w.x+Math.sin(a)*c.radius,w.y+h*(.5+rnd()*.5),w.z+Math.cos(a)*c.radius,0,-.12*h,0,2,.025*h,.02*h,.06*h,1,s.id==='BLOOMBOAR'?'#ffa8d8':'#a8e070',.1)}
      else em2=3}},
    dispose(){if(gone)return;gone=true;root.removeFromParent();mesh.skeleton.dispose();mat.dispose();if(sig)sig.material.dispose()}});
-  Object.defineProperty(c,'dark',{get:()=>dk});c.update(0);return c}
+  Object.defineProperty(c,'dark',{get:()=>dk});Object.defineProperty(c,'clip',{get:()=>A.clip});c.update(0);return c}
  const sprouts=createSproutKind(G,clock);
  const S={make,makeSprout:sprouts.make,ids,motes,sprouts,
   /* build ahead of time so nothing hitches when a new kind walks in */

@@ -3,7 +3,9 @@
    analog   true when move comes from a stick (or sim): pushing it fully means run.
    stick    {active,x,y,ox,oy,r}: thumbstick in CSS pixels for the UI to draw (o = origin, x,y = thumb).
    sim      tests: {x,y, lx,ly, any action:true}. x,y act like a stick; lx,ly are radians per second.
-   A finger that holds an on-screen button and drags also looks around, so "hold THROW and slide" aims with one thumb. */
+   A finger that holds an on-screen button and drags also looks around, so "hold THROW and slide" aims with one thumb.
+   The stick stays alive under a thumb that never left the glass: through BOND, a throw, a talk or a scene. It rests while nobody may walk and
+   takes up again after. Lift it and touch again near the same spot and it is the stick again, not the camera. */
 const KEYS={KeyE:'act',Enter:'act',KeyF:'throw',KeyC:'sneak',ControlLeft:'sneak',ShiftLeft:'run',ShiftRight:'run',Space:'jump',KeyQ:'swap',KeyR:'bond',KeyV:'dodge',AltLeft:'dodge',Digit1:'m1',Digit2:'m2',Digit3:'m3',Digit4:'m4',Escape:'menu',KeyP:'menu',KeyM:'map',KeyX:'whistle',KeyT:'type',Tab:'lock',KeyG:'lock'};
 const PAD=['jump','dodge','act','bond','type','swap','lock','throw','map','menu','sneak','whistle','m1','m3','m4','m2'];
 const ACTIONS=['act','throw','jump','run','sneak','dodge','bond','m1','m2','m3','m4','swap','whistle','lock','type','menu','map'];
@@ -11,10 +13,10 @@ export function createInput(G){
  const cv=G.canvas,src={kb:{},ui:{},mouse:{},pad:{},sim:{}},SRC=Object.values(src),P={},R={};
  let mx=0,my=0,wheel=0,lockBad=false,wantExit=false,edgeX=0,runTap=0,autoRun=false,lastDown=null;
  const fingers=new Map();/* pointerId -> {kind:'stick'|'look'|'btn',x,y} */
- const stick={active:false,x:0,y:0,ox:0,oy:0,r:54,id:-1};
+ const stick={active:false,x:0,y:0,ox:0,oy:0,r:54,id:-1,off:-1e9};
  const down=k=>{for(const s of SRC)if(s[k])return true;return false};
  function put(s,k,v){const a=down(k);if(v)s[k]=1;else s[k]=0;const b=down(k);if(b&&!a)P[k]=1;if(a&&!b)R[k]=1}
- const typing=e=>{const t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)};
+ const typing=e=>{const t=e.target;return t&&(t.tagName==='INPUT'&&t.type!=='checkbox'||t.tagName==='TEXTAREA'||t.isContentEditable)};
  const walk=()=>G.mode==='play'||G.mode==='build';
  const set=()=>G.save&&G.save.d&&G.save.d.set||{};
  const I={move:{x:0,y:0},look:{x:0,y:0},analog:false,stick,sim:null,device:G.phone?'touch':'keys',wheel:0,sens:1,
@@ -50,21 +52,28 @@ export function createInput(G){
 
  /* ---- touch: left part of the canvas is a floating stick, the rest looks around ---- */
  const inStick=(x,y)=>{const w=innerWidth,h=innerHeight;return x<w*(w<h?.5:.42)&&y>h*(w<h?.42:.25)};
+ /* a thumb coming back: near where the stick just was, or on the left half while the other thumb is busy with a button */
+ const back=(x,y)=>{if(performance.now()-stick.off<1500&&Math.hypot(x-stick.ox,y-stick.oy)<130)return true;if(x>innerWidth*.5||y<innerHeight*.2)return false;for(const f of fingers.values())if(f.kind==='btn')return true;return false};
+ const take=(id,f)=>{f.kind='stick';stick.active=true;stick.id=id;stick.ox=stick.x=f.x;stick.oy=stick.y=f.y};
  addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){lastDown=null;return}lastTouch=performance.now();I.device='touch';unlock();lastDown=e.pointerId;
-  const f={kind:'idle',x:e.clientX,y:e.clientY};fingers.set(e.pointerId,f);if(e.target!==cv||!walk())return;
-  if(!stick.active&&inStick(f.x,f.y)){f.kind='stick';stick.active=true;stick.id=e.pointerId;stick.ox=stick.x=f.x;stick.oy=stick.y=f.y}else f.kind='look'},true);
+  /* the first finger down means no other is: forget any whose lift was never heard */
+  if(e.isPrimary&&fingers.size){dropFingers();fingers.clear()}
+  const f={kind:'idle',x:e.clientX,y:e.clientY,ui:!!(e.target.closest&&e.target.closest('button,label,input'))};fingers.set(e.pointerId,f);if(e.target!==cv||!walk())return;
+  if(!stick.active&&(inStick(f.x,f.y)||back(f.x,f.y)))take(e.pointerId,f);else f.kind='look'},true);
  addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;lastTouch=performance.now();const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;
   if(f.kind==='stick'){stick.x=f.x;stick.y=f.y;const ax=f.x-stick.ox,ay=f.y-stick.oy,d=Math.hypot(ax,ay),m=stick.r*1.35;if(d>m){stick.ox+=ax/d*(d-m);stick.oy+=ay/d*(d-m)}}
   else if((f.kind==='look'||f.kind==='btn')&&walk()){tx+=dx;ty+=dy}},true);
  let tx=0,ty=0;
- const lift=e=>{const f=fingers.get(e.pointerId);if(!f)return;lastTouch=performance.now();fingers.delete(e.pointerId);if(stick.id===e.pointerId){stick.active=false;stick.id=-1}if(lastDown===e.pointerId)lastDown=null};
+ const lift=e=>{const f=fingers.get(e.pointerId);if(!f)return;lastTouch=performance.now();fingers.delete(e.pointerId);if(stick.id===e.pointerId){stick.active=false;stick.id=-1;stick.off=performance.now()}if(lastDown===e.pointerId)lastDown=null};
  addEventListener('pointerup',lift,true);addEventListener('pointercancel',lift,true);
- cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+ cv.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});cv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 
  /* ---- modes ---- */
  G.on('mode',({to})=>{if(to!=='play'&&to!=='build')letGo();
   /* buttons on a hidden screen never get their pointerup: let go of them here. Real keys stay as they are. */
-  for(const k in src.ui)if(src.ui[k])put(src.ui,k,0);for(const k in src.mouse)if(src.mouse[k])put(src.mouse,k,0);dropFingers()});
+  for(const k in src.ui)if(src.ui[k])put(src.ui,k,0);for(const k in src.mouse)if(src.mouse[k])put(src.mouse,k,0);for(const f of fingers.values())if(f.kind==='btn')f.kind='dead';
+  /* a thumb already resting where the stick lives when the walking starts again is the stick */
+  if((to==='play'||to==='build')&&!stick.active)for(const[id,f]of fingers)if(f.kind==='idle'&&!f.ui&&inStick(f.x,f.y)){take(id,f);break}});
 
  const dz=(v,d=.16)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
  const mv=I.move,lk=I.look;
@@ -74,7 +83,7 @@ export function createInput(G){
   if(!x&&!y)autoRun=false;
   const s=I.sens*(set().sens||1);lk.x=mx*.0023*s;lk.y=my*.0021*s;mx=my=0;
   if(edgeX&&walk())lk.x+=edgeX*1.8*dt;
-  if(stick.active){const dx=(stick.x-stick.ox)/stick.r,dy=(stick.y-stick.oy)/stick.r,d=Math.hypot(dx,dy);if(d>.12){const m=Math.min(1,(d-.12)/.8)/d;x+=dx*m;y-=dy*m}an=true}
+  if(stick.active&&walk()){const dx=(stick.x-stick.ox)/stick.r,dy=(stick.y-stick.oy)/stick.r,d=Math.hypot(dx,dy);if(d>.12){const m=Math.min(1,(d-.12)/.8)/d;x+=dx*m;y-=dy*m}an=true}
   if(tx||ty){const k=.0062*s*(G.player&&G.player.aim&&G.player.aim.active?.62:1);lk.x+=tx*k;lk.y+=ty*k*.85;tx=ty=0}
   /* pad */
   let g=null;if(navigator.getGamepads){try{for(const q of navigator.getGamepads())if(q&&q.connected&&q.axes.length>=2){g=q;break}}catch(e){}}

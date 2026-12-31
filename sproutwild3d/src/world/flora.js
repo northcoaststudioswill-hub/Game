@@ -1,7 +1,7 @@
 /* G.flora: everything that grows, and the things you gather. Shapes are in flora-geo.js, places in flora-plan.js, grass in flora-grass.js.
    nodes[{kind:'tree'|'rock'|'bush'|'reed'|'ore', pos, r, h, hp, alive}] ; hitNode(node,dmg=1,who) -> {k,n}|null ; nearestNode(pos,kinds,r)
    inTallGrass(x,z) ; clearArea(x,z,r) -> undo() ; bend(pos,r) every frame for anything that walks ; patches = the tall grass [{x,z,r,region}] */
-import {THREE,toon,rng,damp} from '../core/kit.js';import {buildShape,SHAPES} from './flora-geo.js';import {planNodes,planPatches,planUnder,CELL,HALF} from './flora-plan.js';import {createGrass,GU,BENDS} from './flora-grass.js';
+import {THREE,toon,rng,damp} from '../core/kit.js';import {buildShape,SHAPES} from './flora-geo.js';import {planNodes,planPatches,planUnder,CELL,HALF} from './flora-plan.js';import {createGrass,GU,BENDS} from './flora-grass.js';import {paintAt} from './terrain-ground.js';
 const HP={tree:3,rock:3,bush:1,reed:1,ore:4},GIVE={tree:['wood',2,3],rock:['stone',2,2],bush:['berry',2,3],reed:['fiber',2,2],ore:['ore',1,2]},AFTER={tree:'stump',rock:'rubble',bush:'bushbare',reed:'reedcut',ore:'rubble'},CHIP={tree:['leaf','#9adf5a'],rock:['rock','#c4c8d0'],bush:['leaf','#8fd45e'],reed:['leaf','#b4d470'],ore:['spark','#ffd860']},REGROW=90;
 const SHAKES=4;
 export function createFlora(G){
@@ -12,14 +12,19 @@ export function createFlora(G){
  /* ---- drawing: one shared toon material, one instanced mesh per shape and level of detail ---- */
  const FU={uT:GU.uT,uWind:GU.uWind,uView:{value:G.q.view},uGlow:{value:.6},uEye:{value:new THREE.Vector3(0,0,-1e4)},uShake:{value:Array.from({length:SHAKES},()=>new THREE.Vector4(0,0,0,0))}};
  const material=near=>{const m=toon({side:THREE.DoubleSide});m.onBeforeCompile=s=>{Object.assign(s.uniforms,FU);
-   s.vertexShader=`attribute vec3 fx;uniform float uT,uWind,uView;uniform vec4 uShake[${SHAKES}];varying float vGl;\n`+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;vGl=fx.y;
+   s.vertexShader=`attribute vec3 fx;uniform float uT,uWind,uView;uniform vec4 uShake[${SHAKES}];varying float vGl;varying vec4 vFt;\n`+s.vertexShader.replace('#include <color_vertex>',`#ifdef USE_INSTANCING_COLOR
+ /* whole part: the plant's own tint (in 256ths). Rest: the colour of the ground it stands on, which creeps up its foot */
+ vColor=color*floor(instanceColor)*.00390625;{vec3 gd=fract(instanceColor);vFt=vec4(gd,gd.x+gd.y+gd.z>.004?position.y*length(instanceMatrix[1].xyz):9.);}
+ #else
+ vColor=color;vFt=vec4(0.,0.,0.,9.);
+ #endif`).replace('#include <begin_vertex>',`vec3 transformed=position;vGl=fx.y;
  #ifdef USE_INSTANCING
  {vec3 o=instanceMatrix[3].xyz;float d=distance(o,cameraPosition),R=min(fx.z,uView);float gu=.55+.45*sin(dot(o.xz,vec2(.16,.11))-uT*1.55);
  float a=uT*1.3+o.x*.7+o.z*.4,b=uT*2.9+position.x*1.9+position.z*2.3+position.y*1.1;transformed.xz+=vec2(sin(a)*.6+gu*.9+sin(b)*.35,cos(a*.83)*.5+cos(b*1.07)*.35)*fx.x*uWind;transformed.y+=sin(b*.9)*fx.x*.3*uWind;
  for(int i=0;i<${SHAKES};i++){vec4 k=uShake[i];float hit=k.z*(1.0-step(.3,distance(k.xy,o.xz)));transformed.x+=sin(k.w*42.0)*hit*(.05+position.y*.035);transformed.z+=cos(k.w*37.0)*hit*(.03+position.y*.02);}
  transformed*=1.0-smoothstep(R*.86,R*.99,d);}
  #endif`);
-   s.fragmentShader='varying float vGl;uniform float uGlow,uT;uniform vec3 uEye;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+   s.fragmentShader='varying float vGl;varying vec4 vFt;uniform float uGlow,uT;uniform vec3 uEye;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vColor;diffuseColor.rgb=mix(vFt.rgb,diffuseColor.rgb,.42+.58*smoothstep(-.05,.6,vFt.w));').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor*vGl*uGlow;')
     .replace('#include <clipping_planes_fragment>',near?`{vec3 q=-vViewPosition;float t=clamp(dot(q,uEye)/dot(uEye,uEye),0.0,1.0);float l=length(q-uEye*t);float k=max((1.0-smoothstep(.55,1.25,l))*(1.0-smoothstep(.72,.9,t)),1.0-smoothstep(1.0,2.4,-q.z));
  if(k>.02&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k*.92)discard;}`:'')};
@@ -30,6 +35,9 @@ export function createFlora(G){
  const grow=(L,cap)=>{if(L.mesh){root.remove(L.mesh);L.mesh.dispose()}const M=new THREE.InstancedMesh(L.geo,L.m,cap);M.instanceMatrix.setUsage(THREE.DynamicDrawUsage);const c=new Float32Array(cap*3);M.instanceColor=new THREE.InstancedBufferAttribute(c,3);M.instanceColor.setUsage(THREE.DynamicDrawUsage);M.frustumCulled=false;M.castShadow=L.cast;M.receiveShadow=true;M.matrixAutoUpdate=false;const a=M.instanceMatrix.array;if(L.mx){a.set(L.mx);c.set(L.col)}L.mesh=M;L.cap=cap;L.mx=a;L.col=c;root.add(M)};
  const shapeOf=n=>{let s=shapes[n];if(!s){const b=buildShape(n),small=SHAPES[n][0]>0&&!SOLID[n]&&n!=='cactus'&&n!=='sapling'&&n!=='firlet';s=shapes[n]={near:layer(b.near,mNear,!small),far:layer(b.far,mFar,false),cull:b.cull,lod:n==='reed'||n==='bush'?SM+4:small?SM:n.startsWith('rock')||n==='ore'?34:NEAR}}return s};
  const put=(L,mx,tint)=>{if(L.n>=L.cap)grow(L,Math.max(24,L.cap*2));L.mx.set(mx,L.n*16);const o=L.n*3;L.col[o]=tint[0];L.col[o+1]=tint[1];L.col[o+2]=tint[2];L.n++};
+ const q8=(t,g)=>Math.floor(Math.max(0,t)*256)+Math.max(0,Math.min(.98,g)),pack=(t,g)=>g?[q8(t[0],g[0]),q8(t[1],g[1]),q8(t[2],g[2])]:[q8(t[0],0),q8(t[1],0),q8(t[2],0)],WHITE=pack([1,1,1]);
+ /* the ground under a tree, rock or bush, worked out the first time it is drawn */
+ const foot=o=>{const h=o.y,nx=G.HEIGHT.heightAt(o.x+1,o.z)-h,nz=G.HEIGHT.heightAt(o.x,o.z+1)-h,a=paintAt(o.x,o.z,h,1/Math.hypot(nx,nz,1)),k=a.rock>.5?a.rock:0,s=a.snow;return[0,1,2].map(i=>(a.c[i]*(1-k)+a.r[i]*k)*(1-s)*.9+s*.85)},tintOf=o=>o.pt||(o.pt=pack(o.tint,foot(o)));
  /* ---- nodes ---- */
  const F={nodes:[],patches,mats:[mNear,mFar],stats:()=>({cells:cells.filter(c=>c.under).length,tiles:grass.tiles.size})};
  for(const o of nodes){o.mx=new Float32Array(mat(o,o.s));o.pos=new THREE.Vector3(o.x,o.y,o.z);o.maxHp=o.hp=HP[o.kind]||0;o.alive=true;o.hidden=0;o.t=0;o.k=1;const S=SHAPES[o.shape];o.r=S[1]*o.s||.6;o.h=o.kind==='tree'?2.2:o.kind==='bush'?.6*o.s:o.kind==='reed'?1:.7*o.s;o.solid=S[1]>0;o.off=null;const c=cells[cellOf(o.x,o.z)];o.cell=c;c.nodes.push(o);if(HP[o.kind])F.nodes.push(o)}
@@ -58,23 +66,26 @@ export function createFlora(G){
  const lastP=new THREE.Vector3(1e9,0,0),lastD=new THREE.Vector3(),dir=new THREE.Vector3();let hold=0,lastFov=0,turn=0;
  function refill(cam,all,go){const V=FU.uView.value,under=(phone?56:72),more=[];for(const n in shapes){shapes[n].near.n=0;shapes[n].far.n=0}
   for(let i=0;i<1600;i++){const c=cells[i],h=Math.hypot(c.x-cam.x,c.z-cam.z);if(h>V+18)continue;const close=h<34;_sp.center.set(c.x,c.y+4,c.z);_sp.radius=25+h*.09;if(!close&&!_f.intersectsSphere(_sp))continue;
-   const L=c.nodes;for(let k=0;k<L.length;k++){const o=L[k];if(o.hidden)continue;const d=Math.hypot(o.x-cam.x,o.y-cam.y,o.z-cam.z);if(d>V)continue;if(o.alive||o.k<1&&o.t<=0){const s=shapeOf(o.shape);if(s.cull&&d>s.cull)continue;put(d<s.lod?s.near:s.far,o.k<1?mat(o,o.s,o.k):o.mx,o.tint)}
-    else if(d<80){const s=shapeOf(AFTER[o.kind]);put(d<s.lod?s.near:s.far,mat(o,o.s*(o.shape==='oak'?2:o.shape==='sapling'||o.shape==='firlet'?.6:1)),o.kind==='tree'?WHITE:o.tint)}}
-   if(h<under+16){if(!c.under){more.push(c);c._h=h;continue}const U=c.under;const dn=phone?.62:1;for(let k=0;k<U.length;k++){const o=U[k];if(o.hid||o.u>dn)continue;const d=Math.hypot(o.x-cam.x,o.z-cam.z);if(d>under)continue;const s=shapeOf(o.shape);if(d>s.cull)continue;put(d<s.lod?s.near:s.far,o.mx,o.tint)}}}
+   const L=c.nodes;for(let k=0;k<L.length;k++){const o=L[k];if(o.hidden)continue;const d=Math.hypot(o.x-cam.x,o.y-cam.y,o.z-cam.z);if(d>V)continue;if(o.alive||o.k<1&&o.t<=0){const s=shapeOf(o.shape);if(s.cull&&d>s.cull)continue;put(d<s.lod?s.near:s.far,o.k<1?mat(o,o.s,o.k):o.mx,tintOf(o))}
+    else if(d<80){const s=shapeOf(AFTER[o.kind]);put(d<s.lod?s.near:s.far,mat(o,o.s*(o.shape==='oak'?2:o.shape==='sapling'||o.shape==='firlet'?.6:1)),o.kind==='tree'?WHITE:tintOf(o))}}
+   if(h<under+16){if(!c.under){more.push(c);c._h=h;continue}const U=c.under;const dn=phone?.62:1;for(let k=0;k<U.length;k++){const o=U[k];if(o.hid||o.u>dn)continue;const d=Math.hypot(o.x-cam.x,o.z-cam.z);if(d>under)continue;const s=shapeOf(o.shape);if(d>s.cull)continue;put(d<s.lod?s.near:s.far,o.mx,o.pt)}}}
   for(const n in shapes)for(const k of['near','far']){const L=shapes[n][k];if(!L.mesh)continue;const M=L.mesh;M.count=L.n;M.visible=L.n>0;if(L.n){M.instanceMatrix.clearUpdateRanges();M.instanceMatrix.addUpdateRange(0,L.n*16);M.instanceMatrix.needsUpdate=true;M.instanceColor.clearUpdateRanges();M.instanceColor.addUpdateRange(0,L.n*3);M.instanceColor.needsUpdate=true}}
   if(more.length&&(all||go)){more.sort((a,b)=>a._h-b._h);const t=performance.now();let n=0;for(const c of more){if(n&&!all)break;n++;seed(c)}return 1}return more.length?2:0}
- const WHITE=[1,1,1];
- function seed(c){const i=c.i%40,j=(c.i/40)|0,near=(x,z)=>{if(grass.tallAt(x,z)>0||G.world.free&&!G.world.free(x,z,.2))return true;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const q=cells[c.i+a+b*40];if(q)for(const o of q.nodes)if(Math.hypot(o.x-x,o.z-z)<o.r+.5)return true}return false};c.under=planUnder(i,j,near);let k=0;for(const o of c.under){o.u=(k++*.618)%1;o.mx=new Float32Array(mat(o,o.s));o.hid=clears.some(q=>Math.hypot(q.x-o.x,q.z-o.z)<q.r+.2)}}
+ function seed(c){const i=c.i%40,j=(c.i/40)|0,near=(x,z)=>{if(grass.tallAt(x,z)>0||G.world.free&&!G.world.free(x,z,.2))return true;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const q=cells[c.i+a+b*40];if(q)for(const o of q.nodes)if(Math.hypot(o.x-x,o.z-z)<o.r+.5)return true}return false};c.under=planUnder(i,j,near);let k=0;for(const o of c.under){o.u=(k++*.618)%1;o.mx=new Float32Array(mat(o,o.s));o.pt=pack(o.tint);o.hid=clears.some(q=>Math.hypot(q.x-o.x,q.z-o.z)<q.r+.2)}}
  const reclear=()=>{for(const c of cells)if(c.under)for(const o of c.under)o.hid=clears.some(q=>Math.hypot(q.x-o.x,q.z-o.z)<q.r+.2)};const ca=F.clearArea;F.clearArea=(x,z,r)=>{const u=ca(x,z,r);reclear();return()=>{u();reclear()}};
  function reset(){for(const o of dead){o.alive=true;o.hp=o.maxHp;o.k=1;o.t=0;collide(o,!o.hidden)}dead.clear();dirty=true}G.on('newgame',reset);G.on('loaded',reset);
  /* ---- picking by hand ---- */
  let pick=null,wired=false;function wire(){wired=true;if(!G.interact)return;G.interact.add({pos:()=>pick&&pick.pos,r:2.3,anyY:true,label:()=>pick&&pick.kind==='reed'?'CUT REEDS':'PICK BERRIES',when:()=>!!pick&&pick.alive&&!pick.hidden,fn(){const o=pick;if(!o)return;if(G.player&&G.player.model&&G.player.model.play)G.player.model.play('pluck');F.hitNode(o,9,G.player)}})}
- const HAND=['bush','reed'];let tick=0;
+ const HAND=['bush','reed'];let tick=0,reach=1;
+ /* when a Guardian is lit, flowers puff petals as the wave goes by: the ones near you, in the order it reaches them */
+ const puffs=[];let pi=0,pw=0;const wp=new THREE.Vector3(),PETALS={n:5,size:.8},PC=['#ffb8d4','#fff0b8','#ffffff'];
+ G.on('guardianLit',o=>{const g=o&&o.g,p=G.player&&G.player.pos;if(!g||!p||g.sp==='BOTTIE'||!(g.x!==undefined))return;puffs.length=pi=0;for(const c of cells)if(c.under&&Math.hypot(c.x-p.x,c.z-p.z)<62)for(const f of c.under)if(!f.hid&&(f.flower||f.u<.12)){f.wd=Math.hypot(f.x-g.x,f.z-g.z);puffs.push(f)}puffs.sort((a,b)=>a.wd-b.wd);const step=Math.max(1,Math.ceil(puffs.length/46));let n=0;for(let i=0;i<puffs.length;i+=step)puffs[n++]=puffs[i];puffs.length=n});
+ const petals=dt=>{const w=G.sky&&G.sky.lit;if(!w||!w.wave||w.front===undefined){pw+=dt;if(pw>2)puffs.length=pi=0;return}pw=0;for(let k=0;k<2&&pi<puffs.length&&puffs[pi].wd<w.front;k++){const f=puffs[pi++];wp.set(f.x,f.y+.5,f.z);PETALS.color=PC[pi%3];burst('petal',wp,PETALS)}};
  F.update=dt=>{if(!wired)wire();GU.uT.value+=dt;const sky=G.sky,cam=G.camera;const wx=sky&&sky.weather;GU.uWind.value=damp(GU.uWind.value,wx==='storm'||wx==='wind'?2:wx==='rain'?1.5:1,.6,dt);FU.uGlow.value=damp(FU.uGlow.value,sky&&sky.isNight?1.5:.6,1.5,dt);FU.uView.value=G.q.view;
   const pl=G.player;if(pl&&pl.pos){tick-=dt;if(tick<=0){tick=.12;pick=G.playing?F.nearestNode(pl.pos,HAND,2.4):null}}
   for(const o of dead){if(o.t>0){o.t-=dt;if(o.t<=0){if(pl&&pl.pos&&Math.hypot(pl.pos.x-o.x,pl.pos.z-o.z)<o.r+1.4){o.t=2;continue}o.k=.05;dirty=true}}else{o.k=Math.min(1,o.k+dt/.9);dirty=true;if(o.k>=1){o.alive=true;o.hp=o.maxHp;collide(o,!o.hidden);dead.delete(o)}}}
   for(let i=shakes.length-1;i>=0;i--){const s=shakes[i];s.t+=dt;s.p=Math.max(0,1-s.t/.45);if(s.p<=0||!s.o.alive)shakes.splice(i,1)}for(let i=0;i<SHAKES;i++){const s=shakes[i],u=FU.uShake.value[i];if(s)u.set(s.o.x,s.o.z,s.p,s.t);else u.z=0}
-  moveFalls(dt);putBends(dt);
+  moveFalls(dt);putBends(dt);if(puffs.length)petals(dt);const rk=G.q.reach||1;if(rk!==reach){reach=Math.abs(rk-reach)<.01?rk:reach+(rk-reach)*Math.min(1,dt*1.5);grass.reach(reach);dirty=true}
   /* scenery is only re-sorted when the camera has really moved or turned */
   cam.updateMatrixWorld();cam.getWorldDirection(dir);if(pl&&pl.pos){_d.copy(pl.pos);_d.y+=1;FU.uEye.value.copy(_d).applyMatrix4(cam.matrixWorldInverse)}
   hold-=dt;const mv=lastP.distanceToSquared(cam.position),jump=mv>1600;if(!(dirty||hold<=0||mv>4||dir.dot(lastD)<.9976||cam.fov!==lastFov))return;

@@ -1,10 +1,10 @@
-/* The follow camera. Owns G.camera's position, rotation and fov. createPlayerCamera(G,P) -> {update(dt),shot(o),snap(),behind()}
+/* The follow camera. Owns G.camera's position, rotation and fov. createPlayerCamera(G,P) -> {update(dt),shot(o),snap(),behind(),nudge(k),view(target,{d,up}),rest()}
    camYaw: the camera sits at (sin camYaw, cos camYaw) from the player, so it looks along (-sin, -cos). camPitch > 0 looks down. */
 import {THREE,clamp,damp,lerp,angDiff} from '../core/kit.js';
 const V=()=>new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
 export function createPlayerCamera(G,P){
  const cam=G.camera,focus=V(),piv=V(),fwd=V(),right=V(),want=V(),tmp=V(),mat=new THREE.Matrix4(),live={pos:V(),q:new THREE.Quaternion(),fov:56},from={pos:V(),q:new THREE.Quaternion(),fov:56},goal={pos:V(),look:V(),q:new THREE.Quaternion(),fov:0};
- const C={dist:7,side:0,lift:.8,fovK:1,fy:0,high:1.35,raise:0,idleLook:9,blend:1,blendT:.8,shotOn:false,snapNow:true,near:false};
+ const kick={k:0,t:9},spot=V(),C={dist:7,side:0,lift:.8,fovK:1,fy:0,high:1.35,raise:0,idleLook:9,blend:1,blendT:.8,shotOn:false,snapNow:true,near:false};
  const set3=(v,a,d)=>{if(!a)return v.copy(d);if(Array.isArray(a))return v.set(a[0],a[1],a[2]);const q=a.position||a.pos||a;return v.set(q.x,q.y===undefined?G.world.heightAt(q.x,q.z)+1.4:q.y,q.z)};
  const ground=(x,z)=>G.world.heightAt(x,z);
  /* shot({pos,look,t,fov}): ease to a scene camera (t=0 cuts). shot(null) eases back to the player. */
@@ -16,6 +16,19 @@ export function createPlayerCamera(G,P){
  C.snap=()=>{C.snapNow=true};
  C.behind=()=>{P.camYaw=P.yaw+Math.PI;C.snapNow=true};
  C.hold=()=>C.shotOn;
+ /* a tiny kick forward: about 1.5 degrees of view, gone again in a fifth of a second */
+ C.nudge=(k=1)=>{const s=G.save&&G.save.d&&G.save.d.set;if(s&&(s.shake===0||s.shake===false))return;kick.k=clamp(+k||0,-2,2);kick.t=0};
+ /* where the camera looks from when nobody turns it: high enough to see the friends who walk behind you */
+ C.rest=()=>innerWidth<innerHeight?.43:.33;
+ /* a clear place to look at something from. target: Vector3, or anything with pos (and height). Tries eight directions, the nearest to where
+    the camera is now first, then the same a little closer. Nothing solid, no leaves and no hill in between. Returns new vectors, or null */
+ C.view=(target,o={})=>{const p=target&&(target.pos||target.position||target);if(!p||!isFinite(p.x+p.z))return null;const d=o.d||6,up=o.up===undefined?1.6:o.up,tall=target.height||target.model&&target.model.height||0,gy=ground(p.x,p.z),y0=p.y===undefined?gy:p.y;
+  const look=new THREE.Vector3(p.x,tall?y0+tall*.55:Math.abs(y0-gy)<.3?y0+.9:y0,p.z),a0=Math.atan2(cam.position.x-p.x,cam.position.z-p.z),keep=piv.x,kz=piv.z;piv.x=p.x;piv.z=p.z;trees(d+5);piv.x=keep;piv.z=kz;let got=null;
+  for(let q=0;q<3&&!got;q++){const r=d*(1-q*.2);for(let i=0;i<8&&!got;i++){const a=a0+(i+1>>1)*(i&1?1:-1)*Math.PI/4,x=look.x+Math.sin(a)*r,z=look.z+Math.cos(a)*r,g=ground(x,z),w=G.world.waterAt(x,z);spot.set(x,Math.max(look.y+up,g+.8,w===null?-99:w+.6),z);
+    /* too far above it, standing in a wall, or inside a tree: next */
+    if(spot.y-look.y>r*1.1||blockedAt(x,spot.y,z)||!open(spot,look,r))continue;got={pos:spot.clone(),look}}}
+  near.length=0;return got};
+ function open(a,b,d){const n=Math.ceil(d/.3);for(let i=0;i<n;i++){const k=i/n,x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,z=a.z+(b.z-a.z)*k;if(y<ground(x,z)+.12)return false;const left=d*(1-k);if(inTop(x,y,z))return false;if(left>1.1&&blockedAt(x,y-.2,z))return false}return true}
  function blockedAt(x,y,z){tmp.set(x,y,z);const ox=x,oz=z;G.world.collide(tmp,.12);return Math.abs(tmp.x-ox)+Math.abs(tmp.z-oz)>.02}
  /* tree tops as squashed balls: middle height, half height, half width, for each flora shape */
  const TOP={round:[5.2,2.1,2.9],tall:[6.2,3,1.7],blossom:[4.1,1.4,2.9],fruit:[3.3,1.2,2],oak:[7,2.6,4.7],pine:[6.4,3.6,2.3],twist:[6,1.6,3.8]},DEF=[5,2,2.4],near=[];
@@ -29,11 +42,11 @@ export function createPlayerCamera(G,P){
    if(lock&&!aim&&C.idleLook>.7){/* keep you and the foe in one picture */
     const dx=lock.pos.x-P.pos.x,dz=lock.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d>1.2){let y=Math.atan2(-dx,-dz);const off=angDiff(y,P.camYaw),keep=tall?.16:.38;y+=clamp(off,-keep,keep);P.camYaw+=angDiff(P.camYaw,y)*(1-Math.exp(-4*dt));P.camPitch=damp(P.camPitch,tall?.38:.26,2.5,dt)}}
    else if(!aim&&C.idleLook>.9&&inp.device!=='keys'&&fast>2.4&&!P.frozen){/* gently swing round behind you while you run */
-    const side=Math.sin(angDiff(P.camYaw+Math.PI,P.yaw)),k=Math.min(1,(C.idleLook-.9)/1.2);P.camYaw+=side*1.15*k*Math.min(1,fast/6)*dt;P.camPitch=damp(P.camPitch,tall?.34:.22,.7*k,dt)}
+    const side=Math.sin(angDiff(P.camYaw+Math.PI,P.yaw)),k=Math.min(1,(C.idleLook-.9)/1.2);P.camYaw+=side*1.15*k*Math.min(1,fast/6)*dt;P.camPitch=damp(P.camPitch,C.rest(),.7*k,dt)}
    P.camYaw=angDiff(0,P.camYaw)}
   /* what this moment wants */
-  let dist=tall?8.4:6.6,side=0,fovK=1,ndc=tall?.3:.16,high=Math.max(1.05,h*.78);
-  if(b){dist*=.68+h*.19;}
+  let dist=tall?8.9:7.2,side=0,fovK=1,ndc=tall?.17:.08,high=Math.max(1.05,h*.78);
+  if(b){dist*=.64+h*.18;}
   if(P.gliding){dist*=1.18;fovK=1.05}else if(fast>9)fovK=1.09;
   if(P.swimming){high=1.2;dist*=P.diving?.8:.95}if(P.climbing)dist*=1.15;
   if(bat){dist*=1.2;ndc=tall?.17:.1;if(tall)side=1} /* on a phone the move buttons sit low on the right: keep you clear of them */
@@ -66,7 +79,7 @@ export function createPlayerCamera(G,P){
    if(near.length&&d>1.6&&!leafy&&inTop(x,y,z))leafy=d}
   if(run>0&&free===dist)free=Math.max(1.6,start-.7); /* do not stop inside a post */
   /* leaves: come in under them, unhurried, and never closer than still feels like a follow camera */
-  if(leafy&&leafy-.9<free){const f=Math.max(tall?3.1:2.9,leafy-.9);if(f<free){free=f;soft=true}}
+  if(leafy&&leafy-.9<free){const f=Math.max(tall?3.7:3.3,leafy-.9);if(f<free){free=f;soft=true}}
   C.dist=free<C.dist?damp(C.dist,free,free<dist-.01?(soft?4.5:11):kz,dt):damp(C.dist,free,Math.min(kz,aim?kz:2.2),dt);
   want.copy(piv).addScaledVector(fwd,-C.dist);
   /* never underground: rise smoothly, and always at least enough */
@@ -84,6 +97,7 @@ export function createPlayerCamera(G,P){
   const T=C.shotOn?goal:live,tf=C.shotOn?(goal.fov||baseFov):live.fov;
   if(C.blend<1){const e=C.blend*C.blend*(3-2*C.blend);cam.position.lerpVectors(from.pos,T.pos,e);cam.quaternion.slerpQuaternions(from.q,T.q,e);setFov(lerp(from.fov,tf,e));const gy=ground(cam.position.x,cam.position.z)+.3;if(cam.position.y<gy)cam.position.y=gy}
   else{cam.position.copy(T.pos);cam.quaternion.copy(T.q);setFov(tf)}
+  if(kick.t<.2){kick.t+=dt;const q=clamp(kick.t/.2,0,1);setFov(cam.fov-1.5*kick.k*(q<.2?q/.2:Math.pow(1-(q-.2)/.8,2)))}
   tmp.set(P.pos.x,P.pos.y+h*.6,P.pos.z);C.near=!C.shotOn&&cam.position.distanceTo(tmp)<Math.max(.95,P.radius+.55);
   cam.updateMatrixWorld()};
  function dirQuat(){tmp.set(0,0,0);mat.lookAt(tmp,fwd,UP);live.q.setFromRotationMatrix(mat)}

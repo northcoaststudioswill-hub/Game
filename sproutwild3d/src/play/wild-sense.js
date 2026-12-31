@@ -1,5 +1,5 @@
-/* What a wild buddy can see and hear, and where one may live. Pure helpers: no drawing, no state of their own. */
-import {WILDS,GUARDIANS,BOTTIE,POSTS,SPOTS} from '../core/data.js';import {roadDist} from '../core/height.js';import {angDiff} from '../core/kit.js';
+/* What a wild buddy can see and hear, what light does to it, and where one may live. Pure helpers: no drawing, no state of their own. */
+import {WILDS,GUARDIANS,BOTTIE,POSTS,SPOTS,EVO} from '../core/data.js';import {roadDist} from '../core/height.js';import {angDiff} from '../core/kit.js';
 export const SWIMMERS={DRIZZLET:1,TIDEBUD:1,TIDESTAG:1,BESSLING:1,BESSIE:1};
 /* hours a species is out; everyone else is out always and sleeps at night */
 export const isNightHour=h=>h<5.5||h>20,isDuskHour=h=>h>=16.5&&h<=21||h>=4.5&&h<=7;
@@ -13,6 +13,19 @@ export function senseRate(d,off,p,w,night){let see=0,hear=0;
  let H=HEAR*Math.min(1,p.noise)*(w.sleep?.55:1)*(w.eat?.6:1);if(p.sneaking||p.hidden)H=Math.min(H,4);if(d<H)hear=(.3+.9*(1-d/H))*(p.noise>.6?2:1);
  return Math.max(see,hear)}
 export const offNose=(w,p)=>Math.abs(angDiff(w.yaw,Math.atan2(p.x-w.pos.x,p.z-w.pos.z)));
+/* ---- light ----
+   One hit is base x STATE x ANGLE x soft. STATE is the highest one only: it never saw you, it sleeps, it eats. caught: the first two hits after it
+   spots you, while it is still startled. ANGLE: the throw started behind it. base: 1, 2 for its own kind, x1.5 for a flower-stage sprout. */
+export const LIGHT={plain:1,unseen:2.5,asleep:3,eating:3,caught:1.6,behind:1.4,soft:1.6},CAUGHT=2,SLIDES=.25;
+export const need=lv=>6+lv*.9;
+export const points=(base,state,behind,caught,soft)=>base*LIGHT[state]*(state==='plain'&&caught?LIGHT.caught:1)*(behind?LIGHT.behind:1)*(soft?LIGHT.soft:1);
+/* how awake one quiet hit makes it */
+export const stir=(aw,state,behind)=>Math.min(1,(state==='asleep'?Math.max(aw,.2):aw)+(state==='eating'?.24:behind?.2:.36));
+/* small and grown are one family: the first of its line */
+const UP={};for(const a in EVO)UP[EVO[a]]=a;
+export const family=id=>{while(UP[id])id=UP[id];return id};
+/* how much light a lit Guardian leaves in the wild buddies of its land */
+export const landLight=(region,sigils)=>{for(const g of GUARDIANS)if(g.region===region)return sigils.includes(g.sigil)?region==='GLOOM'?.2:.35:0;return 0};
 /* land between the two: three samples are enough for hills */
 export function landBetween(G,a,ah,b,bh){for(let i=1;i<4;i++){const k=i/4,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if(G.world.heightAt(x,z)>a.y+ah+(b.y+bh-a.y-ah)*k+.3)return true}return false}
 export const inArena=(x,z,pad=4)=>{for(const g of GUARDIANS)if(Math.hypot(x-g.x,z-g.z)<g.r+pad)return true;return Math.hypot(x-BOTTIE.x,z-BOTTIE.z)<BOTTIE.r+pad};

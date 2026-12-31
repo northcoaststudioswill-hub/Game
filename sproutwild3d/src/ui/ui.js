@@ -47,16 +47,18 @@ export function createUI(G){const root=document.getElementById('ui');root.append
  let fv=0,fa=0,fb=0,ft=0,fd=0,fres=null;
  ui.fade=(to=0,s=.5)=>{if(fres){const r=fres;fres=null;r()}fa=fv;fb=to;ft=0;fd=s;if(!(s>0)){fv=to;fadeEl.style.opacity=fv;return Promise.resolve()}return new Promise(r=>{fres=r})};
  const fadeTick=dt=>{if(fv===fb&&!fres)return;ft+=dt;const k=Math.min(1,ft/(fd||.01));fv=fa+(fb-fa)*k;fadeEl.style.opacity=fv.toFixed(3);if(k>=1&&fres){const r=fres;fres=null;r()}};
- Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:talk.reveal,grow:talk.grow,open:menu.open,close:menu.close,icon,prompt(){},objective(){}});
+ Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:talk.reveal,grow:talk.grow,open:menu.open,close:menu.close,icon,_talk:talk,prompt(){},objective(){}});
  Object.defineProperties(ui,{talking:{get:()=>talk.busy},page:{get:()=>menu.page}});
  /* ---- after the fact: first meetings and growing wait for a quiet moment ---- */
  const later=[];G.on('joined',({buddy})=>{if((G.save.d.caught[buddy.sp]||0)===1)later.push({b:buddy,t:1.1,k:'reveal'})});
+ /* where it stood when the light broke, so it can be met there */
+ G.on('calmed',({buddy,wild,pos,yaw})=>{const l=later.find(l=>l.b===buddy&&l.k==='reveal');if(!l)return;const p=pos||wild&&wild.pos;if(p)l.at={pos:{x:p.x,y:p.y,z:p.z},yaw:yaw??(wild&&wild.yaw)??0}});
  G.on('canGrow',({buddy})=>{if(buddy.later||later.some(l=>l.b===buddy&&l.k==='grow'))return;later.push({b:buddy,t:1.4,k:'grow'})});G.on('newgame',()=>{later.length=0;hud.reset()});G.on('loaded',()=>{later.length=0;hud.reset()});
  /* asked once. After "Not yet" the sprout badge and the GROW button in BUDDIES stay */
  async function offer(b){const k=await ui.choice(b.sp+': '+(b.nick||b.sp)+' is glowing. It is ready to grow. Help it?',['GROW','Not yet']);if(k===0)await talk.grow(b);else{b.later=1;ui.toast('Whenever you like. Look in BUDDIES.',{sp:b.sp})}}
  const mine=b=>G.save.d.party.includes(b)||G.save.d.box.includes(b);
  ui.update=dt=>{readPad(dt);
-  if(later.length&&G.playing&&!talk.busy&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(G.story&&G.story.busy)&&fv<.01){const l=later[0];if(l.k!=='grow'){if((l.t-=dt)<=0){later.shift();talk.reveal(l.b)}}else if(!mine(l.b)||!U.ready(l.b))later.shift();else if(U.canGrow(l.b)===''&&!G.player.swimming&&!G.player.gliding&&(l.t-=dt)<=0){later.shift();offer(l.b)}}
+  if(later.length&&G.playing&&!talk.busy&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(G.story&&G.story.busy)&&fv<.01){const l=later[0];if(l.k!=='grow'){if(!(G.joins&&G.joins.busy)&&!G.player.gliding&&!G.player.dead&&!G.player.frozen&&(l.t-=dt)<=0){later.shift();talk.reveal(l.b,l.at)}}else if(!mine(l.b)||!U.ready(l.b))later.shift();else if(U.canGrow(l.b)===''&&!G.player.swimming&&!G.player.gliding&&(l.t-=dt)<=0){later.shift();offer(l.b)}}
   if(G.playing||G.mode==='build'){keys.length=0;if(G.playing&&!talk.busy){if(G.input.pressed('menu')){menu.open('pause');U.eat()}else if(G.input.pressed('map')){menu.open('map');U.eat()}}}
   else for(let i=0;i<8&&keys.length;i++){const k=keys.shift(),t=nav.top;if(!t)continue;
    if(k==='u'||k==='d'||k==='l'||k==='r')nav.move(k==='l'?-1:k==='r'?1:0,k==='u'?-1:k==='d'?1:0);

@@ -40,7 +40,27 @@ export const CLIPS={
  hum:{t:1.7,f(P,u,t){const a=bump(0,1,u);P.hum=a;P.glow=1.4*a;P.hp=-.2*a;P.lid=.35*a;P.shake=.15*a}},
  bloomout:{t:2.4,f(P,u,t){P.bloom=bump(0,.4,u)-.7*bump(.4,1,u);P.sq=-.08*bump(0,.4,u)+.08*bump(.4,.9,u);P.happy=u>.45&&u<.95?1:0;P.arm=.9*bump(.4,1,u);P.lid=u<.4?.7:0}},
  crownfix:{t:1.9,f(P,u,t){const a=sm(0,.18,u)*(1-sm(.82,1,u));P.crown=a;P.armR=2.0*a;P.armRf=(.2+.12*sin(t*14))*a;P.scr=.6*a;P.hr=-.16*a;P.pupil=.05;P.hy=.25*a;P.happy=u>.7&&u<.95?1:0;P.smile=.4*a}},
- cuddle:{t:2,f(P,u,t){const a=sm(0,.2,u)*(1-sm(.8,1,u));P.happy=a>.5?1:0;P.roll=.13*sin(t*4)*a;P.arm=.4*a;P.armF=1.4*a;P.smile=.4;P.wag=a}}};
+ cuddle:{t:2,f(P,u,t){const a=sm(0,.2,u)*(1-sm(.8,1,u));P.happy=a>.5?1:0;P.roll=.13*sin(t*4)*a;P.arm=.4*a;P.armF=1.4*a;P.smile=.4;P.wag=a}},
+ /* ---- BOND: how each ability starts. Short, and the body is already moving, so each is one strong shape ---- */
+ b_dash:{t:.5,f(P,u){const a=1-sm(.0,.22,u),h=sm(.06,.24,u)*(1-sm(.62,1,u));P.crouch=.55*a+.42*h;P.sq=-.20*a+.02*h;P.fwd=-.12*a+.20*h;P.pitch=-.10*a+.34*h;P.hp=.10*a-.30*h;P.ht=.9*h;P.ear=-1.5*(a+h);P.tail=.9*a-.2*h;P.armF=-1.6*(a+h);P.arm=.4*h;P.angry=.8;P.mouth=.5*h;P.glow=1.2*h}},
+ b_smash:{t:.85,f(P,u){const a=sm(0,.18,u)*(1-sm(.34,.44,u)),h=sm(.36,.46,u)*(1-sm(.72,1,u));P.pitch=-.62*a+.46*h;P.up=.10*a+.10*bump(.3,.5,u);P.fwd=-.12*a+.30*h;P.sq=.16*a-.22*bump(.44,.7,u);P.hp=-.35*a+.10*h;P.arm=1.7*a+.3*h;P.armF=.4*a+1.8*h;P.mouth=.9*a+.5*h;P.angry=1;P.ear=-1;P.tail=1*a;P.wing=a;P.glow=1.2*a+.8*h}},
+ b_dig:{t:.42,f(P,u,t){const a=sm(0,.35,u);P.up=.16*bump(0,.42,u);P.pitch=.95*a;P.hp=.55*a;P.fwd=.16*a;P.sq=.12*bump(0,.5,u)-.06*a;P.armF=1.8*a;P.dig=1;P.tail=1.4*a;P.ear=-1.2*a;P.lid=a>.5?1:0;P.tuck=.4*a}},
+ b_swim:{t:.6,f(P,u){const j=bump(0,.5,u),a=sm(.12,.4,u)*(1-sm(.75,1,u));P.up=.12*j;P.pitch=-.22*j+.80*a;P.hp=.25*a;P.ht=.6*a;P.sq=.14*a-.08*bump(0,.18,u);P.tuck=.8*a;P.armF=-1.4*a+.9*j;P.arm=.3*j;P.tail=.9*j-.5*a;P.ear=-1.1*a;P.happy=1;P.neckS=.4*a}},
+ b_glide:{t:.5,f(P,u){const d=bump(0,.42,u),o=sm(.18,.5,u)*(1-sm(.72,1,u));P.up=.10*bump(.05,.6,u);P.sq=-.16*d+.16*o;P.arm=-.9*d+2.0*o;P.armF=.5*d;P.wing=1;P.pitch=.12*d-.20*o;P.hp=.15*d-.25*o;P.lift=1.2*o;P.ear=1.2*d-.8*o;P.tail=.5*o;P.mouth=.45*o;P.happy=o>.4?1:0;P.tuck=.6*o;P.glow=.9*o}},
+ b_climb:{t:.55,f(P,u){const a=1-sm(0,.2,u),h=sm(.08,.3,u)*(1-sm(.7,1,u));P.crouch=.7*a;P.sq=-.16*a+.20*h;P.pitch=.10*a-.36*h;P.fwd=.10*h;P.armF=.3*a+1.7*h;P.arm=1.5*h;P.hp=.2*a-.55*h;P.ht=.5*h;P.ear=-.7*h;P.tail=.6*h;P.mouth=.4*h;P.angry=.35*h;P.tuck=.35*h}},
+ b_glow:{t:1.0,f(P,u,t){const a=sm(0,.26,u)*(1-sm(.30,.42,u)),h=sm(.34,.48,u)*(1-sm(.78,1,u));P.crouch=.4*a;P.sq=-.18*a+.24*h;P.cap=-.7*a+1.4*h;P.arm=.4*a+1.5*h;P.armF=1.2*a;P.hp=.35*a-.42*h;P.lid=a>.5?1:0;P.happy=h>.3?1:0;P.glow=1.5*a+3*h;P.shake=.35*a;P.up=.10*h;P.ear=-.6*a+1.3*h;P.tail=h;P.lift=h;P.bloom=.6*a-.9*h;P.wing=h}},
+ /* stepping out of the light: tucked small, then wide open */
+ become:{t:.5,f(P,u){const a=1-sm(.12,.42,u),h=bump(.25,1,u);P.crouch=.5*a;P.tuck=.7*a;P.hp=.45*a-.30*h;P.lid=a>.5?1:0;P.armF=1.2*a;P.arm=1.5*h;P.up=.10*h;P.ear=-1*a+1.1*h;P.tail=-.4*a+h;P.happy=h>.3?1:0;P.wing=h;P.glow=1.6*a+h}},
+ /* ---- holds, for others. They last until another clip, play(''), or a step ---- */
+ /* round as a stone, only the breath showing */
+ curl:{t:.5,hold:1e9,f(P,u,t){const a=sm(0,.7,u);P.crouch=1.0*a;P.sq=-.20*a+.012*sin(t*1.6)*a;P.hp=.95*a;P.ht=-.5*a;P.pitch=.12*a;P.lid=a>.4?1:0;P.arm=-.2*a;P.armF=1.3*a;P.ear=-1.5*a;P.tail=-.45*a;P.tuck=.35*a;P.coil=a;P.duck=.8*a;P.cap=-.6*a;P.bloom=.9*a;P.up=.05*bump(0,.5,u)}},
+ /* out of hiding by the eyes only: up, left, right, down */
+ peek:{t:2.3,f(P,u){const lo=1-sm(.08,.26,u)*(1-sm(.80,.94,u)),out=sm(0,.05,u)*(1-sm(.94,1,u));P.crouch=(.25+.75*lo)*out;P.duck=lo*out;P.hp=(.55*lo-.10*(1-lo))*out;P.sq=(-.10*lo+.05*(1-lo))*out;P.ear=(-1.2*lo+.7*(1-lo))*out;P.pupil=.18*(1-lo)*out;P.lid=lo>.6?.55*out:0;P.hy=.62*(bump(.24,.52,u)-bump(.50,.80,u));P.hr=.14*(bump(.24,.52,u)-bump(.50,.80,u))}},
+ /* one held breath: not a hair moves, eyes as wide as they go */
+ hush:{t:.35,hold:1e9,f(P,u){const a=out(u);P.up=.03*bump(0,.9,u);P.sq=.05*a;P.hp=-.12*a;P.ear=1.5*a;P.tail=.9*a;P.pupil=-.34*a;P.mouth=.16*a;P.arm=.28*a;P.armF=.5*a;P.smile=-.2*a}},
+ /* its whole weight against your hand */
+ lean:{t:.6,hold:1e9,f(P,u,t){const a=sm(0,1,u),w=sin(t*2.3);P.roll=(.17+.025*w)*a;P.side=-.05*a;P.hr=(.34+.05*w)*a;P.hp=-.20*a;P.hy=.10*w*a;P.happy=a>.45?1:0;P.smile=.45*a;P.ear=-.55*a;P.wag=1.1*a;P.tail=.7*a;P.arm=.25*a;P.sq=.02*w*a;P.glow=.35*a}}};
+const HOLDS={sleep:1,curl:1,hush:1,lean:1,peek:1};
 const EXTRA=['armRf','armRc','scr','dig','duck','lift','paw','thump','neckS','crouch','fall','hum','bloom','crown'];for(const k of EXTRA)CH.push(k);
 const HAB={CINDERCAP:['puff','tilt','look','cuddle'],EMBERCAP:['puff','stretch','look'],MAGMOSS:['dim','look','stretch'],PEBBLIT:['dig','tilt','shakeoff','sniff'],BOULDERHOUND:['shakeoff','sniff','look'],DRIZZLET:['hopspin','tilt','cuddle'],TIDEBUD:['hopspin','tilt','stretch'],ZIPWIG:['buzz','look','tilt'],VOLTHARE:['thump','sniff','look'],FERNFANG:['sniff','shakeoff','tilt'],BLOOMBOAR:['sniff','shakeoff','look'],CLOVERIMP:['look','hopspin','scratch'],AURICORN:['paw','look','shakeoff'],TIDESTAG:['look','paw','sniff'],FERNHOWL:['howl','sniff','look'],MELONKIN:['duck','look','duck'],PYTHORN:['look','tilt'],LANTERNWISP:['raise','look','tilt'],STONESQUIRE:['dim','look'],CUYAPUP:['scratch','shakeoff','tilt','cuddle'],BESSLING:['honk','tilt','look'],GRASSKIN:['scratch','cuddle','stretch'],CUYAFLARE:['stretch','look','scratch'],BESSIE:['honk','look'],MOSSMAN:['bow','scratch','look'],STORMHARE:['thump','shakeoff','look','sniff'],MOSSCANO:['puff','dim','look'],LILYTIDE:['bloomout','hopspin','tilt'],STATICSTAG:['hum','buzz','look'],CLOVERKING:['crownfix','look','bow'],MELONARCH:['duck','look','bow'],BEACONWISP:['raise','look','cuddle']};
 /* ---- the animator ---- */
@@ -63,12 +83,12 @@ export function animator(c,B,def,h){
    const yw=root.rotation.y;if(lastYaw===null)lastYaw=yw;turn=damp(turn,clamp(angDiff(lastYaw,yw)/Math.max(dt,.004),-6,6),7,dt);lastYaw=yw;
    /* clip */
    for(const q of CH)Q[q]=0;
-   if(clip){const C=CLIPS[clip];ct+=dt;const T=C.t;if(speed>.3&&(clip==='sleep'||C===CLIPS.eat||HAB[c.id].includes(clip)))clip=null;else if(ct>=(C.hold||T))clip=null;else C.f(Q,Math.min(1,ct/T),ct,c)}
+   if(clip){const C=CLIPS[clip];ct+=dt;const T=C.t;if(speed>.3&&(HOLDS[clip]||C===CLIPS.eat||HAB[c.id].includes(clip)))clip=null;else if(ct>=(C.hold||T))clip=null;else C.f(Q,Math.min(1,ct/T),ct,c)}
    else if(mv<.1&&!air&&!swim){idleT-=dt;if(idleT<0){idleT=(O.shy?3:3.5)+rnd()*6;const l=HAB[c.id],w=l[Math.floor(Math.pow(rnd(),1.4)*l.length)];if(darkK<.6||w==='look'||w==='sniff')A.play(w);if(c.onHabit)c.onHabit(w)}}
-   const snap=clip==='attack'||clip==='strong'||clip==='hurt'||clip==='notice'?38:20;
+   const snap=clip==='attack'||clip==='strong'||clip==='hurt'||clip==='notice'||clip&&clip[1]==='_'||clip==='become'?38:20,hush=clip==='hush';
    for(const q of CH){if(q==='yaw'){if(clip==='happy'||clip==='hopspin')P.yaw=Q.yaw;else{if(P.yaw>PI)P.yaw-=TAU;P.yaw=damp(P.yaw,Q.yaw,14,dt)}continue}P[q]=damp(P[q],Q[q],snap,dt)}
    /* ---- locomotion ---- */
-   const br=sin(t*(O.heavy?1.5:2.3)),bouncy=O.bouncy||.3,st=(O.step||.2)*(.75+.95*run)*(1-.35*swim),duty=lerp(.62,.42,run),T=Math.max(st/(duty*Math.max(vu,.02)),.27);
+   const br=hush?0:sin(t*(O.heavy?1.5:2.3)),bouncy=O.bouncy||.3,st=(O.step||.2)*(.75+.95*run)*(1-.35*swim),duty=lerp(.62,.42,run),T=Math.max(st/(duty*Math.max(vu,.02)),.27);
    if(mv>.001)phase=(phase+dt/T)%1;else phase=0;const ph=phase*TAU;
    let up=P.up,pitch=P.pitch,roll=P.roll,sq=P.sq+br*.012*(1-mv)*(clip==='sleep'?0:1),yaw=P.yaw,fwd=P.fwd,side=P.side,hop=0,hopU=0;
    if(P.shake>.02){side+=sin(t*61)*.012*P.shake;roll+=sin(t*53)*.02*P.shake}
@@ -160,7 +180,7 @@ export function animator(c,B,def,h){
      else{const mx=(L.a+L.b)*.998,over=l>mx?Math.min(1.35,l/mx):1;l=clamp(l,abs(L.a-L.b)*1.02+.001,mx);_q.setFromUnitVectors(L.dn,n);const bd=_d.copy(L.bend).applyQuaternion(_q),x=(L.a*L.a-L.b*L.b+l*l)/(2*l),y=Math.sqrt(Math.max(0,L.a*L.a-x*x));const K=_k.copy(n).multiplyScalar(x).addScaledVector(bd,y),e=_n.copy(n).multiplyScalar(l).sub(K).normalize();K.normalize();
        L.u.quaternion.setFromUnitVectors(L.un,K);_q2.setFromUnitVectors(L.ln,e);L.l.quaternion.copy(L.u.quaternion).invert().multiply(_q2);if(over>1)L.u.scale.set(1,over,1)}}}
    /* ---- face ---- */
-   blinkT-=dt;if(blinkT<0){blinkT=rnd()<.18?.22:1.8+rnd()*3.8;bl=1}bl=Math.max(0,bl-dt*7.5);const bk=bl>0?sin(bl*PI):0;
+   if(hush){blinkT=.6;bl=0;gT=.5;gxT=gyT=0}blinkT-=dt;if(blinkT<0){blinkT=rnd()<.18?.22:1.8+rnd()*3.8;bl=1}bl=Math.max(0,bl-dt*7.5);const bk=bl>0?sin(bl*PI):0;
    gT-=dt;if(gT<0){gT=.7+rnd()*2.6;gxT=(rnd()-.5)*.34;gyT=(rnd()-.5)*.18}gx=damp(gx,look?clamp(ty*.25,-.25,.25):gxT,22,dt);gy=damp(gy,look?clamp(-tp*.3,-.2,.2):gyT,22,dt);
    face.uFace.value.set(clamp(Math.max(P.lid,bk),0,1),clamp((O.angry||0)*(1-P.happy)*.55+P.angry*.8+(darkK>.5?.3:0),0,1),Q.happy>.5?1:0,Q.hurt>.5?1:0);face.uGaze.value.set(gx,gy,1+P.pupil*.9);
    face.uMouth.value.x=clamp(P.mouth,0,1);face.uMouth.value.y=lerp((O.smile===undefined?.45:O.smile),O.angry||darkK>.5?-.25:.45,darkK)+P.smile-P.angry*.7;face.uGlow.value=1+P.glow+.10*sin(t*7.3)+.06*sin(t*12.1);

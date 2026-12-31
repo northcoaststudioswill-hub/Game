@@ -4,7 +4,7 @@ import {THREE,part,mesh,merge,ball,box,cyl,cone,tor,GLOWMAT,rng,dist2} from '../
 const COLS=7,ROWS=4,SX=SPOTS.soil[0],SZ=SPOTS.soil[1];export const SLOTS=COLS*ROWS;
 export const GROW=[16,110,280]; /* seconds in the soil to leaf, bud, flower */
 export const stageOf=g=>g<GROW[0]?-1:g<GROW[1]?0:g<GROW[2]?1:2;
-export const GATES={thorn:{type:4,hp:6,n:'THORNS',say:'Thorns. A LEAF sprout could clear these.'},bramble:{type:0,hp:6,n:'BRAMBLES',say:'Old dry brambles. An EMBER sprout could burn these.'},boulder:{type:1,hp:8,n:'CRACKED ROCK',say:'A cracked rock. A PEB sprout could break this.'},fire:{type:2,hp:6,n:'WILD FIRE',say:'A fire that will not go out. A DEW sprout could douse it.'}};
+export const GATES={thorn:{type:4,hp:6,n:'THORNS',say:'Thorns. A LEAF sprout or buddy could clear these.'},bramble:{type:0,hp:6,n:'BRAMBLES',say:'Old dry brambles. An EMBER sprout or buddy could burn these.'},boulder:{type:1,hp:8,n:'CRACKED ROCK',say:'A cracked rock. A PEB sprout or buddy could break this.'},fire:{type:2,hp:6,n:'WILD FIRE',say:'A fire that will not go out. A DEW sprout or buddy could douse it.'}};
 /* region: [kind of sprout, how many, what lies over it] */
 const PATCH={MEADOW:[[1,2,null],[3,1,null],[0,2,'thorn'],[4,2,'bramble'],[5,1,'boulder']],SQUIRE:[[4,2,null],[1,2,'thorn'],[5,2,'bramble']],HOLLOW:[[4,2,null],[2,2,'bramble'],[5,2,'thorn']],WASTES:[[0,2,null],[1,3,'fire'],[3,2,'boulder']],SHORE:[[2,3,null],[3,2,'thorn'],[5,2,'boulder']],GLOOM:[[5,1,null],[2,2,'bramble'],[3,2,'fire']],PEAK:[[3,2,null],[1,2,'boulder'],[5,2,'fire']]};
 export function createGarden(G,S){
@@ -44,18 +44,19 @@ export function createGarden(G,S){
   if(thorn)for(let i=0;i<6;i++){const a=i*1.05;P.push(part(ball(.16,1),'#d060b8',{p:[Math.cos(a)*.75,.95+R()*.35,Math.sin(a)*.75]}))}return mesh(P)}
  let markGeo;const mark=()=>{if(!markGeo){const R=rng(11),P=[part(cyl(1.25,1.4,.16,14),(x,y)=>y>0?'#7a4e32':'#5e3a24',{p:[0,.02,0]})];for(let i=0;i<11;i++){const a=i/11*6.28;P.push(part(ball(.17+R()*.09,1),i%2?'#f2ead2':'#d8ceb4',{p:[Math.cos(a)*1.4,.08,Math.sin(a)*1.4],s:[1,.8,1]}))}markGeo=merge(P)}return mesh(markGeo)};
  {const R=rng(4242);let id=0;for(const reg in PATCH){const r=regionById(reg);for(const[type,n,gate]of PATCH[reg]){let x=0,z=0,ok=false;for(let t=0;t<160&&!ok;t++){const a=R()*6.28,d=(.12+R()*.72)*r.r;x=r.x+Math.sin(a)*d;z=r.z+Math.cos(a)*d;ok=!badSpot(G,x,z,'')&&G.world.regionAt(x,z).id===reg&&slope(x,z)<.42&&patches.every(p=>Math.hypot(p.pos.x-x,p.pos.z-z)>30)}
-   if(!ok){id++;continue}const p={id:id++,type,n,region:reg,pos:new THREE.Vector3(x,H(x,z),z),day:0,taken:0,shown:null,kids:[],gate:null};if(gate){const k=GATES[gate];p.gate={gate:true,kind:gate,patch:p,pos:p.pos,hp:k.hp,max:k.hp,alive:true,r:1.75,mesh:null,off:null,shake:0,told:0}}patches.push(p);G.flora.clearArea&&G.flora.clearArea(x,z,3.4)}}}
+   if(!ok){id++;continue}const p={id:id++,type,n,region:reg,pos:new THREE.Vector3(x,H(x,z),z),day:0,taken:0,shown:null,kids:[],gate:null};if(gate){const k=GATES[gate];p.gate={gate:true,kind:gate,want:k.type,patch:p,pos:p.pos,hp:k.hp,max:k.hp,alive:true,r:1.75,mesh:null,off:null,shake:0,told:-99}}patches.push(p);G.flora.clearArea&&G.flora.clearArea(x,z,3.4)}}}
  function slope(x,z){return Math.hypot(H(x+1.5,z)-H(x-1.5,z),H(x,z+1.5)-H(x,z-1.5))/3}
  const gateOn=(p,on)=>{const g=p.gate;if(!g)return;if(on&&g.alive&&!g.off)g.off=G.world.addCollider({x:p.pos.x,z:p.pos.z,r:1.55,top:p.pos.y+2.2});if((!on||!g.alive)&&g.off){g.off();g.off=null}};
  function show(p){const o=p.shown=new THREE.Group();o.position.copy(p.pos);const m=mark(),e=1.2;m.rotation.set(Math.atan2(H(p.pos.x,p.pos.z+e)-H(p.pos.x,p.pos.z-e),2*e)*-1,0,Math.atan2(H(p.pos.x+e,p.pos.z)-H(p.pos.x-e,p.pos.z),2*e));o.add(m);
   if(p.gate&&p.gate.alive){p.gate.mesh=gateMesh(p.gate.kind,rng(p.id+5));o.add(p.gate.mesh)}G.scene.add(o);refill(p)}
  function refill(p){for(const k of p.kids)k.model.dispose();p.kids.length=0;if(!p.shown)return;for(let i=p.taken;i<p.n;i++){const a=i/p.n*6.28+p.id,r=p.n>1?.55:0,x=p.pos.x+Math.cos(a)*r,z=p.pos.z+Math.sin(a)*r,m=G.creatures.makeSprout(p.type),st=p.id%3===0?2:p.id%3===1?1:0;m.setStage(st);m.root.position.set(x,H(x,z)-.05,z);m.root.scale.setScalar(1.6);m.root.rotation.y=a;p.kids.push({model:m,stage:st,type:p.type,patch:p,pos:m.root.position.clone(),y:m.root.position.y})}}
  function hide(p){for(const k of p.kids)k.model.dispose();p.kids.length=0;p.shown.traverse(o=>{if(o.geometry&&o.geometry!==markGeo)o.geometry.dispose()});G.scene.remove(p.shown);p.shown=null;if(p.gate)p.gate.mesh=null}
- /* a sprout works on a gate; true when it did any good */
+ /* a sprout, or a buddy's move, works on a gate; true when it did any good. s: {type, stage, power: how many sprout blows it is worth} */
  function hitGate(g,s){if(!g.alive)return false;const k=GATES[g.kind],right=s.type===k.type;v.copy(g.pos);v.y+=1;if(!right){fx('burst','dust',v,{n:4});if(G.time-g.told>9){g.told=G.time;G.ui.toast(k.say)}return false}
-  g.hp-=s.stage===2?1.5:1;g.shake=.35;fx('burst',{thorn:'leaf',bramble:'fire',boulder:'rock',fire:'water'}[g.kind],v,{n:9});snd({thorn:'cut',bramble:'burn',boulder:'crack',fire:'douse'}[g.kind],g.pos);if(g.hp<=0)openGate(g);return true}
+  g.hp-=s.power||(s.stage===2?1.5:1);g.shake=.35;fx('burst',{thorn:'leaf',bramble:'fire',boulder:'rock',fire:'water'}[g.kind],v,{n:9});snd({thorn:'cut',bramble:'burn',boulder:'crack',fire:'douse'}[g.kind],g.pos);if(g.hp<=0)openGate(g);return true}
  function openGate(g,quiet){g.alive=false;gateOn(g.patch,false);if(g.mesh){g.patch.shown.remove(g.mesh);g.mesh.geometry.dispose();g.mesh=null}if(quiet)return;v.copy(g.pos);v.y+=.8;fx('burst',{thorn:'leaf',bramble:'fire',boulder:'rock',fire:'puff'}[g.kind],v,{n:30});fx('burst','light',v,{n:16});snd('open',g.pos);G.save.give('petal',5);G.emit('gate',{kind:g.kind,region:g.patch.region})}
- const gateNear=(pos,r)=>{for(const p of patches)if(p.gate&&p.gate.alive&&dist2(p.pos,pos)<p.gate.r+r&&Math.abs(p.pos.y-pos.y)<3.2)return p.gate;return null};
+ /* yaw, if given: only what lies in front of someone who faces that way */
+ const gateNear=(pos,r,yaw)=>{for(const p of patches)if(p.gate&&p.gate.alive&&dist2(p.pos,pos)<p.gate.r+r&&Math.abs(p.pos.y-pos.y)<3.2&&(yaw===undefined||(p.pos.x-pos.x)*Math.sin(yaw)+(p.pos.z-pos.z)*Math.cos(yaw)>.35*dist2(p.pos,pos)))return p.gate;return null};
 
  /* ---- plucking ---- */
  let near=null;

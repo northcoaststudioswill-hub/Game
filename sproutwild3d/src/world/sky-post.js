@@ -5,7 +5,8 @@ export function makePost(renderer,{samples=4}={}){
  const gl=renderer.getContext();if(!renderer.capabilities.isWebGL2||!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float')))return null;
  const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));tri.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,2,0,0,2]),2));
  const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(tri);quad.frustumCulled=false;const scene=new THREE.Scene();scene.add(quad);scene.matrixWorldAutoUpdate=false;
- const RT=(d,s)=>new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:d,samples:s,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+ /* nobody reads the depth afterwards, so a phone never has to write it out */
+ const RT=(d,s)=>new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:d,resolveDepthBuffer:false,samples:s,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
  const main=RT(true,samples),a=RT(false,0),b=RT(false,0),c=RT(false,0),b2=RT(false,0),a2=RT(false,0);
  const mat=(u,f,o)=>new THREE.ShaderMaterial(Object.assign({uniforms:u,vertexShader:VS,fragmentShader:f,depthTest:false,depthWrite:false,toneMapped:false,fog:false},o));
  /* bright parts only, at a quarter of the size, 4 soft taps */
