@@ -2,7 +2,7 @@
    Every pose in ../core/poses.js works here as well (shared(), below), so a blow or a fall is written once for everybody. Metres and radians, in the person's own space (feet at 0, facing +z).
    Left is +x. A limb with a target (w = 1) puts its hand or foot there and the elbow or knee follows; 0 goes back to plain angles. */
 const names = ['hipY', 'hipRX', 'hipRY', 'spineX', 'spineY', 'headX', 'headY', 'sLX', 'sLZ', 'eL', 'sRX', 'sRZ', 'eR', 'tL', 'kL', 'tR', 'kR', 'roll', 'tLZ', 'tRZ',
-  'hipX', 'hipZ', 'spineZ', 'neckX', 'headZ', 'clL', 'clR', 'clLY', 'clRY', 'sLY', 'sRY', 'wLX', 'wLY', 'wLZ', 'wRX', 'wRY', 'wRZ', 'tLY', 'tRY', 'aLX', 'aLZ', 'aRX', 'aRZ', 'level',       /* level: 1 when the legs are only angles and the body has to be let down on to its feet */
+  'hipX', 'hipZ', 'spineZ', 'neckX', 'headZ', 'clL', 'clR', 'clLY', 'clRY', 'sLY', 'sRY', 'wLX', 'wLY', 'wLZ', 'wRX', 'wRY', 'wRZ', 'tLY', 'tRY', 'aLX', 'aLZ', 'aRX', 'aRZ', 'level',       /* level: 1 when the legs are only angles and he has to be let down on to his feet; 2 when the pose has him on the floor or in the air */
   'fL', 'iL', 'uL', 'fR', 'iR', 'uR'];                      /* fingers, index, thumb: 0 as carved, 1 a fist, -0.4 spread flat */
 export const LIMB = 8;                                      /* w x y z elbow, then how the hand or foot is turned: x y z */
 for (const l of ['hL', 'hR', 'gL', 'gR']) for (const s of ['w', 'x', 'y', 'z', 'e', 'a', 'b', 'c']) names.push(l + s);

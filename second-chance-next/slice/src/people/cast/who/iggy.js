@@ -2,7 +2,7 @@
 const FEET = { footL: [0.12, 0.1, 0.05], footR: [-0.11, 0.115, -0.09], stepL: [0.1, 0.35, 0], stepR: [0.28, 0.45, 0], kneeL: 0.25, kneeR: 0.35, hipY: -0.045, spineX: 0.12, neckX: 0.18 };
 const CASE = ['hips', [-0.135, 0.03, 0.015], [0, 1.4, 0.04]], CAM = ['chest', [0.0, -0.11, 0.185], [0.12, 0, 0]], WORN = { case: CASE, camera: CAM };
 export default {
-  height: 1.68, life: 1.7, face: 'plain', holds: WORN,
+  height: 1.68, life: 1.7, face: 'neutral', holds: WORN,
   poses: {
     idle: { ...FEET, handR: [-0.045, 1.19, 0.15], turnR: [-1.9, -0.7, -0.75], elbowR: 1.0, fR: 0.85, iR: 0.8, uR: 0.6, sLX: -0.12, eL: 0.7, sLZ: 0.2, fL: 0.35, hold: WORN, live(o, t, F, S) { const b = Math.abs(Math.sin(t * 2.6)) * 0.012 * (Math.sin(t * 0.7) > -0.2 ? 1 : 0); o[S.hipY] += b; o[S.gRa] += b * 9; o[S.headY] += (Math.sin(t * 0.9) > 0.86 ? 0.5 : 0) - (Math.sin(t * 0.53 + 2) > 0.9 ? 0.6 : 0); } },
     still: { ...FEET, clL: 0.22, clR: 0.22, handR: [-0.045, 1.19, 0.15], turnR: [-1.9, -0.7, -0.75], elbowR: 1.0, fR: 0.95, iR: 0.95, uR: 0.6, sLZ: 0.1, eL: 0.2, hold: WORN },
