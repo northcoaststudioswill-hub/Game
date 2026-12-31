@@ -120,4 +120,4 @@ export function createSprouts(G){
  G.on('saving',d=>{sync();d.sproutwild=Object.assign(garden.save(),{squad:list.map(s=>[s.type,s.stage]),pick:type})});
  G.on('newgame',()=>{clear();garden.clear();garden.plant(0,GROW[2]+1,null,9);garden.plant(2,GROW[2]+1,null,10);garden.plant(4,GROW[2]+1,null,11);type=0;anchor.set(1e5,0,1e5)});
  G.on('loaded',()=>{const d=G.save.d,o=d.sproutwild,old=d.sprouts.slice();clear();garden.load(o);if(o&&o.squad)for(const[t,st]of o.squad)add(t,null,st);else old.forEach((n,t)=>{for(let i=0;i<n;i++)add(t)});type=o&&o.pick||0;if(!has[type]&&list.length)type=list[0].type;place()});
- return Object.assign(S,{garden,gates:garden.patches,throwAt,whistle,daze,dazeNear,setType,cycle,update,clear,get type(){return type},set type(t){setType(t)},get soil(){return garden.soil}})}
+ return Object.defineProperties(S,Object.getOwnPropertyDescriptors({garden,gates:garden.patches,throwAt,whistle,daze,dazeNear,setType,cycle,update,clear,get type(){return type},set type(t){setType(t)},get soil(){return garden.soil}}))}

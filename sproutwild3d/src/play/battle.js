@@ -137,6 +137,8 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  const boss=createBosses(G,C,B);C.boss=boss;
  function clean(){for(const t of tasks)end(t);tasks.length=0;T.clear();T.clearProps();buddy.lift=0;buddy.busy=null;C.slow=1;C.slowT=0;queue=null}
  function buttons(dt){for(let i=0;i<4;i++){const k='m'+(i+1),I=G.input;if(I.pressed(k)){press[i]=0;I.eat(k)}if(press[i]<0)continue;if(I.held(k)){press[i]+=dt;if(press[i]>=HOLD){press[i]=-1;B.useMove(i,true)}}else{press[i]=-1;B.useMove(i,false)}}}
+ /* SWAP: the next buddy that can stand takes the lead */
+ let swapT=0;function swap(dt){swapT-=dt;if(!G.input.pressed('swap'))return;G.input.eat('swap');const L=G.party.list;if(swapT>0||P.bonded||L.length<2)return;const at=Math.max(0,L.indexOf(G.party.lead));for(let k=1;k<L.length;k++){const j=(at+k)%L.length;if(L[j].hp>0){swapT=.8;buddy.whole();G.party.setLead(j);G.audio.play&&snd('sendout',P.pos);return}}toast('Nobody else can stand right now.')}
  let inv0=0,hurtNow=false,lost=0;G.on('hurt',()=>{hurtNow=true});G.on('bond',()=>{hurtNow=true;C.cancel(buddy)});G.on('unbond',()=>{hurtNow=true;C.cancel(buddy);if(buddy.data){buddy.pos.copy(P.pos);buddy.place(1.6)}});
  function dodgeWatch(){const v=P.invuln===true?1:+P.invuln||0,p=G.input.pressed('dodge')||v-inv0>.12&&!hurtNow;inv0=v;hurtNow=false;if(!p||now()-dodgeT<.25)return;dodgeT=now();let th=null;for(const s of T.live){if(s.done||s.side!=='them'||s.safe||s.hold)continue;if(s.t<.5&&inside(s,P.pos.x,P.pos.z,.25))s.near=true;if(s.t<.5&&buddy.out&&inside(s,buddy.pos.x,buddy.pos.z,buddy.radius*.4))th=s}
   /* your buddy hops when you do, if something is coming at it */
@@ -144,7 +146,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  function update(dt){if(G.mode==='title'||G.mode==='menu')return;if(!G.playing){if(buddy.out&&buddy.model&&buddy.model.update){buddy.model.setMove&&buddy.model.setMove(0,{});buddy.model.update(dt)}T.arenaUpdate(dt);boss.idle(dt);return}
   C.slowT=Math.max(0,(C.slowT||0)-dt);C.slow=C.slowT>0?C.slowT>.2?.22:1-C.slowT/.2*.78:1;if(B.free>0)B.free=Math.max(0,B.free-dt);
   for(const k in cds)if((cds[k].t-=dt)<=0)delete cds[k];
-  dodgeWatch();if(!C.active)C.calmFor+=dt;watchFoes();boss.update(dt,dt*C.slow);buttons(dt);
+  dodgeWatch();if(!C.active)C.calmFor+=dt;watchFoes();boss.update(dt,dt*C.slow);buttons(dt);swap(dt);
   winding=0;const fd=dt*C.slow;for(let i=0;i<foes.length;i++)if(!foes[i].boss)think(foes[i],fd);
   runTasks(dt);T.update(dt,C.slow);if(P.bonded&&C.active){C.main=target();for(const s of T.live);if(queue&&!C.busy(buddy)){const q=queue;queue=null;doMove(q)}}
   buddy.update(dt);T.arenaUpdate(dt);

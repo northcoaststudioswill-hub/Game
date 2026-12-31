@@ -5,7 +5,7 @@ import {THREE,part,merge,mesh,ball,box,cyl,cone,tor,GLOWMAT,clamp,angDiff,damp,r
 import {createBottie} from './battle-bottie.js';
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),sin=Math.sin,cos=Math.cos;
 /* scale, how much hp over a plain one, how much each point of light breaks and fills */
-export const BT={shield:3,fill:.036,hp:[4.4,4.8,4.6,5,5.6],dmg:[10,10,12,11.5,10.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
+export const BT={shield:3,fill:.036,hp:[4.4,4.8,4.6,5,5.6],dmg:[9,7.5,13,10,7.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
 export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];const X={on:null,list};
  const v=(x,y,z)=>new THREE.Vector3(x,y,z),D=()=>G.save.d;
  /* ---- look: dark shell, sigil ---- */
@@ -74,7 +74,7 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  function*later(t,f){yield t;f()}
  const at=(b,t,f)=>C.run(later(t,f),b.w);
  /* a low ring that runs outward: jump it or dodge through it */
- function*shock(b,x,z,r0,r1,speed,col,k=.8){const s=circ(x,z,r0,Math.max(.1,r0-1.5));s.hold=true;s.low=true;s.flat=b.y0;C.threat(b.w,s,99,{color:col});const seen=[],m=mv(b,k);let n=0;while(s.r<r1){const dt=yield 0;s.r+=speed*dt;s.r0=s.r-1.5;T.redrape(s);C.strike(b.w,{kind:'circle',x,z,r:s.r,r0:s.r0,low:true},m,{seen});if(++n%3===0){const a=rnd(0,TAU);C.fx('burst','dust',C.v(x+sin(a)*s.r,b.y0+.2,z+cos(a)*s.r),{n:3})}}T.cancel(s)}
+ function*shock(b,x,z,r0,r1,speed,col,k=.8){yield .5;const s=circ(x,z,r0,Math.max(.1,r0-1.5));s.hold=true;s.low=true;s.flat=b.y0;C.threat(b.w,s,99,{color:col});const seen=[],m=mv(b,k);let n=0;while(s.r<r1){const dt=yield 0;s.r+=speed*dt;s.r0=s.r-1.5;T.redrape(s);C.strike(b.w,{kind:'circle',x,z,r:s.r,r0:s.r0,low:true},m,{seen});if(++n%3===0){const a=rnd(0,TAU);C.fx('burst','dust',C.v(x+sin(a)*s.r,b.y0+.2,z+cos(a)*s.r),{n:3})}}T.cancel(s)}
  const K={turn,face,lead,yawTo,mv,tele,circ,boom,nearP,at,shock,rnd,shot,ban,finish,TAU,v};X.K=K;
  /* ================= STONESQUIRE: slow, heavy, the whole gatehouse ================= */
  const squire={names:['gate','boulders','rows','drawbridge'],range:7,walk:2.2,pats:[
