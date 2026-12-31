@@ -10,10 +10,10 @@ function dropShape(sides, len, r) { const P = [0, len * 0.62, 0], I = []; const 
 /* a crown: beads thrown up in a ring, and the last one in the middle, still going up */
 function crownShape() { const P = [], I = []; const bead = (x, y, z, r) => { const o = P.length / 3; P.push(x, y + r * 1.5, z, x + r, y, z, x, y, z + r, x - r, y, z, x, y, z - r, x, y - r, z); I.push(o, o + 2, o + 1, o, o + 3, o + 2, o, o + 4, o + 3, o, o + 1, o + 4, o + 5, o + 1, o + 2, o + 5, o + 2, o + 3, o + 5, o + 3, o + 4, o + 5, o + 4, o + 1); }; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, r = 0.05 + (i % 2) * 0.012; bead(Math.cos(a) * r, 0.024 + (i % 3) * 0.012, Math.sin(a) * r, 0.0046); } bead(0, 0.07, 0, 0.0058); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
 /* render's own material for a hanging drop, if this build has it */
-const bead = render => { try { return render.mat({ kind: 'bead' }); } catch (e) { return render.mat({ kind: 'flat', tone: 1 }); } };
+const bead = (render, kind) => { try { return render.mat({ kind }); } catch (e) { return render.mat({ kind: 'flat', tone: 1 }); } };
 export function makeDrops(game, group) {
-  const { render, layers } = game, cfg = game.quality.cfg, cover = game.world.map.cover || [], root = new THREE.Group(), m4 = new THREE.Matrix4(), col = new THREE.Color(), lights = new Map(), list = [], white = bead(render); root.name = 'minute.rain'; group.add(root);
-  const make = (geo, n) => { const m = new THREE.InstancedMesh(geo, white, Math.max(1, n)); m.frustumCulled = false; m.count = n; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); m.castShadow = m.receiveShadow = false; root.add(m); return m; };
+  const { render, layers } = game, cfg = game.quality.cfg, cover = game.world.map.cover || [], root = new THREE.Group(), m4 = new THREE.Matrix4(), col = new THREE.Color(), lights = new Map(), list = [], white = bead(render, 'bead'), ring = bead(render, 'crown'), glow = white.isMeshBasicMaterial ? 1.4 : 4; root.name = 'minute.rain'; group.add(root);
+  const make = (geo, n, mat = white) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.frustumCulled = false; m.count = n; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); m.castShadow = m.receiveShadow = false; root.add(m); return m; };
   const paint = (m, i, b) => { m.instanceColor.array[i * 3] = m.instanceColor.array[i * 3 + 1] = b; m.instanceColor.array[i * 3 + 2] = b * 1.05; };
 
   /* ---- the dark ones: a square of cells that walks with you; each cell always holds the same drops */
@@ -25,7 +25,7 @@ export function makeDrops(game, group) {
   }
   /* ---- the lit ones. near and splash are counted out from his eyes, so the light can run out along them and be drawn back */
   function add(id, rain) {
-    const g = { d: rain.drops, s: rain.splash, far: rain.reach, front: -1, cells: new Map(), low: new Map(), a: null, b: null }; g.a = make(dropShape(cfg.drops > 1500 ? 5 : 4, 0.055, 0.0045), g.d.n); g.b = make(crownShape(), g.s.n); for (const [L, m, k] of [[g.d, g.a, 0.75], [g.s, g.b, 0.9]]) for (let i = 0; i < L.n; i++) { const b = L.at[i * 4 + 3], q = k + b * 0.36; m4.makeScale(q, q, q).setPosition(L.at[i * 4], L.at[i * 4 + 1], L.at[i * 4 + 2]); m.setMatrixAt(i, m4); paint(m, i, m === g.a ? b * 1.4 : b * 0.62); }
+    const g = { d: rain.drops, s: rain.splash, far: rain.reach, front: -1, cells: new Map(), low: new Map(), a: null, b: null }; g.a = make(dropShape(cfg.drops > 1500 ? 5 : 4, 0.058, 0.0054), g.d.n); g.b = make(crownShape(), g.s.n, ring); for (const [L, m, k] of [[g.d, g.a, 0.85], [g.s, g.b, 0.9]]) for (let i = 0; i < L.n; i++) { const b = L.at[i * 4 + 3], q = k + b * 0.36; m4.makeScale(q, q, q).setPosition(L.at[i * 4], L.at[i * 4 + 1], L.at[i * 4 + 2]); m.setMatrixAt(i, m4); paint(m, i, m === g.a ? b * glow : b * glow * 0.45); }
     for (let i = 0; i < g.d.n; i++) { const k = Math.floor(g.d.at[i * 4]) * 4096 + Math.floor(g.d.at[i * 4 + 2]); if (!g.cells.has(k)) g.cells.set(k, []); g.cells.get(k).push(i); } for (let i = 0; i < g.s.n; i++) { const k = Math.floor(g.s.at[i * 4]) * 4096 + Math.floor(g.s.at[i * 4 + 2]); if (!g.low.has(k)) g.low.set(k, []); g.low.get(k).push(i); } g.a.count = g.b.count = 0; lights.set(id, g); list.push(g);
   }
   function rub(L, cells, m, x, z, lo, hi, r) {
