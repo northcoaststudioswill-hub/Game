@@ -45,6 +45,8 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   if(mv.auto)n=Math.min(n,Math.floor(w.hp-w.maxHp*.42));else if(w.hp-n<=0&&(!mv.strong||mv.gentle||w.hp>Math.max(1,w.maxHp*.12)))n=Math.ceil(w.hp-1);if(n<=0){if(!mv.auto&&!mv.told){mv.told=1;num(w.pos,(w.height||1)+.6,'HOLDS BACK','#a0e0ff')}return 0}
   if(w.hp-n<=1&&!w.minion&&!w.warned){w.warned=1;toast('It can barely stand. One more STRONG hit and it is gone. Throw light!')}const p=w.pos,H=w.model&&w.model.height||1;num(p,H+.5,n+(crit?'!':''),crit?'#ff9ad8':e>1.2?'#ffd040':e<.9?'#b8c0d0':'#ffffff');if(!mv.auto&&!mv.told){mv.told=1;if(e>1.2){fx('number',_c.set(p.x,p.y+H+1.15,p.z),'STRONG!','#ff8a30');snd('super',p)}else if(e<.9)fx('number',_c.set(p.x,p.y+H+1.15,p.z),'weak','#98a4b8');if(crit)snd('crit',p)}
   if(w.model){w.model.flash&&w.model.flash('#ffffff');if(!C.busy(w)&&!mv.auto)w.model.play&&w.model.play('hurt')}snd(mv.auto?'hit_soft':'hit',p);if(!mv.auto){fx('hitstop',mv.strong||e>1.2?.07:.035);if(mv.strong)fx('shake',.2)}
+  /* a buddy that is hit stands and fights, even a shy one */
+  if(w.state!=='fight'){w.state='fight';w.awareness=1;w.fightT=0;w.bait=null;w.sign='spotted'}
   G.wild.hit(w,{dmg:n,from:C.body(att),type:mv.m.t,by:'buddy',eff:e,strong:!!mv.strong});join(w);return n}
  let dodgeT=-9,perfT=-9;const now=()=>G.time;
  function perfect(p){if(now()-perfT<.9)return;perfT=now();C.slowT=.95;B.free=4;fx('flash','#fff6c0',.12);fx('ring',_a.set(p.x,p.y+.2,p.z),{color:'#ffe970',r:3,t:.45});fx('hitstop',.06);snd('perfect',p);G.emit('perfect')}
@@ -148,7 +150,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   for(const k in cds)if((cds[k].t-=dt)<=0)delete cds[k];
   dodgeWatch();if(!C.active)C.calmFor+=dt;watchFoes();boss.update(dt,dt*C.slow);buttons(dt);swap(dt);
   winding=0;const fd=dt*C.slow;for(let i=0;i<foes.length;i++)if(!foes[i].boss)think(foes[i],fd);
-  runTasks(dt);T.update(dt,C.slow);if(P.bonded&&C.active){C.main=target();for(const s of T.live);if(queue&&!C.busy(buddy)){const q=queue;queue=null;doMove(q)}}
+  runTasks(dt);T.update(dt,C.slow);if(P.bonded&&C.active){C.main=target();if(queue&&!C.busy(buddy)){const q=queue;queue=null;doMove(q)}}
   buddy.update(dt);T.arenaUpdate(dt);
   for(const w of foes){const r=w.model&&w.model.root;if(!r||w.boss)continue;if(w.lift)r.position.y=w.pos.y+w.lift;}}
  /* ---- losing, loading ---- */

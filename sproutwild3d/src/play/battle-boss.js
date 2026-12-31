@@ -5,7 +5,7 @@ import {THREE,part,merge,mesh,ball,box,cyl,cone,tor,GLOWMAT,clamp,angDiff,damp,r
 import {createBottie} from './battle-bottie.js';
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),sin=Math.sin,cos=Math.cos;
 /* scale, how much hp over a plain one, how much each point of light breaks and fills */
-export const BT={shield:3,fill:.036,hp:[4.4,4.8,4.6,5,5.6],dmg:[9,7.5,13,10,7.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
+export const BT={shield:3,fill:.036,hp:[4.4,4.8,4.6,5,5.6],dmg:[9,7.5,13,10,6],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
 export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];const X={on:null,list};
  const v=(x,y,z)=>new THREE.Vector3(x,y,z),D=()=>G.save.d;
  /* ---- look: dark shell, sigil ---- */
@@ -53,7 +53,7 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
   /* ---- the light comes up ---- */
   b.win=()=>{if(b.over)return;b.over=true;const w=b.w;C.cancel(w);b.reset3&&b.reset3();b.busyScene=true;b.kneel=false;w.stagger=0;P.locked===w&&(P.locked=null);T.clear();w.pos.y=b.y0;w.model.root.visible=true;
    C.run((b.finale||light)(b),w)};
-  function*light(b){const w=b.w,p=w.pos;shot(b,9);G.emit('guardianLight',{g});C.snd('lantern',p);let k=0,s=0;while(k<1){const dt=yield 0;k=Math.min(1,k+dt/2.4);s-=dt;w.model.setDark&&w.model.setDark((b.i===3?.78:1)*(1-k));b.sigil.scale.setScalar(1.05+k*1.2);if(s<=0){s=.12;const a=k*20;C.fx('burst','light',C.v(p.x+sin(a)*2.4,p.y+k*w.height,p.z+cos(a)*2.4),{color:g.c||'#ffe070',n:5})}}
+  function*light(b){const w=b.w,p=w.pos;shot(b,9);G.emit('guardianLight',{g});C.snd('lantern',p);let k=0,s=0;while(k<1){const dt=yield 0;k=Math.min(1,k+dt/2.4);s-=dt;w.model.setDark&&w.model.setDark((b.i===3?.78:1)*(1-k));b.sigil.scale.setScalar(.85+k*.6);if(s<=0){s=.12;const a=k*20;C.fx('burst','light',C.v(p.x+sin(a)*2.4,p.y+k*w.height,p.z+cos(a)*2.4),{color:g.c||'#ffe070',n:5})}}
    C.fx('flash','#fff6d0',.5);C.fx('burst','light',C.v(p.x,p.y+w.height*.6,p.z),{color:'#fff0a0',n:90,size:2});C.fx('ring',C.v(p.x,p.y+.3,p.z),{color:g.c||'#ffe070',r:g.r,t:1.3});play('happy');C.snd('guardian_lit',p);b.done();yield 2.6;play('happy');yield .6;finish(b)}
   b.light=light;b.done=()=>{const w=b.w;if(b.isLit())return;if(g.sp==='BOTTIE')D().flags.bottie=1;else D().sigils.push(g.sigil);G.emit('guardianLit',{g,sp:g.sp,sigil:g.sigil});w.guardian=true;w.xpDone=false;C.xpGive(w,1);w.xpDone=true;ban(g.sp==='BOTTIE'?'BOTTIE IS UNPLUGGED':g.sigil,g.sp==='BOTTIE'?'The light is back in the valley':g.sp+' is lit again')};
   b.shotOff=()=>{if(b.shooting){b.shooting=false;P.frozen=false;P.shot&&P.shot(null)}};
@@ -67,7 +67,10 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  function roam(b,dt){const w=b.w,d=Math.hypot(P.pos.x-w.pos.x,P.pos.z-w.pos.z);turn(b,dt,3.4);const want=b.range||6;let s=0;if(d>want+1.5)s=b.walk||2.6;w.speed=s;if(s)C.go(w,w.pos.x+sin(w.yaw)*s*dt,w.pos.z+cos(w.yaw)*s*dt);w.pos.y=b.y0}
  function*face(b,t){while(t>0){const dt=yield 0;t-=dt;turn(b,dt,6);b.w.speed=0}}
  const lead=(b,t)=>Math.max(.62,t/b.sp),yawTo=b=>Math.atan2(P.pos.x-b.w.pos.x,P.pos.z-b.w.pos.z);
- const mv=(b,k=1)=>({id:'boss',m:{t:b.w.types[0],p:50},strong:true,dmg:BT.dmg[b.i]*k,told:1});
+ /* each loss to the same boss makes it hit 15% softer, down to just over half */
+ const ease=i=>Math.max(.55,1-.15*((G.save.d.flags.tries||{})[i]||0));
+ G.on('faint',()=>{const w=B.guardian;if(!w)return;const i=list.findIndex(b=>b.w===w);if(i>=0){const t=G.save.d.flags.tries||(G.save.d.flags.tries={});t[i]=(t[i]||0)+1}});
+ const mv=(b,k=1)=>({id:'boss',m:{t:b.w.types[0],p:50},strong:true,dmg:BT.dmg[b.i]*k*ease(b.i),told:1});
  const tele=(b,s,t,o)=>{s.flat=b.y0;return C.threat(b.w,s,t,o)},circ=(x,z,r,r0)=>({kind:'circle',x,z,r,r0}),boom=(b,x,z,kind,r,col,sh=.4)=>{C.fx('burst',kind,C.v(x,b.y0+.5,z),{color:col,n:Math.min(46,14+r*5),size:1.2});C.fx('ring',C.v(x,b.y0+.12,z),{color:col,r,t:.35});C.fx('shake',sh);C.snd('boom',{x,y:b.y0,z});try{G.sprouts.dazeNear&&G.sprouts.dazeNear({x,y:b.y0,z},r*.6,2.5)}catch(e){}};
  /* a point inside the arena near the player */
  const nearP=(b,d)=>{const a=rnd(0,TAU);let x=P.pos.x+sin(a)*d,z=P.pos.z+cos(a)*d;const g=b.g,q=Math.hypot(x-g.x,z-g.z);if(q>g.r-1){x=g.x+(x-g.x)/q*(g.r-1);z=g.z+(z-g.z)/q*(g.r-1)}return[x,z]};
