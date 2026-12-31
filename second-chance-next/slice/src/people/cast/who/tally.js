@@ -1,7 +1,7 @@
 /* MR. TALLY. Stands with his heels together and does not lean on anything. Folds, and unfolds. The pen moves; nothing else does.
    He looks at the page and not at you. He looks up once in the hour. */
 const HAT = ['head', 'cap', [0, 0, 0]], PEN = ['haR', [-0.03, -0.098, 0.05], [0.5, 0, 0.75]], pen = (o, t, S, k = 1) => { const w = Math.sin(t * 0.7) > -0.72 ? 1 : 0.1, u = t * 1.9; o[S.hRx] += w * k * ((u % 1.6) * 0.035 - 0.028); o[S.hRy] += w * k * Math.sin(t * 13) * 0.0035; o[S.hRz] += w * k * Math.sin(t * 9.3) * 0.004; };
-export default {
+const T = {
   height: 1.95, life: 0.35, face: 'plain', base: { headX: 0.05 }, holds: { hat: HAT },
   poses: {
     idle: { footL: [0.066, 0.088, 0], footR: [-0.066, 0.088, 0.01], stepL: [0, 0.3, 0], stepR: [0, 0.3, 0], handL: [0.12, 1.24, 0.155], turnL: [-1.45, 0.1, -1.0], elbowL: 0.45, fL: 0.25, iL: 0.2, uL: -0.2, sRX: 0.02, sRZ: 0.1, eR: 0.16, fR: 0.15, headX: 0.12, hold: { shutbook: ['haL', [-0.034, -0.075, -0.02], [0, 0, 1.57]], hat: HAT } },
@@ -20,3 +20,5 @@ export default {
   },
   gait: { stride: 1.35, bob: 0.008, sway: 0.006, tilt: 0.012, twist: 0.04, arms: 0.08, lean: 0, width: 0.6, heel: 0.2, off: 0.5, toe: 0.2 }
 };
+T.poses.writes_down = T.poses.kneel; T.poses.writing_on_his_knee = T.poses.sit;
+export default T;
