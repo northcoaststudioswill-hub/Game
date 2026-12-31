@@ -3,7 +3,7 @@
    Only reads. Never says that anything is so. Writes to the page only when a word has changed. */
 const CSS = `
 #scn .l-minute > :not(.m-root) { display: none !important; }
-#scn .m-root { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; } #scn .m-root.in { opacity: 1; }
+#scn .m-root { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; } #scn .m-root.in { opacity: 1; } #scn .m-root.cut { display: none; }
 #scn .m-lid { position: absolute; left: -6%; right: -6%; height: 0; background: #000; } #scn .m-lid.t { top: 0; border-radius: 0 0 50% 50% / 0 0 22% 22%; } #scn .m-lid.b { bottom: 0; border-radius: 50% 50% 0 0 / 22% 22% 0 0; }
 #scn .m-foot, #scn .m-way { position: absolute; bottom: max(5.5%, 18px); text-shadow: 0 0 .5em #000, 0 1px 2px #000, 0 0 1.2em #000; transition: opacity .3s; } #scn .m-foot { left: max(4.4%, 18px); max-width: min(23em, 46%); } #scn .m-way { right: max(4.4%, 18px); text-align: right; color: #c9ccd2; }
 #scn .m-foot.off, #scn .m-way.off, #scn .m-cap.off { opacity: 0; }
@@ -14,7 +14,7 @@ const CSS = `
 #scn .m-root.touch .m-way { left: max(4.4%, 18px); right: auto; top: max(4%, 14px); bottom: auto; display: flex; gap: .6em; } #scn .m-root.touch .m-foot { max-width: 34%; } #scn .m-root.touch .m-cap { bottom: auto; top: 22%; width: min(26em, 56%); }
 @media (max-width: 640px) { #scn .m-foot { max-width: 60%; } }`;
 export function makeView(game, W) {
-  const { input, layers, data } = game; let root = null, E = null, was = '', saidWas = null, lidWas = -1, barWas = -1, inWas = null, clockWas = null;
+  const { input, layers, data } = game; let root = null, E = null, was = '', saidWas = null, lidWas = -1, barWas = -1, inWas = null, clockWas = null, cutWas = false;
   const el = (c, p, tag = 'div') => { const e = document.createElement(tag); e.className = c; p.append(e); return e; };
   function build() {
     const lay = game.ui.layer('minute'); if (!lay) return false; const s = document.createElement('style'); s.textContent = CSS; lay.append(s); root = el('m-root', lay); E = { lt: el('m-lid t', lay.parentNode.insertBefore(document.createElement('div'), lay)), foot: null }; E.lt.parentNode.className = 'lay'; E.lb = el('m-lid b', E.lt.parentNode); E.clock = el('m-clock', root); E.cap = el('m-cap off', root); E.foot = el('m-foot off', root); E.way = el('m-way off', root); return true;
@@ -23,7 +23,7 @@ export function makeView(game, W) {
   function key(p, act, text) { const e = el('m-key', p), k = input.label(act); if (k) { const s = el('key', e, 'span'); s.textContent = k; } else e.classList.add('big'); e.append(text); const bar = el('', e, 'i'); e.onpointerdown = ev => { ev.preventDefault(); input.touch(act, true); }; e.onpointerup = e.onpointercancel = e.onpointerleave = () => input.touch(act, false); return bar; }
   const NAMES = {}; const called = id => NAMES[id] ??= id === 'dez' ? W('minute_you') : data.cast(id).name;
   return (N, M, real) => {
-    const here = layers.now === 'minute' && !!M && !!N.stage && !N.printing; if (!here && !inWas) return; if (!root && !build()) return;
+    const here = layers.now === 'minute' && !!M && !!N.stage && !N.printing; if (!here && !inWas) return; if (!root && !build()) return; if (cutWas !== N.printing) root.classList.toggle('cut', cutWas = N.printing);
     const street = here && (game.mode.is('minute')) && !N.reading; if (inWas !== here) { inWas = here; root.classList.toggle('in', here); if (!here) { was = ''; E.foot.classList.add('off'); E.way.classList.add('off'); } }
     const clock = here && N.inside > 0.5 && N.inside < 3.4 && !N.eyesOf; if (clock !== clockWas) { clockWas = clock; E.clock.textContent = M.def.clock || ''; E.clock.classList.toggle('in', clock); }
     const lid = here ? N.lid * 51 + (N.eyesOf ? 5.5 * (1 - N.lid) : 0) : 0; if (Math.abs(lid - lidWas) > 0.05) { lidWas = lid; E.lt.style.height = E.lb.style.height = lid.toFixed(1) + '%'; }
