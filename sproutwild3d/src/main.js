@@ -16,7 +16,7 @@ const make=[['save',createSave],['input',createInput],['audio',createAudio],['wo
 for(const[k,f]of make)G[k]=f(G);
 /* update order */
 const order=['input','story','player','sprouts','wild','battle','guardians','party','home','town','interact','world','flora','fx','sky','audio','ui'];
-G.step=dt=>{G.dt=dt;G.time+=dt;for(const k of order){const s=G[k];if(s&&s.update)try{s.update(dt)}catch(e){if(!G['_err'+k]){G['_err'+k]=1;console.error('update '+k,e)}}}G.input.endFrame&&G.input.endFrame()};
+G.step=dt=>{G.dt=dt;G.time+=dt;for(const k of order){const s=G[k];if(s&&s.update)try{s.update(dt)}catch(e){if(!G['_err'+k]){G['_err'+k]=1;console.error('update '+k,e)}}}if(G.mode==='play'&&!G.player.dead)G.save.tick(dt);/* writes the save every 20 seconds */G.input.endFrame&&G.input.endFrame()};
 /* sky.js decides how often the shadows redraw */
 G.draw=()=>{ if(G.sky.render)G.sky.render();else renderer.render(G.scene,G.camera)};
 function size(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(dev?1:Math.min(devicePixelRatio,G.q.pixel*(G.q.auto||1)));renderer.setSize(w,h,false);G.camera.aspect=w/h;G.camera.fov=w<h?68:56;G.camera.updateProjectionMatrix();G.emit('resize',{w,h})}
