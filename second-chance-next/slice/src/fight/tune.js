@@ -13,7 +13,8 @@ export const DEZ = {
   counterFor: 1.0, unseen: 5, blocked: 0.34,
   grab: { reach: 1.3, time: 0.17, miss: 0.42, hold: 1.25 }, shove: 6.4, bottle: { wind: 0.3, fly: 0.34, far: 11, hurt: 6 },
   quiet: 0.6,             /* how much of his squared-up pace, with "attend" held and nobody looking. Nobody hears it */
-  mend: 5, mendAfter: 1.6, mercy: 0.55, down: 2.4
+  mend: 5, mendAfter: 1.6, mercy: 0.55, down: 2.4,
+  softer: 0.62          /* each time he has been knocked flat they hit him this much less hard: she tells him about the goat once, perhaps twice, and not all night */
 };
 export const KIND = {
   /* he holds people. Slow, long arms, one blow is enough */
@@ -39,7 +40,7 @@ export const MEN = {
   gap: [0.7, 1.3], pairLag: 0.3, blocksThen: 2,
   hug: { time: 1.9, hurt: 9, blows: 3 },
   /* what it costs a man's nerve */
-  wall: 4, man: 3, thing: 4.5, thrown: 3, friend: 6, heard: 1, friendDown: 2.5, whiff: 0.4, block: 0.12, dark: 0.45, darkAfter: 1.2, upAgain: 3.2, late: 52, tired: 2.6, steady: 1.5, steadyAfter: 1.4,
+  wall: 4, man: 3, thing: 4.5, thrown: 3, friend: 6, heard: 1, friendDown: 2.5, whiff: 0.4, block: 0.12, dark: 0.45, darkAfter: 1.2, upAgain: 6, late: 52, tired: 2.6, steady: 1.5, steadyAfter: 1.4,
   match: { after: 3.2, strike: 0.7, burn: 2.7, light: 3.3 }, blindEvery: 1.3, sorry: 3.2,
   noise: { run: 7.5, walk: 2.1, boots: 2.2, step: 3.2, blow: 7, crash: 12, glass: 18, scuffle: 5 }
 };

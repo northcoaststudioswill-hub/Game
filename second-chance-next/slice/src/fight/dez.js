@@ -19,7 +19,7 @@ export function makeDez(game, F) {
     },
     /* ---------- what is done to him */
     struck(m, n, clip) {
-      const b = m.body, dx = p.x - b.x, dz = p.z - b.z, d = sqrt(dx * dx + dz * dz) || 1; if (D.held) D.letGo(); D.hp -= n; D.lost += n; D.hidden = 0; D.stop = m.stop = clip ? 2 : 6; D.shake = clip ? 0.3 : 1; D.dx = dx / d * (clip ? 0.8 : 2.4); D.dz = dz / d * (clip ? 0.8 : 2.4); D.mercy = clip ? 0.2 : T.mercy; cam.shake(clip ? 0.25 : 0.62); input.rumble(clip ? 0.3 : 0.9, 0.5, clip ? 70 : 180); bus.emit('fight.struck', m, n); F.M.noise(p.x, p.z, MEN.noise.blow, 'dez');
+      const b = m.body, dx = p.x - b.x, dz = p.z - b.z, d = sqrt(dx * dx + dz * dz) || 1; if (D.held) D.letGo(); n *= Math.pow(T.softer, F.falls); D.hp -= n; D.lost += n; D.hidden = 0; D.stop = m.stop = clip ? 2 : 6; D.shake = clip ? 0.3 : 1; D.dx = dx / d * (clip ? 0.8 : 2.4); D.dz = dz / d * (clip ? 0.8 : 2.4); D.mercy = clip ? 0.2 : T.mercy; cam.shake(clip ? 0.25 : 0.62); input.rumble(clip ? 0.3 : 0.9, 0.5, clip ? 70 : 180); bus.emit('fight.struck', m, n); F.M.noise(p.x, p.z, MEN.noise.blow, 'dez');
       if (D.hp <= 0) { F.fall(); return; } if (clip) return; D.take('hurt'); p.yaw = Math.atan2(-dx, -dz); player.figure.pose(m.kind === 'swing' || m.kind === 'blind' ? 'd_head' : 'd_gut', HIT);
     },
     under(m) { D.counter = T.counterFor; D.owes = m; F.slips++; bus.emit('fight.under', m); cam.shake(0.12); input.rumble(0.1, 0.5, 60); },
