@@ -6,8 +6,8 @@
      sound.music(scene, seconds)                     the band plays this until sound.music(null): see ARR in compose.js. Mostly you do not call it: it follows the scene
      sound.busy()                                    something has happened. When nothing has for a minute and a half the players leave one at a time, until there is only the rain
      sound.speak(who, text, { at, radio, vo })       murmur a line. The lines of talks, the radio, barks and beats do it by themselves
-     sound.log                                       the last 64 cues, for tests. In a Node game this is all there is
-     sound.captions.now                              what a caption says now, with where it came from. ui.draws = { captions: true } and I stop drawing them
+     sound.log                                       the last 512 cues, for tests. In a Node game this is all there is
+     sound.captions.now                              what a caption says now, with where it came from. Drawn here until the interface has pages of its own (ui.draws)
      sound.desk(), sound.sliders()                   the faders as a menu / as menu items { label, value, turn }, for whoever draws the settings
      sound.state()                                   what is playing, in words
    Other departments emit events; listen.js decides what they sound like. They call play() only for things nobody else could know.
@@ -15,7 +15,7 @@
    Settings: master music voice fx captions, and two of our own: mono, quiet (small differences, for a small flat at night). Nothing sounds before the first key, click or tap: there is no audio context until then.
    When the world slows (game.worldScale) the rain slows, sinks and stops with it, and the band winds down like a record under a thumb (minute.look).
    A voice recorded one day: put it in assets/sound/voice/<voice number>.mp3 and that line is no longer a murmur.
-   Emits: sound.cue(name, options), sound.ready, sound.file(name)
+   Emits: sound.cue(name, options, how loud it is from here 0..1), sound.caption({ text, x, z, placed, turn }), sound.ready, sound.file(name)
    Saves nothing.
    How it is made: score.js the song · compose.js the next bar · band.js the players · street.js what goes on by itself · voice.js throats · space.js where · mixer.js the desk · bank.js the recordings ·
    listen.js which event is what · captions.js · make/ how the recordings were cut and the rest was made */
@@ -34,9 +34,9 @@ export function install(game) {
   const S = {
     log, cues, band, street, voice, captions, space, bank: E.bank,
     play(name, o) {
-      const c = cues[name]; if (!c) { if (game.strict) throw new Error('no cue called ' + name); return; } if (log.length > 63) log.shift(); log.push(name); bus.emit('sound.cue', name, o); o = o || NONE;
+      const c = cues[name]; if (!c) { if (game.strict) throw new Error('no cue called ' + name); return; } if (log.length > 511) log.shift(); log.push(name); o = o || NONE;
       const at = o.at || null, reach = c.reach || 1; let v = (c.gain ?? 0.3) * (o.gain ?? 1), pan = 0, lp = 20000; H.d = 0; if (at) { space.hear(at.x, (at.y || 0) + (o.y ?? 1), at.z, H); v *= reach > 1 ? Math.min(1, H.g * reach) : H.g; pan = H.pan; lp = H.lp; }
-      if (!(v >= 0)) return; /* somebody is nowhere at all */ if (c.caption && v > 0.02 && !o.quiet) captions.say(name, c.caption, at); if (v < 0.003 || !env()) return; const t = ctx.currentTime + (o.delay || 0); if (c.duck !== undefined && v > 0.12) desk.duck(c.duck, 0.16);
+      bus.emit('sound.cue', name, o === NONE ? undefined : o, v); if (!(v >= 0)) return; /* somebody is nowhere at all */ if (c.caption && v > 0.02 && !o.quiet) captions.say(name, c.caption, at); if (v < 0.003 || !env()) return; const t = ctx.currentTime + (o.delay || 0); if (c.duck !== undefined && v > 0.12) desk.duck(c.duck, 0.16);
       const k = c.take && E.bank.pick(c.take), rate = (c.rate || 1) * (o.rate || 1) * (c.pitch ? Math.pow(2, (rng.next() * 2 - 1) * c.pitch / 12) : 1), to = c.bus === 'close' ? desk.close : c.bus === 'voice' ? desk.voice : c.bus === 'music' ? desk.music : desk.fx;
       if (k) shot(k, v, pan, lp, rate, to, (c.room || 0) * (H.way === 'wall' ? 0.5 : 1), t); else if (c.files && c.files.length) alone(c.files[rng.int(c.files.length)], v, pan, lp, rate, to, c.room || 0); else if (c.synth) made(c, v, pan, lp, to, t);
     },
@@ -56,8 +56,8 @@ export function install(game) {
   };
   const listen = makeListen(game, S, band, street, voice, captions, space); game.rules.effect('cue', ['?'], n => S.play(n)); game.rules.effect('music', ['?'], n => S.music(n === 'scene' ? null : n));
   /* one row in the pause menu until the interface has a page for it (ui.withSound = true) */
-  bus.on('flow.pause', yes => { const ui = game.ui; if (!yes || !ui || ui.withSound || !ui.menu) return; }); let wrapped = false;
-  function wrap() { const ui = game.ui; if (wrapped || !ui || !ui.menu) return; wrapped = true; const inner = ui.menu; ui.menu = m => { if (m && !ui.withSound && m.title === game.data.line('pause')) { const i = m.items.findIndex(q => q.label === game.data.line('sound')); if (i >= 0) m.items[i] = { label: game.data.line('sound'), run: S.desk }; } inner(m); }; }
+  let wrapped = false;
+  function wrap() { const ui = game.ui; if (wrapped || !ui || !ui.menu) return; wrapped = true; const inner = ui.menu; ui.menu = m => { if (m && !ui.withSound && !ui.draws && m.title === game.data.line('pause')) { const i = m.items.findIndex(q => q.label === game.data.line('sound')); if (i >= 0) m.items[i] = { label: game.data.line('sound'), run: S.desk }; } inner(m); }; }
   bus.on('flow.checkpoint', wrap); bus.on('game.ready', wrap); bus.on('settings.change', () => { if (desk) desk.volume(settings.v); }); if (game.headless) return S;
 
   bus.on('game.ready', () => { E.bank.load(); });

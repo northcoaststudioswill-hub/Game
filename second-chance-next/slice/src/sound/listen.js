@@ -37,6 +37,10 @@ export function makeListen(game, S, band, street, voice, captions, space) {
   /* ---- things in the hand, and paper */
   on('store.card', (id, have) => { if (!have || busy) return; go(id === 'bulb' ? 'card.bulb' : 'card'); S.busy(); }); on('minute.put', c => { if (c) go(c === 'bulb' ? 'card.bulb' : 'card'); }); on('talk.pick', i => { if (i >= 0) go('pick'); }); on('act.use', () => S.busy());
 
+  /* pressing hard, because there is a copy */
+  let signing = false; on('talk.hold', yes => { const T = game.talk.now; signing = !!yes && !!T && T.id === 'terms'; });
+  for (const e of ['ui.move', 'ui.run', 'ui.turn', 'ui.back', 'ui.paper']) on(e, () => go(e));
+
   /* ---- that minute */
   on('layer', (now, was) => { S.busy(); if (now === 'minute' && !ending) { minuteAt = 0; go('dip.in'); relight(); } else if (was === 'minute' && now === 'tonight') { street.lights(null); if (!busy) go('dip.out'); } });
   const eye = l => (l.again && rules.test(l.again.when) && l.again.eye) || l.eye, relight = () => { const M = game.minute.model; if (game.layers.now === 'minute' && M) street.lights(M.def.lights.filter(l => M.isOn(l.id)).map(l => ({ id: l.id, eye: eye(l) }))); };
@@ -57,13 +61,13 @@ export function makeListen(game, S, band, street, voice, captions, space) {
   const L = {
     scene, get stage() { return stage; }, settle() { busy = false; },
     fixed(dt) {
-      busy = false; fresh -= dt; if (fresh < 0) for (let i = 0; i < later.length; i++) go(later[i][0], W(later[i][1], later[i][2], later[i][3])); later.length = 0; const B = band.S; B.quiet += dt; if (due > 0 && (due -= dt) <= 0) band.reply(); if (++tick % 6) return; hands(dt * 6); if (game.flow.opening) stage = game.flow.opening.stage || '';
+      busy = false; fresh -= dt; if (fresh < 0) for (let i = 0; i < later.length; i++) go(later[i][0], W(later[i][1], later[i][2], later[i][3])); later.length = 0; const B = band.S; B.quiet += dt; if (due > 0 && (due -= dt) <= 0) band.reply(); if (++tick % 6) return; hands(dt * 6); if (signing) go('hands.pen', null, 1.6); if (game.flow.opening) stage = game.flow.opening.stage || '';
       const F = game.fight; if (F && F.on && F.men) { let up = 0, wind = false; for (let i = 0; i < F.men.length; i++) { const s = F.men[i].state; if (s !== 'down' && s !== 'sat' && s !== 'gone') up++; if (s === 'windup') wind = true; } const D = F.dez, l = F.lamp && F.lamp(); B.up = up; B.dark = !!l && l.level < 0.3; B.hurt = !!D && D.stage >= 2; if (up > 0) B.last = false; const t = Math.min(1, 0.15 + up * 0.22 + (wind ? 0.2 : 0) + (D ? (D.stage || 0) * 0.2 : 0)); B.tension += (t - B.tension) * 0.06; }
       const T = game.talk.now; B.choosing = !!(T && T.choosing); B.stop = !!(T && T.stop && T.stop.on); let want = scene(); /* a wall, a ladder, a short fall: the band does not turn round for those */ if (want !== hoped) { hoped = want; hopedFor = 0; } else hopedFor += dt * 6; if (hopedFor < 0.9 && band.coming && (want === 'street' || want === 'roof' || want === 'ledge') && (band.coming === 'street' || band.coming === 'roof' || band.coming === 'ledge')) want = band.coming; if (want !== band.coming && !(want === 'shot')) { if (want) band.go(want, { now: want === 'held' || want === 'before' && band.playing === 'held' || want === 'fight', form: want === 'before' && band.playing === 'alley' ? 0 : undefined }); else if (band.playing || band.coming) band.stop(game.layers.now === 'minute' ? 0.12 : 0.8); }
       const look = game.layers.now === 'minute' ? 0 : game.minute.look || 0; band.bend = 1 - 0.66 * look * look; street.minute = game.layers.now === 'minute'; street.on = true; street.dark = want === 'fight' && B.dark; if (street.minute) { minuteAt += dt * 6; street.lowness = 0.27 + 0.05 * Math.sin(minuteAt * 0.21); }
       const talking = voice.talking, near = street.nearset || 0; band.level((want === 'street' || want === 'roof' ? 0.92 : want === 'otis' || want === 'teddy' || want === 'terms' ? 0.72 : want === 'iggy' ? 0.7 : 1) * (talking ? 0.66 : 1) * (1 - 0.6 * near * (street.kitchen || 0)));
     },
-    fight(last) { band.S.last = last; }, reset() { busy = true; fresh = 0.4; later.length = 0; for (const k in lit) delete lit[k]; stage = ''; radio = ''; ending = ''; due = 0; shots = 0; street.lights(null); street.hiss = 0; street.minute = false; }
+    fight(last) { band.S.last = last; }, reset() { busy = true; signing = false; fresh = 0.4; later.length = 0; for (const k in lit) delete lit[k]; stage = ''; radio = ''; ending = ''; due = 0; shots = 0; street.lights(null); street.hiss = 0; street.minute = false; }
   };
   on('fight.last', () => { band.S.last = true; }); on('fight.begin', id => { band.S.last = false; band.S.tension = 0.3; band.S.up = 2; if (id === 'grip') S.busy(); });
   return L;
