@@ -47,3 +47,7 @@ When in doubt about whether something is relevant: it is probably not. Ask.
 - Original work only: no copied characters, levels, art, music or names from other games. Assets are made here or are
   clearly free to use, with the source written down.
 - Do not write artifact links into this repository: it is public, and the links are shared by link.
+- The tone the owner cares most about is that of Harlan Coben's Myron Bolitar novels: wisecracks with heart, family and
+  loyal friends, a dangerous friend whose help costs something, old secrets, page-turning ends to every chapter, a last
+  twist that is personal. Take the spirit and the craft, never those books' characters, names, plots or lines. Beyond
+  that, the owner wants the studio to be creative.
