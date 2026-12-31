@@ -28,3 +28,15 @@ Controller: tools/pad.mjs (Pip). They are no humans and their hand is clumsy; wh
 X throws, X again pulls: learned only at 230 s, by chance (he had been in the warm-up for only ten turns).
 **On?** Yes: "the bowling pins and whoever is complaining up there". Not the back corner of BLUE again.
 **To a friend:** "It's charming and mostly obeys its own logic, but the camera fights you and it sometimes doesn't say why something won't move."
+
+## Guest 3, the Sleepers, KIT's third grey screen (try_whale, places a b c e, 31 December 14:35), 110 turns, 258 s, got as far as the high table in e (turns used up)
+**The rule, in the guest's words:** "make the noise where you want the whale, not where you are going. It stays until the next noise." Half understood at 24 s (gong), fully at 119 s, by a stamp behind the fence "out of cluelessness".
+**To a friend:** "There's a whale that swims to wherever you make noise, and you use it as a raft, a bridge and a lift. The trick is to make the noise in the right place and then get yourself to where the whale is useful."
+**Grins:** the first time she slid under him, looking back and seeing the bridge, the wreck lifted ("Best moment").
+**Wanted to stop:** 80 to 95 s, at gong 2 of place a.
+**Lost:**
+1. PLACE a, 32 to 101 s: gong 2 missed six times (partly the controller). "One miss costs both gongs plus about 4 s of being carried, and that is the game." "Silly that the whale rescues me next to the goal and then I'm hauled away."
+2. PLACE e, 158 to 258 s: understood that the right lift must be UP while he stands on the other side, suspected the stone, but could not shove it: "kept sliding past it".
+3. Fence: gaps look wide enough to walk through.
+**Unexplained:** gold plates (stamping beside them works as well), violet stones, whether a stamp on the high table is too high for her, Y, poles in the water.
+**On?** Yes. "I had a theory and was cross that I couldn't hit the cube." Not the two gongs again.
