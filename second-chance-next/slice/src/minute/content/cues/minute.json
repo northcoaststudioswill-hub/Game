@@ -1,0 +1,23 @@
+{
+  "_note": "Everything that can be heard in there. All stand-ins, made in code; put 'files' in and they are replaced. Nothing here is louder than a footstep, because there is nothing else to hear.",
+  "minute.nib": { "synth": "tick", "f": 5200, "len": 0.05, "gain": 0.07, "bus": "fx" },
+  "minute.open": { "synth": "swell", "f": 98, "len": 1.5, "gain": 0.2, "bus": "fx" },
+  "minute.drop": { "synth": "ring", "f": 2700, "len": 0.09, "gain": 0.02, "bus": "fx" },
+  "minute.lids": { "synth": "thud", "f": 120, "len": 0.07, "gain": 0.1, "bus": "fx" },
+  "minute.chalk": { "synth": "tick", "f": 2600, "len": 0.08, "gain": 0.12, "bus": "fx" },
+  "minute.fall": { "synth": "tick", "f": 1500, "len": 1.1, "gain": 0.6, "bus": "fx" },
+  "minute.step": { "synth": "thud", "f": 74, "len": 0.13, "gain": 0.4, "bus": "fx" },
+  "minute.scrape": { "synth": "tick", "f": 520, "len": 0.42, "gain": 0.16, "bus": "fx" },
+  "minute.run": { "synth": "tick", "f": 900, "len": 0.06, "gain": 0.16, "bus": "fx" },
+  "minute.laugh": { "synth": "thud", "f": 210, "len": 0.1, "gain": 0.06, "bus": "fx" },
+  "minute.radio_a": { "synth": "ring", "f": 420, "len": 0.09, "gain": 0.05, "bus": "voice" },
+  "minute.radio_b": { "synth": "ring", "f": 510, "len": 0.12, "gain": 0.05, "bus": "voice" },
+  "minute.radio_c": { "synth": "ring", "f": 370, "len": 0.16, "gain": 0.05, "bus": "voice" },
+  "minute.squeak": { "synth": "swell", "f": 1180, "len": 0.16, "gain": 0.035, "bus": "fx" },
+  "minute.bowl": { "synth": "ring", "f": 640, "len": 0.5, "gain": 0.07, "bus": "fx" },
+  "minute.tin": { "synth": "tick", "f": 2100, "len": 0.05, "gain": 0.2, "bus": "fx" },
+  "minute.breath": { "synth": "swell", "f": 96, "len": 0.8, "gain": 0.05, "bus": "fx" },
+  "minute.breath_out": { "synth": "tick", "f": 640, "len": 0.7, "gain": 0.05, "bus": "fx" },
+  "minute.gutter": { "synth": "tick", "f": 210, "len": 0.9, "gain": 0.4, "bus": "fx" },
+  "minute.gutter_low": { "synth": "thud", "f": 48, "len": 0.8, "gain": 0.5, "bus": "fx" }
+}
