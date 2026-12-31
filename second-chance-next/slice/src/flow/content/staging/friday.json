@@ -3,8 +3,8 @@
   "night": "friday",
   "map": "ferry",
   "people": [
-    {"cast": "heavy", "at": "satchel_1", "yaw": 60, "pose": "crouch", "hands": "work", "when": "signed !fought satchel_men=0", "block": 0},
-    {"cast": "heavy_b", "at": "satchel_2", "yaw": -60, "hands": "work", "when": "signed !fought satchel_men=0", "block": 0},
+    {"cast": "heavy", "at": "satchel_1", "yaw": 60, "pose": "crouch", "hands": "work", "when": "signed !fought", "block": 0},
+    {"cast": "heavy_b", "at": "satchel_2", "yaw": -60, "hands": "work", "when": "signed !fought", "block": 0},
     {
       "cast": "otis",
       "at": "step",
@@ -69,8 +69,8 @@
       "r": 2.4,
       "label": "Your satchel",
       "verb": "Pick up",
-      "when": "fought !has:slip",
-      "effects": ["give slip", "give ticket", "emit coat.look slip"]
+      "when": "fought !has:slip !combat:satchel",
+      "effects": ["give slip", "give ticket"]
     },
     {
       "id": "knock",

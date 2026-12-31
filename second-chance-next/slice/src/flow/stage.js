@@ -18,6 +18,8 @@ export function makeStage(game) {
   const S = {
     /* everybody where they belong, at once: nobody is looking (a checkpoint, a save) */
     set(night) { list = []; ids.length = 0; sent = []; for (const s of Object.values(game.content.staging || {})) if (world.map && s.map === world.map.id && (s.night || null) === (night || null)) { for (const t of s.things || []) act.add({ ...t }); for (const z of s.zones || []) act.zone({ ...z }); for (const p of s.people || []) list.push({ ...p, id: p.id || p.cast }); } for (const p of list) if (!ids.includes(p.id)) ids.push(p.id); for (const id of ids) { const p = want(id); if (p) put(p); } },
+    /* somebody no scene needs any more: gone when nobody is looking */
+    leave(id) { const f = people.get(id); if (!f) return; f.entry = LEFT; if (!ids.includes(id)) ids.push(id); },
     eyed, seen, put, away, spot,
     /* walk somebody who is not part of any scene: the other side, going about its business */
     send(id, path, speed = 1.2, o = {}) { let f = people.get(id); const pts = path.map(spot); if (!f) { f = people.make(o.cast || id, 'tonight', [pts[0].x, pts[0].y, pts[0].z, 0], id); pts.shift(); f.mover.yaw = pts.length ? Math.atan2(pts[0].x - f.mover.x, pts[0].z - f.mover.z) : 0; f.mover.pyaw = f.mover.yaw; } f.hands('none'); sent = sent.filter(q => q.id !== id); sent.push({ id, f, pts, speed, keep: !!o.keep, done: o.done || null, t: 0 }); return f; },
