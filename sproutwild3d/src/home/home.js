@@ -69,7 +69,7 @@ export function createHome(G){
  function produce(dt){for(const r of list){const b=r.b;r.busy=false;if(r.con||!BASE_RATE[b.k])continue;const cap=capOf(b);if(b.store>=cap){b.store=cap;continue}let add=rate(r)*dt;
    if(b.k==='kiln'){/* each ingot takes one ore */while(add>0&&b.store<cap){const fr=b.store%1;if(fr<1e-6&&!b.hot){if(d().res.ore<1)break;d().res.ore--;b.hot=1}const st=Math.min(add,1-fr);b.store+=st;add-=st;if(b.store%1<1e-6||b.store%1>1-1e-6){b.store=Math.round(b.store);b.hot=0}r.busy=true}}
    else{b.store=Math.min(cap,b.store+add);r.busy=!!b.worker}}}
- function autoJobs(){const D=d(),used=new Set();for(const r of list){const b=r.b;if(b.worker&&(!who(b.worker)||used.has(b.worker)||r.con)){b.worker=null;b.hand=0}if(b.worker)used.add(b.worker)}
+ function autoJobs(){const D=d(),used=new Set();for(const r of list){const b=r.b;if(b.worker&&(!who(b.worker)||used.has(b.worker))){b.worker=null;b.hand=0}if(b.worker)used.add(b.worker)}
   for(const r of list){const b=r.b;if(b.worker||r.con||!BASE_RATE[b.k]||b.hand===2)continue;let best=null,bs=0;for(const x of D.box){if(used.has(x.uid))continue;const s=skillOf(x,b.k)+x.lv*.001;if(s>=1&&s>bs){bs=s;best=x}}if(best){b.worker=best.uid;used.add(best.uid)}}}
  const crew=createCrew(G,H);
  H.workSpot=j=>{const r=list[j],w=WORKAT[r.b.k]||[0,FOOT[r.b.k][1]/2+.6];return loc(r,w[0],w[1])};
@@ -99,9 +99,11 @@ export function createHome(G){
  function bad(k,x,z,yaw){const f=footOf(k,yaw),a=f[0]/2+.25,b=f[1]/2+.25;for(const i of[-1,1])for(const j of[-1,1])if(Math.hypot(x+i*a,z+j*b+40)>40.5)return'Inside the walls, please';for(const r of NOR)if(x+a>r[0]&&x-a<r[2]&&z+b>r[1]&&z-b<r[3])return'Leave the paths and gardens clear';for(const c of NOC)if(Math.hypot(Math.max(0,Math.abs(x-c[0])-a),Math.max(0,Math.abs(z-c[1])-b))<c[2])return'Leave the paths and gardens clear';
   for(const r of list)if(Math.abs(x-r.b.x)<a+r.f[0]/2+.35&&Math.abs(z-r.b.z)<b+r.f[1]/2+.35)return'Something is already here';return''}
  H.valid=(k,x,z,yaw=0)=>!bad(k,x,z,yaw);
+ /* a free patch for it, nearest the north side of the Lantern, for the goal arrow */
+ {let key='',at=null;H.spotFor=k=>{const q=k+list.length;if(q===key)return at;key=q;at=null;let bd=1e9;for(let x=-34;x<=34;x+=2)for(let z=-74;z<=-6;z+=2){const d=Math.hypot(x,z+30);if(d<bd&&!bad(k,x,z,0)){bd=d;at=[x,z]}}return at}}
  H.startPlacing=k=>{const w=H.why(k);if(w){G.ui.toast(w+'.',{icon:k});return false}const P=G.player.pos;if(Math.hypot(P.x,P.z+40)>60){G.ui.toast('You can only build at Sunkeep.',{icon:k});return false}cancel();if(G.player.bonded)G.player.unbond();
   const g=new THREE.Group(),b=building(k,1),m=new THREE.Mesh(merge(b.near()),gm),f=FOOT[k],pl=new THREE.Mesh(new THREE.PlaneGeometry(f[0],f[1]).rotateX(-Math.PI/2),pm),gr=new THREE.GridHelper(20,10,'#ffffff','#ffffff');gr.material.dispose();gr.material=lm;pl.position.y=.1;m.position.y=.04;g.add(m,pl);G.scene.add(g,gr);
-  ghost={k,g,gr,m,yaw:Math.round((G.player.camYaw)/(Math.PI/2))*Math.PI/2,x:1e9,z:0,err:'',d:0,say:0};H.placing=k;G.setMode('build');const c=G.input.device;G.ui.toast(c==='touch'?'Walk to move it. Tap BUILD to build it.':'Walk to move it. ACT builds, SWAP turns it, SNEAK stops.',{icon:k});return true};
+  ghost={k,g,gr,m,yaw:Math.round((G.player.camYaw)/(Math.PI/2))*Math.PI/2,x:1e9,z:0,err:'',d:0,say:0};H.placing=k;G.setMode('build');const c=G.input.device;G.ui.toast(c==='touch'?'Walk to move it. Tap BUILD to build it.':c==='pad'?'Walk to move it. USE builds it, SWAP turns it, SNEAK stops.':'Walk to move it. E builds it, Q turns it, C stops.',{icon:k});return true};
  function cancel(){if(!ghost)return;const{g,gr}=ghost;G.scene.remove(g,gr);g.traverse(o=>o.geometry&&o.geometry.dispose());gr.geometry.dispose();ghost=null;H.placing=null}
  H.cancelPlacing=()=>{cancel();if(G.mode==='build')G.setMode('play')};H.turn=()=>{if(ghost){ghost.yaw+=Math.PI/2;ghost.x=1e9;G.audio.play('tick')}};
  H.confirm=()=>{if(!ghost)return false;if(ghost.err){G.ui.toast(ghost.err+'.',{icon:ghost.k});G.audio.play('no');return false}const{k,x,z,yaw}=ghost;if(!G.save.pay(DEF(k).cost)){H.cancelPlacing();return false}cancel();const b={k,x,z,yaw,lv:1,store:0,worker:null};d().builds.push(b);const r=add(b);raise(r);if(G.player.model.play)G.player.model.play('build');G.audio.play('place',{pos:r.front});crew.scatter();G.setMode('play');return true};

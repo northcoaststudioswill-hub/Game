@@ -8,7 +8,7 @@ export const TYPES=[{n:'EMBER',c:'#f07830',d:'#983818',l:'#f8c070',tip:'Burns br
 export const BEATS={0:[4,3],1:[3,0],2:[0,1],3:[2,4],4:[2,1],5:[]}; /* key is strong against the listed */
 export const effect=(moveType,targetTypes)=>{if(moveType<0)return 1;let m=1;for(const t of targetTypes){if(BEATS[moveType].includes(t))m*=1.6;else if(BEATS[t]&&BEATS[t].includes(moveType))m*=.65}return m};
 export const statsOf=(s,lv)=>({hp:s.hp+4*(lv-1),atk:s.atk+2*(lv-1),def:s.def+2*(lv-1),spd:s.spd+(lv-1)});
-export const xpFor=lv=>12+lv*lv*3;
+export const xpFor=lv=>12+lv*lv*2;
 /* who lives where: [species, weight] and level range */
 export const WILDS={MEADOW:{lv:[2,5],n:14,t:[['CINDERCAP',3],['PEBBLIT',3],['FERNFANG',3],['DRIZZLET',2],['ZIPWIG',2]]},SQUIRE:{lv:[5,8],n:11,t:[['LANTERNWISP',2],['FERNFANG',3],['PEBBLIT',2],['DRIZZLET',2],['CLOVERIMP',2]]},
  HOLLOW:{lv:[7,11],n:11,t:[['MELONKIN',4],['FERNFANG',2],['MAGMOSS',1],['CLOVERIMP',2]]},WASTES:{lv:[9,14],n:12,t:[['CINDERCAP',3],['MAGMOSS',2],['PEBBLIT',2],['BOULDERHOUND',2],['ZIPWIG',2]]},SHORE:{lv:[8,13],n:12,t:[['DRIZZLET',3],['TIDEBUD',3],['FERNFANG',1],['CLOVERIMP',2]]},

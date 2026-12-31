@@ -13,7 +13,7 @@ export function createSprouts(G){
  function add(t,pos,stage=0){const p=G.player.pos,m=G.creatures.makeSprout(t);m.setStage(stage);const s={id:uid++,type:t,stage,model:m,pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:R()*6.28,state:'follow',t:0,vy:0,air:false,wet:false,wl:null,ride:null,riders:0,slot:0,hopT:R()*2,seed:R()*100,from:new THREE.Vector3(),to:new THREE.Vector3(),T:1,arc:1,target:null,tr:null,off:new THREE.Vector3(),item:null,itemN:0,stuck:0,far:9,spin:0,leaf:null,wall:0};
   s.pos.copy(pos||p);if(!pos){s.pos.x+=(R()-.5)*3;s.pos.z+=(R()-.5)*3;s.pos.y=G.world.heightAt(s.pos.x,s.pos.z)}m.root.position.copy(s.pos);m.root.scale.setScalar(SIZE);list.push(s);garden.learn(t);if(!has[type])type=t;sync();return s}
  const S={list,has,cap,counts,count,available,add,join(t,stage,pos){const s=add(t,pos,stage);toss(s,3.2,(R()-.5)*2.4,(R()-.5)*2.4);s.model.play('pluck');return s}};
- const garden=createGarden(G,S);
+ const garden=createGarden(G,S);S.gateNear=garden.gateNear;S.bush=garden.bush;S.hitGate=garden.hitGate;
  const setType=t=>{if(t===type||!(t>=0&&t<6))return;type=t;for(const s of list)if(s.state==='hand')s.state='back';snd('tick');G.emit('sproutType',{type})};
  function cycle(){for(let i=1;i<=6;i++){const t=(type+i)%6;if(has[t]){setType(t);return t}}return type}
 

@@ -48,7 +48,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   /* what it does by itself only softens, and QUICK never finishes a foe. Only a STRONG one can, and only when the foe is already barely up. */
   const low=w.hp<=Math.max(1,w.maxHp*.15);if(mv.auto)n=Math.min(n,Math.floor(w.hp-w.maxHp*.42));
   else if(low&&!w.minion){/* your buddy can see it is beaten. It stops itself, unless you ask for a STRONG hit twice */
-   if(mv.strong&&!mv.gentle&&w.askT>G.time)n=Math.ceil(w.hp);else{n=0;if(!mv.told){mv.told=1;if(mv.strong&&!mv.gentle)w.askT=G.time+4;num(w.pos,(w.height||1)+.6,'HOLDS BACK','#a0e0ff');toast('It is beaten. Throw light! (Another STRONG hit would lose it.)');lie(w)}}}
+   if(mv.strong&&!mv.gentle&&w.askT>G.time)n=Math.ceil(w.hp);else{n=0;if(!mv.told){mv.told=1;if(mv.strong&&!mv.gentle)w.askT=G.time+4;num(w.pos,(w.height||1)+.6,'HOLDS BACK','#a0e0ff');toast(mv.strong&&!mv.gentle?'Another STRONG hit would lose it. Throw light!':'It is beaten. Throw light!');lie(w)}}}
   else if(w.hp-n<w.maxHp*.08)n=Math.ceil(w.hp-Math.max(1,w.maxHp*.08));if(n<=0)return 0;
   const p=w.pos,H=w.model&&w.model.height||1;num(p,H+.5,n+(crit?'!':''),crit?'#ff9ad8':e>1.2?'#ffd040':e<.9?'#b8c0d0':'#ffffff');if(!mv.auto&&!mv.told){mv.told=1;if(e>1.2){fx('number',_c.set(p.x,p.y+H+1.15,p.z),'STRONG!','#ff8a30');snd('super',p)}else if(e<.9)fx('number',_c.set(p.x,p.y+H+1.15,p.z),'weak','#98a4b8');if(crit)snd('crit',p)}
   if(w.model){w.model.flash&&w.model.flash('#ffffff');if(!C.busy(w)&&!mv.auto)w.model.play&&w.model.play('hurt')}snd(mv.auto?'hit_soft':'hit',p);if(!mv.auto){fx('hitstop',mv.strong||e>1.2?.07:.035);if(mv.strong)fx('shake',.2)}
@@ -60,8 +60,8 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  let dodgeT=-9,perfT=-9;const now=()=>G.time;
  function perfect(p){if(now()-perfT<.9)return;perfT=now();C.slowT=.95;B.free=4;fx('flash','#fff6c0',.12);fx('ring',_a.set(p.x,p.y+.2,p.z),{color:'#ffe970',r:3,t:.45});fx('hitstop',.06);snd('perfect',p);G.emit('perfect')}
  const recent=()=>now()-dodgeT<.62;
- function hurtUs(att,who,mv,k=1){const p=C.body(who);if(who===me){let n=mv.dmg?mv.dmg*k:(7+att.lv*.36)*Math.sqrt(Math.max(20,mv.m.p)/45)*(mv.strong?1.35:1)*Math.min(1.5,mod(att,'atk'))*k*(att.weakT>0?.7:1)*(TUNE.player);n=Math.round(n*rnd(.94,1.06));if(n>0){fx('burst','spark',_a.set(p.x,p.y+1,p.z),{color:'#ff8060',n:10});P.hurt(n,C.body(att))}return}
-  if(!buddy.data)return;const e=effect(mv.m.t,typesOf(buddy));let n=mv.dmg?buddy.maxHp*mv.dmg*k*.0115/Math.max(.7,mod(buddy,'def')):power(att,buddy,mv,k)*Math.min(1.4,e)*TUNE.foe*(att.weakT>0?.7:1);n=Math.max(1,Math.round(n));const d=buddy.data,was=d.hp;if(P.bonded){if(P.hurt(n,C.body(att))===false)return}else d.hp=Math.max(0,d.hp-n);num(p,buddy.height+.6,String(n),'#ff7060');snd('hurt_buddy',p);const m=P.bonded?C.bondModel():buddy.model;m&&m.flash&&m.flash('#ff5040');if(!C.busy(buddy))buddy.play('hurt');G.emit('buddyHurt',{buddy:d,n});if(P.bonded)fx('shake',.2);if(was>0&&d.hp<=0&&!P.bonded)buddy.downed()}
+ function hurtUs(att,who,mv,k=1){const p=C.body(who);if(who===me){let n=mv.dmg?mv.dmg*k:(7+att.lv*.36)*Math.sqrt(Math.max(20,mv.m.p)/45)*(mv.strong?1.35:1)*Math.min(1.5,mod(att,'atk'))*k*(att.weakT>0?.7:1)*TUNE.player*packK(.62,.5);n=Math.round(n*rnd(.94,1.06));if(n>0){fx('burst','spark',_a.set(p.x,p.y+1,p.z),{color:'#ff8060',n:10});P.hurt(n,C.body(att))}return}
+  if(!buddy.data)return;const e=effect(mv.m.t,typesOf(buddy));let n=mv.dmg?buddy.maxHp*mv.dmg*k*.0115/Math.max(.7,mod(buddy,'def')):power(att,buddy,mv,k)*Math.min(1.4,e)*TUNE.foe*packK(.8,.68)*(att.weakT>0?.7:1);n=Math.max(1,Math.round(n));const d=buddy.data,was=d.hp;if(P.bonded){if(P.hurt(n,C.body(att))===false)return}else d.hp=Math.max(0,d.hp-n);num(p,buddy.height+.6,String(n),'#ff7060');snd('hurt_buddy',p);const m=P.bonded?C.bondModel():buddy.model;m&&m.flash&&m.flash('#ff5040');if(!C.busy(buddy))buddy.play('hurt');G.emit('buddyHurt',{buddy:d,n});if(P.bonded)fx('shake',.2);if(was>0&&d.hp<=0&&!P.bonded)buddy.downed()}
  const evFree=s=>s.low&&P.pos.y-C.h(P.pos.x,P.pos.z)>.7;
  /* what a shape does the moment it goes off. o: {k share of damage, sure main target, seen [] hit once only, debuff} */
  C.strike=(c,s,mv,o={})=>{const k=o.k||1,seen=o.seen;let n=0;
@@ -78,7 +78,9 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  /* ---- who is in the fight ---- */
  const foes=[];C.foes=foes;
  /* light slides off a buddy that is still on its feet and angry. Soften it first, and throw most when it is OPEN */
- {const shine=G.wild.shine;G.wild.shine=(w,a,o)=>{if(w&&!w.boss&&!w.minion&&foes.includes(w))a*=w.down>0?TUNE.down:w.stagger>0?TUNE.open:w.hp<w.maxHp*.5?TUNE.soft:TUNE.angry;return shine(w,a,o)}}
+ /* packs: gentler blows and quicker light, so three is a bigger fight but not three times the fight */
+ const packK=(two,three)=>{let n=0;for(const f of foes)if(!f.boss&&!f.minion&&!(f.down>0))n++;return n>2?three:n>1?two:1};
+ {const shine=G.wild.shine;G.wild.shine=(w,a,o)=>{if(w&&!w.boss&&!w.minion&&foes.includes(w))a*=w.down>0?TUNE.down:w.stagger>0?TUNE.open:w.hp<w.maxHp*.5?TUNE.soft:TUNE.angry,a*=packK(1.3,1.6);return shine(w,a,o)}}
  function join(w){if(foes.includes(w))return;if(w.side!=='them')w.side='them';if(w.state!=='fight'&&!w.boss&&w.state!=='flee')w.state='fight';if(w.state!=='fight'&&!w.boss)return;w.bt=w.bt||{cd:rnd(.8,1.4),turn:Math.random()<.5?1:-1,stagIn:0,t:0};w.stagger=0;w.down=0;w.buff=w.buff||{};foes.push(w);if(!C.active){C.active=B.active=true;B.foe=w;C.first=w;C.start=G.time;if(!w.boss){G.emit('battleStart',{foe:w});if(!w.minion)try{G.audio.music('battle')}catch(e){}}}}
  C.join=join;
  function leave(w){const i=foes.indexOf(w);if(i>=0)foes.splice(i,1);C.cancel(w);w.stagger=0;w.down=0;if(C.main===w)C.main=null}C.leave=leave;
@@ -111,8 +113,8 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   const st=STYLE[s.t[0]]||STYLE[0],pack=foes.length-(boss.on?1:0);b.cd-=dt*(w.slowT>0?.6:1)*(t===me&&stillT>1.1?1.5:1);if(!b.move&&b.cd<.6)b.move=pickMove(w);
   const turn=!winding&&packT<=0;if(b.cd<=0&&turn&&g<(REACH[b.move]||6)){
    if(!b.feinted&&Math.random()<st.feint){b.feinted=true;w.busy=C.run(feint(w,t,st),w);b.cd=.12;return}b.feinted=false;
-   const strong=w.lv>5&&Math.random()<(st.heavy||.2)&&MOVES[b.move].p<90;w.windK=clamp(1.15-w.lv*.014,.8,1.1);w.busy=C.run(M.cast(w,t,b.move,strong),w);w.casting=w.busy;if(!w.minion&&G.wild.note)G.wild.note(w.sp,'moves');b.move=null;winding++;packT=pack>1?1.15:0;b.act=null;
-   const more=!b.combo&&w.lv>3&&Math.random()<st.again;b.combo=more;b.cd=more?rnd(.35,.6):rnd(1.15,2.1)*(s.temper==='fierce'?.85:1)*clamp(1.22-w.lv*.012,.92,1.2)*(pack>1?1.15+pack*.12:1);return}
+   const strong=w.lv>5&&Math.random()<(st.heavy||.2)&&MOVES[b.move].p<90;w.windK=clamp(1.15-w.lv*.014,.8,1.1);w.busy=C.run(M.cast(w,t,b.move,strong),w);w.casting=w.busy;if(!w.minion&&G.wild.note)G.wild.note(w.sp,'moves');b.move=null;winding++;packT=pack>1?2:0;b.act=null;
+   const more=!b.combo&&w.lv>3&&pack<2&&Math.random()<st.again;b.combo=more;b.cd=more?rnd(.35,.6):rnd(1.15,2.1)*(s.temper==='fierce'?.85:1)*clamp(1.22-w.lv*.012,.92,1.2)*(pack>1?1.15+pack*.12:1);return}
   /* between attacks it does something: press in, circle, spring back, or run round behind */
   b.actT=(b.actT||0)-dt;if(!b.act||b.actT<=0){let q=Math.random()*(st.press+st.circle+st.back+st.flank);b.act=(q-=st.press)<0?'press':(q-=st.circle)<0?'circle':(q-=st.back)<0?'back':'flank';b.actT=rnd(.9,1.9);b.turn=Math.random()<.5?1:-1;if(st.hop&&(b.act==='back'||b.act==='flank')&&b.cd>.5&&g<6){const a=y+(b.act==='back'?Math.PI:1.5*b.turn);w.busy=C.run(spring(w,Math.sin(a),Math.cos(a),2.8),w);return}}
   let want=(pack>1&&!turn?1.6:0)+(s.temper==='timid'?st.near+.8:st.near);if(b.act==='press')want-=1;if(b.act==='back')want+=1.8;if(b.cd<.6)want=Math.min(want,(REACH[b.move]||6)-2.4);
@@ -151,7 +153,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  function doMove(q){let t=C.active?target():null,node=null;if(!t)t=anyWild(P.bonded?14:18);if(!t&&MOVES[q.id].p){node=!P.bonded&&G.flora.nearestNode?G.flora.nearestNode(P.pos,['tree','rock','ore','bush'],7):null;const a=C.body(buddy);if(node)phantom.pos.copy(node.pos);else{const y=P.bonded?P.yaw:P.camYaw+Math.PI;phantom.pos.set(a.x+Math.sin(y)*5,a.y,a.z+Math.cos(y)*5)}t=phantom}
   if(P.bonded&&t&&!t.phantom&&MOVES[q.id].p&&M.gap(buddy,t)>(REACH[q.id]||6)+3){const a=C.body(buddy);phantom.pos.set(a.x+Math.sin(P.yaw)*5,a.y,a.z+Math.cos(P.yaw)*5);t=phantom}
   if(!t)t=phantom;C.cancel(buddy);q.t0=t;q.node=node;buddy.busy=C.run(command(q),buddy);const total=COOL(q.id)*(q.strong?2:1);if(!q.free)cds[key(q.id)]={t:total,T:total};G.emit('move',{id:q.id,strong:q.strong,buddy:buddy.data})}
- const B={active:false,foes,foe:null,guardian:null,TUNE,handlesBondMoves:true,drivesFoes:true,free:0,threats:T.live,get buddy(){return buddy.out||P.bonded?buddy:null},get main(){return C.main},inside,C,
+ const B={active:false,foes,foe:null,guardian:null,TUNE,handlesBondMoves:true,drivesFoes:true,free:0,threats:T.live,get buddy(){return buddy.out||P.bonded?buddy:null},get main(){return C.main},/* true while blows on the foe w (or the Guardian) do nothing and only light works */shielded:w=>{w=w||B.guardian;return!!(w&&w.shielded)},inside,C,
   moves,slots:()=>moves().map((id,i)=>({id,n:MOVES[id].n,t:MOVES[id].t,p:MOVES[id].p,cd:B.cooldown(i)})),
   /* 1 = just used, 0 = ready */
   cooldown(i){const id=moves()[i];const c=id&&cds[key(id)];return c&&c.t>0?c.t/c.T:0},cooldownLeft(i){const id=moves()[i],c=id&&cds[key(id)];return c?Math.max(0,c.t):0},

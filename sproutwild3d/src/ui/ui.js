@@ -17,7 +17,8 @@ export function createUI(G){const root=document.getElementById('ui');root.append
   get top(){return this.stack[this.stack.length-1]},
   list(){const t=this.top;if(!t||!t.el)return[];const out=[];const w=e=>{for(const c of e.children){if(c._f&&!c.classList.contains('off'))out.push(c);else if(c.children.length)w(c)}};w(t.el);return out},
   focusEl(e,quiet){if(!e)return;if(this.cur&&this.cur!==e)this.cur.classList.remove('on');const ch=this.cur!==e;this.cur=e;if(this.top)this.top.last=e;e.classList.add('on');if(ch&&!quiet)snd('tick',{vol:.35});
-   if(ch){const s=e.closest('.bd');if(s){const a=e.getBoundingClientRect(),b=s.getBoundingClientRect();if(a.top<b.top+14)s.scrollTop-=b.top+34-a.top;else if(a.bottom>b.bottom-14)s.scrollTop+=a.bottom-b.bottom+22}if(e._sel)e._sel()}},
+   if(ch){if(!e._still)this.see(e);if(e._sel)e._sel()}},
+  see(e){const s=e.closest('.bd,.pop .card');if(!s)return;const a=e.getBoundingClientRect(),b=s.getBoundingClientRect();if(a.top<b.top+14)s.scrollTop-=b.top+34-a.top;else if(a.bottom>b.bottom-14)s.scrollTop+=a.bottom-b.bottom+22},
   fire(e){if(e&&e._go){snd('select',{vol:.6});e._go(e)}},
   move(dx,dy){const t=this.top;if(!t)return;if(t.dir&&t.dir(dx,dy))return;const L=this.list();if(!L.length)return;if(!this.cur||!L.includes(this.cur)){this.focusEl(L[0]);return}
    if(dx&&this.cur._adj){this.cur._adj(dx);return}
@@ -27,7 +28,7 @@ export function createUI(G){const root=document.getElementById('ui');root.append
    if(b)this.focusEl(b)}};
  /* keys go in a queue read in update, so a press never counts twice */
  const keys=[],KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Enter:'ok',NumpadEnter:'ok',Space:'ok',KeyE:'ok',Escape:'back',Backspace:'back',KeyQ:'back',KeyM:'map',KeyP:'menu'};
- addEventListener('keydown',e=>{if(G.mode==='play'||G.mode==='build'||G.mode==='scene')return;const k=KM[e.code];if(!k)return;if(e.repeat&&(k==='ok'||k==='back'||k==='map'||k==='menu'))return;keyUsed=true;keys.push(k)});
+ addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&hud.mayBuild()){menu.open('build');return}if(G.mode==='play'||G.mode==='build'||G.mode==='scene')return;const k=KM[e.code];if(!k)return;if(e.repeat&&(k==='ok'||k==='back'||k==='map'||k==='menu'))return;keyUsed=true;keys.push(k)});
  addEventListener('mousemove',e=>{if(G.mode==='play'||e.movementX===0&&e.movementY===0)return;const b=e.target.closest&&e.target.closest('button');if(b&&b._f&&b!==nav.cur&&nav.list().includes(b))nav.focusEl(b,true)});
  const pad={},rep={t:0,d:''};
  function readPad(dt){let g=null;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.connected){g=p;break}}catch(e){}if(!g)return;const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=(i,k)=>{const v=b(i);if(v&&!pad[i])keys.push(k);pad[i]=v};edge(0,'ok');edge(1,'back');edge(9,'menu');edge(8,'map');

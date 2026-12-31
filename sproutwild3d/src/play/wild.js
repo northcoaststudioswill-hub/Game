@@ -2,9 +2,11 @@
    While w.state==='fight' the battle system moves them (w.pos, w.yaw, w.speed); this file always places and animates the model.
    w.onShine(points,opts) / w.onHit(o): a guardian's owner may set these; return true to say "handled".
    w.sign is what the UI may draw over it: null, notice, spotted, warn, sleep, eat, happy. */
-import {THREE,part,mesh,merge,ball,cyl,damp,clamp,angDiff,dist2} from '../core/kit.js';import {sp as spOf,statsOf,WILDS,TYPES,SPOTS} from '../core/data.js';
+import {THREE,part,mesh,merge,ball,cyl,damp,clamp,angDiff,dist2} from '../core/kit.js';import {sp as spOf,statsOf,WILDS,TYPES,SPOTS} from '../core/data.js';import {REGIONS,regionAt} from '../core/height.js';
 import {senseRate,offNose,landBetween,badSpot,pickSpecies,isOut,NOCTURNAL,SWIMMERS,inArena,nearHome} from './wild-sense.js';
-const CAP=16,NEAR=45,FAR=110,GONE=140;
+const CAP=16,NEAR=45,FAR=110,GONE=140,AHEAD=84,PASSED=62;
+/* open country round Sunkeep belongs to the nearest wild place, so no road is empty */
+const wildReg=(x,z)=>{const r=regionAt(x,z).id;if(WILDS[r])return r;let b='MEADOW',bd=1e9;for(const q of REGIONS)if(WILDS[q.id]){const d=Math.hypot(x-q.x,z-q.z)/q.r;if(d<bd){bd=d;b=q.id}}return b};
 export function createWild(G){
  const R=Math.random,list=[],friends=[],fading=[],baits=[];let uid=1,frame=0,spawnT=0,lastX=0,lastZ=0,friendT=0,rush=0;
  const v=new THREE.Vector3(),head=new THREE.Vector3(),fwd=new THREE.Vector3(),SW={swim:false,air:false},sense={noise:0,sneaking:false,hidden:false,cloak:0},ws={sleep:false,eat:false};
@@ -23,11 +25,12 @@ export function createWild(G){
 
  /* ---- who is out ---- */
  const inView=(x,z)=>{G.camera.getWorldDirection(fwd);const dx=x-G.camera.position.x,dz=z-G.camera.position.z,d=Math.hypot(dx,dz)||1,f=Math.hypot(fwd.x,fwd.z)||1;return(dx*fwd.x+dz*fwd.z)/(d*f)>.55};
- function trySpawn(fresh){if(list.length>=CAP)return false;const p=G.player.pos,near=fresh?32:NEAR,a=R()*6.283,d=near+R()*(FAR-near),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
-  if(!fresh&&d<100&&inView(x,z))return false;const reg=G.world.regionAt(x,z).id,W=WILDS[reg];if(!W)return false;let here=0;for(const w of list)if(!w.guardian&&G.world.regionAt(w.pos.x,w.pos.z).id===reg)here++;if(here>=W.n)return false;
+ let trX=0,trZ=0; /* where you were about a second ago */
+ function trySpawn(fresh){if(list.length>=CAP)return false;const p=G.player.pos,near=fresh?32:NEAR,mv=Math.hypot(p.x-trX,p.z-trZ),ahead=!fresh&&mv>1.2&&R()<.7,a=ahead?Math.atan2(p.x-trX,p.z-trZ)+(R()-.5)*1.5:R()*6.283,d=ahead?AHEAD+R()*30:near+R()*(FAR-near),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
+  if(!fresh&&d<AHEAD&&inView(x,z))return false;const reg=wildReg(x,z),W=WILDS[reg];if(!W)return false;let here=0;for(const w of list)if(!w.guardian&&wildReg(w.pos.x,w.pos.z)===reg)here++;if(here>=W.n)return false;
   const id=pickSpecies(reg,G.sky.hour,R);if(!id||badSpot(G,x,z,id))return false;for(const w of list)if(Math.hypot(w.pos.x-x,w.pos.z-z)<16)return false;
   const s=spOf(id),n=Math.min(CAP-list.length,W.n-here,s.h>1.4||s.temper==='fierce'?1+(R()<.3?1:0):1+Math.floor(R()*2.7));let lead=null;
-  for(let i=0;i<n;i++){let X=x,Z=z;if(i){const b=R()*6.28,q=2.2+R()*2.5;X+=Math.sin(b)*q;Z+=Math.cos(b)*q;if(badSpot(G,X,Z,id))continue;const D=Math.hypot(X-p.x,Z-p.z);if(D<near||D>FAR||!fresh&&D<100&&inView(X,Z))continue}
+  for(let i=0;i<n;i++){let X=x,Z=z;if(i){const b=R()*6.28,q=2.2+R()*2.5;X+=Math.sin(b)*q;Z+=Math.cos(b)*q;if(badSpot(G,X,Z,id))continue;const D=Math.hypot(X-p.x,Z-p.z);if(D<near||D>AHEAD+34||!fresh&&D<AHEAD-3&&inView(X,Z))continue}
    const lv=W.lv[0]+Math.floor(R()*(W.lv[1]-W.lv[0]+1)),w=spawn(id,lv,X,Z,{leader:lead});if(!lead)lead=w;if(sleepy(w)&&R()<.75)doze(w)}
   return true}
  const sleepy=w=>G.sky.isNight&&!NOCTURNAL[w.sp];
@@ -148,7 +151,9 @@ export function createWild(G){
  function update(dt){if(G.mode==='title'||G.mode==='menu')return;frame++;const p=G.player.pos;head.set(p.x,p.y+1.35,p.z);
   if(!G.playing){for(const w of list)if(dist2(w.pos,p)<60&&!w.guardian){w.model.setMove(0,SW);w.model.update(dt)}for(const w of friends){w.model.setMove(0,SW);w.model.update(dt)}return}
   const jumped=Math.hypot(p.x-lastX,p.z-lastZ)>40;lastX=p.x;lastZ=p.z;
-  for(let i=list.length-1;i>=0;i--){const w=list[i];if(!w)continue;const d=dist2(w.pos,p);if(!w.guardian&&w.state!=='fight'&&w.state!=='calm'&&(d>GONE||d>70&&!isOut(w.sp,G.sky.hour))){remove(w);continue}
+  /* which way you have been travelling over the last second or so */
+  {const k=Math.min(1,dt/1.2);trX+=(p.x-trX)*k;trZ+=(p.z-trZ)*k}const hl=Math.hypot(p.x-trX,p.z-trZ),moving=hl>1.2&&hl<60,hx=(p.x-trX)/(hl||1),hz=(p.z-trZ)/(hl||1);
+  for(let i=list.length-1;i>=0;i--){const w=list[i];if(!w)continue;const d=dist2(w.pos,p);if(!w.guardian&&w.state!=='fight'&&w.state!=='calm'&&(d>GONE||d>PASSED&&moving&&(w.pos.x-p.x)*hx+(w.pos.z-p.z)*hz<-.5*d&&!inView(w.pos.x,w.pos.z)||d>70&&!isOut(w.sp,G.sky.hour))){remove(w);continue}
    if(d>70&&w.state!=='fight'&&!w.guardian){w.acc+=dt;if((frame+w.id)%4)continue;const t=Math.min(.2,w.acc);w.acc=0;one(w,t,d)}else{w.acc=0;one(w,dt,d)}}
   /* keep a little room between them */
   for(let i=0;i<list.length;i++){const a=list[i];if(!a.near||a.guardian||a.state==='fight')continue;for(let j=i+1;j<list.length;j++){const b=list[j];if(!b.near||b.guardian||b.state==='fight')continue;const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,m=a.radius+b.radius,q=dx*dx+dz*dz;if(q<m*m&&q>1e-6){const l=Math.sqrt(q),k=(m-l)/l*.5*Math.min(1,dt*8);a.pos.x-=dx*k;a.pos.z-=dz*k;b.pos.x+=dx*k;b.pos.z+=dz*k}}}

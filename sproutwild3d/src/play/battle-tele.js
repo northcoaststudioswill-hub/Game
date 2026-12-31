@@ -7,17 +7,20 @@ const NA=28,NR=6; /* grid of every shape */
 export function inside(s,x,z,pad=0){const dx=x-s.x,dz=z-s.z;if(s.kind==='line'){const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),f=dx*sn+dz*cs,l=dx*cs-dz*sn;return f>-pad&&f<s.len+pad&&Math.abs(l)<s.w/2+pad}
  const d=Math.hypot(dx,dz);if(d>s.r+pad)return false;if(s.r0&&d<s.r0-pad)return false;if(s.kind==='cone'){if(d<pad+.4)return true;let a=(Math.atan2(dx,dz)-s.yaw)%(Math.PI*2);if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;return Math.abs(a)<s.a+Math.asin(Math.min(1,pad/Math.max(d,.01)))}return true}
 const VS=`attribute vec2 g;varying vec2 v;void main(){v=g;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;vec4 n=projectionMatrix*vec4(m.xyz*(1.-min(.45,.75/length(m.xyz))),1.);gl_Position.z=n.z/n.w*gl_Position.w;}`;
+/* color 'hot': for red places. A dark plate with a dark rim that fills up white-hot. */
 /* v.x runs the way the shape fills (0..1), v.y the other way. sx, sy: size in metres; cx, cy: 1 when the near end / the sides have an edge; po: polar. */
-const FS=`uniform vec3 col;uniform float k,al,sx,sy,cx,cy,po;varying vec2 v;void main(){
+const FS=`uniform vec3 col;uniform float k,al,sx,sy,cx,cy,po,wh;varying vec2 v;void main(){
  float ex=min((1.-v.x)*sx,v.x*sx+(1.-cx)*99.),ey=min(v.y,1.-v.y)*sy*mix(1.,v.x,po)+(1.-cy)*99.,e=min(ex,ey);
  float edge=smoothstep(.27,.17,e),glow=smoothstep(1.1,0.,e)*.28,fill=step(v.x,k),front=smoothstep(.22,0.,abs(v.x-k)*sx)*step(.02,k)*step(k,.985),hot=smoothstep(.8,1.,k);
- float a=max(max(edge*.95,.24+fill*.38+glow),front*.85);vec3 c=mix(col,vec3(1.,.97,.8),clamp(edge*(.4+hot*.6)+front*.5+hot*.12,0.,1.));float rim=smoothstep(.1,.03,e);c=mix(c,vec3(.22,.02,.08),rim*.85);gl_FragColor=vec4(c,min(1.,(a+hot*fill*.16)*al));
+ float a=max(max(edge*.95,.24+fill*.38+glow),front*.85);vec3 c=mix(col,vec3(1.,.97,.8),clamp(edge*(.4+hot*.6)+front*.5+hot*.12,0.,1.));float rim=smoothstep(.1,.03,e);c=mix(c,vec3(.22,.02,.08),rim*.85);a=min(1.,(a+hot*fill*.16)*al);
+ if(wh>.5){float r2=smoothstep(.42,.3,e);c=mix(vec3(.20,.0,.14),vec3(1.,.97,.86),max(fill*(1.-r2),(1.-smoothstep(.0,.12,abs(e-.36)))*.9));a=max(r2*.92,.42+fill*.38)*al;}
+ gl_FragColor=vec4(c,a);
  #include <colorspace_fragment>
 }`;
 export function createTele(G){
  const pool=[],live=[],group=new THREE.Group();group.name='battle';G.scene.add(group);
  function make(){const g=new THREE.BufferGeometry(),n=(NA+1)*(NR+1);g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('g',new THREE.BufferAttribute(new Float32Array(n*2),2));const ix=[];for(let i=0;i<NA;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,b=a+NR+1;ix.push(a,b,a+1,b,b+1,a+1)}g.setIndex(ix);
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{col:{value:new THREE.Color()},k:{value:0},al:{value:1},sx:{value:1},sy:{value:1},cx:{value:0},cy:{value:0},po:{value:0}}}));m.frustumCulled=false;m.renderOrder=4;m.visible=false;group.add(m);return m}
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{col:{value:new THREE.Color()},k:{value:0},al:{value:1},sx:{value:1},sy:{value:1},cx:{value:0},cy:{value:0},po:{value:0},wh:{value:0}}}));m.frustumCulled=false;m.renderOrder=4;m.visible=false;group.add(m);return m}
  function drape(m,s){const p=m.geometry.attributes.position,g=m.geometry.attributes.g,H=G.world.heightAt,u=m.material.uniforms;m.position.set(s.x,0,s.z);let o=0;const sn=Math.sin(s.yaw||0),cs=Math.cos(s.yaw||0);
   for(let i=0;i<=NA;i++)for(let j=0;j<=NR;j++){let x,z,gx,gy;if(s.kind==='line'){gx=i/NA;gy=j/NR;const f=gx*s.len,l=(gy-.5)*s.w;x=sn*f+cs*l;z=cs*f-sn*l}
    else{const a=s.kind==='cone'?s.yaw-s.a+2*s.a*i/NA:i/NA*Math.PI*2,r0=s.r0||0,r=r0+(s.r-r0)*j/NR;gx=j/NR;gy=i/NA;x=Math.sin(a)*r;z=Math.cos(a)*r}
@@ -26,7 +29,7 @@ export function createTele(G){
   const L=s.kind==='line',C=s.kind==='cone';u.sx.value=L?s.len:s.r-(s.r0||0);u.sy.value=L?s.w:C?2*s.a*s.r:1;u.cx.value=L||s.r0?1:0;u.cy.value=L||C?1:0;u.po.value=C?1:0}
  const T={live,group,
   /* show(shape,seconds,{color}) returns the shape with t counting down from T; it stays in live until it runs out or cancel() */
-  show(s,t,o={}){const m=pool.pop()||make();s.t=s.T=t;s.m=m;s.al=1;s.color=o.color||'#ff5a30';s.done=false;s.safe=!!o.safe;m.material.uniforms.col.value.set(s.color);m.material.uniforms.k.value=0;m.visible=true;drape(m,s);live.push(s);return s},
+  show(s,t,o={}){const m=pool.pop()||make();s.t=s.T=t;s.m=m;s.al=1;s.color=o.color||'#ff5a30';s.done=false;s.safe=!!o.safe;if(s.color!=='hot')m.material.uniforms.col.value.set(s.color);m.material.uniforms.wh.value=s.color==='hot'?1:0;m.material.uniforms.k.value=0;m.visible=true;drape(m,s);live.push(s);return s},
   redrape(s){if(s.m)drape(s.m,s)},
   cancel(s){if(!s||s.done)return;s.done=true;s.t=Math.min(s.t,0);s.fade=.18},
   clear(){for(const s of live){s.m.visible=false;pool.push(s.m);s.m=null;s.done=true}live.length=0},

@@ -31,7 +31,7 @@ export function createPlayer(G){
   run([[1.3,()=>fade(1,.6)],[2.1,()=>{const p=nearestPost();P.hp=P.maxHp;P.stamina=100;G.party.healAll();P.dead=false;P.teleport(p.x+1.6,p.z+2.4,Math.PI);cam.behind();P.invuln=3;if(model.setMove)model.setMove(0,{});if(model.play)model.play('wave')}],[2.5,()=>{fade(0,.8);G.ui.toast&&G.ui.toast('The Lantern light brought you back.')}]])}
  function nearestPost(){const S0=G.save.d,r0=POSTS.find(p=>p.id===S0.respawn);if(r0&&S0.posts[r0.id])return r0; /* the last post you rested at */let b=POSTS[0],bd=1e9;for(const p of POSTS)if(G.save.d.posts[p.id]){const d=Math.hypot(p.x-pos.x,p.z-pos.z);if(d<bd){bd=d;b=p}}return b}
  /* too tired to swim: the water carries you back */
- function wash(){if(I.seq)return;if(P.bonded)bond.stop('empty');const to=shore.clone();run([[0,()=>fade(1,.45)],[.6,()=>{P.stamina=70;P.teleport(to.x,to.z);P.invuln=2}],[.8,()=>{fade(0,.6);G.ui.toast&&G.ui.toast('The river set you down on the bank.')}]])}
+ function wash(){if(I.seq)return;if(P.bonded)bond.stop('empty');const to=shore.clone();run([[0,()=>fade(1,.45)],[.6,()=>{P.stamina=70;P.teleport(to.x,to.z);P.invuln=2}],[.8,()=>{fade(0,.6);G.ui.toast&&G.ui.toast('Out of breath. The water set you down on the shore.')}]])}
 
  /* slope of the land under a point, kept in I.gx, I.gz (rise per metre) and I.slope */
  function grade(x,z){const e=.55;I.gx=(H(x+e,z)-H(x-e,z))/(2*e);I.gz=(H(x,z+e)-H(x,z-e))/(2*e);I.slope=Math.hypot(I.gx,I.gz);return I.slope}

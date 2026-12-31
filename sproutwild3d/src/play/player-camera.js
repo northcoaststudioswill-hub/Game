@@ -40,6 +40,10 @@ export function createPlayerCamera(G,P){
   const g=guardian();if(g){const k=clamp(1.6-Math.hypot(g.pos.x-P.pos.x,g.pos.z-P.pos.z)/45,0,1);dist*=1+.42*k;high+=.9*k}
   if(lock&&!aim){const d=Math.hypot(lock.pos.x-P.pos.x,lock.pos.z-P.pos.z);dist+=Math.min(4,d*.22)}
   if(mode==='talk'){dist=tall?6.2:4.8;ndc=tall?.12:.05}
+  /* talking to someone close: step round to the side, so you do not stand in front of them */
+  {let to=0;if(mode==='talk'&&!C.shotOn&&G.town&&G.town.npcs){let n=null,bd=4;for(const k in G.town.npcs){const q=G.town.npcs[k];if(!q.pos||q.hidden)continue;const d=Math.hypot(q.pos.x-P.pos.x,q.pos.z-P.pos.z);if(d<bd){bd=d;n=q}}
+    if(n){const beh=Math.atan2(P.pos.x-n.pos.x,P.pos.z-n.pos.z),off=angDiff(beh,P.camYaw);if(Math.abs(off)<.75)to=(C.orb<0||!C.orb&&off<0?-.75:.75)-off}}C.orb=damp(C.orb||0,to,4,dt);if(Math.abs(C.orb)<.002)C.orb=0}
+  const camYaw=P.camYaw+C.orb;
   if(mode==='build'){dist*=1.35}
   if(aim){dist=tall?3.5:2.7;side=tall?.62:.95;high=1.55;ndc=0;fovK=.86}
   dist=Math.min(dist,tall?13.5:15);
@@ -52,17 +56,17 @@ export function createPlayerCamera(G,P){
   focus.set(P.pos.x,C.fy,P.pos.z);
   if(lock&&!aim){const dx=lock.pos.x-P.pos.x,dz=lock.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,k=Math.min(2.4,d*.2);C.lx=damp(C.lx||0,dx/d*k,4,dt);C.lz=damp(C.lz||0,dz/d*k,4,dt)}else{C.lx=damp(C.lx||0,0,4,dt);C.lz=damp(C.lz||0,0,4,dt)}
   focus.x+=C.lx;focus.z+=C.lz;
-  const cp=Math.cos(P.camPitch),sp=Math.sin(P.camPitch);fwd.set(-Math.sin(P.camYaw)*cp,-sp,-Math.cos(P.camYaw)*cp);right.set(Math.cos(P.camYaw),0,-Math.sin(P.camYaw));
+  const cp=Math.cos(P.camPitch),sp=Math.sin(P.camPitch);fwd.set(-Math.sin(camYaw)*cp,-sp,-Math.cos(camYaw)*cp);right.set(Math.cos(camYaw),0,-Math.sin(camYaw));
   piv.copy(focus);piv.y+=C.high+C.lift*C.dist;piv.addScaledVector(right,C.side);
   /* look for something solid behind: anything thick (a house, a cliff) stops the camera; posts, trunks and boulders it may look past */
   let free=dist,run=0,start=0,soft=true,leafy=0;const n=Math.ceil(dist/.6);trees(dist+4.5);
   for(let i=1;i<=n;i++){const d=dist*i/n,x=piv.x-fwd.x*d,y=piv.y-fwd.y*d,z=piv.z-fwd.z*d;
    if(y<ground(x,z)-1.6){free=Math.max(1.3,d-.6);soft=false;break} /* a real hillside: come closer. Shallow ones are handled by rising. */
    if(blockedAt(x,y,z)){if(!run)start=d;run++;if(d-start>2.4){free=Math.max(1.3,start-.7);soft=false;break}}else run=0;
-   if(near.length&&d>2.4&&!leafy&&inTop(x,y,z))leafy=d}
+   if(near.length&&d>1.6&&!leafy&&inTop(x,y,z))leafy=d}
   if(run>0&&free===dist)free=Math.max(1.6,start-.7); /* do not stop inside a post */
   /* leaves: come in under them, unhurried, and never closer than still feels like a follow camera */
-  if(leafy&&leafy-.9<free){const f=Math.max(tall?4.2:3.4,leafy-.9);if(f<free){free=f;soft=true}}
+  if(leafy&&leafy-.9<free){const f=Math.max(tall?3.1:2.9,leafy-.9);if(f<free){free=f;soft=true}}
   C.dist=free<C.dist?damp(C.dist,free,free<dist-.01?(soft?4.5:11):kz,dt):damp(C.dist,free,Math.min(kz,aim?kz:2.2),dt);
   want.copy(piv).addScaledVector(fwd,-C.dist);
   /* never underground: rise smoothly, and always at least enough */

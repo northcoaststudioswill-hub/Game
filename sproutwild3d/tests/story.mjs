@@ -22,8 +22,8 @@ if(part==='early'){
  for(const[x,z]of[[0,-47.5],[0,-46],[1,-48],[3,-49]]){if(await ev('!!G.save.d.flags.lit'))break;await hop(x,z,Math.PI);await L.step(6);await tap('act');await L.step(20)}
  ok('the Lantern wakes',await ev('!!G.save.d.flags.lit'),await ev('G.interact.now&&(typeof G.interact.now.label==="function"?G.interact.now.label():G.interact.now.label)'));
  ok('three buddies come',await until("G.save.d.quest==='starter'&&"+free,40),await q());await L.shot(OUT+'/st2.png');
- await hop(-5,-42,Math.PI);await L.step(6);await tap('act');ok('a buddy joins',await until('G.save.d.party.length===1',20),await ev('G.save.d.party.map(b=>b.sp)'));
- ok('on to the Meadow',await until("G.save.d.quest==='meadow'&&"+free,30),await q());await hop(0,70,0);ok('then the first wild buddy',await until("G.save.d.quest==='first'",20));await until(free,20);
+ await hop(-3.3,-41,Math.PI);await L.step(6);await tap('act');ok('a buddy joins',await until('G.save.d.party.length===1',20),await ev('G.save.d.party.map(b=>b.sp)'));
+ ok('on to the Meadow',await until("G.save.d.quest==='meadow'&&"+free,30),await q());await hop(-6,60,0);await L.step(6);await tap('act');await L.step(30);ok('the Meadow post is lit',await ev('!!G.save.d.posts.MEADOW'));await hop(0,70,0);ok('then the first wild buddy',await until("G.save.d.quest==='first'",20));await until(free,20);
  ok('wild buddies are about',await until('G.wild.list.length>2',30),await ev('G.wild.list.length'));
  for(let i=0;i<70&&await ev('G.save.d.shown<1');i++){await ev("const w=G.wild.nearest(G.player.pos,200,w=>!w.guardian&&w.state!=='calm');if(w){const d=7,a=w.yaw+Math.PI;if(Math.hypot(w.pos.x-G.player.pos.x,w.pos.z-G.player.pos.z)>11)G.player.teleport(w.pos.x+Math.sin(a)*d,w.pos.z+Math.cos(a)*d,w.yaw);if(G.sprouts.count())G.sprouts.throwAt(w)}");await L.step(18)}
  ok('first buddy shown the light',await ev('G.save.d.shown>=1'),await ev('[G.save.d.shown,G.save.d.lost,G.save.d.party.map(b=>b.sp+b.lv)]'));

@@ -36,6 +36,8 @@ export function createPlayerBond(G,P,I){
   if(!w.guardian&&w.hp-n<1)n=Math.max(0,Math.floor(w.hp-1));if(n>0)G.wild.hit(w,{dmg:n,from:P.pos,type:t,by:'bond'});v.copy(w.pos).y+=.6;fx('burst','spark',v,{color:TYPES[t].l,n:12})}
  function hitAround(r,power,seen){let hit=0;for(const w of G.wild.list||[]){if(!w.pos||w.hp<=0||w.state==='calm'||seen&&seen.has(w))continue;const d=Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z);if(d<r+(w.model&&w.model.radius||.5)&&Math.abs(w.pos.y-P.pos.y)<3){seen&&seen.add(w);strike(w,power);hit++}}return hit}
  function breakNodes(r){let n=0;const N=G.flora.nodes||[],fxx=Math.sin(P.yaw),fz=Math.cos(P.yaw);for(let i=0;i<N.length;i++){const o=N[i];if(o.alive===false||!o.pos)continue;const dx=o.pos.x-P.pos.x,dz=o.pos.z-P.pos.z,d=dx*dx+dz*dz;if(d<r*r&&(d<.5||dx*fxx+dz*fz>-.3)){G.flora.hitNode(o,99,'bond');n++}}return n}
+ /* a charge cracks the cracked rocks; the other gates say which sprout they want */
+ function ramGate(){const g=G.sprouts.gateNear&&G.sprouts.gateNear(P.pos,P.radius+.9);if(!g||g.shake>0)return false;if(g.kind!=='boulder'){G.sprouts.hitGate(g,{type:-1});return false}for(let i=0;i<3&&g.alive;i++)G.sprouts.hitGate(g,{type:1,stage:2});return true}
  B.use=()=>{if(cd>0||!P.bonded)return;const k=P.bondKind;cd=B.spec.cd;
   if(k==='GLIDE'){if(P.grounded||P.swimming)I.jump(B.spec.jump);else if(B.flaps<4){B.flaps++;P.vel.y=8.5;I.peak=P.pos.y;v.copy(P.pos);fx('burst','puff',v,{n:8,color:'#ffffff'});snd('flap',{pos:P.pos})}}
   else if(k==='SWIM'){if(P.swimming)P.diving=!P.diving,snd('splash',{pos:P.pos});else{cd=.2;I.jump(B.spec.jump)}}
@@ -52,7 +54,7 @@ export function createPlayerBond(G,P,I){
  B.drive=(dt,mx,mz)=>{const c=B.charge;if(!c)return false;c.t-=dt;if(c.t<=0){B.charge=null;return false}
   const sm=c.k==='SMASH',want=sm?13:18;if(mx||mz){const y=Math.atan2(mx,mz);let d=y-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=clamp(d,-2.2*dt,2.2*dt)}P.vel.x=Math.sin(P.yaw)*want;P.vel.z=Math.cos(P.yaw)*want;
   if(hitAround(P.radius+.9,sm?70:50,c.seen)){fx('shake',sm?.5:.3);fx('hitstop',.05);snd('hit',{pos:P.pos});if(sm)c.t=Math.min(c.t,.12)}
-  if(sm&&breakNodes(P.radius+1.7)){c.n++;fx('shake',.35)}
+  if(sm&&(ramGate()||breakNodes(P.radius+1.7))){c.n++;fx('shake',.35)}
   c.d=(c.d||0)-dt;if(c.d<=0){c.d=.07;fx('burst','dust',P.pos,{n:3})}return true};
  B.update=(dt,can)=>{cd=Math.max(0,cd-dt);
   if(!P.bonded){P.bondEnergy=Math.min(1,P.bondEnergy+dt/REFILL);P.abilityReady=1;if(can&&G.input.pressed('bond'))B.start();return}

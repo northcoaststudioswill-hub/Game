@@ -23,5 +23,7 @@ function size(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(dev?1:Ma
 addEventListener('resize',size);size();
 G.startNew=(o={})=>{G.save.reset();G.emit('newgame',o);G.setMode('play')};
 G.continueGame=()=>{G.save.load();G.emit('loaded');G.setMode('play')};
-let last=0;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;G.step(dt);G.draw();requestAnimationFrame(frame)}
+/* sculpt buddies ahead of time, one at a time, while you are reading or on the title, so the first meeting never stutters */
+let warmT=2;const toWarm=DATA.SPECIES.map(s=>s.id);G.warm=dt=>{if(!toWarm.length||(warmT-=dt)>0||G.mode==='play'||G.mode==='build')return;warmT=.5;const p=G.player.pos,W=DATA.WILDS[HEIGHT.regionAt(p.x,p.z).id]||DATA.WILDS.MEADOW;let i=toWarm.findIndex(id=>W.t.some(q=>q[0]===id));G.creatures.warm([toWarm.splice(Math.max(0,i),1)[0]])};
+let last=0;function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;G.step(dt);G.warm(dt);G.draw();requestAnimationFrame(frame)}
 G.ready=true;G.emit('ready');if(!dev||/[?&]run\b/.test(location.search))requestAnimationFrame(frame);

@@ -22,7 +22,7 @@ export function createGarden(G,S){
  const HALO=(()=>{const g=new THREE.CircleGeometry(.78,20);g.rotateX(-Math.PI/2);const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=i?0:1;c[i*3]=k;c[i*3+1]=k;c[i*3+2]=k}g.setAttribute('color',new THREE.BufferAttribute(c,3));const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),44);m.count=0;m.frustumCulled=false;m.renderOrder=2;m.setColorAt(0,new THREE.Color());G.scene.add(m);return m})(),HM=new THREE.Matrix4(),HC=TYPES.map(t=>new THREE.Color(t.l)),hc=new THREE.Color();
  const halo=(n,pos,type,y)=>{const k=1+Math.sin(G.time*2.4+pos.x*3)*.12;HM.makeScale(k,1,k);HM.setPosition(pos.x,y,pos.z);HALO.setMatrixAt(n,HM);HALO.setColorAt(n,hc.copy(HC[type]).multiplyScalar(.75+Math.sin(G.time*2.4+pos.x*3)*.2));return n+1};
  /* one berry bush always stands by the bed, so there is a first offering */
- const bush={pos:new THREE.Vector3(-26,H(-26,-43),-43),alive:true};let berries;
+ const bush={pos:new THREE.Vector3(-26,H(-26,-43),-43),get alive(){return!bushDay}};let berries;
  {const R=rng(3),P=[];for(const[x,y,z,r]of[[0,.7,0,.75],[.6,.5,.25,.52],[-.58,.5,.1,.55],[.08,.5,-.52,.5],[-.1,.45,.55,.48]])P.push(part(ball(r,2),(a,b)=>b>r*.35?'#8fd45e':b>-r*.2?'#5cb044':'#35803a',{p:[x,y,z],s:[1,.88,1]}));const b=mesh(P);b.position.copy(bush.pos);G.scene.add(b);const Q=[];for(let i=0;i<16;i++){const a=i*2.4,y=.4+R()*.8,r=.95-(y-.4)*.45;Q.push(part(ball(.1,1),i%3?'#e0406a':'#f878a0',{p:[Math.cos(a)*r,y,Math.sin(a)*r]}))}berries=mesh(Q);b.add(berries);G.world.addCollider({x:bush.pos.x,z:bush.pos.z,r:.75,top:bush.pos.y+1.2});G.flora.clearArea&&G.flora.clearArea(-26,-43,2.5)}
  function pickBush(){if(bushDay)return false;bushDay=G.sky.day||G.save.d.day||1;berries.visible=false;G.save.give('berry',3);fx('burst','leaf',bush.pos,{n:12});snd('pick',bush.pos);G.emit('harvest',{k:'berry',n:3});return true}
 
@@ -66,7 +66,7 @@ export function createGarden(G,S){
   v.copy(e.pos);v.y+=.2;fx('burst','dust',v,{n:8});fx('burst','leaf',v,{n:5});snd('pluck',e.pos);G.player.model.play&&G.player.model.play('pluck');let s=null;if(full){plant(e.type,GROW[Math.max(0,e.stage)]);G.ui.toast('Your squad is full, so it ran home to the soil.')}else s=S.join(e.type,e.stage,e.pos);G.emit('pluck',{type:e.type,wild:!!q});return s}
  let chain=0;
  G.interact.add({pos:()=>{const e=near;return e?e.pos:null},r:1.95,label:()=>'Pluck '+TYPES[near?near.type:0].n,when:()=>!!findNear(),fn:()=>{pluck();chain=.42}});
- {const L=SPOTS.lantern,p=new THREE.Vector3(L[0],H(L[0],L[1]),L[1]);G.interact.add({pos:p,r:9.2,label:()=>G.save.can({berry:3})?'Offer 3 berries':'Offer 3 berries (you have '+G.save.d.res.berry+')',when:()=>!near,fn:offer});
+ {const L=SPOTS.lantern,p=new THREE.Vector3(L[0],H(L[0],L[1]),L[1]);G.interact.add({pos:p,r:9.2,label:()=>G.save.can({berry:3})?'Offer 3 berries':'Offer 3 berries (you have '+G.save.d.res.berry+')',when:()=>!near&&(!G.save.d.flags.lit||G.save.can({berry:3})),fn:offer});
   G.interact.add({pos:bush.pos,r:2.3,label:'Pick berries',when:()=>!bushDay,fn:pickBush})}
 
  /* ---- time ---- */

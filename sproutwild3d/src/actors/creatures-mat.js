@@ -64,6 +64,13 @@ vec3 rimD=vec3(.36,.10,.62)*pow(1.-nv,3.2)*.95;
 vec3 rimL=diffuseColor.rgb*vec3(1.1,1.,.8)*pow(1.-nv,3.)*(.35+.65*max(0.,nn.y))*.9;
 if(isEye){vec3 em;vec3 dskin=mix(dk,skin,litK);diffuseColor.rgb=eyeCol(vFace.xy,vFace.z<1.5?1.:-1.,dskin,litK,em);fEmit=em;}
 else{diffuseColor.rgb=mix(dk,diffuseColor.rgb,litK);fEmit=mix(fEmit*vec3(.10,.03,.10)+rimD,fEmit+rimL,litK);}
+/* by night a lit buddy keeps its own colour and a warm edge, so it is never taken for a dark one. Read from the scene's own lights: nothing by day */
+#if NUM_DIR_LIGHTS>0&&NUM_HEMI_LIGHTS>0
+{const vec3 LW=vec3(.35,.5,.15);float dim=1.-smoothstep(1.5,2.2,dot(directionalLights[0].color+hemisphereLights[0].skyColor,LW));
+if(dim>0.){float l0=dot(diffuseColor.rgb,LW);
+if(!isEye)fEmit+=dim*litK*(diffuseColor.rgb*vec3(1.12,1.,.72)*min(1.05,.085/(l0+.03))+vec3(1.,.60,.24)*pow(1.-nv,2.2)*(.19+.20*max(0.,nn.y)));
+else fEmit+=dim*litK*diffuseColor.rgb*.22;}}
+#endif
 float d1=h-fr;fEmit+=uSweepC*uSweep*(exp(-d1*d1/.0011)*1.5+(d1<0.?exp(d1*7.)*.35:exp(-d1*26.)*.4));
 diffuseColor.rgb=mix(diffuseColor.rgb,uFlash,uFlashK);fEmit+=uFlash*uFlashK*.55;}`;
 let proto=null;
@@ -71,7 +78,7 @@ export function buddyMat(o){if(!proto){proto=toon();proto.name='buddy'}
  const m=proto.clone(),U=m.U={uT:{value:0},uDark:{value:0},uSweep:{value:0},uGlow:{value:1},uSeed:{value:Math.random()*9},uFace:{value:new THREE.Vector4(0,0,0,0)},uGaze:{value:new THREE.Vector3(0,0,1)},uMouth:{value:new THREE.Vector4(0,.7,o.fang?1:0,o.mouthW||.62)},uIris:{value:new THREE.Color(o.iris||'#5a3a28')},uLash:{value:new THREE.Color(o.lash||'#1c1020')},uFlash:{value:new THREE.Color('#fff')},uFlashK:{value:0},uLamp:{value:o.lamps?1:0},uSweepC:{value:new THREE.Color('#ffcf6a')}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>'+VH).replace('#include <begin_vertex>','#include <begin_vertex>'+VB);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>'+FH).replace('#include <color_fragment>','#include <color_fragment>'+FC).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=fEmit;')};
- m.customProgramCacheKey=()=>'buddy1';return m}
+ m.customProgramCacheKey=()=>'buddy2';return m}
 /* the glowing Sigil on a Guardian: a ring, a diamond and the leaf inside it, as in the 2D game's Sigil disc */
 export function sigilMat(c){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uC:{value:new THREE.Color(c||'#f8e060')},uK:{value:1}},polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
  vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
