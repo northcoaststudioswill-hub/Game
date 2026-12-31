@@ -50,7 +50,7 @@ export function makeTalkView(game, U) {
   return {
     size() { if (K.now) { if (K.now.choosing) choose(); else if (K.now.line) line(K.now.line); } if (K.radio.asking) questions(K.radio.asking); if (reply) answer(); },
     frame() {
-      if (!gone) { const old = lay.querySelector('.tk-col:not(.ui)'); if (old) { gone = true; for (const e of [...document.querySelectorAll('#scn .tk-col:not(.ui), #scn .tk-air:not(.ui), #scn .tk-ask:not(.ui), #scn .tk-nell')]) e.remove(); } }      /* talk/panel.js makes its own, and leaves them empty */
+      if (!gone) { const old = lay.querySelector('.tk-col:not(.ui)'); if (old) { gone = true; const s = document.getElementById('tk-style'); if (s) s.remove(); for (const e of [...document.querySelectorAll('#scn .tk-col:not(.ui), #scn .tk-air:not(.ui), #scn .tk-ask:not(.ui), #scn .tk-nell')]) e.remove(); } }      /* talk/panel.js makes its own, and leaves them empty */
       const h = Math.round(K.holding * 100) / 100; if (h !== was) { was = h; if (ink) ink.style.transform = `scaleX(${h})`; if (signs) write(h); }
       if (K.now) { const T = K.now, s = T.stop; if (stop && (!s || s.said || (s.late ? 'late' : 'on') + input.device !== stopWas)) halt(); }
       const R = K.radio.now; if (drain && R && R.choosing) { const v = R.waits ? 1 : Math.round(R.left * 60) / 60; if (v !== leftWas) { leftWas = v; drain.style.transform = `scaleX(${v})`; } }

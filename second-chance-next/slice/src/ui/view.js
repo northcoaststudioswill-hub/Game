@@ -34,7 +34,7 @@ export function makeView(game, U) {
   function draw() {
     const m = U.open, n = U.noted, kind = m ? m.front ? 'front' : m.kind === 'coat' ? 'coat' : m.items.length > 1 && m.items.every((q, i) => cardOf(q) || i === m.items.length - 1) ? 'things' : 'list' : '';
     if (kind === 'things') m.kind = 'things'; const keep = shown === m && E && E.list ? E.list.scrollTop : 0, area = m && m.kind === 'code' && shown === m && E && E.area;
-    off(dim, !m || kind === 'front' || kind === 'coat'); U.layer('talk').style.visibility = m && !m.front ? 'hidden' : '';
+    off(dim, !m || kind === 'front' || kind === 'coat'); U.layer('talk').style.visibility = U.layer('minute').style.visibility = m && !m.front ? 'hidden' : '';
     if (area) { E.rows.forEach((r, i) => r.classList.toggle('on', i === m.i)); }
     else if (kind === 'coat') { E = drawCoat(game, U, lay, m, shown === m && E && E.coat ? E : null); }
     else { while (lay.lastChild !== dim) lay.lastChild.remove(); lay.classList.remove('over'); E = m ? {} : null; if (kind === 'front') front(m); else if (kind === 'things') things(m); else if (m) { list(m); if (keep) { E.list.scrollTop = keep; const on = E.rows[m.i]; if (on) on.scrollIntoView({ block: 'nearest' }); } } } shown = m; if (!m) while (lay.lastChild !== dim) lay.lastChild.remove();
