@@ -5,7 +5,7 @@ import {THREE,part,merge,mesh,ball,box,cyl,cone,tor,GLOWMAT,clamp,angDiff,damp,r
 import {createBottie} from './battle-bottie.js';
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),sin=Math.sin,cos=Math.cos;
 /* scale, how much hp over a plain one, how much each point of light breaks and fills */
-export const BT={shield:3,fill:.036,hp:[4.4,4.8,4.6,4.3,5.4],dmg:[8.5,7,11.5,8.5,5.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
+export const BT={shield:[4.2,3.1,3,3.4,3.3],fill:.036,hp:[4.4,4.8,4.6,4.3,5.4],dmg:[7,7.3,13,9,5.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
 export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];const X={on:null,list};
  const v=(x,y,z)=>new THREE.Vector3(x,y,z),D=()=>G.save.d;
  /* ---- look: dark shell, sigil ---- */
@@ -33,15 +33,17 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
    if(g.sp==='BLOOMBOAR'&&!b.rocks.length)for(let k=0;k<5;k++){const a=k/5*TAU+.5,r=12.5,x=g.x+sin(a)*r,z=g.z+cos(a)*r,m=mesh([part(new THREE.DodecahedronGeometry(1.7,1),(px,py,pz,nx,ny)=>ny>.55?'#e0a070':(sin(px*3)+cos(pz*3+py))>0?'#b86c44':'#a05a38',{s:[1,1.25,1]}),part(new THREE.DodecahedronGeometry(.7,0),'#8c4c30',{p:[1.3,-.7,.5]}),part(new THREE.DodecahedronGeometry(.55,0),'#c07a50',{p:[-1.2,-.8,.8]})]);m.position.set(x,h(x,z)+.9,z);m.rotation.y=k*2;G.scene.add(m);b.rocks.push({x,z,r:1.75,m,off:G.world.addCollider({x,z,r:1.6})})}
    b.lit=lit;if(!lit&&!bot&&model.play)model.play('sleep')};
   b.drop=()=>{if(!b.w)return;const j=G.wild.list.indexOf(b.w);if(j>=0)G.wild.list.splice(j,1);b.w.gone=true;b.w.model.dispose&&b.w.model.dispose();G.scene.remove(b.sigil);b.sigil.geometry.dispose();if(b.shell){G.scene.remove(b.shell);b.shell.geometry.dispose();b.shell.material.dispose();b.shell=null}for(const r of b.rocks){r.off&&r.off();G.scene.remove(r.m);r.m.geometry.dispose()}b.rocks.length=0;b.extraDrop&&b.extraDrop();b.w=null};
+  /* where floating words go: beside it as you see it, light on the right, blows on the left, so the Sigil overhead stays clear */
+  const beside=(side,up,j=0)=>{const w=b.w,m=G.camera.matrixWorld.elements,l=Math.hypot(m[0],m[2])||1,k=side*(w.radius*.75+.75+j);return C.v(w.pos.x+m[0]/l*k,w.pos.y+w.height*up,w.pos.z+m[2]/l*k)};
   /* ---- light and blows ---- */
   b.shine=(a,o)=>{const w=b.w;if(!w||b.lit||b.over)return;if(!b.on){if(w.phase===0&&b.allowed())X.start(i);return}if(b.busyScene)return;const k=a*(o.bomb?1:Math.min(1,1)),p=w.pos;C.fx('burst','light',C.v(p.x,p.y+w.height*.55,p.z),{color:'#fff0a8',n:14});
-   if(w.phase===1){w.shield=Math.max(0,w.shield-k*BT.shield);b.flash=1;C.snd('shield_crack',p);C.fx('number',C.v(p.x,p.y+w.height+.8,p.z),Math.ceil(w.shield)+'%','#d8b0ff');if(w.shield<=0)b.next(2)}
+   if(w.phase===1){w.shield=Math.max(0,w.shield-k*BT.shield[b.i]);b.flash=1;C.snd('shield_crack',p);C.fx('number',beside(1,.36),Math.ceil(w.shield)+'%','#d8b0ff');if(w.shield<=0)b.next(2)}
    else if(w.phase===2){b.damage(Math.max(1,Math.round(w.maxHp*.008*k)),'#fff0a0')}
    else if(w.phase===3){w.light=Math.min(1,w.light+k*BT.fill*(b.kneel?1:.5));C.snd('shine',p);if(w.light>=1)b.win()}};
-  b.damage=(n,col)=>{const w=b.w,floor=Math.ceil(w.maxHp/3);w.hp=Math.max(floor,w.hp-n);C.fx('number',C.v(w.pos.x+rnd(-.6,.6),w.pos.y+w.height+.5,w.pos.z),String(n),col||'#ffffff');if(w.hp<=floor)b.next(3)};
+  b.damage=(n,col)=>{const w=b.w,floor=Math.ceil(w.maxHp/3);w.hp=Math.max(floor,w.hp-n);C.fx('number',beside(-1,.4,rnd(0,.5)),String(n),col||'#ffffff');if(w.hp<=floor)b.next(3)};
   b.hit=(n,e,mv,att)=>{const w=b.w,p=w.pos;if(!b.on||b.over||b.busyScene)return 0;
-   if(w.phase===1||b.guard&&b.guard()){b.flash=.7;if(!mv.auto&&!mv.told){mv.told=1;C.fx('number',C.v(p.x,p.y+w.height+.7,p.z),w.phase===1?'ONLY LIGHT':'DRONES GUARD IT','#c8a0ff');C.snd('shield',p)}return 0}
-   if(w.phase===3)return 0;const crit=!mv.auto&&Math.random()<(mv.m.crit?.3:.06);n=Math.round(n*(1+Math.min(.5,(b.gap||0)*.1))*(b.stun>0?1.5:1)*(crit?1.5:1));if(!mv.auto&&!mv.told){mv.told=1;if(e>1.2){C.fx('number',C.v(p.x,p.y+w.height+1.5,p.z),'STRONG!','#ff8a30');C.snd('super',p)}else if(e<.9)C.fx('number',C.v(p.x,p.y+w.height+1.5,p.z),'weak','#98a4b8')}
+   if(w.phase===1||b.guard&&b.guard()){b.flash=.7;if(!mv.auto&&!mv.told){mv.told=1;C.fx('number',beside(-1,.55),w.phase===1?'ONLY LIGHT':'DRONES GUARD IT','#c8a0ff');C.snd('shield',p)}return 0}
+   if(w.phase===3)return 0;const crit=!mv.auto&&Math.random()<(mv.m.crit?.3:.06);n=Math.round(n*(1+Math.min(.5,(b.gap||0)*.1))*(b.stun>0?1.5:1)*(crit?1.5:1));if(!mv.auto&&!mv.told){mv.told=1;if(e>1.2){C.fx('number',beside(0,.02),'STRONG!','#ff8a30');C.snd('super',p)}else if(e<.9)C.fx('number',beside(0,.02),'weak','#98a4b8')}
    w.model.flash&&w.model.flash('#ffffff');C.snd(mv.auto?'hit_soft':'hit',p);if(!mv.auto)C.fx('hitstop',.04);b.damage(n,e>1.2?'#ffd040':e<.9?'#b8c0d0':'#ffffff');return n};
   /* ---- phases ---- */
   const play=n=>b.w.model.play&&b.w.model.play(n);b.play=play;
@@ -139,7 +141,7 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  X.stop=why=>{const b=X.on;if(!b)return;C.cancel(b.w);b.shotOff();b.reset3&&b.reset3();const won=b.isLit();X.on=null;b.on=false;b.over=false;b.busyScene=false;b.kneel=false;b.open=false;b.armed=false;B.guardian=null;T.arenaOff();hideCopies(b);C.leave(b.w);C.over(false);G.emit('battleEnd',{won});G.emit('guardianEnd',{g:b.g,won});if(P.locked===b.w)P.locked=null;try{G.audio.music(null)}catch(e){}b.drop();b.make()};
  X.fresh=()=>{for(const b of list){b.on=false;b.over=false;b.shotOff();b.armed=true;b.drop()}X.on=null;B.guardian=null;T.arenaOff()};
  /* a light bomb, thrown with ACT while the shield is up */
- X.bomb=()=>{const b=X.on;if(!b||b.busyScene||!(D().items.bomb>0))return false;D().items.bomb--;G.emit('spend',{bomb:1});P.model.play&&P.model.play('throw');C.snd('throw',P.pos);C.run(function*(){const p=T.prop('orb',2.2),x=P.pos.x,z=P.pos.z,y=P.pos.y+1.4;let k=0;while(k<1){k=Math.min(1,k+(yield 0)/.55);const w=b.w;if(!w)break;p.x=x+(w.pos.x-x)*k;p.z=z+(w.pos.z-z)*k;p.y=y+(b.y0+w.height*.5-y)*k+sin(k*Math.PI)*2.5;p.rx+=.2;p.put()}p.end();if(!b.on||!b.w)return;C.fx('burst','light',C.v(p.x,p.y,p.z),{color:'#fff2a0',n:70,size:1.8});C.fx('ring',C.v(p.x,b.y0+.2,p.z),{color:'#fff2a0',r:6,t:.5});C.fx('flash','#fff6d0',.2);C.snd('light',b.w.pos);b.shine(b.w.phase===1?BT.bomb/BT.shield:3,{bomb:true})}(),null);return true};
+ X.bomb=()=>{const b=X.on;if(!b||b.busyScene||!(D().items.bomb>0))return false;D().items.bomb--;G.emit('spend',{bomb:1});P.model.play&&P.model.play('throw');C.snd('throw',P.pos);C.run(function*(){const p=T.prop('orb',2.2),x=P.pos.x,z=P.pos.z,y=P.pos.y+1.4;let k=0;while(k<1){k=Math.min(1,k+(yield 0)/.55);const w=b.w;if(!w)break;p.x=x+(w.pos.x-x)*k;p.z=z+(w.pos.z-z)*k;p.y=y+(b.y0+w.height*.5-y)*k+sin(k*Math.PI)*2.5;p.rx+=.2;p.put()}p.end();if(!b.on||!b.w)return;C.fx('burst','light',C.v(p.x,p.y,p.z),{color:'#fff2a0',n:70,size:1.8});C.fx('ring',C.v(p.x,b.y0+.2,p.z),{color:'#fff2a0',r:6,t:.5});C.fx('flash','#fff6d0',.2);C.snd('light',b.w.pos);b.shine(b.w.phase===1?BT.bomb/BT.shield[b.i]:3,{bomb:true})}(),null);return true};
  B.throwBomb=X.bomb;
  G.interact.add({pos:()=>P.pos,r:2,label:()=>'Throw a LIGHT BOMB ('+D().items.bomb+')',when:()=>!!X.on&&!X.on.busyScene&&X.on.w.phase!==2&&D().items.bomb>0,fn:()=>X.bomb()});
  for(const b of list)G.interact.add({pos:()=>b.w?b.w.pos:null,r:b.i===4?9:8.5,label:b.i===4?'Face BOTTIE':'Wake the Guardian',when:()=>!!b.w&&!b.on&&!X.on&&!b.isLit()&&b.allowed(),fn:()=>X.start(b.i)});

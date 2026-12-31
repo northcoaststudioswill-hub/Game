@@ -5,7 +5,7 @@ window.BOT=function(o){window.nmode=0;const G=window.G,P=G.player,B=G.battle;let
   /* keep a middle distance */
   if(m&&m.pos){const x=m.pos.x-P.pos.x,z=m.pos.z-P.pos.z,d=Math.hypot(x,z)||1,w=o.range||7;const f=d>w+1.5?1:d<w-1.5?-1:0;dx=x/d*f*.7+z/d*.45*(Math.sin(t*.4)>0?1:-1);dz=z/d*f*.7-x/d*.45*(Math.sin(t*.4)>0?1:-1);
    if(B.guardian){const g=B.guardian.arena,q=Math.hypot(P.pos.x-g.x,P.pos.z-g.z);if(q>g.r-3){dx=(g.x-P.pos.x)/q;dz=(g.z-P.pos.z)/q}}}
-  let worst=null;for(const s of B.threats){if(s.done||s.side!=='them'||s.safe)continue;if(!B.inside(s,P.pos.x,P.pos.z,.5))continue;if(!worst||s.t<worst.t)worst=s}
+  if(o.still&&(Math.sin(t*.9+1)*.5+.5)<o.still){dx=dz=0}let worst=null;for(const s of B.threats){if(s.done||s.side!=='them'||s.safe)continue;if(!B.inside(s,P.pos.x,P.pos.z,.5))continue;if(!worst||s.t<worst.t)worst=s}
   if(worst){let x,z;const s=worst;if(s.kind==='line'){const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),l=(P.pos.x-s.x)*cs-(P.pos.z-s.z)*sn,q=l>=0?1:-1;x=cs*q;z=-sn*q}else{x=P.pos.x-s.x;z=P.pos.z-s.z;const d=Math.hypot(x,z)||1;x/=d;z/=d;if(s.r0&&d<(s.r+s.r0)/2){x=-x;z=-z}}
    if(s.dec===undefined)s.dec=Math.random()<o.dodge;if(s.dec){if(s.hold||s.T-s.t>o.react){dx=x;dz=z;I.sim.run=false}if(s.hold&&s.low?true:s.t<.2&&!s.hold){I.sim.dodge=true;dx=x;dz=z;S.dodges++}}}
   go(dx,dz);
@@ -14,3 +14,5 @@ window.BOT=function(o){window.nmode=0;const G=window.G,P=G.player,B=G.battle;let
  }}};
 window.GOOD={dodge:.85,react:.2,thr:.7,cmd:.8,careful:true,range:7};window.FAIR={dodge:.6,react:.3,thr:1,cmd:1.5,careful:true,range:7};window.POOR={dodge:.22,react:.45,thr:1.9,cmd:2.6,careful:false,range:5};
 window.runFight=(o,fin,max=200)=>{const b=window.BOT(o);let t=0;const p0=G.player.hp;while(t<max){if(G.mode!=='play'){window.nmode++;G.setMode('play')}b.step(1/30);G.step(1/30);t+=1/30;const r=fin();if(r)return Object.assign({r,t:+t.toFixed(1)},b.stats)}return Object.assign({r:'TIME',t:max},b.stats)};
+
+window.POOR0=Object.assign({},POOR);window.FAIR0=Object.assign({},FAIR);window.IDLE=Object.assign({},POOR,{still:.6});window.POOR=Object.assign({},POOR,{still:.35});window.FAIR=Object.assign({},FAIR,{still:.2});
