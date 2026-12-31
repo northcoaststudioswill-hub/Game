@@ -97,3 +97,5 @@ The three: **NO FIXED ADDRESS** (you are the house), **LAST CALL** (eight rivals
 **31 December, 04:39** NO FIXED ADDRESS is online. My own test found that pressing E mid-punch to grab the room you had just knocked loose usually did nothing, although the prompt was on screen. One line changed: the press is remembered for a second. Checked again by real key presses: punch, grab, wear.
 
 **31 December, 04:54** LAST CALL is online. My test from the title: seven rivals already running, RUN on screen, 18 seconds on the clock, sound measured, no errors. HIGH WATER waits for one better copy, in which hooking and boarding a house takes a single button.
+
+**31 December, 05:13** HIGH WATER is online. The boss added one word of code so that the first neighbour everybody robs has a crate on deck, and ran the whole robbery on real keys: aboard and paid by 45 seconds. Three pivots, three playable games, about an hour and a quarter after the first pitch.

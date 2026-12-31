@@ -1,15 +1,14 @@
 shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
 die swimming true
-die pack [true,null,"5.9",{"metal":33,"alloy":7,"tag:14":1}]
+die pack [true,null,"5.6",{"metal":33,"alloy":7,"tag:14":1}]
 shot /home/user/Game/factory/rooms/pivot3/shots/five-dead.png
 die woke ["play",14,100,{"line":1,"rock":1},"line"]
-die pack is 10.8 m off
-die try 0 bot3 bit {"plot":3,"piece":{"id":"py","k":"doorway","tier":0,"l":{"x":0,"y":0.25,"z":1.5},"x":-27.83320049605325,"y":6.34518946847095,"z":88.15288076548006,"r":0,"hp":500,"maxHp":500,"owner":"bot3","plot":3,"open":false,"at":1798691376186}},you bit box reticle null
-die try 1 bot3 bit {"plot":3,"piece":{"id":"py","k":"doorway","tier":0,"l":{"x":0,"y":0.25,"z":1.5},"x":-27.76898388847611,"y":6.73791778057549,"z":89.32936906869459,"r":0,"hp":500,"maxHp":500,"owner":"bot3","plot":3,"open":false,"at":1798691376186}},bot21 bit {"plot":21,"piece":{"id":"p2j","k":"doorway","tier":0,"l":{"x":1.5,"y":0.25,"z":0},"x":-47.26978032237213,"y":6.610810873565347,"z":106.9309228268494,"r":1,"hp":500,"maxHp":500,"owner":"bot21","plot":21,"open":false,"at":1798691376225}},you bit box reticle null
-die try 2 bot3 bit {"plot":3,"piece":{"id":"py","k":"doorway","tier":0,"l":{"x":0,"y":0.25,"z":1.5},"x":-27.68445769329161,"y":7.405906492793603,"z":91.08504354728946,"r":0,"hp":500,"maxHp":500,"owner":"bot3","plot":3,"open":false,"at":1798691376186}},bot21 bit {"plot":21,"piece":{"id":"p2j","k":"doorway","tier":0,"l":{"x":1.5,"y":0.25,"z":0},"x":-44.19616452638014,"y":7.004665646723561,"z":108.24408592271972,"r":1,"hp":500,"maxHp":500,"owner":"bot21","plot":21,"open":false,"at":1798691376225}},bot16 bit {"plot":7} reticle null
+die pack is 11.4 m off
+die try 0 you bit box reticle null
+die try 1 bot11 bit {"plot":11,"piece":{"id":"p23","k":"door","tier":0,"l":{"x":1.5,"y":0.25,"z":0},"x":43.767073198467536,"y":6.907430955051974,"z":96.84230934783601,"r":1,"hp":140.4,"maxHp":300,"owner":"bot11","plot":11,"open":false,"at":1798693618391,"hurtAt":1798693639594}} reticle null
 shot /home/user/Game/factory/rooms/pivot3/shots/five-pack.png
-die hauled [14,"0.2"]
+die hauled [14,"0.6"]
 die back in the bag {"line":1,"rock":1,"metal":33,"alloy":7}
 die broken none
-fps (software GPU, expect roughly 1/5 or less of real hardware): 6
+fps (software GPU, expect roughly 1/5 or less of real hardware): 10
 no console problems

@@ -163,6 +163,8 @@ export function update(dt) {
     if (on !== (a.deck ?? null)) { a.deck = on; if (on != null) emit('boarded', { actor: a, plot: on }); }
   }
 }
+const hooked = new Map(); on('lineBit', ({ line }) => { if (line.to?.box) hooked.set(line.to.box.id, line.by); });
+on('boxMoved', ({ box }) => { if (W.pieces[box.id]) base.unmoor(box, hooked.get(box.id)); });
 on('lineGot', ({ box }) => { box.float = false; stow(box); });                  // hauled in over the rail: it is cargo now
 on('pieceGone', ({ piece }) => rebuild(piece.plot)); on('placed', ({ piece }) => rebuild(piece.plot)); on('door', ({ piece }) => piece && rebuild(piece.plot));
 window.__house = { list, house, push, starter };

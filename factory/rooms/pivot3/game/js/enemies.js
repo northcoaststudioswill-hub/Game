@@ -1,5 +1,5 @@
 // enemies.js (voss): the fighting brain that guards, creatures and rival survivors share, and the hotel's staff.
-import { G, angDiff, clamp, dist, yawTo } from './state.js';
+import { G, on, angDiff, clamp, dist, yawTo } from './state.js';
 import { MOVES, GUNS, isGun, moveset, makeActor, attack, timed, stepAct, locomote, settle, shoot, clearHazards, everyone, hostile, nearPlayer } from './combat.js';
 import { shootAt, gunState, reload, sees } from './guns.js';
 import { act } from './links.js';
@@ -26,7 +26,7 @@ export function spawnEnemy(kind, x, z, o = {}) {
   const K = KINDS[kind] || KINDS.drifter, hp = o.hp ?? K.hp;
   const e = makeActor({ id: kind + Math.random().toString(36).slice(2, 8), kind, team: 'staff', noWork: true, x, z, hx: x, hz: z, yaw: rnd(-3, 3), r: K.r, mass: K.mass || 1, poiseMax: K.poise, stagTime: K.stag || 1.0, state: 'loiter', st: 0, cool: rnd(.3, 1), dir: Math.random() < .5 ? -1 : 1, seed: Math.random(), stam: 100, maxStam: 100, inv: {}, mag: {}, ...o, hp, maxHp: o.maxHp ?? hp });
   if (K.gun) { e.weapon ||= 'pipegun'; e.inv = { [GUNS[e.weapon].ammo]: 30, ...o.inv }; e.mag = { [e.weapon]: GUNS[e.weapon].mag }; e.look ??= 'guard'; }
-  e.K = K; e.aggro = (by) => { if (by && hostile(e, by)) e.foe = by; if (e.state !== 'fight') wakeUp(e, 0); };
+  e.K = K; e.aggro = (by) => { e.struckT = G.t; if (by && hostile(e, by)) e.foe = by; if (e.state !== 'fight') wakeUp(e, 0); };
   G.enemies.push(e); return e;
 }
 export function despawn(e) { const i = G.enemies.indexOf(e); if (i >= 0) G.enemies.splice(i, 1); if (G.player.target === e) G.player.target = null; }
@@ -36,6 +36,10 @@ export function wakeUp(e, delay = .4) {
   e.state = 'alert'; e.st = delay; if (nearPlayer(e, 40)) sfx('alert', { x: e.x, z: e.z, pitch: e.kind === 'hauler' ? .6 : 1 });
   for (const f of G.enemies) if (f !== e && f.team === e.team && f.state === 'loiter' && dist(e, f) < 7) { f.state = 'alert'; f.st = delay + .25; f.foe = e.foe; }
 }
+// Hotel staff come at you two at a time, and the next one leaves you a breath. Whoever you strike yourself fights back at once.
+const CREW = { max: 2, gap: 4.5 }; let nextAt = -9; on('enemyDied', ({ enemy: e }) => { if (e?.team === 'staff') nextAt = G.t + CREW.gap; });
+export const crewOn = (foe) => G.enemies.filter((e) => !e.dead && !e.boss && e.team === 'staff' && e.foe === foe && e.state === 'fight').length;
+const mayFight = (e) => e.team !== 'staff' || e.foe !== G.player || G.t - (e.struckT ?? -9) < 3 || (crewOn(G.player) < CREW.max && G.t >= nextAt);
 const busyFoes = (foe) => { let n = 0; for (const e of G.enemies) if (!e.dead && e.foe === foe && e.act?.type === 'atk' && e.act.phase < 2) n++; return n; };
 /** Nearest actor this one would fight. filter decides who counts. */
 export function lookFor(e, r, filter = () => true) { let b = null, bd = r; for (const o of everyone()) { if (!hostile(e, o) || !filter(o)) continue; const d = dist(e, o); if (d < bd && Math.abs((o.y || 0) - (e.y || 0)) < 3.5 && (d < 5 || Math.abs(angDiff(e.yaw, yawTo(e, o))) < 1.25) && sees(e, o, r)) { bd = d; b = o; } } return b; }
@@ -68,7 +72,7 @@ function think(e, dt) {
     if (e.go != null) { e.yaw += angDiff(e.yaw, e.go) * Math.min(1, dt * 2); locomote(e, Math.sin(e.yaw) * K.walk, Math.cos(e.yaw) * K.walk, dt); } else locomote(e, 0, 0, dt); return;
   }
   const p = e.foe, gone = !p || p.dead || (p === G.player && G.mode !== 'play'); if (gone && e.state !== 'return' && !e.act) { e.foe = null; e.state = 'return'; }
-  if (e.state === 'alert') { if (e.act) return void stepAct(e, dt); turn(e, yawTo(e, p), 6, dt); locomote(e, 0, 0, dt); if (e.st <= 0) { e.state = 'fight'; e.cool = rnd(.1, .5); } return; }
+  if (e.state === 'alert') { if (e.act) return void stepAct(e, dt); turn(e, yawTo(e, p), 6, dt); locomote(e, 0, 0, dt); if (e.st <= 0) { if (!mayFight(e)) { e.state = 'loiter'; e.scan = rnd(.8, 1.6); e.foe = null; return; } e.state = 'fight'; e.cool = rnd(.1, .5); } return; }
   if (e.state === 'return') {
     if (e.act) return void stepAct(e, dt); const v = act.steer ? act.steer(e, e.hx, e.hz) : null, a = v ? Math.atan2(v.x, v.z) : Math.atan2(e.hx - e.x, e.hz - e.z); turn(e, a, 5, dt); locomote(e, Math.sin(e.yaw) * K.walk * 1.8, Math.cos(e.yaw) * K.walk * 1.8, dt);
     if (Math.hypot(e.hx - e.x, e.hz - e.z) < 2) { e.state = 'loiter'; e.hp = e.maxHp; } else { const f = lookFor(e, 8); if (f) { e.foe = f; wakeUp(e, .1); } } return;

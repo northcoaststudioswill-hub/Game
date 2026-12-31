@@ -1,0 +1,9 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+title-> {"mode":"play","tide":"horn12","n":1,"h":["aground",0,1,95],"me":[null,1.5,-42,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5}"}
+second {"mode":"play","tide":"horn13","n":1,"h":["aground",0,1,95],"me":[null,1.5,-42,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5}"}
+first shows You are playing in another window. That one keeps the save. / Play here instead
+second window has saved 50
+first tries to write false
+saved metal 50 broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 6
+no console problems

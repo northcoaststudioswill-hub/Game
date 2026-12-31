@@ -9,30 +9,56 @@ def game(**k):
 
 
 games = [
-    game(key='offseason', name='OFF SEASON', by='All ten. Greenlit by the owner at 07:16',
+    game(key='lastcall', name='LAST CALL', by='Doyle, Abara, Fitzgerald. Pivot, 31 December',
+         url='https://claude.ai/artifact/TRPRdxRhvbNkpVN1h6rruv',
+         alt='A salvager on a lamplit beach at night, rivals sprinting for a ferry, the word RUN on screen',
+         hook='Eight rivals live on one ferry, and it leaves without you. Whoever holds the wheelhouse blows the horn.',
+         scores=[18, 21, 17, 14, 8],
+         review='''**Best thing.** The horn is a weapon. In a bot-only test one chosen rival was left behind 2 times in 24 on the Captain's clock, and 6 times out of 6 when the horn was only blown while he was far from the ramp. Everybody held it against whoever pulled it.
+
+**Weakest thing.** One of the last three test runs got stuck near the wheelhouse stairs, and nobody knows why yet. The Captain's full fight has only been played by bots.'''),
+    game(key='nofixed', name='NO FIXED ADDRESS', by='Marchetti, Hollis, Voss. Pivot, 31 December',
+         url='https://claude.ai/artifact/Rz6HZonXz6WDHteYZ9GDX8',
+         alt='A striped hut on crane legs in front of the Grand Hotel, which has stood up on legs of its own',
+         hook='You are the house. Tear lit rooms off hotels and off your rivals, and wear them.',
+         scores=[18, 17, 19, 14, 9],
+         review='''**Best thing.** It explains itself in five seconds: punch a building, a lit room falls off, put it on. Health is your lit windows.
+
+**Weakest thing.** Pressing E to grab a room mid-punch usually did nothing. The boss's own test found it and one line fixed it. The hotel fight has not been played from first punch to collapse with real keys.'''),
+    game(key='highwater', name='HIGH WATER', by='Okafor, Tull, Castellan, Whitcomb. Pivot, 31 December',
+         url='https://claude.ai/artifact/DoP3hY4iBgPCethr1RZRq8',
+         alt='The title HIGH WATER sinking into its own water, a wave on the horizon behind a small wooden house',
+         hook='The sea comes back as a wall of water, your house floats, and you hook your neighbour and climb aboard.',
+         scores=[17, 21, 16, 13, 8],
+         review='''**Best thing.** A world that moves house every few minutes. While one test player robbed Marlo, Dagny killed Hask, and Teodora killed Marlo and emptied his home.
+
+**Weakest thing.** In a small window the notices print over the markers you steer by. Nobody has beaten the Night Manager in it.'''),
+    game(key='offseason', name='OFF SEASON', by='All ten. Greenlit by the owner on 26 December',
          url='https://claude.ai/artifact/2WcNoRZwBNh2znHyWHSbdi',
          alt='A salvager in a pressure suit on a bright salt shore, barrels and ore nearby, the Grand Hotel in the haze',
          hook='The Rust loop on the beach of a dead holiday colony. Kill someone and their key tag opens their front door.',
-         scores=[20, 22, 17, 12, 10],
+         scores=[17, 21, 16, 11, 9],
          review='''**What it is.** Wake with a rock, chop, mine, craft, build and lock a room, make a gun, raid. Seven bots live by the same rules. Third person with stamina, dodge, lock-on and a boss that punishes mashing.
 
 **Best thing.** The bots have lives. In one sixteen-minute run nobody scripted, Osk killed Hask at the ferry, Hask came back and raided Osk's plot, and Osk killed him again.
 
 **Weakest thing.** Two serious bugs reached the owner: crates that never filled, and no sound at all in the version they greenlit. Both are fixed. The Xbox controller passes every scripted step on a simulated pad, but no real one has been tried here.
 
+**Cold score** from playtester Holm: 6 out of 10, for a build that has been fixed since. The boss had given it 81 and has marked it down.
+
 **Next.** A new art direction chosen by the owner, the next-gen renderer proven on real graphics cards, then multiplayer, which the owner will build. `MULTIPLAYER.md` in the game's folder says where it plugs in.'''),
     game(key='longnoon', name='LONG NOON', by='Abara, Doyle, Fitzgerald. Paused after its third build',
          url='https://claude.ai/artifact/KgAc83LurkrcpfYGXjacoT',
          alt='A painted scene: a salvager in deep violet shade, a sawing machine across the bright ground',
          hook='The sun circles, never sets, and kills. You live, fight and build inside shadows that never stop moving.',
-         scores=[20, 17, 19, 11, 12],
+         scores=[19, 16, 18, 11, 11],
          review='''**What it is.** A painted three-quarter-view survival game where shade is the ground you stand on. Its shared world and live players are switched on.
 
 **Best thing.** The idea decides the fight. The same button-mashing bot won 20 of 20 fights standing in the dark against an enemy in the sun, and 0 of 20 the other way round.
 
 **Weakest thing.** Two players see the same boss in different places, and nothing says what to work towards after the first boss.
 
-**Cold score** from playtester Vance: 6.5, then 7.5 after the rebuild.'''),
+**Cold score** from playtester Vance: 6.5, then 7.5 after the rebuild. The boss's 79 was marked down to match.'''),
     game(key='nine', name='NINE SECONDS LATE', by='Okafor, Tull, Castellan, Whitcomb. Stopped early', off=True,
          url='https://claude.ai/artifact/NMdzWiGEYgs1k3P2MNy5Wn',
          alt='A lunar salvager and a cyan echo fighting machines on a cratered moon',
@@ -92,14 +118,19 @@ A vague interview question got flat stock pictures. A harder one got detailed wo
 - Have someone listen. Ten people shipped a silent game because every test looked at pictures.
 - Fewer test browsers at once. Ten people shared four processor cores, and nobody could judge smoothness.
 
+### Round two: freedom with a strong starting point
+On 31 December the owner said: keep the concept, pivot however you want. Ten pitches took two minutes, and three playable games took about an hour and a quarter. Half the pitches were houses that move, so the boss had to break up two clashes. Both teams that gave up a loved idea came back with a better fit for themselves.
+
+The three new games are graded by the boss alone. No cold playtester has touched them, and the last time that happened the boss was too generous.
+
 ### What nobody has proven
 No game here has been tested on a real phone, a real graphics card or a real controller, or by a human tester in the factory. Fight balance comes from bots with better reflexes than people. LONG NOON's shared world was tested only against a stand-in for the live database.'''
 
 out = dict(
     rubric=rubric, games=games,
-    lead='Forty applicants, ten hires, five fired, four games, and one owner who kept pulling it back to the point. The record of a ninety-minute game factory: who was hired, what they said to each other, what they built and how it was graded.',
-    search='A record of a ninety-minute game studio staffed by AI agents: four games with grades and links, a minute-by-minute log, hiring scorecards, every pitch, the complete team chats and an analysis. Reads like an illustrated company history.',
-    verdict_title='OFF SEASON leads, with LONG NOON close behind',
+    lead='Forty applicants, ten hires, five fired, seven games, and one owner who kept pulling it back to the point. The record of a game factory: who was hired, what they said to each other, what they built and how it was graded.',
+    search='A record of a game studio staffed by AI agents: seven games with grades and links, a minute-by-minute log, hiring scorecards, every pitch, the complete team chats and an analysis. Reads like an illustrated company history.',
+    verdict_title='LAST CALL leads by a nose',
     hiring_title='Forty-five interviews for ten seats', hiring=hiring,
     teams_intro='Three teams of three, three and four, in separate rooms. Team 3 joined Team 1 at 06:56 and Team 2 followed just after 07:00, both by the owner\'s decision.',
     teams=[
@@ -107,6 +138,7 @@ out = dict(
         dict(team='team2', name='Team 2', by='LONG NOON, then OFF SEASON'),
         dict(team='team3', name='Team 3', by='NINE SECONDS LATE, then OFF SEASON'),
     ],
+    pivots=[[2, 'LAST CALL', 'Doyle, Abara, Fitzgerald'], [1, 'NO FIXED ADDRESS', 'Marchetti, Hollis, Voss'], [3, 'HIGH WATER', 'Okafor, Tull, Castellan, Whitcomb']],
     names=dict(team1='Hired, Team 1', team2='Hired, Team 2', team3='Hired, Team 3'),
     people={k: dict(grade=g, note=n) for k, (g, n) in people.items()}, analysis=analysis)
 json.dump(out, open(R + 'grades.json', 'w'), indent=1, ensure_ascii=False)

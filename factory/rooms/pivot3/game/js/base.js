@@ -240,6 +240,11 @@ export function store(actor, box, item, n = Infinity) {
   n = Math.floor(Math.min(n, actor.inv[item] || 0)); if (n < 1) return 'You have none'; if (!take(actor, { [item]: n })) return 'You have none';
   b.inv[item] = (b.inv[item] || 0) + n; emit('stored', { actor, box: b, item, n }); return b;
 }
+/** A line tore a crate off somebody's deck: the furniture goes, the box and everything in it is loose cargo from here on. */
+export function unmoor(b, by) {
+  const p = W.pieces[b.id]; if (!p) return; delete W.pieces[p.id]; const plot = p.plot; Object.assign(b, { k: 'hold', name: 'Crate', plot: 0, owner: null, on: null, float: true, t: now() }); delete b.l;
+  emit('pieceGone', { piece: p, by }); if (by && by.plot !== plot) alarm(p, by); emit('unmoored', { box: b, plot, by });
+}
 /** Puts a container down: on a deck it rides along, in deep water it floats, else it lies on the ground. info: {k, name, plot, owner} */
 export function drop(x, z, inv, info = {}) {
   const b = { id: nid('b'), k: info.k || 'pack', x, y: info.y ?? heightAt(x, z), z, inv: { ...inv }, owner: info.owner || '', plot: info.plot || 0, name: info.name || 'Pack', t: now() };
@@ -287,7 +292,7 @@ function planOf(plot, style) {
   for (const [i, j] of S.rooms) put('roof', i * CELL, j * CELL);
   const [ri, rj] = S.rooms[S.rooms.length - 1], many = S.rooms.length > 1; const back = S.doors[0][2] === 2 ? 1 : -1; put('box', ri * CELL - 1, rj * CELL + back); put('crate', ri * CELL + 1, rj * CELL + back); put('bed', -1, many ? 0 : -.5 * back);
   const [oi, oj] = S.open[0]; put('light', oi * CELL - 1, oj * CELL + (oj < 0 ? -1 : 1));
-  if (style) { const [ci, cj] = S.open[S.open.length - 1]; put('crate', ci * CELL + 1, cj * CELL + 1); }          // a second one out on deck: boarding pays at once
+  if (plot !== 14) { const [ci, cj] = S.open[S.open.length - 1]; put('crate', ci * CELL + 1, cj * CELL + 1); }          // a second one out on deck: boarding pays at once
   return out;
 }
 /** Fills a new house for somebody, free. house.starter calls it. */
@@ -397,6 +402,7 @@ export async function init() {
   on('keyed', ({ actor, piece }) => { if (yours(piece)) tell(`${who(actor)}, opened your door with your own key`); });
   on('looted', ({ actor, box }) => { if (actor !== G.player && yours(box) && box.k !== 'loot') tell(`${who(actor)}, ${box.k === 'pack' ? 'picked up your pack' : 'emptied your crate'}`); });
   on('pieceGone', ({ piece, by }) => { if (yours(piece) && by && by !== G.player && piece.k === 'door') tell('Your door is down'); });
+  on('unmoored', ({ plot, by }) => { if (yours({ plot }) && by !== G.player) tell(`${who(by)}, hooked your crate off the deck`); });
   on('rotted', ({ piece }) => { if (yours(piece)) tell(`Your ${PIECES[piece.k].name.toLowerCase()} rotted through. Feed the claim box`); });
 }
 export { HOUR };

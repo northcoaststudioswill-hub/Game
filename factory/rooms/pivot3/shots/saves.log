@@ -1,14 +1,14 @@
 shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
 title-> {"mode":"play","tide":"horn13","n":1,"h":["aground",0,1,95],"me":[null,1.5,-42,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5}"}
-sea    {"mode":"play","tide":"high2","n":1,"h":["afloat",0,6.5,94],"me":[null,1.4,2.8,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
-again  {"mode":"play","tide":"high3","n":1,"h":["afloat",-1,6.4,94],"me":[null,1.5,3.1,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
-low    {"mode":"play","tide":"low3","n":2,"h":["aground",-1,1,94],"me":[null,1.7,3.3,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
-again  {"mode":"play","tide":"low3","n":2,"h":["aground",-1,1,94],"me":[null,1.7,3.3,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
-dead   {"mode":"dead","tide":"low3","n":2,"h":["aground",-1,1,94],"me":[null,1.7,3.3,0],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
-again  {"mode":"play","tide":"low4","n":2,"h":["aground",-1,1,94],"me":[14,-0.9,-0.5,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"} pack [null,{"wood":77,"tag:14":1}]
-second {"mode":"play","tide":"low4","n":2,"h":["aground",-1,1,94],"me":[14,-0.9,-0.5,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
+sea    {"mode":"play","tide":"high3","n":1,"h":["afloat",0,6.5,94],"me":[null,1.5,3,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
+again  {"mode":"play","tide":"high3","n":1,"h":["afloat",-1,6.3,94],"me":[null,1.7,3.3,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
+low    {"mode":"play","tide":"low5","n":2,"h":["aground",-1,1,94],"me":[null,1.8,3.5,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
+again  {"mode":"play","tide":"low5","n":2,"h":["aground",-1,1,94],"me":[null,1.8,3.5,100],"pcs":14,"off":0,"wood":77,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
+dead   {"mode":"dead","tide":"low6","n":2,"h":["aground",-1,1,94],"me":[null,1.8,3.5,0],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
+again  {"mode":"play","tide":"low7","n":2,"h":["aground",-1,1,94],"me":[14,-0.9,-0.5,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"} pack [null,{"wood":77,"tag:14":1}]
+second {"mode":"play","tide":"low7","n":2,"h":["aground",-1,1,94],"me":[14,-0.9,-0.5,100],"pcs":14,"off":0,"wood":0,"metal":0,"crate":"{\"wood\":40,\"ration\":1,\"scrap\":5,\"metal\":5}"}
 first shows You are playing in another window. That one keeps the save. / Play here instead
-saved metal 50 broken none
-fps (software GPU, expect roughly 1/5 or less of real hardware): 5
+saved metal undefined broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 6
 no console problems
 END

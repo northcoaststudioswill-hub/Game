@@ -40,6 +40,8 @@ function ahead(h, b, v, o, far) {
     if (hit) { if (hit.k === 'doorway') hit = P.find((p) => p.k === 'door' && Math.hypot(p.x - hit.x, p.z - hit.z) < .5) || hit; return { p: hit, x, y, z }; } }   // the frame counts as its door
   return null;
 }
+/** Is there a wall or a shut door between a hand and a crate? Then the hook has to deal with that first. */
+export function walled(a, o) { if (o.on == null) return false; const q = act.pieceHit(a.x, a.y, a.z, o.x, (o.y || 0) + .5, o.z), p = q?.piece || q; return !!p && p.id !== undefined && p.id !== o.id && p.k !== 'crate' && p.k !== 'box'; }
 const everybody = () => [G.player, ...G.enemies];
 function bite(l, to, x, y, z) {
   l.to = to; l.b = { x, y, z }; l.state = 'bit'; l.len = Math.hypot(x - l.a.x, y - l.a.y, z - l.a.z); const h = to.plot !== undefined && H?.house(to.plot);
@@ -50,7 +52,7 @@ function flying(l, dt) {
   const n = Math.ceil(LINE.speed * dt / .8); for (let i = 0; i < n; i++) {
     const q = dt / n; l.v.y -= LINE.drop * q; const b = l.b; b.x += l.v.x * q; b.y += l.v.y * q; b.z += l.v.z * q; l.run += LINE.speed * q;
     for (const e of everybody()) { if (!e || e === l.by || e.dead || e.hidden || (e.big && !e.deckless)) continue; if (Math.hypot(e.x - b.x, e.z - b.z) < (e.r || .4) + .35 && b.y > (e.y || 0) && b.y < (e.y || 0) + 2) return bite(l, { actor: e }, b.x, b.y, b.z); }
-    for (const id in W.boxes) { const o = W.boxes[id]; if (o.k === 'claim' || (o.k === 'crate' && o.plot === l.by.deck)) continue; if (Math.hypot(o.x - b.x, o.z - b.z) < .95 && Math.abs((o.y || 0) + .5 - b.y) < 1.1) return bite(l, { box: o }, b.x, b.y, b.z); }
+    for (const id in W.boxes) { const o = W.boxes[id]; if (o.k === 'claim' || (o.k === 'crate' && o.plot === l.by.deck)) continue; if (Math.hypot(o.x - b.x, o.z - b.z) < .95 && Math.abs((o.y || 0) + .5 - b.y) < 1.1 && !walled(l.a, o)) return bite(l, { box: o }, b.x, b.y, b.z); }
     for (const h of H?.list?.() || []) { const here = h.plot === l.from; if (here && l.by.plot === h.plot) continue; const o = H.bounds(h); if (b.x > o.x0 - .2 && b.x < o.x1 + .2 && b.z > o.z0 - .2 && b.z < o.z1 + .2 && b.y > o.y0 - .8 && b.y < o.y1 + .3) { const w = ahead(h, b, l.v, o, here ? .9 : 12); if (here && !w) continue; return w ? bite(l, { plot: h.plot, piece: w.p }, w.x, w.y, w.z) : bite(l, { plot: h.plot }, clamp(b.x, o.x0, o.x1), Math.max(b.y, o.y0 + .1), clamp(b.z, o.z0, o.z1)); } }
     const own = l.from !== null && H?.house(l.from), ob = own && H.bounds(own), inside = ob && b.x > ob.x0 - .5 && b.x < ob.x1 + .5 && b.z > ob.z0 - .5 && b.z < ob.z1 + .5;
     if (!inside) { const g = heightAt(b.x, b.z); if (b.y < g) return bite(l, { fixed: true }, b.x, g + .1, b.z); const p = { x: b.x, z: b.z }; collide(p, .05); if (Math.abs(p.x - b.x) + Math.abs(p.z - b.z) > .02 && b.y < g + 7) return bite(l, { fixed: true }, b.x, b.y, b.z); }
@@ -73,9 +75,10 @@ function holding(l, dt) {
   if (l.taut > .3 && !l.sang) { l.sang = true; sfx('taut', { x: l.a.x, z: l.a.z }); emit('lineTaut', { line: l }); } if (l.taut < .1) l.sang = false;
   if (d > LINE.snap) { l.state = 'back'; sfx('lineCut', { x: l.a.x, z: l.a.z }); emit('lineCut', { line: l, by: null }); return; } if (over <= 0) { l.strain = 0; return; }
   const q = to.piece; if (q && !W.pieces[q.id]) { to.piece = null; l.state = 'back'; return; }
-  if (q && q.k === 'door' && l.hauling && l.taut > .1) {                 // doors come off if you keep pulling
+  if (q && q.k === 'door' && l.hauling && l.taut > .1 && (!A || A === B)) {   // a door comes off if you pull from its own deck or from the sand; from another house the same pull brings you there
     l.strain = (l.strain || 0) + dt; if ((l.creak = (l.creak || 0) - dt) < 0) { l.creak = .42; sfx('strain', { x: l.b.x, z: l.b.z, far: true, pitch: .8 + Math.min(.7, l.strain * .2) }); fx.chips?.('metal', l.b.x, l.b.y, l.b.z, -dx / f, -dz / f, false, 0); act.damagePiece(a, q, LINE.door * .42, 'hull'); }
     if (!W.pieces[q.id]) { sfx('doorOff', { x: l.b.x, z: l.b.z, far: true }); fx.shake(.4); emit('doorOff', { by: a, piece: q, line: l }); if (a.inv) act.give(a, { wood: 15, scrap: 2 }); l.state = 'back'; l.hauling = false; return; }
+    if (!A) return;
   }
   if (B && B === A) return;                                              // standing on what you hooked: only its door can give
   if (to.box) { const o = to.box, s = Math.min(LINE.boxPull, over / dt); o.x -= dx / f * s * dt; o.z -= dz / f * s * dt; o.y = Math.max(heightAt(o.x, o.z), water(o.x, o.z) - .25); o.on = null; delete o.l; emit('boxMoved', { box: o }); if (f < 1.9) { l.state = 'back'; sfx('scrap', { x: o.x, z: o.z }); emit('lineGot', { line: l, box: o }); } return; }

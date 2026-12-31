@@ -1,0 +1,14 @@
+shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
+crate their deck crate {"ration":1,"shell":3}
+crate try 0 bit plot 3
+crate try 1 bit plot 3
+crate try 2 bit plot 3
+crate try 3 bit plot 3
+crate try 4 bit plot 3
+crate try 5 bit plot 3
+shot /home/user/Game/factory/rooms/pivot3/shots/five-crate.png
+crate now ["crate",3,{"ration":1,"shell":3},"crate piece left on 3: true"]
+crate mine {"line":1,"rock":1,"ration":1,"shell":3}
+crate broken none
+fps (software GPU, expect roughly 1/5 or less of real hardware): 6
+no console problems

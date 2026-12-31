@@ -57,15 +57,26 @@ def teamsec(t,g):
     n,c=chat(t);mem=[r for r in S if r.get('hired')==t]
     pit=''.join(f'<details><summary>{e(r["name"])}: every pitch ({len(P)})</summary>'+''.join(f'<h5>{e(lab)}</h5>{md(rd(p))}' for lab,p in P)+'</details>' for r in mem for P in [pitches(t,bk(r))])
     return f'''<section class=team><h3>{e(g['name'])} <small>{e(g['by'])}</small></h3><div class=people>{''.join(person(r) for r in mem)}</div><div class=docs>{pit}<details><summary>Design document</summary>{md(rd(f'teams/{t}/DESIGN.md'))}</details>{('<details><summary>OFF SEASON design document</summary>'+md(rd('teams/team1/DESIGN-OFFSEASON.md'))+'</details>') if t=='team1' else ''}{''.join(f'<details><summary>{lab}</summary>{md(rd(p))}</details>' for lab,p in [('Cold playtest 1',f'teams/{t}/playtest-1.md'),('Cold playtest 2',f'teams/{t}/playtest-2.md'),('OFF SEASON cold playtest','teams/team1/offseason-playtest-1.md' if t=='team1' else '-')] if rd(p))}</div><details class=chat {'open' if False else ''}><summary>Team chat, complete: {n} messages</summary>{c}</details></section>'''
+def chatfile(f):
+    out=[];col={}
+    for m in re.split(r'\n(?=\*\*[\w]+\*\* \d\d:\d\d\n)',rd(f)):
+        k=re.match(r'\*\*(\w+)\*\* (\d\d:\d\d)\n([\s\S]*)',m.strip())
+        if k:i=col.setdefault(k[1],len(col));out.append(f'<div class="msg w{i}"><span class=who>{e(k[1].title())}</span><time>{k[2]}</time>{md(k[3].strip())}</div>')
+    return len(out),''.join(out)
+def pivotsec(n,name,who):
+    c,h=chatfile(f'rooms/pivot{n}/chat.md');P=sorted(glob.glob(R+f'rooms/pivot{n}/pitches/*.md'))
+    return f'<section class=team><h3>{e(name)} <small>{e(who)}</small></h3><div class=docs>'+''.join(f'<details><summary>Pitch by {e(os.path.basename(q)[:-3].title())}</summary>{md(open(q,encoding="utf8").read())}</details>' for q in P)+f'<details><summary>The plan</summary>{md(rd(f"rooms/pivot{n}/PIVOT.md"))}</details></div><details class=chat><summary>Team chat, complete: {c} messages</summary>{h}</details></section>'
+pivotsec_all=lambda:''.join(pivotsec(*a) for a in G.get('pivots',[]))
 rows=''.join(f'<tr class="{ "h" if r.get("hired") else "" }"><td class=name>{e(r["name"])}</td><td>{e(r["title"])}</td><td>{r["total"]}</td><td>{e(G.get("names",{}).get(r.get("hired") or "", r.get("status") or "Sidelined"))}</td><td>{e(r["note"])}</td></tr>' for r in sorted(S,key=lambda r:-r['total']))
 bench=''.join(f'<details><summary>{e(r["name"])}, {e(r["title"])}</summary>{md(rd("hiring/interviews/"+r["slug"]+".md"))}</details>' for r in S if not r.get('hired'))
 css=rd('book/book.css')
 page=f'''<!DOCTYPE html><html lang=en><head><meta charset=utf-8><title>The factory book</title><meta name="claude:search" content="{e(G.get('search',''))}"><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Barlow:ital,wght@0,400;0,600;0,700;1,400&display=swap"><style>{css}</style></head><body>
 <header><div class=in><h1>The factory book</h1><p class=lead>{e(G.get('lead',''))}</p></div><div class="in games">{''.join(gcard(g) for g in games if not g.get('off'))}</div></header>
-<nav><div class="in scroll"><a href="#verdict">Grades</a><a href="#log">Boss's log</a><a href="#teams">Teams and chats</a><a href="#hiring">Hiring</a><a href="#analysis">Analysis</a></div></nav>
+<nav><div class="in scroll"><a href="#verdict">Grades</a><a href="#log">Boss's log</a><a href="#pivots">Pivots</a><a href="#teams">Teams and chats</a><a href="#hiring">Hiring</a><a href="#analysis">Analysis</a></div></nav>
 <main><section id=verdict class=in><h2>{e(G.get('verdict_title','Grades'))}</h2>{''.join(gdetail(g) for g in games if not g.get('off'))}<h2>Stopped along the way</h2>{''.join(gdetail(g) for g in games if g.get('off'))}</section>
 <section id=log class=band><div class=in><h2>Boss's log</h2><div class=log>{md(rd('book/boss-log.md').split(chr(10),1)[1])}</div></div></section>
-<section id=teams class=in><h2>Teams and chats</h2>{md(G.get('teams_intro',''))}{''.join(teamsec(t['team'],t) for t in teams)}</section>
-<section id=hiring class=band><div class=in><h2>{e(G.get('hiring_title','Hiring'))}</h2>{md(G.get('hiring',''))}<div class=scroll><table class=roster><thead><tr><th>Candidate<th>Role<th>Score<th>Result<th>Note</tr></thead><tbody>{rows}</tbody></table></div><h3>Everyone who did not get a seat</h3><div class=bench>{bench}</div></div></section>
+<section id=pivots class=in><h2>The pivots, 31 December</h2>{pivotsec_all()}</section>
+<section id=teams class=band><div class=in><h2>Teams and chats, 26 December</h2>{md(G.get('teams_intro',''))}{''.join(teamsec(t['team'],t) for t in teams)}</div></section>
+<section id=hiring><div class=in><h2>{e(G.get('hiring_title','Hiring'))}</h2>{md(G.get('hiring',''))}<div class=scroll><table class=roster><thead><tr><th>Candidate<th>Role<th>Score<th>Result<th>Note</tr></thead><tbody>{rows}</tbody></table></div><h3>Everyone who did not get a seat</h3><div class=bench>{bench}</div></div></section>
 <section id=analysis class=in><h2>Analysis</h2><div class=ana>{md(G.get('analysis',''))}</div></section></main></body></html>'''
 open(R+'book/index.html','w',encoding='utf8').write(page);print(len(page)//1024,'KB',len(games),'games')

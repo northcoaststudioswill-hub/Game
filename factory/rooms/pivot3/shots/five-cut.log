@@ -1,8 +1,8 @@
 shot /home/user/Game/factory/rooms/pivot3/shots/00-load.png
-cut hook ["bit",{"plot":14},3]
+cut hook ["bit",{"plot":14,"piece":{"id":"p6","k":"wall","tier":0,"l":{"x":1.5,"y":0.25,"z":0},"x":1.024703017120955,"y":6.97341430746909,"z":94.11193190937752,"r":1,"hp":500,"maxHp":500,"owner":"you","plot":14,"open":false,"at":1798693650129}},3]
 shot /home/user/Game/factory/rooms/pivot3/shots/five-cut.png
 cut prompt Marlo has a line on your house. E Cut it
-cut after E E back hp 0 1:33 | 1:33 | Click |  Hook a house. Hold to haul it in
+cut after E E back hp 0 Hook, 2 m | E | Cut Bettina's line | Cut Bettina's line
 cut broken none
-fps (software GPU, expect roughly 1/5 or less of real hardware): 4
+fps (software GPU, expect roughly 1/5 or less of real hardware): 7
 no console problems
