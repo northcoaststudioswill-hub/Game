@@ -18,7 +18,7 @@ export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),
  function idle(dt){A.moodT-=dt;const t=spec.temper;
   if(A.moodT<=0){hasGoal=false;const r=Math.random();
    if(still>9&&(t==='calm'||r<.55)){A.mood='rest';A.moodT=rnd(4,8);A.play(G.sky.isNight||still>40?'sleep':'eat')}
-   else if(t==='curious'&&r<.75||r<.3){A.mood='wander';A.moodT=rnd(2.5,4);const a=rnd(0,6.28),d=rnd(1.8,t==='curious'?5:3);goal.set(P.pos.x+Math.sin(a)*d,0,P.pos.z+Math.cos(a)*d);hasGoal=Math.abs(C.h(goal.x,goal.z)-P.pos.y)<2&&!C.water(goal.x,goal.z)}
+   else if(still>7&&(t==='curious'&&r<.75||r<.3)){/* it stays by you for the first moments */A.mood='wander';A.moodT=rnd(2.5,4);const a=rnd(0,6.28),d=rnd(1.8,t==='curious'?5:3);goal.set(P.pos.x+Math.sin(a)*d,0,P.pos.z+Math.cos(a)*d);hasGoal=Math.abs(C.h(goal.x,goal.z)-P.pos.y)<2&&!C.water(goal.x,goal.z)}
    else if(t==='fierce'&&r<.6){A.mood='spar';A.moodT=rnd(2,3.5);A.play(r<.45?'attack':'roar')}
    else if(t==='timid'&&r<.7){A.mood='close';A.moodT=rnd(2,4);const a=P.yaw+Math.PI*.8*side;goal.set(P.pos.x+Math.sin(a)*1,0,P.pos.z+Math.cos(a)*1);hasGoal=true}
    else{A.mood='stand';A.moodT=rnd(2,4);if(r>.85)A.play('happy')}}
@@ -33,8 +33,8 @@ export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),
  function follow(dt){crumb();const pv=Math.hypot(P.vel.x,P.vel.z),pd=Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z);if(pv<.4)still+=dt;else{still=0;if(A.mood!=='stand'){A.mood='stand';A.moodT=3.5}hasGoal=false}
   sense(dt,pv,pd);
   if(pd>26||Math.abs(P.pos.y-pos.y)>9){far+=dt;if(far>.5||pd>45){far=0;light(pos,A.height);A.place();light(pos,A.height);A.yaw=P.yaw;show=.001;stuck=0;px=pos.x;pz=pos.z}return 0}far=0;
+  if(N.t>=0)return noticing(dt);/* before resting, or a look that starts as you stop would never end */
   if(still>.8&&pd<5.5)return idle(dt);
-  if(N.t>=0)return noticing(dt);
   /* its place is level with you on your left. Where there is no room there (a bridge, a wall, a cliff) it drops in behind */
   const off=1.3+A.radius*.95;if((tightT-=dt)<=0){tightT=.2;const a=P.yaw+LEFT*side,x=P.pos.x+Math.sin(a)*off,z=P.pos.z+Math.cos(a)*off,wt=C.water(x,z);tight=Math.abs(C.ground(x,z,P.pos.y+.8)-P.pos.y)>1.5||G.world.free&&!G.world.free(x,z,A.radius*.6)||wt!==null&&!P.swimming&&wt>C.h(x,z)+.5?Math.min(3,tight+1):Math.max(0,tight-.5)}
   lateT=pd>5.5?lateT+dt:pd<3?0:Math.max(0,lateT-dt*.1);if(tight>=1.5||lateT>.5){const v=inSteps(dt,pv,pd,off+.5);if(v>=0){ga=Math.atan2(pos.x-P.pos.x,pos.z-P.pos.z);stuck=0;return v}}

@@ -13,6 +13,7 @@ window.BOT=function(o){window.nmode=0;const G=window.G,P=G.player,B=G.battle;let
   if(tT<=0&&m&&(!o.wait||m.hp<m.maxHp*.5||B.guardian&&m.phase!==2)&&!(B.guardian&&m.phase===2&&!B.foes.some(f=>f.drone)&&Math.random()<.7)){let q=m;if(B.guardian){const d=B.foes.find(f=>f.minion);if(d)q=d}const s=G.sprouts.throwAt(q);if(s){S.throws++}tT=o.thr*(.8+Math.random()*.4)}
  }}};
 window.GOOD={dodge:.85,react:.2,thr:.7,cmd:.8,careful:true,range:7};window.FAIR={dodge:.6,react:.3,thr:1,cmd:1.5,careful:true,range:7};window.POOR={dodge:.22,react:.45,thr:1.9,cmd:2.6,careful:false,range:5};
-window.runFight=(o,fin,max=200)=>{const b=window.BOT(o);let t=0;const p0=G.player.hp;while(t<max){if(G.mode!=='play'){window.nmode++;G.setMode('play')}b.step(1/30);G.step(1/30);t+=1/30;const r=fin();if(r)return Object.assign({r,t:+t.toFixed(1)},b.stats)}return Object.assign({r:'TIME',t:max},b.stats)};
+window.runFight=(...a)=>{/* let go of the stick afterwards */try{return fight1(...a)}finally{G.input.sim=null}};
+window.fight1=(o,fin,max=200)=>{const b=window.BOT(o);let t=0;const p0=G.player.hp;while(t<max){if(G.mode!=='play'){window.nmode++;G.setMode('play')}b.step(1/30);G.step(1/30);t+=1/30;const r=fin();if(r)return Object.assign({r,t:+t.toFixed(1)},b.stats)}return Object.assign({r:'TIME',t:max},b.stats)};
 
 window.POOR0=Object.assign({},POOR);window.FAIR0=Object.assign({},FAIR);window.IDLE=Object.assign({},POOR,{still:.6});window.POOR=Object.assign({},POOR,{still:.35});window.FAIR=Object.assign({},FAIR,{still:.2});

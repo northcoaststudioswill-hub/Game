@@ -210,8 +210,8 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
   buddy.update(dt);T.arenaUpdate(dt);
   for(const w of foes){const r=w.model&&w.model.root;if(!r||w.boss)continue;if(w.lift)r.position.y=w.pos.y+w.lift;}}
  /* ---- losing, loading ---- */
- const reset=()=>{boss.stop('reset');for(const w of[...foes])if(!w.boss)w.state='roam';over(false);clean()};
- G.on('faint',reset);
- const fresh=()=>{reset();boss.fresh();buddy.reset();for(const k in cds)delete cds[k];B.free=0;C.calmFor=99};G.on('newgame',fresh);G.on('loaded',fresh);
+ const reset=why=>{boss.stop(why);for(const w of[...foes])if(!w.boss)w.state='roam';over(false);clean()};
+ G.on('faint',()=>reset('faint'));
+ const fresh=()=>{reset('reset');boss.fresh();buddy.reset();for(const k in cds)delete cds[k];B.free=0;C.calmFor=99};G.on('newgame',fresh);G.on('loaded',fresh);
  G.on('healed',()=>buddy.whole());
  return B}

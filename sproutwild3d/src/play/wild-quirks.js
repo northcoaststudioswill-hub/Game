@@ -78,7 +78,7 @@ export function createQuirks(G,K){const R=Math.random,v=new THREE.Vector3(),{sto
   TIDEBUD(w,dt){stop(w,dt);if(once(w,1)){play(w,'curl','sleep');w.shutT=2;shell(w,'bud');if(close(w))snd('shield',w.pos,.35)}if(w.qt>1.98&&once(w,2)){puff(w,'water',0,.7,14,'#b8ecff');w.model.play('notice')}return w.qt>2.35},
   BOULDERHOUND(w,dt){stop(w,dt);if(once(w,1)){play(w,'shakeoff');w.rocky=0;puff(w,'dust',0,.2,8,'#a8a090',1.2);if(close(w)){snd('crack',w.pos,.6);if(w.d<9)fx('shake',.12)}}if(w.qt>.6)face(w,G.player.pos,dt,7);return w.qt>1.15}};
  const begin=w=>{w.qt=0;w.qb=0;w.qn=0;w.qs=0;w.yaw0=w.yaw;w.animT=0;w.peek=0;w.soft=0;w.turn=0};
- return{habits:H,reactions:E,has:id=>!!H[id]||id==='MAGMOSS',reacts:id=>!!E[id],
+ return{SEE:12,/* metres: from further off a habit is too small to make out, and does not count as watched */habits:H,reactions:E,has:id=>!!H[id]||id==='MAGMOSS',reacts:id=>!!E[id],
   likes:w=>(LIKES[w.sp]||.42)*(w.d<36?1:.5),
   /* start its habit now. MAGMOSS simply nods off, wherever the sun is */
   habit(w,long){if(w.sp==='MAGMOSS'){K.doze(w);w.nap=6+R()*4;return true}if(!H[w.sp])return false;begin(w);const L=LONG[w.sp]||[4.5,1.5];w.qd=long||L[0]+R()*L[1];w.act='quirk';w.t=w.qd;w.speed*=.5;return true},

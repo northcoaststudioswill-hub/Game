@@ -1,7 +1,7 @@
 /* Grass. 8 m tiles, made as you come near them and kept for a while; each frame the tiles in view are copied into two instanced meshes
    (full tufts close by, three-blade tufts further out). Tufts lean together in clumps one to two metres wide, like brush strokes. Tall grass uses the same shader with its own tufts and reaches further. */
 import {THREE,toon,rng} from '../core/kit.js';import {heightAt,riverAt,roadDist,noise,LAKES,PADS,REGIONS} from '../core/height.js';import * as LAND from './terrain-ground.js';import {patchAt,regionSoft,rand} from './flora-plan.js';
-export const BENDS=8;
+export const BENDS=8;const NEARG=9,NEART=14; /* metres from the edge of a tile: full tufts this close, simple ones beyond */
 export const GU={uT:{value:0},uWind:{value:1},uBend:{value:Array.from({length:BENDS},()=>new THREE.Vector4(0,-999,0,1))},uFar:{value:44},uTall:{value:95},uDen:{value:1}};
 const HUE=[.22,.02,-.26]; /* warm to cool */
 const T=8,F=14; /* tile size, floats per tuft */
@@ -77,8 +77,8 @@ export function createGrass(G,{patches,clears}){const phone=G.phone,D=Math.round
    const push=(l,d,c)=>{c=Math.min(c,l.cap-l.n);if(c<=0)return;l.a.array.set(d.length===c*F?d:d.subarray(0,c*F),l.n*F);l.n+=c};
    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const a=ci+i,b=cj+j,x=(a+.5)*T,z=(b+.5)*T,h=Math.hypot(x-cx,z-cz);if(h>RT+6)continue;const key=a*1000+b,tallHere=pidx.has(key);if(h>R+6&&!tallHere)continue;let t=tiles.get(key);
     if(!t){need.push([h,a,b,key]);continue}t.used=frame;sph.center.set(x,t.y+.5,z);sph.radius=7.5+h*.07;if(!fr.intersectsSphere(sph))continue;const d=Math.max(0,Math.hypot(h,cam.y-t.y)-5.7);
-    if(t.n&&d<R){const keep=1-.9*sm(7,R*.9,d)+.07,c=Math.min(t.n,Math.ceil(t.n*keep));if(d<13)push(L.near,t.d,c);else push(L.far,t.d,c)}
-    if(t.tn&&d<RT){const keep=1-.66*sm(16,RT*.8,d)+.07,c=Math.min(t.tn,Math.ceil(t.tn*keep));if(d<20)push(L.tnear,t.td,c);else push(L.tfar,t.td,c)}}
+    if(t.n&&d<R){const keep=1-.9*sm(7,R*.9,d)+.07,c=Math.min(t.n,Math.ceil(t.n*keep));if(d<NEARG)push(L.near,t.d,c);else push(L.far,t.d,c)}
+    if(t.tn&&d<RT){const keep=1-.66*sm(16,RT*.8,d)+.07,c=Math.min(t.tn,Math.ceil(t.tn*keep));if(d<NEART)push(L.tnear,t.td,c);else push(L.tfar,t.td,c)}}
    for(const k in L){const l=L[k];l.geo.instanceCount=l.n;l.m.visible=l.n>0;if(l.n){l.a.clearUpdateRanges();l.a.addUpdateRange(0,l.n*F);l.a.needsUpdate=true}}
    if(need.length){need.sort((a,b)=>a[0]-b[0]);for(let q=0;q<Math.min(budget,need.length);q++)tiles.set(need[q][3],make(need[q][1],need[q][2]))}
    if(tiles.size>700)for(const[k,t]of tiles)if(frame-t.used>40)tiles.delete(k);

@@ -70,13 +70,13 @@ export function createWild(G){
  function roam(w,dt){w.t-=dt;const spd=1.05+w.stats.spd*.015;if(w===kinLead)return trot(w,dt);if(w.t<=0||w.stuck>9){if(w.stuck>9&&!w.leader&&!w.kept)w.home.copy(w.pos);return think(w)}
   switch(w.act){case'walk':if(go(w,w.goal.x,w.goal.z,spd,dt))w.t=0;break;
    case'follow':{const l=w.leader;if(!l||l.gone||dist2(l.pos,w.pos)<2.6){w.t=0;break}go(w,l.pos.x,l.pos.z,spd*1.5,dt);break}
-   case'quirk':Q.run(w,dt);break;case'ring':ring(w,dt);break;
+   case'quirk':Q.run(w,dt);break;case'ring':if(w.gather)ring(w,dt);else w.t=0;break;
    case'graze':stop(w,dt);anim(w,'eat',1.4+w.id%3*.3);break;
    case'toDrink':if(go(w,w.goal.x,w.goal.z,spd,dt)){w.act='drink';w.t=5;w.animT=0}break;case'drink':stop(w,dt);anim(w,'eat',1.5);break;
    case'play':{const m=w.pal;if(!m||m.gone||m.state!=='roam'){w.t=0;break}const c=(w.pos.x+m.pos.x)/2,e=(w.pos.z+m.pos.z)/2,a=Math.atan2(w.pos.x-c,w.pos.z-e)+1.1;go(w,c+Math.sin(a)*2.2,e+Math.cos(a)*2.2,3.4,dt);if(w.t<.6){anim(w,'happy');w.t=0}break}
    default:stop(w,dt);if(!w.staged&&R()<dt*.5)w.yawTo=w.yaw+(R()-.5)*2;if(w.yawTo!==undefined)w.yaw+=angDiff(w.yaw,w.yawTo)*(1-Math.exp(-2*dt))}}
  /* a gathering: round the ring together, and every few seconds all of them hop at once */
- function ring(w,dt){const g=w.gather,k=G.time%4.4;if(k<3){w.rung=0;const a=Math.atan2(w.pos.x-g.x,w.pos.z-g.z)+Math.max(.3,2/g.r);go(w,g.x+Math.sin(a)*g.r,g.z+Math.cos(a)*g.r,2.4,dt)}else{stop(w,dt);if(!w.rung){w.rung=1;w.model.play('happy');w.animT=1.35;if(w.d<30)fx('burst','petal',w.pos,{n:3})}}}
+ function ring(w,dt){const g=w.gather;if(!g)return;const k=G.time%4.4;if(k<3){w.rung=0;const a=Math.atan2(w.pos.x-g.x,w.pos.z-g.z)+Math.max(.3,2/g.r);go(w,g.x+Math.sin(a)*g.r,g.z+Math.cos(a)*g.r,2.4,dt)}else{stop(w,dt);if(!w.rung){w.rung=1;w.model.play('happy');w.animT=1.35;if(w.d<30)fx('burst','petal',w.pos,{n:3})}}}
  /* while you are one of them, the nearest of your kind trots after you */
  function trot(w,dt){const p=G.player.pos,d=dist2(p,w.pos);w.sign=null;w.act='look';w.t=2;if(d>3.1)go(w,p.x,p.z,clamp(1.2+(d-3)*1.9,1.2,8.5),dt);else{stop(w,dt);face(w,p,dt);if(R()<dt*.5)anim(w,'happy')}w.kinT=(w.kinT||0)+dt;if(w.kinT>3&&!w.kinNote){w.kinNote=1;note(w.sp,'kin')}}
 
@@ -126,7 +126,7 @@ export function createWild(G){
   /* past the post, not on the way to it. The grass lies between the road and the buddy, so there is somewhere to creep */
   for(const{p}of L){const[rx,rz]=roadNear(p.x,p.z),l=Math.hypot(p.x-rx,p.z-rz)||1,dx=(p.x-rx)/l,dz=(p.z-rz)/l;for(const q of[p.r+1.2,p.r+2.2,p.r+3.4]){const x=p.x+dx*q,z=p.z+dz*q;const[qx,qz]=roadNear(x,z),m=Math.hypot(x-qx,z-qz)||1;if(((x-qx)*dx+(z-qz)*dz)/m>.94&&!badSpot(G,x,z,'CINDERCAP')&&(!G.world.free||G.world.free(x,z,.9)))return lesson={x,z,yaw:Math.atan2(dx,dz)}}}
   return lesson={x:0,z:104,yaw:0}}
- function stage(){if(first||G.save.d.shown>0)return;const s=lessonSpot();for(let i=list.length-1;i>=0;i--){const w=list[i];if(!w.guardian&&w.state!=='calm'&&Math.hypot(w.pos.x-s.x,w.pos.z-s.z)<ZONE)remove(w)}
+ function stage(){if(first||G.save.d.shown>0||waiting().length)return;const s=lessonSpot();for(let i=list.length-1;i>=0;i--){const w=list[i];if(!w.guardian&&w.state!=='calm'&&Math.hypot(w.pos.x-s.x,w.pos.z-s.z)<ZONE)remove(w)}
   const w=spawn('CINDERCAP',1,s.x,s.z,{dark:1});w.staged=true;w.yaw=s.yaw;w.t=0;first=w;myZone={x:s.x,z:s.z,r:ZONE};quiet.push(myZone)}
  function unstage(){if(first)first.staged=false;first=null;if(myZone){const i=quiet.indexOf(myZone);if(i>=0)quiet.splice(i,1);myZone=null}}
  /* spooked, it only goes 15 m and starts again */
@@ -164,7 +164,10 @@ export function createWild(G){
   w.awareness=stirred(w,w.awareness,st,back);w.lit=0;if(w.awareness>=1){w.familiar=0;w.cool=0;w.nap=0;w.state='roam';spotted(w);return pts}
   if(w.state!=='eat'){const slept=w.state==='sleep';w.state='roam';w.nap=0;if(!w.staged||slept){w.act='wonder';w.t=2.5}if(w.sign!=='notice'||slept){w.sign='notice';w.animT=0;w.model.play('notice');talk(w,'ask','notice')}}
   return pts}
- function calm(w,un,was){w.state='calm';w.act='calm';w.calmT=0;w.wasUnseen=!!un;w.sign='happy';w.bait=null;w.animT=0;w.hopTo=0;w.shutT=0;w.flying=false;if(w===first)unstage();if(w===kinLead)kinLead=null;
+ /* what you have won is yours at the last sprout. It waits in the save (d.joining) while the light has its moment, and joins when that is over;
+    if the game is saved and left in between, it joins as soon as you are back */
+ const waiting=()=>{const d=G.save.d;return Array.isArray(d.joining)?d.joining:d.joining=[]};
+ function calm(w,un,was){const b=G.party.make(w.sp,w.lv);b.hp=Math.max(1,Math.ceil(b.hp*w.hp/w.maxHp));w.won={b,un:un?1:0,x:+w.pos.x.toFixed(1),z:+w.pos.z.toFixed(1),yaw:+w.yaw.toFixed(2),paid:w.xpDone?1:0,ring:w.gather?1:0};waiting().push(w.won);w.state='calm';w.act='calm';w.calmT=0;w.wasUnseen=!!un;w.sign='happy';w.bait=null;w.animT=0;w.hopTo=0;w.shutT=0;w.flying=false;if(w===first)unstage();if(w===kinLead)kinLead=null;
   const J=G.joins;if(J&&J.start&&J.step)try{J.start(w,{unseen:w.wasUnseen,first:!G.save.d.caught[w.sp]});w.joins=true;return}catch(e){console.error('joins',e)}
   w.calmDark=was;w.model.lookAt&&w.model.lookAt(head);v.copy(w.pos);v.y+=w.height*.6;fx('ring',w.pos,{color:'#fff4b8',r:4,t:1.1});fx('burst','star',v,{n:14,color:'#fff0a0'});snd('calm',w.pos)}
  function calmStep(w,dt){const t=w.calmT+=dt,p=G.player.pos;
@@ -174,9 +177,10 @@ export function createWild(G){
   if(t>.7&&!w.cheered){w.cheered=1;w.model.play('happy')}
   if(t>2.6){if(!w.beamed){w.beamed=1;v.copy(w.pos);v.y+=w.height*.5;fx('beam',v.clone(),new THREE.Vector3(p.x,p.y+1.1,p.z),{color:TYPES[w.types[0]].l,t:.6});snd('join',p)}w.model.root.scale.setScalar(Math.max(.02,1-(t-2.6)/.5))}
   if(t>3.1)join(w)}
- function join(w){const d=G.save.d,first=!d.caught[w.sp],b=G.party.make(w.sp,w.lv);b.hp=Math.max(1,Math.ceil(b.hp*w.hp/w.maxHp));remove(w);d.shown++;note(w.sp,'calmed');if(w.wasUnseen)note(w.sp,'unseen');fx('burst','heart',G.player.pos,{n:6});const to=G.party.add(b);G.emit('calmed',{wild:w,unseen:w.wasUnseen,buddy:b,first,to,pos:w.pos.clone(),yaw:w.yaw});
+ function join(w){const d=G.save.d,first=!d.caught[w.sp],b=w.won.b,L=waiting(),i=L.indexOf(w.won);if(i>=0)L.splice(i,1);remove(w);d.shown++;note(w.sp,'calmed');if(w.wasUnseen)note(w.sp,'unseen');fx('burst','heart',G.player.pos,{n:6});const to=G.party.add(b);G.emit('calmed',{wild:w,unseen:w.wasUnseen,buddy:b,first,to,pos:w.pos.clone(),yaw:w.yaw});
   /* a first of its kind gets its own moment: ui.js queues that on 'joined' */
   if(!first)G.ui.toast(to==='party'?w.sp+' walks with you now.':w.sp+' is on its way to Sunkeep.',{icon:'heart'})}
+ function rejoin(){const L=G.save.d.joining;if(!L||!L.length)return;for(const e of L.slice()){if(list.some(w=>w.won===e))continue;if(!e||!e.b||!spOf(e.b.sp)){L.splice(L.indexOf(e),1);continue}const w=body(e.b.sp,e.b.lv,e.x,e.z,0);w.won=e;w.yaw=e.yaw;w.state='calm';w.wasUnseen=!!e.un;w.xpDone=!!e.paid;w.ringed=!!e.ring;join(w)}}
  function hit(w,o){if(!w||w.gone||w.state==='calm')return 0;if(w.onHit&&w.onHit(o))return o.dmg;const n=Math.max(0,o.dmg||0);w.hp=Math.max(w.staged?Math.ceil(w.maxHp*.3):0,w.hp-n);if(o.by==='buddy'||o.by==='bond')w.cross=1;
   if(w.guardian)return n;if(o.by!=='buddy'){w.model.flash&&w.model.flash('#ffffff');w.model.play('hurt')}w.animT=.4;if(w.hp<=0){lose(w);return n}
   w.awareness=1;w.familiar=0;w.bait=null;w.nap=0;w.hopTo=0;w.flying=false;if(w.staged){w.cross=0;if(w.state!=='flee'){G.emit('spotted',{wild:w});refuge(w)}return n}if(w.state==='fight')return n;if(w.temper==='timid'){if(w.state!=='flee'){w.state='flee';w.act='run';w.sign='spotted';w.t=3;w.caught=0;G.emit('spotted',{wild:w})}}else fight(w);return n}
@@ -195,6 +199,8 @@ export function createWild(G){
   if(!w.free){w.pos.y=damp(w.pos.y,y,w.near?16:30,dt);if(w.pos.y<y-1.5)w.pos.y=y}const r=w.model.root;r.position.copy(w.pos);r.rotation.y=w.yaw;if(w.hop>.004||w.hopTo){w.hop=damp(w.hop,w.hopTo,14,dt);r.position.y+=w.hop}SW.swim=w.wet&&!w.flying;SW.air=!!w.flying;w.model.setMove(w.speed,SW);SW.air=false;w.model.update(dt)}
  function one(w,dt,d){w.animT-=dt;w.cool=Math.max(0,w.cool-dt);if(w.familiar>0&&(w.familiar-=dt)<=0){w.familiar=0;w.awareness=.35}w.shineT+=dt;w.near=d<60;w.d=d;w.hopTo=0;if(w.shutT>0)w.shutT-=dt;if(w.hold>0)w.hold-=dt;w.q6=w.sp==='BOULDERHOUND';
   if(w.guardian){place(w,dt);return}
+  /* far off, a buddy's shadow is a speck that costs as much as the buddy */
+  {const sh=d<(w.casts===false?30:33);if(sh!==w.casts){w.casts=sh;w.model.root.traverse(o=>{if(o.isMesh){if(o.sh0===undefined)o.sh0=o.castShadow;o.castShadow=sh&&o.sh0}})}}
   if(w.shineT>7&&w.light>w.base&&w.state!=='calm'&&!w.staged)setLight(w,Math.max(w.base,w.light-dt*(w.state==='fight'?.008:.022)));
   if(w.state==='calm'){G.flora.bend&&G.flora.bend(w.pos,w.radius*2+1);calmStep(w,dt);if(!w.gone&&!w.joinHeld)place(w,dt);return}
   if(w.state!=='fight'){if(w.fought){w.fought=0;settle(w,5)}w.senseT-=dt;if(w.senseT<=0){const s=.1-w.senseT;w.senseT=.1;look(w,Math.min(s,.25),d)}}
@@ -207,13 +213,13 @@ export function createWild(G){
   const eyes=w.state!=='sleep'&&(w.sign==='notice'||w.state==='alert');if(eyes!==w.eyes){w.eyes=eyes;w.model.lookAt&&w.model.lookAt(eyes?head:null)}
   if(!w.seenBy&&d<26&&inView(w.pos.x,w.pos.z)){w.seenBy=1;G.save.d.seen[w.sp]=1;note(w.sp,'seen')}
   if(!w.nightBy&&d<26&&G.sky.isNight&&inView(w.pos.x,w.pos.z)){w.nightBy=1;note(w.sp,'night')}
-  /* you have watched it be itself for 3 s and it has no idea */
-  if(!w.quirkNote&&d<26&&(w.state==='roam'&&w.act==='quirk'||w.nap>0&&w.state==='sleep')&&w.awareness<.4&&!isKin(w)&&inView(w.pos.x,w.pos.z)&&(w.seenW+=dt)>3){w.quirkNote=1;note(w.sp,'quirk');v.copy(w.pos);v.y+=w.height+.35;fx('burst','star',v,{n:4,size:.6});snd('twinkle',w.pos,.5)}
+  /* you have watched it be itself for 3 s, from close enough to see, and it has no idea */
+  if(!w.quirkNote&&d<Q.SEE&&(w.state==='roam'&&w.act==='quirk'||w.nap>0&&w.state==='sleep')&&w.awareness<.4&&!isKin(w)&&inView(w.pos.x,w.pos.z)&&(w.seenW+=dt)>3){w.quirkNote=1;note(w.sp,'quirk');v.copy(w.pos);v.y+=w.height+.35;fx('burst','star',v,{n:4,size:.6});snd('twinkle',w.pos,.5)}
   if(d<36&&G.flora.bend)G.flora.bend(w.pos,w.radius*1.5+.5);
   place(w,dt)}
  function update(dt){if(G.mode==='title'||G.mode==='menu')return;frame++;const p=G.player.pos;head.set(p.x,p.y+1.35,p.z);
   if(!G.playing){for(const w of list)if(dist2(w.pos,p)<60&&!w.guardian){w.model.setMove(0,SW);w.model.update(dt)}for(const w of friends){w.model.setMove(0,SW);w.model.update(dt)}return}
-  kin(dt);strays(dt);
+  rejoin();kin(dt);strays(dt);
   const jumped=Math.hypot(p.x-lastX,p.z-lastZ)>40;lastX=p.x;lastZ=p.z;
   /* which way you have been travelling over the last second or so */
   {const k=Math.min(1,dt/1.2);trX+=(p.x-trX)*k;trZ+=(p.z-trZ)*k}const hl=Math.hypot(p.x-trX,p.z-trZ),moving=hl>1.2&&hl<60,hx=(p.x-trX)/(hl||1),hz=(p.z-trZ)/(hl||1);
@@ -224,6 +230,6 @@ export function createWild(G){
   if(!W.off){if(jumped)rush=30;if(rush>0){rush--;trySpawn(true)||trySpawn(true)}else if((spawnT-=dt)<=0){spawnT=.35;trySpawn(false)}}
   bait.update(dt);Q.update(dt);fade(dt);keepFriends(dt)}
  const bait=createBait(G,{list,go,stop,face,anim,settle,note,unseen,blocked,fx,snd}),Q=createQuirks(G,{list,go,stop,face,anim,bolt,aid,doze,blocked,talk,fx,snd});
- const W={list,friends,baits:bait.baits,quiet,quirks:Q,get first(){return first},lightFor,throwsLeft,habit:(w,t)=>Q.habit(w,t),spot:spotted,off:false,spawn,remove,clear,hit,shine,calm:w=>shine(w,999,{unseen:false}),unseen,note,need,placeBait:bait.place,update,
+ const W={list,friends,baits:bait.baits,quiet,quirks:Q,get first(){return first},lightFor,throwsLeft,habit:(w,t)=>Q.habit(w,t),spot:spotted,off:false,spawn,remove,clear(){const L=waiting();for(const w of list){const i=L.indexOf(w.won);if(i>=0)L.splice(i,1)}clear()},hit,shine,calm:w=>shine(w,999,{unseen:false}),unseen,note,need,placeBait:bait.place,update,
   nearest(pos,r,filter){let b=null,m=r;for(const w of list){if(w.state==='calm'||filter&&!filter(w))continue;const d=dist2(w.pos,pos);if(d<m){m=d;b=w}}return b}};
  const fresh=()=>{clear();lastX=1e6};G.on('newgame',fresh);G.on('loaded',fresh);return W}

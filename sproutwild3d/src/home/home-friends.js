@@ -2,6 +2,7 @@
    gifts {green,warm,big}   the three ring gifts of the 2D game, at 10, 20 and 30 buddies calmed. Paid out once each (home.rings)
    heartCost(b) -> 2|5|9|0 · giveHearts(b) -> bool: raises b.close (0 to 3), emits 'closer' {buddy,step}; the hearts fly from Will to it
    teach(hours): buddies who live here learn while you play, up to two levels below your strongest walker. The barn doubles it
+   arriving (the HUD reads it as G.home.welcoming): true while new friends are about to meet Will, from just outside the walls until each has greeted him
    Coming home: new friends (home.fresh) run to meet you, those who learned something (home.learnt) hop once, one slip each. */
 import {THREE,clamp,angDiff} from '../core/kit.js';import {xpFor} from '../core/data.js';import {GATES,RING,CEN} from './home-models.js';
 export const COST=[2,5,9],GIFTS=[['green','GREEN HANDS','One more from everything you collect at home.'],['warm','WARM LIGHT','Your party heals a little after each win.'],['big','BIG HEART','Your buddies hit 12% harder.']];
@@ -27,6 +28,7 @@ export function createFriends(G,H,crew){const D=()=>G.save.d,HM=()=>D().home,P=G
  const acc=new Map();let lastH=null;
  function teach(hours){const d=D();if(!(hours>0)||!d.box.length||!d.party.length)return;let best=0;for(const b of d.party)best=Math.max(best,b.lv);const barn=H.has('barn')?2:1,cap=best-2;
   for(const b of d.box){if(b.lv>=cap){if(acc.has(b.uid))acc.delete(b.uid);continue}let q=(acc.get(b.uid)||0)+hours*PER_HOUR*barn*(d.builds.some(r=>r.worker===b.uid&&!r.con)?1:1/3);if(q>=3){let n=Math.floor(q);q-=n;const from=b.lv;while(n>0&&b.lv<cap){const k=Math.min(n,Math.max(1,xpFor(b.lv)-b.xp));G.party.xp(b,k,{quiet:true});n-=k}if(b.lv>from)(HM().learnt=HM().learnt||{})[b.uid]=b.lv}acc.set(b.uid,q)}}
+ G.on('waited',()=>{lastH=G.sky.day*24+G.sky.hour});/* hours you only waited away teach nobody */
  function clock(){const now=G.sky.day*24+G.sky.hour;if(lastH!==null&&now>lastH&&now-lastH<=48)teach(now-lastH);lastH=now}
  /* ---- coming home ---- */
  const away=()=>Math.hypot(P.pos.x-CEN[0],P.pos.z-CEN[1])>IN;let out=false,staged=false,t=0,ct=0;
@@ -37,6 +39,7 @@ export function createFriends(G,H,crew){const D=()=>G.save.d,HM=()=>D().home,P=G
   if(fresh.length){crew.meet(fresh.slice(-5).reverse(),waitSpot);slip('New at home',namesOf(fresh.slice().reverse().map(nm))+'.',fresh[fresh.length-1].sp)}
   if(wise.length){wise.sort((a,b)=>b.lv-a.lv);crew.wave(wise,fresh.length?3.2:1.2);slip('Learned at home',namesOf(wise.map(b=>nm(b)+' Lv'+b.lv))+'.',wise[0].sp)}if(fresh.length||wise.length)G.save.write()}
  const F={gifts,heartCost,giveHearts,teach,actor,
+  get arriving(){if(G.mode==='title')return false;if(crew.greeting)return true;const h=HM();return out&&!!(h.fresh&&h.fresh.length)&&Math.hypot(P.pos.x-CEN[0],P.pos.z-CEN[1])<90},
   update(dt){if(G.mode==='title')return;if((ct-=dt)<=0){ct=.5;clock();if(calm())payRings()}
    if((t-=dt)>0||!G.playing)return;t=.2;const r=Math.hypot(P.pos.x-CEN[0],P.pos.z-CEN[1]),h=HM();if(r>OUT)out=true;
    if(out&&!staged&&r<90&&r>IN&&h.fresh&&h.fresh.length&&crew.near){staged=true;crew.first=h.fresh.slice(-5)}if(staged&&r>=100)staged=false;

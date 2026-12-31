@@ -37,16 +37,20 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
   b.drop=()=>{if(!b.w)return;const j=G.wild.list.indexOf(b.w);if(j>=0)G.wild.list.splice(j,1);b.w.gone=true;b.w.model.dispose&&b.w.model.dispose();G.scene.remove(b.sigil);b.sigil.geometry.dispose();if(b.shell){G.scene.remove(b.shell);b.shell.geometry.dispose();b.shell.material.dispose();b.shell=null}for(const r of b.rocks){r.off&&r.off();G.scene.remove(r.m);r.m.geometry.dispose()}b.rocks.length=0;b.extraDrop&&b.extraDrop();b.w=null};
   /* what to do now, for the HUD. hint(text) stays, hint(text,seconds) gives way to the standing one again. If no HUD ever asks for w.hint it goes out as a toast, once */
   b.hint=(s,t=0)=>{if(t){b.h1=s;b.h1T=t}else{b.h0=s;b.h1T=0}b.hintRead=false;b.hintWait=s?.4:0};b.hintNow=()=>b.on?(b.h1T>0?b.h1:b.h0)||'':'';
-  /* where floating words go: beside it as you see it, light on the right, blows on the left, so the Sigil overhead stays clear */
-  const beside=(side,up,j=0)=>{const w=b.w,m=G.camera.matrixWorld.elements,l=Math.hypot(m[0],m[2])||1,k=side*(w.radius*.75+.75+j);return C.v(w.pos.x+m[0]/l*k,w.pos.y+w.height*up,w.pos.z+m[2]/l*k)};
+  /* where floating words go: beside it as you see it, light on the right, blows on the left, so the Sigil overhead stays clear.
+     A long word (len letters) is pushed out until it ends at the middle, so it does not lie over the percent. Where the picture is too narrow for that, it goes one line higher as well */
+  const beside=(side,up,j=0,len=0)=>{const w=b.w,c=G.camera,m=c.matrixWorld.elements;let y=w.height*up;const l=Math.hypot(m[0],m[2])||1,rx=m[0]/l,rz=m[2]/l,dx=w.pos.x-m[12],dz=w.pos.z-m[14];let k=w.radius*.75+.75+j;
+   if(len){const far=q=>Math.max(1,-dx*m[8]-(w.pos.y+q-m[13])*m[9]-dz*m[10]),edge=q=>far(q)/c.projectionMatrix.elements[0]-side*(dx*rx+dz*rz)-.2,d=far(y);
+    k=Math.max(k,len*.034*d+.5);y+=k+len*.034*d>edge(y)?Math.max(w.height*.3,d*.13):w.height*.19;k=Math.min(k,edge(y))}
+   k*=side;return C.v(w.pos.x+rx*k,w.pos.y+y,w.pos.z+rz*k)};
   /* ---- light and blows ---- */
   b.shine=(a,o)=>{const w=b.w;if(!w||b.lit||b.over)return;if(!b.on){if(w.phase===0&&b.allowed())X.start(i);return}if(b.busyScene)return;const k=a*(o.bomb?1:Math.min(1,1)),p=w.pos;C.fx('burst','light',C.v(p.x,p.y+w.height*.55,p.z),{color:'#fff0a8',n:14});
    if(w.phase===1){w.shield=Math.max(0,w.shield-k*BT.shield[b.i]);b.flash=1;C.snd('shield_crack',p);C.fx('number',beside(1,.36),Math.ceil(w.shield)+'%','#d8b0ff');if(w.shield<=0)b.next(2)}
-   else if(w.phase===2){b.damage(Math.max(1,Math.round(w.maxHp*.008*k)),'#fff0a0')}
+   else if(w.phase===2){b.damage(Math.max(1,Math.round(w.maxHp*.008*k)),'#fff0a0',1)}
    else if(w.phase===3){w.light=Math.min(1,w.light+k*BT.fill*(b.kneel?1:.5));C.snd('shine',p);if(w.light>=1)b.win()}};
-  b.damage=(n,col)=>{const w=b.w,floor=Math.ceil(w.maxHp/3);w.hp=Math.max(floor,w.hp-n);C.fx('number',beside(-1,.4,rnd(0,.5)),String(n),col||'#ffffff');if(w.hp<=floor)b.next(3)};
+  b.damage=(n,col,side=-1)=>{const w=b.w,floor=Math.ceil(w.maxHp/3);w.hp=Math.max(floor,w.hp-n);C.fx('number',beside(side,.4,rnd(0,.5)),String(n),col||'#ffffff');if(w.hp<=floor)b.next(3)};
   b.hit=(n,e,mv,att)=>{const w=b.w,p=w.pos;if(!b.on||b.over||b.busyScene)return 0;
-   if(w.phase===1||b.guard&&b.guard()){b.flash=.7;if(!mv.auto&&!mv.told){mv.told=1;C.fx('number',beside(-1,.55),w.phase===1?'ONLY LIGHT':'DRONES GUARD IT','#c8a0ff');C.snd('shield',p)}return 0}
+   if(w.phase===1||b.guard&&b.guard()){b.flash=.7;if(!mv.auto&&!mv.told){mv.told=1;const s=w.phase===1?'ONLY LIGHT':'DRONES GUARD IT';C.fx('number',beside(-1,.36,0,s.length),s,'#c8a0ff');C.snd('shield',p)}return 0}
    if(w.phase===3)return 0;const crit=!mv.auto&&Math.random()<(mv.m.crit?.3:.06);n=Math.round(n*(1+Math.min(.5,(b.gap||0)*.1))*(b.stun>0?1.5:1)*(crit?1.5:1));if(!mv.auto&&!mv.told){mv.told=1;if(e>1.2){C.fx('number',beside(0,.02),'STRONG!','#ff8a30');C.snd('super',p)}else if(e<.9)C.fx('number',beside(0,.02),'weak','#98a4b8')}
    w.model.flash&&w.model.flash('#ffffff');C.snd(mv.auto?'hit_soft':'hit',p);if(!mv.auto)C.fx('hitstop',.04);b.damage(n,e>1.2?'#ffd040':e<.9?'#b8c0d0':'#ffffff');return n};
   /* ---- phases ---- */
@@ -58,15 +62,18 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
     b.kneel=false;w.stagger=0;play('roar');C.snd('roar',w.pos);C.fx('ring',C.v(w.pos.x,w.pos.y+.2,w.pos.z),{color:'#b070ff',r:7,t:.5});b.hint('The dark pulls it back up. Once more!');yield .8;b.sp=b.fast3||1.25;for(let q=0;q<2;q++){yield*b.pattern();yield BT.gap[2]}}}
   function*brain(b){for(;;){yield*b.pattern();let t=(BT.gap[b.w.phase-1]||1)*(b.pace||1)*(P.hp<(b.mercy||35)?b.mercy?1.8:1.5:1);while(t>0){const dt=yield 0;t-=dt;roam(b,dt)}}}b.brain=brain;
   b.pattern=function*(){const L=b.pats;let i;do{i=Math.random()*L.length|0}while(i===b.lastP&&L.length>1);if(b.force!==undefined)i=b.force;b.lastP=i;b.w.at=b.names[i];yield*L[i](b)};
-  /* ---- the light comes up ---- */
-  b.win=()=>{if(b.over)return;b.over=true;b.hint('');const w=b.w;C.cancel(w);b.reset3&&b.reset3();b.busyScene=true;b.kneel=false;w.stagger=0;P.locked===w&&(P.locked=null);T.clear();w.pos.y=b.y0;w.model.root.visible=true;
+  /* ---- the light comes up. The win is written down at the last light. What follows is only a picture, so leaving in the middle of it loses nothing.
+     What the party learns from it waits in save.d.owe until the light bursts, or until you play on ---- */
+  b.win=()=>{if(b.over)return;b.over=true;record(b);b.hint('');const w=b.w;C.cancel(w);b.reset3&&b.reset3();b.busyScene=true;b.kneel=false;w.stagger=0;P.locked===w&&(P.locked=null);T.clear();w.pos.y=b.y0;w.model.root.visible=true;
    C.run((b.finale||light)(b),w)};
   function*light(b){const w=b.w,p=w.pos;shot(b,9);G.emit('guardianLight',{g});C.snd('lantern',p);let k=0,s=0;while(k<1){const dt=yield 0;k=Math.min(1,k+dt/2.4);s-=dt;w.model.setDark&&w.model.setDark((b.i===3?.78:1)*(1-k));b.sigil.scale.setScalar(.85+k*.6);if(s<=0){s=.12;const a=k*20;C.fx('burst','light',C.v(p.x+sin(a)*2.4,p.y+k*w.height,p.z+cos(a)*2.4),{color:g.c||'#ffe070',n:5})}}
    C.fx('flash','#fff6d0',.5);C.fx('burst','light',C.v(p.x,p.y+w.height*.6,p.z),{color:'#fff0a0',n:90,size:2});C.fx('ring',C.v(p.x,p.y+.3,p.z),{color:g.c||'#ffe070',r:g.r,t:1.3});play('happy');C.snd('guardian_lit',p);b.done();yield .4;yield*overLand(b);finish(b)}
-  b.light=light;b.done=()=>{const w=b.w;if(b.isLit())return;if(g.sp==='BOTTIE')D().flags.bottie=1;else D().sigils.push(g.sigil);G.emit('guardianLit',{g,sp:g.sp,sigil:g.sigil});w.guardian=true;w.xpDone=false;C.xpGive(w,1);w.xpDone=true;ban(g.sp==='BOTTIE'?'BOTTIE IS UNPLUGGED':g.sigil,g.sp==='BOTTIE'?'The light is back in the valley':g.sp+' is lit again')};
+  b.light=light;b.done=()=>{if(b.told)return;b.told=true;G.emit('guardianLit',{g,sp:g.sp,sigil:g.sigil});pay();ban(g.sp==='BOTTIE'?'BOTTIE IS UNPLUGGED':g.sigil,g.sp==='BOTTIE'?'The light is back in the valley':g.sp+' is lit again')};
   b.shotOff=()=>{if(b.shooting){b.shooting=false;P.frozen=false;P.shot&&P.shot(null)}};
   b.dist=()=>Math.hypot(P.pos.x-g.x,P.pos.z-g.z);
   return b}
+ const record=b=>{const d=D(),g=b.g;b.told=b.isLit();if(b.told)return;if(g.sp==='BOTTIE')d.flags.bottie=1;else d.sigils.push(g.sigil);d.owe={lv:b.w.lv}};
+ const pay=()=>{const o=D().owe;if(!o)return;delete D().owe;C.xpGive({lv:o.lv,guardian:true},1)};
  const ban=(a,s)=>{try{G.ui.banner?G.ui.banner(a,s):C.toast(a)}catch(e){}};
  function shot(b,d,up=.9){const w=b.w,a=Math.atan2(P.pos.x-w.pos.x,P.pos.z-w.pos.z)+.5;b.shooting=true;P.frozen=true;P.invuln=Math.max(+P.invuln||0,4);P.shot&&P.shot({pos:v(w.pos.x+sin(a)*(d+w.height),w.pos.y+w.height*up,w.pos.z+cos(a)*(d+w.height)),look:v(w.pos.x,w.pos.y+w.height*.55,w.pos.z),t:.7})}
  /* then the camera climbs and swings round behind it, to look out over its land while the light runs. Any button ends it; so does a scene that starts meanwhile */
@@ -77,7 +84,7 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
    let k=0,cheer=false;while(k<1&&X.look){if(skip())break;k=Math.min(1,k+(yield 0)/3.2);const e=k*k*(3-2*k),up=1-(1-e)*(1-e),a=a0+df*e,d=d0+(24-d0)*e,sn=sin(a),cs=cos(a);
     O.pos.set(p.x+sn*d,0,p.z+cs*d);O.pos.y=Math.max(y0+(p.y+25-y0)*up,h(O.pos.x,O.pos.z)+1+7*e);const L=70*e;O.look.set(p.x-sn*L,ly+(p.y+1-ly)*e,p.z-cs*L);P.shot(O);if(k>.35&&!cheer){cheer=true;b.play('happy')}}
    let o=.35;while(o>0&&X.look&&!skip())o-=yield 0}catch(e){console.error('look',e)}finally{X.look=false}}
- function finish(b){const w=b.w;b.shotOff();b.on=false;b.over=false;b.busyScene=false;b.lit=true;b.open=false;b.hint('');w.state='calm';w.phase=4;w.light=1;const i=G.wild.list.indexOf(w);if(i>=0)G.wild.list.splice(i,1);C.leave(w);X.on=null;B.guardian=null;T.arenaOff();C.won=true;C.over(true);G.emit('battleEnd',{won:true});try{G.audio.music(null)}catch(e){}if(b.shell)b.shell.visible=false}X.finish=finish;
+ function finish(b){const w=b.w;b.shotOff();b.on=false;b.over=false;b.busyScene=false;b.lit=true;b.open=false;b.hint('');w.state='calm';w.phase=4;w.light=1;const i=G.wild.list.indexOf(w);if(i>=0)G.wild.list.splice(i,1);C.leave(w);X.on=null;B.guardian=null;T.arenaOff();C.won=true;C.over(true);if(b.shell)b.shell.visible=false}X.finish=finish;
  /* ---- walking about between patterns ---- */
  function turn(b,dt,rate=2.6){const w=b.w,p=b.who?C.body(b.who):P.pos;w.yaw+=clamp(angDiff(w.yaw,Math.atan2(p.x-w.pos.x,p.z-w.pos.z)),-rate*dt,rate*dt)}
  function roam(b,dt){const w=b.w,d=Math.hypot(P.pos.x-w.pos.x,P.pos.z-w.pos.z);turn(b,dt,3.4);const want=b.range||6;let s=0;if(d>want+1.5)s=b.walk||2.6;w.speed=s;if(s)C.go(w,w.pos.x+sin(w.yaw)*s*dt,w.pos.z+cos(w.yaw)*s*dt);w.pos.y=b.y0}
@@ -151,7 +158,8 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  X.start=i=>{if(i==='BOTTIE')i=4;const b=list[i];if(!b||X.on||!G.playing)return false;if(b.isLit()||!b.allowed())return false;if(!b.w)b.make();if(P.hp<=0||P.dead)return false;for(const w of[...C.foes])if(!w.boss)w.state='roam';C.over(false);const w=b.w;X.on=b;b.on=true;b.over=false;b.out=false;b.push=0;b.busyScene=true;b.open=false;b.kneel=false;b.sp=1;b.stun=0;b.lastP=-1;b.force=undefined;b.hint('');
   w.state='fight';w.phase=1;w.shield=100;w.light=0;w.hp=w.maxHp;B.guardian=w;C.join(w);B.foe=w;P.locked=w;G.emit('guardianStart',{g:b.g});G.emit('battleStart',{foe:w});try{G.audio.music(b.i===4?'bottie':'guardian')}catch(e){}
   b.gap=Math.max(0,b.g.lv-1-(G.party.lead?G.party.lead.lv:b.g.lv));T.arena(b.g.x,b.g.z,b.g.r,b.g.c||'#ff6050');shot(b,7,.7);b.task=C.run(function*(){yield .5;b.play('roar');C.snd('roar',w.pos);C.fx('shake',.6);C.fx('ring',C.v(w.pos.x,w.pos.y+.2,w.pos.z),{color:'#a060ff',r:8,t:.8});ban(b.title||b.g.sp,b.sub||'GUARDIAN OF THE LIGHT · LEVEL '+b.g.lv);yield 2;b.shotOff();P.invuln=Math.min(+P.invuln||0,1);b.busyScene=false;b.hint(b.say1||'Only light breaks it. Throw, and dodge!');yield .7;yield*b.brain(b)}(),w);return true};
- X.stop=why=>{const b=X.on;if(!b)return;C.cancel(b.w);b.shotOff();b.reset3&&b.reset3();const won=b.isLit();X.on=null;b.on=false;b.over=false;b.busyScene=false;b.kneel=false;b.open=false;b.armed=false;B.guardian=null;T.arenaOff();hideCopies(b);C.leave(b.w);C.over(false);G.emit('battleEnd',{won});G.emit('guardianEnd',{g:b.g,won});if(P.locked===b.w)P.locked=null;try{G.audio.music(null)}catch(e){}b.drop();b.make()};
+ /* why 'reset': another game is on its way in, so nothing more is won here */
+ X.stop=why=>{const b=X.on;if(!b)return;C.cancel(b.w);b.shotOff();b.reset3&&b.reset3();const won=b.over&&why!=='reset';if(won)b.done();X.on=null;b.on=false;b.over=false;b.busyScene=false;b.kneel=false;b.open=false;b.armed=false;B.guardian=null;T.arenaOff();hideCopies(b);C.leave(b.w);C.over(won);G.emit('guardianEnd',{g:b.g,won});if(P.locked===b.w)P.locked=null;b.drop();b.make()};
  X.fresh=()=>{for(const b of list){b.on=false;b.over=false;b.shotOff();b.armed=true;b.drop()}X.on=null;B.guardian=null;T.arenaOff()};
  /* a light bomb, thrown with ACT while the shield is up */
  X.bomb=()=>{const b=X.on;if(!b||b.busyScene||!(D().items.bomb>0))return false;D().items.bomb--;G.emit('spend',{bomb:1});P.model.play&&P.model.play('throw');C.snd('throw',P.pos);C.run(function*(){const p=T.prop('orb',2.2),x=P.pos.x,z=P.pos.z,y=P.pos.y+1.4;let k=0;while(k<1){k=Math.min(1,k+(yield 0)/.55);const w=b.w;if(!w)break;p.x=x+(w.pos.x-x)*k;p.z=z+(w.pos.z-z)*k;p.y=y+(b.y0+w.height*.5-y)*k+sin(k*Math.PI)*2.5;p.rx+=.2;p.put()}p.end();if(!b.on||!b.w)return;C.fx('burst','light',C.v(p.x,p.y,p.z),{color:'#fff2a0',n:70,size:1.8});C.fx('ring',C.v(p.x,b.y0+.2,p.z),{color:'#fff2a0',r:6,t:.5});C.fx('flash','#fff6d0',.2);C.snd('light',b.w.pos);b.shine(b.w.phase===1?BT.bomb/BT.shield[b.i]:3,{bomb:true})}(),null);return true};
@@ -159,7 +167,7 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  G.interact.add({pos:()=>P.pos,r:2,label:()=>'Throw a LIGHT BOMB ('+D().items.bomb+')',when:()=>!!X.on&&!X.on.busyScene&&X.on.w.phase!==2&&D().items.bomb>0,fn:()=>X.bomb()});
  for(const b of list)G.interact.add({pos:()=>b.w?b.w.pos:null,r:b.i===4?9:8.5,label:b.i===4?'Face BOTTIE':'Wake the Guardian',when:()=>!!b.w&&!b.on&&!X.on&&!b.isLit()&&b.allowed(),fn:()=>X.start(b.i)});
  /* ---- every frame ---- */
- X.update=(dt,sd)=>{for(const b of list){const d=b.dist();if(!b.w){if(d<130&&b.allowed())b.make();else continue}else if(d>160&&!b.on){b.drop();continue}
+ X.update=(dt,sd)=>{if(!X.on)pay();for(const b of list){const d=b.dist();if(!b.w){if(d<130&&b.allowed())b.make();else continue}else if(d>160&&!b.on){b.drop();continue}
    const w=b.w,p=w.pos;if(!b.lit&&!G.wild.list.includes(w)&&!w.gone)G.wild.list.push(w);
    if(b.on&&!b.over&&!b.out){/* the ring holds you: a dodge or a blow never throws you out. Keep walking at it for a moment to leave */
     const m=b.g.r-.5;if(d>m){const ux=(P.pos.x-b.g.x)/d,uz=(P.pos.z-b.g.z)/d,out=P.vel.x*ux+P.vel.z*uz;if(!P.dodging&&P.grounded&&out>1.5)b.push=(b.push||0)+dt;else if(out<.5)b.push=0;if((b.push||0)>.8)b.out=true;else if(d<m+4){P.pos.x=b.g.x+ux*m;P.pos.z=b.g.z+uz*m;if(P.grounded)P.pos.y=C.ground(P.pos.x,P.pos.z,P.pos.y+1)}else b.out=true}else b.push=0}

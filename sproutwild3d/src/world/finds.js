@@ -85,15 +85,20 @@ export function createFinds(G,W){
  function step(s,i){const first=!s.found;if(first){s.found=true;stones()[s.id]=1;G.save.give('petal',10);G.emit('stone',{id:s.id})}
   if(!built)build();const o=own(),P=pick(s),N=P.filter(i=>!o.beam[i.key]);if(!first&&!N.length)return;
   if(G.fx){G.fx.burst&&G.fx.burst('light',s.pos,{color:'#ffe9a0',n:18,size:.35});G.fx.ring&&G.fx.ring(s.pos,{color:'#ffe9a0',r:5,t:.9})}F.snd('stone',{pos:s.pos});
-  for(const i of P){o.shown[i.key]=1;o.beam[i.key]=1}stale=true;const say=G.ui&&G.ui.toast;if(first&&say)say('An old promise stone, still warm. +10 petals',{icon:'petal'});if(P.length&&say)say(P.length>1?'It shows you '+P.length+' things not found yet.':'It shows you one thing not found yet.');if(P.length)gaze(P)}
+  for(const i of P){o.shown[i.key]=1;o.beam[i.key]=1}stale=true;const say=G.ui&&G.ui.toast,n=P.length,what=n>1?n+' things':'one thing';
+  /* one message for the stone and what it shows */
+  if(say&&first)say(n?'An old promise stone shows '+what+' to find. +10 petals':'An old promise stone, still warm. +10 petals',{icon:'petal'});else if(say&&n)say('It shows you '+what+' not found yet.');if(n)gaze(P,s)}
 
- /* ---- the camera looks where the stone points; any move of yours takes it back ---- */
- let look=null;const LK={pos:v,look:v2,t:.7};
- function gaze(P){const p=G.player;if(!p.shot||!G.playing||G.battle&&G.battle.active||p.aim&&p.aim.active||p.locked||G.story&&G.story.busy)return;const n=P.length;look={P,i:-1,t:.35,each:n===1?2:n===2?1.4:.95}}
- function gazing(dt){const I=G.input,p=G.player;if(look.i>=0&&(Math.hypot(I.move.x,I.move.y)>.25||Math.abs(I.look.x)+Math.abs(I.look.y)>.004||I.pressed('throw')||I.pressed('jump')||I.pressed('dodge')||I.pressed('bond')||I.pressed('sneak'))||G.mode!=='play'||G.battle&&G.battle.active){const l=look;look=null;if(l.i>=0&&G.mode==='play')p.shot(null,.35);return}
-  if((look.t-=dt)>0)return;look.i++;if(look.i>=look.P.length){look=null;p.shot(null,.7);return}look.t=look.each;const o=look.P[look.i],dx=o.x-p.pos.x,dz=o.z-p.pos.z,d=Math.hypot(dx,dz)||1,tall=innerWidth<innerHeight;v.set(p.pos.x-dx/d*(tall?6.5:5)+dz/d*1.3,p.pos.y+(tall?3.6:3),p.pos.z-dz/d*(tall?6.5:5)-dx/d*1.3);v2.set(o.x,Math.max(o.y+5,p.pos.y+1.5+d*.05),o.z);p.shot(LK)}
+ /* ---- the camera looks where the stone points; any move of yours takes it back. If you walk or run onto the stone it waits until you let go of the
+    stick or are at the middle; there Will stops for it, and the push you were already making does not count as wanting it back ---- */
+ let look=null,held=false,still=false;const LK={pos:v,look:v2,t:.7},push=()=>Math.hypot(G.input.move.x,G.input.move.y)>.25,stand=on=>{if(still!==on){still=on;G.player.frozen=on}};
+ function gaze(P,s){const p=G.player;if(!p.shot||!G.playing||G.battle&&G.battle.active||p.aim&&p.aim.active||p.locked||p.gliding||G.story&&G.story.busy)return;const n=P.length;look={P,i:-1,t:.35,each:n===1?2:n===2?1.4:.95,s,d:99}}
+ function gazing(dt){const I=G.input,p=G.player,at=look.i>=0;if(at&&held&&!push())held=false;
+  if(at&&(!held&&push()||Math.abs(I.look.x)+Math.abs(I.look.y)>.004||I.pressed('throw')||I.pressed('jump')||I.pressed('dodge')||I.pressed('bond')||I.pressed('sneak'))||G.mode!=='play'||G.battle&&G.battle.active){look=null;stand(false);if(at&&p.sight&&p.sight.distanceToSquared(v2)<.01)p.shot(null,.35);return}
+  if(!at){const d=Math.hypot(p.pos.x-look.s.pos.x,p.pos.z-look.s.pos.z),nearer=d<look.d-.001;look.d=Math.min(look.d,d);if(d>9){look=null;return}/* still on the way in */if(push()&&d>1.9&&nearer){look.t-=dt;return}if(look.t<=dt){held=push();if(p.grounded)stand(true)}}
+  if((look.t-=dt)>0)return;look.i++;if(look.i>=look.P.length){look=null;stand(false);p.shot(null,.7);return}look.t=look.each;const o=look.P[look.i],dx=o.x-p.pos.x,dz=o.z-p.pos.z,d=Math.hypot(dx,dz)||1,tall=innerWidth<innerHeight;v.set(p.pos.x-dx/d*(tall?6.5:5)+dz/d*1.3,p.pos.y+(tall?3.6:3),p.pos.z-dz/d*(tall?6.5:5)-dx/d*1.3);v2.set(o.x,Math.max(o.y+5,p.pos.y+1.5+d*.05),o.z);p.shot(LK)}
 
- function read(){const f=stones();for(const s of W.secrets)s.found=!!f[s.id];own();fresh=true;built=false;look=null;colT=0;aA.setX(COL,0);stale=true;slowT=0}
+ function read(){const f=stones();for(const s of W.secrets)s.found=!!f[s.id];own();fresh=true;built=false;look=null;still=false;colT=0;aA.setX(COL,0);stale=true;slowT=0}
  G.on('newgame',read);G.on('loaded',read);G.on('ready',()=>T.place());for(const e of['treasure','gate','pluck'])G.on(e,()=>{slowT=0});
  G.on('slept',()=>{own().beam={};stale=true});
  function update(dt){U.uT.value=(U.uT.value+dt)%3600;const p=G.player&&G.player.pos;if(!p)return;const n=G.sky?G.sky.night||0:0;U.uNight.value=n;
@@ -107,6 +112,6 @@ export function createFinds(G,W){
  return{marks,update,trails:T.list,own,read,
   tally(id){const r={stones:[0,0],caches:[0,0],patches:[0,0],trails:[0,0]};if(!items.length)build();for(const i of items)if(i.region===id){const a=r[i.kind==='stone'?'stones':i.kind==='cache'?'caches':'patches'];a[1]++;if(found(i))a[0]++}for(const t of T.list)if(t.region===id){r.trails[1]++;if(T.done(t))r.trails[0]++}return r},
   near(pos,r=20){let b=null,m=r;for(const i of items){const dx=Math.abs(i.x-pos.x);if(dx>m)continue;const d=Math.hypot(dx,i.z-pos.z);if(d<m&&!found(i)){m=d;b=i}}return b},
-  firstTrail:()=>T.first(),get gathering(){return M.info},
+  firstTrail:()=>T.first(),get next(){return T.next},get gathering(){return M.info},
   /* for tests and for anyone who wants one on purpose: gather({region,sp}) starts one, gather(null) ends it */
   gather(o){if(o===null){M.end(true);return false}return M.begin(o||{})},get gathered(){return M.mine},items,sites:M.SITES}}

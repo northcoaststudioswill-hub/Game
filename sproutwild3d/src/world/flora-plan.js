@@ -8,6 +8,9 @@ const sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k
 /* regions run into each other a little instead of meeting on a line */
 export const regionSoft=(x,z)=>regionAt(x+(noise(x*.05+31,z*.05)-.5)*30,z+(noise(x*.05,z*.05+77)-.5)*30).id;
 export const slopeAt=(x,z,h=heightAt(x,z))=>Math.hypot(heightAt(x+1.1,z)-h,heightAt(x,z+1.1)-h)/1.1;
+/* the walk from the Meadow post to the first buddy you ever light (wild.js stages it there) is under open sky, and so is the place itself */
+const OPEN=[-6,62,17.5,17.7,24.9,6.5];
+export const openSky=(x,z)=>{const dx=x-OPEN[0],dz=z-OPEN[1],t=Math.max(0,Math.min(1,(dx*OPEN[2]+dz*OPEN[3])/(OPEN[4]*OPEN[4])));return Math.hypot(dx-OPEN[2]*t,dz-OPEN[3]*t)<OPEN[5]};
 /* same answer as waterAt, given the ground height already worked out */
 const wet=(x,z,h)=>{if(h<SEA&&x<-250)return true;const R=riverAt(x,z);if(R.d<16&&h<R.y)return true;for(const[lx,lz,lr,ly]of LAKES)if(h<ly&&Math.hypot(x-lx,z-lz)<lr*1.5)return true;return false};
 const spots=POSTS.map(p=>[p.x,p.z,6]).concat(Object.values(SPOTS).map(p=>[p[0],p[1],5.5]));
@@ -58,7 +61,7 @@ export function planNodes(patches){const N=[],G=6,n=Math.floor(948/G),bin=new Ma
   /* the outer mountains: trees thin out with height */
   const edge=Math.max(Math.abs(x),Math.abs(z));if(edge>430)q=pT*=.5;
   const p=inPatch(x,z);
-  if(u<q){if(p&&v<.8)continue;const T=pick(D.tree,v),big=T[0]==='oak'?1.6:T[0]==='sapling'||T[0]==='firlet'?.4:1,sc=T[2]+(T[3]-T[2])*s,road=T[0]==='oak'?6.5:5;if(clear(x,z,{road,pad:1.5,slope:id==='PEAK'||edge>400?1.25:.8,spot:2,dry:id==='SHORE'?.8:.5}))put('tree',T[0],x,z,sc,yaw,leafTint(r,id),id,1.5+big*.9);continue}
+  if(u<q){if(p&&v<.8||openSky(x,z))continue;const T=pick(D.tree,v),big=T[0]==='oak'?1.6:T[0]==='sapling'||T[0]==='firlet'?.4:1,sc=T[2]+(T[3]-T[2])*s,road=T[0]==='oak'?6.5:5;if(clear(x,z,{road,pad:1.5,slope:id==='PEAK'||edge>400?1.25:.8,spot:2,dry:id==='SHORE'?.8:.5}))put('tree',T[0],x,z,sc,yaw,leafTint(r,id),id,1.5+big*.9);continue}
   if(u<(q+=D.rock)){if(!p&&clear(x,z,{road:5,pad:1.5,slope:1.1,dry:.2}))put('rock',id==='PEAK'||id==='WASTES'||id==='SHORE'||id==='GLOOM'?(v<.7?'rockC':'rockB'):v<.55?'rockA':'rockB',x,z,.65+s*s*1.1,yaw,rockTint(r,id),id,1.6);continue}
   if(u<(q+=D.ore)){if(!p&&clear(x,z,{road:5,pad:1.5,slope:1.2,dry:.2}))put('ore','ore',x,z,.95+s*.4,yaw,id==='WASTES'?[1.15,.85,.75]:id==='PEAK'?[1.05,1.1,1.2]:[1,1,1],id,1.6);continue}
   if(u<(q+=D.bush)){if(clear(x,z,{road:4.8,pad:1,slope:.8,dry:.2}))put('bush','bush',x,z,.95+s*.45,yaw,bushTint(r,id),id,1.3);continue}

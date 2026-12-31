@@ -1,7 +1,7 @@
 /* G.ui: the glue. Styles, a tiny element maker, one focus system for keys, pad and touch, then the parts:
-   ui-hud (in play), ui-talk (dialogue, choices, reveals: one queue), ui-menu (title, pause and every page), ui-map, ui-art (icons, faces, buddy photos).
+   ui-hud (in play), ui-talk (dialogue, choices, reveals: one queue), ui-menu (title, pause and every page), ui-map, ui-art (icons, faces, buddy photos), ui-tap (fingers).
    For tests: G.ui.auto=true answers every talk at once (choices pick option 0). */
-import {TYPES,EVO} from '../core/data.js';import {CSS} from './ui-css.js';import {createPhotos,icon,has} from './ui-art.js';import {createHud} from './ui-hud.js';import {createTalk} from './ui-talk.js';import {createMenu} from './ui-menu.js';
+import {TYPES,EVO} from '../core/data.js';import {CSS} from './ui-css.js';import {createPhotos,icon,has} from './ui-art.js';import {createHud} from './ui-hud.js';import {createTalk} from './ui-talk.js';import {createMenu} from './ui-menu.js';import {createTaps} from './ui-tap.js';
 export function createUI(G){const root=document.getElementById('ui');root.append(Object.assign(document.createElement('style'),{textContent:CSS}));
  /* h('div.a.b',{text,html,on,f(ocusable),go,adj,key,style},[children]) */
  const h=(q,o={},kids)=>{const[t,...c]=q.split('.'),e=document.createElement(t);if(c.length)e.className=c.join(' ');if(t==='button'){e.type='button';e.tabIndex=-1}
@@ -9,7 +9,7 @@ export function createUI(G){const root=document.getElementById('ui');root.append
   if(o.go){e._go=o.go;e.addEventListener('click',ev=>{ev.stopPropagation();if(e.isConnected){nav.focusEl(e,true);nav.fire(e)}})}
   if(kids)for(const k of kids)if(k)e.append(k);return e};
  const snd=(n,o)=>{try{G.audio.play(n,o)}catch(e){}};
- let keyUsed=false;
+ let keyUsed=false;const taps=createTaps(root);/* fingers: ui-tap.js */
  /* ---- focus: a stack of layers, the top one gets the keys ---- */
  const nav={stack:[],cur:null,
   push(l){this.stack.push(l);this.cur=null;l.last=null;const L=this.list();if(L.length)this.focusEl(L.find(e=>e._key&&e._key===l.want)||L[0],true)},
@@ -29,7 +29,7 @@ export function createUI(G){const root=document.getElementById('ui');root.append
  /* keys go in a queue read in update, so a press never counts twice */
  const keys=[],KM={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Enter:'ok',NumpadEnter:'ok',Space:'ok',KeyE:'ok',Escape:'back',Backspace:'back',KeyQ:'back',KeyM:'map',KeyP:'menu'};
  addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&hud.mayBuild()){menu.open('build');return}if(G.mode==='play'||G.mode==='build'||G.mode==='scene')return;const k=KM[e.code];if(!k)return;if(e.repeat&&(k==='ok'||k==='back'||k==='map'||k==='menu'))return;keyUsed=true;keys.push(k)});
- addEventListener('mousemove',e=>{if(G.mode==='play'||e.movementX===0&&e.movementY===0)return;const b=e.target.closest&&e.target.closest('button');if(b&&b._f&&b!==nav.cur&&nav.list().includes(b))nav.focusEl(b,true)});
+ addEventListener('mousemove',e=>{if(G.mode==='play'||taps.recent()||e.movementX===0&&e.movementY===0)return;const b=e.target.closest&&e.target.closest('button');if(b&&b._f&&b!==nav.cur&&nav.list().includes(b))nav.focusEl(b,true)});
  const pad={},rep={t:0,d:''};
  function readPad(dt){let g=null;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.connected){g=p;break}}catch(e){}if(!g)return;const b=i=>!!(g.buttons[i]&&g.buttons[i].pressed),edge=(i,k)=>{const v=b(i);if(v&&!pad[i])keys.push(k);pad[i]=v};edge(0,'ok');edge(1,'back');edge(9,'menu');edge(8,'map');
   const x=g.axes[0]||0,y=g.axes[1]||0,d=b(12)||y<-.55?'u':b(13)||y>.55?'d':b(14)||x<-.55?'l':b(15)||x>.55?'r':'';if(d!==rep.d){rep.d=d;rep.t=.36;if(d)keys.push(d)}else if(d&&(rep.t-=dt)<0){rep.t=.12;keys.push(d)}}
@@ -47,23 +47,38 @@ export function createUI(G){const root=document.getElementById('ui');root.append
  let fv=0,fa=0,fb=0,ft=0,fd=0,fres=null;
  ui.fade=(to=0,s=.5)=>{if(fres){const r=fres;fres=null;r()}fa=fv;fb=to;ft=0;fd=s;if(!(s>0)){fv=to;fadeEl.style.opacity=fv;return Promise.resolve()}return new Promise(r=>{fres=r})};
  const fadeTick=dt=>{if(fv===fb&&!fres)return;ft+=dt;const k=Math.min(1,ft/(fd||.01));fv=fa+(fb-fa)*k;fadeEl.style.opacity=fv.toFixed(3);if(k>=1&&fres){const r=fres;fres=null;r()}};
- Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:talk.reveal,grow:talk.grow,open:menu.open,close:menu.close,icon,_talk:talk,prompt(){},objective(){}});
- Object.defineProperties(ui,{talking:{get:()=>talk.busy},page:{get:()=>menu.page}});
+ Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:meet,grow:talk.grow,open:menu.open,close:menu.close,icon,_talk:talk,prompt(){},objective(){}});
+ Object.defineProperties(ui,{talking:{get:()=>talk.busy},meeting:{get:()=>meeting()},page:{get:()=>menu.page}});
  /* ---- after the fact: first meetings and growing wait for a quiet moment ---- */
- const later=[];G.on('joined',({buddy})=>{if((G.save.d.caught[buddy.sp]||0)===1)later.push({b:buddy,t:1.1,k:'reveal'})});
+ const later=[];let after=false;/* a meeting has been, or is on its way, and what comes right behind it has not had its turn yet */
+ G.on('joined',({buddy})=>{U.photos.soon(buddy.sp);if((G.save.d.caught[buddy.sp]||0)===1){after=true;later.push({b:buddy,t:.6,k:'reveal'})}});
+ /* asked for by hand (the first buddy of all): then it is not also waiting in the line */
+ function meet(b,at){const i=later.findIndex(l=>l.b===b&&l.k==='reveal');if(i>=0){at=at||later[i].at;later.splice(i,1);after=true}return talk.reveal(b,at)}
+ const growNow=l=>l.k==='grow'&&mine(l.b)&&U.canGrow(l.b)===''&&!G.player.swimming&&!G.player.gliding;
+ /* G.ui.meeting: from the moment a first of its kind joins until its meeting is over, and until a buddy that is ready to grow has been asked about
+    if it stood in the same line. The story and the notes wait for this */
+ const meeting=()=>later.some(l=>l.k==='reveal')||talk.meeting||after&&(talk.busy||later.some(growNow));
  /* where it stood when the light broke, so it can be met there */
  G.on('calmed',({buddy,wild,pos,yaw})=>{const l=later.find(l=>l.b===buddy&&l.k==='reveal');if(!l)return;const p=pos||wild&&wild.pos;if(p)l.at={pos:{x:p.x,y:p.y,z:p.z},yaw:yaw??(wild&&wild.yaw)??0}});
- G.on('canGrow',({buddy})=>{if(buddy.later||later.some(l=>l.b===buddy&&l.k==='grow'))return;later.push({b:buddy,t:1.4,k:'grow'})});G.on('newgame',()=>{later.length=0;hud.reset()});G.on('loaded',()=>{later.length=0;hud.reset()});
+ G.on('canGrow',({buddy})=>{if(buddy.later||later.some(l=>l.b===buddy&&l.k==='grow'))return;later.push({b:buddy,t:1.4,k:'grow'})});const clean=()=>{later.length=0;after=false;talk.reset();hud.reset()};G.on('newgame',clean);G.on('loaded',clean);
  /* asked once. After "Not yet" the sprout badge and the GROW button in BUDDIES stay */
  async function offer(b){const k=await ui.choice(b.sp+': '+(b.nick||b.sp)+' is glowing. It is ready to grow. Help it?',['GROW','Not yet']);if(k===0)await talk.grow(b);else{b.later=1;ui.toast('Whenever you like. Look in BUDDIES.',{sp:b.sp})}}
  const mine=b=>G.save.d.party.includes(b)||G.save.d.box.includes(b);
- ui.update=dt=>{readPad(dt);
-  if(later.length&&G.playing&&!talk.busy&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(G.story&&G.story.busy)&&fv<.01){const l=later[0];if(l.k!=='grow'){if(!(G.joins&&G.joins.busy)&&!G.player.gliding&&!G.player.dead&&!G.player.frozen&&(l.t-=dt)<=0){later.shift();talk.reveal(l.b,l.at)}}else if(!mine(l.b)||!U.ready(l.b))later.shift();else if(U.canGrow(l.b)===''&&!G.player.swimming&&!G.player.gliding&&(l.t-=dt)<=0){later.shift();offer(l.b)}}
+ ui.update=dt=>{readPad(dt);if(after&&!meeting())after=false;
+  if(later.length&&G.playing&&!talk.busy&&!(G.joins&&G.joins.busy)&&!(G.battle&&(G.battle.active||G.battle.guardian))&&!(G.story&&G.story.busy)&&fv<.01){/* somebody new comes before somebody growing */const l=later.find(l=>l.k==='reveal')||later[0],P=G.player,gone=()=>later.splice(later.indexOf(l),1);
+   if(l.k==='reveal'){if(!P.gliding&&!P.dead&&!P.frozen&&(l.t-=dt)<=0){gone();talk.reveal(l.b,l.at)}}else if(!mine(l.b)||!U.ready(l.b))gone();else if(growNow(l)&&(l.t-=dt)<=0){gone();offer(l.b)}}
   if(G.playing||G.mode==='build'){keys.length=0;if(G.playing&&!talk.busy){if(G.input.pressed('menu')){menu.open('pause');U.eat()}else if(G.input.pressed('map')){menu.open('map');U.eat()}}}
   else for(let i=0;i<8&&keys.length;i++){const k=keys.shift(),t=nav.top;if(!t)continue;
    if(k==='u'||k==='d'||k==='l'||k==='r')nav.move(k==='l'?-1:k==='r'?1:0,k==='u'?-1:k==='d'?1:0);
    else if(k==='ok'){if(!(t.ok&&t.ok())&&nav.cur&&nav.cur.isConnected&&nav.list().includes(nav.cur))nav.fire(nav.cur)}
    else if(k==='back')t.back&&t.back();else if(t.menu)t.menu(k)}
-  talk.update(dt);hud.update(dt);menu.update(dt);fadeTick(dt);U.photos.tick()};
+  talk.update(dt);hud.update(dt);menu.update(dt);fadeTick(dt);
+  /* taking a buddy's picture stops the game for a moment. So the ones that will be needed are taken while people talk, in a menu or behind a fade,
+     and never while a Guardian's light runs over the land */
+  U.photos.tick(G.mode==='menu'||G.mode==='title'||fv>.6||talk.busy&&(talk.kind==='say'||talk.kind==='choice'),G.time<litT&&G.mode==='play')};
+ let litT=0;const faces=()=>{for(const b of G.party.list)U.photos.soon(b.sp)};G.on('loaded',()=>{litT=0;faces()});G.on('newgame',()=>{litT=0});G.on('learned',o=>{if(o&&o.buddy)U.photos.soon(o.buddy.sp)});
+ G.on('quest',({id})=>{if(id==='stone'||id==='sigils')for(const g of G.DATA.GUARDIANS)if(!G.save.d.sigils.includes(g.sigil))U.photos.soon(g.sp)});
+ /* the last chance is the first instant of the fight, before anything moves */
+ G.on('guardianStart',o=>{const g=o&&o.g;if(g&&g.sp&&g.sp!=='BOTTIE')U.photos.want(g.sp)});G.on('guardianLit',()=>{litT=G.time+9});
  G.on('mode',({to})=>{if(to!=='play')keys.length=0});
  return ui}

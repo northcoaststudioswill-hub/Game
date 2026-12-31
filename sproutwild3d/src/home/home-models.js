@@ -43,6 +43,11 @@ export function ringPave(b,x,z,r0,r1,c='#b0a48c',y=14){const H=typeof y==='funct
 const Y=14;
 export const RING=43.5,CEN=[0,-40];
 export const GATES=[{a:0,w:4.4,main:1},{a:Math.atan2(37.5,-22),w:4.2,main:1},{a:Math.atan2(-39.6,18),w:3},{a:Math.PI,w:2.6}];
+/* the beam and its board over each main gate, apart from the rest: home.js lets it step out of the picture while Will stands under it */
+export function gateSigns(H){return GATES.filter(g=>g.main).map((g,i)=>{const q=new Bag(60+i),ph=4.1,nx=Math.sin(g.a),nz=Math.cos(g.a),x=CEN[0]+nx*RING,z=CEN[1]+nz*RING,y=Math.min(H(x,z),Y);q.beam([-g.w/2-.6,ph-.42,0],[g.w/2+.6,ph-.42,0],.34,WD,.38);q.add(rough(2.7,.95,.16,.03,2),WL,{p:[0,ph-.95,.02]});q.add(rough(2.95,.16,.24,.02,2),WDK,{p:[0,ph-.44,.02]});
+ /* the pawprint of the founders' stone, on both faces */
+ for(const f of[-1,1]){q.det(cyl(.2,.2,.06,10),WDK,{p:[0,ph-1.08,.11*f],r:[Math.PI/2,0,0],s:[1.2,1,1]});for(let i=0;i<4;i++)q.det(cyl(.085,.085,.06,8),WDK,{p:[(i-1.5)*.2,ph-.76-Math.abs(i-1.5)*.07,.11*f],r:[Math.PI/2,0,0]})}
+ return{x,z,nx,nz,w:g.w,parts:new Bag(1).put(q,x,y,z,g.a).near()}})}
 export function keepBag(lv,cols,H){const b=new Bag(5);const C=(x,z,r,top)=>cols.push({x,z,r,top:Y+top}),BX=(x,z,w,d,yaw,h)=>cols.push({box:1,x,z,w,d,yaw,y0:Y-3,y1:Y+h});
  /* avenue, plazas and side streets */
  ringPave(b,0,-52,7.2,11.2,'#b8ac92');pave(b,[[0,-40.6],[0,-27.2]],5,'#b4a88e');ringPave(b,0,-22,1.6,5.2,'#bcb096');pave(b,[[0,-16.8],[0,4]],5,'#b4a88e');
@@ -56,9 +61,6 @@ export function keepBag(lv,cols,H){const b=new Bag(5);const C=(x,z,r,top)=>cols.
   for(const s of[-1,1]){const n=big?6:3;for(let i=0;i<n;i++){const w=1.5-i*(big?.06:.1);q.stone(w,ph/n*1.02,w,i%2?ST:ST2,[s*(g.w/2+.75),(i+.5)*ph/n-.05,0],0,.07)}q.add(rough(1.5,.9,1.5,.05,s+3),ST2,{p:[s*(g.w/2+.75),-.4,0]});q.stone(1.72,.3,1.72,'#b8b09c',[s*(g.w/2+.75),ph+.1,0],0,.04);
    if(big){q.glow(cyl(.3,.2,.62,6),'#ffd880','#e0d0a8',0,{p:[s*(g.w/2+.75),ph+.66,0]});q.add(cone(.48,.36,6),IR,{p:[s*(g.w/2+.75),ph+1.14,0]});q.add(cyl(.3,.34,.12,6),IR,{p:[s*(g.w/2+.75),ph+.3,0]});q.lamp(s*(g.w/2+.75),ph+.66,0,3.4,'#ffc060',0,5)}else{q.add(ball(.3,1),ST,{p:[s*(g.w/2+.75),ph+.48,0]})}
    cols.push({box:1,x:px+Math.cos(g.a)*s*(g.w/2+.75),z:pz-Math.sin(g.a)*s*(g.w/2+.75),w:1.5,d:1.5,yaw:g.a,y0:gy-3,y1:gy+ph+1})}
-  if(big){q.beam([-g.w/2-.6,ph-.42,0],[g.w/2+.6,ph-.42,0],.34,WD,.38);q.add(rough(2.7,.95,.16,.03,2),WL,{p:[0,ph-.95,.02]});q.add(rough(2.95,.16,.24,.02,2),WDK,{p:[0,ph-.44,.02]});
-   /* the pawprint of the founders' stone, on both faces */
-   for(const f of[-1,1]){q.det(cyl(.2,.2,.06,10),WDK,{p:[0,ph-1.08,.11*f],r:[Math.PI/2,0,0],s:[1.2,1,1]});for(let i=0;i<4;i++)q.det(cyl(.085,.085,.06,8),WDK,{p:[(i-1.5)*.2,ph-.76-Math.abs(i-1.5)*.07,.11*f],r:[Math.PI/2,0,0]})}}
   b.put(q,px,gy,pz,g.a);if(big)pave(b,[[px-gx*2,pz-gz*2],[px+gx*3.2,pz+gz*3.2]],4,'#aca088',1,(x,z)=>H(x,z))});
  /* lamp posts */
  for(const[x,z]of[[-3.5,-37.5],[3.5,-33.5],[-3.5,-13],[3.5,-7],[-3.5,-1],[-14,-19.6],[-28,-24.3],[24,-24.3],[34,-19.8],[14,-61.8],[27,-59.4],[-10.2,-59.5]]){lampPost(b,x,z,Y);C(x,z,.28,4)}

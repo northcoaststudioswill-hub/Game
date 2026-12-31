@@ -45,7 +45,7 @@ export function createAudio(G){let ctx=null,master,sfxB,musB,bedB,duck,dipT=-1,s
   update(dt){if(!ctx||dead||ctx.state!=='running')return;try{const now=ctx.currentTime,set=G.save?G.save.d.set:{};
     if(set.music!==vm){vm=set.music;musB.gain.setTargetAtTime(1.2*vol(vm),now,.1)}if(set.sfx!==vs){vs=set.sfx;sfxB.gain.setTargetAtTime(1.15*vol(vs),now,.1)}
     if(calls.urgent()){}else if(warm<names.length){voice(names[warm],wv++);if(wv>=count(names[warm])){buffer(names[warm]);warm++;wv=0}}else if(warm===names.length){if(!band.warm())warm++}else if(((spare^=1)))calls.spare(); /* one small job a frame until everything is ready */
-    calls.update(dt);
+    calls.update(dt);keep(dt);
     autoT-=dt;ended-=dt;if(autoT<=0){autoT=.4;const c=choose();if(c!==auto){auto=c;autoT=c==='battle'?.4:1}tune(c)}
     if(now>dipT){const t=dipT>0&&now<dipT+.5?.09:.25;duck.gain.setTargetAtTime(G.mode==='talk'||G.mode==='menu'?.55:1,now,t);if(dipT>0&&now>dipT+1.2)dipT=-1;if(dipT>0)bedB.gain.setTargetAtTime(1,now,t)}
     if(cur)cur.run(now+.32);for(let i=old.length-1;i>=0;i--){const o=old[i];if(now>o.end+.1){o.kill();old.splice(i,1)}else if(o.end>now+.3)o.run(now+.32)}
@@ -55,5 +55,9 @@ export function createAudio(G){let ctx=null,master,sfxB,musB,bedB,duck,dipT=-1,s
  document.addEventListener('visibilitychange',()=>{if(!ctx)return;try{if(document.hidden)ctx.suspend();else ctx.resume().catch(()=>{})}catch(e){}});
  const boss=o=>{const g=o&&o.g!==undefined?o.g:o;return g===4||g==='BOTTIE'||g&&(g.bottie||g.sp==='BOTTIE')?'bottie':'guardian'},over=()=>{if(fight){fight=null;ended=2.2}};
  G.on('battleStart',()=>{if(!fight)fight='battle';autoT=0});G.on('battleEnd',o=>{if(fight==='battle'||!o||o.won===false)over();else if(fight)over()});G.on('guardianStart',o=>{fight=boss(o);autoT=0});G.on('guardianLit',()=>{over();play('sigil')});G.on('faint',()=>{over();play('faint')});G.on('newgame',()=>{fight=null;asked=undefined});G.on('loaded',()=>{fight=null;asked=undefined});
- for(const[e,s]of[['joined','join'],['grown','grow'],['bond','bond'],['unbond','unbond'],['post','lantern'],['built','build'],['crafted','craft'],['spotted','spotted'],['calmed','calm'],['healed','heal'],['domeDown','dome'],['pluck','pluck'],['throw','throw'],['hurt','hurt']])G.on(e,()=>play(s));G.on('levelup',o=>{if(!(o&&o.quiet))play('levelup')});G.on('gain',o=>{if(o&&!o.quiet)play('pick')});
+ for(const[e,s]of[['joined','join'],['grown','grow'],['bond','bond'],['unbond','unbond'],['post','lantern'],['built','build'],['crafted','craft'],['spotted','spotted'],['calmed','calm'],['healed','heal'],['domeDown','dome'],['pluck','pluck'],['throw','throw'],['hurt','hurt']])G.on(e,()=>play(s));
+ /* levels and pickups are not told during a fight, so they are not heard either: both wait for the quiet after it, once each */
+ const fighting=()=>!!(fight||G.battle&&(G.battle.active||G.battle.guardian)),kept={pick:0,levelup:0};let keptT=0;const tell=n=>{if(fighting()){kept[n]=1;keptT=1.1}else play(n)};
+ function keep(dt){if(!kept.pick&&!kept.levelup)return;const P=G.player;if(fighting()||!G.playing||P&&(P.frozen||P.dead)||G.story&&G.story.busy){keptT=Math.max(keptT,1.1);return}if((keptT-=dt)>0)return;const n=kept.pick?'pick':'levelup';kept[n]=0;keptT=n==='pick'?1.6:.5;play(n)}
+ G.on('levelup',o=>{if(!(o&&o.quiet))tell('levelup')});G.on('gain',o=>{if(o&&!o.quiet)tell('pick')});for(const e of['newgame','loaded'])G.on(e,()=>{kept.pick=kept.levelup=0});
  return A}

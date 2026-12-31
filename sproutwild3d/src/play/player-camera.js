@@ -71,15 +71,13 @@ export function createPlayerCamera(G,P){
   focus.x+=C.lx;focus.z+=C.lz;
   const cp=Math.cos(P.camPitch),sp=Math.sin(P.camPitch);fwd.set(-Math.sin(camYaw)*cp,-sp,-Math.cos(camYaw)*cp);right.set(Math.cos(camYaw),0,-Math.sin(camYaw));
   piv.copy(focus);piv.y+=C.high+C.lift*C.dist;piv.addScaledVector(right,C.side);
-  /* look for something solid behind: anything thick (a house, a cliff) stops the camera; posts, trunks and boulders it may look past */
-  let free=dist,run=0,start=0,soft=true,leafy=0;const n=Math.ceil(dist/.6);trees(dist+4.5);
+  /* look for something solid behind: anything thick (a house, a cliff) stops the camera; posts, trunks and boulders it may look past.
+     Leaves never move it: flora.js makes a tree top vanish when it is in the way (P.sight tells it where a scene is looking) */
+  let free=dist,run=0,start=0,soft=true;const n=Math.ceil(dist/.6);
   for(let i=1;i<=n;i++){const d=dist*i/n,x=piv.x-fwd.x*d,y=piv.y-fwd.y*d,z=piv.z-fwd.z*d;
    if(y<ground(x,z)-1.6){free=Math.max(1.3,d-.6);soft=false;break} /* a real hillside: come closer. Shallow ones are handled by rising. */
-   if(blockedAt(x,y,z)){if(!run)start=d;run++;if(d-start>2.4){free=Math.max(1.3,start-.7);soft=false;break}}else run=0;
-   if(near.length&&d>1.6&&!leafy&&inTop(x,y,z))leafy=d}
+   if(blockedAt(x,y,z)){if(!run)start=d;run++;if(d-start>2.4){free=Math.max(1.3,start-.7);soft=false;break}}else run=0}
   if(run>0&&free===dist)free=Math.max(1.6,start-.7); /* do not stop inside a post */
-  /* leaves: come in under them, unhurried, and never closer than still feels like a follow camera */
-  if(leafy&&leafy-.9<free){const f=Math.max(tall?3.7:3.3,leafy-.9);if(f<free){free=f;soft=true}}
   C.dist=free<C.dist?damp(C.dist,free,free<dist-.01?(soft?4.5:11):kz,dt):damp(C.dist,free,Math.min(kz,aim?kz:2.2),dt);
   want.copy(piv).addScaledVector(fwd,-C.dist);
   /* never underground: rise smoothly, and always at least enough */
@@ -91,7 +89,7 @@ export function createPlayerCamera(G,P){
   C.sub=damp(C.sub||0,P.diving&&w!==null?1:0,5,dt);if(C.sub>.02&&w!==null){const low=Math.max(ground(want.x,want.z)+.4,w-.55);if(want.y>low)want.y+=(low-want.y)*C.sub}
   live.pos.copy(want);
   if(C.raise>.001||C.sub>.02){tmp.copy(piv);const dx=tmp.x-want.x,dy=tmp.y-want.y,dz=tmp.z-want.z;if(dx*dx+dz*dz>.02){mat.lookAt(want,tmp,UP);live.q.setFromRotationMatrix(mat)}else dirQuat()}else dirQuat();
-  live.fov=baseFov*C.fovK;C.snapNow=false;
+  live.fov=baseFov*C.fovK;C.snapNow=false;P.sight=C.shotOn?goal.look:null;
   /* scenes */
   if(C.blend<1)C.blend=C.blendT<=0?1:Math.min(1,C.blend+dt/C.blendT);
   const T=C.shotOn?goal:live,tf=C.shotOn?(goal.fov||baseFov):live.fov;

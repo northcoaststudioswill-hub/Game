@@ -8,7 +8,7 @@ export const GATES={thorn:{type:4,hp:6,n:'THORNS',say:'Thorns. A LEAF sprout or 
 /* region: [kind of sprout, how many, what lies over it] */
 const PATCH={MEADOW:[[1,2,null],[3,1,null],[0,2,'thorn'],[4,2,'bramble'],[5,1,'boulder']],SQUIRE:[[4,2,null],[1,2,'thorn'],[5,2,'bramble']],HOLLOW:[[4,2,null],[2,2,'bramble'],[5,2,'thorn']],WASTES:[[0,2,null],[1,3,'fire'],[3,2,'boulder']],SHORE:[[2,3,null],[3,2,'thorn'],[5,2,'boulder']],GLOOM:[[5,1,null],[2,2,'bramble'],[3,2,'fire']],PEAK:[[3,2,null],[1,2,'boulder'],[5,2,'fire']]};
 export function createGarden(G,S){
- const soil=[],patches=[],up=new THREE.Vector3(),v=new THREE.Vector3(),H=(x,z)=>G.world.heightAt(x,z);let known=[1,0,1,0,1,0],grown=0,bushDay=0;
+ const soil=[],patches=[],up=new THREE.Vector3(),v=new THREE.Vector3(),H=(x,z)=>G.world.heightAt(x,z);let known=[1,0,1,0,1,0],grown=0,bushDay=0,sunDay=0;
  const slotPos=(i,o)=>{const x=SX+(i%COLS-(COLS-1)/2)*1.9,z=SZ+(Math.floor(i/COLS)-(ROWS-1)/2)*1.85;return o.set(x,H(x,z)+.13,z)};
  const fx=(n,a,b,c)=>G.fx[n]&&G.fx[n](a,b,c),snd=(n,p)=>G.audio.play&&G.audio.play(n,{pos:p});
 
@@ -63,7 +63,7 @@ export function createGarden(G,S){
  function findNear(){near=null;let b=1.9;const p=G.player.pos;if(dist2(p,bed)<10)for(const e of soil){if(e.stage<0||e.fly)continue;const d=dist2(e.pos,p);if(d<b){b=d;near=e}}for(const q of patches){if(!q.shown||q.gate&&q.gate.alive)continue;for(const k of q.kids){const d=dist2(k.pos,p);if(d<b){b=d;near=k}}}return near}
  const bed=new THREE.Vector3(SX,H(SX,SZ),SZ);
  function pluck(e=findNear()){if(!e)return null;const full=S.list.length>=S.cap(),q=e.patch;if(full&&(!q||soil.length>=SLOTS)){G.ui.toast('Your squad is full. Throw a few, or build a SPROUT PEN.');snd('no');return null}
-  if(q){q.kids.splice(q.kids.indexOf(e),1);q.taken++;q.day=G.save.d.day;if(!known[e.type]){known[e.type]=1;G.ui.toast('A new kind: '+TYPES[e.type].n+'! '+TYPES[e.type].tip,{icon:'sprout'})}}else soil.splice(soil.indexOf(e),1);e.model.dispose();
+  if(q){q.kids.splice(q.kids.indexOf(e),1);q.taken++;q.day=G.sky.day||G.save.d.day;if(!known[e.type]){known[e.type]=1;G.ui.toast('A new kind: '+TYPES[e.type].n+'! '+TYPES[e.type].tip,{icon:'sprout'})}}else soil.splice(soil.indexOf(e),1);e.model.dispose();
   v.copy(e.pos);v.y+=.2;fx('burst','dust',v,{n:8});fx('burst','leaf',v,{n:5});snd('pluck',e.pos);G.player.model.play&&G.player.model.play('pluck');let s=null;if(full){plant(e.type,GROW[Math.max(0,e.stage)]);G.ui.toast('Your squad is full, so it ran home to the soil.')}else s=S.join(e.type,e.stage,e.pos);G.emit('pluck',{type:e.type,wild:!!q});return s}
  let chain=0;
  G.interact.add({pos:()=>{const e=near;return e?e.pos:null},r:1.95,label:()=>'Pluck '+TYPES[near?near.type:0].n,when:()=>!!findNear(),fn:()=>{pluck();chain=.42}});
@@ -73,9 +73,11 @@ export function createGarden(G,S){
  /* ---- time ---- */
  function water(k,pos){let n=0;for(const e of soil)if(!e.fly&&e.g<GROW[2]){e.g+=k;n++;fx('burst','water',e.pos,{n:3})}if(n&&pos)snd('water',pos);return n}
  function dawn(day){for(const p of patches)if(p.taken&&p.day<day){p.taken=0;if(p.shown)refill(p)}if(bushDay&&bushDay<day){bushDay=0;berries.visible=true}}
+ /* a day that only went by because Will waited brings nothing back: what was picked moves along with it */
+ G.on('waited',({day})=>{const n=day-sunDay;sunDay=day;if(!(n>0))return;if(bushDay)bushDay+=n;for(const p of patches)if(p.taken)p.day+=n});
  G.on('slept',()=>{for(const e of soil)e.g=Math.max(e.g+150,GROW[0])});
  let tick=0,lastDay=0;
- function update(dt){tick-=dt;const p=G.player.pos,t=G.time;
+ function update(dt){sunDay=G.sky.day;tick-=dt;const p=G.player.pos,t=G.time;
   if(tick<=0){tick=.5;const day=G.save.d.day;if(day!==lastDay){lastDay=day;dawn(day)}for(const q of patches){const d=dist2(q.pos,p);if(!q.shown&&d<95)show(q);else if(q.shown&&d>115)hide(q);gateOn(q,d<60)}grown=0;for(const e of soil)if(e.stage>=0)grown++}
   let h=0;if(dist2(p,bed)<70)for(const e of soil)if(e.stage>=0&&!e.fly&&h<44)h=halo(h,e.pos,e.type,e.pos.y+.14);for(const q of patches)if(q.shown)for(const e of q.kids)if(h<44)h=halo(h,e.pos,e.type,e.y+.17);HALO.count=h;HALO.visible=h>0;if(h){HALO.instanceMatrix.needsUpdate=true;HALO.instanceColor.needsUpdate=true}
   let k=1;if(dist2(p,bed)<14){const c=S.has;if(c[2])k+=.5;if(c[4])k+=.35}

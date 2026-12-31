@@ -59,8 +59,10 @@ export function createNotes(G){
  const regold=()=>{gold.clear();for(const id of ids)if(left(id)===0)gold.add(id)};
  /* pay whatever is finished and not yet paid. quiet: no fuss, just the sum */
  function settle(id,quiet){const L=BOOK[id];if(!L)return 0;let sum=0;for(const q of L){const b=book();if(b.paid[id]&&b.paid[id][q.key]||count(id,q.key)<q.need)continue;(b.paid[id]=b.paid[id]||{})[q.key]=1;const n=q.star?PAY_STAR:PAY;sum+=n;if(quiet)continue;
-   G.save.give('petal',n);const l=left(id);if(!l)gold.add(id);G.emit('noteDone',{sp:id,key:q.key,text:q.past,star:q.star,left:l});if(!l)G.emit('pageDone',{sp:id})}
+   /* just laying eyes on one is no deed: it pays, and says nothing */const seen1=q.key==='seen';G.save.give('petal',n,seen1);const l=left(id);if(!l)gold.add(id);if(!seen1)G.emit('noteDone',{sp:id,key:q.key,text:q.past,star:q.star,left:l});if(!l)G.emit('pageDone',{sp:id})}
   if(quiet&&!left(id))gold.add(id);return sum}
+ /* while somebody is joining or being met, notes wait: they are paid, and told, once that is over */
+ const due=new Set();let joinT=-9;const hold=()=>{if(G.joins&&G.joins.busy)joinT=G.time;return G.time-joinT<.2&&G.time>=joinT||!!(G.ui&&G.ui.meeting)},earn=id=>{hold()?due.add(id):settle(id)};
  function settleAll(){let s=0;for(const id of ids)s+=settle(id,true);if(s)G.save.give('petal',s,true);return s}
  const starters=()=>{const p=STARTERS.filter(id=>line(id).some(q=>D().caught[q]||mine().some(b=>b.sp===q)));return p};
  /* every kind that can really be met in this valley. Before you choose, one of the three counts, whichever it will be */
@@ -77,14 +79,14 @@ export function createNotes(G){
   closest(){let b=null,bs=1e9;const r=N.counted();for(const id of r){const l=left(id);if(!l||!seen(id)&&!line(id).some(q=>met(q)))continue;const s=l*10-(BOOK[id].length-l);if(s<bs){bs=s;b=id}}return b},
   check:id=>settle(pageOf(id)),
   /* one page every so often, so a count that nobody announced is still found */
-  update(dt){if(!ready||!G.playing)return;if(owed&&(oweT-=dt)<=0){try{G.ui.toast('Your old notes paid '+owed+' petals.',{icon:'book'})}catch(e){}owed=0}if((t-=dt)>0)return;t=.3;settle(ids[turn=(turn+1)%ids.length])}};
- G.on('note',o=>{if(ready&&o&&o.sp&&BOOK[pageOf(o.sp)])settle(pageOf(o.sp))});
- G.on('newgame',()=>{book();gold.clear();owed=0;ready=true});
- G.on('loaded',()=>{ready=true;const old=!D().book,s=settleAll();regold();if(old&&s){owed=s;oweT=2.5}});
+  update(dt){if(hold()||!ready||!G.playing)return;if(due.size){for(const id of due)settle(id);due.clear()}if(owed&&(oweT-=dt)<=0){try{G.ui.toast('Your old notes paid '+owed+' petals.',{icon:'book'})}catch(e){}owed=0}if((t-=dt)>0)return;t=.3;settle(ids[turn=(turn+1)%ids.length])}};
+ G.on('note',o=>{if(ready&&o&&o.sp&&BOOK[pageOf(o.sp)])earn(pageOf(o.sp))});
+ G.on('newgame',()=>{book();due.clear();gold.clear();owed=0;ready=true});
+ G.on('loaded',()=>{ready=true;due.clear();const old=!D().book,s=settleAll();regold();if(old&&s){owed=s;oweT=2.5}});
  G.on('guardianStart',o=>{const id=o&&o.g&&o.g.sp;if(!ready||!GUARD.has(id))return;const b=book();b.met[id]=1;b.ph[id]=Math.max(b.ph[id]||0,1);settle(id)});
  G.on('guardianPhase',o=>{const id=o&&o.g&&o.g.sp;if(!ready||!GUARD.has(id))return;const b=book();b.met[id]=1;b.ph[id]=Math.max(b.ph[id]||0,o.phase||0);settle(id)});
  G.on('guardianLit',o=>{if(ready&&o&&GUARD.has(o.sp)){book().met[o.sp]=1;settle(o.sp)}});
- const own=(b,k)=>{if(!ready||!b||!spOf(b.sp))return;const id=pageOf(b.sp);if(WILD.has(id)||GUARD.has(id))return;const o=book().own;(o[id]=o[id]||{})[k]=1;settle(id)};
+ const own=(b,k)=>{if(!ready||!b||!spOf(b.sp))return;const id=pageOf(b.sp);if(WILD.has(id)||GUARD.has(id))return;const o=book().own;(o[id]=o[id]||{})[k]=1;earn(id)};
  G.on('bond',o=>own(o&&(o.buddy||o),'bond'));G.on('levelup',o=>{if(o&&o.buddy&&o.buddy.lv>=10)own(o.buddy,'lv10')});G.on('grown',b=>{if(ready&&b&&b.sp)settle(pageOf(b.sp))});
  /* until the cards on the edge of the screen exist, say it plainly */
  G.on('noteDone',o=>{if(G.ui&&!G.ui.slip&&D().set.cards!==0&&G.ui.toast)G.ui.toast(o.text,{sp:o.sp})});G.on('pageDone',o=>{if(G.ui&&!G.ui.slip&&G.ui.toast)G.ui.toast('The '+o.sp+' page is finished.',{icon:'star'})});

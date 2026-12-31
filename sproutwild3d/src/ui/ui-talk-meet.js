@@ -41,9 +41,12 @@ export function createMeets(G,U,views){const {h}=U,going=[],will=new THREE.Vecto
     if(step<4&&t>2.5){step=4;m.play(HABIT[b.sp]||'tilt')||m.play('look');next=t+4.6}
     if(step>=4&&t>next){next=t+5.4;step++;m.play(step%2?'happy':HABIT[b.sp]||'tilt')}
     /* and up at you */m.lookAt&&m.lookAt(t>1.9?will:G.camera.position);m.update(dt);S.k=Math.min(1,S.k+dt*1.1);shells(S,1)},
-   close(){if(S.closed)return;S.closed=true;if(cur===S)cur=null;P.shot(null,1.15);if(step<1){m.root.visible=true;step=1}going.push({S,m,t:0,done:false})}};
+   close(){if(S.closed)return;S.closed=true;if(cur===S)cur=null;P.shot(null,1.15);if(step<1){m.root.visible=true;step=1}going.push({S,m,t:0,done:false})},
+   /* gone at once, with no goodbye: the game it belonged to is over */
+   drop(){if(S.closed)return;S.closed=true;if(cur===S)cur=null;m.dispose();for(const u of undo)u();if(veil)veil.visible=false}};
   cur=S;return S}
  function shells(S,k){if(!veil)return;veil.position.copy(G.camera.position);const u=veil.material.uniforms,d=G.camera.position.distanceTo(S.at);u.r.value=d+.55+S.model.radius;u.k.value=.12*S.k*k;veil.visible=S.k*k>.01}
  /* afterwards it goes on ahead, as light, while the camera drifts back to you */
  function update(dt){for(let i=going.length-1;i>=0;i--){const o=going[i],m=o.m;o.t+=dt;const k=clamp(o.t/.5,0,1);if(m.pop&&!o.done)m.pop(Math.max(.02,1-k*k));m.flash&&!o.done&&m.flash('#fff2c4',.4+.6*k);if(!o.done)m.update(dt);if(!cur)shells(o.S,1-k);if(k>=1&&!o.done){o.done=true;v.copy(o.S.at);v.y+=m.height*.4;fx('burst','light',v,{color:'#ffe9a0',n:16});m.dispose()}if(o.done&&o.t>1){for(const u of o.S.undo)u();going.splice(i,1);if(!cur&&veil)veil.visible=false}}}
- return{open,update,get on(){return!!cur}}}
+ const reset=()=>{if(cur)cur.drop();for(const o of going.splice(0)){if(!o.done)o.m.dispose();for(const u of o.S.undo)u()}if(veil)veil.visible=false};
+ return{open,update,reset,get on(){return!!cur}}}

@@ -41,7 +41,7 @@ export function createTrails(G,W,F){
  function win(t){const p=t.P[7],d=G.save.d,b=G.player.bonded,type=b?spOf(b.sp).t[0]:0,o=own();run=null;t.n=0;t.goal.pos=t.P[0];if(o.tr[t.id])return;o.tr[t.id]=1;d.flags.trail=1;F.snd('trail_end',{pos:p});
   if(G.fx.column)G.fx.column(p,{color:TINT[t.bond],h:14,t:1.1});else F.column(p,TINT[t.bond]);G.fx.flash&&G.fx.flash('#fff6d0',.35,.28);G.fx.burst&&G.fx.burst('star',p,{n:20,color:TINT[t.bond]});const m=G.player.bondModel;m&&m.play&&m.play('happy');
   /* a sprout in full flower, of the kind that led you here */
-  const S=G.sprouts;let text='A '+TYPES[type].n+' sprout in full flower, and 15 petals';G.save.give('petal',15,true);if(S.count()<S.cap())(S.join||S.add)(type,2,p);else if(S.garden&&S.garden.plant&&S.garden.plant(type,280))text='15 petals. A '+TYPES[type].n+' sprout in flower waits at Sunkeep';else{G.save.give('petal',10,true);text='25 petals. Your squad and soil are full'}
+  const S=G.sprouts,a=/^[AEIOU]/.test(TYPES[type].n)?'An ':'A ';let text=a+TYPES[type].n+' sprout in full flower, and 15 petals';G.save.give('petal',15,true);if(S.count()<S.cap())(S.join||S.add)(type,2,p);else if(S.garden&&S.garden.plant&&S.garden.plant(type,280))text='15 petals. '+a+TYPES[type].n+' sprout in flower waits at Sunkeep';else{G.save.give('petal',10,true);text='25 petals. Your squad and soil are full'}
   say('Trail finished! '+text+'.',{icon:'sprout'});G.emit('trail',{id:t.id,bond:t.bond});F.dirty();paint()}
  function drop(t,now){if(run===t)run=null;if(!t.n)return;t.n0=t.n;t.n=0;t.goal.pos=t.P[0];t.drift=now?0:1;if(!now)back=1.1;paint()}
  /* lights you had touched float home from where you stopped */
@@ -50,7 +50,8 @@ export function createTrails(G,W,F){
    if(d<26&&!o.shown['t'+t.id]&&Math.abs(p.y-P.pos.y)<14){o.shown['t'+t.id]=1;F.dirty()}
    if(d<6.5&&k!==t.bond&&!o.hint[t.id]&&G.playing&&!(G.battle&&G.battle.active)){o.hint[t.id]=1;const l=G.party.lead,can=l&&spOf(l.sp).bond===t.bond;say(can?'BOND and follow the light.':'A trail of light. A buddy that can '+HINT[t.bond]+' could follow it.')}}
   if(b!==focus){focus=b;lead()}}
- return{list:L,PLAN,place,paint,done,awake,slow,get running(){return run},
+ return{list:L,PLAN,place,paint,done,awake,slow,get running(){return run},/* the light to touch next, while you are one who can and it is not far */
+  get next(){const t=run||focus;return t&&!done(t)&&awake(t)&&Math.hypot(t.P[t.n].x-G.player.pos.x,t.P[t.n].z-G.player.pos.z)<32?t.P[t.n]:null},
   reset(){run=null;back=0;focus=null;seen='';for(const t of L){t.n=0;t.drift=0;if(t.goal)t.goal.pos=t.P[0]}if(ready)paint()},
   update(dt){if(!ready)return;if(back>0)drift(dt);const k=kind()||'';if(k!==seen){seen=k;slow();paint()}
    if(run){const t=run,P=G.player,p=t.P[t.n],d=Math.hypot(p.x-P.pos.x,p.y-centre(P),p.z-P.pos.z);if(k===t.bond&&d<t.best-.4){t.best=d;t.rest=0}else if((t.rest+=dt)>NAP){drop(t);return}if(k===t.bond&&touch(t,p))step(t);return}

@@ -1,7 +1,8 @@
 /* G.player: how Will moves. Parts: player-camera.js (follow camera), player-aim.js (throwing, lock-on), player-bond.js (being the buddy).
    Extra to the contract: P.ability {label} and P.abilityReady 0..1 while bonded, P.bondEnergy 0..1, P.glow (light radius while a GLOW buddy), P.diving,
    P.radius, P.bodyHeight, P.dead, P.dodging, P.resetCam() puts the camera behind you, P.bondModel (the 3D body while bonded), P.bondStep(sp) -> {n,d} what a grown form does better, or null,
-   P.nudge(k) a tiny forward kick of the camera, P.view(target,{d,up}) -> {pos,look} a clear place to look at something from, ready for P.shot, or null. */
+   P.nudge(k) a tiny forward kick of the camera, P.view(target,{d,up}) -> {pos,look} a clear place to look at something from, ready for P.shot, or null,
+   P.picture: while P.shot has the camera, {pos,look,fov} of that shot (fov 0: the usual one), else null. 'hurt' carries {n,from:{x,z}} when the blow came from somewhere. */
 import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {SPOTS,POSTS} from '../core/data.js';
 import {createPlayerCamera} from './player-camera.js';import {createPlayerAim} from './player-aim.js';import {createPlayerBond} from './player-bond.js';
 const WALK=3.4,RUN=6.6,SNEAK=1.8,GRAV=23,JUMP=8.4,STEEP=1.28/* rise over run you cannot walk up: 52 degrees */,STEP=.6,DEEP=1.15,EDGE=492;
@@ -14,7 +15,8 @@ export function createPlayer(G){
  const H=(x,z)=>G.world.heightAt(x,z),ground=(x,z,y)=>{const t=H(x,z);if(!G.world.groundAt)return t;const g=G.world.groundAt(x,z,y);return g>t?g:t};
  I.jump=j=>{vel.y=j;P.grounded=false;P.swimming=false;P.diving=false;I.coyote=0;I.buf=0;I.air=0;I.peak=pos.y;I.jumped=true;P.noise=Math.max(P.noise,.4);snd('jump',{pos});fx('burst','dust',pos,{n:6,size:.6})};
  const aim=createPlayerAim(G,P,I),bond=createPlayerBond(G,P,I),cam=createPlayerCamera(G,P);
- P.bond=b=>bond.start(b);P.unbond=()=>bond.stop('you');P.shot=(o,back)=>cam.shot(o,back);P.resetCam=()=>cam.behind();P.arcAt=aim.arcAt;P.nudge=k=>cam.nudge(k);P.view=(t,o)=>cam.view(t,o);Object.defineProperty(P,'stood',{get:()=>bond.stood});
+ const pic={pos:V(),look:V(),fov:0},put=(v,a,d)=>{a=a?a.position||a.pos||a:d;Array.isArray(a)?v.set(a[0],a[1],a[2]):v.set(a.x,a.y===undefined?H(a.x,a.z)+1.4:a.y,a.z)};
+ P.bond=b=>bond.start(b);P.unbond=()=>bond.stop('you');P.shot=(o,back)=>{if(o){put(pic.pos,o.pos,G.camera.position);put(pic.look,o.look,pos);pic.fov=o.fov||0}cam.shot(o,back)};Object.defineProperty(P,'picture',{get:()=>cam.hold()?pic:null});P.resetCam=()=>cam.behind();P.arcAt=aim.arcAt;P.nudge=k=>cam.nudge(k);P.view=(t,o)=>cam.view(t,o);Object.defineProperty(P,'stood',{get:()=>bond.stood});
 
  /* ---- small sequences (fades) that run on game time ---- */
  const run=list=>{I.seq=list;I.seqT=0};
@@ -26,7 +28,7 @@ export function createPlayer(G){
   if(P.bonded){const b=P.bonded;b.hp=Math.max(0,b.hp-n);if(bond.model){bond.model.play&&bond.model.play('hurt');bond.model.flash&&bond.model.flash('#ffffff')}}
   else{P.hp=Math.max(0,P.hp-n);if(P.hp>0&&model.play)model.play('hurt')}
   if(fromPos){const dx=pos.x-fromPos.x,dz=pos.z-fromPos.z,d=Math.hypot(dx,dz)||1,k=4+Math.min(4,n*.12);vel.x=dx/d*k;vel.z=dz/d*k;I.skid=.22}
-  G.emit('hurt',{n});G.input.rumble(.6,.18);snd('hurt',{pos});if(P.hp<=0)faint();return true};
+  G.emit('hurt',fromPos?{n,from:{x:fromPos.x,z:fromPos.z}}:{n});G.input.rumble(.6,.18);snd('hurt',{pos});if(P.hp<=0)faint();return true};
  P.heal=(n=P.maxHp)=>{P.hp=Math.min(P.maxHp,P.hp+n)};
  function faint(){if(P.dead)return;if(P.bonded)bond.stop('faint');P.dead=true;P.locked=null;P.gliding=false;vel.set(0,vel.y,0);G.emit('faint');if(model.play)model.play('faint');
   run([[1.3,()=>fade(1,.6)],[2.1,()=>{const p=nearestPost();P.hp=P.maxHp;P.stamina=100;G.party.healAll();P.dead=false;P.teleport(p.x+1.6,p.z+2.4,Math.PI);cam.behind();P.invuln=3;if(model.setMove)model.setMove(0,{});if(model.play)model.play('wave')}],[2.5,()=>{fade(0,.8);G.ui.toast&&G.ui.toast('The Lantern light brought you back.')}]])}

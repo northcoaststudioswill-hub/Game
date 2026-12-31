@@ -30,7 +30,8 @@ export function createGather(G,W,F){
  function end(now){const g=cur();quiet(false);if(!g){if(now){mine.length=0;fall=0;if(wheel)wheel.visible=false}return}F.own().gather=null;for(const w of mine)if(!w.gone){w.gather=null;if(w.act==='ring'){w.act='look';w.t=1+R()*2}if(w.home)w.home.copy(w.pos)}mine.length=0;if(now&&wheel)wheel.visible=false;else fall=3.2;G.emit('gathering',{on:false,sp:g.sp,x:g.x,z:g.z});F.dirty()}
  function finish(g){const y=W.heightAt(g.x,g.z);F.snd('trail_end',{pos:v.set(g.x,y+2,g.z)});for(let i=0;i<5;i++){v.set(g.x+(R()-.5)*9,y+7+i*1.4,g.z+(R()-.5)*9);G.fx.burst&&G.fx.burst('petal',v,{n:16,color:TYPES[spOf(g.sp).t[0]].l,size:1.3})}
   G.ui&&G.ui.toast&&G.ui.toast('The whole gathering has seen the light.',{sp:g.sp});const b=G.battle&&G.battle.buddy;b&&b.model&&b.model.play&&b.model.play('happy');for(const s of G.sprouts.list||[])if(s.state==='follow'&&s.model.play)s.model.play('cheer');end(false)}
- const one=w=>{const i=mine.indexOf(w);if(i<0)return;mine.splice(i,1);const g=cur();if(!g)return;g.left--;view.left=g.left;if(w.big)g.big=0;if(g.left<=0)finish(g)};
+ /* ringed: one that was already won when the game was left, see wild.js */
+ const one=w=>{const i=mine.indexOf(w),g=cur();if(i<0&&!(w.ringed&&g&&g.sp===w.sp))return;if(i>=0)mine.splice(i,1);if(!g)return;g.left--;view.left=g.left;if(w.big)g.big=0;if(g.left<=0)finish(g)};
  G.on('calmed',o=>o&&one(o.wild));G.on('lostBuddy',o=>o&&one(o.wild));
  G.on('slept',()=>{if(cur())end(true)});
  /* when the list is full, send home the farthest plain wanderer that nobody is looking at */

@@ -1,4 +1,5 @@
-/* STROKE: stand still beside your buddy and USE strokes it. The camera eases in low, dragging (G.input.look) moves a small hand over it, and one of
+/* STROKE: stand still beside your buddy for three seconds and USE offers to stroke it, quietly: never while the goal asks for another button,
+   while another camera has the picture, beside a person or a Guardian, or right after a fight. The camera eases in low, dragging (G.input.look) moves a small hand over it, and one of
    four spots is that kind's favourite. The purr rises as you get nearer to it. Find it and it spins for joy; save.d.fav[species] remembers the spot.
    No meter and nothing to earn. Pushing the stick, any other button, a fight, a scene or being hurt ends it at once, and Will is always let go.
    createStroke(G,C,A) -> {on, update(dt) call it every frame, move(dt)->speed while on, end(back), begin()}  A is the buddy actor. */
@@ -22,12 +23,15 @@ function measure(m){if(cache[m.id])return cache[m.id];const p=m.mesh.geometry.at
  const skin=q=>{let b=0,bv=1e9;for(let i=0;i<n;i++){const x=p.getX(i)-q[0],y=p.getY(i)-q[1],z=p.getZ(i)-q[2],d=x*x+y*y+z*z;if(d<bv){bv=d;b=i}}return b};
  const coil=S.bones.some(b=>b.name==='seg1');return cache[m.id]={head:skin(head),chin:skin(chin),back:skin(back),tail:skin(tail),long:coil?.95:z1-z0,top}}
 export function createStroke(G,C,A){const P=G.player,V=()=>new THREE.Vector3(),mid=V(),spot=V(),eye=V(),cam=V(),look=V(),q=V(),z4={head:V(),chin:V(),back:V(),tail:V()},scr={head:[0,0],chin:[0,0],back:[0,0],tail:[0,0]};
- const S={on:false,zone:null,warm:0,x:0,y:0};let t=0,still=0,yaw0=0,pitch0=0,by=0,purr=0,moved=0,joyT=0,joyN=0,size=80,lean=0,gave=0,found=false,el=null,ring=null,tip=null,vis=0,warmV=0,wT=0,dist=3,idleT=0,name='';
+ const S={on:false,zone:null,warm:0,x:0,y:0};let t=0,still=0,calm=0,hush=0,offer=false,again=0,vw=0,vh=0,yaw0=0,pitch0=0,by=0,purr=0,moved=0,joyT=0,joyN=0,size=80,lean=0,gave=0,found=false,el=null,ring=null,tip=null,vis=0,warmV=0,wT=0,dist=3,idleT=0,name='';
  const ui=()=>document.getElementById('ui'),nick=b=>b.nick||b.sp,cost=()=>{try{return G.home&&G.home.heartCost&&G.home.giveHearts?G.home.heartCost(A.data):0}catch(e){return 0}},can=()=>{const c=cost();return c>0&&G.save.can({heart:c})?c:0};
  const snd=(rate,vol)=>{const n=G.audio&&G.audio.names,own=n&&(Array.isArray(n)?n.includes('purr'):n.has?n.has('purr'):n.purr);try{G.audio.play(own?'purr':'pet',{pos:A.pos,vol:own?vol:vol*.6,rate})}catch(e){}};
  /* the prompt loses to everything else you could use. While stroking it is ours: hearts, or done */
- const o=G.interact.add({pos:()=>S.on?P.pos:A.pos,r:2.6,pri:-99,label:()=>{if(!S.on)return'Stroke '+nick(A.data);const c=t>.7&&gave<=0?can():0;return c?'Give '+c+' hearts':'Done'},when:()=>S.on||ready(),fn:()=>{if(!S.on)return S.begin();if(t<.35)return;const c=t>.7&&gave<=0?can():0;if(c){gave=2.2;G.home.giveHearts(A.data)}else if(gave<=0)S.end()}});
- const ready=()=>{o.r=2.1+A.radius;return still>1&&A.out&&A.data&&A.data.hp>0&&A.model&&A.model.root.visible&&!P.bonded&&!C.active&&!(G.battle&&G.battle.guardian)&&!P.frozen&&!P.sneaking&&P.grounded&&!P.swimming&&!P.aim.active&&!P.dead&&!C.busy(A)&&!(G.story&&G.story.busy)&&A.lift<.1&&Math.abs(A.pos.y-P.pos.y)<1.2&&C.water(A.pos.x,A.pos.z)===null};
+ const o={pos:()=>S.on?P.pos:A.pos,r:2.6,pri:-99,label:()=>{if(!S.on)return'Stroke';const c=t>.7&&gave<=0?can():0;return c?'Give '+c+' hearts':'Done'},when:()=>S.on||offer&&ready(),fn:()=>{if(!S.on)return S.begin();if(t<.35)return;const c=t>.7&&gave<=0?can():0;if(c){gave=2.2;G.home.giveHearts(A.data)}else if(gave<=0)S.end()}};G.interact.add(o);
+ const ready=()=>{o.r=2.1+A.radius+(offer?.6:0);return A.out&&A.data&&A.data.hp>0&&A.model&&A.model.root.visible&&!P.bonded&&!C.active&&!(G.battle&&G.battle.guardian)&&!P.frozen&&!P.sneaking&&P.grounded&&!P.swimming&&!P.aim.active&&!P.dead&&!C.busy(A)&&!(G.story&&G.story.busy)&&A.lift<.1&&Math.abs(A.pos.y-P.pos.y)<1.2&&C.water(A.pos.x,A.pos.z)===null};
+ /* is this a moment to offer it at all? */
+ const people=()=>{const L=G.town&&G.town.npcs;for(const k in L){const n=L[k];if(k!=='LOUIE'&&!n.hidden&&n.pos&&Math.hypot(n.pos.x-P.pos.x,n.pos.z-P.pos.z)<4.5)return true}for(const w of G.wild.list||[])if(w.guardian&&w.pos&&Math.hypot(w.pos.x-P.pos.x,w.pos.z-P.pos.z)<16)return true;return false};
+ const rest=()=>G.playing&&hush<=0&&Math.hypot(P.vel.x,P.vel.z)<.25&&P.grounded&&!P.bonded&&!P.picture&&!P.aim.ready&&!P.locked&&C.calmFor>8&&!ASKS[G.save.d.quest]&&!(G.ui&&(G.ui.meeting||G.ui.talking))&&!(G.joins&&G.joins.busy);
  function dom(){if(el)return;el=document.createElement('div');el.style.cssText='position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;z-index:4;pointer-events:none;opacity:0;will-change:transform';
   ring=document.createElement('div');ring.style.cssText='position:absolute;inset:0;border-radius:50%;border:3px solid #14101e;background:#cfd6e2;display:grid;place-items:center;transition:background .18s linear';ring.innerHTML=G.ui&&G.ui.icon?G.ui.icon('hand'):'';const s=ring.querySelector('svg');if(s)s.style.cssText='width:64%;height:64%';el.append(ring);
   tip=document.createElement('div');tip.style.cssText='position:absolute;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;opacity:0;transition:opacity .3s;background:rgba(16,24,32,.78);color:#fff;font-weight:800;font-size:15px;line-height:1.25;padding:8px 14px;border-radius:16px;white-space:nowrap';ui().append(el,tip)}
@@ -42,15 +46,17 @@ export function createStroke(G,C,A){const P=G.player,V=()=>new THREE.Vector3(),m
   cam.set(mid.x+Math.sin(a)*dist,mid.y+up,mid.z+Math.cos(a)*dist);by=a-.85*flip;eye.set(mid.x+Math.sin(a-.45*flip)*3,mid.y+.5,mid.z+Math.cos(a-.45*flip)*3);
   /* it sits a little right of the middle and, held upright, in the top half: clear of the stick and the buttons */
   const nx=tall?.16:.12,ny=tall?.22:.06;look.set(mid.x-Math.cos(a)*nx*tan*asp*dist,mid.y-ny*tan*dist,mid.z+Math.sin(a)*nx*tan*asp*dist);P.shot({pos:cam,look,t:.75,fov})}
- S.begin=()=>{if(S.on||!ready())return false;S.on=true;o.pri=99;o.r=99;t=0;purr=0;moved=0;joyT=0;joyN=0;gave=0;found=false;lean=.2;S.warm=warmV=0;S.zone=null;wT=0;idleT=0;yaw0=P.camYaw;pitch0=P.camPitch;P.frozen=true;P.vel.x=P.vel.z=0;name=A.data.sp;dom();frame();S.x=innerWidth*.5;S.y=innerHeight*.5;vis=0;tip.textContent='Drag to stroke. Walk to stop.';
-  const tall=innerWidth<innerHeight;tip.style.bottom=tall?'38.5%':'calc(var(--sb,0px) + 20px)';tip.style.left=tall?'37%':'41%';tip.style.top='auto';if(P.model.play)P.model.play('sit');snd(.8,.5);return true};
- S.end=back=>{if(!S.on)return;S.on=false;o.pri=-99;still=0;P.frozen=false;P.camYaw=yaw0;P.camPitch=pitch0;if(P.model.play)P.model.play(null);if(back!==false)P.shot(null,.55);if(el){el.style.opacity=0;tip.style.opacity=0}A.model&&A.model.lookAt&&A.model.lookAt(null);if(found&&G.save.write)G.save.write()};
+ const hint=()=>{const tall=innerWidth<innerHeight;vw=innerWidth;vh=innerHeight;tip.style.bottom=tall?'38.5%':'calc(var(--sb,0px) + 20px)';tip.style.left=tall?'37%':'46.5%';tip.style.top='auto'};
+ S.begin=()=>{if(S.on||!ready())return false;S.on=true;offer=o.quiet=false;o.pri=99;o.r=99;t=0;purr=0;moved=0;joyT=0;joyN=0;gave=0;found=false;lean=.2;S.warm=warmV=0;S.zone=null;wT=0;idleT=0;yaw0=P.camYaw;pitch0=P.camPitch;P.frozen=true;P.vel.x=P.vel.z=0;name=A.data.sp;dom();frame();hint();again=.75;S.x=innerWidth*.5;S.y=innerHeight*.5;vis=0;tip.textContent='Drag to stroke. Walk to stop.';if(P.model.play)P.model.play('sit');snd(.8,.5);return true};
+ S.end=back=>{if(!S.on)return;S.on=false;o.pri=-99;o.quiet=true;still=0;P.frozen=false;P.camYaw=yaw0;P.camPitch=pitch0;if(P.model.play)P.model.play(null);if(back!==false)P.shot(null,.55);if(el){el.style.opacity=0;tip.style.opacity=0}A.model&&A.model.lookAt&&A.model.lookAt(null);if(found&&G.save.write)G.save.write()};
  function joy(){joyT=4.5;joyN++;const b=A.data,F=G.save.d.fav=G.save.d.fav||{},m=A.model,first=F[b.sp]!==S.zone;F[b.sp]=S.zone;A.play('happy');q.copy(z4[S.zone]);C.fx('burst','heart',q,{n:first?12:6,size:.5});C.fx('burst','star',q,{color:'#ffe9a0',n:7,size:.4});snd(1.55,.9);if(G.audio.voice)try{G.audio.voice(b.sp,'happy',{pos:A.pos})}catch(e){}
   if(first){found=true;C.fx('ring',C.v(A.pos.x,A.pos.y+.1,A.pos.z),{color:'#ffb0d0',r:.9+m.height*.7,t:.7});tip.textContent=nick(b)+' loves it '+SAY[S.zone]+'.'}}
  /* called while on, in place of following */
  S.move=dt=>{const dx=spot.x-A.pos.x,dz=spot.z-A.pos.z,d=Math.hypot(dx,dz);P.yaw+=angDiff(P.yaw,Math.atan2(spot.x-P.pos.x,spot.z-P.pos.z))*(1-Math.exp(-9*dt));
   if(d>.04){const m=Math.min(d,Math.max(1.2,d*4)*dt);A.pos.x+=dx/d*m;A.pos.z+=dz/d*m}A.yaw+=angDiff(A.yaw,by)*(1-Math.exp(-(t<1.1?7:4)*dt));return d>.04?1.4:0};
- S.update=dt=>{const I=G.input;if(!S.on){still=Math.hypot(P.vel.x,P.vel.z)<.25&&!P.bonded&&G.playing?still+dt:0;return}
+ S.update=dt=>{const I=G.input;hush-=dt;if(!S.on){if(!rest()){still=calm=0;offer=false;return}still+=dt;calm=A.speed<.4&&A.notice.t<0?calm+dt:0;if(still<WAIT)return;if(!offer)offer=calm>.6&&ready()&&!people();else if(!ready())offer=false;return}
+  /* the phone was turned: camera, hint and hand find their places again */
+  if(innerWidth!==vw||innerHeight!==vh){const turned=innerWidth!==vw;hint();frame();if(turned)again=.75}
   const b=G.party.lead;if(!G.playing||C.active||P.dead||P.bonded||!A.out||!A.model||A.data!==b||b.sp!==name||b.hp<=0||C.busy(A)||G.battle&&G.battle.guardian){S.end();return}
   if(Math.hypot(I.move.x,I.move.y)>.3){S.end();return}
   if(I.pressed('bond')){S.end();P.bond();I.eat('bond');return}for(const k of BTN)if(I.pressed(k)){S.end();return}
@@ -60,7 +66,7 @@ export function createStroke(G,C,A){const P=G.player,V=()=>new THREE.Vector3(),m
   const M=measure(A.model),spin=joyT>3,W=innerWidth,H=innerHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   if(!spin)A.model.root.updateMatrixWorld(true);for(const k of ZONES){const w=z4[k],s=scr[k];if(!spin){A.model.mesh.getVertexPosition(M[k],w);w.applyMatrix4(A.model.mesh.matrixWorld);q.copy(w).project(G.camera);s[0]=(q.x+1)/2*W;s[1]=(1-q.y)/2*H}x0=Math.min(x0,s[0]);x1=Math.max(x1,s[0]);y0=Math.min(y0,s[1]);y1=Math.max(y1,s[1])}
   q.set(A.pos.x,A.pos.y,A.pos.z).project(G.camera);y1=Math.max(y1,(1-q.y)/2*H-12);size=Math.max(60,Math.hypot(x1-x0,y1-y0));
-  if(t<.75){S.x=(x0+x1)/2;S.y=(y0*.45+y1*.55)}S.x=clamp(S.x+lx,x0-34,x1+34);S.y=clamp(S.y+ly,y0-30,y1+20);const mv=Math.hypot(lx,ly);S.zones=scr;
+  if((again-=dt)>0){S.x=(x0+x1)/2;S.y=(y0*.45+y1*.55)}S.x=clamp(S.x+lx,x0-34,x1+34);S.y=clamp(S.y+ly,y0-30,y1+20);const mv=Math.hypot(lx,ly);S.zones=scr;
   /* which spot, and how near the good one */
   let z=null,bd=1e9;for(const k of ZONES){const d=Math.hypot(scr[k][0]-S.x,scr[k][1]-S.y);if(d<bd){bd=d;z=k}}S.zone=z;const f=FAV[b.sp]||'head',fd=Math.hypot(scr[f][0]-S.x,scr[f][1]-S.y);S.warm=z===f?clamp(1.15-fd/size*.6,.8,1):clamp(1-fd/(size*.95),0,.7);S.fav=f;
   if(mv>1.2){idleT=0;moved+=dt;purr-=dt;if(purr<=0){purr=.36;snd(.72+.72*S.warm,.45+.35*S.warm)}
@@ -70,7 +76,8 @@ export function createStroke(G,C,A){const P=G.player,V=()=>new THREE.Vector3(),m
   warmV=damp(warmV,S.warm,7,dt);vis=Math.min(1,vis+dt*(t>.45?4:0));const wob=1+(mv>1.2?.08*Math.sin(t*22):0);el.style.transform='translate('+S.x.toFixed(1)+'px,'+S.y.toFixed(1)+'px) scale('+(wob*(.92+.16*warmV)).toFixed(3)+')';
   if(el._v!==vis){el._v=vis;el.style.opacity=vis}const w5=Math.round(warmV*5);if(el._w!==w5){el._w=w5;ring.style.background=WARM[w5]}
   const show=t>.6&&(joyN&&found?joyT>1.6:t<3.2||idleT>4);if(tip._s!==show){tip._s=show;tip.style.opacity=show?1:0}};
- const off=()=>{if(S.on)S.end();still=0};G.on('hurt',off);G.on('faint',off);G.on('battleStart',off);G.on('guardianStart',off);G.on('mode',({to})=>{if(to!=='play'&&S.on)S.end()});G.on('newgame',off);G.on('loaded',off);
+ const off=()=>{if(S.on)S.end();still=0};o.quiet=true;G.on('guardianLit',()=>{hush=20});G.on('newgame',()=>{hush=0});G.on('loaded',()=>{hush=0});G.on('hurt',off);G.on('faint',off);G.on('battleStart',off);G.on('guardianStart',off);G.on('mode',({to})=>{if(to!=='play'&&S.on)S.end()});G.on('newgame',off);G.on('loaded',off);
  G.on('grown',b=>{const F=G.save.d.fav;if(F)for(const k in EVO)if(EVO[k]===b.sp&&F[k]&&!F[b.sp])F[b.sp]=F[k]});
  return S}
+const WAIT=3,ASKS={first:1,bond:1};/* steps of the story whose goal names another button */
 const BTN=['throw','jump','dodge','sneak','m1','m2','m3','m4','swap','whistle','menu','map'],WARM=['#cfd6e2','#dcd6cf','#ecd3a4','#ffcf6a','#ffb24a','#ff8fb4'];
