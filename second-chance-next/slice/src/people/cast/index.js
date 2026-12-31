@@ -32,7 +32,7 @@ export function castLoad(game, ids = Object.keys(CAST)) { const L = [...new Set(
 export function castFigure(game, spec, id = 'someone', castId = id) {
   const W = CAST[castId]; if (!W || !game.assets.manifest[file(castId)]) return null; const from = file(castId), H = spec.height || W.height, rng = game.rng('people.' + id), face = new Face(game.rng('people.face.' + id));
   const root = new THREE.Group(), out = new Float32Array(N), want = new Float32Array(N), cur = new Float32Array(N), off = new Float32Array(N), T = new Float32Array(NP), sway = { x: 0, z: 0 }, joints = {}, fists = [null, null], hold2 = [null, null]; root.name = 'figure ' + id;
-  let body = null, solid = null, name = 'idle', left = 0, left0 = 0, then = null, hand = 'none', eye = null, black = null, dark = false, key = '', forced = NOTHING, first = true, dead = false, over = 0.2, G = null, running = null, level = undefined, carried = '', heldBy = ''; const foot = [0, 0], st = { t: 0, ly: 0, lp: 0, lx: 0, lz: 0, lyaw: 0, blend: 1, dip: 0, dipV: 0 };
+  let body = null, solid = null, name = 'idle', left = 0, left0 = 0, then = null, hand = 'none', eye = null, dark = false, key = '', forced = NOTHING, first = true, dead = false, over = 0.2, G = null, running = null, level = undefined, carried = '', heldBy = ''; const foot = [0, 0], st = { t: 0, ly: 0, lp: 0, lx: 0, lz: 0, lyaw: 0, blend: 1, dip: 0, dipV: 0 };
   const c = { t: 0, k: 0, T: rng.range(0, 40), v: 0, ph: 0, rel: 0, wx: 0, wz: 0, tread: false, fx: -1, sx: 0, y: 0, gap: 0.3, reach: 0.32, on: 1, side: 1 }, own = n => W.poses && W.poses[n], has = n => !!(own(n) || POSES[n]), handOf = n => W.hands && W.hands[n];
   const change = s => { st.blend = 0; over = s; for (let i = 0; i < N; i++) off[i] = cur[i]; carried = ''; };
   const F = {
@@ -53,7 +53,7 @@ export function castFigure(game, spec, id = 'someone', castId = id) {
     dispose() { dead = true; game.untrack(F.mover); root.removeFromParent(); if (body) { if (solid) for (const g of body.stills) g.dispose(); body.mesh.skeleton.dispose(); } }, live
   };
   const link = b => { const j = body.b[b]; body.sockets.push({ bone: j, o: joints[b] }); joints[b].matrix.copy(j.matrixWorld); joints[b].matrixWorldNeedsUpdate = true; };
-  const paint = () => { if (!body) return; if (dark) black ??= game.render.mat({ kind: 'flat', tone: 0 }); body.mesh.material = dark ? black : body.mats; if (solid) solid.material = body.mesh.material; };
+  const paint = () => { if (!body) return; body.mesh.material = dark ? game.render.mat({ kind: 'cloth', tone: 0, shine: 0 }) : body.mats; /* render's flat paint does not bend with bones, so it is only for somebody who is stopped */ if (solid) solid.material = dark ? game.render.mat({ kind: 'flat', tone: 0 }) : body.mats; };
   function stop() { if (F.frozen && !solid) { solid = body.bake(); body.still = solid; body.mesh.removeFromParent(); root.add(solid); paint(); } else if (!F.frozen && solid) { for (const g of body.stills) g.dispose(); solid.removeFromParent(); solid = body.still = null; root.add(body.mesh); body.mesh.geometry = body.d.geo[body.lod]; paint(); } }
   function arrive(d) { if (dead || body) return; body = new Body(game.render, d); body.sway = sway; for (const n in joints) link(n); root.add(body.mesh); body.mesh.layers.mask = root.layers.mask; first = true; key = ''; const fr = F.frozen; F.frozen = false; live(1); F.frozen = fr; if (fr) stop(); paint(); lod(); }
   /* near enough to see his face, or not: how much of the picture he fills */
