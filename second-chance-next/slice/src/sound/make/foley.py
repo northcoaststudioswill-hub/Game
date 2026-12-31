@@ -35,7 +35,7 @@ def coin(): return norm(cut(mix(.5, (0, .5, modes(.5, (2380, 5120, 7900), (.09, 
 def weight(d, hi, lo, dec, k=5):
     x = drive(tone(d, hi * R(.93, 1.07), lo, dec, fall=.024) + .3 * nz(d, 90, 620, dec=dec * .7), k * 1.6); mid = bp(drive(x + .35, 3), 170, 900); return norm(.62 * lp(x, 170) + 1.15 * mid / (np.abs(mid).max() + 1e-9)) * np.linspace(1, 0, int(d * SR))
 def blow(kind):
-    K = dict(jab=(.55, .85, .5, .5, 0, 0), heavy=(.75, 1., .8, .85, .15, 0), counter=(.8, 1., 1.05, 1.25, .75, 1), dull=(.12, .75, 1., .9, 0, 0), struck=(.25, .7, 1.1, 1.1, 0, .4), elbow=(.35, .6, .9, .7, .2, 0))[kind]; snap, slap, meat, thump, crack, tail = K
+    K = dict(jab=(.6, .9, .55, .32, 0, 0), heavy=(.75, 1., .8, .7, .15, 0), counter=(.8, 1., 1.05, 1.25, .75, 1), dull=(.12, .75, 1., .9, 0, 0), struck=(.25, .7, 1.1, 1.1, 0, .4), elbow=(.35, .6, .9, .7, .2, 0))[kind]; snap, slap, meat, thump, crack, tail = K
     skin = norm(cut(rec('djembe_vl12_rr*.wav', R(-10, -7)), .3, .2)); side = norm(cut(rec('snare_dig_vl6_rr*_top.wav', R(-8, -5)), .22, .12))
     L = [(0, .75 * snap, nz(.014, 2400, 9000, dec=.0035)), (abs(N(.0015)), 1.25 * slap, nz(.1, 620 * R(.88, 1.12), 2300 * R(.88, 1.12), dec=.022)), (.002, .75 * meat, drive(nz(.13, 340 * R(.9, 1.1), 980, dec=.034), 3)), (.002, .45 * meat, skin), (.001, .5 * slap, lp(side, 3800)),
          (.002, .62 * thump, weight(.34, 190, 62, .07)), (.045 + abs(N(.01)), .1, cloth(.18))]

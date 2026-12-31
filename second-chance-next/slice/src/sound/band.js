@@ -7,7 +7,7 @@
      band.reply()             Nell's clarinet has the last word
      band.answer(how hard)    the drummer saw that
      band.pend                notes written down and not yet played: { b beat, i instrument, m pitch, d beats, v }
-     band.notes               how many have been played. band.heard: the last 256, as [time, instrument, pitch], for tests */
+     band.notes, band.tally   how many have been played, and by whom. band.heard: the last 256, as [time, instrument, pitch], for tests */
 import { compose, reply, chordAt, ARR } from './compose.js'; import { HIS } from './score.js';
 /* who stands where, how loud, how much of the room is in it. Attack and release in seconds */
 const SEAT = {
@@ -19,7 +19,7 @@ export function makeBand(game, env) {
   const rng = game.rng('band'), pend = [], live = [], heard = []; let arr = null, want = null, beat = 0, next = 0, from = 0, last = -1, seats = null, lfo = null, level = 1, form0 = 0, shift = 0;
   const S = { arr: '', form: 0, quiet: 0, tension: 0, up: 0, dark: false, hurt: false, last: false, choosing: false, nell: false, still: false, stop: false, since: 0, title: false };
   const B = {
-    S, heard, pend, notes: 0, bend: 1, get playing() { return arr; }, get beat() { return beat; }, get coming() { return want ? want.arr : arr; },
+    S, heard, pend, tally: {}, notes: 0, bend: 1, get playing() { return arr; }, get beat() { return beat; }, get coming() { return want ? want.arr : arr; },
     go(a, o = {}) { if (a === (want ? want.arr : arr) && !o.now) return; want = a ? { arr: a, form: o.form, title: !!o.title, now: !!o.now } : null; if (!a) { B.stop(o.secs || 0.6); return; } if (o.now || !arr) begin(); },
     stop(secs = 0.6) { arr = want = null; S.arr = ''; pend.length = 0; const e = env(); if (e) for (const n of live) choke(n, e.ctx.currentTime, secs / 3); },
     cut() { const e = env(); for (let i = pend.length - 1; i >= 0; i--) if (pend[i].i !== 'bass') pend.splice(i, 1); if (e) for (const n of live) if (n.i !== 'bass') choke(n, e.ctx.currentTime, 0.009); },
@@ -44,7 +44,7 @@ export function makeBand(game, env) {
   function choke(n, t, k) { n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0, t, k); try { n.src.stop(t + k * 6 + 0.02); } catch (e) { /* it had finished */ } n.end = Math.min(n.end, t + k * 6 + 0.02); }
   function seat(e) { seats = { ctx: e.ctx, rate: 1 }; const { desk, ctx } = e; for (const n in SEAT) { const s = SEAT[n], g = desk.G(s.g), r = desk.G(s.room); g.connect(desk.music); g.connect(r); r.connect(desk.rooms.club); seats[n] = g; } lfo = ctx.createOscillator(); lfo.frequency.value = 5.1; lfo.start(); }
   function play(e, p, t, secs) {
-    const { ctx, bank } = e, s = SEAT[p.i]; if (!s) return; if (heard.length > 255) heard.shift(); heard.push([+t.toFixed(3), p.i, p.m]); B.notes++; const tuned = PITCHED.has(p.i);
+    const { ctx, bank } = e, s = SEAT[p.i]; if (!s) return; if (heard.length > 255) heard.shift(); heard.push([+t.toFixed(3), p.i, p.m]); B.notes++; B.tally[p.i] = (B.tally[p.i] || 0) + 1; const tuned = PITCHED.has(p.i);
     let name = s.takes || p.i; if (s.loud && p.v >= s.over && bank.has(s.loud)) name = s.loud; const k = tuned ? bank.near(name, p.m) : bank.pick(name); if (!k) return;
     const src = ctx.createBufferSource(), g = ctx.createGain(), pan = ctx.createStereoPanner(); src.buffer = k.buf; const rate = tuned ? Math.pow(2, (p.m - k.midi) / 12) : p.i === 'stir' ? 0.94 + rng.next() * 0.12 : 0.98 + rng.next() * 0.04; let len = Math.min(k.len / rate, 9), at = k.at; pan.pan.value = Math.max(-1, Math.min(1, s.pan + (p.x || 0)));
     const v = p.v, G = g.gain; if (p.i === 'stir') { /* one stroke, out of a long recording of somebody stirring: slow in, round, and gone across the skin */ len = secs * 1.25; at = k.at + rng.next() * Math.max(0, k.len - len * rate - 0.1); const peak = p.m ? 0.42 : 0.5; G.setValueAtTime(0, t); G.linearRampToValueAtTime(v * 0.55, t + len * 0.16); G.linearRampToValueAtTime(v, t + len * peak); G.linearRampToValueAtTime(v * 0.3, t + len * 0.78); G.linearRampToValueAtTime(0, t + len); pan.pan.setValueAtTime(p.m ? 0.3 : -0.12, t); pan.pan.linearRampToValueAtTime(p.m ? -0.12 : 0.3, t + len); }
