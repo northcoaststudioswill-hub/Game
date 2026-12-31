@@ -30,7 +30,7 @@ export function makeShots(game) {
     fixed(dt, leaning) {
       t = Math.min(12, t + dt); lean += ((leaning ? 1 : 0) - lean) * Math.min(1, dt * 6);
       /* people are still sitting down, or getting there: the lens settles with them, and then it keeps still */
-      if (t < 1.4 && cur.me && !(own && own[name])) { copy(was.a, at); copy(was.l, look); solve(name, cur.me, cur.him, cur.his); const k = Math.min(1, dt * 5); mix(at, was.a, k); mix(look, was.l, k); }
+      if (t < 2.6 && cur.me && !(own && own[name])) { copy(was.a, at); copy(was.l, look); solve(name, cur.me, cur.him, cur.his); const k = Math.min(1, dt * 5); mix(at, was.a, k); mix(look, was.l, k); }
     },
     get lean() { return lean; },
     view(o) { const k = 0.045 * (t / 12) + 0.2 * lean; o.x = at.x + (look.x - at.x) * k; o.y = at.y + (look.y - at.y) * k; o.z = at.z + (look.z - at.z) * k; o.tx = look.x; o.ty = look.y; o.tz = look.z; o.fov = fov - 4 * lean; }
@@ -44,7 +44,7 @@ export function makeShots(game) {
     if (id === 'two') { fov = 36; const w = Math.max(2.3, d * 1.1 + 1.35), mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 - 0.12, mz = (A.z + B.z) / 2, tx = mx + rx * w - dx * w * 0.32, tz = mz + rz * w - dz * w * 0.32, k = room(mx, my, mz, tx, my, tz); fov = k < 0.8 ? 46 : 36; put(at, mx + (tx - mx) * k, my + 0.04, mz + (tz - mz) * k); aim(mx, my - 0.16, mz, 1.35); return; }
     if (id === 'hands') { const f = his || him; eye(f, B); const b = body(f), other = f === me ? him : me; eye(other, A); let ex = A.x - B.x, ez = A.z - B.z, e = Math.hypot(ex, ez); if (e < 0.1) { ex = Math.sin(b.yaw); ez = Math.cos(b.yaw); } else { ex /= e; ez /= e; } const s = f === me ? -side : side, ox = -ez * -s, oz = ex * -s, P = palms(f, A), hy = P.y, hx = P.x, hz = P.z, tx = hx + ex * 0.42 + ox * 0.82, tz = hz + ez * 0.42 + oz * 0.82, k = room(hx, hy + 0.1, hz, tx, hy + 0.38, tz); fov = 32; put(at, hx + (tx - hx) * k, hy + 0.1 + 0.28 * k, hz + (tz - hz) * k); aim(hx, hy + 0.02, hz); return; }
     /* over my shoulder, at him */
-    const back = 0.8, off = 0.6, tx = A.x - dx * back + rx * off, tz = A.z - dz * back + rz * off, k = room(A.x + rx * 0.3, A.y, A.z + rz * 0.3, tx, A.y + 0.05, tz); put(at, A.x + rx * 0.3 + (tx - A.x - rx * 0.3) * k, A.y + 0.05, A.z + rz * 0.3 + (tz - A.z - rz * 0.3) * k); /* near or far, his head and shoulders are the same size in the picture */ fov = Math.max(17, Math.min(39, Math.atan(0.58 / Math.max(0.6, Math.hypot(B.x - at.x, B.z - at.z))) * 360 / Math.PI)); aim(B.x, B.y - 0.17, B.z);
+    const back = 0.8, off = 0.74, tx = A.x - dx * back + rx * off, tz = A.z - dz * back + rz * off, k = room(A.x + rx * 0.3, A.y, A.z + rz * 0.3, tx, A.y + 0.05, tz); put(at, A.x + rx * 0.3 + (tx - A.x - rx * 0.3) * k, A.y + 0.05, A.z + rz * 0.3 + (tz - A.z - rz * 0.3) * k); /* near or far, his head and shoulders are the same size in the picture */ fov = Math.max(17, Math.min(39, Math.atan(0.58 / Math.max(0.6, Math.hypot(B.x - at.x, B.z - at.z))) * 360 / Math.PI)); aim(B.x, B.y - 0.17, B.z);
   }
   const put = (o, x, y, z) => { o.x = x; o.y = y; o.z = z; };
   /* look at a point, and past it to the right so that it lands left of the middle */
