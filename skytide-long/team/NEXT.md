@@ -29,3 +29,11 @@ Whatever the client says after playing goes before all of this. Few people, one 
 
 # STEP FIVE (31 December, after 10:30): THE SCALES PAINTED, AND THE SECOND WHOLE FILE
 The grey carries (TESS: BIG, about 5 minutes quick, about 10 looking; ADA: no red). So: paint, sound, the market door leads in, Ounce and the basket in the town afterwards. In the file as well: the call at the wall, the nets on the Rigging's decks. The Rigging by night only if it stands by itself; otherwise next time. New file name (skytide-next.html) until the Leader swaps it.
+
+# STEP SIX (31 December, after 12:26): THE TOWN UNDER ITS LIMIT, AND THE THIRD BIG LEVEL
+1. The town under 220 thousand triangles (RAE). Small things of FREEZE-LIST-3 (PIP): deaf in the last picture except Menu, no pennant on an empty pan, the silent boat: in the tree, 12:40.
+2. THE RIGGING BY NIGHT IS OFF as a second big visit (Leader, 13:00, after TESS #384/#385 and ADA #382): played differently in only 2 of 21 stretches. The code stays (rigging/night.js, ?level=rigging&night=1), no door leads there, NOOR's lines 'lamp' and 'scarf' stay switched off.
+3. The third big level: its ONE idea grey on one screen. First TESS's question, before a rule is built into a whole level: WHAT DOES HE DO HERE THAT HE DOES NOWHERE ELSE?
+
+## FOR THE ROAD (five shorter levels to the second town): KEEP IT WARM
+He carries a flame on his bell, and every ring blows on it: one it forgives, at the second it is out. Beside a burning lamp a ring costs nothing. So he sets things beside the lamp and then goes quietly; he lights the lamps himself, and behind him it grows bright. A place has to be built FOR this from the first metre, small, with several ways between two lamps, so that he has to choose which ring he spends; the Rigging has no second ways. TESS's four: (1) he learns the rule at the first burning lamp, in seconds, by a ring that visibly tears at the flame; (2) he never gets far while cold: the dark, and the sea, set him down at the last burning lamp at once; (3) one gong blows once, however fast he presses; (4) the end says something, large and in the middle of the picture. Two to four are built in rigging/night.js (four only by half) and tried in node, not by a stranger. It is what Granny asked for: 'Keep it warm.'

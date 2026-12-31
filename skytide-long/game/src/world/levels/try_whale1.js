@@ -1,0 +1,52 @@
+// ONE SCREEN (Kit). ?level=try_whale    grey boxes, nothing is meant to be beautiful. For the control: ?still=1 (nothing swims, slabs lie where they are needed), ?she=0 (nothing at all), ?fall=back (whoever falls in is set back instead)
+import * as THREE from 'three';
+export const BODY = { L: 30, W: 8, top: .7, deep: -5.5 }, SWIM = { max: 23, acc: 55, turn: 2.8, near: 13 };
+// what stands in the sea: round [x, z, r] or a box [x0, x1, z0, z1]
+export const LAND = [{ c: [0, 0, 9] }, { b: [62, 92, -152, -115] }, { b: [92, 120, -152, -146] }, { c: [146, -138, 11] }], GONGS = [[0, 9.5, -31.5], [11.5, 9.5, -60.5], [27.5, 9.5, -88], [45.5, 9.5, -107]];
+export default function (K, G) {
+  const M = n => G.art.material(n), V = THREE.Vector3, q = new URLSearchParams(globalThis.location?.search || ''), still = q.get('still') === '1', none = q.get('she') === '0', back = q.get('fall') === 'back' || still || none; Object.assign(G.save.data.settings.learned ??= {}, { move: true, jump: true, throw: true, slam: true });
+  const box = (x0, x1, y0, y1, z0, z1, m = 'sand', o) => K.add(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), m, o), disc = (x, z, r, y) => K.add(new THREE.CylinderGeometry(r, r + 1.5, 18, 40).translate(x, y - 9, z), 'sand');
+  // ---- the sea: flat, one looks into it. The bed far below
+  const SEA = 0; box(-150, 260, -17, -15, -260, 90, 'sand'); { const o = new THREE.Mesh(new THREE.PlaneGeometry(700, 600).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4fb6b4, transparent: true, opacity: .5, depthWrite: false })); o.position.set(60, SEA, -90); o.renderOrder = 2; K.root.add(o); }
+  disc(0, 0, 9, 2); box(62, 92, -16, 2, -152, -115); box(92, 120, -16, 2, -152, -146); disc(146, -138, 11, 2);
+  // a paling along the pier: he looks through it, he does not get through it
+  { const wall = (x0, x1, z0, z1) => { const o = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 30, z1 - z0), M('wood')); o.position.set((x0 + x1) / 2, 17, (z0 + z1) / 2); o.visible = false; o.userData.surface = 'wood'; o.userData.camIgnore = true; K.root.add(o); K.colliders.push(o); }; wall(92, 120, -146.5, -146); wall(119.5, 120, -152, -146); box(92, 121.5, -16, 14, -155, -152, 'rock'); for (let x = 93; x <= 120; x += 1.5) K.log([x, 1, -146.2], [x, 12, -146.2], .16, { collide: false }); for (let z = -151; z < -146; z += 1.5) K.log([119.8, 1, z], [119.8, 12, z], .16, { collide: false }); for (const h of [5.6, 11.4]) K.beam([92, h, -146.2], [120, h, -146.2], .2, .3, { mat: 'wood', collide: false }); }
+  // the ridge with one opening
+  for (const [a, b] of [[-14, 17], [30, 66]]) box(a, b, -16, 3.6, -82, -78.5, 'rock'); box(17, 30, 2.4, 3.6, -82, -78.5, 'rock');
+  const gongs = GONGS.map((p, i) => { K.log([p[0] + 3.4, -15, p[2]], [p[0] + 3.4, p[1] + 2.6, p[2]], .3, { collide: false }); K.beam([p[0] + 3.4, p[1] + 2.4, p[2]], [p[0] - .3, p[1] + 2.4, p[2]], .25, .25, { mat: 'wood_dark', collide: false }); return K.gong(...p, { mount: 'none', id: 'w' + (i + 1), r: 1.15 }); });
+  K.gong(146, 5, -138, { mount: 'none', id: 'w_end', r: 1.3 });
+
+  // ---- she
+  const slab = () => [[new THREE.BoxGeometry(BODY.W, 1.6, BODY.L).translate(0, -.8, 0), 'stone']], S = { x: -34, z: -22, yaw: 0, y: BODY.deep, v: 0, to: null, d: 0, up: false, t: 0, from: 0, log: [] }, say = (n, e) => G.events.emit('whale:' + n, e);
+  // where she lies when it rang at p: there; at a shore alongside it
+  function berth(p) {
+    const r = { x: p.x, z: p.z, yaw: null }, off = BODY.W / 2 + .6; for (const l of LAND) {
+      if (l.c) { const [x, z, R] = l.c, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1; if (d < R + off) { r.x = x + dx / d * (R + off); r.z = z + dz / d * (R + off); r.yaw = Math.atan2(-dz, dx); } }
+      else { const [a, b, c, e] = l.b; if (a === 92) { if (p.x > 92 && p.x < 124 && p.z > -156 && p.z < e + off) { r.x = Math.max(p.x, 107.8); r.z = e + off; r.yaw = Math.PI / 2; } } else if (p.x > a - off && p.x < b + off && p.z > c - off && p.z < e + off) { const s = [[p.x - a, 0], [b - p.x, 1], [p.z - c, 2], [e - p.z, 3]].sort((u, v) => u[0] - v[0])[0][1]; if (s < 2) { r.x = s ? b + off : a - off; r.yaw = 0; if (s) r.z = Math.max(p.z, -130.2); } else { r.z = s === 2 ? c - off : e + off; r.yaw = Math.PI / 2; } } } } return r; }
+  const over = p => { const c = Math.cos(S.yaw), s = Math.sin(S.yaw), dx = p.x - S.x, dz = p.z - S.z; return Math.abs(dx * c - dz * s) < BODY.W / 2 && Math.abs(dx * s + dz * c) < BODY.L / 2; };
+  const hear = e => { if (still || none || !e.pos || e.kind === 'air') return; const sea = e.kind === 'splash', b = berth(e.pos), d = Math.hypot(b.x - S.x, b.z - S.z); wave(e.pos); if (!sea && S.y > -1 && (d < 5 || over(e.pos) && Math.abs(e.pos.y - S.y) < 1.5)) return; if (!sea) S.home = b; S.bring = false; S.to = b; b.sea = sea; S.d = d; S.from = G.time.t; S.up = false; say('come', { to: { x: b.x, z: b.z }, d }); };
+  K.ears.push(['ring', hear]);
+  let mv = null; if (!still && !none) { K.mover(slab(), (t, o) => { o.position.set(S.x, S.y, S.z); o.rotation.y = S.yaw; }, { oneWay: true }); mv = K.movers.at(-1); for (const c of mv.colliders) c.userData.oneWay = true; }
+  const slabs = !still ? [] : [[0, -13.6, Math.PI / 2], ...GONGS.map((g, i) => { const a = i ? GONGS[i - 1] : [0, 0, -13.6]; return [g[0], g[2], Math.atan2(g[0] - a[0], g[2] - a[2])]; }), [112, -141.4, Math.PI / 2]]; for (const [x, z, a] of slabs) K.add(new THREE.BoxGeometry(BODY.W, 1.6, BODY.L).rotateY(a).translate(x, BODY.top - .8, z), 'stone', { oneWay: true });
+  // one sees her come: dark under the water, a wave before her head, and the ring that runs over the water from where it rang
+  const flat = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.renderOrder = 3; K.root.add(m); return m; }, dark = flat(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2).scale(BODY.W * .62, 1, BODY.L * .54), 0x0d3b46, .5), bow = new THREE.Group(); for (const s of [-1, 1]) { const m = flat(new THREE.PlaneGeometry(1.1, 13).rotateX(-Math.PI / 2), 0xffffff, .8); m.position.set(s * 3.6, 0, BODY.L / 2 - 5); m.rotation.y = -s * .5; bow.add(m); } K.root.add(bow); const rings = [0, 1, 2].map(() => ({ m: flat(new THREE.RingGeometry(.93, 1, 48).rotateX(-Math.PI / 2), 0xffffff, 0), t: 9 })); let nr = 0; dark.visible = bow.visible = !!mv;
+  const wave = p => { const r = rings[nr++ % 3]; r.t = 0; r.m.position.set(p.x, SEA + .08, p.z); };
+  // ---- he in the water: it rings, he bobs, she fetches him
+  let ride = null, wet = 0, last = new V(0, 2, 0), falls = 0, look = 0;
+  K.updaters.push((t, dt) => {
+    if (!dt) return; const P = G.player, p = P.pos; S.t += dt; for (const r of rings) { r.t += dt; const k = r.t / 1.3; r.m.scale.setScalar(1 + k * 26); r.m.material.opacity = k < 1 ? .75 * (1 - k) : 0; }
+    if (mv && S.to) {
+      const dx = S.to.x - S.x, dz = S.to.z - S.z, d = Math.hypot(dx, dz), want = d > 9 && !S.bring || S.to.yaw == null ? Math.atan2(dx, dz) : S.to.yaw, stop = Math.sqrt(2 * SWIM.acc * Math.max(0, d)); S.v = Math.min(stop, S.bring || S.to.sea ? 34 : SWIM.max, S.v + SWIM.acc * dt); if (d > .05) { const s = Math.min(d, S.v * dt); S.x += dx / d * s; S.z += dz / d * s; }
+      let e = want - S.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (S.to.yaw != null && (d <= 9 || S.bring) && Math.abs(e) > Math.PI / 2) e -= Math.sign(e) * Math.PI; if (d > 1.5 || S.to.yaw != null) S.yaw += Math.sign(e) * Math.min(Math.abs(e), SWIM.turn * (S.bring ? 2 : 1) * dt);
+      const y = S.bring || d < SWIM.near ? BODY.top : BODY.deep; S.y += Math.sign(y - S.y) * Math.min(Math.abs(y - S.y), (y > S.y ? 13 : 16) * dt); if (!S.up && d < .3 && S.y > BODY.top - .05) { S.up = true; if (S.home && S.home.yaw == null && !S.bring && S.to === S.home) S.home.yaw = S.yaw; /* so she lies the same again after she has fetched him */ const w = G.time.t - S.from; S.log.push(+w.toFixed(2)); say('up', { t: w, d: S.d, pos: { x: S.x, z: S.z } }); }
+    }
+    if (mv) { const u = (S.y - BODY.deep) / (BODY.top - BODY.deep); dark.position.set(S.x, SEA + .05, S.z); dark.rotation.y = S.yaw; dark.material.opacity = .28 + .5 * u; dark.scale.setScalar(.8 + .25 * u); bow.position.set(S.x, SEA + .1, S.z); bow.rotation.y = S.yaw; for (const m of bow.children) m.material.opacity = Math.min(.9, S.v / SWIM.max) * (S.to && Math.hypot(S.to.x - S.x, S.to.z - S.z) > .5 ? 1 : 0); }
+    if ((look -= dt) < 0 && P.grounded && !P.groundMover && p.y > 1) { look = .2; last.copy(p); }
+    if (p.y < SEA - .35 && !wet && !ride && G.game.state === 'playing') { wet = .001; falls++; G.fx?.burst?.('splash', new V(p.x, SEA, p.z), { scale: 1.6 }); say('fall', { pos: { x: p.x, z: p.z } }); if (!back) { P.setSwim(true); hear({ pos: p.clone(), kind: 'splash' }); } }
+    if (ride) { ride.t += dt; const c = Math.cos(S.yaw), s = Math.sin(S.yaw); p.set(S.x + ride.a * c + ride.b * s, S.y + .02, S.z - ride.a * s + ride.b * c); P.vel.set(0, 0, 0); if (ride.t > 3 || S.y > BODY.top - .05 && Math.hypot(S.to.x - S.x, S.to.z - S.z) < .4 && (S.to.yaw == null || Math.abs(Math.sin(S.yaw - S.to.yaw)) < .05)) { say('home', { t: ride.t }); ride = null; P.setCine(false); } }
+    if (wet) { wet += dt; if (!back && S.up && !over(p)) { const l = Math.hypot(S.x - p.x, S.z - p.z) || 1; p.x += (S.x - p.x) / l * 8 * dt; p.z += (S.z - p.z) / l * 8 * dt; } if (back) { if (wet > .5) { wet = 0; P.teleport(last.clone().setY(last.y + .1), G.cam.yaw); } } else { P.vel.x *= Math.exp(-5 * dt); P.vel.z *= Math.exp(-5 * dt); if (p.y < SEA - 1.1) { p.y = SEA - 1.1; P.vel.y = Math.max(P.vel.y, 1); } if (p.y > SEA - .5 && P.vel.y > 0) P.vel.y = 0;
+      if (S.y > SEA - .3 && over(p)) { const w = wet; wet = 0; P.setSwim(false); p.y = S.y + .02; P.vel.set(0, 0, 0); P.setCine(true); { const c = Math.cos(S.yaw), s = Math.sin(S.yaw), dx = p.x - S.x, dz = p.z - S.z; ride = { a: dx * c - dz * s, b: dx * s + dz * c, t: 0 }; } say('fetch', { t: w }); /* and home with him, to where it last rang: nobody gets on by falling */ { S.to = S.home || berth(last); S.bring = true; S.d = 0; S.from = G.time.t; S.up = true; } } } }
+  });
+  G.whale = { S, slabs, BODY, SWIM, berth, LAND, GONGS, get falls() { return falls; }, get wet() { return wet || ride; }, get ride() { return ride; }, still, none };
+  return { name: 'ONE SCREEN', spawn: { pos: [0, 2.1, 4], yaw: Math.PI }, killY: -40, mood: 'mesas', noFloor: true, cell: 90, bounds: 500, seaY: 160, ceilingY: 160 };
+}
