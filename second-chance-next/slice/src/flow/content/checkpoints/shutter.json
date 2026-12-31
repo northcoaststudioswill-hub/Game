@@ -1,0 +1,6 @@
+{"name": "The cold store doorway",
+  "map": "ferry",
+  "night": "friday",
+  "at": "road_mid",
+  "quest": "friday",
+  "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat", "set signed", "set r_wake", "set satchel_met", "set satchel_men 1", "set fought", "give slip", "give ticket", "set read_slip", "set r_satchel", "set r_slip", "set met_otis", "set passed", "light otis", "set r_soup", "set stub_been", "set r_back", "set r_roof", "set met_iggy", "set iggy_told", "light iggy", "set r_iggy", "set stood_ledge", "set r_ledge"]}

@@ -1,0 +1,9 @@
+{
+  "stand": "tripod",
+  "quiet": "open",
+  "props": {
+    "iggy": {
+      "handL": "strap"
+    }
+  }
+}
