@@ -25,7 +25,7 @@
 import { makePages } from './pages.js'; import { el, key, dress } from './dom.js'; import { makeView } from './view.js'; import { makeTalkView } from './talk.js'; import { makeHud } from './hud.js'; import { makeLast } from './last.js'; import { makeFront } from './front.js';
 const LAYERS = ['world', 'hud', 'touch', 'talk', 'minute', 'sheet', 'menu', 'note'];
 export function install(game) {
-  const { bus, input, settings, data } = game, L = data.line, head = game.headless; let menu = null, note = null, noteT = 0, bad = false, kept = '', keptT = 0, told = false, u = 18, dev = '', closing = null, running = null, asked = null, draw = () => {}, parts = [];
+  const { bus, input, settings, data } = game, L = data.line, head = game.headless; let menu = null, note = null, noteT = 0, bad = false, kept = '', keptT = 0, told = false, u = 18, dev = '', closing = null, running = null, asked = null, draw = () => {}, mark = null, parts = [];
   const rows = m => m.beside ? m.flat ||= m.items.concat(m.beside) : m.items;
   const U = {
     withButtons: true, draws: { talk: true, radio: true, pages: true },
@@ -36,7 +36,7 @@ export function install(game) {
     /* one step back. The first page is not left by going back */
     close() { const m = menu; if (!m || (m.front && !m.up)) return; bus.emit('ui.back'); asked = null; menu = null; closing = m; try { if (m.close) m.close(); } finally { closing = null; } if (m.up && (!menu || menu.root)) menu = m.up; draw(); }, back: () => U.close(),
     /* i: which row was touched */
-    pick(i) { if (menu && i !== menu.i && i >= 0 && i < rows(menu).length) { menu.i = i; asked = null; draw(); } },
+    pick(i) { if (menu && i !== menu.i && i >= 0 && i < rows(menu).length) { menu.i = i; const again = asked; asked = null; if (again || !mark || !mark()) draw(); } },
     run(i, d = 0) { const m = menu; if (!m) return; if (i !== undefined) { if (i !== m.i) asked = null; m.i = i; } const it = rows(m)[m.i]; if (!it) return; bus.emit(m.kind === 'coat' ? 'ui.paper' : it.run ? 'ui.run' : 'ui.turn'); if (it.sure && asked !== it) { asked = it; draw(); return; } asked = null; running = m; try { if (it.run) it.run(); else if (it.turn) it.turn(d || 1); } finally { running = null; } draw(); },
     turn(i, d) { const m = menu; if (!m) return; m.i = i; const it = rows(m)[i]; if (it.turn) it.turn(d); draw(); },
     redraw: () => draw(),
@@ -81,7 +81,7 @@ export function install(game) {
   U.key = act => key(input, act); const eye = new MutationObserver(L => { for (const m of L) for (const e of m.addedNodes) if (e.nodeType === 1) { if (e.classList.contains('key')) dress(input, e); else for (const k of e.querySelectorAll('.key:not([aria-label])')) dress(input, k); } }); for (const n of ['world', 'minute']) eye.observe(lay[n], { childList: true, subtree: true });
   const pins = []; U.pin = (e, x, y, z) => { const p = pins.find(q => q.e === e); if (p) { p.x = x; p.y = y; p.z = z; } else pins.push({ e, x, y, z, vis: true }); };
   const proj = U.proj = { x: 0, y: 0 }; U.project = (x, y, z) => { const m = game.cam.three.matrixWorldInverse.elements, p = game.cam.three.projectionMatrix.elements, vx = m[0] * x + m[4] * y + m[8] * z + m[12], vy = m[1] * x + m[5] * y + m[9] * z + m[13], vz = m[2] * x + m[6] * y + m[10] * z + m[14]; if (vz > -0.1) return false; proj.x = (vx * p[0] / -vz * 0.5 + 0.5) * root.clientWidth; proj.y = (0.5 - vy * p[5] / -vz * 0.5) * root.clientHeight; return true; };
-  const view = makeView(game, U); parts = [makeTalkView(game, U), makeHud(game, U), makeLast(game, U), makeFront(game, U)]; draw = view.draw;
+  const view = makeView(game, U); parts = [makeTalkView(game, U), makeHud(game, U), makeLast(game, U), makeFront(game, U)]; draw = view.draw; mark = view.mark;
   bus.on('input.device', size); bus.on('settings.change', size); addEventListener('resize', size); if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
   U.frame = (alpha, real) => {
     if (dev !== input.device) size(); for (let i = 0; i < pins.length; i++) { const p = pins[i], v = U.project(p.x, p.y, p.z); if (v) p.e.style.transform = `translate(${proj.x | 0}px, ${proj.y | 0}px)`; if (v !== p.vis) { p.vis = v; p.e.style.visibility = v ? '' : 'hidden'; } }

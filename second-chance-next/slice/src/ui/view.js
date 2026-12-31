@@ -27,10 +27,11 @@ export function makeView(game, U) {
   }
   /* the first page: one thing to press, and four doors beside it */
   function front(m) {
-    const f = el('div', 'front', lay); f.append(mark(L)); const d = el('div', 'doors', f), n = m.items.length, about = el('div', 'about', d), last = game.saves.latest(), it = m.i < n ? m.items[m.i] : m.beside[m.i - n];
-    if (m.i >= n) about.textContent = L(it.help); else { about.classList.add('l'); about.textContent = U.asked === it ? L('sure') : last && m.items.length > 1 && m.i === 0 && !m.title ? U.pages.fill(L('last_kept'), { place: last.label }) : ''; }
-    m.items.forEach((q, i) => { const s = slip(input, d, 'ok', q.label, () => U.run(i), { cls: i === m.i ? 'on' : '' }); s.onpointerenter = () => U.pick(i); }); const four = el('div', 'four', d); m.beside.forEach((q, i) => { const b = el('button', i + n === m.i ? 'on' : '', four, q.label); b.onclick = () => U.run(i + n); b.onpointerenter = e => { if (e.pointerType === 'mouse') U.pick(i + n); }; });
+    const f = el('div', 'front', lay); f.append(mark(L)); const d = el('div', 'doors', f), n = m.items.length, about = el('div', 'about', d), last = game.saves.latest(); E.doors = []; E.about = () => { const it = m.i < n ? m.items[m.i] : m.beside[m.i - n]; about.classList.toggle('l', m.i < n); if (m.i >= n) about.textContent = L(it.help); else about.textContent = U.asked === it ? L('sure') : last && m.items.length > 1 && m.i === 0 && !m.title ? U.pages.fill(L('last_kept'), { place: last.label }) : ''; }; E.about();
+    m.items.forEach((q, i) => { const s = slip(input, d, 'ok', q.label, () => U.run(i), { cls: i === m.i ? 'on' : '' }); s.onpointerenter = e => { if (e.pointerType === 'mouse') U.pick(i); }; E.doors.push(s); }); const four = el('div', 'four', d); m.beside.forEach((q, i) => { const b = el('button', i + n === m.i ? 'on' : '', four, q.label); E.doors.push(b); b.onclick = () => U.run(i + n); b.onpointerenter = e => { if (e.pointerType === 'mouse') U.pick(i + n); }; });
   }
+  /* the pointer has moved to another row: nothing is made again, or the press that follows would land on something that is no longer there */
+  function moved() { const m = U.open; if (!m || shown !== m || !E) return false; if (E.doors) { E.doors.forEach((b, i) => b.classList.toggle('on', i === m.i)); E.about(); return true; } if (E.rows) { E.rows.forEach((r, i) => r.classList.toggle('on', i === m.i)); help(m); return true; } return false; }
   function draw() {
     const m = U.open, n = U.noted, kind = m ? m.front ? 'front' : m.kind === 'coat' ? 'coat' : m.items.length > 1 && m.items.every((q, i) => cardOf(q) || i === m.items.length - 1) ? 'things' : 'list' : '';
     if (kind === 'things') m.kind = 'things'; const keep = shown === m && E && E.list ? E.list.scrollTop : 0, area = m && m.kind === 'code' && shown === m && E && E.area;
@@ -41,5 +42,5 @@ export function makeView(game, U) {
     if (n !== noteWas || deviceWas !== input.device) { noteWas = n; deviceWas = input.device; off(noteEl, !n); noteEl.classList.toggle('bad', U.bad); noteEl.replaceChildren(); if (n) { el('span', '', noteEl, n); if (U.bad) { const b = el('button', '', noteEl, L('code_copy')); b.onclick = () => { if (!game.paused && !game.flow.fronting) game.flow.pause(true); U.menu({ ...U.pages.code(), up: U.open }); }; } } noteEl.onclick = e => { if (e.target.tagName !== 'BUTTON') U.note(null, 0); }; }
     const k = U.kept; if (k !== keptWas) { keptWas = k; if (k) keptEl.textContent = k; keptEl.classList.toggle('on', !!k); }
   }
-  return { draw, frame() { if (E && E.frame) E.frame(); } };
+  return { draw, mark: moved, frame() { if (E && E.frame) E.frame(); } };
 }
