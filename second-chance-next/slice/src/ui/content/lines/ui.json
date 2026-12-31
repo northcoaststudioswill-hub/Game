@@ -1,0 +1,39 @@
+{
+  "_note": "The words the interface needs and nobody else has. The words printed on the things in the coat are here too: they say what the script says is on them and nothing more.",
+  "obj_account": "The account of", "obj_name": "J. Calloway", "obj_byhand": "By hand", "obj_halt": "E. Halt",
+  "obj_slip": "Delivery slip", "obj_job": "Job", "obj_to": "To", "obj_at": "At", "obj_by": "Asked for by", "obj_alley": "Halloran Alley", "obj_calloway": "Calloway",
+  "obj_lethe": "THE LETHE", "obj_bowl": "Good for one bowl",
+
+  "see": "See", "hear": "Hear", "reach": "Reach", "pace": "Pace",
+  "see_what": "Text size, brightness, outlines, softer flashes", "hear_what": "Four volumes, and sounds put into words", "reach_what": "Hold or tap, other buttons, stick and mouse", "pace_what": "How fast a fight goes, and whether Nell waits",
+  "last_kept": "Where you were: {place}",
+  "sure": "Press again to be sure",
+  "back": "Back", "choose": "Choose", "change": "Change",
+
+  "text_help": "Every word in the game, and it changes while you look at it.",
+  "bright": "Brightness", "bright_help": "Of these three squares you should only just see the first.",
+  "plate": "Behind the words", "plate_dark": "Dark", "plate_solid": "Solid", "plate_none": "Nothing", "plate_help": "What is said is printed on this.",
+  "edges": "Outlines", "edges_off": "Off", "edges_on": "Everybody", "edges_help": "A pale edge on whoever is near, and on you. The same on everybody: it tells you where they are and nothing else.",
+  "flash": "Flashes", "flash_full": "As they are", "flash_soft": "Soft", "flash_help": "Soft turns every white flash into a slow grey one.",
+  "grain": "Film grain", "on": "On", "off": "Off", "grain_help": "The speckle over the picture.",
+  "picture_help": "Lighter is faster. Leave it alone and the game decides as it goes.",
+  "vol_master": "Everything", "vol_music": "Music", "vol_voice": "Voices", "vol_fx": "The street", "vol_help": "Left is quieter. All the way left is silence.",
+  "captions": "Sounds in words", "captions_help": "A sound that matters is also written down, with an arrow to where it came from.",
+  "holds_help": "Tap once to start and once to stop, and no finger has to stay down.",
+  "sens": "Turning speed", "sens_help": "For the stick and the mouse.",
+  "buttons_help": "Put any action on any button.",
+  "fightspeed": "Fights", "fightspeed_100": "At full speed", "fightspeed_80": "A little slower", "fightspeed_60": "Slower", "fightspeed_45": "Slowest", "fightspeed_help": "Everybody in a fight slows down, you as well. It costs you nothing and the story is the same.",
+  "nellwaits": "When Nell asks", "nellwaits_short": "Saying nothing is an answer", "nellwaits_ever": "She waits for ever", "nellwaits_help": "Everybody else always waits.",
+  "motion": "The picture moves", "motion_full": "With the blows", "motion_less": "As little as it can", "motion_help": "Shaking, swinging and dipping.",
+
+  "kept": "Kept: {place}", "not_kept": "Not kept.",
+  "keep_ok": "Your place is kept. {place}.", "keep_none": "Nothing has been kept yet.",
+  "keep_blocked": "This page is not allowed to keep your place. A save code is.", "keep_full": "There is no room left to keep your place. A save code needs none.", "keep_mismatch": "The page tried to keep your place and lost it. Take a save code.",
+  "code_title": "Your save code", "code_copy_help": "All of it, from the first letter to the last. Keep it anywhere you keep words.",
+  "code_paste_title": "Use a save code", "code_paste_help": "Paste the whole of it here.", "code_go": "Go there", "code_bad": "That is not a whole code. Something is missing from it.", "code_done": "Copied. Paste it somewhere safe.", "code_select": "This page may not copy for you. It is selected: copy it yourself.", "code_copy": "Copy it",
+
+  "coat": "The coat", "coat_nothing": "Nothing in it yet but the holes.", "coat_turn": "Turn it over", "coat_shut": "Close the coat", "coat_said": "What people told you", "coat_nobody": "You have not asked anybody yet.", "coat_then": "first", "coat_you": "You",
+  "talk_to": "Talk to {who}",
+  "form_title": "Terms", "form_name": "Name", "form_hour": "Hour", "form_place": "Place", "form_until": "Until", "form_name_v": "D. Calloway", "form_hour_v": "11:47", "form_place_v": "Halloran Alley", "form_until_v": "dawn", "form_sign": "Hold to sign", "form_sign_tap": "Tap to sign",
+  "pencil_1": "One print. Halloran Alley,", "pencil_2": "11:47 PM Friday.", "pencil_3": "Ordered Tues. Paid."
+}
