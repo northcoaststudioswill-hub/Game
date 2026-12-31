@@ -8,7 +8,7 @@ const WARM = '#fff1d8';
 const AS = {
   setts: [{ kind: 'setts' }, { kind: 'road' }], stone: [{ kind: 'stone' }, { kind: 'plain' }], tin: [{ kind: 'tin' }, { kind: 'iron' }], cloth: [{ kind: 'canvas' }, { kind: 'cloth' }], pane: [{ kind: 'pane' }, { kind: 'glass' }], damp: [{ kind: 'plain', rough: 0.1, shine: 0.07 }], river: [{ kind: 'river' }, { kind: 'road' }], rail: [{ kind: 'iron', rough: 0.75, shine: 0.07 }]
 };
-const BIG = { wall: 1, stone: 1, paint: 1, pane: 1, glow: 1, far: 1, room: 1, tin: 1 };
+const BIG = { wall: 1, paint: 1, pane: 1, glow: 1, far: 1, room: 1 };
 export function dress(game, map, groups) {
   const { render, layers, quality } = game, S = makeStreet(map), parts = [], moving = {}, found = {};
   const mat = p => {
