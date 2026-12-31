@@ -22,7 +22,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  C.busy=o=>!!(o.busy&&!o.busy.dead);
  const prop0=T.prop;T.prop=(k,s)=>{const p=prop0(k,s);if(cur)cur.props.push(p);return p};
  const spare=[];
- function runTasks(dt){for(let i=0;i<tasks.length;i++){const t=tasks[i];if(t.dead)continue;const d=dt*(t.side==='them'?C.slow:1);t.wait-=d;if(t.wait>0)continue;let n=0;cur=t;
+ function runTasks(dt){for(let i=0;i<tasks.length;i++){const t=tasks[i];if(t.dead)continue;const d=dt*(t.side==='them'?C.slow:1);/* a step that ran every frame must not eat into the next wait, or a blow lands before its warning is over */t.wait=Math.max(t.wait,0)-d;if(t.wait>0)continue;let n=0;cur=t;
    /* a blow in here may end the whole fight; then whatever it went on to make is taken away again */
    try{while(!t.dead&&t.wait<=0){const r=t.g.next(d);if(r.done){t.dead=true;for(const p of t.props)p.end();break}if(!r.value)break;t.wait+=r.value;if(++n>20)break}}catch(e){console.error('battle task',e);end(t)}cur=null;if(t.dead)end(t)}
   spare.length=0;for(const t of tasks)if(!t.dead)spare.push(t);tasks.length=0;for(const t of spare)tasks.push(t)}
@@ -71,7 +71,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  /* the charge of a bonded buddy goes straight to wild.js: give it the same rules */
  {const hit=G.wild.hit;G.wild.hit=(w,o)=>{const bond=o&&o.by==='bond'&&w&&!w.boss&&!w.minion,sur=bond&&unaware(w),r=hit(w,o);if(bond&&w.hp>0&&!w.gone&&w.state!=='calm'){if(sur){w.state='fight';w.awareness=1;w.sign='spotted';w.bait=null;join(w);surprise(w)}else rattle(w,worth(w,effect(o.type,typesOf(w)),false))}return r}}
  /* nearly beaten: it sits down in a pool of light and waits to be shown. It gets its breath back after a while */
- function lie(w){if(w.down>0||w.state==='calm'||!foes.includes(w))return;C.cancel(w);w.down=w.stagger=w.staggerMax=9;w.poise=0;w.bt.star=0;C.anim(w,'faint');G.emit('stagger',{wild:w,down:true});snd('stagger',w.pos)}
+ function lie(w){if(w.down>0||w.state==='calm'||!foes.includes(w))return;C.cancel(w);w.down=w.stagger=w.staggerMax=9;w.poise=0;w.bt.star=0;w.bt.lie=.95;C.anim(w,'faint');G.emit('stagger',{wild:w,down:true});snd('stagger',w.pos)}
  let dodgeT=-9,perfT=-9;const now=()=>G.time;
  function perfect(p,c){if(now()-perfT<.9)return;perfT=now();C.slowT=.95;B.free=4;fx('flash','#fff6c0',.12);fx('ring',_a.set(p.x,p.y+.2,p.z),{color:'#ffe970',r:3,t:.45});fx('hitstop',.06);snd('perfect',p);const w=c&&c.pos&&c.side==='them'?c:null;G.emit('perfect',{wild:w});if(w){if(sp(w.sp)&&!w.minion)note(w.sp,'perfect');rattle(w,POISE.perfect)}}
  const note=(id,k)=>{try{G.wild.note&&G.wild.note(id,k)}catch(e){}};

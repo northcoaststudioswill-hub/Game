@@ -92,11 +92,14 @@ export function createFinds(G,W){
  /* ---- the camera looks where the stone points; any move of yours takes it back. If you walk or run onto the stone it waits until you let go of the
     stick or are at the middle; there Will stops for it, and the push you were already making does not count as wanting it back ---- */
  let look=null,held=false,still=false;const LK={pos:v,look:v2,t:.7},push=()=>Math.hypot(G.input.move.x,G.input.move.y)>.25,stand=on=>{if(still!==on){still=on;G.player.frozen=on}};
+ /* where the camera stands for it: behind Will, on the side where none of the ring's own stones is in the way */
+ const spot=(p,x,z,tall)=>{let best=99;const B=tall?6.5:5,free=(X,Z)=>!W.free||W.free(X,Z,.5);let bx=0,bz=0;for(const[b,s]of[[B,1.3],[B,-1.3],[B,2.6],[B,-2.6],[3.2,1.3],[3.2,-1.3],[8,1.6],[8,-1.6]]){let n=Math.abs(b-B)*.1;for(let i=0;i<=6;i++){const k=1-i/6*.85;if(!free(p.x-x*b*k+z*s*k,p.z-z*b*k-x*s*k))n+=2-k}
+   for(let q=2;q<9;q++)if(!free(p.x+x*q,p.z+z*q)&&Math.abs(s)<2)n+=.15;if(n<best-.01){best=n;bx=-x*b+z*s;bz=-z*b-x*s}}v.set(p.x+bx,Math.max(p.y,G.world.heightAt(p.x+bx,p.z+bz))+(tall?3.6:3),p.z+bz)};
  function gaze(P,s){const p=G.player;if(!p.shot||!G.playing||G.battle&&G.battle.active||p.aim&&p.aim.active||p.locked||p.gliding||G.story&&G.story.busy)return;const n=P.length;look={P,i:-1,t:.35,each:n===1?2:n===2?1.4:.95,s,d:99}}
  function gazing(dt){const I=G.input,p=G.player,at=look.i>=0;if(at&&held&&!push())held=false;
   if(at&&(!held&&push()||Math.abs(I.look.x)+Math.abs(I.look.y)>.004||I.pressed('throw')||I.pressed('jump')||I.pressed('dodge')||I.pressed('bond')||I.pressed('sneak'))||G.mode!=='play'||G.battle&&G.battle.active){look=null;stand(false);if(at&&p.sight&&p.sight.distanceToSquared(v2)<.01)p.shot(null,.35);return}
   if(!at){const d=Math.hypot(p.pos.x-look.s.pos.x,p.pos.z-look.s.pos.z),nearer=d<look.d-.001;look.d=Math.min(look.d,d);if(d>9){look=null;return}/* still on the way in */if(push()&&d>1.9&&nearer){look.t-=dt;return}if(look.t<=dt){held=push();if(p.grounded)stand(true)}}
-  if((look.t-=dt)>0)return;look.i++;if(look.i>=look.P.length){look=null;stand(false);p.shot(null,.7);return}look.t=look.each;const o=look.P[look.i],dx=o.x-p.pos.x,dz=o.z-p.pos.z,d=Math.hypot(dx,dz)||1,tall=innerWidth<innerHeight;v.set(p.pos.x-dx/d*(tall?6.5:5)+dz/d*1.3,p.pos.y+(tall?3.6:3),p.pos.z-dz/d*(tall?6.5:5)-dx/d*1.3);v2.set(o.x,Math.max(o.y+5,p.pos.y+1.5+d*.05),o.z);p.shot(LK)}
+  if((look.t-=dt)>0)return;look.i++;if(look.i>=look.P.length){look=null;stand(false);p.shot(null,.7);return}look.t=look.each;const o=look.P[look.i],dx=o.x-p.pos.x,dz=o.z-p.pos.z,d=Math.hypot(dx,dz)||1,tall=innerWidth<innerHeight;spot(p.pos,dx/d,dz/d,tall);v2.set(o.x,Math.max(o.y+5,p.pos.y+1.5+d*.05),o.z);p.shot(LK)}
 
  function read(){const f=stones();for(const s of W.secrets)s.found=!!f[s.id];own();fresh=true;built=false;look=null;still=false;colT=0;aA.setX(COL,0);stale=true;slowT=0}
  G.on('newgame',read);G.on('loaded',read);G.on('ready',()=>T.place());for(const e of['treasure','gate','pluck'])G.on(e,()=>{slowT=0});

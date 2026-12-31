@@ -64,3 +64,13 @@ and `learned{buddy,move,out,quiet}`; `region{id,first}` really fires; the story'
 `flags.trail`; `G.q.auto` and `G.q.fps` are read in main.js; shadows on phones belong to sky.js. Also new since round one: `G.interact.add({pri})`, `G.sprouts.bush`,
 `G.sprouts.gateNear/hitGate`, `G.home.spotFor(k)`, `G.battle.shielded(w)`, `G.warm`. Waiting for Will, so do not touch: his opening lines, the starters that were not picked,
 BLOOMBOAR and AURICORN in the wild lists.
+
+Added while finishing round two:
+- `G.ui.meeting`: true from a first join until its meeting has closed. The story and the notes wait for it. `src/ui/ui-tap.js` makes every button and talk box answer a second finger.
+- `G.player.sight`: where a posed camera is looking, or null; `G.player.picture` `{pos,look,fov}` while `shot` has the camera. flora.js clears leaves, trunks and flowers for it.
+- `hurt{n,from?:{x,z}}`. `G.finds.next`: the next trail light, or null. `G.home.welcoming`: friends are running to meet you.
+- `waited{to,hour,day}`: waiting at a post changes the hour and nothing else.
+- Saved keys: `save.d.joining` (buddies won whose light scene is not over), `save.d.owe` `{lv}` (XP still owed from a Guardian whose scene was cut off).
+- `G.story.objective()` is null between two goals, during a join and during a first meeting.
+- battle.js tasks: a `yield t` always waits its full time, so a blow never lands before its warning ends.
+

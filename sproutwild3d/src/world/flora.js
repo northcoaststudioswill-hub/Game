@@ -10,7 +10,7 @@ export function createFlora(G){
  const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),_f=new THREE.Frustum(),_pm=new THREE.Matrix4(),_sp=new THREE.Sphere(),_d=new THREE.Vector3();
  const mat=(o,s,k=1)=>{_q.setFromAxisAngle(UP,o.yaw);_m.compose(_p.set(o.x,o.y,o.z),_q,_s.set(s*k,s*k,s*k));return _m.elements};
  /* ---- drawing: one shared toon material, one instanced mesh per shape and level of detail ---- */
- const FU={uT:GU.uT,uWind:GU.uWind,uView:{value:G.q.view},uGlow:{value:.6},uEye:{value:[new THREE.Vector3(0,0,-1e4),new THREE.Vector3(0,0,-1e4)]},uShake:{value:Array.from({length:SHAKES},()=>new THREE.Vector4(0,0,0,0))}};
+ const FU={uT:GU.uT,uWind:GU.uWind,uView:{value:G.q.view},uGlow:{value:.6},uAll:{value:0},uEye:{value:[new THREE.Vector3(0,0,-1e4),new THREE.Vector3(0,0,-1e4)]},uShake:{value:Array.from({length:SHAKES},()=>new THREE.Vector4(0,0,0,0))}};
  const material=near=>{const m=toon({side:THREE.DoubleSide});m.onBeforeCompile=s=>{Object.assign(s.uniforms,FU);
    s.vertexShader=`attribute vec3 fx;uniform float uT,uWind,uView;uniform vec4 uShake[${SHAKES}];varying float vGl;varying vec2 vTh;varying vec4 vFt;\n`+s.vertexShader.replace('#include <color_vertex>',`#ifdef USE_INSTANCING_COLOR
  /* whole part: the plant's own tint (in 256ths). Rest: the colour of the ground it stands on, which creeps up its foot.
@@ -26,11 +26,11 @@ export function createFlora(G){
  for(int i=0;i<${SHAKES};i++){vec4 k=uShake[i];float hit=k.z*(1.0-step(.3,distance(k.xy,o.xz)));transformed.x+=sin(k.w*42.0)*hit*(.05+position.y*.035);transformed.z+=cos(k.w*37.0)*hit*(.03+position.y*.02);}
  transformed*=1.0-smoothstep(R*.86,R*.99,d);}
  #endif`);
-   s.fragmentShader='varying float vGl;varying vec2 vTh;varying vec4 vFt;uniform float uGlow,uT;uniform vec3 uEye[2];\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vColor;diffuseColor.rgb=mix(vFt.rgb,diffuseColor.rgb,.42+.58*smoothstep(-.05,.6,vFt.w));').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+   s.fragmentShader='varying float vGl;varying vec2 vTh;varying vec4 vFt;uniform float uGlow,uT,uAll;uniform vec3 uEye[2];\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vColor;diffuseColor.rgb=mix(vFt.rgb,diffuseColor.rgb,.42+.58*smoothstep(-.05,.6,vFt.w));').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vColor*vGl*uGlow;')
-    .replace('#include <clipping_planes_fragment>',near?`{vec3 q=-vViewPosition;float k=max(vTh.x*smoothstep(.8,.98,vTh.y),1.0-smoothstep(1.4,2.2,-q.z));
+    .replace('#include <clipping_planes_fragment>',near?`{vec3 q=-vViewPosition;float k=max(vTh.x*max(smoothstep(.8,.98,vTh.y),uAll),1.0-smoothstep(1.4,2.2,-q.z));
  /* nothing of a plant stays between the camera and you, or the camera and what you are after */
- for(int i=0;i<2;i++){vec3 e=uEye[i];float t=clamp(dot(q,e)/dot(e,e),0.0,1.0);k=max(k,(1.0-smoothstep(.75,1.1,length(q-e*t)))*(1.0-smoothstep(.76,.9,t)));}
+ for(int i=0;i<2;i++){vec3 e=uEye[i];float t=clamp(dot(q,e)/dot(e,e),0.0,1.0);k=max(k,(1.0-smoothstep(.75+uAll*.35,1.1+uAll*.4,length(q-e*t)))*(1.0-smoothstep(.76+uAll*.22,.9+uAll*.12,t)));}
  if(k>.02&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k)discard;}`:'')};
   m.customProgramCacheKey=()=>'sw-flora'+near;return m};
  const mNear=material(true),mFar=material(false),root=new THREE.Group();root.name='flora';G.scene.add(root);
@@ -111,7 +111,7 @@ export function createFlora(G){
   for(let i=shakes.length-1;i>=0;i--){const s=shakes[i];s.t+=dt;s.p=Math.max(0,1-s.t/.45);if(s.p<=0||!s.o.alive)shakes.splice(i,1)}for(let i=0;i<SHAKES;i++){const s=shakes[i],u=FU.uShake.value[i];if(s)u.set(s.o.x,s.o.z,s.p,s.t);else u.z=0}
   moveFalls(dt);putBends(dt);if(puffs.length)petals(dt);const rk=G.q.reach||1;if(rk!==reach){reach=Math.abs(rk-reach)<.01?rk:reach+(rk-reach)*Math.min(1,dt*1.5);grass.reach(reach);dirty=true}
   /* scenery is only re-sorted when the camera has really moved or turned */
-  cam.updateMatrixWorld();cam.getWorldDirection(dir);crowns(cam,dt);if(thins.length)thinning(dt);if(na){const E=FU.uEye.value;E[0].copy(aims[0]).applyMatrix4(cam.matrixWorldInverse);E[1].copy(eye2).applyMatrix4(cam.matrixWorldInverse)}
+  cam.updateMatrixWorld();cam.getWorldDirection(dir);/* a posed picture (a talk, a stroke, a look): trunks and flowers in the way go too */FU.uAll.value=Math.max(0,Math.min(1,FU.uAll.value+(G.player&&G.player.sight?dt:-dt)*4));crowns(cam,dt);if(thins.length)thinning(dt);if(na){const E=FU.uEye.value;E[0].copy(aims[0]).applyMatrix4(cam.matrixWorldInverse);E[1].copy(eye2).applyMatrix4(cam.matrixWorldInverse)}
   hold-=dt;const mv=lastP.distanceToSquared(cam.position),jump=mv>1600;if(!(dirty||hold<=0||mv>4||dir.dot(lastD)<.9976||cam.fov!==lastFov))return;
   _pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_f.setFromProjectionMatrix(_pm);lastP.copy(cam.position);lastD.copy(dir);lastFov=cam.fov;dirty=false;hold=1;
   turn^=1;const a=refill(cam.position,jump,turn),b=grass.fill(cam.position,_f,jump?9999:a===1&&turn?0:1);if(a||b||jump)dirty=true};

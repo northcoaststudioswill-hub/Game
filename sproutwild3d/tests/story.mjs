@@ -27,7 +27,7 @@ if(part==='early'){
  ok('wild buddies are about',await until('G.wild.list.length>2',30),await ev('G.wild.list.length'));
  for(let i=0;i<70&&await ev('G.save.d.shown<1');i++){await ev("const w=G.wild.nearest(G.player.pos,200,w=>!w.guardian&&w.state!=='calm');if(w){const d=7,a=w.yaw+Math.PI;if(Math.hypot(w.pos.x-G.player.pos.x,w.pos.z-G.player.pos.z)>11)G.player.teleport(w.pos.x+Math.sin(a)*d,w.pos.z+Math.cos(a)*d,w.yaw);if(G.sprouts.count())G.sprouts.throwAt(w)}");await L.step(18)}
  ok('first buddy shown the light',await ev('G.save.d.shown>=1'),await ev('[G.save.d.shown,G.save.d.lost,G.save.d.party.map(b=>b.sp+b.lv)]'));
- ok('told about BOND',await until("G.save.d.quest==='bond'&&"+free,40),await q());await tap('bond');ok('bonded',await until('!!G.player.bonded||G.save.d.flags.bonded',8));await L.step(20);await L.shot(OUT+'/st3.png');await ev('G.player.unbond();0');
+ ok('told about BOND',await until("G.save.d.quest==='bond'&&"+free,40,/* people speak after a fight, and this player does not fight back */"if(G.battle.active){G.battle.stop();G.wild.clear()}0"),await q());await tap('bond');ok('bonded',await until('!!G.player.bonded||G.save.d.flags.bonded',8));await L.step(20);await L.shot(OUT+'/st3.png');await ev('G.player.unbond();0');
  ok('goal: a cottage',await until("G.save.d.quest==='home'",15),await ev('G.story.objective()&&G.story.objective().text'));
 }
 if(part==='mid'){
@@ -41,7 +41,7 @@ if(part==='late'){
  await ev("G.startNew({skipIntro:true});const d=G.save.d;d.flags={lit:true,bonded:1,elder:1};d.sigils=['STONE SIGIL','ROOT SIGIL','VERDANT SIGIL','GOLD SIGIL'];d.shown=12;G.party.add(G.party.make('BESSLING',24));G.story.jump('sigils');0");
  ok('four Sigils lead to the King',await until("G.save.d.quest==='king'",10));await hop(178,-258);await ev("const n=G.town.npcs.BIBI;G.player.teleport(n.pos.x+1.3,n.pos.z+1.3)");await L.step(10);await tap('act');await until(free,20);ok('he wants more buddies calmed first',await ev('!G.save.d.flags.dome'),await ev('G.story.objective().text'));
  await ev('G.save.d.shown=20;0');await L.step(20);await ev("const n=G.town.npcs.BIBI;G.player.teleport(n.pos.x+1.3,n.pos.z+1.3)");await L.step(10);await tap('act');await L.step(60);await L.shot(OUT+'/st5.png');ok('the dome comes down',await until("G.save.d.flags.dome&&G.save.d.quest==='bottie'",40),await q());await until(free,30);
- ok('Bottie waits on the Peak',await ev("/Bottie/.test(G.story.objective().text)"));await ev('G.save.d.flags.bottie=1;0');ok('then home',await until("G.save.d.quest==='end'",10));await until(free,20);await hop(0,-42,Math.PI);
+ await until('!!G.story.objective()',10);ok('Bottie waits on the Peak',await ev("/Bottie/.test(G.story.objective().text)"));await ev('G.save.d.flags.bottie=1;0');ok('then home',await until("G.save.d.quest==='end'",10));await until(free,20);await hop(0,-42,Math.PI);
  ok('the ending plays and the valley stays open',await until("G.save.d.flags.ended&&G.save.d.quest==='free'&&"+free,60),await q());
  await ev('G.save.write();0');const a=await ev('JSON.stringify([G.save.d.quest,G.save.d.sigils,G.save.d.party.length])');await ev('G.continueGame();0');await L.step(20);ok('save and continue agree',a===await ev('JSON.stringify([G.save.d.quest,G.save.d.sigils,G.save.d.party.length])'));
 }

@@ -4,7 +4,7 @@ Will's Sproutwild as its own standalone 3D game: a third-person creature adventu
 game, make this standalone, research Aniimo and Arceus, and then make the game 3D like those games". What was taken from that research (how
 they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
-**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 1.7 MB, works offline. The 2D game is untouched in `alt/`.
+**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 1.9 MB, works offline. The 2D game is untouched in `alt/`.
 
 ![The valley](docs/look.png)
 
@@ -18,7 +18,10 @@ they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 | Jump, glide | JUMP (hold in the air) | Space | shown on screen |
 | Dodge / sneak | DODGE / SNEAK | V / C | shown on screen |
 | Become your buddy | BOND | R | shown on screen |
-| Buddy moves | the four buttons: tap quick, hold strong | 1 2 3 4 | shown on screen |
+| Buddy moves | the four buttons: tap quick, hold strong. They show in a fight, near a gate your buddy can open, and behind a buddy that has not seen you | 1 2 3 4 | shown on screen |
+| Throw a berry | tap the sprout button until it shows a berry | T | shown on screen |
+| Stroke your buddy | stand still near it, tap Stroke, drag | E, then the mouse | shown on screen |
+| Build | BUILD at Sunkeep | B | in the pause menu |
 
 ## What is in it
 
@@ -28,23 +31,37 @@ the ending; day and night, weather, 15 generated tunes.
 
 ![Growing](docs/growing.png)
 
-## Status: second build, not yet played by a person
+New in the third build (the plan was [`docs/NEXT.md`](docs/NEXT.md)):
 
-- **Nobody has played it by hand**, on a phone or a computer, and nobody has listened to the music. Everything below is by script.
-- The story test jumps the player from place to place and marks the boss wins; the bosses are fought for real in their own test.
-- Heaviest view on phone settings: about 370k triangles, at a fully built Sunkeep. Elsewhere 230k to 350k. The game lowers its quality by itself.
-- At the level a normal player has by then, a fair bot beat every boss (38 of 38); a careless one wins some
-  and loses many, worst against Stonesquire and Bottie. Each loss makes the next try easier. The fair result is easier than planned: `BT.dmg` in `battle-boss.js` is the dial.
-- Fights with low-level wild buddies are short (7 to 12 seconds). Packs of three are hard for a careless player.
-- In small sideways windows (under about 560 px) the buttons are tight.
-- Cut trees and rocks come back when you load. House doors do not open. Extra: 14 hidden "promise stone" rings (10 petals each) that Will did not ask for.
+- **Sneaking up pays.** Light counts more from behind, or on a buddy that is asleep or eating. Twelve kinds have habits of their own to watch. A thrown berry calls a buddy over.
+- **The last sprout** ends in a column of light, and the first of each kind gets a proper meeting.
+- **BOND** is a real change of body, and every grown buddy does its ability better than the small one.
+- **Nine light trails**, each for one bond ability. Promise stones show hidden things nearby. Sometimes many buddies of one kind gather.
+- **Friends at home** meet you at the gate and learn while you are out. Stroke your buddy, give it hearts.
+- **Fights** can be won on purpose: good hits and perfect dodges knock a buddy OPEN. Light a Guardian and its whole land changes for good.
+- **The keeper's book** has notes to fill in for each kind. You can choose a buddy's moves.
+- 32 buddy voices, faces that change while people talk, and Wait (morning, dusk, night) at any lit post.
+
+![Round two](docs/round-two.jpg)
+
+## Status: third build, not yet played by a person
+
+- **Nobody has played it by hand**, on a phone or a computer, and nobody has listened to the music, the buddy voices or any other sound. Everything below is by script.
+- Not tried on a real phone: speed, heat, button ticks, and PLAY IN SILENT MODE.
+- Nobody has gone from start to finish in one unbroken run. The first hour was played in pieces with real taps; the story test jumps from place to place.
+- Bosses, by script, at the level a normal player has by then: a fair player won 15 of 15, in 75 to 120 seconds. A careless one won 17 of 20, usually narrowly and in about twice the time, and
+  2 of 4 against Bottie. That may be a little easy: `BT.dmg` in `battle-boss.js` is the dial.
+- Heaviest views on phone settings: upright up to about 340k triangles. Sideways up to about 385k in Squire's Woods near the castle, over the target of 350k. The game lowers its quality by itself.
+- On the smallest old iPhone size (320x568) SNEAK and the sprout counter touch the stick.
+- In Crooked Hollow one giant root can fill much of an upright picture.
+- Cut trees and rocks come back when you load. House doors do not open. Extra: 14 hidden "promise stone" rings that Will did not ask for.
 
 **Decided by Will:** VOLTHARE stays yellow. The four Guardians are one of a kind and never evolve.
 
 **Waiting for Will:** should BLOOMBOAR and AURICORN stop roaming as ordinary wild buddies; should the two starters you did not pick come back; may his opening
-lines be spread out (same words). The next round's plan is [`docs/NEXT.md`](docs/NEXT.md).
+lines be spread out (same words). Also: keep the promise stones; should the Iron Dome really keep you out of the Gloom (today you can walk through it).
 
 ## For whoever works on it next
 
 `npm i`, then `node tools/build.mjs`. Read [`docs/CONTRACT.md`](docs/CONTRACT.md) first: what each file owns and how the parts talk.
-Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`. `original-2d/` is the 2D source, for reference.
+Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, and `node tests/next-*.mjs` for round two (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.

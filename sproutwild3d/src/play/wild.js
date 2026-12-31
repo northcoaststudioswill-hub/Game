@@ -156,7 +156,7 @@ export function createWild(G){
   const pts=points(amount,st,back,w.caught>0,soft(w)),slid=st==='plain'&&factor(w)<=SLIDES,was=w.darkShown;w.shineT=0;setLight(w,w.light+pts/need(w.lv));const done=w.light>=1;if(done)w.model.setDark(was);
   v.copy(w.pos);v.y+=w.height*.6;fx('burst','light',v,{color:'#fff0a8',n:Math.round(6+Math.min(16,pts*3)),size:.8+w.light*.6});snd(un?'shineBig':'shine',w.pos);if(un)fx('ring',w.pos,{color:'#fff2b0',r:w.radius*3,t:.5});
   if(back){fx('ring',w.pos,{color:'#ffc62e',r:w.radius*4+1.1,t:.75});snd('behind',w.pos);if(!w.backNote){w.backNote=1;note(w.sp,'behind')}}if(st==='asleep'&&!w.napNote){w.napNote=1;note(w.sp,'asleep')}
-  if(!done&&(back||WORD[st])){v.y=w.pos.y+w.height+.75;fx('number',v,WORD[st]||'BEHIND','#ffe27a')}
+  if(!done&&(back||WORD[st])){v.y=w.pos.y+w.height+1.3;fx('number',v,WORD[st]||'BEHIND','#ffe27a')}
   G.emit('shone',{wild:w,pts,state:slid?'shrug':st,behind:back,left:need(w.lv)*(1-w.light)});
   if(un)w.kindly=true;if(done){calm(w,un,was);return pts}
   if(st==='plain'){if(w.caught>0)w.caught--;return pts}
