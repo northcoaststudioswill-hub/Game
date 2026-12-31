@@ -1,5 +1,5 @@
 // THE LENS IN THE WOOD OF MASTS (Juno). camera.js asks this only where a level says  lens: 'rigging'; everywhere else nothing of it runs.
-//   He stands low in the picture, the horizon about its middle, the great mast with Finch's lamp in it as often as the way allows. If he stands still and the mast is out of the picture, it turns just far enough, slowly, and never soon after his own hand has turned it.
+//   He stands low in the picture, the horizon about its middle, the great mast with Finch's lamp in it as often as the way allows. Only where he has just been set down and has not touched anything yet does it turn to the mast, just far enough, slowly. Whoever waits has his picture to himself: nothing wanders off, not even when a buoy turns the wind (guest 8).
 //   When the wind turns it opens for a breath and looks on to what he could take now: the nearest arm, hoop or full sail before him.
 //   Hanging in a hoop or carried round on a yard the picture does not turn with him: the world turns, he moves in it.
 //   THE THUMB COMES FIRST: while the stick is held the picture turns by itself no faster than a hand can follow without noticing (T.hand on his feet, T.air in the air), whoever wants it: following, looking on, dodging a wall. Let go, and it is as free as in 1.0.
@@ -11,8 +11,8 @@ export const T = { hand: .19, air: .5, tight: .9 };   // radians a second
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), soft = k => k * k * (3 - 2 * k), H = Math.hypot;
 export default function create(G) {
   const next = new THREE.Vector3(), c = new THREE.Vector3(), out = { pitch: .16, dist: 11, tilt: 0, fov: 0, turn: 0, rate: 24, hold: false, look: new THREE.Vector3(), pull: new THREE.Vector3(), w: 0, push: new THREE.Vector3() };
-  let on = false, fresh = true, since = 9, has = false, slam = 9, tilt = .1, air = 0, still = 0, w = 0, home = 0, hang = 0, rest = 0, purse = .5, gate = null, stick = 0, climb = 0, cap = 99, want = 0, wcap = 99, wturn = 0, tick = 0;
-  G.events.on('wind:turn', () => { if (on) { since = 0; has = false; } }); G.events.on('ring', e => { if (on && e.kind === 'slam') slam = 0; });
+  let on = false, fresh = true, since = 9, has = false, slam = 9, tilt = .1, air = 0, still = 0, w = 0, home = 0, hang = 0, rest = 0, purse = .5, gate = null, stick = 0, climb = 0, cap = 99, want = 0, wcap = 99, wturn = 0, tick = 0, moved = false;
+  G.events.on('wind:turn', e => { if (on && e?.by !== 'buoy') { since = 0; has = false; } }); G.events.on('ring', e => { if (on && e.kind === 'slam') slam = 0; });
   // what he could take now: tips of the arms as they will stand, hoops on them, sails that are full, gongs
   function choose(plan, p, yaw) {
     const s = G.wind?.along ? 0 : 1, sp = H(p.vel.x, p.vel.z), f = sp > 3 ? Math.atan2(p.vel.x, p.vel.z) : yaw; let best = 1e9; has = false;
@@ -47,7 +47,7 @@ export default function create(G) {
     const inn = (x, z) => Math.abs(x) < N.x && z < N.z && z > N.z - N.back - 14, a = inn(p.pos.x, p.pos.z), b = inn(pos.x, pos.z); gate.visible = a === b || pos.y > N.y1 && p.pos.y > N.y1;
   }
   return {
-    out, leash, loose, aside, reset() { fresh = true; since = slam = 9; w = hang = 0; climb = 0; cap = 99; tick = 0; }, get on() { return on; }, set on(v) { on = v; },
+    out, leash, loose, aside, reset() { fresh = true; since = slam = 9; moved = false; w = hang = 0; climb = 0; cap = 99; tick = 0; }, get on() { return on; }, set on(v) { on = v; },
     step(plan, p, yaw, real, idle) {
       const e = r => fresh ? 1 : 1 - Math.exp(-r * real), sp = H(p.vel.x, p.vel.z), cam = G.camera, vh = cam.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * cam.aspect); since += real; slam += real; out.turn = 0;
       const mv = p.groundMover, yard = mv && [...(G.wind?.things || [])].find(o => o.mover === mv), riding = !!yard?.s && Math.abs(yard.s.v) > .4 || slam < .8 && since < .8, swing = p.state === 'swing'; out.hold = riding || swing;
@@ -62,7 +62,7 @@ export default function create(G) {
       // the great mast, and on it the lamp
       const L = plan.NESTS?.find(n => n.id === 'finch')?.pos || [0, 76, 0], dx = L[0] - cam.position.x, dz = L[2] - cam.position.z, far = H(dx, dz), a = wrap(Math.atan2(dx, dz) - yaw), near = clamp((far - 8) / 12, 0, 1), seen = clamp((hh - Math.abs(a)) / .15, 0, 1) * near;
       still = p.grounded && sp < 1 && Math.abs(G.input.move.x) + Math.abs(G.input.move.y) < .1 ? still + real : 0; rest += ((still > .6 ? 1 : 0) - rest) * e(still > .6 ? 1.6 : 3); const over = Math.abs(a) - hh * .72;
-      if (still > .7 && idle > 3.5 && near > .5 && over > 0 && since > 1.2) out.turn += Math.sign(a) * Math.min(over, clamp(over * 1.6, .05, .7) * clamp((still - .7) * 1.5, 0, 1) * real);
+      if (stick || idle < 1) moved = true; if (!moved && still > .7 && near > .5 && over > 0 && since > 1.2) out.turn += Math.sign(a) * Math.min(over, clamp(over * 1.6, .05, .7) * clamp((still - .7) * 1.5, 0, 1) * real);
       // running or flying it may lean towards the mast a little, out of a purse that only fills again with the metres he covers: whoever holds forward is never led in a circle
       else if (still === 0 && idle > 1.2 && since > .5 && !out.hold && home < .1 && near > .3 && over > 0 && over < .9 && purse > 0) { const q = Math.min(over, purse, .55 * real); purse -= q; out.turn += Math.sign(a) * q; }
       purse = Math.min(.5, purse + Math.min(sp, 14) * .011 * real);

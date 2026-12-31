@@ -20,8 +20,9 @@ export const ship = id => SHIPS.find(s => s.id === id);
 export const at = (s, x, y, z) => { const c = Math.round(Math.cos(s.yaw)), n = Math.round(Math.sin(s.yaw)); return [s.pos[0] + x * c + z * n, y, s.pos[1] - x * n + z * c]; };
 export const PLANKS = [{ a: [55.6, 3.5, 12], b: [66, 3.9, 12], w: 2.4 }, { a: [55.6, 3.5, 36], b: [66, 3.9, 36], w: 2.4 }];   // from Sister to Sister
 // nets at the foot of a mast: up through the disc above. Whoever has fallen is back at his mast in a second
+// again: whoever has already stood on that disc higher up on the same mast is thrown straight back to it (guest 8: a fall onto the flagship's deck cost half a minute)
 // the first one goes from rail to rail: whoever runs from the bridge towards the mast is on it (Ada: from 1.6 m beside the middle 15 of 24 ran past). w, d = size, 3.2 if nothing is said; to = where it carries him, else straight up
-export const NETS = [{ pos: [0, 3.2, 80.2], up: 7.9, w: 7.4, d: 2.4, to: [0, 9.2, 79.5] }, { pos: [52, 3.6, 38], up: 10.2 }, { pos: [51.1, 3.6, 20], up: 12.1 }, { pos: [51.1, 5.6, 2], up: 17.2 }, { pos: [73.1, 4, 38], up: 11.7 }, { pos: [73.1, 4, 2], up: 15.7 }, { pos: [-40, 4.2, 1.8], up: 14.7 }, { pos: [-20.3, 4.2, 1.3], up: 16.7 }];
+export const NETS = [{ pos: [0, 3.2, 80.2], up: 7.9, w: 7.4, d: 2.4, to: [0, 9.2, 79.5] }, { pos: [52, 3.6, 38], up: 10.2 }, { pos: [51.1, 3.6, 20], up: 12.1 }, { pos: [51.1, 5.6, 2], up: 17.2 }, { pos: [73.1, 4, 38], up: 11.7 }, { pos: [73.1, 4, 2], up: 15.7 }, { pos: [-40, 4.2, 1.8], up: 14.7, again: 'fmtop' }, { pos: [-20.3, 4.2, 1.3], up: 16.7, again: 'half' }];
 // cannon that shoot HIM: hop in, ring, and he flies. Only back, never on: from the flagship to the Sisters, from the Sisters to the tender
 export const CANNONS = [{ id: 'k1', pos: [-18, 4, 5.4], to: [50, 6.2, 46], over: 20 }, { id: 'k2', pos: [46.4, 6.2, 48], to: [0, 3, 84], over: 13 }];
 // the boarding net before the bow: down while the wind blows along, up while it blows across. Neither leap nor throw gets past it, only a drop
@@ -87,7 +88,7 @@ export const GONGS = [ // hang still
 export const HOOPS = [{ id: 'h1', pos: [32.4, 18.6, 43.8] }];   // on ropes, still
 export const DECKS = { stern: [-4.5, 4.5, 106, 118.5], bow: [-4.5, 4.5, 75.5, 89], y: 3 };   // the tender, broken in the middle
 export const STAY = { from: [50.4, 29.95, -2.2], to: [56.1, 12.1, -41.6], w: 2.4, mouth: [5, 4.2, 3.2, 2.5], what: 'the slope from the Sisters down to the open water' };
-export const RAFTS = [{ id: 'north', pos: [56.6, 12, -45], r: 3.4, post: true, yaw: 3.01 }, { id: 'west', pos: [-46, 8, -38], r: 3.4, land: true, yaw: .8 }];   // begin and end of Dov's part
+export const RAFTS = [{ id: 'north', pos: [56.6, 12, -45], r: 3.4, post: true, yaw: 3.01 }, { id: 'west', pos: [-46, 8, -38], r: 4.6, land: true, yaw: .8 }];   // begin and end of Dov's part
 export const SPRIT = { from: [-46.8, 7.4, -35.8], to: [-55.4, 11, -20], r: .8 };
 export const BUOY = { x0: -45, x1: 60, z0: -125, z1: -55, from: [56.6, 12, -45], to: [-46, 8, -38] };
 // the ways as leaps, for tools/moss-rig.mjs: [what, id, state it wants on leaving]
