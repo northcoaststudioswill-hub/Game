@@ -1,7 +1,7 @@
 /* TWO PEOPLE NOBODY HAS MET. They are seen from a distance, stopped, and half out of the light, so what they are is an outline and the pair of feet under it. */
 const HAT = ['head', 'cap', [0.04, 0, 0]], HEELS = { footL: [0.062, 0.088, 0], footR: [-0.062, 0.088, 0], stepL: [0, 0.16, 0], stepR: [0, 0.16, 0] };
 export const shoes = {
-  height: 1.86, life: 0.4, holds: { hat: HAT },
+  height: 1.86, life: 0.4, holding: ['shoes'], holds: { hat: HAT },
   poses: { idle: { ...HEELS, sLZ: 0.12, sRZ: 0.12, eL: 0.2, eR: 0.2, fR: 0.4, hold: { hat: HAT } }, still: { ...HEELS, sLZ: 0.1, sRZ: 0.1, eL: 0.12, eR: 0.12, hold: { hat: HAT } },
     /* one arm straight out in front of him; the other across his own eyes */
     aim_look_away: { keep: true, ...HEELS, spineY: 0.12, headY: 0.35, headX: 0.12, handR: [-0.17, 1.475, 0.555], turnR: [-1.57, 0, 0], elbowR: 0.4, fR: 0.85, iR: 0.6, uR: 0.6, clL: 0.25, handL: [0.115, 1.73, 0.17], turnL: [-2.0, -0.9, -1.15], elbowL: 1.5, fL: 0.15, iL: 0.1, face: 'shut', hold: { hat: HAT, gun: ['haR!', [0.02, -0.095, 0.0], [0, 0, 0]] } } },
