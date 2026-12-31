@@ -1,0 +1,58 @@
+# Sproutwild 3D: design and contract
+
+Will's 2D Sproutwild (`original-2d/`, reference only, do not edit) remade as a standalone 3D third-person open-world creature game.
+Read `docs/RESEARCH.md` for why. Play loop: explore the valley -> sneak up or fight in real time -> throw SPROUTS to show wild buddies the
+light -> they join -> BOND with one to travel or fight as it -> build Sunkeep -> light four GUARDIANS, King Bibi drops the dome, beat Bottie.
+
+**Canon.** The valley was promised to sprouts and buddies 3000 years ago. BOTTIE (robot; "bzzt. CLANK.") nuked the Data Center, the Great
+Lantern cracked, KING BIBI raised the IRON DOME over the Gloom, the buddies went dark and wild. Sprouts carry the light. You are WILL, the keeper.
+ERIN warm guide, MARCUS "bro, I supervise" (Flow Pros), LOUIE the shiba ("Woof."), the ELDER, PIP, RANGER, KISS ("One question"), DEREK, MAMA.
+Do not invent new named characters, species or story. Do not use anything from Pokemon or Aniimo. No other studio games' lore.
+
+**Look.** Original, bright, storybook cel-shaded low poly: big soft shapes, saturated colour, warm light, painterly vertex colours, no image
+files, no downloads. It must look *good*: silhouettes first, then colour, then detail. Screenshots are the test.
+
+**Phone first.** Will plays on an iPhone, upright or sideways, by thumb. Budget for the whole frame on a phone: about 180 draw calls and 350k
+triangles. Instance or merge everything repeated. Reuse vectors in update(); allocate nothing per frame. Never need two buttons at once.
+
+## Files: edit ONLY the ones you own
+One shared tree, ten agents at once. Never edit another's file, `src/main.js`, `src/core/*` or this one (message in your report if you need a
+change). You may add files beside yours with your file's name as prefix. Do not run git. Test copies go through `tools/lab.mjs`
+(read its header) with your own name; scripts and screenshots go in the scratchpad folder you are given. The machine has 4 cores for everybody: one browser
+at a time, close it always, keep the window small (480x300 or 390x700), step the sim with `L.step` rather than waiting. Other systems may
+be stubs or half done while you work: guard calls to them, and test yours alone by faking what you need.
+
+## Units and frames
+Metres, seconds, radians. +x east, +z south, y up. `yaw=0` faces +z; forward = (sin yaw, 0, cos yaw). Models face +z, feet at y=0.
+Each file exports `createX(G)` returning the system; `update(dt)` runs every frame in every mode (return early if `!G.playing` when that is right).
+`src/core/kit.js` has the drawing helpers (part, merge, mesh, MAT, GLOWMAT, rng, damp...). `src/core/data.js` has all data. `src/core/height.js` the land.
+
+## G
+`G.mode`: title | play | menu | talk | scene | build. `G.setMode`. `G.on/emit`. `G.save.d` (see save.js), `G.save.give/can/pay`. `G.party` (party.js),
+`G.interact.add` (interact.js). `G.q` quality, `G.phone`. `G.HEIGHT`, `G.DATA`.
+
+**Events**: newgame, loaded, saving(d), mode{from,to}, gain{k,n}, spend, joined{buddy,to}, lead(buddy), levelup{buddy,lv}, canGrow{buddy,to}, grown, healed,
+hurt{n}, faint, interact, spotted{wild}, calmed{wild,unseen}, lostBuddy{wild} (a wild buddy was beaten to 0 hp and is gone), battleStart{foe}, battleEnd{won}, guardianStart{g},
+guardianPhase{g,phase}, guardianLit{g}, bond{buddy}, unbond, region{id,first}, post{id}, built{k}, crafted{k}, slept, day, night, throw{type}, pluck{type}, harvest{k,n}, domeDown.
+
+## Systems
+- `G.world` heightAt(x,z), waterAt(x,z)->level|null, regionAt(x,z), normalAt, addCollider({x,z,r,top?})->remove, addBox({x,z,w,d,yaw,y0,y1})->remove, collide(pos,rad), groundAt(x,z,y) (terrain or a walkable top such as a bridge or stair), rayGround(origin,dir,max)->Vector3|null, climbable(x,z).
+- `G.flora` nodes[{kind:'tree'|'rock'|'bush'|'reed'|'ore', pos, hp, alive}], hitNode(node,dmg,who), nearestNode(pos,kinds,r), inTallGrass(x,z), clearArea(x,z,r) (hide plants for a building), bend(pos,r) (grass parts around walkers).
+- `G.sky` hour, day, isNight, setHour(h), sun, weather, setWeather, domeDown(), render() (post), mood(id|null).
+- `G.fx` burst(kind,pos,{color,n,size}), ring(pos,{color,r,t}), beam(a,b,{color,t}), trail(obj3d,{color})->{stop}, telegraph({kind:'circle'|'cone'|'line',pos,yaw,r,w,t,color})->{cancel}, projectile({from,to|target,speed,color,kind,onHit}), number(pos,text,color), shake(k), flash(color,t), hitstop(t). Burst kinds: light, dark, dust, leaf, spark, water, fire, rock, heart, petal, puff, star.
+- `G.audio` play(name,{pos,vol}), music(name|null), unlock(). All synthesised with WebAudio.
+- `G.chars.make(id)` -> {root, height, hand, play(name)->seconds, setMove(speed,{sneak,swim,air}), lookAt(v|null), update(dt), dispose}. ids WILL ERIN MARCUS ELDER PIP RANGER KISS DEREK MAMA BIBI GUARD BOTTIE LOUIE. play: throw, wave, talk, cheer, hurt, dodge, pluck, build, sit, point, faint.
+- `G.creatures.make(species,{dark:0..1,scale})` -> {root, height, radius, setMove(speed,{air,swim}), play(name)->seconds, setDark(k), flash(color), lookAt, update(dt), dispose}. play: attack, strong, hurt, notice, eat, sleep, happy, faint, roar, windup. `makeSprout(type)` -> {root,type,setMove,play(throw|cheer|carry|pluck),setStage(0..2),update,dispose}.
+- `G.input` move{x,y} (-1..1), look{x,y} (radians this frame), held(k), pressed(k), released(k), eat(k), set(k,down) (for on-screen buttons), sim (tests set {x,y}), device keys|touch|pad. Actions: act throw(hold to aim) jump(also glide/swim up) run sneak dodge bond m1 m2 m3 m4 swap whistle lock type(next sprout kind) menu map.
+- `G.player` pos, vel, yaw, camYaw, camPitch, hp, maxHp, stamina, sneaking, hidden (in tall grass and sneaking), noise 0..1, grounded, swimming, gliding, bonded (buddy|null), aim{active,origin,dir,target,point}, locked (wild|null), model, frozen, invuln, teleport, hurt(n,fromPos), heal, bond(), unbond(), shot({pos,look,t}) (camera for scenes; shot(null) gives it back).
+- `G.sprouts` list, type, setType, cap(), counts(), add(type,pos), throwAt(point|wild|node), whistle(), garden soil plucking, items carried home.
+- `G.wild` list of {id, sp, lv, pos, yaw, hp, maxHp, light 0..1, state: roam|eat|sleep|alert|flee|fight|calm, model, guardian:bool, awareness 0..1, stats}, spawn(sp,lv,x,z), nearest(pos,r,filter), hit(w,{dmg,from,type,by}), shine(w,amount,{unseen}) (adds light; at 1 it is calmed and joins), remove(w).
+- `G.battle` active, foes, buddy (the 3D actor of your lead walking with you: {data, pos, yaw, model, hp}), useMove(slot,strong), cooldown(slot) 0..1, startGuardian(i), guardian, attack(attacker,move,target,strong), recall().
+- `G.home` buildings, canBuild(k), startPlacing(k), craft(k), jobs, assign(uid,buildingIndex), sleep(), plots. `G.town` npcs{ID:{model,pos}}, lightPost(id), travel(id).
+- `G.ui` toast(text,{icon}), say(who,[lines])->Promise, choice(question,[options])->Promise<index>, open(menu), close(), fade(to 0|1,seconds)->Promise, card({title,sub,art})->Promise, banner(title,sub), reveal(buddy)->Promise. `G.story` objective()->{text,pos}|null.
+
+## Numbers everyone shares
+Player: walk 3.4, run 6.6, sneak 1.8 m/s; 100 hp. A wild has `light` and `hp`. Light needed for level L: `6+L*0.9` points; a hit sprout gives 1 (its own kind of buddy: 2; unseen ×2.5; foe below half hp ×1.6).
+Drop hp to 0 and the wild buddy is lost for good (emit lostBuddy; `save.d.lost++`), so soften, do not finish. Calmed: `save.d.shown++`, joins the party or box.
+Damage: `((2*lv/5+2)*power*atk/def)/22+2`, times type effect, times .92..1.08; STRONG ×1.45 power and ×2 wind-up and cooldown. QUICK ×.8.
+Guardian: shield 100 (only light breaks it), then hp to a third, then it kneels and light fills it. Losing puts you back at the last Lantern post with everything you had.
