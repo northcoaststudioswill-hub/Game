@@ -20,7 +20,7 @@ export function makeLast(game, U) {
   bus.on('flow.title', on => { if (!on) { if (title) title.remove(); title = null; return; } if (title) title.remove(); title = el('div', 'fl-title ui', hud); title.append(mark(L)); });
   bus.on('flow.shot', n => { soft = settings.get('flash') === 'soft' || settings.get('motion') === 'less'; flash = n === 1 ? (soft ? 0.62 : 1) : soft ? 0 : 0.22; });
   bus.on('flow.page', p => {
-    if (!p && !print) return; make(); U.root.classList.toggle('plate', !!p && p.kind === 'print' && p.side === 'front'); off(print, !p || p.kind !== 'print'); off(card, !p || p.kind !== 'card'); if (!p) return; if (p.kind === 'card') { card.classList.toggle('q', !!p.question); return; }
+    if (!p && !print) return; make(); U.root.classList.toggle('paged', !!p); U.root.classList.toggle('plate', !!p && p.kind === 'print' && p.side === 'front'); off(print, !p || p.kind !== 'print'); off(card, !p || p.kind !== 'card'); if (!p) return; if (p.kind === 'card') { card.classList.toggle('q', !!p.question); return; }
     print.className = 'fl-print ui ' + p.side; hole.style.display = p.side === 'front' ? '' : 'none'; if (p.side === 'front') { cut(); if (settings.get('flash') !== 'soft') { flash = 0.7; soft = false; } } if (p.side === 'back') { ang = 0; angWas = 1; pushed = false; button(); } else if (turn) { turn.remove(); turn = null; }
   });
   function button() { if (turn) turn.remove(); turn = slip(input, print, 'press', L('envelope_turn'), () => F().ending.press(), { cls: 'fl-turn ui' }); }
