@@ -3,6 +3,7 @@
 // THE RULE: nobody ENDS his work when Tolly comes, he INTERRUPTS it, a little late, and afterwards goes on where he was.
 //   b    1 = busy, 0 = with him. It falls late (each has his own patience) and comes back later still.   T = the clock of his work; it only runs while he is busy
 import * as THREE from 'three';
+import chase from './pim.js';
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = k => { k = clamp(k); return k * k * (3 - 2 * k); }, lerp = (a, b, k) => a + (b - a) * k, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), wrap = x => Math.atan2(Math.sin(x), Math.cos(x));
 // key(u, [t, v], [t, v] ...): from one value to the next, soft at both ends
 const key = (u, ...K) => { if (u <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (u < K[i][0]) return lerp(K[i - 1][1], K[i][1], ss((u - K[i - 1][0]) / (K[i][0] - K[i - 1][0]))); return K.at(-1)[1]; };
@@ -13,7 +14,8 @@ const PATIENCE = { hermit: { late: .1, back: 2.4 }, bru: { late: .5, back: .9 },
 
 // BRU's board under the awning and the little table with the two buns (JORIS, town/dress.js)
 const BOARD = [29.3, -6.9], TABLE = [30.4, -5.3];
-export default function moves(people, G, plan) {
+export default function moves(people, G, plan, words) {
+  const pim = chase(people, G, plan, words); people.pim = pim;
   const S = new Map(), v = new THREE.Vector3(), w = new THREE.Vector3(), get = id => people.get(id);
   // how far can he walk from his place in this direction, on level ground and with nothing in the way? Asked once, when the place stands
   function free(p, yaw, want) { const y = p.pos.y; let d = 0; for (let k = .4; k <= want + .01; k += .4) { const x = p.pos.x + Math.sin(yaw) * k, z = p.pos.z + Math.cos(yaw) * k, g = G.physics.groundAt(x, y + 1, z, 2.5); if (!g || Math.abs(g.point.y - y) > .12) break; v.set(p.pos.x, y + .7, p.pos.z); w.set(Math.sin(yaw), 0, Math.cos(yaw)); if (G.physics.raycast(v, w, k + p.r)) break; d = k; } return Math.max(0, d - .3); }
@@ -93,7 +95,7 @@ const w0 = s.lane.a + s.lane.b > .8 ? (n % 2 ? s.lane.b : -s.lane.a) : 0; if (u 
   function rim() { const c = plan?.CISTERN?.well; if (!c) return null; const [x, z, r] = c, y = (plan.CISTERN.top ?? 0), R = [r + .15, r + .3, r + .45, r]; for (const q of R) { let ok = 0, h = 0; for (let i = 0; i < 12; i++) { const g = G.physics.groundAt(x + Math.sin(i * PI / 6) * q, y + 3, z + Math.cos(i * PI / 6) * q, 4); if (g && g.point.y > y + .2) { ok++; h += g.point.y; } } if (ok === 12) return { x, z, r: q, y: h / 12, way: 1 }; } return null; }
 
   return (p, dt) => {
-    let s = S.get(p.id); if (!s) { S.set(p.id, s = begin(p)); p.still = true; } const W = PATIENCE[p.id], f = DO[p.id], him = G.player.pos; if (!f) return;
+    let s = S.get(p.id); if (!s) { S.set(p.id, s = begin(p)); p.still = true; if (p.id === 'pim') { s.x = plan.CISTERN.well[0]; s.z = plan.CISTERN.well[1] + 2.8; } } if (p.id === 'pim' && pim.on) return pim.step(p, s, dt, turn); const W = PATIENCE[p.id], f = DO[p.id], him = G.player.pos; if (!f) return;
     // disturbed or not: he comes near, or somebody speaks. Until patience is at an end the head stays where the work is: BO's look and his little start of surprise wait for that moment
     const called = p.near || p.talk > .3; s.wait = called ? Math.min(0, s.wait) - dt : Math.max(0, s.wait) + dt; const want = called ? (-s.wait > W.late ? 0 : s.busy ?? 1) : (s.wait > W.back ? 1 : s.busy ?? 1);
     if (called && want) { p.head.rotation.y -= p.look - s.look; p.head.rotation.x += (p.tilt - s.tilt) * .8; p.look = s.look; p.tilt = s.tilt; p.hop = 9; } else { if (called && s.busy) p.hop = 0; s.look = p.look; s.tilt = p.tilt; }

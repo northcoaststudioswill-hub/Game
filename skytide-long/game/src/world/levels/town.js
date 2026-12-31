@@ -160,8 +160,9 @@ export default function (K, G) {
   for (const [x, z, r] of [[-70, 92, 3.4], [-62, 99, 2.2], [68, 90, 3], [59, 97, 2.4], [71, 101, 1.8]]) K.boulder(x, .2, z, r, { sy: .7 });
   // they live as long as the place does: one entity carries them all
   G.spawners.town = () => {
-    G.town.start(); let look = null, lit = null; const all = Object.entries(parts), call = (what, ...a) => { for (const [n, p] of all) if (p[what]) try { p[what](...a); } catch (e) { console.warn('town/' + n + '.js ' + what, e); p[what] = null; } };
+    G.town.start(); let look = null, lit = null; G.game.level?.root.traverse(o => { if (o.isMesh && ['rope', 'sand', 'stone_trim'].includes(o.userData.mat)) o.castShadow = false; });   // ground and ropes throw no shadow one would miss, and a phone pays for each
+    const all = Object.entries(parts), call = (what, ...a) => { for (const [n, p] of all) if (p[what]) try { p[what](...a); } catch (e) { console.warn('town/' + n + '.js ' + what, e); p[what] = null; } };
     return { parts, step(dt) { call('step', dt); }, frame(dt, real) { if (!look) { look = G.town.look = townLook(G, { water: P.HARBOUR.water }); look.mist?.([0, 100], [150, 90]); } if (G.town.windows && G.town.windows !== lit) look.windows?.(lit = G.town.windows); look.frame?.(real ?? dt); call('frame', dt, real); }, dispose() { look?.stop?.(); call('dispose'); } };
   }; K.entity({ type: 'town', pos: [0, 0, 0] });
-  return { plan: P, name: 'The Town', spawn: P.spawnAt(G.town?.from), noFloor: true, move: 'town', killY: -20, mood: 'town', cell: 45, seaY: 130, ceilingY: 130 };
+  return { plan: P, name: 'The Town', spawn: P.spawnAt(G.town?.from), noFloor: true, move: 'town', killY: -20, mood: 'town', cell: 110, seaY: 130, ceilingY: 130 };
 }

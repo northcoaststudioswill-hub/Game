@@ -35,13 +35,13 @@ export const HOURS = {
 };
 const KEYS = [[.28, 'morning'], [.60, 'noon'], [.90, 'evening']];
 import { MOODS } from './moods.js';
-MOODS.town = { ...HOURS.morning, seaY: -9 };
+MOODS.town = { ...HOURS.morning, seaY: 130 };
 export function hourOf(h) { let i = 0; while (i < KEYS.length - 2 && h > KEYS[i + 1][0]) i++; const [a0, A0] = KEYS[i], [b0, B0] = KEYS[i + 1], k = Math.min(1, Math.max(0, (h - a0) / (b0 - a0))), A = HOURS[A0], B = HOURS[B0], o = { ...A }, n = c => [1, 3, 5].map(j => parseInt(c.slice(j, j + 2), 16));
   for (const f in A) { const a = A[f], b = B[f]; if (typeof a === 'string') { const x = n(a), y = n(b); o[f] = '#' + x.map((v, j) => Math.round(v + (y[j] - v) * k).toString(16).padStart(2, '0')).join(''); } else if (typeof a === 'number') o[f] = a + (b - a) * k; else if (Array.isArray(a)) o[f] = a.map((v, j) => v + (b[j] - v) * k); } return o; }
 // const look = townLook(G, { water: 0 }) in the level, after art has started it; look.frame(dt) every picture, look.stop() at the end. It follows G.town.hour by itself.
 // The open sky with the sea to the horizon is the one from the top of the Peal: whatever is above `water` stands in free air
 export function townLook(G, { water = 0 } = {}) {
-  let at = -1, t = 0; const set = h => { at = h; Object.assign(MOODS.town, hourOf(h), { seaY: water - 9 }); G.art.mood('town'); G.art.skyU.uAir.value = water; G.art.skyU.uStars.value = Math.min(1, Math.max(0, (h - .72) / .2)); };
+  let at = -1, t = 0; const set = h => { at = h; Object.assign(MOODS.town, hourOf(h), { seaY: water + 130 }); G.art.mood('town'); G.art.skyU.uAir.value = water; G.art.skyU.uStars.value = Math.min(1, Math.max(0, (h - .72) / .2)); };
   set(G.town?.hour ?? .28); const glow = lights(G), haze = mist(G, water);
   return { get hour() { return at; }, set, windows: glow.set, lit: glow.lit, mist: haze.place,
     frame(dt) { const h = G.town?.hour ?? at; glow.frame(dt, at); haze.frame(dt, at); if (Math.abs(h - at) < .004 || (t += dt) < .25) return; t = 0; set(h); },

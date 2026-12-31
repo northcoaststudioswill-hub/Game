@@ -103,7 +103,7 @@ export function createPeople(G, { root, at, words = {}, height = null, doors = [
     frame(dt, real = dt) {
       t += dt; const P = G.player, play = G.game.state === 'playing'; mat.userData.u.uTime.value = t; let best = null, bd = 1e9;
       for (const p of list) { if (p.hidden) continue; const W = p.W;
-        a.copy(P.pos).sub(p.pos); const flat = Math.hypot(a.x, a.z), d = Math.max(0, flat - p.r), level = a.y > -1.6 && a.y < p.top + .8, there = d < p.notice + (p.near ? 2 : 0) && Math.abs(a.y) < 7, dir = Math.atan2(a.x, a.z); if (level && d < (talk === p ? 4.4 : 3.2) && d < bd) { bd = d; best = p; }
+        a.copy(P.pos).sub(p.pos); const flat = Math.hypot(a.x, a.z), d = Math.max(0, flat - p.r), level = !p.quiet && a.y > -1.6 && a.y < p.top + .8, there = d < p.notice + (p.near ? 2 : 0) && Math.abs(a.y) < 7, dir = Math.atan2(a.x, a.z); if (level && d < (talk === p ? 4.4 : 3.2) && d < bd) { bd = d; best = p; }
         // nobody walks through anybody: he is led round, softly
         if (play && a.y > -1 && a.y < p.top * .8 && flat < p.r + .30 && flat > .01) { const k = (p.r + .30 - flat) * Math.min(1, dt * 14) / flat; P.pos.x += a.x * k; P.pos.z += a.z * k; }
         // the head at once, the body after it, slowly
@@ -138,4 +138,4 @@ export function small(G, n = 0) {
 // for levels/town.js
 import * as WORDS from './words.js';
 import moves from './moves.js';
-export default function (K, G, plan) { const P = createPeople(G, { root: K.root, at: plan.PEOPLE, words: WORDS, doors: plan.DOORS.map(d => ({ pos: new THREE.Vector3(...d.pos), h: 3 })) }); K.root.addEventListener('removed', () => P.dispose()); /* town.js calls frame(dt, real) itself; a K.update here as well let them live twice as fast */ P.move = moves(P, G, plan); G.TOWNFOLK = P; return P; }
+export default function (K, G, plan) { const P = createPeople(G, { root: K.root, at: plan.PEOPLE, words: WORDS, doors: plan.DOORS.map(d => ({ pos: new THREE.Vector3(...d.pos), h: 3 })) }); K.root.addEventListener('removed', () => P.dispose()); /* town.js calls frame(dt, real) itself; a K.update here as well let them live twice as fast */ P.move = moves(P, G, plan, WORDS); G.TOWNFOLK = P; return P; }

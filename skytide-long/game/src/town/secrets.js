@@ -2,7 +2,7 @@
 // THE DEN, behind the hole one is too fat for with the bell on: the small ones have drawn the town on the wall in chalk. It is never finished: whoever he has spoken to, every letter, the evening song and every light that is back is in it the next time.
 //   And he himself, as nobody else has drawn him: a black ball with two eyes, and his bell lies beside him.
 // THE NEST in the cliff, from which one sees everything: a little hand bell on a crooked post. Whoever rings it hears the town answer, gong after gong, from near to far. And when it has gone quiet, one more, very far away, behind the shut gate.
-//   'town:answer' { i, n, pos } each gong as it answers · 'town:her' { pos } the last one, only as long as words.js misses somebody
+//   'town:answer' { i, n, pos } each gong as it answers · 'town:her' { pos } the last one, whoever it may be (Pip)
 import * as THREE from 'three';
 import { MISSED } from './words.js';
 import { DOORS } from './state.js';
@@ -65,7 +65,7 @@ export default function secrets(K, G, P) {
   Object.assign(out, { inDen, at, draw: () => { if (cv) { draw(cv, T); tex.needsUpdate = true; was = sign(); } },
     frame(dt) {
       const p = G.player.pos; if (D) { const near = Math.hypot(p.x - (D.x0 + D.x1) / 2, p.z - (D.z0 + D.z1) / 2) < 14 && Math.abs(p.y - D.floor) < 5; root.children[0].visible = jar.visible = near; if (near) { if (was !== sign()) out.draw(); lamp ||= G.art.light?.(V(D.x0 + 1.4, D.floor + .9, D.z0 + 1.6), 11, 2.2, '#ffc07a'); } else if (lamp) { lamp.off?.(); lamp = null; } if (inDen(p) && !T.found('den')) T.find('den', 'secret'); }
-      if (ans) { ans.t += dt; while (ans.i < all.length && ans.t > .4 + all[ans.i].d / 34) { const g = all[ans.i]; G.fx.ringWave(g.pos, 3 + g.d * .075, 0xffe7a0, { life: .95, face: 1, width: .3 }); G.audio.sfx('pearl', { pos: g.pos, note: ans.i % 8, gain: .6 }); G.events.emit('town:answer', { i: ans.i++, n: all.length, pos: g.pos }); } if (!ans.her && MISSED.who && ans.t > ans.end + 2.6) { ans.her = true; G.fx.ringWave(her, 34, 0xffe7a0, { life: 2.6, face: 1, width: .07, alpha: .8 }); G.audio.sfx('greatbell', { gain: .16, rate: .84 }); G.events.emit('town:her', { pos: her }); } }
+      if (ans) { ans.t += dt; while (ans.i < all.length && ans.t > .4 + all[ans.i].d / 34) { const g = all[ans.i]; G.fx.ringWave(g.pos, 3 + g.d * .075, 0xffe7a0, { life: .95, face: 1, width: .3 }); G.events.emit('town:answer', { i: ans.i++, n: all.length, pos: g.pos }); } if (!ans.her && ans.t > ans.end + 2.6) { ans.her = true; G.fx.ringWave(her, 34, 0xffe7a0, { life: 2.6, face: 1, width: .07, alpha: .8 }); G.events.emit('town:her', { pos: her }); } }
     },
     dispose() { off?.(); lamp?.off?.(); G.scene.remove(root); tex?.dispose(); root.traverse(o => { o.geometry?.dispose?.(); }); } });
   return out;
