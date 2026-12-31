@@ -17,7 +17,8 @@ for(const[k,f]of make)G[k]=f(G);
 /* update order */
 const order=['input','story','player','sprouts','wild','battle','party','home','town','interact','world','flora','fx','sky','audio','ui'];
 G.step=dt=>{G.dt=dt;G.time+=dt;for(const k of order){const s=G[k];if(s&&s.update)try{s.update(dt)}catch(e){if(!G['_err'+k]){G['_err'+k]=1;console.error('update '+k,e)}}}G.input.endFrame&&G.input.endFrame()};
-G.draw=()=>{if(G.sky.render)G.sky.render();else renderer.render(G.scene,G.camera)};
+let fr=0;G.draw=()=>{if(phone){renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(fr++&1)} /* on a phone the shadows redraw every other frame */
+ if(G.sky.render)G.sky.render();else renderer.render(G.scene,G.camera)};
 function size(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(dev?1:Math.min(devicePixelRatio,G.q.pixel));renderer.setSize(w,h,false);G.camera.aspect=w/h;G.camera.fov=w<h?68:56;G.camera.updateProjectionMatrix();G.emit('resize',{w,h})}
 addEventListener('resize',size);size();
 G.startNew=(o={})=>{G.save.reset();G.emit('newgame',o);G.setMode('play')};

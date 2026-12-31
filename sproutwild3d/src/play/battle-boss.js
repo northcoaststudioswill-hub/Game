@@ -5,7 +5,7 @@ import {THREE,part,merge,mesh,ball,box,cyl,cone,tor,GLOWMAT,clamp,angDiff,damp,r
 import {createBottie} from './battle-bottie.js';
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),sin=Math.sin,cos=Math.cos;
 /* scale, how much hp over a plain one, how much each point of light breaks and fills */
-export const BT={shield:4.4,fill:.05,hp:[2.6,2.9,2.7,2.7,3.6],dmg:[14,15,16,17,18],bomb:22,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
+export const BT={shield:3,fill:.036,hp:[4.4,4.8,4.6,5,5.6],dmg:[10,10,12,11.5,10.5],bomb:20,scale:[2.35,2.3,2.4,2.1,2.5],gap:[1.7,1.15,1]};
 export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];const X={on:null,list};
  const v=(x,y,z)=>new THREE.Vector3(x,y,z),D=()=>G.save.d;
  /* ---- look: dark shell, sigil ---- */
@@ -142,7 +142,8 @@ export function createBosses(G,C,B){const T=C.T,P=G.player,M=C.M,h=C.h,list=[];c
  X.update=(dt,sd)=>{for(const b of list){const d=b.dist();if(!b.w){if(d<130&&b.allowed())b.make();else continue}else if(d>160&&!b.on){b.drop();continue}
    const w=b.w,p=w.pos;if(!b.lit&&!G.wild.list.includes(w)&&!w.gone)G.wild.list.push(w);
    if(b.on){/* leaving the ring gives up the fight, cleanly */
-    if(d>b.g.r+3.5&&!b.over){C.toast('You stepped out of the ring. It settles back into the dark.');X.stop('left');continue}
+    if(d>b.g.r+1&&!b.over){b.outT=(b.outT||0)+dt;if(b.outT>.3&&!b.outSaid){b.outSaid=true;C.toast('Step back into the ring, or the Guardian will settle down again.')}}else{b.outT=0;b.outSaid=false}
+    if((d>b.g.r+9||b.outT>3)&&!b.over){b.outT=0;b.outSaid=false;C.toast('You stepped out of the ring. It settles back into the dark.');X.stop('left');continue}
     if(!b.over&&!w.under){const x=P.pos.x-p.x,z=P.pos.z-p.z,q=Math.hypot(x,z),m=w.radius*.62+.4;if(q<m&&q>.01&&!(w.speed>6)&&P.pos.y-p.y<w.height){P.pos.x=p.x+x/q*m;P.pos.z=p.z+z/q*m}}}
    else if(!b.lit){w.pos.y=b.y0;w.speed=0;w.animT-=dt;if(d<60&&w.animT<=0){w.animT=2.2;w.model.play&&w.model.play(b.i===4?'talk':'sleep')}if(d>13)b.armed=true;if(b.armed&&!X.on&&G.playing&&P.hp>0&&!P.dead&&b.allowed()&&d<w.radius+4.2)X.start(b.i)}
    else{/* lit: it looks at you, content, and stays */w.yaw+=angDiff(w.yaw,Math.atan2(P.pos.x-p.x,P.pos.z-p.z))*Math.min(1,dt*1.5);w.animT-=dt;if(d<40&&w.animT<=0){w.animT=rnd(5,9);w.model.play&&w.model.play(Math.random()<.5?'happy':'eat');C.fx('burst','light',C.v(p.x,p.y+w.height*.7,p.z),{color:b.g.c,n:8})}w.model.root.position.copy(p);w.model.root.rotation.y=w.yaw;if(d<90){w.model.setMove(0,{});w.model.update(dt)}const m=w.radius*.62+.4,x=P.pos.x-p.x,z=P.pos.z-p.z,q=Math.hypot(x,z);if(q<m&&q>.01){P.pos.x=p.x+x/q*m;P.pos.z=p.z+z/q*m}}

@@ -64,7 +64,6 @@ export function createPlayer(G){
   P.invuln=Math.max(0,P.invuln-dt);I.dodgeCd-=dt;I.faceT-=dt;I.rest-=dt;I.skid-=dt;
   const inp=G.input,can=G.playing&&!P.frozen&&!P.dead&&!I.seq,mayWalk=can||mode==='build'&&!P.frozen&&!P.dead,b=P.bonded,spec=b?bond.spec:null,mv=inp.move;
   aim.lock(dt);bond.update(dt,can);aim.update(dt,can);
-  if(P.locked&&P.bonded!==b)P.locked=P.locked; /* the lock stays through a bond change */
   /* wish: which way, how fast */
   let mx=0,mz=0,m=0;if(mayWalk){const s=Math.sin(P.camYaw),c=Math.cos(P.camYaw);m=Math.min(1,Math.hypot(mv.x,mv.y));if(m>.05){mx=(mv.x*c-mv.y*s)/m;mz=(-mv.x*s-mv.y*c)/m;const l=Math.hypot(mx,mz);mx/=l;mz/=l}else m=0}
   const walk=b&&bond.spec?bond.spec.walk:WALK,runS=b&&bond.spec?bond.spec.run:RUN;let speed=0;const full=inp.running||inp.analog&&m>.82;

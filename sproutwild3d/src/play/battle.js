@@ -8,17 +8,18 @@ export const TUNE={us:.5,foe:.95,angry:.25,soft:.55,open:1,player:1.25,evade:.4,
 export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V(),_b=V(),_c=V();
  const fx=(k,...a)=>{const f=G.fx&&G.fx[k];if(!f)return null;if(k==='beam'){a[0]=a[0].clone();a[1]=a[1].clone()}try{return f.apply(G.fx,a)}catch(e){if(!fx['e'+k]){fx['e'+k]=1;console.error('fx '+k,e)}return null}};
  const snd=(n,pos,vol)=>{try{G.audio.play(n,{pos,vol})}catch(e){}},toast=(t,o)=>{try{G.ui.toast(t,o)}catch(e){}},rnd=(a,b)=>a+Math.random()*(b-a);
- const C={G,T,fx,snd,toast,active:false,main:null,calmFor:99,slow:1,h:(x,z)=>G.world.heightAt(x,z),ground:(x,z,y)=>{const v=G.world.groundAt?G.world.groundAt(x,z,y):G.world.heightAt(x,z);return Number.isFinite(v)?v:G.world.heightAt(x,z)},water:(x,z)=>{const w=G.world.waterAt(x,z);return w===undefined?null:w},
+ let cur=null;const C={G,T,fx,snd,toast,active:false,main:null,calmFor:99,slow:1,h:(x,z)=>G.world.heightAt(x,z),ground:(x,z,y)=>{const v=G.world.groundAt?G.world.groundAt(x,z,y):G.world.heightAt(x,z);return Number.isFinite(v)?v:G.world.heightAt(x,z)},water:(x,z)=>{const w=G.world.waterAt(x,z);return w===undefined?null:w},
   v:(x,y,z)=>_a.set(x,y,z),v2:(x,y,z)=>_b.set(x,y,z),collide:(p,r)=>G.world.collide(p,r)};
  /* ---- small scripts that run over time ---- */
- C.run=(g,owner=null)=>{const t={g,owner,side:owner&&owner.side||'us',wait:0,props:[],shapes:[],dead:false,first:true};tasks.push(t);return t};
+ C.run=(g,owner=null)=>{if(cur&&cur.dead)return{dead:true};const t={g,owner,side:owner&&owner.side||'us',wait:0,props:[],shapes:[],dead:false,first:true};tasks.push(t);return t};
  const end=t=>{t.dead=true;for(const p of t.props)p.end();for(const s of t.shapes)T.cancel(s)};
  C.cancel=owner=>{for(const t of tasks)if(t.owner===owner&&!t.dead)end(t);if(owner){owner.lift=0;owner.busy=null}};
  C.busy=o=>!!(o.busy&&!o.busy.dead);
- let cur=null;const prop0=T.prop;T.prop=(k,s)=>{const p=prop0(k,s);if(cur)cur.props.push(p);return p};
+ const prop0=T.prop;T.prop=(k,s)=>{const p=prop0(k,s);if(cur)cur.props.push(p);return p};
  const spare=[];
  function runTasks(dt){for(let i=0;i<tasks.length;i++){const t=tasks[i];if(t.dead)continue;const d=dt*(t.side==='them'?C.slow:1);t.wait-=d;if(t.wait>0)continue;let n=0;cur=t;
-   try{while(!t.dead&&t.wait<=0){const r=t.g.next(d);if(r.done){t.dead=true;for(const p of t.props)p.end();break}if(!r.value)break;t.wait+=r.value;if(++n>20)break}}catch(e){console.error('battle task',e);end(t)}cur=null}
+   /* a blow in here may end the whole fight; then whatever it went on to make is taken away again */
+   try{while(!t.dead&&t.wait<=0){const r=t.g.next(d);if(r.done){t.dead=true;for(const p of t.props)p.end();break}if(!r.value)break;t.wait+=r.value;if(++n>20)break}}catch(e){console.error('battle task',e);end(t)}cur=null;if(t.dead)end(t)}
   spare.length=0;for(const t of tasks)if(!t.dead)spare.push(t);tasks.length=0;for(const t of spare)tasks.push(t)}
  /* ---- bodies ---- */
  const buddy=createBuddy(G,C);C.buddy=buddy;const isMe=c=>c===buddy&&P.bonded||c===me;
@@ -32,7 +33,7 @@ export function createBattle(G){const P=G.player,T=createTele(G),tasks=[],_a=V()
  C.slowFoe=(c,t)=>{if(c&&c.side==='them')c.slowT=t};
  C.knock=(c,t,d)=>{if(!C.ok(t)||t.guardian||t.phantom)return;const a=C.body(c),b=C.body(t),q=Math.hypot(b.x-a.x,b.z-a.z)||1,ux=(b.x-a.x)/q,uz=(b.z-a.z)/q;if(t===me)return;C.run(function*(){let k=0;while(k<.2){const dt=yield 0;k+=dt;if(!C.ok(t))return;C.go(t,C.body(t).x+ux*d*dt/.2,C.body(t).z+uz*d*dt/.2)}}(),null)};
  C.buff=(c,k,m,t)=>{(c.buff=c.buff||{})[k]={m,t}};const mod=(c,k)=>c.buff&&c.buff[k]?c.buff[k].m:1;
- C.threat=(c,s,t,o)=>{s.side='them';s.by=c;T.show(s,t,o||{color:c.dangerColor||'#ff5630'});if(cur)cur.shapes.push(s);return s};
+ C.threat=(c,s,t,o)=>{s.side='them';s.by=c;T.show(s,t,o||{color:c.dangerColor||'#ff5630'});if(cur){cur.shapes.push(s);if(cur.dead)T.cancel(s)}return s};
  const M=createMoves(C);C.M=M;
  /* ---- damage ---- */
  const typesOf=c=>c.types||(sp(c.sp)||{t:[]}).t,num=(p,h,t,col)=>fx('number',_c.set(p.x+rnd(-.3,.3),p.y+h,p.z),t,col);

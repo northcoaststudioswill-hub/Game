@@ -5,7 +5,7 @@ const GA=2.399963,FAR=30,SIZE=1.3;
 export function createSprouts(G){
  const R=Math.random,list=[],v=new THREE.Vector3(),u=new THREE.Vector3(),anchor=new THREE.Vector3(),SW={swim:false,air:false},has=[0,0,0,0,0,0];let type=0,uid=1,cool=0,frame=0,nF=0,moving=false;
  const fx=(n,a,b,c)=>G.fx[n]&&G.fx[n](a,b,c),snd=(n,p)=>G.audio.play&&G.audio.play(n,{pos:p});
- const cap=()=>8+4*G.save.d.builds.filter(b=>b.k==='pen').length;
+ const cap=()=>8+4*G.save.d.builds.filter(b=>b.k==='pen').length+(G.home&&G.home.squadBonus||0);
  const counts=()=>{const c=[0,0,0,0,0,0];for(const s of list)c[s.type]++;return c};
  const count=()=>list.length,ready=s=>s.state==='follow'||s.state==='hand'||s.state==='back'&&!s.item&&dist2(s.pos,G.player.pos)<7;
  const available=()=>{const c=[0,0,0,0,0,0];for(const s of list)if(ready(s))c[s.type]++;return c};

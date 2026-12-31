@@ -72,6 +72,7 @@ color:#fff;font-size:15px;line-height:1.3;font-weight:600;letter-spacing:.005em;
 .tag .nm{font-size:12.5px;font-weight:900;line-height:1.1;display:flex;align-items:center;gap:4px}.tag .nm i{width:8px;height:8px;border-radius:50%;border:1px solid var(--ink)}
 .tag .bar{height:5px;margin-top:3px;border-width:1px;min-width:62px}
 .tag .eye{position:absolute;left:0;bottom:37px;transform:translateX(-50%);width:34px;height:22px}.tag .eye svg{position:absolute;left:0;top:0;width:34px;height:22px}.tag .eye b{position:absolute;left:0;right:0;bottom:0;overflow:hidden;display:block}.tag .eye b svg{top:auto;bottom:0}
+.tag .sgn{position:absolute;left:-12px;bottom:37px;width:24px;height:24px}.tag .sgn svg{width:24px;height:24px}
 .tag .bang{position:absolute;left:-8px;bottom:36px;width:16px;text-align:center;font-size:34px;font-weight:900;line-height:1;color:#ff6a4a;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;animation:bang .3s cubic-bezier(.2,2,.5,1)}
 @keyframes bang{from{transform:translateY(14px) scale(.2)}}
 .ret{position:absolute;left:0;top:0;width:0;height:0}
@@ -155,6 +156,7 @@ color:#fff;font-size:15px;line-height:1.3;font-weight:600;letter-spacing:.005em;
 .xp{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--dim);margin-top:5px}.xp .bar{flex:1}.xp i{font-style:normal;width:22px;color:#fff}
 .tabs{display:flex;gap:8px;margin-bottom:14px}.tabs .tile{justify-content:center;font-weight:900;min-height:44px;padding:6px 4px!important;font-size:14px;letter-spacing:.03em;flex:1}.tabs .cur:not(.on){box-shadow:inset 0 -5px 0 var(--gold)}
 .goal{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;padding:5px 0}.goal svg{width:21px;height:21px}.goal.done{color:var(--leaf)}.goal .r{margin-left:auto;font-weight:900}
+.gls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 18px}
 .sld{display:flex;gap:3px;margin-top:7px;max-width:230px}.sld i{flex:1;height:15px;border-radius:3px;background:#0f171f;border:1.5px solid var(--ink)}.sld i.f{background:var(--gold)}.tile.on .sld i{background:#e4d28c}.tile.on .sld i.f{background:var(--rust)}
 .step{width:44px;height:44px;border-radius:10px;background:#16202a!important;display:grid;place-items:center;font-size:24px!important;font-weight:900!important;flex:none}.tile.on .step{background:var(--gold)!important}
 .seg{display:flex;margin-left:auto;gap:4px}.seg button{padding:9px 11px!important;min-height:44px;border-radius:9px;background:#16202a!important;font-size:13px!important;font-weight:900!important;color:var(--dim)!important}.seg button.f{background:var(--gold)!important;color:var(--ink)!important}.tile.on .seg button:not(.f){background:#e4d28c!important;color:#5a4a28!important}.tile.on .seg button.f{background:var(--rust)!important;color:#fff!important}
@@ -204,7 +206,8 @@ color:#fff;font-size:15px;line-height:1.3;font-weight:600;letter-spacing:.005em;
 .pg{grid-template-columns:repeat(3,1fr)}.pg .last{grid-column:auto}.sup{grid-template-columns:repeat(8,1fr)}
 .two{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start}.two.r{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.two .stick2{position:sticky;top:0;max-height:calc(100vh - 96px);overflow-y:auto;scrollbar-width:none;touch-action:pan-y;border-radius:14px}
 .obj{font-size:13.5px}}
-@media (max-width:699px){.cmp{top:calc(var(--st) + 60px)}.obj{top:calc(var(--st) + 94px)}.toasts{top:calc(var(--st) + 146px)}.gains{top:43%}.banner{top:29%}.hud:not(.desk) .free{right:122px;bottom:calc(100% + 22px)}.gb{top:calc(var(--st) + 64px)}.cmp canvas{width:230px}
+@media (max-width:699px) and (orientation:landscape){.cmp,.cmp canvas{width:min(170px,32vw);height:auto}.obj{top:calc(var(--st) + 60px);max-width:58vw}.toasts{top:calc(var(--st) + 104px)}.gb{top:calc(var(--st) + 50px)}}
+@media (max-width:699px) and (orientation:portrait){.cmp{top:calc(var(--st) + 60px)}.obj{top:calc(var(--st) + 94px)}.toasts{top:calc(var(--st) + 146px)}.gains{top:43%}.banner{top:29%}.hud:not(.desk) .free{right:122px;bottom:calc(100% + 22px)}.gb{top:calc(var(--st) + 64px)}.cmp canvas{width:230px}
 .hd .rt{font-size:13px}}
 @media (min-height:760px) and (max-width:699px){.pg:not(.one) .tile{min-height:88px}}
 @media (max-height:480px){.hd{padding-top:max(3px,env(safe-area-inset-top))}.hd .rw{height:44px}.pg{gap:9px}.pg .tile{min-height:62px;padding:6px 10px!important}.bd{padding-top:11px;padding-bottom:11px}.ft{padding-top:7px;padding-bottom:max(7px,env(safe-area-inset-bottom))}
