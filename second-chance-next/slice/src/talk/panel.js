@@ -2,7 +2,7 @@
    Paper is what you can do; dark is what somebody said. It stops drawing whatever the interface department says it draws: ui.draws = { talk: true, radio: true }. */
 import { CSS } from './style.js';
 export function makePanel(game, K) {
-  const { bus, input, data } = game, L = data.line; let made = false, E = {}, slips = [], hold = null, was = -1, drain = null, wasLeft = -1, device = '', holdV = '', stopWas = '';
+  const { bus, input, data } = game, L = data.line; let made = false, E = {}, hold = null, was = -1, drain = null, wasLeft = -1, device = '', holdV = '', stopWas = '';
   const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (parent) parent.append(e); return e; };
   const draws = k => !(game.ui.draws && game.ui.draws[k]), hide = (e, on) => e.classList.toggle('hid', on), name = id => (game.content.cast[id] || { name: '' }).name;
   function make() {
@@ -16,10 +16,10 @@ export function makePanel(game, K) {
   function slip(parent, act, words, run, held) {
     const b = el('button', 'tk-slip', parent), k = key(act); if (held) { b.classList.add('tk-hold'); el('i', '', b); } if (k) b.append(k); el('span', 'tk-do', b, words); if (held) { el('span', 'tk-held', b, L('hold')); b.onpointerdown = e => { e.preventDefault(); input.touch('letlie', true); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => input.touch('letlie', false); } else b.onclick = run; return b;
   }
-  function line(l) { make(); if (!draws('talk')) return; hold = null; E.list.replaceChildren(); hide(E.col, false); hide(E.box, !l.say); if (l.say) { E.who.textContent = name(l.who); E.say.textContent = l.say; E.box.dataset.who = l.who === 'dez' ? 'dez' : ''; more(true); } stop(); }
+  function line(l) { make(); if (!draws('talk')) return; hold = null; E.col.classList.remove('tk-choosing', 'tk-picking'); E.list.replaceChildren(); hide(E.col, false); hide(E.box, !l.say); if (l.say) { E.who.textContent = name(l.who); E.say.textContent = l.say; E.box.dataset.who = l.who === 'dez' ? 'dez' : ''; more(true); } stop(); }
   const more = on => { E.more.replaceChildren(); if (on) { const k = key('ok'); if (k) E.more.append(k); el('span', '', E.more, L('next')); } };
   function choose() {
-    make(); const T = K.now; if (!draws('talk') || !T || !T.choosing) return; hide(E.col, false); more(false); E.list.replaceChildren(); slips = []; hold = null; const P = K.picking;
+    make(); const T = K.now; if (!draws('talk') || !T || !T.choosing) return; hide(E.col, false); E.list.replaceChildren(); hold = null; const P = K.picking; E.col.classList.add('tk-choosing'); E.col.classList.toggle('tk-picking', !!P);
     if (P) { el('div', 'tk-head', E.list, L('show_what')); P.cards.forEach((c, i) => { const d = data.card(c), b = el('button', 'tk-slip tk-card' + (i === P.i ? ' on' : ''), E.list); el('span', 'tk-do', b, d.name); el('span', 'tk-note', b, d.line); b.onclick = () => K.answer('show', c); }); return; }
     for (const v of T.options) { if (v === 'press' && T.stop) continue; const b = slip(E.list, v, T.label(v) || L(v), v === 'show' ? () => K.pick() : () => K.answer(v), v === 'letlie'); if (v === 'letlie') { hold = b.querySelector('i'); was = -1; } } stop();
   }
