@@ -60,7 +60,7 @@ export function install(game) {
       if (beat) { bt += dt; const s = beat.steps[bi]; if ((s.wait !== undefined && bt >= s.wait) || (s.until && rules.test(s.until)) || (s.say && ((bt > 0.3 && input.take('ok')) || (s.for && bt >= s.for))) || (s.wait === undefined && !s.until && !s.say)) nextBeat(); }
       if (q) { let n = base; while (n < q.steps.length && rules.test(q.steps[n].done)) n++; if (n !== qi) { const from = qi; if (n > from) for (let i = from; i < n; i++) if (q.steps[i]) rules.run(q.steps[i].leave); qi = n; const s = q.steps[n]; if (s) { if (n > from) rules.run(s.enter); bus.emit('flow.step', q.id, s.id); } } if (N) kept(); }
       /* a fixed lens that nobody is holding any more is given back to the street */
-      stray = cam.id === 'fixed' && game.mode.is('street') && !F.looks.on && !F.staging && !beat ? stray + dt : 0; if (stray > 0.6) { stray = 0; cam.use('street', 0.6); }
+      stray = N && cam.id === 'fixed' && game.mode.is('street') && !F.looks.on && !F.staging && !beat ? stray + dt : 0; if (stray > 0.6) { stray = 0; cam.use('street', 0.6); }
       F.stage.fixed(dt, dt * game.worldScale); if (acts.length && !F.staging) set_off(dt);
       if (want && !busy()) F.save(want);
     },
