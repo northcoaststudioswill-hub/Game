@@ -50,7 +50,7 @@ export function makeOpening(game, F) {
       const L = D.look_up; cam.shot({ at: [b.x - 2.5, 1.62, b.z + 0.95], look: L, fov: 44, to: { at: [b.x - 2.2, 1.55, b.z + 0.85], fov: 40 }, over: 5 }, 0.35); }
   }
   function held(dt, b) {
-    if (!grab) { if (game.fight.on !== 'grip') loose(); return; }
+    if (!grab) { if (t > 12 && game.fight.on === 'grip') { game.fight.stop(true); player.release('fight'); if (cam.id !== 'street') cam.use('street', 0.7); } if (game.fight.on !== 'grip') loose(); return; }
     const m = grab.mover, shove = Math.hypot(input.x, input.y) > 0.7; player.figure.pose('held_down', { over: 0.15 }); b.yaw = Math.atan2(b.x - m.x, b.z - m.z) + Math.sin(t * 21) * 0.05 * (1 + pull); grab.pose('grips');
     if (t > 1 && t - dt <= 1) say(barks('one breath after that, while he is still holding'));
     if (input.take('hit', 0.2) || input.take('use', 0.2) || input.take('step', 0.2) || input.take('power', 0.2)) { pull += 0.3; hint = 0; input.rumble(0.5, 0.4, 70); game.cam.shake(0.35); m.x += (m.x - b.x) * 0.04; } else pull = Math.max(0, pull + dt * (shove ? 0.45 : -0.06)); if (t > 4 && pull < 0.5) hint = 1;
