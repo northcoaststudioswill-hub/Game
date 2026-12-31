@@ -13,9 +13,6 @@ export const SOUNDS = {
   iggy_2: { of: 'eye', seq: [[0, 'minute.breath', 1], [0.85, 'minute.breath_out', 1], [1.9, 'minute.breath', 1], [2.75, 'minute.breath_out', 1]] },
   iggy_3: { of: [0, 2, 26], seq: [[0, 'minute.gutter', 1], [0.05, 'minute.gutter_low', 1], [0.22, 'minute.gutter', 0.8], [0.5, 'minute.gutter', 0.5]], loud: 2 }
 };
-/* out loud, once each. The words are the writer's (barks/minute); this is when */
-export const WHEN = { 'near the white shoes': 'shoes', 'near the red coat': 'red', "near the man in Otis's light": 'man_mouth', 'near five legs': 'five_legs', "near the man in Iggy's light": 'man_awning', "near Otis, in Iggy's light": 'barman', 'near himself, the second time in': 'you' };
-export const OUT = { own: 'putting out his own', otis: "putting out Otis's", iggy: "putting out Iggy's" };
 export function makeHear(game) {
   const { data } = game, queue = [], line = id => { const t = data.line(id); return t === id ? '' : t; }; let playing = null, pt = 0, pi = 0, gap = 0;
   const H = {
