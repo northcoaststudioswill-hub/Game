@@ -1,0 +1,12 @@
+// node tools/gil-scene.mjs <granny|gift> <out.jpg> [from] [to] [every] [w h] [cols]   A story scene as a sheet, 30 pictures a second underneath. WAVE=1: with the ride before it (Gil)
+import { openGame } from './lib.mjs'; import fs from 'fs'; const [what, out, from = 0, to = 24, every = .6, w = 480, h = 270, cols = 6] = process.argv.slice(2), t0 = Date.now(); const g = await openGame({ level: 'mesas', q: process.env.Q || 'low', w: +w, h: +h });
+await g.page.evaluate(async ([what, wave]) => { G.ui.toast ??= () => { }; const m = await import('/src/cine/' + what + '.js'); window.SCENE = { done: 0, ev: [] }; for (const n of ['granny', 'gift', 'story']) G.events.on(n, e => SCENE.ev.push(n + ':' + e.step)); G.game.state = 'title'; const css = document.createElement('style'); css.textContent = '.hud,.name{visibility:hidden!important}'; document.head.append(css); m.default(G, () => { SCENE.done = 1; }, { wave }); }, [what, !!process.env.WAVE]);
+const N = Math.ceil((to - from) / every) + 1, R = Math.ceil(N / cols), files = []; let t = 0; const step = async s => { while (s > 0) { const d = Math.min(s, .5); await g.page.evaluate(d => G.test.run(d, {}, 30), d); s -= d; } }; await g.page.waitForTimeout(150); await g.page.evaluate(() => { G.test.run(1 / 30, {}, 30); G.test.draw(); G.test.draw(); G.test.draw(); }); await g.page.waitForTimeout(700); await step(from); t = +from;
+for (let i = 0; i < N; i++) { await g.page.evaluate(() => G.test.draw()); const f = `${out}.${i}.jpg`; await g.page.screenshot({ path: f, type: 'jpeg', quality: 86 }); files.push([f, t]); await step(+every); t += +every; await g.page.waitForTimeout(20); }
+const r = await g.page.evaluate(() => ({ done: SCENE.done, ev: SCENE.ev.join(' '), err: G.errors.slice(0, 4), st: G.game.state })); await g.close(); const { execFileSync } = await import('child_process'); execFileSync('python3', ['-I', '-c', `
+import sys,os
+from PIL import Image,ImageDraw
+o,W,H,C=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]);F=[a.split('@') for a in sys.argv[5:]];O=Image.new('RGB',(W*C,H*((len(F)+C-1)//C)))
+for k,(f,t) in enumerate(F):
+    i=Image.open(f).convert('RGB').resize((W,H));ImageDraw.Draw(i).text((5,4),'%.2f'%float(t),fill=(255,255,0));O.paste(i,(k%C*W,k//C*H));os.remove(f)
+O.save(o,quality=86)`, out, String(w), String(h), String(cols), ...files.map(([f, t]) => f + '@' + t)]); console.log(JSON.stringify(r), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); process.exit(0);

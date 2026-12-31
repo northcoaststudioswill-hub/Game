@@ -17,7 +17,7 @@ export default function create(G) {
   function go(K) {
     const q = on; on = null; last = q; lastT = .35; const C = K.C; C.state = 'back'; const now = H(P.vel.x, P.vel.y, P.vel.z), v = Math.max(now, now > 5 ? Math.min(now + 6, Math.abs(Vb) * .95) : 0, 6), fx = Math.sin(dir), fz = Math.cos(dir), along = P.vel.x * fx + P.vel.z * fz; let s = along >= 0 ? 1 : -1, d = dir + (s < 0 ? Math.PI : 0);
     if (K.mag && kick <= 0) { const e = wrap(Math.atan2(K.wish.x, K.wish.z) - d); if (Math.abs(e) > 2) { d += Math.PI; s = -.6; } else d += cl(e, -.6, .6); }
-    const flat = H(along, 0), e = cl(Math.atan2(P.vel.y, Math.max(.1, flat)) * 57.3, ...T.slope) / 57.3, full = s === -.6 ? v * .6 : v + (P.vel.y > 0 ? T.give : 0), up = Math.min(T.up, Math.sin(e) * full), far = Math.sqrt(Math.max(1, full * full - up * up));   // what may not go up goes forward
+    const flat = H(along, 0), e = cl(Math.atan2(P.vel.y, Math.max(.1, flat)) * 57.3, ...T.slope) / 57.3, full = (s === -.6 ? v * .6 : v + (P.vel.y > 0 ? T.give : 0)) + (q.carry ? cl(q.carry.x * Math.sin(d) + q.carry.z * Math.cos(d), 0, 5) : 0), up = Math.min(T.up, Math.sin(e) * full), far = Math.sqrt(Math.max(1, full * full - up * up));   // what may not go up goes forward
     P.vel.set(Math.sin(d) * far, up, Math.cos(d) * far); K.face(P.vel.x, P.vel.z); K.refill(); K.sure = .3; K.set('jump'); G.events.emit('hoop:let', { target: q, speed: full, angle: a * 57.3, pos: P.pos.clone() });
   }
   return {
@@ -28,6 +28,7 @@ export default function create(G) {
     step(dt, ok, K) {
       if (last && (lastT -= dt) <= 0) { last.noAim = false; last = null; } if (!on) return false; const I = G.input, C = K.C; P = G.player;
       if (P.state !== 'swing' || !on.active || C.target !== on) { on = null; if (P.state === 'swing') K.set('air'); if (C.state === 'latched') C.state = 'back'; return false; }
+      if (on.carry && on.carry.lengthSq() > .01) { body.copy(P.vel); P.vel.copy(on.carry); K.sweep(dt, true); P.vel.copy(body); }   // a hoop on a turning yard takes him along; how he swings under it stays as it is on a hoop that stands
       t += dt; C.pos.copy(on.pos); P.aimTarget = null; const q = on.pos;
       if (!ok || !I.throw.down) { if (t < T.tap && ok) { const l = Math.max(.1, H(q.x - P.pos.x, q.z - P.pos.z)), x = (q.x - P.pos.x) / l, z = (q.z - P.pos.z) / l, s = Math.max(H(P.vel.x, P.vel.z), T.tug); on = null; last = C.target; lastT = .35; C.state = 'back'; P.vel.set(x * s, Math.max(P.vel.y, 8), z * s); K.refill(); K.sure = .2; K.set('jump'); } else go(K); if (last) last.noAim = true; return false; }   // this very slice he already jumps or throws again if he pressed
       if (I.jump.buffer > 0 || I.slam.buffer > 0) { go(K); last.noAim = true; return false; }

@@ -5,6 +5,7 @@ import { createTargets } from './core/targets.js';
 import { createSave } from './core/save.js';
 import { createGame, LEVELS } from './core/game.js';
 import createTown from './town/state.js';
+import createJourney from './core/journey.js';
 
 const q = new URLSearchParams(location.search), TEST = q.has('test');
 const G = window.G = {
@@ -48,11 +49,11 @@ async function boot() {
   G.game = createGame(G);
   G.town = createTown(G); G.town.start(); G.systems.push({ name: 'town', frame: dt => G.town.frame(dt) });   // what the town knows (town/state.js)
   if (G.TRY && typeof document.body.append === 'function' && !globalThis.__any) await import('./dev/try.js');
-  if (globalThis.__PAGE === 'town' && !globalThis.__any) (await import('./dev/town.js')).default(G);
+  if (/^(long|town)$/.test(globalThis.__PAGE)) { G.journey = createJourney(G); G.journey.cover(); G.systems.push(G.journey); }   // one game from the start (core/journey.js)
   for (const s of G.systems) s.ready?.();
   resize(); addEventListener('resize', resize);
   await tell(.35, 'world');
-  const direct = q.get('level') || (G.TRY ? 'try_hook' : 'town');
+  const direct = q.get('level') || (G.TRY ? 'try_hook' : globalThis.__PAGE === 'long' ? null : 'town');
   if (direct) await G.game.startLevel(direct);
   else { await G.game.startLevel('mesas', { keepState: true }); G.game.setState('title'); }
   await tell(.95, 'ready');

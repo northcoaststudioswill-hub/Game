@@ -30,7 +30,8 @@ export default function create(G) {
       G.events.on('player:jump', () => { if (mode === 'put') P().vel.y *= T.light; }), G.events.on('player:respawn', wear), G.events.on('player:death', wear)); },
     end() { wear(); for (const f of offs.splice(0)) f(); G.targets.remove?.(target); },
     step(dt, on, K) {
-      const p = P(), I = G.input; rung += dt; refuse -= dt; if (!I.slam.down) { held = 0; armed = true; dent = null; } else if (armed) held += dt;
+      const p = P(), I = G.input; rung += dt; refuse -= dt; if (!I.slam.down) { held = 0; armed = true; dent = null; } else if (armed && !I.slam.quick) held += dt;   /* a drop from a pull button (Y, LB) never leaves the bell, however long it is held (Esme, input.js settle) */
+     
       if (dent && held > T.slam) { const { p: q, m } = dent; dent = null; if (mode === 'on' && on && armed) { if (m) { m.object.updateMatrixWorld(true); m.object.localToWorld(q); } leave(q, m); } }
       if (mode === 'on') { if (on && p.grounded && held > T.hold && (p.state !== 'slide' || p.speed < T.slow || p.groundNormal.y > T.steep)) { const m = p.groundMover; leave(p.pos, m); K.lift(); p.vel.y = T.pop; K.sure = .5; K.set('bounce'); G.events.emit('ring', { pos: pos.clone(), radius: 3, power: .45, chain: 0, kind: 'put', target: null, dir: a.set(0, -1, 0).clone() }); } return false; }
       k = Math.min(1, k + dt * 6);

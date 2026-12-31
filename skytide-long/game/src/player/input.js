@@ -14,8 +14,12 @@ export default function create(G) {
   let ov = null, anyKey = false, lost = false, freeLook = false, lastPX = null, lastPY = null;
   const S = () => G.save.data.settings, playing = () => G.game?.state === 'playing' || G.game?.state === 'ride';
   // one action may be moved to another key or button (Settings, Controls). It leaves its old places, and nobody else may answer to the new one (Ada)
-  const pulls = () => G.move?.button === 'pull', bound = (base, own, n, spare) => { const o = own || {}, on = pulls(), taken = Object.entries(o).filter(([k]) => k !== 'pull' || on).map(e => e[1]), of = m => o[m] != null ? [o[m]] : base[m].filter(c => !taken.includes(c)); if (n === 'pull') { const l = of(n); return l.length ? l : spare.filter(c => !taken.includes(c)).slice(0, 1); } /* both of its places given away: it takes a spare one, never none (Ada) */ const l = of(n); if (!on) return l; const p = bound(base, own, 'pull', spare), r = l.filter(c => !p.includes(c)); return r.length ? r : l; };
+  const pulls = () => G.move?.button === 'pull' || !!G.move?.shares, bound = (base, own, n, spare) => { const o = own || {}, on = pulls(), taken = Object.entries(o).filter(([k]) => k !== 'pull' || on).map(e => e[1]), of = m => o[m] != null ? [o[m]] : base[m].filter(c => !taken.includes(c)); if (n === 'pull') { const l = of(n); return l.length ? l : spare.filter(c => !taken.includes(c)).slice(0, 1); } /* both of its places given away: it takes a spare one, never none (Ada) */ const l = of(n); if (!on) return l; const p = bound(base, own, 'pull', spare), r = l.filter(c => !p.includes(c)); return r.length ? r : l; };
   const keyOf = n => bound(KEYS, S().keys, n, SPARE.keys), padOf = n => bound(PADS, S().pad, n, SPARE.pad);
+  // THREE MOVES TOGETHER (G.move.shares: town, rigging): a press on a pull button is decided ONCE, when it goes down. Something loose is marked: it pulls. Nothing marked: it does what this button did in 1.0 (Y and LB drop, L and R nothing, the wheel looks ahead).
+  // It stays what it was until it is let go. A drop that came from a pull button is `quick`: held for ever it never leaves the bell; that is only ever the drop button itself (Pip, Esme, Juno)
+  const ten = (base, own, c) => ['jump', 'throw', 'slam'].find(n => own?.[n] != null ? own[n] === c : base[n].includes(c) && !Object.entries(own || {}).some(([k, v]) => k !== 'pull' && v === c)) || null; let owner = null;
+  function settle(B, was) { let quick = false; if (!B.pull) owner = null; else if (!owner) { owner = !G.move?.shares || G.move.ready ? 'pull' : was || 'none'; if (owner === 'look') G.cam?.recenter?.(); } if (owner && owner !== 'pull') { B.pull = false; if (owner === 'slam') { quick = !B.slam; B.slam = true; } else if (owner === 'throw' || owner === 'jump') B[owner] = true; } I.slam.quick = quick; return B; }
   const onUI = e => !!e.target?.closest?.('button,input,select,a,[data-ui],[role=button],[role=slider]');
 
   addEventListener('keydown', e => {
@@ -68,7 +72,7 @@ export default function create(G) {
     const dead = (x, y, d = .16) => { const l = Math.hypot(x, y); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.94 - d)) / l; return [x * k, y * k]; };
     let [mx, my] = dead(ax(0), ax(1)); const [lx, ly] = dead(ax(2), ax(3));
     if (bt(14)) mx = -1; if (bt(15)) mx = 1; if (bt(12)) my = -1; if (bt(13)) my = 1;
-    const s = { move: { x: mx, y: -my }, lx: lx * Math.abs(lx), ly: ly * Math.abs(ly), jump: bt(...padOf('jump')), throw: bt(...padOf('throw')), slam: bt(...padOf('slam')), pull: pulls() && bt(...padOf('pull')), pause: bt(9) };
+    const s = { move: { x: mx, y: -my }, lx: lx * Math.abs(lx), ly: ly * Math.abs(ly), jump: bt(...padOf('jump')), throw: bt(...padOf('throw')), slam: bt(...padOf('slam')), pull: pulls() && bt(...padOf('pull')), pause: bt(9) }; s.old = s.pull ? ten(PADS, S().pad, padOf('pull').find(i => bt(i))) : null;
     if (bt(11) && playing()) G.cam?.recenter?.();
     if (Math.hypot(mx, my) > .3 || Math.hypot(lx, ly) > .3 || s.jump || s.throw || s.slam || s.pull || s.pause) I.device = 'pad';   // a stick that only drifts, on the table, does not change the letters for somebody at the keys
     return s;
@@ -90,10 +94,10 @@ export default function create(G) {
     requestLock: lock, any: false, skip: false, holding: 0, gamepad, keyOf, padOf,
     frame(dt) {
       const hit = c => keys.has(c) || tapped.has(c), any = l => l.some(hit), sens = S().sensitivity ?? 1, inv = S().invertY ? -1 : 1, t = I.touch;
-      let mx = 0, my = 0, lx = 0, ly = 0, B;
+      let mx = 0, my = 0, lx = 0, ly = 0, B, was = null;
       I.world = !!ov?.world;   // a test hand that steers in world directions, not relative to the picture
       if (ov) {
-        mx = ov.move?.x || 0; my = ov.move?.y || 0; lx = (ov.look?.x || 0) * 3 * dt; ly = (ov.look?.y || 0) * 2 * dt; B = ov;
+        was = ov.old ?? 'slam'; mx = ov.move?.x || 0; my = ov.move?.y || 0; lx = (ov.look?.x || 0) * 3 * dt; ly = (ov.look?.y || 0) * 2 * dt; B = { ...ov };
         if (ov.world) { const y = G.cam?.yaw ?? 0, s = Math.sin(y), c = Math.cos(y); my = ov.world.x * s + ov.world.z * c; mx = -ov.world.x * c + ov.world.z * s; }
       } else {
         const g = pad(), ti = I.device === 'touch' || t.move.x || t.move.y || t.jump || t.throw || t.slam || t.pull;
@@ -102,9 +106,10 @@ export default function create(G) {
         lx = mouse.dx * .0023 * sens + (hit('KeyE') - hit('KeyQ')) * 2.4 * dt; ly = mouse.dy * .0019 * sens * inv;
         if (g && I.device === 'pad') { lx += g.lx * 3.3 * sens * dt; ly += g.ly * 2.1 * sens * inv * dt; }
         lx += t.look.x * .0062 * sens; ly += t.look.y * .0045 * sens * inv; t.look.x = t.look.y = 0;
+        was = g?.old || (t.pull ? 'slam' : mouse.m || mouse.tm ? 'look' : null);
         B = { jump: any(keyOf('jump')) || g?.jump || t.jump, throw: any(keyOf('throw')) || mouse.l || mouse.tl || g?.throw || t.throw, slam: any(keyOf('slam')) || mouse.r || mouse.tr || g?.slam || t.slam, pull: pulls() && (any(keyOf('pull')) || mouse.m || mouse.tm || g?.pull || t.pull), pause: any(KEYS.pause) || g?.pause || t.pause || lost };
       }
-      const l = Math.hypot(mx, my); if (l < .3) armed = true; const push = armed && l > .6; if (push) armed = false; if (l > 1) { mx /= l; my /= l; }      // push: the moment a stick or a thumb is pushed, once; one still held from before does not count (Juno)
+      settle(B, was); const l = Math.hypot(mx, my); if (l < .3) armed = true; const push = armed && l > .6; if (push) armed = false; if (l > 1) { mx /= l; my /= l; }      // push: the moment a stick or a thumb is pushed, once; one still held from before does not count (Juno)
       I.move.x = mx; I.move.y = my; I.look.x = lx; I.look.y = ly; mouse.dx = mouse.dy = 0; lost = false;
       const frozen = G.time.freeze > 0;
       for (const n of BTN) {

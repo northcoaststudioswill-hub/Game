@@ -73,7 +73,7 @@ export default function create(G) {
       }
     },
     // Velocity of the mover's surface at a world point (includes turning).
-    pointVelocity(m, p, out) { return out.copy(p).applyMatrix4(m.vd).sub(p).divideScalar(m.vdt); },
+    pointVelocity(m, p, out) { out.copy(p).applyMatrix4(m.vd).sub(p).divideScalar(m.vdt); return m.cap ? out.clampLength(0, m.cap) : out; },   // cap: the most a mover gives away to somebody who jumps off (Dov: a yard's tip runs 30 m/s)
     raycast(origin, dir, max = 100, skip = null) {
       ray.origin.copy(origin); ray.direction.copy(dir).normalize(); let best = stat ? rayset(stat, null, ray, max, skip) : null;
       for (const m of movers) {

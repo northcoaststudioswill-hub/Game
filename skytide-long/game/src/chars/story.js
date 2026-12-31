@@ -136,7 +136,7 @@ export function makeStory(G) {
   const bump = (t, a, b) => Math.sin(seg(t, a, b) * PI);
   const wp0 = () => V().copy(spot).add(O).setY(.8);
   return {
-    get on() { return !!live; },
+    get on() { return !!live; }, get live() { return live; },      // for the scenes that lie over these (cine/granny.js, cine/gift.js, Gil)
     prologue() { if (live) end(); return new Promise(r => { begin('prologue').resolve = r; }); }, epilogue() { if (live) end(); return new Promise(r => { begin('epilogue').resolve = r; }); },
     bridge() { if (!live || live.kind !== 'epilogue') { if (live) end(); begin('epilogue'); live.t = 30; live.fresh = true; } live.b = 0; if (!live.fresh) { const c = C(), d = V(); c.getWorldDirection(d); const p = c.position.clone().sub(O); live.bf = [p.toArray(), p.clone().addScaledVector(d, 22).toArray()]; }      /* it begins where the lens stands at this moment, not where it was meant to stand */ G.player.pos.copy(spot).add(O); G.player.pos.x = O.x + 1.4; G.player.pos.y = O.y + FLOOR; G.player.pos.z = O.z + 9; return new Promise(r => { live.resolve = r; }); },
     name(i) { if (live && live.kind === 'epilogue' && live.b == null) live.nm = { i, t: 0 }; },

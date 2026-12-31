@@ -45,6 +45,7 @@ export function createGame(G) {
     },
     completeLevel() {
       if (game.state !== 'playing' && game.state !== 'cutscene') return;
+      if (G.journey?.far()) return void G.events.emit('level:done', { id: game.levelId });   // a level behind a door leads back into the town
       const n = LEVELS.indexOf(game.levelId), S = G.save.data, old = S.levels[game.levelId] || {}, st = game.stats;
       S.levels[game.levelId] = { done: true, pearls: Math.max(old.pearls || 0, st.pearls), pearlsTotal: st.pearlsTotal, relics: st.relics.map((r, i) => r || !!old.relics?.[i]), time: Math.min(old.time || 1e9, st.time), chain: Math.max(old.chain || 0, st.bestChain) };
       S.unlocked = Math.max(S.unlocked, Math.min(LEVELS.length, n + 2)); G.save.write();
