@@ -4,7 +4,7 @@ import { createBank } from './instruments.js';
 import { playTrack, trackInstruments, TRACKS } from './score.js';
 import STEMS from './stems.js';
 import createTownSound, { TRACK as TOWN } from './town.js'; TRACKS.town = TRACKS.beyond = TOWN;   // the first town plays itself (Finn)
-import createScenes from './scenes.js'; import createRiggingSound, { TRACK as RIG } from './rigging.js'; TRACKS.rigging = RIG;   // the first minute, the gift, the wood of masts (Finn)
+import createScenes from './scenes.js'; import createRiggingSound, { TRACK as RIG } from './rigging.js'; TRACKS.rigging = RIG; import createScalesSound, { TRACK as SCA } from './scales.js'; TRACKS.scales = SCA;   // the first minute, the gift, the wood of masts (Finn)
 const URL_ = n => new URL(`../../assets/audio/${n}.mp3`, import.meta.url).href;
 const FILES = ['clank', 'shellbreak', 'slam', 'step_sand', 'step_stone', 'step_wood', 'throw', 'zip', 'splash', 'column', 'tell_snapper', 'tell_charger', 'tell_spitter', 'tell_drifter', 'tell_puffer', 'spit', 'greatbell', 'boss_step', 'boss_roar', 'boss_crack', 'whale'];
 const LAZY = ['seareturn', 'floodrise', 'amb_mesas', 'amb_wrecks', 'amb_cathedral'];
@@ -159,7 +159,7 @@ export default function create(G) {
       if (!A.primed) { A.primed = true; try { navigator.audioSession && (navigator.audioSession.type = 'playback'); } catch { } const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(); }
     },
     volumes() { if (!E) return; const t = ctx.currentTime, sp = (set.speaker ?? (matchMedia('(pointer:coarse)').matches ? 'phone' : 'big')) === 'phone'; if (sp !== E.phone) E.speaker(sp); E.out.gain.setTargetAtTime(vol('master'), t, .03); E.musVol.gain.setTargetAtTime(vol('music') ** 1.5, t, .03); E.sfxVol.gain.setTargetAtTime(vol('sfx') ** 1.2, t, .03); },
-    sfx(name, { pos, gain = 1, rate = 1, note = 0 } = {}) { if (G.TEST) { log.push([+G.time.t.toFixed(2), name]); if (log.length > 400) log.shift(); } if (!SOUNDS[name]) { if (!A.unknown.has(name)) { A.unknown.add(name); console.warn('no sound named', name); } return; } if (!E || ctx.state !== 'running') return; const s = space(pos); if (s.g < .02) return; if (name === 'vent' && G.tide?.breath === 'warn') gain *= .12;   /* the sea holds its breath, and so do its vents */
+    sfx(name, { pos, gain = 1, rate = 1, note = 0 } = {}) { if (A.mute === name) { A.mute = null; return; }   /* 'bell:no' has a clank of its own (audio/scales.js) */ if (G.TEST) { log.push([+G.time.t.toFixed(2), name]); if (log.length > 400) log.shift(); } if (!SOUNDS[name]) { if (!A.unknown.has(name)) { A.unknown.add(name); console.warn('no sound named', name); } return; } if (!E || ctx.state !== 'running') return; const s = space(pos); if (s.g < .02) return; if (name === 'vent' && G.tide?.breath === 'warn') gain *= .12;   /* the sea holds its breath, and so do its vents */
       // the same sound again within 45 ms is one lump twice as loud. So the second and third come a moment later and softer, like stones of one wall; a fourth not at all, a second footstep neither
       const now = ctx.currentTime, l = burst[name] ??= { t: -1, n: 0 }, o = { gain: gain * s.g, rate, pan: s.pan, note }; if (now - l.t < .045) { if (++l.n > 2 || name.startsWith('step_')) return; o.gain *= l.n > 1 ? .5 : .7; return void setTimeout(() => SOUNDS[name](E, o), l.n * 60); } l.t = now; l.n = 0; SOUNDS[name](E, o); },
     unknown: new Set(),
@@ -177,11 +177,11 @@ export default function create(G) {
       flushRing(); const P = G.player, st = G.game?.state; if (!P || !E) return;
       if (pendingSilence && (pendingSilence.in -= real) <= 0) { A.silence(pendingSilence.time + 1); pendingSilence = null; } if (silenced && (silentTimer -= real) <= 0) A.silence(0);
       tMuffle = Math.max(0, tMuffle - real); const sub = st === 'paused' ? .62 : st === 'dead' ? .5 : tMuffle > 0 ? .45 : P.state === 'swim' ? 0 : P.health === 1 && st === 'playing' ? .3 : muffle; if (Math.abs(sub - (A._m ?? -1)) > .01) { A._m = sub; E.muffle(sub, .12); }
-      Town.engine(E); Town.frame(dt, real); Scenes.engine(E); Scenes.frame(real); Rig.engine(E); Rig.frame(dt, real);
+      Town.engine(E); Town.frame(dt, real); Scenes.engine(E); Scenes.frame(real); Rig.engine(E); Rig.frame(dt, real); Sca.engine(E); Sca.frame(dt, real);
       heat = Math.max(0, heat - real * .09); const sp = Math.hypot(P.vel.x, P.vel.z), want = Math.min(1, heat + Math.min(.55, (P.chain || 0) * .11) + (sp > 5 ? .22 : 0)); A.intensity = (A.intensity || 0) + (want - (A.intensity || 0)) * Math.min(1, real * (want > (A.intensity || 0) ? 3 : .5)); if (((A._i = (A._i || 0) + real)) > .25) { A._i = 0; if (G.peal?.active) heat = Math.max(heat, Math.min(.8, 1 - G.peal.water / 30)); if (flood && G.combat.flood?.on) flood.g.gain.setTargetAtTime(.1 + .55 * Math.max(0, Math.min(1, 1 - (P.pos.y - G.combat.flood.y - 3) / 16)), ctx.currentTime, .4); mus?.intensity(G.game.levelId === 'hermit' ? Math.max(A.intensity, A.phase * .3) : A.intensity); }
       // whoever is glad (Nia's crabs) dances in time: a soft tick on every half beat of the music, louder the more they are
       if (mus?.t0 && mus.beat && st === 'playing') { const h = Math.floor((ctx.currentTime - mus.t0) / mus.beat * 2); if (h !== A._h) { A._h = h; const n = G.chars.life?.where?.()?.glad || 0; if (n) E.hiss(h % 2 ? 2600 : 1900, 1400, .035, { gain: .035 + .012 * Math.min(6, n), pan: h % 2 ? .35 : -.35, wet: .1 }); } }
-      if ((whaleT -= real) < 0 && st !== 'paused' && !(G.tide?.on && G.tide.breath)) { whaleT = 26 + Math.random() * 30; A.sfx('whale', { rate: .85 + Math.random() * .3 }); }
+      if ((whaleT -= real) < 0 && st !== 'paused' && !Sca.hush && !(G.tide?.on && G.tide.breath)) { whaleT = 26 + Math.random() * 30; A.sfx('whale', { rate: .85 + Math.random() * .3 }); }
     },
     phase: 0, intensity: 0,
     // the map: whoever stands on a place hears its first two bars on two instruments, the music of the menu makes room. Nothing is loaded for it
@@ -198,7 +198,7 @@ export default function create(G) {
   const quietDown = () => ctx?.suspend(), wake = () => { if (!document.hidden) ctx?.resume(); };
   document.addEventListener('visibilitychange', () => document.hidden ? quietDown() : wake()); addEventListener('pagehide', quietDown); addEventListener('pageshow', wake);
 
-  const Town = A.town = createTownSound(G, A); TOWN.play = Town.music; const Scenes = A.scenes = createScenes(G, A, Town), Rig = A.rigging = createRiggingSound(G, A, Town); RIG.play = Rig.music;
+  const Town = A.town = createTownSound(G, A); TOWN.play = Town.music; const Scenes = A.scenes = createScenes(G, A, Town), Rig = A.rigging = createRiggingSound(G, A, Town); RIG.play = Rig.music; const Sca = A.scales = createScalesSound(G, A, Town); SCA.play = Sca.music;
   const on = (n, f) => G.events.on(n, f), sfx = A.sfx; let stepN = 0;
   const levelMusic = () => G.game.levelId;
   on('level:start', ({ id }) => { if (!quiet && !small && id !== 'hermit' && G.game.state !== 'title') setTimeout(() => load('mus_breach_calm'), 6000); A.phase = 0; heat = 0; flood?.stop(.5); flood = null; A.silence(0); ambience(id); if (G.game.state === 'title' || G.game.state === 'boot') A.music('title'); else A.music(id); });

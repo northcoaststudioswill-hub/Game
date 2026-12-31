@@ -133,6 +133,6 @@ export const RAFT = { pos: [-10, .7, 84], w: 5 };
 export const SPAWN = { pos: [-10, .75, 84], yaw: Math.PI };
 // whoever comes back through a door stands where he SEES what he has done (Pip): the crane, the basket, the canal and the wheel from the bridge, the hands of the clock, the ferry
 const see = (x, y, z, tx, tz) => ({ pos: [x, y, z], yaw: Math.atan2(tx - x, tz - z) });
-export const BACK = { rigging: see(6, 2.1, 63, 46, 26), scales: see(-5, 5.9, 15.8, -16, 11.5), lock: see(19.5, 8.5, -5.5, 19.5, 12), clock: see(0, 6.1, -4.5, 0, -57), sleepers: see(-6, 2.1, 56, -13, 84) };
+export const BACK = { rigging: see(6, 2.1, 63, 46, 26), scales: see(-5, 5.9, 14.2, -16, 9.9), lock: see(19.5, 8.5, -5.5, 19.5, 12), clock: see(0, 6.1, -4.5, 0, -57), sleepers: see(-6, 2.1, 56, -13, 84) };
 export const spawnAt = id => BACK[id] || SPAWN;
 export default { BOUNDS, SEA, STEP, street, CANAL, HARBOUR, water, CISTERN, TERRACES, zone, ground, HOUSES, house, local, AREAS, BOARDS, CHURCH, HALL, SHIP, BRIDGES, STAIRS, SLOPE, AWNINGS, LINES, PEOPLE, DOORS, GATE, PIERS, NEWMOVE, DEN, CRANE, SONG, GONGS, CALLS, NEST, ROUND, WORKS, LEDGES, DOMES, VENTS, LEFT, RIGHT, RAFT, SPAWN, BACK, spawnAt };

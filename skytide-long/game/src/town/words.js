@@ -22,20 +22,20 @@ export const PEOPLE = {
     first: ["Careful, that's my house on Bru's roof.", 'Is she still cross with me?'],
     second: ['I said good morning to her today.', 'I said it very quietly. From here.'],
     more: [], always: [['I owe {who} a bell.', 'Nobody will tell me where to bring it.']], gone: { first: ['all'], second: ['all'] },
-    after: { rigging: ["Bru's brother shook my claw.", 'He counted his fingers afterwards.'], scales: ['I helped them pull the basket up.', 'Nobody screamed. It was a good day.'], all: ['Bru gave me a loaf this morning.', "I'm not eating it. I'm looking at it."] },
+    after: { rigging: ["Bru's brother shook my claw.", 'He counted his fingers afterwards.'], scales: ['The basket goes up by itself now.', 'I offered to help. Nobody screamed.'], all: ['Bru gave me a loaf this morning.', "I'm not eating it. I'm looking at it."] },
     odd: { on: 'stay', say: ["That bell wasn't even comfortable.", 'It was just the first thing that fitted.'] } },
   bru: { name: 'Bru', wants: 'her brother back at the table',
     first: ["There's a ship on my chimney.", 'So today everything tastes of ship.'],
     second: ['I bake two buns every morning.', "One is for my brother. He's just late."],
     more: [['Finch went up a mast for a better look.', "He's still looking, I suppose."]], always: [['{Who} always comes for the crusts.', "I've got a whole sack of them now."]], gone: { second: ['rigging'], more: ['rigging'] },
     after: { rigging: ["Finch is home! He's had eleven buns.", "Now he's asking what's for dinner."], lock: ['My flour comes by boat again.', 'It gets a bit wet. I call it dough.'],
-      spoons0: ['He came home without my spoons.', "We're having soup. With our hands."], spoons1: ["One spoon. That's a start.", 'We eat in turns.'], spoons2: ['Two! Now we can both eat.', 'He talks with his mouth full.'], spoons3: ["Three. That one's for you.", "Sit down. The soup's getting cold."], spoons4: ['Four. The crab could have that one.', 'I said could.'], spoons5: ["All five! That one is {who}'s.", 'It goes where she sits. Nobody touches it.'], all: ['I gave the crab a loaf.', "Don't tell anyone I was nice."], scales: ['Ounce is back. She weighed my buns.', 'They were light. I said fluffy.'], lamp: ["He's stopped eating. Finch! Stopped!", 'He just looks out of my window.'] },
+      spoons0: ['He came home without my spoons.', "We're having soup. With our hands."], spoons1: ["One spoon. That's a start.", 'We eat in turns.'], spoons2: ['Two! Now we can both eat.', 'He talks with his mouth full.'], spoons3: ["Three. That one's for you.", "Sit down. The soup's getting cold."], spoons4: ['Four. The crab could have that one.', 'I said could.'], spoons5: ["All five! That one is {who}'s.", 'It goes where she sits. Nobody touches it.'], all: ['I gave the crab a loaf.', "Don't tell anyone I was nice."], scales: ["Ounce is back. I've hidden the small buns.", 'She weighs them, you know.'], lamp: ["He's stopped eating. Finch! Stopped!", 'He just looks out of my window.'] },
     odd: { on: 'above', say: ['Not you as well!', 'Does nobody use the door any more?'] } },
   pim: { name: 'Pim', wants: 'somebody who runs with him and does not let him win',
     first: ['I can go all round town on the roofs.', "Nobody believes me. Bet you can't."],
     second: ['I saw your foot touch the street.', "That doesn't count."],
     more: [['Nobody rings us to bed any more.', "So it's never bedtime. Ha!"]], always: [["I'm not allowed to ask about {who}.", "So I'm not asking."]], gone: { more: ['clock'] },
-    after: { scales: ['I went up in the basket nineteen times.', 'Then I was sick. Eighteen is best.'], clock: ['The clock says I have to go to bed.', 'I liked it better broken.'], all: ["You're nearly as fast as me.", "I don't say that to everyone."] },
+    after: { scales: ["I'm going up in the basket nineteen times.", 'Eighteen, if I get sick.'], clock: ['The clock says I have to go to bed.', 'I liked it better broken.'], all: ["You're nearly as fast as me.", "I don't say that to everyone."] },
     odd: { on: 'stay', say: ['When we all fell up, I shut my eyes.', "So don't ask me what it was like."] } },
   odd: { name: 'Odd', wants: 'the clock to go, and is afraid of it',
     first: ["It's ten past eight.", "It's been ten past eight for ages."],
@@ -47,7 +47,7 @@ export const PEOPLE = {
     first: ['Shh. Hold your clapper still.', 'There are whales asleep out there.'],
     second: ['I could sail. I have got arms.', "But you don't row over someone's face."],
     more: [], always: [['{Who} still owes me for the ferry.', 'Good. Then {she} has to come back.']], gone: { first: ['sleepers'], second: ['sleepers'] },
-    after: { lock: ["There's water in the canal again.", 'I went round twice, to show off.'], scales: ['Ounce weighed my boat. With me in it.', "We're not speaking."], sleepers: ["They're awake! One of them waved.", 'My hat is somewhere in the harbour.'], all: ["I'll row you anywhere, for nothing.", 'Well. For a bun.'] },
+    after: { lock: ["There's water in the canal again.", 'I went round twice, to show off.'], scales: ['Ounce wants to weigh my boat.', "With me in it. We're not speaking."], sleepers: ["They're awake! One of them waved.", 'My hat is somewhere in the harbour.'], all: ["I'll row you anywhere, for nothing.", 'Well. For a bun.'] },
     odd: { on: 'stay', until: 'sleepers', say: ['Listen. That one hums in its sleep.', 'So did my mum.'] } },
   quill: { name: 'Quill', wants: 'to have something to bring to somebody',
     first: ['I had ten letters. Then I had wind.', 'Now I have a very light bag.'],
@@ -71,7 +71,7 @@ export const PEOPLE = {
   // home from the Scales, the weigher of the market. Only there once 'scales' is done
   ounce: { name: 'Ounce', wants: 'somebody to ask what she weighs',
     first: ["I weigh one bell. I've written it down.", "Nobody asked, so I'm telling everyone."],
-    second: ['I sit down very slowly now.', 'You never know what hangs on the other end.'],
+    second: ['This is a stool.', "There's nothing on the other end. I checked."],
     more: [], always: [['I weighed {who} once, in that bell.', '{She} said it was all bell.']],
     after: { sleepers: ['I tried to weigh a whale.', "We agreed on 'a lot'."], all: ["I've checked my list. Everyone's back.", 'Everyone but {who}.'] },
     odd: { on: 'stay', say: ['You look heavy today.', 'Not on the scales. The other way.'] } },
@@ -87,6 +87,9 @@ export const HOLE = {
   fat: ["You're too fat with that thing on.", 'Leave it outside. The crab promised.'],
   through: ['See? There IS somebody in there.', 'The others said it was just a bell.'],
 };
+
+// Ounce on the evening she comes home (Pip's scene): sees = beside him, the basket goes up without anybody; top = up there, in it, stiff, and then she notices. After that she sits on her stool, talk('ounce', ...)
+export const WEIGHED = { sees: ["That pan's going up.", "Who's holding it?"], top: ["Nobody's holding it!", "I'm just having a ride."] };
 
 // behind a door, as long as no level stands there: the honest sentence. One for all five, or { rigging: '...', ... }
 export const BEYOND = "There's no level here yet. Go back: the town thinks you've done it.";

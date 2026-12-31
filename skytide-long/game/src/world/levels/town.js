@@ -6,7 +6,7 @@ import plan from '../../town/plan.js';
 import createTownState from '../../town/state.js';
 import { townLook } from '../../art/town.js';
 // each by itself: one that is missing or broken must not stop the others (Pip). world/index.js waits for ready() before it builds
-const M = {}, FILES = { houses: () => import('../../town/houses.js'), dress: () => import('../../town/dress.js'), water: () => import('../../town/water.js'), people: () => import('../../town/people.js'), finds: () => import('../../town/finds.js'), doors: () => import('../../town/doors.js'), loose: () => import('../../town/loose.js'), hoops: () => import('../../town/hoops.js'), finch: () => import('../../town/finch.js') };
+const M = {}, FILES = { houses: () => import('../../town/houses.js'), dress: () => import('../../town/dress.js'), water: () => import('../../town/water.js'), people: () => import('../../town/people.js'), finds: () => import('../../town/finds.js'), doors: () => import('../../town/doors.js'), loose: () => import('../../town/loose.js'), hoops: () => import('../../town/hoops.js'), finch: () => import('../../town/finch.js'), ounce: () => import('../../town/ounce.js') };
 export async function ready() { for (const n in FILES) try { M[n] = await FILES[n](); } catch (e) { console.warn('town/' + n + '.js left out:', e); } }
 export const seed = 41;
 const P = plan, V3 = THREE.Vector3;
@@ -16,7 +16,7 @@ export default function (K, G) {
   G.town ||= createTownState(G); const parts = {};
   const call1 = n => { const m = M[n], f = m?.default || m?.createWater; if (f) try { parts[n] = f(K, G, P) || {}; return true; } catch (e) { console.warn('town/' + n + '.js', e); } return false; };
   // houses.whole / dress.whole = true: that file gives body, roof and collision itself, mine stay away
-  ground(); cistern(); ship(); for (const s of P.STAIRS) stairs(s); ways(); shipyard(); const own = call1('houses') && M.houses.whole; if (!own) { for (const h of P.HOUSES) house(h); hall(); } church(own); toys(call1('dress') && M.dress.whole); works(); den(); if (!call1('doors')) frames(); for (const n of ['water', 'people', 'finds', 'hoops', 'loose', 'finch']) call1(n);
+  ground(); cistern(); ship(); for (const s of P.STAIRS) stairs(s); ways(); shipyard(); const own = call1('houses') && M.houses.whole; if (!own) { for (const h of P.HOUSES) house(h); hall(); } church(own); toys(call1('dress') && M.dress.whole); works(); den(); if (!call1('doors')) frames(); for (const n of ['water', 'people', 'finds', 'hoops', 'loose', 'finch', 'ounce']) call1(n);
 
   // ---- the ground, one grid. Where two neighbours lie further apart than one can step, a wall of masonry stands instead of a slope
   function ground() {

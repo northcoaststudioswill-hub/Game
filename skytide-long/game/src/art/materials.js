@@ -157,6 +157,7 @@ if (skNear > .01) skWN = normalize(skWN - skGrad(vSkL, vSkN, skP.x, skP.z, skP.w
 #ifdef USE_COLOR
   skCol *= vColor.rgb;
 #endif
+if (skStoreyF.w > .5 && (skKind == 1 || skKind == 6 || skKind == 7)) { vec3 st = skStorey[0].rgb; for (int i = 1; i < 6; i++) st = mix(st, skStorey[i].rgb, smoothstep(-.10, .10, vSkW.y - skStorey[i].w)); skCol *= st * mix(vec3(1.), skStoreyF.rgb, skUpF); } if (skStoreyF.w > .5 && skKind == 3) skCol *= mix(vec3(1.), skStorey[5].rgb, skUpF);   /* what one runs on in wood: darker and cooler than he is */   // a house, each storey in its own colour (Vera, THE SCALES)
 #ifndef SK_LOW
 if (skBounce.w > 0. && skQ > 1.5 && skDist < 58.) { // a wall in shade is never one flat colour: the sea throws moving light at it, more the higher it reaches (Otto). Only on HIGH and never far away: it cost a sixth of the picture time (Pip's word, Rae)
   float bk = smoothstep(.30, -.25, dot(skWN, skSun)) * (1. - skUpF) * (1. - smoothstep(38., 58., skDist)); if (bk > .05) { vec2 bq = vec2(vSkW.x * .8 + vSkW.z, vSkW.y * 1.25 + vSkW.x * .2) * .042;

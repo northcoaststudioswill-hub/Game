@@ -69,6 +69,7 @@ export const U = {
   skGradeLo: { value: V3(.0, .0, .0) }, skGradeHi: { value: V3(1, 1, 1) }, skSat: { value: 1.12 }, skInSea: { value: 0 }, skQ: { value: 2 }, skGlassOn: { value: 0 }, skDark: { value: 0 }, skLampN: { value: 0 },
   skLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 1)) }, skLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) }, skWarp: { value: 0 },
   skSA: { value: new THREE.Vector4(0, 0, 1, 1) }, skSL: { value: new THREE.Vector2(0, 0) },   // lens to Tolly, worked out once a picture: direction / length squared, length squared; how far the hole may reach for things and for creatures
+  skStorey: { value: Array.from({ length: 6 }, () => new THREE.Vector4(1, 1, 1, 1e5)) }, skStoreyF: { value: new THREE.Vector4(1, 1, 1, 0) },   // a house whose stone takes its colour from the storey (THE SCALES, scales/look.js): rgb and the height it begins at; F = floors on top of that, w = 1 switched on. Off everywhere else (Vera)
   skSee: { value: 0 },                                              // 1 = what stands between the lens and Tolly lets him through
   skBounce: { value: new THREE.Vector4(0, 0, 0, 0) },               // light thrown back by the sea onto what the sun does not reach: colour, strength
   skTide: { value: new THREE.Vector4(-999, -999, 0, 0) },          // HIGH TIDE: height of the sea, how high it stood a moment ago (what lies between is wet)
@@ -79,7 +80,7 @@ export const COMMON = /* glsl */`
 #ifndef SK_COMMON
 #define SK_COMMON
 uniform float skTime; uniform sampler2D skNoise, skCau; uniform vec3 skSun, skSunCol, skHor, skHorSun, skUp, skDown, skRingCol, skHero;
-uniform vec4 skFog, skCauP; uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform vec4 skSA; uniform vec2 skSL; uniform float skSee, skBloomed, skInSea, skQ, skGlassOn, skDark; uniform int skLampN; uniform vec4 skLamp[${LAMPS}]; uniform vec3 skLampC[${LAMPS}];
+uniform vec4 skFog, skCauP; uniform vec4 skPulse[${PULSES}]; uniform vec4 skPulseB[${PULSES}]; uniform vec4 skSA; uniform vec2 skSL; uniform vec4 skStorey[6]; uniform vec4 skStoreyF; uniform float skSee, skBloomed, skInSea, skQ, skGlassOn, skDark; uniform int skLampN; uniform vec4 skLamp[${LAMPS}]; uniform vec3 skLampC[${LAMPS}];
 // haze colour looking along d: glowing band at the horizon, warmer toward the sun
 vec3 skHaze(vec3 d) {
   float s = dot(normalize(d.xz + 1e-4), normalize(skSun.xz)) * .5 + .5; s = s * s * s;

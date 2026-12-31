@@ -55,8 +55,8 @@ function mat(slot) {
 }
 
 // Six meshes for the whole town. Every step of three metres or fifteen degrees their INDEX is written anew with only what is near and in front of the lens: few draw calls AND few triangles, and nothing is ever built or thrown away.
-// one: true  small and large things in one mesh a material (for a place with few of them: three draws and two for the shadow)
-export function createPen(K, { seed = 5, few: low = false, one = false, name = 'dress-town' } = {}) {
+// one: true  small and large things in one mesh a material (for a place with few of them: three draws and two for the shadow). hide(item, lens): true = not at all now, for a house with storeys
+export function createPen(K, { seed = 5, few: low = false, one = false, name = 'dress-town', hide = null } = {}) {
   const bins = new Map(), solids = [], items = [], glows = []; let M = new THREE.Matrix4(), O = [0, 0, 0], fade = 0, when = 0, item = null, n = 0; const rand = rng(seed), W = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(M), B = new THREE.Box3(), last = new THREE.Vector3(1e9, 0, 0), lastD = new THREE.Vector3(), D = new THREE.Vector3(), k = low ? .72 : 1;
   const P = {
     rand, W, glows, solids, items, tris: 0, by: {}, tag: '',
@@ -81,9 +81,10 @@ export function createPen(K, { seed = 5, few: low = false, one = false, name = '
       for (const b of bins.values()) { const g = b.list.length > 1 ? mergeGeometries(b.list) : b.list[0], src = new Uint32Array(g.index.array); g.setIndex(new THREE.BufferAttribute(new Uint32Array(src), 1).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.Mesh(g, mat(b.slot)); m.name = 'dress-' + b.slot + (b.big ? '-big' : ''); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = b.slot !== 'glow' && (b.big || !low) && !(one && b.slot === 'cloth'); m.receiveShadow = b.slot !== 'glow'; root.add(m); let at = 0; b.cuts = b.list.map((q, i) => { const c = [b.who[i], at, at += q.index.count]; return c; }); b.src = src; b.mesh = m; b.list = b.who = null; }
       K.root.add(root); P.meshes = root.children.length; P.pieces = n; return root;
     },
+    again() { last.set(1e9, 0, 0); },   // hide() would now answer otherwise: look again in this picture
     see(cam) {
       const c = cam.position; cam.getWorldDirection(D); if (last.distanceToSquared(c) < 9 && D.dot(lastD) > .966) return; last.copy(c); lastD.copy(D);
-      for (const it of items) { const d = V.copy(it.c).sub(c), l = d.length(); it.on = l - it.r < it.far + 3 && (l < it.r + 15 || (d.dot(D) + it.r) / l > .42); }
+      for (const it of items) { if (hide?.(it, c)) { it.on = false; continue; } const d = V.copy(it.c).sub(c), l = d.length(); it.on = l - it.r < it.far + 3 && (l < it.r + 15 || (d.dot(D) + it.r) / l > .42); }
       for (const b of bins.values()) { const ix = b.mesh.geometry.index, out = ix.array; let k = 0, s = -1, e = -1; for (const [it, u, v] of b.cuts) { if (!it.on) continue; if (u === e) { e = v; continue; } if (s >= 0) { out.set(b.src.subarray(s, e), k); k += e - s; } s = u; e = v; } if (s >= 0) { out.set(b.src.subarray(s, e), k); k += e - s; } b.mesh.geometry.setDrawRange(0, k); b.mesh.visible = k > 0; ix.clearUpdateRanges(); ix.addUpdateRange(0, k); ix.needsUpdate = true; }
     },
   };

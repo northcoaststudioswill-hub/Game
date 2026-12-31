@@ -4,7 +4,7 @@
 //   G.journey.keep(id, key, value), kept(id, key)   what was found in a level survives leaving it.   Event 'road:resume' { id, i } when he comes back at post i
 import { LEVELS } from './game.js';
 import * as RIG from '../rigging/plan.js';
-export const DOORS = { rigging: 'rigging' };          // which door has a real level behind it; all others lead to the terrace (levels/beyond.js)
+export const DOORS = { rigging: 'rigging', scales: 'scales' };          // which door has a real level behind it; all others lead to the terrace (levels/beyond.js)
 export const FAR = ['town', 'beyond', 'rigging', 'scales'];
 export default function createJourney(G) {
   const S = G.save.data, R = () => S.road ??= {}, wait = ms => new Promise(r => setTimeout(r, G.TEST ? 0 : ms)), PAINT = globalThis.requestAnimationFrame, painted = async n => { if (!G.TEST) while (n-- > 0) await new Promise(r => PAINT(r)); }, save = () => G.save.write();
@@ -43,7 +43,7 @@ export default function createJourney(G) {
       await G.seam?.close(420); G.chars.story?.stop?.(); R().gift = true; R().at = 'town'; delete R().town; save(); await town(); G.seam?.cover(500);
     },
     // Start anywhere: every point of this edition, always open. It changes nothing he has won, only where 'Continue' leads
-    anywhere() { const go = (id, o) => ({ id, ...o }); return [['The beginning', go('first')], ['Coral Mesas', go('mesas')], ['Wreck Graveyard', go('wrecks')], ['Lantern Deep', go('deep')], ['Kelp Cathedral', go('cathedral')], ['The Grand Hermit', go('hermit')], ['The sea comes home', go('gift')], ['The town, first time', go('town', { anew: true, again: true })], ['The Rigging', go('rigging', { anew: true })], ...(RIG.START || []).map((p, i) => [`The Rigging: ${p.name}`, go('rigging', { anew: true, at: { i: p.i ?? i, pos: p.pos, yaw: p.yaw } })]), ['The Scales: a grey sketch', go('scales', { anew: true })], ...(J.extra || [])]; },
+    anywhere() { const go = (id, o) => ({ id, ...o }); return [['The beginning', go('first')], ['Coral Mesas', go('mesas')], ['Wreck Graveyard', go('wrecks')], ['Lantern Deep', go('deep')], ['Kelp Cathedral', go('cathedral')], ['The Grand Hermit', go('hermit')], ['The sea comes home', go('gift')], ['The town, first time', go('town', { anew: true, again: true })], ['The Rigging', go('rigging', { anew: true })], ...(RIG.START || []).map((p, i) => [`The Rigging: ${p.name}`, go('rigging', { anew: true, at: { i: p.i ?? i, pos: p.pos, yaw: p.yaw } })]), ['The Scales', go('scales', { anew: true })], ...(J.extra || [])]; },
     async anywhereGo(o) { if (o.again) G.events.emit('cine:again', { id: o.id }); await J.enter(o.id, o); },
     // THE FIRST PRESS. A browser gives no sound before it: so all stands still behind the cover until somebody presses anything; then the sea falls away, with sound. The press is used up
     cover() {
