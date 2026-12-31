@@ -21,5 +21,7 @@ through, lit only where somebody was looking. Lies light up too.
 
 The finished game is untouched on its own branch, `claude/beautiful-heisenberg-98swtn`, in `second-chance/`.
 
+**What to do next is in [`NEXT.md`](NEXT.md).**
+
 Status: THE FIRST HOUR plays from Start to the last press with a controller, a mouse and keyboard, or fingers, and keeps your place after every scene. No person has played it on a real
 machine yet; what is not finished is listed in `slice/README.md`.
