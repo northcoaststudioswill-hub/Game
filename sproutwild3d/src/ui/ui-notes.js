@@ -3,6 +3,7 @@
    this file only reads the counts, pays, and remembers what it paid in save.d.book.
      book.paid[page][key]=1   paid notes          book.met[sp]=1    a Guardian you stood in front of
      book.ph[sp]=1..3         how far its fight got   book.own[page][key]  things your first buddy did with you
+     book.kept[sp]=1          a Guardian's page that was finished before there were greetings and days out. It stays finished: the two new notes are added only once they are done
    A page belongs to a family: a grown form that never roams shares the page of the small one, so growing loses nothing. */
 import {WILDS,EVO,SPECIES,GUARDIANS,sp as spOf} from '../core/data.js';import * as SENSE from '../play/wild-sense.js';
 export const PAY=4,PAY_STAR=10;
@@ -10,7 +11,7 @@ export const PAY=4,PAY_STAR=10;
 const SAY={seen:['See one','Saw one'],calmed:['Calm one','Calmed one'],calmed2:['Calm two','Calmed two'],calmed3:['Calm three','Calmed three'],unseen:['Calm one that never saw you','Calmed one that never saw you'],behind:['Light one from behind','Lit one from behind'],
  asleep:['Light one while it sleeps','Lit one while it slept'],fed:['Feed one','Fed one'],watched:['Watch one sleep','Watched one sleep'],kin:['BOND, then walk with wild ones','Walked with them as one of them'],night:['Find one at night','Found one at night'],
  open:['Light one while it is OPEN','Lit one while it was OPEN'],perfect:['PERFECT dodge one','PERFECT dodged one'],
- meet:['Stand in front of it','Stood in front of it'],shield:["Break the Guardian's dark shield","Broke the Guardian's dark shield"],knees:['Bring the Guardian to its knees','Brought the Guardian to its knees'],lit:['Light the Guardian','Lit the Guardian'],
+ meet:['Stand in front of it','Stood in front of it'],shield:["Break the Guardian's dark shield","Broke the Guardian's dark shield"],knees:['Bring the Guardian to its knees','Brought the Guardian to its knees'],lit:['Light the Guardian','Lit the Guardian'],greet:['Greet it in its arena','Greeted it in its arena'],day:['Spend its day out with it','Spent its day out with it'],
  bond:['BOND with it','Became it for a while'],lv10:['Raise it to level 10','Raised it to level 10'],grew:['Help it grow','Helped it grow']};
 /* five each, after 'See one'. 'calmed3' means three of them. The last line is the starred one: its own habit, as [to do, done] */
 const PAGES={
@@ -26,7 +27,8 @@ const PAGES={
  TIDEBUD:['unseen','night','fed','kin',['Watch one stretch and twirl','Watched a TIDEBUD stretch and twirl']],
  BOULDERHOUND:['perfect','open','asleep','fed',['Watch one pretend to be a rock','Watched a BOULDERHOUND pretend to be a rock']],
  VOLTHARE:['unseen','watched','night','kin',['Watch one thump the ground','Watched a VOLTHARE thump the ground']]};
-const FIGHT=['shield','knees'],ROAM={BLOOMBOAR:['behind','fed'],AURICORN:['unseen','kin']},START=['bond','lv10'];
+/* the same for all four: they live in one place each and never roam */
+const GUARDIAN=['shield','knees','lit','greet'],LATER={greet:1,day:1},BEFORE=['seen','shield','knees','lit'],START=['bond','lv10'];
 /* ---- who is who ---- */
 const FROM={};for(const k in EVO)FROM[EVO[k]]=k;
 const WILD=new Set();for(const k in WILDS)for(const q of WILDS[k].t)WILD.add(q[0]);
@@ -36,7 +38,7 @@ export const STARTERS=SPECIES.map(s=>s.id).filter(id=>EVO[id]&&!FROM[id]&&!WILD.
 export const pageOf=id=>{while(FROM[id]&&!WILD.has(id)&&!GUARD.has(id))id=FROM[id];return id};
 const note=(k,star)=>{const three=/^(\w+?)([23])$/.exec(k),key=three&&k!=='lv10'?three[1]:k;return{key,need:key!==k?+three[2]:1,todo:SAY[k][0],past:SAY[k][1],star:!!star}};
 const BOOK={};for(const s of SPECIES){const id=pageOf(s.id);if(BOOK[id])continue;const wild=WILD.has(id);let L;
- if(GUARD.has(id))L=[wild?note('seen'):{...note('meet'),key:'seen'},...(wild?ROAM[id]||['unseen','fed']:[]).map(k=>note(k)),...FIGHT.map(k=>note(k)),note('lit',1)];
+ if(GUARD.has(id))L=[{...note('meet'),key:'seen'},...GUARDIAN.map(k=>note(k)),note('day',1)];
  else if(wild){const p=PAGES[id]||['calmed','unseen','fed','behind',['Watch its habit','Watched its habit']],q=p[p.length-1];L=[note('seen'),...p.slice(0,-1).map(k=>note(k)),{key:'quirk',need:1,todo:q[0],past:q[1],star:true}]}
  else L=[note('seen'),...START.map(k=>note(k)),note('grew',1)];
  BOOK[id]=L}
@@ -46,20 +48,22 @@ export function habitat(id){const where=Object.keys(WILDS).filter(r=>WILDS[r].t.
  return{where,only:n<47,night:n<47&&dark>0&&!day,when:n>=47?'Up by day, asleep at night.':dark&&!day?'Only out at night.':!dark&&!day?'Only out at dawn and at dusk.':'Comes and goes.'}}
 export function createNotes(G){
  const D=()=>G.save.d,gold=new Set();let ready=false,turn=0,t=0,owed=0,oweT=0;const ids=pageIds();
- const book=()=>{const b=D().book=D().book||{};for(const k of['paid','met','ph','own'])if(!b[k])b[k]={};return b};
+ const book=()=>{const b=D().book=D().book||{};for(const k of['paid','met','ph','own','kept'])if(!b[k])b[k]={};return b};
  const mine=()=>D().party.concat(D().box),lit=id=>GUARDIANS.some(g=>g.sp===id&&D().sigils.includes(g.sigil));
  const seen=id=>!!(D().seen[id]||D().caught[id]||lit(id)||D().book&&D().book.met&&D().book.met[id]),met=id=>!!(D().caught[id]||lit(id));
  /* how many times it has happened, on this page */
  function count(id,key){const d=D(),b=book(),N=d.notes[id]||{};
   if(GUARD.has(id)&&(key==='shield'||key==='knees'||key==='lit'))return lit(id)?1:key==='shield'?+(b.ph[id]>=2):key==='knees'?+(b.ph[id]>=3):0;
+  if(GUARD.has(id)&&LATER[key]){const g=d.guard||{};return key==='day'?(g.won||{})[id]>0?1:0:(g.greeted||{})[id]!==undefined?1:0}
   if(key==='seen')return Math.max(N.seen||0,seen(id)||line(id).some(q=>d.caught[q]&&pageOf(q)===id)?1:0);
   if(!WILD.has(id)){if(key==='bond')return b.own[id]&&b.own[id].bond?1:0;if(key==='lv10')return b.own[id]&&b.own[id].lv10?1:mine().some(m=>pageOf(m.sp)===id&&m.lv>=10)?1:0;if(key==='grew')return line(id).slice(1).some(q=>d.caught[q])?1:0}
   return N[key]||0}
- const paid=id=>book().paid[id]||{},left=id=>{id=pageOf(id);const p=paid(id);let n=0;for(const q of BOOK[id])if(!p[q.key])n++;return n};
+ /* what is written on a page now */
+ const paid=id=>book().paid[id]||{},page=id=>{const L=BOOK[id]||[];if(!GUARD.has(id)||!book().kept[id])return L;const p=paid(id);return L.filter(q=>!LATER[q.key]||p[q.key])},left=id=>{id=pageOf(id);const p=paid(id);let n=0;for(const q of page(id))if(!p[q.key])n++;return n};
  const regold=()=>{gold.clear();for(const id of ids)if(left(id)===0)gold.add(id)};
  /* pay whatever is finished and not yet paid. quiet: no fuss, just the sum */
  function settle(id,quiet){const L=BOOK[id];if(!L)return 0;let sum=0;for(const q of L){const b=book();if(b.paid[id]&&b.paid[id][q.key]||count(id,q.key)<q.need)continue;(b.paid[id]=b.paid[id]||{})[q.key]=1;const n=q.star?PAY_STAR:PAY;sum+=n;if(quiet)continue;
-   /* just laying eyes on one is no deed: it pays, and says nothing */const seen1=q.key==='seen';G.save.give('petal',n,seen1);const l=left(id);if(!l)gold.add(id);if(!seen1)G.emit('noteDone',{sp:id,key:q.key,text:q.past,star:q.star,left:l});if(!l)G.emit('pageDone',{sp:id})}
+   /* just laying eyes on one is no deed: it pays, and says nothing */const seen1=q.key==='seen';G.save.give('petal',n,seen1);const l=left(id),had=gold.has(id);if(!l)gold.add(id);if(!seen1)G.emit('noteDone',{sp:id,key:q.key,text:q.past,star:q.star,left:l});if(!l&&!had)G.emit('pageDone',{sp:id})}
   if(quiet&&!left(id))gold.add(id);return sum}
  /* while somebody is joining or being met, notes wait: they are paid, and told, once that is over */
  const due=new Set();let joinT=-9;const hold=()=>{if(G.joins&&G.joins.busy)joinT=G.time;return G.time-joinT<.2&&G.time>=joinT||!!(G.ui&&G.ui.meeting)},earn=id=>{hold()?due.add(id):settle(id)};
@@ -68,24 +72,25 @@ export function createNotes(G){
  /* every kind that can really be met in this valley. Before you choose, one of the three counts, whichever it will be */
  const real=()=>{const s=new Set(),add=id=>{for(const q of line(id))s.add(q)};for(const id of WILD)add(id);for(const id of GUARD)s.add(id);const p=starters();for(const id of p.length?p:STARTERS.slice(0,1))add(id);return s};
  const N={
-  list(id){id=pageOf(id);return(BOOK[id]||[]).map(q=>{const done=!!paid(id)[q.key];return{key:q.key,text:done?q.past:q.todo,n:done?q.need:Math.min(q.need,count(id,q.key)),need:q.need,star:q.star,done}})},
+  list(id){id=pageOf(id);return page(id).map(q=>{const done=!!paid(id)[q.key];return{key:q.key,text:done?q.past:q.todo,n:done?q.need:Math.min(q.need,count(id,q.key)),need:q.need,star:q.star,done}})},
   knows:id=>gold.has(id)||gold.has(pageOf(id)),left,
   next(id){id=pageOf(id);const p=paid(id),q=(BOOK[id]||[]).find(q=>!p[q.key]);return q?q.todo:null},
   /* for the guide */
   page:pageOf,seen,met,lit,real,habitat,starters:STARTERS,chosen:starters,wild:id=>WILD.has(id),guardian:id=>GUARDIANS.find(g=>g.sp===id)||null,
   counted:()=>{const r=real();return ids.filter(id=>r.has(id))},
-  tally(){let n=0,m=0;for(const id of N.counted()){m+=BOOK[id].length;n+=BOOK[id].length-left(id)}return[n,m]},
+  tally(){let n=0,m=0;for(const id of N.counted()){const k=page(id).length;m+=k;n+=k-left(id)}return[n,m]},
   /* the page with the least left to do, among the kinds you have seen */
-  closest(){let b=null,bs=1e9;const r=N.counted();for(const id of r){const l=left(id);if(!l||!seen(id)&&!line(id).some(q=>met(q)))continue;const s=l*10-(BOOK[id].length-l);if(s<bs){bs=s;b=id}}return b},
+  closest(){let b=null,bs=1e9;const r=N.counted();for(const id of r){const l=left(id);if(!l||!seen(id)&&!line(id).some(q=>met(q)))continue;const s=l*10-(page(id).length-l);if(s<bs){bs=s;b=id}}return b},
   check:id=>settle(pageOf(id)),
   /* one page every so often, so a count that nobody announced is still found */
   update(dt){if(hold()||!ready||!G.playing)return;if(due.size){for(const id of due)settle(id);due.clear()}if(owed&&(oweT-=dt)<=0){try{G.ui.toast('Your old notes paid '+owed+' petals.',{icon:'book'})}catch(e){}owed=0}if((t-=dt)>0)return;t=.3;settle(ids[turn=(turn+1)%ids.length])}};
  G.on('note',o=>{if(ready&&o&&o.sp&&BOOK[pageOf(o.sp)])earn(pageOf(o.sp))});
- G.on('newgame',()=>{book();due.clear();gold.clear();owed=0;ready=true});
- G.on('loaded',()=>{ready=true;due.clear();const old=!D().book,s=settleAll();regold();if(old&&s){owed=s;oweT=2.5}});
+ G.on('newgame',()=>{book().v=2;due.clear();gold.clear();owed=0;ready=true});
+ G.on('loaded',()=>{ready=true;due.clear();const old=!D().book,b=book();if(!(b.v>=2)){b.v=2;for(const id of GUARD)if(BEFORE.every(k=>(b.paid[id]||{})[k]))b.kept[id]=1}const s=settleAll();regold();if(old&&s){owed=s;oweT=2.5}});
  G.on('guardianStart',o=>{const id=o&&o.g&&o.g.sp;if(!ready||!GUARD.has(id))return;const b=book();b.met[id]=1;b.ph[id]=Math.max(b.ph[id]||0,1);settle(id)});
  G.on('guardianPhase',o=>{const id=o&&o.g&&o.g.sp;if(!ready||!GUARD.has(id))return;const b=book();b.met[id]=1;b.ph[id]=Math.max(b.ph[id]||0,o.phase||0);settle(id)});
  G.on('guardianLit',o=>{if(ready&&o&&GUARD.has(o.sp)){book().met[o.sp]=1;settle(o.sp)}});
+ G.on('guardianEvent',o=>{if(ready&&o&&GUARD.has(o.sp)&&(o.kind==='greet'||o.kind==='day'&&!o.on)){book().met[o.sp]=1;earn(o.sp)}});
  const own=(b,k)=>{if(!ready||!b||!spOf(b.sp))return;const id=pageOf(b.sp);if(WILD.has(id)||GUARD.has(id))return;const o=book().own;(o[id]=o[id]||{})[k]=1;earn(id)};
  G.on('bond',o=>own(o&&(o.buddy||o),'bond'));G.on('levelup',o=>{if(o&&o.buddy&&o.buddy.lv>=10)own(o.buddy,'lv10')});G.on('grown',b=>{if(ready&&b&&b.sp)settle(pageOf(b.sp))});
  /* until the cards on the edge of the screen exist, say it plainly */

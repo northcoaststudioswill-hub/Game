@@ -72,16 +72,20 @@ export function createFinds(G,W){
  function build(){items.length=0;for(const k in byKey)delete byKey[k];const add=(key,kind,x,y,z,color,ref,n)=>{const o={key,kind,x,y,z,color,ref,n,region:W.regionAt(x,z).id};items.push(o);byKey[key]=o;return o};
   W.secrets.forEach((s,i)=>add('s'+i,'stone',s.pos.x,s.pos.y,s.pos.z,WHITE,s,i));const L=louie();for(const c of L&&L.caches||[])add('c'+c.i,'cache',c.x,c.y,c.z,GOLD,c,c.i);
   for(const p of G.sprouts&&G.sprouts.gates||[])add('p'+p.id,'patch',p.pos.x,p.pos.y,p.pos.z,TYPES[p.type].c,p,p.id);built=!!(L&&L.caches&&L.caches.length)}
+ /* what lies behind the shut Iron Dome is not pointed at from outside */
+ const barred=i=>{const D=W.dome;return!!D&&D.closed&&D.bars(i.x,i.z)};F.barred=barred;
  /* reaching a patch, or having picked from it or opened it before, counts as finding it */
  function sweep(){const p=G.player.pos,o=own();let ch=false;for(const i of items){if(i.kind==='patch'&&!o.got[i.key]&&(i.ref.taken>0||i.ref.gate&&!i.ref.gate.alive||Math.abs(i.x-p.x)<6&&Math.abs(i.z-p.z)<6&&Math.abs(i.y-p.y)<6&&G.playing)){o.got[i.key]=1;ch=true}
    if(o.beam[i.key]&&(found(i)||Math.abs(i.x-p.x)<8&&Math.abs(i.z-p.z)<8)){delete o.beam[i.key];ch=true}else if(o.shown[i.key]&&!i.off&&found(i))ch=true}if(ch)stale=true}
- function remark(){stale=false;const o=own();marks.length=0;for(const i of items){i.off=found(i);if(o.shown[i.key]&&!i.off)marks.push(i)}
-  for(const t of T.list)if(o.shown['t'+t.id]&&!T.done(t)&&t.pos)marks.push(t.mark||(t.mark={x:t.pos.x,y:t.pos.y,z:t.pos.z,kind:'trail',color:TINT[t.bond],bond:t.bond}));
+ function remark(){stale=false;const o=own();marks.length=0;for(const i of items){i.off=found(i);if(o.shown[i.key]&&!i.off&&!barred(i))marks.push(i)}
+  for(const t of T.list)if(o.shown['t'+t.id]&&!T.done(t)&&t.pos&&!barred(t.pos))marks.push(t.mark||(t.mark={x:t.pos.x,y:t.pos.y,z:t.pos.z,kind:'trail',color:TINT[t.bond],bond:t.bond}));
   const g=M.cur();if(g&&g.seen)marks.push({x:g.x,y:W.heightAt(g.x,g.z),z:g.z,kind:'gather',sp:g.sp,color:TYPES[G.DATA.sp(g.sp).t[0]].c});
-  let n=BEAM;for(const k in o.beam){const i=byKey[k];if(!i||n>=MOTE)continue;const shut=i.kind==='patch'&&i.ref.gate&&i.ref.gate.alive;F.put(n++,i.x,i.y-(i.kind==='stone'?.6:0),i.z,i.color,.24,shut?.5:1,n*1.7,4)}for(;n<MOTE;n++)aA.setX(n,0);
+  let n=BEAM;for(const k in o.beam){const i=byKey[k];if(!i||n>=MOTE||barred(i))continue;const shut=i.kind==='patch'&&i.ref.gate&&i.ref.gate.alive;F.put(n++,i.x,i.y-(i.kind==='stone'?.6:0),i.z,i.color,.24,shut?.5:1,n*1.7,4)}for(;n<MOTE;n++)aA.setX(n,0);
   for(let i=0;i<MOTE-BEAM+4&&STONE+i<BEAM;i++){const s=W.secrets[i];if(s&&!s.found)F.put(STONE+i,s.pos.x,s.pos.y-.4,s.pos.z,'#ffd873',3.4,1,i*1.3,2);else aA.setX(STONE+i,0)}F.flush()}
  /* up to three things not found yet: the nearest of each sort first, then whatever else is close, then anything at all */
- function pick(s){const L=items.filter(i=>i.ref!==s&&!found(i));for(const i of L)i.d=Math.hypot(i.x-s.pos.x,i.z-s.pos.z);L.sort((a,b)=>a.d-b.d);const C=L.filter(i=>i.d<NEARBY);if(!C.length)return L.slice(0,1);const O=[];for(const k of['cache','patch','stone']){const f=C.find(i=>i.kind===k);if(f)O.push(f)}for(const i of C)if(O.length<3&&!O.includes(i))O.push(i);return O.sort((a,b)=>a.d-b.d)}
+ function pick(s){const L=items.filter(i=>i.ref!==s&&!found(i)&&!barred(i));for(const i of L)i.d=Math.hypot(i.x-s.pos.x,i.z-s.pos.z);L.sort((a,b)=>a.d-b.d);const C=L.filter(i=>i.d<NEARBY);if(!C.length)return L.slice(0,1);const O=[];for(const k of['cache','patch','stone']){const f=C.find(i=>i.kind===k);if(f)O.push(f)}for(const i of C)if(O.length<3&&!O.includes(i))O.push(i);return O.sort((a,b)=>a.d-b.d)}
+ /* a Guardian's event, or its last word: the stones wait. Whoever still stands there afterwards gets what the stone has to say then */
+ const hush=()=>{const A=G.guardians;return!!A&&!!(A.event||A.after)};
  function step(s,i){const first=!s.found;if(first){s.found=true;stones()[s.id]=1;G.save.give('petal',10);G.emit('stone',{id:s.id})}
   if(!built)build();const o=own(),P=pick(s),N=P.filter(i=>!o.beam[i.key]);if(!first&&!N.length)return;
   if(G.fx){G.fx.burst&&G.fx.burst('light',s.pos,{color:'#ffe9a0',n:18,size:.35});G.fx.ring&&G.fx.ring(s.pos,{color:'#ffe9a0',r:5,t:.9})}F.snd('stone',{pos:s.pos});
@@ -102,19 +106,21 @@ export function createFinds(G,W){
   if((look.t-=dt)>0)return;look.i++;if(look.i>=look.P.length){look=null;stand(false);p.shot(null,.7);return}look.t=look.each;const o=look.P[look.i],dx=o.x-p.pos.x,dz=o.z-p.pos.z,d=Math.hypot(dx,dz)||1,tall=innerWidth<innerHeight;spot(p.pos,dx/d,dz/d,tall);v2.set(o.x,Math.max(o.y+5,p.pos.y+1.5+d*.05),o.z);p.shot(LK)}
 
  function read(){const f=stones();for(const s of W.secrets)s.found=!!f[s.id];own();fresh=true;built=false;look=null;still=false;colT=0;aA.setX(COL,0);stale=true;slowT=0}
+ /* and one that was already pointing lets go of him */
+ G.on('guardianEvent',o=>{if(o.on&&look){const at=look.i>=0,p=G.player;look=null;stand(false);if(at&&p.sight&&p.sight.distanceToSquared(v2)<.01)p.shot(null,.35)}});
  G.on('newgame',read);G.on('loaded',read);G.on('ready',()=>T.place());for(const e of['treasure','gate','pluck'])G.on(e,()=>{slowT=0});
- G.on('slept',()=>{own().beam={};stale=true});
+ G.on('gates',()=>{stale=true});G.on('domeDown',()=>{stale=true});G.on('slept',()=>{own().beam={};stale=true});
  function update(dt){U.uT.value=(U.uT.value+dt)%3600;const p=G.player&&G.player.pos;if(!p)return;const n=G.sky?G.sky.night||0:0;U.uNight.value=n;
   if(colT>0){colT-=dt;aA.setY(COL,Math.max(0,colT/1.1));if(colT<=0)aA.setX(COL,0);aA.needsUpdate=true}
   if(!G.save.d||G.mode==='title')return;
   if(fresh){if(!G.playing)return;fresh=false;build();T.reset();M.reset();on=-1;W.secrets.forEach((s,i)=>{if(Math.hypot(p.x-s.pos.x,p.z-s.pos.z)<7)on=i})}
-  if(G.playing){let i=0;for(const s of W.secrets){const dx=Math.abs(p.x-s.pos.x),dz=Math.abs(p.z-s.pos.z);if(on===i){if(dx>8||dz>8)on=-1}else if(dx<4&&dz<4&&(on<0||!s.found)){on=i;step(s,i)}i++}T.update(dt)}
+  if(G.playing){let i=0;for(const s of W.secrets){const dx=Math.abs(p.x-s.pos.x),dz=Math.abs(p.z-s.pos.z);if(on===i){if(dx>8||dz>8)on=-1}else if(dx<4&&dz<4&&(on<0||!s.found)&&!hush()){on=i;step(s,i)}i++}T.update(dt)}
   if(look)gazing(dt);if(G.playing)M.update(dt);
   if((slowT-=dt)<=0){slowT=.45;if(!built)build();sweep();T.slow();if(G.playing)M.morning()}
   if(stale)remark()}
  return{marks,update,trails:T.list,own,read,
   tally(id){const r={stones:[0,0],caches:[0,0],patches:[0,0],trails:[0,0]};if(!items.length)build();for(const i of items)if(i.region===id){const a=r[i.kind==='stone'?'stones':i.kind==='cache'?'caches':'patches'];a[1]++;if(found(i))a[0]++}for(const t of T.list)if(t.region===id){r.trails[1]++;if(T.done(t))r.trails[0]++}return r},
-  near(pos,r=20){let b=null,m=r;for(const i of items){const dx=Math.abs(i.x-pos.x);if(dx>m)continue;const d=Math.hypot(dx,i.z-pos.z);if(d<m&&!found(i)){m=d;b=i}}return b},
+  near(pos,r=20){let b=null,m=r;for(const i of items){const dx=Math.abs(i.x-pos.x);if(dx>m)continue;const d=Math.hypot(dx,i.z-pos.z);if(d<m&&!found(i)&&!barred(i)){m=d;b=i}}return b},
   firstTrail:()=>T.first(),get next(){return T.next},get gathering(){return M.info},
   /* for tests and for anyone who wants one on purpose: gather({region,sp}) starts one, gather(null) ends it */
   gather(o){if(o===null){M.end(true);return false}return M.begin(o||{})},get gathered(){return M.mine},items,sites:M.SITES}}

@@ -15,7 +15,7 @@ export function createWorld(G){const S=createSpace(heightAt),ground=createGround
    while(t<max){pt=t;t=Math.min(max,t+Math.max(.35,Math.min(8,gap*.45)));gap=under(t);if(gap<=0){let a=pt,b=t;for(let i=0;i<9;i++){const m=(a+b)/2;if(under(m)>0)a=m;else b=m}
      const v=(out||new THREE.Vector3()).set(o.x+d.x*b,o.y+d.y*b,o.z+d.z*b),w=waterAt(v.x,v.z);if(w!==null&&v.y<w&&o.y>w&&d.y<0){const k=(w-o.y)/d.y;v.set(o.x+d.x*k,w,o.z+d.z*k)}return v}if(t>=max)break}return null},
   update(dt){ground.update();water.update(dt);marks.update(dt);G.finds.update(dt)}};
- const marks=createMarks(G,W);W.marks=marks;W.landmarks=marks.places;W.bridges=marks.bridges;W.openDome=marks.openDome;crag.draw(G,W);
+ const marks=createMarks(G,W);W.marks=marks;W.landmarks=marks.places;W.bridges=marks.bridges;W.openDome=marks.openDome;W.dome=marks.dome;crag.draw(G,W);
  /* old promise stones: small finds off the road. Also what GLOW points out while bonded (secrets) */
  W.secrets=marks.places.filter(p=>p.small).map(p=>({id:p.id,pos:new THREE.Vector3(p.x,heightAt(p.x,p.z)+.6,p.z),found:false}));
  /* finding them, the light trails and the gatherings are all in finds.js */

@@ -4,13 +4,15 @@ import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {sp,TYPES} from '
 export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),look=new THREE.Vector3(),tmp=new THREE.Vector3();
  const A={side:'us',kind:'buddy',data:null,pos,yaw:0,model:null,lift:0,out:false,inv:0,invCmd:false,speed:0,fx:0,mood:'stand',moodT:0,
   get hp(){return A.data?A.data.hp:0},get maxHp(){return A.data?G.party.stats(A.data).hp:1},get lv(){return A.data?A.data.lv:1},get sp(){return A.data&&A.data.sp},get radius(){return A.model?A.model.radius||.45:.45},get height(){return A.model?A.model.height||1:1},get stats(){return A.data?G.party.stats(A.data):null},buff:{}};
- let spec=null,uid='',spk='',still=0,stuck=0,far=0,comeIn=0,show=0,side=1,goal=new THREE.Vector3(),hasGoal=false,healT=0,fly=0,lookT=0,vis=0,nextT=0,px=0,pz=0,ga=0,tightT=0,tight=0,sideT=0,walked=0,ci=0,cn=0,lateT=0;const sg={},CN=48,cx=new Float32Array(CN),cz=new Float32Array(CN);
+ let spec=null,uid='',spk='',still=0,stuck=0,far=0,comeIn=0,show=0,side=1,goal=new THREE.Vector3(),hasGoal=false,healT=0,fly=0,lookT=0,vis=0,nextT=0,px=0,pz=0,ga=0,tightT=0,tight=0,sideT=0,walked=0,ci=0,cn=0,lateT=0,inn=false,partT=0;const sg={},CN=48,cx=new Float32Array(CN),cz=new Float32Array(CN);
  const rnd=(a,b)=>a+Math.random()*(b-a),flier=()=>spec&&spec.bond==='GLIDE';
  const light=(p,h=1)=>{const c=TYPES[spec?spec.t[0]:5].l;C.fx('burst','light',C.v(p.x,p.y+h*.5,p.z),{color:c,n:26,size:1.1});C.fx('ring',C.v(p.x,p.y+.1,p.z),{color:c,r:1.8,t:.45})};
  function drop(){if(A.model){A.model.dispose();A.model=null}A.out=false;spk=''}
  A.away=(quiet)=>{if(!A.out)return;C.cancel(A);if(!quiet){light(pos,A.height);C.fx('beam',C.v(pos.x,pos.y+.6,pos.z),C.v2(P.pos.x,P.pos.y+1.1,P.pos.z),{color:'#fff0b0',t:.35});C.snd('recall',pos)}drop()};
+ /* the Iron Dome while it stands: it goes in and out by the gates, as you do, and is never left on the other side */
+ const iron=()=>{const D=G.world.dome;return D&&D.standing?D:null};
  /* near the player, on dry ground if there is any, out of the way of the camera's middle */
- A.place=(dist=2.2)=>{let bx=P.pos.x,bz=P.pos.z,ok=false;for(let i=0;i<9;i++){const a=P.yaw+PLACE[i],x=P.pos.x+Math.sin(a)*dist,z=P.pos.z+Math.cos(a)*dist;tmp.set(x,P.pos.y,z);C.collide(tmp,.4);if(Math.abs(C.h(tmp.x,tmp.z)-P.pos.y)<2.2&&!C.water(tmp.x,tmp.z)){bx=tmp.x;bz=tmp.z;ok=true;break}}if(!ok){bx=P.pos.x+Math.sin(P.yaw+2)*1.2;bz=P.pos.z+Math.cos(P.yaw+2)*1.2}pos.set(bx,C.ground(bx,bz,P.pos.y+1),bz)};
+ A.place=(dist=2.2)=>{let bx=P.pos.x,bz=P.pos.z,ok=false;for(let i=0;i<9;i++){const a=P.yaw+PLACE[i],x=P.pos.x+Math.sin(a)*dist,z=P.pos.z+Math.cos(a)*dist;tmp.set(x,P.pos.y,z);C.collide(tmp,.4);if(iron()&&(iron().wall(tmp.x,tmp.z,P.pos.y,A.radius)||iron().inner(tmp)!==iron().inner(P.pos)))continue;if(Math.abs(C.h(tmp.x,tmp.z)-P.pos.y)<2.2&&!C.water(tmp.x,tmp.z)){bx=tmp.x;bz=tmp.z;ok=true;break}}if(!ok){bx=P.pos.x+Math.sin(P.yaw+2)*1.2;bz=P.pos.z+Math.cos(P.yaw+2)*1.2}pos.set(bx,C.ground(bx,bz,P.pos.y+1),bz);inn=!!iron()&&iron().inner(P.pos);partT=0};
  A.come=(b,quiet)=>{drop();A.data=b;uid=b.uid;spk=b.sp;spec=sp(b.sp);A.buff={};A.place();A.yaw=P.yaw;A.model=G.creatures.make(b.sp,{dark:0});A.model.root.position.copy(pos);A.out=true;show=.001;A.mood='stand';A.moodT=1.5;hasGoal=false;A.lift=0;N.t=-1;N.hold=0;ga=P.yaw+LEFT;px=pos.x;pz=pos.z;if(!quiet){C.fx('beam',C.v2(P.pos.x,P.pos.y+1.1,P.pos.z),C.v(pos.x,pos.y+.5,pos.z),{color:'#fff0b0',t:.3});light(pos,A.height);C.snd('sendout',pos)}A.model.play&&A.model.play('happy')};
  A.play=n=>{const m=P.bonded?C.bondModel():A.model;if(m&&m.play)return m.play(n)||0;return 0};
  function step(tx,tz,v,dt,turn=9){const dx=tx-pos.x,dz=tz-pos.z,d=Math.hypot(dx,dz);if(d<.05)return d;const m=Math.min(d,v*dt);C.steer(A,dx/d,dz/d);const y=Math.atan2(C.dx,C.dz);tmp.set(pos.x+C.dx*m,pos.y,pos.z+C.dz*m);C.collide(tmp,A.radius*.7);pos.x=tmp.x;pos.z=tmp.z;if(!A.lock)A.yaw+=clamp(angDiff(A.yaw,y),-turn*dt,turn*dt);return d}
@@ -36,7 +38,7 @@ export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),
   if(N.t>=0)return noticing(dt);/* before resting, or a look that starts as you stop would never end */
   if(still>.8&&pd<5.5)return idle(dt);
   /* its place is level with you on your left. Where there is no room there (a bridge, a wall, a cliff) it drops in behind */
-  const off=1.3+A.radius*.95;if((tightT-=dt)<=0){tightT=.2;const a=P.yaw+LEFT*side,x=P.pos.x+Math.sin(a)*off,z=P.pos.z+Math.cos(a)*off,wt=C.water(x,z);tight=Math.abs(C.ground(x,z,P.pos.y+.8)-P.pos.y)>1.5||G.world.free&&!G.world.free(x,z,A.radius*.6)||wt!==null&&!P.swimming&&wt>C.h(x,z)+.5?Math.min(3,tight+1):Math.max(0,tight-.5)}
+  const off=1.3+A.radius*.95;if((tightT-=dt)<=0){tightT=.2;const a=P.yaw+LEFT*side,x=P.pos.x+Math.sin(a)*off,z=P.pos.z+Math.cos(a)*off,wt=C.water(x,z);tight=Math.abs(C.ground(x,z,P.pos.y+.8)-P.pos.y)>1.5||G.world.free&&!G.world.free(x,z,A.radius*.6)||iron()&&iron().wall(x,z,P.pos.y,A.radius)||wt!==null&&!P.swimming&&wt>C.h(x,z)+.5?Math.min(3,tight+1):Math.max(0,tight-.5)}
   lateT=pd>5.5?lateT+dt:pd<3?0:Math.max(0,lateT-dt*.1);if(tight>=1.5||lateT>.5){const v=inSteps(dt,pv,pd,off+.5);if(v>=0){ga=Math.atan2(pos.x-P.pos.x,pos.z-P.pos.z);stuck=0;return v}}
   if(side<0&&(sideT-=dt)<=0)side=1;const vx=P.vel.x,vz=P.vel.z;ga+=angDiff(ga,P.yaw+(tight>=1.5?2.6:LEFT)*side)*(1-Math.exp(-(pv>4?4.5:3)*dt));
   const lead=tight<1.5?.1:0,gx=P.pos.x+Math.sin(ga)*off+vx*lead,gz=P.pos.z+Math.cos(ga)*off+vz*lead,ex=gx-pos.x,ez=gz-pos.z,d=Math.hypot(ex,ez);
@@ -67,6 +69,7 @@ export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),
   if(b.hp<=0&&comeIn<=0&&nextT<=0){A.downed();return}
   A.lock=false;let v=0;
   if(comeIn>0){v=0}else if(C.active){still=0;v=C.buddyFight(dt)}else if(stroke.on)v=stroke.move(dt);else if(C.busy(A)&&Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z)<18){still=0;hasGoal=false;v=A.speed}else v=follow(dt);
+  if(iron()){inn=iron().hold(pos,A.radius*.7,A.height,inn);if(inn!==iron().inner(P.pos)){partT+=dt;if(partT>1.4){light(pos,A.height);A.place();light(pos,A.height);show=.001;stuck=0;px=pos.x;pz=pos.z}}else partT=0}
   /* mends slowly while nothing is wrong */
   if(!C.active&&b.hp>0){healT+=dt;if(healT>1){healT=0;const m=A.maxHp;if(b.hp<m&&C.calmFor>6)b.hp=Math.min(m,b.hp+Math.max(1,Math.round(m*.02)))}}
   /* height: swim, fly or walk */

@@ -25,8 +25,8 @@ ok('every note suits its temper, home and hours',!bad.length,bad);
 /* 3. an old save */
 const old=await L.ev(`G.startNew({skipIntro:true});G.wild.off=true;const d=JSON.parse(JSON.stringify(G.save.d));delete d.book;delete d.set;d.quest='free';d.party=[G.party.make('GRASSKIN',12)];d.box=[G.party.make('PEBBLIT',6),G.party.make('EMBERCAP',17)];d.caught={GRASSKIN:1,PEBBLIT:2,CINDERCAP:1,EMBERCAP:1};d.seen={GRASSKIN:1,PEBBLIT:1,CINDERCAP:1,EMBERCAP:1,ZIPWIG:1};
  d.notes={PEBBLIT:{seen:9,calmed:2,unseen:1,fed:1,watched:2,moves:1},CINDERCAP:{seen:4,calmed:3,unseen:0,fed:0,watched:1,moves:3}};d.sigils=['STONE SIGIL'];d.res.petal=50;localStorage.setItem('sproutwild3d-v1',JSON.stringify(d));window.old=JSON.stringify(d.notes);ev.length=0;G.continueGame();return[G.save.d.res.petal,JSON.stringify(G.save.d.notes)===old,ev.length]`);
-/* PEBBLIT seen unseen fed 12, CINDERCAP seen watched calmed3 12, ZIPWIG seen 4, GRASSKIN seen lv10 8, STONESQUIRE 4+4+4+10 */
-ok('an old save keeps its counts and is paid once, in one sum',old[0]===50+12+12+4+8+22&&old[1]&&old[2]===0,old);
+/* PEBBLIT seen unseen fed 12, CINDERCAP seen watched calmed3 12, ZIPWIG seen 4, GRASSKIN seen lv10 8, STONESQUIRE 4+4+4+4: its star is the day out now, still to come */
+ok('an old save keeps its counts and is paid once, in one sum',old[0]===50+12+12+4+8+16&&old[1]&&old[2]===0,old);
 await L.ev('G.save.write();G.continueGame();0');await L.step(200);ok('and not a second time',await L.ev('G.save.d.res.petal')===old[0]);
 /* 4. the total */
 const cl=id=>{const o=[id];while(EVO[o[o.length-1]])o.push(EVO[o[o.length-1]]);return o},ways=new Set([...wild.flatMap(cl),...guard,...cl('GRASSKIN')]);

@@ -18,7 +18,7 @@ export function createPlayerAim(G,P,I){
  /* what is at this point of the path: 0 nothing, 1 the ground, a roof or water, 2 a wall, a trunk or a rock. The thing you are throwing at never counts as in the way */
  A.gap=0;A.cut=(x,y,z,o,wet,high)=>{const W=G.world;if(!high){A.gap=y-W.groundAt(x,z,y-.2);if(A.gap<.05)return 1}if(wet&&!high){const l=W.waterAt(x,z);if(l!==null&&y<l)return 1}
   if(o&&o.pos){const r=(o.r||o.radius||o.model&&o.model.radius||.6)+.6,ax=o.pos.x-x,az=o.pos.z-z;if(ax*ax+az*az<r*r)return 0}
-  probe.set(x,y-.55,z);W.collide(probe,.1);return Math.abs(probe.x-x)+Math.abs(probe.z-z)>.001?2:0};
+  if(W.dome.cuts(x,y,z))return 2;probe.set(x,y-.55,z);W.collide(probe,.1);return Math.abs(probe.x-x)+Math.abs(probe.z-z)>.001?2:0};
  function walk(from,to,h,o){const d=Math.hypot(to.x-from.x,to.z-from.z),n=clamp(Math.ceil((d+h)/.32),8,110);let a=0,sure=0;A.stop=1; /* sure: well above the land up to here, so no need to ask again (asking is dear) */A.hit=0;
   for(let i=1;i<=n;i++){const k=i/n;arcAt(k,q0,from,to,h);if(k*d<.3&&d>1&&q0.y>G.world.groundAt(q0.x,q0.z,q0.y)+.05){a=k;continue}const s=k*(d+h),c0=A.cut(q0.x,q0.y,q0.z,o,k>.5,s<sure);if(s>=sure&&!c0)sure=s+A.gap*.4;
    if(c0){let b=k,hit=c0;for(let j=0;j<4;j++){const m=(a+b)/2;arcAt(m,q0,from,to,h);const c1=A.cut(q0.x,q0.y,q0.z,o,m>.5);if(c1){b=m;hit=c1}else a=m}A.stop=b;A.hit=hit;break}a=k}

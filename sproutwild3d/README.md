@@ -4,7 +4,7 @@ Will's Sproutwild as its own standalone 3D game: a third-person creature adventu
 game, make this standalone, research Aniimo and Arceus, and then make the game 3D like those games". What was taken from that research (how
 they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
-**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 1.9 MB, works offline. The 2D game is untouched in `alt/`.
+**Play:** open [`games/sproutwild3d.html`](games/sproutwild3d.html). One file, 2 MB, works offline. The 2D game is untouched in `alt/`.
 
 ![The valley](docs/look.png)
 
@@ -31,6 +31,15 @@ the ending; day and night, weather, 15 generated tunes.
 
 ![Growing](docs/growing.png)
 
+New in the fourth build (the plan was [`docs/GUARDIANS.md`](docs/GUARDIANS.md)):
+
+- **Guardian signs.** Before you light a Guardian you catch it in the wild: STONESQUIRE walking its wall, a hill that heaves itself out of the ground, a charge across the ridge, something golden watching you.
+- **Arrivals.** The first time you face each one it makes an entrance. A tap, a key or a button skips it.
+- **Days out.** Once lit, a Guardian comes out to play now and then: a friendly duel with STONESQUIRE, a run after PYTHORN, a flower run with BLOOMBOAR, a game of keeping still with AURICORN. Greet it once a day for a heart.
+- **The IRON DOME is solid.** Three Sigils open its two gates, four and 20 calmed buddies bring it down.
+
+![Guardian events and the Iron Dome](docs/guardian-events.jpg)
+
 New in the third build (the plan was [`docs/NEXT.md`](docs/NEXT.md)):
 
 - **Sneaking up pays.** Light counts more from behind, or on a buddy that is asleep or eating. Twelve kinds have habits of their own to watch. A thrown berry calls a buddy over.
@@ -44,17 +53,18 @@ New in the third build (the plan was [`docs/NEXT.md`](docs/NEXT.md)):
 
 ![Round two](docs/round-two.jpg)
 
-## Status: third build, not yet played by a person
+## Status: fourth build, not yet played by a person
 
 - **Nobody has played it by hand**, on a phone or a computer, and nobody has listened to the music, the buddy voices or any other sound. Everything below is by script.
 - Not tried on a real phone: speed, heat, button ticks, and PLAY IN SILENT MODE.
+- The Guardian events were played by scripts, not by thumbs. Pressing hard along the dome wall with the gates open can flicker for a moment.
 - Nobody has gone from start to finish in one unbroken run. The first hour was played in pieces with real taps; the story test jumps from place to place.
-- Bosses, by script, at the level a normal player has by then: a fair player won 15 of 15, in 75 to 120 seconds. A careless one won 17 of 20, usually narrowly and in about twice the time, and
+- Bosses, by script, with buddies probably stronger than a player who heads straight on has by then (AURICORN and Bottie most of all; being measured): a fair player won 15 of 15, in 80 to 108 seconds. In the build before, a careless one won 17 of 20, usually narrowly and in about twice the time, and
   2 of 4 against Bottie. That may be a little easy: `BT.dmg` in `battle-boss.js` is the dial.
 - Heaviest views on phone settings: upright up to about 340k triangles. Sideways up to about 385k in Squire's Woods near the castle, over the target of 350k. The game lowers its quality by itself.
 - On the smallest old iPhone size (320x568) SNEAK and the sprout counter touch the stick.
 - In Crooked Hollow one giant root can fill much of an upright picture.
-- Cut trees and rocks come back when you load. House doors do not open. Extra: 14 hidden "promise stone" rings that Will did not ask for.
+- Cut trees and rocks come back when you load. House doors do not open.
 
 **The dark** (Will asked for something of Sproutwild's own): a buddy without its light is a bud that never opened. Dark leaves are folded round it, with veins in the colour of its kind. Its eyes are pale and lost, and
 burn orange only when it is angry. Light opens it from the feet up. The look is in `src/actors/creatures-mat.js`.
@@ -63,13 +73,15 @@ burn orange only when it is angry. Light opens it from the feet up. The look is 
 
 **Decided by Will:** VOLTHARE stays yellow. The four Guardians are one of a kind and never evolve.
 
-BLOOMBOAR and AURICORN no longer roam as ordinary wild buddies; Guardians get events of their own
-([`docs/GUARDIANS.md`](docs/GUARDIANS.md)). The Iron Dome really keeps you out of the Gloom: its gates open at three Sigils, as in the 2D game, and King Bibi drops it at four. The opening story is spread
+BLOOMBOAR and AURICORN no longer roam as ordinary wild buddies; Guardians have events of their own.
+The Iron Dome really keeps you out of the Gloom: its gates open at three Sigils, as in the 2D game, and King Bibi drops it at four. The opening story is spread
 out, same words. The two starters you did not pick will come back one day; how is still to be decided.
 
-**Waiting for Will:** how the other two starters come back; whether to keep the promise stones.
+**Waiting for Will:** how the other two starters come back.
+
+**Being built now:** people with days of their own, more of Will's own cast, his story scenes from the 2D game, and expeditions.
 
 ## For whoever works on it next
 
 `npm i`, then `node tools/build.mjs`. Read [`docs/CONTRACT.md`](docs/CONTRACT.md) first: what each file owns and how the parts talk.
-Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, and `node tests/next-*.mjs` for round two (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.
+Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, `node tests/next-guardian.mjs [name|core|rules]`, `node tests/next-dome.mjs`, and the other `node tests/next-*.mjs` (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.

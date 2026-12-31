@@ -46,7 +46,7 @@ export function createTrails(G,W,F){
  function drop(t,now){if(run===t)run=null;if(!t.n)return;t.n0=t.n;t.n=0;t.goal.pos=t.P[0];t.drift=now?0:1;if(!now)back=1.1;paint()}
  /* lights you had touched float home from where you stopped */
  function drift(dt){back-=dt;let i=0;for(const t of L){if(t.drift){const k=Math.max(0,back/1.1),e=k*k,s=t.P[Math.min(7,t.n0)];for(let j=0;j<Math.min(8,t.n0);j++){const p=t.P[j],x=p.x+(s.x-p.x)*e,y=p.y+(s.y-p.y)*e+Math.sin(k*3.14)*1.5,z=p.z+(s.z-p.z)*e;F.move(i+j,x,y,z)}if(back<=0){t.drift=0}}i+=8}F.flush();if(back<=0)paint()}
- function slow(){const P=G.player,k=kind(),o=own();let b=null,bd=80;for(const t of L){if(done(t))continue;const p=t.pos,d=Math.hypot(p.x-P.pos.x,p.z-P.pos.z);if(t.bond===k&&d<bd){bd=d;b=t}
+ function slow(){const P=G.player,k=kind(),o=own();let b=null,bd=80;for(const t of L){if(done(t)||F.barred(t.pos))continue;const p=t.pos,d=Math.hypot(p.x-P.pos.x,p.z-P.pos.z);if(t.bond===k&&d<bd){bd=d;b=t}
    if(d<26&&!o.shown['t'+t.id]&&Math.abs(p.y-P.pos.y)<14){o.shown['t'+t.id]=1;F.dirty()}
    if(d<6.5&&k!==t.bond&&!o.hint[t.id]&&G.playing&&!(G.battle&&G.battle.active)){o.hint[t.id]=1;const l=G.party.lead,can=l&&spOf(l.sp).bond===t.bond;say(can?'BOND and follow the light.':'A trail of light. A buddy that can '+HINT[t.bond]+' could follow it.')}}
   if(b!==focus){focus=b;lead()}}
@@ -57,4 +57,4 @@ export function createTrails(G,W,F){
    if(run){const t=run,P=G.player,p=t.P[t.n],d=Math.hypot(p.x-P.pos.x,p.y-centre(P),p.z-P.pos.z);if(k===t.bond&&d<t.best-.4){t.best=d;t.rest=0}else if((t.rest+=dt)>NAP){drop(t);return}if(k===t.bond&&touch(t,p))step(t);return}
    if(k)for(const t of L)if(t.bond===k&&!done(t)&&touch(t,t.P[0]))return step(t)},
   /* the nearest unfinished one your lead could do, if it is close to the Meadow. Reused objects: nothing is made here */
-  first(){if(!ready)return null;const b=G.player.bonded||G.party.lead;if(!b)return null;const k=spOf(b.sp).bond;let o=null,bd=215;for(const t of L){if(t.bond!==k||done(t))continue;const d=Math.hypot(t.pos.x-HOME.x,t.pos.z-HOME.z);if(d<bd){bd=d;o=t}}return o?o.goal:null}}}
+  first(){if(!ready)return null;const b=G.player.bonded||G.party.lead;if(!b)return null;const k=spOf(b.sp).bond;let o=null,bd=215;for(const t of L){if(t.bond!==k||done(t)||F.barred(t.pos))continue;const d=Math.hypot(t.pos.x-HOME.x,t.pos.z-HOME.z);if(d<bd){bd=d;o=t}}return o?o.goal:null}}}

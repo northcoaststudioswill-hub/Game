@@ -74,3 +74,21 @@ Added while finishing round two:
 - `G.story.objective()` is null between two goals, during a join and during a first meeting.
 - battle.js tasks: a `yield t` always waits its full time, so a blow never lands before its warning ends.
 
+
+## Guardian events and the Iron Dome (design: GUARDIANS.md)
+
+- `G.guardians` (guardian.js, updated after battle; a second call in one frame does nothing). `list` of 4 `{i,sp,g,lit,away,out,home,spot,mod,K}`, `get(sp)`,
+  `today`: the sp with a day out still open, or null, `event`: `{sp,kind:'sign'|'arrive'|'day',t,score,max,hint,say,sayT,moves,c}` or null, `after`: the last word when an event is over
+  `{text,t,c}` or null, `spot()`: where today's one is `{x,z,sp,c}` or null, `greet(sp)`, `startDay(sp)`, `stop(why)`, `force(sp,'sign'|'arrive'|'day'|'greet',{go})` for tests.
+  Each Guardian is one module, `guardian-<name>.js`; what it may use is written at the top of guardian-kit.js.
+- Saved in `save.d.guard`: `signs{sp:day}`, `today{sp,day,told,done,paid}` or null, `won{sp:n}`, `greeted{sp:day}`, `arrived{sp:1, or 0 if cut before two seconds: it comes again}`, and `day`, `last`, `miss`, `gifts{day,n}`.
+  A save without it works. A day here turns at half past five in the morning.
+- Events: `guardianDay{sp}` (a day out has been drawn), `guardianEvent{sp,kind,on,score,max,won}`, kind sign, arrive, day or greet (a greeting is sent once, with on true). There is no `guardianSign`.
+  From the fights: `guardianLight{g}` (the last light), `guardianEnd{g,won}` (a fight cut off).
+- `G.world.dome` (terrain-dome.js, all of it listed there). `standing`: it is up. `closed`: up with both gates shut. `gatesOpen`: up, and three Sigils or an older save open the gates.
+  `inside(x,z)` ground under it, `inner(pos)` a body in it, `bars(x,z)`: under the shut dome while the player is not, so send nobody there, `gate(pos)` the nearest gate `{x,y,z,nx,nz}`,
+  `way(pos,to)`: that gate if the wall is between them, else null, `keepOut(pos,vel,r,was)` pushes a body back to its own side (the player's, if `was` is left out),
+  `cuts(x,y,z)`: this point of a flight is in the wall. Whatever moves by itself calls `keepOut` (or `hold`) after `collide`, which knows nothing of the dome.
+  Event `gates{near}`. Saved in `save.d.world`: `dome`, `gates`, `told`, `gs`, `iron`.
+- `G.ui.bannerOn`: a big name is up or still fading. The goal and the names of places wait while a sign runs; everything about the goal also waits during a day out.
+- `G.ui.choice(question,options,{row})`: row puts the answers side by side when held sideways. An arrival ends with any new tap, key or pad button after its first 1.2 s, but never with THROW (battle-boss.js).

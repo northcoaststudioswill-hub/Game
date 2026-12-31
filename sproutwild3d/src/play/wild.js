@@ -23,7 +23,7 @@ export function createWild(G){
   const w={id:uid++,sp:id,lv,pos:new THREE.Vector3(x,y,z),yaw:R()*6.28,hp:st.hp,maxHp:st.hp,stats:st,light:1-dark,darkShown:dark,state:'roam',act:'look',model,guardian:false,awareness:0,sign:null,temper:s.temper,types:s.t,height:model.height||s.h,radius:model.radius||s.h*.45,swims:!!SWIMMERS[id],
    speed:0,run:4.9+s.spd*.17,t:R()*3,goal:new THREE.Vector3(x,y,z),home:new THREE.Vector3(x,y,z),leader:null,cool:0,shineT:99,animT:0,acc:0,senseT:R()*.1,tick:0,stuck:0,gone:false,lit:0,familiar:0,seenBy:0,watchT:0,bait:null,calmT:0,wet:false,fightT:0,turn:0,near:false,eyes:false,
    d:99,fam:family(id),base:0,far:15,caught:0,shutT:0,hold:0,nap:0,hopTo:0,hop:0,qt:0,qd:0,qb:0,qn:0,qs:0,qr:0,qa:0,qz:1,yaw0:0,peek:0,soft:0,snub:0,rocky:0,shell:null,seenW:0,gather:null,staged:false};
-  model.root.position.copy(w.pos);model.root.rotation.y=w.yaw;return w}
+  {const D=G.world.dome;w.inn=!!D&&D.standing&&D.inside(x,z)}model.root.position.copy(w.pos);model.root.rotation.y=w.yaw;return w}
  function spawn(id,lv,x,z,o={}){const base=o.guardian||o.dark!==undefined?0:landLight(wildReg(x,z),G.save.d.sigils||[]),w=body(id,lv,x,z,o.dark??1-base);w.base=base;w.guardian=!!o.guardian;w.acc=(w.id%5)/60;if(o.leader){w.leader=o.leader;w.home=o.leader.home}
   if(o.gather){w.gather=o.gather;w.home.set(o.gather.x,0,o.gather.z)}list.push(w);return w}
  const drop=w=>{w.gone=true;w.model.dispose&&w.model.dispose()};
@@ -33,18 +33,21 @@ export function createWild(G){
  /* ---- who is out ---- */
  const inView=(x,z)=>{G.camera.getWorldDirection(fwd);const dx=x-G.camera.position.x,dz=z-G.camera.position.z,d=Math.hypot(dx,dz)||1,f=Math.hypot(fwd.x,fwd.z)||1;return(dx*fwd.x+dz*fwd.z)/(d*f)>.55};
  const hushed=(x,z)=>{for(const q of quiet)if((x-q.x)**2+(z-q.z)**2<q.r*q.r)return true;return false};
+ /* nobody turns up behind the shut Iron Dome, or in its wall */
+ const ironed=(x,z)=>{const D=G.world.dome;return!!D&&D.standing&&(D.bars(x,z)||D.wall(x,z,G.world.heightAt(x,z),1.5))};
  let trX=0,trZ=0; /* where you were about a second ago */
  function trySpawn(fresh){if(list.length>=CAP)return false;const p=G.player.pos,near=fresh?32:NEAR,mv=Math.hypot(p.x-trX,p.z-trZ),ahead=!fresh&&mv>1.2&&R()<.7,a=ahead?Math.atan2(p.x-trX,p.z-trZ)+(R()-.5)*1.5:R()*6.283,d=ahead?AHEAD+R()*30:near+R()*(FAR-near),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;
   if(!fresh&&d<AHEAD&&inView(x,z))return false;const reg=wildReg(x,z),W=WILDS[reg];if(!W)return false;let here=0;for(const w of list)if(!w.guardian&&wildReg(w.pos.x,w.pos.z)===reg)here++;if(here>=W.n)return false;
-  if(hushed(x,z))return false;const id=pickSpecies(reg,G.sky.hour,R);if(!id||badSpot(G,x,z,id))return false;for(const w of list)if(Math.hypot(w.pos.x-x,w.pos.z-z)<16)return false;
+  if(hushed(x,z)||ironed(x,z))return false;const id=pickSpecies(reg,G.sky.hour,R);if(!id||badSpot(G,x,z,id))return false;for(const w of list)if(Math.hypot(w.pos.x-x,w.pos.z-z)<16)return false;
   const s=spOf(id),n=Math.min(CAP-list.length,W.n-here,s.h>1.4||s.temper==='fierce'?1+(R()<.3?1:0):1+Math.floor(R()*2.7));let lead=null;
-  for(let i=0;i<n;i++){let X=x,Z=z;if(i){const b=R()*6.28,q=2.2+R()*2.5;X+=Math.sin(b)*q;Z+=Math.cos(b)*q;if(hushed(X,Z)||badSpot(G,X,Z,id))continue;const D=Math.hypot(X-p.x,Z-p.z);if(D<near||D>AHEAD+34||!fresh&&D<AHEAD-3&&inView(X,Z))continue}
+  for(let i=0;i<n;i++){let X=x,Z=z;if(i){const b=R()*6.28,q=2.2+R()*2.5;X+=Math.sin(b)*q;Z+=Math.cos(b)*q;if(hushed(X,Z)||ironed(X,Z)||badSpot(G,X,Z,id))continue;const D=Math.hypot(X-p.x,Z-p.z);if(D<near||D>AHEAD+34||!fresh&&D<AHEAD-3&&inView(X,Z))continue}
    const lv=W.lv[0]+Math.floor(R()*(W.lv[1]-W.lv[0]+1)),w=spawn(id,lv,X,Z,{leader:lead});if(!lead)lead=w;if(sleepy(w)&&R()<.75)doze(w)}
   return true}
  const sleepy=w=>G.sky.isNight&&!NOCTURNAL[w.sp]&&!w.gather;
 
  /* ---- moving about ---- */
- const blocked=(w,x,z)=>{if(w.kept)return Math.hypot(x,z+40)>40||Math.abs(x-SPOTS.soil[0])<8.2&&Math.abs(z-SPOTS.soil[1])<5.4;if(inArena(x,z,1)||nearHome(x,z)||Math.abs(x)>470||Math.abs(z)>470)return true;if(myZone&&!w.staged&&(x-myZone.x)**2+(z-myZone.z)**2<ZONE*ZONE)return true;const L=G.world.waterAt(x,z);return L!==null&&!w.swims&&L-G.world.heightAt(x,z)>.35};
+ const over=(w,x,z)=>{const D=G.world.dome;return!!D&&D.standing&&D.inside(x,z)!==w.inn}; /* the other side of the dome */
+ const blocked=(w,x,z)=>{if(w.kept)return Math.hypot(x,z+40)>40||Math.abs(x-SPOTS.soil[0])<8.2&&Math.abs(z-SPOTS.soil[1])<5.4;if(over(w,x,z)||inArena(x,z,1)||nearHome(x,z)||Math.abs(x)>470||Math.abs(z)>470)return true;if(myZone&&!w.staged&&(x-myZone.x)**2+(z-myZone.z)**2<ZONE*ZONE)return true;const L=G.world.waterAt(x,z);return L!==null&&!w.swims&&L-G.world.heightAt(x,z)>.35};
  function go(w,x,z,speed,dt){const dx=x-w.pos.x,dz=z-w.pos.z,d=Math.hypot(dx,dz);if(d<.35){w.speed=damp(w.speed,0,8,dt);return true}
   const want=Math.atan2(dx,dz)+w.turn,df=angDiff(w.yaw,want);w.yaw+=df*(1-Math.exp(-(speed>3?9:4.5)*dt));const k=Math.max(.15,Math.cos(Math.min(1.5,Math.abs(df))));w.speed=damp(w.speed,Math.min(speed,d*3+.4)*k,6,dt);
   const nx=w.pos.x+Math.sin(w.yaw)*w.speed*dt,nz=w.pos.z+Math.cos(w.yaw)*w.speed*dt;
@@ -194,7 +197,7 @@ export function createWild(G){
   for(const w of friends){w.near=true;w.animT-=dt;if(w.act==='look'&&dist2(w.pos,G.player.pos)<5){face(w,G.player.pos,dt);if(R()<dt*.25)anim(w,'happy')}roam(w,dt);place(w,dt)}}
 
  /* ---- every frame ---- */
- function place(w,dt){w.tick++;if(w.near&&w.speed>.2&&w.state!=='fight')G.world.collide(w.pos,w.radius*.8);if(w.tick%4===1){const L=G.world.waterAt(w.pos.x,w.pos.z);w.wl=L;w.wet=L!==null&&L-G.world.heightAt(w.pos.x,w.pos.z)>w.height*.35}
+ function place(w,dt){w.tick++;if(w.near&&w.speed>.2&&w.state!=='fight')G.world.collide(w.pos,w.radius*.8);{const D=G.world.dome;if(D&&D.standing&&!w.kept&&!w.guardian)w.inn=D.hold(w.pos,w.radius*.8,w.height,w.inn)}if(w.tick%4===1){const L=G.world.waterAt(w.pos.x,w.pos.z);w.wl=L;w.wet=L!==null&&L-G.world.heightAt(w.pos.x,w.pos.z)>w.height*.35}
   let y=G.world.groundAt(w.pos.x,w.pos.z,w.pos.y+1);if(w.wet&&w.wl!==null)y=Math.max(y,w.wl-w.height*.3);
   if(!w.free){w.pos.y=damp(w.pos.y,y,w.near?16:30,dt);if(w.pos.y<y-1.5)w.pos.y=y}const r=w.model.root;r.position.copy(w.pos);r.rotation.y=w.yaw;if(w.hop>.004||w.hopTo){w.hop=damp(w.hop,w.hopTo,14,dt);r.position.y+=w.hop}SW.swim=w.wet&&!w.flying;SW.air=!!w.flying;w.model.setMove(w.speed,SW);SW.air=false;w.model.update(dt)}
  function one(w,dt,d){w.animT-=dt;w.cool=Math.max(0,w.cool-dt);if(w.familiar>0&&(w.familiar-=dt)<=0){w.familiar=0;w.awareness=.35}w.shineT+=dt;w.near=d<60;w.d=d;w.hopTo=0;if(w.shutT>0)w.shutT-=dt;if(w.hold>0)w.hold-=dt;w.q6=w.sp==='BOULDERHOUND';

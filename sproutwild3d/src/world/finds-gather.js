@@ -21,7 +21,7 @@ export function createGather(G,W,F){
   const g=merge(P);if(!wheel){wheel=new THREE.Mesh(g,LAMP);wheel.name='petals';wheel.visible=false;G.scene.add(wheel)}else wheel.geometry=g}
  const quiet=on=>{const q=G.wild.quiet;if(!q||!q.push)return;const i=q.indexOf(zone);if(on&&i<0)q.push(zone);if(!on&&i>=0)q.splice(i,1)};
  /* a place in one region that is still open today (nothing built or grown there) */
- function siteIn(id){const L=SITES[id]||[],k=Math.floor(R()*L.length);for(let i=0;i<L.length;i++){const[x,z]=L[(i+k)%L.length];let ok=W.waterAt(x,z)===null;for(let a=0;ok&&a<6.28;a+=.52)if(W.free&&!W.free(x+Math.sin(a)*RING,z+Math.cos(a)*RING,.9))ok=false;if(ok)return[x,z]}return null}
+ function siteIn(id){const L=SITES[id]||[],k=Math.floor(R()*L.length);for(let i=0;i<L.length;i++){const[x,z]=L[(i+k)%L.length];let ok=W.waterAt(x,z)===null&&!(W.dome&&W.dome.bars(x,z));for(let a=0;ok&&a<6.28;a+=.52)if(W.free&&!W.free(x+Math.sin(a)*RING,z+Math.cos(a)*RING,.9))ok=false;if(ok)return[x,z]}return null}
  function begin(o={}){end(true);const d=G.save.d;let ids=o.region?[o.region]:Object.keys(SITES).filter(id=>d.regions[id]&&kindsOf(id).length);while(ids.length){const id=ids.splice(Math.floor(R()*ids.length),1)[0],s=siteIn(id);if(!s)continue;const K=kindsOf(id),sp=o.sp&&!NEVER.has(o.sp)?o.sp:K[Math.floor(R()*K.length)],lv=WILDS[id].lv;
    F.own().gather={sp,x:s[0],z:s[1],region:id,lv:Math.round((lv[0]+lv[1])/2),left:8,big:1,day:day(),seen:0};start();G.emit('gathering',{on:true,sp,x:s[0],z:s[1]});return true}return false}
  function start(){const g=cur();if(!g)return;zone.x=g.x;zone.z=g.z;quiet(true);dress(g.sp);fall=0;hopT=0;const y=W.heightAt(g.x,g.z);wheel.position.set(g.x,y+HIGH,g.z);wheel.scale.setScalar(1);wheel.rotation.set(.13,0,.09)}
@@ -42,7 +42,7 @@ export function createGather(G,W,F){
  function steer(g,dt){hopT-=dt;const hop=hopT<=0;if(hop)hopT=4.4;for(const w of mine){if(w.gather||w.gone||w.state!=='roam'||w.sign==='notice'||w.cool>0||G.sky.isNight)continue;const a=Math.atan2(w.pos.x-g.x,w.pos.z-g.z)+.45;w.act='walk';w.t=3;w.goal.set(g.x+Math.sin(a)*RING,0,g.z+Math.cos(a)*RING);if(hop&&w.near)w.model.play('happy')}}
  return{begin,end,mine,SITES,cur,
   get info(){const g=cur();if(!g)return null;view.sp=g.sp;view.x=g.x;view.z=g.z;view.left=g.left;return view},
-  reset(){clear();fall=0;if(wheel)wheel.visible=false;quiet(false);if(cur()){if(!spOf(cur().sp)||NEVER.has(cur().sp)||!(cur().left>0))F.own().gather=null;else start()}},
+  reset(){clear();fall=0;if(wheel)wheel.visible=false;quiet(false);if(cur()){if(!spOf(cur().sp)||NEVER.has(cur().sp)||!(cur().left>0)||W.dome&&W.dome.bars(cur().x,cur().z))F.own().gather=null;else start()}},
   /* once each morning: always the day after the first Guardian, otherwise about one in two */
   morning(){const o=F.own(),D=day(),h=G.sky?G.sky.hour:8,d=G.save.d;const g=cur();if(g&&D-g.day>=2&&!mine.some(w=>!w.gone&&w.state==='fight'))end(false);if(o.day===undefined)o.day=D;if(D<=o.day||h<5.5||h>12)return;o.day=D;if(cur()||!(d.shown>0)||G.battle&&G.battle.active)return;const must=d.sigils.length>0&&!o.g1;if(must||R()<.5){if(begin()&&must)o.g1=1}},
   update(dt){if(fall>0&&wheel){fall-=dt;const k=1-Math.max(0,fall)/3.2;wheel.visible=fall>0;wheel.position.y-=dt*HIGH*.32;wheel.scale.set(1+k*.5,1,1+k*.5);wheel.rotation.y+=dt*(.5+k);if(fall<=0)wheel.visible=false}

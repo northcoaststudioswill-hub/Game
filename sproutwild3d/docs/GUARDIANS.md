@@ -13,7 +13,7 @@ Will, Dec 31 2026: "yes they are guardians so we need special guardian events". 
 The land feels its Guardian before you meet it. A sign is short (8 to 25 s), happens while you keep full control, never hurts more than a stumble, can be missed without loss, and
 points the way to the arena. It plays the first time you come into that Guardian's land while it is unlit and its story turn has come (or you are simply there), then at most once per game day.
 - **STONESQUIRE, the walk on the walls.** Three slow stone knocks roll over the woods, birds go up, dust falls from the castle. High on the wall its great dark shape walks from one
-  tower to the next, eyes burning, stops, looks straight at you, and steps down behind the gate.
+  tower to the next, eyes burning, stops, looks straight at you, and comes down onto the road before the gate and strides in.
 - **PYTHORN, the moving hill.** A long ridge of earth runs under the leaves toward you, circles you once with the ground trembling and roots cracking up, then runs off toward its arena, leaving a
   furrow of turned soil that glows faintly for a while. Follow it.
 - **BLOOMBOAR, the dust on the road.** A column of dust on the ridge, then the great boar itself thunders past close by, bursting rocks and scattering dark petals. Stand in its way and it bowls

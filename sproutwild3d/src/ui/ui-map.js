@@ -1,5 +1,5 @@
-/* The valley, drawn from the height functions once, a few rows a frame, then kept. */
-import {REGIONS,ROADS,RIVER,heightAt,waterAt,roadDist} from '../core/height.js';
+/* The valley, drawn from the height functions once, a few rows a frame, then kept. On its day out a Guardian's Sigil lies on it, where that Guardian is. */
+import {REGIONS,ROADS,RIVER,heightAt,waterAt,roadDist} from '../core/height.js';import {sigil} from './ui-art.js';
 export const SPAN=440,N=320;/* the map covers -SPAN..SPAN metres */
 export const toMap=v=>(v+SPAN)/(2*SPAN)*100;
 const PAL={BASE:[126,192,86],MEADOW:[122,200,84],TOWN:[148,196,98],SQUIRE:[78,146,84],HOLLOW:[92,134,72],WASTES:[214,140,82],SHORE:[232,214,150],GLOOM:[122,104,160],PEAK:[176,190,206]};
@@ -14,4 +14,6 @@ export function createMap(){const c=document.createElement('canvas');c.width=c.h
    D[k]=r;D[k+1]=G;D[k+2]=b;D[k+3]=255}
   prev.set(H)}
  const tick=(ms=2)=>{if(done)return;const t=performance.now();while(row<N&&performance.now()-t<ms)line(row++);if(row>=N){g.putImageData(im,0,0);done=true}};
- return{tick,get done(){return done},canvas(){while(!done)tick(1e9);const k=document.createElement('canvas');k.width=k.height=N;k.getContext('2d').drawImage(c,0,0);return k}}}
+ return{tick,get done(){return done},canvas(){while(!done)tick(1e9);const k=document.createElement('canvas');k.width=k.height=N;k.getContext('2d').drawImage(c,0,0);Promise.resolve().then(()=>out(k));return k}}}
+/* the page is built round the drawing, so the Sigil goes on last, once all of it stands */
+function out(k){const q=window.G&&G.guardians&&G.guardians.spot&&G.guardians.spot(),box=k.parentNode;if(!q||!box)return;const e=document.createElement('div');e.className='pin gday';e.style.cssText='left:'+toMap(q.x).toFixed(2)+'%;top:'+toMap(q.z).toFixed(2)+'%;pointer-events:none;z-index:2;background:radial-gradient(circle,rgba(255,243,176,.95) 30%,rgba(255,210,63,.55) 58%,rgba(255,210,63,0) 72%)';e.innerHTML=sigil(q.c);box.append(e);try{e.animate([{transform:'scale(.92)'},{transform:'scale(1.12)'}],{duration:800,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})}catch(x){}}

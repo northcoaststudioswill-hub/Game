@@ -9,7 +9,7 @@ const WALK=3.4,RUN=6.6,SNEAK=1.8,GRAV=23,JUMP=8.4,STEEP=1.28/* rise over run you
 export function createPlayer(G){
  const V=()=>new THREE.Vector3(),pos=new THREE.Vector3(SPOTS.spawn[0],0,SPOTS.spawn[1]),vel=V(),model=G.chars.make('WILL'),shore=V(),v=V(),safe=[];for(let i=0;i<6;i++)safe.push(V().copy(pos));
  /* private state shared with the parts */
- const I={dodge:0,dodgeCd:0,coyote:0,buf:0,air:0,peak:0,soft:false,faceT:0,faceYaw:0,lean:0,seq:null,seqT:0,camNear:false,rest:0,slide:0,stepD:0,gx:0,gz:0,slope:0,safeI:0,stuckT:0,dirs:0,anchor:V(),wet:false,wash:0,skid:0,jumped:false,blackout:false,lift:0};
+ const I={dodge:0,dodgeCd:0,coyote:0,buf:0,air:0,peak:0,soft:false,faceT:0,faceYaw:0,lean:0,seq:null,seqT:0,camNear:false,rest:0,slide:0,stepD:0,gx:0,gz:0,slope:0,safeI:0,stuckT:0,dirs:0,anchor:V(),wet:false,wash:0,skid:0,jumped:false,blackout:false,lift:0,inn:false,ironT:9,ironR:0,top:0,slid:false};
  const P={pos,vel,yaw:Math.PI,camYaw:0,camPitch:.26,hp:100,maxHp:100,stamina:100,sneaking:false,hidden:false,noise:0,grounded:true,swimming:false,diving:false,gliding:false,bonded:null,locked:null,model,frozen:false,invuln:0,dead:false,dodging:false,radius:.35,bodyHeight:1.7};
  const fx=(k,...a)=>{try{G.fx[k]&&G.fx[k](...a)}catch(e){}},snd=(n,o)=>{try{G.audio.play(n,o)}catch(e){}},fade=(to,s)=>{I.blackout=to>0;try{G.ui.fade(to,s)}catch(e){}};
  const H=(x,z)=>G.world.heightAt(x,z),ground=(x,z,y)=>{const t=H(x,z);if(!G.world.groundAt)return t;const g=G.world.groundAt(x,z,y);return g>t?g:t};
@@ -22,8 +22,8 @@ export function createPlayer(G){
  const run=list=>{I.seq=list;I.seqT=0};
  function stepSeq(dt){if(!I.seq)return;I.seqT+=dt;while(I.seq&&I.seq.length&&I.seqT>=I.seq[0][0]){const f=I.seq.shift()[1];f()}if(I.seq&&!I.seq.length)I.seq=null}
 
- P.teleport=(x,z,yaw)=>{if(typeof x==='object'){yaw=z;z=x.z;x=x.x}const far=Math.hypot(x-pos.x,z-pos.z)>12;const w=G.world.waterAt(x,z),g=ground(x,z,H(x,z)+STEP);pos.set(x,w!==null&&w-g>DEEP?w-DEEP:g,z);vel.set(0,0,0);I.peak=pos.y;I.air=0;I.dodge=0;I.soft=false;I.slide=0;P.grounded=true;P.gliding=false;P.diving=false;P.locked=null;aim.cancel();
-  if(bond.burrow)bond.dig(false,true);if(yaw!==undefined)P.yaw=yaw;for(const s of safe)s.copy(pos);shore.copy(pos);I.stuckT=0;I.anchor.copy(pos);place(0);if(far){if(yaw!==undefined)P.camYaw=yaw+Math.PI;cam.snap()}};
+ P.teleport=(x,z,yaw)=>{if(typeof x==='object'){yaw=z;z=x.z;x=x.x}const far=Math.hypot(x-pos.x,z-pos.z)>12;const w=G.world.waterAt(x,z),g=ground(x,z,H(x,z)+STEP);pos.set(x,w!==null&&w-g>DEEP?w-DEEP:g,z);vel.set(0,0,0);I.peak=pos.y;I.air=0;I.dodge=0;I.soft=false;I.slide=0;P.grounded=true;P.gliding=false;P.diving=false;P.locked=null;aim.cancel();{const D=G.world.dome;I.inn=!!D&&D.side(pos)}
+  if(bond.burrow)bond.dig(false,true);if(yaw!==undefined)P.yaw=yaw;I.slid=false;I.top=0;for(const s of safe)s.copy(pos);shore.copy(pos);I.stuckT=0;I.anchor.copy(pos);place(0);if(far){if(yaw!==undefined)P.camYaw=yaw+Math.PI;cam.snap()}};
  P.hurt=(n,fromPos)=>{if(!G.playing||P.dead||P.invuln>0||I.seq||bond.burrow||!(n>0))return false;n=Math.max(1,Math.round(n));if(!P.bonded&&n>=P.hp&&bond.stand())return false;P.invuln=.7;aim.cancel();
   if(P.bonded){const b=P.bonded;b.hp=Math.max(0,b.hp-n);if(bond.model){bond.model.play&&bond.model.play('hurt');bond.model.flash&&bond.model.flash('#ffffff')}}
   else{P.hp=Math.max(0,P.hp-n);if(P.hp>0&&model.play)model.play('hurt')}
@@ -42,11 +42,17 @@ export function createPlayer(G){
  /* roads can always be walked, however steep the hill they cross */
  const road=(x,z)=>G.HEIGHT.roadDist(x,z)<4;
  const climber=()=>P.bondKind==='CLIMB'&&!P.swimming;
+ /* the Iron Dome: you stay on the side you are on, except through an open gate. Its plates ring where you run into them, and glow under your hand as you go along */
+ function iron(){const D=G.world.dome;if(!D||!D.standing){I.inn=false;return false}I.inn=D.hold(pos,P.radius,P.bodyHeight,I.inn,vel);const h=D.hit;if(!h.on)return false;I.touch=Math.max(I.touch||0,h.v);I.hx=h.x;I.hy=h.y;I.hz=h.z;
+  if(!P.grounded){I.peak=Math.min(I.peak,pos.y+4);I.slid=true;if(h.top)I.top=.35;if(P.gliding&&pos.y-H(pos.x,pos.z)>3)I.top=Math.max(I.top,.2);const q=Math.hypot(vel.x,vel.z);if(vel.y<-15)vel.y=-15;if(q>14&&h.top){vel.x*=14/q;vel.z*=14/q}}return true}
+ function clang(dt){I.ironT+=dt;I.ironR-=dt;const h=I.touch;I.touch=0;if(!(h>0))return;const D=G.world.dome,first=I.ironT>.5;I.ironT=0;if(first&&h>.9){const k=clamp(h/11,.3,1);I.ironR=.5;D.ring(I.hx,I.hy,I.hz,k);v.set(I.hx,I.hy,I.hz);snd('hit_metal',{pos:v,vol:.28+.5*k,rate:.62-.12*k});fx('burst','spark',v,{color:'#c79aff',n:3+k*7|0,size:.7});if(h>9){fx('shake',.12+.2*k);snd('thud',{pos:v,vol:.5})}}
+  else if(I.ironR<=0){I.ironR=.34;D.ring(I.hx,I.hy,I.hz,.3)}}
+
  /* horizontal move in small pieces, so nothing is ever skipped over */
  function slip(dt){const n=Math.min(8,Math.max(1,Math.ceil(Math.hypot(vel.x,vel.z)*dt/.22))),h=dt/n;let bumped=false;
-  for(let i=0;i<n;i++){const ox=pos.x,oz=pos.z,oy=pos.y;let dx=vel.x*h,dz=vel.z*h;if(!dx&&!dz){G.world.collide(pos,P.radius);if(bad())pos.set(ox,oy,oz);continue}
+  for(let i=0;i<n;i++){const ox=pos.x,oz=pos.z,oy=pos.y;let dx=vel.x*h,dz=vel.z*h;if(!dx&&!dz){G.world.collide(pos,P.radius);iron();if(bad())pos.set(ox,oy,oz);continue}
    if(wall(ox,oz,dx,dz)){/* take the uphill part out and go along the cliff */grade(ox+dx*2,oz+dz*2);const s=I.slope||1,ux=I.gx/s,uz=I.gz/s,k=dx*ux+dz*uz;if(k>0){dx-=ux*k*1.02;dz-=uz*k*1.02;const kv=vel.x*ux+vel.z*uz;if(kv>0){vel.x-=ux*kv;vel.z-=uz*kv}}if(wall(ox,oz,dx,dz)){dx=dz=0;bumped=true}}
-   pos.x=clamp(ox+dx,-EDGE,EDGE);pos.z=clamp(oz+dz,-EDGE,EDGE);const wx=pos.x,wz=pos.z;G.world.collide(pos,P.radius);if(bad())pos.set(ox,oy,oz);
+   pos.x=clamp(ox+dx,-EDGE,EDGE);pos.z=clamp(oz+dz,-EDGE,EDGE);const wx=pos.x,wz=pos.z;G.world.collide(pos,P.radius);if(iron()){bumped=true;G.world.collide(pos,P.radius);iron()}if(bad())pos.set(ox,oy,oz);
    /* being pushed by a wall must not lift you up a cliff either */
    if((Math.abs(pos.x-wx)>.01||Math.abs(pos.z-wz)>.01)){bumped=true;if(P.grounded&&ground(pos.x,pos.z,pos.y)-oy>STEP+.3){pos.x=ox;pos.z=oz}}
    if(P.grounded){const g=ground(pos.x,pos.z,pos.y);if(g>pos.y)pos.y=g}}
@@ -64,7 +70,7 @@ export function createPlayer(G){
   stepSeq(dt);const mode=G.mode;
   if(mode==='menu'){cam.hold()&&cam.update(dt);return}
   if(mode==='title'){place(0);if(model.update&&!model.auto)model.update(dt);if(cam.hold())cam.update(dt);else{P.camYaw+=dt*.05;cam.update(dt)}return}
-  P.invuln=Math.max(0,P.invuln-dt);I.dodgeCd-=dt;I.faceT-=dt;I.rest-=dt;I.skid-=dt;
+  P.invuln=Math.max(0,P.invuln-dt);I.dodgeCd-=dt;I.faceT-=dt;I.rest-=dt;I.skid-=dt;I.top-=dt;
   const inp=G.input,can=G.playing&&!P.frozen&&!P.dead&&!I.seq,mayWalk=can||mode==='build'&&!P.frozen&&!P.dead,mv=inp.move;I.m=mayWalk&&(Math.abs(mv.x)+Math.abs(mv.y)>.05);
   aim.lock(dt);bond.update(dt,can);aim.update(dt,can);const b=P.bonded; /* read after the bond has had its say, so the stick moves the new body on its very first frame */
   /* wish: which way, how fast */
@@ -101,6 +107,7 @@ export function createPlayer(G){
   /* horizontal speed */
   if(drive){}
   else if(I.dodge>0){I.dodge-=dt;const s=b?12:4.5+9*clamp(I.dodge/.46,0,1);vel.x=I.dx*s;vel.z=I.dz*s;if(I.dodge<=0){vel.x*=.55;vel.z*=.55}}
+  else if(I.top>0){} /* sliding down the outside of the dome */
   else if(I.skid>0){vel.x=damp(vel.x,0,5,dt);vel.z=damp(vel.z,0,5,dt)}
   else{if(P.gliding&&m)speed=b?10.5*Math.max(.5,m):7.4*Math.max(.5,m);
    const a=P.swimming?(P.bondKind==='SWIM'?16:7):P.gliding?6:P.grounded?(m?34:42):11,tx=mx*speed,tz=mz*speed,dx=tx-vel.x,dz=tz-vel.z,d=Math.hypot(dx,dz),k=a*dt*(P.grounded&&!P.swimming?1+runS/14:1);
@@ -121,11 +128,12 @@ export function createPlayer(G){
   if(!P.grounded&&!P.swimming){I.air+=dt;I.coyote-=dt;const held=can&&inp.held('jump');
    /* a short press is a short hop */
    if(I.jumped&&vel.y>3.5&&!held&&can)vel.y-=GRAV*1.1*dt;
-   const wing=P.bondKind==='GLIDE',fall=g<pos.y-1.1,wantGlide=!P.dead&&(held&&(vel.y<1||I.air>.45)&&fall&&(!b||wing)&&(P.stamina>0||wing)||I.soft&&vel.y<0&&fall);
+   const wing=P.bondKind==='GLIDE',fall=g<pos.y-1.1,wantGlide=!P.dead&&!(I.top>0)&&(held&&(vel.y<1||I.air>.45)&&fall&&(!b||wing)&&(P.stamina>0||wing)||I.soft&&vel.y<0&&fall);
    if(wantGlide&&!P.gliding){P.gliding=true;aim.cancel();snd('glide',{pos});if(!b)fx('burst','leaf',pos,{n:6})}if(!wantGlide)P.gliding=false;
    if(P.gliding){vel.y=damp(vel.y,wing?-.9:-1.7,7,dt);I.peak=pos.y;if(!b&&!I.soft){P.stamina=Math.max(0,P.stamina-dt*8);I.rest=.4}}else vel.y=Math.max(-34,vel.y-GRAV*(b&&wing?.8:1)*dt);
    I.peak=Math.max(I.peak,pos.y);pos.y+=vel.y*dt;
-   if(pos.y<=g&&vel.y<=0){pos.y=g;land()}}
+   iron();const g2=ground(pos.x,pos.z,pos.y);if(pos.y<=g2&&vel.y<=0){pos.y=g2;land()}}
+  clang(dt);
 
   /* stamina */
   if(I.rest<=0&&!P.swimming&&!P.gliding)P.stamina=Math.min(100,P.stamina+dt*(m?17:26));
@@ -157,7 +165,7 @@ export function createPlayer(G){
  function leap(){I.jump(bond.breach);v.set(pos.x,I.level,pos.z);fx('burst','water',v,{n:26,size:1.3});fx('ring',v,{color:'#d8f4ff',r:3,t:.6});snd('splash',{pos});bond.model&&bond.model.play&&bond.model.play('b_swim')}
  function nearBank(){for(let i=0;i<8;i++){const a=i*.785,x=pos.x+Math.sin(a)*1.8,z=pos.z+Math.cos(a)*1.8;if(G.world.waterAt(x,z)===null||I.level-ground(x,z,pos.y+1)<DEEP)return true}return false}
  function land(){const h=I.peak-pos.y,vy=-vel.y;P.grounded=true;P.gliding=false;vel.y=0;I.air=0;I.jumped=false;I.coyote=.12;const soft=I.soft;I.soft=false;if(vy>4){snd('land',{pos,vol:clamp(vy/16,.2,.9)});fx('burst','dust',pos,{n:Math.min(16,4+vy*.6|0)});P.noise=Math.max(P.noise,clamp(vy/16,.2,.8))}
-  if(!soft&&!P.bonded&&h>12&&!I.wet&&G.playing){P.invuln=0;P.hurt(Math.min(60,(h-12)*3.5+6));fx('shake',.5)}if(G.playing&&P.bonded&&bond.model&&h>3)fx('shake',.12);I.peak=pos.y}
+  const slid=I.slid;I.slid=false;if(!soft&&!slid&&!P.bonded&&h>12&&!I.wet&&G.playing){P.invuln=0;P.hurt(Math.min(60,(h-12)*3.5+6));fx('shake',.5)}if(G.playing&&P.bonded&&bond.model&&h>3)fx('shake',.12);I.peak=pos.y}
 
  /* never lost: below the land, not a number, or wedged somewhere */
  function rescue(dt,m,mx,mz,level){
@@ -168,7 +176,7 @@ export function createPlayer(G){
     let n=0;for(let q=I.dirs;q;q>>=1)n+=q&1;if(I.stuckT>2.2&&n>=3){I.stuckT=0;unstick()}}}}
  function unstick(){for(let k=0;k<safe.length;k++){const s=safe[(I.safeI+safe.length-k)%safe.length],d=Math.hypot(s.x-pos.x,s.z-pos.z);if(d>1.4){v.copy(s);G.world.collide(v,P.radius);if(Math.hypot(v.x-s.x,v.z-s.z)<.1){pos.copy(s);vel.set(0,0,0);I.peak=pos.y;fx('burst','puff',pos,{n:8});return}}}
   /* nothing remembered: spiral out to open ground */
-  for(let r=1.5;r<14;r+=1)for(let a=0;a<6.28;a+=.5){const x=pos.x+Math.sin(a)*r,z=pos.z+Math.cos(a)*r;v.set(x,H(x,z),z);G.world.collide(v,P.radius);if(Math.hypot(v.x-x,v.z-z)<.05&&grade(x,z)<.8&&G.world.waterAt(x,z)===null){pos.set(x,H(x,z),z);vel.set(0,0,0);I.peak=pos.y;return}}}
+  for(let r=1.5;r<14;r+=1)for(let a=0;a<6.28;a+=.5){const x=pos.x+Math.sin(a)*r,z=pos.z+Math.cos(a)*r;v.set(x,H(x,z),z);G.world.collide(v,P.radius);if(G.world.dome&&(G.world.dome.inner(v)!==I.inn||G.world.dome.wall(x,z,v.y,P.radius)))continue;if(Math.hypot(v.x-x,v.z-z)<.05&&grade(x,z)<.8&&G.world.waterAt(x,z)===null){pos.set(x,H(x,z),z);vel.set(0,0,0);I.peak=pos.y;return}}}
 
  function place(dt,hs=0){const r=model.root;r.position.copy(pos);I.lift=damp(I.lift,P.swimming&&!P.diving?P.bonded?P.bodyHeight*.28:.1+.55*Math.min(1,hs/1.6):0,6,dt);r.position.y+=I.lift;if(P.bonded)bond.pose(dt,hs);else{r.visible=!I.camNear;r.rotation.set(0,P.yaw,I.lean);bond.leave(dt)}
   if(model.setMove&&!P.bonded)model.setMove(hs,{sneak:P.sneaking,swim:P.swimming,air:!P.grounded&&!P.swimming,glide:P.gliding,vy:vel.y});if(dt&&model.update&&!model.auto&&!P.bonded)model.update(dt)}

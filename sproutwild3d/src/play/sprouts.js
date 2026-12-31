@@ -97,7 +97,7 @@ export function createSprouts(G){
  function fall(s,dt){const g=G.world.groundAt(s.pos.x,s.pos.z,s.pos.y+.7);let y=g;if(s.wet&&s.wl!==null)y=Math.max(y,s.wl-(s.type===2?.16:.02));if(s.ride)y=s.ride.pos.y+.42;
   if(s.air||s.pos.y>y+.12){s.vy-=17*dt;s.pos.y+=s.vy*dt;s.air=true;if(s.pos.y<=y){s.pos.y=y;s.vy=0;s.air=false}}else{s.pos.y=damp(s.pos.y,y,18,dt);if(s.pos.y<y-.9)s.pos.y=y}return !s.air}
  function step(s,x,z,speed,dt,noHop){const dx=x-s.pos.x,dz=z-s.pos.z,d=Math.hypot(dx,dz)||1e-4,sp=Math.min(speed,d*4.5),k=1-Math.exp(-(s.wet?4:9)*dt);s.vel.x+=(dx/d*sp-s.vel.x)*k;s.vel.z+=(dz/d*sp-s.vel.z)*k;s.pos.x+=s.vel.x*dt;s.pos.z+=s.vel.z*dt;const V=Math.hypot(s.vel.x,s.vel.z);
-  if(V>.4)s.yaw+=angDiff(s.yaw,Math.atan2(s.vel.x,s.vel.z))*(1-Math.exp(-11*dt));if((frame+s.id)%2===0&&V>.3&&!s.ride)G.world.collide(s.pos,.17);
+  if(V>.4)s.yaw+=angDiff(s.yaw,Math.atan2(s.vel.x,s.vel.z))*(1-Math.exp(-11*dt));if(!s.ride){if((frame+s.id)%2===0&&V>.3)G.world.collide(s.pos,.17);G.world.dome.keepOut(s.pos,null,.17)}
   if(!noHop&&!s.air&&!s.wet&&V>1.2&&(s.hopT-=dt*V*.32)<=0){s.hopT=.5+R()*1.6;s.vy=2.3+R()*1.1;s.air=true}fall(s,dt);return d}
  /* water: Dews swim. The rest ride on a Dew (two each) or paddle a leaf */
  function wetness(s){if((frame+s.id)%5)return;const p=s.pos,l=G.world.waterAt(p.x,p.z),was=s.wet;s.wl=l;s.wet=l!==null&&l-G.world.groundAt(p.x,p.z,p.y+.7)>.3;if(s.wet&&!was){fx('burst','water',p,{n:5})}
@@ -143,7 +143,7 @@ export function createSprouts(G){
     palm(v);s.handT+=dt;const k=Math.min(1,s.handT/.11),q=G.time*9+s.seed;v.y-=.20;if(k<1)s.pos.lerp(v,Math.min(1,dt/.11/(1.0001-k+dt/.11)));else s.pos.copy(v);s.vel.set(0,0,0);s.yaw=P.yaw+Math.sin(q*.37)*.5;s.vy=0;s.model.root.rotation.z=Math.sin(q)*.16;s.model.root.rotation.x=-.12+Math.sin(q*.73)*.1;break}
    case'fly':fly(s,dt);break;
    case'stick':{const w=s.target;s.t+=dt;const held=w&&s.hug===w&&joins.has(w);if(!w||w.gone||w.state==='calm'&&!held||!held&&s.t>s.stay){const a=w?s.off.x+w.yaw:R()*6;const shaken=w&&!w.gone&&w.state==='fight'&&R()<.22;free(s);s.hug=null;s.model.setGlow(0);toss(s,3.4,Math.sin(a)*3,Math.cos(a)*3);if(shaken&&!s.glow)daze(s,3.5);break}if(s.glow)s.model.setGlow(held?1:.55+.45*Math.sin(s.t*9));const a=w.yaw+s.off.x,r=(w.radius||.5)*s.off.z;s.pos.set(w.pos.x+Math.sin(a)*r,w.pos.y+(w.height||1)*s.off.y+(s.glow?0:Math.abs(Math.sin(s.t*9))*.07),w.pos.z+Math.cos(a)*r);s.yaw=a+Math.PI;break}
-   case'fall':s.t+=dt;if(s.flip)s.model.root.rotation.x-=dt*12;s.pos.x+=s.vel.x*dt;s.pos.z+=s.vel.z*dt;G.world.collide(s.pos,.17);if(fall(s,dt)||s.t>5){if(s.recall){s.recall=0;wake(s)}else landed(s)}break;
+   case'fall':s.t+=dt;if(s.flip)s.model.root.rotation.x-=dt*12;s.pos.x+=s.vel.x*dt;s.pos.z+=s.vel.z*dt;G.world.collide(s.pos,.17);G.world.dome.keepOut(s.pos,null,.17);if(fall(s,dt)||s.t>5){if(s.recall){s.recall=0;wake(s)}else landed(s)}break;
    case'idle':fall(s,dt);s.vel.set(0,0,0);if((s.t-=dt)<=0)wake(s);break;
    case'work':work(s,dt);break;
    case'dazed':fall(s,dt);s.t-=dt;s.model.root.rotation.z=1.15+Math.sin(G.time*5+s.seed)*.08;if(Math.floor(s.t*1.4)!==Math.floor((s.t+dt)*1.4)){v.copy(s.pos);v.y+=.6;fx('burst','star',v,{n:1,size:.6})}if(s.t<=0)wake(s)}
