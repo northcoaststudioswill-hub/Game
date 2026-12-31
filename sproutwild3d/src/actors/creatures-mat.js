@@ -28,9 +28,9 @@ vec3 eyeCol(vec2 p,float side,vec3 skin,float lit,out vec3 em){
  /* rim of the eye: a soft lash line, heavier on top */
  float rim=smoothstep(.86-.10*smoothstep(-.2,.9,p.y),.93,r);c=mix(c,uLash,rim);em*=1.-rim;
  /* lids */
- float ang=uFace.y,happy=uFace.z,lid=clamp(uFace.x,0.,1.);ang=mix(max(ang,.62),ang,lit);
+ float ang=uFace.y,happy=uFace.z,lid=clamp(uFace.x,0.,1.);ang=mix(max(ang,.9),ang,lit);
  float bend=.30*(1.-p.x*p.x);
- float top=mix(1.25,-.20,lid)+ang*(.72*p.x-.74)*(1.-lid)+bend*(1.-2.*lid)*step(.01,lid+abs(ang));
+ float top=mix(1.25,-.20,lid)+ang*(.85*p.x-.97)*(1.-lid)+bend*(1.-2.*lid)*step(.01,lid+abs(ang));
  float bot=mix(-1.3,-.22,lid)-bend*lid;
  float sh=max(p.y-top,bot-p.y);float cov=1.-inn(sh);
  vec3 sk=skin*(p.y>top?.90:1.);
@@ -40,7 +40,7 @@ vec3 eyeCol(vec2 p,float side,vec3 skin,float lit,out vec3 em){
  return c;}
 /* uMouth: open, smile, fang, width */
 vec3 mouthCol(vec2 p,vec3 skin,float lit){
- float w=uMouth.w,x=p.x/w,o=uMouth.x,s=uMouth.y;if(abs(x)>1.15)return skin;
+ float o=uMouth.x,w=uMouth.w*(1.+.3*o),x=p.x/w,s=uMouth.y;if(abs(x)>1.15)return skin;
  float cv=s*.55*(x*x-.5);float top=cv+.10+o*.18,bt=cv+.10-o*1.05*sqrt(max(0.,1.-x*x));
  vec3 c=skin;float ed=smoothstep(1.02,.9,abs(x));
  float in_=inn(max(max(p.y-top,bt-p.y),abs(x)-.98))*step(.04,o);
@@ -68,7 +68,7 @@ float d1=h-fr;fEmit+=uSweepC*uSweep*(exp(-d1*d1/.0011)*1.5+(d1<0.?exp(d1*7.)*.35
 diffuseColor.rgb=mix(diffuseColor.rgb,uFlash,uFlashK);fEmit+=uFlash*uFlashK*.55;}`;
 let proto=null;
 export function buddyMat(o){if(!proto){proto=toon();proto.name='buddy'}
- const m=proto.clone(),U=m.U={uT:{value:0},uDark:{value:0},uSweep:{value:0},uGlow:{value:1},uSeed:{value:Math.random()*9},uFace:{value:new THREE.Vector4(0,0,0,0)},uGaze:{value:new THREE.Vector3(0,0,1)},uMouth:{value:new THREE.Vector4(0,.7,o.fang?1:0,o.mouthW||.62)},uIris:{value:new THREE.Color(o.iris||'#5a3a28')},uLash:{value:new THREE.Color(o.lash||'#1c1020')},uFlash:{value:new THREE.Color('#fff')},uFlashK:{value:0},uLamp:{value:o.lamps?1:0},uSweepC:{value:new THREE.Color('#ffd98a')}};
+ const m=proto.clone(),U=m.U={uT:{value:0},uDark:{value:0},uSweep:{value:0},uGlow:{value:1},uSeed:{value:Math.random()*9},uFace:{value:new THREE.Vector4(0,0,0,0)},uGaze:{value:new THREE.Vector3(0,0,1)},uMouth:{value:new THREE.Vector4(0,.7,o.fang?1:0,o.mouthW||.62)},uIris:{value:new THREE.Color(o.iris||'#5a3a28')},uLash:{value:new THREE.Color(o.lash||'#1c1020')},uFlash:{value:new THREE.Color('#fff')},uFlashK:{value:0},uLamp:{value:o.lamps?1:0},uSweepC:{value:new THREE.Color('#ffcf6a')}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>'+VH).replace('#include <begin_vertex>','#include <begin_vertex>'+VB);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>'+FH).replace('#include <color_fragment>','#include <color_fragment>'+FC).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=fEmit;')};
  m.customProgramCacheKey=()=>'buddy1';return m}
@@ -78,7 +78,7 @@ export function sigilMat(c){return new THREE.ShaderMaterial({transparent:true,de
  fragmentShader:`varying vec2 vU;uniform float uT,uK;uniform vec3 uC;float s(float d,float w){float a=fwidth(d)+.01;return 1.-smoothstep(w-a,w+a,abs(d));}
  void main(){vec2 p=vU;float r=length(p),dm=abs(p.x)*1.2+abs(p.y);float k=s(r-.86,.045)+s(dm-.70,.05)+s(dm-.52,.02);float a=atan(p.y,p.x);k+=s(r-.95,.025)*step(.2,sin(a*8.+uT*1.2));
   vec2 q=mat2(.88,-.48,.48,.88)*p;float lf=length(q/vec2(.17,.38))-1.;k+=(1.-smoothstep(-.05,.08,lf))*(1.-.75*s(p.x*.9+p.y*.0,.02));
-  float pulse=.8+.2*sin(uT*3.);vec3 c=mix(uC,vec3(1.),.35*k)*k*1.15+uC*.55*exp(-r*r*2.6)*(1.-smoothstep(.8,1.,r));gl_FragColor=vec4(c*pulse*uK*(1.-smoothstep(.97,1.,r)),1.);
+  float pulse=.8+.2*sin(uT*3.);vec3 u2=uC*uC;vec3 c=mix(u2,vec3(1.),.10*k)*k*1.25+u2*.45*exp(-r*r*2.6)*(1.-smoothstep(.8,1.,r));gl_FragColor=vec4(c*pulse*uK*(1.-smoothstep(.97,1.,r)),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`})}
@@ -95,9 +95,10 @@ export function createMotes(G,N=360){
    else if(vK<1.5)k=smoothstep(.55,.4,r)+.5*max(0.,1.-r); /* ember */
    else if(vK<2.5){vec2 a=abs(vU);k=max(0.,1.-r)*(.05/(a.x*a.y*6.+.02));k=min(k,1.6);} /* spark star */
    else k=smoothstep(.08,.0,abs(r-.7)-.05)+.5*smoothstep(.16,.1,length(vU-vec2(-.3,.3))); /* bubble */
-   float al=k*f;gl_FragColor=vec4(vC.rgb*al,al*(1.-vC.a));
+   float al=min(1.,k*f);gl_FragColor=vec4(vC.rgb,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
+   gl_FragColor=vec4(gl_FragColor.rgb*al,al*(1.-vC.a));
   }`});
  const M=new THREE.Mesh(q,m);M.frustumCulled=false;M.renderOrder=5;M.name='creature motes';let i=0;const _c=new THREE.Color();
  return{mesh:M,U,emit(x,y,z,vx,vy,vz,life,s0,s1,wob,kind,color,add){const j=i*4;i=(i+1)%N;_c.set(color);p.array[j]=x;p.array[j+1]=y;p.array[j+2]=z;p.array[j+3]=U.uT.value;v.array[j]=vx;v.array[j+1]=vy;v.array[j+2]=vz;v.array[j+3]=life;s.array[j]=s0;s.array[j+1]=s1;s.array[j+2]=wob;s.array[j+3]=kind;c.array[j]=_c.r;c.array[j+1]=_c.g;c.array[j+2]=_c.b;c.array[j+3]=add;p.needsUpdate=v.needsUpdate=s.needsUpdate=c.needsUpdate=true}}}

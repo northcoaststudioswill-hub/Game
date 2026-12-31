@@ -133,7 +133,7 @@ export function createWild(G){
  function one(w,dt,d){w.animT-=dt;w.cool=Math.max(0,w.cool-dt);if(w.familiar>0&&(w.familiar-=dt)<=0){w.familiar=0;w.awareness=.35}w.shineT+=dt;w.near=d<60;
   if(w.guardian){place(w,dt);return}
   if(w.shineT>7&&w.light>0&&w.state!=='calm')setLight(w,w.light-dt*(w.state==='fight'?.008:.022));
-  if(w.state==='calm'){calmStep(w,dt);if(!w.gone)place(w,dt);return}
+  if(w.state==='calm'){G.flora.bend&&G.flora.bend(w.pos,w.radius*2+1);calmStep(w,dt);if(!w.gone)place(w,dt);return}
   if(w.state!=='fight'){if(w.fought){w.fought=0;settle(w,5)}w.senseT-=dt;if(w.senseT<=0){const s=.1-w.senseT;w.senseT=.1;look(w,Math.min(s,.25),d)}}
   switch(w.state){case'roam':if(w.act==='wonder'){w.t-=dt;stop(w,dt);if(w.awareness>.3)face(w,G.player.pos,dt,1.6);if(w.t<=0)think(w)}else roam(w,dt);break;
    case'sleep':stop(w,dt);anim(w,'sleep',2);if(!sleepy(w)&&R()<dt*.2){w.state='roam';w.sign=null;w.animT=0;think(w)}
@@ -143,6 +143,7 @@ export function createWild(G){
   /* eyes on you when you are interesting */
   const eyes=w.state!=='sleep'&&(w.sign==='notice'||w.state==='alert');if(eyes!==w.eyes){w.eyes=eyes;w.model.lookAt&&w.model.lookAt(eyes?head:null)}
   if(!w.seenBy&&d<26&&inView(w.pos.x,w.pos.z)){w.seenBy=1;G.save.d.seen[w.sp]=1;note(w.sp,'seen')}
+  if(d<36&&G.flora.bend)G.flora.bend(w.pos,w.radius*1.5+.5);
   place(w,dt)}
  function update(dt){if(G.mode==='title'||G.mode==='menu')return;frame++;const p=G.player.pos;head.set(p.x,p.y+1.35,p.z);
   if(!G.playing){for(const w of list)if(dist2(w.pos,p)<60&&!w.guardian){w.model.setMove(0,SW);w.model.update(dt)}for(const w of friends){w.model.setMove(0,SW);w.model.update(dt)}return}

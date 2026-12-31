@@ -1,6 +1,6 @@
 /* G.audio: all sound is made here from numbers. Sounds in audio-sfx.js, music in audio-tunes.js and audio-band.js. Never throws. */
 import {SR,bed} from './audio-dsp.js';import {SFX,ALIAS,WHO,voices,voice,count} from './audio-sfx.js';import {TUNES} from './audio-tunes.js';import {makeBand} from './audio-band.js';
-import {clamp,damp} from '../core/kit.js';
+import {clamp,damp} from '../core/kit.js';import {roadDist} from '../core/height.js';
 const TUNE={BASE:'sunkeep',MEADOW:'meadow',TOWN:'town',SQUIRE:'squire',HOLLOW:'hollow',WASTES:'wastes',SHORE:'shore',GLOOM:'gloom',PEAK:'peak'},MNAME=Object.assign({},TUNE,{none:null,stop:null,boss:'guardian',calm:'night',ending:'hope',home:'sunkeep'});
 const BEDS=['wind','wave','rain','stream','cricket','ember','gloom'];
 /* sounds that must not double up when two systems ask for the same one */
@@ -10,9 +10,12 @@ export function createAudio(G){let ctx=null,master,sfxB,musB,duck,band,dead=fals
  function start(){if(ctx||dead)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C){dead=true;return}ctx=new C({latencyHint:'interactive'});wire(ctx)}catch(e){dead=true;ctx=null}}
  function wire(c){master=c.createGain();master.gain.value=.9;const lim=c.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=8;lim.ratio.value=9;lim.attack.value=.004;lim.release.value=.18;master.connect(lim);lim.connect(c.destination);sfxB=c.createGain();musB=c.createGain();duck=c.createGain();sfxB.connect(master);musB.connect(duck);duck.connect(master);musB.gain.value=.6;band=makeBand(c,musB);A.ctx=c}
  const buffer=n=>{if(!bufs[n])bufs[n]=voices(n).map(s=>{const b=ctx.createBuffer(1,s.length,SR);b.getChannelData(0).set(s);return b});return bufs[n]};
- function play(name,o){if(!ctx||dead||ctx.state!=='running')return;try{o=o||{};let rate=1,v=1;name=String(name);
-   if(name.startsWith('talk')){const who=o.who||name.split('_')[1]||'WILL';if(who==='LOUIE'){name='bark';v=.5}else{name=who==='BOTTIE'||who==='bot'?'talk_bot':'talk';rate=(WHO[who]||1)*(.94+Math.random()*.14)}}
-   if(!SFX[name])name=ALIAS[name]||(name.startsWith('step')?'step_grass':name.startsWith('attack')?'attack_lucky':name.startsWith('ui')?'ui_move':null);if(!name){A.unknown[arguments[0]]=1;return}
+ /* what is underfoot */
+ const ground=()=>{const p=G.player&&G.player.pos;if(!p||!G.world)return'step_grass';if(G.world.groundAt&&p.y>G.world.heightAt(p.x,p.z)+.35)return'step_wood';const id=G.world.regionAt(p.x,p.z).id;return id==='PEAK'&&p.y>48?'step_snow':id==='SHORE'&&p.x<-330||id==='WASTES'?'step_sand':roadDist(p.x,p.z)<2.6?'step_stone':'step_grass'};
+ function play(name,o){if(!ctx||dead||ctx.state!=='running')return;try{o=o||{};let rate=1,v=1;name=String(name);const raw=name;
+   if(name.startsWith('talk')){const who=o.who||name.split('_')[1]||'WILL';if(who==='LOUIE'){name='bark';v=.5}else{name=who==='BOTTIE'||who==='bot'?'talk_bot':'talk';rate=clamp(o.pitch||WHO[who]||1,.4,2.4)*(.94+Math.random()*.14)}}
+   if(name==='step'||name==='walk')name=ground();
+   if(!Object.hasOwn(SFX,name))name=(Object.hasOwn(ALIAS,name)?ALIAS[name]:null)||(name.startsWith('step')?'step_grass':name.startsWith('attack')||name.startsWith('shoot')?'attack_lucky':name.startsWith('ui')?'ui_move':null);if(!name){A.unknown[raw]=1;return}
    const now=ctx.currentTime,g=GAP[name]??.035;if(last[name]!==undefined&&now-last[name]<g)return;if(live>26&&(SFX[name].vol<.4))return;
    const d=SFX[name],b=buffer(name),s=ctx.createBufferSource(),a=ctx.createGain();let pan=0;v*=d.vol*(o.vol??1);
    if(o.pos&&G.player&&G.camera){const p=o.pos,q=G.player.pos,dx=p.x-q.x,dz=p.z-q.z,D=Math.hypot(dx,dz);if(D>70)return;v*=1/(1+D*D/150);if(v<.004)return;const e=G.camera.matrixWorld.elements;pan=D>.5?clamp((dx*e[0]+dz*e[2])/Math.max(D,6),-1,1)*.75:0}
@@ -31,7 +34,7 @@ export function createAudio(G){let ctx=null,master,sfxB,musB,duck,band,dead=fals
   unlock(){if(dead)return;try{start();if(ctx&&ctx.state!=='running'){const p=ctx.resume();p&&p.catch&&p.catch(()=>{});const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,64,ctx.sampleRate);s.connect(ctx.destination);s.start()}}catch(e){}},
   setVolume(){vm=vs=-1},
   update(dt){if(!ctx||dead||ctx.state!=='running')return;try{const now=ctx.currentTime,set=G.save?G.save.d.set:{};
-    if(set.music!==vm){vm=set.music;musB.gain.setTargetAtTime(1.45*vol(vm),now,.1)}if(set.sfx!==vs){vs=set.sfx;sfxB.gain.setTargetAtTime(1.15*vol(vs),now,.1)}
+    if(set.music!==vm){vm=set.music;musB.gain.setTargetAtTime(1.2*vol(vm),now,.1)}if(set.sfx!==vs){vs=set.sfx;sfxB.gain.setTargetAtTime(1.15*vol(vs),now,.1)}
     if(warm<names.length){voice(names[warm],wv++);if(wv>=count(names[warm])){buffer(names[warm]);warm++;wv=0}}else if(warm===names.length&&!band.warm())warm++; /* one small job a frame until everything is ready */
     autoT-=dt;ended-=dt;if(autoT<=0){autoT=.4;const c=choose();if(c!==auto){auto=c;autoT=c==='battle'?.4:1}tune(c)}
     duck.gain.setTargetAtTime(G.mode==='talk'||G.mode==='menu'?.55:1,now,.25);

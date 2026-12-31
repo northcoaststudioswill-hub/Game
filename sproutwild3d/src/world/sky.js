@@ -8,7 +8,7 @@ export function createSky(G){const {scene,renderer}=G,low=()=>G.q.low===true;
  renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1;renderer.info.autoReset=false;
  scene.background=null;scene.fog=new THREE.Fog('#bfe0f0',40,G.q.view);renderer.setClearColor('#bfe0f0',1);
  const hemi=new THREE.HemisphereLight('#dff0ff','#7a8a58',1.3),sun=new THREE.DirectionalLight('#fff0d0',2.4);const HALF=G.phone?38:52,FARL=190;
- sun.castShadow=true;sun.shadow.mapSize.set(G.q.shadow,G.q.shadow);Object.assign(sun.shadow.camera,{left:-HALF,right:HALF,top:HALF,bottom:-HALF,near:1,far:FARL});sun.shadow.bias=-.0007;sun.shadow.normalBias=G.phone?.09:.06;scene.add(hemi,sun,sun.target);
+ sun.castShadow=true;sun.shadow.mapSize.set(G.q.shadow,G.q.shadow);Object.assign(sun.shadow.camera,{left:-HALF,right:HALF,top:HALF,bottom:-HALF,near:1,far:FARL});sun.shadow.bias=-.00025;sun.shadow.normalBias=G.phone?.05:.035;scene.add(hemi,sun,sun.target);
  const P=blank(),dome=makeDome(P),clouds=makeClouds(P),fall=makeAir(G.phone?420:800),mote=makeAir(G.phone?180:320);scene.add(dome,clouds,fall.mesh,mote.mesh);
  const glows=makeGlows(G,scene,G.phone?3:4);
  let post=null;try{post=makePost(renderer,{samples:G.dev&&!/[?&]aa\b/.test(location.search)?0:4})}catch(e){post=null}
@@ -16,7 +16,7 @@ export function createSky(G){const {scene,renderer}=G,low=()=>G.q.low===true;
  const cur={fog:new THREE.Color('#fff'),sun:new THREE.Color('#fff'),top:new THREE.Color('#fff'),sky:new THREE.Color('#fff'),fk:.3,near:40,far:1,mist:.1,si:1,hi:1,sk:0,cover:.4,clear:.2,sat:1},tgt={fog:new THREE.Color(),sun:new THREE.Color(),top:new THREE.Color(),sky:new THREE.Color(),fk:0,near:0,far:0,mist:0,si:0,hi:0,sk:0,cover:0,clear:0,sat:0};
  const CK=['fog','sun','top','sky'],NK=['fk','near','far','mist','si','hi','sk','cover','clear','sat'];
  const w=REGIONS.map(()=>0),tmpC=new THREE.Color(),tmpD=new THREE.Color(),GREY=new THREE.Color('#8fa4bc'),RAINFOG=new THREE.Color('#9fb2c4'),dir=new THREE.Vector3(0,1,0),sunV=new THREE.Vector3(),moonV=new THREE.Vector3(),ldir=new THREE.Vector3(.4,.8,.4),rgt=new THREE.Vector3(),upv=new THREE.Vector3(),ctr=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),airT=new THREE.Color(1,1,1),FOGN=new THREE.Color();
- let snap=true,vh=8,mood=null,moodK=0,moodL=null,roll=.1,rollT=240,held=0,wet=0,misty=0,gust=0,t=0,mistY=10,lastN=false,lx=0,lz=0,frame=0,acc=0,nf=0,lastT=0,sunQ=-9,ty=0;
+ let snap=true,vh=8,mood=null,moodK=0,moodL=null,roll=.1,rollT=240,held=0,wet=0,misty=0,gust=0,t=0,mistY=10,lastN=false,lastR='',lx=0,lz=0,frame=0,acc=0,nf=0,lastT=0,sunQ=-9,ty=0;
  const regionId=()=>{const p=G.player&&G.player.pos;return p&&G.world?G.world.regionAt(p.x,p.z).id:'BASE'};
  const pick=()=>{let id=regionId();if(id==='GLOOM'&&!S.dome)id='GLOOM2';const L=WEATHER[id]||WEATHER.BASE;let s=0;for(const e of L)s+=e[1];let r=roll*s,o='clear';for(const e of L){r-=e[1];if(r<=0){o=e[0];break}}return o};
  function set(h,o={}){h=((h%24)+24)%24;if(!o.keepDay&&h<S.hour-.01)S.day++;S.hour=h;snap=true;turn()}
@@ -30,7 +30,7 @@ export function createSky(G){const {scene,renderer}=G,low=()=>G.q.low===true;
   /* ---- every frame ---- */
   update(dt){t+=dt;frame++;const me=G.player&&G.player.pos;if(!me)return;
    if(G.mode==='play'||G.mode==='build'){const h=S.hour+dt*(S.isNight?NIGHT:DAY);if(h>=24){S.hour=h-24;S.day++}else S.hour=h;turn();
-    rollT-=dt;held-=dt;if(rollT<0){rollT=110+Math.random()*120;roll=Math.random()}if(held<=0)S.weather=pick()}
+    rollT-=dt;held-=dt;if(rollT<0){rollT=110+Math.random()*120;roll=Math.random()}const rid=regionId();if(rid!==lastR){lastR=rid;held=0}if(held<=0)S.weather=pick()}
    /* hour shown (a mood may hold it) */
    const hm=mood&&HOURMOOD[mood];let dh=((hm===undefined||!mood?S.hour:hm)-vh)%24;if(dh>12)dh-=24;if(dh<-12)dh+=24;vh=(vh+(snap?dh:Math.abs(dh)<.05?dh:dh*(1-Math.exp(-2.4*dt)))+24)%24;atHour(vh,P);
    /* regions */
@@ -84,6 +84,8 @@ export function createSky(G){const {scene,renderer}=G,low=()=>G.q.low===true;
    fx&&fx.postRender&&fx.postRender();S.calls=i.render.calls;S.tris=i.render.triangles}};
  /* a slow phone: fewer pixels first, then plain drawing */
  let step=0;function worse(){step++;if(step===1){G.q.pixel=Math.min(G.q.pixel,1.35);dispatchEvent(new Event('resize'))}else if(step===2){G.q.low=true}else if(step===3){G.q.pixel=1;dispatchEvent(new Event('resize'))}}
+ /* get every shader ready before play, so the first burst or flash does not hitch */
+ G.on('ready',()=>{if(G.dev&&!/[?&]warm\b/.test(location.search))return;try{if(S.post)renderer.setRenderTarget(S.post.main);renderer.compile(scene,G.camera)}catch(e){}renderer.setRenderTarget(null)});
  const read=()=>{const d=G.save.d;S.hour=d.hour??8;S.day=d.day??1;const k=d.sky||{};S.dome=k.dome!==false&&!(d.flags&&d.flags.dome);S.weather=k.w||'clear';held=k.w?60:0;roll=.05;rollT=240;mood=null;snap=true;turn(true)};
  G.on('newgame',read);G.on('loaded',read);G.on('saving',d=>{d.hour=S.hour;d.day=S.day;d.sky={dome:S.dome,w:S.weather}});G.on('domeDown',()=>S.domeDown());
  G.on('guardianStart',o=>S.mood(o&&(o.g===undefined||o.g===4||o.g==='BOTTIE'||o.g&&(o.g.bottie||o.g.sp==='BOTTIE'))?'bottie':'guardian'));const calm=()=>{if(mood==='guardian'||mood==='bottie')S.mood(null)};G.on('guardianLit',calm);G.on('battleEnd',calm);G.on('faint',calm);

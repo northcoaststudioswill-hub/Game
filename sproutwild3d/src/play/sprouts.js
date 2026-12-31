@@ -1,7 +1,7 @@
 /* SPROUTS: the squad that follows you, and everything you throw them at.
    s.state: follow | hand | fly | stick | fall | idle | work | back | dazed. A sprout is never deleted: whatever happens it comes back. */
 import {THREE,part,merge,ball,box,cyl,cone,damp,clamp,angDiff,dist2,MAT} from '../core/kit.js';import {TYPES} from '../core/data.js';import {createGarden,GROW} from './sprouts-garden.js';
-const GA=2.399963,FAR=30;
+const GA=2.399963,FAR=30,SIZE=1.3;
 export function createSprouts(G){
  const R=Math.random,list=[],v=new THREE.Vector3(),u=new THREE.Vector3(),anchor=new THREE.Vector3(),SW={swim:false,air:false},has=[0,0,0,0,0,0];let type=0,uid=1,cool=0,frame=0,nF=0,moving=false;
  const fx=(n,a,b,c)=>G.fx[n]&&G.fx[n](a,b,c),snd=(n,p)=>G.audio.play&&G.audio.play(n,{pos:p});
@@ -11,7 +11,7 @@ export function createSprouts(G){
  const available=()=>{const c=[0,0,0,0,0,0];for(const s of list)if(ready(s))c[s.type]++;return c};
  const sync=()=>{const c=counts();for(let i=0;i<6;i++){has[i]=c[i];G.save.d.sprouts[i]=c[i]}};
  function add(t,pos,stage=0){const p=G.player.pos,m=G.creatures.makeSprout(t);m.setStage(stage);const s={id:uid++,type:t,stage,model:m,pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:R()*6.28,state:'follow',t:0,vy:0,air:false,wet:false,wl:null,ride:null,riders:0,slot:0,hopT:R()*2,seed:R()*100,from:new THREE.Vector3(),to:new THREE.Vector3(),T:1,arc:1,target:null,tr:null,off:new THREE.Vector3(),item:null,itemN:0,stuck:0,far:9,spin:0,leaf:null,wall:0};
-  s.pos.copy(pos||p);if(!pos){s.pos.x+=(R()-.5)*3;s.pos.z+=(R()-.5)*3;s.pos.y=G.world.heightAt(s.pos.x,s.pos.z)}m.root.position.copy(s.pos);list.push(s);garden.learn(t);if(!has[type])type=t;sync();return s}
+  s.pos.copy(pos||p);if(!pos){s.pos.x+=(R()-.5)*3;s.pos.z+=(R()-.5)*3;s.pos.y=G.world.heightAt(s.pos.x,s.pos.z)}m.root.position.copy(s.pos);m.root.scale.setScalar(SIZE);list.push(s);garden.learn(t);if(!has[type])type=t;sync();return s}
  const S={list,has,cap,counts,count,available,add,join(t,stage,pos){const s=add(t,pos,stage);toss(s,3.2,(R()-.5)*2.4,(R()-.5)*2.4);s.model.play('pluck');return s}};
  const garden=createGarden(G,S);
  const setType=t=>{if(t===type||!(t>=0&&t<6))return;type=t;for(const s of list)if(s.state==='hand')s.state='back';snd('tick');G.emit('sproutType',{type})};
@@ -57,7 +57,7 @@ export function createSprouts(G){
 
  /* ---- things they carry ---- */
  const itemGeo={};
- function geo(k){if(itemGeo[k])return itemGeo[k];const P={wood:()=>[part(cyl(.11,.11,.62,8),(x,y)=>Math.abs(y)>.3?'#e8c890':'#8a5a34',{r:[0,0,Math.PI/2]})],stone:()=>[part(ball(.2,1),'#a4acba',{s:[1.1,.85,1]})],ore:()=>[part(ball(.19,1),'#70788c'),part(ball(.08,0),'#ffb040',{p:[.1,.1,.08]}),part(ball(.07,0),'#ffd060',{p:[-.1,.08,.1]})],berry:()=>[part(ball(.12,1),'#e0406a',{p:[.09,0,0]}),part(ball(.12,1),'#f05a80',{p:[-.09,.02,.03]}),part(cone(.05,.12,5),'#58c048',{p:[0,.13,0]})],fiber:()=>[part(cyl(.09,.12,.5,7),'#c8d070',{r:[0,0,1.4]}),part(cyl(.13,.13,.07,7),'#8a6a30',{r:[0,0,1.4]})],petal:()=>[part(ball(.13,1),'#ff9ed0',{s:[1.2,.4,1]})]};return itemGeo[k]=merge((P[k]||P.petal)())}
+ function geo(k){if(itemGeo[k])return itemGeo[k];const P={wood:()=>[part(cyl(.085,.085,.46,8),'#8a5a34',{r:[0,0,Math.PI/2]}),part(cyl(.07,.07,.475,8),'#ecd09c',{r:[0,0,Math.PI/2]})],stone:()=>[part(ball(.2,1),'#a4acba',{s:[1.1,.85,1]})],ore:()=>[part(ball(.19,1),'#70788c'),part(ball(.08,0),'#ffb040',{p:[.1,.1,.08]}),part(ball(.07,0),'#ffd060',{p:[-.1,.08,.1]})],berry:()=>[part(ball(.12,1),'#e0406a',{p:[.09,0,0]}),part(ball(.12,1),'#f05a80',{p:[-.09,.02,.03]}),part(cone(.05,.12,5),'#58c048',{p:[0,.13,0]})],fiber:()=>[part(cyl(.09,.12,.5,7),'#c8d070',{r:[0,0,1.4]}),part(cyl(.13,.13,.07,7),'#8a6a30',{r:[0,0,1.4]})],petal:()=>[part(ball(.13,1),'#ff9ed0',{s:[1.2,.4,1]})]};return itemGeo[k]=merge((P[k]||P.petal)())}
  function hold(s,k){if(s.held){s.model.root.remove(s.held);s.held=null}if(k){s.held=new THREE.Mesh(geo(k),MAT);s.held.castShadow=true;s.held.position.y=(s.model.height||.55)+.12;s.model.root.add(s.held)}}
  function carry(s,k,n){s.item=k;s.itemN=n;hold(s,k);s.model.play('carry');s.state='back';s.t=0;s.target=null}
  function deliver(s){const k=s.item,n=s.itemN;s.item=null;hold(s);if(n>0){G.save.give(k,n);v.copy(G.player.pos);v.y+=1.8;fx('number',v,'+'+n+' '+k,TYPES[s.type].l);snd('pick',s.pos)}s.model.play('cheer')}

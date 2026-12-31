@@ -60,8 +60,8 @@ export class Place{
 }
 /* chimney smoke: one instanced mesh for a whole place */
 const M4=new THREE.Matrix4(),S3=new THREE.Vector3(),Q1=new THREE.Quaternion();
-export class Smoke{constructor(G,max=70){this.G=G;this.mesh=new THREE.InstancedMesh(part(ball(.5,1),(x,y)=>lit('#e4e6f0',y*.7+.3)),MAT,max);this.mesh.frustumCulled=false;this.mesh.count=0;this.max=max;G.scene.add(this.mesh)}
- update(list,t,show){let n=0;if(show)for(let e=0;e<list.length;e++){const s=list[e],k=s[3]||1;for(let i=0;i<5&&n<this.max;i++){const f=(t*.16+i/5+e*.37)%1,sz=Math.sin(Math.min(1,f*1.15)*Math.PI)*(.55+f*1.15)*k;if(sz<.02)continue;V.set(s[0]+Math.sin(f*5+e*2)*.25*f+f*f*1.9*k,s[1]+f*4.4*k,s[2]+f*f*.8);S3.setScalar(sz);M4.compose(V,Q1,S3);this.mesh.setMatrixAt(n++,M4)}}
+export class Smoke{constructor(G,max=90){this.G=G;this.mesh=new THREE.InstancedMesh(part(ball(.5,1),(x,y)=>lit('#e4e6f0',y*.7+.3)),MAT,max);this.mesh.frustumCulled=false;this.mesh.count=0;this.max=max;G.scene.add(this.mesh)}
+ update(list,t,show){let n=0;if(show)for(let e=0;e<list.length;e++){const s=list[e],k=(s[3]||1)*1.35;for(let i=0;i<7&&n<this.max;i++){const f=(t*.16+i/7+e*.37)%1,sz=Math.sin(Math.min(1,f*1.15)*Math.PI)*(.55+f*1.15)*k*(.72+.5*((i*.618+e*.3)%1));if(sz<.02)continue;V.set(s[0]+Math.sin(f*5+i*2.4+e*2)*.42*f*k+f*f*1.9*k,s[1]+f*3.7*k,s[2]+Math.cos(i*2.4+f*4)*.38*f*k+f*f*.8);S3.setScalar(sz);M4.compose(V,Q1,S3);this.mesh.setMatrixAt(n++,M4)}}
   this.mesh.count=n;this.mesh.visible=n>0;if(n)this.mesh.instanceMatrix.needsUpdate=true}}
 /* ---- storybook building pieces ---- */
 /* gabled roof, ridge along x, eaves to +-z, with a dip and a flare. y is the eave height */

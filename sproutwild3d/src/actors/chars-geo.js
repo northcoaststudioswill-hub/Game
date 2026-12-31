@@ -69,14 +69,14 @@ export const arc=(x,y,w,h,n=7)=>Array.from({length:n},(_,i)=>{const t=i/(n-1)*2-
 const facets=(g,f)=>{const c=[],G=g.toNonIndexed(),P=G.attributes.position,N=G.attributes.normal;for(let i=0;i<P.count;i+=3){let q=[0,0,0,0,0,0],U=G.attributes.uv;if(U)q.push((U.getX(i)+U.getX(i+1)+U.getX(i+2))/3,(U.getY(i)+U.getY(i+1)+U.getY(i+2))/3);for(let j=0;j<3;j++){q[0]+=P.getX(i+j)/3;q[1]+=P.getY(i+j)/3;q[2]+=P.getZ(i+j)/3;q[3]+=N.getX(i+j)/3;q[4]+=N.getY(i+j)/3;q[5]+=N.getZ(i+j)/3}const k=f(...q);c.push(k,k,k)}
  G.setIndex([...Array(P.count).keys()]);G.userData.c=c;return{geo:G,col:c}};
 /* collects pieces */
-export class Build{constructor(bones){this.names=bones.map(b=>b[0]);this.P=[];this.ink=.0075}
+export class Build{constructor(bones){this.names=bones.map(b=>b[0]);this.P=[];this.ink=.006}
  /* bone: a name, or (x,y,z)=>[[name,weight],...] */
  add(geo,col,bone,{o=1,shade=.16,glow=0,hard=0}={}){if(geo.userData.flat)o=0;if(o){geo.computeBoundingSphere();if(geo.boundingSphere.radius<.055)o=0}if(hard)col=facets(geo,col);this.P.push({geo,col:col.col||col,bone,o,shade,glow});if(col.geo)this.P[this.P.length-1].geo=col.geo;return this}
  pack(glow=0){const L=this.P.filter(p=>p.glow==glow);if(!L.length)return null;let nv=0,ni=0;for(const p of L){const v=p.geo.attributes.position.count,q=p.geo.index.count;nv+=v*(p.o?2:1);ni+=q*(p.o?2:1)}
   const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),si=new Uint8Array(nv*4),sw=new Float32Array(nv*4),idx=new Uint16Array(ni);let v=0,q=0,q2=0;for(const p of L)q2+=p.geo.index.count;const base=q2;
   for(const p of L){const g=p.geo,P=g.attributes.position,N=g.attributes.normal,I=g.index,c=P.count;let y0=1e9,y1=-1e9;for(let i=0;i<c;i++){y0=Math.min(y0,P.getY(i));y1=Math.max(y1,P.getY(i))}
    for(let pass=0;pass<(p.o?2:1);pass++){for(let i=0;i<c;i++){const k=v+i,x=P.getX(i),y=P.getY(i),z=P.getZ(i),w=pass?this.ink*p.o:0;pos[k*3]=x+N.getX(i)*w;pos[k*3+1]=y+N.getY(i)*w;pos[k*3+2]=z+N.getZ(i)*w;nor[k*3]=N.getX(i);nor[k*3+1]=N.getY(i);nor[k*3+2]=N.getZ(i);
-     _c.set(Array.isArray(p.col)?p.col[i]:typeof p.col==='function'?p.col(x,y,z,N.getX(i),N.getY(i),N.getZ(i)):p.col);if(p.shade&&!pass){const t=(y-y0)/((y1-y0)||1);_c.multiplyScalar(1-p.shade*(1-t)*(1-t)*1.5+p.shade*.25*t)}if(pass){_c.multiplyScalar(.16).lerp(INK,.45)}
+     _c.set(Array.isArray(p.col)?p.col[i]:typeof p.col==='function'?p.col(x,y,z,N.getX(i),N.getY(i),N.getZ(i)):p.col);if(p.shade&&!pass){const t=(y-y0)/((y1-y0)||1);_c.multiplyScalar(1-p.shade*(1-t)*(1-t)*1.5+p.shade*.25*t)}if(pass){_c.multiplyScalar(.27).lerp(INK,.3)}
      col[k*3]=_c.r;col[k*3+1]=_c.g;col[k*3+2]=_c.b;
      const W=typeof p.bone==='string'?null:p.bone(x,y,z);if(!W){si[k*4]=this.id(p.bone);sw[k*4]=1}else{let s=0;for(const a of W)s+=a[1];W.slice(0,4).forEach((a,j)=>{si[k*4+j]=this.id(a[0]);sw[k*4+j]=a[1]/s})}}
     if(!pass)for(let i=0;i<I.count;i++)idx[q++]=I.getX(i)+v;else for(let i=0;i<I.count;i+=3){idx[q2++]=I.getX(i)+v;idx[q2++]=I.getX(i+2)+v;idx[q2++]=I.getX(i+1)+v}

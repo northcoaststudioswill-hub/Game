@@ -36,12 +36,13 @@ export function createPlayerCamera(G,P){
   if(b){dist*=.68+h*.19;}
   if(P.gliding){dist*=1.18;fovK=1.05}else if(fast>9)fovK=1.09;
   if(P.swimming){high=1.2;dist*=P.diving?.8:.95}if(P.climbing)dist*=1.15;
-  if(bat){dist*=1.18}
+  if(bat){dist*=1.2;ndc=tall?.17:.1;if(tall)side=1} /* on a phone the move buttons sit low on the right: keep you clear of them */
   const g=guardian();if(g){const k=clamp(1.6-Math.hypot(g.pos.x-P.pos.x,g.pos.z-P.pos.z)/45,0,1);dist*=1+.42*k;high+=.9*k}
   if(lock&&!aim){const d=Math.hypot(lock.pos.x-P.pos.x,lock.pos.z-P.pos.z);dist+=Math.min(4,d*.22)}
   if(mode==='talk'){dist=tall?6.2:4.8;ndc=tall?.12:.05}
   if(mode==='build'){dist*=1.35}
   if(aim){dist=tall?3.5:2.7;side=tall?.62:.95;high=1.55;ndc=0;fovK=.86}
+  dist=Math.min(dist,tall?13.5:15);
   const kz=aim||C.dist<3.6&&!aim?7:3.2;
   C.side=damp(C.side,side,8,dt);C.fovK=damp(C.fovK,fovK,5,dt);C.high=damp(C.high,high,5,dt);
   C.lift=damp(C.lift,ndc*Math.tan(baseFov*Math.PI/360),5,dt);
@@ -53,15 +54,16 @@ export function createPlayerCamera(G,P){
   focus.x+=C.lx;focus.z+=C.lz;
   const cp=Math.cos(P.camPitch),sp=Math.sin(P.camPitch);fwd.set(-Math.sin(P.camYaw)*cp,-sp,-Math.cos(P.camYaw)*cp);right.set(Math.cos(P.camYaw),0,-Math.sin(P.camYaw));
   piv.copy(focus);piv.y+=C.high+C.lift*C.dist;piv.addScaledVector(right,C.side);
-  /* look for something solid behind: two samples in a row, so thin trunks do not make the camera jump */
-  let free=dist,run=0,soft=true,leafy=0;const n=Math.ceil(dist/.6);trees(dist+4.5);
+  /* look for something solid behind: anything thick (a house, a cliff) stops the camera; posts, trunks and boulders it may look past */
+  let free=dist,run=0,start=0,soft=true,leafy=0;const n=Math.ceil(dist/.6);trees(dist+4.5);
   for(let i=1;i<=n;i++){const d=dist*i/n,x=piv.x-fwd.x*d,y=piv.y-fwd.y*d,z=piv.z-fwd.z*d;
    if(y<ground(x,z)-1.6){free=Math.max(1.3,d-.6);soft=false;break} /* a real hillside: come closer. Shallow ones are handled by rising. */
-   if(blockedAt(x,y,z)){if(++run>=2){free=Math.max(1.3,d-1.3);soft=false;break}}else run=0;
+   if(blockedAt(x,y,z)){if(!run)start=d;run++;if(d-start>2.4){free=Math.max(1.3,start-.7);soft=false;break}}else run=0;
    if(near.length&&d>2.4&&!leafy&&inTop(x,y,z))leafy=d}
+  if(run>0&&free===dist)free=Math.max(1.6,start-.7); /* do not stop inside a post */
   /* leaves: come in under them, unhurried, and never closer than still feels like a follow camera */
   if(leafy&&leafy-.9<free){const f=Math.max(tall?4.2:3.4,leafy-.9);if(f<free){free=f;soft=true}}
-  C.dist=free<C.dist?damp(C.dist,free,free<dist-.01?(soft?4.5:14):kz,dt):damp(C.dist,free,Math.min(kz,aim?kz:2.2),dt);
+  C.dist=free<C.dist?damp(C.dist,free,free<dist-.01?(soft?4.5:11):kz,dt):damp(C.dist,free,Math.min(kz,aim?kz:2.2),dt);
   want.copy(piv).addScaledVector(fwd,-C.dist);
   /* never underground: rise smoothly, and always at least enough */
   let need=0;for(let i=0;i<5;i++){const a=i*1.2566,r=i?.55:0;need=Math.max(need,ground(want.x+Math.sin(a)*r,want.z+Math.cos(a)*r)+.38-want.y)}

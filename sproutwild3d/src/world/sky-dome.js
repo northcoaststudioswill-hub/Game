@@ -37,7 +37,7 @@ export function makeDome(P){const u={zen:{value:P.zen},mid:{value:P.mid},hor:{va
   }
   /* high thin cloud, brushed */
   if(h>.04){vec2 p=n.xz/(h+.28);p=mat2(.8,-.6,.6,.8)*p;p.x*=.42;p.y+=.25*sin(p.x*3.);float w=vn(p*2.2+t*.006)*.55+vn(p*5.3-t*.004)*.3+vn(p*12.)*.15;
-   col=mix(col,cl,smoothstep(.5,.9,w+cover*.08)*.26*smoothstep(.06,.3,h));}
+   col=mix(col,cl,smoothstep(.5,.9,w+cover*.08)*.18*smoothstep(.06,.3,h));}
   gl_FragColor=vec4(col,1.);`+OUT+'}'}));
  m.frustumCulled=false;m.renderOrder=900;m.matrixAutoUpdate=false;m.name='sky';return m}
 

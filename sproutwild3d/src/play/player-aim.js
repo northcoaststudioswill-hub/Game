@@ -7,19 +7,21 @@ export function createPlayerAim(G,P,I){
  const ringMat=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.85,depthWrite:false,depthTest:false,toneMapped:false,fog:false}),ring=new THREE.Mesh(tor(.5,.045,28).rotateX(Math.PI/2),ringMat);ring.visible=false;ring.renderOrder=5;G.scene.add(ring);
  const m4=new THREE.Matrix4(),v=V(),c=V(),best={t:null,wild:false},col=new THREE.Color();let hold=-1,t=0,unlockedByHand=false,lastBattle=false,lost=0;
  const alive=w=>w&&w.pos&&!(w.hp<=0)&&w.state!=='calm'&&w.state!=='gone'&&!w.gone;
- const centre=(o,out)=>{out.copy(o.pos);const h=o.model&&o.model.height||(o.kind==='tree'?1.8:o.kind?.7:1);return out.setY(o.pos.y+Math.min(h*.55,2.2))};
+ const centre=(o,out)=>{out.copy(o.pos);const h=o.height||o.model&&o.model.height||(o.gate?1.6:o.kind==='tree'?3.2:1.2); /* same heights as sprouts.js, so the preview is the throw */return out.setY(o.pos.y+Math.min(h*.55,2.2))};
  A.centre=centre;
  /* point along the arc, k 0..1. The sprout systems can use the same curve so the preview tells the truth. */
  function arcAt(k,out,from=A.origin,to=A.point){const d=Math.hypot(to.x-from.x,to.z-from.z),h=.5+d*.13;out.lerpVectors(from,to,k);out.y+=4*h*k*(1-k);return out}
  /* the best throwable near a ray: least angle off, nearer wins ties. Fills best. */
  function search(ox,oy,oz,dx,dy,dz,cone,range,flat){best.t=null;best.wild=false;let bs=1e9;
-  const test=(o,wild)=>{centre(o,c);let ax=c.x-ox,ay=c.y-oy,az=c.z-oz;if(flat)ay=0;const d=Math.hypot(ax,ay,az);if(d<.4||d>range)return;
+  const test=(o,wild,rad)=>{centre(o,c);let ax=c.x-ox,ay=c.y-oy,az=c.z-oz;if(flat)ay=0;const d=Math.hypot(ax,ay,az);if(d<.4||d>range)return;
    if(Math.hypot(c.x-P.pos.x,c.z-P.pos.z)>RANGE)return;
-   const ang=Math.acos(clamp((ax*dx+ay*dy+az*dz)/d,-1,1)),size=Math.atan((wild?(o.model&&o.model.radius||.6):.6)/d),off=Math.max(0,ang-size);if(off>cone)return;
+   const ang=Math.acos(clamp((ax*dx+ay*dy+az*dz)/d,-1,1)),size=Math.atan((wild?(o.model&&o.model.radius||.6):rad||.6)/d),off=Math.max(0,ang-size);if(off>cone)return;
    const s=off/cone+d/range*(flat?1.3:.35)+(wild?0:.45);if(s<bs){bs=s;best.t=o;best.wild=wild}};
   for(const w of G.wild&&G.wild.list||[])if(alive(w))test(w,true);
   const gd=G.battle&&G.battle.guardian;if(gd&&gd.pos&&alive(gd)&&!(G.wild.list||[]).includes(gd))test(gd,true);
   const N=G.flora&&G.flora.nodes||[];for(let i=0;i<N.length;i++){const n=N[i];if(n.alive===false||!n.pos)continue;const x=n.pos.x-P.pos.x,z=n.pos.z-P.pos.z;if(x*x+z*z<324)test(n,false)}
+  /* thorns, boulders and fires that cover a sprout patch */
+  const pt=G.sprouts&&G.sprouts.gates||[];for(let i=0;i<pt.length;i++){const g=pt[i].gate;if(g&&g.alive&&Math.abs(g.pos.x-P.pos.x)<RANGE&&Math.abs(g.pos.z-P.pos.z)<RANGE)test(g,false,g.r*.7)}
   return best.t}
  function face(x,z,now){const y=Math.atan2(x-P.pos.x,z-P.pos.z);if(now)P.yaw=y;I.faceT=.35;I.faceYaw=y}
  function hand(out){const s=Math.sin(P.yaw),k=Math.cos(P.yaw);return out.set(P.pos.x-k*.5+s*.3,P.pos.y+1.3,P.pos.z+s*.5+k*.3)}
@@ -48,7 +50,7 @@ export function createPlayerAim(G,P,I){
    const d=Math.hypot(A.point.x-P.pos.x,A.point.z-P.pos.z);if(d>RANGE){const k=RANGE/d;A.point.x=P.pos.x+(A.point.x-P.pos.x)*k;A.point.z=P.pos.z+(A.point.z-P.pos.z)*k;A.point.y=Math.max(G.world.heightAt(A.point.x,A.point.z),0)}}
   hand(A.origin);col.set(TYPES[G.sprouts.type||0].l).lerp(WHITE,.45);dotMat.color.copy(col);ringMat.color.set(o?(best.wild?'#ffe680':'#c8f0ff'):'#ffffff');
   const flow=(t*1.1)%1;for(let i=0;i<D;i++){const k=(i+flow)/D;arcAt(k,v);const s=(1+Math.min(1.6,k*Math.hypot(A.point.x-P.pos.x,A.point.z-P.pos.z)*.07))*(1-k*.25)*(k<.08?k/.08:1);m4.makeScale(s,s,s);m4.setPosition(v);dots.setMatrixAt(i,m4)}dots.instanceMatrix.needsUpdate=true;dots.visible=true;
-  ring.visible=true;const r=o?(o.model&&o.model.radius||.7)*2+.35:.9,p=1+.07*Math.sin(t*9);ring.scale.set(r*p,1,r*p);if(o)ring.position.set(o.pos.x,o.pos.y+.12,o.pos.z);else ring.position.set(A.point.x,A.point.y+.12,A.point.z)};
+  ring.visible=true;const r=o?(o.gate?o.r:o.model&&o.model.radius||.7)*2+.35:.9,p=1+.07*Math.sin(t*9);ring.scale.set(r*p,1,r*p);if(o)ring.position.set(o.pos.x,o.pos.y+.12,o.pos.z);else ring.position.set(A.point.x,A.point.y+.12,A.point.z)};
  function ray(o,d,max){if(G.world.rayGround){const h=G.world.rayGround(o,d,max);if(h)return h;return null}let p=0;for(let s=.5;s<max;s+=.5+s*.02){const x=o.x+d.x*s,y=o.y+d.y*s,z=o.z+d.z*s;if(y<G.world.heightAt(x,z)){const k=(p+s)/2;return v.set(o.x+d.x*k,o.y+d.y*k,o.z+d.z*k)}p=s}return null}
  /* ---- lock-on ---- */
  function nearestFoe(not){let b=null,bd=28;const L=G.battle&&G.battle.active&&G.battle.foes&&G.battle.foes.length?G.battle.foes:G.wild&&G.wild.list||[];const fx=-Math.sin(P.camYaw),fz=-Math.cos(P.camYaw);

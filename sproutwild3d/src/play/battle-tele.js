@@ -10,8 +10,8 @@ const VS=`attribute vec2 g;varying vec2 v;void main(){v=g;vec4 m=modelViewMatrix
 /* v.x runs the way the shape fills (0..1), v.y the other way. sx, sy: size in metres; cx, cy: 1 when the near end / the sides have an edge; po: polar. */
 const FS=`uniform vec3 col;uniform float k,al,sx,sy,cx,cy,po;varying vec2 v;void main(){
  float ex=min((1.-v.x)*sx,v.x*sx+(1.-cx)*99.),ey=min(v.y,1.-v.y)*sy*mix(1.,v.x,po)+(1.-cy)*99.,e=min(ex,ey);
- float edge=smoothstep(.2,.1,e),glow=smoothstep(1.1,0.,e)*.28,fill=step(v.x,k),front=smoothstep(.22,0.,abs(v.x-k)*sx)*step(.02,k)*step(k,.985),hot=smoothstep(.8,1.,k);
- float a=max(max(edge*.95,.16+fill*.36+glow),front*.85);vec3 c=mix(col,vec3(1.,.96,.75),clamp(edge*.4+front*.5+hot*.45,0.,1.));gl_FragColor=vec4(c,a*al);
+ float edge=smoothstep(.27,.17,e),glow=smoothstep(1.1,0.,e)*.28,fill=step(v.x,k),front=smoothstep(.22,0.,abs(v.x-k)*sx)*step(.02,k)*step(k,.985),hot=smoothstep(.8,1.,k);
+ float a=max(max(edge*.95,.24+fill*.38+glow),front*.85);vec3 c=mix(col,vec3(1.,.97,.8),clamp(edge*(.4+hot*.6)+front*.5+hot*.12,0.,1.));float rim=smoothstep(.1,.03,e);c=mix(c,vec3(.22,.02,.08),rim*.85);gl_FragColor=vec4(c,min(1.,(a+hot*fill*.16)*al));
  #include <colorspace_fragment>
 }`;
 export function createTele(G){
@@ -47,7 +47,7 @@ export function createTele(G){
   thorn:{n:90,g:()=>[spike(1.5,.24,'#3a7d2e','#b8e070'),part(cone(.13,.8,5),'#58a040',{p:[.24,.32,.05],r:[0,0,-.45]}),part(cone(.13,.7,5),'#58a040',{p:[-.2,.28,-.1],r:[.2,0,.5]})]},
   pillar:{n:48,g:()=>[part(box(1.5,3,1.5),(x,y,z,nx,ny)=>ny>.5?'#dde2ec':y>.6?'#b4bccb':'#8c94a6',{p:[0,1.5,0]}),part(box(1.85,.5,1.85),'#c8ced9',{p:[0,3,0]}),part(box(.5,.5,.5),'#c8ced9',{p:[.65,3.4,.65]}),part(box(.5,.5,.5),'#c8ced9',{p:[-.65,3.4,.65]}),part(box(.5,.5,.5),'#c8ced9',{p:[.65,3.4,-.65]}),part(box(.5,.5,.5),'#c8ced9',{p:[-.65,3.4,-.65]})]},
   spire:{n:40,g:()=>[part(cone(.55,2,5),(x,y)=>y>.2?'#c8d0dc':'#7c8698',{p:[0,1,0]}),part(cone(.35,1.2,5),'#98a0b0',{p:[.45,.5,.1],r:[0,0,-.3]}),part(cone(.3,1,5),'#98a0b0',{p:[-.4,.45,-.15],r:[0,0,.35]})]},
-  water:{n:60,glow:1,g:()=>[part(ball(.6,1),(x,y,z,nx,ny)=>ny>.55?'#eaf8ff':ny>0?'#7cc4f8':'#3c90e8',{s:[1,1.25,.8]})]},
+  water:{n:60,g:()=>[part(ball(.62,1),(x,y,z,nx,ny)=>y>.42?'#f4fcff':y>.12?'#7cc8f8':'#2f86e0',{s:[1,1.2,.62],r:[.25,0,0]}),part(ball(.34,1),(x,y,z,nx,ny)=>ny>.1?'#ffffff':'#a8dcfa',{p:[0,.72,.34],s:[1.25,.7,1]}),part(ball(.2,1),'#ffffff',{p:[.42,.1,.42]}),part(ball(.17,1),'#e4f6ff',{p:[-.4,.02,.46]})]},
   flame:{n:60,glow:1,g:()=>[part(cone(.42,1.35,6),(x,y)=>y>.2?'#ffe060':'#ff7a20',{p:[0,.6,0]}),part(cone(.24,.8,6),'#ff4a18',{p:[.28,.35,0],r:[0,0,-.25]})]},
   puff:{n:60,g:()=>[part(ball(.7,1),(x,y,z,nx,ny)=>ny>.2?'#c8e08a':'#88a850'),part(ball(.45,1),'#a8c868',{p:[.5,.1,.2]}),part(ball(.4,1),'#b8d47a',{p:[-.45,.05,-.2]})]},
   missile:{n:20,g:()=>[part(cyl(.16,.16,.8,8),'#e8ecf2',{r:[Math.PI/2,0,0]}),part(cone(.16,.35,8),'#f04838',{p:[0,0,.55],r:[Math.PI/2,0,0]}),part(box(.55,.05,.2),'#4a5468',{p:[0,0,-.32]}),part(box(.05,.55,.2),'#4a5468',{p:[0,0,-.32]}),part(ball(.15,1),'#ffb040',{p:[0,0,-.5]})]},
@@ -61,7 +61,7 @@ export function createTele(G){
  T.warm=k=>kind(k);
  /* prop(kind) -> {x,y,z,rx,ry,rz,s,sx,sy,sz,put(),end()}; null-safe: when the pool is empty it still works, unseen */
  T.prop=(k,s=1)=>{const o=kind(k),i=o.free.length?o.free.pop():-1;if(i>=0){o.used++;o.im.visible=true}const p={x:0,y:0,z:0,rx:0,ry:0,rz:0,s,sx:1,sy:1,sz:1,dead:false,
-  put(){if(i<0||p.dead)return p;M4.compose(P.set(p.x,p.y,p.z),Q.setFromEuler(E.set(p.rx,p.ry,p.rz)),S.set(p.s*p.sx,p.s*p.sy,p.s*p.sz));o.im.setMatrixAt(i,M4);o.im.instanceMatrix.needsUpdate=true;return p},
+  put(){if(i<0||p.dead)return p;if(p.sy<.04||p.sx<.04){o.im.setMatrixAt(i,ZERO);o.im.instanceMatrix.needsUpdate=true;return p}M4.compose(P.set(p.x,p.y,p.z),Q.setFromEuler(E.set(p.rx,p.ry,p.rz)),S.set(p.s*p.sx,p.s*p.sy,p.s*p.sz));o.im.setMatrixAt(i,M4);o.im.instanceMatrix.needsUpdate=true;return p},
   end(){if(p.dead)return;p.dead=true;props.delete(p);if(i<0)return;o.im.setMatrixAt(i,ZERO);o.im.instanceMatrix.needsUpdate=true;o.free.push(i);if(!--o.used)o.im.visible=false}};props.add(p);return p};
  const props=new Set();T.clearProps=()=>{for(const p of [...props])p.end()};T.propCount=()=>props.size;
  /* ---- the ring of light round an arena ---- */

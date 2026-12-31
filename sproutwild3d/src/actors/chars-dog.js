@@ -6,7 +6,7 @@ const FX=.085,FZ=.155,RX=.08,RZ=-.17,HY=.3,LEG={FL:[FX,FZ],FR:[-FX,FZ],RL:[RX,RZ
 export function louie(){const hc=[0,.545,.255],hs=headShape({c:hc,W:.135,H:.118,D:.112,jaw:.12,cheek:.13}),bones=[['body',null,[0,0,0]],['hips','body',[0,HY+.03,RZ+.03]],['chest','hips',[0,HY+.05,-.02]],['neck','chest',[0,.42,.17]],['head','neck',[0,.5,.225]],['jaw','head',[0,.505,.33]],['tongue','jaw',[0,.488,.4]],['tail1','hips',[0,.4,-.225]],['tail2','tail1',[0,.48,-.27]]];
  for(const[s,n]of[[1,'L'],[-1,'R']]){bones.push(['ear'+n,'head',[s*.085,.625,.235]],['eye'+n,'head',hs.at(s*.062,.012)],['iris'+n,'eye'+n,hs.at(s*.062,.012)],['arc'+n,'head',hs.at(s*.062,.012)],['brow'+n,'head',hs.at(s*.055,.06)])}
  for(const k in LEG){const[x,z]=LEG[k],p=k[0]==='F'?'chest':'hips';bones.push(['up'+k,p,[x,HY,z]],['lo'+k,'up'+k,[x,.165,z]],['pa'+k,'lo'+k,[x,.045,z]])}
- const b=new Build(bones);b.ink=.0055;const no={o:0,shade:0},coat=(x,y,z,nx,ny)=>mix(RED,CREAM,sst(-.25,-.7,ny)),bw=(x,y,z)=>{const k=sst(-.12,.06,z);return[['hips',1-k+1e-4],['chest',k]]};
+ const b=new Build(bones);b.ink=.005;const no={o:0,shade:0},coat=(x,y,z,nx,ny)=>mix(RED,CREAM,sst(-.25,-.7,ny)),bw=(x,y,z)=>{const k=sst(-.12,.06,z);return[['hips',1-k+1e-4],['chest',k]]};
  b.add(tube([[0,.325,-.235],[0,.335,-.2],[0,.33,-.1],[0,.325,0],[0,.335,.1],[0,.36,.18],[0,.38,.225]],[.07,.108,.108,.11,.128,.122,.075],{n:14,out:[0,1,0]}),(x,y,z,nx,ny,nz)=>mix(RED,CREAM,max(sst(-.2,-.6,ny),sst(.12,.2,z)*sst(.25,.7,nz-ny*.5))),bw,{shade:.12});
  b.add(tube([[0,.37,.15],[0,.45,.2],[0,.52,.235]],[.11,.098,.09],{n:12,out:[1,0,0]}),(x,y,z,nx,ny,nz)=>nz>.35?CREAM:RED,(x,y)=>{const k=sst(.38,.44,y);return[['chest',1-k+1e-4],['neck',k]]},{o:.8});b.add(sph({p:[0,.365,.245],s:[.085,.1,.05],r:[.3,0,0]},10,7),CREAM,'chest',{o:.6});
  /* red bandana with the point in front */
@@ -22,13 +22,13 @@ export function louie(){const hc=[0,.545,.255],hs=headShape({c:hc,W:.135,H:.118,
  for(const k in LEG){const[x,z]=LEG[k],F=k[0]==='F',W=(X,y)=>{const q=sst(.13,.2,y);return[['up'+k,q+1e-4],['lo'+k,1-q]]};b.add(tube(F?[[x*.9,.34,z],[x,.27,z],[x,.19,z],[x,.14,z],[x,.045,z]]:[[x*.8,.35,z+.02],[x,.285,z+.018],[x,.2,z+.006],[x,.14,z],[x,.045,z]],F?[.045,.052,.043,.038,.035]:[.055,.075,.052,.038,.035],{n:8}),(X,y)=>y<.13?CREAM:RED,W,{shade:.05});const g=sph({p:[x,.03,z+.018],s:[.045,.034,.058]},10,7),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,max(0,p.getY(i)));g.computeVertexNormals();b.add(g,CREAM,'pa'+k);for(const q of[-.014,.014])b.add(rbox(.004,.014,.008,{p:[x+q,.026,z+.074]},.6,5,4),'#d8b898','pa'+k,no)}
  return{b,bones,d:{hip:.3,scale:1.12,h:.8,dog:1},o:{st:{}}}}
 const M=62,D={BY:0,BZ:1,RX:2,RZ:3,HX:4,HY:5,CX:6,CY:7,NKX:8,HDX:9,HDY:10,HDZ:11,JAW:12,TON:13,TX:14,TY:15,TZ:16,EAR:17,EARZ:18,L:20,RY:19}; /* L: 4 legs x (x,y,z,pitch) */
-export const DOGPLAYS={throw:.8,wave:1.6,talk:.9,bark:.9,cheer:1.6,hurt:.5,dodge:.55,pluck:1.6,dig:1.6,build:1.6,sit:.55,point:1.4,faint:1.1};const AL={talk:'bark',throw:'bark',build:'dig',pluck:'dig',cheer:'hop',dodge:'hopf',wave:'paw'},HOLD={sit:1,faint:1};
+export const DOGPLAYS={throw:.8,wave:1.6,talk:.9,bark:.9,cheer:1.6,hurt:.5,dodge:.55,pluck:1.6,dig:1.6,build:1.6,sit:.55,point:1.4,faint:1.1,happy:1.6,sleep:.55,notice:.9,roar:.9,attack:.55,strong:.55,windup:1.4};const AL={talk:'bark',throw:'bark',build:'dig',pluck:'dig',cheer:'hop',dodge:'hopf',wave:'paw',happy:'hop',sleep:'sit',notice:'bark',roar:'bark',attack:'hopf',strong:'hopf',windup:'point'},HOLD={sit:1,faint:1};
 const KEY=['FL','FR','RL','RR'];
 export function dog(R,J,dim){const n=()=>new Float32Array(M),T=n(),F=n(),from=n(),c={v:0,run:0};let t=R()*9,ph=0,vs=0,act=null,at=0,ad=1,fade=1,yaw0=null,yr=0,wag=.5,air=0,sw=0,sn=0;const A=new THREE.Vector3(),Q=new THREE.Quaternion(),E=new THREE.Euler();
  const leg=(i,x,y,z,p)=>{const o=D.L+i*4;T[o]=x;T[o+1]=y;T[o+2]=z;T[o+3]=p};
  const o={pose:F,c,get busy(){return act},time:()=>t,happy:0,
   play(name){if(!name||name==='idle'||name==='stand'){if(act){from.set(F);fade=0;act=null}return 0}const d=DOGPLAYS[name];if(!d)return 0;const a=AL[name]||name;if(HOLD[a]&&act===a)return 0;from.set(F);fade=0;act=a;at=0;ad=d;return d},
-  update(dt,sp,m,yaw){t+=dt;vs=damp(vs,sp/dim.scale,14,dt);const v=vs<.02?0:vs;c.v=v;if(yaw0===null)yaw0=yaw;let dy=angDiff(yaw0,yaw);yaw0=yaw;if(abs(dy)>1.6)dy=0;yr=damp(yr,dt>0?clamp(dy/dt,-9,9):0,9,dt);
+  update(dt,sp,m,yaw,sc){t+=dt;vs=damp(vs,sp/sc,14,dt);const v=vs<.02?0:vs;c.v=v;if(yaw0===null)yaw0=yaw;let dy=angDiff(yaw0,yaw);yaw0=yaw;if(abs(dy)>1.6)dy=0;yr=damp(yr,dt>0?clamp(dy/dt,-9,9):0,9,dt);
    const r=c.run=sst(2.6,4.6,v),turn=v<.3?min(1.6,abs(yr)*.35):0,mv=max(sst(0,.5,v),min(.8,turn)),stride=lerp(max(.28,min(.72,.3+v*.16)),1.75,r),d=lerp(.58,.3,r);ph=(ph+(v/stride+turn)*dt)%1;air=damp(air,m.air?1:0,14,dt);sw=damp(sw,m.swim?1:0,8,dt);sn=damp(sn,m.sneak?1:0,9,dt);
    T.fill(0);const b=sin(t*2.6),sh=sin(t*.5),S=stride*d/2;
    /* trot (diagonal pairs) opening into a bounding run */

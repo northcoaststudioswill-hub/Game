@@ -43,8 +43,8 @@ export function createUI(G){const root=document.getElementById('ui');root.append
  let fv=0,fa=0,fb=0,ft=0,fd=0,fres=null;
  ui.fade=(to=0,s=.5)=>{if(fres){const r=fres;fres=null;r()}fa=fv;fb=to;ft=0;fd=s;if(!(s>0)){fv=to;fadeEl.style.opacity=fv;return Promise.resolve()}return new Promise(r=>{fres=r})};
  const fadeTick=dt=>{if(fv===fb&&!fres)return;ft+=dt;const k=Math.min(1,ft/(fd||.01));fv=fa+(fb-fa)*k;fadeEl.style.opacity=fv.toFixed(3);if(k>=1&&fres){const r=fres;fres=null;r()}};
- Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:talk.reveal,grow:talk.grow,open:menu.open,close:menu.close,icon,
-  get talking(){return talk.busy},get page(){return menu.page},prompt(){},objective(){}});
+ Object.assign(ui,{toast:hud.toast,banner:hud.banner,perfect:hud.perfect,say:talk.say,choice:talk.choice,card:talk.card,reveal:talk.reveal,grow:talk.grow,open:menu.open,close:menu.close,icon,prompt(){},objective(){}});
+ Object.defineProperties(ui,{talking:{get:()=>talk.busy},page:{get:()=>menu.page}});
  /* ---- after the fact: first meetings and growing wait for a quiet moment ---- */
  const later=[];G.on('joined',({buddy})=>{if((G.save.d.caught[buddy.sp]||0)===1)later.push({b:buddy,t:1.1,k:'reveal'})});
  G.on('canGrow',({buddy})=>{if(!later.some(l=>l.b===buddy&&l.k==='grow'))later.push({b:buddy,t:1.4,k:'grow'})});G.on('newgame',()=>{later.length=0;hud.reset()});G.on('loaded',()=>{later.length=0;hud.reset()});

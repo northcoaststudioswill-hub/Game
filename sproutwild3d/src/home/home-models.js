@@ -8,8 +8,8 @@ export function lanternBag(){const b=new Bag(77);
  /* pedestal: courses of stone, one Sigil socket on each of its faces */
  for(let c=0;c<5;c++){const r=3.05-c*.17+(c===4?.42:0),n=12;for(let i=0;i<n;i++){const a=(i+(c%2)*.5)/n*6.283;b.stone(6.283*r/n*.97,.56,.9,c===4?'#b8b09c':ST,[Math.sin(a)*(r-.35),1.2+c*.54,Math.cos(a)*(r-.35)],a,.05)}}
  b.add(cyl(2.5,2.9,2.8,8),'#6f6a62',{p:[0,2.3,0]});
- for(let i=0;i<4;i++){const a=(i-1.5)*.62,r=3.02,x=Math.sin(a)*r,z=Math.cos(a)*r;b.add(cyl(.52,.56,.3,8),'#7a7468',{p:[x,2.35,z],r:[Math.PI/2,0,-a],s:1});b.add(tor(.46,.075,16),GO,{p:[Math.sin(a)*3.2,2.35,Math.cos(a)*3.2],r:[0,a,0]});
-  b.glow(ball(.34,0),SIGC[i],'#4a4654',i+1,{p:[Math.sin(a)*3.16,2.35,Math.cos(a)*3.16],s:[1,1.15,.62],r:[0,a,0]});b.lamp(Math.sin(a)*3.5,2.35,Math.cos(a)*3.5,2.2,SIGC[i],i+1,0)}
+ for(let i=0;i<4;i++){const a=(i-1.5)*.31,r=3.02,x=Math.sin(a)*r,z=Math.cos(a)*r;b.add(cyl(.42,.45,.3,8),'#7a7468',{p:[x,2.35,z],r:[Math.PI/2,0,-a],s:1});b.add(tor(.37,.065,16),GO,{p:[Math.sin(a)*3.2,2.35,Math.cos(a)*3.2],r:[0,a,0]});
+  b.glow(ball(.28,0),SIGC[i],'#4a4654',i+1,{p:[Math.sin(a)*3.16,2.35,Math.cos(a)*3.16],s:[1,1.15,.62],r:[0,a,0]});b.lamp(Math.sin(a)*3.5,2.35,Math.cos(a)*3.5,2.2,SIGC[i],i+1,0)}
  /* four leaning buttresses, like hands holding a lamp */
  for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;for(let i=0;i<9;i++){const t=i/8,r=4.05-Math.sin(t*Math.PI*.62)*.98+t*t*.75,w=1.02-t*.42;b.stone(w,.92,w*1.12,i%3===2?'#b8b09c':ST,[Math.sin(a)*r,1.1+i*.88,Math.cos(a)*r],a+(i%2)*.05,.07)}
   b.add(tor(.5,.07,10),IR,{p:[Math.sin(a)*3.34,6.2,Math.cos(a)*3.34],r:[Math.PI/2,0,0]})}

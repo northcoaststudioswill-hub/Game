@@ -12,16 +12,16 @@ const NOR=[[-5.3,-47,5.3,8],[-25,-44,-7,-32],[-41,-24.7,0,-19.1],[5,-24.7,34,-19
  NOC=[[0,-52,14.6],[13.2,-22,4.9],[-14.5,-59,3.3],[-9.5,-27.5,2.6],[-6.3,-18,2],[-15,-16.4,2.5],[4.9,-16.6,2],[21,-20,2.4]];
 export function createHome(G){
  const W=G.world,H0=(x,z)=>W.heightAt(x,z),d=()=>G.save.d,sun=new THREE.Vector3(0,0,-40),list=[],sites=[];let keepLv=0,keepOff=[],ghost=null,tick=0,nearT=false;
- const keep=new Place(G,0,-40,235),built=new Place(G,0,-40,200),smoke=new Smoke(G,80),lantern=createLantern(G);
- const H={_keep:keep,_built:built,list,sites,lantern,placing:null,has:k=>list.some(r=>r.b.k===k&&!r.con)};
+ const keep=new Place(G,0,-40,G.phone?165:235),built=new Place(G,0,-40,G.phone?150:200),smoke=new Smoke(G,60),lantern=createLantern(G);
+ const H={_keep:keep,_built:built,_loose:()=>[fire,crops,berries,...Object.values(goods),...Object.values(an),smoke.mesh,crew.hearts],list,sites,lantern,placing:null,has:k=>list.some(r=>r.b.k===k&&!r.con)};
  const clearP=(x,z,r)=>G.flora.clearArea&&G.flora.clearArea(x,z,r)||(()=>{});
  {const line=(ax,az,bx,bz,r)=>{const n=Math.ceil(Math.hypot(bx-ax,bz-az)/(r*1.35));for(let i=0;i<=n;i++)clearP(ax+(bx-ax)*i/n,az+(bz-az)*i/n,r)};clearP(0,-52,11.6);line(0,-36,0,6,3.7);line(-8,-22,-41,-22,2.2);line(8,-22,34,-22,2.2);line(13,-59,40,-62,2.4);for(const[x,z,r]of[[0,-22,5.6],[13.2,-22,4.6],[11.6,-34,3.6],[19,-37.4,3.8],[16.4,-50.8,3],[-16,-38,8.6],[-14.5,-59,2.6],[-9.5,-27.5,2],[-6.2,-18,1.4],[-15,-16.4,1.8]])clearP(x,z,r)}
  /* ---- the settlement ---- */
- function setKeep(lv){if(lv===keepLv)return;keepLv=lv;for(const f of keepOff)f();const cols=[];keep.set(keepBag(lv,cols,H0));keepOff=cols.map(c=>c.box?W.addBox?W.addBox(c):()=>{}:W.addCollider(c));keepOff.push(W.addCollider({x:0,z:-52,r:6.7,top:H0(0,-52)+18}))}
+ function setKeep(lv){if(lv===keepLv)return;keepLv=lv;for(const f of keepOff)f();const cols=[];keep.set(keepBag(lv,cols,H0));keepOff=cols.map(c=>c.box?W.addBox?W.addBox(c):()=>{}:W.addCollider(c));keepOff.push(...[[7.1,.35],[6,.7],[4.9,1.1],[3.75,18]].map(([r,t])=>W.addCollider({x:0,z:-52,r,top:H0(0,-52)+t})),...[1,3,5,7].map(i=>W.addCollider({x:Math.sin(i*Math.PI/4)*4.7,z:-52+Math.cos(i*Math.PI/4)*4.7,r:.72,top:H0(0,-52)+12})))}
  const fire=mesh([part(cone(.42,1.15,7),'#ff7a20',{p:[0,.55,0]}),part(cone(.26,.8,7),'#ffc040',{p:[.12,.42,.1]}),part(cone(.24,.72,7),'#ffb030',{p:[-.16,.38,-.06]}),part(cone(.16,.5,6),'#fff3b0',{p:[0,.3,.16]})],GLOWMAT,false);fire.position.set(13.2,14.25,-22);G.scene.add(fire);
  if(G.sky.addGlow){G.sky.addGlow(new THREE.Vector3(13.2,15.1,-22),{color:'#ff9040',r:7.5,k:.9,flicker:.16});for(const[x,z]of[[-3.5,-37.5],[3.5,-33.5],[-3.5,-13],[3.5,-7],[-28,-24.3],[24,-24.3],[14,-61.8]])G.sky.addGlow(new THREE.Vector3(x,16.9,z),{color:'#ffc870',r:6.5,k:.62})}
  /* ---- moving parts, crops and goods, all instanced ---- */
- const inst=(geo,mat,n,cast)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=!!cast;m.receiveShadow=mat===MAT;G.scene.add(m);return m};
+ const inst=(geo,mat,n,cast)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=mat===MAT;G.scene.add(m);return m};
  const an={};for(const[k,n]of[['saw',2],['wheel',2],['hook',2],['gear',1],['hop',12]])an[k]=inst(merge(animGeo(k)),MAT,n,k!=='gear');
  const leafB=new Bag(3);for(let i=0;i<5;i++){const a=i*1.257;leafB.add(ball(.2,1),lit('#58b040',(i%3-1)*.1),{p:[Math.sin(a)*.17,.24+(i%2)*.09,Math.cos(a)*.17],s:[1,.72,1]})}leafB.add(ball(.2,1),'#7cd058',{p:[0,.44,0]});
  const be=new Bag(4);for(let i=0;i<5;i++){const a=i*1.257+.5;be.add(ball(.085,1),i%2?'#e8385a':'#ff5a78',{p:[Math.sin(a)*.27,.27+(i%3)*.13,Math.cos(a)*.27]})}

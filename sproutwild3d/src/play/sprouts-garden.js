@@ -18,6 +18,9 @@ export function createGarden(G,S){
   for(const[x,z]of[[-7,-4],[7,-4],[-7,4],[7,4]]){P.push(part(cyl(.13,.17,1.15,7),'#7a5030',{p:[x,.55,z]}),part(cone(.24,.26,7),'#e8c060',{p:[x,1.22,z]}))}
   for(let i=0;i<9;i++)P.push(part(cone(.07,.3,5),i%2?'#6fc048':'#8fd45e',{p:[(R()-.5)*13,.22,(Math.floor(R()*3)-1)*1.85+(R()-.5)*.1],r:[R()*.4,0,R()*.5]}));
   const m=mesh(P);m.position.set(SX,H(SX,SZ),SZ);G.scene.add(m);G.flora.clearArea&&G.flora.clearArea(SX,SZ,9)}
+ /* a warm glow in the earth round every sprout that is ready */
+ const HALO=(()=>{const g=new THREE.CircleGeometry(.78,20);g.rotateX(-Math.PI/2);const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=i?0:1;c[i*3]=k;c[i*3+1]=k;c[i*3+2]=k}g.setAttribute('color',new THREE.BufferAttribute(c,3));const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),44);m.count=0;m.frustumCulled=false;m.renderOrder=2;m.setColorAt(0,new THREE.Color());G.scene.add(m);return m})(),HM=new THREE.Matrix4(),HC=TYPES.map(t=>new THREE.Color(t.l)),hc=new THREE.Color();
+ const halo=(n,pos,type,y)=>{const k=1+Math.sin(G.time*2.4+pos.x*3)*.12;HM.makeScale(k,1,k);HM.setPosition(pos.x,y,pos.z);HALO.setMatrixAt(n,HM);HALO.setColorAt(n,hc.copy(HC[type]).multiplyScalar(.75+Math.sin(G.time*2.4+pos.x*3)*.2));return n+1};
  /* one berry bush always stands by the bed, so there is a first offering */
  const bush={pos:new THREE.Vector3(-26,H(-26,-43),-43),alive:true};let berries;
  {const R=rng(3),P=[];for(const[x,y,z,r]of[[0,.7,0,.75],[.6,.5,.25,.52],[-.58,.5,.1,.55],[.08,.5,-.52,.5],[-.1,.45,.55,.48]])P.push(part(ball(r,2),(a,b)=>b>r*.35?'#8fd45e':b>-r*.2?'#5cb044':'#35803a',{p:[x,y,z],s:[1,.88,1]}));const b=mesh(P);b.position.copy(bush.pos);G.scene.add(b);const Q=[];for(let i=0;i<16;i++){const a=i*2.4,y=.4+R()*.8,r=.95-(y-.4)*.45;Q.push(part(ball(.1,1),i%3?'#e0406a':'#f878a0',{p:[Math.cos(a)*r,y,Math.sin(a)*r]}))}berries=mesh(Q);b.add(berries);G.world.addCollider({x:bush.pos.x,z:bush.pos.z,r:.75,top:bush.pos.y+1.2});G.flora.clearArea&&G.flora.clearArea(-26,-43,2.5)}
@@ -25,7 +28,7 @@ export function createGarden(G,S){
 
  /* ---- seeds and growing ---- */
  const freeSlot=()=>{const used=new Set(soil.map(s=>s.slot));const f=[];for(let i=0;i<SLOTS;i++)if(!used.has(i))f.push(i);return f.length?f[Math.floor(Math.random()*f.length)]:-1};
- const sit=e=>{const st=stageOf(e.g);e.stage=st;const r=e.model.root;slotPos(e.slot,r.position);e.model.setStage(Math.max(0,st));e.y=r.position.y;r.scale.setScalar(st<0?.35:.92)};
+ const sit=e=>{const st=stageOf(e.g);e.stage=st;const r=e.model.root;slotPos(e.slot,r.position);e.model.setStage(Math.max(0,st));r.position.y-=st<0?.02:.13;e.y=r.position.y;r.scale.setScalar(st<0?.6:1.6)};
  function plant(type,g=0,from=null,slot=freeSlot()){if(slot<0)return null;const e={slot,type,g,stage:-1,model:G.creatures.makeSprout(type),fly:null,y:0,yaw:Math.random()*6.28,pos:null};slotPos(slot,e.pos=new THREE.Vector3());sit(e);e.model.root.rotation.y=e.yaw;if(from)e.fly={t:0,T:1.1+Math.random()*.5,from:from.clone(),tr:G.fx.trail&&G.fx.trail(e.model.root,{color:TYPES[type].l})};soil.push(e);return e}
  const total=()=>soil.length+S.list.length;
  function newType(){const c=S.counts();for(const e of soil)c[e.type]++;let sum=0;const w=c.map((n,i)=>{const k=known[i]?(i===5?.45:1)/(1+n):0;sum+=k;return k});let r=Math.random()*sum;for(let i=0;i<6;i++)if((r-=w[i])<=0&&known[i])return i;return 0}
@@ -35,7 +38,7 @@ export function createGarden(G,S){
 
  /* ---- wild patches ---- */
  const FLAME=[];
- function gateMesh(k,R){const P=[];if(k==='boulder'){P.push(part(ball(1.5,1),(x,y,z)=>y>.6?'#c4ccd8':y>-.3?'#8e98a8':'#667082',{p:[0,.75,0],s:[1.1,.9,1]}),part(ball(.7,1),'#7c8698',{p:[1.2,.35,.6]}),part(ball(.55,1),'#98a2b2',{p:[-1.1,.3,.9]}));for(let i=0;i<7;i++){const a=i*.9;P.push(part(box(.07,.75,.07),'#343c4c',{p:[Math.sin(a)*.9,1+Math.cos(i*2)*.45,1.05+Math.cos(a)*.3],r:[.3,0,i%2?.7:-.6]}))}return mesh(P)}
+ function gateMesh(k,R){const P=[];if(k==='boulder'){const saw=q=>Math.abs((q%1+1)%1-.5)*2;P.push(part(ball(1.5,13),(x,y,z)=>{const a=Math.atan2(x,z),t=y*1.7;for(const[a0,w,lo]of[[.25,.075,-.9],[1.9,.06,-.5],[-1.5,.07,-1.2],[3,.06,-.7]])if(y>lo&&Math.abs(a-a0-(saw(t+a0)-.5)*.42)*Math.sqrt(x*x+z*z)/1.5<w*(1.25-Math.abs(y)*.45))return'#39414f';if(y>.1&&y<.9&&Math.abs(y-.45-(saw(a*2.2)-.5)*.3)<.055&&a>.2&&a<1.5)return'#39414f';return y>.7?'#cdd4de':y>-.2?'#98a2b2':'#6c7688'},{p:[0,.75,0],s:[1.1,.9,1]}),part(ball(.7,1),'#7c8698',{p:[1.25,.3,.7]}),part(ball(.5,1),'#98a2b2',{p:[-1.2,.25,.9]}),part(ball(.3,1),'#b4bcc8',{p:[.5,.18,1.6]}));return mesh(P)}
   if(k==='fire'){for(let i=0;i<9;i++){const a=i/9*6.28;P.push(part(cyl(.11,.13,1.5,6),i%2?'#4a3024':'#5e3c2a',{p:[Math.cos(a)*.75,.18,Math.sin(a)*.75],r:[1.35*Math.sin(a),a,1.35*Math.cos(a)]}))}const m=mesh(P),F=[];for(let i=0;i<8;i++){const a=i*2.4,r=i?.65:.05,h=i?.9+R()*.8:2.3;F.push(part(cone(.42,h,7),(x,y)=>y>h*.2?'#ff7a20':y>-h*.2?'#ffb030':'#fff0a0',{p:[Math.cos(a)*r,h*.5,Math.sin(a)*r]}))}const f=new THREE.Mesh(merge(F),GLOWMAT);m.add(f);m.userData.flame=f;return m}
   const thorn=k==='thorn';for(let i=0;i<15;i++){const a=R()*6.28,y=.15+R()*.5,t=.9+R()*.6;const g=new THREE.TorusGeometry(t,thorn?.09:.075,5,11,Math.PI);P.push(part(g,thorn?(i%2?'#4e8a48':'#2f6a3c'):(i%2?'#8a6040':'#6a4430'),{p:[(R()-.5)*.8,y*.3,(R()-.5)*.8],r:[(R()-.5)*.6,a,0]}));for(let j=0;j<5;j++){const q=.4+j*.58,X=Math.cos(q)*t,Y=Math.sin(q)*t;v.set(X*1.09,Y*1.09+y*.3,0).applyAxisAngle(up.set(0,1,0),a);P.push(part(cone(.055,.24,4),thorn?'#e8d8a0':'#c8a070',{p:[v.x,v.y,v.z],r:[0,a,q-Math.PI/2]}))}}
   if(thorn)for(let i=0;i<6;i++){const a=i*1.05;P.push(part(ball(.16,1),'#d060b8',{p:[Math.cos(a)*.75,.95+R()*.35,Math.sin(a)*.75]}))}return mesh(P)}
@@ -46,7 +49,7 @@ export function createGarden(G,S){
  const gateOn=(p,on)=>{const g=p.gate;if(!g)return;if(on&&g.alive&&!g.off)g.off=G.world.addCollider({x:p.pos.x,z:p.pos.z,r:1.55,top:p.pos.y+2.2});if((!on||!g.alive)&&g.off){g.off();g.off=null}};
  function show(p){const o=p.shown=new THREE.Group();o.position.copy(p.pos);const m=mark(),e=1.2;m.rotation.set(Math.atan2(H(p.pos.x,p.pos.z+e)-H(p.pos.x,p.pos.z-e),2*e)*-1,0,Math.atan2(H(p.pos.x+e,p.pos.z)-H(p.pos.x-e,p.pos.z),2*e));o.add(m);
   if(p.gate&&p.gate.alive){p.gate.mesh=gateMesh(p.gate.kind,rng(p.id+5));o.add(p.gate.mesh)}G.scene.add(o);refill(p)}
- function refill(p){for(const k of p.kids)k.model.dispose();p.kids.length=0;if(!p.shown)return;for(let i=p.taken;i<p.n;i++){const a=i/p.n*6.28+p.id,r=p.n>1?.55:0,x=p.pos.x+Math.cos(a)*r,z=p.pos.z+Math.sin(a)*r,m=G.creatures.makeSprout(p.type),st=p.id%3===0?2:p.id%3===1?1:0;m.setStage(st);m.root.position.set(x,H(x,z)+.08,z);m.root.scale.setScalar(.92);m.root.rotation.y=a;p.kids.push({model:m,stage:st,type:p.type,patch:p,pos:m.root.position.clone(),y:m.root.position.y})}}
+ function refill(p){for(const k of p.kids)k.model.dispose();p.kids.length=0;if(!p.shown)return;for(let i=p.taken;i<p.n;i++){const a=i/p.n*6.28+p.id,r=p.n>1?.55:0,x=p.pos.x+Math.cos(a)*r,z=p.pos.z+Math.sin(a)*r,m=G.creatures.makeSprout(p.type),st=p.id%3===0?2:p.id%3===1?1:0;m.setStage(st);m.root.position.set(x,H(x,z)-.05,z);m.root.scale.setScalar(1.6);m.root.rotation.y=a;p.kids.push({model:m,stage:st,type:p.type,patch:p,pos:m.root.position.clone(),y:m.root.position.y})}}
  function hide(p){for(const k of p.kids)k.model.dispose();p.kids.length=0;p.shown.traverse(o=>{if(o.geometry&&o.geometry!==markGeo)o.geometry.dispose()});G.scene.remove(p.shown);p.shown=null;if(p.gate)p.gate.mesh=null}
  /* a sprout works on a gate; true when it did any good */
  function hitGate(g,s){if(!g.alive)return false;const k=GATES[g.kind],right=s.type===k.type;v.copy(g.pos);v.y+=1;if(!right){fx('burst','dust',v,{n:4});if(G.time-g.told>9){g.told=G.time;G.ui.toast(k.say)}return false}
@@ -63,7 +66,7 @@ export function createGarden(G,S){
   v.copy(e.pos);v.y+=.2;fx('burst','dust',v,{n:8});fx('burst','leaf',v,{n:5});snd('pluck',e.pos);G.player.model.play&&G.player.model.play('pluck');let s=null;if(full){plant(e.type,GROW[Math.max(0,e.stage)]);G.ui.toast('Your squad is full, so it ran home to the soil.')}else s=S.join(e.type,e.stage,e.pos);G.emit('pluck',{type:e.type,wild:!!q});return s}
  let chain=0;
  G.interact.add({pos:()=>{const e=near;return e?e.pos:null},r:1.95,label:()=>'Pluck '+TYPES[near?near.type:0].n,when:()=>!!findNear(),fn:()=>{pluck();chain=.42}});
- {const L=SPOTS.lantern,p=new THREE.Vector3(L[0],H(L[0],L[1]),L[1]);G.interact.add({pos:p,r:6.5,label:()=>G.save.can({berry:3})?'Offer 3 berries':'Offer 3 berries (you have '+G.save.d.res.berry+')',when:()=>!near,fn:offer});
+ {const L=SPOTS.lantern,p=new THREE.Vector3(L[0],H(L[0],L[1]),L[1]);G.interact.add({pos:p,r:9.2,label:()=>G.save.can({berry:3})?'Offer 3 berries':'Offer 3 berries (you have '+G.save.d.res.berry+')',when:()=>!near,fn:offer});
   G.interact.add({pos:bush.pos,r:2.3,label:'Pick berries',when:()=>!bushDay,fn:pickBush})}
 
  /* ---- time ---- */
@@ -73,6 +76,7 @@ export function createGarden(G,S){
  let tick=0,lastDay=0;
  function update(dt){tick-=dt;const p=G.player.pos,t=G.time;
   if(tick<=0){tick=.5;const day=G.save.d.day;if(day!==lastDay){lastDay=day;dawn(day)}for(const q of patches){const d=dist2(q.pos,p);if(!q.shown&&d<95)show(q);else if(q.shown&&d>115)hide(q);gateOn(q,d<60)}grown=0;for(const e of soil)if(e.stage>=0)grown++}
+  let h=0;if(dist2(p,bed)<70)for(const e of soil)if(e.stage>=0&&!e.fly&&h<44)h=halo(h,e.pos,e.type,e.pos.y+.14);for(const q of patches)if(q.shown)for(const e of q.kids)if(h<44)h=halo(h,e.pos,e.type,e.y+.17);HALO.count=h;HALO.visible=h>0;if(h){HALO.instanceMatrix.needsUpdate=true;HALO.instanceColor.needsUpdate=true}
   let k=1;if(dist2(p,bed)<14){const c=S.has;if(c[2])k+=.5;if(c[4])k+=.35}
   for(const e of soil){const r=e.model.root;if(e.fly){const f=e.fly;f.t+=dt;const q=Math.min(1,f.t/f.T);r.position.lerpVectors(f.from,e.pos,q);r.position.y+=4*3.2*q*(1-q);r.rotation.x+=dt*9;if(q>=1){f.tr&&f.tr.stop&&f.tr.stop();e.fly=null;r.rotation.x=0;sit(e);fx('burst','dust',e.pos,{n:7});snd('plant',e.pos)}continue}
    e.g+=dt*k;const st=stageOf(e.g);if(st!==e.stage){sit(e);if(st>=0){fx('burst',st===2?'petal':'leaf',e.pos,{n:6,color:TYPES[e.type].l});snd('grow',e.pos)}}

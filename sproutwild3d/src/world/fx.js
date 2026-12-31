@@ -8,7 +8,7 @@ const B={
  leaf:{n:18,sh:['leaf'],c:['#6cc04c','#98dc5c','#48983c','#c8e070'],gl:0,v:4.1,up:2.3,s:[0.34,0.24],l:[.8,1.5],g:4,d:2.4,sp:5,fl:1},
  spark:{n:19,sh:['streak','streak','dot'],c:['#fff0a0','#ffd040','#ffffff'],gl:1,v:9.0,up:1.4,s:[0.21,0.08],l:[.22,.5],g:9,d:2.6,st:.32,core:['star',1.3,'#fff4b0']},
  water:{n:24,sh:['drop','drop','dot'],c:['#58b8f8','#a8e4ff','#3890e8'],gl:.12,v:4.8,up:3.2,s:[0.27,0.14],l:[.5,.95],g:11,d:.9,st:.05,fl:1,core:['ring',1.4,'#c0ecff']},
- fire:{n:24,sh:['flame','flame','dot'],c:['#ff9430','#ffc850','#ff5820'],gl:.85,v:3.6,up:2.2,s:[0.64,0.11],l:[.35,.85],g:-3.2,d:2.8,sp:.8,core:['orb',1.7,'#ffb040']},
+ fire:{n:24,sh:['flame','flame','dot'],c:['#ff9430','#ffc850','#ff5820'],gl:.85,v:3.6,up:2.2,s:[0.64,0.11],l:[.35,.85],g:-3.2,d:2.8,sp:.8,core:['orb',1.7,'#ff8a28']},
  rock:{n:18,sh:['shard'],c:['#9aa0ac','#c0c4cc','#70768a'],gl:0,v:5.3,up:3.2,s:[0.38,0.24],l:[.6,1.15],g:13,d:.6,sp:7,fl:1,also:['dust',4]},
  heart:{n:9,sh:['heart'],c:['#ff6c9c','#ff98bc','#ff4878'],gl:.12,v:1.6,up:1.8,s:[0.36,0.50],l:[.9,1.5],g:-1,d:2.2},
  petal:{n:19,sh:['petal'],c:['#ffb8d4','#ffe0ec','#ff90bc','#fff0b8'],gl:0,v:3.1,up:2.2,s:[0.29,0.22],l:[1,1.9],g:1.9,d:2.6,sp:3.4,fl:1},

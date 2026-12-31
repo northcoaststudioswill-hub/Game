@@ -81,6 +81,9 @@ export function createPlayer(G){
   if(P.swimming){const fast=P.bondKind==='SWIM';speed=m?(fast?(full?9:5.5):full?3.4:2.4):0}else if(deep>.3)speed*=1-.35*clamp(deep/sink,0,1);
   if(P.grounded&&!P.swimming&&m&&!climber()){grade(pos.x,pos.z);const up=(I.gx*mx+I.gz*mz);if(up>.35)speed*=clamp(1.12-up*.38,.62,1)}
 
+  /* climbing: speed is measured along the rock */
+  P.climbing=false;if(climber()&&P.grounded&&m){grade(pos.x,pos.z);if(I.slope>.9){const up=I.gx*mx+I.gz*mz,ok=!G.world.climbable||I.slope<STEEP||G.world.climbable(pos.x,pos.z);speed*=ok?Math.min(1,.85/Math.sqrt(1+up*up)):.15;P.climbing=up>.9}}
+
   /* buffered jump and dodge */
   if(can&&inp.pressed('jump'))I.buf=.14;else I.buf-=dt;
   const drive=bond.drive(dt,mx,mz);
@@ -103,9 +106,6 @@ export function createPlayer(G){
 
   /* very steep ground: you slide, and can steer a little */
   if(P.grounded&&!P.swimming&&!climber()&&onLand(pos.x,pos.z,floor)&&deep<.4){grade(pos.x,pos.z);if(I.slope>STEEP+.12&&!road(pos.x,pos.z)){I.slide+=dt;if(I.slide>.18){const s=I.slope,k=Math.min(8,2+I.slide*9);vel.x=-I.gx/s*k+mx*1.6;vel.z=-I.gz/s*k+mz*1.6;if(Math.random()<dt*14)fx('burst','dust',pos,{n:3})}}else I.slide=Math.max(0,I.slide-dt*3)}else I.slide=Math.max(0,I.slide-dt*3);
-  /* climbing: speed is measured along the rock */
-  if(climber()&&P.grounded){grade(pos.x,pos.z);const up=I.gx*mx+I.gz*mz,ok=!G.world.climbable||I.slope<STEEP||G.world.climbable(pos.x,pos.z);if(I.slope>.9){const k=ok?1/Math.sqrt(1+up*up)*.8:.12;vel.x*=k>1?1:k;vel.z*=k>1?1:k;P.climbing=up>.9}else P.climbing=false}else P.climbing=false;
-
   const x0=pos.x,z0=pos.z;const bumped=slip(dt);if(bumped&&bond.charge&&bond.charge.k==='SMASH'){bond.charge=null;fx('shake',.3);fx('burst','rock',pos,{n:8})}
 
   /* vertical */
