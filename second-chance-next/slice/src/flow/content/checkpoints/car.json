@@ -1,0 +1,6 @@
+{"name": "The long car",
+  "map": "ferry",
+  "night": "friday",
+  "at": "east_lamp",
+  "quest": "friday",
+  "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat", "set signed", "set r_wake", "set satchel_met", "set fought", "give slip", "give ticket", "set read_slip", "set r_satchel", "set r_slip", "set met_otis", "set passed", "light otis", "set r_soup", "set stub_been", "set r_back", "set r_roof", "set met_iggy", "set iggy_shut", "set r_shut"]}

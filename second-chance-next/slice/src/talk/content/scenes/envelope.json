@@ -1,0 +1,28 @@
+{
+  "stand": "step_front",
+  "props": {},
+  "moves": [
+    {
+      "node": "needle",
+      "line": 6,
+      "who": "otis",
+      "joint": "handR",
+      "give": "envelope"
+    }
+  ],
+  "shots": {
+    "two": {
+      "at": [
+        0.75,
+        1.5,
+        14.7
+      ],
+      "look": [
+        -1.05,
+        1.24,
+        16.62
+      ],
+      "fov": 38
+    }
+  }
+}
