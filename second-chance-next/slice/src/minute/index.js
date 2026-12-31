@@ -53,7 +53,7 @@ export function install(game) {
     reset() { shade(true); printing = false; N.eyes(null); strike(); all = {}; N.model = M = null; N.look = 0; N.near = lastNear = null; N.progress = 0; N.lid = 0; over = 0; eyes = wantEyes = null; busy = false; go = -1; asked = 0; told = {}; read = null; visits = 0; hear.hush(); player.release('clerk'); player.release('chalk'); hush = 0; }
   };
   /* the first look is only a look: nothing can be done in there until he has signed, or has somebody else's word to set beside his own */
-  const may = () => !M.S.entered && (M.S.won.length > 1 || !game.store.decl.signed || !!game.store.get('signed')), sig = l => l.eye.join(' '), LIT = 1, me0 = on => { if (player.figure) player.figure.root.scale.setScalar(on ? 1 : 1e-4); };
+  const notHis = id => M.light(id).who !== 'dez', may = () => !M.S.entered && (M.S.won.some(notHis) || !game.store.decl.signed || !!game.store.get('signed')), sig = l => l.eye.join(' '), LIT = 1, me0 = on => { if (player.figure) player.figure.root.scale.setScalar(on ? 1 : 1e-4); };
 
   /* ---------- tonight: you hold still by standing water, and the rain makes up its mind */
   function road(dt) {
@@ -137,7 +137,7 @@ export function install(game) {
 
   /* ---------- Mr. Tally */
   function clerk(dt) {
-    const K = st.clerk; if (!K) return; K.t -= dt; const b = player.body, m = K.f.mover, d = Math.hypot(m.x - b.x, m.z - b.z), close = d < 12;
+    const K = st.clerk; if (!K) return; K.t -= dt; K.f.live(dt); /* the world has stopped; he has not */ const b = player.body, m = K.f.mover, d = Math.hypot(m.x - b.x, m.z - b.z), close = d < 12;
     if (close !== K.lit) { K.lit = close; relamp(); show(); }
     if (!read) { if (K.t <= 0) { if (K.n > 0) { K.n--; K.t = 0.07 + game.rng('minute.pen').next() * 0.11; K.px = -0.1 + (K.px + 0.1 + 0.011) % 0.17; game.sound.play('minute.nib', AT(m, 1.6)); } else { K.n = 5 + game.rng('minute.pen').int(16); K.t = 0.8 + game.rng('minute.pen').next() * 2.2; } } if (K.book) { const w = K.n > 0 ? 1 : 0, p = K.book.pen.position; p.x += (0.02 + K.px + 0.1 - p.x) * 0.3; p.y = K.y + Math.sin(inside * 31) * 0.0035 * w; p.z = 0.0072 + 0.004 * (1 - w); } }
     K.hand += ((K.n > 0 || read ? 1 : 0) - K.hand) * 0.2; const h = K.f.joint('handR'); h.rotation.z = Math.sin(inside * 27) * 0.09 * K.hand; h.rotation.x = Math.sin(inside * 19) * 0.07 * K.hand;
@@ -154,7 +154,7 @@ export function install(game) {
     return [...E.struck.map(id => fill(W('read_struck', '{who}'), { who: W('read_' + id, data.cast(M.light(id).who).name) })), ...E.present.map(p => fill(W('read_present', '{who}, {where}'), { who: who(p.person), where: at(p.where) })), ...E.exhibit.map(x => fill(W('read_exhibit', '{what}, {where}'), { what: who(x.card), where: at(x.where) })), W('read_entered', data.line('entered'))];
   }
   function open() {
-    const K = st.clerk; hear.hush(); told.entered = 0; read = { list: lines(), i: -1, t: 0, line: null, n: 0, text: '', done: false }; player.hold('clerk'); wantEyes = null; if (K && K.book) { const m = K.f.mover, B = extra().clerk.book; cam.shot({ at: [m.x - 0.25, m.y + 1.5, m.z + 1.45], look: [m.x + B[0] + 0.02, m.y + B[1] + 0.12, m.z + B[2]], fov: 44, to: { at: [m.x + 0.02, m.y + 1.42, m.z + 1.12], look: [m.x + B[0] + 0.1, m.y + B[1], m.z + B[2] + 0.01], fov: 27 }, over: 6 }, 1); me0(false); } read.t = 1.5; game.mode.push('scene'); if (K && K.own) { K.f.prop('pen', false); K.book.pen.visible = true; }
+    const K = st.clerk; hear.hush(); told.entered = 0; read = { list: lines(), i: -1, t: 0, line: null, n: 0, text: '', done: false }; player.hold('clerk'); wantEyes = null; if (K && K.book) { const m = K.f.mover, B = extra().clerk.book; cam.shot({ at: [m.x - 0.25, m.y + 1.5, m.z + 1.45], look: [m.x + B[0] + 0.02, m.y + B[1] + 0.12, m.z + B[2]], fov: 44, to: { at: [m.x + 0.02, m.y + 1.42, m.z + 1.12], look: [m.x + B[0] + 0.1, m.y + B[1], m.z + B[2] + 0.01], fov: 27 }, over: 6 }, 1); me0(false); } read.t = 1.5; game.mode.push('scene'); if (K && K.own) { K.f.prop('pen', false); K.f.prop('blotter', false); K.book.pen.visible = true; }
   }
   /* he writes; you watch the pen. 0.8 of a second between lines, always */
   function write(dt) {
@@ -208,7 +208,7 @@ export function install(game) {
     if (!own || !you) return; if (st) strike(); printing = true; const l = D.lights.find(q => q.again) || own, e = (l.again || l).eye, y = you.at, d = Math.hypot(y[0] - e[0], y[2] - e[2]), g = layers.groups.minute; plate.x = e[0]; plate.y = e[1]; plate.z = e[2]; plate.tx = y[0]; plate.ty = y[1] + 0.96; plate.tz = y[2]; plate.fov = 2 * Math.atan(1.2 / d) / RAD;
     st = { drops: makeDrops(game, g), lights: [], figs: [], jobs: [], clerk: null, thing: null }; const f = people.make('dez', 'minute', [...y, (you.yaw || 0) * RAD], 'm:you'); f.pose(people.hasPose(you.pose_wanted) ? you.pose_wanted : 'run'); f.live(2); f.live(2); const p = (extra().figures || {})[you.id], held = p && props.dress(f, p); f.freeze(true); if (held) f.root.add(held); layers.bit(f.root, 'NO_MIRROR');
     const snow = rainIn({ ...own, eye: e, look: [y[0], y[1] + 1, y[2]], cone: plate.fov * 2.4, reach: d + 5, pool: null, also: null }, world, new Dice(seed('snow')), Math.round(game.quality.cfg.drops * 0.35), []); st.drops.add('snow', snow); st.drops.front('snow', 99); st.drops.around(y[0], y[2], true); st.drops.wear(y[0], y[2], y[1], y[1] + 1.9, 0.4);
-    render.clearLamps('minute'); render.addLamp({ id: 'w:flash', layer: 'minute', at: [e[0], e[1] + 0.3, e[2] + 0.2], aim: [y[0], y[1] + 0.9, y[2]], angle: 7, color: '#ffffff', power: 90, range: d * 1.8, shadow: true, edge: 'hard', level: 1 }); if (M.isOn(own.id)) render.addLamp({ id: 'w:own', ...lamp(own), level: 1 });
+    render.clearLamps('minute'); render.addLamp({ id: 'w:flash', layer: 'minute', at: [e[0], e[1] + 0.3, e[2] + 0.2], aim: [y[0], y[1] + 0.9, y[2]], angle: 7, color: '#ffffff', power: 130, range: d * 1.2, shadow: true, edge: 'hard', level: 1 }); if (M.isOn(own.id)) render.addLamp({ id: 'w:own', ...lamp(own, 3.4), level: 1 });
     me0(false); layers.set('minute'); cam.use('print', 0); game.worldScale = 0;
   }
 

@@ -36,7 +36,7 @@ export function makeProps(game) {
     /* a name on the ground at his feet, to be read by whoever wrote it */
     name(text, f, angle, world) {
       const lines = wrap(text.toUpperCase(), 40), w = write(lines, { size: 0.17, tall: 2, pen: 0.026, seed: 7 + text.length * 31 }), fx = Math.sin(angle), fz = Math.cos(angle), free = world.ray(f.at[0], f.at[1] + 0.3, f.at[2], fx, 0, fz, 2.4), far = Math.min(0.75 + w.h / 2, Math.max(0.4, free - 0.2 - w.h / 2)), P = w.geometry.attributes.position, m = mesh(w.geometry, mat({ kind: 'flat', tone: 0.82, double: true })); m.castShadow = m.receiveShadow = false;
-      for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = P.getY(i), x = f.at[0] + fx * (far - v) + fz * u, z = f.at[2] + fz * (far - v) - fx * u, y = world.ground(x, z, f.at[1] + 0.1); P.setXYZ(i, x, (y > -9 ? y : f.at[1]) + 0.012, z); } w.geometry.computeBoundingSphere(); m.name = 'minute.name'; return { mesh: m, strokes: w.strokes };
+      for (let i = 0; i < P.count; i++) { const u = P.getX(i), v = P.getY(i), x = f.at[0] + fx * (far - v) + fz * u, z = f.at[2] + fz * (far - v) - fx * u, y = world.ground(x, z, f.at[1] + 0.1); P.setXYZ(i, x, (y > -9 ? y : f.at[1]) + 0.03, z); } w.geometry.computeBoundingSphere(); m.name = 'minute.name'; return { mesh: m, strokes: w.strokes };
     },
     /* what you put down: small, and the only thing in the street that is yours */
     thing(id) {
