@@ -33,7 +33,7 @@ export const MOVE = {
   blind: { wind: 'm_wind_', hit: 'm_swing_', after: 'm_over_', t: 0.66, hurt: 17, miss: 0.95, done: 0.7, step: 0.7 }
 };
 export const MEN = {
-  front: -0.2, frontDark: 0.26, near: 1.6, nearQuiet: 1.0, nearFor: 0.42, far: 14, share: 9, forget: 0.7,
+  front: -0.2, frontDark: 0.26, near: 1.6, nearQuiet: 1.0, nearFor: 0.6, far: 14, share: 9, forget: 0.7,
   commit: 0.45,           /* past this part of a wind-up a plain blow does not stop him */
   lock: 0.62,             /* and past this he no longer turns with you */
   gap: [0.7, 1.3], pairLag: 0.3, blocksThen: 2,
