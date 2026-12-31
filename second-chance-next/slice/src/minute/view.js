@@ -23,7 +23,7 @@ export function makeView(game, W) {
   function key(p, act, text) { const e = el('m-key', p), k = input.label(act); if (k) { const s = el('key', e, 'span'); s.textContent = k; } else e.classList.add('big'); e.append(text); const bar = el('', e, 'i'); e.onpointerdown = ev => { ev.preventDefault(); input.touch(act, true); }; e.onpointerup = e.onpointercancel = e.onpointerleave = () => input.touch(act, false); return bar; }
   const NAMES = {}; const called = id => NAMES[id] ??= id === 'dez' ? W('minute_you') : data.cast(id).name;
   return (N, M, real) => {
-    const here = layers.now === 'minute' && !!M && !!N.stage; if (!here && !inWas) return; if (!root && !build()) return;
+    const here = layers.now === 'minute' && !!M && !!N.stage && !N.printing; if (!here && !inWas) return; if (!root && !build()) return;
     const street = here && (game.mode.is('minute')) && !N.reading; if (inWas !== here) { inWas = here; root.classList.toggle('in', here); if (!here) { was = ''; E.foot.classList.add('off'); E.way.classList.add('off'); } }
     const clock = here && N.inside > 0.5 && N.inside < 3.4 && !N.eyesOf; if (clock !== clockWas) { clockWas = clock; E.clock.textContent = M.def.clock || ''; E.clock.classList.toggle('in', clock); }
     const lid = here ? N.lid * 51 + (N.eyesOf ? 5.5 * (1 - N.lid) : 0) : 0; if (Math.abs(lid - lidWas) > 0.05) { lidWas = lid; E.lt.style.height = E.lb.style.height = lid.toFixed(1) + '%'; }
