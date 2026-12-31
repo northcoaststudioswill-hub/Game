@@ -1,0 +1,12 @@
+{
+  "stay": [
+    "tally"
+  ],
+  "props": {
+    "tally": {
+      "handL": "book",
+      "handR": "pen"
+    }
+  },
+  "quiet": "open"
+}

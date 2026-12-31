@@ -1,0 +1,26 @@
+{
+  "stay": [],
+  "walk": {
+    "teddy": {
+      "at": [
+        13.2,
+        6.4,
+        20.4,
+        60
+      ],
+      "pose": "sit"
+    }
+  },
+  "props": {
+    "iggy": {
+      "handL": "strap"
+    },
+    "teddy": {
+      "handR": "paper"
+    }
+  },
+  "gives": {
+    "vera": 3
+  },
+  "quiet": "pockets"
+}
