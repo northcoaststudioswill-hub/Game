@@ -58,7 +58,7 @@ export function createTeam(G,U,{el,CL,T,HT,ST,setRing,ringSvg,face,mark}){const 
  const tx=h('span'),box=h('div.btip.off',{},[h('span',{html:icon('tick')}),tx]),tip={k:'',t:0,wait:1.2,did:false};el.append(box);let L=null;
  const seen=()=>G.save.d.tips=G.save.d.tips||{};G.on('move',()=>{if(tip.k==='moves')tip.did=true});G.on('tag',()=>{used=true});
  const words=k=>k==='moves'?U.touch()?'Tap a move. Hold it for a big hit.':U.pad()?'Press \u25b2 \u25b6 \u25bc \u25c0 for a move. Hold for a big hit.':'Press 1 to 4 for a move. Hold for a big hit.':U.touch()?'Tap a face to swap.':'Press '+U.cap('swap').textContent+' to swap.';
- function tips(dt,on){const k=seen(),quiet=!on||!G.playing||P().dead||P().frozen||P().aim&&P().aim.active||B().free>0||!!G.ui.talking;
+ function tips(dt,on){const k=seen(),quiet=!on||!G.playing||P().dead||P().frozen||P().aim&&P().aim.active||B().free>0||!!G.ui.talking||!!(G.bond&&G.bond.live)/* one message at a time, and that one is torn */;
   /* somebody who has been out there for a while knows this */if(!k.moves&&G.save.d.shown>=8)k.moves=1;
   if(tip.k){tip.t+=dt;if(tip.t>1.5)k[tip.k]=1;const done=tip.k==='moves'?tip.did:used;if(quiet&&!(P().aim&&P().aim.active)||done&&tip.t>1.3||tip.t>7){if(done)k[tip.k]=1;tip.k='';tip.wait=2.5}}
   else if(on&&(tip.wait-=dt)<=0&&!quiet){const n=!k.moves?'moves':!k.face&&F[0].i>=0&&!used&&next()>=0?'face':'';if(n){tip.k=n;tip.t=0;tip.did=false;used=false;T(tx,words(n));place()}else tip.wait=.5}

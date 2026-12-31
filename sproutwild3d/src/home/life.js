@@ -182,7 +182,7 @@ export function createLife(G,T){
      if(arcOn&&G.save.d.quest!=='end'){/* they stay until you have been away */const d=Math.hypot(P().x,P().z+52);if(d>60||q0()<13)arcOn=false}
      if(pl)fights();for(const n of list)think(n,false)}
     if((crowdT-=dt)<=0){crowdT=.5;crowd()}
-    for(const n of list){const l=n.L;if(n.none)continue;if(l.st==='go'){if(l.due&&G.time>l.due&&l.res&&!vis(n)&&l.place&&!seen(l.place.x,l.place.z)){l.due=0;arrive(n,true)}else if(n.go){walk(n,dt);if(l.st==='at'&&l.resume!==undefined){const k=l.resume;l.resume=undefined;l.cyc=k;if(l.cy)cycle(n,l.cy[k])}}}else if(l.st==='track')follow(n,dt);else if(l.st==='at'){hands(n,dt);if(l.back&&(l.backT-=dt)<=0&&Math.hypot(P().x-l.back.x,P().z-l.back.z)>1.3){l.place=l.back;l.back=null;l.st='go';l.act='';go(n,l.place.x,l.place.z)}}
+    for(const n of list){const l=n.L;if(n.none)continue;if(l.st==='go'){if(l.due&&G.time>l.due&&l.res&&!vis(n)&&l.place&&!seen(l.place.x,l.place.z)){l.due=0;arrive(n,true)}else if(n.go){walk(n,dt);if(l.st==='at'&&l.resume!==undefined){const k=l.resume;l.resume=undefined;l.cyc=k;if(l.cy)cycle(n,l.cy[k])}}}else if(l.st==='track'){if(l.tr&&l.w)follow(n,dt);else{l.st='at';l.w=null}/* its walk was taken away under its feet: think again */}else if(l.st==='at'){hands(n,dt);if(l.back&&(l.backT-=dt)<=0&&Math.hypot(P().x-l.back.x,P().z-l.back.z)>1.3){l.place=l.back;l.back=null;l.st='go';l.act='';go(n,l.place.x,l.place.z)}}
      dress(n,dt)}
     HB.update(dt,pl)}
    else for(const n of list)dress(n,dt);

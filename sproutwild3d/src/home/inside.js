@@ -64,8 +64,10 @@ export function createInside(G){
  function arrive(r,j){const p=P();outPitch=p.camPitch;cur=r;r.root.visible=true;const e=r.exit,s=r.o.spawn||(e?[e[0]-Math.sin(e[2])*1.1,e[1]-Math.cos(e[2])*1.1,e[2]+Math.PI]:[0,0,Math.PI]);
   p.teleport(r.x+s[0],r.z+s[1],s[2]);p.camYaw=r.n?r.yaw:s[2]+Math.PI;if(r.cam){const i=up();p.camPitch=r.pitch===null?r.cam.p[i]:clamp(r.pitch,r.cam.min[i],r.cam.max[i])}
   push=0;mine=false;fresh=true;const first=!r.n;r.n++;set(true);walls(1);gather();if(r.o.enter)try{r.o.enter(first)}catch(x){console.error('enter '+r.id,x)}G.emit('inside',{id:r.id})}
+ /* a house right behind him: the camera would stand in its wall. Then it stands before him instead, he comes towards it, and the stick goes on meaning what it meant inside */
+ function front(d){const p=P();for(const k of[1.6,2.6,3.6]){v.set(d[0]-Math.sin(d[2])*k,p.pos.y+1.5,d[1]-Math.cos(d[2])*k);const x=v.x,z=v.z;G.world.collide(v,.2);if(Math.abs(v.x-x)+Math.abs(v.z-z)>.02){p.camYaw=d[2];return}}}
  /* out by the door */
- function away(why){const r=cur,d=step(r),p=P();drop(why);if(d){p.teleport(d[0],d[1],d[2]);p.camPitch=outPitch;p.resetCam();gather()}}
+ function away(why){const r=cur,d=step(r),p=P();drop(why);if(d){p.teleport(d[0],d[1],d[2]);p.camPitch=outPitch;p.resetCam();front(d);gather()}}
  /* he is out: by the door, or because something else moved him */
  function drop(why){const r=cur;if(!r)return;r.yaw=P().camYaw;r.pitch=P().camPitch;cur=null;r.root.visible=false;set(false);if(r.o.leave)try{r.o.leave(why)}catch(x){console.error('leave '+r.id,x)}G.emit('inside',{id:null})}
  function gone(why){if(job){const j=job;job=null;P().frozen=false;G.ui.fade(0,.2);j.ok(false)}if(cur)drop(why)}
@@ -112,7 +114,7 @@ export function createInside(G){
   const o=cur.o,I=G.input;if(o.eat&&G.mode==='play')for(const k of o.eat)I.eat(k);if(o.noBond&&I.pressed('bond')&&!(G.bond&&G.bond.may))I.eat('bond');
   if(o.pace==='walk'){p.sneaking=false;I.running=false;const m=Math.hypot(I.move.x,I.move.y);if(m>.8){I.move.x*=.8/m;I.move.y*=.8/m}}
   if(G.mode!=='menu'){walls(0,dt);keep(dt);exits(dt)}if(cur===null||job)return;if(o.tick)try{o.tick(dt)}catch(e){if(!cur._e){cur._e=1;console.error('tick '+cur.id,e)}}}
- G.on('newgame',()=>gone('load'));G.on('loaded',()=>gone('load'));G.on('faint',()=>{if(job&&!cur)gone('gone')});
+ G.on('newgame',()=>gone('load'));G.on('loaded',()=>{gone('load');/* saved indoors: he wakes on the step */for(const k in list){const d=step(list[k]),p=P().pos;if(d&&Math.hypot(d[0]-p.x,d[1]-p.z)<.6)front(d)}});G.on('faint',()=>{if(job&&!cur)gone('gone')});
  const I={add,enter,leave,update,cam,sky,may,gather,inRoom:(x,z,m)=>!!cur&&inRoom(cur,x,z,m),ready:id=>!!(list[id]&&list[id].built),get:id=>list[id]||null,_step:step,_list:list,
   get in(){return cur?cur.id:null},get room(){return cur},get busy(){return!!job},get door(){return cur?step(cur):null},get noBond(){return!!(cur&&cur.o.noBond)},get dark(){return cur?cur.light.dark:0}};
  return I}

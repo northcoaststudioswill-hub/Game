@@ -60,7 +60,7 @@ Guardian: shield 100 (only light breaks it), then hp to a third, then it kneels 
 ## Round two (see NEXT.md for the ten jobs and every shared name)
 
 Done by the coordinator already: `G.party.known(b)`, `G.party.setMoves(b,ids)`, `moves(b)` honours `b.mv`; `G.party.xp(b,n,{quiet})`; events `levelup{buddy,lv,from,quiet}`
-and `learned{buddy,move,out,quiet}`; `region{id,first}` really fires; the story's 'first' step follows `G.wild.first`, its 'bond' step follows `G.finds.firstTrail()` and ends on
+and `learned{buddy,move,out,quiet}`; `region{id,first}` really fires; the story's 'first' step follows `G.wild.first`, its 'bond' step (since the computer round) waits for `G.bond.over`: the taste, or nothing for a while; it no longer reads
 `flags.trail`; `G.q.auto` and `G.q.fps` are read in main.js; shadows on phones belong to sky.js. Also new since round one: `G.interact.add({pri})`, `G.sprouts.bush`,
 `G.sprouts.gateNear/hitGate`, `G.home.spotFor(k)`, `G.battle.shielded(w)`, `G.warm`. Waiting for Will, so do not touch: his opening lines, the starters that were not picked,
 BLOOMBOAR and AURICORN in the wild lists.

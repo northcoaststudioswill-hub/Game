@@ -8,7 +8,9 @@
               | A                         |
         1 THE DRIP x-7..7 z30..40 ----E---+     the ladder is at (-6.4,35)
 
-   stage (saved as d.relay.room): 0 fresh · 1 the big button is hit, A is up · 2 the monitor is off its plate, B is up · 3 the drum is loose, C is up · 4 the tower has been lifted at least once.
+   What is asked: 1 the button wakes the screen, a sprout types the password, three on the chain pull A up · 2 a sprout on each of two plates opens the cage, three carry the monitor off, B winds itself up in 20 s, and the uncle comes to look
+   3 five in the pan · 4 three claws, then the tower, then the race. Half done things of a room (a woken screen, a plate) are not saved, only the stage.
+   stage (saved as d.relay.room): 0 fresh · 1 A is up · 2 the monitor is off its plate, B is up · 3 the drum is loose, C is up · 4 the tower has been lifted at least once.
    createRooms(G,R) -> {*build(root,room), enter(), leave(), update(dt), race, spots ...}. R is the shared bag of relay.js */
 import {THREE,clamp,damp,angDiff,part,box,cyl,ball,tor} from '../core/kit.js';
 import * as M from './relay-models.js';import {walker,show} from '../play/sprouts-walk.js';import {WILL as SAYS} from './relay-lines.js';

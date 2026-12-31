@@ -13,7 +13,7 @@ const CSS=`.gl-n{position:absolute;z-index:5;pointer-events:none;opacity:0;visib
 .gl-n.j .p{transform:translateX(4px) skewX(-3deg)}
 @keyframes gln{from{transform:translate(9px,-3px);opacity:.2}}@keyframes glb{from{top:-6%}to{top:104%}}
 .gl-t{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;display:none}
-.gl-x{position:absolute;left:0;right:0;top:38%;z-index:7;pointer-events:none;display:none;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.gl-x{position:absolute;left:0;right:0;top:19%;z-index:7;pointer-events:none;display:none;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
 .gl-x.on{display:block}.gl-x span{display:inline-block;background:#0c1322;color:#fff;font-size:clamp(21px,6.4vw,40px);font-weight:900;letter-spacing:.03em;padding:9px 20px;text-shadow:3px 0 #ff3d8a,-3px 0 #25d8ff;clip-path:polygon(0 12%,11% 0,27% 10%,46% 2%,64% 11%,82% 0,100% 13%,97% 52%,100% 88%,86% 100%,68% 90%,49% 100%,30% 91%,13% 100%,0 86%,3% 47%);animation:glj .34s steps(4) 3}
 @keyframes glj{0%{transform:translateX(-14px) skewX(-9deg)}35%{transform:translateX(10px)}70%{transform:translateX(-5px) skewX(5deg)}}
 #ui .tb.gb-off{display:none!important}
