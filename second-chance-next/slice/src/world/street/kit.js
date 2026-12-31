@@ -59,7 +59,7 @@ export function sash(m, w, h, o = {}) {
     const g = (y0, y1, kind, tone, zz) => m.quad([-q + f, y0, zz], [q - f, y0, zz], [q - f, y1, zz], [-q + f, y1, zz], { kind, tone });
     if (o.boards) for (let i = 0; i < 4; i++) m.at(0, h * (0.14 + i * 0.22), 0.01, 0, () => m.box(-q - 0.04, 0, 0, q + 0.04, 0.17, 0.025, { kind: 'wood', tone: 0.2 }), 0, m.r.range(-4, 4));
     if (o.lit) { m.set({ group: 'tonight' }, () => { g(f, h * (1 - (o.blind || 0)) - f * 0.5, 'room', o.lit, z - 0.002); if (o.blind) g(h * (1 - o.blind), h - f, 'glow', o.lit * 0.3, z - 0.001); }); g(f, h - f, 'pane', 0.04, z - 0.005); }
-    else { g(f, h - f, 'pane', 0.04, z - 0.005); if (o.blind) g(h * (1 - o.blind), h - f, 'cloth', o.blindTone ?? 0.26, z - 0.001); if (o.curtain) { for (const s of [-1, 1]) m.quad([s < 0 ? -q + f : q - f - w * 0.2, f, z - 0.001], [s < 0 ? -q + f + w * 0.2 : q - f, f, z - 0.001], [s < 0 ? -q + f + w * 0.28 : q - f, h - f, z - 0.001], [s < 0 ? -q + f : q - f - w * 0.28, h - f, z - 0.001], { kind: 'cloth', tone: 0.3 }); } }
+    else { g(f, h - f, 'pane', 0.04, z - 0.005); if (o.blind) g(h * (1 - o.blind), h - f, 'cloth', o.blindTone ?? 0.46, z + 0.004); if (o.curtain) { for (const s of [-1, 1]) m.quad([s < 0 ? -q + f : q - f - w * 0.2, f, z + 0.004], [s < 0 ? -q + f + w * 0.2 : q - f, f, z + 0.004], [s < 0 ? -q + f + w * 0.28 : q - f, h - f, z + 0.004], [s < 0 ? -q + f : q - f - w * 0.28, h - f, z + 0.004], { kind: 'cloth', tone: 0.5 }); } }
     if (o.grille) for (let i = 1; i < Math.round(w / 0.12); i++) { const x = -q + w * i / Math.round(w / 0.12); m.rod([x, 0.02, -0.03], [x, h - 0.02, -0.03], 0.009, { k: 4, kind: 'iron', tone: 0.1 }); }
   });
 }

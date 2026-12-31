@@ -6,7 +6,7 @@
      M.begin(id, { now: true })   M.answer('press' | 'letlie')   M.drop()   M.asking   M.ask()   */
 import { makeTalk } from './model.js';
 export const READ = { first: 0.9, letter: 0.052, least: 1.25, silence: 4, gap: 10 };
-export function makeMove(game) {
+export function makeMove(game, props) {
   const { bus, input, content, player, people, world, settings } = game; let T = null, t = 0, dur = 0, left = 0, since = 99, early = 0, down = 0, armed = false, rest = null, stood = 0, held = false, brisk = 1; const heard = new Set();
   const now = { id: '', who: '', walk: false, line: null, choosing: false, left: 0, waits: false, apart: false, model: null }, Q = [];
   const figure = id => id === 'dez' ? player.figure : id ? people.get(id) : null;
@@ -33,15 +33,17 @@ export function makeMove(game) {
     ask() { if (M.asking || T || !M.where() || !game.mode.is('street')) return false; M.asking = { at: 0, items: [{ verb: 'press', id: 'where', say: 'ask_where' }, { verb: 'show', id: 'have', say: 'ask_have' }, { verb: 'joke', id: 'apart', say: 'ask_apart' }] }; game.mode.push('talk'); player.hold('ask'); bus.emit('radio.ask', M.asking); return true; },
     asked(id) { if (!M.asking) return; M.asking = null; game.mode.pop('talk'); player.release('ask'); bus.emit('radio.ask', null); if (!id) return; since = 99; const d = id === 'where' ? M.where() : content.talks['nell_' + id]; if (d) M.begin(id === 'where' ? d : 'nell_' + id, { now: true }); },
     where: () => null,
-    reset() { if (T) T = null; held = false; M.asking = null; Q.length = 0; since = 99; rest = null; stood = 0; down = 0; armed = false; early = 0; heard.clear(); }
+    reset() { if (T) { T = null; ear(false); } held = false; M.asking = null; Q.length = 0; since = 99; rest = null; stood = 0; down = 0; armed = false; early = 0; heard.clear(); }
   };
+  /* the handset, to his ear, for as long as she is on it. With both hands on a ladder he talks with it under his chin */
+  function ear(on) { const f = player.figure, has = people.HANDS && people.HANDS.includes('radio'); if (!f) return; if (on && player.body.state === 'climb') return; if (on) { if (has) { f.hands('radio'); props.give(f, 'handR', 'handset', 'radio'); } } else { if (f.handsName === 'radio') f.hands('none'); props.take('radio'); } }
   const silence = () => T.def.silence || READ.silence;
-  function start(id, d, over) { T = makeTalk(game, id, d); held = over && !!(d.play && d.play.now); now.id = id; now.model = T; now.walk = !!d.walk; now.who = d.who.find(w => w !== 'dez') || ''; heard.add(id); bus.emit('radio.begin', id); T.start(); show(); }
+  function start(id, d, over) { T = makeTalk(game, id, d); held = over && !!(d.play && d.play.now); now.id = id; now.model = T; now.walk = !!d.walk; now.who = d.who.find(w => w !== 'dez') || ''; heard.add(id); if (d.radio && !held) ear(true); bus.emit('radio.begin', id); T.start(); show(); }
   function show() {
     if (!T) return; if (T.over) { end(false); return; } now.line = T.line; now.choosing = T.choosing; now.left = 1; const l = T.line;
     if (l) { t = 0; dur = (l.say ? Math.max(READ.least, READ.first + l.say.length * READ.letter) : l.wait || 1) * brisk; const f = figure(l.who); if (f) { if (l.hands) f.hands(l.hands); if (l.pose) f.pose(l.pose); if (l.look) { const o = figure(l.look); if (o) f.lookAt(o); } } bus.emit('radio.line', l); } else { left = silence(); bus.emit('radio.choose', T.options); }
   }
-  function end(cut) { const id = T.id, w = now.walk ? figure(now.who) : null; if (w && w.speak) w.speak(null); T = null; held = false; since = 0; early = 0; now.model = now.line = null; now.choosing = false; bus.emit('radio.end', id, !!cut); }
+  function end(cut) { ear(false); const id = T.id, w = now.walk ? figure(now.who) : null; if (w && w.speak) w.speak(null); T = null; held = false; since = 0; early = 0; now.model = now.line = null; now.choosing = false; bus.emit('radio.end', id, !!cut); }
   /* RB when nobody is calling: tap for where, hold for the three questions */
   function hands(dt, street) {
     if (M.asking) { if (input.take('press')) M.asked('where'); else if (input.take('show')) M.asked('have'); else if (input.take('joke')) M.asked('apart'); else if (input.take('back')) M.asked(null); return; }

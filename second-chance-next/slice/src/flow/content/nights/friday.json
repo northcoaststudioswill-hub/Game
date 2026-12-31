@@ -35,13 +35,7 @@
     },
     "tally_goes": [[1.2, 0, 23.5], [0.9, 0, 17], [0.6, 0, 9], [-6, 0, 7], [-20, 0, 6]], "title": 4.2
   },
-  "print": {
-    "him": [0, 0.02, 25.5, 2],
-    "flash": [2.7, 2.3, 14.5],
-    "power": 420,
-    "shot": {"at": [3.2, 1.62, 9.0], "look": [0.05, 0.98, 25.5], "fov": 8.2},
-    "look": 1.4
-  },
+  "print": {"him": [0, 0.02, 25.5, 2], "flash": [4, 2, 0], "angle": 7.5, "power": 900, "shot": {"at": [4, 1.75, -0.3], "look": [0.03, 0.97, 25.5], "fov": 5.7}, "look": 1.4},
   "acts": [
     {"id": "satchel_scene", "when": "signed !fought !satchel_met", "near": "heavy_b", "r": 1.6, "wait": 0.1, "do": ["set satchel_met", "beat satchel"]},
     {"id": "satchel_scene_2", "when": "signed !fought !satchel_met", "near": "heavy", "r": 1.6, "wait": 0.1, "do": ["set satchel_met", "beat satchel"]},

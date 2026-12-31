@@ -31,7 +31,7 @@
 import { makeTalk } from './model.js'; import { makeShots } from './shots.js'; import { makeProps } from './props.js'; import { makeMove } from './move.js'; import { makeWhere } from './where.js'; import { makeMoments } from './moments.js'; import { makePanel } from './panel.js'; import { turnTo } from '../core/game.js';
 export const HOLD = 0.75, GUARD = 0.35, ENOUGH = 0.55;
 export function install(game) {
-  const { input, bus, cam, player, people, content } = game, shots = makeShots(game), props = makeProps(game), move = makeMove(game), where = makeWhere(game); move.where = where.talk;
+  const { input, bus, cam, player, people, content } = game, shots = makeShots(game), props = makeProps(game), move = makeMove(game, props), where = makeWhere(game); move.where = where.talk;
   let T = null, met = null, cast = {}, scene = {}, said = 0, len = 0, guard = 0, on = 'two', over = null, mouth = null, holding = 0, walkers = [], since = 9, arriving = 0; const remarks = new Set(), passing = { who: '', say: '', t: 0, line: null };
   const K = {
     get now() { return T; }, picking: null, get holding() { return holding; }, radio: move, shots, props, where, hushed: false, get said() { return passing.t > 0 ? passing : null; }, get met() { return met; },
@@ -96,7 +96,7 @@ export function install(game) {
   const NONE = [], placeOf = a => { if (typeof a === 'string') return game.world.mark(a); return { x: a[0], y: a[1], z: a[2], yaw: (a[3] || 0) * Math.PI / 180 }; };
   bus.on('player.arrived', () => { arriving = 0; });
   /* people who cross the room as it begins: Teddy finds somewhere to sit */
-  function step(dt) { for (let i = 0; i < walkers.length; i++) { const q = walkers[i]; if (q.done) continue; const m = placeOf(q.w.at), b = q.f.mover, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz), v = 2.1; if (d < 0.06) { q.done = true; b.x = m.x; b.z = m.z; b.y = m.y; b.yaw = m.yaw; q.f.speed = 0; first(q.w.pose || 'idle', n => q.f.pose(n)); continue; } const s = Math.min(d, v * dt); b.x += dx / d * s; b.z += dz / d * s; b.y += (m.y - b.y) * Math.min(1, dt * 8); b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10); q.f.speed = v; q.f.pose('walk'); } }
+  function step(dt) { for (let i = 0; i < walkers.length; i++) { const q = walkers[i]; if (q.done) continue; const m = placeOf(q.w.at), b = q.f.mover, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz), v = 2.7; if (d < 0.06) { q.done = true; b.x = m.x; b.z = m.z; b.y = m.y; b.yaw = m.yaw; q.f.speed = 0; first(q.w.pose || 'idle', n => q.f.pose(n)); continue; } const s = Math.min(d, v * dt); b.x += dx / d * s; b.z += dz / d * s; b.y += (m.y - b.y) * Math.min(1, dt * 8); b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10); q.f.speed = v; q.f.pose('walk'); } }
   const panel = game.headless ? null : makePanel(game, K);
   game.rules.effect('talk', ['talks', '?'], (id, w) => K.start(id, { with: w })); game.rules.effect('call', ['talks', '?'], (id, n) => K.call(id, { now: n === 'now' })); game.rules.effect('hush', ['?'], v => { K.hushed = v !== '0'; });
   game.saves.part('talk', { save: () => [...remarks], load(o) { for (const v of o || []) remarks.add(v); }, reset() {} });

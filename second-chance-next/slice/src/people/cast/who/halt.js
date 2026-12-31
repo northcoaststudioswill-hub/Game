@@ -1,11 +1,11 @@
 /* THE BIG MAN WITH THE LEG. His left leg goes out to the side and does not bend; he brings it round after him with a scrape. He is in no hurry. */
 const HAT = ['head', 'cap', [-0.03, 0, 0]], LEG = { hipX: -0.1, hipY: -0.11, roll: 0.05, spineZ: -0.05, footL: [0.465, 0.09, 0.05], stepL: [0, 0.5, 0.08], kneeL: 0.2, footR: [-0.12, 0.088, 0], stepR: [0, 0.35, 0], kneeR: 0.15 };
-const STICK = ['haR!', [0.0, -0.09, -0.02], F => [F.stick || 0, 0, -0.05]];
+const STICK = ['haR!', [0.0, -0.09, -0.02], F => [F.stick || 0, 0, F.poseName === 'walk' ? -0.03 : -0.1]];
 export default {
   height: 1.9, life: 0.8, face: 'plain', holds: { hat: HAT },
   poses: {
-    idle: { ...LEG, sLZ: 0.2, eL: 0.25, sLX: 0.05, fL: 0.3, handR: [-0.4, 0.95, 0.14], turnR: [-0.6, -1.2, 0], elbowR: 0.6, fR: 0.75, iR: 0.7, uR: 0.6, hold: { hat: HAT, stick: STICK } },
-    still: { ...LEG, sLZ: 0.2, eL: 0.2, handR: [-0.4, 0.95, 0.14], turnR: [-0.6, -1.2, 0], elbowR: 0.6, fR: 0.75, iR: 0.7, uR: 0.6, hold: { hat: HAT, stick: STICK } },
+    idle: { ...LEG, hipX: -0.13, roll: 0.07, spineZ: -0.02, footL: [0.48, 0.09, 0.06], sLZ: 0.24, eL: 0.25, sLX: 0.05, fL: 0.3, clR: 0.12, handR: [-0.52, 0.94, 0.2], turnR: [-0.6, -1.2, 0], elbowR: 0.6, fR: 0.75, iR: 0.7, uR: 0.6, hold: { hat: HAT, stick: STICK } },
+    still: { ...LEG, sLZ: 0.2, eL: 0.2, handR: [-0.5, 0.94, 0.18], turnR: [-0.6, -1.2, 0], elbowR: 0.6, fR: 0.75, iR: 0.7, uR: 0.6, hold: { hat: HAT, stick: STICK } },
     /* bent over his own hat, held out flat to keep the rain off a watch */
     hat_over_watch: { keep: true, ...LEG, spineX: 0.13, headX: 0.46, neckX: 0.1, handR: [-0.31, 1.29, 0.45], turnR: [-1.5, 1.35, -0.95], elbowR: 0.75, fR: 0.45, iR: 0.4, uR: -0.1, handL: [0.08, 1.08, 0.41], turnL: [-1.5, 1.45, -0.75], elbowL: 0.35, fL: 0.3, iL: 0.25, uL: -0.15, hold: { hat: ['root', [-0.09, 1.31, 0.55], [0, 0, 0]], watch: ['root', [-0.01, 1.135, 0.48], [0.25, 0.4, 0]], stick: ['root', [0.2, 1.145, 0.215], [0, 0.5, 0.03]] } }
   },

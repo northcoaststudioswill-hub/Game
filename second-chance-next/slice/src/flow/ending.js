@@ -24,7 +24,7 @@ export function makeEnding(game, F) {
   /* the plate: one flash from the doorway, long lens, him and nobody else */
   function take() {
     const P = D; layers.set('minute'); render.look.drain = 1; if (player.figure) player.figure.root.visible = false; model = people.make('dez', 'minute', [P.him[0], P.him[1], P.him[2], P.him[3] * Math.PI / 180], 'print'); model.pose(people.hasPose('run_laughing') ? 'run_laughing' : 'run'); model.live(3);
-    render.addLamp({ id: 'w:print', layer: 'minute', at: P.flash, aim: [P.him[0], 1, P.him[2]], angle: 16, color: '#ffffff', power: P.power, range: 40 }); cam.shot(P.shot, 0);
+    render.addLamp({ id: 'w:print', layer: 'minute', at: P.flash, aim: [P.him[0], 1, P.him[2]], angle: P.angle, color: '#ffffff', power: P.power, range: 45, level: 1, edge: 'hard' }); cam.shot(P.shot, 0);
   }
   function put() { if (!model) return; people.remove('print'); model = null; render.clearLamps('minute'); if (player.figure) player.figure.root.visible = true; layers.set('tonight'); }
   /* the hour is over. Kept first, so that it is still over tomorrow */
