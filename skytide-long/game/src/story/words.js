@@ -32,13 +32,18 @@ export const FINCH = { name: 'Finch', parts: {
 //   Who sends him: Finch at the table, and Bru, who sees that he has stopped eating. town/words.js, key 'lamp'; what the two saw from the window afterwards, key 'scarf'
 
 // ---- OUNCE IN THE SCALES (Kit). She weighs for the market. She sits in the topmost pan and thinks that if she gets up, everything comes down. It does not: the rope has a catch, and he has known that since the first floor. She is the only one who does not
-//   calls = she feels in her seat what happens below, because it is all one rope. Each once: in = he comes into the house; light = he rides up without his bell for the first time; two, three = the next floors; near = the last stretch
+//   calls = she feels in her seat what happens below, because it is all one rope. Each once: in = he comes into the house; light = he rides up without his bell for the first time; two, three = the next floors; near = the last stretch; then the turn, see there
 export const OUNCE = { name: 'Ounce', calls: {
   in: 'Who came in? The whole house just moved!',
   light: "That's odd. Somebody just got lighter!",
   two: "Don't hop about! I can feel it in my seat!",
   three: "I'd come and help, but I'm holding something!",
   near: "Don't bring me anything! I'm full!",
+  // THE TURN: three pans of goods hold her 18 m too high. ledge = he stands on it and she hangs far above him (not if she is down already). out1, out2, out3 = the first, second, third pan is empty, whichever it was, and she has come down six metres: she counts them, she cannot help it. If KIT's step is ever another one, change the three numbers
+  ledge: "I'm not up here for the view! It's HEAVY!",
+  out1: "I'm falling! FALLING! Six metres, exactly!",
+  out2: 'Not again! TWELVE! I felt every one!',
+  out3: "Eighteen. Has it stopped? I'm not looking.",
 },
   //   sit = she sits very still, he comes near. bell = his bell lies in her place, she has dared to stand up. call = he calls his bell back, both hands over her eyes. still = nothing falls: it dips a finger's breadth and stays. Then a breath
   top: [
