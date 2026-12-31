@@ -71,7 +71,7 @@ function match(set) { for (const b of set.beams) { b.layer = -1; let near = 0.6;
   const tint = new THREE.Color();
   L.update = (set, eye, grey) => {
     let n = 0; const B = set.beams; for (let i = 0; i < B.length; i++) { const b = B[i]; b.pick = 0; if (b.lamp.level < 0.002) continue; const d = Math.sqrt((b.at[0] - eye.x) ** 2 + (b.at[2] - eye.z) ** 2); b.pick = b.power * b.lamp.level / (4 + Math.max(0, d - b.range * 0.6)); }
-    for (; n < NL; n++) { let q = null; for (let i = 0; i < B.length; i++) if (B[i].pick > 0 && (!q || B[i].pick > q.pick)) q = B[i]; if (!q) break; q.pick = -1; const k = q.power * q.lamp.level, c = tint.copy(q.lamp.col), sat = q.kept ? 1 : 1 + 2.2 * (1 - grey); if (sat > 1) c.setRGB(c.r ** sat, c.g ** sat, c.b ** sat); 
+    for (; n < NL; n++) { let q = null; for (let i = 0; i < B.length; i++) if (B[i].pick > 0 && (!q || B[i].pick > q.pick)) q = B[i]; if (!q) break; q.pick = -1; const k = q.power * q.lamp.level, c = tint.copy(q.lamp.col), sat = q.kept ? 1 : 1 + (q.lamp.col.r >= q.lamp.col.b ? 2.4 : 0.5) * (1 - grey); if (sat > 1) c.setRGB(c.r ** sat, c.g ** sat, c.b ** sat); 
       set.P[n].set(q.at[0], q.at[1], q.at[2], q.range); set.D[n].set(q.dir[0], q.dir[1], q.dir[2], q.cos); set.C[n].set(c.r * k, c.g * k, c.b * k, q.kept ? 1 : 0); set.S[n].set(q.inner, q.spill, q.flat, q.soft); if (q.mat) set.M[n].copy(q.mat); set.T[n].set(q.tile >= 0 && q.fresh ? (q.tile % GRID) / GRID : -1, Math.floor(q.tile / GRID) / GRID, q.dyn >= 0 ? (q.dyn % 2) / 2 : -1, Math.floor(Math.max(0, q.dyn) / 2) / 2); }
     set.n = n; for (const l of lamps.values()) if (l.moved && l.layer === set.id) { l.moved = false; set.stale = true; }
   };

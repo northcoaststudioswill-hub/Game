@@ -30,7 +30,8 @@ export function makeDez(game, F) {
     arm(o) { D.bottle = o; player.figure.hang('handR', o); o.position.set(0, -0.05, 0.02); o.rotation.set(1.3, 0, 0); bus.emit('fight.bottle', 'taken'); }
   };
   const FAST = { over: 0.14 }, HIT = { over: 0.05 }, SNAP = { over: 0.055 }, COCK = { over: 0.09 }, EASE = { over: 0.3 }, SEES = m => m.sees, dist = (a, b) => sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
-  function stick() { const y = player.view.yaw, ix = input.x, iy = input.y, l = sqrt(ix * ix + iy * iy); dir.push = l; if (l > 0.15) { dir.x = (sin(y) * iy - cos(y) * ix) / l; dir.z = (cos(y) * iy + sin(y) * ix) / l; } else { dir.x = sin(p.yaw); dir.z = cos(p.yaw); } }
+  /* the same "up" his feet use */
+  function stick() { const ix = input.x, iy = input.y, l = sqrt(ix * ix + iy * iy), y = player.view.forward ? player.view.forward(Math.min(1, l)) : player.view.yaw; dir.push = l; if (l > 0.15) { dir.x = (sin(y) * iy - cos(y) * ix) / l; dir.z = (cos(y) * iy + sin(y) * ix) / l; } else { dir.x = sin(p.yaw); dir.z = cos(p.yaw); } }
   /* who he means: near, and where the stick or his nose is pointing */
   function nearest(far, aim = 0.5) { let best = null, bs = 1e9; for (let i = 0; i < F.men.length; i++) { const m = F.men[i]; if (m.state === 'down' || m.spent) continue; const dx = m.body.x - p.x, dz = m.body.z - p.z, d = sqrt(dx * dx + dz * dz); if (d > far) continue; const s = d - aim * (dx * dir.x + dz * dir.z) / (d || 1); if (s < bs) { bs = s; best = m; } } return best; }
   function face(m, k) { p.yaw += turnTo(p.yaw, Math.atan2(m.body.x - p.x, m.body.z - p.z)) * k; }

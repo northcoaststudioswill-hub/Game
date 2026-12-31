@@ -15,8 +15,8 @@ export default {
     none: {},
     open: { handL: [0.11, 1.12, 0.37], turnL: [-1.45, 1.35, -0.25], elbowL: 0.35, fL: 0.12, iL: 0.05, uL: -0.2, sRX: 0.32, eR: 0.95, sRZ: 0.24, wRZ: 0.2, headZ: 0.12, clL: 0.2, hold: { sandwich: ['haL!', [-0.005, -0.1, 0.0], [0.1, 0.25, 0]] } },
     /* in half, and in half, and in half */
-    work: { handL: [0.095, 1.14, 0.27], turnL: [-1.35, 0.9, -0.75], elbowL: 0.45, fL: 0.45, iL: 0.35, uL: 0.35, handR: [-0.085, 1.17, 0.28], turnR: [-1.35, 0.5, -0.8], elbowR: 0.5, fR: 0.45, iR: 0.35, uR: 0.35, headX: 0.42, clL: 0.12, clR: 0.12, hold: { folded: ['root', [0.0, 1.185, 0.36], [0.3, 0.2, 0]] }, live: (o, t, F, S) => crease(o, t, S) },
-    pockets: { handL: [0.225, 0.93, 0.13], turnL: [-0.25, -0.2, -0.15], elbowL: 0.9, handR: [-0.225, 0.93, 0.13], turnR: [-0.25, -0.2, -0.15], elbowR: 0.9, clL: 0.22, clR: 0.22 },
+    work: { handL: [0.095, 1.14, 0.27], turnL: [-1.35, 0.9, -0.75], elbowL: 0.45, fL: 0.45, iL: 0.35, uL: 0.35, handR: [-0.085, 1.17, 0.28], turnR: [-1.35, 0.5, -0.8], elbowR: 0.5, fR: 0.45, iR: 0.35, uR: 0.35, headX: 0.42, clL: 0.12, clR: 0.12, hold: { folded: ['haL!', [-0.03, -0.1, 0.045], [0.3, 0.2, 0]] }, live: (o, t, F, S) => crease(o, t, S) },
+    pockets: { handL: [0.215, 1.03, 0.15], turnL: [-0.35, -0.2, -0.35], elbowL: 0.9, handR: [-0.215, 1.03, 0.15], turnR: [-0.35, -0.2, -0.35], elbowR: 0.9, clL: 0.22, clR: 0.22 },
     umbrella: { handR: [-0.17, 1.24, 0.24], turnR: [-1.35, 0.15, -0.3], elbowR: 0.3, fR: 0.85, iR: 0.8, uR: 0.7, sLX: 0.3, eL: 1.0, sLZ: 0.2, hold: { umbrella: ['haR!', [0.0, -0.075, 0.015], [0.1, 0, 0.12]] } },
     still: { sLX: 0.02, sRX: 0.02, sLZ: 0.12, sRZ: 0.12, eL: 0.1, eR: 0.1 }
   },

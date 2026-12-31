@@ -16,9 +16,9 @@ export function makeOpening(game, F) {
     get stage() { return stage; }, get on() { return stage !== ''; }, get dark() { return dark; }, get pull() { return pull; }, get hint() { return hint > 0; },
     /* the night from its first frame. front: wait for Start */
     begin(d, front) {
-      D = d; dark = 0; halt = 0; nudged = false; pull = 0; hint = 0; render.look.drain = 0; talk.hushed = true; gone = []; for (const id of D.not_yet || []) { const q = act.things().find(z => z.id === id); if (q) { gone.push(q); act.remove(id); } }
+      D = d; dark = halt = pull = hint = was = goat = n = 0; nudged = false; render.look.drain = 0; talk.hushed = true; gone = []; for (const id of D.not_yet || []) { const q = act.things().find(z => z.id === id); if (q) { gone.push(q); act.remove(id); } }
       const M = game.content.minutes[D.minute]; for (const f of M.figures) if (D.there.includes(f.id)) { const g = people.make(f.cast, 'tonight', [f.at[0], f.at[1], f.at[2], (f.yaw || 0) * Math.PI / 180], 'then:' + f.id); g.pose(f.pose_wanted && people.hasPose(f.pose_wanted) ? f.pose_wanted : f.pose || 'still'); if (f.hands) g.hands(f.hands); }
-      grab = null; if (!game.content.fights.grip) { grab = people.make('heavy', 'tonight', [D.man.hides[0], D.man.hides[1], D.man.hides[2], D.man.hides[3] * Math.PI / 180], 'grabber'); grab.pose('still'); } player.hold('opening'); cam.shot(D.frame, 0); if (front) go('front'); else O.start();
+      if (game.rules.verbs.has('hat')) game.rules.run('hat on'); grab = null; if (!game.content.fights.grip) { grab = people.make('heavy', 'tonight', [D.man.hides[0], D.man.hides[1], D.man.hides[2], D.man.hides[3] * Math.PI / 180], 'grabber'); grab.pose('still'); } player.hold('opening'); cam.shot(D.frame, 0); if (front) go('front'); else O.start();
     },
     start() { go('words'); cam.shot({ ...D.frame, to: D.frame_to, over: 4.5 }, 0); say(barks('game begins'), true); },
     /* STOP being an opening: used by a checkpoint further on */
@@ -50,7 +50,7 @@ export function makeOpening(game, F) {
       const L = D.look_up; cam.shot({ at: [b.x - 2.5, 1.62, b.z + 0.95], look: L, fov: 44, to: { at: [b.x - 2.2, 1.55, b.z + 0.85], fov: 40 }, over: 5 }, 0.35); }
   }
   function held(dt, b) {
-    if (!grab) { if (game.fight.on !== 'grip') loose(); return; }
+    if (!grab) { if (t > 12 && game.fight.on === 'grip') { game.fight.stop(true); player.release('fight'); if (cam.id !== 'street') cam.use('street', 0.7); } if (game.fight.on !== 'grip') loose(); return; }
     const m = grab.mover, shove = Math.hypot(input.x, input.y) > 0.7; player.figure.pose('held_down', { over: 0.15 }); b.yaw = Math.atan2(b.x - m.x, b.z - m.z) + Math.sin(t * 21) * 0.05 * (1 + pull); grab.pose('grips');
     if (t > 1 && t - dt <= 1) say(barks('one breath after that, while he is still holding'));
     if (input.take('hit', 0.2) || input.take('use', 0.2) || input.take('step', 0.2) || input.take('power', 0.2)) { pull += 0.3; hint = 0; input.rumble(0.5, 0.4, 70); game.cam.shake(0.35); m.x += (m.x - b.x) * 0.04; } else pull = Math.max(0, pull + dt * (shove ? 0.45 : -0.06)); if (t > 4 && pull < 0.5) hint = 1;

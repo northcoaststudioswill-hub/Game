@@ -22,5 +22,20 @@
   "gives": {
     "vera": 3
   },
-  "quiet": "pockets"
+  "quiet": "pockets",
+  "shots": {
+    "two": {
+      "at": [
+        10.4,
+        7.75,
+        19.5
+      ],
+      "look": [
+        13.57,
+        7.2,
+        21.93
+      ],
+      "fov": 34
+    }
+  }
 }

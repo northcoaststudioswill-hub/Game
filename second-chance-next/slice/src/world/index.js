@@ -5,7 +5,7 @@
      world.map                            the map in use
      world.mark(id)                       { x, y, z, yaw } of a named place. Staging is by name: talk, minute, fight and cameras never hold numbers
      world.ground(x, z, y)                the height you would stand at, looking down from y (a small step up is allowed). -Infinity: nothing there
-     world.floor(x, z, y)                 what that ground is made of, for footsteps: 'road' 'pave' 'roof' 'iron' 'wood'
+     world.floor(x, z, y)                 what that ground is made of, for footsteps: 'road' 'pave' 'roof' 'iron' 'wood', and 'cloth' on the awning
      world.move(body, dx, dz)             slides body { x, y, z, r, h } along walls. True if it touched one. Does not change y
      world.ray(ox,oy,oz, dx,dy,dz, max, sight)   distance to the first solid (direction must be of length 1)
      world.sees(ax,ay,az, bx,by,bz)       a clear line? Railings and glass do not block it. Witnesses, guards and the test of an alibi all use this
@@ -30,7 +30,9 @@ import { Solids, STEP_UP } from './collide.js';
 import { EXTRA_SOLIDS, SCENERY_LAMPS } from './street/index.js';
 import { dress } from './dress.js';
 /* maps that have a street made for them */
-const LOOKS = { ferry: { solids: EXTRA_SOLIDS, lamps: SCENERY_LAMPS } }, NIGHT = 23 * 60 + 46.6;
+const LOOKS = { ferry: { solids: EXTRA_SOLIDS, lamps: SCENERY_LAMPS,
+  /* a wet mark on a dry step is seen by the lamp that shines on it. Put the lamp out and it has gone with the light */
+  things: { print: { when: 'lamp:alley' } } } }, NIGHT = 23 * 60 + 46.6;
 
 export function install(game) {
   const { bus, render, layers, content } = game; let solids = new Solids(), floors = [], lamps = [], byId = {}, marks = {}, built = [], shut = {}, look = null, doors = {}, clockAt = null, said = -1, props = [], propT = 0, doorT = 0;
@@ -39,12 +41,16 @@ export function install(game) {
     load(id) {
       if (W.map && W.map.id === id) return; const m = content.maps[id]; if (!m) throw new Error('no map ' + id); W.clear(); W.map = { ...m, id }; const mine = LOOKS[id]; W.solids = solids = new Solids(mine ? m.solids.concat(mine.solids) : m.solids); floors = m.floors; W.ladders = m.ladders || []; W.ledges = m.ledges || []; marks = Object.fromEntries((m.marks || []).map(k => [k.id, { x: k.at[0], y: k.at[1], z: k.at[2], yaw: (k.yaw || 0) * Math.PI / 180 }]));
       W.lamps = lamps = (m.lamps || []).concat(mine ? mine.lamps : []).map(l => ({ ...l, level: l.on === false ? 0 : 1, to: l.on === false ? 0 : 1, rate: 0 })); byId = Object.fromEntries(lamps.map(l => [l.id, l])); render.pools(m.pools || []); for (const l of lamps) { if (l.light !== false) render.addLamp({ ...l, layer: 'tonight' }); render.setLamp(l.id, l.level); }
-      if (mine) { if (!game.headless) furnish(m); } else build(m); doors = {}; for (const d of m.doors || []) if (d.hinge) doors[d.id] = { id: d.id, open: 0, to: 0, rate: 0 }; props = (m.things || []).map(t => ({ id: t.id, when: t.when || '', force: null, taken: false, card: (t.effects || []).map(e => /^give (\w+)/.exec(e)).filter(Boolean).map(e => e[1])[0] || null, on: true })); said = -1; propT = 0; for (const k of ['things', 'zones']) for (const t of m[k] || []) (k === 'things' ? game.act.add : game.act.zone)({ ...t }); bus.emit('world.loaded', id);
+      if (mine) { if (!game.headless) furnish(m); } else build(m); doors = {}; for (const d of m.doors || []) if (d.hinge) doors[d.id] = { id: d.id, open: 0, to: 0, rate: 0 }; props = (m.things || []).map(t => ({ id: t.id, when: t.when || '', force: null, taken: false, card: (t.effects || []).map(e => /^give (\w+)/.exec(e)).filter(Boolean).map(e => e[1])[0] || null, on: true })); said = -1; propT = 0; for (const k of ['things', 'zones']) for (const t of m[k] || []) (k === 'things' ? game.act.add : game.act.zone)({ ...t, ...(mine && mine.things && k === 'things' ? mine.things[t.id] : null) }); bus.emit('world.loaded', id);
     },
     clear() { for (const o of built) { o.removeFromParent(); o.traverse(q => q.geometry && q.geometry.dispose()); } built = []; look = null; render.clearLamps('tonight'); game.act.clear(); W.map = null; },
     mark(id) { const k = marks[id]; if (!k) throw new Error(`no mark "${id}" on map ${W.map && W.map.id}`); return k; }, marks: () => marks,
     ground(x, z, y) { let best = solids.top(x, z, y + STEP_UP); for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (f.y <= y + STEP_UP && f.y > best && Math.abs(x - f.at[0]) <= f.size[0] / 2 && Math.abs(z - f.at[1]) <= f.size[1] / 2) best = f.y; } return best; },
-    floor(x, z, y) { const g = W.ground(x, z, y); let k = 'roof'; for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (Math.abs(f.y - g) < 0.01 && Math.abs(x - f.at[0]) <= f.size[0] / 2 && Math.abs(z - f.at[1]) <= f.size[1] / 2) k = f.mat; } return k; },
+    floor(x, z, y) {
+      const g = W.ground(x, z, y); let k = 'roof'; for (let i = 0; i < floors.length; i++) { const f = floors[i]; if (Math.abs(f.y - g) < 0.01 && Math.abs(x - f.at[0]) <= f.size[0] / 2 && Math.abs(z - f.at[1]) <= f.size[1] / 2) return f.mat; }
+      /* on top of something: a landing rings, a crate knocks */
+      const S = W.map ? W.map.solids : null; if (S) for (let i = 0; i < S.length; i++) { const s = S[i]; if (s.mat && Math.abs(s.at[1] + s.size[1] - g) < 0.01 && Math.abs(x - s.at[0]) <= s.size[0] / 2 && Math.abs(z - s.at[2]) <= s.size[2] / 2) k = s.mat === 'iron' || s.mat === 'wood' || s.mat === 'cloth' ? s.mat : k; } return k;
+    },
     move(b, dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (b.r * 0.7))); let hit = false; for (let i = 0; i < n; i++) { b.x += dx / n; b.z += dz / n; if (solids.push(b)) { hit = true; solids.push(b); } } return hit; },
     ray: (a, b, c, d, e, f, max, sight) => solids.ray(a, b, c, d, e, f, max, sight), sees: (a, b, c, d, e, f) => solids.sees(a, b, c, d, e, f),
     solid(id, on) { shut[id] = on; solids.set(id, on); if (look) { const l = W.ladders.find(q => q.id === id); if (l && l.up) look.ladder(id, on ? 0 : 1); } for (const o of built) o.traverse(q => { if (q.userData.solid === id) q.visible = on; }); },
