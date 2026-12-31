@@ -56,6 +56,11 @@ New in the third build (the plan was [`docs/NEXT.md`](docs/NEXT.md)):
 - In Crooked Hollow one giant root can fill much of an upright picture.
 - Cut trees and rocks come back when you load. House doors do not open. Extra: 14 hidden "promise stone" rings that Will did not ask for.
 
+**The dark** (Will asked for something of Sproutwild's own): a buddy without its light is a bud that never opened. Dark leaves are folded round it, with veins in the colour of its kind. Its eyes are pale and lost, and
+burn orange only when it is angry. Light opens it from the feet up. The look is in `src/actors/creatures-mat.js`.
+
+![The dark, opening, and angry](docs/dark-buds.jpg)
+
 **Decided by Will:** VOLTHARE stays yellow. The four Guardians are one of a kind and never evolve.
 
 BLOOMBOAR and AURICORN no longer roam as ordinary wild buddies; Guardians get events of their own

@@ -9,7 +9,7 @@ if(aFx.y>0.){float w=aFx.y,a=uT*7.+position.y*17.;transformed+=w*vec3(sin(a+posi
 else if(aFx.y<0.){float w=-aFx.y,a=uT*2.1+position.x*5.+position.z*5.;transformed+=w*vec3(sin(a),.25*sin(a*1.7),cos(a*.9));}`;
 const FH=`
 varying vec2 vFx;varying vec3 vFace;varying vec3 vB;
-uniform float uT,uDark,uSweep,uGlow,uSeed;uniform vec4 uFace;uniform vec3 uGaze,uIris,uFlash,uSweepC,uLash;uniform vec4 uMouth;uniform float uFlashK,uLamp;
+uniform float uT,uDark,uSweep,uGlow,uSeed;uniform vec4 uFace;uniform vec3 uGaze,uIris,uFlash,uSweepC,uLash,uKin;uniform vec4 uMouth;uniform float uFlashK,uLamp,uFold;
 float litK;vec3 fEmit;
 float ln(float d,float w){float a=fwidth(d)+1e-4;return 1.-smoothstep(w-a,w+a,abs(d));}
 float inn(float d){float a=fwidth(d)+1e-4;return 1.-smoothstep(-a,a,d);}
@@ -22,13 +22,15 @@ vec3 eyeCol(vec2 p,float side,vec3 skin,float lit,out vec3 em){
  vec2 w=vec2(p.x*side,p.y)-vec2(uGaze.x,uGaze.y)*.55;
  float hl=max(inn(length((w-vec2(-.24,.36))/vec2(1.,1.15))-.235),inn(length(w-vec2(.27,-.30))-.115)*.85);
  vec3 dk=vec3(.012,.004,.02);float hot=exp(-dot(q,q)*4.5)*1.2+.22*exp(-dot(q,q)*1.1);
- vec3 red=vec3(2.1,.07,.06)*hot+vec3(1.6,.6,.4)*exp(-dot(q,q)*20.);
- c=mix(c,vec3(1.),hl);c=mix(dk,c,lit);em=mix(red,vec3(.75)*hl,lit);
+ /* unlit: a pale, lost look, like the moon through leaves. Only an angry one burns */
+ float mad=smoothstep(.45,.85,uFace.y);float moon=inn(length(q)-.60)*(1.-inn(length(q-vec2(.26,.22))-.50));
+ vec3 lost=mix(vec3(.80,.84,.60)*(moon*.62+hot*.10),vec3(2.0,.62,.10)*hot+vec3(1.5,1.1,.5)*exp(-dot(q,q)*20.),mad);
+ c=mix(c,vec3(1.),hl);c=mix(dk,c,lit);em=mix(lost,vec3(.75)*hl,lit);
  if(uLamp>.5){c=mix(vec3(.10,.05,.02),mix(vec3(1.,.62,.12),vec3(1.,.93,.6),exp(-dot(p,p)*2.5)),smoothstep(1.,.8,r));em=mix(em,c*.75*uGlow,lit);}
  /* rim of the eye: a soft lash line, heavier on top */
  float rim=smoothstep(.86-.10*smoothstep(-.2,.9,p.y),.93,r);c=mix(c,uLash,rim);em*=1.-rim;
  /* lids */
- float ang=uFace.y,happy=uFace.z,lid=clamp(uFace.x,0.,1.);ang=mix(max(ang,.9),ang,lit);
+ float ang=uFace.y,happy=uFace.z,lid=clamp(uFace.x,0.,1.);ang=mix(max(ang,.34),ang,lit);lid=mix(max(lid,.20*(1.-smoothstep(.45,.85,ang))),lid,lit);
  float bend=.30*(1.-p.x*p.x);
  float top=mix(1.25,-.20,lid)+ang*(.85*p.x-.97)*(1.-lid)+bend*(1.-2.*lid)*step(.01,lid+abs(ang));
  float bot=mix(-1.3,-.22,lid)-bend*lid;
@@ -58,12 +60,19 @@ if(!isEye){if(vFace.z>2.5)diffuseColor.rgb=mouthCol(vFace.xy,skin,litK);
  fEmit=diffuseColor.rgb*vFx.x*uGlow*.42;
  diffuseColor.rgb*=mix(.62,1.,smoothstep(.04,.42,nv));}
 float lum=dot(diffuseColor.rgb,vec3(.35,.5,.15));
-vec3 dk=mix(vec3(.010,.006,.026),vec3(.095,.058,.155),smoothstep(0.,.75,lum));
-dk+=vec3(.030,.010,.060)*(.5+.5*sin(vB.y*13.-uT*1.7+3.*sin(vB.x*5.+uT*.6)))*.5;
-vec3 rimD=vec3(.36,.10,.62)*pow(1.-nv,3.2)*.95;
+/* the dark: a bud that never opened. Folded leaves lie over each other from the feet up, each with its own fine veins, and what light
+   is left inside shows along the folds in the colour of its kind. The more light it has been given, the wider they glow */
+vec3 dk;vec3 rimD;{float ax=abs(vB.x),w=vB.y*1.0-ax*.95+abs(vB.z)*.62+.012*sin(vB.x*23.+vB.z*17.),u=w*uFold,k=fract(u),fu=fwidth(u);
+float seam=1.-smoothstep(.0,.075+fu,min(k,1.-k)),near=1.-smoothstep(.22,.6,fu);
+float v=(ax*1.5+k*.16)*uFold*3.1,vk=abs(fract(v)-.5),vein=(1.-smoothstep(.0,.10+fwidth(v),vk))*(1.-smoothstep(.10,.32,fwidth(v)))*smoothstep(.12,.4,k);
+float mid=1.-smoothstep(.006,.016+fwidth(vB.x),ax);
+vec3 husk=mix(vec3(.012,.016,.015),vec3(.066,.066,.050),smoothstep(0.,.75,lum));husk=mix(husk,skin*.085,.34);
+husk*=mix(.55,1.35,smoothstep(0.,.95,k))*(1.-.55*seam*near);husk+=vec3(.030,.040,.022)*vein*near;dk=husk;
+float up=.5+.5*sin(vB.y*3.4-uT*1.5+uSeed),give=1.-uDark;
+rimD=mix(uKin,vec3(1.,.72,.28),give*.8)*((seam*.62+mid*.62+vein*.13)*near*(.13+.34*up*up+give*1.3))+mix(vec3(.30,.36,.22),uKin,.45)*pow(1.-nv,3.)*.42;}
 vec3 rimL=diffuseColor.rgb*vec3(1.1,1.,.8)*pow(1.-nv,3.)*(.35+.65*max(0.,nn.y))*.9;
 if(isEye){vec3 em;vec3 dskin=mix(dk,skin,litK);diffuseColor.rgb=eyeCol(vFace.xy,vFace.z<1.5?1.:-1.,dskin,litK,em);fEmit=em;}
-else{diffuseColor.rgb=mix(dk,diffuseColor.rgb,litK);fEmit=mix(fEmit*vec3(.10,.03,.10)+rimD,fEmit+rimL,litK);}
+else{diffuseColor.rgb=mix(dk,diffuseColor.rgb,litK);fEmit=mix(fEmit*.08+rimD,fEmit+rimL,litK);}
 /* by night a lit buddy keeps its own colour and a warm edge, so it is never taken for a dark one. Read from the scene's own lights: nothing by day */
 #if NUM_DIR_LIGHTS>0&&NUM_HEMI_LIGHTS>0
 {const vec3 LW=vec3(.35,.5,.15);float dim=1.-smoothstep(1.5,2.2,dot(directionalLights[0].color+hemisphereLights[0].skyColor,LW));
@@ -75,10 +84,10 @@ float d1=h-fr;fEmit+=uSweepC*uSweep*(exp(-d1*d1/.0011)*1.5+(d1<0.?exp(d1*7.)*.35
 diffuseColor.rgb=mix(diffuseColor.rgb,uFlash,uFlashK);fEmit+=uFlash*uFlashK*.55;}`;
 let proto=null;
 export function buddyMat(o){if(!proto){proto=toon();proto.name='buddy'}
- const m=proto.clone(),U=m.U={uT:{value:0},uDark:{value:0},uSweep:{value:0},uGlow:{value:1},uSeed:{value:Math.random()*9},uFace:{value:new THREE.Vector4(0,0,0,0)},uGaze:{value:new THREE.Vector3(0,0,1)},uMouth:{value:new THREE.Vector4(0,.7,o.fang?1:0,o.mouthW||.62)},uIris:{value:new THREE.Color(o.iris||'#5a3a28')},uLash:{value:new THREE.Color(o.lash||'#1c1020')},uFlash:{value:new THREE.Color('#fff')},uFlashK:{value:0},uLamp:{value:o.lamps?1:0},uSweepC:{value:new THREE.Color('#ffcf6a')}};
+ const m=proto.clone(),U=m.U={uT:{value:0},uDark:{value:0},uSweep:{value:0},uGlow:{value:1},uSeed:{value:Math.random()*9},uFace:{value:new THREE.Vector4(0,0,0,0)},uGaze:{value:new THREE.Vector3(0,0,1)},uMouth:{value:new THREE.Vector4(0,.7,o.fang?1:0,o.mouthW||.62)},uIris:{value:new THREE.Color(o.iris||'#5a3a28')},uLash:{value:new THREE.Color(o.lash||'#1c1020')},uFlash:{value:new THREE.Color('#fff')},uFlashK:{value:0},uLamp:{value:o.lamps?1:0},uSweepC:{value:new THREE.Color('#ffcf6a')},uKin:{value:new THREE.Color(o.kin||'#f8c070')},uFold:{value:o.fold||6}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>'+VH).replace('#include <begin_vertex>','#include <begin_vertex>'+VB);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>'+FH).replace('#include <color_fragment>','#include <color_fragment>'+FC).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=fEmit;')};
- m.customProgramCacheKey=()=>'buddy2';return m}
+ m.customProgramCacheKey=()=>'buddy3';return m}
 /* the glowing Sigil on a Guardian: a ring, a diamond and the leaf inside it, as in the 2D game's Sigil disc */
 export function sigilMat(c){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uC:{value:new THREE.Color(c||'#f8e060')},uK:{value:1}},polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
  vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

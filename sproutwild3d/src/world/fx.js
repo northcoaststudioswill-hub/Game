@@ -3,7 +3,8 @@ import {THREE,clamp,damp} from '../core/kit.js';import {T,makeParticles,makeLive
 /* n how many, sh shapes, c colours, gl glows, v speed, up extra lift, cone 1 = all round, s size start and end, l life, g gravity, d drag, st stretch, sp spin, fl bounces on the ground, spread start radius */
 const B={
  light:{n:22,sh:['star','dot','dot'],c:['#ffe070','#fff4c0','#ffc040'],gl:1,v:4.1,up:1.6,s:[0.48,0.07],l:[.5,1.1],g:-1.2,d:3,sp:2,core:['orb',1.5,'#ffe890']},
- dark:{n:22,sh:['puff','orb','dot'],c:['#7040c0','#40207c','#b060f0'],gl:.45,v:3.1,up:.8,s:[0.42,1.05],l:[.5,1],g:-.8,d:3.2,sp:1.4,core:['dot',1.6,'#9040ff']},
+ /* the dark coming off: dry husk leaves, and a breath of dust */
+ dark:{n:22,sh:['leaf','leaf','dot'],c:['#3c3a26','#22241a','#6a5e38'],gl:0,v:3.4,up:1.9,s:[0.34,0.20],l:[.7,1.3],g:3.2,d:2.4,sp:5,fl:1},
  dust:{n:12,sh:['puff'],c:['#d8c49c','#e8d8b4','#c4ac80'],gl:0,v:2.3,up:.5,flat:1,s:[0.31,0.87],l:[.35,.75],g:-.25,d:4,sp:.7},
  leaf:{n:18,sh:['leaf'],c:['#6cc04c','#98dc5c','#48983c','#c8e070'],gl:0,v:4.1,up:2.3,s:[0.34,0.24],l:[.8,1.5],g:4,d:2.4,sp:5,fl:1},
  spark:{n:19,sh:['streak','streak','dot'],c:['#fff0a0','#ffd040','#ffffff'],gl:1,v:9.0,up:1.4,s:[0.21,0.08],l:[.22,.5],g:9,d:2.6,st:.32,core:['star',1.3,'#fff4b0']},
@@ -17,7 +18,7 @@ const B={
  note:{n:5,sh:['note'],c:['#ffe070','#a0f0c0','#ffb0d0'],gl:.2,v:1.2,up:1.9,s:[0.34,0.42],l:[.9,1.4],g:-.6,d:2},
  heal:{n:16,sh:['cross','dot'],c:['#90f0a0','#d8ffd0','#58d880'],gl:.4,v:1.7,up:2.2,s:[0.36,0.17],l:[.7,1.3],g:-1.6,d:2.4}};
 /* what a thrown or shot thing looks like and leaves behind. Types 0-5 by number too */
-const PK={ember:['#ff9030','fire','flame'],peb:['#b8c0d0','rock','shard'],dew:['#60b8ff','water','drop'],zip:['#ffe850','spark','star'],leaf:['#80e060','leaf','leaf'],lucky:['#ff8cd0','star','star'],light:['#ffe890','light','orb'],dark:['#9048f0','dark','orb'],metal:['#d0dcf0','spark','shard']},ORD=['ember','peb','dew','zip','leaf','lucky'];
+const PK={ember:['#ff9030','fire','flame'],peb:['#b8c0d0','rock','shard'],dew:['#60b8ff','water','drop'],zip:['#ffe850','spark','star'],leaf:['#80e060','leaf','leaf'],lucky:['#ff8cd0','star','star'],light:['#ffe890','light','orb'],dark:['#a8b060','dark','leaf'],metal:['#d0dcf0','spark','shard']},ORD=['ember','peb','dew','zip','leaf','lucky'];
 export const BURSTS=Object.keys(B);
 export function createFx(G){const {scene,camera}=G,par=makeParticles(G.phone?520:900),live=makeLive(48,par.map),rib=makeRibbons(26),words=makeWords(140),cols=makeColumns(6),ground=makeGround(G,scene);scene.add(par.mesh,live.mesh,rib.mesh,cols.mesh,words.mesh);
  const R=Math.random,c=new THREE.Color(),c2=new THREE.Color(),hsl={h:0,s:0,l:0},v=new THREE.Vector3(),LC={},pre=s=>LC[s]||(LC[s]=new THREE.Color(s));let t=0,stop=0,amp=0,st=0;

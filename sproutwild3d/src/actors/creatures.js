@@ -12,7 +12,7 @@ export function createCreatures(G){
   const long=D.opt.rig==='quad'||D.opt.rig==='flipper'||D.opt.rig==='beetle';const q=S.on([0,.5,long?-.08:0],[0,-1,0]),mb=long?'body':D.opt.rig==='serpent'?'neck':'head';const p=new THREE.Vector3(...(q?q.p:[0,.8,0])).multiplyScalar(D.k);D.mount={b:mb,p:p.sub(D.bones[D.bi[mb]].w)};D.lay=long?.13:.2;
   return cache[id]=D}
  function make(id,o={}){
-  const s=sp(id)||sp('CINDERCAP');id=s.id;const D=def(id),h=s.h*(o.scale||1),root=new THREE.Group(),mat=buddyMat({iris:D.opt.iris,lash:D.opt.lash,fang:D.opt.fang,mouthW:D.opt.mouthW,lamps:D.opt.lamps}),U=mat.U,mesh=new THREE.SkinnedMesh(D.geo,mat),B=D.bones.map(b=>{const k=new THREE.Bone();k.name=b.n;return k});
+  const s=sp(id)||sp('CINDERCAP');id=s.id;const D=def(id),h=s.h*(o.scale||1),root=new THREE.Group(),mat=buddyMat({iris:D.opt.iris,lash:D.opt.lash,fang:D.opt.fang,mouthW:D.opt.mouthW,lamps:D.opt.lamps,kin:TYPES[s.t[0]].c,fold:(o.scale||1)>1.5?8.5:6}),U=mat.U,mesh=new THREE.SkinnedMesh(D.geo,mat),B=D.bones.map(b=>{const k=new THREE.Bone();k.name=b.n;return k});
   D.bones.forEach((b,i)=>{B[i].position.copy(b.p);if(b.parent<0)mesh.add(B[i]);else B[b.parent].add(B[i])});
   mesh.bind(new THREE.Skeleton(B,D.inv),new THREE.Matrix4());mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),D.opt.rig==='serpent'?2.3:1.5);mesh.boundingBox=D.geo.boundingBox;mesh.castShadow=true;/* no self shadow: hats and brows must not hide the face */mesh.receiveShadow=false;mesh.scale.setScalar(h);root.add(mesh);root.name='buddy '+id;(o.parent||G.scene).add(root);
   const mount=new THREE.Object3D();mount.position.copy(D.mount.p);B[D.bi[D.mount.b]].add(mount);let sig=null;
@@ -45,7 +45,7 @@ export function createCreatures(G){
     if(!root.visible||dt<=0)return;
     /* what drifts off it: dark haze, or smoke, embers, drops, sparks */
     em-=dt;if(em<0){const w=root.position,a=rnd()*6.28,r=c.radius*(.5+rnd()*.6);
-     if(dk>.12){em=.10+.12*rnd();const y=(1-dk)*h*.8+rnd()*h*.75*dk;motes.emit(w.x+Math.sin(a)*r,w.y+y,w.z+Math.cos(a)*r,0,.28*h,0,1.3+rnd()*.7,.10*h,.22*h,.03*h,0,rnd()<.35?'#32105a':'#12071f',0)}
+     if(dk>.12){em=.10+.12*rnd();const y=(1-dk)*h*.8+rnd()*h*.75*dk;/* dry flakes of the husk come loose and sift down, and now and then a speck of its own light slips out and goes up */if(rnd()<.8)motes.emit(w.x+Math.sin(a)*r,w.y+y,w.z+Math.cos(a)*r,0,-.20*h,0,1.2+rnd()*.7,.030*h,.022*h,.07*h,1,rnd()<.5?'#3a3626':'#5a5034',0);else motes.emit(w.x+Math.sin(a)*r,w.y+y,w.z+Math.cos(a)*r,0,.22*h,0,1.4,.020*h,.006*h,.03*h,1,cr,1)}
      else{em=.3;if(D.opt.smoke){em=A.clip==='puff'&&P.cap>.3?.03:.34+rnd()*.3;const q=at(top,0,D.opt.embers?.40:.34,0);motes.emit(q.x,q.y,q.z,(rnd()-.5)*.05,.32*h,(rnd()-.5)*.05,1.5,.035*h,.12*h,.02*h,0,D.opt.embers?'#8a7c86':'#d8ccd0',.05)}}}
     em2-=dt;if(em2<0&&dk<.5){const w=root.position,a=rnd()*6.28;em2=.7+rnd();
      if(D.opt.storm&&rnd()<.7){const g=P.glow>.4;em2=g?.04:.18+rnd()*.5;const q=at(D.bi[D.opt.storm],0,0,0);motes.emit(q.x+(rnd()-.5)*.3*h,q.y+(rnd()-.3)*.28*h,q.z+(rnd()-.5)*.3*h,0,0,0,.2,.10*h,.03*h,.01,2,rnd()<.5?'#fff27a':'#bfe0ff',1);if(id==='STORMHARE')motes.emit(q.x+(rnd()-.5)*.3*h,q.y-.05*h,q.z+(rnd()-.5)*.3*h,0,-.85*h,0,.5,.016*h,.012*h,0,1,'#8cc4f0',.2)}
