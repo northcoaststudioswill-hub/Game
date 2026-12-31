@@ -31,7 +31,7 @@ export const HELM = { pos: [-5, 8, 0] }, LANTERNS = [{ pos: [72, 2.2, 23], reach
 // ---- places one stands on that never move. post = it remembers him; land = where the swell brings him back to
 export const NESTS = [ // discs round a mast, top at y
   { id: 'r1', pos: [10, 13.5, 52], r: 3.2, land: true, yaw: 2.2 },
-  { id: 'a1', pos: [50, 12, 38], r: 3.2, post: true, yaw: Math.PI }, { id: 'a2', pos: [50, 13.95, 20], r: 1.9 }, { id: 'a3', pos: [50, 20.95, 2], r: 1.9 }, { id: 'atop', pos: [50, 30, 2], r: 3.3, post: true, yaw: Math.PI },
+  { id: 'a1', pos: [50, 12, 38], r: 3.2, post: true, yaw: Math.PI }, { id: 'a2', pos: [50, 13.95, 20], r: 1.9 }, { id: 'a3', pos: [50, 20.95, 2], r: 1.9 }, { id: 'atop', pos: [50, 30, 2], r: 4, rim: [2.45, 3.83], post: true, yaw: Math.PI },
   { id: 'b1', pos: [72, 13.95, 38], r: 1.9 }, { id: 'b2', pos: [72, 15.95, 20], r: 1.9 }, { id: 'b3', pos: [72, 17.95, 2], r: 1.9 },
   { id: 'b1mid', pos: [72, 26, 38], r: 2.4 }, { id: 'look', pos: [72, 38, 38], r: 2.6, what: 'the crow\'s nest from which one sees the town' },
   { id: 'fm', pos: [-20, 17, 0], r: 3.2, post: true, yaw: Math.PI / 2 }, { id: 'm1', pos: [0, 18.95, 0], r: 2.6 }, { id: 'half', pos: [0, 39, 0], r: 4.2, post: true, yaw: Math.PI / 2 },
@@ -62,7 +62,7 @@ export const YARDS = [
 // to = where a full sail throws him; the level works out how fast. wind = in which it is full
 export const SAILS = [
   { id: 's1', pos: [0, 5.6, 64.4], size: [6, 5], wind: 0, to: [9.4, 13.5, 53], over: 3 },
-  { id: 's2', pos: [50, 21.4, -11], size: [6, 5], wind: 1, to: [50, 30, .2], over: 2.6 },
+  { id: 's2', pos: [50, 21.4, -11], size: [6, 5], wind: 1, to: [50, 30, 0], over: 2.6, firm: true },   // firm: it throws him back against the stick he still holds
   { id: 'bs', pos: [72, 5, 26.4], size: [5, 4.5], wind: 0, to: [72, 15.95, 21], over: 2 },
   { id: 'sb', pos: [84, 14, 38], size: [5, 6], wind: 1, to: [73.6, 26, 38], over: 2.4 },
   { id: 'sf', pos: [-31, 11.4, -14], size: [6, 6], wind: 0, to: [-21.4, 17, -1.4], over: 2.6 },
@@ -85,7 +85,7 @@ export const GONGS = [ // hang still
 ];
 export const HOOPS = [{ id: 'h1', pos: [32.4, 18.6, 43.8] }];   // on ropes, still
 export const DECKS = { stern: [-4.5, 4.5, 106, 118.5], bow: [-4.5, 4.5, 75.5, 89], y: 3 };   // the tender, broken in the middle
-export const STAY = { from: [50.4, 29.95, -2.2], to: [56.1, 12.1, -41.6], w: 2.4, what: 'the slope from the Sisters down to the open water' };
+export const STAY = { from: [50.4, 29.95, -2.2], to: [56.1, 12.1, -41.6], w: 2.4, mouth: [5, 4.2, 3.2, 2.5], what: 'the slope from the Sisters down to the open water' };
 export const RAFTS = [{ id: 'north', pos: [56.6, 12, -45], r: 3.4, post: true, yaw: 3.01 }, { id: 'west', pos: [-46, 8, -38], r: 3.4, land: true, yaw: .8 }];   // begin and end of Dov's part
 export const SPRIT = { from: [-46.8, 7.4, -35.8], to: [-55.4, 11, -20], r: .8 };
 export const BUOY = { x0: -45, x1: 60, z0: -125, z1: -55, from: [56.6, 12, -45], to: [-46, 8, -38] };

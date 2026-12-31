@@ -156,7 +156,7 @@ function skin(G, list, sea) {
 }
 export const whole = true;
 export default function ships(K, G, plan) {
-  const kit = new Kit(); kit.low = G.quality === 'low'; kit.sol.deck = []; const list = plan.SHIPS || []; build(kit, list.map(s => fit(plan, s)), plan.SEA || 0); const B = raise(G, kit, { name: 'ship', near: kit.low ? 15 : 34 }); for (const o of B.solids) if (o.userData.surface === 'deck') { o.userData.surface = 'wood'; o.userData.camIgnore = false; }   // the lens may stand in a wall, not in a floor
+  const kit = new Kit(); kit.low = G.quality === 'low'; kit.sol.deck = []; kit.same = { wood_dark: ['wood', [.57, .61, 1.13]] };   /* dark wood is wood, tinted: one draw less, the turning yards have it now (world/spar.js) */ const list = plan.SHIPS || []; build(kit, list.map(s => fit(plan, s)), plan.SEA || 0); const B = raise(G, kit, { name: 'ship', near: kit.low ? 15 : 34 }); for (const o of B.solids) if (o.userData.surface === 'deck') { o.userData.surface = 'wood'; o.userData.camIgnore = false; }   // the lens may stand in a wall, not in a floor
   B.object.add(skin(G, list, plan.SEA || 0)); K.root.add(B.object); K.colliders.push(...B.solids);
   for (const w of B.windows) B.set(w, w.early < .62, true); return B;
 }

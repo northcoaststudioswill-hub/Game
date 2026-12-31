@@ -35,7 +35,7 @@ export function createHelp(G, fell) {
   }
   function show(gold, goal, face) { side = false; if (!place()) return; to.copy(goal); yaw = face; H.gold = gold; H.on = true; left = STAY; grow = 0; inside = wants = leapt = 0; head0 = heading(); told(gold); G.fx?.burst?.('bubbles', pos, { n: 24 }); G.events.emit('help', { step: 'show', gold, pos }); }
   // once in a save, each kind
-  function told(gold) { const S = G.save?.data?.settings, n = gold ? 'sawGold' : 'sawBubble'; if (!S || S[n]) return; S[n] = true; G.save.write?.(); G.ui?.toast?.(gold ? 'Stuck? Stand in the golden one.' : 'Lost? Stand in the bubble.', 4.2); }
+  function told(gold) { const S = G.save?.data?.settings, n = gold ? 'sawGold' : 'sawBubble'; if (!S || S[n]) return; S[n] = true; G.save.write?.(); G.ui?.toast?.(gold ? 'Stuck? Stand in the golden one, it takes you on.' : 'Lost? Stand in the bubble, it takes you back up.', 4.2); }
   // does he want in? Standing in it, leaping into it, or turned towards it and running straight in
   function wanted(dt) {
     const P = G.player, dx = pos.x - P.pos.x, dz = pos.z - P.pos.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), near = P.pos.distanceTo(pos) < R + .55; if (G.input.jump?.pressed && d < 7 && d > .5 && Math.abs(wrap(to - heading())) < .5) leapt = 1.1; else leapt = Math.max(0, leapt - dt);

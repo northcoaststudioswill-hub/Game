@@ -19,7 +19,7 @@ export const GIFT = { who: 'The Hermit', lines: [
 export const FINCH = { name: 'Finch', parts: {
   1: { far: 'Hey! Is that a bell down there?', near: "It IS a bell! It's got legs!", help: 'Is it stuck? Stamp on it!' },
   2: { far: "Who keeps ringing? I've just hung the washing!", near: 'Every time you ring, I fall out of bed!' },
-  3: { far: "That wasn't you? Then it was the buoy.", near: "I've asked it to stop. It's a buoy." },
+  3: { far: 'Watch the buoy! It rings when IT wants to!', near: "I've asked it to stop. It's a buoy." },
   4: { far: "Don't look down! I did.", near: 'Did Bru send you? Is she cross?' },
 },
   // at the top, face to face. Why he took the spoons; why he waves; then he strikes the ship's bell
@@ -31,26 +31,29 @@ export const FINCH = { name: 'Finch', parts: {
 // ---- THE RIGGING BY NIGHT. No word up there: a pale lantern, a red scarf and two blinks say it. In the night Finch is at home, so nobody shouts either: no shout() then.
 //   Who sends him: Finch at the table, and Bru, who sees that he has stopped eating. town/words.js, key 'lamp'; what the two saw from the window afterwards, key 'scarf'
 
+// EVERY CALL IS READ WITH A STRANGER'S EAR (guests 2 and 5): it is true at the very second it is heard, and what one does after it is right.
 // ---- OUNCE IN THE SCALES (Kit). She weighs for the market. She sits in the topmost pan and thinks that if she gets up, everything comes down. It does not: the rope has a catch, and he has known that since the first floor. She is the only one who does not
 //   calls = she feels in her seat what happens below, because it is all one rope. Each once: in = he comes into the house; light = he rides up without his bell for the first time; two, three = the next floors; near = the last stretch; then the turn, see there
 export const OUNCE = { name: 'Ounce', calls: {
-  in: 'Who came in? The whole house just moved!',
+  in: "Is somebody there? I can't come down!",
   light: "That's odd. Somebody just got lighter!",
-  two: "Don't hop about! I can feel it in my seat!",
+  two: 'Ooh! I felt that one in my seat!',
   three: "I'd come and help, but I'm holding something!",
-  near: "Don't bring me anything! I'm full!",
+  near: 'I can hear your boots! Keep coming up!',
   // THE TURN: three pans of goods hold her 18 m too high. ledge = he stands on it and she hangs far above him (not if she is down already). out1, out2, out3 = the first, second, third pan is empty, whichever it was, and she has come down six metres: she counts them, she cannot help it. If KIT's step is ever another one, change the three numbers
-  ledge: "I'm not up here for the view! It's HEAVY!",
+  ledge: 'That stuff DOWN there pulls me up! Get it off!',
   out1: "I'm falling! FALLING! Six metres, exactly!",
   out2: 'Not again! TWELVE! I felt every one!',
   out3: "Eighteen. Has it stopped? I'm not looking.",
   // THE END, only if he hesitates. off = he stands in her pan himself, bell and all, and it cannot show that it holds without anybody. call = his bell lies in there, she is out, and he does not call it back
+  // down = she waits for him to get in with her for the way home and nobody has said so (not hung in yet)
+  down: "Let's go home. You too, into the pan!",
   off: "Out you get! That's how it started with me!",
   call: "Your bell's getting cold in there.",
 },
   //   sit = she sits very still, he comes near. bell = his bell lies in her place, she has dared to stand up. call = he calls his bell back, both hands over her eyes. still = nothing falls: it dips a finger's breadth and stays. Then a breath
   top: [
-    { when: 'sit', say: ["I can't get up. It would all come down.", "So I'm sitting. Very still."] },
+    { when: 'sit', say: ["I can't get up. It would all come down.", 'Something has to sit here.'] },
     { when: 'bell', say: ["I've weighed everything in this town.", "So that's me. One bell."] },
     { when: 'call', say: ["No, don't take it a-"] },
     { when: 'still', say: ["It's still up. All by itself.", "Don't tell anyone how long I sat there."] } ] };

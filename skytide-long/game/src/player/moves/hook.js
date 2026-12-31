@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const MID = .75, H = Math.hypot, cl = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / Math.PI / 2);
 export const HOOK = { g: 46, len: [3.4, 6.2], reel: 15, low: 17, top: 23, wide: 1.36, turn: 2.6, give: 2, up: 11.5, tap: .13, press: .2, breath: .4, tug: 11, slope: [10, 50], feet: .55, boots: 12 };   // gravity on the rope, its length, how fast it tightens (m/s), speed through the bottom at least and at most, how far it swings out (rad), how fast the stick turns it (rad/s), what letting go forwards adds, the highest way up he leaves with, seconds on the rope and seconds of pressing that are still a tap, how long a tapped swing cannot be let go of by the throw button, the tug of a throw nobody had aimed, degrees he leaves with, air under his boots, how fast he pushes off from a wall
 export default function create(G) {
-  let off = null; const T = HOOK, V = (x, y, z) => new THREE.Vector3(x, y, z), tmp = V(), body = V(), kicked = new Map(); let kick = 0, steps = 0, along = 0, on = null, r = 0, L = 0, a = 0, w = 0, dir = 0, side = 0, t = 0, Vb = 0, last = null, lastT = 0, P, down = 0, mark = null, tapped = false, said = 0, offer = false;
+  let off = null; const T = HOOK, V = (x, y, z) => new THREE.Vector3(x, y, z), tmp = V(), body = V(), kicked = new Map(); let kick = 0, steps = 0, along = 0, on = null, r = 0, L = 0, a = 0, w = 0, dir = 0, side = 0, t = 0, Vb = 0, last = null, lastT = 0, P, down = 0, mark = null, tapped = false, said = 0, up = 0, offer = false;
   if (G.spawners) G.spawners.hoop = hoop;
   // the ground under the whole swing decides how long the rope may be
   function room(q, d) { let m = -1e9; for (let k = -5; k <= 6; k += 2.2) { const g = G.physics.groundAt(q.x + Math.sin(d) * k, q.y - .5, q.z + Math.cos(d) * k, 14); if (g) m = Math.max(m, g.point.y - Math.max(0, Math.abs(k) - 2) * .4); } return q.y - m - MID - T.feet; }
@@ -56,8 +56,9 @@ export default function create(G) {
     },
     // the word, once in a life: as long as he has never swung in this save it stands there while a hoop is marked, in every place that has hoops. After a tap a second one says how he gets off
     frame(dt) {
-      if (G.TRY || !G.ui?.prompt || G.town?.met?.('swing') !== 0) return; said -= dt || 0; if (!on) offer = false;
-      if (on) { if (tapped && t > T.breath && !offer) { offer = true; G.ui.prompt('throw', 'Let go', 9); } } else if (said <= 0 && G.game.state === 'playing' && G.player?.aimTarget?.hoop) { said = 1; G.ui.prompt('throw', 'Swing', 1.6); }
+      if (G.TRY || !G.ui?.prompt || G.town?.met?.('swing') !== 0) { up = 0; return; } said -= dt || 0; if (!on) offer = false;
+      if (on) { up = 0; if (tapped && t > T.breath && !offer) { offer = true; G.ui.prompt('throw', 'Let go', 9); } return; }
+      const now = G.game.state === 'playing' && G.player?.mark?.hoop && (G.player.clapper.state === 'home' || G.player.clapper.state === 'back'); if (now) { up = .12; if (said <= 0) { said = 1; G.ui.prompt('throw', 'Swing', 1.6); } } else if (up > 0 && (up -= dt || 0) <= 0) { said = 0; G.ui.prompt(null); }   // it goes with the mark: it stands there only while a press really does it
     },
   };
   function hoop(def) {

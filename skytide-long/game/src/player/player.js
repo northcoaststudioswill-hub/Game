@@ -23,7 +23,9 @@ export default function create(G) {
     pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, grounded: false, groundNormal: V(0, 1, 0), groundMover: null, state: 'idle', stateTime: 0,
     chain: 0, health: 4, maxHealth: 4, clapper: C, aimTarget: null, metrics: METRICS, tune: T, invulnerable: false,
     visualOffset: 0,                                         // metres to add to pos.y when drawing: smooths steps and ledges
-    get speed() { return Math.hypot(P.vel.x, P.vel.z); }, get airJumps() { return airJumps; }, get airThrows() { return airThrows; }, get surface() { return surface; },
+    get speed() { return Math.hypot(P.vel.x, P.vel.z); }, get airJumps() { return airJumps; }, get airThrows() { return airThrows; },
+    // what a press of THROW would really do now: the marks and the word read this, never aimTarget (guest 4: 'it felt like being lied to'). After a throw into nothing he has none left until he lands or rings; in a drop and in the water neither
+    get mark() { return !P.bare && !G.tide?.on && (swim || P.state === 'slam' || (C.state === 'home' || C.state === 'back') && !P.grounded && airThrows <= 0) ? null : P.aimTarget; }, get surface() { return surface; },
     launch(v, { keepH = false, state = 'bounce', refund = true } = {}) {
       if (keepH) { P.vel.x += v.x; P.vel.z += v.z; } else { P.vel.x = v.x; P.vel.z = v.z; }
       P.vel.y = v.y; leaveGround(); sure = 1; if (refund) { airJumps = 1; airThrows = 1; } if (C.state !== 'home') C.state = 'back'; set(state);

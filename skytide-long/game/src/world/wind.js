@@ -12,11 +12,12 @@
 //   { type: 'gust', pos, to, r: 3.5, along }   a lane of wind from pos to `to`; whoever flies along in it gets a third further
 //   { type: 'buoy', pos: at the water line, beat: 4, reach: 45 }   strikes by itself while he is within reach; all of them on one clock
 import * as THREE from 'three';
+import { spars } from './spar.js';
 import { launchSpeed } from '../player/metrics.js';
 export const WIND = { w: 7.3, z: .7, rest: .3, run: 90, cap: 3, gust: 1.2 };   // spring: a quarter in about .45 s with 4% past; seconds between two turns; metres a second it spreads; the most a turning beam gives to a jump; what a lane adds
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), toV = p => Array.isArray(p) ? V(...p) : p.clone(), H = Math.hypot, cl = (v, a, b) => Math.min(b, Math.max(a, v)), Q = Math.PI / 2, UP = V(0, 1, 0);
 export default function createWind(G) {
-  const T = WIND, things = new Set(), S = G.spawners, off = []; let last = -9, t = 0, base = Math.PI, whole = null, streaks = null;
+  const T = WIND, things = new Set(), S = G.spawners, off = [], wood_ = spars(G); let last = -9, t = 0, base = Math.PI, whole = null, streaks = null;
   const spring = pos => { const s = { k: W.along ? 0 : 1, v: 0, goal: W.along ? 0 : 1, wait: 0, to: 0, set(d) { s.to = W.along ? 0 : 1; s.wait = d; }, at: pos, step(dt) { if (s.goal !== s.to && (s.wait -= dt) <= 0) s.goal = s.to; s.v += (T.w * T.w * (s.goal - s.k) - 2 * T.z * T.w * s.v) * dt; s.k += s.v * dt; if (Math.abs(s.goal - s.k) < 1e-4 && Math.abs(s.v) < 1e-3) { s.k = s.goal; s.v = 0; } } }; s.to = s.goal; return s; };
   const W = {
     on: false, along: true, get k() { return whole ? whole.k : 0; }, strike: { t: -9, pos: V(), by: null }, things,
@@ -26,22 +27,22 @@ export default function createWind(G) {
       G.events.emit('wind:turn', { along: W.along, pos: pos.clone(), by }); G.audio?.sfx?.('swish', { pos, gain: by === 'buoy' ? .5 : .9 }); return true;
     },
     start(l) { W.stop(); if (!l.wind) return; W.on = true; W.along = true; t = 0; last = -9; base = l.windYaw ?? Math.PI; whole = spring(V()); off.push(G.events.on('ring', e => { if (e.kind !== 'air' && e.kind !== 'put' && e.kind !== 'bump') W.turn('ring', e.pos); })); },
-    stop() { W.on = false; for (const f of off.splice(0)) f(); things.clear(); whole = null; if (streaks) { streaks.removeFromParent(); streaks.geometry.dispose(); streaks = null; } },
+    stop() { W.on = false; for (const f of off.splice(0)) f(); things.clear(); wood_.stop(); whole = null; if (streaks) { streaks.removeFromParent(); streaks.geometry.dispose(); streaks = null; } },
     step(dt) { if (!W.on) return; t += dt; whole.step(dt); for (const o of things) { o.s?.step(dt); o.move?.(dt); } },
     frame(dt) { if (W.on) blow(dt); },
   };
   const M = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: .9, ...o }), box = (g, w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   const need = () => { if (!W.on) console.warn('wind: this place has no  wind: true'); };
-  const gone = o => () => { things.delete(o); if (o.mover) G.physics.removeMover(o.mover); if (o.kids) for (const c of o.kids) { c.e.dispose?.(); c.e.object.removeFromParent(); if (c.e.target) G.targets.remove(c.e.target); } };
+  const gone = o => () => { things.delete(o); if (o.spar >= 0) wood_.drop(o.spar); if (o.mover) G.physics.removeMover(o.mover); if (o.kids) for (const c of o.kids) { c.e.dispose?.(); c.e.object.removeFromParent(); if (c.e.target) G.targets.remove(c.e.target); } };
   // a beam on a mast
   S.yard = d => {
     need(); const pos = toV(d.pos), arm = d.arm || [-(d.len || 12) / 2, (d.len || 12) / 2], w = d.w || .9, L = arm[1] - arm[0], sign = d.turn || 1, yaw = d.yaw || 0, g = new THREE.Group(), wood = M(0x9a8468), dark = M(0x5b4c40), s = spring(pos), kids = [];
-    const beam = box(g, w, .5, L, 0, -.25, (arm[0] + arm[1]) / 2, wood), light = M(0xf4e3b8, { emissive: 0xffdf9a, emissiveIntensity: .12 }); for (const e of arm) if (Math.abs(e) > 3) box(g, w + .12, .56, .7, 0, -.25, e - Math.sign(e) * .3, light);   // pale tips: from below and against the sky one sees them come round
-    let moving = false; beam.userData.surface = 'wood'; box(g, 1.5, .5, 1.5, 0, -.65, 0, dark); g.position.copy(pos);
+    const beam = box(g, w, .5, L, 0, -.25, (arm[0] + arm[1]) / 2, wood), spar = wood_.add({ pos, arm, w }); beam.visible = false;   // the beam is what one stands on, plain and unseen; what one sees of it, pale tips and all, is IDA's, all yards in one draw (spar.js)
+    let moving = false; beam.userData.surface = 'wood'; g.position.copy(pos);
     const flag = new THREE.Mesh(new THREE.ConeGeometry(.42, 2.6, 4).rotateX(Q).translate(0, 0, 1.3), M(0xe8705a)); flag.scale.x = .12; flag.position.copy(pos); flag.position.y += d.top ?? 3.4; const world = new THREE.Group(); world.add(g, flag);
     for (const c of d.carry || []) { const down = c.down ?? (c.type === 'gong' ? 2.6 : 2.4), p = V(pos.x, pos.y - down, pos.z), e = c.type === 'gong' ? gong({ ...c, pos: p }) : S.hoop({ ...c, pos: p, pole: [1, 0], down: 0 }); if (c.type !== 'gong') for (const m of e.object.children.slice(1)) { e.object.remove(m); m.geometry.dispose(); } const top = c.type === 'gong' ? c.r || .95 : .9; box(g, .1, down - top - .3, .1, 0, -.4 - (down - top - .4) / 2, c.at, dark); e.target.carry = V(); kids.push({ e, at: c.at, down }); world.add(e.object); }
-    const o = { s, kids, pos, get angle() { return yaw + sign * Q * s.k; }, mover: null, move(dt) {
-      const a = o.angle; g.rotation.y = a; if (s.k !== s.goal && Math.abs(s.v) > 1.5) moving = true; else if (moving && Math.abs(s.k - s.goal) < .05) { moving = false; const l = G.player.pos.distanceTo(pos); if (l < 34) { G.audio?.sfx?.('land', { pos, gain: 1.1 }); G.cam?.shake?.(.14 * (1 - l / 34), .14); } }   // the wood comes to a stop: one hears and feels that it weighs something
+    const o = { s, kids, pos, spar, get angle() { return yaw + sign * Q * s.k; }, mover: null, move(dt) {
+      const a = o.angle; g.rotation.y = a; wood_.turn(spar, a); if (s.k !== s.goal && Math.abs(s.v) > 1.5) moving = true; else if (moving && Math.abs(s.k - s.goal) < .05) { moving = false; const l = G.player.pos.distanceTo(pos); if (l < 34) { G.audio?.sfx?.('land', { pos, gain: 1.1 }); G.cam?.shake?.(.14 * (1 - l / 34), .14); } }   // the wood comes to a stop: one hears and feels that it weighs something
       const x = Math.sin(a), z = Math.cos(a);
       for (const c of kids) { const q = c.e.target.pos, X = pos.x + x * c.at, Z = pos.z + z * c.at; if (dt > 0) c.e.target.carry.set((X - q.x) / dt, 0, (Z - q.z) / dt); q.set(X, pos.y - c.down, Z); c.e.object.position.copy(q); if (c.e.face) c.e.object.rotation.y = a + c.e.face; c.e.step?.(dt); }
     } };
@@ -86,5 +87,5 @@ export default function createWind(G) {
     const N = 26, m = blow.m ||= new THREE.Matrix4(), q = blow.q ||= new THREE.Quaternion(), p = blow.p ||= V(), sc = blow.s ||= V(); if (!streaks) { if (!G.scene) return; streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(.035, .035, 3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .28, depthWrite: false }), N); streaks.frustumCulled = false; streaks.at = Array.from({ length: N }, (_, i) => V((i * 7.3) % 44 - 22, (i * 3.7) % 14 - 4, (i * 11.9) % 44 - 22)); G.scene.add(streaks); }
     const y = W.yaw, x = Math.sin(y), z = Math.cos(y), c = G.player.pos; q.setFromAxisAngle(UP, y); streaks.at.forEach((a, i) => { a.x += x * 15 * dt; a.z += z * 15 * dt; const X = ((a.x - c.x) % 44 + 66) % 44 - 22, Z = ((a.z - c.z) % 44 + 66) % 44 - 22; p.set(c.x + X, c.y + 2 + a.y, c.z + Z); const f = Math.max(0, 1 - H(X, Z) / 22); sc.set(f, f, f); streaks.setMatrixAt(i, m.compose(p, q, sc)); }); streaks.instanceMatrix.needsUpdate = true;
   }
-  return W;
+  W.spars = wood_; return W;
 }
