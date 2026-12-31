@@ -24,18 +24,21 @@ const K = {
   teeter: { hipRX: -0.14, spineX: 0.3, headX: 0.35, sLX: 1.3, sRX: -0.7, sLZ: 0.9, sRZ: 1, eL: 0.3, eR: 0.3, tL: 0.1, kL: 0.3, tR: -0.12, kR: 0.15, hipY: -0.04 }
 };
 const KEYS = { vault: ['vault_1', 0.3, 'vault_2', 0.72, 'vault_3'], mantle: ['mantle_1', 0.36, 'mantle_2', 0.6, 'mantle_3', 0.92, 'idle'], lower: ['lower_1', 0.45, 'lower_2', 0.75, 'hang'] };
-/* returns strike(figure, name, over, k): the animator's pose if there is one, else the right key of ours. own(name) is true for any pose the legs may change again */
+/* A sculpted body (people/core) does these by itself, once, for as long as we say, and leans of its own accord. Ours are for what it has no name for */
+const REAL = { skid: 'stop', about: 'turn', edge: 'ledge', aside_b: 'back', sprint: 'run' }, PLAIN = { about: 'skid', sprint: 'run' }, ONCE = { vault: 1, mantle: 1, roll: 1, land: 1, land_hard: 1, stop: 1, turn: 1, back: 1 };
+/* strike(name, over, k, lasts): the animator's movement if there is one, else the right key of ours for k, how far through it he is */
 export function makePoses(people) {
-  const theirs = {}, mine = new Set(['idle', 'walk', 'run', 'sprint', 'guard', 'climb', 'fall', 'crouch']), opt = { over: 0.1 };
-  for (const n of [...Object.keys(KEYS), 'sprint', ...Object.keys(K)]) { theirs[n] = people.hasPose(n); mine.add(n); } for (const n in K) if (!theirs[n]) people.addPose(n, K[n]);
-  let now = 'idle', left = 0, next = 'idle', ours = false;
+  const mine = new Set(['idle', 'walk', 'run', 'sprint', 'guard', 'climb', 'fall', 'crouch', 'about', 'stop', 'turn', 'ledge', 'back']), opt = { over: 0.1, hold: 0 }, whole = {}; let now = 'idle', left = 0, next = 'idle', ours = false, fig = null, real = false;
+  for (const n in KEYS) { mine.add(n); whole[n] = people.hasPose(n); } for (const n in K) { mine.add(n); if (!people.hasPose(n)) people.addPose(n, K[n]); }
   return {
-    theirs,
+    get real() { return real; }, get now() { return now; },
     /* somebody else may put him in a pose too (a blow, a scene). We are told, so that the legs do not talk over it */
-    watch(f) { const inner = f.pose; now = 'idle'; left = 0; f.pose = (n, o) => { inner(n, o); if (!ours) { now = n; left = o && o.hold || 0; next = o && o.then || 'idle'; } }; },
+    watch(f) { fig = f; real = !!f.settle; const inner = f.pose; now = 'idle'; left = 0; f.pose = (n, o) => { const r = inner(n, o); if (!ours) { const d = people.POSE && people.POSE[n]; now = n; left = o && o.hold || d && d.dur || 0; next = o && o.then || d && d.next || 'idle'; } return r; }; },
     /* once a step: may the legs choose? */
     free(dt) { if (left > 0 && (left -= dt) <= 0) now = next; return mine.has(now); },
-    strike(f, name, over = 0.1, k = 0) { let n = name; const q = theirs[name] ? null : KEYS[name]; if (theirs[name] && f.k !== k) f.k = k; if (q) { n = q[0]; for (let i = 1; i < q.length; i += 2) if (k >= q[i]) n = q[i + 1]; } if (n === 'sprint' && !theirs.sprint) n = 'run'; if (now !== n) { opt.over = over; ours = true; f.pose(n, opt); ours = false; now = n; left = 0; } },
-    get now() { return now; }
+    strike(name, over = 0.1, k = 0, lasts = 0) {
+      let n = (real ? REAL : PLAIN)[name] || name; const q = KEYS[n]; if (q && !whole[n]) { let key = q[0]; for (let i = 1; i < q.length; i += 2) if (k >= q[i]) key = q[i + 1]; n = key; }
+      if (now === n) return; opt.over = over; opt.hold = real && ONCE[n] ? lasts : 0; ours = true; fig.pose(n, opt); ours = false; now = n; left = 0;
+    }
   };
 }

@@ -1,0 +1,9 @@
+/* A copy of the game with the cast plugged in, for as long as src/people/index.js does not do it itself (one line: see makeFigure).
+   The copy is made in .cache and built there, so nobody else's folder is touched. */
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { ROOT } from '../../tools/scan.mjs';
+export function castCopy(name = 'cast') {
+  const d = path.join(ROOT, '.cache', name); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); for (const f of ['src', 'tools', 'assets', 'build.mjs', 'serve.mjs', 'package.json', 'tests/lib', 'tests/logic']) fs.cpSync(path.join(ROOT, f), path.join(d, f), { recursive: true }); fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(d, 'node_modules'));
+  /* the writer's cast, until the build reads the script folder too */ if (!/script/.test(fs.readFileSync(path.join(d, 'tools/scan.mjs'), 'utf8'))) for (const n of ['teddy', 'heavy_b']) { const to = path.join(d, 'src/data/content/cast', n + '.json'); if (!fs.existsSync(to)) fs.copyFileSync(path.join(d, 'src/data/script/cast', n + '.json'), to); }
+  const f = path.join(d, 'src/people/index.js'); let s = fs.readFileSync(f, 'utf8'); if (!/castFigure/.test(s)) { s = s.replace(/(function makeFigure\(spec, id = 'someone', castId = id\) \{)/, "$1 const C = castFigure(game, spec, id, castId); if (C) return C;").replace("import * as THREE from 'three';", "import * as THREE from 'three';\nimport { castFigure } from './cast/index.js';"); if (!/if \(C\) return C/.test(s)) throw new Error('src/people/index.js has changed: plug the cast in by hand'); fs.writeFileSync(f, s); } return d;
+}
+export function buildCopy(d) { execFileSync(process.execPath, ['build.mjs', '--dev'], { cwd: d, stdio: ['ignore', 'pipe', 'inherit'] }); return path.join(d, 'dist'); }

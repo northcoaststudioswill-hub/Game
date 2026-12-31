@@ -36,10 +36,10 @@ export function makeClimb(game, P, feet) {
     },
     overStep(dt) {
       m.t += dt; const k = Math.min(1, m.t / m.dur + 1e-9);
-      if (m.kind === 'vault') { const e = m.keep ? k * (0.9 + 0.1 * k) : smooth(k); b.x = lerp(m.x0, m.tx, e); b.z = lerp(m.z0, m.tz, e); b.y = lerp(m.y0, m.ty, smooth(k)) + m.bump * Math.sin(Math.PI * Math.min(1, k * 1.04 + 0.02 * (1 - k))); b.yaw += turnTo(b.yaw, Math.atan2(m.dx, m.dz)) * 0.3; feet.strike('vault', 0.08, k); }
+      if (m.kind === 'vault') { const e = m.keep ? k * (0.9 + 0.1 * k) : smooth(k); b.x = lerp(m.x0, m.tx, e); b.z = lerp(m.z0, m.tz, e); b.y = lerp(m.y0, m.ty, smooth(k)) + m.bump * Math.sin(Math.PI * Math.min(1, k * 1.04 + 0.02 * (1 - k))); b.yaw += turnTo(b.yaw, Math.atan2(m.dx, m.dz)) * 0.3; feet.strike('vault', 0.08, k, m.dur); }
       else if (m.kind === 'mantle') {
         const up = 0.42; b.yaw += turnTo(b.yaw, Math.atan2(m.dx, m.dz)) * 0.3;
-        if (k < up) { const u = k / up, q = Math.min(1, u * 2.2); b.x = lerp(m.x0, m.ax, q); b.z = lerp(m.z0, m.az, q); b.y = lerp(m.y0, m.ay, smooth(u)); } else { const u = (k - up) / (1 - up); b.y = lerp(m.ay, m.ty, smooth(Math.min(1, u * 1.5))); const q = smooth(Math.max(0, Math.min(1, u * 1.3 - 0.3))); b.x = lerp(m.ax, m.tx, q); b.z = lerp(m.az, m.tz, q); } feet.strike('mantle', 0.1, k);
+        if (k < up) { const u = k / up, q = Math.min(1, u * 2.2); b.x = lerp(m.x0, m.ax, q); b.z = lerp(m.z0, m.az, q); b.y = lerp(m.y0, m.ay, smooth(u)); } else { const u = (k - up) / (1 - up); b.y = lerp(m.ay, m.ty, smooth(Math.min(1, u * 1.5))); const q = smooth(Math.max(0, Math.min(1, u * 1.3 - 0.3))); b.x = lerp(m.ax, m.tx, q); b.z = lerp(m.az, m.tz, q); } feet.strike('mantle', 0.1, k, m.dur);
       } else { /* lower: out over the edge, turning, then down to the ends of his arms */
         const q = smooth(Math.min(1, k * 1.7)); b.x = lerp(m.x0, m.tx, q); b.z = lerp(m.z0, m.tz, q); b.y = lerp(m.y0, m.ty, smooth(Math.max(0, k * 1.55 - 0.55))); b.yaw = m.yaw0 + turnTo(m.yaw0, Math.atan2(m.dx, m.dz)) * smooth(Math.min(1, k * 1.8)); feet.strike('lower', 0.12, k);
       }
@@ -69,12 +69,12 @@ export function makeClimb(game, P, feet) {
     /* ---------- ladders */
     mount(l, fast) {
       const y = (l.yaw || 0) * Math.PI / 180, up = b.y < l.top - 1; C.ladder = l; m.kind = up ? 'on' : 'down'; m.t = 0; m.dur = up ? FEEL.mount : FEEL.over; m.x0 = b.x; m.y0 = b.y; m.z0 = b.z; m.yaw0 = b.yaw; m.tx = l.at[0] + Math.sin(y) * 0.34; m.tz = l.at[2] + Math.cos(y) * 0.34; m.ty = up ? Math.max(b.y, l.at[1]) + (fast ? 0.45 : 0.18) : l.top - 0.62; m.dx = -Math.sin(y); m.dz = -Math.cos(y);
-      b.vx = b.vz = b.vy = 0; b.state = 'climb'; C.rung = 0; C.flip = !up; C.nx = Math.sin(y); C.nz = Math.cos(y); feet.buzz('hand'); bus.emit('player.climb', l.id); C.ladderStep(1 / 60, C.flip ? 1 : 0, false);
+      b.vx = b.vz = b.vy = 0; b.state = 'climb'; C.rung = 0; C.flip = !up; C.nx = Math.sin(y); C.nz = Math.cos(y); feet.buzz('hand'); feet.rungs(l); bus.emit('player.climb', l.id); C.ladderStep(1 / 60, C.flip ? 1 : 0, false);
     },
     ladderStep(dt, iy, off) {
       const l = C.ladder, y = (l.yaw || 0) * Math.PI / 180, face = y + Math.PI; feet.speed(0); if (iy < 0.15 && iy > -0.15 && input.held('use')) iy = 1;   /* or hold the button that began it */ if (Math.abs(iy) < 0.15) C.flip = false; if (C.flip) iy = -iy;   // he walked off the top on to it: forward still means the way he was going, until the stick is let go
       if (m.kind === 'on' || m.kind === 'down') { m.t += dt; const k = Math.min(1, m.t / m.dur), e = smooth(k); b.x = lerp(m.x0, m.tx, m.kind === 'on' ? e : smooth(Math.min(1, k * 1.5))); b.z = lerp(m.z0, m.tz, m.kind === 'on' ? e : smooth(Math.min(1, k * 1.5))); b.y = lerp(m.y0, m.ty, m.kind === 'on' ? e : smooth(Math.max(0, k * 1.5 - 0.5))); b.yaw = m.yaw0 + turnTo(m.yaw0, face) * smooth(Math.min(1, k * 1.6)); if (m.kind === 'on') feet.strike('climb', 0.12); else feet.strike('lower', 0.12, Math.min(0.7, k)); if (k >= 1) m.kind = ''; return; }
-      if (m.kind === 'top') { m.t += dt; const k = Math.min(1, m.t / FEEL.top), u = smooth(k); b.y = lerp(m.y0, l.top, smooth(Math.min(1, k * 1.5))); const q = smooth(Math.max(0, k * 1.35 - 0.35)); b.x = lerp(m.x0, m.tx, q); b.z = lerp(m.z0, m.tz, q); feet.strike('mantle', 0.12, 0.36 + u * 0.6); if (k >= 1) { b.y = l.top; b.state = 'walk'; b.vx = m.dx * 1.6; b.vz = m.dz * 1.6; C.ladder = null; bus.emit('player.top', l.id); } return; }
+      if (m.kind === 'top') { m.t += dt; const k = Math.min(1, m.t / FEEL.top), u = smooth(k); b.y = lerp(m.y0, l.top, smooth(Math.min(1, k * 1.5))); const q = smooth(Math.max(0, k * 1.35 - 0.35)); b.x = lerp(m.x0, m.tx, q); b.z = lerp(m.z0, m.tz, q); feet.strike('mantle', 0.12, 0.36 + u * 0.6, FEEL.top); if (k >= 1) { b.y = l.top; b.state = 'walk'; b.vx = m.dx * 1.6; b.vz = m.dz * 1.6; C.ladder = null; bus.emit('player.top', l.id); } return; }
       b.yaw = face; const low = l.at[1], slide = iy < -0.5 && input.held('step') && b.y > low + 0.4;
       if (off && !slide && iy > -0.5) { C.ladder = null; b.state = b.y > low + 0.25 ? 'fall' : 'walk'; b.vy = 0; b.vx = Math.sin(y) * 1.2; b.vz = Math.cos(y) * 1.2; bus.emit('player.let_go'); return; }
       const v = slide ? -FEEL.ladderSlide : iy > 0.15 ? iy * FEEL.ladderUp : iy < -0.15 ? iy * FEEL.ladderDown : 0, go = Math.min(1, Math.abs(v)), pull = slide || !go ? 1 : 0.62 + 0.76 * Math.abs(Math.sin(C.rung * Math.PI)); b.vy += (v * pull - b.vy) * Math.min(1, dt * (slide ? 9 : 22)); b.y += b.vy * dt;

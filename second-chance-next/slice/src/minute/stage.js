@@ -45,10 +45,10 @@ export function makeProps(game) {
     },
     /* a big ledger, open on his knees, and a pen */
     book() {
-      const g = new THREE.Group(), page = mat({ kind: 'flat', tone: 0.62 }), edge = mat({ kind: 'leather', tone: 0.12 }); for (const s of [-1, 1]) { const o = mesh(new THREE.PlaneGeometry(0.235, 0.35), page, s * 0.119, 0, 0.0055); o.castShadow = false; g.add(o); } g.add(mesh(new THREE.BoxGeometry(0.5, 0.375, 0.008), edge)); const pen = new THREE.Group(); pen.add(rod([0, 0, 0], [-0.03, -0.05, 0.13], 0.0022, edge, 0.0045)); pen.position.set(-0.1, 0, 0.007); g.add(pen); g.name = 'minute.book';
+      const g = new THREE.Group(), page = mat({ kind: 'flat', tone: 0.4 }), edge = mat({ kind: 'leather', tone: 0.12 }); for (const s of [-1, 1]) { const o = mesh(new THREE.PlaneGeometry(0.235, 0.35), page, s * 0.119, 0, 0.0055); o.castShadow = false; g.add(o); } g.add(mesh(new THREE.BoxGeometry(0.5, 0.375, 0.008), edge)); const pen = new THREE.Group(); pen.add(rod([0, 0, 0], [-0.03, -0.05, 0.13], 0.0022, edge, 0.0045)); pen.position.set(-0.1, 0, 0.007); g.add(pen); g.name = 'minute.book';
       let y = 0.15; const inked = []; return { root: g, pen, clear() { for (const o of inked) { o.geometry.dispose(); o.removeFromParent(); } inked.length = 0; y = 0.15; },
         /* one entry. The right hand page is his. Gives the strokes, in the book's own space */
-        line(text, all) { const L = wrap(text.toUpperCase(), 106), w = write(L, { size: 0.0114, pen: 0.00125, middle: false, lead: 10.5, shake: 0.22, seed: 11 + text.length }), o = mesh(w.geometry, mat({ kind: 'flat', tone: 0.05 })); o.castShadow = o.receiveShadow = false; o.position.set(0.016, y, 0.0072); if (!all) w.geometry.setDrawRange(0, 0); y -= L.length * 0.0114 / 6 * 10.5 + 0.009; g.add(o); inked.push(o); return { mesh: o, strokes: w.strokes, x: o.position.x, y: o.position.y }; } };
+        line(text, all) { const L = wrap(text.toUpperCase(), 106), w = write(L, { size: 0.0114, pen: 0.0019, middle: false, lead: 10.5, shake: 0.22, seed: 11 + text.length }), o = mesh(w.geometry, mat({ kind: 'flat', tone: 0 })); o.castShadow = o.receiveShadow = false; o.position.set(0.016, y, 0.0072); if (!all) w.geometry.setDrawRange(0, 0); y -= L.length * 0.0114 / 6 * 10.5 + 0.009; g.add(o); inked.push(o); return { mesh: o, strokes: w.strokes, x: o.position.x, y: o.position.y }; } };
     }
   };
 }

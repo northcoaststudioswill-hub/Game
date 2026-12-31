@@ -34,7 +34,7 @@ export function clip(o, K, t) { if (t <= K[0][0]) { o.set(K[0][1]); return; } fo
 function idle(o, c) {
   const t = c.T, b = sin(t * 1.35) * 0.018, w = sin(t * 0.43) + sin(t * 0.23) * 0.6, h = sin(t * 0.31) * 0.5 + sin(t * 0.17) * 0.5, br = sin(t * 1.35);
   s(o, hips, 0, 0.05, 0.02 + 0.035 * h); s(o, spine, 0.015 + b * 0.6, -0.04, 0.02 - 0.03 * h); s(o, chest, 0.05 + b, -0.03, 0); s(o, neck, 0.06, 0.02, 0); s(o, head, 0.07 - b * 0.5, 0.05 * w, -0.03);
-  s(o, shL, 0.14, 0.2, 0.17); s(o, elL, -0.5, 0, 0); s(o, shR, 0.02, -0.1, -0.11); s(o, elR, -0.36 - b, 0, 0); s(o, haL, 0, 0, -0.06); s(o, haR, 0, 0, 0.06); s(o, clL, 0, 0, 0.03 + 0.025 * br); s(o, clR, 0, 0, -0.03 - 0.025 * br);
+  s(o, shL, 0.10, 0.2, 0.10); s(o, elL, -0.42, 0, 0); s(o, shR, 0.02, -0.1, -0.075); s(o, elR, -0.36 - b, 0, 0); s(o, haL, 0, 0, -0.06); s(o, haR, 0, 0, 0.06); s(o, clL, 0, 0, 0.03 + 0.025 * br); s(o, clR, 0, 0, -0.03 - 0.025 * br);
   s(o, thL, -0.08, 0.1, 0.09 - 0.035 * h); s(o, shnL, 0.16 + 0.1 * max(0, -h), 0, 0); s(o, ftL, -0.06, 0.08, 0); s(o, thR, 0.03, -0.08, -0.03 - 0.035 * h); s(o, shnR, 0.03 + 0.1 * max(0, h), 0, 0); s(o, ftR, -0.06, -0.06, 0);
   s(o, tailL, 0.02, 0, 0.07); s(o, tailR, 0.04, 0, -0.04); s(o, tailB, 0.03 + b, 0, 0); s(o, sc1, -1.18 + b * 1.5, 0, 0.02); s(o, sc2, -0.22, 0, 0); s(o, sc3, -0.12, sin(t * 0.9) * 0.08, 0); o[Y] = -0.01 + b * 0.25; o[GL] = 0.12 + 0.06 * sin(t * 0.9); o[GR] = 0.15;
 }
@@ -67,7 +67,7 @@ function run(o, c) {
   s(o, hips, 0.05 * f, -0.12 * a * f, 0.06 * k * f); s(o, spine, 0.13 * f + fast, 0.03 * a * f, -0.04 * k * f); s(o, chest, 0.07 * f, 0.2 * a * f, 0.05 * a * f); s(o, neck, 0.04, -0.12 * a * f, 0); s(o, head, 0.02 - 0.1 * f - fast * 0.8, -0.05 * a * f, 0); s(o, clL, 0, -0.06 + 0.12 * a * f, 0.05 + 0.03 * k); s(o, clR, 0, 0.06 + 0.12 * a * f, -0.05 + 0.03 * k);
   s(o, shL, -0.36 + 0.62 * a * f, 0.15, 0.12); s(o, elL, -1.6 - 0.25 * a * f, 0, 0); s(o, shR, -0.36 - 0.62 * a * f, -0.15, -0.12); s(o, elR, -1.6 + 0.25 * a * f, 0, 0);
   s(o, tailL, 0.6 * f + 0.14 * sin(p * 2 + 0.8), 0, 0.22 * f + 0.06 * a); s(o, tailR, 0.6 * f - 0.14 * sin(p * 2 + 0.8), 0, -0.22 * f + 0.06 * a); s(o, tailB, 0.8 * f + 0.1 * sin(p * 2 + 1.6), 0, 0.08 * k); s(o, sc1, -0.3 + 0.12 * sin(p * 2 + 0.6), 0.1 * k, 0); s(o, sc2, 0.06 * a, 0.18 * a, 0); s(o, sc3, 0.1 * k, -0.22 * k, 0);
-  o[GL] = o[GR] = 0.75; o[Y] = (-0.055 - 0.035 * cos(p * 2 + 0.9)) * f; twist(o, c, 0.6);
+  o[GL] = o[GR] = 0.75; o[Y] = (-0.03 - 0.035 * cos(p * 2 + 0.9)) * f; twist(o, c, 0.6);
 }
 /* going one way and facing another: hips most of the way to the line of travel, chest back to where he looks */
 function twist(o, c, k) { const r = c.rel; if (abs(r) < 0.05) return; const b = abs(r) > 1.75, q = b ? r - Math.sign(r) * PI : r, t = cl(q, -1.1, 1.1) * k; o[hips * 3 + 1] += t; o[spine * 3 + 1] -= t * 0.5; o[chest * 3 + 1] -= t * 0.7; o[spine * 3 + 2] -= 0.08 * sin(r); if (b) o[spine * 3] -= 0.14; }
@@ -162,7 +162,7 @@ const COLLAR = still({ spine: [0.02, 0, 0], chest: [-0.05, 0, 0], neck: [-0.1, 0
 const RAIN = still({ spine: [-0.08, 0, 0], chest: [-0.1, -0.1, 0], neck: [-0.2, 0, 0], head: [-0.3, 0, 0], clR: [0, 0, -0.35], shR: [-1.75, 0.35, -0.3], elR: [-2.3, 0, 0], haR: [0, 0, 0.5], gripR: 0, shL: [0.06, 0, 0.13], elL: [-0.28, 0, 0], thL: [-0.05, 0, 0.06], shnL: [0.08, 0, 0], thR: [0.05, 0, -0.06], shnR: [0.06, 0, 0], y: -0.012 });
 const over = (p, a, b, j) => (o, c) => { idle(o, c); const e = sin(min(1, c.k * a) * PI / 2) * sin(min(1, (1 - c.k) * b) * PI / 2); mix(o, p, e); if (j) j(o, c, e); };
 /* the pen, and the paper held against the other arm; the hand that will burn, turned up to be looked at */
-function sign(o, c) { const t = c.T, w = sin(t * 9) * 0.04, z = sin(t * 2.6) * 0.05; s(o, spine, 0.2, 0.05, 0); s(o, chest, 0.1, 0, 0); s(o, neck, 0.22, 0, 0); s(o, head, 0.3, 0.02 + z * 0.3, 0); s(o, clL, 0, 0.1, 0.05); s(o, clR, 0, 0.1, -0.05); s(o, shR, -0.72, -0.45, -0.12); s(o, elR, -1.45, 0, 0); s(o, haR, 0.15, 0.6, 0); s(o, shL, -0.6 + w * 0.6, 0.42 + z, 0.16); s(o, elL, -1.35 + w, 0, 0); s(o, haL, 0.2, 0, -0.1); s(o, thL, -0.06, 0.05, 0.06); s(o, shnL, 0.1, 0, 0); s(o, ftL, -0.04, 0, 0); s(o, thR, 0.05, -0.05, -0.05); s(o, shnR, 0.08, 0, 0); s(o, ftR, -0.13, 0, 0); s(o, sc1, -1.2, 0, 0); o[Y] = -0.02; o[GL] = 0.7; o[GR] = 0.3; }
+function sign(o, c) { const t = c.T, w = sin(t * 9) * 0.04, z = sin(t * 2.6) * 0.05; s(o, spine, 0.2, 0.05, 0); s(o, chest, 0.1, 0, 0); s(o, neck, 0.22, 0, 0); s(o, head, 0.3, 0.02 + z * 0.3, 0); s(o, clL, 0, 0.1, 0.05); s(o, clR, 0, 0.1, -0.05); s(o, shR, -0.72, 0.50, -0.12); s(o, elR, -1.35, 0, 0); s(o, haR, 0.15, -0.9, 0); s(o, shL, -0.6 + w * 0.6, -0.42 + z, 0.12); s(o, elL, -1.35 + w, 0, 0); s(o, haL, 0.2, 0, -0.1); s(o, thL, -0.06, 0.05, 0.06); s(o, shnL, 0.1, 0, 0); s(o, ftL, -0.04, 0, 0); s(o, thR, 0.05, -0.05, -0.05); s(o, shnR, 0.08, 0, 0); s(o, ftR, -0.13, 0, 0); s(o, sc1, -1.2, 0, 0); o[Y] = -0.02; o[GL] = 0.7; o[GR] = 0.3; }
 function phone(o, c) { idle(o, c); s(o, shR, -0.62, -0.1, -0.42); s(o, elR, -2.28, 0, 0); s(o, haR, 0.1, 0, 0.2); s(o, clR, 0, 0, -0.14); s(o, neck, 0.08, -0.05, -0.08); s(o, head, 0.08, 0.08, -0.12); o[GR] = 0.6; }
 function write(o, c) { const t = c.T; o.set(BOOK); o[shR * 3] = -0.55 + sin(t * 9) * 0.03; o[shR * 3 + 1] = sin(t * 1.3) * 0.08; o[head * 3 + 1] = sin(t * 0.7) * 0.06; }
 const BOOK = still({ spine: [0.2, 0, 0], chest: [0.1, 0, 0], neck: [0.2, 0, 0], head: [0.3, 0, 0], shL: [-0.7, -0.2, 0.12], elL: [-1.35, 0, 0], haL: [0, 1.1, 0], shR: [-0.55, 0.3, -0.1], elR: [-1.4, 0, 0], haR: [0.1, -0.3, 0], thL: [-0.05, 0, 0.05], shnL: [0.08, 0, 0], ftL: [-0.03, 0, 0], thR: [0.04, 0, -0.05], shnR: [0.06, 0, 0], ftR: [-0.1, 0, 0], y: -0.015, gripL: 0.3, gripR: 0.6 });
@@ -191,8 +191,8 @@ export const POSES = {
   hurt: { fn: hurt, dur: 0.42, legs: 'stand', quick: 1, face: 'hurt', next: 'guard' }, hurt_gut: { fn: at(GUT), dur: 0.55, legs: 'stand', quick: 1, face: 'hurt', next: 'guard' }, stunned: { fn: stunned, legs: 'stand', face: 'hurt' },
   held: { fn: held, legs: 'stand', quick: 1, face: 'angry' }, tear: { fn: F([0, TEAR], [0.55, TEAR], [1, G0]), dur: 0.5, legs: 'stand', quick: 1, face: 'angry', next: 'idle' }, grab: { fn: at(GRIPCOAT), legs: 'stand', quick: 1, face: 'angry' },
   /* over, up, off, down and up again */
-  vault: { fn: F([0, V0], [0.3, V0], [0.42, V1], [0.68, V1], [0.86, V2], [1, V2]), dur: 0.62, legs: 'free', next: 'run' }, mantle: { fn: F([0, C0], [0.22, C0], [0.5, C1], [0.72, C2], [0.9, C2], [1, V2]), dur: 0.95, legs: 'free', next: 'idle' }, hang: { fn: at(C0), legs: 'free' },
-  land: { fn: F([0, L1], [0.35, L1], [1, I0]), dur: 0.34, legs: 'stand', quick: 1, next: 'idle' }, land_hard: { fn: F([0, L2], [0.45, L2], [1, I0]), dur: 0.85, legs: 'stand', quick: 1, face: 'hurt', next: 'idle' }, roll: { fn: roll, dur: 0.62, legs: 'free', next: 'run' },
+  vault: { fn: F([0, V0], [0.2, V0], [0.42, V1], [0.68, V1], [0.86, V2], [1, V2]), dur: 0.62, legs: 'free', next: 'run' }, mantle: { fn: F([0, C0], [0.22, C0], [0.5, C1], [0.72, C2], [0.9, C2], [1, V2]), dur: 0.95, legs: 'free', next: 'idle' }, hang: { fn: at(C0), legs: 'free' },
+  land: { fn: F([0, L1], [0.35, L1], [1, I0]), dur: 0.34, legs: 'stand', quick: 1, next: 'idle' }, land_hard: { fn: F([0, L2], [0.45, L2], [1, I0]), dur: 0.85, legs: 'free', face: 'hurt', next: 'idle' }, roll: { fn: roll, dur: 0.62, legs: 'free', next: 'run' },
   fall: { fn: fall, legs: 'free', face: 'shock' }, down: { fn: at(DOWN), legs: 'free', face: 'dead' }, down_face: { fn: at(FACE), legs: 'free', face: 'dead' }, down_sit: { fn: breathe(SITDOWN), legs: 'free', face: 'hurt' },
   getup: { fn: F([0, DOWN], [0.32, KUP1], [0.62, KUP2], [0.84, KUP3], [1, G0]), dur: 1.05, legs: 'free', face: 'hurt', next: 'guard' }, getup_face: { fn: F([0, FACE], [0.32, KUPF], [0.62, KUP2], [0.84, KUP3], [1, G0]), dur: 1.05, legs: 'free', face: 'hurt', next: 'guard' },
   /* everything else a person does */
@@ -200,7 +200,20 @@ export const POSES = {
   talk: { fn: talk, legs: 'stand' }, study: { fn: breathe(STUDY), legs: 'stand' }, phone: { fn: phone, legs: 'stand' }, sign: { fn: sign, legs: 'stand' }, write: { fn: write, legs: 'stand' }, reach: { fn: breathe(REACH), legs: 'stand' },
   shrug: { fn: over(SHRUG, 4, 3), dur: 1.3, legs: 'stand', next: 'idle' }, look_at_hand: { fn: over(ARM, 3, 4, (o, c, e) => { o[GL] = (0.25 + 0.25 * sin(c.t * 5)) * e + 0.12 * (1 - e); }), dur: 3.4, legs: 'stand', next: 'idle' }, collar: { fn: over(COLLAR, 3.5, 4, (o, c, e) => { const g = sin(c.k * 26) * 0.08 * e; o[elL * 3] += g; o[elR * 3] -= g; }), dur: 2.2, legs: 'stand', next: 'idle' }, wipe_rain: { fn: over(RAIN, 3.5, 4, (o, c, e) => { const w = sin(c.k * 14) * e; o[head * 3 + 1] -= 0.2 * w; o[haR * 3] += 0.3 * w; }), dur: 1.9, legs: 'stand', next: 'idle' }
 };
-for (const n in POSES) POSES[n].name = n;
+/* the same thing the other way round */
+export function mirror(p) { const o = new Float32Array(NP); for (const n of NAMES) { const L = n.at(-1), m = L === 'L' || L === 'R' ? J[n.slice(0, -1) + (L === 'L' ? 'R' : 'L')] : /[LR]2$/.test(n) ? J[n.replace(/[LR]2$/, q => (q[0] === 'L' ? 'R2' : 'L2'))] : J[n], a = J[n] * 3, b = m * 3; o[a] = p[b]; o[a + 1] = -p[b + 1]; o[a + 2] = -p[b + 2]; } o[Y] = p[Y]; o[GL] = p[GR]; o[GR] = p[GL]; return o; }
+const SLL = mirror(SL1), DROP = still({ spine: [0.9, 0, 0], chest: [0.25, 0, 0], head: [-0.1, 0, 0], shL: [-0.9, 0, 0.3], elL: [-0.35, 0, 0], haL: [-0.8, 0, 0], shR: [-0.9, 0, -0.3], elR: [-0.35, 0, 0], haR: [-0.8, 0, 0], thL: [-1.5, 0, 0.12], shnL: [2.05, 0, 0], thR: [-0.75, 0, -0.1], shnR: [1.95, 0, 0], ftR: [0.4, 0, 0], tailB: [0.8, 0, 0], y: -0.46, gripL: 0.1, gripR: 0.1 });
+const SLIDE = still({ spine: [-0.04, 0, 0], chest: [-0.02, 0, 0], neck: [0.15, 0, 0], head: [0.3, 0.2, 0], clL: [0, 0, 0.25], clR: [0, 0, -0.25], shL: [-1.85, 0, 0.1], elL: [-0.65, 0, 0], shR: [-1.85, 0, -0.1], elR: [-0.65, 0, 0], thL: [-0.6, 0, 0.12], shnL: [0.8, 0, 0], ftL: [-0.1, 0.35, 0], thR: [-0.55, 0, -0.12], shnR: [0.75, 0, 0], ftR: [-0.1, -0.35, 0], tailB: [0.9, 0, 0], tailL: [0.6, 0, 0.5], tailR: [0.6, 0, -0.5], sc1: [0.6, 0, 0], y: -0.06, gripL: 0.75, gripR: 0.75 });
+const LEAP = still({ hips: [0.1, -0.1, 0], spine: [0.2, 0.05, 0], chest: [0.08, 0.1, 0], head: [-0.12, 0, 0], shL: [0.65, 0, 0.35], elL: [-0.9, 0, 0], shR: [-1.35, 0, -0.3], elR: [-0.7, 0, 0], thL: [-1.3, 0, 0.08], shnL: [0.8, 0, 0], ftL: [0.1, 0, 0], thR: [0.7, 0, -0.06], shnR: [0.6, 0, 0], ftR: [0.5, 0, 0], tailB: [1.1, 0, 0], sc1: [0.1, 0, 0], y: 0, gripL: 0.5, gripR: 0.3 });
+function brink(o, c) { const t = c.T; idle(o, c); s(o, hips, -0.05, 0, 0); s(o, neck, 0.16, 0, 0); s(o, head, 0.22, sin(t * 0.5) * 0.06, 0); s(o, clL, 0, 0, 0.12); s(o, clR, 0, 0, -0.12); s(o, shL, 0.12, 0.2, 0.42 + sin(t * 1.9) * 0.04); s(o, elL, -0.22, 0, 0); s(o, haL, 0, 0, 0.4); s(o, shR, 0.12, -0.2, -0.42 + cos(t * 1.7) * 0.04); s(o, elR, -0.22, 0, 0); s(o, haR, 0, 0, -0.4); o[GL] = o[GR] = 0; }
+function teeter(o, c) { const t = c.t * 15; brink(o, c); s(o, hips, -0.18, 0, sin(t * 0.7) * 0.06); s(o, spine, 0.3, 0, sin(t * 0.7) * 0.08); s(o, shL, -0.6 + sin(t) * 1.1, 0, 0.95); s(o, shR, -0.6 - sin(t) * 1.1, 0, -0.95); s(o, thL, -0.12, 0, 0.05); s(o, shnL, 0.3, 0, 0); s(o, ftL, 0.1, 0, 0); s(o, thR, 0.1, 0, -0.05); s(o, shnR, 0.16, 0, 0); s(o, ftR, 0.1, 0, 0); o[Y] = -0.04; }
+Object.assign(POSES, {
+  aside_r: { fn: F([0, G0], [0.3, SL1], [0.72, SL1], [1, G0]), dur: 0.3, legs: 'stand', quick: 1, face: 'set', next: 'guard' }, aside_l: { fn: F([0, G0], [0.3, SLL], [0.72, SLL], [1, G0]), dur: 0.3, legs: 'stand', quick: 1, face: 'set', next: 'guard' }, aside_b: POSES.back,
+  sprint: { fn: run, legs: 'gait' }, skid: { fn: at(HALT), legs: 'stand', quick: 1 }, leap: { fn: at(LEAP), legs: 'free' }, lower: { fn: F([0, DROP], [0.42, DROP], [0.7, C1], [1, C0]), dur: 0.5, legs: 'free', next: 'hang' }, ladder_slide: { fn: at(SLIDE), legs: 'free' }, edge: { fn: brink, legs: 'stand' }, teeter: { fn: teeter, legs: 'stand', quick: 1, face: 'shock' },
+  /* asked for by talk and flow */
+  held_down: { ...POSES.held }, grips: { ...POSES.grab }, half_down: { fn: breathe(KUP1), legs: 'free', face: 'hurt' }, knee_down: { fn: breathe(KUP2), legs: 'free', face: 'hurt' }
+});
+for (const n in POSES) { if (POSES[n].name) POSES[n] = { ...POSES[n] }; POSES[n].name = n; POSES[n].drawn = true; }
 
 /* what a pose in a content file may say: the twenty numbers of the first body, some more like them, or any joint by name { "shR": [x, y, z] } */
 const plus = (j, a, k) => (o, v) => { const i = j * 3 + a; o[i] = (o[i] || 0) + v * k; }, both = (...f) => (o, v) => { for (const g of f) g(o, v); };
@@ -228,6 +241,7 @@ export const HANDS = {
   point: { R: 'point', fn(o) { arm(o, 0, -1.42, 0, 0.05, -0.08); } },
   watch: { L: 'fist', R: 'pinch', fn(o, c) { arm(o, 1, -0.72, -0.62, 0.12, -1.6, 0, 0.5, 0); arm(o, 0, -0.5, -0.5, 0.05, -1.62 + sin(c.T * 3) * 0.02, 0, 0, 0); o[neck * 3] = 0.2; o[head * 3] = 0.3; } },
   umbrella: { R: 'grip', fn(o) { arm(o, 0, -0.62, -0.1, 0.1, -1.72, 0.05, 0, 0); } },
+  radio: { R: 'grip', fn(o) { arm(o, 0, -0.62, 0.1, 0.42, -2.28, 0.1, 0, 0.2); o[neck * 3 + 2] = -0.08; o[head * 3 + 2] = -0.12; } },
   card: { R: 'pinch', fn(o) { arm(o, 0, -0.78, -0.1, 0.06, -1.05, -0.3, -0.5, 0); } },
   folded: { L: 'relaxed', R: 'relaxed', fn(o) { arm(o, 1, -0.42, -0.66, 0.1, -1.72, 0, 0, -0.2); arm(o, 0, -0.55, -0.66, 0.1, -1.66, 0, 0, -0.2); } },
   hips: { L: 'relaxed', R: 'relaxed', fn(o) { arm(o, 1, 0.3, -0.55, 0.72, -1.5, 0, 0, -0.6); arm(o, 0, 0.3, -0.55, 0.72, -1.5, 0, 0, -0.6); } }

@@ -11,7 +11,7 @@
    Emits: flow.stick, flow.grab(on), flow.loose, flow.shot(1..3), flow.title(on), flow.title_gone, flow.opening(stage) */
 export function makeOpening(game, F) {
   const { bus, player, people, talk, cam, input, render, layers, world, minute, act } = game; let stage = '', t = 0, D = null, grab = null, pull = 0, was = 0, hint = 0, halt = 0, gone = [], mt = 0, dark = 0, away = null, nudged = false;
-  const go = s => { stage = s; t = 0; bus.emit('flow.opening', s); }, body = () => player.body, say = (l, vo) => bus.emit('flow.say', l.who, l.say, { vo: !!vo, ...l }), barks = on => game.content.barks.opening.lines.find(l => l.on === on);
+  const go = s => { stage = s; t = 0; bus.emit('flow.opening', s); if (!game.headless) document.getElementById('scn').classList.toggle('fl-first', s === 'own' || s === 'leaving' || s === 'terms'); }, body = () => player.body, say = (l, vo) => bus.emit('flow.say', l.who, l.say, { vo: !!vo, ...l }), barks = on => game.content.barks.opening.lines.find(l => l.on === on);
   const O = {
     get stage() { return stage; }, get on() { return stage !== ''; }, get dark() { return dark; }, get pull() { return pull; }, get hint() { return hint > 0; },
     /* the night from its first frame. front: wait for Start */
@@ -25,7 +25,7 @@ export function makeOpening(game, F) {
     over() { stage = ''; dark = 0; talk.hushed = false; for (const f of people.all()) if (f.id.startsWith('then:') || f.id === 'grabber') people.remove(f.id); for (const q of gone) act.add(q); gone = []; },
     fixed(dt) {
       if (!stage) { if (away) leaves(dt); return; } t += dt; const b = body();
-      if (stage === 'words') { if (t >= D.words) { bus.emit('flow.hush'); player.release('opening'); cam.use('street', 1.1); go('run'); bus.emit('flow.stick'); talk.call('run_street', { now: true }); } return; }
+      if (stage === 'words') { if (t >= D.words) { bus.emit('flow.hush'); player.release('opening'); cam.use('street', 1.1); player.view.yaw = D.run_yaw * Math.PI / 180; go('run'); bus.emit('flow.stick'); talk.call('run_street', { now: true }); } return; }
       if (stage === 'run') { idle(dt); chase(dt, b); return; }
       if (stage === 'held') { held(dt, b); return; }
       if (stage === 'loose') { mt += dt; if (mt > 0.9 && match) { match = false; world.setLamp('match', 0, 0.12); } idle(dt); man(); alley(dt, b); return; }
@@ -36,14 +36,14 @@ export function makeOpening(game, F) {
       if (stage === 'terms') { dark = Math.max(0, dark - dt / 0.9); if (t > 0.35 && !talk.now && !nudged) { nudged = true; talk.start('terms', { with: 'tally' }); } if (nudged && !talk.now && game.store.get('signed')) title(); return; }
       if (stage === 'title' && t > D.title) { stage = ''; bus.emit('flow.title', false); talk.hushed = false; bus.emit('flow.title_gone'); F.save(game.data.line('at_signed')); }
     },
-    reset() { stage = ''; dark = 0; away = null; match = false; if (gone.length) { for (const q of gone) act.add(q); gone = []; } }
+    reset() { stage = ''; if (!game.headless) document.getElementById('scn').classList.remove('fl-first'); dark = 0; away = null; match = false; if (gone.length) { for (const q of gone) act.add(q); gone = []; } }
   };
   let match = false;
   /* somebody looking at the rain. She tells him once that he has stopped; that is all that ever hurries him */
   function idle(dt) { was = Math.abs(input.x) + Math.abs(input.y) > 0.15 ? 0 : was + dt; if (was > 8 && !talk.radio.now && !game.store.get('r_stood')) talk.call('run_stood', { now: true }); }
   /* he steps out when you are nearly level with the truck, and he is quicker than you are */
   function chase(dt, b) {
-    if (!grab) { if (b.x > D.man.past) { talk.radio.drop(); go('held'); game.fight.start('grip'); bus.emit('flow.grab', true); } return; }
+    if (!grab) { const lane = b.z < 4.8; if (b.x > (lane ? D.man.past_lane : D.man.past)) { talk.radio.drop(); if (lane) people.make('heavy', 'tonight', [b.x - 1.6, 0, 3.4, Math.PI / 2], 'heavy'); go('held'); game.fight.start('grip'); bus.emit('flow.grab', true); } return; }
     const m = grab.mover, dx = b.x - m.x, dz = b.z - m.z, d = Math.hypot(dx, dz); if (b.x < D.man.from) { grab.speed = 0; return; } const v = Math.min(6.4, 2.6 + Math.max(0, b.x - D.man.from) * 0.9 + (b.x > D.man.from + 3 ? 3 : 0)), s = Math.min(d, v * dt); m.x += dx / (d || 1) * s; m.z += dz / (d || 1) * s; m.y = world.ground(m.x, m.z, 0.3); m.yaw = Math.atan2(dx, dz); grab.speed = v; grab.pose('run');
     if (d < 0.95) { go('held'); pull = 0; hint = 0; player.hold('grab'); grab.speed = 0; talk.radio.drop(); const yaw = Math.atan2(dx, dz); m.x = b.x - Math.sin(yaw) * 0.72; m.z = b.z - Math.cos(yaw) * 0.72; grab.pose('grips', { over: 0.12 }); game.cam.shake(0.6); input.rumble(0.8, 0.5, 180); bus.emit('flow.grab', true); say(barks('the man by the truck has hold of the coat')); input.calm(0.15);
       /* the lens is already looking up the street, over both of them: what is up there is in the picture, small, and nobody points at it */
