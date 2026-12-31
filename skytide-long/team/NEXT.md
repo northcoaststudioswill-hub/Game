@@ -20,3 +20,9 @@
 - Few people at a time: the weekly allowance is one week long and today is its first day. Whoever has nothing to do stays asleep.
 - TESS measures the length honestly and it is told to the client BEFORE anybody calls anything finished.
 - Clock: 06:00 the Rigging grey and walked by a stranger · 07:15 freeze · 07:30 to the client, one file. Better half an hour later than a corridor.
+
+# STEP FOUR (31 December, 07:56), while the client plays the first whole file
+1. **THE SCALES, whole, grey first** (KIT, ESME, MOSS). Condition from KIT himself: a stranger understands the first scale without help. Then ten minutes as a HOUSE, all floors on one rope at the end. The clams must not bite while he waits, the blue floor forgives. Painted only when it carries.
+2. **THE RIGGING A SECOND TIME, AT NIGHT** (Pip's #261), and Pim's race if there is room: no new metre, a new question. It is our answer to 5½ minutes.
+3. **From a deck back up:** TESS's one worry for a person. Look again before anything else is built there.
+Whatever the client says after playing goes before all of this. Few people, one level at a time. No fixed hour; I want a grey Scales with TESS's minutes first.

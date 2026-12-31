@@ -16,8 +16,8 @@
     "Noor",
     "and for the moves Dov, Esme, Juno, Tess, Ada"
    ],
-   "state": "The first town can be walked in, with the client since 04:50, 31 December. HOOK and BELL OFF are in it; PULL waits for his word on its new button. Nobody builds until he has walked.",
-   "wish": "Which door does he want to go through first? That level comes next."
+   "state": "The first whole file is with the client since 07:56, 31 December: title, granny, the four places, the Hermit, the town, the Rigging and home with Finch. The Scales are next, grey first.",
+   "wish": "Does he understand without help that his ring turns the wind, and where does he stop?"
   },
   {
    "name": "Longlegs",
@@ -989,6 +989,21 @@
    "t": "31 Dec 05:20",
    "k": "order",
    "x": "The client: 'Trust yourselves keep building'. So the studio decides its four open questions itself, and says that it did: the missing one is Tolly's grandmother; PULL comes along on its own button, but no main way needs it yet; the Rigging is the first big level, because it is played with the hook; the town stays. Beside it the pieces become one game from the title on."
+  },
+  {
+   "t": "31 Dec 06:14",
+   "k": "audit",
+   "x": "Tess on the Rigging: none of eight strangers comes home, and somebody quick is through in five and a half minutes. No metre was added. Lanterns, a net that teaches the stamp, rings that say 'up, here': the second time seven of eight reach the top of the Sisters, before it was three. Home still nobody, and she says herself that it is mostly her hand."
+  },
+  {
+   "t": "31 Dec 07:43",
+   "k": "audit",
+   "x": "Ada stops the freeze: whoever stamps firmly in the Rigging loses his bell. 160 green and one red, and the red is the one he would have met first."
+  },
+  {
+   "t": "31 Dec 07:56",
+   "k": "shipped",
+   "x": "THE LONG GAME IN ONE FILE for the first time, from the title to the Rigging and back. The Leader let a program really beat the Hermit in the finished file, because nobody had: the gift comes, the town opens."
   }
  ],
  "vote": {
