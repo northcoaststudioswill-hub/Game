@@ -182,7 +182,7 @@ export function makeTolly(G) {
 
   const api = {
     setFinish, get finish() { return finish; }, geos: { bg, trimG, bootG: [-1, 1].map(boot) },
-    story: null, bare: 0, show(v) { shown = v; root.visible = rope.mesh.visible = clap.visible = v; },
+    story: null, bare: 0, parts: { bell, kid }, show(v) { shown = v; root.visible = rope.mesh.visible = clap.visible = v; },
     root, rope: rope.mesh, fidget(k, at = 0) { fidK = k; fidT = Math.max(0, at); fid = 5; }, clapper: clap,
     reset() { first = true; S.sq.x = 1; S.sq.v = S.tx.v = S.tz.v = S.by.v = 0; S.tx.x = S.tz.x = S.by.x = 0; ringT = flipT = throwT = 9; },
     // a scene has put him somewhere else after he was drawn up for this picture: come along at once, or the first picture after a cut shows him in the old place (Otto)
@@ -215,6 +215,8 @@ export function makeTolly(G) {
         case 'skid': o.pitch = -.5; o.lx = [-.75, -.55]; o.lift = -.03; o.str = .93; o.wide = 1.22; show = 1; mit(0, .75, .62, .1); mit(1, .75, .62, .1); o.k = 24; break;
         case 'slide': o.pitch = -1.05; o.lift = -.3; o.lx = [-.55, -.3]; o.str = .95; o.lid = .8; o.k = 20; o.roll = Math.sin(t * 30) * .02; show = 1; mit(0, .62, .4, -.1); mit(1, .62, .4, -.1); break;
         case 'longjump': { o.pitch = lerp(1.15, .7, ease(T / .6)) - vy * .01; o.str = 1.12; o.center = 1; o.lx = [.6 + Math.sin(t * 16) * .12, .75 - Math.sin(t * 16) * .12]; show = 1; mit(0, .5, .95, .35); mit(1, .5, .95, .35); o.lid = .4; o.k = 18; break; }
+        case 'swing': {   // on the hook: he hangs from his rope, bell towards the hoop, boots ahead of him on the way up, trailing on the way back
+          const C = P.clapper.pos, x = C.x - P.pos.x, y = C.y - P.pos.y - .75, z = C.z - P.pos.z, c = Math.cos(P.yaw), s = Math.sin(P.yaw), fw = x * s + z * c, sd = x * c - z * s; o.pitch = clamp(Math.atan2(fw, Math.max(.2, y)), -1.25, 1.25); o.roll = clamp(-Math.atan2(sd, Math.max(.2, y)), -.6, .6); const go = clamp((P.vel.x * s + P.vel.z * c) / 14, -1, 1), up = clamp(-fw / 4, -1, 1); o.lx = [-.35 * go - .5 * Math.max(0, up * go), -.2 * go - .7 * Math.max(0, up * go)]; o.str = 1.1; o.center = 1; o.lid = .6; o.k = 26; show = 1; mit(0, .16, 1.12 + Math.sin(t * 3) * .02, .06); mit(1, .16, 1.24, .04); break; }
         case 'zip': { const d = Math.hypot(sp, vy) || 1; o.pitch = sp + Math.abs(vy) < 1 ? 1.3 : Math.acos(clamp(vy / d, -1, 1)); o.str = 1.42; o.center = 1; o.lx = [.15 + Math.sin(t * 40) * .08, .15 - Math.sin(t * 40) * .08]; o.ly = [-.06, -.06]; o.lid = 1; o.k = 60; break; }
         case 'slam': { o.center = 1; if (T < .16) { flip = ease(T / .16); o.str = .85; o.ly = [.18, .18]; o.lift = .12; } else { o.str = 1.3; o.ly = [.24, .24]; o.lx = [-.5, -.5]; } show = 1; mit(0, .5, .3, .38); mit(1, .5, .3, .38); o.lid = 1; o.k = 40; break; }
         case 'flutter': { spin = outBack(T / .42); o.center = 1; o.bell = .1; const w = t * 34; o.lx = [Math.sin(w) * .6, -Math.sin(w) * .6]; show = 1; mit(0, .85, .75 + Math.sin(t * 40) * .1, 0); mit(1, .85, .75 - Math.sin(t * 40) * .1, 0); o.wide = 1.1; o.happy = T > .1 && T < .4 ? 1 : 0; break; }

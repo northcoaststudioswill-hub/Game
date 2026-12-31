@@ -1,6 +1,7 @@
 // Characters (Pip): draws Tolly from G.player, builds creature rigs.
 import { makeTolly, FINISHES } from './tolly.js';
 import { makeLife } from './life.js';
+import { makeSmall } from './small.js';
 import { makeAngler } from './angler.js';
 import { makeHome } from './home.js';
 import { makeStory } from './story.js';
@@ -11,7 +12,7 @@ import { makeGong } from './gong.js';
 import * as DEV from './devices.js';
 import { makeHermit } from './hermit.js';
 export default function create(G) {
-  const live = new Set(), life = makeLife(G), tolly = makeTolly(G); tolly.setFinish(G.save.data.finish || 'brass');
+  const live = new Set(), life = makeLife(G), tolly = makeTolly(G); tolly.setFinish(G.save.data.finish || 'brass'); const small = makeSmall(G, tolly);
   const story = makeStory(G), home = makeHome(G), nip = makeNip(G);
   const track = c => { const d = c.dispose; live.add(c); c.dispose = () => { live.delete(c); d?.call(c); }; return c; };
   return {
@@ -24,6 +25,6 @@ export default function create(G) {
     hermit: () => makeHermit(G),
 gong: o => track(makeGong(G, o)), finishBell: o => track(DEV.finishBell(G, o)), checkpoint: o => track(DEV.checkpoint(G, o)), spring: o => track(DEV.springPad(G, o)), ventRim: o => track(DEV.ventRim(G, o)), relic: o => track(DEV.relic(G, o)), pearl: () => DEV.pearl(G),
     life, levelStart(level) { tolly.reset(); life.start(level); home.build(); }, levelEnd() { story.stop(); home.clear(); life.clear(); },
-    frame(dt, real) { tolly.frame(dt, real); life.frame(dt); home.frame(dt); nip.frame(real); for (const c of live) c.frame?.(dt, real); },
+    frame(dt, real) { tolly.frame(dt, real); small.frame(dt, real); life.frame(dt); home.frame(dt); nip.frame(real); for (const c of live) c.frame?.(dt, real); },
   };
 }

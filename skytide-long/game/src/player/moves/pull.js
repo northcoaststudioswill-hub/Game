@@ -1,0 +1,95 @@
+// PULL (Esme). See moves/index.js for the contract. ONE RULE, NO NEW BUTTON: WHAT IS FIXED PULLS HIM, WHAT IS LOOSE COMES TO HIM. Whatever wears a red float is loose.
+//   Tap in the air: a loose GONG comes to his body, he rings it and goes up as with any gong. A loose CRATE comes under his feet and carries him. One step each, then it swims home: nobody flies for ever on one gong.
+//   Tap on the ground: it comes and waits over his head (gong, pot: jump into it, or throw again and it flies) or lies down before him as a step (crate).
+//   HOLD on the ground: it stays on the rope behind him, heavy. LET GO: it flies where he looks; the water stops it after about 12 m and there it hangs, a step he has put there himself.
+//   What flies hits: a pot or crate breaks a creature, a gong cracks it.
+// G.moves.all.pull.loose(def) makes one: { kind: 'gong' | 'crate' | 'pot' | 'lid', pos, r, size: [w, h, d], peg: false, stay } ; .potted(def): a creature under a pot (base: 'snapper' | 'charger').
+import * as THREE from 'three';
+export const PULL = { come: 34, tow: 2.7, throwV: 27, drag: 1.9, stay: 7, wait: 5, home: 15, hold: .17, reach: 18 };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), toV = p => p.isVector3 ? p.clone() : V(...p);
+export default function create(G) {
+  const list = new Set(), a = V(), b = V(), dir = V(), DOWN = V(0, -1, 0); let K = null, has = null, heldT = 0, float = null, bead = null, touchCd = 0;
+  const body = () => a.set(G.player.pos.x, G.player.pos.y + .75, G.player.pos.z), flying = () => !G.player.grounded && G.player.state !== 'zip';
+  const mats = () => { float ??= new THREE.MeshStandardMaterial({ color: 0xff4a38, roughness: .5, emissive: 0x7a1208, emissiveIntensity: .35 }); bead ??= new THREE.MeshStandardMaterial({ color: 0xffe2b0, roughness: .8 }); };
+
+  function shape(L, d) {
+    mats(); const o = new THREE.Group(), M = n => G.art.material(n), add = (g, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; o.add(q); return q; };
+    if (L.kind === 'gong') { const g = L.gong = G.chars.gong({ r: L.r }); g.object.position.y = 0; o.add(g.object); add(new THREE.TorusGeometry(L.r * .85, .2, 8, 20).rotateX(Math.PI / 2), float, 0, -L.r - .3, 0); }
+    else if (L.kind === 'pot') { const pts = [[.12, .78], [.42, .74], [.5, .6], [.62, .3], [.8, -.1], [.86, -.45], [.92, -.62], [.98, -.62]].map(p => new THREE.Vector2(...p)); add(new THREE.LatheGeometry(pts, 14), M('coral_b')); add(new THREE.TorusGeometry(.6, .15, 8, 18).rotateX(Math.PI / 2), float, 0, .38, 0); }
+    else { const [w, h, z] = L.size; L.top = add(new THREE.BoxGeometry(w, h, z), M('wood')); for (const s of [-1, 1]) { add(new THREE.BoxGeometry(.22, h + .08, z + .08), M('wood_dark'), s * w * .3); } for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(.24, z * .72, 4, 10).rotateX(Math.PI / 2), float, s * (w / 2 + .18), -h * .1, 0); L.top.userData.surface = 'wood'; }
+    return o;
+  }
+  // the slack rope to the sea bed: beads, so that one sees from afar that nothing holds it
+  function rope(L) {
+    if (L.peg === false) return null; const g = G.physics.raycast(a.copy(L.home), DOWN, 16), end = g ? g.point.clone() : L.home.clone().add(V(0, -5, 0)), N = 9, m = new THREE.InstancedMesh(new THREE.SphereGeometry(.17, 7, 5), bead, N), q = new THREE.Matrix4(); m.frustumCulled = false; m.userData.noLens = true; G.scene.add(m);
+    return { m, draw() { const near = L.object.position.distanceTo(L.home) < 3.2; for (let i = 0; i < N; i++) { const u = i / (N - 1), s = Math.sin(u * Math.PI); if (near) a.copy(end).lerp(L.object.position, u * .93).add(V(s * .9, -s * .5, s * .35)); else a.copy(end).add(V(Math.sin(u * 9) * u * 1.1, .12 + s * .5, Math.cos(u * 7) * u)); q.makeTranslation(a.x, a.y, a.z); m.setMatrixAt(i, q); } m.instanceMatrix.needsUpdate = true; }, off() { G.scene.remove(m); m.geometry.dispose(); } };
+  }
+
+  function loose(d) {
+    const L = { kind: d.kind || 'gong', r: d.r || (d.kind === 'pot' ? .8 : .95), size: d.size || [3.2, .8, 3.2], home: toV(d.pos), vel: V(), state: 'home', t: 0, stood: 0, peg: d.peg, id: d.id, worn: null, gone: false }; const solid = L.kind === 'crate' || L.kind === 'lid', hh = L.size[1] / 2;
+    const object = L.object = shape(L, d), pos = object.position; pos.copy(L.home); object.rotation.y = d.yaw || 0; object.updateMatrixWorld(true); const phase = L.home.x * 1.3 + L.home.z; let line = null, tilt = 0, on = false, dim = 1;
+    L.mover = solid ? { object, colliders: [L.top], velocity: V() } : null;
+    const target = L.target = G.targets.add({ pos: pos.clone(), radius: solid ? Math.max(L.size[0], L.size[2]) * .42 : L.r, kind: 'gong', bounce: d.bounce ?? 1, loose: L, mesh: L.top, onRing() { L.gong?.ring(1); G.fx.burst('spark', pos); L.vel.set(0, -7, 0); go('knock'); if (!L.gong) G.audio.sfx('step_wood', { pos }); return undefined; } });
+    const go = s => { L.state = s; L.t = 0; if (has === L && s !== 'tow' && s !== 'wait') has = null; const solidNow = solid && (s === 'home' || s === 'rest'); if (solidNow && !on) { object.rotation.x = object.rotation.z = 0; object.updateMatrixWorld(true); G.physics.addMover(L.mover); on = true; } if (!solidNow && on) { G.physics.removeMover(L.mover); on = false; } if (s === 'home') L.used = false; target.active = !L.gone && !L.used && (s === 'home' || s === 'rest' || s === 'come' || s === 'tow' || s === 'wait'); };
+    L.go = go; L.solid = solid; if (d.worn) { L.worn = d.worn; }
+    L.fling = () => {   /* where he looks; if a creature stands roughly there, at it */
+      const P = G.player, m = K?.mag > .1; dir.copy(m ? K.wish : P.facing).setY(0).normalize(); let prey = null, bs = .72; body();
+      for (const t of G.targets.list) { if (!t.active || t.kind !== 'enemy' && !t.loose?.worn) continue; b.copy(t.pos).sub(a); const l = b.length(); if (l > PULL.reach || l < .5) continue; const s = b.dot(dir) / l - l * .006; if (s > bs) { bs = s; prey = t; } }
+      pos.copy(a).addScaledVector(dir, .9); if (solid) pos.y -= .5; if (prey) L.vel.copy(prey.pos).sub(pos).normalize().multiplyScalar(PULL.throwV * 1.1); else L.vel.copy(dir).multiplyScalar(PULL.throwV).add(b.set(P.vel.x * .35, 2.2 + Math.max(0, P.vel.y) * .3, P.vel.z * .35));
+      G.audio.sfx('throw', { rate: .7 }); G.fx.burst('ring', pos, { count: 6 }); G.cam?.kick?.(3); go('free');
+    };
+    function hits() {
+      for (const o of list) if (o !== L && o.worn && o.object.position.distanceTo(pos) < L.r + o.r + .4) { o.worn = null; o.freed?.(); o.shatter(); G.cam?.shake?.(.3, .2); G.hitstop(.05); L.vel.multiplyScalar(-.2); return L.kind === 'pot' ? shatter() : go('knock'); }   /* pot on pot: both break, and the creature sits in the open, dazed */
+      for (const t of G.targets.near(pos, L.r + .35)) { const o = t.owner; if (t.kind !== 'enemy' || !o || o.dead) continue; G.events.emit('pull:hit', { pos }); G.cam?.shake?.(.25, .2);
+        if (L.gong) { L.gong.ring(1); t.onSlam?.({ pos, dir: L.vel, radius: 2, power: 1, kind: 'slam' }); L.vel.multiplyScalar(-.25).setY(5); } else { o.smash?.(); L.vel.multiplyScalar(.3); if (L.kind === 'pot') return shatter(); } return go('knock'); }
+    }
+    function shatter() { G.audio.sfx('shellbreak', { pos }); G.fx.burst('dust', pos, { count: 18 }); if (d.once) { L.gone = true; go('gone'); object.visible = false; } else { object.visible = false; go('knock'); L.t = -1.2; } }
+    L.shatter = shatter; L.step = dt => {
+      L.t += dt; const P = G.player, t = L.t; if (L.gone) return;
+      if (L.worn) { const c = L.worn; if (c.dead) { L.worn = null; if (d.once) { shatter(); return; } go('back'); } else { pos.copy(c.pos); pos.y += d.hat ?? 1.15; target.pos.copy(pos); return; } }
+      if (L.state === 'home') { const w = Math.sin(G.time.t * 1.5 + phase), stand = P.groundMover === L.mover && solid; tilt += ((stand ? 0 : 1) - tilt) * Math.min(1, dt * 4); L.dip = (L.dip || 0) + ((stand ? .35 : 0) - (L.dip || 0)) * Math.min(1, dt * 5); pos.set(L.home.x, L.home.y + (solid ? .13 : .32) * w - L.dip, L.home.z); if (!solid) object.rotation.z = Math.sin(G.time.t * 1.1 + phase) * .22; }
+      else if (L.state === 'come') {
+        body(); const air = !P.grounded; if (L.kind === 'lid') { b.copy(P.pos).addScaledVector(L.from, -5.2); b.y = P.pos.y + .5 + clamp((pos.distanceTo(b) - 2) / 5) * 3.4; } else if (solid) { if (air) b.set(P.pos.x + P.vel.x * .13, P.pos.y - hh - .1 + Math.min(0, P.vel.y) * .05, P.pos.z + P.vel.z * .13); else { b.copy(P.pos).addScaledVector(L.from, 2.9); b.y = P.pos.y + .55; } } else if (air) b.copy(a).addScaledVector(P.vel, .03); else b.copy(P.pos).addScaledVector(P.facing, .5).setY(P.pos.y + 3.5);
+        const l = b.distanceTo(pos), s = Math.min(PULL.come, 10 + t * 110) * dt; if (l > s) pos.addScaledVector(b.sub(pos), s / l); else pos.copy(b); object.rotation.y += dt * (L.gong ? 0 : 5) * (l > 1 ? 1 : 0);
+        if (!air && has === L && G.input.throw.down && heldT > PULL.hold && pos.distanceTo(a) < 5) { L.vel.set(0, 0, 0); go('tow'); has = L; return; }
+        if (l <= s + .05) { if (!solid) { if (!air) { go('wait'); has = L; if (K) K.C.state = 'back'; } } else if (!air || L.kind === 'lid' || P.vel.y <= .5) { object.rotation.y = Math.round(object.rotation.y / (Math.PI / 2)) * Math.PI / 2; if (air && L.kind !== 'lid') { pos.set(P.pos.x + P.vel.x * .11, P.pos.y - hh - .05, P.pos.z + P.vel.z * .11);   /* a step ahead of him: whoever keeps the stick forward has it under him a little longer */ L.glide = V(P.vel.x, 0, P.vel.z).multiplyScalar(.85); L.used = true;   /* it has carried him once: used up until it is home again, or he would climb for ever on one crate */ } go('rest'); G.audio.sfx('step_wood', { pos }); G.fx.burst('ring', pos, { count: 8 }); if (K) K.C.state = 'back'; } }
+        if (t > 2.2) { if (K) K.C.state = 'back'; go('back'); }
+      } else if (L.state === 'tow') {   // heavy, on the rope: it follows, swings wide in the curve, never nearer than the rope is long
+        b.copy(P.pos).addScaledVector(P.facing, -PULL.tow); b.y = P.pos.y + 1.25; L.vel.addScaledVector(a.copy(b).sub(pos), 62 * dt).multiplyScalar(Math.exp(-7.5 * dt)); L.vel.addScaledVector(a.copy(P.vel), Math.min(1, 5 * dt)); pos.addScaledVector(L.vel, dt); b.copy(pos).sub(P.pos); const l = b.length(); if (l > 4.4) pos.copy(P.pos).addScaledVector(b, 4.4 / l); object.rotation.z = clamp(-L.vel.x * .02, -.4, .4);
+      } else if (L.state === 'wait') { b.copy(P.pos).addScaledVector(P.facing, .45); b.y = (P.grounded ? P.pos.y : Math.min(pos.y - .1, P.pos.y + 3.5)) + (P.grounded ? 3.5 : .1); pos.x += (b.x - pos.x) * Math.min(1, dt * 12); pos.z += (b.z - pos.z) * Math.min(1, dt * 12); if (P.grounded) pos.y += (b.y + Math.sin(t * 5) * .1 - pos.y) * Math.min(1, dt * 9); if (t > PULL.wait) go('back'); }
+      else if (L.state === 'free') { L.vel.multiplyScalar(Math.exp(-PULL.drag * dt)); const s = L.vel.length() * dt, h = s > 1e-4 && G.physics.raycast(pos, b.copy(L.vel).normalize(), s + (solid ? L.size[0] / 2 : L.r) * .9); object.rotation.y += dt * 9 * (L.gong ? 0 : 1); if (h) { pos.copy(h.point).addScaledVector(h.normal, (solid ? L.size[0] / 2 : L.r) + .15); G.audio.sfx('clank', { pos }); G.cam?.shake?.(.15, .15); L.vel.set(0, 0, 0); } else pos.addScaledVector(L.vel, dt); hits(); if (L.state === 'free' && (h || L.vel.lengthSq() < 9 || t > 1.4)) { if (solid) object.rotation.y = 0; L.at = pos.clone(); go('rest'); } }
+      else if (L.state === 'rest') { L.at ||= pos.clone(); if (L.glide) { const s = L.glide.length() * dt; if (s < .01 || G.physics.raycast(a.copy(L.at), b.copy(L.glide).normalize(), L.size[0] * .6 + s, m => m === L.top)) L.glide = null; else { L.at.addScaledVector(L.glide, dt); L.glide.multiplyScalar(Math.exp(-1.7 * dt)); } } /* it skates on under him, with the speed he had */ const stand = solid && P.grounded && P.groundMover === L.mover; if (stand) { L.stood += dt; L.t = Math.min(L.t, PULL.stay - 1); if (L.stood > 2.2) L.at.y -= dt * 1.1; } if (!solid) pos.set(L.at.x, L.at.y + Math.sin(t * 2.2) * .18, L.at.z); else pos.copy(L.at); if (t > (d.stay ?? PULL.stay) || L.used && L.stood > .05 && !stand && (L.left = (L.left || 0) + dt) > 1.1) go('back'); }
+      else if (L.state === 'knock') { L.vel.multiplyScalar(Math.exp(-3 * dt)); if (object.visible) pos.addScaledVector(L.vel, dt); if (t > .45) { object.visible = true; if (L.kind === 'pot' && !d.once && pos.distanceTo(L.home) > 1) pos.copy(L.home); go('back'); } }
+      else if (L.state === 'back') { b.copy(L.home).sub(pos); const l = b.length(), s = Math.max(PULL.home, l * 1.6) * dt; if (l <= s) { pos.copy(L.home); object.rotation.set(0, d.yaw || 0, 0); go('home'); } else pos.addScaledVector(b, s / l); }
+      if (L.state !== 'rest') { L.at = L.glide = null; L.stood = L.left = 0; } target.pos.copy(pos);
+    };
+    L.frame = dt => { line ??= L.worn ? null : rope(L); line?.draw(); L.gong?.frame?.(dt); const w = L.state === 'back' || L.state === 'knock' ? .8 : 1; dim += (w - dim) * Math.min(1, (dt || .016) * 8); object.scale.setScalar(solid && on ? 1 : dim); };
+    L.dispose = () => { list.delete(L); if (on) G.physics.removeMover(L.mover); line?.off(); L.gong?.dispose?.(); if (has === L) has = null; }; list.add(L); if (solid) { on = false; go('home'); }
+    return { object, target, loose: L, step: L.step, frame: L.frame, dispose: L.dispose };
+  }
+  // a creature under a pot: whoever wants to ring it must first take the pot, and then he has something in his hand
+  function potted(d) {
+    const e = G.spawners[d.base || 'snapper']({ ...d, type: d.base || 'snapper' }), p = G.addEntity(loose({ kind: 'pot', pos: d.pos, worn: e.ctl, once: true, hat: d.hat ?? (d.base === 'charger' ? 1.35 : 1.05), peg: false })), s0 = e.step, x0 = e.dispose, L = p.loose;
+    e.step = dt => { s0?.(dt); if (L.worn && !e.ctl.dead && e.target) e.target.active = false; }; L.freed = () => { if (e.target && !e.ctl.dead) { e.target.active = true; e.ctl.state = 'stun'; e.ctl.time = 0; } }; e.dispose = () => { G.removeEntity(p); x0?.(); }; return e;
+  }
+
+  return { loose, potted, list,
+    start() { has = null; heldT = touchCd = 0; }, end() { has = null; list.clear(); },
+    latch(t, k) {
+      K = k; const L = t.loose; if (!L) return false; if (L.mover && G.player.groundMover === L.mover) { k.C.state = 'back'; return true; }   /* the crate he stands on stays where it is */
+      if (L.worn) { L.worn = null; L.freed?.(); G.audio.sfx('clank', { pos: L.object.position }); G.fx.burst('dust', L.object.position, { count: 8 }); G.hitstop(.04); }
+      has = L; heldT = 0; L.from = V().copy(t.pos).sub(G.player.pos).setY(0); if (L.from.lengthSq() < .01) L.from.copy(G.player.facing); L.from.normalize(); L.go('come'); has = L; G.events.emit('pull:come', { pos: t.pos }); G.cam?.kick?.(-2); return true;
+    },
+    step(dt, on, k) {
+      K = k; const P = G.player, I = G.input, C = k.C; touchCd -= dt; if (!on) return false; if (I.throw.down) heldT += dt; else heldT = -1e3;   /* only the press that fetched it */
+      if (has) {
+        const L = has; if (L.state === 'come' || L.state === 'tow') { if (C.state !== 'latched') { if (L.state === 'tow') { L.at = null; L.go('rest'); } } else { C.target = L.target; C.pos.copy(L.object.position); } }
+        if (has === L && L.state === 'tow' && !I.throw.down) { C.state = 'back'; L.fling(); }
+        else if (has === L && L.state === 'wait' && I.throw.down && heldT > PULL.hold) { L.vel.set(0, 0, 0); C.state = 'latched'; C.target = L.target; L.go('tow'); has = L; }
+        else if (has === L && L.state === 'wait' && I.throw.buffer > 0) { I.throw.buffer = 0; k.set('throw'); L.fling(); }
+      }
+      // meeting it in the air is ringing it
+      if (touchCd <= 0 && flying() && P.state !== 'slam') for (const L of list) { if (L.solid || L.worn || L.gone || L.state === 'tow' || L.state === 'back' || L.state === 'knock' || L.state === 'free' && L.t < .3) continue; if (body().distanceTo(L.object.position) < L.r + .6 && P.vel.y < 13) { touchCd = .3; if (has === L) has = null; k.ring(L.target, 'pull'); break; } }
+      return false;
+    } };
+}

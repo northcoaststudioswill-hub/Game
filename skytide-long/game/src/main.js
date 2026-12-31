@@ -22,6 +22,7 @@ const G = window.G = {
   },
 };
 const spawnWarn = new Set();
+G.TRY = true;   // step one of the long game: three fields (dev/try.js)
 addEventListener('error', e => G.errors.push(String(e.message)));
 addEventListener('unhandledrejection', e => G.errors.push(String(e.reason?.stack || e.reason)));
 const cerr = console.error; console.error = (...a) => { G.errors.push(a.map(x => x?.stack || String(x)).join(' ')); cerr(...a); };
@@ -44,10 +45,11 @@ async function boot() {
     const sys = await mod.default(G); sys.name = key; G[key] = sys; G.systems.push(sys);
   }
   G.game = createGame(G);
+  if (G.TRY && typeof document.body.append === 'function' && !globalThis.__any) await import('./dev/try.js');
   for (const s of G.systems) s.ready?.();
   resize(); addEventListener('resize', resize);
   await tell(.35, 'world');
-  const direct = q.get('level');
+  const direct = q.get('level') || (G.TRY ? 'try_hook' : null);
   if (direct) await G.game.startLevel(direct);
   else { await G.game.startLevel('mesas', { keepState: true }); G.game.setState('title'); }
   await tell(.95, 'ready');

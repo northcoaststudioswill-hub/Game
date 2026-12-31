@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createGhost } from './ghost.js';
 import { createHelp } from './helper.js';
 import { createHaptics } from './haptics.js';
+import { createMoves } from './moves/index.js';
 import { TUNE as T, METRICS, gravity, launchSpeed } from './metrics.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), DOWN = V(0, -1, 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
@@ -17,7 +18,7 @@ export default function create(G) {
     slamFrom = 0, slamKeep = V(), stepAcc = 0, throwCd = 0, lastRung = null, lastRungT = 0, safeT = 0, cine = false, swim = false, surface = 'sand', skidDir = V(), aimT = 0, landT = 0, flew = 0, holding = false, heldFor = 0;
   let lost = 0, lostT = 0, long = 0, slowed = false; const safe = [], C = { state: 'home', pos: V(), target: null, vel: V() };
 
-  G.haptics = createHaptics(G);
+  G.haptics = createHaptics(G); createMoves(G);   // G.move: the new move of this place, or null (player/moves/)
   const P = {
     pos: V(), vel: V(), facing: V(0, 0, -1), yaw: Math.PI, grounded: false, groundNormal: V(0, 1, 0), groundMover: null, state: 'idle', stateTime: 0,
     chain: 0, health: 4, maxHealth: 4, clapper: C, aimTarget: null, metrics: METRICS, tune: T, invulnerable: false,
@@ -32,7 +33,7 @@ export default function create(G) {
         if (cine || G.game.state !== 'playing' || P.state === 'dead') return false; P.health = Math.max(0, P.health - damage); invuln = Math.max(invuln, .5); G.cam?.shake?.(.35, .2); G.events.emit('player:hurt', { health: P.health, damage, from, sting: true }); if (P.health <= 0) { set('dead'); G.game.die('hurt'); } return true;
       }
       if (invuln > 0 || cine || G.game.state !== 'playing' || P.state === 'dead') return false;
-      if (P.state === 'zip' && zipGo) return false;          // committed to a ring: attack wins
+      if (P.state === 'zip' && (zipGo || G.move?.flying)) return false;          // committed to a ring: attack wins
       P.health = Math.max(0, P.health - damage); invuln = 1.3; G.hitstop(.07); G.cam?.shake?.(.5, .3); G.events.emit('player:hurt', { health: P.health, damage, from });
       if (from) a1.set(P.pos.x - from.x, 0, P.pos.z - from.z); else a1.copy(P.facing).negate(); if (a1.lengthSq() < 1e-4) a1.copy(P.facing).negate(); a1.normalize();
       P.vel.set(a1.x * knock, 8.5, a1.z * knock); leaveGround(); sure = 0; hurtT = .28; airJumps = 1; airThrows = 1; C.state = C.state === 'home' ? 'home' : 'back'; endChain(); set('hurt');
@@ -52,8 +53,8 @@ export default function create(G) {
       if (!mover || !P.grounded || !mover.moved || mover.enabled === false) return;
       P.pos.applyMatrix4(mover.delta); const e = mover.delta.elements, dy = Math.atan2(e[8], e[10]); if (Math.abs(dy) > 1e-6) turnTo(P.yaw + dy);
     },
-    levelStart(l) { cine = swim = false; assist(); P.health = P.maxHealth; invuln = 0; P.ghost.levelStart(l); P.help.levelStart(); }, levelEnd() { P.ghost.levelEnd(); P.help.levelEnd(); }, ghost: createGhost(G), help: createHelp(G, () => fell()),
-    step, frame(dt, real) { assist(); P.ghost.frame(); P.help.frame(dt, real); P.visualOffset *= Math.exp(-16 * real); if (Math.abs(P.visualOffset) < .002) P.visualOffset = 0; },
+    levelStart(l) { G.moves.start(l); cine = swim = false; assist(); P.health = P.maxHealth; invuln = 0; P.ghost.levelStart(l); P.help.levelStart(); }, levelEnd() { G.moves.end(); P.ghost.levelEnd(); P.help.levelEnd(); }, ghost: createGhost(G), help: createHelp(G, () => fell()),
+    step, frame(dt, real) { assist(); G.move?.frame?.(dt, real); P.ghost.frame(); P.help.frame(dt, real); P.visualOffset *= Math.exp(-16 * real); if (Math.abs(P.visualOffset) < .002) P.visualOffset = 0; },
   };
   const set = s => { if (P.state !== s) { P.prevState = P.state; P.state = s; P.stateTime = 0; } };
   const turnTo = y => { P.yaw = wrap(y); P.facing.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); };
@@ -75,6 +76,7 @@ export default function create(G) {
 
   // ---- aiming ----------------------------------------------------------------------------------------------------------
   function findAim() {
+    if (P.bare && G.move?.aim) return G.move.aim();          // his bell stands somewhere: that is all he can fly to
     const cx = P.pos.x, cy = P.pos.y + MID, cz = P.pos.z, dx = mag ? wish.x : P.facing.x, dz = mag ? wish.z : P.facing.z, cone = (mag ? T.zipCone : T.zipCone * 1.5) * (1 + long * .5), range = T.zipRange + long * 4;
     let best = null, bs = Infinity;
     for (const t of G.targets.list) {
@@ -115,7 +117,7 @@ export default function create(G) {
     else if (C.state === 'latched') { if (C.target) C.pos.copy(C.target.pos); }
     else if (C.state === 'back') { a1.set(P.pos.x, P.pos.y + .6, P.pos.z).sub(C.pos); const d = a1.length(), s = 75 * dt; if (d <= s + .5) { C.state = 'home'; C.target = null; } else C.pos.addScaledVector(a1, s / d); }
   }
-  function latch(t) { C.state = 'latched'; C.target = t; C.pos.copy(t.pos); t.onLatch?.(); G.events.emit('player:latch', { target: t }); startZip(t); }
+  function latch(t) { C.state = 'latched'; C.target = t; C.pos.copy(t.pos); t.onLatch?.(); G.events.emit('player:latch', { target: t }); if (G.move?.latch?.(t, K)) return; startZip(t); }
   function zipToHang() { startZip(null); }
   function startZip(t) {
     zipGo = t ? 1 : 0; C.state = 'latched'; zipFrom.copy(P.pos); zipEnd(t); const d = zipTo.distanceTo(zipFrom);
@@ -151,7 +153,7 @@ export default function create(G) {
 
   // ---- collision -------------------------------------------------------------------------------------------------------
   function bodyPush() {
-    contacts.length = 0; a3.set(P.pos.x, P.pos.y + LIFT, P.pos.z); const c = G.physics.capsule(a3, T.radius, CAP, contacts); return c;
+    contacts.length = 0; a3.set(P.pos.x, P.pos.y + LIFT, P.pos.z); const c = G.move?.small ? G.physics.capsule(a3, .32, .65, contacts) : G.physics.capsule(a3, T.radius, CAP, contacts); return c;   /* without his bell he is small: 1 m high */
   }
   // Move by vel*dt in short steps so nothing is ever skipped, sliding along what we touch.
   function sweep(dt, zipping = false) {
@@ -182,9 +184,9 @@ export default function create(G) {
   }
   // Best walkable ground under the feet between `up` above and `drop` below. Centre wins; the outer ring only forgives edges.
   function feet(up, drop, prevY) {
-    let best = null; const top = P.pos.y + up;
+    let best = null; const top = P.pos.y + up, thin = G.move?.small ? .5 : 1;   /* small he is narrower: his feet must not feel for ground inside a wall */
     for (let i = 0; i < PROBES.length; i++) {
-      if (i === 1 && best) break; const [x, z] = PROBES[i];
+      if (i === 1 && best) break; const x = PROBES[i][0] * thin, z = PROBES[i][1] * thin;
       const g = G.physics.raycast(ro.set(P.pos.x + x, top, P.pos.z + z), DOWN, up + drop, m => m.userData.ghost || (m.userData.oneWay && P.vel.y > .5)); if (!g || g.normal.y < T.slopeMin) continue;
       if (g.mesh.userData.oneWay && g.point.y > prevY + .12) continue; if (!best || g.point.y > best.point.y) best = g;
     }
@@ -236,7 +238,7 @@ export default function create(G) {
   }
   function mantle() {                                        // toes just short of a ledge: hop onto it instead of sliding off
     const x = -wallN.x, z = -wallN.z; if (!mag || wish.x * x + wish.z * z < .35 || P.vel.y > 3 || P.vel.y < -14) return false;
-    const g = G.physics.raycast(ro.set(P.pos.x + x * .75, P.pos.y + T.mantle + .5, P.pos.z + z * .75), DOWN, T.mantle + .5); if (!g || g.normal.y < .75 || g.mesh.userData.hazard) return false; const up = g.point.y - P.pos.y; if (up < .1 || up > T.mantle) return false;
+    const g = G.physics.raycast(ro.set(P.pos.x + x * .75, P.pos.y + T.mantle + .5, P.pos.z + z * .75), DOWN, T.mantle + .5); if (!g || g.normal.y < .75 || g.mesh.userData.hazard) return false; const up = g.point.y - P.pos.y; if (up < .1 || up > T.mantle) return false; if (G.move?.small && G.physics.raycast(ro.set(g.point.x, g.point.y + .05, g.point.z), UP, 6)) return false;   // a hole's lintel from below is no ledge
     a3.set(P.pos.x + x * .75, g.point.y + .1, P.pos.z + z * .75); if (G.physics.capsule(a3, .35, 1.2)) return false;
     P.vel.y = launchSpeed(up + .28); P.vel.x = x * 4.5; P.vel.z = z * 4.5; sure = 1; held = true; lockT = .06; set('air'); return true;
   }
@@ -270,6 +272,7 @@ export default function create(G) {
     const I = G.input, on = playing(); readStick();
     if (P.state === 'dead') { mag = 0; P.vel.x *= Math.exp(-3 * dt); P.vel.z *= Math.exp(-3 * dt); if (!P.grounded) { P.vel.y = Math.max(-T.maxFall, P.vel.y - 30 * dt); sweep(dt); } return; }
     if (swim) return swimStep(dt, on);
+    if (G.move?.step?.(dt, on && hurtT <= 0, K)) return;               // the new move of this place takes this slice (player/moves/)
     if (G.tide?.on && G.tide.boat(dt, on && hurtT <= 0, K)) return;   // HIGH TIDE: on the water he sits in his bell (tide/tide.js)
     if (hurtT > 0) { hurtT -= dt; mag = 0; }
     if (lockT > 0) lockT -= dt;
@@ -333,7 +336,7 @@ export default function create(G) {
   function wallTall() { for (const y of [.5, 1.35]) { const g = G.physics.raycast(ro.set(P.pos.x, P.pos.y + y, P.pos.z), a1.copy(wallN).negate(), .75, notSolid); if (!g || Math.abs(g.normal.y) > .4) return false; } return true; }
   function turnSmooth(x, z, dt, r) { const d = wrap(Math.atan2(x, z) - P.yaw); turnTo(P.yaw + d * (1 - Math.exp(-r * dt))); }
   function slamHit() { for (const t of G.targets.list) { if (!t.active) continue; const dx = t.pos.x - P.pos.x, dz = t.pos.z - P.pos.z, dy = P.pos.y - t.pos.y; if (Math.hypot(dx, dz) < t.radius + .7 && dy > -t.radius && dy < t.radius + .6) { zipDir.copy(DOWN); zipSpeed = slamKeep.length(); ring(t, 'slam'); return; } } }
-  const K = { wish, C, get mag() { return mag; }, clapperStep, doThrow, aim: findAim, set, turn: turnSmooth, push: bodyPush, refill() { airJumps = airThrows = 1; wallUsed = false; }, lift() { leaveGround(); }, end: endChain };
+  const K = { wish, C, get mag() { return mag; }, clapperStep, doThrow, aim: findAim, set, turn: turnSmooth, push: bodyPush, refill() { airJumps = airThrows = 1; wallUsed = false; }, lift() { leaveGround(); }, end: endChain, sweep, face: faceDir, latch, zip: startZip, ring, jump, feet, clear, room(p = P.pos) { a3.set(p.x, p.y + LIFT, p.z); return !G.physics.capsule(a3, T.radius, CAP); }, get hurtT() { return hurtT; }, set lock(v) { lockT = v; }, set sure(v) { sure = v; } };
   function swimStep(dt, on) {
     const I = G.input; clapperStep(dt); set('swim'); const up = on ? (I.take('jump') ? 1 : 0) : 0; if (up) { P.vel.y = Math.max(P.vel.y, 0) * .4 + 7.5; P.stateTime = 0; G.events.emit('player:stroke', { pos: P.pos.clone() }); }
     toward(wish.x * mag * 8.5, wish.z * mag * 8.5, mag ? 26 : 8, dt); P.vel.y -= (I.jump.down && on ? 3.2 : 6.5) * dt; if (I.slam.down && on) P.vel.y -= 16 * dt; P.vel.y = clamp(P.vel.y * Math.exp(-.5 * dt), I.slam.down ? -11 : -5, 10); if (mag) turnSmooth(wish.x, wish.z, dt, 6);
