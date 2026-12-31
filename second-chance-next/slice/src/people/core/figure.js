@@ -5,7 +5,7 @@
 import * as THREE from 'three'; import { Mover, turnTo } from '../../core/game.js';
 import { J, NJ, PARENT, Joints, makeRest } from './skeleton.js'; import { POSES, HANDS, NP, Y, GL, GR, finish } from './poses.js'; import { Feet, Hands, cadence } from './feet.js'; import { Fingers } from './hands.js'; import { Face } from './face.js'; import { Cloth } from './cloth.js'; import { Body } from './body.js'; import { kitBody } from './kit.js';
 const { sin, cos, max, min, abs, PI, sqrt, exp } = Math, cl = (x, a, b) => x < a ? a : x > b ? b : x, ID = new THREE.Matrix4(), TAU = PI * 2;
-const JOINTS = { hips: J.hips, chest: J.chest, head: J.head, handL: J.haL, handR: J.haR, footL: J.ftL, footR: J.ftR }, SIDE = { L: 0, R: 1, handL: 0, handR: 1 }, EASY = { idle: 1, still: 1, sit: 1, lean: 1, talk: 1, look_down: 1, look_up: 1, crouch: 1, down_sit: 1 };
+const JOINTS = { hips: J.hips, chest: J.chest, head: J.head, handL: J.haL, handR: J.haR, footL: J.ftL, footR: J.ftR }, SIDE = { L: 0, R: 1, handL: 0, handR: 1 }, EASY = { edge: 1, idle: 1, still: 1, sit: 1, lean: 1, talk: 1, look_down: 1, look_up: 1, crouch: 1, down_sit: 1 };
 /* the fifty-odd joints of a skinned mesh without fifty-odd objects in the scene: the matrices are ours */
 class Bones extends THREE.Skeleton { constructor(S) { const b = new THREE.Bone(); super(Array.from({ length: NJ }, () => b), Array.from({ length: NJ }, () => ID)); this.from = S; } update() { this.boneMatrices.set(this.from.m); if (this.boneTexture) this.boneTexture.needsUpdate = true; } }
 class Skin extends THREE.SkinnedMesh {
@@ -18,7 +18,7 @@ class Skin extends THREE.SkinnedMesh {
 export const paint = (render, spec) => { const m = render.mat({ ...spec, vertex: true }); if (m && m.isMaterial && !m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; } return m; };
 
 export function makeFigure(game, bodies, spec, id = 'someone', castId = id) {
-  const { render, layers, world } = game, root = new THREE.Group(), H = spec.height || 1.75; let body = bodies.of(castId, spec), S = new Joints(makeRest(body.rest), H / body.height), feet = new Feet(S), hold = new Hands(S), bones = new Bones(S), skins = [], cloths = [], lod = 1, solid = null, black = null, dark = false; const fingers = new Fingers(), face = new Face(game.rng('people.face.' + id)), hung = new Map(), swap = new Map();
+  const { render, layers, world } = game, root = new THREE.Group(), H = spec.height || 1.75; let body = bodies.of(castId, spec), S = new Joints(makeRest(body.rest), H / body.height), feet = new Feet(S), hold = new Hands(S), bones = new Bones(S), skins = [], cloths = [], lod = 1, solid = null, black = null, dark = false; const fingers = new Fingers(), face = new Face(game.rng('people.face.' + id)), hung = new Map(), worn = [], swap = new Map();
   const T = new Float32Array(NP), out = new Float32Array(NP), was = new Float32Array(NP), off = new Float32Array(NP), ov = new Float32Array(NP), vel = new Float32Array(NP);
   let def = POSES.idle, t = 0, left = 0, then = null, jump = true, half = 0.09, hand = 'none', eye = null, eyeAt = false, lookW = 1, ly = 0, lp = 0, lv = 0, sx = 0, sz = 0, svx = 0, svz = 0, bank = 0, tip = 0, dip = 0, dipV = 0, px = 0, pz = 0, pyaw = 0, pf = 0, far = 0, mark = 0, markTo = 0, markRate = 1, shown = -1, mood = null, quiet = 0, still = 0, fresh = true;
   const c = { t: 0, k: 0, T: game.rng('people.' + id).range(0, 40), v: 0, ph: 0, rel: 0, wx: 0, wz: 0, tread: false, fx: -1, sx: 0, y: 0, gap: 0.3, reach: 0.32, on: 1, side: 1 };
@@ -43,8 +43,10 @@ export function makeFigure(game, bodies, spec, id = 'someone', castId = id) {
     /* a hand on something in the world. at: { x, y, z } (read every step, so it may move), or null. o: { over: seconds, weight, palm: { x, z } which way the palm looks, shape: fingers } */
     touch(side, at, o) { const i = SIDE[side]; hold.touch(i, at, o); fingers.set(i, at && o && o.shape ? o.shape : at ? 'flat' : ''); return F; },
     ladder(o) { c.gap = o.gap || 0.3; c.reach = o.reach || 0.32; c.base = o.base || 0; return F; },
+    /* what somebody has about him, for the departments that would otherwise hang one on him. Dez has nothing of his own but the coat */
+    holds: [], carries: () => false, prop: () => false, thing: () => null,
     dip(v) { dipV += v; }, shove(x, z) { sx += x; sz += z; },
-    freeze(on) { if (on === F.frozen) return F; F.frozen = on; if (on) { if (still < 3) F.settle(); solid = stone(); root.add(solid); show(false); } else { if (solid) { for (const o of solid.children) o.geometry.dispose(); solid.removeFromParent(); solid = null; } show(true); } dress(); return F; },
+    freeze(on) { on = !!on; if (on === !!solid) { F.frozen = on; return F; } F.frozen = false; if (on) { if (still < 3) F.settle(); solid = stone(); root.add(solid); F.frozen = true; show(false); } else { if (solid) { for (const o of solid.children) o.geometry.dispose(); solid.removeFromParent(); solid = null; } show(true); } dress(); return F; },
     /* get there now: no blend, feet under him, coat hanging as it would */
     settle() { F.live(1); for (let i = 0; i < 30; i++) F.live(1 / 60); return F; },
     silhouette(on) { dark = on; dress(); return F; },
@@ -52,10 +54,10 @@ export function makeFigure(game, bodies, spec, id = 'someone', castId = id) {
     mark(v, over = 0) { markTo = cl(v, 0, 1); markRate = over ? 1 / over : 1e9; return F; },
     detail(n) { if (n !== lod) { lod = n; build(); } return F; }, get lod() { return lod; },
     place(x, y, z, yaw) { F.mover.place(x, y, z, yaw); root.position.set(x, y, z); root.rotation.y = F.mover.yaw; far = 9; return F; },
-    joint(n) { const j = JOINTS[n] ?? J[n]; if (j === undefined) throw new Error('no joint ' + n); let o = hung.get(j); if (!o) { o = new THREE.Group(); o.name = 'joint ' + n; hung.set(j, o); root.add(o); carry(j, o); shy(); } return o; },
+    joint(n) { const j = JOINTS[n] ?? J[n]; if (j === undefined) throw new Error('no joint ' + n); let o = hung.get(j); if (!o) { o = new THREE.Group(); o.name = 'joint ' + n; hung.set(j, o); worn.push([j, o]); root.add(o); carry(j, o); shy(); } return o; },
     hang(n, o) { F.joint(n).add(o); dress(); return o; },
     /* something in his hand: o.shape is how the fingers go round it, and it sits in the palm, its own y along the fist (thumb end up) */
-    give(side, o, how) { const i = SIDE[side], g = F.joint(i ? 'handR' : 'handL'); o.position.set((i ? 1 : -1) * 0.022 * S.k, -0.082 * S.k, 0.006 * S.k); o.rotation.set(PI / 2, 0, 0); if (how && how.at) o.position.add(how.at); if (how && how.turn) o.rotation.set(how.turn[0] + PI / 2, how.turn[1], how.turn[2]); g.add(o); fingers.set(i, how && how.shape || 'grip'); dress(); return o; },
+    give(side, o, how) { const i = SIDE[side], g = F.joint(i ? 'handR' : 'handL'); o.position.set((i ? 1 : -1) * 0.034 * S.k, -0.080 * S.k, 0.004 * S.k); o.rotation.set(PI / 2, 0, 0); if (how && how.at) o.position.add(how.at); if (how && how.turn) o.rotation.set(how.turn[0] + PI / 2, how.turn[1], how.turn[2]); g.add(o); fingers.set(i, how && how.shape || 'grip'); dress(); return o; },
     take(side) { const i = SIDE[side], g = hung.get(i ? J.haR : J.haL); if (g) while (g.children.length) g.children[0].removeFromParent(); fingers.set(i, ''); return F; },
     dispose() { game.untrack(F.mover); root.removeFromParent(); for (const q of cloths) q.dispose(); if (solid) for (const o of solid.children) o.geometry.dispose(); bones.dispose(); bodies.leave(F); },
     /* somebody has sculpted him since */
@@ -95,20 +97,20 @@ export function makeFigure(game, bodies, spec, id = 'someone', castId = id) {
     const e = S.e; for (let i = 0; i < Y; i++) e[i] = out[i];
     /* cloth and hair on joints, for people without real cloth: a sprung weight that lags every start, stop and turn */
     if (snap) { sx = sz = svx = svz = bank = tip = dip = dipV = 0; } else { const tx = cl(acc * 0.02, -0.55, 0.55), tz = cl(-turn * 0.085 - sv * 0.05, -0.6, 0.6); svx += ((tx - sx) * 70 - svx * 7.5) * dt; sx += svx * dt; svz += ((tz - sz) * 70 - svz * 7.5) * dt; sz += svz * dt; bank += (cl(-turn * fv * 0.017, -0.3, 0.3) - bank) * (1 - exp(-7 * dt)); tip += (cl(acc * 0.007, -0.16, 0.2) - tip) * (1 - exp(-5 * dt)); dipV += (-dip * 150 - dipV * 15) * dt; dip = cl(dip + dipV * dt, -0.2, 1.1); }
-    e[J.hips * 3 + 2] += bank; e[J.spine * 3] += tip; e[J.spine2 * 3 + 2] += bank * 0.4; e[J.head * 3] -= tip * 0.6; e[J.head * 3 + 2] -= bank * 0.8; const dp = max(0, dip); if (dp > 0.001) { for (const [a, b, f] of LEGS) { e[a * 3] -= dp * 0.9; e[b * 3] += dp * 1.7; e[f * 3] -= dp * 0.8; } e[J.spine * 3] += dp * 0.35; e[J.clL * 3 + 2] += dp * 0.3; e[J.clR * 3 + 2] -= dp * 0.3; }
+    e[J.hips * 3 + 2] += bank; e[J.spine * 3] += tip; e[J.spine2 * 3 + 2] += bank * 0.4; e[J.head * 3] -= tip * 0.6; e[J.head * 3 + 2] -= bank * 0.8; const dp = max(0, dip); if (dp > 0.001) { for (let i = 0; i < 6; i += 3) { e[LEGS[i] * 3] -= dp * 0.9; e[LEGS[i + 1] * 3] += dp * 1.7; e[LEGS[i + 2] * 3] -= dp * 0.8; } e[J.spine * 3] += dp * 0.35; e[J.clL * 3 + 2] += dp * 0.3; e[J.clR * 3 + 2] -= dp * 0.3; }
     for (let i = 0; i < 6; i++) { const a = TAILS[i] * 3, k = i % 2 ? 1.25 : i > 3 ? 1 : 0.8; e[a] += sx * k; e[a + 2] += sz * k; } e[J.sc1 * 3 + 1] += sz * 1.1; e[J.sc2 * 3 + 1] += sz * 1.4; e[J.sc3 * 3] -= sx * 0.5; e[J.sc3 * 3 + 1] += sz * 1.6; e[J.hair * 3] += sx * 0.5; e[J.hair * 3 + 2] += sz * 0.6;
     /* looking: the eyes are there at once, the head a moment later, the chest comes round last */
     let ty = 0, tp = 0; if (eye && lookW > 0) { const ex = eye.x - M.x, ez = eye.z - M.z, d = sqrt(ex * ex + ez * ez), a = turnTo(M.yaw, Math.atan2(ex, ez)); if (d > 0.2 && abs(a) < 2.3) { ty = cl(a, -1.5, 1.5) * lookW; const ey = (eye.y || 0) + (eyeAt ? F.looking || 1.62 : eye.eyes || 0); tp = cl(-Math.atan2(ey - (M.y + H * 0.93), d), -0.7, 0.75) * lookW; } } const hq = snap ? 1 : 1 - exp(-7.5 * dt); ly += (ty * 0.86 - ly) * hq; lp += (tp * 0.8 - lp) * hq;
     if (def.legs !== 'free' || def.name === 'sit' || def.name === 'lean' || def.name === 'down_sit') { if (eye) { e[J.head * 3 + 1] *= 0.4; e[J.neck * 3 + 1] *= 0.4; } e[J.head * 3] += lp * 0.55; e[J.head * 3 + 1] += ly * 0.5; e[J.neck * 3] += lp * 0.3; e[J.neck * 3 + 1] += ly * 0.28; e[J.chest * 3] += lp * 0.15; e[J.chest * 3 + 1] += ly * 0.16; e[J.spine2 * 3 + 1] += ly * 0.06; }
     face.tx = ty - ly; face.ty = tp - lp; face.step(dt, hand === 'still'); face.eyes(e); fingers.step(e, 0, def.legs === 'rungs' ? 'hook' : easy ? L.L : '', out[GL], dt, c.T); fingers.step(e, 1, def.legs === 'rungs' ? 'hook' : easy ? L.R : '', out[GR], dt, c.T);
     S.hipY = (out[Y] - dp * 0.3) * S.k; S.run(); const came = feet.step(M, c, def, dt, gnd); if (came && (def.legs === 'gait') && c.v > 0.4) { STEP = def === POSES.run ? 'run' : 'walk'; game.bus.emit('people.step', F, STEP); } hold.step(M, c, def, dt); S.skin();
-    for (const [j, o] of hung) carry(j, o); if (cloths.length && lod < 3) { const wx = -vx * 0.9, wz = -vz * 0.9, fl = gnd(M.x, M.z, M.y); const g = fl > M.y - 3 ? fl : M.y - 3; quiet = c.v < 0.05 && abs(turn) < 0.3 && def.legs === 'stand' && !def.quick ? min(1, quiet + dt * 1.2) : 0; const rest = quiet * quiet * 0.012; for (let i = 0; i < cloths.length; i++) { if (snap) cloths[i].fresh = true; cloths[i].step(M, dt, wx, wz, g, rest); if (snap) for (let k = 0; k < 24; k++) cloths[i].step(M, dt, 0, 0, g); } }
+    for (let i = 0; i < worn.length; i++) carry(worn[i][0], worn[i][1]); if (cloths.length && lod < 3) { const wx = -vx * 0.9, wz = -vz * 0.9, fl = gnd(M.x, M.z, M.y); const g = fl > M.y - 3 ? fl : M.y - 3; quiet = c.v < 0.05 && abs(turn) < 0.3 && def.legs === 'stand' && !def.quick ? min(1, quiet + dt * 1.2) : 0; const rest = def.legs === 'rungs' ? 0.02 : quiet * quiet * 0.012; for (let i = 0; i < cloths.length; i++) { if (snap) cloths[i].fresh = true; cloths[i].front = def.legs === 'rungs' ? c.reach - 0.05 : 0; cloths[i].step(M, dt, wx, wz, g, rest); if (snap) for (let k = 0; k < 24; k++) cloths[i].step(M, dt, 0, 0, g); } }
     for (let i = 0; i < skins.length; i++) { const m = skins[i], n = m.userData.morph; if (n) for (let k = 0; k < n.length; k++) m.morphTargetInfluences[k] = face.w[n[k]]; }
     if (mark !== markTo) mark = mark < markTo ? min(markTo, mark + markRate * dt) : max(markTo, mark - markRate * dt); const q = Math.ceil(mark * 8); if (q !== shown) { shown = q; show(true); dress(); } fresh = false;
   }
   if (castId === 'dez') root.userData.noReflection = true; root.name = 'figure ' + id; build(true); live(1); c.T = game.rng('people.' + id).range(0, 40); bodies.join(F, castId); return F;
 }
-let STEP = ''; const LEGS = [[J.thL, J.shnL, J.ftL], [J.thR, J.shnR, J.ftR]], TAILS = [J.tailL, J.tailL2, J.tailR, J.tailR2, J.tailB, J.tailB2], NONE = new THREE.BufferGeometry(); NONE.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+let STEP = ''; const LEGS = [J.thL, J.shnL, J.ftL, J.thR, J.shnR, J.ftR], TAILS = [J.tailL, J.tailL2, J.tailR, J.tailR2, J.tailB, J.tailB2], NONE = new THREE.BufferGeometry(); NONE.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
 import { SHAPE as SHAPES } from './face.js';
 
 /* who has a sculpted body, and who is still in the kit. assets/people/<cast id>/body.json is a body; close.json beside it is the rest of its points */

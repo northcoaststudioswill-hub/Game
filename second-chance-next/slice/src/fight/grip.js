@@ -1,6 +1,6 @@
 /* FIGHT: the first thing that happens to you. You are running; a man comes round a parked truck and gets hold of your coat; you run on the spot. Every press
    puts an elbow in him. The third and the coat is yours again, and he is sitting in the road. It cannot be lost, only put up with.
-   { "kind": "grip", "man": { "id", "cast" }, "from": [x, z], "look": [x, y, z], "blows": 3, "patience": 7, "loose": [effects], "after": [[seconds, [effects]], ...], "won": [effects] } */
+   { "kind": "grip", "man": { "id", "cast" }, "from": [x, z] (out of sight), "come": seconds until he has you, "look": [x, y, z], "blows": 3, "patience": 7, "loose": [effects], "after": [[seconds, [effects]], ...], "won": [effects] } */
 import { turnTo } from '../core/game.js';
 export function makeGrip(game, F) {
   const { bus, player, people, world, input, cam } = game, p = player.body, at = { x: 0, y: 0, z: 0, k: 0 }, tail = []; let G = null, sitting = null;
@@ -9,10 +9,11 @@ export function makeGrip(game, F) {
   const Q = {
     held: () => !!G && G.phase === 'held',
     start(d) {
-      const id = d.man.id || 'grip', had = people.get(id), f = had || people.make(d.man.cast, 'tonight', [d.from[0], 0, d.from[1], 1.2], id); G = { d, f, id, phase: 'lunge', t: 0, n: 0, wait: 0, x: p.x, z: p.z, step: 0, yaw: Math.atan2(d.look[0] - p.x, d.look[2] - p.z), hat: null }; F.grip = Q; f.pose('run'); f.speed = 5; f.lookAt(player.figure); G.hat = wear(); game.mode.push('fight'); bus.emit('fight.begin', F.on); },
+      const id = d.man.id || 'grip', had = people.get(id), f = had || people.make(d.man.cast, 'tonight', [d.from[0], 0, d.from[1], 1.2], id); G = { d, f, id, phase: 'lunge', t: 0, n: 0, wait: 0, x: p.x, z: p.z, step: 0, yaw: Math.atan2(d.look[0] - p.x, d.look[2] - p.z), come: d.come || 0.75, hat: null }; F.grip = Q; f.pose('run'); f.speed = 5; f.lookAt(player.figure); G.hat = wear(); game.mode.push('fight'); bus.emit('fight.begin', F.on); },
     fixed(dt, w) {
       later(w); if (!G) return; const f = G.f, b = f.mover, me = player.figure; G.t += dt; if (G.stop > 0) { G.stop--; f.frozen = me.frozen = G.stop > 0; return; }
-      if (G.phase === 'lunge') { const k = Math.min(1, G.t / 0.42), bx = p.x - Math.sin(p.yaw) * 0.78, bz = p.z - Math.cos(p.yaw) * 0.78; b.x += (bx - b.x) * k * 0.4; b.z += (bz - b.z) * k * 0.4; b.yaw = Math.atan2(p.x - b.x, p.z - b.z); if (k >= 1) grab(); return; }
+      /* round the front of the truck, at you, and past your shoulder with a hand out */
+      if (G.phase === 'lunge') { const left = Math.max(dt, G.come - G.t), sx = Math.sin(G.yaw), sz = Math.cos(G.yaw), tx = p.x + (p.vx || 0) * left * 0.9 + sz * 0.55 - sx * 0.2, tz = p.z + (p.vz || 0) * left * 0.9 - sx * 0.55 - sz * 0.2, dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz) || 1, v = Math.min(8, d / left); b.x += dx / d * v * dt; b.z += dz / d * v * dt; b.y = world.ground(b.x, b.z, b.y); b.yaw += turnTo(b.yaw, Math.atan2(p.x - b.x, p.z - b.z)) * 0.3; f.speed = v; if (left < 0.22) f.pose('m_coat', EASE); if (G.t >= G.come || Math.hypot(p.x - b.x, p.z - b.z) < 0.62) grab(); return; }
       if (G.phase === 'held') {
         G.wait -= dt; G.step += dt; p.yaw += turnTo(p.yaw, G.yaw) * 0.2; const pull = Math.min(1, Math.hypot(input.x, input.y)); world.move(p, Math.sin(G.yaw) * 0.32 * pull * dt, Math.cos(G.yaw) * 0.32 * pull * dt); const bx = p.x - Math.sin(p.yaw) * 0.86, bz = p.z - Math.cos(p.yaw) * 0.86; b.x += (bx - b.x) * 0.3; b.z += (bz - b.z) * 0.3; b.yaw = p.yaw;
         if (G.step > 0.13 && me.poseName !== 'd_elbow') { G.step = 0; G.leg = !G.leg; me.pose(G.leg ? 'd_strain_a' : 'd_strain_b', STRAIN); } me.speed = 0; if (G.t > 0.7 && !G.said) { G.said = 1; bark('the man by the truck has hold of the coat'); } if (G.t > 2.1 && G.said === 1) { G.said = 2; bark('one breath after that, while he is still holding'); }

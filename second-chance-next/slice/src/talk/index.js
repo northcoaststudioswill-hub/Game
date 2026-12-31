@@ -16,7 +16,7 @@
      A line shows whole at once and the mouth moves for as long as it would take to say. A line with "do" is a silence: nothing is printed, hands do it, it passes by
      itself, and it lasts as long as he goes on holding the button that began it.
      content/scenes/<talk>.json (all of it optional): { "stand": mark for Dez, "stay": ids who do not turn round, "walk": { teddy: { at: mark | [x,y,z,yaw], pose } },
-       "shots": { two: { at, look, fov } }, "props": { otis: { handR: "cloth" } }, "moves": [{ node, line, who, joint, give | take }], "quiet": hands while he holds, "gives": {} }
+       "shots": { two: { at, look, fov } }, "props": { otis: { handR: "cloth" } }, "moves": [{ node, line, who, pose, hands, joint, give | take }], "quiet": hands while he holds, "gives": {} }
    ON THE MOVE. The street stays in the player's hands (move.js). Nell on the radio, or somebody walking beside you.
      talk.radio.now   null, or { id, who, walk, line, choosing, left (1 to 0: silence is an answer), waits (he is leaning on something: it waits for ever), apart, model }
      talk.radio.asking   null, or { items: [{ verb, id, say }] } while RB is held: say is a line id. radio.asked(id | null)
@@ -83,9 +83,11 @@ export function install(game) {
     if (!T) return; if (T.over) { K.stop(); return; } const l = T.line; if (mouth) { mouth.speak(null); mouth = null; } if (!l) { guard = GUARD; holding = 0; bus.emit('talk.choose', T.options); return; }
     said = 0; len = l.say ? 0.4 + l.say.length * 0.052 : 0; const f = who(l.who); if (f && l.say) { mouth = f; if (l.who !== 'dez') over = f; } if (l.cam) on = l.cam; if (l.cam || l.hands) frame(f);
     if (f) { if (l.hands) f.hands(l.hands); if (l.pose) f.pose(l.pose); if (l.look) f.lookAt(l.look === 'away' ? AWAY(f) : who(l.look)); } const dez = player.figure; if (dez && f && f !== dez) dez.lookAt(f);
-    const L = scene.moves; if (L) { const i = content.talks[T.id].nodes[T.node].lines.indexOf(l); for (const m of L) if (m.node === T.node && m.line === i) { if (m.take) props.take(m.who, m.joint); else props.give(who(m.who), m.joint, m.give, m.who); } }
+    const L = scene.moves; if (L) { const i = content.talks[T.id].nodes[T.node].lines.indexOf(l); for (const m of L) if (m.node === T.node && m.line === i) { const o = who(m.who); if (m.pose && o) first(m.pose, n => o.pose(n)); if (m.hands && o) first(m.hands, n => o.hands(n)); if (m.take) props.take(m.who, m.joint); else if (m.give) props.give(o, m.joint, m.give, m.who); } }
     bus.emit('talk.line', l);
   }
+  /* "box|sit": the first of these that this body knows how to do */
+  const first = (names, go) => { for (const n of names.split('|')) { try { go(n); return; } catch (e) { /* not this one */ } } };
   const AWAY = f => ({ x: f.mover.x + Math.sin(f.mover.yaw + 0.9) * 4, y: 0, z: f.mover.z + Math.cos(f.mover.yaw + 0.9) * 4 });
   /* whoever is named; "two" and "hands" are about Dez and whoever he is talking to */
   function frame(f) { const him = on === 'dez' ? player.figure : who(on) || over || met, me = on === 'dez' ? over || met || player.figure : player.figure; shots.take(on, me, him, f); }
@@ -94,7 +96,7 @@ export function install(game) {
   const NONE = [], placeOf = a => { if (typeof a === 'string') return game.world.mark(a); return { x: a[0], y: a[1], z: a[2], yaw: (a[3] || 0) * Math.PI / 180 }; };
   bus.on('player.arrived', () => { arriving = 0; });
   /* people who cross the room as it begins: Teddy finds somewhere to sit */
-  function step(dt) { for (let i = 0; i < walkers.length; i++) { const q = walkers[i]; if (q.done) continue; const m = placeOf(q.w.at), b = q.f.mover, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz), v = 2.1; if (d < 0.06) { q.done = true; b.x = m.x; b.z = m.z; b.y = m.y; b.yaw = m.yaw; q.f.speed = 0; q.f.pose(q.w.pose || 'idle'); continue; } const s = Math.min(d, v * dt); b.x += dx / d * s; b.z += dz / d * s; b.y += (m.y - b.y) * Math.min(1, dt * 8); b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10); q.f.speed = v; q.f.pose('walk'); } }
+  function step(dt) { for (let i = 0; i < walkers.length; i++) { const q = walkers[i]; if (q.done) continue; const m = placeOf(q.w.at), b = q.f.mover, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz), v = 2.1; if (d < 0.06) { q.done = true; b.x = m.x; b.z = m.z; b.y = m.y; b.yaw = m.yaw; q.f.speed = 0; first(q.w.pose || 'idle', n => q.f.pose(n)); continue; } const s = Math.min(d, v * dt); b.x += dx / d * s; b.z += dz / d * s; b.y += (m.y - b.y) * Math.min(1, dt * 8); b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, dt * 10); q.f.speed = v; q.f.pose('walk'); } }
   const panel = game.headless ? null : makePanel(game, K);
   game.rules.effect('talk', ['talks', '?'], (id, w) => K.start(id, { with: w })); game.rules.effect('call', ['talks', '?'], (id, n) => K.call(id, { now: n === 'now' })); game.rules.effect('hush', ['?'], v => { K.hushed = v !== '0'; });
   game.saves.part('talk', { save: () => [...remarks], load(o) { for (const v of o || []) remarks.add(v); }, reset() {} });
