@@ -5,7 +5,7 @@
 import { J, reach, aim, yawPitch, slerpTo } from './skeleton.js';
 const { sin, cos, max, min, sqrt, abs, PI, floor } = Math, cl = (x, a, b) => x < a ? a : x > b ? b : x, sm = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = a => a - 2 * PI * Math.round(a / (2 * PI)), lerp = (a, b, t) => a + (b - a) * t;
 const TH = [J.thL, J.thR], SHN = [J.shnL, J.shnR], FT = [J.ftL, J.ftR], TO = [J.toL, J.toR], SHO = [J.shL, J.shR], EL = [J.elL, J.elR], HA = [J.haL, J.haR];
-export const cadence = v => v < 2.6 ? 1.35 + 0.6 * v : min(3.35, 2.9 + 0.17 * (v - 2.6)), duty = v => lerp(0.62, 0.29, sm((v - 2) / 1.8));
+export const cadence = v => v < 2.6 ? 1.45 + 0.62 * v : min(3.4, 3.06 + 0.15 * (v - 2.6)), duty = v => lerp(0.61, 0.25, sm((v - 2) / 1.8));
 const foot = i => ({ i, d: i ? -1 : 1, on: true, new: true, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, u: 1, fx: 0, fy: 0, fz: 0, fyaw: 0, fpitch: 0, hx: 0, hy: 0, hz: 0, hyaw: 0, air: false, dur: 0.25, toe: 0, ax: 0, ay: 0, az: 0, px: 0, py: 0, pz: 0, q: new Float32Array(4), pq: new Float32Array(4), held: 0 });
 
 export class Feet {
@@ -53,7 +53,7 @@ export class Feet {
       if (this.mix < 1) { const t = sm(this.mix); f.ax = lerp(f.px, f.ax, t); f.ay = lerp(f.py, f.ay, t); f.az = lerp(f.pz, f.az, t); const q = f.q, x = q[0], y = q[1], z = q[2], w = q[3]; q.set(f.pq); slerpTo(q, 0, x, y, z, w, t); }
     }
     /* hips come down until both legs reach */
-    let want = 0; if (mode !== 'free') for (let i = 0; i < 2; i++) { const f = L[i]; if (!f.on && mode === 'gait' && f.u < 0.8) continue; const t = TH[i] * 3, hx = f.ax - S.p[t], hz = f.az - S.p[t + 2], len = (0.86 * 0.9985) * k * (S.legs || 1), h2 = hx * hx + hz * hz; if (h2 < len * len * 0.98) want = min(want, f.ay + sqrt(len * len - h2) - S.p[t + 1]); }
+    let want = 0; if (mode !== 'free') for (let i = 0; i < 2; i++) { const f = L[i]; if (!f.on && mode === 'gait' && (f.u < 0.8 || c.v > 2.6)) continue; const t = TH[i] * 3, hx = f.ax - S.p[t], hz = f.az - S.p[t + 2], len = (0.86 * 0.9985) * k * (S.legs || 1), h2 = hx * hx + hz * hz; if (h2 < len * len * 0.98) want = min(want, f.ay + sqrt(len * len - h2) - S.p[t + 1]); }
     want = max(want, -0.42 * k); { const y = 26, j1 = this.dropV + (this.drop - want) * y, e = Math.exp(-y * dt); this.dropV = e * (this.dropV - j1 * y * dt); this.drop = want + e * (this.drop - want + j1 * dt); } if (this.drop > -1e-4 && want === 0) this.drop = 0;
     if (this.drop) for (let i = 1; i < S.p.length; i += 3) S.p[i] += this.drop;
     for (let i = 0; i < 2; i++) { const f = L[i], n = FT[i] * 4, h = this.knee(i, f); reach(S, TH[i], SHN[i], FT[i], f.ax, f.ay, f.az, h[0], h[1], h[2], 1); S.q.set(f.q, n); const e = TO[i] * 4, tq = S.l; if (mode !== 'free' && !(mode === 'stand' && f.air)) { yawPitch(tq, e, 0, f.toe); } S.hang(TO[i]); }
