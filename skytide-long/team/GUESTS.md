@@ -106,3 +106,14 @@ Noticed the toy only at the end: "far too late to help".
 **Alive or dead:** harbour, gardens, roofs alive (birds, washing, a shape in a lit window). DEAD: "The market has stalls but nobody at them, and the main street was empty." Behind the church "empty and purple", bored there.
 **Grins:** the bun, the crab, gongs over the roofs, the giggle, most of all "taking off the bell to find a curly-haired kid inside".
 **For the next day:** Odd's clock and Nod's bell: he does something, nothing answers ("I rang and saw no reaction"). House doors are props. Letters and hiders: would come back for them. Lens cuts through walls, floating window rims. Tower planks.
+
+(Guest 10 was set into the middle of a mast by the Leader's own mistake and could not play; the real return points are all free, tested at 42 posts.)
+
+## Guest 11, the flagship to FINCH AND HOME, on skytide-04.html (e5aef49c, 31 December 19:20), 430 s; THE FIRST STRANGER WHO BROUGHT FINCH HOME
+**What for:** "Climbing the mast to whoever was calling. The voice told me so, plus the string of lights."
+**Way:** foremast to Finch 301 s, ride home about 35 s, town, soup scene at 381 s. "It felt like a real end, warm and funny, though it just trickles into small talk."
+**Grins:** gong chains, "There was a way DOWN?", "That was my sock!", "We're having soup. With our hands."
+**Falls:** "3-5 seconds, very fair."
+**Dragged:** 49 to 170 s up, down, up; 260 to 286 s the same swing six times. Above the nest at half height he did not see the next gong, it hung above him.
+**For the next day:** "Do NOT ring!" on the ride: he rings and nothing happens ("Wasted joke"); Bru says she ducks when a bell rings and does not; "Sit." and nobody sits; canal lens and the water jet that spits sideways; Finch dissolves near the lens; "Y Pull it to you" stays long after the barrel; streets without people.
+**To a friend:** "at the top there's a baguette of a man who stole spoons so someone would come and get him."

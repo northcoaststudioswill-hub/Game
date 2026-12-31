@@ -38,7 +38,7 @@ export function createHelp(G, fell) {
   function told(gold) { const S = G.save?.data?.settings, n = gold ? 'sawGold' : 'sawBubble'; if (!S || S[n]) return; S[n] = true; G.save.write?.(); G.ui?.toast?.(gold ? 'Stuck? Stand in the golden one, it takes you on.' : 'Lost? Stand in the bubble, it takes you back up.', 4.2); }
   // does he want in? Standing in it, leaping into it, or turned towards it and running straight in
   function wanted(dt) {
-    const P = G.player, dx = pos.x - P.pos.x, dz = pos.z - P.pos.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), near = P.pos.distanceTo(pos) < R + .55; if (G.input.jump?.pressed && d < 7 && d > .5 && Math.abs(wrap(to - heading())) < .5) leapt = 1.1; else leapt = Math.max(0, leapt - dt);
+    const P = G.player, dx = pos.x - P.pos.x, dz = pos.z - P.pos.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), near = P.pos.distanceTo(pos) < R + .55 || P.grounded && d < R + .3 && Math.abs(pos.y - 1.6 - P.pos.y) < 1;   /* what looks inside is inside: the ball hangs 1.6 m over his feet, and measured from its middle whoever stood 1.1 m beside it stood outside (guest 8: six seconds in it, and nothing) */ if (G.input.jump?.pressed && d < 7 && d > .5 && Math.abs(wrap(to - heading())) < .5) leapt = 1.1; else leapt = Math.max(0, leapt - dt);
     if (P.speed > 2 && d > 1.2 && Math.abs(wrap(to - heading())) < .28 && Math.abs(wrap(to - head0)) > .45) wants += dt; else if (!near) wants = Math.max(0, wants - dt * 2); if (!near || ['cine', 'swim', 'dead', 'zip', 'slam', 'hurt'].includes(P.state) || P.vel.length() > 16) { inside = Math.max(0, inside - dt); return false; }
     if (P.speed < 3.5) inside += dt; return inside > .25 || wants > .16 || (leapt > 0 && !P.grounded);
   }

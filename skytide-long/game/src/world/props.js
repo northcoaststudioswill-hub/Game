@@ -51,12 +51,17 @@ export function registerProps(G, pearls) {
       frame(dt) { shell.rotation.y += dt * (got ? 14 : 1.6); if (!got) shell.position.y = Math.sin(t * 1.8) * .14; } }; return e;
   };
 
+  // THE POST IS WHERE HE HAS STOOD, not what he has touched (Hana, after guest 8: he stood on the disc of the second one, much higher, and the bubble took him to the first).
+  //   on the same floor: firm ground all the way from him to it, no higher and no lower than a step. He has to stay on it for a moment; whoever only runs by has to touch it, as ever
+  const floorTo = (p, q, far) => { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d > far || Math.abs(p.y - q.y) > 1.3) return false; const n = Math.max(2, Math.ceil(d / 1.4)); let y = p.y, holes = 0; for (let i = 1; i < n; i++) { const k = i / n, g = G.physics.groundAt(p.x + (q.x - p.x) * k, y + 1, p.z + (q.z - p.z) * k, 2.4); if (!g) { if (++holes > 1) return false; continue; }   /* the mast stands in the middle of a disc: one step may be missing */ if (g.mover?.moved || Math.abs(g.point.y - y) > 1.2 && ++holes > 1) return false; if (Math.abs(g.point.y - y) <= 1.2) y = g.point.y; } return true; };
+  //   standing never sets him back, anywhere. And behind the doors the furthest one counts even when he touches: whoever falls and touches an earlier one on his way back is healed there and keeps the later. On the way down through the Scales the house says itself where he is
+  const later = (me, all) => { if (G.game.levelId === 'scales' && G.scales?.opened || !all && !G.journey?.far()) return false; const l = (G.game.level.entities || []).filter(e => e.type === 'checkpoint').map(e => toV(e.pos)), c = G.game.checkpoint.pos, at = p => { let b = -1, bd = 9.5; l.forEach((q, i) => { const d = q.distanceTo(p); if (d < bd) { bd = d; b = i; } }); return b; }; return at(c) > at(me); };
   S.checkpoint = d => {
-    const pos = toV(d.pos), object = new THREE.Group(), side = 1.0; let on = false, sw = 0, t = 0;
+    const pos = toV(d.pos), object = new THREE.Group(), side = 1.0; let on = false, sw = 0, t = 0, stood = 0, ask = 0;
     const model = G.chars.checkpoint(); object.add(model.object); object.position.copy(pos); object.rotation.y = (d.yaw || 0);
     const target = G.targets.add({ pos: pos.clone().add(v3(0, 2.2, 0)), radius: .7, kind: 'bell', noAim: true, onRing() { sw = 1; model.ring(); light(); }, onLatch() { } });
-    function light() { if (on) return; on = true; sw = 1; model.set(true); model.ring(1); target.active = false; const c = pos.clone(); c.x -= Math.cos(d.yaw || 0) * .3; c.y += .1; for (const o of G.entities) if (o.checkpointOff && o !== e) o.checkpointOff(); G.game.setCheckpoint(c, d.face ?? 0); G.player.heal(4); G.art.pulse(pos, 10, .5); }
-    const e = { object, target, checkpointOff() { on = false; model.set(false); }, dispose() { model.dispose(); }, step(dt) { t += dt; sw = Math.max(0, sw - dt * .45); if (!on && playing() && near(pos, 3.2, 3)) light(); } }; return e;
+    function light() { if (on) return; on = true; sw = 1; model.set(true); model.ring(1); target.active = false; const c = pos.clone(); c.x -= Math.cos(d.yaw || 0) * .3; c.y += .1; if (later(pos)) G.audio.sfx?.('checkpoint'); else { for (const o of G.entities) if (o.checkpointOff && o !== e) o.checkpointOff(); G.game.setCheckpoint(c, d.face ?? 0); } G.player.heal(4); G.art.pulse(pos, 10, .5); }
+    const e = { object, target, checkpointOff() { on = false; model.set(false); }, dispose() { model.dispose(); }, step(dt) { t += dt; sw = Math.max(0, sw - dt * .45); if (!on && playing()) { if (near(pos, 3.2, 3)) return light(); const P = G.player; if (!P.grounded || P.groundMover?.moved || G.combat?.fight || later(pos, true)) stood = Math.max(0, stood - dt); else if ((ask -= dt) <= 0) { ask = .12; stood = floorTo(P.pos, pos, G.journey?.far() ? 10 : 7) ? stood + .12 : Math.max(0, stood - .12); if (stood > (G.journey?.far() ? .45 : 1)) light(); } } } }; return e;
   };
 
   // gong: ring it, launch off it. def {pos, yaw, r=.95, bounce, hang: length of short strap, id}

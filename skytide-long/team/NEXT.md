@@ -60,3 +60,13 @@ His own words: "There's a whale that swims to wherever you make noise, and you u
 "in the town, I had a hard time finding the doors to, so, and the town felt kind of dead, but that's okay. We don't have to worry about bringing that to life today. Just easier to find the doors unless that was on purpose, or, you know what I'm saying?"
 TODAY: the doors easier to find. NOT TODAY: more life in the town (first thing on the list for the next working day). Before that: "do that and finish the rigging then stop".
 **And a minute later, on the doors, word for word:** "Yeah, like in Mario, you jump through a picture, so like maybe like the translucents on the door could kind of look like the level."
+
+## THE NEXT DAY (written 31 December, 18:45 UTC, after freezing skytide-04)
+In this order, unless the client says otherwise after playing 04.
+1. THE TOWN IS "KIND OF DEAD" (the client). Guest 9 on the same: nobody at the stalls, main street empty, he rings at Nod's and nothing answers (GUESTS.md). LOW has 1 thousand triangles left in the town: something must go before anything comes.
+2. THE SLEEPERS, third big level (paused): first pictures of the taut line in try_boat, then still planks, then a guest; then buoy against sinking plank, then the herd.
+3. RIGGING, small: 10 of 154 places where the lens drifts more than 20 degrees while he waits, worst (54, 31, 34); fmtop (47 m) has no post, the bubble leads to 39; Finch forgets what he has said when the level is loaded anew; falls from the spars in between still cost 25 s.
+4. THE BELL ON A TURNING YARD: ADA saw 13 of 196 falls, JUNO 0 of 150, I 0 of 138. Not understood, not mended.
+5. SCALES: climbing back after a fall; X with two goals while the bell is parked; the little yellow bells above the clams are not understood.
+6. Night in the Rigging stays off, no door leads there. Three steps near 58 m fail there.
+7. NOBODY HAS TRIED: a real pad, a real phone, real speed. The sails, the gulls and the breath of the cloth are only known from stills.
