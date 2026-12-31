@@ -40,5 +40,15 @@ export function parts(K, G) {
     const t0 = rope(K, G, { color, quiet: true, top: y + lift + 3.1, k: 1.4, pull: 6, items: [{ kind: 'pan', at: [x - 1.35, z], r: 1.1, yoke: 1.9, home: y + lift, lo: y, hi: y + lift }, { kind: 'pan', at: [x + 1.35, z], r: 1.1, yoke: 1.9, home: y, lo: y, hi: y + lift, w: 1 }] }), [a, b] = t0.items, yb = y + lift + 3.7; frame(yb, [x - 2.5, z], [x + 2.5, z]); for (const s of [-1, 1]) leg(x + s * 2.5, z, hung ? yb : y - .5, hung ? hung : yb + .1);
     const it = new THREE.Group(); K.root.add(it); pile(BELL, it, false); pile(HIM(), b.body, false); let up = 1; K.updaters.push((t, dt) => { if (!dt) return; const q = t % 6.5, down = q > 1.2 && q < 4.6; up = Math.min(1, Math.max(0, up + (down ? -dt : dt) * 1.8)); a.w = up < .05 ? 3 : 0; it.position.set(a.at[0], a.y + up * 1.5, a.at[1]); }); return t0;
   }
-  return { M, box, solid, span, wall, grate, floor, frame, leg, glass, ramp, pile, lat, cyl, bx, ball, toy, heap, busy, ride, carry, awning, flap, merge: l => mergeGeometries(l) };
+  // A PAN NOBODY CAN USE YET IS NOT THERE (guest 2: 'they look like the pans that worked, but don't move, and nothing says why'). Boards lie where it will hang; when it is needed it comes down on its rope, in sight, and takes their place
+  //   lift: how far above its place it begins   covers: [[x, y, z, half], ...] more boards that go with it     -> { on, coming, free(), call() }   free() = he needs it from now on; it begins as soon as ready() says so
+  function later(R, { lift, covers = [], ready = () => true, sec = 2.6 }) {
+    const P = R.items.filter(q => q.kind === 'pan'), lids = [...P.map(q => [q.at[0], q.home, q.at[1], q.r + .12]), ...covers].map(([x, y, z, h]) => { K.mover([[new THREE.BoxGeometry(2 * h, .5, 2 * h).translate(0, -.25, 0), 'wood']], (t, o) => o.position.set(x, y, z)); const m = K.movers.at(-1); for (const c of m.colliders) c.userData.camIgnore = true; return m; });
+    let on = true, asked = false, t = 0; R.lock = true; R.away = 2; for (const q of P) { q.y = q.home + lift; q.mover.enabled = false; }
+    K.updaters.push((_, dt) => { if (!dt || !on || !asked) return; if (R.away === 2) { if (!ready(dt)) return; R.away = 1; t = 0; G.audio?.sfx?.('step_wood', { pos: R.items[0].body.position, rate: .7 }); G.events.emit('rope:comes', { pos: new THREE.Vector3(P[0].at[0], P[0].home + lift, P[0].at[1]) }); }
+      const k0 = Math.floor(t / .3); t += dt; const k = Math.min(1, t / sec), e = k * k * (3 - 2 * k); for (const q of P) q.y = q.home + lift * (1 - e); if (Math.floor(t / .3) !== k0 && k < 1) G.audio?.sfx?.('step_wood', { pos: P[0].body.position, rate: 1.5 });
+      if (k === 1) { on = false; R.away = 0; R.lock = false; for (const q of P) { q.y = q.home; q.mover.enabled = true; } for (const m of lids) { m.enabled = false; m.object.visible = false; } G.audio?.sfx?.('step_wood', { pos: P[0].body.position, rate: .6 }); G.fx?.burst?.('dust', new THREE.Vector3(P[0].at[0], P[0].home, P[0].at[1]), { scale: 1.6 }); G.cam?.shake?.(.12, .15); } });
+    return { get on() { return on; }, get coming() { return on && R.away === 1; }, free() { asked = true; } };
+  }
+  return { M, later, box, solid, span, wall, grate, floor, frame, leg, glass, ramp, pile, lat, cyl, bx, ball, toy, heap, busy, ride, carry, awning, flap, merge: l => mergeGeometries(l) };
 }

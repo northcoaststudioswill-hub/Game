@@ -40,3 +40,29 @@ X throws, X again pulls: learned only at 230 s, by chance (he had been in the wa
 3. Fence: gaps look wide enough to walk through.
 **Unexplained:** gold plates (stamping beside them works as well), violet stones, whether a stamp on the high table is too high for her, Y, poles in the water.
 **On?** Yes. "I had a theory and was cross that I couldn't hit the cube." Not the two gongs again.
+
+## Guest 4, the Rigging AFTER the cures (tree 14:49, 31 December 15:05), about 87 turns, 144 s, up to the flagship's top nest (guest 1 in 139 s: the foremast)
+**The rule:** "every time you ring, the wind in the harbour flips, so sails, yards and nets turn into your path or stop being it." UNDERSTOOD AT 20 s, on the first mast (guest 1: 71 to 81 s). On the first beam at 16 s (guest 1: 67 s). The boat, the fence before the lens and the hoops that let one shoot past: not mentioned any more.
+**Grins:** the signs, both neighbours, the sail that throws, "Second try. I swing on my own clapper and land by a seahorse. Best moment.", two yards that face each other "first try, exactly as predicted".
+**Wanted to stop:** at the slide (about 105 to 144 s, four misses), mostly the controller.
+**Lost:**
+1. "X SWING" AND THE BRACKETS LIED TWICE: shown while X does nothing, both times right after a missed throw (the clapper was still out). "That felt like being lied to."
+2. THE SLIDE: its top is narrow, hides behind the mast, has no rail, and one is set down close to the rim.
+3. LENS at the foot of the mast after falling to the deck: sits in the hull, dotted hole.
+4. 48 to 57 s, before the first hoop: no hint where to go on.
+5. After falling onto the deck he thought the seahorse saves; what the seahorses are for: unexplained.
+6. A sign can hide him completely (on the tender); the plank runs a little askew.
+**On?** "I did want to go on; the field below looked inviting."
+
+## Guest 5, the Scales AFTER the cures (tree 14:49, 31 December 15:10), 129 turns, 256 s, up to Ounce, back down, first load emptied (guest 2 in 246 s: VIOLET, no load)
+**The rule:** "Heavy goes down, light goes up. I am two weights, bell and kid, and I split myself." Known at 38 s (guest 2: 92 s). Through the hole at 41 s (guest 2: 84 s), no wall jumped at. What the whole house is for: only at 242 s, when the goods flew; "The roof scene did not tell me."
+**Grins:** the cloth, undressing, the first lift, bowling alley ("Loved it"), ball and shot to the roof (used PULL by himself, by the prompt "Pull it over you"), "crates overboard (the biggest)", "Six metres, exactly!"
+**Wanted to stop:** 137 s, slid off the blue pan for the third time.
+**Lost:**
+1. BLUE, 59 to 137 s, still the longest hole: had the idea at once, "what failed was getting there". Tried a shut red square, stamped the clams; his stamp bounced him off the pan. Behind the block there THE LENS TURNS AND LEFT AND RIGHT ARE SWAPPED, three times, also after letting go of the stick.
+2. THE LEDGE, 203 to 235 s: "Someone sits in a pan up there. No idea what to do." Drew nothing from the picture (umbrella pan, awnings). Went down by falling.
+3. X HAS TWO GOALS once the bell is parked: takes the bell instead of the gong; "I never learned when" it comes to him and when he flies to it.
+4. Calling the bell on a pan knocked him into the sea.
+5. Pans "appear out of nowhere", he does not see why.
+**Lines that send one wrong:** "The whole house just moved" (nothing moved), "Don't hop about", "Don't bring me anything" (looked for something to bring).
+**On?** "Yes, I was annoyed to run out of turns right then. Falling never cost anything, and that kept me playing."

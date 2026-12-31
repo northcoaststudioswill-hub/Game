@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createCinema } from './cinema.js';
 import createTownLens from './townlens.js';
 import createRigLens from './riglens.js';
+import createCalmLens from './calmlens.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), V = () => new THREE.Vector3();
 const DIST = 9.4, PITCH = .38, EYE = 1.35, SKIN = .32;
 const VIEW = [[-.9, .25], [-.55, .35], [-.25, .3], [.25, .3], [.55, .35], [.9, .25]];
@@ -27,11 +28,11 @@ export default function create(G) {
   G.events.on('tideship', e => { if (e?.step === 'out' && e.pos) glance = { p: e.pos, t: 1.1 }; });
   // Put somewhere (after a fall, at a post) with a wall behind him: the lens used to climb over his head and round to the free side IN the first pictures, up to 167 degrees in one, at five bell posts after every death. It still goes exactly there, but before the first picture. Without a wall behind him nothing happens here (Cleo)
   function settle() { const ok = () => (G.game.state === 'playing' || G.game.state === 'dead') && !cinema.kind && !G.ride?.on && !G.tide?.on && !foc; if (!ok()) return; for (let i = 0; i < 3; i++) if (armHit(yaw, pitch + i * .14) >= .97) return; for (let i = 0; i < 60 && ok(); i++) cam.frame(0, 1 / 60); idle = 9; }
-  const cinema = createCinema(G), townLens = createTownLens(G), rigLens = createRigLens(G); const tiltLook = new THREE.Vector3();
+  const cinema = createCinema(G), townLens = createTownLens(G), rigLens = createRigLens(G), calmLens = createCalmLens(G), quiet = () => G.game.level?.lens === 'calm'; const tiltLook = new THREE.Vector3();
   const cam = {
     get cinematic() { return cinema.kind; },
-    get yaw() { return yaw; }, set yaw(v) { yaw = wrap(v); }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, baseDist: DIST,
-    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = ground = p.pos.y; loan = 0; lead.set(0, 0, 0); look.copy(p.pos); dist = cam.baseDist; room = 99; open = press = 0; bias = slip = .45; wn.set(0, 0, 0); lift = 0; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; townLens.reset(); rigLens.reset(); cam.frame(0, 1 / 60); settle(); },
+    get yaw() { return yaw; }, set yaw(v) { if (quiet() && calmLens.held && Math.abs(wrap(v - yaw)) > .5) return; yaw = wrap(v); }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, baseDist: DIST,
+    snap() { const p = G.player; yaw = p.yaw; pitch = PITCH; baseY = lookY = ground = p.pos.y; loan = 0; lead.set(0, 0, 0); look.copy(p.pos); dist = cam.baseDist; room = 99; open = press = 0; bias = slip = .45; wn.set(0, 0, 0); lift = 0; idle = 9; trauma = 0; foc = null; fw = 0; pk = 0; townLens.reset(); rigLens.reset(); calmLens.reset(); cam.frame(0, 1 / 60); settle(); },
     shake(a = .3, t = .3) { trauma = Math.min(1, Math.max(trauma, a)); traumaT = t; },
     kick(f = 5) { fovKick = Math.max(fovKick, f); },
     // cinematic: look at pos from `dist` away, `height` above it, for `time` seconds (0 = until release()). yaw = view direction, default current.
@@ -51,11 +52,12 @@ export default function create(G) {
       const sp = Math.hypot(p.vel.x, p.vel.z), swim = p.state === 'swim';
       if (man) recen = 0; if (recen > 0) { recen -= real; yaw = wrap(yaw + wrap(p.yaw - yaw) * e(11)); }
       zone = null; for (const z of G.game.level?.cameraZones || []) if (z.min && p.pos.x > z.min.x && p.pos.x < z.max.x && p.pos.y > z.min.y && p.pos.y < z.max.y && p.pos.z > z.min.z && p.pos.z < z.max.z) { zone = z; break; }
+      const still = quiet(); if (still) { zone = calmLens.zone(zone, p, real); if (foc && !calmLens.held) yaw = wrap(foc.y); }   // a quiet place: see calmlens.js
       const yaw0 = yaw;
       const rig = (rigLens.on = wood = G.game.level?.lens === 'rigging') && st !== 'title' ? rigLens.step(G.game.level.plan, p, yaw, real, idle) : null; if (rig) { zone = null; if (rig.turn && ctl) yaw = wrap(yaw + rig.turn); }
       const rail = G.game.level?.plan?.DEN && ctl ? townLens.hole(G.game.level.plan, p, real, idle) : null, held = !!rail?.on;   // a hole one crawls through: the lens runs on a rail (Juno)
       if (held) yaw = wrap(yaw + wrap(rail.yaw - yaw) * e(7));
-      else if (zone?.yaw != null) { if (idle > 1) yaw = wrap(yaw + wrap(zone.yaw - yaw) * e(1.6)); }
+      else if (zone?.yaw != null) { if (idle > 1 && !(still && calmLens.held)) yaw = wrap(yaw + wrap(zone.yaw - yaw) * e(1.6)); }
       else if (guide) {                                       // The Peal: keep turning towards the next two pieces of the climb
         const gx = guide.x - p.pos.x, gz = guide.z - p.pos.z, gd = Math.hypot(gx, gz); if (idle > .8 && gd > 1.5 && ctl) { const er = wrap(Math.atan2(gx, gz) - yaw); yaw = wrap(yaw + clamp(er * 2.4, -1.9, 1.9) * clamp((gd - 1.5) / 3, 0, 1) * (p.state === 'zip' ? .3 : 1) * real); }
       }
@@ -103,11 +105,11 @@ export default function create(G) {
         }
       }
       jam = turn ? jam + real : room < 2.7 ? jam : Math.max(0, jam - real * 2); const calm = !I.world && sp < 2 && p.grounded && jam < .8;   // he stands and waits, and something passes: let it pass (Tess)
-      if (turn && !held && idle > .35 && !zone?.yaw && !(plunge && !I.world) && !calm) { side = Math.sign(turn); swing = Math.min(3, swing + real * 12); const a = side * Math.min(Math.abs(turn), swing * real); yaw = wrap(yaw + a); loan += a; } else swing = Math.max(0, swing - real * 8);
+      if (turn && !held && idle > .35 && !(still ? zone?.yaw != null : zone?.yaw) && !(plunge && !I.world) && !calm) { side = Math.sign(turn); swing = Math.min(3, swing + real * 12); const a = side * Math.min(Math.abs(turn), swing * real); yaw = wrap(yaw + a); loan += a; } else swing = Math.max(0, swing - real * 8);
       // A lift that passes in front of the lens pushes it aside; when it is gone the picture comes back to where he had it (Tess)
       if (man) loan = 0; else if (sp > 3) loan *= Math.exp(-1.2 * real); loan = clamp(loan, -1.6, 1.6);
       if (loan && !turn && !I.world && ctl && idle > .7 && sp < 3 && Math.abs(loan) > .02 && room > full0 * .9 && armHit(yaw - loan, pitch) >= 1) { const a = clamp(loan, -1.1 * real, 1.1 * real); yaw = wrap(yaw - a); loan -= a; }
-      const leash = rig && ctl ? rigLens.leash(p, real, room) : Infinity, held1 = () => { const d = wrap(yaw - yaw0); if (Math.abs(d) > leash) { yaw = wrap(yaw0 + clamp(d, -leash, leash)); loan = 0; } }; if (rig) held1();
+      const leash = !ctl ? Infinity : rig ? rigLens.leash(p, real, room) : still ? calmLens.leash(p, real, room) : Infinity, held1 = () => { const d = wrap(yaw - yaw0); if (Math.abs(d) > leash) { yaw = wrap(yaw0 + clamp(d, -leash, leash)); loan = 0; } }; if (rig || still) held1();
       lift += (wantLift - lift) * e(wantLift > lift ? 9 : 1.6); const vp = Math.min(1.35, pitch + lift), cp = Math.cos(vp), sy = Math.sin(yaw), cy = Math.cos(yaw); dir.set(-sy * cp, Math.sin(vp), -cy * cp); right.set(-cy, 0, sy); up.crossVectors(right, dir).multiplyScalar(-1);
       camPos.copy(camLook).addScaledVector(dir, dist);
       // Everything is measured from Tolly, so whatever blocks the view of Tolly is what pulls the camera in.
@@ -130,8 +132,9 @@ export default function create(G) {
       if (blink) room = Math.min(room, full); else if (thin) room = Math.max(free, room - (8 + 50 * wait) * real); else
       room = free < room ? (blocked ? free : room + (free - room) * e(16)) : room + (free - room) * e(3.2); if (free >= full - .01 && Math.abs(full - room) < .15) room = full;
       // Squeezed right up against Tolly: turn quickly to the nearest angle with room, whatever the player last did with the stick.
-      if (room < 2.7 && ctl && !held && !zone?.yaw && !calm) { let by = 0, bq = 0, bc = 1e9; for (const q of [.3, .75, 1.15]) for (const a of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3]) { const c = Math.abs(a) * (I.world ? 1 : 1.8) + Math.abs(q - vp) * .8; if (c < bc && armHit(yaw + a, q) * full > 4.6) { bc = c; by = a; bq = q; } } if (bc < 1e9) { const a = clamp(by, -7 * real, 7 * real); yaw = wrap(yaw + a); loan += a; lift += clamp(bq - vp, -5 * real, 5 * real); } }
+      if (room < 2.7 && ctl && !held && !(still ? zone?.yaw != null : zone?.yaw) && !calm) { let by = 0, bq = 0, bc = 1e9; for (const q of [.3, .75, 1.15]) for (const a of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3]) { const c = Math.abs(a) * (I.world ? 1 : 1.8) + Math.abs(q - vp) * .8; if (c < bc && armHit(yaw + a, q) * full > 4.6) { bc = c; by = a; bq = q; } } if (bc < 1e9) { const a = clamp(by, -7 * real, 7 * real); yaw = wrap(yaw + a); loan += a; lift += clamp(bq - vp, -5 * real, 5 * real); } }
       camPos.copy(org).addScaledVector(off, Math.min(room, full)); const near = G.physics.capsule(tmp.set(camPos.x, camPos.y - SKIN, camPos.z), SKIN * .9, SKIN * 2); if (near && near.push.lengthSq() < 1) camPos.add(near.push);
+      if (still) camPos.add(calmLens.aside(camPos, yaw, real));
       if (rig) camPos.add(rigLens.aside(G.game.level.plan, camPos, yaw, real));
       // ---- cinematic blend
       if (foc) { foc.left -= real; if (foc.left <= 0) foc = null; else { fl.copy(foc.pos); fp.set(fl.x - Math.sin(foc.y) * foc.d, fl.y + foc.height, fl.z - Math.cos(foc.y) * foc.d); tmp.copy(fp).sub(fl); const l = tmp.length(), g = G.physics.raycast(fl, tmp, l, m => skip(m) || false); if (g && g.distance > 3) fp.copy(fl).addScaledVector(tmp.normalize(), g.distance - .4); } }
@@ -150,6 +153,7 @@ export default function create(G) {
         press += (clamp(l - r, -1, 1) - press) * e(8); const go = Math.abs(press) > .08 ? press : 0; open = go ? clamp(open + go * 2.2 * real, -1.05, 1.05) : open * Math.exp(-.7 * real);
         if (idle > .7 && go && swing <= 0 && !(plunge && !I.world)) { let s3 = go * 1.7 * real * clamp((idle - .7) * 2, 0, 1); if (!G.input.world) { s3 = clamp(s3, -bias, bias); bias -= Math.abs(s3); } yaw = wrap(yaw + s3); }
       } else open *= Math.exp(-2 * real);
+      if (still) held1();
       if (rig) { held1(); rigLens.loose(G.game.level.plan, p, c.position); }
     },
   };

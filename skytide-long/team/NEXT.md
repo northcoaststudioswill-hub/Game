@@ -37,3 +37,12 @@ The grey carries (TESS: BIG, about 5 minutes quick, about 10 looking; ADA: no re
 
 ## FOR THE ROAD (five shorter levels to the second town): KEEP IT WARM
 He carries a flame on his bell, and every ring blows on it: one it forgives, at the second it is out. Beside a burning lamp a ring costs nothing. So he sets things beside the lamp and then goes quietly; he lights the lamps himself, and behind him it grows bright. A place has to be built FOR this from the first metre, small, with several ways between two lamps, so that he has to choose which ring he spends; the Rigging has no second ways. TESS's four: (1) he learns the rule at the first burning lamp, in seconds, by a ring that visibly tears at the flame; (2) he never gets far while cold: the dark, and the sea, set him down at the last burning lamp at once; (3) one gong blows once, however fast he presses; (4) the end says something, large and in the middle of the picture. Two to four are built in rigging/night.js (four only by half) and tried in node, not by a stranger. It is what Granny asked for: 'Keep it warm.'
+
+## THE SLEEPERS ARE THE THIRD BIG LEVEL (Leader, 31 December 14:50, after guest 3)
+His own words: "There's a whale that swims to wherever you make noise, and you use it as a raft, a bridge and a lift. The trick is to make the noise in the right place and then get yourself to where the whale is useful." So the rule is: HE PUTS HER WHERE HE NEEDS HER, BY NOISE. levels/try_whale.js (KIT), three screens.
+- First, before any of it: the next file with the cures for the Rigging (guest 1) and the Scales (guest 2).
+- Then on the screen: she sets him down at the last gong he reached, and beside the goal she carries him to the goal; the stone shows that one can push it, and it is pushed by the body, not by aiming.
+- Then grey, one place at a time, a guest after every second one: THE BUOY (asks WHEN), THE SLEEPER on her back who must stay dry (asks HOW FAR). Conditions: THE DRIFTWOOD (which way), THE BELL LEFT BEHIND (two places at once). Weakest: THE NARROW BASIN.
+- Out, and why: gongs in a row over nothing (still planks play the same), the quiet way (a trap).
+- NOOR's third one sleeps on her back; he carries him home without meaning to (KIT). Door: Marl's boat, plan.js 'sleepers' (open: 3 has to become 2).
+- A mashing child gets help from her after three falls.
