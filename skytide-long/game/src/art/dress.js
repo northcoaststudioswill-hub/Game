@@ -15,7 +15,7 @@ const RECIPES = {
 };
 RECIPES.deep = { floor: 'sand', ships: 0, whales: 0, scatter: [['anemone', 'coral_b', 110, .8, 1.8, { sway: .5 }], ['anemone', 'coral_c', 110, .8, 1.8, { sway: .5 }], ['grass', 'coral_b', 420, .7, 1.6, { sway: .6, two: 1 }], ['coral_tube', 'coral_c', 60, .7, 1.4, { edge: 1, two: 1 }], ['coral_fan', 'coral_b', 60, .9, 2, { sway: .18, two: 1, edge: 1 }], ['coral_branch', 'coral_a', 40, .7, 1.5, { edge: 1 }], ['shell', 'shell', 60, .7, 1.4, {}]] };
 RECIPES.arena = RECIPES.mesas;
-RECIPES.town = RECIPES.beyond = { floor: 'sand', ships: 0, whales: 0, scatter: [], air: 1 };   // nothing grows by itself in the town: every pot has an owner (Joris, town/dress.js)
+RECIPES.town = RECIPES.beyond = RECIPES.rigging = { floor: 'sand', ships: 0, whales: 0, scatter: [], air: 1 };   // nothing grows by itself in the town: every pot has an owner (Joris, town/dress.js)
 
 export function createDress(G) {
   const _ax = new THREE.Vector3(), root = new THREE.Group(); root.name = 'dress'; G.scene.add(root);

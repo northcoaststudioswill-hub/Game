@@ -2,12 +2,12 @@
 //   P.at([x, y, z], yaw, () => { ... })   a local frame; +z is away from the wall, towards the street
 //   P.item(fade, () => { ... }, o, when)  everything inside belongs together and shrinks away softly beyond `fade` metres (0 = always there). when: '+lock' it is only there once that door's level is cleared, '-lock' only until then
 //   P.add(slot, geometry, colour, { p, r, s, move, amp, ph, piv, kick })   slot: 'paint' | 'wood' | 'cloth' | 'glow'
-//   move: 'cloth' hangs and flutters (amp may be a function of local x, y, z) · 'swing' about piv · 'float' on water about piv · 'awning'
+//   move: 'cloth' hangs and flutters (amp may be a function of local x, y, z) · 'swing' about piv · 'hop' a lid, amp = distance from its hinge · 'float' on water about piv · 'awning'
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from '../art/materials.js';
 
-const C = new THREE.Color(), V = new THREE.Vector3(), MOVE = { cloth: 1, swing: 2, float: 3, awning: 4 };
+const C = new THREE.Color(), V = new THREE.Vector3(), MOVE = { cloth: 1, swing: 2, float: 3, awning: 4, hop: 5 };
 export const KICKS = 24, kick = { value: new Float32Array(KICKS) }, lit = { value: 1 }, DOORS = ['rigging', 'scales', 'lock', 'clock', 'sleepers'], done = { value: new Float32Array(6) };   // done[1..5] = G.town.k of the five doors
 export const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 // on LOW everything round has fewer corners; one does not see it, the phone does
@@ -36,6 +36,7 @@ const BODY = `
       vec3 aw = jq - skHero; float ad = length(aw); jq += vec3(aw.x, 0., aw.z) / max(ad, .3) * smoothstep(1.6, .3, ad) * min(w * 2.4, .5);   // he runs through it
     } else if (jk < 2.5) { vec3 r = jq - aO.xyz; float a = aW.x * sin(skTime * 1.35 + jph) + (aW.w > 11.5 ? jKick[int(aW.w + .5)] : 0.), b = aW.x * .7 * sin(skTime * 1.07 + jph * 1.7); jq += vec3(-r.y * a, abs(r.y) * (a * a + b * b) * .5, -r.y * b); }
     else if (jk < 3.5) { vec3 r = jq - aO.xyz; float a = aW.x * sin(skTime * .9 + jph), b = aW.x * .6 * sin(skTime * .7 + jph * 1.9); jq += vec3(-r.y * a, r.x * a + r.z * b + aW.x * 1.2 * sin(skTime * .8 + jph), -r.y * b); }
+    else if (jk > 4.5) jq.y += aW.x * abs(jKick[int(aW.w + .5)]);   // a lid that hops: amp is how far each point lies from its hinge
     else { jq.y -= aW.x * jKick[int(aW.w + .5)]; jq.y += aW.x * .03 * sin(skTime * 1.7 + jph + jq.x * 1.3 + jq.z); }
   }
   if (jk < 3.5 && abs(aW.w) > .5 && aW.w < 6.) { float jd = jDone[int(abs(aW.w) + .5)]; if (aW.w < 0.) jd = 1. - jd; jq = aO.xyz + (jq - aO.xyz) * jd * (1. + .35 * sin(jd * 3.1416)); }   // comes or goes with a level
@@ -54,7 +55,8 @@ function mat(slot) {
 }
 
 // Six meshes for the whole town. Every step of three metres or fifteen degrees their INDEX is written anew with only what is near and in front of the lens: few draw calls AND few triangles, and nothing is ever built or thrown away.
-export function createPen(K, { seed = 5, few: low = false } = {}) {
+// one: true  small and large things in one mesh a material (for a place with few of them: three draws and two for the shadow)
+export function createPen(K, { seed = 5, few: low = false, one = false, name = 'dress-town' } = {}) {
   const bins = new Map(), solids = [], items = [], glows = []; let M = new THREE.Matrix4(), O = [0, 0, 0], fade = 0, when = 0, item = null, n = 0; const rand = rng(seed), W = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(M), B = new THREE.Box3(), last = new THREE.Vector3(1e9, 0, 0), lastD = new THREE.Vector3(), D = new THREE.Vector3(), k = low ? .72 : 1;
   const P = {
     rand, W, glows, solids, items, tris: 0, by: {}, tag: '',
@@ -69,14 +71,14 @@ export function createPen(K, { seed = 5, few: low = false } = {}) {
       if (r || s || p) g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...(p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(r || [0, 0, 0]))), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s || 1, s || 1, s || 1)));
       g.applyMatrix4(M); g.computeBoundingBox(); let it = item, oo = o, ff = fade; if (!it) { const R = g.boundingBox.getSize(V).length() / 2; it = { box: g.boundingBox.clone(), far: Math.min(175, Math.max(58, R * 110)) * k }; items.push(it); if (!move && !when && it.far < 170 * k) { oo = g.boundingBox.getCenter(V).toArray(); ff = it.far; } } else it.box.union(g.boundingBox);   // what stands for itself vanishes by its size
       for (let i = 0; i < c; i++) aO.set([oo[0], oo[1], oo[2], ff], i * 4); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aO', new THREE.BufferAttribute(aO, 4)); g.setAttribute('aW', new THREE.BufferAttribute(aW, 4)); g.morphAttributes = {};
-      const key = slot + (item ? 1 : 0); (bins.get(key) || bins.set(key, { slot, big: !item, list: [], who: [] }).get(key)).list.push(g); bins.get(key).who.push(it); P.tris += g.index.count / 3; P.by[P.tag || '-'] = (P.by[P.tag || '-'] || 0) + g.index.count / 3; n++; return P;
+      const key = slot + (one || item ? 1 : 0); (bins.get(key) || bins.set(key, { slot, big: one || !item, list: [], who: [] }).get(key)).list.push(g); bins.get(key).who.push(it); P.tris += g.index.count / 3; P.by[P.tag || '-'] = (P.by[P.tag || '-'] || 0) + g.index.count / 3; n++; return P;
     },
     // what one bumps into or stands on: a plain box (or any geometry) nobody sees. bounce = metres it flings one up; oneWay = only from above
     solid(w, h, d, p = [0, 0, 0], { r = [0, 0, 0], surface = 'wood', ...ud } = {}) { const g = w.isBufferGeometry ? w : box(w, h, d); g.rotateZ(r[2]).rotateX(r[0]).rotateY(r[1]).translate(...p).applyMatrix4(M); const m = new THREE.Mesh(g); Object.assign(m.userData, { surface, camIgnore: true, ...ud }); m.updateMatrixWorld(true); K.colliders.push(m); solids.push(m); return m; },
     glow(p, r = 1) { glows.push([W(...p), r, when]); },
     finish() {
-      const root = new THREE.Group(); root.name = 'dress-town'; for (const it of items) { it.c = it.box.getCenter(new THREE.Vector3()); it.r = it.box.getSize(V).length() / 2; }
-      for (const b of bins.values()) { const g = b.list.length > 1 ? mergeGeometries(b.list) : b.list[0], src = new Uint32Array(g.index.array); g.setIndex(new THREE.BufferAttribute(new Uint32Array(src), 1).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.Mesh(g, mat(b.slot)); m.name = 'dress-' + b.slot + (b.big ? '-big' : ''); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = b.slot !== 'glow' && (b.big || !low); m.receiveShadow = b.slot !== 'glow'; root.add(m); let at = 0; b.cuts = b.list.map((q, i) => { const c = [b.who[i], at, at += q.index.count]; return c; }); b.src = src; b.mesh = m; b.list = b.who = null; }
+      const root = new THREE.Group(); root.name = name; for (const it of items) { it.c = it.box.getCenter(new THREE.Vector3()); it.r = it.box.getSize(V).length() / 2; }
+      for (const b of bins.values()) { const g = b.list.length > 1 ? mergeGeometries(b.list) : b.list[0], src = new Uint32Array(g.index.array); g.setIndex(new THREE.BufferAttribute(new Uint32Array(src), 1).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.Mesh(g, mat(b.slot)); m.name = 'dress-' + b.slot + (b.big ? '-big' : ''); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = b.slot !== 'glow' && (b.big || !low) && !(one && b.slot === 'cloth'); m.receiveShadow = b.slot !== 'glow'; root.add(m); let at = 0; b.cuts = b.list.map((q, i) => { const c = [b.who[i], at, at += q.index.count]; return c; }); b.src = src; b.mesh = m; b.list = b.who = null; }
       K.root.add(root); P.meshes = root.children.length; P.pieces = n; return root;
     },
     see(cam) {

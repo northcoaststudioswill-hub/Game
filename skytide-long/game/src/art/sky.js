@@ -32,10 +32,10 @@ void main() {
     if (d.y > -.002) {
       float s = max(dot(d, skSun), 0.); vec2 q = d.xz / (d.y + .10); float cl = texture2D(skNoise, q * vec2(.030, .075) + skTime * .0012).r * .65 + texture2D(skNoise, q * vec2(.09, .20) - skTime * .002).r * .35; cl = smoothstep(.50 - .20 * uCloud, .72 - .16 * uCloud, cl) * smoothstep(.01, .16, d.y) * smoothstep(.95, .3, d.y);
       col = mix(mix(skHor, skHorSun, pow(s, 3.)), skUp, smoothstep(0., .55, d.y)); vec2 st = floor(d.xz / (d.y + .35) * 150.); float h = fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5); col += uStars * step(.9972, h) * smoothstep(.25, .8, d.y) * (.5 + .5 * sin(skTime * 2. + h * 900.)) * vec3(.9, .95, 1.) * .9;
-      col = mix(col, mix(skHor, skSunCol, .35 + .5 * pow(s, 2.)) * (1.05 - .34 * uCloud), cl * .8); col += skSunCol * (pow(s, 900.) * 9. + pow(s, 40.) * .45 + pow(s, 6.) * .14);
+      col = mix(col, mix(skHor, skSunCol, .35 + .5 * pow(s, 2.)) * (1.05 - .34 * uCloud), cl * .8); col += skSunCol * (pow(s, 900.) * 9. + pow(s, 40.) * .45 + pow(s, 6.) * .14) * (1. - .72 * uCloud);
     } else {
       float t = (cameraPosition.y - uAir) / -d.y; vec2 p = cameraPosition.xz + d.xz * t; float lod = 1. / (1. + t * .004); vec3 s = sea(p, lod), n = normalize(vec3(-s.y * 1.5, 1., -s.z * 1.5)); vec3 rf = reflect(d, n); float fr = .03 + .97 * pow(clamp(1. - max(dot(n, -d), 0.), 0., 1.), 5.), thin = smoothstep(-3., 4., s.x);
-      vec3 w = mix(uDeep, uSea, .25 + thin * .6); float sp = max(dot(rf, skSun), 0.); col = mix(w, mix(mix(skHor, skUp, clamp(rf.y * 1.4, 0., 1.)), uSea, uMute.x), fr) + skSunCol * (pow(sp, 220.) * 5. + pow(sp, 18.) * .35); float fo = texture2D(skNoise, p * vec2(.02, .045) + n.xz * .3).g * thin; col = mix(col, uBright, smoothstep(.44, .62, fo) * .6 * lod);
+      vec3 w = mix(uDeep, uSea, .25 + thin * .6); float sp = max(dot(rf, skSun), 0.); col = mix(w, mix(mix(skHor, skUp, clamp(rf.y * 1.4, 0., 1.)), uSea, uMute.x), fr) + skSunCol * (pow(sp, 220.) * 5. + pow(sp, 18.) * .35) * (1. - .62 * uCloud); float fo = texture2D(skNoise, p * vec2(.02, .045) + n.xz * .3).g * thin; col = mix(col, uBright, smoothstep(.44, .62, fo) * .6 * lod);
       col = mix(col, mix(skHor, skHorSun, pow(max(dot(normalize(vec3(d.x, 0., d.z)), skSun), 0.), 3.)), 1. - exp(-max(0., t - 60. - uMute.y) * .0016));
     }
   } else if (skInSea > .5) { // inside the ocean above: light well overhead, blue-green depth, caustic veils

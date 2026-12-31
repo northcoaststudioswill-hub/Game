@@ -46,13 +46,13 @@ export default function createWind(G) {
       for (const c of kids) { const q = c.e.target.pos, X = pos.x + x * c.at, Z = pos.z + z * c.at; if (dt > 0) c.e.target.carry.set((X - q.x) / dt, 0, (Z - q.z) / dt); q.set(X, pos.y - c.down, Z); c.e.object.position.copy(q); if (c.e.face) c.e.object.rotation.y = a + c.e.face; c.e.step?.(dt); }
     } };
     o.move(0); g.updateMatrixWorld(true); o.mover = G.physics.addMover({ object: g, colliders: [beam], velocity: V(), oneWay: true, cap: T.cap }); things.add(o); let fy = W.yaw;
-    return { object: world, yard: o, mover: o.mover, frame(dt) { fy = W.yaw + Math.sin(G.time.t * 5 + pos.x) * .09; flag.rotation.y = fy; for (const c of kids) c.e.frame?.(dt); }, dispose: gone(o) };
+    return { object: world, yard: o, mover: o.mover, frame(dt) { fy = W.yaw + Math.sin(G.time.t * 5 + pos.x) * .09; flag.rotation.y = fy; const near = Math.min(1, Math.max(0, (G.camera.position.distanceTo(flag.position) - 3.4) / 2.6)); flag.visible = near > .02; flag.scale.set(.12 * near, near, near); /* a pennant right before the glass draws itself in (Pip) */ for (const c of kids) c.e.frame?.(dt); }, dispose: gone(o) };
   };
   // the gong of 1.0 as a thing that can be carried (props.js keeps the place of its own to itself)
   function gong(d) {
     const pos = toV(d.pos), r = d.r || .95, object = new THREE.Group(), sw = new THREE.Group(), g = G.chars.gong({ r }); sw.position.y = r + .6; g.object.position.y = -(r + .6); sw.add(g.object); object.add(sw); let a = 0, v = 0;
     const target = G.targets.add({ pos, radius: r, kind: 'gong', bounce: d.bounce ?? 1, id: d.id, onRing() { g.ring(1); v += 7; G.events.emit('gong', { id: d.id, pos }); } });
-    return { object, target, face: Q, dispose() { g.dispose?.(); }, step(dt) { v += (-a * 60 - v * 1.8) * dt; a += v * dt; }, frame() { sw.rotation.x = a * .8; } };
+    return { object, target, face: Q, dispose() { g.dispose?.(); }, step(dt) { v += (-a * 60 - v * 1.8) * dt; a += v * dt; }, frame() { sw.rotation.x = a * .8; object.visible = !G.twins?.gong(g, pos.distanceTo(G.camera.position)); } };   // from 14 m on drawn with all the others (Rae, art/thin.js)
   }
   // cloth: full it throws, slack it only hangs there
   S.sail = d => {

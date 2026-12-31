@@ -23,6 +23,7 @@ export const PLANKS = [{ a: [55.6, 3.5, 12], b: [66, 3.9, 12], w: 2.4 }, { a: [5
 export const NETS = [{ pos: [52, 4.1, 38], up: 9.7 }, { pos: [51.1, 4.1, 20], up: 11.6 }, { pos: [51.1, 6.1, 2], up: 16.7 }, { pos: [73.1, 4.5, 38], up: 11.2 }, { pos: [73.1, 4.5, 2], up: 15.2 }, { pos: [-40, 4.7, 1.8], up: 14.2 }, { pos: [-20.3, 4.7, 1.3], up: 16.2 }];
 // cannon that shoot HIM: hop in, ring, and he flies. Only back, never on: from the flagship to the Sisters, from the Sisters to the tender
 export const CANNONS = [{ id: 'k1', pos: [-18, 4, 5.4], to: [50, 6.2, 46], over: 20 }, { id: 'k2', pos: [46.4, 6.2, 48], to: [0, 3, 84], over: 13 }];
+export const BOAT = { pos: [0, 1.5, 63.6], w: 6.4, l: 11, to: [0, 3, 79], over: 3.6 };   // tied up under the bow sail, a tarpaulin stretched over her
 export const HELM = { pos: [-5, 8, 0] }, LANTERNS = [{ pos: [72, 2.2, 23], reach: 16 }, { pos: [72, 2.2, 5.6], reach: 14 }];
 
 // ---- places one stands on that never move. post = it remembers him; land = where the swell brings him back to
@@ -85,8 +86,8 @@ export const RAFTS = [{ id: 'north', pos: [62, 12, -45], r: 3.4, post: true, yaw
 export const SPRIT = { from: [-46.8, 7.4, -35.8], to: [-55.4, 11, -20], r: .8 };
 export const BUOY = { x0: -45, x1: 60, z0: -125, z1: -55, from: [62, 12, -45], to: [-46, 8, -38] };
 // the ways as leaps, for tools/moss-rig.mjs: [what, id, state it wants on leaving]
-// the flight home: once round the great mast over the whole flagship, then along Finch's string of lamps backwards, over the Sisters and down to the tender. Always something of his own way under him
-export const HOME = [[-22, 79, 0], [-37, 77, -10], [-50, 66, 2], [-38, 57, 17], [-14, 53, 16], [6, 52, 6], [28, 47, 4.5], [49, 44.5, -1], [54.6, 38, 12], [54, 34, 24], [53, 30, 38], [44, 26.5, 47], [27, 25.5, 51.5], [12, 27, 55], [4, 25, 66], [2.4, 22.5, 79], [3.8, 13.4, 96], [1.4, 6.5, 107], [0, 3.4, 113]];
+// the flight home: at once out over the wood, the Sisters before him, along Finch's string of lamps backwards, over the Sisters and down to the tender. Always something of his own way under him
+export const HOME = [[-22, 79, 0], [-16, 77.6, 1.5], [-4, 70, 3.4], [12, 60, 4], [30, 51, 3.6], [49, 44.5, -1], [54.6, 38, 12], [54, 34, 24], [53, 30, 38], [44, 26.5, 47], [27, 25.5, 51.5], [12, 27, 55], [4, 25, 66], [2.4, 22.5, 79], [3.8, 13.4, 96], [1.4, 6.5, 107], [0, 3.4, 113]];
 // where one may begin, for 'Start anywhere' (Hana)
 export const START = [{ name: 'The Sisters', pos: [50, 12, 40.2], yaw: Math.PI }, { name: 'The open water', pos: [62, 12, -44], yaw: -2.2 }, { name: 'The flagship', pos: [-42, 17, 1.8], yaw: Math.PI / 2 }, { name: 'Just below Finch', pos: [-42, 47, 1.6], yaw: Math.PI / 2 }];
 export const DOOR = { pos: [0, 3, 118.2], yaw: Math.PI }, SPAWN = { pos: [0, 3.1, 113], yaw: Math.PI };
@@ -96,4 +97,4 @@ const WEST = -22, FLAG = new Set('fm m1 half mz fmtop m58 finch F1 M1 S1 S2 S3 S
 for (const l of [NESTS, YARDS, GONGS, SAILS, GUSTS]) for (const o of l) if (FLAG.has(o.id)) for (const k of ['pos', 'to', 'a', 'b']) if (o[k]) o[k][0] += WEST;
 for (const m of MASTS) if (m[1] === 0) m[0] += WEST;
 export const GREAT = [WEST, 0];   // the great mast
-export default { GREAT, START, SHIPS, ship, at, PLANKS, NETS, CANNONS, HELM, LANTERNS, SEA, DIR, dirOf, endOf, NESTS, MASTS, YARDS, SAILS, GUSTS, GONGS, HOOPS, DECKS, STAY, RAFTS, SPRIT, BUOY, HOME, DOOR, SPAWN, SPOONS };
+export default { BOAT, GREAT, START, SHIPS, ship, at, PLANKS, NETS, CANNONS, HELM, LANTERNS, SEA, DIR, dirOf, endOf, NESTS, MASTS, YARDS, SAILS, GUSTS, GONGS, HOOPS, DECKS, STAY, RAFTS, SPRIT, BUOY, HOME, DOOR, SPAWN, SPOONS };

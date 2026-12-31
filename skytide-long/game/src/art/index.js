@@ -125,7 +125,7 @@ export default function create(G) {
   Object.assign(art, {
     adapt,
     // resolves when everything in the current scene can be drawn without compiling. progress(0..1) is optional
-    async compile(cb) {
+    async compile(cb) { G.crowd?.build();
       const progress = p => { cb?.(p); if (!G.booted) G.events.emit('boot:progress', { p: .4 + .55 * p, what: 'shaders' }); };
       const jobs = jobsIn(G.scene); let t = performance.now(); G.scene.updateMatrixWorld(true);
       for (let i = 0; i < jobs.length; i++) { start(jobs[i]); if (performance.now() - t > 10) { progress(.4 * i / jobs.length); await tick(); t = performance.now(); } }

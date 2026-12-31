@@ -34,9 +34,11 @@ export default function buoy(K, G, plan) {
   f = 'B'; ent('buoy', 7, 0, -84, { reach: 34 }); gong(-7, 7, -67.5, 'w1'); pair(9.2, -79); gong(-7, 8.6, -88.5, 'w2'); pair(10.8, -100); raft('r3', SIZE.r3);
   // ---- C
   f = 'C'; ent('buoy', 9, 0, -138, { reach: 40 });
-  const sails = (y, z, up, on, off = 4.6) => { for (const a of [-1, 1]) ent('sail', -7 + a * off, y, z, { yaw: N, w: 7.2, d: 6.4, up, on, along: a < 0 }); still(() => { for (const a of [-2, 0, 2]) K.log([-7 + a * off, FOOT, z + 3.1], [-7 + a * off, y + 3, z + 3.1], .26); }); };
-  sails(1.6, -129.4, 9, 8); gong(-7, 10, -139, 'w3'); sails(7, -147, 9, 8); gong(-7, 15.4, -156.5, 'w4'); sails(12.4, -164.5, 7, 9);
-  for (const a of [-1, 1]) plan.SAILS.push({ id: 'w' + (a < 0 ? 5 : 6), pos: toWorld(f, -7 + a * 4.6, 12.4, -164.5), to: toWorld(f, ...HERE.end), time: flight(launchSpeed(7), 0, { landY: HERE.end[1] - 12.4 }).time });   // these two mean a place (MOSS's rule in levels/rigging.js)
+  const poles = (y, z, off = 4.6) => still(() => { for (const a of [-2, 0, 2]) K.log([-7 + a * off, FOOT, z + 3.1], [-7 + a * off, y + 3, z + 3.1], .26); });
+  const sails = (y, z, up, on, off = 4.6) => { for (const a of [-1, 1]) ent('sail', -7 + a * off, y, z, { yaw: N, w: 7.2, d: 6.4, up, on, along: a < 0 }); poles(y, z, off); };
+  sails(1.6, -129.4, 9, 8); gong(-7, 10, -139, 'w3'); sails(7, -147, 9, 8); gong(-7, 15.4, -156.5, 'w4');
+  // the last pair means a place: each points at the raft and throws just so fast that he comes down on it by himself. (plan.js is shared and is never written to while a place is built)
+  { const [ex, ey, ez] = HERE.end, y = 12.4, z = -164.5, up = 7, sec = flight(launchSpeed(up), 0, { landY: ey - y }).time; for (const a of [-1, 1]) { const x = ex + a * 4.6; ent('sail', x, y, z, { yaw: Math.atan2(ex - x, ez - z), w: 7.2, d: 6.4, up, on: Math.hypot(ex - x, ez - z) / sec, along: a < 0 }); } poles(y, z); }
   // where the swell brings him back to. G.rigging is there as soon as the place runs
   let told = false; K.update(() => { if (told || !G.rigging?.land) return; told = true; for (const [id, fr, to, r = SIZE[id]] of [['r0', 'A', 'r1'], ['r1', 'A', 'r2'], ['d0', 'D', 'd1', SIZE.r2], ['b0', 'B', 'r3'], ['r3', 'C', 'end']]) { const a = toWorld(fr, ...HERE[id]), b = toWorld(fr, ...HERE[to]); G.rigging.land(a, r + .8, Math.atan2(b[0] - a[0], b[2] - a[2])); } });
 }
