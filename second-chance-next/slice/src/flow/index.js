@@ -19,13 +19,13 @@
      flow.ending               { page, press() }                 the last one (ending.js)
      flow.front(over)          the front page: Start, or Go on
      content/nights/<id>.json  { quest, first, saves: { step: line id }, opening: {}, print: {}, acts: [{ id, on, arg, when, near, r, y, wait, do: [], again }] }: what sets what off
-   Emits: flow.checkpoint(id), flow.step(quest, step), flow.beat(id), flow.beat_end(id), flow.say(who, text, step), flow.hush, flow.pause(on), flow.ask_nell(step), flow.title(on), flow.title_gone,
+   Emits: flow.checkpoint(id), flow.step(quest, step), flow.beat(id), flow.beat_end(id), flow.say(who, text, step), flow.hush, flow.pause(on), flow.ask_nell(step), flow.title(on), flow.title_gone, flow.front({ over, fresh } | null),
           flow.stick, flow.grab(on), flow.loose, flow.shot(n), flow.opening(stage), flow.page(page | null), flow.turn, flow.fall(why), flow.up(why), flow.look(place | null), other.step(place, n), coat.look(card)
    Draws its own pages (pages.js) until the interface says it does: ui.draws = { pages: true }.
    Saves: the night, the quest and the step, and what has been set off. */
 import { makeStage } from './stage.js'; import { makeLooks } from './looks.js'; import { makeFall } from './fall.js'; import { makeOpening } from './opening.js'; import { makeEnding } from './ending.js'; import { makePages } from './pages.js';
 export function install(game) {
-  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false;
+  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false, stray = 0;
   const F = {
     night: null, stage: makeStage(game), looks: makeLooks(game), falls: makeFall(game), get staging() { return F.opening.on && F.opening.stage !== 'title'; },
     begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { first = true; F.goto(C('nights').friday ? C('nights').friday.first : 'start'); first = false; F.front(false); } },
@@ -46,7 +46,7 @@ export function install(game) {
     populate() { F.stage.set(F.night); }, fall: why => F.falls.down(why),
     /* nothing but the street and a word or two. The first press is also what lets a browser make a sound */
     front(over) {
-      const o = F.opening.stage === 'front', items = []; front = true; if (!game.mode.is('menu')) game.mode.push('menu'); player.hold('front'); talk.hushed = true; const shut = fn => () => { front = false; game.ui.menu(null); game.mode.pop('menu'); player.release('front'); talk.hushed = F.opening.on; fn(); };
+      const o = F.opening.stage === 'front', items = []; front = true; if (!game.mode.is('menu')) game.mode.push('menu'); player.hold('front'); talk.hushed = true; const shut = fn => () => { front = false; bus.emit('flow.front', null); game.ui.menu(null); game.mode.pop('menu'); player.release('front'); talk.hushed = F.opening.on; fn(); };
       const again = () => F.dip(() => F.goto(C('nights').friday.first), 0.25, 0.8);
       if (o) items.push({ label: L('start'), run: shut(() => F.opening.start()) }); else if (over) items.push({ label: L('back_street'), run: shut(() => F.dip(() => { F.ending.reset(); player.release('print'); game.mode.pop('scene'); talk.hushed = false; }, 0.05, 1)) }, { label: L('restart'), run: shut(again) }); else items.push({ label: L('go_on'), run: shut(() => {}) }, { label: L('restart'), run: shut(again) });
       bus.emit('flow.front', { over: !!over, fresh: o }); game.ui.menu({ title: over ? L('at_done') : '', items, front: true, close: () => { if (front) F.front(over); } });
@@ -59,6 +59,8 @@ export function install(game) {
       F.opening.fixed(dt); F.falls.fixed(dt); F.ending.fixed(dt); F.looks.fixed(dt);
       if (beat) { bt += dt; const s = beat.steps[bi]; if ((s.wait !== undefined && bt >= s.wait) || (s.until && rules.test(s.until)) || (s.say && ((bt > 0.3 && input.take('ok')) || (s.for && bt >= s.for))) || (s.wait === undefined && !s.until && !s.say)) nextBeat(); }
       if (q) { let n = base; while (n < q.steps.length && rules.test(q.steps[n].done)) n++; if (n !== qi) { const from = qi; if (n > from) for (let i = from; i < n; i++) if (q.steps[i]) rules.run(q.steps[i].leave); qi = n; const s = q.steps[n]; if (s) { if (n > from) rules.run(s.enter); bus.emit('flow.step', q.id, s.id); } } if (N) kept(); }
+      /* a fixed lens that nobody is holding any more is given back to the street */
+      stray = cam.id === 'fixed' && game.mode.is('street') && !F.looks.on && !F.staging && !beat ? stray + dt : 0; if (stray > 0.6) { stray = 0; cam.use('street', 0.6); }
       F.stage.fixed(dt, dt * game.worldScale); if (acts.length && !F.staging) set_off(dt);
       if (want && !busy()) F.save(want);
     },
