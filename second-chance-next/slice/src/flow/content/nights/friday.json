@@ -52,8 +52,8 @@
     {"id": "slip", "on": "store.card", "arg": "slip", "arg2": "true", "wait": 0.7, "do": ["emit coat.look slip"]},
     {"id": "passes", "on": "other.passes", "when": "!passed", "mode": "any", "wait": 0.2, "do": ["set passed", "send halt '-6,9.9 -1.5,9.6 6,9.4 12,9.0' 1.25"]},
     {"id": "bolt", "when": "met_otis !iggy_told", "near": "roof_top", "r": 2.2, "do": ["emit other.bolt", "send halt 'rooms_door 15.4,8 east_lamp' 1.15"]},
-    {"id": "teddy_comes", "when": "teddy_asked !iggy_told", "do": ["follow teddy 1"]},
-    {"id": "teddy_walks", "when": "teddy_asked !iggy_told r_car", "with": "teddy", "wait": 2, "do": ["call teddy_walk"]},
+    {"id": "teddy_comes", "when": "teddy_asked !iggy_told !following:teddy", "again": true, "do": ["follow teddy 1"]},
+    {"id": "teddy_walks", "when": "teddy_asked !iggy_told r_car", "with": "teddy", "wait": 1, "do": ["call teddy_walk"]},
     {"id": "three_beats", "when": "teddy_asked !iggy_told", "near": "iggy", "r": 3.4, "with": "teddy", "do": ["follow teddy 0", "talk iggy_teddy iggy"]}
   ]
 }
