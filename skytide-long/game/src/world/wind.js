@@ -13,7 +13,7 @@
 //   { type: 'buoy', pos: at the water line, beat: 4, reach: 45 }   strikes by itself while he is within reach; all of them on one clock
 import * as THREE from 'three';
 import { spars } from './spar.js';
-import { launchSpeed } from '../player/metrics.js';
+import { launchSpeed } from '../player/metrics.js'; import { cloth } from '../art/sailcloth.js';
 export const WIND = { w: 7.3, z: .7, rest: .3, run: 90, cap: 3, gust: 1.2 };   // spring: a quarter in about .45 s with 4% past; seconds between two turns; metres a second it spreads; the most a turning beam gives to a jump; what a lane adds
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), toV = p => Array.isArray(p) ? V(...p) : p.clone(), H = Math.hypot, cl = (v, a, b) => Math.min(b, Math.max(a, v)), Q = Math.PI / 2, UP = V(0, 1, 0);
 export default function createWind(G) {
@@ -57,14 +57,15 @@ export default function createWind(G) {
   }
   // cloth: full it throws, slack it only hangs there
   S.sail = d => {
-    need(); const pos = toV(d.pos), w = d.w || 5, D = d.d || 4.5, yaw = d.yaw ?? base, fx = Math.sin(yaw), fz = Math.cos(yaw), full = d.along === false ? 1 : 0, up = launchSpeed(d.up ?? 7), on = d.on ?? 9, tilt = .32, g = new THREE.PlaneGeometry(w, D, 6, 8).rotateX(-Q), P0 = g.attributes.position.array.slice(), mat = M(0xf2ead8, { side: THREE.DoubleSide }), mesh = new THREE.Mesh(g, mat), object = new THREE.Group(), dark = M(0x5b4c40), s = spring(pos); let cool = 0, dip = 0, dv = 0, was = 9;
+    need(); const pos = toV(d.pos), w = d.w || 5, D = d.d || 4.5, yaw = d.yaw ?? base, fx = Math.sin(yaw), fz = Math.cos(yaw), full = d.along === false ? 1 : 0, up = launchSpeed(d.up ?? 7), on = d.on ?? 9, tilt = .32, g = new THREE.PlaneGeometry(w, D, 12, 8).rotateX(-Q), P0 = g.attributes.position.array.slice(), web = cloth(pos.x * .31 + pos.y * .7 + pos.z * .13), mat = M(0xf2ead8, { side: THREE.DoubleSide, map: web, emissiveMap: web, emissive: 0xf4f2ff, emissiveIntensity: 0 }), mesh = new THREE.Mesh(g, mat), object = new THREE.Group(), dark = M(0x5b4c40), s = spring(pos); let cool = 0, dip = 0, dv = 0, was = 9;
     object.add(mesh); object.position.copy(pos); object.rotation.y = yaw; mesh.castShadow = mesh.receiveShadow = true; const back = tilt * D / 2; box(object, w + .8, .22, .22, 0, back + .05, -D / 2, dark);
     const o = { s, get full() { return cl(1 - Math.abs(s.k - full), 0, 1); }, move(dt) {
       cool -= dt; dv += (-dip * 260 - dv * 10) * dt; dip += dv * dt; const P = G.player, x = P.pos.x - pos.x, z = P.pos.z - pos.z, lz = x * fx + z * fz, lx = x * fz - z * fx, h = P.pos.y - (pos.y - lz * tilt), before = was; was = h;
       if (cool > 0 || o.full < .6 || Math.abs(lx) > w / 2 + .35 || Math.abs(lz) > D / 2 + .35 || P.vel.y > 1 || h > .15 || before < -.1 || !['air', 'jump', 'flutter', 'ring', 'bounce', 'slam', 'longjump', 'throw', 'wall', 'hurt'].includes(P.state)) return;
       cool = .3; dv = -8; P.pos.y = pos.y - lz * tilt + .1; const go = Math.max(on, Math.min(16, P.vel.x * fx + P.vel.z * fz)), side = (P.vel.x * fz - P.vel.z * fx) * .4; P.launch(V(fx * go + fz * side, up, fz * go - fx * side), { state: 'bounce' }); G.audio?.sfx?.('spring', { pos }); G.events.emit('sail:throw', { pos });
     } }; things.add(o);
-    return { object, sail: o, target: null, frame() { const f = o.full, A = g.attributes.position.array; for (let i = 0; i < A.length; i += 3) { const x = P0[i], z = P0[i + 2], u = (z + D / 2) / D, ed = 1 - (2 * x / w) ** 2, belly = Math.sin(u * Math.PI) * ed; A[i] = x; A[i + 1] = back - (f * tilt + (1 - f) * .86) * (u * D) + f * belly * (.45 + dip * .5) - (1 - f) * Math.sin(u * 9 + G.time.t * 4 + x) * .1 - (1 - f) * .1; A[i + 2] = -D / 2 + u * D * (f + (1 - f) * .28); } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); mat.color.setRGB(.42 + .53 * f, .40 + .50 * f, .40 + .42 * f); }, dispose: gone(o) };
+    return { object, sail: o, target: null, frame() { const f = o.full, A = g.attributes.position.array; for (let i = 0; i < A.length; i += 3) { const x = P0[i], z = P0[i + 2], u = (z + D / 2) / D, ed = 1 - (2 * x / w) ** 2, belly = Math.sin(u * Math.PI) * ed; const n = 1 - f, T = G.time.t, pl = Math.sin(x / w * 21 + pos.x); /* FULL: one round belly that breathes, taut. SLACK: it hangs from the yard in folds that swing (Vera). Only the picture: what throws is o.move */
+        A[i] = x * (1 - n * .13 * u); A[i + 1] = back - (f * tilt + n * .86) * (u * D) + f * belly * (.50 + dip * .5 + .05 * Math.sin(T * 2.1 + pos.z)) + f * .035 * u * Math.sin(u * 8 - T * 7 + x * 1.3) - n * .1 + n * u * .10 * Math.sin(x * 1.1 + T * 1.3); A[i + 2] = -D / 2 + u * D * (f * (1 - .05 * ed * u) + n * .16) + n * u * (.24 * pl + .16 * Math.sin(T * 1.6 + x * .4 + pos.x)); } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); mat.color.setRGB(.38 + .82 * f, .39 + .83 * f, .50 + .78 * f); mat.emissiveIntensity = .55 * f * f; }, dispose: gone(o) };
   };
   // a lane of wind
   S.gust = d => {

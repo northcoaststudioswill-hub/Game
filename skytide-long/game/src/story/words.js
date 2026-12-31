@@ -15,11 +15,12 @@ export const GIFT = { who: 'The Hermit', lines: [
 ] };
 
 // ---- FINCH IN THE RIGGING. He waves a lamp from the highest mast. Shouted, so: large, short, from far off
-//   far = when one comes into that part; near = when one is past its middle. Each once. help = part 1 only, when nobody has dropped after some 12 s
+//   far = when one comes into that part; near = when one is past its middle. Each once. help = part 1 only, when nobody has dropped after some 12 s.
+//   aim = out on the open water, after the first word about the buoy: whom he is climbing for (guest 8). Whoever is through too quickly hears it on the flagship, before anything else there
 export const FINCH = { name: 'Finch', parts: {
   1: { far: 'Hey! Is that a bell down there?', near: "It IS a bell! It's got legs!", help: 'Is it stuck? Stamp on it!' },
   2: { far: "Who keeps ringing? I've just hung the washing!", near: 'Every time you ring, I fall out of bed!' },
-  3: { far: 'Watch the buoy! It rings when IT wants to!', near: "I've asked it to stop. It's a buoy." },
+  3: { far: 'Watch the buoy! It rings when IT wants to!', near: "I've asked it to stop. It's a buoy.", aim: "The top lamp, that's me! There's NO way down!" },
   4: { far: "Don't look down! I did.", near: 'Did Bru send you? Is she cross?' },
 },
   // at the top, face to face. Why he took the spoons; why he waves; then he strikes the ship's bell
@@ -68,5 +69,7 @@ export const SIGNS = { 1: 'NO STAMPING ON DECK', 2: 'WE MEAN IT', 4: 'OH, GO ON 
 // what he shouts now: shout(part 1..4, k 0..1 how far through that part, said = [] that is kept and written on, stuck = seconds without a drop in part 1) -> one line, or null
 export function shout(part, k, said, stuck = 0) {
   const P = FINCH.parts[part]; if (!P) return null; const once = key => { const id = part + key; if (said.includes(id)) return null; said.push(id); return P[key]; };
-  if (P.help && stuck > 12 && !said.includes(part + 'help')) return once('help'); if (k > .5) { if (!said.includes(part + 'far')) said.push(part + 'far'); return once('near'); } return once('far');
+  if (part === 4 && said.includes('3far') && !said.includes('3aim')) { said.push('3aim'); return FINCH.parts[3].aim; }
+  const aim = () => P.aim && said.includes(part + 'far') ? once('aim') : null;
+  if (P.help && stuck > 12 && !said.includes(part + 'help')) return once('help'); if (k > .5) { if (!said.includes(part + 'far')) said.push(part + 'far'); return once('near') || aim(); } return once('far') || aim();
 }

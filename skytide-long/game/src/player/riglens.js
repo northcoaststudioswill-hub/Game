@@ -3,6 +3,7 @@
 //   When the wind turns it opens for a breath and looks on to what he could take now: the nearest arm, hoop or full sail before him.
 //   Hanging in a hoop or carried round on a yard the picture does not turn with him: the world turns, he moves in it.
 //   THE THUMB COMES FIRST: while the stick is held the picture turns by itself no faster than a hand can follow without noticing (T.hand on his feet, T.air in the air), whoever wants it: following, looking on, dodging a wall. Let go, and it is as free as in 1.0.
+//   ON THE SHIPS the glass never stands in a hull: rails, cabins and steps are climbed over, the view is not turned for them. Where no height is free (hold, cabin) it comes nearer; only if there is really no room, and he stands still, does it look for the open side.
 //   What hangs loose between the lens and him (the boarding net) is not drawn; from a beam's end right before the glass it steps away.
 //   Masts and yards never push it in; the wood opens round him by itself (skSee).
 import * as THREE from 'three';
@@ -10,7 +11,7 @@ export const T = { hand: .19, air: .5, tight: .9 };   // radians a second
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), soft = k => k * k * (3 - 2 * k), H = Math.hypot;
 export default function create(G) {
   const next = new THREE.Vector3(), c = new THREE.Vector3(), out = { pitch: .16, dist: 11, tilt: 0, fov: 0, turn: 0, rate: 24, hold: false, look: new THREE.Vector3(), pull: new THREE.Vector3(), w: 0, push: new THREE.Vector3() };
-  let on = false, fresh = true, since = 9, has = false, slam = 9, tilt = .1, air = 0, still = 0, w = 0, home = 0, hang = 0, rest = 0, purse = .5, gate = null, stick = 0;
+  let on = false, fresh = true, since = 9, has = false, slam = 9, tilt = .1, air = 0, still = 0, w = 0, home = 0, hang = 0, rest = 0, purse = .5, gate = null, stick = 0, climb = 0, cap = 99, want = 0, wcap = 99, wturn = 0, tick = 0;
   G.events.on('wind:turn', () => { if (on) { since = 0; has = false; } }); G.events.on('ring', e => { if (on && e.kind === 'slam') slam = 0; });
   // what he could take now: tips of the arms as they will stand, hoops on them, sails that are full, gongs
   function choose(plan, p, yaw) {
@@ -29,13 +30,24 @@ export default function create(G) {
   }
   // how far it may turn by itself in this picture; Infinity = as in 1.0
   function leash(p, real, room) { const h = Math.abs(G.input.move.x) + Math.abs(G.input.move.y) > .25; stick = h ? .25 : Math.max(0, stick - real); if (!stick || G.rigging?.flying || G.rigging?.carried) return Infinity; return (room < 3 ? T.tight : p.grounded ? T.hand : T.air) * real; }
+  const SIGNS = [[-2.7, 3, 107], [2.6, 3, 87.6]]; let plan0 = null;   // the two painted signs on the tender: whoever stands behind one is seen over it
+  const c0 = new THREE.Vector3(), dv = new THREE.Vector3(), open = m => !(m.name || '').startsWith('ship-solid') || m.userData.ghost;
+  // how much of the arm is free from him outwards, at this angle; a thin ray and one on each side of it
+  function arm(p, y, q, D) { let f = D; const cq = Math.cos(q), sx = Math.sin(y), cz = Math.cos(y); for (const w of [0, -.35, .35]) { c0.set(p.pos.x - cz * w * .6, p.pos.y + .68, p.pos.z + sx * w * .6); dv.set(p.pos.x - sx * cq * D - cz * w, p.pos.y + 1.35 + Math.sin(q) * D, p.pos.z - cz * cq * D + sx * w).sub(c0); const l = dv.length(), g = G.physics.raycast(c0, dv.divideScalar(l), l, open); if (g) f = Math.min(f, g.distance); }
+    for (const [x, y0, z] of plan0?.SIGNS || SIGNS) { const dz = -cz * cq * D, k = (z - p.pos.z) / dz; if (k > 0 && k < 1) { const xx = p.pos.x - sx * cq * D * k, yy = p.pos.y + .8 + (Math.sin(q) * D + .55) * k; if (Math.abs(xx - x) < 1.6 && yy > y0 + .7 && yy < y0 + 2.45) f = Math.min(f, Math.max(.5, k * D)); } } return f; }
+  function ship(plan, p, yaw, real, D, base) {
+    if (tick-- <= 0 || fresh) { tick = 2; plan0 = plan; want = 0; wcap = 99; wturn = 0; const on = (plan.SHIPS || []).some(s => H(p.pos.x - s.pos[0], p.pos.z - s.pos[1]) < s.L / 2 + 6) && p.pos.y < 13;
+      if (on) { let best = -1, bq = 0, bf = 0; for (let q = base; q < 1.07; q += .1) { const f = arm(p, yaw, q, D); const full = f >= D - .05, v = (full ? D + .6 : f) - (q - base) * 7; if (v > best) { best = v; bq = q; bf = full ? 99 : f - .4; } if (full) break; }
+        want = bq - base; wcap = bf; if (bf < 3) { let far = Math.max(3, bf + 1); for (const a of [.5, -.5, 1, -1, 1.5, -1.5, 2.1, -2.1, 2.8]) { const f = Math.max(arm(p, yaw + a, base, 6), arm(p, yaw + a, base + .4, 6)) - .4 - Math.abs(a) * .3; if (f > far) { far = f; wturn = a; } } wcap = Math.max(1.6, bf); } } }
+    const e = r => fresh ? 1 : 1 - Math.exp(-r * real); climb += (want - climb) * e(want > climb ? 8 : 2); cap = wcap < cap ? cap + (wcap - cap) * e(12) : Math.min(wcap, cap + 7 * real);
+  }
   // the boarding net: a sheet between two poles with two sides going back. Down, and between the glass and him: it is not drawn
   function loose(plan, p, pos) {
     const N = plan.GATE; if (!N) return; if (!gate?.parent?.parent) { gate = null; for (const e of G.entities || []) if (e.gate && e.object) gate = e.object.children[0]; } if (!gate) return;
     const inn = (x, z) => Math.abs(x) < N.x && z < N.z && z > N.z - N.back - 14, a = inn(p.pos.x, p.pos.z), b = inn(pos.x, pos.z); gate.visible = a === b || pos.y > N.y1 && p.pos.y > N.y1;
   }
   return {
-    out, leash, loose, aside, reset() { fresh = true; since = slam = 9; w = hang = 0; }, get on() { return on; }, set on(v) { on = v; },
+    out, leash, loose, aside, reset() { fresh = true; since = slam = 9; w = hang = 0; climb = 0; cap = 99; tick = 0; }, get on() { return on; }, set on(v) { on = v; },
     step(plan, p, yaw, real, idle) {
       const e = r => fresh ? 1 : 1 - Math.exp(-r * real), sp = H(p.vel.x, p.vel.z), cam = G.camera, vh = cam.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * cam.aspect); since += real; slam += real; out.turn = 0;
       const mv = p.groundMover, yard = mv && [...(G.wind?.things || [])].find(o => o.mover === mv), riding = !!yard?.s && Math.abs(yard.s.v) > .4 || slam < .8 && since < .8, swing = p.state === 'swing'; out.hold = riding || swing;
@@ -55,7 +67,8 @@ export default function create(G) {
       else if (still === 0 && idle > 1.2 && since > .5 && !out.hold && home < .1 && near > .3 && over > 0 && over < .9 && purse > 0) { const q = Math.min(over, purse, .55 * real); purse -= q; out.turn += Math.sign(a) * q; }
       purse = Math.min(.5, purse + Math.min(sp, 14) * .011 * real);
       const pitch = .17 + .05 * air * (p.vel.y < -4 ? 1 : 0) + .1 * home, base = .13 - .06 * air, up = Math.atan2(L[1] + 3 - cam.position.y, far) - (vh - .07) + pitch - base;
-      tilt += (base + clamp(up, 0, .15 + .11 * rest) * seen * (1 - .5 * air) - .06 * home - tilt) * e(2.4); out.tilt = tilt; out.pitch = pitch; out.dist = 11 + 2.4 * w + 4 * home; fresh = false; return out;
+      ship(plan, p, yaw, real, 11, pitch); if (wturn && !stick && idle > .8) out.turn += Math.sign(wturn) * Math.min(Math.abs(wturn), 1.5 * real);
+      tilt += (base + clamp(up, 0, .15 + .11 * rest) * seen * (1 - .5 * air) - .06 * home - tilt) * e(2.4); out.tilt = tilt; out.pitch = pitch; out.climb = climb; out.dist = Math.min(cap, 11 + 2.4 * w + 4 * home); out.tight = cap < 10; fresh = false; return out;
     },
   };
 }

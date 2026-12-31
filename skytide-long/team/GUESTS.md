@@ -89,3 +89,20 @@ Noticed the toy only at the end: "far too late to help".
 **Closest to stopping:** 222 to 242 s at a RAMP: the lens swung as he moved, five times slid off or passed behind it, "the story was calling me and I couldn't get up".
 **Lost:** clams by trial, not by insight, and the little yellow bells above them he did not understand; dropped to the floor below in the end scene and had to climb again; walls, posts and pulleys fill the picture; the ball by luck.
 **To a friend:** "You climb a tower tipping out loads until a worried fellow learns that nothing needs him to sit still."
+
+## Guest 8, the SECOND HALF of the Rigging (tree 17:19, 31 December 17:50), from the top of the Sisters; about 197 turns, 292 s; up to the plank of the rear mast on the flagship, Finch not reached
+**Never lost about the direction:** "The one glowing lamp always told me where next, and I trusted it completely." The aim (Finch) was named by nobody: "Nothing said so."
+**Stretches:** slide 10 s · first gap 20 · crane hoop 14 · three beams 49 · gongs and hoops 15 ("Best flow of all") · sails 49 · bow sail 14 · great mast 85 · nest to rear mast 10 ("Fully on purpose").
+**Grins:** the buoy that turns while he hangs, "I've asked it to stop. It's a buoy.", "Don't look down! I did.", the sign OH GO ON THEN, riding the yard "like a carousel", a gong that saves him.
+**STOPPED at 292 s because of the BUBBLE:** it took him to the FIRST seahorse, "even though I had already stood at the second one, much higher. That is why I quit." And once he stood in it for six seconds and nothing happened (T150-152), although the word says "Stand in the bubble".
+**Wanted to stop:** 166 s, fifth miss at the same small platform after the folding sails; every miss repeats the whole stretch. 245 s, on the deck again: "Falling on the ship's deck is much more expensive."
+**Unfinished to him:** the sails are plain flat grey sheets; the water smears in motion.
+**Unexplained:** the net beside the bubble goes somewhere else; the greeting "Hey! Is that a bell..." came again; the lens drifts away whenever one waits, "and this place makes you wait".
+
+## Guest 9, the TOWN with masts, pictures and Pim's flag (tree 17:34, 31 December 18:05), about 110 turns, 228 s. NOT BLIND: says himself that messages about the doors were in his briefing. The times to the doors therefore prove little.
+**Doors:** the Scales' picture noticed at 4 s, half hidden behind PIM'S OWN BUBBLE, "took it for a shop sign", stood before it at 24 s ("Obviously a way in"). The Rigging's picture at 46 s, in mid-swing; "It was close to my starting raft, but I faced the town and never knew." Went through at 225 s: "It looked just like the picture. Yes, I wanted to go on."
+**Marl's rule about the flags** "True and the most useful line, but he spoke only as I was leaving" (215 s).
+**Dull signs** read as "closed", right so; under the one at the clock tower he found no arch.
+**Alive or dead:** harbour, gardens, roofs alive (birds, washing, a shape in a lit window). DEAD: "The market has stalls but nobody at them, and the main street was empty." Behind the church "empty and purple", bored there.
+**Grins:** the bun, the crab, gongs over the roofs, the giggle, most of all "taking off the bell to find a curly-haired kid inside".
+**For the next day:** Odd's clock and Nod's bell: he does something, nothing answers ("I rang and saw no reaction"). House doors are props. Letters and hiders: would come back for them. Lens cuts through walls, floating window rims. Tower planks.

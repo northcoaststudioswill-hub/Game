@@ -2,7 +2,7 @@
 // pen.js draws, things.js knows the things, this file says where they stand and WHY. Places come from plan.js, colours from art/town.js.
 // Rules: the middle of every way stays free (4 m), nothing before a door, a gong or a person; what one bumps into has a plain body, everything lower than a knee has none.
 import * as THREE from 'three';
-import { createPen, kick, lit, done, DOORS, setFew, cyl, cone, sph, tor, lathe } from './pen.js';
+import { createPen, kick, lit, done, DOORS, setFew, cyl, cone, sph, tor, lathe, box, sheet, line } from './pen.js';
 import { things, T, CLOTH, COL, mix } from './things.js';
 const PI = Math.PI; export const whole = true;   // awnings and washing lines, cloth and collision, are mine (town.js then builds none)
 
@@ -169,6 +169,21 @@ export default function dress(K, G, plan) {
     // where it is thick, small things flower in it
     const spots = T3.slice(0, 3).flatMap(([x0, x1, z0, z1]) => Array.from({ length: 34 }, () => [r(x0 + .6, x1 - .6), r(z0 + .6, z1 - .6)])).filter(([x, z]) => moss(x, z) > .16 && !plan.HOUSES.some(h => Math.abs(x - h.x) < h.w / 2 + .6 && Math.abs(z - h.z) < h.d / 2 + .6)); spots.forEach(([x, z], i) => spot(x, z, i, () => U.at(0, .06, 0, 0, () => U.sprig(i % 4), 1.5), 34)); }
 
+  // ================================================================ FROM NEAR: what grows where a wall meets the paving, and what lies about on the ground. Only MEDIUM and HIGH: LOW has no triangle left. The door stays bare, there people walk
+  if (G.quality !== 'low') {
+    const M1 = mix(T.leafDark, T.leaf, .45), M2 = mix(T.leaf, T.dust, .15), M3 = mix(T.leaf, T.bone, .3), Q = plan.HOUSES.filter(h => h.id !== 'shed');
+    const cush = (k, z = -.02) => { for (let i = 0; i < k; i++) P.add('paint', sph(.055 + .05 * R(), 5, 3), i % 2 ? M1 : M2, { p: [(i - k / 2) * .11 + r(-.04, .04), .01, z + r(-.05, .05)], s: [1.3, r(.5, .8), 1], dark: .7 }); };
+    const blades = (k, l0, w, n) => { for (let i = 0; i < k; i++) { const u = k > 1 ? i / (k - 1) * 2 - 1 : 0, l = l0 * (1 - .35 * u * u) * r(.8, 1.15), g = sheet(v => w * Math.min(1, .14 + v * 2.2), l, 1, 3).translate(0, l, 0), p = g.attributes.position; for (let q = 0; q < p.count; q++) { const t = p.getY(q) / l; p.setX(q, p.getX(q) + u * t * t * l * .75); p.setZ(q, .05 + t * t * l * .3 * (i % 2 ? 1 : .4)); } g.computeVertexNormals(); P.add('cloth', g, (x, y) => y < l * .35 ? T.leafDark : i % 3 ? M2 : M3, { p: [u * .1, 0, 0], move: 'cloth', amp: (x, y) => y * y * .35, ph: n + i * .3, dark: 1 }); } };
+    const tuft = n => { const k = n % 7; if (k < 3) { blades(5 + k, .34 + k * .07, .035, n); cush(3); } else if (k === 3) { blades(3, .24, .05, n); blades(4, .5, .028, n + 2); } else if (k === 4) { U.at(0, 0, .04, n, () => U.sprig(n % 4), .9); cush(4); } else cush(7 + k, -.05); };
+    let n = 0; for (const h of Q) for (let f = 0; f < 4; f++) { const wide = f % 2 ? h.d : h.w, deep = (f % 2 ? h.w : h.d) / 2 + .25; for (let x = -wide / 2 + .3; x < wide / 2; x += r(.9, 2.1)) { const t = R(); if (t < .22 || f === 0 && Math.abs(x - doorAt(h)) < 1.35) continue;
+      U.at(h.x, 0, h.z, h.ry + f * PI / 2, () => { const a = P.W(x, 0, deep), b = P.W(x, 0, deep + .6), y = gy(a.x, a.z), c = P.W(x + .4, 0, deep), d = P.W(x - .4, 0, deep); if (!(y > .5) || Math.abs(gy(b.x, b.z) - y) > .4 || Math.abs(gy(c.x, c.z) - gy(d.x, d.z)) > .5) return; U.at(x, y, deep, 0, () => P.item(38, () => tuft(n++), [0, .1, 0]), r(1.3, 1.9)); }); } }
+    dress.tufts = n;
+    // somebody's cat, the peg somebody dropped, and the broom that was only put down for a moment
+    front('w3', (h, d) => { const x = d > 0 ? d - 1.7 : d + 1.7, y = g(h, x, .6); U.at(x, y, .62, .3, () => { P.add('paint', lathe([[.2, 0], [.24, .1], [.2, .1], [.16, .04], [0, .04]], 11), CLOTH.blue); P.add('paint', cyl(.17, .17, .012, 10), T.bone, { p: [0, .075, 0], dark: 1 }); P.add('paint', line([[.34, .02, .1], [.5, .025, .12], [.68, .02, .08]], .012, 4, 3), T.bone); for (let i = 0; i < 4; i++) P.add('paint', cyl(.008, .008, .12 - i * .018, 3).rotateX(PI / 2), T.bone, { p: [.4 + i * .06, .03, .11] }); P.add('paint', cone(.05, .1, 3).rotateZ(PI / 2), T.bone, { p: [.32, .03, .1] }); }); }, 30);
+    front('e5', (h, d) => { const x = d > 0 ? d - 1.3 : d + 1.3, y = g(h, x, .4); U.at(x, y, .34, [-.14, 0, .1], () => { P.add('wood', cyl(.028, .034, 1.75, 6), COL.beam, { p: [0, 1.05, 0] }); for (let i = 0; i < 8; i++) P.add('paint', cyl(.02, .035, .4, 4), T.rope, { p: [(i - 3.5) * .045, .17, 0], r: [0, 0, (i - 3.5) * .075] }); P.add('paint', box(.3, .05, .09), CLOTH.coral, { p: [0, .36, 0] }); }); U.at(x + .7, g(h, x + .7, .8), .8, 0, () => { P.add('paint', cone(.3, .1, 9), T.dust, { p: [0, .05, 0] }); for (let i = 0; i < 5; i++) P.add('paint', box(.09, .01, .06), i % 2 ? M2 : T.crust, { p: [r(-.3, .3), .06, r(-.2, .2)], r: [r(-.3, .3), i, 0] }); }); }, 32);
+    for (const [L, k] of [[plan.LINES[0], .35], [plan.LINES[1], .6]]) { const x = L.a[0] + .9, z = L.a[2] + (L.b[2] - L.a[2]) * k; spot(x, z, .4, () => { U.basket(0, 0, 0, .8); for (let i = 0; i < 13; i++) { const lie = i > 7, a = i * 2.4; for (const s of [-1, 1]) P.add('wood', box(.022, .16, .03), COL.beam, { p: [lie ? .4 + (i - 7) * .09 : Math.sin(a) * .12, lie ? .02 : .27, lie ? Math.sin(a) * .3 + s * .016 : Math.cos(a) * .12 + s * .016], r: lie ? [0, 0, PI / 2] : [r(-.5, .5), a, 0] }); } }, 30); }
+  }
+
   // ----------------------------------------------------------------
   P.finish(); const kv = new Float32Array(24), town = G.town; if (town) { town.bells = NB.map(b => ({ x: b.x, y: b.y, z: b.z })); town.windows = (town.windows || []).filter(w => !/^lamp/.test(w.id)).concat(P.glows.map(([p, s, w], i) => ({ id: 'lamp' + i, pos: p.toArray(), r: s, lit: !w || (town.done?.(DOORS[Math.abs(w) - 1]) ? w > 0 : w < 0) }))); }   // FINN rings the little bells, VERA hangs the glow round every lamp
   K.on?.('player:bounce', e => { let b = -1, bd = 4; AW.forEach((p, i) => { const d = p.distanceTo(e.pos); if (d < bd) { bd = d; b = i; } }); if (b >= 0) { kick.value[b] = .5; kv[b] = 5; } });
@@ -180,5 +195,5 @@ export default function dress(K, G, plan) {
     DOORS.forEach((d, i) => { done.value[i + 1] = G.town?.k?.(d) ?? 0; }); const hr = G.town?.hour ?? .6; lit.value = Math.min(1, Math.max(.35, (hr - .15) * 2)); P.see(G.camera);
   }
   G.spawners.towndress ??= () => ({ frame }); K.entity({ type: 'towndress', pos: [0, 0, 0] });
-  dress.info = { moss: dress.moss, by: Object.fromEntries(Object.entries(P.by).sort((a, b) => b[1] - a[1]).slice(0, 26)), tris: Math.round(P.tris), meshes: P.meshes, pieces: P.pieces, solids: P.solids.length, lamps: P.glows.length }; return { frame: null, info: dress.info };
+  dress.info = { moss: dress.moss, tufts: dress.tufts, by: Object.fromEntries(Object.entries(P.by).sort((a, b) => b[1] - a[1]).slice(0, 26)), tris: Math.round(P.tris), meshes: P.meshes, pieces: P.pieces, solids: P.solids.length, lamps: P.glows.length }; return { frame: null, info: dress.info };
 }

@@ -92,7 +92,7 @@ export default function create(G) {
       lead.lerp(tmp, e(2.6)); const fr = rig && p.state !== 'zip' ? rig.rate : p.state === 'zip' ? 16 : 24, lk = rig ? rig.w : 0; look.x += (p.pos.x + (lk ? (rig.pull.x - p.pos.x) * lk : 0) - look.x) * e(fr); look.z += (p.pos.z + (lk ? (rig.pull.z - p.pos.z) * lk : 0) - look.z) * e(fr);
       camLook.set(look.x + lead.x, lookY + EYE + (drawY - lookY) * .32, look.z + lead.z); if (rig) camLook.add(rig.look);
       // ---- arm, shortened by walls
-      const base = ((zone?.dist ?? town?.dist ?? cam.baseDist + (guide ? 2 : 0)) + (boss ? 1.5 : 0)) * (st === 'title' ? .8 : 1) * (1 + clamp((sp - 11) / 40, 0, .15) + (swim ? .15 : 0)) * (pitch < 0 ? 1 + pitch * .55 : 1); dist += (base - dist) * e(town && base < dist ? 9 : 3);
+      const base = ((zone?.dist ?? town?.dist ?? cam.baseDist + (guide ? 2 : 0)) + (boss ? 1.5 : 0)) * (st === 'title' ? .8 : 1) * (1 + clamp((sp - 11) / 40, 0, .15) + (swim ? .15 : 0)) * (pitch < 0 ? 1 + pitch * .55 : 1); dist += (base - dist) * e(town && base < dist ? rig?.tight ? 16 : 9 : 3);
       org.set(p.pos.x, drawY + 1.05, p.pos.z);
       // A dune or step behind us: climb over it instead of zooming into Tolly's back.
       let wantLift = 0, turn = 0; if (st !== 'title') {
@@ -110,7 +110,7 @@ export default function create(G) {
       if (man) loan = 0; else if (sp > 3) loan *= Math.exp(-1.2 * real); loan = clamp(loan, -1.6, 1.6);
       if (loan && !turn && !I.world && ctl && idle > .7 && sp < 3 && Math.abs(loan) > .02 && room > full0 * .9 && armHit(yaw - loan, pitch) >= 1) { const a = clamp(loan, -1.1 * real, 1.1 * real); yaw = wrap(yaw - a); loan -= a; }
       const leash = !ctl ? Infinity : rig ? rigLens.leash(p, real, room) : still ? calmLens.leash(p, real, room) : Infinity, held1 = () => { const d = wrap(yaw - yaw0); if (Math.abs(d) > leash) { yaw = wrap(yaw0 + clamp(d, -leash, leash)); loan = 0; } }; if (rig || still) held1();
-      lift += (wantLift - lift) * e(wantLift > lift ? 9 : 1.6); const vp = Math.min(1.35, pitch + lift), cp = Math.cos(vp), sy = Math.sin(yaw), cy = Math.cos(yaw); dir.set(-sy * cp, Math.sin(vp), -cy * cp); right.set(-cy, 0, sy); up.crossVectors(right, dir).multiplyScalar(-1);
+      lift += (wantLift - lift) * e(wantLift > lift ? 9 : 1.6); const vp = Math.min(1.35, pitch + lift + (rig ? rig.climb : 0)), cp = Math.cos(vp), sy = Math.sin(yaw), cy = Math.cos(yaw); dir.set(-sy * cp, Math.sin(vp), -cy * cp); right.set(-cy, 0, sy); up.crossVectors(right, dir).multiplyScalar(-1);
       camPos.copy(camLook).addScaledVector(dir, dist);
       // Everything is measured from Tolly, so whatever blocks the view of Tolly is what pulls the camera in.
       off.copy(camPos).sub(org); const full = full0 = off.length(); off.divideScalar(full);
