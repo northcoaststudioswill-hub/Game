@@ -1,0 +1,56 @@
+/* The lead buddy walking with you: follows, idles with its own temper, swims or flies as fits, comes out of light, rests at 0 hp. */
+import {THREE,clamp,damp,angDiff} from '../core/kit.js';import {sp,TYPES} from '../core/data.js';
+export function createBuddy(G,C){const T=C.T,P=G.player,pos=new THREE.Vector3(),look=new THREE.Vector3(),tmp=new THREE.Vector3();
+ const A={side:'us',kind:'buddy',data:null,pos,yaw:0,model:null,lift:0,out:false,inv:0,invCmd:false,speed:0,fx:0,mood:'stand',moodT:0,
+  get hp(){return A.data?A.data.hp:0},get maxHp(){return A.data?G.party.stats(A.data).hp:1},get lv(){return A.data?A.data.lv:1},get sp(){return A.data&&A.data.sp},get radius(){return A.model?A.model.radius||.45:.45},get height(){return A.model?A.model.height||1:1},get stats(){return A.data?G.party.stats(A.data):null},buff:{}};
+ let spec=null,uid='',spk='',still=0,stuck=0,far=0,comeIn=0,show=0,side=1,goal=new THREE.Vector3(),hasGoal=false,healT=0,fly=0,lookT=0,vis=0,nextT=0,px=0,pz=0;
+ const rnd=(a,b)=>a+Math.random()*(b-a),flier=()=>spec&&spec.bond==='GLIDE';
+ const light=(p,h=1)=>{const c=TYPES[spec?spec.t[0]:5].l;C.fx('burst','light',C.v(p.x,p.y+h*.5,p.z),{color:c,n:26,size:1.1});C.fx('ring',C.v(p.x,p.y+.1,p.z),{color:c,r:1.8,t:.45})};
+ function drop(){if(A.model){A.model.dispose();A.model=null}A.out=false;spk=''}
+ A.away=(quiet)=>{if(!A.out)return;C.cancel(A);if(!quiet){light(pos,A.height);C.fx('beam',C.v(pos.x,pos.y+.6,pos.z),C.v2(P.pos.x,P.pos.y+1.1,P.pos.z),{color:'#fff0b0',t:.35});C.snd('recall',pos)}drop()};
+ /* near the player, on dry ground if there is any, out of the way of the camera's middle */
+ A.place=(dist=2.2)=>{let bx=P.pos.x,bz=P.pos.z,ok=false;for(let i=0;i<9;i++){const a=P.yaw+Math.PI+side*.7+i*.7,x=P.pos.x+Math.sin(a)*dist,z=P.pos.z+Math.cos(a)*dist;tmp.set(x,P.pos.y,z);C.collide(tmp,.4);if(Math.abs(C.h(tmp.x,tmp.z)-P.pos.y)<2.2&&!C.water(tmp.x,tmp.z)){bx=tmp.x;bz=tmp.z;ok=true;break}}if(!ok){bx=P.pos.x+Math.sin(P.yaw+2)*1.2;bz=P.pos.z+Math.cos(P.yaw+2)*1.2}pos.set(bx,C.ground(bx,bz,P.pos.y+1),bz)};
+ A.come=(b,quiet)=>{drop();A.data=b;uid=b.uid;spk=b.sp;spec=sp(b.sp);A.buff={};A.place();A.yaw=P.yaw;A.model=G.creatures.make(b.sp,{dark:0});A.model.root.position.copy(pos);A.out=true;show=.001;A.mood='stand';A.moodT=1.5;hasGoal=false;A.lift=0;px=pos.x;pz=pos.z;if(!quiet){C.fx('beam',C.v2(P.pos.x,P.pos.y+1.1,P.pos.z),C.v(pos.x,pos.y+.5,pos.z),{color:'#fff0b0',t:.3});light(pos,A.height);C.snd('sendout',pos)}A.model.play&&A.model.play('happy')};
+ A.play=n=>{const m=P.bonded?C.bondModel():A.model;if(m&&m.play)return m.play(n)||0;return 0};
+ function step(tx,tz,v,dt,turn=9){const dx=tx-pos.x,dz=tz-pos.z,d=Math.hypot(dx,dz);if(d<.05)return d;const m=Math.min(d,v*dt),y=Math.atan2(dx,dz);tmp.set(pos.x+dx/d*m,pos.y,pos.z+dz/d*m);C.collide(tmp,A.radius*.7);pos.x=tmp.x;pos.z=tmp.z;if(!A.lock)A.yaw+=clamp(angDiff(A.yaw,y),-turn*dt,turn*dt);return d}
+ A.step=step;
+ function idle(dt){A.moodT-=dt;const t=spec.temper;
+  if(A.moodT<=0){hasGoal=false;const r=Math.random();
+   if(still>9&&(t==='calm'||r<.55)){A.mood='rest';A.moodT=rnd(4,8);A.play(G.sky.isNight||still>40?'sleep':'eat')}
+   else if(t==='curious'&&r<.75||r<.3){A.mood='wander';A.moodT=rnd(2.5,4);const a=rnd(0,6.28),d=rnd(1.8,t==='curious'?5:3);goal.set(P.pos.x+Math.sin(a)*d,0,P.pos.z+Math.cos(a)*d);hasGoal=Math.abs(C.h(goal.x,goal.z)-P.pos.y)<2&&!C.water(goal.x,goal.z)}
+   else if(t==='fierce'&&r<.6){A.mood='spar';A.moodT=rnd(2,3.5);A.play(r<.45?'attack':'roar')}
+   else if(t==='timid'&&r<.7){A.mood='close';A.moodT=rnd(2,4);const a=P.yaw+Math.PI*.8*side;goal.set(P.pos.x+Math.sin(a)*1,0,P.pos.z+Math.cos(a)*1);hasGoal=true}
+   else{A.mood='stand';A.moodT=rnd(2,4);if(r>.85)A.play('happy')}}
+  let v=0;if(hasGoal){const d=Math.hypot(goal.x-pos.x,goal.z-pos.z);if(d>.35){step(goal.x,goal.z,1.7,dt,5);v=1.7}else{hasGoal=false;if(A.mood==='wander')A.play(Math.random()<.5?'eat':'notice')}}else if(A.mood==='stand'||A.mood==='close'){const y=Math.atan2(P.pos.x-pos.x,P.pos.z-pos.z);A.yaw+=angDiff(A.yaw,y)*Math.min(1,dt*2)}return v}
+ function watch(dt){lookT-=dt;if(lookT>0)return;lookT=.4;if(!A.model.lookAt)return;let o=null,d=11;if(C.active&&C.main)o=C.main;else for(const w of G.wild.list||[]){if(!w.pos)continue;const q=Math.hypot(w.pos.x-pos.x,w.pos.z-pos.z);if(q<d){d=q;o=w}}
+  if(o){look.copy(o.pos);look.y+=(o.model&&o.model.height||1)*.7;A.model.lookAt(look)}else if(still>1.5&&(A.mood==='stand'||A.mood==='close')){look.copy(P.pos);look.y+=1.4;A.model.lookAt(look)}else A.model.lookAt(null)}
+ function follow(dt){const pv=Math.hypot(P.vel.x,P.vel.z),pd=Math.hypot(P.pos.x-pos.x,P.pos.z-pos.z);if(pv<.4)still+=dt;else{still=0;if(A.mood!=='stand'){A.mood='stand';A.moodT=1}hasGoal=false}
+  if(pd>26||Math.abs(P.pos.y-pos.y)>9){far+=dt;if(far>.5||pd>45){far=0;light(pos,A.height);A.place();light(pos,A.height);A.yaw=P.yaw;show=.001;stuck=0;px=pos.x;pz=pos.z}return 0}far=0;
+  if(still>.8&&pd<5.5)return idle(dt);
+  const a=P.yaw+Math.PI-side*.75,off=1.7+A.radius,gx=P.pos.x+Math.sin(a)*off,gz=P.pos.z+Math.cos(a)*off,d=Math.hypot(gx-pos.x,gz-pos.z);
+  const want=d<.5?0:clamp(d*2.2,1.6,Math.max(9,pv*1.25));A.fspeed=damp(A.fspeed||0,want,7,dt);if(want){step(gx,gz,A.fspeed,dt)}else A.yaw+=angDiff(A.yaw,P.yaw)*Math.min(1,dt*3);
+  const mv=Math.hypot(pos.x-px,pos.z-pz)/dt;if(want>2&&mv<want*.2)stuck+=dt;else stuck=Math.max(0,stuck-dt*2);if(stuck>1.6){stuck=0;side=-side;if(pd>4){light(pos,A.height);A.place();show=.001}}
+  return want?A.fspeed:0}
+ A.downed=()=>{if(A.data)A.data.hp=0;C.cancel(A);const b=A.data;A.play('faint');G.emit('buddyDown',{buddy:b});C.toast((b.nick||b.sp)+' is out of light. It rests until a post or a tonic.');comeIn=1;nextT=2};
+ A.update=dt=>{const b=G.party.lead;A.inv=Math.max(0,A.inv-dt);if(A.inv<=0)A.invCmd=false;for(const k in A.buff)if((A.buff[k].t-=dt)<=0)delete A.buff[k];
+  /* fainted: lie a moment, go back as light, then the next one who can steps out */
+  if(comeIn>0&&(comeIn-=dt)<=0)A.away();
+  if(nextT>0){nextT-=dt;if(nextT<=0&&b&&b.hp<=0&&!P.bonded){const L=G.party.list,i=L.findIndex(q=>q.hp>0);if(i>=0){G.party.setLead(i);C.toast((L[i].nick||L[i].sp)+' steps out.')}}}
+  if(P.bonded){A.data=P.bonded;pos.copy(P.pos);A.yaw=P.yaw;if(A.out&&A.model){A.model.root.visible=false}A.lift=0;still=0;return}
+  if(!b){if(A.out)A.away(true);A.data=null;return}
+  if(!A.out){if(comeIn<=0&&b.hp>0)A.come(b);else A.data=b;return}
+  if(b.uid!==uid||b.sp!==spk){const grew=b.uid===uid;const x=pos.x,y=pos.y,z=pos.z;A.away(grew);A.come(b,grew);if(grew){pos.set(x,y,z);light(pos,A.height)}return}
+  if(b.hp<=0&&comeIn<=0&&nextT<=0){A.downed();return}
+  A.lock=false;let v=0;
+  if(comeIn>0){v=0}else if(C.active){still=0;v=C.buddyFight(dt)}else v=follow(dt);
+  /* mends slowly while nothing is wrong */
+  if(!C.active&&b.hp>0){healT+=dt;if(healT>1){healT=0;const m=A.maxHp;if(b.hp<m&&C.calmFor>6)b.hp=Math.min(m,b.hp+Math.max(1,Math.round(m*.02)))}}
+  /* height: swim, fly or walk */
+  const g=C.ground(pos.x,pos.z,pos.y+1.2),w=C.water(pos.x,pos.z);let y=g,air=false,swim=false;if(w!==null&&w>g+.35){if(flier()){y=w+.7;air=true}else if(w-g>A.height*.45){y=w-A.height*.45;swim=true}}
+  if(flier()&&(P.gliding||v>6.5)){y+=.9;air=true}pos.y=pos.y>y+3||pos.y<y-3?y:damp(pos.y,y,y>pos.y?16:11,dt);
+  const real=Math.hypot(pos.x-px,pos.z-pz)/Math.max(dt,1e-3);px=pos.x;pz=pos.z;A.speed=damp(A.speed,Math.min(real,12),12,dt);
+  if(show>0){show+=dt*3.2;if(show>=1)show=0}const m=A.model;if(!m)return;const k=show>0?(show<.7?show/.7*1.12:1.12-(show-.7)/.3*.12):1;m.root.scale.setScalar(k);
+  m.root.visible=true;m.root.position.set(pos.x,pos.y+A.lift,pos.z);m.root.rotation.y=A.yaw;m.setMove&&m.setMove(A.speed<.15?0:A.speed,{air:air||A.lift>.5,swim});watch(dt);m.update&&m.update(dt)};
+ A.whole=()=>{comeIn=0;nextT=0};
+ A.reset=()=>{comeIn=nextT=0;drop();A.data=null;still=0};
+ return A}
