@@ -22,7 +22,7 @@ uniform highp sampler3D tGI, tSDF; uniform vec4 uGi0, uGi1;   /* corner and 1/si
 uniform vec4 uSd0, uSd1; uniform sampler2D tCover; uniform vec4 uCov, uCov2; uniform float uTime, uRain;
 float lampK(int i, vec3 P, out vec3 L, out float q){
   vec3 d = uLP[i].xyz - P; float r2 = dot(d, d); q = sqrt(r2) + 1e-4; L = d / q; float a = q / uLP[i].w; if (a >= 1.) return 0.; a *= a; float w = 1. - a * a; w *= w;
-  float c = -dot(L, uLD[i].xyz), k = smoothstep(uLD[i].w, uLS[i].x, c); k = max(k, uLS[i].y * smoothstep(2.6, .3, q)); return w * k / mix(r2 + .32, 15. + r2 * .07, uLS[i].z); }
+  float c = -dot(L, uLD[i].xyz), k = smoothstep(uLD[i].w, uLS[i].x, c); k = max(k, uLS[i].y * smoothstep(2.6, .3, q)); return w * k / mix(r2 + .9, 15. + r2 * .07, uLS[i].z); }
 float shT(highp sampler2DShadow t, vec2 c, vec3 q, vec2 o, float size, float px){ vec2 m = clamp(q.xy + o, vec2(px * 1.5 / size), vec2(1. - px * 1.5 / size)); return textureLod(t, vec3(c + m * size, q.z), 0.); }
 /* one lamp's shadow. nz turns the pattern from pixel to pixel; TAPS is a tier's choice. Far from what throws it the edge is wide, close it is sharp */
 float shadow(int i, vec3 P, vec3 N, float q, float nz){
@@ -53,4 +53,4 @@ float roofAt(vec2 p){ vec2 u = (p - uCov.xy) * uCov.zw; if (any(greaterThan(abs(
 /* the glow of lamps in wet air, summed on paper instead of in steps: phones, and every reflection */
 export const AIR = `
 void airglow(vec3 A, vec3 P, inout vec3 W, inout vec3 K, float dens){ vec3 d = P - A; float len = length(d) + 1e-3; d /= len;
-  for (int i = 0; i < ${NL}; i++) { if (i >= uLN) break; vec3 q = uLP[i].xyz - A; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, .02)); if (h > uLP[i].w) continue; float s = (atan((len - b) / h) + atan(b / h)) / h; vec3 c = A + d * clamp(b + h * .4, 0., len), L; float r; float k = lampK(i, c, L, r) * (r * r + .32); vec3 e = uLC[i].rgb * s * (.12 + .88 * min(k, 1.)) * smoothstep(1., .2, h / uLP[i].w) * dens * (1. - uLS[i].z); if (uLC[i].w > .5) K += e; else W += e; } }`;
+  for (int i = 0; i < ${NL}; i++) { if (i >= uLN) break; vec3 q = uLP[i].xyz - A; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, .02)); if (h > uLP[i].w) continue; float s = (atan((len - b) / h) + atan(b / h)) / h; vec3 c = A + d * clamp(b + h * .4, 0., len), L; float r; float k = lampK(i, c, L, r) * (r * r + .9); vec3 e = uLC[i].rgb * s * (.12 + .88 * min(k, 1.)) * smoothstep(1., .2, h / uLP[i].w) * dens * (1. - uLS[i].z); if (uLC[i].w > .5) K += e * .25; else W += e * .8; } }`;

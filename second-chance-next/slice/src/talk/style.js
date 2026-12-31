@@ -7,6 +7,7 @@ export const CSS = `
 #scn .tk-say { font: 500 1.42em/1.34 Newsreader, "Iowan Old Style", Georgia, serif; color: #f6f4ee; text-wrap: pretty; }
 #scn .tk-said[data-who=dez] .tk-say, #scn .tk-air[data-who=vo] .tk-say { font-style: italic; }
 #scn .tk-more { height: 1.6em; margin-top: .35em; text-align: right; color: #b9bdc6; font-size: .93em; }
+#scn .tk-choosing .tk-more { display: none; } #scn .tk-picking .tk-said { display: none; }
 #scn .tk-list { display: flex; flex-direction: column; gap: .4em; }
 #scn .tk-list:empty { display: none; }
 #scn .tk-head { color: #f6f4ee; font-weight: 700; padding: .2em .1em; text-shadow: 0 1px 4px #000; }
@@ -26,6 +27,7 @@ export const CSS = `
 #scn .tk-reply { margin-top: .5em; pointer-events: auto; min-width: 14em; animation: none; } #scn .tk-reply > i { background: #c9cdd5; top: auto; height: .28em; background: #0b0e14; }
 #scn .tk-ask { position: absolute; left: max(4.4%, 16px); bottom: 14%; width: min(22em, 80%); display: flex; flex-direction: column; gap: .4em; } #scn .tk-ask .tk-who { font-size: 1.15em; color: #f6f4ee; text-shadow: 0 1px 4px #000; }
 #scn .tk-nell { position: absolute; right: 74px; top: 16px; min-width: 60px; height: 46px; border: 1.5px solid #ffffff70; border-radius: 23px; background: #0b0e1488; color: #f6f4ee; font: 600 15px sans-serif; }
+@media (max-height: 640px) { #scn .tk-card .tk-note { display: none; } #scn .tk-card.on .tk-note { display: block; } #scn .tk-card { min-height: 44px; justify-content: center; } }
 @media (max-width: 700px) and (orientation: portrait) { #scn .tk-col { width: auto; left: 16px; } #scn .tk-air { width: 92%; } }
 @media (max-height: 480px) { #scn .tk-col { width: 46%; bottom: 4%; gap: .3em; } #scn .tk-slip { min-height: 44px; } #scn .tk-list { gap: 4px; } #scn .tk-say { font-size: 1.2em; } }
 `;
