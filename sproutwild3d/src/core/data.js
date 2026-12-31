@@ -12,7 +12,7 @@ export const xpFor=lv=>12+lv*lv*2;
 /* who lives where: [species, weight] and level range */
 export const WILDS={MEADOW:{lv:[2,5],n:14,t:[['CINDERCAP',3],['PEBBLIT',3],['FERNFANG',3],['DRIZZLET',2],['ZIPWIG',2]]},SQUIRE:{lv:[5,8],n:11,t:[['LANTERNWISP',2],['FERNFANG',3],['PEBBLIT',2],['DRIZZLET',2],['CLOVERIMP',2]]},
  HOLLOW:{lv:[7,11],n:11,t:[['MELONKIN',4],['FERNFANG',2],['MAGMOSS',1],['CLOVERIMP',2]]},WASTES:{lv:[9,14],n:12,t:[['CINDERCAP',3],['MAGMOSS',2],['PEBBLIT',2],['BOULDERHOUND',2],['ZIPWIG',2]]},SHORE:{lv:[8,13],n:12,t:[['DRIZZLET',3],['TIDEBUD',3],['FERNFANG',1],['CLOVERIMP',2]]},
- GLOOM:{lv:[14,18],n:11,t:[['MAGMOSS',2],['TIDEBUD',2],['BLOOMBOAR',2],['VOLTHARE',2],['LANTERNWISP',2]]},PEAK:{lv:[17,22],n:11,t:[['VOLTHARE',3],['BOULDERHOUND',2],['BLOOMBOAR',2],['AURICORN',1]]}};
+ GLOOM:{lv:[14,18],n:11,t:[['MAGMOSS',2],['TIDEBUD',2],['VOLTHARE',3],['LANTERNWISP',2]]},PEAK:{lv:[17,22],n:11,t:[['VOLTHARE',3],['BOULDERHOUND',2],['ZIPWIG',2]]}};
 /* the four GUARDIANS OF THE LIGHT. Each keeps a Sigil. x,z is the middle of its arena, r the arena radius */
 export const GUARDIANS=[{sp:'STONESQUIRE',region:'SQUIRE',lv:8,x:25,z:330,r:26,sigil:'STONE SIGIL',c:'#c8ccd4'},{sp:'PYTHORN',region:'HOLLOW',lv:12,x:205,z:165,r:20,sigil:'ROOT SIGIL',c:'#c89058'},
  {sp:'BLOOMBOAR',region:'WASTES',lv:15,x:345,z:-95,r:22,sigil:'VERDANT SIGIL',c:'#7ec850'},{sp:'AURICORN',region:'GLOOM',lv:19,x:195,z:-300,r:24,sigil:'GOLD SIGIL',c:'#f8e060'}];

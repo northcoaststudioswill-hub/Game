@@ -2,7 +2,7 @@ import {THREE} from './core/kit.js';import * as DATA from './core/data.js';impor
 import {createSave} from './core/save.js';import {createInteract} from './core/interact.js';import {createParty} from './core/party.js';
 import {createWorld} from './world/terrain.js';import {createFlora} from './world/flora.js';import {createSky} from './world/sky.js';import {createFx} from './world/fx.js';import {createAudio} from './world/audio.js';
 import {createChars} from './actors/chars.js';import {createCreatures} from './actors/creatures.js';
-import {createInput} from './play/input.js';import {createPlayer} from './play/player.js';import {createSprouts} from './play/sprouts.js';import {createWild} from './play/wild.js';import {createBattle} from './play/battle.js';
+import {createInput} from './play/input.js';import {createPlayer} from './play/player.js';import {createSprouts} from './play/sprouts.js';import {createWild} from './play/wild.js';import {createBattle} from './play/battle.js';import {createGuardians} from './play/guardian.js';
 import {createHome} from './home/home.js';import {createTown} from './home/town.js';import {createUI} from './ui/ui.js';import {createStory} from './core/story.js';
 const canvas=document.getElementById('game'),dev=/[?&]dev\b/.test(location.search);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!dev,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
@@ -12,7 +12,7 @@ const G=window.G={THREE,DATA,HEIGHT,canvas,renderer,dev,phone,scene:new THREE.Sc
  on(e,f){(hooks[e]=hooks[e]||[]).push(f)},emit(e,a){for(const f of hooks[e]||[])try{f(a)}catch(x){console.error(e,x)}},
  get playing(){return G.mode==='play'},setMode(m){if(m===G.mode)return;const from=G.mode;G.mode=m;G.emit('mode',{from,to:m})}};
 /* creation order matters: later systems may read earlier ones while being created */
-const make=[['save',createSave],['input',createInput],['audio',createAudio],['world',createWorld],['sky',createSky],['fx',createFx],['flora',createFlora],['chars',createChars],['creatures',createCreatures],['interact',createInteract],['party',createParty],['player',createPlayer],['sprouts',createSprouts],['wild',createWild],['battle',createBattle],['home',createHome],['town',createTown],['ui',createUI],['story',createStory]];
+const make=[['save',createSave],['input',createInput],['audio',createAudio],['world',createWorld],['sky',createSky],['fx',createFx],['flora',createFlora],['chars',createChars],['creatures',createCreatures],['interact',createInteract],['party',createParty],['player',createPlayer],['sprouts',createSprouts],['wild',createWild],['battle',createBattle],['guardians',createGuardians],['home',createHome],['town',createTown],['ui',createUI],['story',createStory]];
 for(const[k,f]of make)G[k]=f(G);
 /* update order */
 const order=['input','story','player','sprouts','wild','battle','party','home','town','interact','world','flora','fx','sky','audio','ui'];
