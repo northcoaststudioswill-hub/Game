@@ -4,6 +4,12 @@
   "moves": [
     {
       "node": "needle",
+      "line": 0,
+      "who": "otis",
+      "hands": "needle|work"
+    },
+    {
+      "node": "needle",
       "line": 6,
       "who": "otis",
       "joint": "handR",
