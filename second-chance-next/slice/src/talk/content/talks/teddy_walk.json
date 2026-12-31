@@ -1,0 +1,80 @@
+{
+  "_note": "On the way from the car to the fire escape, under one umbrella. He is not being funny. If you stop he waits; if you leave him behind he stops talking until he has caught up.",
+  "walk": true,
+  "who": [
+    "dez",
+    "teddy"
+  ],
+  "start": "a",
+  "nodes": {
+    "a": {
+      "lines": [
+        {
+          "who": "teddy",
+          "say": "May I ask you something? Does he know one is coming?",
+          "voice": "teddy_100"
+        }
+      ],
+      "verbs": {
+        "press": {
+          "label": "Answer him",
+          "go": "b"
+        },
+        "letlie": {
+          "label": "Say nothing",
+          "go": "q"
+        }
+      }
+    },
+    "b": {
+      "lines": [
+        {
+          "who": "dez",
+          "say": "Who, Iggy?",
+          "voice": "dez_330"
+        },
+        {
+          "who": "teddy",
+          "say": "When I call on people, they've usually gone out.",
+          "voice": "teddy_101"
+        },
+        {
+          "who": "dez",
+          "say": "Do you telephone first?",
+          "voice": "dez_331"
+        },
+        {
+          "who": "teddy",
+          "say": "Always.",
+          "voice": "teddy_102"
+        },
+        {
+          "who": "dez",
+          "say": "There you are, then.",
+          "voice": "dez_332"
+        },
+        {
+          "do": "He thinks about it for the length of a shop front.",
+          "wait": 1.8,
+          "who": "teddy"
+        },
+        {
+          "who": "teddy",
+          "say": "I thought it was polite.",
+          "voice": "teddy_103"
+        }
+      ],
+      "end": true
+    },
+    "q": {
+      "lines": [
+        {
+          "who": "teddy",
+          "say": "You're thinking. I'll hold the umbrella.",
+          "voice": "teddy_104"
+        }
+      ],
+      "end": true
+    }
+  }
+}

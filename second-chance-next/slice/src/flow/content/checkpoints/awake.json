@@ -1,0 +1,6 @@
+{"name": "On his feet",
+  "map": "ferry",
+  "night": "friday",
+  "at": "wake",
+  "quest": "friday",
+  "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat", "set signed"]}

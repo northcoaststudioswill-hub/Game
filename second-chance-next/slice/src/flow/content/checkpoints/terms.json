@@ -1,0 +1,6 @@
+{"name": "Mr. Tally",
+  "map": "ferry",
+  "night": "friday",
+  "at": "wake",
+  "quest": "friday",
+  "open": "terms", "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat"]}

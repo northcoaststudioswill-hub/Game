@@ -1,0 +1,1 @@
+{ "name": "A hand on your coat", "map": "ferry", "at": "grab", "layer": "tonight", "effects": ["give card", "fight grip"] }
