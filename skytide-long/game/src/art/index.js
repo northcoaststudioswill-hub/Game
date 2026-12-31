@@ -125,7 +125,8 @@ export default function create(G) {
   Object.assign(art, {
     adapt,
     // resolves when everything in the current scene can be drawn without compiling. progress(0..1) is optional
-    async compile(cb) { G.crowd?.build();
+    async compile(cb) {
+      if (G.twins) { for (const e of G.entities) try { e.frame?.(0, 0); } catch (x) { console.warn('first frame', e.type, x); } G.twins.frame(); G.crowd?.build(); }   // light of the windows, mist, water, twins are only made in their first frame: let that be now, while no time passes, or their shaders are built when he already wants to run (Rae)
       const progress = p => { cb?.(p); if (!G.booted) G.events.emit('boot:progress', { p: .4 + .55 * p, what: 'shaders' }); };
       const jobs = jobsIn(G.scene); let t = performance.now(); G.scene.updateMatrixWorld(true);
       for (let i = 0; i < jobs.length; i++) { start(jobs[i]); if (performance.now() - t > 10) { progress(.4 * i / jobs.length); await tick(); t = performance.now(); } }
