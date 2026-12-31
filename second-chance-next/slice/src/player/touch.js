@@ -1,0 +1,65 @@
+/* PLAYER: the glass. The left thumb has a stick that is wherever it comes down and follows if it wanders; the right thumb turns the
+   picture anywhere there is no button, and a thumb that is holding a button may turn it too, without letting go. The buttons are the ones that
+   mean something now, and no others: in talk the answers are the buttons, so there are none. The one in reach says what it will do.
+   Drawn in ui.layer('touch'); on a computer it is never made. */
+const none = () => {};
+/* where a thumb rests, counted from the corner in buttons: across, up, size */
+const BIG = [0.78, 0.8, 1.22], NEXT = [2.02, 0.56, 0.95], OVER = [0.58, 2.06, 0.95], FAR = [1.86, 1.76, 0.88], OUT = [3.14, 0.52, 0.82];
+const SETS = {
+  street: [['use', BIG], ['attend', NEXT], ['step', OVER]], up: [['use', BIG], ['step', OVER]],
+  fight: [['hit', BIG], ['step', NEXT], ['attend', OVER, 'touch_square'], ['power', FAR], ['use', OUT]],
+  minute: [['putout', BIG, 'putout'], ['eyes', NEXT, 'touch_eyes'], ['name', OVER, 'name'], ['setdown', FAR, 'setdown'], ['leave', OUT, 'leave']], none: []
+};
+const TOP = [['pause', 0], ['coat', 1], ['nell', 2]], CSS = `
+#scn .l-touch > :not(.tp) { display: none !important; } #scn .tp { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+#scn .tp button { position: absolute; padding: 0; border: 1.5px solid rgba(246,244,238,.5); border-radius: 50%; background: rgba(8,10,14,.5); color: #f6f4ee; font: 600 16px/1.05 "Archivo Narrow","Arial Narrow",Arial,sans-serif; transition: opacity .18s, background .12s; touch-action: none; overflow: hidden; }
+#scn .tp button b { position: relative; font-weight: 600; pointer-events: none; padding: 0 .3em; display: block; } #scn .tp button i { position: absolute; inset: 0; border-radius: 50%; transform: scale(0); background: rgba(246,244,238,.4); pointer-events: none; }
+#scn .tp button.dn { background: #f6f4ee; color: #0b0e14; } #scn .tp button.dim { opacity: .34; } #scn .tp button.top { font-size: 16px; border-color: rgba(246,244,238,.32); background: rgba(8,10,14,.34); }
+#scn .tp .st { position: absolute; left: 0; top: 0; border: 1.5px solid rgba(246,244,238,.34); border-radius: 50%; opacity: 0; transition: opacity .16s; pointer-events: none; } #scn .tp .st.on { opacity: 1; } #scn .tp .st.rest { opacity: .3; }
+#scn .tp .st i { position: absolute; left: 50%; top: 50%; border-radius: 50%; background: rgba(246,244,238,.42); } #scn .tp .st.far { border-color: rgba(246,244,238,.8); }
+#scn.thumbs .l-minute .hint { display: none; } #scn.thumbs .l-minute .col { pointer-events: none; bottom: auto; top: 22%; }`;
+export function makeTouch(game, P) {
+  const T = { frame: none, buzz: none, layout: () => ({}) }; if (game.headless) return T;
+  const { input, data, settings } = game, b = P.body, vis = [], stick = { id: -1, ox: 0, oy: 0, r: 56 }, look = { id: -1, x: 0, y: 0, v: 0 }; let pad = null, st = null, nub = null, set = null, size = 0, w = 0, h = 0, word = '', dim = null, fast = false, on = null, words = 1, k0 = -1; const holds = new Map();
+  const el = (tag, cls, to, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (to) to.append(e); return e; };
+  T.buzz = ms => { try { if (navigator.vibrate && ms > 0) navigator.vibrate(Math.min(60, ms)); } catch (e) { /* no motor */ } };
+  /* which set of buttons belongs to this moment */
+  const mode = () => { const m = game.mode.now; return m === 'fight' || m === 'minute' ? m : m !== 'street' ? 'none' : b.state === 'climb' || b.state === 'hang' ? 'up' : 'street'; };
+  const say = (a, id) => { if (id) return data.line(id); if (a === 'use' && set === 'up') return data.line('touch_up'); if (a === 'step' && set === 'up') return data.line('touch_letgo'); return data.line('touch_' + a); };
+  function build(m) {
+    for (const [id, q] of holds) { input.touch(q.a, false); holds.delete(id); } set = m; size = Math.max(58, Math.min(86, Math.min(w, h) * 0.175)); words = Math.max(1, settings.get('text')); for (const v of vis) v.e.remove(); vis.length = 0; word = ''; dim = null; k0 = -1;
+    const put = (a, x, y, s, text, cls, corner) => { const e = el('button', cls, pad); e.append(el('i'), el('b', '', null, text)); const d = Math.max(48, s); e.style.width = e.style.height = d + 'px'; e.style.right = `calc(${Math.round(x - d / 2)}px + env(safe-area-inset-right, 0px))`; e.style[corner] = `calc(${Math.round(y - d / 2)}px + env(safe-area-inset-${corner}, 0px))`; e.style.fontSize = Math.round(Math.min(22, Math.max(16, d * 0.22) * Math.min(1.35, words))) + 'px'; e.dataset.a = a; vis.push({ a, e, i: e.firstChild, b: e.lastChild }); };
+    for (const [a, p, id] of SETS[m]) put(a, p[0] * size + 10, p[1] * size + 8, p[2] * size, say(a, id), '', 'bottom'); if (m !== 'none') for (const [a, i] of TOP) if (i === 0 || m === 'street') put(a, 36 + i * 62, 34, 50, say(a), 'top', 'top');
+    st.classList.toggle('rest', m !== 'none' && stick.id < 0); if (stick.id < 0) rest();
+  }
+  function rest() { stick.r = Math.max(46, Math.min(72, size * 0.86)); place(stick.r + 34, h - stick.r - 30); nub.style.transform = 'translate(-50%,-50%)'; }
+  function place(x, y) { const r = stick.r; st.style.width = st.style.height = r * 2 + 'px'; nub.style.width = nub.style.height = r * 0.84 + 'px'; st.style.transform = `translate(${x - r}px, ${y - r}px)`; }
+  function down(e) {
+    if (e.pointerType !== 'touch') return; e.preventDefault(); e.stopPropagation(); game.bus.emit('input.gesture'); input.setDevice('touch'); const q = e.target.closest && e.target.closest('button');
+    try { pad.setPointerCapture(e.pointerId); } catch (er) { /* a made-up finger */ }
+    if (q) { const a = q.dataset.a; input.touch(a, true); q.classList.add('dn'); holds.set(e.pointerId, { a, q, x: e.clientX, y: e.clientY, turning: false }); if (a === 'putout' || a === 'attend') T.buzz(8); return; }
+    if (set === 'none') return; if (e.clientX < w * 0.44 && stick.id < 0) { stick.id = e.pointerId; stick.ox = Math.max(stick.r * 0.8, e.clientX); stick.oy = Math.min(h - stick.r * 0.6, e.clientY); place(stick.ox, stick.oy); st.classList.add('on'); st.classList.remove('rest'); move(e); } else if (look.id < 0) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; look.v = 0; }
+  }
+  function turn(dx, dy) { const d = Math.sqrt(dx * dx + dy * dy); look.v += (d - look.v) * 0.4; const k = 1.55 * Math.max(1, Math.min(1.7, 640 / Math.max(320, h))) * (0.72 + Math.min(0.5, look.v * 0.035)); input.touchLook(dx * k, dy * k * 0.8); }
+  function move(e) {
+    if (e.pointerId === stick.id) {
+      let x = e.clientX - stick.ox, y = e.clientY - stick.oy, l = Math.sqrt(x * x + y * y); const r = stick.r; if (l > r * 1.3) { const k = 1 - r * 1.3 / l; stick.ox += x * k; stick.oy += y * k; place(stick.ox, stick.oy); x = e.clientX - stick.ox; y = e.clientY - stick.oy; l = r * 1.3; }
+      const m = Math.min(1, Math.max(0, l / r - 0.13) / 0.8), c = l > 0 ? m / l : 0; input.touchStick(x * c, -y * c); const n = l > r ? r / l : 1; nub.style.transform = `translate(-50%,-50%) translate(${x * n}px, ${y * n}px)`; return;
+    }
+    const q = holds.get(e.pointerId); if (q) { const dx = e.clientX - q.x, dy = e.clientY - q.y; if (!q.turning && dx * dx + dy * dy < 260) return; if (q.turning) turn(dx, dy); q.turning = true; q.x = e.clientX; q.y = e.clientY; return; }
+    if (e.pointerId === look.id) { turn(e.clientX - look.x, e.clientY - look.y); look.x = e.clientX; look.y = e.clientY; }
+  }
+  function up(e) { if (e.pointerId === stick.id) { stick.id = -1; input.touchStick(0, 0); st.classList.remove('on', 'far'); fast = false; st.classList.toggle('rest', set !== 'none'); rest(); } if (e.pointerId === look.id) look.id = -1; const q = holds.get(e.pointerId); if (q) { input.touch(q.a, false); q.q.classList.remove('dn'); holds.delete(e.pointerId); } }
+  function make() {
+    const lay = game.ui.layer && game.ui.layer('touch'); if (!lay) return; lay.append(el('style', '', null, CSS)); pad = el('div', 'tp', lay); st = el('div', 'st', pad); nub = el('i', '', st); w = innerWidth; h = innerHeight; size = 64; pad.addEventListener('pointerdown', down); pad.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, up); pad.addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('resize', () => { w = innerWidth; h = innerHeight; if (pad) build(mode()); }); game.bus.on('settings.change', k => { if (k === 'text') build(mode()); }); game.bus.on('input.device', d => root(d)); root(input.device);
+  }
+  const root = d => { const t = d === 'touch'; if (t !== on) { on = t; document.getElementById('scn').classList.toggle('thumbs', t); } };
+  T.frame = () => {
+    if (!pad) { if (!game.hooks.ready) return; make(); if (!pad) return; } if (input.device !== 'touch') return; const m = mode(); if (m !== set) build(m); if (P.sprinting !== fast) { fast = P.sprinting; st.classList.toggle('far', fast); }
+    if (set === 'street' || set === 'fight') { const t = game.act.best, s = t ? t.verb || t.label : say('use'), d = !t; for (let i = 0; i < vis.length; i++) if (vis[i].a === 'use') { if (s !== word) { word = s; vis[i].b.textContent = s; } if (d !== dim) { dim = d; vis[i].e.classList.toggle('dim', d); } } }
+    if (set === 'minute') { const M = game.minute, k = Math.round((M.progress || 0) * 50) / 50, s = M.near ? data.line(M.model.isOn(M.near) ? 'putout' : 'undo') : data.line('putout'), d = !M.near; if (k !== k0) { k0 = k; vis[0].i.style.transform = `scale(${k})`; } if (s !== word) { word = s; vis[0].b.textContent = s; } if (d !== dim) { dim = d; vis[0].e.classList.toggle('dim', d); vis[1].e.classList.toggle('dim', d); } }
+  };
+  /* for tests: what is on the glass */
+  T.layout = () => ({ set, n: vis.length, items: vis.map(v => { const r = v.e.getBoundingClientRect(); return { a: v.a, t: v.b.textContent, x: r.left, y: r.top, w: r.width, h: r.height, fits: v.b.scrollWidth <= r.width + 1 }; }) }); return T;
+}
