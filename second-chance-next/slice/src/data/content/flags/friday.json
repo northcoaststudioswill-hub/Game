@@ -1,11 +1,24 @@
 {
   "struck_iggy": {
-    "note": "The account from the ledge was struck out"
+    "note": "The photographer's account was struck out"
   },
   "struck_otis": {
     "note": "The account from the step was struck out"
   },
   "struck_own": {
     "note": "Your own account was struck out"
+  },
+  "stood_ledge": {
+    "note": "Has stood on the ledge over the awning"
+  },
+  "stood_awning": {
+    "note": "Has stood under the awning"
+  },
+  "stood_doorway": {
+    "note": "Has stood on the cold store step"
+  },
+  "iggy_moved": {
+    "note": "Was asked a second time, in the road, and said something different",
+    "by": "the talk iggy_again, still to be written"
   }
 }

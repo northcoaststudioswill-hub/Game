@@ -179,6 +179,8 @@ beats/<id>        { "steps": [{ "do": ["effects"] }, { "cam": { "at": [], "look"
 ```
 
 - A light is an answer: from `eye` toward `look`, `cone` degrees across, `reach` metres. A figure exists only while a light that `shows` it is lit.
+- **Anybody may be asked twice.** `"again": { "when": "asked_again", "eye": [], "look": [], "say": "" }` in a light is what changes in it while `when` holds: the
+  same person, somewhere else, and the light moves with them. The same light, so putting it out and naming in it are unaffected. Nothing moves after it is entered.
 - What the player does is in `minute.model` (`src/minute/model.js`), which has no picture in it: `putOut relight name setDown pickUp ready enter`. `strike` lights must be out before it can be entered.
 - `rules`: the first whose `if` holds runs when it is entered. The words are the same whichever it was.
 - **`truth` is for tests and later nights.** The build cuts it out of what is shipped, with every `_note`. No code may read it to decide what to show, and `SCN.state()` never holds it.
