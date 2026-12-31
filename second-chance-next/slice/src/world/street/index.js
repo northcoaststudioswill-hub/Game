@@ -16,8 +16,8 @@ import { THINGS } from './things.js';
 export { CLOCK, THINGS };
 
 export const SCENERY_LAMPS = [
-  { id: 'lethe_in', kind: 'bulb', scenery: true, at: [-10.5, 2.3, 13.3], aim: [-10.5, 0, 12.9], power: 13, range: 8, angle: 76, color: '#ffdca0' },
-  { id: 'kitchen', kind: 'bulb', scenery: true, on: false, at: [-4.1, 2.1, 16.35], aim: [-3.2, 0.6, 16.45], power: 11, range: 6, angle: 78, color: '#ffe2b0' }
+  { id: 'lethe_in', kind: 'bulb', scenery: true, at: [-10.5, 2.5, 12.95], aim: [-10.5, 0.9, 14.6], power: 26, range: 9, angle: 78, color: '#ffdca0' },
+  { id: 'kitchen', kind: 'bulb', scenery: true, on: false, at: [-4.1, 2.1, 16.35], aim: [-3.2, 0.6, 16.45], power: 6, range: 6, angle: 78, color: '#ffe2b0' }
 ];
 const post = (id, x, y, z, w, h, d = w, o = {}) => ({ id, at: [x, y, z], size: [w, h, d], open: true, walk: false, hidden: true, ...o });
 export const EXTRA_SOLIDS = [

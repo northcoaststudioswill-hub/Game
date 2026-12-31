@@ -63,7 +63,7 @@ export class Mesher {
   /* a sheet of corrugated iron. The ridges are the renderer's; it is a flat thing with an edge */
   sheet(a, u, v, o = {}) { const q = (s, t) => [0, 1, 2].map(e => a[e] + u[e] * s + v[e] * t); this.quad(q(0, 0), q(1, 0), q(1, 1), q(0, 1), { kind: 'tin', ...o }); return this; }
   /* a wire that hangs: sag metres at the middle */
-  wire(a, b, sag, r = 0.008, o = {}) { const n = o.seg || 10, P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t)]); } return this.tube(P, r, { kind: 'iron', tone: 0.06, k: 3, ...o }); }
+  wire(a, b, sag, r = 0.008, o = {}) { const n = o.seg || 10, P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t)]); } return this.tube(P, r, { kind: 'wire', tone: 0.05, k: 3, ...o }); }
 
   /* everything, as plain arrays */
   finish() {
