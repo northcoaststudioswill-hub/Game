@@ -32,7 +32,7 @@
    Sounds are its own cues in content/cues/fight.json, by name: whoever makes better ones changes the file and nothing here. */
 import { MEN } from './tune.js'; import { addPoses } from './poses.js'; import { makeProps } from './props.js'; import { makeMen } from './men.js'; import { makeDez } from './dez.js'; import { makeGrip } from './grip.js'; import { makeWords } from './words.js'; import { makeEar } from './ear.js'; import { makeRig } from './rig.js';
 export function install(game) {
-  const { bus, world, people, player, content, cam } = game, p = player.body, gone = [], DROP = { over: 0.1 }, EASE = { over: 0.5 }, SLOW = { over: 0.34 }; addPoses(people);
+  const { bus, world, render, people, player, content, cam } = game, p = player.body, gone = [], DROP = { over: 0.1 }, EASE = { over: 0.5 }, SLOW = { over: 0.34 }; addPoses(people);
   const F = {
     on: null, men: [], def: null, time: 0, falls: 0, slips: 0, rest: false, near: true, away: 0, flying: null, grip: null, dez: null, M: null, prize: null, ending: null, down: null, bag: null,
     start(id) {
@@ -57,11 +57,11 @@ export function install(game) {
       if (!F.rest) F.time += dt; range(dt); F.M.perceive(w); F.M.direct(w); D.fixed(dt); if (F.down || F.ending) return;
       for (let i = 0; i < F.men.length; i++) { const m = F.men[i]; F.M.think(m, w); if (F.ending) return; if (m.state === 'down') settle(m, w); } apart();
     },
-    /* the man who was hit shakes, not the picture */
-    frame() { for (let i = 0; i < F.men.length; i++) { const m = F.men[i]; if (m.shake > 0 && m.stop > 0) { const r = m.figure.root, s = m.shake * 0.028 * (m.stop & 1 ? 1 : -1); r.position.x += Math.cos(m.body.yaw) * s; r.position.z -= Math.sin(m.body.yaw) * s; } } if (D.shake > 0 && D.stop > 0 && player.figure) player.figure.root.position.x += D.shake * 0.025 * (D.stop & 1 ? 1 : -1); words.frame(); }
+    /* the man who was hit shakes, not the picture. An edge of light on whoever has turned on you: less in the dark, but never none */
+    frame() { if (render.edge) for (let i = 0; i < F.men.length; i++) { const m = F.men[i], k = m.state === 'down' || F.rest || F.down || m.state === 'rummage' ? 0 : m.sees ? 0.8 : 0.45; if (k !== m.edge) { m.edge = k; render.edge(m.figure, k); } } for (let i = 0; i < F.men.length; i++) { const m = F.men[i]; if (m.shake > 0 && m.stop > 0) { const r = m.figure.root, s = m.shake * 0.028 * (m.stop & 1 ? 1 : -1); r.position.x += Math.cos(m.body.yaw) * s; r.position.z -= Math.sin(m.body.yaw) * s; } } if (D.shake > 0 && D.stop > 0 && player.figure) player.figure.root.position.x += D.shake * 0.025 * (D.stop & 1 ? 1 : -1); words.frame(); }
   };
   F.props = makeProps(game); const D = makeDez(game, F); F.M = makeMen(game, F); const words = makeWords(game, F), grip = makeGrip(game, F); makeEar(game, F); const rig = makeRig(game, F); cam.register('fight', rig); const street = secs => { if (cam.id !== 'fight') return; player.view.yaw = rig.yaw; cam.use('street', secs); };
-  function end(quiet) { if (F.on && F.def) { game.mode.pop('fight'); player.pace = 1; if (!quiet || player.figure) player.release('fight'); } F.on = null; F.ending = F.down = F.flying = null; F.rest = false; game.act.remove('fight:bottle'); for (const m of F.men) { m.ring.o.visible = false; m.figure.frozen = false; } if (player.figure) player.figure.frozen = false; if (!quiet) street(0.6); }
+  function end(quiet) { if (F.on && F.def) { game.mode.pop('fight'); player.pace = 1; if (!quiet || player.figure) player.release('fight'); } F.on = null; F.ending = F.down = F.flying = null; F.rest = false; game.act.remove('fight:bottle'); for (const m of F.men) { m.ring.o.visible = false; m.figure.frozen = false; if (render.edge) render.edge(m.figure, 0); } if (player.figure) player.figure.frozen = false; if (!quiet) street(0.6); }
 
   /* ---------- the bottle, standing where somebody left it, and where it goes */
   function stand(at) { const o = F.props.bottle(); o.position.set(...at); game.layers.groups.tonight.add(o); game.act.add({ id: 'fight:bottle', at, r: 1.5, label: game.data.line('fight_bottle'), verb: game.data.line('fight_take'), mode: 'fight', run() { gone_('fight:bottle'); D.arm(o); } }); }
@@ -105,7 +105,7 @@ export function install(game) {
     if (E.t < 2.2) return; if (!E.said) { E.said = true; game.mode.pop('fight'); bus.emit('fight.last', m); game.talk.start(talk, { with: m.id }); return; } if (!game.talk.now) over();
   }
   function over() {
-    const id = F.on, d = F.def, men = F.men; if (!F.ending.said) game.mode.pop('fight'); player.release('fight'); player.pace = 1; game.act.remove('fight:bottle'); if (D.bottle) dropped(); F.on = null; F.ending = null; F.men = []; for (const m of men) { m.figure.lookAt(null); if (d.leave) gone.push({ m, t: E0(m), to: d.leave }); } if (d.prize) prize(id); street(0.8); game.rules.run(d.won); bus.emit('fight.end', id, true);
+    const id = F.on, d = F.def, men = F.men; if (!F.ending.said) game.mode.pop('fight'); player.release('fight'); player.pace = 1; game.act.remove('fight:bottle'); if (D.bottle) dropped(); F.on = null; F.ending = null; F.men = []; for (const m of men) { m.figure.lookAt(null); if (render.edge) render.edge(m.figure, 0); if (d.leave) gone.push({ m, t: E0(m), to: d.leave }); } if (d.prize) prize(id); street(0.8); game.rules.run(d.won); bus.emit('fight.end', id, true);
   }
   const E0 = m => m.spent ? 0.9 : 0; function dropped() { const o = D.bottle; D.bottle = null; o.removeFromParent(); o.position.set(p.x, 0, p.z); o.rotation.set(0, 0, 0); game.layers.groups.tonight.add(o); }
   function prize(id) { const d = content.fights[id], P = d.prize, at = F.bag ? F.bag.position : { x: d.satchel[0], z: d.satchel[2] }; F.prize = { id, x: at.x, z: at.z }; if (!F.bag) F.bag = F.props.satchel(at.x, 0, at.z); const bag = F.bag; game.act.add({ id: 'fight:satchel', at: [at.x, 0, at.z], r: 1.9, label: game.data.line(P.label), verb: game.data.line(P.verb), run() { gone_('fight:satchel'); bag.removeFromParent(); F.bag = null; F.prize = null; if (player.figure) player.figure.pose('d_knee', { over: 0.2, hold: 0.5, then: 'idle' }); game.rules.run(P.effects); bus.emit('fight.prize', id); } }); }

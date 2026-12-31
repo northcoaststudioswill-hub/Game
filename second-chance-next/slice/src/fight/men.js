@@ -5,7 +5,7 @@ import { KIND, MOVE, MEN } from './tune.js';
 const sin = Math.sin, cos = Math.cos, sqrt = Math.sqrt;
 const FREE = { wait: 1, come: 1, lost: 1, match: 1, rummage: 1, back: 1 }, OPEN = { recover: 1, stagger: 1, held: 1, lost: 1, match: 1, rummage: 1, windup: 1, back: 1, shoved: 1 };
 export function makeMen(game, F) {
-  const { bus, world, people, player } = game, rng = game.rng('fight'), p = player.body, D = F.dez; let next = 0, last = null, pairAt = 0, pairMan = null;
+  const { bus, world, render, people, player } = game, MATCH = 'fight:match', rng = game.rng('fight'), p = player.body, D = F.dez; let next = 0, last = null, pairAt = 0, pairMan = null;
   const M = {
     FREE, OPEN,
     make(def, i) {
@@ -92,7 +92,7 @@ export function makeMen(game, F) {
   function burning() { for (let i = 0; i < F.men.length; i++) { const m = F.men[i]; if (m.state === 'match' && m.t > MEN.match.strike) { mm.d = dist(m.body, p); return mm; } } return null; }
   function inside(q) { const B = F.def.bounds; return !B || (q.x > B.x[0] && q.x < B.x[1] && q.z > B.z[0] && q.z < B.z[1]); }
   function between(m) { const h = D.held; if (!h || h === m) return false; const ax = p.x - m.body.x, az = p.z - m.body.z, l = sqrt(ax * ax + az * az) || 1, t = ((h.body.x - m.body.x) * ax + (h.body.z - m.body.z) * az) / l; return t > 0 && t < l; }
-  function drop(m) { if (m.flame) { m.flame.removeFromParent(); m.flame = null; } if (D.by === m) D.freed(); }
+  function drop(m) { if (m.flame) { m.flame.removeFromParent(); m.flame = null; render.setLamp(MATCH, 0); } if (D.by === m) D.freed(); }
   function free(m) { m.figure.frozen = false; m.opened = 0; if (m.know || m.sees) M.turn(m, 'come'); else { M.turn(m, 'lost'); m.dark = 0; } }
   /* walk to a place, turning as he goes. Gives back his speed */
   function go(m, x, z, v, stop, w, face = true) { const b = m.body, B = F.def.bounds; if (B) { x = Math.max(B.x[0], Math.min(B.x[1], x)); z = Math.max(B.z[0], Math.min(B.z[1], z)); } const dx = x - b.x, dz = z - b.z, d = sqrt(dx * dx + dz * dz); if (d < stop) return 0; if (face) b.yaw += turnTo(b.yaw, Math.atan2(dx, dz)) * Math.min(1, w * 6); const k = Math.min(v, d * 6); world.move(b, dx / d * k * w, dz / d * k * w); return k; }
@@ -117,10 +117,12 @@ export function makeMen(game, F) {
     m.bob += w; f.pose((m.bob * 0.9 | 0) % 2 ? 'm_grope' : 'm_grope_2', FEEL); let v = 0; if (m.ear < 5) { look(m, m.ex, m.ez, 3, w); if (d > 0.9) v = go(m, m.ex, m.ez, 0.8, 0.9, w); } else { v = go(m, m.lx, m.lz, 0.8, 0.7, w); if (!v) b.yaw += sin(m.bob * 0.7 + m.i * 2) * w * 1.2; }
     if (v && (m.boot = (m.boot || 0) + w) > 0.6) { m.boot = 0; M.noise(b.x, b.z, MEN.noise.boots, m); } return v;
   }
+  /* one small light, in front of his face: his hands, the wall, and whoever is within three steps */
+  function glow(m) { const b = m.body, s = sin(b.yaw), c = cos(b.yaw); render.addLamp({ id: MATCH, layer: 'tonight', kind: 'bulb', at: [b.x + s * 0.42, b.y + 1.38, b.z + c * 0.42], aim: [b.x + s * 1.6, b.y + 0.7, b.z + c * 1.6], angle: 78, power: 9, range: MEN.match.light + 1.4, color: '#ffdfb0' }); }
   const lighting = m => m.state === 'match';
   function match(m, w) {
-    const T = MEN.match, b = m.body; if (m.t > T.strike && !m.flame) { m.flame = F.props.flame(); m.figure.hang('handR', m.flame); m.flame.position.set(0, -0.06, 0.05); m.flame.rotation.x = -0.9; }
-    if (m.sees && m.t > T.strike + 0.35) { drop(m); M.turn(m, 'come'); return 0; } if (m.t > T.strike + T.burn) { drop(m); free(m); return 0; } b.yaw += w * 1.1 * (m.i % 2 ? 1 : -1); return 0;
+    const T = MEN.match, b = m.body; if (m.t > T.strike && !m.flame) { m.flame = F.props.flame(); m.figure.hang('handR', m.flame); m.flame.position.set(0, -0.06, 0.05); m.flame.rotation.x = -0.9; glow(m, 1); }
+    if (m.sees && m.t > T.strike + 0.35) { drop(m); M.turn(m, 'come'); return 0; } if (m.t > T.strike + T.burn) { drop(m); free(m); return 0; } b.yaw += w * 0.5 * (m.i % 2 ? 1 : -1); if (m.flame) render.setLamp(MATCH, 0.78 + 0.22 * sin(m.t * 23) * sin(m.t * 9.1)); return 0;
   }
   function windup(m, w) {
     const b = m.body, k = m.t / m.T, V = m.move, x = m.aim ? m.tx : m.know ? p.x : m.lx, z = m.aim ? m.tz : m.know ? p.z : m.lz; if (k < MEN.lock) { look(m, x, z, 9, w); }
