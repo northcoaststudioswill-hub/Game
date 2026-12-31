@@ -7,7 +7,9 @@ export { sub, len, norm, cross, dot, mix };
 export function dice(seed) { let s = seed | 0; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; r.range = (a, b) => a + (b - a) * r(); r.pick = l => l[Math.floor(r() * l.length)]; return r; }
 
 /* kinds that shine or are only a shape: one grey to a piece, because the brightness is the material's */
-const NEAR0 = 1e-9, ONE = { glow: 1, room: 1 };
+const NEAR0 = 1e-9, ONE = { room: 1 };
+/* there is so little of these that the whole street's worth is one piece; and rails are iron, wire is a dark plain thing */
+const JOIN = { paper: 1, plain: 1, tin: 1, pane: 1, glass: 1, cloth: 1, roof: 1, glow: 1, room: 1, rail: 1 }, SAME = { lit: 'far', wire: 'plain', felt: 'cloth', leather: 'cloth' }, PART = { roofs: 'mid', landing: 'east' };
 /* how a grey of mine sits beside the others once rain, sky and bounced light have been at it. One place to put the street in tune */
 const TUNE = { iron: 0.7, stone: 0.78, wood: 0.8, paint: 0.88, tin: 0.76, roof: 1.12, cloth: 0.85, plain: 0.85 };
 export class Mesher {
@@ -25,10 +27,12 @@ export class Mesher {
   set(o, fn) { const was = this.s; this.s = { ...was, ...o }; fn(this); this.s = was; return this; }
   /* one small thing, however many pieces it is made of: a word to the reader, and the place to hook a cheaper version */
   small(fn) { fn(this); return this; }
-  part(o) { const s = this.s, kind = o.kind === 'lit' ? 'far' : o.kind || s.kind, key = `${s.group}|${s.chunk}|${kind}|${s.lod}|${s.moves}|${ONE[kind] ? (o.tone ?? s.tone) : ''}`; let g = this.parts.get(key); if (!g) this.parts.set(key, g = { group: s.group, kind, chunk: s.chunk, lod: s.lod, moves: s.moves, P: [], N: [], T: [], I: [] }); return g; }
+  part(o) { const s = this.s, was = o.kind || s.kind, kind = SAME[was] || was, chunk = s.moves ? s.chunk : JOIN[kind] ? 'all' : PART[s.chunk] || s.chunk, key = `${s.group}|${chunk}|${kind}|${s.lod}|${s.moves}|${ONE[kind] ? (o.tone ?? s.tone) : ''}`; let g = this.parts.get(key); if (!g) this.parts.set(key, g = { group: s.group, kind, chunk, lod: s.lod, moves: s.moves, P: [], N: [], T: [], I: [] }); return g; }
+  /* the grey that is written down */
+  grey(o) { const s = this.s, k = o.kind || s.kind, t = o.tone ?? s.tone, f = s.chunk === 'inside' ? 1 : TUNE[k] || 1; return k === 'lit' ? 0.3 + t * 0.5 : Array.isArray(t) ? t.map(v => v * f) : t * f; }
   /* four corners, anticlockwise as you look at it. o: kind, tone (one, or one for each corner), n (a normal for each corner) */
   quad(a, b, c, d, o = {}) {
-    const g = this.part(o), P = [this.p(a), this.p(b), this.p(c), this.p(d)], fn = cross(sub(P[1], P[0]), sub(P[3], P[0])), f = norm(len(fn) > NEAR0 ? fn : cross(sub(P[2], P[1]), sub(P[3], P[1]))), t = o.kind === 'lit' ? 0.3 + o.tone * 0.5 : o.tone ?? this.s.tone, base = g.P.length / 3, tri = len(sub(P[2], P[3])) < 1e-6;
+    const g = this.part(o), P = [this.p(a), this.p(b), this.p(c), this.p(d)], fn = cross(sub(P[1], P[0]), sub(P[3], P[0])), f = norm(len(fn) > NEAR0 ? fn : cross(sub(P[2], P[1]), sub(P[3], P[1]))), t = this.grey(o), base = g.P.length / 3, tri = len(sub(P[2], P[3])) < 1e-6;
     for (let i = 0; i < (tri ? 3 : 4); i++) { const n = o.n ? norm(this.d(o.n[i])) : f; g.P.push(...P[i]); g.N.push(...n); g.T.push(Array.isArray(t) ? t[i] : t); }
     g.I.push(base, base + 1, base + 2); if (!tri) g.I.push(base, base + 2, base + 3);
   }
@@ -46,7 +50,7 @@ export class Mesher {
   beam(a, b, w, h, o = {}) { const v = sub(b, a), l = len(v), yaw = Math.atan2(v[0], v[2]) * 180 / Math.PI, pit = -Math.asin(v[1] / l) * 180 / Math.PI; return this.at(a[0], a[1], a[2], yaw, () => this.box(-w / 2, -h / 2, 0, w / 2, h / 2, l, { turn: false, ...o }), pit); }
   /* round and long: through points, r thick (or a thickness for each point), k sides */
   tube(pts, r, o = {}) {
-    const k = o.k || 6, W = pts.map(q => this.p(q)), n = W.length, g = this.part(o), t = o.tone ?? this.s.tone, base = g.P.length / 3, R = i => Array.isArray(r) ? r[i] : r;
+    const k = o.k || 6, W = pts.map(q => this.p(q)), n = W.length, g = this.part(o), t = this.grey(o), base = g.P.length / 3, R = i => Array.isArray(r) ? r[i] : r;
     const T = W.map((q, i) => norm(sub(W[Math.min(n - 1, i + 1)], W[Math.max(0, i - 1)]))); let a = Math.abs(T[0][1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; const A = []; for (let i = 0; i < n; i++) { a = norm(sub(a, T[i].map(v => v * dot(a, T[i])))); A.push([a, cross(T[i], a)]); }
     const dir = (i, j) => { const an = j / k * Math.PI * 2, c = Math.cos(an), s = Math.sin(an); return [0, 1, 2].map(e => A[i][0][e] * c + A[i][1][e] * s); };
     for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const q = dir(i, j); g.P.push(W[i][0] + q[0] * R(i), W[i][1] + q[1] * R(i), W[i][2] + q[2] * R(i)); g.N.push(...q); g.T.push(t); }
@@ -57,7 +61,7 @@ export class Mesher {
   rod(a, b, r, o) { return this.tube([a, b], r, o); }
   /* turned on a lathe about y: profile [[r, y], ...] from the bottom up (from the top down, and it is the inside you see). Corners sharper than 40 degrees stay sharp */
   lathe(x, y, z, prof, o = {}) {
-    const k = o.k || 10, g = this.part(o), t = o.kind === 'lit' ? 0.3 + o.tone * 0.5 : o.tone ?? this.s.tone, L = prof.length - 1, N = prof.slice(0, L).map(([r0, y0], i) => { const [r1, y1] = prof[i + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1; return [(y1 - y0) / l, (r0 - r1) / l]; }), join = (a, b) => a && b && a[0] * b[0] + a[1] * b[1] > 0.766 ? norm([a[0] + b[0], a[1] + b[1], 0]) : null;
+    const k = o.k || 10, g = this.part(o), t = this.grey(o), L = prof.length - 1, N = prof.slice(0, L).map(([r0, y0], i) => { const [r1, y1] = prof[i + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1; return [(y1 - y0) / l, (r0 - r1) / l]; }), join = (a, b) => a && b && a[0] * b[0] + a[1] * b[1] > 0.766 ? norm([a[0] + b[0], a[1] + b[1], 0]) : null;
     for (let i = 0; i < L; i++) { const b = g.P.length / 3, lo = join(N[i], N[i - 1]) || N[i], hi = join(N[i], N[i + 1]) || N[i]; for (const [[r, h], n] of [[prof[i], lo], [prof[i + 1], hi]]) for (let j = 0; j < k; j++) { const a = j / k * 6.28318531, s = Math.sin(a), c = Math.cos(a); g.P.push(...this.p([x + s * r, y + h, z + c * r])); g.N.push(...norm(this.d([s * n[0], n[1], c * n[0]]))); g.T.push(t); } for (let j = 0; j < k; j++) { const p = b + j, q = b + (j + 1) % k; if (prof[i][0] > 1e-3) g.I.push(p, q, q + k); if (prof[i + 1][0] > 1e-3) g.I.push(p, q + k, p + k); else if (prof[i][0] <= 1e-3) g.I.push(p, q, q + k); } }
     return this;
   }
@@ -70,7 +74,7 @@ export class Mesher {
   /* everything, as plain arrays */
   finish() {
     const parts = []; let hash = 2166136261, tris = 0; const eat = v => { hash = Math.imul(hash ^ Math.round(v * 1000), 16777619); };
-    for (const g of this.parts.values()) { for (let i = 0; i < g.P.length; i += 7) eat(g.P[i]); eat(g.I.length); tris += g.I.length / 3; const C = new Float32Array(g.T.length * 3), k = g.chunk === 'inside' ? 1 : TUNE[g.kind] || 1; for (let i = 0; i < g.T.length; i++) C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = (g.T[i] * k) ** 2; parts.push({ group: g.group, kind: g.kind, chunk: g.chunk, lod: g.lod, moves: g.moves, position: new Float32Array(g.P), normal: new Float32Array(g.N), color: C, tone: g.T[0], index: new Uint32Array(g.I) }); }
+    for (const g of this.parts.values()) { for (let i = 0; i < g.P.length; i += 7) eat(g.P[i]); eat(g.I.length); tris += g.I.length / 3; const C = new Float32Array(g.T.length * 3); for (let i = 0; i < g.T.length; i++) C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = g.T[i] ** 2; parts.push({ group: g.group, kind: g.kind, chunk: g.chunk, lod: g.lod, moves: g.moves, position: new Float32Array(g.P), normal: new Float32Array(g.N), color: C, tone: g.T[0], index: new Uint32Array(g.I) }); }
     return { parts, tris, hash: (hash >>> 0).toString(16) };
   }
 }

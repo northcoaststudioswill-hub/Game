@@ -3,8 +3,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path';
 import { boot } from '../lib/boot.mjs'; import { ROOT } from '../../tools/scan.mjs'; import { makeBVH, trace } from '../../tools/bake/bvh.mjs'; import { Solids } from '../../src/world/collide.js'; import { makeStreet, EXTRA_SOLIDS, THINGS } from '../../src/world/street/index.js'; import { dice } from '../../src/world/street/mesh.js';
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')), map = J('src/world/content/maps/ferry.json'), min = J('src/minute/content/minutes/friday.json'), S = makeStreet(map);
-/* what stands still: no loose things, no doors (he holds it open), no glass */
-const tris = [], who = []; for (const p of S.parts) { if (p.group !== 'street' || p.moves || p.kind === 'glass' || p.kind === 'wire') continue; for (const i of p.index) tris.push(p.position[i * 3], p.position[i * 3 + 1], p.position[i * 3 + 2]); for (let i = 0; i < p.index.length; i += 3) who.push(p.chunk + ' ' + p.kind); }
+/* what stands still: no loose things, no doors (he holds it open), no glass, no wires */
+const tris = [], who = []; for (const p of S.parts) { if (p.group !== 'street' || p.moves || p.kind === 'glass') continue; for (const i of p.index) tris.push(p.position[i * 3], p.position[i * 3 + 1], p.position[i * 3 + 2]); for (let i = 0; i < p.index.length; i += 3) who.push(p.chunk + ' ' + p.kind); }
 const bvh = makeBVH(new Float32Array(tris)), solids = new Solids(map.solids.filter(s => !s.moves)), hit = { t: 0, i: -1 };
 const clear = (a, b) => { const d = b.map((v, i) => v - a[i]), l = Math.hypot(...d); return !trace(bvh, a[0], a[1], a[2], d[0] / l + 1e-9, d[1] / l + 1e-9, d[2] / l + 1e-9, l - 0.02, hit); };
 const body = f => { const a = f.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), P = []; for (const q of f.shape) for (const t of [0, 0.5, 1]) { const x = q[0] + (q[3] - q[0]) * t, y = q[1] + (q[4] - q[1]) * t, z = q[2] + (q[5] - q[2]) * t; P.push([f.at[0] + x * c + z * s, f.at[1] + Math.max(0.05, y), f.at[2] - x * s + z * c]); } return P; };
