@@ -63,6 +63,8 @@ def feet(A):
         ('jab', lambda: F.blow('jab'), 5), ('heavy', lambda: F.blow('heavy'), 4), ('counter', lambda: F.blow('counter'), 3), ('dull', lambda: F.blow('dull'), 3), ('struck', lambda: F.blow('struck'), 4), ('elbow', lambda: F.blow('elbow'), 3), ('block', F.block, 4), ('wall', F.wall, 3), ('crates', F.crates, 3), ('glass', F.glass, 2), ('glass.small', lambda: F.glass(0), 1),
         ('filament', F.filament, 2), ('bottle', F.bottle, 2), ('match', F.match, 2), ('fall', F.fall, 3), ('hat', F.hat, 2), ('windup', F.windup, 4), ('bolt', F.bolt, 1), ('latch', F.latch, 2), ('door', F.door, 1), ('click', F.click, 3), ('ham', F.ham, 3), ('stamp', F.stamp, 1), ('nib', F.nib, 9), ('chalk', F.chalk, 6), ('hung', F.hung, 5), ('plip', F.plip, 14), ('lids', F.lids, 2), ('down', F.down, 1), ('snuff', F.snuff, 1), ('lit', F.lit, 1), ('dip.in', lambda: F.dip(1), 1), ('dip.out', lambda: F.dip(0), 1), ('title', F.title, 1)): [A.add(name, f()) for _ in range(n)]
     for n in range(3): A.add('shot', F.shot(n))
+    for k in range(6): A.add('squeak', F.squeak(k % 2) * .4)
+    for _ in range(4): A.add('buckle', F.buckle()); A.add('rummage', F.rummage())
     for w in 'own_1 own_2 own_3 otis_1 otis_2 otis_3 iggy_1 iggy_2 iggy_3'.split(): A.add('hear.' + w, F.hears(w))
 def going_on(M, W, S, SW):
     F.seed_(23); g = lambda a, r, pk=.95: a * min(r / rms(a), pk / np.abs(a).max())

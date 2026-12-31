@@ -3,7 +3,7 @@
      space.hear(x, y, z, out)     out.g loudness 0..1, out.lp how dull (Hz), out.pan -1..1, out.back 0..1 behind you, out.d metres, out.way 'clear' | 'round' | 'wall'
    A way round is a place in content/sound_places where sound turns a corner: the mouth of the alley, the edge of a roof. Then it comes from there. */
 export function makeSpace(game) {
-  const { world, cam } = game, at = new Float64Array([0, 1.6, 0, 0]), ear = { get x() { return at[0]; }, get y() { return at[1]; }, get z() { return at[2]; }, get yaw() { return at[3]; } }; let ways = [], stale = true;
+  const { world, cam } = game, at = new Float64Array([0, 1.6, 0, 0]), ear = { get x() { S.listen(); return at[0]; }, get y() { S.listen(); return at[1]; }, get z() { S.listen(); return at[2]; }, get yaw() { S.listen(); return at[3]; } }; let ways = [], stale = true;
   const S = {
     ear, ways: l => { ways = l || []; },
     /* once a step at most, and only when somebody asks */

@@ -114,6 +114,8 @@ def hears(which):
         for k, t in enumerate((0, .44, .92)): L += [(t, .9, lp(weight(.6, 130, 50, .13, 5), 420)), (t, .7, bp(shot(k), 120, 700)), (t + .02, .22, modes(.6, (182, 311, 520), (.15, .1, .06), (1, .7, .4)))]
         return norm(cut(mix(2.6, *L), 2.6, .7), .85)
 def laugh(k): d = .13; t = T(d); f = 158 - 9 * k; s = sg.sawtooth(2 * np.pi * f * t * (1 - .1 * t / d), .25) + .35 * rng.standard_normal(len(t)); return norm(bp(s, 500, 780, 1) + .5 * bp(s, 1050, 1500, 1)) * np.sin(np.pi * t / d) ** .7
+def buckle(): return norm(cut(mix(.16, (0, .8, nz(.008, 1900, 7000, dec=.0016)), (0, .4, modes(.1, (R(1300, 1700), R(2900, 3600)), (.012, .007), (1, .5))), (R(.04, .07), .6, nz(.01, 1200, 5000, dec=.002)), (0, .25, cloth(.1))), .16, .05), .5)
+def rummage(): return norm(cut(mix(.5, (0, .8, cloth(.34, 300, 2400)), (R(.05, .2), .5, paper()), (R(.1, .3), .4, buckle())), .5, .15), .5)
 def squeak(up): d = .19; t = T(d); f = (1250 + 500 * t / d) if up else (1620 - 420 * t / d); s = np.sin(2 * np.pi * np.cumsum(f * (1 + .012 * np.sin(2 * np.pi * 95 * t))) / SR); return norm((s + .4 * np.sin(2 * np.pi * np.cumsum(f * 2.01) / SR)) * np.sin(np.pi * t / d) ** .8 + nz(d, 2000, 6000, att=.03, dec=.05) * .25)
 # ---------------------------------------------------------------- things that go on. Each joins its own beginning
 def grains(secs, per, make, pw=2.5, lo=.1):

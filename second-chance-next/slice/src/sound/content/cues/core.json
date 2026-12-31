@@ -79,5 +79,9 @@
   "hear.iggy_1": {"take": "hear.iggy_1", "gain": 0.7, "reach": 2, "room": 0.35},
   "hear.iggy_2": {"take": "hear.iggy_2", "gain": 0.7, "reach": 1.8, "room": 0.35},
   "hear.iggy_3": {"take": "hear.iggy_3", "gain": 0.7, "reach": 4, "room": 0.35},
+  "hands.cloth": {"take": "squeak", "gain": 0.3, "pitch": 1.5, "room": 0.12},
+  "hands.pen": {"take": "nib", "gain": 0.2, "pitch": 2, "room": 0.1},
+  "hands.strap": {"take": "buckle", "gain": 0.24, "pitch": 2, "room": 0.1},
+  "hands.bag": {"take": "rummage", "gain": 0.3, "pitch": 2, "room": 0.1},
   "rain": {"take": "rain", "gain": 0.62, "loop": true}
 }
