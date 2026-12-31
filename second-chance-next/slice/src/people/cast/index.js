@@ -90,6 +90,6 @@ export function castFigure(game, spec, id = 'someone', castId = id) {
     /* cloth lags behind him */ { const cy = cos(M.yaw), sy = sin(M.yaw), bx = clamp(-(vx * cy - vz * sy) * 0.13 - turn * 0.02, -0.5, 0.5), bz = clamp(-(vx * sy + vz * cy) * 0.13, -0.5, 0.5); sway.x += (bx - sway.x) * min(1, dt * 6); sway.z += (bz - sway.z) * min(1, dt * 6); }
     body.snap = snap; body.put(out); const E = body.b.eyeL.rotation, Q = body.b.eyeR.rotation; E.set(face.gy, face.gx, 0); Q.set(face.gy, face.gx, 0); body.b.eyeL.updateMatrixWorld(true); body.b.eyeR.updateMatrixWorld(true); lod(); first = false;
   }
-  const have = game.assets.get(from); if (have) arrive(have); else { game.assets.load(from).then(arrive, e => game.errors.push('cast: ' + e.message)); if (begun !== game) { begun = game; castLoad(game); } } return F;
+  const have = game.assets.get(from); if (have) arrive(have); else { game.assets.load(from).then(arrive, e => game.errors.push('cast: ' + e.message)); /* the rest of them after him, so nobody else is waited for. In Node only who is asked for */ if (begun !== game && !game.headless) { begun = game; castLoad(game); } } return F;
 }
 const GAIT = { stride: 1.42, duty: 0.62, lift: 0.055, width: 1, toe: 0.12, heel: 0.3, off: 0.75, drop: 0.035, bob: 0.024, sway: 0.022, tilt: 0.035, twist: 0.1, arms: 0.32, lean: 0.04, knee: 0.05 }, RUN = { stride: 2.5, duty: 0.36, lift: 0.2, heel: 0.1, off: 1.1, drop: 0.09, bob: 0.05, arms: 0.85, lean: 0.24, twist: 0.2, sway: 0.01 };
