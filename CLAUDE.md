@@ -37,3 +37,13 @@ When in doubt about whether something is relevant: it is probably not. Ask.
 
 - Say what you tested and what you did not. Do not claim something works if it was not run.
 - Known bugs go in the game's README or `OPEN-ITEMS.md`; do not hide them.
+
+## Second Chance Next (`second-chance-next/`, branch `claude/second-chance-next`)
+
+- The next-generation version of Second Chance, begun as a copy. Work here only; never change the finished game in
+  `second-chance/` on its own branch, and never change another game.
+- The owner has not seen the end of the story. Commits, notes, pictures and design pages must not give it away.
+- Same cast, city and mystery; everything else may change. Computer and controller first, phones still playable.
+- Original work only: no copied characters, levels, art, music or names from other games. Assets are made here or are
+  clearly free to use, with the source written down.
+- Do not write artifact links into this repository: it is public, and the links are shared by link.
