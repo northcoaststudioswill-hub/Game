@@ -13,7 +13,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0
 export function places(P) {
   const h = id => P.house(id), on = (id, lx = 0, lz = 0, add = 0) => { const q = h(id); return P.local(q, lx, q.h + (q.rise || 0) + 3 + add, lz); }, C = P.CHURCH, S = P.SHIP, pier = P.PIERS.find(p => p.id === 'long');
   return {
-    letter1: { at: on('harbour'), up: 1.0 },                                                        // seen from where he lands
+    letter1: { at: on('harbour'), up: 1.6 },                                                        // seen from where he lands
     letter2: { at: on('w2', 0, 2.2), up: 1.0 },                                                     // over the street
     letter3: { at: [P.CRANE.arm[1][0], P.CRANE.arm[1][1] + 3, P.CRANE.arm[1][2]], up: 1.1, k: .94 },   // the end of the crane's arm
     letter4: { at: [P.HALL.x, P.HALL.y + P.HALL.h + P.HALL.rise + 3, P.HALL.z - 3], up: 1.0 },       // ridge of the market hall
@@ -39,8 +39,8 @@ export default function finds(K, G, P) {
   const paperM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `uniform float t; attribute vec2 w; varying vec2 u; varying float l; varying float g; uniform vec3 sun;
       void main() { u = uv; float f = w.x, k = uv.x; vec3 p = position; float a = sin(t * (5. + w.y * 5.) + f + k * 3.4), c = sin(t * 3.1 + f * 2. + uv.y * 2.5); p.z += (a * .10 + c * .05) * (.35 + k); p.y += c * .03 * k; vec3 n = normalize(vec3(-cos(t * (5. + w.y * 5.) + f + k * 3.4) * .42, -c * .15, 1.));
         mat3 R = mat3(instanceMatrix); l = abs(dot(normalize(R * n), sun)); g = w.y; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying vec2 u; varying float l, g; void main() { vec2 c = u - .5; float flap = abs(u.y - (.52 + abs(c.x) * .82)), back = min(abs(u.y - u.x * .92), abs(u.y - (1. - u.x) * .92)); vec3 p = mix(vec3(.80, .66, .58), vec3(1., .95, .84), .35 + .65 * l);
-        p *= 1. - .22 * smoothstep(.022, .006, flap) - .10 * smoothstep(.016, .004, back) * step(u.y, .5); float seal = length((u - vec2(.5, .50)) * vec2(1.5, 1.)); p = mix(p, vec3(.86, .22, .17) * (.75 + .4 * l), smoothstep(.105, .09, seal)); p += g * .25; gl_FragColor = vec4(p, 1.);
+    fragmentShader: `varying vec2 u; varying float l, g; void main() { vec2 c = u - .5; float flap = abs(u.y - (.52 + abs(c.x) * .82)), back = min(abs(u.y - u.x * .92), abs(u.y - (1. - u.x) * .92)); vec3 p = mix(vec3(.62, .48, .44), vec3(.93, .82, .66), .3 + .7 * l);
+        p *= 1. - .22 * smoothstep(.022, .006, flap) - .10 * smoothstep(.016, .004, back) * step(u.y, .5); float seal = length((u - vec2(.5, .50)) * vec2(1.5, 1.)); p = mix(p, vec3(.86, .22, .17) * (.75 + .4 * l), smoothstep(.105, .09, seal)); p += g * .12; gl_FragColor = vec4(p, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
@@ -48,7 +48,7 @@ export default function finds(K, G, P) {
   // the stick it has caught on
   const stickG = merge([part(cyl(.035, .05, 1.5, 6), 0x5b3a4e, { p: [0, -.55, 0] }), part(sph(.075, 8, 6), 0xf2b23c, { p: [0, .22, 0] })]), stickM = charMaterial(G, { rough: .7, env: .3, rim: .3 }), sticks = new THREE.InstancedMesh(stickG, stickM, L.length); sticks.frustumCulled = false; root.add(sticks);
   // a glint for whoever is asked for: four rays, seen from afar, never through a wall
-  const starM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: {}, vertexShader: 'attribute float w; varying vec2 u; varying float k; void main() { u = uv * 2. - 1.; k = w; vec4 c = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float d = -c.z; c.xy += position.xy * (1.2 + d * .085) * w; c.z += .5; gl_Position = projectionMatrix * c; }', fragmentShader: 'varying vec2 u; varying float k; void main() { float r = length(u), x = abs(u.x), y = abs(u.y), f = max(0., 1. - r) * (.012 / (x + .012) + .012 / (y + .012)) + .35 * pow(max(0., 1. - r * 2.2), 2.); gl_FragColor = vec4(vec3(1., .88, .58) * f * k, 1.); }' });
+  const starM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: {}, vertexShader: 'attribute float w; varying vec2 u; varying float k; void main() { u = uv * 2. - 1.; k = w; vec4 c = viewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float d = -c.z; c.xy += position.xy * (1.2 + min(d, 55.) * .07) * w; c.z += .5; gl_Position = projectionMatrix * c; }', fragmentShader: 'varying vec2 u; varying float k; void main() { float r = length(u), x = abs(u.x), y = abs(u.y), f = max(0., 1. - r) * (.012 / (x + .012) + .012 / (y + .012)) + .35 * pow(max(0., 1. - r * 2.2), 2.); gl_FragColor = vec4(vec3(1., .88, .58) * f * k, 1.); }' });
   const starG = new THREE.PlaneGeometry(1, 1), sw = new THREE.InstancedBufferAttribute(new Float32Array(all.length), 1); starG.setAttribute('w', sw); const stars = new THREE.InstancedMesh(starG, starM, all.length); stars.frustumCulled = false; stars.renderOrder = 8; root.add(stars);
 
   // ---- the three small ones are BO's (people.js, small). A little larger than he draws them, so that a hat is a hat from fifteen metres
@@ -89,7 +89,7 @@ export default function finds(K, G, P) {
   const shut = () => { show.on = false; card.classList.remove('on'); }, safe = s => String(s).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
 
   function found(f) {
-    if (f.got) return; f.got = true; T.find(f.id, f.kind); const n = T.count(f.kind), of = T.of(f.kind), p = f.pos.clone(); G.fx.burst('pearl', p); G.fx.ringWave(p, 3.2, 0xffe7a0, { life: .5, face: 1, width: .16 }); G.audio.sfx('relic', { gain: .7 }); G.input.rumble?.(.4, .1);
+    if (f.got) return; f.got = true; T.find(f.id, f.kind); const n = T.count(f.kind), of = T.of(f.kind), p = f.pos.clone(); G.fx.burst('pearl', p); G.fx.ringWave(p, 3.2, 0xffe7a0, { life: .5, face: 1, width: .16 }); G.input.rumble?.(.4, .1);
     if (f.kind === 'letter') { const l = text.find(l => l.n === f.n); f.fly = 0; open(`<small><span>${safe(l.from)} to ${safe(l.to)}</span><span>${n} / ${of}</span></small><p>${safe(l.text)}</p>`, l.text.length); L.forEach((x, i) => { if (x === f) sticks.setMatrixAt(i, m4.makeScale(0, 0, 0)); }); sticks.instanceMatrix.needsUpdate = true; }
     else { f.jump = 0; const s = SMALL[f.n - 1]; open(`<p>${s.map(safe).join('<br>')}</p>`, s.join(' ').length, true); }
     ask(p, next(G.player.pos));
@@ -97,8 +97,8 @@ export default function finds(K, G, P) {
 
   // ---- THE EVENING SONG: the seven in one flight. A roof may be touched, the street may not. The order is his
   const song = P.SONG.map(s => ({ id: s.id, pos: V(...s.pos), lit: 0, rung: false })); let sung = 0, done = false, low = 0, fin = -1; const lampG = new THREE.PlaneGeometry(1, 1), lampW = new THREE.InstancedBufferAttribute(new Float32Array(song.length), 1); lampG.setAttribute('w', lampW); const lamps = new THREE.InstancedMesh(lampG, starM, song.length); lamps.frustumCulled = false; lamps.renderOrder = 8; song.forEach((g, i) => lamps.setMatrixAt(i, m4.makeTranslation(g.pos.x, g.pos.y, g.pos.z))); root.add(lamps);
-  const off = [G.events.on('gong', g => { const s = song.find(x => x.id === g.id); if (!s || s.rung) return; s.rung = true; s.lit = 1.6; sung++; low = 0; G.audio.sfx('pearl', { note: sung * 2 }); G.fx.ringWave(s.pos, 4 + sung, 0xffe7a0, { life: .6, face: 1, width: .14 }); const all7 = sung === song.length; G.events.emit('town:song', { n: sung, of: song.length, pos: s.pos, done: all7 }); if (all7) sing(); })];
-  function sing() { done = true; fin = 0; T.find('song', 'song'); G.audio.sfx('relic'); }
+  const off = [G.events.on('gong', g => { const s = song.find(x => x.id === g.id); if (!s || s.rung) return; s.rung = true; s.lit = 1.6; sung++; low = 0; G.fx.ringWave(s.pos, 4 + sung, 0xffe7a0, { life: .6, face: 1, width: .14 }); const all7 = sung === song.length; G.events.emit('town:song', { n: sung, of: song.length, pos: s.pos, done: all7 }); if (all7) sing(); })];
+  function sing() { done = true; fin = 0; T.find('song', 'song'); }   // what one hears of all this is FINN's (audio/town.js)
   function unsung() { if (!sung || done) return; sung = 0; for (const s of song) s.rung = false; G.events.emit('town:unsung', {}); }
 
   G.scene.add(root); let t = 0, began = false, sec = null; try { sec = secrets(K, G, P); } catch (e) { console.error('town/secrets.js', e); }
@@ -111,7 +111,7 @@ export default function finds(K, G, P) {
     },
     frame(dt, real = dt) {
       if (!set) return; t += dt; U.t.value = t; sec?.frame(dt); const c = G.camera.position, P0 = G.player.pos; if (G.art.U?.skSun?.value?.isVector3) U.sun.value.copy(G.art.U.skSun.value);
-      L.forEach((f, i) => { f.seen = damp(f.seen, f.call ? 1 : 0, 2, dt); const d = f.pos.distanceTo(c), k = clamp(d * .042, 1, 3); let y = f.pos.y + .1, sc = k; tmp.copy(f.pos);
+      L.forEach((f, i) => { f.seen = damp(f.seen, f.call ? 1 : 0, 2, dt); const d = f.pos.distanceTo(c), k = clamp(d * .026, 1, 1.5), in_ = 1 - ss((d - 40) / 7); let y = f.pos.y + .1, sc = k * Math.max(in_, f.seen);   /* only near ones, and the two that ask: six at once from the harbour looked like signs on a map (Vera) */ tmp.copy(f.pos);
         if (f.got) { if (f.fly === undefined) sc = 0; else { f.fly += dt * 1.6; const w = ss(f.fly); tmp.lerp(b.copy(P0).setY(P0.y + 1.9), w); y = tmp.y + Math.sin(w * Math.PI) * .9; sc = k * (1 - ss((f.fly - .75) * 4)); if (f.fly > 1.05) f.fly = undefined; } }
         q.setFromEuler(e.set(Math.sin(t * 1.3 + f.ph) * .12, Math.atan2(c.x - tmp.x, c.z - tmp.z) * 1 + Math.sin(t * .8 + f.ph) * .55, Math.sin(t * 1.9 + f.ph) * .14)); paper.setMatrixAt(i, m4.compose(tmp.setY(y), q, s1.setScalar(Math.max(sc, 1e-4)))); wave.setXY(i, f.ph, f.seen); }); paper.instanceMatrix.needsUpdate = wave.needsUpdate = true;
       all.forEach((f, i) => { f.askT = (f.askT ?? 0) + dt; const beat = f.askT % 2.6, g = f.call && !f.got && f.askT > 0 ? Math.max(0, Math.sin(clamp(beat / .7) * Math.PI)) : 0; sw.setX(i, g); stars.setMatrixAt(i, m4.makeTranslation(f.pos.x, f.pos.y + (f.kind === 'small' ? 1.5 : .1), f.pos.z)); }); sw.needsUpdate = stars.instanceMatrix.needsUpdate = true;
@@ -119,7 +119,7 @@ export default function finds(K, G, P) {
       stars.visible = all.some(f => f.call && !f.got); lamps.visible = song.some(s => s.lit > .02); foot.visible = Math.hypot(c.x - 26, c.z - 42) < 60; sticks.visible = L.some(f => !f.got);
       for (const f of S) { const l = f.pos.distanceTo(c); f.o.visible = l < 75; f.c.object.visible = l < 32; if (l < 32) small(f, dt); }   /* a phone draws them only where one could make them out */
       song.forEach((s, i) => { s.lit = damp(s.lit, done ? .75 + .25 * Math.sin(t * 2 + i) : s.rung ? 1 : 0, 6, dt); lampW.setX(i, s.lit); }); lampW.needsUpdate = true;
-      if (fin >= 0) { const w = fin; fin += dt; for (let i = 0; i < song.length; i++) if (w < .5 + i * .32 && fin >= .5 + i * .32) { G.fx.ringWave(song[i].pos, 9, 0xffe7a0, { life: 1.1, face: 1, width: .1 }); G.audio.sfx('pearl', { note: i * 2 }); } if (fin > 5) fin = -1; }
+      if (fin >= 0) { const w = fin; fin += dt; for (let i = 0; i < song.length; i++) if (w < .5 + i * .32 && fin >= .5 + i * .32) { G.fx.ringWave(song[i].pos, 9, 0xffe7a0, { life: 1.1, face: 1, width: .1 }); } if (fin > 5) fin = -1; }
       if (show.on) { show.t += real; const away = show.at.distanceTo(P0); if (G.game.state !== 'playing' || show.t > show.need || (show.t > 1.7 && away > 9)) shut(); }
     },
     dispose() { sec?.dispose(); for (const o of off) o?.(); shut(); card.remove(); css.remove(); G.scene.remove(root); for (const f of S) f.c.dispose(); root.traverse(o => { o.geometry?.dispose?.(); }); },

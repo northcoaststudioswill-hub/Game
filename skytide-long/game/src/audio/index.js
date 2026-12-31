@@ -3,7 +3,7 @@
 import { createBank } from './instruments.js';
 import { playTrack, trackInstruments, TRACKS } from './score.js';
 import STEMS from './stems.js';
-import createTownSound, { TRACK as TOWN } from './town.js'; TRACKS.town = TOWN;   // the first town plays itself (Finn)
+import createTownSound, { TRACK as TOWN } from './town.js'; TRACKS.town = TRACKS.beyond = TOWN;   // the first town plays itself (Finn)
 const URL_ = n => new URL(`../../assets/audio/${n}.mp3`, import.meta.url).href;
 const FILES = ['clank', 'shellbreak', 'slam', 'step_sand', 'step_stone', 'step_wood', 'throw', 'zip', 'splash', 'column', 'tell_snapper', 'tell_charger', 'tell_spitter', 'tell_drifter', 'tell_puffer', 'spit', 'greatbell', 'boss_step', 'boss_roar', 'boss_crack', 'whale'];
 const LAZY = ['seareturn', 'floodrise', 'amb_mesas', 'amb_wrecks', 'amb_cathedral'];

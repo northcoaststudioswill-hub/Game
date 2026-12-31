@@ -73,7 +73,7 @@ export function createPen(K, { seed = 5, few: low = false } = {}) {
     },
     // what one bumps into or stands on: a plain box (or any geometry) nobody sees. bounce = metres it flings one up; oneWay = only from above
     solid(w, h, d, p = [0, 0, 0], { r = [0, 0, 0], surface = 'wood', ...ud } = {}) { const g = w.isBufferGeometry ? w : box(w, h, d); g.rotateZ(r[2]).rotateX(r[0]).rotateY(r[1]).translate(...p).applyMatrix4(M); const m = new THREE.Mesh(g); Object.assign(m.userData, { surface, camIgnore: true, ...ud }); m.updateMatrixWorld(true); K.colliders.push(m); solids.push(m); return m; },
-    glow(p, r = 1) { glows.push([W(...p), r]); },
+    glow(p, r = 1) { glows.push([W(...p), r, when]); },
     finish() {
       const root = new THREE.Group(); root.name = 'dress-town'; for (const it of items) { it.c = it.box.getCenter(new THREE.Vector3()); it.r = it.box.getSize(V).length() / 2; }
       for (const b of bins.values()) { const g = b.list.length > 1 ? mergeGeometries(b.list) : b.list[0], src = new Uint32Array(g.index.array); g.setIndex(new THREE.BufferAttribute(new Uint32Array(src), 1).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.Mesh(g, mat(b.slot)); m.name = 'dress-' + b.slot + (b.big ? '-big' : ''); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = b.slot !== 'glow' && (b.big || !low); m.receiveShadow = b.slot !== 'glow'; root.add(m); let at = 0; b.cuts = b.list.map((q, i) => { const c = [b.who[i], at, at += q.index.count]; return c; }); b.src = src; b.mesh = m; b.list = b.who = null; }

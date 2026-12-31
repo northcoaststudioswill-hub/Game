@@ -25,7 +25,7 @@ export default function create(G) {
   G.events.on('tideship', e => { if (e?.step === 'out' && e.pos) glance = { p: e.pos, t: 1.1 }; });
   // Put somewhere (after a fall, at a post) with a wall behind him: the lens used to climb over his head and round to the free side IN the first pictures, up to 167 degrees in one, at five bell posts after every death. It still goes exactly there, but before the first picture. Without a wall behind him nothing happens here (Cleo)
   function settle() { const ok = () => (G.game.state === 'playing' || G.game.state === 'dead') && !cinema.kind && !G.ride?.on && !G.tide?.on && !foc; if (!ok()) return; for (let i = 0; i < 3; i++) if (armHit(yaw, pitch + i * .14) >= .97) return; for (let i = 0; i < 60 && ok(); i++) cam.frame(0, 1 / 60); idle = 9; }
-  const cinema = createCinema(G), townLens = createTownLens(G);
+  const cinema = createCinema(G), townLens = createTownLens(G); const tiltLook = new THREE.Vector3();
   const cam = {
     get cinematic() { return cinema.kind; },
     get yaw() { return yaw; }, set yaw(v) { yaw = wrap(v); }, get pitch() { return pitch; }, set pitch(v) { pitch = v; }, baseDist: DIST,
@@ -128,7 +128,8 @@ export default function create(G) {
       // ---- cinematic blend
       if (foc) { foc.left -= real; if (foc.left <= 0) foc = null; else { fl.copy(foc.pos); fp.set(fl.x - Math.sin(foc.y) * foc.d, fl.y + foc.height, fl.z - Math.cos(foc.y) * foc.d); tmp.copy(fp).sub(fl); const l = tmp.length(), g = G.physics.raycast(fl, tmp, l, m => skip(m) || false); if (g && g.distance > 3) fp.copy(fl).addScaledVector(tmp.normalize(), g.distance - .4); } }
       fw = clamp(fw + (foc ? 1 : -1) * real * 1.1, 0, 1); if (fw > 0) { const k = fw * fw * (3 - 2 * fw); camPos.lerp(fp, k); camLook.lerp(fl, k); }
-      if (G.tide?.on) G.tide.eye(camPos, camLook); const c = G.camera; c.position.copy(camPos); c.up.set(0, 1, 0); c.lookAt(camLook); if (cinema.apply(c, real, camPos, camLook)) { fovKick = 0; pk = 0; } else if (town) c.rotateX(town.tilt * (1 - fw) * clamp(1 + pk * .8, 0, 1) * clamp((room - 1.5) / 4, 0, 1));
+      if (G.tide?.on) G.tide.eye(camPos, camLook); const c = G.camera; c.position.copy(camPos); c.up.set(0, 1, 0); c.lookAt(camLook); const tilt = town ? town.tilt * (1 - fw) * clamp(1 + pk * .8, 0, 1) * clamp((room - 1.5) / 4, 0, 1) : 0; if (tilt && G.game.state === 'cutscene') { c.rotateX(tilt); tiltLook.set(0, 0, -camPos.distanceTo(camLook)).applyQuaternion(c.quaternion).add(camPos); c.lookAt(camLook); } /* a scene hands over to the lens as it will really stand, tilted (Gil) */
+      if (cinema.apply(c, real, camPos, tilt && G.game.state === 'cutscene' ? tiltLook : camLook)) { fovKick = 0; pk = 0; } else if (tilt) c.rotateX(tilt);
       // ---- shake and speed
       if (trauma > 0) { const s = trauma * trauma * (G.save.data.settings.shake ?? 1), n = G.time.real * 34; c.rotateX(Math.sin(n * 1.13) * Math.cos(n * .41) * s * .055); c.rotateY(Math.sin(n * .97 + 2) * Math.cos(n * .53) * s * .055); c.rotateZ(Math.sin(n * .83 + 4) * s * .045); trauma = Math.max(0, trauma - real / Math.max(.08, traumaT) * .7); }
       fovKick *= Math.exp(-7 * real); const portrait = G.camera.aspect < 1 ? 14 : 0, wantF = (zone?.fov ?? 62) + portrait + clamp((sp - 10) * .7, 0, 7); fov += (wantF - fov) * e(4); const f = cinema.fov ?? fov + fovKick; if (Math.abs(f - c.fov) > .01) { c.fov = f; c.updateProjectionMatrix(); }

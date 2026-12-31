@@ -1,6 +1,7 @@
 // ARRIVALS (Gil): every place says who it is in four seconds, and we see Tolly's FACE when he sees it. Three cuts, then the lens walks round him and he is yours.
 // player/cinema.js asks shots(id, ctx) when a place begins; null = the old flight. Any button skips. Nothing here moves the player: only the lens, and how he stands (tolly.story).
 import * as THREE from 'three';
+import town from './arrive-town.js';
 import { act as ACTS, pose } from './acting.js';      // how he takes it is Lou's
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = t => { t = clamp(t); return t * t * (3 - 2 * t); }, seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k, out = t => 1 - (1 - clamp(t)) ** 3, PI = Math.PI;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -14,6 +15,7 @@ const PLACES = {
   peal: { a: [1.7, [13.5, 1.6, 8], [0, 7, 0], [12.5, 1.5, 7], [0, 60, 0], 66], face: 1.25 },      // the way up has no end, and he knows it
 };
 export function shots(id, G, { live0 } = {}) {
+  if (id === 'town') return town(G);      // one flight without a cut, a piece of its own
   let sd = PLACES[id]?.side || 1;
   const p = PLACES[id]; if (!p) return null; const act = id === 'peal' ? (s, S) => ACTS.brave(s + .98, S) : (s, S) => ACTS[p.act || id](s + (p.from || 0), S), P = G.player, A = p.a[0], B = A + (p.b ? p.b[0] : 0), F = B + p.face, D = F + 1.02, pos = V(), look = V(), way = V(), from = V(), h = V(), d = V(), T = () => G.chars.tolly; let fov = null, beat = -1, s0 = -1, lift = 0, was = 0; void live0;
   const cut = ([, p0, l0, p1, l1, f], u) => { pos.set(...p0).lerp(d.set(...p1), u); look.set(...l0).lerp(d.set(...l1), u); fov = f + (G.camera.aspect < 1 ? 16 : 0); };

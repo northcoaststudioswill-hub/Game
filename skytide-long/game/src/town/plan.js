@@ -76,7 +76,8 @@ export const BRIDGES = [{ id: 'bridge', a: [14.8, 6, -5.5], b: [24.2, 9, -5.5], 
 export const STAIRS = [ // a = foot, b = head, at the outer face of the wall
   { id: 'gardens', a: [-12.4, 6, -7.6], b: [-18, 10, -7.6], w: 2.8 }, { id: 'terraceB', a: [-27.4, 10, -5], b: [-33, 14, -5], w: 3 }, { id: 'terraceC', a: [-42.4, 14, -17], b: [-48, 18, -17], w: 3 }, { id: 'churchA', a: [-21.2, 10, -15.4], b: [-21.2, 14, -21], w: 3 },
   { id: 'fishers', a: [-19.6, 2, 31], b: [-19.6, 10, 19.5], w: 3 }, { id: 'yardD', a: [37, 2, 8.6], b: [37, 9, -1.5], w: 3.4 }, { id: 'churchD', a: [26.2, 9, -31.8], b: [26.2, 14, -39], w: 3 },
-  { id: 'water1', a: [-8, -.6, 63.8], b: [-8, 2, 60], w: 4 }, { id: 'water2', a: [17.4, -.6, 32], b: [17.4, 2, 37], w: 1.7 },
+  { id: 'water1', a: [-8, -.6, 63.8], b: [-8, 2, 60], w: 4 }, { id: 'water2', a: [17.4, -.6, 32], b: [17.4, 2, 37], w: 1.7, land: true },
+  { id: 'pier1', a: [9.4, -.6, 92.6], b: [9.4, 2, 88], w: 1.8, land: true }, { id: 'pier2', a: [-33, -.6, 75.4], b: [-33, 2, 70.8], w: 1.8, land: true },
 ];
 export const SLOPE = { from: [-62.5, 18, 10], to: [-61, 2, 45], w: 4, what: 'the long slope: lie down and slide from the highest garden to the harbour' };
 // awnings: whoever lands on the cloth is thrown up `up` metres. pos = middle of the front edge line, on the house's front
@@ -91,7 +92,7 @@ export const LINES = [{ a: [-20.6, 13.2, 9], b: [-20.6, 13.2, -5], up: 4.6 }, { 
 // ---- marks for the others
 export const PEOPLE = [
   { id: 'hermit', pos: [43.5, 9, -6.4], yaw: 0 }, { id: 'bru', pos: [35.9, 9, -6], yaw: N }, { id: 'pim', pos: [6, 6.78, 6.36], yaw: 0, ring: { x: 6, z: 3.5, y: 6.78, r: 2.86 } }, { id: 'odd', pos: [-6.4, 14, -46], yaw: .5 },
-  { id: 'marl', pos: [-26, 2, 52], yaw: -.3, door: 'sleepers' }, { id: 'quill', pos: [4.8, 6.4, -10.6], yaw: -.6 }, { id: 'nod', pos: [-11, 14.6, -76], yaw: E },
+  { id: 'marl', pos: [-26, 2, 52], yaw: -.3, door: 'sleepers' }, { id: 'quill', pos: [9.4, 16.9, -13.8], yaw: -.5, roof: 'post' }, { id: 'nod', pos: [-11, 14.6, -76], yaw: E },
 ];
 export const DOORS = [ // shut: how many levels before it opens. yaw = the way the door looks
   { id: 'rigging', name: 'The Rigging', pos: [6, 2, 92], yaw: N, open: 0, where: 'the end of the long pier' }, { id: 'scales', name: 'The Scales', pos: [-17.8, 6, 6], yaw: E, open: 0, where: 'the back of the market hall, in the wall of the gardens' },
@@ -104,23 +105,32 @@ export const NEWMOVE = [{ kind: 'hooks', line: [[24, 17, 30], [33, 18, 34], [42,
 // THE DEN: a room under the middle gardens. In and out only through the hole, without the bell (1.15 m high, as in the playground). What lies in it is KIT's
 export const DEN = { x0: -42, x1: -36, z0: 1.5, z1: 9, floor: 10, ceil: 12.7, hole: { x: -33, z: 5.25, w: 1.5, h: 1.15, cell: [4.5, 6] } };
 export const CRANE = { pos: [48, 2, 24], h: 17, arm: [[52, 19, 14], [36, 19, 45]] };
-// THE EVENING SONG: seven gongs in one flight, from the roof of the foundry over the church square and up into the belfry
-export const SONG = [[9, 25.4, -47], [1.4, 26.4, -46.4], [-6, 27.8, -46.8], [-12.6, 30, -51], [-14.4, 33.6, -58.4], [-14, 37.8, -66], [-9.6, 42, -63]].map((pos, i) => ({ id: 's' + (i + 1), pos, song: i }));
+// THE EVENING SONG: seven gongs away from every other way. The first hangs beside Nod's bench in the yard; round behind the church, over the ridge of the nave, up to the belfry. One flight; roofs may be touched, the street may not
+export const SONG = [[-12.5, 17.6, -80], [-12.4, 21.4, -89], [-9.6, 25.2, -98.5], [-1, 29, -104.4], [8.6, 32.8, -99.6], [5.5, 37.8, -76], [7.6, 41.8, -67.4]].map((pos, i) => ({ id: 's' + (i + 1), pos, song: i }));
 // THE ROUND: over all the roofs and back without touching the street, clockwise seen from the harbour's side: east, ship, foundry, clock, down the west row. Gongs only where no roof can be reached by a jump
 export const GONGS = [
   { id: 'r1', pos: [18.4, 14.6, 34] }, { id: 'r2', pos: [25.4, 17, 38] }, { id: 'r3', pos: [32, 19, 42] },
   { id: 'r4', pos: [51, 21, 6] }, { id: 'r5', pos: [47, 22.4, -2] }, { id: 'r6', pos: [35.5, 21.6, -23.4] }, { id: 'r7', pos: [24.4, 20, -39] },
+  { id: 'r8', pos: [9, 25.4, -47] }, { id: 'r9', pos: [1.4, 26.4, -46.4] }, { id: 'r10', pos: [-6, 27.8, -46.8] },   // over the church square, from the foundry to the clockmaker
 ];
-// WHAT CALLS HIM UP (Pip): seen from the street without looking for it: an awning, above it a gong, behind that the next one. On a rope along the east side; over the market they carry the round from the east row to the post
-export const CALLS = [{ id: 'c0', pos: [3.4, 12, 34] }, { id: 'c1', pos: [3.6, 11.8, 25.6] }, { id: 'c2', pos: [3.4, 13.4, 17.4] }, { id: 'c3', pos: [3.8, 14.4, 9] }, { id: 'c4', pos: [4.8, 14.8, .6] }, { id: 'c5', pos: [6, 15.6, -6.6] }, { id: 'c6', pos: [3.6, 17.8, -19.6] }, { id: 'c7', pos: [3.6, 20.4, -28.4] }, { id: 'c8', pos: [3.8, 22.8, -38.6] }];   // all on the east side: the middle stays free, from the church one looks down the street to the open sea (Vera)
+// WHAT CALLS HIM UP (Pip, after Tess): two at the quay, then the way divides over the market and turns a corner. LEFT over the hall into the gardens, up to the clockmaker; RIGHT to the bakery and the ship. Over the upper street hangs nothing: no straight line to the church
+export const CALLS = [{ id: 'c0', pos: [3.4, 12, 34] }, { id: 'c1', pos: [3.6, 11.8, 25.6] }, { id: 'c2', pos: [3.4, 13.4, 17.4] },
+  { id: 'l1', pos: [-16, 15.4, 4.4] }, { id: 'l2', pos: [-22.6, 17, -2.6] }, { id: 'l3', pos: [-34.6, 19.4, -17.4] }, { id: 'l4', pos: [-34.4, 24.6, -34] }, { id: 'l5', pos: [-29.6, 26, -41] },
+  { id: 'k1', pos: [9.6, 14.4, 10.6] }, { id: 'k2', pos: [16.4, 15.4, 5] }, { id: 'k3', pos: [23.4, 17, -1.4] }];
+// the two branches as leaps, for tools/moss-round.mjs
+export const LEFT = [['e1', 11.4, 32.5], 'c1', 'c2', ['hall', -8.5, 7], 'l1', 'l2', ['home', -27.5, -14], 'l3', ['b3', -43, -25], 'l4', 'l5', ['clock', -24, -48.5]], RIGHT = [['e1', 11.4, 32.5], 'c1', 'c2', 'k1', 'k2', 'k3', ['bakery', 28, -12.4]];
 // THE NEST: a ledge in the cliff over the highest gardens, from which one sees the whole town at once. Three gongs from the roof of the dovecote; nobody points to it
 export const NEST = { pos: [-70, 37, -22], r: 4.2, gongs: [{ id: 'n1', pos: [-63.4, 30, -16] }, { id: 'n2', pos: [-65, 33.2, -21.4] }, { id: 'n3', pos: [-66, 36, -25] }] };
-export const ROUND = [['e1', 11.4, 32.5], 'r1', 'r2', 'r3', ['arm', 37.4, 42.2], ['crane', 50.6, 16.6], 'r4', 'r5', ['ship', 42, -14.6], 'r6', ['d3', 32, -31.5], 'r7', ['foundry', 15.5, -48.5], 's1', 's2', 's3', ['clock', -22.4, -48.5], ['w5', -8.4, -33.8], ['w4', -10.3, -24.2], ['w3', -9.3, -14.6], ['hall', -8.5, -2.4], ['hall2', -8.5, 8.6], ['w2', -8.4, 22.6], ['w1', -12.4, 32.5], 'c0', ['e1', 10.6, 32.5]];
+export const ROUND = [['e1', 11.4, 32.5], 'r1', 'r2', 'r3', ['arm', 37.4, 42.2], ['crane', 50.6, 16.6], 'r4', 'r5', ['ship', 42, -14.6], 'r6', ['d3', 32, -31.5], 'r7', ['foundry', 15.5, -48.5], 'r8', 'r9', 'r10', ['clock', -22.4, -48.5], ['w5', -8.4, -33.8], ['w4', -10.3, -24.2], ['w3', -9.3, -14.6], ['hall', -8.5, -2.4], ['hall2', -8.5, 8.6], ['w2', -8.4, 22.6], ['w1', -12.4, 32.5], 'c0', ['e1', 10.6, 32.5]];
 // what works again: rigging = the crane's lift, scales = the basket from the market to the gardens, lock = the wheel (and the canal fills), clock = the hands, sleepers = the ferry between the piers
 export const WORKS = { wheel: { pos: [19.5, 4.4, 10], r: 4.4, w: 3.4, speed: .42 }, crane: { pos: [43.6, 2, 28], y0: 2.15, y1: 18.2, w: 3, time: 11, rope: 19.4 }, basket: { pos: [-15.6, 6, 13], y0: 6.15, y1: 14.2, w: 2.8, time: 9, rope: 22 }, ferry: { a: [-25.6, 0, 73], b: [1.4, 0, 88], time: 24 } };
 // domes that throw: the beekeeper's hives, from the middle gardens to the highest; cloches in the lower gardens; floats in the harbour
 export const LEDGES = [[21.7, 1.9, -26.4], [21.7, 4.2, -23.2], [21.7, 6.6, -26.4]];   // boards at the head of the canal: the way out for a swimmer
 export const DOMES = [[-37.4, -13.6, 1.1, 5], [-40.2, -14.6, 1.1, 6.4], [-45.4, -14.4, 1.1, 8], [-24, -1.4, .9, 4], [-26.6, 2.2, .9, 5.4], [-30.4, 4.4, .9, 7.4], [-54, -4, 1, 6], [-56, 1.6, 1, 6]];
 export const VENTS = [{ pos: [6, -.6, 3.5], height: 11, radius: 2, what: 'out of the cistern through the well' }, { pos: [19.5, -.6, 20], height: 7, radius: 1.1, canal: true }, { pos: [19.5, -.6, -16], height: 12, radius: 1.1, canal: true }, { pos: [-46, -.6, 66], height: 5, radius: 1.5 }, { pos: [44, -.6, 68], height: 5, radius: 1.5 }];
-export const SPAWN = { pos: [0, 2, 53], yaw: Math.PI };
-export default { BOUNDS, SEA, STEP, street, CANAL, HARBOUR, water, CISTERN, TERRACES, zone, ground, HOUSES, house, local, AREAS, BOARDS, CHURCH, HALL, SHIP, BRIDGES, STAIRS, SLOPE, AWNINGS, LINES, PEOPLE, DOORS, GATE, PIERS, NEWMOVE, DEN, CRANE, SONG, GONGS, CALLS, NEST, ROUND, WORKS, LEDGES, DOMES, VENTS, SPAWN };
+// he arrives out of the sea onto a moored raft between the two piers, face to the town; the water steps are straight ahead
+export const RAFT = { pos: [-10, .7, 84], w: 5 };
+export const SPAWN = { pos: [-10, .75, 84], yaw: Math.PI };
+// whoever comes back through a door stands before it and looks at the town
+export const spawnAt = id => { const d = DOORS.find(q => q.id === id); if (!d) return SPAWN; const k = id === 'clock' ? 2.1 : 3.4; return { pos: [d.pos[0] + Math.sin(d.yaw) * k, d.pos[1] + .1, d.pos[2] + Math.cos(d.yaw) * k], yaw: d.yaw }; };
+export default { BOUNDS, SEA, STEP, street, CANAL, HARBOUR, water, CISTERN, TERRACES, zone, ground, HOUSES, house, local, AREAS, BOARDS, CHURCH, HALL, SHIP, BRIDGES, STAIRS, SLOPE, AWNINGS, LINES, PEOPLE, DOORS, GATE, PIERS, NEWMOVE, DEN, CRANE, SONG, GONGS, CALLS, NEST, ROUND, WORKS, LEDGES, DOMES, VENTS, LEFT, RIGHT, RAFT, SPAWN, spawnAt };

@@ -22,7 +22,7 @@ export const COL = {
 export const CLOTH = { jade: '#46bfa2', plum: '#87508f', coral: '#ec8f7e', bone: '#eedcc8', blue: '#3f86b8' };   // awnings, washing, sails, cushions: two together, one of them bone
 export const PAL = { // the painted materials in the town: the stone is pale here, so that the vertex colour decides
   stone: ['#6a5a90', '#d6cbdc', '#ffffff', '#86d6b4'], stone_trim: ['#86709a', '#d6bca8', '#f7e4c8', '#cdb7a0'], coral_a: ['#a02c55', '#f0685a', '#ffb58a', '#ffd2a8'],
-  rock: ['#766aa4', '#a288a8', '#d2aeb0', '#9ccfb4'], cliff: ['#766aa4', '#9684ac', '#c4aabc', '#a8d0bc'],   // the bowl round the town is quieter than the town, and green on top
+  rock: ['#8c80ac', '#a692ac', '#c2a8b2', '#a6c4b2'], cliff: ['#8c80ac', '#9c8cb0', '#baa4b8', '#acc6b8'],   // the bowl round the town is quieter than the town, and green on top
   sand: ['#8a5a86', '#dd9890', '#ffd0a8', '#ffcf9e'], wood_dark: ['#2b1c40', '#7a5a72', '#c39a94', '#d8b4a8'],
 };
 // THE HOURS, on Pip's clock (G.town.hour, town/state.js): he comes in the MORNING (.28), every level cleared moves it on, and when everybody is home it is EVENING (.90) and all windows are lit.
@@ -51,7 +51,7 @@ export function townLook(G, { water = 0 } = {}) {
 // Round each a halo that always faces the lens, before each a warm patch on the ground. In the morning hardly to be seen, in the evening the street lives on it. Two draw calls for the whole town
 function lights(G) {
   const mk = flat => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } },
-    vertexShader: `attribute vec4 aC; attribute float aS; varying vec2 vU; varying vec4 vC; void main(){ vU = position.xy * 2.; vC = aC; ${flat ? 'vec4 p = modelViewMatrix * instanceMatrix * vec4(position.x, 0., position.y, 1.);' : 'vec4 p = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); p.xy += position.xy * aS; p.z += .35;'} gl_Position = projectionMatrix * p; }`,
+    vertexShader: `attribute vec4 aC; attribute float aS; varying vec2 vU; varying vec4 vC; void main(){ vU = position.xy * 2.; vC = aC; ${flat ? 'vec4 p = modelViewMatrix * instanceMatrix * vec4(position.x, 0., position.y, 1.);' : 'vec4 p = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float far = smoothstep(3., 13., -p.z); vC.a *= mix(.16, 1., far); p.xy += position.xy * aS * mix(.72, 1., far); p.z += .35;'} gl_Position = projectionMatrix * p; }`,
     fragmentShader: `uniform float uK; varying vec2 vU; varying vec4 vC; void main(){ float r = length(vU); if (r > 1.) discard; float a = 1. - r; a = a * a * (${flat ? '1.' : '.55 + .9 * a * a'}); gl_FragColor = vec4(vC.rgb * a * vC.a * uK, 1.); }` });
   const quad = new THREE.PlaneGeometry(1, 1), H = mk(false), F = mk(true); let list = [], halo = null, pool = null, busy = true, k0 = -1; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const inst = (mat, n) => { const g = quad.clone(); g.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); const o = new THREE.InstancedMesh(g, mat, n); o.frustumCulled = false; o.renderOrder = 5; G.scene.add(o); return o; }, drop = o => { if (o) { G.scene.remove(o); o.geometry.dispose(); o.dispose(); } };

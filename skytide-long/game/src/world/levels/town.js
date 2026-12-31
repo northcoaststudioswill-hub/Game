@@ -22,16 +22,21 @@ export default function (K, G) {
   function ground() {
     const st = P.STEP, X0 = -102, X1 = 102, Z0 = -136.5, Z1 = 142.5, nx = (X1 - X0) / st, nz = (Z1 - Z0) / st, H = new Float32Array((nx + 1) * (nz + 1)), Q = [], C = P.CISTERN, id = (i, j) => j * (nx + 1) + i, hole = (i, j) => Q[id(i, j)] === 'market';
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i * st, z = Z0 + j * st, q = Q[id(i, j)] = P.zone(x, z); let h = P.ground(x, z); if (q === 'rim') { const k = Math.min(1, Math.max(0, h) / 20); h += 3.2 * K.n3(x * .06, 1, z * .06) * k; h = Math.min(h, 44 + 2.5 * K.n3(x * .03, 5, z * .03)); } H[id(i, j)] = h; }
-    const lists = {}, wall = [], wi = []; const quad = (mat, a, b, c, d) => { (lists[mat] ||= []).push([a, b, c, d]); };
+    // flat ground and the cliffs in bigger pieces: four cells of cliff make one, sixteen of a level floor. Where a big piece of cliff meets small ones, the point in the middle of its edge is laid on the edge, so nothing gapes
+    const taken = new Uint8Array((nx + 1) * (nz + 1)), big = [], look = (i, j, n) => { const q0 = Q[id(i, j)]; let flat = true, rim = true; for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) { const k = id(i + a, j + b); if (Q[k] === 'market' || taken[k] && a < n && b < n) return ''; if (Q[k] !== q0 || Math.abs(H[k] - H[id(i, j)]) > 1e-4) flat = false; if (Q[k] !== 'rim') rim = false; } return flat ? 'flat' : rim ? 'rim' : ''; };
+    for (const n of [8, 4, 2]) for (let j = 0; j + n <= nz; j += n) for (let i = 0; i + n <= nx; i += n) { const w = look(i, j, n); if (w === 'flat' && Q[id(i, j)] !== 'rim' || w && n === 2) { big.push([i, j, n]); for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) taken[id(i + a, j + b)] = 1; } }
+    for (const [i, j, n] of big) if (n === 2) { H[id(i + 1, j)] = (H[id(i, j)] + H[id(i + 2, j)]) / 2; H[id(i, j + 1)] = (H[id(i, j)] + H[id(i, j + 2)]) / 2; H[id(i + 2, j + 1)] = (H[id(i + 2, j)] + H[id(i + 2, j + 2)]) / 2; H[id(i + 1, j + 2)] = (H[id(i, j + 2)] + H[id(i + 2, j + 2)]) / 2; }
+    const lists = {}, wall = [], wi = [], matOf = q => q.some(n => n === 'rim') ? 'rock' : ['street', 'square', 'quay', 'lane'].includes(q[0]) ? 'stone_trim' : 'sand'; const quad = (mat, a, b, c, d) => { (lists[mat] ||= []).push([a, b, c, d]); };
+    for (const [i, j, n] of big) { const k = [id(i, j), id(i + n, j), id(i, j + n), id(i + n, j + n)]; quad(matOf(k.map(q => Q[q])), ...k); }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = [id(i, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1)], h = k.map(n => H[n]), q = k.map(n => Q[n]); if (q.some(n => n === 'market')) continue;
+      if (taken[id(i, j)]) continue; const k = [id(i, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1)], h = k.map(n => H[n]), q = k.map(n => Q[n]); if (q.some(n => n === 'market')) continue;
       const hi = Math.max(...h), lo = Math.min(...h), x = X0 + i * st, z = Z0 + j * st;
       if (hi - lo > 1.05 && !q.includes('rim')) { // a wall: its top follows the upper side
         const dx = Math.max(Math.abs(h[0] - h[1]), Math.abs(h[2] - h[3])), dz = Math.max(Math.abs(h[0] - h[2]), Math.abs(h[1] - h[3])), top = dx > .9 && dz > .9 ? [hi, hi, hi, hi] : dx >= dz ? [Math.max(h[0], h[1]), Math.max(h[0], h[1]), Math.max(h[2], h[3]), Math.max(h[2], h[3])] : [Math.max(h[0], h[2]), Math.max(h[1], h[3]), Math.max(h[0], h[2]), Math.max(h[1], h[3])];
         const [dX, , dZ, dW] = C.door, N = P.DEN.hole, b = x < dX + 1.4 && x > dX - 1.4 && z + st > dZ - dW / 2 && z < dZ + dW / 2 ? 3 : x < N.x && x + st > N.x - .1 && z >= N.cell[0] - .1 && z < N.cell[1] - .1 ? P.DEN.floor + N.h : lo - 1.2, n = wall.length / 3, c = [[x, z], [x + st, z], [x, z + st], [x + st, z + st]];
         for (let a = 0; a < 4; a++) wall.push(c[a][0], top[a] + .03, c[a][1]); for (let a = 0; a < 4; a++) wall.push(c[a][0], b, c[a][1]); wi.push([n, top, b, x, z, st]); continue;
       }
-      const mat = q.every(n => n === 'rim') ? 'rock' : q.some(n => n === 'rim') ? 'rock' : ['street', 'square', 'quay', 'lane'].includes(q[0]) ? 'stone_trim' : 'sand'; quad(mat, ...k);
+      quad(matOf(q), ...k);
     }
     for (const [mat, l] of Object.entries(lists)) for (let bx = X0; bx < X1; bx += 60) for (let bz = Z0; bz < Z1; bz += 60) {
       const map = new Map(), pos = [], idx = [], v = n => { if (!map.has(n)) { map.set(n, map.size); const i = n % (nx + 1), j = (n - i) / (nx + 1); pos.push(X0 + i * st, H[n], Z0 + j * st); } return map.get(n); };
@@ -84,9 +89,10 @@ export default function (K, G) {
 
   function ship() { const s = P.SHIP; K.at({ pos: s.pos, yaw: s.yaw, roll: .06, pitch: .03 }, () => { K.hull({ L: s.L, B: s.B, D: s.D, holds: [[-5, 0]], broken: .05, rail: .7 }); K.log([0, -.5, 5], [0, 10, 5.4], .42, { taper: .6 }); K.log([-3.6, 7.4, 5.3], [3.6, 7.4, 5.3], .26); }); }
 
-  function stairs({ a, b, w }) {
+  function stairs({ a, b, w, land }) {
     const A = new V3(...a), B = new V3(...b), up = B.y - A.y, n = Math.ceil(up / .3), d = new V3(B.x - A.x, 0, B.z - A.z), L = d.length(); d.normalize(); const run = L / n;
     for (let i = 0; i < n; i++) { const yy = A.y + up * (i + 1) / n, m = (i + .5) * run, cx = A.x + d.x * m, cz = A.z + d.z * m, bot = A.y - 1, sx = Math.abs(d.x) > .5 ? run + .02 : w, sz = Math.abs(d.x) > .5 ? w : run + .02; box(sx, yy - bot, sz, cx, (yy + bot) / 2, cz, 'stone_trim'); }
+    if (land) box(w, B.y - A.y + 1, 1.8, B.x, (B.y + A.y - 1) / 2, B.z + d.z * .9, 'stone_trim');   // a landing: here one turns aside onto the pier or the bank
   }
 
   function ways() {
@@ -127,9 +133,9 @@ export default function (K, G) {
     for (const g of [...P.GONGS, ...P.CALLS, ...P.NEST.gongs, ...P.SONG]) K.gong(...g.pos, { mount: 'none', yaw: g.yaw || 0, id: g.id });
     { const [x, y, z] = P.NEST.pos; K.mesa(x, z, P.NEST.r, y, { base: y - 9, topMat: 'sand', sideMat: 'rock', flare: -.5, strata: .3 }); }
     // the gongs hang from ropes strung over the roofs; one looks along the rope and knows where it goes on
-    const rope = l => { for (let i = 0; i + 1 < l.length; i++) K.beam(l[i], l[i + 1], .09, .09, { mat: 'rope', collide: false }); }, up = g => [g.pos[0], g.pos[1] + 1.62, g.pos[2]], [r1, r2, r3, r4, r5, r6, r7] = P.GONGS.map(up);
-    { const c = P.CALLS.map(up); rope([[-9, 14.6, 33.4], c[0], [10, 14, 33]]); rope([[7, 14.8, 28.4], ...c.slice(1, 6), [8.4, 17.6, -11]]); rope([[8.4, 17.6, -16], ...c.slice(6), [12, 24.6, -46]]); }
-    rope([[11.4, 14, 32.5], r1, r2, r3, [36.4, 20.4, 44.4]]); rope([[52, 20, 14], r4, r5, [44, 26, -13]]); rope([[38, 25, -16], r6, [32, 18.4, -31], r7, [18, 24.4, -48.5]]); rope([[-59.5, 27.6, -12], ...P.NEST.gongs.map(up), [-72, 42, -28]]); rope([[13, 25, -48.5], ...P.SONG.map(up), [-4.2, 45, -62]]); if (!own) for (const [x, z, r, up] of P.DOMES) { const y = P.ground(x, z); K.add(new THREE.SphereGeometry(r, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .72, 1).translate(x, y, z), 'coral_b', { bounce: up }); }
+    const rope = l => { for (let i = 0; i + 1 < l.length; i++) K.beam(l[i], l[i + 1], .09, .09, { mat: 'rope', collide: false }); }, up = g => [g.pos[0], g.pos[1] + 1.62, g.pos[2]], [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10] = P.GONGS.map(up);
+    { const c = Object.fromEntries(P.CALLS.map(g => [g.id, up(g)])); rope([[-9, 14.6, 33.4], c.c0, [10, 14, 33]]); rope([[7, 14.8, 28.4], c.c1, c.c2, c.k1, c.k2, c.k3, [29, 19.4, -11]]); rope([[-9, 15.4, 8], c.l1, c.l2, [-27, 19, -12]]); rope([[-28, 18.6, -16], c.l3, [-41, 23.4, -23]]); rope([[-40, 24.4, -26], c.l4, c.l5, [-25, 27, -46]]); }
+    rope([[11.4, 14, 32.5], r1, r2, r3, [36.4, 20.4, 44.4]]); rope([[52, 20, 14], r4, r5, [44, 26, -13]]); rope([[38, 25, -16], r6, [32, 18.4, -31], r7, [18, 24.4, -48.5]]); rope([[-59.5, 27.6, -12], ...P.NEST.gongs.map(up), [-72, 42, -28]]); rope([[13, 25, -48.5], r8, r9, r10, [-21, 26, -48.5]]); { const s = P.SONG.map(up); rope([[-14, 17.4, -73], ...s.slice(0, 5), [7, 30, -92]]); rope([[0, 36, -82], s[5], s[6], [4.2, 45.4, -62]]); } if (!own) for (const [x, z, r, up] of P.DOMES) { const y = P.ground(x, z); K.add(new THREE.SphereGeometry(r, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .72, 1).translate(x, y, z), 'coral_b', { bounce: up }); }
     for (const v of P.VENTS) K.entity({ type: 'vent', pos: v.pos, height: v.height, radius: v.radius, rest: v.canal ? () => (G.town?.water?.full ?? 0) > .5 : null }); for (const [x, y, z] of P.LEDGES) box(1.7, .25, 2.2, x, y - .12, z, 'wood');
   }
   // ---- what works again when a level is cleared (G.town.k): each stands still until then, and even so one can climb on it
@@ -140,6 +146,10 @@ export default function (K, G) {
       K.mover(rim, (t, o) => { o.position.set(...w.pos); o.rotation.x = p(t) * w.speed; }); for (let i = 0; i < 8; i++) { const q = turn('lock'); K.mover(boxes([[w.w, .24, 1.7, 0, -.12, 0, 'wood']]), (t, o) => { const a = i / 8 * Math.PI * 2 + q(t) * w.speed; o.position.set(w.pos[0], w.pos[1] - Math.cos(a) * w.r, w.pos[2] + Math.sin(a) * w.r); }); }
     }
     for (const [id, l] of [['rigging', W.crane], ['scales', W.basket]]) { const p = turn(id); K.mover(boxes([[l.w, .3, l.w, 0, -.15, 0, 'wood'], [.16, .9, l.w, -l.w / 2, .3, 0, 'rope'], [.16, .9, l.w, l.w / 2, .3, 0, 'rope']]), (t, o) => { const u = p(t) / l.time % 1; o.position.set(l.pos[0], l.y0 + (l.y1 - l.y0) * updown(u), l.pos[2]); }); K.beam([l.pos[0], l.rope, l.pos[2]], [l.pos[0], l.y1 + 3, l.pos[2]], .1, .1, { mat: 'rope', collide: false }); }
+    { // the raft he arrives on: it lies on the water and dips when somebody lands
+      const R = P.RAFT, w = R.w; let y = 0, v = 0, was = false, last = 0; const logs = []; for (let i = 0; i < 5; i++) logs.push([new THREE.CylinderGeometry(.5, .5, w, 9).rotateX(Math.PI / 2).translate((i - 2) * w / 5, -.55, 0), 'wood_dark']); logs.push([new THREE.BoxGeometry(w, .22, w).translate(0, -.11, 0), 'wood'], [new THREE.BoxGeometry(w + .3, .2, .4).translate(0, -.24, w / 2 - .4), 'rope'], [new THREE.BoxGeometry(w + .3, .2, .4).translate(0, -.24, .4 - w / 2), 'rope']);
+      const mv = K.mover(logs, (t, o) => { const dt = Math.min(.05, Math.max(0, t - last)); last = t; const on = G.player?.groundMover === mv0(); if (on && !was) v -= 1.5; was = on; v += (-(y + (on ? .1 : 0)) * 34 - v * 3.6) * dt; y += v * dt; o.position.set(R.pos[0], R.pos[1] + y + Math.sin(t * 1.1) * .045, R.pos[2]); o.rotation.set(Math.sin(t * .8) * .012, 0, Math.sin(t * .95 + 1) * .014); }); function mv0() { return mv_; } var mv_ = mv;
+    }
     { const f = W.ferry, p = turn('sleepers'); K.mover([[new THREE.BoxGeometry(3, .3, 6.4).translate(0, 0, 0), 'wood'], [new THREE.BoxGeometry(.3, .8, 6.6).translate(-1.6, .3, 0), 'wood_dark'], [new THREE.BoxGeometry(.3, .8, 6.6).translate(1.6, .3, 0), 'wood_dark']], (t, o) => { const u = p(t) / f.time % 1, k = updown(u); o.position.set(f.a[0] + (f.b[0] - f.a[0]) * k, .35 + Math.sin(t * 1.3) * .06, f.a[2] + (f.b[2] - f.a[2]) * k + Math.sin(k * Math.PI) * 9); }); }
     { const c = P.CHURCH.clock, p = turn('clock'); for (const [l, w, sp, a0] of [[2.1, .34, .9, 1.05], [1.4, .42, .075, 4.28]]) K.mover([[new THREE.BoxGeometry(w, l, .5).translate(0, l / 2, 0), 'metal_rust']], (t, o) => { const q = Math.floor(p(t)) + Math.min(1, (p(t) % 1) * 5); o.position.set(c.pos[0], c.pos[1], c.pos[2] + .45); o.rotation.z = -(a0 + q * sp * .5236); }); }   // ten past eight until the level is cleared, then a tick a second
   }
@@ -151,7 +161,7 @@ export default function (K, G) {
   // they live as long as the place does: one entity carries them all
   G.spawners.town = () => {
     G.town.start(); let look = null, lit = null; const all = Object.entries(parts), call = (what, ...a) => { for (const [n, p] of all) if (p[what]) try { p[what](...a); } catch (e) { console.warn('town/' + n + '.js ' + what, e); p[what] = null; } };
-    return { parts, step(dt) { call('step', dt); }, frame(dt, real) { if (!look) { look = G.town.look = townLook(G, { water: P.HARBOUR.water }); look.mist?.([0, 100], [150, 90]); } if (G.town.windows && G.town.windows !== lit) look.windows?.(lit = G.town.windows); G.town.frame(real ?? dt); look.frame?.(real ?? dt); call('frame', dt, real); }, dispose() { look?.stop?.(); call('dispose'); } };
+    return { parts, step(dt) { call('step', dt); }, frame(dt, real) { if (!look) { look = G.town.look = townLook(G, { water: P.HARBOUR.water }); look.mist?.([0, 100], [150, 90]); } if (G.town.windows && G.town.windows !== lit) look.windows?.(lit = G.town.windows); look.frame?.(real ?? dt); call('frame', dt, real); }, dispose() { look?.stop?.(); call('dispose'); } };
   }; K.entity({ type: 'town', pos: [0, 0, 0] });
-  return { plan: P, name: 'The Town', spawn: { pos: P.SPAWN.pos, yaw: P.SPAWN.yaw }, noFloor: true, killY: -20, mood: 'town', cell: 45, seaY: 130, ceilingY: 130 };
+  return { plan: P, name: 'The Town', spawn: P.spawnAt(G.town?.from), noFloor: true, move: 'town', killY: -20, mood: 'town', cell: 45, seaY: 130, ceilingY: 130 };
 }
