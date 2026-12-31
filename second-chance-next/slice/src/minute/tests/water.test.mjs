@@ -1,0 +1,2 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { boot } from '../../../tests/lib/boot.mjs';
+test('one light that is somebody else’s can be put out, whether he has signed or not', () => { const S = boot('stub_water'); S.act('attend', 2.4); S.step(2.6); assert.equal(S.state().layer, 'minute'); S.walk([7, 0, -2]); S.step(0.3); S.act('putout', 1); assert.equal(S.state().minute.out.length, 1); });

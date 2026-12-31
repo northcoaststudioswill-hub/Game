@@ -53,7 +53,7 @@ export function install(game) {
     reset() { shade(true); printing = false; N.eyes(null); strike(); all = {}; N.model = M = null; N.look = 0; N.near = lastNear = null; N.progress = 0; N.lid = 0; over = 0; eyes = wantEyes = null; busy = false; go = -1; asked = 0; told = {}; read = null; visits = 0; hear.hush(); player.release('clerk'); player.release('chalk'); hush = 0; }
   };
   /* the first look is only a look: nothing can be done in there until he has signed, or has somebody else's word to set beside his own */
-  const may = () => !M.S.entered && (M.S.won.length > 1 || !game.store.decl.signed || !!game.store.get('signed')), sig = l => l.eye.join(' '), LIT = 1, me0 = on => { if (player.figure) player.figure.root.scale.setScalar(on ? 1 : 1e-4); };
+  const notHis = id => M.light(id).who !== 'dez', may = () => !M.S.entered && (M.S.won.some(notHis) || !game.store.decl.signed || !!game.store.get('signed')), sig = l => l.eye.join(' '), LIT = 1, me0 = on => { if (player.figure) player.figure.root.scale.setScalar(on ? 1 : 1e-4); };
 
   /* ---------- tonight: you hold still by standing water, and the rain makes up its mind */
   function road(dt) {
