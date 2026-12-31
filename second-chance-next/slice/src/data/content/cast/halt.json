@@ -1,0 +1,13 @@
+{
+  "id": "halt",
+  "name": "A big man",
+  "key": true,
+  "spec": {
+    "height": 1.9,
+    "build": "wide",
+    "coat": "cape",
+    "hat": "none",
+    "stance": "leg_out",
+    "tone": 0.12
+  }
+}

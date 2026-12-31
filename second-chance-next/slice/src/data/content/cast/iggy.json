@@ -1,0 +1,13 @@
+{
+  "id": "iggy",
+  "name": "Iggy",
+  "key": true,
+  "spec": {
+    "height": 1.58,
+    "build": "slim",
+    "coat": "short",
+    "hat": "cap",
+    "stance": "fidget",
+    "tone": 0.5
+  }
+}

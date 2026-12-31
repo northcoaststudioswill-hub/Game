@@ -1,0 +1,6 @@
+{
+  "_note": "From the rendering report, section 6. All passes counted. Over budget fails tests/perf.mjs.",
+  "phone":    { "calls": 200, "triangles": 250000,  "passes": 6,  "textureMB": 90,  "bufferMB": 40,  "geometryMB": 12, "stepMs": 1.5 },
+  "standard": { "calls": 450, "triangles": 900000,  "passes": 9,  "textureMB": 250, "bufferMB": 150, "geometryMB": 30, "stepMs": 1.5 },
+  "high":     { "calls": 700, "triangles": 2500000, "passes": 14, "textureMB": 500, "bufferMB": 300, "geometryMB": 60, "stepMs": 1.5 }
+}

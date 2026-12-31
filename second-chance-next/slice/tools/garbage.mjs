@@ -1,0 +1,5 @@
+/* node tools/garbage.mjs [checkpoint]     who makes garbage while the game runs: bytes a step, by function. The hot-path rule is in README.md */
+import inspector from 'node:inspector'; import { boot } from '../tests/lib/boot.mjs';
+const S = boot(process.argv[2] || 'water'), g = S.game, s = new inspector.Session(); s.connect(); g.input.sim('move', [0.3, 1]); g.loop.step(6, false); const post = (m, p) => new Promise((ok, no) => s.post(m, p, (e, r) => e ? no(e) : ok(r)));
+await post('HeapProfiler.startSampling', { samplingInterval: 256, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); const N = 6000; g.loop.step(N / 60, false); const { profile } = await post('HeapProfiler.stopSampling'), by = new Map();
+(function walk(n) { const f = n.callFrame, k = `${f.functionName || '(top)'}  ${f.url.split('/slice/').pop()}:${f.lineNumber + 1}`; if (n.selfSize) by.set(k, (by.get(k) || 0) + n.selfSize); n.children.forEach(walk); })(profile.head); for (const [k, v] of [...by].sort((a, b) => b[1] - a[1]).slice(0, 14)) console.log(String(Math.round(v / N)).padStart(6), k);

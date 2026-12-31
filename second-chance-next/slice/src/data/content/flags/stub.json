@@ -1,0 +1,7 @@
+{
+  "_note": "Flags for the stand-in street. type: true/false unless it says number or text. Delete with the stub.",
+  "stub_met": { "note": "Spoke to the man at the side door" },
+  "stub_joked": { "note": "Made him laugh once" },
+  "stub_been": { "note": "Stood in the stopped minute once", "by": "minute" },
+  "stub_won": { "note": "The man in the alley sat down" }
+}

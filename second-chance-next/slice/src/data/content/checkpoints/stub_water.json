@@ -1,0 +1,1 @@
+{ "name": "By the water, one light won", "map": "stub", "at": "puddle", "layer": "tonight", "quest": "stub.look", "effects": ["give slip", "set stub_met", "light otis"] }

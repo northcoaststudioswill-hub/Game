@@ -1,0 +1,10 @@
+/* node tools/commit.mjs people "Otis has his own shape now, and his own way of standing"
+   Commits only your department (src, assets, and its content), after the quick tests pass on it next to everybody's last commit.
+   Write the message for a player: plain, one or two sentences, no spoilers. Waits its turn if somebody else is committing. Never pushes.
+   For files outside a department (tests, tools, core): node tools/commit.mjs core "message" [more paths] */
+import path from 'node:path'; import fs from 'node:fs'; import { spawnSync } from 'node:child_process'; import { ROOT, DEPTS } from './scan.mjs';
+const [dept, message, ...more] = process.argv.slice(2); if (!dept || !message || !(DEPTS.includes(dept) || dept === 'core')) { console.error(`node tools/commit.mjs <${DEPTS.join('|')}|core> "message for a player" [more paths]`); process.exit(1); }
+if (/\b(claude|gpt|gemini|coben|bolitar|myron)\b/i.test(message)) { console.error('that message names somebody it may not'); process.exit(1); }
+const run = (c, a, o = {}) => spawnSync(c, a, { cwd: ROOT, encoding: 'utf8', ...o }), t = run(process.execPath, ['tests/run.mjs', '--logic', '--mine=' + dept], { stdio: 'inherit' }); if (t.status) { console.error('not committed: the tests did not pass'); process.exit(1); }
+const paths = [`src/${dept}`, `assets/${dept}`, ...more].filter(p => fs.existsSync(path.join(ROOT, p)) || run('git', ['ls-files', p]).stdout), text = `${message}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PwDoV4LPHT2uNxjpHhK3fo\n`;
+for (let i = 0; i < 60; i++) { const a = run('git', ['add', '-A', '--', ...paths]), r = a.status ? a : run('git', ['commit', '-m', text, '--', ...paths]); if (!r.status) { console.log(r.stdout.trim()); process.exit(0); } if (!/index\.lock|cannot lock/i.test(r.stderr + r.stdout)) { console.error(r.stdout + r.stderr); process.exit(1); } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500 + Math.random() * 500); } console.error('git stayed busy for a minute; try again'); process.exit(1);

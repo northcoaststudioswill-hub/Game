@@ -1,0 +1,29 @@
+{
+  "_note": "Stand-in talk: one honest walk round every part of the format. The writer replaces it.",
+  "who": ["dez", "otis"], "start": "door",
+  "enter": [{ "when": "stub_met", "go": "again" }],
+  "nodes": {
+    "door": {
+      "lines": [
+        { "who": "otis", "say": "You're dripping on my step.", "cam": "otis", "hands": "work", "look": "dez" },
+        { "who": "dez", "say": "It's a wet night. I brought some of it.", "cam": "dez" },
+        { "who": "otis", "say": "Kitchen's shut. Soup isn't.", "cam": "two", "hands": "cup" }
+      ],
+      "effects": ["set stub_met"],
+      "verbs": {
+        "press": { "go": "where" },
+        "show": { "cards": { "slip": "slip" }, "other": "nothing" },
+        "joke": { "go": "joke" },
+        "letlie": { "go": "quiet" }
+      }
+    },
+    "where": { "lines": [{ "who": "dez", "say": "Where were you at 11:47?", "cam": "dez" }, { "who": "otis", "say": "Here. Side door. The one lamp was on.", "cam": "otis", "hands": "still" }], "effects": ["light otis"], "end": true },
+    "slip": { "lines": [{ "who": "otis", "say": "That's your name on it. That's all I can read without my glasses.", "cam": "hands", "hands": "still" }], "go": "where" },
+    "nothing": { "lines": [{ "who": "otis", "say": "Very nice. What am I looking at?", "cam": "otis" }], "go": "door2" },
+    "joke": { "lines": [{ "who": "dez", "say": "I'd tip, but I'm between lives.", "cam": "dez" }, { "who": "otis", "say": "Everybody's between something.", "cam": "otis", "hands": "work" }], "effects": ["set stub_joked"], "go": "door2" },
+    "door2": { "lines": [], "verbs": { "press": { "go": "where" }, "show": { "cards": { "slip": "slip" }, "other": "nothing" }, "joke": { "go": "joke2", "when": "!stub_joked" }, "letlie": { "go": "quiet" } } },
+    "joke2": { "lines": [{ "who": "otis", "say": "One was plenty.", "cam": "otis" }], "go": "where" },
+    "quiet": { "lines": [{ "do": "silence", "wait": 1.2 }, { "who": "otis", "say": "I was here. Side door. You didn't ask, so I'm telling you.", "cam": "otis", "hands": "still" }], "effects": ["light otis"], "end": true },
+    "again": { "lines": [{ "who": "otis", "say": "Still wet, I see.", "cam": "otis", "hands": "work" }], "end": true }
+  }
+}

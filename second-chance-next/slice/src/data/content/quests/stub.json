@@ -1,0 +1,8 @@
+{
+  "_note": "Stand-in quest. The goal is what Nell would say if asked. Nothing prints it by itself.",
+  "steps": [
+    { "id": "door", "goal": "There's a light on at the side door. Go and drip on somebody.", "at": "side_door", "done": "stub_met" },
+    { "id": "look", "goal": "Find standing water and look into it.", "at": "puddle", "done": "stub_been", "enter": ["save 'The side door'"] },
+    { "id": "free", "goal": "That is all there is for now.", "done": "stub_been stub_won" }
+  ]
+}

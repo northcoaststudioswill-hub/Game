@@ -1,0 +1,1 @@
+{ "name": "A man in the alley", "map": "stub", "at": "alley_mouth", "layer": "tonight", "quest": "stub.free", "effects": ["set stub_met", "fight stub"] }

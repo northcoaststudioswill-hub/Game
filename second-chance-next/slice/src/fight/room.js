@@ -1,0 +1,2 @@
+/* a fight, again and again. &id=stub &at=alley_mouth */
+export default { title: 'A fight', setup(game) { const id = game.params.id || Object.keys(game.content.fights)[0]; game.world.load(game.params.map || 'stub'); game.layers.set('tonight'); game.player.place(game.params.at || 'alley_mouth'); game.cam.use('street'); game.bus.on('fight.end', () => game.fight.start(id)); game.fight.start(id); } };

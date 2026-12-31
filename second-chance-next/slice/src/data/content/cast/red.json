@@ -1,0 +1,12 @@
+{
+  "id": "red",
+  "name": "Somebody",
+  "key": true,
+  "spec": {
+    "height": 1.66,
+    "build": "slim",
+    "coat": "red",
+    "hat": "none",
+    "stance": "still"
+  }
+}

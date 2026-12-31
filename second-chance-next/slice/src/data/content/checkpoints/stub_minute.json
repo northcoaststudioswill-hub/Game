@@ -1,0 +1,1 @@
+{ "name": "Standing in the minute", "map": "stub", "at": "puddle", "layer": "minute", "quest": "stub.look", "effects": ["give slip", "give ticket", "set stub_met", "light otis", "light watcher"] }

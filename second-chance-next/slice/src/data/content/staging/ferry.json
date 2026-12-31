@@ -1,0 +1,15 @@
+{
+  "_note": "Who is where tonight, and what they have to say. Kept apart from the map, which the puzzle designer's tool writes over.",
+  "map": "ferry",
+  "people": [
+    {
+      "cast": "otis",
+      "at": "step",
+      "hands": "work",
+      "label": "Otis",
+      "talk": "stub"
+    }
+  ],
+  "things": [],
+  "zones": []
+}

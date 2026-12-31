@@ -1,0 +1,1 @@
+{ "name": "At the side door", "map": "stub", "at": "side_door_front", "layer": "tonight", "quest": "stub.door", "effects": ["give slip"] }

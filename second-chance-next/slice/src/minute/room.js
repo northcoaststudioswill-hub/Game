@@ -1,0 +1,2 @@
+/* that minute with every light won. &id=friday */
+export default { title: 'The minute', setup(game) { const id = game.params.id || 'friday', d = game.content.minutes[id]; game.world.load(d.map); game.minute.load(id); for (const l of d.lights) game.minute.win(l.id); for (const c in game.content.cards) game.store.give(c); game.layers.set('minute'); game.player.place(game.params.at || (id === 'friday' ? 'road_mid' : 'puddle')); game.minute.begin(); } };

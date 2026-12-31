@@ -1,0 +1,21 @@
+{
+  "name": "second-chance-slice",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Second Chance: Where Were You at 11:47? The first hour.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node serve.mjs",
+    "test": "node tests/run.mjs",
+    "test:logic": "node tests/run.mjs --logic",
+    "perf": "node tests/perf.mjs"
+  },
+  "imports": {
+    "#content": "./tools/content-node.mjs",
+    "#assets": "./tools/assets-node.mjs",
+    "#rooms": "./tools/rooms-node.mjs"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "shoes",
+  "name": "Two shoes",
+  "spec": {
+    "height": 1.86,
+    "build": "square",
+    "coat": "long",
+    "hat": "brim",
+    "stance": "still",
+    "tone": 0.05
+  }
+}

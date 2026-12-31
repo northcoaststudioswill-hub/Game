@@ -1,0 +1,11 @@
+{
+  "name": "Ferry Street, the ledge",
+  "map": "ferry",
+  "at": "ledge",
+  "layer": "tonight",
+  "effects": [
+    "light own",
+    "light otis",
+    "give card"
+  ]
+}

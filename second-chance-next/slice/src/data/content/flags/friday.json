@@ -1,0 +1,11 @@
+{
+  "struck_iggy": {
+    "note": "The account from the ledge was struck out"
+  },
+  "struck_otis": {
+    "note": "The account from the step was struck out"
+  },
+  "struck_own": {
+    "note": "Your own account was struck out"
+  }
+}

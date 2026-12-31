@@ -1,0 +1,2 @@
+/* every room opens and runs for two seconds without a complaint */
+export default async ({ open, ok, shot, root }) => { const { roomFiles } = await import('../../tools/scan.mjs'); for (const r of roomFiles(root)) { const p = await open(`/?manual&fresh&room=${r.id}`, { w: 640, h: 360 }); await p.evaluate(() => SCN.step(2)); await shot(p, 'room_' + r.id.replace('/', '_')); const e = await p.evaluate(() => SCN.errors.slice()); ok(!e.length, `${r.id}: ${e.join(' | ')}`); await p.context().close(); } };

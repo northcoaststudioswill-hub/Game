@@ -1,0 +1,11 @@
+{
+  "name": "Ferry Street, the first frame",
+  "map": "ferry",
+  "at": "start",
+  "layer": "tonight",
+  "quest": "first.door",
+  "effects": [
+    "light own",
+    "give card"
+  ]
+}

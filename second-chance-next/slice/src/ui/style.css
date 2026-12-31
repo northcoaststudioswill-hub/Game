@@ -1,0 +1,22 @@
+#scn { position: fixed; inset: 0; overflow: hidden; background: #06070a; color: #f6f4ee; --u: 18px; font: 500 var(--u)/1.35 "Archivo Narrow", "Arial Narrow", "Helvetica Neue", Arial, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#scn canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#scn .lay { position: absolute; inset: 0; pointer-events: none; }
+#scn .lay > * { pointer-events: auto; }
+#scn .hid { display: none !important; }
+#scn .key { display: inline-block; min-width: 1.5em; padding: 0 .35em; margin-right: .45em; border-radius: 1em; background: #f6f4ee; color: #0b0e14; text-align: center; font-weight: 700; }
+#scn .lab { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+#scn .col { position: absolute; right: max(4.4%, 16px); bottom: 9%; width: min(44%, 30em); }
+#scn .said { font: 500 calc(var(--u) * 1.25)/1.35 Newsreader, Georgia, serif; background: rgba(11, 14, 20, .82); padding: .7em .9em; margin-bottom: .5em; }
+#scn .hint { background: rgba(11, 14, 20, .82); padding: .35em .9em; }
+#scn .who { font-weight: 700; font-size: calc(var(--u) * .93); color: #b9bdc6; }
+#scn .ans { display: block; width: 100%; min-height: 44px; margin: .3em 0; padding: .35em .7em; border: 0; background: #10151f; color: #f6f4ee; font: inherit; text-align: left; cursor: pointer; }
+#scn .ans.on, #scn .ans:hover { background: #edeff2; color: #0b0e14; }
+#scn .menu { position: absolute; left: max(4.4%, 16px); top: 50%; transform: translateY(-50%); width: min(26em, 88%); max-height: 92%; overflow: auto; background: rgba(11, 14, 20, .93); padding: 1em; }
+#scn .menu h2 { margin: 0 0 .4em; font-size: calc(var(--u) * 1.7); }
+#scn .note { position: absolute; left: 50%; top: 7%; transform: translateX(-50%); max-width: 34em; padding: .5em .9em; background: #edeff2; color: #0b0e14; }
+#scn .bar { position: absolute; left: 50%; bottom: 16%; width: 9em; height: .28em; margin-left: -4.5em; background: #ffffff30; } #scn .bar i { display: block; height: 100%; background: #f6f4ee; }
+#scn .l-touch button { position: absolute; width: 68px; height: 68px; border: 1.5px solid #ffffff70; border-radius: 50%; background: #0b0e1488; color: #f6f4ee; font: 600 15px sans-serif; }
+#scn .stick { position: absolute; width: 110px; height: 110px; margin: -55px; border: 1.5px solid #ffffff50; border-radius: 50%; pointer-events: none; } #scn .stick i { position: absolute; left: 32px; top: 32px; width: 46px; height: 46px; border-radius: 50%; background: #ffffff50; }
+#scn #still { position: absolute; inset: 0; background: #06070a center/cover; transition: opacity .6s; } #scn #still i { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #e8380c; }
+#scn #still p { position: absolute; left: 6%; bottom: 7%; margin: 0; max-width: 34em; }
+#scn.noui .lay { display: none; }

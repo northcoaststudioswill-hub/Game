@@ -1,0 +1,18 @@
+{
+  "_note": "A cue is a name. files: from assets/sound (one is picked at random). synth: a stand-in made in code until a file exists.",
+  "step.road": { "synth": "tick", "f": 900, "len": 0.05, "gain": 0.1, "bus": "fx" },
+  "step.pave": { "synth": "tick", "f": 1300, "len": 0.04, "gain": 0.1, "bus": "fx" },
+  "step.roof": { "synth": "tick", "f": 500, "len": 0.06, "gain": 0.12, "bus": "fx" },
+  "step.iron": { "synth": "ring", "f": 740, "len": 0.2, "gain": 0.06, "bus": "fx" },
+  "step.wood": { "synth": "tick", "f": 300, "len": 0.07, "gain": 0.12, "bus": "fx" },
+  "lamp.off": { "synth": "ring", "f": 1900, "len": 0.25, "gain": 0.12, "bus": "fx" },
+  "lamp.on": { "synth": "tick", "f": 2400, "len": 0.03, "gain": 0.12, "bus": "fx" },
+  "blow": { "synth": "thud", "f": 90, "len": 0.16, "gain": 0.7, "bus": "fx" },
+  "struck": { "synth": "thud", "f": 60, "len": 0.24, "gain": 0.9, "bus": "fx" },
+  "windup": { "synth": "swell", "f": 180, "len": 0.6, "gain": 0.12, "bus": "fx" },
+  "dip": { "synth": "thud", "f": 46, "len": 0.9, "gain": 0.6, "bus": "fx" },
+  "snuff": { "synth": "swell", "f": 420, "len": 0.5, "gain": 0.2, "bus": "fx" },
+  "entered": { "synth": "thud", "f": 70, "len": 0.5, "gain": 0.6, "bus": "fx" },
+  "card": { "synth": "tick", "f": 1700, "len": 0.03, "gain": 0.12, "bus": "fx" },
+  "rain": { "synth": "rain", "loop": true, "gain": 0.16, "bus": "fx" }
+}

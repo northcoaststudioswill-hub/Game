@@ -1,0 +1,26 @@
+{
+  "_note": "Crude, on the real street: enough to walk from the first frame into the minute. The writer and the puzzle designer replace it.",
+  "steps": [
+    {
+      "id": "door",
+      "goal": "There's a light on at Otis's side door, up the alley. Go and drip on somebody.",
+      "at": "step_front",
+      "done": "stub_met"
+    },
+    {
+      "id": "look",
+      "goal": "Find standing water and look into it.",
+      "at": "road_mid",
+      "done": "stub_been",
+      "enter": [
+        "save 'The side door'"
+      ]
+    },
+    {
+      "id": "ledge",
+      "goal": "There's a fire escape in the alley. Somebody was up there.",
+      "at": "ledge",
+      "done": "light:iggy"
+    }
+  ]
+}

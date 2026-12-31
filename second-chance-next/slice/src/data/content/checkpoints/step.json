@@ -1,0 +1,10 @@
+{
+  "name": "Ferry Street, the side door",
+  "map": "ferry",
+  "at": "step_front",
+  "layer": "tonight",
+  "effects": [
+    "light own",
+    "give card"
+  ]
+}

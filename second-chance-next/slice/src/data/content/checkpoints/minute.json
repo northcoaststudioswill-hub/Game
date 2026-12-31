@@ -1,0 +1,15 @@
+{
+  "name": "Ferry Street, that minute, three lights",
+  "map": "ferry",
+  "at": "road_mid",
+  "layer": "minute",
+  "effects": [
+    "light own",
+    "light otis",
+    "light iggy",
+    "give card",
+    "give slip",
+    "give ticket",
+    "give bulb"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "map": "stub",
+  "people": [
+    {
+      "cast": "otis",
+      "at": "side_door",
+      "hands": "work",
+      "label": "Otis",
+      "talk": "stub"
+    }
+  ],
+  "things": [],
+  "zones": []
+}

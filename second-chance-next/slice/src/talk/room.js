@@ -1,0 +1,2 @@
+/* one conversation, over and over. &id=stub &with=otis */
+export default { title: 'A conversation', setup(game) { const id = game.params.id || Object.keys(game.content.talks)[0], w = game.params.with || game.content.talks[id].who.find(x => x !== 'dez'); game.world.load('ferry'); game.layers.set('tonight'); game.player.place(game.params.at || 'step_front'); game.cam.use('street'); for (const c in game.content.cards) game.store.give(c); game.people.make(w, 'tonight', 'step'); const go = () => game.talk.start(id, { with: w }); game.bus.on('talk.end', go); go(); } };

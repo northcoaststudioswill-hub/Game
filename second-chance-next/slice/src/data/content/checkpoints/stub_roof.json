@@ -1,0 +1,1 @@
+{ "name": "On the low roof", "map": "stub", "at": "roof", "layer": "tonight", "quest": "stub.look", "effects": ["set stub_met", "light otis"] }

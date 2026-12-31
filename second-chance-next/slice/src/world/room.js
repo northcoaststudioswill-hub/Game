@@ -1,0 +1,2 @@
+/* the whole map from above, everything lit, no people. ?room=world&map=ferry &x=8 &z=10 &dist=20 */
+export default { title: 'The street', setup(game) { const m = game.params.map || 'ferry'; game.world.load(m); game.layers.set('tonight'); game.scene.fog.density = 0.004; Object.assign(game.cam.orbit, { x: +(game.params.x || 0), z: +(game.params.z || 8), dist: +(game.params.dist || 44), pitch: 0.75, yaw: 0.4, y: 0, fov: 40, spin: 0.03 }); } };

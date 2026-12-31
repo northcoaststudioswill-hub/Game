@@ -1,0 +1,16 @@
+{
+  "_note": "Stand-in minute: two answers that do not agree. Replaced by the puzzle designer's.",
+  "map": "stub", "clock": "11:47", "question": "Where were you at 11:47?", "clerk": "kerb", "the_clerk_asks": "Whose account do we strike, Mr. Calloway?",
+  "figures": [
+    { "id": "man", "cast": "heavy", "at": [9, 0, -1], "yaw": 250, "pose": "still", "hands": "watch", "nameable": true },
+    { "id": "door", "cast": "otis", "at": [6.7, 0, -10], "yaw": 90, "pose": "still", "nameable": true }
+  ],
+  "props": [],
+  "lights": [
+    { "id": "otis", "who": "otis", "say": "Here. Side door. The one lamp was on.", "eye": [6.6, 1.6, -10], "look": [8.6, 0.6, -1], "cone": 34, "reach": 16, "shows": ["man"] },
+    { "id": "watcher", "who": "tally", "say": "I was across the road. That door was shut.", "eye": [12, 1.75, 5.4], "look": [7.4, 1, -9], "cone": 30, "reach": 20, "shows": ["door", "man"] }
+  ],
+  "marks": [{ "id": "kerbstone", "at": [4, 0, 1] }],
+  "rules": [{ "if": "", "then": [], "say": "entered" }],
+  "truth": { "_note": "Read by tests and by later nights. Never by the interface, and never in SCN.state()." }
+}
