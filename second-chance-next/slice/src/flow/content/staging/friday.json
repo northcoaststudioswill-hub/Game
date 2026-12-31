@@ -35,7 +35,7 @@
       "at": "darkroom",
       "hands": "work",
       "when": "signed !iggy_gone !iggy_told|!stood_ledge",
-      "label": "Iggy",
+      "ask": "!teddy_asked|iggy_told", "label": "Iggy",
       "talk": "iggy_roof",
       "r": 2.4,
       "exit": [15.3, 6.4, 21.6]
