@@ -230,6 +230,7 @@ export function makeTolly(G) {
           if (up > 0) { const A = jr > 0 ? 0 : 1; o.lx[A] = -.95 * up - .7 * tuck; o.lx[1 - A] = .75 * up - .5 * tuck; o.ly[A] = .15 * up + .13 * tuck; o.ly[1 - A] = -.05 * up + .1 * tuck; o.look[1] = .025; }
           else { const w = t * 15, f = clamp(-up * 1.3); o.lx = [Math.sin(w) * .55 * f - .6 * tuck, -Math.sin(w) * .55 * f - .6 * tuck]; o.ly = [.12 * tuck - .05 * f, .12 * tuck - .05 * f]; o.bell = .2 * f; o.wide = 1 + .22 * f; o.look[1] = -.04 * f; if (f > .55) { show = 1; mit(0, .72, .72 + Math.sin(t * 22) * .07, .1); mit(1, .72, .72 - Math.sin(t * 22) * .07, .1); } }
           if (flipT < flipDur) { flip = ease(flipT / flipDur) * flipN; o.ly = [.12, .12]; o.happy = 1; o.str = 1; } else if ((st === 'bounce' || st === 'ring') && T < .5) { o.happy = (P.chain || 0) >= 2 ? 1 : 0; show = 1; mit(0, .7, .95, .1); mit(1, .7, .95, .1); } } }
+      if (G.move?.towing && ground) { o.pitch += .3 + Math.sin(t * 13) * .05 * run; o.squint = .7; }   // something heavy on the rope (Esme's pull): he leans into it
       if (hurtT < .5) o.dizzy = 1;
       if (throwT < .24) { const f = throwT / .24, w = f < .25 ? -f * 4 * .35 : lerp(.6, 0, ease((f - .25) / .75)); o.pitch += w * (ground ? 1 : .7); show = 1; mit(1, .5, .7, .35 + .4 * Math.sin(f * PI)); o.lid = Math.max(o.lid, .8); }
       if (P.clapper?.state === 'fly' || P.clapper?.state === 'hang') o.lid = Math.max(o.lid, .5);

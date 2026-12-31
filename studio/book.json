@@ -7,13 +7,16 @@
    "what": "Four to five hours: stretch, town, stretch, town, final boss, and new moves that are not bolted on.",
    "lead": "Pip",
    "crew": [
-    "Dov",
-    "Esme",
-    "Juno",
-    "Tess",
-    "Ada"
+    "Moss",
+    "Vera",
+    "Ida (new)",
+    "Joris (new)",
+    "Otto",
+    "Bo",
+    "Noor",
+    "and for the moves Dov, Esme, Juno, Tess, Ada"
    ],
-   "state": "Begun 31 December, 03:03. Step one: three grey playgrounds for three moves. The client's thumb chooses.",
+   "state": "Three moves are being tested for the client's thumb. Beside it the first town is being built, and beautifully.",
    "wish": "A move that makes one want to throw and ring even more."
   },
   {
@@ -279,6 +282,18 @@
    "role": "Longlegs: what he wants",
    "note": "Hired by Pip, because she has never made a game. First task: the whole journey on one page, without a word in the game.",
    "since": "15:45"
+  },
+  {
+   "name": "Ida",
+   "role": "The town: houses, church, tower",
+   "note": "Hired so that every house is somebody's.",
+   "since": "31 Dec 03:31"
+  },
+  {
+   "name": "Joris",
+   "role": "The town: what people have put there",
+   "note": "Hired for market, washing, gardens and boats.",
+   "since": "31 Dec 03:31"
   }
  ],
  "rules": [
@@ -924,6 +939,21 @@
    "t": "31 Dec 03:02",
    "k": "note",
    "x": "Research on new moves in long platformers, eight rules with their sources, in skytide-long/team/MECHANIC.md. In one sentence: it has to grow out of the old move, may not make it unnecessary, and is tried alone before anything is built round it. 1.0 is closed; the long game grows in a folder of its own."
+  },
+  {
+   "t": "31 Dec 03:29",
+   "k": "order",
+   "x": "From the client: start on the next biggest piece. That is the first town of the long Skytide. And a minute later: 'ok hire as many agents as you need to make it beautiful.'"
+  },
+  {
+   "t": "31 Dec 03:31",
+   "k": "hired",
+   "x": "Two new people for what nobody in the house has ever done: IDA for houses, JORIS for the things people leave standing about. Vera says what beautiful is, Moss what one walks on."
+  },
+  {
+   "t": "31 Dec 03:32",
+   "k": "shipped",
+   "x": "Three new moves for the long Skytide, three grey playgrounds with the real Tolly, 28 minutes after the word 'start': HOOK, PULL, BELL OFF. The client chooses with his thumb; Pip has a favourite and keeps it to himself."
   }
  ],
  "vote": {

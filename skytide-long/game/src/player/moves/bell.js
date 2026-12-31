@@ -1,19 +1,19 @@
 // BELL OFF (Juno). See moves/index.js for the contract.
-//   HOLD DROP: the bell stays and he pops out of it, small and light. In the leap it slams into the ground and stands there; running, he slides until he is slow; standing, it takes a quarter of a second. A quick press is the drop of 1.0, to the digit.
+//   HOLD DROP: the bell stays and he pops out of it, small and light. In the leap it slams into the ground and stands there; running, he slides a quarter of a second and shoots out of it with the speed of the slide; standing, the same without speed. Only where it is steeper than about 25 degrees does he go on sliding in it, as in 1.0. A quick press is the drop of 1.0, to the digit.
 //   WITHOUT IT: he jumps a little higher and fits through a hole of 1.1 m. He cannot throw at anything but his own bell.
 //   THROW: he flies TO IT, from as far as he sees it, rings it, wears it, and it throws him up: the further he came, the higher. Whatever stands round it is broken by that.
 //   DROP: IT comes TO HIM, through walls, and cracks what it meets on the way. No press is ever empty.
 //   It hums: creatures run after it. It weighs: plates and lifts feel it. It rides on whatever carries it. If it falls into nothing, it is back on his head.
 import * as THREE from 'three';
-export const T = { hold: .26, slam: .15, slow: 3.6, pop: 8.5, light: 1.12, see: 34, v0: 38, v1: 92, up: 1.15, far: 24, near: 5, come: 62, blast: 7, hum: 24 };
+export const T = { hold: .26, slam: .15, slow: 3.6, steep: .9, pop: 8.5, light: 1.12, see: 46, v0: 38, v1: 92, up: 1.15, far: 24, near: 5, come: 62, blast: 7, hum: 24 };
 const V = () => new THREE.Vector3(), clamp = THREE.MathUtils.clamp;
 export default function create(G) {
-  const pos = V(), last = V(), local = V(), a = V(), b = V(), from = V(), P = () => G.player, offs = []; let mode = 'on', held = 0, armed = true, mover = null, vy = 0, k = 0, rung = 9, yaw = 0, t = 0, d0 = 0, stuck = 0, seen = false, seeT = 0, refuse = 0;
+  const pos = V(), last = V(), local = V(), a = V(), b = V(), from = V(), P = () => G.player, offs = []; let mode = 'on', held = 0, armed = true, mover = null, vy = 0, k = 0, rung = 9, yaw = 0, t = 0, d0 = 0, stuck = 0, seen = false, seeT = 0, refuse = 0, dent = null;
   // what he aims at when he has no bell on: his own bell, a gong that stands where he put it
   const target = { pos: V(), radius: .85, kind: 'gong', active: false, noAim: true, bounce: 1, own: true, onRing() { return { bounce: target.bounce }; }, onSlam() { } };
   const foes = (p, r, f) => { for (const e of G.combat?.enemies || []) if (!e.dead && e.target.pos.distanceTo(p) < r) f(e); };
-  const wear = () => { mode = 'on'; k = 0; mover = null; target.active = false; const p = P(); p.bare = false; if (p.aimTarget === target) p.aimTarget = null; armed = false; held = 0; };
-  function leave(at, m) { mode = 'put'; pos.copy(at); yaw = P().yaw; mover = m || null; if (mover) { mover.object.updateMatrixWorld(true); local.copy(pos); mover.object.worldToLocal(local); } vy = 0; k = 0; rung = 9; held = 0; armed = false; seen = true; const p = P(); p.bare = true; p.aimTarget = null; target.active = true; target.pos.copy(pos).y += .8; G.events.emit('bell:off', { pos: pos.clone(), mover }); }
+  const wear = () => { mode = 'on'; k = 0; mover = null; target.active = false; const p = P(); p.bare = false; if (p.aimTarget === target) p.aimTarget = null; armed = false; held = 0; dent = null; };
+  function leave(at, m) { mode = 'put'; pos.copy(at); yaw = P().yaw; mover = m || null; if (mover) { mover.object.updateMatrixWorld(true); local.copy(pos); mover.object.worldToLocal(local); } vy = 0; k = 0; rung = 9; held = 0; armed = false; dent = null; seen = true; const p = P(); p.bare = true; p.aimTarget = null; target.active = true; target.pos.copy(pos).y += .8; G.events.emit('bell:off', { pos: pos.clone(), mover }); }
   const visible = () => { a.set(P().pos.x, P().pos.y + .6, P().pos.z); b.copy(target.pos).sub(a); const l = b.length(); if (l > T.see) return false; const h = G.physics.raycast(a, b, l, m => m.userData.ghost || m.userData.oneWay); return !h || h.distance > l - 1.1; };
   function come(K) { if (!K.room()) { refuse = .4; G.events.emit('bell:no', { pos: P().pos.clone() }); return; } mode = 'come'; t = 0; mover = null; last.copy(pos); G.events.emit('bell:come', { pos: pos.clone() }); }
   function fly(K) { mode = 'fly'; t = 0; stuck = 0; from.copy(P().pos); d0 = from.distanceTo(pos); K.lift(); K.set('zip'); K.end(); K.C.state = 'latched'; K.C.target = target; G.events.emit('player:zip', { target, from: from.clone(), to: pos.clone(), own: true }); }
@@ -23,12 +23,14 @@ export default function create(G) {
     // creatures hear it hum, unless he himself stands before their nose
     lure(p) { return mode === 'put' && p.distanceTo(pos) < T.hum && p.distanceTo(P().pos) > 2.6 ? pos : null; },
     start() { wear(); G.targets.add(target); offs.push(
-      G.events.on('ring', e => { if (mode === 'on' && e.kind === 'slam' && !e.target && G.input.slam.down && held > T.slam) leave(e.pos, e.mover); }),
+      G.events.on('ring', e => { dent = null; if (mode !== 'on' || e.kind !== 'slam' || e.target || !G.input.slam.down || !armed) return; if (held > T.slam) return leave(e.pos, e.mover);
+        dent = { p: e.pos.clone(), m: e.mover || null }; if (dent.m) { dent.m.object.updateMatrixWorld(true); dent.m.object.worldToLocal(dent.p); } }),   // out of a very low leap it lands before it is decided: remember where, and ask again
       G.events.on('player:jump', () => { if (mode === 'put') P().vel.y *= T.light; }), G.events.on('player:respawn', wear), G.events.on('player:death', wear)); },
     end() { wear(); for (const f of offs.splice(0)) f(); G.targets.remove?.(target); },
     step(dt, on, K) {
-      const p = P(), I = G.input; rung += dt; refuse -= dt; if (!I.slam.down) { held = 0; armed = true; } else if (armed) held += dt;
-      if (mode === 'on') { if (on && p.grounded && held > T.hold && (p.state !== 'slide' || p.speed < T.slow)) { const m = p.groundMover; leave(p.pos, m); K.lift(); p.vel.y = T.pop; K.sure = .5; K.set('bounce'); G.events.emit('ring', { pos: pos.clone(), radius: 3, power: .45, chain: 0, kind: 'put', target: null, dir: a.set(0, -1, 0).clone() }); } return false; }
+      const p = P(), I = G.input; rung += dt; refuse -= dt; if (!I.slam.down) { held = 0; armed = true; dent = null; } else if (armed) held += dt;
+      if (dent && held > T.slam) { const { p: q, m } = dent; dent = null; if (mode === 'on' && on && armed) { if (m) { m.object.updateMatrixWorld(true); m.object.localToWorld(q); } leave(q, m); } }
+      if (mode === 'on') { if (on && p.grounded && held > T.hold && (p.state !== 'slide' || p.speed < T.slow || p.groundNormal.y > T.steep)) { const m = p.groundMover; leave(p.pos, m); K.lift(); p.vel.y = T.pop; K.sure = .5; K.set('bounce'); G.events.emit('ring', { pos: pos.clone(), radius: 3, power: .45, chain: 0, kind: 'put', target: null, dir: a.set(0, -1, 0).clone() }); } return false; }
       k = Math.min(1, k + dt * 6);
       if (mode === 'put') {
         // it stands on what carries it; nothing there any more: it falls; into nothing: it is back on his head
