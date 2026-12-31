@@ -1,0 +1,36 @@
+/* FIGURES: what a face does. Feelings arrive over a third of a second and mix; the mouth follows the words; the eyes go first and the head comes after. */
+import { J } from './skeleton.js';
+export const SHAPE = ['close', 'jaw', 'smileL', 'smileR', 'frown', 'oo', 'browUp', 'browIn', 'browSad', 'blink', 'squint', 'wide', 'sneer', 'puff']; const I = Object.fromEntries(SHAPE.map((n, i) => [n, i])), N = SHAPE.length;
+export const FACES = {
+  neutral: {}, set: { browIn: 0.55, squint: 0.35 }, angry: { browIn: 1.3, squint: 0.55, sneer: 0.7, frown: 0.3, jaw: 0.1 }, smirk: { smileL: 1.0, squint: 0.3, browUp: 0.15, browIn: 0.25 }, hurt: { browSad: 1.2, squint: 0.8, sneer: 0.5, frown: 0.6, jaw: 0.35 }, shock: { browUp: 1.3, wide: 1, jaw: 0.75, oo: 0.25 }, sad: { browSad: 1.3, frown: 0.8, squint: 0.25 },
+  dead: { blink: 1, browSad: 0.2, jaw: 0.15 }, grin: { smileL: 0.9, smileR: 0.9, squint: 0.4, jaw: 0.15 }, afraid: { browSad: 1.1, browUp: 0.7, wide: 0.7, jaw: 0.12, frown: 0.3 }, wry: { smileL: 0.55, browUp: 0.35, squint: 0.15 }, doubt: { browIn: 0.5, browUp: 0.35, squint: 0.45, frown: 0.25, puff: 0.2 }, tired: { squint: 0.55, browSad: 0.4, frown: 0.2 }, warm: { smileL: 0.4, smileR: 0.5, squint: 0.25, browSad: 0.2 }
+};
+/* mouth shapes for sounds */
+const V = { rest: {}, AA: { jaw: 0.85 }, EH: { jaw: 0.5, smileL: 0.2, smileR: 0.2 }, EE: { jaw: 0.26, smileL: 0.5, smileR: 0.5 }, OH: { jaw: 0.6, oo: 0.75 }, OO: { jaw: 0.24, oo: 1 }, MM: { close: 1 }, FF: { close: 0.55, jaw: 0.1, sneer: 0.25 }, LL: { jaw: 0.34, smileL: 0.1, smileR: 0.1 }, SS: { jaw: 0.1, smileL: 0.25, smileR: 0.25 }, RR: { jaw: 0.22, oo: 0.55 }, KK: { jaw: 0.3 } }, VN = Object.keys(V), VI = Object.fromEntries(VN.map((n, i) => [n, i]));
+const pack = o => { const a = new Float32Array(N); for (const k in o) a[I[k]] = o[k]; return a; }, VV = VN.map(n => pack(V[n])), FF = {}; for (const n in FACES) FF[n] = pack(FACES[n]);
+/* spelling to mouth shapes, near enough to read across a table. [shape, how long] ... */
+const TWO = { th: ['LL', 1], sh: ['SS', 1.1], ch: ['SS', 1], ph: ['FF', 1], wh: ['OO', 0.7], ck: ['KK', 0.8], ng: ['KK', 0.9], oo: ['OO', 1.7], ou: ['OH', 1.6], ow: ['OH', 1.6], ee: ['EE', 1.7], ea: ['EE', 1.5], ai: ['EH', 1.6], ay: ['EE', 1.6], oa: ['OH', 1.6], er: ['RR', 1.4], ar: ['AA', 1.6], or: ['OH', 1.5], qu: ['OO', 1], ie: ['EE', 1.4], igh: ['AA', 1.6] };
+const ONE = { a: ['AA', 1.4], e: ['EH', 1.1], i: ['EH', 1], o: ['OH', 1.3], u: ['OO', 1.1], y: ['EE', 1], b: ['MM', 0.8], m: ['MM', 1], p: ['MM', 0.8], f: ['FF', 0.9], v: ['FF', 0.8], l: ['LL', 0.8], n: ['LL', 0.7], d: ['LL', 0.6], t: ['LL', 0.55], r: ['RR', 0.8], w: ['OO', 0.8], s: ['SS', 0.9], z: ['SS', 0.8], c: ['KK', 0.7], k: ['KK', 0.7], g: ['KK', 0.7], j: ['SS', 0.8], x: ['SS', 0.9], h: ['EH', 0.4], q: ['OO', 0.7] };
+const STOP = { ' ': 0.35, ',': 2.4, ';': 2.6, ':': 2.4, '.': 4, '?': 4, '!': 3.6, '-': 1.4 };
+const numbers = { 0: 'oh', 1: 'one', 2: 'too', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'ate', 9: 'nine' };
+export function sounds(text) { const s = text.toLowerCase().replace(/\d/g, d => numbers[d] + ' ').replace(/e\b(?![.,!?]?$)/g, m => m).replace(/([bcdfghklmnprstvz])e\b/g, '$1'), out = []; let word = false; for (let i = 0; i < s.length;) { const c3 = s.slice(i, i + 3), c2 = s.slice(i, i + 2), c = s[i]; const h = c3 === 'igh' ? [TWO.igh, 3] : TWO[c2] ? [TWO[c2], 2] : ONE[c] ? [s[i + 1] === c ? null : ONE[c], 1] : null; if (h) { if (h[0]) out.push([VI[h[0][0]], h[0][1]]); i += h[1]; word = true; } else { if (STOP[c] && (word || c !== ' ')) out.push([c === ' ' ? out.length ? out[out.length - 1][0] : 0 : 0, STOP[c]]); word = false; i++; } } return out; }
+
+export class Face {
+  constructor(rng) { this.rng = rng; this.w = new Float32Array(N); this.want = FF.neutral; this.cur = new Float32Array(N); this.mouth = new Float32Array(N); this.rate = 9; this.amount = 1; this.name = 'neutral'; this.level = null; this.time = new Float32Array(400); this.kind = new Uint8Array(400); this.count = 0; this.at = 0; this.end = 0; this.beat = rng.range(1, 5); this.lid = 0; this.gx = 0; this.gy = 0; this.tx = 0; this.ty = 0; this.dart = 0; this.dx = 0; this.dy = 0; this.lx = 0; }
+  set(n, o) { if (!FF[n]) throw new Error(`no face "${n}". There are: ${Object.keys(FACES).join(' ')}`); this.name = n; this.want = FF[n]; this.rate = 3 / (o && o.over || 0.33); this.amount = o && o.amount !== undefined ? o.amount : 1; }
+  /* this text, over this many seconds. Without a number: as long as it takes to say */
+  say(text, seconds) { const s = sounds(text); let t = 0; const n = this.count = Math.min(399, s.length); for (let i = 0; i < n; i++) { this.kind[i] = s[i][0]; this.time[i] = t; t += s[i][1] * 0.062; } this.time[n] = t; this.kind[n] = 0; const k = seconds ? seconds / t : 1; for (let i = 0; i <= n; i++) this.time[i] *= k; this.at = 0; this.i = 0; this.end = this.time[n]; return this.end; }
+  hush() { this.end = 0; this.level = null; }
+  /* gx, gy: how far round and how far down the eyes should be from straight ahead */
+  step(dt, scared) {
+    const m = this.mouth, c = this.cur, q = 1 - Math.exp(-this.rate * dt); for (let i = 0; i < N; i++) c[i] += (this.want[i] * this.amount - c[i]) * q; let talking = 0, a = VV[0], b = VV[0], f = 0;
+    if (this.at < this.end) { this.at += dt; while (this.i < this.count && this.time[this.i + 1] <= this.at) this.i++; const i = this.i, len = this.time[i + 1] - this.time[i] || 1; a = VV[this.kind[i]]; b = VV[this.kind[i + 1]] || VV[0]; f = Math.max(0, (this.at - this.time[i]) / len - 0.45) / 0.55; talking = this.level === null ? 1 : 0.55 + 0.45 * this.level; } else if (this.level) { talking = this.level; a = b = VV[VI.EH]; }
+    const r = 1 - Math.exp(-34 * dt); for (let i = 0; i < N; i++) m[i] += ((a[i] + (b[i] - a[i]) * f) * talking - m[i]) * r;
+    /* blinks: on their own, with a big move of the eyes, and hardly ever when he is frightened */
+    this.beat -= dt; if (Math.abs(this.tx - this.lx) > 0.35 && this.beat > 0.12) this.beat = 0; this.lx = this.tx; if (this.beat < -0.16) this.beat = this.rng.range(1.6, 5.4) * (scared ? 2.2 : 1); this.lid = this.beat < 0 ? Math.sin(Math.min(1, -this.beat / 0.15) * Math.PI) : 0;
+    /* eyes jump, they do not slide; and even on one thing they are never still */
+    this.dart -= dt; if (this.dart < 0) { this.dart = this.rng.range(0.35, 1.9); this.dx = this.rng.range(-0.035, 0.035); this.dy = this.rng.range(-0.02, 0.02); } const s = 1 - Math.exp(-30 * dt); this.gx += (Math.max(-0.62, Math.min(0.62, this.tx + this.dx)) - this.gx) * s; this.gy += (Math.max(-0.4, Math.min(0.42, this.ty + this.dy)) - this.gy) * s;
+    const w = this.w, open = m[I.jaw] + c[I.jaw]; for (let i = 0; i < N; i++) w[i] = c[i] + m[i]; w[I.jaw] = Math.min(1.1, w[I.jaw]); w[I.close] = Math.max(0, Math.min(1, w[I.close] + 1 - Math.min(1, open * 6 + w[I.oo] * 0.5))) * (open > 0.4 && m[I.close] < 0.3 ? 0 : 1); w[I.blink] = Math.max(0, Math.min(1, w[I.blink] + this.lid + Math.max(0, this.gy) * 0.55)); w[I.wide] *= 1 - w[I.blink]; w[I.squint] *= 1 - w[I.blink]; if (this.gy < 0) w[I.wide] = Math.min(1, w[I.wide] - this.gy * 0.6);
+  }
+  eyes(e) { const a = J.eyeL * 3, b = J.eyeR * 3; e[a] = e[b] = this.gy; e[a + 1] = this.gx - 0.02; e[b + 1] = this.gx + 0.02; e[a + 2] = e[b + 2] = 0; }
+}
