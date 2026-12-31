@@ -1,0 +1,43 @@
+{
+  "_note": "Holding RB, or tapping it when she is not calling. He says where he is; she works out the rest. Her goal for the step comes from quests/friday.",
+  "ask": { "say": "Where am I going?", "voice": "dez_300" },
+  "hush": [{ "_note": "under the awning nobody speaks", "x": [5.2, 11.2], "y": [-0.1, 2.6], "z": [8.9, 11] }],
+  "nowhere": { "say": "I'm in the road", "voice": "dez_301" },
+  "places": [
+    { "at": [-22, 0, 3], "r": 5, "say": "I'm at the tram shelter", "voice": "dez_302" },
+    { "at": [-11, 0, 5.4], "r": 4.5, "say": "I'm by a truck", "voice": "dez_303" },
+    { "at": [-5.8, 0, 9], "r": 2.8, "say": "I'm by the phone box", "voice": "dez_304" },
+    { "at": [0, 0, 10.6], "r": 3.6, "say": "I'm at the top of the alley", "voice": "dez_305" },
+    { "at": [-0.9, 0, 16.5], "r": 3.2, "say": "I'm outside Otis's side door", "voice": "dez_306" },
+    { "at": [-0.6, 0, 22.4], "r": 2.8, "say": "I'm by the bins", "voice": "dez_307" },
+    { "at": [0, 0, 27.4], "r": 3, "say": "I'm where I fell over", "voice": "dez_308" },
+    { "at": [0, 0, 33], "r": 3.4, "say": "I'm at the wrong end of an alley", "voice": "dez_309" },
+    { "at": [2, 3.2, 21], "r": 3, "say": "I'm half way up a fire escape", "voice": "dez_310" },
+    { "at": [12.4, 6.4, 22], "r": 13, "say": "I'm on a roof", "voice": "dez_311" },
+    { "at": [8.2, 6.1, 10.6], "r": 6, "say": "I'm on a ledge", "voice": "dez_312" },
+    { "at": [4, 0.3, 0.2], "r": 2.6, "say": "I'm in the cold store doorway", "voice": "dez_313" },
+    { "at": [13.6, 0.15, 10], "r": 2.8, "say": "I'm outside the rooming house", "voice": "dez_314" },
+    { "at": [17, 0, 3], "r": 3.6, "say": "I'm under the lamp at the river end", "voice": "dez_315" },
+    { "at": [27, 0, 6], "r": 5, "say": "I'm at the landing gates", "voice": "dez_316" }
+  ],
+  "_facing": "south, east, north, west: where his nose is",
+  "facing": [
+    { "say": ", facing the Lethe.", "voice": "dez_317" },
+    { "say": ", facing the river.", "voice": "dez_318" },
+    { "say": ", facing the cold store.", "voice": "dez_319" },
+    { "say": ", facing town.", "voice": "dez_320" }
+  ],
+  "ways": {
+    "here": { "say": "Then stop walking. You're there.", "voice": "nell_300" },
+    "ahead_near": { "say": "Then you're looking at it.", "voice": "nell_301" },
+    "ahead_far": { "say": "Straight on, then, and keep going.", "voice": "nell_302" },
+    "behind_near": { "say": "Then turn round.", "voice": "nell_303" },
+    "behind_far": { "say": "Then you've come past it. Turn round and keep going.", "voice": "nell_304" },
+    "left_near": { "say": "On your left, then.", "voice": "nell_305" },
+    "left_far": { "say": "Left, then, and keep going.", "voice": "nell_306" },
+    "right_near": { "say": "On your right, then.", "voice": "nell_307" },
+    "right_far": { "say": "Right, then, and keep going.", "voice": "nell_308" },
+    "up": { "say": "Then it's over your head. The fire escape's in the alley, past Otis.", "voice": "nell_309" },
+    "down": { "say": "Then it's under you. Take the ladder. Don't take the short way.", "voice": "nell_310" }
+  }
+}

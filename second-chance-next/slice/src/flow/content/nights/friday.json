@@ -1,0 +1,105 @@
+{
+  "_note": "The first hour, from the first press to the last. Who says what is the script's; when and where is here. 'saves' names the place that is kept when that step of quests/friday is over.",
+  "quest": "friday",
+  "first": "opening",
+  "saves": {
+    "satchel": "at_satchel",
+    "otis": "at_otis",
+    "water": "at_rain",
+    "iggy": "at_iggy",
+    "ledge": "at_ledge",
+    "road": "at_road",
+    "bowl": "at_bowl",
+    "envelope": "at_envelope"
+  },
+  "opening": {
+    "minute": "friday",
+    "there": ["man_awning", "five_legs", "barman", "red", "shoes"],
+    "not_yet": ["bulb", "sill", "marks_awning", "print"],
+    "frame": {"at": [-30.0, 1.5, 7.6], "look": [-18, 1.4, 5.2], "fov": 50},
+    "frame_to": {"at": [-29.4, 1.52, 7.3], "look": [-18, 1.45, 5.4], "fov": 48},
+    "words": 3.4,
+    "man": {"hides": [-6.9, 0, 3.5, -90], "from": -18.5},
+    "look_up": [8.2, 1.2, 9.5],
+    "alley": {"in": 7.6, "pace": 3.5, "hurry": 17, "shot": 24, "latest": 27.2},
+    "shots": [0, 0.44, 0.92],
+    "drain": 4,
+    "own": {
+      "stand": [-1.5, 0, 21.4, 18],
+      "yaw": 18,
+      "shot": {"at": [-1.9, 1.35, 22.6], "look": [0.5, 1.1, 26.6], "fov": 40},
+      "to": {"at": [-1.7, 1.35, 23.0], "look": [0.5, 1.1, 26.6], "fov": 38},
+      "him": [0, 0, 25.5],
+      "most": 12,
+      "not_past": 15
+    },
+    "title": 4.2
+  },
+  "print": {
+    "him": [0, 0.02, 25.5, 2],
+    "flash": [2.7, 2.3, 14.5],
+    "power": 420,
+    "shot": {"at": [3.2, 1.62, 9.0], "look": [0.05, 0.98, 25.5], "fov": 8.2},
+    "look": 1.4
+  },
+  "acts": [
+    {
+      "id": "satchel_scene",
+      "when": "signed !fought !satchel_met",
+      "near": "heavy_b",
+      "r": 1.55,
+      "wait": 0.1,
+      "do": ["set satchel_met", "beat satchel"]
+    },
+    {
+      "id": "satchel_scene_2",
+      "when": "signed !fought !satchel_met",
+      "near": "heavy",
+      "r": 1.55,
+      "wait": 0.1,
+      "do": ["set satchel_met", "beat satchel"]
+    },
+    {
+      "id": "satchel_fight",
+      "on": "flow.beat_end",
+      "arg": "satchel",
+      "again": true,
+      "mode": "street",
+      "do": ["set satchel_men 1", "fight satchel_men"]
+    },
+    {
+      "id": "satchel_again",
+      "when": "satchel_met !fought satchel_men=0",
+      "near": "heavy_b",
+      "r": 2.6,
+      "again": true,
+      "do": ["set satchel_men 1", "fight satchel_men"]
+    },
+    {"id": "satchel_won", "on": "fight.end", "arg": "satchel_men", "when": "satchel_men=1", "again": true, "do": ["set fought"]},
+    {
+      "id": "passes",
+      "on": "other.passes",
+      "when": "!passed",
+      "mode": "any",
+      "wait": 0.2,
+      "do": ["set passed", "send halt '-6,9.9 -1.5,9.6 6,9.4 12,9.0' 1.25"]
+    },
+    {
+      "id": "bolt",
+      "when": "met_otis !iggy_told",
+      "near": "roof_top",
+      "r": 2.2,
+      "do": ["emit other.bolt", "send halt 'rooms_door 15.4,8 east_lamp' 1.15"]
+    },
+    {"id": "teddy_comes", "when": "teddy_asked !iggy_told", "do": ["follow teddy 1"]},
+    {"id": "teddy_walks", "when": "teddy_asked !iggy_told r_car", "with": "teddy", "wait": 2, "do": ["call teddy_walk"]},
+    {
+      "id": "three_beats",
+      "when": "teddy_asked !iggy_told",
+      "near": "iggy",
+      "r": 3.4,
+      "with": "teddy",
+      "do": ["follow teddy 0", "talk iggy_teddy iggy"]
+    }
+  ]
+}

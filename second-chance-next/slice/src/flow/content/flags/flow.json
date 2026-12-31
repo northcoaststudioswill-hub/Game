@@ -1,0 +1,7 @@
+{
+  "satchel_met": {"note": "Has walked up to the two men"},
+  "satchel_men": {"note": "0 they are at the satchel, 1 the fight has begun. Back to 0 if they knock him flat", "type": "number", "default": 0},
+  "fought": {"note": "Both men have sat down"},
+  "passed": {"note": "Somebody with a stiff leg has gone by"},
+  "hour_done": {"note": "The first hour has been played to its last press", "by": "flow"}
+}

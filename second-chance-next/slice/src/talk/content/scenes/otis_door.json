@@ -1,0 +1,41 @@
+{
+  "stand": "step_front",
+  "quiet": "cup",
+  "props": {
+    "otis": {
+      "handR": "cloth",
+      "handL": "bowl"
+    }
+  },
+  "moves": [
+    {
+      "node": "soup",
+      "line": 0,
+      "who": "otis",
+      "joint": "handL",
+      "take": true
+    },
+    {
+      "node": "soup",
+      "line": 0,
+      "who": "dez",
+      "joint": "handL",
+      "give": "bowl"
+    }
+  ],
+  "shots": {
+    "two": {
+      "at": [
+        0.75,
+        1.5,
+        14.7
+      ],
+      "look": [
+        -1.05,
+        1.24,
+        16.62
+      ],
+      "fov": 38
+    }
+  }
+}
