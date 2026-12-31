@@ -1,0 +1,6 @@
+{"name": "The first press",
+  "map": "ferry",
+  "night": "friday",
+  "at": "start",
+  "quest": "friday",
+  "open": true, "effects": ["light own", "give card"]}

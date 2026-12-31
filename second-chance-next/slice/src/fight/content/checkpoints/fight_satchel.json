@@ -1,0 +1,1 @@
+{ "name": "Two men and a satchel", "map": "ferry", "at": "wake", "layer": "tonight", "effects": ["light own", "give card", "fight satchel"] }

@@ -1,0 +1,95 @@
+{
+  "_note": "Railings. Stand still at one while somebody is talking and he leans on it, and then the talk waits for him. a to b is where his feet are; yaw is the way he looks.",
+  "spots": [
+    {
+      "id": "landing",
+      "a": [
+        1.8,
+        3.2,
+        21.1
+      ],
+      "b": [
+        1.8,
+        3.2,
+        22.5
+      ],
+      "yaw": -90,
+      "pose": "elbows_down"
+    },
+    {
+      "id": "roof_street",
+      "a": [
+        9.4,
+        6.4,
+        11.8
+      ],
+      "b": [
+        20,
+        6.4,
+        11.8
+      ],
+      "yaw": 180,
+      "pose": "elbows_down"
+    },
+    {
+      "id": "roof_street_w",
+      "a": [
+        3.2,
+        6.4,
+        11.8
+      ],
+      "b": [
+        7,
+        6.4,
+        11.8
+      ],
+      "yaw": 180,
+      "pose": "elbows_down"
+    },
+    {
+      "id": "roof_alley",
+      "a": [
+        3.25,
+        6.4,
+        11.6
+      ],
+      "b": [
+        3.25,
+        6.4,
+        20.9
+      ],
+      "yaw": -90,
+      "pose": "elbows_down"
+    },
+    {
+      "id": "roof_alley_s",
+      "a": [
+        3.25,
+        6.4,
+        23.2
+      ],
+      "b": [
+        3.25,
+        6.4,
+        36
+      ],
+      "yaw": -90,
+      "pose": "elbows_down"
+    },
+    {
+      "id": "river",
+      "a": [
+        29.3,
+        0,
+        1
+      ],
+      "b": [
+        29.3,
+        0,
+        10
+      ],
+      "yaw": 90,
+      "pose": "elbows_down"
+    }
+  ]
+}

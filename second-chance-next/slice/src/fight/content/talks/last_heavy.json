@@ -1,0 +1,25 @@
+{
+  "_note": "If the big one is the last. He held you by the coat at the truck; holding is all he does. By the combat designer; the head writer has the last word. No evidence in it, on purpose.",
+  "who": ["dez", "heavy"], "start": "a",
+  "nodes": {
+    "a": { "lines": [
+        { "who": "heavy", "say": "He said he looked.", "cam": "heavy", "hands": "none", "look": "dez", "voice": "heavy_f01" }
+      ],
+      "verbs": { "press": { "go": "why" }, "joke": { "go": "joke" }, "letlie": { "go": "quiet" } } },
+    "why": { "lines": [
+        { "who": "dez", "say": "What did you want with it?", "cam": "heavy", "voice": "dez_f05" },
+        { "who": "heavy", "say": "Me? Nothing. I just hold people.", "voice": "heavy_f02" },
+        { "who": "dez", "say": "You're good at it.", "voice": "dez_f06" },
+        { "who": "heavy", "say": "You got loose.", "voice": "heavy_f03" }
+      ], "end": true },
+    "joke": { "lines": [
+        { "who": "dez", "say": "He's young. Give him time.", "cam": "heavy", "voice": "dez_f07" },
+        { "who": "heavy", "say": "He's my sister's.", "voice": "heavy_f04" },
+        { "who": "dez", "say": "Then I'm sorry.", "cam": "two", "voice": "dez_f08" }
+      ], "end": true },
+    "quiet": { "lines": [
+        { "do": "He looks at his hands. He opens them, and there is a button in one. He holds it up to you.", "wait": 1.6, "who": "heavy", "cam": "two" },
+        { "who": "heavy", "say": "That came off at the truck.", "voice": "heavy_f05" }
+      ], "end": true }
+  }
+}
