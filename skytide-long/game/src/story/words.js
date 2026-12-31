@@ -44,6 +44,9 @@ export const OUNCE = { name: 'Ounce', calls: {
   out1: "I'm falling! FALLING! Six metres, exactly!",
   out2: 'Not again! TWELVE! I felt every one!',
   out3: "Eighteen. Has it stopped? I'm not looking.",
+  // THE END, only if he hesitates. off = he stands in her pan himself, bell and all, and it cannot show that it holds without anybody. call = his bell lies in there, she is out, and he does not call it back
+  off: "Out you get! That's how it started with me!",
+  call: "Your bell's getting cold in there.",
 },
   //   sit = she sits very still, he comes near. bell = his bell lies in her place, she has dared to stand up. call = he calls his bell back, both hands over her eyes. still = nothing falls: it dips a finger's breadth and stays. Then a breath
   top: [

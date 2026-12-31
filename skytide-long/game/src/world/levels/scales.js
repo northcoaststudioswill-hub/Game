@@ -41,7 +41,7 @@ export default function (K, G) {
   for (let i = 0; i < 5; i++) K.pearl(-10.1, .9 + i * 1.45, 0 - i * 2.6); for (let i = 0; i < 4; i++) K.pearl(-8.6 + i * 1.7, S0 + .9, A[1]); for (let i = 0; i < 3; i++) K.pearl(-.8 + i * .8, S0 + .5, A[1]); for (let i = 0; i < 5; i++) K.pearl(B[0], S0 + 1 + i * 1.3, B[1]);
 
   // ---- 13 RED. Two pans in the open, and either may be the heavy one. The lens looks south here, over both of them to the light, and between them hangs the toy
-  const r1b = rope(K, G, { color: RED, top: Y2 + 6.6, k: 5, pull: 4, items: [C1, C2].map(at => ({ kind: 'pan', at, home: Y1, lo: Y1 - (Y2 - Y1), hi: Y2, lid: Y2 })) }); for (const [x] of [C1, C2]) for (let i = 0; i < 6; i++) K.pearl(x, Y1 + 2.6 + i * 1.5, C1[1]);
+  const r1b = rope(K, G, { color: RED, top: Y2 + 6.6, k: 5, pull: 4, items: [C1, C2].map(at => ({ kind: 'pan', square: true, /* as its hole is, or he falls through the corner (Tess) */ at, home: Y1, lo: Y1 - (Y2 - Y1), hi: Y2, lid: Y2 })) }); for (const [x] of [C1, C2]) for (let i = 0; i < 6; i++) K.pearl(x, Y1 + 2.6 + i * 1.5, C1[1]);
   toy({ at: [0, -1.6], y: Y1 + 3.2, color: RED, hung: Y2 - .8 });
 
   // ---- 25 BLUE. A ramp along the west wall, a loft, from its edge the pan goes down to the floor; wherever he stands then, he sees his bell. The gong throws him through the boards, right into ESME's skittles
@@ -52,7 +52,7 @@ export default function (K, G) {
   K.updaters.push((t, dt) => { if (!dt) return; if (waits) { waits = G.player.grounded ? waits + dt : .01; if (waits > .8) { waits = 0; miss.blue++; } } gong.lo = waits && gong.y > gUp - 3.3 ? gUp - 3.2 : Y2 + 2; gong.def.launch = gong.y > gUp - 5 ? strong : weak; });
   // the other way up, for whoever would rather build than be thrown: two red pans, but crates stand in them until he has failed three times, or for a long while
   floor(Y2 + PY, PY, 6, X, -12.3, -.8, [[W1[0], W1[1], 2.7], [W2[0], W2[1], 2.75]], 'stone'); box(W1[0], Y2 + PY - .5, W1[1], 5.4, PY - .5, 5.4, 'rock'); box(5, Y2 + 1.8, -11, 2, 1.8, 2.4, 'stone');   /* clear of the hole he comes up through (Ada) */
-  const r1c = rope(K, G, { color: RED, top: Y3 + 6.4, k: 5, pull: 4, items: [{ kind: 'pan', at: W2, home: Y2 + PY, lo: Y2 + PY - (Y3 - Y2 - PY), hi: Y2 + PY }, { kind: 'pan', at: W1, home: Y2 + PY, lo: Y2 + PY, hi: Y3, lid: Y3 }] });
+  const r1c = rope(K, G, { color: RED, top: Y3 + 6.4, k: 5, pull: 4, items: [{ kind: 'pan', square: true, at: W2, home: Y2 + PY, lo: Y2 + PY - (Y3 - Y2 - PY), hi: Y2 + PY }, { kind: 'pan', square: true, at: W1, home: Y2 + PY, lo: Y2 + PY, hi: Y3, lid: Y3 }] });
   const miss = { blue: 0, violet: 0, tb: 0, tv: 0 }, spare = [busy(r1c), own.ropes[1] ? busy(own.ropes[1]) : null]; K.ears.push(['weight:off', () => miss.violet++]);
   K.updaters.push((t, dt) => { if (!dt || opened) return; const y = G.player.pos.y; if (y > Y2 - .5 && y < Y3 - .5) miss.tb += dt; else if (y > Y3 - .5 && y < Y4 - .5) miss.tv += dt; if (miss.blue >= 3 || miss.tb > 80) spare[0].free(); if (miss.violet >= 3 && y < Y4 - .5 || miss.tv > 100) spare[1]?.free(); });
 

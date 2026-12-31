@@ -26,3 +26,6 @@
 2. **THE RIGGING A SECOND TIME, AT NIGHT** (Pip's #261), and Pim's race if there is room: no new metre, a new question. It is our answer to 5½ minutes.
 3. **From a deck back up:** TESS's one worry for a person. Look again before anything else is built there.
 Whatever the client says after playing goes before all of this. Few people, one level at a time. No fixed hour; I want a grey Scales with TESS's minutes first.
+
+# STEP FIVE (31 December, after 10:30): THE SCALES PAINTED, AND THE SECOND WHOLE FILE
+The grey carries (TESS: BIG, about 5 minutes quick, about 10 looking; ADA: no red). So: paint, sound, the market door leads in, Ounce and the basket in the town afterwards. In the file as well: the call at the wall, the nets on the Rigging's decks. The Rigging by night only if it stands by itself; otherwise next time. New file name (skytide-next.html) until the Leader swaps it.

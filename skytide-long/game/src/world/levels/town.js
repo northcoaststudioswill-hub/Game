@@ -164,5 +164,5 @@ export default function (K, G) {
     const all = Object.entries(parts), call = (what, ...a) => { for (const [n, p] of all) if (p[what]) try { p[what](...a); } catch (e) { console.warn('town/' + n + '.js ' + what, e); p[what] = null; } };
     return { parts, step(dt) { call('step', dt); }, frame(dt, real) { if (!look) { look = G.town.look = townLook(G, { water: P.HARBOUR.water }); look.mist?.([0, 100], [150, 90]); } if (G.town.windows && G.town.windows !== lit) look.windows?.(lit = G.town.windows); look.frame?.(real ?? dt); call('frame', dt, real); }, dispose() { look?.stop?.(); call('dispose'); } };
   }; K.entity({ type: 'town', pos: [0, 0, 0] });
-  return { plan: P, name: 'The Town', spawn: P.spawnAt(G.town?.from), noFloor: true, move: 'town', snug: [{ x0: P.DEN.x0 - 1, x1: P.DEN.hole.x + .7, y0: P.DEN.floor - .6, y1: P.DEN.ceil, z0: P.DEN.z0 - .5, z1: P.DEN.z1 + .5, at: [P.DEN.hole.x + 1.8, P.DEN.floor, P.DEN.hole.z] }], killY: -20, mood: 'town', cell: 110, seaY: 130, ceilingY: 130 };
+  return { plan: P, name: 'The Town', spawn: P.spawnAt(G.town?.from), noFloor: true, move: 'town', snug: [{ x0: P.DEN.x0 - 1, x1: P.DEN.hole.x + .15, y0: P.DEN.floor - .6, y1: P.DEN.ceil, z0: P.DEN.z0 - .5, z1: P.DEN.z1 + .5, at: [P.DEN.hole.x + 1.8, P.DEN.floor, P.DEN.hole.z] }], killY: -20, mood: 'town', cell: 110, seaY: 130, ceilingY: 130 };
 }
