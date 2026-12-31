@@ -29,5 +29,6 @@ export function install(game, overlap, o = {}) {
   for (const n in game.content.poses || {}) if (!POSES[n] || !POSES[n].drawn) addPose(n, game.content.poses[n]);
   game.bus.on('store.flag', (n, v) => { if (n === 'signed') { for (const f of row) if (f.spec.mark && f.id === 'dez') f.mark(v ? 1 : 0, v ? 3 : 0); } });
   game.bus.on('talk.line', l => { if (!l || !l.say) return; const f = l.who && P.get(l.who); if (f && f.say) f.say(l.say, 0.4 + l.say.length * 0.052); });
+  if (!game.headless) P.ready(['dez']).catch(() => {});   /* he is in the first picture: ask for him before anybody asks for that */
   const R = game.rules, who = (n, fn) => R.effect(n, ['?', '?'], (id, a) => { const f = P.get(id); if (f) fn(f, a); }); who('pose', (f, a) => f.pose(a)); who('hands', (f, a) => f.hands(a)); who('face', (f, a) => f.face(a)); R.effect('put', ['?', 'marks'], (id, m) => { const f = P.get(id) || P.make(id), k = game.world.mark(m); f.place(k.x, k.y, k.z, k.yaw); }); R.effect('away', ['?'], id => P.remove(id)); return P;
 }
