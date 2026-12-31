@@ -84,7 +84,7 @@ export function makeOpening(game, F) {
   function terms() { dark = 1; for (const q of gone) act.add(q); gone = []; render.look.drain = 1; player.release('own'); player.release('opening'); player.place('wake'); player.figure.pose('half_down'); const f = people.make('tally', 'tonight', 'tally_kneel', 'tally'); f.pose('writes_down'); f.live(2); F.stage.set(F.night); nudged = false; go('terms'); }
   O.terms = d => { D = d; talk.hushed = true; terms(); };
   function title() { go('title'); player.figure.pose('idle'); bus.emit('flow.title', true); away = { t: 0 }; }
-  /* Mr. Tally is not seen to go */
-  function leaves(dt) { const f = people.get('tally'); away.t += dt; if (!f) { away = null; return; } if (!F.stage.seen(f) || away.t > 9) { people.remove('tally'); away = null; } }
+  /* Mr. Tally unfolds, walks up the alley the way anybody would, and is not seen to get to the end of it */
+  function leaves(dt) { const f = people.get('tally'); away.t += dt; if (!f) { away = null; return; } if (away.t > 0.6 && !F.stage.sending('tally')) { F.stage.send('tally', D.tally_goes, 1.05); away = null; return; } if (away.t > 9) { people.remove('tally'); away = null; } }
   O.leaves = leaves; return O;
 }
