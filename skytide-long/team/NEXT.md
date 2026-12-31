@@ -1,0 +1,22 @@
+# STEP THREE: THE FIRST BIG LEVEL, AND ONE GAME FROM THE START
+**The client, 31 December, 05:20, asked about the town, the first door, pull and the grandmother: "Trust yourselves keep building".** He has answered none of the four questions one by one. So these are OUR decisions, not his, and each stays easy to take back.
+
+## Decided by the studio
+| question | decision | how to take it back |
+|---|---|---|
+| Who is missing? | TOLLY'S GRANDMOTHER. Pip's draft holds. | names and lines stay in words.js and one story file |
+| Pull | goes into the town and the levels ON ITS OWN BUTTON (Y / LB, L / R, wheel, fourth round button). NEVER on X: that is the client's own word. | one line switches it off; no main way through a level may need it until he has said it feels right |
+| First door | THE RIGGING, the door on the quay: it is played with the HOOK, which he has played and called fine | the doors do not care what stands behind them |
+| More town first? | No. The town stays as it is, small repairs only | |
+
+## What is built, three pieces
+1. **THE RIGGING, whole and beautiful.** He asked for BIG levels: aim at 10 to 15 minutes for a first visit, by ONE idea that keeps turning over (show, build up, turn over, finish), never by longer ways, more hits or a collection that opens a door. Several goals or ways inside it, a reason to look round, a fall that costs little, somebody from the town to bring home at the end. It is walked by a stranger GREY before it is painted.
+2. **ONE GAME FROM THE START.** Title, the little story at the beginning (granny, two sentences), today's four places, the Hermit as FIRST BOSS who does not walk away, he GIVES the hook, a short story, the town, the Rigging, back. Quit to title goes to a title. A save of its own; 1.0's save and folder are not touched. No High Tide on the way.
+3. **THE SECOND LEVEL, grey only** (Pip chooses; not Lockhaven yet, it is nearest to High Tide). Two or three people. Its idea has to carry before anybody paints.
+
+## Bounds
+- platformer/, fourth/ and all other games: no hand on them. The hand of 1.0 stays (gate-same).
+- Eight rules of MECHANIC.md. Limits of TOWN.md for phones, shadows counted this time.
+- Few people at a time: the weekly allowance is one week long and today is its first day. Whoever has nothing to do stays asleep.
+- TESS measures the length honestly and it is told to the client BEFORE anybody calls anything finished.
+- Clock: 06:00 the Rigging grey and walked by a stranger · 07:15 freeze · 07:30 to the client, one file. Better half an hour later than a corridor.
