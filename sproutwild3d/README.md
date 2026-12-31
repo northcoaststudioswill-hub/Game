@@ -18,7 +18,7 @@ they play, not what is in them) is in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 | Jump, glide | JUMP (hold in the air) | Space | shown on screen |
 | Dodge / sneak | DODGE / SNEAK | V / C | shown on screen |
 | Become your buddy | BOND | R | shown on screen |
-| Buddy moves | the four buttons: tap quick, hold strong. They show in a fight, near a gate your buddy can open, and behind a buddy that has not seen you | 1 2 3 4 | shown on screen |
+| Buddy moves | the four buttons: tap quick, hold strong. They show in a fight, near a gate your buddy can open, and behind a buddy that has not seen you | 1 2 3 4 | while you are your buddy: RT RB LT LB. Beside it: D-pad |
 | Throw a berry | tap the sprout button until it shows a berry | T | shown on screen |
 | Stroke your buddy | stand still near it, tap Stroke, drag | E, then the mouse | shown on screen |
 | Build | BUILD at Sunkeep | B | in the pause menu |
@@ -99,4 +99,4 @@ out, same words. The two starters you did not pick will come back one day; how i
 ## For whoever works on it next
 
 `npm i`, then `node tools/build.mjs`. Read [`docs/CONTRACT.md`](docs/CONTRACT.md) first: what each file owns and how the parts talk.
-Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, `node tests/next-guardian.mjs [name|core|rules]`, `node tests/next-dome.mjs`, `node tests/r5-*.mjs`, and the other `node tests/next-*.mjs` (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.
+Tests: `node tests/story.mjs early|mid|late`, `node tests/bosses.mjs 2 0 FAIR` (boss 0 to 4), `node tests/extras.mjs`, `node tests/next-guardian.mjs [name|core|rules]`, `node tests/next-dome.mjs`, `node tests/r5-*.mjs`, `node tests/next-pad.mjs` (the gamepad), and the other `node tests/next-*.mjs` (`WAV=folder node tests/next-voices.mjs` saves the buddy calls to listen to). `original-2d/` is the 2D source, for reference.

@@ -156,7 +156,7 @@ export function createHud(G,U){const {h,root}=U,P=()=>G.player,snd=U.snd;
  let prO=null,dev='';
  /* with a Guardian awake only what Will does himself (a light bomb) is offered, not who or what stands near */
  const mine=o=>{try{return(typeof o.pos==='function'?o.pos():o.pos)===P().pos}catch(e){return false}};
- function prompt(o){if(o&&(greeting||G.battle.guardian&&!mine(o)))o=null;CL(pr,'off',!o);CL(pr,'soft',!!(o&&o.quiet));if(o){let l=typeof o.label==='function'?o.label():o.label;T(prT,l||'Use')}if((o||null)!==prO||dev!==G.input.device){prO=o||null;dev=G.input.device;prK.replaceChildren(U.touch()?h('span',{html:icon('hand')}):U.cap('act'));for(let i=0;i<4;i++){const c=U.cap('m'+(i+1));mv[i].k.replaceWith(c);mv[i].k=c;c.style.display=U.touch()?'none':''}}}
+ function prompt(o){if(o&&(greeting||G.battle.guardian&&!mine(o)))o=null;CL(pr,'off',!o);CL(pr,'soft',!!(o&&o.quiet));if(o){let l=typeof o.label==='function'?o.label():o.label;T(prT,l||'Use')}if((o||null)!==prO||dev!==G.input.device+(P().bonded?1:0)){prO=o||null;dev=G.input.device+(P().bonded?1:0);prK.replaceChildren(U.touch()?h('span',{html:icon('hand')}):U.cap('act'));for(let i=0;i<4;i++){const c=U.cap('m'+(i+1));mv[i].k.replaceWith(c);mv[i].k=c;c.style.display=U.touch()?'none':''}}}
  /* ---- little messages ---- */
  /* News (it comes with a face or an icon) waits while there is a fight. Answers to a press, and what the fight itself says, do not */
  const NOW={no:1,swap:1};

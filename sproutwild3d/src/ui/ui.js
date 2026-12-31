@@ -41,7 +41,7 @@ export function createUI(G){const root=document.getElementById('ui');root.append
   chip:t=>h('span.chip',{text:TYPES[t].n,style:'--c:'+(t===1?TYPES[t].c:t===2?'#6cb8ff':TYPES[t].c)}),
   eat(){keys.length=0;for(const k of['act','jump','throw','dodge','menu','map','bond','sneak'])G.input.eat&&G.input.eat(k)},
   /* the name of a button on whatever you are holding */
-  cap(a){const p=G.input.device==='pad',K={act:['E','X'],throw:['F','RT'],jump:['SPACE','A'],dodge:['V','B'],sneak:['C','L3'],bond:['R','Y'],type:['T','LB'],swap:['Q','RB'],lock:['G','LT'],map:['M','SELECT'],menu:['ESC','START'],m1:['1','\u25b2'],m2:['2','\u25b6'],m3:['3','\u25bc'],m4:['4','\u25c0'],whistle:['X','R3'],ok:['ENTER','A'],back:['ESC','B']}[a]||['',''];return h('span.key'+(p&&K[1].length<2?'.rnd':''),{text:K[p?1:0]})}};
+  cap(a){const p=G.input.device==='pad',K={act:['E','X'],throw:['F','RT'],jump:['SPACE','A'],dodge:['V','B'],sneak:['C','L3'],bond:['R','Y'],type:['T','LB'],swap:['Q','RB'],lock:['G','LT'],map:['M','SELECT'],menu:['ESC','START'],m1:['1','\u25b2'],m2:['2','\u25b6'],m3:['3','\u25bc'],m4:['4','\u25c0'],whistle:['X','R3'],ok:['ENTER','A'],back:['ESC','B']}[a]||['',''],B=p&&G.player&&G.player.bonded&&{m1:'RT',m2:'RB',m3:'LT',m4:'LB',lock:'R3',throw:'X'}[a];if(B)K[1]=B;return h('span.key'+(p&&K[1].length<2?'.rnd':''),{text:K[p?1:0]})}};
  const hud=U.hud=createHud(G,U),fadeEl=h('div.fade'),talk=U.talk=createTalk(G,U);root.append(fadeEl);const menu=U.menu=createMenu(G,U);
  /* ---- fade ---- */
  let fv=0,fa=0,fb=0,ft=0,fd=0,fres=null;
