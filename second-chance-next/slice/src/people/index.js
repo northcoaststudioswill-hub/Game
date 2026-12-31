@@ -15,7 +15,7 @@
      f.lookAt(target | null)            { x, y, z } or another Figure: eyes first, then head, then chest. null looks ahead
      f.hands(name)    'still' 'work' 'cup' 'pockets' 'open' 'point' 'watch' 'umbrella' 'none'. Still is fear
      f.speak(level 0..1 | null)         the mouth. Talk calls it every step while a line is being said
-     f.freeze(on)     stops dead, mid-gesture: that minute
+     f.freeze(on)     stops dead, mid-gesture: that minute. He becomes one still shape, cheap to draw; hang things on him first
      f.silhouette(on) the whole figure flat black. Everybody a player must tell apart has to be recognisable like this
      f.joint(name)    'hips' 'chest' 'head' 'handL' 'handR' 'footL' 'footR': an Object3D to hang something on
      f.dispose()
@@ -25,6 +25,7 @@
    Saves nothing: whoever places a person places them again.
    TODAY: capsules on eleven joints. The poses above are the names to keep. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { POSES, HANDS, CH, NCH, addPose } from './poses.js';
 import { overlap } from './outline.js';
 import { Mover } from '../core/game.js';
@@ -47,10 +48,10 @@ export function install(game) {
     }
     if (spec.scarf) { const red = render.mat({ kind: 'cloth', color: '#e8380c', keep: 'scarf' }), w = m(chest, new THREE.TorusGeometry(0.1 * k, 0.045 * k, 8, 18), red, 0, 0.5, 0); w.rotation.x = Math.PI / 2; const t = m(chest, new THREE.BoxGeometry(0.13 * k, 0.62 * k, 0.025 * k), red, 0.05, 0.2, -sd * 1.05 - 0.02); t.rotation.x = 0.06; }
     if (spec.hat === 'umbrella' || spec.umbrella) { const u = m(J.handR, new THREE.ConeGeometry(0.55 * k, 0.24 * k, 10, 1, true), render.mat({ kind: 'cloth', tone: 0.1, double: true }), 0, 0.62, 0.1); u.name = "umbrella"; }
-    const cur = new Float32Array(NCH), want = new Float32Array(NCH), F = { id, root, spec, height: H, mover: new Mover(), speed: 0, phase: 0, t: game.rng('people.' + id).range(0, 6), frozen: false, layer: null }; let name = 'idle', hold = 0, then = null, rate = 10, hand = 'none', eye = null, mouth = 0, hy = 0, hx = 0, last = 0; const orig = new Map();
+    const cur = new Float32Array(NCH), want = new Float32Array(NCH), F = { id, root, spec, height: H, mover: new Mover(), speed: 0, phase: 0, t: game.rng('people.' + id).range(0, 6), frozen: false, layer: null }; let name = 'idle', hold = 0, then = null, rate = 10, hand = 'none', eye = null, mouth = 0, hy = 0, hx = 0, last = 0, solid = null; const orig = new Map();
     Object.assign(F, {
       get poseName() { return name; }, pose(n, o) { if (!POSES[n]) throw new Error(`no pose "${n}". There are: ${Object.keys(POSES).join(' ')}`); if (n === name && !(o && o.hold)) return; name = n; hold = o && o.hold || 0; then = o && o.then || null; rate = 3 / (o && o.over || 0.28); },
-      hands(n) { if (!HANDS[n]) throw new Error(`no hands "${n}". There are: ${Object.keys(HANDS).join(' ')}`); hand = n; }, get handsName() { return hand; }, lookAt(t) { eye = t && t.mover ? t.mover : t; }, speak(v) { mouth = v || 0; }, freeze(on) { F.frozen = on; },
+      hands(n) { if (!HANDS[n]) throw new Error(`no hands "${n}". There are: ${Object.keys(HANDS).join(' ')}`); hand = n; }, get handsName() { return hand; }, lookAt(t) { eye = t && t.mover ? t.mover : t; }, speak(v) { mouth = v || 0; }, freeze(on) { F.frozen = on; if (on && !solid) { solid = cast(); root.add(solid); hips.visible = false; } else if (!on && solid) { solid.traverse(o => o.geometry && o.geometry.dispose()); solid.removeFromParent(); solid = null; hips.visible = true; } if (root.userData.noReflection) layers.bit(root, 'NO_MIRROR'); },
       place(x, y, z, yaw) { F.mover.place(x, y, z, yaw); root.position.set(x, y, z); root.rotation.y = F.mover.yaw; }, joint: n => { if (!J[n]) throw new Error('no joint ' + n); return J[n]; }, hang(n, o) { F.joint(n).add(o); if (root.userData.noReflection) layers.bit(root, 'NO_MIRROR'); return o; },
       silhouette(on) { black ??= render.mat({ kind: 'flat', tone: 0 }); root.traverse(o => { if (!o.isMesh) return; if (on && !orig.has(o)) { orig.set(o, o.material); o.material = black; } else if (!on && orig.has(o)) { o.material = orig.get(o); orig.delete(o); } }); },
       dispose() { game.untrack(F.mover); root.removeFromParent(); root.traverse(o => o.geometry && o.geometry.dispose()); },
@@ -62,6 +63,11 @@ export function install(game) {
         const s = Math.sin(F.phase) > 0 ? 1 : -1; if (s !== last && F.speed > 0.4 && (name === 'walk' || name === 'run')) bus.emit('people.step', F, name); last = s;
       }
     });
+    /* somebody who does not move is one shape for each of his materials, not sixteen pieces */
+    function cast() {
+      root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), bins = new Map(), out = new THREE.Group(), M = new THREE.Matrix4(); hips.traverse(o => { if (o.isMesh) { const g = o.geometry.clone().applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); if (!bins.has(o.material)) bins.set(o.material, []); bins.get(o.material).push(g); } });
+      for (const [mat, list] of bins) { const o = new THREE.Mesh(mergeGeometries(list), mat); for (const g of list) g.dispose(); o.castShadow = o.receiveShadow = true; out.add(o); } return out;
+    }
     function put() {
       const c = cur; hips.position.y = (0.94 + c[CH.hipY]) * k; hips.rotation.set(c[CH.hipRX], c[CH.hipRY], c[CH.roll]); chest.rotation.set(c[CH.spineX], c[CH.spineY] + hy * 0.25, 0); head.rotation.set(c[CH.headX] + hx - c[CH.spineX] * 0.6 + mouth * 0.05, c[CH.headY] + hy * 0.7 - c[CH.spineY] * 0.8, 0);
       J.armL.rotation.set(-c[CH.sLX], 0, c[CH.sLZ]); J.armR.rotation.set(-c[CH.sRX], 0, -c[CH.sRZ]); J.foreL.rotation.x = -c[CH.eL]; J.foreR.rotation.x = -c[CH.eR]; J.thighL.rotation.set(-c[CH.tL], 0, c[CH.tLZ]); J.thighR.rotation.set(-c[CH.tR], 0, -c[CH.tRZ]); J.shinL.rotation.x = c[CH.kL]; J.shinR.rotation.x = c[CH.kR]; J.footL.rotation.x = -c[CH.kL] * 0.5 + c[CH.tL] * 0.5; J.footR.rotation.x = -c[CH.kR] * 0.5 + c[CH.tR] * 0.5;
