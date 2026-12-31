@@ -31,7 +31,7 @@
 import { makeTalk } from './model.js'; import { makeShots } from './shots.js'; import { makeProps } from './props.js'; import { makeMove } from './move.js'; import { makeWhere } from './where.js'; import { makeMoments } from './moments.js'; import { makePanel } from './panel.js'; import { turnTo } from '../core/game.js';
 export const HOLD = 0.75, GUARD = 0.35, ENOUGH = 0.55;
 export function install(game) {
-  const { input, bus, cam, player, people, content } = game, shots = makeShots(game), props = makeProps(game), move = makeMove(game), where = makeWhere(game); move.where = where.talk;
+  const { input, bus, cam, player, people, content } = game, shots = makeShots(game), props = makeProps(game), move = makeMove(game, props), where = makeWhere(game); move.where = where.talk;
   let T = null, met = null, cast = {}, scene = {}, said = 0, len = 0, guard = 0, on = 'two', over = null, mouth = null, holding = 0, walkers = [], since = 9, arriving = 0; const remarks = new Set(), passing = { who: '', say: '', t: 0, line: null };
   const K = {
     get now() { return T; }, picking: null, get holding() { return holding; }, radio: move, shots, props, where, hushed: false, get said() { return passing.t > 0 ? passing : null; }, get met() { return met; },
