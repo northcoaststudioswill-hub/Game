@@ -52,7 +52,11 @@ if (skHang > .5 && skTide.z > .6) { float hy = (modelMatrix * vec4(transformed, 
   }
 }`;
 const FRAG_PARS = /* glsl */`
-varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform int skKind; uniform vec4 skP; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB; uniform highp vec4 skTide, skBounce;
+varying vec3 vSkL; varying vec3 vSkN; uniform sampler2D skSlope; uniform int skKind; uniform vec4 skP; uniform vec3 skA, skB, skC, skD, skCliffA, skCliffB; uniform highp vec4 skTide, skBounce; uniform float skWear; uniform vec4 skWay[10];
+float skHash(vec2 p) { return fract(sin(dot(p, vec2(31.7, 71.3))) * 413.7); }
+// how much people walk here, 0..1: the nearest of the stretches, its edge frayed by n
+float skTrod(vec3 p, float n) { float d = 1e3; int k = 0; if (skStoreyF.w > .5) for (int i = 1; i < 5; i++) if (p.y > skStorey[i].w) k = i;
+  for (int i = 0; i < 10; i++) { if (skStoreyF.w > .5 && i / 2 != k) continue; vec2 a = skWay[i].xy, b = skWay[i].zw - a, q = p.xz - a; d = min(d, length(q - b * clamp(dot(q, b) / max(dot(b, b), 1e-3), 0., 1.))); } return 1. - smoothstep(.5, 2.5, d + (n - .5) * 3.4); }
 vec4 skTri(vec3 p, vec3 n, float s) {
   vec3 w = pow(abs(n), vec3(5.)); w /= w.x + w.y + w.z; p *= s;
   #ifdef SK_LOW
@@ -122,6 +126,15 @@ else if (skKind == 3)
     float joint = smoothstep(0., .02, abs(fract(q.x * .19 + rr * 7.) - .5));
     skCol = skRamp(.2 + gr.g * .55 + (rr - .5) * .32 + (skT.r - .5) * .4) * mix(.45, 1., seam * joint);
     skCol = mix(skCol, skD, skUpF * .28 * skT.r * 2.);
+    if (skWear > .5) { // boards that have been lived on: each piece its own tone, now and then a new one, nails at the joints, pale where people walk, dark where nobody does
+      float jx = q.x * .19 + rr * 7. + .5, piece = skHash(vec2(id, floor(jx))), jd = abs(fract(jx - .5) - .5) / .19, up = .45 + .55 * skUpF;
+      skCol *= mix(1., mix(.70, 1.26, piece), up); skCol *= mix(vec3(1.), vec3(1.16, 1.02, .80), step(.88, piece) * up); skCol *= mix(vec3(1.), vec3(.86, .95, 1.10), step(piece, .16) * up);
+      skCol *= mix(1., .80 + .42 * skMac.r, skUpF);
+      if (skUpF > .3) { float tr = skTrod(vSkW, skT.r); skCol = mix(skCol * mix(1., .86, skWay[0].x < 5e3 ? 1. - tr : 0.), dot(skCol, vec3(.3, .6, .1)) * vec3(1.30, 1.20, 1.14), tr * .42); }
+      #ifndef SK_LOW
+        vec2 nl = vec2(jd - .16, abs(s - .5) - .24) * vec2(1., w); float nr = length(nl); skCol *= mix(1., mix(.38, 1., smoothstep(.020, .036, nr)), skNear); skCol *= 1. - .30 * skNear * smoothstep(.05, .0, jd);
+      #endif
+    }
   }
 else if (skKind == 4)
   { float r = smoothstep(.38, .62, skT.r + (skMac.r - .5) * .5); skCol = mix(skRamp(.15 + skT.g * .5), skRamp(.55 + skT.a * .4), r);
@@ -141,7 +154,23 @@ else if (skKind == 6 || skKind == 7)
       skCol *= mix(1., .66, smoothstep(.50, .68, drip) * side); float gr = smoothstep(.55, .72, texture2D(skNoise, vSkW.xy * .021 + vSkW.z * .017).r * .7 + skT.r * .32) * side; skCol = mix(skCol, skD * (.45 + .5 * skT.g), gr * .6); }
     // paving: broad quiet slabs, a little growth in the low spots only
     if (an.y > .6) { vec2 sl = vSkL.xz / 3.4; sl.x += mod(floor(sl.y), 2.) * .5; vec2 sf = fract(sl); float sj = smoothstep(0., .022, sf.x) * smoothstep(1., .978, sf.x) * smoothstep(0., .022, sf.y) * smoothstep(1., .978, sf.y), si = fract(sin(dot(floor(sl), vec2(31.7, 71.3))) * 413.7);
-      skCol = skRamp(.50 + (si - .5) * .16 + (skT.r - .5) * .22) * mix(.72, 1., sj); }
+      skCol = skRamp(.50 + (si - .5) * .16 + (skT.r - .5) * .22) * mix(.72, 1., sj);
+      if (skWear > .5) { // slabs: each its own stone, sunk or patched, split now and then; polished where people walk, dark and damp where nobody does
+        vec2 id = floor(sl); float s2 = skHash(id + 7.3), tr = skTrod(vSkW, skT.r); skCol *= mix(.80, 1.16, si) * (.82 + .36 * skMac.r); skCol *= mix(vec3(1.), vec3(.90, .88, 1.08), step(.72, s2)); skCol *= mix(vec3(1.), vec3(1.10, .99, .86), step(s2, .24));
+        vec2 e = min(sf, 1. - sf); float ed = min(e.x, e.y), chip = smoothstep(.030, .075, ed + (skT.g - .5) * .11); skCol *= mix(.74, 1., chip);
+        if (s2 > .52 && s2 < .80) { vec2 c = sf - .5; float a = s2 * 40., ln = abs(dot(c, vec2(cos(a), sin(a))) + (skT.r - .5) * .22); skCol *= mix(1., mix(.62, 1., smoothstep(.004, .013, ln)), skNear); }
+        skCol = mix(skCol * mix(1., .80, skWay[0].x < 5e3 ? 1. - tr : 0.), skCol * vec3(1.16, 1.13, 1.08), tr); skCol = mix(skCol, skD * vec3(.62, .84, .62), (1. - sj * chip) * smoothstep(.46, .60, skMac.r + (skT.g - .5) * .3) * (1. - tr) * .75); } }
+    // PLASTER: what was one tone. Large clouds of old paint, runs under the sills, hair cracks, and where it has come off one sees the bricks. All in the wall's own colour, never brighter than the wall
+    if (skWear > .5 && skKind == 7 && side > .01) { vec2 u = vec2(hq, vSkL.y); float n0 = texture2D(skNoise, u * .021 + an.x * .37).r, n1 = texture2D(skNoise, u * vec2(.036, .044) + vec2(.13, .7) + an.x * .21).r;
+      float pn = n1 * .80 + skT.r * .14 + skT.g * .06, off = smoothstep(.606, .614, pn) * side, lip = smoothstep(.590, .606, pn) * (1. - smoothstep(.606, .614, pn)) * side;
+      vec3 pl2 = skCol * (.86 + .32 * n0) * (.93 + .16 * skT.g); pl2 = mix(pl2, pl2 * vec3(1.05, .97, .88), smoothstep(.45, .65, n0));
+      vec2 bk = vec2(u.x / .74, u.y / .31); bk.x += mod(floor(bk.y), 2.) * .5; vec2 bf = fract(bk); float bh = skHash(floor(bk)), mo = smoothstep(.02, .10, bf.x) * smoothstep(1., .92, bf.x) * smoothstep(.04, .20, bf.y) * smoothstep(1., .84, bf.y); mo = mix(.72, mo, skNear);
+      vec3 br = skCol * mix(vec3(.94, .92, .90), mix(vec3(.66, .46, .42), vec3(.92, .68, .58), bh), mo); br *= mix(.55, 1., smoothstep(.612, .626, pn)); br = mix(br, pl2 * .82, step(.80, bh) * .55);
+      #ifndef SK_LOW
+        float run = texture2D(skNoise, vec2(u.x * .31 + an.x * .4, u.y * .016)).r * .6 + texture2D(skNoise, vec2(u.x * 1.1, u.y * .03)).g * .4; pl2 *= mix(1., .90, smoothstep(.56, .72, run)); float cr = abs(texture2D(skNoise, u * .085 + .37).r - .5); pl2 *= 1. - .34 * (1. - smoothstep(.0015, .0065, cr)) * smoothstep(.44, .56, n1) * skNear;
+      #endif
+      pl2 *= mix(vec3(1.), vec3(1.12, 1.11, 1.10), lip); skCol = mix(skCol, mix(pl2, br, off), side);
+      if (skStoreyF.w > .5) { float b0 = 0.; for (int i = 1; i < 5; i++) if (vSkW.y > skStorey[i].w) b0 = skStorey[i].w + .6; skCol *= mix(vec3(.70, .74, .80), vec3(1.), smoothstep(1.1, 2.5 + 1.9 * n1, vSkW.y - b0)); } }
     skCol = mix(skCol, skD, smoothstep(.56, .72, skMac.r * .8 + skT.r * .25) * skUpF * .55);
   }
 else if (skKind == 8)
@@ -200,7 +229,7 @@ export function material(name, opts) {
   m = kind === 5 ? new THREE.MeshStandardMaterial({ ...base, metalness: .92, roughness: .3 }) : new THREE.MeshLambertMaterial(base);
   m.name = name; if (low) m.defines = { ...(m.defines || {}), SK_LOW: 1 }; m.defines = { ...(m.defines || {}), SK_WORLD: 1 }; if (!o.through && (kind === 0 || kind === 1 || kind === 6 || kind === 7)) m.defines = { ...(m.defines || {}), SK_SOLID: 1 };
   m.alphaToCoverage = !low && !m.defines?.SK_SOLID;   // the hem of the hole round Tolly in steps
-  const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, skHang: { value: name === 'rope' || name === 'metal_rust' ? 1 : 0 }, skFade: { value: o.fade || 0 }, ...palettes[name], skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
+  const P = PARAM[kind], u = { skKind: { value: kind }, skP: { value: new THREE.Vector4(P[0], kind === 6 ? 1 : 0, P[1], P[2]) }, skSway: { value: o.sway || 0 }, skHang: { value: name === 'rope' || name === 'metal_rust' ? 1 : 0 }, skFade: { value: o.fade || 0 }, ...palettes[name], skWear: U.skWear, skWay: U.skWay, skCliffA: palettes.cliff.skA, skCliffB: palettes.cliff.skC };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS).replace('#include <begin_vertex>', VERT);

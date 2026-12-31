@@ -41,11 +41,12 @@ export function hourOf(h) { let i = 0; while (i < KEYS.length - 2 && h > KEYS[i 
 // const look = townLook(G, { water: 0 }) in the level, after art has started it; look.frame(dt) every picture, look.stop() at the end. It follows G.town.hour by itself.
 // The open sky with the sea to the horizon is the one from the top of the Peal: whatever is above `water` stands in free air
 export function townLook(G, { water = 0 } = {}) {
+  const W = G.art.U.skWay?.value; if (W) { G.art.U.skWear.value = 1; [[0, 58, 0, 34], [0, 34, 1, 14], [1, 14, 0, -10], [0, -10, 0, -36], [0, -36, 0, -54], [1, 10, 24, 4], [24, 4, 32, -4], [-4, 8, -16, 6], [-26, 52, 26, 52], [0, -50, -10, -72]].forEach((w, i) => W[i].set(...w)); }   // where people walk
   let at = -1, t = 0; const set = h => { at = h; Object.assign(MOODS.town, hourOf(h), { seaY: water + 130 }); G.art.mood('town'); G.art.skyU.uAir.value = water; G.art.skyU.uStars.value = Math.min(1, Math.max(0, (h - .72) / .2)); };
   set(G.town?.hour ?? .28); const glow = lights(G), haze = mist(G, water);
   return { get hour() { return at; }, set, windows: glow.set, lit: glow.lit, mist: haze.place,
     frame(dt) { const h = G.town?.hour ?? at; glow.frame(dt, at); haze.frame(dt, at); if (Math.abs(h - at) < .004 || (t += dt) < .25) return; t = 0; set(h); },
-    stop() { G.art.skyU.uAir.value = 1e5; G.art.skyU.uStars.value = 1; glow.stop(); haze.stop(); } };
+    stop() { if (W) { G.art.U.skWear.value = 0; for (const w of W) w.set(1e4, 1e4, 1e4, 1e4); } G.art.skyU.uAir.value = 1e5; G.art.skyU.uStars.value = 1; glow.stop(); haze.stop(); } };
 }
 // WHAT SHINES OUT OF THE WINDOWS. look.windows([{ id, pos: [x, y, z], n: [x, z], w, h, color?, lit }]) for windows, without n for lamps; look.lit(id, true) when somebody has come home.
 // Round each a halo that always faces the lens, before each a warm patch on the ground. In the morning hardly to be seen, in the evening the street lives on it. Two draw calls for the whole town

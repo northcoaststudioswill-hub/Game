@@ -70,6 +70,7 @@ export const U = {
   skLamp: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 1)) }, skLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) }, skWarp: { value: 0 },
   skSA: { value: new THREE.Vector4(0, 0, 1, 1) }, skSL: { value: new THREE.Vector2(0, 0) },   // lens to Tolly, worked out once a picture: direction / length squared, length squared; how far the hole may reach for things and for creatures
   skStorey: { value: Array.from({ length: 6 }, () => new THREE.Vector4(1, 1, 1, 1e5)) }, skStoreyF: { value: new THREE.Vector4(1, 1, 1, 0) },   // a house whose stone takes its colour from the storey (THE SCALES, scales/look.js): rgb and the height it begins at; F = floors on top of that, w = 1 switched on. Off everywhere else (Vera)
+  skWear: { value: 0 }, skWay: { value: Array.from({ length: 10 }, () => new THREE.Vector4(1e4, 1e4, 1e4, 1e4)) },   // 1 = walls, boards and slabs have been lived with (town, Rigging, Scales; Vera). skWay: stretches where people walk, x z x z; in a house with storeys two for each. 0 everywhere in 1.0
   skSee: { value: 0 },                                              // 1 = what stands between the lens and Tolly lets him through
   skBounce: { value: new THREE.Vector4(0, 0, 0, 0) },               // light thrown back by the sea onto what the sun does not reach: colour, strength
   skTide: { value: new THREE.Vector4(-999, -999, 0, 0) },          // HIGH TIDE: height of the sea, how high it stood a moment ago (what lies between is wet)

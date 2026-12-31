@@ -81,3 +81,11 @@ X throws, X again pulls: learned only at 230 s, by chance (he had been in the wa
 6. Lens: behind walls, windows and thick ropes; "up" becomes "sideways" while walking.
 Noticed the toy only at the end: "far too late to help".
 **On?** Yes. "I finally knew what I was doing."
+
+## Guest 7, the END of the Scales (tree 17:00, 31 December 17:15), hall and RED, then from the ledge; 119 turns, about 295 s; SAW THE END, the first who did not know it
+**The task on the ledge:** "The job was clear at once." All three loads: crates, clams, ball (72, 99, 185 s after the ledge), ball by Y, by the prompt.
+**The end:** put his bell in the pan ("This made sense: the bell weighs what he does"), called it back after "Your bell's getting cold in there", nothing fell: "I understood: all pans were empty, so nothing pulled." NOOR's "You too, into the pan!" was needed. Ride home: "Lovely." Town with Ounce in the basket: "Yes, it felt like an end, a warm and funny one."
+**Grins:** "Six metres, exactly!", the shot through the hatch, "No, don't take it a-", the last line.
+**Closest to stopping:** 222 to 242 s at a RAMP: the lens swung as he moved, five times slid off or passed behind it, "the story was calling me and I couldn't get up".
+**Lost:** clams by trial, not by insight, and the little yellow bells above them he did not understand; dropped to the floor below in the end scene and had to climb again; walls, posts and pulleys fill the picture; the ball by luck.
+**To a friend:** "You climb a tower tipping out loads until a worried fellow learns that nothing needs him to sit still."

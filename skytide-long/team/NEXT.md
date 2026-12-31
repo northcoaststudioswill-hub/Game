@@ -54,3 +54,9 @@ His own words: "There's a whale that swims to wherever you make noise, and you u
 - MARL has one oar, that is why she does not row. 'That's mine.' 'Shove over.' Afterwards one word changes in town: 'So did my mum.' > 'So does my mum.' In her sleep she hums the evening song with Granny's wrong end (FINN).
 - PLACES: the bay seen whole from the start, a great bell on a rock in the middle; mouth to learn in, then wreck, order, buoy in any order; it turns over at the boom, where he puts her where the BOAT needs her. Order of work, a guest after each: the boat · the buoy against a plank that SINKS every seven seconds · the herd on one grey screen · only then the bay.
 - UNSURE: woken whales that also come to noise break 'she is only one'; three helpers to the middle is close to the Scales' three loads; waiting for a buoy; the price of a herd on a phone.
+
+
+# THE CLIENT ON THE TOWN (31 December, 17:20), word for word
+"in the town, I had a hard time finding the doors to, so, and the town felt kind of dead, but that's okay. We don't have to worry about bringing that to life today. Just easier to find the doors unless that was on purpose, or, you know what I'm saying?"
+TODAY: the doors easier to find. NOT TODAY: more life in the town (first thing on the list for the next working day). Before that: "do that and finish the rigging then stop".
+**And a minute later, on the doors, word for word:** "Yeah, like in Mario, you jump through a picture, so like maybe like the translucents on the door could kind of look like the level."
