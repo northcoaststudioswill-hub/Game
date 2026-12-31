@@ -57,7 +57,7 @@ export function install(game) {
   const listen = makeListen(game, S, band, street, voice, captions, space); game.rules.effect('cue', ['?'], n => S.play(n)); game.rules.effect('music', ['?'], n => S.music(n === 'scene' ? null : n));
   /* one row in the pause menu until the interface has a page for it (ui.withSound = true) */
   let wrapped = false;
-  function wrap() { const ui = game.ui; if (wrapped || !ui || !ui.menu) return; wrapped = true; const inner = ui.menu; ui.menu = m => { if (m && !ui.withSound && !ui.draws && m.title === game.data.line('pause')) { const i = m.items.findIndex(q => q.label === game.data.line('sound')); if (i >= 0) m.items[i] = { label: game.data.line('sound'), run: S.desk }; } inner(m); }; }
+  function wrap() { const ui = game.ui; if (wrapped || !ui || !ui.menu || ui.draws) return; wrapped = true; const inner = ui.menu; ui.menu = m => { if (m && !ui.withSound && m.title === game.data.line('pause')) { const i = m.items.findIndex(q => q.label === game.data.line('sound')); if (i >= 0) m.items[i] = { label: game.data.line('sound'), run: S.desk }; } return inner(m); }; }
   bus.on('flow.checkpoint', wrap); bus.on('game.ready', wrap); bus.on('settings.change', () => { if (desk) desk.volume(settings.v); }); if (game.headless) return S;
 
   bus.on('game.ready', () => { E.bank.load(); });
