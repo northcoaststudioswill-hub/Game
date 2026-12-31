@@ -2,7 +2,7 @@
 const G = window.G, wait = ms => new Promise(r => setTimeout(r, ms));
 const F = [
   { id: 'try_hook', name: 'Hook', say: 'Hoops hold. Keep throw pressed and swing, let go and fly.', word: { throw: 'Hold on' } },
-  { id: 'try_pull', name: 'Pull', say: 'What is loose comes to you. Tap throw, or keep it pressed and carry it along.', word: { throw: 'Pull' } },
+  { id: 'try_pull', name: 'Pull', say: 'A button of its own: what wears a red float comes to you, even in mid-leap. Throw still flies you there.', word: { pull: 'Pull it to you' } },
   { id: 'try_bell', name: 'Bell off', say: 'Hold drop: your bell stays there. Throw, and you fly back to it. The further you come, the higher it throws you.', word: { slam: 'Hold: leave your bell' }, then: { when: () => G.move?.off, throw: 'Back to it' } },
 ];
 const el = document.createElement('div'); el.id = 'try'; let on = false, i = 0, last = -1, was = {}, armed = false, release = false, keep = null, busy = false, done = new Set(), round = 0;

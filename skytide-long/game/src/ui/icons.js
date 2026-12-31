@@ -11,6 +11,7 @@ export const ICON = {
   jump: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 27V7M10 16 20 6l10 10M9 34h22"/></svg>',
   throw: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><path d="M4 33c5-1 4-8 9-9s5-5 9-8"/><circle cx="28.5" cy="11.5" r="7.5" fill="currentColor" stroke="none"/></svg>',
   slam: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v16M12 14l8 8 8-8M4 33c3-4 6-6 8-6M36 33c-3-4-6-6-8-6M14 34h12"/></svg>',
+  pull: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="4" width="12" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M22 18 7 33M7 21v12h12"/></svg>',
   stick: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="14" r="7" fill="currentColor" stroke="none"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#f2fff8"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg>',
   wave: '<svg viewBox="0 0 1200 60" preserveAspectRatio="none" fill="currentColor"><path d="M0 0H1200V20q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0q-37.5 26-75 0t-75 0V0z"/></svg>',

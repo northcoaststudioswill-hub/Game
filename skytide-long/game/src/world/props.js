@@ -92,6 +92,7 @@ export function registerProps(G, pearls) {
     }
     return { object, get open() { return open > 0; }, dispose() { off?.(); mat.dispose(); rimM.dispose(); }, step(dt) {
       t += dt; mat.uniforms.t.value = t; if (lid && open > 0 && shards.length) { for (const s of shards) { s.v.y -= 26 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += s.w.x * dt; s.m.rotation.z += s.w.z * dt; } if (shards[0].m.position.y < -14) { object.remove(lid); shards = []; } }
+      if (d.rest) { const r = d.rest(); col.visible = !r; if (r) { inside = false; return; } }   // the canal is full: its springs rest
       if (!open) return; open = Math.min(1, open + dt * 1.8); col.scale.y = open; const P = G.player, x = P.pos.x - pos.x, z = P.pos.z - pos.z, top = pos.y + H * open, inn = playing() && x * x + z * z < R * R * 1.15 && P.pos.y > pos.y - 1 && P.pos.y < top;
       if (inn && P.state !== 'slam' && P.state !== 'zip') { const want = Math.min(17, 3 + Math.sqrt(Math.max(0, 2 * 40 * (top - P.pos.y - 1.2)))); if (!inside) { P.launch(v3(P.vel.x, Math.max(P.vel.y, 9), P.vel.z), { keepH: true, state: 'bounce' }); refund(); G.audio.sfx('vent', { pos: P.pos }); G.fx.burst('splash', P.pos, { scale: .6 }); } if (P.vel.y < want) P.vel.y = Math.min(want, P.vel.y + 95 * dt); } inside = inn;
     }, frame() { if (lid?.userData.mat) lid.userData.mat.emissiveIntensity = .35 + .3 * Math.sin(t * 4); } };

@@ -4,6 +4,7 @@ import { createEvents } from './core/events.js';
 import { createTargets } from './core/targets.js';
 import { createSave } from './core/save.js';
 import { createGame, LEVELS } from './core/game.js';
+import createTown from './town/state.js';
 
 const q = new URLSearchParams(location.search), TEST = q.has('test');
 const G = window.G = {
@@ -22,7 +23,7 @@ const G = window.G = {
   },
 };
 const spawnWarn = new Set();
-G.TRY = true;   // step one of the long game: three fields (dev/try.js)
+G.TRY = globalThis.__PAGE === 'moves';   // step one of the long game: three fields (dev/try.js)
 addEventListener('error', e => G.errors.push(String(e.message)));
 addEventListener('unhandledrejection', e => G.errors.push(String(e.reason?.stack || e.reason)));
 const cerr = console.error; console.error = (...a) => { G.errors.push(a.map(x => x?.stack || String(x)).join(' ')); cerr(...a); };
@@ -45,11 +46,13 @@ async function boot() {
     const sys = await mod.default(G); sys.name = key; G[key] = sys; G.systems.push(sys);
   }
   G.game = createGame(G);
+  G.town = createTown(G); G.town.start(); G.systems.push({ name: 'town', frame: dt => G.town.frame(dt) });   // what the town knows (town/state.js)
   if (G.TRY && typeof document.body.append === 'function' && !globalThis.__any) await import('./dev/try.js');
+  if (globalThis.__PAGE === 'town' && !globalThis.__any) (await import('./dev/town.js')).default(G);
   for (const s of G.systems) s.ready?.();
   resize(); addEventListener('resize', resize);
   await tell(.35, 'world');
-  const direct = q.get('level') || (G.TRY ? 'try_hook' : null);
+  const direct = q.get('level') || (G.TRY ? 'try_hook' : 'town');
   if (direct) await G.game.startLevel(direct);
   else { await G.game.startLevel('mesas', { keepState: true }); G.game.setState('title'); }
   await tell(.95, 'ready');

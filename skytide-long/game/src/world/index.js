@@ -9,7 +9,7 @@ import createSeam from './seam.js';
 export default function create(G) {
   G.seam = createSeam(G); const pearls = createPearls(G); registerProps(G, pearls); registerDevices(G); const light = createGoal(G), thread = createThread(G); let level = null, t0 = 0, off = []; const EARLY = new Set(['mesas', 'wrecks', 'deep', 'cathedral', 'hermit']);
   // a place in three bites: what stands in it, what is drawn of it, what one bumps into
-  const load = id => import(`./levels/${id}.js`), bite = () => new Promise(r => setTimeout(r, G.TEST ? 0 : 90)); let ready = null, wanted = null;
+  const load = async id => { const m = await import(`./levels/${id}.js`); await m.ready?.(); return m; }, bite = () => new Promise(r => setTimeout(r, G.TEST ? 0 : 90)); let ready = null, wanted = null;
   const lay = (id, mod) => { const K = createKit(G, mod.seed || 11), info = mod.default(K, G) || {}; return { K, info }; };
   return {
     pearls, thread,

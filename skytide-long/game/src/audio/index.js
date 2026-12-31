@@ -3,6 +3,7 @@
 import { createBank } from './instruments.js';
 import { playTrack, trackInstruments, TRACKS } from './score.js';
 import STEMS from './stems.js';
+import createTownSound, { TRACK as TOWN } from './town.js'; TRACKS.town = TOWN;   // the first town plays itself (Finn)
 const URL_ = n => new URL(`../../assets/audio/${n}.mp3`, import.meta.url).href;
 const FILES = ['clank', 'shellbreak', 'slam', 'step_sand', 'step_stone', 'step_wood', 'throw', 'zip', 'splash', 'column', 'tell_snapper', 'tell_charger', 'tell_spitter', 'tell_drifter', 'tell_puffer', 'spit', 'greatbell', 'boss_step', 'boss_roar', 'boss_crack', 'whale'];
 const LAZY = ['seareturn', 'floodrise', 'amb_mesas', 'amb_wrecks', 'amb_cathedral'];
@@ -89,7 +90,7 @@ export function buildEngine(ctx, { files = {}, volumes = {} } = {}) {
         return { id, t0, beat: R.beat, cut(at) { cut(this, at); }, get live() { return !ended; }, get hot() { return level; }, pump() { while (sh && next < ctx.currentTime + .3) { if (on && next > ctx.currentTime) bank.note('strings', [62, 69, 74, 69][k++ % 4], next, { gain: .1, dur: 1.1, attack: .5, release: .7, dest: sh }); next += .8; } },
           intensity(x) { if (sh) { on = x > .3; sh.gain.setTargetAtTime(Math.max(0, x - .3) * 1.3, ctx.currentTime, .4); } if (hot) { const w = Math.min(1, Math.max(0, (x - .15) / .45, id === 'cathedral' || id === 'peal' ? .35 : id === 'hermit' ? .25 : 0)); if (Math.abs(w - level) > .02) { hot.gain.setTargetAtTime(w * (R.gain[1] ?? R.gain[0]), ctx.currentTime, w > level ? .45 : 1.8); level = w; } } }, kill() { for (const s of srcs) try { s.stop(); } catch { } }, stop(f = 1) { stopBus(this, f); } };
       }
-      const id2 = TRACKS[id] ? id : 'title', T = TRACKS[id2]; E.setScale(T.root, T.scale); const tr = playTrack(ctx, bank, id2, bus, when || now + .12); echo.delayTime.setTargetAtTime(Math.min(1.4, tr.beat * (T.steps === 16 ? .75 : 2 / 3)), now, .05);
+      const id2 = TRACKS[id] ? id : 'title', T = TRACKS[id2]; E.setScale(T.root, T.scale); const tr = T.play ? T.play(ctx, bank, bus, when || now + .12) : playTrack(ctx, bank, id2, bus, when || now + .12); echo.delayTime.setTargetAtTime(Math.min(1.4, tr.beat * (T.steps === 16 ? .75 : 2 / 3)), now, .05);
       return { id, t0: when || now + .12, beat: tr.beat, cut(at) { cut(this, at); setTimeout(() => tr.stop(), (at - ctx.currentTime) * 1000 + 500); }, get live() { return tr.live; }, pump: a => tr.pump(a), intensity: x => tr.intensity(x), renderAll: s => tr.renderAll(s), stop(f = 1) { tr.stop(); stopBus(this, f); } };
     },
     // THE VOICE OF A PLACE is nine seconds long, and as a loop the same gull cried every 8.9 s for the whole game. So it is laid in pieces: another beginning each time, a little higher or lower, from another side, one fading into the next
@@ -175,6 +176,7 @@ export default function create(G) {
       flushRing(); const P = G.player, st = G.game?.state; if (!P || !E) return;
       if (pendingSilence && (pendingSilence.in -= real) <= 0) { A.silence(pendingSilence.time + 1); pendingSilence = null; } if (silenced && (silentTimer -= real) <= 0) A.silence(0);
       tMuffle = Math.max(0, tMuffle - real); const sub = st === 'paused' ? .62 : st === 'dead' ? .5 : tMuffle > 0 ? .45 : P.state === 'swim' ? 0 : P.health === 1 && st === 'playing' ? .3 : muffle; if (Math.abs(sub - (A._m ?? -1)) > .01) { A._m = sub; E.muffle(sub, .12); }
+      Town.engine(E); Town.frame(dt, real);
       heat = Math.max(0, heat - real * .09); const sp = Math.hypot(P.vel.x, P.vel.z), want = Math.min(1, heat + Math.min(.55, (P.chain || 0) * .11) + (sp > 5 ? .22 : 0)); A.intensity = (A.intensity || 0) + (want - (A.intensity || 0)) * Math.min(1, real * (want > (A.intensity || 0) ? 3 : .5)); if (((A._i = (A._i || 0) + real)) > .25) { A._i = 0; if (G.peal?.active) heat = Math.max(heat, Math.min(.8, 1 - G.peal.water / 30)); if (flood && G.combat.flood?.on) flood.g.gain.setTargetAtTime(.1 + .55 * Math.max(0, Math.min(1, 1 - (P.pos.y - G.combat.flood.y - 3) / 16)), ctx.currentTime, .4); mus?.intensity(G.game.levelId === 'hermit' ? Math.max(A.intensity, A.phase * .3) : A.intensity); }
       // whoever is glad (Nia's crabs) dances in time: a soft tick on every half beat of the music, louder the more they are
       if (mus?.t0 && mus.beat && st === 'playing') { const h = Math.floor((ctx.currentTime - mus.t0) / mus.beat * 2); if (h !== A._h) { A._h = h; const n = G.chars.life?.where?.()?.glad || 0; if (n) E.hiss(h % 2 ? 2600 : 1900, 1400, .035, { gain: .035 + .012 * Math.min(6, n), pan: h % 2 ? .35 : -.35, wet: .1 }); } }
@@ -195,6 +197,7 @@ export default function create(G) {
   const quietDown = () => ctx?.suspend(), wake = () => { if (!document.hidden) ctx?.resume(); };
   document.addEventListener('visibilitychange', () => document.hidden ? quietDown() : wake()); addEventListener('pagehide', quietDown); addEventListener('pageshow', wake);
 
+  const Town = A.town = createTownSound(G, A); TOWN.play = Town.music;
   const on = (n, f) => G.events.on(n, f), sfx = A.sfx; let stepN = 0;
   const levelMusic = () => G.game.levelId;
   on('level:start', ({ id }) => { if (!quiet && !small && id !== 'hermit' && G.game.state !== 'title') setTimeout(() => load('mus_breach_calm'), 6000); A.phase = 0; heat = 0; flood?.stop(.5); flood = null; A.silence(0); ambience(id); if (G.game.state === 'title' || G.game.state === 'boot') A.music('title'); else A.music(id); });
@@ -208,6 +211,7 @@ export default function create(G) {
   on('ring', e => { const s = space(e.pos);
     if (e.kind === 'air' || (!e.target && e.kind !== 'slam')) return sfx('airring');
     if (e.kind === 'slam') { sfx('slam', { gain: Math.min(1.1, .6 + (e.power || 1) * .25) }); E?.duck(.35, .35); if (!e.target) { if (E && ctx.state === 'running') E.ring(E.degree(0) - 12, { gain: .3 }); return; } }
+    if (Town.ring(e.pos)) return;   /* the evening song: its gongs have notes of their own */
     ringInfo = { chain: e.chain || 1, pan: s.pan }; });
   let hit = null, bowls = 0, bowlT = -9;
   function flushRing() { if (!ringInfo) { hit = null; return; } const r = ringInfo; ringInfo = null; if (G.TEST) log.push([+G.time.t.toFixed(2), `bell:${r.chain}${hit?.perfect ? ':perfect' : hit ? ':dull' : ''}`]); if (E && ctx.state === 'running') { E.chainBell(r.chain, { pan: r.pan, perfect: hit?.perfect, dull: hit && !hit.perfect }); if (hit?.perfect) E.duck(.45, .5); if (G.game.levelId === 'deep') [[.5, 0, -.8, .16], [1.05, 2, .85, .09]].forEach(([at, up, pan, gain]) => E.ring(E.degree(Math.min(11, r.chain - 1) + up), { at, pan, gain, inst: 'box' })); } /* down here something answers */ hit = null; }
