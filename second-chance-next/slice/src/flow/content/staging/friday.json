@@ -14,7 +14,7 @@
       "talk": "envelope",
       "r": 2.4,
       "block": 0.78,
-      "enter": ["solid side_door 0"]
+      "enter": ["door side_door 1 0.6"]
     },
     {
       "cast": "otis",
@@ -25,8 +25,8 @@
       "talk": "otis_door",
       "r": 2.4,
       "block": 0.78,
-      "enter": ["solid side_door 0"],
-      "leave": ["solid side_door 1", "emit other.latch"],
+      "enter": ["door side_door 1 0.6"],
+      "leave": ["door side_door 0 0.5", "emit other.latch"],
       "exit": [-3.6, 0.12, 16.5]
     },
     {"cast": "iggy", "at": "darkroom", "hands": "umbrella", "when": "iggy_bought", "label": "Iggy", "talk": "iggy_roof", "r": 2.4},
