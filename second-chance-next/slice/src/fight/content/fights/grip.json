@@ -1,0 +1,5 @@
+{
+  "_note": "T minus 13. He comes round the front of the truck as you draw level with it, and turns as you go by. As the coat comes loose you are looking east along the street, and a match is struck under an awning; it is put out again 0.9 s later. Nobody remarks on it.",
+  "kind": "grip", "map": "ferry", "man": { "id": "heavy", "cast": "heavy" }, "from": [-6.8, 3.3], "come": 0.75, "look": [8.2, 1.2, 9.5], "blows": 3, "patience": 7,
+  "loose": ["lamp match 1 0.1"], "after": [[0.9, ["lamp match 0 0.15"]]], "won": []
+}

@@ -1,0 +1,95 @@
+{
+  "_note": "Friday. Where everybody is, and what has to be true for them to be there. The first entry of an id whose 'when' holds is where he is; he changes place only while nobody is looking.",
+  "night": "friday",
+  "map": "ferry",
+  "people": [
+    {"cast": "heavy", "at": "satchel_1", "yaw": 60, "pose": "crouch", "hands": "work", "when": "signed !fought", "block": 0},
+    {"cast": "heavy_b", "at": "satchel_2", "yaw": -60, "hands": "work", "when": "signed !fought", "block": 0},
+    {
+      "cast": "otis",
+      "at": "step",
+      "hands": "work",
+      "when": "entered:friday !has_envelope",
+      "label": "Otis",
+      "talk": "envelope",
+      "r": 2.4,
+      "block": 0.78,
+      "enter": ["door side_door 1 0.6"]
+    },
+    {
+      "cast": "otis",
+      "at": "step",
+      "hands": "work",
+      "when": "signed !otis_again !entered:friday",
+      "label": "Otis",
+      "talk": "otis_door",
+      "r": 2.4,
+      "block": 0.78,
+      "enter": ["door side_door 1 0.6"],
+      "leave": ["door side_door 0 0.5", "emit other.latch"],
+      "exit": [-3.6, 0.12, 16.5]
+    },
+    {"cast": "iggy", "at": "darkroom", "hands": "umbrella", "when": "iggy_bought", "label": "Iggy", "talk": "iggy_roof", "r": 2.4},
+    {
+      "cast": "iggy",
+      "at": "darkroom",
+      "hands": "work",
+      "when": "signed !iggy_gone !iggy_told|!stood_ledge",
+      "ask": "!teddy_asked|iggy_told", "label": "Iggy",
+      "talk": "iggy_roof",
+      "r": 2.4,
+      "exit": [15.3, 6.4, 21.6]
+    },
+    {
+      "cast": "iggy",
+      "at": "iggy_again",
+      "pose": "under_the_cloth",
+      "when": "iggy_told stood_ledge !iggy_moved !iggy_gone",
+      "label": "Iggy",
+      "talk": "iggy_again",
+      "r": 2.6,
+      "block": 0.7
+    },
+    {
+      "cast": "teddy",
+      "at": "teddy_car",
+      "hands": "open",
+      "when": "signed !teddy_asked|iggy_told",
+      "label": "The long car",
+      "verb": "Lean in",
+      "talk": "teddy_car",
+      "r": 2.6,
+      "block": 0.8
+    }
+  ],
+  "things": [
+    {
+      "id": "satchel",
+      "at": [-0.9, 0, 29.0],
+      "r": 2.4,
+      "label": "Your satchel",
+      "verb": "Pick up",
+      "when": "fought !has:slip !combat:satchel",
+      "effects": ["give slip", "give ticket"]
+    },
+    {
+      "id": "knock",
+      "at": [-2.7, 0.9, 16.5],
+      "r": 1.9,
+      "label": "The side door",
+      "verb": "Knock",
+      "when": "otis_again !entered:friday",
+      "effects": ["talk otis_door"]
+    },
+    {
+      "id": "car_empty",
+      "at": [26.2, 0, 6.8],
+      "r": 2.6,
+      "label": "The long car",
+      "verb": "Look in",
+      "when": "teddy_asked !iggy_told",
+      "effects": ["talk teddy_car"]
+    }
+  ],
+  "zones": []
+}

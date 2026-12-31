@@ -1,0 +1,6 @@
+{"name": "Three beats",
+  "map": "ferry",
+  "night": "friday",
+  "at": "roof_top",
+  "quest": "friday",
+  "with": "teddy", "effects": ["light own", "give card", "set r_street", "set r_coat", "set r_goat", "set signed", "set r_wake", "set satchel_met", "set fought", "give slip", "give ticket", "set read_slip", "set r_satchel", "set r_slip", "set met_otis", "set passed", "light otis", "set r_soup", "set stub_been", "set r_back", "set r_roof", "set met_iggy", "set iggy_shut", "set r_shut", "set teddy_asked", "set teddy_fare me", "set r_car"]}

@@ -1,0 +1,41 @@
+{
+  "stay": [],
+  "walk": {
+    "teddy": {
+      "at": [
+        13.2,
+        6.4,
+        20.4,
+        60
+      ],
+      "pose": "box|sit"
+    }
+  },
+  "props": {
+    "iggy": {
+      "handL": "strap"
+    },
+    "teddy": {
+      "handR": "paper"
+    }
+  },
+  "gives": {
+    "vera": 3
+  },
+  "quiet": "pockets",
+  "shots": {
+    "two": {
+      "at": [
+        10.4,
+        7.75,
+        19.5
+      ],
+      "look": [
+        13.57,
+        7.2,
+        21.93
+      ],
+      "fov": 34
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "_note": "Stand-ins until the sound department has a cue of the same name without the 'flow.'",
+  "flow.shot": {"synth": "thud", "f": 120, "len": 0.5, "gain": 1, "bus": "fx", "caption": "A shot"},
+  "flow.grab": {"synth": "thud", "f": 80, "len": 0.2, "gain": 0.6, "bus": "fx"},
+  "flow.loose": {"synth": "tick", "f": 700, "len": 0.18, "gain": 0.5, "bus": "fx"},
+  "flow.bolt": {"synth": "ring", "f": 420, "len": 0.12, "gain": 0.5, "bus": "fx", "caption": "A bolt, on the roof"},
+  "flow.latch": {"synth": "tick", "f": 380, "len": 0.1, "gain": 0.5, "bus": "fx", "caption": "A latch"},
+  "flow.step": {"synth": "tick", "f": 500, "len": 0.09, "gain": 0.4, "bus": "fx"},
+  "flow.scrape": {"synth": "swell", "f": 240, "len": 0.34, "gain": 0.22, "bus": "fx", "caption": "A step and a scrape"},
+  "flow.turn": {"synth": "tick", "f": 1500, "len": 0.09, "gain": 0.3, "bus": "fx"},
+  "flow.fall": {"synth": "thud", "f": 52, "len": 0.5, "gain": 0.8, "bus": "fx"},
+  "flow.title": {"synth": "thud", "f": 44, "len": 1.4, "gain": 0.7, "bus": "fx"}
+}

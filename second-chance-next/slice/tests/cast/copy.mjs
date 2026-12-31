@@ -1,0 +1,9 @@
+/* A copy of the game with the figures and the cast plugged in, for as long as src/people/index.js does not do it itself
+   (three lines: see studio/dez's request). Made in .cache and built there, so nobody else's folder is touched. Harmless afterwards. */
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { ROOT } from '../../tools/scan.mjs';
+export function castCopy(name = 'cast') {
+  const d = path.join(ROOT, '.cache', name); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); for (const f of fs.readdirSync(ROOT)) if (!['node_modules', '.cache', 'dist'].includes(f) && !f.startsWith('dist-')) fs.cpSync(path.join(ROOT, f), path.join(d, f), { recursive: true }); fs.symlinkSync(fs.realpathSync(path.join(ROOT, 'node_modules')), path.join(d, 'node_modules'));
+  /* the writer's cast, until the build reads the script folder too */ if (!/'script'/.test(fs.readFileSync(path.join(d, 'tools/scan.mjs'), 'utf8')) && !fs.existsSync(path.join(d, 'src/talk/content/cast'))) for (const n of ['teddy', 'heavy_b']) { const to = path.join(d, 'src/data/content/cast', n + '.json'); if (!fs.existsSync(to)) fs.copyFileSync(path.join(d, 'src/data/script/cast', n + '.json'), to); }
+  const i = path.join(d, 'src/people/index.js'), s = fs.readFileSync(i, 'utf8'); if (!/castFigure/.test(s)) fs.writeFileSync(i, s.slice(0, s.indexOf('*/') + 2) + "\nimport { install as core } from './core/install.js'; import { overlap } from './outline.js'; import { castFigure } from './cast/index.js';\nexport const install = game => core(game, overlap, { cast: castFigure });\n"); return d;
+}
+export function buildCopy(d) { execFileSync(process.execPath, ['build.mjs', '--dev'], { cwd: d, stdio: ['ignore', 'pipe', 'inherit'] }); return path.join(d, 'dist'); }

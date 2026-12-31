@@ -1,0 +1,20 @@
+{
+  "stay": [
+    "tally"
+  ],
+  "props": {
+    "tally": {
+      "handL": "book",
+      "handR": "pen"
+    }
+  },
+  "quiet": "open",
+  "moves": [
+    {
+      "node": "sign",
+      "line": 7,
+      "who": "tally",
+      "pose": "idle"
+    }
+  ]
+}
