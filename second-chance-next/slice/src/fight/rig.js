@@ -13,7 +13,7 @@ export function makeRig(game, F) {
   /* who it is about: whoever is coming at him, else whoever he is facing, else the nearest */
   function look() { let best = null, bs = 1e9, far = 0, n = 0, x = 0, z = 0; for (let i = 0; i < F.men.length; i++) { const m = F.men[i]; if (m.state === 'down' && !m.spent) continue; const dx = m.body.x - p.x, dz = m.body.z - p.z, d = Math.sqrt(dx * dx + dz * dz); if (d > 9) continue; n++; x += dx; z += dz; far = Math.max(far, Math.min(5, d)); const s = d - (m === t.foe ? 0.8 : 0) - (m.state === 'windup' && m.know ? 1.6 : 0) - (m === F.dez.foe && F.dez.state ? 1.5 : 0); if (s < bs) { bs = s; best = m; } } t.foe = best; t.n = n; t.far = far; t.cx = n ? x / n : 0; t.cz = n ? z / n : 0; }
   return {
-    enter() { yaw = q.yaw = player.view.yaw; pitch = q.pitch = 0.14; idle = 9; look(); c.x = q.x = p.x; c.y = q.y = p.y; c.z = q.z = p.z; c.d = q.d = 3.4; c.s = q.s = 0.42; side = 1; hold = 0; },
+    enter() { yaw = q.yaw = player.view.yaw; pitch = q.pitch = 0.16; idle = 9; look(); c.x = q.x = p.x; c.y = q.y = p.y; c.z = q.z = p.z; c.d = q.d = 3.4; c.s = q.s = 0.42; side = 1; hold = 0; },
     fixed(dt) {
       for (const k in c) q[k] = c[k]; q.yaw = yaw; q.pitch = pitch; look(); const lx = input.lookX, ly = input.lookY; idle = lx || ly ? 0 : idle + dt; yaw -= lx; pitch = Math.max(-0.35, Math.min(0.7, pitch + ly)); hold -= dt; const D = F.dez, foe = t.foe, ease = r => 1 - Math.exp(-r * dt);
       const k = Math.min(0.9, Math.hypot(t.cx, t.cz) * 0.32) / (Math.hypot(t.cx, t.cz) || 1); c.x += (p.x + t.cx * k - c.x) * ease(8); c.z += (p.z + t.cz * k - c.z) * ease(8); c.y += (p.y - c.y) * ease(8);
@@ -21,9 +21,9 @@ export function makeRig(game, F) {
         const fx = foe.body.x - p.x, fz = foe.body.z - p.z, d = Math.sqrt(fx * fx + fz * fz) || 1, to = Math.atan2(fx, fz);
         /* which side of the line. Room for the lens first, then the side the other man is not on */
         if (hold <= 0) { const a = room(c.x, c.y + 1.5, c.z, to + off, 0.12, 3.8) - behind(to + off), b = room(c.x, c.y + 1.5, c.z, to - off, 0.12, 3.8) - behind(to - off), now = side > 0 ? a : b, then = side > 0 ? b : a; if (then > now + 0.9) { side = -side; hold = 2.2; } }
-        off = 0.26 + 0.24 * Math.max(0, Math.min(1, (3 - d) / 2)); const want = to + side * off, a = turnTo(yaw, want), slack = d < 3 ? 0.05 : 0.3, wide = Math.abs(a) - slack; if (wide > 0) yaw += Math.sign(a) * Math.min(wide * 4.2, less ? 1.2 : 2.4) * dt;
+        off = 0.34 + 0.38 * Math.max(0, Math.min(1, (3 - d) / 2)); const want = to + side * off, a = turnTo(yaw, want), slack = d < 3 ? 0.05 : 0.3, wide = Math.abs(a) - slack; if (wide > 0) yaw += Math.sign(a) * Math.min(wide * 4.2, less ? 1.2 : 2.4) * dt;
       }
-      if (idle > 1.2) pitch += (0.13 - pitch) * ease(1); const wantD = D.by ? 3 : D.state === 'hold' ? 3.3 : 3.5 + Math.min(1.2, t.far * 0.26); c.s += (side * 0.58 - c.s) * ease(2.6); const cy = Math.cos(yaw), sy = Math.sin(yaw), x = c.x - cy * c.s, z = c.z + sy * c.s, r = Math.min(room(x, c.y + 1.45, z, yaw, pitch, wantD), front(x, z, wantD)); c.d += (r - c.d) * (r < c.d ? ease(14) : ease(2.4));
+      if (idle > 1.2) pitch += (0.18 - pitch) * ease(1); const wantD = D.by ? 3 : D.state === 'hold' ? 3.3 : 3.5 + Math.min(1.2, t.far * 0.26); c.s += (side * 0.66 - c.s) * ease(2.6); const cy = Math.cos(yaw), sy = Math.sin(yaw), x = c.x - cy * c.s, z = c.z + sy * c.s, r = Math.min(room(x, c.y + 1.45, z, yaw, pitch, wantD), front(x, z, wantD)); c.d += (r - c.d) * (r < c.d ? ease(14) : ease(2.4));
     },
     view(o, a) {
       const m = k => q[k] + (c[k] - q[k]) * a, w = q.yaw + turnTo(q.yaw, yaw) * a, v = q.pitch + (pitch - q.pitch) * a, cp = Math.cos(v), sp = Math.sin(v), sy = Math.sin(w), cy = Math.cos(w), s = m('s'), d = m('d'), x = m('x') - cy * s, y = m('y') + 1.45, z = m('z') + sy * s; o.x = x - sy * cp * d; o.y = Math.max(0.16, y + sp * d); o.z = z - cy * cp * d; o.tx = x + sy * cp * 4; o.ty = y - sp * 4 - 0.16; o.tz = z + cy * cp * 4; o.fov = 48;

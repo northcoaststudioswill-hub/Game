@@ -5,6 +5,8 @@ export function makeProps(game) {
   const mesh = (geo, spec) => { const o = new THREE.Mesh(geo, render.mat(spec)); o.castShadow = o.receiveShadow = true; return o; };
   const lathe = (pts, n = 14) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
   let thin = null, thick = null, shards = null, shardN = 0; const S = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E3 = new THREE.Euler(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+  /* a body from the cast, with a hat of its own that comes off */
+  const own = f => !!(f.holds && f.holds.includes('hat')) || !!f.cast;
   function brim(k) {
     const h = new THREE.Group(), crown = mesh(lathe([[0.112, 0], [0.114, 0.03], [0.107, 0.09], [0.092, 0.122], [0.06, 0.124], [0.03, 0.108], [0, 0.104]], 20), { kind: 'felt', tone: 0.24, double: true }), band = mesh(new THREE.CylinderGeometry(0.1145, 0.1155, 0.032, 20, 1, true), { kind: 'felt', tone: 0.07 }), rim = mesh(lathe([[0.105, 0], [0.15, -0.012], [0.19, -0.012], [0.196, -0.004], [0.19, 0], [0.15, 0], [0.105, 0.012]], 26), { kind: 'felt', tone: 0.24, double: true });
     band.position.y = 0.016; rim.scale.set(0.94, 1, 1.06); crown.scale.set(0.95, 1, 1.05); band.scale.set(0.95, 1, 1.05); h.add(crown, band, rim); h.scale.setScalar(k); h.name = 'hat'; return h;
@@ -25,16 +27,16 @@ export function makeProps(game) {
     /* a man of the fight: the one who is standing there already, or a new one. A plain body has its hat painted on, so a man who is going to lose his is made
        without it and given ours */
     person(had, def, id) {
-      const spec = game.data.cast(def.cast).spec, f = had || people.make(def.cast, 'tonight', def.at, id); if (spec.hat !== 'brim' || f.prop || !f.body) return f; const m = f.mover, at = [m.x, m.y, m.z, m.yaw], hat = spec.hat; spec.hat = 'none'; const g = people.make(def.cast, 'tonight', at, id); spec.hat = hat; g.bare = true; return g;
+      const spec = game.data.cast(def.cast).spec, f = had || people.make(def.cast, 'tonight', def.at, id); if (spec.hat !== 'brim' || own(f) || !f.body) return f; const m = f.mover, at = [m.x, m.y, m.z, m.yaw], hat = spec.hat; spec.hat = 'none'; const g = people.make(def.cast, 'tonight', at, id); spec.hat = hat; g.bare = true; return g;
     },
     /* the hat he can lose: ours on his head, or his own that can be told to go ({ own: true }) */
     hatFor(f) {
-      const spec = f.spec.hat; if (f.prop && spec && spec !== 'none') return { own: true, spec }; const head = f.joint('head'), had = head.getObjectByName('hat'); if (had) return { o: had };
+      const spec = f.spec.hat; if (own(f)) return { own: true }; const head = f.joint('head'), had = head.getObjectByName('hat'); if (had) return { o: had };
       if (spec === 'brim' || f.bare) { const o = brim(f.height / 1.8), L = f.joints ? 0.02 : 0; o.position.y = (0.19 - L) * f.height / 1.8; o.rotation.x = 0.06; f.hang('head', o); return { o }; }
       /* the stand-in's cap is two loose pieces on the head */
       const loose = head.children.filter(o => o.isMesh && /Cylinder|Box/.test(o.geometry.type)); if (f.body || !spec || spec === 'none' || !loose.length) return null; const h = new THREE.Group(), k = f.height / 1.8; h.name = 'hat'; h.position.y = 0.2 * k; head.add(h); for (const o of loose) { o.position.y -= 0.2 * k; h.add(o); } return { o: h };
     },
-    takeHat(h, f) { const j = f.joint('head'); j.updateWorldMatrix(true, false); if (h.own) { f.prop('hat', false); const o = brim(f.height / 1.8); o.position.y = 0.19 * f.height / 1.8; j.add(o); h = { o }; } group().attach(h.o); layers.bit(h.o, 'MAIN'); if (!bits.includes(h.o)) bits.push(h.o); return h.o; },
+    takeHat(h, f) { const j = f.joint('head'); j.updateWorldMatrix(true, false); if (h.own) { let o = f.thing && f.thing('hat'); if (!o) { f.prop('hat', false); o = brim(f.height / 1.8); o.position.y = 0.19 * f.height / 1.8; j.add(o); } else if (!o.parent) { j.add(o); o.position.set(0, 0.17 * f.height / 1.8, 0); } h = { o }; } group().attach(h.o); layers.bit(h.o, 'MAIN'); if (!bits.includes(h.o)) bits.push(h.o); return h.o; },
     brim: k => brim(k || 1),
     /* thrown, knocked off, dropped: it flies, turns over, lands on its brim and rocks */
     fly(o, vx, vy, vz, spin, floorY = 0) { group().attach(o); layers.bit(o, 'MAIN'); const b = { o, vx, vy, vz, spin, floor: floorY, t: 0, done: false, hit: null, squash: 1 }; S.push(b); if (!bits.includes(o)) bits.push(o); return b; },
