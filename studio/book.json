@@ -16,7 +16,7 @@
     "Noor",
     "and for the moves Dov, Esme, Juno, Tess, Ada"
    ],
-   "state": "The second whole file is with the client since 12:28, 31 December: THE SCALES are in it, painted and with sound. Three doors of the first town are still without a level.",
+   "state": "The third whole file is with the client since 16:52, 31 December, mended after six first-time players. Third big level: THE SLEEPERS, a bay of whales, in single grey screens.",
    "wish": "How long does he really stay in each big level?"
   },
   {
@@ -1049,6 +1049,21 @@
    "t": "31 Dec 14:34",
    "k": "note",
    "x": "Juno deleted in the wrong folder and reported it herself. Checked against git by the Leader: nothing is missing. House rule: only full paths, no rm -rf in the project."
+  },
+  {
+   "t": "31 Dec 14:44",
+   "k": "vote",
+   "x": "THE SLEEPERS become the third big level. Guest three, who knew nothing: 'make the noise where you want the whale, not where you are going'. The rule was found, not told."
+  },
+  {
+   "t": "31 Dec 15:05",
+   "k": "audit",
+   "x": "The cures hold. Rigging: rule understood at 20 seconds instead of 71 to 81. Scales: at 38 instead of 92, and the next one at 27."
+  },
+  {
+   "t": "31 Dec 16:52",
+   "k": "shipped",
+   "x": "THE THIRD WHOLE FILE. Ada held it back for half an hour because of a lost save, looked for it, and found her own test to be the cause. Better that than the other way round. A real one turned up on the way: two tabs, and the older one overwrites the newer. That comes next."
   }
  ],
  "vote": {
