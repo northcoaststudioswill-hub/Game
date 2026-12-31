@@ -49,7 +49,7 @@ function east(m) {
 function end(m) {
   m.set({ chunk: 'alley' }, () => {
     const F = facade(m, [0, 0, 35, 180, -1], -2.75, 2.75, 0, 7, { tone: 0.25, shade: (x, y) => (y < 0.7 ? 0.7 : 1) });
-    F.recess(-0.1, 0.0, 2.5, 2.9, 0.13, { back: { kind: 'wall', tone: 0.2 } }); F.put(-0.1, 2.9, () => m.small(() => { for (let i = 0; i < 13; i++) { const a = -1.25 + 2.5 * i / 13, b = a + 2.5 / 13 - 0.012, k = (i + 0.5) / 13 * 2 - 1; m.quad([a, 0, 0.008], [b, 0, 0.008], [b + k * 0.09, 0.3, 0.008], [a + k * 0.09, 0.3, 0.008], { kind: 'stone', tone: 0.27 + 0.05 * ((i * 5) % 3) }); } }, 2));
+    F.recess(-0.1, 0.0, 2.5, 2.9, 0.13, { back: { kind: 'wall', tone: 0.33 } }); F.put(-0.1, 2.9, () => m.small(() => { for (let i = 0; i < 13; i++) { const a = -1.25 + 2.5 * i / 13, b = a + 2.5 / 13 - 0.012, k = (i + 0.5) / 13 * 2 - 1; m.quad([a, 0, 0.008], [b, 0, 0.008], [b + k * 0.09, 0.3, 0.008], [a + k * 0.09, 0.3, 0.008], { kind: 'stone', tone: 0.27 + 0.05 * ((i * 5) % 3) }); } }, 2));
     F.text('NO WAY OUT', 0, 4.35, 0.52, { tone: 0.82, t: 0.2, worn: true, fit: 4.6 }); F.band(6.72, 0.14, 0.08); F.band(3.9, 0.1, 0.04); F.done();
     m.quad([-2.75, 7, 35], [2.75, 7, 35], [2.75, 7, 37], [-2.75, 7, 37], { kind: 'roof', tone: 0.1, n: [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]] });
     /* glass in the mortar, so nobody need try it */
@@ -105,7 +105,7 @@ function clutter(m) {
     m.at(2.5, 0, 34.1, -90, () => m.small(() => { m.quad([-0.75, 0.02, 0.24], [0.75, 0.02, 0.24], [0.75, 1.75, -0.12], [-0.75, 1.75, -0.12], { kind: 'cloth', tone: 0.34 }); m.box(-0.75, 1.72, -0.24, 0.75, 1.77, -0.1, { kind: 'cloth', tone: 0.36 }); m.quad([-0.75, 0.02, 0.1], [-0.75, 0.02, 0.24], [-0.75, 1.75, -0.12], [-0.75, 1.75, -0.24], { kind: 'cloth', tone: 0.26 }); m.quad([0.75, 0.02, 0.24], [0.75, 0.02, 0.1], [0.75, 1.75, -0.24], [0.75, 1.75, -0.12], { kind: 'cloth', tone: 0.26 }); })); m.small(() => m.rod([-2.6, 0.03, 34.7], [-0.9, 0.05, 34.82], 0.04, { kind: 'iron', tone: 0.13, k: 7, caps: true }), 3);
     m.at(2.52, 0, 17.6, 0, () => { m.small(() => { m.rod([0.12, 0.05, -0.1], [0.18, 1.5, -0.02], 0.014, { kind: 'wood', tone: 0.3, k: 5 }); m.box(0.02, 0, -0.26, 0.16, 0.12, 0.06, { kind: 'wood', tone: 0.22 }); }); });
     /* a drain in the middle, where everything goes */
-    for (const z of [19.6, 31.2]) m.at(0, 0, z, 0, () => m.small(() => { m.box(-0.23, 0, -0.23, 0.23, 0.006, 0.23, { kind: 'iron', tone: 0.12, skip: 'd' }); for (let i = 0; i < 6; i++) m.box(-0.19, 0.006, -0.18 + i * 0.066, 0.19, 0.012, -0.15 + i * 0.066, { kind: 'iron', tone: 0.22, skip: 'd' }); }));
+    for (const z of [19.6, 31.2]) m.at(0, 0, z, 0, () => m.small(() => { m.box(-0.23, 0, -0.23, 0.23, 0.006, 0.23, { kind: 'iron', tone: 0.05, skip: 'd' }); for (let i = 0; i < 6; i++) m.box(-0.19, 0.006, -0.18 + i * 0.066, 0.19, 0.012, -0.15 + i * 0.066, { kind: 'rail', tone: 0.12, skip: 'd' }); }));
     m.set({ lod: 1 }, () => { for (const [x, z, a, w] of [[-1.2, 20.6, 20, 0.3], [1.9, 25.9, -40, 0.42], [2.2, 14.2, 70, 0.3], [-0.6, 33.4, 10, 0.36], [1.4, 30.4, 130, 0.24]]) m.at(x, 0.006, z, a, () => m.small(() => { m.quad([-w / 2, 0, w * 0.35], [w / 2, 0.012, w * 0.35], [w / 2, 0, -w * 0.35], [-w / 2, 0.006, -w * 0.35], { kind: 'paper', tone: 0.36 }); })); });
   });
 }
@@ -113,9 +113,9 @@ function bigBin(m, i) { const r = 0.37, h = 0.92; m.lathe(0, 0, 0, [[r * 0.84, 0
 function overhead(m) {
   /* what hangs between the walls: a wire or two, and a week's washing somebody has given up on */
   m.set({ chunk: 'alley' }, () => {
-    m.wire([-2.7, 5.6, 12.2], [2.7, 5.2, 12.6], 0.25, 0.01); m.wire([-2.7, 7.0, 24.2], [2.75, 6.1, 23.3], 0.3, 0.01); m.wire([-2.7, 7.1, 24.6], [2.75, 6.1, 23.7], 0.42, 0.007); m.wire([-2.7, 6.2, 29], [2.75, 5.8, 32.5], 0.3, 0.009);
-    m.wire([-2.7, 8.3, 15.4], [2.84, 7.35, 15.9], 0.18, 0.006, { kind: 'cloth', tone: 0.4 });
-    const hang = (t, w, h, tone, legs) => { const x = -2.7 + 5.54 * t, y = 8.3 - 0.95 * t - 0.18 * 4 * t * (1 - t), z = 15.4 + 0.5 * t; m.at(x, y, z, 5, () => m.small(() => { const S = 5, P = (i, v) => [-w / 2 + w * i / S, -h * v, Math.sin(i * 1.9 + v * 2) * 0.035 * v]; for (let i = 0; i < S; i++) for (const [a, b] of [[0, 0.5], [0.5, 1]]) { if (legs && a > 0.4 && i === 2) continue; m.quad(P(i, b), P(i + 1, b), P(i + 1, a), P(i, a), { kind: 'cloth', tone }); m.quad(P(i + 1, b), P(i, b), P(i, a), P(i + 1, a), { kind: 'cloth', tone }); } })); };
+    m.wire([-2.7, 5.6, 12.2], [2.7, 5.2, 12.6], 0.25, 0.013); m.wire([-2.7, 7.0, 24.2], [2.75, 6.1, 23.3], 0.3, 0.01); m.wire([-2.7, 7.1, 24.6], [2.75, 6.1, 23.7], 0.42, 0.007); m.wire([-2.7, 6.2, 29], [2.75, 5.8, 32.5], 0.3, 0.009);
+    m.wire([-2.7, 8.3, 23.4], [2.84, 7.35, 23.9], 0.18, 0.006, { kind: 'cloth', tone: 0.4 });
+    const hang = (t, w, h, tone, legs) => { const x = -2.7 + 5.54 * t, y = 8.3 - 0.95 * t - 0.18 * 4 * t * (1 - t), z = 23.4 + 0.5 * t; m.at(x, y, z, 5, () => m.small(() => { const S = 5, P = (i, v) => [-w / 2 + w * i / S, -h * v, Math.sin(i * 1.9 + v * 2) * 0.035 * v]; for (let i = 0; i < S; i++) for (const [a, b] of [[0, 0.5], [0.5, 1]]) { if (legs && a > 0.4 && i === 2) continue; m.quad(P(i, b), P(i + 1, b), P(i + 1, a), P(i, a), { kind: 'cloth', tone }); m.quad(P(i + 1, b), P(i, b), P(i, a), P(i + 1, a), { kind: 'cloth', tone }); } })); };
     hang(0.24, 1.1, 1.35, 0.6); hang(0.52, 0.55, 0.95, 0.3, true); hang(0.72, 0.6, 0.7, 0.55);
   });
 }

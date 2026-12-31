@@ -7,7 +7,9 @@ export { sub, len, norm, cross, dot, mix };
 export function dice(seed) { let s = seed | 0; const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; r.range = (a, b) => a + (b - a) * r(); r.pick = l => l[Math.floor(r() * l.length)]; return r; }
 
 /* kinds that shine or are only a shape: one grey to a piece, because the brightness is the material's */
-const NEAR0 = 1e-9, ONE = { glow: 1, lit: 1, far: 1, room: 1 };
+const NEAR0 = 1e-9, ONE = { glow: 1, room: 1 };
+/* how a grey of mine sits beside the others once rain, sky and bounced light have been at it. One place to put the street in tune */
+const TUNE = { iron: 0.7, stone: 0.78, wood: 0.8, paint: 0.88, tin: 0.76, roof: 1.12, cloth: 0.85, plain: 0.85 };
 export class Mesher {
   constructor() { this.parts = new Map(); this.M = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; this.s = { kind: 'plain', tone: 0.4, chunk: 'mid', lod: 0, moves: '', group: 'street' }; this.r = dice(1947); }
   /* a frame to work in: moved to x y z, turned yaw degrees (0 looks south, +z), then tipped rx about its own x and rz about its own z */
@@ -23,10 +25,10 @@ export class Mesher {
   set(o, fn) { const was = this.s; this.s = { ...was, ...o }; fn(this); this.s = was; return this; }
   /* one small thing, however many pieces it is made of: a word to the reader, and the place to hook a cheaper version */
   small(fn) { fn(this); return this; }
-  part(o) { const s = this.s, kind = o.kind || s.kind, key = `${s.group}|${s.chunk}|${kind}|${s.lod}|${s.moves}|${ONE[kind] ? (o.tone ?? s.tone) : ''}`; let g = this.parts.get(key); if (!g) this.parts.set(key, g = { group: s.group, kind, chunk: s.chunk, lod: s.lod, moves: s.moves, P: [], N: [], T: [], I: [] }); return g; }
+  part(o) { const s = this.s, kind = o.kind === 'lit' ? 'far' : o.kind || s.kind, key = `${s.group}|${s.chunk}|${kind}|${s.lod}|${s.moves}|${ONE[kind] ? (o.tone ?? s.tone) : ''}`; let g = this.parts.get(key); if (!g) this.parts.set(key, g = { group: s.group, kind, chunk: s.chunk, lod: s.lod, moves: s.moves, P: [], N: [], T: [], I: [] }); return g; }
   /* four corners, anticlockwise as you look at it. o: kind, tone (one, or one for each corner), n (a normal for each corner) */
   quad(a, b, c, d, o = {}) {
-    const g = this.part(o), P = [this.p(a), this.p(b), this.p(c), this.p(d)], fn = cross(sub(P[1], P[0]), sub(P[3], P[0])), f = norm(len(fn) > NEAR0 ? fn : cross(sub(P[2], P[1]), sub(P[3], P[1]))), t = o.tone ?? this.s.tone, base = g.P.length / 3, tri = len(sub(P[2], P[3])) < 1e-6;
+    const g = this.part(o), P = [this.p(a), this.p(b), this.p(c), this.p(d)], fn = cross(sub(P[1], P[0]), sub(P[3], P[0])), f = norm(len(fn) > NEAR0 ? fn : cross(sub(P[2], P[1]), sub(P[3], P[1]))), t = o.kind === 'lit' ? 0.3 + o.tone * 0.5 : o.tone ?? this.s.tone, base = g.P.length / 3, tri = len(sub(P[2], P[3])) < 1e-6;
     for (let i = 0; i < (tri ? 3 : 4); i++) { const n = o.n ? norm(this.d(o.n[i])) : f; g.P.push(...P[i]); g.N.push(...n); g.T.push(Array.isArray(t) ? t[i] : t); }
     g.I.push(base, base + 1, base + 2); if (!tri) g.I.push(base, base + 2, base + 3);
   }
@@ -55,7 +57,7 @@ export class Mesher {
   rod(a, b, r, o) { return this.tube([a, b], r, o); }
   /* turned on a lathe about y: profile [[r, y], ...] from the bottom up (from the top down, and it is the inside you see). Corners sharper than 40 degrees stay sharp */
   lathe(x, y, z, prof, o = {}) {
-    const k = o.k || 10, g = this.part(o), t = o.tone ?? this.s.tone, L = prof.length - 1, N = prof.slice(0, L).map(([r0, y0], i) => { const [r1, y1] = prof[i + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1; return [(y1 - y0) / l, (r0 - r1) / l]; }), join = (a, b) => a && b && a[0] * b[0] + a[1] * b[1] > 0.766 ? norm([a[0] + b[0], a[1] + b[1], 0]) : null;
+    const k = o.k || 10, g = this.part(o), t = o.kind === 'lit' ? 0.3 + o.tone * 0.5 : o.tone ?? this.s.tone, L = prof.length - 1, N = prof.slice(0, L).map(([r0, y0], i) => { const [r1, y1] = prof[i + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1; return [(y1 - y0) / l, (r0 - r1) / l]; }), join = (a, b) => a && b && a[0] * b[0] + a[1] * b[1] > 0.766 ? norm([a[0] + b[0], a[1] + b[1], 0]) : null;
     for (let i = 0; i < L; i++) { const b = g.P.length / 3, lo = join(N[i], N[i - 1]) || N[i], hi = join(N[i], N[i + 1]) || N[i]; for (const [[r, h], n] of [[prof[i], lo], [prof[i + 1], hi]]) for (let j = 0; j < k; j++) { const a = j / k * 6.28318531, s = Math.sin(a), c = Math.cos(a); g.P.push(...this.p([x + s * r, y + h, z + c * r])); g.N.push(...norm(this.d([s * n[0], n[1], c * n[0]]))); g.T.push(t); } for (let j = 0; j < k; j++) { const p = b + j, q = b + (j + 1) % k; if (prof[i][0] > 1e-3) g.I.push(p, q, q + k); if (prof[i + 1][0] > 1e-3) g.I.push(p, q + k, p + k); else if (prof[i][0] <= 1e-3) g.I.push(p, q, q + k); } }
     return this;
   }
@@ -63,12 +65,12 @@ export class Mesher {
   /* a sheet of corrugated iron. The ridges are the renderer's; it is a flat thing with an edge */
   sheet(a, u, v, o = {}) { const q = (s, t) => [0, 1, 2].map(e => a[e] + u[e] * s + v[e] * t); this.quad(q(0, 0), q(1, 0), q(1, 1), q(0, 1), { kind: 'tin', ...o }); return this; }
   /* a wire that hangs: sag metres at the middle */
-  wire(a, b, sag, r = 0.008, o = {}) { const n = o.seg || 10, P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t)]); } return this.tube(P, r, { kind: 'iron', tone: 0.06, k: 3, ...o }); }
+  wire(a, b, sag, r = 0.008, o = {}) { const n = o.seg || 10, P = []; for (let i = 0; i <= n; i++) { const t = i / n; P.push([mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t)]); } return this.tube(P, r, { kind: 'wire', tone: 0.05, k: 3, ...o }); }
 
   /* everything, as plain arrays */
   finish() {
     const parts = []; let hash = 2166136261, tris = 0; const eat = v => { hash = Math.imul(hash ^ Math.round(v * 1000), 16777619); };
-    for (const g of this.parts.values()) { for (let i = 0; i < g.P.length; i += 7) eat(g.P[i]); eat(g.I.length); tris += g.I.length / 3; const C = new Float32Array(g.T.length * 3); for (let i = 0; i < g.T.length; i++) C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = g.T[i] * g.T[i]; parts.push({ group: g.group, kind: g.kind, chunk: g.chunk, lod: g.lod, moves: g.moves, position: new Float32Array(g.P), normal: new Float32Array(g.N), color: C, tone: g.T[0], index: new Uint32Array(g.I) }); }
+    for (const g of this.parts.values()) { for (let i = 0; i < g.P.length; i += 7) eat(g.P[i]); eat(g.I.length); tris += g.I.length / 3; const C = new Float32Array(g.T.length * 3), k = g.chunk === 'inside' ? 1 : TUNE[g.kind] || 1; for (let i = 0; i < g.T.length; i++) C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = (g.T[i] * k) ** 2; parts.push({ group: g.group, kind: g.kind, chunk: g.chunk, lod: g.lod, moves: g.moves, position: new Float32Array(g.P), normal: new Float32Array(g.N), color: C, tone: g.T[0], index: new Uint32Array(g.I) }); }
     return { parts, tris, hash: (hash >>> 0).toString(16) };
   }
 }
