@@ -51,3 +51,7 @@ When in doubt about whether something is relevant: it is probably not. Ask.
   loyal friends, a dangerous friend whose help costs something, old secrets, page-turning ends to every chapter, a last
   twist that is personal. Take the spirit and the craft, never those books' characters, names, plots or lines. Beyond
   that, the owner wants the studio to be creative.
+- The owner does not want choices run past them here ("I want to see what you guys do. I trust you."). On this game,
+  decide, build, test, write it down and show the result, instead of the decision cards used on the finished game.
+  That trust covers this folder and branch only: still no changes to the finished game, other games or `main`.
+- The writing already carries that inspiration. Build on the voice that is there; do not flatten it.
