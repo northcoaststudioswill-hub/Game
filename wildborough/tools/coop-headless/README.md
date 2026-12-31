@@ -271,5 +271,6 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 
 - `t61.mjs`: both players visible either side of every building, the opening goals and mailbox, befriending a Burrowling start to finish.
 - `t62.mjs`: road edges, lamplight, wet ground, the ruins (floor, road and arch), room corners and floor tiles, footing shade.
+- `t63.mjs`: tide, rock pools, huts, who is on the beach, the ball game, sunset, marshmallows, and the light beams' switches and sources.
 - `mv.mjs`, `reachaudit.mjs`, `saveaudit.mjs`, `framecost.mjs`: see the top of each.
 - Known flake: `t42` (about 1 in 12: whoever's asked to sit on the pier-side bench has other plans).

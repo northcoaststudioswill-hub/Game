@@ -7,7 +7,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 /** They asked you themselves: they'll be there whatever else was on, unless they really can't. */
 export function keen(g, n) { return !!n && !n.away && !n.companion && !n.talkingTo && !(n.inside && g.players.some((p) => p && p.loc === n.loc)); }
 export function free(g, n, watch = false) {
-  if (n.away || n.companion || n.talkingTo || n.eventDest || g.npcs.rec(n.id).employer) return false;
+  if (n.away || n.companion || n.talkingTo || (n.eventDest && !n.beach) || g.npcs.rec(n.id).employer) return false; // (someone on the beach will get up for a game)
   if (n.inside && g.players.some((p) => p && p.loc === n.loc)) return false;
   if (g.gatherings && g.gatherings.busy(n)) return false;
   return !watch || (n.visible && n.loc === 'world' && !(n.entry && n.entry[2] === 'work' && Math.random() < 0.4));

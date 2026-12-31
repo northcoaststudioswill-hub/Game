@@ -16,7 +16,7 @@ import { clamp, fmtMoney, pick } from '../core/util.js';
 
 const KITE_STAND = [-22, 110], KITE_PRICE = 45, FLIGHT = 45;
 const KITE_COLS = [['coral', 'butter'], ['teal', 'cream'], ['lilac', 'mint'], ['sky', 'mustard'], ['rose', 'white']];
-const PLOTS = [[-4, 108.6], [4, 108.6], [12, 108.4]];
+const PLOTS = [[-3.4, 114.8], [-0.4, 117.8], [15, 112.8]]; // out on the sand, clear of the huts, the bonfire and the ball game
 export const EASELS = [
   { id: 'lighthouse', name: 'Lighthouse Point', x: 79, z: 126, look: [40, 218] },
   { id: 'overlook', name: 'Ridge Overlook', x: -97.5, z: -153.5, look: [6, 10] },

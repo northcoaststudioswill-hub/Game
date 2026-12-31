@@ -292,7 +292,7 @@ export function createTerrain() {
   const half = new Uint16Array(heights.length); for (let i = 0; i < heights.length; i++) half[i] = THREE.DataUtils.toHalfFloat(clamp(heights[i], -60, 60));
   const heightTex = new THREE.DataTexture(half, N, N, THREE.RedFormat, THREE.HalfFloatType);
   heightTex.needsUpdate = true; heightTex.magFilter = THREE.LinearFilter; heightTex.minFilter = THREE.LinearFilter;
-  const waterU = { time: { value: 0 }, hmap: { value: heightTex }, deep: { value: col('#2F7F8C') }, shallow: { value: col('#7CC7C2') }, foam: { value: col('#F4EBD6') }, night: { value: 0 }, size: { value: S } };
+  const waterU = { time: { value: 0 }, hmap: { value: heightTex }, deep: { value: col('#2F7F8C') }, shallow: { value: col('#7CC7C2') }, foam: { value: col('#F4EBD6') }, night: { value: 0 }, size: { value: S }, sea: { value: 0 } };
   const wmat = new THREE.MeshStandardMaterial({ color: '#4E9AA0', roughness: 0.12, metalness: 0.0, transparent: true, opacity: 0.88, envMapIntensity: 1.2 });
   wmat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, waterU);
@@ -301,9 +301,9 @@ export function createTerrain() {
         vec4 wp = modelMatrix * vec4(position,1.0);
         transformed.y += sin(wp.x*0.15 + time*1.1)*0.12 + cos(wp.z*0.12 + time*0.9)*0.1; vW = wp.xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float time, size, night; uniform sampler2D hmap; uniform vec3 deep, shallow, foam; varying vec3 vW;`)
+        uniform float time, size, night, sea; uniform sampler2D hmap; uniform vec3 deep, shallow, foam; varying vec3 vW;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 uv = (vW.xz + size*0.5) / size; float tq = 0.8 / size, gh = 0.25 * (texture2D(hmap, uv + vec2(tq, tq)).r + texture2D(hmap, uv + vec2(-tq, tq)).r + texture2D(hmap, uv + vec2(tq, -tq)).r + texture2D(hmap, uv - vec2(tq, tq)).r); float depth = clamp(-gh, 0.0, 6.0);
+        vec2 uv = (vW.xz + size*0.5) / size; float tq = 0.8 / size, gh = 0.25 * (texture2D(hmap, uv + vec2(tq, tq)).r + texture2D(hmap, uv + vec2(-tq, tq)).r + texture2D(hmap, uv + vec2(tq, -tq)).r + texture2D(hmap, uv - vec2(tq, tq)).r) - sea; float depth = clamp(-gh, 0.0, 6.0);
         vec3 wc = mix(shallow, deep, smoothstep(0.2, 4.5, depth));
         // the edge: a bright lip that runs up the sand and slides back, with a torn second line following it out
         float ts = 1.2 / size; vec2 gd = vec2(texture2D(hmap, uv + vec2(ts, 0.0)).r - texture2D(hmap, uv - vec2(ts, 0.0)).r, texture2D(hmap, uv + vec2(0.0, ts)).r - texture2D(hmap, uv - vec2(0.0, ts)).r) / 2.4;
@@ -325,5 +325,7 @@ export function createTerrain() {
   const gidx = (x, z) => clamp(Math.round((z + HALF) / RES), 0, N - 1) * N + clamp(Math.round((x + HALF) / RES), 0, N - 1);
   const grassAt = (x, z) => grassW[gidx(x, z)] * smoothstep(0.05, 0.5, roadEdge(x, z)); // (right up to the kerb, and never through it)
   const tintAt = (x, z, out) => { const i = gidx(x, z) * 3; return out.setRGB(gcol[i], gcol[i + 1], gcol[i + 2]); };
-  return { mesh, roads, water, waterU, height, normal, isRoad, heights, N, RES, HALF, grassAt, tintAt };
+  // the tide
+  const setSea = (y) => { water.position.y = y; waterU.sea.value = y; };
+  return { setSea, mesh, roads, water, waterU, height, normal, isRoad, heights, N, RES, HALF, grassAt, tintAt };
 }

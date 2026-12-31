@@ -59,6 +59,7 @@ export function todayRows(g, p) {
   const events = [];
   if (w === 4 || w === 6) events.push({ label: '🎶 Bandstand evening tonight, 6–9 pm', sub: 'Residents come to listen. Dance near them to make friends, request a song or join the band.', fn: pin(BX, BZ, 'Bandstand') });
   if (g.collect && g.collect.tonight()) events.push({ label: '🌠 Meteor shower tonight, 9 pm – 2 am', sub: 'Stand outside and press Interact as a star falls to make a wish and catch a star fragment (up to eight).' });
+  if (g.seaside) events.push(...g.seaside.rows().map((r) => ({ ...r, fn: pin(2, 112, 'The beach') })));
   if (w === 5) events.push({ label: '🎀 Valley Pet Show today, 10 am – 4 pm', sub: 'Brush and bathe your pet on the day, practise tricks and run the agility course first.', fn: pin(BX, BZ, 'Bandstand') });
   if (g.calendar) for (const id of g.calendar.birthdayOn(day)) { const n = g.npcs.byId[id], d = NPC_BY_ID[id], likes = d.likes.filter((k) => ITEMS[k]).map((k) => ITEMS[k].name.toLowerCase()); events.push({ label: `🎂 ${first(d.name)}'s birthday`, sub: `A gift means three times as much${likes.length && g.friends && g.friends.f(id, p.slot) >= 4 ? ` – they love ${likes[0]}` : ''}. Find them and wish them well.`, fn: n && n.visible && n.loc === 'world' ? pin(n.pos.x, n.pos.z, first(d.name)) : undefined }); }
   const fest = festivalOn(day); if (fest) events.push({ label: `🎉 ${fest.name || 'Festival'} today`, sub: fest.desc || fest.blurb || 'Head to the plaza.' });

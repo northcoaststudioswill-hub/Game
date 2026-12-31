@@ -1,5 +1,6 @@
 // Player controller: responsive arcade movement with anticipation, coyote time, swimming, gliding,
 // carrying, vehicle seats, interaction prompts and per-player camera.
+import { WORLD } from '../world/layout.js';
 import * as THREE from 'three';
 import { createCharacter, holdProp } from '../gen/character.js';
 import { createProp } from '../gen/props.js';
@@ -149,11 +150,11 @@ export class Player {
       }
     }
     const ground = g.groundAt(p.x, p.z, p.y, this.loc);
-    const waterDepth = this.loc === 'world' ? -world.height(p.x, p.z) : 0;
+    const waterDepth = this.loc === 'world' ? WORLD.seaLevel - world.height(p.x, p.z) : 0;
     const wasGrounded = this.grounded;
-    if (this.loc === 'world' && waterDepth > 1.15 && p.y < -0.85) {
+    if (this.loc === 'world' && waterDepth > 1.15 && p.y < WORLD.seaLevel - 0.85) {
       if (this.mode !== 'swim') { this.mode = 'swim'; g.audio.sfx('splash', p); if (this.carry) this.dropCarry(); }
-      p.y = damp(p.y, -0.95, 6, dt); this.vel.y = 0; this.grounded = false;
+      p.y = damp(p.y, WORLD.seaLevel - 0.95, 6, dt); this.vel.y = 0; this.grounded = false;
     } else {
       if (this.mode === 'swim') this.mode = 'foot';
       if (p.y <= ground + 0.001 && this.vel.y <= 0.01) {

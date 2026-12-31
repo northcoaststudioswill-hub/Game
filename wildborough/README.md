@@ -1194,3 +1194,23 @@ Nothing new to do; everything that was there, looked at the way a player sees it
   arch); the diner's floor tiles and wallpaper, and those in the bought houses, were drawn at the wrong size; shooting stars looked like searchlights.
 * The Ridge Overlook has a small level terrace, with its bench and gazebo moved onto it.
 * Draw calls are within a few per cent of round 60. Tests: `t62.mjs`.
+
+## Round 62: light in the air, coats and coachwork, and the seaside (Dec 2026)
+
+**Light you can see** (`src/render/volumetric.js`, aimed by `src/world/glow.js`). The view is drawn to a texture with its depth, then a half-size picture walks each line of
+sight asking how much light reaches the air there. The sun's own shadow map says what's in the way, so shafts really do break round trees and roofs.
+* Sun and moon shafts (strongest at dawn and dusk, thicker in mist), haze round lamps, headlights, and a lighthouse with two turning beams.
+* Indoors, sunlight slants in at the windows: one side in the morning, the other in the evening, with bright patches on the floor.
+* The scene itself looks exactly as before. Off in Settings ("Light beams"), on Low, and by itself when a device is struggling.
+
+**People, animals, vehicles.** Three new painted surfaces (`coat`, `weave`, `lacquer` in `src/render/surfaces.js`): brushed coats on pets and creatures, twill and soft folds on
+clothes, road dust along the sills of cars. Long-legged creatures have thighs, calves and fetlocks instead of pipes.
+
+**The seaside** (`src/sim/seaside.js`).
+* **Tides.** The sea really goes down and up (0.7 m, low at seven morning and evening, high at one), and swimming, boats and the foam line go with it.
+* **Rock pools** show at the west end when the tide's out. One look each per tide; eight things to see between you.
+* **Beach huts.** Seven, six of them residents', which stand open while their owner's on the beach. The teal one is yours: tea on the step, open doors, eight colours.
+* **Beach days.** Fine weather brings people down (most in Sunhigh, nobody in Mist) to sit on towels, paddle and knock a ball about. Both of you can join in.
+* **Evenings.** A few watch the sun set, the huts' lamps come on, and there are marshmallows to toast at the bonfire.
+* The sandcastle plots moved out onto the sand, clear of the huts. Anyone on the beach still gets up for tennis if you ask.
+* Tests: `t63.mjs`.

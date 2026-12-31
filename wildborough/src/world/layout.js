@@ -92,6 +92,7 @@ export const PROPS = [
   ['picnicTable', -19.5, 49, 0.2, {}], ['birdbath', -23, 51, 0, {}], ['signpost', -19, 55, 5.9, { arrows: ['coral', 'moss'] }],
   // the top of the beach (sun parasols and deck chairs looking out to sea), a seat on the coast path, and a lookout on the island
   ['umbrella', -14.5, 101, 0, { color: 'coral' }], ['deckChair', -12, 100, 0.2, { color: 'coral' }], ['deckChair', -17, 102, -0.2, { color: 'teal' }], ['umbrella', -27, 107, 0, { color: 'teal' }],
+  ['deckChair', 9.2, 111.0, 0.12, { color: 'coral' }], ['deckChair', 13.6, 110.6, -0.12, { color: 'teal' }], // by your beach hut
   ['barrel', -31, 107, 0, { color: 'clay' }], ['crate', -24, 104, 0.4, { label: 'coral' }],
   ['bench', -67, 110, 6.15, { color: 'teal' }], ['signpost', -60.5, 111.5, 0.6, { arrows: ['sky', 'mustard'] }],
   ['bench', 40.5, 211, 2.62, {}], ['telescope', 37.5, 212, 2.59, {}], ['birdbath', 37, 214.5, 0, {}],

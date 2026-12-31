@@ -11,7 +11,7 @@ import { Paths } from '../world/paths.js';
 
 /** Sitting down somewhere and staying put: on a bench they picked in town, or in a seat indoors. Chats and goodbyes
  *  never pull someone like this to their feet; they turn their head instead. */
-export const seated = (n) => (!!n && n.activity === 'sit' && (n.job ? n.job.phase === 'do' && !!n.job.at.seat : n.poi ? n.poi.phase === 'do' && n.poi.s.kind === 'bench' : !!n.insideSeat)) || !!(n && n.eventDest && n.eventDest.sit && n.evening && n.evening.arrived);
+export const seated = (n) => (!!n && n.activity === 'sit' && (n.job ? n.job.phase === 'do' && !!n.job.at.seat : n.poi ? n.poi.phase === 'do' && n.poi.s.kind === 'bench' : !!n.insideSeat)) || !!(n && n.eventDest && n.eventDest.sit && ((n.evening && n.evening.arrived) || n.beach));
 /** Settled at a spot they mean to stay at for now: seated, or waiting out the rain under an awning. */
 export const settled = (n) => seated(n) || !!(n && n.poi && n.poi.phase === 'do' && n.poi.s.kind === 'shelter');
 

@@ -7,6 +7,7 @@ const S = await start({}); const g = S.g, out = S.out; const P = [S.P(0), S.P(1)
 let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok ? 'PASS ' : 'FAIL ') + msg); };
 const err = () => g.playtest.errors.length + S.errors.length; const e0 = err();
 const toasts = []; const t0 = g.toast.bind(g); g.toast = (p, text, k) => { toasts.push(text); return t0(p, text, k); };
+g.seaside.tick = 1e9; // (nobody goes off to the beach while this is looking at the park)
 g.state.hour = 12; S.step(10);
 const tables = PROPS.map((p, i) => [p, i]).filter(([p]) => p[0] === 'picnicTable');
 const pub = g.yard.list.filter((it) => it.pub);

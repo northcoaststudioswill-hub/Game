@@ -7,10 +7,10 @@ import { M, glowM } from '../render/materials.js';
 import { part, group, cyl, torus, lathe, roundedBox } from '../gen/geo.js';
 import { dist } from '../core/util.js';
 import { firstName } from '../core/names.js';
+import { lowTide } from './seaside.js';
 
 const PIER = { x: 30, z: 131.5, y: 1.08 };
 const DIG = { x: -14, z: 116 };
-const lowTide = (h) => (h >= 5 && h < 9) || (h >= 17 && h < 21);
 
 export class Chapter3 {
   constructor(game) {

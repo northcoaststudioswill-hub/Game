@@ -2,6 +2,7 @@
 // Drifting clouds, bird flocks wheeling overhead, sparrows / pigeons / gulls that peck about and scatter when
 // you run at them, butterflies by day, fireflies and floating seeds, chimney smoke and fish leaping offshore.
 // Also drives the ground-cover carpet (wind + what pushes the grass aside).
+import { WORLD } from './layout.js';
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, dist, TAU } from '../core/util.js';
 import { col, M } from '../render/materials.js';
@@ -480,7 +481,7 @@ export class Life {
       b.m.visible = near; if (!near) continue;
       let x = b.x, z = b.z, yaw = b.yaw, heel = 0;
       if (b.sail) { b.a += dt * 0.035; x = 6 + Math.cos(b.a) * 42; z = 158 + Math.sin(b.a) * 17; yaw = Math.atan2(-Math.sin(b.a) * 42, Math.cos(b.a) * 17) + Math.PI; heel = 0.12; }
-      b.m.position.set(x, Math.sin(this.t * 1.1 + b.ph) * 0.09 + 0.2, z);
+      b.m.position.set(x, Math.sin(this.t * 1.1 + b.ph) * 0.09 + 0.2 + WORLD.seaLevel, z);
       b.m.rotation.set(Math.sin(this.t * 0.8 + b.ph) * 0.04, yaw, Math.sin(this.t * 1.1 + b.ph) * 0.05 + heel);
     }
   }

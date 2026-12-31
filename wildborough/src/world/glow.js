@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { lamp, updateLamps, updateWet } from '../render/groundmaps.js';
 import { windowLights } from '../gen/building.js';
-import { PROPS } from './layout.js';
+import { PROPS, WORLD } from './layout.js';
 
 const BUILT = { lamppost: [8.5, 1], campfire: [7, 1.15], stringLights: [5, 0.7], lantern: [4, 0.6], windChime: null };
 const MAX = 90, S = Math.sin, S_ = Math.sin, C = Math.cos, hyp = Math.hypot;
@@ -44,7 +44,7 @@ export class Glow {
   footing() {
     const g = this.game, W = g.world, E = g.players.filter((p) => p && p.loc === 'world').map((p) => p.pos); let n = 0; this.pads.visible = E.length > 0; if (!E.length) return; this.mat.opacity = 0.52 - 0.2 * g.light.state.night;
     const pad = (x, y, z, w, l, yaw = 0, up = 0) => {
-      if (n >= MAX || !E.some((e) => hyp(e.x - x, e.z - z) < 46)) return; const h = W.height(x, z), gy = Math.max(h, W.col.topAt(x, z, y + 0.4, 'world')); const lift = y + up - gy; if (gy < 0.06 || lift > 2.6 || lift < -0.6) return; const k = 1 - Math.max(0, lift) / 2.8;
+      if (n >= MAX || !E.some((e) => hyp(e.x - x, e.z - z) < 46)) return; const h = W.height(x, z), gy = Math.max(h, W.col.topAt(x, z, y + 0.4, 'world')); const lift = y + up - gy; if (gy < WORLD.seaLevel + 0.06 || lift > 2.6 || lift < -0.6) return; const k = 1 - Math.max(0, lift) / 2.8;
       if (gy - h < 0.05) W.terrain.normal(x, z, this.N); else this.N.set(0, 1, 0); this.Q.setFromUnitVectors(this.U, this.N).multiply(this.T.setFromAxisAngle(this.U, yaw)); this.M.compose(this.P.set(x, gy + 0.025, z), this.Q, this.K.set(w * k, 1, l * k)); this.pads.setMatrixAt(n++, this.M);
     };
     for (const p of g.players) if (p && p.loc === 'world' && p.mode !== 'vehicle' && p.mode !== 'swim' && !p.benchAt) pad(p.pos.x, p.pos.y, p.pos.z, 1.05, 0.95, p.yaw);
