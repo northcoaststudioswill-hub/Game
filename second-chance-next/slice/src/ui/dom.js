@@ -10,11 +10,13 @@ const DRAWN = {
   View: ['r', P('<path d="M4.5 6.5h9v7h-9zM10.5 10.5h9v7h-9z"/>', LINE)], Menu: ['r', P('<path d="M5 7.4h14M5 12h14M5 16.6h14"/>', LINE)], Options: ['r', P('<path d="M5 7.4h14M5 12h14M5 16.6h14"/>', LINE)], Create: ['r', P('<path d="M7 5v5M12 3v6M17 5v5M5 13h14v6H5z"/>', LINE)], Minus: ['r', P('<path d="M5 12h14"/>', LINE)], Plus: ['r', P('<path d="M5 12h14M12 5v14"/>', LINE)]
 };
 /* how this action's button looks in the player's hand. Nothing on glass: there the slip itself is the button */
+/* a slip that is held: a finger is a finger, and the mouse must not make the game think it is a phone */
+export function press(input, b, act) { const go = (e, on) => { if (e.pointerType === 'touch') input.touch(act, on); else input.sim(act, on ? 1 : 0); b.classList.toggle('dn', on); }; b.onpointerdown = e => { e.preventDefault(); go(e, true); }; b.onpointerup = b.onpointerleave = b.onpointercancel = e => go(e, false); }
 export function key(input, act) {
   const n = input.label(act); if (!n) return null; const d = DRAWN[n], pad = input.device === 'pad', e = document.createElement('span'); e.className = 'key ' + (d ? 'k' + d[0] : pad ? /^[ABXY]$/.test(n) ? 'kr' : 'kb' : 'kc'); e.setAttribute('aria-label', n); if (d) e.innerHTML = d[1]; else e.textContent = n; return e;
 }
 /* a slip off the pad: the stub has the button, the rest says what it does. held: it inks over while it is held down */
 export function slip(input, parent, act, words, run, { held = '', cls = '' } = {}) {
   const b = el('button', 'slip tk-slip ' + cls, parent), k = act && key(input, act); if (held !== false && held !== '') { b.classList.add('holds'); b.bar = el('i', 'ink', b); } if (k) { const s = el('span', 'stub', b); s.append(k); if (k.textContent.length > 3) b.classList.add('long'); } else b.classList.add('nostub'); el('span', 'tk-do', b, words);
-  if (held) el('span', 'held', b, held); if (held !== '') { const a = act; b.onpointerdown = e => { e.preventDefault(); input.touch(a, true); b.classList.add('dn'); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => { input.touch(a, false); b.classList.remove('dn'); }; } else b.onclick = e => { e.stopPropagation(); run(); }; return b;
+  if (held) el('span', 'held', b, held); if (held !== '') press(input, b, act); else b.onclick = e => { e.stopPropagation(); run(); }; return b;
 }

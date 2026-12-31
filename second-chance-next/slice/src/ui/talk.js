@@ -1,14 +1,14 @@
 /* UI: what is said, and what you can do about it. A talk has one column on the right; Nell, and things said in passing, have one strip.
    What is said is white on black tape, line by line. What you can do is a slip of paper with the button you are really holding on its stub, and on a pad the slips lie the way the four buttons lie.
    Reads talk.now, talk.picking, talk.holding, talk.radio. Calls next(), answer(), halt(), pick(), radio.answer(), radio.asked(). The class names tk-... are what the tests look for. */
-import { el, html, off, key, slip } from './dom.js'; import { thing } from './things.js'; import { hand } from './hand.js';
+import { el, html, off, key, slip, press } from './dom.js'; import { thing } from './things.js'; import { hand } from './hand.js';
 const EAR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.2h6v8.3H4z" fill="currentColor"/><path d="M5 6V1.4M9.4 4.2a3 3 0 0 1 2.2-2M11 5.6a4.4 4.4 0 0 1 3.4-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 export function makeTalkView(game, U) {
   const { bus, input, data } = game, K = game.talk, L = data.line, lay = U.layer('talk'), top = U.layer('note'), root = U.root, name = id => (game.content.cast[id] || { name: '' }).name.replace(/ \(.*/, '');
   const c = el('div', 'catch hid', lay); c.style.cssText = 'position:absolute;inset:0'; const col = el('div', 'tk-col ui hid', lay), words = el('div', 'words', col), who = el('div', 'who tk-who', words), say = el('div', 'say tk-say', words), go = el('div', 'go', words), list = el('div', 'tk-list verbs', col); let stop = null, ink = null, signs = null, was = -1, stopWas = '', device = '', gone = false;
   const ask = el('div', 'tk-ask ui hid', lay), air = el('div', 'tk-air ui hid', top), aWho = el('div', 'who tk-who', air), aSay = el('div', 'say tk-say', air); let reply = null, drain = null, leftWas = -1, barked = false, airOff = false;
   const tape = (e, s, more) => { e.replaceChildren(); if (!s) return; const t = el('span', 'tape', e); if (more) html(more, t); t.append(s); };
-  const next = e => { e.stopPropagation(); if (K.now && K.now.line) K.next(); }; words.onclick = next; c.onpointerdown = e => { e.preventDefault(); input.touch && e.pointerType === 'touch' && input.setDevice('touch'); bus.emit('input.gesture'); if (K.now && K.now.line) K.next(); };
+  const next = e => { e.stopPropagation(); if (K.now && K.now.line) K.next(); }; words.onclick = next; c.onpointerdown = e => { e.preventDefault(); if (K.now && K.now.line) K.next(); };
   function line(l) {
     ink = signs = null; list.replaceChildren(); list.className = 'tk-list verbs'; off(list, true); off(col, false); off(c, false); off(words, !l.say); root.classList.add('talking');
     if (l.say) { tape(who, name(l.who)); tape(say, l.say); say.classList.toggle('inner', l.who === 'dez'); go.replaceChildren(); const k = key(input, 'ok'); if (k) go.append(k); go.append(L('next')); off(go, false); } halt();
@@ -26,7 +26,7 @@ export function makeTalkView(game, U) {
   function terms(V, T) {
     list.className = 'tk-list'; off(words, true); const f = el('div', 'form', list); el('div', 'holes', f); el('h3', '', f, L('form_title')); const d = el('dl', '', f); for (const k of ['name', 'hour', 'place', 'until']) { const r = el('div', '', d); el('dt', '', r, L('form_' + k)); el('dd', '', r).innerHTML = hand(L('form_' + k + '_v'), { size: 1.6, slant: 0.02, pen: 1.7, seed: 31, ink: '#23262f' }); }
     const s = el('button', 'sign', f), a = el('span', 'line', s); a.innerHTML = hand(L('form_name_v'), { size: 2.6, slant: 0.26, pen: 3, wobble: 0.8, seed: 5, ink: '#0b0e14' }); signs = [...a.querySelectorAll('path')]; const o = el('span', 'do', s), k = key(input, 'letlie'); if (k) o.append(k); o.append(L(game.settings.get('holds') === 'tap' ? 'form_sign_tap' : 'form_sign')); s.setAttribute('aria-label', T.label('letlie'));
-    s.onpointerdown = e => { e.preventDefault(); input.touch('letlie', true); }; s.onpointerup = s.onpointerleave = s.onpointercancel = () => input.touch('letlie', false);
+    press(input, s, 'letlie');
     const rest = V.filter(v => v !== 'letlie'); if (rest.length) { const v = el('div', 'verbs', list); v.style.marginTop = '1em'; for (const q of rest) slip(input, v, q, T.label(q) || L(q), () => K.answer(q), { cls: 'wide' }); }
   }
   /* the pen goes at the speed your hand holds: each stroke has its share of the time */
