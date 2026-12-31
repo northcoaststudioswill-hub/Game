@@ -25,15 +25,15 @@
    Saves: the night, the quest and the step, and what has been set off. */
 import { makeStage } from './stage.js'; import { makeLooks } from './looks.js'; import { makeFall } from './fall.js'; import { makeOpening } from './opening.js'; import { makeEnding } from './ending.js'; import { makePages } from './pages.js';
 export function install(game) {
-  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false;
+  const { bus, rules, content, input, saves, render, layers, cam, player, world, talk } = game, C = kind => content[kind] || {}, L = game.data.line; let q = null, qi = 0, base = 0, beat = null, bi = 0, bt = 0, dip = null, dipping = false, want = null, here = null, N = null, acts = [], fired = new Set(), wide = 0, front = false, first = false;
   const F = {
     night: null, stage: makeStage(game), looks: makeLooks(game), falls: makeFall(game), get staging() { return F.opening.on && F.opening.stage !== 'title'; },
-    begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { F.goto(C('nights').friday ? C('nights').friday.first : 'start'); F.front(false); } },
+    begin() { const d = game.params.fresh ? null : saves.latest(); if (game.params.at) { F.goto(game.params.at); return; } if (d) { F.load(d); F.front(!!game.store.get('hour_done')); } else { first = true; F.goto(C('nights').friday ? C('nights').friday.first : 'start'); first = false; F.front(false); } },
     goto(id) {
       if (id === 'start' && dipping && C('nights').friday) id = C('nights').friday.first;       // "From the beginning" in the pause menu, until content/checkpoints/start is the beginning
       const c = C('checkpoints')[id]; if (!c) throw new Error(`no checkpoint "${id}". There are: ${Object.keys(C('checkpoints')).join(' ')}`); game.reset(); here = id; world.load(c.map); minuteFor(c.map); layers.set('tonight'); player.place(c.at); cam.use('street'); tonight(c.night || null); if (c.night) rules.run(c.effects); F.populate(); if (c.quest) F.quest(...c.quest.split('.')); if (!c.night) rules.run(c.effects); if (c.struck) { game.minute.model.putOut(c.struck); game.minute.model.enter(); want = null; } if (c.layer && c.layer !== 'tonight') { layers.set(c.layer); if (c.layer === 'minute') game.minute.begin(); }
       if (c.with) { const f = game.people.get(c.with) || game.people.make(c.with, 'tonight', c.at); f.place(player.body.x - Math.sin(player.body.yaw) * 1.2, player.body.y, player.body.z - Math.cos(player.body.yaw) * 1.2, player.body.yaw); F.stage.follow(c.with, true); }
-      if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, false); bus.emit('flow.checkpoint', id);
+      if (c.open === 'terms') F.opening.terms(N.opening); else if (c.open) F.opening.begin(N.opening, first); bus.emit('flow.checkpoint', id);
     },
     load(d) { game.reset(); layers.set('tonight'); saves.apply(d); here = null; if (world.map) minuteFor(world.map.id); cam.use('street'); F.populate(); bus.emit('flow.checkpoint', null); },
     save(label) { if (busy()) { want = label; return { ok: false, why: 'later' }; } want = null; return saves.save(label); },
@@ -64,6 +64,8 @@ export function install(game) {
     },
     reset() { q = null; qi = base = 0; beat = null; dip = null; wide = 0; want = null; front = false; if (game.paused) game.paused = false; N = null; F.night = null; acts = []; fired.clear(); was.clear(); F.opening.reset(); F.falls.reset(); F.ending.reset(); F.looks.reset(); F.stage.reset(); }
   };
+  /* what these things sound like. A cue of the sound department's own, by the plain name, is used as soon as there is one */
+  const noise = (n, o) => game.sound.play(game.sound.cues && game.sound.cues[n] ? n : 'flow.' + n, o), NOISE = { 'flow.shot': 'shot', 'flow.title': 'title', 'flow.fall': 'fall' }; for (const e in NOISE) bus.on(e, x => { if (x) noise(NOISE[e]); }); bus.on('flow.turn', () => noise('turn')); bus.on('flow.grab', on => { if (!C('fights').grip) noise(on ? 'grab' : 'loose'); }); bus.on('other.step', (at, n) => noise(n % 2 ? 'scrape' : 'step', { at })); bus.on('other.bolt', () => noise('bolt', { at: { x: 19.4, y: 7, z: 14.7 } })); bus.on('other.latch', () => noise('latch', { at: { x: -2.8, y: 1, z: 16.5 } }));
   F.opening = makeOpening(game, F); F.ending = makeEnding(game, F);
   const busy = () => !!(talk.now || (game.fight.on && !game.fight.rest) || beat || dip || front || F.staging || F.falls.on || F.ending.page), minuteFor = map => { const id = Object.keys(C('minutes')).find(k => C('minutes')[k].map === map); if (id) game.minute.load(id); };
   function nextBeat(fast) { bi++; bt = 0; const s = beat.steps[bi]; if (!s) { const id = beat.id; beat = null; game.mode.pop('scene'); player.release('beat'); if (cam.id === 'fixed') cam.use('street', fast ? 0 : 0.8); bus.emit('flow.beat_end', id); return; } if (s.do) rules.run(s.do); if (s.cam) cam.shot(s.cam, s.blend || 0); if (s.rig) cam.use(s.rig, s.blend || 0); if (s.say && !fast) bus.emit('flow.say', s.who, s.say, s); }
